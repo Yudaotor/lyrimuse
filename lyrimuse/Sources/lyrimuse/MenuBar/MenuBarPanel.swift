@@ -40,6 +40,7 @@ private final class PanelPlayback: ObservableObject {
     @Published private(set) var hasLyricsContent = false
     @Published private(set) var isCurrentTrackInstrumental = false
     @Published private(set) var currentTrackHasNoLyrics = false
+    @Published private(set) var currentTrackUsesTranscript = false
     @Published private(set) var engineNetworkDown = false
     @Published private(set) var engineNotRunning = false
     @Published private(set) var isCurrentTrackAdBreak = false
@@ -129,6 +130,7 @@ private final class PanelPlayback: ObservableObject {
             p.$hasLyricsContent.removeDuplicates().sink { [weak self] in self?.hasLyricsContent = $0 },
             p.$isCurrentTrackInstrumental.removeDuplicates().sink { [weak self] in self?.isCurrentTrackInstrumental = $0 },
             p.$currentTrackHasNoLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackHasNoLyrics = $0 },
+            p.$currentTrackUsesTranscript.removeDuplicates().sink { [weak self] in self?.currentTrackUsesTranscript = $0 },
             p.$engineNetworkDown.removeDuplicates().sink { [weak self] in self?.engineNetworkDown = $0 },
             p.$engineNotRunning.removeDuplicates().sink { [weak self] in self?.engineNotRunning = $0 },
             p.$isCurrentTrackAdBreak.removeDuplicates().sink { [weak self] in self?.isCurrentTrackAdBreak = $0 },
@@ -1179,7 +1181,7 @@ private struct MenuBarPanelView: View {
             }
         case .searchLyrics:
             // 给正在放的这首手动搜歌词(同快捷键):先收面板,搜索窗要到前台。
-            knobTile(symbol: "magnifyingglass", title: tile.panelTitle, on: false) {
+            knobTile(symbol: "magnifyingglass", title: tile.panelTitle, on: false, enabled: !playback.currentTrackUsesTranscript) {
                 close()
                 LyrimuseActionRunner.perform(.lyricsQuickSearchHotkey)
             }
@@ -1721,7 +1723,7 @@ private struct MenuBarPanelView: View {
         case .instrumental:
             statusText(L10n.t("纯音乐"))
         case .noLyrics:
-            statusText(L10n.t("暂无歌词"))
+            statusText(NoLyricsStatusText.text(usesTranscript: playback.currentTrackUsesTranscript))
         case .engineNotRunning:
             // 点一下收面板、翻到设置的播放器页(歌词引擎那一行有「启用」),同歌词窗口空状态那颗「打开设置」。
             Button {

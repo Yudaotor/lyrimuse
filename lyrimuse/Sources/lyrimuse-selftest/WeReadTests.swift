@@ -78,7 +78,8 @@ func runWeReadTests() {
             (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
         }
         let source = src("LyrimuseCore/Local/LocalPlaybackSource.swift")
-        expectEqual(sourceHas(source, "let found = PlayerSubtitles.lyrics(bundleID: snapshot.bundleIdentifier, album: snapshot.album, title: snapshot.title)\n?? ApplePodcastTranscripts.lyrics(bundleID: snapshot.bundleIdentifier, title: snapshot.title, artist: snapshot.artist)\n?? EnrichCacheReader.lookup("),
+        expectEqual(sourceHas(source, "let transcript = PlayerSubtitles.lyrics(bundleID: snapshot.bundleIdentifier, album: snapshot.album, title: snapshot.title)\n?? ApplePodcastTranscripts.lyrics(bundleID: snapshot.bundleIdentifier, title: snapshot.title, artist: snapshot.artist)")
+                    && sourceHas(source, "let found = transcript ?? EnrichCacheReader.lookup("),
                     true, "微信读书字幕: 重载歌词先问收到的字幕,再查缓存")
         expectEqual(sourceHas(source, "refreshSpokenAudio()\nrefreshPlayerSubtitles()")
                     && sourceHas(source, "guard revision != playerSubtitlesRevision else { return }\nplayerSubtitlesRevision = revision\nreloadCurrentLyrics()"),

@@ -165,6 +165,8 @@ enum ConfigPortability {
         // 这台机器各播放器停着的测试曲(ScrobbleHold.ParkedTracks,Discord 与「上次在听」各一份):播放器状态是这台机器的。
         "np:discordParkedTestTracks",
         "np:lastTrackParkedTestTracks",
+        // 停播前那一集播客的封面地址,跟「上次在听」一样是这台机器此刻的状态。
+        EpisodeCover.defaultsKey,
         "np:launchAtLoginEnabled",
         // launchAtLoginEnabled 的同类,补上 —— 判据(见本组注释末尾"装没装
         // LaunchAgent 是机器状态")对它一字不差地成立:它记的是"这台机器上装没装引擎

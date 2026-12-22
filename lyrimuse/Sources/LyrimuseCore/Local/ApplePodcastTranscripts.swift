@@ -111,10 +111,11 @@ public enum ApplePodcastTranscripts {
     }
 
     /// 网页里读到了这一集的文字稿:写给引擎,下一拍就重新请求,不等 `rerequestInterval`。
-    static func deliverPageTranscript(_ document: Data, episodeID: String) -> Bool {
+    public static func deliverPageTranscript(_ document: Data, episodeID: String) -> Bool {
         state.withLock { s in
             let dir = s.directory ?? LyrimusePaths.configDir
-            guard FileIO.write(document, to: dir.appendingPathComponent(pageFileName)) else { return false }
+            // 只有属主可读写,跟引擎写的那几份文字稿文件一致。
+            guard (try? document.writeSecurely(to: dir.appendingPathComponent(pageFileName))) != nil else { return false }
             if s.requested == episodeID { s.requested = "" }
             return true
         }

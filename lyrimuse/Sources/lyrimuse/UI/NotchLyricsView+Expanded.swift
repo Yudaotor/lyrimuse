@@ -308,6 +308,7 @@ extension NotchLyricsView {
         case .volumeDown, .volumeUp, .mute: return controller.soundVolume != nil
         case .copyLine: return !(playback.currentLine?.plainText ?? "").isEmpty
         case .lastfmLove: return controller.loveAvailable
+        case .searchLyrics: return !playback.currentTrackUsesTranscript
         default: return true
         }
     }

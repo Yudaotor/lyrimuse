@@ -158,7 +158,7 @@ func runSpotifyNativeTests() {
         expectEqual([notice?.album, notice?.contentKind == .episode ? "episode" : ""], ["Show", "episode"], "Spotify 单集: 通知带回节目名")
         expectEqual(notice?.duration, 100, "Spotify 单集: 通知的时长是毫秒,换成秒")
 
-        E.note(id: id, title: "Ep 1", show: "Show", durations: [nil, 100])
+        E.note(id: id, title: "Ep 1", show: "Show", script: 100)
         let known = E.episode(bundleID: spotify, title: "Ep 1", artist: "Show")
         expectEqual(known?.id, id, "Spotify 单集: 按单集名 + 节目名认得出屏上这一条")
         expectEqual(E.episode(bundleID: spotify, title: "Ep 1", artist: "Someone")?.id, nil, "Spotify 单集: 同名的歌不是这一集")
@@ -201,15 +201,90 @@ func runSpotifyNativeTests() {
         expectEqual(artKey("Ep 1", "") == episodeKey, false, "Spotify 单集: 放完之后封面不再按单集算")
         expectEqual(embedded("Ep 1 • Show"), false, "Spotify 单集: 放完之后不再按内嵌网页判")
         // 名字里本来就带「 • 」的单集:音频那份会话的歌名就是单集名,图照要。
-        E.note(id: "dot", title: "A • B", show: "Show", durations: [])
+        E.note(id: "dot", title: "A • B", show: "Show")
         expectEqual([embedded("A • B"), embedded("A • B • Show")], [false, true], "Spotify 单集: 单集名自己带间隔点时不误判")
         let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let client = (try? String(contentsOf: core.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift"), encoding: .utf8)) ?? ""
         expectEqual(["public static func fetchArtworkExplained(", "private static func focusTargetArtwork("].map {
             sourceHas(sourceBody($0, in: client), "if SpotifyEpisodes.isEmbeddedPageSession(bundleID:")
         }, [true, true], "Spotify 单集 接线: 焦点在手和焦点被占两条取封面的路都不要内嵌网页那份的图")
-        for n in 0..<9 { E.note(id: "id\(n)", title: "T\(n)", show: "S", durations: []) }
+        for n in 0..<9 { E.note(id: "id\(n)", title: "T\(n)", show: "S") }
         expectEqual(E.episode(bundleID: spotify, title: "Ep 1", artist: "Show")?.id, nil, "Spotify 单集: 只记最近几集")
+    }
+
+    // ---- 单集原来的长度:换曲那一下混进来的歌长不留 ----
+    do {
+        E.reset()
+        defer { E.reset() }
+        let spotify = PlaybackPlayer.spotify.bundleIdentifier
+        func session(_ title: String, artist: String = "", album: String = "Show", duration: Double?) -> MediaControlSnapshot {
+            .forReplay(title: title, artist: artist, album: album, duration: duration, elapsedTime: 12, playing: true,
+                       playbackRate: 1, bundleIdentifier: spotify, anchorElapsedTime: 0)
+        }
+        // 开播那一下脚本给的是上一首歌的时长(180),下一次读数才是单集的(991.8)。
+        E.note(id: "a", title: "Ep", show: "Show", script: 180)
+        E.noteSession(session("Ep", duration: 991.8), forEpisode: "a")
+        let healed = E.note(id: "a", title: "Ep", show: "Show", script: 991.8)
+        expectEqual([healed.originalDuration, healed.timelineMatchesTranscript ? 1 : 0], [991.8, 1],
+                    "Spotify 单集原长: 脚本混进来的歌长下一次读数就盖掉,文字稿照常显示")
+        E.note(id: "s", title: "Ep S", show: "Show", script: 991.8)
+        E.noteSession(session("Ep S", duration: 180), forEpisode: "s")
+        expectEqual(E.noteSession(session("Ep S", duration: 991.8), forEpisode: "s")?.originalDuration, 991.8,
+                    "Spotify 单集原长: 会话混进来的歌长同样盖得掉")
+        // 插了广告:通知报原来的长度,脚本和会话都是拉长后的。
+        E.note(id: "b", title: "Ep B", show: "Show", notice: 866.1, script: 991.8)
+        E.noteSession(session("Ep B", duration: 991.8), forEpisode: "b")
+        let stretched = E.note(id: "b", title: "Ep B", show: "Show", script: 991.8)
+        expectEqual([stretched.originalDuration, stretched.timelineMatchesTranscript ? 1 : 0], [866.1, 0],
+                    "Spotify 单集原长: 通知报过的留得住,插了广告照样判得出")
+        expectEqual(E.note(id: "b", title: "Ep B", show: "Show", notice: 991.8, script: 991.8).originalDuration, 866.1,
+                    "Spotify 单集原长: 通知后来报长了取短的")
+        let unknownLength = E.note(id: "z", title: "Ep Z", show: "Show", notice: 0, script: .nan)
+        expectEqual([unknownLength.originalDuration, E.note(id: "z", title: "Ep Z", show: "Show", script: .infinity).originalDuration], [nil, nil],
+                    "Spotify 单集原长: 0 和非数不算")
+        expectEqual(unknownLength.timelineMatchesTranscript, true, "Spotify 单集原长: 桌面版哪边都没报时长时文字稿照常显示")
+        E.note(id: "c", title: "Ep C", show: "Show", script: 991.8)
+        expectEqual([E.note(id: "c", title: "Ep C", show: "Show").originalDuration, E.noteSession(session("Ep C", duration: 991.5), forEpisode: "c")?.originalDuration],
+                    [991.8, 991.5], "Spotify 单集原长: 脚本这次没报的沿用上次,会话报得更短的取会话")
+
+        // 脚本、通知都问不到:按会话的样子认,不当广告。
+        E.reset()
+        let unknown = E.noteUnidentified(session("Ep", duration: 991.8))
+        expectEqual([unknown?.id, unknown?.title, unknown?.show], ["", "Ep", "Show"], "Spotify 单集 没有脚本: 没有歌手的长内容按单集算")
+        expectEqual(E.episode(bundleID: spotify, title: "Ep", artist: "Show") != nil, true, "Spotify 单集 没有脚本: 屏上这一条认得出")
+        expectEqual([session("Ad", duration: 30), session("Ad", duration: 119), session("Ad", duration: nil), session("Song", artist: "Singer", duration: 300),
+                     session("", duration: 300)].map { E.noteUnidentified($0) == nil }, [true, true, true, true, true],
+                    "Spotify 单集 没有脚本: 广告那么短的、没报时长的、有歌手的、没歌名的都不认")
+        expectEqual(E.noteUnidentified(.forReplay(title: "Clip", artist: "", album: "", duration: 600, elapsedTime: 12, playing: true, playbackRate: 1,
+                                                  bundleIdentifier: "com.apple.Safari", anchorElapsedTime: 0)) == nil, true,
+                    "Spotify 单集 没有脚本: 别的 App 没有歌手的长内容不认")
+        E.reset()
+        E.note(id: "k", title: "Short", show: "Show", script: 60)
+        expectEqual(E.noteUnidentified(session("Short • Show", duration: 60))?.id, "k", "Spotify 单集 没有脚本: 前面认出来过的那一集不看长短")
+
+        let key = EpisodeCover.encode(title: "Ep", artist: "Show", url: URL(string: "https://i.scdn.co/image/x")!)
+        expectEqual([EpisodeCover.url(title: "Ep", artist: "Show", in: key)?.absoluteString, EpisodeCover.url(title: "Ep", artist: "Singer", in: key)?.absoluteString,
+                     EpisodeCover.url(title: "Song", artist: "Show", in: key)?.absoluteString, EpisodeCover.url(title: "Ep", artist: "Show", in: nil)?.absoluteString,
+                     EpisodeCover.url(title: "Ep", artist: "Show", in: ["title": "Ep", "artist": "Show", "url": "file:///x"])?.absoluteString],
+                    ["https://i.scdn.co/image/x", nil, nil, nil, nil], "停播页单集封面: 存着的就是这一集才用,只认 https")
+        expectEqual([EpisodeCover.offersAlbum(title: "Ep", artist: "Show", player: .spotify, in: key), EpisodeCover.offersAlbum(title: "Song", artist: "Show", player: .spotify, in: key),
+                     EpisodeCover.offersAlbum(title: "Song", artist: "Show", player: .appleMusic, in: nil),
+                     EpisodeCover.offersAlbum(title: "X", artist: "Y", player: .applePodcasts, in: nil), EpisodeCover.offersAlbum(title: "X", artist: "Y", player: .weread, in: nil)],
+                    [false, true, true, false, false], "停播页前往专辑: 上次是单集或书就不给,歌照给")
+
+        expectEqual([LocalPlaybackSource.countsLyricsResult(hasContent: false, usesTranscript: true), LocalPlaybackSource.countsLyricsResult(hasContent: true, usesTranscript: true),
+                     LocalPlaybackSource.countsLyricsResult(hasContent: false, usesTranscript: false)], [false, true, true],
+                    "遥测: 没有文字稿的单集不算没找到歌词,有文字稿的、搜不到词的歌照记")
+
+        // 网页里读到的文字稿跟引擎那几份一样只有属主可读写。
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-selftest-transcript-\(UUID().uuidString)")
+        FileIO.createDirectory(dir)
+        ApplePodcastTranscripts.useDirectory(dir)
+        defer { ApplePodcastTranscripts.useDirectory(nil); FileIO.remove(dir) }
+        let page = dir.appendingPathComponent(ApplePodcastTranscripts.pageFileName)
+        expectEqual(ApplePodcastTranscripts.deliverPageTranscript(Data("{}".utf8), episodeID: "a"), true, "Spotify 网页版文字稿: 写给引擎")
+        expectEqual((try? FileManager.default.attributesOfItem(atPath: page.path))?[.posixPermissions] as? Int, 0o600,
+                    "Spotify 网页版文字稿: 文件只有属主可读写")
     }
 
     // ---- Spotify 网页版的播客单集 ----
@@ -217,7 +292,7 @@ func runSpotifyNativeTests() {
         E.reset()
         defer { E.reset() }
         let spotify = PlaybackPlayer.spotify.bundleIdentifier, safari = "com.apple.WebKit.GPU", firefox = "org.mozilla.firefox", id = "1111111111111111111111"
-        E.note(id: id, title: "Ep 1", show: "Show", durations: [100])
+        E.note(id: id, title: "Ep 1", show: "Show", script: 100)
         let first = E.noteWeb(id: id, title: "Ep 1", show: "Show", bundleID: safari, publisher: "Host", originalDuration: nil, sessionDuration: 100.05)
         expectEqual([first.originalDuration, first.sessionDuration], [nil, 100.05], "Spotify 网页版单集: 桌面版记下的长度不带过来")
         expectEqual(first.timelineMatchesTranscript, false, "Spotify 网页版单集: 不知道原长时文字稿先不显示")
@@ -293,6 +368,42 @@ func runSpotifyNativeTests() {
                     "Spotify 网页版单集接线: 没认出来之前不推 Discord")
         expectEqual(client.contains("let mediaControl = spotifyEpisodeFromNotice(mediaControl)"), true,
                     "Spotify 单集接线: 问不到脚本时按通知认单集")
+        let fromNotice = sourceBody("private static func spotifyEpisodeFromNotice(", in: client)
+        expectEqual(sourceHas(fromNotice, "if notice?.matches(title: session.title, artist: session.artist) != true,\nlet episode = SpotifyEpisodes.noteUnidentified(session) {"), true,
+                    "Spotify 单集接线: 脚本、通知都没说是什么时按会话认,通知说了的听通知的")
+        expectEqual(sourceHas(sourceBody("private static func playerContentNotMusic(", in: client), "SpotifyWebEpisodeProbe.shared.knownNotMusic("), true,
+                    "Spotify 网页版非歌接线: 页面说不是歌的当没在放音乐")
+        expectEqual(sourceHas(client, "spotifyEpisodeLogged[episode.bundleID] = episode.id + transcriptState"), true,
+                    "Spotify 单集接线: 桌面版和各浏览器的日志各记各的")
+        expectEqual(sourceHas(sourceBody("private func noteLyricsTelemetry(", in: source), "Self.countsLyricsResult(hasContent: hasContent, usesTranscript: currentTrackUsesTranscript)"), true,
+                    "Spotify 单集接线: 遥测按有没有文字稿决定记不记")
+        expectEqual(sourceHas(sourceBody("public func noteSpotifyArtwork(", in: source), "rememberEpisodeCover(url)"), true, "停播页单集封面接线: 图床地址到了就存")
+        expectEqual(sourceHas(code("lyrimuse/UI/MiniIdleStandby.swift"), "?? EpisodeCover.url(title: title, artist: artist, in:"), true, "停播页单集封面接线: 缓存里没有就用存着的")
+        let idle = code("lyrimuse/UI/IdleStandbyView.swift")
+        expectEqual([idle.contains("EnrichCacheReader.coverURL("), idle.components(separatedBy: ").coverURL()").count == 3], [false, true],
+                    "停播页单集封面接线: 完整停播页取封面跟迷你那页走同一个入口")
+        expectEqual(idle.components(separatedBy: "if offersAlbum {\n").count, 3, "停播页前往专辑接线: 两处按钮都看是不是单集")
+
+        // 有声内容不当歌的几个入口。
+        let spoken = "ListeningStatsHub.shared.nowPlayingIsSpoken", spokenTrigger = "ListeningStatsHub.shared.$nowPlayingIsSpoken"
+        let lastfm = code("lyrimuse/Settings/LastfmLoveModel.swift"), brainz = code("lyrimuse/Settings/ListenBrainzLoveModel.swift")
+        expectEqual([sourceHas(sourceBody("private static func resolveTarget() -> Target? {", in: lastfm), "!" + spoken), lastfm.contains(spokenTrigger)], [true, true],
+                    "有声内容接线: 在 Last.fm 上喜欢没有目标,标记晚到时重算")
+        expectEqual([sourceHas(sourceBody("private func recompute() {", in: brainz), "!" + spoken), brainz.contains(spokenTrigger)], [true, true],
+                    "有声内容接线: 在 ListenBrainz 上喜欢没有目标,也不为它拿录音号,标记晚到时重算")
+        let notes = code("lyrimuse/UI/EditorialNotes.swift")
+        expectEqual([sourceHas(notes, "currentKey = \(spoken) ? \"spoken|\" + track.key : track.key\nguard !\(spoken) else {"), notes.contains(spokenTrigger)], [true, true],
+                    "有声内容接线: 不查歌曲、专辑、歌手简介,在飞的结果作废")
+        let gate = "currentTrackUsesTranscript"
+        for (path, needle) in [("lyrimuse/UI/LyricsWindowView.swift", "state.offersSearch && !playback.\(gate)"),
+                               ("lyrimuse/UI/LyricsWindowView.swift", "!lyricsOnHold && !playback.\(gate)"),
+                               ("lyrimuse/UI/NotchLyricsView+Expanded.swift", "case .searchLyrics: return !playback.\(gate)"),
+                               ("lyrimuse/MenuBar/MenuBarPanel.swift", "enabled: !playback.\(gate)"),
+                               ("lyrimuse/MenuBar/MenuBarStatusMenu.swift", gate), ("lyrimuse/UI/OverlayQuickSettingsMenu.swift", gate),
+                               ("lyrimuse/MenuBar/MenuBarPanelLyricsManagerQuick.swift", gate), ("lyrimuse/LyricsManager/LyricsQuickSearchWindow.swift", gate)] {
+            expectEqual(sourceHas(code(path), needle), true, "文字稿接线: \(path) 不给搜索歌词")
+        }
+        expectEqual(sourceHas(source, "let usesTranscript = transcript != nil"), true, "文字稿接线: 词来自字幕、文字稿时标出来")
     }
 
     // ---- SpotifyPositionProbe.parseProbeOutput ----

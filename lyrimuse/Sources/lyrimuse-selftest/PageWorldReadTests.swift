@@ -377,6 +377,19 @@ private func spotifyEpisodeAcrossWorlds() {
     let ep = item("episode", "spotify:episode:\(id1)", "Ep 1")
     expectEqual(E.outcome(ep, sessionTitle: " ep 1"), .verdict(.episode(ep)), "Spotify 网页版单集: 名字对得上会话才认")
     expectEqual(E.outcome(item("track", "spotify:track:x", "Song"), sessionTitle: "Song"), .verdict(.notEpisode), "Spotify 网页版单集: 名字对得上的歌记成不是单集")
+    expectEqual(["spotify:chapter:x", "spotify:media:x", "spotify:audiobook:x"].map { E.outcome(item("unknown", $0, "Item"), sessionTitle: "Item") },
+                Array(repeating: .verdict(.notMusic), count: 3), "Spotify 网页版非歌: 有声书、DJ 口播不当歌")
+    expectEqual(["spotify:local:a:b:c:1", "spotify:ad:x", "https://example.com/x"].map { E.outcome(item("track", $0, "Item"), sessionTitle: "Item") },
+                Array(repeating: .verdict(.notEpisode), count: 3), "Spotify 网页版非歌: 本地文件、广告、认不出类型的照旧")
+    expectEqual(E.outcome(item("unknown", "spotify:chapter:x", "Item"), sessionTitle: "Song"), .notYet, "Spotify 网页版非歌: 名字对不上会话的不算")
+    let probe = E.shared
+    probe.note(.notMusic, bundleID: "org.mozilla.firefox", title: "Chapter 1", artist: "Author")
+    probe.note(.notEpisode, bundleID: "org.mozilla.firefox", title: "Song", artist: "Singer")
+    expectEqual([probe.knownNotMusic(bundleID: "org.mozilla.firefox", title: "Chapter 1", artist: "Author"),
+                 probe.knownNotMusic(bundleID: "org.mozilla.firefox", title: "Song", artist: "Singer"),
+                 probe.knownNotMusic(bundleID: "org.mozilla.firefox", title: "Unread", artist: "Singer"),
+                 probe.knownNotMusic(bundleID: "com.google.Chrome", title: "Chapter 1", artist: "Author")],
+                [true, false, false, false], "Spotify 网页版非歌: 只认这个浏览器里页面说过不是歌的那一条,没读到的照常当歌")
     expectEqual(E.outcome(ep, sessionTitle: "Song"), .notYet, "Spotify 网页版单集: 页面在放别的,再等等")
     expectEqual(E.outcome(item("episode", "spotify:episode:\(id1)", "Ep 1", paused: true), sessionTitle: "Song"), .unrelated,
                 "Spotify 网页版单集: 页面停在别的上面,在放的是另一个网站,不等")

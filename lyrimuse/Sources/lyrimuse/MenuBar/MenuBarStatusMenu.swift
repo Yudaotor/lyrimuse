@@ -103,8 +103,11 @@ final class MenuBarStatusMenu: NSObject, NSMenuDelegate {
             // 顶层没有勾选列,标题按 16 对齐其余菜单项的文字。
             offset.view = MenuStepperRowView.lyricsOffset(titleInset: 16)
             menu.addItem(offset)
-            menu.addItem(action(L10n.t("搜索歌词…"), symbol: "magnifyingglass",
-                                selector: #selector(searchLyrics), shortcut: .lyricsQuickSearchHotkey))
+            // 词只来自文字稿的(播客单集、听书)搜到了也不显示;偏移照样能调。
+            if !coordinator.currentTrackUsesTranscript {
+                menu.addItem(action(L10n.t("搜索歌词…"), symbol: "magnifyingglass",
+                                    selector: #selector(searchLyrics), shortcut: .lyricsQuickSearchHotkey))
+            }
         }
 
         // ---- 「快速开关」子菜单 ----

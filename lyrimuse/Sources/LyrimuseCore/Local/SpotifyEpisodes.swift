@@ -18,8 +18,14 @@ public enum SpotifyEpisodes {
         public let id: String
         public let title: String
         public let show: String
-        /// 见过的最短时长(秒)。开播那条通知报的是单集原来的长度,插播广告只会把后来报的拉长。
-        public internal(set) var originalDuration: Double?
+        /// 通知报过的最短时长(秒)。开播那条通知报的是单集原来的长度,插播广告只会把后来报的拉长;一条通知里单集 id 和时长是一起来的,
+        /// 不会串到别的曲目上,所以留得住。
+        var noticeDuration: Double?
+        /// 脚本最近一次报的时长(秒)。换曲那一下脚本、会话都可能带着上一条的时长,所以只留最近一次,下一次读数就盖掉,
+        /// 别跟通知那份一样取见过的最短(见 02 章决策 386)。
+        var scriptDuration: Double?
+        /// 网页版:页面里读到的单集原长。
+        var webOriginalDuration: Double?
         /// 系统会话最近报的时长(秒),连插播广告一起算。
         public internal(set) var sessionDuration: Double?
         /// 系统会话在放时最近报的倍速。
@@ -28,6 +34,11 @@ public enum SpotifyEpisodes {
         public internal(set) var webBundleID: String?
         /// 网页版:会话歌手栏里的发布者名。
         public internal(set) var webPublisher: String?
+
+        /// 单集原来的长度(秒),不含插播广告。桌面版取通知、脚本、会话三处里最短的。
+        public var originalDuration: Double? {
+            webBundleID != nil ? webOriginalDuration : [noticeDuration, scriptDuration, sessionDuration].compactMap { $0 }.min()
+        }
 
         /// 会话报的 bundle id。
         var bundleID: String { webBundleID ?? PlaybackPlayer.spotify.bundleIdentifier }
@@ -52,6 +63,8 @@ public enum SpotifyEpisodes {
 
     /// 会话时长比原来长出这么多以内算没有插播广告(同一集两边报的时长本来就差零点几秒)。
     public static let insertedAudioSlackSecs: Double = 1.5
+    /// Spotify 的广告一条最长一分钟上下,长过这么多的不会是广告。
+    static let longerThanAnyAdSecs: Double = 120
     static let remembered = 8
 
     private struct State {
@@ -74,17 +87,16 @@ public enum SpotifyEpisodes {
         return String(uri.dropFirst(prefix.count))
     }
 
-    /// 记下此刻放的这一集。`durations` 是各处报的时长,取见过的最短的当原来的长度。
+    /// 记下此刻放的这一集。`notice` 是说着这一集的那条通知报的时长,`script` 是脚本这一次报的;没有的一边传 nil。
     @discardableResult
-    public static func note(id: String, title: String, show: String, durations: [Double?]) -> Episode {
-        state.withLock { s in
+    public static func note(id: String, title: String, show: String, notice: Double? = nil, script: Double? = nil) -> Episode {
+        func usable(_ duration: Double?) -> Double? { duration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } }
+        return state.withLock { s in
             let old = s.recent.first { $0.id == id && $0.webBundleID == nil }
-            var episode = Episode(id: id, title: title, show: show.isEmpty ? old?.show ?? "" : show,
-                                  originalDuration: old?.originalDuration, sessionDuration: old?.sessionDuration, rate: old?.rate)
-            for duration in durations {
-                guard let duration, duration.isFinite, duration > 0 else { continue }
-                episode.originalDuration = min(episode.originalDuration ?? duration, duration)
-            }
+            let episode = Episode(id: id, title: title, show: show.isEmpty ? old?.show ?? "" : show,
+                                  noticeDuration: [old?.noticeDuration, usable(notice)].compactMap { $0 }.min(),
+                                  scriptDuration: usable(script) ?? old?.scriptDuration,
+                                  sessionDuration: old?.sessionDuration, rate: old?.rate)
             store(episode, in: &s)
             s.currentID = id
             return episode
@@ -98,7 +110,7 @@ public enum SpotifyEpisodes {
         state.withLock { s in
             let old = s.recent.first { $0.id == id && $0.webBundleID == bundleID }
             let episode = Episode(id: id, title: title, show: show.isEmpty ? publisher : show,
-                                  originalDuration: originalDuration ?? old?.originalDuration,
+                                  webOriginalDuration: originalDuration ?? old?.webOriginalDuration,
                                   sessionDuration: sessionDuration ?? old?.sessionDuration,
                                   webBundleID: bundleID, webPublisher: publisher)
             store(episode, in: &s)
@@ -110,7 +122,7 @@ public enum SpotifyEpisodes {
     static func noteWebOriginalDuration(_ duration: Double, id: String, bundleID: String?) {
         state.withLock { s in
             guard bundleID != nil, let i = s.recent.firstIndex(where: { $0.id == id && $0.webBundleID == bundleID }) else { return }
-            s.recent[i].originalDuration = duration
+            s.recent[i].webOriginalDuration = duration
         }
     }
 
@@ -125,14 +137,27 @@ public enum SpotifyEpisodes {
             guard var episode = s.recent.first(where: { $0.id == id && $0.webBundleID == nil }) else { return nil }
             guard session.bundleIdentifier == PlaybackPlayer.spotify.bundleIdentifier, (session.artist ?? "").isEmpty,
                   names(session.title, episode: episode.title) else { return episode }
-            if let duration = session.trackDuration {
-                episode.sessionDuration = duration
-                episode.originalDuration = min(episode.originalDuration ?? duration, duration)
-            }
+            if let duration = session.trackDuration { episode.sessionDuration = duration }
             if session.playing == true, let rate = session.playbackRate, rate > 0 { episode.rate = rate }
             store(episode, in: &s)
             return episode
         }
+    }
+
+    /// 脚本、通知都没说这份会话是什么(没授权控制 Spotify,App 又是在它放着的时候启动的):按会话的样子认。先看是不是前面认出来过的
+    /// 那一集;不是的话,没有歌手、又长过任何一条广告的按单集算,不带 id(查不了文字稿)。不认的话它会被字段启发式当成广告。
+    /// 没有歌手标签的本地文件也落在这里,那种本来就没法搜词。
+    public static func noteUnidentified(_ session: MediaControlSnapshot) -> Episode? {
+        guard session.bundleIdentifier == PlaybackPlayer.spotify.bundleIdentifier, (session.artist ?? "").isEmpty,
+              let title = session.title, !title.isEmpty else { return nil }
+        let known = state.withLock { s in s.recent.last { $0.webBundleID == nil && names(title, episode: $0.title) }?.id }
+        if let known, !known.isEmpty {
+            state.withLock { $0.currentID = known }
+            return noteSession(session, forEpisode: known)
+        }
+        guard let duration = session.trackDuration, duration >= longerThanAnyAdSecs else { return nil }
+        note(id: "", title: title, show: session.album ?? "")
+        return noteSession(session, forEpisode: "")
     }
 
     /// 屏上这一条是不是认出来的单集(按换过写法之后的单集名、节目名对)。

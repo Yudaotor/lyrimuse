@@ -93,6 +93,7 @@ final class WindowPlayback: ObservableObject {
     @Published private(set) var hasLyricsContent = false
     @Published private(set) var isCurrentTrackInstrumental = false
     @Published private(set) var currentTrackHasNoLyrics = false
+    @Published private(set) var currentTrackUsesTranscript = false
     // 没有时间戳的纯文本歌词兜底,见 LocalPlaybackSource 同名属性的注释。
     @Published private(set) var currentTrackPlainLyrics = ""
     // 列表末尾「创作者：…」的名单,见 LocalPlaybackSource.currentTrackSongwriters。
@@ -233,6 +234,7 @@ final class WindowPlayback: ObservableObject {
             p.$hasLyricsContent.removeDuplicates().sink { [weak self] in self?.hasLyricsContent = $0 },
             p.$isCurrentTrackInstrumental.removeDuplicates().sink { [weak self] in self?.isCurrentTrackInstrumental = $0 },
             p.$currentTrackHasNoLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackHasNoLyrics = $0 },
+            p.$currentTrackUsesTranscript.removeDuplicates().sink { [weak self] in self?.currentTrackUsesTranscript = $0 },
             p.$currentTrackPlainLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackPlainLyrics = $0 },
             p.$currentTrackSongwriters.removeDuplicates().sink { [weak self] in self?.songwriters = $0 },
             p.$engineNetworkDown.removeDuplicates().sink { [weak self] in self?.engineNetworkDown = $0 },
@@ -3288,9 +3290,9 @@ struct LyricsWindowView: View {
                     // 状态也只属于预览这一份实例,跟用户真打开的那扇窗没关系。
                     HStack(spacing: 8.5) {
                         // 搜索歌词 / 重新自动匹配 / 用外部编辑器改歌词(07 章决策 112),左栏有封面卡时多一格动态封面开关
-                        // (07 章决策 223)。广告、电台串场时置灰。
+                        // (07 章决策 223)。广告、电台串场、词只来自文字稿时置灰。
                         if !previewMode, !isIdle {
-                            LyricsWindowActionsCapsule(onArtwork: hasArtworkBackground, enabled: !lyricsOnHold,
+                            LyricsWindowActionsCapsule(onArtwork: hasArtworkBackground, enabled: !lyricsOnHold && !playback.currentTrackUsesTranscript,
                                                        onSearch: { openLyricsSearch() }, scale: controlFactor,
                                                        showsMotionCover: showPlayerPane)
                         }
@@ -4167,7 +4169,7 @@ struct LyricsWindowView: View {
                     withAnimation(.easeOut(duration: 0.12)) { showsChartsPanel = true }
                 }
             }
-            if !playback.title.isEmpty {
+            if !playback.title.isEmpty, !playback.currentTrackUsesTranscript {
                 MoreMenuRow(title: L10n.t("搜索歌词…")) {
                     closeMoreMenu()
                     openLyricsSearch()
@@ -5270,7 +5272,7 @@ struct LyricsWindowView: View {
     /// 第三个字段 `offersSearch`:这一档要不要在图标文案下面给一颗「搜索歌词…」。
     /// 只有「暂无歌词」「网络连接失败」为 true —— 前者是自动解析的明确结论,用户不服就手动搜;
     /// 后者是此刻查不了,网好了想立刻再查也在这里。**「纯音乐」刻意不给**;「没有在播放」
-    /// 「广告中」没有可搜的对象,「搜索歌词中…」正在搜,兜底那档理论上到不了。
+    /// 「广告中」没有可搜的对象,「搜索歌词中…」正在搜,兜底那档理论上到不了。词只来自字幕 / 文字稿的那一类哪一档都不给:搜到了也不显示。
     /// 第四个字段 `offersEngineSettings`:「歌词引擎未运行」给一颗「打开设置」,翻到播放器页(歌词引擎那一行有「启用」)。
     private var emptyStateSpec: (icon: String, text: String, offersSearch: Bool, offersEngineSettings: Bool) {
         // 判定与优先级在 Core(`LyricsWindowEmptyState.resolve`,各档为什么排在那里见那边的注释,
@@ -5281,6 +5283,7 @@ struct LyricsWindowView: View {
             isRadioTalkBreak: playback.isRadioTalkBreak,
             isInstrumental: playback.isCurrentTrackInstrumental,
             hasNoLyrics: playback.currentTrackHasNoLyrics,
+            usesTranscript: playback.currentTrackUsesTranscript,
             engineNotRunning: playback.engineNotRunning,
             engineNetworkDown: playback.engineNetworkDown,
             hasLyricsContent: playback.hasLyricsContent,
@@ -5292,12 +5295,13 @@ struct LyricsWindowView: View {
         case .radioTalk: text = L10n.t("口白")
         case .instrumental: text = L10n.t("纯音乐")
         case .noLyrics: text = L10n.t("暂无歌词")
+        case .noTranscript: text = L10n.t("暂无文字稿")
         case .engineNotRunning: text = L10n.t("歌词引擎未运行")
         case .networkDown: text = L10n.t("网络连接失败")
         case .searching: text = L10n.t("搜索歌词中…")
         case .none: text = L10n.t("无歌词")
         }
-        return (state.icon, text, state.offersSearch, state.offersEngineSettings)
+        return (state.icon, text, state.offersSearch && !playback.currentTrackUsesTranscript, state.offersEngineSettings)
     }
 
     /// 纯文本歌词兜底的静态展示(见 currentTrackPlainLyrics 声明处注释)。不用 rightPane

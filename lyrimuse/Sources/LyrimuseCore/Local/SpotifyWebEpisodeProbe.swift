@@ -41,6 +41,8 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
 
     public enum Verdict: Equatable, Sendable {
         case episode(Reading)
+        /// 不是歌也不是单集(有声书章节、DJ 口播):当没在放音乐,口径同桌面版(`SpotifyNotificationHint.contentKind`)。
+        case notMusic
         case notEpisode
     }
 
@@ -230,7 +232,8 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         guard SpotifyNotificationHint.fold(reading.name) == SpotifyNotificationHint.fold(sessionTitle) else {
             return reading.paused ? .unrelated : .notYet
         }
-        return .verdict(reading.episodeID != nil ? .episode(reading) : .notEpisode)
+        if reading.episodeID != nil { return .verdict(.episode(reading)) }
+        return .verdict(SpotifyNotificationHint.contentKind(ofURI: reading.uri) == .notMusic ? .notMusic : .notEpisode)
     }
 
     static func pullDelay(afterAttempts n: Int) -> TimeInterval { n <= 0 ? 0 : pullDelays[min(n, pullDelays.count) - 1] }
@@ -286,6 +289,19 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         lock.unlock()
         kick(bundleID: bundleID, key: key, title: title ?? "")
         return nil
+    }
+
+    /// 会话这一条页面已经说了不是歌也不是单集。只看记下的结论,不去问;还没结论、读不到页面都是 false。
+    public func knownNotMusic(bundleID: String, title: String?, artist: String?) -> Bool {
+        let key = Self.key(bundleID: bundleID, artist: artist, title: title)
+        lock.lock()
+        defer { lock.unlock() }
+        return verdicts.last { $0.key == key }?.verdict == .notMusic
+    }
+
+    /// 单测用:直接记一条结论。
+    public func note(_ verdict: Verdict, bundleID: String, title: String, artist: String) {
+        finish(key: Self.key(bundleID: bundleID, artist: artist, title: title), verdict: verdict)
     }
 
     /// 这个浏览器此刻这一条还在等结论:Discord 等到什么时候;不在等为 nil。
@@ -366,6 +382,9 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         lock.unlock()
         if case .episode(let reading) = verdict {
             logger.notice("spotify web: podcast episode on the page episode=\(reading.episodeID ?? "", privacy: .public) original=\(reading.originalDuration ?? 0, format: .fixed(precision: 3))")
+        }
+        if verdict == .notMusic {
+            logger.notice("spotify web: the page is not playing music, not reported as a song track=\(key.split(separator: "\u{0}").last.map(String.init) ?? "", privacy: .public)")
         }
         sink?()
     }

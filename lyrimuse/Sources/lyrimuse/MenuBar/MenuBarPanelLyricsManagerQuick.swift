@@ -37,7 +37,7 @@ struct PanelLyricsManagerRows: View {
     /// 正在放的是一首歌时才有(广告、电台串场不算,同歌词窗口那排按钮)。
     private var song: Song? {
         let p = PlaybackCoordinator.shared
-        guard !p.title.isEmpty, !p.isCurrentTrackAdBreak, !p.isRadioTalkBreak else { return nil }
+        guard !p.title.isEmpty, !p.isCurrentTrackAdBreak, !p.isRadioTalkBreak, !p.currentTrackUsesTranscript else { return nil }
         return Song(title: p.title, artist: p.artist, album: p.album,
                     stored: EnrichCacheReader.storedEntry(artist: p.artist, title: p.title, album: p.album))
     }

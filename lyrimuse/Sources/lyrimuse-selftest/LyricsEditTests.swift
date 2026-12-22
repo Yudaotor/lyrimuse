@@ -246,9 +246,9 @@ func runLyricsExternalEditTests(yrc: String, lrc: String) {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func read(_ rel: String) -> String { (try? String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)) ?? "" }
     let window = read("lyrimuse/UI/LyricsWindowView.swift")
-    expectEqual(window.contains("LyricsWindowActionsCapsule(onArtwork: hasArtworkBackground, enabled: !lyricsOnHold,")
+    expectEqual(window.contains("LyricsWindowActionsCapsule(onArtwork: hasArtworkBackground, enabled: !lyricsOnHold && !playback.currentTrackUsesTranscript,")
                 && window.contains("LyricsWindowActionCaption(currentTitle: playback.title, onArtwork: hasArtworkBackground)"), true,
-                "外部编辑(接法): 歌词窗口右下摆三颗图标和上方的说明条,广告 / 串场时置灰")
+                "外部编辑(接法): 歌词窗口右下摆三颗图标和上方的说明条,广告 / 串场、词只来自文字稿时置灰")
     let actions = read("lyrimuse/UI/LyricsWindowActions.swift")
     expectEqual(sourceCount(actions, ".help(label)\n        .accessibilityLabel(label)") == 4
                 && actions.contains("LyricsRematchRunner.run(key: key, id: id, isCurrent: { round?.id == id })")

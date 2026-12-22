@@ -91,6 +91,9 @@ func TestAppStateSnapshotCarriesSpokenPending(t *testing.T) {
 	if s := parse(holdTestBrowser, `,"spoken":true`); !s.spotifyEpisode() {
 		t.Fatalf("浏览器里的有声内容是 Spotify 单集: %+v", s)
 	}
+	if s := parse(spotifyBundleID, `,"spoken":true`); !s.spotifyEpisode() {
+		t.Fatalf("桌面版的有声内容是 Spotify 单集: %+v", s)
+	}
 	if s := parse(qqMusicBundleID, ``); !s.SpokenPending || s.episodeUndecided() {
 		t.Fatalf("QQ 还在判时照常存字幕,不扣: %+v", s)
 	}
@@ -109,15 +112,18 @@ func TestUndecidedSongCommitsOnVerdict(t *testing.T) {
 	if p.sess == nil || p.sess.enrichHold == nil || !p.sess.prefetchDeferred || !p.sess.pnPending {
 		t.Fatalf("第一拍就开会话、扣住写缓存: %+v", p.sess)
 	}
-	_, wrote := startHeldRound(t, key)
+	ctx, wrote := startHeldRound(t, key)
 	handleTick(p, at(1), webSpotifyTick("周杰伦", "晴天", "叶惠美", 1, at(1), true))
 	stillHeld(t, wrote, "还没结论")
+	if p.sess.enrichHold == nil {
+		t.Fatal("还没结论:扣押不该先了结")
+	}
 	if cachedForTest(key) {
 		t.Fatal("还没结论不该写进缓存")
 	}
 	handleTick(p, at(2), webSpotifyTick("周杰伦", "晴天", "叶惠美", 2, at(2), false))
-	if !<-wrote || !cachedForTest(key) {
-		t.Fatal("是歌:扣着的这一轮该写进缓存")
+	if !<-wrote || !cachedForTest(key) || ctx.Err() != nil {
+		t.Fatalf("是歌:扣着的这一轮该写进缓存、不取消 ctx=%v", ctx.Err())
 	}
 	if p.sess.enrichHold != nil || p.sess.prefetchDeferred || p.sess.isSpoken {
 		t.Fatalf("是歌:不再等: %+v", p.sess)
@@ -225,8 +231,132 @@ func TestEnrichHoldBindsOnlyThePlayingKey(t *testing.T) {
 		defer enrichMu.Unlock()
 		return withEnrichHoldLocked(context.Background(), key, func() {}).Value(enrichHoldCtxKey{}) != nil
 	}
-	if !bound("a|t|b") || !bound("a|t~dur200|b") || bound("a|t2|b") {
+	if !bound("a|t|b") || !bound("a|t~dur200|b") || bound("a|t2|b") || bound("a|t2~dur200|b") {
 		t.Fatalf("base=%v variant=%v other=%v", bound("a|t|b"), bound("a|t~dur200|b"), bound("a|t2|b"))
+	}
+}
+
+// 上一份没了结就扣下一份:上一份按丢弃算。下过结论的再下一次不算数,也不出错。
+func TestEnrichHoldSettlesOnce(t *testing.T) {
+	heldRoundFixture(t)
+	first := holdEnrichCommits("a|t|b")
+	ctx, wrote := startHeldRound(t, "a|t|b")
+	second := holdEnrichCommits("a|t2|b")
+	select {
+	case ok := <-wrote:
+		if ok || ctx.Err() == nil {
+			t.Fatalf("又扣了一份:上一轮该取消、不写 wrote=%v ctx=%v", ok, ctx.Err())
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("又扣了一份:上一轮还挂着")
+	}
+	settleEnrichHold(second, false)
+	settleEnrichHold(second, true)
+	settleEnrichHold(first, false)
+	if second.drop || !first.drop {
+		t.Fatalf("只认第一次结论: first=%v second=%v", first.drop, second.drop)
+	}
+}
+
+// 只扣浏览器里还没认出来的那种:QQ 音乐在等有声节目的结论时照常存字幕;开播已经过了上限的(续接的会话)不扣。
+func TestHoldUndecidedEpisodeOnlyWebAndWaiting(t *testing.T) {
+	at := handleClock()
+	qq := snapshot{Title: "晴天", Artist: "周杰伦", Album: "叶惠美", Bundle: qqMusicBundleID, Duration: 240, Playing: true, Rate: 1, AnchorTS: at(0), SpokenPending: true}
+	p := heldRoundFixture(t, qq)
+	handleTick(p, at(0), qq)
+	if p.sess == nil || !p.sess.prefetchDeferred || p.sess.enrichHold != nil {
+		t.Fatalf("QQ 音乐在等结论:不扣写缓存 %+v", p.sess)
+	}
+	p.cur = webSpotifyTick("周杰伦", "晴天", "叶惠美", 0, at(0), true)
+	if p.holdUndecidedEpisode(false); p.sess.enrichHold != nil {
+		t.Fatal("过了上限:不扣")
+	}
+	if p.holdUndecidedEpisode(true); p.sess.enrichHold == nil {
+		t.Fatal("网页版在等结论:扣")
+	}
+}
+
+// 换走时只有「同一个播放器、同一个名字,从歌变成单集」才撤回已经写下的,别的换法不动上一首的条目。
+func TestDropUndecidedEpisodeRetractsOnlySameItem(t *testing.T) {
+	at := handleClock()
+	song := webSpotifyTick("周杰伦", "晴天", "叶惠美", 0, at(0), false)
+	desktop := webEpisodeTick("Show", "晴天", 0, at(1))
+	desktop.Bundle = spotifyBundleID
+	for _, c := range []struct {
+		name     string
+		was, cur snapshot
+		kept     bool
+	}{
+		{"同一条认出是单集", song, webEpisodeTick("Show", "晴天", 1, at(1)), false},
+		{"换成同名的另一首歌", song, webSpotifyTick("别人", "晴天", "", 0, at(1), false), true},
+		{"换成别的单集", song, webEpisodeTick("Show", "Ep 2", 0, at(1)), true},
+		{"另一个播放器的同名单集", song, desktop, true},
+		{"单集接同名的单集", webEpisodeTick("Show 1", "Trailer", 0, at(0)), webEpisodeTick("Show 2", "Trailer", 0, at(1)), true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			p := heldRoundFixture(t)
+			key := enrichKey(c.was.Artist, c.was.Title, c.was.Album)
+			p.sess = &playSession{key: c.was.key(), meta: c.was, startedAt: at(0)}
+			enrichMu.Lock()
+			enrichCache[key] = enrichEntry{TS: at(0).Add(time.Second).Unix(), Lyrics: bt("[00:01.00]歌词")}
+			enrichMu.Unlock()
+			p.cur = c.cur
+			p.dropUndecidedEpisode()
+			if cachedForTest(key) != c.kept {
+				t.Fatalf("条目还在=%v,应为 %v", !c.kept, c.kept)
+			}
+		})
+	}
+}
+
+// 歌词早就在缓存里也一样:没认出是歌之前不发正在播放,认出来的那一拍才发。
+func TestUndecidedCachedSongAnnouncesOnlyOnVerdict(t *testing.T) {
+	at := handleClock()
+	a := webSpotifyTick("周杰伦", "晴天", "叶惠美", 0, at(0), true)
+	p := heldRoundFixture(t, a)
+	enrichMu.Lock()
+	enrichCache[enrichKey(a.Artist, a.Title, a.Album)] = enrichEntry{TS: at(0).Unix(), Lyrics: bt("[00:01.00]歌词")}
+	enrichMu.Unlock()
+	handleTick(p, at(0), a)
+	if len(enrichPlaying(p.cur, false)) == 0 {
+		t.Fatal("用例前提:这首的补全已经在缓存里")
+	}
+	if p.sess.announcing || !p.sess.pnPending {
+		t.Fatalf("开播那一拍还没结论:不发 %+v", p.sess)
+	}
+	handleTick(p, at(1), webSpotifyTick(a.Artist, a.Title, a.Album, 1, at(1), true))
+	if p.sess.announcing || !p.sess.pnPending {
+		t.Fatalf("还没结论:接着挂起 %+v", p.sess)
+	}
+	handleTick(p, at(2), webSpotifyTick(a.Artist, a.Title, a.Album, 2, at(2), false))
+	if !p.sess.announcing {
+		t.Fatalf("是歌:这一拍就发 %+v", p.sess)
+	}
+}
+
+// 还没结论时同一条重新起播(App 判成又放了一遍):扣着的那一份跟到新会话,结论到了照样放行。
+func TestUndecidedHoldSurvivesLoopRestart(t *testing.T) {
+	at := handleClock()
+	a := webSpotifyTick("周杰伦", "晴天", "叶惠美", 0, at(0), true)
+	key := enrichKey(a.Artist, a.Title, a.Album)
+	p := heldRoundFixture(t, a)
+	handleTick(p, at(0), a)
+	_, wrote := startHeldRound(t, key)
+	first := p.sess
+	p.cur = webSpotifyTick(a.Artist, a.Title, a.Album, 0, at(1), true)
+	p.handle(at(1), false, true)
+	if p.sess == first || p.sess.enrichHold == nil {
+		t.Fatalf("重新起播另开会话、扣着的带过去: %+v", p.sess)
+	}
+	stillHeld(t, wrote, "重新起播之后还没结论")
+	handleTick(p, at(2), webSpotifyTick(a.Artist, a.Title, a.Album, 1, at(2), false))
+	select {
+	case ok := <-wrote:
+		if !ok || !cachedForTest(key) {
+			t.Fatalf("是歌:重新起播前扣着的那一轮照样写进缓存 wrote=%v", ok)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("是歌:扣着的那一轮一直没放行")
 	}
 }
 

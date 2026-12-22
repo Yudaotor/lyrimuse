@@ -91,8 +91,8 @@ final class OverlayQuickSettingsMenu: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
         // 没歌在播时不给这一项——跟 LyricsWindowView 的「⋯」菜单同一条件
         // (`if !playback.title.isEmpty`),搜索面板本身就是按"当前播放的这首歌"算的,
-        // 没有曲目信息搜什么都没意义。
-        if !PlaybackCoordinator.shared.title.isEmpty {
+        // 没有曲目信息搜什么都没意义。词只来自文字稿的(播客单集、听书)搜到了也不显示,同样不给。
+        if !PlaybackCoordinator.shared.title.isEmpty, !PlaybackCoordinator.shared.currentTrackUsesTranscript {
             menu.addItem(action(L10n.t("搜索歌词…"), symbol: "magnifyingglass",
                                selector: #selector(searchLyrics)))
         }

@@ -24,7 +24,7 @@ final class LastfmLoveModel: ObservableObject {
 
     typealias Target = LastfmLove.Target
 
-    /// 此刻点「喜欢」会打到的那一首。nil = 没连 Last.fm(缺授权)或者没在放歌。
+    /// 此刻点「喜欢」会打到的那一首。nil = 没连 Last.fm(缺授权)、没在放歌,或者在放有声内容(单集名、节目名不是歌,见 12 章决策 213)。
     @Published private(set) var target: Target?
     /// target 在 Last.fm 上是否已喜欢。nil = 还没读到(读失败也是 nil):菜单那一行照常可点,点了按
     /// 「喜欢」处理。
@@ -49,6 +49,7 @@ final class LastfmLoveModel: ObservableObject {
         coordinator.$title.map { _ in () }
             .merge(with: coordinator.$artist.map { _ in () },
                    stats.$apiNowPlaying.map { _ in () },
+                   ListeningStatsHub.shared.$nowPlayingIsSpoken.map { _ in () },
                    config.$lastfmScrobbleSessionKey.map { _ in () })
             // @Published 是 willSet 语义:回调里读到的还是旧值,推到下一拍再读。
             .receive(on: DispatchQueue.main)
@@ -131,7 +132,7 @@ final class LastfmLoveModel: ObservableObject {
     }
 
     private static func resolveTarget() -> Target? {
-        guard credentials() != nil else { return nil }
+        guard credentials() != nil, !ListeningStatsHub.shared.nowPlayingIsSpoken else { return nil }
         let coordinator = PlaybackCoordinator.shared
         let stats = LastfmStatsService.shared
         // 选写法的规则在 Core(`LastfmLove.resolveTarget`,selftest 钉着)。

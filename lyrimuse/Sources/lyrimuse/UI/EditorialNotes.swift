@@ -80,7 +80,7 @@ struct EditorialCard: Equatable, Codable {
 /// `LastfmEditorialInfo.RetryGate`)。各来源的结论都落盘(`EditorialMemo`):有正文的 30 天、
 /// 明确没有的 7 天内重启也不再问(18 章决策 54)。同一张专辑 / 同一位歌手在飞时不重复发,
 /// 请求回来时已经换歌,就按此刻在放的曲目再查一次(命中刚记下的结果,不多发请求)。
-/// 没有消费方时一个请求都不发。
+/// 没有消费方时一个请求都不发。有声内容(播客单集、听书)不查:单集名、节目名不是歌名、歌手(见 12 章决策 213)。
 /// **借歌词来源接口的三路跟着「歌词来源」开关走**(`LyricsSource.borrowStep` / `borrowAllowed`):QQ 音乐的歌曲简介跟 QQ 音乐,
 /// 网易云的歌曲详情、专辑介绍、歌手介绍跟网易云,Apple Music 曲库里歌手的出生日期与类型跟 Apple Music。来源关着时不发请求,
 /// 记着的结论照用,没记着就当这一家给不出、交给下一个来源,不记成「明确没有」。见 05 章决策 181。
@@ -178,6 +178,13 @@ final class EditorialNotesStore: ObservableObject {
             .debounce(for: .milliseconds(600), scheduler: DispatchQueue.main)
             .sink { [weak self] t in self?.refresh(t) }
             .store(in: &cancellables)
+        // 是不是有声内容比歌名晚定:定成有声就撤掉已经查到的,定回歌就补查。
+        ListeningStatsHub.shared.$nowPlayingIsSpoken
+            .dropFirst()
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refreshCurrent() }
+            .store(in: &cancellables)
         // enrich 缓存换了内容(启动后第一次加载完、引擎给这首补上了 apple_music_url):按新内容重查一次,
         // 之前因为「还没有」记下的找不到作废。
         LocalPlaybackSource.shared.$enrichContentVersion
@@ -214,7 +221,14 @@ final class EditorialNotesStore: ObservableObject {
             Self.logger.debug("refresh skipped: demand \(self.demand, privacy: .public) title empty \(track.title.isEmpty, privacy: .public)")
             return
         }
-        currentKey = track.key
+        // 有声内容的键跟曲目的键不同:晚到的结果按键对不上作废,不会把卡片填回来。
+        currentKey = ListeningStatsHub.shared.nowPlayingIsSpoken ? "spoken|" + track.key : track.key
+        guard !ListeningStatsHub.shared.nowPlayingIsSpoken else {
+            song = nil
+            album = nil
+            artist = nil
+            return
+        }
         // 歌曲简介没有 Apple 那一档,直接走兜底链(结论都记着,重查时同步命中,不闪)。
         song = nil
         fallback(.song, track)

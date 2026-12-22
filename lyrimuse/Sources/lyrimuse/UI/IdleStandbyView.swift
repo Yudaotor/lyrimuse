@@ -166,6 +166,10 @@ private struct IdleLeftColumn: View {
     private var lastAlbum: String { lastTrack.album }
 
     private var canResume: Bool { IdlePlaybackActions.canResume(player) }
+    private var offersAlbum: Bool {
+        EpisodeCover.offersAlbum(title: lastTitle, artist: lastArtist, player: player,
+                                 in: UserDefaults.standard.dictionary(forKey: EpisodeCover.defaultsKey))
+    }
     private var trackKey: String { lastTrack.key }
 
     var body: some View {
@@ -260,7 +264,7 @@ private struct IdleLeftColumn: View {
     }
 
     /// 按钮排:放得下用大号,放不下换常规尺寸。按钮取舍同原欢迎态(07 章):能「继续播放」的给它、「前往专辑」次之;
-    /// 不能的「前往专辑」升格为主按钮、再给「打开 X」;最后一颗齿轮开设置。
+    /// 不能的「前往专辑」升格为主按钮、再给「打开 X」;上次放的是播客单集或书时没有「前往专辑」;最后一颗齿轮开设置。
     private var buttonRow: some View {
         ViewThatFits(in: .horizontal) {
             buttons.controlSize(.large)
@@ -277,10 +281,14 @@ private struct IdleLeftColumn: View {
                 .settingsProminentGlassButton(tint: .accentColor)
             }
             if canResume {
-                Button(L10n.t("前往专辑")) { onOpenAlbum(lastTitle, lastArtist, lastAlbum) }
+                if offersAlbum {
+                    Button(L10n.t("前往专辑")) { onOpenAlbum(lastTitle, lastArtist, lastAlbum) }
+                }
             } else {
-                Button(L10n.t("前往专辑")) { onOpenAlbum(lastTitle, lastArtist, lastAlbum) }
-                    .settingsProminentGlassButton(tint: .accentColor)
+                if offersAlbum {
+                    Button(L10n.t("前往专辑")) { onOpenAlbum(lastTitle, lastArtist, lastAlbum) }
+                        .settingsProminentGlassButton(tint: .accentColor)
+                }
                 Button(String(format: L10n.t("打开 %@"), player.displayName), action: onOpenPlayer)
             }
             // 停播页藏掉了窗口平时那排圆钮(含齿轮),这里补一颗开设置,同窗口齿轮、菜单栏「设置…」一条路径,沿用上次停留的设置页。
@@ -440,7 +448,7 @@ private struct IdleLeftColumn: View {
     /// 还没有封面时按当前缓存再查一次。EnrichCacheReader 只许在主线程用,这里本来就在主线程。
     private func reloadCoverIfMissing() {
         guard coverURL == nil, !lastTitle.isEmpty,
-              let raw = EnrichCacheReader.coverURL(artist: lastArtist, title: lastTitle, album: lastAlbum)
+              let raw = IdleLastTrack(title: lastTitle, artist: lastArtist, album: lastAlbum).coverURL()
         else { return }
         coverURL = EnrichCacheReader.nativeSizedCoverURL(raw)
     }
@@ -455,7 +463,7 @@ private struct IdleLeftColumn: View {
         }
         // 封面当场赋值:放进下面的后台任务里赋,会盖掉 reloadCoverIfMissing 在这期间补上的那张。
         // nativeSizedCoverURL 去掉网易云那个 `?param=600y600`(只降不升)。
-        coverURL = EnrichCacheReader.coverURL(artist: a, title: t, album: al).map { EnrichCacheReader.nativeSizedCoverURL($0) }
+        coverURL = IdleLastTrack(title: t, artist: a, album: al).coverURL().map { EnrichCacheReader.nativeSizedCoverURL($0) }
         let cached = EnrichCacheReader.lookup(artist: a, title: t, album: al)
         let lyrics = cached?.lyrics ?? "", lyricsTr = cached?.lyricsTr ?? ""
         Task.detached(priority: .userInitiated) {

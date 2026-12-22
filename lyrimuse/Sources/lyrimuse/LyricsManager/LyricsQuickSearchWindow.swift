@@ -209,7 +209,9 @@ struct LyricsQuickSearchWindow: View {
             return
         }
         let p = PlaybackCoordinator.shared
-        let artist = p.artist, title = p.title, album = p.album
+        // 词只来自文字稿的(播客单集、听书)按没有歌在放:快捷键、深链照样开得到这扇窗,别拿单集名去搜。
+        let songless = p.currentTrackUsesTranscript
+        let artist = songless ? "" : p.artist, title = songless ? "" : p.title, album = songless ? "" : p.album
         let key = EnrichCacheReader.resolvedKey(artist: artist, title: title, album: album)
             ?? EnrichCacheKeys.normalizedKey(artist: artist, title: title, album: album)
         let durationSecs = EnrichCacheReader.nowPlayingSearchDurationSecs(key: key, artist: artist, title: title, album: album)

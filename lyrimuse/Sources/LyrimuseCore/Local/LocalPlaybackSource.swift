@@ -128,6 +128,10 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 所以那一档单独判、并且排在前面(见各 View 的分支顺序)。
     @Published public private(set) var currentTrackHasNoLyrics: Bool = false
 
+    /// 这一条的词只来自播放器推来的字幕或单集自带的文字稿(微信读书、「播客」、Spotify 播客单集),不查歌词缓存:没有就是没有文字稿,
+    /// 搜到的歌词也显示不出来,各处不给「搜索歌词…」、「暂无歌词」换成「暂无文字稿」。QQ 音乐、酷狗、酷我的有声节目字幕来自歌词缓存,不算。
+    @Published public private(set) var currentTrackUsesTranscript: Bool = false
+
     /// 没有时间戳的纯文本歌词兜底——加,只在"这首歌真的没有能同步显示的版本,
     /// 但用户在「搜索候选歌词」弹窗里采纳过一条明确标了 PlainTextOnly 的候选"时非空(见
     /// EnrichCacheReader.EnrichCacheLyrics.plainLyrics / 引擎侧
@@ -2550,6 +2554,16 @@ public final class LocalPlaybackSource: ObservableObject {
             spotifyArtworkURL = url
             logger.notice("spotify artwork url: \(url.lastPathComponent, privacy: .public) for key=\(key, privacy: .public)")
         }
+        rememberEpisodeCover(url)
+    }
+
+    /// 播客单集不进歌词缓存,停播后查不到封面:把图床地址连同是哪一集另存一份。读的一侧(`EpisodeCover.url`)按歌名歌手核对,
+    /// 换了别的歌、广告撤回之后对不上就不用,所以不用跟「上次在听」那几个键一起清。
+    private func rememberEpisodeCover(_ url: URL) {
+        guard let episode = SpotifyEpisodes.episode(lastSnapshot), !PlaybackSimulation.isActive else { return }
+        let value = EpisodeCover.encode(title: episode.title, artist: episode.show, url: url)
+        guard UserDefaults.standard.dictionary(forKey: EpisodeCover.defaultsKey) as? [String: String] != value else { return }
+        UserDefaults.standard.set(value, forKey: EpisodeCover.defaultsKey)
     }
 
     /// 浏览器位置探针带回 YouTube Music 网页版这首的专辑图;还是这首才收(同 noteSpotifyArtwork)。
@@ -4729,6 +4743,7 @@ public final class LocalPlaybackSource: ObservableObject {
             if hasLyricsContent { hasLyricsContent = false }
             if isCurrentTrackInstrumental { isCurrentTrackInstrumental = false }
             if currentTrackHasNoLyrics { currentTrackHasNoLyrics = false }
+            if currentTrackUsesTranscript { currentTrackUsesTranscript = false }
             if isCurrentTrackAdBreak { isCurrentTrackAdBreak = false }
             if adCountdown != .track { adCountdown = .track }
             // 等值闸快照必须一起失效:上面把 allLines 等发布状态清空了,而引擎/缓存文件
@@ -6419,9 +6434,12 @@ public final class LocalPlaybackSource: ObservableObject {
     private func reloadCurrentLyrics() {
         guard let snapshot = lastSnapshot else { return }
         // 听书播放器的歌词是它推过来的字幕(见 PlayerSubtitles),「播客」和 Spotify 播客单集的是本机文字稿(见 ApplePodcastTranscripts),不查缓存。
-        let found = PlayerSubtitles.lyrics(bundleID: snapshot.bundleIdentifier, album: snapshot.album, title: snapshot.title)
+        let transcript = PlayerSubtitles.lyrics(bundleID: snapshot.bundleIdentifier, album: snapshot.album, title: snapshot.title)
             ?? ApplePodcastTranscripts.lyrics(bundleID: snapshot.bundleIdentifier, title: snapshot.title, artist: snapshot.artist)
-            ?? EnrichCacheReader.lookup(
+        // 放在等值闸之前:一条先按歌查缓存、随后才认出是单集时,两次都是空内容,闸会早退。
+        let usesTranscript = transcript != nil
+        if usesTranscript != currentTrackUsesTranscript { currentTrackUsesTranscript = usesTranscript }
+        let found = transcript ?? EnrichCacheReader.lookup(
             artist: snapshot.artist ?? "",
             title: snapshot.title ?? "",
             album: snapshot.album ?? ""
@@ -6609,14 +6627,21 @@ public final class LocalPlaybackSource: ObservableObject {
         logger.debug("lyrics reloaded: hasContent=\(self.syncEngine.hasContent) found=\(found != nil)")
     }
 
-    /// 这首歌的歌词落定了(有词、纯音乐、或搜完确实没有)就给遥测记一笔;还在搜、广告不记。`source` 是显示的那份主歌词的来源
+    /// 词只来自字幕、文字稿的节目(见 `currentTrackUsesTranscript`)没有词时不算「没找到歌词」:没有去搜过。有词的照记。
+    /// 纯函数,selftest 覆盖。
+    public nonisolated static func countsLyricsResult(hasContent: Bool, usesTranscript: Bool) -> Bool {
+        hasContent || !usesTranscript
+    }
+
+    /// 这首歌的歌词落定了(有词、纯音乐、或搜完确实没有)就给遥测记一笔;还在搜、广告、没有文字稿的单集不记。`source` 是显示的那份主歌词的来源
     /// (换用了播放器自家那份时是那份的),`origin` 是那份正文从哪来,`plainSource` 是纯文本兜底的来源(纯文本档不分本机 / 联网)。
     /// 判语言和记账在 `telemetryQueue` 上按交来的顺序做:拉丁字母这类要系统认语言(`NLLanguageRecognizer`),每次都现装一遍
     /// 语言识别模型、读模型文件,不能放在主线程上。见 14 章决策 237。
     private func noteLyricsTelemetry(trackKey: String, hasContent: Bool, instrumental: Bool, noLyrics: Bool,
                                      plain: String, isCantonese: Bool, source: String?, origin: String?, plainSource: String?) {
         guard TelemetryActivity.shared.isRecording, !isCurrentTrackAdBreak, trackKey != "||",
-              hasContent || instrumental || noLyrics else { return }
+              hasContent || instrumental || noLyrics,
+              Self.countsLyricsResult(hasContent: hasContent, usesTranscript: currentTrackUsesTranscript) else { return }
         let result = TelemetryLyricsResult(LyricsKind.classify(
             hasWordTiming: syncEngine.showsWordTiming, hasLyrics: hasContent,
             hasPlainTextFallback: !plain.isEmpty, isInstrumental: instrumental))

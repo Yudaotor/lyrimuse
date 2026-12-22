@@ -150,6 +150,12 @@ func runLyricsWindowTests() {
         expectEqual(E.resolve(i), .instrumental, "空状态: 纯音乐排在暂无歌词之前")
         i.isInstrumental = false
         expectEqual(E.resolve(i), .noLyrics, "空状态: 暂无歌词(明确结论)排在引擎未运行之前")
+        i.usesTranscript = true
+        expectEqual(E.resolve(i), .noTranscript, "空状态: 词只来自文字稿的节目说「暂无文字稿」")
+        i.hasNoLyrics = false
+        expectEqual(E.resolve(i), .engineNotRunning, "空状态: 文字稿还没有定论时照常往下判")
+        i.usesTranscript = false
+        i.hasNoLyrics = true
         i.hasNoLyrics = false
         expectEqual(E.resolve(i), .engineNotRunning, "空状态: 引擎未运行排在网络失败、搜索中之前")
         i.isPlaying = false
@@ -167,7 +173,7 @@ func runLyricsWindowTests() {
         expectEqual(E.resolve(E.Inputs(hasTitle: true, engineNotRunning: true, hasLyricsContent: true,
                                        isPlaying: true)), .none,
                     "空状态: 有歌词内容时引擎不在不算(内容已经在手里)")
-        let allStates: [E] = [.notPlaying, .adBreak, .radioTalk, .instrumental, .noLyrics, .engineNotRunning, .networkDown,
+        let allStates: [E] = [.notPlaying, .adBreak, .radioTalk, .instrumental, .noLyrics, .noTranscript, .engineNotRunning, .networkDown,
                               .searching, .none]
         expectEqual(allStates.filter(\.offersSearch), [.noLyrics, .networkDown],
                     "空状态: 只有「暂无歌词」「网络连接失败」给搜索入口")

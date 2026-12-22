@@ -27,7 +27,8 @@ final class ListenBrainzLoveModel: ObservableObject {
         let album: String
     }
 
-    /// 此刻点喜欢会打到的那一首;nil = 没连 ListenBrainz(没令牌)或没在放歌。
+    /// 此刻点喜欢会打到的那一首;nil = 没连 ListenBrainz(没令牌)、没在放歌,或者在放有声内容(也就不会为它发 playing_now 拿号,
+    /// 见 12 章决策 213)。
     @Published private(set) var target: Target?
     /// 已喜欢;nil = 还不知道(没号可问、读失败)。
     @Published private(set) var loved: Bool?
@@ -63,6 +64,7 @@ final class ListenBrainzLoveModel: ObservableObject {
         pc.$title.map { _ in () }
             .merge(with: pc.$artist.map { _ in () },
                    pc.$album.map { _ in () },
+                   ListeningStatsHub.shared.$nowPlayingIsSpoken.map { _ in () },
                    ListenBrainzStatsService.shared.$debugServer.map { _ in () },
                    ConfigStore.shared.objectWillChange.map { _ in () },
                    ListenBrainzSubmitStatusWatcher.shared.$receipts.map { _ in () })
@@ -87,7 +89,7 @@ final class ListenBrainzLoveModel: ObservableObject {
 
     private func recompute() {
         let pc = PlaybackCoordinator.shared
-        let next: Target? = canWrite && !pc.title.isEmpty && !pc.artist.isEmpty
+        let next: Target? = canWrite && !pc.title.isEmpty && !pc.artist.isEmpty && !ListeningStatsHub.shared.nowPlayingIsSpoken
             ? Target(artist: pc.artist, title: pc.title, album: pc.album) : nil
         let receipt = ListenBrainzSubmitStatusWatcher.shared.receipts?.nowPlaying
         if next != target {

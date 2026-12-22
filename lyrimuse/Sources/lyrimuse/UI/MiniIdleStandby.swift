@@ -41,10 +41,11 @@ struct IdleLastTrack: Equatable {
                              playedAt: (d.object(forKey: "np:lastTrackPlayedAt") as? Double).map(Date.init(timeIntervalSince1970:)))
     }
 
-    /// 缓存里这首的封面地址。EnrichCacheReader 只许在主线程用(静态缓存没有锁)。
+    /// 缓存里这首的封面地址;播客单集不进缓存,用停播前另存的那份。EnrichCacheReader 只许在主线程用(静态缓存没有锁)。
     @MainActor
     func coverURL() -> URL? {
         EnrichCacheReader.coverURL(artist: artist, title: title, album: album)
+            ?? EpisodeCover.url(title: title, artist: artist, in: UserDefaults.standard.dictionary(forKey: EpisodeCover.defaultsKey))
     }
 
     /// 从这首歌词里挑出的候选乐句(每条 1~3 行原文)。歌词正文在主线程读,解析与选句放后台。
