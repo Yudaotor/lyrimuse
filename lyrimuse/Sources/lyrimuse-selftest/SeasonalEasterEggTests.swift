@@ -373,7 +373,7 @@ func runSeasonalEasterEggTests() {
                     "愚人节彩蛋: 减弱动态效果时图标不转")
     }
 
-    // ---- 侧栏:「关于」的节日图标、底部装饰放不放得下 ----
+    // ---- 侧栏:「关于」的节日图标(底部的摆件在 SidebarOrnamentTests) ----
     do {
         let festivals: [SeasonalEasterEgg.Festival?] = [.christmas, .newYear, .springFestival, .valentine, .halloween, .aprilFools,
                                                         .midAutumn, .worldMusicDay, nil]
@@ -387,10 +387,6 @@ func runSeasonalEasterEggTests() {
             SeasonalEasterEgg.sidebarAboutGlyph(for: SeasonalEasterEgg.activeFestival(
                 override: $0, date: date(2026, 12, 24, 20, 0, in: "Asia/Shanghai"), calendar: sh))
         }, [.lantern, nil, .symbol("snowflake")], "节日彩蛋: 侧栏图标跟着调试覆盖走,强制 none 回到原图标")
-        let cases: [(Double, Double)] = [(300, 500), (300, 312), (300, 311.9), (480, 450), (.infinity, 500)]
-        expectEqual(cases.map { SeasonalEasterEgg.sidebarDecorationFits(lastRowBottom: $0.0, decorationTop: $0.1, gap: 12) },
-                    [true, true, false, false, false],
-                    "节日彩蛋: 侧栏底部装饰只在最后一行下面留得出间距时画,侧栏太矮、还没量到时不画")
     }
 
     // ---- 背景层重建、连点那一阵的爱心 ----
@@ -568,18 +564,6 @@ func runSeasonalEasterEggTests() {
                     true, "节日彩蛋: 只在侧栏渲染处给「关于」换节日图标,不在节日里用原图标")
         expectEqual(sourceHas(settings, "case .about: return \"info\""), true,
                     "节日彩蛋: SettingsTab.about 的图标不动,设置搜索和功能清单里的「关于」不受节日影响")
-        expectEqual(sourceHas(settings, ".overlay(alignment: .bottom) { if !isSearchingSettings, let festival = seasonal.festival { FestivalSidebarFooter(festival: festival, layout: seasonal.sidebarLayout) } }"),
-                    true, "节日彩蛋: 侧栏底部装饰盖在列表外层、贴底,搜索时不画")
-        expectEqual(sourceHas(settings, ".onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { seasonal.sidebarLayout.update(lastRowBottom: $0) } .tag(SettingsSidebarItem.labs)"),
-                    true, "节日彩蛋: 量的是侧栏最后一行(实验室)的下沿")
-        let footer = sourceBody("struct FestivalSidebarFooter", in: sidebarDecor)
-        expectEqual([sourceHas(footer, ".allowsHitTesting(false)"), sourceHas(footer, ".accessibilityHidden(true)"),
-                     sourceHas(footer, "if layout.fits {"),
-                     sourceHas(footer, ".onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { layout.update(footerTop: $0) }")],
-                    [true, true, true, true], "节日彩蛋: 侧栏底部装饰不吃点击、读屏跳过,放不下时不画,一直量自己的上沿")
-        expectEqual(sourceHas(sourceBody("var fits: Bool", in: sidebarDecor),
-                              "SeasonalEasterEgg.sidebarDecorationFits(lastRowBottom: Double(lastRowBottom), decorationTop: Double(footerTop),"),
-                    true, "节日彩蛋: 放不放得下走 Core 判据")
     }
 }
 

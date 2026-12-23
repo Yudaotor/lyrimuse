@@ -1,19 +1,16 @@
 import LyrimuseCore
 import SwiftUI
 
-// 节日彩蛋共用的几样小画:设置页背景飘的、连点那一阵撒的、祝福前的小图标和侧栏底部装饰都从这里取。
+// 节日彩蛋共用的几样小画:设置页背景飘的、连点那一阵撒的、祝福前的小图标都从这里取。
 // 全部现画,没有贴图资源。见 14 章决策 291、294、295、302、346。
 
 // MARK: - 春节灯笼
 
 /// 一盏小红灯笼:红色灯身带两道竖纹,金色上下盖,顶上一截挂绳,底下红色流苏。
-/// 祝福前那盏、侧栏那盏和春节背景飘的那些是同一份画法(背景那份由 `ImageRenderer` 画成贴图)。
+/// 祝福前那盏和春节背景飘的那些是同一份画法(背景那份由 `ImageRenderer` 画成贴图)。
 struct FestivalLantern: View {
     /// 高宽比。
     static let aspect: CGFloat = 1.5
-    /// 挂绳的颜色和粗细(相对灯笼宽),侧栏把灯笼挂起来的那截绳子用同一个颜色。
-    static let cordColor = Color(red: 0.80, green: 0.55, blue: 0.18)
-    static let cordWidth: CGFloat = 0.06
 
     var body: some View {
         Canvas { ctx, size in
@@ -24,7 +21,7 @@ struct FestivalLantern: View {
             var cord = Path()
             cord.move(to: p(0.5, 0))
             cord.addLine(to: p(0.5, 0.13))
-            ctx.stroke(cord, with: .color(Self.cordColor), lineWidth: max(Self.cordWidth * w, 0.6))
+            ctx.stroke(cord, with: .color(Color(red: 0.80, green: 0.55, blue: 0.18)), lineWidth: max(0.06 * w, 0.6))
             var tassel = Path()
             tassel.move(to: p(0.42, 0.80))
             tassel.addLine(to: p(0.58, 0.80))
@@ -56,7 +53,7 @@ struct FestivalLantern: View {
 
 // MARK: - 情人节爱心与万圣节蝙蝠
 
-/// 一颗心的轮廓:两瓣圆顶、尖朝下,填满给的框。侧栏那几颗心、情人节背景和那一阵的贴图共用。
+/// 一颗心的轮廓:两瓣圆顶、尖朝下,填满给的框。情人节背景和那一阵的贴图共用。
 struct FestivalHeartShape: Shape {
     /// 高宽比。
     static let aspect: CGFloat = 0.92
@@ -106,81 +103,6 @@ struct FestivalBatShape: Shape {
     }
 }
 
-/// 情人节侧栏底部那几颗心:粉到红的渐变,左上一点高光,底下一层软阴影。全部现画。
-struct FestivalHeart: View {
-    var body: some View {
-        Canvas { ctx, size in
-            let w = size.width
-            let h = size.height
-            let heart = FestivalHeartShape().path(in: CGRect(origin: .zero, size: size))
-            var raised = ctx
-            raised.addFilter(.shadow(color: .black.opacity(0.18), radius: 1.2, y: 0.8))
-            raised.fill(heart, with: .linearGradient(
-                Gradient(colors: [Color(red: 1.0, green: 0.50, blue: 0.60), Color(red: 0.86, green: 0.14, blue: 0.30)]),
-                startPoint: CGPoint(x: 0.25 * w, y: 0.1 * h), endPoint: CGPoint(x: 0.7 * w, y: 0.95 * h)))
-            let glint = Path(ellipseIn: CGRect(x: 0.17 * w, y: 0.14 * h, width: 0.20 * w, height: 0.14 * h))
-            ctx.fill(glint, with: .color(.white.opacity(0.55)))
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-// MARK: - 愚人节小丑帽
-
-/// 一顶三尖小丑帽:左尖紫、中尖芥黄、右尖青,两边的尖先往上拱、再往外垂下来,三个尖上各坠一颗金色小铃铛,底下一道金色帽箍。
-/// 愚人节侧栏底部用。
-struct JesterHat: View {
-    /// 高宽比。
-    static let aspect: CGFloat = 0.85
-
-    var body: some View {
-        Canvas { ctx, size in
-            let w = size.width
-            let h = size.height
-            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * w, y: y * h) }
-            func shade(_ light: Color, _ deep: Color, from: CGPoint, to: CGPoint) -> GraphicsContext.Shading {
-                .linearGradient(Gradient(colors: [light, deep]), startPoint: from, endPoint: to)
-            }
-            var middle = Path()
-            middle.move(to: p(0.36, 0.76))
-            middle.addCurve(to: p(0.50, 0.08), control1: p(0.40, 0.44), control2: p(0.46, 0.20))
-            middle.addCurve(to: p(0.64, 0.76), control1: p(0.54, 0.20), control2: p(0.60, 0.44))
-            middle.closeSubpath()
-            ctx.fill(middle, with: shade(Color(red: 1.0, green: 0.84, blue: 0.40), Color(red: 0.90, green: 0.62, blue: 0.14),
-                                         from: p(0.5, 0.08), to: p(0.5, 0.74)))
-            // 两边的尖左右镜像:外沿从帽箍往上拱、再往外垂到尖,内沿从尖往里收回帽箍。尖要比拱顶靠外得多,
-            // 不然外沿上去下来贴在一起,画出来是一根细刺。
-            for mirrored in [false, true] {
-                func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { p(mirrored ? 1 - x : x, y) }
-                var flap = Path()
-                flap.move(to: q(0.22, 0.76))
-                flap.addQuadCurve(to: q(0.08, 0.50), control: q(0.24, 0.0))
-                flap.addQuadCurve(to: q(0.52, 0.76), control: q(0.30, 0.50))
-                flap.closeSubpath()
-                let colors = mirrored
-                    ? (Color(red: 0.36, green: 0.84, blue: 0.80), Color(red: 0.08, green: 0.52, blue: 0.52))
-                    : (Color(red: 0.70, green: 0.50, blue: 0.96), Color(red: 0.42, green: 0.22, blue: 0.70))
-                ctx.fill(flap, with: shade(colors.0, colors.1, from: q(0.15, 0.1), to: q(0.40, 0.74)))
-            }
-            var raised = ctx
-            raised.addFilter(.shadow(color: .black.opacity(0.18), radius: 1.2, y: 0.8))
-            let gold = Gradient(colors: [Color(red: 1.0, green: 0.88, blue: 0.50), Color(red: 0.84, green: 0.58, blue: 0.16)])
-            let band = Path(roundedRect: CGRect(x: 0.16 * w, y: 0.74 * h, width: 0.68 * w, height: 0.13 * h), cornerRadius: 0.065 * h)
-            raised.fill(band, with: .linearGradient(gold, startPoint: p(0.5, 0.74), endPoint: p(0.5, 0.87)))
-            // 铃铛整颗落在框里(尖离边至少一个半径),Canvas 会裁掉框外的部分。
-            let radius = 0.065 * w
-            for tip in [p(0.08, 0.50), p(0.50, 0.08), p(0.92, 0.50)] {
-                let bell = Path(ellipseIn: CGRect(x: tip.x - radius, y: tip.y - radius, width: 2 * radius, height: 2 * radius))
-                raised.fill(bell, with: .radialGradient(gold, center: CGPoint(x: tip.x - radius * 0.3, y: tip.y - radius * 0.3),
-                                                        startRadius: 0, endRadius: radius * 1.3))
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
 // MARK: - 中秋满月
 
 /// 一轮满月:淡金色圆盘,左上亮、右下暗,三处浅浅的月海,外面一圈柔光。全部现画。
@@ -209,12 +131,11 @@ struct FestivalFullMoon: View {
 
 // MARK: - 世界音乐日配色
 
-/// 世界音乐日的配色:珊瑚红、橙、金、绿、蓝、紫六色,背景飘的音符、连点那一阵、侧栏装饰共用。
+/// 世界音乐日的配色:珊瑚红、橙、金、绿、蓝、紫六色,背景飘的音符和连点那一阵共用。
 enum WorldMusicPalette {
     static let rgb: [(CGFloat, CGFloat, CGFloat)] = [
         (0.95, 0.40, 0.38), (0.97, 0.58, 0.18), (0.92, 0.72, 0.12),
         (0.26, 0.70, 0.42), (0.24, 0.54, 0.92), (0.60, 0.40, 0.88),
     ]
-    static var colors: [Color] { rgb.map { Color(red: $0.0, green: $0.1, blue: $0.2) } }
     static func cgColors(alpha: CGFloat) -> [CGColor] { rgb.map { CGColor(srgbRed: $0.0, green: $0.1, blue: $0.2, alpha: alpha) } }
 }

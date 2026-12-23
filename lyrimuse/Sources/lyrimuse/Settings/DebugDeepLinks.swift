@@ -957,6 +957,10 @@ enum DebugDeepLinks {
         case .seasonalGoldenBurst:
             SeasonalEasterEggState.shared.burstRequests.send(true)
             logger.notice("debug seasonal golden burst")
+        case let .seasonalOrnament(act):
+            if act.fit.changes { SeasonalEasterEggState.shared.sidebarLayout.forced = act.fit.forced }
+            SeasonalEasterEggState.shared.sidebarOrnament?.perform(act)
+            logger.notice("debug seasonal ornament \(act.rawValue, privacy: .public)")
         case let .screenLock(locked):
             WindowSurfaceState.setDebugScreenLocked(locked)
             logger.notice("debug screen-lock locked=\(locked, privacy: .public)")

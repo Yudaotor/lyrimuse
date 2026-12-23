@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import LyrimuseCore
+import LyrimuseOrnament
 import QuartzCore
 import SwiftUI
 
@@ -34,8 +35,13 @@ final class SeasonalEasterEggState: ObservableObject {
     /// 关于页来过几阵、其中几阵是金色版(本进程里,`debug/state` 读)。只记数,不发布。
     var bursts = 0
     var goldenBursts = 0
-    /// 侧栏底部装饰放不放得下(`FestivalSidebarFooter`)。放在这里不放进根视图的状态:位置一变只重画装饰。
+    /// 侧栏底部的摆件放不放得下、画多大(`FestivalSidebarFooter`)。放在这里不放进根视图的状态:位置一变只动摆件。
     let sidebarLayout = FestivalSidebarLayout()
+    /// 侧栏上此刻那件摆件,调试深链和 `debug/state` 用。
+    weak var sidebarOrnament: FestivalOrnamentView?
+    /// 摆件播过几次、正在播时加过几把粒子(本进程里,`debug/state` 读)。只记数,不发布。
+    var ornamentPlays = 0
+    var ornamentEncores = 0
     /// 背景飘落层整层重建过几次(本进程里,`debug/state` 读)。只记数,不发布:界面不跟它重画。
     var backdropRebuilds = 0
 
@@ -60,7 +66,9 @@ final class SeasonalEasterEggState: ObservableObject {
                 "festivalOverride": SeasonalEasterEgg.Forced.queryValue(override),
                 "festivalByDate": SeasonalEasterEgg.festival(on: now)?.rawValue ?? "none",
                 "sidebarAboutIcon": sidebarAboutIconName(active),
-                "sidebarDecoration": sidebarLayout.debugState,
+                "sidebarOrnament": sidebarLayout.debugState
+                    .merging(sidebarOrnament?.debugState ?? ["mounted": false]) { $1 }
+                    .merging(["plays": ornamentPlays, "encores": ornamentEncores]) { $1 },
                 "backdropRebuilds": backdropRebuilds,
                 "bursts": bursts,
                 "goldenBursts": goldenBursts,

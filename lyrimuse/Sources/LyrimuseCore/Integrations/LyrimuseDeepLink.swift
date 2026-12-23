@@ -52,6 +52,9 @@ import LyrimuseCoreLyrics
 ///     debug/idle-preview?on=1&w=1288&h=740&appearance=dark&recent=list&artists=0   另开一扇宽窗停播页预览(`on=0` 收掉),
 ///                                   尺寸、深浅色、「最近播放」样式、「你的常听」空着都在这扇窗里定,不写偏好;带 `invisible=1` 压在墙纸后面;
 ///                                   `title=&artist=&album=&played=<Unix 秒>` 把唱片卡换成别的歌(歌词、封面照常查缓存)
+///     debug/seasonal?ornament=click   设置侧栏底部的节日摆件当作被点了一下(`reduced` 按减弱动态效果点、`hover` / `leave` 指针移上去 / 移开、
+///                                   `compact` / `hidden` / `auto` 强制缩小版 / 强制不画 / 交还给余高);
+///                                   `festival=<节日>|none|auto` 换节日,`burst=1|gold` 关于页来一阵
 ///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新 / 取消 / 假把手装一次 /
 ///                                   发一条「有新版本」通知(见 `UpdateAutoInstallDebug`)
 ///     debug/update-source?fail=mirror   更新源:改那一档(写真偏好)/ 开关测试版(写真偏好)/ 让某个源的 appcast 或更新包取不到 /
@@ -542,6 +545,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case seasonalBurst
         /// 同上,这一阵直接是金色版(`debug/seasonal?burst=gold`),不掷那 1/50。见 14 章决策 346。
         case seasonalGoldenBurst
+        /// 设置侧栏底部的节日摆件当作被点了一下 / 按减弱动态效果点了一下 / 指针移上去 / 移开 / 强制缩小版 / 强制不画 / 交还给余高
+        /// (`debug/seasonal?ornament=click|reduced|hover|leave|compact|hidden|auto`)。只在进程里;侧栏上没有摆件时前四样不做事。见 14 章决策 364。
+        case seasonalOrnament(SeasonalEasterEgg.OrnamentAct)
         /// 隐身开的验证窗口当作屏幕锁上 / 解锁了(`debug/screen-lock?state=locked|unlocked`),用户看得见的窗口和歌词那一拍不受影响。
         /// 不锁用户的屏幕就能验「锁屏时停表、解锁后接着走」。
         case screenLock(locked: Bool)
@@ -2528,6 +2534,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 self = .debug(.seasonalBurst)
                 return
             }
+            if let ornament = value("ornament")?.lowercased() {
+                guard let act = SeasonalEasterEgg.OrnamentAct(rawValue: ornament) else { return nil }
+                self = .debug(.seasonalOrnament(act))
+                return
+            }
             if let festival = value("festival")?.lowercased() {
                 switch festival {
                 case "none": self = .debug(.seasonalFestival(override: .off))
@@ -3367,6 +3378,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case .seasonalGoldenBurst:
                 components.path = "/seasonal"
                 components.queryItems = [URLQueryItem(name: "burst", value: "gold")]
+            case let .seasonalOrnament(act):
+                components.path = "/seasonal"
+                components.queryItems = [URLQueryItem(name: "ornament", value: act.rawValue)]
             case let .screenLock(locked):
                 components.path = "/screen-lock"
                 components.queryItems = [URLQueryItem(name: "state", value: locked ? "locked" : "unlocked")]

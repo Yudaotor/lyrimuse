@@ -66,15 +66,19 @@ let package = Package(
         coreLayer("LyrimuseCoreBase", dependencies: []),
         coreLayer("LyrimuseCoreLyrics", dependencies: ["LyrimuseCoreBase"]),
         coreLayer("LyrimuseCore", dependencies: ["LyrimuseCoreBase", "LyrimuseCoreLyrics"]),
+        // 设置侧栏的节日摆件。单独一个 target、不进 LyrimuseCore:lyrics-romanize 链着整个 Core,放进去安装包里就有两份。
+        .target(name: "LyrimuseOrnament", dependencies: ["LyrimuseCoreBase"], path: "Sources/LyrimuseOrnament",
+                // 正式版按体积优化:它只在点一下、换节日时跑一小会儿。
+                swiftSettings: [.unsafeFlags(["-Osize"], .when(configuration: .release))]),
         .executableTarget(
             name: "lyrimuse",
-            dependencies: ["LyrimuseCore", "KeyboardShortcuts", "Sparkle"],
+            dependencies: ["LyrimuseCore", "LyrimuseOrnament", "KeyboardShortcuts", "Sparkle"],
             path: "Sources/lyrimuse",
             resources: [.process("Resources")]
         ),
         .executableTarget(
             name: "lyrimuse-selftest",
-            dependencies: ["LyrimuseCore"],
+            dependencies: ["LyrimuseCore", "LyrimuseOrnament"],
             path: "Sources/lyrimuse-selftest"
         ),
         // 端上歌词翻译小助手。单独一个可执行文件而不是并进 App:调用方是 Go 写的

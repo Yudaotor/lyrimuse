@@ -593,7 +593,7 @@ struct SettingsView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            // 最后一行的下沿:侧栏底部的节日装饰拿它判放不放得下(FestivalSidebarFooter)。只写进那份布局对象,根视图不重算。
+            // 最后一行的下沿:侧栏底部的节日摆件拿它判放不放得下(FestivalSidebarFooter)。只写进那份布局对象,根视图不重算。
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
                 seasonal.sidebarLayout.update(lastRowBottom: $0)
             }
@@ -645,9 +645,10 @@ struct SettingsView: View {
                 }
             }
             .listStyle(.sidebar)
-            // 节日里侧栏底部一小幅装饰:盖在列表上、贴底,不随列表滚,不吃点击;放不下(侧栏太矮)或在搜索时不画。
+            // 节日里侧栏底部一件能点的摆件:盖在列表上、贴底,不随列表滚,只有摆件本身接点击;放不下(侧栏太矮)、在搜索、
+            // 窗口关着时不画。
             .overlay(alignment: .bottom) {
-                if !isSearchingSettings, let festival = seasonal.festival {
+                if !isSearchingSettings, !closedContent.released, let festival = seasonal.festival {
                     FestivalSidebarFooter(festival: festival, layout: seasonal.sidebarLayout)
                 }
             }

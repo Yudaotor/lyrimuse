@@ -1240,6 +1240,14 @@ func runDeepLinkTests() {
                      .debug(.seasonalFestival(override: .festival(.worldMusicDay))),
                      .debug(.seasonalGoldenBurst), .debug(.seasonalGoldenBurst)],
                     "debug: 节日彩蛋强制中秋 / 世界音乐日,直接来一阵金色版(大小写不敏感)")
+        expectEqual([link("lyrimuse://debug/seasonal?ornament=click"), link("lyrimuse://debug/seasonal?ornament=Reduced"),
+                     link("lyrimuse://debug/seasonal?ornament=hover"), link("lyrimuse://debug/seasonal?ornament=leave"),
+                     link("lyrimuse://debug/seasonal?ornament=compact"), link("lyrimuse://debug/seasonal?ornament=hidden"),
+                     link("lyrimuse://debug/seasonal?ornament=auto"), link("lyrimuse://debug/seasonal?ornament=drag"), link("lyrimuse://debug/seasonal?ornament=")],
+                    [.debug(.seasonalOrnament(.click)), .debug(.seasonalOrnament(.reduced)), .debug(.seasonalOrnament(.hover)),
+                     .debug(.seasonalOrnament(.leave)), .debug(.seasonalOrnament(.compact)), .debug(.seasonalOrnament(.hidden)),
+                     .debug(.seasonalOrnament(.auto)), nil, nil],
+                    "debug: 侧栏摆件当作点一下 / 按减弱动态效果点 / 指针移上去 / 移开 / 强制哪一档 / 交还,认不出的不认")
         expectEqual([link("lyrimuse://confetti"), link("lyrimuse://confetti/"), link("lyrimuse://Confetti"),
                      link("lyrimuse://confetti/more")],
                     [.confetti, .confetti, .confetti, nil], "灵动岛彩蛋: confetti 不带路径才认")
@@ -2372,6 +2380,8 @@ func runDeepLinkTests() {
             .debug(.seasonalFestival(override: .festival(.christmas))), .debug(.seasonalFestival(override: .festival(.newYear))),
             .debug(.seasonalFestival(override: .festival(.springFestival))), .debug(.seasonalFestival(override: .off)),
             .debug(.seasonalFestival(override: nil)),
+            .debug(.seasonalOrnament(.click)), .debug(.seasonalOrnament(.reduced)), .debug(.seasonalOrnament(.hover)),
+            .debug(.seasonalOrnament(.leave)), .debug(.seasonalOrnament(.compact)), .debug(.seasonalOrnament(.hidden)), .debug(.seasonalOrnament(.auto)),
             .debug(.seasonalFestival(override: .festival(.valentine))), .debug(.seasonalFestival(override: .festival(.halloween))),
             .debug(.seasonalFestival(override: .festival(.aprilFools))),
             .debug(.screenLock(locked: true)), .debug(.screenLock(locked: false)),

@@ -207,10 +207,46 @@ public enum SeasonalEasterEgg {
         }
     }
 
-    /// 侧栏底部的节日装饰放得下才画:最后一行的下沿到装饰的上沿至少隔 `gap`。两个位置取同一个坐标系(往下为正);
-    /// 最后一行还没量到时传 `.infinity`,不画。侧栏矮到放不下时让位,不压导航项。
-    public static func sidebarDecorationFits(lastRowBottom: Double, decorationTop: Double, gap: Double) -> Bool {
-        lastRowBottom + gap <= decorationTop
+    /// 侧栏底部的节日摆件画多大:先试原尺寸,不够换缩小版,再不够不画,不压导航项。
+    public enum SidebarOrnamentFit: String, Equatable, Sendable {
+        case full, compact, hidden
+
+        /// 原尺寸的高、最后一行下面至少留多少、缩小版的倍数。
+        public static let fullHeight: Double = 136
+        public static let gap: Double = 12
+        public static let compactScale: Double = 0.7
+
+        /// `space`:最后一行的下沿到侧栏下沿的距离。最后一行还没量到时是负无穷,不画。
+        public static func pick(space: Double) -> SidebarOrnamentFit {
+            if space >= fullHeight + gap { return .full }
+            return space >= fullHeight * compactScale + gap ? .compact : .hidden
+        }
+
+        public var scale: Double {
+            switch self {
+            case .full: return 1
+            case .compact: return Self.compactScale
+            case .hidden: return 0
+            }
+        }
+
+        public var height: Double { Self.fullHeight * scale }
+    }
+
+    /// 调试深链 `debug/seasonal?ornament=` 让侧栏的摆件做什么:点一下、按减弱动态效果点一下、当作指针移上去、移开,
+    /// 以及不看余高、直接当作缩小版 / 不画 / 交还给余高(设置窗口有最小高度,真机上平时拉不到那两档)。
+    public enum OrnamentAct: String, CaseIterable, Equatable, Sendable {
+        case click, reduced, hover, leave, compact, hidden, auto
+
+        /// 要不要动档位,动的话强制成哪一档(nil 是交还给余高)。
+        public var fit: (changes: Bool, forced: SidebarOrnamentFit?) {
+            switch self {
+            case .compact: return (true, .compact)
+            case .hidden: return (true, .hidden)
+            case .auto: return (true, nil)
+            case .click, .reduced, .hover, .leave: return (false, nil)
+            }
+        }
     }
 
     /// 连点图标凑够之后给什么反馈。
