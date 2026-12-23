@@ -258,6 +258,15 @@ func runSpotifyNativeTests() {
         expectEqual(E.noteUnidentified(.forReplay(title: "Clip", artist: "", album: "", duration: 600, elapsedTime: 12, playing: true, playbackRate: 1,
                                                   bundleIdentifier: "com.apple.Safari", anchorElapsedTime: 0)) == nil, true,
                     "Spotify 单集 没有脚本: 别的 App 没有歌手的长内容不认")
+        // 认不出 id 的几集共用一格,换了一集就从头记。
+        var sped = session("Ep", duration: 991.8).withPlaybackRate(1.5, elapsed: 12)
+        E.noteUnidentified(sped)
+        sped = .forReplay(title: "Next Ep", artist: "", album: "", duration: 700, elapsedTime: 0, playing: true, playbackRate: 0,
+                          bundleIdentifier: spotify, anchorElapsedTime: 0)
+        let next = E.noteUnidentified(sped)
+        expectEqual([next?.title, next?.show, next?.rate.map { "\($0)" }], ["Next Ep", "", nil],
+                    "Spotify 单集 没有脚本: 换了一集不沿用上一集的节目名和倍速")
+        expectEqual(E.note(id: "", title: "Next Ep", show: "").sessionDuration, 700, "Spotify 单集 没有脚本: 还是这一集的照旧沿用")
         E.reset()
         E.note(id: "k", title: "Short", show: "Show", script: 60)
         expectEqual(E.noteUnidentified(session("Short • Show", duration: 60))?.id, "k", "Spotify 单集 没有脚本: 前面认出来过的那一集不看长短")

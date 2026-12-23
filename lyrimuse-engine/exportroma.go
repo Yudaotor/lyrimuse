@@ -213,10 +213,11 @@ func noteExportRomaSeen(key string, s exportRomaSeen) {
 	exportRomaSeenMu.Unlock()
 }
 
-// isExportRomaCandidate:有正文、不是纯音乐、不是手改条目,而且原样有读音或者存着导出读音(原样没读音、该有的那种由
-// missingroma.go 先补原样)。
+// isExportRomaCandidate:有正文、不是纯音乐、不是手改条目、读音里没有用户写的句子(hasUserRoma,照原样导出),而且原样有读音
+// 或者存着导出读音(原样没读音、该有的那种由 missingroma.go 先补原样)。
 func isExportRomaCandidate(e enrichEntry) bool {
-	return !e.Lyrics.IsZero() && !e.Instrumental && !e.ManualLyrics && (!e.LyricsRoma.IsZero() || e.LyricsRomaExport != nil)
+	return !e.Lyrics.IsZero() && !e.Instrumental && !e.ManualLyrics && (!e.LyricsRoma.IsZero() || e.LyricsRomaExport != nil) &&
+		!e.hasUserRoma()
 }
 
 // startExportRomaRefresh:常驻进程启动后调。

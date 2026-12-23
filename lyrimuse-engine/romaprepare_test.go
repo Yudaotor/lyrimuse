@@ -74,7 +74,7 @@ func TestLyricsUpgradeKeepsRomaForSameLyrics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !containsCode(string(b), "if picked.LyricsRoma == \"\" && e.Lyrics.EqualString(picked.Lyrics) {\n\t\t\tkeptRoma = e.LyricsRoma\n\t\t}") ||
+	if !containsCode(string(b), "if picked.LyricsRoma == \"\" && e.Lyrics.EqualString(picked.Lyrics) && !(opts.manual && e.hasUserRoma()) {\n\t\t\tkeptRoma = e.LyricsRoma\n\t\t}") ||
 		!containsCode(string(b), "if !keptRoma.IsZero() {\n\t\t\te.LyricsRoma = keptRoma\n\t\t}") {
 		t.Fatal("升级重试换同文正文时没留读音")
 	}

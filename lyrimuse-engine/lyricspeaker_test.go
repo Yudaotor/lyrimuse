@@ -90,6 +90,20 @@ func TestLyricSpeakerLabels(t *testing.T) {
 	if len(got) != 0 {
 		t.Errorf("行内全名不该算: got %v", got)
 	}
+	// 合唱团 / 歌手标签跟普通演唱者轮流出现才算;职员表里重复的不算
+	got = lyricSpeakerLabels("[00:01.00]Kirk: a\n[00:02.00]Choir: b\n[00:03.00]Kirk: c\n[00:04.00]Choir: d\n")
+	if !got["Kirk"] || !got["Choir"] {
+		t.Errorf("领唱和合唱团轮流唱: got %v", got)
+	}
+	for _, lrc := range []string{
+		"[00:01.00]Kirk: a\n[00:02.00]Choir: The Group\n[00:03.00]Tamela: b\n[00:04.00]Kirk: c\n",
+		"[00:01.00]Choir: X\n[00:02.00]Bass: Y\n[00:03.00]Choir: X\n[00:04.00]Bass: Y\n",
+		"[00:01.00]Kirk: a\n[00:02.00]Choir: X\n[00:03.00]Choir: X\n",
+	} {
+		if got = lyricSpeakerLabels(lrc); got["Choir"] {
+			t.Errorf("只出现一次、或没有别的演唱者反复开口: got %v,来自 %q", got, lrc)
+		}
+	}
 	// CRLF 也要能切开(酷狗那一支是 CRLF)
 	got = lyricSpeakerLabels("[00:01.00]男：一\r\n[00:02.00]女：二\r\n")
 	if !got["男"] || !got["女"] {

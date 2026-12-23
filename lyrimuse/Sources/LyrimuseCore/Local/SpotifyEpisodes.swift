@@ -88,11 +88,12 @@ public enum SpotifyEpisodes {
     }
 
     /// 记下此刻放的这一集。`notice` 是说着这一集的那条通知报的时长,`script` 是脚本这一次报的;没有的一边传 nil。
+    /// 认不出 id 的(`noteUnidentified`)共用空 id 这一格:单集名也一样才沿用上次记的节目名、时长和倍速。
     @discardableResult
     public static func note(id: String, title: String, show: String, notice: Double? = nil, script: Double? = nil) -> Episode {
         func usable(_ duration: Double?) -> Double? { duration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } }
         return state.withLock { s in
-            let old = s.recent.first { $0.id == id && $0.webBundleID == nil }
+            let old = s.recent.first { $0.id == id && $0.webBundleID == nil && (!id.isEmpty || $0.title == title) }
             let episode = Episode(id: id, title: title, show: show.isEmpty ? old?.show ?? "" : show,
                                   noticeDuration: [old?.noticeDuration, usable(notice)].compactMap { $0 }.min(),
                                   scriptDuration: usable(script) ?? old?.scriptDuration,

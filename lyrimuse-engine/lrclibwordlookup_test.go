@@ -313,3 +313,15 @@ func TestLRCLIBWordLookupFollowsFirstResolve(t *testing.T) {
 		}
 	}
 }
+
+// 上次搜索挑的那份已经带逐字(当时没用上、显示的是另一份):不能当成「找过、没有」,照常取来换上。
+func TestLRCLIBWordLookupDoesNotGiveUpOnKnownWordTiming(t *testing.T) {
+	env := setupWordLookup(t, nil)
+	env.items = []lrclibSearchItem{wordTwinItem(200, true, 0, wordTwinLines)}
+	if r := lrclibLyric(context.Background(), "Someone", "River", "Album", 200); !r.searched || r.yrc == "" {
+		t.Fatalf("前提:从搜索里挑到带逐字的: %+v", r)
+	}
+	if e := env.play(t); e.LyricsYRC.IsZero() {
+		t.Errorf("该换上带逐字的那份,记的是 %q", e.LyricsWordLookup)
+	}
+}

@@ -429,6 +429,7 @@ func TestBetterLyricsQueries(t *testing.T) {
 		{"歌名写着另一版的不清理", "Prince & The Revolution", "Kiss (Live)", "Parade", 200, []q{{"Prince & The Revolution", "Kiss (Live)", "Parade"}}},
 		{"专辑写着另一版的不清理", "Prince & The Revolution", "Kiss", "Parade (Live)", 200, []q{{"Prince & The Revolution", "Kiss", "Parade (Live)"}}},
 		{"时长不知道的不清理", "Prince & The Revolution", "Kiss", "Parade (Deluxe)", 0, []q{{"Prince & The Revolution", "Kiss", "Parade (Deluxe)"}}},
+		{"括号里是分部编号的不去掉", "Prince", "Kiss (Part 2)", "Parade (Deluxe)", 200, []q{{"Prince", "Kiss (Part 2)", "Parade (Deluxe)"}}},
 		{"整个歌名都在括号里,照原样", "Prince", "(Untitled)", "[X]", 200, []q{{"Prince", "(Untitled)", "[X]"}}},
 	} {
 		if got := betterLyricsQueries(c.artist, c.title, c.album, c.dur); !slices.Equal(got, c.want) {

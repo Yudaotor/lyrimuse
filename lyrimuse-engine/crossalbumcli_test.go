@@ -114,9 +114,16 @@ func TestCrossAlbumReuseNoDivergenceIsNoop(t *testing.T) {
 // 生产路径(commitEnrichEntry 前)的单向对齐:评分更高的兄弟在,就采用它的歌词。
 func TestAdoptCrossAlbumSiblingTakesHigherScore(t *testing.T) {
 	enrichCache = crossAlbumFixture()
+	src := enrichCache["A|Song|Deluxe"]
+	src.LyricsKanaUser, src.LyricsRomaUser = "kana", "roma"
+	enrichCache["A|Song|Deluxe"] = src
 	e := enrichCache["A|Song|Original"]
+	e.LyricsKanaUser, e.LyricsRomaUser = "old", "old"
 	if !adoptCrossAlbumSiblingLyrics("A|Song|Original", &e) {
 		t.Fatal("有更高分的兄弟却没采用")
+	}
+	if e.LyricsKanaUser != "kana" || e.LyricsRomaUser != "roma" {
+		t.Errorf("手改读音的记录要跟着歌词一起搬: %q %q", e.LyricsKanaUser, e.LyricsRomaUser)
 	}
 	if !e.Lyrics.EqualString("[00:01.00]high") || e.LyricsSource != "netease" || e.LyricsScore != 1300 {
 		t.Errorf("没对齐到兄弟: %+v", e)
@@ -221,7 +228,7 @@ func TestApplyCrossAlbumReuseGuards(t *testing.T) {
 	kBest, kPinned, kPlain := enrichKey("A", "歌", "一"), enrichKey("A", "歌", "二"), enrichKey("A", "歌", "三")
 	tie1, tie2 := enrichKey("B", "曲", "一"), enrichKey("B", "曲", "二")
 	withEnrichCache(t, map[string]enrichEntry{
-		kBest:   {Lyrics: bt("最好"), DurationSecs: 200, LyricsScore: 900, LyricsScoringVersion: 3},
+		kBest:   {Lyrics: bt("最好"), LyricsKanaUser: "kana", LyricsRomaUser: "roma", DurationSecs: 200, LyricsScore: 900, LyricsScoringVersion: 3},
 		kPinned: {Lyrics: bt("校准过"), DurationSecs: 200, LyricsScore: 100, LyricsScoringVersion: 3},
 		kPlain: {Lyrics: bt("普通"), DurationSecs: 200, LyricsScore: 100, LyricsScoringVersion: 3,
 			LyricsDecisionApplied: &lyricsDecision{Path: "old-path"}},
@@ -253,6 +260,9 @@ func TestApplyCrossAlbumReuseGuards(t *testing.T) {
 	if !plain.Lyrics.EqualString("最好") || plain.LyricsDecisionApplied == nil ||
 		plain.LyricsDecisionApplied.Path != lyricsDecisionPathCrossAlbumReuse || plain.LyricsDecisionApplied.ReusedFrom != kBest {
 		t.Errorf("普通那条应复用并换成最小决策记录: %+v", plain.LyricsDecisionApplied)
+	}
+	if plain.LyricsKanaUser != "kana" || plain.LyricsRomaUser != "roma" {
+		t.Errorf("手改读音的记录要跟着歌词一起搬: %q %q", plain.LyricsKanaUser, plain.LyricsRomaUser)
 	}
 	if !enrichCache[tie1].Lyrics.EqualString("甲") || !enrichCache[tie2].Lyrics.EqualString("乙") {
 		t.Error("打平的组不该动")

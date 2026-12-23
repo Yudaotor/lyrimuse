@@ -105,7 +105,7 @@ type betterLyricsQuery struct{ artist, title, album string }
 //  2. 专辑去掉 Apple 的「 - Single」「 - EP」后缀(那边的单曲没有这个后缀)。
 //  3. 清理过的:歌手只留第一位,歌名、专辑去掉括号段和上面那个后缀(「(feat. …)」「(Deluxe Edition)」)。歌名或专辑的括号里写着
 //     另一次录音的版本(现场、伴奏……,titleVersionTags)时不问:去掉就成了另一版。时长不知道时也不问:缓存键少了时长,没有别的能
-//     核对是不是同一次录音。
+//     核对是不是同一次录音。歌名带着明说第几个的编号(「(Part 2)」,hasStrongTitleIdentifier)时也不问:去掉就成了同系列的另一首。
 //
 // 纯函数。见 09 章决策 516、525。
 func betterLyricsQueries(artist, title, album string, durationSecs float64) []betterLyricsQuery {
@@ -117,7 +117,7 @@ func betterLyricsQueries(artist, title, album string, durationSecs float64) []be
 	}
 	bareAlbum := trimSingleOrEPSuffix(album)
 	add(betterLyricsQuery{artist, title, bareAlbum})
-	if durationSecs > 0 && len(titleVersionTags(title)) == 0 && len(titleVersionTags(album)) == 0 {
+	if durationSecs > 0 && len(titleVersionTags(title)) == 0 && len(titleVersionTags(album)) == 0 && !hasStrongTitleIdentifier(title) {
 		add(betterLyricsQuery{cmp.Or(firstCreditedArtist(artist), artist), cmp.Or(stripParens(title), title), cmp.Or(stripParens(bareAlbum), bareAlbum)})
 	}
 	return out

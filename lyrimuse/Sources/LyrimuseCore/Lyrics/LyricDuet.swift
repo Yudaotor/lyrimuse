@@ -338,6 +338,11 @@ public enum LyricDuet {
     private static let minUnknownOccurrences = 3
     private static let minUnknownRepeat = 2
 
+    /// 既是职员表角色、又会当声部标签用的词。`plausibleSpeakerName` 一律不认它们;`speakers(in:)` 另外计数:自己出现
+    /// ≥2 次、同一份里还有一个普通演唱者标签也出现 ≥2 次,才跟着算(「Kirk：」「Choir：」轮流唱)。
+    /// 引擎 lyricChoralVoiceLabels 是同一张表。见 08 章决策 79。
+    private static let choralVoiceLabels: Set<String> = ["choir", "choirs", "singer", "singers"]
+
     /// 这份歌词里,哪些行首标签是演唱者。
     ///
     /// 必须拿**署名行过滤之前**的原始行来算,而且算出来的结果要回头喂给署名行过滤当
@@ -347,13 +352,19 @@ public enum LyricDuet {
     public static func speakers(in lineTexts: [String]) -> Set<String> {
         var known = Set<String>()
         var unknownCounts: [String: Int] = [:]
+        var choralCounts: [String: Int] = [:]
         for text in lineTexts {
             guard let (label, _, _) = splitLabel(text) else { continue }
             if knownMarkerSet.contains(label) {
                 known.insert(label)
             } else if plausibleSpeakerName(label) {
                 unknownCounts[label, default: 0] += 1
+            } else if choralVoiceLabels.contains(label.lowercased()) {
+                choralCounts[label, default: 0] += 1
             }
+        }
+        if unknownCounts.values.contains(where: { $0 >= minUnknownRepeat }) {
+            unknownCounts.merge(choralCounts.filter { $0.value >= minUnknownRepeat }) { $0 + $1 }
         }
         var speakers = known
         if unknownCounts.count >= minDistinctUnknown,

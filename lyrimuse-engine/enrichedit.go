@@ -480,10 +480,13 @@ func applySaveEdit(e *enrichEntry, req enrichEditRequest) error {
 		}
 		e.TranslationTS, e.TranslationRetryCount = 0, 0
 	}
-	// 正文改了、罗马音原样交回来(用户没动那一格):那份罗马音描述的是旧正文,清掉。
+	// 正文改了、罗马音原样交回来(用户没动那一格):那份罗马音描述的是旧正文,清掉;用户手改过、那一句正文没变的留着。
 	roma := req.Roma
 	if roma != "" && !e.Lyrics.EqualString(req.Lyrics) && e.LyricsRoma.EqualString(roma) {
 		roma = ""
+		if !req.FromManualPick {
+			roma = userRomaForNewLyrics(req.Roma, oldRomaUser, e.Lyrics.String(), req.Lyrics)
+		}
 	}
 	// 背景人声挂在旧正文的行头上:采纳候选时换成候选自己那一份(取的就是当前的 TTML 附属内容解析器);
 	// 别的保存,正文或逐字换了、背景人声的行头又挂不上新正文了才清掉 —— 只改字时行头都在,留着。
@@ -525,6 +528,8 @@ func applySaveEdit(e *enrichEntry, req enrichEditRequest) error {
 	}
 	if req.KanaUser != nil {
 		e.LyricsKanaUser = *req.KanaUser
+	} else if req.FromManualPick {
+		e.LyricsKanaUser = ""
 	} else if !oldLyrics.Equal(e.Lyrics) || !oldYRC.Equal(e.LyricsYRC) {
 		e.LyricsKanaUser = refitUserKana(e.LyricsKanaUser, e.Lyrics.String(), e.LyricsYRC.String())
 	}

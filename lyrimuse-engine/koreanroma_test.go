@@ -18,6 +18,7 @@ func TestIsLegacyKoreanRomaCandidate(t *testing.T) {
 	}{
 		{"有罗马音的韩文歌", enrichEntry{Lyrics: bt("[00:01.00]사랑해"), LyricsRoma: bt("[00:01.00]salanghae")}, true},
 		{"用户手改过", enrichEntry{Lyrics: bt("[00:01.00]사랑해"), LyricsRoma: bt("[00:01.00]salanghae"), ManualLyrics: true}, false},
+		{"读音里有用户写的句子", enrichEntry{Lyrics: bt("[00:01.00]사랑해"), LyricsRoma: bt("[00:01.00]salanghae"), LyricsRomaUser: romaLineDigest("salanghae")}, false},
 		{"没有罗马音", enrichEntry{Lyrics: bt("[00:01.00]사랑해")}, false},
 		{"正文没有谚文", enrichEntry{Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]kimi no na wa")}, false},
 		{"没有正文", enrichEntry{LyricsRoma: bt("[00:01.00]salanghae")}, false},

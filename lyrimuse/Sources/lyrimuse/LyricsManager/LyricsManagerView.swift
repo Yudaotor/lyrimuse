@@ -4721,7 +4721,7 @@ struct LyricsManagerView: View {
                 kana: LyricsEditableLines(body: editedKanaBody).restamped(from: LyricsEditableLines(body: base.main), to: mainNow), kanaBase: LyricsEditableLines(body: base.kana), main: mainNow,
                 storedUser: store.kanaUser(for: key),
                 roma: romaBodyEdit.reassembled(body: editedRomaBody) == followed.roma ? editedRomaBody : nil,
-                romaBase: base.roma)
+                romaBase: base.roma, lrc: loadedLyrics, donor: store.kanaDonor(for: key))
             {
             case .invalid(let line):
                 store.reportEditRejected(String(format: L10n.t("第 %@ 句的振假名写法不对，未保存：读音只写假名，《》外的文字要跟歌词一致"), "\(line)"))

@@ -80,6 +80,13 @@ func httpCoalesceKey(req *http.Request) (string, bool) {
 // 请求的归源(outboundsource.go),合并和 doHTTPTrackedOnce 里各处读的都是这一份。
 func doHTTPTracked(cli *http.Client, req *http.Request) (*http.Response, error) {
 	req = withOutboundSource(req)
+	resp, err := doHTTPCoalesced(cli, req)
+	noteLyricSourceAnswer(req, resp, err)
+	return resp, err
+}
+
+// doHTTPCoalesced:doHTTPTracked 的合并那一半。req 已经带着归源。
+func doHTTPCoalesced(cli *http.Client, req *http.Request) (*http.Response, error) {
 	key, ok := httpCoalesceKey(req)
 	if !ok {
 		return doHTTPTrackedOnce(cli, req)
@@ -104,7 +111,7 @@ func doHTTPTracked(cli *http.Client, req *http.Request) (*http.Response, error) 
 			noteNetworkRoundOutcome(req.Context(), c.err)
 			return nil, c.err
 		}
-		return doHTTPTracked(cli, req)
+		return doHTTPCoalesced(cli, req)
 	}
 	c := &coalescedCall{done: make(chan struct{})}
 	httpCoalesceInflight[key] = c

@@ -14,7 +14,7 @@ import (
 // 歌词照常显示,在后台搜一次(正在放的首次解析一完就搜,早就解析好的播放到时搜),过了身份和时长各道门的条目里有同一份歌词(lrclibWordTimedTwin:正文和时间轴都对得上)
 // 又带逐字的,就换上那一条。译文和罗马音按行搬到新的时间戳上。
 //
-// 一份正文只搜一次:搜过没有、或者不用搜(这份本来就是搜索里挑的,或别家有逐字)记进 LyricsWordLookup。没问成的不记,过
+// 一份正文只搜一次:搜过没有、或者不用搜(这份本来就是搜索里挑的、那时没找到带逐字的,或别家有逐字)记进 LyricsWordLookup。没问成的不记,过
 // lrclibWordLookupRetry 再播到才重来。用户选定、手改、校准过的不动,关掉「随匹配算法更新重新选择」的也不动。见 09 章决策 535。
 
 // lrclibWordLookupTimeout:排队加搜索一共给多久。
@@ -89,8 +89,8 @@ func (e *enrichEntry) settleLRCLIBWordLookup(scored []scoredLyricCandidateResult
 }
 
 // lrclibFindWordTimedCopy:搜一次(一个请求),找跟 lyrics 是同一份歌词、带逐字的那条。三栏传没归一化的写法:LRCLIB 按原样收录的多,
-// 日文汉字转成简体就搜不到。answered:有了结论(含没有);没问成时为 false。这一进程里取过这首、而且那份就是从搜索里挑的,已经找过,
-// 不发请求。
+// 日文汉字转成简体就搜不到。answered:有了结论(含没有);没问成时为 false。这一进程里取过这首、而且那份就是从搜索里挑的、
+// 不带逐字,就是找过没有,不发请求;挑出来的带逐字而条目还是逐行(条目存在先、之后重评没换上),照常搜。
 func lrclibFindWordTimedCopy(ctx context.Context, artist, title, album string, durationSecs float64, lyrics string) (r lrclibResult, found, answered bool) {
 	qa, qt, qal := searchQueryFields(artist, title, album)
 	key := lrclibCacheKey(qa, qt, qal, durationSecs)
@@ -99,7 +99,7 @@ func lrclibFindWordTimedCopy(ctx context.Context, artist, title, album string, d
 	known, ok := lrclibCache.get(key)
 	lrclibMu.Unlock()
 	ok = ok && sameAskedDuration(known.asked, durationSecs)
-	if ok && known.r.searched {
+	if ok && known.r.searched && known.r.yrc == "" {
 		return lrclibResult{}, false, true
 	}
 	ctx, sub := withLyricSubFetch(ctx)

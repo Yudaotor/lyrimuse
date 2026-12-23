@@ -41,11 +41,14 @@ public enum UserReading {
         var marks: [KanaAnnotation.Mark] = []
         var explicitStart: Int?
         var reading: String?
+        // 上一处标注标到哪儿:紧挨着的下一处不写起点时从这里往后算(「今日《きょう》明日《あした》」是两处)。
+        var closed = 0
         for ch in markup {
             if var r = reading {
                 if ch == "》" {
-                    guard let mark = closeMark(text: text, explicitStart: explicitStart, reading: r) else { return nil }
+                    guard let mark = closeMark(text: text, after: closed, explicitStart: explicitStart, reading: r) else { return nil }
                     if !mark.reading.isEmpty { marks.append(mark) }
+                    closed = mark.utf16End
                     reading = nil
                     explicitStart = nil
                 } else {
@@ -72,7 +75,7 @@ public enum UserReading {
         return (text, marks)
     }
 
-    private static func closeMark(text: String, explicitStart: Int?, reading: String) -> KanaAnnotation.Mark? {
+    private static func closeMark(text: String, after closed: Int, explicitStart: Int?, reading: String) -> KanaAnnotation.Mark? {
         let trimmed = reading.trimmingCharacters(in: .whitespaces)
         guard trimmed.allSatisfy(isKana) else { return nil }
         let end = text.utf16.count
@@ -80,10 +83,10 @@ public enum UserReading {
         if let explicitStart {
             start = explicitStart
         } else {
-            // 紧挨着的那段汉字(标注单元)。
+            // 紧挨着的那段汉字(标注单元),不越过上一处标注。
             var pos = end
             for ch in text.reversed() {
-                guard KanaAnnotation.isAlignmentBase(ch) else { break }
+                guard pos > closed, KanaAnnotation.isAlignmentBase(ch) else { break }
                 pos -= ch.utf16.count
             }
             start = pos
@@ -179,8 +182,12 @@ public enum UserReading {
 
     /// 改过振假名的一行按新读音算的罗马音(跟播放时现算同一个函数)。
     public static func romaji(_ line: String, marks: [KanaAnnotation.Mark]) -> String? {
-        let marks = marks.map { $0.writtenByUser() }
-        return Romanizer.lineReading(line, songLooksJapanese: true, songScript: .japanese,
+        lineRomaji(line, marks: marks.map { $0.writtenByUser() })
+    }
+
+    /// 一行按这几处标注算的罗马音,标注是谁写的照它自己记的。
+    static func lineRomaji(_ line: String, marks: [KanaAnnotation.Mark]) -> String? {
+        Romanizer.lineReading(line, songLooksJapanese: true, songScript: .japanese,
                               segments: Romanizer.japaneseSegments(line, marks: marks, songLooksJapanese: true),
                               japaneseLine: true)
     }
@@ -278,15 +285,18 @@ public enum LyricsKanaEdit {
     /// - storedUser:条目里原来的 `lyrics_kana_user`,没改的句子照留,正文里没有了的句子去掉。
     /// - roma / romaBase:读音那一列现在的 / 打开时的正文。改过振假名的句子,读音那一行这次没手改的,按新读音重算
     ///   (`UserReading.romaji`);roma 为 nil 或空时不重算。
-    /// 改过的句子清空 = 去掉这一句的手改,回到原来的读音。
+    /// 改过的句子清空(或一处读音都不留)= 去掉这一句的手改,回到原来的读音。读音那一行正是照旧手改算出来的才跟着退回,
+    /// 退到 `lrc` 自带的、`donor` 借来的标注(播放时用的同一份),都没有就用分词器的;用户另写的罗马字不动。
     public static func resolve(kana: LyricsEditableLines, kanaBase: LyricsEditableLines, main: LyricsEditableLines,
-                               storedUser: String, roma: String?, romaBase: String) -> Outcome {
+                               storedUser: String, roma: String?, romaBase: String,
+                               lrc: String = "", donor: String = "") -> Outcome {
         // 存着的行、标注都按去掉首尾空白的文字认(同 KanaAnnotation.bodyLines)。
         func key(_ line: LyricsEditableLines.Line) -> String { line.text.trimmingCharacters(in: .whitespaces) }
         var user = KanaAnnotation.parse(lrc: storedUser)?.annotatedLines ?? [:]
         var owner: [Int: Int] = [:]
         for (m, k) in kana.pairing(to: main) { owner[k] = m }
         var fresh: [String: [KanaAnnotation.Mark]] = [:]
+        var dropped: [String: [KanaAnnotation.Mark]] = [:]
         for k in kana.textChangedIndices(from: kanaBase) {
             let markup = kana.lines[k].text.trimmingCharacters(in: .whitespaces)
             guard let m = owner[k] else {
@@ -295,30 +305,44 @@ public enum LyricsKanaEdit {
             }
             let text = key(main.lines[m])
             if markup.isEmpty {
-                user[text] = nil
+                if let old = user.removeValue(forKey: text) { dropped[text] = old }
                 continue
             }
             guard let parsed = UserReading.parseFuriganaMarkup(markup, asciiBar: !text.contains("|")),
                   parsed.text == text else {
                 return .invalid(line: lineNumber(of: m, in: main, fallback: k))
             }
-            user[text] = parsed.marks.isEmpty ? nil : parsed.marks
-            fresh[text] = parsed.marks
+            if parsed.marks.isEmpty {
+                if let old = user.removeValue(forKey: text) { dropped[text] = old }
+            } else {
+                user[text] = parsed.marks
+                fresh[text] = parsed.marks
+            }
         }
         var seen = Set<String>()
         let ordered = main.lines.map(key).filter { user[$0] != nil && seen.insert($0).inserted }
-        let lrc = UserReading.userKanaLRC(ordered.map { ($0, user[$0] ?? []) })
-        guard let roma, !roma.isEmpty, !fresh.isEmpty else { return .resolved(user: lrc, romaBody: nil) }
+        let stored = UserReading.userKanaLRC(ordered.map { ($0, user[$0] ?? []) })
+        guard let roma, !roma.isEmpty, !fresh.isEmpty || !dropped.isEmpty else { return .resolved(user: stored, romaBody: nil) }
+        let annotation = dropped.isEmpty ? nil : KanaAnnotation.parse(lrc: lrc, donor: donor, user: stored)
         let original = LyricsEditableLines(body: roma)
         var lines = original
         let handEdited = Set(original.textChangedIndices(from: LyricsEditableLines(body: romaBase)))
         let pairs = original.pairing(to: main)
         for (m, line) in main.lines.enumerated() {
-            guard let marks = fresh[key(line)], let r = pairs[m], !handEdited.contains(r),
-                  let reading = UserReading.romaji(key(line), marks: marks) else { continue }
-            lines = lines.replacing(r, text: reading)
+            let text = key(line)
+            guard let r = pairs[m], !handEdited.contains(r) else { continue }
+            let reading: String?
+            if let marks = fresh[text] {
+                reading = UserReading.romaji(text, marks: marks)
+            } else if let old = dropped[text],
+                      UserReading.romaji(text, marks: old) == original.lines[r].text.trimmingCharacters(in: .whitespaces) {
+                reading = UserReading.lineRomaji(text, marks: annotation?.marks(forLine: text) ?? [])
+            } else {
+                continue
+            }
+            if let reading { lines = lines.replacing(r, text: reading) }
         }
-        return .resolved(user: lrc, romaBody: lines == original ? nil : lines.joined)
+        return .resolved(user: stored, romaBody: lines == original ? nil : lines.joined)
     }
 
     private static func lineNumber(of mainIndex: Int?, in main: LyricsEditableLines, fallback: Int) -> Int {

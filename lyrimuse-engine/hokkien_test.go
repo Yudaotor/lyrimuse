@@ -89,6 +89,11 @@ func TestDropHokkienRomaAndHelperGate(t *testing.T) {
 	if manual.LyricsRoma.IsZero() {
 		t.Fatal("手改过的不动")
 	}
+	user := enrichEntry{Lyrics: bt("[00:01.00]阮"), LyricsRoma: bt("[00:01.00]guan"), SongLanguage: songLanguageHokkien, LyricsRomaUser: romaLineDigest("guan")}
+	user.dropHokkienRoma()
+	if user.LyricsRoma.IsZero() {
+		t.Fatal("读音里有用户写的句子,不动")
+	}
 	cmn := enrichEntry{Lyrics: bt("[00:01.00]我"), LyricsRoma: bt("[00:01.00]wo"), SongLanguage: songLanguageMandarin}
 	cmn.dropHokkienRoma()
 	if cmn.LyricsRoma.IsZero() {

@@ -478,14 +478,17 @@ func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []
 			}
 		}
 		// 正文被文件换了、译文 / 罗马音那两个文件却没动:它们描述的是旧正文(同歌词管理保存那条规则,见 applySaveEdit)。
-		// 机翻清掉、留给机翻重翻;罗马音清掉,导出时同步删掉 .roma.lrc。用户自己的、歌词源自带的译文不动。
+		// 机翻清掉、留给机翻重翻;罗马音只留用户手改过、那一句正文没变的,没有就清掉,导出时同步删掉 .roma.lrc。用户自己的、
+		// 歌词源自带的译文不动。
+		keptUserRoma := false
 		if !prevLyrics.IsZero() && !e.Lyrics.Equal(prevLyrics) {
 			if !e.LyricsTr.IsZero() && e.LyricsTr.Equal(prevTr) && e.LyricsTrSource == lyricsTrSourceMachine {
 				e.LyricsTr, e.LyricsTrLang, e.LyricsTrSource = bodyText{}, "", ""
 				e.TranslationTS, e.TranslationRetryCount = 0, 0
 			}
 			if !e.LyricsRoma.IsZero() && e.LyricsRoma.Equal(prevRoma) {
-				e.LyricsRoma = bodyText{}
+				e.LyricsRoma = bt(userRomaForNewLyrics(e.LyricsRoma.String(), e.LyricsRomaUser, prevLyrics.String(), e.Lyrics.String()))
+				keptUserRoma = !e.LyricsRoma.IsZero()
 			}
 		}
 		// 正文或逐字被文件换了:借来的假名标注对到新正文上,对不上的行去掉(同 applySaveEdit)。
@@ -520,7 +523,7 @@ func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []
 			(!e.Lyrics.Equal(prevLyrics) || !e.LyricsYRC.Equal(prevYRC) || e.LyricsSource != prevSource) {
 			e.LyricsDecisionApplied, changed = nil, true
 		}
-		if romaFromFile && !e.LyricsRoma.IsZero() {
+		if (romaFromFile || keptUserRoma) && !e.LyricsRoma.IsZero() {
 			pinExportRoma(key, &e)
 		}
 		if changed {

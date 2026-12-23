@@ -1,6 +1,7 @@
 package main
 
 import (
+	"maps"
 	"os"
 	"regexp"
 	"sort"
@@ -95,6 +96,24 @@ func TestLyricLatinRoleWordTablesMatchSwift(t *testing.T) {
 		if strings.Join(swiftWords, ",") != strings.Join(goWords, ",") {
 			t.Errorf("%s 两边不一致:\nSwift %v\nGo    %v", c.name, swiftWords, goWords)
 		}
+	}
+}
+
+func TestLyricChoralVoiceLabelsMatchSwift(t *testing.T) {
+	src, err := os.ReadFile("../lyrimuse/Sources/LyrimuseCore/Lyrics/LyricDuet.swift")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`choralVoiceLabels: Set<String> = \[([^\]]*)\]`).FindSubmatch(src)
+	if m == nil {
+		t.Fatal("Swift 侧找不到 choralVoiceLabels")
+	}
+	swift := map[string]bool{}
+	for _, w := range regexp.MustCompile(`"([^"]+)"`).FindAllSubmatch(m[1], -1) {
+		swift[string(w[1])] = true
+	}
+	if !maps.Equal(swift, lyricChoralVoiceLabels) {
+		t.Errorf("两边不一致: Swift %v,Go %v", swift, lyricChoralVoiceLabels)
 	}
 }
 

@@ -259,7 +259,8 @@ func songShareManualOriginal(e enrichEntry) bool {
 func songShareCopyCurrent(e, src enrichEntry, origin string) bool {
 	return e.LyricsEntityOrigin == origin && e.Lyrics.Equal(src.Lyrics) && e.LyricsYRC.Equal(src.LyricsYRC) && e.LyricsTr.Equal(src.LyricsTr) &&
 		e.LyricsRoma.Equal(src.LyricsRoma) && e.LyricsSource == src.LyricsSource && e.ManualLyrics == src.ManualLyrics &&
-		e.ManualPickSHA == src.ManualPickSHA
+		e.ManualPickSHA == src.ManualPickSHA && e.LyricsKana == src.LyricsKana && e.LyricsKanaUser == src.LyricsKanaUser &&
+		e.LyricsRomaUser == src.LyricsRomaUser
 }
 
 // songShareCopyManual:dst 改成原件 origin(条目 src)的副本。词曲作者描述的是这首歌,原件没有时留着自己的。

@@ -508,7 +508,7 @@ public enum MusicPlaybackController {
     }
 
     /// 给这一首的写入还没落定时,界面的回读要不要跳过:那时读到的是写之前的值,会把刚点亮的心盖灭;没写成的那次写完会自己回读。
-    /// 只有波点:换歌后第一秒的补读正好落在它按键、落库的那半秒里。纯函数,selftest 覆盖。见 02 章决策 392。
+    /// 只有波点:换歌后第一秒的补读正好落在它按键、落库的那半秒里。纯函数,selftest 覆盖。见 02 章决策 391。
     public static func favoriteRereadWaitsForWrite(_ player: PlaybackPlayer, writing: Bool) -> Bool {
         player == .bodian && writing
     }

@@ -46,6 +46,13 @@ func TestDropUnusableCantoneseRomaRegeneratesTones(t *testing.T) {
 	if !manual.LyricsRoma.EqualString(tonelessCantoneseRoma) {
 		t.Error("手改过的不动")
 	}
+	first := parseLRCLines(tonelessCantoneseRoma)[0].text
+	user := enrichEntry{Lyrics: bt(tonelessCantoneseLyrics), LyricsRoma: bt(tonelessCantoneseRoma), SongLanguage: songLanguageCantonese,
+		LyricsRomaUser: romaLineDigest(first)}
+	user.dropUnusableCantoneseRoma()
+	if !user.LyricsRoma.EqualString(tonelessCantoneseRoma) {
+		t.Error("读音里有用户写的句子,不动")
+	}
 	cmn := enrichEntry{Lyrics: bt(tonelessCantoneseLyrics), LyricsRoma: bt(tonelessCantoneseRoma), SongLanguage: songLanguageMandarin}
 	cmn.dropUnusableCantoneseRoma()
 	if !cmn.LyricsRoma.EqualString(tonelessCantoneseRoma) {

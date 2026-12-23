@@ -139,7 +139,7 @@ func lrclibAskable(ctx context.Context) bool {
 }
 
 // machineDeniersAnswered:开着的源里,会说「纯音乐」「没有歌词」的那几家(描述符的 Assembly.Instrumental 不为空)这一轮都答了:
-// 没有一直连不上、在熔断冷却、被跳过、被总截止掐掉的。
+// 没有一直连不上、在熔断冷却、被跳过、被总截止掐掉、有请求没问成的。
 func machineDeniersAnswered(ctx context.Context) bool {
 	reg, breaker := lyricProviders(), sharedLyricSourceBreaker()
 	unreachable := breaker.transportFailureCodes()
@@ -150,7 +150,8 @@ func machineDeniersAnswered(ctx context.Context) bool {
 			return false
 		}
 		_, cooling := breaker.coolingDown(s)
-		return cooling || unreachable[s] != "" || slices.Contains(skipped, s) || lyricDeadlineMissed(ctx, s)
+		return cooling || unreachable[s] != "" || slices.Contains(skipped, s) || lyricDeadlineMissed(ctx, s) ||
+			lyricSourceUnanswered(ctx, s)
 	})
 }
 

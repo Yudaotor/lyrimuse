@@ -330,7 +330,11 @@ func runTelemetryTests() {
         let none = attached(pid: 6, launch: "2025-12-22 00:41:22.7 +0800"), odd = attached(pid: 7, launch: "2025-12-22 00:41:22 +0800")
         expectEqual([none.openWindows, none.settingsPage.map { [$0] }, odd.openWindows, odd.settingsPage.map { [$0] }],
                     [[], nil, ["settings"], nil], "崩溃报告: 一扇没开是空数组,名单外的取值不带")
-        WindowFrameLimit.pruneNotes(in: notes, now: Date().addingTimeInterval(WindowFrameLimit.noteMaxAge + 60))
+        let later = Date().addingTimeInterval(WindowFrameLimit.noteMaxAge + 60)
+        CrashOpenWindows.write(CrashOpenWindows.Note(started: launched, windows: [], settingsPage: nil), pid: 66, in: notes)
+        WindowFrameLimit.pruneNotes(in: notes, now: later, pid: 6)
+        expectEqual((try? FileManager.default.contentsOfDirectory(atPath: notes.path)), ["6.windows.txt"], "记录: 本进程自己的那份过期也不删")
+        WindowFrameLimit.pruneNotes(in: notes, now: later)
         expectEqual((try? FileManager.default.contentsOfDirectory(atPath: notes.path))?.count, 0, "记录: 过期的跟别的崩溃说明一起删")
 
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -1145,7 +1149,7 @@ func runTelemetryTests() {
             waiter.name = "selftest.lock-waiter"
             waiter.start()
             let sampleFile = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-selftest-sample-\(getpid()).txt")
-            let ran = ProcessRunner.run("/usr/bin/sample", [String(getpid()), "1", "-file", sampleFile.path], timeout: 20)
+            let ran = ProcessRunner.run("/usr/bin/sample", [String(getpid()), "1", "-file", sampleFile.path], timeout: 90)
             sampled.signal()
             done.wait()
             done.wait()

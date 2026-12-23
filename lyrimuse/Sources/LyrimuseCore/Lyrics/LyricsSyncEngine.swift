@@ -764,6 +764,7 @@ public final class LyricsSyncEngine {
     /// 标签按第一个 by 切,判词跟冒号版同一套(`isLatinRoleWordLabel`),不限起头词、不限长度;`matchesEnglishCredit`
     /// 只认那几个起头词、到 by 不超过 20 个字符。by 右边必须以大写字母或非拉丁字符起头(名字),
     /// 再过 `latinCreditRestLooksLikeSentence`:「Piano by the window」这类小写起头的介词短语不认。
+    /// 标签是一件乐器、by 是介词的句子(`Bells By The River`、`Loop by Loop`)由 `latinByReadsAsPhrase` 放过。
     /// 过否决闸前先剥掉括注:地名缩写「(Portland, ME)」「(Cincinnati, OH)」会撞上停用词 me / oh。见 08 章决策 77。
     public static func matchesLatinRoleWordByCredit(_ text: String) -> Bool {
         let t = text.trimmingCharacters(in: .whitespaces)
@@ -772,11 +773,34 @@ public final class LyricsSyncEngine {
               let byRange = Range(m.range, in: t) else { return false }
         let rest = t[byRange.upperBound...].trimmingCharacters(in: .whitespaces)
         guard let first = rest.first, !(first.isASCII && first.isLowercase),
-              isLatinRoleWordLabel(String(t[..<byRange.lowerBound]))
+              isLatinRoleWordLabel(String(t[..<byRange.lowerBound])),
+              !latinByReadsAsPhrase(label: String(t[..<byRange.lowerBound]), rest: rest)
         else { return false }
         let unparenthesized = latinParenPattern.stringByReplacingMatches(
             in: rest, range: NSRange(rest.startIndex..., in: rest), withTemplate: " ")
         return !latinCreditRestLooksLikeSentence(unparenthesized.trimmingCharacters(in: .whitespaces))
+    }
+
+    /// 能出现在歌词句子里、后面跟 by 当介词用的乐器 / 人物名词。不收 guitar / bass(`Guitar by The Edge` 是真署名)
+    /// 和动作词(`Written by The Weeknd`、`Mastering by The Lodge`)。
+    private static let latinPhraseNouns: Set<String> = [
+        "bells", "strings", "horns", "keys", "drum", "drums", "piano", "organ", "harp", "violin", "violins", "flute",
+        "trumpet", "whistle", "loop", "loops", "claps", "handclaps", "choir", "singer", "artist",
+    ]
+    private static let latinPossessives: Set<String> = ["my", "your", "our", "his", "her", "their", "its"]
+
+    /// 「标签 by 右边」读起来是一句话而不是署名。只管标签是一个词的:
+    /// - by 两边是同一个词(「Loop by Loop」);
+    /// - 标签是 `latinPhraseNouns` 里的名词,右边以物主词起头(「Piano By My Window」),或者正好是冠词加一个词
+    ///   (「Bells By The River」)。冠词后面不止一个词的照旧当署名:「Horns by The Memphis Horns」。见 08 章决策 79。
+    static func latinByReadsAsPhrase(label: String, rest: String) -> Bool {
+        let noun = label.trimmingCharacters(in: .whitespaces).lowercased()
+        let words = rest.lowercased().split(separator: " ").map { $0.trimmingCharacters(in: .punctuationCharacters) }
+            .filter { !$0.isEmpty }
+        guard !noun.contains(" "), let first = words.first else { return false }
+        if words == [noun] { return true }
+        guard latinPhraseNouns.contains(noun) else { return false }
+        return latinPossessives.contains(first) || (["the", "a", "an"].contains(first) && words.count == 2)
     }
 
     private static let latinParenPattern = try! NSRegularExpression(pattern: #"[(（][^()（）]*[)）]"#)

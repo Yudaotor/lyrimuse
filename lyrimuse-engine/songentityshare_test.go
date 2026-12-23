@@ -1472,3 +1472,24 @@ func calibratedNow(key string) bool {
 	pins, content := lyricsPinSnapshot()
 	return lyricsCalibratedLocked(key, pins, content)
 }
+
+// 副本跟原件比的是搬过去的每一样:只差假名标注或手改读音的记录也算没跟上。
+func TestSongShareCopyCurrentComparesReadings(t *testing.T) {
+	src := enrichEntry{Lyrics: bt("[00:01.00]明日"), LyricsRoma: bt("[00:01.00]asu"), LyricsKana: "k", LyricsKanaUser: "ku", LyricsRomaUser: "ru"}
+	var copied enrichEntry
+	songShareCopyManual(&copied, src, "o", time.Now())
+	if !songShareCopyCurrent(copied, src, "o") {
+		t.Fatal("刚搬完就该算跟上了")
+	}
+	for name, change := range map[string]func(*enrichEntry){
+		"借来的假名标注": func(e *enrichEntry) { e.LyricsKana = "" },
+		"手改的假名标注": func(e *enrichEntry) { e.LyricsKanaUser = "" },
+		"手改的罗马音":  func(e *enrichEntry) { e.LyricsRomaUser = "" },
+	} {
+		e := copied
+		change(&e)
+		if songShareCopyCurrent(e, src, "o") {
+			t.Errorf("%s变了,副本该重搬", name)
+		}
+	}
+}

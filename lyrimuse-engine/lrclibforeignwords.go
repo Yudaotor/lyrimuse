@@ -27,11 +27,11 @@ func lrclibWordTimingForeign(e enrichEntry) bool {
 }
 
 // dropForeignWordTiming 清掉 lyricsfile 带进来的三样:逐字(连同从它拆出来的背景人声)、罗马音、正文里的 `[kana:]` 行;
-// 罗马音是在歌词文件夹里手改的(exportRomaPinned)留着。打分版本和重评计数清零:这份是带着现在不认的逐字加分选出来的,
+// 罗马音是用户手改的(userRomaHeld)留着。打分版本和重评计数清零:这份是带着现在不认的逐字加分选出来的,
 // needsLyricsRescore 在下次播放时按现行规则重选。逐字已经清掉,rescoreWouldLoseWordTiming 不会再为它留住这份。
 func (e *enrichEntry) dropForeignWordTiming() {
 	e.LyricsYRC, e.LyricsBG = bodyText{}, bodyText{}
-	if e.LyricsRomaExportRules != exportRomaPinned {
+	if !e.userRomaHeld() {
 		e.LyricsRoma = bodyText{}
 		e.LyricsRomaExport, e.LyricsRomaExportSrc, e.LyricsRomaExportRules = nil, 0, 0
 		e.LyricsKanaRomaFor = ""

@@ -109,10 +109,11 @@ public enum WindowFrameLimit {
     }
 
     /// 删掉留了超过 `noteMaxAge` 的说明文件。扫崩溃报告时顺带调,不在主线程上调。
-    public static func pruneNotes(in directory: URL, now: Date = Date()) {
+    /// 本进程自己的几份(文件名以 `<pid>.` 起头)不删:窗口没变过就不会重写,连着跑再久也还在用。
+    public static func pruneNotes(in directory: URL, now: Date = Date(), pid: pid_t = getpid()) {
         let fm = FileManager.default
         let items = (try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        for url in items where url.pathExtension == "txt" {
+        for url in items where url.pathExtension == "txt" && !url.lastPathComponent.hasPrefix("\(pid).") {
             guard let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
                   now.timeIntervalSince(date) > noteMaxAge else { continue }
             try? fm.removeItem(at: url)

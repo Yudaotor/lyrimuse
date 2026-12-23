@@ -447,10 +447,14 @@ func lyricStandaloneNameLabel(text string) (string, bool) {
 	return body, true
 }
 
+// lyricChoralVoiceLabels 既是职员表角色、又会当声部标签用的词:自己出现 ≥2 次、同一份里还有一个普通演唱者标签也出现 ≥2 次,
+// 才跟着算演唱者。跟 Swift 侧 LyricDuet.choralVoiceLabels 同一张表(TestLyricChoralVoiceLabelsMatchSwift 守着)。见 08 章决策 79。
+var lyricChoralVoiceLabels = lyricWordSet("choir", "choirs", "singer", "singers")
+
 // lyricSpeakerLabels 认出这一份 LRC 里的演唱者标签。传进来的是**原始 LRC 文本**。
 func lyricSpeakerLabels(lyrics string) map[string]bool {
 	speakers := map[string]bool{}
-	unknown := map[string]int{}
+	unknown, choral := map[string]int{}, map[string]int{}
 	for _, line := range splitLyricLines(lyrics) {
 		text := strings.TrimSpace(replaceLRCTimestamps(line, ""))
 		if text == "" {
@@ -467,7 +471,20 @@ func lyricSpeakerLabels(lyrics string) map[string]bool {
 			// "1~8 个汉字 + 冒号"的纯结构判定,「周杰伦：」自己就命中,加上去等于把所有
 			// 中文人名标签全排掉。署名的排除由 lyricPlausibleSpeakerName 那两张表负责。
 			unknown[label]++
+		} else if lyricChoralVoiceLabels[strings.ToLower(label)] {
+			choral[label]++
 		}
+	}
+	for _, n := range unknown {
+		if n < lyricMinUnknownSpeakerRepeat {
+			continue
+		}
+		for label, m := range choral {
+			if m >= lyricMinUnknownSpeakerRepeat {
+				unknown[label] = m
+			}
+		}
+		break
 	}
 	if len(unknown) < lyricMinDistinctUnknownSpeakers {
 		return speakers

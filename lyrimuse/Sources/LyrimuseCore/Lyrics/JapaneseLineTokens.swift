@@ -43,16 +43,41 @@ extension Romanizer {
         return scriptRuns(in: line).count > 1 || glossedLine(line, marks: []) != nil
     }
 
-    /// 括号里的假名管着好几个词时(「千本桜(せんぼんざくら)」切成 千本、桜),并成一个词再套读音。
-    static func japaneseTokens(_ text: String, joining glossed: [Range<Int>]) -> [LineToken] {
+    /// 括号里的假名管着好几个词时(「千本桜(せんぼんざくら)」切成 千本、桜),并成一个词再套读音。并起来的头尾还带着
+    /// 别的汉字时(「大人(おとな)気ない」切成 大人気、ない)在括号管的那几个字两边切开,多出来的那段自己读;只多出假名的
+    /// (「抱(いだ)いて」的 いて)仍算同一个词。
+    /// 用户写的标注套不上分词器切的词时(「｜運命の人《…》」盖着好几个词,或只标了一个词里的几个汉字)照同样的办法并、切:
+    /// 用户写了就要生效。源标注、借来的标注不这么做,套不上就退回分词器。
+    static func japaneseTokens(_ text: String, joining glossed: [Range<Int>], marks: [KanaAnnotation.Mark] = []) -> [LineToken] {
         var tokens = japaneseTokens(text)
-        for range in glossed {
+        let written = marks.filter { m in
+            m.fromUser && tokens.contains {
+                let r = $0.range
+                return r.location < m.utf16End && $0.end > m.utf16Start
+                    && annotatedKana(in: text, utf16Start: r.location, utf16Length: r.length, marks: marks) == nil
+            }
+        }.map { $0.utf16Start ..< $0.utf16End }
+        for range in glossed + written {
             let hit = tokens.indices.filter { tokens[$0].range.location < range.upperBound && tokens[$0].end > range.lowerBound }
-            guard hit.count > 1, let first = hit.first, let last = hit.last else { continue }
-            let start = tokens[first].range.location, length = tokens[last].end - start
-            tokens.replaceSubrange(first ... last, with: [LineToken(
-                range: CFRangeMake(start, length), piece: (text as NSString).substring(with: NSRange(location: start, length: length)),
-                latin: "", foreign: false)])
+            guard let first = hit.first, let last = hit.last else { continue }
+            let ns = text as NSString
+            func piece(_ from: Int, _ to: Int) -> String {
+                from < to ? ns.substring(with: NSRange(location: from, length: to - from)) : ""
+            }
+            var start = tokens[first].range.location, end = tokens[last].end
+            var before: [LineToken] = [], after: [LineToken] = []
+            let head = piece(start, range.lowerBound), tail = piece(range.upperBound, end)
+            if head.contains(where: KanaAnnotation.needsAnnotation) {
+                before = tokenize(head, offset: start, foreign: false)
+                start = range.lowerBound
+            }
+            if tail.contains(where: KanaAnnotation.needsAnnotation) {
+                after = tokenize(tail, offset: range.upperBound, foreign: false)
+                end = range.upperBound
+            }
+            guard hit.count > 1 || !before.isEmpty || !after.isEmpty else { continue }
+            let joined = LineToken(range: CFRangeMake(start, end - start), piece: piece(start, end), latin: "", foreign: false)
+            tokens.replaceSubrange(first ... last, with: before + [joined] + after)
         }
         return tokens
     }
@@ -177,11 +202,14 @@ extension Romanizer {
         let clean = removing(accepted.map(\.paren), from: text)
         var outMarks: [KanaAnnotation.Mark] = []
         var userWritten: [Range<Int>] = []
-        for m in marks where !accepted.contains(where: { $0.paren.overlaps(m.utf16Start ..< m.utf16End) }) {
-            guard m.fromUser || !accepted.contains(where: { $0.base.overlaps(m.utf16Start ..< m.utf16End) }) else { continue }
-            if m.fromUser { userWritten.append(m.utf16Start ..< m.utf16End) }
-            outMarks.append(KanaAnnotation.Mark(utf16Start: clean.position(m.utf16Start), utf16Length: m.utf16Length,
-                                                reading: m.reading, fromUser: m.fromUser))
+        for m in marks {
+            let span = m.utf16Start ..< m.utf16End
+            guard m.fromUser || !accepted.contains(where: { $0.paren.overlaps(span) || $0.base.overlaps(span) }) else { continue }
+            if m.fromUser { userWritten.append(span) }
+            // 用户的一处标注可以盖过括号(「｜運命(さだめ)の人《…》」),长度按摘掉括号之后的算。
+            let start = clean.position(span.lowerBound), length = clean.position(span.upperBound) - start
+            guard length > 0 else { continue }
+            outMarks.append(KanaAnnotation.Mark(utf16Start: start, utf16Length: length, reading: m.reading, fromUser: m.fromUser))
         }
         var glossed: [Range<Int>] = []
         for a in accepted {

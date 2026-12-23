@@ -294,10 +294,20 @@ func TestImportRomaFileRecognisesExportedFormsAndPinsEdits(t *testing.T) {
 	if e := exportRomaEntry(key); e.LyricsRomaExport != nil {
 		t.Errorf("钉住的不该再存导出读音,实得 %v", e.LyricsRomaExport)
 	}
-	// 正文变了钉子作废,照常重算。
+	// 只有别的输入变了(借来的假名标注):钉子作废,但用户写的那句还在,照旧不重算、照原样导出。
 	enrichMu.Lock()
 	e = enrichCache[key]
-	e.Lyrics = bt("[00:01.00]君の名は。")
+	e.LyricsKana = "[kana:1きみ]\n[00:01.00]君の名は"
+	enrichCache[key] = e
+	enrichMu.Unlock()
+	refreshExportRoma(context.Background(), nil)
+	if e := exportRomaEntry(key); len(fx.asked) != 0 || exportedRoma(key, e) != "[00:01.00]kimi-no-na-wa\n" {
+		t.Errorf("用户写的读音要照原样导出: %q,问了 %v", exportedRoma(key, e), fx.asked)
+	}
+	// 正文、读音都换了新的:照常重算。
+	enrichMu.Lock()
+	e = enrichCache[key]
+	e.Lyrics, e.LyricsRoma = bt("[00:01.00]君の名は。"), bt("[00:01.00]v1：kimi")
 	enrichCache[key] = e
 	enrichMu.Unlock()
 	refreshExportRoma(context.Background(), nil)

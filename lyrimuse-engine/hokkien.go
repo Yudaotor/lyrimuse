@@ -96,9 +96,9 @@ func entrySongLanguage(source, lyrics, roma string, scored []scoredLyricCandidat
 	return lang
 }
 
-// dropHokkienRoma:台语歌只留源自带的台语读音,普通话拼音和说明行清掉(hokkienSourceRoma)。用户手改过的歌词不动。
+// dropHokkienRoma:台语歌只留源自带的台语读音,普通话拼音和说明行清掉(hokkienSourceRoma)。用户手改过的歌词、读音不动。
 func (e *enrichEntry) dropHokkienRoma() {
-	if e.SongLanguage != songLanguageHokkien || e.LyricsRoma.IsZero() || e.lyricsHandEdited() {
+	if e.SongLanguage != songLanguageHokkien || e.LyricsRoma.IsZero() || e.lyricsHandEdited() || e.hasUserRoma() {
 		return
 	}
 	if kept := hokkienSourceRoma(e.Lyrics.String(), e.LyricsRoma.String()); !e.LyricsRoma.EqualString(kept) {

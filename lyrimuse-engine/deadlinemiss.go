@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"sync"
 )
 
@@ -11,6 +13,9 @@ import (
 // 都会再等满一整轮截止,一首歌的最终结果被拖到一两分钟。记下来,同一次解析里这些补缺席的轮次就不再为它跑;
 // 全源重查的救急轮(一个能用的候选都没有)照常问它。
 //
+// 同一份里还记着这次解析里哪些源有请求没问成(noteLyricSourceAnswer):偶尔超时一次、回一次 5xx 不进熔断,但它这一轮说的
+// 「没有」不作数(machineDeniersAnswered)。
+//
 // 挂在 ctx 上、按一次解析(scoredLyricCandidatesStreaming 最外层那一次)计:换一首歌、下一次解析从空开始。
 
 type lyricDeadlineMissKey struct{}
@@ -18,6 +23,8 @@ type lyricDeadlineMissKey struct{}
 type lyricDeadlineMisses struct {
 	mu      sync.Mutex
 	sources map[string]bool
+	// failed:源 → 没问成、之后也没问成过的端点(guardEndpointKey)。
+	failed map[string]map[string]bool
 }
 
 // withLyricDeadlineMisses:ctx 上还没有就挂一份空的;已经有了(重入、补查轮)原样返回,同一次解析共用一份。
@@ -25,7 +32,7 @@ func withLyricDeadlineMisses(ctx context.Context) context.Context {
 	if _, ok := ctx.Value(lyricDeadlineMissKey{}).(*lyricDeadlineMisses); ok {
 		return ctx
 	}
-	return context.WithValue(ctx, lyricDeadlineMissKey{}, &lyricDeadlineMisses{sources: map[string]bool{}})
+	return context.WithValue(ctx, lyricDeadlineMissKey{}, &lyricDeadlineMisses{sources: map[string]bool{}, failed: map[string]map[string]bool{}})
 }
 
 // noteLyricDeadlineMiss:这一轮截止时 source 还没交结果。ctx 上没挂(单测直接调 fetch 的)就不记。
@@ -48,4 +55,39 @@ func lyricDeadlineMissed(ctx context.Context, source string) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.sources[source]
+}
+
+// noteLyricSourceAnswer:归到某个歌词源的一次请求问成没有。传输失败、被出站闸拦下、5xx、429 算没问成;同一个端点之后问成了就
+// 清掉(重试成功)。调用方自己取消的两样都不算。req 带着归源(withOutboundSource)。
+func noteLyricSourceAnswer(req *http.Request, resp *http.Response, err error) {
+	m, ok := req.Context().Value(lyricDeadlineMissKey{}).(*lyricDeadlineMisses)
+	if !ok || errors.Is(err, context.Canceled) {
+		return
+	}
+	source := outboundSourceFor(req.Context(), guardHost(req.URL))
+	if source == "" {
+		return
+	}
+	endpoint := guardEndpointKey(req.URL)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if err == nil && resp.StatusCode < 500 && resp.StatusCode != http.StatusTooManyRequests {
+		delete(m.failed[source], endpoint)
+		return
+	}
+	if m.failed[source] == nil {
+		m.failed[source] = map[string]bool{}
+	}
+	m.failed[source][endpoint] = true
+}
+
+// lyricSourceUnanswered:同一次解析里 source 有没有请求到现在还没问成。
+func lyricSourceUnanswered(ctx context.Context, source string) bool {
+	m, ok := ctx.Value(lyricDeadlineMissKey{}).(*lyricDeadlineMisses)
+	if !ok {
+		return false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.failed[source]) > 0
 }

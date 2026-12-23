@@ -41,6 +41,12 @@ func checkUserReading() {
     expectEqual(UserReading.furiganaMarkup("明日が僕らを呼んだって", marks: effective), "明日《あした》が僕《ぼく》らを呼《よ》んだって",
                 "预填: 标注文本")
 
+    let adjacent = UserReading.parseFuriganaMarkup("今日《きょう》明日《あした》")
+    expectEqual(adjacent?.text, "今日明日", "标注文本: 紧挨着的两处,正文")
+    expectEqual(adjacent?.marks.map { [$0.utf16Start, $0.utf16End] }, [[0, 2], [2, 4]], "标注文本: 紧挨着的两处各标各的,不写｜也行")
+    expectEqual(UserReading.parseFuriganaMarkup("明日《あ》《い》") == nil, true, "标注文本: 同一处标两遍算写法不对")
+    expectEqual(UserReading.parseFuriganaMarkup("明日《》今日《きょう》")?.marks.map(\.utf16Start), [2], "标注文本: 前一处留空也隔得开")
+
     // ---- 歌词管理存盘 ----
     let main = LyricsEditableLines(body: "[00:01.00]明日へ\n[00:03.00]君と")
     let kanaBase = LyricsEditableLines(body: "[00:01.00]明日《あした》へ\n[00:03.00]君《きみ》と")
@@ -70,6 +76,20 @@ func checkUserReading() {
                                        storedUser: "[kana:2あす1き1ぎょう]\n[00:00.00]明日へ\n[00:00.00]消えた行", roma: nil, romaBase: ""),
                 .resolved(user: "[kana:2あす1くん]\n[00:00.00]明日へ\n[00:00.00]君と", romaBody: nil),
                 "存盘: 原来改过的句子照留,正文里没有了的去掉")
+
+    // 清空手改:照手改算出来的罗马音跟着退回,用户另写的不动。
+    let storedKana = "[kana:2あした]\n[00:00.00]明日へ"
+    let mineBase = kanaBase.replacing(0, text: "明日《あした》へ")
+    func cleared(_ first: String, text: String = "", lrc: String = "", donor: String = "") -> String? {
+        let body = "[00:01.00]\(first)\n[00:03.00]kimi to"
+        guard case .resolved("", let roma) = LyricsKanaEdit.resolve(kana: mineBase.replacing(0, text: text), kanaBase: mineBase, main: main,
+                                                                    storedUser: storedKana, roma: body, romaBase: body, lrc: lrc, donor: donor)
+        else { return "没去掉手改" }
+        return roma.map { LyricsEditableLines(body: $0).lines[0].text }
+    }
+    expectEqual([cleared("ashita e"), cleared("ashita e", text: "明日へ")], ["asu e", "asu e"], "存盘: 清空手改后罗马音退回分词器的读音")
+    expectEqual(cleared("ashita e", donor: "[kana:2みょうにち]\n[00:00.00]明日へ"), "myounichi e", "存盘: 清空手改后退回借来的标注")
+    expectEqual(cleared("ashi ta e"), nil, "存盘: 清空手改不动用户另写的罗马音")
 
     // 只跟着正文挪了时间戳的句子不算改过;正文同时改了字也不能报写法不对。
     let movedMain = main.replacing(0, stamps: "[00:01.50]")

@@ -565,6 +565,7 @@ func runCreditLineTests() {
             "Beat Programming, Synthesizers, Hand Percussion and Drums by James McAlister (Los Angeles, CA)",
             "Live Drums, Percussion, Programming, Electric Guitars, Keyboards, Organ, Bass, Background Vocals by Jack",
             "Saxophones, Keyboards by Evan Smith at Pleasure Hill Recording (Portland, ME)",
+            "Guitar by The Edge", "Horns by The Memphis Horns", "Bells by Jack", "Mixed by The Weeknd",
         ] {
             expectEqual(LyricsSyncEngine.matchesLatinRoleWordByCredit(line), true, "英文角色词 + by: \(line)")
         }
@@ -572,6 +573,7 @@ func runCreditLineTests() {
         for line in [
             "Strings by the river", "Piano and Drums by My side I need you", "Standing by Your side",
             "Written all over by Fate", "Drums by You and me tonight",
+            "Bells By The River", "Loop by Loop", "Horns By My Window", "Piano by Your Side",
         ] {
             expectEqual(LyricsSyncEngine.matchesLatinRoleWordByCredit(line), false, "英文角色词 + by(反向): \(line)")
         }
@@ -597,6 +599,17 @@ func runCreditLineTests() {
         expectEqual(LyricDuet.speakers(in: realDuet), ["Jimin", "Sofia"], "英文角色词标签(反向): 真人名标签照旧是演唱者")
         expectEqual(LyricsSyncEngine.creditLineDropDecisions(realDuet, speakerExemptions: LyricDuet.speakers(in: realDuet)),
                     [false, false, false, false, false], "英文角色词标签(反向): 乐器名标签后面是句子的照旧留下")
+
+        // 合唱标签(Choir / Singers)是角色词也可以是声部:跟别的演唱者轮着唱、自己也重复出现才算声部,歌词留下。
+        let choir = ["Kirk: I sing because I'm happy", "Choir: I sing because I'm free", "Kirk: His eye is on the sparrow",
+                     "Choir: And I know He watches me"]
+        expectEqual(LyricDuet.speakers(in: choir), ["Kirk", "Choir"], "合唱标签: 跟领唱轮着唱的算声部")
+        expectEqual(LyricsSyncEngine.creditLineDropDecisions(choir, speakerExemptions: LyricDuet.speakers(in: choir)),
+                    [false, false, false, false], "合唱标签: 声部的歌词一行不删")
+        let choirCredits = ["Choir: London Voices", "Guitar: KIM JUN", "Do you want a star", "Choir: London Voices", "Guitar: KIM JUN"]
+        expectEqual(LyricDuet.speakers(in: choirCredits), [], "合唱标签(反向): 重复的职员表里不算声部")
+        expectEqual(LyricDuet.speakers(in: ["Kirk: one", "Choir: London Voices", "Kirk: two", "Anna: three"]), ["Kirk", "Anna"],
+                    "合唱标签(反向): 只出现一次的不算声部")
 
         // ---- 李佳薇《甲乙丙丁》头部「艺术指导」漏网 ----
         //

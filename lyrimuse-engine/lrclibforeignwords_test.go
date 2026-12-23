@@ -75,6 +75,8 @@ func TestMigrateLRCLIBForeignWordTiming(t *testing.T) {
 	adopted.ManualPickSHA = manualPickFingerprint(adopted.Lyrics.String())
 	romaPinned := foreignWordsEntry
 	romaPinned.LyricsRomaExportRules = exportRomaPinned
+	romaWritten := foreignWordsEntry
+	romaWritten.LyricsRomaUser = romaLineDigest("na tteonagan")
 	untouched := map[string]enrichEntry{"a|对得上|b": matching, "a|网易云|b": netease, "a|手改|b": manual, "a|采纳|b": adopted,
 		"a|钉住|b": foreignWordsEntry}
 	enrichMu.Lock()
@@ -83,6 +85,7 @@ func TestMigrateLRCLIBForeignWordTiming(t *testing.T) {
 	}
 	enrichCache["a|错逐字|b"] = foreignWordsEntry
 	enrichCache["a|手改读音|b"] = romaPinned
+	enrichCache["a|编辑器里手改读音|b"] = romaWritten
 	enrichMu.Unlock()
 
 	migrateLRCLIBForeignWordTiming()
@@ -114,6 +117,9 @@ func TestMigrateLRCLIBForeignWordTiming(t *testing.T) {
 	}
 	if r := got["a|手改读音|b"]; !r.LyricsYRC.IsZero() || r.LyricsRoma.IsZero() || r.LyricsRomaExportRules != exportRomaPinned {
 		t.Errorf("在歌词文件夹里手改的读音留着、逐字照清: yrc=%q roma=%q", r.LyricsYRC, r.LyricsRoma)
+	}
+	if r := got["a|编辑器里手改读音|b"]; !romaWritten.hasUserRoma() || !r.LyricsYRC.IsZero() || !r.LyricsRoma.Equal(romaWritten.LyricsRoma) {
+		t.Errorf("在编辑器里手改的读音留着、逐字照清: yrc=%q roma=%q", r.LyricsYRC, r.LyricsRoma)
 	}
 	if s := migrationScopeOf(migrationLRCLIBForeignWordTiming, migrationLRCLIBForeignWordTimingVersion); !s.skip() {
 		t.Fatalf("跑完要记水位: %+v", s)

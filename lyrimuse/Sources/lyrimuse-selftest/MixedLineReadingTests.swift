@@ -119,6 +119,8 @@ private func checkGlossedReading() {
         ("抱(いだ)いて", "idai te"), ("宇宙(そら)へ fly away", "sora e fly away"), ("瞬間(とき)を止めて", "toki o tome te"),
         ("良(い)い夜", "ii yoru"), ("千本桜(せんぼんざくら)", "senbonzakura"), ("女(ひと)の声", "hito no koe"),
         ("永遠(とわ)に", "towa ni"), ("時代(とき)が過ぎ運命(さだめ)を知る", "toki ga sugi sadame o shiru"),
+        ("大人(おとな)気ない", "otona ki nai"), ("心(こころ)中で", "kokoro naka de"), ("人(ひと)気のない", "hito ki no nai"),
+        ("今日(きょう)明日(あした)", "kyou ashita"),
         ("本気(マジ)で", "maji de"), ("二人運命(さだめ)", "futari sadame"), ("愛(あい)を", "ai o"), ("母(はは)の手", "haha no te"),
     ] {
         expectEqual(flat(reading(line)), flat(expected), "括号唱法: \(line)")
@@ -149,6 +151,21 @@ private func checkGlossedReading() {
     let marked = KanaAnnotation.Mark(utf16Start: 0, utf16Length: 2, reading: "うんめい")
     expectEqual(reading(line, marks: [marked]), "sadame ni aragau", "括号唱法: 比源标注优先")
     expectEqual(reading(line, marks: [marked.writtenByUser()]), "unmei ni aragau", "括号唱法: 用户手改的读音优先")
+    let across = KanaAnnotation.Mark(utf16Start: 0, utf16Length: 8, reading: "うんめいのひと", fromUser: true)
+    expectEqual(reading("運命(さだめ)人よ", marks: [across]), "unmeinohito yo", "括号唱法: 用户的标注盖过括号也算数")
+    expectEqual(reading("運命(さだめ)人よ", marks: [KanaAnnotation.Mark(utf16Start: 0, utf16Length: 8, reading: "うんめいのひと")])
+        .hasPrefix("sadame"), true, "括号唱法: 源标注盖过括号的不算")
+    for (text, start, length, kana, expected) in [
+        ("運命の人よ", 0, 4, "うんめいのひと", "unmeinohito yo"), ("千本桜が咲く", 0, 3, "せんぼんざくら", "senbonzakura ga saku"),
+        ("大人気ない", 0, 2, "おとな", "otona ki nai"), ("1人で", 0, 2, "ひとり", "hitori de"),
+    ] {
+        let mark = KanaAnnotation.Mark(utf16Start: start, utf16Length: length, reading: kana)
+        expectEqual(flat(reading(text, marks: [mark.writtenByUser()])), flat(expected), "手改振假名: 盖着几个词、或只标一个词的一部分也生效 \(text)")
+        expectEqual(flat(UserReading.romaji(text, marks: [mark]) ?? ""), flat(expected), "手改振假名: 编辑时的预览一致 \(text)")
+    }
+    let pair = [KanaAnnotation.Mark(utf16Start: 0, utf16Length: 1, reading: "おと"), KanaAnnotation.Mark(utf16Start: 1, utf16Length: 1, reading: "な")]
+    expectEqual(Romanizer.japaneseSegments("大人の", marks: pair.map { $0.writtenByUser() }).map(\.utf16Length),
+                Romanizer.japaneseSegments("大人の", marks: pair).map(\.utf16Length), "手改振假名: 一个词逐字标齐的不拆开")
     expectEqual(UserReading.romaji(line, marks: [marked]), "unmei ni aragau", "括号唱法: 编辑时的预览跟播放一致")
     expectEqual(UserReading.effectiveMarks(line, annotation: nil).first,
                 KanaAnnotation.Mark(utf16Start: 0, utf16Length: 2, reading: "さだめ"), "括号唱法: 编辑振假名的底稿")

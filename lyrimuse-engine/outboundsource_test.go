@@ -147,7 +147,7 @@ func TestDoHTTPTrackedAttributesAtEntry(t *testing.T) {
 		t.Errorf("入口挂的归源 %+v、%+v", *seen[0], *seen[1])
 	}
 	src := string(mustRead(t, "httpcoalesce.go"))
-	if !containsCode(src, "func doHTTPTracked(cli *http.Client, req *http.Request) (*http.Response, error) {\n\treq = withOutboundSource(req)\n\tkey, ok := httpCoalesceKey(req)") {
+	if !containsCode(src, "func doHTTPTracked(cli *http.Client, req *http.Request) (*http.Response, error) {\n\treq = withOutboundSource(req)\n\tresp, err := doHTTPCoalesced(cli, req)") {
 		t.Error("doHTTPTracked 没在进来的第一步算归源(要先于请求合并)")
 	}
 	if n := countCode(src, "withOutboundSource(") + countCode(string(mustRead(t, "networkobs.go")), "withOutboundSource("); n != 1 {

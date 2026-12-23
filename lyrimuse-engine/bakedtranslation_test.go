@@ -413,6 +413,8 @@ func TestMigrateKuwoSharedStampTranslation(t *testing.T) {
 	enrichCache["a|machine|b"] = enrichEntry{LyricsSource: "kuwo", Lyrics: bt(baked), LyricsTr: bt("[00:10.00]机翻占位"),
 		LyricsTrSource: "machine", LyricsTrLang: "zh-CN", TranslationRetryCount: 1, TranslationTS: 123,
 		TranslationLang: "zh-CN", LyricsRoma: bt("[00:10.00]zhan wei"), LyricsYRC: bt("[10000,1000](10000,1000,0)x")}
+	enrichCache["a|userroma|b"] = enrichEntry{LyricsSource: "kuwo", Lyrics: bt(baked), LyricsRoma: bt("[00:10.00]mine\n[00:13.00]auto"),
+		LyricsRomaUser: romaLineDigest("mine")}
 	enrichCache["a|own|b"] = enrichEntry{LyricsSource: "kuwo", Lyrics: bt(leftover), LyricsTr: bt("[00:05.00]已有译文"), LyricsTrLang: "zh"}
 	enrichCache["a|zhsong|b"] = enrichEntry{LyricsSource: "kuwo", Lyrics: bt(zhSong), LyricsTr: bt(zhMachine), LyricsTrSource: "machine",
 		LyricsTrLang: "zh-CN", TranslationRetryCount: 1, LyricsRoma: bt("[00:05.00]zhan wei")}
@@ -434,6 +436,9 @@ func TestMigrateKuwoSharedStampTranslation(t *testing.T) {
 	}
 	if !e.LyricsYRC.EqualString("[10000,1000](10000,1000,0)x") {
 		t.Fatal("逐字轨不动")
+	}
+	if u := enrichCache["a|userroma|b"]; !u.LyricsRoma.EqualString("[00:10.00]mine") {
+		t.Fatalf("读音只留用户写的那句: %q", u.LyricsRoma)
 	}
 	own := enrichCache["a|own|b"]
 	if strings.Contains(own.Lyrics.String(), "我") || !own.LyricsTr.EqualString("[00:05.00]已有译文\n[00:08.00]我") || own.LyricsTrLang != "zh" {

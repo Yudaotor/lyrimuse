@@ -1335,7 +1335,7 @@ public enum Romanizer {
         let units: [UTF16.CodeUnit]? = marks.isEmpty ? nil : Array(text.utf16)
         var annotatedStarts = Set<Int>()
         var out: [JapaneseSegment] = []
-        for token in japaneseTokens(text, joining: glossed) {
+        for token in japaneseTokens(text, joining: glossed, marks: marks) {
             let r = token.range
             let piece = token.piece
             var latin = token.latin
@@ -1602,7 +1602,7 @@ public enum Romanizer {
         let glossed = glossedLine(original, marks: originalMarks)
         let text = glossed?.text ?? original, marks = glossed?.marks ?? originalMarks
         var tokens: [String] = []
-        for token in japaneseTokens(text, joining: glossed?.glossed ?? []) {
+        for token in japaneseTokens(text, joining: glossed?.glossed ?? [], marks: marks) {
             let piece = token.piece
             if token.foreign, let last = tokens.last, last.hasSuffix("~tsu") {
                 tokens[tokens.count - 1] = String(last.dropLast(4))

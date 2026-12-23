@@ -297,6 +297,11 @@ func TestWitnessMachineTranscripts(t *testing.T) {
 		if n := ask(missed); n != 0 {
 			t.Errorf("网易云被总截止掐掉,不该查,问了 %d 次", n)
 		}
+		failed := withLyricDeadlineMisses(context.Background())
+		noteLyricSourceAnswer(mustReq(t, failed, http.MethodGet, "https://music.163.com/api/search"), nil, errors.New("timeout"))
+		if n := ask(failed); n != 0 {
+			t.Errorf("网易云这一轮有请求没问成,不该查,问了 %d 次", n)
+		}
 		skippedCtx, round := withLyricSourceRound(context.Background())
 		round.markSkippedBecause(lyricSourceNetease, lyricSourceSkipReasonPaused)
 		if n := ask(skippedCtx); n != 0 {

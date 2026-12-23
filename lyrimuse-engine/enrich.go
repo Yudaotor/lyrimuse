@@ -126,10 +126,10 @@ func (e *enrichEntry) maybeGenerateJyutpingRoma() {
 }
 
 // dropUnusableCantoneseRoma:粤语歌的罗马音只要带声调的粤拼。源自带的罗马音是普通话拼音(looksMandarinPinyin),
-// 或者音节几乎都没标声调(lacksJyutpingTones)时清掉,交给粤拼补上。用户手改过的不动(lyricsHandEdited)。必须排在
+// 或者音节几乎都没标声调(lacksJyutpingTones)时清掉,交给粤拼补上。用户手改过的不动(lyricsHandEdited、hasUserRoma)。必须排在
 // maybeGenerateJyutpingRoma / applyPregeneratedRoma 之前 —— 那两处只在罗马音为空时才填。见 10 章决策 36。
 func (e *enrichEntry) dropUnusableCantoneseRoma() {
-	if e.SongLanguage == songLanguageCantonese && !e.lyricsHandEdited() && !e.LyricsRoma.IsZero() &&
+	if e.SongLanguage == songLanguageCantonese && !e.lyricsHandEdited() && !e.hasUserRoma() && !e.LyricsRoma.IsZero() &&
 		(looksMandarinPinyin(e.LyricsRoma.String()) || lacksJyutpingTones(e.LyricsRoma.String())) {
 		e.LyricsRoma = bodyText{}
 	}
@@ -2312,6 +2312,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	startLyrics := enrichCache[key].Lyrics
 	startSource := enrichCache[key].LyricsSource
 	startKana := enrichCache[key].LyricsKana
+	dropUserRoma := opts.manual && enrichCache[key].hasUserRoma()
 	listed := enrichCache[key].YouTubeMusicAlbum
 	storedSearchTitle := enrichCache[key].LyricsSearchTitle
 	stamp := enrichEditStampLocked()
@@ -2340,9 +2341,9 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	// 用户选定过源就只在那个源内重选,见 LyricsSourceChoice 字段注释。
 	picked := pickLyricCandidatePreferring(scored, sourceChoice)
 	seen := lyricSourcesWithCandidates(scored)
-	// 罗马音兜底可能要起子进程,在上锁之前算好(见 maybeGenerateRoma);只在这一轮会换正文时才算。
+	// 罗马音兜底可能要起子进程,在上锁之前算好(见 maybeGenerateRoma);只在这一轮会换正文、或要把用户写的读音换回自动的时才算。
 	var preparedRoma string
-	if picked != nil && picked.LyricsRoma == "" && !startLyrics.EqualString(picked.Lyrics) {
+	if picked != nil && picked.LyricsRoma == "" && (dropUserRoma || !startLyrics.EqualString(picked.Lyrics)) {
 		preparedRoma = generatedRomaFor(picked.Lyrics, "", entrySongLanguage(picked.Source, picked.Lyrics, picked.LyricsRoma, scored),
 			nextLyricsKana(startKana, picked.Lyrics, picked.LyricsYRC, scored))
 	}
@@ -2505,8 +2506,9 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	if upgraded {
 		log.Printf("lyrics upgrade: %s  %s(%d) -> %s(%d)", key, e.LyricsSource, e.LyricsScore, picked.Source, picked.Score)
 		// 换上的正文跟现在这份一字不差、新候选又没带读音:现有那份读音描述的就是这份正文,留着(锁外没为它预算)。
+		// 手动重新匹配是要回到自动的读音,有用户写的句子就不留。
 		var keptRoma bodyText
-		if picked.LyricsRoma == "" && e.Lyrics.EqualString(picked.Lyrics) {
+		if picked.LyricsRoma == "" && e.Lyrics.EqualString(picked.Lyrics) && !(opts.manual && e.hasUserRoma()) {
 			keptRoma = e.LyricsRoma
 		}
 		e.Lyrics = bt(picked.Lyrics)
@@ -2533,6 +2535,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 		preparedTr.applyLocked(&e)
 		if opts.manual {
 			e.ManualLyrics, e.LyricsSourceChoice = false, ""
+			e.LyricsKanaUser, e.LyricsRomaUser = "", ""
 		}
 		if instrumentalRecheck {
 			e.Instrumental, e.InstrumentalOneSource, e.InstrumentalRecheckCount = false, false, 0
@@ -2752,6 +2755,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 	sourceChoice := opts.sourceChoice(enrichCache[key].LyricsSourceChoice)
 	startLyrics := enrichCache[key].Lyrics
 	startKana := enrichCache[key].LyricsKana
+	dropUserRoma := opts.manual && enrichCache[key].hasUserRoma()
 	listed := enrichCache[key].YouTubeMusicAlbum
 	storedSearchTitle := enrichCache[key].LyricsSearchTitle
 	stamp := enrichEditStampLocked()
@@ -2790,7 +2794,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 	seen := lyricSourcesWithCandidates(scored)
 	// 罗马音兜底在上锁之前算好,同 retryLyricsUpgrade。
 	var preparedRoma string
-	if decidable && picked != nil && picked.LyricsRoma == "" && !startLyrics.EqualString(picked.Lyrics) {
+	if decidable && picked != nil && picked.LyricsRoma == "" && (dropUserRoma || !startLyrics.EqualString(picked.Lyrics)) {
 		preparedRoma = generatedRomaFor(picked.Lyrics, "", entrySongLanguage(picked.Source, picked.Lyrics, picked.LyricsRoma, scored),
 			nextLyricsKana(startKana, picked.Lyrics, picked.LyricsYRC, scored))
 	}
@@ -3036,6 +3040,16 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 				lyricsChanged = true
 			}
 			e.ManualLyrics, e.LyricsSourceChoice = false, ""
+			// 正文没变时上面没换读音:用户写过的换成这一轮的。
+			if e.hasUserRoma() {
+				e.LyricsRoma = bt(picked.LyricsRoma)
+				e.dropHokkienRoma()
+				e.gainHokkienRoma(scored)
+				e.dropUnusableCantoneseRoma()
+				e.applyPregeneratedRoma(preparedRoma)
+				lyricsChanged = true
+			}
+			e.LyricsKanaUser, e.LyricsRomaUser = "", ""
 		}
 		e.LyricsSource, e.LyricsSourceURL, e.LyricsOrigin = picked.Source, picked.SourceURL, lyricsOriginOf(picked.OnDevice)
 		e.LyricsRefetch = picked.Refetch

@@ -69,9 +69,9 @@ func startLegacyKoreanRomaMigration(ctx context.Context) {
 	}()
 }
 
-// isLegacyKoreanRomaCandidate:有罗马音、正文里有谚文、用户没手改过的条目值得问 helper;是不是旧版由 helper 判。
+// isLegacyKoreanRomaCandidate:有罗马音、正文里有谚文、正文和读音用户都没手改过的条目值得问 helper;是不是旧版由 helper 判。
 func isLegacyKoreanRomaCandidate(e enrichEntry) bool {
-	return !e.Lyrics.IsZero() && !e.LyricsRoma.IsZero() && !e.ManualLyrics &&
+	return !e.Lyrics.IsZero() && !e.LyricsRoma.IsZero() && !e.ManualLyrics && !e.userRomaHeld() &&
 		strings.ContainsFunc(e.Lyrics.String(), func(r rune) bool { return unicode.Is(unicode.Hangul, r) })
 }
 

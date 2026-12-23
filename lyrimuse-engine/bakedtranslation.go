@@ -550,7 +550,7 @@ func mergeBakedTranslationLRC(a, b string) string {
 // 机翻重试计数一并清掉);不能用时(中文歌里只有一段外文、译文不到正文一半、目标语言不是中文),中文机翻留着:中文行
 // 本来就不送去翻,跟摘干净的正文对得上;别的语言的机翻是按旧正文翻的,摘掉的中文行也翻了、挂在下一句的时间戳上,
 // 清掉交给补翻按新正文重翻。读音一律清掉:酷我没有读音轨,存着的都是引擎按旧正文生成的,摘掉的那行中文的读音会
-// 贴到同一个时间戳的下一句上;App 播放时现算,下次解析重新生成。逐字轨不动:酷我的逐字转换时已去掉译文行(kuwolrcx.go)。
+// 贴到同一个时间戳的下一句上;App 播放时现算,下次解析重新生成。用户手改过、正文没变的句子留着。逐字轨不动:酷我的逐字转换时已去掉译文行(kuwolrcx.go)。
 func migrateKuwoSharedStampTranslation() {
 	scope := migrationScopeOf(migrationKuwoSharedStampTranslation, migrationKuwoSharedStampTranslationVersion)
 	if scope.skip() {
@@ -571,6 +571,7 @@ func migrateKuwoSharedStampTranslation() {
 		if e.ManualPickSHA != "" && e.ManualPickSHA == manualPickFingerprint(e.Lyrics.String()) {
 			e.ManualPickSHA = manualPickFingerprint(clean)
 		}
+		e.LyricsRoma = bt(userRomaForNewLyrics(e.LyricsRoma.String(), e.LyricsRomaUser, e.Lyrics.String(), clean))
 		e.Lyrics = bt(clean)
 		usable, _ := usableValueAdd(clean, tr, "zh", "", target)
 		if artist, title, _ := splitEnrichKey(k); !usable {
@@ -586,7 +587,6 @@ func migrateKuwoSharedStampTranslation() {
 			e.LyricsTr, e.LyricsTrLang, e.LyricsTrSource = bodyText{}, "", ""
 			e.TranslationRetryCount, e.TranslationTS, e.TranslationLang = 0, 0, ""
 		}
-		e.LyricsRoma = bodyText{}
 		enrichCache[k] = e
 		fixed++
 	}
