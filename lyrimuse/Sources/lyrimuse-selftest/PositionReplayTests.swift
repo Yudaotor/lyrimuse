@@ -23,6 +23,8 @@ private final class ReplayRig {
     /// 最近到达的锚点是不是在暂停中发布的(线上由 stream watcher 记,见 MediaControlClient.latestAnchorPublishedWhilePaused)。
     var anchorPublishedWhilePaused = false
     var route: AudioOutputRoute.Current?
+    /// 桌面版 Spotify 在不在本机出声(线上由 MediaControlClient 读快照时记,见 latestSpotifyOutput)。
+    var spotifyOutput: ProcessAudioOutput.OutputState = .outputting
     /// 洛雪配置里的播放速度(线上读 `config_v2.json`,见 LXMusicPlaybackRate)。
     var lxRate: LXMusicPlaybackRate.Setting?
     /// any-listen 配置里的播放速度(线上读它的 config.json)。
@@ -63,7 +65,8 @@ private final class ReplayRig {
             anyListenPlaybackRate: { [unowned self] in self.anyListenRate },
             anyListenPlayMode: { [unowned self] in self.anyListenMode },
             lxMusicOpenAPI: { [unowned self] active in active ? self.lxAPI : nil },
-            latestGapHoldEnd: { [unowned self] in self.gapHoldEnd })
+            latestGapHoldEnd: { [unowned self] in self.gapHoldEnd },
+            spotifyOutputState: { [unowned self] in self.spotifyOutput })
         source = LocalPlaybackSource.makeForPositionReplay(environment: env)
     }
 
@@ -243,6 +246,7 @@ func runPositionReplayTests() {
     replayQQOwnSeekStartDelay()
     replaySpotifyOwnSeekResyncKeepsLead()
     replaySpotifyPauseTail()
+    replaySpotifyRemotePlayback()
     replayQQUnseenPauseWhileFocusLost()
     replayStreetVoiceClock()
 }
@@ -530,6 +534,66 @@ private func replaySpotifyPauseTail() {
                  LocalPlaybackSource.spotifyPauseTail(transport: .usb, rate: 1), LocalPlaybackSource.spotifyPauseTail(transport: .display, rate: 1),
                  LocalPlaybackSource.spotifyPauseTail(transport: nil, rate: 1)],
                 [tail, 0, 0, 0, 0, 0, 0], "Spotify 淡出量: 只在内建输出、原速时补")
+}
+
+/// 桌面版 Spotify 遥控别的设备:只对本机声音成立的几样修正都停掉,一回到本机出声就恢复。
+@MainActor
+private func replaySpotifyRemotePlayback() {
+    func song(_ raw: Double, title: String = "FEAR.", playing: Bool = true) -> MediaControlSnapshot {
+        spotify(title, artist: "Kendrick Lamar", raw: raw, duration: 460, playing: playing)
+    }
+    let builtIn = AudioOutputRoute.Current(uid: "BuiltInSpeakerDevice", name: "", transport: .builtIn)
+    func text(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
+    let rig = ReplayRig("spotify-remote", route: builtIn)
+    defer { rig.tearDown() }
+    rig.defaults.set(["fresh": 0.5, "gapless": 0.5, "seek": 0.5, "ownSeek": 0.5], forKey: "np:spotifyStartLeadByKind")
+    rig.defaults.set(4, forKey: "np:spotifyStartLeadSchema")
+    let table = rig.startLeadTable
+    // 本机先放着:开播领先量照扣。
+    for t in stride(from: 0.0, through: 6, by: 2) { rig.tick(song(t + 0.1), at: at(t)) }
+    expectEqual((rig.shown(at: at(6)) ?? 99) < 6.0, true, "回放·Spotify 本机出声: 开播领先量照扣(\(text(rig.shown(at: at(6)))))")
+    // 转到别的设备上放。
+    rig.spotifyOutput = .silent
+    for t in stride(from: 8.0, through: 14, by: 2) { rig.tick(song(t + 0.1), at: at(t)) }
+    expectEqual(near(rig.shown(at: at(15)), 15.1, 0.005), true, "回放·Spotify 遥控: 偏置清掉、照读数走(\(text(rig.shown(at: at(15)))))")
+    rig.source.replayPlayerStateEvent(at: at(16), freeze: true)
+    rig.tick(song(15.8, playing: false), at: at(16.3))
+    expectEqual(near(rig.shown(at: at(17)), 15.8, 0.002), true, "回放·Spotify 遥控: 暂停不补本机淡出量(\(text(rig.shown(at: at(17)))))")
+    rig.source.replayResumeSignal(at: at(20))
+    rig.tick(song(16.6), at: at(20.4))
+    rig.tick(song(18.2), at: at(22))
+    expectEqual(near(rig.shown(at: at(22)), 18.2, 0.005), true, "回放·Spotify 遥控: 恢复播放不把差值折成偏置(\(text(rig.shown(at: at(22)))))")
+    rig.tick(song(0.4, title: "GOD."), at: at(30))
+    expectEqual(near(rig.shown(at: at(30)), 0.4, 0.005), true, "回放·Spotify 遥控: 换歌不扣开播领先量(\(text(rig.shown(at: at(30)))))")
+    // 换歌后放一阵再暂停:本机出声时这就是一条开播领先量样本。
+    for t in stride(from: 32.0, through: 38, by: 2) { rig.tick(song(t - 29.6, title: "GOD."), at: at(t)) }
+    rig.source.replayPlayerStateEvent(at: at(40), freeze: true)
+    rig.tick(song(10.1, title: "GOD.", playing: false), at: at(40.1))
+    rig.tick(song(10.1, title: "GOD.", playing: false), at: at(42))
+    rig.source.replayResumeSignal(at: at(44))
+    rig.tick(song(10.5, title: "GOD."), at: at(44.4))
+    expectEqual(rig.startLeadTable, table, "回放·Spotify 遥控: 暂停样本不学进领先量表")
+    // 切回本机:换歌起照旧扣。
+    rig.spotifyOutput = .outputting
+    rig.tick(song(12.1, title: "GOD."), at: at(46))
+    rig.tick(song(0.1, title: "DUCKWORTH."), at: at(50))
+    expectEqual((rig.shown(at: at(54)) ?? 99) < 4.0, true, "回放·Spotify 切回本机: 开播领先量恢复(\(text(rig.shown(at: at(54)))))")
+
+    // 判据本身。每拍 (秒, 位置, 出声状态),返回走完是不是在遥控。
+    func remote(_ beats: [(Double, Double, ProcessAudioOutput.OutputState)]) -> Bool {
+        var d = SpotifyRemotePlayback()
+        for (t, raw, out) in beats { _ = d.update(key: "k", raw: raw, playing: true, output: out, now: at(t)) }
+        return d.isRemote
+    }
+    expectEqual([remote([(0, 0, .silent), (1, 1, .silent), (2, 2, .silent)]),
+                 remote([(0, 0, .silent), (1, 1, .silent), (2, 2, .silent), (3, 3, .silent), (4, 4, .silent)]),
+                 remote([(0, 0, .noAudioObject), (2, 2, .noAudioObject), (4, 4, .noAudioObject)]),
+                 remote([(0, 0, .unavailable), (2, 2, .unavailable), (4, 4, .unavailable), (6, 6, .unavailable)]),
+                 remote([(0, 0, .silent), (2, 0, .silent), (4, 0, .silent), (6, 0, .silent)]),
+                 remote([(0, 0, .silent), (1, 1, .silent), (2, 2, .outputting), (3, 3, .silent), (4, 4, .silent)]),
+                 remote([(0, 0, .silent), (2, 2, .silent), (4, 4, .silent), (5, 5, .outputting)])],
+                [false, true, true, false, false, false, false],
+                "Spotify 遥控判据: 位置在走、连着 3 秒没出声才算;读不到、缓冲不动、一出声都不算")
 }
 
 private enum SpotifyStartKindKey {

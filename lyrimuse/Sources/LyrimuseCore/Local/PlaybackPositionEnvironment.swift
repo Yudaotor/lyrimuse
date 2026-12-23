@@ -41,6 +41,8 @@ public struct PlaybackPositionEnvironment {
     public var anyListenPlayMode: () -> MusicPlaybackController.MusicPlaybackMode?
     /// 洛雪开放 API 推来的状态(见 `LXMusicOpenAPI`);`active` 是这一拍在不在放洛雪,线上据此保持或断开订阅。没开 / 没连上时 nil。
     public var lxMusicOpenAPI: (_ active: Bool) -> LXMusicOpenAPI.State?
+    /// 桌面版 Spotify 最近一次读数时在不在这台 Mac 上出声(见 `SpotifyRemotePlayback`)。线上取读快照的后台线程记下的,别在这里现问 CoreAudio。
+    public var spotifyOutputState: () -> ProcessAudioOutput.OutputState
     /// 暂停那一拍问送声进程和默认输出设备(见 `PauseOutputProbe`)。
     public var pauseOutputProbe: PauseOutputProbe
 
@@ -64,8 +66,10 @@ public struct PlaybackPositionEnvironment {
         anyListenPlayMode: @escaping () -> MusicPlaybackController.MusicPlaybackMode? = { nil },
         lxMusicOpenAPI: @escaping (Bool) -> LXMusicOpenAPI.State? = { _ in nil },
         latestGapHoldEnd: @escaping () -> (bundleID: String, at: Date)? = { nil },
+        spotifyOutputState: @escaping () -> ProcessAudioOutput.OutputState = { .unavailable },
         pauseOutputProbe: PauseOutputProbe = .idle
     ) {
+        self.spotifyOutputState = spotifyOutputState
         self.latestGapHoldEnd = latestGapHoldEnd
         self.lxMusicOpenAPI = lxMusicOpenAPI
         self.pauseOutputProbe = pauseOutputProbe
@@ -112,6 +116,7 @@ public struct PlaybackPositionEnvironment {
                 return active ? LXMusicOpenAPI.shared.currentState() : nil
             },
             latestGapHoldEnd: { MediaControlClient.latestGapHoldEnd() },
+            spotifyOutputState: { MediaControlClient.latestSpotifyOutput(now: Date()) },
             pauseOutputProbe: .live)
     }
 }

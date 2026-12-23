@@ -346,6 +346,8 @@ enum DiagnosticsExporter {
         lines.append(String(format: "Servo error EMA: %.3fs", clock.posErrEMASecs))
         // 自然切歌锚点超前的按曲校正(见 02 章)。非零时这首歌整体被拉过多少。
         lines.append(String(format: "Reported bias: %.3fs", clock.reportedBiasSecs))
+        // yes = 声音在别的设备上(Spotify Connect),这台 Mac 上的位置只是同步过来的。
+        lines.append("Spotify remote: \(clock.spotifyRemote ? "yes" : "no")")
         if let rate = clock.anchorRate, let age = clock.anchorAgeSecs {
             // 锚点年龄大得离谱 = 位置在长时间纯墙钟外推(浏览器那类只在切歌时报一次的源)。
             lines.append(String(format: "Anchor: rate=%.2f age=%.1fs", rate, age))

@@ -3105,6 +3105,25 @@ public enum MediaControlClient {
         return apple.withDuration(duration)
     }
 
+    /// 最近一次读 Spotify 时它在不在这台 Mac 上出声。读快照的后台线程写,位置状态机在主线程取。
+    private static let spotifyOutputLock = NSLock()
+    private static var spotifyOutput: (state: ProcessAudioOutput.OutputState, at: Date)?
+
+    static func noteSpotifyOutput(_ state: ProcessAudioOutput.OutputState, at: Date) {
+        spotifyOutputLock.lock()
+        defer { spotifyOutputLock.unlock() }
+        spotifyOutput = (state, at)
+    }
+
+    /// 隔了 `spotifyOutputFreshSecs` 以上没再读过的当读不到,别拿旧状态判遥控。
+    public static func latestSpotifyOutput(now: Date) -> ProcessAudioOutput.OutputState {
+        spotifyOutputLock.lock()
+        defer { spotifyOutputLock.unlock() }
+        guard let last = spotifyOutput, now.timeIntervalSince(last.at) <= spotifyOutputFreshSecs else { return .unavailable }
+        return last.state
+    }
+    static let spotifyOutputFreshSecs = 5.0
+
     /// Spotify 这一拍的读数:先问它自己,问不到退回它的通知,再退回系统那份补上等掉的时间。
     private static func spotifyReading(_ mediaControl: MediaControlSnapshot) -> MediaControlSnapshot {
         // 这里跟 Apple Music **不一样**:暂停态也问。Spotify 的两个钟不重合 ——
@@ -3112,6 +3131,7 @@ public enum MediaControlClient {
         // 链路的领先量。播放中显示后者、暂停那一拍换成前者,就是一次肉眼可见的回跳;从头到尾
         // 只用一个钟才没有接缝。
         let asked = Date()
+        noteSpotifyOutput(ProcessAudioOutput.outputState(bundleIDs: [PlaybackPlayer.spotify.bundleIdentifier]), at: asked)
         if let spotify = fetchSpotifySnapshot() {
             // 单集的倍速和连插播广告的时长只有系统会话有。
             guard let known = SpotifyEpisodes.episode(spotify),

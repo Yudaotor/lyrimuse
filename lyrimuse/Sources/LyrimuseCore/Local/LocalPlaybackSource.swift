@@ -1611,8 +1611,25 @@ public final class LocalPlaybackSource: ObservableObject {
         transport == .builtIn && abs(rate - 1) < 0.01 ? spotifyPauseTailSecs : 0
     }
 
+    /// 桌面版 Spotify 在不在遥控别的设备(见 SpotifyRemotePlayback)。
+    private var spotifyRemote = SpotifyRemotePlayback()
+
     private var spotifyPauseTailNow: Double {
-        Self.spotifyPauseTail(transport: currentOutputRoute?.transport, rate: posLastPlayingRate)
+        spotifyRemote.isRemote ? 0 : Self.spotifyPauseTail(transport: currentOutputRoute?.transport, rate: posLastPlayingRate)
+    }
+
+    /// 喂一拍 Spotify 读数给遥控判定,返回这一拍翻没翻转。
+    private func noteSpotifyRemote(_ snapshot: MediaControlSnapshot, playing: Bool, isSpotifyNative: Bool,
+                                   key: String, now: Date) -> Bool {
+        guard isSpotifyNative else {
+            spotifyRemote = SpotifyRemotePlayback()
+            return false
+        }
+        let raw = Self.reportedSeconds(snapshot, rate: 1, now: now)
+        guard spotifyRemote.update(key: key, raw: raw, playing: playing,
+                                   output: playing ? env.spotifyOutputState() : .unavailable, now: now) else { return false }
+        logger.notice("spotify remote playback: \(self.spotifyRemote.isRemote ? "began" : "ended", privacy: .public) (raw \(raw, format: .fixed(precision: 3)), bias \(self.posReportedBiasSecs, format: .fixed(precision: 3)))")
+        return true
     }
 
     /// 这次暂停补上的淡出量,只对这一个冻结值有效:暂停中拖动之后声音就从新读数起放,不补。没看到播放翻暂停的(启动时已经停着)为 nil。
@@ -1768,6 +1785,7 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// 这一档此刻要从读数里扣多少:表里的值,补淡出量时减掉那一截(见 spotifyPauseTail)。
     private func spotifyStartLead(_ kind: SpotifyStartKind) -> Double {
+        if spotifyRemote.isRemote { return 0 }
         let lead = loadStartLeadTable()[kind.rawValue] ?? Self.spotifyStartLeadPrior(kind)
         let tail = spotifyPauseTailNow
         return tail == 0 ? lead : max(lead - tail, Self.spotifyStartLeadFloorSecs)
@@ -2442,6 +2460,8 @@ public final class LocalPlaybackSource: ObservableObject {
         public var tier: String
         public var posErrEMASecs: Double
         public var reportedBiasSecs: Double
+        /// 桌面版 Spotify 在遥控别的设备。
+        public var spotifyRemote: Bool
         public var anchorRate: Double?
         public var anchorAgeSecs: Double?
         public var effectiveLyricsOffsetMs: Int
@@ -2457,6 +2477,7 @@ public final class LocalPlaybackSource: ObservableObject {
             tier: String(describing: tier),
             posErrEMASecs: posErrEMA,
             reportedBiasSecs: posReportedBiasSecs,
+            spotifyRemote: spotifyRemote.isRemote,
             anchorRate: anchor?.rate,
             anchorAgeSecs: anchor.map { Date().timeIntervalSince($0.fetchedAt) },
             effectiveLyricsOffsetMs: currentLyricsOffsetMs,
@@ -3105,7 +3126,7 @@ public final class LocalPlaybackSource: ObservableObject {
                                                                     anchorElapsed: anchorElapsedTime, now: now)
                 }
                 // Spotify 自己的钟恢复播放后重新领先(见 resumeLead):差值折进偏置,屏上从播种值接着走。
-                if gaplessLeadBundleID != nil, anchorElapsedTime == nil, resumeSignalAge != nil || freshSignalAge != nil,
+                if gaplessLeadBundleID != nil, !spotifyRemote.isRemote, anchorElapsedTime == nil, resumeSignalAge != nil || freshSignalAge != nil,
                    pausedPositionMs != nil,
                    let lead = Self.resumeLead(raw: rawReported, seed: trackPosSeconds) {
                     logger.notice("resume lead: seed \(self.trackPosSeconds, format: .fixed(precision: 3))s, player clock leads audio by \(lead, format: .fixed(precision: 3))s (raw \(rawReported, format: .fixed(precision: 3)))")
@@ -5640,6 +5661,7 @@ public final class LocalPlaybackSource: ObservableObject {
             logger.notice("stale snapshot skipped for position: captured \(now.timeIntervalSince(snapshot.capturedAt ?? now), format: .fixed(precision: 3))s ago")
             return
         }
+        let spotifyRemoteFlipped = noteSpotifyRemote(snapshot, playing: playing, isSpotifyNative: isSpotifyNative, key: key, now: now)
         // 暂停/恢复那一拍的诊断:用户看到"一按暂停歌词进度变一下",要量的就是
         // "暂停前一刻屏上外推到哪"与"冻结值"之差、以及"冻结值"与"恢复后第一笔"之差。两个
         // 变量只在状态翻转的那一拍非 nil,日志也只在那一拍打一行。
@@ -5850,6 +5872,8 @@ public final class LocalPlaybackSource: ObservableObject {
                 clockAction = Self.spotifyClockAction(
                     acceptedPlayerClock: posSpotifyAcceptedPlayerClock, readsPlayerClock: readsPlayerClock,
                     foreignSince: posSpotifyForeignClockSince, now: now)
+                // 进出遥控:本机声音量的偏置作废,按这一拍读数重锚,跟换钟同一条路。
+                if spotifyRemoteFlipped { clockAction = .switchClock }
                 switch clockAction {
                 case .accept:
                     posSpotifyForeignClockSince = nil
