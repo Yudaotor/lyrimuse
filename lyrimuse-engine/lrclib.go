@@ -702,8 +702,11 @@ func pickLRCLIBSearchResult(items []lrclibSearchItem, artist, title, album strin
 // allowPlainOnly 只放宽"要不要带时间戳"这一道门,其余判定(曲名/歌手/版本限定词/
 // 时长容差)原样保留——纯文本候选跟带时间戳的候选面对的是同一套"这条到底是不是这首歌"
 // 的身份核验,没有理由放松,松了就是在瞎猜。
+//
+// 时长最接近的那条没有逐字时,过了同样几道门的里面有带逐字的就改用它(lrclibWordTimedTwin)。
 func pickLRCLIBSearchResultDetailed(items []lrclibSearchItem, artist, title, album string, durationSecs float64, allowPlainOnly bool) (best *lrclibSearchItem, plainOnly bool) {
 	bestDiff := -1.0
+	var passed []*lrclibSearchItem
 	for i := range items {
 		it := &items[i]
 		timed := isTimedLRC(it.SyncedLyrics)
@@ -738,6 +741,43 @@ func pickLRCLIBSearchResultDetailed(items []lrclibSearchItem, artist, title, alb
 		if bestDiff < 0 || diff < bestDiff {
 			best, bestDiff, plainOnly = it, diff, !timed
 		}
+		if timed {
+			passed = append(passed, it)
+		}
+	}
+	if best != nil && !plainOnly {
+		if w := lrclibWordTimedTwin(best, passed, durationSecs); w != nil {
+			best = w
+		}
 	}
 	return best, plainOnly
+}
+
+// lrclibWordTimedTwin:best 自己没有逐字时,passed(过了身份、版本、时长各道门的带时间轴条目)里跟它是同一份歌词、又带逐字的那条;
+// 有几条取时长最接近的,没有为 nil。它的自报时长跟本地要差在 lrclibInstrumentalSameCutSecs 以内(best 更近,不用另查),逐行的正文和
+// 时间轴也要跟 best 对得上(classifyTimelines):同名同时长的条目里有音译、译文版和另一段剪辑,只看有没有逐字会把对的换成错的。
+// 见 09 章决策 534。
+func lrclibWordTimedTwin(best *lrclibSearchItem, passed []*lrclibSearchItem, durationSecs float64) *lrclibSearchItem {
+	if durationSecs <= 0 || lrclibItemExtras(*best).yrc != "" {
+		return nil
+	}
+	var twin *lrclibSearchItem
+	var own []timelineLine
+	for _, it := range passed {
+		if it == best || !lrclibSameCut(it.Duration, durationSecs, 0) ||
+			twin != nil && math.Abs(it.Duration-durationSecs) >= math.Abs(twin.Duration-durationSecs) {
+			continue
+		}
+		yrc := lrclibItemExtras(*it).yrc
+		if yrc == "" {
+			continue
+		}
+		if own == nil {
+			own = displayedTimeline(best.SyncedLyrics, "")
+		}
+		if classifyTimelines(displayedTimeline(it.SyncedLyrics, yrc), own, timelineOffsetPenaltyMs) == timelineAligned {
+			twin = it
+		}
+	}
+	return twin
 }
