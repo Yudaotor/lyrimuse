@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import Combine
 import LyrimuseCore
+import LyrimuseOrnament
 import KeyboardShortcuts
 
 // 整个设置窗口是一层真正的 NavigationSplitView:左边一份侧边栏 List,右边显示当前
@@ -9333,6 +9334,8 @@ struct SettingsWindowConfigurator: NSViewRepresentable {
         // runloop 取一次 view.window、拿不到就放弃 —— 那一拍还没挂上的话窗口拉不大、黄灯是灰的、预览停表也不接。
         view.onWindow = { window in
             surface.attach(window)
+            // 节日的堆积只许堆在这扇窗里:它弹出的浮层、sheet 继承同一份环境值。
+            FestivalPileKeeper.shared.host = window
             // `Settings` 场景默认给窗口的是 `.preference` 样式 —— AppKit 对它的定义就是
             // 「标题独占一行、工具栏项整体居中」,于是详情列最左那对前进/后退键被顶到了
             // 正中(实测截图)。`.unified` 让标题回到侧栏右边、跟工具栏项同一行,

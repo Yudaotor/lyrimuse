@@ -178,13 +178,18 @@ struct OrnamentPen {
     private func colors(_ line: inout OrnamentLine) -> (colors: [CGColor], stops: [CGFloat]?) {
         var colors: [CGColor] = [], stops: [CGFloat] = []
         while line.peek.hasPrefix("#") {
-            let parts = pieces(line.word(), "@"), ink = pieces(parts[0], ":"), hex = strtoul(String(ink[0].dropFirst()), nil, 16)
-            let alpha = ink.count > 1 ? (Double(ink[1]) ?? 100) / 100 : 1
-            colors.append(CGColor(srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255,
-                                  blue: CGFloat(hex & 255) / 255, alpha: alpha))
+            let parts = pieces(line.word(), "@")
+            colors.append(Self.color(parts[0]))
             if parts.count > 1, let stop = Double(parts[1]) { stops.append(stop / 100) }
         }
         return (colors, stops.count == colors.count && !stops.isEmpty ? stops : nil)
+    }
+
+    /// `#RRGGBB[:不透明度%]`。
+    static func color(_ text: String) -> CGColor {
+        let ink = pieces(text, ":"), hex = strtoul(String(ink[0].dropFirst()), nil, 16)
+        return CGColor(srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255,
+                       alpha: ink.count > 1 ? (Double(ink[1]) ?? 100) / 100 : 1)
     }
 
     private func path(_ line: inout OrnamentLine) -> CGPath { book.path(&line) }

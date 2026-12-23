@@ -35,13 +35,15 @@ struct OrnamentBook {
     private(set) var faults = 0
     private var shapes: [String: [String]] = [:]
 
-    init(_ festival: SeasonalEasterEgg.Festival, dark: Bool) {
+    /// `more`:接在这个节日的表后面读的几行,堆积用它补自己的贴图。
+    init(_ festival: SeasonalEasterEgg.Festival, dark: Bool, more: String = "") {
         self.dark = dark
         let (colors, duration) = OrnamentTables.palette(festival)
         palette = pieces(colors, " ")
         self.duration = duration
         read(OrnamentTables.shared)
         read(OrnamentTables.table(festival))
+        read(more)
     }
 
     private mutating func read(_ table: String) {

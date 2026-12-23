@@ -249,6 +249,30 @@ public enum SeasonalEasterEgg {
         }
     }
 
+    /// 调试深链 `debug/seasonal?pile=` 让设置卡片边上的堆积做什么:定死在百分之几、交还给它自己长(从头来)、
+    /// 当作鼠标沿着看得见的卡扫一遍。
+    public enum PileAct: Equatable, Sendable {
+        case thickness(Int), auto, shake
+
+        public init?(query: String) {
+            switch query {
+            case "auto": self = .auto
+            case "shake": self = .shake
+            default:
+                guard let percent = Double(query), percent >= 0, percent <= 100 else { return nil }
+                self = .thickness(Int(percent))
+            }
+        }
+
+        public var queryValue: String {
+            switch self {
+            case let .thickness(percent): return String(percent)
+            case .auto: return "auto"
+            case .shake: return "shake"
+            }
+        }
+    }
+
     /// 连点图标凑够之后给什么反馈。
     public enum BurstStyle: Equatable, Sendable {
         /// 来一阵节日的粒子(雪和彩带、金红碎屑、烟花、爱心、一群蝙蝠、问号和彩纸、升起的满月、四角喷出的音符),同时飘一句祝福。

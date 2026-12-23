@@ -54,6 +54,7 @@ import LyrimuseCoreLyrics
 ///                                   `title=&artist=&album=&played=<Unix 秒>` 把唱片卡换成别的歌(歌词、封面照常查缓存)
 ///     debug/seasonal?ornament=click   设置侧栏底部的节日摆件当作被点了一下(`reduced` 按减弱动态效果点、`hover` / `leave` 指针移上去 / 移开、
 ///                                   `compact` / `hidden` / `auto` 强制缩小版 / 强制不画 / 交还给余高);
+///                                   `pile=<0–100>|auto|shake` 设置卡片边上的堆积定死在百分之几 / 从头自己长 / 当作鼠标沿看得见的卡扫一遍;
 ///                                   `festival=<节日>|none|auto` 换节日,`burst=1|gold` 关于页来一阵
 ///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新 / 取消 / 假把手装一次 /
 ///                                   发一条「有新版本」通知(见 `UpdateAutoInstallDebug`)
@@ -548,6 +549,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 设置侧栏底部的节日摆件当作被点了一下 / 按减弱动态效果点了一下 / 指针移上去 / 移开 / 强制缩小版 / 强制不画 / 交还给余高
         /// (`debug/seasonal?ornament=click|reduced|hover|leave|compact|hidden|auto`)。只在进程里;侧栏上没有摆件时前四样不做事。见 14 章决策 364。
         case seasonalOrnament(SeasonalEasterEgg.OrnamentAct)
+        /// 设置卡片边上的节日堆积:定死厚度 / 从头自己长 / 抖落一遍(`debug/seasonal?pile=<0–100>|auto|shake`)。只在进程里;
+        /// 不在节日里没有卡可动。见 14 章决策 365。
+        case seasonalPile(SeasonalEasterEgg.PileAct)
         /// 隐身开的验证窗口当作屏幕锁上 / 解锁了(`debug/screen-lock?state=locked|unlocked`),用户看得见的窗口和歌词那一拍不受影响。
         /// 不锁用户的屏幕就能验「锁屏时停表、解锁后接着走」。
         case screenLock(locked: Bool)
@@ -2539,6 +2543,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 self = .debug(.seasonalOrnament(act))
                 return
             }
+            if let pile = value("pile")?.lowercased() {
+                guard let act = SeasonalEasterEgg.PileAct(query: pile) else { return nil }
+                self = .debug(.seasonalPile(act))
+                return
+            }
             if let festival = value("festival")?.lowercased() {
                 switch festival {
                 case "none": self = .debug(.seasonalFestival(override: .off))
@@ -3381,6 +3390,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .seasonalOrnament(act):
                 components.path = "/seasonal"
                 components.queryItems = [URLQueryItem(name: "ornament", value: act.rawValue)]
+            case let .seasonalPile(act):
+                components.path = "/seasonal"
+                components.queryItems = [URLQueryItem(name: "pile", value: act.queryValue)]
             case let .screenLock(locked):
                 components.path = "/screen-lock"
                 components.queryItems = [URLQueryItem(name: "state", value: locked ? "locked" : "unlocked")]

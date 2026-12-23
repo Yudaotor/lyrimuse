@@ -17,6 +17,8 @@ import SwiftUI
 ///   世界音乐日从四个角同时喷出彩色音符;同时飘一句祝福,界面上不提示有这回事。约 1/50 换成金色版:全金碎屑加一张金唱片
 ///   从上沿转着落下(`SeasonalEasterEgg.isGoldenBurst`)。
 ///
+/// 设置卡片边上还慢慢堆起飘落的那几样东西(`FestivalPile.swift`)。
+///
 /// 愚人节只开视觉玩笑:不碰歌词、播放、设置值,不弹假提示。
 ///
 /// 动效全交给 Core Animation 的粒子发射器(`CAEmitterLayer`),由渲染服务播,主线程不参与;别换成 `TimelineView` 逐帧算
@@ -69,6 +71,7 @@ final class SeasonalEasterEggState: ObservableObject {
                 "sidebarOrnament": sidebarLayout.debugState
                     .merging(sidebarOrnament?.debugState ?? ["mounted": false]) { $1 }
                     .merging(["plays": ornamentPlays, "encores": ornamentEncores]) { $1 },
+                "pile": FestivalPileKeeper.shared.debugState,
                 "backdropRebuilds": backdropRebuilds,
                 "bursts": bursts,
                 "goldenBursts": goldenBursts,

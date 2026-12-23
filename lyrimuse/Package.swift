@@ -68,13 +68,17 @@ let package = Package(
         coreLayer("LyrimuseCore", dependencies: ["LyrimuseCoreBase", "LyrimuseCoreLyrics"]),
         // 设置侧栏的节日摆件。单独一个 target、不进 LyrimuseCore:lyrics-romanize 链着整个 Core,放进去安装包里就有两份。
         .target(name: "LyrimuseOrnament", dependencies: ["LyrimuseCoreBase"], path: "Sources/LyrimuseOrnament",
-                // 正式版按体积优化:它只在点一下、换节日时跑一小会儿。
-                swiftSettings: [.unsafeFlags(["-Osize"], .when(configuration: .release))]),
+                // 正式版按体积优化:它只在点一下、换节日、卡片堆积长一步时跑一小会儿。独占访问检查和反射元数据这里都用不上。
+                swiftSettings: [.unsafeFlags(["-Osize", "-enforce-exclusivity=unchecked", "-Xfrontend", "-disable-reflection-metadata"],
+                                             .when(configuration: .release))]),
         .executableTarget(
             name: "lyrimuse",
             dependencies: ["LyrimuseCore", "LyrimuseOrnament", "KeyboardShortcuts", "Sparkle"],
             path: "Sources/lyrimuse",
-            resources: [.process("Resources")]
+            resources: [.process("Resources")],
+            // 正式版只导出文件头那一个符号。build.sh 的 strip 本来就把导出表清到只剩它,但清掉的内容还占着文件(1.1 MB);
+            // 链接时就不写进去。见 14 章决策 365。
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-exported_symbol", "-Xlinker", "__mh_execute_header"], .when(configuration: .release))]
         ),
         .executableTarget(
             name: "lyrimuse-selftest",

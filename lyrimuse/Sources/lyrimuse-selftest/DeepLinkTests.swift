@@ -1248,6 +1248,12 @@ func runDeepLinkTests() {
                      .debug(.seasonalOrnament(.leave)), .debug(.seasonalOrnament(.compact)), .debug(.seasonalOrnament(.hidden)),
                      .debug(.seasonalOrnament(.auto)), nil, nil],
                     "debug: 侧栏摆件当作点一下 / 按减弱动态效果点 / 指针移上去 / 移开 / 强制哪一档 / 交还,认不出的不认")
+        expectEqual([link("lyrimuse://debug/seasonal?pile=100"), link("lyrimuse://debug/seasonal?pile=0"), link("lyrimuse://debug/seasonal?pile=Auto"),
+                     link("lyrimuse://debug/seasonal?pile=shake"), link("lyrimuse://debug/seasonal?pile=101"), link("lyrimuse://debug/seasonal?pile=-1"),
+                     link("lyrimuse://debug/seasonal?pile=full"), link("lyrimuse://debug/seasonal?pile=")],
+                    [.debug(.seasonalPile(.thickness(100))), .debug(.seasonalPile(.thickness(0))), .debug(.seasonalPile(.auto)), .debug(.seasonalPile(.shake)),
+                     nil, nil, nil, nil],
+                    "debug: 卡片堆积定死在百分之几 / 从头自己长 / 抖落一遍,超出 0～100 和认不出的不认")
         expectEqual([link("lyrimuse://confetti"), link("lyrimuse://confetti/"), link("lyrimuse://Confetti"),
                      link("lyrimuse://confetti/more")],
                     [.confetti, .confetti, .confetti, nil], "灵动岛彩蛋: confetti 不带路径才认")
@@ -2382,6 +2388,7 @@ func runDeepLinkTests() {
             .debug(.seasonalFestival(override: nil)),
             .debug(.seasonalOrnament(.click)), .debug(.seasonalOrnament(.reduced)), .debug(.seasonalOrnament(.hover)),
             .debug(.seasonalOrnament(.leave)), .debug(.seasonalOrnament(.compact)), .debug(.seasonalOrnament(.hidden)), .debug(.seasonalOrnament(.auto)),
+            .debug(.seasonalPile(.thickness(0))), .debug(.seasonalPile(.thickness(100))), .debug(.seasonalPile(.auto)), .debug(.seasonalPile(.shake)),
             .debug(.seasonalFestival(override: .festival(.valentine))), .debug(.seasonalFestival(override: .festival(.halloween))),
             .debug(.seasonalFestival(override: .festival(.aprilFools))),
             .debug(.screenLock(locked: true)), .debug(.screenLock(locked: false)),

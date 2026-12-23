@@ -778,6 +778,7 @@ struct SettingsCard<Content: View>: View {
         VStack(spacing: 0) {
             content()
         }
+        .festivalPile(cornerRadius: cornerRadius, inSheet: inSheet)
         // macOS 26+ 是液态玻璃,更早的系统退回原来那层 primary 低透明度叠加(深浅外观下
         // 自动跟着前景色反转,不需要各写一套),见 settingsCardBackground。
         .settingsCardBackground(cornerRadius: cornerRadius, inSheet: inSheet)

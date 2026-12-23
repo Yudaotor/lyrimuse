@@ -128,6 +128,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "settings-search", summary: "设置搜索:目录 ↔ 源码调用点 ↔ catalog 三方对账 / 匹配排序", run: runSettingsSearchTests),
     TestGroup(name: "seasonal-easter-egg", summary: "设置窗口节日彩蛋:圣诞 / 元旦 / 春节 / 情人节 / 万圣节 / 愚人节 / 中秋 / 世界音乐日日期边界(跨时区、非公历日历、腊月二十九的除夕、闰八月)/ 八节不重叠 / 调试覆盖 / 侧栏图标 / 减弱动态效果分支 / 连点计数 / 金色版两个分支 / 灵动岛彩蛋碎屑限流 / 接线契约", run: runSeasonalEasterEggTests),
     TestGroup(name: "sidebar-ornament", summary: "设置侧栏底部的节日摆件:让位三档边界 / 八张表读得懂 / 静止无动画 / 点击与连点上限 / 减弱动态效果只动明暗 / 播完与半路收干净 / 只有摆件接点击 / 换节日换档换可见性 / 接线", run: runSidebarOrnamentTests),
+    TestGroup(name: "festival-pile", summary: "设置卡片边上的节日堆积:八张表读得懂 / 不超过卡片间距 / 成堆不成排 / 慢慢长满自停 / 减弱动态效果静止 / 看不见时停 / 不吃点击 / 只在设置窗口里、只画近的卡 / 接线", run: runFestivalPileTests),
     TestGroup(name: "app-icon", summary: "App 图标外轮廓:各档跟连续圆角方块对得上 / 不带 1x 小图 / 图案铺满画布(系统不套灰底板)", run: runAppIconShapeTests),
     TestGroup(name: "festival-dock-icon", summary: "节日里的程序坞图标:什么时候读图 / 设 / 还原 / 不碰 / 程序坞显示重开 / 缺图 / 按日期逐天走 / 八张图随包 / 接线 / App 里跟着换的那几处画哪张、大小对齐、换与不换的名单", run: runFestivalDockIconTests),
     TestGroup(name: "menubar-app-icon", summary: "菜单栏图标「App 图标」:三档占位、位图对齐、节日图的配件不裁、旧设置值照读、换图时跟着换", run: runMenuBarAppIconTests),

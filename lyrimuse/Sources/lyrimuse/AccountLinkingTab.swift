@@ -2609,6 +2609,8 @@ struct AccountLinkingTab: View {
             SettingsCard {
                 rows
             }
+            // 标题离卡片只有 6pt,这张不堆节日的东西,免得压到字。
+            .environment(\.settingsFestival, nil)
         }
     }
 
@@ -3014,7 +3016,7 @@ struct AccountLinkingTab: View {
     /// 数据来源、每类列出、推送时间。见 15 章决策 92。
     @ViewBuilder
     private var barkFields: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 14) {
             NotificationChannelsCard(config: config)
 
             // 数据源可选——Last.fm 的周榜接口(user.getWeekly*Chart)接受任意 from/to,不是只认官方周边界,所以每一档都能

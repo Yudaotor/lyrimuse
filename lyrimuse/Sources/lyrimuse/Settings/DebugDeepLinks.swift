@@ -1,6 +1,7 @@
 import AppKit
 import CryptoKit
 import LyrimuseCore
+import LyrimuseOrnament
 import os
 
 /// `lyrimuse://debug/…`:本机验证时不打扰用户的几样工具(状态快照、窗口快照、记下 / 恢复、模拟播放、喜欢与音量、关掉一条来源)。见 14 章决策 98。
@@ -961,6 +962,9 @@ enum DebugDeepLinks {
             if act.fit.changes { SeasonalEasterEggState.shared.sidebarLayout.forced = act.fit.forced }
             SeasonalEasterEggState.shared.sidebarOrnament?.perform(act)
             logger.notice("debug seasonal ornament \(act.rawValue, privacy: .public)")
+        case let .seasonalPile(act):
+            FestivalPileKeeper.shared.perform(act)
+            logger.notice("debug seasonal pile \(act.queryValue, privacy: .public)")
         case let .screenLock(locked):
             WindowSurfaceState.setDebugScreenLocked(locked)
             logger.notice("debug screen-lock locked=\(locked, privacy: .public)")
