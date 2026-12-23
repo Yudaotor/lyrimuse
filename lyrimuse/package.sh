@@ -93,6 +93,14 @@ REQUIRED_CONTENTS=(
   "Resources/THIRD_PARTY_LICENSES"
   "Resources/CHANGELOG.md"
   "Resources/release-notes/ja.json"
+  "Resources/FestivalDockIcon-christmas.png"
+  "Resources/FestivalDockIcon-newyear.png"
+  "Resources/FestivalDockIcon-springfestival.png"
+  "Resources/FestivalDockIcon-valentine.png"
+  "Resources/FestivalDockIcon-halloween.png"
+  "Resources/FestivalDockIcon-aprilfools.png"
+  "Resources/FestivalDockIcon-midautumn.png"
+  "Resources/FestivalDockIcon-worldmusicday.png"
   "Frameworks/Sparkle.framework"
 )
 

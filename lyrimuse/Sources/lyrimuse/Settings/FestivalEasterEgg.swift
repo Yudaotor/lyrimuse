@@ -21,6 +21,8 @@ import SwiftUI
 /// 动效全交给 Core Animation 的粒子发射器(`CAEmitterLayer`),由渲染服务播,主线程不参与;别换成 `TimelineView` 逐帧算
 /// 粒子位置,那样页面开着就每帧重排整个设置窗口(同 14 章决策 43)。系统「减弱动态效果」开着时背景不飘,连点只出祝福、不带动画;
 /// 设置窗口看不见时整层摘掉。见 14 章决策 291、294、295、302、346。
+///
+/// 节日里的程序坞图标是另一处(`FestivalDockIconController`),跟这里共用判据和调试深链。
 @MainActor
 final class SeasonalEasterEggState: ObservableObject {
     static let shared = SeasonalEasterEggState()
@@ -61,7 +63,9 @@ final class SeasonalEasterEggState: ObservableObject {
                 "sidebarDecoration": sidebarLayout.debugState,
                 "backdropRebuilds": backdropRebuilds,
                 "bursts": bursts,
-                "goldenBursts": goldenBursts]
+                "goldenBursts": goldenBursts,
+                "dockIcon": FestivalDockIconController.shared.debugFestival,
+                "dockIconSetMilliseconds": FestivalDockIconController.shared.debugSetMilliseconds]
     }
 
     private func sidebarAboutIconName(_ festival: SeasonalEasterEgg.Festival?) -> String {

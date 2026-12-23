@@ -1638,10 +1638,12 @@ private func checkDiscordWiring() {
         expectEqual(sourceBytes(source, contain: "flipped: false) {"), false, "Discord(接线): \(path) 不用按需绘制的图")
     }
     // 随包 PNG 最多 256 见方:图标最大画到 64pt,Discord 预览 2x 屏约 156 像素,再大只占安装包体积(15 章决策 169)。
+    // 节日程序坞图标不在此列:图块 128pt,2x 屏放大时要 512(festival-dock-icon 组另查)。
     // 读 IHDR 的宽高(第 16～23 字节,大端),不解码。
     let resourcesDir = sourcesRoot.appendingPathComponent("lyrimuse/Resources")
     let pngNames = ((try? FileManager.default.contentsOfDirectory(atPath: resourcesDir.path)) ?? []).filter { $0.hasSuffix(".png") }.sorted()
     let oversized = pngNames.filter { name in
+        if name.hasPrefix("FestivalDockIcon-") { return false }
         guard let head = FileManager.default.contents(atPath: resourcesDir.appendingPathComponent(name).path)?.prefix(24), head.count == 24
         else { return true }
         let bytes = [UInt8](head)

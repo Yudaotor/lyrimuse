@@ -1070,6 +1070,7 @@ final class AppSettings: ObservableObject {
         didSet {
             defaults.set(showInDock, forKey: Keys.showInDock)
             NSApp.setActivationPolicy(showInDock ? .regular : .accessory)
+            if showInDock { FestivalDockIconController.shared.dockTileAppeared() }
         }
     }
     /// 换歌时弹一条系统通知(`NowPlayingNotifier`,投递时现读)。通知授权由设置页打开开关时请求。

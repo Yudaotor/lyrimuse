@@ -1,8 +1,9 @@
 import Foundation
 
-/// 设置窗口节日彩蛋的判据:此刻是哪个节日、背景飘落什么时候播、侧栏换什么图标、连点 App 图标怎么算(14 章决策 291、294、295、302、346)。
+/// 节日彩蛋的判据:此刻是哪个节日、背景飘落什么时候播、侧栏换什么图标、连点 App 图标怎么算(14 章决策 291、294、295、302、346)。
 ///
-/// 界面在 App 一侧(`Settings/FestivalEasterEgg.swift`),这里只放能单测的纯判断。八段日期互不重叠,同一刻最多一个节日。
+/// 界面在 App 一侧(设置窗口 `Settings/FestivalEasterEgg.swift`,程序坞图标 `FestivalDockIcon` 和
+/// `Settings/FestivalDockIconController.swift`),这里只放能单测的纯判断。八段日期互不重叠,同一刻最多一个节日。
 public enum SeasonalEasterEgg {
     /// 有彩蛋的节日。原始值是调试深链 `debug/seasonal?festival=` 的写法。
     public enum Festival: String, CaseIterable, Equatable, Sendable {

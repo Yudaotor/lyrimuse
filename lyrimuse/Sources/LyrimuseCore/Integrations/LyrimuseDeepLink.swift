@@ -534,7 +534,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 设置窗口的圣诞彩蛋当作在 / 不在季节里,不看日期(`debug/seasonal?christmas=on|off|auto`,`auto` = 交还给日期)。
         /// `off` 等于哪个节日都不是。只在进程里,重启回到跟日期走。nil = auto。见 14 章决策 291。
         case seasonalChristmas(override: Bool?)
-        /// 设置窗口的节日彩蛋当作某个节日 / 哪个都不是,不看日期
+        /// 设置窗口的节日彩蛋和程序坞图标当作某个节日 / 哪个都不是,不看日期
         /// (`debug/seasonal?festival=christmas|newyear|springfestival|valentine|halloween|aprilfools|midautumn|worldmusicday|none|auto`,`auto` = 交还给日期)。
         /// 只在进程里,重启回到跟日期走。nil = auto。见 14 章决策 294。
         case seasonalFestival(override: SeasonalEasterEgg.Forced?)
