@@ -754,7 +754,7 @@ func (p *poller) pushRelayState(now time.Time, reanchored bool) {
 	// 测试播放(测试曲名单、测试期开关)同样不算,网页和飞书卡片停在上一首(12 章决策 99)。
 	macHasTrack := p.isTracked() && !isAdBreak(p.cur.Bundle, p.cur.Artist, p.cur.Title, p.cur.Album) &&
 		!(p.sess != nil && p.sess.isAd) && !p.cur.Spoken && !(p.sess != nil && p.sess.isSpoken) &&
-		!(p.cur.Bundle == kuwoMusicBundleID && playerMarksSpoken(p.cur)) && !p.curHeldForTest(now)
+		!(kuwoAlbumMarksSpoken(p.cur.Bundle) && playerMarksSpoken(p.cur)) && !p.curHeldForTest(now)
 	iphonePlaying := !p.remoteAt.IsZero() && now.Sub(p.remoteAt) < 90*time.Second
 	switch {
 	case macHasTrack && p.cur.Playing: // Mac 正在放 → 最高优先(带进度条)
@@ -1609,8 +1609,8 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 		p.sess.isSpoken = true
 		log.Printf("spoken audio: %q - %q, showing subtitles without now playing, listens or prefetch", p.cur.Artist, p.cur.Title)
 	}
-	// 酷我的结论在后台问,开播那一拍多半还没到:到了再置上。
-	if !p.sess.isSpoken && p.cur.Bundle == kuwoMusicBundleID && playerMarksSpoken(p.cur) {
+	// 酷我、波点的结论在后台问,开播那一拍多半还没到:到了再置上。
+	if !p.sess.isSpoken && kuwoAlbumMarksSpoken(p.cur.Bundle) && playerMarksSpoken(p.cur) {
 		p.sess.isSpoken = true
 		log.Printf("spoken audio: %q - %q marked by the player, showing subtitles without now playing, listens or prefetch", p.cur.Artist, p.cur.Title)
 	}

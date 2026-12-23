@@ -22,6 +22,9 @@ import (
 // kuwoSpokenDurationSlack 以内的那一条的专辑 id,再问酷我这张专辑的信息:skipStart(跳过片头的毫秒数)大于 0 是酷我按长音频
 // 登记的专辑。对不上、没有专辑 id、应答里没有这一项都当歌。
 //
+// 波点音乐放的同样照歌报,跟酷我同一套专辑:它本机记着在放的这一首的专辑 id,不搜索,只问那张专辑(kuwoAlbumSpokenVerdict),
+// 见 02 章决策 389。
+//
 // 后台问:开播那一拍没结论时调用方按「还在判」最多等 spokenVerdictWait;没问成当歌,隔 kuwoSpokenRetryAfter 再问。
 
 const (
@@ -58,7 +61,21 @@ func kuwoSpokenVerdict(artist, title, album string, durationSecs float64) (spoke
 	if strings.TrimSpace(album) != "" || strings.TrimSpace(title) == "" || strings.TrimSpace(artist) == "" {
 		return false, false
 	}
-	key := kuwoSpokenKey(artist, title, durationSecs)
+	return kuwoSpokenAsked(kuwoSpokenKey(artist, title, durationSecs), fmt.Sprintf("%q - %q", artist, title),
+		func(ctx context.Context) (bool, bool) { return kuwoSpokenLookup(ctx, artist, title, durationSecs) })
+}
+
+// kuwoAlbumSpokenVerdict:这张酷我专辑是不是按长音频登记的,返回值同 kuwoSpokenVerdict。id 形状不对的不问,当歌。
+func kuwoAlbumSpokenVerdict(albumID string) (spoken, pending bool) {
+	if !playerSongIDOK(kuwoMusicBundleID, albumID) || strings.Trim(albumID, "0") == "" {
+		return false, false
+	}
+	return kuwoSpokenAsked("album\x00"+albumID, "album "+albumID,
+		func(ctx context.Context) (bool, bool) { return kuwoAlbumSpoken(ctx, albumID) })
+}
+
+// kuwoSpokenAsked:key 的结论;没问过、不在冷却期时把 lookup 交给后台。what 只进日志。
+func kuwoSpokenAsked(key, what string, lookup func(context.Context) (spoken, answered bool)) (spoken, pending bool) {
 	kuwoSpokenMu.Lock()
 	if v, ok := kuwoSpokenVerdicts[key]; ok {
 		kuwoSpokenMu.Unlock()
@@ -74,7 +91,7 @@ func kuwoSpokenVerdict(artist, title, album string, durationSecs float64) (spoke
 	}
 	kuwoSpokenAsking[key] = true
 	kuwoSpokenMu.Unlock()
-	kuwoSpokenGo(func() { askKuwoSpoken(key, artist, title, durationSecs) })
+	kuwoSpokenGo(func() { askKuwoSpoken(key, what, lookup) })
 	kuwoSpokenMu.Lock()
 	defer kuwoSpokenMu.Unlock()
 	if v, ok := kuwoSpokenVerdicts[key]; ok {
@@ -83,11 +100,11 @@ func kuwoSpokenVerdict(artist, title, album string, durationSecs float64) (spoke
 	return false, kuwoSpokenAsking[key]
 }
 
-// askKuwoSpoken 是 kuwoSpokenVerdict 交给后台的那一问。为正在放的这首问,按前台发。问完丢掉还在等它的 id 记忆,下一拍重读。
-func askKuwoSpoken(key, artist, title string, durationSecs float64) {
+// askKuwoSpoken 是 kuwoSpokenAsked 交给后台的那一问。为正在放的这首问,按前台发。问完丢掉还在等它的 id 记忆,下一拍重读。
+func askKuwoSpoken(key, what string, lookup func(context.Context) (spoken, answered bool)) {
 	ctx, cancel := withCancelAfter(context.Background(), kuwoSpokenAskTimeout)
 	defer cancel()
-	spoken, answered := kuwoSpokenLookup(ctx, artist, title, durationSecs)
+	spoken, answered := lookup(ctx)
 	now := time.Now()
 	kuwoSpokenMu.Lock()
 	delete(kuwoSpokenAsking, key)
@@ -107,7 +124,7 @@ func askKuwoSpoken(key, artist, title string, durationSecs float64) {
 	}
 	kuwoSpokenMu.Unlock()
 	if spoken {
-		log.Printf("kuwo: %q - %q is spoken audio (its Kuwo album skips an intro)", artist, title)
+		log.Printf("kuwo: %s is spoken audio (its Kuwo album skips an intro)", what)
 	}
 	forgetPendingPlayerCatalogIDs()
 }
@@ -122,8 +139,13 @@ func kuwoSpokenLookup(ctx context.Context, artist, title string, durationSecs fl
 	if albumID == "" {
 		return false, true
 	}
+	return kuwoAlbumSpoken(ctx, albumID)
+}
+
+// kuwoAlbumSpoken:问酷我这张专辑的 skipStart 是不是大于 0;answered 为 false 是没问成。
+func kuwoAlbumSpoken(ctx context.Context, albumID string) (spoken, answered bool) {
 	var body []byte
-	err = tryEach(ctx, kuwoAlbumInfoEndpoints, func(endpoint string) error {
+	err := tryEach(ctx, kuwoAlbumInfoEndpoints, func(endpoint string) error {
 		got, err := kuwoAlbumInfoAt(ctx, endpoint, albumID)
 		if err == nil {
 			body = got

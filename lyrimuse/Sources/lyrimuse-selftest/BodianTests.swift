@@ -95,14 +95,36 @@ func runBodianTests() {
         c = H.advance(c, anchor: a(15, 81, "乙", rate: 0), now: at(81.02))
         expectEqual([c.phase.rawValue, fmt(H.position(c, now: at(81.5)))], ["waiting", "0.000"], "波点 换歌: 报在放、还没出声,停在 0")
         c = H.advance(c, anchor: a(0, 81.76, "乙", rate: 0), now: at(81.77))
-        expectEqual([fmt(H.position(c, now: at(82.3))), fmt(H.position(c, now: at(90)))], ["0.500", fmt(H.tentativeSecs)],
-                    "波点 开播: 0 秒那份读数之后 0.04 秒起走,没等到在走的读数最多先走 0.7 秒")
+        expectEqual([fmt(H.position(c, now: at(82.3))), fmt(H.position(c, now: at(82.42))), String(H.isLoading(c, now: at(82.42)))],
+                    ["0.500", "0.000", "true"], "波点 开播: 0 秒那份读数之后 0.04 秒起走,0.65 秒没等到在走的读数就回 0 等着")
         c = H.advance(c, anchor: a(0, 82.29, "乙"), now: at(82.3))
         expectEqual([near(H.position(c, now: at(90)), 8.2), H.isPrecise(c)], [true, true], "波点 开播: 等到在走的读数接着走")
         let late = H.advance(H.advance(nil, anchor: a(69, 80), now: at(80)), anchor: a(0, 81, "乙", playing: false, rate: 0), now: at(81))
         let first = H.advance(late, anchor: a(0, 81.56, "乙"), now: at(81.57))
         expectEqual([near(first.lo.timeIntervalSince(t0), 81), near(first.hi.timeIntervalSince(t0), 81.56)], [true, true],
                     "波点 开播: 没有速率 0 那份读数时,起点不早于换歌那一帧")
+    }
+
+    // ---- 换歌后现加载:出声比 0 秒读数晚(真机录到的两首,时刻减去真起点) ----
+    do {
+        func play(_ frames: [(el: Double, t: Double, rate: Double)]) -> [H.Clock] {
+            var c: H.Clock? = H.advance(nil, anchor: a(69, 90), now: at(90))
+            return frames.map { f in
+                c = H.advance(c, anchor: a(f.el, 100 + f.t, "丙", rate: f.rate), now: at(100 + f.t + 0.01))
+                return c!
+            }
+        }
+        // 《小半》:整帧 −2.54、0 秒读数 −1.50,出声时补报的一份 +0.010。
+        let slow = play([(9, -2.539, 0), (0, -1.504, 0), (0, 0.010, 1), (0, 0.567, 1), (1, 1.077, 1), (1, 1.618, 1)])
+        expectEqual([near(H.position(slow[2], now: at(100.5)), 0.502), H.isPrecise(slow[2]), near(H.position(slow[5], now: at(102)), 2.002)],
+                    [true, true, true], "波点 现加载: 隔了很久才来的在走读数就是出声那一刻")
+        // 《侧脸》:0 秒读数 −0.418、下一份 +0.157,间隔跟平常一样,靠后面的读数推翻。
+        let near2 = play([(0, -1.311, 0), (0, -0.418, 0), (0, 0.157, 1), (0, 0.666, 1), (1, 1.201, 1), (1, 1.769, 1)])
+        expectEqual([near2[4].prior == nil, near2[5].prior == nil, abs(H.position(near2[5], now: at(102)) - 2) < 0.1], [false, true, true],
+                    "波点 现加载: 后面的读数说起点更晚,推算作废、取区间中点")
+        // 《山海的浩瀚》:平常开播,推算一直留着。
+        let usual = play([(0, -0.801, 0), (0, -0.085, 0), (0, 0.445, 1), (0, 0.953, 1), (1, 1.515, 1), (2, 2.067, 1), (2, 2.613, 1)])
+        expectEqual([usual[6].prior != nil, abs(H.position(usual[6], now: at(103)) - 3) < 0.05], [true, true], "波点 开播: 平常的开播推算留着")
     }
 
     // ---- 歌手里的零宽空格 ----
@@ -257,6 +279,16 @@ private func replayBodianStream() {
                         Line(at: 872.266, el: 0, rate: 0, playing: false, title: "丙"), flip(true, 872.3), p(872.83, rate: 1), p(873.36), p(873.9, 1),
                         p(874.45), p(874.98, 2), p(875.52), p(876.05, 3), p(876.59, 4), p(877.1)]
     run("换歌少一份读数", bare, truth: [("少一份", 872.9, 877.5, 872.562)], still: [(872.4, 872.7, 0)], tolerance: 0.3, settled: 0)
+
+    // r15:要现加载的,速率 0 的 0 秒读数连着来两份才出声(《Enough》那种隔 4.6 秒的同样)。真起点 816.440。
+    var load: [Line] = [Line(at: 812.3, el: 8, rate: 1, playing: true, title: "成全"),
+                        Line(at: 812.829, el: 9, rate: 0, playing: false, title: "发如雪"), flip(true, 812.84), p(814.435, 0), flip(false, 814.46), flip(true, 814.47),
+                        p(814.966), p(816.398, rate: 1), p(816.912), p(817.423), p(817.98, 1), p(818.503, 2), p(819.049), p(819.618, 3), p(820.158),
+                        p(820.697, 4), p(821.22), p(821.746, 5), p(822.288)]
+    run("现加载、0 秒读数来两份", load, truth: [("现加载", 816.5, 822.5, 816.440)], still: [(815.0, 816.38, 0)], tolerance: 0.12, settled: 0)
+    // 同上只来一份的(《小孩》那种,隔 0.94 秒出声)。
+    load = [Line(at: 100, el: 9, rate: 0, playing: false, title: "小孩"), flip(true, 100.02), p(101, 0), p(101.94, rate: 1), p(102.47), p(103.0, 1), p(103.55)]
+    run("现加载、0 秒读数来一份", load, truth: [("现加载", 102, 103.6, 101.93)], still: [(101.7, 101.92, 0)], tolerance: 0.12, settled: 0)
     H.reset()
 }
 
@@ -345,6 +377,10 @@ private func bodianContracts() {
                  sourceHas(client, "?? bodian?.dueBy"),
                  sourceHas(client, "if vlc != nil || bodian != nil, playing != true { raw.playbackRate = 0 }")],
                 Array(repeating: true, count: 7), "波点 接线: 清歌手、位置换成那块表、等出声按没在放、收窄后标准、约补查")
+    expectEqual([sourceHas(client, "keyArtist = BodianPlayerInfo.cleaned(keyArtist, bundleID: raw.bundleIdentifier)"),
+                 sourceHas(sourceText("LyrimuseCore/Local/NowPlayingClientsProbe.swift"),
+                           "artist = BodianPlayerInfo.cleaned(artist, bundleID: foundID)")],
+                [true, true], "波点 接线: 封面的曲目标识同样先清歌手")
     expectEqual(["if target.bundleID == BodianPlayhead.bundleID {",
                  "snapshot = bodianProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)"]
                     .map { client.components(separatedBy: $0).count - 1 }, [2, 2],
@@ -359,6 +395,35 @@ private func bodianContracts() {
                  sourceHas(controller, "case .bodian:\nreturn BodianControls.setMode(mode)"),
                  controller.components(separatedBy: "BodianControls.readMode().map { PlaybackModeState(mode: $0, options: BodianControls.options) }").count - 1 == 2],
                 [true, true, true], "波点 接线: 失焦按播放条上的键,模式读偏好、写按模式键")
+    // 交回「到没到要的那一档」:要列表、落在列表循环时交 false,上层才会回读成真正的档。
+    let controls = sourceText("LyrimuseCore/Local/BodianControls.swift")
+    expectEqual(controls.components(separatedBy: "return target == requested").count - 1, 2, "波点 模式: 写完按要的那一档交回")
+    expectEqual([controls.contains("\"AXEnhancedUserInterface\" as CFString, kCFBooleanTrue"), controls.contains("kCFBooleanFalse")],
+                [true, false], "波点 界面树: 只开不关,关掉时它可能断言退出")
+    expectEqual([MusicPlaybackController.menuTargetMissing(directQueryTarget: .bodian, iinaMusicWindowOpen: nil, bodianWindowOpen: false),
+                 MusicPlaybackController.menuTargetMissing(directQueryTarget: .bodian, iinaMusicWindowOpen: nil, bodianWindowOpen: true),
+                 MusicPlaybackController.menuTargetMissing(directQueryTarget: .bodian, iinaMusicWindowOpen: false, bodianWindowOpen: nil),
+                 MusicPlaybackController.menuTargetMissing(directQueryTarget: .kuwo, iinaMusicWindowOpen: nil, bodianWindowOpen: false)],
+                [true, false, false, false], "波点 失焦: 窗口关掉了就画灰,没看过当开着,别家不受影响")
+    let looked = Date(timeIntervalSince1970: 1_797_990_000)
+    expectEqual([BodianControls.shouldRecheckWindow(lastCheckedAt: nil, now: looked),
+                 BodianControls.shouldRecheckWindow(lastCheckedAt: looked, now: looked.addingTimeInterval(0.5)),
+                 BodianControls.shouldRecheckWindow(lastCheckedAt: looked, now: looked.addingTimeInterval(1)),
+                 BodianControls.shouldRecheckWindow(lastCheckedAt: looked, now: looked.addingTimeInterval(-1))],
+                [true, false, true, true], "波点 失焦: 窗口一秒看一次,时钟往回拨了也重看")
+    expectEqual([sourceHas(sourceText("LyrimuseCore/Local/MediaControlClient.swift"), "BodianControls.refreshWindow(now: now)\nlet clean = BodianPlayerInfo.cleaned(probed)"),
+                 sourceHas(controller, "bodianWindowOpen: BodianControls.windowOpen()")],
+                [true, true], "波点 失焦: 单问它那份时看窗口,判通路时读那份记录")
+    let idle = sourceText("lyrimuse/UI/IdlePlaybackActions.swift")
+    expectEqual([sourceHas(idle, "case .anyListen, .vlc, .bodian: PlayerProcess.pid(bundleID: player.bundleIdentifier) != nil"),
+                 sourceHas(idle, "case .bodian:\nok = BodianControls.press(.playPause) == .pressed")],
+                [true, true], "波点 继续播放: 开着时按播放条的播放键,没开着只给打开")
+    let source = sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift")
+    expectEqual([sourceHas(source, "guard let verdict = EnrichCacheReader.bodianSpokenVerdict(artist: artist, title: title, album: album) else { return }\n"
+                                   + "applySpokenAudio(verdict, mid: \"bodian\")\nif verdict { publishPlaybackState() }"),
+                 sourceHas(sourceText("LyrimuseCore/Local/EnrichCacheReader.swift"),
+                           "playerSongID: entry.playerSongIDs?[PlaybackPlayer.bodian.bundleIdentifier])")],
+                [true, true], "波点 有声: 读引擎的 player_spoken 和波点那一项曲目 id,结论写回播放状态")
 }
 
 /// 播放条上的键怎么认、偏好里的值是哪一档。

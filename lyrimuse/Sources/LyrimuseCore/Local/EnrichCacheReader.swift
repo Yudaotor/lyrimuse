@@ -144,7 +144,7 @@ public final class EnrichCacheEntry: Decodable, Sendable {
     let youtubeMusicAlbum: String?
     // 用 Kaset 放的这一版是 MV 版本(引擎的 enrichEntry.YouTubeMusicMV),界面专辑位写「MV」。
     let youtubeMusicMV: Bool?
-    // 播放器把这一首记成有声内容(引擎的 enrichEntry.PlayerSpoken,酷狗听书、酷我的说话类内容)。只喂 kugouSpokenVerdict、kuwoSpokenVerdict。
+    // 播放器把这一首记成有声内容(引擎的 enrichEntry.PlayerSpoken,酷狗听书、酷我和波点的说话类内容)。只喂 kugouSpokenVerdict、kuwoSpokenVerdict、bodianSpokenVerdict。
     let playerSpoken: Bool?
     // 这首歌的语种真值(lyrimuse-engine/enrich.go 的 enrichEntry.SongLanguage,取值
     // "yue"=粤语/"cmn"=普通话/空=没判出来),给粤拼罗马音开关用——光看歌词文字认不出
@@ -818,6 +818,14 @@ public enum EnrichCacheReader {
         guard let entry = currentEntry(key) else { return nil }
         return spokenVerdict(playerSpoken: entry.playerSpoken,
                              playerSongID: entry.playerSongIDs?[PlaybackPlayer.kuwo.bundleIdentifier])
+    }
+
+    /// 波点放的这一首是不是说话类内容。它的会话从不报专辑,引擎按它本机记的专辑 id 问酷我(kuwospoken.go 的
+    /// kuwoAlbumSpokenVerdict),结论到了才记曲目 id,所以有 id、没标记就是歌。零网络。
+    public static func bodianSpokenVerdict(artist: String, title: String, album: String) -> Bool? {
+        guard let entry = currentEntry(EnrichCacheKeys.normalizedKey(artist: artist, title: title, album: album)) else { return nil }
+        return spokenVerdict(playerSpoken: entry.playerSpoken,
+                             playerSongID: entry.playerSongIDs?[PlaybackPlayer.bodian.bundleIdentifier])
     }
 
     /// 条目里的有声标记 → 结论:记了有声是 true;没记、但引擎已经按这家播放器的本机数据记下了歌曲 id(同一次读出来的)是 false;

@@ -376,7 +376,7 @@ func runPlayerIdentityTests() {
                                   + "return spokenVerdict(playerSpoken: entry.playerSpoken,\n"
                                   + "playerSongID: entry.playerSongIDs?[PlaybackPlayer.kuwo.bundleIdentifier])"), true,
                         "酷我有声: 报了专辑是歌,没报的读引擎的 player_spoken 和酷我那一项歌曲 id")
-            expectEqual(sourceHas(source, "PlaybackPlayer.kuwo.bundleIdentifier, PlaybackPlayer.weread.bundleIdentifier,\nPlaybackPlayer.applePodcasts.bundleIdentifier]")
+            expectEqual(sourceHas(source, "PlaybackPlayer.kuwo.bundleIdentifier, PlaybackPlayer.weread.bundleIdentifier,\nPlaybackPlayer.applePodcasts.bundleIdentifier, BodianPlayerInfo.bundleID]")
                         && sourceHas(source, "guard let verdict = EnrichCacheReader.kuwoSpokenVerdict(artist: artist, title: title, album: album) else { return }\n"
                                      + "applySpokenAudio(verdict, mid: \"kuwo\")\nif verdict { publishPlaybackState() }"), true,
                         "酷我有声: 结论进 Discord 那份判定、写回播放状态")
@@ -1763,7 +1763,7 @@ func runPlayerIdentityTests() {
             .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift"), encoding: .utf8)) ?? ""
         expectEqual([sourceHas(local, "?? ApplePodcastTranscripts.lyrics(bundleID: snapshot.bundleIdentifier, title: snapshot.title, artist: snapshot.artist)"),
                      sourceHas(sourceBody("private func refreshPlayerSubtitles(", in: local), "ApplePodcastTranscripts.revision"),
-                     sourceHas(local, "PlaybackPlayer.weread.bundleIdentifier,\nPlaybackPlayer.applePodcasts.bundleIdentifier]")], [true, true, true],
+                     sourceHas(local, "PlaybackPlayer.weread.bundleIdentifier,\nPlaybackPlayer.applePodcasts.bundleIdentifier, BodianPlayerInfo.bundleID]")], [true, true, true],
                     "播客 接线: 歌词重载取文字稿、文字稿换了重载、当有声内容")
         expectEqual(sourceHas(local, "ApplePodcastTranscripts.setReplySink { [weak self] in\n            Task { @MainActor [weak self] in self?.poll() }\n        }"),
                     true, "播客 接线: 文字稿刚写好就补一拍轮询(02 章决策 351)")
@@ -1789,7 +1789,7 @@ func runPlayerIdentityTests() {
             .kugou: (nil, [.favorite, .resume, .lateAnchorProbe, .resetAnchorCorrection, .stampsCaptureTime, .catalogMenuRows]),
             .kuwo: (.kuwo, [.extendedControls, .repeatOne, .favorite, .resume, .gaplessLead, .lateAnchorProbe, .learnsAnchorLag, .followsRepublishedAnchors,
                             .snapsToReportedPosition, .stampsCaptureTime, .systemNeverHasArtwork, .catalogMenuRows]),
-            .bodian: (.kuwo, [.extendedControls, .repeatOne, .snapsToReportedPosition, .arrivesWhole, .catalogMenuRows]),
+            .bodian: (.kuwo, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole, .catalogMenuRows]),
             .soda: (.soda, [.favorite, .gaplessLead, .lateAnchorProbe, .learnsAnchorLag, .catalogMenuRows]),
             .kkbox: (.kkbox, [.gaplessLead, .lateAnchorProbe, .learnsAnchorLag, .followsRepublishedAnchors,
                               .snapsToReportedPosition, .stampsCaptureTime, .catalogMenuRows]),

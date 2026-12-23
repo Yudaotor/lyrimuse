@@ -166,14 +166,14 @@ public final class LocalPlaybackSource: ObservableObject {
     // (广告的标题/歌手压根不会被写进歌词缓存,见 lyrimuse-engine/enrich.go trackEnrichment
     // 的对应守卫,hasLyricsContent 永远拿不到内容)。
     @Published public private(set) var isCurrentTrackAdBreak: Bool = false
-    /// QQ 音乐、酷狗、酷我这一首判成了有声书 / 有声节目(QQ 见 QQSpokenAudio,酷狗、酷我见 EnrichCacheReader.kugouSpokenVerdict、
-    /// kuwoSpokenVerdict):字幕照常显示,Discord 不显示,引擎不当歌。
+    /// QQ 音乐、酷狗、酷我、波点这一首判成了有声书 / 有声节目(QQ 见 QQSpokenAudio,另外三家见 EnrichCacheReader.kugouSpokenVerdict、
+    /// kuwoSpokenVerdict、bodianSpokenVerdict):字幕照常显示,Discord 不显示,引擎不当歌。
     @Published public private(set) var isCurrentTrackSpokenAudio: Bool = false
     /// 会判有声内容的播放器。歌手栏装字幕的听书播放器(`PlayerSubtitles`)放的都是有声内容,「播客」报过来的只有带本机文字稿的单集
     /// (`ApplePodcastTranscripts`),都不用等结论。Spotify 不在这里:它只有播客单集算,按 `SpotifyEpisodes` 认。
     static let spokenAudioPlayers: Set<String> = [PlaybackPlayer.qqMusic.bundleIdentifier, PlaybackPlayer.kugou.bundleIdentifier,
                                                   PlaybackPlayer.kuwo.bundleIdentifier, PlaybackPlayer.weread.bundleIdentifier,
-                                                  PlaybackPlayer.applePodcasts.bundleIdentifier]
+                                                  PlaybackPlayer.applePodcasts.bundleIdentifier, BodianPlayerInfo.bundleID]
     /// 这一首(身份)的结论;nil = 还没判出来。不是上面那几家时 key 为 nil。
     private var spokenAudioKey: String?
     private var spokenAudioVerdict: Bool?
@@ -4851,6 +4851,12 @@ public final class LocalPlaybackSource: ObservableObject {
             // 酷我:会话没报专辑的,引擎问酷我它所在的专辑判,结论跟着这一首的缓存条目过来(见 EnrichCacheReader.kuwoSpokenVerdict)。
             guard let verdict = EnrichCacheReader.kuwoSpokenVerdict(artist: artist, title: title, album: album) else { return }
             applySpokenAudio(verdict, mid: "kuwo")
+            if verdict { publishPlaybackState() }
+            return
+        }
+        if snapshot.bundleIdentifier == BodianPlayerInfo.bundleID {
+            guard let verdict = EnrichCacheReader.bodianSpokenVerdict(artist: artist, title: title, album: album) else { return }
+            applySpokenAudio(verdict, mid: "bodian")
             if verdict { publishPlaybackState() }
             return
         }

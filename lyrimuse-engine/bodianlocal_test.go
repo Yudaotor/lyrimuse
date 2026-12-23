@@ -155,6 +155,7 @@ func TestBodianCoverURL(t *testing.T) {
 func TestBodianCatalogIDs(t *testing.T) {
 	withBodianData(t, bodianTestSongs, nil)
 	resetPlayerCatalogMemo(t)
+	withKuwoSpokenFake(t)
 	ids := playerCatalogIDsFor(bodianMusicBundleID, "甲", "同名歌", "", 200)
 	if ids.songID != "101" || ids.songAlbum != "9001" || ids.albumName != "旧专辑" {
 		t.Fatalf("ids = %+v", ids)
@@ -174,6 +175,87 @@ func TestBodianCatalogIDs(t *testing.T) {
 	applyPlayerCatalogIDsLocked(&kaset, bodianMusicBundleID, ids)
 	if kaset.YouTubeMusicAlbum != "YT Album" {
 		t.Errorf("Kaset 判过的专辑不能被盖掉: %q", kaset.YouTubeMusicAlbum)
+	}
+}
+
+// 故事照歌报:按本机记的专辑 id 问酷我,只问专辑、不搜索。结论没到之前正在播放先等、曲目 id 先不记进条目(App 见到 id、没见到
+// 有声标记就定成歌);到了是说话类的不当歌,歌照常。
+func TestBodianStoryIsNotASong(t *testing.T) {
+	withBodianData(t, []bodianTestSong{
+		{1, bodianTestJSON(1, "晚安，小红伞", "宝宝巴士", "睡前故事", kuwoTestStoryAlbum, "", 319)},
+		{2, bodianTestJSON(2, "晚安，农场", "宝宝巴士", "儿歌", kuwoTestSongAlbum, "", 116)},
+		{3, bodianTestJSON(3, "没有专辑", "宝宝巴士", "", "0", "", 100)},
+	}, nil)
+	resetPlayerCatalogMemo(t)
+	f := withKuwoSpokenFake(t)
+	var later []func()
+	kuwoSpokenGo = func(fn func()) { later = append(later, fn) }
+	tick := func(title string, dur, pos float64, at time.Time) snapshot {
+		s := kuwoSpokenTick(title, dur, pos, at)
+		s.Bundle = bodianMusicBundleID
+		return s
+	}
+
+	at := handleClock()
+	story := tick("晚安，小红伞", 319, 0, at(0))
+	p := handleTestPoller(t, story)
+	handleTick(p, at(0), story)
+	if p.sess.isSpoken || !p.sess.pnPending || p.sess.announcing || len(later) != 1 {
+		t.Fatalf("结论没到先等: spoken=%v pending=%v announcing=%v asks=%d", p.sess.isSpoken, p.sess.pnPending, p.sess.announcing, len(later))
+	}
+	var e enrichEntry
+	pending := playerCatalogIDsFor(bodianMusicBundleID, "宝宝巴士", "晚安，小红伞", "", 319)
+	applyPlayerCatalogIDsLocked(&e, bodianMusicBundleID, pending)
+	if !pending.spokenPending || e.PlayerSongIDs[bodianMusicBundleID] != "" || e.PlayerSpoken || e.YouTubeMusicAlbum != "睡前故事" {
+		t.Fatalf("还在问时不记曲目 id: %+v", e)
+	}
+	later[0]()
+	for s := 1; s <= 200; s += 3 {
+		handleTick(p, at(s), tick("晚安，小红伞", 319, float64(s), at(s)))
+	}
+	if !p.sess.isSpoken || p.sess.announcing || len(p.submitsInflight) != 0 {
+		t.Fatalf("说话类不当歌: spoken=%v announcing=%v inflight=%d", p.sess.isSpoken, p.sess.announcing, len(p.submitsInflight))
+	}
+	ids := playerCatalogIDsFor(bodianMusicBundleID, "宝宝巴士", "晚安，小红伞", "", 319)
+	if !applyPlayerCatalogIDsLocked(&e, bodianMusicBundleID, ids) || !e.PlayerSpoken || e.PlayerSongIDs[bodianMusicBundleID] != "1" {
+		t.Fatalf("结论到了一起记: %+v", e)
+	}
+
+	kuwoSpokenGo = func(fn func()) { fn() }
+	if playerMarksSpoken(tick("晚安，农场", 116, 0, at(0))) || playerMarksSpoken(tick("没有专辑", 100, 0, at(0))) {
+		t.Error("歌、没有专辑的照常当歌")
+	}
+	if searches, albums := f.counts(); searches != 0 || albums != 2 {
+		t.Errorf("只问专辑、每张一次: searches=%d albums=%d", searches, albums)
+	}
+}
+
+// 开播一秒左右它才把这一首写进放歌历史:没写进去之前结论算还在判,写进去的下一拍就按那张专辑问,不等二十秒。
+// 库读不出来时不等。
+func TestBodianUnlistedSongWaitsForHistory(t *testing.T) {
+	withBodianData(t, []bodianTestSong{{1, bodianTestJSON(1, "晚安，农场", "宝宝巴士", "儿歌", kuwoTestSongAlbum, "", 116)}}, nil)
+	resetPlayerCatalogMemo(t)
+	withKuwoSpokenFake(t)
+	ids := playerCatalogIDsFor(bodianMusicBundleID, "宝宝巴士", "晚安，小红伞", "", 319)
+	if !ids.spokenPending || !ids.unlisted || ids.songID != "" {
+		t.Fatalf("没写进历史的先算还在判: %+v", ids)
+	}
+	if ttl := (playerCatalogAt{ids: ids}).ttl(); ttl != playerCatalogUnlistedTTL {
+		t.Errorf("没写进历史的隔 %v 就再看", ttl)
+	}
+	var e enrichEntry
+	if applyPlayerCatalogIDsLocked(&e, bodianMusicBundleID, ids) {
+		t.Errorf("没认出来的什么都不记: %+v", e)
+	}
+	if ids := playerCatalogIDsFor(bodianMusicBundleID, "宝宝巴士", "晚安，农场", "", 116); ids.unlisted || ids.spokenPending || ids.songID != "1" {
+		t.Errorf("历史里有的当场有结论: %+v", ids)
+	}
+	if err := os.Remove(bodianDBOverride); err != nil {
+		t.Fatal(err)
+	}
+	resetPlayerCatalogMemo(t)
+	if ids := playerCatalogIDsFor(bodianMusicBundleID, "宝宝巴士", "晚安，小红伞", "", 319); ids != (playerCatalogIDs{}) {
+		t.Errorf("读不到库时不等: %+v", ids)
 	}
 }
 

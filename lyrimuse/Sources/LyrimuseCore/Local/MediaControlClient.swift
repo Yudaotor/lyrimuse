@@ -3253,6 +3253,8 @@ public enum MediaControlClient {
         (keyTitle, keyArtist) = QQIPadNowPlaying.names(title: keyTitle, artist: keyArtist, bundleID: raw.bundleIdentifier)
         // 酷狗概念版的「歌手 - 歌名」拆开(见 KugouLiteNowPlaying)。
         (keyTitle, keyArtist) = KugouLiteNowPlaying.names(title: keyTitle, artist: keyArtist, bundleID: raw.bundleIdentifier)
+        // 波点歌手里夹的零宽空格去掉(见 BodianPlayerInfo)。
+        keyArtist = BodianPlayerInfo.cleaned(keyArtist, bundleID: raw.bundleIdentifier)
         var adapterPath: String??
         if bundleID == VoxPlayerInfo.bundleID {
             let identity = VoxPlayerInfo.artworkIdentity(title: raw.title, artist: raw.artist)
@@ -3555,6 +3557,8 @@ public enum MediaControlClient {
     /// 报在放、声音还没走起来的按等着出声处理。单问那份没有原始锚点时只清文字。
     private static func bodianProbedSnapshot(_ probed: MediaControlSnapshot, anchor: NowPlayingClientsProbe.SessionAnchor,
                                              now: Date) -> MediaControlSnapshot {
+        // 焦点被占时播放控制按它窗口里播放条上的键,画不画灰看窗口开没开着(`MusicPlaybackController.menuTargetMissing`)。
+        BodianControls.refreshWindow(now: now)
         let clean = BodianPlayerInfo.cleaned(probed)
         let pid = clean.processIdentifier ?? anchor.processIdentifier.map { Int($0) }
         guard let reading = BodianPlayhead.reading(

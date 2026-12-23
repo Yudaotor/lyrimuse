@@ -3,9 +3,11 @@ import ApplicationServices
 import Foundation
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
+import os
 
 /// 波点音乐播放条上的键:焦点被别的 App 占着时的上一首 / 播放暂停 / 下一首,以及播放模式。它没有脚本接口,菜单栏只有 App 菜单;
-/// 是 Flutter 应用,界面树要对它设 `AXEnhancedUserInterface` 才建。原来没开的读写时临时打开、用完关回去,开着的不动。
+/// 是 Flutter 应用,界面树要对它设 `AXEnhancedUserInterface` 才建。开了就一直开着,**别关回去**:它这一代 Flutter 在界面树关掉之后
+/// 又收到一份排着队的界面更新会断言失败、整个退出(02 章决策 388)。
 ///
 /// 键上没有文字,只能按结构认:播放条 = 直接子元素里有进度滑块、且正好有八颗能按的图片键的那一组,从左到右依次是
 /// 喜欢、上一首、播放 / 暂停、下一首、播放模式、音量、歌词、列表(`Key`)。数目对不上就不按。
@@ -29,7 +31,7 @@ public enum BodianControls {
     static let confirmPollInterval: TimeInterval = 0.05
     static let axTimeout: Float = 0.5
 
-    /// 读写都只走一个:临时打开、关回去那一段不能叠在一起,按的是开关。
+    /// 读写都只走一个:按的都是开关,不能叠在一起。
     private static let lock = NSLock()
 
     /// 播放控制 → 播放条上的键。
@@ -84,17 +86,47 @@ public enum BodianControls {
         } ?? .playerNotRunning
     }
 
+    // MARK: 主窗口开没开着
+
+    /// 最近一次看到的窗口开没开着、什么时候看的。隐藏、最小化时播放条照样按得动,关掉窗口就没有了。焦点被占、单问它那份时在后台
+    /// 每隔 `windowRecheck` 看一次(`refreshWindow`);播放控制判通路时只读这份(`windowOpen`),主线程上不碰辅助功能。
+    private static let windowSeen = OSAllocatedUnfairLock<(open: Bool, at: Date)?>(initialState: nil)
+    static let windowRecheck: TimeInterval = 1
+
+    /// 离上次看过不到 `windowRecheck` 就不再看。纯函数,selftest 覆盖。
+    public static func shouldRecheckWindow(lastCheckedAt: Date?, now: Date) -> Bool {
+        guard let lastCheckedAt else { return true }
+        return now.timeIntervalSince(lastCheckedAt) >= windowRecheck || now < lastCheckedAt
+    }
+
+    /// 后台调:到点就看一次还有没有窗口。没授权、它没应答时不记(看不出来)。
+    public static func refreshWindow(now: Date = Date()) {
+        guard AccessibilityAccess.allows(bundleID), shouldRecheckWindow(lastCheckedAt: windowSeen.withLock({ $0?.at }), now: now),
+              let ax = MenuBarAX.application(bundleID: bundleID) else { return }
+        AXUIElementSetMessagingTimeout(ax, axTimeout)
+        var value: AnyObject?
+        guard AXUIElementCopyAttributeValue(ax, kAXWindowsAttribute as CFString, &value) == .success,
+              let windows = value as? [AXUIElement] else { return }
+        windowSeen.withLock { $0 = (!windows.isEmpty, now) }
+    }
+
+    /// 有没有窗口;没看过为 nil(当开着,不把还没看过的画灰)。
+    public static func windowOpen() -> Bool? { windowSeen.withLock { $0?.open } }
+
+    // MARK: 播放模式
+
     /// 它没有「顺序播放」:要列表时切到列表循环。纯函数,selftest 覆盖。
     public static func reachable(_ target: Mode) -> Mode { target == .list ? .repeatAll : target }
 
-    /// 切到某一档,返回到没到。已经是这一档不按。会阻塞,别在主线程调。
+    /// 切到某一档,返回到没到要的那一档。已经是这一档不按。会阻塞,别在主线程调。
+    /// 要的那一档没有、落到 `reachable` 给的那档时交回 false:调用方靠它回读,界面才显示真实的档。
     public static func setMode(_ requested: Mode) -> Bool {
         let target = reachable(requested)
         guard AXIsProcessTrusted() else { return false }
         lock.lock()
         defer { lock.unlock() }
         guard let start = storedMode() else { return false }
-        if start == target { return true }
+        if start == target { return target == requested }
         return withBar { keys in
             guard let keys else { return false }
             let polls = Int(confirmWait / confirmPollInterval)
@@ -104,13 +136,13 @@ public enum BodianControls {
                 }
             }
             let reached = step(to: target, from: start)
-            if reached == target { return true }
+            if reached == target { return target == requested }
             if reached != start { _ = step(to: start, from: reached) }
             return false
         } ?? false
     }
 
-    /// 播放条的八颗键在手时跑 `body`(没找到播放条交 nil)。原来没开界面树就临时打开、等播放条出来、跑完关回去。
+    /// 播放条的八颗键在手时跑 `body`(没找到播放条交 nil)。没开界面树就打开(不关,见类型头注)、等播放条出来。
     /// 波点没在跑为 nil。调用方持 `lock`。
     private static func withBar<T>(_ body: ([AXUIElement]?) -> T) -> T? {
         guard let ax = MenuBarAX.application(bundleID: bundleID) else { return nil }
@@ -118,9 +150,6 @@ public enum BodianControls {
         let wasOn = AXUIElementCopyAttributeValue(ax, "AXEnhancedUserInterface" as CFString, &current) == .success
             && (current as? Bool) == true
         if !wasOn { AXUIElementSetAttributeValue(ax, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue) }
-        defer {
-            if !wasOn { AXUIElementSetAttributeValue(ax, "AXEnhancedUserInterface" as CFString, kCFBooleanFalse) }
-        }
         var keys = barKeys(ax)
         let deadline = Date().addingTimeInterval(treeWait)
         while keys == nil, Date() < deadline {

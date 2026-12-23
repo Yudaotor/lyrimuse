@@ -14,9 +14,11 @@ import (
 // 波点接下来放什么,读它自己的运行日志(~/Library/Caches/cn.wenyu.bodian.bodianPc/bdlog/log_*.log)。播放列表不落盘,日志里有三种行:
 //   - `play: name: <列表名>, index: 2, total: 12, name: <歌名>, id: <曲目 id>, fsig: `:每次开始放一首;
 //   - `Add recommend list: 6: <曲目 id>-<歌名>-<歌手>-`:「推荐」列表逐条,放到末尾前几首会接着往后加,重新取时从 0 开始;
-//   - `play/getPlayInfo […] <曲目 id>:<歌名> quality=…`:取播放地址;放一首之后紧跟着的另一首是它预取的下一首。
+//   - `play/getPlayInfo […] <曲目 id>:<歌名> quality=…`:取播放地址;放一首之后紧跟着的另一首是它预取的下一首;
+//   - `…"audition":{…"id":<曲目 id>,…`:只能试听的歌没有上一种行,取到的是这一份,先后同上;
+//   - `更新播放模式=<档>`:切进或切出随机之后,切之前预取的那首作废。
 //
-// 在放「推荐」时按列表往后取;别的列表只有预取的那一首,歌手从放过的歌或它预先存好的歌词头里找。单曲循环(`更新播放模式=1`)不预取。
+// 在放「推荐」时按列表往后取;别的列表只有预取的那一首,歌手从放过的歌或它预先存好的歌词头里找。单曲循环不预取。
 // 日志里有登录令牌:只认上面几种行,原文不留、不打。见 09 章决策 532。
 
 // bodianLogDirOverride 让单测把日志目录指到临时路径。空 = 用真实路径。
@@ -36,6 +38,7 @@ var (
 	bodianPlayLineRe      = regexp.MustCompile(`\] play: name: (.*), index: (\d+), total: (\d+), name: (.*), id: (\d+), fsig:`)
 	bodianRecommendLineRe = regexp.MustCompile(`\] Add recommend list: (\d+): (\d+)-(.+)-$`)
 	bodianFetchLineRe     = regexp.MustCompile(`\] play/getPlayInfo \[[^\]]*\] (\d+):(.*) quality=`)
+	bodianAuditionLineRe  = regexp.MustCompile(`"audition":\{[^{}]*"id":(\d+)`)
 	bodianModeLineRe      = regexp.MustCompile(`\] 更新播放模式=(\d+)`)
 )
 
@@ -54,14 +57,17 @@ type bodianQueue struct {
 	current   bodianQueueSong
 	next      bodianQueueSong // 预取的下一首;没有时 id 为空
 	recommend []bodianQueueSong
-	repeatOne bool
+	mode      string // 播放模式的取值,这一段日志里没切过时为空
 }
 
 // bodianRecommendList 是推荐页那份列表的名字。
 const bodianRecommendList = "推荐"
 
-// bodianRepeatOneMode 是播放模式的取值:0 列表顺序、1 单曲循环。
-const bodianRepeatOneMode = "1"
+// 播放模式的取值;0 是列表循环。
+const (
+	bodianRepeatOneMode = "1"
+	bodianShuffleMode   = "2"
+)
 
 func parseBodianLog(tail string) (bodianQueue, bool) {
 	var q bodianQueue
@@ -91,8 +97,17 @@ func parseBodianLog(tail string) (bodianQueue, bool) {
 			}
 			continue
 		}
+		if m := bodianAuditionLineRe.FindStringSubmatch(line); m != nil {
+			if ok && m[1] != q.current.id {
+				q.next = bodianQueueSong{id: m[1]}
+			}
+			continue
+		}
 		if m := bodianModeLineRe.FindStringSubmatch(line); m != nil {
-			q.repeatOne = m[1] == bodianRepeatOneMode
+			if m[1] != q.mode && (m[1] == bodianShuffleMode || q.mode == bodianShuffleMode) {
+				q.next = bodianQueueSong{}
+			}
+			q.mode = m[1]
 		}
 	}
 	return q, ok
@@ -197,7 +212,7 @@ func bodianUpcoming(artist, title string, n int) ([]upcomingTrack, bool) {
 	if s, ok := bodianPlayingSong(artist, title, 0); ok && s.ID != q.current.id {
 		return nil, false
 	}
-	if q.repeatOne {
+	if q.mode == bodianRepeatOneMode {
 		return nil, true
 	}
 	var out []upcomingTrack
@@ -215,5 +230,5 @@ func bodianQueueStamp() string {
 	if !ok {
 		return ""
 	}
-	return strings.Join([]string{q.current.id, q.next.id, strconv.Itoa(len(q.recommend)), strconv.FormatBool(q.repeatOne)}, "|")
+	return strings.Join([]string{q.current.id, q.next.id, strconv.Itoa(len(q.recommend)), q.mode}, "|")
 }

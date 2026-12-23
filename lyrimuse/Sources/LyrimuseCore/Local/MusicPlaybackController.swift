@@ -1567,16 +1567,18 @@ public enum MusicPlaybackController {
                             mediaControlCommand: mediaControlCommand,
                             menuTargetMissing: menuTargetMissing(directQueryTarget: focus.directQueryTarget,
                                                                  iinaMusicWindowOpen: IINAControls.musicWindowOpen(),
-                                                                 anyListenTreeUnreachable: AnyListenControls.treeUnreachableNow()))
+                                                                 anyListenTreeUnreachable: AnyListenControls.treeUnreachableNow(),
+                                                                 bodianWindowOpen: BodianControls.windowOpen()))
     }
 
     /// 回退目标那几颗键此刻在不在:IINA 看音乐模式窗口最近一次看到是不是关着的(见 02 章决策 317);any-listen 看网页树够不够得着
-    /// (`AnyListenControls.treeUnreachable`,见 02 章决策 331)。别家都当在。纯函数,selftest 覆盖。
+    /// (`AnyListenControls.treeUnreachable`,见 02 章决策 331);波点看窗口是不是关掉了(见 02 章决策 388)。别家都当在。纯函数,selftest 覆盖。
     public static func menuTargetMissing(directQueryTarget: PlaybackPlayer?, iinaMusicWindowOpen: Bool?,
-                                         anyListenTreeUnreachable: Bool = false) -> Bool {
+                                         anyListenTreeUnreachable: Bool = false, bodianWindowOpen: Bool? = nil) -> Bool {
         switch directQueryTarget {
         case .iina: return iinaMusicWindowOpen == false
         case .anyListen: return anyListenTreeUnreachable
+        case .bodian: return bodianWindowOpen == false
         default: return false
         }
     }

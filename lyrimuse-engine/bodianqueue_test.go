@@ -70,6 +70,10 @@ func TestBodianUpcoming(t *testing.T) {
 		return bodianLog(append(bodianRecommendLog[:3:3], "play: name: 某歌单, index: 0, total: 30, name: 同名歌, id: 101, fsig: ",
 			"play/getPlayInfo [Song.getPlayInfo:1011] "+next+" quality=2 format=ogg bitrate=300")...)
 	}
+	then := func(log string, lines ...string) string { return log + bodianLog(lines...) }
+	audition := func(id string) string {
+		return `debugPrint/ [main.<fn>.<fn>:94] {"code":200,"data":{"audition":{"duration":80,"br":128,"start":0,"end":29,"id":` + id + `,"https":""},"status":3}}`
+	}
 	for _, c := range []struct {
 		name, log string
 		n         int
@@ -82,6 +86,12 @@ func TestBodianUpcoming(t *testing.T) {
 		{"切回列表", bodianLog(append(bodianRecommendLog[:len(bodianRecommendLog):len(bodianRecommendLog)], "更新播放模式=1", "更新播放模式=0")...), 1, "第二首/乙", true},
 		{"别的列表只有预取的那首,歌手查放过的歌", single("501:放过的下一首"), 5, "放过的下一首/癸", true},
 		{"歌手查预存的歌词头", single("502:预存歌词的"), 5, "预存歌词的/子", true},
+		{"切成随机后先前预取的作废", then(single("501:放过的下一首"), "更新播放模式=2"), 5, "", false},
+		{"随机里重新预取的算", then(single("502:预存歌词的"), "更新播放模式=2", "play/getPlayInfo [Song.getPlayInfo:1011] 501:放过的下一首 quality=2 format=ogg bitrate=300"), 5, "放过的下一首/癸", true},
+		{"切出随机同样作废", then(strings.Replace(single("501:放过的下一首"), "play: name", "更新播放模式=2\n"+bodianLogPrefix+"play: name", 1), "更新播放模式=0"), 5, "", false},
+		{"单曲循环切一圈回来预取的还算", then(single("501:放过的下一首"), "更新播放模式=1", "更新播放模式=0"), 5, "放过的下一首/癸", true},
+		{"下一首只能试听", then(single("101:同名歌"), audition("101"), audition("501")), 5, "放过的下一首/癸", true},
+		{"在放的这首自己的试听不算下一首", then(single("501:放过的下一首"), audition("101")), 5, "放过的下一首/癸", true},
 		{"歌词头的歌名对不上", single("503:这一首"), 5, "", false},
 		{"查不到歌手", single("504:没人认识"), 5, "", false},
 		{"预取的就是在放的", single("101:同名歌"), 5, "", false},

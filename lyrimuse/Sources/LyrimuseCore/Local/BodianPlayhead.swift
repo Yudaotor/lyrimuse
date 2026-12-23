@@ -12,7 +12,9 @@ import LyrimuseCoreLyrics
 ///   出声的时刻,起点从停住的位置倒推。停住的位置只到整秒(暂停着跳转过、第一次见到就停着)时不倒推,按区间收窄。
 /// - 暂停:停住的位置按暂停信号到达的时刻从这段的表推,夹进暂停帧的那一秒。
 /// - 换歌:整帧先到、速率 0,`elapsedTime` 可能还是上一首的,不采信,从 0 秒等着;随后常有一份速率 0、0 秒的读数,出声比它晚
-///   `startLagSecs`,从它起表,最多先走 `tentativeSecs`,等到速率不为 0 的读数才接着走。没有这一份时按区间收窄,起点不早于整帧那一刻。
+///   `startLagSecs`,从它起表。没有这一份时按区间收窄,起点不早于整帧那一刻。
+/// - 换歌后要现加载的:出声比那份 0 秒读数晚,`loadGapSecs` 还没等到在走的读数,或者又来一份速率 0 的 0 秒读数,就回到 0 秒等着。它上报至少隔 0.5 秒,隔了 `loadGapSecs` 以上才来的第一份速率不为 0 的读数是出声那一刻
+///   补报的,起点就是它(早 `onsetReportLagSecs`)。隔得没这么久、后面的读数却说起点更晚的,推算作废,按区间收窄。
 ///
 /// 实测与取值见 02 章决策 387。
 public enum BodianPlayhead {
@@ -24,8 +26,12 @@ public enum BodianPlayhead {
     public static let preciseWidthSecs: Double = 0.6
     /// 开播那份速率 0 的 0 秒读数到出声隔这么久。
     public static let startLagSecs: Double = 0.04
-    /// 只凭开播那份速率 0 的读数最多先走这么久。
-    public static let tentativeSecs: Double = 0.7
+    /// 开播第一份速率不为 0 的读数离上一份这么久以上,就是出声时补报的(接连上报的间隔实测最长 0.60 秒,现加载的最短 0.91 秒)。
+    public static let loadGapSecs: Double = 0.65
+    /// 出声时补报的那一份比出声晚这么多。
+    public static let onsetReportLagSecs: Double = 0.012
+    /// 后面的读数说起点比推算的晚这么多以上,推算作废。
+    public static let priorSlackSecs: Double = 0.05
     /// 停住的位置跟暂停帧的整秒差这么多以内,夹到那一秒的边上;差得更多当成暂停着跳转过。
     public static let pausedSlackSecs: Double = 0.4
     /// 还没走起来时隔这么久再读一次。
@@ -109,9 +115,13 @@ public enum BodianPlayhead {
 
     /// 此刻的位置。纯函数,selftest 覆盖。
     public static func position(_ clock: Clock, now: Date) -> Double {
-        guard clock.phase == .running else { return clock.held }
-        let walked = max(0, now.timeIntervalSince(start(clock)))
-        return clock.anchors == 0 ? min(walked, tentativeSecs) : walked
+        guard clock.phase == .running, !isLoading(clock, now: now) else { return clock.held }
+        return max(0, now.timeIntervalSince(start(clock)))
+    }
+
+    /// 只凭开播那份 0 秒读数在走,隔了 `loadGapSecs` 还没等到在走的读数:声音还在加载。纯函数,selftest 覆盖。
+    public static func isLoading(_ clock: Clock, now: Date) -> Bool {
+        clock.phase == .running && clock.anchors == 0 && now.timeIntervalSince(clock.anchor.at) > loadGapSecs
     }
 
     /// 可以当准的读数:起点是推算的,或者区间够窄。纯函数,selftest 覆盖。
@@ -161,6 +171,13 @@ public enum BodianPlayhead {
             return clock
         }
         guard anchor.rate > 0 else {
+            // 开播又报一份 0 秒:还在加载。
+            if anchor.elapsed < 1, clock.kind == .start, clock.anchors == 0, clock.prior != nil {
+                clock.phase = .waiting
+                clock.floor = anchor.at
+                clock.anchor = anchor
+                return clock
+            }
             if anchor.elapsed < 1, clock.phase != .running || clock.anchors == 0 || position(clock, now: anchor.at) > 2 {
                 return started(anchor)
             }
@@ -174,12 +191,18 @@ public enum BodianPlayhead {
             return clock
         }
         let span = interval(anchor)
+        if clock.kind == .start, clock.anchors == 0, anchor.elapsed < 1,
+           anchor.at.timeIntervalSince(clock.anchor.at) > loadGapSecs {
+            return Clock(anchor: anchor, kind: .start, phase: .running, lo: raised(span, floor: clock.anchor.at), hi: span.hi,
+                         prior: anchor.at.addingTimeInterval(-onsetReportLagSecs), floor: clock.anchor.at, anchors: 1)
+        }
         if clock.phase == .running {
             let lo = max(clock.lo, span.lo), hi = min(clock.hi, span.hi)
             if lo.timeIntervalSince(hi) < joinSlackSecs {
                 let mid = hi.addingTimeInterval(lo.timeIntervalSince(hi) / 2)
                 clock.lo = lo > hi ? mid : lo
                 clock.hi = lo > hi ? mid : hi
+                if clock.kind == .start, let prior = clock.prior, clock.lo.timeIntervalSince(prior) > priorSlackSecs { clock.prior = nil }
                 clock.anchors += 1
                 clock.anchor = anchor
                 return clock
@@ -209,7 +232,7 @@ public enum BodianPlayhead {
     /// 开播那份速率 0 的 0 秒读数:从它往后 `startLagSecs` 起表。
     static func started(_ anchor: Anchor) -> Clock {
         let start = anchor.at.addingTimeInterval(startLagSecs)
-        return Clock(anchor: anchor, kind: .start, phase: .running, lo: anchor.at, hi: anchor.at.addingTimeInterval(tentativeSecs),
+        return Clock(anchor: anchor, kind: .start, phase: .running, lo: anchor.at, hi: anchor.at.addingTimeInterval(loadGapSecs),
                      prior: start, floor: anchor.at)
     }
 
@@ -261,10 +284,14 @@ public enum BodianPlayhead {
             || (clock.anchors == 1 && previous?.anchors != 1) {
             logger.notice("bodian clock: \(clock.kind.rawValue, privacy: .public) \(clock.phase.rawValue, privacy: .public) anchor \(anchorElapsed, format: .fixed(precision: 0)) rate \(anchor.rate, format: .fixed(precision: 0)) age \(now.timeIntervalSince(anchorAt), format: .fixed(precision: 3)) → \(position(clock, now: now), format: .fixed(precision: 3)), width \(clock.hi.timeIntervalSince(clock.lo), format: .fixed(precision: 3)), prior \(clock.prior != nil, privacy: .public)")
         }
-        let waiting = clock.phase == .waiting
+        let waiting = clock.phase == .waiting || isLoading(clock, now: now)
         let unsettled = waiting || (clock.phase == .running && clock.anchors < settledAnchors)
-        return Reading(position: position(clock, now: now), precise: isPrecise(clock), waiting: waiting,
-                       dueBy: unsettled ? now.addingTimeInterval(waitingRecheckSecs) : nil)
+        // 只凭 0 秒读数在走时,判成加载的那一刻要再读一次。
+        let recheck = !waiting && clock.anchors == 0
+            ? min(waitingRecheckSecs, max(0.02, clock.anchor.at.addingTimeInterval(loadGapSecs + 0.02).timeIntervalSince(now)))
+            : waitingRecheckSecs
+        return Reading(position: position(clock, now: now), precise: isPrecise(clock) && !waiting, waiting: waiting,
+                       dueBy: unsettled ? now.addingTimeInterval(recheck) : nil)
     }
 
     /// 事件流的一行(合并后的状态,歌手已清过 `BodianPlayerInfo.cleaned`):是波点的、带位置的就收进表里。

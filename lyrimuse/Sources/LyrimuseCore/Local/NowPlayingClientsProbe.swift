@@ -80,6 +80,8 @@ public enum NowPlayingClientsProbe {
         (title, artist) = QQIPadNowPlaying.names(title: title, artist: artist, bundleID: foundID)
         // 酷狗概念版的「歌手 - 歌名」拆开(见 KugouLiteNowPlaying)。
         (title, artist) = KugouLiteNowPlaying.names(title: title, artist: artist, bundleID: foundID)
+        // 波点歌手里夹的零宽空格去掉(见 BodianPlayerInfo)。
+        artist = BodianPlayerInfo.cleaned(artist, bundleID: foundID)
         if bundleID == VoxPlayerInfo.bundleID {
             (title, artist, _) = VoxPlayerInfo.artworkIdentity(title: title, artist: artist)
         } else if bundleID == PinePlayerInfo.bundleID {

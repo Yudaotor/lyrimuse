@@ -604,7 +604,7 @@ final class DiscordPresenceController: ObservableObject {
 
     private func makeTrack(now: Date, lookingUp: Bool) -> DiscordPresence.Track? {
         let playback = PlaybackCoordinator.shared
-        // QQ 音乐、酷狗、酷我的有声节目不显示成在听歌(见 LocalPlaybackSource.isCurrentTrackSpokenAudio)。
+        // QQ 音乐、酷狗、酷我、波点的有声节目不显示成在听歌(见 LocalPlaybackSource.isCurrentTrackSpokenAudio)。
         guard !playback.title.isEmpty, !playback.isCurrentTrackAdBreak, !playback.isRadioTalkBreak,
               !LocalPlaybackSource.shared.isCurrentTrackSpokenAudio else { return nil }
         // 测试播放不显示,判定跟引擎挡打卡、中继的同一套(12 章决策 98、99)。

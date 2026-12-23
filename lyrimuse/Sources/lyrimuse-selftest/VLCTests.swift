@@ -584,7 +584,7 @@ func runVLCTests() {
         expectEqual(sourceHas(coordinator, "if player == .vlc {\nreturn await MusicAutomationPermission.status(bundleID: player.bundleIdentifier, askIfNeeded: false) == .authorized"),
                     true, "VLC 音量: 后台读音量只在已授权时发脚本,不替用户弹授权框")
         let idle = sourceText("lyrimuse/UI/IdlePlaybackActions.swift")
-        expectEqual([sourceHas(idle, "case .anyListen, .vlc: PlayerProcess.pid(bundleID: player.bundleIdentifier) != nil"),
+        expectEqual([sourceHas(idle, "case .anyListen, .vlc, .bodian: PlayerProcess.pid(bundleID: player.bundleIdentifier) != nil"),
                      sourceHas(idle, "ok = MusicPlaybackController.resumeVLCPlayback()")],
                     [true, true], "VLC 继续播放: 开着才给,发它的脚本")
     }

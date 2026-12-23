@@ -40,16 +40,19 @@ import (
 const (
 	playerCatalogHitTTL  = 10 * time.Minute
 	playerCatalogMissTTL = 20 * time.Second
+	// 波点开播一秒左右才把这一首写进放歌历史(见 02 章决策 389):没写进去之前每秒看一眼。库没变时只看文件时间,不重读。
+	playerCatalogUnlistedTTL = time.Second
 )
 
 // playerCatalogIDs:song 是歌曲页(汽水、街声走这里),album / artist 是那家自己的 id,songID 是播放器报的这一首的歌曲 id、
 // songAlbum 是它所在的专辑 id(QQ 音乐、网易云走这里,成对记进 PlayerSongIDs / PlayerAlbumIDs)。qqSong / neteaseSong 是
-// 洛雪给的这一首在 QQ / 网易云的歌曲页。spoken:播放器把这一首记成有声内容(酷狗按本机队列,见 kugouPlayingSongInfo;酷我按
-// 酷我登记的专辑,见 kuwoSpokenVerdict)。albumPending:songAlbum 还在后台问(只有酷狗,见 kugouPlayingAlbumID)。
-// spokenPending:spoken 还在后台问(只有酷我)。albumName:播放器本机给这一首登记的专辑名(只有波点)。
+// 洛雪给的这一首在 QQ / 网易云的歌曲页。spoken:播放器把这一首记成有声内容(酷狗按本机队列,见 kugouPlayingSongInfo;酷我、波点按
+// 酷我登记的专辑,见 kuwospoken.go)。albumPending:songAlbum 还在后台问(只有酷狗,见 kugouPlayingAlbumID)。
+// spokenPending:spoken 还在后台问(只有酷我、波点)。albumName:播放器本机给这一首登记的专辑名(只有波点)。
+// unlisted:这一首还没写进播放器本机的放歌历史(只有波点),有声结论同样算还在判。
 type playerCatalogIDs struct {
 	song, album, artist, songID, songAlbum, qqSong, neteaseSong, albumName string
-	spoken, albumPending, spokenPending                                    bool
+	spoken, albumPending, spokenPending, unlisted                          bool
 }
 
 var (
@@ -63,6 +66,9 @@ type playerCatalogAt struct {
 }
 
 func (m playerCatalogAt) ttl() time.Duration {
+	if m.ids.unlisted {
+		return playerCatalogUnlistedTTL
+	}
 	if m.ids == (playerCatalogIDs{}) || m.ids.albumPending || m.ids.spokenPending {
 		return playerCatalogMissTTL
 	}
@@ -122,6 +128,9 @@ func playerCatalogIDsFor(bundleID, artist, title, album string, durationSecs flo
 	case bodianMusicBundleID:
 		if s, ok := bodianPlayingSong(artist, title, durationSecs); ok {
 			ids.songID, ids.songAlbum, ids.albumName = s.ID, s.AlbumID, coverAlbumOrNone(strings.TrimSpace(s.Album))
+			ids.spoken, ids.spokenPending = kuwoAlbumSpokenVerdict(s.AlbumID)
+		} else if len(bodianSongs()) > 0 {
+			ids.spokenPending, ids.unlisted = true, true
 		}
 	case streetVoiceCNBundleID:
 		if s, ok := streetVoicePlayingSong(artist, title); ok {
@@ -166,7 +175,11 @@ func applyPlayerCatalogIDsLocked(e *enrichEntry, bundleID string, ids playerCata
 	}
 	if bundleID == bodianMusicBundleID {
 		// 会话从不报专辑:它自己登记的那张当登记专辑记下(界面专辑位、搜歌词、找封面都认它),不进缓存 key。
-		changed := notePlayerSongLocked(e, bundleID, ids.songID, ids.songAlbum)
+		// 有声结论还在问时先不记曲目 id:App 见到 id、没见到有声标记就定成歌(EnrichCacheReader.spokenVerdict)。
+		changed := !ids.spokenPending && notePlayerSongLocked(e, bundleID, ids.songID, ids.songAlbum)
+		if ids.spoken && !e.PlayerSpoken {
+			e.PlayerSpoken, changed = true, true
+		}
 		// 用 Kaset 放过、按 YouTube Music 判过的(记着界面语言)不动。
 		if ids.albumName != "" && e.YouTubeMusicAlbumLang == "" && e.YouTubeMusicAlbum != ids.albumName {
 			e.YouTubeMusicAlbum, changed = ids.albumName, true
