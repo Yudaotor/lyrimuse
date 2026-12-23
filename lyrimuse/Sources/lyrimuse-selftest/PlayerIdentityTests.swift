@@ -2200,6 +2200,9 @@ func runPlayerIdentityTests() {
                     "菜单标题喜欢: 刚换歌就点,等到标题换好")
         expectEqual([C.favoriteRereadSeconds(for: .netease), C.favoriteRereadSeconds(for: .appleMusic), C.favoriteRereadSeconds(for: .bodian)],
                     [[1], [], [1, 2, 3, 4, 6]], "读别处状态的喜欢: 换歌后补读一次,波点读不到时接着补读到 6 秒")
+        expectEqual([C.favoriteRereadWaitsForWrite(.bodian, writing: true), C.favoriteRereadWaitsForWrite(.bodian, writing: false),
+                     C.favoriteRereadWaitsForWrite(.netease, writing: true), C.favoriteRereadWaitsForWrite(.appleMusic, writing: true)],
+                    [true, false, false, false], "喜欢回读: 波点写入没落定时不读,别家照旧")
         expectEqual(C.favoriteWriteDelay(for: .netease, sinceTrackChange: 5), 0, "菜单标题喜欢: 换歌很久了不等")
         expectEqual(C.favoriteWriteDelay(for: .appleMusic, sinceTrackChange: 0), 0, "菜单标题喜欢: 有脚本接口的不等")
         expectEqual([C.adoptsFavoriteReadback(false, local: true, sinceLocalWrite: 3),

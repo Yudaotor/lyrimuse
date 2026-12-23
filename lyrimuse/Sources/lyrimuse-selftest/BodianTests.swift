@@ -568,6 +568,9 @@ private func bodianFavoriteRules() {
     expectEqual([F.isFavorited(id: 7, in: dir), F.isFavorited(id: 6, in: dir)], [true, false], "波点 喜欢 读库: 在「我喜欢」里才算")
 }
 
+/// 播放条里的一块:文字、套着别的块的一组、图片键。
+private indirect enum BodianBarNode { case text(String), group([BodianBarNode]), image }
+
 /// 播放条上的键怎么认、偏好里的值是哪一档。
 private func bodianControlRules() {
     // 播放条那一组真机上的样子:封面、歌名、进度滑块、时间,然后八颗键。
@@ -579,6 +582,13 @@ private func bodianControlRules() {
     expectEqual(C.keyIndexes(roles: roles.map { $0 == "AXSlider" ? "AXGroup" : $0 }, pressable: pressable), nil,
                 "波点 播放条: 没有进度滑块的那一组不是(推荐页的卡片)")
     expectEqual(C.keyIndexes(roles: roles, pressable: []), nil, "波点 播放条: 两份对不上长度不认")
+    func texts(_ nodes: [BodianBarNode]) -> [String] {
+        C.texts(nodes, role: { if case .text = $0 { "AXStaticText" } else if case .group = $0 { "AXGroup" } else { "AXImage" } },
+                children: { if case .group(let inner) = $0 { inner } else { [] } }, text: { if case .text(let s) = $0 { s } else { nil } })
+    }
+    expectEqual([texts([.text("甲"), .image, .group([.text("乙")])]), texts([.group([.group([.group([.text("长名"), .text("长名")])])]), .image]),
+                 texts([.group([.group([.group([.group([.group([.text("太深")])])])])])])], [["甲", "乙"], ["长名", "长名"], []],
+                "波点 播放条: 滚动显示的长歌名在里层,也认得到")
     // 窗口被整扇盖住时它停画:换到 Say Goodbye 之后播放条还写着 Creepin up on You,按心改的是后者。
     expectEqual([C.paints("Creepin up on You", texts: ["Creepin up on You"]),
                  C.paints("Say Goodbye", texts: ["Creepin up on You"]),
@@ -613,6 +623,19 @@ private func bodianTrackChangeRules() {
                 [true, true, false, false], "波点 换歌: 在放时按下一首算在换歌,过了 6 秒不算")
     let ended: [(Double, String)] = [(0, on), (60, off), (60.055, play(2, "乙"))]
     expectEqual([changing(Array(ended.prefix(2)), at: 60.02), changing(ended, at: 60.3)], [false, true], "波点 换歌: 自然放完先停、紧跟着换歌")
+    let completed = "mpv completed event=true 【甲】"
+    let over: [(Double, String)] = [(0, on), (60, off), (60.001, completed)]
+    expectEqual([changing(over, at: 60.03), changing(over, at: 60.45), changing(over, at: 60.6)], [true, true, false],
+                "波点 换歌: 自然放完、还没写换歌行也算,半秒内没有下一首就是放完停住")
+    expectEqual([changing([(0, play(1, "甲"))] + over, at: 60.6), changing(over + [(60.055, play(2, "乙")), (60.3, failed(2))], at: 60.4),
+                 changing(over + [(60.2, on), (60.3, off)], at: 60.4), changing(over + [(60.1, "isPlaying===true=")], at: 60.2),
+                 changing(over + [(60.1, "initLogger init finish")], at: 60.2), changing([(60, completed)], at: 60.1)],
+                [false, false, false, false, false, false], "波点 换歌: 放完之后又停、放不出来、重新启动、原先没在放都不算")
+    expectEqual([changing([(0, play(1, "甲")), (0.2, on), (3, off)] , at: 60), changing([(0, on), (3, "mpv completed event=false 【甲】"), (3.001, off)], at: 3.1)], [false, false],
+                "波点 换歌: 没放完的那一行不算")
+    expectEqual([changing(over + [(61, "mpv completed event=false 【甲】")], at: 61.2),
+                 changing(over + [(60.2, on), (60.21, "mpv completed event=false 【甲】")], at: 60.4), changing([(0, on), (50, play(2, "乙")), (60, completed)], at: 60.2)],
+                [false, false, false], "波点 换歌: 早就放完了又写没放完、换过去没出声的旧换歌行,都不算")
     expectEqual([changing([(0, on), (30, off), (60, play(2, "乙"))], at: 60.3), changing([(60, play(2, "乙"))], at: 60.3)], [false, false],
                 "波点 换歌: 停着时点别的歌、看不出原先在不在放,都不算")
     expectEqual([changing(pressed + [(60.2, on), (60.21, off), (60.4, on)], at: 60.5), changing(pressed + [(60.2, on), (60.21, off)], at: 60.5)],

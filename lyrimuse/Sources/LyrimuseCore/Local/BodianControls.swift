@@ -68,10 +68,23 @@ public enum BodianControls {
         return keys.count == Key.allCases.count ? keys : nil
     }
 
-    /// 播放条上写着的歌名(跟键同一组的文字)是不是眼下这首。不是就说明它停画了,键还是旧那首的。纯函数,selftest 覆盖。
+    /// 播放条上写着的歌名是不是眼下这首。不是就说明它停画了,键还是旧那首的。纯函数,selftest 覆盖。
     public static func paints(_ title: String?, texts: [String]) -> Bool {
         guard let title, !BodianFavorite.key(title).isEmpty else { return false }
         return texts.contains { BodianFavorite.key($0) == BodianFavorite.key(title) }
+    }
+
+    /// 播放条里的文字。歌名放不下要滚动显示时,它不跟键同一层,在往里三层的组里。纯函数,selftest 覆盖。
+    public static func texts<Node>(_ nodes: [Node], depth: Int = 4, role: (Node) -> String, children: (Node) -> [Node],
+                                   text: (Node) -> String?) -> [String] {
+        nodes.flatMap { node -> [String] in
+            switch role(node) {
+            case kAXStaticTextRole: return text(node).map { [$0] } ?? []
+            case kAXGroupRole where depth > 0:
+                return texts(children(node), depth: depth - 1, role: role, children: children, text: text)
+            default: return []
+            }
+        }
     }
 
     /// 当前播放模式;没在跑、没授权(按不了键)为 nil。没切换过的偏好里没有这个键,是列表循环。
@@ -178,7 +191,7 @@ public enum BodianControls {
         }, polls: Int(favoriteConfirmWait / favoritePollInterval), interval: favoritePollInterval)
     }
 
-    /// 播放条:八颗键(按 `Key` 的顺序)和同一组里的文字(歌名)。
+    /// 播放条:八颗键(按 `Key` 的顺序)和里面的文字(歌名)。
     private struct Bar {
         let keys: [AXUIElement]
         let texts: [String]
@@ -219,8 +232,8 @@ public enum BodianControls {
         let children = MenuBarAX.children(e, timeout: axTimeout)
         let roles = children.map { MenuBarAX.string($0, kAXRoleAttribute) ?? "" }
         if roles.contains(kAXSliderRole), let hit = keyIndexes(roles: roles, pressable: children.map(pressable)) {
-            let texts = zip(children, roles).filter { $0.1 == kAXStaticTextRole }.compactMap { text($0.0) }
-            return Bar(keys: hit.map { children[$0] }, texts: texts)
+            let shown = texts(children, role: { MenuBarAX.string($0, kAXRoleAttribute) ?? "" }, children: { MenuBarAX.children($0, timeout: axTimeout) }, text: text)
+            return Bar(keys: hit.map { children[$0] }, texts: shown)
         }
         for (child, role) in zip(children, roles) where role == kAXGroupRole {
             if let hit = bar(under: child, depth: depth + 1) { return hit }

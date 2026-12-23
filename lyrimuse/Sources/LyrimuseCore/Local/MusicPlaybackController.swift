@@ -507,6 +507,12 @@ public enum MusicPlaybackController {
         readback == nil && local == nil
     }
 
+    /// 给这一首的写入还没落定时,界面的回读要不要跳过:那时读到的是写之前的值,会把刚点亮的心盖灭;没写成的那次写完会自己回读。
+    /// 只有波点:换歌后第一秒的补读正好落在它按键、落库的那半秒里。纯函数,selftest 覆盖。见 02 章决策 392。
+    public static func favoriteRereadWaitsForWrite(_ player: PlaybackPlayer, writing: Bool) -> Bool {
+        player == .bodian && writing
+    }
+
     /// 按播放器读当前曲目的「喜欢」状态;不支持、读不到返回 nil。会阻塞到子进程结束,不要在主线程调用。
     public static func favoritedState(for player: PlaybackPlayer) -> Bool? {
         switch player {

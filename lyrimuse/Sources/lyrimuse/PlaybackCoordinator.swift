@@ -538,6 +538,8 @@ final class PlaybackCoordinator: ObservableObject {
     private var favoritedActionSeq = 0
     /// 上次由 Lyrimuse 给哪一首写「喜欢」、什么时候写的。快捷键回读时据此判断读数是不是还没跟上(`adoptsFavoriteReadback`)。
     private var lastFavoriteWrite: (trackKey: String, at: Date)?
+    /// 还没落定的那次「喜欢」写入,落定就清空(`favoriteRereadWaitsForWrite`)。
+    private var pendingFavoriteWrite: (trackKey: String, at: Date)?
     private var playbackModeActionSeq = 0
     private var volumeActionSeq = 0
 
@@ -820,6 +822,7 @@ final class PlaybackCoordinator: ObservableObject {
             if isFavorited != nil { isFavorited = nil }
             return
         }
+        guard !MusicPlaybackController.favoriteRereadWaitsForWrite(player, writing: pendingFavoriteWrite?.trackKey == currentTrackKey) else { return }
         let seq = favoritedActionSeq
         Task.detached(priority: .utility) {
             let value = await Self.backgroundRefreshAllowed(for: player)
@@ -1098,6 +1101,7 @@ final class PlaybackCoordinator: ObservableObject {
         let trackKey = currentTrackKey
         let writtenAt = Date()
         lastFavoriteWrite = (trackKey, writtenAt)
+        pendingFavoriteWrite = (trackKey, writtenAt)
         let delay = MusicPlaybackController.favoriteWriteDelay(for: player,
                                                                sinceTrackChange: Date().timeIntervalSince(trackChangedAt))
         Task.detached(priority: .userInitiated) {
@@ -1106,6 +1110,7 @@ final class PlaybackCoordinator: ObservableObject {
                 try? await Task.sleep(for: .seconds(delay))
                 guard await MainActor.run(body: { [weak self] in self?.currentTrackKey == trackKey }) else {
                     await MainActor.run { [weak self] in
+                        self?.settleFavoriteWrite(writtenAt)
                         self?.refreshFavorited()
                         written?(false)
                     }
@@ -1118,6 +1123,7 @@ final class PlaybackCoordinator: ObservableObject {
             if player == .appleMusic,
                await !MusicAutomationPermission.checkAppleMusicSafely(askIfNeeded: true) {
                 await MainActor.run { [weak self] in
+                    self?.settleFavoriteWrite(writtenAt)
                     self?.refreshFavorited()
                     written?(false)
                 }
@@ -1126,6 +1132,7 @@ final class PlaybackCoordinator: ObservableObject {
             // 跟播放模式同一个道理:写被接受了就别马上回读,Music.app 的 getter 会滞后。Kaset 没登录时不理这条命令,
             // 那时 setFavorited 回 false,照样回读纠正。
             guard !MusicPlaybackController.setFavorited(target, for: player) else {
+                await MainActor.run { [weak self] in self?.settleFavoriteWrite(writtenAt) }
                 if let written { await MainActor.run { written(true) } }
                 // Music.app 的写入要好几秒才生效,这期间反向再写一次会被吞掉。过了滞后期这次仍是最后一次写、还是这一首时
                 // 回读一次,跟写的不一样就补写。见 07 章决策 175。
@@ -1142,6 +1149,7 @@ final class PlaybackCoordinator: ObservableObject {
             await MainActor.run { [weak self] in
                 written?(false)
                 guard let self else { return }
+                self.settleFavoriteWrite(writtenAt)
                 // 按下去没生效:多半是没登录(弹了登录窗口、接口不理)、界面上找不到那颗键,这一首不再显示心、不再按。
                 if MusicPlaybackController.hidesFavoriteWhenWriteIgnored(player), self.currentTrackKey == trackKey {
                     logger.notice("toggleFavorited: favorite did not change for \(player.rawValue, privacy: .public), hiding the heart for this track")
@@ -1150,6 +1158,11 @@ final class PlaybackCoordinator: ObservableObject {
                 self.refreshFavorited()
             }
         }
+    }
+
+    /// `at` 那次写入有了结果。后面又点过一次的,留给后一次来清。
+    private func settleFavoriteWrite(_ at: Date) {
+        if pendingFavoriteWrite?.at == at { pendingFavoriteWrite = nil }
     }
 
     enum ShortcutFavoriteResult { case liked, unliked, notPlaying, unsupported, failed, needsPermission }

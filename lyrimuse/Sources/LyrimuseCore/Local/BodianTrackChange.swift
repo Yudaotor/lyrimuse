@@ -4,9 +4,10 @@ import Foundation
 /// 系统会话里这一段跟真暂停一模一样,分得开的只有它自己的运行日志:换歌写一行 `play: name: …, id: <曲目 id>`,跟那一下「没在放」同时到,
 /// 按暂停没有这一行。在换歌时这一份快照照旧算在放、位置停住(`MediaControlSnapshot.changingTrack`)。
 ///
-/// 日志里认六种行:
+/// 日志里认七种行:
 /// - `play: name:`:换到这一首。原先在放(或者正换着)才算换歌;冷启动时它也写这一行、却不出声,停着时点别的歌同样不算;
 /// - `mpv playing event=true / false`:内核开始放、停下。自然放完时先停、`stopNearChange` 秒内才写换歌行;换歌行之后的停(紧跟着的、出声前跳的那一下)不作数;
+/// - `mpv completed event=true`:这一首自然放完了,跟那一下停同时到。`endGap` 秒内没有换歌行就是放完停住;
 /// - `togglePlay current playing=true`、`isPlaying===true=`:在放时按了暂停(它自己的键、系统的播放暂停键;系统的暂停键)。加载途中按暂停
 ///   写的是 false,它照样接着放;
 /// - `_playSongInPlayer failed return!!! … id:<曲目 id>`:这一首放不出来(收费的弹了浮层)。连着切歌时跳过的那几首也写,认 id;
@@ -18,6 +19,8 @@ public enum BodianTrackChange {
     public static let loadLimit: TimeInterval = 6
     /// 自然放完那一下停到换歌行最多隔这么久。
     static let stopNearChange: TimeInterval = 0.2
+    /// 自然放完到换歌行最多等这么久。实测 52～124 毫秒。
+    static let endGap: TimeInterval = 0.5
     /// 只看日志末尾这么多:一首歌写 8～30 KB,要看得到上一首的开播。
     static let tailBytes = 128 << 10
 
@@ -27,21 +30,28 @@ public enum BodianTrackChange {
 
     /// 日志末尾这一段说它正在换歌。纯函数,selftest 覆盖。
     public static func isChanging(log: Data, now: Date) -> Bool {
-        let marker = Data("] play: name: ".utf8)
-        guard let last = log.range(of: marker, options: .backwards) else { return false }
-        let lineStart = log[..<last.lowerBound].lastIndex(of: UInt8(ascii: "\n")).map { $0 + 1 } ?? log.startIndex
         let formatter = Self.formatter()
-        guard let changedAt = time(log[lineStart...], formatter), now.timeIntervalSince(changedAt) < loadLimit,
-              now.timeIntervalSince(changedAt) > -1 else { return false }
+        /// 最后一处 `marker` 那一行离现在不到 `limit` 秒。
+        func recent(_ marker: String, _ limit: TimeInterval) -> Bool {
+            guard let last = log.range(of: Data(marker.utf8), options: .backwards) else { return false }
+            let lineStart = log[..<last.lowerBound].lastIndex(of: UInt8(ascii: "\n")).map { $0 + 1 } ?? log.startIndex
+            return time(log[lineStart...], formatter).map { (-1..<limit).contains(now.timeIntervalSince($0)) } ?? false
+        }
+        let changed = recent("] play: name: ", loadLimit), justEnded = recent("] mpv completed event=true", endGap)
+        guard changed || justEnded else { return false }
 
         var playing = false
         var stoppedAt: Date?
         var change: Substring?
+        var ended = false
         for raw in log.split(separator: UInt8(ascii: "\n")) {
             guard let event = event(raw), let at = time(raw, formatter) else { continue }
             switch event {
             case .started:
                 playing = true
+                ended = false
+            case .ended:
+                ended = playing || stoppedAt != nil
             case .stopped:
                 if playing { stoppedAt = at }
                 playing = false
@@ -50,23 +60,26 @@ public enum BodianTrackChange {
                 change = wasPlaying ? id : nil
                 playing = false
                 stoppedAt = nil
+                ended = false
             case .paused:
                 change = nil
                 playing = false
                 stoppedAt = nil
+                ended = false
             case .failed(let id):
                 if change == id { change = nil }
             case .launched:
                 change = nil
                 playing = false
                 stoppedAt = nil
+                ended = false
             }
         }
-        return change != nil
+        return changed && change != nil || justEnded && ended
     }
 
     enum Event: Equatable {
-        case started, stopped, paused, launched
+        case started, stopped, ended, paused, launched
         case change(id: Substring)
         case failed(id: Substring)
     }
@@ -75,6 +88,7 @@ public enum BodianTrackChange {
     static func event(_ line: Data) -> Event? {
         func has(_ text: String) -> Bool { line.range(of: Data(text.utf8)) != nil }
         if has("] mpv playing event=") { return has("event=true") ? .started : .stopped }
+        if has("] mpv completed event=true") { return .ended }
         if has("togglePlay current playing=true") || has("isPlaying===true=") { return .paused }
         if has("] play: name: ") {
             return playLine(line).map { .change(id: $0.id) }
