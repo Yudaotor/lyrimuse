@@ -2,10 +2,10 @@ import Foundation
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// 专辑简介、歌手简介的一个来源:酷我音乐的专辑介绍、歌手介绍。**只在用洛雪放来自酷我的歌时有**:曲目 id 是洛雪本地库给的
-/// (`PlatformLinks.kuwoSong`,酷我歌曲页 `www.kuwo.cn/play_detail/<id>`),精确对上、不用搜。
+/// 专辑简介、歌手简介的一个来源:酷我音乐的专辑介绍、歌手介绍。**只在知道这首的酷我歌曲页时有**
+/// (`PlatformLinks.kuwoSong`,`www.kuwo.cn/play_detail/<id>`:用酷我、波点、洛雪里来自酷我的歌放过):按曲目 id 精确对上、不用搜。
 ///
-/// 两步,都不用登录:曲目 id 经数据中心(`datacenter.kuwo.cn/d.c?ft=music&ids=<id>&cmkey=plist_pl2012`,JSON 数组)换成专辑 id、
+/// 两步,都不用登录:曲目 id 经数据中心(`datacenter.kuwo.cn/d.c?ft=music&ids=<id>&cmkey=plist_pl2012`,GBK 编码的 JSON 数组)换成专辑 id、
 /// 歌手 id;再取 `search.kuwo.cn/r.s?stype=albuminfo&albumid=` / `stype=artistinfo&artistid=`,回的是单引号的伪 JSON,正文在
 /// `'info':'…'`(带 `\n` 转义和 `&nbsp;` 这类实体)。两个接口不带浏览器 User-Agent 回 403(实测)。专辑文案跟 QQ 音乐常是
 /// 同一份宣传稿。
@@ -43,13 +43,22 @@ public enum KuwoEditorialInfo {
 
     /// 数据中心应答 → 这首的专辑 id、歌手 id。数组里没有这一首为两个都是 nil 的 IDs(酷我明确没有);解不开为 nil。
     public static func ids(fromDatacenter data: Data, songID: String) -> IDs? {
-        guard let rows = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else { return nil }
+        guard let rows = datacenterRows(data) else { return nil }
         guard let row = rows.first(where: { "\($0["id"] ?? "")" == songID }) else { return IDs(albumID: nil, artistID: nil) }
         func id(_ key: String) -> String? {
             let s = "\(row[key] ?? "")"
             return isNumericID(s) && s != "0" ? s : nil
         }
         return IDs(albumID: id("albumid"), artistID: id("artistid"))
+    }
+
+    /// 数据中心的响应头写着 UTF-8,正文却是 GBK:歌名、歌手、专辑里有一个汉字,按 UTF-8 就整份解不开。先按 UTF-8,
+    /// 解不开再按 GB18030。
+    private static func datacenterRows(_ data: Data) -> [[String: Any]]? {
+        func rows(_ json: Data) -> [[String: Any]]? { (try? JSONSerialization.jsonObject(with: json)) as? [[String: Any]] }
+        if let rows = rows(data) { return rows }
+        let gb18030 = CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue))
+        return String(data: data, encoding: String.Encoding(rawValue: gb18030)).flatMap { rows(Data($0.utf8)) }
     }
 
     public static func infoURL(_ kind: Kind, id: String) -> URL? {

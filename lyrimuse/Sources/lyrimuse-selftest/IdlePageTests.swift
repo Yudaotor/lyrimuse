@@ -673,6 +673,11 @@ func runIdlePageTests() {
             expectEqual(K.ids(fromDatacenter: Data(dc.utf8), songID: "1"), K.IDs(albumID: nil, artistID: nil), "酷我数据中心: id 是 0 当没有")
             expectEqual(K.ids(fromDatacenter: Data(dc.utf8), songID: "2"), K.IDs(albumID: nil, artistID: nil), "酷我数据中心: 没有这首 → 都没有")
             expectEqual(K.ids(fromDatacenter: Data("<html>".utf8), songID: "1") == nil, true, "酷我数据中心: 解不开 → 没问成")
+            // 正文是 GBK:「太聪明」「陈绮贞」,「榎」的第二个字节是反斜杠(0x5C),不解码只挑字段会把 JSON 的转义搞乱。
+            let gbk: [UInt8] = Array(#"[{"id":"38626603","name":""#.utf8) + [0xCC, 0xAB, 0xB4, 0xCF, 0xC3, 0xF7, 0x98, 0x5C]
+                + Array(#"","artist":""#.utf8) + [0xB3, 0xC2, 0xE7, 0xB2, 0xD5, 0xEA] + Array(#"","albumid":"522632","artistid":"7"}]"#.utf8)
+            expectEqual(K.ids(fromDatacenter: Data(gbk), songID: "38626603"), K.IDs(albumID: "522632", artistID: "7"),
+                        "酷我数据中心: 正文是 GBK(头里写着 UTF-8)也取得到")
             let info = #"{'albumid':'50024405','info':'作为全球游戏规则改变者\n\n发行了《Stuck&nbsp;In&nbsp;The&nbsp;Middle》\'先行曲\' &amp; &#x4E2D;&#25991;','name':'x'}"#
             expectEqual(K.info(fromResponse: Data(info.utf8)), "作为全球游戏规则改变者\n\n发行了《Stuck In The Middle》'先行曲' & 中文",
                         "酷我简介: 转义换行、实体还原、单引号转义")
