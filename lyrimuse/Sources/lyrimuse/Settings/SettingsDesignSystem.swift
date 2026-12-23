@@ -816,7 +816,8 @@ struct SettingsTitleFit: ViewModifier {
 
     func body(content: Content) -> some View {
         if TileTitleWrap.isSingleSpacedWord(title) {
-            content.lineLimit(1).minimumScaleFactor(0.7)
+            // 竖向固定:只按宽度缩。不固定时副标题一折行,宽度够的标题也会被缩小
+            content.lineLimit(1).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
         } else {
             content
         }

@@ -88,4 +88,7 @@ private func accessibilityAccessContracts() {
                  text("LyrimuseCore/Local/AccessibilitySkipPress.swift").contains("if AccessibilityAccess.refuses(pid: app.processIdentifier) { return .notTrusted }"),
                  text("lyrimuse/MenuBar/MenuBarCenterLyrics.swift").contains("mayReadEveryApp: Bool { AccessibilityAccess.scope() == .full }")],
                 [true, true, true], "授权范围(契约): 读进度、跳过广告认得出被拒,菜单栏正中要全部放行")
+    expectEqual([sourceHas(text("lyrimuse/OnboardingView.swift"), "trailing()\n.fixedSize(horizontal: true, vertical: false)"),
+                 text("lyrimuse/Settings/SettingsDesignSystem.swift").contains(".minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)")],
+                [true, true], "授权范围(契约): 没放行的名字列得长时,引导页右侧按钮不截断、设置里单个单词的标题不缩小")
 }

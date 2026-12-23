@@ -1170,7 +1170,9 @@ struct OnboardingView: View {
                 .symbolEffect(.bounce, value: icon)
                 .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7), value: icon)
         } trailing: {
+            // 说明文字能折行,按钮不能:不固定宽度时两边平分剩余空间,长语言的按钮文字会被截断
             trailing()
+                .fixedSize(horizontal: true, vertical: false)
                 .settingsGlassButtons()
                 .buttonBorderShape(.capsule)
                 .transition(.opacity.combined(with: .scale(scale: 0.9)))
