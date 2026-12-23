@@ -18,7 +18,8 @@ import (
 //   - `…"audition":{…"id":<曲目 id>,…`:只能试听的歌没有上一种行,取到的是这一份,先后同上;
 //   - `更新播放模式=<档>`:切进或切出随机之后,切之前预取的那首作废。
 //
-// 在放「推荐」时按列表往后取;别的列表只有预取的那一首,歌手从放过的歌或它预先存好的歌词头里找。单曲循环不预取。
+// 在放「推荐」时按列表往后取;别的列表只有预取的那一首,歌手从放过的歌或它预先存好的歌词头里找。单曲循环不预取;
+// 末尾这一段里没切过模式时请 App 读它播放条上那颗模式键(playerPlaybackMode,App 侧 BodianControls)。
 // 日志里有登录令牌:只认上面几种行,原文不留、不打。见 09 章决策 532。
 
 // bodianLogDirOverride 让单测把日志目录指到临时路径。空 = 用真实路径。
@@ -31,7 +32,7 @@ func bodianLogDir() string {
 	return homeSubdir("Library/Caches/" + bodianMusicBundleID + "/bdlog")
 }
 
-// bodianLogTailBytes:只看日志末尾这么多(一首约十几 KB)。
+// bodianLogTailBytes:只看日志末尾这么多(一首约 24 KB)。
 const bodianLogTailBytes = 2 << 20
 
 var (
@@ -212,7 +213,12 @@ func bodianUpcoming(artist, title string, n int) ([]upcomingTrack, bool) {
 	if s, ok := bodianPlayingSong(artist, title, 0); ok && s.ID != q.current.id {
 		return nil, false
 	}
-	if q.mode == bodianRepeatOneMode {
+	repeatOne := q.mode == bodianRepeatOneMode
+	if q.mode == "" {
+		mode, ok := playerPlaybackMode(bodianMusicBundleID)
+		repeatOne = ok && mode == playerModeRepeatOne
+	}
+	if repeatOne {
 		return nil, true
 	}
 	var out []upcomingTrack

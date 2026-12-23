@@ -56,7 +56,43 @@ func bodianTitles(tracks []upcomingTrack) string {
 	return strings.Join(out, " ")
 }
 
+// 日志末尾那一段里没切过模式时问 App;切过的按日志,不问。
+func TestBodianUpcomingAsksAppForMode(t *testing.T) {
+	withBodianData(t, bodianTestSongs[:1], nil)
+	saved := playerPlaybackMode
+	t.Cleanup(func() { playerPlaybackMode = saved })
+	for _, c := range []struct {
+		name, mode string
+		answered   bool
+		lines      []string
+		want       string
+		asked      int
+	}{
+		{"没切过,App 说单曲循环", playerModeRepeatOne, true, nil, "", 1},
+		{"没切过,App 说列表循环", playerModeRepeatAll, true, nil, "第二首/乙", 1},
+		{"没切过,App 读不出", playerModeRepeatOne, false, nil, "第二首/乙", 1},
+		{"切过列表循环的不问", playerModeRepeatOne, true, []string{"更新播放模式=0"}, "第二首/乙", 0},
+		{"切过单曲循环的不问", playerModeRepeatAll, true, []string{"更新播放模式=1"}, "", 0},
+	} {
+		asked := 0
+		playerPlaybackMode = func(bundleID string) (string, bool) {
+			if bundleID == bodianMusicBundleID {
+				asked++
+			}
+			return c.mode, c.answered
+		}
+		withBodianLog(t, "log_0.log", bodianLog(append(bodianRecommendLog[:len(bodianRecommendLog):len(bodianRecommendLog)], c.lines...)...))
+		got, ok := bodianUpcoming("甲", "同名歌", 1)
+		if bodianTitles(got) != c.want || !ok || asked != c.asked {
+			t.Errorf("%s: %q %v,问了 %d 次,应为 %q、%d 次", c.name, bodianTitles(got), ok, asked, c.want, c.asked)
+		}
+	}
+}
+
 func TestBodianUpcoming(t *testing.T) {
+	savedMode := playerPlaybackMode
+	playerPlaybackMode = func(string) (string, bool) { return "", false }
+	t.Cleanup(func() { playerPlaybackMode = savedMode })
 	songs := append(bodianTestSongs[:1:1], bodianTestSong{501, bodianTestJSON(501, "放过的下一首", "癸", "专辑", "1", "", 90)})
 	lyric := func(ti, ar string) string {
 		return "[ti:" + ti + "]\n[ar:" + ar + "]\n[00:01.000]<0,800>你\n"

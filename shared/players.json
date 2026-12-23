@@ -180,7 +180,7 @@
       "tint": {"rgb": [0.02, 0.76, 0.60]},
       "fallbackSymbol": "music.note",
       "bundledIcon": "BodianIcon",
-      "note": "酷我旗下的官网版(Flutter + mpv,不带沙盒),没有 AppleScript 字典、没有 URL scheme,走 media-control。系统会话报歌名、歌手(每个字后面夹着 U+200B,BodianPlayerInfo 清掉)、整秒时长、速率、位置和封面,不报专辑和媒体类型,queueIndex / totalQueueCount 恒为 1 / 10。位置是下取整的整秒,放着时每 0.51~0.57 秒重报一次,换成 BodianPlayhead 那块表。曲目 id 就是酷我的,引擎从它的历史库(database/songDB.db)取 id、专辑和封面,从 cache/lyric 读它落盘的歌词(nativeLyricSource 填 kuwo)。焦点被占时的播放控制和播放模式按它播放条上的键(BodianControls),要辅助功能权限。processName 是中文,UTF-8 12 字节。"
+      "note": "酷我旗下的官网版(Flutter + mpv,不带沙盒),没有 AppleScript 字典、没有 URL scheme,走 media-control。系统会话报歌名、歌手(每个字后面夹着 U+200B,BodianPlayerInfo 清掉)、整秒时长、速率、位置和封面,不报专辑和媒体类型,queueIndex / totalQueueCount 恒为 1 / 10。位置是下取整的整秒,放着时每 0.49~0.60 秒重报一次,换成 BodianPlayhead 那块表。曲目 id 就是酷我的,引擎从它的历史库(database/songDB.db)取 id、专辑和封面,从 cache/lyric 读它落盘的歌词(nativeLyricSource 填 kuwo)。焦点被占时的播放控制和播放模式按它播放条上的键(BodianControls),要辅助功能权限。processName 是中文,UTF-8 12 字节。"
     },
     {
       "id": "soda_music",

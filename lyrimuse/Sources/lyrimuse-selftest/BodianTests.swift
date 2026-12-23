@@ -84,6 +84,19 @@ func runBodianTests() {
         let shown = H.position(c, now: at(11.4))
         c = H.advance(c, anchor: a(6, 11.1, playing: false), pauseAt: at(11.4), now: at(11.6))
         expectEqual([near(c.held, shown), c.heldIsExact], [true, true], "波点 暂停: 按暂停信号到达那一刻停住")
+        // 没有信号:轮询晚 1.5 秒才读到停了,最后一份读数在 13.3。
+        var run = H.advance(nil, anchor: a(5, 10), now: at(10))
+        for (el, t) in [(5.0, 10.55), (6.0, 11.1)] { run = H.advance(run, anchor: a(el, t), now: at(t)) }
+        let zero = H.position(run, now: at(13.3)) - 13.3
+        let unseen = H.advance(run, anchor: a(8, 13.3, playing: false), now: at(14.8))
+        let quick = H.advance(run, anchor: a(8, 13.3, playing: false), now: at(13.4))
+        let after = H.advance(run, anchor: a(8, 13.3, playing: false, rate: 0), now: at(14.8))
+        let told = H.advance(unseen, anchor: a(8, 13.3, playing: false), pauseAt: at(13.45), now: at(15))
+        let stranger = H.advance(unseen, anchor: a(8, 13.3, playing: false), pauseAt: at(14.9), now: at(15))
+        let again2 = H.advance(told, anchor: a(8, 13.3, playing: false), pauseAt: at(13.7), now: at(15.2))
+        expectEqual([unseen, quick, after, told, stranger, again2].map { fmt($0.held - zero) + " " + $0.phase.rawValue },
+                    ["13.580", "13.400", "13.300", "13.450", "13.580", "13.450"].map { $0 + " paused" },
+                    "波点 暂停: 没有信号的按最后一份读数之后那一小截估,补来的信号按信号,隔得远的信号不是它的")
         c = H.advance(c, anchor: a(6, 11.1), now: at(20))
         expectEqual([c.phase.rawValue, fmt(H.position(c, now: at(20.5)))], ["waiting", fmt(shown)],
                     "波点 恢复: 先到的那份时刻还是旧的,停在原处等")

@@ -3,7 +3,7 @@ import os
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// 波点音乐的位置。它往系统会话报的 `elapsedTime` 是下取整的整秒,放着时每 0.51~0.57 秒整份重报一次,每份都是报的那一刻的整秒
+/// 波点音乐的位置。它往系统会话报的 `elapsedTime` 是下取整的整秒,放着时每 0.49~0.60 秒整份重报一次,每份都是报的那一刻的整秒
 /// 读数。位置换成这块表:
 ///
 /// - 一份在放、速率不为 0 的读数(时刻 `at`、整秒 `el`)说明这一段的起点落在 (`at` − `el` − 1, `at` − `el`] 里。同一段里接得上的读数逐份取
@@ -13,7 +13,9 @@ import LyrimuseCoreLyrics
 /// - 恢复:它先把暂停前那份原样报成在放(时刻还是旧的),随后才发带新时刻的一份。前者按「还没走起来」停在原处,后者来了起表,起点从停住的
 ///   位置倒推。出声按前者到达的时刻算:它跟暂停信号一样比声音早约 0.012 秒,两头抵消;后者的时刻比出声晚 0~0.11 秒,机器越忙越晚,
 ///   只在前者没见到、或者早出 `resumeStampSecs` 以上时用。停住的位置只到整秒(暂停着跳转过、第一次见到就停着)时不倒推,按区间收窄。
-/// - 暂停:停住的位置按暂停信号到达的时刻从这段的表推,夹进暂停帧的那一秒。
+/// - 暂停:停住的位置按暂停信号到达的时刻从这段的表推,夹进暂停帧的那一秒。没有信号、靠轮询才读到停了的(焦点被占着):它停之前至少
+///   每 0.6 秒报一次,停只能在最后一份读数之后那一小截里,取中点(停下之后补报的那份速率是 0,
+///   按它的时刻);随后补来信号的按信号重算。
 /// - 换歌:整帧先到、速率 0,`elapsedTime` 可能还是上一首的,不采信,从 0 秒等着;随后常有一份速率 0、0 秒的读数,出声比它晚
 ///   `startLagSecs`,从它起表。没有这一份时按区间收窄,起点不早于整帧那一刻。
 /// - 换歌后要现加载的:出声比那份 0 秒读数晚,`loadGapSecs` 还没等到在走的读数,或者又来一份速率 0 的 0 秒读数,就回到 0 秒等着。它上报至少隔 0.5 秒,隔了 `loadGapSecs` 以上才来的第一份速率不为 0 的读数是出声那一刻
@@ -31,12 +33,15 @@ public enum BodianPlayhead {
     public static let preciseWidthSecs: Double = 0.6
     /// 开播那份速率 0 的 0 秒读数到出声隔这么久。
     public static let startLagSecs: Double = 0.04
-    /// 开播第一份速率不为 0 的读数离上一份这么久以上,就是出声时补报的(接连上报的间隔实测最长 0.60 秒,现加载的最短 0.91 秒)。
+    /// 开播第一份速率不为 0 的读数离上一份这么久以上,就是出声时补报的(接连上报的间隔实测最长 0.60 秒)。现加载的偶尔也有 0.64 秒的,
+    /// 那种由后面的读数作废推算。
     public static let loadGapSecs: Double = 0.65
     /// 出声时补报的那一份比出声晚这么多。
     public static let onsetReportLagSecs: Double = 0.012
     /// 后面的读数说起点比推算的晚这么多以上,推算作废。
     public static let priorSlackSecs: Double = 0.05
+    /// 没有暂停信号时,当成最后一份读数之后这么久停的(接连上报的间隔的一半)。
+    public static let unseenPauseLagSecs: Double = 0.28
     /// 停住的位置跟暂停帧的整秒差这么多以内,夹到那一秒的边上;差得更多当成暂停着跳转过。
     public static let pausedSlackSecs: Double = 0.4
     /// 恢复时带新时刻的那份比「报在放」那一行晚这么多以内,按那一行到达的时刻起表。
@@ -95,6 +100,8 @@ public enum BodianPlayhead {
         public var heldIsExact: Bool
         /// 手里这份读数接不上、先存疑的。
         public var doubted = false
+        /// 停住的时刻是估的,没有暂停信号。
+        public var unseenPause = false
         /// 停着之后「报在放」那一行到达的时刻。
         public var wokeAt: Date?
 
@@ -159,8 +166,13 @@ public enum BodianPlayhead {
         let sameInstant = MediaControlMicros.sameInstant(anchor.at, clock.anchor.at)
         if !sameInstant, anchor.at < clock.anchor.at { return clock }
         guard anchor.playing else {
-            if clock.phase == .running {
-                let stoppedAt = pauseAt.flatMap { $0 >= clock.anchor.at && $0 <= now ? $0 : nil } ?? now
+            let signal = pauseAt.flatMap { $0 >= clock.anchor.at && $0 <= now ? $0 : nil }
+            let late = clock.phase == .paused && clock.unseenPause && sameInstant
+                && signal.map { $0.timeIntervalSince(anchor.at) <= loadGapSecs } == true
+            if clock.phase == .running || late {
+                clock.phase = .running
+                let stoppedAt = signal ?? min(now, anchor.at.addingTimeInterval(anchor.rate > 0 ? unseenPauseLagSecs : 0))
+                clock.unseenPause = signal == nil
                 (clock.held, clock.heldIsExact) = pausedPosition(
                     estimated: position(clock, now: stoppedAt), reported: anchor.elapsed,
                     spillSecs: stoppedAt.timeIntervalSince(anchor.at))

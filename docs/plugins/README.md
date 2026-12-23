@@ -275,7 +275,7 @@ When the player reports an ID for the song, a script can receive it and fetch th
 | `amazonMusic` | The Amazon Music ASIN (10 uppercase letters and digits) | The song plays in Amazon Music and the playing track has been identified. Songs queued after it have none |
 | `sodaMusic` | The Soda Music track ID (digits) | The song plays in the Soda Music app and is found in the app's data on this Mac |
 | `kugou` | The Kugou Music song ID (digits) | The song plays in the Kugou Music app and the playing track is found in the app's play queue on this Mac |
-| `kuwo` | The Kuwo Music song ID (digits) | The song plays in the Kuwo Music app and the app has stored lyrics for it on this Mac |
+| `kuwo` | The Kuwo Music song ID (digits) | The song plays in the Kuwo Music app and the app has stored lyrics for it on this Mac, or it plays in Bodian Music |
 | `kkbox` | The KKBOX track ID | The song plays in the KKBOX app and the app's cache on this Mac has the song's details |
 
 - `query.externalIds` holds only keys you declared, and of those only the ones Lyrimuse knows for this song at that moment. When it knows none, the field is absent. Keep searching by name as the fallback.
