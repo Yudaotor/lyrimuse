@@ -2903,7 +2903,7 @@ public final class LyricsSyncEngine {
                 continue
             }
             // 标点片段不标读音:只有标点的组读音格留空,词带着标点(「よ」」)只标词的读音。见 10 章决策 76。
-            let latins = inGroup.map(\.latin).filter { !Romanizer.isPunctuationOnly($0) }
+            let latins = inGroup.map(\.latin).filter { !$0.isEmpty && !Romanizer.isPunctuationOnly($0) }
             let joined = latins.isEmpty ? nil : Romanizer.joinLatin(latins)
             // 组里混进的纯拉丁词(中日韩歌词夹的英文单词)读音就是它自己 —— 跟原文一模一样
             // 没有信息增量,不该占一行重复自己。这条判据在整行罗马音那一层本来就有

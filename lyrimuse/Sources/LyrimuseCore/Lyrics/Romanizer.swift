@@ -175,7 +175,7 @@ public enum Romanizer {
     // 的标准做法,kanji 的读音由词典决定,而不是逐字音译。
     private static let japaneseLocale = CFLocaleCreate(
         nil, CFLocaleIdentifier("ja_JP" as CFString))
-    private static let japaneseTokenizers = StringTokenizerPool(
+    static let japaneseTokenizers = StringTokenizerPool(
         unit: kCFStringTokenizerUnitWordBoundary, locale: japaneseLocale)
 
     /// 助词读音修正。は/へ/を 作助词时读 wa/e/o,而分词器给的是**字面**读音 ha/he/wo ——
@@ -576,6 +576,7 @@ public enum Romanizer {
         public let utf16Length: Int
         public let latin: String
         /// 含汉字的片段的平假名读音(整个片段的,含送假名),给读音样式选了假名时用;不含汉字、拿不到读音的为 nil。
+        /// 已经当了前一个词读音的括号(`glossedLine`)`latin`、`kana` 都是空串:不读,假名那一行里也不留。
         public var kana: String? = nil
         public var utf16End: Int { utf16Start + utf16Length }
 
@@ -700,8 +701,8 @@ public enum Romanizer {
         var cursor = 0
         for seg in segments.sorted(by: { $0.utf16Start < $1.utf16Start }) where seg.utf16End <= units.count {
             let piece = String(utf16CodeUnits: Array(units[seg.utf16Start..<seg.utf16End]), count: seg.utf16Length)
-            guard piece.contains(where: KanaAnnotation.needsAnnotation), seg.utf16Start >= cursor,
-                  let kana = seg.kana else { continue }
+            guard let kana = seg.kana, kana.isEmpty || piece.contains(where: KanaAnnotation.needsAnnotation),
+                  seg.utf16Start >= cursor else { continue }
             out += String(utf16CodeUnits: Array(units[cursor..<seg.utf16Start]), count: seg.utf16Start - cursor) + kana
             spans.append((seg.utf16Start, seg.utf16End, kana.utf16.count))
             cursor = seg.utf16End
@@ -938,12 +939,27 @@ public enum Romanizer {
         _ segs: [JapaneseSegment], original text: String
     ) -> String? {
         guard !segs.isEmpty else { return nil }
-        let joined = joinLatin(mergingVerbatimRuns(segs, in: text).map(\.latin))
+        let joined = joinLatin(droppingSokuon(mergingVerbatimRuns(segs, in: text), in: text).map(\.latin).filter { !$0.isEmpty })
         // 刻意允许返回空串(整行只有促音「っ」这类病态行,归并后读音为空):旧路径
         // romanize(japanese:true) 对它返回 "" 而不落 ICU —— 落 ICU 会产出字面垃圾
         // "~tsu" 被展示出来。只有"读音跟原文一模一样"才算没有信息增量、交还 ICU 路径。
         guard joined != text else { return nil }
         return joined
+    }
+
+    /// 拉丁字母单词前面收尾的促音不双写它的首字母(「あっ baby」→「a baby」,不是「abbaby」),跟行尾的促音一样不出声。
+    private static func droppingSokuon(_ segs: [JapaneseSegment], in text: String) -> [JapaneseSegment] {
+        guard segs.contains(where: { $0.latin.hasSuffix("~tsu") }) else { return segs }
+        let ns = text as NSString
+        return segs.indices.map { i in
+            let seg = segs[i]
+            guard seg.latin.hasSuffix("~tsu"), i + 1 < segs.count,
+                  let next = ns.substringIfInBounds(location: segs[i + 1].utf16Start, length: segs[i + 1].utf16Length),
+                  next == segs[i + 1].latin
+            else { return seg }
+            return JapaneseSegment(utf16Start: seg.utf16Start, utf16Length: seg.utf16Length,
+                                   latin: String(seg.latin.dropLast(4)), kana: seg.kana)
+        }
     }
 
     /// 原文里本来连写、读音又是原样穿透的相邻片段,拼接成整行时不该被拆出空格。
@@ -1303,50 +1319,56 @@ public enum Romanizer {
         _ text: String, marks: [KanaAnnotation.Mark] = [], songLooksJapanese: Bool = true,
         hanRuns: HanRunReading = .latin
     ) -> [JapaneseSegment] {
-        let cf = text as CFString
+        if let line = glossedLine(text, marks: marks) {
+            return line.restoring(readSegments(line.text, marks: line.marks, songLooksJapanese: songLooksJapanese,
+                                               hanRuns: hanRuns, glossed: line.glossed))
+        }
+        return readSegments(text, marks: marks, songLooksJapanese: songLooksJapanese, hanRuns: hanRuns, glossed: [])
+    }
+
+    /// `glossed`:读音由歌词括号给的那几段,非日文歌里也不换成拼音。
+    private static func readSegments(
+        _ text: String, marks: [KanaAnnotation.Mark], songLooksJapanese: Bool, hanRuns: HanRunReading, glossed: [Range<Int>]
+    ) -> [JapaneseSegment] {
         // 整行 UTF-16 只物化一次,供 annotatedReading 的每个 token 共用(没有标注时它
         // 用不到,不白建)。
         let units: [UTF16.CodeUnit]? = marks.isEmpty ? nil : Array(text.utf16)
         var annotatedStarts = Set<Int>()
-        var out = japaneseTokenizers.withTokenizer(for: cf) { tokenizer -> [JapaneseSegment]? in
-            var out: [JapaneseSegment] = []
-            while CFStringTokenizerAdvanceToNextToken(tokenizer) != [] {
-                let r = CFStringTokenizerGetCurrentTokenRange(tokenizer)
-                let piece = CFStringCreateWithSubstring(nil, cf, r) as String? ?? ""
-                var latin = CFStringTokenizerCopyCurrentTokenAttribute(
-                    tokenizer, kCFStringTokenizerAttributeLatinTranscription) as? String ?? ""
-                if let numeral = numeralReading(piece) { latin = numeral }
-                // 歌词源自带的假名标注优先于分词器 —— 多音词该念哪个,标注说了算。
-                let annotatedKanaText = marks.isEmpty ? nil : annotatedKana(
-                    in: text, utf16Start: r.location, utf16Length: r.length, marks: marks,
-                    unitsHint: units)
-                if let kana = annotatedKanaText, let annotated = kana.applyingTransform(.toLatin, reverse: false),
-                   annotated != kana
-                {
-                    latin = annotated.trimmingCharacters(in: .whitespaces)
-                    annotatedStarts.insert(r.location)
-                }
-                let kana = piece.contains(where: KanaAnnotation.needsAnnotation)
-                    ? (annotatedKanaText.map(hiragana) ?? kanaFromLatin(latin)) : nil
-                if let fixed = particleLatin(for: piece) { latin = fixed }
-                if readsSymbolAsWord(piece, latin) { latin = piece }
-                // 日文行里夹的西里尔、泰文这些片段,分词器给的是逐字母转写,换成各自标准的写法
-                // (跟中文行里夹的同一套,见 10 章决策 49)。
-                if let family = WorldRomanization.dominantFamily(piece), family != .arabic {
-                    latin = WorldRomanization.romanize(piece, song: .other)
-                }
-                if latin.isEmpty {
-                    // 拿不到读音的(标点/拉丁词本身)原样留着 —— 但纯空白不值得占一个片段。
-                    guard !piece.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
-                    latin = piece
-                }
-                // ICU 对促音「っ」会吐出字面的 "~tsu",单片段里也要按双写辅音归并
-                // (mergeSokuon 是按片段序列做的,这里先各自留着,拼接时再交给它)。
-                out.append(JapaneseSegment(
-                    utf16Start: r.location, utf16Length: r.length, latin: latin, kana: kana))
+        var out: [JapaneseSegment] = []
+        for token in japaneseTokens(text, joining: glossed) {
+            let r = token.range
+            let piece = token.piece
+            var latin = token.latin
+            if let numeral = numeralReading(piece) { latin = numeral }
+            // 歌词源自带的假名标注优先于分词器 —— 多音词该念哪个,标注说了算。
+            let annotatedKanaText = marks.isEmpty ? nil : annotatedKana(
+                in: text, utf16Start: r.location, utf16Length: r.length, marks: marks,
+                unitsHint: units)
+            if let kana = annotatedKanaText, let annotated = kana.applyingTransform(.toLatin, reverse: false),
+               annotated != kana
+            {
+                latin = annotated.trimmingCharacters(in: .whitespaces)
+                annotatedStarts.insert(r.location)
             }
-            return out
-        } ?? []
+            let kana = piece.contains(where: KanaAnnotation.needsAnnotation)
+                ? (annotatedKanaText.map(hiragana) ?? kanaFromLatin(latin)) : nil
+            if let fixed = particleLatin(for: piece) { latin = fixed }
+            if readsSymbolAsWord(piece, latin) { latin = piece }
+            // 日文行里夹的西里尔、泰文这些片段,分词器给的是逐字母转写,换成各自标准的写法
+            // (跟中文行里夹的同一套,见 10 章决策 49)。
+            if let family = WorldRomanization.dominantFamily(piece), family != .arabic {
+                latin = WorldRomanization.romanize(piece, song: .other)
+            }
+            if latin.isEmpty {
+                // 拿不到读音的(标点/拉丁词本身)原样留着 —— 但纯空白不值得占一个片段。
+                guard !piece.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
+                latin = piece
+            }
+            // ICU 对促音「っ」会吐出字面的 "~tsu",单片段里也要按双写辅音归并
+            // (mergeSokuon 是按片段序列做的,这里先各自留着,拼接时再交给它)。
+            out.append(JapaneseSegment(
+                utf16Start: r.location, utf16Length: r.length, latin: latin, kana: kana))
+        }
         let japaneseContext = songLooksJapanese || looksJapaneseSentence(text)
         if japaneseContext {
             out = readingKanjiZeros(out, in: text, annotated: annotatedStarts)
@@ -1356,7 +1378,7 @@ public enum Romanizer {
         out = mergingNumeralCounters(out, in: text)
         out = joiningCounterReadings(out, in: text, annotated: annotatedStarts)
         guard !japaneseContext else { return out }
-        return applyCodeSwitchFallback(to: out, in: text, reading: hanRuns)
+        return applyCodeSwitchFallback(to: out, in: text, reading: hanRuns, keeping: glossed)
     }
 
     /// 分词器按整句猜语言,日文 locale 也拦不住:空白隔开的几段纯汉字常被整句猜成中文、给出拼音
@@ -1414,7 +1436,7 @@ public enum Romanizer {
         return out
     }
 
-    private static func isWhitespaceUnit(_ unit: UTF16.CodeUnit) -> Bool {
+    static func isWhitespaceUnit(_ unit: UTF16.CodeUnit) -> Bool {
         guard let scalar = Unicode.Scalar(unit) else { return false }
         return scalar.properties.isWhitespace
     }
@@ -1548,13 +1570,14 @@ public enum Romanizer {
     /// 日语词,比如"取った"的"取っ")一律不动——那正是"两侧都紧贴别的文字"的日语词根,
     /// 不该被拆开。
     private static func applyCodeSwitchFallback(
-        to segments: [JapaneseSegment], in text: String, reading: HanRunReading
+        to segments: [JapaneseSegment], in text: String, reading: HanRunReading, keeping glossed: [Range<Int>]
     ) -> [JapaneseSegment] {
         let ranges = independentHanUTF16Ranges(in: text)
         guard !ranges.isEmpty else { return segments }
         let units = Array(text.utf16)
         return segments.map { seg in
-            guard ranges.contains(where: { $0.lowerBound <= seg.utf16Start && $0.upperBound >= seg.utf16End })
+            guard ranges.contains(where: { $0.lowerBound <= seg.utf16Start && $0.upperBound >= seg.utf16End }),
+                  !glossed.contains(where: { $0.overlaps(seg.utf16Start ..< seg.utf16End) })
             else { return seg }
             guard seg.utf16End <= units.count else { return seg }
             let piece = String(utf16CodeUnits: Array(units[seg.utf16Start..<seg.utf16End]), count: seg.utf16Length)
@@ -1572,38 +1595,36 @@ public enum Romanizer {
         }
     }
 
+    /// 不带位置的整行读音:跟 `readingFromSegments(japaneseSegments(text))` 一致,后处理只有符号、「〇」两条。
     private static func japaneseReading(
-        _ text: String, marks: [KanaAnnotation.Mark] = []
+        _ original: String, marks originalMarks: [KanaAnnotation.Mark] = []
     ) -> String? {
-        let cf = text as CFString
-        let tokens = japaneseTokenizers.withTokenizer(for: cf) { tokenizer -> [String]? in
-            var tokens: [String] = []
-            while CFStringTokenizerAdvanceToNextToken(tokenizer) != [] {
-                let tokenRange = CFStringTokenizerGetCurrentTokenRange(tokenizer)
-                let piece = CFStringCreateWithSubstring(nil, cf, tokenRange) as String? ?? ""
-                if let fixed = particleLatin(for: piece) {
-                    tokens.append(fixed)
-                } else if let annotated = annotatedReading(
-                    in: text, utf16Start: tokenRange.location, utf16Length: tokenRange.length,
-                    marks: marks)
-                {
-                    tokens.append(annotated)
-                } else if let reading = CFStringTokenizerCopyCurrentTokenAttribute(
-                    tokenizer, kCFStringTokenizerAttributeLatinTranscription) as? String,
-                    !reading.isEmpty
-                {
-                    if piece.allSatisfy({ $0 == "〇" }), looksPinyin(reading) {
-                        tokens.append(Array(repeating: "rei", count: piece.count).joined(separator: " "))
-                    } else {
-                        tokens.append(readsSymbolAsWord(piece, reading) ? piece : reading)
-                    }
-                } else if !piece.trimmingCharacters(in: .whitespaces).isEmpty {
-                    // 标点/符号之类拿不到读音的,原样保留,别把它们吞掉。
-                    tokens.append(piece)
-                }
+        let glossed = glossedLine(original, marks: originalMarks)
+        let text = glossed?.text ?? original, marks = glossed?.marks ?? originalMarks
+        var tokens: [String] = []
+        for token in japaneseTokens(text, joining: glossed?.glossed ?? []) {
+            let piece = token.piece
+            if token.foreign, let last = tokens.last, last.hasSuffix("~tsu") {
+                tokens[tokens.count - 1] = String(last.dropLast(4))
             }
-            return tokens
-        } ?? []
+            if let fixed = particleLatin(for: piece) {
+                tokens.append(fixed)
+            } else if let annotated = annotatedReading(
+                in: text, utf16Start: token.range.location, utf16Length: token.range.length, marks: marks)
+            {
+                tokens.append(annotated)
+            } else if !token.latin.isEmpty {
+                if piece.allSatisfy({ $0 == "〇" }), looksPinyin(token.latin) {
+                    tokens.append(Array(repeating: "rei", count: piece.count).joined(separator: " "))
+                } else {
+                    tokens.append(readsSymbolAsWord(piece, token.latin) ? piece : token.latin)
+                }
+            } else if !piece.trimmingCharacters(in: .whitespaces).isEmpty {
+                // 标点/符号之类拿不到读音的,原样保留,别把它们吞掉。
+                tokens.append(piece)
+            }
+        }
+        tokens.removeAll(where: \.isEmpty)
         guard !tokens.isEmpty else { return nil }
         return joinLatin(tokens)
     }

@@ -121,13 +121,18 @@ public enum LyricsRomanization {
         guard attachingPunctuationByLine(fresh) != storedAttached else { return nil }
         let stored = taggedLines(storedAttached)
         guard !stored.isEmpty else { return nil }
+        // 日英混排的行、括号写着唱法的行读法换过,早先生成的那份在这些行上本来就对不上,不拿来判(见 10 章决策 120);
+        // 别的行不到 3 行、判不准时才全算。
+        let bodies = taggedLines(lyrics)
+        let steady = stored.filter { tags, _ in !(bodies[tags].map(Romanizer.readsInPieces) ?? false) }
+        let judged = steady.count >= 3 ? steady : stored
         func same(_ lrc: String?) -> Int {
             guard let lrc else { return 0 }
             let current = taggedLines(attachingPunctuationByLine(lrc))
-            return stored.filter { current[$0.key] == $0.value }.count
+            return judged.filter { current[$0.key] == $0.value }.count
         }
         let matched = max(same(fresh), kanaDonor.isEmpty ? 0 : same(romanizeLRC(lyrics)))
-        return matched * 5 >= stored.count * 4 ? fresh : nil
+        return matched * 5 >= judged.count * 4 ? fresh : nil
     }
 
     /// `roma` 的行有八成以上落在「拉丁字母夹形近字母」的歌词行上(`Romanizer.isLatinWithLookalikes`):那是只把形近字母换回

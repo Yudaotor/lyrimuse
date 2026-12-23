@@ -107,7 +107,7 @@ public enum UserReading {
         let units = Array(line.utf16)
         var out: [KanaAnnotation.Mark] = []
         for seg in segments {
-            guard let kana = seg.kana, seg.utf16End <= units.count else { continue }
+            guard let kana = seg.kana, !kana.isEmpty, seg.utf16End <= units.count else { continue }
             let piece = String(utf16CodeUnits: Array(units[seg.utf16Start ..< seg.utf16End]), count: seg.utf16Length)
             guard let span = furiganaSpan(piece, reading: kana) else { continue }
             out.append(KanaAnnotation.Mark(utf16Start: seg.utf16Start + span.head,
@@ -179,7 +179,8 @@ public enum UserReading {
 
     /// 改过振假名的一行按新读音算的罗马音(跟播放时现算同一个函数)。
     public static func romaji(_ line: String, marks: [KanaAnnotation.Mark]) -> String? {
-        Romanizer.lineReading(line, songLooksJapanese: true, songScript: .japanese,
+        let marks = marks.map { $0.writtenByUser() }
+        return Romanizer.lineReading(line, songLooksJapanese: true, songScript: .japanese,
                               segments: Romanizer.japaneseSegments(line, marks: marks, songLooksJapanese: true),
                               japaneseLine: true)
     }

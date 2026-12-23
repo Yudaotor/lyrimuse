@@ -38,12 +38,19 @@ public struct KanaAnnotation {
         public let utf16Start: Int
         public let utf16Length: Int
         public let reading: String
+        /// 用户手改的读音:比歌词括号里写的唱法(`Romanizer.glossedLine`)优先;源标注、借来的标注排在括号后面。
+        public let fromUser: Bool
         public var utf16End: Int { utf16Start + utf16Length }
 
-        public init(utf16Start: Int, utf16Length: Int, reading: String) {
+        public init(utf16Start: Int, utf16Length: Int, reading: String, fromUser: Bool = false) {
             self.utf16Start = utf16Start
             self.utf16Length = utf16Length
             self.reading = reading
+            self.fromUser = fromUser
+        }
+
+        public func writtenByUser() -> Mark {
+            Mark(utf16Start: utf16Start, utf16Length: utf16Length, reading: reading, fromUser: true)
         }
     }
 
@@ -74,7 +81,7 @@ public struct KanaAnnotation {
     public static func parse(lrc: String, donor: String, user: String) -> KanaAnnotation? {
         let base = parse(lrc: lrc, donor: donor)
         guard !user.isEmpty, let mine = parse(lrc: user) else { return base }
-        return KanaAnnotation(byLine: (base?.byLine ?? [:]).merging(mine.byLine) { _, new in new })
+        return KanaAnnotation(byLine: (base?.byLine ?? [:]).merging(mine.byLine.mapValues { $0.map { $0.writtenByUser() } }) { _, new in new })
     }
 
     /// 这一份里明确标了的行(不含推开学到的)。
@@ -236,7 +243,7 @@ public struct KanaAnnotation {
                     .sorted { $0.utf16Start < $1.utf16Start }
                 guard inside.reduce(0, { $0 + $1.utf16Length }) == run.end - run.start else { continue }
                 let relative = inside.map {
-                    Mark(utf16Start: $0.utf16Start - run.start, utf16Length: $0.utf16Length, reading: $0.reading)
+                    Mark(utf16Start: $0.utf16Start - run.start, utf16Length: $0.utf16Length, reading: $0.reading, fromUser: $0.fromUser)
                 }
                 for key in learnedKeys(run) {
                     if let prev = seen[key], prev != relative {
@@ -257,7 +264,7 @@ public struct KanaAnnotation {
         for run in Self.runs(in: line) {
             guard let relative = Self.learnedKeys(run).lazy.compactMap({ self.learned[$0] }).first else { continue }
             out += relative.map {
-                Mark(utf16Start: run.start + $0.utf16Start, utf16Length: $0.utf16Length, reading: $0.reading)
+                Mark(utf16Start: run.start + $0.utf16Start, utf16Length: $0.utf16Length, reading: $0.reading, fromUser: $0.fromUser)
             }
         }
         return out
