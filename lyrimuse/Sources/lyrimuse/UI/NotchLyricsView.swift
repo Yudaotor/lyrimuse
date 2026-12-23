@@ -55,6 +55,8 @@ struct NotchLyricsView: View {
     /// 真正画出来的那一条。跟 `hoveredQuickAction` 分开存是为了那 260ms 的首次延迟(扫过一排键时
     /// 不该一路闪气泡);存整个 hint 而不只是文案,是因为气泡要**定位到那颗键**,文案和落点必须同源。
     @State var shownQuickActionTooltip: QuickActionHint?
+    /// 就地编辑那句说明刚收掉、还在淡出:头部那层等它淡完再回到歌词下面(`trackEditHintFade`)。
+    @State private var editHintLingers = false
     /// 「打开菜单栏面板」底下的测量点:点了按键在屏幕上的位置开面板(05 章决策 167)。头部那排和空闲卡片那排不同时画,共用这一个。
     @State var quickMenuBarPanelProbe = NotchViewProbe()
 
@@ -394,8 +396,9 @@ struct NotchLyricsView: View {
                     .frame(width: controller.expandedCardWidth, height: headerHeight, alignment: .top)
                     .padding(.top, top)
                     .modifier(NotchCardLayerActive(active: expanded, staggered: staggered))
-                    // 就地编辑那句说明折成几行时往下伸到歌词上,头部要在歌词上面,不然后几行被歌词压着读不出来。
-                    .zIndex(controller.quickEditHintWraps ? 1 : 0)
+                    .zIndex(NotchQuickEdit.headerAboveLyrics(hintShowing: showsEditHint || editHintLingers,
+                                                             hintWraps: controller.quickEditHintWraps) ? 1 : 0)
+                    .task(id: showsEditHint) { await trackEditHintFade() }
             }
             // 用户关掉「显示歌词」时稳态没有歌词行——但展开时哪怕关着也要照常画,见 showsLyricRow
             // 的注释(回归护栏:漏了展开这一档的表现是"展开后有下一句预览、却看不到正在播放的当前行")。
@@ -430,6 +433,25 @@ struct NotchLyricsView: View {
                          + (showsList ? controller.expandedLyricListHeight : controller.lyricRowHeight))
                 .modifier(NotchCardLayerActive(active: expanded, staggered: staggered))
         }
+    }
+
+    /// 进入就地编辑那句说明此刻画着。
+    private var showsEditHint: Bool {
+        controller.quickEditing && shownQuickActionTooltip?.key == NotchQuickActionsTip.anchorKey
+    }
+
+    /// 说明收掉(或退出编辑)时气泡还要淡出一小会儿,这期间头部仍留在歌词上面;换成某颗键的名字时气泡当场换位置,不用等。
+    private func trackEditHintFade() async {
+        if showsEditHint {
+            editHintLingers = true
+            return
+        }
+        guard editHintLingers else { return }
+        if shownQuickActionTooltip.map({ $0.key == NotchQuickActionsTip.anchorKey }) ?? true {
+            try? await Task.sleep(for: .seconds(QuickActionTooltipOverlay.fadeSeconds))
+            if Task.isCancelled { return }
+        }
+        editHintLingers = false
     }
 
     /// 灵动岛里几乎所有前景元素的颜色,见 NotchPlayback.accent。除了封面缩略图的描边(刻意的,见 artworkThumbnail 注释:磨砂玻璃

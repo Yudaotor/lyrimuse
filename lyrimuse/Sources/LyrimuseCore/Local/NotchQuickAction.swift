@@ -404,6 +404,12 @@ public enum NotchQuickEdit {
     public static let leaveExitSeconds: Double = 1.5
     /// 进入编辑时那句说明停多久。
     public static let hintSeconds: Double = 3
+    /// 放歌时头部那层要不要画在歌词上面:进入编辑那句说明露着时要,不然往下伸到歌词上的那一截被歌词压着读不出来;折了行的语言
+    /// 整段编辑都要。别的时候保持歌词在上面。见 05 章决策 215。
+    public static func headerAboveLyrics(hintShowing: Bool, hintWraps: Bool) -> Bool {
+        hintShowing || hintWraps
+    }
+
     /// 编辑模式里两行都画:第二行空着也画出空格,好往里拖、往里放。
     public static let rowCount = NotchQuickSlots.rowCount
 

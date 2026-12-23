@@ -11,6 +11,7 @@ private typealias I = NotchQuickIdle
 
 func runNotchQuickEditTests() {
     checkQuickEditHint()
+    checkQuickEditNames()
     let all: (NotchQuickAction) -> Bool = { _ in true }
 
     // ---- 编辑时画什么 ----
@@ -479,10 +480,59 @@ private func checkQuickEditHint() {
     expectEqual([sourceHas(controller, "geo.notchHeight + NotchExpandedMetrics.quickEditMaxHeight,"),
                  sourceHas(chrome, "quickEditHintHeight: quickEditHintHeight)"),
                  sourceHas(sourceBody("var quickEditHintHeight: CGFloat {", in: chrome), "guard quickEditing else { return 0 }"),
-                 sourceHas(sourceBody("var idleExpandedPanel: some View {", in: expandedView), "edge: .top, rowEdge: .bottom))"),
+                 sourceHas(sourceBody("var idleExpandedPanel: some View {", in: expandedView), "rowEdge: .bottom))"),
                  sourceHas(expandedView, "let text = NotchQuickEditHint.text"),
                  sourceHas(actions, "let lines = NotchHintBubble.lines(shown.text, maxWidth: proxy.size.width)"),
                  sourceHas(actions, "NotchHintBubble.lines(text, maxWidth: contentWidth).count"),
-                 sourceHas(ui("NotchLyricsView.swift"), ".zIndex(controller.quickEditHintWraps ? 1 : 0)")],
+                 sourceHas(ui("NotchLyricsView.swift"), "hintWraps: controller.quickEditHintWraps) ? 1 : 0)")],
                 Array(repeating: true, count: 8), "编辑说明(契约): 留高和画气泡用同一份文字、同一份折法;空闲卡片上那句在按钮行下面;折了行的盖在歌词上;窗口高度算进去")
+}
+
+/// 就地编辑时的层次和键名位置:放歌时那句说明露着才盖到歌词上;空闲卡片上键名放在键下面,不伸进刘海。见 05 章决策 215。
+private func checkQuickEditNames() {
+    print("\n== 就地编辑:说明盖在歌词上,空闲卡片的键名不被刘海挡 ==")
+    let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    func ui(_ name: String) -> String {
+        (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/UI/" + name), encoding: .utf8)) ?? ""
+    }
+    func above(_ showing: Bool, _ wraps: Bool) -> Bool { NotchQuickEdit.headerAboveLyrics(hintShowing: showing, hintWraps: wraps) }
+    expectEqual([above(true, false), above(false, false), above(false, true), above(true, true)], [true, false, true, true],
+                "编辑层次: 一行的说明露着时盖在歌词上、收掉就还原,折了行的整段编辑都盖着")
+
+    let bubble = NotchHintBubble.self, metrics = NotchExpandedMetrics.self
+    let top = metrics.trackInfoTopSpacing
+    // 两行键顶着面板上沿,第一行往上弹的话,气泡里的字有这么高伸到刘海下沿以上(跟刘海多高无关)。
+    expectEqual(bubble.gap + bubble.height(lineCount: 1) - bubble.verticalPadding - top, 10, "编辑键名: 第一行往上弹,字伸进刘海 10pt")
+
+    // 往下弹:每种语言、每颗键的名字,第二行键下面那一条都放得下,不伸出卡片。内容区 179 那么窄时一格都画不出,只有「+」和左边另画的两颗。
+    let zh = "拖动可调换位置，点按别处完成"
+    let nameKeys = sourceBody("var displayName: String", in: ui("NotchQuickActionsEditor.swift"))
+        .components(separatedBy: "L10n.t(\"").dropFirst().compactMap { $0.components(separatedBy: "\"").first } + ["添加按钮", "格子已满", "继续播放"]
+    let narrowKeys = ["添加按钮", "格子已满", "继续播放", "打开菜单栏面板"]
+    expectEqual(nameKeys.count >= NotchQuickAction.allCases.count + 3, true, "编辑键名: 读到每颗键的名字")
+    var outside: [String] = []
+    for pack in UILanguage.packs {
+        let table = NSDictionary(contentsOf: sources.appendingPathComponent("lyrimuse/Resources/\(pack).lproj/Localizable.strings"))
+        for width: CGFloat in [450, 223, 179] {
+            func height(_ key: String) -> CGFloat {
+                bubble.height(lineCount: bubble.lines(table?[key] as? String ?? key, maxWidth: width).count)
+            }
+            let room = metrics.quickEditHintStrip(height(zh)) + metrics.idlePanelBottomSpacing
+            outside += (width < 223 ? narrowKeys : nameKeys).filter { bubble.gap + height($0) > room }.map { "\(pack) \(Int(width)) \($0)" }
+        }
+    }
+    expectEqual(outside, [], "编辑键名: 往下弹都在卡片里")
+    let narrow = NotchQuickIdle.layout(contentWidth: 179, showsLastTrack: true, slots: .default)
+    expectEqual([narrow.visibleSlots, narrow.lead.count], [0, 2], "编辑键名: 内容区 179 时画不出格子")
+
+    let view = ui("NotchLyricsView.swift"), expandedView = ui("NotchLyricsView+Expanded.swift"), grid = ui("NotchQuickEdit.swift")
+    let panel = sourceBody("var idleExpandedPanel: some View {", in: expandedView)
+    expectEqual([sourceHas(view, ".zIndex(NotchQuickEdit.headerAboveLyrics(hintShowing: showsEditHint || editHintLingers,"),
+                 sourceHas(sourceBody("private var showsEditHint: Bool {", in: view), "controller.quickEditing && shownQuickActionTooltip?.key == NotchQuickActionsTip.anchorKey"),
+                 sourceHas(sourceBody("private func trackEditHintFade() async {", in: view), "QuickActionTooltipOverlay.fadeSeconds"),
+                 sourceHas(panel, "edge: controller.quickEditing ? .bottom : .top, rowEdge: .bottom))"),
+                 sourceHas(grid, "NotchDebugHover.hintKeys) { setHovered($0 == hintKey(cell),"),
+                 sourceHas(sourceBody("private static func fillOpacity(_ hint: QuickActionHint) -> Double {", in: ui("NotchQuickActions.swift")),
+                           "hint.key == NotchQuickActionsTip.anchorKey && hint.text == NotchQuickEditHint.text ? 0.92 : 0.78")],
+                Array(repeating: true, count: 6), "编辑层次与键名(契约): 说明露着才提头部、淡完再放回,底比键名的实;空闲卡片编辑时键名往下弹;深链能指到编辑格")
 }

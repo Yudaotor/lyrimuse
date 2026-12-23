@@ -105,18 +105,22 @@ struct NotchQuickEditGrid: View {
         .background(NotchQuickEditMarker(kind: .add))
         // 「+」跟着画出来的格数挪:开着的「+」列表跟过去。报布局算好的位置,别让控制器回头读标记视图:这时它还没挪。
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midX } action: { controller.quickAddAnchorMoved(midX: $0) }
-        .onHover { inside in
-            if inside {
-                hovered = QuickActionHint(key: Self.addKey, text: label)
-            } else if hovered?.key == Self.addKey {
-                hovered = nil
-            }
-        }
+        .onHover { setHovered($0, key: Self.addKey, text: label) }
+        .onReceive(NotchDebugHover.hintKeys) { setHovered($0 == Self.addKey, key: Self.addKey, text: label) }
         .anchorPreference(key: QuickActionAnchorKey.self, value: .bounds) { [Self.addKey: $0] }
         .accessibilityLabel(label)
     }
 
     private func hintKey(_ cell: NotchQuickEdit.Cell) -> String { "quickEdit.\(cell.text)" }
+
+    /// 指针进出一格(或「+」)。离开时只在记着的还是自己时才清,理由同 `quickActionButton`;空格没有名字(`text` 为 nil),不弹。
+    private func setHovered(_ inside: Bool, key: String, text: String?) {
+        if inside, let text {
+            hovered = QuickActionHint(key: key, text: text)
+        } else if hovered?.key == key {
+            hovered = nil
+        }
+    }
 
     /// `shown` 为假的只会是空格:虚线框不画、不接指针(伸到头部文字上的那几格,点下去算点在别处)。
     private func editCell(_ cell: NotchQuickEdit.Cell, action: NotchQuickAction?, shown: Bool, motion: Animation?) -> some View {
@@ -136,14 +140,8 @@ struct NotchQuickEditGrid: View {
         .zIndex(dragged ? 1 : 0)
         .contentShape(Rectangle())
         .gesture(dragGesture(cell), including: action == nil ? .subviews : .all)
-        .onHover { inside in
-            let key = hintKey(cell)
-            if inside, let action {
-                hovered = QuickActionHint(key: key, text: action.displayName)
-            } else if hovered?.key == key {
-                hovered = nil
-            }
-        }
+        .onHover { setHovered($0, key: hintKey(cell), text: action?.displayName) }
+        .onReceive(NotchDebugHover.hintKeys) { setHovered($0 == hintKey(cell), key: hintKey(cell), text: action?.displayName) }
         .anchorPreference(key: QuickActionAnchorKey.self, value: .bounds) { [hintKey(cell): $0] }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(action?.displayName ?? L10n.t("空格子"))

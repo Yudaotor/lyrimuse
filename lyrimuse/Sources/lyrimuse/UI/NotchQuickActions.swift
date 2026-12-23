@@ -96,9 +96,9 @@ enum NotchDebugHover {
 /// 小黄框永远不会来(悬浮歌词那排图标同理,那边窗口点击穿透、连 hover 都收不到)。所以这里自绘,也别留 `.help()`:哪天 App 恰好
 /// 在前台,系统气泡会跟自绘的这个一起弹两个。
 ///
-/// **落点对准那颗键**:头部那排往**下**弹(下面是歌词行)、空闲面板那排往**上**弹(它贴着卡片底,
+/// **落点对准那颗键**:头部那排往**下**弹(下面是歌词行)、空闲面板那排平时往**上**弹(它贴着卡片底,
 /// `idlePanelBottomSpacing` 只剩 10pt,往下会被窗口硬裁 —— 窗口恒按 `cardHeight` 开,放不进就是裁掉,
-/// 不会自己长高)。气泡**不能**钉在按钮排**左侧**固定位置:指到最右那颗 ✕ 时
+/// 不会自己长高),就地编辑时卡片下面多留了一条,也往下弹。气泡**不能**钉在按钮排**左侧**固定位置:指到最右那颗 ✕ 时
 /// 气泡出现在最左边、跟高亮的键隔着四个图标,"这句话说的是哪颗"当场断掉。
 ///
 /// 位置怎么来的:每颗键用 `anchorPreference` 把自己的 bounds 报上来(见 `quickActionButton`),这里
@@ -134,6 +134,8 @@ struct QuickActionTooltipOverlay: ViewModifier {
     /// `NSInitialToolTipDelay` 注册成了 150(系统默认 1～1.5s "太长,容易被误以为悬浮提示没工作"),
     /// 自绘的这份要是另取一个数,同一个 App 里就有两种悬浮提示、两种手感。
     private static let initialDelayMs = 150
+    /// 气泡淡入淡出多久。
+    static let fadeSeconds: Double = 0.12
 
     func body(content: Content) -> some View {
         content
@@ -145,7 +147,7 @@ struct QuickActionTooltipOverlay: ViewModifier {
                         let size = bubbleSize == .zero ? NotchHintBubble.estimatedSize(lines) : bubbleSize
                         let half = size.width / 2
                         let side = shown.key == NotchQuickActionsTip.anchorKey ? rowEdge ?? edge : edge
-                        bubble(lines)
+                        bubble(lines, fill: Self.fillOpacity(shown))
                             // 量自己多宽多高,回填给上面收敛用。走 preference 而不是
                             // `onAppear`:preference 是布局的产物,不靠视图生命周期的回调
                             // (同 `SettingsPopoverShell` 量浮层高度那份)。
@@ -169,7 +171,7 @@ struct QuickActionTooltipOverlay: ViewModifier {
                 .onPreferenceChange(QuickActionBubbleSizeKey.self) { bubbleSize = $0 }
                 .allowsHitTesting(false)
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: shown)
+            .animation(reduceMotion ? nil : .easeOut(duration: Self.fadeSeconds), value: shown)
             .task(id: hovered) {
                 guard let hovered else {
                     shown = nil
@@ -186,9 +188,15 @@ struct QuickActionTooltipOverlay: ViewModifier {
             .onDisappear { shown = nil }
     }
 
+    /// 气泡底有多实。它的活儿是盖住,不是透:卡片底可以是封面模糊(亮封面时那块底是浅的),0.62 时底下的字会透出来。
+    /// 就地编辑那句说明整条压在歌词上,唱过的字全亮,要再实一档。
+    private static func fillOpacity(_ hint: QuickActionHint) -> Double {
+        hint.key == NotchQuickActionsTip.anchorKey && hint.text == NotchQuickEditHint.text ? 0.92 : 0.78
+    }
+
     /// 气泡本体。字形 11pt medium、`tint` **全亮** —— 它是"要读的那句话",不该比旁边 0.75 的图标还淡
     /// (次要 ≠ 该看不清)。
-    private func bubble(_ lines: [String]) -> some View {
+    private func bubble(_ lines: [String], fill: Double) -> some View {
         Text(lines.joined(separator: "\n"))
             .font(.system(size: NotchHintBubble.fontSize, weight: .medium))
             .foregroundStyle(bubbleTextColor)
@@ -198,9 +206,7 @@ struct QuickActionTooltipOverlay: ViewModifier {
             .padding(.vertical, NotchHintBubble.verticalPadding)
             .background(
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    // 0.78 而不是更轻的一档:卡片底可以是**封面模糊**(亮封面时那块底是浅的),
-                    // 离线渲染过 0.62 那版 —— 底下的字会从气泡里透出来。它的活儿是盖住,不是透。
-                    .fill(Color.black.opacity(0.78))
+                    .fill(Color.black.opacity(fill))
                     .overlay(
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .strokeBorder(tint.opacity(0.14))

@@ -535,12 +535,13 @@ extension NotchLyricsView {
             NotchIdleLastTrackInfo(tint: accentOrWhite)
             idleQuickActions
         }
-        // 同一份提示,但**往上**弹:这块面板贴着卡片底(下面只剩 idlePanelBottomSpacing 那 10pt),
-        // 气泡往下会被窗口硬裁;往上是顶行,空闲态那儿只有一枚 App 图标,盖一下无妨。
-        // 对着整排的那句(就地编辑的说明)例外,放在按钮行下面 `idlePanelHeight` 给它留的那一条里:它长,往上弹会伸到刘海下面。
+        // 同一份提示,但平时**往上**弹:这块面板贴着卡片底(下面只剩 idlePanelBottomSpacing 那 10pt),
+        // 气泡往下会被窗口硬裁。就地编辑时按钮行下面有 `idlePanelHeight` 留的那一条,键名和那句说明都往下弹,
+        // 往上会伸到刘海下面。
         .modifier(QuickActionTooltipOverlay(hovered: hoveredQuickAction,
                                             shown: $shownQuickActionTooltip,
-                                            tint: accentOrWhite, edge: .top, rowEdge: .bottom))
+                                            tint: accentOrWhite,
+                                            edge: controller.quickEditing ? .bottom : .top, rowEdge: .bottom))
         .padding(.horizontal, NotchMetrics.expandedContentInset)
         .padding(.top, NotchExpandedMetrics.trackInfoTopSpacing)
     }

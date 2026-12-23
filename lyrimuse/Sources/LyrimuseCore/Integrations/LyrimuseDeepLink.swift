@@ -966,7 +966,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 结束上面那条模拟,当作指针离开卡片(`debug/notch-hover?off=1`)。
         case notchHoverOff
         /// 当作指针停在灵动岛快捷操作的这颗键上、弹它的悬停说明(`debug/notch-hint?key=gearshape.fill`,`key` 同
-        /// `quickActionButton` 认键用的名字);不带 `key` = 收起。
+        /// `quickActionButton` 认键用的名字;就地编辑时是 `quickEdit.<格>`,「+」是 `quickEdit.add`);不带 `key` = 收起。
         case notchHint(key: String?)
         /// 把设置页「逐字歌词格式」那一行摆到换格式的某一步,不真换、不碰歌词文件:
         /// `debug/word-format-switch?state=backup|waiting|converting|finished|queued|idle&format=qrc&done=3214&total=17564`
