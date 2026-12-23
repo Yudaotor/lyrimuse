@@ -54,8 +54,7 @@ struct SoftwareUpdatePage: View {
     private var statusCard: some View {
         SettingsCard(cornerRadius: 18) {
             HStack(alignment: .center, spacing: 14) {
-                LyrimuseAppIconImage()
-                    .frame(width: 52, height: 52)
+                LyrimuseFestivalAppIcon(side: 52)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(headline)
                         .font(.system(size: 15, weight: .semibold))

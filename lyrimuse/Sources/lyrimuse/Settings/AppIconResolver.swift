@@ -143,19 +143,19 @@ enum AppIconResolver {
         }
     }
 
-    /// 把一张图预先画成 16～512 像素的一组位图(点尺寸都是 `size`),显示时按实际像素挑最接近的那张。
+    /// 把一张图预先画成 `pixels` 那几档像素的一组位图(默认 16～512,点尺寸都是 `size`),显示时按实际像素挑最接近的那张。
     ///
     /// 不用按需绘制的 `NSImage(size:flipped:drawingHandler:)`:SwiftUI 只按布局尺寸把它画一次(24pt 画成 48×48
     /// 像素),`scaleEffect` 放大的是这张小图,Discord 预览里放大 1.22 倍的播放器角标就糊了。也不直接用随包那张
     /// PNG:缩到几十像素满是锯齿。最大 512 像素,够画到 256pt;这些图标最大画到 64pt,Discord 预览放大 1.22 倍、
     /// 2x 屏上约 156 像素。随包的 PNG 因此最多 256 见方,再大用不上、只占安装包体积(见 15 章决策 169)。
     /// 画布用 Display P3:广色域的图(系统给的 App 图标就是)画进 sRGB 会发灰。
-    nonisolated static func prerendered(size: NSSize, draw: (CGRect) -> Void) -> NSImage {
+    nonisolated static func prerendered(size: NSSize, pixels: [Int] = [16, 32, 64, 128, 256, 512], draw: (CGRect) -> Void) -> NSImage {
         let image = NSImage(size: size)
         let longest = max(size.width, size.height)
         guard longest > 0, let space = CGColorSpace(name: CGColorSpace.displayP3) else { return image }
-        for pixels in [16, 32, 64, 128, 256, 512] {
-            let scale = CGFloat(pixels) / longest
+        for side in pixels {
+            let scale = CGFloat(side) / longest
             guard let context = CGContext(
                 data: nil, width: max(1, Int((size.width * scale).rounded())),
                 height: max(1, Int((size.height * scale).rounded())), bitsPerComponent: 8, bytesPerRow: 0,
@@ -439,7 +439,8 @@ private struct LoadedIcon<Value>: @unchecked Sendable {
     let image: Value
 }
 
-/// Lyrimuse 自己的图标,已经 `.resizable()`,外面照旧加 frame。读好之前那一格空着。
+/// Lyrimuse 自己的图标,已经 `.resizable()`,外面照旧加 frame。读好之前那一格空着。节日里也是这张;
+/// 要跟着节日换的用 `LyrimuseFestivalAppIcon`。
 struct LyrimuseAppIconImage: View {
     @ObservedObject private var cache = AppIconCache.shared
 

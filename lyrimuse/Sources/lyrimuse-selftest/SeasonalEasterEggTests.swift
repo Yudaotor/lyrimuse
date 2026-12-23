@@ -482,9 +482,9 @@ func runSeasonalEasterEggTests() {
         let egg = code("Settings/FestivalEasterEgg.swift")
         let sidebarDecor = code("Settings/FestivalSidebarDecor.swift")
         expectEqual(sidebarDecor.isEmpty, false, "节日彩蛋: 读得到 FestivalSidebarDecor.swift")
-        let accessories = code("Settings/FestivalIconAccessories.swift")
-        expectEqual([egg.isEmpty, accessories.isEmpty], [false, false], "节日彩蛋: 读得到 FestivalEasterEgg.swift 与 FestivalIconAccessories.swift")
-        expectEqual((egg + accessories + sidebarDecor).contains("TimelineView("), false, "节日彩蛋: 不许用 TimelineView 逐帧驱动粒子")
+        let drawings = code("Settings/FestivalDrawings.swift")
+        expectEqual([egg.isEmpty, drawings.isEmpty], [false, false], "节日彩蛋: 读得到 FestivalEasterEgg.swift 与 FestivalDrawings.swift")
+        expectEqual((egg + drawings + sidebarDecor).contains("TimelineView("), false, "节日彩蛋: 不许用 TimelineView 逐帧驱动粒子")
         expectEqual(sourceCount(egg, "CAEmitterLayer()"), 6,
                     "节日彩蛋: 背景飘落、撒下来 / 飘上去的那一阵、烟花、蝙蝠群、满月散开、四角音符都交给粒子发射器")
         expectEqual(sourceHas(sourceBody("struct SettingsPageBackdrop", in: egg),
@@ -548,9 +548,9 @@ func runSeasonalEasterEggTests() {
         let fire = sourceBody("private func fireFestivalBurst(", in: settings)
         expectEqual([sourceHas(fire, "festivalBursts &+= 1"),
                      sourceHas(fire, "guard SeasonalEasterEgg.burstSpinsIcon(festival: festival, reduceMotion: reduceMotion) else { return }"),
-                     sourceHas(settings, "if let festival { FestivalIconAccessory(festival: festival) }\n}\n.rotationEffect(.degrees(Double(iconTurns) * 360))"),
+                     sourceHas(settings, "LyrimuseFestivalAppIcon(side: 96, originalShadow: true)\n.rotationEffect(.degrees(Double(iconTurns) * 360))\n.onTapGesture {"),
                      sourceHas(settings, "if festival != nil { fireFestivalBurst(forceGolden: forceGolden) }")],
-                    [true, true, true, true], "愚人节彩蛋: 连点和调试深链走同一个入口,图标连同配件转一圈只看 burstSpinsIcon")
+                    [true, true, true, true], "愚人节彩蛋: 连点和调试深链走同一个入口,图标转一圈只看 burstSpinsIcon")
         expectEqual([sourceHas(fire, "let golden = forceGolden || SeasonalEasterEgg.isGoldenBurst()\nfestivalGolden = golden\nfestivalBursts &+= 1"),
                      sourceHas(settings, "FestivalBurstOverlay(festival: festival, trigger: festivalBursts, golden: festivalGolden).id(festival)")],
                     [true, true], "金色版彩蛋: 只在关于页那一阵里掷骰,骰子先定再加一阵(两个一起交给 FestivalBurstOverlay)")
@@ -580,16 +580,6 @@ func runSeasonalEasterEggTests() {
         expectEqual(sourceHas(sourceBody("var fits: Bool", in: sidebarDecor),
                               "SeasonalEasterEgg.sidebarDecorationFits(lastRowBottom: Double(lastRowBottom), decorationTop: Double(footerTop),"),
                     true, "节日彩蛋: 放不放得下走 Core 判据")
-        expectEqual(sourceHas(settings, "if let festival { FestivalIconAccessory(festival: festival) }"), true,
-                    "节日彩蛋: 关于页图标按节日戴 / 挂配件")
-        expectEqual(sourceHas(sourceBody("struct FestivalIconAccessory", in: accessories),
-                              "case .christmas: ChristmasHatOnIcon()\ncase .springFestival: LanternOnIcon()\ncase .newYear: PartyHatOnIcon()\ncase .valentine: HeartOnIcon()\ncase .halloween: WitchHatOnIcon()\ncase .aprilFools: JesterHatOnIcon()\ncase .midAutumn: RabbitEarsOnIcon()\ncase .worldMusicDay: HeadphonesOnIcon()"),
-                    true, "节日彩蛋: 圣诞戴帽、春节挂灯笼、元旦戴派对帽、情人节贴一颗心、万圣节戴巫师帽、愚人节戴小丑帽、中秋长兔耳、世界音乐日戴耳机")
-        expectEqual(["struct FestivalIconAccessory", "struct ChristmasHatOnIcon", "struct LanternOnIcon", "struct PartyHatOnIcon",
-                     "struct HeartOnIcon", "struct WitchHatOnIcon", "struct JesterHatOnIcon", "struct RabbitEarsOnIcon",
-                     "struct HeadphonesOnIcon"]
-                        .filter { !sourceHas(sourceBody($0, in: accessories), ".allowsHitTesting(false)") }, [],
-                    "节日彩蛋: 盖在图标上的配件层都不吃点击,连点图标才点得到")
     }
 }
 

@@ -431,12 +431,12 @@ extension NotchLyricsView {
 
     /// 没有曲目时左耳里的 App 图标。
     ///
-    /// 图标是 bundle 里的 AppIcon.icns(`NotchOwnAppIcon` 在后台读,读好之前这一格空着),但**不**直接
+    /// 图标是 bundle 里的 AppIcon.icns(节日里是跟程序坞同一张节日图;`NotchOwnAppIcon` 在后台读,读好之前这一格空着),但**不**直接
     /// `Image(nsImage:).resizable()` 缩 —— 那样 1024px 那档位图会被
     /// SwiftUI 一步线性采样到 ~52px,圆角和音符边缘全是台阶("很有锯齿感")。现在按「pt 边长 × 显示倍率」预先光栅化
     /// 一次(`NotchIdleAppIcon.rasterize`,高质量重采样、按像素边长缓存),`Image(decorative:scale:)` 逐像素
     /// 贴上去,运行期零缩放。不裁圆角、不描边、不投影 —— 它自己就是一枚带圆角方块的 macOS 图标,再套
-    /// 一层 `artworkThumbnail` 那圈处理会把它的形状裁掉一截。
+    /// 一层 `artworkThumbnail` 那圈处理会把它的形状裁掉一截。节日图的帽子会伸到这一格外面,同样不许裁。
     ///
     /// 只是一个"我在这儿"的标记,不接点击:没有曲目时点它能做的事(打开歌词窗口 / 设置)在
     /// hover 展开卡和菜单栏里都有,这里再接一遍是重复目标;读屏也不念(装饰元素)。

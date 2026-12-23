@@ -1144,12 +1144,11 @@ func runMainThreadIOTests() {
         print("\n== 主线程 I/O:灵动岛自家图标在后台读(05 章决策 154) ==")
         let icon = app("UI/NotchIdleAppIcon.swift")
         let own = sourceBody("final class NotchOwnAppIcon: ObservableObject {", in: icon)
-        expectEqual(sourceHas(own, "read.start(priority: .userInitiated, read: {\nAppIconResolver.bundledOwnIcon().flatMap { NotchIdleAppIcon.rasterize($0, pixelSide: pixelSide) }")
-                        && sourceHas(own, "if let image { self?.bitmaps[pixelSide] = image }"), true,
+        expectEqual(sourceHas(own, "read.start(priority: .userInitiated, read: {\nif let artwork { return NotchIdleAppIcon.rasterize(artwork, pixelSide: key.pixelSide) }\nreturn AppIconResolver.bundledOwnIcon().flatMap { NotchIdleAppIcon.rasterize($0, pixelSide: key.pixelSide) }\n}) { [weak self] image in\nself?.finish(key, image)\n}"), true,
                     "灵动岛自家图标(契约): 包里的图标在后台读、光栅化,回主线程才放进缓存")
-        expectEqual(sourceHas(sourceBody("func bitmap(pixelSide: Int) -> CGImage? {", in: own),
-                              "if let hit = bitmaps[pixelSide] { return hit }\nguard pixelSide > 0, reads[pixelSide] == nil else { return nil }"), true,
-                    "灵动岛自家图标(契约): 每个像素边长只派一次后台读,读不出来不反复派")
+        expectEqual(sourceHas(sourceBody("private func load(_ key: Key, artwork: FestivalArtwork?) {", in: own),
+                              "guard key.pixelSide > 0, reads[key] == nil else { return }"), true,
+                    "灵动岛自家图标(契约): 每份位图只派一次后台读,读不出来不反复派")
         expectEqual(sourceHas(sourceBody("nonisolated static func bundledOwnIcon() -> NSImage? {", in: app("Settings/AppIconResolver.swift")),
                               "Bundle.main.url(forResource: \"AppIcon\", withExtension: \"icns\")")
                         && sourceHas(repoText("lyrimuse/build.sh"), "cp AppIcon.icns \"$APP_DIR/Contents/Resources/AppIcon.icns\""), true,
@@ -1214,8 +1213,9 @@ func runMainThreadIOTests() {
         expectEqual(sourceHas(sourceBody("struct LyrimuseAppIconImage: View {", in: resolverFile),
                               "@ObservedObject private var cache = AppIconCache.shared"), true,
                     "App 图标(契约): 画自家图标的视图观察缓存,读好时重画")
-        expectEqual(appCodeOccurrences(of: "LyrimuseAppIconImage()").count, 11,
-                    "App 图标(契约): 引导、设置、新功能介绍、分享图、Discord 与通知预览那 11 处自家图标走缓存")
+        // 哪几处节日里跟着换由 festival-dock-icon 组守。
+        expectEqual(appCodeOccurrences(of: "LyrimuseAppIconImage()").count, 9,
+                    "App 图标(契约): 引导、分享图、Discord 与通知预览那 8 处,加 LyrimuseFestivalAppIcon 平时画的那一处,自家图标都走缓存")
         expectEqual(sourceHas(sourceBody("static func bitmap(of source: NSImage, cacheKey: String, pixelSide: Int) -> CGImage? {",
                                          in: app("UI/NotchIdleAppIcon.swift")),
                               "guard pixelSide > 0, source !== AppIconCache.pendingPlaceholder else { return nil }"), true,

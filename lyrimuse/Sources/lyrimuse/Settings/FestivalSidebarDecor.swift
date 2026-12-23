@@ -263,7 +263,7 @@ private struct BuntingArt: View {
     }
 }
 
-/// 一串三盏小红灯笼:一根金色挂绳微微下垂,三盏挂在绳上,中间那盏大一点。灯笼跟关于页图标上那盏同一份画法。
+/// 一串三盏小红灯笼:一根金色挂绳微微下垂,三盏挂在绳上,中间那盏大一点。
 private struct LanternStringArt: View {
     private static let start = CGPoint(x: 6, y: 5)
     private static let end = CGPoint(x: 114, y: 5)
@@ -297,7 +297,7 @@ private struct LanternStringArt: View {
     }
 }
 
-/// 三颗小爱心,大小不一、各歪一点。跟关于页图标上那颗同一份画法。
+/// 三颗小爱心,大小不一、各歪一点。
 private struct HeartsArt: View {
     /// 中心(相对这幅的框)、宽、歪的角度。
     private static let hearts: [(x: CGFloat, y: CGFloat, width: CGFloat, tilt: Double)] = [
@@ -363,7 +363,7 @@ private struct PumpkinArt: View {
     }
 }
 
-/// 一顶往左歪一点的小丑帽,贴着底边。跟关于页图标上那顶同一份画法。
+/// 一顶往左歪一点的小丑帽,贴着底边。
 private struct JesterArt: View {
     var body: some View {
         JesterHat()

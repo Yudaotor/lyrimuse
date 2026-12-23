@@ -8908,7 +8908,7 @@ private struct AboutSettingsTab: View {
     @State private var versionCopied = false
     /// 上面那个反馈态的失效令牌(同 iCloudJustSavedToken):1.6 秒内连点两下时,第一次的计时到点不把第二次的提前收掉。
     @State private var versionCopiedToken = 0
-    /// 节日彩蛋:图标上戴 / 挂一样配件、祝福一句,连点图标 5 次来一阵(Settings/FestivalEasterEgg.swift)。
+    /// 节日彩蛋:图标换成节日那张、祝福一句,连点图标 5 次来一阵(Settings/FestivalEasterEgg.swift)。
     @Environment(\.settingsFestival) private var festival
     @State private var iconTaps = SeasonalEasterEgg.TapStreak()
     /// 每凑够一次加一,`FestivalBurstOverlay` 看它变了就来一阵。
@@ -8957,7 +8957,7 @@ private struct AboutSettingsTab: View {
     }
 
     /// 来一阵:粒子和祝福交给 `FestivalBurstOverlay`,约 1/50 是金色版(`forceGolden` 跳过掷骰,只给调试深链用);
-    /// 愚人节另让图标连同配件原地转一圈。见 14 章决策 302、346。
+    /// 愚人节另让图标原地转一圈。见 14 章决策 302、346。
     private func fireFestivalBurst(forceGolden: Bool = false) {
         let golden = forceGolden || SeasonalEasterEgg.isGoldenBurst()
         festivalGolden = golden
@@ -8972,15 +8972,9 @@ private struct AboutSettingsTab: View {
 
     private var hero: some View {
         VStack(spacing: 8) {
-            LyrimuseAppIconImage()
-                .frame(width: 96, height: 96)
-                // 图标本身带圆角和描边,这里只给一层软阴影让它从底色上"抬起来";不加发光 / 渐变底 ——
-                // 图标的粉色已经够跳,再铺一层就腻了。
-                .shadow(color: .black.opacity(0.14), radius: 12, y: 6)
-                // 节日配件戴 / 挂在图标里的音符上,浮在图标上、不占布局。
-                .overlay {
-                    if let festival { FestivalIconAccessory(festival: festival) }
-                }
+            // 图标本身带圆角和描边,这里只给一层软阴影让它从底色上"抬起来";不加发光 / 渐变底 ——
+            // 图标的粉色已经够跳,再铺一层就腻了。节日里整张换成那个节日的,阴影用图自带的。
+            LyrimuseFestivalAppIcon(side: 96, originalShadow: true)
                 .rotationEffect(.degrees(Double(iconTurns) * 360))
                 // 连点 5 次的彩蛋,界面上不提示。不在节日里点了什么都不做。
                 .onTapGesture {

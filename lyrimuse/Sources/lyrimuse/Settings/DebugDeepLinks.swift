@@ -1505,6 +1505,8 @@ enum DebugDeepLinks {
             // 设置窗口节日彩蛋:此刻是哪个节日(festival,none = 没有)、调试深链强制的(festivalOverride,auto = 跟日期走)、
             // 按日期是哪个(festivalByDate);christmas* 三项是圣诞那一份:强制的开关(null = 跟日期走)、按日期在不在季节里、此刻开不开。
             // dockIcon 是程序坞图标此刻用的哪个节日的图(none = 原图标),dockIconSetMilliseconds 是最近一次设它占主线程多久。
+            // inAppIcon 是关于页、软件更新页、更新内容窗口用的那张(pending = 启动后第一张还没读好);
+            // notchIdleIcon 是灵动岛空闲图标最近画的那张(null = 本进程里没画过)。
             "seasonal": SeasonalEasterEggState.shared.debugState,
             // 彩蛋链接 lyrimuse://confetti:最近一次请求的结果(fired / throttled / hidden)、放过几把、登记了几个灵动岛实例。
             "confetti": NotchConfettiCenter.shared.debugState,

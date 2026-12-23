@@ -225,7 +225,7 @@ public enum SeasonalEasterEgg {
         reduceMotion ? .greetingOnly : .particles
     }
 
-    /// 连点凑够时关于页的 App 图标(连同戴着的配件)要不要原地转一整圈:只有愚人节,而且没开「减弱动态效果」。
+    /// 连点凑够时关于页的 App 图标要不要原地转一整圈:只有愚人节,而且没开「减弱动态效果」。
     public static func burstSpinsIcon(festival: Festival?, reduceMotion: Bool) -> Bool {
         festival == .aprilFools && !reduceMotion
     }

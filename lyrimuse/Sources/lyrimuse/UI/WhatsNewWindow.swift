@@ -34,8 +34,7 @@ struct WhatsNewWindow: View {
 
     private var header: some View {
         HStack(spacing: 14) {
-            LyrimuseAppIconImage()
-                .frame(width: 48, height: 48)
+            LyrimuseFestivalAppIcon(side: 48)
                 .accessibilityHidden(true)
             Text(String(format: L10n.t("%@ 更新内容"), version))
                 .font(.system(size: 18, weight: .semibold))

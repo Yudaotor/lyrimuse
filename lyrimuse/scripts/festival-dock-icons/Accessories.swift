@@ -1,6 +1,6 @@
 import AppKit
 
-// 配件:造型和配色照关于页 `Settings/FestivalIconAccessories.swift`,尺寸、粗细、明暗按程序坞的小尺寸放大加重。
+// 配件:灯笼和小丑帽的造型、配色跟 `Settings/FestivalDrawings.swift` 里侧栏用的那两样一致,尺寸、粗细、明暗按程序坞的小尺寸放大加重。
 // 每个函数画在自身框 (w, h) 里,由 Stage.place 摆放。
 
 extension Stage {

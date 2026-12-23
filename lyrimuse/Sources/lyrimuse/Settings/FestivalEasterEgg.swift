@@ -10,7 +10,7 @@ import SwiftUI
 /// - 设置各页的底色上飘一层稀疏的粒子(`SettingsPageBackdrop`):圣诞是雪,春节是小红灯笼和金色碎屑,元旦是往上飘的金色光点,
 ///   情人节是往上飘的粉红小爱心,万圣节是往上飞的小蝙蝠和橙色光点,愚人节是往上飘的倒立音符和问号,中秋是飘落的桂花,
 ///   世界音乐日是往上飘的六色正立音符;在卡片和控件下面,不吃点击;
-/// - 关于页的 App 图标上戴 / 挂一样配件(`FestivalIconAccessory`,矢量现画),图标下多一句祝福(`FestivalGreeting`);
+/// - 关于页的 App 图标换成这个节日的一张(`LyrimuseFestivalAppIcon`),图标下多一句祝福(`FestivalGreeting`);
 /// - 关于页连点图标 5 次(2 秒内)来一阵(`FestivalBurstOverlay`):圣诞掉雪和彩带,春节撒金红碎屑,元旦放几朵烟花,
 ///   情人节从下沿飘上来一阵爱心,万圣节一群蝙蝠横穿页面,愚人节撒问号和彩纸、图标原地转一圈,中秋从下沿升起一轮满月再散成金点,
 ///   世界音乐日从四个角同时喷出彩色音符;同时飘一句祝福,界面上不提示有这回事。约 1/50 换成金色版:全金碎屑加一张金唱片
@@ -22,7 +22,7 @@ import SwiftUI
 /// 粒子位置,那样页面开着就每帧重排整个设置窗口(同 14 章决策 43)。系统「减弱动态效果」开着时背景不飘,连点只出祝福、不带动画;
 /// 设置窗口看不见时整层摘掉。见 14 章决策 291、294、295、302、346。
 ///
-/// 节日里的程序坞图标是另一处(`FestivalDockIconController`),跟这里共用判据和调试深链。
+/// 节日里的程序坞图标和 App 里跟着换的图标在 `FestivalDockIconController`,跟这里共用判据和调试深链。
 @MainActor
 final class SeasonalEasterEggState: ObservableObject {
     static let shared = SeasonalEasterEggState()
@@ -65,7 +65,9 @@ final class SeasonalEasterEggState: ObservableObject {
                 "bursts": bursts,
                 "goldenBursts": goldenBursts,
                 "dockIcon": FestivalDockIconController.shared.debugFestival,
-                "dockIconSetMilliseconds": FestivalDockIconController.shared.debugSetMilliseconds]
+                "dockIconSetMilliseconds": FestivalDockIconController.shared.debugSetMilliseconds,
+                "inAppIcon": FestivalDockIconController.shared.debugInAppIcon,
+                "notchIdleIcon": NotchOwnAppIcon.shared.debugFestival]
     }
 
     private func sidebarAboutIconName(_ festival: SeasonalEasterEgg.Festival?) -> String {
@@ -205,7 +207,7 @@ private enum ParticleArt {
         ctx.fillPath()
     }
 
-    /// 一盏小红灯笼:跟关于页图标上那盏同一份画法,画成 14×21pt 的贴图;自带颜色,发射单元的 `color` 只调透明度。
+    /// 一盏小红灯笼,画成 14×21pt 的贴图;自带颜色,发射单元的 `color` 只调透明度。
     static let lantern: CGImage? = {
         let renderer = ImageRenderer(content: FestivalLantern().frame(width: 14, height: 14 * FestivalLantern.aspect))
         renderer.scale = scale
@@ -236,7 +238,7 @@ private enum ParticleArt {
         }
     }
 
-    /// 中秋那一阵升起的满月(80pt),跟关于页图标右上角那轮同一份画法;自带颜色。
+    /// 中秋那一阵升起的满月(80pt);自带颜色。
     static let fullMoon: CGImage? = {
         let renderer = ImageRenderer(content: FestivalFullMoon().frame(width: 80, height: 80))
         renderer.scale = scale

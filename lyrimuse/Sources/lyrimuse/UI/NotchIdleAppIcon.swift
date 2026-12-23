@@ -31,6 +31,19 @@ enum NotchIdleAppIcon {
         return image
     }
 
+    /// 把节日图画成 `pixelSide` 见方的一格用的位图(画布比那一格大一圈,见 `FestivalDockIcon.rasterLayout`)。哪条线程上调都行。
+    nonisolated static func rasterize(_ artwork: FestivalArtwork, pixelSide: Int) -> CGImage? {
+        guard pixelSide > 0, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let layout = FestivalDockIcon.rasterLayout(pixelSide: pixelSide, festival: artwork.festival)
+        guard let ctx = CGContext(data: nil, width: layout.canvas, height: layout.canvas, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        ctx.interpolationQuality = .high
+        // 画布原点在左下,往下挪是减。
+        ctx.draw(artwork.bitmap, in: CGRect(x: layout.origin, y: layout.origin - Double(layout.drop), width: layout.side, height: layout.side))
+        return ctx.makeImage()
+    }
+
     /// 把 `source` 画进 px×px 的位图。只碰传进来的图和自己建的画布,哪条线程上调都行。
     nonisolated static func rasterize(_ source: NSImage, pixelSide: Int) -> CGImage? {
         guard pixelSide > 0,
@@ -52,7 +65,8 @@ enum NotchIdleAppIcon {
 }
 
 /// Lyrimuse 自己的图标(没有曲目时左耳那枚):包里的 `AppIcon.icns` 在后台读、按像素边长光栅化,好了回主线程放进
-/// `bitmaps`,观察它的视图跟着重画;还没好时 `bitmap(pixelSide:)` 返回 nil,那一格先空着。
+/// `bitmaps`,观察它的视图跟着重画;还没好时 `bitmap(for:pixelSide:)` 返回 nil,那一格先空着。
+/// 节日里换成跟程序坞同一张节日图(`FestivalDockIconController.inAppIcon`,14 章决策 363),新的没画好时照旧给手上那张。
 ///
 /// 别在主线程上读 `NSApplication.applicationIconImage`:进程里第一次读要同步等 iconservicesagent 回话,
 /// 刚登录、系统还忙的机器上能卡住十几秒(05 章决策 154)。
@@ -60,33 +74,80 @@ enum NotchIdleAppIcon {
 final class NotchOwnAppIcon: ObservableObject {
     static let shared = NotchOwnAppIcon()
 
-    @Published private(set) var bitmaps: [Int: CGImage] = [:]
-    /// 每个像素边长只派一次后台读;读不出来(包里没有图标)就一直空着,不反复派。
-    private var reads: [Int: SingleFlightBackgroundRead<CGImage?>] = [:]
+    /// 一份位图:哪个节日的(nil 是原图标)、按多大的一格画。
+    struct Key: Hashable {
+        let festival: SeasonalEasterEgg.Festival?
+        let pixelSide: Int
+    }
 
-    /// 有就返回;没有就派一次后台读,这次返回 nil。
-    func bitmap(pixelSide: Int) -> CGImage? {
-        if let hit = bitmaps[pixelSide] { return hit }
-        guard pixelSide > 0, reads[pixelSide] == nil else { return nil }
-        let read = SingleFlightBackgroundRead<CGImage?>()
-        reads[pixelSide] = read
-        read.start(priority: .userInitiated, read: {
-            AppIconResolver.bundledOwnIcon().flatMap { NotchIdleAppIcon.rasterize($0, pixelSide: pixelSide) }
-        }) { [weak self] image in
-            if let image { self?.bitmaps[pixelSide] = image }
+    @Published private(set) var bitmaps: [Key: CGImage] = [:]
+    /// 每份位图只派一次后台读;读不出来(包里没有图标)就一直空着,不反复派。
+    private var reads: [Key: SingleFlightBackgroundRead<CGImage?>] = [:]
+    /// 每个像素边长此刻要的是哪一份。
+    private var wanted: [Int: Key] = [:]
+    /// 最近一次交给视图的是哪一份(`debug/state` 读),没画过是 nil。
+    private var lastDrawn: Key?
+
+    /// 没有曲目时左耳最近画的是哪个节日的图,`none` 是原图标,没画过是 null。
+    var debugFestival: Any { lastDrawn.map { $0.festival?.rawValue ?? "none" } ?? NSNull() }
+
+    /// `icon` 该画的那张。有就返回;没有就派一次后台读,这次先返回同一尺寸手上还有的那张,一张都没有时返回 nil。
+    /// 节日图比 `pixelSide` 大一圈(`FestivalDockIcon.rasterLayout`),要居中贴。
+    func bitmap(for icon: FestivalDockIconController.InAppIcon, pixelSide: Int) -> CGImage? {
+        let artwork: FestivalArtwork?
+        switch icon {
+        case .pending: return nil
+        case .original: artwork = nil
+        case let .festival(festival): artwork = festival
         }
-        return nil
+        let key = Key(festival: artwork?.festival, pixelSide: pixelSide)
+        wanted[pixelSide] = key
+        if let hit = bitmaps[key] {
+            lastDrawn = key
+            return hit
+        }
+        load(key, artwork: artwork)
+        return bitmaps.first { $0.key.pixelSide == pixelSide }?.value
+    }
+
+    private func load(_ key: Key, artwork: FestivalArtwork?) {
+        guard key.pixelSide > 0, reads[key] == nil else { return }
+        let read = SingleFlightBackgroundRead<CGImage?>()
+        reads[key] = read
+        read.start(priority: .userInitiated, read: {
+            if let artwork { return NotchIdleAppIcon.rasterize(artwork, pixelSide: key.pixelSide) }
+            return AppIconResolver.bundledOwnIcon().flatMap { NotchIdleAppIcon.rasterize($0, pixelSide: key.pixelSide) }
+        }) { [weak self] image in
+            self?.finish(key, image)
+        }
+    }
+
+    /// 画的期间节日又变了的,这份不用。换上之后同一尺寸的旧图扔掉,再要时重读。
+    private func finish(_ key: Key, _ image: CGImage?) {
+        guard let image else { return }
+        guard wanted[key.pixelSide] == key else {
+            reads[key] = nil
+            return
+        }
+        var next = bitmaps
+        for old in next.keys where old.pixelSide == key.pixelSide {
+            next[old] = nil
+            reads[old] = nil
+        }
+        next[key] = image
+        bitmaps = next
     }
 }
 
 /// `NotchOwnAppIcon` 的那一格:位图到了才画,之前空着(外面的 frame 照旧占位,布局不跳)。
 struct NotchOwnAppIconImage: View {
     @ObservedObject private var icon = NotchOwnAppIcon.shared
+    @ObservedObject private var festival = FestivalDockIconController.shared
     let pixelSide: Int
     let scale: CGFloat
 
     var body: some View {
-        if let bitmap = icon.bitmap(pixelSide: pixelSide) {
+        if let bitmap = icon.bitmap(for: festival.inAppIcon, pixelSide: pixelSide) {
             Image(decorative: bitmap, scale: scale)
         }
     }
