@@ -393,8 +393,17 @@ private func bodianReading() {
     var last = after
     for (el, t) in [(1.0, 11.6), (2, 12.1), (2, 12.65), (3, 13.2)] { last = read("乙", el, t, now: t) }
     expectEqual([last?.dueBy == nil, last?.precise == true], [true, true], "波点 补读: 收够 6 份就不再约")
+    let doubted = read("乙", 3, 14.5, now: 14.5)
+    expectEqual(doubted?.dueBy, at(14.5 + H.waitingRecheckSecs), "波点 补读: 收够了又来一份存疑的,照样约下一次")
     expectEqual(H.reading(track: "乙", playing: true, rate: 1, anchorElapsed: nil, anchorAt: at(14), pauseAt: nil, now: at(14)), nil,
                 "波点 表: 没带进度的那一份不算")
+    func opening(_ el: Double, _ anchorAt: Double, now: Double) -> H.Reading? {
+        H.reading(track: "丙", playing: true, rate: 0, anchorElapsed: el, anchorAt: at(anchorAt), pauseAt: nil, now: at(now))
+    }
+    _ = opening(15, 20, now: 20.02)
+    let going = opening(0, 20.76, now: 20.96), loading = opening(0, 20.76, now: 21.5)
+    expectEqual([going?.waiting, going?.precise, loading?.waiting, loading?.precise], [false, true, true, false],
+                "波点 开播: 0 秒读数推的起点算准的,判成还在加载就不算")
     H.reset()
 }
 
