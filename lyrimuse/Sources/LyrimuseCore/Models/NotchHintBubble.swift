@@ -39,6 +39,19 @@ public enum NotchHintBubble {
         (lineCount > 1 ? CGFloat(lineCount) * wrappedLineHeight : singleLineHeight) + 2 * verticalPadding
     }
 
+    /// 往上弹的气泡为躲刘海最多往下让多少:一行字、两行键的第一行正好用满,只压到格子上沿。再多会盖住键的图标,折成两行的名字
+    /// 让到这里为止。
+    public static let maxNotchShift: CGFloat = 10
+
+    /// 往上弹的气泡上沿落在哪(`top` 是照常摆的位置):里面的字会伸到刘海下面时,往下让到字刚好在刘海下沿以下,别的不动。
+    /// 字横着碰不到刘海的、上沿本来就够低的都保持原位。`notch` 是刘海左右两边(同一坐标),没有真刘海传 nil。见 05 章决策 216。
+    public static func topClearingNotch(_ top: CGFloat, left: CGFloat, width: CGFloat, notch: ClosedRange<CGFloat>?,
+                                        notchBottom: CGFloat) -> CGFloat {
+        guard let notch, left + horizontalPadding < notch.upperBound,
+              left + width - horizontalPadding > notch.lowerBound else { return top }
+        return max(top, min(notchBottom - verticalPadding, top + maxNotchShift))
+    }
+
     /// 量出实际大小之前用来摆位置的大小。
     public static func estimatedSize(_ lines: [String]) -> CGSize {
         CGSize(width: (lines.map(textWidth).max() ?? 0) + 2 * horizontalPadding, height: height(lineCount: lines.count))

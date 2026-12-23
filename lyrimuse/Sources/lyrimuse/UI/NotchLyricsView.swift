@@ -55,8 +55,8 @@ struct NotchLyricsView: View {
     /// 真正画出来的那一条。跟 `hoveredQuickAction` 分开存是为了那 260ms 的首次延迟(扫过一排键时
     /// 不该一路闪气泡);存整个 hint 而不只是文案,是因为气泡要**定位到那颗键**,文案和落点必须同源。
     @State var shownQuickActionTooltip: QuickActionHint?
-    /// 就地编辑那句说明刚收掉、还在淡出:头部那层等它淡完再回到歌词下面(`trackEditHintFade`)。
-    @State private var editHintLingers = false
+    /// 头部那排往下弹的气泡刚收掉、还在淡出:头部那层等它淡完再回到歌词下面(`trackHeaderBubbleFade`)。
+    @State private var headerBubbleLingers = false
     /// 「打开菜单栏面板」底下的测量点:点了按键在屏幕上的位置开面板(05 章决策 167)。头部那排和空闲卡片那排不同时画,共用这一个。
     @State var quickMenuBarPanelProbe = NotchViewProbe()
 
@@ -152,7 +152,7 @@ struct NotchLyricsView: View {
                     // 它透明地挂在顶行下面、被外层裁剪裁掉,展开时在最终位置原地淡入。
                     // 有「发现新播放器」的信任提议挂着时(决策 #37)这一块换成提议的变体,
                     // 同高同排法,由宿主子视图自己订阅、自己切,见 NotchIdlePanelHost。
-                    NotchIdlePanelHost(prompt: prompt, tint: accentOrWhite) { idleExpandedPanel }
+                    NotchIdlePanelHost(prompt: prompt, tint: accentOrWhite, notchWidth: controller.notchWidth) { idleExpandedPanel }
                         .frame(width: controller.expandedCardWidth,
                                height: controller.idlePanelHeight, alignment: .top)
                         .padding(.top, controller.contentTopInset)
@@ -396,9 +396,9 @@ struct NotchLyricsView: View {
                     .frame(width: controller.expandedCardWidth, height: headerHeight, alignment: .top)
                     .padding(.top, top)
                     .modifier(NotchCardLayerActive(active: expanded, staggered: staggered))
-                    .zIndex(NotchQuickEdit.headerAboveLyrics(hintShowing: showsEditHint || editHintLingers,
+                    .zIndex(NotchQuickEdit.headerAboveLyrics(bubbleShowing: showsHeaderBubble || headerBubbleLingers,
                                                              hintWraps: controller.quickEditHintWraps) ? 1 : 0)
-                    .task(id: showsEditHint) { await trackEditHintFade() }
+                    .task(id: showsHeaderBubble) { await trackHeaderBubbleFade() }
             }
             // 用户关掉「显示歌词」时稳态没有歌词行——但展开时哪怕关着也要照常画,见 showsLyricRow
             // 的注释(回归护栏:漏了展开这一档的表现是"展开后有下一句预览、却看不到正在播放的当前行")。
@@ -435,23 +435,25 @@ struct NotchLyricsView: View {
         }
     }
 
-    /// 进入就地编辑那句说明此刻画着。
-    private var showsEditHint: Bool {
-        controller.quickEditing && shownQuickActionTooltip?.key == NotchQuickActionsTip.anchorKey
+    /// 头部那排往下弹的气泡此刻画着,而且要盖住歌词:平时的键名和一次性提示、进入就地编辑那句说明。播放控制那几颗的说明是往上弹的,
+    /// 画在展开区那一层,本来就在歌词上面;编辑中某一格的名字不算。
+    private var showsHeaderBubble: Bool {
+        guard let key = shownQuickActionTooltip?.key, !key.hasPrefix(QuickActionHint.transportKeyPrefix) else { return false }
+        return !controller.quickEditing || key == NotchQuickActionsTip.anchorKey
     }
 
-    /// 说明收掉(或退出编辑)时气泡还要淡出一小会儿,这期间头部仍留在歌词上面;换成某颗键的名字时气泡当场换位置,不用等。
-    private func trackEditHintFade() async {
-        if showsEditHint {
-            editHintLingers = true
+    /// 气泡收掉(或退出编辑)后还要淡出一小会儿,这期间头部仍留在歌词上面;编辑中换成某一格的名字时气泡当场换位置,不用等。
+    private func trackHeaderBubbleFade() async {
+        if showsHeaderBubble {
+            headerBubbleLingers = true
             return
         }
-        guard editHintLingers else { return }
+        guard headerBubbleLingers else { return }
         if shownQuickActionTooltip.map({ $0.key == NotchQuickActionsTip.anchorKey }) ?? true {
             try? await Task.sleep(for: .seconds(QuickActionTooltipOverlay.fadeSeconds))
             if Task.isCancelled { return }
         }
-        editHintLingers = false
+        headerBubbleLingers = false
     }
 
     /// 灵动岛里几乎所有前景元素的颜色,见 NotchPlayback.accent。除了封面缩略图的描边(刻意的,见 artworkThumbnail 注释:磨砂玻璃
@@ -614,6 +616,7 @@ struct NotchIdleEarIconHost<Fallback: View>: View {
 private struct NotchIdlePanelHost<Fallback: View>: View {
     @ObservedObject private var prompt: NotchUnknownPlayerPrompt
     let tint: Color
+    let notchWidth: CGFloat
     @ViewBuilder let fallback: () -> Fallback
 
     /// × 的悬浮提示状态,跟 `NotchLyricsView.hoveredQuickAction` / `shownQuickActionTooltip` 是同一套两段式
@@ -621,9 +624,10 @@ private struct NotchIdlePanelHost<Fallback: View>: View {
     @State private var hoveredAction: QuickActionHint?
     @State private var shownTooltip: QuickActionHint?
 
-    init(prompt: NotchUnknownPlayerPrompt, tint: Color, @ViewBuilder fallback: @escaping () -> Fallback) {
+    init(prompt: NotchUnknownPlayerPrompt, tint: Color, notchWidth: CGFloat, @ViewBuilder fallback: @escaping () -> Fallback) {
         self.prompt = prompt
         self.tint = tint
+        self.notchWidth = notchWidth
         self.fallback = fallback
     }
 
@@ -675,7 +679,8 @@ private struct NotchIdlePanelHost<Fallback: View>: View {
             .frame(height: NotchExpandedMetrics.trackInfoActionsHeight)
         }
         // 气泡往上弹:这块面板贴着卡片底,理由同 idleExpandedPanel 那处。
-        .modifier(QuickActionTooltipOverlay(hovered: hoveredAction, shown: $shownTooltip, tint: tint, edge: .top))
+        .modifier(QuickActionTooltipOverlay(hovered: hoveredAction, shown: $shownTooltip, tint: tint, edge: .top,
+                                            notchWidth: notchWidth))
         .padding(.horizontal, NotchMetrics.expandedContentInset)
         .padding(.top, NotchExpandedMetrics.trackInfoTopSpacing)
     }

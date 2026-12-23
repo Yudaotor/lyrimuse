@@ -143,7 +143,8 @@ extension NotchLyricsView {
                 // 只有这一层的 GeometryReader 量得到(按钮排自己只有 100pt 宽)。见 `QuickActionTooltipOverlay`。
                 .modifier(QuickActionTooltipOverlay(hovered: hoveredQuickAction,
                                                     shown: $shownQuickActionTooltip,
-                                                    tint: accentOrWhite, edge: .bottom))
+                                                    tint: accentOrWhite, edge: .bottom,
+                                                    coversLyrics: !controller.quickEditing))
                 .task(id: controller.isExpanded) { await runQuickActionsTip() }
                 // 左右内边距是展开态那一列内容的边界(歌词首字、进度条、控制键同一条),展开态的顶行也收到这里(topRowPadding)。
                 .padding(.horizontal, NotchMetrics.expandedContentInset)
@@ -536,12 +537,13 @@ extension NotchLyricsView {
             idleQuickActions
         }
         // 同一份提示,但平时**往上**弹:这块面板贴着卡片底(下面只剩 idlePanelBottomSpacing 那 10pt),
-        // 气泡往下会被窗口硬裁。就地编辑时按钮行下面有 `idlePanelHeight` 留的那一条,键名和那句说明都往下弹,
+        // 气泡往下会被窗口硬裁,字会伸进刘海时往下让几 pt。就地编辑时按钮行下面有 `idlePanelHeight` 留的那一条,键名和那句说明都往下弹,
         // 往上会伸到刘海下面。
         .modifier(QuickActionTooltipOverlay(hovered: hoveredQuickAction,
                                             shown: $shownQuickActionTooltip,
                                             tint: accentOrWhite,
-                                            edge: controller.quickEditing ? .bottom : .top, rowEdge: .bottom))
+                                            edge: controller.quickEditing ? .bottom : .top, rowEdge: .bottom,
+                                            notchWidth: controller.notchWidth))
         .padding(.horizontal, NotchMetrics.expandedContentInset)
         .padding(.top, NotchExpandedMetrics.trackInfoTopSpacing)
     }

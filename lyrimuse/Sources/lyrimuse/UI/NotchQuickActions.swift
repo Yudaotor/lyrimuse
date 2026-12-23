@@ -76,6 +76,8 @@ enum NotchQuickEditHint {
 /// `text` 是要弹的那句 —— 「显示 / 隐藏歌词」那颗的文案会跟着开关翻,所以两者得分开存:靠 key 认人,
 /// 靠 text 显示(见 `quickActionButton` 里那条 `onChange`)。
 struct QuickActionHint: Equatable {
+    /// 播放控制那三颗键(`WithheldControlHint`)的 `key` 开头。
+    static let transportKeyPrefix = "transport."
     let key: String
     let text: String
 }
@@ -123,6 +125,10 @@ struct QuickActionTooltipOverlay: ViewModifier {
     let edge: VerticalEdge
     /// 对着整排的那句(`NotchQuickActionsTip.anchorKey`)贴哪一侧,nil = 同 `edge`。
     var rowEdge: VerticalEdge?
+    /// 往上弹会碰到的真刘海多宽(刘海在这一行正中、下沿在这一行上面 `trackInfoTopSpacing`);0 = 不用躲。
+    var notchWidth: CGFloat = 0
+    /// 气泡往下伸到歌词上:底要实一档(`fillOpacity`)。
+    var coversLyrics = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 气泡自己量出来的尺寸(见下面那层 preference)。**只用来收敛边界**,不是显示的前提 ——
@@ -147,7 +153,12 @@ struct QuickActionTooltipOverlay: ViewModifier {
                         let size = bubbleSize == .zero ? NotchHintBubble.estimatedSize(lines) : bubbleSize
                         let half = size.width / 2
                         let side = shown.key == NotchQuickActionsTip.anchorKey ? rowEdge ?? edge : edge
-                        bubble(lines, fill: Self.fillOpacity(shown))
+                        // 对准键的中心,再夹进内容区 —— 最右那颗 ✕ 的气泡不夹的话会溢出卡片、被那道圆角裁掉半句话。
+                        let midX = min(max(key.midX, half), max(half, proxy.size.width - half))
+                        let above = NotchHintBubble.topClearingNotch(
+                            key.minY - NotchHintBubble.gap - size.height, left: midX - half, width: size.width,
+                            notch: notchSpan(width: proxy.size.width), notchBottom: -NotchExpandedMetrics.trackInfoTopSpacing)
+                        bubble(lines, fill: fillOpacity(shown))
                             // 量自己多宽多高,回填给上面收敛用。走 preference 而不是
                             // `onAppear`:preference 是布局的产物,不靠视图生命周期的回调
                             // (同 `SettingsPopoverShell` 量浮层高度那份)。
@@ -158,12 +169,10 @@ struct QuickActionTooltipOverlay: ViewModifier {
                                 }
                             )
                             .position(
-                                // 对准键的中心,再夹进内容区 —— 最右那颗 ✕ 的气泡不夹的话会溢出
-                                // 卡片、被那道圆角裁掉半句话。
-                                x: min(max(key.midX, half), max(half, proxy.size.width - half)),
+                                x: midX,
                                 y: side == .bottom
                                     ? key.maxY + NotchHintBubble.gap + size.height / 2
-                                    : key.minY - NotchHintBubble.gap - size.height / 2)
+                                    : above + size.height / 2)
                     }
                 }
                 // 收在 overlay 里面接:气泡的 preference 只要传到同一层的这个祖先,不用穿出
@@ -189,9 +198,14 @@ struct QuickActionTooltipOverlay: ViewModifier {
     }
 
     /// 气泡底有多实。它的活儿是盖住,不是透:卡片底可以是封面模糊(亮封面时那块底是浅的),0.62 时底下的字会透出来。
-    /// 就地编辑那句说明整条压在歌词上,唱过的字全亮,要再实一档。
-    private static func fillOpacity(_ hint: QuickActionHint) -> Double {
-        hint.key == NotchQuickActionsTip.anchorKey && hint.text == NotchQuickEditHint.text ? 0.92 : 0.78
+    /// 压在歌词上的要再实一些,唱过的字全亮,0.78 时还透得出影子:就地编辑那句说明 0.92,平时头部那排往下弹的 0.85。
+    private func fillOpacity(_ hint: QuickActionHint) -> Double {
+        if hint.key == NotchQuickActionsTip.anchorKey, hint.text == NotchQuickEditHint.text { return 0.92 }
+        return coversLyrics ? 0.85 : 0.78
+    }
+
+    private func notchSpan(width: CGFloat) -> ClosedRange<CGFloat>? {
+        notchWidth > 0 ? (width - notchWidth) / 2...(width + notchWidth) / 2 : nil
     }
 
     /// 气泡本体。字形 11pt medium、`tint` **全亮** —— 它是"要读的那句话",不该比旁边 0.75 的图标还淡

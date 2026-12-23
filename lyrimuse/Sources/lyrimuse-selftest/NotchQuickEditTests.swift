@@ -12,6 +12,7 @@ private typealias I = NotchQuickIdle
 func runNotchQuickEditTests() {
     checkQuickEditHint()
     checkQuickEditNames()
+    checkHoverNames()
     let all: (NotchQuickAction) -> Bool = { _ in true }
 
     // ---- 编辑时画什么 ----
@@ -480,7 +481,7 @@ private func checkQuickEditHint() {
     expectEqual([sourceHas(controller, "geo.notchHeight + NotchExpandedMetrics.quickEditMaxHeight,"),
                  sourceHas(chrome, "quickEditHintHeight: quickEditHintHeight)"),
                  sourceHas(sourceBody("var quickEditHintHeight: CGFloat {", in: chrome), "guard quickEditing else { return 0 }"),
-                 sourceHas(sourceBody("var idleExpandedPanel: some View {", in: expandedView), "rowEdge: .bottom))"),
+                 sourceHas(sourceBody("var idleExpandedPanel: some View {", in: expandedView), "rowEdge: .bottom,"),
                  sourceHas(expandedView, "let text = NotchQuickEditHint.text"),
                  sourceHas(actions, "let lines = NotchHintBubble.lines(shown.text, maxWidth: proxy.size.width)"),
                  sourceHas(actions, "NotchHintBubble.lines(text, maxWidth: contentWidth).count"),
@@ -495,9 +496,9 @@ private func checkQuickEditNames() {
     func ui(_ name: String) -> String {
         (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/UI/" + name), encoding: .utf8)) ?? ""
     }
-    func above(_ showing: Bool, _ wraps: Bool) -> Bool { NotchQuickEdit.headerAboveLyrics(hintShowing: showing, hintWraps: wraps) }
+    func above(_ showing: Bool, _ wraps: Bool) -> Bool { NotchQuickEdit.headerAboveLyrics(bubbleShowing: showing, hintWraps: wraps) }
     expectEqual([above(true, false), above(false, false), above(false, true), above(true, true)], [true, false, true, true],
-                "编辑层次: 一行的说明露着时盖在歌词上、收掉就还原,折了行的整段编辑都盖着")
+                "编辑层次: 气泡露着时盖在歌词上、收掉就还原,折了行的整段编辑都盖着")
 
     let bubble = NotchHintBubble.self, metrics = NotchExpandedMetrics.self
     let top = metrics.trackInfoTopSpacing
@@ -527,12 +528,55 @@ private func checkQuickEditNames() {
 
     let view = ui("NotchLyricsView.swift"), expandedView = ui("NotchLyricsView+Expanded.swift"), grid = ui("NotchQuickEdit.swift")
     let panel = sourceBody("var idleExpandedPanel: some View {", in: expandedView)
-    expectEqual([sourceHas(view, ".zIndex(NotchQuickEdit.headerAboveLyrics(hintShowing: showsEditHint || editHintLingers,"),
-                 sourceHas(sourceBody("private var showsEditHint: Bool {", in: view), "controller.quickEditing && shownQuickActionTooltip?.key == NotchQuickActionsTip.anchorKey"),
-                 sourceHas(sourceBody("private func trackEditHintFade() async {", in: view), "QuickActionTooltipOverlay.fadeSeconds"),
-                 sourceHas(panel, "edge: controller.quickEditing ? .bottom : .top, rowEdge: .bottom))"),
+    expectEqual([sourceHas(view, ".zIndex(NotchQuickEdit.headerAboveLyrics(bubbleShowing: showsHeaderBubble || headerBubbleLingers,"),
+                 sourceHas(sourceBody("private var showsHeaderBubble: Bool {", in: view), "return !controller.quickEditing || key == NotchQuickActionsTip.anchorKey"),
+                 sourceHas(sourceBody("private func trackHeaderBubbleFade() async {", in: view), "QuickActionTooltipOverlay.fadeSeconds"),
+                 sourceHas(panel, "edge: controller.quickEditing ? .bottom : .top, rowEdge: .bottom,"),
                  sourceHas(grid, "NotchDebugHover.hintKeys) { setHovered($0 == hintKey(cell),"),
-                 sourceHas(sourceBody("private static func fillOpacity(_ hint: QuickActionHint) -> Double {", in: ui("NotchQuickActions.swift")),
-                           "hint.key == NotchQuickActionsTip.anchorKey && hint.text == NotchQuickEditHint.text ? 0.92 : 0.78")],
+                 sourceHas(sourceBody("private func fillOpacity(_ hint: QuickActionHint) -> Double {", in: ui("NotchQuickActions.swift")),
+                           "if hint.key == NotchQuickActionsTip.anchorKey, hint.text == NotchQuickEditHint.text { return 0.92 }\nreturn coversLyrics ? 0.85 : 0.78")],
                 Array(repeating: true, count: 6), "编辑层次与键名(契约): 说明露着才提头部、淡完再放回,底比键名的实;空闲卡片编辑时键名往下弹;深链能指到编辑格")
+}
+
+/// 平时(没在编辑)指着键弹的名字:空闲卡片上往上弹的让到刘海下沿以下,放歌时往下弹的盖在歌词上面。见 05 章决策 216。
+private func checkHoverNames() {
+    print("\n== 平时的键名:空闲卡片躲开刘海,放歌时盖在歌词上 ==")
+    let bubble = NotchHintBubble.self, metrics = NotchExpandedMetrics.self
+    let row = metrics.trackInfoActionsHeight, height = bubble.height(lineCount: 1)
+    // 坐标原点是面板内容的左上角,刘海下沿在它上面 `trackInfoTopSpacing`,内容区 450 宽、刘海 179 宽居中。
+    let notch: ClosedRange<CGFloat> = 135.5...314.5, bottom = -metrics.trackInfoTopSpacing
+    func top(keyTop: CGFloat, left: CGFloat = 200, width: CGFloat = 60, notch: ClosedRange<CGFloat>? = notch) -> CGFloat {
+        bubble.topClearingNotch(keyTop - bubble.gap - height, left: left, width: width, notch: notch, notchBottom: bottom)
+    }
+    /// 比照常摆的位置往下让了多少。
+    func shift(_ keyTop: CGFloat, left: CGFloat = 200, width: CGFloat = 60, notch: ClosedRange<CGFloat>? = notch) -> CGFloat {
+        top(keyTop: keyTop, left: left, width: width, notch: notch) - (keyTop - bubble.gap - height)
+    }
+    expectEqual([10, 5, 3, 0].map { shift($0) }, [0, 5, 7, 10], "键名躲刘海: 有歌词句不动,没有歌词句让 5、从没放过歌 7、两行键的第一行 10")
+    expectEqual([0, 3, 5, 10, 24].map { top(keyTop: $0) + bubble.verticalPadding >= bottom }, Array(repeating: true, count: 5), "键名躲刘海: 字都在刘海下沿以下")
+    expectEqual([shift(0, left: 320), shift(0, left: 308), shift(0, left: 307), shift(0, left: 82), shift(0, left: 83)], [0, 0, 10, 0, 10],
+                "键名躲刘海: 字横着碰不到刘海的不动")
+    expectEqual([shift(0, notch: nil), shift(3, notch: nil)], [0, 0], "键名躲刘海: 没有真刘海的屏不动")
+    // 让得最多的时候也不压到键的字形(11pt,在 22pt 的格子正中)。
+    expectEqual(top(keyTop: 0) + height <= (row - bubble.fontSize) / 2, true, "键名躲刘海: 两行键时只压到第一行格子的上沿,不碰图标")
+    let wrapped = -bubble.gap - bubble.height(lineCount: 2)
+    expectEqual(bubble.topClearingNotch(wrapped, left: 200, width: 60, notch: notch, notchBottom: bottom) - wrapped, bubble.maxNotchShift,
+                "键名躲刘海: 折成两行的名字也最多让 10")
+
+    let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    func ui(_ name: String) -> String {
+        (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/UI/" + name), encoding: .utf8)) ?? ""
+    }
+    let view = ui("NotchLyricsView.swift"), expandedView = ui("NotchLyricsView+Expanded.swift"), overlay = ui("NotchQuickActions.swift")
+    let bubbleRule = sourceBody("private var showsHeaderBubble: Bool {", in: view)
+    expectEqual([sourceHas(sourceBody("var idleExpandedPanel: some View {", in: expandedView), "notchWidth: controller.notchWidth))"),
+                 sourceHas(sourceBody("private func unknownPlayerPanel(_ offer: NotchUnknownPlayerPrompt.Offer) -> some View {", in: view), "notchWidth: notchWidth))"),
+                 sourceHas(overlay, "notch: notchSpan(width: proxy.size.width), notchBottom: -NotchExpandedMetrics.trackInfoTopSpacing)"),
+                 sourceHas(overlay, "notchWidth > 0 ? (width - notchWidth) / 2...(width + notchWidth) / 2 : nil")],
+                Array(repeating: true, count: 4), "键名躲刘海(契约): 空闲卡片和新播放器提议那块都传刘海宽度")
+    expectEqual([sourceHas(bubbleRule, "!key.hasPrefix(QuickActionHint.transportKeyPrefix)"),
+                 sourceHas(bubbleRule, "return !controller.quickEditing || key == NotchQuickActionsTip.anchorKey"),
+                 sourceHas(sourceBody("var trackInfoHeader: some View {", in: expandedView), "coversLyrics: !controller.quickEditing))"),
+                 expandedView.components(separatedBy: "hintKey: \"transport.").count == 4],
+                Array(repeating: true, count: 4), "键名盖歌词(契约): 平时头部那排的气泡露着就提到歌词上面;播放控制那三颗不算")
 }
