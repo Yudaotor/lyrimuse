@@ -270,6 +270,11 @@ func parseImportedLyrics(files []importLyricsFile, trTarget string) importLyrics
 	case importKindText:
 		text, _ := openPlainLyricsText(main.file.Data)
 		body, id := importBody(text)
+		if lyricTextIsMarkup(body) {
+			// 认不出的 XML / JSON:不当歌词文字。
+			res.Error = "unrecognized"
+			return res
+		}
 		own = id
 		c.Lyrics = strings.TrimSpace(body)
 		c.PlainTextOnly = true

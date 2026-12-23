@@ -14,6 +14,7 @@ import (
 
 // 正在放的文件自己标签里的歌词:同目录没有同名 .lrc 时的退路(见 localFileLyrics)。写成 LRC(带时间标签)的优先 ——
 // 不少中文歌曲文件把整份 LRC 塞在歌词字段里;没有才交不带时间的那份,由调用方当纯文本兜底(localFileLyricsFor)。
+// 歌词栏里放着 TTML 的照样认,别的 XML / JSON 不当歌词(localfilemarkup.go)。
 // 同一遍顺带取注释(网易云下载的文件在这里写曲目身份,见 neteasefilekey.go)。按扩展名认格式:
 //   - MP3:开头的 ID3v2(v2.2 / v2.3 / v2.4)。SYLT 逐行带时间,换成 LRC;USLT;TXXX 里描述叫 LYRICS /
 //     UNSYNCEDLYRICS / USLT 的(有的工具把歌词写成这种自定义帧)。注释是 COMM。v2.2 的三字母帧 SLT / ULT / TXX / COM
@@ -247,7 +248,7 @@ func tagsFromVorbisComment(b []byte) localFileTags {
 	}
 	count := int(binary.LittleEndian.Uint32(b[:4]))
 	b = b[4:]
-	var timed, plain string
+	var pick embeddedLyricsPick
 	for i := 0; i < count; i++ {
 		c, ok := next()
 		if !ok {
@@ -284,24 +285,11 @@ func tagsFromVorbisComment(b []byte) localFileTags {
 		if !isLyricsTagKey(string(key)) {
 			continue
 		}
-		text, ok := decodeLyricBytes(value)
-		if !ok {
-			continue
-		}
-		if localFileLRCTimestamp.MatchString(text) {
-			if timed == "" {
-				timed = text
-			}
-			continue
-		}
-		if plain == "" && strings.TrimSpace(text) != "" {
-			plain = text
+		if text, ok := decodeLyricBytes(value); ok {
+			pick.keep(text)
 		}
 	}
-	out.lyrics = timed
-	if out.lyrics == "" {
-		out.lyrics = plain
-	}
+	out.lyrics = pick.best()
 	out.hasLyrics = out.lyrics != ""
 	return out
 }
@@ -497,18 +485,8 @@ func tagsFromID3(header, tag []byte) localFileTags {
 			pos = int(binary.BigEndian.Uint32(tag[:4])) + 4
 		}
 	}
-	var timed, plain string
+	var pick embeddedLyricsPick
 	fromSYLT := false
-	keep := func(text string) {
-		switch {
-		case localFileLRCTimestamp.MatchString(text):
-			if timed == "" {
-				timed = text
-			}
-		case plain == "" && strings.TrimSpace(text) != "":
-			plain = text
-		}
-	}
 	for pos+frameHead <= len(tag) {
 		if tag[pos] == 0 {
 			break
@@ -597,7 +575,7 @@ func tagsFromID3(header, tag []byte) localFileTags {
 		case "SYLT":
 			// 第一份 SYLT 压过别的歌词帧,排在它前面的也一样。
 			if lrc, ok := lrcFromSYLT(body); ok && !fromSYLT {
-				timed, fromSYLT = lrc, true
+				pick.timed, fromSYLT = lrc, true
 			}
 		case "COMM":
 			// 同 USLT 的布局:编码 + 语言 + 描述 + 正文。
@@ -606,7 +584,7 @@ func tagsFromID3(header, tag []byte) localFileTags {
 			}
 		case "USLT":
 			if text, ok := textFromUSLT(body); ok {
-				keep(text)
+				pick.keep(text)
 			}
 		case "TXXX":
 			// 自定义帧:描述是歌词那几个键的当歌词,是 comment / description 的当注释(ffmpeg 这类工具重写标签时注释存成这样)。
@@ -614,16 +592,13 @@ func tagsFromID3(header, tag []byte) localFileTags {
 			switch {
 			case !ok:
 			case isLyricsTagKey(desc):
-				keep(text)
+				pick.keep(text)
 			case isCommentTagKey(desc) && strings.TrimSpace(text) != "":
 				out.comments = append(out.comments, text)
 			}
 		}
 	}
-	out.lyrics = timed
-	if out.lyrics == "" {
-		out.lyrics = plain
-	}
+	out.lyrics = pick.best()
 	out.hasLyrics = out.lyrics != ""
 	return out
 }

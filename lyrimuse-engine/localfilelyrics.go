@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"log"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -324,12 +325,20 @@ func localFileLyricsFor(artist, title string, durationSecs float64, upcoming str
 	if !ok {
 		return lyricSourceResult{}, false
 	}
+	r := lyricSourceResult{source: localFileLyricsSource, matchTitle: title, matchArtist: artist, srcDur: durationSecs, identityFromLocalClient: true}
 	// 文件标签里只有不带时间的歌词:交成纯文本,打分恒 −1、不顶掉任何一份带时间的;各源都没有带时间的版本时由纯文本兜底
 	// 采用(plainTextFallbackFor 排在网上的纯文本前面)。
-	return lyricSourceResult{
-		source: localFileLyricsSource, lyr: lrc, matchTitle: title, matchArtist: artist, srcDur: durationSecs,
-		identityFromLocalClient: true, plainOnly: !localFileLRCTimestamp.MatchString(lrc),
-	}, true
+	if !lyricTextIsMarkup(lrc) {
+		r.lyr, r.plainOnly = lrc, !localFileLRCTimestamp.MatchString(lrc)
+		return r, true
+	}
+	a, timed, ok := localFileMarkupLyrics(lrc)
+	if !ok {
+		slog.Info("local file lyrics: lyrics tag holds markup that is not lyrics, ignored", "title", title)
+		return lyricSourceResult{}, false
+	}
+	r.lyr, r.yrc, r.tr, r.trLang, r.roma, r.bg, r.plainOnly = a.lrc, a.yrc, a.tr, a.trLang, a.roma, a.bg, !timed
+	return r, true
 }
 
 // localFileProvider 把正在放的本地文件旁的歌词接到统一接口上:按播放器原样标签认正在放的这个文件(localFileLyricsFor),
@@ -373,7 +382,7 @@ func localFileLyricsAvailable(bundleID, artist, title string) bool {
 	localFileLyricsAvailMu.Unlock()
 	// 只认带时间的:只有纯文本的不值得为它重来一轮(纯文本兜底在补歌词那条路上照样会采用)。
 	text, ok := localFileLyrics(artist, title)
-	ok = ok && localFileLRCTimestamp.MatchString(text)
+	ok = ok && localFileLyricsTimed(text)
 	localFileLyricsAvailMu.Lock()
 	for k, m := range localFileLyricsAvailMemo {
 		if now.Sub(m.at) >= localFileLyricsAvailableTTL {

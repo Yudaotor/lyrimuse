@@ -47,11 +47,11 @@ func untimedLyricsLines(raw string) (out []string, body int) {
 }
 
 // plainTextWithoutLyrics:只有纯文本的候选里其实没有歌词,不能自动兜底采纳 —— 整理(untimedLyricsLines)后一行正文都没有,
-// 是纯音乐占位(isInstrumentalPlaceholderLyric)或「暂无歌词」这类占位(lyricPlaceholderLines),或者不到
+// 是一份 XML / JSON 源码(lyricTextIsMarkup),是纯音乐占位(isInstrumentalPlaceholderLyric)或「暂无歌词」这类占位(lyricPlaceholderLines),或者不到
 // untimedLyricsMinLines 行、每一行都只是歌名 title(可带「 - 歌手」)。不按行数一刀切:一两句的真歌词(经文、念白、一句
 // 反复唱的副歌)也有。见 09 章决策 449。
 func plainTextWithoutLyrics(raw, title string) bool {
-	if isInstrumentalPlaceholderLyric(raw) {
+	if isInstrumentalPlaceholderLyric(raw) || lyricTextIsMarkup(raw) {
 		return true
 	}
 	out, body := untimedLyricsLines(raw)

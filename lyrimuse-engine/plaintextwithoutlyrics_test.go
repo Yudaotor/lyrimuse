@@ -26,6 +26,8 @@ func TestPlainTextWithoutLyrics(t *testing.T) {
 		{"两句经文", "Gate gate paragate\nParasamgate bodhi svaha", "The Heart Sutra", false},
 		{"一长句念白", `"...de nem, nem hagynám itt a földet. olyan gyönyörű tavasszal..."`, "SZÉP AZ ÉLET (feat. SOMODY)", false},
 		{"歌名加一句歌词", "Who dares to believe in me\nI believe in me", "Who Dares to Believe in Me", false},
+		{"TTML 源码", embeddedTTML, "Song", true},
+		{"JSON 源码", `{"lines": ["a", "b", "c"]}`, "Song", true},
 		{"三行都是歌名", "Cookie\nCookie\nCookie", "Cookie", false},
 		{"不知道歌名", "贝贝", "", false},
 		{"不知道歌名、正文只剩标点", "...", "", false},
@@ -103,10 +105,12 @@ func TestClearPlainTextWithoutLyrics(t *testing.T) {
 		"李荣浩|手改|贝贝":                                                 manual,
 		pinnedKey:                                                   plain("校准过", lyricSourceLRCLIB),
 	}
+	const markupKey = "A|Song|标签里是 TTML"
 	enrichMu.Lock()
 	for k, e := range entries {
 		enrichCache[k] = e
 	}
+	enrichCache[markupKey] = plain(embeddedTTML, localFileLyricsSource)
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
@@ -146,6 +150,11 @@ func TestClearPlainTextWithoutLyrics(t *testing.T) {
 	if !migrationDone(migrationPlainTextWithoutLyrics, migrationPlainTextWithoutLyricsVersion) {
 		t.Error("跑完应记上水位")
 	}
+	enrichMu.Lock()
+	if e := enrichCache[markupKey]; !e.PlainLyrics.IsZero() || e.PlainLyricsSource != "" || e.LyricsFillTS != 0 || e.LyricsFillCount != 0 {
+		t.Errorf("文件标签里的 TTML 源码应清掉、退避归零,得到 %.40q from %q fill=%d/%d", e.PlainLyrics.String(), e.PlainLyricsSource, e.LyricsFillTS, e.LyricsFillCount)
+	}
+	enrichMu.Unlock()
 	main := readTestdata(t, "main.go")
 	step := strings.Index(main, `startupStep("clearPlainTextWithoutLyrics", clearPlainTextWithoutLyrics)`)
 	prev := strings.Index(main, `startupStep("demoteLowConfidenceLyrics"`)
