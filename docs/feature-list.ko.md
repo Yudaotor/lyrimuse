@@ -685,7 +685,7 @@ Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, 
 
 ### 브라우저의 YouTube Music, Spotify 웹 플레이어
 
-자주 쓰는 브라우저를 페어링하면 웹 페이지에서 재생하는 노래도 가사를 표시할 수 있으며, 진행 상황은 웹 페이지에서 바로 가져옵니다. 원클릭 확인으로 해당 브라우저를 제어할 수 있는지 먼저 확인할 수 있습니다. 광고가 재생될 때는 노치에 남은 시간과 현재 몇 번째 광고인지 표시합니다. Chrome, Edge 또는 Brave에서 앱으로 설치한 YouTube Music과 Spotify는 페어링 없이 인식됩니다.
+자주 쓰는 브라우저를 페어링하면 웹 페이지에서 재생하는 노래도 가사를 표시할 수 있으며, 진행 상황은 웹 페이지에서 바로 가져옵니다. 원클릭 확인으로 해당 브라우저를 제어할 수 있는지 먼저 확인할 수 있습니다. 광고가 재생될 때는 노치에 남은 시간과 현재 몇 번째 광고인지 표시합니다. Chrome, Edge 또는 Brave에서 앱으로 설치한 YouTube Music과 Spotify는 페어링 없이 인식됩니다. Firefox와 Zen, LibreWolf, Floorp, Waterfox 등 Firefox 기반 브라우저에서는 페어링 대신 Lyrimuse 확장 프로그램을 설치하십시오: https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/
 
 - 기본으로 꺼짐
 - 설정 위치: 플레이어 › 웹
@@ -714,7 +714,7 @@ Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, 
 
 ### 필요할 때만 권한 요청
 
-Apple Music, Spotify, Kaset, VOX, Swinsian, Audirvana는 재생 상태를 읽으려면 ‘자동화’ 권한이 필요합니다. QQ Music, Kuwo, NetEase Cloud Music, Kugou는 이 Mac의 가사와 재생 대기열을 사용하려면 ‘전체 디스크 접근 권한’이 필요하고, Soda Music, VOX, Cog는 재생 대기열을 읽는 데 이 권한이 필요합니다. Kuwo의 즐겨찾기와 로컬 아트워크에도 이 권한이 쓰입니다. Apple Podcasts는 에피소드 대본을 단어별로 표시하는 데 이 권한이 필요합니다. StreetVoice는 곡 길이, 가사, 곡 페이지를 읽는 데 이 권한을 씁니다. Amazon Music, Pine Player, Cog, IINA의 진행 보정, Pine Player의 재생 목록, QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Kugou, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, IINA, Any Listen의 임의 재생·반복·즐겨찾기 버튼, foobar2000과 Cog의 음량, 그리고 다른 앱이 ‘지금 재생 중’을 차지하고 있을 때 QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, IINA, Any Listen의 재생 버튼에는 ‘손쉬운 사용’ 권한이 필요합니다. 브라우저의 웹 플레이어는 브라우저에 ‘자동화’ 권한을 허용하고, 브라우저에서 ‘Apple 이벤트의 JavaScript 허용’을 켜야 합니다. Serato DJ는 처음 사용할 때 ‘로컬 네트워크’ 접근을 허용해야 합니다. Pear Desktop에서 API 서버를 켜고 ‘허용’을 클릭하면 뮤직비디오와 팟캐스트를 구별하고 다음 몇 곡의 가사를 미리 준비할 수 있습니다. ytm-rs 설정의 ‘연결’에서 Stream Deck을 켜면 임의 재생, 반복, 즐겨찾기, 음량을 읽고 바꿀 수 있고 재생 위치도 더 정확해집니다. 다른 플레이어는 권한이 필요 없습니다. 설정에 항목별 현재 권한 상태가 표시됩니다. VLC의 ‘자동화’ 권한은 음량과, 다른 앱이 ‘지금 재생 중’을 차지하고 있을 때의 재생 버튼에만 사용합니다. VLC의 임의 재생·반복 버튼과 재생 목록을 읽어 다음 가사를 미리 찾는 기능은 Lyrimuse에 ‘손쉬운 사용’ 권한이 이미 있을 때만 동작합니다.
+Apple Music, Spotify, Kaset, VOX, Swinsian, Audirvana는 재생 상태를 읽으려면 ‘자동화’ 권한이 필요합니다. QQ Music, Kuwo, NetEase Cloud Music, Kugou는 이 Mac의 가사와 재생 대기열을 사용하려면 ‘전체 디스크 접근 권한’이 필요하고, Soda Music, VOX, Cog는 재생 대기열을 읽는 데 이 권한이 필요합니다. Kuwo의 즐겨찾기와 로컬 아트워크에도 이 권한이 쓰입니다. Apple Podcasts는 에피소드 대본을 단어별로 표시하는 데 이 권한이 필요합니다. StreetVoice는 곡 길이, 가사, 곡 페이지를 읽는 데 이 권한을 씁니다. Amazon Music, Pine Player, Cog, IINA의 진행 보정, Pine Player의 재생 목록, QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Kugou, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, IINA, Any Listen의 임의 재생·반복·즐겨찾기 버튼, foobar2000과 Cog의 음량, 그리고 다른 앱이 ‘지금 재생 중’을 차지하고 있을 때 QQ Music, Kuwo Music, Bodian Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, IINA, Any Listen의 재생 버튼에는 ‘손쉬운 사용’ 권한이 필요합니다. 브라우저의 웹 플레이어는 브라우저에 ‘자동화’ 권한을 허용하고, 브라우저에서 ‘Apple 이벤트의 JavaScript 허용’을 켜야 합니다. Firefox 기반 브라우저에는 둘 다 필요 없으며 Lyrimuse 확장 프로그램만 설치하면 됩니다. Serato DJ는 처음 사용할 때 ‘로컬 네트워크’ 접근을 허용해야 합니다. Pear Desktop에서 API 서버를 켜고 ‘허용’을 클릭하면 뮤직비디오와 팟캐스트를 구별하고 다음 몇 곡의 가사를 미리 준비할 수 있습니다. ytm-rs 설정의 ‘연결’에서 Stream Deck을 켜면 임의 재생, 반복, 즐겨찾기, 음량을 읽고 바꿀 수 있고 재생 위치도 더 정확해집니다. 다른 플레이어는 권한이 필요 없습니다. 설정에 항목별 현재 권한 상태가 표시됩니다. VLC의 ‘자동화’ 권한은 음량과, 다른 앱이 ‘지금 재생 중’을 차지하고 있을 때의 재생 버튼에만 사용합니다. VLC의 임의 재생·반복 버튼과 재생 목록을 읽어 다음 가사를 미리 찾는 기능은 Lyrimuse에 ‘손쉬운 사용’ 권한이 이미 있을 때만 동작합니다.
 
 - 설정 위치: 플레이어 › 권한 및 서비스 › 자동화 권한
 - 설정 위치: 플레이어 › 권한 및 서비스 › 전체 디스크 접근 권한

@@ -685,7 +685,7 @@ Apple Music、Spotify、QQ 音乐、网易云音乐、酷狗音乐、酷我音�
 
 ### 浏览器中的 YouTube Music、Spotify 网页版
 
-配对常用的浏览器后，网页中播放的歌曲同样可显示歌词，进度直接取自网页。提供一键检测，先确认该浏览器能否被控制。播放广告时，灵动岛显示剩余时长和当前是第几条广告。从 Chrome、Edge 或 Brave 安装为 App 的 YouTube Music、Spotify 无需配对即可识别。
+配对常用的浏览器后，网页中播放的歌曲同样可显示歌词，进度直接取自网页。提供一键检测，先确认该浏览器能否被控制。播放广告时，灵动岛显示剩余时长和当前是第几条广告。从 Chrome、Edge 或 Brave 安装为 App 的 YouTube Music、Spotify 无需配对即可识别。Firefox 及 Zen、LibreWolf、Floorp、Waterfox 等 Firefox 内核的浏览器无需配对，安装 Lyrimuse 扩展即可：https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/
 
 - 默认关闭
 - 设置位置：播放器 › 网页版
@@ -714,7 +714,7 @@ Apple Music、Spotify、QQ 音乐、网易云音乐、酷狗音乐、酷我音�
 
 ### 按需申请权限
 
-Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化」权限才能读取播放状态；QQ 音乐、酷我音乐、网易云音乐、酷狗音乐需要「完全磁盘访问权限」才能使用本机歌词和播放队列，汽水音乐、VOX 和 Cog 需要该权限读取播放队列，酷我音乐的喜欢状态和本机封面也要用到它；Apple Podcasts 需要该权限逐词显示单集文字稿；街声用它读取歌曲时长、歌词和歌曲页；Amazon Music、Pine Player、Cog 和 IINA 的进度校准，Pine Player 的播放列表，QQ 音乐、酷我音乐、波点音乐、网易云音乐、酷狗音乐、汽水音乐、Amazon Music、reAMP、Pine Player、foobar2000、Cog、Any Listen 和 IINA 的随机、循环、喜欢按钮，foobar2000 和 Cog 的音量，以及其他 App 占用「正在播放」时 QQ 音乐、酷我音乐、波点音乐、网易云音乐、汽水音乐、Pine Player、foobar2000、Cog、MyGo Music、Any Listen 和 IINA 的播放按钮，需要「辅助功能」权限；浏览器中的网页播放器需要为浏览器开启「自动化」权限，并在浏览器中开启「允许 Apple 事件中的 JavaScript」。Serato DJ 首次使用时需要允许「本地网络」访问。在 Pear Desktop 中打开 API 服务器并点「允许」后，Lyrimuse 可识别 MV 和播客，并提前准备接下来几首的歌词。在 ytm-rs 设置的「连接」中打开 Stream Deck 后，Lyrimuse 可读写它的随机、循环、喜欢和音量，播放进度也更准确。其他播放器无需权限。设置中会标明每项的当前授权状态。VLC 的「自动化」权限只用来调音量，以及在其他 App 占用「正在播放」时控制播放。VLC 的随机、循环按钮和读它的播放列表预取接下来的歌词，只在 Lyrimuse 已有「辅助功能」权限时才有。
+Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化」权限才能读取播放状态；QQ 音乐、酷我音乐、网易云音乐、酷狗音乐需要「完全磁盘访问权限」才能使用本机歌词和播放队列，汽水音乐、VOX 和 Cog 需要该权限读取播放队列，酷我音乐的喜欢状态和本机封面也要用到它；Apple Podcasts 需要该权限逐词显示单集文字稿；街声用它读取歌曲时长、歌词和歌曲页；Amazon Music、Pine Player、Cog 和 IINA 的进度校准，Pine Player 的播放列表，QQ 音乐、酷我音乐、波点音乐、网易云音乐、酷狗音乐、汽水音乐、Amazon Music、reAMP、Pine Player、foobar2000、Cog、Any Listen 和 IINA 的随机、循环、喜欢按钮，foobar2000 和 Cog 的音量，以及其他 App 占用「正在播放」时 QQ 音乐、酷我音乐、波点音乐、网易云音乐、汽水音乐、Pine Player、foobar2000、Cog、MyGo Music、Any Listen 和 IINA 的播放按钮，需要「辅助功能」权限；浏览器中的网页播放器需要为浏览器开启「自动化」权限，并在浏览器中开启「允许 Apple 事件中的 JavaScript」。Firefox 内核的浏览器不需要这两项，安装 Lyrimuse 扩展即可。Serato DJ 首次使用时需要允许「本地网络」访问。在 Pear Desktop 中打开 API 服务器并点「允许」后，Lyrimuse 可识别 MV 和播客，并提前准备接下来几首的歌词。在 ytm-rs 设置的「连接」中打开 Stream Deck 后，Lyrimuse 可读写它的随机、循环、喜欢和音量，播放进度也更准确。其他播放器无需权限。设置中会标明每项的当前授权状态。VLC 的「自动化」权限只用来调音量，以及在其他 App 占用「正在播放」时控制播放。VLC 的随机、循环按钮和读它的播放列表预取接下来的歌词，只在 Lyrimuse 已有「辅助功能」权限时才有。
 
 - 设置位置：播放器 › 权限与服务 › 自动化权限
 - 设置位置：播放器 › 权限与服务 › 完全磁盘访问权限
