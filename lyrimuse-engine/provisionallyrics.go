@@ -143,6 +143,7 @@ func lyricsEntryFromScored(decisionPath, artist, title, album string, durationSe
 	e.LyricsTr, e.LyricsRoma, e.LyricsYRC = bt(picked.LyricsTr), bt(picked.LyricsRoma), bt(picked.LyricsYRC)
 	e.LyricsBG, e.LyricsBGChecked = bt(picked.LyricsBG), lyricsBGParserVersion
 	refreshKana(&e, scored)
+	e.settleLRCLIBWordLookup(scored)
 	e.SongLanguage = entrySongLanguage(picked.Source, picked.Lyrics, picked.LyricsRoma, scored)
 	e.dropHokkienRoma()
 	e.gainHokkienRoma(scored)

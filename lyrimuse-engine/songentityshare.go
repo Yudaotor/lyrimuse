@@ -232,6 +232,7 @@ func songShareLyricsFields(dst *enrichEntry, src enrichEntry) {
 	dst.LyricsScoringVersion, dst.LyricsScoringRevision = src.LyricsScoringVersion, src.LyricsScoringRevision
 	dst.ResolvedDurationSecs = src.ResolvedDurationSecs
 	dst.LyricsKana, dst.LyricsKanaChecked, dst.LyricsKanaRomaFor = src.LyricsKana, src.LyricsKanaChecked, src.LyricsKanaRomaFor
+	dst.LyricsWordLookup = src.LyricsWordLookup
 	dst.LyricsKanaUser, dst.LyricsRomaUser = src.LyricsKanaUser, src.LyricsRomaUser
 	dst.PlainLyrics, dst.PlainLyricsSource = src.PlainLyrics, src.PlainLyricsSource
 	dst.SongLanguage = src.SongLanguage
@@ -552,6 +553,7 @@ func songShareApplyChoice(e *enrichEntry, c *scoredLyricCandidateResult, r *song
 		e.LyricsSongwriters = sw
 	}
 	refreshKana(e, r.Scored)
+	e.settleLRCLIBWordLookup(r.Scored)
 	e.LyricsEntityOrigin = ""
 	e.LyricsDecisionApplied = d
 }

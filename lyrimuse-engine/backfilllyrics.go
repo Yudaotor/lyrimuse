@@ -21,6 +21,7 @@ func adoptBackfilledLyrics(e *enrichEntry, fresh enrichEntry) bool {
 	e.LyricsTr, e.LyricsRoma, e.LyricsYRC = fresh.LyricsTr, fresh.LyricsRoma, fresh.LyricsYRC
 	e.LyricsBG, e.LyricsBGChecked = fresh.LyricsBG, fresh.LyricsBGChecked
 	e.LyricsKana, e.LyricsKanaChecked, e.LyricsKanaRomaFor = fresh.LyricsKana, fresh.LyricsKanaChecked, fresh.LyricsKanaRomaFor
+	e.LyricsWordLookup = fresh.LyricsWordLookup
 	e.LyricsTrLang, e.LyricsTrSource = fresh.LyricsTrLang, fresh.LyricsTrSource
 	e.SongLanguage = fresh.SongLanguage
 	e.LyricsDecision = fresh.LyricsDecision

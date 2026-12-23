@@ -45,6 +45,8 @@ type lrclibResult struct {
 	plainOnly bool
 	// ownPlain:交出去的那份带时间轴、时长却不是本地这条录音的,而这条录音自己有一份纯文本(lrclibKeepOwnPlain)。
 	ownPlain recordingPlainText
+	// searched:带时间轴的这份是从 /api/search 的结果里挑的,同一份歌词带逐字的那条已经一起找过(lrclibWordTimedTwin)。
+	searched bool
 }
 
 var (
@@ -79,7 +81,10 @@ func (p lrclibProvider) DiagnosedFailure() string        { return lrclibLastFail
 func (p lrclibProvider) QueryIndependentFailure() string { return lrclibLastFailureNow() }
 
 func (p lrclibProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv) SourceResult {
-	r := lrclibLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs)
+	return lrclibLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs).sourceResult()
+}
+
+func (r lrclibResult) sourceResult() SourceResult {
 	return SourceResult{lyr: r.lyrics, yrc: r.yrc, roma: r.roma, matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, srcDur: r.durationSecs, instrumental: r.instrumental, plainOnly: r.plainOnly, ownPlain: r.ownPlain}
 }
 
@@ -240,6 +245,8 @@ func lrclibResultRank(r lrclibResult, durationSecs float64) int {
 }
 
 const lrclibRankSettled = 4
+
+const lrclibHost = "lrclib.net"
 
 // resolveLRCLIBLyric 三级降级,越往后越宽松,一级失败才试下一级(比"整源判没收录"更宽松)。
 //
@@ -608,10 +615,10 @@ func lrclibSameCut(d, local, other float64) bool {
 		(other <= 0 || math.Abs(d-other) <= lrclibInstrumentalSameCutSecs)
 }
 
-// lrclibTimedResult:一条带时间轴的条目交成结果,逐字、罗马音、假名标注从它的 lyricsfile 取。
+// lrclibTimedResult:搜索结果里一条带时间轴的条目交成结果,逐字、罗马音、假名标注从它的 lyricsfile 取。
 func lrclibTimedResult(it lrclibSearchItem) lrclibResult {
 	ex := lrclibItemExtras(it)
-	return lrclibResult{lyrics: attachKanaLine(it.SyncedLyrics, ex.kana), yrc: ex.yrc, roma: ex.roma, durationSecs: it.Duration, title: it.TrackName, artist: it.ArtistName, album: it.AlbumName}
+	return lrclibResult{lyrics: attachKanaLine(it.SyncedLyrics, ex.kana), yrc: ex.yrc, roma: ex.roma, durationSecs: it.Duration, title: it.TrackName, artist: it.ArtistName, album: it.AlbumName, searched: true}
 }
 
 // lrclibSearchCandidates 按 searchTitleVariants 的几种写法并发搜,合并候选,不做挑选。
@@ -713,16 +720,7 @@ func pickLRCLIBSearchResultDetailed(items []lrclibSearchItem, artist, title, alb
 		if !timed && !(allowPlainOnly && it.PlainLyrics != "") {
 			continue
 		}
-		if !lyricTitleAccepted(it.TrackName, title) ||
-			!lyricSourceArtistMatches(it.ArtistName, artist) {
-			continue
-		}
-		// 专辑名一起看:限定词常常只写在专辑上(见 versionTagsMismatch 的注释)。
-		// v9 起带 sameRecordingDespiteVersionTags 豁免,与打分层的 versionTags 闸同一对
-		// 组合:本地专辑《My Space 演唱會紀念盤》(专辑名推导出 live)对上 lrclib 的截短
-		// 拼法 "My Space"(推导不出)会误判 mismatch,而这里有 it.Duration 可查,豁免的
-		// 四道门查得动——不加的话同场对版在召回层就被扔掉,连进打分的机会都没有。
-		if versionTagsRejected(artist, title, album, durationSecs, it.ArtistName, it.TrackName, it.AlbumName, it.Duration) {
+		if !lrclibItemIsSong(it, artist, title, album, durationSecs) {
 			continue
 		}
 		if durationSecs <= 0 {
@@ -751,6 +749,18 @@ func pickLRCLIBSearchResultDetailed(items []lrclibSearchItem, artist, title, alb
 		}
 	}
 	return best, plainOnly
+}
+
+// lrclibItemIsSong:这条是不是要找的那首 —— 曲名、歌手对得上,版本限定词不相反。
+//
+// 专辑名一起看:限定词常常只写在专辑上(见 versionTagsMismatch 的注释)。
+// v9 起带 sameRecordingDespiteVersionTags 豁免,与打分层的 versionTags 闸同一对
+// 组合:本地专辑《My Space 演唱會紀念盤》(专辑名推导出 live)对上 lrclib 的截短
+// 拼法 "My Space"(推导不出)会误判 mismatch,而这里有 it.Duration 可查,豁免的
+// 四道门查得动——不加的话同场对版在召回层就被扔掉,连进打分的机会都没有。
+func lrclibItemIsSong(it *lrclibSearchItem, artist, title, album string, durationSecs float64) bool {
+	return lyricTitleAccepted(it.TrackName, title) && lyricSourceArtistMatches(it.ArtistName, artist) &&
+		!versionTagsRejected(artist, title, album, durationSecs, it.ArtistName, it.TrackName, it.AlbumName, it.Duration)
 }
 
 // lrclibWordTimedTwin:best 自己没有逐字时,passed(过了身份、版本、时长各道门的带时间轴条目)里跟它是同一份歌词、又带逐字的那条;

@@ -181,6 +181,7 @@ func runResyncLyrics(keys []string, apply bool) int {
 		cur.LyricsDecisionApplied = cur.LyricsDecision
 		cur = applyResync(cur, picked, plan, songLanguage, preparedRoma)
 		refreshKana(&cur, scored)
+		cur.settleLRCLIBWordLookup(scored)
 		cur.ResolvedDurationSecs = duration
 		enrichCache[key] = cur
 		enrichDirty = true

@@ -261,6 +261,9 @@ type enrichEntry struct {
 	// LyricsKanaRomaFor:kanabackfill.go 按借来的标注核过罗马音时,那一刻标注、正文、罗马音的指纹(kanaRomaFingerprint)。
 	// 三样都没变就不再起 helper 核一遍。
 	LyricsKanaRomaFor string `json:"lyrics_kana_roma_for,omitempty"`
+	// LyricsWordLookup:LRCLIB 的逐行歌词不用再为逐字搜一次了(搜过没有,或别家那一轮已有逐字),记那份正文的指纹
+	// (lrclibWordLookupFingerprint);空 = 还没搜过。见 lrclibwordlookup.go。
+	LyricsWordLookup string `json:"lyrics_word_lookup,omitempty"`
 	// LyricsKanaUser:用户在歌词管理里手改的假名标注(振假名),格式同 LyricsKana,只含改过的行。App 逐行优先用它,
 	// 再看正文自带的、借来的(见 userkana.go)。
 	LyricsKanaUser string `json:"lyrics_kana_user,omitempty"`
@@ -1248,6 +1251,10 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 			enrichInflight[key] = true
 			go retryLyricsUpgradeWith(withLyricSearchTitle(withOnDemandLyricRound(context.Background()), searchTitle), key, artist, title, album, durationSecs, false,
 				lyricsRescoreOpts{reasons: recheck.String()})
+		} else if needsLRCLIBWordLookup(e, durationSecs, pinned, features().LyricsAutoUpgrade) && !enrichInflight[key] && lrclibWordLookupStart(key, time.Now()) {
+			// 选定的是 LRCLIB 的逐行、别家也没有逐字:后台再搜一次,有同一份歌词带逐字的就换上(见 lrclibwordlookup.go)。
+			enrichInflight[key] = true
+			go lookUpLRCLIBWordTiming(withLyricSearchTitle(context.Background(), searchTitle), key, artist, title, album, durationSecs)
 		} else if needsBackgroundVocalsBackfill(e) && !enrichInflight[key] && bgBackfillOnce(key) {
 			// 存量 amll / applemusic 条目补背景人声,只重取那一个源、不动正文(见 bgbackfill.go)。
 			enrichInflight[key] = true
@@ -2588,6 +2595,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 		lyricsChanged = true
 	}
 	refreshKana(&e, scored)
+	e.settleLRCLIBWordLookup(scored)
 	if rematchClearsInstrumental(opts.manual, before, e) {
 		e.Instrumental = false
 	}
@@ -3048,6 +3056,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 		lyricsChanged = true
 	}
 	refreshKana(&e, scored)
+	e.settleLRCLIBWordLookup(scored)
 	if rematchClearsInstrumental(opts.manual, before, e) {
 		e.Instrumental = false
 	}
@@ -3272,6 +3281,13 @@ func gainsWordTiming(e enrichEntry, picked *scoredLyricCandidateResult) bool {
 // 见 trackEnrichment 参数注释。albumprefetch.go 直接调这个函数解析同专辑里没在播的
 // 曲目,恒传 false(那些曲目此刻并不是设备正在播的这首,见该调用点注释)。
 func resolveEnrichAsync(ctx context.Context, key, artist, title, album, bundleID string, durationSecs float64, isNewTrack bool) {
+	// 正常查完的,放开 enrichInflight 之后(这一条先注册、最后跑)接着看要不要给 LRCLIB 的逐行补一次逐字。
+	finished := false
+	defer func() {
+		if finished {
+			startLRCLIBWordLookupIfPlaying(key, artist, title, album, durationSecs)
+		}
+	}()
 	// 开跑时的改动序号:这一轮跑着的时候「歌词管理」改了这首,落盘时整轮作废(见 enrichedit.go 的改动序号)。
 	enrichMu.Lock()
 	stamp := enrichEditStampLocked()
@@ -3412,6 +3428,7 @@ func resolveEnrichAsync(ctx context.Context, key, artist, title, album, bundleID
 		return
 	}
 	commit(e)
+	finished = true
 }
 
 // enrichRoundFoundNothing:一轮解析什么都没拿到(resolveEnrichAsync 的「全空不写入」)。纯文本歌词算拿到了:
