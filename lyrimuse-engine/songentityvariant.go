@@ -328,9 +328,11 @@ func songFamilyTitle(title string) string {
 // songBareTitle:先从结尾剥掉不是版本标注的括号(译名「(I Miss You)」、主题曲说明、「(with 某某)」),碰到版本词、明说第几个
 // 的编号就停,再取写法族歌名键。「不散的筵席（I Miss You）」和「不散的筵席」相同;「Song (#6)」和「Song (#11)」、
 // 「Song (唯Ver.)」和「Song (律Ver.)」括号留着,不同。跟 lyricSearchTitle 的差别只在「(with 某某)」:那边留着挑候选,这里剥掉。
+// 歌名只剩配乐的通用叫法时影视出处也留着:「主題曲 (電影《甲》主題曲)」和「主題曲 (電影《乙》主題曲)」是两首。
 func songBareTitle(title string) string {
+	generic := isGenericCueTitle(title)
 	return songFamilyTitle(trimTrailingBrackets(title, func(inner string) bool {
-		return enrichKeyKeepsBracket(inner) || bracketHasStrongIdentifier(inner)
+		return enrichKeyKeepsBracket(inner) || bracketHasStrongIdentifier(inner) || (generic && isFilmSourceSubtitle(inner))
 	}))
 }
 

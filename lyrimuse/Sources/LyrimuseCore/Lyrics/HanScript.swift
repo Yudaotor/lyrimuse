@@ -179,12 +179,36 @@ public enum PlayCountVariants {
     /// `filmSourceWords` 里的词(`/ Japanese Version` 可能是另一份录音),带版本词的不算。能不能剥还要看剥完剩下什么,
     /// 见 `strippableSubtitle`。引擎 filmsourcetail.go 是同一套规则、同几张词表(Go 测试读这里逐词对账),共用样例
     /// shared/testdata/catalog-noise-subtitles.json。见 12 章决策 215。
+    ///
+    /// 中文出处(`(電影《後來的我們》主題曲)`、`(《步步驚心》電視劇插曲)`)同理,引号或书名号外面只许有类型、播出方和主题曲 /
+    /// 插曲这类说法(`cjkFilm*` 几张表,繁简都列)。见 12 章决策 217。
     static func isFilmSourceSubtitle(_ sub: String) -> Bool {
         let s = sub.precomposedStringWithCompatibilityMapping.lowercased().trimmingCharacters(in: .whitespaces)
-        guard s.hasPrefix("from") else { return false }
-        return s.range(of: filmSourcePattern, options: .regularExpression) != nil
-            && s.range(of: "\\b(\(releaseTailVersionWords))\\b", options: .regularExpression) == nil
+        let matched = s.hasPrefix("from") && s.range(of: filmSourcePattern, options: .regularExpression) != nil || isCJKFilmSource(s)
+        // 词边界只看 ASCII,跟 Go 的 \b 一致:ICU 的 \b 把汉字也算词,`《某某live》` 会漏掉。
+        return matched && s.range(of: "(?<![a-z0-9_])(\(releaseTailVersionWords))(?![a-z0-9_])", options: .regularExpression) == nil
     }
+
+    /// 小写后的副题是中文影视出处。英文版本词由 `isFilmSourceSubtitle` 另外挡。
+    static func isCJKFilmSource(_ s: String) -> Bool {
+        guard s.contains(where: { cjkFilmQuotes.contains($0) }) else { return false }
+        let squeezed = String(s.filter { !$0.isWhitespace })
+        return squeezed.range(of: cjkFilmSourcePattern, options: .regularExpression) != nil
+            && squeezed.range(of: cjkFilmVersionWords, options: .regularExpression) == nil
+    }
+
+    static let cjkFilmQuotes = #""“”„«»「」『』《》〈〉<>＜＞"#
+    static let cjkFilmKindWords = #"[电電]影|影片|影[视視][剧劇]?|[电電][视視](?:[剧劇]集?|[电電]影)?|[网網][络絡路]?(?:[剧劇]集?|影集|[电電]影)|[剧劇]集|影集|[戏戲][剧劇]|偶像[网網]?[剧劇]|[古韩韓日台臺陆陸华華美泰短][装裝]?[剧劇]|微[电電]影|[纪紀][录錄][片電]|[动動][画畫漫]片?"#
+    static let cjkFilmQualifierWords = #"[0-9]+|第[一二三四五六七八九十0-9]+[季部集]|netflix|hbo|disney\+?|tvb|viutv|八大|三立|[中公华華台民][视視]|壹[电電][视視]|[无無][线線綫]|[亚亞][视視洲]|[丽麗]的"#
+    static let cjkFilmRoleWords = #"(?:同名|情感|[爱愛]情|人物|主[题題]|插|片[头頭尾]|宣[传傳]|推[广廣])+[曲歌]|原[声聲][带帶]?|ost"#
+    /// 作品名里带这些词的也不算:`(電影《X 演唱會》主題曲)` 是另一份录音。
+    static let cjkFilmVersionWords = #"版|伴奏|[纯純]音[乐樂]|[现現][场場]|演唱[会會]|不插[电電]"#
+    /// 中文配乐曲目的通用叫法,拼起来写的(`電影主題曲`、`片尾音樂`)也算。
+    static let cjkGenericCuePattern = #"(?:[电電]影|[电電][视視][剧劇]|同名|情感|[爱愛]情|片[头頭尾]|插|宣[传傳]|推[广廣]|主[题題]|[开開结結][场場尾]|[终終尾])*(?:主[题題]|[曲歌]|音[乐樂]|配[乐樂]|原[声聲])"#
+    private static let cjkFilmSourcePattern = "^(?:" + cjkFilmKindWords + "|" + cjkFilmQualifierWords + ")*"
+        + "[" + cjkFilmQuotes + "]+[^" + cjkFilmQuotes + "]+[" + cjkFilmQuotes + "]+"
+        + "(?:" + cjkFilmKindWords + "|" + cjkFilmQualifierWords + ")*(?:" + cjkFilmRoleWords + ")"
+        + "(?:[/／&＆、,，·|｜和及暨]?(?:" + cjkFilmRoleWords + "))*$"
 
     static let filmSourceWords = #"the|original|official|motion|picture|movie|film|tv|television|series|show|anime|animated|cartoon|video|game|musical|soundtrack|ost|score|netflix|hbo|disney|season|\d+"#
     static let releaseTailVersionWords = #"live|remix|mix|demo|acoustic|instrumental|edit|mono|stereo|karaoke|unplugged|session|take|single|radio|extended"#
@@ -213,7 +237,10 @@ public enum PlayCountVariants {
         }
         let words = head.components(separatedBy: CharacterSet.alphanumerics.inverted)
             .filter { $0.contains { !$0.isNumber } }
-        return !words.isEmpty && words.allSatisfy(genericCueTitleWords.contains)
+        return !words.isEmpty && words.allSatisfy {
+            genericCueTitleWords.contains($0)
+                || $0.range(of: "^" + cjkGenericCuePattern + "$", options: .regularExpression) != nil
+        }
     }
 
     /// `base` 后面挂的副题 `sub` 是不是同一份录音的写法差异、剥掉不会并错。
@@ -357,7 +384,7 @@ public enum PlayCountFold {
     /// `familyKey`/`canonicalArtist`/歌名别名表的改动不算在内,不用 +1:这个版本号只管 `key()`/`foldTitle()` 落进
     /// `titleForms` 索引的键要不要重折;`familyKey` 是派生索引 `primaryCreditFamilies` 的键,`loadTitleForms` 两条分支
     /// (版本相等/不等)都无条件调用 `rebuildPrimaryCreditFamilies`,每次启动都用当前 `familyKey` 重新分组。
-    public static let foldVersion = 11
+    public static let foldVersion = 12
 
     /// key 的 memo:单次 key 要走 2 次 NFKC + 2 次 ICU 繁简
     /// transform(各自新建 CFMutableString),几十 µs 量级;而每次刷新最近记录都对同一批
@@ -713,6 +740,9 @@ public enum PlayCountFold {
         guard tokens.count >= 2 else { return t }
         let flags = tokens.map { PlayCountVariants.containsHan($0) }
         guard flags.contains(true), flags.contains(false) else { return t }
+        // 拉丁段只有编号(`回家之路 II`)的不是译名,折掉会把第一首、第二首并成一首。
+        let latin = zip(tokens, flags).filter { !$0.1 }.map(\.0)
+        if latin.allSatisfy({ $0.range(of: "^(?:[0-9]+|[ivxIVX]+)$", options: .regularExpression) != nil }) { return t }
         // CJK 全在前缀:后面全是拉丁
         if flags[0], let cut = flags.firstIndex(of: false), !flags[cut...].contains(true) {
             let han = tokens[..<cut].joined()

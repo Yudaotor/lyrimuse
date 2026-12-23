@@ -106,8 +106,10 @@ func TestFilmSourceTablesMatchTheApp(t *testing.T) {
 		t.Errorf("两边的通用曲名表不一致:\n Swift %v\n Go    %v", swift, goSide)
 	}
 	versionWords := regexp.MustCompile(`\(([a-z|]+)\)`).FindStringSubmatch(releaseTailVersionRe.String())[1]
-	for name, want := range map[string]string{"filmSourceWords": filmSourceWords, "releaseTailVersionWords": versionWords} {
-		m := regexp.MustCompile(`static let ` + name + ` = #"([^"]+)"#`).FindSubmatch(src)
+	for name, want := range map[string]string{"filmSourceWords": filmSourceWords, "releaseTailVersionWords": versionWords,
+		"cjkFilmQuotes": cjkFilmQuotes, "cjkFilmKindWords": cjkFilmKindWords, "cjkFilmQualifierWords": cjkFilmQualifierWords,
+		"cjkFilmRoleWords": cjkFilmRoleWords, "cjkFilmVersionWords": cjkFilmVersionWords, "cjkGenericCuePattern": cjkGenericCuePattern} {
+		m := regexp.MustCompile(`static let ` + name + ` = #"(.+)"#`).FindSubmatch(src)
 		if m == nil || string(m[1]) != want {
 			t.Errorf("%s 两边不一致:Swift %q,Go %q", name, m, want)
 		}

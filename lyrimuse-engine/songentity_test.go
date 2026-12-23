@@ -507,6 +507,11 @@ func TestSongEntityBareTitleEdge(t *testing.T) {
 	}{
 		{"译名", "Singer|不散的筵席（I Miss You）|One", "Singer|不散的筵席|Two", 240, 240.3, true, true},
 		{"主题曲说明", "Singer|我們 (《後來的我們》電影主題曲)|One", "Singer|我們|Two", 240, 240.2, true, true},
+		{"主题曲说明在破折号后面", "Singer|我們 - 《後來的我們》電影主題曲|One", "Singer|我們|Two", 240, 240.2, true, true},
+		{"英文影视出处", `Singer|Shallow (From "A Star Is Born")|One`, "Singer|Shallow|Two", 240, 240.2, true, true},
+		{"主题曲说明,时长差一秒多:各用各的词", "Singer|我們 (《後來的我們》電影主題曲)|One", "Singer|我們|Two", 240, 241.5, true, false},
+		{"通用叫法的主题曲,英文", `Singer|Main Theme (From "Jaws")|One`, `Singer|Main Theme (From "Psycho")|Two`, 240, 240, false, false},
+		{"通用叫法的主题曲", "Singer|主題曲 (電影《甲》主題曲)|One", "Singer|主題曲 (電影《乙》主題曲)|Two", 240, 240, false, false},
 		{"时长差一秒多:同一首、各用各的词", "Singer|不散的筵席（I Miss You）|One", "Singer|不散的筵席|Two", 240, 241.5, true, false},
 		{"时长差过闸", "Singer|不散的筵席（I Miss You）|One", "Singer|不散的筵席|Two", 240, 243, false, false},
 		{"编号不同", "Singer|Song (#6)|One", "Singer|Song (#11)|One", 200, 200, false, false},

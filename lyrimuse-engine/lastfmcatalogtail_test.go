@@ -28,6 +28,8 @@ func TestStripReleaseTail(t *testing.T) {
 		{`Shallow - From "A Star Is Born"`, "Shallow", true},
 		{`Sunflower - From "Spider-Man: Into the Spider-Verse"`, "Sunflower", true},
 		{`Sweeter Than Fiction (From "One Chance" Soundtrack) [Explicit]`, "Sweeter Than Fiction", true},
+		{"我們 (《後來的我們》電影主題曲) [Explicit]", "我們", true},
+		{"魚仔 - 電視劇<花甲男孩轉大人>主題曲", "魚仔", true},
 		// 带版本词:另一份录音 / 另一版混音
 		{"Hey Jude (Live 2014 Remaster)", "Hey Jude (Live 2014 Remaster)", false},
 		{"Help! (2009 Mono Remaster)", "Help! (2009 Mono Remaster)", false},
@@ -192,6 +194,21 @@ func TestCatalogFilmSourceTailRejudgesOnlyFilmTails(t *testing.T) {
 	if _, ok := decisionUsable(d, infoKey("X", "First Love (Remastered 2014)"), now, scopeAll); ok {
 		t.Error("口径 0 的结论带再版尾巴时该重判")
 	}
+	// 口径 2 判的:只有中文影视出处的要重判,英文出处的照用。
+	d.Tail = 2
+	for track, usable := range map[string]bool{
+		"我們 (《後來的我們》電影主題曲)":                      false,
+		`我們 (《後來的我們》電影主題曲) (From "Us and Them")`: false,
+		`我們 (From "Us and Them") (《後來的我們》電影主題曲)`: false,
+		"我們 (《後來的我們》電影主題曲伴奏)":                    true,
+		"主題曲 (電影《甲》主題曲)":                         true,
+		`Shallow (From "A Star Is Born")`:        true,
+		"First Love (Remastered 2014)":           true,
+	} {
+		if _, ok := decisionUsable(d, infoKey("X", track), now, scopeAll); ok != usable {
+			t.Errorf("口径 2 的结论 %q 可用 = %v, want %v", track, ok, usable)
+		}
+	}
 }
 
 // 破折号式的影视出处跟曲库噪音一样改成括号给歌名闸;主题曲这类通用曲名留着,不同影片的不能当成同一首。
@@ -199,6 +216,8 @@ func TestDashFilmSourceTailAsBracket(t *testing.T) {
 	for in, want := range map[string]string{
 		`Shallow - From "A Star Is Born"`: `Shallow (From "A Star Is Born")`,
 		`Main Theme - From "Psycho"`:      `Main Theme - From "Psycho"`,
+		// 中文影视出处不改:歌名闸要留给各源带时长约束的那一档认。
+		"任性 - 電視劇《難哄》主題曲": "任性 - 電視劇《難哄》主題曲",
 	} {
 		if got := dashVersionTailAsBracket(in); got != want {
 			t.Errorf("dashVersionTailAsBracket(%q) = %q, want %q", in, got, want)

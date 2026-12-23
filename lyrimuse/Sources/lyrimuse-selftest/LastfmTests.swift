@@ -2095,6 +2095,12 @@ func runLastfmTests() {
         expectEqual(kept.filter { strip($0) != PlayCountFold.normalized($0) }, [], "影视出处: 这些留着")
         expectEqual(PlayCountFold.familyKey(artist: "甲", title: "Main Theme (From \"Jaws\")")
             == PlayCountFold.familyKey(artist: "甲", title: "Main Theme (From \"Psycho\")"), false, "影视出处: 不同影片的主题曲还是两首")
+        expectEqual(PlayCountFold.familyKey(artist: "甲", title: "主題曲 (電影《乙》主題曲)")
+            == PlayCountFold.familyKey(artist: "甲", title: "主題曲 (電影《丙》主題曲)"), false, "影视出处: 不同影片的「主題曲」还是两首")
+        expectEqual(PlayCountFold.familyKey(artist: "甲", title: "回家之路 I (《乙》電影插曲)")
+            == PlayCountFold.familyKey(artist: "甲", title: "回家之路 II (《乙》電影插曲)"), false, "影视出处: 剥掉后只差编号的还是两首")
+        expectEqual(PlayCountVariants.siblings(artist: "K", title: "布秧 [電影《地母》主題曲]").first?.title, "布秧",
+                    "影视出处: 中文出处猜枚举也查不带出处的写法")
         expectEqual(PlayCountVariants.siblings(artist: "K", title: "Danger Zone (From \"Top Gun\")").map(\.title), ["Danger Zone"],
                     "影视出处: 猜枚举也查不带出处的写法")
         expectEqual(PlayCountVariants.siblings(artist: "K", title: "Main Theme (From \"Jaws\")").map(\.title), [],

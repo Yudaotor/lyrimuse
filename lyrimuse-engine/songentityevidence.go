@@ -344,7 +344,8 @@ func songArtistCachedNames(name string) []string {
 }
 
 // familyEdges:同一位主歌手、写法族歌名相同、两边都有时长且差不超过闸的写法连边。歌手、歌名是同一种写法(只差专辑,
-// sameEnrichWriting)的那种就是跨专辑复用的判据,单独就能连共享组。
+// sameEnrichWriting)的那种就是跨专辑复用的判据,单独就能连共享组;只差影视出处的,时长几乎相等(songSameLength)时也连,
+// 跟 bareEdges 对说明括号的口径一样。
 func (b *songEdgeBuilder) familyEdges() {
 	buckets := map[string][]int{}
 	var keys []string
@@ -371,7 +372,9 @@ func (b *songEdgeBuilder) familyEdges() {
 					b.drop(songEvidenceFamily, "duration", 1)
 					continue
 				}
-				b.add(songEdge{kind: songEvidenceFamily, a: ms[i], b: ms[j], share: sameEnrichWriting(x.artist, x.title, y.artist, y.title)})
+				share := sameEnrichWriting(x.artist, x.title, y.artist, y.title) || (songSameLength(x, y) &&
+					sameEnrichWriting(x.artist, withoutFilmSourceTail(x.title), y.artist, withoutFilmSourceTail(y.title)))
+				b.add(songEdge{kind: songEvidenceFamily, a: ms[i], b: ms[j], share: share})
 			}
 		}
 	}

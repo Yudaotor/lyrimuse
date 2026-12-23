@@ -18,10 +18,14 @@ import (
 
 // lastfmCatalogTailVersion 是尾巴判定的口径版本。缓存里带尾巴的曲名、结论早于这个版本的要重判(见 lookup);
 // 不带尾巴的结论不受影响。
-const lastfmCatalogTailVersion = 2
+const lastfmCatalogTailVersion = 3
 
-// lastfmCatalogFilmTailVersion:从这个口径起影视出处也算尾巴。更早的结论里只有带这种尾巴的要重判,再版 / 分级尾巴的照用。
-const lastfmCatalogFilmTailVersion = 2
+// 从哪个口径起影视出处也算尾巴:英文的「(From "Top Gun")」、中文的「(電影《…》主題曲)」。更早的结论里只有带这种尾巴的要重判,
+// 别的照用。
+const (
+	lastfmCatalogFilmTailVersion    = 2
+	lastfmCatalogCJKFilmTailVersion = 3
+)
 
 var (
 	releaseTailRemasterRe = regexp.MustCompile(`(?i)\bre-?master(ed)?\b`)
@@ -70,8 +74,8 @@ func cutTailsWithVersion(title string) (string, int) {
 	for {
 		if rest, ok := cutReleaseTail(t); ok {
 			t, version = rest, max(version, 1)
-		} else if rest, ok := cutFilmSourceTail(t); ok {
-			t, version = rest, lastfmCatalogFilmTailVersion
+		} else if rest, v := cutFilmSourceTail(t); v > 0 {
+			t, version = rest, max(version, v)
 		} else {
 			return t, version
 		}

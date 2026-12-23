@@ -23,9 +23,12 @@ func dashTailAsBracket(name string) string {
 // dashVersionTailAsBracket:最后一个「 - 」后面是版本限定词(titleVersionTags 认得出,「X - Live at Y」)或曲库噪音副题
 // (strippableSubtitle,「X - 2012 Remaster」「X - From "电影名"」)时改成括号(dashTailAsBracket),别的原样返回。尾段两样都不是的
 // (「X - Y」可能就是歌名本身)不动。见 09 章决策 323。
+//
+// 中文影视出处(「X - 電視劇《Y》主題曲」)也不动:改了共用歌名闸就直接放行,绕过酷狗、QQ、汽水各自认尾段时带的时长约束。
+// 搜索词那边由 withoutPromoTitleTail 去掉。
 func dashVersionTailAsBracket(name string) string {
 	head, tail, ok := dashTailSplit(strings.TrimSpace(name))
-	if !ok || (len(titleVersionTags("("+tail+")")) == 0 && !strippableSubtitle(head, tail)) {
+	if !ok || (len(titleVersionTags("("+tail+")")) == 0 && (isCJKFilmSource(strings.ToLower(tail)) || !strippableSubtitle(head, tail))) {
 		return name
 	}
 	return dashTailAsBracket(name)
