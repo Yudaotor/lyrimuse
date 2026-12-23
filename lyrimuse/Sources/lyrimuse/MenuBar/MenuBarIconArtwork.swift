@@ -3,7 +3,7 @@ import Combine
 
 // 「封面当图标」(`AppSettings.menuBarIconShowsArtwork`):菜单栏图标换成正在放的这首的专辑封面。
 // 两处用到:图标独占那一格(`MenuBarStatusItem.showIcon`)和歌词旁那枚进度图标(`MenuBarProgressIcon`)。
-// 没封面、广告期间画所选款式的图标。
+// 没封面、广告期间画所选款式的图标(选的是「App 图标」就画它)。
 //
 // 占位尺寸只跟开关有关、跟这一刻有没有封面无关:封面是换歌后异步到的,尺寸跟着变的话每首歌多一次
 // 状态栏项重建(见 `MenuBarStatusItem.present` 头注)。开着时这一格按款式图标和封面方块两者取大,

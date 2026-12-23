@@ -131,6 +131,8 @@ final class MenuBarScrollingLabel: NSView {
         var showsArtwork = false
         /// 这一刻画的封面原图;nil = 画款式图标。
         var artwork: NSImage?
+        /// 画的是「App 图标」那一款时,此刻的那张图(读好、进出节日会换实例);画封面或单色款时 nil。
+        var appIcon: NSImage?
         /// 「图标大小」。
         var size: MenuBarIconSize = .standard
         /// 律动(`MenuBarSlotPolicy.lyricsIconAnimates`):两份 `MenuBarLiveIconView` 叠着演,进度照样裁在上面。
@@ -138,7 +140,7 @@ final class MenuBarScrollingLabel: NSView {
 
         static func == (a: IconBadge, b: IconBadge) -> Bool {
             a.style == b.style && a.position == b.position && a.showsArtwork == b.showsArtwork
-                && a.artwork === b.artwork && a.size == b.size && a.animates == b.animates
+                && a.artwork === b.artwork && a.size == b.size && a.animates == b.animates && a.appIcon === b.appIcon
         }
 
         /// 按此刻的设置和封面拼一枚;`position == .off` 时 nil。菜单栏本体和设置页预览都调这一份。
@@ -146,13 +148,15 @@ final class MenuBarScrollingLabel: NSView {
             guard position != .off else { return nil }
             let settings = AppSettings.shared
             let artwork = MenuBarIconArtwork.currentSource()
+            let appIcon = artwork == nil && settings.menuBarIconStyle == .appIcon
+                ? MenuBarAppIcon.shared.image(size: settings.menuBarIconSize) : nil
             return IconBadge(style: settings.menuBarIconStyle, position: position,
                              showsArtwork: settings.menuBarIconShowsArtwork,
-                             artwork: artwork, size: settings.menuBarIconSize,
+                             artwork: artwork, appIcon: appIcon, size: settings.menuBarIconSize,
                              animates: MenuBarSlotPolicy.lyricsIconAnimates(
                                  iconAnimates: settings.menuBarIconAnimates,
                                  playing: PlaybackCoordinator.shared.isPlayingNow,
-                                 drawsArtwork: artwork != nil))
+                                 drawsPicture: artwork != nil || !settings.menuBarIconStyle.hasAnimation))
         }
     }
 
@@ -1046,7 +1050,9 @@ final class MenuBarScrollingLabel: NSView {
             // 强调色这一张跟 `plan.fillPath` **没有**关系:逐字染色关掉了(或者这首歌
             // 没有逐字数据)时,进度图标照样要染 —— 它的进度来自播放位置,不是歌词时间轴。
             if let icon = plan.icon {
-                iconBase = MenuBarProgressIcon.tinted(icon: icon, color: color, played: false, scale: scale)
+                // 菜单开着时只露这一张、不画进度,「App 图标」这时不压淡。
+                iconBase = MenuBarProgressIcon.tinted(icon: icon, color: color, played: highlighted && icon.appIcon != nil,
+                                                      scale: scale)
                 iconFill = MenuBarProgressIcon.tinted(icon: icon, color: karaokeFillColor, played: true,
                                                       scale: scale)
             }
@@ -1629,6 +1635,7 @@ final class MenuBarScrollingLabel: NSView {
         guard let icon = preparedIcon else { return }
         let w = icon.base.size.width
         let h = icon.base.size.height
+        let inset = icon.base.progressInset
         // 两对互补的裁剪:静态那对裁剪层,和律动那两份活体图标的蒙版。几何关系、动画逐条相同。
         let pairs = [(fill: iconFillClipLayer, base: iconBaseClipLayer),
                      (fill: liveIconFillMask, base: liveIconBaseMask)]
@@ -1658,10 +1665,11 @@ final class MenuBarScrollingLabel: NSView {
         iconFillClipLayer.isHidden = false
         if let ramp = MenuBarMarquee.progressFillRamp(
             positionMs: nowMs, durationMs: clock.durationMs,
-            rate: clock.playing ? clock.rate : 0, fullLength: h) {
+            rate: clock.playing ? clock.rate : 0, fullLength: h - 2 * inset) {
+            let from = inset + ramp.from, to = inset + ramp.to
             // 模型值直接放终态(动画 fillMode=forwards 盖着;动画一旦被摘,这首歌也已经
             // 放完了,终态正确)。
-            setBoundary(ramp.to)
+            setBoundary(to)
             func install(_ keyPath: String, from: Any, to: Any, on layer: CALayer, key: String, start: CFTimeInterval) {
                 let animation = CABasicAnimation(keyPath: keyPath)
                 animation.fromValue = from
@@ -1683,22 +1691,22 @@ final class MenuBarScrollingLabel: NSView {
                 // 双色缝或空缝(同逐字染色那三条)。蒙版挂在活体图标自己的图层上,时间按那一层换算。
                 let start = pair.fill.convertTime(CACurrentMediaTime(), from: nil)
                 install("bounds.size.height",
-                        from: NSNumber(value: Double(ramp.from)),
-                        to: NSNumber(value: Double(ramp.to)),
+                        from: NSNumber(value: Double(from)),
+                        to: NSNumber(value: Double(to)),
                         on: pair.fill, key: Self.iconFillAnimationKey, start: start)
                 install("position.y",
-                        from: NSNumber(value: Double(min(ramp.from, h))),
-                        to: NSNumber(value: Double(min(ramp.to, h))),
+                        from: NSNumber(value: Double(min(from, h))),
+                        to: NSNumber(value: Double(min(to, h))),
                         on: pair.base, key: Self.iconBasePositionAnimationKey, start: start)
                 install("bounds",
-                        from: NSValue(rect: baseRect(ramp.from)),
-                        to: NSValue(rect: baseRect(ramp.to)),
+                        from: NSValue(rect: baseRect(from)),
+                        to: NSValue(rect: baseRect(to)),
                         on: pair.base, key: Self.iconBaseBoundsAnimationKey, start: start)
             }
         } else {
             // 暂停 / 已放完:静止停在此刻该有的边界。
-            setBoundary(MenuBarMarquee.progressFillLength(
-                positionMs: nowMs, durationMs: clock.durationMs, fullLength: h))
+            setBoundary(inset + MenuBarMarquee.progressFillLength(
+                positionMs: nowMs, durationMs: clock.durationMs, fullLength: h - 2 * inset))
         }
         CATransaction.commit()
     }

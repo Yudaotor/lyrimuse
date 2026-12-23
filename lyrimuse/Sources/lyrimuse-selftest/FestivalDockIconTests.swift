@@ -274,9 +274,10 @@ func runFestivalDockIconTests() {
         expectEqual(sourceBody("struct LyrimuseAppIconImage: View {", in: code("Settings/AppIconResolver.swift")).contains("estival"), false,
                     "节日 App 内图标: 默认的 LyrimuseAppIconImage 不认节日")
         expectEqual(Set(appCodeOccurrences(of: "inAppIcon")),
-                    ["LyrimuseCore/Util/FestivalDockIcon.swift", "lyrimuse/Settings/FestivalDockIconController.swift",
+                    ["LyrimuseCore/Util/FestivalDockIcon.swift", "lyrimuse/MenuBar/MenuBarAppIcon.swift",
+                     "lyrimuse/Settings/FestivalDockIconController.swift",
                      "lyrimuse/Settings/FestivalEasterEgg.swift", "lyrimuse/UI/NotchIdleAppIcon.swift"],
-                    "节日 App 内图标: 读它的只有共用视图、灵动岛空闲图标和 debug/state")
+                    "节日 App 内图标: 读它的只有共用视图、灵动岛空闲图标、菜单栏的「App 图标」和 debug/state")
         let controller = code("Settings/FestivalDockIconController.swift")
         let view = sourceBody("struct LyrimuseFestivalAppIcon: View {", in: controller)
         expectEqual([sourceHas(view, "case .original:\nLyrimuseAppIconImage()\n.frame(width: side, height: side)\n.shadow(color: .black.opacity(originalShadow ? 0.14 : 0), radius: 12, y: 6)"),
@@ -303,6 +304,94 @@ func runFestivalDockIconTests() {
         expectEqual([sourceHas(state, "\"inAppIcon\": FestivalDockIconController.shared.debugInAppIcon"),
                      sourceHas(state, "\"notchIdleIcon\": NotchOwnAppIcon.shared.debugFestival")],
                     [true, true], "节日 App 内图标: debug/state 的 seasonal 报这几处用的是哪张")
+    }
+}
+
+/// 菜单栏图标「App 图标」那一款(06 章决策 131):三档占位、位图摆在哪、节日图的帽子放不放得下,旧设置值照读,换图时跟着换。
+func runMenuBarAppIconTests() {
+    let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    func code(_ rel: String) -> String {
+        strippingCommentLines((try? String(contentsOf: sources.appendingPathComponent("lyrimuse/\(rel)"), encoding: .utf8)) ?? "")
+    }
+    let settings = code("Settings/AppSettings.swift")
+    do {
+        print("\n== 菜单栏「App 图标」:三档占位 ==")
+        expectEqual([sourceHas(settings, "case .small: return 0.85"), sourceHas(settings, "case .standard: return 1\ncase .large: return 1.2")],
+                    [true, true], "菜单栏 App 图标: 下面按的是「图标大小」真的那三档倍数")
+        let scales = [0.85, 1, 1.2]
+        let layouts = scales.map { MenuBarAppIconLayout(scale: $0) }
+        expectEqual(layouts.map { [$0.side, $0.width, $0.height] }, [[14, 14, 17], [16, 16, 19], [19, 19, 22]],
+                    "菜单栏 App 图标: 小 / 标准 / 大的方块边长和占位,都是整点、不超过菜单栏的 22pt")
+        for layout in layouts {
+            for backing in [1, 2] {
+                let body = layout.pixelSide(backing: backing), canvas = layout.canvas(backing: backing)
+                let plain = layout.bitmapOrigin(bitmapSide: body, backing: backing)
+                expectEqual(plain.x == 0 && plain.y >= 1 && canvas.width == body && canvas.height - plain.y - body >= plain.y
+                                && canvas.height - plain.y - body - plain.y <= 1, true,
+                            "菜单栏 App 图标: \(layout.side)pt \(backing)x 原图标铺满宽、上下居中(差不过 1 像素)")
+                for festival in Festival.allCases {
+                    let raster = Icon.rasterLayout(pixelSide: body, festival: festival)
+                    let origin = layout.bitmapOrigin(bitmapSide: raster.canvas, backing: backing)
+                    // 两者同心:节日图的方块落在原图标那一格。
+                    let bodyX = Double(origin.x) + raster.origin + (raster.side - Double(body)) / 2
+                    let bodyY = Double(origin.y) + raster.origin + (raster.side - Double(body)) / 2
+                    expectEqual(abs(bodyX - Double(plain.x)) < 1e-9 && abs(bodyY - Double(plain.y)) < 1e-9, true,
+                                "菜单栏 App 图标: \(layout.side)pt \(backing)x \(festival) 的方块跟原图标同一位置")
+                    let url = sources.appendingPathComponent("lyrimuse/Resources/\(Icon.resourceName(for: festival)).png")
+                    let top = CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }.flatMap(festivalIconTop)
+                    // 配件最高的一点离画布上沿还有多少像素。
+                    let room = top.map { Double(canvas.height) - (Double(origin.y) + raster.origin - Double(raster.drop) + raster.side * (1 - $0)) }
+                    expectEqual((room ?? -9) > -0.05, true,
+                                "菜单栏 App 图标: \(layout.side)pt \(backing)x \(festival) 的配件不被上沿裁掉(余 \(room ?? -9) 像素)")
+                }
+            }
+        }
+    }
+
+    do {
+        print("\n== 菜单栏「App 图标」:设置值 ==")
+        let style = code("MenuBar/MenuBarIconStyle.swift")
+        let cases = sourceBody("enum MenuBarIconStyle: String", in: style).components(separatedBy: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }.prefix { !$0.hasPrefix("static let glyphs") }
+            .filter { $0.hasPrefix("case ") }.map { String($0.dropFirst(5)) }
+        expectEqual(cases, ["classic", "note", "noteList", "quarternotes", "waveform", "equalizer", "mic", "metronome", "pianokeys",
+                            "tuningfork", "disc", "vinyl", "appIcon"], "菜单栏 App 图标: 旧款式的取值一个不改,新款排在最后")
+        expectEqual([sourceHas(settings, "didSet { defaults.set(menuBarIconStyle.rawValue, forKey: Keys.menuBarIconStyle) }"),
+                     sourceHas(settings, "menuBarIconStyle = defaults.string(forKey: Keys.menuBarIconStyle)\n.flatMap(MenuBarIconStyle.init(rawValue:)) ?? .default"),
+                     sourceHas(style, "static let `default`: MenuBarIconStyle = .classic")],
+                    [true, true, true], "菜单栏 App 图标: 存的、读的都是款式名,没选过或认不出仍是经典")
+        expectEqual([sourceHas(style, "static let glyphs = allCases.filter { $0 != .appIcon }"),
+                     sourceHas(style, "var isTemplate: Bool { self != .appIcon }"),
+                     sourceHas(style, "var hasAnimation: Bool { self != .appIcon }")],
+                    [true, true, true], "菜单栏 App 图标: 只有它不进单色网格、不按菜单栏明暗上色、没有动画")
+    }
+
+    do {
+        print("\n== 菜单栏「App 图标」:换图时跟着换 ==")
+        let icon = code("MenuBar/MenuBarAppIcon.swift")
+        let status = code("MenuBar/MenuBarStatusItem.swift")
+        let label = code("MenuBar/MenuBarScrollingLabel.swift")
+        let progress = code("MenuBar/MenuBarProgressIcon.swift")
+        expectEqual([sourceHas(icon, "FestivalDockIconController.shared.$inAppIcon.dropFirst().map { _ in () }\n.merge(with: bitmaps.$bitmaps.dropFirst().map { _ in () })\n.receive(on: DispatchQueue.main)"),
+                     sourceHas(icon, "let icon = FestivalDockIconController.shared.inAppIcon"),
+                     sourceHas(icon, "bitmaps.bitmap(for: icon, pixelSide: layout.pixelSide(backing: $0))"),
+                     sourceHas(icon, "guard parts.count == Self.backings.count else { return made[size]?.image ?? blank(size, layout) }")],
+                    [true, true, true, true], "菜单栏 App 图标: 跟程序坞同一份状态,后台画;没画好先用旧的或同样大小的空图")
+        expectEqual(sourceHas(status, "MenuBarAppIcon.shared.changes.filter { AppSettings.shared.menuBarIconStyle == .appIcon }\n.receive(on: DispatchQueue.main)\n.sink { [weak self] _ in self?.scheduleRefresh() }"), true,
+                    "菜单栏 App 图标: 图读好、进出节日时菜单栏重画")
+        expectEqual(sourceHas(code("TouchBar/TouchBarLyricsController.swift"), "MenuBarAppIcon.shared.changes.filter { AppSettings.shared.menuBarIconStyle == .appIcon }"), true,
+                    "菜单栏 App 图标: 功能栏那颗也跟着换")
+        expectEqual([sourceHas(sourceBody("private func showIcon(", in: status), "settings.menuBarIconAnimates, style.hasAnimation, PlaybackCoordinator.shared.isPlayingNow"),
+                     sourceHas(label, "a.animates == b.animates && a.appIcon === b.appIcon"),
+                     sourceHas(label, "played: highlighted && icon.appIcon != nil"),
+                     sourceHas(progress, "progressInset: MenuBarAppIconLayout.overhang)")],
+                    [true, true, true, true], "菜单栏 App 图标: 静止;歌词旁那枚换图要重画、菜单开着时不压淡、进度只在方块里涨")
+        expectEqual(appCodeOccurrences(of: "MenuBarIconStyleImage(").filter { $0 != "lyrimuse/MenuBar/MenuBarIconStyle.swift" }.sorted(),
+                    ["lyrimuse/OnboardingView.swift", "lyrimuse/UI/MenuBarIconPicker.swift", "lyrimuse/UI/MenuBarIconPicker.swift",
+                     "lyrimuse/UI/MenuBarIconPicker.swift", "lyrimuse/UI/SectionPreviewBars.swift"],
+                    "菜单栏 App 图标: 设置、引导、预览都用会跟着换图、不硬按模板图画的那个视图")
+        expectEqual(sourceHas(code("SettingsView.swift"), "subtitle: settings.menuBarIconStyle.hasAnimation\n? L10n.t(\"播放时显示动画，暂停时静止\") : L10n.t(\"App 图标不显示动画\")"), true,
+                    "菜单栏 App 图标: 选中它时「图标动画」的说明照实写")
     }
 }
 

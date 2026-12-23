@@ -195,6 +195,10 @@ final class MenuBarStatusItem: NSObject {
         // 「封面当图标」:开关本身,以及开着时封面到货 / 换图(高清替代是换歌后异步到的,三份都要订)。
         settings.$menuBarIconShowsArtwork.dropFirst().receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.scheduleRefresh() }.store(in: &cancellables)
+        // 「App 图标」读好、进出节日:占位不变,只换画的那张。
+        MenuBarAppIcon.shared.changes.filter { AppSettings.shared.menuBarIconStyle == .appIcon }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.scheduleRefresh() }.store(in: &cancellables)
         // 「图标大小」改的是槽宽,同样走 refresh 重建。
         settings.$menuBarIconSize.dropFirst().receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.scheduleRefresh() }.store(in: &cancellables)
@@ -2317,7 +2321,7 @@ final class MenuBarStatusItem: NSObject {
     /// 按 bounds 居中,两条路都天然适应槽宽。
     /// 「图标动画」开着且正在播放时走活体渲染:按钮里只放一张撑尺寸的透明占位图
     /// (footprint 跟静态款逐像素一致),真身画在 liveIconView 的图层上,动画全部
-    /// 交给 Core Animation(见 MenuBarLiveIconView 头注)。其余情况就是一张静态模板图。
+    /// 交给 Core Animation(见 MenuBarLiveIconView 头注)。其余情况就是一张静态图。
     private func showIcon(_ button: NSStatusBarButton) {
         scrollingLabel.clear()
         let settings = AppSettings.shared
@@ -2329,7 +2333,7 @@ final class MenuBarStatusItem: NSObject {
            let cover = MenuBarIconArtwork.iconImage(source: source, style: style, size: size) {
             liveIconView.clear()
             button.image = cover
-        } else if settings.menuBarIconAnimates, PlaybackCoordinator.shared.isPlayingNow {
+        } else if settings.menuBarIconAnimates, style.hasAnimation, PlaybackCoordinator.shared.isPlayingNow {
             button.image = spacerImage(width: staticImage.size.width,
                                        height: staticImage.size.height)
             liveIconView.frame = button.bounds

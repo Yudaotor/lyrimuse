@@ -935,10 +935,11 @@ Cliquez sur l’icône de la barre des menus pour ouvrir un panneau inspiré du 
 
 ### Icône de la barre des menus
 
-Douze icônes en trois tailles, qui bougent avec la musique pendant la lecture, ou la pochette de ce qui est en cours. Les actions courantes se trouvent dans son menu.
+Douze icônes en trois tailles, qui bougent avec la musique pendant la lecture, ou l’icône de l’app en couleur, ou la pochette de ce qui est en cours. Les actions courantes se trouvent dans son menu.
 
 - Activée par défaut
 - Réglages : Général › Barre des menus et Dock › Icône de la barre des menus
+- Réglages : Général › Barre des menus et Dock › Icône de l’app
 - Réglages : Général › Barre des menus et Dock › Illustration d’album
 - Réglages : Général › Barre des menus et Dock › Taille de l’icône
 - Réglages : Général › Barre des menus et Dock › Animer l’icône
@@ -1036,7 +1037,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 394 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 395 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1482,6 +1483,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 394 au 
 ### Général › Barre des menus et Dock
 
 - **Icône de la barre des menus**
+- **Icône de l’app**
 - **Illustration d’album**
 - **Taille de l’icône**
 - **Animer l’icône**

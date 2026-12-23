@@ -73,7 +73,7 @@ test("统计按每台最近一次上报算,一台只算一次;开着专辑封面
   const icon = group(s, "menuBarIconStyle");
   assert.deepEqual(icon.values.slice(0, 3), [["vinyl", 2], ["artwork", 1], ["classic", 0]]);
   assert.equal(icon.n, 3);
-  assert.equal(icon.values.length, 13);
+  assert.equal(icon.values.length, 14);
   const size = group(s, "menuBarIconSize");
   assert.deepEqual(size.values, [["small", 2], ["standard", 0], ["large", 0]]);
   assert.equal(size.n, 2);

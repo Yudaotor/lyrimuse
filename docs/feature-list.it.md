@@ -935,10 +935,11 @@ Fai clic sull’icona nella barra dei menu per aprire un pannello ispirato al Ce
 
 ### Icona nella barra dei menu
 
-Dodici icone in tre dimensioni, che si muovono con la musica durante la riproduzione, oppure l’illustrazione dell’album in riproduzione. Le azioni di tutti i giorni sono nel suo menu.
+Dodici icone in tre dimensioni, che si muovono con la musica durante la riproduzione, oppure l’icona dell’app a colori o l’illustrazione dell’album in riproduzione. Le azioni di tutti i giorni sono nel suo menu.
 
 - Attiva di default
 - Impostazioni: Generali › Barra dei menu e Dock › Icona nella barra dei menu
+- Impostazioni: Generali › Barra dei menu e Dock › Icona dell’app
 - Impostazioni: Generali › Barra dei menu e Dock › Illustrazione album
 - Impostazioni: Generali › Barra dei menu e Dock › Dimensioni icona
 - Impostazioni: Generali › Barra dei menu e Dock › Icona animata
@@ -1036,7 +1037,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 394 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 395 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1482,6 +1483,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 394 in tutto. 
 ### Generali › Barra dei menu e Dock
 
 - **Icona nella barra dei menu**
+- **Icona dell’app**
 - **Illustrazione album**
 - **Dimensioni icona**
 - **Icona animata**

@@ -233,6 +233,8 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
                 },
             settings.$menuBarIconStyle.dropFirst().removeDuplicates()
                 .sink { [weak self] in self?.trayButton.image = MenuBarIconStyle.cachedImage(for: $0) },
+            MenuBarAppIcon.shared.changes.filter { AppSettings.shared.menuBarIconStyle == .appIcon }
+                .sink { [weak self] in self?.trayButton.image = MenuBarIconStyle.cachedImage(for: .appIcon) },
             Publishers.CombineLatest4(
                 Publishers.CombineLatest4(settings.$touchBarShowsArtwork, settings.$touchBarArtworkSide,
                                           settings.$touchBarShowsControls, settings.$touchBarControlsSide),

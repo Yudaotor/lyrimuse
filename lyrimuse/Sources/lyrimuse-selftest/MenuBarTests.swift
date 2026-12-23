@@ -2039,12 +2039,12 @@ func runMenuBarTests() {
     // ---- 歌词旁的图标律动叠进度(06 章决策 104) ----
     do {
         func animates(_ on: Bool, _ playing: Bool, _ artwork: Bool) -> Bool {
-            MenuBarSlotPolicy.lyricsIconAnimates(iconAnimates: on, playing: playing, drawsArtwork: artwork)
+            MenuBarSlotPolicy.lyricsIconAnimates(iconAnimates: on, playing: playing, drawsPicture: artwork)
         }
-        expectEqual(animates(true, true, false), true, "歌词旁律动: 动画开着、在放、画款式图标时律动")
+        expectEqual(animates(true, true, false), true, "歌词旁律动: 动画开着、在放、画单色款时律动")
         expectEqual(animates(false, true, false), false, "歌词旁律动: 「图标动画」关着是原来的静止进度填充")
         expectEqual(animates(true, false, false), false, "歌词旁律动: 暂停静止")
-        expectEqual(animates(true, true, true), false, "歌词旁律动: 画封面时不动(同只剩图标那一态)")
+        expectEqual(animates(true, true, true), false, "歌词旁律动: 画封面、「App 图标」时不动(同只剩图标那一态)")
 
         let menuBar = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/MenuBar")
@@ -2052,7 +2052,7 @@ func runMenuBarTests() {
             (try? String(contentsOfFile: menuBar.appendingPathComponent(name).path, encoding: .utf8)) ?? ""
         }
         let label = src("MenuBarScrollingLabel.swift")
-        expectEqual(sourceHas(label, "animates: MenuBarSlotPolicy.lyricsIconAnimates(\niconAnimates: settings.menuBarIconAnimates,\nplaying: PlaybackCoordinator.shared.isPlayingNow,\ndrawsArtwork: artwork != nil))")
+        expectEqual(sourceHas(label, "animates: MenuBarSlotPolicy.lyricsIconAnimates(\niconAnimates: settings.menuBarIconAnimates,\nplaying: PlaybackCoordinator.shared.isPlayingNow,\ndrawsPicture: artwork != nil || !settings.menuBarIconStyle.hasAnimation))")
                     && sourceHas(label, "&& a.size == b.size && a.animates == b.animates"), true,
                     "歌词旁律动: 本体、正中、预览共用 IconBadge.current 的判据,律动与否进判等(换态要重画)")
         let progress = sourceBody("private func applyProgressFill()", in: label)

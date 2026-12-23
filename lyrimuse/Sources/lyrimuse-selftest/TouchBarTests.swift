@@ -1253,7 +1253,7 @@ func runTouchBarTests() {
         let menuLabel = code(appDir.appendingPathComponent("MenuBar/MenuBarScrollingLabel.swift")) ?? ""
         expectEqual(menuLabel.contains("private var rainbowActive: Bool { AppSettings.shared.menuBarLyricsRainbow && !highlighted }")
                         && menuLabel.contains("built = MenuBarMarqueeRenderer.prepare(text: plan.text, color: textInk, scale: scale,")
-                        && menuLabel.contains("iconBase = MenuBarProgressIcon.tinted(icon: icon, color: color, played: false, scale: scale)")
+                        && sourceHas(menuLabel, "iconBase = MenuBarProgressIcon.tinted(icon: icon, color: color, played: highlighted && icon.appIcon != nil,\nscale: scale)")
                         && menuLabel.contains("let stops = dark ? RainbowLyrics.cycleStops : RainbowLyrics.lightBackgroundCycleStops")
                         && menuLabel.contains("if playingChanged { applyRainbow() }")
                         && menuLabel.contains("secondaryMovable.position = CGPoint(x: x, y: 0)")

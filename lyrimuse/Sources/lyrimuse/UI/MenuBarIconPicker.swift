@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// 「通用 → 菜单栏与 Dock」里挑菜单栏图标的那一块:12 款图标各一张卡(4 列 × 3 行),下面一张通栏的「专辑封面」卡。
+/// 「通用 → 菜单栏与 Dock」里挑菜单栏图标的那一块:12 款单色图标各一张卡(4 列 × 3 行),下面一行两张半宽的彩色卡:
+/// 「App 图标」和「专辑封面」。
 ///
-/// 选哪张就是哪一种样子:点图标卡 = 用这款、不用封面;点封面卡 = 用封面,没有封面时退回上次选的那款
+/// 选哪张就是哪一种样子:点图标卡(含「App 图标」)= 用这款、不用封面;点封面卡 = 用封面,没有封面时退回上次选的那款
 /// (`menuBarIconStyle` 不动,卡上写出来是哪一款)。所以没有单独的「图标换成专辑封面」开关。
 ///
-/// 每张卡上半截是一小段菜单栏:中性灰底,深浅跟设置窗口走,图标画在中间。
+/// 每张单色卡上半截是一小段菜单栏:中性灰底,深浅跟设置窗口走,图标画在中间。
 /// 指针停在卡上、且「图标动画」开着时换成 `MenuBarLiveIconView` 演这一款的动画;平时都是静止帧,
 /// 12 张一起动太吵。
 ///
@@ -19,7 +20,7 @@ struct MenuBarIconPicker: View {
     private static let spacing: CGFloat = 8
 
     private var rows: [[MenuBarIconStyle]] {
-        let all = MenuBarIconStyle.allCases
+        let all = MenuBarIconStyle.glyphs
         return stride(from: 0, to: all.count, by: Self.columns).map {
             Array(all[$0 ..< min($0 + Self.columns, all.count)])
         }
@@ -38,7 +39,12 @@ struct MenuBarIconPicker: View {
                     }
                 }
             }
-            artworkCard
+            HStack(spacing: Self.spacing) {
+                appIconCard
+                artworkCard
+            }
+            // 两张一样高:说明折行的那张把另一张也撑开。
+            .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.t("菜单栏图标"))
@@ -58,6 +64,22 @@ struct MenuBarIconPicker: View {
         .help(style.displayName)
         .accessibilityLabel(style.displayName)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var appIconCard: some View {
+        let selected = !settings.menuBarIconShowsArtwork && settings.menuBarIconStyle == .appIcon
+        return Button {
+            settings.menuBarIconStyle = .appIcon
+            settings.menuBarIconShowsArtwork = false
+        } label: {
+            MenuBarColorIconCard(title: MenuBarIconStyle.appIcon.displayName, note: L10n.t("彩色图标"), selected: selected) {
+                MenuBarIconStyleImage(style: .appIcon)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(MenuBarIconStyle.appIcon.displayName)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .settingsSearchHighlight(title: L10n.t("App 图标"))
     }
 
     private var artworkCard: some View {
@@ -102,7 +124,6 @@ private struct MenuBarIconCardChrome: ViewModifier {
 /// 别垫壁纸、别跟真菜单栏的明暗(06 章决策 78)。
 /// 图标两边摆几个系统状态栏图标当参照物,画法同 `MenuBarPreviewBar` 的右簇(菜单栏字体、0.55 明度)。
 private struct MenuBarMiniStrip<Content: View>: View {
-    var showsClock = false
     @ViewBuilder var content: () -> Content
     @Environment(\.colorScheme) private var colorScheme
 
@@ -119,10 +140,6 @@ private struct MenuBarMiniStrip<Content: View>: View {
                 content()
                 Image(systemName: "battery.100")
                     .foregroundStyle(Color(nsColor: .labelColor).opacity(0.55))
-                if showsClock {
-                    Text(Date(), style: .time)
-                        .foregroundStyle(Color(nsColor: .labelColor).opacity(0.55))
-                }
             }
             .font(Font(MenuBarMarqueeRenderer.font))
             .fixedSize()
@@ -153,9 +170,7 @@ private struct MenuBarIconStyleCard: View {
                     MenuBarLiveIconPreview(style: style, isDark: colorScheme == .dark)
                         .frame(width: image.size.width, height: image.size.height)
                 } else {
-                    // `.template` 跟在菜单栏上一样只按 alpha 上色。
-                    Image(nsImage: image)
-                        .renderingMode(.template)
+                    MenuBarIconStyleImage(style: style)
                         .foregroundStyle(.primary)
                 }
             }
@@ -174,13 +189,46 @@ private struct MenuBarIconStyleCard: View {
     }
 }
 
-/// 「专辑封面」卡:左边名字和「没有封面时显示哪一款」,右边一小段菜单栏摆正在放的封面,
+/// 彩色的那两张卡(「App 图标」「专辑封面」)的样子:左边名字和一行小字,右边一小段菜单栏。
+private struct MenuBarColorIconCard<Icon: View>: View {
+    let title: String
+    let note: String
+    let selected: Bool
+    @ViewBuilder var icon: () -> Icon
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 12, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? Color.accentColor : Color.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text(note)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+                    .multilineTextAlignment(.leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            MenuBarMiniStrip { icon() }
+                .frame(width: 96)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .frame(maxHeight: .infinity)
+        .modifier(MenuBarIconCardChrome(selected: selected, hovering: hovering))
+        .onHover { hovering = $0 }
+    }
+}
+
+/// 「专辑封面」卡:小字写没有封面时显示哪一款,小菜单栏里摆正在放的封面,
 /// 没在放歌或广告时摆那一款图标,跟真菜单栏上的退回一致(`MenuBarIconArtwork.playingSource`)。
 /// 只订阅封面那几项:别整个观察 PlaybackCoordinator,它播放时一直在变。
 private struct MenuBarArtworkCard: View {
     let selected: Bool
     let fallback: MenuBarIconStyle
-    @State private var hovering = false
     @State private var artwork: CGImage?
 
     private func refreshArtwork() {
@@ -188,27 +236,11 @@ private struct MenuBarArtworkCard: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(L10n.t("专辑封面"))
-                    .font(.system(size: 12, weight: selected ? .semibold : .regular))
-                    .foregroundStyle(selected ? Color.accentColor : Color.primary)
-                Text(String(format: L10n.t("没有封面时显示「%@」"), fallback.displayName))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            MenuBarMiniStrip(showsClock: true) { tile }
-                .frame(width: 150)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .modifier(MenuBarIconCardChrome(selected: selected, hovering: hovering))
-        .onHover { hovering = $0 }
-        .onAppear(perform: refreshArtwork)
-        .onReceive(MenuBarIconArtwork.playingSourceChanges) { refreshArtwork() }
+        MenuBarColorIconCard(title: L10n.t("专辑封面"),
+                             note: String(format: L10n.t("没有封面时显示「%@」"), fallback.displayName),
+                             selected: selected) { tile }
+            .onAppear(perform: refreshArtwork)
+            .onReceive(MenuBarIconArtwork.playingSourceChanges) { refreshArtwork() }
     }
 
     /// 封面方块,大小和圆角同菜单栏上那一枚(`MenuBarIconArtwork.side` / `cornerRadius`)。
@@ -220,8 +252,7 @@ private struct MenuBarArtworkCard: View {
                 .frame(width: MenuBarIconArtwork.side, height: MenuBarIconArtwork.side)
                 .clipShape(RoundedRectangle(cornerRadius: MenuBarIconArtwork.cornerRadius, style: .continuous))
         } else {
-            Image(nsImage: MenuBarIconStyle.cachedImage(for: fallback))
-                .renderingMode(.template)
+            MenuBarIconStyleImage(style: fallback)
                 .foregroundStyle(.primary)
         }
     }

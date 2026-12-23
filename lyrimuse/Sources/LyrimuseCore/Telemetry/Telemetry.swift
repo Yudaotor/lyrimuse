@@ -203,7 +203,7 @@ public enum TelemetryLyricSource {
 /// 多选一设置(枚举 / 分段 / 下拉,取值是固定几种之一)此刻选的是哪一项:心跳功能快照里的 `setting_values`,AppSettings 和
 /// FeatureSettingsStore 的属性名 → 取值。
 /// 只发这份名单里的设置、名单里的取值;自由文本(字体名、颜色值、路径、模板)、连续数值、开关不在名单里,开关改没改由
-/// `settings_changed` 推得出。例外是 `menuBarIconShowsArtwork`:设置里「专辑封面」跟 12 种图标样式是同一格里选的。
+/// `settings_changed` 推得出。例外是 `menuBarIconShowsArtwork`:设置里「专辑封面」跟各款图标样式是同一格里选的。
 /// 名单先按 `AppSettings`、再按 `FeatureSettingsStore` 的 `telemetrySettingEntries()` 的顺序,取值按各枚举
 /// `allCases` 的顺序;Worker 的 `SETTING_CHOICES` 跟它逐字一致,selftest telemetry 组核对名单跟各枚举的 rawValue、跟 Worker、
 /// 跟两份设置里的全部枚举类设置。见 14 章决策 245、247。
@@ -239,7 +239,7 @@ public enum TelemetrySettingChoices {
         ("menuBarLyricsFontWeight", ["light", "regular", "medium", "semibold", "bold", "heavy"]),
         ("menuBarSecondaryLine", ["off", "nextLine", "translation", "romanization"]),
         ("menuBarSecondaryFallback", ["nextLine", "mainOnly"]),
-        ("menuBarIconStyle", ["classic", "note", "noteList", "quarternotes", "waveform", "equalizer", "mic", "metronome", "pianokeys", "tuningfork", "disc", "vinyl"]),
+        ("menuBarIconStyle", ["classic", "note", "noteList", "quarternotes", "waveform", "equalizer", "mic", "metronome", "pianokeys", "tuningfork", "disc", "vinyl", "appIcon"]),
         ("menuBarIconShowsArtwork", ["false", "true"]),
         ("menuBarIconSize", ["small", "standard", "large"]),
         ("menuBarLyricsContent", ["lyrics", "translation", "title", "titleArtist"]),

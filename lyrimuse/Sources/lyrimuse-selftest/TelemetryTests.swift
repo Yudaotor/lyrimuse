@@ -2607,8 +2607,8 @@ func runTelemetryTests() {
             return entry.values != special[entry.setting]
         }.map(\.setting)
         expectEqual(mismatched, [], "名单: 每个设置的取值跟它的枚举 allCases(可选值前加 inherit)或写明的取值逐字一致")
-        expectEqual(TelemetrySettingChoices.values.first { $0.setting == "menuBarIconStyle" }?.values.count, 12,
-                    "名单: 菜单栏图标 12 种样式都在")
+        expectEqual(TelemetrySettingChoices.values.first { $0.setting == "menuBarIconStyle" }?.values.count, 13,
+                    "名单: 菜单栏图标 13 种样式(12 款单色加「App 图标」)都在")
 
         // 接收端入库只存跟底表不一样的取值(telemetry-worker/src/setting-base.js,14 章决策 357)。最新一号底表要跟 App 的默认值一致:
         // App 的设置类 selftest 拿不到,默认值按源码读(属性初值、init 里的兜底值,常量追到枚举的 rawValue)。

@@ -935,10 +935,11 @@ Bấm biểu tượng trên thanh menu để mở bảng mô phỏng Trung tâm 
 
 ### Biểu tượng trên thanh menu
 
-12 biểu tượng với ba kích cỡ, chuyển động theo nhạc khi đang phát, hoặc ảnh bìa album của bài đang phát. Các thao tác thường dùng nằm trong menu của biểu tượng.
+12 biểu tượng với ba kích cỡ, chuyển động theo nhạc khi đang phát, hoặc biểu tượng ứng dụng có màu, hoặc ảnh bìa album của bài đang phát. Các thao tác thường dùng nằm trong menu của biểu tượng.
 
 - Bật theo mặc định
 - Cài đặt: Cài đặt chung › Thanh menu & Dock › Biểu tượng thanh menu
+- Cài đặt: Cài đặt chung › Thanh menu & Dock › Biểu tượng ứng dụng
 - Cài đặt: Cài đặt chung › Thanh menu & Dock › Ảnh bìa album
 - Cài đặt: Cài đặt chung › Thanh menu & Dock › Cỡ biểu tượng
 - Cài đặt: Cài đặt chung › Thanh menu & Dock › Hoạt ảnh biểu tượng
@@ -1036,7 +1037,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 394 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 395 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1482,6 +1483,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 394
 ### Cài đặt chung › Thanh menu & Dock
 
 - **Biểu tượng thanh menu**
+- **Biểu tượng ứng dụng**
 - **Ảnh bìa album**
 - **Cỡ biểu tượng**
 - **Hoạt ảnh biểu tượng**

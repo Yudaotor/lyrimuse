@@ -192,6 +192,8 @@
 "Amazon Music 歌手页" = "Künstlerseite in Amazon Music";
 "Amazon Music 歌曲页" = "Songseite in Amazon Music";
 "Android" = "Android";
+"App 图标" = "App-Symbol";
+"App 图标不显示动画" = "Das App-Symbol wird nicht animiert";
 "Apple Music" = "Apple Music";
 "Apple Music 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Apple Music hat die Anfrage abgelehnt (vermutlich Drosselung oder eine Sperre deiner Region). Das heißt nicht, dass der Titel keinen Text hat; später erneut versuchen hilft meist";
 "Apple Music 播放的曲目 ID 一致" = "Gleiche Apple Music-Track-ID aus der Wiedergabe";
@@ -1692,6 +1694,7 @@
 "当天收听 %@ 次，以下为收听最多的歌曲" = "%@ Wiedergaben an diesem Tag, meistgespielte unten";
 "当天收听 %@ 次，以下为收听最多的歌曲#one" = "%@ Wiedergabe an diesem Tag, meistgespielte unten";
 "当天最后一次收听：%@" = "Zuletzt gehört an diesem Tag: %@";
+"彩色图标" = "In Farbe";
 "彩虹" = "Regenbogen";
 "待补交的收听" = "Nachzutragende Wiedergaben";
 "循环播放" = "Wiederholen";

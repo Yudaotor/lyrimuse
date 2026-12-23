@@ -14,13 +14,12 @@ import LyrimuseCore
 //     依赖 AppKit,selftest 那个 target 只连 LyrimuseCore);
 //   * 图层怎么摆、动画怎么装 = `MenuBarScrollingLabel`(跟逐字染色共用互补裁剪那套手法)。
 //
-// ---- 为什么用 MenuBarIconStyle 而不是 App 的彩色图标 ----
+// ---- 画的是 MenuBarIconStyle 里选中的那一款 ----
 //
-// 用户在两个方案里挑的这个。它本来就是这个软件在菜单栏上的脸(12 款里用户
-// 自己挑过一款),而且是**模板图** —— 单色字形,染成任意颜色都干净,能直接复用歌词那套
+// 它本来就是这个软件在菜单栏上的脸,单色款又是**模板图** —— 单色字形,染成任意颜色都干净,能直接复用歌词那套
 // 「基础色/强调色两张同字形图做互补裁剪」的管线,还天然跟旁边的歌词共用同两个颜色设置
-// (未唱到的颜色 / 已唱到的颜色)、跟着浅深色菜单栏和菜单反白一起走。彩色 App 图标要另做
-// 一版灰度、两张位图对齐互补裁剪,而且 22pt 高的菜单栏里彩色细节本来就比单色矢量糊。
+// (未唱到的颜色 / 已唱到的颜色)、跟着浅深色菜单栏和菜单反白一起走。
+// 专辑封面和「App 图标」是彩色的,不染色:没放到的那截压淡,放过的原样。
 @MainActor
 enum MenuBarProgressIcon {
     /// 图标和歌词之间留多少。
@@ -54,6 +53,8 @@ enum MenuBarProgressIcon {
         /// 像素/点比例,图层的 `contentsScale` 要用它,不能猜。
         let scale: CGFloat
         let size: CGSize
+        /// 上下各有多高是空的(「App 图标」给节日图留的),进度只在中间那段里涨。
+        var progressInset: CGFloat = 0
     }
 
     /// 把这一款图标染成指定颜色。
@@ -84,10 +85,20 @@ enum MenuBarProgressIcon {
             }
             return Prepared(paint: paint, scale: scale, size: size)
         }
-        let image = MenuBarIconStyle.cachedImage(for: icon.style, size: icon.size)
+        let image = icon.appIcon ?? MenuBarIconStyle.cachedImage(for: icon.style, size: icon.size)
         // 「封面当图标」开着时格子可能比字形大一圈,字形在格子里居中。
         let glyphRect = NSRect(x: (size.width - image.size.width) / 2, y: (size.height - image.size.height) / 2,
                                width: image.size.width, height: image.size.height)
+        if icon.appIcon != nil {
+            let alpha = played ? 1 : MenuBarAppIcon.unplayedOpacity
+            let paint = MenuBarPainting { ctx in
+                NSGraphicsContext.saveGraphicsState()
+                NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+                image.draw(in: glyphRect, from: .zero, operation: .sourceOver, fraction: alpha)
+                NSGraphicsContext.restoreGraphicsState()
+            }
+            return Prepared(paint: paint, scale: scale, size: size, progressInset: MenuBarAppIconLayout.overhang)
+        }
         // 动态色在这里解析成定值,理由同 `MenuBarMarqueeRenderer.prepare`。
         let resolved = NSColor(cgColor: color.cgColor) ?? color
         let paint = MenuBarPainting { ctx in

@@ -935,10 +935,11 @@ Ein Klick auf das Menüleistensymbol öffnet ein Panel nach dem Vorbild des Kont
 
 ### Menüleistensymbol
 
-12 Symbole in 3 Größen, die sich bei Wiedergabe mit der Musik bewegen, oder das Albumcover des laufenden Titels. Alltägliche Aktionen findest du in seinem Menü.
+12 Symbole in 3 Größen, die sich bei Wiedergabe mit der Musik bewegen, oder das farbige App-Symbol oder das Albumcover des laufenden Titels. Alltägliche Aktionen findest du in seinem Menü.
 
 - Standardmäßig ein
 - Einstellungen: Allgemein › Menüleiste & Dock › Menüleistensymbol
+- Einstellungen: Allgemein › Menüleiste & Dock › App-Symbol
 - Einstellungen: Allgemein › Menüleiste & Dock › Albumcover
 - Einstellungen: Allgemein › Menüleiste & Dock › Symbolgröße
 - Einstellungen: Allgemein › Menüleiste & Dock › Symbol animieren
@@ -1036,7 +1037,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 394. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 395. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1482,6 +1483,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 394. Gib einen N
 ### Allgemein › Menüleiste & Dock
 
 - **Menüleistensymbol**
+- **App-Symbol**
 - **Albumcover**
 - **Symbolgröße**
 - **Symbol animieren**

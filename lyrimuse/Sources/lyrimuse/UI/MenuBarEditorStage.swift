@@ -346,11 +346,11 @@ struct MenuBarLyricsIconRow: View {
     var body: some View {
         VStack(spacing: 0) {
             iconRow
-            // 图标长什么样(12 款图标或专辑封面)在 通用 ›「菜单栏与 Dock」设,这里只给一个跳过去的入口:
+            // 图标长什么样(哪款图标或专辑封面)在 通用 ›「菜单栏与 Dock」设,这里只给一个跳过去的入口:
             // 那枚图标没在显示歌词时也在(菜单栏歌词关着时只剩它),设置留在一处,不在这里再放一份开关。
             SettingsSubRow(title: L10n.t("图标样式")) {
                 Button {
-                    SettingsSearchRouter.shared.revealEntry(titleKey: "菜单栏图标", alsoHighlighting: ["专辑封面"])
+                    SettingsSearchRouter.shared.revealEntry(titleKey: "菜单栏图标", alsoHighlighting: ["App 图标", "专辑封面"])
                 } label: {
                     HStack(spacing: 3) {
                         Text(styleSummary)

@@ -2592,6 +2592,14 @@
         "通用",
         "菜单栏与 Dock"
       ],
+      "title" : "App 图标"
+    },
+    {
+      "dest" : "tab:general",
+      "path" : [
+        "通用",
+        "菜单栏与 Dock"
+      ],
       "title" : "专辑封面"
     },
     {

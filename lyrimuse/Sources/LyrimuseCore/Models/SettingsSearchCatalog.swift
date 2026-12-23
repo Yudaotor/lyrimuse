@@ -786,6 +786,7 @@ public enum SettingsSearchCatalog {
 
         // ---- 通用 ----
         general("菜单栏图标", kw: ["图标", "状态栏", "12 款", "图标样式", "风格"], group: "菜单栏与 Dock"),
+        general("App 图标", kw: ["图标", "彩色", "程序坞图标", "Dock 图标", "软件图标"], group: "菜单栏与 Dock"),
         general("专辑封面", kw: ["封面", "图标", "用封面当图标", "图标换成专辑封面"], group: "菜单栏与 Dock"),
         general("图标大小", kw: ["图标", "大小", "尺寸", "放大", "缩小"], group: "菜单栏与 Dock"),
         general("图标动画", kw: ["动画", "图标", "律动"], group: "菜单栏与 Dock"),

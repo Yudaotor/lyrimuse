@@ -1751,12 +1751,11 @@ struct OnboardingView: View {
         }
     }
 
-    /// 画出用户此刻选的那一款菜单栏图标(12 款可选,只说「在菜单栏里」新用户不知道找哪个)。
-    /// 跟设置页图标选择器同一份绘制(`MenuBarIconStyle.cachedImage`)。
+    /// 画出用户此刻选的那一款菜单栏图标(有好几款可选,只说「在菜单栏里」新用户不知道找哪个)。
+    /// 跟设置页图标选择器同一份绘制(`MenuBarIconStyleImage`)。
     private var menuBarTile: some View {
         doneTile(title: L10n.t("位于菜单栏"), detail: L10n.t("点按图标可打开设置和歌词窗口")) {
-            Image(nsImage: MenuBarIconStyle.cachedImage(for: settings.menuBarIconStyle))
-                .renderingMode(.template)
+            MenuBarIconStyleImage(style: settings.menuBarIconStyle)
                 .foregroundStyle(Color.primary)
                 .frame(width: 36, height: 24)
                 .background(RoundedRectangle(cornerRadius: 6, style: .continuous)

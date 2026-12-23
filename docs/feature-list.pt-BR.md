@@ -935,10 +935,11 @@ Clique no ícone da barra de menus para abrir um painel inspirado na Central de 
 
 ### Ícone da barra de menus
 
-Doze ícones em três tamanhos, que se movem com a música durante a reprodução, ou a capa do álbum do que está tocando. As ações do dia a dia ficam no menu dele.
+Doze ícones em três tamanhos, que se movem com a música durante a reprodução, ou o ícone do app em cores, ou a capa do álbum do que está tocando. As ações do dia a dia ficam no menu dele.
 
 - Ativado por padrão
 - Ajustes: Geral › Barra de menus e Dock › Ícone da barra de menus
+- Ajustes: Geral › Barra de menus e Dock › Ícone do app
 - Ajustes: Geral › Barra de menus e Dock › Capa do álbum
 - Ajustes: Geral › Barra de menus e Dock › Tamanho do ícone
 - Ajustes: Geral › Barra de menus e Dock › Animar ícone
@@ -1036,7 +1037,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 394 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 395 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1482,6 +1483,7 @@ Todos os ajustes da janela Ajustes, por local: 394 no total. Digite um nome no c
 ### Geral › Barra de menus e Dock
 
 - **Ícone da barra de menus**
+- **Ícone do app**
 - **Capa do álbum**
 - **Tamanho do ícone**
 - **Animar ícone**

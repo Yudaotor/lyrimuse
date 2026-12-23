@@ -148,6 +148,8 @@
 "Amazon Music 歌手页" = "Amazon Music sanatçı sayfası";
 "Amazon Music 歌曲页" = "Amazon Music parça sayfası";
 "Android" = "Android";
+"App 图标" = "Uygulama Simgesi";
+"App 图标不显示动画" = "Uygulama simgesi hareket etmez";
 "Apple Music" = "Apple Music";
 "Apple Music 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Apple Music isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar";
 "Apple Music 播放的曲目 ID 一致" = "Apple Music’te çalınan parçanın kimliği aynı";
@@ -1589,6 +1591,7 @@
 "当前配色尚未保存，点按保存为主题" = "Bu renkler henüz kaydedilmedi. Tema olarak kaydetmek için tıklayın";
 "当天收听 %@ 次，以下为收听最多的歌曲" = "O gün %@ dinleme; en çok dinlenenler aşağıda";
 "当天最后一次收听：%@" = "O gün son dinleme: %@";
+"彩色图标" = "Renkli simge";
 "彩虹" = "Gökkuşağı";
 "待补交的收听" = "Sonradan Gönderilecek Dinlemeler";
 "循环播放" = "Yinele";

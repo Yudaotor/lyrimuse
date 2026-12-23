@@ -935,10 +935,11 @@ Al hacer clic en el icono de la barra de menús se abre un panel inspirado en el
 
 ### Icono de la barra de menús
 
-12 iconos que se mueven con la música mientras suena y quedan quietos en pausa; también puede ser la ilustración del álbum que suena, con tamaño ajustable. Las acciones habituales están en su menú.
+12 iconos que se mueven con la música mientras suena y quedan quietos en pausa; también puede ser el icono de la app en color o la ilustración del álbum que suena, con tamaño ajustable. Las acciones habituales están en su menú.
 
 - Activada por omisión
 - Ajustes: General › Barra de menús y Dock › Icono de la barra de menús
+- Ajustes: General › Barra de menús y Dock › Icono de la app
 - Ajustes: General › Barra de menús y Dock › Ilustración del álbum
 - Ajustes: General › Barra de menús y Dock › Tamaño del icono
 - Ajustes: General › Barra de menús y Dock › Animar icono
@@ -1036,7 +1037,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 394 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 395 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1482,6 +1483,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 394 en total. Esc
 ### General › Barra de menús y Dock
 
 - **Icono de la barra de menús**
+- **Icono de la app**
 - **Ilustración del álbum**
 - **Tamaño del icono**
 - **Animar icono**

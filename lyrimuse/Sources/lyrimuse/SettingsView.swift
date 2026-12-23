@@ -7644,7 +7644,7 @@ private struct GeneralSettingsTab: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var features = FeatureSettingsStore.shared
 
-    // (12 款菜单栏图标的格子在 `UI/MenuBarIconPicker.swift`。别在这里长回来 —— 同一组格子
+    // (菜单栏图标的格子在 `UI/MenuBarIconPicker.swift`。别在这里长回来 —— 同一组格子
     //  两处各画一份,选中态/尺寸迟早对不上。)
 
     @State private var showExportConfigWarning = false
@@ -7711,7 +7711,7 @@ private struct GeneralSettingsTab: View {
         .id(L10n.current)
     }
 
-    /// 「菜单栏与 Dock」:12 款图标和「专辑封面」各一张卡,选中那张的名字在卡头右侧。
+    /// 「菜单栏与 Dock」:各款图标和「专辑封面」各一张卡,选中那张的名字在卡头右侧。
     ///
     /// 菜单栏图标放在这张卡而不是「菜单栏歌词」那边:这个图标恰恰是**没有**歌词可显示时才出现的,
     /// 跟 Dock 那一行是同类 —— 都在说这个 App 在系统 UI 里长什么样。
@@ -7743,9 +7743,12 @@ private struct GeneralSettingsTab: View {
             SettingsRow(
                 icon: "figure.dance",
                 title: L10n.t("图标动画"),
-                subtitle: L10n.t("播放时显示动画，暂停时静止")
+                subtitle: settings.menuBarIconStyle.hasAnimation
+                    ? L10n.t("播放时显示动画，暂停时静止") : L10n.t("App 图标不显示动画")
             ) {
+                // 选中「App 图标」时拨了也没有变化:停用,存着的值不动,换回别的款式照旧。
                 Toggle("", isOn: $settings.menuBarIconAnimates)
+                    .disabled(!settings.menuBarIconStyle.hasAnimation)
             }
             CardDivider()
             SettingsRow(

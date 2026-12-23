@@ -85,7 +85,7 @@ const SETTING_CHOICES = {
   menuBarLyricsFontWeight: ["light", "regular", "medium", "semibold", "bold", "heavy"],
   menuBarSecondaryLine: ["off", "nextLine", "translation", "romanization"],
   menuBarSecondaryFallback: ["nextLine", "mainOnly"],
-  menuBarIconStyle: ["classic", "note", "noteList", "quarternotes", "waveform", "equalizer", "mic", "metronome", "pianokeys", "tuningfork", "disc", "vinyl"],
+  menuBarIconStyle: ["classic", "note", "noteList", "quarternotes", "waveform", "equalizer", "mic", "metronome", "pianokeys", "tuningfork", "disc", "vinyl", "appIcon"],
   menuBarIconShowsArtwork: ["false", "true"],
   menuBarIconSize: ["small", "standard", "large"],
   menuBarLyricsContent: ["lyrics", "translation", "title", "titleArtist"],
@@ -139,7 +139,7 @@ const SETTING_CHOICES = {
   networkProxy: ["auto", "manual", "off"],
 };
 const MAX_SETTING_CHOICES = 80;
-// 设置里菜单栏图标是 12 种样式加「专辑封面」在同一格里选:开着封面时样式不生效,统计时记到 menuBarIconStyle 的 artwork 下,
+// 设置里菜单栏图标是各款样式加「专辑封面」在同一格里选:开着封面时样式不生效,统计时记到 menuBarIconStyle 的 artwork 下,
 // 这一组之和就是报了的台数。
 const ICON_ARTWORK = "artwork";
 // 软件更新的现状(心跳功能快照的 update,Core TelemetryUpdateStatus):各档名单跟 Core 逐字一致,selftest telemetry 组核对。

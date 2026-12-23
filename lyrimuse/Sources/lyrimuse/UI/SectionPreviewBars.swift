@@ -115,6 +115,8 @@ struct MenuBarPreviewBar<Lane: View>: View {
     @ObservedObject private var settings = AppSettings.shared
     /// 舞台整块按**真实菜单栏**的明暗渲染(见 stage 末尾那段);菜单栏由亮转暗时要重画。
     @ObservedObject private var menuBarAppearance = MenuBarAppearanceStore.shared
+    /// 歌词旁那枚用「App 图标」时,图读好、进出节日跟着换。
+    @ObservedObject private var appIcon = MenuBarAppIcon.shared
     @ObservedObject private var wallpaper = DesktopWallpaperImages.shared
     /// 设置窗口自己的深浅色。舞台整块换成了菜单栏的明暗(见 `stage`),从可点区域弹的浮层要换回这一份。
     @Environment(\.colorScheme) private var colorScheme
@@ -525,8 +527,7 @@ struct MenuBarPreviewBar<Lane: View>: View {
                         source: source, style: settings.menuBarIconStyle, size: settings.menuBarIconSize) {
                         Image(nsImage: cover)
                     } else {
-                        Image(nsImage: MenuBarIconStyle.cachedImage(for: settings.menuBarIconStyle, size: settings.menuBarIconSize))
-                            .renderingMode(.template)
+                        MenuBarIconStyleImage(style: settings.menuBarIconStyle, size: settings.menuBarIconSize)
                             .foregroundStyle(Color(nsColor: .labelColor).opacity(0.55))
                     }
                 }

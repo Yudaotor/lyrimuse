@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 // 菜单栏图标的可选样式。这个图标出现在**没在显示歌词**的时候 ——
 // 没在放歌、还没解析出这一句、或者菜单栏歌词整个关掉。
@@ -9,7 +10,9 @@ import AppKit
 // 来的一律不要。据此淘汰掉的有 waveform.path / guitars / radio(线条太密,15pt 下糊成一
 // 团)、airplayaudio(那是 AirPlay 的既有语义,摆在菜单栏上会被误读成投屏)。
 //
-// ---- 为什么全是矢量,没有一张 PNG ----
+// 例外是「App 图标」(`appIcon`):彩色位图,不是模板图,没有逐部件动画,图和尺寸归 `MenuBarAppIcon` 管。
+//
+// ---- 其余各款为什么全是矢量,没有一张 PNG ----
 //
 // 位图放大必糊:PNG 画布带留白、字形只占其中一小块,放到菜单栏图标该有的大小就糊,动画的
 // 旋转插值再糊一层。SF Symbol 是矢量的,而且跟系统自带图标共用同一套视觉重量,天然"合群";
@@ -38,6 +41,11 @@ enum MenuBarIconStyle: String, CaseIterable, Codable, Hashable, Identifiable {
     case disc
     /// 自绘:黑胶唱片(盘身 + 两圈沟纹 + 标芯)——呼应 App 的黑胶模式。动效同样是旋转。
     case vinyl
+    /// 程序坞上那个 App 图标,彩色。在设置里单独一张卡,不进单色款的网格。
+    case appIcon
+
+    /// 单色款,设置网格画的就是这些。
+    static let glyphs = allCases.filter { $0 != .appIcon }
 
     var id: String { rawValue }
 
@@ -57,14 +65,21 @@ enum MenuBarIconStyle: String, CaseIterable, Codable, Hashable, Identifiable {
         case .disc: return L10n.t("光盘")
         case .vinyl: return L10n.t("黑胶唱片")
         case .classic: return L10n.t("经典")
+        case .appIcon: return L10n.t("App 图标")
         }
     }
+
+    /// 模板图按菜单栏明暗上色;「App 图标」原样画。
+    var isTemplate: Bool { self != .appIcon }
+    /// 有没有播放动画。
+    var hasAnimation: Bool { self != .appIcon }
 
     /// 菜单栏上字形的点大小。15pt 是 SF Symbol 在菜单栏的常见档位 —— 画出来的字形高度
     /// 15pt 上下,跟旁边的 wifi/电池齐平(真机截图比对过)。
     private static let pointSize: CGFloat = 15
 
-    /// 按样式取模板图,带进程内缓存。
+    /// 按样式取图,带进程内缓存。「App 图标」读好、节日里会换图,用它的界面要观察 `MenuBarAppIcon`
+    /// (SwiftUI 里用 `MenuBarIconStyleImage`)。
     ///
     /// 两个调用方都需要它:状态栏本体(refresh 是换句就调一次的热路径)和设置页那个
     /// 图标网格(每次 body 求值都会把全部款式过一遍)。重画一次要过 SF Symbol 配置 +
@@ -73,6 +88,7 @@ enum MenuBarIconStyle: String, CaseIterable, Codable, Hashable, Identifiable {
     /// `size` 只给菜单栏本体(图标那一格、歌词旁的进度图标、活体动画)用;设置网格、引导、Touch Bar 取原尺寸。
     @MainActor
     static func cachedImage(for style: MenuBarIconStyle, size: MenuBarIconSize = .standard) -> NSImage {
+        if style == .appIcon { return MenuBarAppIcon.shared.image(size: size) }
         let key = CacheKey(style: style, size: size)
         if let hit = cache[key] { return hit }
         let built = style.makeImage(scale: size.scale)
@@ -87,7 +103,7 @@ enum MenuBarIconStyle: String, CaseIterable, Codable, Hashable, Identifiable {
 
     @MainActor private static var cache: [CacheKey: NSImage] = [:]
 
-    /// 构建这一款的模板图。失败(理论上不会:用到的符号都从 macOS 11 就在)时返回一张
+    /// 构建单色款的模板图(「App 图标」不走这里,见 `cachedImage`)。失败(理论上不会:用到的符号都从 macOS 11 就在)时返回一张
     /// 空图,不让状态栏那个位置崩掉。
     ///
     /// `scale` ≠ 1 时 SF 款按放大后的字号重新出符号(仍是符号图,声波的 variable-color 动效要靠它),
@@ -109,6 +125,7 @@ enum MenuBarIconStyle: String, CaseIterable, Codable, Hashable, Identifiable {
             case .disc: return Self.scaled(Self.discArtwork(), by: scale)
             case .vinyl: return Self.scaled(Self.vinylArtwork(), by: scale)
             case .classic: return Self.classicArtwork().map { Self.scaled($0, by: scale) }
+            case .appIcon: return nil
             }
         }()
         let result = image ?? NSImage(size: NSSize(width: 16 * scale, height: 16 * scale))
@@ -448,4 +465,16 @@ enum MenuBarIconStyle: String, CaseIterable, Codable, Hashable, Identifiable {
         }
     }
 
+}
+
+/// 设置、引导里画的一枚图标。单色款跟着外面的 `foregroundStyle` 上色,「App 图标」原样画、换图时跟着换。
+struct MenuBarIconStyleImage: View {
+    let style: MenuBarIconStyle
+    var size: MenuBarIconSize = .standard
+    @ObservedObject private var appIcon = MenuBarAppIcon.shared
+
+    var body: some View {
+        Image(nsImage: MenuBarIconStyle.cachedImage(for: style, size: size))
+            .renderingMode(style.isTemplate ? .template : .original)
+    }
 }

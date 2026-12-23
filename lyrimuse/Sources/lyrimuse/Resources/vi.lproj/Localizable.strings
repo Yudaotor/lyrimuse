@@ -148,6 +148,8 @@
 "Amazon Music 歌手页" = "Trang nghệ sĩ Amazon Music";
 "Amazon Music 歌曲页" = "Trang bài hát Amazon Music";
 "Android" = "Android";
+"App 图标" = "Biểu tượng ứng dụng";
+"App 图标不显示动画" = "Biểu tượng ứng dụng không có hoạt ảnh";
 "Apple Music" = "Apple Music";
 "Apple Music 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Apple Music từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
 "Apple Music 播放的曲目 ID 一致" = "Cùng ID bài hát khi phát trên Apple Music";
@@ -1589,6 +1591,7 @@
 "当前配色尚未保存，点按保存为主题" = "Bảng màu hiện tại chưa được lưu, bấm vào để lưu thành chủ đề";
 "当天收听 %@ 次，以下为收听最多的歌曲" = "%@ lượt phát trong ngày, dưới đây là các bài nghe nhiều nhất";
 "当天最后一次收听：%@" = "Lần nghe cuối trong ngày: %@";
+"彩色图标" = "Biểu tượng có màu";
 "彩虹" = "Cầu vồng";
 "待补交的收听" = "Lượt phát chờ gửi bù";
 "循环播放" = "Lặp lại";

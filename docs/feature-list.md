@@ -935,10 +935,11 @@ Click the menu bar icon for a panel modeled on macOS Control Center: a now-playi
 
 ### Menu bar icon
 
-Twelve icons in three sizes, moving with the music while it plays, or the album art of what's playing. Everyday actions live in its menu.
+Twelve icons in three sizes, moving with the music while it plays, or the app icon in color, or the album art of what's playing. Everyday actions live in its menu.
 
 - On by default
 - Settings: General › Menu Bar & Dock › Menu Bar Icon
+- Settings: General › Menu Bar & Dock › App Icon
 - Settings: General › Menu Bar & Dock › Album Artwork
 - Settings: General › Menu Bar & Dock › Icon Size
 - Settings: General › Menu Bar & Dock › Animate Icon
@@ -1036,7 +1037,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 394 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 395 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1482,6 +1483,7 @@ Every setting in the Settings window, by where it lives: 394 in all. Type a name
 ### General › Menu Bar & Dock
 
 - **Menu Bar Icon**
+- **App Icon**
 - **Album Artwork**
 - **Icon Size**
 - **Animate Icon**

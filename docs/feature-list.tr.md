@@ -935,10 +935,11 @@ macOS Denetim Merkezi’nden esinlenen bir panel için menü çubuğu simgesini 
 
 ### Menü çubuğu simgesi
 
-Üç boyutta 12 simge; çalarken müzikle birlikte hareket eder ya da çalan parçanın albüm kapağını gösterir. Gündelik işlemler simgenin menüsündedir.
+Üç boyutta 12 simge; çalarken müzikle birlikte hareket eder ya da renkli uygulama simgesini veya çalan parçanın albüm kapağını gösterir. Gündelik işlemler simgenin menüsündedir.
 
 - Saptanmış olarak açık
 - Ayarlar: Genel › Menü Çubuğu ve Dock › Menü Çubuğu Simgesi
+- Ayarlar: Genel › Menü Çubuğu ve Dock › Uygulama Simgesi
 - Ayarlar: Genel › Menü Çubuğu ve Dock › Albüm Kapağı
 - Ayarlar: Genel › Menü Çubuğu ve Dock › Simge Boyutu
 - Ayarlar: Genel › Menü Çubuğu ve Dock › Simge Animasyonu
@@ -1036,7 +1037,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 394. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 395. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1482,6 +1483,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 394. Bir ayara 
 ### Genel › Menü Çubuğu ve Dock
 
 - **Menü Çubuğu Simgesi**
+- **Uygulama Simgesi**
 - **Albüm Kapağı**
 - **Simge Boyutu**
 - **Simge Animasyonu**

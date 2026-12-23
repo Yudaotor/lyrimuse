@@ -5207,22 +5207,22 @@
             "hi": "मेन्यू बार आइकन"
           },
           "desc": {
-            "en": "Twelve icons in three sizes, moving with the music while it plays, or the album art of what's playing. Everyday actions live in its menu.",
-            "zh-Hans": "提供 12 款图标，播放时随音乐律动，暂停时静止；也可换成正在播放的专辑封面，大小可调。常用操作均在其下拉菜单中。",
-            "zh-Hant": "提供 12 款圖像，播放時隨音樂律動，暫停時靜止；也可換成正在播放的專輯封面，大小可調。常用操作均在其下拉選單中。",
-            "ja": "12種類のアイコンがあり、再生中は音楽に合わせて動き、一時停止中は静止します。再生中のアルバムのアートワークに切り替えることもでき、サイズも調整できます。よく使う操作はすべてそのメニューにあります。",
-            "ko": "12가지 아이콘을 제공하며, 재생 중에는 음악에 맞춰 움직이고 일시 정지하면 멈춥니다. 재생 중인 앨범 아트워크로 바꿀 수도 있고, 크기를 조절할 수 있습니다. 자주 쓰는 작업은 모두 드롭다운 메뉴에 있습니다.",
-            "es": "12 iconos que se mueven con la música mientras suena y quedan quietos en pausa; también puede ser la ilustración del álbum que suena, con tamaño ajustable. Las acciones habituales están en su menú.",
-            "fr": "Douze icônes en trois tailles, qui bougent avec la musique pendant la lecture, ou la pochette de ce qui est en cours. Les actions courantes se trouvent dans son menu.",
-            "de": "12 Symbole in 3 Größen, die sich bei Wiedergabe mit der Musik bewegen, oder das Albumcover des laufenden Titels. Alltägliche Aktionen findest du in seinem Menü.",
-            "it": "Dodici icone in tre dimensioni, che si muovono con la musica durante la riproduzione, oppure l’illustrazione dell’album in riproduzione. Le azioni di tutti i giorni sono nel suo menu.",
-            "pt-BR": "Doze ícones em três tamanhos, que se movem com a música durante a reprodução, ou a capa do álbum do que está tocando. As ações do dia a dia ficam no menu dele.",
-            "vi": "12 biểu tượng với ba kích cỡ, chuyển động theo nhạc khi đang phát, hoặc ảnh bìa album của bài đang phát. Các thao tác thường dùng nằm trong menu của biểu tượng.",
-            "ru": "Двенадцать значков трех размеров, которые двигаются в такт музыке, пока она играет, или обложка того, что играет. Повседневные действия — в его меню.",
-            "uk": "12 значків трьох розмірів, що рухаються в такт музиці під час відтворення, або обкладинка того, що грає. Повсякденні дії — у його меню.",
-            "th": "ไอคอน 12 แบบใน 3 ขนาด ขยับตามเพลงขณะเล่น หรือแสดงภาพหน้าปกอัลบั้มของเพลงที่กำลังเล่น การทำงานที่ใช้บ่อยอยู่ในเมนูของไอคอนนี้",
-            "tr": "Üç boyutta 12 simge; çalarken müzikle birlikte hareket eder ya da çalan parçanın albüm kapağını gösterir. Gündelik işlemler simgenin menüsündedir.",
-            "hi": "तीन आकारों में 12 आइकन, जो गीत चलते समय संगीत के साथ हिलते हैं, या चल रहे गीत का ऐल्बम कवर। रोज़ के काम इसके मेन्यू में हैं।"
+            "en": "Twelve icons in three sizes, moving with the music while it plays, or the app icon in color, or the album art of what's playing. Everyday actions live in its menu.",
+            "zh-Hans": "提供 12 款图标，播放时随音乐律动，暂停时静止；也可换成彩色的 App 图标或正在播放的专辑封面，大小可调。常用操作均在其下拉菜单中。",
+            "zh-Hant": "提供 12 款圖像，播放時隨音樂律動，暫停時靜止；也可換成彩色的 App 圖像或正在播放的專輯封面，大小可調。常用操作均在其下拉選單中。",
+            "ja": "12種類のアイコンがあり、再生中は音楽に合わせて動き、一時停止中は静止します。カラーのAppアイコンや再生中のアルバムのアートワークに切り替えることもでき、サイズも調整できます。よく使う操作はすべてそのメニューにあります。",
+            "ko": "12가지 아이콘을 제공하며, 재생 중에는 음악에 맞춰 움직이고 일시 정지하면 멈춥니다. 컬러 앱 아이콘이나 재생 중인 앨범 아트워크로 바꿀 수도 있고, 크기를 조절할 수 있습니다. 자주 쓰는 작업은 모두 드롭다운 메뉴에 있습니다.",
+            "es": "12 iconos que se mueven con la música mientras suena y quedan quietos en pausa; también puede ser el icono de la app en color o la ilustración del álbum que suena, con tamaño ajustable. Las acciones habituales están en su menú.",
+            "fr": "Douze icônes en trois tailles, qui bougent avec la musique pendant la lecture, ou l’icône de l’app en couleur, ou la pochette de ce qui est en cours. Les actions courantes se trouvent dans son menu.",
+            "de": "12 Symbole in 3 Größen, die sich bei Wiedergabe mit der Musik bewegen, oder das farbige App-Symbol oder das Albumcover des laufenden Titels. Alltägliche Aktionen findest du in seinem Menü.",
+            "it": "Dodici icone in tre dimensioni, che si muovono con la musica durante la riproduzione, oppure l’icona dell’app a colori o l’illustrazione dell’album in riproduzione. Le azioni di tutti i giorni sono nel suo menu.",
+            "pt-BR": "Doze ícones em três tamanhos, que se movem com a música durante a reprodução, ou o ícone do app em cores, ou a capa do álbum do que está tocando. As ações do dia a dia ficam no menu dele.",
+            "vi": "12 biểu tượng với ba kích cỡ, chuyển động theo nhạc khi đang phát, hoặc biểu tượng ứng dụng có màu, hoặc ảnh bìa album của bài đang phát. Các thao tác thường dùng nằm trong menu của biểu tượng.",
+            "ru": "Двенадцать значков трех размеров, которые двигаются в такт музыке, пока она играет, или цветной значок приложения, или обложка того, что играет. Повседневные действия — в его меню.",
+            "uk": "12 значків трьох розмірів, що рухаються в такт музиці під час відтворення, або кольоровий значок програми, або обкладинка того, що грає. Повсякденні дії — у його меню.",
+            "th": "ไอคอน 12 แบบใน 3 ขนาด ขยับตามเพลงขณะเล่น หรือใช้ไอคอนแอปแบบสี หรือแสดงภาพหน้าปกอัลบั้มของเพลงที่กำลังเล่น การทำงานที่ใช้บ่อยอยู่ในเมนูของไอคอนนี้",
+            "tr": "Üç boyutta 12 simge; çalarken müzikle birlikte hareket eder ya da renkli uygulama simgesini veya çalan parçanın albüm kapağını gösterir. Gündelik işlemler simgenin menüsündedir.",
+            "hi": "तीन आकारों में 12 आइकन, जो गीत चलते समय संगीत के साथ हिलते हैं, या रंगीन ऐप आइकन, या चल रहे गीत का ऐल्बम कवर। रोज़ के काम इसके मेन्यू में हैं।"
           },
           "default": "on",
           "check": {
@@ -5233,6 +5233,11 @@
               "通用",
               "菜单栏与 Dock",
               "菜单栏图标"
+            ],
+            [
+              "通用",
+              "菜单栏与 Dock",
+              "App 图标"
             ],
             [
               "通用",
