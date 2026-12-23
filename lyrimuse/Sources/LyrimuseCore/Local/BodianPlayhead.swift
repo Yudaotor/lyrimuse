@@ -8,8 +8,11 @@ import LyrimuseCoreLyrics
 ///
 /// - 一份在放、速率不为 0 的读数(时刻 `at`、整秒 `el`)说明这一段的起点落在 (`at` − `el` − 1, `at` − `el`] 里。同一段里接得上的读数逐份取
 ///   交集,接不上(跳转、换歌、循环回到开头)就开新的一段。起点取区间中点;有推算的起点(`prior`)时用它,夹进区间。
-/// - 恢复:它先把暂停前那份原样报成在放(时刻还是旧的),出声那一刻才发带新时刻的一份。前者按「还没走起来」停在原处,后者的时刻就是
-///   出声的时刻,起点从停住的位置倒推。停住的位置只到整秒(暂停着跳转过、第一次见到就停着)时不倒推,按区间收窄。
+/// - 机器忙的时候它偶尔报一份过时的整秒,只会报慢、只有一份,下一份就回到原来那段。慢在 `staleReadSecs` 以内的先存疑、表不动,
+///   下一份仍接不上才开新的一段。
+/// - 恢复:它先把暂停前那份原样报成在放(时刻还是旧的),随后才发带新时刻的一份。前者按「还没走起来」停在原处,后者来了起表,起点从停住的
+///   位置倒推。出声按前者到达的时刻算:它跟暂停信号一样比声音早约 0.012 秒,两头抵消;后者的时刻比出声晚 0~0.11 秒,机器越忙越晚,
+///   只在前者没见到、或者早出 `resumeStampSecs` 以上时用。停住的位置只到整秒(暂停着跳转过、第一次见到就停着)时不倒推,按区间收窄。
 /// - 暂停:停住的位置按暂停信号到达的时刻从这段的表推,夹进暂停帧的那一秒。
 /// - 换歌:整帧先到、速率 0,`elapsedTime` 可能还是上一首的,不采信,从 0 秒等着;随后常有一份速率 0、0 秒的读数,出声比它晚
 ///   `startLagSecs`,从它起表。没有这一份时按区间收窄,起点不早于整帧那一刻。
@@ -22,6 +25,8 @@ public enum BodianPlayhead {
 
     /// 两份读数的区间差这么多以内也算接得上(时间戳的抖动)。
     public static let joinSlackSecs: Double = 0.05
+    /// 接不上的读数比这一段慢这么多以内,先当成过时的,等下一份。
+    public static let staleReadSecs: Double = 1.5
     /// 区间窄到这么宽以内,读数标成准的(`MediaControlSnapshot.positionIsPrecise`)。
     public static let preciseWidthSecs: Double = 0.6
     /// 开播那份速率 0 的 0 秒读数到出声隔这么久。
@@ -34,6 +39,8 @@ public enum BodianPlayhead {
     public static let priorSlackSecs: Double = 0.05
     /// 停住的位置跟暂停帧的整秒差这么多以内,夹到那一秒的边上;差得更多当成暂停着跳转过。
     public static let pausedSlackSecs: Double = 0.4
+    /// 恢复时带新时刻的那份比「报在放」那一行晚这么多以内,按那一行到达的时刻起表。
+    public static let resumeStampSecs: Double = 0.3
     /// 还没走起来时隔这么久再读一次。
     public static let waitingRecheckSecs: TimeInterval = 0.4
 
@@ -86,6 +93,10 @@ public enum BodianPlayhead {
         public var held: Double
         /// `held` 是从在走的表推出来的,不是只到整秒的读数。
         public var heldIsExact: Bool
+        /// 手里这份读数接不上、先存疑的。
+        public var doubted = false
+        /// 停着之后「报在放」那一行到达的时刻。
+        public var wokeAt: Date?
 
         public init(anchor: Anchor, kind: Kind, phase: Phase, lo: Date, hi: Date, prior: Date? = nil, floor: Date? = nil,
                     anchors: Int = 0, held: Double = 0, heldIsExact: Bool = false) {
@@ -158,6 +169,7 @@ public enum BodianPlayhead {
                     estimated: clock.heldIsExact ? clock.held : nil, reported: anchor.elapsed)
             }
             clock.phase = .paused
+            clock.wokeAt = nil
             clock.anchor = anchor
             return clock
         }
@@ -166,6 +178,7 @@ public enum BodianPlayhead {
             if clock.phase == .paused {
                 clock.phase = .waiting
                 clock.floor = now
+                clock.wokeAt = now
             }
             clock.anchor = anchor
             return clock
@@ -205,11 +218,17 @@ public enum BodianPlayhead {
                 if clock.kind == .start, let prior = clock.prior, clock.lo.timeIntervalSince(prior) > priorSlackSecs { clock.prior = nil }
                 clock.anchors += 1
                 clock.anchor = anchor
+                clock.doubted = false
+                return clock
+            }
+            if !clock.doubted, clock.anchors > 0, span.lo > clock.hi, span.lo.timeIntervalSince(clock.hi) <= staleReadSecs {
+                clock.doubted = true
+                clock.anchor = anchor
                 return clock
             }
         } else if clock.heldIsExact, clock.held >= anchor.elapsed - joinSlackSecs, clock.held < anchor.elapsed + 1 + joinSlackSecs {
             return Clock(anchor: anchor, kind: .resume, phase: .running, lo: span.lo, hi: span.hi,
-                         prior: anchor.at.addingTimeInterval(-clock.held), anchors: 1)
+                         prior: soundedAt(clock, stamp: anchor.at).addingTimeInterval(-clock.held), anchors: 1)
         } else if clock.kind == .start, clock.anchors == 0 {
             return Clock(anchor: anchor, kind: .start, phase: .running, lo: raised(span, floor: clock.floor), hi: span.hi,
                          floor: clock.floor, anchors: 1)
@@ -221,6 +240,12 @@ public enum BodianPlayhead {
         let floor = restarted ? clock.anchor.at : nil
         return Clock(anchor: anchor, kind: restarted ? .start : .seek, phase: .running, lo: raised(span, floor: floor), hi: span.hi,
                      floor: floor, anchors: 1)
+    }
+
+    /// 恢复后出声的时刻。`stamp` 是带新时刻那一份的时刻。
+    static func soundedAt(_ clock: Clock, stamp: Date) -> Date {
+        guard let woke = clock.wokeAt, woke < stamp, stamp.timeIntervalSince(woke) <= resumeStampSecs else { return stamp }
+        return woke
     }
 
     /// 起点不早于 `floor` 时区间的下界。`floor` 比整个区间都晚的(开播就不在 0 秒)不算数。
@@ -281,11 +306,11 @@ public enum BodianPlayhead {
             return (next, before)
         }
         if clock.phase != previous?.phase || clock.kind != previous?.kind || clock.anchor.track != previous?.anchor.track
-            || (clock.anchors == 1 && previous?.anchors != 1) {
-            logger.notice("bodian clock: \(clock.kind.rawValue, privacy: .public) \(clock.phase.rawValue, privacy: .public) anchor \(anchorElapsed, format: .fixed(precision: 0)) rate \(anchor.rate, format: .fixed(precision: 0)) age \(now.timeIntervalSince(anchorAt), format: .fixed(precision: 3)) → \(position(clock, now: now), format: .fixed(precision: 3)), width \(clock.hi.timeIntervalSince(clock.lo), format: .fixed(precision: 3)), prior \(clock.prior != nil, privacy: .public)")
+            || (clock.anchors == 1 && previous?.anchors != 1) || (clock.doubted && previous?.doubted != true) {
+            logger.notice("bodian clock: \(clock.kind.rawValue, privacy: .public) \(clock.phase.rawValue, privacy: .public) anchor \(anchorElapsed, format: .fixed(precision: 0)) rate \(anchor.rate, format: .fixed(precision: 0)) age \(now.timeIntervalSince(anchorAt), format: .fixed(precision: 3)) → \(position(clock, now: now), format: .fixed(precision: 3)), width \(clock.hi.timeIntervalSince(clock.lo), format: .fixed(precision: 3)), prior \(clock.prior != nil, privacy: .public), doubted \(clock.doubted, privacy: .public)")
         }
         let waiting = clock.phase == .waiting || isLoading(clock, now: now)
-        let unsettled = waiting || (clock.phase == .running && clock.anchors < settledAnchors)
+        let unsettled = waiting || (clock.phase == .running && (clock.anchors < settledAnchors || clock.doubted))
         // 只凭 0 秒读数在走时,判成加载的那一刻要再读一次。
         let recheck = !waiting && clock.anchors == 0
             ? min(waitingRecheckSecs, max(0.02, clock.anchor.at.addingTimeInterval(loadGapSecs + 0.02).timeIntervalSince(now)))

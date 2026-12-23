@@ -2362,7 +2362,7 @@ public enum MediaControlClient {
             return snapshotAfterFocusLost()
         }
         guard let (snapshot, bundleID) = resolvingSpotifyConnectMirror(fetchRawMediaControlSnapshot()) else {
-            return fallback() ?? snapshotWhileChannelBroken(players: players)
+            return fallback() ?? bodianWithoutFocus(players: players) ?? snapshotWhileChannelBroken(players: players)
         }
         if !acceptedBundleIDs.contains(bundleID) {
             guard TrustedPlayers.isTrusted(bundleID) else {
@@ -2837,6 +2837,28 @@ public enum MediaControlClient {
         return snapshot
     }
 
+    /// 系统焦点是空的时要不要单问一次波点:认它(自动识别或勾了它),并且回退没有别的目标可问。上一家还在问着时不抢,它可能只是
+    /// 切歌撤会话。纯函数,selftest 覆盖。
+    public static func asksBodianWithoutFocus(fallbackTarget: FocusFallbackTarget?, players: Set<PlaybackPlayer>) -> Bool {
+        fallbackTarget == nil && (players.contains(.auto) || players.contains(.bodian))
+    }
+
+    /// 别的播放器占过焦点、停止播放撤了会话但进程还开着时,系统焦点变成空的,不会还给一直在放的波点,要到它换歌或暂停才回来。
+    /// 这时按 bundle id 单问一次,它在放就记成回退目标,之后每拍走 `snapshotAfterFocusLost`。见 02 章决策 390。
+    private static func bodianWithoutFocus(players: Set<PlaybackPlayer>) -> MediaControlSnapshot? {
+        appleMusicFocusLock.lock()
+        let current = lastAcceptedDirectQueryTarget
+        appleMusicFocusLock.unlock()
+        guard asksBodianWithoutFocus(fallbackTarget: current, players: players), runningPID(BodianPlayhead.bundleID) != nil,
+              NowPlayingClientsProbe.snapshotWithAnchor(forBundleID: BodianPlayhead.bundleID)?.snapshot.playing == true else { return nil }
+        appleMusicFocusLock.lock()
+        lastAcceptedDirectQueryTarget = FocusFallbackTarget(bundleID: BodianPlayhead.bundleID, player: .bodian)
+        fallbackFailureStreak = 0
+        appleMusicFocusLock.unlock()
+        logger.notice("now playing: nobody holds the focus while \(BodianPlayhead.bundleID, privacy: .public) is playing; reading it per-client")
+        return snapshotAfterFocusLost()
+    }
+
     // MARK: - media-control 通道坏了时直问 Apple Music / Spotify
 
     /// 连续这么多次 media-control 子进程报错就按通道坏了处理。
@@ -2957,7 +2979,7 @@ public enum MediaControlClient {
         // 长得一模一样,而前者下播放器往往还在放。理由与收敛性见那个函数的头注。
         guard let (snapshot, bundleID) = resolvingSpotifyConnectMirror(fetchRawMediaControlSnapshot()) else {
             // 失败原因已由 fetchRawMediaControlSnapshot 记下,别在这里覆盖掉。
-            return snapshotAfterFocusLost() ?? snapshotWhileChannelBroken(players: [.auto])
+            return snapshotAfterFocusLost() ?? bodianWithoutFocus(players: [.auto]) ?? snapshotWhileChannelBroken(players: [.auto])
         }
         guard TrustedPlayers.isAccepted(bundleID) else {
             setSnapshotFailure(.focusHeldByOtherApp)

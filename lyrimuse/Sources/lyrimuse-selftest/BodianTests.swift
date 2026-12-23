@@ -48,6 +48,17 @@ func runBodianTests() {
         expectEqual([jumped.kind.rawValue, String(jumped.anchors), String(H.isPrecise(jumped))], ["seek", "1", "false"],
                     "波点 表: 接不上就是跳转,重新收")
         expectEqual(near(H.position(jumped, now: at(11.1)), 60.5), true, "波点 表: 跳转后第一份取那一秒的中点")
+        // 这一段的起点在 (4.55, 5];11.1 秒报的 5 说起点晚于 5.1,是一份过时的读数。
+        let stale = H.advance(c, anchor: a(5, 11.1), now: at(11.1))
+        expectEqual([stale.kind.rawValue, String(stale.doubted), String(stale.anchors), String(H.start(stale) == H.start(c))],
+                    ["joined", "true", "2", "true"], "波点 表: 慢了一点的单份读数先存疑,表不动")
+        expectEqual(H.advance(stale, anchor: a(5, 11.1), now: at(11.5)), stale, "波点 表: 存疑的那份被轮询再读一遍,不算第二份")
+        let back = H.advance(stale, anchor: a(6, 11.6), now: at(11.6))
+        expectEqual([back.kind.rawValue, String(back.doubted), String(back.anchors)], ["joined", "false", "3"], "波点 表: 下一份接得回,原来那段照走")
+        let moved = H.advance(stale, anchor: a(5, 11.65), now: at(11.65))
+        expectEqual([moved.kind.rawValue, String(moved.doubted), String(moved.anchors)], ["seek", "false", "1"], "波点 表: 连着两份接不上就是真退了,开新段")
+        expectEqual([H.advance(c, anchor: a(3, 11.1), now: at(11.1)).kind, H.advance(c, anchor: a(8, 11.1), now: at(11.1)).kind], [.seek, .seek],
+                    "波点 表: 退得多、往前跳的当场开新段")
         let looped = H.advance(c, anchor: a(0, 11.1), now: at(11.1))
         expectEqual([looped.kind.rawValue, near(looped.lo.timeIntervalSince(t0), 10.55).description], ["start", "true"],
                     "波点 表: 同一首回到开头,起点不早于上一份读数")
@@ -78,7 +89,14 @@ func runBodianTests() {
                     "波点 恢复: 先到的那份时刻还是旧的,停在原处等")
         let resumed = H.advance(c, anchor: a(6, 20.6), now: at(20.61))
         expectEqual([resumed.kind.rawValue, String(H.isPrecise(resumed)), String(near(H.position(resumed, now: at(21.6)), shown + 1))],
-                    ["resume", "true", "true"], "波点 恢复: 新时刻那一份就是出声时刻,从停住的位置接着走")
+                    ["resume", "true", "true"], "波点 恢复: 没有更近的信号时按带新时刻那一份起表,从停住的位置接着走")
+        func resumedAt(_ clock: H.Clock, stamp: Double) -> Double {
+            H.position(H.advance(clock, anchor: a(6, stamp), now: at(stamp)), now: at(20.4)) - shown
+        }
+        let again = H.advance(H.advance(c, anchor: a(6, 11.1, playing: false), now: at(20.05)), anchor: a(6, 20.1), now: at(20.1))
+        expectEqual([near(resumedAt(c, stamp: 20.1), 0.4), near(resumedAt(c, stamp: 20.29), 0.4), near(resumedAt(c, stamp: 20.35), 0.05),
+                     near(H.position(again, now: at(20.4)) - shown, 0.3)], [true, true, true, true],
+                    "波点 恢复: 从「报在放」那一行到达起表,隔 0.3 秒以上才来的新时刻按它自己,又停过的重新算")
         let moved = H.advance(c, anchor: a(40, 20.6), now: at(20.61))
         expectEqual([moved.kind.rawValue, String(moved.prior == nil), String(H.isPrecise(moved))], ["resume", "true", "false"],
                     "波点 恢复: 暂停着跳转过,停住的位置对不上就不倒推")
@@ -250,13 +268,25 @@ private func replayBodianStream() {
     // r5:放到一半接上 → 停 6 / 12 / 18 秒各恢复一次。第二段真起点按停住处连续推出(950.807)。
     var r5: [Line] = [Line(at: 947.34, el: 2, rate: 1, playing: true, title: "红色高跟鞋")]
     r5 += [p(947.837), p(948.406, 3), p(948.951, 4), p(949.508), p(950.077, 5), p(950.588), p(951.122, 6), flip(false, 951.295), p(951.722, rate: 0),
-           flip(true, 957.1), p(957.232, rate: 1), p(957.772), p(958.287, 7), p(958.832, 8), p(959.388), p(959.934, 9), p(960.487), p(961.025, 10),
-           flip(false, 961.185), p(961.625, rate: 0), flip(true, 973.05), p(973.174, rate: 1), p(973.704), p(974.238, 11), p(974.748), p(975.26, 12),
-           p(975.828, 13), p(976.375), p(976.895, 14), flip(false, 977.29), p(977.477), flip(true, 995.1), p(995.286), p(995.844, 15), p(996.362),
+           flip(true, 957.228), p(957.232, rate: 1), p(957.772), p(958.287, 7), p(958.832, 8), p(959.388), p(959.934, 9), p(960.487), p(961.025, 10),
+           flip(false, 961.185), p(961.625, rate: 0), flip(true, 973.168), p(973.174, rate: 1), p(973.704), p(974.238, 11), p(974.748), p(975.26, 12),
+           p(975.828, 13), p(976.375), p(976.895, 14), flip(false, 977.29), p(977.477), flip(true, 995.268), p(995.286), p(995.844, 15), p(996.362),
            p(996.889, 16), p(997.434), p(997.969, 17), p(998.491), p(998.995, 18), p(999.501), p(1000.035, 19), flip(false, 1000.425), p(1000.617)]
     run("停 6、12、18 秒恢复", r5,
         truth: [("停 6 秒", 957.25, 961.1, 950.807), ("停 12 秒", 973.2, 977.2, 962.796), ("停 18 秒", 995.3, 1000.4, 980.781)],
         still: [(961.3, 973.1, 10.378), (977.4, 995.2, 14.494)], tolerance: 0.15, settled: 0)
+
+    // v1:机器忙,恢复时带新时刻的那份比出声晚 0.07、0.12、0.10 秒,「报在放」那一行照旧准。真起点按录到的声音。
+    var busy: [Line] = [Line(at: 812.756, el: 136, rate: 0, playing: false, title: "九万字"), flip(true, 812.76), p(813.478, 0), p(815.793, rate: 1)]
+    busy += [p(817.322, 1), p(817.886, 2), p(818.915, 3), p(820.019, 4), flip(false, 820.373), p(820.54, rate: 0), flip(true, 824.472),
+             p(824.577, rate: 1), p(825.083, 5), p(826.153, 6), p(827.26, 7), p(828.369, 8), p(829.458, 9), p(829.991, 10), p(831.033, 11),
+             p(832.125, 12), p(833.233, 13), flip(false, 833.351), p(833.814, rate: 0), flip(true, 844.641), p(844.785, rate: 1), p(845.313, 14),
+             p(846.415, 15), p(847.483, 16), p(848.569, 17), p(849.659, 18), p(850.711, 19), p(851.258, 20), p(852.347, 21), p(853.463, 22),
+             p(854.524, 23), p(855.605, 24), p(856.657, 25), flip(false, 856.685), p(857.238, rate: 0), flip(true, 872.569), p(872.688, rate: 1),
+             p(873.223, 26), p(874.328, 27), p(875.389, 28)]
+    run("机器忙时停了再放三次", busy,
+        truth: [("第一次", 824.65, 833.3, 819.876), ("第二次", 844.85, 856.6, 831.172), ("第三次", 872.75, 875.4, 847.068)],
+        still: [(820.4, 824.4, 4.592), (833.4, 844.6, 13.475)], tolerance: 0.05, settled: 0)
 
     // r4:跳到 60 秒,放到曲尾自然连播。真起点在换歌那一帧之后约 0.8 秒。
     var r4: [Line] = [Line(at: 834.91, el: 21, rate: 1, playing: true, title: "如今一个人听歌")]
@@ -289,6 +319,12 @@ private func replayBodianStream() {
     // 同上只来一份的(《小孩》那种,隔 0.94 秒出声)。
     load = [Line(at: 100, el: 9, rate: 0, playing: false, title: "小孩"), flip(true, 100.02), p(101, 0), p(101.94, rate: 1), p(102.47), p(103.0, 1), p(103.55)]
     run("现加载、0 秒读数来一份", load, truth: [("现加载", 102, 103.6, 101.93)], still: [(101.7, 101.92, 0)], tolerance: 0.12, settled: 0)
+    // 机器忙:41.294 那份报的还是 40(该是 41),下一份就对了。真起点按录到的声音是 0。
+    let stale: [Line] = [Line(at: 36.386, el: 36, rate: 1, playing: true, title: "Again")]
+        + [(36.897, 36), (37.454, 37), (38.011, 37), (38.561, 38), (39.068, 39), (39.614, 39), (40.159, 40), (40.705, 40), (41.294, 40), (41.794, 41),
+           (42.304, 42), (42.860, 42), (43.415, 43), (43.949, 43), (44.462, 44), (44.971, 44), (45.482, 45), (46.028, 45), (46.539, 46), (47.074, 47),
+           (47.641, 47), (48.197, 48), (48.714, 48), (49.264, 49)].map { p($0.0, $0.1) }
+    run("夹一份过时的读数", stale, truth: [("过时一份", 39.2, 49.5, 0)], still: [], tolerance: 0.06, settled: 0)
     H.reset()
 }
 
@@ -368,6 +404,17 @@ private func bodianContracts() {
         (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
     }
     let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
+    let vlcTarget = MediaControlClient.FocusFallbackTarget(bundleID: PlaybackPlayer.vlc.bundleIdentifier, player: .vlc)
+    expectEqual([MediaControlClient.asksBodianWithoutFocus(fallbackTarget: nil, players: [.auto]),
+                 MediaControlClient.asksBodianWithoutFocus(fallbackTarget: nil, players: [.vlc, .bodian]),
+                 MediaControlClient.asksBodianWithoutFocus(fallbackTarget: nil, players: [.vlc]),
+                 MediaControlClient.asksBodianWithoutFocus(fallbackTarget: vlcTarget, players: [.auto])],
+                [true, true, false, false], "波点 焦点为空: 认它、又没有别家可问时才单问")
+    expectEqual([sourceHas(client, "fallback() ?? bodianWithoutFocus(players: players) ?? snapshotWhileChannelBroken(players: players)"),
+                 sourceHas(client, "snapshotAfterFocusLost() ?? bodianWithoutFocus(players: [.auto]) ?? snapshotWhileChannelBroken(players: [.auto])"),
+                 sourceHas(client, "NowPlayingClientsProbe.snapshotWithAnchor(forBundleID: BodianPlayhead.bundleID)?.snapshot.playing == true"),
+                 sourceHas(client, "lastAcceptedDirectQueryTarget = FocusFallbackTarget(bundleID: BodianPlayhead.bundleID, player: .bodian)")],
+                [true, true, true, true], "波点 焦点为空: 自动识别和多选都接上,在放才顶上来")
     let watcher = sourceText("LyrimuseCore/Local/MediaControlStreamWatcher.swift")
     expectEqual([sourceHas(client, "raw.artist = BodianPlayerInfo.cleaned(raw.artist, bundleID: bundleID)"),
                  sourceHas(client, "let bodian = bundleID == BodianPlayhead.bundleID && !isRadio"),
