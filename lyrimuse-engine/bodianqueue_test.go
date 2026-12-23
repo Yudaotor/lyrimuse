@@ -105,7 +105,15 @@ func TestBodianUpcoming(t *testing.T) {
 	})
 	single := func(next string) string {
 		return bodianLog(append(bodianRecommendLog[:3:3], "play: name: 某歌单, index: 0, total: 30, name: 同名歌, id: 101, fsig: ",
+			"play/getPlayInfo [Song.getPlayInfo:1011] 101:同名歌 quality=2 format=ogg bitrate=300",
 			"play/getPlayInfo [Song.getPlayInfo:1011] "+next+" quality=2 format=ogg bitrate=300")...)
+	}
+	// 连着切歌:刚跳过的那首的取地址行到在自己的前面。
+	skipped := func(late string, rest ...string) string {
+		return bodianLog(append(append(bodianRecommendLog[:3:3], "play: name: 某歌单, index: 0, total: 30, name: 同名歌, id: 101, fsig: ", late), rest...)...)
+	}
+	fetch := func(song string) string {
+		return "play/getPlayInfo [Song.getPlayInfo:1011] " + song + " quality=2 format=ogg bitrate=300"
 	}
 	then := func(log string, lines ...string) string { return log + bodianLog(lines...) }
 	audition := func(id string) string {
@@ -129,6 +137,11 @@ func TestBodianUpcoming(t *testing.T) {
 		{"单曲循环切一圈回来预取的还算", then(single("501:放过的下一首"), "更新播放模式=1", "更新播放模式=0"), 5, "放过的下一首/癸", true},
 		{"下一首只能试听", then(single("101:同名歌"), audition("101"), audition("501")), 5, "放过的下一首/癸", true},
 		{"在放的这首自己的试听不算下一首", then(single("501:放过的下一首"), audition("101")), 5, "放过的下一首/癸", true},
+		{"刚跳过那首迟到的不算预取", skipped(fetch("501:放过的下一首")), 5, "", false},
+		{"刚跳过那首迟到的试听不算预取", skipped(audition("501"), fetch("101:同名歌")), 5, "", false},
+		{"迟到的之后照样认预取", skipped(fetch("502:预存歌词的"), fetch("101:同名歌"), fetch("501:放过的下一首")), 5, "放过的下一首/癸", true},
+		{"换了一首重新等自己那行", then(single("502:预存歌词的"), "play: name: 某歌单, index: 1, total: 30, name: 别的歌, id: 777, fsig: ",
+			"play: name: 某歌单, index: 0, total: 30, name: 同名歌, id: 101, fsig: ", fetch("777:别的歌"), fetch("501:放过的下一首")), 5, "", false},
 		{"歌词头的歌名对不上", single("503:这一首"), 5, "", false},
 		{"查不到歌手", single("504:没人认识"), 5, "", false},
 		{"预取的就是在放的", single("101:同名歌"), 5, "", false},
@@ -226,7 +239,7 @@ func TestBodianQueueStamp(t *testing.T) {
 		withBodianLog(t, "log_0.log", bodianLog(lines...))
 		return upcomingQueueStamp(bodianMusicBundleID)
 	}
-	base := bodianRecommendLog[:4:4]
+	base := bodianRecommendLog[:5:5]
 	start := stamp(base...)
 	if start == "" || stamp(append(base, "stat BOD_PLAY_MUSIC")...) != start {
 		t.Errorf("无关的行不改戳: %q", start)
@@ -255,6 +268,7 @@ func TestBodianStoredListUpcoming(t *testing.T) {
 	log := func(list string, index, total int, title string, id int, next string, more ...string) string {
 		return bodianLog(append([]string{
 			fmt.Sprintf("play: name: %s, index: %d, total: %d, name: %s, id: %d, fsig: ", list, index, total, title, id),
+			fmt.Sprintf("play/getPlayInfo [Song.getPlayInfo:1011] %d:%s quality=2 format=ogg bitrate=300", id, title),
 			"play/getPlayInfo [Song.getPlayInfo:1011] " + next + " quality=2 format=ogg bitrate=300",
 		}, more...)...)
 	}

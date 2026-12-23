@@ -173,14 +173,15 @@ public enum BodianControls {
 
     // MARK: 喜欢
 
-    /// 设成喜欢 / 不喜欢,返回到没到:已经是就不按,按完等「我喜欢」库里有(没)这一首才算。认准的是开始时那一首:等播放条的工夫
-    /// 换了歌就不按,播放条上写的不是这首也不按(见类型头注)。没登录不按(按了会弹登录窗口)。`lock` 只在按键那一下持着,等库写好时不挡播放控制和播放模式;
-    /// 连着两次写由 `favoriteLock` 排队。会阻塞,别在主线程调。
-    public static func setFavorited(_ value: Bool) -> Bool {
+    /// 设成喜欢 / 不喜欢,返回到没到:已经是就不按,按完等「我喜欢」库里有(没)这一首才算。`shown` 是点的时候屏上那一首:屏上晚零点几秒
+    /// 才换过来,排队等上一次写完也要时间,在放的已经不是它就不写,所以要拿到 `favoriteLock` 之后再核。认准的是开始时那一首:等播放条的工夫
+    /// 换了歌就不按,播放条上写的不是这首也不按(见类型头注)。没登录不按(按了会弹登录窗口)。`lock` 只在按键那一下持着,等库写好时不挡
+    /// 播放控制和播放模式;连着两次写由 `favoriteLock` 排队。会阻塞,别在主线程调。
+    public static func setFavorited(_ value: Bool, shown: PlaybackStateFile.Tags?) -> Bool {
         guard AXIsProcessTrusted(), BodianFavorite.signedIn() else { return false }
         favoriteLock.lock()
         defer { favoriteLock.unlock() }
-        guard let id = BodianFavorite.currentTrackID() else { return false }
+        guard BodianFavorite.isStillPlaying(shown), let id = BodianFavorite.currentTrackID() else { return false }
         return MenuTitleFavorite.write(value, read: { BodianFavorite.isFavorited(id: id, in: BodianFavorite.databaseDirectory) }, press: {
             lock.lock()
             defer { lock.unlock() }

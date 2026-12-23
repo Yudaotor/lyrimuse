@@ -16,7 +16,8 @@ import LyrimuseCoreLyrics
 /// - 暂停:停住的位置按暂停信号到达的时刻从这段的表推,夹进暂停帧的那一秒。没有信号、靠轮询才读到停了的(焦点被占着):它停之前至少
 ///   每 0.6 秒报一次,停只能在最后一份读数之后那一小截里,取中点(停下之后补报的那份速率是 0,
 ///   按它的时刻);随后补来信号的按信号重算。
-/// - 换歌:整帧先到、速率 0,`elapsedTime` 可能还是上一首的,不采信,从 0 秒等着;随后常有一份速率 0、0 秒的读数,出声比它晚
+/// - 换歌:整帧先到、速率 0,`elapsedTime` 可能还是上一首的,不采信,从 0 秒等着;出声之前还可能再报一份上一首的秒数、时刻却是新的,
+///   照样不采信(`isLeftover`)。随后常有一份速率 0、0 秒的读数,出声比它晚
 ///   `startLagSecs`,从它起表。没有这一份时按区间收窄,起点不早于整帧那一刻。
 /// - 换歌后要现加载的:出声比那份 0 秒读数晚,`loadGapSecs` 还没等到在走的读数,或者又来一份速率 0 的 0 秒读数,就回到 0 秒等着。它上报至少隔 0.5 秒,隔了 `loadGapSecs` 以上才来的第一份速率不为 0 的读数是出声那一刻
 ///   补报的,起点就是它(早 `onsetReportLagSecs`)。隔得没这么久、后面的读数却说起点更晚的,推算作废,按区间收窄。
@@ -46,6 +47,8 @@ public enum BodianPlayhead {
     public static let pausedSlackSecs: Double = 0.4
     /// 恢复时带新时刻的那份比「报在放」那一行晚这么多以内,按那一行到达的时刻起表。
     public static let resumeStampSecs: Double = 0.3
+    /// 换歌后还没出声时报的秒数跟上一首最后那份差这么多以内,当成上一首的。
+    public static let leftoverSlackSecs: Double = 1
     /// 还没走起来时隔这么久再读一次。
     public static let waitingRecheckSecs: TimeInterval = 0.4
 
@@ -104,6 +107,8 @@ public enum BodianPlayhead {
         public var unseenPause = false
         /// 停着之后「报在放」那一行到达的时刻。
         public var wokeAt: Date?
+        /// 换到这一首时上一首最后报的整秒。只在出声之前用。
+        public var leftover: Double?
 
         public init(anchor: Anchor, kind: Kind, phase: Phase, lo: Date, hi: Date, prior: Date? = nil, floor: Date? = nil,
                     anchors: Int = 0, held: Double = 0, heldIsExact: Bool = false) {
@@ -161,11 +166,23 @@ public enum BodianPlayhead {
     /// 来了一份读数之后的表。`pauseAt` 是最近一次暂停信号到达的时刻。纯函数,selftest 覆盖。
     public static func advance(_ previous: Clock?, anchor: Anchor, pauseAt: Date? = nil, now: Date) -> Clock {
         guard var clock = previous, clock.anchor.track == anchor.track else {
-            return fresh(anchor, changedTrack: previous != nil)
+            var next = fresh(anchor, changedTrack: previous != nil)
+            // 上一首自己还没出声就被切走的,迟到的仍可能是更早那一首的。
+            next.leftover = previous.map { isSilentStart($0) ? $0.leftover ?? $0.anchor.elapsed : $0.anchor.elapsed }
+            return next
         }
         let sameInstant = MediaControlMicros.sameInstant(anchor.at, clock.anchor.at)
         if !sameInstant, anchor.at < clock.anchor.at { return clock }
         guard anchor.playing else {
+            if !sameInstant, isLeftover(anchor, clock) {
+                clock.phase = .paused
+                clock.prior = nil
+                (clock.held, clock.heldIsExact) = (0, false)
+                clock.wokeAt = nil
+                clock.floor = anchor.at
+                clock.anchor = anchor
+                return clock
+            }
             let signal = pauseAt.flatMap { $0 >= clock.anchor.at && $0 <= now ? $0 : nil }
             let late = clock.phase == .paused && clock.unseenPause && sameInstant
                 && signal.map { $0.timeIntervalSince(anchor.at) <= loadGapSecs } == true
@@ -204,7 +221,9 @@ public enum BodianPlayhead {
                 return clock
             }
             if anchor.elapsed < 1, clock.phase != .running || clock.anchors == 0 || position(clock, now: anchor.at) > 2 {
-                return started(anchor)
+                var next = started(anchor)
+                if isSilentStart(clock) { next.leftover = clock.leftover }
+                return next
             }
             // 速率 0 又报在放:声音没在走。
             if clock.phase == .running, clock.anchors > 0 {
@@ -252,6 +271,16 @@ public enum BodianPlayhead {
         let floor = restarted ? clock.anchor.at : nil
         return Clock(anchor: anchor, kind: restarted ? .start : .seek, phase: .running, lo: raised(span, floor: floor), hi: span.hi,
                      floor: floor, anchors: 1)
+    }
+
+    /// 换过来(或从头开始)之后一份在走的读数都还没有。
+    static func isSilentStart(_ clock: Clock) -> Bool { clock.kind == .start && clock.anchors == 0 }
+
+    /// 换歌后、出声前报的一份速率 0 的读数,其实是上一首的秒数。真在这一首里停下、跳转的之前都有过在走的读数;第一次见到就停着的没有上一首。
+    /// 纯函数,selftest 覆盖。
+    public static func isLeftover(_ anchor: Anchor, _ clock: Clock) -> Bool {
+        guard anchor.rate == 0, anchor.elapsed >= 1, isSilentStart(clock), let leftover = clock.leftover else { return false }
+        return abs(anchor.elapsed - leftover) <= leftoverSlackSecs
     }
 
     /// 恢复后出声的时刻。`stamp` 是带新时刻那一份的时刻。

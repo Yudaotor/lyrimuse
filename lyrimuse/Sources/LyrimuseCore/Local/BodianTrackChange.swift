@@ -15,8 +15,8 @@ import Foundation
 ///
 /// 日志里有登录令牌:只认上面几种行,原文不留、不打。见 02 章决策 392。
 public enum BodianTrackChange {
-    /// 换歌行之后最多算这么久。实测最慢一次加载 5.5 秒。
-    public static let loadLimit: TimeInterval = 6
+    /// 换歌行之后最多算这么久:加载慢的实测 6～8 秒才出声。真按了暂停、放不出来、重新启动都有自己的日志行,当场就不算,不靠它收尾。
+    public static let loadLimit: TimeInterval = 10
     /// 自然放完那一下停到换歌行最多隔这么久。
     static let stopNearChange: TimeInterval = 0.2
     /// 自然放完到换歌行最多等这么久。实测 52～124 毫秒。

@@ -412,6 +412,10 @@ public final class LocalPlaybackSource: ObservableObject {
     private var lastSnapshotReportsStream = false
     /// `lastSnapshot` 是怎么来的(原始标签、套用的署名纠正版本、系统原始标识),写播放状态文件用。
     private var lastProvenance: MediaControlClient.SnapshotProvenance?
+    /// 屏上这一首播放器原样报的标签(套用引擎纠正之前)。写「喜欢」时交给播放器那边核对点的是不是还在放的这首。
+    public var shownRawTags: PlaybackStateFile.Tags? {
+        lastProvenance.flatMap { $0.bundleID == lastSnapshot?.bundleIdentifier ? $0.raw : nil }
+    }
     private var tornHold = TornTrackHold()
     /// 这一拍系统推的是不是电台的台名卡片(见 RadioStationCard),写播放状态文件用。
     private var radioStationCardActive = false
@@ -4635,7 +4639,7 @@ public final class LocalPlaybackSource: ObservableObject {
             ? AppleMusicLocalFile.current(artist: snapshot.artist ?? "", title: snapshot.title ?? "",
                                           catalogTrackID: provenance?.identifiers?.catalogTrackID)
             : nil
-        let input = PlaybackStateFile.Input(
+        var input = PlaybackStateFile.Input(
             player: bundleID, title: tags.title, artist: tags.artist, album: tags.album,
             raw: provenance?.raw ?? tags, appliedFixRev: provenance?.appliedFixRev ?? 0,
             playing: isPlayingNow, durationSecs: snapshot.duration,
@@ -4678,6 +4682,8 @@ public final class LocalPlaybackSource: ObservableObject {
             appleCatalogStream: appleLibraryTrack?.catalogStream == true ? true : nil,
             stream: lastSnapshotReportsStream ? true : nil,
             rate: PlaybackStateFile.playbackRate(bundleID: bundleID, anchorRate: anchor?.rate, spotifyEpisode: spotifyEpisode))
+        // 换歌途中算在放、位置停着:引擎照 1 倍推会多计几秒收听。
+        if snapshot.isChangingTrack == true { input.rate = 0 }
         NowPlayingLocalFileModel.shared.update(input.localFile.map { NowPlayingLocalFile(player: bundleID, path: $0) })
         followLocalFileArtwork(path: input.localFile, snapshot: snapshot)
         PlaybackStatePublisher.shared.publish(input, now: now)
@@ -5545,13 +5551,14 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// 换歌途中(`MediaControlSnapshot.isChangingTrack`)停在这一份报的位置上,锚点标成冻住的,逐字填色跟着停。
     /// 离屏上停着的位置不到 `changingTrackKeepSecs` 就不动它:上一首停住的那一份跟通知冻住的差零点几秒,换过去会抖一下。
+    /// 报的是 0 秒时照样回到 0:新歌还没出声,屏上走过的那零点几秒是凭开播读数推的。
     private func holdPositionWhileChangingTrack(_ snapshot: MediaControlSnapshot, now: Date) {
         let positionMs = Int(max(0, snapshot.elapsedTime ?? 0) * 1000)
         let durationMs = Self.durationMs(playingDuration(snapshot))
         if pausedPositionMs != nil { pausedPositionMs = nil }
         if durationMs != currentDurationMs { currentDurationMs = durationMs }
         let shownMs = anchor?.extrapolatedPositionMs(now: now)
-        let keeps = shownMs.map { abs($0 - positionMs) < Int(Self.changingTrackKeepSecs * 1000) } ?? false
+        let keeps = shownMs.map { $0 == positionMs || (positionMs > 0 && abs($0 - positionMs) < Int(Self.changingTrackKeepSecs * 1000)) } ?? false
         if let anchor, anchor.isFrozen, keeps, anchor.durationMs == durationMs ?? 0 { return }
         anchor = ProgressAnchor(durationMs: durationMs ?? 0, progressMs: keeps ? shownMs ?? positionMs : positionMs, rate: 0,
                                 progressTs: nil, baseAgeMs: nil, fetchedAt: now, isFrozen: true)

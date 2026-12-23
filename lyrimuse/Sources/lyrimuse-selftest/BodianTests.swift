@@ -183,6 +183,7 @@ func runBodianTests() {
     }
 
     bodianReading()
+    bodianLeftover()
     replayBodianStream()
     bodianContracts()
     bodianControlRules()
@@ -341,6 +342,16 @@ private func replayBodianStream() {
            (42.304, 42), (42.860, 42), (43.415, 43), (43.949, 43), (44.462, 44), (44.971, 44), (45.482, 45), (46.028, 45), (46.539, 46), (47.074, 47),
            (47.641, 47), (48.197, 48), (48.714, 48), (49.264, 49)].map { p($0.0, $0.1) }
     run("夹一份过时的读数", stale, truth: [("过时一份", 39.2, 49.5, 0)], still: [], tolerance: 0.06, settled: 0)
+
+    // r4-final:换过来 0.6 秒后又报一份上一首的秒数、时刻是新的。一首是「停着、6 秒」,随后才来 0 秒读数;一首停着时切走,直接来在走的读数。
+    let lateOne: [Line] = [Line(at: 98.6, el: 4, rate: 1, playing: true, title: "旧歌"), p(99.14, 5), p(99.7), p(100.2, 6),
+                           Line(at: 100.698, el: 0, rate: 0, playing: false, title: "我要"), Line(at: 101.342, el: 6, rate: 0, playing: false, arrives: 101.382),
+                           flip(true, 101.4), p(101.884, 0, rate: 0), p(102.528, rate: 1), p(103.093), p(103.647, 1), p(104.148)]
+    run("换歌后迟到一份上一首的秒数", lateOne, truth: [("我要", 102.6, 104.3, 102.37)], still: [(100.75, 101.88, 0)], tolerance: 0.5, settled: 0)
+    let lateTwo: [Line] = [Line(at: 97.5, el: 1, rate: 1, playing: true, title: "旧歌"), p(98.05, 2), p(98.6), p(99.15, 3), flip(false, 99.21), p(99.4, rate: 0),
+                           Line(at: 100, el: 0, rate: 0, playing: false, title: "新歌"), p(100.68, 3, rate: 0), flip(true, 101.29), p(101.31, 0, rate: 1),
+                           p(101.85), p(102.36, 1), p(102.9), p(103.45, 2)]
+    run("停着切歌后迟到一份上一首的秒数", lateTwo, truth: [("新歌", 101.4, 103.6, 101.2)], still: [(100.05, 101.28, 0)], tolerance: 0.35, settled: 0)
     H.reset()
 }
 
@@ -410,6 +421,39 @@ private func bodianReading() {
     H.reset()
 }
 
+/// 换歌后迟到的上一首秒数:认得出才不采信,这一首里真停下、跳转、冷启动接着放的都照常。
+private func bodianLeftover() {
+    let base = Date(timeIntervalSince1970: 1_797_910_000)
+    func anchor(_ track: String, _ el: Double, _ at: Double, playing: Bool = false, rate: Double = 0) -> H.Anchor {
+        H.Anchor(track: track, elapsed: el, at: base.addingTimeInterval(at), playing: playing, rate: rate)
+    }
+    /// 一串读数走完之后停在哪。
+    func held(_ anchors: [H.Anchor]) -> Double? {
+        var clock: H.Clock?
+        for a in anchors { clock = H.advance(clock, anchor: a, now: a.at) }
+        return clock.map { H.position($0, now: anchors.last!.at.addingTimeInterval(0.1)) }
+    }
+    let old = anchor("甲", 40, 10, playing: true, rate: 1), change = anchor("乙", 0, 10.5)
+    expectEqual([39.0, 40, 41].map { held([old, change, anchor("乙", $0, 11)]) }, [0, 0, 0], "波点 迟到秒数: 跟上一首差 1 秒以内都不采信")
+    expectEqual([held([old, change, anchor("乙", 38, 11)]), held([old, change, anchor("乙", 42, 11)]), held([old, change, anchor("乙", 90, 11)])],
+                [38.5, 42.5, 90.5], "波点 迟到秒数: 差得更多是加载途中跳转过,照采信")
+    expectEqual(held([old, change, anchor("乙", 0, 10.8, playing: true), anchor("乙", 40, 11)]), 0, "波点 迟到秒数: 夹在 0 秒读数之后也不采信")
+    expectEqual(held([old, change, anchor("丙", 0, 10.7), anchor("丙", 40, 11)]), 0, "波点 迟到秒数: 连着切两首,迟到的是最早那首的")
+    expectEqual(held([old, change, anchor("乙", 0, 11, playing: true, rate: 1), anchor("乙", 40, 60)]), 40.5,
+                "波点 迟到秒数: 出过声之后停在同一秒是真停")
+    let sounded = [old, change, anchor("乙", 0, 10.8, playing: true), anchor("乙", 0, 11.3, playing: true, rate: 1)]
+    expectEqual((held(sounded + [anchor("乙", 39, 50.3, playing: true, rate: 1), anchor("乙", 40, 51)]) ?? 0) >= 40, true,
+                "波点 迟到秒数: 预加载好的开播接着走、停在同一秒也是真停")
+    let short = anchor("甲", 0, 10, playing: true, rate: 1)
+    expectEqual((held([short, change, anchor("乙", 0, 10.8, playing: true), anchor("乙", 0, 11.3)]) ?? 0) > 0.3, true,
+                "波点 迟到秒数: 上一首刚起头就切走,新歌刚出声就暂停照样停在走到的地方")
+    expectEqual([held([anchor("乙", 40, 10)]), held([anchor("乙", 40, 10), anchor("乙", 41, 11)]), held([anchor("乙", 0, 10), anchor("乙", 1, 11)])],
+                [40.5, 41.5, 1.5], "波点 迟到秒数: 冷启动停在中间、停着跳转不受影响")
+    expectEqual([H.isLeftover(anchor("乙", 40, 11, playing: true, rate: 1), H.advance(H.advance(nil, anchor: old, now: old.at), anchor: change, now: change.at)),
+                 H.isLeftover(anchor("乙", 40, 11), H.advance(H.advance(nil, anchor: old, now: old.at), anchor: change, now: change.at))],
+                [false, true], "波点 迟到秒数: 速率不为 0 的是真从中间放起")
+}
+
 /// 登记与接线契约。
 @MainActor
 private func bodianContracts() {
@@ -472,9 +516,10 @@ private func bodianContracts() {
     expectEqual([sourceHas(client, "BodianFavorite.notePlaying(snapshot)\nsnapshot = BodianTrackChange.applied(to: snapshot, now: sampledAt)\nreturn (snapshot, bundleID)"),
                  sourceHas(client, "BodianFavorite.notePlaying(snapshot)\nreturn BodianTrackChange.applied(to: snapshot, now: now)")],
                 [true, true], "波点 接线: 换歌判定和眼下是哪首,焦点在它身上和被占着两条路都接上")
-    expectEqual([sourceHas(controls, "favoriteLock.lock()\ndefer { favoriteLock.unlock() }\nguard let id"),
+    expectEqual([sourceHas(controls, "favoriteLock.lock()\ndefer { favoriteLock.unlock() }\n"
+                           + "guard BodianFavorite.isStillPlaying(shown), let id = BodianFavorite.currentTrackID() else { return false }"),
                  sourceHas(controls, "press: {\nlock.lock()\ndefer { lock.unlock() }\nreturn withBar { bar in")],
-                [true, true], "波点 喜欢: 等库写好时不占着播放控制那把锁")
+                [true, true], "波点 喜欢: 排到了再核点的是不是在放的这首;等库写好时不占着播放控制那把锁")
     expectEqual(sourceHas(controls, "guard let bar, BodianFavorite.currentTrackID() == id, paints(BodianFavorite.playingTitle, texts: bar.texts) else { return false }"),
                 true, "波点 喜欢: 按之前核播放条上写的歌名")
     expectEqual(controls.components(separatedBy: "return target == requested").count - 1, 2, "波点 模式: 写完按要的那一档交回")
@@ -495,7 +540,7 @@ private func bodianContracts() {
                  sourceHas(controller, "bodianWindowOpen: BodianControls.windowOpen()")],
                 [true, true], "波点 失焦: 单问它那份时看窗口,判通路时读那份记录")
     expectEqual([sourceHas(controller, "case .bodian: return BodianFavorite.readFavorited()"),
-                 sourceHas(controller, "case .bodian:\nreturn BodianControls.setFavorited(value)"),
+                 sourceHas(controller, "case .bodian:\nreturn BodianControls.setFavorited(value, shown: shown)"),
                  sourceHas(controller, "ExtendedControlsState(favorited: includeFavorited ? BodianFavorite.readFavorited() : nil,"),
                  sourceHas(sourceText("LyrimuseCore/Local/BodianFavorite.swift"),
                            "guard AccessibilityAccess.allows(bundleID), signedIn(), let id = currentTrackID() else { return nil }")],
@@ -511,6 +556,8 @@ private func bodianContracts() {
                  sourceHas(idle, "case .bodian:\nok = BodianControls.press(.playPause) == .pressed")],
                 [true, true], "波点 继续播放: 开着时按播放条的播放键,没开着只给打开")
     let source = sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift")
+    expectEqual(sourceHas(source, "if snapshot.isChangingTrack == true { input.rate = 0 }\nNowPlayingLocalFileModel.shared.update("),
+                true, "波点 换歌: 途中写给引擎的速率是 0,收听时长不往前推")
     expectEqual([sourceHas(source, "guard let verdict = EnrichCacheReader.bodianSpokenVerdict(artist: artist, title: title, album: album) else { return }\n"
                                    + "applySpokenAudio(verdict, mid: \"bodian\")\nif verdict { publishPlaybackState() }"),
                  sourceHas(sourceText("LyrimuseCore/Local/EnrichCacheReader.swift"),
@@ -539,6 +586,11 @@ private func bodianFavoriteRules() {
                 [5, 3, nil, nil, 4], "波点 喜欢 认歌: 歌名歌手都对上、取最近那条;翻唱不混,大小写和零宽空格不影响")
     expectEqual([269.0, 271, 301, 298.9, 285].map { F.trackID(song("晴天", "周杰伦", $0), history: history) }, [5, 5, 2, nil, nil],
                 "波点 喜欢 认歌: 同名同歌手的另一个版本按时长分,差 2 秒以上不认")
+    let tags = { (title: String, artist: String) in PlaybackStateFile.Tags(title: title, artist: artist, album: "") }
+    expectEqual([F.matches(shown: tags("晴天", "周杰伦"), playing: song("晴天", "周杰伦", 269)), F.matches(shown: tags("晴天", "周杰伦"), playing: song("七里香", "周杰伦", 299)),
+                 F.matches(shown: tags("晴天", "周杰伦"), playing: song("晴天", "刘瑞琦", 200)), F.matches(shown: tags("晴天", "周杰伦"), playing: nil),
+                 F.matches(shown: nil, playing: song("晴天", "周杰伦", 269)), F.matches(shown: tags("Tek It", "Cafuné"), playing: song("tek it", "C\u{200B}afuné", nil))],
+                [true, false, false, false, true, true], "波点 喜欢: 点的那首已经换走就作废,没给点的是哪首不核")
     var historyReads = 0
     let current = { (playing: F.Playing?, logged: (id: Int64, title: String)?) in
         F.currentTrackID(playing: playing, logged: logged, history: { historyReads += 1; return history })
@@ -619,8 +671,8 @@ private func bodianTrackChangeRules() {
     func changing(_ lines: [(Double, String)], at now: Double) -> Bool { BodianTrackChange.isChanging(log: log(lines), now: base.addingTimeInterval(now)) }
 
     let pressed: [(Double, String)] = [(0, on), (60, play(2, "乙")), (60.001, off)]
-    expectEqual([changing(pressed, at: 60.1), changing(pressed, at: 65.9), changing(pressed, at: 66.1), changing(pressed, at: 58)],
-                [true, true, false, false], "波点 换歌: 在放时按下一首算在换歌,过了 6 秒不算")
+    expectEqual([changing(pressed, at: 60.1), changing(pressed, at: 69.9), changing(pressed, at: 70.1), changing(pressed, at: 58)],
+                [true, true, false, false], "波点 换歌: 在放时按下一首算在换歌,过了 10 秒不算")
     let ended: [(Double, String)] = [(0, on), (60, off), (60.055, play(2, "乙"))]
     expectEqual([changing(Array(ended.prefix(2)), at: 60.02), changing(ended, at: 60.3)], [false, true], "波点 换歌: 自然放完先停、紧跟着换歌")
     let completed = "mpv completed event=true 【甲】"
@@ -666,7 +718,7 @@ private func bodianTrackChangeRules() {
         try? FileManager.default.setAttributes([.modificationDate: base.addingTimeInterval(61 - age)], ofItemAtPath: url.path)
     }
     expectEqual(BodianTrackChange.lastPlayed(directory: dir)?.id, 2, "波点 日志: 取最近写过的那份")
-    expectEqual([BodianTrackChange.isChanging(now: base.addingTimeInterval(60.5), directory: dir), BodianTrackChange.isChanging(now: base.addingTimeInterval(67), directory: dir)],
+    expectEqual([BodianTrackChange.isChanging(now: base.addingTimeInterval(60.5), directory: dir), BodianTrackChange.isChanging(now: base.addingTimeInterval(71), directory: dir)],
                 [true, false], "波点 日志: 读盘判换歌,过了时限不算")
     let current = dir.appendingPathComponent("log_0.log")
     func touch(_ at: Double) { try? FileManager.default.setAttributes([.modificationDate: base.addingTimeInterval(at)], ofItemAtPath: current.path) }
@@ -722,4 +774,24 @@ private func bodianTrackChangeRules() {
     rig.source.replayPosition(walking("乙", 0.1, at(61.5)), now: at(61.5))
     expectEqual(during + [still], [0, 0, 0, 0], "波点 换歌 屏上: 换歌途中停在新歌开头")
     expectEqual(rig.shown(at: at(63.5)).map { abs($0 - 2.1) < 0.05 }, true, "波点 换歌 屏上: 出声后从头走")
+
+    /// 换歌途中的一份:这一首停在 `position` 秒。
+    func paused(_ title: String, _ position: Double, _ now: Date) -> MediaControlSnapshot {
+        MediaControlSnapshot.forReplay(title: title, artist: "丙", album: nil, duration: 200, elapsedTime: position, playing: false, playbackRate: 0,
+                                       bundleIdentifier: BodianPlayhead.bundleID, anchorElapsedTime: nil, capturedAt: now).changingTrack()
+    }
+    // 自然放完那一下:停住的位置跟屏上差零点几秒的不动,差过 1 秒的才换过去。
+    func ending(_ position: Double) -> Double? {
+        rig.source.replayPosition(walking("丁", 80, at(80)), now: at(80))
+        rig.source.replayPosition(walking("丁", 82, at(82)), now: at(82))
+        rig.source.replayPosition(paused("丁", position, at(82)), now: at(82))
+        return rig.shown(at: at(82.3))
+    }
+    expectEqual([ending(82.6), ending(81.2), ending(84)].map { $0.map { ($0 * 10).rounded() / 10 } }, [82, 82, 84],
+                "波点 换歌 屏上: 停住的位置差零点几秒不抖,差得多才换过去")
+    // 加载慢:凭 0 秒读数先走了零点几秒,认出还没出声就回到 0。
+    rig.source.replayPosition(walking("戊", 0, at(90)), now: at(90))
+    let crept = rig.shown(at: at(90.6))
+    rig.source.replayPosition(paused("戊", 0, at(90.6)), now: at(90.6))
+    expectEqual([crept.map { $0 > 0.5 }, rig.shown(at: at(91)).map { $0 == 0 }], [true, true], "波点 换歌 屏上: 加载慢的回到 0 秒等着,不停在走过的零点几秒")
 }

@@ -1923,7 +1923,7 @@ func runPlayerIdentityTests() {
             ("favoritedState(for:)", sourceBody("public static func favoritedState(for player: PlaybackPlayer) -> Bool? {", in: controller),
              .favorite),
             ("setFavorited(_:for:)",
-             sourceBody("public static func setFavorited(_ value: Bool, for player: PlaybackPlayer) -> Bool {", in: controller), .favorite),
+             sourceBody("public static func setFavorited(_ value: Bool, for player: PlaybackPlayer, shown: PlaybackStateFile.Tags? = nil) -> Bool {", in: controller), .favorite),
             ("IdlePlaybackActions.resume", sourceBody("static func resume(player: PlaybackPlayer) {", in: idle), .resume),
         ]
         expectEqual(switches.filter { $0.body.isEmpty }.map(\.name), [],

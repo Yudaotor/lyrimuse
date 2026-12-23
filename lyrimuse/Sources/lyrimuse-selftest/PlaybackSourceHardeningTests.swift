@@ -898,10 +898,15 @@ private func wiringContracts() {
                     && coordinator.contains("MusicPlaybackController.adoptsFavoriteReadback(current, local: self.isFavorited,"), true,
                 "喜欢对账: 写完过了滞后期回读补写,快捷键回读不盖刚写的")
     expectEqual([sourceHas(coordinator, "guard !MusicPlaybackController.favoriteRereadWaitsForWrite(player, writing: pendingFavoriteWrite?.trackKey == currentTrackKey) else { return }\nlet seq = favoritedActionSeq"),
+                 sourceHas(coordinator, "let favoriteWaits = MusicPlaybackController.favoriteRereadWaitsForWrite(player, writing: pendingFavoriteWrite?.trackKey == currentTrackKey)"),
+                 sourceHas(coordinator, "if self.favoritedActionSeq == favSeq, !favoriteWaits {"),
                  sourceHas(coordinator, "pendingFavoriteWrite = (trackKey, writtenAt)"),
                  sourceHas(coordinator, "if pendingFavoriteWrite?.at == at { pendingFavoriteWrite = nil }"),
-                 coordinator.components(separatedBy: "ettleFavoriteWrite(writtenAt)").count == 5], [true, true, true, true],
-                "喜欢回读: 写入没落定时不读,每条出路都清掉")
+                 coordinator.components(separatedBy: "ettleFavoriteWrite(writtenAt)").count == 5], Array(repeating: true, count: 6),
+                "喜欢回读: 写入没落定时单读和合并读都不采信,每条出路都清掉")
+    expectEqual([sourceHas(coordinator, "let shown = LocalPlaybackSource.shared.shownRawTags\nlet writtenAt = Date()"),
+                 sourceHas(coordinator, "guard !MusicPlaybackController.setFavorited(target, for: player, shown: shown) else {")], [true, true],
+                "喜欢: 点的那一刻记下屏上是哪首,交给写的那边核对")
     expectEqual(coordinator.contains("if MusicPlaybackController.shortcutFavoriteUnknown(readback: current, local: self.isFavorited) {\n                    return done(.unsupported)"), true,
                 "快捷键喜欢: 回读和本地都没有这一首的状态时回报不支持,不报「已喜欢」")
     expectEqual(coordinator.contains("if MusicPlaybackController.hidesFavoriteWhenWriteIgnored(player), self.currentTrackKey == trackKey {")

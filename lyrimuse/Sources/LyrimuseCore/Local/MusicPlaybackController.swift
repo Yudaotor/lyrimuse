@@ -536,8 +536,9 @@ public enum MusicPlaybackController {
 
     /// 按播放器设「喜欢」,返回写成没有。Kaset 的 `like track` 是切换(赞过再按就取消,点了踩的按了变成赞),先看现在
     /// 是不是赞过再决定按不按;它没登录时不理这条命令,所以按完再读一次,不是要的样子就算没写成(调用方据此回读纠正)。
+    /// `shown` 是点的时候屏上那一首的标签,只有波点用:在放的已经换了就不写(`BodianControls.setFavorited`)。
     @discardableResult
-    public static func setFavorited(_ value: Bool, for player: PlaybackPlayer) -> Bool {
+    public static func setFavorited(_ value: Bool, for player: PlaybackPlayer, shown: PlaybackStateFile.Tags? = nil) -> Bool {
         switch player {
         case .appleMusic:
             return setFavorited(value)
@@ -571,7 +572,7 @@ public enum MusicPlaybackController {
         case .ytmRs:
             return YtmRsRemote.shared.setLiked(value)
         case .bodian:
-            return BodianControls.setFavorited(value)
+            return BodianControls.setFavorited(value, shown: shown)
         default:
             return false
         }

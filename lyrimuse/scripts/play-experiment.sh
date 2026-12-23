@@ -7,6 +7,9 @@
 #      不发 Last.fm / ListenBrainz、不记本地收听日志。开不上(App 没开调试深链)就不跑、退出码 146。实验本身要验打卡的加 --scrobble,
 #      不开开关。收尾时只收掉本次这一条,别的实验开的不动。开关封顶 2 小时,不带 --scrobble 时 N 最多 6600 秒,超了不跑、退出码 2。
 #      见 12 章决策 98、101。
+#      开开关之前先看用户是不是在开会 / 在用麦克风:检测脚本用环境变量 LYRIMUSE_QUIET_CHECK 指定,没设就找
+#      ~/.config/lyrimuse-np-tools/quiet-check.py,都没有就不看。说不能出声就不跑、退出码 147;跑到一半开会了当场结束 <命令>、
+#      照常收尾,退出码也是 147。
 #   1. 开跑前记下谁在放:系统「正在播放」(media-control get,哪个播放器都认),每个播放器各自那份会话
 #      (App 里的 nowplaying-clients 探针),Music / Spotify / Kaset 自己报的播放状态(只问已经在跑的,
 #      不会把没开的拉起来),再录 1 秒系统声音当基线(audio-level.swift,只算音量、不存声音)。
@@ -18,7 +21,8 @@
 #   5. 列出这段时间引擎记下的收听(~/Library/Logs/Lyrimuse/lyrimuse.log 里的 `listen recorded`)和因测试跳过的(`listen skipped`),
 #      用来核对实验有没有放过头、开关有没有挡住。
 #
-# 退出码 = <命令> 的退出码,超时是 142;收尾还听得到声音时一律是 145,优先于前两种;测试期开关没开上、没放歌是 146。
+# 退出码 = <命令> 的退出码,超时是 142;收尾还听得到声音时一律是 145,优先于前两种;测试期开关没开上、没放歌是 146;
+# 用户在开会、没放或中途停下是 147(收尾还听得到声音仍是 145)。
 #
 # 认不出的情况:QQ 音乐用链接开播后几十秒内不往系统报播放信息,弹出付费会员窗时菜单和媒体指令都不接,
 # 这两种收尾都暂停不了它、只能靠第 4 步的声音核对报出来。测 QQ 音乐时 <命令> 自己要在结束前暂停或退出它。
@@ -41,7 +45,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 if [ $# -eq 0 ]; then
-    sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
 fi
 case "$max" in
@@ -54,6 +58,14 @@ esac
 if [ "$scrobble" = 0 ] && [ "$max" -gt 6600 ]; then
     echo "play-experiment: --max-seconds 最多 6600(测试期开关封顶 2 小时);更长的实验拆成几次跑"
     exit 2
+fi
+
+# 能不能出声:检测脚本退出码 0 可以,别的都当不能。
+quiet=${LYRIMUSE_QUIET_CHECK:-$HOME/.config/lyrimuse-np-tools/quiet-check.py}
+[ -x "$quiet" ] || quiet=
+if [ -n "$quiet" ] && ! why=$("$quiet" 2>&1); then
+    echo "play-experiment: !! 现在不能出声,不放歌:${why:-检测脚本没说原因}"
+    exit 147
 fi
 
 MC=/Applications/Lyrimuse.app/Contents/Resources/media-control/bin/media-control
@@ -93,7 +105,8 @@ audio_level() {
     if [ ! -x "$bin" ]; then
         /usr/bin/xcrun swiftc -O "$src" -o "$bin.tmp" >/dev/null 2>&1 && mv "$bin.tmp" "$bin"
     fi
-    [ -x "$bin" ] && "$bin" "$1" 2>/dev/null
+    # 几份实验同时录时系统的录制服务可能一直不回,给它个时限。
+    [ -x "$bin" ] && /usr/bin/perl -e 'alarm shift; exec @ARGV' $(($1 + 10)) "$bin" "$1" 2>/dev/null
 }
 
 # audio-level 那一行里有声的块超过三成才算在出声。
@@ -167,9 +180,16 @@ before_audio=$(audio_level 1)
 echo "play-experiment: 开跑前 正在播放=${before_np} 在放的 App=[$(echo ${before_apps})] 在放的会话=[$(echo ${before_clients})] 声音=${before_audio:-录不了}"
 
 child=
+watcher=
+meeting=0
 finish() {
     rc=$?
     trap - EXIT INT TERM
+    [ "$meeting" = 1 ] && rc=147
+    if [ -n "$watcher" ] && kill -0 "$watcher" 2>/dev/null; then
+        kill -TERM "$watcher" 2>/dev/null
+        wait "$watcher" 2>/dev/null
+    fi
     # 被中断时 <命令> 还在跑:先结束它,不然它会接着放、接着开播。
     if [ -n "$child" ] && kill -0 "$child" 2>/dev/null; then
         kill -TERM "$child" 2>/dev/null
@@ -238,4 +258,22 @@ trap 'exit 130' INT TERM
 
 /usr/bin/perl -e 'alarm shift; exec @ARGV' "$max" "$@" &
 child=$!
+if [ -n "$quiet" ]; then
+    "$quiet" --watch "$max" &
+    watcher=$!
+    while kill -0 "$child" 2>/dev/null; do
+        if [ -n "$watcher" ] && ! kill -0 "$watcher" 2>/dev/null; then
+            wait "$watcher"
+            watched=$?
+            watcher=
+            if [ "$watched" != 0 ]; then
+                meeting=1
+                echo "play-experiment: !! 中途不能出声了,结束实验"
+                kill -TERM "$child" 2>/dev/null
+                break
+            fi
+        fi
+        sleep 0.5
+    done
+fi
 wait "$child"

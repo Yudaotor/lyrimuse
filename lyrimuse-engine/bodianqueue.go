@@ -14,7 +14,8 @@ import (
 // 波点接下来放什么,读它自己的运行日志(~/Library/Caches/cn.wenyu.bodian.bodianPc/bdlog/log_*.log)。播放列表不落盘,日志里有三种行:
 //   - `play: name: <列表名>, index: 2, total: 12, name: <歌名>, id: <曲目 id>, fsig: `:每次开始放一首;
 //   - `Add recommend list: 6: <曲目 id>-<歌名>-<歌手>-<推荐记号>`:「推荐」列表逐条,推荐记号是一段 base64、常常是空的,放到末尾前几首会接着往后加,重新取时从 0 开始;
-//   - `play/getPlayInfo […] <曲目 id>:<歌名> quality=…`:取播放地址;放一首之后紧跟着的另一首是它预取的下一首;
+//   - `play/getPlayInfo […] <曲目 id>:<歌名> quality=…`:取播放地址;放一首时先取它自己的,再取的另一首是预取的下一首。自己的还没取
+//     就先来的,是连着切歌时刚跳过的那几首迟到的,不认;
 //   - `…"audition":{…"id":<曲目 id>,…`:只能试听的歌没有上一种行,取到的是这一份,先后同上;
 //   - `更新播放模式=<档>`:切进或切出随机之后,切之前预取的那首作废。
 //
@@ -60,6 +61,8 @@ type bodianQueue struct {
 	total   int // 列表共几首
 	current bodianQueueSong
 	next    bodianQueueSong // 预取的下一首;没有时 id 为空
+	// fetched:在放这首自己的取地址行来过了。
+	fetched bool
 	// recommend 是推荐列表里第 recommendFrom 行起连着的那些。
 	recommend     []bodianQueueSong
 	recommendFrom int
@@ -100,18 +103,15 @@ func parseBodianLog(tail string) (bodianQueue, bool) {
 			}
 			q.total = total
 			q.list, q.index, q.current, q.next, ok = m[1], i, bodianQueueSong{id: m[5], title: m[4]}, bodianQueueSong{}, true
+			q.fetched = false
 			continue
 		}
 		if m := bodianFetchLineRe.FindStringSubmatch(line); m != nil {
-			if ok && m[1] != q.current.id {
-				q.next = bodianQueueSong{id: m[1], title: m[2]}
-			}
+			q.noteFetch(bodianQueueSong{id: m[1], title: m[2]})
 			continue
 		}
 		if m := bodianAuditionLineRe.FindStringSubmatch(line); m != nil {
-			if ok && m[1] != q.current.id {
-				q.next = bodianQueueSong{id: m[1]}
-			}
+			q.noteFetch(bodianQueueSong{id: m[1]})
 			continue
 		}
 		if m := bodianModeLineRe.FindStringSubmatch(line); m != nil {
@@ -122,6 +122,15 @@ func parseBodianLog(tail string) (bodianQueue, bool) {
 		}
 	}
 	return q, ok
+}
+
+// noteFetch 收一行取地址:在放这首自己的记下来过,之后的另一首才是预取的下一首。
+func (q *bodianQueue) noteFetch(song bodianQueueSong) {
+	if song.id == q.current.id {
+		q.fetched = true
+	} else if q.fetched {
+		q.next = song
+	}
 }
 
 // upcoming 列出接下来的曲目,最多 n 首。

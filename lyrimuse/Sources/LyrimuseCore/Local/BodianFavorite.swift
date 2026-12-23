@@ -102,6 +102,15 @@ public enum BodianFavorite {
         return isFavorited(id: id, in: databaseDirectory)
     }
 
+    /// 在放的还是不是点心时屏上那一首(`shown` 是那一首播放器原样报的标签)。没给就不核。纯函数,selftest 覆盖。
+    public static func matches(shown: PlaybackStateFile.Tags?, playing: Playing?) -> Bool {
+        guard let shown else { return true }
+        guard let playing else { return false }
+        return key(shown.title) == key(playing.title) && key(shown.artist) == key(playing.artist)
+    }
+
+    static func isStillPlaying(_ shown: PlaybackStateFile.Tags?) -> Bool { matches(shown: shown, playing: playing.withLock { $0 }) }
+
     static func currentTrackID() -> Int64? {
         currentTrackID(playing: playing.withLock { $0 }, logged: BodianTrackChange.lastPlayed(), history: { history(in: databaseDirectory) })
     }

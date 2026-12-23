@@ -378,7 +378,11 @@ func runPlaybackStateTests() {
         expectEqual(step(24, rate: 1.53, after: 10), [1.53, seq + 3, 24], "播放速度: 位置比按速度外推的偏出 0.25 秒照样重写")
         expectEqual(step(24, rate: 1.53, playing: false, after: 11), [0, seq + 4, 24], "播放速度: 暂停写 0")
         expectEqual(step(24, rate: 0.02, after: 12), [0.02, seq + 5, 24], "播放速度: 从暂停翻成在放,位置没动、速度再小也重写")
-        let written = (try? JSONEncoder().encode(tracker.advance(input, now: t0.addingTimeInterval(12)).position)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        expectEqual([step(0, rate: 0, after: 13), step(0, rate: 0, after: 17), step(0.3, rate: 1, after: 17.3)],
+                    [[0, seq + 6, 0], [0, seq + 6, 0], [1, seq + 7, 0.3]], "播放速度: 换歌途中在放、速度 0,停多久都不重写,出声当场重写")
+        input.positionSecs = 24
+        input.rate = 0.02
+        let written = (try? JSONEncoder().encode(tracker.advance(input, now: t0.addingTimeInterval(18)).position)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
         expectEqual(written.contains(#""rate":0.02"#), true, "播放速度: 写在 position.rate 里(引擎 appStatePosition.Rate 同一个键)")
     }
 

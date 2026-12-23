@@ -755,6 +755,7 @@ final class PlaybackCoordinator: ObservableObject {
         }
         let includeFavorited = MusicPlaybackController.supportsFavorite(player)
         let favSeq = favoritedActionSeq
+        let favoriteWaits = MusicPlaybackController.favoriteRereadWaitsForWrite(player, writing: pendingFavoriteWrite?.trackKey == currentTrackKey)
         let modeSeq = playbackModeActionSeq
         let volSeq = volumeActionSeq
         Task.detached(priority: .utility) {
@@ -772,7 +773,7 @@ final class PlaybackCoordinator: ObservableObject {
             let hint = Self.volumeHintReading(player: player, volume: state.volume)
             await MainActor.run { [weak self] in
                 guard let self else { return }
-                if self.favoritedActionSeq == favSeq {
+                if self.favoritedActionSeq == favSeq, !favoriteWaits {
                     let value = includeFavorited && !self.favoriteBlockedForTrack ? state.favorited : nil
                     if self.isFavorited != value { self.isFavorited = value }
                 }
@@ -1099,6 +1100,7 @@ final class PlaybackCoordinator: ObservableObject {
         isFavorited = target
         favoritedActionSeq &+= 1
         let trackKey = currentTrackKey
+        let shown = LocalPlaybackSource.shared.shownRawTags
         let writtenAt = Date()
         lastFavoriteWrite = (trackKey, writtenAt)
         pendingFavoriteWrite = (trackKey, writtenAt)
@@ -1131,7 +1133,7 @@ final class PlaybackCoordinator: ObservableObject {
             }
             // 跟播放模式同一个道理:写被接受了就别马上回读,Music.app 的 getter 会滞后。Kaset 没登录时不理这条命令,
             // 那时 setFavorited 回 false,照样回读纠正。
-            guard !MusicPlaybackController.setFavorited(target, for: player) else {
+            guard !MusicPlaybackController.setFavorited(target, for: player, shown: shown) else {
                 await MainActor.run { [weak self] in self?.settleFavoriteWrite(writtenAt) }
                 if let written { await MainActor.run { written(true) } }
                 // Music.app 的写入要好几秒才生效,这期间反向再写一次会被吞掉。过了滞后期这次仍是最后一次写、还是这一首时
