@@ -342,7 +342,7 @@ func songStripTitleNoise(title string) string {
 	t := stripCatalogNoiseSubtitle(title)
 	for {
 		base, sub, ok := songDashSplit(t)
-		if !ok || !isCatalogNoiseSubtitle(sub) {
+		if !ok || !strippableSubtitle(base, sub) {
 			return t
 		}
 		next := stripCatalogNoiseSubtitle(strings.TrimRight(base, " -–—:,、"))

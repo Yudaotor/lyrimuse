@@ -78,7 +78,9 @@ var catalogNonCreditHeadWords = map[string]bool{
 // 混着别的词的副题(`(Live 2014 Remaster)`)也不动 —— 宁可漏合,也不能把两份不同的
 // 音频折成一首后把收听记到错的条目上(写进 Last.fm 的 scrobble 基本删不掉)。
 //
-// 口径与 App 侧 `PlayCountVariants.isCatalogNoiseSubtitle` 一致,共用样例 shared/testdata/catalog-noise-subtitles.json
+// 影视出处(`(From "Top Gun")`)也剥,曲名只剩配乐的通用叫法时除外,见 strippableSubtitle。
+//
+// 口径与 App 侧 `PlayCountVariants.strippableSubtitle` 一致,共用样例 shared/testdata/catalog-noise-subtitles.json
 // 两边一起跑,两侧一起改。刻意不收的
 // (`(Clean)` / `(original version)` / `(single version)` / `(國)`/`(粵)`)见那边头注。
 func stripCatalogNoiseSubtitle(title string) string {
@@ -88,10 +90,10 @@ func stripCatalogNoiseSubtitle(title string) string {
 		if m == nil {
 			return t
 		}
-		if !isCatalogNoiseSubtitle(t[m[2]:m[3]]) {
+		stripped := strings.TrimSpace(t[:m[0]])
+		if !strippableSubtitle(stripped, t[m[2]:m[3]]) {
 			return t
 		}
-		stripped := strings.TrimSpace(t[:m[0]])
 		if stripped == "" {
 			return t // 整个曲名就是一对括号,剥完什么都不剩:原样留着
 		}

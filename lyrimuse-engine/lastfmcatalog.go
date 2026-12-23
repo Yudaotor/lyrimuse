@@ -728,7 +728,7 @@ func decisionUsable(d lastfmCatalogDecision, key string, now time.Time, scope ma
 	if d.V != lastfmCatalogDecisionVersion || d.Scope != scope.id() {
 		return d, false
 	}
-	if d.Tail < lastfmCatalogTailVersion && catalogKeyHasReleaseTail(key) {
+	if d.Tail < lastfmCatalogTailVersion && d.Tail < catalogKeyTailVersion(key) {
 		return d, false
 	}
 	switch d.Verdict {

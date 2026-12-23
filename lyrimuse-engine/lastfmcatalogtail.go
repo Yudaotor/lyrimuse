@@ -14,10 +14,14 @@ import (
 // 比 lastfmcatalogkey.go 的折叠宽:那边只认括号里恰好是「Remastered 2014」这种完整写法,这里还认夹着
 // 厂牌 / 地名的写法和破折号式。宽出来的部分靠两道门兜住:带 Live / Remix / Mono 这类版本词的不剥
 // (那是另一份录音或另一版混音),去掉尾巴后的写法还要自己在编目里判得出来(时长闸照旧)。决策见 12 章 §4。
+// 影视出处(「(From "Top Gun")」)也是这种尾巴,判据在 filmsourcetail.go,见 12 章决策 215。
 
 // lastfmCatalogTailVersion 是尾巴判定的口径版本。缓存里带尾巴的曲名、结论早于这个版本的要重判(见 lookup);
 // 不带尾巴的结论不受影响。
-const lastfmCatalogTailVersion = 1
+const lastfmCatalogTailVersion = 2
+
+// lastfmCatalogFilmTailVersion:从这个口径起影视出处也算尾巴。更早的结论里只有带这种尾巴的要重判,再版 / 分级尾巴的照用。
+const lastfmCatalogFilmTailVersion = 2
 
 var (
 	releaseTailRemasterRe = regexp.MustCompile(`(?i)\bre-?master(ed)?\b`)
@@ -41,34 +45,44 @@ func isReleaseTail(s string) bool {
 		len(strings.Fields(s)) <= releaseTailMaxWords
 }
 
-// stripReleaseTail 反复剥掉结尾的再版 / 分级尾巴(括号式、破折号式都认)。第二个返回值 = 确实剥掉了东西。
-// 剥完什么都不剩就停在上一步。
+// cutReleaseTail 剥掉结尾的一处再版 / 分级尾巴(括号式、破折号式都认);没有、或者剥完什么都不剩时返回 false。
+func cutReleaseTail(t string) (string, bool) {
+	var m []int
+	if m = catalogSubtitleTrailingRe.FindStringSubmatchIndex(t); m == nil || !isReleaseTail(t[m[2]:m[3]]) {
+		if m = releaseTailDashRe.FindStringSubmatchIndex(t); m == nil || !isReleaseTail(t[m[2]:m[3]]) {
+			return "", false
+		}
+	}
+	rest := strings.TrimSpace(t[:m[0]])
+	return rest, rest != ""
+}
+
+// stripReleaseTail 反复剥掉结尾的再版 / 分级尾巴和影视出处(cutFilmSourceTail)。第二个返回值 = 确实剥掉了东西。
 func stripReleaseTail(title string) (string, bool) {
-	t := cleanMediaTag(title)
-	stripped := false
+	t, version := cutTailsWithVersion(title)
+	return t, version > 0
+}
+
+// cutTailsWithVersion:去掉全部尾巴之后的写法,和这些尾巴从哪一版口径起才全认得(lastfmCatalogTailVersion 的取值,
+// 不带尾巴是 0)。
+func cutTailsWithVersion(title string) (string, int) {
+	t, version := cleanMediaTag(title), 0
 	for {
-		var m []int
-		if m = catalogSubtitleTrailingRe.FindStringSubmatchIndex(t); m == nil || !isReleaseTail(t[m[2]:m[3]]) {
-			if m = releaseTailDashRe.FindStringSubmatchIndex(t); m == nil || !isReleaseTail(t[m[2]:m[3]]) {
-				return t, stripped
-			}
+		if rest, ok := cutReleaseTail(t); ok {
+			t, version = rest, max(version, 1)
+		} else if rest, ok := cutFilmSourceTail(t); ok {
+			t, version = rest, lastfmCatalogFilmTailVersion
+		} else {
+			return t, version
 		}
-		rest := strings.TrimSpace(t[:m[0]])
-		if rest == "" {
-			return t, stripped
-		}
-		t, stripped = rest, true
 	}
 }
 
-// catalogKeyHasReleaseTail:缓存键("歌手\n曲名")里的曲名带不带尾巴。
-func catalogKeyHasReleaseTail(key string) bool {
-	_, track, ok := strings.Cut(key, "\n")
-	if !ok {
-		return false
-	}
-	_, stripped := stripReleaseTail(track)
-	return stripped
+// catalogKeyTailVersion:缓存键("歌手\n曲名")的结论至少要是哪一版尾巴口径判的才能用;曲名不带尾巴的是 0。
+func catalogKeyTailVersion(key string) int {
+	_, track, _ := strings.Cut(key, "\n")
+	_, version := cutTailsWithVersion(track)
+	return version
 }
 
 // decideReleaseTail:曲名带尾巴、而且允许改曲名时,按去掉尾巴的写法整个判一遍。判出 keep / match 就改写成它

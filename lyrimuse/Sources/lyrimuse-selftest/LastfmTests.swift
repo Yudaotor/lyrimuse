@@ -2078,11 +2078,28 @@ func runLastfmTests() {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("shared/testdata/catalog-noise-subtitles.json")
-        let sample = (try? Data(contentsOf: url)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: [String]] } ?? [:]
-        let noise = sample["noise"] ?? [], notNoise = sample["not_noise"] ?? []
+        let sample = (try? Data(contentsOf: url)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+        let noise = sample["noise"] as? [String] ?? [], notNoise = sample["not_noise"] as? [String] ?? []
         expectEqual(noise.count > 10 && notNoise.count > 10, true, "副题样例: 读到了共用样例")
         expectEqual(noise.filter { !PlayCountVariants.isCatalogNoiseSubtitle($0) }, [], "副题样例: 这些是噪音(剥掉)")
         expectEqual(notNoise.filter { PlayCountVariants.isCatalogNoiseSubtitle($0) }, [], "副题样例: 这些不是噪音(留着)")
+
+        // 影视出处:剥掉之后跟不带出处的写法同一个折叠键;配乐通用叫法、带版本词、没有引号的留着。
+        let stripped = sample["film_tail_stripped"] as? [[String]] ?? [], kept = sample["film_tail_kept"] as? [String] ?? []
+        expectEqual(stripped.count > 10 && kept.count > 10, true, "影视出处: 读到了共用样例")
+        let strip = { (s: String) in PlayCountFold.stripCatalogNoise(PlayCountFold.normalized(s)) }
+        expectEqual(stripped.filter { strip($0[0]) != PlayCountFold.normalized($0[1]) }.map { $0[0] }, [], "影视出处: 这些剥掉")
+        expectEqual(stripped.filter {
+            PlayCountFold.familyKey(artist: "甲", title: $0[0]) != PlayCountFold.familyKey(artist: "甲", title: $0[1])
+        }.map { $0[0] }, [], "影视出处: 剥掉后跟不带出处的同一族")
+        expectEqual(kept.filter { strip($0) != PlayCountFold.normalized($0) }, [], "影视出处: 这些留着")
+        expectEqual(PlayCountFold.familyKey(artist: "甲", title: "Main Theme (From \"Jaws\")")
+            == PlayCountFold.familyKey(artist: "甲", title: "Main Theme (From \"Psycho\")"), false, "影视出处: 不同影片的主题曲还是两首")
+        expectEqual(PlayCountVariants.siblings(artist: "K", title: "Danger Zone (From \"Top Gun\")").map(\.title), ["Danger Zone"],
+                    "影视出处: 猜枚举也查不带出处的写法")
+        expectEqual(PlayCountVariants.siblings(artist: "K", title: "Main Theme (From \"Jaws\")").map(\.title), [],
+                    "影视出处: 主题曲不去查光秃秃的 Main Theme")
+        expectEqual(strip("Automatic [feat. X]"), "automatic [feat. x]", "影视出处: 方括号里别的标记照旧不剥")
     }
 
     // MARK: - OnThisDayPlanner / ListeningMilestones(那年今日计划 + 收听足迹)

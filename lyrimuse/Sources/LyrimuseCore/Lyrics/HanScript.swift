@@ -85,8 +85,8 @@ public enum PlayCountVariants {
             out.append((a, trimmed))
         }
         // 目录学噪音副题(remaster/feat 家族):不论是否含汉字都补一个「去副题」候选(`Automatic (Remastered 2014)` 和
-        // `Automatic` 是两本账)。真版本((Live)/(Remix))不在此列,见 isCatalogNoiseSubtitle。
-        if let (base, sub) = subtitleSplit(title), isCatalogNoiseSubtitle(sub) {
+        // `Automatic` 是两本账)。真版本((Live)/(Remix))不在此列,见 strippableSubtitle。
+        if let (base, sub) = subtitleSplit(title) ?? bracketFilmSourceSplit(title), strippableSubtitle(base: base, sub: sub) {
             add(artist, base)
         }
         if let (base, sub) = subtitleSplit(title), containsHan(title) {
@@ -161,6 +161,59 @@ public enum PlayCountVariants {
             return true
         }
         return false
+    }
+
+    /// 影视 / 游戏出处副题:`(From "Top Gun" Original Soundtrack)`。单曲、原声专辑、歌手自己的专辑里是同一份录音。
+    /// 只认作品名带引号的写法(`(From The Vault)`、`(From Me to You)` 分不清是出处还是歌名本身),引号外面只许有
+    /// `filmSourceWords` 里的词(`/ Japanese Version` 可能是另一份录音),带版本词的不算。能不能剥还要看剥完剩下什么,
+    /// 见 `strippableSubtitle`。引擎 filmsourcetail.go 是同一套规则、同几张词表(Go 测试读这里逐词对账),共用样例
+    /// shared/testdata/catalog-noise-subtitles.json。见 12 章决策 215。
+    static func isFilmSourceSubtitle(_ sub: String) -> Bool {
+        let s = sub.precomposedStringWithCompatibilityMapping.lowercased().trimmingCharacters(in: .whitespaces)
+        guard s.hasPrefix("from") else { return false }
+        return s.range(of: filmSourcePattern, options: .regularExpression) != nil
+            && s.range(of: "\\b(\(releaseTailVersionWords))\\b", options: .regularExpression) == nil
+    }
+
+    static let filmSourceWords = #"the|original|official|motion|picture|movie|film|tv|television|series|show|anime|animated|cartoon|video|game|musical|soundtrack|ost|score|netflix|hbo|disney|season|\d+"#
+    static let releaseTailVersionWords = #"live|remix|mix|demo|acoustic|instrumental|edit|mono|stereo|karaoke|unplugged|session|take|single|radio|extended"#
+    private static let filmSourcePattern = #"^from\s+(?:(?:"# + filmSourceWords + #")\s+)*"#
+        + #"(?:["“”„«»「」『』《》]+[^"“”„«»「」『』《》]+|['‘’]+(?:[^'‘’]|[\p{L}\p{M}]['‘’]\p{L})+)"#
+        + #"["“”„«»「」『』《》'‘’]+(?:\s+(?:"# + filmSourceWords + #"))*$"#
+
+    /// 配乐曲目的通用叫法。歌名只由这些词(和编号)组成时出处不能剥,剥了不同影片的主题曲会并成一首:
+    /// `Main Theme (From "Jaws")` / `Main Theme (From "Psycho")`。
+    static let genericCueTitleWords: Set<String> = [
+        "the", "a", "main", "love", "end", "ending", "opening", "closing", "original", "title",
+        "titles", "credit", "credits", "theme", "themes", "song", "track", "music", "score",
+        "soundtrack", "bgm", "trailer", "suite", "overture", "prelude", "prologue", "epilogue", "intro",
+        "introduction", "outro", "interlude", "finale", "medley", "reprise", "and", "from", "part",
+        "pt", "no", "ii", "iii", "iv", "tema", "principal", "principale", "amor", "amore", "de", "d",
+        "di", "thème", "générique", "テーマ", "メインテーマ", "オープニング", "エンディング", "主題歌", "主题歌", "主題曲", "主题曲",
+        "片頭曲", "片头曲", "片尾曲", "插曲", "序曲",
+    ]
+
+    /// 歌名主体(第一个括号或两侧带空白的破折号之前那段)只由配乐的通用叫法和编号组成。后面跟着的编制、客串说明不算:
+    /// `Main Theme (Piano)` 照样是通用叫法。
+    static func isGenericCueTitle(_ title: String) -> Bool {
+        var head = title.precomposedStringWithCompatibilityMapping.lowercased().trimmingCharacters(in: .whitespaces)
+        for pattern in ["(?<=.)[(\\[【]", "(?<=\\S)\\s+[-\u{2013}\u{2014}]\\s+"] {
+            if let hit = head.range(of: pattern, options: .regularExpression) { head = String(head[..<hit.lowerBound]) }
+        }
+        let words = head.components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { $0.contains { !$0.isNumber } }
+        return !words.isEmpty && words.allSatisfy(genericCueTitleWords.contains)
+    }
+
+    /// `base` 后面挂的副题 `sub` 是不是同一份录音的写法差异、剥掉不会并错。
+    static func strippableSubtitle(base: String, sub: String) -> Bool {
+        isCatalogNoiseSubtitle(sub) || (isFilmSourceSubtitle(sub) && !isGenericCueTitle(base))
+    }
+
+    /// 方括号里的影视出处:歌名已经有一对圆括号时平台把它写成 `Lily Was Here (feat. Candy Dulfer) [From "Lily Was Here"]`。
+    /// 方括号里别的标记(`[Explicit]`、`[feat. X]`)照旧不剥。
+    static func bracketFilmSourceSplit(_ title: String) -> (base: String, sub: String)? {
+        bracketSuffixSplit(title).flatMap { isFilmSourceSubtitle($0.sub) ? $0 : nil }
     }
 
     /// `(with …)` 后面跟的**不是人**的头词。两类:
@@ -282,8 +335,8 @@ public enum PlayCountVariants {
 ///  - 空格有无(全部剥除)、大小写;
 ///  - 「CJK 段 + 空格 + 拉丁段」的双语拼接名(`月食 The Weeping Woman` 与 `月食`):恰好两段时取 CJK 段,对应导出脚本的 R1 规则。
 /// 不折一般括号副题:`一口(The Day You Left Me)` 与 `一口` 不同键,括号常携带版本信息((Live)/(Remix)),折掉会把不同录音
-/// 并成一首(沿用导出脚本的取舍)。唯一例外是目录学噪音:remaster 家族、客串署名家族都是同一份录音的目录学差异,折掉,判定见
-/// PlayCountVariants.isCatalogNoiseSubtitle。
+/// 并成一首(沿用导出脚本的取舍)。唯一例外是目录学噪音:remaster 家族、客串署名家族、影视出处(`(From "Top Gun")`)都是
+/// 同一份录音的目录学差异,折掉,判定见 PlayCountVariants.strippableSubtitle。
 /// 只用于索引查询,不用于显示、不用于构造别处的 key。改了折叠语义要抬 foldVersion。
 public enum PlayCountFold {
     /// 折叠规则版本。凡改动 key/foldTitle 的语义必须 +1:写法索引文件把这个数存在身上,加载时版本一致就直接采用
@@ -293,7 +346,7 @@ public enum PlayCountFold {
     /// `familyKey`/`canonicalArtist`/歌名别名表的改动不算在内,不用 +1:这个版本号只管 `key()`/`foldTitle()` 落进
     /// `titleForms` 索引的键要不要重折;`familyKey` 是派生索引 `primaryCreditFamilies` 的键,`loadTitleForms` 两条分支
     /// (版本相等/不等)都无条件调用 `rebuildPrimaryCreditFamilies`,每次启动都用当前 `familyKey` 重新分组。
-    public static let foldVersion = 9
+    public static let foldVersion = 10
 
     /// key 的 memo:单次 key 要走 2 次 NFKC + 2 次 ICU 繁简
     /// transform(各自新建 CFMutableString),几十 µs 量级;而每次刷新最近记录都对同一批
@@ -366,9 +419,9 @@ public enum PlayCountFold {
     }
 
     /// 专辑榜判同一张专辑的键:歌手跟 familyKey 同一把尺子(合唱归首位、罗马字艺名折到中文本名),专辑名走 foldTitle
-    /// (繁简、全半角、空格与大小写、再版 / feat. 这类目录学噪音、中英双语拼接名取中文段)。不查歌名别名表:那张表的证据
+    /// (繁简、全半角、空格与大小写、再版 / feat. / 影视出处这类目录学噪音、中英双语拼接名取中文段)。不查歌名别名表:那张表的证据
     /// (同一个歌曲 id、同一份歌词)说的是歌,不是专辑。Deluxe、周年纪念这类加料版本不并,跟歌名一样只折
-    /// isCatalogNoiseSubtitle 认的那几类。见 12 章决策 28。
+    /// strippableSubtitle 认的那几类。见 12 章决策 28。
     public static func albumFamilyKey(artist: String, album: String) -> String {
         key(artist: canonicalArtist(artist), title: album)
     }
@@ -608,12 +661,12 @@ public enum PlayCountFold {
         // 括号副题与破折号尾缀**交替**循环 —— 单独跑两遍的话
         // `X - 2012 Remaster (feat. Y)` 只掉一层。
         while true {
-            if let (base, sub) = PlayCountVariants.subtitleSplit(t),
-               PlayCountVariants.isCatalogNoiseSubtitle(sub) {
+            if let (base, sub) = PlayCountVariants.subtitleSplit(t) ?? PlayCountVariants.bracketFilmSourceSplit(t),
+               PlayCountVariants.strippableSubtitle(base: base, sub: sub) {
                 t = trimTrailingJoiners(base); continue
             }
             if let (base, sub) = PlayCountVariants.dashSuffixSplit(t),
-               PlayCountVariants.isCatalogNoiseSubtitle(sub) {
+               PlayCountVariants.strippableSubtitle(base: base, sub: sub) {
                 t = trimTrailingJoiners(base); continue
             }
             break

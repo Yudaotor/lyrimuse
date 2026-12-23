@@ -24,6 +24,10 @@ func TestStripReleaseTail(t *testing.T) {
 		{"Something - 2011 Remastered Version", "Something", true},
 		// 只剥尾巴,前面那段破折号是歌名本身
 		{"Amai Wana - Paint It, Black (Remastered 2014)", "Amai Wana - Paint It, Black", true},
+		// 影视出处,破折号式里带连字符的片名也认
+		{`Shallow - From "A Star Is Born"`, "Shallow", true},
+		{`Sunflower - From "Spider-Man: Into the Spider-Verse"`, "Sunflower", true},
+		{`Sweeter Than Fiction (From "One Chance" Soundtrack) [Explicit]`, "Sweeter Than Fiction", true},
 		// 带版本词:另一份录音 / 另一版混音
 		{"Hey Jude (Live 2014 Remaster)", "Hey Jude (Live 2014 Remaster)", false},
 		{"Help! (2009 Mono Remaster)", "Help! (2009 Mono Remaster)", false},
@@ -147,5 +151,57 @@ func TestCatalogReleaseTailRejudgesOnlyTailedCacheEntries(t *testing.T) {
 	}
 	if n := cs.total() - before; n != 0 {
 		t.Errorf("不带尾巴的旧结论不该重查,却发了 %d 个请求", n)
+	}
+}
+
+// 影视出处跟再版尾巴同一条路:先按去掉出处的写法判,判得出就记到那条上;主题曲这类通用曲名不动。
+func TestCatalogFilmSourceTailPrefersCleanEntry(t *testing.T) {
+	const artist, tailed, clean = "Kenny Loggins", `Danger Zone (From "Top Gun" Original Soundtrack)`, "Danger Zone"
+	const cue = `Main Theme (From "Jaws")`
+	col, _ := newCatalogServer(t, map[string]probeResp{
+		infoKey(artist, tailed):       {body: trackJSON("mb-tail", 900, 216000)},
+		infoKey(artist, clean):        {body: trackJSON("mb-clean", 900000, 216000)},
+		infoKey(artist, cue):          {body: trackJSON("mb-cue", 900, 160000)},
+		infoKey(artist, "Main Theme"): {body: trackJSON("mb-other", 900000, 160000)},
+	})
+	if _, tr, matched := col.resolve(context.Background(), artist, tailed, 216, scopeAll); tr != clean || !matched {
+		t.Errorf("带出处的 = %q matched=%v, want %q", tr, matched, clean)
+	}
+	if _, tr, _ := col.resolve(context.Background(), artist, cue, 160, scopeAll); tr != cue {
+		t.Errorf("主题曲 = %q, want 原样 %q", tr, cue)
+	}
+}
+
+// 口径 1 判的结论:带影视出处的要重判,只带再版尾巴的、不带尾巴的照用(不白发请求)。
+func TestCatalogFilmSourceTailRejudgesOnlyFilmTails(t *testing.T) {
+	now := time.Now()
+	d := lastfmCatalogDecision{Verdict: verdictKeep, TS: now.Unix(), V: lastfmCatalogDecisionVersion,
+		Ext: lastfmCatalogExtVersion, Tail: 1, Scope: scopeAll.id()}
+	for track, usable := range map[string]bool{
+		`Shallow (From "A Star Is Born")`:              false,
+		`Shallow (From "A Star Is Born") (Remastered)`: false,
+		"First Love (Remastered 2014)":                 true,
+		"First Love":                                   true,
+		`Main Theme (From "Jaws")`:                     true,
+	} {
+		if _, ok := decisionUsable(d, infoKey("X", track), now, scopeAll); ok != usable {
+			t.Errorf("口径 1 的结论 %q 可用 = %v, want %v", track, ok, usable)
+		}
+	}
+	d.Tail = 0
+	if _, ok := decisionUsable(d, infoKey("X", "First Love (Remastered 2014)"), now, scopeAll); ok {
+		t.Error("口径 0 的结论带再版尾巴时该重判")
+	}
+}
+
+// 破折号式的影视出处跟曲库噪音一样改成括号给歌名闸;主题曲这类通用曲名留着,不同影片的不能当成同一首。
+func TestDashFilmSourceTailAsBracket(t *testing.T) {
+	for in, want := range map[string]string{
+		`Shallow - From "A Star Is Born"`: `Shallow (From "A Star Is Born")`,
+		`Main Theme - From "Psycho"`:      `Main Theme - From "Psycho"`,
+	} {
+		if got := dashVersionTailAsBracket(in); got != want {
+			t.Errorf("dashVersionTailAsBracket(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
