@@ -9,21 +9,61 @@ import SwiftUI
 /// 判据是 `Set<PlaybackPlayer>.playersNeedingAccessibility`。授权是整个 App 一份,两个界面都只摆**一行**,
 /// 替哪几家要只出现在「为什么要这项授权」那句里(`AccessibilityPermissionGuide.reason`)。
 ///
-/// 系统只给一个布尔(`AXIsProcessTrusted`),分不出「没问过」和「拒绝了」,也不推送变化:两个界面在出现时、
-/// 回到前台时和定时轮询里调 `refresh()`。这次运行里弹过一次系统对话框之后,按钮换成「打开系统设置」。
+/// macOS 27.3 起用户可以只放行某几个 App(Core `AccessibilityAccess`):这一行按用着的播放器判,没放行的点名说;
+/// 要看所有 App 的功能(菜单栏正中歌词、触控栏输入时收起)看 `coversAllApps`。更早的系统只有总开关,分不出「没问过」和「拒绝了」。
+///
+/// 两个界面在出现时、回到前台时和定时轮询里调 `refresh()`;27.3 起另听系统的授权变化通知。见 14 章决策 360。
 @MainActor
 final class AccessibilityPermission: ObservableObject {
     static let shared = AccessibilityPermission()
 
-    @Published private(set) var trusted: Bool
+    /// 要授权访问谁。
+    enum Need {
+        case players([PlaybackPlayer])
+        /// 播放器以外的 App(浏览器、Pear Desktop),按 bundle id。
+        case apps([String])
+        case everything
+
+        @MainActor var bundleIDs: [String] {
+            switch self {
+            case let .players(players): return players.map(AccessibilityPermission.target)
+            case let .apps(ids): return ids
+            case .everything: return []
+            }
+        }
+    }
+
+    /// 放行到哪一步、盯着的那些 App 里放行了哪些。界面靠它变化重画,判定走 `AccessibilityAccess` 现问。
+    @Published private(set) var snapshot: AccessibilityAccess.Snapshot
     @Published private(set) var prompted = false
     /// 这台机器上授权成功过(`PermissionGrantMemory`)。没授权时据此说「授权已失效」、按钮直接开系统设置。
     @Published private(set) var everGranted: Bool
 
+    /// 至少放行了一个 App。
+    var trusted: Bool { snapshot.scope != .none }
+    /// 放行了全部 App;旧系统上就是授权了。
+    var coversAllApps: Bool { snapshot.scope == .full }
+
+    private var lastInProcess: AccessibilityAccess.Snapshot?
+    private var lastFreshCheck: Date?
+    private var freshCheckInFlight = false
+    /// 没有全部放行、用户又正在用 Lyrimuse 时,隔这么久用新进程核一次:授权变化通知漏了也能跟上。
+    private static let freshCheckInterval: TimeInterval = 10
+    /// 系统在写完授权记录之前就发通知,晚一点再查。
+    private nonisolated static let changeSettleSecs: TimeInterval = 1
+
     private init() {
-        trusted = AccessibilitySkipPress.isTrusted
+        snapshot = AccessibilityAccess.current([])
         everGranted = PermissionGrantMemory.everGranted(PermissionGrantMemory.accessibilityKey)
         noteGranted()
+        guard AccessibilityAccess.isScoped else { return }
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.accessibility.api"), object: nil, queue: .main
+        ) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.changeSettleSecs) {
+                MainActor.assumeIsolated { self?.checkInFreshProcess() }
+            }
+        }
     }
 
     /// 这套选择下要替哪几家说话:需要 ∩ 装了。没装的播放器没有界面可读;只装了另一个程序的版本(iPad 版网易云)也不算,
@@ -34,11 +74,71 @@ final class AccessibilityPermission: ObservableObject {
         }
     }
 
-    /// 重读授权状态(一次系统调用,可以定时调)。
+    /// 问这一家的授权时对准的 bundle id(在跑的版本,其次装着的)。
+    static func target(_ player: PlaybackPlayer) -> String {
+        PlayerBundleAliases.automationBundleID(for: player)
+    }
+
+    /// 这几家里还没放行的。
+    func missing(_ players: [PlaybackPlayer]) -> [PlaybackPlayer] {
+        players.filter { !AccessibilityAccess.allows(Self.target($0)) }
+    }
+
+    func isMet(_ need: Need) -> Bool {
+        switch need {
+        case let .players(players): return missing(players).isEmpty
+        case let .apps(ids): return trusted && ids.allSatisfy { AccessibilityAccess.allows($0) }
+        case .everything: return coversAllApps
+        }
+    }
+
+    /// 自动跳过广告要按的那几个 App:配对给 YouTube Music 的浏览器,和装着的 Pear Desktop。
+    static var adSkipApps: [String] {
+        BrowserPairing.pairedBrowsers(platformID: "youtubeMusic")
+            + (PlayerBundleAliases.isInstalled(.pearDesktop) ? [PearDesktopAdSkip.bundleID] : [])
+    }
+
+    /// 重读授权状态(几次系统调用,可以定时调)。
     func refresh() {
-        let now = AccessibilitySkipPress.isTrusted
-        if now != trusted { trusted = now }
+        guard AccessibilityAccess.isScoped else {
+            publish([])
+            return
+        }
+        let ids = trackedIDs
+        let inProcess = AccessibilityAccess.snapshot(of: ids, AccessibilityAccess.system)
+        let changed = lastInProcess.map { $0 != inProcess } ?? false
+        lastInProcess = inProcess
+        publish(ids)
+        let due = lastFreshCheck.map { Date().timeIntervalSince($0) > Self.freshCheckInterval } ?? true
+        if changed || (!coversAllApps && NSApp.isActive && due) { checkInFreshProcess() }
+    }
+
+    private var trackedIDs: Set<String> {
+        let players = Set(PlaybackPlayer.allCases).playersNeedingAccessibility.map(Self.target)
+        return Set(players + Self.adSkipApps).filter { !$0.isEmpty }
+    }
+
+    private func publish(_ ids: Set<String>) {
+        let now = AccessibilityAccess.current(ids)
+        if now != snapshot { snapshot = now }
         noteGranted()
+    }
+
+    private func checkInFreshProcess() {
+        guard !freshCheckInFlight else { return }
+        freshCheckInFlight = true
+        let ids = trackedIDs
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            AccessibilityAccess.checkInFreshProcess(ids)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.freshCheckInFlight = false
+                    self.lastFreshCheck = Date()
+                    self.publish(ids)
+                }
+            }
+        }
     }
 
     private func noteGranted() {
@@ -49,14 +149,28 @@ final class AccessibilityPermission: ObservableObject {
 
     /// 行尾那颗按钮:没弹过对话框、也没授权过时先弹(系统会把 Lyrimuse 加进列表、对话框里自带「打开系统设置」),
     /// 否则直接开设置。授权失效时列表里还留着旧的那条,弹对话框不会替换它。
-    func handleAction() {
-        if prompted || everGranted {
+    /// 27.3 起系统不保证弹框,请求之后一律接着开设置,点了总有反应。
+    func handleAction(_ need: Need) {
+        let revoked = everGranted && !trusted
+        if AccessibilityAccess.isScoped {
+            if !prompted, !revoked { request(need) }
+            prompted = true
+            openSystemSettings()
+        } else if prompted || everGranted {
             openSystemSettings()
         } else {
             prompted = true
-            AccessibilitySkipPress.promptForTrust()
+            request(need)
         }
         refresh()
+    }
+
+    private func request(_ need: Need) {
+        if case .everything = need {
+            AccessibilityAccess.request([], everything: true)
+        } else {
+            AccessibilityAccess.request(need.bundleIDs)
+        }
     }
 
     func openSystemSettings() {
@@ -67,23 +181,58 @@ final class AccessibilityPermission: ObservableObject {
 
     // MARK: - 两个界面共用的措辞
 
-    var actionTitle: String { prompted || everGranted ? L10n.t("打开系统设置") : L10n.t("请求权限") }
-    var caption: String { trusted ? L10n.t("已授权") : everGranted ? L10n.t("授权已失效") : L10n.t("未获授权") }
-
-    /// macOS 27 改了系统页面的名字,TCC 类型和设置深链仍是 Accessibility。
-    private var settingsPaneTitle: String {
-        if #available(macOS 27, *) { return L10n.t("设备控制和数据访问") }
-        return L10n.t("辅助功能")
+    var actionTitle: String {
+        prompted || everGranted || AccessibilityAccess.isScoped ? L10n.t("打开系统设置") : L10n.t("请求权限")
     }
 
-    /// 没授权时怎么补,两个界面共用。授权过的直接讲删掉再加回来:失效的那条留在列表里、开关亮着,关了再开不管用。
-    var steps: String {
-        everGranted
-            ? String(format: L10n.t("授权已失效。请在「系统设置 › 隐私与安全性 › %@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse"), settingsPaneTitle)
-            : String(format: L10n.t("在「系统设置 › 隐私与安全性 › %@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse"), settingsPaneTitle)
+    func caption(_ players: [PlaybackPlayer]) -> String {
+        guard trusted else { return everGranted ? L10n.t("授权已失效") : L10n.t("未获授权") }
+        let missing = missing(players)
+        return missing.isEmpty ? L10n.t("已授权") : L10n.formatNames(L10n.t("未授权访问%@"), playerNames(missing))
     }
-    var iconName: String { trusted ? "checkmark.circle.fill" : "xmark.circle.fill" }
-    var iconColor: Color { trusted ? .green : .orange }
+
+    /// 系统设置里那一页的路径。macOS 27 和 27.3 各改过一次名字,TCC 类型和设置深链仍是 Accessibility。
+    private var settingsPath: String {
+        if AccessibilityAccess.isScoped { return L10n.t("系统设置 › 隐私与安全 › 系统与App保护覆盖") }
+        if #available(macOS 27, *) { return L10n.t("系统设置 › 隐私与安全 › 设备控制和数据访问") }
+        return L10n.t("系统设置 › 隐私与安全性 › 辅助功能")
+    }
+
+    /// 没授权时怎么补,各处共用。授权过的直接讲删掉再加回来:失效的那条留在列表里、开关亮着,关了再开不管用。
+    /// 27.3 起添加时要选放行全部还是只放行挑的几个,点名要哪几家。
+    func steps(_ need: Need) -> String {
+        if !trusted, everGranted {
+            return String(format: L10n.t("授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse"), settingsPath)
+        }
+        guard AccessibilityAccess.isScoped else {
+            return String(format: L10n.t("在「%@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse"), settingsPath)
+        }
+        let names = names(need)
+        if names.isEmpty {
+            return String(format: trusted
+                ? L10n.t("在「%@」中将 Lyrimuse 改为「覆盖系统保护」。若无法更改，请移除 Lyrimuse 后重新添加")
+                : L10n.t("在「%@」中通过「+」添加当前运行的 Lyrimuse.app，并选择「覆盖系统保护」"), settingsPath)
+        }
+        return L10n.formatNames(trusted
+            ? L10n.t("在「%1$@」中选择 Lyrimuse，添加%2$@，或改为「覆盖系统保护」")
+            : L10n.t("在「%1$@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加%2$@"), settingsPath, names)
+    }
+
+    /// 还没放行的那几个 App 的名字;要全部 App 时为空。
+    func names(_ need: Need) -> String {
+        switch need {
+        case let .players(players): return playerNames(missing(players))
+        case let .apps(ids):
+            return L10n.list(ids.filter { !AccessibilityAccess.allows($0) }.map { id in
+                NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+                    .map { FileManager.default.displayName(atPath: $0.path) } ?? id
+            })
+        case .everything: return ""
+        }
+    }
+
+    func iconName(_ players: [PlaybackPlayer]) -> String { missing(players).isEmpty ? "checkmark.circle.fill" : "xmark.circle.fill" }
+    func iconColor(_ players: [PlaybackPlayer]) -> Color { missing(players).isEmpty ? .green : .orange }
 
     /// 「Amazon Music」—— 说明文字里替哪几家要。拼接走 `L10n.list`(按界面语言,见 `SettingsToggleSummary` 头注)。
     func playerNames(_ players: [PlaybackPlayer]) -> String {
@@ -93,14 +242,15 @@ final class AccessibilityPermission: ObservableObject {
 
 /// 设置页没授权时那段:怎么补 + 动作。「为什么要这项授权」在行尾的「?」里(`reason`),这里不重复。
 struct AccessibilityPermissionGuide: View {
+    let need: AccessibilityPermission.Need
     @ObservedObject private var model = AccessibilityPermission.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(model.steps)
+            Text(model.steps(need))
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                Button(model.actionTitle) { model.handleAction() }
+                Button(model.actionTitle) { model.handleAction(need) }
             }
             .padding(.top, 2)
         }

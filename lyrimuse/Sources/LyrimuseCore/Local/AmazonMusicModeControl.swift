@@ -95,9 +95,9 @@ public enum AmazonMusicModeControl {
         return out
     }
 
-    /// 当前档;没有辅助功能权限(按不了键)、日志读不到为 nil。
+    /// 当前档;辅助功能权限没放行它(按不了键)、日志读不到为 nil。
     public static func readMode(logPath: String = AmazonMusicLogWatcher.defaultPath) -> MusicPlaybackController.MusicPlaybackMode? {
-        guard AXIsProcessTrusted() else { return nil }
+        guard AccessibilityAccess.allows(bundleID) else { return nil }
         return readSettings(logPath: logPath)?.mode
     }
 

@@ -35,6 +35,8 @@ import LyrimuseCoreLyrics
 ///     debug/scrobble-hold?minutes=60&id=<名字>   测试期开关:这段时间放的歌不记收听(`off=1` 收掉)
 ///     debug/scrobble-hold-parked[?drop=<bundle id>]   各播放器停着的测试曲:写回执;带 drop 放掉那个播放器的那一首
 ///     debug/force-hover?style=glass-row   这一种玻璃按钮样式的淡底一律画成悬停态,不看指针(`off=1` 收掉)
+///     debug/accessibility-access?scope=partial&allowed=<bundle id,…>   当作辅助功能权限放行到这一步(`none` / `partial` / `full`,
+///                                   `off=1` 收掉):只改 Lyrimuse 自己的判断,不动系统授权
 ///     debug/open-player             把正在放的播放器带到台前,同点来源角标(网页平台翻到正在放歌的标签页)
 ///     debug/push-hold?minutes=60&id=<名字>   推送暂停:这段时间引擎不推听歌报告等消息,关掉后漏的那期照常补推(`off=1` 收掉)
 ///     debug/volume?percent=50&expect=vlc   对当前播放器发控制的几条(favorite、seek、volume)带 `expect` 时,当前播放器不是这家就不发;
@@ -335,6 +337,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 按它判全屏:`debug/fullscreen-game?layer=26`,`off=1` 撤掉(nil)。不读真实窗口、不开窗,见 04 章决策 118。
         /// 带 `quiet=1` 照游戏在前台里自己进出全屏:不当场查、不自己维持补查(04 章决策 132)。
         case fullScreenGame(layer: Int?, quiet: Bool)
+        /// 当作辅助功能权限放行到这一步、放行了这几个 App(`debug/accessibility-access?scope=partial&allowed=com.a,com.b`),
+        /// `off=1` 撤掉(nil)。只在内存里,不动系统授权。见 14 章决策 360。
+        case accessibilityAccess(AccessibilityAccess.Snapshot?)
         /// 不动用户那扇歌词窗口,另开一扇迷你面板(`debug/lyrics-mini?on=1`,`on=0` 收掉),走「直接打开迷你」同一条路
         /// (`LyricsMiniPanelHost.show`);带 `invisible=1` 压在墙纸后面。已经有迷你面板时不开、收的时候只收这条开的那扇。
         /// 收掉后「开着 / 是迷你 / 迷你位置」几个键还原成开之前的样子。见 04 章决策 132。
@@ -1228,6 +1233,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             } else {
                 guard let layer = value("layer").flatMap(Int.init), (0...Int(Int32.max)).contains(layer) else { return nil }
                 self = .debug(.fullScreenGame(layer: layer, quiet: quiet))
+            }
+        case ("debug", "/accessibility-access"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.accessibilityAccess(nil))
+            } else {
+                guard let scope = value("scope").flatMap({ AccessibilityAccess.Scope(rawValue: $0.lowercased()) }) else { return nil }
+                let allowed = scope == .partial ? AccessibilityAccess.identifiers(value("allowed") ?? "") : []
+                self = .debug(.accessibilityAccess(.init(scope: scope, allowed: allowed)))
             }
         case ("debug", "/lyrics-mini"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
@@ -2735,6 +2748,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/fullscreen-game"
                 components.queryItems = [layer.map { URLQueryItem(name: "layer", value: String($0)) } ?? URLQueryItem(name: "off", value: "1")]
                     + (quiet ? [URLQueryItem(name: "quiet", value: "1")] : [])
+            case let .accessibilityAccess(snapshot):
+                components.path = "/accessibility-access"
+                components.queryItems = snapshot.map { snapshot in
+                    [URLQueryItem(name: "scope", value: snapshot.scope.rawValue)]
+                        + (snapshot.allowed.isEmpty ? []
+                            : [URLQueryItem(name: "allowed", value: snapshot.allowed.sorted().joined(separator: ","))])
+                } ?? [URLQueryItem(name: "off", value: "1")]
             case let .lyricsMiniPanel(on):
                 components.path = "/lyrics-mini"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]

@@ -162,7 +162,7 @@ enum DiagnosticsExporter {
             extensionLines[id] = "Firefox-based, via the Lyrimuse extension | extension: \(server.status(for: id))"
                 + " | channel: \(server.state) | last connected: \(seen) | tab reports now: \(reports)"
         }
-        let accessibilityTrusted = AccessibilitySkipPress.isTrusted
+        let accessibilityScope = AccessibilityAccess.scope()
         let accessibilityEver = PermissionGrantMemory.everGranted(PermissionGrantMemory.accessibilityKey)
         let fullDiskEver = PermissionGrantMemory.everGranted(PermissionGrantMemory.fullDiskAccessKey)
         let snapshot = (running, grants, lastKnown)
@@ -186,7 +186,9 @@ enum DiagnosticsExporter {
             let access = PermissionDiagnostics.accessLines(
                 selected: selected,
                 isRunning: { PlayerBundleAliases.all(for: $0.bundleIdentifier).contains { PlayerProcess.pid(exactBundleID: $0) != nil } },
-                accessibilityTrusted: accessibilityTrusted, accessibilityEverGranted: accessibilityEver,
+                accessibility: accessibilityScope,
+                accessibilityAllows: { AccessibilityAccess.allows(PlayerBundleAliases.automationBundleID(for: $0)) },
+                accessibilityEverGranted: accessibilityEver,
                 appFullDiskAccess: appFullDiskAccess, fullDiskAccessEverGranted: fullDiskEver,
                 engineState: LocalCacheAccess.current)
             return automation + [""] + browsers + [""] + access

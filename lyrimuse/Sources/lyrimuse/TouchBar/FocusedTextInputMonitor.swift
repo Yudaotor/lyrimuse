@@ -111,6 +111,8 @@ final class FocusedTextInputMonitor {
             let error = AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &focused)
             guard error == .success, let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else {
                 send(false, role: nil)
+                // 系统不许碰这个 App(只放行了部分 App)时再读也一样。
+                if error == .apiDisabled, AccessibilityAccess.isScoped { return }
                 if error != .success, error != .noValue { scheduleRetry() }
                 return
             }

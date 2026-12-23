@@ -302,17 +302,18 @@ struct TouchBarBehaviorRows: View {
                     }
                 }
             }
-            if settings.touchBarCollapseWhileTyping && !accessibility.trusted {
+            if settings.touchBarCollapseWhileTyping && !accessibility.coversAllApps {
                 SettingsRowGroup {
                     SettingsRawRow(insetToText: true, icon: "exclamationmark.triangle") {
                         HStack(spacing: 6) {
-                            Text(L10n.t("尚未获得「辅助功能」权限，输入时收起无法生效"))
+                            Text(accessibility.trusted ? L10n.t("仅获授权访问部分 App，在其他 App 中输入时无法收起")
+                                                       : L10n.t("尚未获得「辅助功能」权限，输入时收起无法生效"))
                                 .font(.system(size: 11))
                                 .foregroundStyle(.orange)
                                 .fixedSize(horizontal: false, vertical: true)
-                                .help(accessibility.steps)
+                                .help(accessibility.steps(.everything))
                             Spacer(minLength: 4)
-                            Button(accessibility.actionTitle) { accessibility.handleAction() }
+                            Button(accessibility.actionTitle) { accessibility.handleAction(.everything) }
                                 .controlSize(.small)
                                 .settingsGlassButtons()
                                 .buttonBorderShape(.capsule)

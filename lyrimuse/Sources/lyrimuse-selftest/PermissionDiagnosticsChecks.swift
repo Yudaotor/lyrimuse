@@ -82,7 +82,7 @@ func permissionDiagnosticsChecks() {
         let state = LocalCacheAccess.State(updatedAt: 1_800_000_000, denied: ["qq"], readable: ["netease"], unprotected: [])
         func lines(trusted: Bool, everGranted: Bool = false, engine: LocalCacheAccess.State? = state) -> [String] {
             D.accessLines(selected: [.qqMusic, .netease, .spotify], isRunning: { _ in false },
-                          accessibilityTrusted: trusted, accessibilityEverGranted: everGranted,
+                          accessibility: trusted ? .full : .none, accessibilityAllows: { _ in trusted }, accessibilityEverGranted: everGranted,
                           appFullDiskAccess: false, fullDiskAccessEverGranted: true, engineState: engine)
         }
         let denied = lines(trusted: false, everGranted: true)
@@ -93,6 +93,14 @@ func permissionDiagnosticsChecks() {
         expectEqual(denied.contains { $0.hasPrefix("  - spotify") }, false, "访问段: 不需要的播放器不列")
         expectEqual(denied.filter { $0.hasPrefix("      without it: no favorite button") }.count, 1, "访问段: 没授权时写后果")
         expectEqual(lines(trusted: true).contains { $0.contains("without it: no shuffle") }, false, "访问段: 授权了不写后果")
+        let partial = D.accessLines(selected: [.qqMusic, .netease], isRunning: { _ in false }, accessibility: .partial,
+                                    accessibilityAllows: { $0 == .netease }, accessibilityEverGranted: true,
+                                    appFullDiskAccess: false, fullDiskAccessEverGranted: true, engineState: state)
+        expectEqual([partial.contains("Accessibility (Lyrimuse): granted for selected apps only"),
+                     partial.contains { $0.hasPrefix("  - qq_music: reads and presses its shuffle") && $0.hasSuffix("| NOT allowed") },
+                     partial.contains { $0.hasPrefix("  - netease_music: ") && $0.hasSuffix("| allowed") },
+                     partial.contains { $0.hasPrefix("      without it: no shuffle") } && !partial.contains { $0.contains("without it: no favorite button") }], [true, true, true, true],
+                    "访问段: 只放行了部分 App 时逐家写放没放行,没放行的写后果")
         expectEqual(denied.contains("Full Disk Access (Lyrimuse app process): NOT granted (was granted on this Mac before: likely invalidated by an update or re-sign)"),
                     true, "访问段: App 进程那份")
         expectEqual(denied.contains { $0.hasPrefix("  - qq_music: engine reads its lyrics cache") && $0.hasSuffix("| engine: denied") }, true,
@@ -103,7 +111,7 @@ func permissionDiagnosticsChecks() {
                     true, "访问段: 引擎没发布")
         expectEqual(D.engineVerdict("netease", state: .init(unprotected: ["netease"])), "not protected (no grant needed)",
                     "访问段: 非沙盒版不用授权")
-        expectEqual(D.accessLines(selected: [.auto], isRunning: { $0 == .amazonMusic }, accessibilityTrusted: true,
+        expectEqual(D.accessLines(selected: [.auto], isRunning: { $0 == .amazonMusic }, accessibility: .full, accessibilityAllows: { _ in true },
                                   accessibilityEverGranted: true, appFullDiskAccess: true, fullDiskAccessEverGranted: true,
                                   engineState: nil).contains { $0.hasPrefix("  - amazon_music: reads the on-screen time") },
                     true, "访问段: 自动识别加在跑的")

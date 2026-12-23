@@ -2945,7 +2945,7 @@ func runNotchTests() {
             expectEqual(true, false, "广告态契约: 找不到 adBreakEarIcon / showsAdSkipHint(改名了?)")
         }
         expectEqual(center.contains("guard !skipInFlight else { return }"), true, "广告态契约: 跳过广告同一时刻只跑一份(手动与自动共用)")
-        expectEqual(center.contains("case .needsAccessibility?:") && center.contains("AccessibilitySkipPress.promptForTrust()"), true,
+        expectEqual(center.contains("case .needsAccessibility?:") && center.contains("AccessibilitySkipPress.promptForTrust(AccessibilityPermission.adSkipApps)"), true,
                     "广告态契约: 没有辅助功能权限时弹系统授权对话框")
         expectEqual(center.contains("case .tabNotFrontmost?:"), true, "广告态契约: 标签页不在前面有专门的提示")
         expectEqual(view.contains(".disabled(playback.skipAdInFlight)"), true, "广告态契约: 跑着的时候键不接第二下")

@@ -873,7 +873,7 @@ private func wiringContracts() {
     expectEqual(before("writeLock.lock()", "readSettings(logPath: logPath)", in: amazonSet)
                 && amazonSet.contains("pressUntilConfirmed(from: start, to: target"), true,
                 "Amazon 写入: 先排队再读当前档,逐下按、等日志确认")
-    expectEqual(before("guard AXIsProcessTrusted() else { return nil }", "readSettings(logPath: logPath)",
+    expectEqual(before("guard AccessibilityAccess.allows(bundleID) else { return nil }", "readSettings(logPath: logPath)",
                        in: sourceBody("public static func readMode(", in: amazon)), true,
                 "Amazon 读档: 没有辅助功能权限不报档位,两颗键不出现(按不了)")
     let menuFavorite = sourceBody("public func set(_ value: Bool) -> Bool {", in: code("LyrimuseCore/Local/MenuTitleFavorite.swift"))

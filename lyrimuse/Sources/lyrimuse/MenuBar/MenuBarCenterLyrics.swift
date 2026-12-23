@@ -25,9 +25,11 @@ final class MenuBarOccupancy {
     private(set) var frontMenuFrames: [CGRect] = []
     /// 读数变了(值真的变了才调;打开后第一轮全量扫完也调一次)。
     var onChange: (() -> Void)?
+    /// 读得到所有 App 的菜单和状态栏项。只放行了部分 App 时当没授权:漏读的那些不知道在哪,按读到的让位会盖住它们。
+    private static var mayReadEveryApp: Bool { AccessibilityAccess.scope() == .full }
     /// 打开后第一轮全量扫完了(或没授权、不扫)。没扫完之前右侧按屏幕边缘算,刘海屏上会先落到刘海右边、扫完再跳到左边,
     /// 所以正中那几扇等它为真再出来。
-    var isReady: Bool { firstScanDone || !AXIsProcessTrusted() }
+    var isReady: Bool { firstScanDone || !Self.mayReadEveryApp }
     private var firstScanDone = false
     /// 读数落定过几轮(全量、复查都算,值没变也算)。用的一方记下这个数,等它变大就知道手上的读数是那之后读的。
     private(set) var completedScans = 0
@@ -124,14 +126,14 @@ final class MenuBarOccupancy {
 
     /// 首轮还没读完时当场补一轮全量(刚授权的那一刻 `isReady` 变假,别等下一次轮询)。已经有一轮在跑就不重复发。
     func scanIfNotReady() {
-        guard active, !firstScanDone, !fullScanInFlight, AXIsProcessTrusted() else { return }
+        guard active, !firstScanDone, !fullScanInFlight, Self.mayReadEveryApp else { return }
         readFrontMenus()
         scanAll()
     }
 
     /// 第 `mark` 轮之后又读完过一轮、首轮全量也扫过了。没授权时什么都读不到,不用等,也算。
     func hasReadings(since mark: Int) -> Bool {
-        !AXIsProcessTrusted() || (firstScanDone && completedScans > mark)
+        !Self.mayReadEveryApp || (firstScanDone && completedScans > mark)
     }
 
     /// `debug/menubar-occupancy?on=1|0`:当作有一方要读数,不动设置、不出正中那几扇。只给验证用。
@@ -146,6 +148,7 @@ final class MenuBarOccupancy {
         [
             "active": active,
             "ready": isReady,
+            "accessibility": AccessibilityAccess.scope().rawValue,
             "completedScans": completedScans,
             "lastFullScanPIDs": lastFullScanPIDs,
             "statusItems": Dictionary(uniqueKeysWithValues: statusItemFrames.map { (String($0.key), $0.value.count) }),
@@ -169,7 +172,7 @@ final class MenuBarOccupancy {
 
     /// 授权被撤销:旧读数作废(不清的话一直按撤销那一刻的位置让),两侧回到按屏幕边缘算。
     private func dropReadingsIfUntrusted() -> Bool {
-        guard !AXIsProcessTrusted() else { return false }
+        guard !Self.mayReadEveryApp else { return false }
         if !statusItemFrames.isEmpty || !frontMenuFrames.isEmpty || firstScanDone {
             statusItemFrames = [:]
             frontMenuFrames = []
@@ -205,7 +208,7 @@ final class MenuBarOccupancy {
 
     /// `full`:这一批是全部有界面的 App,没出现在结果里的旧记录一并清掉。问哪几家由 `resolvePIDs` 在后台队列上给,空表什么都不动。
     private func scan(full: Bool, resolvePIDs: @escaping @Sendable () -> [pid_t]) {
-        guard active, AXIsProcessTrusted() else { return }
+        guard active, Self.mayReadEveryApp else { return }
         let started = Date()
         let generation = generation
         if full { fullScanInFlight = true }
@@ -253,7 +256,7 @@ final class MenuBarOccupancy {
     }
 
     private func readFrontMenus() {
-        guard active, AXIsProcessTrusted(), let app = NSWorkspace.shared.frontmostApplication else { return }
+        guard active, Self.mayReadEveryApp, let app = NSWorkspace.shared.frontmostApplication else { return }
         let generation = generation
         queue.async { [weak self] in
             // 进程号也在后台读:读它要同步等系统服务(04 章决策 130)。

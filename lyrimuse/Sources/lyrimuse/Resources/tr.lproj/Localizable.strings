@@ -551,6 +551,8 @@
 "仅纯文本" = "Yalnızca Düz Metin";
 "仅统计已存入缓存、随歌词文件导出的读音；播放时实时生成的读音不计入" = "Yalnızca önbellekte saklanan ve şarkı sözü dosyalarıyla dışa aktarılan telaffuzlar sayılır; çalma sırasında üretilenler sayılmaz";
 "仅自动匹配筛选出的 %@ 首" = "Yalnızca Filtrelenen %@ Parçayı Otomatik Eşleştir";
+"仅获授权访问部分 App，可能会盖住 App 菜单" = "Erişim bazı uygulamalarla sınırlı, şarkı sözleri uygulama menülerinin üstünü kapatabilir";
+"仅获授权访问部分 App，在其他 App 中输入时无法收起" = "Erişim bazı uygulamalarla sınırlı, diğer uygulamalarda yazarken daraltma kullanılamaz";
 "仅计数" = "Yalnızca sayım";
 "仅识别勾选的播放器；未勾选的播放器不显示歌词，也不计入收听记录" = "Yalnızca işaretlediğiniz çalarlar algılanır; işaretlenmeyenlerde şarkı sözleri gösterilmez ve dinleme geçmişine eklenmez";
 "仅调整主行；副行和下一句预览固定为 %@pt" = "Yalnızca ana satır; ikinci satır ve sonraki satır önizlemesi %@ pt olarak sabit kalır";
@@ -1066,11 +1068,15 @@
 "在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」" = "ytm-rs’in “Ayarlar” bölümünde “Bağlantılar”ı bulun ve “Stream Deck”i açın";
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "%1$@ uygulamasında çalarken %2$@ şarkı sözleri kullanılır (%3$@ sn erken)";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "%1$@ uygulamasında çalarken %2$@ şarkı sözleri kullanılır (%3$@ sn geç)";
+"在「%1$@」中选择 Lyrimuse，添加%2$@，或改为「覆盖系统保护」" = "“%1$@” bölümünde Lyrimuse’u seçip şunları ekleyin ya da “Sistem Korumalarını Geçersiz Kıl” olarak değiştirin: %2$@";
+"在「%1$@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加%2$@" = "“%1$@” bölümünde çalışan Lyrimuse.app uygulamasını “+” ile ekleyin ve “Sistem Korumalarını Geçersiz Kıl” seçeneğini belirleyin ya da “Uygulama Seç” ile şunları ekleyin: %2$@";
+"在「%@」中将 Lyrimuse 改为「覆盖系统保护」。若无法更改，请移除 Lyrimuse 后重新添加" = "“%@” bölümünde Lyrimuse’u “Sistem Korumalarını Geçersiz Kıl” olarak değiştirin. Değiştiremiyorsanız Lyrimuse’u kaldırıp yeniden ekleyin";
+"在「%@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "“%@” bölümünde Lyrimuse’u açın. Listede yoksa çalışan Lyrimuse.app uygulamasını “+” ile ekleyin. Zaten açık olduğu hâlde etkisi yoksa eski kaydı silip yeniden ekleyin, ardından Lyrimuse’u yeniden başlatın";
+"在「%@」中通过「+」添加当前运行的 Lyrimuse.app，并选择「覆盖系统保护」" = "“%@” bölümünde çalışan Lyrimuse.app uygulamasını “+” ile ekleyin ve “Sistem Korumalarını Geçersiz Kıl” seçeneğini belirleyin";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "“Skroplanacak Çalarlar” listesinde Spotify’ın işaretini kaldırır. Telefon gibi diğer aygıtlarda dinlenen Spotify parçaları yine kaydedilir";
 "在「提交收听的播放器」中取消勾选 Spotify；Spotify 的收听仍由 ListenBrainz 自行导入" = "“Gönderilecek Çalarlar” listesinde Spotify’ın işaretini kaldırır. ListenBrainz, Spotify dinlemelerini kendisi içe aktarmaya devam eder";
 "在「歌词 › 来源」中启用或停用" = "Şarkı Sözleri › Kaynak bölümünden açıp kapatın";
 "在「歌词显示」中选择译文和读音的显示位置" = "Çevirinin ve telaffuzun nerede görüneceğini “Şarkı Sözü Görünümü” bölümünde seçin";
-"在「系统设置 › 隐私与安全性 › %@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "“Sistem Ayarları › Gizlilik ve Güvenlik › %@” bölümünde Lyrimuse’u açın. Listede yoksa çalışan Lyrimuse.app uygulamasını “+” ile ekleyin. Zaten açık olduğu hâlde etkisi yoksa eski kaydı silip yeniden ekleyin, ardından Lyrimuse’u yeniden başlatın";
 "在主歌词下方增加一行。译文和读音对应当前句，「下一句」显示即将演唱的歌词，选择后展开区不再重复显示下一句预览。空间不足时歌词行自动增高" = "Ana satırın altına bir satır ekler. Çeviri ve Telaffuz geçerli satıra karşılık gelir; “Sonraki Satır” sıradaki satırı gösterir ve bu durumda genişletilmiş alan sonraki satır önizlemesini tekrarlamaz. Yer yetmezse satır yüksekliği artar";
 "在企业微信群中：群设置 → 群机器人 → 添加机器人，创建后拷贝 Webhook 地址，无需额外的签名设置" = "WeCom grubunuzda: Group Settings → Group Bots → Add a Bot; oluşturduktan sonra webhook URL’sini kopyalayın. Ek imza ayarı gerekmez";
 "在其他设备上播放，Last.fm 已收到" = "Başka bir aygıtta çalıyor; Last.fm’e ulaştı";
@@ -1757,7 +1763,7 @@
 "授权后，Lyrimuse 将读取并操作%@的界面，以显示和切换喜欢状态；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但不提供喜欢按钮，失去焦点时也无法控制播放，且暂不支持跳转进度" = "İzin verildiğinde Lyrimuse, Favori durumunu göstermek ve değiştirmek için %@ uygulamasının arayüzünü okur ve kullanır; sistem medya odağı başka bir uygulamadayken de duraklatabilir, sürdürebilir, önceki veya sonraki parçaya geçebilir. İzin verilmezse şarkı sözleri yine gösterilir ancak Favori düğmesi sunulmaz, odak kaybedildiğinde çalma denetlenemez ve konum atlama henüz desteklenmez";
 "授权后，系统媒体焦点被其他 App 占用时，Lyrimuse 可通过%@的菜单暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但失去焦点时无法控制播放" = "İzin verirseniz Lyrimuse, sistem medya odağı başka bir uygulamadayken %@ uygulamasının menüsü üzerinden duraklatabilir, sürdürebilir ve önceki ya da sonraki parçaya geçebilir. İzin vermezseniz şarkı sözleri yine gösterilir, ancak odak yokken çalma denetlenemez";
 "授权已失效" = "Yetkinin süresi doldu";
-"授权已失效。请在「系统设置 › 隐私与安全性 › %@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse" = "İzin artık geçerli değil. “Sistem Ayarları › Gizlilik ve Güvenlik › %@” bölümünde eski kaydı silin, çalışan Lyrimuse.app uygulamasını ekleyin, ardından Lyrimuse’u yeniden başlatın";
+"授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse" = "İzin artık geçerli değil. “%@” bölümünde eski kaydı silin, çalışan Lyrimuse.app uygulamasını ekleyin, ardından Lyrimuse’u yeniden başlatın";
 "授权已失效，Scrobble 已暂停" = "Yetki iptal edildi, skroplama duraklatıldı";
 "排名升降对比的是上一期（%@ – %@）" = "Sıra değişimleri önceki dönemle (%@ – %@) karşılaştırılır";
 "排序" = "Sırala";
@@ -2220,6 +2226,8 @@
 "未授权时无法准确读取播放进度，也无法控制播放；%@ 正在播放的歌曲也可能识别不准" = "İzin verilmezse çalma konumu doğru okunamaz ve çalma denetlenemez; %@ uygulamasında çalan parça da yanlış tanınabilir";
 "未授权时无法调节音量，失去系统媒体焦点时也无法控制播放" = "İzin verilmezse ses düzeyi ayarlanamaz ve medya odağı başka bir uygulamadayken çalma denetlenemez";
 "未授权时，播放进度可能不准确，歌词上的播放控制也无法使用" = "İzin verilmezse çalma ilerlemesi kayabilir ve şarkı sözlerindeki oynatma denetimleri çalışmaz";
+"未授权访问%@" = "Erişim izni yok: %@";
+"未授权访问%@，自动跳过无法生效" = "Erişim izni olmadığı için otomatik atlama çalışmıyor: %@";
 "未提供" = "Sağlanmadı";
 "未播放过" = "Hiç çalınmadı";
 "未查到" = "Bilinmiyor";
@@ -2887,6 +2895,9 @@
 "系统自动化授权：已拒绝，需在系统设置中开启" = "Sistem otomasyon izni: reddedildi, Sistem Ayarları’nda açın";
 "系统自动化授权：已授权" = "Sistem otomasyon izni: verildi";
 "系统自动化授权：此浏览器未运行，无法获取当前状态" = "Sistem otomasyon izni: bu tarayıcı çalışmıyor, durum okunamıyor";
+"系统设置 › 隐私与安全 › 系统与App保护覆盖" = "Sistem Ayarları › Gizlilik ve Güvenlik › Sistem ve Uygulama Korumasını Geçersiz Kılma";
+"系统设置 › 隐私与安全 › 设备控制和数据访问" = "Sistem Ayarları › Gizlilik ve Güvenlik › Aygıt Denetimi ve Veri Erişimi";
+"系统设置 › 隐私与安全性 › 辅助功能" = "Sistem Ayarları › Gizlilik ve Güvenlik › Erişilebilirlik";
 "系统通知已关闭" = "Bildirimler kapalı";
 "系统防火墙挡住了其他设备" = "macOS güvenlik duvarı diğer aygıtları engelliyor";
 "累计" = "Toplam";
@@ -3144,7 +3155,6 @@
 "认不出的占位符会原样发送：%@" = "Tanınmayan yer tutucular olduğu gibi gönderilir: %@";
 "记为手动调整，不再被自动更换" = "Elle düzenlenmiş olarak işaretlenir ve artık otomatik olarak değiştirilmez";
 "设为默认" = "Saptanmış Kanal";
-"设备控制和数据访问" = "Aygıt Denetimi ve Veri Erişimi";
 "设置" = "Ayarlar";
 "设置…" = "Ayarlar…";
 "设置、歌词窗口、歌词管理与菜单栏面板的配色" = "Ayarlar, Şarkı Sözü Penceresi, Şarkı Sözü Yöneticisi ve menü çubuğu panelinin renkleri";
@@ -3315,7 +3325,6 @@
 "轻点功能栏图标展开" = "Genişletmek için Control Strip’teki simgeye dokunun";
 "较上周 %@" = "Geçen haftaya göre %@";
 "较粗" = "Yarı Kalın";
-"辅助功能" = "Erişilebilirlik";
 "辅助功能权限" = "Erişilebilirlik";
 "辅助功能权限可在系统媒体焦点被其他 App 占用时控制%@暂停、恢复和切换上一首或下一首" = "Erişilebilirlik izni, sistem medya odağı başka bir uygulamadayken Lyrimuse’un %@ uygulamasında duraklatmasını, sürdürmesini ve önceki ya da sonraki parçaya geçmesini sağlar";
 "辅助功能权限可提高%@播放进度的准确性，并显示随机、循环按钮" = "Erişilebilirlik izni, %@ uygulamasındaki çalma konumunu daha doğru hâle getirir ve karıştırma ile yineleme düğmelerini gösterir";

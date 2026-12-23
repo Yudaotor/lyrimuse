@@ -143,7 +143,7 @@ public enum AmazonMusicUIProbe {
     /// 每读一次问一下,返回 false(已经换歌)就不读了。
     public static func sampleOrigin(pid: pid_t, duration: Double?, timelineOrigin: Date? = nil,
                                     isCurrent: () -> Bool = { true }) -> Result<ClosedRange<Double>, FailureBox> {
-        guard AXIsProcessTrusted() else { return .failure(.init(.notTrusted, samples: 0)) }
+        guard AXIsProcessTrusted(), !AccessibilityAccess.refuses(pid: pid) else { return .failure(.init(.notTrusted, samples: 0)) }
         let durationText = duration.map { String(Int($0)) } ?? "?"
         let app = MenuBarAX.timed(AXUIElementCreateApplication(pid))
         defer {

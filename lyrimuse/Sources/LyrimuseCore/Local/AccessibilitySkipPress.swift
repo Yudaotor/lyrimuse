@@ -27,7 +27,7 @@ private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: 
 ///
 /// ## 权限
 ///
-/// 要用户在「系统设置 → 隐私与安全性 → 辅助功能」里勾上 Lyrimuse。`isTrusted` 为 false 时不动手、回 `.notTrusted`,
+/// 要用户在系统设置里给 Lyrimuse 这项权限(页面名随系统版本变,见 `AccessibilityPermission.settingsPath`)。`isTrusted` 为 false 时不动手、回 `.notTrusted`,
 /// 由调用方 `promptForTrust()` 弹系统那个"想要控制这台电脑"的对话框 + 横幅说明。 **ad-hoc 签名的构建(build.sh
 /// 找不到证书时退回的 `codesign --sign -`)每次重装 cdhash 都变**,TCC 存的是按 cdhash 的 designated requirement ——
 /// 重装之后设置里那个勾还在,但 `AXIsProcessTrusted()` 回 false,要用户把勾**取消再勾上**。本机开发构建和发布包都用
@@ -94,10 +94,9 @@ public enum AccessibilitySkipPress {
 
     public static var isTrusted: Bool { AXIsProcessTrusted() }
 
-    /// 弹系统的授权对话框(macOS 自己会带「打开系统设置」按钮)。已授权时什么都不弹。
-    public static func promptForTrust() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(options)
+    /// 弹系统的授权对话框(macOS 自己会带「打开系统设置」按钮),`bundleIDs` 是要按的那几个浏览器。已授权时什么都不弹。
+    public static func promptForTrust(_ bundleIDs: [String] = []) {
+        AccessibilityAccess.request(bundleIDs)
     }
 
     /// 找不到网页区域时**隔多久再试一次**。
@@ -117,6 +116,7 @@ public enum AccessibilitySkipPress {
             logger.info("ax: browser \(browserBundleID, privacy: .public) not running")
             return .browserNotRunning
         }
+        if AccessibilityAccess.refuses(pid: app.processIdentifier) { return .notTrusted }
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
         let justActivated = BrowserExtensionBridge.isExtensionBrowser(browserBundleID)
             && activateGeckoAccessibility(appElement, pid: app.processIdentifier)

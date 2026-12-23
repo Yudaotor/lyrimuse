@@ -4237,7 +4237,7 @@ func runSourceContractSettingsTests() {
                         "AE 权限闸: 查到拒绝要用新进程复查,子进程只调 query(askIfNeeded: false)")
             let entry = (try? String(contentsOf: sourcesDir.appendingPathComponent("StorageMigrationRunner.swift"), encoding: .utf8)) ?? ""
             expectEqual(sourceHas(sourceBody("static func main()", in: entry),
-                                  "static func main() { MusicAutomationPermission.runFreshProcessQueryIfRequested() DisplayCycleLimit"), true,
+                                  "static func main() { MusicAutomationPermission.runFreshProcessQueryIfRequested() AccessibilityAccess.runFreshProcessQueryIfRequested() DisplayCycleLimit"), true,
                         "AE 权限闸: 新进程查询模式要在 AppEntry.main 最前面接住,别起 App")
         } else {
             expectEqual(true, false, "AE 权限闸: 读不到 Settings/MusicAutomationPermission.swift(路径挪了?)")

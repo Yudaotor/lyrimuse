@@ -195608,204 +195608,204 @@
         }
       }
     },
-    "在「系统设置 › 隐私与安全性 › %@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" : {
+    "在「%@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktiviere Lyrimuse in „Systemeinstellungen › Datenschutz & Sicherheit › %@“. Fehlt es in der Liste, füge mit „+“ die laufende Lyrimuse.app hinzu. Ist es aktiviert, aber ohne Wirkung, entferne den alten Eintrag, füge ihn erneut hinzu und starte Lyrimuse neu"
+            "value" : "Aktiviere Lyrimuse in „%@“. Fehlt es in der Liste, füge mit „+“ die laufende Lyrimuse.app hinzu. Ist es aktiviert, aber ohne Wirkung, entferne den alten Eintrag, füge ihn erneut hinzu und starte Lyrimuse neu"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn on Lyrimuse in System Settings › Privacy & Security › %@. If it isn’t listed, use “+” to add the Lyrimuse.app you’re running. If it’s already on but still has no effect, remove the old entry, add it again, then restart Lyrimuse"
+            "value" : "Turn on Lyrimuse in %@. If it isn’t listed, use “+” to add the Lyrimuse.app you’re running. If it’s already on but still has no effect, remove the old entry, add it again, then restart Lyrimuse"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activa Lyrimuse en Ajustes del Sistema › Privacidad y seguridad › %@. Si no aparece, usa «+» para añadir el Lyrimuse.app que estás usando. Si ya está activado y no funciona, elimina la entrada antigua, añádela de nuevo y reinicia Lyrimuse"
+            "value" : "Activa Lyrimuse en %@. Si no aparece, usa «+» para añadir el Lyrimuse.app que estás usando. Si ya está activado y no funciona, elimina la entrada antigua, añádela de nuevo y reinicia Lyrimuse"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activez Lyrimuse dans Réglages Système › Confidentialité et sécurité › %@. S’il n’apparaît pas, utilisez « + » pour ajouter le Lyrimuse.app que vous exécutez. S’il est déjà activé mais sans effet, supprimez l’ancienne entrée, ajoutez-le à nouveau, puis relancez Lyrimuse"
+            "value" : "Activez Lyrimuse dans %@. S’il n’apparaît pas, utilisez « + » pour ajouter le Lyrimuse.app que vous exécutez. S’il est déjà activé mais sans effet, supprimez l’ancienne entrée, ajoutez-le à nouveau, puis relancez Lyrimuse"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“सिस्टम सेटिंग › गोपनीयता और सुरक्षा › %@” में Lyrimuse चालू करें। अगर यह सूची में नहीं है, तो “+” से अभी चल रहा Lyrimuse.app जोड़ें। अगर यह पहले से चालू है पर असर नहीं हो रहा, तो पुरानी एंट्री हटाएँ, फिर से जोड़ें और Lyrimuse फिर से शुरू करें"
+            "value" : "“%@” में Lyrimuse चालू करें। अगर यह सूची में नहीं है, तो “+” से अभी चल रहा Lyrimuse.app जोड़ें। अगर यह पहले से चालू है पर असर नहीं हो रहा, तो पुरानी एंट्री हटाएँ, फिर से जोड़ें और Lyrimuse फिर से शुरू करें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attiva Lyrimuse in Impostazioni di Sistema › Privacy e sicurezza › %@. Se non è nell’elenco, usa “+” per aggiungere la Lyrimuse.app in esecuzione. Se è già attiva ma non ha effetto, rimuovi la vecchia voce, aggiungila di nuovo e riavvia Lyrimuse"
+            "value" : "Attiva Lyrimuse in %@. Se non è nell’elenco, usa “+” per aggiungere la Lyrimuse.app in esecuzione. Se è già attiva ma non ha effetto, rimuovi la vecchia voce, aggiungila di nuovo e riavvia Lyrimuse"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「システム設定 › プライバシーとセキュリティ › %@」でLyrimuseをオンにしてください。リストにない場合は、「+」で実行中のLyrimuse.appを追加してください。オンにしても効果がない場合は、古い項目を削除して追加し直し、Lyrimuseを再起動してください"
+            "value" : "「%@」でLyrimuseをオンにしてください。リストにない場合は、「+」で実行中のLyrimuse.appを追加してください。オンにしても効果がない場合は、古い項目を削除して追加し直し、Lyrimuseを再起動してください"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‘시스템 설정 › 개인정보 보호 및 보안 › %@’에서 Lyrimuse를 켜십시오. 목록에 없으면 ‘+’로 현재 실행 중인 Lyrimuse.app을 추가하십시오. 이미 켜져 있는데도 적용되지 않으면 기존 항목을 제거하고 다시 추가한 다음 Lyrimuse를 재시작하십시오"
+            "value" : "‘%@’에서 Lyrimuse를 켜십시오. 목록에 없으면 ‘+’로 현재 실행 중인 Lyrimuse.app을 추가하십시오. 이미 켜져 있는데도 적용되지 않으면 기존 항목을 제거하고 다시 추가한 다음 Lyrimuse를 재시작하십시오"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ative o Lyrimuse em “Ajustes do Sistema” › “Privacidade e Segurança” › %@. Se ele não aparecer, use “+” para adicionar o Lyrimuse.app em execução. Se já estiver ativado e não funcionar, remova o item antigo, adicione-o de novo e reinicie o Lyrimuse"
+            "value" : "Ative o Lyrimuse em %@. Se ele não aparecer, use “+” para adicionar o Lyrimuse.app em execução. Se já estiver ativado e não funcionar, remova o item antigo, adicione-o de novo e reinicie o Lyrimuse"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите Lyrimuse в разделе «Системные настройки › Конфиденциальность и безопасность › %@». Если его нет в списке, добавьте запущенное приложение Lyrimuse.app кнопкой «+». Если оно включено, но не работает, удалите старую запись, добавьте ее заново и перезапустите Lyrimuse"
+            "value" : "Включите Lyrimuse в разделе «%@». Если его нет в списке, добавьте запущенное приложение Lyrimuse.app кнопкой «+». Если оно включено, но не работает, удалите старую запись, добавьте ее заново и перезапустите Lyrimuse"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิด Lyrimuse ใน “การตั้งค่าระบบ › ความเป็นส่วนตัวและความปลอดภัย › %@” หากไม่มีในรายการ ให้ใช้ “+” เพิ่ม Lyrimuse.app ที่กำลังทำงานอยู่ หากเปิดแล้วแต่ยังไม่มีผล ให้เอารายการเก่าออกแล้วเพิ่มใหม่ จากนั้นเปิด Lyrimuse ใหม่"
+            "value" : "เปิด Lyrimuse ใน “%@” หากไม่มีในรายการ ให้ใช้ “+” เพิ่ม Lyrimuse.app ที่กำลังทำงานอยู่ หากเปิดแล้วแต่ยังไม่มีผล ให้เอารายการเก่าออกแล้วเพิ่มใหม่ จากนั้นเปิด Lyrimuse ใหม่"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Sistem Ayarları › Gizlilik ve Güvenlik › %@” bölümünde Lyrimuse’u açın. Listede yoksa çalışan Lyrimuse.app uygulamasını “+” ile ekleyin. Zaten açık olduğu hâlde etkisi yoksa eski kaydı silip yeniden ekleyin, ardından Lyrimuse’u yeniden başlatın"
+            "value" : "“%@” bölümünde Lyrimuse’u açın. Listede yoksa çalışan Lyrimuse.app uygulamasını “+” ile ekleyin. Zaten açık olduğu hâlde etkisi yoksa eski kaydı silip yeniden ekleyin, ardından Lyrimuse’u yeniden başlatın"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відкрийте Системні параметри › Приватність і безпека › %@ і ввімкніть Lyrimuse. Якщо програми немає в списку, додайте запущену Lyrimuse.app кнопкою «+». Якщо вже ввімкнено, але не діє, видаліть старий запис, додайте знову й перезапустіть Lyrimuse"
+            "value" : "Відкрийте %@ і ввімкніть Lyrimuse. Якщо програми немає в списку, додайте запущену Lyrimuse.app кнопкою «+». Якщо вже ввімкнено, але не діє, видаліть старий запис, додайте знову й перезапустіть Lyrimuse"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bật Lyrimuse trong “Cài đặt hệ thống › Quyền riêng tư & Bảo mật › %@”. Nếu không có trong danh sách, bấm vào “+” để thêm Lyrimuse.app đang chạy. Nếu đã bật mà vẫn không có tác dụng, hãy xóa mục cũ, thêm lại rồi khởi động lại Lyrimuse"
+            "value" : "Bật Lyrimuse trong “%@”. Nếu không có trong danh sách, bấm vào “+” để thêm Lyrimuse.app đang chạy. Nếu đã bật mà vẫn không có tác dụng, hãy xóa mục cũ, thêm lại rồi khởi động lại Lyrimuse"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在「系统设置 › 隐私与安全性 › %@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse"
+            "value" : "在「%@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在「系統設定 › 隱私權與安全性 › %@」中開啟 Lyrimuse。若列表中沒有，請透過「+」新增目前執行的 Lyrimuse.app；若已開啟但仍無效，請移除舊項目並重新加入，然後重新啟動 Lyrimuse"
+            "value" : "在「%@」中開啟 Lyrimuse。若列表中沒有，請透過「+」新增目前執行的 Lyrimuse.app；若已開啟但仍無效，請移除舊項目並重新加入，然後重新啟動 Lyrimuse"
           }
         }
       }
     },
-    "授权已失效。请在「系统设置 › 隐私与安全性 › %@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse" : {
+    "授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Berechtigung ist nicht mehr gültig. Entferne in „Systemeinstellungen › Datenschutz & Sicherheit › %@“ den alten Eintrag, füge die laufende Lyrimuse.app hinzu und starte Lyrimuse neu"
+            "value" : "Die Berechtigung ist nicht mehr gültig. Entferne in „%@“ den alten Eintrag, füge die laufende Lyrimuse.app hinzu und starte Lyrimuse neu"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permission is no longer valid. In System Settings › Privacy & Security › %@, remove the old entry, add the Lyrimuse.app you’re running, then restart Lyrimuse"
+            "value" : "Permission is no longer valid. In %@, remove the old entry, add the Lyrimuse.app you’re running, then restart Lyrimuse"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El permiso ya no es válido. En Ajustes del Sistema › Privacidad y seguridad › %@, elimina la entrada antigua, añade el Lyrimuse.app que estás usando y reinicia Lyrimuse"
+            "value" : "El permiso ya no es válido. En %@, elimina la entrada antigua, añade el Lyrimuse.app que estás usando y reinicia Lyrimuse"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’autorisation n’est plus valide. Dans Réglages Système › Confidentialité et sécurité › %@, supprimez l’ancienne entrée, ajoutez le Lyrimuse.app que vous exécutez, puis relancez Lyrimuse"
+            "value" : "L’autorisation n’est plus valide. Dans %@, supprimez l’ancienne entrée, ajoutez le Lyrimuse.app que vous exécutez, puis relancez Lyrimuse"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अनुमति अब मान्य नहीं है। “सिस्टम सेटिंग › गोपनीयता और सुरक्षा › %@” में पुरानी एंट्री हटाएँ, अभी चल रहा Lyrimuse.app जोड़ें और Lyrimuse फिर से शुरू करें"
+            "value" : "अनुमति अब मान्य नहीं है। “%@” में पुरानी एंट्री हटाएँ, अभी चल रहा Lyrimuse.app जोड़ें और Lyrimuse फिर से शुरू करें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il permesso non è più valido. In Impostazioni di Sistema › Privacy e sicurezza › %@, rimuovi la vecchia voce, aggiungi la Lyrimuse.app in esecuzione e riavvia Lyrimuse"
+            "value" : "Il permesso non è più valido. In %@, rimuovi la vecchia voce, aggiungi la Lyrimuse.app in esecuzione e riavvia Lyrimuse"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "権限が無効になっています。「システム設定 › プライバシーとセキュリティ › %@」で古い項目を削除し、実行中のLyrimuse.appを追加し直してから、Lyrimuseを再起動してください"
+            "value" : "権限が無効になっています。「%@」で古い項目を削除し、実行中のLyrimuse.appを追加し直してから、Lyrimuseを再起動してください"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "권한이 더 이상 유효하지 않습니다. ‘시스템 설정 › 개인정보 보호 및 보안 › %@’에서 기존 항목을 제거하고 현재 실행 중인 Lyrimuse.app을 다시 추가한 다음 Lyrimuse를 재시작하십시오"
+            "value" : "권한이 더 이상 유효하지 않습니다. ‘%@’에서 기존 항목을 제거하고 현재 실행 중인 Lyrimuse.app을 다시 추가한 다음 Lyrimuse를 재시작하십시오"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A permissão não é mais válida. Em “Ajustes do Sistema” › “Privacidade e Segurança” › %@, remova o item antigo, adicione o Lyrimuse.app em execução e reinicie o Lyrimuse"
+            "value" : "A permissão não é mais válida. Em %@, remova o item antigo, adicione o Lyrimuse.app em execução e reinicie o Lyrimuse"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешение больше недействительно. В разделе «Системные настройки › Конфиденциальность и безопасность › %@» удалите старую запись, добавьте запущенное приложение Lyrimuse.app и перезапустите Lyrimuse"
+            "value" : "Разрешение больше недействительно. В разделе «%@» удалите старую запись, добавьте запущенное приложение Lyrimuse.app и перезапустите Lyrimuse"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สิทธิ์ใช้ไม่ได้แล้ว เอารายการเก่าออกใน “การตั้งค่าระบบ › ความเป็นส่วนตัวและความปลอดภัย › %@” แล้วเพิ่ม Lyrimuse.app ที่กำลังทำงานอยู่อีกครั้ง จากนั้นเปิด Lyrimuse ใหม่"
+            "value" : "สิทธิ์ใช้ไม่ได้แล้ว เอารายการเก่าออกใน “%@” แล้วเพิ่ม Lyrimuse.app ที่กำลังทำงานอยู่อีกครั้ง จากนั้นเปิด Lyrimuse ใหม่"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İzin artık geçerli değil. “Sistem Ayarları › Gizlilik ve Güvenlik › %@” bölümünde eski kaydı silin, çalışan Lyrimuse.app uygulamasını ekleyin, ardından Lyrimuse’u yeniden başlatın"
+            "value" : "İzin artık geçerli değil. “%@” bölümünde eski kaydı silin, çalışan Lyrimuse.app uygulamasını ekleyin, ardından Lyrimuse’u yeniden başlatın"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дозвіл більше не дійсний. Відкрийте Системні параметри › Приватність і безпека › %@, видаліть старий запис, додайте запущену Lyrimuse.app і перезапустіть Lyrimuse"
+            "value" : "Дозвіл більше не дійсний. Відкрийте %@, видаліть старий запис, додайте запущену Lyrimuse.app і перезапустіть Lyrimuse"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quyền đã mất hiệu lực. Trong “Cài đặt hệ thống › Quyền riêng tư & Bảo mật › %@”, xóa mục cũ, thêm lại Lyrimuse.app đang chạy rồi khởi động lại Lyrimuse"
+            "value" : "Quyền đã mất hiệu lực. Trong “%@”, xóa mục cũ, thêm lại Lyrimuse.app đang chạy rồi khởi động lại Lyrimuse"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "授权已失效。请在「系统设置 › 隐私与安全性 › %@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse"
+            "value" : "授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "授權已失效。請在「系統設定 › 隱私權與安全性 › %@」中移除舊項目，重新加入目前執行的 Lyrimuse.app，然後重新啟動 Lyrimuse"
+            "value" : "授權已失效。請在「%@」中移除舊項目，重新加入目前執行的 Lyrimuse.app，然後重新啟動 Lyrimuse"
           }
         }
       }
@@ -196311,208 +196311,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未取得輔助使用權限，%@ 不顯示隨機、循環與喜歡按鈕，失去焦點時也無法控制播放"
-          }
-        }
-      }
-    },
-    "设备控制和数据访问" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gerätesteuerung und Datenzugriff"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Device Control and Data Access"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Control del dispositivo y acceso a datos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrôle de l’appareil et accès aux données"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "डिवाइस नियंत्रण और डेटा ऐक्सेस"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controllo del dispositivo e accesso ai dati"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "デバイスの制御とデータへのアクセス"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기기 제어 및 데이터 접근"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controle do dispositivo e acesso a dados"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Управление устройством и доступ к данным"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การควบคุมอุปกรณ์และการเข้าถึงข้อมูล"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aygıt Denetimi ve Veri Erişimi"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Керування пристроєм і доступ до даних"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Điều khiển thiết bị và truy cập dữ liệu"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设备控制和数据访问"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "裝置控制和資料取用"
-          }
-        }
-      }
-    },
-    "辅助功能" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bedienungshilfen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accesibilidad"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibilité"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibilità"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "손쉬운 사용"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acessibilidade"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Универсальный доступ"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การช่วยการเข้าถึง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erişilebilirlik"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Доступність"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trợ năng"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用"
           }
         }
       }
@@ -385271,6 +385069,1117 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請開啟此權限，以顯示%@的隨機、循環按鈕，並在失去系統媒體焦點時控制播放"
+          }
+        }
+      }
+    },
+    "系统设置 › 隐私与安全性 › 辅助功能" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systemeinstellungen › Datenschutz & Sicherheit › Bedienungshilfen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System Settings › Privacy & Security › Accessibility"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes del Sistema › Privacidad y seguridad › Accesibilidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages Système › Confidentialité et sécurité › Accessibilité"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिस्टम सेटिंग › गोपनीयता और सुरक्षा › ऐक्सेसिबिलिटी"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni di Sistema › Privacy e sicurezza › Accessibilità"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定 › プライバシーとセキュリティ › アクセシビリティ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Ajustes do Sistema” › “Privacidade e Segurança” › Acessibilidade"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системные настройки › Конфиденциальность и безопасность › Универсальный доступ"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตั้งค่าระบบ › ความเป็นส่วนตัวและความปลอดภัย › การช่วยการเข้าถึง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları › Gizlilik ve Güvenlik › Erişilebilirlik"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системні параметри › Приватність і безпека › Доступність"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Trợ năng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统设置 › 隐私与安全性 › 辅助功能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系統設定 › 隱私權與安全性 › 輔助使用"
+          }
+        }
+      }
+    },
+    "系统设置 › 隐私与安全 › 设备控制和数据访问" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systemeinstellungen › Datenschutz & Sicherheit › Gerätesteuerung und Datenzugriff"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System Settings › Privacy & Security › Device Control and Data Access"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes del Sistema › Privacidad y seguridad › Control del dispositivo y acceso a datos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages Système › Confidentialité et sécurité › Contrôle de l’appareil et accès aux données"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिस्टम सेटिंग › गोपनीयता और सुरक्षा › डिवाइस नियंत्रण और डेटा ऐक्सेस"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni di Sistema › Privacy e sicurezza › Controllo del dispositivo e accesso ai dati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定 › プライバシーとセキュリティ › デバイスの制御とデータへのアクセス"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 설정 › 개인정보 보호 및 보안 › 기기 제어 및 데이터 접근"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Ajustes do Sistema” › “Privacidade e Segurança” › Controle do dispositivo e acesso a dados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системные настройки › Конфиденциальность и безопасность › Управление устройством и доступ к данным"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตั้งค่าระบบ › ความเป็นส่วนตัวและความปลอดภัย › การควบคุมอุปกรณ์และการเข้าถึงข้อมูล"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları › Gizlilik ve Güvenlik › Aygıt Denetimi ve Veri Erişimi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системні параметри › Приватність і безпека › Керування пристроєм і доступ до даних"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Điều khiển thiết bị và truy cập dữ liệu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统设置 › 隐私与安全 › 设备控制和数据访问"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系統設定 › 隱私權與安全性 › 裝置控制和資料取用"
+          }
+        }
+      }
+    },
+    "系统设置 › 隐私与安全 › 系统与App保护覆盖" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systemeinstellungen › Datenschutz & Sicherheit › Umgehen von Schutzfunktionen für System und Apps"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System Settings › Privacy & Security › System & App Protection Override"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes del Sistema › Privacidad y seguridad › Anulación de las protecciones del sistema y las apps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages Système › Confidentialité et sécurité › Ignorer les protections du système et des apps"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिस्टम सेटिंग › गोपनीयता और सुरक्षा › सिस्टम और ऐप सुरक्षा ओवरराइड"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni di Sistema › Privacy e sicurezza › Ignora protezioni di sistema e app"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定 › プライバシーとセキュリティ › システムとアプリの保護の上書き"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 설정 › 개인정보 보호 및 보안 › 시스템 및 앱 보호 기능 오버라이드"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Ajustes do Sistema” › “Privacidade e Segurança” › Ignorar Proteção do Sistema e dos Apps"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системные настройки › Конфиденциальность и безопасность › Обход защиты системы и приложений"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตั้งค่าระบบ › ความเป็นส่วนตัวและความปลอดภัย › การแทนที่การปกป้องของระบบและแอป"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları › Gizlilik ve Güvenlik › Sistem ve Uygulama Korumasını Geçersiz Kılma"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системні параметри › Приватність і безпека › Обхід захисту системи та програм"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Ghi đè biện pháp bảo vệ hệ thống & ứng dụng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统设置 › 隐私与安全 › 系统与App保护覆盖"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系統設定 › 隱私權與安全性 › 覆蓋系統與App防護"
+          }
+        }
+      }
+    },
+    "未授权访问%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Zugriff auf %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No access to %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin acceso a %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas d’accès à %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ के ऐक्सेस की अनुमति नहीं है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun accesso a %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@へのアクセスが許可されていません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 접근이 허용되지 않음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem acesso a %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет доступа к %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ได้รับอนุญาตให้เข้าถึง %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erişim izni yok: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає доступу до %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có quyền truy cập %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未授权访问%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未授權取用%@"
+          }
+        }
+      }
+    },
+    "未授权访问%@，自动跳过无法生效" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Zugriff auf %@, daher ist automatisches Überspringen nicht verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No access to %@, so automatic skipping is unavailable"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin acceso a %@, la omisión automática no está disponible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans accès à %@, le saut automatique est indisponible"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ के ऐक्सेस की अनुमति नहीं है, इसलिए ऑटोमैटिक स्किप काम नहीं करेगा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun accesso a %@, quindi il salto automatico non è disponibile"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@へのアクセスが許可されていないため、自動スキップは使用できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 접근이 허용되지 않아 자동 건너뛰기를 사용할 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem acesso a %@, não é possível pular anúncios automaticamente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет доступа к %@, поэтому автопропуск не работает"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ได้รับอนุญาตให้เข้าถึง %@ จึงข้ามอัตโนมัติไม่ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erişim izni olmadığı için otomatik atlama çalışmıyor: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає доступу до %@, тому автоматичний пропуск не працює"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có quyền truy cập %@ nên không thể tự động bỏ qua"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未授权访问%@，自动跳过无法生效"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未授權取用%@，自動略過無法生效"
+          }
+        }
+      }
+    },
+    "仅获授权访问部分 App，在其他 App 中输入时无法收起" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Zugriff ist auf einige Apps beschränkt, daher ist Einklappen beim Tippen in anderen Apps nicht verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access is limited to some apps, so typing in other apps doesn’t collapse the lyrics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El acceso se limita a algunas apps, así que no se puede contraer al escribir en las demás"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accès est limité à certaines apps, la réduction est donc indisponible pendant la saisie dans les autres"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐक्सेस केवल कुछ ऐप्स तक सीमित है, इसलिए दूसरे ऐप्स में टाइप करते समय समेटना काम नहीं करता"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accesso è limitato ad alcune app, quindi la compressione durante la digitazione non è disponibile nelle altre"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセスが一部のAppに限られているため、ほかのAppでの入力中は折りたためません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 앱에만 접근이 허용되어 다른 앱에서 입력할 때는 접을 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O acesso é limitado a alguns apps, por isso não é possível recolher ao digitar nos demais"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ есть только к некоторым приложениям, поэтому при вводе в остальных сворачивание не работает"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เข้าถึงได้เพียงบางแอป จึงยุบเมื่อพิมพ์ในแอปอื่นไม่ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erişim bazı uygulamalarla sınırlı, diğer uygulamalarda yazarken daraltma kullanılamaz"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ є лише до деяких програм, тому під час введення в інших згортання не працює"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ có quyền truy cập một số ứng dụng nên không thể thu gọn khi nhập trong ứng dụng khác"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅获授权访问部分 App，在其他 App 中输入时无法收起"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅獲授權取用部分 App，在其他 App 中輸入時無法收起"
+          }
+        }
+      }
+    },
+    "仅获授权访问部分 App，可能会盖住 App 菜单" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Zugriff ist auf einige Apps beschränkt, der Text kann App-Menüs verdecken"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access is limited to some apps, so lyrics may cover app menus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El acceso se limita a algunas apps, la letra puede tapar los menús de las apps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accès est limité à certaines apps, les paroles peuvent couvrir les menus des apps"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐक्सेस केवल कुछ ऐप्स तक सीमित है, बोल ऐप मेन्यू को ढक सकते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accesso è limitato ad alcune app, il testo può coprire i menu delle app"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセスが一部のAppに限られているため、Appのメニューと重なる場合があります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 앱에만 접근이 허용되어 가사가 앱 메뉴를 가릴 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O acesso é limitado a alguns apps, a letra pode cobrir os menus de apps"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ есть только к некоторым приложениям, текст может перекрывать меню приложений"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เข้าถึงได้เพียงบางแอป เนื้อเพลงอาจบังเมนูของแอป"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erişim bazı uygulamalarla sınırlı, şarkı sözleri uygulama menülerinin üstünü kapatabilir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ є лише до деяких програм, текст може закривати меню програм"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ có quyền truy cập một số ứng dụng, lời có thể che menu ứng dụng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅获授权访问部分 App，可能会盖住 App 菜单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅獲授權取用部分 App，可能會蓋住 App 選單"
+          }
+        }
+      }
+    },
+    "在「%@」中通过「+」添加当前运行的 Lyrimuse.app，并选择「覆盖系统保护」" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge in „%@“ mit „+“ die laufende Lyrimuse.app hinzu und wähle „Schutzfunktionen des Systems umgehen“"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@, use “+” to add the Lyrimuse.app you’re running, then choose Override System Protections"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %@, usa «+» para añadir el Lyrimuse.app que estás usando y elige «Anular protecciones del sistema»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans %@, utilisez « + » pour ajouter le Lyrimuse.app que vous exécutez, puis choisissez « Ignorer les protections système »"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” में “+” से अभी चल रहा Lyrimuse.app जोड़ें और “सिस्टम सुरक्षाएँ ओवरराइड करें” चुनें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@, usa “+” per aggiungere la Lyrimuse.app in esecuzione, poi scegli “Ignora protezioni di sistema”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」で「+」を使って実行中のLyrimuse.appを追加し、「システム保護を上書き」を選択してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’에서 ‘+’로 현재 실행 중인 Lyrimuse.app을 추가하고 ‘시스템 보호 기능 오버라이드’를 선택하십시오"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em %@, use “+” para adicionar o Lyrimuse.app em execução e escolha “Ignorar Proteções do Sistema”"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе «%@» добавьте запущенное приложение Lyrimuse.app кнопкой «+» и выберите «Обойти защиту системы»"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน “%@” ให้ใช้ “+” เพิ่ม Lyrimuse.app ที่กำลังทำงานอยู่ แล้วเลือก “แทนที่การปกป้องของระบบ”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” bölümünde çalışan Lyrimuse.app uygulamasını “+” ile ekleyin ve “Sistem Korumalarını Geçersiz Kıl” seçeneğini belirleyin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрийте %@, додайте запущену Lyrimuse.app кнопкою «+» і виберіть «Обхід системних захистів»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong “%@”, bấm vào “+” để thêm Lyrimuse.app đang chạy, rồi chọn “Ghi đè biện pháp bảo vệ hệ thống”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「%@」中通过「+」添加当前运行的 Lyrimuse.app，并选择「覆盖系统保护」"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「%@」中透過「+」新增目前執行的 Lyrimuse.app，並選擇「覆蓋系統防護」"
+          }
+        }
+      }
+    },
+    "在「%1$@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加%2$@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge in „%1$@“ mit „+“ die laufende Lyrimuse.app hinzu und wähle „Schutzfunktionen des Systems umgehen“, oder wähle „Apps“ und füge %2$@ hinzu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@, use “+” to add the Lyrimuse.app you’re running, then choose Override System Protections, or choose Choose Apps and add %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %1$@, usa «+» para añadir el Lyrimuse.app que estás usando y elige «Anular protecciones del sistema», o bien «Seleccionar apps» y añade %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans %1$@, utilisez « + » pour ajouter le Lyrimuse.app que vous exécutez, puis choisissez « Ignorer les protections système », ou « Choisir des apps » et ajoutez %2$@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” में “+” से अभी चल रहा Lyrimuse.app जोड़ें और “सिस्टम सुरक्षाएँ ओवरराइड करें” चुनें, या “ऐप्स चुनें” चुनकर %2$@ जोड़ें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@, usa “+” per aggiungere la Lyrimuse.app in esecuzione, poi scegli “Ignora protezioni di sistema”, oppure “Scegli app” e aggiungi %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」で「+」を使って実行中のLyrimuse.appを追加し、「システム保護を上書き」を選択するか、「アプリを選択」で%2$@を追加してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%1$@’에서 ‘+’로 현재 실행 중인 Lyrimuse.app을 추가하고 ‘시스템 보호 기능 오버라이드’를 선택하거나, ‘앱 선택’에서 다음 앱을 추가하십시오: %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em %1$@, use “+” para adicionar o Lyrimuse.app em execução e escolha “Ignorar Proteções do Sistema”, ou “Escolher Apps” e adicione %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе «%1$@» добавьте запущенное приложение Lyrimuse.app кнопкой «+» и выберите «Обойти защиту системы» либо «Выбор приложений» и добавьте %2$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน “%1$@” ให้ใช้ “+” เพิ่ม Lyrimuse.app ที่กำลังทำงานอยู่ แล้วเลือก “แทนที่การปกป้องของระบบ” หรือเลือก “เลือกแอป” แล้วเพิ่ม %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” bölümünde çalışan Lyrimuse.app uygulamasını “+” ile ekleyin ve “Sistem Korumalarını Geçersiz Kıl” seçeneğini belirleyin ya da “Uygulama Seç” ile şunları ekleyin: %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрийте %1$@, додайте запущену Lyrimuse.app кнопкою «+» і виберіть «Обхід системних захистів» або «Оберіть програми» й додайте %2$@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong “%1$@”, bấm vào “+” để thêm Lyrimuse.app đang chạy, rồi chọn “Ghi đè biện pháp bảo vệ hệ thống”, hoặc chọn “Chọn ứng dụng” và thêm %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「%1$@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「%1$@」中透過「+」新增目前執行的 Lyrimuse.app，選擇「覆蓋系統防護」，或選擇「選擇App」並加入%2$@"
+          }
+        }
+      }
+    },
+    "在「%@」中将 Lyrimuse 改为「覆盖系统保护」。若无法更改，请移除 Lyrimuse 后重新添加" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stelle Lyrimuse in „%@“ auf „Schutzfunktionen des Systems umgehen“ um. Geht das nicht, entferne Lyrimuse und füge es erneut hinzu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@, change Lyrimuse to Override System Protections. If you can’t change it, remove Lyrimuse and add it again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %@, cambia Lyrimuse a «Anular protecciones del sistema». Si no puedes cambiarlo, elimina Lyrimuse y añádelo de nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans %@, réglez Lyrimuse sur « Ignorer les protections système ». Si la modification est impossible, supprimez Lyrimuse, puis ajoutez-le à nouveau"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” में Lyrimuse को “सिस्टम सुरक्षाएँ ओवरराइड करें” पर सेट करें। अगर बदल न पाएँ, तो Lyrimuse हटाकर फिर से जोड़ें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@, imposta Lyrimuse su “Ignora protezioni di sistema”. Se non puoi modificarlo, rimuovi Lyrimuse e aggiungilo di nuovo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」でLyrimuseを「システム保護を上書き」に変更してください。変更できない場合は、Lyrimuseを削除して追加し直してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’에서 Lyrimuse를 ‘시스템 보호 기능 오버라이드’로 변경하십시오. 변경할 수 없으면 Lyrimuse를 제거하고 다시 추가하십시오"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em %@, altere o Lyrimuse para “Ignorar Proteções do Sistema”. Se não for possível alterar, remova o Lyrimuse e adicione-o de novo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе «%@» переключите Lyrimuse на «Обойти защиту системы». Если изменить нельзя, удалите Lyrimuse и добавьте заново"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน “%@” ให้เปลี่ยน Lyrimuse เป็น “แทนที่การปกป้องของระบบ” หากเปลี่ยนไม่ได้ ให้เอา Lyrimuse ออกแล้วเพิ่มใหม่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” bölümünde Lyrimuse’u “Sistem Korumalarını Geçersiz Kıl” olarak değiştirin. Değiştiremiyorsanız Lyrimuse’u kaldırıp yeniden ekleyin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрийте %@ і змініть для Lyrimuse варіант на «Обхід системних захистів». Якщо змінити не вдається, видаліть Lyrimuse і додайте знову"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong “%@”, đổi Lyrimuse thành “Ghi đè biện pháp bảo vệ hệ thống”. Nếu không đổi được, hãy xóa Lyrimuse rồi thêm lại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「%@」中将 Lyrimuse 改为「覆盖系统保护」。若无法更改，请移除 Lyrimuse 后重新添加"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「%@」中將 Lyrimuse 改為「覆蓋系統防護」。若無法更改，請移除 Lyrimuse 後重新加入"
+          }
+        }
+      }
+    },
+    "在「%1$@」中选择 Lyrimuse，添加%2$@，或改为「覆盖系统保护」" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle in „%1$@“ Lyrimuse aus und füge %2$@ hinzu, oder stelle es auf „Schutzfunktionen des Systems umgehen“ um"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@, select Lyrimuse and add %2$@, or change it to Override System Protections"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %1$@, selecciona Lyrimuse y añade %2$@, o cámbialo a «Anular protecciones del sistema»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans %1$@, sélectionnez Lyrimuse et ajoutez %2$@, ou choisissez « Ignorer les protections système »"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” में Lyrimuse चुनकर %2$@ जोड़ें, या उसे “सिस्टम सुरक्षाएँ ओवरराइड करें” पर सेट करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@, seleziona Lyrimuse e aggiungi %2$@, oppure passa a “Ignora protezioni di sistema”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」でLyrimuseを選択して%2$@を追加するか、「システム保護を上書き」に変更してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%1$@’에서 Lyrimuse를 선택하고 다음 앱을 추가하거나 ‘시스템 보호 기능 오버라이드’로 변경하십시오: %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em %1$@, selecione o Lyrimuse e adicione %2$@, ou altere para “Ignorar Proteções do Sistema”"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе «%1$@» выберите Lyrimuse и добавьте %2$@ либо переключите на «Обойти защиту системы»"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน “%1$@” ให้เลือก Lyrimuse แล้วเพิ่ม %2$@ หรือเปลี่ยนเป็น “แทนที่การปกป้องของระบบ”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” bölümünde Lyrimuse’u seçip şunları ekleyin ya da “Sistem Korumalarını Geçersiz Kıl” olarak değiştirin: %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрийте %1$@, виберіть Lyrimuse і додайте %2$@ або змініть варіант на «Обхід системних захистів»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong “%1$@”, chọn Lyrimuse rồi thêm %2$@, hoặc đổi thành “Ghi đè biện pháp bảo vệ hệ thống”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「%1$@」中选择 Lyrimuse，添加%2$@，或改为「覆盖系统保护」"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「%1$@」中選擇 Lyrimuse，加入%2$@，或改為「覆蓋系統防護」"
           }
         }
       }

@@ -1650,10 +1650,10 @@ func runTouchBarTests() {
                     "触控栏 esc 键: 1st generation 上放进左端 Esc 那一格,收得起来时才放,放了就带上自己的收起键")
         expectEqual(sourceHas(controller, "escapeKey: escapeKey, showsMoreKey: slots.contains(.more),\nhidesCollapseKey: hidesCollapseKey)"),
                     true, "触控栏 esc 键: 估算宽带上 Esc 那一格")
-        if let guardAt = escape.range(of: "guard AccessibilitySkipPress.isTrusted else {"),
+        if let guardAt = escape.range(of: "guard AccessibilityAccess.canPostEvents else {"),
            let postAt = escape.range(of: ".post(tap: .cghidEventTap)") {
             expectEqual(guardAt.lowerBound < postAt.lowerBound
-                            && escape.contains("AccessibilityPermission.shared.handleAction()"), true,
+                            && escape.contains("AccessibilityPermission.shared.handleAction(.everything)"), true,
                         "触控栏 esc 键: 先看辅助功能权限,没授权就去要、这一下不发")
         } else {
             expectEqual(false, true, "触控栏 esc 键: 按下去先看权限再发 Esc")

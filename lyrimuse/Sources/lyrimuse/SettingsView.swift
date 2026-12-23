@@ -5606,6 +5606,7 @@ private final class PlayerTabStores: ObservableObject {
 /// 只有它订阅 AppSettings,别的设置变化不打醒整个「播放器」页。
 private struct YouTubeMusicAutoSkipRow: View {
     @ObservedObject private var settings = AppSettings.shared
+    @ObservedObject private var permission = AccessibilityPermission.shared
     /// 回到 App 时 +1(`webPlayersCard` 的 didBecomeActive),让「有没有辅助功能权限」重读一次:
     /// TCC 状态没有通知可订阅,用户去系统设置勾完回来这里才会跟着变。
     let refreshTick: Int
@@ -5623,14 +5624,18 @@ private struct YouTubeMusicAutoSkipRow: View {
             set: { on in
                 settings.youTubeMusicAutoSkipAds = on
                 // 打开的那一下就把授权要到手,不等第一条广告来了才在后台弹框。已授权时什么都不弹。
-                if on { AccessibilitySkipPress.promptForTrust() }
+                if on { AccessibilitySkipPress.promptForTrust(AccessibilityPermission.adSkipApps) }
             })
     }
 
-    private func openAccessibilitySettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            ExternalOpener.open(url)
-        }
+    private var need: AccessibilityPermission.Need { .apps(AccessibilityPermission.adSkipApps) }
+
+    /// 开着却缺权限时那句橙字;不缺为 nil。只放行了部分 App 时点名说还差哪几个。
+    private var permissionNote: String? {
+        guard settings.youTubeMusicAutoSkipAds, !permission.isMet(need) else { return nil }
+        return permission.trusted
+            ? L10n.formatNames(L10n.t("未授权访问%@，自动跳过无法生效"), permission.names(need))
+            : L10n.t("尚未获得「辅助功能」权限，自动跳过无法生效")
     }
 
     var body: some View {
@@ -5660,15 +5665,15 @@ private struct YouTubeMusicAutoSkipRow: View {
             Text(L10n.t("可跳过的广告出现时自动跳过"))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
-            if settings.youTubeMusicAutoSkipAds && !AccessibilitySkipPress.isTrusted {
+            if let permissionNote {
                 HStack(spacing: 6) {
-                    Text(L10n.t("尚未获得「辅助功能」权限，自动跳过无法生效"))
+                    Text(permissionNote)
                         .font(.system(size: 11))
                         .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
-                        .help(AccessibilityPermission.shared.steps)
+                        .help(permission.steps(need))
                     Spacer(minLength: 4)
-                    Button(L10n.t("打开系统设置"), action: openAccessibilitySettings)
+                    Button(L10n.t("打开系统设置"), action: permission.openSystemSettings)
                         .controlSize(.small)
                         .settingsGlassButtons()
                         .buttonBorderShape(.capsule)
@@ -5693,11 +5698,11 @@ private struct YouTubeMusicAutoSkipRow: View {
         ) {
             Toggle("", isOn: isOn)
         }
-        if settings.youTubeMusicAutoSkipAds && !AccessibilitySkipPress.isTrusted {
+        if let permissionNote {
             SettingsNote {
-                Text(L10n.t("尚未获得「辅助功能」权限，自动跳过无法生效"))
-                Text(AccessibilityPermission.shared.steps)
-                Button(L10n.t("打开系统设置"), action: openAccessibilitySettings)
+                Text(permissionNote)
+                Text(permission.steps(need))
+                Button(L10n.t("打开系统设置"), action: permission.openSystemSettings)
             }
         }
     }
@@ -7139,7 +7144,7 @@ private struct PlayerSettingsTab: View {
         .onAppear {
             if !automationTargets.isEmpty { automation.refresh(automationTargets) }
             if !diskTargets.isEmpty { fullDiskAccess.refresh() }
-            if !accessibilityTargets.isEmpty { accessibility.refresh() }
+            if !accessibilityTargets.isEmpty || AppSettings.shared.youTubeMusicAutoSkipAds { accessibility.refresh() }
             if showsLXOpenAPI { lxOpenAPIConfig = LXMusicOpenAPI.shared.currentConfig() }
             if showsPearAPI { refreshPearAPI() }
             if showsYtmRsRemote { refreshYtmRsRemote() }
@@ -7157,7 +7162,7 @@ private struct PlayerSettingsTab: View {
         // 两样都跟这一页的主轮询同频。
         .settingsPolling(every: 2) {
             if !diskTargets.isEmpty { fullDiskAccess.refresh() }
-            if !accessibilityTargets.isEmpty { accessibility.refresh() }
+            if !accessibilityTargets.isEmpty || AppSettings.shared.youTubeMusicAutoSkipAds { accessibility.refresh() }
             if showsLXOpenAPI {
                 let config = LXMusicOpenAPI.shared.currentConfig()
                 if config != lxOpenAPIConfig { lxOpenAPIConfig = config }
@@ -7258,18 +7263,18 @@ private struct PlayerSettingsTab: View {
         if !targets.isEmpty {
             if afterRows { CardDivider() }
             SettingsRow(
-                icon: accessibility.iconName,
-                iconTint: accessibility.iconColor,
+                icon: accessibility.iconName(targets),
+                iconTint: accessibility.iconColor(targets),
                 title: L10n.t("辅助功能权限"),
-                subtitle: accessibility.caption,
+                subtitle: accessibility.caption(targets),
                 help: AccessibilityPermissionGuide.reason(targets)
             ) {
                 EmptyView()
             }
-            if !accessibility.trusted {
+            if !accessibility.missing(targets).isEmpty {
                 CardDivider()
                 SettingsNote {
-                    AccessibilityPermissionGuide()
+                    AccessibilityPermissionGuide(need: .players(targets))
                 }
             }
         }

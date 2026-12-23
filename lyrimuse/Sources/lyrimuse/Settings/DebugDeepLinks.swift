@@ -704,6 +704,10 @@ enum DebugDeepLinks {
         case let .fullScreenGame(layer, quiet):
             FullScreenSpaceMonitor.shared.injectGameWindow(layer: layer, quiet: quiet)
             logger.notice("debug fullscreen game layer \(layer.map(String.init) ?? "off", privacy: .public) quiet \(quiet, privacy: .public)")
+        case let .accessibilityAccess(snapshot):
+            AccessibilityAccess.simulate(snapshot)
+            AccessibilityPermission.shared.refresh()
+            logger.notice("debug accessibility access \(snapshot.map(AccessibilityAccess.encode) ?? "off", privacy: .public)")
         case let .lyricsMiniPanel(on):
             LyricsMiniPanelDebug.set(on)
         case let .idlePreview(preview):
@@ -1446,6 +1450,12 @@ enum DebugDeepLinks {
                             "custom": AppSettings.shared.customNotchPresets.map { ["id": $0.id, "name": $0.name] },
                             "restorable": UnsavedNotchPresetSnapshot.restorable(AppSettings.shared) != nil] as [String: Any],
             "realAudio": RealAudioMeter.shared.debugState,
+            // 辅助功能权限放行到哪一步、盯着的 App 里放行了哪些;`simulated` 是 `debug/accessibility-access` 注入的。
+            "accessibility": ["scope": AccessibilityPermission.shared.snapshot.scope.rawValue,
+                              "allowed": AccessibilityPermission.shared.snapshot.allowed.sorted(),
+                              "scoped": AccessibilityAccess.isScoped,
+                              "simulated": AccessibilityAccess.simulated != nil,
+                              "canPostEvents": AccessibilityAccess.canPostEvents] as [String: Any],
             // 被全屏占着的屏(原生 + 无边框)、无边框全屏的层级、`debug/fullscreen-game` 注入的层级。
             "fullScreen": ["displays": FullScreenSpaceMonitor.shared.fullScreenDisplays.sorted(),
                            "borderlessLayers": FullScreenSpaceMonitor.shared.borderlessLayers,
@@ -2018,6 +2028,10 @@ enum DebugDeepLinks {
         lyricsSearchGeneration += 1
         LyricsSearchService.setDebugMute(sources: [], hidesStored: false)
         LyricsSearchService.setDebugPad(count: 0, rowDiff: true)
+        if AccessibilityAccess.simulated != nil {
+            AccessibilityAccess.simulate(nil)
+            AccessibilityPermission.shared.refresh()
+        }
         if NotchLyricsWindowController.ignoresNotchForDebug {
             NotchLyricsWindowController.ignoresNotchForDebug = false
             NotificationCenter.default.post(name: NotchLyricsWindowController.debugGeometryChanged, object: nil)

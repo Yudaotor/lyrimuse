@@ -3112,7 +3112,7 @@ func runOverlayTests() {
                     true, "悬浮接线: 拖出一段才武装开拖(这时才描边、换布局)")
         expectEqual(sourceHas(controller, "cancelPendingPress()\n            if let press { replayClickBelow(press, button: .left, upAt: loc) }"),
                     true, "悬浮接线: 没拖就松手算单击,补发给下层")
-        expectEqual(sourceHas(controller, "guard press.swallowed else { return }\n        guard AccessibilitySkipPress.isTrusted else {"),
+        expectEqual(sourceHas(controller, "guard press.swallowed else { return }\n        guard AccessibilityAccess.canPostEvents else {"),
                     true, "悬浮接线: 只补发被这扇窗接住的那一下,没有辅助功能权限不发")
         expectEqual(sourceHas(controller, "clickReplayInFlight = true\n        setLyricsCapture(false)"), true,
                     "悬浮接线: 补发前放掉歌词文字的接管、还原穿透")

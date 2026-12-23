@@ -82,8 +82,8 @@ public enum AnyListenControls {
 
     // MARK: 按键
 
-    /// 按得动它网页上的键(有辅助功能权限)。没有时收藏、播放顺序两颗键不显示,失焦控制回 `.notTrusted`。
-    public static var canWrite: Bool { AXIsProcessTrusted() }
+    /// 按得动它网页上的键(辅助功能权限放行了它)。没有时收藏、播放顺序两颗键不显示,失焦控制回 `.notTrusted`。
+    public static var canWrite: Bool { AccessibilityAccess.allows(bundleID) }
 
     /// 读写一次只走一个:按收藏、换播放顺序都要先读再按,叠在一起会按错。
     private static let lock = NSLock()
@@ -96,6 +96,7 @@ public enum AnyListenControls {
     /// 别在主线程调;由 `PlaybackMenuControl.press` 转来,排在播放控制的命令队列里。
     public static func press(_ command: PlaybackMenuControl.Command) -> PlaybackMenuControl.Outcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
+        if AccessibilityAccess.refuses(bundleID: bundleID) { return .notTrusted }
         lock.lock()
         defer { lock.unlock() }
         if unreachableNow() { return .menuUnavailable }

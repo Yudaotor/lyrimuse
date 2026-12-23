@@ -10,7 +10,7 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "touchb
 ///
 /// 按下去往系统事件流里发一次 Esc(按下 + 抬起),跟实体键一样落到此刻的前台 App。发键盘事件要辅助功能权限:
 /// 没授权时这一下不发,交给 `AccessibilityPermission.handleAction()`(头一次弹系统的授权对话框,之后再按直接打开
-/// 系统设置的「辅助功能」),跟设置页那一行同一份状态。
+/// 系统设置里那一页),跟设置页那一行同一份状态。
 @MainActor
 enum TouchBarEscapeKey {
     /// `kVK_Escape`。
@@ -25,9 +25,9 @@ enum TouchBarEscapeKey {
     }
 
     static func press() {
-        guard AccessibilitySkipPress.isTrusted else {
+        guard AccessibilityAccess.canPostEvents else {
             logger.notice("[TouchBarEscapeKey.press] accessibility not granted, asking for it")
-            AccessibilityPermission.shared.handleAction()
+            AccessibilityPermission.shared.handleAction(.everything)
             return
         }
         let source = CGEventSource(stateID: .hidSystemState)

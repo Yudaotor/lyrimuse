@@ -731,7 +731,11 @@ struct MenuBarPlacementRow: View {
             .fixedSize(horizontal: false, vertical: true))
     }
 
-    private var needsPermission: Bool { Self.centerInUse(settings) && !permission.trusted }
+    private var permissionNote: String {
+        permission.trusted ? L10n.t("仅获授权访问部分 App，可能会盖住 App 菜单") : L10n.t("未获得「辅助功能」权限，可能会盖住 App 菜单")
+    }
+
+    private var needsPermission: Bool { Self.centerInUse(settings) && !permission.coversAllApps }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -739,7 +743,7 @@ struct MenuBarPlacementRow: View {
                 icon: "menubar.rectangle",
                 title: L10n.t("歌词位置"),
                 subtitle: unavailableNote ?? withdrawnNote
-                    ?? (needsPermission ? L10n.t("未获得「辅助功能」权限，可能会盖住 App 菜单") : nil),
+                    ?? (needsPermission ? permissionNote : nil),
                 help: L10n.t("菜单栏正中：歌词显示在菜单栏中间，避开 App 菜单、右侧图标和刘海"),
                 subtitleTint: withdrawnNote != nil || (needsPermission && unavailableNote == nil) ? .orange : nil,
                 footer: withdrawnHint
@@ -751,7 +755,7 @@ struct MenuBarPlacementRow: View {
                 )
             }
             if needsPermission && unavailableNote == nil {
-                Button(permission.actionTitle) { permission.handleAction() }
+                Button(permission.actionTitle) { permission.handleAction(.everything) }
                     .controlSize(.small)
                     .settingsGlassButtons()
                     .buttonBorderShape(.capsule)

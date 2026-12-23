@@ -564,7 +564,7 @@ func runPlayerIdentityTests() {
                 expectEqual([sourceHas(controller, "case .kuwo: return KuwoFavoriteControl.readFavorited()"),
                              sourceHas(controller, "case .kuwo:\nreturn KuwoFavoriteControl.setFavorited(value)"),
                              sourceHas(sourceBody("static func readState() -> Bool? {", in: control),
-                                       "guard AXIsProcessTrusted(), let now = MediaControlClient.currentNowPlayingIdentifiers(), now.bundleID == bundleID"),
+                                       "guard AccessibilityAccess.allows(bundleID), let now = MediaControlClient.currentNowPlayingIdentifiers(), now.bundleID == bundleID"),
                              sourceHas(sourceBody("static func readState() -> Bool? {", in: control),
                                        "ProcessRunner.run(LyrimusePaths.bundledEnginePath,\nengineArguments(title: now.title, artist: now.artist)"),
                              sourceHas(sourceBody("public static func extendedControlsState(", in: controller),
@@ -3305,12 +3305,14 @@ func runPlayerIdentityTests() {
         expectEqual(PH.fullDiskAccessDeniedPlayers(visible: [.qqMusic], grant: .unknown), [],
                     "PlayerHealth: 完全磁盘访问还没探到不报")
         expectEqual(PH.fullDiskAccessDeniedPlayers(visible: [.qqMusic], grant: .granted), [], "PlayerHealth: 完全磁盘访问已授权不报")
-        expectEqual(PH.accessibilityMissingPlayers(visible: [.amazonMusic], trusted: false), [.amazonMusic],
+        expectEqual(PH.accessibilityMissingPlayers(visible: [.amazonMusic], allows: { _ in false }), [.amazonMusic],
                     "PlayerHealth: 用着 Amazon Music、没有辅助功能权限 → 报")
-        expectEqual(PH.accessibilityMissingPlayers(visible: [.amazonMusic], trusted: true), [], "PlayerHealth: 有辅助功能权限不报")
-        expectEqual(PH.accessibilityMissingPlayers(visible: [], trusted: false), [],
+        expectEqual(PH.accessibilityMissingPlayers(visible: [.amazonMusic], allows: { _ in true }), [], "PlayerHealth: 有辅助功能权限不报")
+        expectEqual(PH.accessibilityMissingPlayers(visible: [], allows: { _ in false }), [],
                     "PlayerHealth: 没有要读界面的播放器,缺辅助功能也不报")
-        expectEqual(PH.accessibilityMissingPlayers(visible: [.qqMusic], trusted: false), [.qqMusic],
+        expectEqual(PH.accessibilityMissingPlayers(visible: [.amazonMusic, .qqMusic], allows: { $0 == .qqMusic }), [.amazonMusic],
+                    "PlayerHealth: 只放行了 QQ 音乐 → 只报 Amazon Music")
+        expectEqual(PH.accessibilityMissingPlayers(visible: [.qqMusic], allows: { _ in false }), [.qqMusic],
                     "PlayerHealth: 用着 QQ 音乐、没有辅助功能权限 → 报(随机、循环键出不来)")
         expectEqual(PH.warnings(.init(automationMissingPlayers: [.spotify], engineServiceEnabled: true, engineRunning: false,
                                       fullDiskAccessDeniedPlayers: [.qqMusic], accessibilityMissingPlayers: [.amazonMusic])),

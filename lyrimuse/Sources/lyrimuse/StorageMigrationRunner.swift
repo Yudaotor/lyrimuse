@@ -10,6 +10,7 @@ import OSLog
 enum AppEntry {
     static func main() {
         MusicAutomationPermission.runFreshProcessQueryIfRequested()
+        AccessibilityAccess.runFreshProcessQueryIfRequested()
         DisplayCycleLimit.registerNonAsserting()
         SwallowedExceptionGuard.install()
         StorageMigrationRunner.runAtLaunch()

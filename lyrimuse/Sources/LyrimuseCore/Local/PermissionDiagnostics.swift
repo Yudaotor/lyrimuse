@@ -185,7 +185,7 @@ public enum PermissionDiagnostics {
     /// 是引擎,`LocalCacheAccess` 头注)。纯函数,selftest 覆盖。
     public static func accessLines(
         selected: Set<PlaybackPlayer>, isRunning: (PlaybackPlayer) -> Bool,
-        accessibilityTrusted: Bool, accessibilityEverGranted: Bool,
+        accessibility: AccessibilityAccess.Scope, accessibilityAllows: (PlaybackPlayer) -> Bool, accessibilityEverGranted: Bool,
         appFullDiskAccess: Bool, fullDiskAccessEverGranted: Bool,
         engineState: LocalCacheAccess.State?
     ) -> [String] {
@@ -193,13 +193,14 @@ public enum PermissionDiagnostics {
         let players = PlayerReportingDiagnostics.watchedPlayers(selected: selected, isRunning: isRunning)
         if selected.contains(.auto) { lines.append("Auto-detect is on: running built-in players are listed too") }
 
-        lines.append("Accessibility (Lyrimuse): " + grantText(accessibilityTrusted, everGranted: accessibilityEverGranted))
+        lines.append("Accessibility (Lyrimuse): " + (accessibility == .partial ? "granted for selected apps only" : grantText(accessibility == .full, everGranted: accessibilityEverGranted)))
         let axPlayers = players.filter(\.needsAccessibilityPermission)
         if axPlayers.isEmpty { lines.append("  (no selected or running player uses it)") }
         for player in axPlayers {
             guard let use = player.accessibilityUse else { continue }
-            lines.append("  - \(player.rawValue): \(describe(use).uses)")
-            if !accessibilityTrusted { lines.append("      without it: \(describe(use).without)") }
+            let allowed = accessibilityAllows(player)
+            lines.append("  - \(player.rawValue): \(describe(use).uses)" + (accessibility == .partial ? " | \(allowed ? "allowed" : "NOT allowed")" : ""))
+            if !allowed { lines.append("      without it: \(describe(use).without)") }
         }
 
         lines.append("Full Disk Access (Lyrimuse app process): " + grantText(appFullDiskAccess, everGranted: fullDiskAccessEverGranted))

@@ -100,7 +100,7 @@ final class PlayerHealthMonitor: ObservableObject {
         let accessibility = AccessibilityPermission.shared
         accessibility.refresh()
         let accessibilityMissing = PlayerHealth.accessibilityMissingPlayers(
-            visible: accessibility.visiblePlayers(for: selection), trusted: accessibility.trusted)
+            visible: accessibility.visiblePlayers(for: selection), allows: { accessibility.missing([$0]).isEmpty })
         let automation = await automationMissing(targets)
         return targets.filter { automation.contains($0) }.map { Telemetry.permissionTag(.automation, $0) }
             + fullDiskDenied.map { Telemetry.permissionTag(.fullDisk, $0) }
@@ -123,7 +123,7 @@ final class PlayerHealthMonitor: ObservableObject {
         let accessibility = AccessibilityPermission.shared
         accessibility.refresh()
         let accessibilityMissing = PlayerHealth.accessibilityMissingPlayers(
-            visible: accessibility.visiblePlayers(for: selection), trusted: accessibility.trusted)
+            visible: accessibility.visiblePlayers(for: selection), allows: { accessibility.missing([$0]).isEmpty })
         // 跨进程的查询和读文件都下到后台:launchctl 在 Task.detached 里,AE 权限走
         // `MusicAutomationPermission.status`(专用线程 + 超时,超时当"没被拒"),完全磁盘访问的状态文件走
         // `FullDiskAccessPermission.reload`;结果回到主 actor 再碰 self。askIfNeeded 必须是 false——这里绝不能弹系统授权框。

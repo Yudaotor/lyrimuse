@@ -203,6 +203,7 @@ public enum PlaybackMenuControl {
             return .menuUnavailable
         }
         guard AXIsProcessTrusted() else { return .notTrusted }
+        if AccessibilityAccess.refuses(bundleID: player.bundleIdentifier) { return .notTrusted }
         guard let pid = PlayerProcess.pid(bundleID: player.bundleIdentifier) else { return .playerNotRunning }
         let app = AXUIElementCreateApplication(pid)
         let deadline = ProcessInfo.processInfo.systemUptime + 0.5

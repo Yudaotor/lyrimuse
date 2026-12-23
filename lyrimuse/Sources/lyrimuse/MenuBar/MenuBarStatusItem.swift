@@ -1803,7 +1803,7 @@ final class MenuBarStatusItem: NSObject {
 
     /// 在后台读一次「显示隐藏菜单栏项目」按钮在哪,写回之后接着 `then`(读不了时当场接着)。
     private func refreshOverflowButton(then: @escaping @MainActor () -> Void) {
-        guard !Self.usesLegacyPositionDefaults, AccessibilitySkipPress.isTrusted,
+        guard !Self.usesLegacyPositionDefaults, AccessibilityAccess.allows("com.apple.MenuBarAgent"),
               let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.MenuBarAgent").first?.processIdentifier
         else {
             overflowButtonFrame = nil

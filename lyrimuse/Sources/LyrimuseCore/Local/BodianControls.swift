@@ -60,7 +60,7 @@ public enum BodianControls {
 
     /// 当前播放模式;没在跑、没授权(按不了键)为 nil。没切换过的偏好里没有这个键,是列表循环。
     public static func readMode() -> Mode? {
-        guard AXIsProcessTrusted(), PlayerProcess.pid(bundleID: bundleID) != nil else { return nil }
+        guard AccessibilityAccess.allows(bundleID), PlayerProcess.pid(bundleID: bundleID) != nil else { return nil }
         return storedMode()
     }
 
@@ -74,6 +74,7 @@ public enum BodianControls {
     /// 会阻塞跨进程调用,别在主线程调;由 `PlaybackMenuControl.press` 转来,排在播放控制的命令队列里。
     public static func press(_ command: PlaybackMenuControl.Command) -> PlaybackMenuControl.Outcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
+        if AccessibilityAccess.refuses(bundleID: bundleID) { return .notTrusted }
         lock.lock()
         defer { lock.unlock() }
         return withBar { keys in

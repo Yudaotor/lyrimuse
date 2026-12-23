@@ -37,7 +37,7 @@ public enum KuwoFavoriteControl {
 
     /// 系统此刻报的是酷我时,问引擎这一首在不在「我喜欢听」。
     static func readState() -> Bool? {
-        guard AXIsProcessTrusted(), let now = MediaControlClient.currentNowPlayingIdentifiers(), now.bundleID == bundleID,
+        guard AccessibilityAccess.allows(bundleID), let now = MediaControlClient.currentNowPlayingIdentifiers(), now.bundleID == bundleID,
               !now.title.isEmpty else { return nil }
         guard let result = ProcessRunner.run(LyrimusePaths.bundledEnginePath,
                                              engineArguments(title: now.title, artist: now.artist), timeout: queryTimeout,

@@ -54,7 +54,7 @@ public enum PearDesktopAdSkip {
 
     /// 探一次:跳过键在不在。nil = Pear 没在跑、没有辅助功能权限,或网页还没挂进树(下一拍再探)。
     public static func probe() -> YouTubeMusicAdSkipper.Skippability? {
-        guard AccessibilitySkipPress.isTrusted, openTree() else { return nil }
+        guard AccessibilityAccess.allows(bundleID), openTree() else { return nil }
         guard let present = AccessibilitySkipPress.skipButtonPresent(bundleID: bundleID, hostMarker: YouTubeMusicAdProbe.hostMarker) else {
             logger.notice("gate: pear web area not in the AX tree yet")
             return nil
@@ -71,7 +71,7 @@ public enum PearDesktopAdSkip {
 
     /// 门槛 → 按键 → 复核。同步、会阻塞(遍历 + `verifyDelay`,约 1 秒),调用方放后台、保证同一时刻只跑一份。
     public static func skip() -> YouTubeMusicAdSkipper.Outcome? {
-        guard AccessibilitySkipPress.isTrusted else { return .needsAccessibility }
+        guard AccessibilityAccess.allows(bundleID) else { return .needsAccessibility }
         guard openTree() else { return .notFound }
         switch AccessibilitySkipPress.press(browserBundleID: bundleID, hostMarker: YouTubeMusicAdProbe.hostMarker) {
         case .notTrusted:

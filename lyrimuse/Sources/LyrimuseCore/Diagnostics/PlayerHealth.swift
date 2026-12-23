@@ -62,9 +62,9 @@ public enum PlayerHealth {
         grant == .denied ? visible : []
     }
 
-    /// 辅助功能要报哪几家:设置页那张卡摆出来的那几家(`visible` = 需要 ∩ 装了,见 `AccessibilityPermission`),App 没授权时报。
-    public static func accessibilityMissingPlayers(visible: [PlaybackPlayer], trusted: Bool) -> [PlaybackPlayer] {
-        trusted ? [] : visible
+    /// 辅助功能要报哪几家:设置页那张卡摆出来的那几家(`visible` = 需要 ∩ 装了,见 `AccessibilityPermission`)里没放行的。
+    public static func accessibilityMissingPlayers(visible: [PlaybackPlayer], allows: (PlaybackPlayer) -> Bool) -> [PlaybackPlayer] {
+        visible.filter { !allows($0) }
     }
 
     /// 哪些播放器的自动化权限没开、要在徽标上报:当前选择需要权限的那几家(跟设置页权限卡、引导页那一步

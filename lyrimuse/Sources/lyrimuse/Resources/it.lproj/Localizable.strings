@@ -599,6 +599,8 @@
 "仅统计已存入缓存、随歌词文件导出的读音；播放时实时生成的读音不计入" = "Conta solo le pronunce salvate nella cache, che vengono esportate con i file dei testi; quelle generate durante la riproduzione non sono conteggiate";
 "仅自动匹配筛选出的 %@ 首" = "Associa solo i %@ brani filtrati";
 "仅自动匹配筛选出的 %@ 首#one" = "Associa solo %@ brano filtrato";
+"仅获授权访问部分 App，可能会盖住 App 菜单" = "L’accesso è limitato ad alcune app, il testo può coprire i menu delle app";
+"仅获授权访问部分 App，在其他 App 中输入时无法收起" = "L’accesso è limitato ad alcune app, quindi la compressione durante la digitazione non è disponibile nelle altre";
 "仅计数" = "Solo conteggio";
 "仅识别勾选的播放器；未勾选的播放器不显示歌词，也不计入收听记录" = "Vengono rilevati solo i player selezionati. Gli altri non mostrano il testo e non contano nella cronologia ascolti";
 "仅调整主行；副行和下一句预览固定为 %@pt" = "Solo riga principale; la seconda riga e l’anteprima della successiva restano a %@pt";
@@ -1140,11 +1142,15 @@
 "在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」" = "Nelle “Impostazioni” di ytm-rs, trova “Collegamenti” e attiva “Stream Deck”";
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "Usa il testo di %2$@ quando riprodotto in %1$@ (in anticipo di %3$@ s)";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "Usa il testo di %2$@ quando riprodotto in %1$@ (in ritardo di %3$@ s)";
+"在「%1$@」中选择 Lyrimuse，添加%2$@，或改为「覆盖系统保护」" = "In %1$@, seleziona Lyrimuse e aggiungi %2$@, oppure passa a “Ignora protezioni di sistema”";
+"在「%1$@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加%2$@" = "In %1$@, usa “+” per aggiungere la Lyrimuse.app in esecuzione, poi scegli “Ignora protezioni di sistema”, oppure “Scegli app” e aggiungi %2$@";
+"在「%@」中将 Lyrimuse 改为「覆盖系统保护」。若无法更改，请移除 Lyrimuse 后重新添加" = "In %@, imposta Lyrimuse su “Ignora protezioni di sistema”. Se non puoi modificarlo, rimuovi Lyrimuse e aggiungilo di nuovo";
+"在「%@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "Attiva Lyrimuse in %@. Se non è nell’elenco, usa “+” per aggiungere la Lyrimuse.app in esecuzione. Se è già attiva ma non ha effetto, rimuovi la vecchia voce, aggiungila di nuovo e riavvia Lyrimuse";
+"在「%@」中通过「+」添加当前运行的 Lyrimuse.app，并选择「覆盖系统保护」" = "In %@, usa “+” per aggiungere la Lyrimuse.app in esecuzione, poi scegli “Ignora protezioni di sistema”";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "Deseleziona Spotify in “Player da scrobblare”. Gli ascolti di Spotify sugli altri dispositivi vengono comunque registrati";
 "在「提交收听的播放器」中取消勾选 Spotify；Spotify 的收听仍由 ListenBrainz 自行导入" = "Deseleziona Spotify in “Player da inviare”. ListenBrainz continua a importare da solo gli ascolti di Spotify";
 "在「歌词 › 来源」中启用或停用" = "Attivale o disattivale in Testo › Fonte";
 "在「歌词显示」中选择译文和读音的显示位置" = "Scegli dove appaiono traduzione e pronuncia in “Visualizzazione testo”";
-"在「系统设置 › 隐私与安全性 › %@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "Attiva Lyrimuse in Impostazioni di Sistema › Privacy e sicurezza › %@. Se non è nell’elenco, usa “+” per aggiungere la Lyrimuse.app in esecuzione. Se è già attiva ma non ha effetto, rimuovi la vecchia voce, aggiungila di nuovo e riavvia Lyrimuse";
 "在主歌词下方增加一行。译文和读音对应当前句，「下一句」显示即将演唱的歌词，选择后展开区不再重复显示下一句预览。空间不足时歌词行自动增高" = "Aggiunge una riga sotto il testo principale. Traduzione e Pronuncia seguono la riga attuale; “Riga successiva” mostra quella in arrivo, e l’area espansa non ripete più l’anteprima della riga successiva. La riga del testo diventa più alta quando manca spazio";
 "在企业微信群中：群设置 → 群机器人 → 添加机器人，创建后拷贝 Webhook 地址，无需额外的签名设置" = "Nel gruppo WeCom: Impostazioni gruppo → Bot del gruppo → Aggiungi bot, poi copia l’URL del webhook dopo averlo creato. Non serve impostare alcuna firma";
 "在其他设备上播放，Last.fm 已收到" = "In riproduzione su un altro dispositivo; Last.fm l’ha ricevuto";
@@ -1862,7 +1868,7 @@
 "授权后，Lyrimuse 将读取并操作%@的界面，以显示和切换喜欢状态；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但不提供喜欢按钮，失去焦点时也无法控制播放，且暂不支持跳转进度" = "Con il permesso, Lyrimuse legge e usa i controlli di %@ per mostrare e cambiare lo stato dei preferiti, e può mettere in pausa, riprendere e saltare brani mentre un’altra app ha il focus multimediale del sistema. Il testo funziona anche senza permesso, ma il pulsante dei preferiti non è disponibile, la riproduzione non si può controllare senza il focus multimediale e non è possibile spostare la posizione senza di esso";
 "授权后，系统媒体焦点被其他 App 占用时，Lyrimuse 可通过%@的菜单暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但失去焦点时无法控制播放" = "Con il permesso, Lyrimuse può usare il menu di %@ per mettere in pausa, riprendere e saltare brani mentre un’altra app ha il focus multimediale del sistema. Il testo funziona anche senza permesso, ma la riproduzione non si può controllare senza il focus multimediale";
 "授权已失效" = "Autorizzazione scaduta";
-"授权已失效。请在「系统设置 › 隐私与安全性 › %@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse" = "Il permesso non è più valido. In Impostazioni di Sistema › Privacy e sicurezza › %@, rimuovi la vecchia voce, aggiungi la Lyrimuse.app in esecuzione e riavvia Lyrimuse";
+"授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse" = "Il permesso non è più valido. In %@, rimuovi la vecchia voce, aggiungi la Lyrimuse.app in esecuzione e riavvia Lyrimuse";
 "授权已失效，Scrobble 已暂停" = "Autorizzazione revocata: scrobbling in pausa";
 "排名升降对比的是上一期（%@ – %@）" = "Le variazioni di posizione sono rispetto al periodo precedente (%@ – %@)";
 "排序" = "Ordina";
@@ -2333,6 +2339,8 @@
 "未授权时无法准确读取播放进度，也无法控制播放；%@ 正在播放的歌曲也可能识别不准" = "Senza permesso, la posizione di riproduzione è imprecisa e la riproduzione non si può controllare; anche il brano in riproduzione in %@ potrebbe essere riconosciuto male";
 "未授权时无法调节音量，失去系统媒体焦点时也无法控制播放" = "Senza permesso, il volume non si regola e i controlli non funzionano mentre un’altra app ha il focus multimediale";
 "未授权时，播放进度可能不准确，歌词上的播放控制也无法使用" = "Senza permesso, l’avanzamento potrebbe sfasarsi e i controlli di riproduzione sul testo non funzioneranno";
+"未授权访问%@" = "Nessun accesso a %@";
+"未授权访问%@，自动跳过无法生效" = "Nessun accesso a %@, quindi il salto automatico non è disponibile";
 "未提供" = "Non fornito";
 "未播放过" = "Mai riprodotto";
 "未查到" = "Sconosciuto";
@@ -3008,6 +3016,9 @@
 "系统自动化授权：已拒绝，需在系统设置中开启" = "Accesso automazione di sistema: negato, attivalo in Impostazioni di Sistema";
 "系统自动化授权：已授权" = "Accesso automazione di sistema: concesso";
 "系统自动化授权：此浏览器未运行，无法获取当前状态" = "Accesso automazione di sistema: il browser non è aperto, quindi non è possibile leggerne lo stato";
+"系统设置 › 隐私与安全 › 系统与App保护覆盖" = "Impostazioni di Sistema › Privacy e sicurezza › Ignora protezioni di sistema e app";
+"系统设置 › 隐私与安全 › 设备控制和数据访问" = "Impostazioni di Sistema › Privacy e sicurezza › Controllo del dispositivo e accesso ai dati";
+"系统设置 › 隐私与安全性 › 辅助功能" = "Impostazioni di Sistema › Privacy e sicurezza › Accessibilità";
 "系统通知已关闭" = "Notifiche disattivate";
 "系统防火墙挡住了其他设备" = "Il firewall di macOS blocca gli altri dispositivi";
 "累计" = "Da sempre";
@@ -3271,7 +3282,6 @@
 "认不出的占位符会原样发送：%@" = "I segnaposto non riconosciuti vengono inviati così come sono: %@";
 "记为手动调整，不再被自动更换" = "Segnato come modificato a mano e non più cambiato automaticamente";
 "设为默认" = "Canale predefinito";
-"设备控制和数据访问" = "Controllo del dispositivo e accesso ai dati";
 "设置" = "Impostazioni";
 "设置…" = "Impostazioni…";
 "设置、歌词窗口、歌词管理与菜单栏面板的配色" = "Colori di Impostazioni, Finestra testo, Gestione testi e pannello della barra dei menu";
@@ -3442,7 +3452,6 @@
 "轻点功能栏图标展开" = "Tocca l’icona nella Control Strip per espandere";
 "较上周 %@" = "%@ vs settimana scorsa";
 "较粗" = "Semigrassetto";
-"辅助功能" = "Accessibilità";
 "辅助功能权限" = "Accessibilità";
 "辅助功能权限可在系统媒体焦点被其他 App 占用时控制%@暂停、恢复和切换上一首或下一首" = "Il permesso Accessibilità consente a Lyrimuse di mettere in pausa, riprendere e saltare brani in %@ quando un’altra app ha il focus multimediale del sistema";
 "辅助功能权限可提高%@播放进度的准确性，并显示随机、循环按钮" = "Il permesso Accessibilità rende precisa la posizione di riproduzione di %@ e mostra i pulsanti Casuale e Ripeti";

@@ -51,6 +51,7 @@ public enum IINAControls {
     /// 排在播放控制的命令队列里。
     public static func press(_ command: PlaybackMenuControl.Command) -> PlaybackMenuControl.Outcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
+        if AccessibilityAccess.refuses(bundleID: bundleID) { return .notTrusted }
         guard let pid = PlayerProcess.pid(bundleID: bundleID) else { return .playerNotRunning }
         let found = musicWindow(pid: pid)
         noteMusicWindow(open: found != nil, at: Date())

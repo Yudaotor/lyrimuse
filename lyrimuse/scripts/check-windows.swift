@@ -100,7 +100,7 @@ func axString(_ el: AXUIElement, _ attr: String) -> String {
 
 if menubarItems {
     guard AXIsProcessTrusted() else {
-        print("读不到菜单栏项：运行这个脚本的终端没有「辅助功能」权限（系统设置 › 隐私与安全性 › 辅助功能）")
+        print("读不到菜单栏项：运行这个脚本的终端没有「辅助功能」权限（系统设置 › 隐私与安全 › 系统与App保护覆盖；27.3 之前叫「设备控制和数据访问」，27 之前叫「辅助功能」）")
         exit(1)
     }
     struct MenuBarItem { let app: String; let label: String; let frame: CGRect }

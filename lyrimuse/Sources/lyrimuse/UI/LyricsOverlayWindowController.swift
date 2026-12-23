@@ -388,7 +388,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     /// 功能权限,没授权时这一下照旧被接住。补发的松开回到监听器(或等满 `landingTimeout`)之前不再接住歌词文字。
     private func replayClickBelow(_ press: PendingPress, button: CGMouseButton, upAt up: NSPoint) {
         guard press.swallowed else { return }
-        guard AccessibilitySkipPress.isTrusted else {
+        guard AccessibilityAccess.canPostEvents else {
             overlayLogger.notice("[overlay] click on the lyrics kept: accessibility not granted, cannot pass it through")
             return
         }

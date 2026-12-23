@@ -551,6 +551,8 @@
 "仅纯文本" = "Chỉ văn bản thuần";
 "仅统计已存入缓存、随歌词文件导出的读音；播放时实时生成的读音不计入" = "Chỉ tính phát âm đã lưu trong bộ nhớ đệm, được xuất cùng tệp lời; phát âm tạo trực tiếp khi phát không được tính";
 "仅自动匹配筛选出的 %@ 首" = "Chỉ tự động tìm %@ bài đã lọc";
+"仅获授权访问部分 App，可能会盖住 App 菜单" = "Chỉ có quyền truy cập một số ứng dụng, lời có thể che menu ứng dụng";
+"仅获授权访问部分 App，在其他 App 中输入时无法收起" = "Chỉ có quyền truy cập một số ứng dụng nên không thể thu gọn khi nhập trong ứng dụng khác";
 "仅计数" = "Chỉ đếm";
 "仅识别勾选的播放器；未勾选的播放器不显示歌词，也不计入收听记录" = "Chỉ nhận diện trình phát đã chọn; trình phát chưa chọn không hiện lời và không được tính vào lịch sử nghe";
 "仅调整主行；副行和下一句预览固定为 %@pt" = "Chỉ chỉnh dòng chính; dòng phụ và dòng kế tiếp cố định %@pt";
@@ -1066,11 +1068,15 @@
 "在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」" = "Trong “Cài đặt” của ytm-rs, tìm “Kết nối” rồi bật “Stream Deck”";
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "Khi phát trong %1$@, dùng lời của %2$@ (sớm %3$@ giây)";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "Khi phát trong %1$@, dùng lời của %2$@ (muộn %3$@ giây)";
+"在「%1$@」中选择 Lyrimuse，添加%2$@，或改为「覆盖系统保护」" = "Trong “%1$@”, chọn Lyrimuse rồi thêm %2$@, hoặc đổi thành “Ghi đè biện pháp bảo vệ hệ thống”";
+"在「%1$@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加%2$@" = "Trong “%1$@”, bấm vào “+” để thêm Lyrimuse.app đang chạy, rồi chọn “Ghi đè biện pháp bảo vệ hệ thống”, hoặc chọn “Chọn ứng dụng” và thêm %2$@";
+"在「%@」中将 Lyrimuse 改为「覆盖系统保护」。若无法更改，请移除 Lyrimuse 后重新添加" = "Trong “%@”, đổi Lyrimuse thành “Ghi đè biện pháp bảo vệ hệ thống”. Nếu không đổi được, hãy xóa Lyrimuse rồi thêm lại";
+"在「%@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "Bật Lyrimuse trong “%@”. Nếu không có trong danh sách, bấm vào “+” để thêm Lyrimuse.app đang chạy. Nếu đã bật mà vẫn không có tác dụng, hãy xóa mục cũ, thêm lại rồi khởi động lại Lyrimuse";
+"在「%@」中通过「+」添加当前运行的 Lyrimuse.app，并选择「覆盖系统保护」" = "Trong “%@”, bấm vào “+” để thêm Lyrimuse.app đang chạy, rồi chọn “Ghi đè biện pháp bảo vệ hệ thống”";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "Bỏ chọn Spotify trong “Trình phát được Scrobble”; Spotify nghe trên điện thoại hay thiết bị khác vẫn được ghi như thường";
 "在「提交收听的播放器」中取消勾选 Spotify；Spotify 的收听仍由 ListenBrainz 自行导入" = "Bỏ chọn Spotify trong “Trình phát được gửi”; ListenBrainz vẫn tự nhập lượt phát Spotify";
 "在「歌词 › 来源」中启用或停用" = "Bật hoặc tắt trong Lời bài hát › Nguồn";
 "在「歌词显示」中选择译文和读音的显示位置" = "Chọn vị trí hiện bản dịch và phát âm trong “Hiển thị lời”";
-"在「系统设置 › 隐私与安全性 › %@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "Bật Lyrimuse trong “Cài đặt hệ thống › Quyền riêng tư & Bảo mật › %@”. Nếu không có trong danh sách, bấm vào “+” để thêm Lyrimuse.app đang chạy. Nếu đã bật mà vẫn không có tác dụng, hãy xóa mục cũ, thêm lại rồi khởi động lại Lyrimuse";
 "在主歌词下方增加一行。译文和读音对应当前句，「下一句」显示即将演唱的歌词，选择后展开区不再重复显示下一句预览。空间不足时歌词行自动增高" = "Thêm một dòng dưới lời chính. Bản dịch và phát âm khớp với dòng hiện tại; “Dòng tiếp theo” hiện câu sắp hát, khi đó vùng mở rộng không lặp lại bản xem trước dòng tiếp theo nữa. Dòng lời tự cao lên khi thiếu chỗ";
 "在企业微信群中：群设置 → 群机器人 → 添加机器人，创建后拷贝 Webhook 地址，无需额外的签名设置" = "Trong nhóm WeCom: Cài đặt nhóm → Bot nhóm → Thêm bot, sau khi tạo thì sao chép URL Webhook. Không cần thiết lập chữ ký";
 "在其他设备上播放，Last.fm 已收到" = "Đang phát trên thiết bị khác, Last.fm đã nhận";
@@ -1757,7 +1763,7 @@
 "授权后，Lyrimuse 将读取并操作%@的界面，以显示和切换喜欢状态；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但不提供喜欢按钮，失去焦点时也无法控制播放，且暂不支持跳转进度" = "Khi được cấp quyền, Lyrimuse đọc và dùng giao diện của %@ để hiện và bật/tắt Ưa thích; khi một ứng dụng khác giữ tiêu điểm phương tiện của hệ thống, Lyrimuse vẫn có thể tạm dừng, tiếp tục và chuyển bài trước hoặc bài tiếp theo. Không cấp quyền vẫn hiện được lời, nhưng không có nút Ưa thích, không thể điều khiển phát khi mất tiêu điểm và chưa hỗ trợ tua";
 "授权后，系统媒体焦点被其他 App 占用时，Lyrimuse 可通过%@的菜单暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但失去焦点时无法控制播放" = "Khi được cấp quyền, Lyrimuse có thể dùng menu của %@ để tạm dừng, tiếp tục và chuyển bài trước hoặc bài tiếp theo khi một ứng dụng khác giữ tiêu điểm phương tiện của hệ thống. Không cấp quyền vẫn hiện được lời, nhưng không thể điều khiển phát khi mất tiêu điểm";
 "授权已失效" = "Ủy quyền đã hết hạn";
-"授权已失效。请在「系统设置 › 隐私与安全性 › %@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse" = "Quyền đã mất hiệu lực. Trong “Cài đặt hệ thống › Quyền riêng tư & Bảo mật › %@”, xóa mục cũ, thêm lại Lyrimuse.app đang chạy rồi khởi động lại Lyrimuse";
+"授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse" = "Quyền đã mất hiệu lực. Trong “%@”, xóa mục cũ, thêm lại Lyrimuse.app đang chạy rồi khởi động lại Lyrimuse";
 "授权已失效，Scrobble 已暂停" = "Quyền đã mất hiệu lực, Scrobble đã tạm dừng";
 "排名升降对比的是上一期（%@ – %@）" = "Thay đổi hạng tính so với kỳ trước (%@ – %@)";
 "排序" = "Sắp xếp";
@@ -2220,6 +2226,8 @@
 "未授权时无法准确读取播放进度，也无法控制播放；%@ 正在播放的歌曲也可能识别不准" = "Nếu không cấp quyền, vị trí phát sẽ không chính xác và không thể điều khiển phát; bài hát đang phát trong %@ cũng có thể bị nhận diện sai";
 "未授权时无法调节音量，失去系统媒体焦点时也无法控制播放" = "Nếu không cấp quyền, không thể chỉnh âm lượng và không điều khiển được phát khi ứng dụng khác giữ tiêu điểm phương tiện";
 "未授权时，播放进度可能不准确，歌词上的播放控制也无法使用" = "Nếu không cấp quyền, tiến độ phát có thể không chính xác và các nút điều khiển phát trên lời bài hát sẽ không hoạt động";
+"未授权访问%@" = "Chưa có quyền truy cập %@";
+"未授权访问%@，自动跳过无法生效" = "Chưa có quyền truy cập %@ nên không thể tự động bỏ qua";
 "未提供" = "Không cung cấp";
 "未播放过" = "Chưa phát lần nào";
 "未查到" = "Không rõ";
@@ -2887,6 +2895,9 @@
 "系统自动化授权：已拒绝，需在系统设置中开启" = "Quyền tự động hóa của hệ thống: đã bị từ chối, cần bật trong Cài đặt hệ thống";
 "系统自动化授权：已授权" = "Quyền tự động hóa của hệ thống: đã cấp";
 "系统自动化授权：此浏览器未运行，无法获取当前状态" = "Quyền tự động hóa của hệ thống: trình duyệt này không chạy nên không đọc được trạng thái";
+"系统设置 › 隐私与安全 › 系统与App保护覆盖" = "Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Ghi đè biện pháp bảo vệ hệ thống & ứng dụng";
+"系统设置 › 隐私与安全 › 设备控制和数据访问" = "Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Điều khiển thiết bị và truy cập dữ liệu";
+"系统设置 › 隐私与安全性 › 辅助功能" = "Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Trợ năng";
 "系统通知已关闭" = "Thông báo hệ thống đang tắt";
 "系统防火墙挡住了其他设备" = "Tường lửa macOS đang chặn thiết bị khác";
 "累计" = "Mọi lúc";
@@ -3144,7 +3155,6 @@
 "认不出的占位符会原样发送：%@" = "Trình giữ chỗ không nhận ra sẽ được gửi nguyên văn: %@";
 "记为手动调整，不再被自动更换" = "Ghi là chỉnh thủ công, không còn bị tự động thay";
 "设为默认" = "Kênh mặc định";
-"设备控制和数据访问" = "Điều khiển thiết bị và truy cập dữ liệu";
 "设置" = "Cài đặt";
 "设置…" = "Cài đặt…";
 "设置、歌词窗口、歌词管理与菜单栏面板的配色" = "Màu sắc của Cài đặt, Cửa sổ lời, Quản lý lời và bảng thanh menu";
@@ -3315,7 +3325,6 @@
 "轻点功能栏图标展开" = "Chạm vào biểu tượng trong Control Strip để mở rộng";
 "较上周 %@" = "%@ so với tuần trước";
 "较粗" = "Hơi đậm";
-"辅助功能" = "Trợ năng";
 "辅助功能权限" = "Quyền Trợ năng";
 "辅助功能权限可在系统媒体焦点被其他 App 占用时控制%@暂停、恢复和切换上一首或下一首" = "Quyền Trợ năng cho phép tạm dừng, tiếp tục và chuyển bài trước hoặc bài tiếp theo trong %@ khi một ứng dụng khác giữ tiêu điểm phương tiện của hệ thống";
 "辅助功能权限可提高%@播放进度的准确性，并显示随机、循环按钮" = "Quyền Trợ năng giúp vị trí phát của %@ chính xác hơn và hiện nút Xáo trộn, Lặp lại";

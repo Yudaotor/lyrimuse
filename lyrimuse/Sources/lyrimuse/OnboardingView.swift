@@ -139,7 +139,7 @@ struct OnboardingView: View {
         let automationGranted = automationTargets.filter { automation.status($0) == .authorized }.count
         let fdaTargets = fullDiskAccessTargets
         let fdaGranted = !fdaTargets.isEmpty && fullDiskAccess.grant(fdaTargets) == .granted
-        let axGranted = !accessibilityTargets.isEmpty && accessibility.trusted
+        let axGranted = !accessibilityTargets.isEmpty && accessibility.missing(accessibilityTargets).isEmpty
         return automationGranted + (fdaGranted ? 1 : 0) + (axGranted ? 1 : 0)
     }
 
@@ -462,7 +462,7 @@ struct OnboardingView: View {
         }
         let fdaTargets = fullDiskAccessTargets
         if !fdaTargets.isEmpty { seen[.fullDisk] = fullDiskAccess.grant(fdaTargets) == .granted ? .granted : .missing }
-        if !accessibilityTargets.isEmpty { seen[.accessibility] = accessibility.trusted ? .granted : .missing }
+        if !accessibilityTargets.isEmpty { seen[.accessibility] = accessibility.missing(accessibilityTargets).isEmpty ? .granted : .missing }
         return seen
     }
 
@@ -901,7 +901,7 @@ struct OnboardingView: View {
                 }
                 if !axTargets.isEmpty {
                     setupDivider
-                    accessibilityRow
+                    accessibilityRow(axTargets)
                 }
                 setupDivider
                 setupRow(icon: "power", tint: .secondary, title: L10n.t("开机时自动启动 Lyrimuse"), subtitle: nil) {
@@ -999,20 +999,21 @@ struct OnboardingView: View {
     /// 辅助功能那一行。没授权时行尾「请求权限」(弹过一次之后是「打开系统设置」),下面一句怎么补救;
     /// 授权后只剩状态。动作本体在 `AccessibilityPermission`。
     @ViewBuilder
-    private var accessibilityRow: some View {
-        setupRow(icon: accessibility.iconName, tint: accessibility.iconColor,
-                 title: L10n.t("辅助功能权限"), subtitle: accessibility.caption) {
-            if !accessibility.trusted {
+    private func accessibilityRow(_ targets: [PlaybackPlayer]) -> some View {
+        let missing = accessibility.missing(targets)
+        setupRow(icon: accessibility.iconName(targets), tint: accessibility.iconColor(targets),
+                 title: L10n.t("辅助功能权限"), subtitle: accessibility.caption(targets)) {
+            if !missing.isEmpty {
                 Button(accessibility.actionTitle) {
                     askedForPermissionOnThisPage = true
                     TelemetryFirstDay.shared.notePermissionAsked(.accessibility)
-                    accessibility.handleAction()
+                    accessibility.handleAction(.players(missing))
                 }
                 .controlSize(.small)
             }
         }
-        if !accessibility.trusted, accessibility.prompted || accessibility.everGranted {
-            Text(accessibility.steps)
+        if !missing.isEmpty, accessibility.prompted || accessibility.everGranted {
+            Text(accessibility.steps(.players(missing)))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1069,7 +1070,7 @@ struct OnboardingView: View {
                                     fullDiskAccess.playerNames(songCache)))
             }
         }
-        let pendingAccessibility = accessibility.trusted ? [] : axTargets
+        let pendingAccessibility = accessibility.missing(axTargets)
         let progressTargets = pendingAccessibility.filter { $0.accessibilityUse == .calibratesProgress }
         if !progressTargets.isEmpty {
             lines.append(L10n.formatNames(L10n.t("辅助功能权限可提高%@播放进度的准确性，并显示随机、循环按钮"),
@@ -1468,7 +1469,7 @@ struct OnboardingView: View {
             browserPaired: wantsBrowserYouTubeMusic
                 ? BrowserPairing.hasAnyPair(platformID: Self.youTubeMusicPlatformID) : nil,
             displayModeEnabled: !noDisplayModeEnabled,
-            accessibilityGranted: axTargets.isEmpty ? nil : accessibility.trusted))
+            accessibilityGranted: axTargets.isEmpty ? nil : accessibility.missing(axTargets).isEmpty))
     }
 
     private func readinessTitle(_ kind: OnboardingFlow.ReadinessKind) -> String {
@@ -1850,7 +1851,7 @@ struct OnboardingView: View {
         case .fullDiskAccess:
             return L10n.t("请开启此权限，以便直接使用本机已有的歌词，并预先准备下一首歌曲")
         case .accessibility:
-            let targets = accessibilityTargets
+            let targets = accessibility.missing(accessibilityTargets)
             let progress = targets.filter { $0.accessibilityUse == .calibratesProgress }
             let playMode = targets.filter { $0.accessibilityUse == .switchesPlayMode }
             let playback = targets.filter { $0.accessibilityUse == .controlsPlayback }

@@ -55,6 +55,7 @@ func runOpsDiagnosticsTests() {
     stallEvidenceChecks()
     playerReportingDiagnosticsChecks()
     permissionDiagnosticsChecks()
+    accessibilityAccessChecks()
     screenGeometryReportChecks()
     // ---- LogRedactor(诊断包脱敏) ----
     //

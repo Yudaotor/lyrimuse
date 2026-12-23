@@ -1739,17 +1739,18 @@ private func runPermissionGuideContracts() {
         expectEqual(memory.contains("\"\(key)\"") && portability.contains("\"\(key)\","), true,
                     "权限说明(契约): \(key) 是机器状态,导出配置时排除")
     }
-    expectEqual(ax.contains("trusted ? L10n.t(\"已授权\") : everGranted ? L10n.t(\"授权已失效\")")
-                && ax.contains("if prompted || everGranted {")
+    expectEqual(ax.contains("guard trusted else { return everGranted ? L10n.t(\"授权已失效\") : L10n.t(\"未获授权\") }")
+                && ax.contains("} else if prompted || everGranted {")
+                && ax.contains("if !prompted, !revoked { request(need) }")
                 && ax.contains("guard trusted, !everGranted else { return }"), true,
                 "权限说明(契约): 辅助功能授权过又没了 → 「授权已失效」、按钮直接开系统设置")
     expectEqual(fda.contains("case .denied: return everGranted ? L10n.t(\"授权已失效\")")
                 && fda.contains("guard !everGranted, let state, !state.readable.isEmpty else { return }"), true,
                 "权限说明(契约): 完全磁盘访问被拒且授权过 → 「授权已失效」;引擎读得到任意一家就记授权过")
-    expectEqual(ax.contains("Text(model.steps)") && fda.contains("Text(model.steps(players))")
+    expectEqual(ax.contains("Text(model.steps(need))") && fda.contains("Text(model.steps(players))")
                 && !ax.contains("showsReason") && !fda.contains("showsReason"), true,
                 "权限说明(契约): 设置页那段只讲怎么补,用途在「?」里不重复")
-    expectEqual(onboarding.contains("Text(accessibility.steps)")
+    expectEqual(onboarding.contains("Text(accessibility.steps(.players(missing)))")
                 && onboarding.contains("accessibility.prompted || accessibility.everGranted")
                 && onboarding.contains("Text(fullDiskAccess.steps(targets))")
                 && onboarding.contains("Text(fullDiskAccess.stillDeniedNote)")

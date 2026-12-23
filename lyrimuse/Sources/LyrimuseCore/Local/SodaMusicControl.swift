@@ -72,6 +72,7 @@ public enum SodaMusicControl {
     /// 会阻塞跨进程调用,别在主线程调;由 `PlaybackMenuControl.press` 转来,排在播放控制的命令队列里。
     public static func press(_ command: PlaybackMenuControl.Command) -> PlaybackMenuControl.Outcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
+        if AccessibilityAccess.refuses(bundleID: bundleID) { return .notTrusted }
         lock.lock()
         defer { lock.unlock() }
         return withTree(ready: { transportButtons($0) != nil }) { ax -> PlaybackMenuControl.Outcome in
