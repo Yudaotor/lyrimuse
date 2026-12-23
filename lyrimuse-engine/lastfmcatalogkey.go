@@ -56,6 +56,8 @@ var (
 	catalogNoiseExplicitRe = regexp.MustCompile(`^explicit(\s+version)?$`)
 )
 
+var catalogAmbientSoundsRe = regexp.MustCompile(`\bsounds\b`)
+
 // 客串署名前缀。 前缀后必须跟点或空格、且署名非空 —— 这道守卫挡的是
 // `(Feathers)` / `(Without You)` / `(Within Temptation)` 这类只是巧合同头的词组。
 var catalogCreditPrefixes = []string{"featuring", "feat", "ft", "with"}
@@ -130,6 +132,10 @@ func isCatalogNoiseSubtitle(sub string) bool {
 		if prefix == "with" && catalogNonCreditHeadWords[strings.TrimFunc(strings.Fields(credit)[0], func(r rune) bool {
 			return !unicode.IsLetter(r) && !unicode.IsNumber(r) && !unicode.IsMark(r)
 		})] {
+			continue
+		}
+		// 混进环境声的另一份音频:「(with Ocean Sounds)」。
+		if prefix == "with" && catalogAmbientSoundsRe.MatchString(credit) {
 			continue
 		}
 		return true

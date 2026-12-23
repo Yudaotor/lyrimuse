@@ -2099,7 +2099,18 @@ func runLastfmTests() {
                     "影视出处: 猜枚举也查不带出处的写法")
         expectEqual(PlayCountVariants.siblings(artist: "K", title: "Main Theme (From \"Jaws\")").map(\.title), [],
                     "影视出处: 主题曲不去查光秃秃的 Main Theme")
-        expectEqual(strip("Automatic [feat. X]"), "automatic [feat. x]", "影视出处: 方括号里别的标记照旧不剥")
+
+        // 方括号里的客串署名跟圆括号一样剥;再版、分级标记在方括号里不剥。
+        let credited = sample["bracket_credit_stripped"] as? [[String]] ?? [], bracketKept = sample["bracket_kept"] as? [String] ?? []
+        expectEqual(credited.count > 5 && bracketKept.count > 5, true, "方括号客串: 读到了共用样例")
+        expectEqual(credited.filter { strip($0[0]) != PlayCountFold.normalized($0[1]) }.map { $0[0] }, [], "方括号客串: 这些剥掉")
+        expectEqual(credited.filter {
+            PlayCountFold.familyKey(artist: "甲", title: $0[0]) != PlayCountFold.familyKey(artist: "甲", title: $0[1])
+        }.map { $0[0] }, [], "方括号客串: 剥掉后跟不带署名的同一族")
+        expectEqual((bracketKept + ["Automatic [Explicit]", "Automatic [Remastered 2014]", "Automatic [Bonus Track]"])
+            .filter { strip($0) != PlayCountFold.normalized($0) }, [], "方括号客串: 这些留着")
+        expectEqual(PlayCountVariants.siblings(artist: "K", title: "Automatic [feat. X]").map(\.title), ["Automatic"],
+                    "方括号客串: 猜枚举也查不带署名的写法")
     }
 
     // MARK: - OnThisDayPlanner / ListeningMilestones(那年今日计划 + 收听足迹)

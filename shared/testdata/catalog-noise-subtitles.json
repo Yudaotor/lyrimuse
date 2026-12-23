@@ -44,8 +44,32 @@
   "with strings",
   "with The Weeknd",
   "with 弦樂",
+  "with Ocean Sounds",
+  "with Rainforest Sounds / from \"Wicked\"",
   "Simple and Clean",
   ""
+ ],
+ "bracket_credit_stripped": [
+  ["Automatic [feat. X]", "Automatic"],
+  ["Automatic [Feat. X & Y]", "Automatic"],
+  ["Automatic [ft. X]", "Automatic"],
+  ["Automatic [featuring X]", "Automatic"],
+  ["Automatic [with X]", "Automatic"],
+  ["南音【feat. X】", "南音"],
+  ["One Name (From \"Jailer 2\") [feat. X]", "One Name"],
+  ["First Love (Remastered 2014) [feat. X]", "First Love"],
+  ["Automatic (Live) [feat. X]", "Automatic (Live)"],
+  ["Automatic [Live] [feat. X]", "Automatic [Live]"]
+ ],
+ "bracket_kept": [
+  "Automatic [feat.]",
+  "Automatic [Feathers]",
+  "Automatic [with strings]",
+  "Automatic [with Ocean Sounds]",
+  "Automatic [With or Without You]",
+  "Automatic [Live]",
+  "Automatic [Remix feat. X]",
+  "[feat. X]"
  ],
  "film_tail_stripped": [
   ["Danger Zone (From \"Top Gun\" Original Soundtrack)", "Danger Zone"],

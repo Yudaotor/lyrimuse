@@ -21,9 +21,12 @@ func TestCatalogNoiseSubtitlesMatchSharedSamples(t *testing.T) {
 		NotNoise []string    `json:"not_noise"`
 		Stripped [][2]string `json:"film_tail_stripped"`
 		Kept     []string    `json:"film_tail_kept"`
+
+		BracketCredits [][2]string `json:"bracket_credit_stripped"`
+		BracketKept    []string    `json:"bracket_kept"`
 	}
 	if err := json.Unmarshal(raw, &s); err != nil || len(s.Noise) < 10 || len(s.NotNoise) < 10 ||
-		len(s.Stripped) < 10 || len(s.Kept) < 10 {
+		len(s.Stripped) < 10 || len(s.Kept) < 10 || len(s.BracketCredits) < 5 || len(s.BracketKept) < 5 {
 		t.Fatalf("读不出共用样例: %v", err)
 	}
 	for _, sub := range s.Noise {
@@ -36,9 +39,14 @@ func TestCatalogNoiseSubtitlesMatchSharedSamples(t *testing.T) {
 			t.Errorf("%q 不是噪音,该留着", sub)
 		}
 	}
-	for _, c := range s.Stripped {
+	for _, c := range append(s.BracketCredits, s.Stripped...) {
 		if got := songStripTitleNoise(c[0]); got != c[1] {
 			t.Errorf("songStripTitleNoise(%q) = %q,该是 %q", c[0], got, c[1])
+		}
+	}
+	for _, title := range s.BracketKept {
+		if got := songStripTitleNoise(title); got != title {
+			t.Errorf("songStripTitleNoise(%q) = %q,方括号里不是客串署名的该留着", title, got)
 		}
 	}
 	for _, title := range s.Kept {

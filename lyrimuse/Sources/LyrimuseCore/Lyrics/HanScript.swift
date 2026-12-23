@@ -86,7 +86,7 @@ public enum PlayCountVariants {
         }
         // 目录学噪音副题(remaster/feat 家族):不论是否含汉字都补一个「去副题」候选(`Automatic (Remastered 2014)` 和
         // `Automatic` 是两本账)。真版本((Live)/(Remix))不在此列,见 strippableSubtitle。
-        if let (base, sub) = subtitleSplit(title) ?? bracketFilmSourceSplit(title), strippableSubtitle(base: base, sub: sub) {
+        if let (base, sub) = subtitleSplit(title) ?? bracketNoiseSplit(title), strippableSubtitle(base: base, sub: sub) {
             add(artist, base)
         }
         if let (base, sub) = subtitleSplit(title), containsHan(title) {
@@ -142,6 +142,13 @@ public enum PlayCountVariants {
         ] where normalized.range(of: pattern, options: .regularExpression) != nil {
             return true
         }
+        return isCreditSubtitle(normalized)
+    }
+
+    /// 客串署名副题:`feat. X` / `ft. X` / `featuring X` / `with X`。
+    static func isCreditSubtitle(_ sub: String) -> Bool {
+        let normalized = sub.precomposedStringWithCompatibilityMapping
+            .lowercased().trimmingCharacters(in: .whitespaces)
         // 客串署名家族:前缀 + (点或空格) + 非空署名。"feathers"、"without you"、"withdrawal" 这类只是巧合同头的词靠「必须跟
         // 点/空格」挡住,这道守卫别动;空署名("(feat.)")不算,不折。
         for prefix in ["featuring", "feat", "ft", "with"] where normalized.hasPrefix(prefix) {
@@ -156,6 +163,10 @@ public enum PlayCountVariants {
                let head = credit.split(whereSeparator: { $0.isWhitespace }).first,
                nonCreditHeadWords.contains(
                    String(head).trimmingCharacters(in: CharacterSet.alphanumerics.inverted)) {
+                continue
+            }
+            // 混进环境声的另一份音频:`(with Ocean Sounds)`。
+            if prefix == "with", credit.range(of: "(?<![a-z0-9_])sounds(?![a-z0-9_])", options: .regularExpression) != nil {
                 continue
             }
             return true
@@ -210,10 +221,11 @@ public enum PlayCountVariants {
         isCatalogNoiseSubtitle(sub) || (isFilmSourceSubtitle(sub) && !isGenericCueTitle(base))
     }
 
-    /// 方括号里的影视出处:歌名已经有一对圆括号时平台把它写成 `Lily Was Here (feat. Candy Dulfer) [From "Lily Was Here"]`。
-    /// 方括号里别的标记(`[Explicit]`、`[feat. X]`)照旧不剥。
-    static func bracketFilmSourceSplit(_ title: String) -> (base: String, sub: String)? {
-        bracketSuffixSplit(title).flatMap { isFilmSourceSubtitle($0.sub) ? $0 : nil }
+    /// 方括号里跟圆括号一样剥的两类:客串署名、影视出处。歌名已经有一对圆括号时平台把后面那段写成方括号
+    /// (`One Name (From "Jailer 2") [feat. X]`、`Lily Was Here (feat. Candy Dulfer) [From "Lily Was Here"]`)。
+    /// 再版、分级标记(`[Remastered 2014]`、`[Explicit]`)在方括号里不剥。见 12 章决策 216。
+    static func bracketNoiseSplit(_ title: String) -> (base: String, sub: String)? {
+        bracketSuffixSplit(title).flatMap { isCreditSubtitle($0.sub) || isFilmSourceSubtitle($0.sub) ? $0 : nil }
     }
 
     /// `(with …)` 后面跟的**不是人**的头词。两类:
@@ -272,8 +284,7 @@ public enum PlayCountVariants {
     ]
 
     /// 方括号尾缀:`南音 [Live 08]` → ("南音", "Live 08")。
-    /// **只给分隔符归一用**,刻意不接进 stripCatalogNoise —— 「方括号里的目录学噪音要不要剥」
-    /// 是另一个还没拍板的口径(的 E 项),混进来会顺手改掉它。
+    /// 整段切出来给分隔符归一用;剥目录学噪音走 bracketNoiseSplit,那边只认其中两类。
     package static func bracketSuffixSplit(_ title: String) -> (base: String, sub: String)? {
         let t = title.trimmingCharacters(in: .whitespaces)
         guard let last = t.last, last == "]" || last == "】" else { return nil }
@@ -346,7 +357,7 @@ public enum PlayCountFold {
     /// `familyKey`/`canonicalArtist`/歌名别名表的改动不算在内,不用 +1:这个版本号只管 `key()`/`foldTitle()` 落进
     /// `titleForms` 索引的键要不要重折;`familyKey` 是派生索引 `primaryCreditFamilies` 的键,`loadTitleForms` 两条分支
     /// (版本相等/不等)都无条件调用 `rebuildPrimaryCreditFamilies`,每次启动都用当前 `familyKey` 重新分组。
-    public static let foldVersion = 10
+    public static let foldVersion = 11
 
     /// key 的 memo:单次 key 要走 2 次 NFKC + 2 次 ICU 繁简
     /// transform(各自新建 CFMutableString),几十 µs 量级;而每次刷新最近记录都对同一批
@@ -661,7 +672,7 @@ public enum PlayCountFold {
         // 括号副题与破折号尾缀**交替**循环 —— 单独跑两遍的话
         // `X - 2012 Remaster (feat. Y)` 只掉一层。
         while true {
-            if let (base, sub) = PlayCountVariants.subtitleSplit(t) ?? PlayCountVariants.bracketFilmSourceSplit(t),
+            if let (base, sub) = PlayCountVariants.subtitleSplit(t) ?? PlayCountVariants.bracketNoiseSplit(t),
                PlayCountVariants.strippableSubtitle(base: base, sub: sub) {
                 t = trimTrailingJoiners(base); continue
             }
