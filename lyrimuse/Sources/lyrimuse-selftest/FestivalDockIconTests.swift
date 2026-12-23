@@ -230,11 +230,10 @@ func runFestivalDockIconTests() {
                             && abs(layout.side - drawn) < 1e-9 && abs(layout.origin * 2 + layout.side - Double(layout.canvas)) < 1e-9, true,
                         "灵动岛节日图标: \(side) 像素的一格,位图四边各多整数个像素、装得下整张、居中")
         }
-        // 灵动岛顶行里那一格的边长照 `NotchMetrics.earAppIconSide`:配件最高的一点离灵动岛上沿至少半个点,不碰边。
+        // 灵动岛顶行里那一格的边长照 `NotchMetrics.earAppIconSide`:配件最高的一点离灵动岛上沿至少半个点(顶行高过 40pt 时四分之一点),不碰边。
         let chrome = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/UI/NotchChromeSource.swift"), encoding: .utf8)) ?? ""
-        expectEqual(sourceHas(chrome, "min(contentTopInset - 4, earArtworkSide(contentTopInset: contentTopInset) + 4)")
-                        && sourceHas(chrome, "func earArtworkSide(contentTopInset: CGFloat) -> CGFloat { max(16, contentTopInset - 10) }"), true,
-                    "灵动岛节日图标: 下面按的是真的那套边长算法,改了要同步改这里")
+        expectEqual(sourceHas(chrome, "NotchEarMetrics.appIconSide(contentTopInset: contentTopInset)"), true,
+                    "灵动岛节日图标: 下面按的是真的那套边长算法")
         var tight: [String] = []
         for festival in Festival.allCases {
             let url = resources.appendingPathComponent(Icon.resourceName(for: festival) + ".png")
@@ -243,16 +242,17 @@ func runFestivalDockIconTests() {
                 tight.append("\(festival) 量不到")
                 continue
             }
-            for inset in stride(from: 24.0, through: 40, by: 1) {
+            for inset in stride(from: 24.0, through: 44, by: 1) {
                 for scale in [1.0, 2.0] {
-                    let side = min(inset - 4, max(16, inset - 10) + 4)
+                    let side = Double(NotchEarMetrics.appIconSide(contentTopInset: CGFloat(inset)))
                     let layout = Icon.rasterLayout(pixelSide: Int((side * scale).rounded()), festival: festival)
                     let gap = inset / 2 - (Double(layout.canvas) / 2 - layout.origin - Double(layout.drop) - top * layout.side) / scale
-                    if gap < 0.5 { tight.append("\(festival) \(inset)pt \(scale)x 只剩 \(gap)pt") }
+                    // 高过 40pt 的大刘海上图标更大,留白按 2x 屏半个像素要求。
+                    if gap < (inset > 40 ? 0.25 : 0.5) { tight.append("\(festival) \(inset)pt \(scale)x 只剩 \(gap)pt") }
                 }
             }
         }
-        expectEqual(tight, [], "灵动岛节日图标: 顶行 24～40pt 高、1x 和 2x,帽子都不碰上沿")
+        expectEqual(tight, [], "灵动岛节日图标: 顶行 24～44pt 高、1x 和 2x,帽子都不碰上沿")
     }
 
     do {

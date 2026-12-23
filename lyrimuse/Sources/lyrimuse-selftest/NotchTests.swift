@@ -910,7 +910,7 @@ func runNotchTests() {
                     && sourceHas(controller, "NotchEarEqualizer.allowance(draws: drawn, barsWidth: EqualizerBars.width, spacing: module.equalizerSpacing)")
                     && sourceHas(controller, "case .title, .artist, .album, .lyrics, .currentLine, .nextLine: floor = textEarWidth")
                     && sourceHas(controller, "\"leftEarSlotWidth\": steadyEarSlotWidth(.left), \"rightEarSlotWidth\": steadyEarSlotWidth(.right),")
-                    && sourceHas(app("UI/NotchChromeSource.swift"), "static let earNotchInset: CGFloat = 6")
+                    && sourceHas(app("UI/NotchChromeSource.swift"), "static let earNotchInset: CGFloat = NotchEarMetrics.innerInset") && NotchEarMetrics.innerInset == 6
                     && sourceHas(app("UI/NotchChromeSource.swift"), "static let earWaveSpacing: CGFloat = 5")
                     && sourceHas(topRowView, "-> Bool {\n module.drawsEqualizer(showsEqualizer: controller.showsEqualizer, equalizerEar: controller.equalizerEar, side: side)\n }")
                     && sourceHas(stage, "guard module.drawsEqualizer(showsEqualizer: settings.notchShowsEqualizer, equalizerEar: settings.notchEqualizerEar,\n side: side == .left ? .left : .right) else { return module.displayName }"), true,
@@ -2935,7 +2935,7 @@ func runNotchTests() {
            let earEnd = view.range(of: "private var showsAdSkipHint") {
             let ear = String(view[earStart.lowerBound ..< earEnd.lowerBound])
             let glyphs = sourceBody("struct NotchEarAdIconGlyphs: View {", in: view)
-            expectEqual(sourceHas(ear, "NotchEarAdIconGlyphs(side: NotchMetrics.earAdIconSize(contentTopInset: controller.contentTopInset), hint: hint)")
+            expectEqual(sourceHas(ear, "NotchEarAdIconGlyphs(side: controller.adEarIconSize(hint: hint), hint: hint)")
                         && glyphs.contains("megaphone.fill"), true, "广告态契约: 左耳那枚喇叭还在(提示是加在它旁边,不是顶掉它)")
             expectEqual(glyphs.contains("forward.end.fill"), true,
                         "广告态契约: 提示用的是跟「跳过广告」键同一枚 forward.end.fill(同一件事不画两种)")

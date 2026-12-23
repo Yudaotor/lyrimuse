@@ -26,7 +26,7 @@ enum NotchCardStyle: String, Codable, Hashable, CaseIterable {
 /// NotchLyricsView.swift(跟卡片本身的 UI 强相关),这里只负责持久化用的 rawValue。
 ///
 /// **只管稳态/展开那一套耳朵,管不到收起态**(没在播放且没 hover 时的 iPhone 灵动岛式
-/// 极简形态:左封面、右音浪)。收起态单侧耳宽是 `NotchMetrics.collapsedEarWidth` = 34pt,
+/// 极简形态:左封面、右音浪)。收起态单侧耳宽是 `NotchMetrics.collapsedEarWidth`(约 34pt),
 /// 11.5pt 字号下连两个汉字都装不下,不单独给它配一套。
 ///
 /// **音浪(EqualizerBars)不在这个列表里**,它恒定钉在右耳外缘 —— 它是播放指示灯不是内容,

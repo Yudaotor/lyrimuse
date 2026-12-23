@@ -6,6 +6,7 @@ import LyrimuseCore
 /// 灵动岛左右耳宽度:两只耳朵恒等宽(05 章决策 171,取代决策 160 的「两耳等宽」开关)。偏移 0 时的卡片几何跟原公式逐数值
 /// 一致的守卫;Core 里仍留着的偏心几何(卡片布局、命中、进度线、出场)各自算得对;开关、左右耳各自的宽度和它们的入口都已删掉。
 func runNotchEarWidthTests() {
+    checkNotchSizes()
     let metrics = NotchCardLayout.Metrics(cardPadding: 10, contentInset: 16, collapsedEarWidth: 34, milestonePanelHeight: 76,
                                           trackDropHeight: 26, progressLineStrip: 4)
     func layout(notch: CGFloat = 179, steady: CGFloat, expanded: CGFloat, offset: CGFloat = 0,
@@ -236,4 +237,127 @@ func runNotchEarWidthTests() {
                 && sourceHas(design, ".fixedSize(horizontal: !truncatesTitle, vertical: true)")
                 && sourceHas(design, "height: compact ? 28 : 32,\ntruncatesTitle: truncatesTitle"),
                 true, "屏幕浮层(契约): 「显示在」标题先排满一行,屏幕名放不下时下拉里截断")
+}
+
+/// 各种刘海尺寸(遥测里出现过的,含 220×38、252×44 两种大刘海)上顶行放得下、不伸出卡片、不压进刘海。见 05 章决策 213。
+private func checkNotchSizes() {
+    print("\n== 灵动岛:各种刘海尺寸的顶行布局 ==")
+    let sizes: [(w: CGFloat, h: CGFloat)] = [(179, 32), (185, 32), (208, 38), (220, 38), (252, 44)]
+    let padding: CGFloat = 10, wave: CGFloat = 16 + 5
+    func layout(_ size: (w: CGFloat, h: CGFloat), steady: CGFloat, expanded: CGFloat = 482, collapsed: Bool = false,
+                isExpanded: Bool = false, topRowLyrics: CGFloat = 0) -> NotchCardLayout {
+        NotchCardLayout(
+            metrics: .init(cardPadding: padding, contentInset: 16, collapsedEarWidth: NotchEarMetrics.collapsedEarWidth(contentTopInset: size.h),
+                           milestonePanelHeight: 76, trackDropHeight: 26, progressLineStrip: 4),
+            isCollapsed: collapsed, isExpanded: isExpanded, notchWidth: size.w, contentTopInset: size.h,
+            steadyCardWidth: steady, expandedCardWidth: max(steady, expanded), lyricRowHeight: 39, expandedLyricListHeight: 0,
+            hasTrack: true, isAdBreak: false, hasMilestone: false, hasTrackDrop: false, transientBannerActive: false,
+            showsProgressLine: true, progressLineStyle: .ears, showsLyrics: topRowLyrics == 0, trackHasLyricPreview: true,
+            trackHasScrubber: true, expandedShowsNextLine: true, expandedShowsControls: true, trackInfoShowsArtwork: false,
+            trackInfoShowsTitle: false, trackInfoShowsArtist: false, trackInfoShowsAlbum: false, expandedShowsQuickActions: false,
+            topRowLyricsWidth: topRowLyrics)
+    }
+    /// 左耳里宽 `content` 的内容画到哪(卡片左沿为 0,刘海左沿为 `padding + ear`):比耳朵宽时往两边各溢出一半,同 SwiftUI 定宽框。
+    func span(_ content: CGFloat, ear: CGFloat) -> (left: CGFloat, right: CGFloat) {
+        let left = padding - max(0, content + NotchEarMetrics.innerInset - ear) / 2
+        return (left, left + content)
+    }
+    func fits(_ content: CGFloat, ear: CGFloat, h: CGFloat) -> Bool {
+        let s = span(content, ear: ear)
+        return s.left >= NotchOutline.shoulderRadius(notchHeight: h) && s.right <= padding + ear
+    }
+    func name(_ size: (w: CGFloat, h: CGFloat)) -> String { "\(Int(size.w))×\(Int(size.h))" }
+
+    // 常见尺寸的取值不许变;44 高的收起耳朵跟着 34pt 的封面加宽。
+    expectEqual(sizes.map { NotchEarMetrics.collapsedEarWidth(contentTopInset: $0.h) }, [34, 34, 34, 34, 40], "刘海尺寸: 收起耳宽,38 高及以下 34,44 高 40")
+    expectEqual(stride(from: CGFloat(22), through: 38, by: 0.5).allSatisfy { NotchEarMetrics.collapsedEarWidth(contentTopInset: $0) == 34 }, true,
+                "刘海尺寸: 顶行 38pt 及以下收起耳宽一律 34")
+    expectEqual(sizes.map { NotchEarMetrics.artworkSide(contentTopInset: $0.h) }, [22, 22, 28, 28, 34], "刘海尺寸: 封面边长")
+    expectEqual(sizes.map { NotchEarMetrics.appIconSide(contentTopInset: $0.h) }, [26, 26, 32, 32, 38], "刘海尺寸: App 图标边长")
+
+    // 稳态宽 = 刘海 + 两只耳朵 + 内边距(默认:左封面、右音浪),收起宽不超过它,收起的封面整张在耳朵里、留够内边距。
+    let defaults = sizes.map { size -> (steady: CGFloat, collapsed: NotchCardLayout) in
+        let ear = max(NotchEarMetrics.artworkSide(contentTopInset: size.h), wave) + NotchEarMetrics.innerInset
+        let steady = max(252, size.w + 2 * ear + 2 * padding)
+        return (steady, layout(size, steady: steady, collapsed: true))
+    }
+    expectEqual(defaults.map(\.steady), [255, 261, 296, 308, 352], "刘海尺寸: 默认配置的稳态宽")
+    expectEqual(defaults.map(\.collapsed.cardWidth), [255, 261, 296, 308, 352], "刘海尺寸: 默认配置的收起宽")
+    expectEqual(sizes.map { layout($0, steady: 480, collapsed: true).cardWidth }, [267, 273, 296, 308, 352],
+                "刘海尺寸: 稳态调宽时的收起宽 = 刘海 + 两只收起耳朵 + 内边距")
+    expectEqual(sizes.filter { size in
+        let l = layout(size, steady: 480, collapsed: true)
+        return span(NotchEarMetrics.artworkSide(contentTopInset: size.h), ear: l.earWidth(cardWidth: l.cardWidth)).left < padding
+    }.map(name), [], "刘海尺寸: 收起的封面装得进耳朵,左边留够内边距")
+
+    // 宽度下限只按音浪留(文字 / 不显示)时耳朵 27pt:收起的封面、没有曲目时的 App 图标、广告喇叭都不许伸出卡片或压进刘海。
+    let narrow: CGFloat = wave + NotchEarMetrics.innerInset
+    func fitted(_ side: CGFloat, _ perSide: CGFloat = 1, ear: CGFloat, h: CGFloat) -> CGFloat {
+        NotchEarMetrics.fittedSide(side, widthPerSide: perSide, earWidth: ear, cardPadding: padding, contentTopInset: h)
+    }
+    expectEqual(sizes.map { fitted(NotchEarMetrics.appIconSide(contentTopInset: $0.h), ear: narrow, h: $0.h) }, [26, 26, 32, 32, 30],
+                "刘海尺寸: 耳朵 27pt 时 App 图标,38 高及以下不收,44 高收到 30")
+    expectEqual(sizes.map { fitted(NotchEarMetrics.artworkSide(contentTopInset: $0.h), ear: narrow, h: $0.h) }, [22, 22, 28, 28, 30],
+                "刘海尺寸: 耳朵 27pt 时收起的封面,44 高收到 30")
+    expectEqual(sizes.map { fitted(NotchEarMetrics.appIconSide(contentTopInset: $0.h), ear: 40, h: $0.h) }, [26, 26, 32, 32, 38],
+                "刘海尺寸: 耳朵放得下时 App 图标不收")
+    var clipped: [String] = []
+    for h in stride(from: CGFloat(38.5), through: 48, by: 0.5) {
+        for ear in stride(from: narrow, through: 80, by: 0.5) {
+            for (what, side, perSide) in [("封面", NotchEarMetrics.artworkSide(contentTopInset: h), 1), ("图标", NotchEarMetrics.appIconSide(contentTopInset: h), 1),
+                                          ("喇叭", NotchEarMetrics.adIconSize(contentTopInset: h), 1.5), ("喇叭加提示", NotchEarMetrics.adIconSize(contentTopInset: h), 2.7)]
+                as [(String, CGFloat, CGFloat)] where !fits(fitted(side, perSide, ear: ear, h: h) * perSide, ear: ear, h: h) {
+                clipped.append("\(what) 高 \(h) 耳宽 \(ear)")
+            }
+        }
+    }
+    expectEqual(clipped.prefix(3).map { $0 }, [], "刘海尺寸: 高过 38pt 的刘海,图标类内容不伸出卡片、不压进刘海")
+
+    // 各模块顶在宽度下限时放得下;卡片总宽固定时刘海越宽耳朵越窄;展开默认宽 482 时最宽的「播放控制」照样放得下。
+    for size in sizes {
+        let modules: [CGFloat] = [48, 39, 39 + wave, NotchEarMetrics.artworkSide(contentTopInset: size.h) + wave, NotchEarMetrics.appIconSide(contentTopInset: size.h) + wave, 36]
+        let tight = modules.filter { content in
+            let steady = size.w + 2 * (content + NotchEarMetrics.innerInset) + 2 * padding
+            return layout(size, steady: steady).earWidth(cardWidth: steady) - NotchEarMetrics.innerInset < content
+                || NotchWidthBounds.usableRange(earFloor: Double(steady)).upperBound != 800
+        }
+        expectEqual(tight, [], "刘海尺寸 \(name(size)): 各模块顶在宽度下限时放得下")
+    }
+    expectEqual(sizes.map { layout($0, steady: 480).earWidth(cardWidth: 480) }, [140.5, 137.5, 126, 120, 104],
+                "刘海尺寸: 稳态宽 480 时一只耳朵的宽(刘海越宽越窄)")
+    expectEqual(sizes.map { size in
+        let l = layout(size, steady: 255, isExpanded: true)
+        return l.earWidth(cardWidth: l.cardWidth)
+    }, [135.5, 132.5, 121, 115, 99], "刘海尺寸: 展开 482 时一只耳朵的宽,都放得下播放控制 48 + 6")
+
+    // 「中间」:最窄也给歌词 60pt,左右各 30;两耳、刘海、歌词加起来正好铺满。
+    for size in sizes {
+        let ear = NotchTopRowLyrics.earWidth(leftContent: NotchEarMetrics.artworkSide(contentTopInset: size.h), rightContent: 16)
+        let fit = NotchTopRowLyrics.fit(steadyWidth: 252, earWidth: ear, cardPadding: padding, notchWidth: size.w)
+        let l = layout(size, steady: fit.cardWidth, topRowLyrics: fit.lyricWidth)
+        expectEqual([fit.lyricWidth, l.earWidth(cardWidth: fit.cardWidth), l.cardHeight], [60, ear, size.h],
+                    "刘海尺寸 \(name(size)): 歌词在中间,最窄时左右各 30pt、耳朵放得下封面、卡片不加高")
+    }
+
+    // 耳朵进度线:关着歌词行停在刘海左沿,底角不压进刘海。
+    for size in sizes {
+        let width = layout(size, steady: size.w + 2 * narrow + 2 * padding).cardWidth
+        let path = NotchEarProgressPath(width: width, height: size.h, notchWidth: size.w, notchHeight: size.h,
+                                        shoulder: NotchOutline.shoulderRadius(notchHeight: size.h),
+                                        cardCornerRadius: NotchOutline.proportionalRadius(height: size.h), inset: 1)
+        expectEqual([path.endX, path.x + path.cornerRadius < path.endX ? 1 : 0], [narrow + padding, 1],
+                    "刘海尺寸 \(name(size)): 耳朵进度线停在刘海左沿")
+    }
+
+    let ui = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lyrimuse/UI")
+    let chrome = (try? String(contentsOf: ui.appendingPathComponent("NotchChromeSource.swift"), encoding: .utf8)) ?? ""
+    let topRow = (try? String(contentsOf: ui.appendingPathComponent("NotchLyricsView+TopRow.swift"), encoding: .utf8)) ?? ""
+    let expandedView = (try? String(contentsOf: ui.appendingPathComponent("NotchLyricsView+Expanded.swift"), encoding: .utf8)) ?? ""
+    expectEqual([sourceHas(chrome, "collapsedEarWidth: collapsedEarWidth(contentTopInset: contentTopInset)"),
+                 sourceHas(chrome, "metrics: NotchMetrics.cardLayout(contentTopInset: contentTopInset)"),
+                 sourceHas(chrome, "NotchEarMetrics.fittedSide(side, earWidth: cardLayout.steadySpan.left - padding, cardPadding: padding,"),
+                 sourceHas(topRow, "let side = controller.earArtworkSide"), sourceHas(topRow, "let side = controller.idleEarIconSide"),
+                 sourceHas(expandedView, "side: controller.idleEarIconSide,"),
+                 sourceHas(topRow, "static let widthPerSide: CGFloat = 1.5") && sourceHas(topRow, "static let hintWidthPerSide: CGFloat = 2.7")],
+                Array(repeating: true, count: 7), "刘海尺寸(契约): 收起耳宽随顶行高度走,封面、空闲图标、喇叭按耳朵收过再画")
 }

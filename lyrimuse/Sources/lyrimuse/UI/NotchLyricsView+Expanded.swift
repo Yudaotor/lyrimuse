@@ -513,10 +513,10 @@ extension NotchLyricsView {
 
     /// 没有曲目时左耳那一格(决策 #37):平时是 `idleAppIcon`;有「发现新播放器」的信任提议挂着时换成那个播放器的图标 + 右上角
     /// 一粒小圆点,收起态下这是提示存在的唯一线索(被动的那一半;主动的那一半是卡片自己撑开一次,见 NotchUnknownPlayerPrompt)。
-    /// 切换与订阅都在宿主子视图里,这里只把尺寸账(同 idleAppIcon:`earAppIconSide` × 显示倍率)交下去。
+    /// 切换与订阅都在宿主子视图里,这里只把尺寸账(同 idleAppIcon:`idleEarIconSide` × 显示倍率)交下去。
     func idleEarIcon(alignment: Alignment) -> some View {
         NotchIdleEarIconHost(prompt: prompt,
-                             side: NotchMetrics.earAppIconSide(contentTopInset: controller.contentTopInset),
+                             side: controller.idleEarIconSide,
                              scale: max(1, displayScale), alignment: alignment) {
             idleAppIcon(alignment: alignment)
         }

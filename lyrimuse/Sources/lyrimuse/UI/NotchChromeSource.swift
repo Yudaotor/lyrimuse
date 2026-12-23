@@ -25,10 +25,11 @@ enum NotchMetrics {
     /// 进度线:关着歌词行时卡片为它多长的高度(线在这一截的底部,见 `NotchProgressLine`)。
     static let progressLineStrip: CGFloat = 4
 
-    // 收起态(没在播放)单侧耳宽:左耳只放音浪(约 14pt 宽)、右耳只放一枚小封面
-    // (iPhone 灵动岛式极简形态,歌名/播放键都收进 hover 展开卡),
-    // 34 = 内容 + 两侧呼吸空间。用在 NotchWindowRoot.cardWidth 的收起分支。
-    static let collapsedEarWidth: CGFloat = 34
+    /// 收起态(没在播放)单侧耳宽(`NotchEarMetrics.collapsedEarWidth`):左耳一枚小封面、右耳音浪(iPhone 灵动岛式极简形态,
+    /// 歌名 / 播放键都收进 hover 展开卡)。
+    static func collapsedEarWidth(contentTopInset: CGFloat) -> CGFloat {
+        NotchEarMetrics.collapsedEarWidth(contentTopInset: contentTopInset)
+    }
     // 以下同样是被泛型限制赶出来的固定尺寸(理由见类型注释)。
     // minWordDurationMs/wordEdgeSoftenBand 已随 wordGradient 收编进 WordKaraokeGradient
     // ——别在这里再留一份"看着在生效"的死常量,将来改 KaraokeFill 会静默失真。
@@ -45,7 +46,7 @@ enum NotchMetrics {
     /// 顶行的排布是「左耳 + 刘海宽的空当 + 右耳」严丝合缝地铺满,于是右耳的左边界正好压在物理刘海的右沿上:装不下的歌手名
     /// (跑马灯,从左起)第一个字就贴着刘海黑边;左耳同理,长歌名会一直顶到刘海左沿。这 6pt 只吃进耳朵内部,不改耳宽、不动外缘的
     /// 音浪/卡片边距,代价是跑马灯可用宽度少 6pt(更容易触发滚动,而滚动本来就是长名字的正解)。
-    static let earNotchInset: CGFloat = 6
+    static let earNotchInset: CGFloat = NotchEarMetrics.innerInset
     /// 卡片左右两侧的内边距(`topRow` 末尾那句 `.padding(.horizontal:)`)。
     ///
     /// 这是单侧值。三处按它算:那两句 padding、耳宽公式 `(卡片宽 − 刘海宽 − 2×它) / 2`、以及宽度下限
@@ -57,10 +58,13 @@ enum NotchMetrics {
     /// 下方歌词行(连同盖在它上面的瞬态横幅)的左右内边距:稳态那份跟顶行两耳外沿对齐(`cardHorizontalPadding`),展开那份跟
     /// 展开态那一列内容对齐(`expandedContentInset`)。两份各读各的。见 05 章决策 177。
     static func lyricRowInset(expanded: Bool) -> CGFloat { expanded ? expandedContentInset : cardHorizontalPadding }
-    /// 交给 Core `NotchCardLayout` 算卡片宽高的那几项固定尺寸。
-    static let cardLayout = NotchCardLayout.Metrics(
-        cardPadding: cardHorizontalPadding, contentInset: expandedContentInset, collapsedEarWidth: collapsedEarWidth,
-        milestonePanelHeight: milestonePanelHeight, trackDropHeight: trackDropHeight, progressLineStrip: progressLineStrip)
+    /// 交给 Core `NotchCardLayout` 算卡片宽高的那几项尺寸;收起耳宽随顶行高度走,其余固定。
+    static func cardLayout(contentTopInset: CGFloat) -> NotchCardLayout.Metrics {
+        NotchCardLayout.Metrics(
+            cardPadding: cardHorizontalPadding, contentInset: expandedContentInset,
+            collapsedEarWidth: collapsedEarWidth(contentTopInset: contentTopInset),
+            milestonePanelHeight: milestonePanelHeight, trackDropHeight: trackDropHeight, progressLineStrip: progressLineStrip)
+    }
     /// 耳朵里「可配模块」与外缘那簇音浪之间的间距(音浪贴哪只耳朵可配,两只耳朵都用得到)。同样要进宽度下限的账(见 `minEarWidth`)。
     static let earWaveSpacing: CGFloat = 5
     /// 耳朵里的歌词(歌词 / 当前句 / 下一句)跟音浪之间的间距,同「中间」那一句跟耳朵模块之间的空。哪个模块用哪个间距读
@@ -72,20 +76,22 @@ enum NotchMetrics {
     /// 下限要是按一个"够宽的估计值"给,选了封面的耳朵就会白占几个 pt —— 而这一整轮改动
     /// 要消掉的正是这种白占。
     /// 上限 32 那一档是歌词行末尾那枚,不走这里(耳朵只有 contentTopInset 那么高,放不下 32)。
-    static func earArtworkSide(contentTopInset: CGFloat) -> CGFloat { max(16, contentTopInset - 10) }
+    static func earArtworkSide(contentTopInset: CGFloat) -> CGFloat {
+        NotchEarMetrics.artworkSide(contentTopInset: contentTopInset)
+    }
     /// 没有曲目时左耳里那枚 App 图标的边长。比封面那一档**大 4pt**:macOS 的 App 图标
     /// 位图自带约 12% 的透明外边(1024 画布里圆角方块只占 824),同一边长下它看起来比封面缩了一圈,
     /// 补 4pt 让肉眼看到的方块跟封面那枚差不多大;上限钉在顶行高减 4,矮刘海机型上不顶到边。
-    /// 不进宽度下限的账:它只在没有曲目时出现,而且比任何模块都窄(≤ 26pt)。
+    /// 没有曲目时那枚不进宽度下限的账,刘海高、耳朵窄时按放得下多宽收(`NotchChromeSource.idleEarIconSide`)。
     static func earAppIconSide(contentTopInset: CGFloat) -> CGFloat {
-        min(contentTopInset - 4, earArtworkSide(contentTopInset: contentTopInset) + 4)
+        NotchEarMetrics.appIconSide(contentTopInset: contentTopInset)
     }
 
     /// 广告期间左耳那枚喇叭的**字号**。SF Symbol 按字号渲染、不是按边长,所以这里
     /// 给的不是 side —— 取封面那一档边长的 0.56 倍(约 13pt),视觉重量跟它要替代的那枚 23pt
     /// 封面小图接近,又不至于在只有一个符号时显得过重。下界 11 兜住极矮刘海。
     static func earAdIconSize(contentTopInset: CGFloat) -> CGFloat {
-        max(11, earArtworkSide(contentTopInset: contentTopInset) * 0.56)
+        NotchEarMetrics.adIconSize(contentTopInset: contentTopInset)
     }
 }
 
@@ -273,7 +279,7 @@ extension NotchChromeSource {
     /// 下面这些属性只是转发。真窗口和编辑台读的是同一份。
     var cardLayout: NotchCardLayout {
         NotchCardLayout(
-            metrics: NotchMetrics.cardLayout, isCollapsed: isCollapsed, isExpanded: isExpanded, notchWidth: notchWidth,
+            metrics: NotchMetrics.cardLayout(contentTopInset: contentTopInset), isCollapsed: isCollapsed, isExpanded: isExpanded, notchWidth: notchWidth,
             contentTopInset: contentTopInset, steadyCardWidth: steadyCardWidth, expandedCardWidth: expandedCardWidth,
             lyricRowHeight: lyricRowHeight, expandedLyricListHeight: expandedLyricListHeight, hasTrack: hasTrack,
             isAdBreak: isAdBreakNow, hasMilestone: milestone != nil, hasTrackDrop: trackDrop != nil,
@@ -342,6 +348,21 @@ extension NotchChromeSource {
     /// 别的时候 `earNotchInset`。
     var earInnerInset: CGFloat {
         showsTopRowLyrics ? NotchTopRowLyrics.earLyricGap : NotchMetrics.earNotchInset
+    }
+    /// 耳朵里封面、没有曲目时那枚图标的边长。按稳态那只耳朵收:收起、展开、动画途中同一个大小,不重新光栅化。
+    var earArtworkSide: CGFloat { fittedToSteadyEar(NotchMetrics.earArtworkSide(contentTopInset: contentTopInset)) }
+    var idleEarIconSide: CGFloat { fittedToSteadyEar(NotchMetrics.earAppIconSide(contentTopInset: contentTopInset)) }
+    private func fittedToSteadyEar(_ side: CGFloat) -> CGFloat {
+        let padding = NotchMetrics.cardHorizontalPadding
+        return NotchEarMetrics.fittedSide(side, earWidth: cardLayout.steadySpan.left - padding, cardPadding: padding,
+                                          contentTopInset: contentTopInset)
+    }
+    /// 广告喇叭的字号。带「可跳过」提示时比耳朵里别的内容都宽,按此刻这一态的耳宽收。
+    func adEarIconSize(hint: Bool) -> CGFloat {
+        NotchEarMetrics.fittedSide(NotchMetrics.earAdIconSize(contentTopInset: contentTopInset),
+                                   widthPerSide: hint ? NotchEarAdIconGlyphs.hintWidthPerSide : NotchEarAdIconGlyphs.widthPerSide,
+                                   earWidth: earWidth(cardWidth: cardWidth), cardPadding: topRowPadding,
+                                   contentTopInset: contentTopInset)
     }
     func earWidth(cardWidth: CGFloat) -> CGFloat { cardLayout.earWidth(cardWidth: cardWidth) }
     func earWidths(cardWidth: CGFloat, offset: CGFloat) -> (left: CGFloat, right: CGFloat) {
