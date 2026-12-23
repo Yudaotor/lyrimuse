@@ -33,7 +33,7 @@ func bodianLogDir() string {
 	return homeSubdir("Library/Caches/" + bodianMusicBundleID + "/bdlog")
 }
 
-// bodianLogTailBytes:只看日志末尾这么多(一首约 24 KB)。
+// bodianLogTailBytes:只看日志末尾这么多(一首约 24 KB)。它写满 10 MB 换一份新的,新的不够长时接着看上一份的末尾。
 const bodianLogTailBytes = 2 << 20
 
 var (
@@ -55,13 +55,15 @@ type bodianQueueSong struct {
 
 // bodianQueue 是从日志里认出来的此刻状态。
 type bodianQueue struct {
-	list      string
-	index     int
-	total     int // 列表共几首
-	current   bodianQueueSong
-	next      bodianQueueSong // 预取的下一首;没有时 id 为空
-	recommend []bodianQueueSong
-	mode      string // 播放模式的取值,这一段日志里没切过时为空
+	list    string
+	index   int
+	total   int // 列表共几首
+	current bodianQueueSong
+	next    bodianQueueSong // 预取的下一首;没有时 id 为空
+	// recommend 是推荐列表里第 recommendFrom 行起连着的那些。
+	recommend     []bodianQueueSong
+	recommendFrom int
+	mode          string // 播放模式的取值,这一段日志里没切过时为空
 }
 
 // bodianRecommendList 是推荐页那份列表的名字。
@@ -80,11 +82,14 @@ func parseBodianLog(tail string) (bodianQueue, bool) {
 		line = strings.TrimRight(line, "\r")
 		if m := bodianRecommendLineRe.FindStringSubmatch(line); m != nil {
 			i, err := strconv.Atoi(m[1])
-			if err != nil || i > len(q.recommend) {
-				q.recommend = nil // 前面几条不在这一段里,接不上
+			if err != nil {
 				continue
 			}
-			q.recommend = append(q.recommend[:i:i], bodianQueueSong{id: m[2], named: m[3]})
+			at := i - q.recommendFrom
+			if at < 0 || at > len(q.recommend) {
+				at, q.recommend, q.recommendFrom = 0, nil, i // 跟前面的接不上,从这一行重新起
+			}
+			q.recommend = append(q.recommend[:at:at], bodianQueueSong{id: m[2], named: m[3]})
 			continue
 		}
 		if m := bodianPlayLineRe.FindStringSubmatch(line); m != nil {
@@ -121,8 +126,8 @@ func parseBodianLog(tail string) (bodianQueue, bool) {
 
 // upcoming 列出接下来的曲目,最多 n 首。
 func (q bodianQueue) upcoming(n int) []bodianQueueSong {
-	if q.list == bodianRecommendList && q.index < len(q.recommend) && q.recommend[q.index].id == q.current.id {
-		rest := q.recommend[q.index+1:]
+	if at := q.index - q.recommendFrom; q.list == bodianRecommendList && at >= 0 && at < len(q.recommend) && q.recommend[at].id == q.current.id {
+		rest := q.recommend[at+1:]
 		if len(rest) > 0 {
 			return rest[:min(n, len(rest))]
 		}
@@ -203,11 +208,18 @@ var (
 // bodianReadQueue 读最新那份日志的末尾;没变时用上一次认出来的。
 func bodianReadQueue() (bodianQueue, bool) {
 	paths, _ := filepath.Glob(filepath.Join(bodianLogDir(), "log_*.log"))
-	var path string
-	var newest os.FileInfo
+	var path, previous string
+	var newest, older os.FileInfo
 	for _, p := range paths {
-		if st, err := os.Lstat(p); err == nil && st.Mode().IsRegular() && (newest == nil || st.ModTime().After(newest.ModTime())) {
-			path, newest = p, st
+		st, err := os.Lstat(p)
+		if err != nil || !st.Mode().IsRegular() {
+			continue
+		}
+		switch {
+		case newest == nil || st.ModTime().After(newest.ModTime()):
+			path, newest, previous, older = p, st, path, newest
+		case older == nil || st.ModTime().After(older.ModTime()):
+			previous, older = p, st
 		}
 	}
 	if newest == nil {
@@ -218,17 +230,22 @@ func bodianReadQueue() (bodianQueue, bool) {
 	if bodianQueuePath == path && bodianQueueMod.Equal(newest.ModTime()) && bodianQueueSize == newest.Size() {
 		return bodianQueueSeen, bodianQueueOK
 	}
-	tail, err := bodianLogTail(path)
+	tail, err := bodianLogTail(path, bodianLogTailBytes)
 	if err != nil {
 		noteFileErr("read", path, err)
 		return bodianQueue{}, false
+	}
+	if room := bodianLogTailBytes - int64(len(tail)); room > 0 && previous != "" {
+		if before, err := bodianLogTail(previous, room); err == nil {
+			tail = before + "\n" + tail
+		}
 	}
 	bodianQueueSeen, bodianQueueOK = parseBodianLog(tail)
 	bodianQueuePath, bodianQueueMod, bodianQueueSize = path, newest.ModTime(), newest.Size()
 	return bodianQueueSeen, bodianQueueOK
 }
 
-func bodianLogTail(path string) (string, error) {
+func bodianLogTail(path string, limit int64) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return "", err
@@ -238,10 +255,10 @@ func bodianLogTail(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if _, err := f.Seek(max(0, size-bodianLogTailBytes), io.SeekStart); err != nil {
+	if _, err := f.Seek(max(0, size-limit), io.SeekStart); err != nil {
 		return "", err
 	}
-	b, err := io.ReadAll(io.LimitReader(f, bodianLogTailBytes))
+	b, err := io.ReadAll(io.LimitReader(f, limit))
 	return string(b), err
 }
 
@@ -280,5 +297,5 @@ func bodianQueueStamp() string {
 	if !ok {
 		return ""
 	}
-	return strings.Join([]string{q.current.id, q.next.id, strconv.Itoa(len(q.recommend)), q.mode}, "|")
+	return strings.Join([]string{q.current.id, q.next.id, strconv.Itoa(q.recommendFrom + len(q.recommend)), q.mode}, "|")
 }

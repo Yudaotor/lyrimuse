@@ -674,6 +674,23 @@ private func bodianTrackChangeRules() {
     touch(50)
     expectEqual(BodianTrackChange.isChanging(now: base.addingTimeInterval(60.5), directory: dir), false, "波点 日志: 几秒没写过就不读")
     touch(60)
+    func write(_ name: String, _ data: Data, _ at: Double) {
+        let url = dir.appendingPathComponent(name)
+        try? data.write(to: url)
+        try? FileManager.default.setAttributes([.modificationDate: base.addingTimeInterval(at)], ofItemAtPath: url.path)
+    }
+    // 换了一份新日志:开播在上一份里、换歌行在新的这份里。
+    let rotated = { BodianTrackChange.isChanging(now: base.addingTimeInterval(60.5), directory: dir) }
+    write("log_1.log", log([(60, play(3, "丙")), (60.001, off)]), 60)
+    write("log_0.log", log([(0, play(2, "乙")), (1, on)]), 59)
+    expectEqual(rotated(), true, "波点 日志: 刚换一份新的,原先在不在放看上一份")
+    write("log_0.log", log([(0, play(2, "乙")), (1, on), (2, off)]), 59)
+    expectEqual(rotated(), false, "波点 日志: 上一份里停着的不算换歌")
+    write("log_1.log", log([(60, "stat")]), 60)
+    write("log_2.log", log([(0, play(9, "更早"))]), 30)
+    expectEqual(BodianTrackChange.lastPlayed(directory: dir)?.id, 2, "波点 日志: 新的这份还没换过歌就看上一份")
+    for name in ["log_1.log", "log_2.log"] { try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
+    write("log_0.log", log([(0, on), (60, play(2, "乙")), (60.001, off)]), 60)
 
     let stopped = MediaControlSnapshot.forReplay(title: "乙", artist: "丙", album: nil, duration: 200, elapsedTime: 0, playing: false, playbackRate: 0,
                                                  bundleIdentifier: BodianPlayhead.bundleID, anchorElapsedTime: nil, capturedAt: base)

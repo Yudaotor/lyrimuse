@@ -138,6 +138,13 @@ func TestBodianUpcoming(t *testing.T) {
 		{"歌手里带连字符、没有别处可查", bodianLog(bodianRecommendLine("0: 101-同名歌-甲-"), bodianRecommendLine("1: 403-第四首-丙-丁-"),
 			"play: name: 推荐, index: 0, total: 2, name: 同名歌, id: 101, fsig: "), 5, "", false},
 		{"推荐列表开头不在这一段里", bodianLog(append(bodianRecommendLog[1:3:3], bodianRecommendLog[3], bodianRecommendLog[5])...), 5, "", false},
+		{"列表开头不在这一段里,在放的那一格是另一首", bodianLog(append(bodianRecommendLog[1:3:3], bodianRecommendLog[7], "play: name: 推荐, index: 2, total: 4, name: 同名歌, id: 101, fsig: ")...), 5, "", false},
+		{"列表从半截起,按序号对得上", bodianLog(bodianRecommendLine("6: 402-第三首-A-Lin-"), bodianRecommendLine("7: 101-同名歌-甲-"), bodianRecommendLine("8: 401-第二首-乙-"),
+			"play: name: 推荐, index: 7, total: 12, name: 同名歌, id: 101, fsig: ", bodianRecommendLine("9: 403-第四首-丙&丁-")), 5, "第二首/乙 第四首/丙&丁", true},
+		{"中间断过,从断开处重新起", bodianLog(bodianRecommendLine("0: 402-第三首-A-Lin-"), bodianRecommendLine("5: 101-同名歌-甲-"), bodianRecommendLine("6: 401-第二首-乙-"),
+			"play: name: 推荐, index: 5, total: 7, name: 同名歌, id: 101, fsig: "), 5, "第二首/乙", true},
+		{"换了一份新列表,从头重新起", bodianLog(bodianRecommendLine("3: 402-第三首-A-Lin-"), bodianRecommendLine("4: 403-第四首-丙-"), bodianRecommendLine("0: 101-同名歌-甲-"), bodianRecommendLine("1: 401-第二首-乙-"),
+			"play: name: 推荐, index: 0, total: 2, name: 同名歌, id: 101, fsig: "), 5, "第二首/乙", true},
 		{"空日志", "\n", 5, "", false},
 	} {
 		withBodianLog(t, "log_0.log", c.log)
@@ -170,6 +177,49 @@ func TestBodianLogTailAndNewest(t *testing.T) {
 	}
 }
 
+// 刚换到新的一份日志:列表在上一份里、换歌行在新的这份里,接起来认;更早的不看。新的这份够长时不看上一份。
+func TestBodianLogRotation(t *testing.T) {
+	savedMode := playerPlaybackMode
+	playerPlaybackMode = func(string) (string, bool) { return "", false }
+	t.Cleanup(func() { playerPlaybackMode = savedMode })
+	withBodianData(t, bodianTestSongs[:1], nil)
+	list := []string{bodianRecommendLine("0: 101-同名歌-甲-"), bodianRecommendLine("1: 401-第二首-乙-7aN1/EEP+Qyt0Kk="), bodianRecommendLine("2: 403-第四首-丙&丁-")}
+	play := func(id string) string {
+		return "play: name: 推荐, index: 0, total: 3, name: 同名歌, id: " + id + ", fsig: "
+	}
+	pad := func(bytes int) string {
+		return strings.Repeat(bodianLogPrefix+"stat\n", bytes/len(bodianLogPrefix+"stat\n"))
+	}
+	for _, c := range []struct {
+		name  string
+		files []string // 从旧到新
+		want  string
+	}{
+		{"列表在上一份里", []string{bodianLog(play("9")), strings.TrimRight(bodianLog(append([]string{play("9")}, list...)...), "\n"), bodianLog(play("101"))}, "第二首/乙 第四首/丙&丁"},
+		{"列表在再上一份里", []string{bodianLog(list...), bodianLog("stat"), bodianLog(play("101"))}, ""},
+		{"新的这份够长", []string{bodianLog(list...), pad(bodianLogTailBytes+1000) + bodianLog(play("101"))}, ""},
+		{"两份加起来只看这么长", []string{bodianLog(list...) + pad(bodianLogTailBytes*2/3), pad(bodianLogTailBytes/2) + bodianLog(play("101"))}, ""},
+		{"上一份最后放的是别的", []string{bodianLog(append(list, play("9"))...), bodianLog(play("101"))}, "第二首/乙 第四首/丙&丁"},
+	} {
+		for _, names := range []string{"012", "210", "120"} { // 文件名的先后跟新旧无关
+			withBodianLog(t, "log_x.txt", "")
+			for i, text := range c.files {
+				p := filepath.Join(bodianLogDirOverride, "log_"+names[i:i+1]+".log")
+				at := time.Now().Add(time.Duration(i-len(c.files)) * time.Minute)
+				if err := os.WriteFile(p, []byte(text), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Chtimes(p, at, at); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if got, _ := bodianUpcoming("甲", "同名歌", 5); bodianTitles(got) != c.want {
+				t.Errorf("%s(文件名 %s): %q,应为 %q", c.name, names, bodianTitles(got), c.want)
+			}
+		}
+	}
+}
+
 // 放到一半预取了下一首、列表往后加、切了循环,戳都要变;别的日志行不算。
 func TestBodianQueueStamp(t *testing.T) {
 	stamp := func(lines ...string) string {
@@ -180,6 +230,10 @@ func TestBodianQueueStamp(t *testing.T) {
 	start := stamp(base...)
 	if start == "" || stamp(append(base, "stat BOD_PLAY_MUSIC")...) != start {
 		t.Errorf("无关的行不改戳: %q", start)
+	}
+	later := bodianRecommendLine("6: 402-第三首-A-Lin-")
+	if stamp(bodianRecommendLog[0], bodianRecommendLog[3]) == stamp(later, bodianRecommendLog[3]) {
+		t.Error("列表往后走了戳要变")
 	}
 	for _, line := range []string{bodianRecommendLog[5], bodianRecommendLog[7], "更新播放模式=1"} {
 		if got := stamp(append(base, line)...); got == start || got == "" {

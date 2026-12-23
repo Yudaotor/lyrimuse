@@ -120,18 +120,26 @@ public enum BodianTrackChange {
 
     /// 它最后换到的那首,换歌那一刻就写进日志(历史库要晚零点几秒到几秒)。读不到日志、末尾 `lastPlayedTailBytes` 里没有为 nil。会读盘,别在主线程调。
     public static func lastPlayed(directory: URL = logDirectory) -> (id: Int64, title: String)? {
-        latestLog(directory).flatMap { tail($0.url, bytes: lastPlayedTailBytes) }.flatMap(lastPlayed(log:))
+        tail(logs(directory), bytes: lastPlayedTailBytes).flatMap(lastPlayed(log:))
     }
 
     /// 同一首歌暂停着、单曲循环着也一直写日志,往回看得比 `tailBytes` 远。
     static let lastPlayedTailBytes = 2 << 20
 
-    private static func latestLog(_ directory: URL) -> (url: URL, modified: Date)? {
+    /// 它的运行日志,最近写过的在前。
+    private static func logs(_ directory: URL) -> [(url: URL, modified: Date)] {
         let keys: Set<URLResourceKey> = [.contentModificationDateKey]
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys))) ?? []
         return files.filter { $0.lastPathComponent.hasPrefix("log_") && $0.pathExtension == "log" }
             .compactMap { url in (try? url.resourceValues(forKeys: keys))?.contentModificationDate.map { (url, $0) } }
-            .max { $0.1 < $1.1 }
+            .sorted { $0.1 > $1.1 }
+    }
+
+    /// 日志末尾 `bytes` 这么多。它写满 10 MB 换一份新的,新的不够长时前面接上一份的末尾。
+    private static func tail(_ logs: [(url: URL, modified: Date)], bytes: Int) -> Data? {
+        guard let latest = logs.first, let recent = tail(latest.url, bytes: bytes) else { return nil }
+        guard recent.count < bytes, logs.count > 1, let before = tail(logs[1].url, bytes: bytes - recent.count) else { return recent }
+        return before + Data("\n".utf8) + recent
     }
 
     private static func tail(_ url: URL, bytes: Int) -> Data? {
@@ -156,8 +164,9 @@ public enum BodianTrackChange {
 
     /// 读它的日志判此刻是不是在换歌。日志 `loadLimit` 秒没动过就不读。会读盘,别在主线程调。
     public static func isChanging(now: Date, directory: URL = logDirectory) -> Bool {
-        guard let latest = latestLog(directory), now.timeIntervalSince(latest.modified) < loadLimit,
-              let log = tail(latest.url, bytes: tailBytes) else { return false }
+        let logs = logs(directory)
+        guard let latest = logs.first, now.timeIntervalSince(latest.modified) < loadLimit,
+              let log = tail(logs, bytes: tailBytes) else { return false }
         return isChanging(log: log, now: now)
     }
 
