@@ -23,8 +23,8 @@ func bodianRecommendLine(rest string) string {
 
 var bodianRecommendLog = []string{
 	bodianRecommendLine("0: 101-同名歌-甲-"),
-	bodianRecommendLine("1: 401-第二首-乙-"),
-	bodianRecommendLine("2: 402-第三首-A-Lin-"),
+	bodianRecommendLine("1: 401-第二首-乙-7aN1/EEP+Qyt0Kk="),
+	bodianRecommendLine("2: 402-第三首-A-Lin-f73s+jw/Kno9S="),
 	"play: name: 推荐, index: 0, total: 3, name: 同名歌, id: 101, fsig: ",
 	"play/getPlayInfo [Song.getPlayInfo:1011] 101:同名歌 quality=2 format=ogg bitrate=300",
 	"play/getPlayInfo [Song.getPlayInfo:1011] 401:第二首 quality=2 format=ogg bitrate=300",

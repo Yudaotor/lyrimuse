@@ -13,7 +13,7 @@ import (
 
 // 波点接下来放什么,读它自己的运行日志(~/Library/Caches/cn.wenyu.bodian.bodianPc/bdlog/log_*.log)。播放列表不落盘,日志里有三种行:
 //   - `play: name: <列表名>, index: 2, total: 12, name: <歌名>, id: <曲目 id>, fsig: `:每次开始放一首;
-//   - `Add recommend list: 6: <曲目 id>-<歌名>-<歌手>-`:「推荐」列表逐条,放到末尾前几首会接着往后加,重新取时从 0 开始;
+//   - `Add recommend list: 6: <曲目 id>-<歌名>-<歌手>-<推荐记号>`:「推荐」列表逐条,推荐记号是一段 base64、常常是空的,放到末尾前几首会接着往后加,重新取时从 0 开始;
 //   - `play/getPlayInfo […] <曲目 id>:<歌名> quality=…`:取播放地址;放一首之后紧跟着的另一首是它预取的下一首;
 //   - `…"audition":{…"id":<曲目 id>,…`:只能试听的歌没有上一种行,取到的是这一份,先后同上;
 //   - `更新播放模式=<档>`:切进或切出随机之后,切之前预取的那首作废。
@@ -38,7 +38,7 @@ const bodianLogTailBytes = 2 << 20
 
 var (
 	bodianPlayLineRe      = regexp.MustCompile(`\] play: name: (.*), index: (\d+), total: (\d+), name: (.*), id: (\d+), fsig:`)
-	bodianRecommendLineRe = regexp.MustCompile(`\] Add recommend list: (\d+): (\d+)-(.+)-$`)
+	bodianRecommendLineRe = regexp.MustCompile(`\] Add recommend list: (\d+): (\d+)-(.+)-[A-Za-z0-9+/=]*$`)
 	bodianFetchLineRe     = regexp.MustCompile(`\] play/getPlayInfo \[[^\]]*\] (\d+):(.*) quality=`)
 	bodianAuditionLineRe  = regexp.MustCompile(`"audition":\{[^{}]*"id":(\d+)`)
 	bodianModeLineRe      = regexp.MustCompile(`\] 更新播放模式=(\d+)`)
