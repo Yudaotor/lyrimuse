@@ -271,7 +271,8 @@ def main():
 
     t_start = time.time()
     mutants, run_regex = load_spec(args.spec, args.run)
-    work = os.path.abspath(args.work)
+    # overlay 的键按字面路径比对,go 自己用的是真实路径:工作目录经过软链接(/tmp)时对不上,编出来的是没变异的代码。
+    work = os.path.realpath(args.work)
     repo = os.path.realpath(args.repo)
     if os.path.exists(work) and os.listdir(work) and not os.path.exists(os.path.join(work, MARKER)):
         die('%s 已经有别的东西,换一个空目录' % work)
@@ -319,6 +320,8 @@ def main():
         builds += 1
         log('编译(%d 个变异编进同一份二进制)%s,%.1f 秒' % (len(guards), '通过' if rc == 0 else '没过', secs))
         if rc == 0:
+            if SWITCH_ENV.encode() not in open(binary, 'rb').read():
+                die('编出来的二进制里没有变异开关(overlay 没生效),往下跑只会全报「没抓到」')
             break
         hit = {}
         unmapped = []
