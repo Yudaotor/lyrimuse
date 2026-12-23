@@ -5,13 +5,15 @@ import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 import os
 
-/// 波点音乐播放条上的键:焦点被别的 App 占着时的上一首 / 播放暂停 / 下一首,以及播放模式。它没有脚本接口,菜单栏只有 App 菜单;
+/// 波点音乐播放条上的键:焦点被别的 App 占着时的上一首 / 播放暂停 / 下一首,播放模式,喜欢。它没有脚本接口,菜单栏只有 App 菜单;
 /// 是 Flutter 应用,界面树要对它设 `AXEnhancedUserInterface` 才建。开了就一直开着,**别关回去**:它这一代 Flutter 在界面树关掉之后
 /// 又收到一份排着队的界面更新会断言失败、整个退出(02 章决策 388)。
 ///
 /// 键上没有文字,只能按结构认:播放条 = 直接子元素里有进度滑块、且正好有八颗能按的图片键的那一组,从左到右依次是
 /// 喜欢、上一首、播放 / 暂停、下一首、播放模式、音量、歌词、列表(`Key`)。数目对不上就不按。
-/// 播放模式的当前档读它的偏好 `flutter.song_mode`,切换当场写;按完等偏好变了才算到,到不了的档按回原来那档。
+/// 播放模式的当前档读它的偏好 `flutter.song_mode`,切换当场写;按完等偏好变了才算到,到不了的档按回原来那档。喜欢的状态读它的库(`BodianFavorite`)。
+/// 窗口被整扇盖住、隐藏时它停画:树建好之后照样按得到,头一次打开却建不出来,要等窗口露出来;
+/// 所以读模式时(换歌就读)就先打开,不等到按键那一刻。别靠改窗口大小催它画:最小化时它会卡死。
 /// 不激活它、不发按键。见 02 章决策 388。
 public enum BodianControls {
     public typealias Mode = MusicPlaybackController.MusicPlaybackMode
@@ -29,6 +31,9 @@ public enum BodianControls {
     /// 每按一下模式键等偏好变化:最多等这么久、隔这么久看一次。
     static let confirmWait: TimeInterval = 1.0
     static let confirmPollInterval: TimeInterval = 0.05
+    /// 按完喜欢等「我喜欢」库变过来最多多久,隔这么久看一次(看一次要起一个 sqlite3)。
+    static let favoriteConfirmWait: TimeInterval = 2.0
+    static let favoritePollInterval: TimeInterval = 0.1
     static let axTimeout: Float = 0.5
 
     /// 读写都只走一个:按的都是开关,不能叠在一起。
@@ -61,8 +66,10 @@ public enum BodianControls {
     }
 
     /// 当前播放模式;没在跑、没授权(按不了键)为 nil。没切换过的偏好里没有这个键,是列表循环。
+    /// 顺带把界面树打开(见类型头注)。会跨进程,别在主线程调。
     public static func readMode() -> Mode? {
-        guard AccessibilityAccess.allows(bundleID), PlayerProcess.pid(bundleID: bundleID) != nil else { return nil }
+        guard AccessibilityAccess.allows(bundleID), let ax = MenuBarAX.application(bundleID: bundleID) else { return nil }
+        openTree(ax)
         return storedMode()
     }
 
@@ -142,14 +149,28 @@ public enum BodianControls {
         } ?? false
     }
 
+    // MARK: 喜欢
+
+    /// 设成喜欢 / 不喜欢,返回到没到:已经是就不按,按完等「我喜欢」库里有(没)这一首才算。认准的是开始时那一首:等播放条的工夫
+    /// 换了歌就不按。没登录不按(按了会弹登录窗口)。会阻塞,别在主线程调。
+    public static func setFavorited(_ value: Bool) -> Bool {
+        guard AXIsProcessTrusted(), BodianFavorite.signedIn() else { return false }
+        lock.lock()
+        defer { lock.unlock() }
+        guard let id = BodianFavorite.currentTrackID() else { return false }
+        return MenuTitleFavorite.write(value, read: { BodianFavorite.isFavorited(id: id, in: BodianFavorite.databaseDirectory) }, press: {
+            withBar { keys in
+                guard let keys, BodianFavorite.currentTrackID() == id else { return false }
+                return AXUIElementPerformAction(keys[Key.like.rawValue], kAXPressAction as CFString) == .success
+            } ?? false
+        }, polls: Int(favoriteConfirmWait / favoritePollInterval), interval: favoritePollInterval)
+    }
+
     /// 播放条的八颗键在手时跑 `body`(没找到播放条交 nil)。没开界面树就打开(不关,见类型头注)、等播放条出来。
     /// 波点没在跑为 nil。调用方持 `lock`。
     private static func withBar<T>(_ body: ([AXUIElement]?) -> T) -> T? {
         guard let ax = MenuBarAX.application(bundleID: bundleID) else { return nil }
-        var current: AnyObject?
-        let wasOn = AXUIElementCopyAttributeValue(ax, "AXEnhancedUserInterface" as CFString, &current) == .success
-            && (current as? Bool) == true
-        if !wasOn { AXUIElementSetAttributeValue(ax, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue) }
+        openTree(ax)
         var keys = barKeys(ax)
         let deadline = Date().addingTimeInterval(treeWait)
         while keys == nil, Date() < deadline {
@@ -157,6 +178,14 @@ public enum BodianControls {
             keys = barKeys(ax)
         }
         return body(keys)
+    }
+
+    /// 没开界面树就打开,不等它建好、不关回去。
+    private static func openTree(_ ax: AXUIElement) {
+        AXUIElementSetMessagingTimeout(ax, axTimeout)
+        var current: AnyObject?
+        if AXUIElementCopyAttributeValue(ax, "AXEnhancedUserInterface" as CFString, &current) == .success, (current as? Bool) == true { return }
+        AXUIElementSetAttributeValue(ax, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
     }
 
     /// 各窗口里播放条的八颗键(按 `Key` 的顺序)。

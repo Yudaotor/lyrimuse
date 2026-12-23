@@ -1115,15 +1115,10 @@ struct OnboardingView: View {
             lines.append(L10n.formatNames(L10n.t("辅助功能权限可显示%@的随机、循环按钮和音量调节"),
                                 accessibility.playerNames(windowControlTargets)))
         }
-        let modeKeyTargets = pendingAccessibility.filter { [.switchesModeAndTransport, .pressesWebPlayBar].contains($0.accessibilityUse) }
+        let modeKeyTargets = pendingAccessibility.filter { [.switchesModeAndTransport, .pressesPlayBar].contains($0.accessibilityUse) }
         if !modeKeyTargets.isEmpty {
             lines.append(L10n.formatNames(L10n.t("辅助功能权限可显示%@的随机、循环与喜欢按钮，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首"),
                                 accessibility.playerNames(modeKeyTargets)))
-        }
-        let modeAndTransportTargets = pendingAccessibility.filter { $0.accessibilityUse == .pressesModeAndTransport }
-        if !modeAndTransportTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("辅助功能权限可显示%@的随机、循环按钮，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首"),
-                                accessibility.playerNames(modeAndTransportTargets)))
         }
         return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
@@ -1861,8 +1856,7 @@ struct OnboardingView: View {
             let modeOnly = targets.filter { $0.accessibilityUse == .pressesPlayMode }
             let refines = targets.filter { $0.accessibilityUse == .refinesProgress }
             let windowControls = targets.filter { $0.accessibilityUse == .adjustsModeAndVolume }
-            let modeKey = targets.filter { [.switchesModeAndTransport, .pressesWebPlayBar].contains($0.accessibilityUse) }
-            let modeAndTransport = targets.filter { $0.accessibilityUse == .pressesModeAndTransport }
+            let modeKey = targets.filter { [.switchesModeAndTransport, .pressesPlayBar].contains($0.accessibilityUse) }
             let calibrated = targets.filter { $0.accessibilityUse == .calibratesAndPressesPlayMode }
             let startOnly = targets.filter { $0.accessibilityUse == .calibratesAndPressesRepeat }
             var lines: [String] = []
@@ -1899,10 +1893,6 @@ struct OnboardingView: View {
             if !modeKey.isEmpty {
                 lines.append(L10n.formatNames(L10n.t("请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首"),
                                     accessibility.playerNames(modeKey)))
-            }
-            if !modeAndTransport.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以显示%@的随机、循环按钮，并在失去系统媒体焦点时控制播放"),
-                                    accessibility.playerNames(modeAndTransport)))
             }
             if !calibrated.isEmpty {
                 lines.append(L10n.formatNames(L10n.t("请开启此权限，以校准%@开播后的播放位置，显示随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首"),

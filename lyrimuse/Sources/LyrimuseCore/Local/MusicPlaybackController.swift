@@ -417,7 +417,7 @@ public enum MusicPlaybackController {
     /// 窗口里的循环键(`IINAControls`),随机读不出、音量写不进,不接;any-listen 的播放顺序读它的 config.json、按它网页播放条上的
     /// 播放顺序键写(`AnyListenControls`),音量只读(`PlaybackCoordinator` 里灰着的音量胶囊);VLC 的音量走脚本的 `audio volume`,
     /// 随机、两种循环按它菜单栏「播放」里的三项(`VLCMenuControl`,已有辅助功能权限才读得到);ytm-rs 开着遥控接口时有随机、
-    /// 两种循环和音量(`YtmRsRemote`);波点只有模式,读它的偏好、按它播放条上的模式键(`BodianControls`),音量不接。网易云、酷狗等没有
+    /// 两种循环和音量(`YtmRsRemote`);波点的模式读它的偏好、按它播放条上的模式键(`BodianControls`),音量不接。网易云、酷狗等没有
     /// .sdef(不可脚本化),而
     /// media-control 走的系统级 MediaRemote 只有播放控制 —— 对它们只能不显示这些控件(各家实测见 07 章决策 130)。
     public static func supportsExtendedControls(_ player: PlaybackPlayer) -> Bool {
@@ -438,21 +438,21 @@ public enum MusicPlaybackController {
     /// 这个播放器有没有「喜欢」:Apple Music(收藏)、Kaset(YouTube Music 的赞)、QQ 音乐、网易云音乐和酷狗音乐(菜单栏「喜欢歌曲」)、
     /// Amazon Music(加进资料库)、汽水音乐(底部播放条那颗心)、洛雪音乐(「我的收藏」)、Pear Desktop(本机接口的赞)、
     /// MyGo Music(本机曲目的喜欢,插件音源读不到、不显示)、酷我音乐(「我喜欢听」)、any-listen(「我喜欢」列表,按它播放条上的收藏键写)、
-    /// ytm-rs(遥控接口的赞,开着才有)。
+    /// ytm-rs(遥控接口的赞,开着才有)、波点音乐(「我喜欢」,登录了才有,按它播放条上那颗心写)。
     public static func supportsFavorite(_ player: PlaybackPlayer) -> Bool {
         player == .appleMusic || player == .kaset || player == .qqMusic || player == .netease || player == .kugou
             || player == .amazonMusic || player == .soda || player == .lxMusic || player == .pearDesktop || player == .mygoMusic
-            || player == .kuwo || player == .anyListen || player == .ytmRs
+            || player == .kuwo || player == .anyListen || player == .ytmRs || player == .bodian
     }
 
     /// 「喜欢」不走脚本接口、读的是别处的播放器:菜单栏那一项(`MenuTitleFavorite`,酷狗是播放条那颗心)、Amazon 的日志加资料库、
     /// 汽水的界面、MyGo 的本地库(换歌后要等这一首对上开着的文件才认得出是哪个文件)、酷我的 `cloud.db`(菜单按的是它此刻那首)、
-    /// any-listen 的库(按的是它播放条上此刻那首的收藏键)。
+    /// any-listen 和波点的库(按的是它们播放条上此刻那首的收藏键)。
     /// 换歌后那份状态要过一会儿才换成新那首的(网易云实测 0.16~0.27 秒),这段时间里读、写都按 `favoriteSettleSeconds` 往后推。
     /// 见 07 章决策 147。
     public static func favoriteSettlesAfterTrackChange(_ player: PlaybackPlayer) -> Bool {
         player == .qqMusic || player == .netease || player == .kugou || player == .amazonMusic || player == .soda
-            || player == .mygoMusic || player == .kuwo || player == .anyListen
+            || player == .mygoMusic || player == .kuwo || player == .anyListen || player == .bodian
     }
 
     /// 按了「喜欢」没生效(没登录等)这一首藏起心、不再按:上面那几家,加上 Pear Desktop(登出后本机接口照报没赞、赞的请求不理)
@@ -515,6 +515,7 @@ public enum MusicPlaybackController {
         case .kuwo: return KuwoFavoriteControl.readFavorited()
         case .anyListen: return AnyListenControls.canWrite ? AnyListenPlayerInfo.readFavorited() : nil
         case .ytmRs: return YtmRsRemote.shared.liked()
+        case .bodian: return BodianFavorite.readFavorited()
         default: return nil
         }
     }
@@ -555,6 +556,8 @@ public enum MusicPlaybackController {
             return AnyListenControls.setFavorited(value)
         case .ytmRs:
             return YtmRsRemote.shared.setLiked(value)
+        case .bodian:
+            return BodianControls.setFavorited(value)
         default:
             return false
         }
@@ -981,7 +984,7 @@ public enum MusicPlaybackController {
                                          mode: KuwoModeControl.readMode().map { PlaybackModeState(mode: $0, options: KuwoModeControl.options) },
                                          volume: nil)
         case .bodian:
-            return ExtendedControlsState(favorited: nil,
+            return ExtendedControlsState(favorited: includeFavorited ? BodianFavorite.readFavorited() : nil,
                                          mode: BodianControls.readMode().map { PlaybackModeState(mode: $0, options: BodianControls.options) },
                                          volume: nil)
         case .vox:

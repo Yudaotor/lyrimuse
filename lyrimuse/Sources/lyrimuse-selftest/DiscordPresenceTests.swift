@@ -449,6 +449,9 @@ private func checkDiscordActivity() {
     expectEqual([app(.streetVoiceCN).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.streetVoiceCN.bundleIdentifier, webPlatformID: nil),
                  DiscordPresence.Application.streetVoice.registeredName], ["streetVoice", "1583359584959991941", "街声"],
                 "Discord 应用: 街声归自己的应用")
+    expectEqual([app(.bodian).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.bodian.bundleIdentifier, webPlatformID: nil),
+                 DiscordPresence.Application.bodian.registeredName], ["bodian", "1585198596482015264", "波点音乐"],
+                "Discord 应用: 波点归自己的应用")
     expectEqual(DiscordPresence.application(forBundleID: "com.example.player", webPlatformID: nil), .lyrimuse,
                 "Discord 应用: 认不出的播放器用 Lyrimuse 那个")
     expectEqual(DiscordPresence.applicationID(forBundleID: "com.example.player", webPlatformID: nil), DiscordPresence.applicationID,
@@ -462,7 +465,7 @@ private func checkDiscordActivity() {
     }
     // 还没在 Discord 开发者后台建应用的播放器(建应用要作者过人机验证),暂时用 Lyrimuse 那个;建好之后把 ID 补进
     // DiscordPresence 再从这里拿掉。
-    let awaitingApplication: Set<PlaybackPlayer> = [.bodian]
+    let awaitingApplication: Set<PlaybackPlayer> = []
     // 定了不单建、一直用 Lyrimuse 那个的播放器。
     let sharesLyrimuseApplication: Set<PlaybackPlayer> = []
     for player in awaitingApplication {
