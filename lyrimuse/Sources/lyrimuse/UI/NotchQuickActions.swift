@@ -55,6 +55,23 @@ enum NotchQuickActionsTip {
     }
 }
 
+/// 就地编辑进入时那句说明,和它折完的气泡高度(给卡片留高度用,画的时候折法同一份 `NotchHintBubble`)。
+@MainActor
+enum NotchQuickEditHint {
+    static var text: String { L10n.t("拖动可调换位置，点按别处完成") }
+
+    /// 卡片高度每帧要读好几次,记住上一次的结果。
+    private static var last: (text: String, width: CGFloat, height: CGFloat)?
+
+    static func height(contentWidth: CGFloat) -> CGFloat {
+        let text = Self.text
+        if let last, last.text == text, last.width == contentWidth { return last.height }
+        let height = NotchHintBubble.height(lineCount: NotchHintBubble.lines(text, maxWidth: contentWidth).count)
+        last = (text, contentWidth, height)
+        return height
+    }
+}
+
 /// 快捷操作那排键上此刻被指到的那一颗。`key` 用 SF Symbol 名(每颗键都不重复、且**不随状态变**),
 /// `text` 是要弹的那句 —— 「显示 / 隐藏歌词」那颗的文案会跟着开关翻,所以两者得分开存:靠 key 认人,
 /// 靠 text 显示(见 `quickActionButton` 里那条 `onChange`)。
@@ -104,21 +121,19 @@ struct QuickActionTooltipOverlay: ViewModifier {
     let tint: Color
     /// 气泡贴在那颗键的哪一侧。
     let edge: VerticalEdge
+    /// 对着整排的那句(`NotchQuickActionsTip.anchorKey`)贴哪一侧,nil = 同 `edge`。
+    var rowEdge: VerticalEdge?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 气泡自己量出来的尺寸(见下面那层 preference)。**只用来收敛边界**,不是显示的前提 ——
-    /// 量不到时走 `fallbackHeight` 那条降级路,气泡照画,只是不夹边;拿它当前提就变成
+    /// 量不到时按 `NotchHintBubble.estimatedSize` 估的摆,气泡照画;拿它当前提就变成
     /// "量不到 → 永远不显示"的全有全无。
     @State private var bubbleSize: CGSize = .zero
 
-    private static let gap: CGFloat = 5
     /// 首次悬停到弹出的延迟。**跟系统 tooltip 在这个 App 里的延迟同一档** —— `AppDelegate` 把
     /// `NSInitialToolTipDelay` 注册成了 150(系统默认 1～1.5s "太长,容易被误以为悬浮提示没工作"),
     /// 自绘的这份要是另取一个数,同一个 App 里就有两种悬浮提示、两种手感。
     private static let initialDelayMs = 150
-    /// 还没量到时的估算高度:11pt 字 + 上下各 3pt 内边距,离线量过就是 20。垂直位置对得上比
-    /// 夹边重要 —— 差一点会压在键上。
-    private static let fallbackHeight: CGFloat = 20
 
     func body(content: Content) -> some View {
         content
@@ -126,9 +141,11 @@ struct QuickActionTooltipOverlay: ViewModifier {
                 GeometryReader { proxy in
                     if let shown, let anchor = anchors[shown.key] {
                         let key = proxy[anchor]
-                        let half = bubbleSize.width / 2
-                        let height = bubbleSize.height > 0 ? bubbleSize.height : Self.fallbackHeight
-                        bubble(shown.text)
+                        let lines = NotchHintBubble.lines(shown.text, maxWidth: proxy.size.width)
+                        let size = bubbleSize == .zero ? NotchHintBubble.estimatedSize(lines) : bubbleSize
+                        let half = size.width / 2
+                        let side = shown.key == NotchQuickActionsTip.anchorKey ? rowEdge ?? edge : edge
+                        bubble(lines)
                             // 量自己多宽多高,回填给上面收敛用。走 preference 而不是
                             // `onAppear`:preference 是布局的产物,不靠视图生命周期的回调
                             // (同 `SettingsPopoverShell` 量浮层高度那份)。
@@ -142,9 +159,9 @@ struct QuickActionTooltipOverlay: ViewModifier {
                                 // 对准键的中心,再夹进内容区 —— 最右那颗 ✕ 的气泡不夹的话会溢出
                                 // 卡片、被那道圆角裁掉半句话。
                                 x: min(max(key.midX, half), max(half, proxy.size.width - half)),
-                                y: edge == .bottom
-                                    ? key.maxY + Self.gap + height / 2
-                                    : key.minY - Self.gap - height / 2)
+                                y: side == .bottom
+                                    ? key.maxY + NotchHintBubble.gap + size.height / 2
+                                    : key.minY - NotchHintBubble.gap - size.height / 2)
                     }
                 }
                 // 收在 overlay 里面接:气泡的 preference 只要传到同一层的这个祖先,不用穿出
@@ -171,13 +188,14 @@ struct QuickActionTooltipOverlay: ViewModifier {
 
     /// 气泡本体。字形 11pt medium、`tint` **全亮** —— 它是"要读的那句话",不该比旁边 0.75 的图标还淡
     /// (次要 ≠ 该看不清)。
-    private func bubble(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 11, weight: .medium))
+    private func bubble(_ lines: [String]) -> some View {
+        Text(lines.joined(separator: "\n"))
+            .font(.system(size: NotchHintBubble.fontSize, weight: .medium))
             .foregroundStyle(bubbleTextColor)
-            .lineLimit(1)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
+            .lineLimit(lines.count)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, NotchHintBubble.horizontalPadding)
+            .padding(.vertical, NotchHintBubble.verticalPadding)
             .background(
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     // 0.78 而不是更轻的一档:卡片底可以是**封面模糊**(亮封面时那块底是浅的),

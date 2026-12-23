@@ -76,6 +76,8 @@ public struct NotchCardLayout: Equatable, Sendable {
     public var expandedShowsQuickActions: Bool
     /// 快捷操作用了几行(`NotchQuickSlots.usedRowCount`),决定头部高度。
     public var expandedQuickActionRows: Int
+    /// 就地编辑时按钮行下面那句说明的气泡高度,没在编辑是 0。
+    public var quickEditHintHeight: CGFloat
     /// 没有曲目时展开出来那块空闲面板的高度(`NotchExpandedMetrics.idlePanelHeight(showsLastTrack:showsQuote:)` 三档之一)。
     public var idlePanelHeight: CGFloat
     /// 顶行歌词那段的宽度(`NotchTopRowLyrics.Fit.lyricWidth`);0 = 这块屏、这首歌不在顶行画歌词。
@@ -92,7 +94,7 @@ public struct NotchCardLayout: Equatable, Sendable {
                 trackInfoShowsArtist: Bool, trackInfoShowsAlbum: Bool, expandedShowsQuickActions: Bool,
                 expandedQuickActionRows: Int = 1,
                 idlePanelHeight: CGFloat = NotchExpandedMetrics.idlePanelHeight(showsLastTrack: false, showsQuote: false),
-                topRowLyricsWidth: CGFloat = 0, steadyOffset: CGFloat = 0) {
+                topRowLyricsWidth: CGFloat = 0, steadyOffset: CGFloat = 0, quickEditHintHeight: CGFloat = 0) {
         self.metrics = metrics
         self.isCollapsed = isCollapsed
         self.isExpanded = isExpanded
@@ -123,6 +125,7 @@ public struct NotchCardLayout: Equatable, Sendable {
         self.idlePanelHeight = idlePanelHeight
         self.topRowLyricsWidth = topRowLyricsWidth
         self.steadyOffset = steadyOffset
+        self.quickEditHintHeight = quickEditHintHeight
     }
 
     /// 收起态判据。`collapsesWhenPaused` 关掉暂停时就不收;`hideWhenNotPlaying` 开着时暂停直接缩进刘海、不经过收起态,
@@ -299,7 +302,7 @@ public struct NotchCardLayout: Equatable, Sendable {
     ///
     /// 没有曲目时展开只长出「空闲面板」那一块:那时歌词行和展开区的内容整个被 `hasTrack` 挡掉,照通式留「三键 + 进度条」
     /// 就是一大块空黑。有曲目时 = 顶行 + 歌词那一格(稳态按「显示歌词」、展开总留;展开且开着多行歌词时换成列表高度;
-    /// 关着歌词行时只给掉出来的歌名 / 横幅留一截)+ 关着歌词行时底边进度线那一截 + 展开区。
+    /// 关着歌词行时只给掉出来的歌名 / 横幅留一截)+ 关着歌词行时底边进度线那一截 + 展开区;就地编辑时至少放得下那句说明。
     public func cardHeight(expanded: Bool) -> CGFloat {
         if !hasTrack {
             return contentTopInset + (expanded ? idlePanelHeight : 0)
@@ -316,6 +319,9 @@ public struct NotchCardLayout: Equatable, Sendable {
             ? NotchExpandedMetrics.height(hasLyricPreview: showsExpandedLyricPreview, hasScrubber: trackHasScrubber,
                                           hasControls: expandedShowsControls, trackInfoHeight: expandedTrackInfoHeight)
             : 0
-        return contentTopInset + lyricCell + progressStrip + expandedArea
+        let height = contentTopInset + lyricCell + progressStrip + expandedArea
+        guard expanded else { return height }
+        return max(height, contentTopInset + NotchExpandedMetrics.quickEditMinHeight(
+            trackInfoHeight: expandedTrackInfoHeight, hintHeight: quickEditHintHeight))
     }
 }

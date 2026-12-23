@@ -10,6 +10,7 @@ private typealias S = NotchQuickSlots
 private typealias I = NotchQuickIdle
 
 func runNotchQuickEditTests() {
+    checkQuickEditHint()
     let all: (NotchQuickAction) -> Bool = { _ in true }
 
     // ---- 编辑时画什么 ----
@@ -399,7 +400,89 @@ func runNotchQuickEditTests() {
         expectEqual(reference.count >= 15, true, "文案: 参照键至少 15 种语言")
         for key in ["添加按钮", "格子已满", "拖动可调换位置，点按别处完成"] {
             expectEqual(reference.subtracting(languages(key)).sorted(), [], "文案: 「\(key)」各语言齐全")
-            expectEqual(sourceHas(grid + expanded, "L10n.t(\"\(key)\")"), true, "文案: 「\(key)」界面在用")
+            expectEqual(sourceHas(grid + expanded + read("lyrimuse/UI/NotchQuickActions.swift"), "L10n.t(\"\(key)\")"), true, "文案: 「\(key)」界面在用")
         }
     }
+}
+
+/// 就地编辑进入时那句说明:放在按钮行下面,编辑期间卡片为它多留一条,长的语言折行。见 05 章决策 214。
+private func checkQuickEditHint() {
+    print("\n== 就地编辑的说明:折行、留高、窗口放得下 ==")
+    let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    func ui(_ name: String) -> String {
+        (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/UI/" + name), encoding: .utf8)) ?? ""
+    }
+    let zh = "拖动可调换位置，点按别处完成"
+    // 各语言的原文直接读 .strings,译文改长了这里跟着量。
+    let texts = UILanguage.packs.map { pack -> (pack: String, text: String) in
+        let url = sources.appendingPathComponent("lyrimuse/Resources/\(pack).lproj/Localizable.strings")
+        return (pack, NSDictionary(contentsOf: url)?[zh] as? String ?? zh)
+    }
+    let ru = texts.first { $0.pack.lowercased() == "ru" }?.text ?? ""
+    expectEqual(ru.isEmpty || ru == zh, false, "编辑说明: 读到俄语译文")
+
+    // 展开宽 482 时内容区 450;最窄的展开卡 179×32 默认模块 255(内容区 223),两耳不显示又关音浪 211(内容区 179)。
+    let bubble = NotchHintBubble.self
+    expectEqual([450, 223, 179].map { bubble.lines(zh, maxWidth: $0) }, [[zh], [zh], [zh]], "编辑说明: 中文最窄也是一行,原样不动")
+    expectEqual([450, 223].map { bubble.lines(ru, maxWidth: $0).count }, [2, 3], "编辑说明: 俄语默认宽折两行、最窄折三行")
+    let limit: CGFloat = 179
+    func width(_ line: String) -> CGFloat { (line as NSString).size(withAttributes: [.font: bubble.font]).width }
+    expectEqual(texts.filter { item in
+        [450, 223, limit].contains { w in
+            let lines = bubble.lines(item.text, maxWidth: w)
+            return lines.count > bubble.maxLines || lines.contains { width($0) > w - 2 * bubble.horizontalPadding }
+        }
+    }.map(\.pack), [], "编辑说明: 每种语言在三档宽度下都折得进、不超过 \(bubble.maxLines) 行")
+    let words = { (s: String) in s.split(separator: " ").map(String.init) }
+    expectEqual(texts.filter { words(bubble.lines($0.text, maxWidth: 223).joined(separator: " ")) != words($0.text) && !$0.text.contains("，") }.map(\.pack)
+        .filter { !["ja", "th", "zh-hant", "zh-hans", "ko"].contains($0.lowercased()) }, [], "编辑说明: 折行不丢字、不劈词")
+    expectEqual((1...4).map { bubble.height(lineCount: $0) }, [20, 32, 45, 58], "编辑说明: 气泡高度")
+
+    // 空闲卡片:编辑时比原来(两行键 68)多一条,中文 26、俄语 38、最窄俄语 51;不编辑一点不变。
+    let shape = NotchIdlePanelShape(showsLastTrack: true, showsQuote: true, promptShowing: false)
+    func idle(_ text: String, _ w: CGFloat) -> CGFloat {
+        shape.height(actionRows: 2, hintHeight: bubble.height(lineCount: bubble.lines(text, maxWidth: w).count))
+    }
+    expectEqual([idle(zh, 450), idle(ru, 450), idle(ru, 223)], [94, 106, 119], "编辑说明: 空闲卡片编辑时加高 26 / 38 / 51")
+    expectEqual([shape.height(actionRows: 1), shape.height(actionRows: 2), shape.height(actionRows: 1, hintHeight: 0)], [62, 68, 62],
+                "编辑说明: 没在编辑时空闲卡片高度不变")
+    let prompt = NotchIdlePanelShape(showsLastTrack: true, showsQuote: true, promptShowing: true)
+    expectEqual(prompt.height(actionRows: 2, hintHeight: 20), 49, "编辑说明: 挂着新播放器提议时不留这一条")
+
+    // 放歌:说明盖在歌词上,常见配置卡片不变高;展开区几乎没东西、说明又折好几行时才长到放得下。
+    func playing(hint: CGFloat, controls: Bool = true, scrubber: Bool = true, expanded: Bool = true) -> CGFloat {
+        NotchCardLayout(
+            metrics: .init(cardPadding: 10, contentInset: 16, collapsedEarWidth: 34, milestonePanelHeight: 76, trackDropHeight: 26,
+                           progressLineStrip: 4),
+            isCollapsed: false, isExpanded: expanded, notchWidth: 179, contentTopInset: 32, steadyCardWidth: 255, expandedCardWidth: 482,
+            lyricRowHeight: 26, expandedLyricListHeight: 0, hasTrack: true, isAdBreak: false, hasMilestone: false, hasTrackDrop: false,
+            transientBannerActive: false, showsProgressLine: false, progressLineStyle: .ears, showsLyrics: true,
+            trackHasLyricPreview: false, trackHasScrubber: scrubber, expandedShowsNextLine: false, expandedShowsControls: controls,
+            trackInfoShowsArtwork: false, trackInfoShowsTitle: true, trackInfoShowsArtist: true, trackInfoShowsAlbum: true,
+            expandedShowsQuickActions: true, expandedQuickActionRows: 2, quickEditHintHeight: hint).cardHeight
+    }
+    expectEqual([20, 32, 45].map { playing(hint: $0) }, Array(repeating: playing(hint: 0), count: 3), "编辑说明: 放歌时卡片原来就放得下,不变高")
+    expectEqual([playing(hint: 0, controls: false, scrubber: false), playing(hint: 45, controls: false, scrubber: false)], [130, 151],
+                "编辑说明: 放歌时没有控制键和进度条、折三行,长到放得下")
+    expectEqual(playing(hint: 45, expanded: false), playing(hint: 0, expanded: false), "编辑说明: 没展开时不受影响")
+
+    // 窗口:最高那档(折满行数)也放得进;报喜那一项本来就更高,常见配置窗口大小不变。
+    do {
+        let tallest = bubble.height(lineCount: bubble.maxLines)
+        expectEqual([NotchExpandedMetrics.quickEditMaxHeight,
+                     shape.height(actionRows: 2, hintHeight: tallest),
+                     NotchExpandedMetrics.quickEditMinHeight(trackInfoHeight: 46, hintHeight: tallest)], [132, 132, 132],
+                    "编辑说明: 窗口按折满 \(bubble.maxLines) 行留,空闲和放歌都放得进")
+    }
+    let controller = ui("NotchLyricsWindowController.swift"), chrome = ui("NotchChromeSource.swift")
+    let actions = ui("NotchQuickActions.swift"), expandedView = ui("NotchLyricsView+Expanded.swift")
+    expectEqual([sourceHas(controller, "geo.notchHeight + NotchExpandedMetrics.quickEditMaxHeight,"),
+                 sourceHas(chrome, "quickEditHintHeight: quickEditHintHeight)"),
+                 sourceHas(sourceBody("var quickEditHintHeight: CGFloat {", in: chrome), "guard quickEditing else { return 0 }"),
+                 sourceHas(sourceBody("var idleExpandedPanel: some View {", in: expandedView), "edge: .top, rowEdge: .bottom))"),
+                 sourceHas(expandedView, "let text = NotchQuickEditHint.text"),
+                 sourceHas(actions, "let lines = NotchHintBubble.lines(shown.text, maxWidth: proxy.size.width)"),
+                 sourceHas(actions, "NotchHintBubble.lines(text, maxWidth: contentWidth).count"),
+                 sourceHas(ui("NotchLyricsView.swift"), ".zIndex(controller.quickEditHintWraps ? 1 : 0)")],
+                Array(repeating: true, count: 8), "编辑说明(契约): 留高和画气泡用同一份文字、同一份折法;空闲卡片上那句在按钮行下面;折了行的盖在歌词上;窗口高度算进去")
 }

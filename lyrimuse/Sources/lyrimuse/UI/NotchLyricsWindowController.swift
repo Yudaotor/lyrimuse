@@ -2637,6 +2637,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             // 歌词那一格按两种排法里高的那种留:这首有歌词、开着多行歌词时是列表,别的歌照旧是一行歌词。
             height: max(geo.notchHeight + max(lyricRowHeight, expandedLyricListHeight) + expandedExtraHeightMax,
                         geo.notchHeight + NotchMetrics.milestonePanelHeight + NotchMetrics.milestoneConfettiReach,
+                        geo.notchHeight + NotchExpandedMetrics.quickEditMaxHeight,
                         geo.notchHeight + NotchExpandedMetrics.idlePanelMaxHeight) + margin)
         // 必须先取成整点,规则跟 AppKit 自己对窗口 frame 做的一致(实测:原点向下取整、宽高
         // 向上取整)。刘海高度 `safeAreaInsets.top` 在部分机型 / 缩放档下带小数(如 33.5),

@@ -216,8 +216,8 @@ func runNotchTests() {
                     "空闲面板(契约): 真窗口和编辑台预览按同一份「上次那首」定高度,真窗口另看新播放器提议")
         let chrome = ui("NotchChromeSource.swift")
         expectEqual(sourceHas(sourceBody("var idlePanelHeight: CGFloat {", in: chrome),
-                              "idlePanelShape.height(actionRows: NotchQuickEdit.shownRowCount(idleQuickSlots, visibleSlots: idleQuickVisibleSlots,\nediting: quickEditing && !hasTrack))"), true,
-                    "空闲面板(契约): 高度并上那排键用了几行,在空闲卡片上编辑时按两行")
+                              "idlePanelShape.height(actionRows: NotchQuickEdit.shownRowCount(idleQuickSlots, visibleSlots: idleQuickVisibleSlots,\nediting: quickEditing && !hasTrack),\nhintHeight: hasTrack ? 0 : quickEditHintHeight)"), true,
+                    "空闲面板(契约): 高度并上那排键用了几行,在空闲卡片上编辑时按两行、加按钮行下面那句说明")
         expectEqual(sourceHas(controller, "if hoverOpening, !hasTrack { NotchIdleLastTrack.shared.rerollQuote() }"), true,
                     "空闲面板(契约): 每次悬停展开换一句")
         expectEqual(sourceHas(topRow, "let equalizerOnLeft = !isIdleNoTrack &&")

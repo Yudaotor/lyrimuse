@@ -201,15 +201,37 @@ public enum NotchExpandedMetrics {
     ///   - 再挑得出一句歌词:第三行放那一句,字号和行高同歌手那一行。
     ///
     /// 右边那排键跟展开卡头部用同一份格子,`actionRows` 是它此刻用了几行(编辑时两行,`NotchQuickEdit.shownRowCount`),
-    /// 两行(46)比三行字都高,这时按它留。
+    /// 两行(46)比三行字都高,这时按它留。`hintHeight` 是就地编辑时按钮行下面那条说明气泡的高度,没在编辑是 0。
     ///
-    /// 窗口高度(真窗口、编辑台舞台)按 `idlePanelMaxHeight` 留,各档都放得进。
-    public static func idlePanelHeight(showsLastTrack: Bool, showsQuote: Bool, actionRows: Int = 1) -> CGFloat {
+    /// 窗口高度(真窗口、编辑台舞台)按 `idlePanelMaxHeight` 留,各档都放得进;就地编辑只在真窗口里进,另按 `quickEditMaxHeight` 留。
+    public static func idlePanelHeight(showsLastTrack: Bool, showsQuote: Bool, actionRows: Int = 1, hintHeight: CGFloat = 0) -> CGFloat {
         let twoLines = trackInfoHeight(showsArtwork: showsLastTrack, showsTitle: true, showsArtist: true,
                                        showsAlbum: false, showsActions: true, actionRows: actionRows)
         let quoteLine = showsLastTrack && showsQuote ? trackInfoLineSpacing + trackInfoArtistLineHeight : 0
         let content = max(twoLines, trackInfoTitleLineHeight + trackInfoLineSpacing + trackInfoArtistLineHeight + quoteLine)
-        return content + trackInfoTopSpacing + idlePanelBottomSpacing
+        return content + trackInfoTopSpacing + idlePanelBottomSpacing + quickEditHintStrip(hintHeight)
+    }
+
+    /// 就地编辑时按钮行下面给那句说明留的一条(气泡加它跟按钮行的间距),整段编辑期间都留着;`hintHeight` 为 0 时不留。
+    /// 见 05 章决策 214。
+    public static func quickEditHintStrip(_ hintHeight: CGFloat) -> CGFloat {
+        hintHeight > 0 ? hintHeight + 6 : 0
+    }
+
+    /// 放歌时就地编辑,顶行以下至少要多高才放得下按钮行和它下面那句说明。平时说明盖在歌词上,展开区内容很少(控制键、进度条、
+    /// 下一句都没有)又折成好几行时才会超过卡片原来的高度。
+    public static func quickEditMinHeight(trackInfoHeight: CGFloat, hintHeight: CGFloat) -> CGFloat {
+        guard hintHeight > 0, trackInfoHeight > 0 else { return 0 }
+        return trackInfoTopSpacing + trackInfoHeight + quickEditHintStrip(hintHeight) + idlePanelBottomSpacing
+    }
+
+    /// 就地编辑时顶行以下最高要多高:两行键、说明折满 `NotchHintBubble.maxLines` 行。窗口高度把它算进去。
+    public static var quickEditMaxHeight: CGFloat {
+        let hint = NotchHintBubble.height(lineCount: NotchHintBubble.maxLines)
+        let rows = trackInfoHeight(showsArtwork: true, showsTitle: true, showsArtist: true, showsAlbum: true,
+                                   showsActions: true, actionRows: quickActionMaxRows)
+        return max(idlePanelHeight(showsLastTrack: true, showsQuote: true, actionRows: quickActionMaxRows, hintHeight: hint),
+                   quickEditMinHeight(trackInfoHeight: rows, hintHeight: hint))
     }
 
     /// 快捷操作格子最多几行,同 `NotchQuickSlots.rowCount`(上一层,这里引用不到),两处要一起改。
@@ -261,8 +283,8 @@ public struct NotchIdlePanelShape: Equatable, Sendable {
 
     public static let empty = NotchIdlePanelShape(showsLastTrack: false, showsQuote: false, promptShowing: false)
 
-    public func height(actionRows: Int) -> CGFloat {
+    public func height(actionRows: Int, hintHeight: CGFloat = 0) -> CGFloat {
         NotchExpandedMetrics.idlePanelHeight(showsLastTrack: showsLastTrack, showsQuote: showsQuote,
-                                             actionRows: promptShowing ? 1 : actionRows)
+                                             actionRows: promptShowing ? 1 : actionRows, hintHeight: promptShowing ? 0 : hintHeight)
     }
 }

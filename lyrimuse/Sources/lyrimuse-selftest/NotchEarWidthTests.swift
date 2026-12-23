@@ -173,7 +173,8 @@ func runNotchEarWidthTests() {
     expectEqual(sourceHas(recompute, "let placement = lyricsPlacement.presentation(currentLineInEar: currentLineInEar)\nif placement == .topRow {")
                 && sourceHas(recompute, "let newExpanded = NotchWidthBounds.expandedWidth("),
                 true, "恒等宽(契约): 真窗口只走等宽那一条路,展开宽按「展开 ≥ 稳态」")
-    expectEqual(sourceHas(chrome, "topRowLyricsWidth: topRowLyricsWidth)")
+    expectEqual(sourceHas(chrome, "topRowLyricsWidth: topRowLyricsWidth, quickEditHintHeight: quickEditHintHeight)")
+                && !chrome.contains("steadyOffset:")
                 && sourceHas(chrome, "func isEarAtMinimumWidth(_ side: NotchEqualizerEar) -> Bool { isCardAtMinimumWidth }"),
                 true, "恒等宽(契约): 卡片布局不再传稳态偏移(恒 0),音浪居中判据两只耳朵一起判")
     expectEqual(sourceHas(sourceBody("private struct NotchAllSettingsDrawer: View", in: drawer),

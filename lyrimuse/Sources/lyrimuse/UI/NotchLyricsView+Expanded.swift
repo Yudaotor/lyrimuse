@@ -281,10 +281,10 @@ extension NotchLyricsView {
         }
     }
 
-    /// 进入就地编辑时对着整排弹一句怎么用,停 `NotchQuickEdit.hintSeconds` 秒;指针移到某一格上时被那一格的名字换掉。
+    /// 进入就地编辑时在按钮行下面弹一句怎么用,停 `NotchQuickEdit.hintSeconds` 秒;指针移到某一格上时被那一格的名字换掉。
     private func runQuickEditHint() async {
         let key = NotchQuickActionsTip.anchorKey
-        let text = L10n.t("拖动可调换位置，点按别处完成")
+        let text = NotchQuickEditHint.text
         guard controller.quickEditing else {
             if hoveredQuickAction == QuickActionHint(key: key, text: text) { hoveredQuickAction = nil }
             return
@@ -537,9 +537,10 @@ extension NotchLyricsView {
         }
         // 同一份提示,但**往上**弹:这块面板贴着卡片底(下面只剩 idlePanelBottomSpacing 那 10pt),
         // 气泡往下会被窗口硬裁;往上是顶行,空闲态那儿只有一枚 App 图标,盖一下无妨。
+        // 对着整排的那句(就地编辑的说明)例外,放在按钮行下面 `idlePanelHeight` 给它留的那一条里:它长,往上弹会伸到刘海下面。
         .modifier(QuickActionTooltipOverlay(hovered: hoveredQuickAction,
                                             shown: $shownQuickActionTooltip,
-                                            tint: accentOrWhite, edge: .top))
+                                            tint: accentOrWhite, edge: .top, rowEdge: .bottom))
         .padding(.horizontal, NotchMetrics.expandedContentInset)
         .padding(.top, NotchExpandedMetrics.trackInfoTopSpacing)
     }

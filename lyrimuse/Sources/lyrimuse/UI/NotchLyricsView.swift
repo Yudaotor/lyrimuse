@@ -394,6 +394,8 @@ struct NotchLyricsView: View {
                     .frame(width: controller.expandedCardWidth, height: headerHeight, alignment: .top)
                     .padding(.top, top)
                     .modifier(NotchCardLayerActive(active: expanded, staggered: staggered))
+                    // 就地编辑那句说明折成几行时往下伸到歌词上,头部要在歌词上面,不然后几行被歌词压着读不出来。
+                    .zIndex(controller.quickEditHintWraps ? 1 : 0)
             }
             // 用户关掉「显示歌词」时稳态没有歌词行——但展开时哪怕关着也要照常画,见 showsLyricRow
             // 的注释(回归护栏:漏了展开这一档的表现是"展开后有下一句预览、却看不到正在播放的当前行")。

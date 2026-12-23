@@ -292,7 +292,7 @@ extension NotchChromeSource {
             expandedShowsQuickActions: expandedShowsQuickActions,
             expandedQuickActionRows: NotchQuickEdit.shownRowCount(quickSlots, visibleSlots: expandedQuickVisibleSlots, editing: quickEditing),
             idlePanelHeight: idlePanelHeight,
-            topRowLyricsWidth: topRowLyricsWidth)
+            topRowLyricsWidth: topRowLyricsWidth, quickEditHintHeight: quickEditHintHeight)
     }
 
     /// 展开卡头部快捷操作一行看得见几格:按展开卡的真实宽度、封面和文字开着没有算(按设置算、不看广告态:广告期间文字项
@@ -324,10 +324,20 @@ extension NotchChromeSource {
     /// 此刻画着的那排看得见几格:有曲目时是头部那排,没有时是空闲卡片那排。就地编辑的放、移、对调和「+」列表都按它认格子。
     var quickVisibleSlots: Int { hasTrack ? expandedQuickVisibleSlots : idleQuickVisibleSlots }
 
-    /// 空闲面板此刻的高度:左边那几档并上右边那排键用了几行(编辑时两行)。卡片高度(`cardLayout`)和面板的框读同一个值。
+    /// 就地编辑时按钮行下面那句说明折完多高(按展开卡内容区的宽),没在编辑是 0。整段编辑期间都按它留,说明收掉以后不缩。
+    var quickEditHintHeight: CGFloat {
+        guard quickEditing else { return 0 }
+        return NotchQuickEditHint.height(contentWidth: expandedCardWidth - 2 * NotchMetrics.expandedContentInset)
+    }
+
+    /// 正在就地编辑,而且那句说明一行放不下。
+    var quickEditHintWraps: Bool { quickEditHintHeight > NotchHintBubble.height(lineCount: 1) }
+
+    /// 空闲面板此刻的高度:左边那几档并上右边那排键用了几行(编辑时两行)和按钮行下面那句说明。卡片高度(`cardLayout`)和面板的框读同一个值。
     var idlePanelHeight: CGFloat {
         idlePanelShape.height(actionRows: NotchQuickEdit.shownRowCount(idleQuickSlots, visibleSlots: idleQuickVisibleSlots,
-                                                                       editing: quickEditing && !hasTrack))
+                                                                       editing: quickEditing && !hasTrack),
+                              hintHeight: hasTrack ? 0 : quickEditHintHeight)
     }
 
     var showsLyricRow: Bool { cardLayout.showsLyricRow }
