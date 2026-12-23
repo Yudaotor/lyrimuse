@@ -84,6 +84,8 @@ final class ListenSyncService: ObservableObject {
             var nowPlaying = 0
             var invalid = 0
             var duplicates = 0
+            /// `invalid` 里没有日期(或日期太早)、不导入的次数。
+            var undated = 0
 
             private enum CodingKeys: String, CodingKey {
                 case format
@@ -92,6 +94,7 @@ final class ListenSyncService: ObservableObject {
                 case nowPlaying
                 case invalid
                 case duplicates
+                case undated
             }
 
             init(from decoder: Decoder) throws {
@@ -102,6 +105,7 @@ final class ListenSyncService: ObservableObject {
                 nowPlaying = try c.decodeIfPresent(Int.self, forKey: .nowPlaying) ?? 0
                 invalid = try c.decodeIfPresent(Int.self, forKey: .invalid) ?? 0
                 duplicates = try c.decodeIfPresent(Int.self, forKey: .duplicates) ?? 0
+                undated = try c.decodeIfPresent(Int.self, forKey: .undated) ?? 0
             }
         }
 

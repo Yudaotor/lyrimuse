@@ -92,6 +92,16 @@ public enum ListenImportRules {
         return .pending(count: p.eligible, already: p.already, oldest: p.oldest, newest: p.newest, servicesUnknown: p.servicesUnknown)
     }
 
+    /// 那一行要不要补一句「N 次没有日期,无法导入」,交回 N:预览、补交的结果和「文件里没有收听记录」写,读的时候、补交中、
+    /// 停手和没跑成的不写。
+    public static func undatedNote(_ state: ListenImportRowState, undated: Int) -> Int? {
+        guard undated > 0 else { return nil }
+        switch state {
+        case .pending, .nothing, .finished, .fileError(.empty): return undated
+        default: return nil
+        }
+    }
+
     /// 「补交」点得动:只在预览出了要补交的条数时。
     public static func canImport(_ state: ListenImportRowState) -> Bool {
         if case .pending = state { return true }

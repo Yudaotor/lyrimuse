@@ -96,6 +96,8 @@
 "%@ 次收听#one" = "%@ play";
 "%@ 次收听待补交" = "%@ listens to backfill";
 "%@ 次收听待补交#one" = "%@ listen to backfill";
+"%@ 次没有日期，无法导入" = "%@ listens have no date and can’t be imported";
+"%@ 次没有日期，无法导入#one" = "%@ listen has no date and can’t be imported";
 "%@ 次结果未知，不再重复发送" = "%@ listens with no confirmation, not sent again";
 "%@ 次结果未知，不再重复发送#one" = "%@ listen with no confirmation, not sent again";
 "%@ 次被 Last.fm 拒收" = "%@ listens rejected by Last.fm";

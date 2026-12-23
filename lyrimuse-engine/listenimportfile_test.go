@@ -467,3 +467,47 @@ func TestListenImportFileStops(t *testing.T) {
 		t.Fatalf("bad file: %+v", out)
 	}
 }
+
+// 没有日期的老收听(Last.fm 上写成 1970-01-01 前后)、早于 ListenBrainz 收的最早时刻的都不导,计进无效并单独数出来;
+// 缺歌手或曲名的只算无效。两家四种格式同一道下限。
+func TestParseLastfmExportUndated(t *testing.T) {
+	js := ghanJSON(t, 200, ghanJSONTrack(1_700_000_000, "Adele", "Hello", "25"), ghanJSONTrack(1, "A", "一", ""),
+		ghanJSONTrack(30_540, "A", "二", ""), ghanJSONTrack(lbMinListenedAt-1, "A", "三", ""),
+		ghanJSONTrack(lbMinListenedAt, "A", "四", ""), ghanJSONTrack(60, "", "没有歌手", ""))
+	csv := "uts,artist,album,track\n1700000000,Adele,25,Hello\n1,A,,一\n30540,A,,二\n1033430399,A,,三\n1033430400,A,,四\n60,,,没有歌手\n"
+	stats := `{"username":"me","scrobbles":[{"track":"Hello","artist":"Adele","date":1700000000000},{"track":"一","artist":"A","date":1000},` +
+		`{"track":"二","artist":"A","date":30540000},{"track":"三","artist":"A","date":1033430399000},{"track":"四","artist":"A","date":1033430400000},` +
+		`{"track":"没有歌手","artist":"","date":60000}]}`
+	statsCSV := "Artist;Album;AlbumId;Track;Date#me\nAdele;25;;Hello;1700000000000\nA;;;一;1000\nA;;;二;30540000\nA;;;三;1033430399000\n" +
+		"A;;;四;1033430400000\n;;;没有歌手;60000\n"
+	for name, body := range map[string]string{"ghan json": string(js), "ghan csv": csv, "lastfmstats json": stats, "lastfmstats csv": statsCSV} {
+		ls, st, ferr := parseLastfmExport(strings.NewReader(body))
+		if ferr != "" || st.Rows != 6 || st.Listens != 2 || st.Invalid != 4 || st.Undated != 3 || fmt.Sprint(importTimes(ls)) != "[1700000000 1033430400]" {
+			t.Errorf("%s: %q %+v %v", name, ferr, st, importTimes(ls))
+		}
+	}
+	if _, st, ferr := parseLastfmExport(strings.NewReader("uts,artist,track\n1,A,一\n2,A,二\n")); ferr != listenImportErrEmpty || st.Undated != 2 {
+		t.Errorf("all undated: %q %+v", ferr, st)
+	}
+}
+
+// 含 1,000 条没有日期的老收听的文件:一个请求就交完能交的,不把它们送去让 ListenBrainz 整批拒收、再一路对半拆到单条。
+func TestListenImportFileSkipsUndatedListens(t *testing.T) {
+	e := setUpListenSync(t)
+	tracks := []map[string]any{}
+	for i := range 1000 {
+		tracks = append(tracks, ghanJSONTrack(int64(i+1), "老歌手", fmt.Sprintf("老歌 %d", i), ""))
+	}
+	for i := range 20 {
+		tracks = append(tracks, ghanJSONTrack(syncAt(300+i), "Adele", fmt.Sprintf("Song %d", i), ""))
+	}
+	path := writeImportFile(t, "recenttracks-me-1.json", ghanJSON(t, 200, tracks...))
+	out := e.runFile(context.Background(), path, false, false)
+	t.Logf("requests=%d accepted=%d rejected=%d", e.lb.importCalls, out.Accepted, out.Rejected)
+	if out.Accepted != 20 || out.Rejected != 0 || out.AbortedReason != "" || e.lb.importCalls != 1 || out.File == nil || out.File.Undated != 1000 {
+		t.Fatalf("requests=%d run: %+v file=%+v", e.lb.importCalls, out, out.File)
+	}
+	if out.From < lbMinListenedAt {
+		t.Fatalf("window should start at the first dated listen, got %d", out.From)
+	}
+}

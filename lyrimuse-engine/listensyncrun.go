@@ -262,8 +262,8 @@ func runListenSyncOnce(ctx context.Context, t listenSyncTarget, o listenSyncOpti
 }
 
 func slogListenSyncPlan(dir string, p listenSyncPlan) {
-	log.Printf("listen sync plan: dir=%s send=%d matched=%d exact=%d near=%d near_artist_only=%d end=%d excluded=%d in_flight=%d recent=%d too_old=%d",
-		dir, len(p.Send), p.Matched, p.MatchedExact, p.MatchedNear, p.MatchedNearArtistOnly, p.MatchedEnd, p.Excluded, p.InFlight, p.Recent, p.TooOld)
+	log.Printf("listen sync plan: dir=%s send=%d matched=%d exact=%d near=%d near_artist_only=%d end=%d excluded=%d in_flight=%d recent=%d too_old=%d undated=%d",
+		dir, len(p.Send), p.Matched, p.MatchedExact, p.MatchedNear, p.MatchedNearArtistOnly, p.MatchedEnd, p.Excluded, p.InFlight, p.Recent, p.TooOld, p.Undated)
 }
 
 // listenSyncExclusionsFor 读本机记着的:Lyrimuse 自己交过两边的、还在路上的、台账里的。

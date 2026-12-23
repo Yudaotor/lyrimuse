@@ -96,6 +96,8 @@
 "%@ 次收听#one" = "%@ écoute";
 "%@ 次收听待补交" = "%@ écoutes à rattraper";
 "%@ 次收听待补交#one" = "%@ écoute à rattraper";
+"%@ 次没有日期，无法导入" = "%@ écoutes sans date ne peuvent pas être importées";
+"%@ 次没有日期，无法导入#one" = "%@ écoute sans date ne peut pas être importée";
 "%@ 次结果未知，不再重复发送" = "%@ écoutes sans confirmation, non renvoyées";
 "%@ 次结果未知，不再重复发送#one" = "%@ écoute sans confirmation, non renvoyée";
 "%@ 次被 Last.fm 拒收" = "%@ écoutes refusées par Last.fm";

@@ -61,12 +61,22 @@ func runListenImportTests(tab: String, syncRow: String, app: (String) -> String)
     expectEqual(sourceBytes(importGo, contain: "out.AbortedReason = \"\(ListenImportRules.historyTooLongReason)\""), true,
                 "导入: 「读不完历史」的原因串跟引擎一致")
 
+    // ---- 没有日期的 ----
+    let finished = ListenImportRowState.finished(ListenSyncRunResult(accepted: 3))
+    expectEqual([state(preview: pending), .nothing(listens: 3), finished, .fileError(.empty)].map { ListenImportRules.undatedNote($0, undated: 7) },
+                [7, 7, 7, 7], "没有日期: 预览、都已有、补交结果、没有收听记录都写几次")
+    expectEqual([.idle, .reading(read: 1), .running(done: 1, total: 2), .fileError(.lovedTracks), .importing, .runFailed]
+        .compactMap { ListenImportRules.undatedNote($0, undated: 7) }, [], "没有日期: 读的时候、补交中、停手、没跑成的不写")
+    expectEqual(ListenImportRules.undatedNote(finished, undated: 0), nil, "没有日期: 一次都没有不写")
+
     // ---- 接线 ----
     let row = app("lyrimuse/Settings/ListenImportRow.swift")
     expectEqual(sourceHas(sourceBody("private func resultText(", in: row),
                           "var parts: [String] = []\nif !ListenImportRules.stoppedBeforeSending(run) {"), true,
                 "结果: 读 ListenBrainz 时就中断的不写「已补交 0 次收听」")
     let service = app("lyrimuse/Settings/ListenImportService.swift")
+    expectEqual(sourceHas(row, "subtitle: subtitleWithUndated(state),") && sourceHas(service, "(lastRun ?? preview)?.file?.undated ?? 0"), true,
+                "没有日期: 那一行接在副标题后面,次数取自引擎的文件统计")
     expectEqual(sourceHas(sourceBody("private var listenBrainzRulesCard: some View", in: tab),
                           "ListenSyncRow(direction: .lastfmToListenBrainz)\n}\nCardDivider()\nListenImportRow()\n}"), true,
                 "规则卡: 「从文件导入」接在「从 Last.fm 同步」后面,不要求连 Last.fm")

@@ -278,6 +278,11 @@ func (f *syncFakeLB) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		for _, p := range body.Payload {
+			// 真服务器(listenstore 的 LISTEN_MINIMUM_TS)不收 2002 年 10 月以前的,含一条就整批 400。
+			if at, _ := p["listened_at"].(float64); at < 1033430400 {
+				http.Error(w, "Value for key listened_at is too low.", http.StatusBadRequest)
+				return
+			}
 			if md, _ := p["track_metadata"].(map[string]any); f.rejectTitle != "" && md["track_name"] == f.rejectTitle {
 				http.Error(w, "invalid listen", http.StatusBadRequest)
 				return
@@ -782,5 +787,20 @@ func TestListenSyncToLastfmReportsEachSongWhileResolvingTags(t *testing.T) {
 	}
 	if !reflect.DeepEqual(atPost, []int{3}) {
 		t.Fatalf("done seen when the batch is sent = %v, want [3]", atPost)
+	}
+}
+
+// planListenSync:往 ListenBrainz 搬时,早于它收的最早时刻(lbMinListenedAt)的不算候选、另外数着;正好那一秒的照搬。
+// 往 Last.fm 搬不看这道下限(另有两周的期限)。
+func TestPlanListenSyncSkipsTooEarlyForListenBrainz(t *testing.T) {
+	from := []syncListen{{UTS: 60, Artist: "A", Title: "a"}, {UTS: lbMinListenedAt - 1, Artist: "A", Title: "b"},
+		{UTS: lbMinListenedAt, Artist: "A", Title: "c"}, {UTS: syncAt(500), Artist: "A", Title: "d"}}
+	p := planListenSync(listenSyncPlanInput{Dir: listenSyncLFMToLB, From: from, ToReadable: true, Now: syncNow})
+	if len(p.Send) != 2 || p.Send[0].Title != "c" || p.Undated != 2 {
+		t.Fatalf("lfm2lb: %+v", p)
+	}
+	p = planListenSync(listenSyncPlanInput{Dir: listenSyncLBToLFM, From: from, ToReadable: true, Now: syncNow, MaxAge: backfillMaxAge})
+	if p.Undated != 0 || p.TooOld != 3 || len(p.Send) != 1 {
+		t.Fatalf("lb2lfm: %+v", p)
 	}
 }

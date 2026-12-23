@@ -1477,7 +1477,8 @@ final class LastfmStatsService: ObservableObject {
             // 但官方没写死 —— 万一哪天倒过来,交换一下也只是标签回正,不会显示错日期。
             if let f = first, let l = last, f > l { swap(&first, &last) }
             guard nowPlayingSpanKey == key, epoch == accountEpoch else { return }
-            nowPlayingSpan = TrackScrobbleSpan(total: head.total, first: first, last: last)
+            nowPlayingSpan = TrackScrobbleSpan(total: head.total, first: LastfmUndatedListens.dated(first),
+                                               last: LastfmUndatedListens.dated(last))
         }
     }
 
@@ -1916,8 +1917,8 @@ final class LastfmStatsService: ObservableObject {
               let snap = FileIO.decodeJSON(DailySnapshot.self, from: data, source: Self.dailyURL),
               snap.username == cred.user   // 换过账号不吃旧缓存
         else { return }
-        dailyCounts = snap.days
-        hourlyCounts = snap.hours ?? [:]
+        dailyCounts = LastfmUndatedListens.droppingUndated(snap.days)
+        hourlyCounts = LastfmUndatedListens.droppingUndated(snap.hours ?? [:])
         hourlyBackfillNeeded = snap.hours == nil && !snap.days.isEmpty
         dailySyncedThrough = snap.syncedThrough
     }

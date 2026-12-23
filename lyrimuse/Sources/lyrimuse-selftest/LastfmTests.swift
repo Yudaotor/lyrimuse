@@ -296,6 +296,17 @@ func runLastfmTests() {
             expectEqual(result?.rows.first?.artist, "X", "历史扫描解析: 畸形行仍保留 artist/title 供收割")
         }
 
+        // 没有日期的老收听(接口报成 1970 年前后):仍产出 Row 供收割,不带时刻
+        do {
+            let json = page([trackObj(name: "老歌", artist: "A", uts: "30540"), trackObj(name: "早一秒", artist: "A", uts: "1033430399"),
+                             trackObj(name: "正好", artist: "A", uts: "1033430400")])
+            expectEqual(LastfmRecentTracksPage.parse(json)?.rows.map(\.uts), [nil, nil, 1_033_430_400], "历史扫描解析: 没有日期的不进按天次数")
+        }
+        expectEqual(LastfmUndatedListens.droppingUndated(["1970-01-01": 9, "1999-12-31": 1, "2002-10-01": 2, "2026-12-23": 3]),
+                    ["2002-10-01": 2, "2026-12-23": 3], "没有日期: 旧快照里 1970 年那天去掉")
+        expectEqual([nil, Date(timeIntervalSince1970: 60), Date(timeIntervalSince1970: 1_700_000_000)].map { LastfmUndatedListens.dated($0) },
+                    [nil, nil, Date(timeIntervalSince1970: 1_700_000_000)], "没有日期: 首次、上次听不显示 1970 年")
+
         // 响应形状不对:调用方应视为这一页失败
         expectEqual(LastfmRecentTracksPage.parse(["unexpected": 1]) == nil, true, "历史扫描解析: 缺 recenttracks 返回 nil")
         expectEqual(LastfmRecentTracksPage.parse(["recenttracks": ["track": []]]) == nil, true, "历史扫描解析: 缺 @attr 返回 nil")

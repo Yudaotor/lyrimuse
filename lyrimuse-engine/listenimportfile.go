@@ -41,8 +41,10 @@ type listenImportFileStats struct {
 	Listens int `json:"listens"`
 	// NowPlaying:导出那一刻正在播放、还没有时刻的那一行。
 	NowPlaying int `json:"nowPlaying"`
-	// Invalid:没有时刻(或时刻不是正的 Unix 秒)、缺歌手或曲名的。
+	// Invalid:没有时刻、时刻早于 ListenBrainz 收的下限(lbMinListenedAt)、缺歌手或曲名的。
 	Invalid int `json:"invalid"`
+	// Undated:Invalid 里歌手、曲名都有,只是没有时刻或时刻太早的。Last.fm 上没有日期的老收听导出来是 1970 年前后。
+	Undated int `json:"undated"`
 	// Duplicates:文件里跟前面某条同一秒的,只留第一条。
 	Duplicates int `json:"duplicates"`
 }
@@ -166,8 +168,11 @@ func (c *lastfmExportCollector) add(uts int64, nowPlaying bool, l syncListen) {
 	switch {
 	case nowPlaying:
 		c.stats.NowPlaying++
-	case uts <= 0 || l.Artist == "" || l.Title == "":
+	case l.Artist == "" || l.Title == "":
 		c.stats.Invalid++
+	case uts < lbMinListenedAt:
+		c.stats.Invalid++
+		c.stats.Undated++
 	case c.seen[uts]:
 		c.stats.Duplicates++
 	default:
@@ -558,8 +563,8 @@ func runListenImportFile(ctx context.Context, t listenSyncTarget, o listenSyncOp
 	if err := t.submitToLB(ctx, send, &out, now); err != nil {
 		out.AbortedReason = listenImportAbortReason(ctx, err)
 	}
-	log.Printf("listen import: rows=%d listens=%d eligible=%d accepted=%d rejected=%d remaining=%d error=%q",
-		stats.Rows, stats.Listens, out.Eligible, out.Accepted, out.Rejected, out.Remaining, out.AbortedReason)
+	log.Printf("listen import: rows=%d listens=%d undated=%d eligible=%d accepted=%d rejected=%d remaining=%d error=%q",
+		stats.Rows, stats.Listens, stats.Undated, out.Eligible, out.Accepted, out.Rejected, out.Remaining, out.AbortedReason)
 	return out
 }
 

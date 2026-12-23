@@ -96,6 +96,8 @@
 "%@ 次收听#one" = "%@ reprodução";
 "%@ 次收听待补交" = "%@ audições pendentes";
 "%@ 次收听待补交#one" = "%@ audição pendente";
+"%@ 次没有日期，无法导入" = "%@ audições sem data não podem ser importadas";
+"%@ 次没有日期，无法导入#one" = "%@ audição sem data não pode ser importada";
 "%@ 次结果未知，不再重复发送" = "%@ audições sem confirmação, não serão reenviadas";
 "%@ 次结果未知，不再重复发送#one" = "%@ audição sem confirmação, não será reenviada";
 "%@ 次被 Last.fm 拒收" = "%@ audições recusadas pelo Last.fm";

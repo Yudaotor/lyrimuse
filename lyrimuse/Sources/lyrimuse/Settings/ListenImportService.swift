@@ -23,6 +23,8 @@ final class ListenImportService: ObservableObject {
     @Published private(set) var running = false
     @Published private(set) var progress: ListenSyncService.Progress?
     @Published private(set) var lastRun: ListenSyncService.Outcome?
+    /// 文件里没有日期、不导入的次数(补交完看结果那份,之前看预览那份)。
+    var undated: Int { (lastRun ?? preview)?.file?.undated ?? 0 }
     @Published private(set) var runFailed = false
     /// 「查看…」浮层的清单(从新到旧);nil = 正在读或没读过。
     @Published private(set) var listedItems: [ListenSyncService.Outcome.Item]?

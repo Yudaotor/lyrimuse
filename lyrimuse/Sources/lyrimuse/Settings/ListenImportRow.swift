@@ -11,7 +11,7 @@ struct ListenImportRow: View {
 
     var body: some View {
         let state = service.state
-        SettingsRow(icon: "square.and.arrow.down", title: L10n.t("从文件导入"), subtitle: subtitle(state),
+        SettingsRow(icon: "square.and.arrow.down", title: L10n.t("从文件导入"), subtitle: subtitleWithUndated(state),
                     help: L10n.t("从导出网站导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取"),
                     trailingWrapsBelow: true, subtitleKeepsLine: true) {
             trailing(state)
@@ -65,6 +65,11 @@ struct ListenImportRow: View {
         case .idle, .fileError: return true
         default: return false
         }
+    }
+
+    private func subtitleWithUndated(_ state: ListenImportRowState) -> String? {
+        guard let text = subtitle(state), let n = ListenImportRules.undatedNote(state, undated: service.undated) else { return subtitle(state) }
+        return joined([text, String(format: L10n.plural("%@ 次没有日期，无法导入", count: n), n.formatted())])
     }
 
     private func subtitle(_ state: ListenImportRowState) -> String? {

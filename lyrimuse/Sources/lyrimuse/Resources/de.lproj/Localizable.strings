@@ -96,6 +96,8 @@
 "%@ 次收听#one" = "%@ Wiedergabe";
 "%@ 次收听待补交" = "%@ Wiedergaben nachzutragen";
 "%@ 次收听待补交#one" = "%@ Wiedergabe nachzutragen";
+"%@ 次没有日期，无法导入" = "%@ Wiedergaben ohne Datum können nicht importiert werden";
+"%@ 次没有日期，无法导入#one" = "%@ Wiedergabe ohne Datum kann nicht importiert werden";
 "%@ 次结果未知，不再重复发送" = "%@ Wiedergaben ohne Bestätigung, werden nicht erneut gesendet";
 "%@ 次结果未知，不再重复发送#one" = "%@ Wiedergabe ohne Bestätigung, wird nicht erneut gesendet";
 "%@ 次被 Last.fm 拒收" = "%@ Wiedergaben von Last.fm abgelehnt";

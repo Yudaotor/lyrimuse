@@ -178,8 +178,10 @@ type listenSyncPlan struct {
 	InFlight              int
 	Recent                int
 	TooOld                int
-	SourceGrouped         bool
-	Sources               []listenSyncSource
+	// Undated:lfm2lb 时早于 ListenBrainz 收的最早时刻(lbMinListenedAt)、不搬的。
+	Undated       int
+	SourceGrouped bool
+	Sources       []listenSyncSource
 }
 
 // planListenSync 判重。纯函数:不读盘、不联网。
@@ -197,6 +199,10 @@ func planListenSync(in listenSyncPlanInput) listenSyncPlan {
 			continue
 		}
 		seen[l.UTS] = true
+		if in.Dir == listenSyncLFMToLB && l.UTS < lbMinListenedAt {
+			plan.Undated++
+			continue
+		}
 		if l.UTS > settleBefore {
 			plan.Recent++
 			continue

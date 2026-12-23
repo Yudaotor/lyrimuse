@@ -648,3 +648,14 @@ func TestLBBackfillReportsProgressWhileLookingUpMatches(t *testing.T) {
 		t.Fatalf("progress seen when submitting = %+v, want %+v", atImport, want)
 	}
 }
+
+// 系统时钟没对准时记下的收听(时刻早于 ListenBrainz 收的下限)不补交。
+func TestLBBackfillSkipsTooEarlyListens(t *testing.T) {
+	line := listenLogLine{AR: "Adele", TI: "Hello", DUR: 295}
+	for uts, want := range map[int64]bool{978_307_260: false, lbMinListenedAt - 1: false, lbMinListenedAt: true, 1_700_000_000: true} {
+		line.UTS = uts
+		if got := lbBackfillWanted(listenLogFold{}, line); got != want {
+			t.Errorf("uts=%d: got %v want %v", uts, got, want)
+		}
+	}
+}

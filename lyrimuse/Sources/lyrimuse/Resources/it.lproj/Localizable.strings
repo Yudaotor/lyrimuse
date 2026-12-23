@@ -96,6 +96,8 @@
 "%@ 次收听#one" = "%@ ascolto";
 "%@ 次收听待补交" = "%@ ascolti da recuperare";
 "%@ 次收听待补交#one" = "%@ ascolto da recuperare";
+"%@ 次没有日期，无法导入" = "%@ ascolti senza data non possono essere importati";
+"%@ 次没有日期，无法导入#one" = "%@ ascolto senza data non può essere importato";
 "%@ 次结果未知，不再重复发送" = "%@ ascolti senza conferma, non verranno reinviati";
 "%@ 次结果未知，不再重复发送#one" = "%@ ascolto senza conferma, non verrà reinviato";
 "%@ 次被 Last.fm 拒收" = "%@ ascolti rifiutati da Last.fm";

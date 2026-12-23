@@ -67,6 +67,7 @@
 "%@ 次已在 ListenBrainz 上" = "%@ lượt đã có trên ListenBrainz";
 "%@ 次收听" = "%@ lượt phát";
 "%@ 次收听待补交" = "%@ lượt phát cần gửi bù";
+"%@ 次没有日期，无法导入" = "%@ lượt phát không có ngày nên không thể nhập";
 "%@ 次结果未知，不再重复发送" = "%@ lượt phát chưa rõ kết quả, sẽ không gửi lại";
 "%@ 次被 Last.fm 拒收" = "%@ lượt phát bị Last.fm từ chối";
 "%@ 次被 ListenBrainz 拒收" = "%@ lượt phát bị ListenBrainz từ chối";

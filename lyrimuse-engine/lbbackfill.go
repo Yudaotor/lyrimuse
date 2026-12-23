@@ -27,7 +27,7 @@ import (
 //
 // 哪些算「还没交」(pendingLBBackfillListens):收听日志里的 "l" 行,去掉 ListenBrainz 已有的("b" 行、"l" 行带 B=1)、
 // 拒收过的("bx")、测试曲(isTestTrack)、短于 30 秒的(ListenBrainz 那一路本来就不交)、播放器在「提交收听的播放器」里
-// 被排除的(按行上记的 P 和此刻的名单)、还排在常驻进程待重发队列或留档里的(那边会交 / 已拒收)。
+// 被排除的(按行上记的 P 和此刻的名单)、还排在常驻进程待重发队列或留档里的(那边会交 / 已拒收)、时刻早于 lbMinListenedAt 的。
 //
 // 交之前先拉 ListenBrainz 上同一时间窗已有的收听比一遍(lbExistingListens),已经有的只记 "b" 不交:用户在 ListenBrainz 网站
 // 从 Last.fm、Spotify 导入过,或者当时实时提交成功了但日志没记 B,都会落在这里。比对口径见 lbListenAlreadyThere。
@@ -36,6 +36,9 @@ import (
 const (
 	// lbImportMaxListens:submit-listens 一次最多 1000 条(MAX_LISTENS_PER_REQUEST)。
 	lbImportMaxListens = 1000
+	// lbMinListenedAt:ListenBrainz 收的最早收听时刻,UTC 2002 年 10 月 1 日零点(服务端 LISTEN_MINIMUM_TS)。早于它的整批回 400;
+	// 服务端报错文案里写的 1033410600 比实际下限早 5.5 小时。见 12 章决策 214。
+	lbMinListenedAt = 1033430400
 	// lbBackfillRequestTimeout:单个请求的时限。import 一批 1000 条,ListenBrainz 处理得慢,给宽一些。
 	lbBackfillRequestTimeout = 60 * time.Second
 	// lbExistingMaxPages:交一批之前比对时,同一时间窗最多往回翻几页(每页 1000 条)。翻不完的那段不比对,照交:服务端只挡同一份载荷。
@@ -151,6 +154,10 @@ func clearLBBackfillProgress() {
 
 // lbBackfillWanted:这一行收听要不要补交到 ListenBrainz(不看待重发队列和留档,那两样由调用方查)。
 func lbBackfillWanted(f listenLogFold, l listenLogLine) bool {
+	// 系统时钟没对准时记下的(1970、2001 年):ListenBrainz 不收,交了整批被拒、对半拆开重交。
+	if l.UTS < lbMinListenedAt {
+		return false
+	}
 	if f.lbDone[l.UTS] || f.lbRejected[l.UTS] || f.lbNotDue[l.UTS] || f.lbDismissed[l.UTS] {
 		return false
 	}
