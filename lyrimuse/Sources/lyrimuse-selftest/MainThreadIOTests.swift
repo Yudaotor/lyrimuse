@@ -686,6 +686,15 @@ func runMainThreadIOTests() {
                      "for rel in \"${own_binaries[@]}\" \"${bundled_binaries[@]}\"; do"].allSatisfy { gate.contains($0) }
                         && !gate.contains("warn-only") && !package.contains("warn-only"), true,
                     "发版闸门(契约): minos 查到 media-control 的两个 Mach-O,超了一律拒绝")
+        let manifest = repoText("lyrimuse/Package.swift")
+        expectEqual(sourceHas(manifest, ".unsafeFlags([\"-Xlinker\", \"-exported_symbol\", \"-Xlinker\", \"__mh_execute_header\"], .when(configuration: .release))")
+                        && sourceHas(manifest, "resources: [.process(\"Resources\")], linkerSettings: exportsOnlyMachHeader")
+                        && sourceHas(manifest, "path: \"Sources/lyrics-romanize\", linkerSettings: exportsOnlyMachHeader"), true,
+                    "发版闸门(契约): 正式版的主程序和 lyrics-romanize 链接时只导出文件头那一个符号")
+        let exports = sourceBody("check_exports() {", in: gate)
+        expectEqual(sourceHas(exports, "if [ \"$bytes\" -gt \"$max_exports_bytes\" ]; then") && gate.contains("max_exports_bytes=4096")
+                        && sourceHas(gate, "for rel in \"Contents/MacOS/lyrimuse\" \"Contents/Resources/lyrics-translate\" \"Contents/Resources/lyrics-romanize\"; do check_exports \"$rel\""), true,
+                    "发版闸门(契约): 打包时查三个 Swift 可执行文件的导出表大小,超了拒绝")
     }
 
     do {

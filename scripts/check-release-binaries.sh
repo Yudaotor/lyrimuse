@@ -1,5 +1,5 @@
 #!/bin/bash
-# 发版包里 Mach-O 的两道闸。lyrimuse/package.sh 打包前对每个 .app 调一次,也能单跑:
+# 发版包里 Mach-O 的三道闸。lyrimuse/package.sh 打包前对每个 .app 调一次,也能单跑:
 #
 #     scripts/check-release-binaries.sh <Lyrimuse.app>
 #     scripts/check-release-binaries.sh --weak-imports <可执行文件>   # 只查第 1 道,提交校验在 swift build 之后对主程序跑
@@ -13,6 +13,9 @@
 #    media-control 的 minos 跟着 Homebrew bottle 的系统代号走:lyrimuse/scripts/fetch-media-control.sh 钉的 arm64_sonoma /
 #    sonoma 是 14.0,本机 brew 按本机系统挑 bottle(macOS 26 起是 arm64_tahoe,minos 26.0),所以打包不用本机 brew 那份
 #    (见 15 章决策 111)。
+# 3. 三个 Swift 可执行文件的导出表(LC_DYLD_EXPORTS_TRIE)每个架构不超过 max_exports_bytes。strip 只把表清到剩一个符号,
+#    不收回占的地方,`dyld_info -exports` 看不出来,所以查 load command 里写的字节数。超了多半是 lyrimuse/Package.swift 的
+#    exportsOnlyMachHeader 没带上(见 15 章决策 187)。
 #
 # 不过就打印原因、退出码 1。
 set -euo pipefail
@@ -121,7 +124,39 @@ for rel in "${own_binaries[@]}" "${bundled_binaries[@]}"; do
   check_minos "$rel"
 done
 
+max_exports_bytes=4096
+# check_exports <相对路径>
+check_exports() {
+  local rel="$1" file="$app/$1" file_archs arch commands bytes
+  if ! file_archs="$(lipo -archs "$file")" || [ -z "$file_archs" ]; then
+    echo "!! $rel 读不出架构(lipo -archs 失败)" >&2
+    failed=1
+    return
+  fi
+  for arch in $file_archs; do
+    if ! commands="$(otool -arch "$arch" -l "$file")"; then
+      echo "!! $rel [$arch] 读不出 load command(otool -l 失败)" >&2
+      failed=1
+      continue
+    fi
+    bytes="$(printf '%s\n' "$commands" | awk '$1 == "cmd" { t = ($2 == "LC_DYLD_EXPORTS_TRIE") } t && $1 == "datasize" { print $2 }')"
+    case "$bytes" in
+      ''|*[!0-9]*)
+        echo "!! $rel [$arch] 读不出导出表大小(没有 LC_DYLD_EXPORTS_TRIE)" >&2
+        failed=1 ;;
+      *)
+        if [ "$bytes" -gt "$max_exports_bytes" ]; then
+          echo "!! $rel [$arch] 的导出表占 $bytes 字节(上限 $max_exports_bytes),剥符号后全是用不上的内容:核对 lyrimuse/Package.swift 的 exportsOnlyMachHeader" >&2
+          failed=1
+        fi ;;
+    esac
+  done
+}
+for rel in "Contents/MacOS/lyrimuse" "Contents/Resources/lyrics-translate" "Contents/Resources/lyrics-romanize"; do
+  check_exports "$rel"
+done
+
 if [ "$failed" = 0 ]; then
-  echo "    弱导入与最低系统版本校验通过"
+  echo "    弱导入、最低系统版本与导出表大小校验通过"
 fi
 exit "$failed"

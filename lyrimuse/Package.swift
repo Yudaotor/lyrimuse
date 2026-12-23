@@ -20,6 +20,12 @@ func coreLayer(_ name: String, dependencies: [Target.Dependency]) -> Target {
     return .target(name: name, dependencies: dependencies, path: "Sources/LyrimuseCore", exclude: others, sources: own)
 }
 
+// 正式版的可执行文件只导出文件头那一个符号。build.sh 的 strip 本来就把导出表清到只剩它,但清掉的内容还占着文件
+// (主程序和 lyrics-romanize 各约 1.1 MB);链接时就不写进去。打包时 scripts/check-release-binaries.sh 查。见 14 章决策 365、15 章决策 187。
+let exportsOnlyMachHeader: [LinkerSetting] = [
+    .unsafeFlags(["-Xlinker", "-exported_symbol", "-Xlinker", "__mh_execute_header"], .when(configuration: .release)),
+]
+
 let package = Package(
     name: "lyrimuse",
     // 加多语言支持:defaultLocalization 是 SwiftPM 处理 .lproj 资源的硬性
@@ -76,9 +82,7 @@ let package = Package(
             dependencies: ["LyrimuseCore", "LyrimuseOrnament", "KeyboardShortcuts", "Sparkle"],
             path: "Sources/lyrimuse",
             resources: [.process("Resources")],
-            // 正式版只导出文件头那一个符号。build.sh 的 strip 本来就把导出表清到只剩它,但清掉的内容还占着文件(1.1 MB);
-            // 链接时就不写进去。见 14 章决策 365。
-            linkerSettings: [.unsafeFlags(["-Xlinker", "-exported_symbol", "-Xlinker", "__mh_execute_header"], .when(configuration: .release))]
+            linkerSettings: exportsOnlyMachHeader
         ),
         .executableTarget(
             name: "lyrimuse-selftest",
@@ -101,7 +105,8 @@ let package = Package(
         .executableTarget(
             name: "lyrics-romanize",
             dependencies: ["LyrimuseCore"],
-            path: "Sources/lyrics-romanize"
+            path: "Sources/lyrics-romanize",
+            linkerSettings: exportsOnlyMachHeader
         ),
     ]
 )
