@@ -16,7 +16,8 @@
   的歌词体验，要求 macOS 15+，自称 "spiritual successor to LyricsX"。
 - **[Lyrimuse](https://github.com/Yudaotor/lyrimuse)**（GPL-3.0，即本项目）——逐字同步歌词，
   除 Apple Music、Spotify、Amazon Music 外**原生支持国内播放器（QQ 音乐、网易云音乐、酷狗、酷我、波点音乐、汽水音乐、洛雪音乐）和 KKBOX**，还支持
-  YouTube Music 客户端 Kaset，以及浏览器里播放的 YouTube Music / Spotify 网页版；国内外歌词源自动查证，**全部候选统一打分、择优胜出**
+  YouTube Music 客户端 Kaset，以及浏览器里播放的 YouTube Music / Spotify 网页版
+  （Firefox、Zen 等 Firefox 内核的浏览器先装 [Lyrimuse 扩展](https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/)）；国内外歌词源自动查证，**全部候选统一打分、择优胜出**
   （每首歌的决策过程可查）；翻译，日语、韩语、普通话、粤语都能标读音；Last.fm 与 ListenBrainz 打卡（scrobble）
   加本地听歌统计；歌词还能显示在触控栏上，Discord 状态也能显示正在听的歌。macOS 14+，Apple Silicon 与 Intel 都有构建。
 

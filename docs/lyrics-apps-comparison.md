@@ -18,7 +18,8 @@ of the actively maintained open-source options:
   macOS 15+. Describes itself as a "spiritual successor to LyricsX".
 - **[Lyrimuse](https://github.com/Yudaotor/lyrimuse)** (GPL-3.0, this project) — word-synced lyrics
   for Apple Music, Spotify, Amazon Music **and the Chinese players (QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, LX Music) and KKBOX**, plus
-  YouTube Music in the Kaset app or in any browser, and Spotify Web; Chinese and international lyric sources checked automatically, with
+  YouTube Music in the Kaset app or in your browser, and Spotify Web (Firefox, Zen and other Firefox-based browsers work
+  once you install the [Lyrimuse extension](https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/)); Chinese and international lyric sources checked automatically, with
   **every candidate scored on one scale so the best match wins** (and the decision shown per
   track); translation, readings for Japanese, Korean, Mandarin and Cantonese; Last.fm & ListenBrainz scrobbling
   with local listening stats; lyrics on the Touch Bar, and your Discord status showing what you play. macOS 14+, Apple Silicon and Intel.
