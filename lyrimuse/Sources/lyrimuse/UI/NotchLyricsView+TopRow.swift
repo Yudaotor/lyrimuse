@@ -599,7 +599,7 @@ struct NotchEarAdIconGlyphs: View {
 
     /// 排出来的宽跟字号的比(取各档字号里最大的),不带 / 带「可跳过」提示。收字号时按它估宽,不在视图更新途中现量。
     static let widthPerSide: CGFloat = 1.5
-    static let hintWidthPerSide: CGFloat = 2.7
+    static let hintWidthPerSide: CGFloat = 2.66
 
     @MainActor private static var widths: [String: CGFloat] = [:]
 

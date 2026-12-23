@@ -82,7 +82,7 @@ enum NotchMetrics {
     /// 没有曲目时左耳里那枚 App 图标的边长。比封面那一档**大 4pt**:macOS 的 App 图标
     /// 位图自带约 12% 的透明外边(1024 画布里圆角方块只占 824),同一边长下它看起来比封面缩了一圈,
     /// 补 4pt 让肉眼看到的方块跟封面那枚差不多大;上限钉在顶行高减 4,矮刘海机型上不顶到边。
-    /// 没有曲目时那枚不进宽度下限的账,刘海高、耳朵窄时按放得下多宽收(`NotchChromeSource.idleEarIconSide`)。
+    /// 没有曲目时那枚不进宽度下限的账,耳朵窄时按放得下多宽收(`NotchChromeSource.idleEarIconSide`)。
     static func earAppIconSide(contentTopInset: CGFloat) -> CGFloat {
         NotchEarMetrics.appIconSide(contentTopInset: contentTopInset)
     }

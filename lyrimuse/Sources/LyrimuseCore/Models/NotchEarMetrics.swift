@@ -25,9 +25,6 @@ public enum NotchEarMetrics {
         max(34, artworkSide(contentTopInset: contentTopInset) + innerInset)
     }
 
-    /// 顶行不高于它时图标只按高度定大小,高过它才按耳朵放得下多宽收(`fittedSide`)。
-    public static let heightOnlyTopInset: CGFloat = 38
-
     /// 一只耳朵里的内容最宽到多少还不碰卡片外沿(肩膀以内)和刘海。内容比耳朵宽时往两边各溢出一半,外侧能借的是
     /// 卡片内边距减肩膀那一截。
     public static func room(earWidth: CGFloat, cardPadding: CGFloat, contentTopInset: CGFloat) -> CGFloat {
@@ -39,7 +36,7 @@ public enum NotchEarMetrics {
     /// `widthPerSide` 是内容宽跟边长(字号)的比。结果向下取到半个点。
     public static func fittedSide(_ side: CGFloat, widthPerSide: CGFloat = 1, earWidth: CGFloat, cardPadding: CGFloat,
                                   contentTopInset: CGFloat) -> CGFloat {
-        guard contentTopInset > heightOnlyTopInset, widthPerSide > 0 else { return side }
+        guard widthPerSide > 0 else { return side }
         let limit = room(earWidth: earWidth, cardPadding: cardPadding, contentTopInset: contentTopInset) / widthPerSide
         return limit >= side ? side : (limit * 2).rounded(.down) / 2
     }
