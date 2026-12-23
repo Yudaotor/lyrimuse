@@ -236,8 +236,8 @@ public enum AnyListenPlayerInfo {
     static let queryTimeout: TimeInterval = 2
 
     /// 只读跑一条查询,`-json` 的每一行。先按 `mode=ro` 开(读得到还没并回主库的改动);它退出时删了 -wal 的话只读连接打不开,
-    /// 改用 `mode=ro&immutable=1`(同引擎 anyListenSQL)。空结果是空数组;库不在、读不动为 nil。
-    static func query(_ sql: String, databasePath: String) -> [[String: Any]]? {
+    /// 改用 `mode=ro&immutable=1`(同引擎 anyListenSQL)。空结果是空数组;库不在、读不动为 nil。`label` 是日志里写的哪一家。
+    static func query(_ sql: String, databasePath: String, label: String = "any-listen") -> [[String: Any]]? {
         guard FileManager.default.fileExists(atPath: databasePath) else { return nil }
         func run(_ mode: String) -> [[String: Any]]? {
             // 路径里的空格、#、? 要转义,不然 sqlite 按 URI 拆开,打开的是别的文件。
@@ -256,7 +256,7 @@ public enum AnyListenPlayerInfo {
         }
         if let rows = run("mode=ro") { return rows }
         guard !FileManager.default.fileExists(atPath: databasePath + "-wal") else {
-            logger.notice("any-listen library: read-only query failed")
+            logger.notice("\(label, privacy: .public) library: read-only query failed")
             return nil
         }
         return run("mode=ro&immutable=1")

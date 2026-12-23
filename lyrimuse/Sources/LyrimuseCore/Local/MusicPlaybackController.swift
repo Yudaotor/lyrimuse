@@ -455,20 +455,28 @@ public enum MusicPlaybackController {
             || player == .mygoMusic || player == .kuwo || player == .anyListen || player == .bodian
     }
 
-    /// 按了「喜欢」没生效(没登录等)这一首藏起心、不再按:上面那几家,加上 Pear Desktop(登出后本机接口照报没赞、赞的请求不理)
+    /// 按了「喜欢」没生效(没登录等)这一首藏起心、不再按:上面那几家(波点除外:窗口被整扇盖住、弹着会员浮层时按不了,露出来就按得了),加上 Pear Desktop(登出后本机接口照报没赞、赞的请求不理)
     /// 和 ytm-rs(没登录时遥控接口的赞同样不理)。见 07 章决策 147、193。
     public static func hidesFavoriteWhenWriteIgnored(_ player: PlaybackPlayer) -> Bool {
-        favoriteSettlesAfterTrackChange(player) || player == .pearDesktop || player == .ytmRs
+        (favoriteSettlesAfterTrackChange(player) && player != .bodian) || player == .pearDesktop || player == .ytmRs
     }
 
     /// 快捷键「喜欢」等写入有了结果再提示:写入是本机接口一来一回、几毫秒就知道成没成的(Pear Desktop、ytm-rs),没成提示不支持。
-    /// 其余照旧先提示,写入要等标题翻、等滞后的不拖慢提示。见 07 章决策 193。
+    /// 其余照旧先提示,写入要等标题翻、等滞后的不拖慢提示。见 07 章决策 193。波点窗口被整扇盖住时按不了(`BodianControls.paints`),
+    /// 先提示就会报错结果,等它 0.4 秒左右落库。
     public static func shortcutAwaitsFavoriteWrite(_ player: PlaybackPlayer) -> Bool {
-        player == .pearDesktop || player == .ytmRs
+        player == .pearDesktop || player == .ytmRs || player == .bodian
     }
 
     /// 换歌后多久那份状态才算换成了新那首的。
     public static let favoriteSettleSeconds: TimeInterval = 1
+
+    /// 换歌后过多少秒各补读一次「喜欢」:头一次一定读,后面几次只在还读不到时读。波点的日志读不到时要等历史库写进这一首,
+    /// 实测 0.2~5.7 秒。不用补读的播放器为空。
+    public static func favoriteRereadSeconds(for player: PlaybackPlayer) -> [TimeInterval] {
+        guard favoriteSettlesAfterTrackChange(player) else { return [] }
+        return player == .bodian ? [favoriteSettleSeconds, 2, 3, 4, 6] : [favoriteSettleSeconds]
+    }
 
     /// 换歌 `sinceTrackChange` 秒后要写「喜欢」,还得等多久;走脚本接口的播放器不用等。纯函数,selftest 覆盖。
     public static func favoriteWriteDelay(for player: PlaybackPlayer, sinceTrackChange: TimeInterval) -> TimeInterval {

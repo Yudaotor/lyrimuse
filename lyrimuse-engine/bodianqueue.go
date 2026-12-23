@@ -18,7 +18,8 @@ import (
 //   - `…"audition":{…"id":<曲目 id>,…`:只能试听的歌没有上一种行,取到的是这一份,先后同上;
 //   - `更新播放模式=<档>`:切进或切出随机之后,切之前预取的那首作废。
 //
-// 在放「推荐」时按列表往后取;别的列表只有预取的那一首,歌手从放过的歌或它预先存好的歌词头里找。单曲循环不预取;
+// 在放「推荐」时按列表往后取;「我喜欢的」和「最近播放」的曲目在本机库里,按库往后取(bodianStoredNext);别的列表只有预取的
+// 那一首,歌手从放过的歌或它预先存好的歌词头里找。单曲循环不预取;
 // 末尾这一段里没切过模式时请 App 读它播放条上那颗模式键(playerPlaybackMode,App 侧 BodianControls)。
 // 日志里有登录令牌:只认上面几种行,原文不留、不打。见 09 章决策 532。
 
@@ -47,14 +48,16 @@ type bodianQueueSong struct {
 	id string
 	// named:「歌名-歌手」,两样里都可能带连字符。
 	named string
-	// title:只有预取那一行给单独的歌名。
-	title string
+	// title:预取那一行和本机库给单独的歌名;artist、duration 只有本机库给。
+	title, artist string
+	duration      float64
 }
 
 // bodianQueue 是从日志里认出来的此刻状态。
 type bodianQueue struct {
 	list      string
 	index     int
+	total     int // 列表共几首
 	current   bodianQueueSong
 	next      bodianQueueSong // 预取的下一首;没有时 id 为空
 	recommend []bodianQueueSong
@@ -86,9 +89,11 @@ func parseBodianLog(tail string) (bodianQueue, bool) {
 		}
 		if m := bodianPlayLineRe.FindStringSubmatch(line); m != nil {
 			i, err := strconv.Atoi(m[2])
-			if err != nil {
+			total, totalErr := strconv.Atoi(m[3])
+			if err != nil || totalErr != nil {
 				continue
 			}
+			q.total = total
 			q.list, q.index, q.current, q.next, ok = m[1], i, bodianQueueSong{id: m[5], title: m[4]}, bodianQueueSong{}, true
 			continue
 		}
@@ -125,12 +130,48 @@ func (q bodianQueue) upcoming(n int) []bodianQueueSong {
 	if q.next.id == "" || n < 1 {
 		return nil
 	}
+	if q.list != bodianRecommendList && q.mode != bodianShuffleMode {
+		if rest := bodianStoredNext(q); len(rest) > 0 {
+			return rest[:min(n, len(rest))]
+		}
+	}
 	return []bodianQueueSong{q.next}
+}
+
+// bodianHistoryList 是「最近播放」那份列表的名字。
+const bodianHistoryList = "最近播放"
+
+// bodianStoredNext:列表曲目存在本机库里时,这一首之后的那些;对不上时为 nil。两份都要总数相等、第一首就是它预取的那首才认:
+//   - 「我喜欢的」(列表名带昵称,不按名字认):账号库按 ord 排,第 index 行就是在放的;
+//   - 「最近播放」:开播那刻的历史库倒排。放过的会挪到最前面,没放到的先后不变,在放的这一首之后仍从第 index+1 行开始。
+func bodianStoredNext(q bodianQueue) []bodianQueueSong {
+	if q.index < 0 || q.index+1 >= q.total {
+		return nil
+	}
+	history := q.list == bodianHistoryList
+	lists := [][]bodianSong{bodianSongs()}
+	if !history {
+		lists = bodianLikedLists()
+	}
+	for _, rows := range lists {
+		if len(rows) != q.total || !history && rows[q.index].ID != q.current.id || rows[q.index+1].ID != q.next.id {
+			continue
+		}
+		var out []bodianQueueSong
+		for _, s := range rows[q.index+1:] {
+			out = append(out, bodianQueueSong{id: s.ID, title: s.Title, artist: s.Artist, duration: s.DurationSecs})
+		}
+		return out
+	}
+	return nil
 }
 
 // track 认出这一首的歌名和歌手:放过的歌、预先存好的歌词头按曲目 id 认,都没有时把「歌名-歌手」从唯一那个连字符处分开;
 // 分不清的不要。
 func (s bodianQueueSong) track() (upcomingTrack, bool) {
+	if s.title != "" && s.artist != "" {
+		return upcomingTrack{artist: s.artist, title: s.title, duration: s.duration}, true
+	}
 	for _, h := range bodianSongs() {
 		if h.ID == s.id && h.Title != "" && h.Artist != "" {
 			return upcomingTrack{artist: h.Artist, title: h.Title, duration: h.DurationSecs}, true
@@ -217,6 +258,9 @@ func bodianUpcoming(artist, title string, n int) ([]upcomingTrack, bool) {
 	if q.mode == "" {
 		mode, ok := playerPlaybackMode(bodianMusicBundleID)
 		repeatOne = ok && mode == playerModeRepeatOne
+		if ok && mode == playerModeShuffle {
+			q.mode = bodianShuffleMode
+		}
 	}
 	if repeatOne {
 		return nil, true

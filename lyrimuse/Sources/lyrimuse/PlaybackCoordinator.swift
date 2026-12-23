@@ -785,14 +785,21 @@ final class PlaybackCoordinator: ObservableObject {
         }
     }
 
-    /// 「喜欢」读的是别处的播放器(菜单标题、Amazon 的资料库):换歌那一刻那次回读可能读到上一首的,`favoriteSettleSeconds` 后再读一次纠正。
+    /// 「喜欢」读的是别处的播放器(菜单标题、Amazon 的资料库):换歌那一刻那次回读可能读到上一首的,过一会儿再读一次纠正;
+    /// 还读不到的按 `favoriteRereadSeconds` 接着补读。
     private func scheduleSettledFavoriteRefresh() {
         settledFavoriteRefresh?.cancel()
-        guard let player = favoritePlayer, MusicPlaybackController.favoriteSettlesAfterTrackChange(player) else { return }
+        guard let player = favoritePlayer else { return }
+        let rereads = MusicPlaybackController.favoriteRereadSeconds(for: player)
+        guard !rereads.isEmpty else { return }
         settledFavoriteRefresh = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(MusicPlaybackController.favoriteSettleSeconds))
-            guard !Task.isCancelled else { return }
-            self?.refreshFavorited()
+            var waited: TimeInterval = 0
+            for at in rereads {
+                try? await Task.sleep(for: .seconds(at - waited))
+                guard !Task.isCancelled, let self, waited == 0 || (self.isFavorited == nil && !self.favoriteBlockedForTrack) else { return }
+                self.refreshFavorited()
+                waited = at
+            }
         }
     }
 
@@ -1145,7 +1152,7 @@ final class PlaybackCoordinator: ObservableObject {
         }
     }
 
-    enum ShortcutFavoriteResult { case liked, unliked, notPlaying, unsupported, needsPermission }
+    enum ShortcutFavoriteResult { case liked, unliked, notPlaying, unsupported, failed, needsPermission }
 
     /// 全局快捷键 / `action/toggle-favorite` 的「喜欢」。界面都没开时 `isFavorited` 可能是上一首的、或者还没读过,照它取反会
     /// 按反:内置播放器先读一次这一首此刻的状态,`on` 给了就设成它,没给就取反。写入交给 `toggleFavorited`(乐观更新、
@@ -1185,7 +1192,8 @@ final class PlaybackCoordinator: ObservableObject {
                     self.toggleFavorited()
                     return done(result)
                 }
-                self.toggleFavorited { ok in done(ok ? result : .unsupported) }
+                let failure: ShortcutFavoriteResult = MusicPlaybackController.hidesFavoriteWhenWriteIgnored(player) ? .unsupported : .failed
+                self.toggleFavorited { ok in done(ok ? result : failure) }
             }
         }
     }

@@ -18,6 +18,7 @@ import (
 // 波点音乐(酷我旗下)的本机数据。官网那份不带沙盒,数据在 ~/Library/Caches/cn.wenyu.bodian.bodianPc 下,不用授权:
 //   - database/songDB.db 的 hist_song:放过的歌,一行一首,json 列里有酷我的曲目 id、歌名、歌手、专辑、专辑图和整秒时长。换歌后几百
 //     毫秒写进这一首,重放的那首删掉旧行、插到最后;系统会话从不报专辑和曲目 id,都从这里认。
+//   - database/<账号 id>_self_collect_songlist.db:登录后「我喜欢的」那份列表,一行一首、按 ord 排(接下来放什么用,见 bodianqueue.go)。
 //   - cache/lyric/<曲目 id>.lrc:客户端为这一首取的歌词(在放的和预加载的),正文是酷我 lrcx 那种 `<a,b>` 字级时间,按字符跟
 //     bodianLyricKey 循环异或。解开后走酷我那几个转换函数,当酷我源的本机歌词用(kuwoOnDeviceLyric)。
 //   - bdlog:运行日志,接下来放什么从这里认(bodianqueue.go)。
@@ -65,28 +66,50 @@ type bodianSong struct {
 	DurationSecs float64 `json:"duration"`
 }
 
-// bodianSongsSQL:放过的歌,最近的在前。
-const bodianSongsSQL = `SELECT CAST(id AS TEXT) AS id,
+// bodianSongColumns:两份库的 json 字段一样。
+const bodianSongColumns = `SELECT CAST(id AS TEXT) AS id,
   CAST(ifnull(json_extract(json,'$.name'),'') AS TEXT) AS name,
   CAST(ifnull(json_extract(json,'$.artist'),'') AS TEXT) AS artist,
   CAST(ifnull(json_extract(json,'$.album'),'') AS TEXT) AS album,
   CAST(ifnull(json_extract(json,'$.albumId'),'') AS TEXT) AS albumId,
   CAST(ifnull(json_extract(json,'$.albumPic'),'') AS TEXT) AS albumPic,
   CAST(ifnull(json_extract(json,'$.duration'),0) AS REAL) AS duration
-FROM hist_song WHERE id IS NOT NULL AND json_valid(json) ORDER BY ord DESC LIMIT 300;`
+`
+
+const (
+	// bodianSongsSQL:放过的歌,最近的在前。
+	bodianSongsSQL = bodianSongColumns + `FROM hist_song WHERE id IS NOT NULL AND json_valid(json) ORDER BY ord DESC LIMIT 2000;`
+	// bodianLikedSQL:「我喜欢的」,按列表的先后。
+	bodianLikedSQL = bodianSongColumns + `FROM songs_data WHERE id IS NOT NULL AND json_valid(json) ORDER BY ord LIMIT 2000;`
+)
 
 var errBodianDBUnusable = errors.New("bodian history database changed while copying or is larger than the copy limit")
 
+type bodianSeenRows struct {
+	stamp streetVoiceStamp
+	songs []bodianSong
+}
+
 var (
-	bodianMu        sync.Mutex
-	bodianSeenPath  string
-	bodianSeenStamp streetVoiceStamp
-	bodianSeenSongs []bodianSong
+	bodianMu   sync.Mutex
+	bodianSeen = map[string]bodianSeenRows{}
 )
 
-// bodianSongs:放过的歌,最近的在前;库没变时用上一次读到的。没装、读不出时为 nil。
-func bodianSongs() []bodianSong {
-	path := bodianDBPath()
+// bodianSongs:放过的歌,最近的在前。没装、读不出时为 nil。
+func bodianSongs() []bodianSong { return bodianRows(bodianDBPath(), bodianSongsSQL) }
+
+// bodianLikedLists:本机存着的每份「我喜欢的」(文件名前面是账号 id)。
+func bodianLikedLists() [][]bodianSong {
+	paths, _ := filepath.Glob(filepath.Join(filepath.Dir(bodianDBPath()), "*_self_collect_songlist.db"))
+	var lists [][]bodianSong
+	for _, p := range paths {
+		lists = append(lists, bodianRows(p, bodianLikedSQL))
+	}
+	return lists
+}
+
+// bodianRows 按 query 读 path 那份库;库没变时用上一次读到的。
+func bodianRows(path, query string) []bodianSong {
 	if path == "" {
 		return nil
 	}
@@ -99,10 +122,10 @@ func bodianSongs() []bodianSong {
 	}
 	bodianMu.Lock()
 	defer bodianMu.Unlock()
-	if bodianSeenPath == path && bodianSeenStamp == stamp {
-		return bodianSeenSongs
+	if seen, ok := bodianSeen[path]; ok && seen.stamp == stamp {
+		return seen.songs
 	}
-	songs, err := bodianQuerySnapshot(path, stamp)
+	songs, err := bodianQuerySnapshot(path, query, stamp)
 	if errors.Is(err, errBodianDBUnusable) {
 		return nil
 	}
@@ -111,12 +134,12 @@ func bodianSongs() []bodianSong {
 	} else {
 		noteLocalCacheReadable("bodian_music")
 	}
-	bodianSeenPath, bodianSeenStamp, bodianSeenSongs = path, stamp, songs
+	bodianSeen[path] = bodianSeenRows{stamp, songs}
 	return songs
 }
 
 // bodianQuerySnapshot:把库(有 -wal 时连它)拷进临时目录查,查完删掉,不对客户端的库开连接。拷完库变了作废,下一拍再拷。
-func bodianQuerySnapshot(path string, stamp streetVoiceStamp) ([]bodianSong, error) {
+func bodianQuerySnapshot(path, query string, stamp streetVoiceStamp) ([]bodianSong, error) {
 	if stamp.dbSize+stamp.walSize > bodianDBMaxBytes {
 		return nil, errBodianDBUnusable
 	}
@@ -137,7 +160,7 @@ func bodianQuerySnapshot(path string, stamp streetVoiceStamp) ([]bodianSong, err
 	if after, err := streetVoiceStampOf(path); err != nil || after != stamp {
 		return nil, errBodianDBUnusable
 	}
-	return streetVoiceQueryRows[bodianSong](copyPath, bodianSongsSQL, "bodian-songs")
+	return streetVoiceQueryRows[bodianSong](copyPath, query, "bodian-songs")
 }
 
 // bodianPlayingSong:放过的歌里歌名、歌手都对得上、时长也对得上(两边都知道时)的最近一首。

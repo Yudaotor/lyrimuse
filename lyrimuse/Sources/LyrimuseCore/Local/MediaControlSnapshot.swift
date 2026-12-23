@@ -68,6 +68,9 @@ public struct MediaControlSnapshot: Decodable {
     /// 填。只换名字 / 时长的 `with…` 副本带它(`carryingExtras`),换位置的那几个不带;KKBOX 停住的那份经空档保持时
     /// 只少这个标记,位置照旧停着。
     public var isWaitingToPlay: Bool? = nil
+    /// 正在换到下一首、新歌还没出声。这时 `playing` 是 true、位置停着:屏上照旧算在放,不闪一下「没在放」,也不往前走
+    /// (`LocalPlaybackSource.holdPositionWhileChangingTrack`)。只有波点音乐填(`BodianTrackChange`)。哪些 `with…` 副本带它,同 `isWaitingToPlay`。
+    public var isChangingTrack: Bool? = nil
     /// 跟随重发锚点的播放器(KKBOX)在放时,下一份锚点最晚该到的时刻(`MediaControlClient.republishHold`);`LocalPlaybackSource`
     /// 到点补查一次。哪些 `with…` 副本带它,同 `isWaitingToPlay`。
     public var republishDueBy: Date? = nil
@@ -191,6 +194,19 @@ public struct MediaControlSnapshot: Decodable {
             isMusicApp: isMusicApp, bundleIdentifier: bundleIdentifier,
             anchorElapsedTime: nil, isRadio: isRadio, capturedAt: capturedAt,
             isWaitingToPlay: playing && waiting ? true : nil, positionIsPrecise: advancing ? true : nil)
+    }
+
+    /// 正在换歌的副本:算在放、位置停在原处(见 `isChangingTrack`)。写成显式方法,理由同 `withAlbum`。
+    public func changingTrack() -> MediaControlSnapshot {
+        var out = MediaControlSnapshot(
+            title: title, artist: artist, album: album, duration: duration,
+            elapsedTime: elapsedTime, playing: true, playbackRate: 0,
+            isMusicApp: isMusicApp, bundleIdentifier: bundleIdentifier,
+            anchorElapsedTime: anchorElapsedTime, isRadio: isRadio, capturedAt: capturedAt)
+            .carryingExtras(from: self)
+        out.isWaitingToPlay = nil
+        out.isChangingTrack = true
+        return out
     }
 
     /// 当成在放、换掉位置和读数时刻的副本。唯一的用处是会话在放时被撤掉的那段保持(`PlayerGapHold.shouldHoldWhileOutputting`):
@@ -319,6 +335,7 @@ public struct MediaControlSnapshot: Decodable {
         var out = self
         out.isMusicVideo = source.isMusicVideo
         out.isWaitingToPlay = source.isWaitingToPlay
+        out.isChangingTrack = source.isChangingTrack
         out.republishDueBy = source.republishDueBy
         out.isAd = source.isAd
         out.adDuration = source.adDuration

@@ -82,7 +82,7 @@ brew install --cask lyrimuse
 - **메뉴 막대 가사(텍스트 모드).** 현재 줄이 메뉴 막대에 바로 표시됩니다. 긴 줄은 중간에 잘리지 않고 스크롤됩니다(자르도록 되돌릴 수도 있습니다). 두 번째 줄에 다음 줄, 번역 또는 로마자 표기를 표시할 수 있으며, 캡슐도 마찬가지입니다.
 - **제어 센터처럼 배치하는 메뉴 막대 패널.** 메뉴 막대 아이콘을 클릭하면 재생 중인 곡, 재생 컨트롤, 타일 격자가 열립니다. 타일을 드래그하고, 크기를 바꾸고, 추가하거나 제거할 수 있으며, 길게 누르면 해당 설정을 바꿀 수 있고, 아래쪽 막대도 직접 배치할 수 있습니다. 타일은 설정에서도 배치할 수 있습니다. 단축키로 패널을 열고 키보드로 조작할 수도 있습니다.
 - 가사 윈도우와 캡슐에서 **진행 막대를 드래그해 탐색**할 수 있습니다.
-- 플레이어가 허용하는 범위에서 **임의 재생, 반복 재생, 즐겨찾기, 음량**을 가사 윈도우에서 바로 조절합니다. Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Bodian Music, Amazon Music, 브라우저의 YouTube Music은 각각 이 중 일부 또는 전부를 지원하며, NetEase Cloud Music, Kugou Music, Kuwo Music, Soda Music, LX Music은 즐겨찾기를 지원합니다. 즐겨찾기는 펼친 캡슐에도 있고 단축키를 지정할 수도 있습니다.
+- 플레이어가 허용하는 범위에서 **임의 재생, 반복 재생, 즐겨찾기, 음량**을 가사 윈도우에서 바로 조절합니다. Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Bodian Music, Amazon Music, 브라우저의 YouTube Music은 각각 이 중 일부 또는 전부를 지원하며, NetEase Cloud Music, Kugou Music, Kuwo Music, Bodian Music, Soda Music, LX Music은 즐겨찾기를 지원합니다. 즐겨찾기는 펼친 캡슐에도 있고 단축키를 지정할 수도 있습니다.
 - ‘⋯’ 메뉴나 정보 패널에서 **노래를 원래 서비스에서 엽니다**. Apple Music은 앱에서 열리고, Spotify는 재생 중인 트랙으로 이동하며, KKBOX는 자체 앱에서 노래, 앨범, 아티스트를 엽니다. QQ Music, Soda Music, Spotify, Amazon Music, YouTube Music(Kaset에서 재생할 때)은 웹에서 노래, 앨범, 아티스트 페이지를 열고, NetEase Cloud Music은 노래 페이지를 엽니다. 링크는 Lyrimuse가 가사를 가져오면서 찾았거나 Mac에 있는 플레이어 자체 데이터에서 읽은 것이므로 따로 검색하지 않습니다.
 - **아무것도 재생하지 않을 때** 가사 윈도우에는 오늘과 이번 주의 합계, ‘오늘의 추억’ 카드, 아트워크가 붙은 최근 재생 목록이 표시되며, 각 항목은 Apple Music의 앨범 또는 아티스트 페이지로 연결됩니다.
 - **미니 가사 윈도우**: 한 줄, 두 줄 또는 스크롤되는 전체 가사를 보여 주는 작은 카드로, 배경, 글자 색상, 서체, 굵기, 부른 부분의 색상을 따로 설정할 수 있습니다. 단어별 노래방 효과를 미니 윈도우에서만 끌 수도 있습니다.

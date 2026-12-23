@@ -3427,6 +3427,7 @@ public enum MediaControlClient {
         out.republishDueBy = snapshot.republishDueBy
         out.positionIsPrecise = snapshot.positionIsPrecise
         out.isWaitingToPlay = snapshot.isWaitingToPlay
+        out.isChangingTrack = snapshot.isChangingTrack
         out.nowPlayingItemID = snapshot.nowPlayingItemID
         return out
     }
@@ -3594,7 +3595,8 @@ public enum MediaControlClient {
         snapshot.nowPlayingItemID = clean.nowPlayingItemID
         if reading.precise { snapshot.positionIsPrecise = true }
         snapshot.republishDueBy = reading.dueBy
-        return snapshot
+        BodianFavorite.notePlaying(snapshot)
+        return BodianTrackChange.applied(to: snapshot, now: now)
     }
 
     /// 按 bundle id 单问到的 Cog 那份(焦点被别的 App 占着时):位置过主路径同一块表(放流时 `CogStream`,否则 `CogPlayhead`)。
@@ -5017,6 +5019,8 @@ public enum MediaControlClient {
         // 系统那份不报时长的播放器按它界面上的进度条补(见 progressBarFilled)。
         snapshot = Self.progressBarFilled(snapshot, bundleID: bundleID, trackKey: trackKey, position: snapshot.elapsedTime,
                                           now: sampledAt)
+        BodianFavorite.notePlaying(snapshot)
+        snapshot = BodianTrackChange.applied(to: snapshot, now: sampledAt)
         return (snapshot, bundleID)
     }
 

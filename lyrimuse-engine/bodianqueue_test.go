@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -184,5 +185,61 @@ func TestBodianQueueStamp(t *testing.T) {
 		if got := stamp(append(base, line)...); got == start || got == "" {
 			t.Errorf("%q 之后戳要变: %q", line, got)
 		}
+	}
+}
+
+// 「我喜欢的」「最近播放」的曲目在本机库里:按库往后取;总数、在放的那一行、预取的那首有一样对不上就只给预取的。
+func TestBodianStoredListUpcoming(t *testing.T) {
+	savedMode := playerPlaybackMode
+	mode := ""
+	playerPlaybackMode = func(string) (string, bool) { return mode, mode != "" }
+	t.Cleanup(func() { playerPlaybackMode = savedMode })
+	song := func(id int, title string) bodianTestSong {
+		return bodianTestSong{id, bodianTestJSON(id, title, "甲", "专辑", "1", "", 100+id)}
+	}
+	a, b, c, d := song(1, "一"), song(2, "二"), song(3, "三"), song(4, "四")
+	log := func(list string, index, total int, title string, id int, next string, more ...string) string {
+		return bodianLog(append([]string{
+			fmt.Sprintf("play: name: %s, index: %d, total: %d, name: %s, id: %d, fsig: ", list, index, total, title, id),
+			"play/getPlayInfo [Song.getPlayInfo:1011] " + next + " quality=2 format=ogg bitrate=300",
+		}, more...)...)
+	}
+	const liked = "某人喜欢的音乐"
+	for _, tc := range []struct {
+		name           string
+		history, liked []bodianTestSong // 按写进库的先后
+		log, title     string
+		mode           string
+		want           string
+	}{
+		{"我喜欢的,从第二首往后", []bodianTestSong{b}, []bodianTestSong{a, b, c, d}, log(liked, 1, 4, "二", 2, "3:三"), "二", "", "三/甲 四/甲"},
+		{"没有历史也认得出歌手", nil, []bodianTestSong{a, b, c}, log(liked, 0, 3, "一", 1, "2:二"), "一", "", "二/甲 三/甲"},
+		{"总数不等", []bodianTestSong{c, b}, []bodianTestSong{a, b, c, d}, log(liked, 1, 5, "二", 2, "3:三"), "二", "", "三/甲"},
+		{"第 index 行不是在放的", []bodianTestSong{c, b}, []bodianTestSong{a, d, c, b}, log(liked, 1, 4, "二", 2, "3:三"), "二", "", "三/甲"},
+		{"下一行不是预取的", []bodianTestSong{d, b}, []bodianTestSong{a, b, c, d}, log(liked, 1, 4, "二", 2, "4:四"), "二", "", "四/甲"},
+		{"随机", []bodianTestSong{c, b}, []bodianTestSong{a, b, c, d}, log(liked, 1, 4, "二", 2, "3:三", "更新播放模式=2", "play/getPlayInfo [Song.getPlayInfo:1011] 3:三 quality=2 format=ogg bitrate=300"), "二", "", "三/甲"},
+		{"随机,日志里没切过、App 说的", []bodianTestSong{c, b}, []bodianTestSong{a, b, c, d}, log(liked, 1, 4, "二", 2, "3:三"), "二", playerModeShuffle, "三/甲"},
+		{"最后一首绕回第一首", []bodianTestSong{a, d}, []bodianTestSong{a, b, c, d}, log(liked, 3, 4, "四", 4, "1:一"), "四", "", "一/甲"},
+		{"最近播放,刚从第一首放起", []bodianTestSong{d, c, b, a}, nil, log("最近播放", 0, 4, "一", 1, "2:二"), "一", "", "二/甲 三/甲 四/甲"},
+		{"最近播放,第二首已经挪到最前", []bodianTestSong{d, c, a, b}, nil, log("最近播放", 1, 4, "二", 2, "3:三"), "二", "", "三/甲 四/甲"},
+		{"最近播放,第二首还没写进库", []bodianTestSong{d, c, b, a}, nil, log("最近播放", 1, 4, "二", 2, "3:三"), "二", "", "三/甲 四/甲"},
+		{"最近播放,往回切过、先后变了", []bodianTestSong{d, c, b, a}, nil, log("最近播放", 1, 4, "二", 2, "4:四"), "二", "", "四/甲"},
+		{"推荐不查本机库", []bodianTestSong{c, b}, []bodianTestSong{a, b, c, d}, log("推荐", 1, 4, "二", 2, "3:三"), "二", "", "三/甲"},
+		{"别的列表不查历史库", []bodianTestSong{d, c, b, a}, nil, log("某歌单", 0, 4, "一", 1, "2:二"), "一", "", "二/甲"},
+	} {
+		withBodianData(t, tc.history, nil)
+		if tc.liked != nil {
+			bodianWriteList(t, filepath.Join(filepath.Dir(bodianDBOverride), "100_self_collect_songlist.db"), "songs_data", tc.liked)
+		}
+		withBodianLog(t, "log_0.log", tc.log)
+		mode = tc.mode
+		if got, _ := bodianUpcoming("甲", tc.title, 5); bodianTitles(got) != tc.want {
+			t.Errorf("%s: %q,应为 %q", tc.name, bodianTitles(got), tc.want)
+		}
+	}
+	withBodianData(t, []bodianTestSong{d, c, b, a}, nil)
+	withBodianLog(t, "log_0.log", log("最近播放", 0, 4, "一", 1, "2:二"))
+	if got, _ := bodianUpcoming("甲", "一", 2); bodianTitles(got) != "二/甲 三/甲" || got[0].duration != 102 {
+		t.Errorf("只要两首、带时长: %v", got)
 	}
 }

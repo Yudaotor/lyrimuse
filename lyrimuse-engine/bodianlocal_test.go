@@ -39,7 +39,7 @@ func withBodianData(t *testing.T, songs []bodianTestSong, lyrics map[string]stri
 	saved := [3]string{bodianDBOverride, bodianLyricDirOverride, bodianSnapshotRoot}
 	reset := func() {
 		bodianMu.Lock()
-		bodianSeenPath, bodianSeenSongs = "", nil
+		bodianSeen = map[string]bodianSeenRows{}
 		bodianMu.Unlock()
 		bodianLyricMu.Lock()
 		bodianLyricIndex, bodianLyricSeenDir, bodianLyricScanned = nil, "", time.Time{}
@@ -55,10 +55,15 @@ func withBodianData(t *testing.T, songs []bodianTestSong, lyrics map[string]stri
 
 func bodianWriteDB(t *testing.T, path string, songs []bodianTestSong) {
 	t.Helper()
+	bodianWriteList(t, path, "hist_song", songs)
+}
+
+func bodianWriteList(t *testing.T, path, table string, songs []bodianTestSong) {
+	t.Helper()
 	b := strings.Builder{}
-	b.WriteString("DROP TABLE IF EXISTS hist_song;\nCREATE TABLE hist_song (ord INTEGER PRIMARY KEY AUTOINCREMENT, id INTEGER, path TEXT, json TEXT, time DATETIME);\n")
+	b.WriteString("DROP TABLE IF EXISTS " + table + ";\nCREATE TABLE " + table + " (ord INTEGER PRIMARY KEY AUTOINCREMENT, id INTEGER, path TEXT, json TEXT, time DATETIME);\n")
 	for _, s := range songs {
-		b.WriteString("INSERT INTO hist_song (id, json) VALUES (" + strconv.Itoa(s.id) + ",'" + strings.ReplaceAll(s.json, "'", "''") + "');\n")
+		b.WriteString("INSERT INTO " + table + " (id, json) VALUES (" + strconv.Itoa(s.id) + ",'" + strings.ReplaceAll(s.json, "'", "''") + "');\n")
 	}
 	cmd := exec.Command("/usr/bin/sqlite3", path)
 	cmd.Stdin = strings.NewReader(sqliteBatch(b.String()))

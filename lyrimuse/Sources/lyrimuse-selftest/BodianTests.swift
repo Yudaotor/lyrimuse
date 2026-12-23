@@ -187,6 +187,7 @@ func runBodianTests() {
     bodianContracts()
     bodianControlRules()
     bodianFavoriteRules()
+    bodianTrackChangeRules()
 }
 
 /// 事件流一行:`at` 是读数的时刻(nil = 这一行没带新时刻),`arrives` 是到达时刻(nil = 读数时刻之后 0.01 秒)。
@@ -468,6 +469,14 @@ private func bodianContracts() {
                 [true, true, true], "波点 接线: 失焦按播放条上的键,模式读偏好、写按模式键")
     // 交回「到没到要的那一档」:要列表、落在列表循环时交 false,上层才会回读成真正的档。
     let controls = sourceText("LyrimuseCore/Local/BodianControls.swift")
+    expectEqual([sourceHas(client, "BodianFavorite.notePlaying(snapshot)\nsnapshot = BodianTrackChange.applied(to: snapshot, now: sampledAt)\nreturn (snapshot, bundleID)"),
+                 sourceHas(client, "BodianFavorite.notePlaying(snapshot)\nreturn BodianTrackChange.applied(to: snapshot, now: now)")],
+                [true, true], "波点 接线: 换歌判定和眼下是哪首,焦点在它身上和被占着两条路都接上")
+    expectEqual([sourceHas(controls, "favoriteLock.lock()\ndefer { favoriteLock.unlock() }\nguard let id"),
+                 sourceHas(controls, "press: {\nlock.lock()\ndefer { lock.unlock() }\nreturn withBar { bar in")],
+                [true, true], "波点 喜欢: 等库写好时不占着播放控制那把锁")
+    expectEqual(sourceHas(controls, "guard let bar, BodianFavorite.currentTrackID() == id, paints(BodianFavorite.playingTitle, texts: bar.texts) else { return false }"),
+                true, "波点 喜欢: 按之前核播放条上写的歌名")
     expectEqual(controls.components(separatedBy: "return target == requested").count - 1, 2, "波点 模式: 写完按要的那一档交回")
     expectEqual([controls.contains("\"AXEnhancedUserInterface\" as CFString, kCFBooleanTrue"), controls.contains("kCFBooleanFalse")],
                 [true, false], "波点 界面树: 只开不关,关掉时它可能断言退出")
@@ -492,8 +501,8 @@ private func bodianContracts() {
                            "guard AccessibilityAccess.allows(bundleID), signedIn(), let id = currentTrackID() else { return nil }")],
                 [true, true, true, true], "波点 喜欢 接线: 状态读库(没授权、没登录当读不到),写按播放条上那颗心")
     expectEqual([sourceHas(controls, "guard AXIsProcessTrusted(), BodianFavorite.signedIn() else { return false }"),
-                 sourceHas(controls, "guard let keys, BodianFavorite.currentTrackID() == id else { return false }"),
-                 sourceHas(controls, "keys[Key.like.rawValue], kAXPressAction as CFString) == .success")],
+                 sourceHas(controls, "guard let bar, BodianFavorite.currentTrackID() == id,"),
+                 sourceHas(controls, "bar.keys[Key.like.rawValue], kAXPressAction as CFString) == .success")],
                 [true, true, true], "波点 喜欢 接线: 没登录不按,等播放条时换了歌不按")
     expectEqual([controls.components(separatedBy: "openTree(ax)\n").count - 1, controls.components(separatedBy: "kAXSizeAttribute").count - 1], [2, 0],
                 "波点 界面树: 读模式时就先打开,按键时再保底;不改窗口大小催它画")
@@ -518,16 +527,28 @@ private func bodianContracts() {
 /// 喜欢:当前这首在历史库里认成哪个曲目 id、读哪个账号的「我喜欢」,再拿照真机结构造的库整条读一遍。
 @MainActor
 private func bodianFavoriteRules() {
-    let entry = { (id: Int64, title: String, artist: String) in F.HistoryEntry(id: id, title: title, artist: artist) }
-    let history = [entry(5, "晴天", "周杰伦"), entry(4, "Tek It", "Cafuné"), entry(3, "晴天", "刘瑞琦"), entry(2, "晴天", "周杰伦"),
-                   entry(1, "", "周杰伦")]
-    expectEqual([F.trackID(title: "晴天", artist: "周杰伦", history: history), F.trackID(title: "晴天", artist: "刘瑞琦", history: history),
-                 F.trackID(title: "晴天", artist: "别人", history: history), F.trackID(title: "", artist: "周杰伦", history: history),
-                 F.trackID(title: "tek it", artist: "C\u{200B}afuné", history: history)],
+    let entry = { (id: Int64, title: String, artist: String, duration: Double?) in
+        F.HistoryEntry(id: id, title: title, artist: artist, duration: duration)
+    }
+    let song = { (title: String, artist: String, duration: Double?) in F.Playing(title: title, artist: artist, duration: duration) }
+    let history = [entry(5, "晴天", "周杰伦", 269), entry(4, "Tek It", "Cafuné", nil), entry(3, "晴天", "刘瑞琦", 200), entry(2, "晴天", "周杰伦", 301),
+                   entry(1, "", "周杰伦", 100)]
+    expectEqual([F.trackID(song("晴天", "周杰伦", nil), history: history), F.trackID(song("晴天", "刘瑞琦", 200), history: history),
+                 F.trackID(song("晴天", "别人", 269), history: history), F.trackID(song("", "周杰伦", 100), history: history),
+                 F.trackID(song("tek it", "C\u{200B}afuné", 190), history: history)],
                 [5, 3, nil, nil, 4], "波点 喜欢 认歌: 歌名歌手都对上、取最近那条;翻唱不混,大小写和零宽空格不影响")
-    expectEqual([F.currentTrackID(focused: nil, history: history), F.currentTrackID(focused: ("晴天", "刘瑞琦"), history: history),
-                 F.currentTrackID(focused: ("没放过", "某人"), history: history), F.currentTrackID(focused: nil, history: [])],
-                [5, 3, nil, nil], "波点 喜欢 认歌: 焦点在别家手上取最新一条;焦点是它就得对上,换歌后库还没写不拿上一首顶")
+    expectEqual([269.0, 271, 301, 298.9, 285].map { F.trackID(song("晴天", "周杰伦", $0), history: history) }, [5, 5, 2, nil, nil],
+                "波点 喜欢 认歌: 同名同歌手的另一个版本按时长分,差 2 秒以上不认")
+    var historyReads = 0
+    let current = { (playing: F.Playing?, logged: (id: Int64, title: String)?) in
+        F.currentTrackID(playing: playing, logged: logged, history: { historyReads += 1; return history })
+    }
+    expectEqual([current(song("新歌", "某人", 180), (9, "新歌")), current(song("晴天", "周杰伦", 269), (9, "新歌")),
+                 current(song("新歌", "某人", 180), (5, "晴天")), current(nil, (9, "新歌")), current(song("", "", nil), (9, ""))],
+                [9, nil, nil, nil, nil], "波点 喜欢 认歌: 历史库还没写进新歌,日志里最后换到的就是它;跟屏上那首对不上当读不到")
+    expectEqual(historyReads, 0, "波点 喜欢 认歌: 日志读得到就不查历史库")
+    expectEqual([current(song("晴天", "刘瑞琦", 200), nil), current(song("新歌", "某人", 180), nil)], [3, nil],
+                "波点 喜欢 认歌: 日志读不到按历史库认,库还没写进这一首时不拿上一首顶")
     let t = Date(timeIntervalSince1970: 1_797_990_000)
     expectEqual([F.currentList([("1_self_collect_songlist.db", t), ("2_self_collect_songlist.db", t.addingTimeInterval(9)),
                                 ("songDB.db", t.addingTimeInterval(99))]), F.currentList([("songDB.db", t)])],
@@ -539,11 +560,11 @@ private func bodianFavoriteRules() {
     expectEqual([F.history(in: dir).count, F.isFavorited(id: 7, in: dir) == nil ? 1 : 0], [0, 1], "波点 喜欢 读库: 库不在当读不到")
     let columns = "(ord INTEGER PRIMARY KEY AUTOINCREMENT, id INTEGER, path TEXT, json TEXT, time DATETIME)"
     let made = [(F.historyDatabase, "CREATE TABLE hist_song \(columns); INSERT INTO hist_song(id, json) VALUES "
-                 + "(6, '{\"name\":\"旧\",\"artist\":\"甲\"}'), (8, '坏的'), (7, '{\"name\":\"新\",\"artist\":\"甲&乙\"}');"),
+                 + "(6, '{\"name\":\"旧\",\"artist\":\"甲\",\"duration\":180}'), (8, '坏的'), (7, '{\"name\":\"新\",\"artist\":\"甲&乙\"}');"),
                 ("9" + F.listSuffix, "CREATE TABLE songs_data \(columns); INSERT INTO songs_data(id) VALUES (7);")]
         .map { ProcessRunner.run("/usr/bin/sqlite3", [dir.appendingPathComponent($0.0).path, $0.1], timeout: 5)?.status }
     expectEqual(made, [0, 0], "波点 喜欢 读库: 造好两份库")
-    expectEqual(F.history(in: dir), [entry(7, "新", "甲&乙"), entry(6, "旧", "甲")], "波点 喜欢 读库: 历史最近的在前,坏的那条跳过")
+    expectEqual(F.history(in: dir), [entry(7, "新", "甲&乙", nil), entry(6, "旧", "甲", 180)], "波点 喜欢 读库: 历史最近的在前,坏的那条跳过")
     expectEqual([F.isFavorited(id: 7, in: dir), F.isFavorited(id: 6, in: dir)], [true, false], "波点 喜欢 读库: 在「我喜欢」里才算")
 }
 
@@ -558,9 +579,107 @@ private func bodianControlRules() {
     expectEqual(C.keyIndexes(roles: roles.map { $0 == "AXSlider" ? "AXGroup" : $0 }, pressable: pressable), nil,
                 "波点 播放条: 没有进度滑块的那一组不是(推荐页的卡片)")
     expectEqual(C.keyIndexes(roles: roles, pressable: []), nil, "波点 播放条: 两份对不上长度不认")
+    // 窗口被整扇盖住时它停画:换到 Say Goodbye 之后播放条还写着 Creepin up on You,按心改的是后者。
+    expectEqual([C.paints("Creepin up on You", texts: ["Creepin up on You"]),
+                 C.paints("Say Goodbye", texts: ["Creepin up on You"]),
+                 C.paints("Say Goodbye", texts: []),
+                 C.paints(nil, texts: ["Creepin up on You"]),
+                 C.paints("", texts: [""])],
+                [true, false, false, false, false], "波点 播放条: 写的是眼下这首才按喜欢")
     expectEqual(C.Key.allCases, [.like, .previous, .playPause, .next, .mode, .volume, .lyrics, .queue], "波点 播放条: 八颗键的顺序")
     expectEqual([PlaybackMenuControl.Command.previousTrack, .playPause, .nextTrack].map(C.key(for:)), [.previous, .playPause, .next],
                 "波点 播放条: 三项播放控制各按哪颗")
     expectEqual((-1...3).map(C.mode(raw:)), [nil, .repeatAll, .repeatOne, .shuffle, nil], "波点 模式: 偏好里的值")
     expectEqual(C.Mode.allCases.map(C.reachable), [.repeatAll, .shuffle, .repeatOne, .repeatAll], "波点 模式: 没有顺序播放,要列表时到列表循环")
+}
+
+/// 换歌空档:它先报没在放、再换上新歌,日志里换歌和真暂停写的行不一样。
+@MainActor
+private func bodianTrackChangeRules() {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
+    let base = Date(timeIntervalSince1970: 1_797_990_000)
+    let play = { (id: Int, name: String) in "play: name: 推荐, index: 1, total: 18, name: \(name), id: \(id), fsig: abc" }
+    let (on, off) = ("mpv playing event=true", "mpv playing event=false")
+    let failed = { (id: Int) in "_playSongInPlayer failed return!!! index: 1, id:\(id) name:某歌" }
+    func log(_ lines: [(Double, String)]) -> Data {
+        Data(lines.map { "\(formatter.string(from: base.addingTimeInterval($0.0))) [I] \($0.1)\n" }.joined().utf8)
+    }
+    func changing(_ lines: [(Double, String)], at now: Double) -> Bool { BodianTrackChange.isChanging(log: log(lines), now: base.addingTimeInterval(now)) }
+
+    let pressed: [(Double, String)] = [(0, on), (60, play(2, "乙")), (60.001, off)]
+    expectEqual([changing(pressed, at: 60.1), changing(pressed, at: 65.9), changing(pressed, at: 66.1), changing(pressed, at: 58)],
+                [true, true, false, false], "波点 换歌: 在放时按下一首算在换歌,过了 6 秒不算")
+    let ended: [(Double, String)] = [(0, on), (60, off), (60.055, play(2, "乙"))]
+    expectEqual([changing(Array(ended.prefix(2)), at: 60.02), changing(ended, at: 60.3)], [false, true], "波点 换歌: 自然放完先停、紧跟着换歌")
+    expectEqual([changing([(0, on), (30, off), (60, play(2, "乙"))], at: 60.3), changing([(60, play(2, "乙"))], at: 60.3)], [false, false],
+                "波点 换歌: 停着时点别的歌、看不出原先在不在放,都不算")
+    expectEqual([changing(pressed + [(60.2, on), (60.21, off), (60.4, on)], at: 60.5), changing(pressed + [(60.2, on), (60.21, off)], at: 60.5)],
+                [true, true], "波点 换歌: 出声前放停放地跳一下还在换歌")
+    expectEqual(changing(pressed + [(60.5, play(3, "丙")), (61, play(4, "丁"))], at: 62), true, "波点 换歌: 连着按下一首")
+    expectEqual(["togglePlay current playing=true", "isPlaying===true="].map { line in changing(pressed + [(60.4, on), (62, line), (62.01, off)], at: 62.2) },
+                [false, false], "波点 换歌: 刚换完就按暂停是真暂停")
+    expectEqual(changing(pressed + [(60.2, "togglePlay current playing=false")], at: 60.4), true, "波点 换歌: 加载途中按的暂停它不理会")
+    expectEqual([changing(pressed + [(60.3, failed(2))], at: 60.5), changing(pressed + [(60.3, failed(1))], at: 60.5)], [false, true],
+                "波点 换歌: 这一首放不出来就落回没在放,别的歌放不出来不管")
+    expectEqual(changing([(0, on), (60, "initLogger init finish"), (62, play(2, "乙")), (62.001, off)], at: 62.2), false,
+                "波点 换歌: 冷启动写的换歌行不出声,不算")
+    expectEqual([BodianTrackChange.isChanging(log: Data(), now: base), BodianTrackChange.isChanging(log: Data("乱七八糟\n] play: name: \n".utf8), now: base)], [false, false],
+                "波点 换歌: 空的、认不出的日志不算")
+
+    let played = BodianTrackChange.lastPlayed(log: log([(0, play(1, "甲")), (1, play(22, "a, id: 7, name: b")), (2, on)]))
+    expectEqual(["\(played?.id ?? 0)", played?.title ?? ""], ["22", "a, id: 7, name: b"], "波点 日志: 最后换到的那首,歌名里带分隔符也认得全")
+    expectEqual([BodianTrackChange.lastPlayed(log: log([(0, on)]))?.id, BodianTrackChange.lastPlayed(log: log([(0, "play: name: 推荐, 别的样子")]))?.id], [nil, nil],
+                "波点 日志: 没有换歌行、行的样子变了都当读不到")
+
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bodian-log-\(UUID().uuidString)", isDirectory: true)
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    expectEqual([BodianTrackChange.lastPlayed(directory: dir)?.id, BodianTrackChange.isChanging(now: base, directory: dir) ? 1 : nil], [nil, nil], "波点 日志: 没有日志")
+    for (name, id, age) in [("log_1.log", 1, 99.0), ("log_0.log", 2, 1)] {
+        let url = dir.appendingPathComponent(name)
+        try? log([(0, on), (60, play(id, "歌")), (60.001, off)]).write(to: url)
+        try? FileManager.default.setAttributes([.modificationDate: base.addingTimeInterval(61 - age)], ofItemAtPath: url.path)
+    }
+    expectEqual(BodianTrackChange.lastPlayed(directory: dir)?.id, 2, "波点 日志: 取最近写过的那份")
+    expectEqual([BodianTrackChange.isChanging(now: base.addingTimeInterval(60.5), directory: dir), BodianTrackChange.isChanging(now: base.addingTimeInterval(67), directory: dir)],
+                [true, false], "波点 日志: 读盘判换歌,过了时限不算")
+    let current = dir.appendingPathComponent("log_0.log")
+    func touch(_ at: Double) { try? FileManager.default.setAttributes([.modificationDate: base.addingTimeInterval(at)], ofItemAtPath: current.path) }
+    try? FileManager.default.removeItem(at: dir.appendingPathComponent("log_1.log"))
+    touch(50)
+    expectEqual(BodianTrackChange.isChanging(now: base.addingTimeInterval(60.5), directory: dir), false, "波点 日志: 几秒没写过就不读")
+    touch(60)
+
+    let stopped = MediaControlSnapshot.forReplay(title: "乙", artist: "丙", album: nil, duration: 200, elapsedTime: 0, playing: false, playbackRate: 0,
+                                                 bundleIdentifier: BodianPlayhead.bundleID, anchorElapsedTime: nil, capturedAt: base)
+    let held = stopped.changingTrack()
+    expectEqual([held.playing == true, held.playbackRate == 0, held.isChangingTrack == true, held.isWaitingToPlay == nil, held.elapsedTime == 0],
+                Array(repeating: true, count: 5), "波点 换歌: 换成还在放、位置停住的那一份")
+    let other = MediaControlSnapshot.forReplay(title: "乙", artist: "丙", album: nil, duration: 200, elapsedTime: 0, playing: false, playbackRate: 0,
+                                               bundleIdentifier: PlaybackPlayer.kuwo.bundleIdentifier, anchorElapsedTime: nil, capturedAt: base)
+    expectEqual([stopped, other].map { BodianTrackChange.applied(to: $0, now: base.addingTimeInterval(60.5), directory: dir).isChangingTrack }, [true, nil],
+                "波点 换歌: 只换波点那一份,别家不看它的日志")
+
+    // 屏上:旧歌走到 60 秒 → 换歌途中停在新歌 0 秒、不往前走 → 出声后从头走。
+    let rig = BodianRig("track-change")
+    defer { rig.tearDown() }
+    let at = { (s: Double) in base.addingTimeInterval(s) }
+    func walking(_ title: String, _ position: Double, _ now: Date) -> MediaControlSnapshot {
+        var s = MediaControlSnapshot.forReplay(title: title, artist: "丙", album: nil, duration: 200, elapsedTime: position, playing: true,
+                                               playbackRate: 1, bundleIdentifier: BodianPlayhead.bundleID, anchorElapsedTime: nil, capturedAt: now)
+        s.positionIsPrecise = true
+        return s
+    }
+    for s in stride(from: 58.0, through: 60, by: 1) {
+        rig.source.replayPosition(walking("甲", s, at(s)), now: at(s))
+    }
+    rig.source.replayPosition(held, now: at(60.1))
+    let during = [60.1, 60.6, 61.1].map { rig.shown(at: at($0)) }
+    rig.source.replayPosition(held, now: at(61.1))
+    let still = rig.shown(at: at(61.4))
+    rig.source.replayPosition(walking("乙", 0.1, at(61.5)), now: at(61.5))
+    expectEqual(during + [still], [0, 0, 0, 0], "波点 换歌 屏上: 换歌途中停在新歌开头")
+    expectEqual(rig.shown(at: at(63.5)).map { abs($0 - 2.1) < 0.05 }, true, "波点 换歌 屏上: 出声后从头走")
 }

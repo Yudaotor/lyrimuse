@@ -5543,6 +5543,22 @@ public final class LocalPlaybackSource: ObservableObject {
         if duration != currentDurationMs { currentDurationMs = duration }
     }
 
+    /// 换歌途中(`MediaControlSnapshot.isChangingTrack`)停在这一份报的位置上,锚点标成冻住的,逐字填色跟着停。
+    /// 离屏上停着的位置不到 `changingTrackKeepSecs` 就不动它:上一首停住的那一份跟通知冻住的差零点几秒,换过去会抖一下。
+    private func holdPositionWhileChangingTrack(_ snapshot: MediaControlSnapshot, now: Date) {
+        let positionMs = Int(max(0, snapshot.elapsedTime ?? 0) * 1000)
+        let durationMs = Self.durationMs(playingDuration(snapshot))
+        if pausedPositionMs != nil { pausedPositionMs = nil }
+        if durationMs != currentDurationMs { currentDurationMs = durationMs }
+        let shownMs = anchor?.extrapolatedPositionMs(now: now)
+        let keeps = shownMs.map { abs($0 - positionMs) < Int(Self.changingTrackKeepSecs * 1000) } ?? false
+        if let anchor, anchor.isFrozen, keeps, anchor.durationMs == durationMs ?? 0 { return }
+        anchor = ProgressAnchor(durationMs: durationMs ?? 0, progressMs: keeps ? shownMs ?? positionMs : positionMs, rate: 0,
+                                progressTs: nil, baseAgeMs: nil, fetchedAt: now, isFrozen: true)
+    }
+
+    nonisolated static let changingTrackKeepSecs: Double = 1
+
     /// 街声这一首没报时长(它多半整首都不报):位置走 `streetVoiceClock`,不过下面那套按锚点学习的修正。
     static func isStreetVoiceWithoutDuration(_ snapshot: MediaControlSnapshot) -> Bool {
         snapshot.bundleIdentifier == PlaybackPlayer.streetVoiceCN.bundleIdentifier
@@ -5570,6 +5586,11 @@ public final class LocalPlaybackSource: ObservableObject {
         // 网页探针的每首额度换歌就重开,不管这一拍在不在播、有没有时长。别挪进下面 `if playing, let duration` 那支:
         // 页面内换歌的头一拍常常还没有时长,跳过这一步,探针就还记着上一次探过的 key,A → B → A 切回来时一次都不探。
         if trackChanged { env.browserProbeTrackChanged(previousKey, key) }
+        // 正在换歌:位置停住,别的什么都不记,新歌走起来那一拍按换歌处理(同下面没有时长那一支)。
+        if snapshot.isChangingTrack == true {
+            holdPositionWhileChangingTrack(snapshot, now: now)
+            return
+        }
         // 在播、但这一拍没有时长(网页播放器、汽水换歌的头一两拍常这样,见 MediaControlSnapshot.duration;网络流报的无限长同样算没有,
         // 见 `trackDuration`):位置这一拍
         // 算不了,也不是暂停。别落进下面的暂停分支 —— 那一支清掉锚点之后,末尾照样把 posTrackingKey / posWasPlaying 推到

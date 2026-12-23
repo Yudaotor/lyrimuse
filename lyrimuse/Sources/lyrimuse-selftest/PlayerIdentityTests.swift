@@ -2168,10 +2168,10 @@ func runPlayerIdentityTests() {
                     [.qqMusic, .netease, .kugou, .kuwo, .bodian, .soda, .amazonMusic, .mygoMusic, .anyListen].filter { PlaybackPlayer.allCases.contains($0) },
                     "读别处状态的喜欢: QQ 音乐、网易云、酷狗、酷我(cloud.db)、汽水、Amazon、MyGo、波点和 any-listen(本地库)")
         expectEqual(PlaybackPlayer.allCases.filter(C.hidesFavoriteWhenWriteIgnored),
-                    [.qqMusic, .netease, .kugou, .kuwo, .bodian, .soda, .amazonMusic, .pearDesktop, .mygoMusic, .anyListen, .ytmRs].filter { PlaybackPlayer.allCases.contains($0) },
-                    "喜欢按了没生效藏心: 读别处状态的那几家加 Pear Desktop、ytm-rs(登出后接口照报没赞、赞不理)")
-        expectEqual(PlaybackPlayer.allCases.filter(C.shortcutAwaitsFavoriteWrite), [.pearDesktop, .ytmRs],
-                    "快捷键喜欢等写入结果再提示: 只有本机接口几毫秒就有结果的 Pear Desktop、ytm-rs")
+                    [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .pearDesktop, .mygoMusic, .anyListen, .ytmRs].filter { PlaybackPlayer.allCases.contains($0) },
+                    "喜欢按了没生效藏心: 读别处状态的那几家加 Pear Desktop、ytm-rs(登出后接口照报没赞、赞不理);波点窗口露出来就又按得了,不藏")
+        expectEqual(Set(PlaybackPlayer.allCases.filter(C.shortcutAwaitsFavoriteWrite)), [.pearDesktop, .bodian, .ytmRs],
+                    "快捷键喜欢等写入结果再提示: 本机接口几毫秒就有结果的 Pear Desktop、ytm-rs,和窗口盖住时按不了的波点")
         // 汽水底部那颗心两张图标,带 show 的是正在显示的那张:第一张 = 喜欢了(07 章决策 151)。
         expectEqual([Soda.favorited(iconClasses: [["icon", "show"], ["icon"]]), Soda.favorited(iconClasses: [["icon"], ["icon", "show"]]),
                      Soda.favorited(iconClasses: [["icon", "show"], ["icon", "show"]]), Soda.favorited(iconClasses: [["icon"]])],
@@ -2198,6 +2198,8 @@ func runPlayerIdentityTests() {
         amazonFavoriteChecks()
         expectEqual(C.favoriteWriteDelay(for: .netease, sinceTrackChange: 0.2), C.favoriteSettleSeconds - 0.2,
                     "菜单标题喜欢: 刚换歌就点,等到标题换好")
+        expectEqual([C.favoriteRereadSeconds(for: .netease), C.favoriteRereadSeconds(for: .appleMusic), C.favoriteRereadSeconds(for: .bodian)],
+                    [[1], [], [1, 2, 3, 4, 6]], "读别处状态的喜欢: 换歌后补读一次,波点读不到时接着补读到 6 秒")
         expectEqual(C.favoriteWriteDelay(for: .netease, sinceTrackChange: 5), 0, "菜单标题喜欢: 换歌很久了不等")
         expectEqual(C.favoriteWriteDelay(for: .appleMusic, sinceTrackChange: 0), 0, "菜单标题喜欢: 有脚本接口的不等")
         expectEqual([C.adoptsFavoriteReadback(false, local: true, sinceLocalWrite: 3),
@@ -3544,10 +3546,10 @@ func runPlayerIdentityTests() {
         if var rich = snapshot(artist: "被窝里面心酸") {
             rich.isMusicVideo = true; rich.isWaitingToPlay = true; rich.republishDueBy = Date(timeIntervalSince1970: 7)
             rich.isAd = false; rich.adDuration = 15; rich.adElapsed = 3; rich.positionIsPrecise = true
-            rich.processIdentifier = 4242; rich.nowPlayingItemID = "item-9"; rich.mediaType = "kMRMediaRemoteNowPlayingInfoTypeVideo"
+            rich.isChangingTrack = true; rich.processIdentifier = 4242; rich.nowPlayingItemID = "item-9"; rich.mediaType = "kMRMediaRemoteNowPlayingInfoTypeVideo"
             func extras(_ s: MediaControlSnapshot?) -> String {
                 guard let s else { return "nil" }
-                return "\(String(describing: s.isMusicVideo))|\(String(describing: s.isWaitingToPlay))|"
+                return "\(String(describing: s.isMusicVideo))|\(String(describing: s.isWaitingToPlay))|\(String(describing: s.isChangingTrack))|"
                     + "\(String(describing: s.republishDueBy))|\(String(describing: s.isAd))|\(String(describing: s.adDuration))|"
                     + "\(String(describing: s.adElapsed))|\(String(describing: s.positionIsPrecise))|"
                     + "\(String(describing: s.processIdentifier))|\(String(describing: s.nowPlayingItemID))|\(String(describing: s.mediaType))"
@@ -3559,7 +3561,7 @@ func runPlayerIdentityTests() {
             expectEqual(extras(rich.withDuration(200)), want, "名字副本带全附加字段: withDuration")
             expectEqual(extras(rich.withPreviewOffset(start: 30, fullDuration: 240)), want, "名字副本带全附加字段: withPreviewOffset")
             // 加附加字段时 MediaControlSnapshot.carryingExtras 要同步带上,再改这里的总数。
-            expectEqual(Mirror(reflecting: rich).children.count, 22, "名字副本带全附加字段: 字段总数变了,先核 carryingExtras")
+            expectEqual(Mirror(reflecting: rich).children.count, 23, "名字副本带全附加字段: 字段总数变了,先核 carryingExtras")
         } else {
             expectEqual(false, true, "名字副本带全附加字段: 造不出快照")
         }

@@ -159,6 +159,7 @@ enum LyrimuseActionRunner {
                 case .unliked: GlobalHotkeys.flashHint(icon: "heart", text: L10n.t("已取消喜欢"))
                 case .notPlaying: GlobalHotkeys.flashHint(icon: "heart.slash", text: L10n.t("未在播放"))
                 case .unsupported: GlobalHotkeys.flashHint(icon: "heart.slash", text: L10n.t("当前播放器不支持喜欢"))
+                case .failed: GlobalHotkeys.flashHint(icon: "heart.slash", text: L10n.t("写入失败"))
                 case .needsPermission:
                     GlobalHotkeys.flashHint(icon: "heart.slash", text: L10n.t("需要在系统设置中允许控制 Apple Music"))
                 }

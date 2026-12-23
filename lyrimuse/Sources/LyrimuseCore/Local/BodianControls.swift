@@ -14,6 +14,7 @@ import os
 /// 播放模式的当前档读它的偏好 `flutter.song_mode`,切换当场写;按完等偏好变了才算到,到不了的档按回原来那档。喜欢的状态读它的库(`BodianFavorite`)。
 /// 窗口被整扇盖住、隐藏时它停画:树建好之后照样按得到,头一次打开却建不出来,要等窗口露出来;
 /// 所以读模式时(换歌就读)就先打开,不等到按键那一刻。别靠改窗口大小催它画:最小化时它会卡死。
+/// 停画时那颗心还绑在最后一次画出来的那首上,按下去改的是那一首,所以按喜欢前先核播放条上写的歌名(`paints`)。
 /// 不激活它、不发按键。见 02 章决策 388。
 public enum BodianControls {
     public typealias Mode = MusicPlaybackController.MusicPlaybackMode
@@ -38,6 +39,8 @@ public enum BodianControls {
 
     /// 读写都只走一个:按的都是开关,不能叠在一起。
     private static let lock = NSLock()
+    /// 「喜欢」一次写完(含等库写好)才轮到下一次。
+    private static let favoriteLock = NSLock()
 
     /// 播放控制 → 播放条上的键。
     public static func key(for command: PlaybackMenuControl.Command) -> Key {
@@ -65,6 +68,12 @@ public enum BodianControls {
         return keys.count == Key.allCases.count ? keys : nil
     }
 
+    /// 播放条上写着的歌名(跟键同一组的文字)是不是眼下这首。不是就说明它停画了,键还是旧那首的。纯函数,selftest 覆盖。
+    public static func paints(_ title: String?, texts: [String]) -> Bool {
+        guard let title, !BodianFavorite.key(title).isEmpty else { return false }
+        return texts.contains { BodianFavorite.key($0) == BodianFavorite.key(title) }
+    }
+
     /// 当前播放模式;没在跑、没授权(按不了键)为 nil。没切换过的偏好里没有这个键,是列表循环。
     /// 顺带把界面树打开(见类型头注)。会跨进程,别在主线程调。
     public static func readMode() -> Mode? {
@@ -86,9 +95,9 @@ public enum BodianControls {
         if AccessibilityAccess.refuses(bundleID: bundleID) { return .notTrusted }
         lock.lock()
         defer { lock.unlock() }
-        return withBar { keys in
-            guard let keys else { return .menuUnavailable }
-            let result = AXUIElementPerformAction(keys[key(for: command).rawValue], kAXPressAction as CFString)
+        return withBar { bar in
+            guard let bar else { return .menuUnavailable }
+            let result = AXUIElementPerformAction(bar.keys[key(for: command).rawValue], kAXPressAction as CFString)
             return result == .success ? .pressed : .pressFailed(code: result.rawValue)
         } ?? .playerNotRunning
     }
@@ -134,12 +143,12 @@ public enum BodianControls {
         defer { lock.unlock() }
         guard let start = storedMode() else { return false }
         if start == target { return target == requested }
-        return withBar { keys in
-            guard let keys else { return false }
+        return withBar { bar in
+            guard let bar else { return false }
             let polls = Int(confirmWait / confirmPollInterval)
             func step(to goal: Mode, from: Mode) -> Mode {
                 KuwoModeControl.pressUntil(goal, from: from, polls: polls, pollInterval: confirmPollInterval, read: storedMode) {
-                    _ = AXUIElementPerformAction(keys[Key.mode.rawValue], kAXPressAction as CFString)
+                    _ = AXUIElementPerformAction(bar.keys[Key.mode.rawValue], kAXPressAction as CFString)
                 }
             }
             let reached = step(to: target, from: start)
@@ -152,32 +161,41 @@ public enum BodianControls {
     // MARK: 喜欢
 
     /// 设成喜欢 / 不喜欢,返回到没到:已经是就不按,按完等「我喜欢」库里有(没)这一首才算。认准的是开始时那一首:等播放条的工夫
-    /// 换了歌就不按。没登录不按(按了会弹登录窗口)。会阻塞,别在主线程调。
+    /// 换了歌就不按,播放条上写的不是这首也不按(见类型头注)。没登录不按(按了会弹登录窗口)。`lock` 只在按键那一下持着,等库写好时不挡播放控制和播放模式;
+    /// 连着两次写由 `favoriteLock` 排队。会阻塞,别在主线程调。
     public static func setFavorited(_ value: Bool) -> Bool {
         guard AXIsProcessTrusted(), BodianFavorite.signedIn() else { return false }
-        lock.lock()
-        defer { lock.unlock() }
+        favoriteLock.lock()
+        defer { favoriteLock.unlock() }
         guard let id = BodianFavorite.currentTrackID() else { return false }
         return MenuTitleFavorite.write(value, read: { BodianFavorite.isFavorited(id: id, in: BodianFavorite.databaseDirectory) }, press: {
-            withBar { keys in
-                guard let keys, BodianFavorite.currentTrackID() == id else { return false }
-                return AXUIElementPerformAction(keys[Key.like.rawValue], kAXPressAction as CFString) == .success
+            lock.lock()
+            defer { lock.unlock() }
+            return withBar { bar in
+                guard let bar, BodianFavorite.currentTrackID() == id, paints(BodianFavorite.playingTitle, texts: bar.texts) else { return false }
+                return AXUIElementPerformAction(bar.keys[Key.like.rawValue], kAXPressAction as CFString) == .success
             } ?? false
         }, polls: Int(favoriteConfirmWait / favoritePollInterval), interval: favoritePollInterval)
     }
 
-    /// 播放条的八颗键在手时跑 `body`(没找到播放条交 nil)。没开界面树就打开(不关,见类型头注)、等播放条出来。
+    /// 播放条:八颗键(按 `Key` 的顺序)和同一组里的文字(歌名)。
+    private struct Bar {
+        let keys: [AXUIElement]
+        let texts: [String]
+    }
+
+    /// 播放条在手时跑 `body`(没找到播放条交 nil)。没开界面树就打开(不关,见类型头注)、等播放条出来。
     /// 波点没在跑为 nil。调用方持 `lock`。
-    private static func withBar<T>(_ body: ([AXUIElement]?) -> T) -> T? {
+    private static func withBar<T>(_ body: (Bar?) -> T) -> T? {
         guard let ax = MenuBarAX.application(bundleID: bundleID) else { return nil }
         openTree(ax)
-        var keys = barKeys(ax)
+        var bar = Self.bar(ax)
         let deadline = Date().addingTimeInterval(treeWait)
-        while keys == nil, Date() < deadline {
+        while bar == nil, Date() < deadline {
             Thread.sleep(forTimeInterval: 0.03)
-            keys = barKeys(ax)
+            bar = Self.bar(ax)
         }
-        return body(keys)
+        return body(bar)
     }
 
     /// 没开界面树就打开,不等它建好、不关回去。
@@ -188,25 +206,30 @@ public enum BodianControls {
         AXUIElementSetAttributeValue(ax, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
     }
 
-    /// 各窗口里播放条的八颗键(按 `Key` 的顺序)。
-    private static func barKeys(_ ax: AXUIElement) -> [AXUIElement]? {
+    /// 各窗口里的播放条。
+    private static func bar(_ ax: AXUIElement) -> Bar? {
         for window in MenuBarAX.children(ax, attribute: kAXWindowsAttribute, timeout: axTimeout) {
-            if let keys = barKeys(under: window, depth: 0) { return keys }
+            if let hit = bar(under: window, depth: 0) { return hit }
         }
         return nil
     }
 
-    private static func barKeys(under e: AXUIElement, depth: Int) -> [AXUIElement]? {
+    private static func bar(under e: AXUIElement, depth: Int) -> Bar? {
         guard depth < 16 else { return nil }
         let children = MenuBarAX.children(e, timeout: axTimeout)
         let roles = children.map { MenuBarAX.string($0, kAXRoleAttribute) ?? "" }
         if roles.contains(kAXSliderRole), let hit = keyIndexes(roles: roles, pressable: children.map(pressable)) {
-            return hit.map { children[$0] }
+            let texts = zip(children, roles).filter { $0.1 == kAXStaticTextRole }.compactMap { text($0.0) }
+            return Bar(keys: hit.map { children[$0] }, texts: texts)
         }
         for (child, role) in zip(children, roles) where role == kAXGroupRole {
-            if let hit = barKeys(under: child, depth: depth + 1) { return hit }
+            if let hit = bar(under: child, depth: depth + 1) { return hit }
         }
         return nil
+    }
+
+    private static func text(_ e: AXUIElement) -> String? {
+        [kAXValueAttribute, kAXTitleAttribute, kAXDescriptionAttribute].lazy.compactMap { MenuBarAX.string(e, $0) }.first { !$0.isEmpty }
     }
 
     private static func pressable(_ e: AXUIElement) -> Bool {
