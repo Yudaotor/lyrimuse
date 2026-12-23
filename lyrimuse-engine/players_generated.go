@@ -233,7 +233,7 @@ var playerScrobbleLabels = map[string]string{
 	neteaseMusicBundleID:  "NetEase Cloud Music (macOS)",
 	kugouMusicBundleID:    "Kugou Music (macOS)",
 	kuwoMusicBundleID:     "Kuwo Music (macOS)",
-	bodianMusicBundleID:   "BoDian Music (macOS)",
+	bodianMusicBundleID:   "Bodian Music (macOS)",
 	sodaMusicBundleID:     "Soda Music (macOS)",
 	kkboxBundleID:         "KKBOX (macOS)",
 	streetVoiceCNBundleID: "StreetVoice (macOS)",

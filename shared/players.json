@@ -162,7 +162,7 @@
       "goBundleConst": "bodianMusicBundleID",
       "processName": "波点音乐",
       "displayName": {"l10n": "波点音乐"},
-      "scrobbleLabel": "BoDian Music (macOS)",
+      "scrobbleLabel": "Bodian Music (macOS)",
       "nativeLyricSource": "kuwo",
       "positionTier": "precise",
       "republishesZeroAnchor": false,

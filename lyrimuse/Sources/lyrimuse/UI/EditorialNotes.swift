@@ -566,14 +566,18 @@ final class EditorialNotesStore: ObservableObject {
 
     private func kuwoIntro(_ kind: KuwoEditorialInfo.Kind, _ track: Track, then: @escaping (EditorialCard?) -> Void) {
         let links = EnrichCacheReader.platformLinks(artist: track.artist, title: track.title, album: track.album)
+        // 波点不报专辑,用引擎从它历史库登记的那张;介绍按酷我的专辑 id 取,专辑名只用来显示。
+        let album = LocalPlaybackSource.albumOrListed(
+            album: track.album,
+            youtubeMusicAlbum: EnrichCacheReader.youtubeMusicAlbum(artist: track.artist, title: track.title, album: track.album) ?? "")
         guard let songID = KuwoEditorialInfo.songID(fromSongPage: links?.kuwoSong),
-              kind == .artist || !track.album.isEmpty else { return then(nil) }
+              kind == .artist || !album.isEmpty else { return then(nil) }
         withKuwoIDs(songID, for: track) { [weak self] ids in
             guard let self, let id = kind == .album ? ids.albumID : ids.artistID else { return then(nil) }
             self.withKuwoInfo(kind, id: id, for: track) { text in
                 guard !text.isEmpty else { return then(nil) }
                 then(kind == .album
-                     ? EditorialCard(kind: .album, title: track.album, subtitle: track.artist, facts: [], text: text, source: .kuwo)
+                     ? EditorialCard(kind: .album, title: album, subtitle: track.artist, facts: [], text: text, source: .kuwo)
                      : EditorialCard(kind: .artist, title: track.artist, subtitle: "", facts: [], text: text, source: .kuwo))
             }
         }

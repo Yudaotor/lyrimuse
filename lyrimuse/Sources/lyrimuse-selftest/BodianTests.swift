@@ -471,6 +471,12 @@ private func bodianContracts() {
                  sourceHas(sourceText("LyrimuseCore/Local/EnrichCacheReader.swift"),
                            "playerSongID: entry.playerSongIDs?[PlaybackPlayer.bodian.bundleIdentifier])")],
                 [true, true], "波点 有声: 读引擎的 player_spoken 和波点那一项曲目 id,结论写回播放状态")
+    let notes = sourceText("lyrimuse/UI/EditorialNotes.swift")
+    expectEqual([sourceHas(notes, "let album = LocalPlaybackSource.albumOrListed(\nalbum: track.album,\nyoutubeMusicAlbum: "
+                                  + "EnrichCacheReader.youtubeMusicAlbum(artist: track.artist, title: track.title, album: track.album) ?? \"\")"),
+                 sourceHas(notes, "kind == .artist || !album.isEmpty else { return then(nil) }"),
+                 sourceHas(notes, "EditorialCard(kind: .album, title: album, subtitle: track.artist, facts: [], text: text, source: .kuwo)")],
+                [true, true, true], "波点 专辑简介: 播放器没报专辑时用登记的那张")
 }
 
 /// 播放条上的键怎么认、偏好里的值是哪一档。
