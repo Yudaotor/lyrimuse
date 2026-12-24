@@ -74,6 +74,10 @@ public enum FoobarMenuControl {
     /// 「Order」子菜单的各项(标题去掉首尾空白)。
     private static func orderItems() -> [(title: String, element: AXUIElement)]? {
         guard let bar = MenuBarAX.menuBar(bundleID: bundleID) else { return nil }
+        return orderItems(in: bar).notingMenu(bundleID, .mode, in: bar)
+    }
+
+    private static func orderItems(in bar: AXUIElement) -> [(title: String, element: AXUIElement)]? {
         for top in MenuBarAX.menuChildren(bar) {
             for entry in MenuBarAX.menuChildren(top) {
                 let sub = MenuBarAX.menuChildren(entry).map {

@@ -78,6 +78,10 @@ public enum ReampMenuControl {
 
     private static func items() -> (shuffle: AXUIElement, repeating: AXUIElement)? {
         guard let bar = MenuBarAX.menuBar(bundleID: bundleID) else { return nil }
+        return items(in: bar).notingMenu(bundleID, .mode, in: bar)
+    }
+
+    private static func items(in bar: AXUIElement) -> (shuffle: AXUIElement, repeating: AXUIElement)? {
         for top in MenuBarAX.menuChildren(bar) {
             let entries = MenuBarAX.menuChildren(top)
             let titled = { (titles: Set<String>) in

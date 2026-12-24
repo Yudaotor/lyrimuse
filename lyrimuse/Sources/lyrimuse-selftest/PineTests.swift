@@ -1,4 +1,5 @@
 import Foundation
+import os
 import LyrimuseCore
 
 private typealias H = PinePlayhead
@@ -404,6 +405,39 @@ func runPineTests() {
         expectEqual(M.options, [.repeatAll, .repeatOne], "Pine 循环: 只给循环键,不给随机")
         expectEqual(MusicPlaybackController.supportsExtendedControls(.pinePlayer), true, "Pine 循环: 歌词窗口出循环键")
         expectEqual(MusicPlaybackController.supportsRepeatOne(.pinePlayer), true, "Pine 循环: 有单曲循环")
+    }
+
+    // ---- 菜单读得到却认不出:每家每处每次启动一行 ----
+    do {
+        let lines = OSAllocatedUnfairLock<[String]>(initialState: [])
+        let log = MenuDriftLog { bundle, part in lines.withLock { $0.append("\(bundle)/\(part.rawValue)") } }
+        let written = { lines.withLock { $0 } }
+        log.missed("a", .mode, now: 100) { true }
+        log.missed("a", .mode, now: 109) { true }
+        expectEqual(written(), [], "菜单认不出: 刚启动菜单没建好那几秒不记")
+        log.missed("a", .mode, now: 110) { true }
+        log.missed("a", .mode, now: 500) { true }
+        expectEqual(written(), ["a/mode"], "菜单认不出: 隔 10 秒还认不出记一行,之后不再记")
+        log.found("a", .mode)
+        log.missed("a", .mode, now: 600) { true }
+        log.missed("a", .mode, now: 700) { true }
+        expectEqual(written(), ["a/mode"], "菜单认不出: 中间认出来过也不记第二行")
+        log.missed("a", .transport, now: 700) { true }
+        log.missed("b", .mode, now: 700) { true }
+        log.missed("a", .transport, now: 710) { true }
+        log.missed("b", .mode, now: 710) { true }
+        expectEqual(written(), ["a/mode", "a/transport", "b/mode"], "菜单认不出: 各家各处分开记")
+        log.missed("c", .mode, now: 800) { true }
+        log.found("c", .mode)
+        log.missed("c", .mode, now: 811) { true }
+        expectEqual(written().count, 3, "菜单认不出: 中间认出来过,重新计时")
+        log.missed("d", .mode, now: 900) { false }
+        log.missed("d", .mode, now: 911) { false }
+        log.missed("d", .mode, now: 912) { true }
+        expectEqual(written().count, 3, "菜单认不出: 菜单栏读不到(锁屏、超时)不算")
+        var asked = 0
+        log.missed("a", .mode, now: 900) { asked += 1; return true }
+        expectEqual(asked, 0, "菜单认不出: 记过的不再去读菜单栏")
     }
 
     // ---- 失焦时的菜单项 ----

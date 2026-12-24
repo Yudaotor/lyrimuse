@@ -166,6 +166,10 @@ public enum IINAControls {
     /// 读一次菜单栏:找到两项循环的那个菜单就停,不往后翻。
     public static func readMenu(includePlaylist: Bool = false) -> MenuState? {
         guard let bar = MenuBarAX.menuBar(bundleID: bundleID) else { return nil }
+        return readMenu(in: bar, includePlaylist: includePlaylist).notingMenu(bundleID, .mode, in: bar)
+    }
+
+    private static func readMenu(in bar: AXUIElement, includePlaylist: Bool) -> MenuState? {
         let fileTitles = IINALocalized.values(table: "MainMenu", key: "D1y-kv-85s.title", fallback: ["File Loop"])
         let playlistLoopTitles = IINALocalized.values(table: "MainMenu", key: "aSc-P6-fiZ.title", fallback: ["Playlist Loop"])
         let playlistTitles = IINALocalized.values(table: "MainMenu", key: "aXa-aM-Jaq.title", fallback: ["Playlist"])

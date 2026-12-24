@@ -72,6 +72,10 @@ public enum QQMusicMenuControl {
 
     private static func modeItems() -> [(title: String, element: AXUIElement)]? {
         guard let bar = menuBar() else { return nil }
+        return modeItems(in: bar).notingMenu(bundleID, .mode, in: bar)
+    }
+
+    private static func modeItems(in bar: AXUIElement) -> [(title: String, element: AXUIElement)]? {
         for top in menuChildren(bar) {
             for item in menuChildren(top) {
                 let subs = menuChildren(item).map { (title: string($0, kAXTitleAttribute) ?? "", element: $0) }

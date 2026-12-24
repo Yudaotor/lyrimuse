@@ -169,6 +169,10 @@ public final class MenuTitleFavorite: @unchecked Sendable {
 
     private func item() -> (title: String, element: AXUIElement)? {
         guard let bar = MenuBarAX.menuBar(bundleID: bundleID) else { return nil }
+        return item(in: bar).notingMenu(bundleID, .favorite, in: bar)
+    }
+
+    private func item(in bar: AXUIElement) -> (title: String, element: AXUIElement)? {
         for top in MenuBarAX.menuChildren(bar) {
             for candidate in MenuBarAX.menuChildren(top) {
                 let title = MenuBarAX.string(candidate, kAXTitleAttribute) ?? ""

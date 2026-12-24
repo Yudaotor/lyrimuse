@@ -110,6 +110,10 @@ public enum VLCMenuControl {
     /// 「播放」菜单里随机、单曲循环、全部循环那三项。只对字符是 L 的项读修饰键,一整条菜单栏几百项不逐项读两次。
     private static func items() -> [AXUIElement]? {
         guard !SourceKnockout.isOut(.vlcMenu), let bar = MenuBarAX.menuBar(bundleID: bundleID) else { return nil }
+        return items(in: bar).notingMenu(bundleID, .mode, in: bar)
+    }
+
+    private static func items(in bar: AXUIElement) -> [AXUIElement]? {
         for top in MenuBarAX.menuChildren(bar) {
             let entries = MenuBarAX.menuChildren(top)
             guard entries.count >= 4 else { continue }

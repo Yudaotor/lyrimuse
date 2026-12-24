@@ -60,6 +60,10 @@ public enum PineMenuControl {
     /// 「控制」菜单里「重复模式」子菜单的四项。
     private static func submenu() -> [AXUIElement]? {
         guard let bar = MenuBarAX.menuBar(bundleID: bundleID) else { return nil }
+        return submenu(in: bar).notingMenu(bundleID, .mode, in: bar)
+    }
+
+    private static func submenu(in bar: AXUIElement) -> [AXUIElement]? {
         for top in MenuBarAX.menuChildren(bar) {
             let entries = MenuBarAX.menuChildren(top)
             let transport = entries.compactMap { item -> PlaybackMenuControl.Command? in

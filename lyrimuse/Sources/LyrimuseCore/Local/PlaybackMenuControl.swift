@@ -239,6 +239,7 @@ public enum PlaybackMenuControl {
                     return (command, item)
                 }
                 guard isTransportMenu(found.map(\.command)) else { continue }
+                MenuDriftLog.shared.found(player.bundleIdentifier, .transport)
                 let picked = titled.map { want in
                     children(menu).prefix(32).first { (attribute($0, kAXTitleAttribute) as? String)?.trimmingCharacters(in: .whitespaces) == want }
                 } ?? found.first(where: { $0.command == command })?.element
@@ -247,6 +248,8 @@ public enum PlaybackMenuControl {
                 return body(item, attribute, inBudget)
             }
         }
+        // 预算用完时没翻完,说不上认不出。
+        if inBudget() { MenuDriftLog.shared.missed(player.bundleIdentifier, .transport, in: menuBar) }
         return .menuUnavailable
     }
 }
