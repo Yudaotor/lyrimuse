@@ -4548,14 +4548,16 @@ public enum MediaControlClient {
     /// `bundleID` 只用于 elapsed == 0 那条分支的准入(见上面那段);elapsed > 0 的签名是通用的
     /// MediaRemote 行为,只排除酷我(它同 elapsed 换时间戳是如实报「还没走」)、波点音乐(整秒读数每秒报两份)和 iPad 版酷狗挪过的恢复晚锚点
     /// (`lateResumeFrame`,见 `KugouIPadNowPlaying.isLateResumeFrame`;这里拿到的 bundle id 可能已换成 Mac 版)。
-    /// `startFrame`:iPad 版网易云开播那一份(见 `NetEaseIPadNowPlaying.isStartFrame`),进度从 0 补成了固定的提前量,同一首从头再放
-    /// 也逐 ms 相等:按 0 那条的窗口算,过了窗口就是真的又开播一次(见 02 章决策 407)。
+    /// `startFrame`:进度从 0(或没报)补成固定提前量的开播那一份,同一首从头再放也逐 ms 相等:按 0 那条的窗口算,过了窗口就是真的
+    /// 又开播一次。iPad 版网易云见 `NetEaseIPadNowPlaying.isStartFrame`(02 章决策 407),VOX 见 `VoxPlayerInfo.isStartFrame`(02 章决策 408)。
     public nonisolated static func isStaleAnchorRepublish(
         last: PlayingAnchor?, track: String, elapsed: Double?, timestamp: String?, duration: Double?,
         bundleID: String?, now: Date, startFrame: Bool = false, lateResumeFrame: Bool = false
     ) -> Bool {
         guard let last, let elapsed, let timestamp, last.track == track, last.timestamp != timestamp else { return false }
         if isFoobarArtworkRepublish(last: last, elapsed: elapsed, timestamp: timestamp, bundleID: bundleID) { return true }
+        if VoxPlayerInfo.isStartRepeat(bundleID: bundleID, lastElapsed: last.elapsed, elapsed: elapsed,
+                                       gap: republishGapSeconds(last: last, timestamp: timestamp, now: now)) { return true }
         guard last.elapsed == elapsed else { return false }
         // 酷我同 elapsed 换时间戳是如实报「还没走」(跳转后缓冲、长暂停恢复第一下),按重发判会从旧时刻外推、超前一个暂停长度(见 02 章决策 272)。
         if elapsed > 0, bundleID == PlaybackPlayer.kuwo.bundleIdentifier { return false }
@@ -4688,7 +4690,8 @@ public enum MediaControlClient {
         if let last = lastPlayingAnchor,
            isStaleAnchorRepublish(last: last, track: track, elapsed: elapsed, timestamp: timestamp,
                                   duration: duration, bundleID: bundleID, now: now,
-                                  startFrame: NetEaseIPadNowPlaying.isStartFrame(timestamp),
+                                  startFrame: VoxPlayerInfo.isStartFrame(bundleID: bundleID, elapsed: elapsed)
+                                      || NetEaseIPadNowPlaying.isStartFrame(timestamp),
                                   lateResumeFrame: KugouIPadNowPlaying.isLateResumeFrame(parseTimestamp(timestamp))) {
             if lastIgnoredRepublishTimestamp != timestamp {
                 lastIgnoredRepublishTimestamp = timestamp

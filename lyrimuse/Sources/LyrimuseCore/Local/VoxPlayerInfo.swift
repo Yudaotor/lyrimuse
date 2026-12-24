@@ -252,6 +252,24 @@ public enum VoxPlayerInfo {
     /// 0.11~0.18 秒(自然连播),取中间。必须大于 0:0 秒的锚点重发不按重发处理(`MediaControlClient.isStaleAnchorRepublish`),
     /// 会换成晚的第二份。见 02 章决策 153。
     public static let systemStartLeadSecs: Double = 0.05
+
+    /// 这一份是不是 `systemAnchor` 补出来的开播那一份。每次开播都补成同一个数,同一首从头再放跟上一次逐 ms 相等,判陈旧重发时要按
+    /// 开播算(`MediaControlClient.isStaleAnchorRepublish` 的 `startFrame`),不然一直按上一次的开播时刻外推。纯函数,selftest 覆盖。
+    public static func isStartFrame(bundleID: String?, elapsed: Double?) -> Bool {
+        bundleID == Self.bundleID && elapsed == systemStartLeadSecs
+    }
+
+    /// 单曲循环时开播、绕回开头连发的第二份自己带着位置(实测 0.007~0.012 秒)和时长,跟第一份不相等,时刻照样晚约 0.53 秒:
+    /// 上一份是开播那一份、隔得又近时也当重发,留第一份。窗口只放到盖住第二份,开播后很快拖回开头的照旧采信。纯函数,selftest 覆盖。
+    public static func isStartRepeat(bundleID: String?, lastElapsed: Double, elapsed: Double, gap: TimeInterval) -> Bool {
+        isStartFrame(bundleID: bundleID, elapsed: lastElapsed) && elapsed < startRepeatMaxElapsed
+            && gap > 0 && gap <= startRepeatWindowSecs
+    }
+
+    /// 见 `isStartRepeat`。
+    public static let startRepeatMaxElapsed: Double = 0.1
+    public static let startRepeatWindowSecs: TimeInterval = 1
+
     /// 按 bundle id 单问只看得到最新那份(第二份),它的时刻比真实开播晚 0.47~0.73 秒,单问那份按这个位置起算。
     public static let probedStartLeadSecs: Double = 0.6
 

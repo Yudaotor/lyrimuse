@@ -255,6 +255,45 @@ func runVoxTests() {
             last: first, track: "a|b", elapsed: V.systemStartLeadSecs, timestamp: "@1792602187039327", duration: nil,
             bundleID: "com.coppertino.Vox", now: t0.addingTimeInterval(0.6)), true,
                     "VOX 系统锚点: 开播连发的第二份按重发处理,留第一份的时刻")
+        // 同一首从头再放:开播那一份每次都补成同一个数,跟上一次逐 ms 相等,靠 startFrame 认出又开播了一次(录到的真实时间戳)。
+        do {
+            let vox = "com.coppertino.Vox"
+            func at(_ timestamp: String) -> Date { MediaControlClient.parseTimestamp(timestamp)! }
+            func stale(_ timestamp: String, after kept: String, elapsed: Double = V.systemStartLeadSecs, bundle: String = "com.coppertino.Vox") -> Bool {
+                MediaControlClient.isStaleAnchorRepublish(
+                    last: MediaControlClient.PlayingAnchor(track: "a|b", elapsed: elapsed, timestamp: kept, instant: at(kept)),
+                    track: "a|b", elapsed: elapsed, timestamp: timestamp, duration: nil, bundleID: bundle,
+                    now: at(timestamp).addingTimeInterval(0.3), startFrame: V.isStartFrame(bundleID: bundle, elapsed: elapsed))
+            }
+            expectEqual(stale("@1798129621187427", after: "@1798129418200140"), false, "VOX 重放同一首: 隔很久又开播一次按新起点算")
+            expectEqual(stale("@1798129621720320", after: "@1798129621187427"), true, "VOX 重放同一首: 再开播连发的第二份照旧留第一份")
+            expectEqual(stale("@1798129458328042", after: "@1798129418200140", elapsed: 8.26), true,
+                        "VOX 重放同一首: 不是开播那一份的,进度逐 ms 相等照旧当陈旧重发")
+            expectEqual([V.isStartFrame(bundleID: vox, elapsed: V.systemStartLeadSecs), V.isStartFrame(bundleID: vox, elapsed: 8.26),
+                         V.isStartFrame(bundleID: vox, elapsed: nil), V.isStartFrame(bundleID: "com.apple.Music", elapsed: V.systemStartLeadSecs),
+                         V.isStartFrame(bundleID: nil, elapsed: V.systemStartLeadSecs)],
+                        [true, false, false, false, false], "VOX 重放同一首: 只有 VOX 补出来的那一份算开播")
+            // 单曲循环绕回开头:第二份自己带着位置,跟第一份不相等,也要留第一份。
+            func repeated(_ timestamp: String, after kept: String, _ elapsed: Double, from last: Double = V.systemStartLeadSecs,
+                          bundle: String = "com.coppertino.Vox") -> Bool {
+                MediaControlClient.isStaleAnchorRepublish(
+                    last: MediaControlClient.PlayingAnchor(track: "a|b", elapsed: last, timestamp: kept, instant: at(kept)),
+                    track: "a|b", elapsed: elapsed, timestamp: timestamp, duration: 24, bundleID: bundle,
+                    now: at(timestamp).addingTimeInterval(0.3), startFrame: V.isStartFrame(bundleID: bundle, elapsed: elapsed))
+            }
+            let wrap = "@1798130051142747", second = "@1798130051675864"
+            expectEqual(repeated(second, after: wrap, 0.007278), true, "VOX 单曲循环: 绕回那一下的第二份带着位置也留第一份")
+            expectEqual(repeated("@1798130054143000", after: wrap, 0.007278), false, "VOX 单曲循环: 开播 3 秒后拖回开头照旧采信")
+            expectEqual(repeated(wrap, after: second, 0.007278), false, "VOX 单曲循环: 时刻比上一份还早的不当重发")
+            expectEqual(repeated(second, after: wrap, 8.26), false, "VOX 单曲循环: 刚开播就拖到别处照旧采信")
+            expectEqual(repeated(second, after: wrap, 0.007278, from: 8.26), false, "VOX 单曲循环: 上一份不是开播那一份的照旧采信")
+            expectEqual(repeated(second, after: wrap, 0.007278, bundle: "com.apple.Music"), false, "VOX 单曲循环: 别的播放器照旧")
+            let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            let client = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift").path,
+                                      encoding: .utf8)) ?? ""
+            expectEqual(sourceHas(client, "startFrame: VoxPlayerInfo.isStartFrame(bundleID: bundleID, elapsed: elapsed)"), true,
+                        "VOX 重放同一首接线: 判陈旧重发时问这一份是不是开播那一份")
+        }
         expectEqual(anchor(true, nil, nil, 1, ts: false), "nil|nil|1.0", "VOX 系统锚点: 连时刻都没有不编")
         expectEqual(anchor(true, 8.26, 8.26, 0), "8.26|nil|1.0", "VOX 系统锚点: 恢复那份速率 0 → 当 1,冻结的外推值作废")
         expectEqual(anchor(true, 60, 61.5, 1), "60.0|61.5|1.0", "VOX 系统锚点: 跳转后那份正常,原样")
@@ -310,6 +349,8 @@ func runVoxTests() {
         let probed = snap(#"{"title":"Marjoram","artist":"Accident","playing":true,"playbackRate":1,"bundleIdentifier":"com.coppertino.Vox"}"#)
         let clocked = V.probedSnapshot(probed, anchorTimestamp: t, pid: 22582, now: Date(timeIntervalSince1970: t + 5))
         expectEqual(clocked.elapsedTime.map { abs($0 - 5 - V.probedStartLeadSecs) < 0.001 }, true, "VOX 退路: 单问到的那份没报位置,按开播时刻起算、补上它晚的那一截")
+        let replayed = V.probedSnapshot(probed, anchorTimestamp: t + 60, pid: 22582, now: Date(timeIntervalSince1970: t + 65))
+        expectEqual(replayed.elapsedTime.map { abs($0 - 5 - V.probedStartLeadSecs) < 0.001 }, true, "VOX 退路: 单问那份同一首又开播一次,按新的时刻起算")
         expectEqual(clocked.processIdentifier, 22582, "VOX 退路: 进程号从锚点补上")
         let other = snap(#"{"title":"x","playing":true,"bundleIdentifier":"com.apple.Music"}"#)
         expectEqual(V.probedSnapshot(other, anchorTimestamp: t, pid: 1, now: Date(timeIntervalSince1970: t + 5)).elapsedTime == nil,

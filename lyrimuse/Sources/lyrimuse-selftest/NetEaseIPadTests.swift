@@ -694,7 +694,7 @@ func runNetEaseIPadTests() {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let client = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift").path,
                                   encoding: .utf8)) ?? ""
-        expectEqual(sourceHas(client, "startFrame: NetEaseIPadNowPlaying.isStartFrame(timestamp),"), true,
+        expectEqual(sourceHas(client, "|| NetEaseIPadNowPlaying.isStartFrame(timestamp),"), true,
                     "iPad 网易云 重开同一首接线: 判陈旧重发时问这一份是不是开播那一份")
     }
 }
