@@ -15,7 +15,8 @@ public struct LyricLine: Equatable {
 // 逐字写法(增强 LRC 的 `<mm:ss.xx>`、正文中间夹着的 `[mm:ss.xx]`)只取行首的时间戳、去掉正文里的时间标记:
 // 引擎在存进缓存前已经把它们拆成逐行 + 逐字(wordtimedlrc.go),这里兜住拆之前存下的条目。网页两份 parseLRC 收的是引擎拆过的正文,不跟。
 public enum LRCParser {
-    private static let tagRegex = try! NSRegularExpression(pattern: #"\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]"#)
+    /// 分钟收到三位:播客、听书的转录过了 99:59 接着往上写(`[100:00.00]`)。
+    private static let tagRegex = try! NSRegularExpression(pattern: #"\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]"#)
     private static let bracketRegex = try! NSRegularExpression(pattern: #"\[[^\]]*\]"#)
     private static let wordTimeTagRegex = try! NSRegularExpression(pattern: #"<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>"#)
     /// 包了两层的段落标记(`[[Verse 1]]`,有的源还把它夹在两句中间、粘成一行):连同两侧空白整段换成一个空格。

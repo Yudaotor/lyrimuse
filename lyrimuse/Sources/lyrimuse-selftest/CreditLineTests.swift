@@ -9,6 +9,7 @@ private typealias S = MusicCatalogSearch
 
 @MainActor
 func runCreditLineTests() {
+    checkSpokenTextKeepsEveryLine()
     // ---- LyricsSyncEngine: 署名/制作人员噪声行过滤 ----
 
     do {
@@ -1847,4 +1848,24 @@ func runCreditLineTests() {
         expectEqual(drops(["包括但不限于", "当涉及到你的时候", "她的美术馆 太多的灿烂"]), [false, false, false],
                     "声明: 只有「包括但不限于」「涉及」「美术」的真歌词不删")
     }
+}
+
+/// 说话内容的转录(播客、听书字幕)不过署名过滤:形状像署名的句子是说出来的话。
+@MainActor
+private func checkSpokenTextKeepsEveryLine() {
+    let spoken = ["Welcome back to the show", "Produced by: John Smith", "(Verse)", "作词：张三", "And that is all for today"]
+    let lrc = spoken.enumerated().map { "[00:\(String(format: "%02d", $0.offset * 5)).00]\($0.element)" }.joined(separator: "\n")
+    let yrc = spoken.enumerated().map { "[\($0.offset * 5000),4000](\($0.offset * 5000),4000,0)\($0.element)" }.joined(separator: "\n")
+    let playback = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift"), encoding: .utf8)) ?? ""
+    for (name, words) in [("整行", ""), ("逐字", yrc)] {
+        let song = LyricsSyncEngine(), talk = LyricsSyncEngine()
+        song.load(lyrics: lrc, lyricsTr: "", lyricsRoma: "", lyricsYRC: words)
+        talk.load(lyrics: lrc, lyricsTr: "", lyricsRoma: "", lyricsYRC: words, spokenText: true)
+        expectEqual(talk.allLines(idPrefix: "t").map { $0.line.mainText ?? ($0.line.words ?? []).map(\.text).joined() }, spoken, "转录(\(name)): 像署名的句子一句不少")
+        expectEqual(song.allLines(idPrefix: "t").count < spoken.count, true, "转录(\(name)): 同样的文字当歌词装时照常过滤")
+        expectEqual(talk.load(lyrics: lrc, lyricsTr: "", lyricsRoma: "", lyricsYRC: words), true, "转录(\(name)): 改按歌词装要重来一遍")
+    }
+    expectEqual(sourceHas(playback,
+                          "spokenText: found?.lyricsSource == TelemetryLyricSource.subtitles"), true, "转录: 播放侧按来源是字幕传")
 }

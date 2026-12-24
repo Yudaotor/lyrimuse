@@ -57,6 +57,14 @@ func runLyricsParsingTests() {
     )
 
     expectEqual(
+        LRCParser.parse("[99:59.90]a\n[100:00.00]b\n[205:46.10]c\n").map(\.timeMs),
+        [5_999_900, 6_000_000, 12_346_100],
+        "LRC: 过了 99:59 的行照收(播客、听书转录)"
+    )
+    expectEqual(LyricsRomanization.romanizeLRC("[99:59.00]さくら\n[100:00.00]はな")?.split(separator: "\n").count, 2,
+                "LRC: 过了 99:59 的行同样有罗马音")
+
+    expectEqual(
         LRCParser.parse("[00:10.00][00:40.00]repeat me\n"),
         [LyricLine(timeMs: 10000, text: "repeat me"), LyricLine(timeMs: 40000, text: "repeat me")],
         "LRC: 一行多个时间戳(副歌重复)各生成一条"

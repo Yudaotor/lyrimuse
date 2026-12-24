@@ -1825,7 +1825,7 @@ public final class LyricsSyncEngine {
 
     public init() {}
 
-    /// load 的 7 个入参的完整快照。它们是 load 输出的**全部**输入(load 不读引擎其它
+    /// load 全部入参的完整快照。它们是 load 输出的**全部**输入(load 不读引擎其它
     /// 状态),快照相等 到 解析/过滤/派生状态必然相等 到 可以整段跳过。
     private struct LoadFingerprint: Equatable {
         let lyrics, lyricsTr, lyricsRoma, lyricsYRC, lyricsBG, kanaDonor, kanaUser: String
@@ -1838,6 +1838,7 @@ public final class LyricsSyncEngine {
         let songIsHokkien: Bool
         let lineBreaks: LineBreakOptions
         let creditLine: String
+        let spokenText: Bool
     }
     private var loadedFingerprint: LoadFingerprint?
 
@@ -1854,14 +1855,15 @@ public final class LyricsSyncEngine {
         trackTitle: String = "", trackArtist: String = "", headerAliases: [LRCParser.HeaderIdentity] = [],
         romanizationScripts: RomanizationScripts = .default, japaneseReading: JapaneseReadingStyle = .romaji,
         songIsCantonese: Bool = false,
-        songIsHokkien: Bool = false, lineBreaks: LineBreakOptions = .off, creditLine: String = ""
+        songIsHokkien: Bool = false, lineBreaks: LineBreakOptions = .off, creditLine: String = "",
+        spokenText: Bool = false
     ) -> Bool {
         let fingerprint = LoadFingerprint(
             lyrics: lyrics, lyricsTr: lyricsTr, lyricsRoma: lyricsRoma, lyricsYRC: lyricsYRC, lyricsBG: lyricsBG,
             kanaDonor: kanaDonor, kanaUser: kanaUser, romaUser: romaUser,
             trackTitle: trackTitle, trackArtist: trackArtist, headerAliases: headerAliases,
             romanizationScripts: romanizationScripts, japaneseReading: japaneseReading, songIsCantonese: songIsCantonese,
-            songIsHokkien: songIsHokkien, lineBreaks: lineBreaks, creditLine: creditLine)
+            songIsHokkien: songIsHokkien, lineBreaks: lineBreaks, creditLine: creditLine, spokenText: spokenText)
         if fingerprint == loadedFingerprint { return false }
         loadedFingerprint = fingerprint
         self.romanizationScripts = romanizationScripts
@@ -1910,7 +1912,8 @@ public final class LyricsSyncEngine {
         // 抬头里的歌名 / 歌手也认这份歌词自己的 [ti:] / [ar:](整行那份优先,缺的从逐字那份补)。
         var lrcHeaderTags = LRCParser.headerTags(lyrics, lyricsYRC)
         lrcHeaderTags.aliases = headerAliases
-        let baseDrop = Self.strippingCreditLines(
+        // 说话内容的转录(spokenText)没有署名块:不过滤,每一句都留着。一集有几千句,逐行过一遍规则要在主线程上花很久。见 08 章决策 80
+        let baseDrop = spokenText ? baseTexts.map { _ in false } : Self.strippingCreditLines(
             baseTexts, trackTitle: trackTitle, trackArtist: trackArtist, tags: lrcHeaderTags,
             speakerExemptions: baseSpeakers, startsMs: parsedBase.map(\.timeMs))
         let filteredBase = zip(parsedBase, baseDrop).compactMap { $0.1 ? nil : $0.0 }
@@ -1925,7 +1928,7 @@ public final class LyricsSyncEngine {
             // 译文/罗马音要拿这一份去剥标签,而这两样**未必**跟着 LRC 走:只有逐字数据的
             // 条目 baseTexts 是空的,baseSpeakers 也就是空集。两边并起来才不会漏。
             allSpeakers.formUnion(wordSpeakers)
-            let drop = Self.strippingCreditLines(
+            let drop = spokenText ? texts.map { _ in false } : Self.strippingCreditLines(
                 texts, trackTitle: trackTitle, trackArtist: trackArtist, tags: lrcHeaderTags,
                 speakerExemptions: wordSpeakers, startsMs: yrc.map(\.timeMs))
             candidateWords = zip(yrc, drop).compactMap { $0.1 ? nil : $0.0 }

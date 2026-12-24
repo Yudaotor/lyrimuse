@@ -6693,7 +6693,8 @@ public final class LocalPlaybackSource: ObservableObject {
             songIsCantonese: found?.isCantonese ?? false,
             songIsHokkien: found?.isHokkien ?? false,
             lineBreaks: lineBreaks,
-            creditLine: reloadSnapshot.credit?.line ?? ""
+            creditLine: reloadSnapshot.credit?.line ?? "",
+            spokenText: found?.lyricsSource == TelemetryLyricSource.subtitles
         )
         updateMenuBarSongRowWidth()
         updateOverlayWidestMainRow()

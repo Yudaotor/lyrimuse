@@ -22,7 +22,7 @@ public enum LyricsRomanization {
     /// 判断那串标签里到底有没有**时间戳** —— `[ti:]`/`[by:]`/`[kana:]` 这些元信息行同样
     /// 匹配上面那个正则,但它们不该产出罗马音行。
     private static let timestampRegex = try! NSRegularExpression(
-        pattern: #"\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]"#)
+        pattern: #"\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]"#)
 
     /// - Returns: 罗马音 LRC;整份一行都产不出读音(纯拉丁歌词、空输入等)时返回 `nil` ——
     ///   调用方按"这首歌没有罗马音"处理,别写一个空字符串进缓存(那会让
