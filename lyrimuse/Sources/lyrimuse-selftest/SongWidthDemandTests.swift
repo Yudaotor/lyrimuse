@@ -102,7 +102,8 @@ func checkSongWidthDemand() {
     expectEqual(sourceHas(controller, "surfaceFeed.set(true) window?.orderFront(nil)"), true, "整首量宽(契约): 上屏之前先补量,第一帧就是定好的宽")
     expectEqual([sourceHas(sourceText("lyrimuse/PlaybackCoordinator.swift"), "while: Publishers.CombineLatest3(shown, s.$menuBarLyricsWidthMode, s.$menuBarLyricsContent) .combineLatest(s.$menuBarSecondaryLine, s.$menuBarTranslationInline)"),
                  sourceHas(sourceText("lyrimuse/UI/LineLayoutBudgets.swift"), "p.trackMenuBarSlotWidth(while: s.$showLyricsInMenuBar.combineLatest(MenuBarCenterLyrics.inUse).map { $0 && !$1 })"),
-                 sourceHas(sourceText("lyrimuse/MenuBar/MenuBarStatusItem.swift"), "if MenuBarCenterLyrics.inUse.value == centerScreens.isEmpty { MenuBarCenterLyrics.inUse.send(!centerScreens.isEmpty) }"),
+                 sourceHas(sourceText("lyrimuse/MenuBar/MenuBarStatusItem.swift"), "let centerable = settings.menuBarLyricsPlacement == .screenCenter ? MenuBarCenterLyrics.targetScreens() : []")
+                    && sourceHas(sourceText("lyrimuse/MenuBar/MenuBarStatusItem.swift"), "if MenuBarCenterLyrics.inUse.value == centerable.isEmpty { MenuBarCenterLyrics.inUse.send(!centerable.isEmpty) } let centerScreens = settings.showLyricsInMenuBar ? centerable : []"),
                  sourceHas(sourceText("lyrimuse/UI/SectionPreviewBars.swift"), ".onAppear { songWidthUse = PlaybackCoordinator.shared.trackMenuBarSlotWidth(while: Just(true)) }")],
                 [true, true, true, true], "整首量宽(契约): 菜单栏起步槽宽只在歌词开着(不在正中的窗口里)或设置页预览摆着时登记")
     let needs = { MenuBarSlotPolicy.needsSongWidth(shown: $0, adaptiveWidth: $1, showsSongTitle: $2, textMode: $3) }

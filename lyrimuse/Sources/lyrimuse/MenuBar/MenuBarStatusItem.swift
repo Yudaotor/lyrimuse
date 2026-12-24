@@ -1461,10 +1461,11 @@ final class MenuBarStatusItem: NSObject {
 
         // 「菜单栏正中」:有能用的屏时歌词画进那几块屏正中的窗口,状态栏这一格只留图标(那一格的槽宽规则、节流都不涉及)。
         // 一块能用的屏都没有(菜单栏不常驻)时整段跳过,照旧走下面状态栏那一格。
-        let centerWanted = settings.showLyricsInMenuBar && settings.menuBarLyricsPlacement == .screenCenter
-        let centerScreens = centerWanted ? MenuBarCenterLyrics.targetScreens() : []
-        // 换回状态栏那一格时,下面要用的整首起步槽宽在这一句里当场补量。
-        if MenuBarCenterLyrics.inUse.value == centerScreens.isEmpty { MenuBarCenterLyrics.inUse.send(!centerScreens.isEmpty) }
+        let centerable = settings.menuBarLyricsPlacement == .screenCenter ? MenuBarCenterLyrics.targetScreens() : []
+        // 换回状态栏那一格时,下面要用的整首起步槽宽在这一句里当场补量。菜单栏歌词关着时照样报:开关打开那一刻先问量不量宽、
+        // 后刷新这里,关着时报成没在用会白量一次。
+        if MenuBarCenterLyrics.inUse.value == centerable.isEmpty { MenuBarCenterLyrics.inUse.send(!centerable.isEmpty) }
+        let centerScreens = settings.showLyricsInMenuBar ? centerable : []
         // 两侧读数只在真有屏要放、有词要显示(或还摆着)、屏幕亮着时才扫:暂停几个小时、锁屏都不白扫。停下时读数留着,再开就按它先摆、后台补读一轮再校正。
         MenuBarOccupancy.shared.setActive(
             !centerScreens.isEmpty && !screensHidden && (lyricsActive || centerLyrics.isShowing))

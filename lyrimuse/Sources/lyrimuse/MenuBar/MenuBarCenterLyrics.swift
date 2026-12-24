@@ -411,7 +411,7 @@ final class MenuBarCenterLyrics {
         return left.maxX...right.minX
     }
 
-    /// 歌词此刻归不归居中的窗口画(选了「菜单栏正中」且有能用的屏),由菜单栏那一项每次刷新时报。
+    /// 菜单栏歌词归不归居中的窗口画(选了「菜单栏正中」且有能用的屏,不管菜单栏歌词开没开),由菜单栏那一项每次刷新时报。
     static let inUse = CurrentValueSubject<Bool, Never>(false)
 
     /// 居中歌词这一刻放哪几块屏(按「显示在」那一项)。空 = 一块都不放,歌词照旧在图标旁。
