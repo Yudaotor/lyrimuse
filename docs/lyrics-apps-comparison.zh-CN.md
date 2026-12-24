@@ -3,7 +3,7 @@
 **语言：** [English](lyrics-apps-comparison.md) | **简体中文**
 
 > **利益相关声明**：本页由 Lyrimuse 作者维护，请带着这一点来读。
-> 下表所有事实均于 **2026-10-09** 逐项对照各项目自己的公开仓库、README 与发布说明核实；"—" 表示该项目
+> 下表所有事实均于 **2026-12-24** 逐项对照各项目自己的公开仓库、README 与发布说明核实；"—" 表示该项目
 > 自己的公开资料中**未标称**此能力（截至核实日期），不代表一定没有。欢迎指正——
 > [提 issue](https://github.com/Yudaotor/lyrimuse/issues)。
 
@@ -21,26 +21,29 @@
   （每首歌的决策过程可查）；翻译，日语、韩语、普通话、粤语都能标读音；Last.fm 与 ListenBrainz 打卡（scrobble）
   加本地听歌统计；歌词还能显示在触控栏上，Discord 状态也能显示正在听的歌。macOS 14+，Apple Silicon 与 Intel 都有构建。
 
-## 逐项对比（2026-10-09 核实）
+## 逐项对比（2026-12-24 核实）
 
 | | **Lyrimuse** | **LyricsX** | **Lyric Fever** |
 |---|---|---|---|
 | 许可证 · 价格 | GPL-3.0 · 免费 | MPL-2.0 · 免费 | MIT · 免费 |
-| 最新发布 | v1.11.0（2026-10） | v1.6.3（2022-04） | v3.3（2025-11） |
+| 最新发布 | v1.16.0（2026-12） | v1.6.3（2022-04） | v3.3（2025-11） |
 | 最低 macOS | 14（Sonoma） | 10.11 | 15（Sequoia） |
 | 支持的播放器 | Apple Music、Spotify、QQ 音乐、网易云音乐、酷狗、酷我、波点音乐、汽水音乐、洛雪音乐、KKBOX、街声、Amazon Music、Kaset（YouTube Music）、Pear Desktop（YouTube Music）、ytm-rs（YouTube Music）、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC、微信读书（听书）、Apple Podcasts（播客单集不当歌，但缓存了文字稿的单集会逐词显示文字稿，Spotify 的播客单集也一样）——可任意组合 | Apple Music、Spotify、Vox、Audirvana、Swinsian（经其 MusicPlayer 组件） | Spotify、Apple Music |
 | 浏览器网页播放器 | YouTube Music 与 Spotify 网页版，跟随页面自身进度同步 | — | — |
 | 自动查证的歌词源 | 网易云、QQ 音乐、酷狗、酷我、咪咕、LRCLIB、LyricFind、Deezer、AMLL、汽水音乐、VIBE、Genie、PetitLyrics、Zing MP3、Megalobiz、Better Lyrics、Unison、Apple Music（官方源，需连账号） | 多个（经其 LyricsKit 组件） | 3 个：Spotify、LRCLIB、网易云 |
 | 匹配选择 | 所有源的全部候选统一打分（歌名/歌手/专辑/上报时长吻合度 + 逐字时间轴等质量信号）；每首歌都有决策面板，列出各候选得分与胜出原因；手动选定的歌词会被锁定、绝不被自动覆盖 | — | — |
 | 逐字同步 | 是，跨源支持（含 Apple Music 官方逐字、人工整理的 AMLL 逐字库） | 经 LRCX 逐字时间标签，取决于源是否提供 | — |
-| 翻译 | 优先源自带的社区翻译，否则设备端 Apple 翻译（20 种目标语言）+ 在线兜底 | 显示源自带的翻译 | Apple 设备端翻译，可以按歌设定原文语言 |
+| 翻译 | 优先源自带的社区翻译，否则设备端 Apple 翻译（20 种目标语言）+ 在线兜底；还可以加上在本机翻译的 Bergamot，用自己 API Key 的 Microsoft、DeepL、小牛翻译或 Google，或者大模型，顺序自己排 | 显示源自带的翻译 | Apple 设备端翻译，可以按歌设定原文语言 |
 | 读音 | 日语标罗马音或只给汉字标平假名、韩语标罗马音、普通话标拼音、**粤语标粤拼**、闽南语标台罗，俄语、泰语、希腊语、印地语等十八种语言按各语言的官方体系或 ISO 标准标；逐行判断，每种语言可以分别开关 | — | 日语罗马音 |
 | 简繁转换 | 支持，独立于界面语言 | 支持 | 支持，另有香港、台湾两种繁体 |
 | 对唱/多歌手分行 | 支持（源标注了演唱者时） | — | — |
-| 打卡与听歌统计 | Last.fm + ListenBrainz 打卡、补传、本地历史、榜单、听歌热力图 | — | — |
+| 打卡与听歌统计 | Last.fm + ListenBrainz 打卡、补传、两边互相同步、本地历史、榜单、听歌热力图 | — | — |
 | 展示形态 | 桌面悬浮歌词、灵动岛胶囊、菜单栏歌词、触控栏歌词、完整歌词窗口、手机或平板上的网页歌词、OBS 浏览器源 | 桌面 + 菜单栏 + 触控栏 | 菜单栏、全屏视图、卡拉 OK 弹窗 |
 | Discord 状态 | 在你的 Discord 资料卡上显示正在听的歌名、歌手、专辑、封面、进度，还可以显示正在唱的这句歌词（默认关闭，只和本机的 Discord 桌面版通信） | — | — |
-| 界面语言 | 英文、简体中文、繁体中文 | 多语言（Crowdin） | 英文、简体中文、繁体中文 |
+| 界面语言 | 16 种：英文、简体中文、繁体中文、日文、韩文、西班牙文、法文、德文、意大利文、巴西葡萄牙文、越南文、俄文、乌克兰文、泰文、土耳其文、印地文 | 多语言（Crowdin） | 英文、简体中文、繁体中文 |
+
+Lyric Fever 按已发布的 v3.3 比。它的主分支之后又加了 QQ 音乐、酷狗、Spicy Lyrics 和 PetitLyrics 四个歌词源，
+也能读逐字歌词，但还没有随版本发布。
 
 ## Lyrimuse 的定位
 
