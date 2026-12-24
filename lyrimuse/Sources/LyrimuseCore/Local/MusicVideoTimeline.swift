@@ -163,3 +163,25 @@ public struct MusicVideoTimeline: Equatable, Sendable {
         return sorted[sorted.count / 2]
     }
 }
+
+/// 播放位置和歌词时间轴互换。MV 夹着插段时扣掉的长度随位置变,不能只加减此刻那一个总偏移。见 08 章决策 81。
+public struct LyricsPlaybackClock: Equatable {
+    /// 不随位置变的那部分偏移(基准、单曲微调、歌词自带的)。
+    private let steadyOffsetMs: Int
+    private let timeline: MusicVideoTimeline?
+
+    /// `totalOffsetMs` 是此刻的总偏移,里面已经含了 MV 在此刻位置扣掉的 `musicVideoOffsetMs`。
+    public init(totalOffsetMs: Int, musicVideoOffsetMs: Int, timeline: MusicVideoTimeline?) {
+        steadyOffsetMs = totalOffsetMs - musicVideoOffsetMs
+        self.timeline = timeline
+    }
+
+    public func lyricsMs(atPlaybackMs ms: Int) -> Int {
+        ms + steadyOffsetMs + (timeline?.offsetMs(atVideoMs: ms) ?? 0)
+    }
+
+    public func playbackMs(atLyricsMs ms: Int) -> Int {
+        let songMs = ms - steadyOffsetMs
+        return timeline?.videoMs(atSongMs: songMs) ?? songMs
+    }
+}

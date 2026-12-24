@@ -4506,7 +4506,7 @@ func runNotchTests() {
                     && sourceHas(list, "surfaceVisible: layerActive,"), true,
                     "多行歌词: 不做景深模糊、所在那一层看不见时停表")
         expectEqual(sourceHas(list, "guard PlaybackCoordinator.shared.acceptsSeek, lines.indices.contains(index) else { return }")
-                    && sourceHas(list, "toMs: max(0, lines[index].timeMs - PlaybackCoordinator.shared.currentLyricsOffsetMs))")
+                    && sourceHas(list, "PlaybackCoordinator.shared.seek(toLyricsMs: lines[index].timeMs)")
                     && sourceHas(list, "if PlaybackCoordinator.shared.acceptsSeek || feed.credit != nil {\n Color.clear\n .contentShape(Rectangle())"), true,
                     "多行歌词: 点一句跳过去(减回歌词偏移),播放器不能挪进度时只看不点")
         expectEqual(sourceHas(list, "case .active(let point): listHandle.view?.hoverLine(at: point)")

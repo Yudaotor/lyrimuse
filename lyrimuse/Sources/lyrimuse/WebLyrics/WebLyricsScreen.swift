@@ -670,9 +670,7 @@ final class WebLyricsScreenRenderer {
         guard !list.isHidden, listFrame.contains(p),
               let index = list.lineIndex(at: NSPoint(x: p.x - listFrame.minX, y: p.y - listFrame.minY)),
               playback.allLines.indices.contains(index) else { return }
-        // 减去当前歌词偏移,同歌词窗口的 onTapLine
-        PlaybackCoordinator.shared.seek(
-            toMs: max(0, playback.allLines[index].timeMs - PlaybackCoordinator.shared.currentLyricsOffsetMs))
+        PlaybackCoordinator.shared.seek(toLyricsMs: playback.allLines[index].timeMs)
     }
 
     /// 执行了返回 true。播放控制被拦下时上一首 / 播放 / 下一首不执行,播放器标成不可用的那颗也不执行;随机、循环只在画出来时能点。

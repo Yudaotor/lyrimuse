@@ -95,6 +95,37 @@ func runVLCTests() {
                     "VLC 表: 落在范围里就用推的")
     }
 
+    // ---- 停着时 Lyrimuse 自己发跳转:停在目标上,不退成那一秒的中点(真机:目标 72.6 读回 72,屏上 72.5 亮的是上一句)----
+    do {
+        func a(_ el: Double, _ t: Double, playing: Bool = false) -> H.Anchor {
+            H.Anchor(track: "a|b", elapsed: el, at: at(t), playing: playing, rate: 1)
+        }
+        let running = H.advance(H.advance(nil, anchor: a(77, 0, playing: true), now: at(0)), anchor: a(78, 0.9, playing: true), now: at(0.9))
+        let stopped = H.advance(running, anchor: a(78, 0.9), pauseAt: at(1.4), now: at(1.5))
+        func position(_ c: H.Clock) -> Double { H.position(c, now: at(60)) }
+        let sameSecond = H.sought(stopped, to: 78.44)
+        expectEqual([near(position(sameSecond), 78.44), near(position(H.advance(sameSecond, anchor: a(78, 0.9), now: at(2))), 78.44),
+                     near(position(H.advance(sameSecond, anchor: a(78, 2.1), now: at(2.2))), 78.44)], [true, true, true],
+                    "VLC 暂停中自己跳转: 目标跟原来同一秒,读数不变也停在目标上")
+        let back = H.advance(H.sought(stopped, to: 72.63), anchor: a(72, 2.1), now: at(2.2))
+        expectEqual([near(position(back), 72.63), near(position(H.advance(back, anchor: a(72, 2.1), now: at(9))), 72.63)], [true, true],
+                    "VLC 暂停中自己跳转: 读回目标那一秒就停在目标上")
+        let late = H.advance(H.sought(H.sought(stopped, to: 72.63), to: 65.21), anchor: a(72, 2.1), now: at(2.2))
+        expectEqual(near(position(H.advance(late, anchor: a(65, 2.4), now: at(2.5))), 65.21), true,
+                    "VLC 暂停中自己跳转: 连着跳,前一次的读数晚到不影响后一次停在目标上")
+        expectEqual(near(position(H.advance(back, anchor: a(30, 3), now: at(3.1))), 30.5), true,
+                    "VLC 暂停中自己跳转: 之后在 VLC 里拖到别处,照旧取那一秒的中点")
+        let resumed = H.advance(back, anchor: a(72, 2.1, playing: true), now: at(20))
+        expectEqual([resumed.kind == .resume, near(H.position(resumed, now: at(20)), 72.63), resumed.soughtPosition == nil], [true, true, true],
+                    "VLC 暂停中自己跳转: 恢复从目标接着走,目标作废")
+        expectEqual(H.sought(running, to: 20), running, "VLC 自己跳转: 在放时不动表,照读数开新段")
+        let source = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(sourceBody("private func applySentSeek(seconds: Double, clampedMs: Int, now: Date) {", in: source),
+                              "if lastSnapshot?.bundleIdentifier == VLCPlayhead.bundleID { VLCPlayhead.noteOwnSeek(to: seconds) }"), true,
+                    "VLC 自己跳转接线: 发出去就告诉位置表")
+    }
+
     // ---- 跳转、改速、循环回到开头 ----
     do {
         let track = "a|b"

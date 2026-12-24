@@ -399,6 +399,23 @@ func runPlaybackPositionTests() {
                                                   bundleID: PlaybackPlayer.soda.bundleIdentifier,
                                                   now: zeroInstant.addingTimeInterval(175)),
                         false, "陈旧重发: 隔 175 秒的 0 锚点是真的回到 0")
+            // Lyrimuse 自己往同一处跳第二次:回的那份逐 ms 相等,但时刻在这次跳转之后(QQ 音乐真机,目标 60.07 回 60)。
+            do {
+                let kept = MC.PlayingAnchor(track: "薛凯琪|天生一对", elapsed: 60, timestamp: "@1798130786625122",
+                                            instant: MC.parseTimestamp("@1798130786625122")!)
+                let sent = MC.parseTimestamp("@1798130788275000")!
+                func stale(_ seek: MC.OwnSeek?, timestamp: String = "@1798130788379753") -> Bool {
+                    MC.isStaleAnchorRepublish(last: kept, track: "薛凯琪|天生一对", elapsed: 60, timestamp: timestamp, duration: 240,
+                                              bundleID: PlaybackPlayer.qqMusic.bundleIdentifier, now: sent.addingTimeInterval(0.4), ownSeek: seek)
+                }
+                expectEqual(stale(.init(target: 60.07, at: sent)), false, "陈旧重发: 自己往同一处再跳一次,回的那份是真的")
+                expectEqual([stale(nil), stale(.init(target: 80, at: sent)), stale(.init(target: 61.2, at: sent)),
+                             stale(.init(target: 60.07, at: sent.addingTimeInterval(1)))], [true, true, true, true],
+                            "陈旧重发: 没跳过、目标不在那一秒、时刻早于跳转的照旧判重发")
+                expectEqual(MC.isOwnSeekAnchor(.init(target: 60.07, at: sent), elapsed: 60, timestamp: "@1798130789000000",
+                                               previous: "@1798130788379753"), false,
+                            "陈旧重发: 跳转之后已经收过一份的,再来一份照旧判重发")
+            }
             // 旧锚点外推已越过曲长(单曲循环回绕 / 曲末)→ 旧锚点已死,新的是真的
             expectEqual(MC.isStaleAnchorRepublish(last: last, track: "方大同|忘了美麗", elapsed: 10.477, timestamp: "T99", duration: 268.92, bundleID: PlaybackPlayer.spotify.bundleIdentifier, now: ts.addingTimeInterval(270)),
                         false, "陈旧重发: 旧锚点外推越过曲长就信新锚点")

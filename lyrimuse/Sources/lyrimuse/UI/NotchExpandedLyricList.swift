@@ -68,12 +68,10 @@ struct NotchExpandedLyricList: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// 减回歌词偏移,理由同歌词窗口点行跳转。
     private func seek(toLine index: Int) {
         let lines = feed.lines
         guard PlaybackCoordinator.shared.acceptsSeek, lines.indices.contains(index) else { return }
-        PlaybackCoordinator.shared.seek(
-            toMs: max(0, lines[index].timeMs - PlaybackCoordinator.shared.currentLyricsOffsetMs))
+        PlaybackCoordinator.shared.seek(toLyricsMs: lines[index].timeMs)
     }
 
     /// 当前句上面正好放下整数行、渐隐只淡行距那道缝(`NotchExpandedMetrics.lyricListPlacement`)。行距按这首歌实际排出来的算:

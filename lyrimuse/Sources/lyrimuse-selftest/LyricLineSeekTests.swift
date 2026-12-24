@@ -161,7 +161,46 @@ func runLyricLineSeekTests() {
                     "MV 时间轴: 歌曲时间换回视频时间,跨过插段")
         expectEqual([20_000, 60_000, 135_000, 200_000].allSatisfy { mv.videoMs(atSongMs: $0 + mv.offsetMs(atVideoMs: $0)) == $0 }, true,
                     "MV 时间轴: 插段之外来回换算不变")
+
+        // ---- 点一句歌词:落点只看那一句,跟此刻放到哪没关系 ----
+        /// 视频放到 `now` 毫秒时点歌词时间轴上的各句,`steady` 是基准、单曲微调、歌词自带的那些偏移。
+        func taps(_ lines: [Int], now: Int, steady: Int) -> [Int] {
+            let mvOffset = mv.offsetMs(atVideoMs: now)
+            let clock = LyricsPlaybackClock(totalOffsetMs: steady + mvOffset, musicVideoOffsetMs: mvOffset, timeline: mv)
+            let targets = lines.map(clock.playbackMs(atLyricsMs:))
+            expectEqual(targets.map(clock.lyricsMs(atPlaybackMs:)), lines, "点歌词: MV 放到 \(now)、偏移 \(steady) 时落点上唱的就是点的那句")
+            return targets
+        }
+        for now in [3_000, 60_000, 115_000, 180_000] {
+            expectEqual(taps([20_000, 80_000, 95_000, 150_000], now: now, steady: 0), [30_000, 90_000, 135_000, 190_000],
+                        "点歌词: MV 放到 \(now) 时点,跨过插段加上那段、没跨过不加")
+            expectEqual(taps([20_000, 80_000, 95_000, 150_000], now: now, steady: 1_500), [28_500, 88_500, 133_500, 188_500],
+                        "点歌词: MV 放到 \(now) 时点,歌词偏移 +1.5 秒照样减回")
+            expectEqual(taps([20_000, 80_000, 95_000, 150_000], now: now, steady: -700), [30_700, 90_700, 135_700, 190_700],
+                        "点歌词: MV 放到 \(now) 时点,歌词偏移 -0.7 秒照样加回")
+        }
     } else {
         expectEqual(true, false, "MV 时间轴: 样本过时长检查")
     }
+    for offset in [0, 1_500, -700] {
+        let song = LyricsPlaybackClock(totalOffsetMs: offset, musicVideoOffsetMs: 0, timeline: nil)
+        expectEqual([20_000, 95_000].map(song.playbackMs(atLyricsMs:)), [20_000 - offset, 95_000 - offset], "点歌词: 不是 MV 时只减偏移(\(offset))")
+        expectEqual([20_000, 95_000].map(song.lyricsMs(atPlaybackMs:)), [20_000 + offset, 95_000 + offset], "点歌词: 不是 MV 时只加偏移(\(offset))")
+    }
+
+    // ---- 点歌词的各处都经同一个入口换算 ----
+    expectEqual(appCodeOccurrences(of: "PlaybackCoordinator.shared.seek(toLyricsMs:"),
+                ["lyrimuse/LyricsManager/LyricsManagerView.swift", "lyrimuse/LyricsManager/LyricsSearchSheet.swift",
+                 "lyrimuse/UI/LyricsWindowView.swift", "lyrimuse/UI/LyricsWindowView.swift",
+                 "lyrimuse/UI/NotchExpandedLyricList.swift", "lyrimuse/WebLyrics/WebLyricsScreen.swift"],
+                "点歌词接线: 歌词窗口两版、灵动岛、副屏、歌词管理、搜索候选都交歌词时间")
+    expectEqual(["- PlaybackCoordinator.shared.currentLyricsOffsetMs", "- highlight.offsetMs", "seek(toMs: max(0,"].flatMap(appCodeOccurrences(of:)), [],
+                "点歌词接线: 没有哪一处自己减偏移再按播放位置跳")
+    let playbackSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift"), encoding: .utf8)) ?? ""
+    expectEqual(sourceHas(sourceBody("public func seek(toLyricsMs ms: Int, totalOffsetMs: Int? = nil) -> Bool {", in: playbackSource),
+                          "seek(toMs: lyricsClock(totalOffsetMs: totalOffsetMs).playbackMs(atLyricsMs: ms))")
+                && sourceHas(playbackSource, "LyricsPlaybackClock(totalOffsetMs: totalOffsetMs ?? currentLyricsOffsetMs, musicVideoOffsetMs: musicVideoOffsetMs,\n timeline: activeMusicVideoTimeline)")
+                && sourceHas(playbackSource, "seekMs: clock.playbackMs(atLyricsMs:)),"), true,
+                "点歌词接线: 点歌词和按句跳用同一份换算,带上 MV 时间轴")
 }

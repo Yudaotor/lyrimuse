@@ -4322,9 +4322,9 @@ struct LyricsManagerView: View {
             || LyricsPreviewText.mayHaveRomanization(lyrics, scripts: .default, songLanguage: language))
     }
 
-    /// 从这一句开始播放。减去当前歌词偏移:引擎判定当前句时把偏移加到播放位置上,不减回去跳过去会落在隔壁行(同歌词窗口点一行)。
+    /// 从这一句开始播放。
     private func seek(toLyricsMs ms: Int) {
-        PlaybackCoordinator.shared.seek(toMs: max(0, ms - PlaybackCoordinator.shared.currentLyricsOffsetMs))
+        PlaybackCoordinator.shared.seek(toLyricsMs: ms)
     }
 
     // MARK: - 编辑

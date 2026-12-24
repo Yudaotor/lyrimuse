@@ -3671,10 +3671,7 @@ struct LyricsWindowView: View {
                                 else if hoveredLineID == item.id { hoveredLineID = nil }
                             },
                             onTap: {
-                                // 减去当前歌词偏移:引擎判定"现在是哪一行"时会把 offsetMs 加到
-                                // 播放位置上(见 activeLine),这里不减回去的话,跳过去之后落在
-                                // 的会是隔壁行。
-                                PlaybackCoordinator.shared.seek(toMs: max(0, item.timeMs - PlaybackCoordinator.shared.currentLyricsOffsetMs))
+                                PlaybackCoordinator.shared.seek(toLyricsMs: item.timeMs)
                             },
                             stagger: lineStagger,
                             staggers: staggerAnchor.map { abs(index - $0) <= staggerReach } ?? true,
@@ -3832,9 +3829,7 @@ struct LyricsWindowView: View {
             nowMs: { PlaybackCoordinator.shared.lyricsTimelineMs() },
             onTapLine: { index in
                 guard playback.allLines.indices.contains(index) else { return }
-                // 减去当前歌词偏移,理由同 SwiftUI 版各行的 onTap
-                PlaybackCoordinator.shared.seek(
-                    toMs: max(0, playback.allLines[index].timeMs - PlaybackCoordinator.shared.currentLyricsOffsetMs))
+                PlaybackCoordinator.shared.seek(toLyricsMs: playback.allLines[index].timeMs)
             })
         .background(
             GeometryReader { g in

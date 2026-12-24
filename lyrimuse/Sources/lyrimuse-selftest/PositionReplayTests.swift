@@ -237,6 +237,7 @@ func runPositionReplayTests() {
     replayOwnSeekFrameAligns()
     replayOwnSeekFrameOthersUnchanged()
     replayQQOwnSeekStartDelay()
+    replayQQPausedSeekStaysAtTarget()
     replaySpotifyOwnSeekResyncKeepsLead()
     replaySpotifyPauseTail()
     replaySpotifyRemotePlayback()
@@ -389,6 +390,43 @@ private func replayQQOwnSeekStartDelay() {
         expectEqual(near(shownPaused, 31.4, 0.005) && abs(rig.source.replayTrackPosSeconds - 31.4) < 0.005, true,
                     "回放·QQ 暂停中自己跳转(反例): 不扣起播延迟,停在 31.4(屏上 \(shownPaused.map { String(format: "%.3f", $0) } ?? "nil") 解算 \(String(format: "%.3f", rig.source.replayTrackPosSeconds)))")
     }
+}
+
+/// QQ 暂停中自己跳转(真机,《天生一对》):目标 88.727,0.27 秒后它自己放起来、报 88 秒,0.35 秒停回去、报 88 秒。
+/// 屏上要一直停在 88.727 上;按读数走会停在 88.55,落到上一句。
+@MainActor
+private func replayQQPausedSeekStaysAtTarget() {
+    let s0 = 1000.0, target = 88.727
+    func q(_ rig: ReplayRig, _ el: Double, _ ts: Double, _ t: Double, playing: Bool) {
+        rig.tick(frameAt(qqID, "天生一对", el: el, ts: s0 + ts, t: s0 + t, duration: 240, playing: playing), at: at(s0 + t))
+    }
+    func paused(_ name: String) -> ReplayRig {
+        let rig = ReplayRig(name)
+        q(rig, 87, -7, -5, playing: true)
+        rig.source.replayPlayerStateEvent(at: at(s0 - 3), freeze: true)
+        q(rig, 87, -7, -2.9, playing: false)
+        return rig
+    }
+    let rig = paused("qq-paused-seek")
+    rig.source.replaySentSeek(toSeconds: target, at: at(s0))
+    q(rig, 88, 0.1, 0.375, playing: true)
+    let whileStarted = rig.source.replayPositionMs(at: at(s0 + 0.9))
+    q(rig, 88, 0.1, 1.0, playing: false)
+    q(rig, 88, 0.6, 3.0, playing: false)
+    expectEqual([whileStarted, rig.source.replayPositionMs(at: at(s0 + 9))], [88_727, 88_727],
+                "回放·QQ 暂停中自己跳转: 它自己放起来、停回去,屏上都停在目标上")
+    let stays = paused("qq-paused-seek-stays")
+    stays.source.replaySentSeek(toSeconds: target, at: at(s0))
+    q(stays, 88, 0.1, 0.375, playing: true)
+    let hold = LocalPlaybackSource.pausedSeekHoldSecs
+    q(stays, 88, 0.1, hold + 0.1, playing: true)
+    expectEqual((stays.source.replayPositionMs(at: at(s0 + hold + 1.1)) ?? 0) > 91_000, true,
+                "回放·QQ 暂停中自己跳转(反例): 没停回去,过了 \(hold) 秒照在放走")
+    let pressed = paused("qq-paused-seek-play")
+    pressed.source.replaySentSeek(toSeconds: target, at: at(s0))
+    pressed.source.endPausedSeekHold()
+    q(pressed, 88, 0.1, 0.375, playing: true)
+    expectEqual((pressed.source.replayPositionMs(at: at(s0 + 1.375)) ?? 0) > 89_000, true, "回放·QQ 暂停中自己跳转(反例): 用户自己按了播放就照在放走")
 }
 
 /// Spotify 自己跳转(00:01:25 那一轮):发出后约 0.45 秒钟退回(raw 150.171 对 predicted 150.451),修前按 resync 清偏置、

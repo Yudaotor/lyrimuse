@@ -4557,13 +4557,14 @@ public enum MediaControlClient {
     /// 又开播一次。iPad 版网易云见 `NetEaseIPadNowPlaying.isStartFrame`(02 章决策 407),VOX 见 `VoxPlayerInfo.isStartFrame`(02 章决策 408)。
     public nonisolated static func isStaleAnchorRepublish(
         last: PlayingAnchor?, track: String, elapsed: Double?, timestamp: String?, duration: Double?,
-        bundleID: String?, now: Date, startFrame: Bool = false, lateResumeFrame: Bool = false
+        bundleID: String?, now: Date, startFrame: Bool = false, lateResumeFrame: Bool = false, ownSeek: OwnSeek? = nil
     ) -> Bool {
         guard let last, let elapsed, let timestamp, last.track == track, last.timestamp != timestamp else { return false }
         if isFoobarArtworkRepublish(last: last, elapsed: elapsed, timestamp: timestamp, bundleID: bundleID) { return true }
         if VoxPlayerInfo.isStartRepeat(bundleID: bundleID, lastElapsed: last.elapsed, elapsed: elapsed,
                                        gap: republishGapSeconds(last: last, timestamp: timestamp, now: now)) { return true }
         guard last.elapsed == elapsed else { return false }
+        if let ownSeek, isOwnSeekAnchor(ownSeek, elapsed: elapsed, timestamp: timestamp, previous: last.timestamp) { return false }
         // 酷我同 elapsed 换时间戳是如实报「还没走」(跳转后缓冲、长暂停恢复第一下),按重发判会从旧时刻外推、超前一个暂停长度(见 02 章决策 272)。
         if elapsed > 0, bundleID == PlaybackPlayer.kuwo.bundleIdentifier { return false }
         // 波点音乐每半秒报一份整秒读数,同一秒会报两份,每份都是真的(见 BodianPlayhead)。
@@ -4680,7 +4681,36 @@ public enum MediaControlClient {
         return now.timeIntervalSince(last.instant)
     }
 
+    /// Lyrimuse 自己发出的一次跳转。
+    public struct OwnSeek: Equatable, Sendable {
+        public let target: Double
+        public let at: Date
+
+        public init(target: Double, at: Date) {
+            self.target = target
+            self.at = at
+        }
+    }
+
+    /// 同一个位置跳第二次(重听这句、再点一次同一句),播放器回的那份跟上一次逐 ms 相等,不是重发:时刻在这次跳转之后、上一份在它之前,
+    /// 位置是目标(QQ 音乐这类报下取整的整秒)。纯函数,selftest 覆盖。见 02 章决策 410。
+    public nonisolated static func isOwnSeekAnchor(_ seek: OwnSeek, elapsed: Double, timestamp: String, previous: String) -> Bool {
+        guard let newTS = parseTimestamp(timestamp), let oldTS = parseTimestamp(previous) else { return false }
+        return newTS >= seek.at && oldTS < seek.at && elapsed > seek.target - 1 && elapsed < seek.target + ownSeekAnchorSlackSecs
+    }
+
+    /// 见 `isOwnSeekAnchor`:回的那份最多比目标多这么多。
+    public static let ownSeekAnchorSlackSecs: Double = 0.3
+
+    /// 记下自己发出的跳转,见 `isOwnSeekAnchor`。
+    public nonisolated static func noteOwnSeek(to target: Double, at: Date) {
+        playingAnchorLock.lock()
+        defer { playingAnchorLock.unlock() }
+        lastOwnSeek = OwnSeek(target: target, at: at)
+    }
+
     private static let playingAnchorLock = NSLock()
+    nonisolated(unsafe) private static var lastOwnSeek: OwnSeek?
     nonisolated(unsafe) private static var lastPlayingAnchor: PlayingAnchor?
     nonisolated(unsafe) private static var lastIgnoredRepublishTimestamp: String?
 
@@ -4697,7 +4727,8 @@ public enum MediaControlClient {
                                   duration: duration, bundleID: bundleID, now: now,
                                   startFrame: VoxPlayerInfo.isStartFrame(bundleID: bundleID, elapsed: elapsed)
                                       || NetEaseIPadNowPlaying.isStartFrame(timestamp),
-                                  lateResumeFrame: KugouIPadNowPlaying.isLateResumeFrame(parseTimestamp(timestamp))) {
+                                  lateResumeFrame: KugouIPadNowPlaying.isLateResumeFrame(parseTimestamp(timestamp)),
+                                  ownSeek: lastOwnSeek) {
             if lastIgnoredRepublishTimestamp != timestamp {
                 lastIgnoredRepublishTimestamp = timestamp
                 logger.notice("stale anchor republish ignored: elapsed=\(elapsed, format: .fixed(precision: 3)) newTs=\(timestamp, privacy: .public) keepingAnchorTs=\(last.timestamp, privacy: .public) track=\(track, privacy: .public)")

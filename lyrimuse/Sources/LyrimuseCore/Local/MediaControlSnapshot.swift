@@ -196,6 +196,17 @@ public struct MediaControlSnapshot: Decodable {
             isWaitingToPlay: playing && waiting ? true : nil, positionIsPrecise: advancing ? true : nil)
     }
 
+    /// 停在 `position` 的副本。唯一的用处是 QQ 音乐暂停中收到跳转、自己放起来又被停回去的那一截(`LocalPlaybackSource.holdingPausedSeek`)。
+    /// 写成显式方法,理由同 `withAlbum`。
+    public func paused(at position: Double) -> MediaControlSnapshot {
+        MediaControlSnapshot(
+            title: title, artist: artist, album: album, duration: duration,
+            elapsedTime: position, playing: false, playbackRate: 0,
+            isMusicApp: isMusicApp, bundleIdentifier: bundleIdentifier,
+            anchorElapsedTime: anchorElapsedTime, isRadio: isRadio, capturedAt: capturedAt)
+            .carryingExtras(from: self)
+    }
+
     /// 正在换歌的副本:算在放、位置停在原处(见 `isChangingTrack`)。写成显式方法,理由同 `withAlbum`。
     public func changingTrack() -> MediaControlSnapshot {
         var out = MediaControlSnapshot(

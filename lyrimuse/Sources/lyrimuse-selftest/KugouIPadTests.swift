@@ -596,7 +596,7 @@ func runKugouIPadTests() {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let client = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift").path,
                                   encoding: .utf8)) ?? ""
-        expectEqual(sourceHas(client, "lateResumeFrame: KugouIPadNowPlaying.isLateResumeFrame(parseTimestamp(timestamp))) {"), true,
+        expectEqual(sourceHas(client, "lateResumeFrame: KugouIPadNowPlaying.isLateResumeFrame(parseTimestamp(timestamp))"), true,
                     "iPad 酷狗长停恢复接线: 判陈旧重发时问这一份是不是挪过的晚锚点")
     }
 

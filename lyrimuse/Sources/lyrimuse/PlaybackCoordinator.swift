@@ -348,6 +348,11 @@ final class PlaybackCoordinator: ObservableObject {
         LocalPlaybackSource.shared.seek(toMs: targetMs)
     }
 
+    /// 点一句歌词从那里放,见 LocalPlaybackSource 同名方法。别自己拿行时间减偏移再调 `seek(toMs:)`:MV 夹着插段时会差出插段的长度。
+    func seek(toLyricsMs ms: Int, totalOffsetMs: Int? = nil) {
+        LocalPlaybackSource.shared.seek(toLyricsMs: ms, totalOffsetMs: totalOffsetMs)
+    }
+
     /// 快捷键的快退 / 快进、按句跳,见 LocalPlaybackSource 同名方法。
     func seekStep(forward: Bool) -> LyricLineSeek.Outcome {
         LocalPlaybackSource.shared.seekStep(forward: forward)
@@ -2132,6 +2137,7 @@ final class PlaybackCoordinator: ObservableObject {
     func userTogglePlayPause() {
         let targetBundleID = LocalPlaybackSource.shared.lastResolvedBundleID
         let truthAtTap = isPlayingNow
+        LocalPlaybackSource.shared.endPausedSeekHold()
         MusicPlaybackController.playPause { [weak self] route in
             guard let route, let self, LocalPlaybackSource.shared.lastResolvedBundleID == targetBundleID else { return }
             stopGraceWork?.cancel()

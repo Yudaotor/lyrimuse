@@ -260,7 +260,7 @@ func runMainThreadIOTests() {
         expectEqual(sourceCount(poll, "EnrichCacheReader.readDiskState(hint: diskHint)"), 2,
                     "播放轮询(契约): 真播放和模拟播放两条路都在 pollQueue 上取缓存状态")
         if let enter = poll.range(of: "diskScope = EnrichCacheReader.enterDiskState(disk)"),
-           let apply = poll.range(of: "self.apply(snapshot)") {
+           let apply = poll.range(of: "self.apply(self.holdingPausedSeek(snapshot") {
             expectEqual(enter.lowerBound < apply.lowerBound, true, "播放轮询(契约): apply 之前交进取好的状态")
         } else {
             expectEqual(true, false, "播放轮询(契约): 找不到 enterDiskState / apply(snapshot)")

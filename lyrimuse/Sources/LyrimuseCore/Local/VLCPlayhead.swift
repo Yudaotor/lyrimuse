@@ -15,7 +15,7 @@ import LyrimuseCoreLyrics
 /// - 第一次放某个文件时它先报一帧歌名是文件名(带扩展名、没有歌手)的,约半秒后才换成标签那份:标签那份在 `carriedStartSecs` 内
 ///   接着来时算同一次开播,沿用前一份的开播时刻和区间。
 /// - 暂停不发新读数(暂停那一帧还是最后一份播放中的读数):停住的位置按暂停信号到达的时刻从这段的表推,落不进那份读数之后
-///   可能走到的范围(暂停着跳转)时取那一秒的中点。恢复那一拍它先把暂停前那份原样再报一次(在放翻成真、时刻还是旧的):这一份不开新段,从停住的位置
+///   可能走到的范围(暂停着跳转)时取那一秒的中点;跳转是 Lyrimuse 自己发的就停在目标上(`noteOwnSeek`)。恢复那一拍它先把暂停前那份原样再报一次(在放翻成真、时刻还是旧的):这一份不开新段,从停住的位置
 ///   接着走,等带新时刻的那份到了再开段。
 ///
 /// 误差上限约 ±0.35 秒:VLC 自己的 `time` 只在输入线程醒来时更新,读数跟出声的关系每段不同,界面、脚本、网页接口用的也都是它,
@@ -71,6 +71,8 @@ public enum VLCPlayhead {
         public var anchors: Int
         public var playing: Bool
         public var pausedPosition: Double?
+        /// 停着时 Lyrimuse 自己发的跳转的目标,恢复播放就作废。
+        public var soughtPosition: Double?
         /// 这一首的歌名是带扩展名的文件名、没有歌手(VLC 还没读标签,或者文件没写标签)。
         public var fileNameTitle: Bool
 
@@ -153,8 +155,8 @@ public enum VLCPlayhead {
                     sinceReading: max(0, stoppedAt.timeIntervalSince(anchor.at)) * clock.rate)
                 clock.playing = false
             } else if anchor.elapsed != clock.anchor.elapsed {
-                // 暂停着跳转:新的整秒,不知道小数,取中点。
-                clock.pausedPosition = pausedPosition(estimated: nil, reported: anchor.elapsed)
+                // 暂停着跳转:新的整秒,不知道小数。落在自己发的目标那一秒里就是目标,否则取中点。
+                clock.pausedPosition = pausedPosition(estimated: clock.soughtPosition, reported: anchor.elapsed)
             }
             clock.anchor = anchor
             return clock
@@ -188,6 +190,16 @@ public enum VLCPlayhead {
             ? anchor.at.addingTimeInterval(-(position(clock, now: anchor.at) - leadSecs) / anchor.rate) : nil
         return Clock(anchor: anchor, kind: kind, rate: anchor.rate, lo: span.lo, hi: span.hi,
                      startAt: kind == .start ? anchor.at : nil, prior: prior, playing: true, fileNameTitle: clock.fileNameTitle)
+    }
+
+    /// 停着时 Lyrimuse 自己发了跳转:停住的位置当场换成目标。目标落在原来那一秒里时它报的整秒不变,等读数等不到。在走的表不动。
+    /// 纯函数,selftest 覆盖。
+    public static func sought(_ clock: Clock, to seconds: Double) -> Clock {
+        guard !clock.playing else { return clock }
+        var clock = clock
+        clock.pausedPosition = seconds
+        clock.soughtPosition = seconds
+        return clock
     }
 
     /// 停住的位置:暂停帧的整秒是最后一份播放中的读数,推出来的落在它之后可能走到的范围里(那一秒加上读数之后又走的 `sinceReading`)
@@ -260,6 +272,11 @@ public enum VLCPlayhead {
                 playing: (merged["playing"] as? NSNumber)?.boolValue ?? false,
                 rate: (merged["playbackRate"] as? NSNumber)?.doubleValue, anchorElapsed: elapsed, anchorAt: at,
                 pauseAt: pausedAtArrival ? arrivedAt : nil, now: arrivedAt)
+    }
+
+    /// Lyrimuse 自己发了跳转,见 `sought`。
+    public static func noteOwnSeek(to seconds: Double) {
+        state.withLock { $0 = $0.map { sought($0, to: seconds) } }
     }
 
     /// 回放测试用:清空。

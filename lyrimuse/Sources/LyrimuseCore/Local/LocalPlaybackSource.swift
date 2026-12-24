@@ -3680,7 +3680,8 @@ public final class LocalPlaybackSource: ObservableObject {
     public func replayOutputRoute(_ route: AudioOutputRoute.Current?) { outputRouteChanged(to: route) }
 
     /// 回放一拍快照:key 与换歌的算法同 `apply`,只跑位置状态机。
-    public func replayPosition(_ snapshot: MediaControlSnapshot, now: Date, isAdBreak: Bool = false) {
+    public func replayPosition(_ reported: MediaControlSnapshot, now: Date, isAdBreak: Bool = false) {
+        let snapshot = holdingPausedSeek(reported, now: now)
         let key = snapshot.identityKey
         let trackChanged = key != lastKey
         let previousKey = lastKey
@@ -5236,7 +5237,7 @@ public final class LocalPlaybackSource: ObservableObject {
             }
             logger.debug("snapshot ok: playing=\(snapshot.playing == true)")
             self.lastProvenance = provenance
-            self.apply(snapshot)
+            self.apply(self.holdingPausedSeek(snapshot, now: Date()))
             self.publishPlaybackState()
             // 状态落定后按播放态调轮询档位(播放 2s/暂停 6s/空闲 10s,见 PollInterval)。
             self.adjustPollCadence()
@@ -6350,6 +6351,7 @@ public final class LocalPlaybackSource: ObservableObject {
         lineSelectionHeldMs = nil
         noteSeekSent(target: seconds, previous: trackPosSeconds, route: route, at: now)
         env.browserProbeSeeked(now)
+        MediaControlClient.noteOwnSeek(to: seconds, at: now)
         // 作废所有在飞的 poll:它们的快照是 seek **之前**抓的(子进程往返几十到几百毫秒),
         // 落地后会被 resolvePositionSeconds 当成"真实 seek 跳变"硬重锚回旧位置,表现成
         // 松手跳过去、一瞬间又弹回来。这一行只治"已经在飞"的那次;seek 本身还有 ~300ms
@@ -6366,6 +6368,26 @@ public final class LocalPlaybackSource: ObservableObject {
         publishPlaybackState(now: now)
         return true
     }
+
+    /// 暂停中给 QQ 音乐发的跳转:它会自己放起来,`MusicPlaybackController.checkQQAfterPausedSeek` 随后把它停回去。
+    private var pausedSeekHold: (key: String, target: Double, at: Date)?
+
+    /// QQ 自己放起来到停回去的那一截照停在目标上处理。照读数走的话,播放键闪一下;停住的位置按它报的下取整的整秒往回退,落到上一句;
+    /// 这一截里再按一次跳转会当成在放、不再停回去,歌就一直放下去。见 02 章决策 410。
+    private func holdingPausedSeek(_ reported: MediaControlSnapshot, now: Date) -> MediaControlSnapshot {
+        guard let hold = pausedSeekHold else { return reported }
+        guard hold.key == reported.identityKey, now.timeIntervalSince(hold.at) < Self.pausedSeekHoldSecs else {
+            pausedSeekHold = nil
+            return reported
+        }
+        return reported.playing == true ? reported.paused(at: hold.target) : reported
+    }
+
+    /// 比 `checkQQAfterPausedSeek` 问完的 2 秒稍长;到点还在放就照读数走。
+    public nonisolated static let pausedSeekHoldSecs: TimeInterval = 2.4
+
+    /// 用户自己按了播放 / 暂停:不再当成停着。
+    public func endPausedSeekHold() { pausedSeekHold = nil }
 
     /// 上一次发出的跳转(拖进度条、点歌词、快捷键都算),连按时接着它数(`RecentSeek`)。
     private var recentSeek: RecentSeek?
@@ -6395,25 +6417,28 @@ public final class LocalPlaybackSource: ObservableObject {
         guard acceptsSeek else { return isCurrentTrackAdBreak ? .adBreak : .unsupported }
         guard syncEngine.hasContent, !lyricLinesSuppressed else { return .noLyrics }
         let duration = currentDurationMs
+        let clock = lyricsClock()
         let lines = LyricLineSeek.playable(
             syncEngine.seekLines(surface: surface, revealsNextEarly: revealsNextEarly, trackEndMs: duration,
-                                 seekMs: playbackMs(atLyricsMs:)),
+                                 seekMs: clock.playbackMs(atLyricsMs:)),
             durationMs: duration)
-        switch LyricLineSeek.resolve(command, in: lines, atMs: lyricsMs(atPlaybackMs: origin.positionMs),
+        switch LyricLineSeek.resolve(command, in: lines, atMs: clock.lyricsMs(atPlaybackMs: origin.positionMs),
                                      recentLine: recentSeek?.lineIndex(in: lines, trackKey: lastKey, now: now)) {
         case let .jump(toMs): return seek(toMs: toMs) ? .sent : .withheld
         case let .refused(reason): return reason
         }
     }
 
-    /// 播放位置和歌词时间轴互换。MV 夹着插段时扣掉的长度随位置变,不能只加减此刻那一个 `currentLyricsOffsetMs`。
-    private func lyricsMs(atPlaybackMs ms: Int) -> Int {
-        ms + currentLyricsOffsetMs - musicVideoOffsetMs + (activeMusicVideoTimeline?.offsetMs(atVideoMs: ms) ?? 0)
+    /// 从歌词时间轴上的这一刻开始放(各处点一句歌词都走这里,进度条用的是播放位置,走 `seek(toMs:)`)。
+    /// `totalOffsetMs` 是这份歌词此刻叠在播放位置上的总偏移,nil = 正在用的那份(`currentLyricsOffsetMs`)。
+    @discardableResult
+    public func seek(toLyricsMs ms: Int, totalOffsetMs: Int? = nil) -> Bool {
+        seek(toMs: lyricsClock(totalOffsetMs: totalOffsetMs).playbackMs(atLyricsMs: ms))
     }
 
-    private func playbackMs(atLyricsMs ms: Int) -> Int {
-        let songMs = ms - (currentLyricsOffsetMs - musicVideoOffsetMs)
-        return activeMusicVideoTimeline?.videoMs(atSongMs: songMs) ?? songMs
+    private func lyricsClock(totalOffsetMs: Int? = nil) -> LyricsPlaybackClock {
+        LyricsPlaybackClock(totalOffsetMs: totalOffsetMs ?? currentLyricsOffsetMs, musicVideoOffsetMs: musicVideoOffsetMs,
+                            timeline: activeMusicVideoTimeline)
     }
 
     private var activeMusicVideoTimeline: MusicVideoTimeline? {
@@ -6446,6 +6471,7 @@ public final class LocalPlaybackSource: ObservableObject {
         }
         // 在放时等播放器回的跳转帧,读到对齐一次(见 ownSeekFrame)。这次跳转回的锚点不是开播锚点,别当滞后量样本学。
         posOwnSeekWatch = nil
+        pausedSeekHold = anchor == nil && qqMacQuirkBundleID == PlaybackPlayer.qqMusic.bundleIdentifier ? (lastKey, seconds, now) : nil
         if anchor != nil, let snapshot = lastSnapshot,
            let frame = Self.ownSeekFrame(bundleID: snapshot.bundleIdentifier,
                                          client: MediaControlClient.reportingClient(forBundleID: snapshot.bundleIdentifier ?? "")) {
@@ -6454,6 +6480,7 @@ public final class LocalPlaybackSource: ObservableObject {
         if let snapshot = lastSnapshot, Self.isStreetVoiceWithoutDuration(snapshot) {
             streetVoiceClock.noteOwnSeek(to: seconds, playing: anchor != nil, now: now)
         }
+        if lastSnapshot?.bundleIdentifier == VLCPlayhead.bundleID { VLCPlayhead.noteOwnSeek(to: seconds) }
         if let existing = anchor {
             anchor = ProgressAnchor(
                 durationMs: existing.durationMs,
@@ -6571,9 +6598,8 @@ public final class LocalPlaybackSource: ObservableObject {
         // 对外报的是**引擎真正在用的那个数**,含这份歌词自己带的 `[offset:]`
         // (`syncEngine.lrcOffsetMs`,见 LRCParser.parseOffsetMs)。
         //
-        // 必须含它:这个属性的唯一用途是"把歌词时间轴换算到播放位置",而歌词窗口点某一行
-        // 反算 seek 目标用的就是 `行时间 − currentLyricsOffsetMs`。漏掉 LRC 那一层的话,带
-        // 非零 offset 的歌点行会跳到隔壁行。
+        // 必须含它:这个属性的唯一用途是"把歌词时间轴换算到播放位置",点一句歌词跳转(`seek(toLyricsMs:)`)
+        // 也按它反算。漏掉 LRC 那一层的话,带非零 offset 的歌点行会跳到隔壁行。
         // 用户可见的那两个数(设置页的基准、菜单里的单曲值)都不含它,那是对的:LRC offset
         // 不是用户调出来的,不该出现在"你调了多少"里。
         let effectiveWithLRC = effective + musicVideoOffsetMs + spatialAudioOffsetMs + syncEngine.lrcOffsetMs

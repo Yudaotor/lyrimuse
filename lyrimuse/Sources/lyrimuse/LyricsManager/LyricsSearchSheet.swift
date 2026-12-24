@@ -2434,7 +2434,7 @@ struct LyricsSearchSheet: View {
             isNowPlaying: playing,
             follow: $followPlayback,
             canSeek: playing && PlaybackCoordinator.shared.acceptsSeek,
-            onSeek: { ms in PlaybackCoordinator.shared.seek(toMs: max(0, ms - highlight.offsetMs)) },
+            onSeek: { ms in PlaybackCoordinator.shared.seek(toLyricsMs: ms, totalOffsetMs: highlight.offsetMs) },
             highlight: highlight,
             showsTimeColumn: rows.timed,
             horizontalInset: 24,
