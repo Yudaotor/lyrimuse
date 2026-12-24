@@ -25,7 +25,8 @@ import (
 // Apple Podcasts 单集的文字稿:「播客」App 放到有文字稿的单集时,自己把逐词时间轴的 TTML 下载到本机。这里只读它落在本机的
 // 两份,按句拼成 LRC + 逐字交给 App 当字幕显示:
 //
-//   - Group Container 里的资源目录 `Library/Cache/Assets/TTML/<资料库里的文字稿标识>`,文件名是 `transcript_<单集商店 id>.ttml`;
+//   - Group Container 里的资源目录 `Library/Cache/Assets/TTML/<资料库里的文字稿标识>`,文件名是 `transcript_<单集商店 id>.ttml`,
+//     或者后面再接一截 `-<单集商店 id>.ttml`;
 //   - 它自己的 URL 缓存(`Cache.db` + `fsCachedData/`):资源目录那份被系统回收磁盘时清掉,这一份常还在。
 //
 // 不向 Apple 取文字稿,不写「播客」的任何文件:URL 缓存的库复制到临时目录再查。两处都在别的 App 的容器里,没「完全磁盘访问」
@@ -202,9 +203,15 @@ func resolvePodcastTranscript(episode string) podcastTranscriptReply {
 	return reply
 }
 
-// readPodcastTranscriptAsset 在资源目录里找 `transcript_<id>.ttml`(上面几层目录是资料库里的文字稿标识,按文件名找不用查资料库)。
+// isPodcastTranscriptAssetName:资源目录里这个文件名是不是这一集的文字稿。两种写法都有:`transcript_<id>.ttml` 和
+// `transcript_<id>.ttml-<id>.ttml`,见 02 章决策 404。
+func isPodcastTranscriptAssetName(name, episode string) bool {
+	base := "transcript_" + episode + ".ttml"
+	return name == base || name == base+"-"+episode+".ttml"
+}
+
+// readPodcastTranscriptAsset 在资源目录里找这一集的文字稿(上面几层目录是资料库里的文字稿标识,按文件名找不用查资料库)。
 func readPodcastTranscriptAsset(dir, episode string) []byte {
-	name := "transcript_" + episode + ".ttml"
 	var found string
 	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -213,7 +220,7 @@ func readPodcastTranscriptAsset(dir, episode string) []byte {
 			}
 			return nil
 		}
-		if !d.IsDir() && d.Name() == name {
+		if !d.IsDir() && isPodcastTranscriptAssetName(d.Name(), episode) {
 			found = p
 			return fs.SkipAll
 		}

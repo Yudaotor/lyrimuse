@@ -67,6 +67,30 @@ func TestResolvePodcastTranscriptFromAssets(t *testing.T) {
 	}
 }
 
+// 资源目录里的文件名有两种写法,都要认;别的单集、半截文件名不认。
+func TestPodcastTranscriptAssetName(t *testing.T) {
+	for name, want := range map[string]bool{
+		"transcript_1000805336962.ttml":                      true,
+		"transcript_1000805336962.ttml-1000805336962.ttml":   true,
+		"transcript_1000805336962.ttml-1000805336963.ttml":   false,
+		"transcript_10008053369621.ttml":                     false,
+		"transcript_1000805336962.ttml.download":             false,
+		"transcript_1000805336962.ttml-1000805336962.ttml.x": false,
+	} {
+		if got := isPodcastTranscriptAssetName(name, "1000805336962"); got != want {
+			t.Errorf("%s: 得到 %v,应为 %v", name, got, want)
+		}
+	}
+	assets := t.TempDir()
+	if err := os.WriteFile(filepath.Join(assets, "transcript_1000805336962.ttml-1000805336962.ttml"), []byte(podcastTranscriptFixture), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	withPodcastTranscriptDirs(t, assets, filepath.Join(t.TempDir(), "no-cache"))
+	if r := resolvePodcastTranscript("1000805336962"); !r.Found || r.Source != "assets" || r.Lines != 4 {
+		t.Fatalf("后面多一截的文件名没找到: %+v", r)
+	}
+}
+
 func TestResolvePodcastTranscriptFromURLCache(t *testing.T) {
 	cache := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(cache, "fsCachedData"), 0o755); err != nil {
