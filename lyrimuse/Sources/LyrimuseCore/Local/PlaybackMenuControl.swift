@@ -110,20 +110,23 @@ public enum PlaybackMenuControl {
     /// 播放 / 暂停那一项的标题随在不在放而变(`showsPlaying` 认得出)的播放器。
     public static func titleShowsState(_ player: PlaybackPlayer) -> Bool { player == .qqMusic || player == .netease || player == .kuwo }
 
-    /// 菜单项的快捷键 → 哪个控制。Pine 有十种界面语言、菜单标题不在它的语言包里,按快捷键认:空格是播放 / 暂停,左、右方向键是
-    /// 上一首、下一首,都不带 ⌘(修饰键 `noCommandModifier`)。纯函数,selftest 覆盖。
+    /// 菜单项的快捷键 → 哪个控制。Pine 有十种界面语言、菜单标题不在它的语言包里,按快捷键认。两套都认:6.x 是空格播放 / 暂停、
+    /// 左右方向键上一首 / 下一首,都不带 ⌘;7.x 是 ⌃⌘P 和 ⌃⌘ 加左右方向键。两套的键和修饰键不混搭:7.x 里别的菜单也用左右方向键
+    /// 配别的修饰键。纯函数,selftest 覆盖。
     public static func command(forMenuKey key: String, modifiers: Int, player: PlaybackPlayer) -> Command? {
-        guard player == .pinePlayer, modifiers == noCommandModifier else { return nil }
-        switch key {
-        case " ": return .playPause
-        case "\u{F702}": return .previousTrack
-        case "\u{F703}": return .nextTrack
+        guard player == .pinePlayer else { return nil }
+        switch (key, modifiers) {
+        case (" ", noCommandModifier), ("P", controlCommandModifiers): return .playPause
+        case ("\u{F702}", noCommandModifier), ("\u{F702}", controlCommandModifiers): return .previousTrack
+        case ("\u{F703}", noCommandModifier), ("\u{F703}", controlCommandModifiers): return .nextTrack
         default: return nil
         }
     }
 
     /// 菜单项修饰键里「不带 ⌘」那一位(`AXMenuItemCmdModifiers`,同 Carbon 的 `kMenuNoCommandModifier`)。
     static let noCommandModifier = 1 << 3
+    /// ⌃⌘:带 ⌘ 是默认、不占位,只有 `kMenuControlModifier` 那一位。
+    static let controlCommandModifiers = 1 << 2
 
     /// 播放控制所在的那个菜单:里面认得出的控制至少有两种。只认一种的不算(英文界面的 Play、Next 是常见短词)。纯函数,selftest 覆盖。
     public static func isTransportMenu(_ commands: [Command]) -> Bool { Set(commands).count >= 2 }

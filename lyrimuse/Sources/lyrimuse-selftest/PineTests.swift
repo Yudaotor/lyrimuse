@@ -418,6 +418,14 @@ func runPineTests() {
                     "Pine 菜单: 上方向键是音量,不认")
         expectEqual(PlaybackMenuControl.command(forMenuKey: " ", modifiers: 0, player: .pinePlayer), nil, "Pine 菜单: 带 ⌘ 的不认")
         expectEqual(PlaybackMenuControl.command(forMenuKey: " ", modifiers: none, player: .qqMusic), nil, "Pine 菜单: 别的播放器不按快捷键认")
+        // 7.x 的一套:⌃⌘P、⌃⌘ 加左右方向键。
+        let controlCommand = 1 << 2
+        expectEqual(["P", "\u{F702}", "\u{F703}"].map { PlaybackMenuControl.command(forMenuKey: $0, modifiers: controlCommand, player: .pinePlayer) },
+                    [.playPause, .previousTrack, .nextTrack], "Pine 菜单: 7.x 的 ⌃⌘P、⌃⌘←、⌃⌘→")
+        expectEqual([(" ", controlCommand), ("P", none), ("P", 0), ("\u{F702}", 0), ("\u{F703}", 1 << 1), ("\u{F703}", controlCommand | 1)]
+                        .map { PlaybackMenuControl.command(forMenuKey: $0.0, modifiers: $0.1, player: .pinePlayer) },
+                    [nil, nil, nil, nil, nil, nil], "Pine 菜单: 两套的键和修饰键不混搭,别的修饰键不认")
+        expectEqual(PlaybackMenuControl.command(forMenuKey: "P", modifiers: controlCommand, player: .cog), nil, "Pine 菜单: 7.x 那套别的播放器也不认")
         expectEqual(PlaybackMenuControl.players.contains(.pinePlayer), true, "Pine 菜单: 失焦时走菜单")
         // 音量:主窗口里取值正好 0~1 的那根滑块(另一根是进度条,最大值是整秒时长)。
         let bar = PV.Slider(min: 0, max: 245, value: 12), volume = PV.Slider(min: 0, max: 1, value: 0.62)
