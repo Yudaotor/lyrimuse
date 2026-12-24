@@ -528,6 +528,79 @@ func TestSummarizeLyricSourceStatsStopped(t *testing.T) {
 	}
 }
 
+// 补搜成批查冷门歌,一个源连着几十轮都没有;同一时间整首歌重搜那条路径上它照样给词,就不是「突然不给了」。
+func TestLyricSourceAliveOnUncountedPathsBreaksStreak(t *testing.T) {
+	withVibeInWesternPeers(t)
+	t.Setenv("LYRIMUSE_CONFIG_DIR", t.TempDir())
+	prevFeatures := featuresSnapshot.Load()
+	t.Cleanup(func() { featuresSnapshot.Store(prevFeatures) })
+	setFeatures(featureFlags{})
+	t.Cleanup(func() { lyricSourceStatsShared.Store(nil) })
+	now := lyricSourceStatsTestToday
+	spec := map[int]map[string]lyricSourceDayCounts{}
+	lyricSourceTestRange(spec, 3, 16, "vibe", lyricSourceTestPeers(40, 36, 20, 4))
+	days := lyricSourceTestClassDays(spec)
+	// run:先连着 20 位歌手没给,再来一轮 d,算 vibe 的判定。
+	run := func(d *lyricsDecision) (string, *lyricSourceStats) {
+		s := loadLyricSourceStats(filepath.Join(t.TempDir(), "stats.json"), func() time.Time { return now })
+		s.data.Recent["vibe"] = lyricSourceTestStreak(20, false, 100, "")
+		lyricSourceStatsShared.Store(s)
+		noteLyricSourceDecision(d)
+		out := summarizeLyricSourceStats(days, s.data.Recent, now, allLyricSourcesOn)
+		return lyricSourceSummaryOf(t, out, "vibe").Alert, s
+	}
+	round := func(path string, asked, responded []string) *lyricsDecision {
+		return &lyricsDecision{Path: path, QueryArtist: "Prince", QueryTitle: "Kiss", statsAsked: asked, SourcesResponded: responded}
+	}
+	vibe, qq := []string{"vibe"}, []string{"qq"}
+	for _, path := range []string{lyricsDecisionPathSongEntityShare, lyricsDecisionPathManualRematch} {
+		alert, s := run(round(path, vibe, vibe))
+		if alert != "" {
+			t.Errorf("%s 上它刚给过词, alert = %q, want 无", path, alert)
+		}
+		if len(s.data.Days) != 0 {
+			t.Errorf("%s 不进各源的计数: %+v", path, s.data.Days)
+		}
+		// 接着再给一次不重复记。
+		n := len(s.data.Recent["vibe"])
+		noteLyricSourceDecision(round(path, vibe, vibe))
+		if got := len(s.data.Recent["vibe"]); got != n {
+			t.Errorf("末尾已经是命中, 又记了一条: %d -> %d", n, got)
+		}
+	}
+	test := round(lyricsDecisionPathSongEntityShare, vibe, vibe)
+	test.QueryArtist = "Lyrimuse测试 甲"
+	off := round(lyricsDecisionPathSongEntityShare, vibe, vibe)
+	off.skipStats = true
+	for name, d := range map[string]*lyricsDecision{
+		"问了、没给":        round(lyricsDecisionPathSongEntityShare, vibe, qq),
+		"没问它(候选是存下来的)": round(lyricsDecisionPathSongEntityShare, qq, vibe),
+		"不知道问了谁":       round(lyricsDecisionPathSongEntityShare, nil, vibe),
+		"不现查的路径":       round(lyricsDecisionPathRescore, vibe, vibe),
+		"测试曲":          test,
+		"取消的那一轮":       off,
+	} {
+		alert, s := run(d)
+		if alert != lyricSourceAlertStopped || len(s.data.Recent["vibe"]) != len(lyricSourceTestStreak(20, false, 100, "")) {
+			t.Errorf("%s: alert = %q、逐轮 %d 条, want 照旧报 stopped、不多记", name, alert, len(s.data.Recent["vibe"]))
+		}
+	}
+}
+
+func TestAddLyricSourceAliveKeepsWindow(t *testing.T) {
+	recent := map[string][]lyricSourceRecentRound{"qq": lyricSourceTestStreak(lyricSourceRecentKeep, true, 100, "")}
+	at := lyricSourceStatsTestToday
+	addLyricSourceAlive(recent, lyricSourceRoundOutcome{enabled: []string{"qq", "kuwo"}, responded: map[string]bool{"qq": true, "kuwo": true},
+		skipped: map[string]bool{"kuwo": true}, cjk: true, artist: 7}, at)
+	list := recent["qq"]
+	if len(list) != lyricSourceRecentKeep || list[len(list)-1] != (lyricSourceRecentRound{At: at.Unix(), Hit: true, CJK: true, Artist: 7}) {
+		t.Errorf("qq 末尾 = %+v (%d 条)", list[len(list)-1], len(list))
+	}
+	if len(recent["kuwo"]) != 0 {
+		t.Errorf("跳过它的那一轮不算它给了: %+v", recent["kuwo"])
+	}
+}
+
 func TestSummarizeLyricSourceStatsBlocked(t *testing.T) {
 	withVibeInWesternPeers(t)
 	spec := map[int]map[string]lyricSourceDayCounts{}

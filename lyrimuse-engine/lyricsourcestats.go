@@ -191,7 +191,7 @@ func (d *lyricSourceStatsDay) counts(source string) *lyricSourceDayCounts {
 const lyricSourceSkipReasonUnknown = "cooldown"
 
 // lyricSourceRecentRound:一个源的一轮结局,快速判定(lyricSourceStreakOf)用。只记同类条件成立的轮(同组另有
-// 至少两家给了候选),外加它给了候选的轮 —— 同类不够两家时它给了,也说明它还活着。
+// 至少两家给了候选),外加它给了候选的轮 —— 同类不够两家时它给了,也说明它还活着;不计数的现查路径同理(addLyricSourceAlive)。
 type lyricSourceRecentRound struct {
 	At  int64 `json:"t"`
 	Hit bool  `json:"h,omitempty"`
@@ -384,6 +384,24 @@ func addLyricSourceRecent(recent map[string][]lyricSourceRecentRound, o lyricSou
 	}
 }
 
+// addLyricSourceAlive 给这一轮问了、也给出候选的源记一次命中,打断它「连续没给」的那一段(lyricSourceStreakOf)。补搜会
+// 成批查冷门歌,一个源可以在那里连着几十轮都没有、同一时间在别的路径上首首都给。没给的不记;末尾已经是命中就不重复记,
+// 免得把逐轮记录里别的轮挤出去。
+func addLyricSourceAlive(recent map[string][]lyricSourceRecentRound, o lyricSourceRoundOutcome, at time.Time) {
+	for _, src := range o.enabled {
+		list := recent[src]
+		if lyricSourcePeerGroup(src) == nil || o.skipped[src] || !o.responded[src] ||
+			(len(list) > 0 && list[len(list)-1].Hit) {
+			continue
+		}
+		list = append(list, lyricSourceRecentRound{At: at.Unix(), Hit: true, CJK: o.cjk, Artist: o.artist})
+		if len(list) > lyricSourceRecentKeep {
+			list = slices.Clone(list[len(list)-lyricSourceRecentKeep:])
+		}
+		recent[src] = list
+	}
+}
+
 // lyricSourceOutcomeFromDecision 从一份决策记录拼出这一轮的结局。enabled 判这个源开没开,eligible 判
 // 配置上用不用得了(Apple Music 没连账号时不发请求、恒为空,数进来就是误报),skipReason 答被跳过的源
 // 当时为什么在冷却(nil = 不问)。
@@ -472,6 +490,12 @@ func lyricSourceStatsCountsPath(path string) bool {
 		return true
 	}
 	return false
+}
+
+// lyricSourceStatsProvesAlive:这条路径也现查,但不进各源的计数:搜的是缓存里已经有词的歌,算进命中率会把平时的比例抬高。
+// 它只用来说明一个源还活着(addLyricSourceAlive)。
+func lyricSourceStatsProvesAlive(path string) bool {
+	return path == lyricsDecisionPathSongEntityShare || path == lyricsDecisionPathManualRematch
 }
 
 // ---- 判定 ----
@@ -934,6 +958,7 @@ func lyricSourceStatsOff(ctx context.Context) bool {
 func noteLyricSourceDecision(d *lyricsDecision) {
 	s := lyricSourceStatsShared.Load()
 	if s == nil || d == nil || d.skipStats || !lyricSourceStatsCountsPath(d.Path) {
+		noteLyricSourceAlive(s, d)
 		return
 	}
 	if isTestTrack(d.QueryArtist, d.QueryTitle) {
@@ -947,6 +972,21 @@ func noteLyricSourceDecision(d *lyricsDecision) {
 	o.silent = silentLyricSources(s.data.Days, s.now())
 	addLyricSourceRound(s.today(), o)
 	addLyricSourceRecent(s.data.Recent, o, s.now())
+	s.dirty = true
+}
+
+// noteLyricSourceAlive:不计数的现查路径上,真问了、也给出候选的源记一次「还活着」。没有逐源「问了没有」的记录
+// 时一个都不记:分不清候选是现查来的还是存下来的。
+func noteLyricSourceAlive(s *lyricSourceStats, d *lyricsDecision) {
+	if s == nil || d == nil || d.skipStats || !lyricSourceStatsProvesAlive(d.Path) ||
+		isTestTrack(d.QueryArtist, d.QueryTitle) {
+		return
+	}
+	o := lyricSourceOutcomeFromDecision(d, lyricSourceEnabled, lyricSourceStatsEligible, nil)
+	o.enabled = slices.DeleteFunc(o.enabled, func(src string) bool { return !slices.Contains(d.statsAsked, src) })
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	addLyricSourceAlive(s.data.Recent, o, s.now())
 	s.dirty = true
 }
 
