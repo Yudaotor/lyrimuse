@@ -282,6 +282,12 @@ public struct KanaAnnotation {
 
     // 两处都按 isNewline 切:`\r\n` 在 Swift 里是一个字符,按 "\n" 切不开 CRLF 歌词,[kana:] 那行就找不到。
     private static func kanaTag(in lrc: String) -> String? {
+        // 多数歌词没有这个标签,先按字节找,找不到就不逐字切行。
+        var bytes = lrc
+        let mayHaveTag = bytes.withUTF8 { text in
+            "[kana:".utf8.withContiguousStorageIfAvailable { memmem(text.baseAddress, text.count, $0.baseAddress, $0.count) != nil }
+        }
+        if mayHaveTag == false { return nil }
         for line in lrc.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
             let s = line.trimmingCharacters(in: .whitespaces)
             guard s.hasPrefix("[kana:"), s.hasSuffix("]") else { continue }

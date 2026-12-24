@@ -83,7 +83,7 @@ public enum LyricsPreviewText {
             drop = LyricsSyncEngine.creditLineDropDecisions(
                 bodies, trackTitle: title, trackArtist: artist,
                 speakerExemptions: LyricDuet.speakers(in: bodies),
-                startsMs: bodyLines.map { LRCParser.firstTimestampMs($0.raw) ?? -1 })
+                startsMs: ParallelLineMap.map(bodyLines) { LRCParser.firstTimestampMs($0.raw) ?? -1 })
         }
 
         var out: [ClassifiedLine] = []
@@ -171,6 +171,15 @@ public struct LyricsBodyEdit: Equatable, Sendable {
         body = visible.joined(separator: "\n")
         hiddenPrefix = prefix
         hiddenSuffix = suffix
+    }
+
+    /// 预览时用的:不摘行,正文就是原文。摘行要把整份歌词过一遍署名规则,预览里没有编辑框、用不到;
+    /// 进编辑前按 `init(lyrics:title:artist:)` 重拆(LyricsManagerView.discardStalePreviewBuffer)。见 11 章决策 205。
+    public init(unsplit lyrics: String) {
+        original = lyrics
+        body = lyrics
+        hiddenPrefix = []
+        hiddenSuffix = []
     }
 
     /// 把编辑框里的正文拼回完整歌词。正文没变 → 原文原样;变了 → 前缀 + 新正文(逐行原样,用户加的空行也留着)+ 后缀,

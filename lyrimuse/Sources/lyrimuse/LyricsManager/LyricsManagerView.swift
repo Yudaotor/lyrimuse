@@ -795,10 +795,10 @@ struct LyricsManagerView: View {
     /// 一样也把四格正文按完整原文重拆一遍,预览时没写回的旧正文不带进编辑框。
     private func discardStalePreviewBuffer() {
         guard editMode == .preview, let key = editingKey else { return }
-        guard editorBufferDiffers else {
-            if let summary = store.summary(forKey: key) { resetBodyEdits(title: summary.title, artist: summary.artist) }
-            return
+        defer {
+            if let summary = store.summary(forKey: key) { resetBodyEdits(title: summary.title, artist: summary.artist, split: true) }
         }
+        guard editorBufferDiffers else { return }
         editLog.notice("""
             editor buffer differs in preview, reloading: key=\(key, privacy: .public) \
             lyrics=\(editedLyrics.count, privacy: .public)/\(loadedLyrics.count, privacy: .public) \
@@ -5181,7 +5181,7 @@ struct LyricsManagerView: View {
         editedWordText = loadedWordText
         saveEditNote = nil
         if let summary = store.summary(forKey: key) {
-            resetBodyEdits(title: summary.title, artist: summary.artist)
+            resetBodyEdits(title: summary.title, artist: summary.artist, split: editMode != .preview)
             refreshOffsetState(key: key, artist: summary.artist, title: summary.title, lyrics: d.lyrics, yrc: d.yrc)
             refreshPreviewRows(key: key, summary: summary, lyrics: d.lyrics, tr: d.tr, roma: d.roma)
             plainLyricsText = !summary.hasLyrics && summary.hasPlainTextFallback ? store.plainLyrics(for: key) : ""
@@ -5200,14 +5200,18 @@ struct LyricsManagerView: View {
 
     /// 四个编辑框的正文按刚载入的完整原文当场拆好,跟 detailView 里那四对 onChange 拆的是同一份:那几条看到正文已经
     /// 对得上就直接返回、不再写状态,换歌时整页少算一轮。
-    private func resetBodyEdits(title: String, artist: String) {
-        lyricsBodyEdit = LyricsBodyEdit(lyrics: editedLyrics, title: title, artist: artist)
+    /// `split` 为 false(只看预览)时不摘署名行、正文先放原文,进编辑前由 discardStalePreviewBuffer 重拆。
+    private func resetBodyEdits(title: String, artist: String, split: Bool) {
+        func edit(_ lyrics: String) -> LyricsBodyEdit {
+            split ? LyricsBodyEdit(lyrics: lyrics, title: title, artist: artist) : LyricsBodyEdit(unsplit: lyrics)
+        }
+        lyricsBodyEdit = edit(editedLyrics)
         editedLyricsBody = lyricsBodyEdit.body
-        wordBodyEdit = LyricsBodyEdit(lyrics: editedWordText, title: title, artist: artist)
+        wordBodyEdit = edit(editedWordText)
         editedWordBody = wordBodyEdit.body
-        trBodyEdit = LyricsBodyEdit(lyrics: editedTr, title: title, artist: artist)
+        trBodyEdit = edit(editedTr)
         editedTrBody = trBodyEdit.body
-        romaBodyEdit = LyricsBodyEdit(lyrics: editedRoma, title: title, artist: artist)
+        romaBodyEdit = edit(editedRoma)
         editedRomaBody = romaBodyEdit.body
     }
 

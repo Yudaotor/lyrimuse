@@ -139,7 +139,7 @@ struct LyricShareWindow: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         ForEach(snapshot.lines) { line in
-                            lineRow(line, order: snapshot.lines.map(\.id))
+                            lineRow(line, in: snapshot)
                                 .id(line.id)
                         }
                     }
@@ -153,10 +153,10 @@ struct LyricShareWindow: View {
         }
     }
 
-    private func lineRow(_ line: LyricShareCard.Line, order: [String]) -> some View {
+    private func lineRow(_ line: LyricShareCard.Line, in snapshot: Snapshot) -> some View {
         let on = selection.contains(line.id)
         return Button {
-            selection = LyricShareCard.toggled(selection, line.id, order: order)
+            selection = LyricShareCard.toggled(selection, line.id, order: snapshot.lines.map(\.id))
             feedback = nil
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 8) {

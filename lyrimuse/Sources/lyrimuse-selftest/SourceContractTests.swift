@@ -5583,7 +5583,7 @@ func runSourceContractSettingsTests() {
         expectEqual([("lyrics", "lyricsBodyEdit"), ("word", "wordBodyEdit"), ("tr", "trBodyEdit"), ("roma", "romaBodyEdit")].allSatisfy {
                         sourceHas(manager, "if editMode == .preview { logPreviewBufferWrite(\"\($0.0)\", key: key, edit: \($0.1), body: newBody) return }")
                     }
-                    && sourceHas(manager, "guard editorBufferDiffers else { if let summary = store.summary(forKey: key) { resetBodyEdits("), true,
+                    && sourceHas(manager, "defer { if let summary = store.summary(forKey: key) { resetBodyEdits(title: summary.title, artist: summary.artist, split: true) } } guard editorBufferDiffers else { return }"), true,
                     "歌词管理: 预览时四格正文都不往完整原文写回,进编辑前按完整原文重拆正文")
         let design = read("Settings/SettingsDesignSystem.swift") ?? ""
         expectEqual(design.contains(".glassEffect(.regular.interactive(), in: Capsule())\n                .modifier(GlassMenuFeedback())")
@@ -5985,8 +5985,12 @@ func runSourceContractSettingsTests() {
                     "歌词管理: 真条目到了之后占位行不再并进列表")
         // 换歌时预览不拿上一首的行去建,编辑框的正文在 loadDetail 里当场拆好(11 章决策 96)。
         expectEqual(manager.contains("guard previewInputs.first == summary.key else { return [] }")
-                    && sourceHas(manager, "            resetBodyEdits(title: summary.title, artist: summary.artist)\n            refreshOffsetState("), true,
+                    && sourceHas(manager, "            resetBodyEdits(title: summary.title, artist: summary.artist, split: editMode != .preview)\n            refreshOffsetState("), true,
                     "歌词管理: 换歌时预览不用上一首的行,编辑框正文随载入一起拆好")
+        // 整份逐行算的几处都走多核那条路:在主线程上一行一行算,几千行的内容打开要停一秒(11 章决策 205)。
+        let creditRules = sourceBody("static func strippingCreditLines(", in: read("../LyrimuseCore/Lyrics/LyricsSyncEngine.swift") ?? "")
+        expectEqual(["ParallelLineMap.map(texts, creditProbeText)", "ParallelLineMap.map(Array(texts.enumerated()))"].allSatisfy { creditRules.contains($0) }, true,
+                    "长内容解析: 署名规则按行分给几个核")
         // App.swift 里每扇 Window 场景的标题都要另挂一份 .navigationTitle:场景那个标题只在构造时求值一次,切了界面语言不跟着变
         // (14 章决策 61)。
         let sceneTitles = (read("App.swift") ?? "").components(separatedBy: "Window(L10n.t(\"").dropFirst()

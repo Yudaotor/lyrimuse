@@ -1532,7 +1532,7 @@ public final class LyricsSyncEngine {
         guard !texts.isEmpty else { return false }
         // 豁免行既不被删、也不算 hits。两者缺一不可:只做前者的话,一首每句都带人名标记的对唱歌会靠这些行把闸门顶过线,
         // 连累同一份里真正长成这个形状的歌词句子(selftest 里那句「他说：我不走」)跟着被删。
-        let hits = texts.filter { matchesStructuralCreditPattern($0, exemptions: exemptions) }.count
+        let hits = ParallelLineMap.map(texts) { matchesStructuralCreditPattern($0, exemptions: exemptions) }.filter { $0 }.count
         return hits >= 3 && hits * 2 > texts.count
     }
 
@@ -1656,13 +1656,13 @@ public final class LyricsSyncEngine {
         tags: LRCParser.HeaderTags = LRCParser.HeaderTags(), speakerExemptions: Set<String> = [],
         startsMs: [Int]? = nil
     ) -> [Bool] {
-        let texts = texts.map(creditProbeText)
+        let texts = ParallelLineMap.map(texts, creditProbeText)
         let useStructural = shouldApplyStructuralCreditFilter(texts, exemptions: speakerExemptions)
         // 免词表的双语形状:整份 ≥2 行才认(理由见 matchesBilingualCreditShape)。
-        let bilingualHits = texts.filter(matchesBilingualCreditShape).count
+        let bilingualHits = ParallelLineMap.map(texts, matchesBilingualCreditShape).filter { $0 }.count
         let useBilingualShape = bilingualHits >= 2
         // 免词表的「标签 + 名字串」形状:同样整份 ≥2 行才认(理由见 matchesNameListCreditShape)。
-        let nameListHits = texts.filter(matchesNameListCreditShape).count
+        let nameListHits = ParallelLineMap.map(texts, matchesNameListCreditShape).filter { $0 }.count
         let useNameListShape = nameListHits >= 2
         let performers = performerKeys(trackArtist: trackArtist, tags: tags)
         // 0 秒处只写歌名的第一行,见 looksLikeTitleOnlyHeaderLine。
@@ -1674,7 +1674,7 @@ public final class LyricsSyncEngine {
             guard let (label, rest, _) = LyricDuet.splitLabel(text), speakerExemptions.contains(label) else { return text }
             return rest
         }
-        var base = texts.enumerated().map { i, text -> Bool in
+        var base = ParallelLineMap.map(Array(texts.enumerated())) { i, text -> Bool in
             // 演唱者标签行一律放行。放在所有规则**最前面**,而不是只补进
             // 结构化那一条:人名标签同时够得着好几条规则,逐条打补丁迟早漏。
             //

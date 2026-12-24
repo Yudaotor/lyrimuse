@@ -701,6 +701,40 @@ func runLyricsParsingTests() {
         let metaOnly = LyricsBodyEdit(lyrics: "[ti:]\n[ar:]\n")
         expectEqual(metaOnly.body, "", "正文编辑: 整份只有元信息 → 正文空")
         expectEqual(metaOnly.reassembled(body: ""), "[ti:]\n[ar:]\n", "正文编辑: 整份只有元信息 → 拼回原文")
+        // 只看预览时不摘行:正文就是原文,拼回去也是原文。
+        let unsplit = LyricsBodyEdit(unsplit: raw)
+        expectEqual([unsplit.body, unsplit.reassembled(body: unsplit.body)], [raw, raw], "正文编辑: 预览时不摘行,拼回仍是原文")
+        expectEqual(unsplit.hiddenPrefix + unsplit.hiddenSuffix, [], "正文编辑: 预览时没有留底的行")
+    }
+
+    // ---- 一行一个时间戳的快路跟正则那条结果一样 ----
+    do {
+        let plain = ["[00:01.00]a", "[1:02]b", "[100:00.5] c d ", "[00:01.05]é", "[00:01:123]\u{3000}全角空格\u{3000}", "[00:02.00]", "[00:01.00]\u{301}x", "[99:99.999]>尖"]
+        expectEqual(plain.map { LRCParser.singleStampLine($0).map { [$0] } ?? [] }, plain.map { LRCParser.scanLine($0) }, "LRC 快路: 时间、正文都跟正则那条一样")
+        // 别的写法一律不走快路。
+        let others = ["", "没有时间", "[ti:歌名]", "[00:01.00][00:02.00]a", "[00:01.00]a[00:02.00]b", "[00:01.00]<00:01.00>a", "[0000:01.00]a",
+                      "[00:1.00]a", "[00:01.]a", "[00:01.0000]a", "前面[00:01.00]a", "[00:01.00", "[００:01.00]a", "[00:01.00]a [[Verse]]"]
+        expectEqual(others.filter { LRCParser.singleStampLine($0) != nil }, [], "LRC 快路: 多个时间戳、逐字、标签这些交给正则")
+    }
+
+    // ---- 几千行的歌词逐行算时分给几个核 ----
+    do {
+        for count in [0, 1, ParallelLineMap.minimumCount - 1, ParallelLineMap.minimumCount, 1000, 1024] {
+            let items = Array(0..<count)
+            expectEqual(ParallelLineMap.map(items) { $0 * 3 }, items.map { $0 * 3 }, "多核逐行: \(count) 行的结果和顺序跟逐个算一样")
+        }
+        // 长内容前后夹着署名和标签:整份的闸(双语形状 ≥2 行、开头抬头、夹心补漏)照旧按整份算。
+        let head = ["[ti:长谈]", "[00:00.00]长谈 - 某人", "[00:01.00]作词：甲", "[00:02.00]箫：水玥儿", "[00:03.00]作曲：乙"]
+        func stamp(_ i: Int) -> String { String(format: "[%02d:%02d.00]", i / 60, i % 60) }
+        let body = (10..<2010).map { "\(stamp($0))第\($0)句说的话" }
+        let tail = ["\(stamp(2020))制作人：丙"]
+        let long = (head + body + tail).joined(separator: "\n")
+        let edit = LyricsBodyEdit(lyrics: long, title: "长谈", artist: "某人")
+        expectEqual(edit.body == body.joined(separator: "\n"), true, "多核逐行: 2000 行的正文一句不多一句不少")
+        expectEqual([edit.hiddenPrefix, edit.hiddenSuffix], [head, tail], "多核逐行: 长内容头尾的署名、标签照样摘掉")
+        let rows = LyricsPreviewText.rows(lyrics: long, translation: "", title: "长谈", artist: "某人")
+        expectEqual(rows.count == body.count && zip(rows, 10...).allSatisfy { $0.timeMs == $1 * 1000 && $0.text == "第\($1)句说的话" }, true,
+                    "多核逐行: 2000 行的预览行按时间排好、跟正文一一对应")
     }
 
     // ---- 主歌词正文指纹(LyricsBodyFingerprint,引擎 lyricsBodyFingerprint) ----
