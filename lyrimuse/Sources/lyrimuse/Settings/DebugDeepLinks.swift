@@ -992,6 +992,8 @@ enum DebugDeepLinks {
             if waiting != nil, let presence { AppSettings.shared.discordPresenceEnabled = presence }
         case let .controlsWithheld(override):
             LocalPlaybackSource.shared.setPlaybackControlsWithheldOverride(override)
+        case let .playerCommands(blocked):
+            LocalPlaybackSource.shared.setBlockedCommandsOverride(blocked)
         case let .engineBackgroundItem(disabled):
             EngineServiceManager.setBackgroundItemDisabledOverride(disabled)
         case let .lastfmStatus(keyRejected, key):
@@ -1443,6 +1445,7 @@ enum DebugDeepLinks {
                 "appearance": w.effectiveAppearance.name.rawValue,
             ]
         }
+        let blockedCommands: [String] = p.blockedCommands.map(\.name).sorted()
         let position = p.anchor?.extrapolatedPositionMs() ?? p.pausedPositionMs
         // 界面上的位置和总时长(进度条、剩余时间用的那一对),跟 `positionMs` 的差别是在放那一版比锚点时长长时不在锚点时长处停住。
         let shownPosition = p.anchor.map { $0.shownPositionMs(playingDurationMs: p.currentDurationMs) } ?? p.pausedPositionMs
@@ -1607,6 +1610,9 @@ enum DebugDeepLinks {
                 "playMode": p.playbackMode.map { $0.rawValue as Any } ?? NSNull(),
                 // 播放控制此刻被拦下时三键画灰、悬停说的那句;没拦下是 null。
                 "controlsWithheldReason": p.playbackControlsWithheldReason ?? NSNull(),
+                // 播放器标成不可用的指令(画灰、不发),和此刻各处进度条能不能拖。
+                "blockedCommands": blockedCommands,
+                "acceptsSeek": p.acceptsSeek,
                 "favorited": p.isFavorited.map { $0 as Any } ?? NSNull(),
                 "volume": p.soundVolume.map { $0 as Any } ?? NSNull(),
                 "volumeHint": p.volumeHint ?? NSNull(),
@@ -2047,6 +2053,7 @@ enum DebugDeepLinks {
             NotchLyricsWindowController.shared.setSoundPanel(open: false, reason: .debug)
         }
         if LocalPlaybackSource.shared.hasPlaybackControlsWithheldOverride { LocalPlaybackSource.shared.setPlaybackControlsWithheldOverride(nil) }
+        if LocalPlaybackSource.shared.hasBlockedCommandsOverride { LocalPlaybackSource.shared.setBlockedCommandsOverride(nil) }
         lyricsSearchGeneration += 1
         LyricsSearchService.setDebugMute(sources: [], hidesStored: false)
         LyricsSearchService.setDebugPad(count: 0, rowDiff: true)

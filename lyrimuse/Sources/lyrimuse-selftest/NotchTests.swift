@@ -3592,10 +3592,10 @@ func runNotchTests() {
                     "快捷操作契约: 随机、循环只在播放器此刻两样都能切时画")
         expectEqual(sourceHas(view, "case .lockOverlay: return controller.classicOverlayOn"), true,
                     "快捷操作契约: 锁定位置只在悬浮歌词开着时画")
-        expectEqual(sourceHas(view, "quickActionButton(action.symbolName, label: L10n.t(\"上一首\"), withheldReason: playback.controlsWithheldReason) {\ntransport { MusicPlaybackController.previousTrack() }"), true,
+        expectEqual(sourceHas(view, "quickActionButton(action.symbolName, label: L10n.t(\"上一首\"), command: .previous, withheldReason: playback.controlsWithheldReason) {\ntransport { MusicPlaybackController.previousTrack() }"), true,
                     "快捷操作契约: 快捷操作里的播放键先查自动化权限")
         expectEqual(sourceHas(view, "label: L10n.t(\"播放/暂停\"),\nwithheldReason: playback.controlsWithheldReason) {\ntransport { PlaybackCoordinator.shared.userTogglePlayPause() }")
-                    && sourceHas(view, "quickActionButton(action.symbolName, label: L10n.t(\"下一首\"), withheldReason: playback.controlsWithheldReason) {")
+                    && sourceHas(view, "quickActionButton(action.symbolName, label: L10n.t(\"下一首\"), command: .next, withheldReason: playback.controlsWithheldReason) {")
                     && view.components(separatedBy: "withheldReason: playback.controlsWithheldReason").count - 1 == 3, true,
                     "快捷操作契约: 只有上一首 / 播放暂停 / 下一首三颗跟播放控制被拦下(05 章决策 186)")
         let quickButton = sourceBody("private func quickActionButton(", in: view)

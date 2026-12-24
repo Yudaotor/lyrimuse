@@ -605,7 +605,7 @@ final class MenuBarCenterLyrics {
     /// 那一格装不下三个键就不换、返回 false。窗口一点不动;收起的倒计时作废,退出时调用方补一次重算再定收不收。
     /// 歌词格的算式跟状态栏那一格同一份(`MenuBarHoverControls.lyricsSlot`),内容宽按窗口宽减 `slotPadding` 反推。
     func engageHoverControls(icon: MenuBarScrollingLabel.IconBadge?, slotPadding: CGFloat,
-                             playing: Bool, withheld: Bool) -> Bool {
+                             playing: Bool, withheld: Bool, blocked: Set<PlayerCommand>) -> Bool {
         guard engagedKey == nil, let key = hoveredKey, let slot = slots[key], slot.panel.isVisible else { return false }
         let bounds = slot.content.bounds
         guard let lyrics = MenuBarHoverControls.lyricsSlot(
@@ -626,6 +626,7 @@ final class MenuBarCenterLyrics {
         }
         slot.hoverControls.setPlaying(playing)
         slot.hoverControls.setWithheld(withheld)
+        slot.hoverControls.setBlocked(blocked)
         slot.hoverControls.setEngaged(true)
         engagedKey = key
         return true
@@ -646,6 +647,7 @@ final class MenuBarCenterLyrics {
 
     func setHoverPlaying(_ on: Bool) { slots.values.forEach { $0.hoverControls.setPlaying(on) } }
     func setHoverWithheld(_ on: Bool) { slots.values.forEach { $0.hoverControls.setWithheld(on) } }
+    func setHoverBlocked(_ commands: Set<PlayerCommand>) { slots.values.forEach { $0.hoverControls.setBlocked(commands) } }
 
     // MARK: - 调试(`debug/menubar-center?hover=…&click=…`)
 

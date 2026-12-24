@@ -1284,6 +1284,13 @@ func runDeepLinkTests() {
                     [.debug(.controlsWithheld(override: true)), .debug(.controlsWithheld(override: false)),
                      .debug(.controlsWithheld(override: nil)), nil, nil],
                     "debug: 播放控制当作被拦下 / 没拦下 / 交还;认不出的、没带都不认(05 章决策 186)")
+        expectEqual([link("lyrimuse://debug/player-commands?blocked=next,previous,seek"), link("lyrimuse://debug/player-commands?blocked=Seek"),
+                     link("lyrimuse://debug/player-commands?blocked=none"), link("lyrimuse://debug/player-commands?blocked=auto"),
+                     link("lyrimuse://debug/player-commands?blocked=next,play"), link("lyrimuse://debug/player-commands?blocked="),
+                     link("lyrimuse://debug/player-commands")],
+                    [.debug(.playerCommands(blocked: [.next, .previous, .seek])), .debug(.playerCommands(blocked: [.seek])),
+                     .debug(.playerCommands(blocked: [])), .debug(.playerCommands(blocked: nil)), nil, nil, nil],
+                    "debug: 当作播放器把哪几条标成了不可用 / 一条都没有 / 交还;认不出的、空的、没带都不认(02 章决策 395)")
         let debugLinksSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/Settings/DebugDeepLinks.swift"), encoding: .utf8)) ?? ""
         let playbackSourceText = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -2408,6 +2415,8 @@ func runDeepLinkTests() {
             .debug(.discordDesktop(as: nil, presence: false)), .debug(.discordDesktop(as: nil)),
             .debug(.controlsWithheld(override: true)), .debug(.controlsWithheld(override: false)),
             .debug(.controlsWithheld(override: nil)),
+            .debug(.playerCommands(blocked: [.next, .previous, .seek])), .debug(.playerCommands(blocked: [])),
+            .debug(.playerCommands(blocked: nil)),
             .debug(.engineBackgroundItem(disabled: true)), .debug(.engineBackgroundItem(disabled: false)),
             .debug(.engineBackgroundItem(disabled: nil)),
             .debug(.lastfmStatus(keyRejected: true)), .debug(.lastfmStatus(keyRejected: false)), .debug(.lastfmStatus(keyRejected: nil)),

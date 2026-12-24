@@ -281,6 +281,12 @@ final class MenuBarStatusItem: NSObject {
                 self?.hoverControls.setWithheld(on)
                 self?.centerLyrics.setHoverWithheld(on)
             }.store(in: &cancellables)
+        // 播放器自己标成不可用的上一首 / 下一首单独画淡。
+        coordinator.$blockedCommands.removeDuplicates().receive(on: DispatchQueue.main)
+            .sink { [weak self] commands in
+                self?.hoverControls.setBlocked(commands)
+                self?.centerLyrics.setHoverBlocked(commands)
+            }.store(in: &cancellables)
         // 逐字染色开关:用户就是盯着菜单栏拨的,当前句要立刻上色/褪色。
         settings.$menuBarLyricsKaraoke.dropFirst().receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.scheduleRefresh() }.store(in: &cancellables)
@@ -1219,7 +1225,8 @@ final class MenuBarStatusItem: NSObject {
             let coordinator = PlaybackCoordinator.shared
             guard centerLyrics.engageHoverControls(
                 icon: lyricsIconBadge(), slotPadding: Self.lyricsSlotPadding,
-                playing: coordinator.isPlayingSmoothed, withheld: coordinator.playbackControlsWithheldReason != nil)
+                playing: coordinator.isPlayingSmoothed, withheld: coordinator.playbackControlsWithheldReason != nil,
+                blocked: coordinator.blockedCommands)
             else { return }
             logger.notice("center hover controls engaged")
         } else {

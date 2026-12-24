@@ -36,6 +36,9 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 播放控制此刻会被拦下时,屏上这首是哪个播放器的(bundle id,认不出是空串);不拦下是 nil。判据见
     /// `MusicPlaybackController.controlsWithheld`,每拍轮询收尾时刷新。
     @Published public private(set) var playbackControlsWithheldBundleID: String?
+    /// 在放的播放器此刻把上一首 / 下一首 / 跳转里的哪几条标成了不可用(只看内置播放器表以外的 App 和网页,已过防抖,见
+    /// `PlayerCommandAvailability`、`PlayerCommandGate`)。这几条不发,各展示面画灰、进度条不能拖。
+    @Published public private(set) var blockedCommands: Set<PlayerCommand> = []
     @Published public private(set) var currentLine: SyncedLyricLine?
     @Published public private(set) var nextLineText: String?
     /// 下一行摆在哪一边(见 SyncedLyricLine.side)——**独立于 currentLine?.side**,不能假定
@@ -448,15 +451,16 @@ public final class LocalPlaybackSource: ObservableObject {
         return id.isEmpty ? nil : id
     }
 
-    /// 这一刻能不能拖进度:在播的播放器吃外部的跳转指令(`PlaybackPlayer.ignoresSeekCommand`),而且放的不是广告(广告跳不了)。
+    /// 这一刻能不能拖进度:在播的播放器吃外部的跳转指令(`PlaybackPlayer.ignoresSeekCommand`),放的不是广告(广告跳不了),
+    /// 播放器也没把跳转标成不可用(`blocked`,见 `blockedCommands`)。
     /// 不能拖的,各处进度条只显示不能拖、点歌词不跳,`seek(toMs:)` 什么都不做 —— 发出去它没反应,我们这边先挪过去、
     /// 下一拍又被它的真实位置拉回来。纯函数。
-    public nonisolated static func acceptsSeek(bundleID: String?, adBreak: Bool = false) -> Bool {
-        !adBreak && PlaybackPlayer.builtin(forBundleID: bundleID)?.ignoresSeekCommand != true
+    public nonisolated static func acceptsSeek(bundleID: String?, adBreak: Bool = false, blocked: Set<PlayerCommand> = []) -> Bool {
+        !adBreak && !blocked.contains(.seek) && PlaybackPlayer.builtin(forBundleID: bundleID)?.ignoresSeekCommand != true
     }
 
     public var acceptsSeek: Bool {
-        Self.acceptsSeek(bundleID: lastSnapshot?.bundleIdentifier, adBreak: isCurrentTrackAdBreak)
+        Self.acceptsSeek(bundleID: lastSnapshot?.bundleIdentifier, adBreak: isCurrentTrackAdBreak, blocked: blockedCommands)
     }
 
     /// 当前这首 Kaset 自己报的封面地址;在放的不是 Kaset、或还没读到这首的为 nil。
@@ -4838,6 +4842,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 一轮 poll 收尾:放开单飞,期间有人要过就立刻补跑。
     private func finishPoll() {
         refreshPlaybackControlsWithheld()
+        refreshBlockedCommands()
         refreshSpokenAudio()
         refreshPlayerSubtitles()
         syncKasetWebWatch()
@@ -4931,6 +4936,70 @@ public final class LocalPlaybackSource: ObservableObject {
         let withheld = (playbackControlsWithheldOverride ?? MusicPlaybackController.controlsWithheld()) ? (lastResolvedBundleID ?? "") : nil
         if withheld != playbackControlsWithheldBundleID { playbackControlsWithheldBundleID = withheld }
     }
+
+    private nonisolated static let commandQueue = DispatchQueue(label: "lyrimuse.playback.commands", qos: .utility)
+    private var commandGate = PlayerCommandGate()
+    /// 正在后台读指令标记,读完才读下一次。
+    private var commandReadInFlight = false
+    private var blockedCommandsOverride: Set<PlayerCommand>?
+
+    /// 每拍轮询收尾看一次播放器把哪几条指令标成了不可用,变了才发布。读在后台队列上,不占轮询那条;在放的不归它管
+    /// (内置播放器、内置网页平台、模拟播放、没有曲目)就清空、不读。
+    private func refreshBlockedCommands() {
+        if let blockedCommandsOverride {
+            publishBlockedCommands(blockedCommandsOverride)
+            return
+        }
+        guard !title.isEmpty, !PlaybackSimulation.isActive, let bundleID = lastResolvedBundleID,
+              PlayerCommandAvailability.applies(
+                toBundleID: bundleID, webPlatformID: BrowserPositionProbe.shared.playingPlatformID(forBundleID: bundleID)) else {
+            commandGate = PlayerCommandGate()
+            publishBlockedCommands([])
+            return
+        }
+        let track = lastKey
+        commandGate.follow(player: bundleID, track: track, now: Date())
+        publishBlockedCommands(commandGate.blocked)
+        guard !commandReadInFlight else { return }
+        commandReadInFlight = true
+        let reportedTitle = shownRawTags?.title ?? EnrichCacheKeys.cleanTag(title)
+        Task {
+            let reading = await Self.runOffPool(Self.commandQueue) {
+                NowPlayingClientsProbe.commandSessions(forBundleID: bundleID)
+                    .flatMap { PlayerCommandAvailability.blocked(in: $0, title: reportedTitle) }
+            }
+            self.finishCommandRead(reading, player: bundleID, track: track)
+        }
+    }
+
+    /// 读回来时已经换了播放器或换了歌,这份不用。等确认的不等下一拍轮询(暂停时 6 秒才一拍),满 `confirmAfter` 就再读一次。
+    private func finishCommandRead(_ reading: Set<PlayerCommand>?, player: String, track: String) {
+        commandReadInFlight = false
+        guard blockedCommandsOverride == nil, player == lastResolvedBundleID, track == lastKey else { return }
+        let wasConfirming = commandGate.isConfirming
+        commandGate.note(reading, now: Date())
+        publishBlockedCommands(commandGate.blocked)
+        guard commandGate.isConfirming, !wasConfirming else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(PlayerCommandGate.confirmAfter + 0.05))
+            self?.refreshBlockedCommands()
+        }
+    }
+
+    private func publishBlockedCommands(_ next: Set<PlayerCommand>) {
+        guard next != blockedCommands else { return }
+        blockedCommands = next
+        logger.notice("player commands unavailable: [\(next.map(\.name).sorted().joined(separator: ","), privacy: .public)] player=\(self.lastResolvedBundleID ?? "-", privacy: .public)")
+    }
+
+    /// 本机验证用(`debug/player-commands`):当作播放器把这几条标成了不可用,不看是哪个播放器、不等防抖;nil 交还给真实读数。
+    /// 当场刷新一次。这几条真发指令时同样不发。
+    public func setBlockedCommandsOverride(_ blocked: Set<PlayerCommand>?) {
+        blockedCommandsOverride = blocked
+        refreshBlockedCommands()
+    }
+
+    public var hasBlockedCommandsOverride: Bool { blockedCommandsOverride != nil }
 
     private var playbackControlsWithheldOverride: Bool?
 
@@ -6178,7 +6247,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 暂停状态下也允许拖:此时 anchor 是 nil、pausedPositionMs 才是显示源,所以只更新它。
     public func seek(toMs targetMs: Int) {
         guard acceptsSeek else {
-            logger.notice("seek ignored: \(self.isCurrentTrackAdBreak ? "an ad is playing" : "the current player does not accept seek commands", privacy: .public)")
+            logger.notice("seek ignored: \(self.isCurrentTrackAdBreak ? "an ad is playing" : self.blockedCommands.contains(.seek) ? "the player marks seeking as unavailable" : "the current player does not accept seek commands", privacy: .public)")
             return
         }
         let clampedMs = max(0, min(targetMs, currentDurationMs ?? targetMs))

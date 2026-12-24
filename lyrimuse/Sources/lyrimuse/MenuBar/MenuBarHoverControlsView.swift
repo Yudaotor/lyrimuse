@@ -37,6 +37,7 @@ final class MenuBarHoverControlsView: NSView {
     /// 中间那个键画 ⏸ 还是 ▶。
     private var isPlaying = false
     private var isWithheld = false
+    private var blocked: Set<PlayerCommand> = []
     /// 指针正压在哪个键上(画一层浅底当准星)。
     private var hoveredControl: MenuBarTransportControl?
     /// 三个键落在哪一块里。nil = 整个按钮(没开「歌词旁的图标」时就是这样)。
@@ -109,6 +110,23 @@ final class MenuBarHoverControlsView: NSView {
         guard on != isWithheld else { return }
         isWithheld = on
         if engaged { needsDisplay = true }
+    }
+
+    /// 播放器自己标成不可用的那几条(见 `PlaybackCoordinator.blockedCommands`):对应的字形画淡。
+    func setBlocked(_ commands: Set<PlayerCommand>) {
+        guard commands != blocked else { return }
+        blocked = commands
+        if engaged { needsDisplay = true }
+    }
+
+    /// 这个键此刻画不画淡。
+    private func isDimmed(_ control: MenuBarTransportControl) -> Bool {
+        if isWithheld { return true }
+        switch control {
+        case .previous: return blocked.contains(.previous)
+        case .playPause: return false
+        case .next: return blocked.contains(.next)
+        }
     }
 
     func setHighlighted(_ on: Bool) {
@@ -212,7 +230,7 @@ final class MenuBarHoverControlsView: NSView {
                 guard let hit = rects[control],
                       let glyph = Self.glyph(for: control, playing: isPlaying) else { continue }
                 glyph.image.draw(in: glyph.box(centeredIn: hit), from: .zero, operation: .sourceOver,
-                                 fraction: isWithheld ? PlaybackCoordinator.withheldControlOpacity : 1)
+                                 fraction: isDimmed(control) ? PlaybackCoordinator.withheldControlOpacity : 1)
                 tint.set()
                 glyph.box(centeredIn: hit).fill(using: .sourceAtop)
             }

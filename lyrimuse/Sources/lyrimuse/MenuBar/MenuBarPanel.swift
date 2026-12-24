@@ -21,7 +21,7 @@ private let panelLogger = Logger(subsystem: LyrimuseIdentity.logSubsystem, categ
 /// 三个悬浮层开关和触控栏开关转发进来只为触发 body 重估 —— LyricsSurface.isEnabled /
 /// PanelQuickTarget.isEnabled 自己读 AppSettings.shared 的存储值(body 重估发生在落库后,读到的是新值)。
 @MainActor
-private final class PanelPlayback: ObservableObject {
+private final class PanelPlayback: ObservableObject, PlayerCommandDimming {
     // ---- 来自 PlaybackCoordinator ----
     @Published private(set) var title = ""
     @Published private(set) var displayTitle = ""
@@ -31,6 +31,8 @@ private final class PanelPlayback: ObservableObject {
     @Published private(set) var isPlayingNow = false
     /// 播放控制被拦下时的说明,没拦下是 nil(见 `PlaybackCoordinator.playbackControlsWithheldReason`)。
     @Published private(set) var controlsWithheldReason: String?
+    /// 播放器自己标成不可用的指令,对应的键画灰(见 `PlaybackCoordinator.blockedCommands`)。进度条能不能拖也随它重算。
+    @Published private(set) var blockedCommands: Set<PlayerCommand> = []
     /// 播放键图标用的乐观状态(点了当场翻,见 PlaybackCoordinator.userTogglePlayPause)。isPlayingNow 要等
     /// 0.5~1 秒回读才翻,容易被当成没点上而连点,媒体层假暂停那几秒还会闪成 ▶。
     @Published private(set) var isPlayingSmoothed = false
@@ -117,6 +119,7 @@ private final class PanelPlayback: ObservableObject {
             p.$displayAlbum.removeDuplicates().sink { [weak self] in self?.displayAlbum = $0 },
             p.$isPlayingNow.removeDuplicates().sink { [weak self] in self?.isPlayingNow = $0 },
             p.$playbackControlsWithheldReason.removeDuplicates().sink { [weak self] in self?.controlsWithheldReason = $0 },
+            p.$blockedCommands.removeDuplicates().sink { [weak self] in self?.blockedCommands = $0 },
             // 面板只读 compactLine、不读 currentLine:两者每句各变一次、不同步,订后者等于每句多重绘一次整个面板。
             p.$isPlayingSmoothed.removeDuplicates().sink { [weak self] in self?.isPlayingSmoothed = $0 },
             // 面板里那一行歌词跟状态栏项是同一个展示面(菜单栏),吃同一颗「卡拉OK效果」
@@ -1479,13 +1482,13 @@ private struct MenuBarPanelView: View {
     /// 大号那一格的三个走带键;停播卡(`PanelIdleNowPlaying`)用同一排。
     private var compactTransportRow: some View {
         HStack(spacing: 0) {
-            controlButton("backward.fill", size: 12) {
+            controlButton("backward.fill", size: 12, command: .previous) {
                 MenuBarStatusItem.withMusicPermission { MusicPlaybackController.previousTrack() }
             }
             Spacer(minLength: 0)
             controlButton(playback.isPlayingSmoothed ? "pause.fill" : "play.fill", size: 16, action: playPauseOrResume)
             Spacer(minLength: 0)
-            controlButton("forward.fill", size: 12) {
+            controlButton("forward.fill", size: 12, command: .next) {
                 MenuBarStatusItem.withMusicPermission { MusicPlaybackController.nextTrack() }
             }
         }
@@ -1552,11 +1555,11 @@ private struct MenuBarPanelView: View {
             Spacer(minLength: 0)
             HStack(spacing: 28) {
                 // 三个键跟状态栏悬停三键同一道「点了才校验权限」(没授权时响一声,不是静默失败)。
-                controlButton("backward.fill", size: 13) {
+                controlButton("backward.fill", size: 13, command: .previous) {
                     MenuBarStatusItem.withMusicPermission { MusicPlaybackController.previousTrack() }
                 }
                 controlButton(playback.isPlayingSmoothed ? "pause.fill" : "play.fill", size: 18, action: playPauseOrResume)
-                controlButton("forward.fill", size: 13) {
+                controlButton("forward.fill", size: 13, command: .next) {
                     MenuBarStatusItem.withMusicPermission { MusicPlaybackController.nextTrack() }
                 }
             }
@@ -1838,16 +1841,17 @@ private struct MenuBarPanelView: View {
         }
     }
 
-    private func controlButton(_ symbol: String, size: CGFloat,
+    /// `command`:这颗键发的是哪条指令,播放器把它标成不可用时画灰;播放 / 暂停不传。
+    private func controlButton(_ symbol: String, size: CGFloat, command: PlayerCommand? = nil,
                                action: @escaping () -> Void) -> some View {
         // cornerRadius 13 = 26pt 高的胶囊,视觉上就是个圆钮;命中区 30×26,
         // 不改尺寸(改了会把卡片撑高)。
         ChipButton(cornerRadius: 13, action: action) {
-            // 被拦下时把透明度给颜色本身,别写成整个视图 `.opacity`:面板内容在玻璃里按加深混合画,视图透明度只把字形
+            // 被拦下、不可用时把透明度给颜色本身,别写成整个视图 `.opacity`:面板内容在玻璃里按加深混合画,视图透明度只把字形
             // 压浅一个固定量,灰底上几乎还是黑的,看不出画灰(见 06 章决策 115)。
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(playback.controlsWithheldReason == nil
+                .foregroundStyle(playback.controlsWithheldReason == nil && playback.commandOpacity(command) == 1
                                  ? AnyShapeStyle(.primary)
                                  : AnyShapeStyle(Color.primary.opacity(PlaybackCoordinator.withheldControlOpacity)))
                 .frame(width: 30, height: 26)

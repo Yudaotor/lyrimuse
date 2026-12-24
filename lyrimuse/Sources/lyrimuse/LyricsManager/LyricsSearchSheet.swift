@@ -2781,6 +2781,9 @@ private final class LyricsSearchNowPlaying: ObservableObject {
     @Published private(set) var displayText: String?
     /// 屏上换成了播放器自家那份时是哪份,显示主歌词时 nil。
     @Published private(set) var playerLyrics: PlayerLyricsShown?
+    /// 播放器标成不可用的指令。变了就重算预览里能不能点句子跳转(`acceptsSeek` 自己不发布)。
+    @Published private(set) var blockedCommands: Set<PlayerCommand> = []
+    private var commandsSub: AnyCancellable?
     private var sub: AnyCancellable?
     private var playerLyricsSub: AnyCancellable?
     private var displaySub: AnyCancellable?
@@ -2802,6 +2805,7 @@ private final class LyricsSearchNowPlaying: ObservableObject {
             }
             .removeDuplicates()
             .sink { [weak self] in self?.displayText = $0 }
+        commandsSub = p.$blockedCommands.removeDuplicates().sink { [weak self] in self?.blockedCommands = $0 }
         playerLyricsSub = LocalPlaybackSource.shared.$currentPlayerLyricsShown
             .removeDuplicates()
             .sink { [weak self] in self?.playerLyrics = $0 }

@@ -741,7 +741,7 @@ func runPlayerIdentityTests() {
                 (try? String(contentsOf: sourcesRoot.appendingPathComponent(path), encoding: .utf8)) ?? ""
             }
             let source = src("LyrimuseCore/Local/LocalPlaybackSource.swift")
-            expectEqual(source.contains("Self.acceptsSeek(bundleID: lastSnapshot?.bundleIdentifier, adBreak: isCurrentTrackAdBreak)"), true,
+            expectEqual(source.contains("Self.acceptsSeek(bundleID: lastSnapshot?.bundleIdentifier, adBreak: isCurrentTrackAdBreak, blocked: blockedCommands)"), true,
                         "拖进度(契约): 实例属性带上这一刻是不是广告")
             expectEqual(source.contains("        noteSeekSent(target: seconds, previous: trackPosSeconds, route: route, at: now)\n"), true,
                         "跳转核对(契约): 发出去之后记日志、排一次核对")

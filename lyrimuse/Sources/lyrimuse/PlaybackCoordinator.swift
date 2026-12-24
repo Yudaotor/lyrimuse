@@ -66,6 +66,9 @@ final class PlaybackCoordinator: ObservableObject {
     /// 播放控制此刻被拦下时悬停要说的那句,没拦下是 nil(见 `LocalPlaybackSource.playbackControlsWithheldBundleID`)。
     /// 各展示面据此把上一首 / 播放暂停 / 下一首画灰(`withheldControlOpacity`)。
     @Published private(set) var playbackControlsWithheldReason: String?
+    /// 播放器自己标成不可用的上一首 / 下一首 / 跳转(见 `LocalPlaybackSource.blockedCommands`)。对应的键画灰,进度条、点歌词跳转
+    /// 经 `acceptsSeek` 一起关掉。
+    @Published private(set) var blockedCommands: Set<PlayerCommand> = []
     /// 播放控制被拦下时那几颗键的不透明度。
     static let withheldControlOpacity: Double = 0.35
     // isPlayingNow 的"缓收版":开始播放立刻为 true,停止播放要**静默满宽限期**才变 false。
@@ -1345,6 +1348,7 @@ final class PlaybackCoordinator: ObservableObject {
             s.$playbackControlsWithheldBundleID.removeDuplicates()
                 .map { $0.map(PlaybackCoordinator.withheldControlsReason(bundleID:)) }
                 .assign(to: \.playbackControlsWithheldReason, on: self),
+            s.$blockedCommands.removeDuplicates().assign(to: \.blockedCommands, on: self),
             s.$currentLine.sink { [weak self] line in
                 logger.debug("coordinator currentLine updated: hasLine=\(line != nil) hasWords=\(line?.words != nil) hasMainText=\(line?.mainText != nil)")
                 self?.currentLine = line

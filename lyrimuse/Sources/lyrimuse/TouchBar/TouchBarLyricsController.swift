@@ -196,7 +196,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
     /// 展开态那三项,建一次留着(触控栏重新展开时会再问代理要)。
     private var items: [NSTouchBarItem.Identifier: NSTouchBarItem] = [:]
     private var playPauseImageName: NSImage.Name?
-    private var transportEnabled = true
+    private var transportEnabled = [true, true, true]
     /// 正在显示的那一档从哪一刻起显示。
     private var displayStart = TouchBarDisplayStart()
 
@@ -790,6 +790,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             Publishers.MergeMany(TouchBarLyricsCell.playbackChanges(p)).sink { [weak self] in self?.scheduleRefresh() },
             p.$playbackControlsWithheldReason.map { $0 != nil }.removeDuplicates()
                 .sink { [weak self] _ in self?.scheduleRefresh() },
+            p.$blockedCommands.removeDuplicates().sink { [weak self] _ in self?.scheduleRefresh() },
             Publishers.CombineLatest(LocalPlaybackSource.shared.$artworkAverageHex, p.$highResAverageHex)
                 .map { system, highRes in TouchBarLyricsCell.coverAccent(hex: highRes ?? system) }
                 .removeDuplicates()
@@ -840,7 +841,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         let secondary = TouchBarLyricsCell.secondary(p, setting: settings.touchBarSecondaryLine,
                                                      fallback: settings.touchBarSecondaryFallback)
         updatePlayPause(playing: p.isPlayingNow)
-        updateTransportEnabled(p.playbackControlsWithheldReason == nil)
+        updateTransportEnabled(p.playbackControlsWithheldReason == nil, blocked: p.blockedCommands)
         setRowLayout(twoRows: secondary.showsSecondaryRow,
                      readingOnTop: secondary.readingSitsAboveMain(settings.perWordReadingPosition))
         let content = TouchBarLyricsCell.content(p, secondary: secondary)
@@ -892,11 +893,13 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         secondaryView.apply(spec: row, nowMs: nowMs)
     }
 
-    /// 播放控制此刻会被拦下时,三键那三段设成不可用(触控栏没有悬停,说明不了原因;设置键照常)。
-    private func updateTransportEnabled(_ enabled: Bool) {
-        guard enabled != transportEnabled else { return }
-        transportEnabled = enabled
-        for segment in 0..<3 { controls.setEnabled(enabled, forSegment: segment) }
+    /// 播放控制此刻会被拦下时,三键那三段设成不可用(触控栏没有悬停,说明不了原因;设置键照常);播放器自己标成不可用的
+    /// 上一首 / 下一首单独那一段不可用。
+    private func updateTransportEnabled(_ enabled: Bool, blocked: Set<PlayerCommand>) {
+        let next = [enabled && !blocked.contains(.previous), enabled, enabled && !blocked.contains(.next)]
+        guard next != transportEnabled else { return }
+        transportEnabled = next
+        for (segment, on) in next.enumerated() { controls.setEnabled(on, forSegment: segment) }
     }
 
     private func updatePlayPause(playing: Bool) {

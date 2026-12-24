@@ -17,7 +17,7 @@ import os
 /// seek/倍速变化时才重建锚点(稳定播放期间不赋值),它本身就是低频源,订阅无害。
 /// currentLyricsOffsetMs 仍由逐字填色的 TimelineView 闭包直读协调器,不入订阅。
 @MainActor
-final class NotchPlayback: ObservableObject {
+final class NotchPlayback: ObservableObject, PlayerCommandDimming {
     // ---- 来自 PlaybackCoordinator ----
     @Published private(set) var title = ""
     @Published private(set) var displayTitle = ""
@@ -34,6 +34,8 @@ final class NotchPlayback: ObservableObject {
     @Published private(set) var isPlayingNow = false
     /// 播放控制被拦下时的说明,没拦下是 nil(见 `PlaybackCoordinator.playbackControlsWithheldReason`)。
     @Published private(set) var controlsWithheldReason: String?
+    /// 播放器自己标成不可用的指令,对应的键画灰(见 `PlaybackCoordinator.blockedCommands`)。进度条能不能拖也随它重算。
+    @Published private(set) var blockedCommands: Set<PlayerCommand> = []
     @Published private(set) var currentLine: SyncedLyricLine?
     /// 歌词行**主行**画哪一句(是合成值,不再直接等于 PlaybackCoordinator 的
     /// compactLine):
@@ -322,6 +324,7 @@ final class NotchPlayback: ObservableObject {
             p.$youtubeMusicAlbum.removeDuplicates().sink { [weak self] in self?.youtubeMusicAlbum = $0 },
             p.$isPlayingNow.removeDuplicates().sink { [weak self] in self?.isPlayingNow = $0 },
             p.$playbackControlsWithheldReason.removeDuplicates().sink { [weak self] in self?.controlsWithheldReason = $0 },
+            p.$blockedCommands.removeDuplicates().sink { [weak self] in self?.blockedCommands = $0 },
             // 当前句、要显示的那一句、下一句都取灵动岛自己那一份(按这一面的宽度断句,见
             // LocalPlaybackSource.notchLyrics),别混用逐行的 currentLine / compactLine / nextLine*。
             p.$notchLyrics.map(\.line).gated(by: live, assign: \.currentLine, on: self),

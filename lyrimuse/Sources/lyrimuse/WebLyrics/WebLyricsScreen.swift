@@ -673,13 +673,15 @@ final class WebLyricsScreenRenderer {
             toMs: max(0, playback.allLines[index].timeMs - PlaybackCoordinator.shared.currentLyricsOffsetMs))
     }
 
-    /// 执行了返回 true。播放控制被拦下时上一首 / 播放 / 下一首不执行;随机、循环只在画出来时能点。
+    /// 执行了返回 true。播放控制被拦下时上一首 / 播放 / 下一首不执行,播放器标成不可用的那颗也不执行;随机、循环只在画出来时能点。
     private func perform(_ button: WebLyricsControlsLayout.Button) -> Bool {
         let mode = playback.playbackMode
         let options = playback.playbackModeOptions
         switch button {
         case .previous, .playPause, .next:
-            guard playback.controlsWithheldReason == nil else { return false }
+            guard playback.controlsWithheldReason == nil,
+                  !(button == .previous && playback.blockedCommands.contains(.previous)),
+                  !(button == .next && playback.blockedCommands.contains(.next)) else { return false }
             switch button {
             case .previous: MusicPlaybackController.previousTrack()
             case .next: MusicPlaybackController.nextTrack()
@@ -1045,6 +1047,8 @@ final class WebLyricsScreenRenderer {
                     repeatActive: playback.playbackMode == .repeatOne || playback.playbackMode == .repeatAll,
                     repeatOne: playback.playbackMode == .repeatOne,
                     withheld: playback.controlsWithheldReason != nil,
+                    previousOpacity: playback.commandOpacity(.previous),
+                    nextOpacity: playback.commandOpacity(.next),
                     activeFill: onArtwork ? NSColor.white.withAlphaComponent(0.22)
                         : resolved(.primary).withAlphaComponent(0.12),
                     reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion),
@@ -1788,6 +1792,9 @@ final class WebLyricsPlayerPane: CALayer {
         var repeatActive: Bool
         var repeatOne: Bool
         var withheld: Bool
+        /// 播放器把那条指令标成不可用时上一首 / 下一首各自再乘的一档(`PlayerCommandDimming.commandOpacity`)。
+        var previousOpacity: Double
+        var nextOpacity: Double
         /// 随机 / 循环点亮时那圈胶囊底的颜色。
         var activeFill: NSColor
         var reduceMotion: Bool
@@ -2166,9 +2173,9 @@ final class WebLyricsPlayerPane: CALayer {
         let mainOpacity: Float = c.withheld ? Float(PlaybackCoordinator.withheldControlOpacity) : 1
         let items: [(WebLyricsControlsLayout.Button, String, CGFloat, Float, Bool)] = [
             (.shuffle, "shuffle", layout.modeFontSize, c.shuffleActive ? 1 : 0.55, c.shuffleShown),
-            (.previous, "backward.fill", layout.skipFontSize, 0.72 * mainOpacity, true),
+            (.previous, "backward.fill", layout.skipFontSize, 0.72 * mainOpacity * Float(c.previousOpacity), true),
             (.playPause, next.isPlaying ? "pause.fill" : "play.fill", layout.playFontSize, 0.85 * mainOpacity, true),
-            (.next, "forward.fill", layout.skipFontSize, 0.72 * mainOpacity, true),
+            (.next, "forward.fill", layout.skipFontSize, 0.72 * mainOpacity * Float(c.nextOpacity), true),
             (.repeatMode, c.repeatOne ? "repeat.1" : "repeat", layout.modeFontSize, c.repeatActive ? 1 : 0.55, c.repeatShown),
         ]
         for (button, name, size, opacity, shown) in items {

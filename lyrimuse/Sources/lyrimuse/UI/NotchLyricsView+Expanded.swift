@@ -70,7 +70,7 @@ extension NotchLyricsView {
                         Spacer(minLength: 8)
                     }
                     HStack(spacing: 34) {
-                        controlButton("backward.fill", glyphSize: 11.5, hitSize: 22, hintKey: "transport.previous") {
+                        controlButton("backward.fill", glyphSize: 11.5, hitSize: 22, hintKey: "transport.previous", command: .previous) {
                             MusicPlaybackController.previousTrack()
                         }
                         controlButton(playback.isPlayingNow ? "pause.fill" : "play.fill",
@@ -78,7 +78,7 @@ extension NotchLyricsView {
                             // 乐观回声版:歌词窗封面缩放/图标点击即动(见 userTogglePlayPause)。
                             PlaybackCoordinator.shared.userTogglePlayPause()
                         }
-                        controlButton("forward.fill", glyphSize: 11.5, hitSize: 22, hintKey: "transport.next") {
+                        controlButton("forward.fill", glyphSize: 11.5, hitSize: 22, hintKey: "transport.next", command: .next) {
                             MusicPlaybackController.nextTrack()
                         }
                     }
@@ -385,7 +385,7 @@ extension NotchLyricsView {
             quickActionButton(action.symbolName, label: L10n.t("关闭灵动岛歌词")) { controller.closeFromQuickAction() }
         // 播放控制被拦下时跟下面那排一样画灰、悬停说原因(`controlsWithheldReason`)。
         case .previous:
-            quickActionButton(action.symbolName, label: L10n.t("上一首"), withheldReason: playback.controlsWithheldReason) {
+            quickActionButton(action.symbolName, label: L10n.t("上一首"), command: .previous, withheldReason: playback.controlsWithheldReason) {
                 transport { MusicPlaybackController.previousTrack() }
             }
         case .playPause:
@@ -394,7 +394,7 @@ extension NotchLyricsView {
                 transport { PlaybackCoordinator.shared.userTogglePlayPause() }
             }
         case .next:
-            quickActionButton(action.symbolName, label: L10n.t("下一首"), withheldReason: playback.controlsWithheldReason) {
+            quickActionButton(action.symbolName, label: L10n.t("下一首"), command: .next, withheldReason: playback.controlsWithheldReason) {
                 transport { MusicPlaybackController.nextTrack() }
             }
         case .shuffle:
@@ -621,13 +621,13 @@ extension NotchLyricsView {
     /// `key` 是气泡认这颗键用的名字,字形会随状态换的键(喜欢:心 / 实心)要给一个固定的,不然点完气泡对不上它。
     /// `lit`:点亮样式(字形全亮 + 淡底),同随机 / 循环键。
     /// `withheldReason` 不为 nil(播放控制被拦下,只给上一首 / 播放暂停 / 下一首传):字形压到 `withheldControlOpacity`,
-    /// 悬停说的是这句原因、不是 `label`,同下面那排的 `controlButton`。
+    /// 悬停说的是这句原因、不是 `label`,同下面那排的 `controlButton`。`command`:播放器把这条指令标成不可用时压到同一档,悬停照旧说 `label`。
     private func quickActionButton(_ systemName: String, key: String? = nil, label: String, dimmed: Bool = false,
-                                   lit: Bool = false, withheldReason: String? = nil,
+                                   lit: Bool = false, command: PlayerCommand? = nil, withheldReason: String? = nil,
                                    action: @escaping () -> Void) -> some View {
         let hintKey = key ?? systemName
         let hint = withheldReason ?? label
-        let opacity = withheldReason != nil ? PlaybackCoordinator.withheldControlOpacity : (lit ? 1 : (dimmed ? 0.4 : 0.75))
+        let opacity = withheldReason != nil ? PlaybackCoordinator.withheldControlOpacity : (lit ? 1 : (dimmed ? 0.4 : 0.75)) * playback.commandOpacity(command)
         // 长按到点进了就地编辑后松手,不再补放这颗键的动作。
         return NotchIconButton(systemName: systemName, glyphSize: 11, hitSize: NotchExpandedMetrics.trackInfoActionsHeight,
                                tint: accentOrWhite, glyphOpacity: opacity,
@@ -717,14 +717,15 @@ extension NotchLyricsView {
     /// 不给就沿用 primary 的两档旧尺寸(耳朵那一个)。
     /// `hintKey` 不为 nil 时,播放控制被拦下那段时间悬停弹一句说明(同快捷操作那排的自绘气泡,外面那层要挂
     /// `QuickActionTooltipOverlay`)。耳朵上那排太窄、放不下气泡,不传。
+    /// `command`:这颗键发的是哪条指令,播放器把它标成不可用时画灰;播放 / 暂停不传。
     func controlButton(_ systemName: String, primary: Bool = false,
-                               glyphSize: CGFloat? = nil, hitSize: CGFloat? = nil, hintKey: String? = nil,
+                               glyphSize: CGFloat? = nil, hitSize: CGFloat? = nil, hintKey: String? = nil, command: PlayerCommand? = nil,
                                action: @escaping () -> Void) -> some View {
         let glyph = glyphSize ?? (primary ? 11 : 9.5)
         let hit = hitSize ?? (primary ? 18 : 15)
         let withheldReason = playback.controlsWithheldReason
         return NotchIconButton(systemName: systemName, glyphSize: glyph, hitSize: hit,
-                               tint: accentOrWhite, glyphOpacity: withheldReason == nil ? 1 : PlaybackCoordinator.withheldControlOpacity) {
+                               tint: accentOrWhite, glyphOpacity: withheldReason == nil ? playback.commandOpacity(command) : PlaybackCoordinator.withheldControlOpacity) {
             Task {
                 guard await MusicAutomationPermission.checkForCurrentPlayerSafely(askIfNeeded: true) else {
                     NSSound.beep()

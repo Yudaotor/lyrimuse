@@ -52,6 +52,16 @@
 // `spatialized`。只有 Apple 自己的播放器写这个字段;它跟的是这一刻实际在放的那一版,流媒体开播先报有损、二三十秒后才升档。
 // 输出 `{"title":…,"format":{…}}`,当前这首没有格式时没有 `format`,那个 App 没在系统里注册时是 `null`。见 05 章决策 199。
 //
+// ## 登记的指令可不可用(`LYRIMUSE_NOWPLAYING_COMMANDS=1`,必须同时给 bundle id)
+//
+//   MRMediaRemoteGetSupportedCommandsForClient(client, NULL, queue, ^(CFArrayRef<MRCommandInfo *>))
+//   MRMediaRemoteCommandInfoGetCommand(info) / MRMediaRemoteCommandInfoGetEnabled(info)
+//
+// 第一个是**四个参数**,中间那个传空(函数序言跟 `MRMediaRemoteGetPlaybackStateForClient` 一样:x0~x3)。输出一个 JSON 数组,
+// 这个 bundle id 的每份会话各一条:`{"processIdentifier":…,"title":…,"commands":{"4":true,"5":false,"24":true}}`。`commands` 只写
+// 登记了的下一首(4)、上一首(5)、跳转(24),值是此刻可不可用;没按时回话时没有 `commands`。App 只用在内置播放器表以外,
+// 见 02 章决策 395。
+//
 // ## 常驻盯一个 App 内嵌网页的会话(`LYRIMUSE_NOWPLAYING_WATCH=<bundle id>`)
 //
 // 不退出,每一轮先在客户端列表里按 bundle id 找到那个 App 自己那份、取它的进程号,再问负责进程是它的那份 WebKit 媒体
@@ -87,6 +97,9 @@ typedef CFStringRef (*ItemGetIdentifierFn)(void *);
 typedef void (*SendCommandToAppFn)(uint32_t, CFDictionaryRef, void *, CFStringRef, uint32_t, dispatch_queue_t,
                                    void (^)(uint32_t, CFArrayRef));
 typedef void *(*GetLocalOriginFn)(void);
+typedef void (*GetCommandsForClientFn)(void *, void *, dispatch_queue_t, void (^)(CFArrayRef));
+typedef uint32_t (*CommandInfoGetCommandFn)(void *);
+typedef Boolean (*CommandInfoGetEnabledFn)(void *);
 
 /// 第三个参数是"要不要连封面数据一起给"的开关(实测:0 只给 ArtworkIdentifier / MIMEType /
 /// 原图尺寸,≥1 才附 `ArtworkData`)。⚠️ 带上封面这一趟明显更贵(一份 JPEG 走 base64 过 JSON),
@@ -107,6 +120,11 @@ static const useconds_t kWatchIdleIntervalUs = 500000;
 static NSString *const kWebMediaBundleID = @"com.apple.WebKit.GPU";
 static const long kIncludeArtwork = 1;
 static const long kNoArtwork = 0;
+/// commands 模式里取指令、取歌名各等多久。同一个 bundle id 常见只有一两份会话,留在调用方 2 秒的整体超时以内。
+static const int64_t kCommandsWaitMs = 400;
+/// commands 模式只报这两条和跳转:下一首、上一首(kMRMediaRemoteCommandNextTrack / PreviousTrack)。
+static const uint32_t kNextTrackCommand = 4;
+static const uint32_t kPreviousTrackCommand = 5;
 /// MediaRemote 的「跳到某一位置」命令号(kMRMediaRemoteCommandSeekToPlaybackPosition)。
 static const uint32_t kSeekToPlaybackPositionCommand = 24;
 
@@ -454,6 +472,49 @@ static NSDictionary *sendSeek(void *h, NSString *bundleID, double seconds) {
     return @{@"sent": @YES, @"answered": @YES, @"error": @(error)};
 }
 
+/// 一份会话登记的指令里我们关心的三条 → 此刻可不可用。没登记的不写;同一条登记了几次,有一次可用就算可用。
+static NSDictionary *commandFlags(NSArray *infos, CommandInfoGetCommandFn getCommand, CommandInfoGetEnabledFn getEnabled) {
+    NSMutableDictionary *out = [NSMutableDictionary dictionary];
+    for (id info in infos) {
+        uint32_t command = getCommand((__bridge void *)info);
+        if (command != kNextTrackCommand && command != kPreviousTrackCommand && command != kSeekToPlaybackPositionCommand) continue;
+        NSString *key = [NSString stringWithFormat:@"%u", command];
+        // 必须是 JSON 布尔值,理由同 `normalize` 的 playing。
+        if (getEnabled((__bridge void *)info)) {
+            out[key] = @YES;
+        } else if (!out[key]) {
+            out[key] = @NO;
+        }
+    }
+    return out;
+}
+
+/// commands 模式里一份会话的那一条(见头注)。指令没按时回话就不写 `commands`,歌名没按时回话就不写 `title`。
+static NSDictionary *commandSession(id client, GetCommandsForClientFn getCommands, GetInfoForClientFn getInfo,
+                                    CommandInfoGetCommandFn getCommand, CommandInfoGetEnabledFn getEnabled) {
+    dispatch_queue_t queue = dispatch_get_global_queue(0, 0);
+    dispatch_semaphore_t commandsDone = dispatch_semaphore_create(0);
+    dispatch_semaphore_t infoDone = dispatch_semaphore_create(0);
+    __block NSDictionary *flags = nil;
+    __block NSString *title = nil;
+    getCommands((__bridge void *)client, NULL, queue, ^(CFArrayRef raw) {
+        flags = commandFlags((__bridge NSArray *)raw, getCommand, getEnabled);
+        dispatch_semaphore_signal(commandsDone);
+    });
+    getInfo((__bridge void *)client, NULL, kNoArtwork, queue, ^(CFDictionaryRef raw) {
+        id value = ((__bridge NSDictionary *)raw)[K("Title")];
+        if ([value isKindOfClass:NSString.class]) title = [value copy];
+        dispatch_semaphore_signal(infoDone);
+    });
+    dispatch_time_t deadline = dispatch_time(DISPATCH_TIME_NOW, kCommandsWaitMs * NSEC_PER_MSEC);
+    NSMutableDictionary *out = [NSMutableDictionary dictionary];
+    if (dispatch_semaphore_wait(infoDone, deadline) == 0 && title) out[@"title"] = title;
+    if (dispatch_semaphore_wait(commandsDone, deadline) == 0 && flags) out[@"commands"] = flags;
+    int pid = clientPID(client);
+    if (pid > 0) out[@"processIdentifier"] = @(pid);
+    return out;
+}
+
 void nowplaying_clients(void *my_perl, void *cv) {
     @autoreleasepool {
         const char *want = getenv("LYRIMUSE_NOWPLAYING_BUNDLE");
@@ -467,6 +528,8 @@ void nowplaying_clients(void *my_perl, void *cv) {
         const char *seekEnv = getenv("LYRIMUSE_NOWPLAYING_SEEK");
         const char *formatEnv = getenv("LYRIMUSE_NOWPLAYING_FORMAT");
         const BOOL formatMode = formatEnv && formatEnv[0] == '1';
+        const char *commandsEnv = getenv("LYRIMUSE_NOWPLAYING_COMMANDS");
+        const BOOL commandsMode = commandsEnv && commandsEnv[0] == '1';
         void *h = dlopen("/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote", RTLD_NOW);
         if (!h) { emit(nil); return; }
         if (seekEnv && seekEnv[0]) {
@@ -477,6 +540,10 @@ void nowplaying_clients(void *my_perl, void *cv) {
         GetInfoForClientFn getInfo = (GetInfoForClientFn)dlsym(h, "MRMediaRemoteGetNowPlayingInfoForClient");
         GetPlaybackStateForClientFn getState = (GetPlaybackStateForClientFn)dlsym(h, "MRMediaRemoteGetPlaybackStateForClient");
         if (!getClients || !getInfo) { emit(nil); return; }
+        GetCommandsForClientFn getCommands = (GetCommandsForClientFn)dlsym(h, "MRMediaRemoteGetSupportedCommandsForClient");
+        CommandInfoGetCommandFn getCommand = (CommandInfoGetCommandFn)dlsym(h, "MRMediaRemoteCommandInfoGetCommand");
+        CommandInfoGetEnabledFn getEnabled = (CommandInfoGetEnabledFn)dlsym(h, "MRMediaRemoteCommandInfoGetEnabled");
+        if (commandsMode && (!want || !getCommands || !getCommand || !getEnabled)) { emit(nil); return; }
         if (watchEnv && watchEnv[0]) {
             watchWebSession(getClients, getInfo, getState, [NSString stringWithUTF8String:watchEnv]);
             return;
@@ -498,6 +565,10 @@ void nowplaying_clients(void *my_perl, void *cv) {
             id bidObj = ((id (*)(id, SEL))objc_msgSend)(c, sel_getUid("bundleIdentifier"));
             NSString *bid = [bidObj isKindOfClass:NSString.class] ? bidObj : nil;
             if (want && (!bid || strcmp(bid.UTF8String, want) != 0)) continue;
+            if (commandsMode) {
+                [all addObject:commandSession(c, getCommands, getInfo, getCommand, getEnabled)];
+                continue;
+            }
             if (want && formatMode) {
                 emit(currentAudioFormat(h, c));
                 return;
@@ -511,6 +582,6 @@ void nowplaying_clients(void *my_perl, void *cv) {
                                               dispatch_time(DISPATCH_TIME_NOW, kStateWaitMs * NSEC_PER_MSEC), NULL, &stateStalled);
             if (one) [all addObject:withProcess(one, c)];
         }
-        emit(want ? (all.firstObject ?: (id)nil) : all);
+        emit(want && !commandsMode ? (all.firstObject ?: (id)nil) : all);
     }
 }

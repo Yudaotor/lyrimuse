@@ -49,6 +49,12 @@ public enum MusicPlaybackController {
             completion?(nil)
             return
         }
+        guard !LocalPlaybackSource.shared.blockedCommands.contains(.next) else {
+            // 先调再交:写进 `completion?(…)` 的括号里,没传 completion 时整句不求值,提示音和日志都没有。
+            let route = withhold("next-track", reason: "the player marks it as unavailable")
+            completion?(route)
+            return
+        }
         dispatch(appleScript: #"tell application "Music" to next track"#,
                  spotifyScript: #"tell application "Spotify" to next track"#,
                  kasetScript: #"tell application "Kaset" to next track"#,
@@ -61,6 +67,12 @@ public enum MusicPlaybackController {
         guard !PlaybackSimulation.isActive else {
             logger.notice("simulation: previous-track not sent to the player")
             completion?(nil)
+            return
+        }
+        guard !LocalPlaybackSource.shared.blockedCommands.contains(.previous) else {
+            // 先调再交:写进 `completion?(…)` 的括号里,没传 completion 时整句不求值,提示音和日志都没有。
+            let route = withhold("previous-track", reason: "the player marks it as unavailable")
+            completion?(route)
             return
         }
         dispatch(appleScript: #"tell application "Music" to previous track"#,

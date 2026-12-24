@@ -12,7 +12,7 @@ import LyrimuseCore
 /// 要按锚点存在性分支,重锚低频);填色闭包里的 anchor/offset 仍直读协调器(TimelineView
 /// 按帧重跑,见 KaraokeWordText)。
 @MainActor
-final class WindowPlayback: ObservableObject {
+final class WindowPlayback: ObservableObject, PlayerCommandDimming {
     // ---- 来自 PlaybackCoordinator ----
     @Published private(set) var title = ""
     @Published private(set) var displayTitle = ""
@@ -28,6 +28,8 @@ final class WindowPlayback: ObservableObject {
     var lyricsClockRunning: Bool { isPlayingNow && !(anchor?.isFrozen ?? false) }
     /// 播放控制被拦下时的说明,没拦下是 nil(见 `PlaybackCoordinator.playbackControlsWithheldReason`)。
     @Published private(set) var controlsWithheldReason: String?
+    /// 播放器自己标成不可用的指令,对应的键画灰(见 `PlaybackCoordinator.blockedCommands`)。进度条能不能拖也随它重算。
+    @Published private(set) var blockedCommands: Set<PlayerCommand> = []
     @Published private(set) var isPlayingSmoothed = false
     @Published private(set) var currentLineIndex: Int?
     /// 滚动锚(AM 式"滚动先于染色"):滚动看它,染色/加粗/虚化仍看
@@ -162,6 +164,7 @@ final class WindowPlayback: ObservableObject {
             p.$displayAlbum.removeDuplicates().sink { [weak self] in self?.displayAlbum = $0 },
             p.$isPlayingNow.removeDuplicates().sink { [weak self] in self?.isPlayingNow = $0 },
             p.$playbackControlsWithheldReason.removeDuplicates().sink { [weak self] in self?.controlsWithheldReason = $0 },
+            p.$blockedCommands.removeDuplicates().sink { [weak self] in self?.blockedCommands = $0 },
             p.$isPlayingSmoothed.removeDuplicates().sink { [weak self] in self?.isPlayingSmoothed = $0 },
             p.$currentLineIndex.removeDuplicates().sink { [weak self] in self?.currentLineIndex = $0 },
             p.$scrollLineIndex.removeDuplicates().sink { [weak self] in self?.scrollLineIndex = $0 },
@@ -2819,6 +2822,7 @@ struct LyricsWindowView: View {
             }
             .help(playback.controlsWithheldReason ?? L10n.t("上一首"))
             .accessibilityLabel(L10n.t("上一首"))
+            .opacity(playback.commandOpacity(.previous))
             Button {
                 // 走 coordinator 的乐观回声版,不直接发命令:图标点击即动,不等 0.5~1s 的
                 // 轮询回读(见 userTogglePlayPause 注释)。同完整布局那排。
@@ -2840,6 +2844,7 @@ struct LyricsWindowView: View {
             }
             .help(playback.controlsWithheldReason ?? L10n.t("下一首"))
             .accessibilityLabel(L10n.t("下一首"))
+            .opacity(playback.commandOpacity(.next))
         }
         .opacity(playback.controlsWithheldReason == nil ? 1 : PlaybackCoordinator.withheldControlOpacity)
         // AM 式点按反馈:按下快缩、松手弹回。跟完整布局那排五颗同一个 style。
@@ -4711,7 +4716,7 @@ struct LyricsWindowView: View {
                 MusicPlaybackController.previousTrack()
             } glyph: {
                 Image(systemName: "backward.fill").font(.system(size: metrics.skipFontSize))
-                    .opacity(Self.skipButtonOpacity)
+                    .opacity(Self.skipButtonOpacity * playback.commandOpacity(.previous))
             }
             transportKey(reach: metrics.playHitReach, label: L10n.t("播放/暂停")) {
                 // 走 coordinator 的乐观回声版,不直接发命令:封面缩放/图标点击即动,
@@ -4730,7 +4735,7 @@ struct LyricsWindowView: View {
                 MusicPlaybackController.nextTrack()
             } glyph: {
                 Image(systemName: "forward.fill").font(.system(size: metrics.skipFontSize))
-                    .opacity(Self.skipButtonOpacity)
+                    .opacity(Self.skipButtonOpacity * playback.commandOpacity(.next))
             }
             }
             .opacity(playback.controlsWithheldReason == nil ? 1 : PlaybackCoordinator.withheldControlOpacity)

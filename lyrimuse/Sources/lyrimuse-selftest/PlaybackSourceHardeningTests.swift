@@ -770,7 +770,7 @@ private func wiringContracts() {
         ("lyrimuse/UI/LyricsOverlayView.swift", ["self?.controlsWithheldReason = $0", "case .next: return playback.controlsWithheldReason ?? L10n.t(\"下一首\")"]),
         ("lyrimuse/MenuBar/MenuBarPanel.swift", ["self?.controlsWithheldReason = $0", ".help(playback.controlsWithheldReason ?? \"\")"]),
         ("lyrimuse/MenuBar/MenuBarStatusItem.swift", ["self?.hoverControls.setWithheld(on)"]),
-        ("lyrimuse/TouchBar/TouchBarLyricsController.swift", ["updateTransportEnabled(p.playbackControlsWithheldReason == nil)"]),
+        ("lyrimuse/TouchBar/TouchBarLyricsController.swift", ["updateTransportEnabled(p.playbackControlsWithheldReason == nil, blocked: p.blockedCommands)"]),
     ] {
         let text = file.hasSuffix("/NotchLyricsView.swift") ? notchCardSource { code("lyrimuse/UI/" + $0) } : code(file)
         expectEqual(needles.allSatisfy { text.contains($0) }, true, "拦下置灰: \(file) 接上了")

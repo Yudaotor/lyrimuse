@@ -182,11 +182,45 @@ static void audioFormatTests(void) {
     CHECK([fourCC(0x71616163) isEqual:@"qaac"] && fourCC(0x00616163) == nil);
 }
 
+// 指令条目的桩:一条是 @[命令号, 可不可用]。
+static uint32_t fakeCommandID(void *info) { return [((__bridge NSArray *)info)[0] unsignedIntValue]; }
+static Boolean fakeCommandEnabled(void *info) { return [((__bridge NSArray *)info)[1] boolValue]; }
+static NSArray *fixtureCommands;
+
+static void fakeCommands(void *client, void *origin, dispatch_queue_t queue, void (^callback)(CFArrayRef)) {
+    CHECK(client == (__bridge void *)expectedClient && origin == NULL);
+    callback((__bridge CFArrayRef)fixtureCommands);
+}
+
+static void stalledCommands(void *client, void *origin, dispatch_queue_t queue, void (^callback)(CFArrayRef)) {}
+
+static void commandTests(void) {
+    // 只写登记了的上一首 / 下一首 / 跳转,别的指令不写;值是 JSON 布尔。
+    NSDictionary *flags = commandFlags(@[@[@0, @YES], @[@4, @NO], @[@5, @YES], @[@24, @NO], @[@10, @NO]], fakeCommandID, fakeCommandEnabled);
+    CHECK([flags isEqual:(@{@"4": @NO, @"5": @YES, @"24": @NO})]);
+    CHECK(CFGetTypeID((__bridge CFTypeRef)flags[@"4"]) == CFBooleanGetTypeID());
+    // 没登记的不写;一条都没登记是空表,不是没读到。
+    CHECK(commandFlags(@[@[@4, @YES]], fakeCommandID, fakeCommandEnabled).count == 1);
+    CHECK([commandFlags(@[], fakeCommandID, fakeCommandEnabled) isEqual:@{}]);
+    // 登记了几次,有一次可用就算可用,跟先后无关。
+    CHECK([commandFlags(@[@[@4, @NO], @[@4, @YES]], fakeCommandID, fakeCommandEnabled)[@"4"] isEqual:@YES]);
+    CHECK([commandFlags(@[@[@4, @YES], @[@4, @NO]], fakeCommandID, fakeCommandEnabled)[@"4"] isEqual:@YES]);
+
+    expectedClient = [NSObject new];
+    fixture = @{K("Title"): @"Page"};
+    fixtureCommands = @[@[@4, @NO]];
+    CHECK([commandSession(expectedClient, fakeCommands, fakeInfo, fakeCommandID, fakeCommandEnabled)
+              isEqual:(@{@"title": @"Page", @"commands": @{@"4": @NO}})]);
+    // 指令没按时回话:不写 commands,跟「一条都没登记」分得开。
+    CHECK([commandSession(expectedClient, stalledCommands, fakeInfo, fakeCommandID, fakeCommandEnabled) isEqual:@{@"title": @"Page"}]);
+}
+
 int main(void) {
     @autoreleasepool {
         normalizationTests();
         queryTests();
         audioFormatTests();
+        commandTests();
         printf("nowplaying-clients: %d checks ALL PASS\n", checks);
     }
     return 0;

@@ -25,7 +25,7 @@ enum OverlayMetrics {
 /// 消费,闭包按帧重跑、自己直读 PlaybackCoordinator.shared 就是最新值;订阅只会让
 /// 重锚/校准这类事件多打醒一次整个 body(同 LiveRowPlayback 对 anchor 的处理)。
 @MainActor
-private final class OverlayPlayback: ObservableObject {
+private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
     static let cardHorizontalPadding = OverlayMetrics.cardHorizontalPadding
 
     // ---- 来自 PlaybackCoordinator ----
@@ -53,6 +53,8 @@ private final class OverlayPlayback: ObservableObject {
     @Published private(set) var lyricsClockRunning = false
     /// 播放控制被拦下时的说明,没拦下是 nil(见 `PlaybackCoordinator.playbackControlsWithheldReason`)。
     @Published private(set) var controlsWithheldReason: String?
+    /// 播放器自己标成不可用的指令,对应的键画灰(见 `PlaybackCoordinator.blockedCommands`)。进度条能不能拖也随它重算。
+    @Published private(set) var blockedCommands: Set<PlayerCommand> = []
     /// 此刻有没有曲目。false = 停播/播放器没开/刚装好还没放过歌 —— 停播时
     /// `LocalPlaybackSource.clearIfWasPlaying` 会把 title/artist 连同几个"这首歌"的判定一起清空。
     /// 判据照抄灵动岛 `NotchLyricsWindowController.hasTrack`(title 或 artist 非空、或正在广告插播):
@@ -244,6 +246,7 @@ private final class OverlayPlayback: ObservableObject {
                 .removeDuplicates()
                 .sink { [weak self] in self?.lyricsClockRunning = $0 },
             p.$playbackControlsWithheldReason.removeDuplicates().sink { [weak self] in self?.controlsWithheldReason = $0 },
+            p.$blockedCommands.removeDuplicates().sink { [weak self] in self?.blockedCommands = $0 },
             // CombineLatest3 而不是三个独立 sink:三个输入要**同时**拿到才能算,独立 sink 里另两个
             // 只能回头读存储属性 —— 正是本文件头注说的 willSet 旧值坑(灵动岛那份同款写法)。
             Publishers.CombineLatest3(p.$title, p.$artist, p.$isCurrentTrackAdBreak)
@@ -2188,9 +2191,9 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         // 这排挨着歌词,越小越不挡视线,间距取 5。
         HStack(spacing: 5) {
             Group {
-                iconButton(.previous, "backward.fill")
+                iconButton(.previous, "backward.fill").opacity(playback.commandOpacity(.previous))
                 iconButton(.playPause, playback.isPlayingNow ? "pause.fill" : "play.fill", primary: true)
-                iconButton(.next, "forward.fill")
+                iconButton(.next, "forward.fill").opacity(playback.commandOpacity(.next))
             }
             .opacity(playback.controlsWithheldReason == nil ? 1 : PlaybackCoordinator.withheldControlOpacity)
             // 「喜欢」:哪些播放器有见 MusicPlaybackController.supportsFavorite;playback.isFavorited 为 nil

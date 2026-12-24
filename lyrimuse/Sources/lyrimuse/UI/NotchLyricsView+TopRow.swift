@@ -463,12 +463,12 @@ extension NotchLyricsView {
     /// —— 放不下,所以右耳选控制键时**音浪让位**(见 topRow)。
     private func earControls(alignment: Alignment) -> some View {
         HStack(spacing: 0) {
-            controlButton("backward.fill") { MusicPlaybackController.previousTrack() }
+            controlButton("backward.fill", command: .previous) { MusicPlaybackController.previousTrack() }
             controlButton(playback.isPlayingNow ? "pause.fill" : "play.fill", primary: true) {
                 // 乐观回声版:歌词窗封面缩放/图标点击即动(见 userTogglePlayPause)。
                 PlaybackCoordinator.shared.userTogglePlayPause()
             }
-            controlButton("forward.fill") { MusicPlaybackController.nextTrack() }
+            controlButton("forward.fill", command: .next) { MusicPlaybackController.nextTrack() }
         }
         .frame(maxWidth: .infinity, alignment: alignment)
     }

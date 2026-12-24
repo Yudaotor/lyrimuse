@@ -142,6 +142,8 @@ private final class NotchLyricListFeed: ObservableObject {
     @Published private(set) var alignment = AppSettings.shared.notchLyricsAlignment
     /// 这首歌每句下面真有那行小字(`LyricSecondaryLine.showsLyricListSecondary(in:)`),摆法按它算行距。
     @Published private(set) var showsSecondaryRow = false
+    /// 播放器标成不可用的指令。变了就重算能不能点句子跳转(`acceptsSeek` 自己不发布)。
+    @Published private(set) var blockedCommands: Set<PlayerCommand> = []
     private var subs: [AnyCancellable] = []
     /// 读设置的那几条,换一份设置整组重建(同 `NotchPlayback.settingsSubs`)。
     private var settingsSubs: [AnyCancellable] = []
@@ -168,6 +170,7 @@ private final class NotchLyricListFeed: ObservableObject {
                 .removeDuplicates()
                 .sink { [weak self] in self?.timingEpoch = $0 },
             p.$anchor.map { $0?.rate ?? 1 }.removeDuplicates().sink { [weak self] in self?.rate = $0 },
+            p.$blockedCommands.removeDuplicates().sink { [weak self] in self?.blockedCommands = $0 },
         ]
         if let settings {
             settingsSource = settings.sink { [weak self] in self?.bindSettings($0) }

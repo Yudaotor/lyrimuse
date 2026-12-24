@@ -573,6 +573,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 播放控制当作被拦下 / 没拦下,不看真的焦点(`debug/controls-withheld?state=on|off|auto`,`auto` = 交还给它)。
         /// 只管各展示面画不画灰、悬停说不说原因,真发指令照旧按真的焦点走。nil = auto。
         case controlsWithheld(override: Bool?)
+        /// 当作在放的播放器把这几条指令标成了不可用(`debug/player-commands?blocked=next,previous,seek`,`blocked=none` = 一条都没有,
+        /// `blocked=auto` = 交还给真实读数)。不看是哪个播放器、不等防抖;各处照着画灰,真发这几条时同样不发。nil = auto。
+        case playerCommands(blocked: Set<PlayerCommand>?)
         /// 歌词引擎当作被「登录项与扩展 › 允许在后台」关掉 / 没关,不问系统(`debug/engine-background-item?state=disabled|enabled|auto`,
         /// `auto` = 交还给它)。不动用户的系统设置就能验设置播放器页的说明和按钮。nil = auto。
         case engineBackgroundItem(disabled: Bool?)
@@ -2161,6 +2164,17 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.controlsWithheld(override: nil))
             default: return nil
             }
+        case ("debug", "/player-commands"):
+            switch value("blocked")?.lowercased() {
+            case "auto": self = .debug(.playerCommands(blocked: nil))
+            case "none": self = .debug(.playerCommands(blocked: []))
+            case let list?:
+                let names = list.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
+                let commands = names.compactMap(PlayerCommand.init(name:))
+                guard commands.count == names.count else { return nil }
+                self = .debug(.playerCommands(blocked: Set(commands)))
+            default: return nil
+            }
         case ("debug", "/engine-background-item"):
             switch value("state")?.lowercased() {
             case "disabled": self = .debug(.engineBackgroundItem(disabled: true))
@@ -3442,6 +3456,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .controlsWithheld(override):
                 components.path = "/controls-withheld"
                 components.queryItems = [URLQueryItem(name: "state", value: override.map { $0 ? "on" : "off" } ?? "auto")]
+            case let .playerCommands(blocked):
+                components.path = "/player-commands"
+                let list = blocked.map { $0.isEmpty ? "none" : $0.map(\.name).sorted().joined(separator: ",") } ?? "auto"
+                components.queryItems = [URLQueryItem(name: "blocked", value: list)]
             case let .engineBackgroundItem(disabled):
                 components.path = "/engine-background-item"
                 components.queryItems = [URLQueryItem(name: "state", value: disabled.map { $0 ? "disabled" : "enabled" } ?? "auto")]
