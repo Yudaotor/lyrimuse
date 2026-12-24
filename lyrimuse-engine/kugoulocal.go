@@ -646,6 +646,8 @@ func kugouUpcomingSplit(musicName string) (artist, title string) {
 // plist 没认出当前这首时先看它,当前这首在里面才用,不在就照旧走 Mac 版的路。酷狗概念版的队列(kugouUpcomingFromLite)排在 iPad 版之后,
 // 用法相同。
 func kugouUpcoming(artist, title string, n int) ([]upcomingTrack, bool) {
+	// 两份队列只要有一份在就行:旧版客户端和推荐流只写 sqlite 那份。
+	noteClientQueueFiles("kugou", []string{kugouQueuePlistPath(), kugouUpcomingPath()}, []string{kugouConfigPlistPath(), kugouLibraryDBPath()})
 	res, ok, handled := kugouUpcomingFromPlist(artist, title, n)
 	if handled && ok {
 		return res, ok

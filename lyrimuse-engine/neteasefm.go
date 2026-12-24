@@ -41,6 +41,7 @@ type neteaseFMFile struct {
 // neteaseUpcomingAnyQueue 在 playingList 与私人漫游两份队列里取接下来会播的几首。两份都可能停在旧内容上,
 // 先试最近改写过的那份,对不上当前这首再试另一份。
 func neteaseUpcomingAnyQueue(artist, title string, n int) ([]upcomingTrack, bool) {
+	noteClientQueueFiles("netease", []string{neteaseUpcomingPath(), neteaseFMPath()}, []string{neteaseLocalDBPath()})
 	fmFirst := fileModTime(neteaseFMPath()).After(fileModTime(neteaseUpcomingPath()))
 	if fmFirst {
 		if res, ok := neteaseFMUpcoming(artist, title, n); ok {

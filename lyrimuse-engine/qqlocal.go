@@ -523,6 +523,8 @@ func qqLoadPlayingList(artist, title string) (qqPlayingList, bool) {
 }
 
 func qqUpcoming(artist, title string, n int) ([]upcomingTrack, bool) {
+	// 歌单、电台都写这一份;曲库每切一首歌都会写。
+	noteClientQueueFiles("qq", []string{qqUpcomingPath()}, []string{qqLocalDBPath()})
 	pl, ok := qqLoadPlayingList(artist, title)
 	if !ok {
 		return nil, false
