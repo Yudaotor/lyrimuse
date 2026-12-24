@@ -157,8 +157,9 @@ const (
 	// 新解析的在打分时判废(isCreditOnlyLRC),运行期不再产生。改了 isInstrumentalPlaceholderLyric 的判据
 	// (连同它用的 isRelaxedCreditLine)就 +1。
 	// v2:宽松版署名判据多认中英连写的职务(bilingualCreditLabelRe),见 09 章决策 303。
+	// v3:多认没有填词的 DJ 舞曲那句占位(danceMusicPlaceholders)。
 	migrationInstrumentalPlaceholder        = "instrumental_placeholder"
-	migrationInstrumentalPlaceholderVersion = 2
+	migrationInstrumentalPlaceholderVersion = 3
 	// migrationListenDurations:存量没有时长的条目从收听记录补播放器报的时长(enrich.go migrateListenDurations)。运行期
 	// trackEnrichment 放到没有时长的条目时自己补,不再产生。
 	migrationListenDurations        = "listen_durations"
