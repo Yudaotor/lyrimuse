@@ -242,29 +242,13 @@ public enum AmazonMusicModeControl {
     }
 
     private static func findButton(_ root: AXUIElement, classToken: String) -> AXUIElement? {
-        var visited = 0
-        func walk(_ e: AXUIElement) -> AXUIElement? {
-            visited += 1
-            guard visited < 5000 else { return nil }
-            var role: AnyObject?
-            AXUIElementCopyAttributeValue(e, kAXRoleAttribute as CFString, &role)
-            if (role as? String) == kAXButtonRole {
-                var classes: AnyObject?
-                AXUIElementCopyAttributeValue(e, "AXDOMClassList" as CFString, &classes)
-                if let list = classes as? [String], list.contains("button"), list.contains(classToken) { return e }
-            }
-            var children: AnyObject?
-            AXUIElementCopyAttributeValue(e, kAXChildrenAttribute as CFString, &children)
-            for child in (children as? [AXUIElement]) ?? [] {
-                if let hit = walk(child) { return hit }
-            }
-            return nil
+        TreeWalk.first(in: MenuBarAX.children(root, attribute: kAXWindowsAttribute), limit: 5000,
+                       children: { MenuBarAX.children($0) }) { e, _ in
+            guard MenuBarAX.string(e, kAXRoleAttribute) == kAXButtonRole else { return (true, false) }
+            var classes: AnyObject?
+            AXUIElementCopyAttributeValue(e, "AXDOMClassList" as CFString, &classes)
+            let list = (classes as? [String]) ?? []
+            return (true, list.contains("button") && list.contains(classToken))
         }
-        var windows: AnyObject?
-        AXUIElementCopyAttributeValue(root, kAXWindowsAttribute as CFString, &windows)
-        for window in (windows as? [AXUIElement]) ?? [] {
-            if let hit = walk(window) { return hit }
-        }
-        return nil
     }
 }

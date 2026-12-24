@@ -37,11 +37,12 @@ public enum MenuBarAX {
     }
 
     /// 一组子元素(默认 `AXChildren`,也可以是 `AXWindows`),每个都设上 `timeout`;读不到为空。
+    /// 屏幕锁着时列表里会是 `e` 自己,去掉它,不然往下找的会一直绕回来。
     public static func children(_ e: AXUIElement, attribute: String = kAXChildrenAttribute,
                                 timeout: Float = messagingTimeout) -> [AXUIElement] {
         var value: AnyObject?
         guard AXUIElementCopyAttributeValue(e, attribute as CFString, &value) == .success else { return [] }
-        return ((value as? [AXUIElement]) ?? []).map { timed($0, timeout: timeout) }
+        return TreeWalk.dropping(e, from: (value as? [AXUIElement]) ?? []).map { timed($0, timeout: timeout) }
     }
 
     public static func element(_ e: AXUIElement, _ name: String) -> AXUIElement? {

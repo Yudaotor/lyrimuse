@@ -1,3 +1,4 @@
+import ApplicationServices
 import LyrimuseCore
 import Foundation
 
@@ -2196,6 +2197,7 @@ func runPlayerIdentityTests() {
         expectEqual(KugouMenuControl.favorite.commandKey, "L", "酷狗喜欢: 菜单那一项连同快捷键 ⌘L 一起认")
         expectEqual(KugouMenuControl.bundleID, PlaybackPlayer.kugou.bundleIdentifier, "酷狗喜欢: 认的是酷狗那个进程")
         amazonFavoriteChecks()
+        treeWalkChecks()
         expectEqual(C.favoriteWriteDelay(for: .netease, sinceTrackChange: 0.2), C.favoriteSettleSeconds - 0.2,
                     "菜单标题喜欢: 刚换歌就点,等到标题换好")
         expectEqual([C.favoriteRereadSeconds(for: .netease), C.favoriteRereadSeconds(for: .appleMusic), C.favoriteRereadSeconds(for: .bodian)],
@@ -3741,6 +3743,101 @@ func runPlayerIdentityTests() {
     }
 }
 
+/// `treeWalkChecks` 用的界面树节点。
+private final class WalkNode {
+    let id: Int
+    let tag: Int
+    var children: [WalkNode] = []
+    init(_ id: Int, tag: Int = 0) { self.id = id; self.tag = tag }
+}
+
+/// 在别的 App 的界面树里找节点(`TreeWalk`):不随树深吃线程栈、绕圈的树停得下来,先后顺序和「在容器里才算」跟递归写法一样。
+/// 见 07 章决策 243。
+private func treeWalkChecks() {
+    /// 在 256K 的小栈上跑,跑完才返回。
+    func onSmallStack(_ body: @escaping () -> Int?) -> Int? {
+        nonisolated(unsafe) var out: Int?
+        nonisolated(unsafe) let work = body
+        let done = DispatchSemaphore(value: 0)
+        let thread = Thread { out = work(); done.signal() }
+        thread.stackSize = 256 * 1024
+        thread.start()
+        done.wait()
+        return out
+    }
+    // 两万层的链:递归写法在这么小的栈上会爆。链按数组留着、最后逐个拆开,不然释放时自己就是两万层递归。
+    let chain = (0..<20_000).map { WalkNode($0) }
+    for i in 1..<chain.count { chain[i - 1].children = [chain[i]] }
+    defer { chain.forEach { $0.children = [] } }
+    let deep = onSmallStack {
+        TreeWalk.first(in: [chain[0]], limit: 100_000, maxDepth: .max, children: { $0.children }) { n, _ in (true, n.id == 19_999) }?.id
+    }
+    expectEqual(deep, 19_999, "界面树查找: 两万层的树在小栈线程上找得到、不爆栈")
+
+    // 子节点里有自己(屏幕锁着时 App 元素就是这样)和绕回上一层的:按深度、按总数都停得下来,别的分支照样找得到。
+    let app = WalkNode(0), loop = WalkNode(1), target = WalkNode(2)
+    app.children = [app, target]
+    loop.children = [loop]
+    defer { app.children = []; loop.children = [] }
+    var visited = 0
+    let stopped = onSmallStack {
+        TreeWalk.first(in: [loop], limit: 1_000_000, children: { $0.children }) { _, _ in visited += 1; return (true, false) }?.id
+    }
+    expectEqual([stopped, visited], [nil, TreeWalk.maxDepth], "界面树查找: 绕回自己的树看到深度上限就停")
+    expectEqual(TreeWalk.first(in: [app], limit: 1_000, children: { $0.children }) { n, _ in (true, n.id == 2) }?.id, 2,
+                "界面树查找: 绕回自己的那一支走到头,旁边那一支照样看")
+    visited = 0
+    _ = TreeWalk.first(in: [app, app], limit: 37, children: { $0.children }) { _, _ in visited += 1; return (true, false) }
+    expectEqual(visited, 37, "界面树查找: 所有起点合计最多看 limit 个")
+
+    // 跟递归写法逐个目标比:找到的是同一个节点。
+    func recursive(_ roots: [WalkNode], inside: Bool, container: Int?, tag: Int) -> Int? {
+        func walk(_ n: WalkNode, _ inside: Bool) -> Int? {
+            let now = inside || n.tag == container
+            if now, n.tag == tag { return n.id }
+            for child in n.children { if let hit = walk(child, now) { return hit } }
+            return nil
+        }
+        for root in roots { if let hit = walk(root, inside) { return hit } }
+        return nil
+    }
+    var next = 0
+    func grow(_ depth: Int) -> WalkNode {
+        next += 1
+        let node = WalkNode(next, tag: (next * 7919) % 23)
+        if depth > 0 { node.children = (0..<(1 + next % 4)).map { _ in grow(depth - 1) } }
+        return node
+    }
+    let roots = [grow(5), grow(3), grow(4)]
+    var differ: [String] = [], hits = 0
+    for container in [nil, 3, 11, 19] as [Int?] {
+        for tag in 0..<24 {
+            let want = recursive(roots, inside: container == nil, container: container, tag: tag)
+            let got = TreeWalk.first(in: roots, inside: container == nil, limit: 100_000, children: { $0.children }) { n, inside in
+                let now = inside || n.tag == container
+                return (now, now && n.tag == tag)
+            }?.id
+            if want != nil { hits += 1 }
+            if want != got { differ.append("\(container ?? -1)/\(tag)") }
+        }
+    }
+    expectEqual(differ, [], "界面树查找: 先后顺序和「在容器里才算」跟递归写法找到同一个")
+    expectEqual(hits > 40, true, "界面树查找: 上面那组对比里大半是找得到的")
+
+    let mine = AXUIElementCreateApplication(getpid()), again = AXUIElementCreateApplication(getpid()), other = AXUIElementCreateSystemWide()
+    expectEqual([TreeWalk.dropping(mine, from: [again, other, again]).count, TreeWalk.dropping(mine, from: [other]).count,
+                 TreeWalk.dropping(mine, from: []).count], [1, 1, 0], "界面树查找: 子节点里去掉它自己")
+
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local")
+    func src(_ name: String) -> String { (try? String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)) ?? "" }
+    expectEqual([sourceHas(src("AmazonMusicFavoriteControl.swift"), "TreeWalk.first(in: MenuBarAX.children(ax, attribute: kAXWindowsAttribute), inside: within == nil, limit:"),
+                 sourceHas(src("AmazonMusicModeControl.swift"), "TreeWalk.first(in: MenuBarAX.children(root, attribute: kAXWindowsAttribute), limit:"),
+                 sourceHas(src("MenuTitleFavorite.swift"), "return TreeWalk.dropping(e, from: (value as? [AXUIElement]) ?? [])"),
+                 sourceHas(src("SodaMusicControl.swift"), "guard depth < 40 else { return [] }"),
+                 sourceHas(src("AmazonMusicUIProbe.swift"), "where !CFEqual(k, e) { walk(k, depth + 1")],
+                Array(repeating: true, count: 5), "界面树查找 接线: Amazon 两处走显式栈,取子节点时去掉自己,递归的都限深度")
+}
+
 /// Amazon 的「喜欢」:只读 LevelDB(表 + 写前日志,取最新版、删除标记生效、坏文件不崩)、资料库记录里认 ASIN、找界面元素的类名判据。
 /// 见 07 章决策 150。
 private func amazonFavoriteChecks() {
@@ -4195,7 +4292,7 @@ private func menuControlDispatchTests() {
             (try? String(contentsOf: local.appendingPathComponent(name), encoding: .utf8)) ?? ""
         }
         let menuBar = read("MenuTitleFavorite.swift")
-        expectEqual(sourceBytes(menuBar, contain: "return ((value as? [AXUIElement]) ?? []).map { timed($0, timeout: timeout) }")
+        expectEqual(sourceBytes(menuBar, contain: "return TreeWalk.dropping(e, from: (value as? [AXUIElement]) ?? []).map { timed($0, timeout: timeout) }")
                     && sourceBytes(menuBar, contain: "return timed(value as! AXUIElement)")
                     && sourceBytes(menuBar, contain: "press: { MenuBarAX.press(found.element) },")
                     && sourceBytes(menuBar, contain: "guard press() else { return false }"), true,

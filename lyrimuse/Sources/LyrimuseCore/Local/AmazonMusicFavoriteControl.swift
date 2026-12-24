@@ -134,26 +134,13 @@ public enum AmazonMusicFavoriteControl {
     }
 
     private static func find(_ ax: AXUIElement, within: (([String]) -> Bool)?, where matches: ([String]) -> Bool) -> AXUIElement? {
-        var visited = 0
-        func classes(_ e: AXUIElement) -> [String] {
+        TreeWalk.first(in: MenuBarAX.children(ax, attribute: kAXWindowsAttribute), inside: within == nil, limit: 8000,
+                       children: { MenuBarAX.children($0) }) { e, inside in
             var value: AnyObject?
             AXUIElementCopyAttributeValue(e, "AXDOMClassList" as CFString, &value)
-            return (value as? [String]) ?? []
+            let classes = (value as? [String]) ?? []
+            let nowInside = inside || (within?(classes) ?? false)
+            return (nowInside, nowInside && matches(classes))
         }
-        func walk(_ e: AXUIElement, inside: Bool) -> AXUIElement? {
-            visited += 1
-            guard visited < 8000 else { return nil }
-            let list = classes(e)
-            let nowInside = inside || (within?(list) ?? false)
-            if nowInside, matches(list) { return e }
-            for child in MenuBarAX.children(e) {
-                if let hit = walk(child, inside: nowInside) { return hit }
-            }
-            return nil
-        }
-        for window in MenuBarAX.children(ax, attribute: kAXWindowsAttribute) {
-            if let hit = walk(window, inside: within == nil) { return hit }
-        }
-        return nil
     }
 }

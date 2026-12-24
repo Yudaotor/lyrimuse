@@ -352,7 +352,7 @@ public enum AmazonMusicUIProbe {
                 elements[visited] = e
             }
             if let kids = attr(e, kAXChildrenAttribute) as? [AXUIElement] {
-                for (i, k) in kids.enumerated() { walk(k, depth + 1, path + [i]) }
+                for (i, k) in kids.enumerated() where !CFEqual(k, e) { walk(k, depth + 1, path + [i]) }
             }
         }
         walk(app, 0, [])

@@ -123,8 +123,10 @@ public enum SodaMusicControl {
         return MenuBarAX.children(group)
     }
 
-    private static func icons(_ e: AXUIElement) -> [[String]] {
-        (MenuBarAX.string(e, kAXRoleAttribute) == kAXImageRole ? [classes(e)] : []) + MenuBarAX.children(e).flatMap(icons)
+    private static func icons(_ e: AXUIElement, depth: Int = 0) -> [[String]] {
+        guard depth < 40 else { return [] }
+        return (MenuBarAX.string(e, kAXRoleAttribute) == kAXImageRole ? [classes(e)] : [])
+            + MenuBarAX.children(e).flatMap { icons($0, depth: depth + 1) }
     }
 
     private static func classes(_ e: AXUIElement) -> [String] {
