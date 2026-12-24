@@ -247,6 +247,33 @@ func runPlaybackStateTests() {
     alB.title = "AL5 N2"
     expectEqual(T.isTorn(current: alA, next: alB), false, "撕裂快照: any-listen 换歌整份到达,同时长同专辑也不按住")
 
+    // 真机录的 Amazon Music 换歌(《Ultrasound》,时长只到整秒,第 2、3 首都是 255 秒):每次换歌一份整包,到达那一拍就该采纳。
+    // 按 `poll()` 的走法回放:帧到了补一次轮询,之后每 2 秒一次,记下每一首从到达到采纳隔了多久。
+    let amazonFrames: [(at: Double, title: String, duration: Double)] = [
+        (0, "Bastard", 255), (11.36, "Regular friends", 255), (46.35, "Small town girl", 296), (51.51, "Blue Moon", 241),
+        (56.29, "Airport in 10:30", 281), (61.00, "My Anata", 227), (65.37, "I Like It", 218), (70.19, "Close to you", 256),
+    ]
+    func acceptDelays(_ bundle: String) -> [Double] {
+        var hold = T(), shown: T.Fields?, delays: [Double] = []
+        for (i, frame) in amazonFrames.enumerated() {
+            let next = T.Fields(title: frame.title, artist: "David Tao", album: "Ultrasound", bundle: bundle,
+                                duration: frame.duration, isRadio: false)
+            let end = i + 1 < amazonFrames.count ? amazonFrames[i + 1].at : frame.at + 20
+            for at in stride(from: frame.at, to: end, by: 2) {
+                let d = hold.decide(current: shown, next: next, now: t0.addingTimeInterval(at))
+                guard d == .accept || d == .released else { continue }
+                shown = next
+                delays.append(at - frame.at)
+                break
+            }
+        }
+        return delays
+    }
+    expectEqual(acceptDelays(PlaybackPlayer.amazonMusic.bundleIdentifier), Array(repeating: 0, count: amazonFrames.count),
+                "撕裂快照: Amazon Music 换歌一份整包,同专辑同时长的相邻两首也当场换上")
+    expectEqual(acceptDelays("com.apple.Music"), [0, 12, 0, 0, 0, 0, 0, 0],
+                "撕裂快照: 同一段帧换成别的播放器,同时长那一首照旧先按住 12 秒")
+
     // ---- 保活间隔按状态分:放歌 5 秒,暂停、停播 30 秒(02 章决策 143)----
     expectEqual(F.heartbeatInterval(for: .playing), 5, "保活: 放歌时 5 秒一次")
     expectEqual(F.heartbeatInterval(for: .paused) == 30 && F.heartbeatInterval(for: .idle) == 30, true, "保活: 不放歌时 30 秒一次")

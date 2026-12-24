@@ -1817,7 +1817,7 @@ func runPlayerIdentityTests() {
             .spotify: (.spotify, [.controlScript, .appleScriptSnapshot, .channelFallback, .extendedControls, .resume,
                                   .gaplessLead, .learnsAnchorLag, .catalogMenuRows]),
             .amazonMusic: (.amazonMusic, [.extendedControls, .repeatOne, .favorite, .learnsAnchorLag, .snapsToReportedPosition,
-                                          .catalogMenuRows]),
+                                          .arrivesWhole, .catalogMenuRows]),
             .kaset: (.youtubeMusic, [.controlScript, .appleScriptSnapshot, .channelFallback, .extendedControls, .repeatOne,
                                      .favorite, .learnsAnchorLag, .arrivesWhole, .adSharesTrackIdentity,
                                      .systemNeverHasArtwork, .catalogMenuRows]),
