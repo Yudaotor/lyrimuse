@@ -2074,7 +2074,7 @@ public enum MediaControlClient {
                 bundleID: bundleIdentifier)
             // iPad 版 QQ 音乐改写成「歌名 — 歌手」、专辑空的那一帧还原(见 QQIPadNowPlaying)。
             let qqNames = QQIPadNowPlaying.normalized(
-                .init(title: names.title, artist: names.artist, album: reportedAlbum), bundleID: bundleIdentifier)
+                .init(title: names.title, artist: names.artist, album: names.album), bundleID: bundleIdentifier)
             // iPad 版酷狗自然连播偶尔只换时长、不报新歌名,按引擎读的队列认出这一首,认不出报空(见 KugouIPadTitleRepair)。
             let kugouNames = KugouIPadTitleRepair.repaired(
                 .init(title: qqNames.title, artist: qqNames.artist, album: qqNames.album, duration: names.duration),

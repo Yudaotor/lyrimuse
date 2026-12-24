@@ -461,6 +461,91 @@ func runNetEaseIPadTests() {
                     "iPad 网易云 事件流: 手动换歌在真名帧那一行报换歌,撕裂帧那一行不报")
     }
 
+    // ---- 换歌第一帧的歌手、专辑、歌词都还是上一首的,只有时长已是新歌的(录到的真实序列) ----
+    do {
+        func hold(_ from: F, _ to: F) -> Bool {
+            func fields(_ f: F) -> TornTrackHold.Fields {
+                .init(title: f.title ?? "", artist: f.artist ?? "", album: f.album ?? "", bundle: mac, duration: f.duration ?? 0, isRadio: false)
+            }
+            return TornTrackHold.isTorn(current: fields(from), next: fields(to))
+        }
+        var memory = N.Memory()
+        let first = F(title: "宽容", artist: "崔健", album: "红旗下的蛋", duration: 487, elapsed: 0)
+        _ = N.normalized(first, memory: &memory)
+        let tornRaw = F(title: "制作人: 崔健", artist: "崔健/宽容", album: "红旗下的蛋", duration: 423, elapsed: 0)
+        let torn = N.normalized(tornRaw, memory: &memory)
+        expectEqual(torn, first, "iPad 网易云 只换了时长: 第一帧整帧按上一首报")
+        expectEqual(N.normalized(tornRaw, memory: &memory), first, "iPad 网易云 只换了时长: 再整理一次结果不变")
+        let second = F(title: "大石碎胸口", artist: "万能青年旅店", album: "万能青年旅店 同名专辑", duration: 423, elapsed: 0)
+        let shown = N.normalized(second, memory: &memory)
+        expectEqual(shown, second, "iPad 网易云 只换了时长: 紧跟着的真名帧原样")
+        expectEqual(hold(torn, shown), false, "iPad 网易云 只换了时长: 真名帧不会被当成时长没跟上按住")
+        let tornAgain = N.normalized(F(title: "制作人: 万能青年旅店", artist: "万能青年旅店/大石碎胸口", album: "万能青年旅店 同名专辑",
+                                       duration: 281, elapsed: 0), memory: &memory)
+        expectEqual(tornAgain, second, "iPad 网易云 只换了时长: 再换一首,第一帧还是按上一首报")
+        let many = F(title: "我想part2", artist: "法老/杨秋儒", album: "生于未来", duration: 281, elapsed: 0)
+        let shownMany = N.normalized(many, memory: &memory)
+        expectEqual(shownMany, many, "iPad 网易云 只换了时长: 多位歌手的真名帧不当撕裂帧")
+        expectEqual(N.normalized(many, memory: &memory), many, "iPad 网易云 只换了时长: 多位歌手的真名帧再整理一次结果不变")
+        expectEqual(hold(tornAgain, shownMany), false, "iPad 网易云 只换了时长: 多位歌手的真名帧不会被按住")
+
+        var playing = N.Memory()
+        _ = N.normalized(first, memory: &playing)
+        let midSong = N.normalized(F(title: "制作人: 崔健", artist: "崔健/宽容", album: "红旗下的蛋", duration: 423, elapsed: 30),
+                                   memory: &playing)
+        expectEqual([midSong.title, "\(midSong.duration ?? 0)"], ["宽容", "423.0"], "iPad 网易云 只换了时长: 放到中间的歌词帧时长照它报的")
+        let other = N.normalized(F(title: "我想part2", artist: "法老/杨秋儒", album: "生于未来", duration: 281, elapsed: 0), memory: &playing)
+        expectEqual(other.title, "宽容", "iPad 网易云 只换了时长: 上一帧不是换歌第一帧的,多位歌手照旧先按上一首报")
+
+        // 时长跟换歌第一帧对不上的,不当它后面的真名帧。
+        var mismatched = N.Memory()
+        _ = N.normalized(first, memory: &mismatched)
+        _ = N.normalized(tornRaw, memory: &mismatched)
+        expectEqual(N.normalized(many, memory: &mismatched).title, "宽容", "iPad 网易云 只换了时长: 时长跟第一帧对不上的照旧先按上一首报")
+    }
+
+    // ---- 同一种换歌走事件流:只在真名帧那一行报换歌,专辑跟着歌名走(另一种第一帧的专辑已是新歌的) ----
+    do {
+        N.resetForTesting()
+        defer { N.resetForTesting() }
+        func full(_ title: String, _ artist: String, _ album: String, _ duration: Int, _ ts: Int) -> Data {
+            Data(("{\"type\":\"data\",\"diff\":false,\"payload\":{\"bundleIdentifier\":\"\(N.bundleID)\",\"title\":\"\(title)\","
+                + "\"artist\":\"\(artist)\",\"album\":\"\(album)\",\"playing\":false,\"playbackRate\":0,"
+                + "\"elapsedTimeMicros\":0,\"timestampEpochMicros\":\(ts),\"durationMicros\":\(duration)}}").utf8)
+        }
+        let started = Data("{\"type\":\"data\",\"diff\":true,\"payload\":{\"playbackRate\":1,\"playing\":true}}".utf8)
+        let lines = [
+            full("宽容", "崔健", "红旗下的蛋", 487_000_000, 1_798_112_386_000_000), started,
+            full("制作人: 崔健", "崔健/宽容", "红旗下的蛋", 423_000_000, 1_798_112_407_000_000),
+            full("大石碎胸口", "万能青年旅店", "万能青年旅店 同名专辑", 423_000_000, 1_798_112_407_500_000), started,
+            full("制作人: 万能青年旅店", "万能青年旅店/大石碎胸口", "万能青年旅店 同名专辑", 281_000_000, 1_798_112_419_000_000),
+            full("我想part2", "法老/杨秋儒", "生于未来", 281_000_000, 1_798_112_419_700_000), started,
+        ]
+        var merged: [String: Any] = [:]
+        var changes: [String?] = []
+        for line in lines {
+            let d = MediaControlStreamWatcher.digest(line: line, merged: merged, arrivedAt: Date(timeIntervalSince1970: 1_798_112_500))
+            merged = d.merged
+            changes.append(d.trackChangeKey)
+        }
+        expectEqual(changes, ["崔健|宽容", nil, nil, "万能青年旅店|大石碎胸口", nil, nil, "法老/杨秋儒|我想part2", nil],
+                    "iPad 网易云 事件流 只换了时长: 只在真名帧那一行报换歌")
+
+        N.resetForTesting()
+        let base: [String: Any] = ["bundleIdentifier": N.bundleID, "duration": 328.0, "elapsedTime": 0.0]
+        func fields(_ title: String, _ artist: String, _ album: String, _ duration: Double) -> [String: Any] {
+            base.merging(["title": title, "artist": artist, "album": album, "duration": duration]) { $1 }
+        }
+        _ = N.normalizedFields(fields("成都", "赵雷", "成都", 328))
+        _ = N.normalizedFields(fields("作词: 赵雷", "赵雷/成都", "成都", 328))
+        let torn = fields("作词: 赵雷", "方大同/Billie Jean(Live)", "Timeless演唱会", 292)
+        expectEqual(N.normalizedFields(torn)["album"] as? String, "成都", "iPad 网易云 事件流: 按上一首报时专辑也是上一首的")
+        let payload = (try? JSONSerialization.data(withJSONObject: torn)).map(N.normalizedPayload)
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        expectEqual([payload?["title"] as? String, payload?["album"] as? String], ["成都", "成都"],
+                    "iPad 网易云 单问: 按上一首报时专辑也是上一首的")
+    }
+
     // ---- 接线契约 ----
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -468,7 +553,9 @@ func runNetEaseIPadTests() {
             (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
         }
         let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
-        expectEqual(sourceHas(client, "let names = NetEaseIPadNowPlaying.normalized("), true, "iPad 网易云 接线: 轮询那一路解码时整理")
+        expectEqual([sourceHas(client, "let names = NetEaseIPadNowPlaying.normalized("),
+                     sourceHas(client, ".init(title: names.title, artist: names.artist, album: names.album), bundleID: bundleIdentifier)")],
+                    [true, true], "iPad 网易云 接线: 轮询那一路解码时整理,专辑也用整理过的")
         expectEqual(sourceHas(client, "var (keyTitle, keyArtist) = NetEaseIPadNowPlaying.names(title: raw.title, artist: raw.artist, bundleID: raw.bundleIdentifier)"),
                     true, "iPad 网易云 接线: 取封面那一路的曲目标识按真名算")
         let watcher = sourceText("LyrimuseCore/Local/MediaControlStreamWatcher.swift")
