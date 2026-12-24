@@ -113,14 +113,18 @@ func qqLocalKey(artist, title string) string {
 //
 // mode=ro 而不是 immutable=1:immutable 跳过一切锁,代价是可能读到客户端正写到一半的页;
 // mode=ro 拿到的是一致快照,真撞上锁就直接 SQLITE_BUSY 失败 —— 对我们正好,fail-soft 退回
-// 网络那条。这个库是 rollback journal 模式(没有 -wal / -shm),只读打开不需要写任何东西,
-// 不会干扰客户端。
+// 网络那条。Mac 版的库是 rollback journal 模式(没有 -wal / -shm),只读打开不需要写任何东西,
+// 不会干扰客户端;iPad 版的是 WAL 模式,打开方式见 queryQQIPadLocalSongs。
 func queryQQLocalSongs(ctx context.Context, dbPath string) ([]qqLocalRow, error) {
+	return queryQQLocalSongsMode(ctx, dbPath, "mode=ro")
+}
+
+func queryQQLocalSongsMode(ctx context.Context, dbPath, query string) ([]qqLocalRow, error) {
 	ctx, cancel := context.WithTimeout(ctx, qqLocalQueryTimeout)
 	defer cancel()
 	// 用 net/url 组 URI 而不是手工拼:真实路径里带空格("Application Support"),必须转义成
 	// %20,否则 sqlite3 收到的是被截断的文件名。
-	uri := (&neturl.URL{Scheme: "file", Path: dbPath, RawQuery: "mode=ro"}).String()
+	uri := (&neturl.URL{Scheme: "file", Path: dbPath, RawQuery: query}).String()
 	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, qqLocalSongsSQL).Output()
 	if err != nil {
 		return nil, err
@@ -209,8 +213,9 @@ func qqLocalIndexFromRows(rows []qqLocalRow) map[string][]qqLocalEntry {
 }
 
 // iPad 版 QQ 音乐(com.tencent.QQMusic,App 按 QQ 音乐 Mac 版认)的曲库跟 Mac 版同构(SONGS 表,K_SONG_RESERVE1 是
-// songmid、K_SONG_RESERVE12 是毫秒时长),每放一首写一次,也是 rollback journal。两份各建各的索引,查的时候候选合在一起挑
-// (qqLocalMatch)。读它的成败不记进 "qq" 的访问状态:那一份管的是 Mac 版完全磁盘访问那一行。见 02 章决策 204。
+// songmid、K_SONG_RESERVE12 是毫秒时长),每放一首写一次。它是 WAL 模式:新放的歌先只写进 -wal,主文件要到检查点才变,
+// 所以库变没变要连 -wal 一起看。两份各建各的索引,查的时候候选合在一起挑(qqLocalMatch)。读它的成败不记进 "qq" 的访问
+// 状态:那一份管的是 Mac 版完全磁盘访问那一行。见 02 章决策 204、403。
 
 // qqIPadLocalDBOverride 让单测把库指到临时路径。空 = 用真实路径。
 var qqIPadLocalDBOverride string
@@ -225,11 +230,24 @@ func qqIPadLocalDBPath() string {
 // 跟 Mac 版那份同一把锁(qqLocalMu)。
 var (
 	qqIPadLocalIndex   map[string][]qqLocalEntry
-	qqIPadLocalDBMod   time.Time
-	qqIPadLocalDBSize  int64
+	qqIPadLocalStamp   sqliteWALStamp
 	qqIPadLocalScanned time.Time
 	qqIPadLocalReady   bool
 )
+
+// queryQQIPadLocalSongs 读一次 iPad 版的 SONGS。先按 mode=ro 打开,读得到还没并回主库的新歌;客户端退出时删掉了 -wal / -shm
+// 的话只读连接打不开,这时 WAL 里没有东西,改用 mode=ro&immutable=1。别退回读写连接:那会在它的容器里建文件;immutable 一定跟
+// mode=ro 一起带(见 02 章决策 300)。
+func queryQQIPadLocalSongs(ctx context.Context, dbPath string) ([]qqLocalRow, error) {
+	rows, err := queryQQLocalSongsMode(ctx, dbPath, "mode=ro")
+	if err == nil {
+		return rows, nil
+	}
+	if _, walErr := os.Stat(dbPath + "-wal"); walErr == nil {
+		return nil, err
+	}
+	return queryQQLocalSongsMode(ctx, dbPath, "mode=ro&immutable=1")
+}
 
 // refreshQQIPadLocalIndexLocked 同 refreshQQLocalIndexLocked:库变过、且距上次扫描超过节流间隔时重建;读失败保留上一次的索引。
 // 调用方必须持有 qqLocalMu。
@@ -239,27 +257,27 @@ func refreshQQIPadLocalIndexLocked(ctx context.Context) {
 		qqIPadLocalIndex, qqIPadLocalReady = nil, true
 		return
 	}
-	st, err := os.Stat(path)
-	if err != nil || st.IsDir() {
+	stamp, err := sqliteWALStampOf(path)
+	if err != nil {
 		qqIPadLocalIndex, qqIPadLocalReady = nil, true
 		return
 	}
 	now := time.Now()
-	if qqIPadLocalReady && st.ModTime().Equal(qqIPadLocalDBMod) && st.Size() == qqIPadLocalDBSize {
+	if qqIPadLocalReady && stamp == qqIPadLocalStamp {
 		return
 	}
 	if qqIPadLocalReady && now.Sub(qqIPadLocalScanned) < qqLocalRescanMin {
 		return
 	}
 	qqIPadLocalScanned, qqIPadLocalReady = now, true
-	rows, err := queryQQLocalSongs(ctx, path)
+	rows, err := queryQQIPadLocalSongs(ctx, path)
 	if err != nil {
 		if ctx.Err() != nil {
 			qqIPadLocalScanned = time.Time{}
 		}
 		return
 	}
-	qqIPadLocalDBMod, qqIPadLocalDBSize = st.ModTime(), st.Size()
+	qqIPadLocalStamp = stamp
 	qqIPadLocalIndex = qqLocalIndexFromRows(rows)
 	if len(qqIPadLocalIndex) > 0 {
 		log.Printf("qq local: indexed %d tracks from the iPad app's library", len(qqIPadLocalIndex))

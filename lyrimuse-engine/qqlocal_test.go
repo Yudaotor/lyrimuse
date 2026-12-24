@@ -64,7 +64,7 @@ func resetQQIPadLocalIndex(t *testing.T, dbPath string) {
 	clear := func() {
 		qqLocalMu.Lock()
 		qqIPadLocalIndex, qqIPadLocalReady, qqIPadLocalScanned = nil, false, time.Time{}
-		qqIPadLocalDBMod, qqIPadLocalDBSize = time.Time{}, 0
+		qqIPadLocalStamp = sqliteWALStamp{}
 		qqLocalMu.Unlock()
 	}
 	clear()
@@ -107,6 +107,80 @@ func TestQQLocalMatchReadsIPadLibrary(t *testing.T) {
 	m, ok = qqLocalMatch(context.Background(), "周宣绮", "童话", "风，飞鸟，高山", 266)
 	if !ok || qqMidFromURL(m.url) != "0047tFBc4M5Dsq" {
 		t.Fatalf("两份都有时候选合在一起挑,应选专辑、时长都对的 iPad 版那条,得到 ok=%v %+v", ok, m)
+	}
+}
+
+// iPad 版的库是 WAL 模式:客户端还开着库时,新放的一首只写进 -wal、主文件不变,也要重建索引并读得到;
+// 退出时删掉了 -wal / -shm 的那份照样读得全。
+func TestQQIPadLibraryReadsWAL(t *testing.T) {
+	resetQQLocalIndex(t, filepath.Join(t.TempDir(), "missing", "qqmusic.sqlite"))
+	path := writeTestQQDB(t, []qqLocalRow{{Mid: "0047tFBc4M5Dsq", Name: "童话", Singer: "周宣绮", Album: "风，飞鸟，高山", MS: 266000}})
+	if out, err := exec.Command("/usr/bin/sqlite3", path, "PRAGMA journal_mode=WAL").CombinedOutput(); err != nil {
+		t.Fatalf("改成 WAL 失败: %v %s", err, out)
+	}
+	if _, err := os.Stat(path + "-wal"); err == nil {
+		t.Fatal("前提不成立:连接关掉后 -wal 应当已经删掉")
+	}
+	resetQQIPadLocalIndex(t, path)
+	if _, ok := qqLocalMatch(context.Background(), "周宣绮", "童话", "风，飞鸟，高山", 266); !ok {
+		t.Fatal("没有 -wal 的 WAL 库应当读得到")
+	}
+	if _, err := os.Stat(path + "-shm"); err == nil {
+		t.Fatal("只读查询不该在它的目录里建文件")
+	}
+
+	// 库没变就不重读:扫描时刻清零后再查一次,它还是零。
+	qqLocalMu.Lock()
+	qqIPadLocalScanned = time.Time{}
+	qqLocalMu.Unlock()
+	qqLocalMatch(context.Background(), "周宣绮", "童话", "", 266)
+	qqLocalMu.Lock()
+	rescanned := !qqIPadLocalScanned.IsZero()
+	qqLocalMu.Unlock()
+	if rescanned {
+		t.Fatal("库和 -wal 都没变时不该重读")
+	}
+
+	before, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 一条不关的连接,像客户端开着库那样把新的一首留在 -wal 里。
+	writer := exec.Command("/usr/bin/sqlite3", path)
+	stdin, err := writer.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdout, err := writer.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = stdin.Close(); _ = writer.Wait() })
+	fmt.Fprintln(stdin, "PRAGMA wal_autocheckpoint=0; INSERT INTO SONGS VALUES (2,13,'候鸟','低苦艾乐队','我们不由自主的亲吻对方','001v4AKc3eu6cS',264000); SELECT 'done';")
+	for seen := ""; !strings.Contains(seen, "done"); {
+		buf := make([]byte, 64)
+		n, err := stdout.Read(buf)
+		if err != nil {
+			t.Fatalf("写入没完成: %v %q", err, seen)
+		}
+		seen += string(buf[:n])
+	}
+	after, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !after.ModTime().Equal(before.ModTime()) || after.Size() != before.Size() {
+		t.Fatal("前提不成立:新的一首应当只在 -wal 里")
+	}
+	qqLocalMu.Lock()
+	qqIPadLocalScanned = time.Time{}
+	qqLocalMu.Unlock()
+	m, ok := qqLocalMatch(context.Background(), "低苦艾乐队", "候鸟", "我们不由自主的亲吻对方", 264)
+	if !ok || qqMidFromURL(m.url) != "001v4AKc3eu6cS" {
+		t.Fatalf("只有 -wal 变了也要重建索引,得到 ok=%v %+v", ok, m)
 	}
 }
 

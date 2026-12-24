@@ -144,18 +144,18 @@ func neteaseIPadQuery(path, query string) ([]byte, error) {
 	return exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, neteaseIPadNowPlayingSQL).Output()
 }
 
-// neteaseIPadStamp:库和 -wal 的修改时间、大小,两份都没变就是那一行没变。
-type neteaseIPadStamp struct {
+// sqliteWALStamp:WAL 模式的库和它 -wal 的修改时间、大小,两份都没变就是内容没变。只看主文件不行:检查点之前新写的只在 -wal 里。
+type sqliteWALStamp struct {
 	dbMod, walMod   time.Time
 	dbSize, walSize int64
 }
 
-func neteaseIPadStampOf(path string) (neteaseIPadStamp, error) {
+func sqliteWALStampOf(path string) (sqliteWALStamp, error) {
 	st, err := os.Stat(path)
 	if err != nil {
-		return neteaseIPadStamp{}, err
+		return sqliteWALStamp{}, err
 	}
-	s := neteaseIPadStamp{dbMod: st.ModTime(), dbSize: st.Size()}
+	s := sqliteWALStamp{dbMod: st.ModTime(), dbSize: st.Size()}
 	if wal, err := os.Stat(path + "-wal"); err == nil {
 		s.walMod, s.walSize = wal.ModTime(), wal.Size()
 	}
@@ -165,7 +165,7 @@ func neteaseIPadStampOf(path string) (neteaseIPadStamp, error) {
 var (
 	neteaseIPadMu        sync.Mutex
 	neteaseIPadSeenPath  string
-	neteaseIPadSeenStamp neteaseIPadStamp
+	neteaseIPadSeenStamp sqliteWALStamp
 	neteaseIPadSeenItem  neteaseIPadItem
 	neteaseIPadSeenOK    bool
 )
@@ -177,7 +177,7 @@ func neteaseIPadNowPlaying() (neteaseIPadItem, bool) {
 	if path == "" {
 		return neteaseIPadItem{}, false
 	}
-	stamp, err := neteaseIPadStampOf(path)
+	stamp, err := sqliteWALStampOf(path)
 	if err != nil {
 		return neteaseIPadItem{}, false
 	}
@@ -244,12 +244,12 @@ type neteaseIPadEpisodesPublisher struct {
 	statePath string
 	dbPath    string
 	seen      bool
-	stamp     neteaseIPadStamp
+	stamp     sqliteWALStamp
 	written   []byte
 }
 
 func (p *neteaseIPadEpisodesPublisher) refresh() bool {
-	stamp, err := neteaseIPadStampOf(p.dbPath)
+	stamp, err := sqliteWALStampOf(p.dbPath)
 	if err == nil && p.seen && stamp == p.stamp {
 		return p.written != nil
 	}
