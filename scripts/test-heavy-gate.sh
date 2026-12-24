@@ -9,7 +9,8 @@
 # 收紧时陈旧令牌照样回收;15 章决策 143 的收紧回差(负载、空闲在阈值上下抖时不来回翻、只在份数变时记 limit)、
 # 发放闸按持有者判陈旧(活着的不删、pid 复用照样回收、被 SIGKILL 的马上回收)、拿着发放闸 / 令牌时被 TERM 放回、
 # 发放闸被占时排队不空转、前面有人排时提示里的上限照实写;15 章决策 148 的拿着接管闸时被 TERM 放回、只放 owner 是自己的,
-# 建好令牌后放发放闸时被 TERM 令牌照样放回。
+# 建好令牌后放发放闸时被 TERM 令牌照样放回;15 章决策 189 的变异测试让路:普通任务先拿、只有变异测试时马上跑、让够上限就改按
+# 普通任务排、已经在跑的不打断、旧版脚本留下的一行登记两边都认、登记的进程被 SIGKILL 不挡路。
 # 不看真实负载、不赌时序(机器负载过 40 时 verify 里误挂过,15 章决策 148 补记):机器状态一律用假数据、整份替换写入;
 # 「几个同时在里面」「谁先拿到」都等事件(令牌建好、排队登记出现、放行文件)再往下走,不按固定秒数;收紧回差直接调
 # heavy_gate_measure_limit 逐个喂值;等待上限都放宽到几十秒,只在真卡死时才用得上。
@@ -17,7 +18,7 @@ set -u
 # 从外面带进来的闸设置一律清掉:在拿着令牌的进程里跑(heavy-run 里起的校验)时,继承来的令牌、上限会改掉每一项的结果。
 unset LYRIMUSE_HEAVY_GATE_TOKEN LYRIMUSE_HEAVY_GATE LYRIMUSE_HEAVY_GATE_DIR LYRIMUSE_HEAVY_SLOTS \
   LYRIMUSE_HEAVY_WAIT_MAX LYRIMUSE_HEAVY_HOLD_WARN LYRIMUSE_HEAVY_TIGHTEN LYRIMUSE_HEAVY_TIGHT_FREE_GB LYRIMUSE_HEAVY_TIGHT_LOAD \
-  LYRIMUSE_HEAVY_RELAX_FREE_GB LYRIMUSE_HEAVY_RELAX_LOAD
+  LYRIMUSE_HEAVY_RELAX_FREE_GB LYRIMUSE_HEAVY_RELAX_LOAD LYRIMUSE_HEAVY_PRIORITY LYRIMUSE_HEAVY_MUT_YIELD_MAX
 SRC="$(cd "${1:-$(dirname "$0")}" && pwd)"
 T="$(mktemp -d "${TMPDIR:-/tmp}/heavy-gate-test.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
@@ -473,6 +474,148 @@ wait "$t23" 2>/dev/null
 if [ -s "$G.rmdir.pid" ] && [ ! -e "$G/token-1" ] && grep -q "	release	$t23	t23	" "$G/events.log" 2>/dev/null; then
   ok "建好令牌后放发放闸时被 TERM:令牌放回"
 else fail "建好令牌后放发放闸时被 TERM:令牌放回" "停住了:$([ -s "$G.rmdir.pid" ] && echo 是 || echo 否),目录:$(ls "$G" | tr '\n' ' ')"; fi
+
+# 24. 说明里有没有变异测试的字样:mut 要在词尾(可带数字)或是 mutate 这类整词;提交校验的说明带状态目录路径,一律不算。
+G="$T/g24"; mkdir -p "$G"
+verdicts="$(LYRIMUSE_HEAVY_GATE_DIR="$G" bash -c '. "$1/heavy-gate.sh"; shift
+  for l in "$@"; do if heavy_gate_label_is_mut "$l"; then printf 1; else printf 0; fi; done' _ "$SRC" \
+  '探针 debug/slot-0 ov2-mut' '探针 debug/slot-1 lb5-appmut' '探针 debug/slot-0 bodian-r2-mut2' '探针 debug/slot-0 lb9-mut-a1' \
+  '探针 debug/slot-1 pr145-mutate' '探针 debug/slot-1 lb5-mutants' '会话里的 脚本 mutrun.sh(swift build)' '波点 变异' \
+  '探针 debug/slot-0 mute-button' '探针 debug/slot-0 mutex' '探针 debug/slot-0 permutation' '探针 debug/slot-0 commute' \
+  '提交校验 slot-0 .config/lyrimuse-x-mut/commit' 'build.sh')"
+if [ "$verdicts" = 11111111000000 ]; then ok "按说明认变异测试(mute、mutex、permutation、提交校验不算)"; else fail "按说明认变异测试" "$verdicts,应为 11111111000000"; fi
+
+# 25. 普通任务优先:1 份被占着,变异测试先排上、普通任务后排上,放行后普通任务先拿到。
+#     a) 按说明认;b) heavy-run.sh --mutation 说了算(说明里没有 mut);c) --normal 说了算(说明里有 mut,按先来先到)。
+# yield_order <闸目录> <先排的参数> <先排的说明>:后排的固定是普通任务,输出拿到的顺序。
+yield_order() {
+  local G="$1" opt="$2" label="$3" first second
+  mkdir -p "$G"
+  LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bash "$SRC/heavy-run.sh" head "$(hold_until "$G/release")" > /dev/null 2>&1 &
+  wait_until 30 test -d "$G/token-1"
+  LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bash "$SRC/heavy-run.sh" $opt "$label" "echo first >> '$G/order'" > "$G/first.out" 2>&1 &
+  first=$!
+  wait_until 30 test -e "$G/wait.$first"
+  LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bash "$SRC/heavy-run.sh" "探针 plain" "echo second >> '$G/order'" > /dev/null 2>&1 &
+  second=$!
+  wait_until 30 test -e "$G/wait.$second"
+  touch "$G/release"
+  wait
+  tr '\n' ' ' < "$G/order"
+}
+order="$(yield_order "$T/g25a" "" "探针 debug/slot-0 x-mut")"
+if [ "$order" = "second first " ]; then ok "普通任务优先于先来的变异测试"; else fail "普通任务优先于先来的变异测试" "顺序 $order"; fi
+if grep -q '变异测试,给普通任务让路,最多让 1200 秒' "$T/g25a/first.out" \
+    && grep "	acquire	" "$T/g25a/events.log" | grep 'x-mut' | grep -q 'class=mut$'; then
+  ok "让路写进排队提示和 events.log"
+else fail "让路写进排队提示和 events.log" "$(cat "$T/g25a/first.out" "$T/g25a/events.log")"; fi
+order="$(yield_order "$T/g25b" --mutation "没写字样")"
+if [ "$order" = "second first " ]; then ok "--mutation 说了算"; else fail "--mutation 说了算" "顺序 $order"; fi
+order="$(yield_order "$T/g25c" --normal "探针 debug/slot-0 x-mut")"
+if [ "$order" = "first second " ]; then ok "--normal 说了算,按先来先到"; else fail "--normal 说了算,按先来先到" "顺序 $order"; fi
+
+# 26. 只有变异测试:没人排时马上跑(让路上限 1200 秒,30 秒内跑完就说明没在让),几个变异测试之间先来先到。
+G="$T/g26"; mkdir -p "$G"
+if bounded 30 env LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bash "$SRC/heavy-run.sh" --mutation solo true > /dev/null 2>&1; then
+  ok "只有变异测试时马上跑"
+else fail "只有变异测试时马上跑" "$(cat "$G/events.log" 2>/dev/null)"; fi
+LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bash "$SRC/heavy-run.sh" head "$(hold_until "$G/release")" > /dev/null 2>&1 &
+wait_until 30 test -d "$G/token-1"
+for k in 1 2 3; do
+  LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bash "$SRC/heavy-run.sh" "m$k-mut" "echo $k >> '$G/order'" > /dev/null 2>&1 &
+  wait_until 30 test -e "$G/wait.$!"
+done
+touch "$G/release"
+wait
+order="$(tr '\n' ' ' < "$G/order")"
+if [ "$order" = "1 2 3 " ]; then ok "变异测试之间先来先到"; else fail "变异测试之间先来先到" "顺序 $order"; fi
+
+# 27、28 用的替身排队者:一个活着的进程,登记由后台每 0.2 秒刷新一次,一直占着位子不拿令牌(好比普通任务源源不断)。
+# fake_waiter <闸目录> <登记内容>:设 FAKE_W(排队者)、FAKE_R(刷新的),用完 fake_stop。
+fake_waiter() {
+  sleep 300 & FAKE_W=$!
+  printf '%s\n' "$2" > "$1/wait.$FAKE_W"
+  ( while kill -0 "$FAKE_W" 2>/dev/null; do touch -c "$1/wait.$FAKE_W"; sleep 0.2; done ) &
+  FAKE_R=$!
+}
+fake_stop() { kill "$FAKE_W" 2>/dev/null; wait "$FAKE_W" "$FAKE_R" 2>/dev/null; rm -f "$G/wait.$FAKE_W"; }
+waited_of() { grep "	acquire	" "$1/events.log" 2>/dev/null | grep "	$2	" | sed -E 's/.*waited=([0-9]+).*/\1/' | tail -1; }
+later="$(( $(date +%s) + 1000 ))"
+
+# 27. 不饿死:令牌空着、普通任务一直在排(比变异测试来得晚),让够上限就改按普通任务排、按自己的开始时刻拿到。
+G="$T/g27"; mkdir -p "$G"
+fake_waiter "$G" "$later check busy
+class=normal"
+LYRIMUSE_HEAVY_MUT_YIELD_MAX=2 LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bounded 30 bash "$SRC/heavy-run.sh" t27-mut true > /dev/null 2>&1
+rc=$?
+w="$(waited_of "$G" t27-mut)"
+if [ "$rc" = 0 ] && [ "${w:-0}" -ge 2 ] && grep -q "	promote	.*	t27-mut	" "$G/events.log" && grep -q 'class=mut,promoted$' "$G/events.log"; then
+  ok "变异测试让够上限(2 秒)就拿到,不饿死(等了 $w 秒)"
+else fail "变异测试让够上限就拿到" "退出码 $rc,$(cat "$G/events.log" 2>/dev/null)"; fi
+# 排队上限比让路上限短:最多让排队上限的一半,不会一直让到退出码 75。
+LYRIMUSE_HEAVY_WAIT_MAX=20 LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bounded 60 bash "$SRC/heavy-run.sh" t27b-mut true > /dev/null 2>&1
+rc=$?
+w="$(waited_of "$G" t27b-mut)"
+if [ "$rc" = 0 ] && [ "${w:-0}" -ge 10 ]; then ok "让路不超过排队上限的一半(上限 20 秒,等了 $w 秒)"; else fail "让路不超过排队上限的一半" "退出码 $rc,等了 ${w:-?} 秒"; fi
+fake_stop
+
+# 28. 跟旧版脚本混着排:旧版的登记只有一行、优先级一律 check。
+# a) 旧版的普通任务在排:新版变异测试照样让(比它来得晚也让,到上限才拿)。
+G="$T/g28a"; mkdir -p "$G"
+fake_waiter "$G" "$later check 探针 debug/slot-0 old-plain"
+LYRIMUSE_HEAVY_MUT_YIELD_MAX=2 LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bounded 30 bash "$SRC/heavy-run.sh" t28-mut true > /dev/null 2>&1
+rc=$?
+w="$(waited_of "$G" t28-mut)"
+if [ "$rc" = 0 ] && [ "${w:-0}" -ge 2 ]; then ok "给旧版登记的普通任务让路"; else fail "给旧版登记的普通任务让路" "退出码 $rc,等了 ${w:-?} 秒"; fi
+fake_stop
+# b) 旧版的普通任务先来:新版普通任务照样排在它后面。
+fake_waiter "$G" "1 check 探针 debug/slot-0 old-plain"
+LYRIMUSE_HEAVY_WAIT_MAX=1 LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bounded 30 bash "$SRC/heavy-run.sh" t28b true > /dev/null 2>&1
+rc=$?
+if [ "$rc" = 75 ]; then ok "旧版登记的普通任务先来,照样排在它后面"; else fail "旧版登记的普通任务先来,照样排在它后面" "退出码 $rc"; fi
+fake_stop
+# c) 旧版的变异测试先来(优先级写的是 check):新版普通任务不等它。
+fake_waiter "$G" "1 check 探针 debug/slot-0 old-mut"
+LYRIMUSE_HEAVY_WAIT_MAX=5 LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bounded 30 bash "$SRC/heavy-run.sh" t28c true > /dev/null 2>&1
+rc=$?
+if [ "$rc" = 0 ]; then ok "不等旧版登记的变异测试"; else fail "不等旧版登记的变异测试" "退出码 $rc"; fi
+fake_stop
+# d) 新版登记第一行保持「时刻 优先级 说明」:旧版读得出普通任务的先后,变异测试的优先级不是 check、旧版会略过。
+LYRIMUSE_HEAVY_GATE_DIR="$G" bash -c '. "$1/heavy-gate.sh"; heavy_gate_register 5 check "a b"; cp "$HEAVY_GATE_WAITFILE" "$2.n"
+  heavy_gate_register 6 mut "c-mut"; cp "$HEAVY_GATE_WAITFILE" "$2.m"; heavy_gate_drop_wait' _ "$SRC" "$T/reg"
+if [ "$(cat "$T/reg.n")" = "5 check a b
+class=normal" ] && [ "$(cat "$T/reg.m")" = "6 mut c-mut
+class=mut" ] && [ -z "$(ls -A "$G" | grep 'wait\.')" ]; then ok "登记第一行跟旧版同一格式"; else fail "登记第一行跟旧版同一格式" "$(cat "$T/reg.n" "$T/reg.m"; ls -A "$G")"; fi
+
+# 29. 已经在跑的变异测试不打断:它拿着令牌时来了普通任务,普通任务等它跑完再拿。
+G="$T/g29"; mkdir -p "$G"
+LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bash "$SRC/heavy-run.sh" run-mut \
+  "echo start >> '$G/order'; $(hold_until "$G/release"); echo end >> '$G/order'" > /dev/null 2>&1 &
+wait_until 30 test -e "$G/order"
+LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bash "$SRC/heavy-run.sh" plain "echo plain >> '$G/order'" > /dev/null 2>&1 &
+wait_until 30 test -e "$G/wait.$!"
+touch "$G/release"
+wait
+order="$(tr '\n' ' ' < "$G/order")"
+if [ "$order" = "start end plain " ]; then ok "已经在跑的变异测试不打断"; else fail "已经在跑的变异测试不打断" "顺序 $order"; fi
+
+# 30. 异常退出能回收:拿着令牌的变异测试、排着的普通任务都被 SIGKILL,留下的令牌和登记不挡后来的变异测试(让路上限 1200 秒,
+#     30 秒内拿到就说明没把死掉的登记当成有人在排)。
+G="$T/g30"; mkdir -p "$G"
+LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bash -c ". '$SRC/heavy-gate.sh'; heavy_gate_acquire dead-mut check; sleep 60 & echo \$! > '$G/sleep.pid'; wait" > /dev/null 2>&1 &
+h30=$!
+wait_until 30 test -s "$G/sleep.pid"
+# 排队者打出「排队」那行之后就去睡 20 秒,这时才杀:正好死在建发放闸那几毫秒里的,要等一分钟才回收,不是这一项要测的。
+LYRIMUSE_HEAVY_POLL=20 LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bash "$SRC/heavy-run.sh" dead-plain true > "$G/w30.out" 2>&1 &
+w30=$!
+wait_until 30 test -s "$G/w30.out"
+kill -9 "$w30" "$h30"; wait "$w30" "$h30" 2>/dev/null
+kill "$(cat "$G/sleep.pid")" 2>/dev/null
+left="$([ -e "$G/token-1" ] && [ -e "$G/wait.$w30" ] && echo 1)"
+if [ "$left" = 1 ] && bounded 30 env LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bash "$SRC/heavy-run.sh" t30-mut true > /dev/null 2>&1 \
+    && [ ! -e "$G/wait.$w30" ] && [ ! -e "$G/token-1" ]; then
+  ok "持有者、排队者被 SIGKILL 后变异测试照样拿到"
+else fail "持有者、排队者被 SIGKILL 后变异测试照样拿到" "留下了令牌和登记:${left:-否},目录:$(ls "$G" | tr '\n' ' ')"; fi
 
 if [ "$fails" = 0 ]; then echo "all ok"; else echo "$fails failure(s)"; fi
 [ "$fails" = 0 ]
