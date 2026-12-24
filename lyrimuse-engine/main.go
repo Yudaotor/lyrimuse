@@ -576,6 +576,7 @@ func main() {
 	setLBReceiptsPath(filepath.Join(filepath.Dir(*cfgPath), clientName+"-lb-receipts.json"))
 	lbUnsentPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lb-unsent.jsonl")
 	setParserDriftPath(filepath.Join(filepath.Dir(*cfgPath), clientName+"-parser-drift.json"))
+	setQueueMissPath(filepath.Join(filepath.Dir(*cfgPath), clientName+"-queue-reads.json"))
 	// App 侧"停止搜索"按钮的信号文件路径(见 enrichcancel.go)——跟 Swift 那边
 	// LyricsManagerView.cancelPlaceholderSearch 写入的路径逐字节一致。
 	setEnrichCancelRequestPath(filepath.Join(filepath.Dir(*cfgPath), clientName+"-enrich-cancel-request.txt"))

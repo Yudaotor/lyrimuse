@@ -153,6 +153,7 @@ func runHealthcheckCLI(args []string) {
 		}
 		add("网页与本地文件解析", healthWarn, "上游可能改版,已退回备用路径:%s", strings.Join(parts, ";"))
 	}
+	report.Items = append(report.Items, queueMissHealthItem(loadQueueMissFile(filepath.Join(configDir, clientName+"-queue-reads.json"))))
 	if cacheDir() != "" {
 		idx := readAMLLIndexFile(cacheFilePath(clientName + "-amll-index.json"))
 		if it, ok := amllIndexHealthItem(idx, slices.Contains(enabled, lyricSourceAMLL), time.Now()); ok {

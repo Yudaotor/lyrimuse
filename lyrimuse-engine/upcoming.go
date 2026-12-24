@@ -270,11 +270,17 @@ func prefetchUpcoming(currentArtist, currentTitle, album, bundleID string, durat
 		defer func() {
 			if r := recover(); r != nil {
 				log.Printf("upcoming prefetch: reading the %s queue panicked (%v), skipping this track", bundleID, r)
+				noteQueueRead(bundleID, currentArtist, currentTitle, album, false)
 			}
 		}()
 		tracks, ok := func() ([]upcomingTrack, bool) {
 			defer upcomingQueueReads.Done()
-			return upcomingFromQueue(currentArtist, currentTitle, album, bundleID, durationSecs, prefetchUpcomingCount)
+			tracks, ok := upcomingFromQueue(currentArtist, currentTitle, album, bundleID, durationSecs, prefetchUpcomingCount)
+			// 读的这会儿又换了歌,对不上当前这首是正常的,不算读不到;电台流没有队列可读,同样不算。
+			if ok || (upcomingGen.Load() == gen && !queueStreamHasCachedFile(bundleID, durationSecs)) {
+				noteQueueRead(bundleID, currentArtist, currentTitle, album, ok)
+			}
+			return tracks, ok
 		}()
 		if !ok {
 			prefetchAlbumSiblings(currentArtist, currentTitle, album, bundleID)
