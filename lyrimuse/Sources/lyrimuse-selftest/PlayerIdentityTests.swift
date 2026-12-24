@@ -2173,8 +2173,12 @@ func runPlayerIdentityTests() {
                     "QQ 播放模式: 都没勾读不出来")
         expectEqual(Q.markedMode([("打开/关闭歌词", "✓"), ("随机播放", nil)]), nil,
                     "QQ 播放模式: 认不出两项就不是「播放模式」那个子菜单")
-        expectEqual(Q.options.allows(.repeatAll), false, "QQ 播放模式: 能切的档里没有列表循环")
-        expectEqual(Q.options.canRepeat, true, "QQ 播放模式: 有循环键(单曲循环)")
+        expectEqual(Q.options(forTitles: ["单曲循环", "随机播放", "顺序播放"]), [.shuffle, .repeatOne],
+                    "QQ 播放模式: 放歌单时能切随机和单曲循环,没有列表循环")
+        expectEqual(Q.options(forTitles: ["單曲循環", "順序播放"]), [.repeatOne],
+                    "QQ 播放模式: 放推荐电台时菜单里没有随机那一项,随机键收起")
+        expectEqual(Q.markedMode([("单曲循环", nil), ("顺序播放", "✓")]), Mode.list,
+                    "QQ 播放模式: 只剩两项时当前档照样读得出")
         expectEqual([Q.favorited(forTitle: "取消喜欢"), Q.favorited(forTitle: "喜歡歌曲"), Q.favorited(forTitle: "播放模式")],
                     [true, false, nil], "QQ 喜欢: 菜单写「取消喜欢」= 喜欢了,繁体也认,别的项不算")
         // 网易云同一种表示(07 章决策 146):「控制」里那一项喜欢了写「取消喜欢」,没喜欢写「喜欢歌曲」。

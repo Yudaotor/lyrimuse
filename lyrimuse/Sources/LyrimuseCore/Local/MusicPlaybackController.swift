@@ -998,8 +998,7 @@ public enum MusicPlaybackController {
                                          volume: c.volume)
         case .qqMusic:
             return ExtendedControlsState(favorited: includeFavorited ? QQMusicMenuControl.readFavorited() : nil,
-                                         mode: QQMusicMenuControl.readMode()
-                                             .map { PlaybackModeState(mode: $0, options: QQMusicMenuControl.options) },
+                                         mode: QQMusicMenuControl.readState(),
                                          volume: nil)
         case .amazonMusic:
             return ExtendedControlsState(favorited: includeFavorited ? AmazonMusicFavoriteControl.readFavorited() : nil,
@@ -1187,7 +1186,7 @@ public enum MusicPlaybackController {
             return kasetPlaybackMode(shuffling: c.shuffling, repeating: c.repeating)
                 .map { PlaybackModeState(mode: $0, options: .all) }
         case .qqMusic:
-            return QQMusicMenuControl.readMode().map { PlaybackModeState(mode: $0, options: QQMusicMenuControl.options) }
+            return QQMusicMenuControl.readState()
         case .amazonMusic:
             return AmazonMusicModeControl.readMode().map { PlaybackModeState(mode: $0, options: AmazonMusicModeControl.options) }
         case .reamp:

@@ -15,8 +15,15 @@ import LyrimuseCoreLyrics
 /// 不在后台、窗口关着也照样读得到、按得动,不会把 QQ 拉到前台。
 public enum QQMusicMenuControl {
     public static let bundleID = "com.tencent.QQMusicMac"
-    /// QQ 只有这三档,没有列表循环:循环键只在「关 ↔ 单曲循环」之间切。
-    public static let options: MusicPlaybackController.PlaybackModeOptions = [.shuffle, .repeatOne]
+    /// 子菜单里的各项标题 → 能切的档。QQ 没有列表循环:循环键只在「关 ↔ 单曲循环」之间切。放推荐电台时它把「随机播放」
+    /// 那一项藏起来,随机就切不了,按钮跟着收起。见 02 章决策 400。
+    public static func options(forTitles titles: [String]) -> MusicPlaybackController.PlaybackModeOptions {
+        let modes = titles.compactMap(mode(forTitle:))
+        var options: MusicPlaybackController.PlaybackModeOptions = []
+        if modes.contains(.shuffle) { options.insert(.shuffle) }
+        if modes.contains(.repeatOne) { options.insert(.repeatOne) }
+        return options
+    }
 
     /// 菜单项标题 → 档位(简体、繁体两套界面)。
     public static func mode(forTitle title: String) -> MusicPlaybackController.MusicPlaybackMode? {
@@ -56,10 +63,11 @@ public enum QQMusicMenuControl {
         favorite.set(value) { FavoriteTrackCheck.stillPlaying(shown, player: .qqMusic) }
     }
 
-    /// 当前档;QQ 没在跑、没有辅助功能权限、找不到那个子菜单时为 nil。会阻塞一次跨进程查询,别在主线程调。
-    public static func readMode() -> MusicPlaybackController.MusicPlaybackMode? {
-        guard let items = modeItems() else { return nil }
-        return markedMode(items.map { (title: $0.title, mark: string($0.element, "AXMenuItemMarkChar")) })
+    /// 当前档和此刻能切的档;QQ 没在跑、没有辅助功能权限、找不到那个子菜单时为 nil。会阻塞一次跨进程查询,别在主线程调。
+    public static func readState() -> MusicPlaybackController.PlaybackModeState? {
+        guard let items = modeItems(),
+              let mode = markedMode(items.map { (title: $0.title, mark: string($0.element, "AXMenuItemMarkChar")) }) else { return nil }
+        return .init(mode: mode, options: options(forTitles: items.map(\.title)))
     }
 
     /// 切到某一档,返回按没按下去。QQ 没有列表循环,传 `.repeatAll` 回 false。
