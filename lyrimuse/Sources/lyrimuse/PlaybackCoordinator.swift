@@ -512,6 +512,10 @@ final class PlaybackCoordinator: ObservableObject {
     /// 上一次换歌的时刻和那一首(歌名|歌手),「喜欢」靠菜单标题读写的播放器按它推迟读写(07 章决策 147)。
     private var trackChangedAt = Date.distantPast
     private var currentTrackKey = ""
+    /// 这个歌名是什么时候换上的。歌手晚到的播放器(`favoriteLateArtistSeconds`)靠它认「只是补上了歌手」。
+    private var trackTitleChangedAt = Date.distantPast
+    /// 最近一次只补上歌手的那次:曲目身份从 `from` 变成 `to`,还是同一首。
+    private var lateArtistRename: (from: String, to: String)?
     /// 靠菜单标题写「喜欢」没写成的那一首:这一首不再显示心、不再按(没登录的网易云按下去会弹登录窗口,每点一下弹一次),
     /// 换歌后自然恢复。
     private var favoriteUnavailableTrackKey: String?
@@ -1110,7 +1114,7 @@ final class PlaybackCoordinator: ObservableObject {
             // 刚换歌:菜单标题可能还是上一首的状态,照它判断会把这一首按反。等标题换好;等的时候又换了歌就作废。
             if delay > 0 {
                 try? await Task.sleep(for: .seconds(delay))
-                guard await MainActor.run(body: { [weak self] in self?.currentTrackKey == trackKey }) else {
+                guard await MainActor.run(body: { [weak self] in self?.isCurrentTrack(trackKey) == true }) else {
                     await MainActor.run { [weak self] in
                         self?.settleFavoriteWrite(writtenAt)
                         self?.refreshFavorited()
@@ -1133,7 +1137,8 @@ final class PlaybackCoordinator: ObservableObject {
             }
             // 跟播放模式同一个道理:写被接受了就别马上回读,Music.app 的 getter 会滞后。Kaset 没登录时不理这条命令,
             // 那时 setFavorited 回 false,照样回读纠正。
-            guard !MusicPlaybackController.setFavorited(target, for: player, shown: shown) else {
+            let result = MusicPlaybackController.setFavorited(target, for: player, shown: shown)
+            guard result != .landed else {
                 await MainActor.run { [weak self] in self?.settleFavoriteWrite(writtenAt) }
                 if let written { await MainActor.run { written(true) } }
                 // Music.app 的写入要好几秒才生效,这期间反向再写一次会被吞掉。过了滞后期这次仍是最后一次写、还是这一首时
@@ -1141,7 +1146,7 @@ final class PlaybackCoordinator: ObservableObject {
                 guard MusicPlaybackController.reconcilesFavoriteAfterWrite(player) else { return }
                 try? await Task.sleep(for: .seconds(MusicPlaybackController.favoriteReadbackLagSeconds))
                 let stillLatest = await MainActor.run { [weak self] in
-                    self?.lastFavoriteWrite?.at == writtenAt && self?.currentTrackKey == trackKey
+                    self?.lastFavoriteWrite?.at == writtenAt && self?.isCurrentTrack(trackKey) == true
                 }
                 guard stillLatest, let landed = MusicPlaybackController.favoritedState(for: player), landed != target else { return }
                 logger.notice("toggleFavorited: favorite write did not stick for \(player.rawValue, privacy: .public), writing again")
@@ -1153,13 +1158,39 @@ final class PlaybackCoordinator: ObservableObject {
                 guard let self else { return }
                 self.settleFavoriteWrite(writtenAt)
                 // 按下去没生效:多半是没登录(弹了登录窗口、接口不理)、界面上找不到那颗键,这一首不再显示心、不再按。
-                if MusicPlaybackController.hidesFavoriteWhenWriteIgnored(player), self.currentTrackKey == trackKey {
+                // 没按(`.skipped`:在放的已经不是点的那首)不算,心照样显示。
+                if result == .ignored, MusicPlaybackController.hidesFavoriteWhenWriteIgnored(player), self.isCurrentTrack(trackKey) {
                     logger.notice("toggleFavorited: favorite did not change for \(player.rawValue, privacy: .public), hiding the heart for this track")
-                    self.favoriteUnavailableTrackKey = trackKey
+                    self.favoriteUnavailableTrackKey = self.currentTrackKey
                 }
                 self.refreshFavorited()
             }
         }
+    }
+
+    /// 曲目身份变了。只是补上了歌手(`MusicPlaybackController.isLateArtist`)时还是同一首,等着写的「喜欢」跟到新身份上。
+    private func noteTrackKey(_ key: String) {
+        let now = Date(), old = currentTrackKey
+        let title = LocalPlaybackSource.shared.title
+        let late = favoritePlayer.map {
+            MusicPlaybackController.isLateArtist(from: old, to: key, title: title, sinceTitleChange: now.timeIntervalSince(trackTitleChangedAt),
+                                                 player: $0)
+        } ?? false
+        trackChangedAt = now
+        currentTrackKey = key
+        if late {
+            lateArtistRename = (old, key)
+            if let write = lastFavoriteWrite, write.trackKey == old { lastFavoriteWrite = (key, write.at) }
+            if let write = pendingFavoriteWrite, write.trackKey == old { pendingFavoriteWrite = (key, write.at) }
+        } else {
+            lateArtistRename = nil
+            trackTitleChangedAt = now
+        }
+    }
+
+    /// 屏上还是不是 `key` 那一首(中途只补上了歌手的也算)。
+    private func isCurrentTrack(_ key: String) -> Bool {
+        currentTrackKey == key || lateArtistRename.map { $0.from == key && $0.to == currentTrackKey } == true
     }
 
     /// `at` 那次写入有了结果。后面又点过一次的,留给后一次来清。
@@ -1261,8 +1292,7 @@ final class PlaybackCoordinator: ObservableObject {
                 .removeDuplicates()
                 .sink { [weak self] key in
                     guard let self else { return }
-                    self.trackChangedAt = Date()
-                    self.currentTrackKey = key
+                    self.noteTrackKey(key)
                     // 三项合并成一次 osascript 回读,见
                     // refreshExtendedControls;单项 refresh 保留给写后回读/视图 onAppear。
                     self.refreshExtendedControls()

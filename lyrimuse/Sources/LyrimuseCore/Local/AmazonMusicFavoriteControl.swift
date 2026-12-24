@@ -14,9 +14,9 @@ import LyrimuseCoreLyrics
 ///   跟读进度那边共用 `AmazonMusicUIProbe.treeLock`。只认类名,不认界面文字(英文以外的界面也认得)。
 public enum AmazonMusicFavoriteControl {
     public static let bundleID = "com.amazon.music"
-    /// 按完等资料库确认:最多等这么久、隔这么久看一次。加入要走网络再同步回本地,实测按下后几秒才落库;等不到会把这一首的心藏起来,
+    /// 按完等资料库确认:最多等这么久、隔这么久看一次。加入要走网络再同步回本地,实测按下后 5~12 秒才落库;等不到会把这一首的心藏起来,
     /// 宁可多等。
-    static let confirmWait: TimeInterval = 8
+    static let confirmWait: TimeInterval = 20
     static let confirmPollInterval: TimeInterval = 0.2
     /// 重建网页树后找一个元素最多等多久(页面刚打开、确认框刚弹出时要等它画出来)。
     static let findWait: TimeInterval = 1.5
@@ -61,22 +61,27 @@ public enum AmazonMusicFavoriteControl {
     }
 
     /// 加进 / 移出资料库,返回到没到(以资料库为准)。要辅助功能权限、Amazon 在跑、正在放的是歌。会阻塞几秒,别在主线程调。
-    public static func setFavorited(_ value: Bool) -> Bool {
+    /// `shown` 是点的时候屏上那一首,在放的已经换了就不按(见 `FavoriteTrackCheck`)。
+    /// 日志换歌比系统会话早一点,所以按之前那次两样都核:ASIN 没变、会话里还是点的那首。
+    public static func setFavorited(_ value: Bool, shown: PlaybackStateFile.Tags?) -> FavoriteWriteResult {
         writeLock.lock()
         defer { writeLock.unlock() }
-        guard AXIsProcessTrusted(), let asin = AmazonMusicLogWatcher.shared.currentTrackASIN(),
-              let now = libraryContains(asin: asin) else { return false }
-        if now == value { return true }
-        guard let pid = PlayerProcess.pid(bundleID: bundleID) else { return false }
+        guard AXIsProcessTrusted() else { return .ignored }
+        guard FavoriteTrackCheck.stillPlaying(shown, player: .amazonMusic) else { return .skipped }
+        guard let asin = AmazonMusicLogWatcher.shared.currentTrackASIN(), let now = libraryContains(asin: asin) else { return .ignored }
+        func stillSame() -> Bool {
+            AmazonMusicLogWatcher.shared.currentTrackASIN() == asin && FavoriteTrackCheck.stillPlaying(shown, player: .amazonMusic)
+        }
+        if now == value { return stillSame() ? .landed : .skipped }
+        guard let pid = PlayerProcess.pid(bundleID: bundleID) else { return .ignored }
         let ax = MenuBarAX.timed(AXUIElementCreateApplication(pid))
         AmazonMusicUIProbe.treeLock.lock()
-        let pressed = pressAddToLibrary(ax, removing: now) { AmazonMusicLogWatcher.shared.currentTrackASIN() == asin }
+        let pressed = pressAddToLibrary(ax, removing: now, stillSame: stillSame)
         AXUIElementSetAttributeValue(ax, "AXEnhancedUserInterface" as CFString, kCFBooleanFalse)
         AmazonMusicUIProbe.treeLock.unlock()
-        guard pressed else { return false }
-        return MenuBarAX.waitFor(value, polls: Int(confirmWait / confirmPollInterval), interval: confirmPollInterval) {
-            libraryContains(asin: asin)
-        }
+        guard pressed else { return stillSame() ? .ignored : .skipped }
+        return FavoriteWriteResult(landed: MenuBarAX.waitFor(value, polls: Int(confirmWait / confirmPollInterval),
+                                                             interval: confirmPollInterval) { libraryContains(asin: asin) })
     }
 
     /// 播放条上的封面(按它打开正在播放页)。纯函数,selftest 覆盖。

@@ -18,6 +18,10 @@ public enum MyGoFavoriteControl {
     /// 按完等本地库变过来最多多久、多久看一次。
     static let writeSettleSeconds: TimeInterval = 1.5
     static let writePollSeconds: TimeInterval = 0.05
+    /// 开着的文件跟系统报的这首对不上时,隔多久再核一次。
+    static let confirmRetrySeconds: TimeInterval = 0.4
+    /// 写入一次只走一个:按的是开关,两次叠在一起会互相抵消。
+    private static let lock = NSLock()
 
     static var libraryURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
@@ -60,17 +64,30 @@ public enum MyGoFavoriteControl {
         return liked(id: id)
     }
 
-    /// 设「喜欢」,返回写成没有。会阻塞(跨进程按菜单、等本地库),不要在主线程调用。
-    public static func setFavorited(_ value: Bool) -> Bool {
-        guard let id = currentLocalTrackID(confirm: true), let now = liked(id: id) else { return false }
-        if now == value { return true }
-        guard pressMenuItem() == .pressed else { return false }
+    /// 设「喜欢」。会阻塞(跨进程按菜单、等本地库),不要在主线程调用。
+    /// `shown` 是点的时候屏上那一首,在放的已经换了就不按(见 `FavoriteTrackCheck`);换歌的当口它开着的文件对不上时
+    /// 隔 `confirmRetrySeconds` 再核一次,还是点的那首才往下走。
+    public static func setFavorited(_ value: Bool, shown: PlaybackStateFile.Tags?) -> FavoriteWriteResult {
+        lock.lock()
+        defer { lock.unlock() }
+        func stillSame() -> Bool { FavoriteTrackCheck.stillPlaying(shown, player: .mygoMusic) }
+        guard stillSame() else { return .skipped }
+        var confirmed = currentLocalTrackID(confirm: true)
+        if confirmed == nil {
+            Thread.sleep(forTimeInterval: confirmRetrySeconds)
+            guard stillSame() else { return .skipped }
+            confirmed = currentLocalTrackID(confirm: true)
+        }
+        guard let id = confirmed, let now = liked(id: id) else { return .ignored }
+        if now == value { return .landed }
+        guard stillSame() else { return .skipped }
+        guard pressMenuItem() == .pressed else { return .ignored }
         let deadline = Date().addingTimeInterval(writeSettleSeconds)
         while Date() < deadline {
-            if liked(id: id) == value { return true }
+            if liked(id: id) == value { return .landed }
             Thread.sleep(forTimeInterval: writePollSeconds)
         }
-        return liked(id: id) == value
+        return FavoriteWriteResult(landed: liked(id: id) == value)
     }
 
     static func pressMenuItem() -> PlaybackMenuControl.Outcome {

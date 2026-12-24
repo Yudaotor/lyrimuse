@@ -876,25 +876,25 @@ private func wiringContracts() {
     expectEqual(before("guard AccessibilityAccess.allows(bundleID) else { return nil }", "readSettings(logPath: logPath)",
                        in: sourceBody("public static func readMode(", in: amazon)), true,
                 "Amazon 读档: 没有辅助功能权限不报档位,两颗键不出现(按不了)")
-    let menuFavorite = sourceBody("public func set(_ value: Bool) -> Bool {", in: code("LyrimuseCore/Local/MenuTitleFavorite.swift"))
+    let menuFavorite = sourceBody("public func set(_ value: Bool, stillSame:", in: code("LyrimuseCore/Local/MenuTitleFavorite.swift"))
     expectEqual(before("lock.lock()", "item()", in: menuFavorite)
-                && menuFavorite.contains("return Self.write(value, read: { state(after: found) }, press: { MenuBarAX.press(found.element) },"), true,
+                && menuFavorite.contains("return Self.attempt(value, stillSame: stillSame, read: { state(after: found) }, press: { MenuBarAX.press(found.element) },"), true,
                 "菜单标题喜欢(QQ、网易云): 先排队再读标题,按完等标题翻过来")
     // 换歌后标题可能还是上一首的(07 章决策 147):写之前等到标题换好、等的时候又换了歌就作废;换歌后过一会儿再读一次;
     // 按了标题没翻(没登录弹登录窗口)这一首不再显示心、不再按。
     let coordinator = code("lyrimuse/PlaybackCoordinator.swift")
     expectEqual(coordinator.contains("let delay = MusicPlaybackController.favoriteWriteDelay(for: player,")
-                    && coordinator.contains("guard await MainActor.run(body: { [weak self] in self?.currentTrackKey == trackKey }) else {")
+                    && coordinator.contains("guard await MainActor.run(body: { [weak self] in self?.isCurrentTrack(trackKey) == true }) else {")
                     && coordinator.contains("self.scheduleSettledFavoriteRefresh()")
                     && coordinator.contains("waited == 0 || (self.isFavorited == nil && !self.favoriteBlockedForTrack) else { return }")
-                    && coordinator.contains("self.favoriteUnavailableTrackKey = trackKey")
+                    && coordinator.contains("self.favoriteUnavailableTrackKey = self.currentTrackKey")
                     && coordinator.contains("guard let player = favoritePlayer, !favoriteBlockedForTrack else {\n            written?(false)\n            return")
                     && coordinator.contains("let value = includeFavorited && !self.favoriteBlockedForTrack ? state.favorited : nil"), true,
                 "菜单标题喜欢: 换歌后推迟读写、没写成这一首藏起心")
     // Music.app 的写入要好几秒才生效,期间反向再写会被吞掉(07 章决策 175):写完过了滞后期、仍是最后一次写时回读补写;
     // 快捷键回读时刚写过的这一首信本地那份。
     expectEqual(coordinator.contains("guard MusicPlaybackController.reconcilesFavoriteAfterWrite(player) else { return }")
-                    && coordinator.contains("self?.lastFavoriteWrite?.at == writtenAt && self?.currentTrackKey == trackKey")
+                    && coordinator.contains("self?.lastFavoriteWrite?.at == writtenAt && self?.isCurrentTrack(trackKey) == true")
                     && coordinator.contains("MusicPlaybackController.adoptsFavoriteReadback(current, local: self.isFavorited,"), true,
                 "喜欢对账: 写完过了滞后期回读补写,快捷键回读不盖刚写的")
     expectEqual([sourceHas(coordinator, "guard !MusicPlaybackController.favoriteRereadWaitsForWrite(player, writing: pendingFavoriteWrite?.trackKey == currentTrackKey) else { return }\nlet seq = favoritedActionSeq"),
@@ -905,11 +905,13 @@ private func wiringContracts() {
                  coordinator.components(separatedBy: "ettleFavoriteWrite(writtenAt)").count == 5], Array(repeating: true, count: 6),
                 "喜欢回读: 写入没落定时单读和合并读都不采信,每条出路都清掉")
     expectEqual([sourceHas(coordinator, "let shown = LocalPlaybackSource.shared.shownRawTags\nlet writtenAt = Date()"),
-                 sourceHas(coordinator, "guard !MusicPlaybackController.setFavorited(target, for: player, shown: shown) else {")], [true, true],
+                 sourceHas(coordinator, "let result = MusicPlaybackController.setFavorited(target, for: player, shown: shown)\nguard result != .landed else {"),
+                 sourceHas(sourceBody("private func noteTrackKey(", in: coordinator),
+                           "if let write = pendingFavoriteWrite, write.trackKey == old { pendingFavoriteWrite = (key, write.at) }")], [true, true, true],
                 "喜欢: 点的那一刻记下屏上是哪首,交给写的那边核对")
     expectEqual(coordinator.contains("if MusicPlaybackController.shortcutFavoriteUnknown(readback: current, local: self.isFavorited) {\n                    return done(.unsupported)"), true,
                 "快捷键喜欢: 回读和本地都没有这一首的状态时回报不支持,不报「已喜欢」")
-    expectEqual(coordinator.contains("if MusicPlaybackController.hidesFavoriteWhenWriteIgnored(player), self.currentTrackKey == trackKey {")
+    expectEqual(coordinator.contains("if result == .ignored, MusicPlaybackController.hidesFavoriteWhenWriteIgnored(player), self.isCurrentTrack(trackKey) {")
                     && coordinator.contains("let failure: ShortcutFavoriteResult = MusicPlaybackController.hidesFavoriteWhenWriteIgnored(player) ? .unsupported : .failed")
                     && coordinator.contains("self.toggleFavorited { ok in done(ok ? result : failure) }")
                     && coordinator.contains("guard MusicPlaybackController.shortcutAwaitsFavoriteWrite(player) else {")

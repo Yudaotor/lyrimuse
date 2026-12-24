@@ -24,7 +24,8 @@ import (
 //     `SELECT COUNT(1) FROM playlistMusics WHERE playlist_id=%llu AND rid=%llu`。
 //
 // 这首的 rid 按歌名、歌手在播放列表(kwmusic.db 的 PlayList.PersistentId)里找,不在列表里(电台)看它落盘的歌词文件名;
-// 对上不止一个 rid 不猜。两个库都只读打开(mode=ro,回滚日志模式,不建文件、不锁它的写)。
+// 对上不止一个 rid 不猜。取消时酷我会删错:在列表第 i 首(按加入先后)上按,删掉的是倒数第 i 首,两者不是同一首时一并报出来,
+// App 就不按(见 07 章决策 244)。两个库都只读打开(mode=ro,回滚日志模式,不建文件、不锁它的写)。
 
 // kuwoFavoriteDBOverride 让单测把 cloud.db 指到临时路径。空 = 用真实路径。
 var kuwoFavoriteDBOverride string
@@ -40,7 +41,8 @@ func kuwoFavoriteDBPath() string {
 }
 
 // runKuwoFavoriteCLI:`lyrimuse-engine kuwo-favorite -title <歌名> -artist <歌手>`,打一行 JSON:
-// 读到了是 `{"favorited":true}` / `{"favorited":false}`,读不到(没授权、没登录、认不出这首)是 `{}`。
+// 读到了是 `{"favorited":true}` / `{"favorited":false}`,在酷我里取消会删到别的歌时多一个 `"removesOther":true`,
+// 读不到(没授权、没登录、认不出这首)是 `{}`。
 func runKuwoFavoriteCLI(args []string) {
 	var title, artist string
 	for i := 0; i+1 < len(args); i += 2 {
@@ -51,27 +53,40 @@ func runKuwoFavoriteCLI(args []string) {
 			artist = args[i+1]
 		}
 	}
-	out := map[string]bool{}
-	if fav, ok := kuwoFavorited(title, artist); ok {
-		out["favorited"] = fav
-	}
-	if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
+	if err := json.NewEncoder(os.Stdout).Encode(kuwoFavoriteReply(kuwoFavorited(title, artist))); err != nil {
 		fmt.Fprintln(os.Stderr, "kuwo-favorite: encode:", err)
 		os.Exit(1)
 	}
 }
 
+// kuwoFavoriteReply 那一行 JSON 的内容,ok 为 false(读不到)时是空的。
+func kuwoFavoriteReply(state kuwoFavoriteState, ok bool) map[string]bool {
+	out := map[string]bool{}
+	if ok {
+		out["favorited"] = state.favorited
+		if state.removesOther {
+			out["removesOther"] = true
+		}
+	}
+	return out
+}
+
+// kuwoFavoriteState:favorited 这首喜欢了没有;removesOther 这时在酷我里取消,删掉的会是列表里另一首。
+type kuwoFavoriteState struct {
+	favorited, removesOther bool
+}
+
 // kuwoFavorited 读这首喜欢了没有;ok=false 是读不到。
-func kuwoFavorited(title, artist string) (favorited, ok bool) {
+func kuwoFavorited(title, artist string) (state kuwoFavoriteState, ok bool) {
 	if strings.TrimSpace(title) == "" {
-		return false, false
+		return state, false
 	}
 	cloud, queue := kuwoFavoriteDBPath(), kuwoUpcomingPath()
 	if cloud == "" || queue == "" {
-		return false, false
+		return state, false
 	}
 	if _, err := os.Stat(cloud); err != nil {
-		return false, false
+		return state, false
 	}
 	var names []string
 	if dir := kuwoLocalLyricDir(); dir != "" {
@@ -91,12 +106,12 @@ func kuwoFavorited(title, artist string) (favorited, ok bool) {
 		if sqliteSchemaMismatch(err) {
 			noteParserUnrecognized("kuwo-favorite", sqliteErrorDetail(err))
 		}
-		return false, false
+		return state, false
 	}
 	snap, ok := parseKuwoFavoriteOutput(string(out))
 	if !ok {
 		noteParserUnrecognized("kuwo-favorite", "cloud.db rows did not parse")
-		return false, false
+		return state, false
 	}
 	return kuwoFavoritedIn(snap, lyric)
 }
@@ -104,7 +119,7 @@ func kuwoFavorited(title, artist string) (favorited, ok bool) {
 func kuwoSQLString(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
 
 // kuwoFavoriteQuery 一次查完:主库 cloud.db,播放列表只读挂成 q。每行第一列是标签(U 账号、P「我喜欢听」、
-// Q 播放列表里对上的 rid、M「我喜欢听」里的候选)。只输出数字和 base64,按 `|` 拆不会错位。
+// Q 播放列表里对上的 rid、M「我喜欢听」里的候选,连同它在列表里前面有几首、列表一共几首)。只输出数字和 base64,按 `|` 拆不会错位。
 func kuwoFavoriteQuery(title, artist string, lyricRIDs []int64, queuePath string) string {
 	queueURI := (&url.URL{Scheme: "file", Path: queuePath, RawQuery: "mode=ro"}).String()
 	match := "FROM q.PlayList WHERE Title = " + kuwoSQLString(title) + " AND Artist = " + kuwoSQLString(artist)
@@ -121,8 +136,11 @@ func kuwoFavoriteQuery(title, artist string, lyricRIDs []int64, queuePath string
 		"SELECT 'U', uid, is_autologin, time FROM userInfo",
 		"SELECT 'P', id, uid FROM playlistsInfo WHERE type = 3",
 		"SELECT 'Q', CAST(PersistentId AS INTEGER) " + match,
-		"SELECT 'M', playlist_id, rid FROM playlistMusics WHERE playlist_id IN (SELECT id FROM playlistsInfo WHERE type = 3) " +
-			"AND rid IN (" + candidates + ")",
+		"SELECT 'M', m.playlist_id, m.rid, " +
+			"(SELECT COUNT(1) FROM playlistMusics x WHERE x.playlist_id = m.playlist_id AND x.rowid < m.rowid), " +
+			"(SELECT COUNT(1) FROM playlistMusics x WHERE x.playlist_id = m.playlist_id) " +
+			"FROM playlistMusics m WHERE m.playlist_id IN (SELECT id FROM playlistsInfo WHERE type = 3) " +
+			"AND m.rid IN (" + candidates + ")",
 	}, "; ") + ";"
 }
 
@@ -132,11 +150,16 @@ type kuwoFavoriteUser struct {
 	time       string
 }
 
+// kuwoFavoriteMember 「我喜欢听」里的一行:before 是同一个列表里排在它前面的有几首,count 是列表一共几首。
+type kuwoFavoriteMember struct {
+	list, rid, before, count int64
+}
+
 type kuwoFavoriteSnapshot struct {
 	users     []kuwoFavoriteUser
 	lists     map[int64]string // 「我喜欢听」列表 id → uid
 	queueRIDs []int64
-	members   [][2]int64 // (列表 id, rid)
+	members   []kuwoFavoriteMember
 }
 
 // parseKuwoFavoriteOutput 拆 sqlite3 的输出;有认不出的行(表结构变了)ok=false,零行照常。
@@ -170,13 +193,15 @@ func parseKuwoFavoriteOutput(out string) (kuwoFavoriteSnapshot, bool) {
 				return s, false
 			}
 			s.queueRIDs = append(s.queueRIDs, rid)
-		case f[0] == "M" && len(f) == 3:
+		case f[0] == "M" && len(f) == 5:
 			list, ok1 := n(1)
 			rid, ok2 := n(2)
-			if !ok1 || !ok2 {
+			before, ok3 := n(3)
+			count, ok4 := n(4)
+			if !ok1 || !ok2 || !ok3 || !ok4 {
 				return s, false
 			}
-			s.members = append(s.members, [2]int64{list, rid})
+			s.members = append(s.members, kuwoFavoriteMember{list, rid, before, count})
 		default:
 			return s, false
 		}
@@ -220,10 +245,10 @@ func kuwoFavoriteRID(queue, lyric []int64) (int64, bool) {
 }
 
 // kuwoFavoritedIn 当前账号恰好一个「我喜欢听」、认得出这首的 rid 时,看它在不在里面;别的情况 ok=false。
-func kuwoFavoritedIn(s kuwoFavoriteSnapshot, lyric []int64) (favorited, ok bool) {
+func kuwoFavoritedIn(s kuwoFavoriteSnapshot, lyric []int64) (state kuwoFavoriteState, ok bool) {
 	uid := kuwoCurrentUID(s.users)
 	if uid == "" {
-		return false, false
+		return state, false
 	}
 	var list int64
 	found := 0
@@ -234,14 +259,14 @@ func kuwoFavoritedIn(s kuwoFavoriteSnapshot, lyric []int64) (favorited, ok bool)
 	}
 	rid, ridOK := kuwoFavoriteRID(s.queueRIDs, lyric)
 	if found != 1 || !ridOK {
-		return false, false
+		return state, false
 	}
 	for _, m := range s.members {
-		if m[0] == list && m[1] == rid {
-			return true, true
+		if m.list == list && m.rid == rid {
+			return kuwoFavoriteState{favorited: true, removesOther: m.before != m.count-1-m.before}, true
 		}
 	}
-	return false, true
+	return state, true
 }
 
 // kuwoLyricRIDs 歌词目录里「歌手 - 歌名 - rid.lrcx / .lrc」歌手、歌名逐字对上的那几个 rid。

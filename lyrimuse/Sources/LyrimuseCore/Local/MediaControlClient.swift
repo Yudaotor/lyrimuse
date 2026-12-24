@@ -879,6 +879,12 @@ public enum MediaControlClient {
     private static var kasetLastVideo: (trackKey: String, videoID: String)?
     /// 这首最先报的歌名与署名(`KasetPlayerInfo.steadyIdentity`)。
     private static var kasetFirstReport: KasetPlayerInfo.FirstReport?
+    /// 最近一拍读到的那首最先报的那份,写「喜欢」时核对用。
+    static func kasetFirstReportSnapshot() -> KasetPlayerInfo.FirstReport? {
+        kasetLock.lock()
+        defer { kasetLock.unlock() }
+        return kasetFirstReport
+    }
     /// 内嵌网页在放别的(广告)时打过日志的那首(videoId),同一首只打一条:某一拍没问到网页那份会话时
     /// 判定会说不上来,按「翻成 true 才打」的话一段广告会打好几遍。
     private static var kasetWebAdLoggedVideoID: String?

@@ -540,7 +540,7 @@ private func bodianContracts() {
                  sourceHas(controller, "bodianWindowOpen: BodianControls.windowOpen()")],
                 [true, true], "波点 失焦: 单问它那份时看窗口,判通路时读那份记录")
     expectEqual([sourceHas(controller, "case .bodian: return BodianFavorite.readFavorited()"),
-                 sourceHas(controller, "case .bodian:\nreturn BodianControls.setFavorited(value, shown: shown)"),
+                 sourceHas(controller, "case .bodian:\nreturn FavoriteWriteResult(landed: BodianControls.setFavorited(value, shown: shown))"),
                  sourceHas(controller, "ExtendedControlsState(favorited: includeFavorited ? BodianFavorite.readFavorited() : nil,"),
                  sourceHas(sourceText("LyrimuseCore/Local/BodianFavorite.swift"),
                            "guard AccessibilityAccess.allows(bundleID), signedIn(), let id = currentTrackID() else { return nil }")],

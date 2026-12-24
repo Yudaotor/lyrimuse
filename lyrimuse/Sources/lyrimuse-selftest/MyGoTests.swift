@@ -223,9 +223,9 @@ func runMyGoTests() {
         let favorite = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/MyGoFavoriteControl.swift").path,
                                     encoding: .utf8)) ?? ""
         expectEqual([sourceHas(controller, "case .mygoMusic: return MyGoFavoriteControl.readFavorited()"),
-                     sourceHas(controller, "case .mygoMusic: return MyGoFavoriteControl.setFavorited(value)"),
-                     sourceHas(favorite, "if now == value { return true }\nguard pressMenuItem() == .pressed else { return false }"),
-                     sourceHas(favorite, "if liked(id: id) == value { return true }")], [true, true, true, true],
+                     sourceHas(controller, "case .mygoMusic: return MyGoFavoriteControl.setFavorited(value, shown: shown)"),
+                     sourceHas(favorite, "if now == value { return .landed }\nguard stillSame() else { return .skipped }"),
+                     sourceHas(favorite, "if liked(id: id) == value { return .landed }")], [true, true, true, true],
                     "MyGo 接线: 喜欢读写接进分发;一样就不按;按完等本地库真的变过来才算写成")
         let openFile = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/PlayerOpenFile.swift").path,
                                     encoding: .utf8)) ?? ""
@@ -253,8 +253,12 @@ func runMyGoTests() {
                               "let itemID = snapshot.nowPlayingItemID\nsnapshot = snapshot.withPlayerClock(position, capturedAt: now)")
                         && sourceHas(sourceBody("private static func mygoProbedSnapshot(", in: client), "snapshot.nowPlayingItemID = itemID"),
                     true, "MyGo 接线: 单问那份换时钟后补回条目标识")
-        expectEqual(sourceHas(favorite, "guard let id = currentLocalTrackID(confirm: true), let now = liked(id: id) else { return false }"),
-                    true, "MyGo 接线: 按「喜欢」菜单之前按开着的文件当场再核一次放的是本机文件")
+        let mygoSet = sourceBody("public static func setFavorited(", in: favorite)
+        expectEqual([sourceHas(mygoSet, "var confirmed = currentLocalTrackID(confirm: true)"),
+                     sourceHas(mygoSet, "guard stillSame() else { return .skipped }\nconfirmed = currentLocalTrackID(confirm: true)"),
+                     sourceHas(mygoSet, "guard let id = confirmed, let now = liked(id: id) else { return .ignored }"),
+                     sourceHas(mygoSet, "guard stillSame() else { return .skipped }\nguard pressMenuItem() == .pressed")],
+                    [true, true, true, true], "MyGo 接线: 按「喜欢」菜单之前按开着的文件当场再核一次放的是本机文件")
         expectEqual(sourceHas(client, "playing: playing, elapsed: mygo.elapsed, timestamp: mygo.timestamp, rate: plexamp.rate, duration: names.duration)")
                     && sourceHas(client, "timestamp = KuwoSessionAnchor.shifted(ytmRs.timestamp, by: kuwoLead)"), true,
                     "MyGo 接线: 下游拿到的是挪过的时刻(经 ytm-rs、酷我两道原样往下传)")

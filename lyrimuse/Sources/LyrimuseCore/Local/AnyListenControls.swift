@@ -111,11 +111,12 @@ public enum AnyListenControls {
     /// 设成收藏 / 不收藏,返回到没到。先按库里的状态判要不要按;按完 `confirmWait` 内库里「我喜欢」变过来才算到。
     /// 收藏键的描述只用来认出这颗键,不拿来判状态:它窗口在后台时网页树里的描述跟不上,按完一下还是旧的,库是准的。
     /// 会阻塞,别在主线程调。
-    public static func setFavorited(_ value: Bool) -> Bool {
-        guard AXIsProcessTrusted() else { return false }
+    /// `shown` 是点的时候屏上那一首,在放的已经换了就不按(见 `FavoriteTrackCheck`)。
+    public static func setFavorited(_ value: Bool, shown: PlaybackStateFile.Tags?) -> FavoriteWriteResult {
+        guard AXIsProcessTrusted() else { return .ignored }
         lock.lock()
         defer { lock.unlock() }
-        return MenuTitleFavorite.write(value, read: { AnyListenPlayerInfo.readFavorited() }, press: {
+        return MenuTitleFavorite.attempt(value, stillSame: { FavoriteTrackCheck.stillPlaying(shown, player: .anyListen) }, read: { AnyListenPlayerInfo.readFavorited() }, press: {
             guard !unreachableNow(), let ax = tree(ready: { playBar($0)?.heart != nil }), let heart = playBar(ax)?.heart else { return false }
             return AXUIElementPerformAction(heart, kAXPressAction as CFString) == .success
         }, polls: Int(confirmWait / confirmPollInterval), interval: confirmPollInterval)

@@ -738,9 +738,19 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
 
     public func liked() -> Bool? { frame()?.liked }
 
-    /// 设成喜欢 / 不喜欢,等它推回的快照对上才算成。没登录时它不理这条命令,返回 false。会等到 `writeWaitSecs`,别在主线程调。
-    public func setLiked(_ value: Bool) -> Bool {
-        write([#"{"cmd":"like","value":\#(value)}"#]) { $0.liked == value }
+    /// 设成喜欢 / 不喜欢,等它推回的快照对上才算成。没登录时它不理这条命令,算没生效。会等到 `writeWaitSecs`,别在主线程调。
+    /// `shown` 是点的时候屏上那一首:这条命令只认「此刻在放的」,快照里已经换了歌就不发,等的时候换了歌不算数。
+    public func setLiked(_ value: Bool, shown: PlaybackStateFile.Tags?) -> FavoriteWriteResult {
+        func stillSame(_ frame: Frame) -> Bool {
+            FavoriteTrackCheck.matches(shown: shown, title: frame.title, artist: frame.artist, player: .ytmRs)
+        }
+        guard let frame = frame() else { return .ignored }
+        guard stillSame(frame) else { return .skipped }
+        if write([#"{"cmd":"like","value":\#(value)}"#], until: { !stillSame($0) || $0.liked == value }),
+           let after = self.frame() {
+            return stillSame(after) ? FavoriteWriteResult(landed: after.liked == value) : .skipped
+        }
+        return .ignored
     }
 
     public func playbackMode() -> MusicPlaybackController.PlaybackModeState? {

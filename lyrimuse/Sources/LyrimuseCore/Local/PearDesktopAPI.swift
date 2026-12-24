@@ -322,6 +322,8 @@ public final class PearDesktopAPI: @unchecked Sendable {
 
     private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "pear-api")
     private let lock = NSLock()
+    /// 赞的写入一次只走一个:那条接口是切换,两次叠在一起会互相抵消。
+    private let likeLock = NSLock()
     private var cachedConfig: (modified: Date, config: Config?)?
     /// `canControl` 上次判开没开着的时刻(`systemUptime`)和结论。
     private var runningCheck: (at: TimeInterval, running: Bool)?
@@ -580,11 +582,22 @@ public final class PearDesktopAPI: @unchecked Sendable {
     }
 
     /// 赞 / 取消赞。`POST /api/v1/like` 是切换(赞过再发就取消,踩过的发了变成赞,实测),跟要的不一样才发;发完读回,
-    /// 不是要的样子就回 false(没登录 YouTube Music 时它不理这条),调用方据此回读纠正。
-    public func setLiked(_ value: Bool) -> Bool {
-        guard let config = usableConfig(), let current = liked() else { return false }
-        if current != value, post("/api/v1/like", body: [:], config: config) != 204 { return false }
-        return liked() == value
+    /// 不是要的样子就算没生效(没登录 YouTube Music 时它不理这条),调用方据此回读纠正。
+    /// `shown` 是点的时候屏上那一首:这条接口只认「此刻在放的」,发之前先问一次它在放哪首,换了就不发。
+    public func setLiked(_ value: Bool, shown: PlaybackStateFile.Tags?) -> FavoriteWriteResult {
+        likeLock.lock()
+        defer { likeLock.unlock() }
+        guard let config = usableConfig() else { return .ignored }
+        func stillSame() -> Bool {
+            guard let shown, let song = get("/api/v1/song", config: config).flatMap({ Self.song(from: $0) }) else { return true }
+            return Self.describes(song, title: shown.title, artist: shown.artist, duration: nil)
+        }
+        guard let current = liked() else { return .ignored }
+        guard stillSame() else { return .skipped }
+        if current == value { return .landed }
+        guard post("/api/v1/like", body: [:], config: config) == 204 else { return .ignored }
+        if liked() == value { return .landed }
+        return stillSame() ? .ignored : .skipped
     }
 
     /// 现在的音量,按它播放条滑块的位置(0~100,见 `sliderVolume`);读不到 nil。

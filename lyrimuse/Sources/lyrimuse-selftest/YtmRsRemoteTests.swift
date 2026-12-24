@@ -698,7 +698,7 @@ func checkYtmRsRemote() {
         // 没连上(selftest 里不连它)时各项都给不出,写入不成。
         let idle = YtmRsRemote()
         expectEqual([idle.frame() == nil, idle.liked() == nil, idle.playbackMode() == nil, idle.volume() == nil,
-                     idle.setLiked(true), idle.setPlaybackMode(.shuffle), idle.setVolume(50),
+                     idle.setLiked(true, shown: nil) == .landed, idle.setPlaybackMode(.shuffle), idle.setVolume(50),
                      idle.videoID(forTrackKey: "a|b") == nil, idle.withholds(title: "a", artist: "b")],
                     [true, true, true, true, false, false, false, true, false], "ytm-rs 遥控: 没连上时读不到、写不成、不拦这一首")
         expectEqual(idle.reading(trackKey: "a|b", title: "a", artist: "b", playing: true, elapsed: 3, capturedAt: nil), .system,
@@ -754,7 +754,7 @@ func checkYtmRsRemote() {
                               "rate: PlaybackStateFile.playbackRate(bundleID: bundleID, anchorRate: anchor?.rate, spotifyEpisode: spotifyEpisode)"), true,
                     "ytm-rs 接线: 量出来的速度写进播放状态带给引擎")
         let controller = src("LyrimuseCore/Local/MusicPlaybackController.swift")
-        for call in ["case .ytmRs: return YtmRsRemote.shared.liked()", "return YtmRsRemote.shared.setLiked(value)",
+        for call in ["case .ytmRs: return YtmRsRemote.shared.liked()", "return YtmRsRemote.shared.setLiked(value, shown: shown)",
                      "return YtmRsRemote.shared.playbackMode()", "return YtmRsRemote.shared.setPlaybackMode(mode)",
                      "return YtmRsRemote.shared.volume()", "return YtmRsRemote.shared.setVolume(v)",
                      "mode: YtmRsRemote.shared.playbackMode(), volume: YtmRsRemote.shared.volume())"] {

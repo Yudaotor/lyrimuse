@@ -51,7 +51,10 @@ public enum QQMusicMenuControl {
     public static func readFavorited() -> Bool? { favorite.read() }
 
     /// 设成喜欢 / 不喜欢,返回到没到(见 `MenuTitleFavorite.set`)。会阻塞,别在主线程调。
-    public static func setFavorited(_ value: Bool) -> Bool { favorite.set(value) }
+    /// `shown` 是点的时候屏上那一首,在放的已经换了就不按(见 `FavoriteTrackCheck`)。
+    public static func setFavorited(_ value: Bool, shown: PlaybackStateFile.Tags?) -> FavoriteWriteResult {
+        favorite.set(value) { FavoriteTrackCheck.stillPlaying(shown, player: .qqMusic) }
+    }
 
     /// 当前档;QQ 没在跑、没有辅助功能权限、找不到那个子菜单时为 nil。会阻塞一次跨进程查询,别在主线程调。
     public static func readMode() -> MusicPlaybackController.MusicPlaybackMode? {

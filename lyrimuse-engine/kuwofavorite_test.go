@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -64,7 +65,7 @@ func TestKuwoLyricRIDs(t *testing.T) {
 	}
 }
 
-const kuwoFavOutput = "U|NDYxMzQzMzc0|1|2026-11-16 22:40:02\nP|3|0\nP|7|461343374\nQ|4049098\nM|7|4049098\n"
+const kuwoFavOutput = "U|NDYxMzQzMzc0|1|2026-11-16 22:40:02\nP|3|0\nP|7|461343374\nQ|4049098\nM|7|4049098|0|1\n"
 
 func TestKuwoFavoritedIn(t *testing.T) {
 	cases := []struct {
@@ -73,7 +74,7 @@ func TestKuwoFavoritedIn(t *testing.T) {
 		fav, ok   bool
 	}{
 		{"当前账号的「我喜欢听」里有这首", kuwoFavOutput, nil, true, true},
-		{"没有这一行是没喜欢", strings.Replace(kuwoFavOutput, "M|7|4049098\n", "", 1), nil, false, true},
+		{"没有这一行是没喜欢", strings.Replace(kuwoFavOutput, "M|7|4049098|0|1\n", "", 1), nil, false, true},
 		{"没登录那套(uid 0)里有不算", strings.Replace(kuwoFavOutput, "M|7|", "M|3|", 1), nil, false, true},
 		{"没登录读不到", strings.Replace(kuwoFavOutput, "U|NDYxMzQzMzc0|1|", "U|NDYxMzQzMzc0|0|", 1), nil, false, false},
 		{"不在播放列表里按歌词文件名的 rid", strings.Replace(kuwoFavOutput, "Q|4049098\n", "", 1), []int64{4049098}, true, true},
@@ -85,15 +86,32 @@ func TestKuwoFavoritedIn(t *testing.T) {
 		if !ok {
 			t.Fatalf("%s: 输出没拆开", c.name)
 		}
-		fav, ok := kuwoFavoritedIn(s, c.lyric)
-		if fav != c.fav || ok != c.ok {
-			t.Errorf("%s: got %v,%v want %v,%v", c.name, fav, ok, c.fav, c.ok)
+		state, ok := kuwoFavoritedIn(s, c.lyric)
+		if state.favorited != c.fav || ok != c.ok {
+			t.Errorf("%s: got %v,%v want %v,%v", c.name, state.favorited, ok, c.fav, c.ok)
+		}
+	}
+}
+
+// 酷我在「我喜欢听」第 i 首上取消,删掉的是倒数第 i 首:只有一首、或者正好在正中间时删的才是它自己。
+func TestKuwoRemovesOther(t *testing.T) {
+	cases := []struct {
+		position string
+		want     bool
+	}{{"0|1", false}, {"0|2", true}, {"1|2", true}, {"0|3", true}, {"1|3", false}, {"2|3", true}, {"2|4", true}}
+	for _, c := range cases {
+		s, ok := parseKuwoFavoriteOutput(strings.Replace(kuwoFavOutput, "|0|1\n", "|"+c.position+"\n", 1))
+		if !ok {
+			t.Fatalf("%s: 输出没拆开", c.position)
+		}
+		if state, ok := kuwoFavoritedIn(s, nil); !ok || !state.favorited || state.removesOther != c.want {
+			t.Errorf("前面几首|一共几首 = %s: got %+v,%v want removesOther=%v", c.position, state, ok, c.want)
 		}
 	}
 }
 
 func TestParseKuwoFavoriteOutputRejectsUnknownRows(t *testing.T) {
-	for _, out := range []string{"X|1\n", "Q|abc\n", "M|7\n", "P|3|0\nP|3|0\n"} {
+	for _, out := range []string{"X|1\n", "Q|abc\n", "M|7\n", "M|7|1\n", "M|7|1|x|1\n", "P|3|0\nP|3|0\n"} {
 		if _, ok := parseKuwoFavoriteOutput(out); ok {
 			t.Errorf("认不出的行(表结构变了)该整份不认: %q", out)
 		}
@@ -133,10 +151,10 @@ CREATE TABLE playlistMusics (id INTEGER PRIMARY KEY AUTOINCREMENT, type INTEGER 
 CREATE TABLE userInfo (uid TEXT PRIMARY KEY, name TEXT NOT NULL, is_autologin INTEGER, time TIMESTAMP);
 INSERT INTO userInfo VALUES('NDYxMzQzMzc0','x',1,'2026-11-16 22:40:02');
 INSERT INTO playlistsInfo(id,uid,title,type) VALUES(3,'0','我喜欢听',3),(6,'461343374','默认列表',1),(7,'461343374','我喜欢听',3);
-INSERT INTO playlistMusics(type,rid,title,artist,playlist_id) VALUES(2,4049098,'至少还有你','姚贝娜',7),(2,2764717,'吸烟的女人','Raidas',3),(2,450567,'让我愉快爱一次','周影',7);
+INSERT INTO playlistMusics(type,rid,title,artist,playlist_id) VALUES(2,4049098,'至少还有你','姚贝娜',7),(2,2764717,'吸烟的女人','Raidas',3),(2,450567,'让我愉快爱一次','周影',7),(2,11,'正中间','甲',9),(2,12,'第三首','乙',7);
 `)
 	queue := build("kwmusic.db", `CREATE TABLE PlayList(ID INTEGER PRIMARY KEY AUTOINCREMENT,Type INTEGER,PersistentId INTEGER,Title TEXT,Artist TEXT,Album TEXT,Duration INTEGER);
-INSERT INTO PlayList(ID,Type,PersistentId,Title,Artist) VALUES(12,2,4049098,'至少还有你','姚贝娜'),(13,2,65021876,'千年等一回','鞠婧祎'),(14,2,2764717,'吸烟的女人','Raidas');
+INSERT INTO PlayList(ID,Type,PersistentId,Title,Artist) VALUES(12,2,4049098,'至少还有你','姚贝娜'),(13,2,65021876,'千年等一回','鞠婧祎'),(14,2,2764717,'吸烟的女人','Raidas'),(15,2,12,'第三首','乙');
 `)
 	lyrics := filepath.Join(dir, "Lyric")
 	if err := os.MkdirAll(lyrics, 0o755); err != nil {
@@ -151,19 +169,21 @@ INSERT INTO PlayList(ID,Type,PersistentId,Title,Artist) VALUES(12,2,4049098,'至
 
 	cases := []struct {
 		title, artist string
-		fav, ok       bool
+		want          kuwoFavoriteState
+		ok            bool
 	}{
-		{"至少还有你", "姚贝娜", true, true},
-		{"千年等一回", "鞠婧祎", false, true},
-		{"吸烟的女人", "Raidas", false, true}, // 只在没登录那套里
-		{"让我愉快爱一次", "周影", true, true},    // 电台:不在播放列表里,按歌词文件名
-		{"不在哪儿的歌", "谁", false, false},
-		{"", "姚贝娜", false, false},
+		{"至少还有你", "姚贝娜", kuwoFavoriteState{favorited: true, removesOther: true}, true}, // 三首里的第一首
+		{"千年等一回", "鞠婧祎", kuwoFavoriteState{}, true},
+		{"吸烟的女人", "Raidas", kuwoFavoriteState{}, true},              // 只在没登录那套里
+		{"让我愉快爱一次", "周影", kuwoFavoriteState{favorited: true}, true}, // 电台:不在播放列表里,按歌词文件名;三首里的正中间
+		{"第三首", "乙", kuwoFavoriteState{favorited: true, removesOther: true}, true},
+		{"不在哪儿的歌", "谁", kuwoFavoriteState{}, false},
+		{"", "姚贝娜", kuwoFavoriteState{}, false},
 	}
 	for _, c := range cases {
-		fav, ok := kuwoFavorited(c.title, c.artist)
-		if fav != c.fav || ok != c.ok {
-			t.Errorf("%s - %s: got %v,%v want %v,%v", c.artist, c.title, fav, ok, c.fav, c.ok)
+		got, ok := kuwoFavorited(c.title, c.artist)
+		if got != c.want || ok != c.ok {
+			t.Errorf("%s - %s: got %+v,%v want %+v,%v", c.artist, c.title, got, ok, c.want, c.ok)
 		}
 	}
 	for _, p := range []string{cloud + "-journal", queue + "-journal", cloud + "-wal", queue + "-wal"} {
@@ -191,5 +211,23 @@ func TestKuwoFavoriteOpensCloudDBReadOnly(t *testing.T) {
 	}
 	if !containsCode(string(b), `uri := (&url.URL{Scheme: "file", Path: cloud, RawQuery: "mode=ro"}).String()`) {
 		t.Error("cloud.db 要只读打开(mode=ro),别跟酷我抢写锁")
+	}
+}
+
+func TestKuwoFavoriteReply(t *testing.T) {
+	cases := []struct {
+		state kuwoFavoriteState
+		ok    bool
+		want  string
+	}{
+		{kuwoFavoriteState{favorited: true, removesOther: true}, true, `{"favorited":true,"removesOther":true}`},
+		{kuwoFavoriteState{favorited: true}, true, `{"favorited":true}`},
+		{kuwoFavoriteState{}, true, `{"favorited":false}`},
+		{kuwoFavoriteState{}, false, `{}`},
+	}
+	for _, c := range cases {
+		if got, err := json.Marshal(kuwoFavoriteReply(c.state, c.ok)); err != nil || string(got) != c.want {
+			t.Errorf("%+v,%v: got %s,%v want %s", c.state, c.ok, got, err, c.want)
+		}
 	}
 }

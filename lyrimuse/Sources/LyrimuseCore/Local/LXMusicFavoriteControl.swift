@@ -16,6 +16,8 @@ public enum LXMusicFavoriteControl {
     public static let bundleID = PlaybackPlayer.lxMusic.bundleIdentifier
     /// 按完等本地库确认:最多等这么久、隔这么久看一次。
     static let confirmWait: TimeInterval = 3
+    /// 写入一次只走一个,连点按先后来。
+    private static let writeLock = NSLock()
     static let confirmPollInterval: TimeInterval = 0.1
     /// 读一次本地库最多等这么久(按完确认那步一次最多读 30 次,库被锁、磁盘卡住时不能一直挂着)。
     static let queryTimeout: TimeInterval = 2
@@ -60,19 +62,36 @@ public enum LXMusicFavoriteControl {
 
     static func sqlString(_ value: String) -> String { "'" + value.replacingOccurrences(of: "'", with: "''") + "'" }
 
-    /// 设成 `value`,返回写成没有。读不出现在的状态(不是洛雪在报)时不按:链接收的是洛雪正在放的那首,不一定是界面上这一首。
+    /// 设成 `value`。读不出现在的状态(不是洛雪在报)时不按:链接收的是洛雪正在放的那首,不一定是界面上这一首。
+    /// `shown` 是点的时候屏上那一首,在放的已经换了就不发。
     @discardableResult
-    public static func setFavorited(_ value: Bool) -> Bool {
-        guard let current = readFavorited() else { return false }
-        if current == value { return true }
-        if LXMusicOpenAPI.shared.currentState() != nil, LXMusicOpenAPI.shared.setCollected(value) {
-            return waitUntilFavorited(value)
+    public static func setFavorited(_ value: Bool, shown: PlaybackStateFile.Tags?) -> FavoriteWriteResult {
+        writeLock.lock()
+        defer { writeLock.unlock() }
+        guard stillPlaying(shown) else { return .skipped }
+        guard let current = readFavorited() else { return .ignored }
+        if current == value { return .landed }
+        guard stillPlaying(shown) else { return .skipped }
+        guard send(value) else { return .ignored }
+        if waitUntilFavorited(value) { return .landed }
+        return stillPlaying(shown) ? .ignored : .skipped
+    }
+
+    /// 开着开放 API 就按它推来的那首核,没开问系统会话(`FavoriteTrackCheck`)。
+    private static func stillPlaying(_ shown: PlaybackStateFile.Tags?) -> Bool {
+        if let api = LXMusicOpenAPI.shared.currentState(), api.name?.isEmpty == false {
+            return FavoriteTrackCheck.matches(shown: shown, title: api.name, artist: api.singer, player: .lxMusic)
         }
+        return FavoriteTrackCheck.stillPlaying(shown, player: .lxMusic)
+    }
+
+    private static func send(_ value: Bool) -> Bool {
+        if LXMusicOpenAPI.shared.currentState() != nil, LXMusicOpenAPI.shared.setCollected(value) { return true }
         guard let url = URL(string: value ? "lxmusic://player/collect" : "lxmusic://player/uncollect") else { return false }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false
         NSWorkspace.shared.open(url, configuration: configuration)
-        return waitUntilFavorited(value)
+        return true
     }
 
     private static func waitUntilFavorited(_ value: Bool) -> Bool {

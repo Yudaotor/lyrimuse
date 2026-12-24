@@ -539,6 +539,9 @@ func runPlayerIdentityTests() {
                              KuwoFavoriteControl.favorited(fromEngineOutput: Data(#"{"favorited":1}"#.utf8)),
                              KuwoFavoriteControl.favorited(fromEngineOutput: Data("not json".utf8))],
                             [true, false, nil, nil, nil], "酷我喜欢: 引擎回 true / false 才认,读不到({})和认不出的为 nil")
+                expectEqual([#"{"favorited":true,"removesOther":true}"#, #"{"favorited":true}"#, #"{"favorited":true,"removesOther":"x"}"#].map {
+                                KuwoFavoriteControl.state(fromEngineOutput: Data($0.utf8))?.removesOther
+                            }, [true, false, false], "酷我喜欢: 引擎说取消会删到别的歌才算")
                 expectEqual(KuwoFavoriteControl.engineArguments(title: "至少还有你", artist: "姚贝娜"),
                             ["kuwo-favorite", "-title", "至少还有你", "-artist", "姚贝娜"], "酷我喜欢: 按系统报的歌名、歌手问引擎")
                 expectEqual([KuwoFavoriteControl.favorite.commandKey, KuwoFavoriteControl.menuTitle], ["L", "收藏/取消收藏"], "酷我喜欢: 按「编辑」菜单的收藏/取消收藏,连同 ⌘L 一起认")
@@ -557,16 +560,33 @@ func runPlayerIdentityTests() {
                 greyed.pressWorks = false
                 expectEqual(write(greyed, true), ["false", "1"], "菜单喜欢写入: 按不下去(灰掉)算没到")
                 expectEqual(write(Heart(nil), true), ["false", "0"], "菜单喜欢写入: 读不出状态不按")
+                // 点的那首已经换走:`answers` 依次是每次核对的回答,用完了照最后一个。
+                func attempt(_ heart: Heart, _ value: Bool, _ answers: [Bool]) -> (FavoriteWriteResult, Int) {
+                    var left = answers
+                    let result = MenuTitleFavorite.attempt(value, stillSame: { left.count > 1 ? left.removeFirst() : left[0] },
+                                                           read: heart.read, press: heart.press, polls: 3, interval: 0)
+                    return (result, heart.presses)
+                }
+                func stuck() -> Heart {
+                    let heart = Heart(false)
+                    heart.flipsAfterReads = 10
+                    return heart
+                }
+                let tries = [attempt(Heart(false), true, [true]), attempt(Heart(false), true, [false]), attempt(Heart(false), true, [true, false]),
+                             attempt(Heart(true), true, [false]), attempt(stuck(), true, [true]), attempt(stuck(), true, [true, true, false])]
+                expectEqual(tries.map(\.0), [.landed, .skipped, .skipped, .skipped, .ignored, .skipped],
+                            "喜欢写入: 读之前、按之前换了歌都不按;等不到翻过来时,换了歌的不算没生效")
+                expectEqual(tries.map(\.1), [1, 0, 0, 0, 1, 1], "喜欢写入: 换了歌一下都不按,没换只按一下")
                 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
                 let controller = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/MusicPlaybackController.swift").path,
                                               encoding: .utf8)) ?? ""
                 let control = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/KuwoFavoriteControl.swift").path,
                                            encoding: .utf8)) ?? ""
                 expectEqual([sourceHas(controller, "case .kuwo: return KuwoFavoriteControl.readFavorited()"),
-                             sourceHas(controller, "case .kuwo:\nreturn KuwoFavoriteControl.setFavorited(value)"),
-                             sourceHas(sourceBody("static func readState() -> Bool? {", in: control),
+                             sourceHas(controller, "case .kuwo:\nreturn KuwoFavoriteControl.setFavorited(value, shown: shown)"),
+                             sourceHas(sourceBody("static func engineState() -> (favorited: Bool, removesOther: Bool)? {", in: control),
                                        "guard AccessibilityAccess.allows(bundleID), let now = MediaControlClient.currentNowPlayingIdentifiers(), now.bundleID == bundleID"),
-                             sourceHas(sourceBody("static func readState() -> Bool? {", in: control),
+                             sourceHas(sourceBody("static func engineState() -> (favorited: Bool, removesOther: Bool)? {", in: control),
                                        "ProcessRunner.run(LyrimusePaths.bundledEnginePath,\nengineArguments(title: now.title, artist: now.artist)"),
                              sourceHas(sourceBody("public static func extendedControlsState(", in: controller),
                                        "case .kuwo:\nreturn ExtendedControlsState(favorited: includeFavorited ? KuwoFavoriteControl.readFavorited() : nil,")],
@@ -1924,7 +1944,7 @@ func runPlayerIdentityTests() {
             ("favoritedState(for:)", sourceBody("public static func favoritedState(for player: PlaybackPlayer) -> Bool? {", in: controller),
              .favorite),
             ("setFavorited(_:for:)",
-             sourceBody("public static func setFavorited(_ value: Bool, for player: PlaybackPlayer, shown: PlaybackStateFile.Tags? = nil) -> Bool {", in: controller), .favorite),
+             sourceBody("public static func setFavorited(_ value: Bool, for player: PlaybackPlayer, shown: PlaybackStateFile.Tags? = nil) -> FavoriteWriteResult {", in: controller), .favorite),
             ("IdlePlaybackActions.resume", sourceBody("static func resume(player: PlaybackPlayer) {", in: idle), .resume),
         ]
         expectEqual(switches.filter { $0.body.isEmpty }.map(\.name), [],
@@ -2203,8 +2223,10 @@ func runPlayerIdentityTests() {
         expectEqual([C.favoriteRereadSeconds(for: .netease), C.favoriteRereadSeconds(for: .appleMusic), C.favoriteRereadSeconds(for: .bodian)],
                     [[1], [], [1, 2, 3, 4, 6]], "读别处状态的喜欢: 换歌后补读一次,波点读不到时接着补读到 6 秒")
         expectEqual([C.favoriteRereadWaitsForWrite(.bodian, writing: true), C.favoriteRereadWaitsForWrite(.bodian, writing: false),
-                     C.favoriteRereadWaitsForWrite(.netease, writing: true), C.favoriteRereadWaitsForWrite(.appleMusic, writing: true)],
-                    [true, false, false, false], "喜欢回读: 波点写入没落定时不读,别家照旧")
+                     C.favoriteRereadWaitsForWrite(.netease, writing: true), C.favoriteRereadWaitsForWrite(.netease, writing: false),
+                     C.favoriteRereadWaitsForWrite(.appleMusic, writing: true)],
+                    [true, false, true, false, false], "喜欢回读: 读别处状态的写入没落定时不读,别家照旧")
+        favoriteTrackChecks()
         expectEqual(C.favoriteWriteDelay(for: .netease, sinceTrackChange: 5), 0, "菜单标题喜欢: 换歌很久了不等")
         expectEqual(C.favoriteWriteDelay(for: .appleMusic, sinceTrackChange: 0), 0, "菜单标题喜欢: 有脚本接口的不等")
         expectEqual([C.adoptsFavoriteReadback(false, local: true, sinceLocalWrite: 3),
@@ -4295,7 +4317,7 @@ private func menuControlDispatchTests() {
         expectEqual(sourceBytes(menuBar, contain: "return TreeWalk.dropping(e, from: (value as? [AXUIElement]) ?? []).map { timed($0, timeout: timeout) }")
                     && sourceBytes(menuBar, contain: "return timed(value as! AXUIElement)")
                     && sourceBytes(menuBar, contain: "press: { MenuBarAX.press(found.element) },")
-                    && sourceBytes(menuBar, contain: "guard press() else { return false }"), true,
+                    && sourceBytes(menuBar, contain: "guard press() else { return .ignored }"), true,
                     "播放器控制(契约): 菜单栏取到的每个元素都设超时,按「喜欢」之前看它灰没灰")
         let reampSource = read("ReampMenuControl.swift")
         expectEqual(sourceBytes(read("QQMusicMenuControl.swift"), contain: "return MenuBarAX.press(item.element)")
@@ -4310,7 +4332,7 @@ private func menuControlDispatchTests() {
         let amazonFavorite = read("AmazonMusicFavoriteControl.swift")
         expectEqual(sourceBytes(amazonFavorite, contain: "guard let button, stillSame(), AXUIElementPerformAction(button")
                     && sourceBytes(amazonFavorite, contain: "guard stillSame() else { return false }")
-                    && sourceBytes(amazonFavorite, contain: "currentTrackASIN() == asin"), true,
+                    && sourceBytes(amazonFavorite, contain: "currentTrackASIN() == asin && FavoriteTrackCheck.stillPlaying(shown, player: .amazonMusic)"), true,
                     "播放器控制(契约): Amazon 加减资料库按下去之前核对还是同一首")
         expectEqual(sourceBytes(read("AmazonMusicUIProbe.swift"), contain: "if emptyRebuilds >= emptyRebuildLimit, samples.isEmpty { break }"), true,
                     "播放器读数(契约): Amazon 界面里读不到时间时不一直开关重建网页树")
@@ -4335,4 +4357,73 @@ private func menuControlDispatchTests() {
                     "播放器进程(契约): 按内核进程表兜底时只认主程序")
         expectEqual(PlayerProcess.pid(bundleID: "me.yudaotor.lyrimuse.no-such-player"), nil, "没装的 bundle id 找不到进程")
     }
+}
+
+/// 写「喜欢」之前核对点的是不是在放的这首(07 章决策 244)。
+private func favoriteTrackChecks() {
+    let tags = { (title: String, artist: String) in PlaybackStateFile.Tags(title: title, artist: artist, album: "") }
+    func same(_ shown: PlaybackStateFile.Tags?, _ title: String?, _ artist: String?, _ player: PlaybackPlayer = .qqMusic) -> Bool {
+        FavoriteTrackCheck.matches(shown: shown, title: title, artist: artist, player: player)
+    }
+    expectEqual([same(tags("晴天", "周杰伦"), "晴天", "周杰伦"), same(tags("晴天", "周杰伦"), "七里香", "周杰伦"),
+                 same(tags("晴天", "周杰伦"), "晴天", "刘瑞琦"), same(tags("晴天", "周杰伦"), nil, nil),
+                 same(tags("Tek It", "Cafuné"), "tek it", "C\u{200B}afuné")], [true, false, false, false, true],
+                "喜欢核对: 歌名歌手都对上才是同一首,大小写和零宽空格不影响")
+    expectEqual([same(nil, "晴天", "周杰伦"), same(tags("", ""), "晴天", "周杰伦"), same(tags("晴天", ""), "晴天", "周杰伦"),
+                 same(tags("晴天", "周杰伦"), "晴天", "")], [true, true, true, true], "喜欢核对: 不知道点的是哪首不核,歌手有一边空只比歌名")
+    expectEqual(PlaybackPlayer.allCases.filter { same(tags("晴天", "周杰伦"), "晴天", "上一首的歌手", $0) },
+                [.kugou, .soda].filter { PlaybackPlayer.allCases.contains($0) }.sorted { a, b in
+                    PlaybackPlayer.allCases.firstIndex(of: a)! < PlaybackPlayer.allCases.firstIndex(of: b)!
+                }, "喜欢核对: 只有汽水(歌手晚到)和酷狗(歌手位放歌词)只比歌名")
+
+    // 汽水换歌先换歌名、约 0.5 秒后才补上歌手:这一下还是同一首。
+    func late(_ from: String, _ to: String, _ title: String, _ since: TimeInterval, _ player: PlaybackPlayer = .soda) -> Bool {
+        MusicPlaybackController.isLateArtist(from: from, to: to, title: title, sinceTitleChange: since, player: player)
+    }
+    expectEqual([late("晴天|旧歌手", "晴天|周杰伦", "晴天", 0.5), late("晴天|", "晴天|周杰伦", "晴天", 0.5), late("七里香|周杰伦", "晴天|周杰伦", "晴天", 0.5),
+                 late("晴天|旧歌手", "晴天|周杰伦", "晴天", 5), late("晴天|旧歌手", "晴天|周杰伦", "晴天", 0.5, .qqMusic), late("|", "|周杰伦", "", 0.5)],
+                [true, true, false, false, false, false], "喜欢: 汽水只补上歌手的算同一首,换了歌名、隔久了、别家都不算")
+
+    // Kaset 屏上写的是最先报的那份,放着放着会换成网页上的写法。
+    func reading(_ title: String, _ id: String?) -> KasetPlayerInfo.Reading {
+        KasetPlayerInfo.Reading(title: title, artist: "周杰伦", videoID: id, duration: 200, position: 1, isPlaying: true, isPaused: false,
+                                playerDuration: 200, trackDuration: 200, artworkURL: nil)
+    }
+    let first = KasetPlayerInfo.FirstReport(videoID: "aaaaaaaaaaa", title: "晴天", artist: "周杰伦")
+    func shown(_ now: KasetPlayerInfo.Reading, _ title: String, _ first: KasetPlayerInfo.FirstReport?) -> Bool {
+        KasetPlayerInfo.isShown(now, shown: tags(title, "周杰伦"), first: first)
+    }
+    expectEqual([shown(reading("Sunny Day (Official Video)", "aaaaaaaaaaa"), "晴天", first), shown(reading("晴天", "bbbbbbbbbbb"), "晴天", first),
+                 shown(reading("七里香", "bbbbbbbbbbb"), "晴天", nil), shown(reading("晴天", "bbbbbbbbbbb"), "晴天", nil),
+                 KasetPlayerInfo.isShown(reading("七里香", nil), shown: nil, first: nil)], [true, false, false, true, true],
+                "喜欢核对: Kaset 按 videoId 认,没有最先那份时按歌名")
+
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    func src(_ name: String) -> String {
+        (try? String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)) ?? ""
+    }
+    let local = "LyrimuseCore/Local/"
+    let dispatch = sourceBody("public static func setFavorited(_ value: Bool, for player: PlaybackPlayer, shown: PlaybackStateFile.Tags? = nil) -> FavoriteWriteResult {",
+                              in: src(local + "MusicPlaybackController.swift"))
+    expectEqual(dispatch.components(separatedBy: "\n").filter { $0.contains("(value") && !$0.contains("shown: shown") }.map { $0.trimmingCharacters(in: .whitespaces) },
+                ["return FavoriteWriteResult(landed: setFavorited(value))"], "喜欢接线: 除了 Apple Music,每家写入都带着点的是哪首")
+    let checked: [(String, String)] = [
+        ("QQMusicMenuControl", "favorite.set(value) { FavoriteTrackCheck.stillPlaying(shown, player: .qqMusic) }"),
+        ("NetEaseMenuControl", "favorite.set(value) { FavoriteTrackCheck.stillPlaying(shown, player: .netease) }"),
+        ("KugouMenuControl", "favorite.set(value) { FavoriteTrackCheck.stillPlaying(shown, player: .kugou) }"),
+        ("KuwoFavoriteControl", "favorite.set(value) { FavoriteTrackCheck.stillPlaying(shown, player: .kuwo) }"),
+        ("KuwoFavoriteControl", "let state = engineState(), state.favorited, state.removesOther {"),
+        ("SodaMusicControl", "MenuTitleFavorite.attempt(value, stillSame: { FavoriteTrackCheck.stillPlaying(shown, player: .soda) }, read: {"),
+        ("AnyListenControls", "MenuTitleFavorite.attempt(value, stillSame: { FavoriteTrackCheck.stillPlaying(shown, player: .anyListen) }, read:"),
+        ("MyGoFavoriteControl", "guard stillSame() else { return .skipped }\nguard pressMenuItem() == .pressed else { return .ignored }"),
+        ("LXMusicFavoriteControl", "guard stillPlaying(shown) else { return .skipped }\nguard send(value) else { return .ignored }"),
+        ("PearDesktopAPI", "guard stillSame() else { return .skipped }\nif current == value { return .landed }"),
+        ("YtmRsRemote", "guard stillSame(frame) else { return .skipped }"),
+        ("MyGoFavoriteControl", "func stillSame() -> Bool { FavoriteTrackCheck.stillPlaying(shown, player: .mygoMusic) }"),
+        ("LXMusicFavoriteControl", "return FavoriteTrackCheck.matches(shown: shown, title: api.name, artist: api.singer, player: .lxMusic)\n}\nreturn FavoriteTrackCheck.stillPlaying(shown, player: .lxMusic)"),
+        ("PearDesktopAPI", "return Self.describes(song, title: shown.title, artist: shown.artist, duration: nil)\n}\nguard let current = liked()"),
+        ("YtmRsRemote", "func stillSame(_ frame: Frame) -> Bool {\nFavoriteTrackCheck.matches(shown: shown, title: frame.title, artist: frame.artist, player: .ytmRs)\n}"),
+        ("FavoriteTrackCheck", "guard let now = NowPlayingClientsProbe.snapshot(forBundleID: bundleID), now.title?.isEmpty == false else { continue }"),
+    ]
+    expectEqual(checked.filter { !sourceHas(src(local + $0.0 + ".swift"), $0.1) }.map(\.0), [], "喜欢接线: 各家按之前都当场核一次点的是不是在放的这首")
 }

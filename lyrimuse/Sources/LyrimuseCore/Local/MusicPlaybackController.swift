@@ -508,9 +508,21 @@ public enum MusicPlaybackController {
     }
 
     /// 给这一首的写入还没落定时,界面的回读要不要跳过:那时读到的是写之前的值,会把刚点亮的心盖灭;没写成的那次写完会自己回读。
-    /// 只有波点:换歌后第一秒的补读正好落在它按键、落库的那半秒里。纯函数,selftest 覆盖。见 02 章决策 391。
+    /// 换歌后第一秒的补读正好跟推迟到那时的写入撞在一起,读别处状态的那几家都这样。纯函数,selftest 覆盖。
+    /// 见 02 章决策 391、07 章决策 244。
     public static func favoriteRereadWaitsForWrite(_ player: PlaybackPlayer, writing: Bool) -> Bool {
-        player == .bodian && writing
+        favoriteSettlesAfterTrackChange(player) && writing
+    }
+
+    /// 换歌后歌名先到、歌手过一会儿才补上的播放器(汽水约 0.5 秒):只补了歌手时还是同一首,换歌后这么多秒内点的「喜欢」跟着走。
+    /// 别的播放器为 0。见 07 章决策 244。
+    public static func favoriteLateArtistSeconds(for player: PlaybackPlayer) -> TimeInterval { player == .soda ? 2 : 0 }
+
+    /// 曲目身份(「歌名|歌手」)从 `from` 变成 `to` 是不是只补上了歌手:歌名都是 `title`,离这个歌名换上不超过上面那几秒。
+    /// 纯函数,selftest 覆盖。
+    public static func isLateArtist(from: String, to: String, title: String, sinceTitleChange: TimeInterval, player: PlaybackPlayer) -> Bool {
+        !title.isEmpty && from != to && from.hasPrefix(title + "|") && to.hasPrefix(title + "|")
+            && sinceTitleChange < favoriteLateArtistSeconds(for: player)
     }
 
     /// 按播放器读当前曲目的「喜欢」状态;不支持、读不到返回 nil。会阻塞到子进程结束,不要在主线程调用。
@@ -534,47 +546,64 @@ public enum MusicPlaybackController {
         }
     }
 
-    /// 按播放器设「喜欢」,返回写成没有。Kaset 的 `like track` 是切换(赞过再按就取消,点了踩的按了变成赞),先看现在
+    /// 按播放器设「喜欢」。Kaset 的 `like track` 是切换(赞过再按就取消,点了踩的按了变成赞),先看现在
     /// 是不是赞过再决定按不按;它没登录时不理这条命令,所以按完再读一次,不是要的样子就算没写成(调用方据此回读纠正)。
-    /// `shown` 是点的时候屏上那一首的标签,只有波点用:在放的已经换了就不写(`BodianControls.setFavorited`)。
+    /// `shown` 是点的时候屏上那一首的标签:这些播放器的「喜欢」都是对在放的那首按一下,已经换了就不写(`FavoriteTrackCheck`)。
+    /// Apple Music 不核。
     @discardableResult
-    public static func setFavorited(_ value: Bool, for player: PlaybackPlayer, shown: PlaybackStateFile.Tags? = nil) -> Bool {
+    public static func setFavorited(_ value: Bool, for player: PlaybackPlayer, shown: PlaybackStateFile.Tags? = nil) -> FavoriteWriteResult {
         switch player {
         case .appleMusic:
-            return setFavorited(value)
+            return FavoriteWriteResult(landed: setFavorited(value))
         case .kaset:
-            let body = """
-                    const liked = () => JSON.parse(K.getPlayerInfo()).likeStatus === "liked";
-                    if (liked() !== \(value)) K.likeTrack();
-                    return liked() === \(value) ? "ok" : "no";
-                """
-            return runKasetJXACapturing(body) == "ok"
+            return setKasetFavorited(value, shown: shown)
         case .qqMusic:
-            return QQMusicMenuControl.setFavorited(value)
+            return QQMusicMenuControl.setFavorited(value, shown: shown)
         case .netease:
-            return NetEaseMenuControl.setFavorited(value)
+            return NetEaseMenuControl.setFavorited(value, shown: shown)
         case .kugou:
-            return KugouMenuControl.setFavorited(value)
+            return KugouMenuControl.setFavorited(value, shown: shown)
         case .amazonMusic:
-            return AmazonMusicFavoriteControl.setFavorited(value)
+            return AmazonMusicFavoriteControl.setFavorited(value, shown: shown)
         case .soda:
-            return SodaMusicControl.setFavorited(value)
+            return SodaMusicControl.setFavorited(value, shown: shown)
         case .lxMusic:
-            return LXMusicFavoriteControl.setFavorited(value)
+            return LXMusicFavoriteControl.setFavorited(value, shown: shown)
         case .pearDesktop:
-            return PearDesktopAPI.shared.setLiked(value)
+            return PearDesktopAPI.shared.setLiked(value, shown: shown)
         case .mygoMusic:
-            return MyGoFavoriteControl.setFavorited(value)
+            return MyGoFavoriteControl.setFavorited(value, shown: shown)
         case .kuwo:
-            return KuwoFavoriteControl.setFavorited(value)
+            return KuwoFavoriteControl.setFavorited(value, shown: shown)
         case .anyListen:
-            return AnyListenControls.setFavorited(value)
+            return AnyListenControls.setFavorited(value, shown: shown)
         case .ytmRs:
-            return YtmRsRemote.shared.setLiked(value)
+            return YtmRsRemote.shared.setLiked(value, shown: shown)
         case .bodian:
-            return BodianControls.setFavorited(value, shown: shown)
+            return FavoriteWriteResult(landed: BodianControls.setFavorited(value, shown: shown))
         default:
-            return false
+            return .ignored
+        }
+    }
+
+    /// Kaset 的写入:先读它在放哪首、是不是点的那首(`KasetPlayerInfo.isShown`),按之前在同一段脚本里再比一次 videoId。
+    private static func setKasetFavorited(_ value: Bool, shown: PlaybackStateFile.Tags?) -> FavoriteWriteResult {
+        guard let out = runKasetJXACapturing("        return K.getPlayerInfo();"),
+              let now = KasetPlayerInfo.reading(fromJSON: Data(out.utf8)) else { return .ignored }
+        guard KasetPlayerInfo.isShown(now, shown: shown, first: MediaControlClient.kasetFirstReportSnapshot()) else { return .skipped }
+        let id = now.videoID.flatMap { $0.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") } ? $0 : nil } ?? ""
+        let body = """
+                const info = () => JSON.parse(K.getPlayerInfo());
+                const liked = () => info().likeStatus === "liked";
+                const same = () => "\(id)" === "" || (info().currentTrack || {}).videoId === "\(id)";
+                if (!same()) return "other";
+                if (liked() !== \(value)) K.likeTrack();
+                return !same() ? "other" : liked() === \(value) ? "ok" : "no";
+            """
+        switch runKasetJXACapturing(body) {
+        case "ok": return .landed
+        case "other": return .skipped
+        default: return .ignored
         }
     }
 

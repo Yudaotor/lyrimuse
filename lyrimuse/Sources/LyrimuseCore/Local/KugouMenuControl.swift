@@ -30,7 +30,10 @@ public enum KugouMenuControl {
     public static func readFavorited() -> Bool? { favorite.read() }
 
     /// 设成喜欢 / 不喜欢,返回到没到(见 `MenuTitleFavorite.set`)。会阻塞,别在主线程调。
-    public static func setFavorited(_ value: Bool) -> Bool { favorite.set(value) }
+    /// `shown` 是点的时候屏上那一首,在放的已经换了就不按(见 `FavoriteTrackCheck`)。
+    public static func setFavorited(_ value: Bool, shown: PlaybackStateFile.Tags?) -> FavoriteWriteResult {
+        favorite.set(value) { FavoriteTrackCheck.stillPlaying(shown, player: .kugou) }
+    }
 
     /// 在各窗口里找总时长文字所在的那一层,读同层(含下一层)那颗心。
     static func playBarFavorited() -> Bool? {

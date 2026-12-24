@@ -128,23 +128,33 @@ public final class MenuTitleFavorite: @unchecked Sendable {
         }
     }
 
-    /// 设成喜欢 / 不喜欢,返回到没到:已经是这个状态算到;按下去之后标题在 `confirmWait` 内翻过来才算到,没翻过来返回 false,
-    /// 调用方回读纠正。会阻塞(最多 `confirmWait` 多一点),别在主线程调。
-    public func set(_ value: Bool) -> Bool {
+    /// 设成喜欢 / 不喜欢:已经是这个状态算到;按下去之后标题在 `confirmWait` 内翻过来才算到,没翻过来调用方回读纠正。
+    /// `stillSame` 问在放的还是不是点的那首(见 `attempt`)。会阻塞(最多 `confirmWait` 多一点),别在主线程调。
+    public func set(_ value: Bool, stillSame: () -> Bool) -> FavoriteWriteResult {
         lock.lock()
         defer { lock.unlock() }
-        guard let found = item() else { return false }
-        return Self.write(value, read: { state(after: found) }, press: { MenuBarAX.press(found.element) },
-                          polls: Int(confirmWait / confirmPollInterval), interval: confirmPollInterval)
+        guard let found = item() else { return .ignored }
+        return Self.attempt(value, stillSame: stillSame, read: { state(after: found) }, press: { MenuBarAX.press(found.element) },
+                            polls: Int(confirmWait / confirmPollInterval), interval: confirmPollInterval)
     }
 
     /// 先读,已经是 `value` 就不按;不是就按一下,`polls` 次内读回变成 `value` 才算到。读不出、按不下去(灰掉)都算没到。
     /// selftest 用桩测。
     public static func write(_ value: Bool, read: () -> Bool?, press: () -> Bool, polls: Int, interval: TimeInterval) -> Bool {
-        guard let now = read() else { return false }
-        if now == value { return true }
-        guard press() else { return false }
-        return MenuBarAX.waitFor(value, polls: polls, interval: interval, read: read)
+        attempt(value, stillSame: { true }, read: read, press: press, polls: polls, interval: interval) == .landed
+    }
+
+    /// 同 `write`,另外问 `stillSame`:读状态之前、按之前各问一次,不是那首就不按;按完没等到翻过来时再问一次,这中间换了歌的读到的
+    /// 是下一首的状态,不当没生效。selftest 用桩测。
+    public static func attempt(_ value: Bool, stillSame: () -> Bool, read: () -> Bool?, press: () -> Bool, polls: Int,
+                               interval: TimeInterval) -> FavoriteWriteResult {
+        guard stillSame() else { return .skipped }
+        guard let now = read() else { return .ignored }
+        if now == value { return .landed }
+        guard stillSame() else { return .skipped }
+        guard press() else { return .ignored }
+        if MenuBarAX.waitFor(value, polls: polls, interval: interval, read: read) { return .landed }
+        return stillSame() ? .ignored : .skipped
     }
 
     /// 按过(或要按)`found` 那一项之后的状态。读标题时先读那一项本身,它读不出来(菜单重建过)再整个找一遍。
