@@ -478,7 +478,8 @@ private func wiringContracts() {
     expectEqual(seek.contains("pollFlight.invalidateInFlight()"), true, "单飞接线: 拖动作废在飞那一轮、回来后补跑")
     expectEqual(seek.contains("env.browserProbeSeeked(now)"), true, "拖动作废读数: 拖动时通知浏览器探针")
     expectEqual(seek.contains("MediaControlClient.noteOwnSeek(to: seconds, at: now)")
-                && sourceHas(source, "self.apply(self.holdingPausedSeek(snapshot, now: Date()))")
+                && sourceHas(source, "self.apply(self.holdingPausedSeek(snapshot, now: Date())) self.pollAfterPausedSeekHold(snapshot)")
+                && sourceHas(source, "guard let delay = pausedSeekRecheckDelay(reported) else { return } Task { @MainActor [weak self] in try? await Task.sleep(for: .seconds(delay)) self?.poll() }")
                 && appCodeOccurrences(of: "ownSeek: lastOwnSeek) {").count == 1, true,
                 "自己跳转接线: 判陈旧重发时认得自己跳的;暂停中跳转自己放起来那一截照停着处理")
     let seekSender = code("LyrimuseCore/Local/MusicPlaybackController.swift")

@@ -5238,6 +5238,7 @@ public final class LocalPlaybackSource: ObservableObject {
             logger.debug("snapshot ok: playing=\(snapshot.playing == true)")
             self.lastProvenance = provenance
             self.apply(self.holdingPausedSeek(snapshot, now: Date()))
+            self.pollAfterPausedSeekHold(snapshot)
             self.publishPlaybackState()
             // 状态落定后按播放态调轮询档位(播放 2s/暂停 6s/空闲 10s,见 PollInterval)。
             self.adjustPollCadence()
@@ -6377,6 +6378,8 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// 暂停中发给 `MusicPlaybackController.startsPlayingAfterPausedSeek` 那几家的跳转:它会自己放起来,`checkAfterPausedSeek` 随后把它停回去。
     private var pausedSeekHold: (key: String, target: Double, at: Date)?
+    /// 挡过在放的读数、已经排好到点再读一轮的那次跳转(`pausedSeekHold.at`)。
+    private var pausedSeekRecheckAt: Date?
 
     /// 播放器自己放起来到停回去的那一截照停在目标上处理。照读数走的话,播放键闪一下;停住的位置按它报的下取整的整秒往回退,落到上一句;
     /// 这一截里再按一次跳转会当成在放、不再停回去,歌就一直放下去。见 02 章决策 410。
@@ -6391,6 +6394,22 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// 比 `checkAfterPausedSeek` 问完的 2 秒稍长;到点还在放就照读数走。
     public nonisolated static let pausedSeekHoldSecs: TimeInterval = 2.4
+
+    /// 这一截里挡掉了在放的读数时,隔多久再读一轮;不用再读为 nil,每次跳转只给一次。用户可能已经用媒体键或在播放器里恢复了,
+    /// 屏上停着就按暂停档轮询,不补这一轮要多停几秒才动。见 02 章决策 415。
+    public func pausedSeekRecheckDelay(_ reported: MediaControlSnapshot, now: Date = Date()) -> TimeInterval? {
+        guard let hold = pausedSeekHold, reported.playing == true, pausedSeekRecheckAt != hold.at else { return nil }
+        pausedSeekRecheckAt = hold.at
+        return max(0, Self.pausedSeekHoldSecs - now.timeIntervalSince(hold.at)) + 0.05
+    }
+
+    private func pollAfterPausedSeekHold(_ reported: MediaControlSnapshot) {
+        guard let delay = pausedSeekRecheckDelay(reported) else { return }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            self?.poll()
+        }
+    }
 
     /// 用户自己按了播放 / 暂停:不再当成停着。返回按下时是不是正这么当着:那一截播放器可能已经自己放起来,这一下要发「播放」,
     /// 发切换会把它停住。

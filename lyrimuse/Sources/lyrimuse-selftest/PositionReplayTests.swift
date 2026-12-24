@@ -425,6 +425,20 @@ private func replayQQPausedSeekStaysAtTarget() {
     q(stays, 88, 0.1, hold + 0.1, playing: true)
     expectEqual((stays.source.replayPositionMs(at: at(s0 + hold + 1.1)) ?? 0) > 91_000, true,
                 "回放·QQ 暂停中自己跳转(反例): 没停回去,过了 \(hold) 秒照在放走")
+    // 用户在那一截里用媒体键恢复:读数被挡住,到点要再读一轮,每次跳转只排一次;停着的读数、没跳过的不排。
+    let resumed = paused("qq-paused-seek-resumed")
+    let playingFrame = frameAt(qqID, "天生一对", el: 88, ts: s0 + 1, t: s0 + 1.2, duration: 240, playing: true)
+    let pausedFrame = frameAt(qqID, "天生一对", el: 88, ts: s0 + 1, t: s0 + 1.1, duration: 240, playing: false)
+    let beforeSeek = resumed.source.pausedSeekRecheckDelay(playingFrame, now: at(s0 - 1))
+    resumed.source.replaySentSeek(toSeconds: target, at: at(s0))
+    let delays = [beforeSeek, resumed.source.pausedSeekRecheckDelay(pausedFrame, now: at(s0 + 1.1)),
+                  resumed.source.pausedSeekRecheckDelay(playingFrame, now: at(s0 + 1.2)),
+                  resumed.source.pausedSeekRecheckDelay(playingFrame, now: at(s0 + 1.4))]
+    expectEqual([delays[0] == nil, delays[1] == nil, delays[2].map { 1.2 + $0 > hold && 1.2 + $0 < hold + 0.2 } ?? false, delays[3] == nil],
+                [true, true, true, true], "回放·QQ 暂停中自己跳转: 挡掉在放的读数时到点再读一轮,每次跳转一次")
+    resumed.source.replaySentSeek(toSeconds: target + 10, at: at(s0 + 5))
+    expectEqual(resumed.source.pausedSeekRecheckDelay(playingFrame, now: at(s0 + 5.3)) != nil, true,
+                "回放·QQ 暂停中自己跳转: 再跳一次再排一次")
     let pressed = paused("qq-paused-seek-play")
     pressed.source.replaySentSeek(toSeconds: target, at: at(s0))
     expectEqual([pressed.source.endPausedSeekHold(now: at(s0 + 0.3)), pressed.source.endPausedSeekHold(now: at(s0 + 0.31))], [true, false],
