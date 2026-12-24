@@ -56,9 +56,9 @@ func runLyricsCreditTests() {
     // ---- 收尾那一行什么时候显示 ----
     let surfaces: [LineBreakSurface] = LineBreakSurface.allCases
     let line = full.line
-    func engine(lrc: String = "", yrc: String = "", credit: String, offset: Int = 0) -> LyricsSyncEngine {
+    func engine(lrc: String = "", yrc: String = "", credit: String, offset: Int = 0, breaks: LineBreakOptions = .off) -> LyricsSyncEngine {
         let e = LyricsSyncEngine()
-        e.load(lyrics: lrc, lyricsTr: "", lyricsRoma: "", lyricsYRC: yrc, creditLine: credit)
+        e.load(lyrics: lrc, lyricsTr: "", lyricsRoma: "", lyricsYRC: yrc, lineBreaks: breaks, creditLine: credit)
         e.offsetMs = offset
         return e
     }
@@ -105,7 +105,13 @@ func runLyricsCreditTests() {
     // 整首的行(网页歌词 OBS 自己按时刻取当前行)跟单行面逐刻对得上:哪一刻该是署名、哪一刻该让回原句。
     func listed(_ lines: [LyricsWindowLine], _ t: Int) -> Bool { lines.last { $0.timeMs <= t }?.line.plainText == line }
     let straddling = engine(lrc: "[00:01.00]a\n[00:28.50]b\n[00:29.50]c\n[00:50.00]d\n", credit: line)
-    for (name, e, end) in [("试听片段", long, 30_000), ("曲终前还有一句", straddling, 30_000), ("放得完", words, 60_000)] {
+    // 最后一句断成几段、后几段落在署名那一段里。
+    let split = engine(yrc: "[1000,2000](1000,2000,0)start\n[9000,12000](9000,2000,0)one (11000,2000,0)two (13000,2000,0)three (15000,2000,0)four (17000,2000,0)five (19000,2000,0)six\n",
+                       credit: line, breaks: .all)
+    split.setLayoutBudget(LineLayoutBudget(key: "credit", main: .init(maxWidth: 100, measure: { CGFloat($0.count) * 10 })), for: .overlay)
+    expectEqual(split.surfaceWindowLines(.overlay, idPrefix: "k").filter { $0.timeMs > 11_500 && $0.line.plainText != line }.isEmpty, false,
+                "收尾署名: 最后一句确实断成了几段")
+    for (name, e, end) in [("试听片段", long, 30_000), ("曲终前还有一句", straddling, 30_000), ("放得完", words, 60_000), ("最后一句断成几段", split, 14_000)] {
         for (kind, lines) in [("断好的行", e.surfaceWindowLines(.overlay, idPrefix: "k", trackEndMs: end)),
                               ("没断句的行", e.addingCreditLines(e.allLines(idPrefix: "k"), idPrefix: "k", trackEndMs: end))] {
             expectEqual(stride(from: 0, through: 70_000, by: 100).filter { listed(lines, $0) != e.surfaceTick(.overlay, atMs: $0, trackEndMs: end).isCredit }, [],
