@@ -89,7 +89,8 @@ struct LyricsQuickSearchWindow: View {
                         // 后果正是 savePlainTextEdit 头注写的,这首歌在别的展示面上从"至少有静态文字"退化成
                         // "看起来完全没有歌词"。selftest contracts 组的「采纳候选入口」守卫钉着这条分流。
                         result = await EnrichCacheStore.shared.savePlainTextEdit(
-                            key: context.key, plainLyrics: candidate.lyrics, source: candidate.source, undoable: true)
+                            key: context.key, plainLyrics: candidate.lyrics, source: candidate.source,
+                            credit: candidate.credit, undoable: true)
                     } else {
                         // 必须显式传 markManual / sourceChoice:saveEdit 的默认值是 markManual: true,不传等于每次采纳
                         // 都悄悄永久冻结这首歌。采纳要不要顺带冻结由 `manualPickLocksLyrics` 决定:关 = 之后的自动更新照常
@@ -104,7 +105,7 @@ struct LyricsQuickSearchWindow: View {
                             markManual: candidate.isImported || AppSettings.shared.manualPickLocksLyrics,
                             sourceChoice: "", fromManualPick: true, bg: candidate.lyricsBG, trLang: candidate.lyricsTrLang,
                             trFrom: candidate.lyricsTrFrom, onDevice: candidate.onDevice,
-                            sourceURL: candidate.sourceURL, undoable: true)
+                            sourceURL: candidate.sourceURL, credit: candidate.credit, undoable: true)
                     }
                     // 正在放的那首重读歌词由 EnrichCacheStore.commit 收尾时做,这里不再调一次。
                     if result.ok { AppActions.shared.lyricsSearchApplied.send(context.key) }

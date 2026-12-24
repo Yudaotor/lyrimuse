@@ -120,14 +120,14 @@ func demoteLowConfidenceLyrics() {
 			continue
 		}
 		cancelInFlightEnrichLocked(k)
-		text, source := untimedLyricsText(e.Lyrics.String()), e.LyricsSource
-		keptPlain, keptSource := e.PlainLyrics, e.PlainLyricsSource
+		text, source, credit := untimedLyricsText(e.Lyrics.String()), e.LyricsSource, e.LyricsCredit
+		keptPlain, keptSource, keptCredit := e.PlainLyrics, e.PlainLyricsSource, e.PlainLyricsCredit
 		resetRemovedSourceLyrics(&e)
 		switch {
 		case !keptPlain.IsZero():
-			e.PlainLyrics, e.PlainLyricsSource = keptPlain, keptSource
+			e.setPlainLyrics(keptPlain, keptSource, keptCredit)
 		case text != "":
-			e.PlainLyrics, e.PlainLyricsSource = bt(text), source
+			e.setPlainLyrics(bt(text), source, credit)
 		}
 		if !e.PlainLyrics.IsZero() {
 			plain++

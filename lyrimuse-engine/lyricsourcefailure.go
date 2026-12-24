@@ -117,6 +117,11 @@ const (
 	// betterlyrics_endpoint_changed:Better Lyrics 答了 200,应答却解不开、或没有 ttml。只有跟着改 betterlyrics.go 才好。
 	// 之后任何一次正常答了就清掉。
 	lyricFailureReasonBetterLyricsEndpointChanged = "betterlyrics_endpoint_changed"
+	// unison_rejected:Unison 回了 401 / 403 / 451,或 200 却是空应答体、网页(unisonReportRejected)。之后任何一次正常答了就清掉。
+	lyricFailureReasonUnisonRejected = "unison_rejected"
+	// unison_endpoint_changed:Unison 答了 200,应答却解不开、或缺了必有的字段。只有跟着改 unison.go 才好。之后任何一次正常答了
+	// 就清掉。
+	lyricFailureReasonUnisonEndpointChanged = "unison_endpoint_changed"
 )
 
 // 传输层通用代码。由 sourcebreaker.go

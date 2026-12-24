@@ -52,6 +52,8 @@ public final class EnrichCacheStore: ObservableObject {
         public let lyricsSource: String
         /// 这份歌词在源网站上的页面(`lyrics_source_url`,只有 Megalobiz、AMLL 给),详情页来源胶囊的链接用,见 `LyricsSourceLink`。
         public let lyricsSourceURL: String
+        /// 这份歌词要跟着显示的出处(`lyrics_credit`,只有纯文本时是 `plain_lyrics_credit`),详情页的署名用,见 `LyricsCredit`。
+        public let lyricsCredit: LyricsCredit?
         public let hasWordTiming: Bool
         public let isManual: Bool
         /// 这份手改是从同一首歌的另一条写法同步来的副本时,原件的键(`lyrics_entity_origin`);不是副本时为空。
@@ -175,6 +177,7 @@ public final class EnrichCacheStore: ObservableObject {
             coverURL: URL?,
             lyricsSource: String,
             lyricsSourceURL: String = "",
+            lyricsCredit: LyricsCredit? = nil,
             hasWordTiming: Bool,
             isManual: Bool,
             manualOrigin: String = "",
@@ -216,6 +219,7 @@ public final class EnrichCacheStore: ObservableObject {
             self.coverURL = coverURL
             self.lyricsSource = lyricsSource
             self.lyricsSourceURL = lyricsSourceURL
+            self.lyricsCredit = lyricsCredit
             self.hasWordTiming = hasWordTiming
             self.isManual = isManual
             self.manualOrigin = manualOrigin
@@ -1238,6 +1242,7 @@ public final class EnrichCacheStore: ObservableObject {
             coverURL: ManagerCoverURL.from(entry),
             lyricsSource: entry["lyrics_source"] as? String ?? "",
             lyricsSourceURL: entry["lyrics_source_url"] as? String ?? "",
+            lyricsCredit: LyricsCredit(json: entry[EnrichCacheSlim.hasMainLyrics(entry) ? "lyrics_credit" : "plain_lyrics_credit"]),
             hasWordTiming: bodyFields.contains(.yrc),
             isManual: entry["manual_lyrics"] as? Bool ?? false,
             manualOrigin: entry["lyrics_entity_origin"] as? String ?? "",
@@ -1500,6 +1505,7 @@ public final class EnrichCacheStore: ObservableObject {
     ///   - trLang: 采纳候选时这条候选的译文语言(`Candidate.lyricsTrLang`);nil = 不动。
     ///   - trFrom: 采纳候选时这条候选的译文借自哪个源(`Candidate.lyricsTrFrom`);空 = 自带的。
     ///   - sourceURL: 采纳候选时这条候选在源网站上的页面(`Candidate.sourceURL`,只有 Megalobiz、AMLL 有);空 = 没给,来源没变时引擎留着原来的。
+    ///   - credit: 采纳候选时这条候选的出处(`Candidate.credit`),整份交回引擎;nil = 没给,来源没变时引擎留着原来的。
     ///   - onDevice: 采纳候选时这条候选的正文是不是读自本机(`Candidate.onDevice`);nil = 不是采纳候选,来源没变时引擎留着原来的记录。
     /// - Returns: 引擎有没有执行成功。「采纳候选」的面板等着它
     ///   决定挪不挪「当前使用」徽标、给成功还是失败的回声;失败原因照旧写在 `lastError`。
@@ -1509,10 +1515,10 @@ public final class EnrichCacheStore: ObservableObject {
                          source: String? = nil, markManual: Bool = true,
                          sourceChoice: String? = nil, fromManualPick: Bool = false,
                          bg: String? = nil, trLang: String? = nil, trFrom: String = "", onDevice: Bool? = nil,
-                         sourceURL: String = "") async -> Bool {
+                         sourceURL: String = "", credit: LyricsCredit? = nil) async -> Bool {
         await saveEdit(key: key, lyrics: lyrics, tr: tr, roma: roma, yrc: yrc, source: source, markManual: markManual,
                        sourceChoice: sourceChoice, fromManualPick: fromManualPick, bg: bg, trLang: trLang, trFrom: trFrom,
-                       onDevice: onDevice, sourceURL: sourceURL, undoable: false).ok
+                       onDevice: onDevice, sourceURL: sourceURL, credit: credit, undoable: false).ok
     }
 
     /// 同上,交回引擎的整份结果。`undoable` 为真时引擎留下这首改之前的完整状态,成功时 `undoID` 是撤这一笔用的 id
@@ -1521,7 +1527,7 @@ public final class EnrichCacheStore: ObservableObject {
                   source: String? = nil, markManual: Bool = true,
                   sourceChoice: String? = nil, fromManualPick: Bool = false,
                   bg: String? = nil, trLang: String? = nil, trFrom: String = "", onDevice: Bool? = nil,
-                  sourceURL: String = "", kanaUser: String? = nil, undoable: Bool) async -> EnrichEditChannel.Result {
+                  sourceURL: String = "", credit: LyricsCredit? = nil, kanaUser: String? = nil, undoable: Bool) async -> EnrichEditChannel.Result {
         // 字段规则(译文换了清译文记录、罗马音描述旧正文就清掉、采纳留内容指纹……)都在引擎的
         // applySaveEdit,这里只把参数原样交过去。nil 的参数不传 = 引擎那边不动这个字段。
         var fields: [String: Any] = [
@@ -1535,6 +1541,7 @@ public final class EnrichCacheStore: ObservableObject {
         if let trLang { fields["tr_lang"] = trLang }
         if !trFrom.isEmpty { fields["tr_from"] = trFrom }
         if !sourceURL.isEmpty { fields["source_url"] = sourceURL }
+        if let credit { fields["credit"] = credit.jsonObject }
         if let onDevice { fields["on_device"] = onDevice }
         if let kanaUser { fields["kana_user"] = kanaUser }
         if undoable { fields["undoable"] = true }
@@ -1620,9 +1627,11 @@ public final class EnrichCacheStore: ObservableObject {
         await savePlainTextEdit(key: key, plainLyrics: plainLyrics, source: source, undoable: false).ok
     }
 
-    /// 同上,交回引擎的整份结果;`undoable` 同 `saveEdit`。
-    func savePlainTextEdit(key: String, plainLyrics: String, source: String, undoable: Bool) async -> EnrichEditChannel.Result {
+    /// 同上,交回引擎的整份结果;`credit`、`undoable` 同 `saveEdit`。
+    func savePlainTextEdit(key: String, plainLyrics: String, source: String, credit: LyricsCredit? = nil,
+                           undoable: Bool) async -> EnrichEditChannel.Result {
         var fields: [String: Any] = ["key": key, "plain_lyrics": plainLyrics, "plain_lyrics_source": source]
+        if let credit { fields["credit"] = credit.jsonObject }
         if undoable { fields["undoable"] = true }
         return await commit("save_plain_text", fields)
     }

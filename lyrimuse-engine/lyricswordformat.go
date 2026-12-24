@@ -91,6 +91,7 @@ func resolveLyricsWordFormats(names []string) []lyricsWordFormat {
 type lyricsWordFileInput struct {
 	artist, title, album, source string
 	manual                       bool
+	credit                       lyricsCreditRecord
 	// yrc:写进文件的逐字。括号里拆出来的背景人声已经接回主句(parenBGFileForm),跟 .lrc 一致。
 	yrc string
 	// nativeYRC / bg:缓存原样的逐字和背景人声轨,TTML 用 —— 它有背景人声这一项,用不着接回括号。
@@ -102,7 +103,7 @@ type lyricsWordFileInput struct {
 }
 
 func (in lyricsWordFileInput) header() string {
-	return lyricsFileHeader(in.artist, in.title, in.album, in.source, in.manual)
+	return lyricsFileHeader(in.artist, in.title, in.album, in.source, in.manual, in.credit)
 }
 
 // lyricsWordFileParsed:从一份逐字文件读出来的身份和内容。
@@ -370,6 +371,9 @@ func encodeTTMLWordText(in lyricsWordFileInput) string {
 		ttmlEscape(in.album), ttmlEscape(in.source))
 	if in.manual {
 		b.WriteString(` manual="1"`)
+	}
+	if c := in.credit.verified(); !c.IsZero() {
+		fmt.Fprintf(&b, " lyricsfrom=\"%s\" submittedby=\"%s\" curator=\"%s\"", ttmlEscape(c.Page), ttmlEscape(c.Submitter), ttmlEscape(c.SubmitterID))
 	}
 	b.WriteString("/>\n</metadata></head>\n<body><div>\n")
 	writeSpans := func(ws []yrcDocWord) {
@@ -641,7 +645,16 @@ type ttmlLyricsFileHead struct {
 		Al     string `xml:"al,attr"`
 		Source string `xml:"source,attr"`
 		Manual string `xml:"manual,attr"`
+		// 要注明的出处(lyricsCreditRecord):歌词页、提交者、提交者编号。
+		Page        string `xml:"lyricsfrom,attr"`
+		Submitter   string `xml:"submittedby,attr"`
+		SubmitterID string `xml:"curator,attr"`
 	} `xml:"head>metadata>file"`
+}
+
+// credit:文件头里写着的出处,没写为空。
+func (h ttmlLyricsFileHead) credit() lyricsCreditRecord {
+	return lyricsCreditRecord{By: lyricsCreditUnison, Page: h.File.Page, Submitter: h.File.Submitter, SubmitterID: h.File.SubmitterID}.verified()
 }
 
 func decodeTTMLWordText(plain string) lyricsWordFileParsed {
@@ -658,6 +671,7 @@ func decodeTTMLWordText(plain string) lyricsWordFileParsed {
 		source: head.File.Source, manual: head.File.Manual == "1",
 		body: strings.TrimSuffix(r.yrc, "\n"),
 	}
+	p.credit = head.credit()
 	p.ok = p.title != ""
 	return lyricsWordFileParsed{parsedLyricsFile: p, bg: strings.TrimSuffix(r.bg, "\n"), hasBG: true}
 }
@@ -800,7 +814,7 @@ func importedWordFileUnchanged(w importedWordFile, f lyricsWordFormat, key strin
 // lyricsWordInputOf:按缓存条目拼导出逐字文件要用的内容,fileYRC 是写进文件的逐字(括号背景人声接回之后的)。
 func lyricsWordInputOf(key string, e enrichEntry, fileYRC string) lyricsWordFileInput {
 	artist, title, album := splitEnrichKey(key)
-	return lyricsWordFileInput{artist: artist, title: title, album: album, source: e.LyricsSource, manual: e.ManualLyrics,
+	return lyricsWordFileInput{artist: artist, title: title, album: album, source: e.LyricsSource, manual: e.ManualLyrics, credit: e.LyricsCredit,
 		yrc: fileYRC, nativeYRC: e.LyricsYRC.String(), bg: e.LyricsBG.String(), durationSecs: e.DurationSecs,
 		lrc: e.Lyrics.String(), tr: e.LyricsTr.String(), roma: exportedRoma(key, e), trLang: e.LyricsTrLang}
 }

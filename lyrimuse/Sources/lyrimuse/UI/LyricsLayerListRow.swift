@@ -315,6 +315,7 @@ struct LyricsLayerRowPlan: @unchecked Sendable {
     enum Kind: Equatable, Sendable {
         case line(Int)
         case footer
+        case credit
     }
 
     struct Element {
@@ -357,6 +358,8 @@ struct LyricsLayerRowPlan: @unchecked Sendable {
     var pictures: [Picture]
     var textFrame: CGRect
     var accessibilityText: String
+    /// 点这一行打开的网页(末尾的署名)。
+    var link: URL? = nil
 }
 
 /// 列表里的一项:一句歌词、末尾的创作者行。间奏「•••」不是这个类型(它是 `GapDotsNSView`,见 `LyricsLayerListView`)。
@@ -373,12 +376,16 @@ final class LyricsLayerRow {
     /// 正文那几行字实际占的框(行坐标),鼠标悬停 / 点按只认整行宽,这个只给无障碍用。
     let textFrame: CGRect
     let accessibilityText: String
+    /// 整段画成图的那几块字合起来占的框(行坐标),署名行按它判点没点中。
+    let inkFrame: CGRect
+    var isCredit: Bool { kind == .credit }
 
     init(_ plan: LyricsLayerRowPlan, scale: CGFloat) {
         kind = plan.kind
         size = plan.size
         textFrame = plan.textFrame
         accessibilityText = plan.accessibilityText
+        inkFrame = plan.pictures.reduce(CGRect.null) { $0.union($1.frame) }
         layer.anchorPoint = .zero
         layer.bounds = CGRect(origin: .zero, size: size)
         layer.actions = ["position": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "filters": NSNull(),
@@ -571,6 +578,24 @@ extension LyricsLayerRowPlan {
                                   pictures: placed((para, masked ? ink.text : nil), x: 0, y: 0),
                                   textFrame: CGRect(x: 0, y: 0, width: width, height: para.height),
                                   accessibilityText: ink.footerLabel + list)
+    }
+
+    /// 末尾的署名:「Lyrics from Unison」「Submitted by 提交者」各一行,字号约为正文的四成五,带链接的画下划线、整行字都能点。
+    static func credit(_ credit: LyricsCredit, width: CGFloat, style: LyricsLayerRowStyle, ink: LyricsLayerRowInk) -> [LyricsLayerRowPlan] {
+        credit.rows.compactMap { row in
+            let font = NSFontManager.shared.convert(ink.footerNames, toSize: max(11, style.fontSize * 0.45))
+            var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor(cgColor: ink.text) ?? .white]
+            if row.url != nil { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
+            let text = NSAttributedString(string: row.text, attributes: attributes)
+            let masked = !LyricsLayerListText.hasColorGlyphs(text)
+            guard let para = LyricsLayerListText.paragraph(text, width: width, alignment: textAlignment(style.listSide),
+                                                           mask: masked, scale: style.scale)
+            else { return nil }
+            return LyricsLayerRowPlan(kind: .credit, size: CGSize(width: width, height: para.height), elements: [], background: [],
+                                      pictures: placed((para, masked ? ink.text : nil), x: 0, y: 0),
+                                      textFrame: CGRect(x: 0, y: 0, width: width, height: para.height),
+                                      accessibilityText: row.text, link: row.url)
+        }
     }
 
     /// 这几行用到的位图一共多少字节(同一张图只算一次),给建表的调试日志用。

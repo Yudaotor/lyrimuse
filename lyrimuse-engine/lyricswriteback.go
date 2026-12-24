@@ -601,7 +601,7 @@ func writebackPadding(audioBytes int64) int {
 }
 
 // lyricsWritebackText:缓存里这一首要写进文件的歌词:有逐行歌词写 LRC,没有就写纯文本;plain 为真时 LRC 也去掉时间标签
-// 只写文字。标了纯音乐的不写。交回的是 normalizeWritebackLyrics 之后的正文。调用方不持 enrichMu。
+// 只写文字。标了纯音乐的不写。要注明出处的带上出处(lyricsCreditRecord.inSongFile)。交回的是 normalizeWritebackLyrics 之后的正文。调用方不持 enrichMu。
 func lyricsWritebackText(key string, plain bool) (string, error) {
 	enrichMu.Lock()
 	e, ok := enrichCache[key]
@@ -609,20 +609,24 @@ func lyricsWritebackText(key string, plain bool) (string, error) {
 	if !ok || e.Instrumental {
 		return "", wbErr(wbErrNoLyrics, nil)
 	}
-	for _, body := range []bodyText{e.Lyrics, e.PlainLyrics} {
-		if body.IsZero() {
+	for _, part := range []struct {
+		body   bodyText
+		credit lyricsCreditRecord
+	}{{e.Lyrics, e.LyricsCredit}, {e.PlainLyrics, e.PlainLyricsCredit}} {
+		if part.body.IsZero() {
 			continue
 		}
-		s, err := body.load()
+		s, err := part.body.load()
 		if err != nil {
 			return "", wbErr(wbErrIO, err)
 		}
 		if plain {
 			s = lrcToPlainText(s)
 		}
-		if s = normalizeWritebackLyrics(s); s != "" {
-			return s, nil
+		if normalizeWritebackLyrics(s) == "" {
+			continue
 		}
+		return normalizeWritebackLyrics(part.credit.inSongFile(s)), nil
 	}
 	return "", wbErr(wbErrNoLyrics, nil)
 }

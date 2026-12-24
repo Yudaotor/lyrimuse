@@ -199,7 +199,8 @@ func (s lyricSourceScrub) entry(e *enrichEntry) (changed, reset bool) {
 		e.CanonicalArtist, e.CanonicalArtistSource, changed = "", "", true
 	}
 	if s.source(e.PlainLyricsSource) {
-		e.PlainLyrics, e.PlainLyricsSource, changed = bodyText{}, "", true
+		e.setPlainLyrics(bodyText{}, "", lyricsCreditRecord{})
+		changed = true
 	}
 	if src, ok := strings.CutPrefix(e.LyricsTrSource, "borrowed:"); ok && s.source(src) {
 		e.LyricsTr, e.LyricsTrSource, e.LyricsTrLang, changed = bodyText{}, "", "", true

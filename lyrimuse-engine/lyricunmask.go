@@ -368,7 +368,7 @@ func allASCII(ss []string) bool {
 func unmaskDonors(results []scoredLyricCandidateResult, self int, field func(*scoredLyricCandidateResult) string) []unmaskLine {
 	var out []unmaskLine
 	for j := range results {
-		if j == self {
+		if j == self || !results[j].lendable() {
 			continue
 		}
 		if s := field(&results[j]); s != "" {

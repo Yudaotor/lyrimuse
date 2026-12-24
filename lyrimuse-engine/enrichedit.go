@@ -90,10 +90,14 @@ type enrichEditRequest struct {
 	Source string  `json:"source,omitempty"`
 	// SourceURL:采纳的候选在源网站上的页面(候选的 source_url,只有 megalobiz、amll 给,按 verifiedLyricSourcePageURL 再核一遍)。
 	// 采纳候选时没给或核不过就清掉原来的(那是上一份的页);别的保存来源没变时留着,换了来源时清掉。
-	SourceURL      string  `json:"source_url,omitempty"`
-	MarkManual     bool    `json:"mark_manual,omitempty"`
-	SourceChoice   *string `json:"source_choice,omitempty"`
-	FromManualPick bool    `json:"from_manual_pick,omitempty"`
+	SourceURL string `json:"source_url,omitempty"`
+	// Credit:采纳的候选要跟着显示的出处(候选的 credit),写回前再核一遍(lyricsCreditRecord.verified)。save_edit 写进正文的
+	// 出处,save_plain_text 写进纯文本的出处。采纳候选时没给就清掉原来的;别的保存来源没变时留着,换了来源时清掉;手改的
+	// (不报来源)照 creditAfterHandEdit。
+	Credit         lyricsCreditRecord `json:"credit,omitzero"`
+	MarkManual     bool               `json:"mark_manual,omitempty"`
+	SourceChoice   *string            `json:"source_choice,omitempty"`
+	FromManualPick bool               `json:"from_manual_pick,omitempty"`
 	// OnDevice:采纳的那条候选的正文读自本机(候选的 on_device)。nil = 没给:来源没变、也不是采纳候选时 LyricsOrigin 留着原值,
 	// 否则记成不知道。
 	OnDevice *bool `json:"on_device,omitempty"`
@@ -349,8 +353,14 @@ func applyEnrichEditLocked(req enrichEditRequest) enrichEditOutcome {
 			undo = beginEnrichUndoLocked(req.Key, false)
 		}
 		e, existed := enrichCache[req.Key]
-		e.PlainLyrics = bt(req.PlainLyrics)
-		e.PlainLyricsSource = req.PlainLyricsSource
+		credit := req.Credit.verified()
+		if req.PlainLyricsSource == "" && credit.IsZero() {
+			credit = creditAfterHandEdit(e.LyricsCredit, e.Lyrics.String(), req.PlainLyrics)
+			if credit.IsZero() {
+				credit = creditAfterHandEdit(e.PlainLyricsCredit, e.PlainLyrics.String(), req.PlainLyrics)
+			}
+		}
+		e.setPlainLyrics(bt(req.PlainLyrics), req.PlainLyricsSource, credit)
 		// 同 save_edit:存进来一份纯文本就撤掉纯音乐标记。
 		if strings.TrimSpace(req.PlainLyrics) != "" {
 			e.Instrumental = false
@@ -549,6 +559,12 @@ func applySaveEdit(e *enrichEntry, req enrichEditRequest) error {
 	// 采纳的候选、手改的正文都不是当时记下的那一条取回来的了。
 	if req.FromManualPick || req.Source != e.LyricsSource {
 		e.LyricsRefetch = lyricsRefetchRecord{}
+	}
+	switch credit := req.Credit.verified(); {
+	case !req.FromManualPick && req.Source == "" && credit.IsZero():
+		e.LyricsCredit = creditAfterHandEdit(e.LyricsCredit, oldLyrics.String(), req.Lyrics)
+	case req.FromManualPick || req.Source != e.LyricsSource:
+		e.LyricsCredit = credit
 	}
 	switch {
 	case req.OnDevice != nil:

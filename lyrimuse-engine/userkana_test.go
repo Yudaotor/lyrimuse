@@ -218,7 +218,7 @@ func TestImportEditedLyricsKeepsUserRoma(t *testing.T) {
 	fx := withExportRomaFixture(t, map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]私の\n[00:03.00]明日"),
 		LyricsRoma: bt("[00:01.00]watashi no\n[00:03.00]ashita"), LyricsRomaUser: romaLineDigest("watashi no")}})
 	path := filepath.Join(fx.dir, sanitizeLyricsFilename(key)+".lrc")
-	if err := os.WriteFile(path, []byte(lyricsFileHeader("A", "k", "X", "", false)+"[00:01.00]私の\n[00:03.00]今日\n"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(lyricsFileHeader("A", "k", "X", "", false, lyricsCreditRecord{})+"[00:01.00]私の\n[00:03.00]今日\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	later := time.Now().Add(time.Hour)

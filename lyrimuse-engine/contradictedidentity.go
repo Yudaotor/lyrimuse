@@ -133,7 +133,7 @@ func clearPlainTextFromContradictedRewrites(list []lyricsResetPending, pins map[
 			continue
 		}
 		cancelInFlightEnrichLocked(k)
-		e.PlainLyrics, e.PlainLyricsSource = bodyText{}, ""
+		e.setPlainLyrics(bodyText{}, "", lyricsCreditRecord{})
 		enrichCache[k] = e
 		cleared = append(cleared, k)
 	}

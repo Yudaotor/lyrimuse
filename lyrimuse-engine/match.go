@@ -395,6 +395,10 @@ type lyricCandidate struct {
 	canonicalArtist string
 	// refetch:这份歌词是哪个自定义来源的哪一条取回来的,没有时是零值。只透传,不参与打分。
 	refetch lyricsRefetchRecord
+	// credit:这份歌词要跟着显示的出处(lyricsCreditRecord),没有时是零值。只透传,不参与打分。
+	credit lyricsCreditRecord
+	// lowConfidence:源自己标的可信度是低,见 applyLowConfidenceYield。
+	lowConfidence bool
 	// title/artist/album/cover 是这个源实际匹配到的歌名/歌手/专辑/封面,给"搜索候选歌词"
 	// 弹窗展示("这个候选到底对应哪首歌/哪个版本")。不同源可能匹配到同一首歌的不同版本
 	// (不同专辑/live/合集),各自如实展示,不做跨源统一。
@@ -706,6 +710,8 @@ const (
 	scoreTermGarbledText = "garbledText" // 正文有还原不了的乱码、别家有干净的,重扣(lyricmojibake.go)
 	// v32.3 新增:
 	scoreTermNativeSourceYield = "nativeSourceYield" // 同源那份只有逐行、别家有对得上的逐字版,撤销同源加分(lyricnativewordyield.go)
+	// 只给自己标了可信度低的候选(unison),不改别的候选的分,不换版本号:
+	scoreTermLowConfidence = "lowConfidence" // 源标的可信度低,让到别家后面(lyriclowconfidence.go)
 	// 只给导入库里的那份(importstore.go),不改别的候选的分,不换版本号:
 	scoreTermImported = "imported" // 用户导入的歌词
 )
@@ -725,6 +731,7 @@ func lyricScoreTermKinds() []string {
 		scoreTermRoma, scoreTermSourceDurationOff, scoreTermWordTimingOverride,
 		scoreTermLiveAlbumConflict, scoreTermTimelineOffset, scoreTermTimelineIntrusion,
 		scoreTermSourceDurationNearMiss, scoreTermGarbledText, scoreTermImported, scoreTermNativeSourceYield,
+		scoreTermLowConfidence,
 	}
 }
 

@@ -628,6 +628,7 @@ var lyricSourceFailureProbes = map[string]struct {
 	lyricSourceGenie:        {genieLastFailureNow, genieSetLastFailure},
 	lyricSourceMegalobiz:    {megalobizLastFailureNow, megalobizSetLastFailure},
 	lyricSourceBetterLyrics: {betterLyricsLastFailureNow, betterLyricsSetLastFailure},
+	lyricSourceUnison:       {unisonLastFailureNow, unisonSetLastFailure},
 }
 
 // clearLyricSourceFailuresForTest 把各源的失败原因和网易云的「成功过」标记清掉,测试结束时还原。
@@ -1327,6 +1328,7 @@ func TestProviderRegistryPageURLMatches(t *testing.T) {
 	samples := []string{
 		"https://www.megalobiz.com/lrc/maker/Some+Song.54321",
 		"https://github.com/amll-dev/amll-ttml-db/blob/main/ncm-lyrics/123.ttml",
+		"https://unison.betterlyrics.org/song/vid_-00001",
 		"http://www.megalobiz.com/lrc/maker/Some+Song.54321",
 		"https://example.com/lyrics/1",
 		"",
@@ -1376,6 +1378,7 @@ func TestProviderRegistryPrivilegesMatchExpected(t *testing.T) {
 		lyricSourceZing:              privBreakerControl,
 		lyricSourceMegalobiz:         0,
 		lyricSourceBetterLyrics:      0,
+		lyricSourceUnison:            0,
 		kkboxLocalLyricsSource:       privLocalClientIdentity,
 		amazonLocalLyricsSource:      privLocalClientIdentity,
 		lxMusicLocalLyricsSource:     privLocalClientIdentity,

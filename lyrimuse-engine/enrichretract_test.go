@@ -74,11 +74,11 @@ func TestRemoveLyricsFilesForOnlyRemovesOwnFiles(t *testing.T) {
 	base := sanitizeLyricsFilename(key)
 	own := filepath.Join(dir, base+".lrc")
 	artist, title, album := splitEnrichKey(key)
-	if err := os.WriteFile(own, []byte(lyricsFileHeader(artist, title, album, "qq", false)+"[00:01.00]词"), 0o644); err != nil {
+	if err := os.WriteFile(own, []byte(lyricsFileHeader(artist, title, album, "qq", false, lyricsCreditRecord{})+"[00:01.00]词"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	foreign := filepath.Join(dir, base+".tr.lrc")
-	if err := os.WriteFile(foreign, []byte(lyricsFileHeader("别人", "别的歌", "", "", false)+"[00:01.00]词"), 0o644); err != nil {
+	if err := os.WriteFile(foreign, []byte(lyricsFileHeader("别人", "别的歌", "", "", false, lyricsCreditRecord{})+"[00:01.00]词"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	removeLyricsFilesFor(key)

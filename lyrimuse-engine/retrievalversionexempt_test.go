@@ -234,6 +234,7 @@ var retrievalVersionGateExemptionWaivers = map[string]string{
 	"match.go:versionTagsRejected":                            "就是带豁免的那道闸本身",
 	"match.go:lyricRecordingTriangleMatches":                  "歌手对不上时的三角认亲,第④门有意不跨版本",
 	"megalobiz.go:megalobizCandidate":                         "Megalobiz 没有专辑,豁免的专辑那道门过不了",
+	"unison.go:unisonIdentityFits":                            "TTML 自报的时长多是最后一句唱完的时刻,不是曲长,证明不了同一次录音;LRC、纯文本没有时长",
 	"kugou.go:kugouKeywordCandidate":                          "不带 hash 查回的歌词候选没有专辑",
 	"sodasuggest.go:sodaSuggestFound":                         "只决定要不要再换联想词,不是闸;本地专辑不传",
 	"sodapreview.go:noteSodaSearchFullLengths":                "记整首时长用,没有本地时长",

@@ -152,10 +152,10 @@ func runLyricsManagerTests() {
         let opener = read("lyrimuse/UI/LyricsSourceLinkOpener.swift")
         expectEqual(sourceHas(read("LyrimuseCore/Local/ExternalOpener.swift"), "if holding { held.append(url.absoluteString)")
                     && sourceHas(opener, "ExternalOpener.open(url)")
-                    && sourceHas(opener, "String(format: L10n.t(\"在 %@ 上查看这首歌的歌词\"), sourceDisplayName(source))"), true,
+                    && sourceHas(opener, "String(format: L10n.t(\"在 %@ 上查看这首歌的歌词\"), source == \"ytmrs\" ? LyricsCredit.siteName : sourceDisplayName(source))"), true,
                     "来源链接: 用默认浏览器打开,debug/hold-opens 开着时只记下")
         let quick = read("lyrimuse/LyricsManager/LyricsQuickSearchWindow.swift")
-        expectEqual(sourceHas(quick, "sourceURL: candidate.sourceURL, undoable: true"), true,
+        expectEqual(sourceHas(quick, "sourceURL: candidate.sourceURL, credit: candidate.credit, undoable: true"), true,
                     "来源链接: 采纳候选时把候选的歌词页交给引擎(条目的 lyrics_source_url)")
         let sheet = read("lyrimuse/LyricsManager/LyricsSearchSheet.swift")
         let badge = sourceBody("private func sourceBadge(", in: sheet)

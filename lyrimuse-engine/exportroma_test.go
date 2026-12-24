@@ -274,7 +274,7 @@ func TestImportRomaFileRecognisesExportedFormsAndPinsEdits(t *testing.T) {
 		t.Fatalf("指纹过期时文件里的导出读音也不算手改,实得 %q", e.LyricsRoma)
 	}
 
-	header := lyricsFileHeader("A", "k", "X", "", false)
+	header := lyricsFileHeader("A", "k", "X", "", false, lyricsCreditRecord{})
 	if err := os.WriteFile(path, []byte(header+"[00:01.00]kimi-no-na-wa\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}

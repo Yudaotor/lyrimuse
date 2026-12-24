@@ -109,6 +109,8 @@ func TestSongShareFieldsCoverLyricsChoice(t *testing.T) {
 				f.Set(reflect.ValueOf(bt("x")))
 			case reflect.TypeOf(lyricsRefetchRecord{}):
 				f.Set(reflect.ValueOf(lyricsRefetchRecord{Source: key, Item: "{}", Revision: 7}))
+			case reflect.TypeOf(lyricsCreditRecord{}):
+				f.Set(reflect.ValueOf(lyricsCreditRecord{By: key, ID: 7}))
 			default:
 				t.Fatalf("%s: 没处理的类型 %s", key, f.Type())
 			}

@@ -15,7 +15,7 @@ func dropDanglingPlainLyricsSource(e *enrichEntry) bool {
 	if !e.PlainLyrics.IsZero() || e.PlainLyricsSource == "" {
 		return false
 	}
-	e.PlainLyricsSource = ""
+	e.setPlainLyrics(bodyText{}, "", lyricsCreditRecord{})
 	return true
 }
 

@@ -260,6 +260,7 @@ func assembleSourceCandidate(d *ProviderDescriptor, r lyricSourceResult, round a
 		c.canonicalArtist = r.canonicalArtist
 	}
 	c.refetch = r.refetch
+	c.credit, c.lowConfidence = r.credit, r.lowConfidence
 	c.ownPlain = r.ownPlain
 	if as.BorrowFromPeers != nil {
 		b := as.BorrowFromPeers(r, round.peers)

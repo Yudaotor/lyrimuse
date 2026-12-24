@@ -87,7 +87,7 @@ func runReadingPositionTests() {
                  sourceHas(sourceBody("private struct RenderKey: Equatable {", in: shareWindow),
                            "let readingPosition: PerWordReadingPosition"),
                  sourceHas(sourceBody("private var renderKey: RenderKey {", in: shareWindow), "readingPosition: readingPosition,"),
-                 sourceHas(sourceBody("private func card(", in: shareWindow), "readingPosition: readingPosition)"),
+                 sourceHas(sourceBody("private func card(", in: shareWindow), "readingPosition: readingPosition,"),
                  sourceHas(sourceBody("struct Card {", in: shareWindow), "let readingPosition: PerWordReadingPosition"),
                  sourceHas(shareWindow,
                            ".onReceive(AppSettings.shared.$perWordReadingPosition.removeDuplicates()) { readingPosition = $0 }")],

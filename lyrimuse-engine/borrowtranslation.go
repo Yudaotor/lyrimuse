@@ -190,7 +190,7 @@ func applyBorrowedTranslations(results []scoredLyricCandidateResult) {
 		for j := range results {
 			d := &results[j]
 			// 供体没有译文就不解析两份正文去配对:每到一个源都要重排一次,多数候选不带译文。
-			if j == i || d.Score < 0 || d.Lyrics == "" || d.LyricsTr == "" || d.LyricsTrFrom != "" {
+			if j == i || d.Score < 0 || d.Lyrics == "" || d.LyricsTr == "" || d.LyricsTrFrom != "" || !d.lendable() {
 				continue
 			}
 			tr, ok := borrowedTranslation(r.Lyrics, d.Lyrics, d.LyricsTr)

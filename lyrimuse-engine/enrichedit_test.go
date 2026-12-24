@@ -332,7 +332,7 @@ func TestClearAllEmptiesCacheAndLyricsFilesOnly(t *testing.T) {
 func TestAdoptRestoreImportsLyricsFiles(t *testing.T) {
 	lyrics, _ := setUpEnrichEditTest(t, map[string]enrichEntry{})
 	enrichRestorePath = ""
-	file := lyricsFileHeader("Restored", "Song", "Album", "", false) + "[00:01.00]restored line"
+	file := lyricsFileHeader("Restored", "Song", "Album", "", false, lyricsCreditRecord{}) + "[00:01.00]restored line"
 	if err := os.WriteFile(filepath.Join(lyrics, "Restored - Song - Album.lrc"), []byte(file), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -419,7 +419,7 @@ func TestDeleteAlsoTrashesUntruncatedLegacyFile(t *testing.T) {
 	lyrics, _ := setUpEnrichEditTest(t, map[string]enrichEntry{longKey: {Lyrics: bt("[00:01.00]x")}})
 	artist, title, album := splitEnrichKey(longKey)
 	legacy := filepath.Join(lyrics, sanitizeLyricsFilenameUntruncated(longKey)+".lrc")
-	if err := os.WriteFile(legacy, []byte(lyricsFileHeader(artist, title, album, "", false)+"[00:01.00]x"), 0o644); err != nil {
+	if err := os.WriteFile(legacy, []byte(lyricsFileHeader(artist, title, album, "", false, lyricsCreditRecord{})+"[00:01.00]x"), 0o644); err != nil {
 		t.Skipf("文件系统不收这么长的名字: %v", err)
 	}
 	applyEnrichEdit(enrichEditRequest{Op: "delete", Keys: []string{longKey}})

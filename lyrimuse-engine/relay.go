@@ -83,6 +83,12 @@ func relayStateWith(s snapshot, enr map[string]string, playing bool, device stri
 			device = v
 		}
 	}
+	lyric := func(k string) string {
+		if !publicLyrics(enr) {
+			return ""
+		}
+		return enr[k]
+	}
 	st := map[string]any{
 		"ok": true, "playing": playing, "current": current,
 		// artist 用 meta.ArtistName(可能已被网易云/QQ 音乐核实的官方写法覆盖,统一大小写/
@@ -92,7 +98,7 @@ func relayStateWith(s snapshot, enr map[string]string, playing bool, device stri
 		// 设备直送封面在缓存里是 file:// 本地路径,这里拿到的是中继上的 https 地址,
 		// 或者干脆是空串。**这里不该再看到 file://** —— 真看到了就是那道闸漏了。
 		"artwork": relayArtwork(ai["cover_url"], enr), "accent": ai["accent_color"], "device": device,
-		"lyrics": enr["lyrics"], "lyricsTr": enr["lyrics_tr"], "lyricsRoma": enr["lyrics_roma"], "lyricsYRC": enr["lyrics_yrc"],
+		"lyrics": lyric("lyrics"), "lyricsTr": lyric("lyrics_tr"), "lyricsRoma": lyric("lyrics_roma"), "lyricsYRC": lyric("lyrics_yrc"),
 		// 封面/歌词实际来自哪个平台("netease"/"qq"/"lrclib"/"amll"…),供网页页脚如实展示;插件来源是 lbMetaWith 换好的 plugin。
 		"coverSource": ai["cover_source"], "lyricsSource": ai["lyrics_source"],
 		// 这条 listen 实际是哪个播放器放的("Apple Music (macOS)"/"QQ Music (macOS)"/

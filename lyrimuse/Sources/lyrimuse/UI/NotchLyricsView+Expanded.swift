@@ -451,7 +451,7 @@ extension NotchLyricsView {
             quickActionButton(action.symbolName, label: L10n.t("复制当前歌词")) {
                 guard let text = playback.currentLine?.plainText, !text.isEmpty else { return }
                 NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(text, forType: .string)
+                NSPasteboard.general.setString(PlaybackCoordinator.shared.currentLyricsCredit?.appended(to: text) ?? text, forType: .string)
                 GlobalHotkeys.flashHint(icon: "doc.on.doc", text: L10n.t("已复制当前歌词"))
             }
         case .secondaryLine:

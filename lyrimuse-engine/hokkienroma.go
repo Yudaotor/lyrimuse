@@ -155,7 +155,7 @@ func hokkienSourceRoma(lyrics, roma string) string {
 // 正文跟 lyrics 一字不差就整份用,否则按行对齐搬过来(borrowedTranslation,同借译文的够数规则)。借不到为空。
 func borrowHokkienRoma(lyrics string, scored []scoredLyricCandidateResult) string {
 	for _, c := range scored {
-		if c.Score < 0 || c.Lyrics == "" || c.LyricsRoma == "" {
+		if c.Score < 0 || c.Lyrics == "" || c.LyricsRoma == "" || (c.Lyrics != lyrics && !c.lendable()) {
 			continue
 		}
 		roma := hokkienSourceRoma(c.Lyrics, c.LyricsRoma)

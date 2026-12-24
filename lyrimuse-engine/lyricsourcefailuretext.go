@@ -36,6 +36,8 @@ var lyricSourceFailureTexts = map[string]string{
 	"megalobiz_endpoint_changed":    "Megalobiz 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复",
 	"betterlyrics_rejected":         "Better Lyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复",
 	"betterlyrics_endpoint_changed": "Better Lyrics 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复",
+	"unison_rejected":               "Unison 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复",
+	"unison_endpoint_changed":       "Unison 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复",
 	"dns_failed":                    "域名解析失败（DNS），请求未能发出。常见于 VPN 或公司网络接管 DNS 的情况；浏览器能打开网页并不代表此处可以连接",
 	"connect_failed":                "连接失败或超时，未收到任何响应",
 	"server_error":                  "服务器错误（HTTP 5xx），稍后重试通常可恢复",

@@ -114,6 +114,7 @@ final class PlaybackCoordinator: ObservableObject {
     @Published private(set) var currentTrackPlainLyrics: String = ""
     // 完整歌词窗口末尾「创作者：…」的名单,见 LocalPlaybackSource 同名属性的注释。
     @Published private(set) var currentTrackSongwriters: [String] = []
+    @Published private(set) var currentLyricsCredit: LyricsCredit?
     /// 引擎报"网络不通,这一轮查不了"(见 EngineStatus)。
     @Published private(set) var engineNetworkDown: Bool = false
     /// 歌词引擎的常驻进程一直不在,见 LocalPlaybackSource 同名属性的注释。
@@ -1372,6 +1373,7 @@ final class PlaybackCoordinator: ObservableObject {
                 .assign(to: \.currentTrackLacksLyrics, on: self),
             s.$currentTrackPlainLyrics.assign(to: \.currentTrackPlainLyrics, on: self),
             s.$currentTrackSongwriters.assign(to: \.currentTrackSongwriters, on: self),
+            s.$currentLyricsCredit.assign(to: \.currentLyricsCredit, on: self),
             s.$engineNetworkDown.assign(to: \.engineNetworkDown, on: self),
             s.$engineNotRunning.assign(to: \.engineNotRunning, on: self),
             s.$isCurrentTrackAdBreak.assign(to: \.isCurrentTrackAdBreak, on: self),

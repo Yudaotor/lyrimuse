@@ -713,8 +713,8 @@ enum WebLyricsPages {
               retry = Math.min(retry * 2, 10000);
             };
           }
-          let pointerId = null, lastMove = 0, links = [], downLink = null;
-          // 菜单里平台页那几行:手机浏览器只肯在手指抬起那一刻开新标签页,所以按下、抬起都落在同一行时由网页自己开
+          let pointerId = null, lastMove = 0, links = [], downLink = null, downX = 0, downY = 0;
+          // 菜单里平台页那几行、歌词末尾的署名:手机浏览器只肯在手指抬起那一刻开新标签页,所以按下、抬起都落在同一行时由网页自己开
           function linkAt(u, v) {
             for (const l of links) { if (u >= l[0] && u <= l[0] + l[2] && v >= l[1] && v <= l[1] + l[3]) return l[4]; }
             return null;
@@ -765,6 +765,8 @@ enum WebLyricsPages {
             if (u < 0 || u > 1 || v < 0 || v > 1) return;
             pointerId = e.pointerId;
             downLink = linkAt(u, v);
+            downX = e.clientX;
+            downY = e.clientY;
             try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
             sendPointer('d', e);
             showTouchDot(e);
@@ -792,6 +794,8 @@ enum WebLyricsPages {
           }, { passive: false });
           canvas.addEventListener('pointermove', (e) => {
             if (e.pointerId !== pointerId) return;
+            // 署名跟着歌词滚:拖动之后抬手时它还在手指底下,不算点了它
+            if (downLink && Math.hypot(e.clientX - downX, e.clientY - downY) > 8) downLink = null;
             const now = performance.now();
             if (now - lastMove < 16 || (ws && ws.bufferedAmount > 4096)) return;
             lastMove = now;

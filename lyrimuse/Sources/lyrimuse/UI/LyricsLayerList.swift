@@ -15,6 +15,8 @@ struct LyricsLayerList: NSViewRepresentable {
         var gapMarkers: [Int: LyricsGapMarker]
         /// 末尾「创作者：…」的名单;迷你「多行」不显示。
         var songwriters: [String]
+        /// 末尾的署名(要署名的歌词才有),每段各占一行,有链接的能点;迷你「多行」也显示。
+        var credit: LyricsCredit? = nil
         var style: LyricsLayerRowStyle
         /// 行与行之间的距离。只改它不重建,`apply` 当场重排(`LyricsListRelayout`)。
         var lineSpacing: CGFloat
@@ -141,10 +143,11 @@ final class LyricsLayerListView: NSView {
 
     private var spec: LyricsLayerList.Spec?
     private var rows: [LyricsLayerRow] = []
-    private var footer: LyricsLayerRow?
-    /// 每一行(下标同 `spec.lines`)、末尾创作者行此刻的 y(文档坐标)。
+    /// 歌词后面的行:创作者、署名,各自可有可无。`url` 不为空的能点。
+    private var footers: [(row: LyricsLayerRow, url: URL?)] = []
+    /// 每一行(下标同 `spec.lines`)、末尾那几行此刻的 y(文档坐标)。
     private var rowY: [CGFloat] = []
-    private var footerY: CGFloat = 0
+    private var footerY: [CGFloat] = []
     private var gapView: (index: Int, view: GapDotsNSView)?
     private var gapY: CGFloat = 0
     private var contentHeight: CGFloat = 0
@@ -152,6 +155,8 @@ final class LyricsLayerListView: NSView {
     private var builtKey: BuildKey?
     private(set) var hoveredLine: Int?
     private var pressedLine: Int?
+    private var pressedFooter: Int?
+    private var showsLinkCursor = false
     private var pressPoint: NSPoint = .zero
     /// 当前行(们)装动画那一刻的(歌词位置, 媒体时间),对表用:动画此刻推到哪 vs 播放时钟。
     private var installed: (lines: Set<Int>, atMs: Int, media: CFTimeInterval, epoch: Int, rate: Double)?
@@ -190,6 +195,7 @@ final class LyricsLayerListView: NSView {
     private struct BuildKey: Equatable, @unchecked Sendable {
         var lines: [LyricsWindowLine]
         var songwriters: [String]
+        var credit: LyricsCredit?
         /// 末尾那行的「创作者：」和分隔号按建表时的界面语言画进位图:切语言要重建。
         var language: String
         var style: LyricsLayerRowStyle
@@ -314,7 +320,7 @@ final class LyricsLayerListView: NSView {
         var style = next.style
         style.scale = window?.backingScaleFactor ?? style.scale
         let songwriters = next.style.centered ? [] : next.songwriters
-        let key = BuildKey(lines: next.lines, songwriters: songwriters,
+        let key = BuildKey(lines: next.lines, songwriters: songwriters, credit: next.credit,
                            language: songwriters.isEmpty ? "" : L10n.current, style: style, columnWidth: width)
         if key != builtKey, building?.key != key {
             // 拖窗口边角期间折行跟着宽度变,但别每一帧都整张重建:隔一小段才重建一次,松手那一刻再按最终宽度建一次
@@ -420,35 +426,43 @@ final class LyricsLayerListView: NSView {
                                                      style: key.style, ink: ink, silhouettes: pass)
                 }
             }
-            let footer = lines.isEmpty || ticket.isCancelled ? nil
-                : LyricsLayerRowPlan.footer(names: key.songwriters, width: key.columnWidth, style: key.style, ink: ink)
+            var footers: [LyricsLayerRowPlan] = []
+            if !lines.isEmpty, !ticket.isCancelled {
+                footers += [LyricsLayerRowPlan.footer(names: key.songwriters, width: key.columnWidth, style: key.style, ink: ink)]
+                    .compactMap { $0 }
+                footers += key.credit.map {
+                    LyricsLayerRowPlan.credit($0, width: key.columnWidth, style: key.style, ink: ink)
+                } ?? []
+            }
             let planMs = (CACurrentMediaTime() - started) * 1000
             DispatchQueue.main.async { [weak self] in
                 guard let self, !ticket.isCancelled, self.building?.ticket === ticket else { return }
                 let installStart = CACurrentMediaTime()
                 self.building = nil
                 let built = plans.compactMap { $0 }
-                self.install(built, footer: footer, key: key)
+                self.install(built, footers: footers, key: key)
                 self.silhouettes.keep(generation: pass.generation)
                 if let spec = self.spec { self.apply(spec, force: true) }
                 let elements = self.rows.reduce(0) { $0 + $1.elements.count }
                 let installMs = (CACurrentMediaTime() - installStart) * 1000
-                let bitmapMB = Double(LyricsLayerRowPlan.bitmapBytes(built + [footer].compactMap { $0 })) / 1_048_576
+                let bitmapMB = Double(LyricsLayerRowPlan.bitmapBytes(built + footers)) / 1_048_576
                 Self.log.debug("rebuilt \(self.rows.count, privacy: .public) rows, \(elements, privacy: .public) elements, bitmaps \(bitmapMB, format: .fixed(precision: 1), privacy: .public) MB: plan \(planMs, format: .fixed(precision: 1), privacy: .public) ms in background, install \(installMs, format: .fixed(precision: 1), privacy: .public) ms")
             }
         }
     }
 
-    private func install(_ plans: [LyricsLayerRowPlan], footer footerPlan: LyricsLayerRowPlan?, key: BuildKey) {
+    private func install(_ plans: [LyricsLayerRowPlan], footers footerPlans: [LyricsLayerRowPlan], key: BuildKey) {
         builtKey = key
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for r in rows { r.layer.removeFromSuperlayer() }
-        footer?.layer.removeFromSuperlayer()
+        for f in footers { f.row.layer.removeFromSuperlayer() }
         rows = plans.map { LyricsLayerRow($0, scale: key.style.scale) }
-        footer = footerPlan.map { LyricsLayerRow($0, scale: key.style.scale) }
+        footers = footerPlans.map { (LyricsLayerRow($0, scale: key.style.scale), $0.link) }
+        footerY = []
+        pressedFooter = nil
         for r in rows { rowsLayer.addSublayer(r.layer) }
-        if let footer { rowsLayer.addSublayer(footer.layer) }
+        for f in footers { rowsLayer.addSublayer(f.row.layer) }
         CATransaction.commit()
         depthTargets = [:]
         footerDepth = nil
@@ -498,7 +512,14 @@ final class LyricsLayerListView: NSView {
             if activeGap == i { gapY = next(gapHeight) }
             return top
         }
-        if let footer { footerY = next(footer.size.height) }
+        // 署名那几行挨在一起,行距按字号的四分之一,不用歌词的行距。
+        footerY = footers.indices.map { i in
+            guard i > 0, footers[i].row.isCredit, footers[i - 1].row.isCredit else { return next(footers[i].row.size.height) }
+            y += fontSize * 0.25
+            let top = y
+            y += footers[i].row.size.height
+            return top
+        }
         contentHeight = y + max(minimumEdgePadding, viewport * 0.55)
         let target = targetScroll(s, viewport: viewport)
         // 滑块此刻画在哪(滚动一落位它就被同步到新位置,得在那之前记下)
@@ -508,7 +529,7 @@ final class LyricsLayerListView: NSView {
         document.frame = CGRect(x: 0, y: 0, width: scrollView.contentView.bounds.width, height: max(contentHeight, viewport))
         rowsLayer.frame = document.bounds
         for (i, r) in rows.enumerated() { r.layer.position = CGPoint(x: s.leading, y: rowY[i]) }
-        footer?.layer.position = CGPoint(x: s.leading, y: footerY)
+        for (f, y) in zip(footers, footerY) { f.row.layer.position = CGPoint(x: s.leading, y: y) }
         if let g = gapView?.view { g.frame = gapFrame(s) }
         if let target { scrollTo(target) }
         CATransaction.commit()
@@ -557,8 +578,8 @@ final class LyricsLayerListView: NSView {
         for (i, r) in rows.enumerated() where i < oldRowY.count {
             animate(r.layer, oldScreen: oldRowY[i] - oldScroll, newScreen: rowY[i] - newScroll, height: r.size.height)
         }
-        if let footer {
-            animate(footer.layer, oldScreen: oldFooterY - oldScroll, newScreen: footerY - newScroll, height: footer.size.height)
+        for (i, f) in footers.enumerated() where i < oldFooterY.count {
+            animate(f.row.layer, oldScreen: oldFooterY[i] - oldScroll, newScreen: footerY[i] - newScroll, height: f.row.size.height)
         }
         if let g = gapView?.view, let gl = g.layer, gapView?.index == previousGap {
             animate(gl, oldScreen: oldGapY - oldScroll, newScreen: gapY - newScroll, height: gapHeight)
@@ -703,7 +724,7 @@ final class LyricsLayerListView: NSView {
             let opacityCurve: DepthCurve = curve == .line && d == 0 ? .instant : curve
             setDepth(r.layer, opacity: opacity, blur: blur, opacityCurve: opacityCurve, blurCurve: curve)
         }
-        if let footer {
+        if !footers.isEmpty {
             let d = LyricsWindowDepth.distance(index: rows.count, anchorIndex: anchor, inGap: inGap)
             let opacity = Float(LyricsWindowDepth.opacity(distance: d, tuning: s.depth))
             let blur = (s.style.reduceMotion || s.suspendsBlur) ? 0
@@ -711,7 +732,11 @@ final class LyricsLayerListView: NSView {
             if footerDepth?.opacity != opacity || footerDepth?.blur != blur {
                 let curve: DepthCurve = !animated || footerDepth == nil ? .instant : .line
                 footerDepth = (opacity, blur)
-                setDepth(footer.layer, opacity: opacity, blur: blur, opacityCurve: curve, blurCurve: curve)
+                for f in footers {
+                    // 署名要读得清、点得到:不跟着远处的行糊掉。
+                    setDepth(f.row.layer, opacity: f.row.isCredit ? max(opacity, 0.6) : opacity, blur: f.row.isCredit ? 0 : blur,
+                             opacityCurve: curve, blurCurve: curve)
+                }
             }
         }
         updateDetachedRowVisibility()
@@ -960,6 +985,7 @@ final class LyricsLayerListView: NSView {
 
     override func mouseExited(with event: NSEvent) {
         setHovered(nil)
+        setLinkCursor(false)
     }
 
     /// 不挂窗口时按位置判点中哪一行(网页歌词副屏的点按,19 章),坐标是列表自己的。
@@ -978,6 +1004,38 @@ final class LyricsLayerListView: NSView {
         return nil
     }
 
+    /// 点中的是哪一行署名的链接(按字所在的范围,不是整行宽);不在链接上为 nil。坐标是列表自己的。
+    func creditLink(at point: NSPoint) -> URL? {
+        footerIndex(at: point).flatMap { footers[$0].url }
+    }
+
+    private func footerIndex(at point: NSPoint) -> Int? {
+        guard rowsCurrent, bounds.contains(point) else { return nil }
+        let doc = document.convert(point, from: self)
+        return footers.indices.first { footers[$0].url != nil && footerHitFrame($0).contains(doc) }
+    }
+
+    /// 一行署名在文档坐标里的命中区。
+    private func footerHitFrame(_ i: Int) -> NSRect {
+        footers[i].row.inkFrame.offsetBy(dx: spec?.leading ?? 0, dy: footerY[i]).insetBy(dx: -4, dy: -2)
+    }
+
+    /// 此刻露在列表里的署名链接,坐标是列表自己的(网页歌词把位置发给网页,由那边自己开)。
+    func visibleCreditLinks() -> [(rect: NSRect, url: URL)] {
+        guard rowsCurrent, !footers.isEmpty else { return [] }
+        return footers.indices.compactMap { i in
+            guard let url = footers[i].url else { return nil }
+            let rect = convert(footerHitFrame(i), from: document).intersection(bounds)
+            return rect.isEmpty ? nil : (rect, url)
+        }
+    }
+
+    private func setLinkCursor(_ on: Bool) {
+        guard on != showsLinkCursor else { return }
+        showsLinkCursor = on
+        (on ? NSCursor.pointingHand : NSCursor.arrow).set()
+    }
+
     /// 宿主接住悬停时按位置点亮那一行,nil = 指针离开。坐标是列表自己的(左上原点)。
     func hoverLine(at point: NSPoint?) {
         setHovered(point.flatMap { line(at: $0) })
@@ -985,6 +1043,7 @@ final class LyricsLayerListView: NSView {
 
     private func updateHover(at point: NSPoint) {
         setHovered(line(at: point))
+        setLinkCursor(footerIndex(at: point) != nil)
     }
 
     private func setHovered(_ i: Int?) {
@@ -998,9 +1057,14 @@ final class LyricsLayerListView: NSView {
         switch kind {
         case .down:
             pressedLine = line(at: point)
+            pressedFooter = footerIndex(at: point)
             pressPoint = point
         case .up:
-            defer { pressedLine = nil }
+            defer { (pressedLine, pressedFooter) = (nil, nil) }
+            if let f = pressedFooter, footerIndex(at: point) == f, let url = footers[f].url {
+                LyricsSourceLinkOpener.open(url)
+                return
+            }
             guard let i = pressedLine, line(at: point) == i,
                   hypot(point.x - pressPoint.x, point.y - pressPoint.y) < 6 else { return }
             onTapLine?(i)
@@ -1023,7 +1087,28 @@ final class LyricsLayerListView: NSView {
                 e.setAccessibilityFrameInParentSpace(inSelf)
             }
             return e
+        } + zip(footers, footerY).compactMap { f, y -> NSAccessibilityElement? in
+            guard f.row.isCredit else { return nil }
+            let e = CreditAccessibilityElement()
+            e.url = f.url
+            e.setAccessibilityRole(f.url == nil ? .staticText : .link)
+            e.setAccessibilityLabel(f.row.accessibilityText)
+            e.setAccessibilityParent(self)
+            let docRect = CGRect(x: spec?.leading ?? 0, y: y, width: f.row.size.width, height: f.row.size.height)
+            e.setAccessibilityFrameInParentSpace(convert(document.convert(docRect, to: nil), from: nil))
+            return e
         }
+    }
+}
+
+/// 署名那一行的读屏元素,按下时打开链接。
+private final class CreditAccessibilityElement: NSAccessibilityElement {
+    var url: URL?
+
+    override func accessibilityPerformPress() -> Bool {
+        guard let url else { return false }
+        MainActor.assumeIsolated { LyricsSourceLinkOpener.open(url) }
+        return true
     }
 }
 

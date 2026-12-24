@@ -334,6 +334,12 @@ func ytmRsStoredLyrics(videoID, artist, title string) (lyricSourceResult, bool) 
 	if !ok {
 		return lyricSourceResult{}, false
 	}
+	if strings.HasPrefix(l.Provider, "Unison") {
+		// ytm-rs 按视频编号向 Unison 要的词,编号就是歌词页的编号;提交者它没存。
+		if page := unisonSongPage(videoID); page != "" {
+			r.sourceURL, r.credit = page, lyricsCreditRecord{By: lyricsCreditUnison, Page: page}
+		}
+	}
 	r.matchTitle, r.matchArtist = strings.TrimSpace(title), strings.TrimSpace(artist)
 	if d.DurationMs > 0 {
 		r.srcDur = float64(d.DurationMs) / 1000

@@ -34,6 +34,7 @@ func TestEveryLyricSourceHasAHostMapping(t *testing.T) {
 		"zing":         {"zingmp3.vn", "static-zmp3.zmdcdn.me"},
 		"megalobiz":    {"api.megalobiz.com"},
 		"betterlyrics": {"api.betterlyrics.org"},
+		"unison":       {"unison.betterlyrics.org"},
 	}
 	for _, source := range lyricSourceNames {
 		hs, ok := hosts[source]

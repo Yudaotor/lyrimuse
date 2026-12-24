@@ -160,7 +160,7 @@ enum DeepLinkRouter {
             copied += "\n" + translation
         }
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(copied, forType: .string)
+        NSPasteboard.general.setString(PlaybackCoordinator.shared.currentLyricsCredit?.appended(to: copied) ?? copied, forType: .string)
         GlobalHotkeys.flashHint(icon: "doc.on.doc", text: L10n.t("已拷贝当前歌词"))
     }
 

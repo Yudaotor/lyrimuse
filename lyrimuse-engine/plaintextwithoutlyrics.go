@@ -44,7 +44,7 @@ func clearPlainTextWithoutLyrics() {
 			// 源码多半来自文件标签,里面的 TTML 现在解析得出来:下次放到就补,不等退避。
 			e.LyricsFillTS, e.LyricsFillCount = 0, 0
 		}
-		e.PlainLyrics, e.PlainLyricsSource = bodyText{}, ""
+		e.setPlainLyrics(bodyText{}, "", lyricsCreditRecord{})
 		enrichCache[k] = e
 		cleared = append(cleared, k)
 	}

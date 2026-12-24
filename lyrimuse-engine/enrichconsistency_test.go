@@ -197,7 +197,7 @@ func TestStaleDisambiguatedFilesLoseAndGetRemoved(t *testing.T) {
 	key := "歌手|歌名|专辑"
 	dir := withExportFixture(t, map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]新的"), LyricsSource: "netease"}})
 	exportLyricsFiles()
-	header := lyricsFileHeader("歌手", "歌名", "专辑", "netease", false)
+	header := lyricsFileHeader("歌手", "歌名", "专辑", "netease", false, lyricsCreditRecord{})
 	hashed := filepath.Join(dir, lyricsDisambiguatedBase(key)+".lrc")
 	if err := os.WriteFile(hashed, []byte(header+"[00:01.00]旧的"), 0o644); err != nil {
 		t.Fatal(err)

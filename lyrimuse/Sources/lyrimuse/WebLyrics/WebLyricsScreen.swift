@@ -906,6 +906,8 @@ final class WebLyricsScreenRenderer {
         // 不手动跑一次就是零尺寸遮罩,整列歌词被遮掉。
         list.layoutSubtreeIfNeeded()
         backdrop.layoutSubtreeIfNeeded()
+        // 末尾的署名跟着歌词滚,露出来、挪了位置、控件收起露出都要重报。
+        if playback.lyricsCredit != nil { sendLinks() }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if let backdropLayer = backdrop.layer, !backdropLayer.isHidden { DetachedLayerTree.assemble(backdrop) }
@@ -1108,7 +1110,7 @@ final class WebLyricsScreenRenderer {
             // 手机竖放不画滚动指示条:上面那一列居中,右缘一根条跟它不搭
             list.apply(LyricsLayerList.Spec(
                 lines: playback.allLines, gapMarkers: playback.lyricsGapMarkersByIndex, songwriters: playback.songwriters,
-                style: style, lineSpacing: tuning.lineSpacing(fs), extraLineSpacingEm: tuning.extraLineSpacingEm,
+                credit: playback.lyricsCredit, style: style, lineSpacing: tuning.lineSpacing(fs), extraLineSpacingEm: tuning.extraLineSpacingEm,
                 depth: tuning.depth, showsScrollIndicator: arrangement != .phoneStacked,
                 indicatorBottomInset: indicatorBottomInset,
                 leading: listLeading, trailing: listTrailing, onArtwork: onArtwork, suspendsBlur: false,
@@ -1223,6 +1225,9 @@ final class WebLyricsScreenRenderer {
         if let source = infoDetails?.source, !source.isEmpty {
             // 同歌词窗口:要链回的源(Megalobiz、AMLL)存了歌词页时是链接,网页在看副屏的那台设备上打开。
             rows.append(.init(label: L10n.t("来源"), value: sourceDisplayName(source), link: infoDetails?.sourceLink))
+            if let credit = playback.lyricsCredit, !credit.submitter.isEmpty {
+                rows.append(.init(label: L10n.t("提交者"), value: credit.submitter, link: credit.submitterURL))
+            }
         }
         if let link = infoDetails?.links?.songLink(forPlayerBundleID: PlaybackCoordinator.shared.resolvedPlayerBundleID,
                                                    webPlatformID: PlaybackCoordinator.shared.resolvedWebPlatformID) {
@@ -1258,10 +1263,15 @@ final class WebLyricsScreenRenderer {
                                     periodNames: ListeningChartPeriod.allCases.map { stats.chartPeriodName($0) })
     }
 
-    /// 菜单里平台页那几行的位置(画面相对坐标)和网址,变了就告诉网页:手机浏览器只肯在手指抬起那一刻开新标签页,
+    /// 菜单里平台页那几行、歌词末尾署名的位置(画面相对坐标)和网址,变了就告诉网页:手机浏览器只肯在手指抬起那一刻开新标签页,
     /// 等 App 回话再开会被拦掉,所以由网页自己判、自己开,在看副屏的那台设备上打开。
     private func sendLinks() {
-        let items: [[Any]] = chrome.linkTargets.map { target in
+        var targets = chrome.linkTargets
+        // 控件收着时点一下只唤出控件,同点歌词(见 19 章决策 16)。
+        if menu == .none, chromeShown, lyricsPaneVisible, !list.isHidden {
+            targets += list.visibleCreditLinks().map { (rect: $0.rect.offsetBy(dx: listFrame.minX, dy: listFrame.minY), url: $0.url) }
+        }
+        let items: [[Any]] = targets.map { target in
             [Double(target.rect.minX / width), Double(target.rect.minY / height),
              Double(target.rect.width / width), Double(target.rect.height / height), target.url.absoluteString]
         }

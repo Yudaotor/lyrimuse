@@ -16,7 +16,7 @@ import LyrimuseCore
 // 代价可以忽略)、autoenablesItems = false(这里每一项都常驻可点,没有需要变灰的场景)。
 //
 // 排法(04 章决策 60):最上面「歌词偏移」「字号」两行是嵌在菜单里的 − / + 控件,点了菜单不关、
-// 可以连着调;下面依次是译文 / 读音 / 下一句,繁简 / 配色 / 位置,搜索歌词 / 更多设置。
+// 可以连着调;下面依次是译文 / 读音 / 下一句,繁简 / 配色 / 位置,搜索歌词 / 更多设置,要署名的歌词最后还有两个署名链接。
 //
 // 同 MenuBarStatusMenu 的那条不变量:构建菜单时只读 AppSettings/PlaybackCoordinator,
 // 不碰其它 `static let shared` 单例的构造路径——不过这个类本身就是
@@ -98,6 +98,16 @@ final class OverlayQuickSettingsMenu: NSObject, NSMenuDelegate {
         }
         menu.addItem(action(L10n.t("更多设置…"), symbol: "gearshape",
                            selector: #selector(openMoreSettings)))
+        // 要署名的歌词(LyricsCredit):悬浮歌词上那行署名点不到,两个链接放这里。
+        if let credit = PlaybackCoordinator.shared.currentLyricsCredit {
+            menu.addItem(.separator())
+            for row in credit.rows {
+                let item = makeItem(row.text, symbol: row.url == nil ? "person" : "link", selector: row.url == nil ? nil : #selector(openCreditLink))
+                item.representedObject = row.url
+                item.isEnabled = row.url != nil
+                menu.addItem(item)
+            }
+        }
     }
 
     /// 「简繁转换」子菜单——lyrimuse 是三态(不转换/简体/繁体),跟参考图里看起来的单行不一样,
@@ -266,6 +276,11 @@ final class OverlayQuickSettingsMenu: NSObject, NSMenuDelegate {
     /// 曲目快照/写回逻辑全在那扇窗口自己的 `.task` 里,这里只管把窗口叫出来。
     @objc private func searchLyrics() {
         AppActions.shared.openLyricsQuickSearch?()
+    }
+
+    @objc private func openCreditLink(_ sender: NSMenuItem) {
+        guard let url = sender.representedObject as? URL else { return }
+        LyricsSourceLinkOpener.open(url)
     }
 
     /// 「更多设置…」——跳到设置页「悬浮歌词」子段,照抄

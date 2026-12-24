@@ -166,6 +166,9 @@ func lbMetaWith(s snapshot, enr map[string]string) lbTrackMeta {
 			// 插件来源只写 plugin,不带 id:ListenBrainz 的提交记录和网页中继(relayState 读的也是这份)都是公开的。见 09 章决策 503。
 			v = publicSourceName(v)
 		}
+		if k == "lyrics_source" && !publicLyrics(enr) {
+			continue
+		}
 		if v != "" {
 			info[k] = v
 		}
@@ -188,7 +191,7 @@ func lbMetaWith(s snapshot, enr map[string]string) lbTrackMeta {
 	// 累计超预算就丢后面的(逐字最大、最先被丢)——否则整条会被 LB 400 拒(含桥接的 iPhone 记录)。
 	budget := lyricBudgetBytes
 	for _, k := range []string{"lyrics", "lyrics_tr", "lyrics_roma", "lyrics_yrc"} {
-		if v := enr[k]; v != "" && len(v) <= budget {
+		if v := enr[k]; v != "" && len(v) <= budget && publicLyrics(enr) {
 			info[k] = v
 			budget -= len(v)
 		}

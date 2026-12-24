@@ -668,6 +668,8 @@ final class DiscordPresenceController: ObservableObject {
 
     private func currentLyricSpans() -> [DiscordLyricLine.Span] {
         let playback = PlaybackCoordinator.shared
+        // 要署名的歌词不送:资料卡是公开的,又放不下带链接的署名(14 章决策 366)。
+        guard playback.currentLyricsCredit?.isShown != true else { return [] }
         let lines = playback.allLines
         let gaps = playback.lyricsGapMarkers
         // 拆成几段、写明类型:一整个数组字面量连着几个 `??`,CI 的编译器会在限时内推不出类型而报错。

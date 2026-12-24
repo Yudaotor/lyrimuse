@@ -344,6 +344,9 @@
 "Token 已失效" = "Token rifiutato";
 "Token 已失效，收听提交已暂停" = "Token rifiutato: invio degli ascolti in pausa";
 "Token 无效，请重新拷贝" = "Token non valido: copialo di nuovo";
+"Unison 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Unison ha rifiutato la richiesta (forse per limitazione delle richieste o un blocco della tua regione). Non significa che il brano sia senza testo; di solito basta riprovare più tardi";
+"Unison 标注这份歌词尚未经过足够的投票核实；有其他可用的候选时排在它们后面" = "Unison segnala che questo testo non è ancora stato verificato da abbastanza voti; viene messo dopo qualsiasi altro candidato utilizzabile";
+"Unison 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "L’API di Unison ha restituito contenuti non riconosciuti (l’API potrebbe essere cambiata). Non significa che il brano sia senza testo; di solito un aggiornamento successivo risolve";
 "VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "VIBE ha rifiutato la richiesta (forse per limitazione delle richieste o un blocco della tua regione). Non significa che il brano sia senza testo; di solito basta riprovare più tardi";
 "VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "L’API di VIBE ha restituito contenuti non riconosciuti (l’API potrebbe essere cambiata). Non significa che il brano sia senza testo; di solito un aggiornamento successivo risolve";
 "VideoLAN 出品的开源全能播放器" = "Lettore multimediale open source di VideoLAN che riproduce quasi tutto";
@@ -1900,6 +1903,7 @@
 "提交收听的播放器" = "Player da inviare";
 "提交时机" = "Momento dell’invio";
 "提交短于 30 秒的曲目" = "Invia brani sotto i 30 secondi";
+"提交者" = "Inviato da";
 "提交规则" = "Regole di invio";
 "提供更多歌词类型：%@" = "Offre altri tipi di testo: %@";
 "提供的歌词类型" = "Tipi di testo";
@@ -2441,6 +2445,7 @@
 "来源 Z→A" = "Fonte Z→A";
 "来源地址" = "URL di origine";
 "来源已选定：%@" = "Fonte fissata: %@";
+"来源标注的可信度低" = "Affidabilità bassa secondo la fonte";
 "来自 Last.fm" = "Da Last.fm";
 "来自 ListenBrainz" = "Da ListenBrainz";
 "来自 QQ 音乐" = "Da QQ Music";
@@ -3087,6 +3092,7 @@
 "缺少用户名，无法生成听歌报告" = "Nome utente mancante: impossibile generare i report di ascolto";
 "网友上传的歌词，无其他源印证" = "Testo caricato dagli utenti, non confermato da altre fonti";
 "网友上传的逐行歌词站" = "Sito di testi riga per riga caricati dagli utenti";
+"网友共建的开放歌词库，显示时注明提交者" = "Database di testi aperto creato dalla community, con indicazione di chi ha inviato il testo";
 "网易云音乐" = "NetEase Cloud Music";
 "网易云音乐或 QQ 音乐已收录这首歌曲，但尚未提供歌词，常见于新发行的歌曲。重新匹配效果有限，可搜索候选歌词或稍后重试" = "NetEase Cloud Music o QQ Music elenca questo brano ma non ne ha ancora il testo, cosa comune per le nuove uscite. Riassociare serve a poco; cerca testi o riprova più tardi";
 "网易云音乐接口限流（短时间内请求过多，code 405），并非网络故障" = "L’API di NetEase Cloud Music sta limitando le richieste (troppe in poco tempo, codice 405): non è un guasto di rete";

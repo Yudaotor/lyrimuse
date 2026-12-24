@@ -603,7 +603,7 @@ func applyImportBatchLocked(req enrichEditRequest) enrichEditOutcome {
 		return importedLyricsRecord{
 			Key: key, Lyrics: c.Lyrics, Tr: c.LyricsTr, TrLang: c.LyricsTrLang, Roma: c.LyricsRoma, YRC: c.LyricsYRC,
 			BG: c.LyricsBG, Title: c.Title, Artist: c.Artist, Album: c.Album, Files: g.names, ImportedAt: now.Unix(),
-			WatchFiles: watchFiles(g),
+			WatchFiles: watchFiles(g), Credit: c.Credit,
 		}
 	}
 	for _, it := range req.ImportItems {
@@ -642,7 +642,7 @@ func applyImportBatchLocked(req enrichEditRequest) enrichEditOutcome {
 			continue
 		}
 		if c.PlainTextOnly {
-			e.PlainLyrics, e.PlainLyricsSource = bt(c.Lyrics), importLyricsSource
+			e.setPlainLyrics(bt(c.Lyrics), importLyricsSource, c.Credit)
 			e.Instrumental = false
 			e.ManualLyrics = e.ManualLyrics || req.Mode == importModeManual
 		} else {
@@ -654,6 +654,7 @@ func applyImportBatchLocked(req enrichEditRequest) enrichEditOutcome {
 			if err := applySaveEdit(&e, edit); err != nil {
 				continue
 			}
+			e.LyricsCredit = c.Credit
 			e.LyricsDecisionApplied = nil
 		}
 		enrichCache[it.Key] = e
@@ -693,6 +694,6 @@ func importStoreRecord(g importPreparedGroup, now time.Time) (importedLyricsReco
 	}
 	return importedLyricsRecord{
 		Lyrics: c.Lyrics, Tr: c.LyricsTr, TrLang: c.LyricsTrLang, Roma: c.LyricsRoma, YRC: c.LyricsYRC, BG: c.LyricsBG,
-		Title: ids[0].Title, Artist: ids[0].Artist, Album: c.Album, Files: g.names, ImportedAt: now.Unix(), Identities: ids,
+		Title: ids[0].Title, Artist: ids[0].Artist, Album: c.Album, Files: g.names, ImportedAt: now.Unix(), Identities: ids, Credit: c.Credit,
 	}, true
 }

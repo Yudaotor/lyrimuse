@@ -729,7 +729,7 @@ func runSyncEngineTests() {
             expectEqual(shown, [nil, "first", "first", "first", "first", "second"],
                         "选句小退保持: 开播钟往回拉跨过第一句起点时,第一句不收回去")
         }
-        expectEqual(sourceBytes(playbackSource, contain: "var next = syncEngine.nextChangeMs(afterRaw: pos)")
+        expectEqual(sourceBytes(playbackSource, contain: "var next = syncEngine.nextChangeMs(afterRaw: pos, trackEndMs: currentDurationMs)")
                     && sourceBytes(playbackSource, contain: "let settle = settledThresholdMs - syncEngine.effectiveOffsetMs")
                     && sourceBytes(playbackSource, contain: "if mv.timeline.holdsSong(atVideoMs: pos) {"), true,
                     "歌词那一拍(契约): 下一拍取引擎的时刻、这一行填完的时刻、MV 插段里的节奏里最早的")

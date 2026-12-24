@@ -137,7 +137,7 @@ private struct Route {
 @MainActor
 func runLyricSourceBorrowTests() {
     let all: Set<String> = ["kugou", "netease", "qq", "lrclib", "amll", "lyricfind", "kuwo", "migu", "deezer", "applemusic",
-                            "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz", "betterlyrics"]
+                            "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz", "betterlyrics", "unison"]
     let borrowed = ["qq", "netease", "applemusic"]
 
     // ---- 统一入口:开着才许借;空集当全开;只看问的那一个来源 ----

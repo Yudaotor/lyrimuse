@@ -42,7 +42,7 @@ func nextChangeViolations(_ engine: LyricsSyncEngine, from start: Int, through e
     var reportedAt: [Int: Int?] = [:]
     var snapTimes = Set(stride(from: start, through: end, by: snapStep ?? step))
     for t in stride(from: start, through: end, by: step) {
-        let n = engine.nextChangeMs(afterRaw: t)
+        let n = engine.nextChangeMs(afterRaw: t, trackEndMs: trackEndMs)
         reportedAt[t] = n
         if let n {
             for p in [n - 1, n] where p >= start && p <= end { snapTimes.insert(p) }
@@ -55,7 +55,7 @@ func nextChangeViolations(_ engine: LyricsSyncEngine, from start: Int, through e
         if let known = reportedAt[t] {
             reported.append(known)
         } else {
-            reported.append(engine.nextChangeMs(afterRaw: t))
+            reported.append(engine.nextChangeMs(afterRaw: t, trackEndMs: trackEndMs))
         }
     }
     var out: [String] = []

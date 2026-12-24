@@ -277,6 +277,9 @@ func TestYtmRsLocalLyricsGates(t *testing.T) {
 		r.srcDur != 213 || r.matchTitle != "Never Gonna Give You Up" || r.matchArtist != "Rick Astley" || !r.identityFromLocalClient {
 		t.Fatalf("读到存下的逐字那份: %+v ok=%v", r, ok)
 	}
+	if want := (lyricsCreditRecord{By: lyricsCreditUnison, Page: unisonSongPage(ytmRsTestVideoID)}); want.Page == "" || r.credit != want || r.sourceURL != want.Page {
+		t.Errorf("出自 Unison 的那份注明出处: %+v %q", r.credit, r.sourceURL)
+	}
 
 	if _, ok := ytmRsLocalLyricsFor("Rick Astley", "Together Forever"); ok {
 		t.Error("报的不是记下 videoId 的那首,不读")
@@ -363,6 +366,9 @@ func TestYtmRsLocalLyricsFollowsItsPickAndOffset(t *testing.T) {
 	r, ok := ytmRsLocalLyricsFor("Rick Astley", "Never Gonna Give You Up")
 	if !ok || r.lyr != "[00:01.25]lrclib one\n[00:02.25]lrclib two\n" || r.yrc != "" {
 		t.Errorf("钉的 LRCLIB 那份、往后 0.25 秒: %+v ok=%v", r, ok)
+	}
+	if !r.credit.IsZero() || r.sourceURL != "" {
+		t.Errorf("不是出自 Unison 的不注明: %+v %q", r.credit, r.sourceURL)
 	}
 }
 

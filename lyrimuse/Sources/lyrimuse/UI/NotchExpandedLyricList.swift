@@ -42,7 +42,7 @@ struct NotchExpandedLyricList: View {
                 handle: listHandle)
         }
         .overlay {
-            if PlaybackCoordinator.shared.acceptsSeek {
+            if PlaybackCoordinator.shared.acceptsSeek || feed.credit != nil {
                 Color.clear
                     .contentShape(Rectangle())
                     .onContinuousHover { phase in
@@ -52,6 +52,10 @@ struct NotchExpandedLyricList: View {
                         }
                     }
                     .gesture(SpatialTapGesture().onEnded { value in
+                        if let url = listHandle.view?.creditLink(at: value.location) {
+                            LyricsSourceLinkOpener.open(url)
+                            return
+                        }
                         guard let index = listHandle.view?.lineIndex(at: value.location) else { return }
                         seek(toLine: index)
                     })
@@ -92,7 +96,7 @@ struct NotchExpandedLyricList: View {
         return .init(
             lines: feed.lines,
             gapMarkers: feed.gapMarkers,
-            songwriters: [],
+            songwriters: [], credit: feed.credit,
             style: .init(fontSize: fontSize, romaFontSize: secondarySize, translationFontSize: secondarySize,
                          fontFamily: feed.fontFamily, textColor: ink,
                          secondaryColor: ink.withAlphaComponent(ink.alphaComponent * 0.75),
@@ -127,6 +131,7 @@ private final class NotchLyricListFeed: ObservableObject {
     /// 整首的行;灵动岛「卡拉OK效果」关着时压成整行(`MiniLyricsSelection.lines`,同歌词窗口)。
     @Published private(set) var lines: [LyricsWindowLine] = []
     @Published private(set) var gapMarkers: [Int: LyricsGapMarker] = [:]
+    @Published private(set) var credit: LyricsCredit?
     @Published private(set) var currentLineIndex: Int?
     @Published private(set) var scrollLineIndex: Int?
     @Published private(set) var overlapping: Set<Int> = []
@@ -159,6 +164,7 @@ private final class NotchLyricListFeed: ObservableObject {
             p.$currentLineIndex.removeDuplicates().sink { [weak self] in self?.currentLineIndex = $0 },
             p.$scrollLineIndex.removeDuplicates().sink { [weak self] in self?.scrollLineIndex = $0 },
             p.$overlappingLineIndices.removeDuplicates().map(Set.init).sink { [weak self] in self?.overlapping = $0 },
+            p.$currentLyricsCredit.removeDuplicates().sink { [weak self] in self?.credit = $0 },
             p.$currentGapIndex.removeDuplicates().sink { [weak self] in self?.currentGapIndex = $0 },
             p.$currentLineFillSettled.removeDuplicates().sink { [weak self] in self?.fillSettled = $0 },
             Publishers.CombineLatest(p.$isPlayingNow, p.$anchor)

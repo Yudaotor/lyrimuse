@@ -228,13 +228,14 @@ func songShareLyricsFields(dst *enrichEntry, src enrichEntry) {
 	dst.LyricsBG, dst.LyricsBGChecked = src.LyricsBG, src.LyricsBGChecked
 	dst.LyricsSource, dst.LyricsSourceURL, dst.LyricsScore = src.LyricsSource, src.LyricsSourceURL, src.LyricsScore
 	dst.LyricsRefetch = src.LyricsRefetch
+	dst.LyricsCredit = src.LyricsCredit
 	dst.LyricsOrigin = src.LyricsOrigin
 	dst.LyricsScoringVersion, dst.LyricsScoringRevision = src.LyricsScoringVersion, src.LyricsScoringRevision
 	dst.ResolvedDurationSecs = src.ResolvedDurationSecs
 	dst.LyricsKana, dst.LyricsKanaChecked, dst.LyricsKanaRomaFor = src.LyricsKana, src.LyricsKanaChecked, src.LyricsKanaRomaFor
 	dst.LyricsWordLookup = src.LyricsWordLookup
 	dst.LyricsKanaUser, dst.LyricsRomaUser = src.LyricsKanaUser, src.LyricsRomaUser
-	dst.PlainLyrics, dst.PlainLyricsSource = src.PlainLyrics, src.PlainLyricsSource
+	dst.setPlainLyrics(src.PlainLyrics, src.PlainLyricsSource, src.PlainLyricsCredit)
 	dst.SongLanguage = src.SongLanguage
 	dst.LyricsTrSource, dst.LyricsTrLang = src.LyricsTrSource, src.LyricsTrLang
 	dst.TranslationLang, dst.TranslationTS, dst.TranslationRetryCount = src.TranslationLang, src.TranslationTS, src.TranslationRetryCount
@@ -538,6 +539,7 @@ func songShareApplyChoice(e *enrichEntry, c *scoredLyricCandidateResult, r *song
 	e.resetTranslationAttempts()
 	e.LyricsSource, e.LyricsSourceURL, e.LyricsScore = c.Source, c.SourceURL, c.Score
 	e.LyricsRefetch = c.Refetch
+	e.LyricsCredit = c.Credit
 	e.LyricsOrigin = lyricsOriginOf(c.OnDevice)
 	if r.complete() {
 		e.stampLyricsScoring()

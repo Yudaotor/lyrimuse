@@ -26,6 +26,7 @@ type parsedLyricsFile struct {
 	artist, title, album string
 	source               string
 	manual               bool
+	credit               lyricsCreditRecord
 	body                 string
 	ok                   bool // 头部按固定行号完整读到 ar/ti/al 三行、且 title 非空才算 true(artist、album 内容允许是空字符串)
 }
@@ -36,7 +37,7 @@ type parsedLyricsFile struct {
 // 按"固定行号"读头部,不能按"这行长得像不像标签"来扫描:有些歌词源原文第一行就是
 // "[ti:xxx]" 这类它自己的 ID 标签(不是我们写的头),扫描式判断会把这种内容行误吞成
 // 头部,导致正文缺行且每次重启都被悄悄裁掉。头部结构固定为 [ar:]/[ti:]/[al:] 三行、
-// 可选 [source:]/[manual:1]、之后必须紧跟一个空行分隔符,因此只按行号消费,不做"像不像
+// 可选 [source:]/[manual:1]、要注明出处时的两行(lyricsCreditRecord.fileHeader)、之后必须紧跟一个空行分隔符,因此只按行号消费,不做"像不像
 // 标签"的判断。老版本(改动前导出、完全没有头)文件第 1 行就匹配不上 [ar:],直接判
 // ok=false,调用方(importLyricsFromFiles)据此跳过整组、沿用 JSON 里的旧值。
 func parseLyricsBytes(data []byte) parsedLyricsFile {
@@ -87,6 +88,18 @@ func parseLyricsBytes(data []byte) parsedLyricsFile {
 		if lyricsHeaderManualRe.MatchString(line) {
 			p.manual = true
 			i++
+		}
+	}
+	if line, ok = get(i); ok {
+		if credit, is := lyricsCreditPageLine(line); is {
+			i++
+			if line, ok = get(i); ok {
+				if with, is := credit.withSubmitterLine(line); is {
+					credit = with
+					i++
+				}
+			}
+			p.credit = credit.verified()
 		}
 	}
 
@@ -508,6 +521,13 @@ func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []
 			if e.LyricsRefetch.Source != e.LyricsSource {
 				e.LyricsRefetch = lyricsRefetchRecord{}
 			}
+			if !e.LyricsCredit.fits(e.LyricsSource) {
+				e.LyricsCredit = lyricsCreditRecord{}
+			}
+		}
+		// 条目里没记出处、文件头部写着的(缓存丢了、换了机器拿文件补回来),照文件的来;条目里有的不动,它还带着复查要用的东西。
+		if e.LyricsCredit.IsZero() && !parsed.credit.IsZero() && parsed.credit.fits(e.LyricsSource) {
+			e.LyricsCredit, changed = parsed.credit, true
 		}
 		if e.ManualLyrics != parsed.manual {
 			e.ManualLyrics, changed = parsed.manual, true

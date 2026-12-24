@@ -100,6 +100,7 @@ final class WindowPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var currentTrackPlainLyrics = ""
     // 列表末尾「创作者：…」的名单,见 LocalPlaybackSource.currentTrackSongwriters。
     @Published private(set) var songwriters: [String] = []
+    @Published private(set) var lyricsCredit: LyricsCredit?
     @Published private(set) var engineNetworkDown = false
     @Published private(set) var engineNotRunning = false
     @Published private(set) var isCurrentTrackAdBreak = false
@@ -240,6 +241,7 @@ final class WindowPlayback: ObservableObject, PlayerCommandDimming {
             p.$currentTrackUsesTranscript.removeDuplicates().sink { [weak self] in self?.currentTrackUsesTranscript = $0 },
             p.$currentTrackPlainLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackPlainLyrics = $0 },
             p.$currentTrackSongwriters.removeDuplicates().sink { [weak self] in self?.songwriters = $0 },
+            p.$currentLyricsCredit.removeDuplicates().sink { [weak self] in self?.lyricsCredit = $0 },
             p.$engineNetworkDown.removeDuplicates().sink { [weak self] in self?.engineNetworkDown = $0 },
             p.$engineNotRunning.removeDuplicates().sink { [weak self] in self?.engineNotRunning = $0 },
             p.$isCurrentTrackAdBreak.removeDuplicates().sink { [weak self] in self?.isCurrentTrackAdBreak = $0 },
@@ -3708,6 +3710,14 @@ struct LyricsWindowView: View {
                         // 跟着换句错开移动、本身不可点,不参与命中(理由见 LyricsLineRow.stagger)。
                         .allowsHitTesting(false)
                     }
+                    if let credit = playback.lyricsCredit {
+                        LyricsCreditView(credit: credit, alignment: listSide(centered: centered).textAlignment)
+                            .font(.overlayFont(familyName: activeFontFamily, size: max(11, lyricFontSize * 0.45), weight: .regular))
+                            .foregroundStyle(rowTextColor.opacity(0.6))
+                            .tint(rowTextColor)
+                            .frame(maxWidth: .infinity,
+                                   alignment: Alignment(horizontal: listSide(centered: centered).horizontalAlignment, vertical: .center))
+                    }
                 }
                 // 间奏点的插入/移除跟换行滚动同一条曲线(各行随之退暗一档由各行自己的 RowDepth 走)。
                 // 用 value 限定形而不是 withAnimation:只在进出间奏那一刻生效,
@@ -3794,6 +3804,7 @@ struct LyricsWindowView: View {
                 lines: lyricLines,
                 gapMarkers: playback.lyricsGapMarkersByIndex,
                 songwriters: centered ? [] : playback.songwriters,
+                credit: playback.lyricsCredit,
                 style: .init(fontSize: lyricFontSize, romaFontSize: romaFontSize, translationFontSize: translationFontSize,
                              fontFamily: activeFontFamily, textColor: NSColor(lyricTextColor),
                              secondaryColor: NSColor(lyricSecondaryTextColor),
@@ -4522,6 +4533,15 @@ struct LyricsWindowView: View {
                     }
                 } else {
                     InfoPanelRow(label: L10n.t("来源"), value: sourceDisplayName(source), onArtwork: hasArtworkBackground)
+                }
+                if let credit = playback.lyricsCredit, !credit.submitter.isEmpty {
+                    if let page = credit.submitterURL {
+                        InfoPanelLinksRow(label: L10n.t("提交者"), name: credit.submitter, url: page, onArtwork: hasArtworkBackground) {
+                            LyricsSourceLinkOpener.open(page)
+                        }
+                    } else {
+                        InfoPanelRow(label: L10n.t("提交者"), value: credit.submitter, onArtwork: hasArtworkBackground)
+                    }
                 }
             }
             // 「网页」行:**只显示当前播放器自己那个平台**的歌曲页。三个平台全铺(QQ / 网易云 /
@@ -5332,6 +5352,12 @@ struct LyricsWindowView: View {
                     .font(.system(size: 11))
                     .multilineTextAlignment(side.textAlignment)
                     .foregroundStyle(lyricTextColor.opacity(0.4))
+                if let credit = playback.lyricsCredit {
+                    LyricsCreditView(credit: credit, alignment: side.textAlignment)
+                        .font(.system(size: 12))
+                        .foregroundStyle(lyricTextColor.opacity(0.6))
+                        .tint(lyricTextColor)
+                }
             }
             .padding(.top, 40)
             .padding(.bottom, 60)

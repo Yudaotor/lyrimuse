@@ -83,6 +83,9 @@ const (
 	// Better Lyrics(见 betterlyrics.go 头注)。只读它公开缓存里的 Apple 格式 TTML,不带 key;补的是没连 Apple Music 时
 	// 西文热门歌的逐字。只在播放那一侧问(lyricSourceAllowedForRound)。
 	lyricSourceBetterLyrics = "betterlyrics"
+	// Unison(见 unison.go 头注)。Better Lyrics 的社区歌词库,用户提交、多带逐字;补的是别家没有的冷门歌。显示时要注明出处和
+	// 提交者。只在播放那一侧问(lyricSourceAllowedForRound)。默认排在最后。
+	lyricSourceUnison = "unison"
 )
 
 const (

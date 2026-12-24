@@ -124,7 +124,7 @@ func TestLyricsDirOnlyTouchesOwnFiles(t *testing.T) {
 	}
 	dir := withLyricsDir(t)
 	key := "歌手|歌名|专辑"
-	crlf := strings.ReplaceAll(lyricsFileHeader("歌手", "歌名", "专辑", "netease", false)+"[00:01.00]x", "\n", "\r\n")
+	crlf := strings.ReplaceAll(lyricsFileHeader("歌手", "歌名", "专辑", "netease", false, lyricsCreditRecord{})+"[00:01.00]x", "\n", "\r\n")
 	own := filepath.Join(dir, sanitizeLyricsFilename(key)+".lrc")
 	foreign := filepath.Join(dir, "somebody else.lrc")
 	// 别的逐字格式(加密的 QRC、TTML)同样认得出是这边写的,清空时一起挪走,不然下次启动又导回来。

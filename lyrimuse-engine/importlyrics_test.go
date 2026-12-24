@@ -111,7 +111,7 @@ func TestImportLyricsEncodingAndOwnHeader(t *testing.T) {
 	if r.Candidate == nil || !strings.Contains(r.Candidate.Lyrics, "我愛你") {
 		t.Errorf("Big5 应转码: %+v", r)
 	}
-	own := lyricsFileHeader("A", "T", "X", "qq", true) + "[00:01.00]正文"
+	own := lyricsFileHeader("A", "T", "X", "qq", true, lyricsCreditRecord{}) + "[00:01.00]正文"
 	r = importOne(t, file("A - T - X.lrc", own))
 	if r.Candidate == nil || r.Candidate.Lyrics != "[00:01.00]正文" {
 		t.Errorf("自己导出的文件头应去掉: %q", r.Candidate.Lyrics)

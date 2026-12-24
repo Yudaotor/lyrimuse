@@ -217,6 +217,7 @@ func parseImportedLyrics(files []importLyricsFile, trTarget string) importLyrics
 			return res
 		}
 		c.Lyrics, c.LyricsYRC, c.LyricsTr, c.LyricsTrLang, c.LyricsRoma, c.LyricsBG = r.lrc, r.yrc, r.tr, r.trLang, r.roma, r.bg
+		c.Credit = lyricsCreditInFile(plain)
 		if head := decodeTTMLWordText(plain); head.title != "" {
 			c.Title, c.Artist, c.Album = head.title, head.artist, head.album
 		}
@@ -294,8 +295,11 @@ func parseImportedLyrics(files []importLyricsFile, trTarget string) importLyrics
 		res.Format = "text"
 	}
 	res.Used = append(res.Used, main.file.Name)
-	if own.ok && c.Title == "" {
-		c.Title, c.Artist, c.Album = own.title, own.artist, own.album
+	if own.ok {
+		c.Credit = own.credit
+		if c.Title == "" {
+			c.Title, c.Artist, c.Album = own.title, own.artist, own.album
+		}
 	}
 	if tagText != "" {
 		for _, m := range importTagRe.FindAllStringSubmatch(tagText, -1) {

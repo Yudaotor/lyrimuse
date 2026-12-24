@@ -94,7 +94,7 @@ func TestLyricsFilesKeepParenBackground(t *testing.T) {
 		key: {LyricsSource: "netease", Lyrics: bt(sp.lrc), LyricsYRC: bt(sp.yrc), LyricsBG: bt(sp.bg), LyricsTr: bt(tr), LyricsTrSource: lyricsTrSourceMachine},
 	})
 	base := filepath.Join(dir, sanitizeLyricsFilename(key))
-	oldLRC := lyricsFileHeader("a", "kills", "", "netease", false) + sp.lrc
+	oldLRC := lyricsFileHeader("a", "kills", "", "netease", false, lyricsCreditRecord{}) + sp.lrc
 	if err := os.WriteFile(base+".lrc", []byte(oldLRC), 0o644); err != nil {
 		t.Fatal(err)
 	}

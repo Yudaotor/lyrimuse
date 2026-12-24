@@ -42,7 +42,7 @@ func setUpLyricsDirSwitchTest(t *testing.T) (oldDir, newDir string) {
 // 切换 = 新目录里已有的文件赢、缓存里其余的整份导出到新目录、lyricsDir() 指过去、旧目录不动。
 func TestSwitchLyricsDirAdoptsThenExports(t *testing.T) {
 	oldDir, newDir := setUpLyricsDirSwitchTest(t)
-	userFile := lyricsFileHeader("Alpha", "Song One", "Album", "", false) + "[00:01.00]user edited"
+	userFile := lyricsFileHeader("Alpha", "Song One", "Album", "", false, lyricsCreditRecord{}) + "[00:01.00]user edited"
 	if err := os.WriteFile(filepath.Join(newDir, "Alpha - Song One - Album.lrc"), []byte(userFile), 0o644); err != nil {
 		t.Fatal(err)
 	}

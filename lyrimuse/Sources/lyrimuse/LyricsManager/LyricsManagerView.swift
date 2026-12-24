@@ -320,6 +320,8 @@ func sourceColor(_ source: String) -> Color {
     case "megalobiz": return Color(hue: 0.68, saturation: 0.65, brightness: 0.85)
     // Better Lyrics(见 lyrimuse-engine/betterlyrics.go 头注)。系统色都被占了,取比 .pink(LyricFind)暗、比梅紫(VIBE)偏红的暗玫红。
     case "betterlyrics": return Color(hue: 0.95, saturation: 0.65, brightness: 0.6)
+    // Unison(见 lyrimuse-engine/unison.go 头注)。系统色都被占了,取比 .teal(Deezer)、.cyan(酷狗)暗得多的深石油蓝。
+    case "unison": return Color(hue: 0.53, saturation: 0.75, brightness: 0.5)
     // KKBOX 本地歌词(不是歌词源:用 KKBOX 放歌时读它自己缓存里的那份,见 lyrimuse-engine/kkboxlyrics.go 头注)。
     // 品牌色是青蓝一系,.cyan / .teal / .blue 都被占了,取最后一个未占用色 .yellow。
     case "kkbox": return .yellow
@@ -399,6 +401,8 @@ func sourceDisplayName(_ source: String) -> String {
     // Megalobiz——用户上传同步歌词的网站,品牌名,保留原名。
     case "megalobiz": return "Megalobiz"
     case "betterlyrics": return "Better Lyrics"
+    // Unison——社区歌词库的名字,保留原名。
+    case "unison": return "Unison"
     // KKBOX 本地歌词——品牌名,中文界面里也写 KKBOX,保留原名。不在 LyricsSource 里(设置里没有它的开关),
     // 只在这份词确实来自 KKBOX 时显示出来。
     case "kkbox": return "KKBOX"
@@ -3932,6 +3936,12 @@ struct LyricsManagerView: View {
                 }
                 headerTags(summary)
                     .padding(.top, 8)
+                if let credit = summary.lyricsCredit {
+                    LyricsCreditView(credit: credit)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 6)
+                }
             }
             Spacer(minLength: 0)
         }
@@ -4592,9 +4602,9 @@ struct LyricsManagerView: View {
                           icon: loadedYRC.isEmpty ? "info.circle" : "lock.fill",
                           switchTitle: L10n.t("回到逐句编辑"), onSwitch: { editMode = .lines })
                 if loadedYRC.isEmpty {
-                    editorSection(title: L10n.t("歌词（LRC）"), icon: "text.alignleft", text: $editedLyricsBody, minHeight: 260, monospaced: true, showCopyButton: true)
+                    editorSection(title: L10n.t("歌词（LRC）"), icon: "text.alignleft", text: $editedLyricsBody, minHeight: 260, monospaced: true, showCopyButton: true, credit: summary.lyricsCredit)
                 } else {
-                    editorSection(title: L10n.t("歌词（逐字）"), icon: "text.word.spacing", text: $editedWordBody, minHeight: 260, monospaced: true, showCopyButton: true)
+                    editorSection(title: L10n.t("歌词（逐字）"), icon: "text.word.spacing", text: $editedWordBody, minHeight: 260, monospaced: true, showCopyButton: true, credit: summary.lyricsCredit)
                 }
                 editorSection(title: L10n.t("译文"), icon: "character.book.closed", text: $editedTrBody, minHeight: 90, monospaced: false)
                 editorSection(title: L10n.t("读音"), icon: "textformat.abc", text: $editedRomaBody, minHeight: 90, monospaced: false, latinIcon: true)
@@ -4611,7 +4621,8 @@ struct LyricsManagerView: View {
     }
 
     /// latinIcon:图标必须画成拉丁字母才说得通(「罗马音」),理由见 LatinIconLabel。
-    private func editorSection(title: String, icon: String, text: Binding<String>, minHeight: CGFloat, monospaced: Bool, latinIcon: Bool = false, showCopyButton: Bool = false) -> some View {
+    private func editorSection(title: String, icon: String, text: Binding<String>, minHeight: CGFloat, monospaced: Bool, latinIcon: Bool = false, showCopyButton: Bool = false,
+                               credit: LyricsCredit? = nil) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Group {
@@ -4629,7 +4640,7 @@ struct LyricsManagerView: View {
                     // 全 App 只有这一个词表达"复制到剪贴板",不再多出一个"复制"当同义词。
                     Button {
                         NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(text.wrappedValue, forType: .string)
+                        NSPasteboard.general.setString(credit?.appended(to: text.wrappedValue) ?? text.wrappedValue, forType: .string)
                         withAnimation { showCopyLyricsFeedback = true }
                         Task {
                             try? await Task.sleep(for: .seconds(1))

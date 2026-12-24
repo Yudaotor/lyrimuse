@@ -73,6 +73,7 @@ final class LyricsSearchService {
         v.songLanguage = c.songLanguage
         v.lyricsKana = c.lyricsKana
         v.sourceURL = c.sourceURL
+        v.credit = c.credit
         v.onDevice = c.onDevice
         return v
     }
@@ -258,6 +259,7 @@ final class LyricsSearchService {
             case "sourceDurationNearMiss": return L10n.t("源自报曲长偏离吻合版本")
             // v32.1:见引擎侧 lyricmojibake.go。
             case "garbledText": return L10n.t("正文有乱码")
+            case "lowConfidence": return L10n.t("来源标注的可信度低")
             // 见引擎侧 lyricnativewordyield.go。
             case "nativeSourceYield": return L10n.t("有对齐的逐字版，撤销同源加分")
             // 见引擎侧 importstore.go。
@@ -325,6 +327,8 @@ final class LyricsSearchService {
                 return L10n.t("至少两个时长与本地一致的歌词源显示此段为间奏、无歌词，而这份歌词在此处填入了其他段落的歌词，时间轴有误，播放至中段时将错位")
             case "sourceDurationNearMiss":
                 return L10n.t("其他歌词源标注的曲目时长与本地一致，该源标注的时长却相差 5% 以上，可能是现场版、混音版等其他录音")
+            case "lowConfidence":
+                return L10n.t("Unison 标注这份歌词尚未经过足够的投票核实；有其他可用的候选时排在它们后面")
             case "garbledText":
                 return L10n.t("正文里有乱码（问号框或错乱的字母），是歌词源存的数据坏了；有其他正常的候选时排在它们后面")
             case "nativeSourceYield":
@@ -410,6 +414,8 @@ final class LyricsSearchService {
         var coverURL: URL?
         /// 这份歌词在源网站上的页面(引擎 `source_url`,只有 Megalobiz、AMLL 给),采纳时写进条目,来源处做成链接。
         var sourceURL = ""
+        /// 这份歌词要跟着显示的出处(引擎 `credit`),预览末尾写署名,采纳时整份交回引擎。
+        var credit: LyricsCredit?
         /// 正文读自本机(引擎 `on_device`;从本机文件导入的也算),采纳时交给 saveEdit,遥测分本机 / 联网用。
         var onDevice = false
         /// 引擎按这条的正文判的语种(`song_language`),预览按粤语 / 台语处理汉字读音用;「当前使用」那条取条目记的。
@@ -856,11 +862,12 @@ private struct RawCandidate: Decodable {
     let borrowedDurationSecs: Double?
     let borrowedDurationFrom: String?
     let sourceURL: String?
+    let credit: LyricsCredit?
     let onDevice: Bool?
     let songLanguage: String?
 
     enum CodingKeys: String, CodingKey {
-        case source, lyrics, score, title, artist, album
+        case source, lyrics, score, title, artist, album, credit
         case onDevice = "on_device"
         case songLanguage = "song_language"
         case sourceURL = "source_url"
@@ -913,6 +920,7 @@ private extension LyricsSearchService.Candidate {
             durationBorrowedFrom: borrowed > 0 ? raw.borrowedDurationFrom ?? "" : ""
         )
         sourceURL = raw.sourceURL ?? ""
+        credit = raw.credit
         onDevice = raw.onDevice ?? false
         songLanguage = PreviewSongLanguage(engineCode: raw.songLanguage ?? "")
         lyricsRomaGenerated = raw.lyricsRomaGenerated ?? ""

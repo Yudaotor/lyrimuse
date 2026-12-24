@@ -344,6 +344,9 @@
 "Token 已失效" = "Jeton refusé";
 "Token 已失效，收听提交已暂停" = "Jeton refusé : envoi des écoutes suspendu";
 "Token 无效，请重新拷贝" = "Jeton non valide, copiez-le à nouveau";
+"Unison 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Unison a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement";
+"Unison 标注这份歌词尚未经过足够的投票核实；有其他可用的候选时排在它们后面" = "Unison indique que ces paroles n’ont pas encore été vérifiées par assez de votes ; classées après tout autre candidat utilisable";
+"Unison 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "L’API de Unison a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème";
 "VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "VIBE a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement";
 "VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "L’API de VIBE a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème";
 "VideoLAN 出品的开源全能播放器" = "Lecteur multimédia open source de VideoLAN qui lit presque tout";
@@ -1900,6 +1903,7 @@
 "提交收听的播放器" = "Lecteurs à envoyer";
 "提交时机" = "Moment de l’envoi";
 "提交短于 30 秒的曲目" = "Envoyer les morceaux de moins de 30 s";
+"提交者" = "Contributeur";
 "提交规则" = "Règles d’envoi";
 "提供更多歌词类型：%@" = "Types de paroles supplémentaires : %@";
 "提供的歌词类型" = "Types de paroles";
@@ -2441,6 +2445,7 @@
 "来源 Z→A" = "Source Z→A";
 "来源地址" = "URL d’origine";
 "来源已选定：%@" = "Source fixée : %@";
+"来源标注的可信度低" = "Fiabilité faible selon la source";
 "来自 Last.fm" = "Source : Last.fm";
 "来自 ListenBrainz" = "Source : ListenBrainz";
 "来自 QQ 音乐" = "Source : QQ Music";
@@ -3087,6 +3092,7 @@
 "缺少用户名，无法生成听歌报告" = "Nom d’utilisateur manquant : impossible de générer les bilans d’écoute";
 "网友上传的歌词，无其他源印证" = "Paroles envoyées par des utilisateurs, non confirmées par d’autres sources";
 "网友上传的逐行歌词站" = "Site de paroles ligne par ligne envoyées par les utilisateurs";
+"网友共建的开放歌词库，显示时注明提交者" = "Base de paroles ouverte créée par la communauté, avec mention du contributeur";
 "网易云音乐" = "NetEase Cloud Music";
 "网易云音乐或 QQ 音乐已收录这首歌曲，但尚未提供歌词，常见于新发行的歌曲。重新匹配效果有限，可搜索候选歌词或稍后重试" = "NetEase Cloud Music ou QQ Music répertorie ce morceau mais n’a pas encore ses paroles, ce qui est courant pour les nouveautés. Réassocier aidera peu ; recherchez des paroles ou réessayez plus tard";
 "网易云音乐接口限流（短时间内请求过多，code 405），并非网络故障" = "L’API de NetEase Cloud Music limite le débit (trop de requêtes en peu de temps, code 405) : ce n’est pas une panne réseau";

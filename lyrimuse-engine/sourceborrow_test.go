@@ -545,7 +545,7 @@ func TestRomanizationRetryNeedsASignalSourceSwitchedOn(t *testing.T) {
 		}
 	}
 	slices.Sort(signal)
-	if want := []string{lyricSourceAMLL, lyricSourceAppleMusic, lyricSourceBetterLyrics, lyricSourceKugou, lyricSourceLRCLIB, lyricSourceNetease, lyricSourceQQ}; !slices.Equal(signal, want) {
+	if want := []string{lyricSourceAMLL, lyricSourceAppleMusic, lyricSourceBetterLyrics, lyricSourceKugou, lyricSourceLRCLIB, lyricSourceNetease, lyricSourceQQ, lyricSourceUnison}; !slices.Equal(signal, want) {
 		t.Errorf("能给读音或语种信号的内置来源 = %v,要 %v", signal, want)
 	}
 }

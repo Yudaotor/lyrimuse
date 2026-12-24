@@ -312,6 +312,10 @@ type enrichEntry struct {
 	// 词曲作者时按它重取(pluginrefetch.go)。跟 LyricsSource 同进同出:写 LyricsSource 的地方都要同时写它
 	// (TestLyricsRefetchWrittenWithSource 守着)。
 	LyricsRefetch lyricsRefetchRecord `json:"lyrics_refetch,omitzero"`
+	// LyricsCredit:这份歌词要跟着显示的出处(出自哪个社区库、它的页面、提交者)和复查用的 ETag。跟 LyricsSource 同进同出:写
+	// LyricsSource 的地方都要同时写它(TestLyricsCreditWrittenWithSource 守着)。PlainLyricsCredit 同样跟着 PlainLyricsSource。
+	LyricsCredit      lyricsCreditRecord `json:"lyrics_credit,omitzero"`
+	PlainLyricsCredit lyricsCreditRecord `json:"plain_lyrics_credit,omitzero"`
 	// LyricsOrigin:主歌词那份的正文从哪来:lyricsOriginLocal 读自本机(播放器落在本机的歌词缓存、本地文件、导入库),
 	// lyricsOriginNet 联网取的;空 = 不知道(加这个字段之前定的条目、来源换了又没交代的手改)。跟 LyricsSource 同进同出:
 	// 写 LyricsSource 的地方都要同时写它(TestLyricsOriginWrittenWithSource 守着)。只给遥测分本机 / 联网(App 的
@@ -659,6 +663,7 @@ func (e enrichEntry) fields() map[string]string {
 		put("lyrics_roma", e.LyricsRoma.String())
 		put("lyrics_yrc", e.LyricsYRC.String())
 		put("lyrics_source", e.LyricsSource)
+		put(fieldLyricsCreditBy, e.LyricsCredit.By)
 	}
 	put("canonical_artist", e.CanonicalArtist)
 	put("cover_source", e.CoverSource)
@@ -1259,6 +1264,10 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 			// 存量 amll / applemusic 条目补背景人声,只重取那一个源、不动正文(见 bgbackfill.go)。
 			enrichInflight[key] = true
 			go backfillBackgroundVocals(key, artist, title, album, durationSecs)
+		} else if needsUnisonRecheck(e, time.Now()) && !enrichInflight[key] && unisonRecheckOnce(key) {
+			// 出自 Unison 的词隔一阵跟对方核对一次,对方删了本机也删、重新找(见 unisonrecheck.go)。
+			enrichInflight[key] = true
+			go recheckUnisonLyrics(withLyricSearchTitle(withOnDemandLyricRound(context.Background()), searchTitle), key, artist, title, album, durationSecs, !pinned && features().LyricsAutoUpgrade)
 		} else if needsLyricsRefetch(e) && !enrichInflight[key] && bgBackfillOnce(key) {
 			// 自定义来源的存量条目按记下的那一条重取,补背景人声和词曲作者,不动正文(见 pluginrefetch.go)。
 			enrichInflight[key] = true
@@ -2514,6 +2523,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 		e.Lyrics = bt(picked.Lyrics)
 		e.LyricsSource, e.LyricsSourceURL, e.LyricsOrigin = picked.Source, picked.SourceURL, lyricsOriginOf(picked.OnDevice)
 		e.LyricsRefetch = picked.Refetch
+		e.LyricsCredit = picked.Credit
 		e.LyricsScore = picked.Score
 		e.stampLyricsScoring()
 		e.ResolvedDurationSecs = durationSecs
@@ -2583,7 +2593,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	// 都命中打架。
 	if picked == nil && !e.Instrumental && e.PlainLyrics.IsZero() && e.Lyrics.IsZero() {
 		if lyrics, source := autoPlainTextFallback(scored, sourceChoice, plainTextQuery{artist, title, album, durationSecs}); lyrics != "" {
-			e.PlainLyrics, e.PlainLyricsSource = bt(lyrics), source
+			e.setPlainLyrics(bt(lyrics), source, lyricsCreditIn(scored, source))
 			log.Printf("lyrics: %s auto-adopted plain-text fallback from %s (no timed version from any source)", key, source)
 		}
 	}
@@ -3053,6 +3063,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 		}
 		e.LyricsSource, e.LyricsSourceURL, e.LyricsOrigin = picked.Source, picked.SourceURL, lyricsOriginOf(picked.OnDevice)
 		e.LyricsRefetch = picked.Refetch
+		e.LyricsCredit = picked.Credit
 		e.LyricsScore = picked.Score
 		if complete {
 			e.stampLyricsScoring()
@@ -4079,7 +4090,7 @@ func resolveTrackEnrichment(ctx context.Context, artist, title, album string, du
 		// 写入点,共享挑选逻辑但各自决定何时调用。
 		if !e.Instrumental && e.PlainLyrics.IsZero() {
 			if lyrics, source := autoPlainTextFallback(scored, "", plainTextQuery{artist, title, searchAlbum, durationSecs}); lyrics != "" {
-				e.PlainLyrics, e.PlainLyricsSource = bt(lyrics), source
+				e.setPlainLyrics(bt(lyrics), source, lyricsCreditIn(scored, source))
 			}
 		}
 	}
@@ -4726,6 +4737,8 @@ type scoredLyricCandidateResult struct {
 	// Refetch:这条候选是自定义来源的哪一条取回来的(lyricsRefetchRecord),选中后写进条目的 lyrics_refetch;别的来源是零值。
 	// 只在引擎进程里透传,不进决策存档、不交给 App。
 	Refetch lyricsRefetchRecord `json:"-"`
+	// Credit:这份歌词要跟着显示的出处(lyricsCreditRecord),选中后写进条目的 lyrics_credit;没有要注明的是零值。
+	Credit lyricsCreditRecord `json:"credit,omitzero"`
 	// RetryMethod/RetriedTitle:这条候选是**标题反查改写标题之后**那一轮搜出来的。
 	// RetryMethod 是 "title-from-album" / "title-from-artist-search",RetriedTitle 是改写后
 	// 实际拿去搜的标题。两者都空 = 这条来自按本地标题的正常那一轮。
@@ -4752,6 +4765,8 @@ type scoredLyricCandidateResult struct {
 	instrumentalSeconded bool
 	// machineGenerated:见 lyricCandidate 同名字段。不落盘;合并几轮时由 lyricCandidateFromScored 带回候选。
 	machineGenerated bool
+	// lowConfidence:见 lyricCandidate 同名字段。不落盘。
+	lowConfidence bool
 	// MachineWitness:见 lyricCandidate.machineWitness。写进决策留痕(lyricsDecisionCandidate.MachineWitness),合并几轮时带回候选。
 	MachineWitness string `json:"machine_witness,omitempty"`
 	// witnessedByName:作证的是 LRCLIB 同名歌的词(witnessMachineTranscripts),合并几轮时照它带回;本轮纯文本作的证每轮重算。
@@ -5405,6 +5420,8 @@ func lyricCandidateFromScored(r scoredLyricCandidateResult) lyricCandidate {
 		onDevice:                   r.OnDevice,
 		parenBG:                    r.LyricsBG,
 		machineGenerated:           r.machineGenerated || lyricMachineGenerated(r.Lyrics),
+		credit:                     r.Credit,
+		lowConfidence:              r.lowConfidence,
 		machineWitness:             r.witnessedByName,
 		saidNoVocals:               r.saidNoVocals,
 		ownPlain:                   r.ownPlain,
@@ -5576,6 +5593,7 @@ func mergeLyricCandidateRounds(artist, title, album string, durationSecs float64
 	applyNativeSourceWordYield(reg, out)
 	applyNativeScriptPriority(out)
 	applyWordTimingTitleOverride(out)
+	applyLowConfidenceYield(out)
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Score > out[j].Score })
 	applyUnmaskedWords(out)
 	applyBorrowedTranslations(out)
@@ -5662,6 +5680,10 @@ type lyricSourceResult struct {
 	canonicalArtist string
 	// refetch:这份歌词是这个来源的哪一条取回来的,以后按它重取;只有声明了 lyricsRevision 的自定义来源交(twoStageProvider)。
 	refetch lyricsRefetchRecord
+	// credit:这份歌词要跟着显示的出处,unison 和 ytmrs(存在本机的那份出自 Unison 时)填。见 lyricsCreditRecord。
+	credit lyricsCreditRecord
+	// lowConfidence:源自己标的可信度是低,只有 unison 填。见 applyLowConfidenceYield。
+	lowConfidence bool
 	// trackIDs:这一路匹配到的曲目在该平台上的 ID。只有 qq 走这里(songmid 与数字 ID,见 qqTrackIDs),amll 借封面时
 	// 跟 TTML 登记的 ID 比(amllCandidateCover);网易云的在 ne.SongID。
 	trackIDs []string
@@ -5840,6 +5862,8 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 			SourceURL:                  c.sourceURL,
 			CanonicalArtist:            c.canonicalArtist,
 			Refetch:                    c.refetch,
+			Credit:                     c.credit,
+			lowConfidence:              c.lowConfidence,
 			Language:                   c.language,
 			PlainTextOnly:              c.plainTextOnly,
 			IdentityFromLocalClient:    c.identityFromLocalClient,
@@ -5895,6 +5919,7 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 	applyNativeSourceWordYield(reg, results)
 	applyNativeScriptPriority(results)
 	applyWordTimingTitleOverride(results)
+	applyLowConfidenceYield(results)
 	// 稳定排序:来源加分拿掉之后同分会变多(见 scoreLyricCandidateDetailed 里那段注释),
 	// 不稳定的排序会让同分候选的先后随运行变化,同一首歌两次解析可能选出不同的源。
 	// 稳定之后就是按 candidates 的先后决胜(同分决胜序,candidateSlots.inTieOrder),确定且可复现。

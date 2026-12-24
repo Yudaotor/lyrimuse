@@ -13,8 +13,8 @@ enum LyricsSourceLinkOpener {
         ExternalOpener.open(url)
     }
 
-    /// 悬停提示:「在 Megalobiz 上查看这首歌的歌词」。
+    /// 悬停提示:「在 Megalobiz 上查看这首歌的歌词」。ytm-rs 那份只有出自 Unison 时才有链接,链过去的是 Unison。
     static func help(source: String) -> String {
-        String(format: L10n.t("在 %@ 上查看这首歌的歌词"), sourceDisplayName(source))
+        String(format: L10n.t("在 %@ 上查看这首歌的歌词"), source == "ytmrs" ? LyricsCredit.siteName : sourceDisplayName(source))
     }
 }

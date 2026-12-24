@@ -48,7 +48,8 @@ func splitEnrichKey(key string) (artist, title, album string) {
 // 名写标准 LRC 的 [ar:]/[ti:]/[al:] 标签,顺带也是任何 .lrc 工具都认识的写法。
 // source/manual 是非标准但无害的自定义标签,Swift 的 LRCParser/YRCParser 只认时间戳
 // 格式的行,匹配不上会直接跳过,不需要改任何解析器。
-func lyricsFileHeader(artist, title, album, source string, manual bool) string {
+// credit 是要注明出处的歌词多出来的两行(lyricsCreditRecord.fileHeader)。
+func lyricsFileHeader(artist, title, album, source string, manual bool, credit lyricsCreditRecord) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "[ar:%s]\n[ti:%s]\n[al:%s]\n", artist, title, album)
 	if source != "" {
@@ -57,6 +58,7 @@ func lyricsFileHeader(artist, title, album, source string, manual bool) string {
 	if manual {
 		b.WriteString("[manual:1]\n")
 	}
+	b.WriteString(credit.fileHeader())
 	b.WriteString("\n")
 	return b.String()
 }
@@ -153,6 +155,7 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 		artist, title, album string
 		source               string
 		manual               bool
+		credit               lyricsCreditRecord
 		variants             [4]string // 对应 lyricsFileSuffixes,空串表示这个变体没有内容
 		bodies               [4]bodyText
 		bg                   bodyText
@@ -191,7 +194,7 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 		}
 		jobs = append(jobs, entryJob{
 			key: key, artist: artist, title: title, album: album,
-			source: e.LyricsSource, manual: e.ManualLyrics,
+			source: e.LyricsSource, manual: e.ManualLyrics, credit: e.LyricsCredit,
 			bodies: [4]bodyText{e.Lyrics, e.LyricsTr, e.LyricsRoma, e.LyricsYRC}, bg: e.LyricsBG,
 			durationSecs: e.DurationSecs, trLang: e.LyricsTrLang,
 			kana: e.LyricsKana, songLanguage: e.SongLanguage, romaExport: e.LyricsRomaExport, romaExportSrc: e.LyricsRomaExportSrc,
@@ -226,7 +229,7 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 	}
 	// wordInputOf:写逐字文件要用的缓存内容(yrc 留空,由调用方填括号背景人声接回之后的那份)。
 	wordInputOf := func(j entryJob) lyricsWordFileInput {
-		return lyricsWordFileInput{artist: j.artist, title: j.title, album: j.album, source: j.source, manual: j.manual,
+		return lyricsWordFileInput{artist: j.artist, title: j.title, album: j.album, source: j.source, manual: j.manual, credit: j.credit,
 			nativeYRC: j.cached[3], bg: j.bgText, durationSecs: j.durationSecs,
 			lrc: j.cached[0], tr: j.cached[1], roma: j.cached[2], trLang: j.trLang}
 	}
@@ -336,7 +339,7 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 				base = sanitizeLyricsFilename(j.key)
 			}
 			return lyricsWordJob{
-				base: base, header: lyricsFileHeader(j.artist, j.title, j.album, j.source, j.manual),
+				base: base, header: lyricsFileHeader(j.artist, j.title, j.album, j.source, j.manual, j.credit),
 				in: wordInputOf(j),
 			}, true
 		}, func(name string, src uint32) bool {
@@ -381,7 +384,7 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 				remove(untruncated + suffix)
 			}
 		}
-		header := lyricsFileHeader(j.artist, j.title, j.album, j.source, j.manual)
+		header := lyricsFileHeader(j.artist, j.title, j.album, j.source, j.manual, j.credit)
 		// 括号里拆出来的背景人声接回正文 / 逐字再写(parenBGFileForm)。算一遍要把整首再拆一次核对,只在文件得重新比对时算:
 		// 文件没动过、记录里的缓存原文指纹也一样就跳过。
 		src := parenBGFileSource(header, j.source, j.cached[0], j.cached[3], j.bgText)

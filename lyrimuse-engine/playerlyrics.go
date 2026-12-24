@@ -36,6 +36,8 @@ type playerLyricsAlt struct {
 	At      int64 `json:"at"`
 	// Origin:这份正文从哪来,取值同 enrichEntry.LyricsOrigin。App 给遥测分本机 / 联网用。
 	Origin string `json:"origin,omitempty"`
+	// Credit:同 enrichEntry.LyricsCredit。
+	Credit lyricsCreditRecord `json:"credit,omitzero"`
 }
 
 // playerLyricsCheckTimeout:一次只问一个源,给足一次搜索 + 取词的时间。
@@ -120,7 +122,7 @@ func playerLyricsAltFrom(mainLRC, mainYRC string, c scoredLyricCandidateResult, 
 		return alt, true
 	}
 	alt.Source, alt.Lyrics, alt.YRC, alt.Tr, alt.TrLang, alt.BG = c.Source, c.Lyrics, c.LyricsYRC, c.LyricsTr, c.LyricsTrLang, c.LyricsBG
-	alt.Origin = lyricsOriginOf(c.OnDevice)
+	alt.Origin, alt.Credit = lyricsOriginOf(c.OnDevice), c.Credit
 	alt.ShiftMs = shift
 	return alt, true
 }

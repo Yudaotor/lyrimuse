@@ -102,11 +102,11 @@ func renderRoundDecisions(r *lyricProviderRegistry) string {
 	return b.String()
 }
 
-const builtinRegistryFrozen = `descriptors: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics kkbox spotify amazon localfile lxmusic anylisten ytmrs streetvoice import
-providers: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics kkbox spotify amazon localfile lxmusic anylisten ytmrs streetvoice import
-network: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics
-tie: netease qq kugou lrclib lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics kkbox amazon lxmusic anylisten localfile import spotify ytmrs streetvoice amll
-defaultPriority: kugou netease qq lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics
+const builtinRegistryFrozen = `descriptors: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics unison kkbox spotify amazon localfile lxmusic anylisten ytmrs streetvoice import
+providers: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics unison kkbox spotify amazon localfile lxmusic anylisten ytmrs streetvoice import
+network: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics unison
+tie: netease qq kugou lrclib lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics unison kkbox amazon lxmusic anylisten localfile import spotify ytmrs streetvoice amll
+defaultPriority: kugou netease qq lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics unison
 instrumental: lrclib qq netease migu kugou
 songwriters: applemusic amll deezer
 priorityPlayerLocal: kkbox spotify amazon lxmusic anylisten ytmrs streetvoice
@@ -117,6 +117,7 @@ peerGroup global: lrclib lyricfind deezer applemusic
 hostRate api.betterlyrics.org: {0.5 3 1}
 hostRate api.megalobiz.com: {0.4 6 2}
 hostRate lrclib.net: {1 6 3}
+hostRate unison.betterlyrics.org: {1 4 2}
 hostOwner amp-api-edge.music.apple.com: applemusic
 hostOwner amp-api.music.apple.com: applemusic
 hostOwner api.amll.dev: amll
@@ -142,6 +143,7 @@ hostOwner p1.petitlyrics.com: petitlyrics
 hostOwner qq.com: qq
 hostOwner raw.githubusercontent.com: amll
 hostOwner static-zmp3.zmdcdn.me: zing
+hostOwner unison.betterlyrics.org: unison
 hostOwner www.youtube.com: lyricfind
 hostOwner youtubei.googleapis.com: lyricfind
 hostOwner zingmp3.vn: zing
@@ -152,24 +154,24 @@ domainOwner kuwo.cn: kuwo
 domainOwner lrclib.net: lrclib
 domainOwner migu.cn: migu
 domainOwner qq.com: qq
-primary=true onDemand=true only=false cooling=false: 00000000000000000000000000
-primary=true onDemand=true only=false cooling=true: 22222222222222222000000000
-primary=true onDemand=true only=true cooling=false: 00111111111111111000000000
-primary=true onDemand=true only=true cooling=true: 22111111111111111000000000
-primary=true onDemand=false only=false cooling=false: 00000000000000011000000000
-primary=true onDemand=false only=false cooling=true: 22222222222222211000000000
-primary=true onDemand=false only=true cooling=false: 00111111111111111000000000
-primary=true onDemand=false only=true cooling=true: 22111111111111111000000000
-primary=false onDemand=true only=false cooling=false: 00000000000000000111111111
-primary=false onDemand=true only=false cooling=true: 22222222222222222111111111
-primary=false onDemand=true only=true cooling=false: 00111111111111111111111111
-primary=false onDemand=true only=true cooling=true: 22111111111111111111111111
-primary=false onDemand=false only=false cooling=false: 00000000000000011111111111
-primary=false onDemand=false only=false cooling=true: 22222222222222211111111111
-primary=false onDemand=false only=true cooling=false: 00111111111111111111111111
-primary=false onDemand=false only=true cooling=true: 22111111111111111111111111
-enabledLyricSourceCount: 17
-enabledNetworkLyricSources: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics
+primary=true onDemand=true only=false cooling=false: 000000000000000000000000000
+primary=true onDemand=true only=false cooling=true: 222222222222222222000000000
+primary=true onDemand=true only=true cooling=false: 001111111111111111000000000
+primary=true onDemand=true only=true cooling=true: 221111111111111111000000000
+primary=true onDemand=false only=false cooling=false: 000000000000000111000000000
+primary=true onDemand=false only=false cooling=true: 222222222222222111000000000
+primary=true onDemand=false only=true cooling=false: 001111111111111111000000000
+primary=true onDemand=false only=true cooling=true: 221111111111111111000000000
+primary=false onDemand=true only=false cooling=false: 000000000000000000111111111
+primary=false onDemand=true only=false cooling=true: 222222222222222222111111111
+primary=false onDemand=true only=true cooling=false: 001111111111111111111111111
+primary=false onDemand=true only=true cooling=true: 221111111111111111111111111
+primary=false onDemand=false only=false cooling=false: 000000000000000111111111111
+primary=false onDemand=false only=false cooling=true: 222222222222222111111111111
+primary=false onDemand=false only=true cooling=false: 001111111111111111111111111
+primary=false onDemand=false only=true cooling=true: 221111111111111111111111111
+enabledLyricSourceCount: 18
+enabledNetworkLyricSources: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics unison
 `
 
 func TestBuiltinRegistryMatchesFrozenLists(t *testing.T) {

@@ -39,6 +39,8 @@ private final class PanelPlayback: ObservableObject, PlayerCommandDimming {
     /// 单行展示面取这一行,见 CompactLyricLead。面板那一格也是**定高单行**,跟灵动岛/
     /// 菜单栏文字同一处境,所以一起走这套。
     @Published private(set) var compactLine: SyncedLyricLine?
+    /// 歌词那一行此刻该换成署名时的那份(唱完最后一句之后),见 `LyricsSyncEngine.SurfaceLyrics.isCredit`。
+    @Published private(set) var lineCredit: LyricsCredit?
     @Published private(set) var hasLyricsContent = false
     @Published private(set) var isCurrentTrackInstrumental = false
     @Published private(set) var currentTrackHasNoLyrics = false
@@ -126,6 +128,10 @@ private final class PanelPlayback: ObservableObject, PlayerCommandDimming {
             // (`menuBarLyricsKaraoke`,是它唯一的闸):关着时把行
             // 压成整行(`SyncedLyricLine.lineLevel`),`lyricContent` 的判定链自然落到 `.plain`。
             // 状态栏项自己在 `MenuBarStatusItem.karaokeFillPath` 里判这颗开关,不经这里。
+            Publishers.CombineLatest(p.$menuBarLyrics.map(\.isCredit), p.$currentLyricsCredit)
+                .map { $0 ? $1 : nil }
+                .removeDuplicates()
+                .sink { [weak self] in self?.lineCredit = $0 },
             Publishers.CombineLatest(p.$menuBarLyrics.map(\.compactLine), s.$menuBarLyricsKaraoke)
                 .map { line, karaoke in karaoke ? line : line?.lineLevel }
                 .removeDuplicates()
@@ -1680,7 +1686,9 @@ private struct MenuBarPanelView: View {
     /// 一句地弹高弹矮,比不显示还烦。长句交给 MarqueeText 滚,不换行、不省略号;有逐字时间轴的那一档走图层行(见 layerKaraokeLine)。
     private var lyricLine: some View {
         Group {
-            if lyricDisplay == .words {
+            if let credit = playback.lineCredit {
+                LyricsCreditView(credit: credit, alignment: .center).lineLimit(1)
+            } else if lyricDisplay == .words {
                 layerKaraokeLine(playback.compactLine?.words ?? [])
             } else {
                 // id 用**纯文本**:拿会变的东西当 id 会把正在进行的滚动一直打回开头(MarqueeText 头注说的就是这件事)。

@@ -299,6 +299,9 @@
 "Token 已失效" = "Jeton reddedildi";
 "Token 已失效，收听提交已暂停" = "Jeton reddedildi, dinleme gönderimi duraklatıldı";
 "Token 无效，请重新拷贝" = "Jeton geçersiz, yeniden kopyalayın";
+"Unison 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Unison isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar";
+"Unison 标注这份歌词尚未经过足够的投票核实；有其他可用的候选时排在它们后面" = "Unison bu sözlerin henüz yeterli oyla doğrulanmadığını belirtiyor; kullanılabilir başka adaylar varsa onların arkasında sıralanır";
+"Unison 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Unison’in API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir";
 "VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "VIBE isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar";
 "VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "VIBE’ın API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir";
 "VideoLAN 出品的开源全能播放器" = "Neredeyse her şeyi oynatan, VideoLAN’ın açık kaynaklı medya oynatıcısı";
@@ -1794,6 +1797,7 @@
 "提交收听的播放器" = "Gönderilecek Çalarlar";
 "提交时机" = "Gönderme Zamanı";
 "提交短于 30 秒的曲目" = "30 Saniyeden Kısa Parçaları Gönder";
+"提交者" = "Gönderen";
 "提交规则" = "Gönderme Kuralları";
 "提供更多歌词类型：%@" = "Ek şarkı sözü türleri: %@";
 "提供的歌词类型" = "Şarkı Sözü Türleri";
@@ -2325,6 +2329,7 @@
 "来源 Z→A" = "Kaynak Z→A";
 "来源地址" = "Kaynak URL’si";
 "来源已选定：%@" = "Kaynak sabitlendi: %@";
+"来源标注的可信度低" = "Kaynak düşük güvenilirlikle işaretledi";
 "来自 Last.fm" = "Kaynak: Last.fm";
 "来自 ListenBrainz" = "Kaynak: ListenBrainz";
 "来自 QQ 音乐" = "Kaynak: QQ Music";
@@ -2963,6 +2968,7 @@
 "缺少用户名，无法生成听歌报告" = "Kullanıcı adı eksik; dinleme raporları oluşturulamıyor";
 "网友上传的歌词，无其他源印证" = "Kullanıcıların yüklediği sözler, başka kaynaklarca doğrulanmadı";
 "网友上传的逐行歌词站" = "Kullanıcıların yüklediği satır satır şarkı sözü sitesi";
+"网友共建的开放歌词库，显示时注明提交者" = "Topluluğun oluşturduğu açık şarkı sözü veritabanı; gönderen kişi belirtilir";
 "网易云音乐" = "NetEase Cloud Music";
 "网易云音乐或 QQ 音乐已收录这首歌曲，但尚未提供歌词，常见于新发行的歌曲。重新匹配效果有限，可搜索候选歌词或稍后重试" = "NetEase Cloud Music veya QQ Music bu parçayı listeliyor ama henüz şarkı sözü sunmuyor; bu, yeni çıkan parçalarda sık görülür. Yeniden eşleştirme pek işe yaramaz; aday sözleri arayın veya daha sonra yeniden deneyin";
 "网易云音乐接口限流（短时间内请求过多，code 405），并非网络故障" = "NetEase Cloud Music API’si hız sınırlaması uyguluyor (kısa sürede çok fazla istek, kod 405); ağ arızası değil";

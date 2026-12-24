@@ -37,6 +37,9 @@ public final class EnrichCacheEntry: Decodable, Sendable {
     let lyricsSource: String?
     /// 这份歌词在源网站上的页面(引擎 `lyrics_source_url`,只有 Megalobiz、AMLL 给),来源处的链接用,见 `LyricsSourceLink`。
     let lyricsSourceURL: String?
+    /// 主歌词、纯文本兜底要跟着显示的出处(引擎 `lyrics_credit`、`plain_lyrics_credit`),见 `LyricsCredit`。
+    let lyricsCredit: LyricsCredit?
+    let plainLyricsCredit: LyricsCredit?
     /// 主歌词那份的正文从哪来(引擎 `lyrics_origin`):`local` 读自本机、`net` 联网取的,没有 = 不知道。只给遥测用。
     let lyricsOrigin: String?
     let coverSource: String?
@@ -200,6 +203,8 @@ public final class EnrichCacheEntry: Decodable, Sendable {
         case lyricsRomaUser = "lyrics_roma_user"
         case lyricsSource = "lyrics_source"
         case lyricsSourceURL = "lyrics_source_url"
+        case lyricsCredit = "lyrics_credit"
+        case plainLyricsCredit = "plain_lyrics_credit"
         case lyricsOrigin = "lyrics_origin"
         case coverSource = "cover_source"
         case coverURL = "cover_url"
@@ -294,6 +299,8 @@ public final class EnrichCacheEntry: Decodable, Sendable {
         lyricsRomaUser = try? c.decodeIfPresent(String.self, forKey: .lyricsRomaUser)
         lyricsSource = try c.decodeIfPresent(String.self, forKey: .lyricsSource)
         lyricsSourceURL = try? c.decodeIfPresent(String.self, forKey: .lyricsSourceURL)
+        lyricsCredit = try? c.decodeIfPresent(LyricsCredit.self, forKey: .lyricsCredit)
+        plainLyricsCredit = try? c.decodeIfPresent(LyricsCredit.self, forKey: .plainLyricsCredit)
         lyricsOrigin = try? c.decodeIfPresent(String.self, forKey: .lyricsOrigin)
         coverSource = try c.decodeIfPresent(String.self, forKey: .coverSource)
         coverURL = try c.decodeIfPresent(String.self, forKey: .coverURL)
@@ -461,6 +468,9 @@ public struct EnrichCacheLyrics {
     public let lyricsOrigin: String
     /// 纯文本兜底来自哪个源(条目的 `plain_lyrics_source`),没有为空串。
     public let plainLyricsSource: String
+    /// 主歌词、纯文本兜底各自要跟着显示的出处,没有为 nil。
+    public var lyricsCredit: LyricsCredit? = nil
+    public var plainLyricsCredit: LyricsCredit? = nil
 }
 
 @MainActor
@@ -1027,7 +1037,9 @@ public enum EnrichCacheReader {
             storedLyrics: lyrics,
             lyricsSource: entry.lyricsSource ?? "",
             lyricsOrigin: entry.lyricsOrigin ?? "",
-            plainLyricsSource: entry.plainLyricsSource ?? ""
+            plainLyricsSource: entry.plainLyricsSource ?? "",
+            lyricsCredit: entry.lyricsCredit,
+            plainLyricsCredit: entry.plainLyricsCredit
         )
     }
 
@@ -1053,6 +1065,10 @@ public enum EnrichCacheReader {
         public var manualPickSHA: String = ""
         /// 这份歌词在源网站上的页面(`lyrics_source_url`),搜索候选歌词面板「当前使用」那条的来源链接用。
         public var lyricsSourceURL: String = ""
+        /// 这份歌词要跟着显示的出处(`lyrics_credit`),「当前使用」那条的署名、导出和重新采纳用。
+        public var lyricsCredit: LyricsCredit? = nil
+        /// 纯文本兜底那份的出处(`plain_lyrics_credit`)。
+        public var plainLyricsCredit: LyricsCredit? = nil
         /// 引擎记的语种(`song_language`:"yue" 粤语 / "nan" 台语 / "cmn" 普通话 / 空)。
         public var songLanguage: String = ""
 
@@ -1102,7 +1118,8 @@ public enum EnrichCacheReader {
         return StoredEntry(key: key, lyrics: lyrics, lyricsTr: tr, lyricsRoma: roma, lyricsYRC: yrc, plainLyrics: plain,
                            lyricsKana: entry.lyricsKana ?? "", instrumental: entry.instrumental ?? false, manualLyrics: entry.manualLyrics ?? false,
                            lyricsSource: entry.lyricsSource, complete: complete, manualPickSHA: entry.manualPickSHA ?? "",
-                           lyricsSourceURL: entry.lyricsSourceURL ?? "", songLanguage: entry.songLanguage ?? "")
+                           lyricsSourceURL: entry.lyricsSourceURL ?? "", lyricsCredit: entry.lyricsCredit,
+                           plainLyricsCredit: entry.plainLyricsCredit, songLanguage: entry.songLanguage ?? "")
     }
 
     /// 精确 key 没命中时,再按"忽略空格/大小写/繁简"找一次。

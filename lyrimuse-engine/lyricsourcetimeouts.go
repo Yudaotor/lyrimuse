@@ -22,6 +22,8 @@ const (
 	megalobizHTTPTimeout = 6 * time.Second
 	// betterLyricsHTTPTimeout:Better Lyrics 读缓存,实测七百毫秒上下。
 	betterLyricsHTTPTimeout = 6 * time.Second
+	// unisonHTTPTimeout:Unison 的 GET /lyrics,实测多在一秒内。
+	unisonHTTPTimeout = 6 * time.Second
 	// miguAlbumInfoTimeout:咪咕按专辑 ID 取专辑信息。
 	miguAlbumInfoTimeout = 4 * time.Second
 	// ytmusicHomePageTimeout:取 YouTube Music 首页拿 VISITOR_DATA。

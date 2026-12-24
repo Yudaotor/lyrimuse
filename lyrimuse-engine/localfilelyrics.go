@@ -325,7 +325,8 @@ func localFileLyricsFor(artist, title string, durationSecs float64, upcoming str
 	if !ok {
 		return lyricSourceResult{}, false
 	}
-	r := lyricSourceResult{source: localFileLyricsSource, matchTitle: title, matchArtist: artist, srcDur: durationSecs, identityFromLocalClient: true}
+	r := lyricSourceResult{source: localFileLyricsSource, matchTitle: title, matchArtist: artist, srcDur: durationSecs, identityFromLocalClient: true,
+		credit: lyricsCreditInFile(lrc)}
 	// 文件标签里只有不带时间的歌词:交成纯文本,打分恒 −1、不顶掉任何一份带时间的;各源都没有带时间的版本时由纯文本兜底
 	// 采用(plainTextFallbackFor 排在网上的纯文本前面)。
 	if !lyricTextIsMarkup(lrc) {

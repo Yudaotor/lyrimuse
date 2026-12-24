@@ -1837,6 +1837,7 @@ public final class LyricsSyncEngine {
         let songIsCantonese: Bool
         let songIsHokkien: Bool
         let lineBreaks: LineBreakOptions
+        let creditLine: String
     }
     private var loadedFingerprint: LoadFingerprint?
 
@@ -1853,20 +1854,21 @@ public final class LyricsSyncEngine {
         trackTitle: String = "", trackArtist: String = "", headerAliases: [LRCParser.HeaderIdentity] = [],
         romanizationScripts: RomanizationScripts = .default, japaneseReading: JapaneseReadingStyle = .romaji,
         songIsCantonese: Bool = false,
-        songIsHokkien: Bool = false, lineBreaks: LineBreakOptions = .off
+        songIsHokkien: Bool = false, lineBreaks: LineBreakOptions = .off, creditLine: String = ""
     ) -> Bool {
         let fingerprint = LoadFingerprint(
             lyrics: lyrics, lyricsTr: lyricsTr, lyricsRoma: lyricsRoma, lyricsYRC: lyricsYRC, lyricsBG: lyricsBG,
             kanaDonor: kanaDonor, kanaUser: kanaUser, romaUser: romaUser,
             trackTitle: trackTitle, trackArtist: trackArtist, headerAliases: headerAliases,
             romanizationScripts: romanizationScripts, japaneseReading: japaneseReading, songIsCantonese: songIsCantonese,
-            songIsHokkien: songIsHokkien, lineBreaks: lineBreaks)
+            songIsHokkien: songIsHokkien, lineBreaks: lineBreaks, creditLine: creditLine)
         if fingerprint == loadedFingerprint { return false }
         loadedFingerprint = fingerprint
         self.romanizationScripts = romanizationScripts
         self.japaneseReading = japaneseReading
         self.songIsHokkien = songIsHokkien
         self.lineBreaks = lineBreaks
+        self.creditLine = creditLine
         // 逐字时间轴先过一遍合法性归一化(LyricTimelineNormalizer):字起点早于行首 /
         // 落在下一行开始之后的小偏差夹回来,乱序或偏差太大的行退化成均匀扫过。放在署名过滤之前——
         // 归一化要看相邻行的时间戳,得在完整的行列表上做。每次加载只记一行汇总日志。
@@ -3217,7 +3219,7 @@ public final class LyricsSyncEngine {
     /// 播放位置时间轴);nil = 往后再也不会变。歌词那一拍按它排下一拍(见 08 章决策 47)。只会早不会晚:两边判据
     /// 用到的时刻全列在这里,取第一个晚于此刻的 —— 列早了只是白醒一次,漏列一个,那一样就要等别的原因醒来才变。
     /// 两边的判据加了新的时刻,这里要跟着加(selftest 沿时间轴细扫核对)。
-    public func nextChangeMs(afterRaw rawPosMs: Int) -> Int? {
+    public func nextChangeMs(afterRaw rawPosMs: Int, trackEndMs: Int? = nil) -> Int? {
         let posMs = rawPosMs + effectiveOffsetMs
         var best = Int.max
         func consider(_ t: Int?) {
@@ -3249,6 +3251,10 @@ public final class LyricsSyncEngine {
             let k = Self.segmentIndex(starts: starts, atOrBefore: posMs)
             consider(segmentStart(surface, k + 1))
             considerLead(end: segmentSungEndMs(surface, k), next: segmentStart(surface, k + 1))
+        }
+        for window in creditWindows(trackEndMs: trackEndMs.map { $0 + effectiveOffsetMs }) {
+            consider(window.lowerBound)
+            consider(window.upperBound == Int.max ? nil : window.upperBound)
         }
         return best == Int.max ? nil : best - effectiveOffsetMs
     }
@@ -3524,6 +3530,9 @@ public final class LyricsSyncEngine {
         /// 没有逐字时间轴的句子按它配速滚动,开唱之前不滚(同菜单栏 `MenuBarMarquee.pacing` 的提前量下限)。
         public var compactLineWindow: LyricDisplayWindow?
 
+        /// 此刻显示的是唱完之后的署名行(见 `creditLine`),不是歌词。
+        public var isCredit = false
+
         public init() {}
         public static let empty = SurfaceLyrics()
 
@@ -3551,6 +3560,61 @@ public final class LyricsSyncEngine {
     }
 
     private var displayLineCount: Int { usingWords ? wordLines.count : baseLines.count }
+
+    // MARK: - 收尾的署名行
+
+    /// 只显示一两行的展示面唱完最后一句后显示的署名行(`LyricsCredit.line`),这份歌词不用署名时为空串。它不是歌词:
+    /// `allLines`、`tickQuery` 里都没有,只出现在 `surfaceTick` 和 `surfaceWindowLines`。
+    private var creditLine = ""
+
+    /// 唱完再等这么久才换成署名行。
+    static let creditAfterSungMs = 500
+    /// 曲子快放完了还没轮到时,最晚在离曲终这么久的时候换上。
+    static let creditBeforeEndMs = 2_500
+    /// 换上之前最后那一句至少显示这么久。
+    static let creditMinLineMs = 1_000
+
+    /// 署名行显示的时段(歌词时间轴毫秒)。最后一句唱完之后一直显示到曲终;不知道唱到哪一刻的(没有逐字、也没有收尾标记)按字数估。
+    /// 曲长已知时保证曲终之前显示得到。歌词比曲子长(试听片段)、放不到最后一句的,另在曲终前显示一段,遇到下一句就让回去。
+    private func creditWindows(trackEndMs: Int?) -> [Range<Int>] {
+        guard !creditLine.isEmpty, displayLineCount > 0, let lastStart = gapLineStartMs(at: displayLineCount - 1) else { return [] }
+        let last = displayLineCount - 1
+        let sung = gapLineEndMs(at: last) ?? lastStart + min(8_000, max(3_000, displayLineText(last).count * 250))
+        var start = max(lastStart + Self.creditMinLineMs, sung + Self.creditAfterSungMs)
+        var out: [Range<Int>] = []
+        if let trackEndMs, trackEndMs > 0 {
+            if trackEndMs > lastStart + Self.creditMinLineMs {
+                start = min(start, max(lastStart + Self.creditMinLineMs, trackEndMs - Self.creditBeforeEndMs))
+            } else {
+                let cut = activeIndexCorrected(trackEndMs - Self.creditMinLineMs)
+                if let from = gapLineStartMs(at: cut), let next = gapLineStartMs(at: cut + 1) {
+                    let lower = max(from + Self.creditMinLineMs, trackEndMs - Self.creditBeforeEndMs)
+                    if lower < next { out.append(lower..<next) }
+                }
+            }
+        }
+        out.append(start..<Int.max)
+        return out
+    }
+
+    private var creditSyncedLine: SyncedLyricLine {
+        SyncedLyricLine(romanization: nil, translation: nil, mainText: creditLine, words: nil, wordGroups: nil,
+                        side: nil, plainText: creditLine)
+    }
+
+    /// 署名行那一刻一个展示面显示什么;`index` 是它接在第几段后面。
+    private func creditTick(startMs: Int, index: Int, trackEndMs: Int?) -> SurfaceLyrics {
+        var out = SurfaceLyrics()
+        out.isCredit = true
+        out.line = creditSyncedLine
+        out.compactLine = out.line
+        out.lineIndex = index
+        out.compactLineIndex = index
+        out.lineWindow = LyricDisplayWindow.of(index: 0, starts: [startMs], trackDurationMs: trackEndMs)
+        out.compactLineWindow = out.lineWindow
+        out.compactDwellMs = out.lineWindow?.dwellMs
+        return out
+    }
 
     private func displayLineText(_ i: Int) -> String {
         usingWords ? wordLines[i].words.map(\.text).joined() : baseLines[i].text
@@ -3690,11 +3754,21 @@ public final class LyricsSyncEngine {
     }
 
     /// 一个展示面断好的全部段,带每段的开始时刻(歌词时间轴,同 `allLines` 的 `timeMs`)。网页歌词 OBS 那条照悬浮歌词断句用。
-    public func surfaceWindowLines(_ surface: LineBreakSurface, idPrefix: String) -> [LyricsWindowLine] {
+    /// 要署名的歌词末尾多一行署名。
+    public func surfaceWindowLines(_ surface: LineBreakSurface, idPrefix: String, trackEndMs: Int? = nil) -> [LyricsWindowLine] {
         extendSegments(surface, coveringMs: nil)
         guard let starts = surfaceBreaks[surface]?.starts else { return [] }
-        return starts.indices.compactMap { k in
+        var out = starts.indices.compactMap { k in
             segmentLine(surface, k).map { LyricsWindowLine(id: "\(idPrefix)-s\(k)", timeMs: starts[k], line: $0) }
+        }
+        if !out.isEmpty, let credit = creditWindowLine(idPrefix: idPrefix, trackEndMs: trackEndMs) { out.append(credit) }
+        return out
+    }
+
+    /// 接在整首后面的署名行,不用署名的为 nil。
+    public func creditWindowLine(idPrefix: String, trackEndMs: Int?) -> LyricsWindowLine? {
+        creditWindows(trackEndMs: trackEndMs.map { $0 + effectiveOffsetMs }).last.map {
+            LyricsWindowLine(id: "\(idPrefix)-credit", timeMs: $0.lowerBound, line: creditSyncedLine)
         }
     }
 
@@ -3780,6 +3854,9 @@ public final class LyricsSyncEngine {
         extendSegments(surface, coveringMs: posMs)
         guard let starts = surfaceBreaks[surface]?.starts, !starts.isEmpty else { return .empty }
         let k = Self.segmentIndex(starts: starts, atOrBefore: posMs)
+        if let credit = creditWindows(trackEndMs: trackEndMs).first(where: { $0.contains(posMs) }) {
+            return creditTick(startMs: credit.lowerBound, index: k + 1, trackEndMs: trackEndMs)
+        }
         var out = SurfaceLyrics()
         out.line = k >= 0 ? segmentLine(surface, k) : nil
         out.lineIndex = k >= 0 ? k : nil

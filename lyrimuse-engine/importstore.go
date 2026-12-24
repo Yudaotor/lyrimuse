@@ -30,19 +30,21 @@ import (
 const importedLyricsPoints = 300
 
 type importedLyricsRecord struct {
-	Key        string   `json:"key"`
-	Lyrics     string   `json:"lyrics"`
-	Tr         string   `json:"tr,omitempty"`
-	TrLang     string   `json:"tr_lang,omitempty"`
-	Roma       string   `json:"roma,omitempty"`
-	YRC        string   `json:"yrc,omitempty"`
-	BG         string   `json:"bg,omitempty"`
-	Title      string   `json:"title,omitempty"`
-	Artist     string   `json:"artist,omitempty"`
-	Album      string   `json:"album,omitempty"`
-	Format     string   `json:"format,omitempty"`
-	Files      []string `json:"files,omitempty"`
-	ImportedAt int64    `json:"imported_at"`
+	Key    string   `json:"key"`
+	Lyrics string   `json:"lyrics"`
+	Tr     string   `json:"tr,omitempty"`
+	TrLang string   `json:"tr_lang,omitempty"`
+	Roma   string   `json:"roma,omitempty"`
+	YRC    string   `json:"yrc,omitempty"`
+	BG     string   `json:"bg,omitempty"`
+	Title  string   `json:"title,omitempty"`
+	Artist string   `json:"artist,omitempty"`
+	Album  string   `json:"album,omitempty"`
+	Format string   `json:"format,omitempty"`
+	Files  []string `json:"files,omitempty"`
+	// Credit:文件里写着的出处(lyricsCreditInFile)。
+	Credit     lyricsCreditRecord `json:"credit,omitzero"`
+	ImportedAt int64              `json:"imported_at"`
 	// Identities:按身份存的那种(Key 为空)认哪几种「歌手 + 歌名」。文件名「A - B」分不清谁是歌手时两种都记。
 	Identities []importedIdentity `json:"identities,omitempty"`
 	// WatchFiles:监视文件夹自动存进来的,来源文件的绝对路径;文件删了、挪走了这份跟着作废。
@@ -596,6 +598,7 @@ func importedLyricsFor(artist, title, album string, durationSecs float64) (lyric
 	}
 	return lyricSourceResult{
 		source: importLyricsSource, lyr: rec.Lyrics, yrc: rec.YRC, tr: rec.Tr, roma: rec.Roma, bg: rec.BG, trLang: rec.TrLang,
+		credit:     rec.Credit.verified(),
 		matchTitle: title, matchArtist: artist, matchAlbum: album,
 	}, true
 }

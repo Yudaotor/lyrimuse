@@ -147,6 +147,8 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 完整歌词窗口末尾「创作者：…」的名单(`LyricSongwriters.shown`):引擎存的 Apple 名单优先,没有时取
     /// 歌词正文署名行里的作词 / 作曲者(`LyricsSyncEngine.creditSongwriters`)。没有能同步显示的歌词时为空。
     @Published public private(set) var currentTrackSongwriters: [String] = []
+    /// 正在显示的这份歌词(播放器自家那份、主歌词、纯文本兜底里实际显示的那个)要跟着显示的出处,没有为 nil。见 `LyricsCredit`。
+    @Published public private(set) var currentLyricsCredit: LyricsCredit?
 
     /// 引擎报告"这一轮什么都没查到,是因为网络不通"(见 EngineStatus)。
     ///
@@ -337,7 +339,12 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// 按悬浮歌词断好的整首歌词(长句拆分 / 短句合并之后),每段带开始时刻。网页歌词 OBS 那条用。
     public func overlayWindowLines() -> [LyricsWindowLine] {
-        syncEngine.surfaceWindowLines(.overlay, idPrefix: currentOffsetKey)
+        syncEngine.surfaceWindowLines(.overlay, idPrefix: currentOffsetKey, trackEndMs: currentDurationMs)
+    }
+
+    /// 整首歌词后面那一行署名(`LyricsCredit.line`),不用署名的为 nil。没有按悬浮歌词断句、直接用 `allLines` 的地方补它。
+    public func creditWindowLine() -> LyricsWindowLine? {
+        syncEngine.creditWindowLine(idPrefix: currentOffsetKey, trackEndMs: currentDurationMs)
     }
 
     private func publishSurfaceLyrics(atRawMs pos: Int) {
@@ -4347,7 +4354,7 @@ public final class LocalPlaybackSource: ObservableObject {
             stopFastTimer()
             return
         }
-        var next = syncEngine.nextChangeMs(afterRaw: pos)
+        var next = syncEngine.nextChangeMs(afterRaw: pos, trackEndMs: currentDurationMs)
         if !currentLineFillSettled {
             let settle = settledThresholdMs - syncEngine.effectiveOffsetMs
             if settle > pos { next = min(next ?? settle, settle) }
@@ -4524,7 +4531,7 @@ public final class LocalPlaybackSource: ObservableObject {
         let pos = anchor.extrapolatedPositionMs() + leadMs
         let r = syncEngine.tickQuery(atMs: pos, trackEndMs: currentDurationMs)
         return LyricsLookahead(index: r.index, scrollIndex: r.scrollIndex, overlappingIndices: r.overlappingIndices,
-                               gapIndex: r.gapIndex, nextChangeInMs: syncEngine.nextChangeMs(afterRaw: pos).map { $0 - pos })
+                               gapIndex: r.gapIndex, nextChangeInMs: syncEngine.nextChangeMs(afterRaw: pos, trackEndMs: currentDurationMs).map { $0 - pos })
     }
 
     private func fastTick() {
@@ -6558,6 +6565,7 @@ public final class LocalPlaybackSource: ObservableObject {
         let romaUser: String
         // 认歌词开头抬头用的同曲条目歌名、歌手:引擎在缓存落盘几秒后才给新写法记上实体,正文没变、这一份变了也得重载。
         let headerAliases: [LRCParser.HeaderIdentity]
+        let credit, plainCredit: LyricsCredit?
     }
     private var lastReloadSnapshot: LyricsReloadSnapshot?
 
@@ -6627,7 +6635,9 @@ public final class LocalPlaybackSource: ObservableObject {
             kanaUser: found?.kanaUser ?? "",
             romaUser: playerVersion == nil ? found?.romaUser ?? "" : "",
             headerAliases: EnrichCacheReader.headerAliases(
-                artist: snapshot.artist ?? "", title: snapshot.title ?? "", album: snapshot.album ?? ""))
+                artist: snapshot.artist ?? "", title: snapshot.title ?? "", album: snapshot.album ?? ""),
+            credit: (playerVersion == nil ? found?.lyricsCredit : playerVersion?.credit).flatMap { $0.isShown ? $0 : nil },
+            plainCredit: found?.plainLyricsCredit.flatMap { $0.isShown ? $0 : nil })
         if reloadSnapshot == lastReloadSnapshot {
             logger.debug("lyrics reload skipped: content unchanged (mtime-only churn)")
             // 正文没变,读穿的兄弟写法却可能变了(缓存重建完才拿得到、引擎给这条补上了实体):单独对一次。
@@ -6679,7 +6689,8 @@ public final class LocalPlaybackSource: ObservableObject {
             japaneseReading: japaneseReading,
             songIsCantonese: found?.isCantonese ?? false,
             songIsHokkien: found?.isHokkien ?? false,
-            lineBreaks: lineBreaks
+            lineBreaks: lineBreaks,
+            creditLine: reloadSnapshot.credit?.line ?? ""
         )
         updateMenuBarSongRowWidth()
         updateOverlayWidestMainRow()
@@ -6734,6 +6745,8 @@ public final class LocalPlaybackSource: ObservableObject {
                 credits: syncEngine.creditSongwriters)
             : []
         if newSongwriters != currentTrackSongwriters { currentTrackSongwriters = newSongwriters }
+        let newCredit = newHasContent ? reloadSnapshot.credit : newPlainLyrics.isEmpty ? nil : reloadSnapshot.plainCredit
+        if newCredit != currentLyricsCredit { currentLyricsCredit = newCredit }
         // "歌词窗口"的全部行只在换歌词内容这一刻重新构造一次——同一首歌播放期间歌词
         // 本身不变,不需要每一拍都重算。idPrefix 用 currentOffsetKey(已经是
         // 按当前曲目算出来的标识),保证换歌后这里产出的每个 LyricsWindowLine.id 整体

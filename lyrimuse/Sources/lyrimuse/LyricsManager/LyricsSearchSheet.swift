@@ -1293,6 +1293,7 @@ struct LyricsSearchSheet: View {
             isStored: true)
         stored.lyricsKana = plainOnly ? "" : entry.lyricsKana
         stored.sourceURL = entry.lyricsSourceURL
+        stored.credit = plainOnly ? entry.plainLyricsCredit : entry.lyricsCredit
         stored.songLanguage = PreviewSongLanguage(engineCode: entry.songLanguage)
         return stored
     }
@@ -2130,6 +2131,13 @@ struct LyricsSearchSheet: View {
                     .padding(.top, 12)
             }
             lyricsPreview(c, rows: rows, comparison: sideBySide ? comparison : nil)
+            if let credit = c.credit {
+                LyricsCreditView(credit: credit)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 8)
+            }
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width in
             // 带回差:宽度停在阈值附近时不在并排和单栏之间来回切。
