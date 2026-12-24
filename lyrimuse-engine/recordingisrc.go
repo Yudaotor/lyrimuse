@@ -616,7 +616,7 @@ func runISRCSweepJobs(ctx context.Context, jobs []isrcSweepJob, deps isrcSweepDe
 				case <-time.After(wait):
 				}
 			}
-			if ctx.Err() != nil {
+			if !waitLowPowerOff(ctx) {
 				return out, requests
 			}
 			batch := group[start:min(start+isrcSweepBatch, len(group))]
@@ -660,10 +660,8 @@ func runISRCSweepJobs(ctx context.Context, jobs []isrcSweepJob, deps isrcSweepDe
 // 分批问曲库,时长跟播放器报的对得上才记(没有播放器时长的不记,只标成补过);在 Apple Music 上放过、链接就是它报的目录锚点的,
 // 号记 player。没问成、没轮到(引擎在退出)的那几条不写,下次起来再补。
 func startRecordingISRCSweep(ctx context.Context) {
-	select {
-	case <-ctx.Done():
+	if !waitBackgroundStart(ctx, isrcSweepDelay) {
 		return
-	case <-time.After(isrcSweepDelay):
 	}
 	enrichMu.Lock()
 	jobs := isrcSweepJobsLocked()

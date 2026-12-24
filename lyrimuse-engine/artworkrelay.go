@@ -378,7 +378,7 @@ func sweepDeviceArtwork(ctx context.Context) {
 	referenced := referencedDeviceArtwork()
 	uploaded, failed, skipped := 0, 0, 0
 	for _, ent := range entries {
-		if ctx.Err() != nil {
+		if !waitLowPowerOff(ctx) {
 			return
 		}
 		if ent.IsDir() {

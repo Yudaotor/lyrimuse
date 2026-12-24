@@ -157,7 +157,7 @@ func fetchMBRecordings(ctx context.Context, codes []string, have map[string]mbIS
 	lookup func(ctx context.Context, code string) (mbISRCRecord, bool), save func()) int {
 	settled, failures := 0, 0
 	for i := 0; i < len(codes); {
-		if ctx.Err() != nil {
+		if !waitLowPowerOff(ctx) {
 			break
 		}
 		code := codes[i]
@@ -198,6 +198,9 @@ func startMBRecordingsSweep(ctx context.Context) {
 		}
 		if !timer.Due(time.Now()) {
 			continue
+		}
+		if !waitLowPowerOff(ctx) {
+			return
 		}
 		next := mbRecordingsInterval
 		if features().SongEntityPhase2 {

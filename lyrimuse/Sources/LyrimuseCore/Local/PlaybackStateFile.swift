@@ -16,6 +16,7 @@ import LyrimuseCoreLyrics
 /// - 内容没变时按 `heartbeatInterval(for:)` 重写(`seq` 与 `written_at_ms` 前进),读方据此判 App 还在。
 /// - `holding`:App 这几拍读不到播放器、还在宽限期里按住上一份状态(单拍读空、焦点被别的 App 占走),
 ///   内容是旧的,读方不该按它继续累计收听时长。
+/// - `low_power`:系统开着低电量模式(只在开着时有这个键),引擎据此停下后台批量补歌词。
 public enum PlaybackStateFile {
     public static let fileName = "lyrimuse-playback-state.json"
     public static let artworkFileName = "lyrimuse-now-playing-artwork"
@@ -173,6 +174,7 @@ public enum PlaybackStateFile {
         public var position: Position?
         public var artwork: Artwork?
         public var holding = false
+        public var lowPower = false
 
         public static let idle = Content(state: .idle, player: "", track: nil, position: nil, artwork: nil)
         public static let exiting = Content(state: .exiting, player: "", track: nil, position: nil, artwork: nil)
@@ -191,6 +193,8 @@ public enum PlaybackStateFile {
         public var artwork: Artwork?
         /// 只在为真时写出(见 `Content.holding`)。
         public var holding: Bool?
+        /// 只在为真时写出(见 `Content.lowPower`)。
+        public var lowPower: Bool?
 
         enum CodingKeys: String, CodingKey {
             case schema
@@ -199,6 +203,7 @@ public enum PlaybackStateFile {
             case seq
             case writtenAtMs = "written_at_ms"
             case state, player, track, position, artwork, holding
+            case lowPower = "low_power"
         }
 
         public init(content: Content, appPID: Int32, appStartedAtMs: Int64, seq: Int64, writtenAtMs: Int64) {
@@ -213,6 +218,7 @@ public enum PlaybackStateFile {
             position = content.position
             artwork = content.artwork
             holding = content.holding ? true : nil
+            lowPower = content.lowPower ? true : nil
         }
     }
 
@@ -461,11 +467,18 @@ public final class PlaybackStatePublisher {
     private var writtenArtworkSHA: String?
     /// 放歌期间持有的系统活动,不放歌时为 nil。
     private var playbackActivity: NSObjectProtocol?
+    /// 系统此刻开没开低电量模式,变化时由 `setLowPower` 更新。
+    private var lowPower = false
 
     private init() {
         writesEnabled = Bundle.main.bundleIdentifier == LyrimuseIdentity.bundleIdentifier
         sink = nil
         fileWriter = PlaybackStateFileWriter(url: PlaybackStateFile.url)
+        // 先读一次再订阅:系统只给读过这一项的进程发变化通知。
+        lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.setLowPower(ProcessInfo.processInfo.isLowPowerModeEnabled) }
+        }
     }
 
     /// 测试用:每写出一份记录就交给 `sink`。不碰文件(状态文件、封面文件),不起保活计时器,不持有系统活动。
@@ -477,7 +490,8 @@ public final class PlaybackStatePublisher {
 
     public func publish(_ input: PlaybackStateFile.Input, now: Date = Date()) {
         guard !exiting else { return }
-        let content = tracker.advance(input, now: now)
+        var content = tracker.advance(input, now: now)
+        content.lowPower = lowPower
         syncHeartbeat(for: content.state)
         updateActivity(for: content.state)
         guard content != lastContent else { return }
@@ -541,6 +555,16 @@ public final class PlaybackStatePublisher {
         guard !exiting, var content = lastContent, content.state == .playing || content.state == .paused,
               content.holding != holding else { return }
         content.holding = holding
+        lastContent = content
+        write(content, now: Date())
+    }
+
+    /// 低电量模式开了 / 关了:当场写给引擎,不等下一拍。
+    public func setLowPower(_ on: Bool) {
+        guard lowPower != on else { return }
+        lowPower = on
+        guard !exiting, var content = lastContent else { return }
+        content.lowPower = on
         lastContent = content
         write(content, now: Date())
     }

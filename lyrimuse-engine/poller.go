@@ -2176,6 +2176,7 @@ func (p *poller) readAppPlayback() (now time.Time, reanchored, loopRestart bool)
 	}
 	rec, avail, version := a.reader.readVersioned(now)
 	a.usedPID, a.usedVersion, a.usedAvail = rec.AppPID, version, avail
+	lowPower.set(avail == appStateAvailable && rec.LowPower)
 	if avail != appStateAvailable {
 		a.notePath("standby:"+string(avail), "App playback state "+string(avail)+", standing by")
 		reanchored, loopRestart = p.applyAppPlaybackTick(now, appPlaybackTick{})

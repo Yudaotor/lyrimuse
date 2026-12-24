@@ -80,10 +80,8 @@ func startAmazonBorrowedISRCCleanup(ctx context.Context) {
 		return
 	}
 	go func() {
-		select {
-		case <-ctx.Done():
+		if !waitBackgroundStart(ctx, amazonBorrowedISRCDelay) {
 			return
-		case <-time.After(amazonBorrowedISRCDelay):
 		}
 		if !amazonCatalogReadable(amazonLocalStorageDir()) {
 			log.Printf("amazon isrc cleanup: catalog cache unreadable, retrying next launch")

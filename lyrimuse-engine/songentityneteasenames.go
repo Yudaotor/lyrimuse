@@ -95,7 +95,7 @@ func fetchNeteaseNames(ctx context.Context, ids []string, have map[string]neteas
 	fetch func(ctx context.Context, ids []string) (map[string]neteaseCatalogName, bool), save func()) (int, bool) {
 	requests, failures, done := 0, 0, 0
 	for start := 0; start < len(ids); {
-		if ctx.Err() != nil {
+		if !waitLowPowerOff(ctx) {
 			return requests, false
 		}
 		batch := ids[start:min(start+neteaseNamesBatch, len(ids))]
@@ -177,6 +177,9 @@ func startNeteaseNamesSweep(ctx context.Context) {
 		}
 		if !timer.Due(time.Now()) {
 			continue
+		}
+		if !waitLowPowerOff(ctx) {
+			return
 		}
 		next := neteaseNamesInterval
 		if features().SongEntityPhase2 {

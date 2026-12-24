@@ -227,13 +227,14 @@ func startExportRomaRefresh(ctx context.Context) {
 	go func() {
 		wait := exportRomaDelay
 		for {
-			select {
-			case <-ctx.Done():
+			if !waitBackgroundStart(ctx, wait) {
 				return
-			case <-time.After(wait):
 			}
 			refreshExportRoma(ctx, nil)
 			wait = exportRomaInterval
+			if lowPower.on() {
+				wait = 0 // 这一遍可能停在半路:低电量模式一关就接着核,核过的不会再问
+			}
 		}
 	}()
 }
@@ -268,6 +269,8 @@ func requestExportRoma(keys ...string) {
 // refreshExportRoma 核一遍(only 为 nil 时全部,否则只看这几条),返回导出内容变了的条数。锁里只挑候选、拷正文句柄,
 // 读正文、起 helper 都在锁外;写回时正文、读音、借来的假名、语种都还是当初那份才写。只看几条时按 key 查,
 // 不遍历整个缓存(单首导出每首歌都会排一次)。
+//
+// 全部那一遍碰上低电量模式就停下、核完的照写,不在里面等:等的时候握着 exportRomaMu,单首导出会跟着卡住。
 func refreshExportRoma(ctx context.Context, only map[string]bool) int {
 	exportRomaMu.Lock()
 	defer exportRomaMu.Unlock()
@@ -343,7 +346,7 @@ func refreshExportRoma(ctx context.Context, only map[string]bool) int {
 	}
 	var jobs []job
 	for _, p := range picked {
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || (only == nil && lowPower.on()) {
 			return 0
 		}
 		lyrics, e1 := p.seen.lyrics.load()
@@ -374,7 +377,7 @@ func refreshExportRoma(ctx context.Context, only map[string]bool) int {
 	var answers []answer
 	failed := 0
 	for start := 0; start < len(jobs); start += exportRomaBatch {
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || (only == nil && lowPower.on()) {
 			break
 		}
 		batch := jobs[start:min(start+exportRomaBatch, len(jobs))]

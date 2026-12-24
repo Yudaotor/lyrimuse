@@ -109,10 +109,8 @@ func startAppleCatalogLinkMigration(ctx context.Context) {
 		return
 	}
 	go func() {
-		select {
-		case <-ctx.Done():
+		if !waitBackgroundStart(ctx, appleCatalogLinkMigrationDelay) {
 			return
-		case <-time.After(appleCatalogLinkMigrationDelay):
 		}
 		migrateAppleCatalogLinks(ctx, scope, appleLinkRecheckPause)
 	}()
@@ -194,7 +192,7 @@ func fillAppleCatalogTrackViewURLs(ctx context.Context, ids []string, pause time
 	for _, country := range []string{"cn", "us"} {
 		var notFound []string
 		for i := 0; i < len(pending); i += appleLinkRecheckBatch {
-			if ctx.Err() != nil {
+			if !waitLowPowerOff(ctx) {
 				return false
 			}
 			batch := pending[i:min(i+appleLinkRecheckBatch, len(pending))]

@@ -19,7 +19,7 @@ import (
 //   - 起了解析的两首之间隔 prefetchImportGap。有小时额度的源(sourcebudget.go)用完额度、源被 429 限流时都不等:这两种情况
 //     出站闸本来就不发这一首的后台请求,记成跳过、播到时再补问;Apple Music 的 429 跟导入的量关系不大,等它只会让整份清单停住。
 //     一个歌词源都没连上的那首不算数,隔 prefetchImportOfflineWait 再从它接着搜。
-//   - 补空扫描 / 全量扫库在跑时让开,等下一次检查。
+//   - 补空扫描 / 全量扫库在跑时让开,等下一次检查。低电量模式开着时停在两首之间(lowpower.go)。
 //   - 进度记在 prefetchImportStatePath(清单内容的指纹 + 跑到第几行):引擎重启后接着跑,清单内容变了从头跑。
 //   - 这些轮不进各源近况统计(withoutLyricSourceStats)。
 //
@@ -88,7 +88,7 @@ func startPrefetchImporter(ctx context.Context) {
 	prefetchImportWait(ctx, prefetchImportStartDelay)
 	ticker := newCadence(prefetchImportCheckInterval)
 	defer ticker.Stop()
-	for ctx.Err() == nil {
+	for waitLowPowerOff(ctx) {
 		runPrefetchImport(ctx)
 		select {
 		case <-ctx.Done():
@@ -115,7 +115,7 @@ func runPrefetchImport(ctx context.Context) {
 		return
 	}
 	for st.Cursor < len(items) {
-		if ctx.Err() != nil || prefetchImportShouldYield() {
+		if !waitLowPowerOff(ctx) || prefetchImportShouldYield() {
 			savePrefetchImportState(st)
 			return
 		}

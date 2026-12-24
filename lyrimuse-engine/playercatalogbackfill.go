@@ -17,10 +17,8 @@ import (
 const playerCatalogSweepDelay = 2 * time.Minute
 
 func startPlayerCatalogSweep(ctx context.Context) {
-	select {
-	case <-ctx.Done():
+	if !waitBackgroundStart(ctx, playerCatalogSweepDelay) {
 		return
-	case <-time.After(playerCatalogSweepDelay):
 	}
 	backfillSodaPagesFromClientCache()
 	backfillPlayerAlbumIDsFromClientCache()

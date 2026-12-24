@@ -32,6 +32,9 @@ import (
 //     进度写到 lyricsFillStatusPath 给界面看(形制同 enginestatus.go / lastfm 状态通道:
 //     引擎落盘、Swift 按 mtime 读,写失败只记日志)。
 //
+// 自动那一轮在低电量模式下不开工,跑着时停在两首之间、没搜的记进 lyricsFillSweepHeld,关掉后接着搜那几条(lowpower.go)。
+// 停下来是结束这一轮、不是原地等:原地等着的话 lyricsFillSweepRunning 一直为真,用户点的那一轮会被拒掉。
+//
 // 逐条串行、中间留间隔,不并发:一次性起 80 首等于自己去撞各源的限流;而且这批歌用户此刻没在听,
 // 没有任何理由跟正在播放的那首抢网络。每条都走现成的 retryLyricsUpgrade(firstFill=true)
 // ——补空的写回规则(升级 / 纯音乐标记 / 纯文本兜底 / 决策存档 / 计数与退避)全在那里,
@@ -91,9 +94,11 @@ var (
 	lyricsFillSweepMu      sync.Mutex
 	lyricsFillSweepRunning bool
 	lyricsFillSweepCancel  context.CancelFunc
+	// lyricsFillSweepHeld:自动补空因为低电量模式停下时还没搜的条目,下一轮自动补空只搜这几条。受 lyricsFillSweepMu 保护。
+	lyricsFillSweepHeld []string
 
 	// lyricsFillSweepReschedule:扫描那个 goroutine 请 startLyricsFillSweeper 把下一发定时器提前
-	// 到给定时长之后(全量扫库断网停下时用)。容量 1、非阻塞发送,多发的丢掉。
+	// 到给定时长之后(全量扫库断网停下、自动补空因低电量停下时用)。容量 1、非阻塞发送,多发的丢掉。
 	lyricsFillSweepReschedule = make(chan time.Duration, 1)
 	// lyricsFillSweepWait 在两首之间 / 断网重试前等待,ctx 取消时立刻返回。单测换成不等。
 	lyricsFillSweepWait = func(ctx context.Context, d time.Duration) {
@@ -241,6 +246,25 @@ func startLyricsFillSweeper(ctx context.Context) {
 	defer next.Stop()
 	writes, poll := requestWakeups(ctx, filepath.Dir(lyricsFillRequestPath), lyricsFillRequestCheckInterval)
 	defer poll.Stop()
+	var lifted <-chan struct{} // 自动那一轮到点了、在等低电量模式关掉
+	start := func() {
+		// **每一发**都重新看盘上那个标记,而不是启动时读一次就消费掉:这一发万一正好
+		// 撞上别的一轮在跑(runLyricsFillSweep 开头那道闸会把它拒掉、且不碰标记),
+		// 一次性的标志位就把续跑意图永久丢了,界面会一直顶着「稍后会自动接着跑」。
+		// 重新读一次,下一发还能接着试。
+		if lyricsFullScanActive() {
+			// manual:续跑仍然是用户点出来的那一轮,照样忽略退避、不设条数上限,也不看低电量模式。
+			slog.Info("lyrics full scan: resuming the round left over from a previous process")
+			go runLyricsFillSweep(ctx, lyricsFillRequest{manual: true, full: true})
+			return
+		}
+		if lowPower.on() {
+			lifted = lowPower.lifted()
+			return
+		}
+		lifted = nil
+		go runLyricsFillSweep(ctx, lyricsFillRequest{})
+	}
 	for {
 		select {
 		case <-ctx.Done():
@@ -249,18 +273,11 @@ func startLyricsFillSweeper(ctx context.Context) {
 			if !next.Due(time.Now()) {
 				continue
 			}
-			req := lyricsFillRequest{}
-			// **每一发**都重新看盘上那个标记,而不是启动时读一次就消费掉:这一发万一正好
-			// 撞上别的一轮在跑(runLyricsFillSweep 开头那道闸会把它拒掉、且不碰标记),
-			// 一次性的标志位就把续跑意图永久丢了,界面会一直顶着「稍后会自动接着跑」。
-			// 重新读一次,下一发还能接着试。
-			if lyricsFullScanActive() {
-				// manual:续跑仍然是用户点出来的那一轮,照样忽略退避、不设条数上限。
-				req = lyricsFillRequest{manual: true, full: true}
-				slog.Info("lyrics full scan: resuming the round left over from a previous process")
-			}
-			go runLyricsFillSweep(ctx, req)
+			start()
 			next.Reset(lyricsFillSweepInterval)
+		case <-lifted:
+			lifted = nil
+			start()
 		case d := <-lyricsFillSweepReschedule:
 			next.Restart(d)
 		case <-writes:
@@ -388,6 +405,7 @@ func cancelLyricsFillSweep() {
 	setLyricsFullScanActive(false)
 	lyricsFillSweepMu.Lock()
 	defer lyricsFillSweepMu.Unlock()
+	lyricsFillSweepHeld = nil
 	if lyricsFillSweepRunning && lyricsFillSweepCancel != nil {
 		lyricsFillSweepCancel()
 	}
@@ -409,17 +427,35 @@ func runLyricsFillSweep(parent context.Context, req lyricsFillRequest) {
 	ctx, cancel := context.WithCancel(parent)
 	lyricsFillSweepRunning = true
 	lyricsFillSweepCancel = cancel
+	if !req.manual && len(lyricsFillSweepHeld) > 0 {
+		req.keys = make(map[string]bool, len(lyricsFillSweepHeld))
+		for _, k := range lyricsFillSweepHeld {
+			req.keys[k] = true
+		}
+		lyricsFillSweepHeld = nil
+	}
 	lyricsFillSweepMu.Unlock()
 	defer func() {
 		cancel()
 		lyricsFillSweepMu.Lock()
 		lyricsFillSweepRunning = false
 		lyricsFillSweepCancel = nil
+		held := len(lyricsFillSweepHeld) > 0
 		lyricsFillSweepMu.Unlock()
 		// 这一轮是补空,跑的时候有一场全量等着(续跑或用户点的那一发被上面拒掉了):收尾就接着跑。
 		if !req.full && lyricsFullScanActive() {
 			select {
 			case lyricsFillSweepReschedule <- lyricsFullScanHandoffDelay:
+			default:
+			}
+		} else if held {
+			// 自动补空自己停下的:马上让定时器走一发,由它等低电量模式关掉。用户点的那一轮收尾时还压着的:隔一会儿再接着搜。
+			delay := time.Duration(0)
+			if req.manual {
+				delay = lyricsFullScanHandoffDelay
+			}
+			select {
+			case lyricsFillSweepReschedule <- delay:
 			default:
 			}
 		}
@@ -525,6 +561,11 @@ func runSweepKeys(ctx context.Context, keys []string, full, retry bool, gap time
 			status.Cancelled = true
 			break
 		}
+		if !full && !status.Manual && lowPower.on() {
+			holdLyricsFillSweep(keys[i:])
+			status.Offline = false
+			break
+		}
 		status.Current = keys[i]
 		writeLyricsFillStatus(status)
 		out := lyricsFillSweepRunOne(ctx, keys[i], full)
@@ -580,6 +621,13 @@ func runSweepKeys(ctx context.Context, keys []string, full, retry bool, gap time
 		}
 	}
 	return status
+}
+
+// holdLyricsFillSweep 记下自动补空因为低电量模式没搜的条目,见 lyricsFillSweepHeld。
+func holdLyricsFillSweep(keys []string) {
+	lyricsFillSweepMu.Lock()
+	defer lyricsFillSweepMu.Unlock()
+	lyricsFillSweepHeld = append([]string(nil), keys...)
 }
 
 // lyricsFillSweepOne 对一条走一次补空。进门再核一遍资格:挑候选到轮到它可能隔了几十分钟,

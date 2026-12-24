@@ -34,10 +34,8 @@ const (
 // startDeviceArtworkPrune 在常驻进程起来 deviceArtworkPruneDelay 之后跑一次清理(不到一天的话这次跳过)。
 func startDeviceArtworkPrune(ctx context.Context) {
 	go func() {
-		select {
-		case <-ctx.Done():
+		if !waitBackgroundStart(ctx, deviceArtworkPruneDelay) {
 			return
-		case <-time.After(deviceArtworkPruneDelay):
 		}
 		pruneDeviceArtworkIfDue(time.Now())
 	}()

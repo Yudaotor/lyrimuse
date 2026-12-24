@@ -17,10 +17,8 @@ func startArtistAliasRecheck(ctx context.Context) {
 		return
 	}
 	go func() {
-		select {
-		case <-ctx.Done():
+		if !waitBackgroundStart(ctx, artistAliasRecheckDelay) {
 			return
-		case <-time.After(artistAliasRecheckDelay):
 		}
 		if _, complete := recheckArtistAliases(ctx, scope); complete {
 			scope.markDone(migrationArtistAliasJudge, migrationArtistAliasJudgeVersion)
@@ -70,6 +68,9 @@ func recheckArtistAliases(ctx context.Context, scope migrationScope) (changed in
 	complete = true
 	removed := 0
 	for _, raw := range raws {
+		if !waitLowPowerOff(ctx) {
+			return 0, false
+		}
 		v, err := lookupMusicBrainzChineseAlias(ctx, raw)
 		if err != nil {
 			if ctx.Err() != nil {

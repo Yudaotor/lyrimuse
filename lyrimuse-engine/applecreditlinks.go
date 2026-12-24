@@ -105,7 +105,7 @@ func appleCreditLinkSongs(ctx context.Context, deps appleCreditLinkDeps, ids map
 		keys := byCountry[country]
 		sort.Strings(keys)
 		for i := 0; i < len(keys); i += appleCreditLinkBatch {
-			if ctx.Err() != nil {
+			if !waitLowPowerOff(ctx) {
 				return songs, asked, false
 			}
 			batch := keys[i:min(i+appleCreditLinkBatch, len(keys))]
@@ -141,10 +141,8 @@ func startAppleCreditLinkRecheck(ctx context.Context) {
 		return
 	}
 	go func() {
-		select {
-		case <-ctx.Done():
+		if !waitBackgroundStart(ctx, appleCreditLinkDelay) {
 			return
-		case <-time.After(appleCreditLinkDelay):
 		}
 		// 后台请求:只用主机限速里富余的额度,不跟正在播的那首排队(见 hostguard.go 第 3 道)。
 		recheckAppleCreditLinks(withBackgroundOutbound(ctx), scope, appleCreditLinkLiveDeps, appleCreditLinkPause)
@@ -235,7 +233,7 @@ func planAppleCreditLinks(ctx context.Context, items []appleCreditLinkItem, deps
 			}
 		}
 		suspects++
-		if ctx.Err() != nil {
+		if !waitLowPowerOff(ctx) {
 			return nil, 0, false, false
 		}
 		m, reached := deps.search(ctx, it.artist, it.title, it.album, it.durationSecs)

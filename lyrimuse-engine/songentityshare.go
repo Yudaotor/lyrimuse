@@ -824,7 +824,7 @@ type songShareTally struct {
 }
 
 // runSongEntitySharePass:建完表、开关开着时跑一轮(见文件头)。先同步手改(不联网),再逐组重搜;ctx 取消、开关中途关掉、
-// 拆开或恢复合并请了马上重建(songShareRebuildPending)、连着几组一个歌词源都连不上时停在两组之间,没轮到的下一轮再搜。
+// 低电量模式开着(songEntityHeld)、拆开或恢复合并请了马上重建(songShareRebuildPending)、连着几组一个歌词源都连不上时停在两组之间,没轮到的下一轮再搜。
 func runSongEntitySharePass(ctx context.Context, b *songEntityBuild) {
 	// 建表期间用户拆开或恢复合并了(请了重建):这次的分组已经旧了,按它同步会把手改又同步进刚拆出去的写法。等重建完那一轮。
 	if songShareRebuildPending() {
@@ -874,7 +874,7 @@ func runSongEntitySharePass(ctx context.Context, b *songEntityBuild) {
 	t.groups = len(groups)
 	live := map[string]bool{}
 	pace := lyricsFillSweepPace(true)
-	offline := 0
+	offline, held := 0, false
 	var wait time.Duration
 	for i := 0; i < len(groups); {
 		if wait > 0 {
@@ -899,6 +899,10 @@ func runSongEntitySharePass(ctx context.Context, b *songEntityBuild) {
 			t.unchanged++
 			i++
 			continue
+		}
+		if songEntityHoldForLowPower() {
+			t.stopped, held = true, true
+			break
 		}
 		out := b.shareGroup(ctx, groups[i], own)
 		if ctx.Err() != nil {
@@ -946,7 +950,7 @@ func runSongEntitySharePass(ctx context.Context, b *songEntityBuild) {
 	if err := writeSongShareState(statePath, st); err != nil {
 		slog.Error("song entities: write share state", "err", err)
 	}
-	if b.partial && t == (songShareTally{groups: t.groups, unchanged: t.unchanged}) {
+	if b.partial && t == (songShareTally{groups: t.groups, unchanged: t.unchanged, stopped: held}) {
 		return
 	}
 	slog.Info("song entities: share pass", "manual_entities", t.manualEntities, "manual_changed", t.manualChanged, "strays_released", t.strays,
@@ -1049,14 +1053,16 @@ func (b *songEntityBuild) shareManualPass(pins map[string]bool, now time.Time, t
 // releaseStaleCopiesLocked),后台按现行规则各重评一次。留底是同步之前
 // 那份歌词,当时选它的规则和证据都旧了,还可能本来就是错的 —— 正是它跟原件的正文对不上,这两条写法才被分出这一组(分组的证据看的
 // 就是这份留底,见 songOwnLyricsEntry)。不重评要等这首歌下次被播到,期间一直显示这份。逐条串行,走全量扫库那一支
-// (lyricsFullScanOne:进门再核资格、不碰扫库进度);关了「自动跟进算法升级」不跑。见 18 章决策 76。测试换成不联网的。
+// (lyricsFullScanOne:进门再核资格、不碰扫库进度),低电量模式开着时等它关掉;关了「自动跟进算法升级」不跑。见 18 章决策 76。测试换成不联网的。
 var rescoreReleasedStrays = func(keys []string) {
 	if len(keys) == 0 || !features().LyricsAutoUpgrade {
 		return
 	}
 	go func() {
+		ctx := context.Background()
 		for _, k := range keys {
-			lyricsFullScanOne(context.Background(), k)
+			waitLowPowerOff(ctx)
+			lyricsFullScanOne(ctx, k)
 		}
 	}()
 }

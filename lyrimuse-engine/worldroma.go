@@ -69,10 +69,8 @@ func startWorldRomaBackfill(ctx context.Context) {
 		return
 	}
 	go func() {
-		select {
-		case <-ctx.Done():
+		if !waitBackgroundStart(ctx, worldRomaDelay) {
 			return
-		case <-time.After(worldRomaDelay):
 		}
 		backfillWorldRoma(ctx, scope)
 	}()

@@ -56,10 +56,8 @@ func startMissingRomaBackfill(ctx context.Context) {
 	go func() {
 		wait := missingRomaDelay
 		for {
-			select {
-			case <-ctx.Done():
+			if !waitBackgroundStart(ctx, wait) {
 				return
-			case <-time.After(wait):
 			}
 			backfillMissingRoma(ctx)
 			wait = missingRomaInterval

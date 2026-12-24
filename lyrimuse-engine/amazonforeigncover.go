@@ -102,10 +102,8 @@ func startAmazonForeignPlayerCoverCleanup(ctx context.Context) {
 		return
 	}
 	go func() {
-		select {
-		case <-ctx.Done():
+		if !waitBackgroundStart(ctx, amazonForeignPlayerCoverDelay) {
 			return
-		case <-time.After(amazonForeignPlayerCoverDelay):
 		}
 		if !amazonCatalogReadable(amazonLocalStorageDir()) {
 			log.Printf("amazon player covers: catalog cache unreadable, retrying next launch")

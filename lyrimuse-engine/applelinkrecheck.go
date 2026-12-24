@@ -224,10 +224,8 @@ func startAppleLinkRecheck(ctx context.Context) {
 		return
 	}
 	go func() {
-		select {
-		case <-ctx.Done():
+		if !waitBackgroundStart(ctx, appleLinkRecheckDelay) {
 			return
-		case <-time.After(appleLinkRecheckDelay):
 		}
 		recheckAppleLinks(withBackgroundOutbound(ctx), scope, appleCatalogLinkFor, appleLinkRecheckPause)
 	}()
@@ -258,7 +256,7 @@ func recheckAppleLinks(ctx context.Context, scope migrationScope, anchor func(ar
 	var stale []staleLink
 	for country, list := range byCountry {
 		for i := 0; i < len(list); i += appleLinkRecheckBatch {
-			if ctx.Err() != nil {
+			if !waitLowPowerOff(ctx) {
 				return 0
 			}
 			batch := list[i:min(i+appleLinkRecheckBatch, len(list))]

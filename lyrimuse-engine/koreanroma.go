@@ -60,10 +60,8 @@ func startLegacyKoreanRomaMigration(ctx context.Context) {
 		return
 	}
 	go func() {
-		select {
-		case <-ctx.Done():
+		if !waitBackgroundStart(ctx, legacyKoreanRomaDelay) {
 			return
-		case <-time.After(legacyKoreanRomaDelay):
 		}
 		migrateLegacyKoreanRoma(ctx, scope)
 	}()

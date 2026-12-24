@@ -137,6 +137,9 @@ func startCoverSweeper(ctx context.Context) {
 		if !timer.Due(time.Now()) {
 			continue
 		}
+		if !waitLowPowerOff(ctx) {
+			return
+		}
 		delay := coverSweepInterval
 		offline := runCoverSweep(ctx).offline
 		if !offline {
@@ -189,6 +192,10 @@ func coverSweepRecheckStaleMotion(ctx context.Context) coverSweepMotionPass {
 	sort.Slice(list, func(i, j int) bool { return list[i].key < list[j].key })
 	misses, unsaved := 0, 0
 	for _, s := range list {
+		if unsaved > 0 && lowPower.on() { // 接下来可能停很久,攒着的先存
+			coverSweepSave()
+			unsaved = 0
+		}
 		coverSweepYield(ctx)
 		if ctx.Err() != nil {
 			break
@@ -283,6 +290,10 @@ func runCoverSweep(ctx context.Context) coverSweepPass {
 		if wait > 0 {
 			coverSweepWait(ctx, wait)
 		}
+		if unsaved > 0 && lowPower.on() { // 同上,停之前先存
+			coverSweepSave()
+			unsaved = 0
+		}
 		coverSweepYield(ctx)
 		if ctx.Err() != nil {
 			break
@@ -336,8 +347,11 @@ func runCoverSweep(ctx context.Context) coverSweepPass {
 	return pass
 }
 
-// coverSweepYield 等别的解析都跑完(enrichInflight 空了)再补下一条,最多等 coverSweepYieldMax。
+// coverSweepYield 先等低电量模式关掉,再等别的解析都跑完(enrichInflight 空了)才补下一条,后面这段最多等 coverSweepYieldMax。
 func coverSweepYield(ctx context.Context) {
+	if !waitLowPowerOff(ctx) {
+		return
+	}
 	for i := 0; i < int(coverSweepYieldMax/coverSweepYieldPoll) && ctx.Err() == nil; i++ {
 		enrichMu.Lock()
 		busy := len(enrichInflight) > 0

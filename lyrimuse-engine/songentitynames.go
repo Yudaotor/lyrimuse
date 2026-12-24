@@ -134,7 +134,7 @@ func fetchAppleNames(ctx context.Context, ids []string, have map[string]appleCat
 		got := map[string]map[string]appleCatalogSong{}
 		complete := true
 		for _, sf := range appleNamesStorefronts {
-			if ctx.Err() != nil {
+			if !waitLowPowerOff(ctx) {
 				return requests, false
 			}
 			songs, ok := fetch(ctx, sf, batch)
@@ -213,6 +213,9 @@ func startAppleNamesSweep(ctx context.Context) {
 		}
 		if !timer.Due(time.Now()) {
 			continue
+		}
+		if !waitLowPowerOff(ctx) {
+			return
 		}
 		next := appleNamesInterval
 		if features().SongEntityPhase2 {

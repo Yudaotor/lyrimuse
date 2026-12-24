@@ -459,6 +459,21 @@ func runPlaybackStateTests() {
     publisher.publish(input(pos: 41), now: t0.addingTimeInterval(3))
     expectEqual(written.count == heldWrites + 1 && written.last?.holding == nil, true, "写方: 下一份新读数清掉 holding")
 
+    // 低电量模式开了 / 关了当场写,没变不重写;之后每份都带着,关掉就没有这个键。
+    let beforeLowPower = written.count
+    publisher.setLowPower(false)
+    expectEqual(written.count, beforeLowPower, "写方: 本来就没开低电量模式,不重写")
+    publisher.setLowPower(true)
+    expectEqual(written.count == beforeLowPower + 1 && written.last?.lowPower == true, true, "写方: 低电量模式一开当场写出 low_power")
+    publisher.publish(input(pos: 80), now: t0.addingTimeInterval(3))
+    expectEqual(written.count == beforeLowPower + 2 && written.last?.lowPower == true, true, "写方: 开着时每一份都带 low_power")
+    publisher.setLowPower(false)
+    expectEqual(written.count == beforeLowPower + 3 && written.last?.lowPower == nil, true, "写方: 关掉当场写,不带 low_power")
+    publisher.publish(input(pos: 41), now: t0.addingTimeInterval(3))
+    expectEqual(sourceHas(publisherSource, "lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled")
+                && sourceHas(publisherSource, "forName: .NSProcessInfoPowerStateDidChange"), true,
+                "写方: 启动时读一次低电量模式、订阅变化")
+
     let cover = playbackStateTestPNG(300, 300), thumb = playbackStateTestPNG(320, 180)
     expectNotEqual(cover, nil, "写方: 造得出测试封面")
     publisher.noteArtwork(cover)

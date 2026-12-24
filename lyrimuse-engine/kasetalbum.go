@@ -229,10 +229,8 @@ const (
 // startKasetAlbumSweep:引擎起来后补判一次用 Kaset 放过、还没按当前界面语言和当前判法判过专辑的条目 —— 放的时候还没有
 // 这一步的、按别的界面语言或旧判法判过的(界面语言换了,下次起来再补)。不在播放现场,队列里配的音轨版本多半拿不到,按头注第 3 条判。
 func startKasetAlbumSweep(ctx context.Context) {
-	select {
-	case <-ctx.Done():
+	if !waitBackgroundStart(ctx, kasetAlbumSweepDelay) {
 		return
-	case <-time.After(kasetAlbumSweepDelay):
 	}
 	ctx = withBackgroundOutbound(ctx)
 	hl := ytmusicDisplayLanguage()
@@ -252,7 +250,7 @@ func startKasetAlbumSweep(ctx context.Context) {
 	}
 	updated := 0
 	for _, key := range keys {
-		if ctx.Err() != nil {
+		if !waitLowPowerOff(ctx) {
 			break
 		}
 		enrichMu.Lock()

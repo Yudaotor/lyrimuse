@@ -255,10 +255,8 @@ func startLocalLibraryLinkRecheck(ctx context.Context) {
 		return
 	}
 	go func() {
-		select {
-		case <-ctx.Done():
+		if !waitBackgroundStart(ctx, localLibraryLinkRecheckDelay) {
 			return
-		case <-time.After(localLibraryLinkRecheckDelay):
 		}
 		recheckLocalLibraryLinks(ctx, scope)
 	}()

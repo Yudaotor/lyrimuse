@@ -64,10 +64,8 @@ func startStaleGeneratedRomaMigration(ctx context.Context) {
 		return
 	}
 	go func() {
-		select {
-		case <-ctx.Done():
+		if !waitBackgroundStart(ctx, staleRomaDelay) {
 			return
-		case <-time.After(staleRomaDelay):
 		}
 		migrateStaleGeneratedRoma(ctx, scope)
 	}()
@@ -127,7 +125,7 @@ func regenerateStoredRoma(ctx context.Context, items []storedRomaItem, m storedR
 	complete := true
 	failed := 0
 	for _, it := range items {
-		if ctx.Err() != nil {
+		if !waitLowPowerOff(ctx) {
 			complete = false
 			break
 		}
