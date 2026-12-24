@@ -54,7 +54,7 @@ brew install --cask lyrimuse
 
 ### 逐字同步歌詞，自動配對正確的版本
 - **逐字填色**，跟著歌一起走。
-- **十八個歌詞來源，自動幫你查**：網易雲音樂、QQ 音樂、酷狗、酷我、咪咕、LRCLIB、LyricFind（經 YouTube Music）、Deezer、AMLL（人工校對的逐字歌詞庫）、汽水音樂（官方逐字）、VIBE 和 Genie（韓文歌多）、PetitLyrics（日文歌多）、Zing MP3（越南歌多）、Megalobiz（網友上傳的逐行歌詞，只查你在聽的歌）、Better Lyrics（開源瀏覽器擴充功能的公開歌詞快取）、Unison（網友共建的開放歌詞庫）、Apple Music 自己的歌詞（在設定裡連上帳號才有）。Apple Music 的歌詞需要訂閱，很多歌還帶逐字時間軸。你不用自己去搜尋。
+- **十八個歌詞來源，自動幫你查**：網易雲音樂、QQ 音樂、酷狗、酷我、咪咕、LRCLIB、LyricFind（經 YouTube Music）、Deezer、AMLL（人工校對的逐字歌詞庫）、汽水音樂（官方逐字）、VIBE 和 Genie（韓文歌多）、PetitLyrics（日文歌多）、Zing MP3（越南歌多）、Megalobiz（使用者貢獻的逐行歌詞，只查你在聽的歌）、Better Lyrics（開源瀏覽器擴充功能的公開歌詞快取）、Unison（Better Lyrics 營運的開放社群歌詞庫）、Apple Music 自己的歌詞（在設定裡連上帳號才有）。Apple Music 的歌詞需要訂閱，很多歌還帶逐字時間軸。你不用自己去搜尋。
 - **翻譯和讀音**顯示在原文下面。歌詞來源自帶社群翻譯就用它的；沒有的話，可以在設定裡打開「無譯文時自動翻譯」（預設關閉）：由你的 Mac 用 Apple 系統翻譯來翻，歌詞不出本機，本機翻不了再用線上翻譯。譯文有 20 種語言可選。讀音是一行一行判斷的：中文歌裡夾了一句日文，就只給那一句標讀音，不會給整首歌標上拼音；粵語歌會按詞標粵拼；閩南語歌標歌詞來源給的閩南語讀音，沒有就標台羅；日文歌可以改成只給漢字標平假名，跟著歌學日文更順手。俄文、泰文、希臘文、印地文等十八種語言也能標讀音，按各語言的官方羅馬化體系或 ISO 標準寫。假名、拼音、粵拼這類逐字讀音預設標在字的下方，「注音位置」選「上方」就標到字的上方。
 - **對唱按歌手分開顯示**。只要歌詞來源（或 AMLL）標了哪句是誰唱的，兩個人的詞就不會擠成一團。
 - **歌詞視窗裡有 Apple Music 那些細節**：和聲單獨一行放在主句下方，對唱裡重疊的兩句一起亮到唱完，英文拖長音的字會像 Apple Music 那樣放大、發光。
@@ -386,7 +386,7 @@ me.yudaotor.lyrimuse`）。留著它會把重裝引向一條死路：LaunchAgent
 - [AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db)：社群校對的逐字歌詞
 - [LRCLIB](https://lrclib.net)：開放的同步歌詞庫
 - [Better Lyrics](https://better-lyrics.boidu.dev/)：開源瀏覽器擴充功能的公開歌詞快取
-- [Unison](https://unison.betterlyrics.org/)：網友共建的開放歌詞庫，資料按 Unison Community License 1.0 使用
+- [Unison](https://unison.betterlyrics.org/)：Better Lyrics 營運的開放社群歌詞庫，資料按 Unison Community License 1.0 使用
 - [SponsorBlock](https://sponsor.ajay.app)：MV 裡非音樂片段的標註
 
 </details>

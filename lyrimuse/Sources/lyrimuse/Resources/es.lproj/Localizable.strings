@@ -2918,12 +2918,13 @@
 "用当前设置覆盖" = "Sobrescribir con ajustes actuales";
 "用当前配色覆盖" = "Sobrescribir con colores actuales";
 "用户名下方显示" = "Debajo de tu nombre";
+"用户贡献的歌词，无其他源印证" = "Letra subida por usuarios, sin confirmación de otras fuentes";
 "用户贡献的逐行歌词库" = "Base de datos de letras por línea con aportaciones de la comunidad";
 "用这一期的真实数据看看推送在这个平台上的样子" = "Mira cómo se ve un envío en esta plataforma con datos reales de este periodo";
 "用这首歌在 Spotify 上的循环短片当背景；仅限在 Spotify 中放过的歌曲" = "Usa el vídeo en bucle de la canción en Spotify como fondo; solo para canciones que hayas reproducido en Spotify";
 "由你添加的脚本「%@」提供" = "Obtenida por «%@», un script que añadiste";
 "由副行决定" = "Según la segunda línea";
-"由网友上传，且没有其他歌词源收录相同内容，这类歌词常是译文、罗马音或其他歌曲的歌词" = "Subida por usuarios y ninguna otra fuente de letras tiene el mismo texto. Estas letras suelen ser traducciones, romanizaciones o la letra de otra canción";
+"由用户贡献，且没有其他歌词源收录相同内容，这类歌词常是译文、罗马音或其他歌曲的歌词" = "Subida por usuarios y ninguna otra fuente de letras tiene el mismo texto. Estas letras suelen ser traducciones, romanizaciones o la letra de otra canción";
 "由语音识别自动生成，且没有其他歌词源收录相同内容，常见于纯音乐被配上其他歌曲的歌词" = "Generada automáticamente por reconocimiento de voz y ninguna otra fuente de letras tiene el mismo texto. Suele ocurrir cuando a una pieza instrumental se le asigna la letra de otra canción";
 "申请页只需填写「应用名称」，其余可留空。提交后页面将显示 API Key 和 Shared Secret；Secret 仅显示一次，之后无法找回，遗失时请重新创建应用" = "El formulario solo necesita el nombre de la aplicación; deja lo demás en blanco. Al enviarlo, la página muestra tu API Key y tu Shared Secret. El secreto solo se muestra una vez y no se puede recuperar después; si lo pierdes, crea una aplicación nueva";
 "画帧" = "Renderizado";
@@ -3097,7 +3098,6 @@
 "缩小悬浮歌词字号" = "Reducir tamaño de la letra flotante";
 "缺少用户名" = "Falta el nombre de usuario";
 "缺少用户名，无法生成听歌报告" = "Falta el nombre de usuario: no se pueden generar los resúmenes de escucha";
-"网友上传的歌词，无其他源印证" = "Letra subida por usuarios, sin confirmación de otras fuentes";
 "网易云音乐" = "NetEase Cloud Music";
 "网易云音乐或 QQ 音乐已收录这首歌曲，但尚未提供歌词，常见于新发行的歌曲。重新匹配效果有限，可搜索候选歌词或稍后重试" = "NetEase Cloud Music o QQ Music tiene esta canción, pero aún sin letra, algo habitual en estrenos. Volver a buscar coincidencias servirá de poco; busca letras o vuelve a intentarlo más tarde";
 "网易云音乐接口限流（短时间内请求过多，code 405），并非网络故障" = "La API de NetEase Cloud Music está limitando las solicitudes (demasiadas en poco tiempo, código 405); no es un fallo de red";
