@@ -14,6 +14,9 @@
 #                             (scripts/ci-sdk-version.sh 读),复现只在正式版出现的 linked-on-or-after 行为
 #   ./build.sh --ci-sdk=26.5  同上,sdk 版本直接给定
 #
+# 不带参数的普通装机,编译段先送另一台机器($LYRIMUSE_REMOTE_BUILD,默认 ~/.claude/bin/mbp-run,没有这个文件就不送),取回来的
+# 五个程序在本机组装、签名、安装;没编成就照旧在本机编。这次要在本机编:LYRIMUSE_MBP=0 ./build.sh。见 15 章决策 194。
+#
 # --ci-sdk 装上的包会在输出和 .build/build.sh.last-install(kind=ci-sdk)里标明,排队中的普通装机不会合并到它上面;
 # 换回日常的包再跑一次不带参数的 ./build.sh。见 14 章决策 192「本机验发版行为」。
 #
@@ -65,6 +68,7 @@ LAST_INSTALL="$PWD/.build/build.sh.last-install"
 DSYM_ROOT="$PWD/.build/dsym"
 # 工作树当前提交,记进 dSYM 留存的 info.txt;编译在源码快照里,那里不是 git 仓库,要在这里先取。
 SOURCE_HEAD="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+SOURCE_ROOT="$(cd .. && pwd)"
 mkdir -p "$PWD/.build"
 
 # 排队合并:上一次普通装机的源码快照如果拍在这次请求之后,这次请求之前写好的改动它都编进去了;那个包还在
@@ -563,117 +567,142 @@ if [ -z "${LYRIMUSE_NO_SOURCE_SNAPSHOT:-}" ]; then
   cd "$SNAPSHOT_ROOT/lyrimuse"
 fi
 
-cmux_stage 0.08 "等编译名额"
-heavy_gate_acquire "build.sh${DEST:+ --dest}" install
-verify_source_snapshot "编译之前"
-echo "==> building ($SWIFT_CONFIG${SWIFT_OPT_ARGS[@]+ ${SWIFT_OPT_ARGS[*]}}) [$ARCHES]"
-cmux_stage 0.1 "编译 App"
-# 每个架构单独编一次再 lipo 合并,而不是 `swift build --arch arm64 --arch x86_64` 一步
-# 出 universal —— 后者要走 xcbuild
-# (/Library/Developer/SharedFrameworks/XCBuild.framework/.../xcbuild),那是**完整 Xcode**
-# 才有的组件,只装 Command Line Tools 的机器上直接报 "xcbuild executable ... does not
-# exist or is not executable"。单 --arch 交叉编译不经过 xcbuild,可用。
-SWIFT_SLICES=()
-TRANSLATE_SLICES=()
-ROMANIZE_SLICES=()
-for arch in $ARCHES; do
-  # 只编装进包的三个产品。不带 --product 会把 lyrimuse-selftest 也按 release 整模块编一遍,包里用不到它。
-  for product in lyrimuse lyrics-translate lyrics-romanize; do
-    swift build -c "$SWIFT_CONFIG" --arch "$arch" --product "$product" \
-      ${SWIFT_OPT_ARGS[@]+"${SWIFT_OPT_ARGS[@]}"}
+# 编译段先送另一台机器(15 章决策 194)。编的就是上面那份快照,对方核对源码树、这边核对每个程序的 sha256、架构和 sdk 字段;
+# 只有五个程序都取回来、用这次的身份试签得上才算数,别的情形(连不上、断线、没编过、没空、关掉了)返回 1,下面照旧在本机编。
+# 不占全机重活闸。Bergamot helper 没缓存时要在本机编几分钟,也走本机那条路。只在 if 里调,set -e 在里面不生效,每步自己判。
+REMOTE_BUILD="${LYRIMUSE_REMOTE_BUILD:-$HOME/.claude/bin/mbp-run}"
+REMOTE_DIR="$FAT_DIR/remote"
+compile_remotely() {
+  [ "$PLAIN_INSTALL" = 1 ] && [ "$ARCHES" = arm64 ] && [ -n "$SNAPSHOT_AT" ] && [ -x "$REMOTE_BUILD" ] || return 1
+  native/bergamot/build-helper.sh --cached "$ARCHES" "$FAT_DIR/$BERGAMOT_NAME.cached" || return 1
+  cmux_stage 0.1 "送家里 MBP 编译"
+  "$REMOTE_BUILD" --kind install --from "$SOURCE_ROOT" --snapshot "$SNAPSHOT_ROOT" --sdk "$STAMP_SDK" \
+    --app-version "$APP_VERSION" --out "$REMOTE_DIR" || return 1
+  local name
+  for name in lyrimuse lyrics-translate lyrics-romanize "$ENGINE_NAME" "$PLUGIN_HOST_NAME"; do
+    cp "$REMOTE_DIR/$name" "$FAT_DIR/$name" || return 1
+    codesign --force --sign "$SIGN_ID" "$REMOTE_DIR/$name" 2>/dev/null && codesign -v "$REMOTE_DIR/$name" || {
+      echo "!! 取回来的 $name 签不上名,改在本机编" >&2
+      return 1
+    }
   done
-  # 产物目录问 --show-bin-path,不硬编码 ".build/<arch>-apple-macosx/release"。
-  # 这里必须带上同一组路径参数,否则问到的是默认 .build 而不是上面真正用的那棵。
-  BIN_PATH="$(swift build -c "$SWIFT_CONFIG" --arch "$arch" --show-bin-path)"
-  stamp_sdk_version "$BIN_PATH/lyrimuse" "$BIN_PATH/lyrics-translate" "$BIN_PATH/lyrics-romanize"
-  # **把这一轮的切片拷走再编下一个架构**,别把 $BIN_PATH 直接攒进 *_SLICES。
-  #
-  # SwiftPM 从 Swift 6.4 起默认走 swiftbuild 构建系统,它对**不同 --arch 返回同一个**
-  # --show-bin-path(.build/out/Products/Release),于是后一个架构原地覆盖前一个,两个
-  # 切片路径指向同一个文件。表现是 universal 构建在 lipo 那步失败:
-  #   lipo: same architectures (x86_64) found in '…/Release/lyrimuse' and '…/Release/lyrimuse'
-  # 旧的 native 构建系统给的是 .build/<arch>-apple-macosx/release,两者天然分开。
-  # 拷一份对两种构建系统都成立,不去赌 --show-bin-path 分不分架构。
-  #
-  # 拷贝排在 stamp_sdk_version 之后:戳的是 Mach-O 自身的 LC_BUILD_VERSION,拷贝会带上。
-  SLICE_DIR="$FAT_DIR/slices/$arch"
-  mkdir -p "$SLICE_DIR"
-  cp "$BIN_PATH/lyrimuse" "$BIN_PATH/lyrics-translate" "$BIN_PATH/lyrics-romanize" "$SLICE_DIR/"
-  SWIFT_SLICES+=("$SLICE_DIR/lyrimuse")
-  TRANSLATE_SLICES+=("$SLICE_DIR/lyrics-translate")
-  ROMANIZE_SLICES+=("$SLICE_DIR/lyrics-romanize")
-done
-merge_slices "$FAT_DIR/lyrimuse" "${SWIFT_SLICES[@]}"
-merge_slices "$FAT_DIR/lyrics-translate" "${TRANSLATE_SLICES[@]}"
-merge_slices "$FAT_DIR/lyrics-romanize" "${ROMANIZE_SLICES[@]}"
+}
+REMOTE_BUILT=0
+if compile_remotely; then REMOTE_BUILT=1; fi
 
-# 剥符号:swift build release 不剥,符号表和调试映射占主程序一大半(54 MB 里 36 MB)。先用 dsymutil 把调试信息存成
-# dSYM,放 $DSYM_ROOT/<架构>/(整目录覆盖,只留最近一次),崩溃报告里的地址拿它用 atos 还原;换进 /Applications 之后
-# 再由 scripts/dsym-archive.sh 按主程序 UUID 另存一份、留最近几份(见换包那段)。dSYM 必须在 strip 之前
-# 生成,剥完就没有调试映射了。去签名再剥:链接器盖的签名会让 strip 每个文件打一句警告,三个文件后面都会重签。
-# 别对 dylib 用不带参数的 strip:那会剥掉导出符号。见 15 章决策 33。
-# --dest(package.sh 打包)放 $DSYM_ROOT/dest/<架构>/:跟装进 /Applications 那份分开,打一次包不会把正在用的那份
-# App 对应的 dSYM 盖掉。
-if [ -n "$DEST" ]; then
-  DSYM_DIR="$DSYM_ROOT/dest/${ARCHES// /-}"
-else
-  DSYM_DIR="$DSYM_ROOT/${ARCHES// /-}"
+if [ "$REMOTE_BUILT" = 0 ]; then
+  cmux_stage 0.08 "等编译名额"
+  heavy_gate_acquire "build.sh${DEST:+ --dest}" install
+  verify_source_snapshot "编译之前"
+  echo "==> building ($SWIFT_CONFIG${SWIFT_OPT_ARGS[@]+ ${SWIFT_OPT_ARGS[*]}}) [$ARCHES]"
+  cmux_stage 0.1 "编译 App"
+  # 每个架构单独编一次再 lipo 合并,而不是 `swift build --arch arm64 --arch x86_64` 一步
+  # 出 universal —— 后者要走 xcbuild
+  # (/Library/Developer/SharedFrameworks/XCBuild.framework/.../xcbuild),那是**完整 Xcode**
+  # 才有的组件,只装 Command Line Tools 的机器上直接报 "xcbuild executable ... does not
+  # exist or is not executable"。单 --arch 交叉编译不经过 xcbuild,可用。
+  SWIFT_SLICES=()
+  TRANSLATE_SLICES=()
+  ROMANIZE_SLICES=()
+  for arch in $ARCHES; do
+    # 只编装进包的三个产品。不带 --product 会把 lyrimuse-selftest 也按 release 整模块编一遍,包里用不到它。
+    for product in lyrimuse lyrics-translate lyrics-romanize; do
+      swift build -c "$SWIFT_CONFIG" --arch "$arch" --product "$product" \
+        ${SWIFT_OPT_ARGS[@]+"${SWIFT_OPT_ARGS[@]}"}
+    done
+    # 产物目录问 --show-bin-path,不硬编码 ".build/<arch>-apple-macosx/release"。
+    # 这里必须带上同一组路径参数,否则问到的是默认 .build 而不是上面真正用的那棵。
+    BIN_PATH="$(swift build -c "$SWIFT_CONFIG" --arch "$arch" --show-bin-path)"
+    stamp_sdk_version "$BIN_PATH/lyrimuse" "$BIN_PATH/lyrics-translate" "$BIN_PATH/lyrics-romanize"
+    # **把这一轮的切片拷走再编下一个架构**,别把 $BIN_PATH 直接攒进 *_SLICES。
+    #
+    # SwiftPM 从 Swift 6.4 起默认走 swiftbuild 构建系统,它对**不同 --arch 返回同一个**
+    # --show-bin-path(.build/out/Products/Release),于是后一个架构原地覆盖前一个,两个
+    # 切片路径指向同一个文件。表现是 universal 构建在 lipo 那步失败:
+    #   lipo: same architectures (x86_64) found in '…/Release/lyrimuse' and '…/Release/lyrimuse'
+    # 旧的 native 构建系统给的是 .build/<arch>-apple-macosx/release,两者天然分开。
+    # 拷一份对两种构建系统都成立,不去赌 --show-bin-path 分不分架构。
+    #
+    # 拷贝排在 stamp_sdk_version 之后:戳的是 Mach-O 自身的 LC_BUILD_VERSION,拷贝会带上。
+    SLICE_DIR="$FAT_DIR/slices/$arch"
+    mkdir -p "$SLICE_DIR"
+    cp "$BIN_PATH/lyrimuse" "$BIN_PATH/lyrics-translate" "$BIN_PATH/lyrics-romanize" "$SLICE_DIR/"
+    SWIFT_SLICES+=("$SLICE_DIR/lyrimuse")
+    TRANSLATE_SLICES+=("$SLICE_DIR/lyrics-translate")
+    ROMANIZE_SLICES+=("$SLICE_DIR/lyrics-romanize")
+  done
+  merge_slices "$FAT_DIR/lyrimuse" "${SWIFT_SLICES[@]}"
+  merge_slices "$FAT_DIR/lyrics-translate" "${TRANSLATE_SLICES[@]}"
+  merge_slices "$FAT_DIR/lyrics-romanize" "${ROMANIZE_SLICES[@]}"
+
+  # 剥符号:swift build release 不剥,符号表和调试映射占主程序一大半(54 MB 里 36 MB)。先用 dsymutil 把调试信息存成
+  # dSYM,放 $DSYM_ROOT/<架构>/(整目录覆盖,只留最近一次),崩溃报告里的地址拿它用 atos 还原;换进 /Applications 之后
+  # 再由 scripts/dsym-archive.sh 按主程序 UUID 另存一份、留最近几份(见换包那段)。dSYM 必须在 strip 之前
+  # 生成,剥完就没有调试映射了。去签名再剥:链接器盖的签名会让 strip 每个文件打一句警告,三个文件后面都会重签。
+  # 别对 dylib 用不带参数的 strip:那会剥掉导出符号。见 15 章决策 33。
+  # --dest(package.sh 打包)放 $DSYM_ROOT/dest/<架构>/:跟装进 /Applications 那份分开,打一次包不会把正在用的那份
+  # App 对应的 dSYM 盖掉。
+  if [ -n "$DEST" ]; then
+    DSYM_DIR="$DSYM_ROOT/dest/${ARCHES// /-}"
+  else
+    DSYM_DIR="$DSYM_ROOT/${ARCHES// /-}"
+  fi
+  rm -rf "$DSYM_DIR"
+  mkdir -p "$DSYM_DIR"
+  for bin in "$FAT_DIR/lyrimuse" "$FAT_DIR/lyrics-translate" "$FAT_DIR/lyrics-romanize"; do
+    dsymutil "$bin" -o "$DSYM_DIR/$(basename "$bin").dSYM"
+    codesign --remove-signature "$bin"
+    strip "$bin"
+  done
+
+  # 引擎打包进 .app 里(Contents/Resources/$ENGINE_NAME),不要求
+  # 用户手动单独构建它——EngineServiceManager.swift 靠 Bundle.main.bundleURL 精确知道
+  # 它在哪，跟 LoginItemManager 认自己的方式一样。跟 lyrimuse-engine/build.sh 同款，
+  # GOTOOLCHAIN 取引擎 go.mod 的 toolchain 行(系统 Go 1.21 产出的二进制缺 LC_UUID，AMFI 拒签，见那份脚本的
+  # 注释)。
+  echo "==> building $ENGINE_NAME [$ARCHES]"
+  cmux_stage 0.55 "编译引擎"
+  # 引擎是纯 Go(没有 import "C",核实过),所以 GOARCH 交叉编译不需要交叉
+  # 工具链,直接编两份再 lipo 合并即可。GOARCH 的写法跟 uname -m 不一样:x86_64 在 Go 里
+  # 叫 amd64。
+  ENGINE_GOTOOLCHAIN="$(sed -n 's/^toolchain //p' ../lyrimuse-engine/go.mod)"
+  [ -n "$ENGINE_GOTOOLCHAIN" ] || { echo "!! lyrimuse-engine/go.mod 里没有 toolchain 行" >&2; exit 1; }
+  ENGINE_SLICES=()
+  PLUGIN_HOST_SLICES=()
+  for arch in $ARCHES; do
+    case "$arch" in
+      arm64) goarch=arm64 ;;
+      x86_64) goarch=amd64 ;;
+      *) echo "!! 不认识的架构:$arch" >&2; exit 2 ;;
+    esac
+    # 下一行进了子 shell(`cd ../lyrimuse-engine`),所以 -o 的落点必须是绝对路径。FAT_DIR 是 `mktemp -d`
+    # 给的绝对路径(理由见它声明处),直接用;别再加 "$PWD/" 前缀:"$PWD" + "/var/folders/…" 会造出
+    # `lyrimuse/var/folders/…/lyrimuse-engine-arm64`,每次构建往仓库里丢一份几十 MB 的产物。
+    out="$FAT_DIR/$ENGINE_NAME-$arch"
+    # -ldflags -X:把版本号注入引擎,让它跟 App 的 CFBundleShortVersionString
+    # **同源**($APP_VERSION 就是上面写进 Info.plist 的那个值),两个版本号由构造保证一致。别改回 main.go 里
+    # 手写字面量:那要靠人在发版时记得改,漏一次设置页就报「App 1.5.0 · 采集服务 1.4.0」这种对不上的版本。
+    #
+    # 注入的目标必须是 **var**(main.go 里 clientVersion 就是 var,那里有详细注释)。
+    # -X 对 const **静默失败**:构建照样成功、不报错,值原封不动——所以这条注入
+    # "看起来生效了"是靠不住的,真正的把关在 versioninjection_test.go 和下面装配完
+    # 之后那道引擎/App 版本一致性校验。
+    # GOTOOLCHAIN 用 go.mod 的 toolchain 行那一版:系统 1.21 的产物缺 LC_UUID,AMFI 拒签。
+    # -s -w:不带符号表和 DWARF(约 4.7 MB);pclntab 还在,panic 栈照样有函数名和行号。见 15 章决策 33。
+    # -trimpath:不带源码快照的本机路径(panic 栈写模块路径),跟提交校验、各工作树共用 go 的编译缓存。
+    (cd ../lyrimuse-engine && GOTOOLCHAIN="$ENGINE_GOTOOLCHAIN" GOOS=darwin GOARCH="$goarch" \
+      go build -trimpath -ldflags "-s -w -X main.clientVersion=$APP_VERSION" -o "$out" .)
+    ENGINE_SLICES+=("$out")
+    # plugin-host:同一个模块里的另一个可执行文件,版本号注入它自己的变量(握手时报给引擎)。必须保持内部链接:
+    # 不带 -linkmode=external,依赖里也没有 cgo(internal/pluginhost 的单测钉着);外部链接会把最低系统版本写成构建机的。
+    host_out="$FAT_DIR/$PLUGIN_HOST_NAME-$arch"
+    (cd ../lyrimuse-engine && GOTOOLCHAIN="$ENGINE_GOTOOLCHAIN" GOOS=darwin GOARCH="$goarch" \
+      go build -trimpath -ldflags "-s -w -X $PLUGIN_HOST_VERSION_VAR=$APP_VERSION" -o "$host_out" ./cmd/plugin-host)
+    PLUGIN_HOST_SLICES+=("$host_out")
+  done
+  merge_slices "$FAT_DIR/$ENGINE_NAME" "${ENGINE_SLICES[@]}"
+  merge_slices "$FAT_DIR/$PLUGIN_HOST_NAME" "${PLUGIN_HOST_SLICES[@]}"
 fi
-rm -rf "$DSYM_DIR"
-mkdir -p "$DSYM_DIR"
-for bin in "$FAT_DIR/lyrimuse" "$FAT_DIR/lyrics-translate" "$FAT_DIR/lyrics-romanize"; do
-  dsymutil "$bin" -o "$DSYM_DIR/$(basename "$bin").dSYM"
-  codesign --remove-signature "$bin"
-  strip "$bin"
-done
-
-# 引擎打包进 .app 里(Contents/Resources/$ENGINE_NAME),不要求
-# 用户手动单独构建它——EngineServiceManager.swift 靠 Bundle.main.bundleURL 精确知道
-# 它在哪，跟 LoginItemManager 认自己的方式一样。跟 lyrimuse-engine/build.sh 同款，
-# GOTOOLCHAIN 取引擎 go.mod 的 toolchain 行(系统 Go 1.21 产出的二进制缺 LC_UUID，AMFI 拒签，见那份脚本的
-# 注释)。
-echo "==> building $ENGINE_NAME [$ARCHES]"
-cmux_stage 0.55 "编译引擎"
-# 引擎是纯 Go(没有 import "C",核实过),所以 GOARCH 交叉编译不需要交叉
-# 工具链,直接编两份再 lipo 合并即可。GOARCH 的写法跟 uname -m 不一样:x86_64 在 Go 里
-# 叫 amd64。
-ENGINE_GOTOOLCHAIN="$(sed -n 's/^toolchain //p' ../lyrimuse-engine/go.mod)"
-[ -n "$ENGINE_GOTOOLCHAIN" ] || { echo "!! lyrimuse-engine/go.mod 里没有 toolchain 行" >&2; exit 1; }
-ENGINE_SLICES=()
-PLUGIN_HOST_SLICES=()
-for arch in $ARCHES; do
-  case "$arch" in
-    arm64) goarch=arm64 ;;
-    x86_64) goarch=amd64 ;;
-    *) echo "!! 不认识的架构:$arch" >&2; exit 2 ;;
-  esac
-  # 下一行进了子 shell(`cd ../lyrimuse-engine`),所以 -o 的落点必须是绝对路径。FAT_DIR 是 `mktemp -d`
-  # 给的绝对路径(理由见它声明处),直接用;别再加 "$PWD/" 前缀:"$PWD" + "/var/folders/…" 会造出
-  # `lyrimuse/var/folders/…/lyrimuse-engine-arm64`,每次构建往仓库里丢一份几十 MB 的产物。
-  out="$FAT_DIR/$ENGINE_NAME-$arch"
-  # -ldflags -X:把版本号注入引擎,让它跟 App 的 CFBundleShortVersionString
-  # **同源**($APP_VERSION 就是上面写进 Info.plist 的那个值),两个版本号由构造保证一致。别改回 main.go 里
-  # 手写字面量:那要靠人在发版时记得改,漏一次设置页就报「App 1.5.0 · 采集服务 1.4.0」这种对不上的版本。
-  #
-  # 注入的目标必须是 **var**(main.go 里 clientVersion 就是 var,那里有详细注释)。
-  # -X 对 const **静默失败**:构建照样成功、不报错,值原封不动——所以这条注入
-  # "看起来生效了"是靠不住的,真正的把关在 versioninjection_test.go 和下面装配完
-  # 之后那道引擎/App 版本一致性校验。
-  # GOTOOLCHAIN 用 go.mod 的 toolchain 行那一版:系统 1.21 的产物缺 LC_UUID,AMFI 拒签。
-  # -s -w:不带符号表和 DWARF(约 4.7 MB);pclntab 还在,panic 栈照样有函数名和行号。见 15 章决策 33。
-  # -trimpath:不带源码快照的本机路径(panic 栈写模块路径),跟提交校验、各工作树共用 go 的编译缓存。
-  (cd ../lyrimuse-engine && GOTOOLCHAIN="$ENGINE_GOTOOLCHAIN" GOOS=darwin GOARCH="$goarch" \
-    go build -trimpath -ldflags "-s -w -X main.clientVersion=$APP_VERSION" -o "$out" .)
-  ENGINE_SLICES+=("$out")
-  # plugin-host:同一个模块里的另一个可执行文件,版本号注入它自己的变量(握手时报给引擎)。必须保持内部链接:
-  # 不带 -linkmode=external,依赖里也没有 cgo(internal/pluginhost 的单测钉着);外部链接会把最低系统版本写成构建机的。
-  host_out="$FAT_DIR/$PLUGIN_HOST_NAME-$arch"
-  (cd ../lyrimuse-engine && GOTOOLCHAIN="$ENGINE_GOTOOLCHAIN" GOOS=darwin GOARCH="$goarch" \
-    go build -trimpath -ldflags "-s -w -X $PLUGIN_HOST_VERSION_VAR=$APP_VERSION" -o "$host_out" ./cmd/plugin-host)
-  PLUGIN_HOST_SLICES+=("$host_out")
-done
-merge_slices "$FAT_DIR/$ENGINE_NAME" "${ENGINE_SLICES[@]}"
-merge_slices "$FAT_DIR/$PLUGIN_HOST_NAME" "${PLUGIN_HOST_SLICES[@]}"
 
 # Bergamot 本机翻译 helper:C++,跟 Swift / Go 都不是一条工具链。成品按 native/bergamot 的内容缓存在 ~/Library/Caches,
 # 平时只是拷一份;没缓存才拉源码编一遍(要联网,几分钟)。编不出来时照常出包、只打警告:App 找不到它就不显示那一段设置,
@@ -1322,8 +1351,16 @@ SWAP
   fi
   # 装上的这一版的 dSYM 按主程序 UUID 另存,后面几次装机覆盖 $DSYM_DIR 之后,遥测和卡顿采样里这一版的偏移照样还原得了
   # (scripts/dsym-archive.sh find <UUID>)。存不成只告警,不影响装机。见 15 章决策 133。
-  ./scripts/dsym-archive.sh add "$DSYM_DIR" "head=$SOURCE_HEAD snapshot_at=${SNAPSHOT_AT:-} arches=$ARCHES version=$BUILD_VERSION" \
-    || echo "!! dSYM 没能留存(装机不受影响)" >&2
+  # 另一台机器编的,调试符号有二十多 MB,不挡装机:后台取回来再存进同一个留存目录,没取成的下一次装机接着取。
+  if [ "$REMOTE_BUILT" = 1 ]; then
+    rm -rf "$DSYM_ROOT/${ARCHES// /-}"
+    "$REMOTE_BUILD" dsym "$REMOTE_DIR/install.json" \
+      "head=$SOURCE_HEAD snapshot_at=${SNAPSHOT_AT:-} arches=$ARCHES version=$BUILD_VERSION built_on=mbp" \
+      || echo "!! dSYM 没能安排取回(装机不受影响)" >&2
+  else
+    ./scripts/dsym-archive.sh add "$DSYM_DIR" "head=$SOURCE_HEAD snapshot_at=${SNAPSHOT_AT:-} arches=$ARCHES version=$BUILD_VERSION" \
+      || echo "!! dSYM 没能留存(装机不受影响)" >&2
+  fi
 fi
 
 if [ "$NO_RESTART" = 1 ]; then
@@ -1482,7 +1519,7 @@ fi
 
 # 普通装机全部成功(App 起来了、要等的引擎也起来了)才记下来,给排队在后面的合并用,见 coalesce_if_installed。
 if [ "$PLAIN_INSTALL" = 1 ] && [ -n "$SNAPSHOT_AT" ] && { [ ! -f "$ENGINE_PLIST" ] || [ -n "${cpid:-}" ]; }; then
-  printf 'kind=plain\nsdk=%s\nsnapshot_at=%s\npid=%s\nbundle_ino=%s\n' \
-    "$STAMP_SDK" "$SNAPSHOT_AT" "$$" "$(stat -f %i "$FINAL_APP_DIR")" > "$LAST_INSTALL.$$"
+  printf 'kind=plain\nbuilt_on=%s\nsdk=%s\nsnapshot_at=%s\npid=%s\nbundle_ino=%s\n' \
+    "$([ "$REMOTE_BUILT" = 1 ] && echo mbp || echo local)" "$STAMP_SDK" "$SNAPSHOT_AT" "$$" "$(stat -f %i "$FINAL_APP_DIR")" > "$LAST_INSTALL.$$"
   mv "$LAST_INSTALL.$$" "$LAST_INSTALL"
 fi

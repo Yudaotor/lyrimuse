@@ -1858,6 +1858,24 @@ func runOpsDiagnosticsTests() {
                         && compiles.allSatisfy { $0.contains("-c \"$SWIFT_CONFIG\"") }
                         && code.contains("LYRIMUSE_MEDIA_CONTROL_PREFIX LYRIMUSE_RELEASE_BUILD; do"), true,
                         "构建编法: 普通装机用调试配置加 -O,带参数或设了构建变量(含 LYRIMUSE_RELEASE_BUILD)的照旧 release(15 章决策 79)")
+            // 编译段先送另一台机器:只送普通装机的本机架构;函数里每一步失败都返回 1,回到本机那条路;它排在拍快照之后、重活闸之前,
+            // 不占闸。五个程序的名字跟下面本机编的一样,少取一个就会把上一步留下的空文件装进包(15 章决策 194)。
+            if let remote = code.range(of: "compile_remotely() {"),
+               let call = code.range(of: "REMOTE_BUILT=0\nif compile_remotely; then REMOTE_BUILT=1; fi\n\nif [ \"$REMOTE_BUILT\" = 0 ]; then\n"),
+               let gate = code.range(of: "heavy_gate_acquire \"build.sh"),
+               let shot = code.range(of: "cd \"$SNAPSHOT_ROOT/lyrimuse\"") {
+                let body = code[remote.upperBound..<call.lowerBound]
+                expectEqual(body.contains("[ \"$PLAIN_INSTALL\" = 1 ] && [ \"$ARCHES\" = arm64 ] && [ -n \"$SNAPSHOT_AT\" ] && [ -x \"$REMOTE_BUILD\" ] || return 1"), true,
+                            "另一台机器编: 带参数、发布编法、别的架构、没有那个工具时不送")
+                expectEqual(body.contains("for name in lyrimuse lyrics-translate lyrics-romanize \"$ENGINE_NAME\" \"$PLUGIN_HOST_NAME\"; do")
+                            && body.contains("cp \"$REMOTE_DIR/$name\" \"$FAT_DIR/$name\" || return 1")
+                            && body.contains("codesign --force --sign \"$SIGN_ID\" \"$REMOTE_DIR/$name\""), true,
+                            "另一台机器编: 五个程序都要取回来、用这次的身份签得上")
+                expectEqual(shot.lowerBound < call.lowerBound && call.upperBound <= gate.lowerBound, true,
+                            "另一台机器编: 在拍完快照之后、排重活闸之前试,没编成才排闸在本机编")
+            } else {
+                expectEqual(true, false, "另一台机器编: 找不到 compile_remotely 或它的调用(改写法了?)")
+            }
             expectEqual(code.contains("if [ \"$PLAIN_INSTALL\" = 1 ] && [ \"$BUILD_LOCK\" = \"$HOME/Library/Caches/lyrimuse-build.sh.lock\" ]; then\nSNAPSHOT_ROOT=\"$HOME/Library/Caches/lyrimuse-build-snapshot\"\nSNAPSHOT_RSYNC=(-rlpgoD -c)\nelse\nSNAPSHOT_ROOT=\"$PWD/.build/source-snapshot\"\nSNAPSHOT_RSYNC=(-a)\nfi")
                         && codeLines.filter { $0.hasPrefix("rsync ") && $0.contains("$SNAPSHOT_ROOT") || $0.hasPrefix("rsync ") && $0.hasSuffix("\\") }
                             .allSatisfy { $0.hasPrefix("rsync \"${SNAPSHOT_RSYNC[@]}\" --delete") }, true,
