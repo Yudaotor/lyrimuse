@@ -175,12 +175,13 @@ Esto elimina automáticamente la cuarentena de Gatekeeper durante la instalació
    | --- | --- |
    | Apple Silicon (M1 y posteriores) | `Lyrimuse-*-macos.dmg` o `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` o `.zip` |
+   | Los dos, con una sola descarga (varios Mac) | `Lyrimuse-*-macos-universal.dmg` |
 
    Con el dmg, haz doble clic para montarlo y arrastra `Lyrimuse.app` al acceso directo `Applications` que hay al lado; con el zip, descomprímelo y arrastra `Lyrimuse.app` a `/Applications`. Los dos formatos instalan exactamente la misma app, y el zip trae un `.sha256` si quieres verificar la descarga (`shasum -c Lyrimuse-*.zip.sha256` desde la misma carpeta).
 
-   La única diferencia entre las dos descargas es la arquitectura: la que no lleva sufijo es solo para Apple Silicon, mientras que `-intel` incluye código para Intel y para Apple Silicon. `-intel` funciona en Apple Silicon, pero no hay motivo para usarla ahí: ocupa el doble, y macOS 27 y posteriores avisarán de que la app «necesita actualizarse» porque contiene código para Intel (Apple retirará Rosetta en macOS 28; a la app no le pasa nada).
+   Las dos primeras llevan solo el código de ese chip, así que elige la que corresponda a tu Mac. `-universal` lleva los dos. La mayoría no la necesita: sirve para instalar la misma copia en varios Mac con chips distintos. Ocupa más o menos el doble y, en Apple Silicon, macOS 27 y posteriores pueden avisar de que la app «necesita actualizarse» porque contiene código para Intel (Apple retirará Rosetta en macOS 28; a la app no le pasa nada).
 
-   **Las dos arquitecturas reciben actualizaciones automáticas desde la app.** El feed tiene dos entradas para la misma versión, una por arquitectura: a Apple Silicon se le sirve la compilación sin sufijo, a Intel la `-intel`, y Sparkle elige la de cada equipo por su cuenta. (Hasta la v1.4.0 solo se servía la de Apple Silicon; los usuarios de Intel tenían que volver aquí a mano).
+   **Las dos arquitecturas reciben actualizaciones automáticas desde la app.** El feed tiene dos entradas para la misma versión, una por arquitectura: a Apple Silicon se le sirve la compilación sin sufijo, a Intel la `-intel`, y Sparkle elige la de cada equipo por su cuenta. Si instalaste `-universal`, la siguiente actualización pasa ese Mac a la compilación de su chip. (Hasta la v1.4.0 solo se servía la de Apple Silicon; los usuarios de Intel tenían que volver aquí a mano).
 2. En el primer inicio, macOS se negará a abrirla con «No se puede abrir Lyrimuse porque Apple no puede comprobar si contiene software malicioso» o «es de un desarrollador no identificado». Resuélvelo una vez con la opción con la que te sientas más cómodo:
 
    - **Terminal (recomendado, siempre funciona):**
@@ -208,10 +209,10 @@ Después, `build.sh` compila de una vez la app y su motor de letras (el proceso 
 git clone https://github.com/Yudaotor/lyrimuse.git
 cd lyrimuse/lyrimuse
 ./build.sh              # this machine's architecture
-./build.sh --universal  # arm64 + x86_64 (the compatibility build shipped for Intel)
+./build.sh --universal  # arm64 + x86_64 (both architectures in one app)
 ```
 
-Al terminar, `build.sh` lista las arquitecturas de cada binario del paquete y señala todo lo que no coincida con el objetivo, tanto si falta una parte como si sobra alguna. No montes a mano los archivos de una versión: `./package.sh` compila cada arquitectura una vez y genera un zip, un sha256 y un dmg para cada una, y se niega a empaquetar si las arquitecturas no son las correctas.
+Al terminar, `build.sh` lista las arquitecturas de cada binario del paquete y señala todo lo que no coincida con el objetivo, tanto si falta una parte como si sobra alguna. No montes a mano los archivos de una versión: `./package.sh` compila cada arquitectura una vez y genera un zip, un sha256 y un dmg para cada una, además de un dmg con las dos, y se niega a empaquetar si las arquitecturas no son las correctas.
 
 La compatibilidad con QQ Music / NetEase Cloud Music / Kugou Music / Kuwo Music / Bodian Music / Soda Music / KKBOX / StreetVoice / Amazon Music / LX Music / Spotify / Kaset / Pear Desktop / ytm-rs / reAMP / VOX / Pine Player / foobar2000 / Cog / Swinsian / Plexamp / MyGo Music / IINA / Any Listen / VLC / WeRead / Apple Podcasts / detección automática necesita además [ungive/media-control](https://github.com/ungive/media-control). `build.sh` lo instala automáticamente con Homebrew si falta, así que tampoco es un paso que tengas que hacer tú.
 
@@ -276,7 +277,7 @@ Sí. La romanización se decide línea a línea, así que una canción que mezcl
 macOS 14 Sonoma o posterior (Sequoia, Tahoe y siguientes), en Apple Silicon o Intel. Traducir en tu Mac requiere macOS 15 Sequoia o posterior; en macOS 14 solo están disponibles los traductores online.
 
 ### ¿Es compatible con Mac con Intel?
-Sí, con una compilación universal aparte (consulta la opción B, arriba). Las actualizaciones automáticas también funcionan en Intel desde la v1.5.0, así que las nuevas versiones aparecen igual que en Apple Silicon.
+Sí, con su propio paquete (consulta la opción B, arriba). Las actualizaciones automáticas también funcionan en Intel desde la v1.5.0, así que las nuevas versiones aparecen igual que en Apple Silicon.
 
 ### ¿Puede mostrar la letra de YouTube Music o Spotify cuando suenan en un navegador?
 Sí. Vincula tu navegador una vez en Ajustes y YouTube Music o Spotify Web funcionan como cualquier otro reproductor. La letra sigue la propia barra de progreso de la página en lugar de hacer suposiciones, y una prueba de un clic te dice, antes de comprometerte, si tu navegador se puede controlar. En Firefox, Zen y otros navegadores basados en Firefox, instala antes la [extensión de Lyrimuse](https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/).

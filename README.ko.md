@@ -175,12 +175,13 @@ brew install --cask lyrimuse
    | --- | --- |
    | Apple Silicon(M1 이후) | `Lyrimuse-*-macos.dmg` 또는 `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` 또는 `.zip` |
+   | 둘 다(파일 하나로 여러 Mac에 설치) | `Lyrimuse-*-macos-universal.dmg` |
 
    dmg는 더블 클릭해 마운트한 다음 `Lyrimuse.app`을 옆의 `Applications` 바로가기로 드래그하고, zip은 압축을 풀고 `Lyrimuse.app`을 `/Applications`로 드래그합니다. 두 형식 모두 완전히 같은 앱이 설치되며, 다운로드 파일을 검증하고 싶다면 zip과 함께 제공되는 `.sha256`을 사용하십시오(같은 폴더에서 `shasum -c Lyrimuse-*.zip.sha256` 실행).
 
-   두 다운로드의 유일한 차이는 아키텍처입니다. 접미사가 없는 것은 Apple Silicon 전용이고, `-intel`에는 Intel과 Apple Silicon 코드가 모두 들어 있습니다. `-intel`도 Apple Silicon에서 실행되지만 그곳에서 쓸 이유는 없습니다. 크기가 두 배이고, macOS 27 이후에서는 Intel 코드가 들어 있다는 이유로 앱을 ‘업데이트해야 한다’고 경고하기 때문입니다(Apple은 macOS 28에서 Rosetta를 제거할 예정이며, 앱 자체에는 아무 문제가 없습니다).
+   위의 두 파일에는 해당 칩용 코드만 들어 있으므로 사용 중인 Mac에 맞는 것을 받으십시오. `-universal`에는 둘 다 들어 있습니다. 대부분은 필요 없으며, 칩이 서로 다른 여러 Mac에 같은 파일로 설치할 때를 위한 것입니다. 크기가 약 두 배이고, Apple Silicon의 macOS 27 이후에서는 Intel 코드가 들어 있다는 이유로 앱을 ‘업데이트해야 한다’고 경고할 수 있습니다(Apple은 macOS 28에서 Rosetta를 제거할 예정이며, 앱 자체에는 아무 문제가 없습니다).
 
-   **두 아키텍처 모두 앱 내 자동 업데이트를 받습니다.** 업데이트 피드에는 같은 버전에 대해 아키텍처별로 두 항목이 있습니다. Apple Silicon에는 접미사 없는 빌드가, Intel에는 `-intel` 빌드가 제공되며, Sparkle이 기기에 맞는 것을 알아서 고릅니다. (v1.4.0 이전에는 Apple Silicon에만 제공되어 Intel 사용자는 여기로 직접 와서 받아야 했습니다.)
+   **두 아키텍처 모두 앱 내 자동 업데이트를 받습니다.** 업데이트 피드에는 같은 버전에 대해 아키텍처별로 두 항목이 있습니다. Apple Silicon에는 접미사 없는 빌드가, Intel에는 `-intel` 빌드가 제공되며, Sparkle이 기기에 맞는 것을 알아서 고릅니다. `-universal`을 설치했다면 다음 업데이트 때 그 Mac의 칩에 맞는 빌드로 바뀝니다. (v1.4.0 이전에는 Apple Silicon에만 제공되어 Intel 사용자는 여기로 직접 와서 받아야 했습니다.)
 2. 처음 실행하면 macOS가 ‘Apple은 Lyrimuse에 악성 소프트웨어가 없는지 확인할 수 없기 때문에 열 수 없습니다’ 또는 ‘확인되지 않은 개발자가 배포했습니다’라며 열기를 거부합니다. 아래 중 편한 방법으로 한 번만 해제하십시오:
 
    - **터미널(권장, 항상 작동):**
@@ -208,10 +209,10 @@ brew install go          # any Go ≥ 1.21 — build.sh switches to 1.27.4 autom
 git clone https://github.com/Yudaotor/lyrimuse.git
 cd lyrimuse/lyrimuse
 ./build.sh              # this machine's architecture
-./build.sh --universal  # arm64 + x86_64 (the compatibility build shipped for Intel)
+./build.sh --universal  # arm64 + x86_64 (both architectures in one app)
 ```
 
-`build.sh`는 마지막에 번들 안의 모든 바이너리의 아키텍처를 나열하고, 슬라이스가 빠졌거나 남는 것이 있는 등 대상과 맞지 않는 것을 표시합니다. 릴리스 파일을 직접 조립하지 마십시오. `./package.sh`가 아키텍처마다 한 번씩 빌드해 각각 zip + sha256 + dmg를 만들며, 아키텍처가 맞지 않으면 패키징을 거부합니다.
+`build.sh`는 마지막에 번들 안의 모든 바이너리의 아키텍처를 나열하고, 슬라이스가 빠졌거나 남는 것이 있는 등 대상과 맞지 않는 것을 표시합니다. 릴리스 파일을 직접 조립하지 마십시오. `./package.sh`가 아키텍처마다 한 번씩 빌드해 각각 zip + sha256 + dmg를, 그리고 둘 다 담은 dmg를 만들며, 아키텍처가 맞지 않으면 패키징을 거부합니다.
 
 QQ Music / NetEase Cloud Music / Kugou Music / Kuwo Music / Bodian Music / Soda Music / KKBOX / StreetVoice / Amazon Music / LX Music / Spotify / Kaset / Pear Desktop / ytm-rs / reAMP / VOX / Pine Player / foobar2000 / Cog / Swinsian / Plexamp / MyGo Music / IINA / Any Listen / VLC / WeRead / Apple Podcasts / 자동 감지를 지원하려면 [ungive/media-control](https://github.com/ungive/media-control)도 필요합니다. 없으면 `build.sh`가 Homebrew로 자동 설치하므로, 이것 역시 직접 할 필요는 없습니다.
 
@@ -276,7 +277,7 @@ QQ Music / NetEase Cloud Music / Kugou Music / Kuwo Music / Bodian Music / Soda 
 Apple Silicon 또는 Intel에서 macOS 14 Sonoma 이상(Sequoia, Tahoe 및 이후 버전)을 지원합니다. Mac에서 번역하려면 macOS 15 Sequoia 이상이 필요하며, macOS 14에서는 온라인 번역기만 사용할 수 있습니다.
 
 ### Intel Mac을 지원합니까?
-예, 별도의 유니버설 빌드로 지원합니다(위의 방법 B 참고). v1.5.0부터 Intel에서도 자동 업데이트가 작동하므로 Apple Silicon과 똑같이 새 버전을 받을 수 있습니다.
+예, 전용 패키지로 지원합니다(위의 방법 B 참고). v1.5.0부터 Intel에서도 자동 업데이트가 작동하므로 Apple Silicon과 똑같이 새 버전을 받을 수 있습니다.
 
 ### 브라우저에서 재생하는 YouTube Music이나 Spotify의 가사도 표시할 수 있습니까?
 예. 설정에서 브라우저를 한 번 페어링하면 YouTube Music이나 Spotify 웹 플레이어도 다른 플레이어처럼 쓸 수 있습니다. 가사는 추측하지 않고 페이지 자체의 진행 막대를 따르며, 클릭 한 번으로 하는 테스트로 브라우저를 제어할 수 있는지 미리 확인할 수 있습니다. Firefox, Zen 등 Firefox 기반 브라우저에서는 먼저 [Lyrimuse 확장 프로그램](https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/)을 설치하십시오.

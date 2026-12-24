@@ -8,7 +8,9 @@
 # 沙箱,这里就过不去。lyrimuse/build.sh 装配完调一次、只警告;lyrimuse/package.sh 打包前对每个变体调一次、不过就不打包。
 # 见 15 章决策 134。
 #
-# 退出码:0 通过;1 没过(原因打在 stderr);3 包里的可执行文件不含本机架构,跑不了,没验。
+# 包里不含本机架构时(Apple 芯片机上的 Intel 包)经 Rosetta 照样跑。
+#
+# 退出码:0 通过;1 没过(原因打在 stderr);3 这台机器跑不了包里的架构(不含本机架构、又没有 Rosetta),没验。
 set -euo pipefail
 
 app="${1:?用法: check-plugin-host.sh <Lyrimuse.app>}"
@@ -20,11 +22,14 @@ for bin in "$engine" "$host"; do
     echo "!! ${bin#"$app"/} 不在包里或不可执行" >&2
     exit 1
   fi
-  if ! lipo -archs "$bin" 2>/dev/null | grep -qw "$(uname -m)"; then
-    echo "    ${bin#"$app"/} 不含本机架构($(uname -m)),plugin-host 握手没验" >&2
-    exit 3
-  fi
 done
+# 跑不了这种架构时 shell 报 126(Bad CPU type in executable);别的失败留给下面真跑那一次报。
+runnable=0
+"$engine" version >/dev/null 2>&1 || runnable=$?
+if [ "$runnable" = 126 ]; then
+  echo "    这台机器($(uname -m))跑不了包里的架构($(lipo -archs "$engine" 2>/dev/null)),plugin-host 握手没验" >&2
+  exit 3
+fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT

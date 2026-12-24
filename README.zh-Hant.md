@@ -172,12 +172,13 @@ brew install --cask lyrimuse
    | --- | --- |
    | Apple Silicon（M1 及以後） | `Lyrimuse-*-macos.dmg` 或 `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` 或 `.zip` |
+   | 兩種都有，想用同一份安裝 | `Lyrimuse-*-macos-universal.dmg` |
 
    dmg 按兩下掛載後把 `Lyrimuse.app` 拖移到旁邊的 `Applications` 上；zip 解壓後把 `Lyrimuse.app` 拖移進 `/Applications`。兩種格式裝出來完全是同一個 App，zip 還附帶一份 `.sha256`，想核對下載完整性就在同一目錄裡跑 `shasum -c Lyrimuse-*.zip.sha256`。
 
-   兩份的區別只在架構：不帶字尾的那份是純 Apple Silicon，`-intel` 那份同時含 Intel 和 Apple Silicon 兩套程式碼。`-intel` 也能在 Apple Silicon 上跑，但沒必要：體積大一倍，而且 macOS 27 及以後會因為它含 Intel 程式碼而提示「需要更新 App」（Apple 要在 macOS 28 移除 Rosetta；App 本身沒問題）。
+   前兩份各自只含對應晶片的程式碼，按自己的 Mac 選一份就行。`-universal` 兩種都有，一般不需要，適合給多台不同晶片的 Mac 統一安裝。它的體積大約是前兩份的兩倍，在 Apple Silicon 的 macOS 27 及以後還可能因為含 Intel 程式碼而提示「需要更新 App」（Apple 要在 macOS 28 移除 Rosetta；App 本身沒問題）。
 
-   **兩種架構都有 App 內自動更新。** 更新來源裡為同一個版本登記了兩條，各自對應一種架構：Apple Silicon 收到不帶字尾的那份，Intel 收到 `-intel` 那份，Sparkle 按機器自己挑，你不用管。（v1.4.0 及更早只服務 Apple Silicon，Intel 使用者當時得回這個頁面手動下載。）
+   **兩種架構都有 App 內自動更新。** 更新來源裡為同一個版本登記了兩條，各自對應一種架構：Apple Silicon 收到不帶字尾的那份，Intel 收到 `-intel` 那份，Sparkle 按機器自己挑，你不用管。裝了 `-universal` 的，下次自動更新會換成這台 Mac 對應晶片的那份。（v1.4.0 及更早只服務 Apple Silicon，Intel 使用者當時得回這個頁面手動下載。）
 2. 第一次打開時 macOS 會拒絕執行，提示「Lyrimuse 已損毀，無法打開」或「來自身分不明的開發者」。用下面任何一種方式解鎖一次即可：
 
    - **終端機指令（推薦，永遠有效）：**
@@ -205,10 +206,10 @@ brew install go          # 任何 ≥1.21 的 Go 都行——build.sh 會透過 
 git clone https://github.com/Yudaotor/lyrimuse.git
 cd lyrimuse/lyrimuse
 ./build.sh               # 建置目前這台機器的架構
-./build.sh --universal   # 建置 arm64 + x86_64 的 universal 包（給 Intel 用的那份相容包）
+./build.sh --universal   # 建置 arm64 + x86_64 兩種都有的包
 ```
 
-`build.sh` 最後會把包裡每個二進位檔的架構列出來，跟目標不符（缺一半、或多帶了一份）都會回報。發佈資產不要手工打，用 `./package.sh`，它自己會把兩種架構各建置一次、各出一套 zip + sha256 + dmg，架構不符直接拒絕打包。
+`build.sh` 最後會把包裡每個二進位檔的架構列出來，跟目標不符（缺一半、或多帶了一份）都會回報。發佈資產不要手工打，用 `./package.sh`，它自己會把兩種架構各建置一次、各出一套 zip + sha256 + dmg，再出一個兩種都有的 dmg，架構不符直接拒絕打包。
 
 QQ 音樂／網易雲音樂／酷狗音樂／酷我音樂／波點音樂／汽水音樂／KKBOX／街聲／Amazon Music／洛雪音樂／Spotify／Kaset／Pear Desktop／ytm-rs／reAMP／VOX／Pine Player／foobar2000／Cog／Swinsian／Plexamp／MyGo Music／IINA／Any Listen／VLC／微信讀書／Apple Podcasts／自動偵測這幾個播放來源支援額外需要 [ungive/media-control](https://github.com/ungive/media-control)。本機沒裝的話 `build.sh` 會自動用 Homebrew 裝一次，這一步也不需要你自己動手。
 
@@ -273,7 +274,7 @@ QQ 音樂／網易雲音樂／酷狗音樂／酷我音樂／波點音樂／汽�
 macOS 14 Sonoma 以上（Sequoia、Tahoe 以及更新的版本都可以），Apple Silicon 和 Intel 都支援。要在本機翻譯，需要 macOS 15 Sequoia 以上，更早的系統只能用線上翻譯。
 
 ### 支援 Intel Mac 嗎？
-支援，用單獨的 universal 包（見上面方案 B）。從 v1.5.0 起，Intel 版也能在 App 裡自動更新，有新版本時跟 Apple Silicon 一樣會提示你。
+支援，有單獨的安裝包（見上面方案 B）。從 v1.5.0 起，Intel 版也能在 App 裡自動更新，有新版本時跟 Apple Silicon 一樣會提示你。
 
 ### 瀏覽器裡播放的 YouTube Music / Spotify 網頁版能顯示歌詞嗎？
 可以。在設定裡把慣用的瀏覽器配對一次，YouTube Music 或 Spotify 網頁版就能像別的播放器一樣用。歌詞跟著網頁自己的進度列走，不是估出來的；配對之前還能一鍵自我檢測，先看看這個瀏覽器能不能被控制。Firefox、Zen 等採用 Firefox 核心的瀏覽器要先安裝 [Lyrimuse 擴充功能](https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/)。

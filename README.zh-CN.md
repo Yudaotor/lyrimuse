@@ -172,12 +172,13 @@ brew install --cask lyrimuse
    | --- | --- |
    | Apple Silicon（M1 及以后） | `Lyrimuse-*-macos.dmg` 或 `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` 或 `.zip` |
+   | 两种都有，想用同一份装 | `Lyrimuse-*-macos-universal.dmg` |
 
    dmg 双击挂载后把 `Lyrimuse.app` 拖到旁边的 `Applications` 上；zip 解压后把 `Lyrimuse.app` 拖进 `/Applications`。两种格式装出来完全是同一个 App，zip 还附带一份 `.sha256`，想核对下载完整性就在同一目录里跑 `shasum -c Lyrimuse-*.zip.sha256`。
 
-   两份的区别只在架构：不带后缀的那份是纯 Apple Silicon，`-intel` 那份同时含 Intel 和 Apple Silicon 两套代码。`-intel` 也能在 Apple Silicon 上跑，但没必要：体积大一倍，而且 macOS 27 及以后会因为它含 Intel 代码而提示「需要更新 App」（Apple 要在 macOS 28 移除 Rosetta；App 本身没问题）。
+   前两份各自只含对应芯片的代码，按自己的 Mac 选一份就行。`-universal` 两种都有，一般不需要，适合给多台不同芯片的 Mac 统一安装。它的体积大约是前两份的两倍，在 Apple Silicon 的 macOS 27 及以后还可能因为含 Intel 代码而提示「需要更新 App」（Apple 要在 macOS 28 移除 Rosetta；App 本身没问题）。
 
-   **两种架构都有 App 内自动更新。** 更新源里为同一个版本登记了两条，各自对应一种架构：Apple Silicon 收到不带后缀的那份，Intel 收到 `-intel` 那份，Sparkle 按机器自己挑，你不用管。（v1.4.0 及更早只服务 Apple Silicon，Intel 用户当时得回这个页面手动下。）
+   **两种架构都有 App 内自动更新。** 更新源里为同一个版本登记了两条，各自对应一种架构：Apple Silicon 收到不带后缀的那份，Intel 收到 `-intel` 那份，Sparkle 按机器自己挑，你不用管。装了 `-universal` 的，下次自动更新会换成这台 Mac 对应芯片的那份。（v1.4.0 及更早只服务 Apple Silicon，Intel 用户当时得回这个页面手动下。）
 
    **中国大陆下载加速：** GitHub 直连慢或超时的话，给下载地址加一个公共加速前缀即可，例如把 Releases 页复制出来的链接改成 `https://ghfast.top/https://github.com/Yudaotor/lyrimuse/releases/download/…`。镜像域名可能会失效，失效了就换一个可用的 gh-proxy 类前缀（用法相同，都是原链接前面加前缀），下载后照常用 `.sha256` 校验。
 2. 第一次打开时 macOS 会拒绝运行，提示"Lyrimuse 已损坏，无法打开"或"来自身份不明的开发者"。用下面任意一种方式解锁一次即可：
@@ -207,10 +208,10 @@ brew install go          # 任意 ≥1.21 的 Go 都行——build.sh 会通过 
 git clone https://github.com/Yudaotor/lyrimuse.git
 cd lyrimuse/lyrimuse
 ./build.sh               # 编当前这台机器的架构
-./build.sh --universal   # 编 arm64 + x86_64 的 universal 包(给 Intel 用的那份兼容包)
+./build.sh --universal   # 编 arm64 + x86_64 两种都有的包
 ```
 
-`build.sh` 最后会把包里每个二进制的架构列出来，跟目标不符（缺一半、或多带了一份）都会报出来。发布资产不要手工打，用 `./package.sh`，它自己会把两种架构各构建一次、各出一套 zip + sha256 + dmg，架构不符直接拒绝打包。
+`build.sh` 最后会把包里每个二进制的架构列出来，跟目标不符（缺一半、或多带了一份）都会报出来。发布资产不要手工打，用 `./package.sh`，它自己会把两种架构各构建一次、各出一套 zip + sha256 + dmg，再出一个两种都有的 dmg，架构不符直接拒绝打包。
 
 QQ 音乐/网易云音乐/酷狗音乐/酷我音乐/波点音乐/汽水音乐/KKBOX/街声/Amazon Music/洛雪音乐/Spotify/Kaset/Pear Desktop/ytm-rs/reAMP/VOX/Pine Player/foobar2000/Cog/Swinsian/Plexamp/MyGo Music/IINA/Any Listen/VLC/微信读书/Apple Podcasts/自动识别这几个播放源支持额外需要 [ungive/media-control](https://github.com/ungive/media-control)。本机没装的话 `build.sh` 会自动用 Homebrew 装一次，这一步也不需要你自己动手。
 
@@ -275,7 +276,7 @@ QQ 音乐/网易云音乐/酷狗音乐/酷我音乐/波点音乐/汽水音乐/KK
 macOS 14 Sonoma 及以上（Sequoia、Tahoe 以及更新的版本都行），Apple Silicon 和 Intel 都支持。要在本机翻译，需要 macOS 15 Sequoia 及以上，更早的系统只能用联网翻译。
 
 ### 支持 Intel Mac 吗？
-支持，用单独的 universal 包（见上面方案 B）。从 v1.5.0 起，Intel 版也能在 App 里自动更新，有新版本时跟 Apple Silicon 一样会提示你。
+支持，有单独的安装包（见上面方案 B）。从 v1.5.0 起，Intel 版也能在 App 里自动更新，有新版本时跟 Apple Silicon 一样会提示你。
 
 ### 浏览器里放的 YouTube Music / Spotify 网页版能出歌词吗？
 能。在设置里把常用的浏览器配对一次，YouTube Music 或 Spotify 网页版就能像别的播放器一样用。歌词跟着网页自己的进度条走，不是估出来的；配对之前还能一键自检，先看看这个浏览器能不能被控制。Firefox、Zen 等 Firefox 内核的浏览器要先装 [Lyrimuse 扩展](https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/)。

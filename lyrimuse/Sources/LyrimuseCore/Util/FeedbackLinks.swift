@@ -138,8 +138,8 @@ public enum FeedbackLinks {
         return url("mailto:" + feedbackEmail, [("subject", subject), ("body", "\n\n—\n" + footer)])
     }
 
-    /// 芯片架构的产品名(不本地化:Apple 自己的界面里这几个词也不翻)。universal 包在两种机器上跑的是各自原生那一半;
-    /// 在「显示简介」里勾了「使用 Rosetta 打开」时,Apple Silicon 上跑的是 Intel 那一半,这时写成「Apple Silicon, Rosetta」。
+    /// 芯片架构的产品名(不本地化:Apple 自己的界面里这几个词也不翻)。兼容包在两种机器上跑的是各自原生那一半;
+    /// Intel 包装到 Apple Silicon 上(或者兼容包勾了「使用 Rosetta 打开」)跑的是 Intel 代码,这时写成「Apple Silicon, Rosetta」。
     public static var architectureName: String {
         #if arch(arm64)
         let nativeArm64 = true

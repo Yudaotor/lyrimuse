@@ -1,35 +1,34 @@
 #!/usr/bin/env bash
-# 打发布资产。自己调 build.sh 构建两份 .app,输出到 lyrimuse/dist/:
+# 打发布资产。自己调 build.sh 编一次(两种架构各一遍),组装出三个安装包,输出到 lyrimuse/dist/:
 #
-#   Lyrimuse-v<版本>-macos.zip           arm64-only —— **主包**
+#   Lyrimuse-v<版本>-macos.zip            只含 arm64 —— **主包**,给 Apple 芯片
 #   Lyrimuse-v<版本>-macos.zip.sha256
-#   Lyrimuse-v<版本>-macos.tar.xz        同上,Sparkle 自动更新用
-#   Lyrimuse-v<版本>-macos.dmg           同上,给手动下载的人
-#   Lyrimuse-v<版本>-macos-intel.zip     universal(arm64 + x86_64)—— 只给 Intel 用户
-#   Lyrimuse-v<版本>-macos-intel.zip.sha256
-#   Lyrimuse-v<版本>-macos-intel.tar.xz
-#   Lyrimuse-v<版本>-macos-intel.dmg
-#   symbols-for-crash-reports-v<版本>-arm64.zip   两份包里三个 Swift 可执行文件的 dSYM,还原用户崩溃报告用
+#   Lyrimuse-v<版本>-macos.tar.xz         同上,Sparkle 自动更新用
+#   Lyrimuse-v<版本>-macos.dmg            同上,给手动下载的人
+#   Lyrimuse-v<版本>-macos-intel.*        只含 x86_64,给 Intel;同样四个文件
+#   Lyrimuse-v<版本>-macos-universal.dmg  两种架构都有,只给手动下载(一份装到不同芯片的多台 Mac 上)
+#   symbols-for-crash-reports-v<版本>-arm64.zip   三个 Swift 可执行文件的 dSYM,还原用户崩溃报告用,一种架构一份
 #   symbols-for-crash-reports-v<版本>-intel.zip   只传 R2 的 lyrimuse/symbols/,不挂 GitHub Release(release.yml)
 #
 # 用法:
 #   LYRIMUSE_VERSION=1.2.1 ./package.sh
 #
-# 为什么分成两份而不是只发一个 universal:包里一旦含 x86_64 代码,macOS 27 会弹"需要更新
-# App —— 此版本包含的一个组件无法在下个主要版本 macOS 28 中打开"(macOS 28 移除 Rosetta),
-# 这条告警会打在**多数用户**(Apple Silicon)脸上,而 App 本身没有任何问题。主包做成
-# arm64-only 就彻底没有这个触发条件,顺带下载体积小一半;Intel 用户走单独那份 -intel。
-# 详细来龙去脉见 build.sh 顶部注释。
+# 三个包来自同一批切片:build.sh 装配出两种架构都有的那份(就是兼容包),scripts/thin-app.sh 从它切出另外两份再重签。
+# 所以崩溃符号两份就够三个包用,也不用为每个包各编一遍。
 #
-# 为什么同一个包出三种格式:appcast.xml 的 <enclosure> 指向 tar.xz(Sparkle 下载并解开它完成
-# 自我升级;LZMA 比 zip 的 deflate 小三成多,见 15 章决策 34);Homebrew cask 从 zip 安装,它的
-# sha256 取 zip 的 .sha256 资产,所以 zip 照出、文件名不能动;dmg 给"去 Releases 页面手动下载"
-# 的人,观感更像正经的 macOS 分发方式。
+# 为什么不只发一个兼容包:包里一旦含 x86_64 代码,macOS 27 会弹"需要更新 App —— 此版本包含的一个组件无法在下个主要版本
+# macOS 28 中打开"(macOS 28 移除 Rosetta),这条告警会打在**多数用户**(Apple 芯片)脸上,而 App 本身没有任何问题;
+# 体积也大一倍。Intel 包不带 arm64,Intel 用户同样不用多下一半用不上的代码。见 15 章决策 190。
+#
+# 为什么同一个包出三种格式:appcast.xml 的 <enclosure> 指向 tar.xz(Sparkle 下载并解开它完成自我升级;LZMA 比 zip 的
+# deflate 小三成多,见 15 章决策 34);Homebrew cask 从 zip 安装,它的 sha256 取 zip 的 .sha256 资产,所以 zip 照出、
+# 文件名不能动;dmg 给"去 Releases 页面手动下载"的人。兼容包没有自动更新和 Homebrew 这两路(装了它的人更新时由
+# Sparkle 按芯片换成上面两个包之一),所以只出 dmg。
 #
 # appcast(两个 item,主包那条带 <sparkle:hardwareRequirements>arm64</...> 子元素)由 release.yml 生成,
 # 形状由 .github/scripts/check_appcast.py 校验,见 docs/releasing.md「流水线的硬约束」。
 #
-# 不塞进 build.sh:build.sh 每次本地迭代都跑、职责是装了就重启;这里要构建两份、压缩、跑 hdiutil,
+# 不塞进 build.sh:build.sh 每次本地迭代都跑、职责是装了就重启;这里要组装三份、压缩、跑 hdiutil,
 # 只在发布时需要。
 #
 # 这个脚本**不做** EdDSA 签名 / 上传:Sparkle 私钥和 GitHub 凭据都不该被打包脚本碰,那两步在 release.yml。
@@ -39,33 +38,34 @@ cd "$(dirname "$0")" # lyrimuse/
 ROOT="$PWD"
 DIST="dist"
 STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
+# 自带的 bash 3.2 因变量没定义退出时,EXIT trap 里最后一条命令的结果会盖掉退出码、变成 0,发版流水线会当打包成功:
+# 没走到最后一行一律按失败退出。
+FINISHED=0
+trap 'rm -rf "$STAGE"; if [ "$FINISHED" != 1 ]; then exit 1; fi' EXIT
 
 # DMG 美化用得到的两样东西。PYTHON_BIN 可以从外面覆盖 —— dmgbuild 常见的装法是装进
 # 某个虚拟环境,而不是系统 Python。
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 DMG_BACKGROUND="$STAGE/dmg-background.tiff"
 
-# 每个变体:名字后缀 | build.sh 参数 | 期望架构集
-# 主包放前面 —— 它是绝大多数人要下的那个,日志里先出现更顺眼。
+# 每个包:名字后缀 | 架构集 | 出哪些格式 | dmg 卷名
+# 主包放前面 —— 它是绝大多数人要下的那个,日志里先出现更顺眼;兼容包放最后。
 VARIANTS=(
-  "|--dest|arm64"
-  "-intel|--universal --dest|arm64 x86_64"
+  "|arm64|zip tar.xz dmg|Lyrimuse"
+  "-intel|x86_64|zip tar.xz dmg|Lyrimuse (Intel)"
+  "-universal|arm64 x86_64|dmg|Lyrimuse (Universal)"
 )
-# LYRIMUSE_PACKAGE_VARIANTS=arm 只打主包(arm64),给另一台 Apple Silicon 测试用;发版不设,两份都打。
+# LYRIMUSE_PACKAGE_VARIANTS=arm 只编、只打主包(arm64),给另一台 Apple Silicon 测试用;发版不设,三个都打。
 case "${LYRIMUSE_PACKAGE_VARIANTS:-}" in
   "") ;;
   arm) VARIANTS=("${VARIANTS[0]}") ;;
   *) echo "LYRIMUSE_PACKAGE_VARIANTS 只认 arm,收到: $LYRIMUSE_PACKAGE_VARIANTS" >&2; exit 1 ;;
 esac
-# -intel 的 tar.xz 用 xz 命令行压(系统不带,Homebrew 的 xz;release.yml 缺了会先装)。先查,别等构建完才发现。
-XZ_BIN=""
-if [ "${#VARIANTS[@]}" -gt 1 ]; then
-  XZ_BIN="$(command -v xz || true)"
-  if [ -z "$XZ_BIN" ] || ! "$XZ_BIN" --version >/dev/null 2>&1; then
-    echo "!! 找不到 xz(-intel 的 tar.xz 要用):brew install xz" >&2
-    exit 1
-  fi
+# tar.xz 用 xz 命令行压(系统不带,Homebrew 的 xz;release.yml 缺了会先装)。先查,别等构建完才发现。
+XZ_BIN="$(command -v xz || true)"
+if [ -z "$XZ_BIN" ] || ! "$XZ_BIN" --version >/dev/null 2>&1; then
+  echo "!! 找不到 xz(tar.xz 要用):brew install xz" >&2
+  exit 1
 fi
 
 # 发布包里必须有的组件,路径相对 Lyrimuse.app/Contents/。下面的架构闸和签名校验只看包里**已有**的文件,
@@ -116,31 +116,64 @@ missing_contents() {
 }
 
 # media-control 照 CI 取钉住的 arm64_sonoma bottle(minos 14.0),不用本机 brew 那份:brew 按本机系统挑 bottle,macOS 26 起是
-# arm64_tahoe(minos 26.0),旧系统上 QQ 音乐那一路起不来。-intel 变体的 x86_64 半边由 build.sh 用同一个脚本取 sonoma。
+# arm64_tahoe(minos 26.0),旧系统上 QQ 音乐那一路起不来。x86_64 那半边由 build.sh 用同一个脚本取 sonoma。
 # 外面已经设了 LYRIMUSE_MEDIA_CONTROL_PREFIX(release.yml)就用它,下面的发版闸照样查 minos。见 15 章决策 111。
 if [ -z "${LYRIMUSE_MEDIA_CONTROL_PREFIX:-}" ]; then
   LYRIMUSE_MEDIA_CONTROL_PREFIX="$(./scripts/fetch-media-control.sh arm64_sonoma "$STAGE/media-control")"
   export LYRIMUSE_MEDIA_CONTROL_PREFIX
 fi
 
-echo "==> building variants"
+# arch_problems <app> <期望架构集>:一行一个打印架构不对的 Mach-O,全对时什么都不打印。两个方向都查:缺一种、多一种都算。
+# 清单按文件头认 Mach-O(scripts/macho-files.py,跟 lipo 认得的同一批),不看执行位。
+arch_problems() {
+  local app="$1" want="$2" machos f archs a
+  machos="$(/usr/bin/python3 scripts/macho-files.py "$app")"
+  if [ -z "$machos" ]; then echo "一个 Mach-O 都没找到"; return 0; fi
+  while IFS= read -r f; do
+    archs="$(lipo -archs "$f" 2>/dev/null || true)"
+    if [ -z "$archs" ]; then echo "${f#"$app"/}(读不出架构)"; continue; fi
+    for a in $want; do
+      case " $archs " in *" $a "*) ;; *) echo "${f#"$app"/}(缺 $a)" ;; esac
+    done
+    for a in $archs; do
+      case " $want " in *" $a "*) ;; *) echo "${f#"$app"/}(多余 $a)" ;; esac
+    done
+  done <<< "$machos"
+}
+
+# app_of <后缀>:这个包的 .app 在暂存目录里的位置。
+app_of() { echo "$STAGE/${1:-primary}/Lyrimuse.app"; }
+
+# 只编一次。三个都打时编两种架构都有的那份,它就是兼容包;另外两份从它切。
+echo "==> building"
+if [ "${#VARIANTS[@]}" -gt 1 ]; then
+  built="$(app_of -universal)"
+  build_args=(--universal --dest "$built")
+  DSYM_BUILT="$ROOT/.build/dsym/dest/arm64-x86_64"
+else
+  built="$(app_of "")"
+  build_args=(--dest "$built")
+  DSYM_BUILT="$ROOT/.build/dsym/dest/arm64"
+fi
+./build.sh "${build_args[@]}" > "$STAGE/build.log" 2>&1 || {
+  echo "!! build.sh 失败,日志尾部:" >&2; tail -20 "$STAGE/build.log" >&2; exit 1
+}
+
+echo "==> checking variants"
 VERSION=""
 for v in "${VARIANTS[@]}"; do
-  suffix="${v%%|*}"; rest="${v#*|}"; flags="${rest%%|*}"; want="${rest##*|}"
+  IFS='|' read -r suffix want _formats _volname <<< "$v"
   label="${suffix:-(主包)}"
   echo "--> $label [$want]"
-  app="$STAGE/${suffix:-primary}/Lyrimuse.app"
-  # shellcheck disable=SC2086 # flags 需要按空格拆成多个参数
-  ./build.sh $flags "$app" > "$STAGE/build${suffix}.log" 2>&1 || {
-    echo "!! build.sh 失败,日志尾部:" >&2; tail -20 "$STAGE/build${suffix}.log" >&2; exit 1
-  }
+  app="$(app_of "$suffix")"
+  if [ ! -d "$app" ]; then ./scripts/thin-app.sh "$built" "$want" "$app"; fi
   # 版本号从**构建产物自己的 Info.plist** 里读,不从参数拿 —— 打的就是这个包,它自称什么
   # 版本就是什么版本。顺带能抓住"忘了设 LYRIMUSE_VERSION":那样会照实打出 v1.0.0,一眼看得
   # 出不对,而不是发一个标错版本的包。
   ver="$(/usr/bin/plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")"
   [ -n "$ver" ] || { echo "!! 读不出 CFBundleShortVersionString" >&2; exit 1; }
   if [ -z "$VERSION" ]; then VERSION="$ver"; elif [ "$VERSION" != "$ver" ]; then
-    echo "!! 两个变体版本号不一致($VERSION vs $ver)" >&2; exit 1
+    echo "!! 几个包的版本号不一致($VERSION vs $ver)" >&2; exit 1
   fi
 
   # 发布闸门:必备组件一件不少(清单见 REQUIRED_EXECUTABLES / REQUIRED_CONTENTS)。排在架构闸前面:缺了整件,
@@ -153,24 +186,12 @@ for v in "${VARIANTS[@]}"; do
   fi
 
   # 发布闸门:架构不符是**硬失败**,不像 build.sh 那样只打警告 —— 发布不可撤回,唯一可靠的拦法
-  # 是"打包这步过不去"。两个方向都查:主包多带一份 x86_64 就会触发那条 macOS 告警,Intel 包少一半就
-  # 等于没做。清单按文件头认 Mach-O(scripts/macho-files.py,跟 lipo 认得的同一批),不看执行位。
-  bad=""
-  machos="$(/usr/bin/python3 scripts/macho-files.py "$app")"
-  while IFS= read -r f; do
-    [ -n "$f" ] || continue
-    archs="$(lipo -archs "$f" 2>/dev/null || true)"
-    [ -z "$archs" ] && continue
-    for a in $want; do
-      case " $archs " in *" $a "*) ;; *) bad="$bad ${f#$app/}(缺$a)" ;; esac
-    done
-    for a in $archs; do
-      case " $want " in *" $a "*) ;; *) bad="$bad ${f#$app/}(多余$a)" ;; esac
-    done
-  done <<< "$machos"
+  # 是"打包这步过不去"。两个方向都查:主包多带一份 x86_64 就会触发那条 macOS 告警;Intel 包混进 arm64 是白占体积,
+  # 混成只有 arm64 就打不开;兼容包少一半,在另一种芯片上要么打不开、要么少功能。
+  bad="$(arch_problems "$app" "$want")"
   if [ -n "$bad" ]; then
     echo "!! $label 架构与期望[$want]不符,拒绝打包:" >&2
-    for f in $bad; do echo "     $f" >&2; done
+    sed 's/^/     /' <<< "$bad" >&2
     exit 1
   fi
   # 发布闸门:主执行文件 LC_BUILD_VERSION 里的 sdk 必须 >= 26。macOS 26 起系统按这个字段
@@ -195,9 +216,16 @@ for v in "${VARIANTS[@]}"; do
   # 发布闸门:主程序弱导入的系统符号只许白名单里那几个,自己编的 Mach-O 和随包 media-control 的 minos 不高于
   # LSMinimumSystemVersion(脚本头注写了为什么)。
   ../scripts/check-release-binaries.sh "$app"
-  # 发布闸门:包里的引擎拉得起包里的 plugin-host,握手、沙箱复核、加载脚本都过(两个变体都含本机架构,所以都真跑)。
-  # build.sh 那一遍只警告;签名方式让它套不上沙箱时只有这里拦得住。
-  ./scripts/check-plugin-host.sh "$app"
+  # 发布闸门:包里的引擎拉得起包里的 plugin-host,握手、沙箱复核、加载脚本都过。build.sh 那一遍只警告;签名方式让它
+  # 套不上沙箱时只有这里拦得住。三个包都真跑,Intel 包经 Rosetta 跑;机器上没装 Rosetta 时(退出码 3)打 tag 照样拦,
+  # 本机打包只警告。
+  plugin_host_check=0
+  ./scripts/check-plugin-host.sh "$app" || plugin_host_check=$?
+  if [ "$plugin_host_check" = 3 ] && [ "${LYRIMUSE_REQUIRE_STABLE_SIGNATURE:-}" != 1 ]; then
+    echo "    ⚠ $label 在这台机器上跑不起来(没装 Rosetta?),plugin-host 没验" >&2
+  elif [ "$plugin_host_check" != 0 ]; then
+    exit 1
+  fi
   # 签名也验一遍 —— 签名一坏,用户那边表现成"打开就闪退",发出去才发现代价太大。
   codesign -v --deep --strict "$app"
   # 发布闸门:签名要求必须是「identifier + 证书根」,不能是 cdhash。ad-hoc 签名的要求是一条 cdhash,
@@ -229,16 +257,18 @@ human_size() {
   /usr/bin/python3 -c "import sys;n=int(sys.argv[1]);print(f'{n/1048576:.2f} MB' if n>=1048576 else (f'{n/1024:.1f} KB' if n>=1024 else f'{n} B'))" "$(stat -f %z "$1")"
 }
 
-# verify_archive <label> <归档> <期望架构集>:把刚打好的归档解到临时目录,对解出来的那份重新验一遍签名、主执行文件
+# verify_archive <label> <归档> <期望架构集>:把刚打好的归档解到临时目录,对解出来的那份重新验一遍签名、每个 Mach-O 的
 # 架构和旧名 collector 符号链接。上面的闸验的是打包前的 .app,归档这一步把符号链接拆成实体或丢了文件时,解出来的
 # 包签名封不上、Sparkle 装上就打不开 —— 这一步之后再没有别的闸。按扩展名选解包方式:.tar.xz 跟 Sparkle 一样把数据
-# 从标准输入灌进 /usr/bin/tar -zxC,.zip 用 ditto(Homebrew cask 装的是它)。
+# 从标准输入灌进 /usr/bin/tar -zxC,.zip 用 ditto(Homebrew cask 装的是它),.dmg 只读挂载后拷出来(跟用户拖进
+# 应用程序一样)。
 verify_archive() {
-  local label="$1" archive="$2" want="$3" out a archs
+  local label="$1" archive="$2" want="$3" out bad
   out="$(mktemp -d "$STAGE/verify.XXXXXX")"
   case "$archive" in
     *.tar.xz) /usr/bin/tar -zxC "$out" < "$archive" ;;
     *.zip) ditto -x -k "$archive" "$out" ;;
+    *.dmg) copy_from_dmg "$archive" "$out" || return 1 ;;
     *) echo "!! verify_archive 不认识的归档格式:$archive" >&2; return 1 ;;
   esac
   if [ ! -d "$out/Lyrimuse.app" ]; then
@@ -247,68 +277,143 @@ verify_archive() {
   if ! codesign -v --deep --strict "$out/Lyrimuse.app"; then
     echo "!! $label $(basename "$archive") 解开后签名校验不过" >&2; return 1
   fi
-  archs="$(lipo -archs "$out/Lyrimuse.app/Contents/MacOS/lyrimuse" 2>/dev/null || true)"
-  for a in $want; do
-    case " $archs " in *" $a "*) ;; *) echo "!! $label $(basename "$archive") 解开后主执行文件缺 $a(拿到「${archs}」)" >&2; return 1 ;; esac
-  done
+  bad="$(arch_problems "$out/Lyrimuse.app" "$want")"
+  if [ -n "$bad" ]; then
+    echo "!! $label $(basename "$archive") 解开后架构与期望[$want]不符:" >&2
+    sed 's/^/     /' <<< "$bad" >&2
+    return 1
+  fi
   if [ ! -L "$out/Lyrimuse.app/Contents/Resources/collector" ]; then
     echo "!! $label $(basename "$archive") 解开后 Resources/collector 不是符号链接" >&2; return 1
   fi
   rm -rf "$out"
 }
 
-# pack_dsyms <label> <app> <期望架构集> <输出 zip>:build.sh --dest 剥符号前存下的 dSYM(.build/dsym/dest/<架构>/)打成
-# 一个 zip。用户发来的崩溃报告要靠同一次构建的 dSYM 还原,事后重编出来的 UUID 对不上;所以先核对 dSYM 跟包里那三个
-# 可执行文件逐个架构 UUID 一致,对不上就不出包。见 15 章决策 33、42。
+# copy_from_dmg <dmg> <目录>:挂到临时目录(不在 Finder 里露面)、拷出 Lyrimuse.app、卸载。刚打好的镜像偶尔被 Spotlight
+# 占着,挂载和卸载都多试几次。
+copy_from_dmg() {
+  local dmg="$1" out="$2" mount attached="" try
+  mount="$(mktemp -d "$STAGE/mount.XXXXXX")"
+  for try in 1 2 3 4 5; do
+    if hdiutil attach "$dmg" -readonly -nobrowse -noautoopen -mountpoint "$mount" -quiet; then attached=1; break; fi
+    sleep "$((try * 2))"
+  done
+  if [ -z "$attached" ]; then echo "!! $(basename "$dmg") 挂载不上" >&2; return 1; fi
+  if [ -d "$mount/Lyrimuse.app" ]; then ditto "$mount/Lyrimuse.app" "$out/Lyrimuse.app"; fi
+  for try in 1 2 3 4 5; do
+    if hdiutil detach "$mount" -quiet; then rmdir "$mount"; return 0; fi
+    sleep "$((try * 2))"
+  done
+  hdiutil detach "$mount" -force -quiet
+}
+
+# pack_dsyms <架构> <输出 zip>:build.sh --dest 剥符号前存下的 dSYM(.build/dsym/dest/<架构集>/)里这一种架构的那一半打成
+# 一个 zip,里面是 <架构>/<可执行文件>.dSYM。用户发来的崩溃报告要靠同一次构建的 dSYM 还原,事后重编出来的 UUID 对不上;
+# 所以先核对它跟每个含这种架构的包里那三个可执行文件 UUID 一致,对不上就不出包。见 15 章决策 33、42。
 pack_dsyms() {
-  local label="$1" app="$2" want="$3" out="$4"
-  local dir="$ROOT/.build/dsym/dest/${want// /-}" rel bin_uuids dsym_uuids
+  local arch="$1" out="$2" dir rel name dwarf dsym_uuid bin_uuid v suffix want _rest app reloc
+  dir="$STAGE/dsym/$arch"
+  rm -rf "$dir"; mkdir -p "$dir"
   for rel in MacOS/lyrimuse Resources/lyrics-translate Resources/lyrics-romanize; do
-    bin_uuids="$(dwarfdump --uuid "$app/Contents/$rel" | awk '{print $2, $3}' | sort)"
-    dsym_uuids="$(dwarfdump --uuid "$dir/$(basename "$rel").dSYM" 2>/dev/null | awk '{print $2, $3}' | sort)"
-    if [ -z "$bin_uuids" ] || [ "$bin_uuids" != "$dsym_uuids" ]; then
-      echo "!! $label $(basename "$rel") 的 dSYM 跟包里的可执行文件 UUID 对不上(dSYM 目录 $dir)" >&2
-      return 1
+    name="$(basename "$rel")"
+    ditto "$DSYM_BUILT/$name.dSYM" "$dir/$name.dSYM"
+    dwarf="$dir/$name.dSYM/Contents/Resources/DWARF/$name"
+    if [ "$(lipo -archs "$dwarf")" != "$arch" ]; then
+      lipo -thin "$arch" "$dwarf" -output "$dwarf.thin"
+      mv "$dwarf.thin" "$dwarf"
     fi
+    # dsymutil 按架构存的重定位表,只留这一种(目录名 arm64 写作 aarch64)。
+    for reloc in "$dir/$name.dSYM/Contents/Resources/Relocations"/*; do
+      case "$arch/$(basename "$reloc")" in
+        arm64/aarch64|x86_64/x86_64|*/\*) ;;
+        *) rm -rf "$reloc" ;;
+      esac
+    done
+    dsym_uuid="$(dwarfdump --uuid "$dir/$name.dSYM" 2>/dev/null | awk '{print $2, $3}')"
+    for v in "${VARIANTS[@]}"; do
+      IFS='|' read -r suffix want _rest <<< "$v"
+      case " $want " in *" $arch "*) ;; *) continue ;; esac
+      app="$(app_of "$suffix")"
+      bin_uuid="$(dwarfdump --uuid --arch "$arch" "$app/Contents/$rel" | awk '{print $2, $3}')"
+      if [ -z "$bin_uuid" ] || [ "$bin_uuid" != "$dsym_uuid" ]; then
+        echo "!! ${suffix:-(主包)} 里 $name 的 $arch 跟 dSYM 的 UUID 对不上(包里「${bin_uuid}」,dSYM「${dsym_uuid}」,目录 $DSYM_BUILT)" >&2
+        return 1
+      fi
+    done
   done
   ditto -c -k --keepParent "$dir" "$out"
+  rm -rf "$dir"
+}
+
+# show_size <dist 里的文件名>
+show_size() { printf "    %-48s %s\n" "$1" "$(human_size "$DIST/$1")"; }
+
+# pack_update_archive <架构> <app> <输出 tar.xz>:Sparkle 用的更新包。--no-mac-metadata:不带扩展属性和 ._ 文件,代码签名
+# 不依赖它们;包内的符号链接(Sparkle.framework 的 Versions/Current、Resources/collector)按链接原样保留。
+# 不出 .sha256:Sparkle 验的是 EdDSA 签名,没有别的消费者。见 15 章决策 34。
+# 用 xz 命令行接管道:bsdtar 的 xz 选项设不了字典。一个包解开 110 MB 上下,超过 -9 的 64 MiB 窗口,主程序和罗马音助手里各链
+# 一份的 LyrimuseCore 就压不到一起;字典给到 256 MiB,包再长一倍也装得下,解包内存只按包的实际大小占(约 110 MB)。
+# x86_64 加 x86 BCJ 滤镜,arm64 用 lc=0,lp=2,pb=2(指令都是 4 字节对齐)。arm64 不用 ARM64 BCJ:要 liblzma 5.4,
+# macOS 14 / 15 的系统 tar 未必解得开。各组参数的实测见 15 章决策 190。
+pack_update_archive() {
+  local arch="$1" app="$2" out="$3" filters
+  case "$arch" in
+    arm64) filters=(--lzma2=preset=9e,dict=256MiB,lc=0,lp=2,pb=2) ;;
+    x86_64) filters=(--x86 --lzma2=preset=9e,dict=256MiB) ;;
+    *) echo "!! 更新包只有单架构的,收到:$arch" >&2; return 1 ;;
+  esac
+  /usr/bin/tar --no-mac-metadata -cf - -C "$(dirname "$app")" Lyrimuse.app | "$XZ_BIN" -T1 "${filters[@]}" > "$out"
+}
+
+HAVE_DMGBUILD=""
+if "$PYTHON_BIN" -c "import dmgbuild" >/dev/null 2>&1; then HAVE_DMGBUILD=1; fi
+
+# make_dmg <卷名> <放着 Lyrimuse.app 的目录> <输出 dmg>:一次做三个镜像,Spotlight 抢着读刚挂上的卷时 hdiutil 偶尔报「资源忙」,
+# 所以失败了重来,最多三次;每次的原因都打出来,三次都不行才让打包失败。
+make_dmg() {
+  local volname="$1" stage="$2" out="$3" try
+  for try in 1 2 3; do
+    rm -f "$out"
+    if [ -n "$HAVE_DMGBUILD" ]; then
+      if LYRIMUSE_DMG_APP="$stage/Lyrimuse.app" LYRIMUSE_DMG_VOLNAME="$volname" LYRIMUSE_DMG_BACKGROUND="$DMG_BACKGROUND" \
+        "$PYTHON_BIN" -m dmgbuild -s "$ROOT/scripts/dmg_settings.py" "$volname" "$out" > "$STAGE/dmg.log" 2>&1; then return 0; fi
+    elif hdiutil create -volname "$volname" -srcfolder "$stage" -fs HFS+ -format ULMO -ov "$out" > "$STAGE/dmg.log" 2>&1; then
+      return 0
+    fi
+    echo "!! 第 $try 次做 $(basename "$out") 没成:$(tail -3 "$STAGE/dmg.log" | tr '\n' ' ')" >&2
+    sleep "$((try * 10))"
+  done
+  return 1
 }
 
 echo "==> packaging"
 for v in "${VARIANTS[@]}"; do
-  suffix="${v%%|*}"
-  rest="${v#*|}"; want="${rest##*|}"
+  IFS='|' read -r suffix want formats volname <<< "$v"
   label="${suffix:-(主包)}"
-  app="$STAGE/${suffix:-primary}/Lyrimuse.app"
+  app="$(app_of "$suffix")"
   base="Lyrimuse-v$VERSION-macos$suffix"
-  if [ -n "$suffix" ]; then dsym_zip="symbols-for-crash-reports-v$VERSION-intel.zip"; else dsym_zip="symbols-for-crash-reports-v$VERSION-arm64.zip"; fi
 
-  # zip 用 ditto 而不是 zip(1) —— Sparkle 的文档和它自己的打包脚本都用 ditto,因为它保留
-  # 资源分叉、扩展属性和符号链接;zip(1) 会把 framework 里的符号链接拆成实体拷贝,进而破坏
-  # 代码签名(build.sh 里嵌 Sparkle 时踩的是同一个坑)。--keepParent 让解压出来是
-  # Lyrimuse.app 而不是散落的 Contents/。
-  ditto -c -k --sequesterRsrc --keepParent "$app" "$DIST/$base.zip"
-  # sha256 文件里只放基名不放绝对路径,跟已发布的那几个资产格式保持一致
-  # (`shasum -a 256 <basename>` 的原样输出),这样用户在同一目录里 `shasum -c` 能直接过。
-  (cd "$DIST" && shasum -a 256 "$base.zip" > "$base.zip.sha256")
+  case " $formats " in *" zip "*)
+    # zip 用 ditto 而不是 zip(1) —— Sparkle 的文档和它自己的打包脚本都用 ditto,因为它保留
+    # 资源分叉、扩展属性和符号链接;zip(1) 会把 framework 里的符号链接拆成实体拷贝,进而破坏
+    # 代码签名(build.sh 里嵌 Sparkle 时踩的是同一个坑)。--keepParent 让解压出来是
+    # Lyrimuse.app 而不是散落的 Contents/。
+    ditto -c -k --sequesterRsrc --keepParent "$app" "$DIST/$base.zip"
+    # sha256 文件里只放基名不放绝对路径,跟已发布的那几个资产格式保持一致
+    # (`shasum -a 256 <basename>` 的原样输出),这样用户在同一目录里 `shasum -c` 能直接过。
+    (cd "$DIST" && shasum -a 256 "$base.zip" > "$base.zip.sha256")
+    verify_archive "$label" "$DIST/$base.zip" "$want"
+    show_size "$base.zip"
+    show_size "$base.zip.sha256"
+    ;;
+  esac
 
-  # Sparkle 用的 tar.xz。用系统自带的 /usr/bin/tar(bsdtar,内置 liblzma):Sparkle 解包用的也是它,
-  # CI 的 macOS 机器上也不用另装 xz。--no-mac-metadata:不带扩展属性和 ._ 文件,代码签名不依赖它们;
-  # 包内的符号链接(Sparkle.framework 的 Versions/Current、Resources/collector)按链接原样保留。
-  # 不出 .sha256:Sparkle 验的是 EdDSA 签名,没有别的消费者。见 15 章决策 34。
-  # -intel 是 universal,解开约 120 MB:bsdtar 的 xz 选项设不了字典,用 xz 命令行接管道,256 MiB 字典让两半架构
-  # 压到一起、x86 BCJ 滤镜再省一截(48.8 → 43.0 MB);解包要约 180 MB 内存,x86 BCJ 是 liblzma 5.0 起就有的滤镜。
-  # 主包不换:arm64 包换大字典不见小,ARM64 BCJ 要 liblzma 5.4,macOS 14 / 15 的系统 tar 未必解得开。见 15 章决策 169。
-  if [ -n "$suffix" ]; then
-    /usr/bin/tar --no-mac-metadata -cf - -C "$(dirname "$app")" Lyrimuse.app \
-      | "$XZ_BIN" -T1 --x86 --lzma2=preset=9e,dict=256MiB > "$DIST/$base.tar.xz"
-  else
-    /usr/bin/tar --no-mac-metadata --options xz:compression-level=9 \
-      -cJf "$DIST/$base.tar.xz" -C "$(dirname "$app")" Lyrimuse.app
-  fi
-  verify_archive "$label" "$DIST/$base.zip" "$want"
-  verify_archive "$label" "$DIST/$base.tar.xz" "$want"
-  pack_dsyms "$label" "$app" "$want" "$DIST/$dsym_zip"
+  case " $formats " in *" tar.xz "*)
+    pack_update_archive "$want" "$app" "$DIST/$base.tar.xz"
+    verify_archive "$label" "$DIST/$base.tar.xz" "$want"
+    show_size "$base.tar.xz"
+    ;;
+  esac
 
   # dmg:优先用 dmgbuild 出"带背景图、图标摆好位置"的窗口,拿不到 dmgbuild 就退回
   # 纯 hdiutil。
@@ -330,36 +435,36 @@ for v in "${VARIANTS[@]}"; do
   # 不会改变用户那边任何行为 —— 下载下来照样带 com.apple.quarantine,拖进 /Applications 的
   # app 会继承这个标记,还是要做 README 里那一次 xattr。与其造成"这个 dmg 是签过的"的错觉,
   # 不如保持跟 zip 一致的诚实状态。
-  # 卷名区分开:两份镜像同名时,同时挂载会被系统加后缀成 "Lyrimuse 1",看不出哪份是哪份。
-  volname="Lyrimuse${suffix:+ (Intel)}"
+  # 卷名区分开(VARIANTS 最后一列):几份镜像同名时,同时挂载会被系统加后缀成 "Lyrimuse 1",看不出哪份是哪份。
   dmgstage="$STAGE/dmg$suffix"
   rm -rf "$dmgstage"; mkdir -p "$dmgstage"
   ditto "$app" "$dmgstage/Lyrimuse.app"
 
-  if "$PYTHON_BIN" -c "import dmgbuild" >/dev/null 2>&1; then
+  if [ -n "$HAVE_DMGBUILD" ]; then
     if [ ! -f "$DMG_BACKGROUND" ]; then
       # 背景图现生成(见那个脚本开头:图形用代码描述比塞一张二进制设计稿进仓库更好审阅)。
       swift "$ROOT/scripts/make_dmg_background.swift" "$DMG_BACKGROUND"
     fi
-    LYRIMUSE_DMG_APP="$dmgstage/Lyrimuse.app" \
-    LYRIMUSE_DMG_VOLNAME="$volname" \
-    LYRIMUSE_DMG_BACKGROUND="$DMG_BACKGROUND" \
-      "$PYTHON_BIN" -m dmgbuild -s "$ROOT/scripts/dmg_settings.py" \
-        "$volname" "$DIST/$base.dmg" >/dev/null
   else
     echo "    (没装 dmgbuild,退回纯 hdiutil:产物功能一样,只是没有背景图和图标摆位)"
     ln -s /Applications "$dmgstage/Applications"
-    hdiutil create -volname "$volname" -srcfolder "$dmgstage" \
-      -fs HFS+ -format ULMO -ov -quiet "$DIST/$base.dmg"
   fi
+  make_dmg "$volname" "$dmgstage" "$DIST/$base.dmg"
 
-  printf "    %-40s %s\n" "$base.zip" "$(human_size "$DIST/$base.zip")"
-  printf "    %-40s %s\n" "$base.zip.sha256" "$(human_size "$DIST/$base.zip.sha256")"
-  printf "    %-40s %s\n" "$base.tar.xz" "$(human_size "$DIST/$base.tar.xz")"
-  printf "    %-40s %s\n" "$base.dmg" "$(human_size "$DIST/$base.dmg")"
-  printf "    %-40s %s\n" "$dsym_zip" "$(human_size "$DIST/$dsym_zip")"
+  rm -rf "$dmgstage"
+  verify_archive "$label" "$DIST/$base.dmg" "$want"
+  show_size "$base.dmg"
+done
+
+# 崩溃符号一种架构一份,三个包共用(同一批切片,UUID 在 pack_dsyms 里逐个包核对)。
+for arch in arm64 x86_64; do
+  if [ "$arch" = arm64 ]; then name="symbols-for-crash-reports-v$VERSION-arm64.zip"; else name="symbols-for-crash-reports-v$VERSION-intel.zip"; fi
+  if [ "$arch" = x86_64 ] && [ "${#VARIANTS[@]}" -eq 1 ]; then continue; fi
+  pack_dsyms "$arch" "$DIST/$name"
+  show_size "$name"
 done
 
 echo
 echo "==> 资产已就绪。appcast、签名与发布由 release.yml 在打 tag 时完成;Homebrew cask 用 CI 发布的"
 echo "    .sha256 资产更新(本地包的哈希跟 CI 的不同)。完整步骤见 docs/releasing.md。"
+FINISHED=1

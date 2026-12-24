@@ -175,12 +175,13 @@ Bu, kurulumun bir parçası olarak tek seferlik Gatekeeper karantinasını otoma
    | --- | --- |
    | Apple Silicon (M1 ve sonrası) | `Lyrimuse-*-macos.dmg` veya `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` veya `.zip` |
+   | İkisi birden, tek indirmeyle (birden çok Mac) | `Lyrimuse-*-macos-universal.dmg` |
 
    dmg’de bağlamak için çift tıklayın ve `Lyrimuse.app` dosyasını yanındaki `Applications` kısayoluna sürükleyin; zip’te arşivi açın ve `Lyrimuse.app` dosyasını `/Applications` klasörüne sürükleyin. İki biçim de tamamen aynı uygulamayı kurar; indirmeyi doğrulamak isterseniz zip’in yanında bir `.sha256` dosyası gelir (aynı klasörde `shasum -c Lyrimuse-*.zip.sha256`).
 
-   İki indirme arasındaki tek fark mimaridir: soneki olmayan yalnızca Apple Silicon içindir, `-intel` ise hem Intel hem Apple Silicon kodu taşır. `-intel` Apple Silicon’da da çalışır ama orada kullanmak için bir neden yok: boyutu iki katıdır ve macOS 27 ve sonrası, Intel kodu içerdiği için uygulamanın “güncellenmesi gerektiği” uyarısını verir (Apple, Rosetta’yı macOS 28’de kaldırıyor; uygulamada aslında bir sorun yoktur).
+   İlk ikisi yalnızca o çipin kodunu taşır; Mac’inize uyanı alın. `-universal` ikisini de taşır. Çoğu kişinin buna ihtiyacı yok: aynı kopyayı farklı çipli birden çok Mac’e kurmak içindir. Boyutu yaklaşık iki katıdır ve Apple Silicon’da macOS 27 ve sonrası, Intel kodu içerdiği için uygulamanın “güncellenmesi gerektiği” uyarısını verebilir (Apple, Rosetta’yı macOS 28’de kaldırıyor; uygulamada aslında bir sorun yoktur).
 
-   **İki mimari de uygulama içi otomatik güncelleme alır.** Akış aynı sürüm için mimari başına bir tane olmak üzere iki kayıt listeler: Apple Silicon’a soneksiz derleme, Intel’e `-intel` olanı sunulur ve Sparkle her makine için kendiliğinden seçer. (v1.4.0 ve öncesi yalnızca Apple Silicon’a sunuluyordu; Intel kullanıcılarının elle buraya dönmesi gerekiyordu.)
+   **İki mimari de uygulama içi otomatik güncelleme alır.** Akış aynı sürüm için mimari başına bir tane olmak üzere iki kayıt listeler: Apple Silicon’a soneksiz derleme, Intel’e `-intel` olanı sunulur ve Sparkle her makine için kendiliğinden seçer. `-universal` kurduysanız sonraki güncelleme o Mac’i kendi çipinin derlemesine geçirir. (v1.4.0 ve öncesi yalnızca Apple Silicon’a sunuluyordu; Intel kullanıcılarının elle buraya dönmesi gerekiyordu.)
 2. İlk açılışta macOS, “Lyrimuse açılamıyor çünkü Apple kötü amaçlı yazılım içerip içermediğini denetleyemiyor” ya da “kimliği belirsiz bir geliştiriciden geliyor” diyerek açmayı reddeder. Bunu bir kez, aşağıdakilerden hangisi size daha rahat geliyorsa onunla aşın:
 
    - **Terminal (önerilir, her zaman çalışır):**
@@ -208,10 +209,10 @@ Sonra `build.sh` hem uygulamayı hem de şarkı sözü motorunu (`lyrimuse-engin
 git clone https://github.com/Yudaotor/lyrimuse.git
 cd lyrimuse/lyrimuse
 ./build.sh              # this machine's architecture
-./build.sh --universal  # arm64 + x86_64 (the compatibility build shipped for Intel)
+./build.sh --universal  # arm64 + x86_64 (both architectures in one app)
 ```
 
-`build.sh` sonunda paketteki her ikili dosyanın mimarilerini listeler ve hedefle uyuşmayan her şeyi, eksik bir dilim de olsa fazladan bir dilim de olsa işaretler. Sürüm dosyalarını elle hazırlamayın: `./package.sh` her mimariyi bir kez derler ve her biri için zip + sha256 + dmg üretir; mimariler yanlışsa paketlemeyi reddeder.
+`build.sh` sonunda paketteki her ikili dosyanın mimarilerini listeler ve hedefle uyuşmayan her şeyi, eksik bir dilim de olsa fazladan bir dilim de olsa işaretler. Sürüm dosyalarını elle hazırlamayın: `./package.sh` her mimariyi bir kez derler ve her biri için zip + sha256 + dmg, ayrıca ikisini birden içeren bir dmg üretir; mimariler yanlışsa paketlemeyi reddeder.
 
 QQ Music / NetEase Cloud Music / Kugou Music / Kuwo Music / Bodian Music / Soda Music / KKBOX / StreetVoice / Amazon Music / LX Music / Spotify / Kaset / Pear Desktop / ytm-rs / reAMP / VOX / Pine Player / foobar2000 / Cog / Swinsian / Plexamp / MyGo Music / IINA / Any Listen / VLC / WeRead / Apple Podcasts / otomatik algılama desteği ayrıca [ungive/media-control](https://github.com/ungive/media-control) gerektirir. Eksikse `build.sh` onu Homebrew ile otomatik kurar; yani bu da kendiniz yapmanız gereken bir adım değildir.
 
@@ -276,7 +277,7 @@ Evet. Telaffuz satır satır belirlenir; böylece dilleri karıştıran bir par�
 Apple Silicon ya da Intel’de macOS 14 Sonoma veya sonrası (Sequoia, Tahoe ve daha yenileri). Mac’inizde çeviri için macOS 15 Sequoia veya sonrası gerekir; macOS 14’te yalnızca çevrimiçi çevirmenler kullanılabilir.
 
 ### Intel Mac’leri destekliyor mu?
-Evet, ayrı bir universal derlemeyle (yukarıdaki Seçenek B’ye bakın). Otomatik güncellemeler v1.5.0’dan beri Intel’de de çalışır; yeni sürümler tıpkı Apple Silicon’daki gibi görünür.
+Evet, kendi paketiyle (yukarıdaki Seçenek B’ye bakın). Otomatik güncellemeler v1.5.0’dan beri Intel’de de çalışır; yeni sürümler tıpkı Apple Silicon’daki gibi görünür.
 
 ### Tarayıcıda çalan YouTube Music ya da Spotify için şarkı sözü gösterebilir mi?
 Evet. Ayarlar’da tarayıcınızı bir kez eşleyin; YouTube Music ya da Spotify Web diğer çalarlar gibi çalışır. Şarkı sözleri tahmin yürütmek yerine sayfanın kendi ilerleme çubuğunu izler; tek tıklık bir test de siz karar vermeden önce tarayıcınızın denetlenip denetlenemeyeceğini söyler. Firefox, Zen ve Firefox tabanlı diğer tarayıcılarda önce [Lyrimuse uzantısını](https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/) yükleyin.

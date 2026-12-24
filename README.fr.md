@@ -175,12 +175,13 @@ L’installation lève automatiquement la mise en quarantaine Gatekeeper, qui n�
    | --- | --- |
    | Apple Silicon (M1 et ultérieurs) | `Lyrimuse-*-macos.dmg` ou `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` ou `.zip` |
+   | Les deux, avec un seul fichier (plusieurs Mac) | `Lyrimuse-*-macos-universal.dmg` |
 
    Avec le dmg, double-cliquez pour le monter et faites glisser `Lyrimuse.app` sur le raccourci `Applications` juste à côté ; avec le zip, décompressez-le et faites glisser `Lyrimuse.app` dans `/Applications`. Les deux formats installent exactement la même app, et le zip est accompagné d’un `.sha256` si vous voulez vérifier le téléchargement (`shasum -c Lyrimuse-*.zip.sha256` depuis le même dossier).
 
-   La seule différence entre les deux téléchargements est l’architecture : celui sans suffixe est réservé à Apple Silicon, tandis que `-intel` contient à la fois le code Intel et Apple Silicon. `-intel` fonctionne bien sur Apple Silicon, mais il n’y a aucune raison de l’y utiliser : il est deux fois plus lourd, et macOS 27 et ultérieur avertiront que l’app « doit être mise à jour » parce qu’elle contient du code Intel (Apple supprime Rosetta dans macOS 28 ; l’app n’a en réalité aucun problème).
+   Les deux premiers ne contiennent que le code de la puce indiquée : prenez celui qui correspond à votre Mac. `-universal` contient les deux. La plupart des gens n’en ont pas besoin : il sert à installer la même copie sur plusieurs Mac aux puces différentes. Il est environ deux fois plus lourd et, sur Apple Silicon, macOS 27 et ultérieur peuvent avertir que l’app « doit être mise à jour » parce qu’elle contient du code Intel (Apple supprime Rosetta dans macOS 28 ; l’app n’a en réalité aucun problème).
 
-   **Les deux architectures bénéficient des mises à jour automatiques dans l’app.** Le flux liste deux entrées pour la même version, une par architecture : Apple Silicon reçoit la version sans suffixe, Intel reçoit la version `-intel`, et Sparkle choisit tout seul selon la machine. (Jusqu’à la v1.4.0 incluse, seul Apple Silicon était servi ; les utilisateurs Intel devaient revenir ici à la main.)
+   **Les deux architectures bénéficient des mises à jour automatiques dans l’app.** Le flux liste deux entrées pour la même version, une par architecture : Apple Silicon reçoit la version sans suffixe, Intel reçoit la version `-intel`, et Sparkle choisit tout seul selon la machine. Si vous avez installé `-universal`, la mise à jour suivante fait passer ce Mac à la version de sa puce. (Jusqu’à la v1.4.0 incluse, seul Apple Silicon était servi ; les utilisateurs Intel devaient revenir ici à la main.)
 2. Au premier lancement, macOS refusera de l’ouvrir, avec « Impossible d’ouvrir “Lyrimuse”, car Apple ne peut pas vérifier qu’il ne contient pas de logiciel malveillant » ou « provient d’un développeur non identifié ». Levez ce blocage une fois, avec la méthode qui vous convient le mieux :
 
    - **Terminal (recommandé, fonctionne toujours) :**
@@ -208,10 +209,10 @@ Ensuite, `build.sh` compile d’un coup l’app et son moteur de paroles (le pro
 git clone https://github.com/Yudaotor/lyrimuse.git
 cd lyrimuse/lyrimuse
 ./build.sh              # this machine's architecture
-./build.sh --universal  # arm64 + x86_64 (the compatibility build shipped for Intel)
+./build.sh --universal  # arm64 + x86_64 (both architectures in one app)
 ```
 
-`build.sh` se termine en listant les architectures de chaque binaire du bundle et signale tout ce qui ne correspond pas à la cible, qu’il manque une tranche ou qu’il y en ait une de trop. N’assemblez pas les fichiers de version à la main : `./package.sh` compile chaque architecture une fois et produit un zip + sha256 + dmg pour chacune, et refuse d’empaqueter si les architectures sont incorrectes.
+`build.sh` se termine en listant les architectures de chaque binaire du bundle et signale tout ce qui ne correspond pas à la cible, qu’il manque une tranche ou qu’il y en ait une de trop. N’assemblez pas les fichiers de version à la main : `./package.sh` compile chaque architecture une fois et produit un zip + sha256 + dmg pour chacune, plus un dmg avec les deux, et refuse d’empaqueter si les architectures sont incorrectes.
 
 La prise en charge de QQ Music / NetEase Cloud Music / Kugou Music / Kuwo Music / Bodian Music / Soda Music / KKBOX / StreetVoice / Amazon Music / LX Music / Spotify / Kaset / Pear Desktop / ytm-rs / reAMP / VOX / Pine Player / foobar2000 / Cog / Swinsian / Plexamp / MyGo Music / IINA / Any Listen / VLC / WeRead / Apple Podcasts / de la détection automatique nécessite en plus [ungive/media-control](https://github.com/ungive/media-control). `build.sh` l’installe automatiquement via Homebrew s’il manque : ce n’est pas non plus une étape à faire vous-même.
 
@@ -276,7 +277,7 @@ Oui. La romanisation se décide ligne par ligne : un morceau qui mélange les l
 macOS 14 Sonoma ou ultérieur (Sequoia, Tahoe et plus récents), sur Apple Silicon ou Intel. La traduction sur votre Mac nécessite macOS 15 Sequoia ou ultérieur ; sous macOS 14, seuls les traducteurs en ligne sont disponibles.
 
 ### Prend-elle en charge les Mac Intel ?
-Oui, avec une version universelle séparée (voir l’option B ci-dessus). Les mises à jour automatiques fonctionnent aussi sur Intel depuis la v1.5.0 : les nouvelles versions apparaissent comme sur Apple Silicon.
+Oui, avec un paquet dédié (voir l’option B ci-dessus). Les mises à jour automatiques fonctionnent aussi sur Intel depuis la v1.5.0 : les nouvelles versions apparaissent comme sur Apple Silicon.
 
 ### Peut-elle afficher les paroles de YouTube Music ou de Spotify écoutés dans un navigateur ?
 Oui. Jumelez votre navigateur une fois dans les réglages et YouTube Music ou Spotify Web fonctionne comme n’importe quel autre lecteur. Les paroles suivent la barre de progression de la page au lieu de deviner, et un test en un clic vous dit, avant de vous engager, si votre navigateur peut être piloté. Dans Firefox, Zen et les autres navigateurs basés sur Firefox, installez d’abord l’[extension Lyrimuse](https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/).

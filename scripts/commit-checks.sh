@@ -109,6 +109,12 @@ step "补丁版发布说明合并脚本自测"
 step "R2 镜像脚本自测"
 /usr/bin/python3 -B .github/scripts/test_mirror_to_r2.py
 
+# 校验的树早于这个脚本时跳过。
+if [ -f .github/scripts/test_check_appcast.py ]; then
+  step "appcast 自检脚本自测"
+  /usr/bin/python3 -B .github/scripts/test_check_appcast.py
+fi
+
 step "发布版写过的偏好键删掉后登记成死键"
 /usr/bin/python3 -B scripts/check-retired-defaults.py --repo "${PRIVATE_COMMIT_REPO:-.}"
 

@@ -1558,8 +1558,8 @@ func runOpsDiagnosticsTests() {
             expectEqual(sourceHas(pkg, "./scripts/check-plugin-host.sh \"$app\""), true,
                         "发布包必备组件: 每个变体都真跑一次包里的 plugin-host(握手、沙箱复核、加载脚本),不过就不打包")
             let gate = pkg.range(of: "missing=\"$(missing_contents \"$app\")\"")
-            let archGate = pkg.range(of: "done < <(find \"$app\" -type f)")
-            expectEqual(gate != nil, true, "发布包必备组件: 每个变体都过这道闸")
+            let archGate = pkg.range(of: "bad=\"$(arch_problems \"$app\" \"$want\")\"")
+            expectEqual(gate != nil && archGate != nil, true, "发布包必备组件: 每个变体都过这道闸和架构闸")
             if let gate, let archGate {
                 expectEqual(gate.lowerBound < archGate.lowerBound, true,
                             "发布包必备组件: 排在架构闸前面(缺整件时架构闸不会响)")

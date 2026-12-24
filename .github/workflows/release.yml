@@ -1,9 +1,9 @@
 name: Release
 
-# Real tag push (v*) -> validate the tag, run the full CI checks, build, sign, package, then
-# publish a GitHub Release (draft first, asset check, then public).
-# Manual dispatch (Actions tab, no tag needed) -> the same checks and build, uploaded as a
-# workflow artifact only. Every publishing step is gated on the ref being a tag, not on which
+# Real tag push (v*) -> validate the tag, run the full CI checks, build, sign, package, launch the
+# app on real Intel machines, then publish a GitHub Release (draft first, asset check, then public).
+# Manual dispatch (Actions tab, no tag needed) -> the same checks, build and Intel launch, uploaded as
+# a workflow artifact only. Every publishing step is gated on the ref being a tag, not on which
 # event triggered the run, so workflow_dispatch is a safe dry run against any branch.
 # Why each gate exists: docs/releasing.md, "流水线的硬约束".
 on:
@@ -62,11 +62,23 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   build:
-    name: Build, sign, package, publish
+    name: Build, sign, package
     needs: [tag, checks]
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      bundle_version: ${{ steps.version.outputs.bundle_version }}
+      build_version: ${{ steps.version.outputs.build_version }}
+      is_prerelease: ${{ steps.version.outputs.is_prerelease }}
+      asset_base: ${{ steps.version.outputs.asset_base }}
+      symbols_base: ${{ steps.version.outputs.symbols_base }}
+      # The name carries run_attempt: the launch and publish jobs must get the files of the build they follow,
+      # also when only those jobs are rerun.
+      dist_artifact: ${{ steps.version.outputs.asset_base }}-attempt${{ github.run_attempt }}
+      sparkle_artifact: ${{ steps.version.outputs.asset_base }}-sparkle-tools-attempt${{ github.run_attempt }}
     # Pinned image, bumped deliberately: the app needs the macOS 26 SDK to compile (Liquid Glass
-    # symbols, all behind #available at runtime), and the label resolves to Apple Silicon, which
-    # the arm64 primary requires -- package.sh hard-fails if the host is not arm64.
+    # symbols, all behind #available at runtime), and the label resolves to Apple Silicon. package.sh runs
+    # the -intel package's engine under Rosetta there (the runner image ships it); the real Intel launch is
+    # the intel-launch job.
     runs-on: macos-26
     steps:
       - name: Checkout
@@ -209,11 +221,12 @@ jobs:
           echo "RELEASE_SIGNING_KEYCHAIN=$KC" >> "$GITHUB_ENV"
           echo "Signing identity: $SHA"
 
-      # package.sh is the single definition of a release asset: it builds the arm64-only primary
-      # and the universal -intel variant, and refuses to package unless every Mach-O has exactly the
-      # expected architectures, the SDK field is >= 26, `codesign -v --deep --strict` passes and
+      # package.sh is the single definition of a release asset: it compiles each architecture once and
+      # assembles three packages from those slices -- the arm64-only primary, the x86_64-only -intel and
+      # the -universal dmg (manual download only) -- and refuses to package unless every Mach-O has exactly
+      # the expected architectures, the SDK field is >= 26, `codesign -v --deep --strict` passes and
       # (on tag builds) the signature requirement is certificate-based.
-      # package.sh compresses the -intel .tar.xz with the xz CLI (256 MiB dictionary + x86 BCJ filter);
+      # package.sh compresses the .tar.xz archives with the xz CLI (256 MiB dictionary, per-architecture filters);
       # macOS ships no xz binary and the runner image does not promise one.
       - name: Install xz
         run: command -v xz || brew install xz
@@ -251,9 +264,96 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ${{ steps.version.outputs.asset_base }}
+          name: ${{ steps.version.outputs.asset_base }}-attempt${{ github.run_attempt }}
           path: lyrimuse/dist/*
+          if-no-files-found: error
           retention-days: 14
+
+      # The publish job makes the deltas and signs with the tools of the Sparkle this build ships, not with
+      # whatever version a fresh resolve would give. Packed as a tar: artifacts drop the executable bit.
+      # build.sh compiles a source snapshot (lyrimuse/.build/source-snapshot/lyrimuse/), so the
+      # Sparkle artifacts land in that snapshot's own .build; search all of lyrimuse/.build.
+      # Pin bin/sign_update: the artifact also ships old_dsa_scripts/sign_update.
+      - name: Pack Sparkle's signing tools
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          SIGN_UPDATE=$(find lyrimuse/.build -type f -name sign_update -path '*/artifacts/sparkle/Sparkle/bin/sign_update' | head -1)
+          if [ -z "$SIGN_UPDATE" ]; then
+            echo "sign_update not found under lyrimuse/.build (*/artifacts/sparkle/Sparkle/bin/) -- did the build step resolve the Sparkle SPM dependency?" >&2
+            exit 1
+          fi
+          tar -cf "$RUNNER_TEMP/sparkle-tools.tar" -C "$(dirname "$SIGN_UPDATE")" sign_update BinaryDelta
+
+      - name: Hand Sparkle's signing tools to the publish job
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.version.outputs.asset_base }}-sparkle-tools-attempt${{ github.run_attempt }}
+          path: ${{ runner.temp }}/sparkle-tools.tar
+          if-no-files-found: error
+          retention-days: 14
+
+  # The -intel package has no arm64 code, so nothing on the build machine (or on the author's Mac) ever starts
+  # its app natively. Here it is unpacked the way Sparkle does it and started on real Intel machines, on the
+  # oldest and the newest macOS GitHub offers for Intel; the -universal dmg gets the same check. A package that
+  # does not come up stops the release: the publish job needs this one. See docs/features chapter 15, decision 190.
+  intel-launch:
+    name: Launch on Intel (${{ matrix.os }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.build.outputs.dist_artifact }}
+          path: lyrimuse/dist
+
+      - name: Launch the -intel package
+        run: bash lyrimuse/scripts/check-app-launch.sh "lyrimuse/dist/${{ needs.build.outputs.asset_base }}-intel.tar.xz" x86_64
+
+      - name: Launch the -universal package
+        run: bash lyrimuse/scripts/check-app-launch.sh "lyrimuse/dist/${{ needs.build.outputs.asset_base }}-universal.dmg" x86_64
+
+  # Tag builds only. Works on the files the build job uploaded, so rerunning just this job publishes the same bytes.
+  publish:
+    name: Publish
+    needs: [tag, build, intel-launch]
+    if: startsWith(github.ref, 'refs/tags/')
+    # macOS for BinaryDelta, sign_update, codesign and the swift signature check.
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Download the packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.build.outputs.dist_artifact }}
+          path: lyrimuse/dist
+
+      - name: Download Sparkle's signing tools
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.build.outputs.sparkle_artifact }}
+          path: ${{ runner.temp }}/sparkle-tools
+
+      - name: Unpack Sparkle's signing tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/sparkle-bin"
+          tar -xf "$RUNNER_TEMP/sparkle-tools/sparkle-tools.tar" -C "$RUNNER_TEMP/sparkle-bin"
+          ls -la "$RUNNER_TEMP/sparkle-bin" lyrimuse/dist
 
       # Tag builds only. Sparkle delta updates from the last 3 published releases (stable releases
       # only for a stable tag), both architectures, made with the BinaryDelta this build's Sparkle
@@ -274,13 +374,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: |
-          SPARKLE_BIN=$(dirname "$(find lyrimuse/.build -type f -name sign_update -path '*/artifacts/sparkle/Sparkle/bin/sign_update' | head -1)")
-          chmod +x "$SPARKLE_BIN/BinaryDelta" "$SPARKLE_BIN/sign_update"
-          python3 .github/scripts/make_deltas.py --tag "${{ steps.version.outputs.version }}" --dist lyrimuse/dist \
+          SPARKLE_BIN="$RUNNER_TEMP/sparkle-bin"
+          python3 .github/scripts/make_deltas.py --tag "${{ needs.build.outputs.version }}" --dist lyrimuse/dist \
             --out "$RUNNER_TEMP/deltas" --binary-delta "$SPARKLE_BIN/BinaryDelta" --sign-update "$SPARKLE_BIN/sign_update" --count 3
 
       # Tag builds only. The GitHub Release carries only what people download and the full update archives
-      # (dmg, zip, zip.sha256, tar.xz for each architecture) plus appcast.xml; the .delta files and the two
+      # (dmg, zip, zip.sha256, tar.xz for each architecture, and the -universal dmg) plus appcast.xml; the .delta files and the two
       # crash-report symbol zips live only on R2 (dl.yudaotor.me). This artifact keeps a copy of those for
       # 90 days so a failed R2 upload can still be backfilled (docs/releasing.md, "R2 mirror"). The name carries
       # run_attempt: a rerun of a draft builds other bytes, and backfill.sh must be able to tell the attempts apart
@@ -289,22 +388,23 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ${{ steps.version.outputs.asset_base }}-r2-only-attempt${{ github.run_attempt }}
+          name: ${{ needs.build.outputs.asset_base }}-r2-only-attempt${{ github.run_attempt }}
           path: |
-            lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-arm64.zip
-            lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-intel.zip
+            lyrimuse/dist/${{ needs.build.outputs.symbols_base }}-arm64.zip
+            lyrimuse/dist/${{ needs.build.outputs.symbols_base }}-intel.zip
             ${{ runner.temp }}/deltas/*.delta
           if-no-files-found: warn
           retention-days: 90
 
-      # The same check as the first step, in case the release went public while this run was building.
+      # The same check as the build job's first step, in case the release went public while this run was building
+      # (or only this job is rerun).
       # The two R2 uploads below pass --unpublished on the strength of it.
       - name: Make sure the release is still unpublished
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: bash .github/scripts/check_release_unpublished.sh "${{ steps.version.outputs.version }}"
+        run: bash .github/scripts/check_release_unpublished.sh "${{ needs.build.outputs.version }}"
 
       # Both appcasts (GitHub's and the mirror's) list the deltas at dl.yudaotor.me/lyrimuse/<tag>/, so they
       # must be on R2 before either appcast is public: uploaded here, before the draft release exists. If this
@@ -328,7 +428,7 @@ jobs:
             echo "no delta updates this release"
             exit 0
           fi
-          python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" --unpublished "${ARGS[@]}"
+          python3 .github/scripts/mirror_to_r2.py --tag "${{ needs.build.outputs.version }}" --unpublished "${ARGS[@]}"
 
       # Crash-report symbols for exactly this build (package.sh checks the UUIDs) go to R2 symbols/, which
       # --keep never prunes: crashes from old versions keep arriving. Releases up to v1.15.1 still have theirs
@@ -343,9 +443,9 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
-          python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" --unpublished \
-            --symbols "lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-arm64.zip" \
-            --symbols "lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-intel.zip"
+          python3 .github/scripts/mirror_to_r2.py --tag "${{ needs.build.outputs.version }}" --unpublished \
+            --symbols "lyrimuse/dist/${{ needs.build.outputs.symbols_base }}-arm64.zip" \
+            --symbols "lyrimuse/dist/${{ needs.build.outputs.symbols_base }}-intel.zip"
 
       # Tag builds only. The previous published release (stable only for a stable tag, make_deltas.previous_tags) is what
       # installed copies run; their Sparkle checks this release's signature with the SUPublicEDKey they carry, so the
@@ -358,7 +458,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          TAG="${{ steps.version.outputs.version }}"
+          TAG="${{ needs.build.outputs.version }}"
           for wait in 0 10 30 60; do
             sleep "$wait"
             if PREV="$(python3 -c 'import sys; sys.path.insert(0, ".github/scripts"); import make_deltas; print(*make_deltas.previous_tags(sys.argv[1], 1))' "$TAG")"; then
@@ -387,10 +487,12 @@ jobs:
       #   - enclosures are the .tar.xz update archives (about a third smaller than the zips; the zips
       #     stay for the Homebrew cask and manual downloads -- docs/features chapter 15, decision 34);
       #   - two items with the same version: #1 the arm64-only archive WITH the
-      #     <sparkle:hardwareRequirements>arm64</...> child element, #2 the -intel archive without it.
+      #     <sparkle:hardwareRequirements>arm64</...> child element, #2 the x86_64-only -intel archive without it.
       #     Sparkle drops items whose hardware requirement fails, then takes the FIRST of equal
       #     versions, so arm64 must come first; spelled as an <enclosure> attribute it matches
-      #     nothing and hands the arm64 archive to Intel clients;
+      #     nothing and hands the arm64 archive to Intel clients. The requirement counts as met for an x86_64
+      #     process under Rosetta, so an -intel app moved to an Apple silicon Mac gets item #1;
+      #   - the -universal dmg is not in the feed: whoever installed it is updated to #1 or #2 by the chip;
       #   - sparkle:version is the numeric CFBundleVersion read back from the archive;
       #   - pre-release items carry <sparkle:channel>beta</sparkle:channel>;
       #   - each item may carry a <sparkle:deltas> block from make_deltas.py, -intel deltas only in
@@ -413,15 +515,7 @@ jobs:
           # and this step also holds SPARKLE_PRIVATE_KEY.
           NOTES_RAW: ${{ needs.tag.outputs.display }}
         run: |
-          # build.sh compiles a source snapshot (lyrimuse/.build/source-snapshot/lyrimuse/), so the
-          # Sparkle artifacts land in that snapshot's own .build; search all of lyrimuse/.build.
-          # Pin bin/sign_update: the artifact also ships old_dsa_scripts/sign_update.
-          SIGN_UPDATE=$(find lyrimuse/.build -type f -name sign_update -path '*/artifacts/sparkle/Sparkle/bin/sign_update' | head -1)
-          if [ -z "$SIGN_UPDATE" ]; then
-            echo "sign_update not found under lyrimuse/.build (*/artifacts/sparkle/Sparkle/bin/) -- did the build step resolve the Sparkle SPM dependency?" >&2
-            exit 1
-          fi
-          chmod +x "$SIGN_UPDATE"
+          SIGN_UPDATE="$RUNNER_TEMP/sparkle-bin/sign_update"
           DELTA_DIR="$RUNNER_TEMP/deltas"
           # deltas.txt is rewritten empty when the deltas are dropped; every later step reads it as "the deltas in the appcast".
           if [ "${{ steps.deltas.outcome }}" != "success" ] || [ "${{ steps.r2deltas.outcome }}" != "success" ] || [ ! -f "$DELTA_DIR/deltas.txt" ]; then
@@ -432,9 +526,9 @@ jobs:
             : > "$DELTA_DIR/deltas-arm64.xml"
             : > "$DELTA_DIR/deltas-intel.xml"
           fi
-          VERSION="${{ steps.version.outputs.bundle_version }}"
-          UPDATE_NAME="${{ steps.version.outputs.asset_base }}.tar.xz"
-          INTEL_UPDATE_NAME="${{ steps.version.outputs.asset_base }}-intel.tar.xz"
+          VERSION="${{ needs.build.outputs.bundle_version }}"
+          UPDATE_NAME="${{ needs.build.outputs.asset_base }}.tar.xz"
+          INTEL_UPDATE_NAME="${{ needs.build.outputs.asset_base }}-intel.tar.xz"
           # A missing archive would otherwise become length="" -- a feed Sparkle silently refuses.
           for z in "$UPDATE_NAME" "$INTEL_UPDATE_NAME"; do
             if [ ! -f "lyrimuse/dist/$z" ]; then
@@ -442,10 +536,10 @@ jobs:
               exit 1
             fi
           done
-          TAG="${{ steps.version.outputs.version }}"
+          TAG="${{ needs.build.outputs.version }}"
           BUILD_VERSION="$(/usr/bin/tar -xOf "lyrimuse/dist/${UPDATE_NAME}" 'Lyrimuse.app/Contents/Info.plist' | plutil -extract CFBundleVersion raw -o - -)"
-          if [ "$BUILD_VERSION" != "${{ steps.version.outputs.build_version }}" ]; then
-            echo "CFBundleVersion inside the update archive ($BUILD_VERSION) != build-version.sh (${{ steps.version.outputs.build_version }})" >&2
+          if [ "$BUILD_VERSION" != "${{ needs.build.outputs.build_version }}" ]; then
+            echo "CFBundleVersion inside the update archive ($BUILD_VERSION) != build-version.sh (${{ needs.build.outputs.build_version }})" >&2
             exit 1
           fi
           LENGTH=$(stat -f%z "lyrimuse/dist/${UPDATE_NAME}")
@@ -497,13 +591,13 @@ jobs:
           emit_item() {
             local url="$1" sig="$2" len="$3" arm64_only="$4" deltas_xml="$5"
             echo '    <item>'
-            echo "      <title>${{ steps.version.outputs.version }}</title>"
+            echo "      <title>${{ needs.build.outputs.version }}</title>"
             echo "      <pubDate>${PUB_DATE}</pubDate>"
             echo "      <sparkle:version>${BUILD_VERSION}</sparkle:version>"
             echo "      <sparkle:shortVersionString>${VERSION}</sparkle:shortVersionString>"
             printf '%s\n' "$DESCRIPTION_XML"
             echo '      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>'
-            if [ "${{ steps.version.outputs.is_prerelease }}" = "true" ]; then
+            if [ "${{ needs.build.outputs.is_prerelease }}" = "true" ]; then
               echo '      <sparkle:channel>beta</sparkle:channel>'
             fi
             if [ "$arm64_only" = "yes" ]; then
@@ -532,7 +626,7 @@ jobs:
             cat appcast.xml
           }
           check_appcast() {
-            python3 .github/scripts/check_appcast.py appcast.xml --tag "$TAG" --display-version "$VERSION" --build-version "$BUILD_VERSION" --prerelease "${{ steps.version.outputs.is_prerelease }}" \
+            python3 .github/scripts/check_appcast.py appcast.xml --tag "$TAG" --display-version "$VERSION" --build-version "$BUILD_VERSION" --prerelease "${{ needs.build.outputs.is_prerelease }}" \
               --deltas "$DELTA_DIR/deltas.txt"
           }
           write_appcast
@@ -558,23 +652,25 @@ jobs:
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
           # Category words in the title: release titles are what search surfaces first.
-          name: Lyrimuse ${{ steps.version.outputs.version }} — macOS Desktop Lyrics for Apple Music & Spotify
+          name: Lyrimuse ${{ needs.build.outputs.version }} — macOS Desktop Lyrics for Apple Music & Spotify
           body: ${{ needs.tag.outputs.display }}
           draft: true
-          prerelease: ${{ steps.version.outputs.is_prerelease == 'true' }}
-          # The unsuffixed assets are arm64-only; -intel is universal. Each ships as a .tar.xz (the
+          prerelease: ${{ needs.build.outputs.is_prerelease == 'true' }}
+          # The unsuffixed assets are arm64-only; -intel is x86_64-only. Each ships as a .tar.xz (the
           # Sparkle update), a zip (Homebrew cask, hashed by its .sha256) and a dmg for manual downloads.
-          # Exactly these 8 plus appcast.xml (the GitHub source's feed); the delta updates and the crash-report
+          # -universal has both architectures and is a dmg only: nothing updates or installs from it automatically.
+          # Exactly these 9 plus appcast.xml (the GitHub source's feed); the delta updates and the crash-report
           # symbols are on R2 only (steps above). Verify draft assets fails on anything else attached.
           files: |
-            lyrimuse/dist/${{ steps.version.outputs.asset_base }}.tar.xz
-            lyrimuse/dist/${{ steps.version.outputs.asset_base }}.zip
-            lyrimuse/dist/${{ steps.version.outputs.asset_base }}.zip.sha256
-            lyrimuse/dist/${{ steps.version.outputs.asset_base }}.dmg
-            lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.tar.xz
-            lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.zip
-            lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.zip.sha256
-            lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.dmg
+            lyrimuse/dist/${{ needs.build.outputs.asset_base }}.tar.xz
+            lyrimuse/dist/${{ needs.build.outputs.asset_base }}.zip
+            lyrimuse/dist/${{ needs.build.outputs.asset_base }}.zip.sha256
+            lyrimuse/dist/${{ needs.build.outputs.asset_base }}.dmg
+            lyrimuse/dist/${{ needs.build.outputs.asset_base }}-intel.tar.xz
+            lyrimuse/dist/${{ needs.build.outputs.asset_base }}-intel.zip
+            lyrimuse/dist/${{ needs.build.outputs.asset_base }}-intel.zip.sha256
+            lyrimuse/dist/${{ needs.build.outputs.asset_base }}-intel.dmg
+            lyrimuse/dist/${{ needs.build.outputs.asset_base }}-universal.dmg
             appcast.xml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -582,14 +678,15 @@ jobs:
       # Every file must be attached to the draft with exactly the local byte size, and nothing else may be,
       # before anything goes public. A failure leaves an unpublished draft behind; rerunning the job updates
       # it (an extra asset left by an earlier attempt has to be deleted from the draft by hand). Once the
-      # release is public, rerunning fails in the first step (Refuse to rebuild a published release).
+      # release is public, a rerun fails before it uploads anything (Refuse to rebuild a published release in
+      # the build job, Make sure the release is still unpublished in this one).
       - name: Verify draft assets
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="${{ steps.version.outputs.version }}"
-          BASE="${{ steps.version.outputs.asset_base }}"
+          TAG="${{ needs.build.outputs.version }}"
+          BASE="${{ needs.build.outputs.asset_base }}"
           gh release view "$TAG" --json isDraft,assets > "$RUNNER_TEMP/release.json"
           if [ "$(jq -r .isDraft "$RUNNER_TEMP/release.json")" != "true" ]; then
             echo "::error::release $TAG is not a draft -- refusing to continue" >&2
@@ -597,7 +694,7 @@ jobs:
           fi
           FILES=("lyrimuse/dist/$BASE.tar.xz" "lyrimuse/dist/$BASE.zip" "lyrimuse/dist/$BASE.zip.sha256" "lyrimuse/dist/$BASE.dmg"
                  "lyrimuse/dist/$BASE-intel.tar.xz" "lyrimuse/dist/$BASE-intel.zip" "lyrimuse/dist/$BASE-intel.zip.sha256" "lyrimuse/dist/$BASE-intel.dmg"
-                 appcast.xml)
+                 "lyrimuse/dist/$BASE-universal.dmg" appcast.xml)
           ATTACHED="$(jq '.assets | length' "$RUNNER_TEMP/release.json")"
           if [ "$ATTACHED" != "${#FILES[@]}" ]; then
             echo "::error::draft has $ATTACHED assets, expected exactly ${#FILES[@]}: $(jq -r '[.assets[].name] | join(", ")' "$RUNNER_TEMP/release.json")" >&2
@@ -619,14 +716,14 @@ jobs:
       # newer one would take those users back. Only a stable tag at least as new as the current latest takes
       # it; a pre-release never can, so it is left out of the request as before.
       # gh can fail after GitHub already applied the edit. Every later step keys on this step's outcome and a rerun
-      # stops at the first step, so a failed edit is followed by reading isDraft back: public = success (decision 174).
+      # stops before uploading anything, so a failed edit is followed by reading isDraft back: public = success (decision 174).
       - name: Publish release
         id: publish
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="${{ steps.version.outputs.version }}"
+          TAG="${{ needs.build.outputs.version }}"
           publish() {
             if gh release edit "$TAG" --draft=false "$@"; then return 0; fi
             for wait in 5 15 30; do
@@ -645,7 +742,7 @@ jobs:
             echo "::error title=Cannot tell whether ${TAG} is public::gh release edit failed and isDraft could not be read back. If the Releases page shows ${TAG} published, the R2 mirror was skipped: backfill it (docs/releasing.md, 'R2 mirror') and do not rerun." >&2
             return 1
           }
-          if [ "${{ steps.version.outputs.is_prerelease }}" = "true" ]; then
+          if [ "${{ needs.build.outputs.is_prerelease }}" = "true" ]; then
             publish
             exit 0
           fi
@@ -677,17 +774,18 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" --mark-published
+        run: python3 .github/scripts/mirror_to_r2.py --tag "${{ needs.build.outputs.version }}" --mark-published
 
       # The appcast's enclosure URLs only resolve once the release is public. Probe them for real;
       # assets can take a few seconds to appear, so retry.
       - name: Verify published download URLs
         if: startsWith(github.ref, 'refs/tags/')
         run: |
-          TAG="${{ steps.version.outputs.version }}"
+          TAG="${{ needs.build.outputs.version }}"
           BASE="https://github.com/${{ github.repository }}/releases/download/${TAG}"
-          NAMES=("${{ steps.version.outputs.asset_base }}.tar.xz" "${{ steps.version.outputs.asset_base }}-intel.tar.xz"
-                 "${{ steps.version.outputs.asset_base }}.zip" "${{ steps.version.outputs.asset_base }}-intel.zip" appcast.xml)
+          NAMES=("${{ needs.build.outputs.asset_base }}.tar.xz" "${{ needs.build.outputs.asset_base }}-intel.tar.xz"
+                 "${{ needs.build.outputs.asset_base }}.zip" "${{ needs.build.outputs.asset_base }}-intel.zip"
+                 "${{ needs.build.outputs.asset_base }}-universal.dmg" appcast.xml)
           for name in "${NAMES[@]}"; do
             ok=""
             for _ in 1 2 3 4 5 6; do
@@ -716,7 +814,7 @@ jobs:
       # The mirror appcast is this appcast with only the full archives' directory swapped (the deltas already point
       # at R2 and were uploaded before the draft; here they only get HEAD-checked); signatures and lengths
       # are untouched (mirror_to_r2.py asserts it). It first writes <tag>/PUBLISHED (if the step above could not).
-      # The two dmgs go to <tag>/ in the same batch (not listed in any appcast): the Chinese landing pages link
+      # The three dmgs go to <tag>/ in the same batch (not listed in any appcast): the Chinese landing pages link
       # straight to dl.yudaotor.me/lyrimuse/<tag>/<dmg> (docs/features chapter 15, decision 176).
       # Archives are uploaded and checked before either appcast
       # is written; a file already in <tag>/ with other bytes fails the step instead of being rewritten.
@@ -739,17 +837,18 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
-          ARGS=(--archive "lyrimuse/dist/${{ steps.version.outputs.asset_base }}.tar.xz"
-                --archive "lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.tar.xz"
-                --dmg "lyrimuse/dist/${{ steps.version.outputs.asset_base }}.dmg"
-                --dmg "lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.dmg")
+          ARGS=(--archive "lyrimuse/dist/${{ needs.build.outputs.asset_base }}.tar.xz"
+                --archive "lyrimuse/dist/${{ needs.build.outputs.asset_base }}-intel.tar.xz"
+                --dmg "lyrimuse/dist/${{ needs.build.outputs.asset_base }}.dmg"
+                --dmg "lyrimuse/dist/${{ needs.build.outputs.asset_base }}-intel.dmg"
+                --dmg "lyrimuse/dist/${{ needs.build.outputs.asset_base }}-universal.dmg")
           while IFS= read -r delta; do ARGS+=(--archive "$RUNNER_TEMP/deltas/$delta"); done < "$RUNNER_TEMP/deltas/deltas.txt"
-          python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" --appcast appcast.xml "${ARGS[@]}" --keep 6
+          python3 .github/scripts/mirror_to_r2.py --tag "${{ needs.build.outputs.version }}" --appcast appcast.xml "${ARGS[@]}" --keep 6
 
       - name: Report R2 failures
         if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && (steps.mirror.outcome == 'failure' || steps.r2deltas.outcome == 'failure' || steps.r2symbols.outcome == 'failure' || steps.r2marker.outcome == 'failure') }}
         run: |
-          TAG="${{ steps.version.outputs.version }}"
+          TAG="${{ needs.build.outputs.version }}"
           if [ "${{ steps.mirror.outcome }}" = "failure" ]; then
             echo "::error title=R2 mirror not updated::${TAG} is published on GitHub, but dl.yudaotor.me was not updated. Users on the China mirror stay on the previous version until it is backfilled (docs/releasing.md, 'R2 mirror')."
             {
@@ -776,13 +875,13 @@ jobs:
       # It has to live here: a release published with GITHUB_TOKEN fires no release event for
       # other workflows.
       - name: Announce on Discord
-        if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && steps.version.outputs.is_prerelease != 'true' && steps.publish.outcome == 'success' }}
+        if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.build.outputs.is_prerelease != 'true' && steps.publish.outcome == 'success' }}
         continue-on-error: true
         env:
           NOTES_RAW: ${{ needs.tag.outputs.display }}
           DISCORD_RELEASE_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
         run: |
-          TAG="${{ steps.version.outputs.version }}"
+          TAG="${{ needs.build.outputs.version }}"
           printf '%s\n' "$NOTES_RAW" > "$RUNNER_TEMP/notes-discord.md"
           python3 .github/scripts/discord_release_post.py "$RUNNER_TEMP/notes-discord.md" "$TAG" \
             "https://github.com/${{ github.repository }}/releases/tag/${TAG}"

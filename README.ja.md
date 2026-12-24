@@ -175,12 +175,13 @@ brew install --cask lyrimuse
    | --- | --- |
    | Apple Silicon（M1以降） | `Lyrimuse-*-macos.dmg`または`.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg`または`.zip` |
+   | 両方（1つのファイルを複数のMacで使う場合） | `Lyrimuse-*-macos-universal.dmg` |
 
    dmgの場合は、ダブルクリックしてマウントし、`Lyrimuse.app`を隣にある`Applications`のショートカットにドラッグします。zipの場合は、展開して`Lyrimuse.app`を`/Applications`にドラッグします。どちらの形式でもインストールされるアプリはまったく同じです。zipには、ダウンロードを検証したい場合のための`.sha256`が付いています（同じフォルダで`shasum -c Lyrimuse-*.zip.sha256`）。
 
-   2つのダウンロードの違いはアーキテクチャだけです。接尾辞のないほうはApple Silicon専用で、`-intel`はIntelとApple Siliconの両方のコードを含みます。`-intel`もApple Siliconで動きますが、あえて使う理由はありません。サイズが2倍あり、macOS 27以降ではIntelコードを含むためにアプリが「アップデートが必要」と警告されます（AppleはmacOS 28でRosettaを廃止します。アプリ自体に問題があるわけではありません）。
+   上の2つにはそのチップ用のコードだけが入っているので、お使いのMacに合うほうを選んでください。`-universal`には両方が入っています。ほとんどの方には必要ありません。チップの異なる複数のMacに同じファイルからインストールするためのものです。サイズは約2倍で、Apple SiliconのmacOS 27以降ではIntelコードを含むためにアプリが「アップデートが必要」と警告されることがあります（AppleはmacOS 28でRosettaを廃止します。アプリ自体に問題があるわけではありません）。
 
-   **どちらのアーキテクチャでもアプリ内の自動アップデートに対応しています**。配信フィードには同じバージョンのエントリがアーキテクチャごとに1つずつあり、Apple Siliconには接尾辞なしのビルドが、Intelには`-intel`のビルドが配信され、Sparkleがマシンごとに自動で選びます。（v1.4.0以前はApple Silicon向けにしか配信しておらず、Intelのユーザーは手動でここに戻ってくる必要がありました。）
+   **どちらのアーキテクチャでもアプリ内の自動アップデートに対応しています**。配信フィードには同じバージョンのエントリがアーキテクチャごとに1つずつあり、Apple Siliconには接尾辞なしのビルドが、Intelには`-intel`のビルドが配信され、Sparkleがマシンごとに自動で選びます。`-universal`をインストールした場合は、次のアップデートでそのMacのチップ用のビルドに切り替わります。（v1.4.0以前はApple Silicon向けにしか配信しておらず、Intelのユーザーは手動でここに戻ってくる必要がありました。）
 2. 初回起動時、macOSは「“Lyrimuse”は、悪質なソフトウェアかどうかをAppleでは確認できないため、開けません」や「開発元が未確認」と表示して、開くのを拒否します。次のうち使いやすい方法で、一度だけ解除してください：
 
    - **ターミナル（推奨、確実に効きます）**：
@@ -208,10 +209,10 @@ brew install go          # any Go ≥ 1.21 — build.sh switches to 1.27.4 autom
 git clone https://github.com/Yudaotor/lyrimuse.git
 cd lyrimuse/lyrimuse
 ./build.sh              # this machine's architecture
-./build.sh --universal  # arm64 + x86_64 (the compatibility build shipped for Intel)
+./build.sh --universal  # arm64 + x86_64 (both architectures in one app)
 ```
 
-`build.sh`は最後に、バンドル内のすべてのバイナリのアーキテクチャを一覧表示し、スライスが足りない、あるいは余分にあるなど、ターゲットと一致しないものがあれば指摘します。リリース用のファイルを手作業で組み立てないでください。`./package.sh`は各アーキテクチャを一度ずつビルドし、それぞれのzip + sha256 + dmgを作成します。アーキテクチャが正しくなければ、パッケージ化を拒否します。
+`build.sh`は最後に、バンドル内のすべてのバイナリのアーキテクチャを一覧表示し、スライスが足りない、あるいは余分にあるなど、ターゲットと一致しないものがあれば指摘します。リリース用のファイルを手作業で組み立てないでください。`./package.sh`は各アーキテクチャを一度ずつビルドし、それぞれのzip + sha256 + dmgと、両方を含むdmgを作成します。アーキテクチャが正しくなければ、パッケージ化を拒否します。
 
 QQ Music／NetEase Cloud Music／Kugou Music／Kuwo Music／Bodian Music／Soda Music／KKBOX／StreetVoice／Amazon Music／LX Music／Spotify／Kaset／Pear Desktop／ytm-rs／reAMP／VOX／Pine Player／foobar2000／Cog／Swinsian／Plexamp／MyGo Music／IINA／Any Listen／VLC／WeRead／Apple Podcasts／自動検出に対応するには、さらに[ungive/media-control](https://github.com/ungive/media-control)が必要です。見つからない場合は`build.sh`がHomebrewで自動的にインストールするので、これも自分で行う必要はありません。
 
@@ -276,7 +277,7 @@ QQ Music／NetEase Cloud Music／Kugou Music／Kuwo Music／Bodian Music／Soda 
 macOS 14 Sonoma以降（Sequoia、Tahoe、およびそれ以降）で、Apple SiliconとIntelの両方に対応しています。Mac上での翻訳にはmacOS 15 Sequoia以降が必要です。macOS 14ではオンライン翻訳のみ使えます。
 
 ### Intel Macに対応していますか？
-はい。専用のユニバーサルビルドがあります（上の方法Bを参照）。v1.5.0からはIntelでも自動アップデートが使えるので、Apple Siliconと同じように新しいバージョンが届きます。
+はい。専用のパッケージがあります（上の方法Bを参照）。v1.5.0からはIntelでも自動アップデートが使えるので、Apple Siliconと同じように新しいバージョンが届きます。
 
 ### ブラウザで再生しているYouTube MusicやSpotifyの歌詞を表示できますか？
 はい。設定でブラウザを一度ペアリングすれば、YouTube MusicやSpotify Webもほかのプレーヤーと同じように使えます。歌詞は推測ではなくページ自体の再生バーに追従し、ブラウザを操作できるかどうかは、使い始める前にワンクリックのテストで確認できます。FirefoxやZenなど、Firefoxベースのブラウザでは、先に[Lyrimuse拡張機能](https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/)をインストールしてください。

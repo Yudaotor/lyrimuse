@@ -8,8 +8,9 @@
 appcast 只在**真打 tag** 时才生成得出来,而它错了的表现全是**静默**的:
 
   - 少一个 item          → 那个架构的用户再也收不到更新,只看到"已是最新"
-  - 两个 item 顺序反了   → arm64 用户开始白下 2 倍大的 universal 包(照样装得上、跑得起来,
-                            所以永远没人会发现)
+  - 两个 item 顺序反了   → Apple 芯片用户被换成只含 x86_64 的 Intel 包:经 Rosetta 跑,macOS 27 弹「需要更新
+                            App」,没装 Rosetta 的直接打不开
+  - 指到 -universal 包   → 那是只给手动下载的 dmg,没有更新包,Sparkle 下不到
   - hardwareRequirements 写成 <enclosure> 的属性而不是 <item> 的子元素
                           → 解析通过、匹配不到任何东西,于是把 arm64 包递给每个 Intel
                             客户端 —— 一个在他们机器上根本起不来的包
@@ -71,6 +72,10 @@ DELTA_SUFFIX = ".delta"
 MIRROR_BASE = "https://dl.yudaotor.me/lyrimuse"
 
 
+# 只给手动下载的兼容包(package.sh 只给它出 dmg):任何 enclosure 都不许指它。
+MANUAL_ONLY = "-universal"
+
+
 def build_tuple(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in version.split("."))
 
@@ -96,6 +101,8 @@ def check_deltas(item: ET.Element, where: str, item_version: str, tag_dir: str, 
                 problems.append(f"{here} url 不是 {DELTA_SUFFIX}: {url!r}")
             if tag_dir and url.rsplit("/", 1)[0] != f"{MIRROR_BASE}/{tag_dir}":
                 problems.append(f"{here} 不在 R2 的 {MIRROR_BASE}/{tag_dir}/ 下(增量包只放 R2,GitHub Release 上没有): {url!r}")
+            if MANUAL_ONLY in name:
+                problems.append(f"{here} 是兼容包的增量:兼容包不进 appcast")
             if intel != ("-intel-" in name):
                 problems.append(f"{here} 架构跟所在 item 不一致:{'intel' if intel else 'arm64'} item 挂了"
                                 f"{'' if intel else ' -intel'} 的增量,应用时会失败、退回整包,白下一份")
@@ -157,6 +164,8 @@ def check(path: str, tag: str | None = None, display_version: str | None = None,
             problems.append(f"{where} 没有 sparkle:edSignature")
         if not length.isdigit() or int(length) <= 0:
             problems.append(f"{where} length 非法: {length!r}")
+        if MANUAL_ONLY in url.rsplit("/", 1)[-1]:
+            problems.append(f"{where} 指向了 {MANUAL_ONLY} 包:它只给手动下载,不进 appcast(装了它的人按芯片换成主包或 -intel 包): {url!r}")
         if not url.endswith(UPDATE_SUFFIX):
             problems.append(f"{where} enclosure url 不是 {UPDATE_SUFFIX}: {url!r}")
         if "/releases/latest/" in url:
@@ -203,8 +212,7 @@ def check(path: str, tag: str | None = None, display_version: str | None = None,
             if "-intel." in url:
                 problems.append(
                     f"{where} 指向了 -intel 包 —— 两个 item 顺序反了。版本号相同时 Sparkle "
-                    "取先出现的那个,arm64 用户会开始白下 2 倍大的 universal 包(而且装得上、"
-                    "跑得起来,没人会发现)")
+                    "取先出现的那个,Apple 芯片用户会被换成只含 x86_64 的包(经 Rosetta 跑,没装 Rosetta 的打不开)")
         else:
             if hw:
                 problems.append(

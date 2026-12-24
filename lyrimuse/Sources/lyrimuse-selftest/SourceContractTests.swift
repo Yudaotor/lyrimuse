@@ -6249,24 +6249,26 @@ func runSourceContractSettingsTests() {
         }
         let yml = read(".github/workflows/release.yml")
         expectEqual(yml.isEmpty, false, "发布链路: 读得到 release.yml")
-        expectEqual(yml.contains("prerelease: ${{ steps.version.outputs.is_prerelease == 'true' }}"), true,
+        expectEqual(yml.contains("prerelease: ${{ needs.build.outputs.is_prerelease == 'true' }}"), true,
                     "发布链路: 含 - 的 tag 标 prerelease(GitHub 的 latest 不含它,正式用户看不见)")
         expectEqual(yml.contains("releases/latest/download/${"), false, "发布链路: enclosure 不指 latest(预发布下会 404)")
         expectEqual(yml.contains("releases/download/${TAG}/${UPDATE_NAME}")
                     && yml.contains("releases/download/${TAG}/${INTEL_UPDATE_NAME}"), true, "发布链路: 两个 enclosure 都指 tag 自己的目录")
         // 更新包是 tar.xz,zip 只给 Homebrew cask 和手动下载(15 章决策 34):release.yml 签的、appcast 指的是 tar.xz,
         // package.sh 产出它,check_appcast.py 按它判。
-        expectEqual(yml.contains("UPDATE_NAME=\"${{ steps.version.outputs.asset_base }}.tar.xz\"")
-                    && yml.contains("INTEL_UPDATE_NAME=\"${{ steps.version.outputs.asset_base }}-intel.tar.xz\""), true,
+        expectEqual(yml.contains("UPDATE_NAME=\"${{ needs.build.outputs.asset_base }}.tar.xz\"")
+                    && yml.contains("INTEL_UPDATE_NAME=\"${{ needs.build.outputs.asset_base }}-intel.tar.xz\""), true,
                     "发布链路: appcast 的更新包是 tar.xz")
-        expectEqual(read("lyrimuse/package.sh").contains("-cJf \"$DIST/$base.tar.xz\""), true, "发布链路: package.sh 产出 tar.xz 更新包")
         expectEqual(read(".github/scripts/check_appcast.py").contains("UPDATE_SUFFIX = \".tar.xz\""), true,
                     "发布链路: appcast 自检按 tar.xz 判 enclosure")
-        // -intel 包用 xz 命令行压(大字典加 x86 BCJ),归档自检跟 Sparkle 一样从标准输入解(15 章决策 169)。
+        // 更新包用 xz 命令行压(大字典,按架构选滤镜),归档自检跟 Sparkle 一样从标准输入解(15 章决策 169、190)。
         let packageSh = read("lyrimuse/package.sh")
-        expectEqual(packageSh.contains("\"$XZ_BIN\" -T1 --x86 --lzma2=preset=9e,dict=256MiB > \"$DIST/$base.tar.xz\"")
+        expectEqual(packageSh.contains("arm64) filters=(--lzma2=preset=9e,dict=256MiB,lc=0,lp=2,pb=2) ;;")
+                    && packageSh.contains("x86_64) filters=(--x86 --lzma2=preset=9e,dict=256MiB) ;;")
+                    && packageSh.contains("| \"$XZ_BIN\" -T1 \"${filters[@]}\" > \"$out\"")
+                    && packageSh.contains("pack_update_archive \"$want\" \"$app\" \"$DIST/$base.tar.xz\"")
                     && packageSh.contains("*.tar.xz) /usr/bin/tar -zxC \"$out\" < \"$archive\" ;;"), true,
-                    "发布链路: -intel 更新包换大字典加 x86 BCJ,自检按 Sparkle 的解法解")
+                    "发布链路: 更新包是 tar.xz,换大字典、按架构选滤镜,自检按 Sparkle 的解法解")
         expectEqual(yml.contains("command -v xz || brew install xz"), true, "发布链路: CI 先备好 xz 命令行")
         // 增量更新:生成失败不拦发布,appcast 列的增量跟生成的一致,上传、核对、镜像都按同一份 deltas.txt。
         if let deltasAt = yml.range(of: "- name: Generate delta updates")?.lowerBound,
@@ -6282,7 +6284,7 @@ func runSourceContractSettingsTests() {
         expectEqual(yml.contains("--deltas \"$DELTA_DIR/deltas.txt\"")
                     && yml.components(separatedBy: "done < \"$RUNNER_TEMP/deltas/deltas.txt\"").count - 1 == 3, true,
                     "增量更新: appcast 自检、传 R2、上线探测、R2 镜像都按同一份 deltas.txt")
-        // 增量包和崩溃符号包只放 R2,GitHub Release 只留 8 个包加 appcast.xml(15 章决策 170)。
+        // 增量包和崩溃符号包只放 R2,GitHub Release 只留 9 个包加 appcast.xml(15 章决策 170、190)。
         if let r2DeltasAt = yml.range(of: "- name: Upload delta updates to R2")?.lowerBound,
            let r2SymbolsAt = yml.range(of: "- name: Upload crash-report symbols to R2")?.lowerBound,
            let deltasAt = yml.range(of: "- name: Generate delta updates")?.lowerBound,
@@ -6298,14 +6300,48 @@ func runSourceContractSettingsTests() {
             let draftStep = String(yml[draftAt..<verifyDraftAt])
             expectEqual(draftStep.contains(".delta") || draftStep.contains("symbols_base"), false,
                         "R2 独有: 增量包和符号包不挂 GitHub Release")
-            expectEqual(draftStep.components(separatedBy: "lyrimuse/dist/${{ steps.version.outputs.asset_base }}").count - 1 == 8
-                        && draftStep.contains("appcast.xml"), true, "R2 独有: Release 只挂 8 个包加 appcast.xml")
+            expectEqual(draftStep.components(separatedBy: "lyrimuse/dist/${{ needs.build.outputs.asset_base }}").count - 1 == 9
+                        && draftStep.contains("appcast.xml"), true, "R2 独有: Release 只挂 9 个包加 appcast.xml")
+            expectEqual(draftStep.components(separatedBy: "-universal.").count - 1 == 1 && draftStep.contains("-universal.dmg"), true,
+                        "三个安装包: 兼容包只挂一个 dmg")
             let verifyDraft = String(yml[verifyDraftAt..<publishAt])
+            expectEqual(verifyDraft.contains("\"lyrimuse/dist/$BASE-universal.dmg\""), true, "三个安装包: 草稿核对也查兼容包的 dmg")
             expectEqual(verifyDraft.contains("jq '.assets | length'") && !verifyDraft.contains("symbols"), true,
                         "R2 独有: 草稿核对卡死附件个数")
         } else {
             expectEqual(false, true, "R2 独有: release.yml 有传增量包、传符号包两步")
         }
+        // 三个安装包(15 章决策 190):一批切片组装,两个单架构包从兼容包切;Intel 包先在 Intel 机器上真启动过才许发布。
+        expectEqual(["\"|arm64|zip tar.xz dmg|Lyrimuse\"", "\"-intel|x86_64|zip tar.xz dmg|Lyrimuse (Intel)\"",
+                     "\"-universal|arm64 x86_64|dmg|Lyrimuse (Universal)\""].allSatisfy { packageSh.contains($0) }, true,
+                    "三个安装包: 各自的架构集和格式,兼容包只出 dmg")
+        expectEqual(sourceHas(packageSh, "build_args=(--universal --dest \"$built\")")
+                    && sourceHas(packageSh, "then ./scripts/thin-app.sh \"$built\" \"$want\" \"$app\"; fi")
+                    && packageSh.components(separatedBy: "./build.sh \"${build_args[@]}\"").count - 1 == 1, true,
+                    "三个安装包: 只编一次,单架构的两个从同一份切")
+        let archProblems = sourceBody("arch_problems() {", in: packageSh)
+        expectEqual(archProblems.contains("(缺 $a)") && archProblems.contains("(多余 $a)")
+                    && packageSh.components(separatedBy: "bad=\"$(arch_problems ").count - 1 == 2
+                    && ["\"$DIST/$base.zip\" \"$want\"", "\"$DIST/$base.tar.xz\" \"$want\"", "\"$DIST/$base.dmg\" \"$want\""]
+                        .allSatisfy { packageSh.contains("verify_archive \"$label\" " + $0) }, true,
+                    "三个安装包: 缺架构、多架构都拦,打包前查一遍,每个归档解开再查一遍")
+        if let launchAt = yml.range(of: "\n  intel-launch:\n")?.lowerBound,
+           let publishJobAt = yml.range(of: "\n  publish:\n")?.lowerBound,
+           let generateDeltasAt = yml.range(of: "- name: Generate delta updates")?.lowerBound {
+            let launchJob = String(yml[launchAt..<max(launchAt, publishJobAt)])
+            expectEqual(launchJob.contains("os: [macos-15-intel, macos-26-intel]") && !launchJob.contains("continue-on-error")
+                        && launchJob.contains("check-app-launch.sh \"lyrimuse/dist/${{ needs.build.outputs.asset_base }}-intel.tar.xz\" x86_64\n")
+                        && launchJob.contains("check-app-launch.sh \"lyrimuse/dist/${{ needs.build.outputs.asset_base }}-universal.dmg\" x86_64\n"), true,
+                        "三个安装包: Intel 包和兼容包在 Intel 机器上真启动一次,失败不放过")
+            expectEqual(publishJobAt < generateDeltasAt
+                        && String(yml[publishJobAt...].prefix(400)).contains("needs: [tag, build, intel-launch]\n    if: startsWith(github.ref, 'refs/tags/')"), true,
+                        "三个安装包: 发布作业等 Intel 启动自检过了才跑,只在打 tag 时跑")
+        } else {
+            expectEqual(false, true, "三个安装包: release.yml 有 intel-launch 和 publish 两个作业")
+        }
+        expectEqual(read("scripts/commit-checks.sh").contains(".github/scripts/test_check_appcast.py")
+                    && read(".github/workflows/ci.yml").contains(".github/scripts/test_check_appcast.py"), true,
+                    "三个安装包: appcast 自检脚本的自测在提交校验和 CI 里跑")
         let mirrorBaseLine = "MIRROR_BASE = \"\(UpdateSource.mirrorBase)\""
         expectEqual(read(".github/scripts/make_deltas.py").contains(mirrorBaseLine)
                     && read(".github/scripts/make_deltas.py").contains("default=MIRROR_BASE")

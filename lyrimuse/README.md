@@ -67,21 +67,22 @@ ytm-rs(Rust 写的 YouTube Music 客户端)读系统会话、不要权限;它「
 
 ```bash
 ./build.sh               # release 构建(本机架构) + 装到 /Applications/Lyrimuse.app + 重启(如果当前有实例在跑)
-./build.sh --universal   # 编 arm64 + x86_64(给 Intel 的兼容包)
+./build.sh --universal   # 编 arm64 + x86_64 两种都有的包
 ./build.sh --no-restart  # 只构建
-./build.sh --dest <路径> # 组装到指定路径(隐含 --no-restart),package.sh 用这个一次出两种架构
+./build.sh --dest <路径> # 组装到指定路径(隐含 --no-restart),package.sh 用
 swift run lyrimuse-selftest   # 跑歌词解析器的合成字符串测试
 ```
 
-发布资产由 `package.sh` 打(输出到 `lyrimuse/dist/`)。它**自己调 `build.sh --dest` 构建两份**,
+发布资产由 `package.sh` 打(输出到 `lyrimuse/dist/`)。它**自己调 `build.sh --universal --dest` 编一次**,
 不打包 `/Applications` 那份:
 
 ```bash
 LYRIMUSE_VERSION=1.2.1 ./package.sh
 ```
 
-出两套资产 —— 主包 arm64-only(`Lyrimuse-v*-macos.*`)和 Intel 兼容包 universal
-(`Lyrimuse-v*-macos-intel.*`),各含 zip + sha256 + dmg。为什么要分成两份、以及为什么主包
+出三个安装包:主包只含 arm64(`Lyrimuse-v*-macos.*`)、Intel 包只含 x86_64(`Lyrimuse-v*-macos-intel.*`),
+各有 zip + sha256 + tar.xz + dmg;兼容包两种都有,只有一个 dmg(`Lyrimuse-v*-macos-universal.dmg`),只给手动下载。
+两个单架构包由 `scripts/thin-app.sh` 从兼容包切出来再重签,三个包是同一批机器码。为什么主包
 必须彻底不含 x86_64(含了 macOS 27 就会对多数用户弹"需要更新 App"),见 `build.sh` 顶部注释。
 
 打包前有两道**硬闸门**(不是警告):每个二进制的架构必须跟该变体的目标完全一致(缺一半、

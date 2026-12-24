@@ -125,6 +125,10 @@ jobs:
         # 已公开版本的文件不改写、latest / beta 不被更旧的版本盖掉(假 S3,不连网)。
         run: python3 -B .github/scripts/test_mirror_to_r2.py
 
+      - name: appcast 自检脚本自测
+        # 三个安装包怎么分:Apple 芯片那条在前、Intel 那条在后,兼容包一处都不许出现。
+        run: python3 -B .github/scripts/test_check_appcast.py
+
       - name: 注释卫生
         # 注释里不许有日期戳、人物归因、临时状态这类过程性内容,源码里不许有不可见字符(规则见脚本开头)。
         # 本地提交前的 scripts/commit-checks.sh 也跑它;放在这里,外部 PR 同样要过。

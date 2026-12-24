@@ -23,8 +23,10 @@ release.yml 在 appcast 公开之前把它们传上去,传不上就这一版不�
 
 <sparkle:deltas> 里每个 enclosure 带 sparkle:deltaFrom(旧版的 CFBundleVersion)、旧包里 Sparkle 可执行文件的大小
 (sparkle:deltaFromSparkleExecutableSize)和它带的 .lproj 列表(sparkle:deltaFromSparkleLocales):Sparkle 发现本机
-Sparkle.framework 跟这两样对不上(比如 Apple 芯片机上装的是 universal 的 -intel 包、读的却是 arm64 那个 item)
+Sparkle.framework 跟这两样对不上(装的是两种架构都有的兼容包,或者 -intel 包跑在 Rosetta 上、读的是 arm64 那个 item)
 就不下增量、直接下整包。增量下坏了、应用失败,Sparkle 也自己退回整包。见 docs/features 15 章决策 169。
+1.15.1 / 1.16.0-beta.1 及更早的 -intel 包两种架构都有,从它们升上来的增量照做(新包每个 Mach-O 只剩 x86_64 那一半)。
+-universal 那个 dmg 只给手动下载,不做增量。见 docs/features 15 章决策 190。
 """
 from __future__ import annotations
 

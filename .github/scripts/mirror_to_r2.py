@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """把一个版本的更新包和 appcast 镜像到 Cloudflare R2(dl.yudaotor.me),给「更新源」的 Cloudflare 那一档用;
-增量包(.delta)和崩溃符号包只放 R2、不进 GitHub Release,也由它上传;两个 dmg 也传一份,给官网中文页直链下载。
+增量包(.delta)和崩溃符号包只放 R2、不进 GitHub Release,也由它上传;几个 dmg 也传一份,给官网中文页直链下载。
 
 用法:
   只传文件(release.yml 在 appcast 公开之前传增量包和符号包,不写 appcast、不清理):
@@ -8,13 +8,14 @@
   标记公开(release.yml 公开 Release 之后立刻跑一次,镜像那步也会写):
     mirror_to_r2.py --tag v1.16.0 --mark-published
   镜像(Release 公开之后):
-    mirror_to_r2.py --tag v1.15.1 --appcast appcast.xml --archive A.tar.xz --archive A-intel.tar.xz [--archive A-from-v1.15.0.delta …] [--dmg A.dmg --dmg A-intel.dmg] [--keep 6] [--rollback]
+    mirror_to_r2.py --tag v1.15.1 --appcast appcast.xml --archive A.tar.xz --archive A-intel.tar.xz [--archive A-from-v1.15.0.delta …] [--dmg A.dmg --dmg A-intel.dmg --dmg A-universal.dmg] [--keep 6] [--rollback]
   都可以加 --dry-run:只打印要传的清单和镜像 appcast 的 enclosure,不连 R2。
   backfill.sh 的 --dry-run 自检加 --allow-missing-delta:appcast 列的增量包缺文件只打警告(Sparkle 下不到会退回整包)。
 
 桶里的布局(App 侧 `UpdateSource.mirrorBase` 读的就是这几个固定地址):
   lyrimuse/<tag>/<更新包>      这一版的 .tar.xz 和增量包 .delta(appcast 里列的每一个都要传),一年缓存、不可变
-  lyrimuse/<tag>/<dmg>         Lyrimuse-<tag>-macos.dmg、-macos-intel.dmg(官网中文页的下载链接按版本号拼到这里),同样一年缓存、不可变
+  lyrimuse/<tag>/<dmg>         Lyrimuse-<tag>-macos.dmg、-macos-intel.dmg、-macos-universal.dmg(官网中文页的下载链接按版本号拼到这里),
+                               同样一年缓存、不可变
   lyrimuse/<tag>/PUBLISHED     这一版的 GitHub Release 公开过(公开后立刻写,镜像时再写一次),有它就不许 --unpublished 改写
   lyrimuse/latest/appcast.xml  最新正式版的 appcast(正式版才写,版本号不低于桶里那份才覆盖)
   lyrimuse/beta/appcast.xml    含测试版在内最高的那一版的 appcast(版本号不低于桶里那份才覆盖)
@@ -221,7 +222,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--appcast", help="GitHub Release 上那份 appcast.xml;不给 = 只传文件,不写 appcast、不清理")
     ap.add_argument("--archive", action="append", default=[], help="传到 <tag>/ 的更新包;给了 --appcast 时必须正好是它列的每一个")
     ap.add_argument("--symbols", action="append", default=[], help="这一版的崩溃符号包,传到 symbols/")
-    ap.add_argument("--dmg", action="append", default=[], help="这一版的 Lyrimuse-<tag>-macos[-intel].dmg,传到 <tag>/(不在 appcast 里)")
+    ap.add_argument("--dmg", action="append", default=[], help="这一版的 Lyrimuse-<tag>-macos[-intel|-universal].dmg,传到 <tag>/(不在 appcast 里)")
     ap.add_argument("--keep", type=int, default=0, help="只留版本号最高的 N 个版本目录(0 = 不删)")
     ap.add_argument("--unpublished", action="store_true",
                     help="这一版的 GitHub Release 还没公开:桶里内容不同的同名文件换成这次的(不带时拒绝改写)")
@@ -246,8 +247,8 @@ def run(args: argparse.Namespace, s3=None) -> int:
     archives = {os.path.basename(p): p for p in args.archive}
     uploads = [(f"{PREFIX}/{tag}/{name}", path) for name, path in archives.items()]
     dmgs = {os.path.basename(p): p for p in args.dmg}
-    if any(not re.fullmatch(rf"Lyrimuse-{re.escape(tag)}-macos(-intel)?\.dmg", n) for n in dmgs):
-        sys.exit(f"--dmg 只收这一版的 Lyrimuse-{tag}-macos.dmg / -macos-intel.dmg: {args.dmg}")
+    if any(not re.fullmatch(rf"Lyrimuse-{re.escape(tag)}-macos(-intel|-universal)?\.dmg", n) for n in dmgs):
+        sys.exit(f"--dmg 只收这一版的 Lyrimuse-{tag}-macos.dmg / -macos-intel.dmg / -macos-universal.dmg: {args.dmg}")
     uploads += [(f"{PREFIX}/{tag}/{name}", path) for name, path in dmgs.items()]
     uploads += [(f"{PREFIX}/symbols/{os.path.basename(p)}", p) for p in args.symbols]
     if any(not re.fullmatch(rf"symbols-for-crash-reports-{re.escape(tag)}-(arm64|intel)\.zip", os.path.basename(p))

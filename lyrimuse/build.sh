@@ -7,10 +7,9 @@
 #
 # 用法:
 #   ./build.sh                构建本机架构 + 装到 /Applications + 重启(如果当前有实例在跑)
-#   ./build.sh --universal    构建 arm64 + x86_64 的 universal 包(给 Intel 用户的兼容包)
+#   ./build.sh --universal    构建 arm64 + x86_64 两种架构都有的包
 #   ./build.sh --no-restart   只构建,不重启
-#   ./build.sh --dest <路径>  组装到指定路径而不是 /Applications(隐含 --no-restart),
-#                             供 package.sh 一次跑出两种架构的包
+#   ./build.sh --dest <路径>  组装到指定路径而不是 /Applications(隐含 --no-restart),给 package.sh 用
 #   ./build.sh --ci-sdk       按正式版的编法装机:release 配置,sdk 字段写成最新正式版里的值
 #                             (scripts/ci-sdk-version.sh 读),复现只在正式版出现的 linked-on-or-after 行为
 #   ./build.sh --ci-sdk=26.5  同上,sdk 版本直接给定
@@ -18,21 +17,17 @@
 # --ci-sdk 装上的包会在输出和 .build/build.sh.last-install(kind=ci-sdk)里标明,排队中的普通装机不会合并到它上面;
 # 换回日常的包再跑一次不带参数的 ./build.sh。见 14 章决策 192「本机验发版行为」。
 #
-# 发布包分成两份(打包见 package.sh),两个方向都别退回去:
-#   - 只发 arm64:cask 只写 `depends_on macos: :sonoma`、appcast 只写 minimumSystemVersion,两个都不管架构,
-#     Intel Mac 上装得上、打开直接失败。
-#   - 只发 universal:包里一旦含 x86_64 代码,macOS 27 会弹"需要更新 App —— 此版本包含的一个组件无法在下个
-#     主要版本 macOS 28 中打开"(macOS 28 移除 Rosetta)。这条告警会打在**多数用户**(Apple Silicon)脸上,而
+# 发布包分成三份(打包见 package.sh),都从 `--universal --dest` 编出来的这一份来:
+#   - Apple 芯片包只含 arm64:包里一旦含 x86_64 代码,macOS 27 会弹"需要更新 App —— 此版本包含的一个组件无法在下个
+#     主要版本 macOS 28 中打开"(macOS 28 移除 Rosetta)。这条告警会打在**多数用户**(Apple 芯片)脸上,而
 #     App 本身没有问题 —— 对一个开源项目来说,看着像已废弃比少支持一批老机器更伤。
-#
-# 现在的形态:
-#   - 主包 arm64-only:彻底不含 x86_64,不会触发那条告警,下载体积也小一半
-#   - Intel 兼容包 universal:单独一份资产,只引导 Intel 用户下
-#   - appcast 里主包那条 item 带子元素 <sparkle:hardwareRequirements>arm64</...> —— Sparkle 在 Intel 客户端
-#     上会判定该条不适用而跳过(见 SPUAppcastItemStateResolver.isArm64HardwareRequirementOK,
-#     它自己的注释就写着 "macOS 27+ will no longer support Intel Macs"),只会说"已是最新",
-#     不会给 Intel 用户推一个跑不起来的包
-# 默认只编本机架构;两种包由 package.sh 显式各要一次,不依赖谁记得传参数。
+#   - Intel 包只含 x86_64:cask 只写 `depends_on macos: :sonoma`、appcast 只写 minimumSystemVersion,两个都不管架构,
+#     只发 arm64 的话 Intel Mac 上装得上、打开直接失败。
+#   - 兼容包两种都有:只给手动下载,不进 appcast。
+# appcast 里主包那条 item 带子元素 <sparkle:hardwareRequirements>arm64</...> —— Sparkle 在 Intel 客户端上会判定该条
+# 不适用而跳过(见 SPUAppcastItemStateResolver.isArm64HardwareRequirementOK),接着取 Intel 那条;进程经 Rosetta 跑时
+# 算 Apple 芯片,取主包那条。
+# 默认只编本机架构;发布包由 package.sh 显式带 --universal,不依赖谁记得传参数。
 set -euo pipefail
 
 cd "$(dirname "$0")" # lyrimuse/

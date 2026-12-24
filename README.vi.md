@@ -175,12 +175,13 @@ Quá trình cài đặt tự động gỡ cờ cách ly Gatekeeper một lần, 
    | --- | --- |
    | Apple Silicon (M1 trở lên) | `Lyrimuse-*-macos.dmg` hoặc `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` hoặc `.zip` |
+   | Cả hai loại, chỉ một lần tải (nhiều máy Mac) | `Lyrimuse-*-macos-universal.dmg` |
 
    Với dmg, bấm đúp để gắn ảnh đĩa rồi kéo `Lyrimuse.app` vào lối tắt `Applications` bên cạnh; với zip, giải nén rồi kéo `Lyrimuse.app` vào `/Applications`. Cả hai định dạng cài cùng một ứng dụng, và bản zip kèm tệp `.sha256` nếu bạn muốn xác minh bản tải về (`shasum -c Lyrimuse-*.zip.sha256` trong cùng thư mục).
 
-   Khác biệt duy nhất giữa hai bản tải về là kiến trúc: bản không có hậu tố chỉ dành cho Apple Silicon, còn `-intel` chứa mã cho cả Intel và Apple Silicon. `-intel` vẫn chạy được trên Apple Silicon, nhưng không có lý do gì để dùng ở đó: dung lượng gấp đôi, và từ macOS 27 trở đi hệ thống sẽ cảnh báo ứng dụng “cần được cập nhật” vì chứa mã Intel (Apple sẽ loại bỏ Rosetta trong macOS 28; ứng dụng thực ra không có vấn đề gì).
+   Hai bản đầu chỉ chứa mã cho đúng loại chip đó, nên hãy chọn bản khớp với máy Mac của bạn. `-universal` chứa cả hai. Đa số mọi người không cần đến: bản này dành cho việc cài cùng một tệp lên nhiều máy Mac có chip khác nhau. Dung lượng gấp khoảng hai lần, và trên Apple Silicon, từ macOS 27 trở đi hệ thống có thể cảnh báo ứng dụng “cần được cập nhật” vì chứa mã Intel (Apple sẽ loại bỏ Rosetta trong macOS 28; ứng dụng thực ra không có vấn đề gì).
 
-   **Cả hai kiến trúc đều được tự động cập nhật trong ứng dụng.** Nguồn cập nhật liệt kê hai mục cho cùng một phiên bản, mỗi mục cho một kiến trúc: Apple Silicon nhận bản không hậu tố, Intel nhận bản `-intel`, và Sparkle tự chọn theo từng máy. (Từ v1.4.0 trở về trước chỉ phục vụ Apple Silicon; người dùng Intel phải tự quay lại đây tải.)
+   **Cả hai kiến trúc đều được tự động cập nhật trong ứng dụng.** Nguồn cập nhật liệt kê hai mục cho cùng một phiên bản, mỗi mục cho một kiến trúc: Apple Silicon nhận bản không hậu tố, Intel nhận bản `-intel`, và Sparkle tự chọn theo từng máy. Nếu bạn đã cài `-universal`, lần cập nhật tiếp theo sẽ chuyển máy Mac đó sang bản dành cho chip của nó. (Từ v1.4.0 trở về trước chỉ phục vụ Apple Silicon; người dùng Intel phải tự quay lại đây tải.)
 2. Ở lần mở đầu tiên, macOS sẽ từ chối mở ứng dụng, với thông báo “Apple không thể xác minh rằng ‘Lyrimuse’ không chứa phần mềm độc hại…” hoặc “…đến từ một nhà phát triển chưa được xác định”. Hãy gỡ chặn một lần, bằng cách nào bạn thấy thoải mái nhất:
 
    - **Terminal (khuyên dùng, luôn hiệu quả):**
@@ -208,10 +209,10 @@ Sau đó `build.sh` dựng cả ứng dụng lẫn công cụ lời bài hát (t
 git clone https://github.com/Yudaotor/lyrimuse.git
 cd lyrimuse/lyrimuse
 ./build.sh              # this machine's architecture
-./build.sh --universal  # arm64 + x86_64 (the compatibility build shipped for Intel)
+./build.sh --universal  # arm64 + x86_64 (both architectures in one app)
 ```
 
-Cuối cùng, `build.sh` liệt kê kiến trúc của mọi tệp nhị phân trong gói và đánh dấu những gì không khớp với mục tiêu, dù là thiếu một slice hay thừa một slice. Đừng tự ghép tệp phát hành bằng tay: `./package.sh` dựng mỗi kiến trúc một lần và tạo zip + sha256 + dmg cho từng kiến trúc, và từ chối đóng gói nếu kiến trúc sai.
+Cuối cùng, `build.sh` liệt kê kiến trúc của mọi tệp nhị phân trong gói và đánh dấu những gì không khớp với mục tiêu, dù là thiếu một slice hay thừa một slice. Đừng tự ghép tệp phát hành bằng tay: `./package.sh` dựng mỗi kiến trúc một lần và tạo zip + sha256 + dmg cho từng kiến trúc, thêm một dmg chứa cả hai, và từ chối đóng gói nếu kiến trúc sai.
 
 Để hỗ trợ QQ Music / NetEase Cloud Music / Kugou Music / Kuwo Music / Bodian Music / Soda Music / KKBOX / StreetVoice / Amazon Music / LX Music / Spotify / Kaset / Pear Desktop / ytm-rs / reAMP / VOX / Pine Player / foobar2000 / Cog / Swinsian / Plexamp / MyGo Music / IINA / Any Listen / VLC / WeRead / Apple Podcasts / tự động nhận diện, cần thêm [ungive/media-control](https://github.com/ungive/media-control). `build.sh` tự cài công cụ này qua Homebrew nếu còn thiếu, nên đây cũng không phải bước bạn cần tự làm.
 
@@ -276,7 +277,7 @@ Có. Lyrimuse chọn phát âm theo từng dòng, nên bài hát pha trộn nhi�
 macOS 14 Sonoma trở lên (Sequoia, Tahoe và mới hơn), trên Apple Silicon hoặc Intel. Dịch trên máy Mac cần macOS 15 Sequoia trở lên; trên macOS 14 chỉ dùng được trình dịch trực tuyến.
 
 ### Có hỗ trợ máy Mac Intel không?
-Có, với một bản dựng universal riêng (xem Cách B ở trên). Tự động cập nhật cũng hoạt động trên Intel từ v1.5.0, nên phiên bản mới xuất hiện giống như trên Apple Silicon.
+Có, với gói cài đặt riêng (xem Cách B ở trên). Tự động cập nhật cũng hoạt động trên Intel từ v1.5.0, nên phiên bản mới xuất hiện giống như trên Apple Silicon.
 
 ### Có hiện được lời cho YouTube Music hoặc Spotify phát trong trình duyệt không?
 Có. Ghép đôi trình duyệt một lần trong Cài đặt, YouTube Music hoặc Spotify Web sẽ hoạt động như mọi trình phát khác. Lời bám theo chính thanh tiến trình của trang thay vì đoán, và bài kiểm tra bằng một cú bấm cho bạn biết trước khi bắt tay vào việc trình duyệt có điều khiển được hay không. Với Firefox, Zen và các trình duyệt khác dựa trên Firefox, hãy cài [tiện ích Lyrimuse](https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/) trước.
