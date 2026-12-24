@@ -67,6 +67,16 @@ func runCogTests() {
         let pausedSeek = H.advance(carriedPause, anchor: anchor(30, 20, playing: false), now: at(20))
         expectEqual([pausedSeek.kind == .paused, pausedSeek.pausedPosition == 30], [true, true],
                     "Cog 表: 停着时跳到别处,停住的位置就是跳到的值、不补")
+        // 停着时 Lyrimuse 自己往回跳不到 0.8 秒:报的就是目标,不当补发的旧值再补 0.33 秒。
+        let own = H.sought(pausedSeek, to: 29.6)
+        let ownLanded = H.advance(own, anchor: anchor(29.6, 40, playing: false), now: at(40))
+        expectEqual([own, ownLanded].map { $0.pausedPosition.map { near($0, 29.6) } == true }, [true, true],
+                    "Cog 表: 停着时自己跳转,停在目标上")
+        let ownElsewhere = H.advance(ownLanded, anchor: anchor(50, 42, playing: false), now: at(42))
+        expectEqual([ownElsewhere.pausedPosition == 50, ownElsewhere.soughtPosition == nil], [true, true], "Cog 表: 之后在 Cog 里拖到别处照它报的")
+        let ownResumed = H.advance(ownLanded, anchor: anchor(29.6, 45), now: at(45))
+        expectEqual([ownResumed.kind == .resume, ownResumed.soughtPosition == nil], [true, true], "Cog 表: 恢复后目标作废")
+        expectEqual(H.sought(seek, to: 3), seek, "Cog 表: 在放时自己跳转不动表,照它报的锚点")
         expectEqual(H.advance(carriedPause, anchor: anchor(12.2, 13, playing: false), now: at(13)).pausedPosition.map { near($0, 12.53) }, true,
                     "Cog 表: 停住后补发的暂停锚点(停住位置往下 0.8 秒内)照旧补 0.33 秒")
         let seekResume = H.advance(pausedSeek, anchor: anchor(30, 25), now: at(25))

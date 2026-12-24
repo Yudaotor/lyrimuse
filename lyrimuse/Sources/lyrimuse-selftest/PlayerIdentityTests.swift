@@ -705,7 +705,7 @@ func runPlayerIdentityTests() {
                         "接受到可信系统快照: 才解除失败后的控制保护")
             let coordinator = src("lyrimuse/PlaybackCoordinator.swift")
             let source = src("LyrimuseCore/Local/LocalPlaybackSource.swift")
-            expectEqual(coordinator.contains("MusicPlaybackController.playPause { [weak self] route in")
+            expectEqual(coordinator.contains("MusicPlaybackController.playPause(resumeOnly: resumeOnly) { [weak self] route in")
                         && coordinator.contains("guard let route, let self, LocalPlaybackSource.shared.lastResolvedBundleID == targetBundleID else { return }")
                         && coordinator.contains("isPlayingSmoothed = MusicPlaybackController.shownPlayingAfterPlayPause(")
                         && sourceHas(source, "guard let route = MusicPlaybackController.seek(toSeconds: seconds, preferAppleScript: resolvedIsAppleMusic,\n"

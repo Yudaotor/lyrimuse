@@ -481,8 +481,10 @@ private func wiringContracts() {
                 && sourceHas(source, "self.apply(self.holdingPausedSeek(snapshot, now: Date()))")
                 && appCodeOccurrences(of: "ownSeek: lastOwnSeek) {").count == 1, true,
                 "自己跳转接线: 判陈旧重发时认得自己跳的;QQ 暂停中跳转那一截照停着处理")
-    expectEqual(sourceBody("func userTogglePlayPause() {", in: code("lyrimuse/PlaybackCoordinator.swift")).contains("LocalPlaybackSource.shared.endPausedSeekHold()"), true,
-                "自己跳转接线: 用户按播放 / 暂停就不再当成停着")
+    expectEqual(sourceBody("func userTogglePlayPause() {", in: code("lyrimuse/PlaybackCoordinator.swift")).contains("let resumeOnly = LocalPlaybackSource.shared.endPausedSeekHold()")
+                && code("LyrimuseCore/Local/MusicPlaybackController.swift").contains("mediaControlCommand: \"toggle-play-pause\", sentAs: resumeOnly ? \"play\" : nil, completion: completion)")
+                && code("LyrimuseCore/Local/MusicPlaybackController.swift").contains("runMediaControl(sentAs ?? mediaControlCommand, arguments: mediaControlArguments, unless: superseded)"), true,
+                "自己跳转接线: 用户按播放 / 暂停就不再当成停着,那一截里发的是「播放」不是切换")
     expectEqual(sourceBody("private func reloadCurrentLyrics() {", in: source).contains("searchIncomplete: found?.searchIncomplete ?? false"),
                 true, "歌词重载等值闸: 补搜跑完只翻 searchIncomplete 时也重算,不停在「搜索歌词中…」")
 

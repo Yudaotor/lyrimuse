@@ -100,8 +100,14 @@ func checkSongWidthDemand() {
                 true, "整首量宽(契约): 悬浮歌词按窗口摆没摆着、排法、下一句三样登记")
     let controller = sourceBody("private func updateActualVisibility(isPlayingNow: Bool)", in: sourceText("lyrimuse/UI/LyricsOverlayWindowController.swift"))
     expectEqual(sourceHas(controller, "surfaceFeed.set(true) window?.orderFront(nil)"), true, "整首量宽(契约): 上屏之前先补量,第一帧就是定好的宽")
-    expectEqual([sourceHas(sourceText("lyrimuse/PlaybackCoordinator.swift"), "while: shown.combineLatest(AppSettings.shared.$menuBarLyricsWidthMode).map { $0 && $1 == .adaptive })"),
-                 sourceHas(sourceText("lyrimuse/UI/LineLayoutBudgets.swift"), "p.trackMenuBarSlotWidth(while: s.$showLyricsInMenuBar)"),
+    expectEqual([sourceHas(sourceText("lyrimuse/PlaybackCoordinator.swift"), "while: Publishers.CombineLatest3(shown, s.$menuBarLyricsWidthMode, s.$menuBarLyricsContent) .combineLatest(s.$menuBarSecondaryLine, s.$menuBarTranslationInline)"),
+                 sourceHas(sourceText("lyrimuse/UI/LineLayoutBudgets.swift"), "p.trackMenuBarSlotWidth(while: s.$showLyricsInMenuBar.combineLatest(MenuBarCenterLyrics.inUse).map { $0 && !$1 })"),
+                 sourceHas(sourceText("lyrimuse/MenuBar/MenuBarStatusItem.swift"), "if MenuBarCenterLyrics.inUse.value == centerScreens.isEmpty { MenuBarCenterLyrics.inUse.send(!centerScreens.isEmpty) }"),
                  sourceHas(sourceText("lyrimuse/UI/SectionPreviewBars.swift"), ".onAppear { songWidthUse = PlaybackCoordinator.shared.trackMenuBarSlotWidth(while: Just(true)) }")],
-                [true, true, true], "整首量宽(契约): 菜单栏起步槽宽只在自适应宽度、歌词开着或设置页预览摆着时登记")
+                [true, true, true, true], "整首量宽(契约): 菜单栏起步槽宽只在歌词开着(不在正中的窗口里)或设置页预览摆着时登记")
+    let needs = { MenuBarSlotPolicy.needsSongWidth(shown: $0, adaptiveWidth: $1, showsSongTitle: $2, textMode: $3) }
+    expectEqual([needs(true, true, false, .original), needs(false, true, false, .original), needs(true, false, false, .original),
+                 needs(true, true, true, .original), needs(true, true, false, .translationOnly),
+                 needs(true, true, false, .inlineTranslation)],
+                [true, false, false, false, false, false], "整首量宽: 菜单栏起步槽宽只在自适应、显示原文歌词时量")
 }

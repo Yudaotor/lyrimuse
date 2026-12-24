@@ -152,6 +152,27 @@ func TestUnisonRecheckChangedRescores(t *testing.T) {
 		if e := enrichEntryNow(run.key); e.LyricsCredit.ETag != `W/"e2"` {
 			t.Errorf("%s: 出处没更新 %+v", name, e.LyricsCredit)
 		}
+		// 另一种写法手上还是旧正文:留着旧 ETag,播到它时自己核对。
+		if e := enrichEntryNow(run.mate); e.LyricsCredit != unisonRecheckEntry(nil).LyricsCredit {
+			t.Errorf("%s: 别的写法不该跟着记 %+v", name, e.LyricsCredit)
+		}
+	}
+}
+
+// 对方改过正文、重评那一轮没问成:留着旧 ETag,下次照样看得出改过;正文不动。
+func TestUnisonRecheckChangedKeepsETagUntilRescored(t *testing.T) {
+	asked := 0
+	run := runUnisonRecheckWith(t, nil, true, []string{lyricSourceUnison}, func(*http.Request) betterLyricsFakeAnswer {
+		if asked++; asked > 1 {
+			return betterLyricsFakeAnswer{status: 500}
+		}
+		a := unisonOK(t, nil)
+		a.header["ETag"] = `W/"e2"`
+		return a
+	})
+	e := enrichEntryNow(run.key)
+	if len(run.reqs) < 2 || e.LyricsCredit.ETag != `W/"e1"` || time.Now().Unix()-e.LyricsCredit.CheckedAt > 60 || !e.Lyrics.EqualString(unisonTestLRC) {
+		t.Errorf("%d 次 %+v", len(run.reqs), e.LyricsCredit)
 	}
 }
 
@@ -303,5 +324,20 @@ func TestDropGoneUnisonLyricsFilesAndSharedOriginals(t *testing.T) {
 	raw, _ := os.ReadFile(songSharePrePath(key))
 	if strings.Contains(string(raw), "vid_-00001") || strings.Contains(string(raw), "made-up") {
 		t.Errorf("留底里还有: %s", raw)
+	}
+}
+
+// 改过的那份去掉了逐字、这一轮的冠军是别家的逐行:不为已经作废的逐字留住旧词。改过的那份还有逐字时照旧留。
+func TestRevisedUnisonLyricReleasesOldWordTiming(t *testing.T) {
+	e := unisonRecheckEntry(func(e *enrichEntry) { e.LyricsYRC = bt("[10000,4000](10000,2000,0)Old (12000,2000,0)words\n") })
+	const revised = "[00:10.00]Quiet lanterns on the bay\n"
+	for yrc, want := range map[string]bool{"": false, "[10000,4000](10000,4000,0)Quiet\n": true} {
+		scored := []scoredLyricCandidateResult{
+			{Source: "lrclib", Score: 700, Lyrics: "[00:10.00]Another take\n"},
+			{Source: lyricSourceUnison, Score: 500, Lyrics: revised, LyricsYRC: yrc, Credit: unisonRecheckCredit()},
+		}
+		if got := rescoreWouldLoseWordTiming(e, scored, &scored[0]); got != want {
+			t.Errorf("改过的那份逐字 %q: %v,要 %v", yrc, got, want)
+		}
 	}
 }

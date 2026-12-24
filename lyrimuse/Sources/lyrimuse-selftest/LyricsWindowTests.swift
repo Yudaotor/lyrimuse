@@ -984,6 +984,10 @@ func runLyricsWindowTests() {
                           scale != (building?.key.style.scale ?? builtKey?.style.scale) else { return }
                     discardBuilds()
             """), true, "图层列表(契约): 倍率回调先比倍率,真变了才整张重建(04 章决策 53)")
+        let applyBody = sourceBody("func apply(_ next: LyricsLayerList.Spec, force: Bool = false)", in: list)
+        expectEqual([sourceHas(applyBody, "if key == builtKey {"),
+                     sourceHas(applyBody, "building?.ticket.cancel()\n building = nil\n } else if building?.key != key {")], [true, true],
+                    "图层列表(契约): 换回眼下这张表的输入时,后台还在画的那张作废")
         expectEqual(sourceBytes(list, contain: "let visible = (spec?.showsScrollIndicator ?? false) && content > viewH + 4"), true,
                     "图层列表(契约): 指示条只在调用方要的时候画")
         expectEqual(sourceBytes(window, contain: "showsScrollIndicator: !centered"), true,

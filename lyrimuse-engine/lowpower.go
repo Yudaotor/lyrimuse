@@ -9,7 +9,8 @@ import (
 
 // 低电量模式:系统开着它时,没人在等结果的后台批量活停下,关掉后从停下的地方接着跑。见 15 章决策 199。
 //
-// 开没开由 App 写在播放状态文件里(`low_power`,见 appstate.go),poller 每读一次状态就交给 lowPower.set;App 没在写、字段缺失都当没开。
+// 开没开由 App 写在播放状态文件里(`low_power`,见 appstate.go),poller 每读一次状态就交给 lowPower.set;App 不在、在退出、字段缺失都当没开,
+// 状态只是过期(系统刚醒、App 一时卡住)时沿用上一次的。
 // 停的办法是在两条之间等(waitLowPowerOff):正在做的那条照常做完、写回,不取消。等的时候只挂在一个通道上,不轮询。
 //
 // 新加后台批量活:启动延迟用 waitBackgroundStart,循环里每条之前调 waitLowPowerOff。握着锁、占着 enrichInflight、或者循环同时要接

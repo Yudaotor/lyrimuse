@@ -42,7 +42,7 @@ final class LineLayoutBudgets {
         let notchKind = p.shownSecondaryLinePublisher(setting: s.$notchSecondaryLine, fallback: s.$notchSecondaryFallback)
         let touchBarKind = p.shownSecondaryLinePublisher(setting: s.$touchBarSecondaryLine, fallback: s.$touchBarSecondaryFallback)
         subs = [
-            p.trackMenuBarSlotWidth(while: s.$showLyricsInMenuBar),
+            p.trackMenuBarSlotWidth(while: s.$showLyricsInMenuBar.combineLatest(MenuBarCenterLyrics.inUse).map { $0 && !$1 }),
             Publishers.CombineLatest3(s.$overlayWidth, s.$overlayNSFonts,
                                       s.$textStrokeEnabled.combineLatest(s.$textStrokeWidth)
                                           .map { OverlayTextStrokeWidth.inset(enabled: $0, width: $1) }.removeDuplicates())

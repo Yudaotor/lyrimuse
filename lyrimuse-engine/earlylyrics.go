@@ -46,9 +46,9 @@ var earlyLyricsPenaltyTerms = map[string]bool{
 var titleMatchFullPoints = titleMatchTierPoints("a", "a")
 
 // earlyLyricsAcceptable:没被判废、一项扣分都没有、正文没有乱码、歌名至少沾得上边(titleMatch 有分,含从正文互证伙伴继承的)。
-// 乱码单独判:garbledText 是批级扣分,只到一家时扣不上。
+// 乱码、源自己标了可信度低的单独判:garbledText 和让位(applyLowConfidenceYield)都是批级的,只到一家时扣不上、让不了。
 func earlyLyricsAcceptable(c *scoredLyricCandidateResult) bool {
-	if c == nil || c.Score < 0 || lyricBodyGarbled(c.Lyrics) {
+	if c == nil || c.Score < 0 || c.lowConfidence || lyricBodyGarbled(c.Lyrics) {
 		return false
 	}
 	for _, t := range c.ScoreTerms {
@@ -115,7 +115,8 @@ func earlyLyricsVerdict(scored []scoredLyricCandidateResult, picked *scoredLyric
 // 先后按 priorityTiers(「播放器自带歌词」排在哪儿就在哪儿)。picked 带着扣分项(各源都没给出干净的、退回来的,见
 // pickLyricCandidate)时,顺序里开着的源要全部回话:排在后面的源也可能给出干净的那份。
 func priorityPickSettled(scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult, answered func(string) bool) bool {
-	clean := priorityCandidateClean(*picked)
+	// 可信度低的那份要等都回话了才知道让不让位。
+	clean := priorityCandidateClean(*picked) && !picked.lowConfidence
 	for _, tier := range priorityTiers() {
 		if slices.Contains(tier, picked.Source) && clean {
 			return true

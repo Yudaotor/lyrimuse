@@ -80,6 +80,7 @@ public struct TornTrackHold: Sendable {
         }
         if isLyricLineOfNext(current: current, next: next) { return false }
         if durationLags(current: current, next: next) { return true }
+        if isTrial(next) { return false }
         if current.artist.isEmpty || current.artist != next.artist || current.album != next.album
             || current.bundle != next.bundle {
             return false
@@ -103,14 +104,22 @@ public struct TornTrackHold: Sendable {
             return false
         }
         switch next.bundle {
-        case PlaybackPlayer.netease.bundleIdentifier:
-            return !neteaseTrialLength.contains(next.duration)
-        case PlaybackPlayer.soda.bundleIdentifier:
-            return !sodaPreviewLengths.contains { $0.contains(next.duration) }
+        case PlaybackPlayer.netease.bundleIdentifier, PlaybackPlayer.soda.bundleIdentifier:
+            return !isTrial(next)
         case PlaybackPlayer.lxMusic.bundleIdentifier:
             return true
         default:
             return false
+        }
+    }
+
+    /// 网易云、汽水、酷我的非会员试听段:时长是固定的几档,两首一样长说明不了什么,同歌手同专辑的也不判。见 02 章决策 412。
+    static func isTrial(_ fields: Fields) -> Bool {
+        switch fields.bundle {
+        case PlaybackPlayer.netease.bundleIdentifier: return neteaseTrialLength.contains(fields.duration)
+        case PlaybackPlayer.soda.bundleIdentifier: return sodaPreviewLengths.contains { $0.contains(fields.duration) }
+        case PlaybackPlayer.kuwo.bundleIdentifier: return kuwoTrialLength.contains(fields.duration)
+        default: return false
         }
     }
 
@@ -119,6 +128,9 @@ public struct TornTrackHold: Sendable {
 
     /// 汽水非会员试听段报的时长(30 / 60 秒)。跟引擎 sodapreview.go 的 sodaPreviewDurationTolerance 必须一起改。
     static let sodaPreviewLengths: [ClosedRange<Double>] = [28.5...31.5, 58.5...61.5]
+
+    /// 酷我非会员试听段报的时长:每首都是 8.281 秒,比 `maxHold` 还短,按住的话整段都不换。
+    static let kuwoTrialLength: ClosedRange<Double> = 8.27...8.29
 
     public mutating func decide(current: Fields?, next: Fields, now: Date) -> Decision {
         guard let current, Self.isTorn(current: current, next: next) else {

@@ -3,20 +3,28 @@ import SwiftUI
 
 /// 长内容怎么排:各行的估高和上下左右的留白,跟 `content` 里实际用的同一组数。
 struct LyricsPreviewRowPlan {
-    /// 决定各行高度的那几样;变了就从头估。
-    struct ID: Equatable {
-        let version: Int
-        let mode: LyricsManagerDisplayMode
-        let showsTimeColumn: Bool
-    }
-
-    let id: ID
+    let id: LyricsPreviewRowsID
     let spacing: CGFloat
     let horizontalInset: CGFloat
     let topInset: CGFloat
     let bottomInset: CGFloat
     /// 参数是一行的宽。
     let estimates: @MainActor (CGFloat) -> [CGFloat]
+}
+
+/// 决定预览各行高度的那几样;变了行的位置就都变,要重新对一次位,长内容从头估。
+struct LyricsPreviewRowsID: Equatable {
+    let version: Int
+    let mode: LyricsManagerDisplayMode
+    let showsTimeColumn: Bool
+    /// 哪一首(`LyricsManagerPreviewList.resetKey`)、有几行。
+    let resetKey: String?
+    let rowCount: Int
+
+    /// 同一首、行数也一样(换显示档、换读音):行号说的还是原来那一句,没在跟随时按它留住读到的地方。
+    func keepsPlace(from old: Self?) -> Bool {
+        old?.resetKey == resetKey && old?.rowCount == rowCount
+    }
 }
 
 /// 一份预览长内容各行的位置。滚动容器和排行的布局(`LyricsPreviewRowsLayout`)读写同一份:布局把量到的行高记进来,

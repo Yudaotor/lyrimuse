@@ -448,8 +448,8 @@ func runLyricsFillSweep(parent context.Context, req lyricsFillRequest) {
 			case lyricsFillSweepReschedule <- lyricsFullScanHandoffDelay:
 			default:
 			}
-		} else if held {
-			// 自动补空自己停下的:马上让定时器走一发,由它等低电量模式关掉。用户点的那一轮收尾时还压着的:隔一会儿再接着搜。
+		} else if held && !(req.full && lyricsFullScanActive()) {
+			// 全量那一轮断网停下的已经排好下一次,连同压着的一起由那次之后接着。自动补空自己停下的:马上让定时器走一发,由它等低电量模式关掉。用户点的那一轮收尾时还压着的:隔一会儿再接着搜。
 			delay := time.Duration(0)
 			if req.manual {
 				delay = lyricsFullScanHandoffDelay

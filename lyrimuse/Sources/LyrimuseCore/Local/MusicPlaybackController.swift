@@ -27,8 +27,9 @@ public enum MusicPlaybackController {
         return !shown
     }
 
+    /// `resumeOnly`:屏上停着、播放器可能已经自己放起来(见 `LocalPlaybackSource.endPausedSeekHold`),走 media-control 时发「播放」。
     @MainActor
-    public static func playPause(completion: Completion? = nil) {
+    public static func playPause(resumeOnly: Bool = false, completion: Completion? = nil) {
         // 模拟播放(`PlaybackSimulation`)时停 / 放的是模拟那一份,不发给真实播放器;上一首 / 下一首 / 跳转同理不发。
         if PlaybackSimulation.togglePlaying() {
             LocalPlaybackSource.shared.simulationChanged()
@@ -39,7 +40,7 @@ public enum MusicPlaybackController {
                  spotifyScript: #"tell application "Spotify" to playpause"#,
                  kasetScript: #"tell application "Kaset" to playpause"#,
                  voxScript: #"tell application "VOX" to playpause"#,
-                 mediaControlCommand: "toggle-play-pause", completion: completion)
+                 mediaControlCommand: "toggle-play-pause", sentAs: resumeOnly ? "play" : nil, completion: completion)
     }
 
     @MainActor
@@ -1644,16 +1645,17 @@ public enum MusicPlaybackController {
     /// `kasetScript` 为 nil = Kaset 的字典里没有这个动作:焦点回退到它时不发,理由同 `.withheld`。
     @MainActor
     private static func dispatch(appleScript: String, spotifyScript: String, kasetScript: String?, voxScript: String,
-                                 mediaControlCommand: String, completion: Completion?) {
+                                 mediaControlCommand: String, sentAs: String? = nil, completion: Completion?) {
         let route = dispatchRoute(appleScript: appleScript, spotifyScript: spotifyScript, kasetScript: kasetScript,
-                                  voxScript: voxScript, mediaControlCommand: mediaControlCommand, completion: completion)
+                                  voxScript: voxScript, mediaControlCommand: mediaControlCommand, sentAs: sentAs, completion: completion)
         if case .menuAccessibility? = route { return } // 菜单通路由后台 AX 结果回报,不能把入队当成功。
         completion?(route)
     }
 
-    /// 交回排入的通路;没有通路返回 nil。菜单通路另通过 completion 回报实际 AX 结果。
+    /// 交回排入的通路;没有通路返回 nil。菜单通路另通过 completion 回报实际 AX 结果。`sentAs`:通路照 `mediaControlCommand` 选,
+    /// 走 media-control 时换成这一条发。
     private static func dispatchRoute(appleScript: String, spotifyScript: String, kasetScript: String?, voxScript: String,
-                                      mediaControlCommand: String, mediaControlArguments: [String] = [],
+                                      mediaControlCommand: String, sentAs: String? = nil, mediaControlArguments: [String] = [],
                                       kasetDirectSeek: KasetDirectSeek? = nil,
                                       completion: Completion? = nil) -> ControlRoute? {
         let base = currentBaseRoute(mediaControlCommand: mediaControlCommand)
@@ -1672,7 +1674,7 @@ public enum MusicPlaybackController {
         case .voxScript:
             runAppleScript(voxRunningGuard + voxScript, unless: superseded)
         case .mediaControl:
-            runMediaControl(mediaControlCommand, arguments: mediaControlArguments, unless: superseded)
+            runMediaControl(sentAs ?? mediaControlCommand, arguments: mediaControlArguments, unless: superseded)
         case .kasetDirect:
             guard let kasetDirectSeek else { return nil }
             runKasetDirectSeek(kasetDirectSeek, fallbackCommand: mediaControlCommand, fallbackArguments: mediaControlArguments)

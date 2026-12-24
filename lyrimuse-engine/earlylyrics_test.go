@@ -85,6 +85,11 @@ func TestEarlyLyricsTrustedAndAcceptable(t *testing.T) {
 		{"时间轴整体平移", earlyCand("kugou", earlyTermWord, earlyTermTitle, earlyTermDur, scoreTerm{Kind: scoreTermTimelineOffset, Points: -600}), false, false},
 		{"源自报的曲长对不上", earlyCand("qq", earlyTermWord, earlyTermTitle, earlyTermDur, scoreTerm{Kind: scoreTermSourceDurationOff, Points: -500}), false, false},
 		{"时长对不上、别家印证了结尾", earlyCand("lrclib", earlyTermTitle, scoreTerm{Kind: scoreTermCorroborated, Points: 100}), false, true},
+		{"源自己标了可信度低", func() scoredLyricCandidateResult {
+			c := earlyCand(lyricSourceUnison, earlyTermWord, earlyTermTitle, earlyTermDur, earlyTermLines)
+			c.lowConfidence = true
+			return c
+		}(), false, false},
 		{"判废", scoredLyricCandidateResult{Source: "qq", Score: -1, ScoreTerms: []scoreTerm{{Kind: scoreRejectNotTimed}}}, false, false},
 	}
 	for _, c := range cases {
@@ -158,6 +163,14 @@ func TestEarlyLyricsVerdict(t *testing.T) {
 	}
 	if got := verdict(lineOnly, answered("netease", "kugou"), false); got != earlyLyricsInOrder {
 		t.Errorf("排在前面的都回话了: %q", got)
+	}
+	low := earlyCand("kugou", earlyTermWord, earlyTermTitle, earlyTermDur)
+	low.lowConfidence = true
+	if got := verdict(low, answered("kugou"), true); got != earlyLyricsWait {
+		t.Errorf("排第一但可信度低、别家没回话:还不知道让不让位: %q", got)
+	}
+	if got := verdict(low, answered("kugou", "netease", "qq"), false); got != earlyLyricsInOrder {
+		t.Errorf("都回话了还是它: %q", got)
 	}
 	wrongLanguage := scoredLyricCandidateResult{Source: "kugou", Score: -1, ScoreTerms: []scoreTerm{{Kind: scoreRejectWrongLanguage}}}
 	if got := earlyLyricsVerdict([]scoredLyricCandidateResult{lineOnly, wrongLanguage}, &lineOnly, answered("netease", "kugou"), true, 0); got != earlyLyricsWait {

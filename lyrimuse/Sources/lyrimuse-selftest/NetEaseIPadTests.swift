@@ -54,6 +54,41 @@ func runNetEaseIPadTests() {
         expectEqual(N.normalized(otherAlbum, memory: &memory), otherAlbum, "iPad 网易云: 专辑不同的不当歌词帧(歌手恰好写成「歌手/歌名」的另一首)")
     }
 
+    // ---- 唱到跟歌名一样的那句:还是这一首,不变成歌手叫「歌手/歌名」的另一首 ----
+    do {
+        let plain = F(title: "Hello", artist: "Adele", album: "25", duration: 295, elapsed: 0)
+        func line(_ title: String, _ elapsed: Double) -> F {
+            F(title: title, artist: "Adele/Hello", album: "25", duration: 295, elapsed: elapsed)
+        }
+        var memory = N.Memory()
+        let shown = [plain, line("Hello", 12), line("It's me", 15), line("Hello", 60), line("Hello", 60)].map {
+            let out = N.normalized($0, memory: &memory)
+            return [out.title, out.artist]
+        }
+        expectEqual(shown, Array(repeating: ["Hello", "Adele"], count: 5), "iPad 网易云: 唱到跟歌名一样的那句不当新歌")
+        expectEqual(memory.real, plain, "iPad 网易云: 唱到跟歌名一样的那句不改记住的真名")
+        let cover = N.names(title: "Hello", artist: "Adele/Hello", memory: memory)
+        expectEqual([cover.title, cover.artist], ["Hello", "Adele"], "iPad 网易云: 唱到跟歌名一样的那句,封面载荷也按真名")
+        // 上一帧原样是真名帧、没进记住的真名里(换专辑写法之类),照上一帧认回来。
+        let fromLast = N.lyricLineOfLast(line("Hello", 12), last: plain)
+        expectEqual([fromLast?.title, fromLast?.artist], ["Hello", "Adele"], "iPad 网易云: 真名帧之后第一句就跟歌名一样,认回上一帧")
+    }
+
+    // ---- 多位歌手、同专辑、时长相同的两首相邻:读得到引擎写的此刻这首就不拆 ----
+    do {
+        let one = F(title: "第一首", artist: "甲/乙", album: "合辑", duration: 200, elapsed: 0)
+        let two = F(title: "第二首", artist: "甲/乙", album: "合辑", duration: 200, elapsed: 0)
+        func after(_ current: N.Current?) -> [String?] {
+            var memory = N.Memory()
+            _ = N.normalized(one, memory: &memory, current: { current })
+            let out = N.normalized(two, memory: &memory, current: { current })
+            return [out.title, out.artist]
+        }
+        expectEqual([after(.init(title: "第一首", artists: ["甲", "乙"])), after(.init(title: "第二首", artists: ["甲", "乙"]))],
+                    [["第二首", "甲/乙"], ["第二首", "甲/乙"]], "iPad 网易云: 多位歌手、同时长的两首相邻不拆成歌词帧")
+        expectEqual(after(nil), ["乙", "甲"], "iPad 网易云: 没有那份文件时跟歌词帧分不开,照旧拆")
+    }
+
     // ---- 换歌:第一帧还是上一首的名字、时长已是新歌的(录到的真实序列) ----
     do {
         var memory = N.Memory()
@@ -319,8 +354,8 @@ func runNetEaseIPadTests() {
         expectEqual(alone(F(title: "Lyrics To Go", artist: "甲/乙", album: "丙", duration: 200, elapsed: 0), nil), ["Lyrics To Go", "甲/乙"],
                     "iPad 网易云 冷启动: 署名词开头但不带冒号的歌名不拆")
         expectEqual(alone(F(title: "Purple Rain", artist: "Prince/Purple Rain", album: "丙", duration: 200, elapsed: 0),
-                          N.Current(title: "Purple Rain", artists: ["Prince"])), ["Purple Rain", "Prince/Purple Rain"],
-                    "iPad 网易云 冷启动: title 就是歌名的不算歌词帧")
+                          N.Current(title: "Purple Rain", artists: ["Prince"])), ["Purple Rain", "Prince"],
+                    "iPad 网易云 冷启动: 第一帧正唱到跟歌名一样的那句,照样拆出真名")
         expectEqual(alone(F(title: "一句", artist: "Prince/Purple Rainbow", album: "丙", duration: 200, elapsed: 0),
                           N.Current(title: "Purple Rain", artists: ["Prince"])), ["一句", "Prince/Purple Rainbow"],
                     "iPad 网易云 冷启动: 歌名只对上开头的不算")

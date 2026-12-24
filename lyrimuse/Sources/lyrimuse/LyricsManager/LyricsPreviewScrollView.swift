@@ -10,6 +10,8 @@ struct LyricsPreviewScrollRequest: Equatable {
         case center
         /// 回到最顶上(还没唱到第一句时)。
         case top
+        /// 视口顶边落在这一行顶边往下这么多的地方:没在跟随时换显示档,留住读到的那一行。
+        case reading(offset: CGFloat)
     }
 
     var row: Int
@@ -39,6 +41,7 @@ struct LyricsPreviewScrollView<Content: View & Equatable>: NSViewRepresentable {
     var topFadeHeight: CGFloat
     /// 用户自己滚了一下(滚轮、触控板、拖滚动条);程序滚动不算。
     var onUserScroll: () -> Void
+    var rowsID: LyricsPreviewRowsID
     var rowPlan: LyricsPreviewRowPlan?
     var rowBox: LyricsPreviewRowBox
     var content: Content
@@ -89,10 +92,11 @@ struct LyricsPreviewScrollView<Content: View & Equatable>: NSViewRepresentable {
             coordinator.shownContent = content
             coordinator.contentStale = true
         }
-        coordinator.adopt(rowPlan)
+        let keepsPlace = coordinator.adopt(rowPlan, id: rowsID)
         if rowPlan == nil { coordinator.showContent() }
         coordinator.syncing = true
         coordinator.relayout()
+        if keepsPlace { coordinator.holdAnchor() }
         if let request = scrollRequest, request.serial != coordinator.handledSerial {
             coordinator.handledSerial = request.serial
             coordinator.pending = request
@@ -125,6 +129,7 @@ struct LyricsPreviewScrollView<Content: View & Equatable>: NSViewRepresentable {
         /// 用户自己滚、或来了带动画的定位(换句)就作废。
         var settle: LyricsPreviewScrollRequest?
         private var rowFrames: [Int: CGRect] = [:]
+        private var rowsID: LyricsPreviewRowsID?
         /// 内容在当前宽度下排出来的总高(内容自己报的);还没报到时 nil。
         private var contentHeight: CGFloat?
         private var laidOutWidth: CGFloat = -1
@@ -179,13 +184,29 @@ struct LyricsPreviewScrollView<Content: View & Equatable>: NSViewRepresentable {
 
         // MARK: 长内容
 
-        /// 换了内容(歌、显示档、对照)就按新的行从头估;`plan` 没变时留着量到的高度。
-        func adopt(_ new: LyricsPreviewRowPlan?) {
-            guard new?.id != plan?.id else { return }
+        /// 换了内容(歌、显示档、对照):长内容按新的行从头估,`id` 没变时留着量到的高度。返回要不要留住读到的那一行
+        /// (`LyricsPreviewRowsID.keepsPlace`);跟随时随后到的定位请求照样滚到当前句。
+        func adopt(_ new: LyricsPreviewRowPlan?, id: LyricsPreviewRowsID) -> Bool {
+            guard id != rowsID else { return false }
+            let keepsPlace = id.keepsPlace(from: rowsID)
+            rowsID = id
+            if new == nil, plan == nil {
+                if keepsPlace, let place = readingPlace() { settle = place }
+                return false
+            }
             plan = new
             rowBox.stack = nil
-            anchor = nil
+            if !keepsPlace { anchor = nil }
             laidOutWidth = -1
+            return keepsPlace
+        }
+
+        /// 普通歌曲此刻视口顶边压着的那一行。停在最顶上时 nil。
+        private func readingPlace() -> LyricsPreviewScrollRequest? {
+            guard let y = scrollView?.contentView.bounds.origin.y, y > 0,
+                  let row = rowFrames.filter({ $0.value.maxY > y }).min(by: { $0.key < $1.key }) else { return nil }
+            return LyricsPreviewScrollRequest(row: row.key, anchor: .reading(offset: y - row.value.minY), animated: false,
+                                              serial: handledSerial ?? 0)
         }
 
         /// 建视口附近的行、拆掉滚远了的;要滚去的那一处还没量到时先把那附近建出来(`applyPending` 等着它)。
@@ -229,7 +250,7 @@ struct LyricsPreviewScrollView<Content: View & Equatable>: NSViewRepresentable {
             holdAnchor()
         }
 
-        private func holdAnchor() {
+        func holdAnchor() {
             guard let anchor, let y = rowBox.stack?.y(of: anchor), let scrollView else { return }
             let clip = scrollView.contentView
             // 先比没收过的:没挪的时候原样留着,拉过头回弹中的滚动位置不碰。
@@ -331,6 +352,9 @@ struct LyricsPreviewScrollView<Content: View & Equatable>: NSViewRepresentable {
             switch request.anchor {
             case .top:
                 target = 0
+            case .reading(let offset):
+                guard let frame = rowFrames[request.row] else { return }
+                target = frame.minY + offset
             case .center:
                 if let stack = rowBox.stack {
                     // 落点那一屏都量过才滚:只有这一行量过的话,周围的行换上真高又把它挤偏。

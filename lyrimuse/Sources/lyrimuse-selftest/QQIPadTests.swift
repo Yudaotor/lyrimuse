@@ -264,7 +264,7 @@ func runQQIPadTests() {
                      sourceHas(source, "Self.flooredSeekMidpoint(bundleID: qqMacQuirkBundleID, anchorElapsedTime: anchorElapsedTime)"),
                      sourceHas(source, "let bundle = qqMacQuirkBundleID"),
                      sourceCount(source, "Self.holdsShownPositionAtPause(bundleID: Self.qqMacQuirkBundleID(snapshot),") == 2,
-                     sourceHas(source, "if Self.holdsShownPositionAtPause(bundleID: qqMacQuirkBundleID, frozenByEvent: true) {")],
+                     sourceHas(source, "if Self.holdsShownPositionAtPause(bundleID: qqMacQuirkBundleID, frozenByEvent: true)")],
                     [true, true, true, true, true, true, true, true, true], "iPad QQ 接线: QQ Mac 版的位置修正都按会话收窄")
         expectEqual(sourceHas(sourceText("LyrimuseCore/Local/PlayerProcess.swift"), "guard !sessionIsOtherClient(bundleID: bundleID) else { return nil }"),
                     true, "iPad QQ 接线: 会话是 iPad 版报的时不找本体进程")

@@ -234,11 +234,11 @@ public struct LyricsEditableLines: Equatable, Sendable {
     static func stampsMs(_ stamps: String) -> [Int] { stampsMs(Substring(stamps)) }
 
     /// `m:ss`、`mm:ss`,秒后面可带 `.x`～`.xxx` 或 `:xx` 的毫秒数;不是时间戳为 nil。口径跟播放时读 LRC 一样
-    /// (LRCParser `tagRegex`:分钟一到两位、秒正好两位),这里认了、播放那边不认的话,这一句保存之后在播放和预览里就没了。
+    /// (LRCParser `tagRegex`:分钟一到三位、秒正好两位),这里认了、播放那边不认的话,这一句保存之后在播放和预览里就没了。
     private static func stampInnerMs(_ inner: Substring) -> Int? {
         let parts = inner.split(separator: ":", omittingEmptySubsequences: false)
         guard parts.count == 2 || parts.count == 3 else { return nil }
-        guard let minutes = digits(parts[0], maxCount: 2) else { return nil }
+        guard let minutes = digits(parts[0], maxCount: 3) else { return nil }
         var secondsPart = parts[1]
         var fraction: Substring = ""
         if parts.count == 3 {

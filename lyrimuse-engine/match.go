@@ -17,9 +17,9 @@ import (
 )
 
 // 小数部分可选:`[mm:ss]` 也是合法的 LRC 时间戳,App 的 LRCParser 同样认。要求小数的话只用这种写法的歌词
-// 整份被判成「没有时间戳」,重挂、平移、曲长端点也都看不到这些行。
-var lrcTimestampRe = regexp.MustCompile(`\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]`)
-var lrcTimestampCaptureRe = regexp.MustCompile(`\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]`)
+// 整份被判成「没有时间戳」,重挂、平移、曲长端点也都看不到这些行。分钟到三位:播客、听书、长混音过了 99:59 照样是时间戳。
+var lrcTimestampRe = regexp.MustCompile(`\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]`)
+var lrcTimestampCaptureRe = regexp.MustCompile(`\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]`)
 
 // isTimedLRC reports whether s is genuinely逐行加了时间戳的 LRC 歌词，而不是网易云/
 // QQ 音乐偶尔返回的"纯文本歌词"——后者可能带 [Verse 1]/[Chorus] 这类段落标签,或者只有

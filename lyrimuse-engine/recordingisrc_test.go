@@ -447,6 +447,35 @@ func TestPlaybackISRCJobSavesThisEntry(t *testing.T) {
 	}
 }
 
+// 低电量模式开着时正在放的那首照样当场补号;启动后那一轮补扫才等。
+func TestPlaybackISRCJobIgnoresLowPower(t *testing.T) {
+	withTempDecisionCache(t)
+	withLowPower(t, true)
+	savedNow, savedSave := enrichPendingNow, enrichSaveNow
+	t.Cleanup(func() { enrichPendingNow, enrichSaveNow = savedNow, savedSave })
+	enrichPendingNow, enrichSaveNow = func() {}, func() {}
+	asked := make(chan struct{}, 1)
+	deps := isrcSweepDeps{apple: func(context.Context, string, []string) (map[string]appleCatalogSong, bool) {
+		asked <- struct{}{}
+		return nil, true
+	}}
+	done := make(chan struct{})
+	go func() {
+		runPlaybackISRCJobWith(isrcSweepJob{key: "A|Low Power|B", askApple: true, storefront: "cn", appleID: "1"}, deps)
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		lowPower.set(false)
+		<-done
+		t.Fatal("低电量时正在放的那首也该当场问")
+	}
+	if len(asked) != 1 {
+		t.Error("该问一次 Apple")
+	}
+}
+
 func TestISRCFromAppleSong(t *testing.T) {
 	song := appleCatalogSong{isrc: "HKA351501001", durationSecs: 281.093}
 	if got := isrcFromAppleSong(song, true, 281.093); got != "HKA351501001" {

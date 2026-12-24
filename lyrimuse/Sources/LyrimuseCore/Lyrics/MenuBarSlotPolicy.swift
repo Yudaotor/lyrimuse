@@ -70,6 +70,14 @@ public enum MenuBarSlotPolicy {
     /// 这段里最宽的那句(`MenuBarSlotFloor.width` 的 `aheadPeak`)。见 06 章决策 127。
     public static let lookaheadSecs: Double = 30
 
+    /// 要不要量整首的起步槽宽:只有自适应宽度、主行显示原文时用它。固定宽度、显示歌名、主行换成译文或接着译文、
+    /// 歌词画在菜单栏正中的窗口里(`shown` 由调用方算进去)时都用不上。
+    public static func needsSongWidth(
+        shown: Bool, adaptiveWidth: Bool, showsSongTitle: Bool, textMode: MenuBarLyricText.Mode
+    ) -> Bool {
+        shown && adaptiveWidth && !showsSongTitle && textMode == .original
+    }
+
     /// 往后 `lookaheadSecs` 秒内开始的句子里,最宽那句要的歌词格宽(不含图标与边距);一句都没有时 nil。
     ///
     /// `startsMs` 是整首每一句的开始时刻,跟 `nowMs` 同一条歌词时间轴;正在显示的这一句(开始时刻 ≤ `nowMs`)不算。

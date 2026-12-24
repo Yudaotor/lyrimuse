@@ -334,7 +334,11 @@ final class LyricsLayerListView: NSView {
         let songwriters = next.style.centered ? [] : next.songwriters
         let key = BuildKey(lines: next.lines, songwriters: songwriters, credit: next.credit,
                            language: songwriters.isEmpty ? "" : L10n.current, style: style, columnWidth: width)
-        if key != builtKey, building?.key != key {
+        if key == builtKey {
+            // 新的一张还没画完就换回了眼下这张的输入(切歌又切回来、窗口拖回原来的宽):后台那张不装,不然它盖上来再重画一遍。
+            building?.ticket.cancel()
+            building = nil
+        } else if building?.key != key {
             // 拖窗口边角期间折行跟着宽度变,但别每一帧都整张重建:隔一小段才重建一次,松手那一刻再按最终宽度建一次
             let wait = Self.liveResizeRebuildInterval - (CACurrentMediaTime() - lastRebuild)
             if inLiveResize, builtKey != nil, wait > 0 {

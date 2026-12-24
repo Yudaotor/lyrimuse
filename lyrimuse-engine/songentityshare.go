@@ -37,13 +37,14 @@ import (
 
 const (
 	songShareStateVersion = 1
-	// songShareCheckInterval:多久看一次开关有没有翻面。
-	songShareCheckInterval = time.Minute
 	// songShareRetryIncomplete:有写法因为来源没应答留着、或者这一轮有源被跳过的组,隔这么久再搜(赶上下一次建表)。
 	songShareRetryIncomplete = 20 * time.Hour
 	// songShareRetryNoWinner:这一轮没有可用候选的组隔这么久再搜。
 	songShareRetryNoWinner = 7 * 24 * time.Hour
 )
+
+// songShareCheckInterval:多久看一次开关有没有翻面。
+var songShareCheckInterval = time.Minute
 
 // songShareWait:两组之间、连不上歌词源时的等待,ctx 取消时立刻返回。测试换成不等。
 var songShareWait = songShareSleep

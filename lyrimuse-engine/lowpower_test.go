@@ -150,6 +150,14 @@ func TestLowPowerFollowsAppState(t *testing.T) {
 	if !poll(true, "") {
 		t.Fatal("low_power = true:开着")
 	}
+	// 状态过期(系统刚醒那一拍)说明不了关没关:开着的照旧开着。
+	seq++
+	stale := appSourceRec(os.Getpid(), seq, 1, "Song", time.Now())
+	stale.LowPower, stale.WrittenAtMs = true, time.Now().Add(-time.Hour).UnixMilli()
+	writeAppStateFile(t, path, stale)
+	if p.readAppPlayback(); p.app.usedAvail != appStateStale || !lowPower.on() {
+		t.Fatalf("状态过期时该沿用上一次的: %v %v", p.app.usedAvail, lowPower.on())
+	}
 	if poll(true, "exiting") {
 		t.Fatal("App 在退出:当没开")
 	}
@@ -414,15 +422,38 @@ func TestRegenerateStoredRomaResumesWithoutLosingResults(t *testing.T) {
 	}
 }
 
+// withRomaSrcCleared 让这一条看起来没核过。
+func withRomaSrcCleared(key string) {
+	enrichMu.Lock()
+	defer enrichMu.Unlock()
+	e := enrichCache[key]
+	e.LyricsRomaExportSrc, e.LyricsRomaExportRules = 0, 0
+	enrichCache[key] = e
+}
+
 // 导出读音:低电量时全部那一遍不核,单首导出(播放、手改之后)照核。
 func TestRefreshExportRomaLowPowerOnlySkipsFullPass(t *testing.T) {
 	const key = "A|日本語|X"
 	fx := withExportRomaFixture(t, map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]kimi no na wa")}})
 	withLowPower(t, true)
-	refreshExportRoma(context.Background(), nil)
-	if len(fx.asked) != 0 {
-		t.Fatalf("低电量时全部那一遍不该问 helper: %v", fx.asked)
+	if _, paused := refreshExportRomaPass(context.Background(), nil); !paused || len(fx.asked) != 0 {
+		t.Fatalf("低电量时全部那一遍不该问 helper、要报停在半路: %v %v", paused, fx.asked)
 	}
+	if exportRomaWaitAfter(true) != 0 || exportRomaWaitAfter(false) != exportRomaInterval {
+		t.Fatal("停在半路的那一遍,低电量模式一关就该接着核;核完的照常隔一小时")
+	}
+	// 正常核完的那一遍里开了低电量,不算停在半路。
+	fx.reply = func(exportRomaItem) exportRomaResult { lowPower.set(true); return exportRomaResult{Same: true} }
+	lowPower.set(false)
+	if _, paused := refreshExportRomaPass(context.Background(), nil); paused || len(fx.asked) != 1 || !lowPower.on() {
+		t.Fatalf("核完了的不算停在半路: %v %v", paused, fx.asked)
+	}
+	fx.reply = func(exportRomaItem) exportRomaResult { return exportRomaResult{Same: true} }
+	fx.asked = nil
+	exportRomaSeenMu.Lock()
+	exportRomaSeenBy = map[string]exportRomaSeen{}
+	exportRomaSeenMu.Unlock()
+	withRomaSrcCleared(key)
 	refreshExportRoma(context.Background(), map[string]bool{key: true})
 	if len(fx.asked) != 1 {
 		t.Fatalf("单首照核: %v", fx.asked)
@@ -477,6 +508,40 @@ func TestSongEntityShareHoldsSearchesInLowPower(t *testing.T) {
 	}
 }
 
+// 启动后第一次建表就被低电量压住:这期间关掉「共用歌词」,同步过的照样恢复,不用等关掉低电量模式。
+func TestSongEntityShareOffTakesEffectInLowPower(t *testing.T) {
+	setUpSongShareTest(t, map[string]enrichEntry{
+		"C|Air|One": {DurationSecs: 150, ISRCs: []string{"USAAA1100003"}, Lyrics: bt(songShareLRC("m")), LyricsSource: "manual", ManualLyrics: true},
+		"C|Air|Two": {DurationSecs: 150.1, ISRCs: []string{"USAAA1100003"}, Lyrics: bt(songShareLRC("c2")), LyricsSource: "qq"},
+	}, true)
+	withLowPower(t, true)
+	songEntityHeld.Store(false)
+	savedDelay, savedCheck := songEntityBuildDelay, songShareCheckInterval
+	songEntityBuildDelay, songShareCheckInterval = time.Millisecond, 10*time.Millisecond
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	t.Cleanup(func() {
+		cancel()
+		<-done
+		songEntityBuildDelay, songShareCheckInterval = savedDelay, savedCheck
+		songEntityHeld.Store(false)
+	})
+	go func() { startSongEntityShadow(ctx); close(done) }()
+	origin := func() string {
+		enrichMu.Lock()
+		defer enrichMu.Unlock()
+		return enrichCache["C|Air|Two"].LyricsEntityOrigin
+	}
+	eventually(t, "定时建表压着", songEntityHeld.Load)
+	requestSongEntityRebuild()
+	eventually(t, "用户请的重建把手改同步过去", func() bool { return origin() == "C|Air|One" })
+	setFeatures(featureFlags{SongEntityShadow: true, LyricsAutoUpgrade: true})
+	eventually(t, "关掉后恢复成自己那份", func() bool { return origin() == "" })
+	if !lowPower.on() {
+		t.Fatal("前提:低电量一直开着")
+	}
+}
+
 // 实体表自己到点的全量建表低电量时不做、记下来;关掉后由常驻循环补一次。三处自动触发都要过这道闸,用户请的重建不过。
 func TestSongEntityAutoRebuildHeldInLowPower(t *testing.T) {
 	songEntityHeld.Store(false)
@@ -492,7 +557,7 @@ func TestSongEntityAutoRebuildHeldInLowPower(t *testing.T) {
 	for _, want := range []string{
 		"evidenceAt = nil\n\t\t\tif !features().SongEntityShadow {\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tif songEntityHoldForLowPower() {\n\t\t\t\tcontinue",
 		"if full && songEntityHoldForLowPower() {\n\t\t\t\tcontinue",
-		"timer.Reset(songEntityRebuildInterval)\n\t\t\tif songEntityHoldForLowPower() {\n\t\t\t\tcontinue",
+		"timer.Reset(songEntityRebuildInterval)\n\t\t\tif songEntityHoldForLowPower() {",
 	} {
 		if !containsCode(src, want) {
 			t.Errorf("songentitystore.go 缺 %q", want)
@@ -557,5 +622,48 @@ func TestLongRunningJobsAreClassifiedForLowPower(t *testing.T) {
 		if s := src[f]; s == "" || strings.Contains(s, "owPower") {
 			t.Errorf("%s 不该看低电量模式", f)
 		}
+	}
+}
+
+// 全量扫库断网停下、又有低电量压着的补空:只排断网后那一次,不提前到一分钟后再撞一遍断网。
+func TestLyricsFullScanOfflineKeepsItsDelayWithHeldKeys(t *testing.T) {
+	withEnrichCache(t, map[string]enrichEntry{"a|1|": {}, "a|2|": {}})
+	stubLyricsFillSweep(t, func(context.Context, string) lyricsSweepOutcome { return lyricsSweepOutcome{offline: true} })
+	savedFull, savedStatus := lyricsFullScanStatePath, lyricsFillStatusPath
+	t.Cleanup(func() { setLyricsFullScanStatePath(savedFull); lyricsFillStatusPath = savedStatus })
+	setLyricsFullScanStatePath(filepath.Join(t.TempDir(), "full.json"))
+	lyricsFillStatusPath = filepath.Join(t.TempDir(), "status.json")
+	setHeld := func(keys []string) {
+		lyricsFillSweepMu.Lock()
+		lyricsFillSweepHeld = keys
+		lyricsFillSweepMu.Unlock()
+	}
+	setHeld([]string{"a|1|"})
+	t.Cleanup(func() { setHeld(nil) })
+	stop, done := make(chan struct{}), make(chan []time.Duration)
+	go func() {
+		var got []time.Duration
+		for {
+			select {
+			case d := <-lyricsFillSweepReschedule:
+				got = append(got, d)
+			case <-stop:
+				select {
+				case d := <-lyricsFillSweepReschedule:
+					got = append(got, d)
+				default:
+				}
+				done <- got
+				return
+			}
+		}
+	}()
+	runLyricsFillSweep(context.Background(), lyricsFillRequest{manual: true, full: true})
+	close(stop)
+	if got := <-done; !slices.Equal(got, []time.Duration{lyricsFullScanOfflineResumeDelay}) {
+		t.Errorf("排了 %v", got)
+	}
+	if len(heldLyricsFillKeys()) != 1 {
+		t.Error("压着的要留着,由那次之后接着搜")
 	}
 }

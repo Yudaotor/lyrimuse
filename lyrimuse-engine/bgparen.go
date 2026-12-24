@@ -575,7 +575,7 @@ func parenBGHeadCrowded(heads []int, start int) bool {
 
 // parenBGLRCStamps:一行逐行歌词开头连着的时间戳(毫秒)和它们结束的位置;不以时间戳开头时为空。
 //
-// 手写解析,跟 lrcTimestampCaptureRe(`\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]`)从行首连着匹配的结果一致,
+// 手写解析,跟 lrcTimestampCaptureRe(`\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]`)从行首连着匹配的结果一致,
 // 省掉每行一次的正则分配(TestParenBGLRCStampsMatchesRegexp 对拍)。
 func parenBGLRCStamps(line string) ([]int, int) {
 	end := 0
@@ -603,7 +603,7 @@ func parenBGStampAt(line string, i int) (int, int, bool) {
 		return 0, 0, false
 	}
 	j := i + 1
-	mmN := digits(j, 2)
+	mmN := digits(j, 3)
 	if mmN == 0 || j+mmN >= len(line) || line[j+mmN] != ':' {
 		return 0, 0, false
 	}

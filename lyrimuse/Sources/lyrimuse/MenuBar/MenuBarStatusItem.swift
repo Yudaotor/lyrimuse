@@ -1463,6 +1463,8 @@ final class MenuBarStatusItem: NSObject {
         // 一块能用的屏都没有(菜单栏不常驻)时整段跳过,照旧走下面状态栏那一格。
         let centerWanted = settings.showLyricsInMenuBar && settings.menuBarLyricsPlacement == .screenCenter
         let centerScreens = centerWanted ? MenuBarCenterLyrics.targetScreens() : []
+        // 换回状态栏那一格时,下面要用的整首起步槽宽在这一句里当场补量。
+        if MenuBarCenterLyrics.inUse.value == centerScreens.isEmpty { MenuBarCenterLyrics.inUse.send(!centerScreens.isEmpty) }
         // 两侧读数只在真有屏要放、有词要显示(或还摆着)、屏幕亮着时才扫:暂停几个小时、锁屏都不白扫。停下时读数留着,再开就按它先摆、后台补读一轮再校正。
         MenuBarOccupancy.shared.setActive(
             !centerScreens.isEmpty && !screensHidden && (lyricsActive || centerLyrics.isShowing))

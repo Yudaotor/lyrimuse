@@ -109,6 +109,8 @@ public enum BodianPlayhead {
         public var wokeAt: Date?
         /// 换到这一首时上一首最后报的整秒。只在出声之前用。
         public var leftover: Double?
+        /// 停着时 Lyrimuse 自己跳到的目标(秒),见 `sought`。恢复播放、换歌时作废。
+        public var soughtPosition: Double?
 
         public init(anchor: Anchor, kind: Kind, phase: Phase, lo: Date, hi: Date, prior: Date? = nil, floor: Date? = nil,
                     anchors: Int = 0, held: Double = 0, heldIsExact: Bool = false) {
@@ -195,7 +197,7 @@ public enum BodianPlayhead {
                     spillSecs: stoppedAt.timeIntervalSince(anchor.at))
             } else if !sameInstant {
                 (clock.held, clock.heldIsExact) = pausedPosition(
-                    estimated: clock.heldIsExact ? clock.held : nil, reported: anchor.elapsed)
+                    estimated: clock.soughtPosition ?? (clock.heldIsExact ? clock.held : nil), reported: anchor.elapsed)
             }
             clock.phase = .paused
             clock.wokeAt = nil
@@ -271,6 +273,17 @@ public enum BodianPlayhead {
         let floor = restarted ? clock.anchor.at : nil
         return Clock(anchor: anchor, kind: restarted ? .start : .seek, phase: .running, lo: raised(span, floor: floor), hi: span.hi,
                      floor: floor, anchors: 1)
+    }
+
+    /// 停着时 Lyrimuse 自己发了跳转:停住的位置当场换成目标,之后读到的整秒对得上就不换。只报整秒,不记目标就只能取那一秒的中点。
+    /// 没停着的表不动。纯函数,selftest 覆盖。
+    public static func sought(_ clock: Clock, to seconds: Double) -> Clock {
+        guard clock.phase == .paused else { return clock }
+        var clock = clock
+        (clock.held, clock.heldIsExact) = (seconds, true)
+        clock.soughtPosition = seconds
+        clock.unseenPause = false
+        return clock
     }
 
     /// 换过来(或从头开始)之后一份在走的读数都还没有。
@@ -370,6 +383,11 @@ public enum BodianPlayhead {
                 playing: (merged["playing"] as? NSNumber)?.boolValue ?? false,
                 rate: (merged["playbackRate"] as? NSNumber)?.doubleValue, anchorElapsed: elapsed, anchorAt: at,
                 pauseAt: pausedAtArrival ? arrivedAt : nil, now: arrivedAt)
+    }
+
+    /// Lyrimuse 自己发了跳转,见 `sought`。
+    public static func noteOwnSeek(to seconds: Double) {
+        state.withLock { $0 = $0.map { sought($0, to: seconds) } }
     }
 
     /// 回放测试用:清空。

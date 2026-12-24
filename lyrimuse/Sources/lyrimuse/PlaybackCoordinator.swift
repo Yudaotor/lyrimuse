@@ -147,11 +147,20 @@ final class PlaybackCoordinator: ObservableObject {
     @Published private(set) var menuBarLyrics = LyricsSyncEngine.SurfaceLyrics.empty
     @Published private(set) var touchBarLyrics = LyricsSyncEngine.SurfaceLyrics.empty
     @Published private(set) var menuBarSongRowWidth: CGFloat?
-    /// 登记一处用 `menuBarSongRowWidth` 的地方(`LocalPlaybackSource.trackSongWidth`)。只有自适应宽度用得上。
+    /// 登记一处用 `menuBarSongRowWidth` 的地方(`LocalPlaybackSource.trackSongWidth`)。哪些设置下用得上见 `MenuBarSlotPolicy.needsSongWidth`。
     func trackMenuBarSlotWidth(while shown: some Publisher<Bool, Never>) -> AnyCancellable {
-        LocalPlaybackSource.shared.trackSongWidth(
+        let s = AppSettings.shared
+        return LocalPlaybackSource.shared.trackSongWidth(
             .menuBarSlot,
-            while: shown.combineLatest(AppSettings.shared.$menuBarLyricsWidthMode).map { $0 && $1 == .adaptive })
+            while: Publishers.CombineLatest3(shown, s.$menuBarLyricsWidthMode, s.$menuBarLyricsContent)
+                .combineLatest(s.$menuBarSecondaryLine, s.$menuBarTranslationInline)
+                .map { base, secondary, inline in
+                    let (shown, widthMode, content) = base
+                    return MenuBarSlotPolicy.needsSongWidth(
+                        shown: shown, adaptiveWidth: widthMode == .adaptive, showsSongTitle: content.showsSongTitle,
+                        textMode: MenuBarLyricText.mode(translationOnly: content == .translation, secondary: secondary,
+                                                        inline: inline))
+                })
     }
     @Published private(set) var overlayWidestMainRow: CGFloat?
     // 单行展示面(灵动岛/菜单栏)专用的三个值,见 LocalPlaybackSource 同名属性与 CompactLyricLead。
@@ -2137,8 +2146,8 @@ final class PlaybackCoordinator: ObservableObject {
     func userTogglePlayPause() {
         let targetBundleID = LocalPlaybackSource.shared.lastResolvedBundleID
         let truthAtTap = isPlayingNow
-        LocalPlaybackSource.shared.endPausedSeekHold()
-        MusicPlaybackController.playPause { [weak self] route in
+        let resumeOnly = LocalPlaybackSource.shared.endPausedSeekHold()
+        MusicPlaybackController.playPause(resumeOnly: resumeOnly) { [weak self] route in
             guard let route, let self, LocalPlaybackSource.shared.lastResolvedBundleID == targetBundleID else { return }
             stopGraceWork?.cancel()
             stopGraceWork = nil

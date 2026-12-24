@@ -424,10 +424,12 @@ func runLyricsManagerTests() {
         expectEqual(mixed.changeCount(from: base3), 2, "逐句编辑: 新加一句、改一句算两处")
         expectEqual(inserted.removing(0), base3, "逐句编辑: 去掉新加的那句就回到原样")
         expectEqual(base3.removing(7), base3, "逐句编辑: 去掉越界的下标原样返回")
-        // 时间戳口径跟播放时读 LRC 一样(LRCParser:分钟一到两位、秒正好两位):这里认了、播放不认,存了这一句就没了。
-        expectEqual(LyricsEditableLines.isValidStamps("[1:05.00]"), true, "逐句编辑: 分钟一位也认")
-        expectEqual(LyricsEditableLines.isValidStamps("[00:5.00]") || LyricsEditableLines.isValidStamps("[100:00.00]"), false,
-                    "逐句编辑: 秒不是两位、分钟三位不认")
+        // 时间戳口径跟播放时读 LRC 一样(LRCParser:分钟一到三位、秒正好两位):这里认了、播放不认,存了这一句就没了。
+        expectEqual(LyricsEditableLines.isValidStamps("[1:05.00]") && LyricsEditableLines.isValidStamps("[100:00.00]"), true, "逐句编辑: 分钟一位、三位也认")
+        expectEqual(LyricsEditableLines.isValidStamps("[00:5.00]") || LyricsEditableLines.isValidStamps("[1000:00.00]"), false,
+                    "逐句编辑: 秒不是两位、分钟四位不认")
+        expectEqual(LyricsEditableLines(body: "[99:59.90]a\n[100:00.10]b").lines.map(\.timesMs), [[5_999_900], [6_000_100]],
+                    "逐句编辑: 过了 99:59 的行照样有时间戳")
         expectEqual(LyricsEditableLines(body: "[00:01.00]a\r\n[00:02.00]b\r[00:03.00]c").lines.map(\.text), ["a", "b", "c"],
                     "逐句编辑: \\r\\n、\\r 也算换行")
         expectEqual(LyricsEditableLines(body: "[00:12.00][01:20.00]副歌").lines[0].timesMs, [12000, 80000],

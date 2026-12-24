@@ -485,6 +485,8 @@ func runRomanizationTests() {
                     "推开: 两个字以上的按汉字本身也认,整段盖住")
         let conflicted = KanaAnnotation.parse(lrc: "[00:01.00]何を見る\n[00:02.00]何を言う\n[kana:1なに1み1なん1い]")
         expectEqual(conflicted?.marks(forLine: "何を聞く").isEmpty, true, "推开: 同一个键这首歌里标得不一样就不推")
+        let long = KanaAnnotation.parse(lrc: "[99:59.00]明日へ\n[100:02.50]星を\n[kana:2あした1ほし]")
+        expectEqual(long?.marks(forLine: "星を").first?.reading, "ほし", "假名标注: 过了 99:59 的行照样对得上")
         // 正文自己不带标注时用借来的那份,自己带就用自己的。
         let donorOnly = KanaAnnotation.parse(lrc: "[00:01.00]明日へ", donor: "[kana:2あした]\n[00:00.00]明日へ")
         expectEqual(donorOnly?.marks(forLine: "明日へ").first?.reading, "あした", "借来的标注: 正文不带时用它")

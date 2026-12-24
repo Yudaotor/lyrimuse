@@ -3271,11 +3271,11 @@ func rescoreCurrentContradicted(current, currentSource string, scored []scoredLy
 // rescoreWouldLoseWordTiming:冠军是另一份正文、没有逐字,而当前这份有逐字。逐字取决于那个源这一轮有没有把逐字
 // 接口给全,同一首歌这一轮有、下一轮一个都没有很常见;换过去会把卡拉 OK 填色丢掉,而且不可逆。正文相同时不算
 // (那种情形只会补逐字,见 gainsWordTiming);这一轮判了当前这份整首错开时也不算(rescoreCurrentTimelineOff);
-// 当前这份是冠军那份原文的拉丁转写时也不算(lyricsTransliterate,原文优先,见 09 章决策 403);冠军就是当前这份改过之后的
-// 样子时也不算(currentLyricRevised),逐字是对方自己去掉的。
+// 当前这份是冠军那份原文的拉丁转写时也不算(lyricsTransliterate,原文优先,见 09 章决策 403);这一轮有当前这份改过之后的
+// 样子、那份没有逐字时也不算(currentLyricRevised),逐字是对方自己去掉的,冠军是不是它都一样。
 func rescoreWouldLoseWordTiming(e enrichEntry, scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult) bool {
 	return !e.Lyrics.EqualString(picked.Lyrics) && !e.LyricsYRC.IsZero() && picked.LyricsYRC == "" && !rescoreCurrentTimelineOff(e, scored) &&
-		!currentLyricRevised(e, *picked) &&
+		!slices.ContainsFunc(scored, func(c scoredLyricCandidateResult) bool { return c.LyricsYRC == "" && currentLyricRevised(e, c) }) &&
 		!lyricsTransliterate(e.Lyrics.String(), picked.Lyrics)
 }
 

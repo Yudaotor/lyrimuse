@@ -124,6 +124,11 @@ func runVLCTests() {
         expectEqual(sourceHas(sourceBody("private func applySentSeek(seconds: Double, clampedMs: Int, now: Date) {", in: source),
                               "if lastSnapshot?.bundleIdentifier == VLCPlayhead.bundleID { VLCPlayhead.noteOwnSeek(to: seconds) }"), true,
                     "VLC 自己跳转接线: 发出去就告诉位置表")
+        for owner in ["BodianPlayhead", "CogPlayhead"] {
+            expectEqual(sourceHas(sourceBody("private func applySentSeek(seconds: Double, clampedMs: Int, now: Date) {", in: source),
+                                  "if lastSnapshot?.bundleIdentifier == \(owner).bundleID { \(owner).noteOwnSeek(to: seconds) }"), true,
+                        "自己跳转接线: 发出去就告诉位置表(\(owner))")
+        }
     }
 
     // ---- 跳转、改速、循环回到开头 ----

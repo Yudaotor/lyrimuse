@@ -46,14 +46,14 @@ func replaceScanned(s, repl, anchors string, matchEnd func(s string, i int) int)
 	return b.String()
 }
 
-// lrcTimestampEnd:lrcTimestampRe(`\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]`)从 s[i] 起的匹配结尾。
+// lrcTimestampEnd:lrcTimestampRe(`\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]`)从 s[i] 起的匹配结尾。
 func lrcTimestampEnd(s string, i int) int {
 	if s[i] != '[' {
 		return -1
 	}
 	j := i + 1
 	n := asciiDigitRun(s, j)
-	if n < 1 || n > 2 {
+	if n < 1 || n > 3 {
 		return -1
 	}
 	j += n

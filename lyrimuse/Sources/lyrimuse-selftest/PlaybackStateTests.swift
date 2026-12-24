@@ -208,6 +208,19 @@ func runPlaybackStateTests() {
     let trialB = T.Fields(title: "说好不哭", artist: "周杰伦", album: "说好不哭",
                           bundle: PlaybackPlayer.netease.bundleIdentifier, duration: 30, isRadio: false)
     expectEqual(T.isTorn(current: trialA, next: trialB), false, "撕裂快照: 网易云连着两首试听、时长相同不判")
+    // 同一张专辑连着两首试听:歌手、专辑、时长都一样,只换了歌名,到达那一拍就换上。
+    for (bundle, secs) in [(PlaybackPlayer.netease.bundleIdentifier, 30.024), (PlaybackPlayer.soda.bundleIdentifier, 30),
+                           (PlaybackPlayer.soda.bundleIdentifier, 60), (PlaybackPlayer.kuwo.bundleIdentifier, 8.281)] {
+        let first = T.Fields(title: "试听一", artist: "甲", album: "同一张", bundle: bundle, duration: secs, isRadio: false)
+        var second = first
+        second.title = "试听二"
+        var trialHold = T()
+        expectEqual(trialHold.decide(current: first, next: second, now: t0), .accept,
+                    "撕裂快照: 同专辑连着两首 \(secs) 秒试听当场换上(\(bundle))")
+        var (fullA, fullB) = (first, second)
+        (fullA.duration, fullB.duration) = (240, 240)
+        expectEqual(T.isTorn(current: fullA, next: fullB), true, "撕裂快照: 同专辑同时长、不是试听长度的照旧按住(\(bundle))")
+    }
     var neteaseHold = T()
     expectEqual(neteaseHold.decide(current: neteaseBefore, next: neteaseLag, now: t0), .holdStarted,
                 "撕裂快照: 网易云时长没跟上先按住")
@@ -271,10 +284,11 @@ func runPlaybackStateTests() {
     }
     expectEqual(acceptDelays(PlaybackPlayer.amazonMusic.bundleIdentifier), Array(repeating: 0, count: amazonFrames.count),
                 "撕裂快照: Amazon Music 换歌一份整包,同专辑同时长的相邻两首也当场换上")
-    // QQ 音乐(Mac 版)换歌也是一份整包、时长只到整秒。iPad 版是另一个 App,没有这份证据,不跟着免。
+    // QQ 音乐(Mac 版)换歌也是一份整包、时长只到整秒。iPad 版的会话进来就换成 Mac 版的 bundle id,一样当场换上。
     expectEqual(acceptDelays(PlaybackPlayer.qqMusic.bundleIdentifier), Array(repeating: 0, count: amazonFrames.count),
                 "撕裂快照: QQ 音乐换歌一份整包,同专辑同时长的相邻两首也当场换上")
-    expectEqual(acceptDelays("com.tencent.QQMusic")[1], 12, "撕裂快照: iPad 版 QQ 音乐不跟着 Mac 版免掉")
+    expectEqual(acceptDelays(MediaControlClient.reportingPlayerBundleID("com.tencent.QQMusic", owner: nil) ?? ""),
+                Array(repeating: 0, count: amazonFrames.count), "撕裂快照: iPad 版 QQ 音乐按 Mac 版认,同样当场换上")
     expectEqual(acceptDelays("com.apple.Music"), [0, 12, 0, 0, 0, 0, 0, 0],
                 "撕裂快照: 同一段帧换成别的播放器,同时长那一首照旧先按住 12 秒")
 

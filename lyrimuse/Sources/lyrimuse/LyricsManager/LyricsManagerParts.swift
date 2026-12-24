@@ -1107,9 +1107,11 @@ struct LyricsManagerPreviewList: View {
     var body: some View {
         let current = currentIndex
         let version = contentVersion.value(rows: rows, compare: compare)
+        let rowsID = LyricsPreviewRowsID(version: version, mode: mode, showsTimeColumn: showsTimeColumn,
+                                         resetKey: resetKey, rowCount: rows.count)
         LyricsPreviewScrollView(scrollRequest: scrollRequest, topFadeHeight: Self.topFadeHeight,
                                 onUserScroll: { if isNowPlaying, follow { follow = false } },
-                                rowPlan: rowPlan(version: version), rowBox: rowBox,
+                                rowsID: rowsID, rowPlan: rowPlan(rowsID), rowBox: rowBox,
                                 content: LyricsManagerPreviewRows(
                                     rows: rows, compare: compare,
                                     version: version,
@@ -1128,8 +1130,8 @@ struct LyricsManagerPreviewList: View {
                 scrollToCurrent(animated: true)
                 reportDebugState()
             }
-            // 行换了也重新对一次位:换歌时新歌的行在预览出现之后才算好,切原文 / 译文 / 读音也换行;当前句的值可能没变,
-            // 上面那条不会触发,列表就停在按旧行滚到的地方。
+            // 行或行高变了也重新对一次位:换歌时新歌的行在预览出现之后才算好;切原文 / 译文 / 读音、开关对照时每一行的高度都变。
+            // 当前句的值可能没变,上面那条不会触发,列表就停在按旧行滚到的地方。
             .onChange(of: resetKey) { _, _ in
                 updatePosition()
                 if follow, isNowPlaying, !rows.isEmpty {
@@ -1139,7 +1141,7 @@ struct LyricsManagerPreviewList: View {
                                                                serial: (scrollRequest?.serial ?? 0) + 1)
                 }
             }
-            .onChange(of: rows) { _, _ in
+            .onChange(of: rowsID) { _, _ in
                 updatePosition()
                 scrollToCurrent(animated: false)
             }
@@ -1159,11 +1161,11 @@ struct LyricsManagerPreviewList: View {
     }
 
     /// 几百行以上的内容(播客、听书的转录)只建视口附近的行;普通歌曲给 nil,整份常驻。见 11 章决策 204。
-    private func rowPlan(version: Int) -> LyricsPreviewRowPlan? {
+    private func rowPlan(_ id: LyricsPreviewRowsID) -> LyricsPreviewRowPlan? {
         guard LyricsLayerRowWindow.isPartial(rows: rows.count) else { return nil }
         let rows = rows, compare = compare, mode = mode, showsTimeColumn = showsTimeColumn
         return LyricsPreviewRowPlan(
-            id: .init(version: version, mode: mode, showsTimeColumn: showsTimeColumn),
+            id: id,
             spacing: LyricsManagerPreviewRows.rowSpacing, horizontalInset: horizontalInset, topInset: Self.topFadeHeight,
             bottomInset: LyricsManagerPreviewRows.bottomInset,
             estimates: { width in

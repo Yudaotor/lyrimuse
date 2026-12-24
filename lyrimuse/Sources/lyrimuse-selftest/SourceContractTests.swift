@@ -5949,7 +5949,7 @@ func runSourceContractSettingsTests() {
         let previewColumn = read("LyricsManager/LyricsPreviewRowColumn.swift") ?? ""
         let previewColumnBody = sourceBody("struct LyricsPreviewRowColumn<Row: View>: View", in: previewColumn)
         expectEqual([sourceHas(previewList, "guard LyricsLayerRowWindow.isPartial(rows: rows.count) else { return nil }"),
-                     sourceHas(previewList, "rowPlan: rowPlan(version: version), rowBox: rowBox,"),
+                     sourceHas(previewList, "rowsID: rowsID, rowPlan: rowPlan(rowsID), rowBox: rowBox,"),
                      sourceHas(previewColumnBody, "if let built {\n LyricsPreviewRowsLayout(box: built.box, generation: built.generation) {\n ForEach(built.rows.filter { $0 < count }, id: \\.self) { index in"),
                      sourceHas(previewColumnBody, "VStack(alignment: .leading, spacing: spacing) {\n ForEach(0..<count, id: \\.self) { index in row(index) }"),
                      sourceHas(previewScroll, ".environment(\\.lyricsPreviewBuiltRows, plan == nil ? nil : LyricsPreviewBuiltRows("),
@@ -5961,6 +5961,15 @@ func runSourceContractSettingsTests() {
                      sourceHas(previewScroll, "scrollView.onLayout = { [weak coordinator] in coordinator?.viewportChanged() }"),
                      sourceHas(previewScroll, "if rowPlan == nil { coordinator.showContent() }")],
                     Array(repeating: true, count: 10), "歌词预览: 几百行以上只建视口附近的行、滚动和改大小时补建,普通歌曲整份常驻")
+        let previewAdopt = sourceBody("func adopt(_ new: LyricsPreviewRowPlan?, id: LyricsPreviewRowsID) -> Bool", in: previewScroll)
+        expectEqual([sourceHas(previewList, ".onChange(of: rowsID) { _, _ in\n updatePosition()\n scrollToCurrent(animated: false)\n }"),
+                     sourceHas(previewList, "LyricsPreviewRowsID(version: version, mode: mode, showsTimeColumn: showsTimeColumn,\n resetKey: resetKey, rowCount: rows.count)"),
+                     sourceHas(previewColumn, "old?.resetKey == resetKey && old?.rowCount == rowCount"),
+                     sourceHas(previewAdopt, "if keepsPlace, let place = readingPlace() { settle = place }"),
+                     sourceHas(previewAdopt, "if !keepsPlace { anchor = nil }"),
+                     sourceHas(previewScroll, "coordinator.relayout()\n if keepsPlace { coordinator.holdAnchor() }")],
+                    Array(repeating: true, count: 6),
+                    "歌词预览: 切原文 / 译文 / 读音、开关对照后当场重新对位,没在跟随时留住读到的那一行")
         expectEqual(manager.contains("resetKey: summary.key)")
                     && !sourceBody("private func lyricsArea(_ summary: EnrichCacheStore.Summary) -> some View", in: manager).contains(".id(")
                     && previewRowsView.contains(".transaction(value: resetKey) { $0.disablesAnimations = true }")

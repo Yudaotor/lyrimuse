@@ -80,6 +80,17 @@ func TestLowConfidenceYieldsInPriorityOrder(t *testing.T) {
 	}
 }
 
+// 几轮合并时候选带着上一轮的标记进来:这一批里没有别家能用的,就不该再让。
+func TestLowConfidenceYieldIsRecomputedPerBatch(t *testing.T) {
+	low := scoredLyricCandidateResult{Source: "unison", Score: 300, Lyrics: unisonTestLRC, lowConfidence: true, lowConfidenceYields: true}
+	bad := scoredLyricCandidateResult{Source: "lrclib", Score: -1, Lyrics: unisonTestLRC}
+	batch := []scoredLyricCandidateResult{low, bad}
+	applyLowConfidenceYield(batch)
+	if batch[0].lowConfidenceYields || !priorityCandidateClean(batch[0]) {
+		t.Error("沿用了上一轮的让位标记")
+	}
+}
+
 // 两条流水线(单轮排序、几轮合并)都要让位。
 func TestLowConfidenceYieldsInBothPipelines(t *testing.T) {
 	word := func(shift int) string {

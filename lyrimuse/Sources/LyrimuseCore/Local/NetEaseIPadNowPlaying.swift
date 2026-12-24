@@ -293,7 +293,7 @@ public enum NetEaseIPadNowPlaying {
         }
         // 对得上此刻这首的排在撕裂帧那几条前面:记住的真名可能是上次退出前那首,冷启动的歌词帧会被当成它的撕裂帧、报成那一首。
         if let split = lyricLineNow(frame, current: current)
-            ?? memory.last.flatMap({ lyricLineSplit(frame, last: $0) ?? lyricLineOfLast(frame, last: $0) }) {
+            ?? memory.last.flatMap({ lyricLineSplit(frame, last: $0, current: current) ?? lyricLineOfLast(frame, last: $0) }) {
             return adopt(split)
         }
         if let real = memory.real, isTornFirstFrame(frame, real: real) {
@@ -314,11 +314,11 @@ public enum NetEaseIPadNowPlaying {
         return frame
     }
 
-    /// artist 正好是「真歌手/真歌名」、专辑相同。
+    /// artist 正好是「真歌手/真歌名」、专辑相同。不看 title:唱到跟歌名一样的那句时 title 正好是歌名。
     static func isLyricLine(_ frame: Frame, real: Frame) -> Bool {
         guard let artist = frame.artist, let realArtist = real.artist, let realTitle = real.title,
               !realArtist.isEmpty, !realTitle.isEmpty, frame.album == real.album else { return false }
-        return artist == realArtist + "/" + realTitle && frame.title != realTitle
+        return artist == realArtist + "/" + realTitle
     }
 
     /// 换歌第一帧的歌手、专辑、歌词都还是上一首的,只有时长已是新歌的:这份真名的歌词帧,进度在开头、时长跟真名的不一样。
@@ -340,15 +340,13 @@ public enum NetEaseIPadNowPlaying {
         return splitAtLastSlash(frame)
     }
 
-    /// artist 正好是「此刻这首的歌手/歌名」,歌名后面可以多一段「 (别名)」;title 就是歌名的不算。
+    /// artist 正好是「此刻这首的歌手/歌名」,歌名后面可以多一段「 (别名)」。不看 title,同 `isLyricLine`。
     static func lyricLineOfCurrent(_ frame: Frame, current: Current) -> Frame? {
         let artist = current.artists.joined(separator: "/"), name = stripExplicitMark(current.title)
         guard !artist.isEmpty, !name.isEmpty, let reported = frame.artist, reported.hasPrefix(artist + "/" + name) else { return nil }
         let alias = reported.dropFirst(artist.count + 1 + name.count)
         guard isAlias(alias) else { return nil }
-        let title = name + alias
-        guard frame.title != title else { return nil }
-        return Frame(title: title, artist: artist, album: frame.album, duration: frame.duration, elapsed: frame.elapsed)
+        return Frame(title: name + alias, artist: artist, album: frame.album, duration: frame.duration, elapsed: frame.elapsed)
     }
 
     /// 这一帧就是此刻这首的真名帧(歌手连写正好、歌名可以多一段「 (别名)」)。
@@ -377,10 +375,13 @@ public enum NetEaseIPadNowPlaying {
     }
 
     /// 没记到真名时,从连着两帧认出歌词模式:歌手、专辑、时长都没变,只有 title 在变,artist 里有「/」。拆出来的真名。
-    static func lyricLineSplit(_ frame: Frame, last: Frame) -> Frame? {
+    /// 两帧里有一帧就是此刻这首的真名帧时不拆:那是同一张专辑、多位歌手、时长相同的两首歌相邻。
+    static func lyricLineSplit(_ frame: Frame, last: Frame, current: () -> Current?) -> Frame? {
         guard let artist = frame.artist, let title = frame.title, !title.isEmpty, artist == last.artist,
-              frame.album == last.album, frame.duration == last.duration, title != last.title else { return nil }
-        return splitAtLastSlash(frame)
+              frame.album == last.album, frame.duration == last.duration, title != last.title,
+              let split = splitAtLastSlash(frame) else { return nil }
+        if let now = current(), isRealFrame(frame, of: now) || isRealFrame(last, of: now) { return nil }
+        return split
     }
 
     /// title、artist 还是上一首的,时长换了、进度在开头。
@@ -401,11 +402,10 @@ public enum NetEaseIPadNowPlaying {
         return (frame.elapsed ?? 0) <= tornFrameMaxElapsed
     }
 
-    /// 上一帧是真名帧、这一帧是它的歌词帧:artist 正好是上一帧的「歌手/歌名」、专辑相同、title 变了。认回上一帧的真名。
-    static func lyricLineOfLast(_ frame: Frame, last: Frame) -> Frame? {
+    /// 上一帧是真名帧、这一帧是它的歌词帧:artist 正好是上一帧的「歌手/歌名」、专辑相同。认回上一帧的真名。不看 title,同 `isLyricLine`。
+    public static func lyricLineOfLast(_ frame: Frame, last: Frame) -> Frame? {
         guard let artist = frame.artist, let lastArtist = last.artist, let lastTitle = last.title, !lastArtist.isEmpty,
-              !lastTitle.isEmpty, artist == lastArtist + "/" + lastTitle, frame.album == last.album,
-              frame.title != lastTitle else { return nil }
+              !lastTitle.isEmpty, artist == lastArtist + "/" + lastTitle, frame.album == last.album else { return nil }
         return Frame(title: lastTitle, artist: lastArtist, album: last.album, duration: last.duration, elapsed: frame.elapsed)
     }
 

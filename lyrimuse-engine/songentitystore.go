@@ -37,11 +37,12 @@ import (
 const (
 	songEntityTableVersion = 1
 
-	songEntityBuildDelay      = 4 * time.Minute
 	songEntityRebuildInterval = 24 * time.Hour
 )
 
 var (
+	// songEntityBuildDelay:启动后隔多久建第一次。
+	songEntityBuildDelay = 4 * time.Minute
 	// songEntityTableWriteDelay:增量重算之后实体表最多攒多久才写盘。内存里的状态(songEntityLive)当场就是新的,同步歌词照常
 	// 接着跑;盘上这份只有 App「其它写法」面板读证据边、全量建表读它当种子(先用还没写盘的那份)。退出前写掉
 	// (flushSongEntityTable)。
@@ -187,6 +188,8 @@ func startSongEntityShadow(ctx context.Context) {
 			}
 			timer.Reset(songEntityRebuildInterval)
 			if songEntityHoldForLowPower() {
+				// 建表先压着,「共用歌词」的开关从这一刻起照看:这时关掉它,同步过的照样当场恢复。
+				started, sharing = true, songEntityShareStep(ctx, nil)
 				continue
 			}
 			started, rebuild = true, true

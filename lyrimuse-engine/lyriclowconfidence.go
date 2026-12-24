@@ -6,11 +6,12 @@ package main
 //   - 别家都只有逐行、它的正文又有人互证:照常比分,它带逐字时多半胜出。
 //
 // 别家一份能用的都没有时不动:有总比没有强。只配当纯文本的(lyricsLowConfidence)不算能用。同样标了低的几条之间不互相压。两条流水线(rankLyricSourceResultsWith、
-// mergeLyricCandidateRounds)都要调,在各道加扣分之后、排序之前。取值依据见 09 章决策 539。
+// mergeLyricCandidateRounds)都要调,在各道加扣分之后、排序之前。每次按这一批重新标:几轮合并时上一轮标过的不沿用。取值依据见 09 章决策 539。
 func applyLowConfidenceYield(results []scoredLyricCandidateResult) {
 	best, wordTimed := -1, false
 	for i := range results {
 		r := &results[i]
+		r.lowConfidenceYields = false
 		if r.lowConfidence || r.Score < 0 || r.Lyrics == "" || r.PlainTextOnly || r.lyricsLowConfidence() {
 			continue
 		}

@@ -238,6 +238,7 @@ func runPositionReplayTests() {
     replayOwnSeekFrameOthersUnchanged()
     replayQQOwnSeekStartDelay()
     replayQQPausedSeekStaysAtTarget()
+    replayOwnSeekThenTrackChange()
     replaySpotifyOwnSeekResyncKeepsLead()
     replaySpotifyPauseTail()
     replaySpotifyRemotePlayback()
@@ -424,9 +425,34 @@ private func replayQQPausedSeekStaysAtTarget() {
                 "回放·QQ 暂停中自己跳转(反例): 没停回去,过了 \(hold) 秒照在放走")
     let pressed = paused("qq-paused-seek-play")
     pressed.source.replaySentSeek(toSeconds: target, at: at(s0))
-    pressed.source.endPausedSeekHold()
+    expectEqual([pressed.source.endPausedSeekHold(now: at(s0 + 0.3)), pressed.source.endPausedSeekHold(now: at(s0 + 0.31))], [true, false],
+                "回放·QQ 暂停中自己跳转: 那一截里按播放要发「播放」,再按一次照常切换")
     q(pressed, 88, 0.1, 0.375, playing: true)
     expectEqual((pressed.source.replayPositionMs(at: at(s0 + 1.375)) ?? 0) > 89_000, true, "回放·QQ 暂停中自己跳转(反例): 用户自己按了播放就照在放走")
+    let late = paused("qq-paused-seek-late")
+    late.source.replaySentSeek(toSeconds: target, at: at(s0))
+    expectEqual(late.source.endPausedSeekHold(now: at(s0 + hold + 0.1)), false, "回放·QQ 暂停中自己跳转(反例): 过了那一截按播放照常切换")
+}
+
+/// 自己跳转之后马上换歌:新歌开头的读数离上一首的旧位置更近,不能当成上一首跳转前的旧读数丢掉。
+@MainActor
+private func replayOwnSeekThenTrackChange() {
+    func frame(_ rig: ReplayRig, _ title: String, _ el: Double, _ t: Double, playing: Bool) {
+        rig.tick(mediaControl(PlaybackPlayer.netease.bundleIdentifier, title, anchor: el, elapsed: el, duration: 240, playing: playing), at: at(t))
+    }
+    let stopped = ReplayRig("own-seek-next-track-paused")
+    for t in [0.0, 2] { frame(stopped, "甲", 50, t, playing: false) }
+    stopped.source.replaySentSeek(toSeconds: 200, at: at(3))
+    frame(stopped, "甲", 50, 3.2, playing: false)
+    expectEqual(near(stopped.shown(at: at(3.2)), 200), true, "回放·自己跳转: 同一首里更像跳转前的读数照旧不收")
+    frame(stopped, "乙", 0, 3.7, playing: false)
+    expectEqual(near(stopped.shown(at: at(3.7)), 0), true, "回放·自己跳转后换歌(暂停中): 新歌停在自己的开头,不停在上一首的跳转目标上")
+    let running = ReplayRig("own-seek-next-track-playing")
+    for t in [0.0, 2] { frame(running, "甲", 50 + t, t, playing: true) }
+    running.source.replaySentSeek(toSeconds: 200, at: at(3))
+    frame(running, "乙", 0, 3.4, playing: true)
+    frame(running, "乙", 20, 3.9, playing: true)
+    expectEqual(near(running.shown(at: at(3.9)), 20, 0.1), true, "回放·自己跳转后换歌(在放): 新歌里又拖了一下照收")
 }
 
 /// Spotify 自己跳转(00:01:25 那一轮):发出后约 0.45 秒钟退回(raw 150.171 对 predicted 150.451),修前按 resync 清偏置、
@@ -1700,10 +1726,18 @@ private func replayAnyListenSeedDroppedAtPause() {
     let paused = rig.shown(at: at(18))
     expectEqual(near(paused, 14.45, 0.02), true,
                 "回放·any-listen 锚点滞后: 暂停停在它报的真实位置,不带补的那截(\(paused.map { String(format: "%.3f", $0) } ?? "nil"))")
-    for t in stride(from: 19.0, through: 26, by: 1) {
-        rig.tick(mediaControl(al, "AL Click D", anchor: 20, elapsed: 20 + (t - 19), duration: 30), at: at(t))
+    // 停着时在 Lyrimuse 里跳到 20 秒:它收下了但不重发锚点,快照照旧是停下时那份。
+    rig.source.replaySentSeek(toSeconds: 20, at: at(18.2))
+    for t in [18.4, 20, 22, 24, 30] {
+        rig.tick(mediaControl(al, "AL Click D", anchor: 14.45, elapsed: 14.45, duration: 30, playing: false), at: at(t))
+        let held = rig.shown(at: at(t))
+        expectEqual(near(held, 20, 0.02), true,
+                    "回放·any-listen 暂停中跳转: 隔 \(t - 18.2) 秒仍停在目标上(\(held.map { String(format: "%.3f", $0) } ?? "nil"))")
     }
-    let resumed = rig.shown(at: at(26))
+    for t in stride(from: 31.0, through: 38, by: 1) {
+        rig.tick(mediaControl(al, "AL Click D", anchor: 20, elapsed: 20 + (t - 31), duration: 30), at: at(t))
+    }
+    let resumed = rig.shown(at: at(38))
     expectEqual(near(resumed, 27, 0.05), true,
                 "回放·any-listen 锚点滞后: 暂停中跳到 20 秒再恢复,跟新锚点走、不带补的那截(\(resumed.map { String(format: "%.3f", $0) } ?? "nil"))")
 }

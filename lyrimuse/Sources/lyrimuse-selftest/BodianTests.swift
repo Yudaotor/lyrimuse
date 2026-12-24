@@ -116,6 +116,22 @@ func runBodianTests() {
                     "波点 恢复: 暂停着跳转过,停住的位置对不上就不倒推")
         let parked = H.advance(c, anchor: a(40, 19, playing: false), now: at(19))
         expectEqual([fmt(parked.held), String(parked.heldIsExact)], ["40.500", "false"], "波点 暂停中跳转: 换到新位置那一秒的中点")
+        // 停着时 Lyrimuse 自己发跳转:停在目标上,不退成那一秒的中点。
+        let paused = H.advance(c, anchor: a(6, 11.1, playing: false), now: at(20.1))
+        let own = H.sought(paused, to: 72.63)
+        let landed = H.advance(own, anchor: a(72, 21, playing: false, rate: 0), now: at(21))
+        let sameRow = H.advance(own, anchor: a(6, 11.1, playing: false), pauseAt: at(11.4), now: at(22))
+        expectEqual([own, landed, sameRow].map { fmt($0.held) + " " + String($0.heldIsExact) }, Array(repeating: "72.630 true", count: 3),
+                    "波点 暂停中自己跳转: 发出去、读回那一秒、还没读回来都停在目标上")
+        let twice = H.advance(H.sought(own, to: 65.21), anchor: a(72, 21, playing: false, rate: 0), now: at(21))
+        expectEqual(fmt(H.advance(twice, anchor: a(65, 21.3, playing: false, rate: 0), now: at(21.3)).held), "65.210",
+                    "波点 暂停中自己跳转: 连着跳,前一次的读数晚到不影响后一次停在目标上")
+        expectEqual(fmt(H.advance(landed, anchor: a(30, 23, playing: false, rate: 0), now: at(23)).held), "30.500",
+                    "波点 暂停中自己跳转: 之后在波点里拖到别处,照旧取那一秒的中点")
+        let goOn = H.advance(landed, anchor: a(72, 30), now: at(30))
+        expectEqual([goOn.kind.rawValue, String(near(H.position(goOn, now: at(31)), 73.63)), String(goOn.soughtPosition == nil)],
+                    ["resume", "true", "true"], "波点 暂停中自己跳转: 恢复从目标接着走,目标作废")
+        expectEqual(H.sought(resumed, to: 20), resumed, "波点 自己跳转: 在放时不动表,照读数开新段")
         let stalled = H.advance(resumed, anchor: a(7, 21.2, rate: 0), now: at(21.2))
         expectEqual([stalled.phase.rawValue, String(near(stalled.held, shown + 0.6))], ["waiting", "true"],
                     "波点 缓冲: 报在放、速率 0,停在走到的地方")

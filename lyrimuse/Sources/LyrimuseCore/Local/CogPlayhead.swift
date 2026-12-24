@@ -64,6 +64,8 @@ public enum CogPlayhead {
         public var sampleAt: Date?
         /// 量速率的起点:这一段第一次读到的跳格。
         public var rateFrom: Tick?
+        /// 停着时 Lyrimuse 自己跳到的目标(秒),见 `sought`。恢复播放、换歌时作废。
+        public var soughtPosition: Double?
 
         public init(anchor: Anchor, kind: Kind, base: Double, baseAt: Date, rate: Double = 1, precise: Bool = false,
                     pausedPosition: Double? = nil, sampleAt: Date? = nil, rateFrom: Tick? = nil) {
@@ -103,7 +105,19 @@ public enum CogPlayhead {
     /// 比停住的位置小、差在这以内算恢复,不算暂停中跳转。见 02 章决策 275。
     static let resumeStaleSecs: Double = 0.8
 
+    /// 停着时自己跳转之后报的位置离目标在这以内,就是那次跳转的结果。
+    static let ownSeekMatchSecs: Double = 0.05
+
     // MARK: 纯函数
+
+    /// 停着时 Lyrimuse 自己发了跳转:停住的位置当场换成目标。在走的表不动。纯函数,selftest 覆盖。
+    public static func sought(_ clock: Clock, to seconds: Double) -> Clock {
+        guard !clock.anchor.playing else { return clock }
+        var out = clock
+        out.pausedPosition = seconds
+        out.soughtPosition = seconds
+        return out
+    }
 
     /// 两份锚点是不是同一份。纯函数,selftest 覆盖。
     public static func sameAnchor(_ a: Anchor, _ b: Anchor) -> Bool {
@@ -125,6 +139,14 @@ public enum CogPlayhead {
                 out.kind = .paused
                 out.pausedPosition = position(same, now: now)
                 out.sampleAt = nil
+                return out
+            }
+            // 停着时自己发的跳转,报的就是目标:原样用,不当补发的旧值再补一截。
+            if let same, let target = same.soughtPosition, abs(anchor.elapsed - target) <= ownSeekMatchSecs {
+                var out = same
+                out.anchor = anchor
+                (out.base, out.baseAt) = (anchor.elapsed, anchor.at)
+                out.pausedPosition = target
                 return out
             }
             // 已经停着又来一份、离停住的位置远(不是补发的旧值):暂停中跳转,值就是停住的位置,不补。
@@ -299,6 +321,11 @@ public enum CogPlayhead {
             }
         }
         return true
+    }
+
+    /// Lyrimuse 自己发了跳转,见 `sought`。
+    public static func noteOwnSeek(to seconds: Double) {
+        state.withLock { $0 = $0.map { sought($0, to: seconds) } }
     }
 
     /// 回放测试用:清空这块表。

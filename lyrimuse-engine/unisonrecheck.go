@@ -15,7 +15,8 @@ import (
 //
 // 播到一首、上次核对过了 unisonRecheckInterval 才问,一次启动每首最多一次,走后台档。拿当初取到它的那个查询带 If-None-Match 问:
 //   - 304:没变,只更新核对时刻。
-//   - 200、还是这一份:对方改过正文或署名。更新 ETag 和提交者;正文是自动选的就全源重评一轮,换不换由那一轮定。
+//   - 200、还是这一份:对方改过正文或署名。正文是自动选的就全源重评一轮,换不换由那一轮定;判完才把新 ETag 和提交者记下,
+//     没判成(来源没应答、引擎中途退出)的留着旧 ETag,下次照样看得出改过。别的写法手上还是旧正文,各自播到时自己核对。
 //   - 200 但答的是另一份、或 404:再按编号问这一份还在不在(查询条件跟着对方改歌名也会查不到)。编号答 404 才算删了。
 //   - 别的(没连上、限流、被拒、解不开):当没问过,下次启动再说。
 //
@@ -136,13 +137,31 @@ func recheckUnisonLyrics(ctx context.Context, key, artist, title, album string, 
 	case unisonVerdictChanged:
 		unisonForgetAnswers(rec.Query)
 	}
-	rescore := noteUnisonChecked(key, rec, verdict, fresh)
-	requestEnrichSaveFor(key)
-	if rescore && mayReplace {
+	if verdict == unisonVerdictChanged && mayReplace && unisonBodyReplaceable(key, rec) {
 		handedOver = true
 		log.Printf("unison: %s  lyric %d was edited upstream, matching again", key, rec.ID)
-		rescoreLyrics(ctx, key, artist, title, album, durationSecs)
+		if rescoreLyrics(ctx, key, artist, title, album, durationSecs) {
+			verdict = unisonVerdictUnknown
+		}
+		if ctx.Err() != nil {
+			return
+		}
 	}
+	noteUnisonChecked(key, rec, verdict, fresh)
+	requestEnrichSaveFor(key)
+}
+
+// unisonBodyReplaceable:key 这条的正文是自动选的 rec 那一份。
+func unisonBodyReplaceable(key string, rec lyricsCreditRecord) bool {
+	enrichMu.Lock()
+	defer enrichMu.Unlock()
+	e := enrichCache[key]
+	return rec.sameCheck(e.LyricsCredit) && !e.lyricsFromUser() && e.LyricsSource == lyricSourceUnison
+}
+
+// sameCheck:两份出处是拿同一个查询取到的同一份、同一版(ETag 相同),核对一次的答复对两边都成立。
+func (c lyricsCreditRecord) sameCheck(o lyricsCreditRecord) bool {
+	return c.sameLyric(o) && c.Query == o.Query && c.ETag == o.ETag
 }
 
 // unisonForgetAnswers:这个查询存下的答复、按歌存下的结果作废。
@@ -151,17 +170,16 @@ func unisonForgetAnswers(query string) {
 	unisonCache.reset()
 }
 
-// noteUnisonChecked 把核对结果记到用着这一份的全部条目上。返回 key 这条的正文是不是自动选的、对方又改过(值得重评)。
-func noteUnisonChecked(key string, rec lyricsCreditRecord, verdict unisonVerdict, fresh unisonAnswer) (rescore bool) {
+// noteUnisonChecked 把核对结果记下:没变、答的是另一份的,记到用着同一版的全部条目上;改过的只记 key 这条,别的写法手上还是
+// 旧正文,记了新 ETag 就再也看不出改过。verdict 给 unisonVerdictUnknown 时(改过、重评没判成)只记 key 这条的核对时刻。
+func noteUnisonChecked(key string, rec lyricsCreditRecord, verdict unisonVerdict, fresh unisonAnswer) {
 	now := time.Now().Unix()
+	onlyKey := verdict == unisonVerdictChanged || verdict == unisonVerdictUnknown
 	update := func(c *lyricsCreditRecord) bool {
-		if !c.sameLyric(rec) || c.Query != rec.Query {
+		if !c.sameCheck(rec) {
 			return false
 		}
 		c.CheckedAt = now
-		if verdict == unisonVerdictUnchanged {
-			return true
-		}
 		// 答的是另一份时不记它的 ETag:记了,下次答 304 说的是那一份没变,这一份删没删就查不出来了。
 		if verdict == unisonVerdictChanged {
 			c.ETag = fresh.etag
@@ -173,16 +191,14 @@ func noteUnisonChecked(key string, rec lyricsCreditRecord, verdict unisonVerdict
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for k, e := range enrichCache {
-		body, plain := update(&e.LyricsCredit), update(&e.PlainLyricsCredit)
-		if !body && !plain {
+		if onlyKey && k != key {
 			continue
 		}
-		enrichCache[k], enrichDirty = e, true
-		if k == key {
-			rescore = body && verdict == unisonVerdictChanged && !e.lyricsFromUser() && e.LyricsSource == lyricSourceUnison
+		body, plain := update(&e.LyricsCredit), update(&e.PlainLyricsCredit)
+		if body || plain {
+			enrichCache[k], enrichDirty = e, true
 		}
 	}
-	return rescore
 }
 
 // dropUnisonLyric 从一条里清掉对方删了的那一份。reset:正文就是它,整族清空了(调用方还要删导出的文件)。手改过的正文留着,

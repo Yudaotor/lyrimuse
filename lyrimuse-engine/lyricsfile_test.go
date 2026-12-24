@@ -475,13 +475,13 @@ func TestKanaAnnotationMirrorsSwift(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, lit := range []string{"0x4E00", "0x9FFF", "0x3400", "0x4DBF", `c == "々"`, `pattern: #"\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]"#`,
+	for _, lit := range []string{"0x4E00", "0x9FFF", "0x3400", "0x4DBF", `c == "々"`, `pattern: #"\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]"#`,
 		`c == "〆"`, `c == "ヶ"`, "(0xF900...0xFAFF)", "(0x30...0x39)", "(0xFF10...0xFF19)", "annotationUnits(in: $1).count"} {
 		if !strings.Contains(string(src), lit) {
 			t.Errorf("KanaAnnotation.swift 里找不到 %s —— 两边的判定改过,lyricsfile.go 的 kanaNeedsAnnotation / kanaAlignBase / kanaUnitCount / kanaBodyLines 要同步", lit)
 		}
 	}
-	if kanaLRCTimeTag.String() != `\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]` {
+	if kanaLRCTimeTag.String() != `\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]` {
 		t.Errorf("kanaLRCTimeTag = %s,跟 Swift 的 lrcTimeTag 不一致", kanaLRCTimeTag)
 	}
 }

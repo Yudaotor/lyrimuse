@@ -346,7 +346,7 @@ public struct KanaAnnotation {
     }
 
     private static let lrcTimeTag = try! NSRegularExpression(
-        pattern: #"\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]"#)
+        pattern: #"\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]"#)
 }
 
 extension CharacterSet {

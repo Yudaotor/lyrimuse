@@ -2176,7 +2176,10 @@ func (p *poller) readAppPlayback() (now time.Time, reanchored, loopRestart bool)
 	}
 	rec, avail, version := a.reader.readVersioned(now)
 	a.usedPID, a.usedVersion, a.usedAvail = rec.AppPID, version, avail
-	lowPower.set(avail == appStateAvailable && rec.LowPower)
+	// 过期(系统刚醒、App 一时卡住)说明不了低电量模式关没关,沿用上一次的;App 不在、在退出才当没开。
+	if avail != appStateStale {
+		lowPower.set(avail == appStateAvailable && rec.LowPower)
+	}
 	if avail != appStateAvailable {
 		a.notePath("standby:"+string(avail), "App playback state "+string(avail)+", standing by")
 		reanchored, loopRestart = p.applyAppPlaybackTick(now, appPlaybackTick{})

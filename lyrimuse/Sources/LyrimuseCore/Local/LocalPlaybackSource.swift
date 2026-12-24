@@ -6217,6 +6217,8 @@ public final class LocalPlaybackSource: ObservableObject {
     private var lastSeekTargetSecs: Double?
     private var lastSeekPrevSecs: Double?
     private var lastSeekAt: Date?
+    /// 跳的是哪一首:换了歌,新歌的读数不跟上一首的目标比。
+    private var lastSeekKey: String?
     public nonisolated static let seekSettleWindow: TimeInterval = 1.2
 
     /// seek 刚发出去之后,这一份位置读数是不是"还是 seek 之前的播放器状态"、该整份丢弃。
@@ -6235,7 +6237,7 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// 跳转之后这份读数是不是旧的(见 shouldRejectStalePositionAfterSeek、AppleSeekTrail)。
     private func rejectsReadingAfterSeek(_ reported: Double, now: Date) -> Bool {
-        guard let target = lastSeekTargetSecs, let prev = lastSeekPrevSecs, let at = lastSeekAt else { return false }
+        guard let target = lastSeekTargetSecs, let prev = lastSeekPrevSecs, let at = lastSeekAt, lastSeekKey == lastKey else { return false }
         return Self.shouldRejectStalePositionAfterSeek(
             reported: reported, target: target, previous: prev, elapsedSinceSeek: now.timeIntervalSince(at))
             || appleSeekTrail?.isEarlierReading(reported, trackKey: lastKey, now: now) == true
@@ -6386,8 +6388,13 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 比 `checkQQAfterPausedSeek` 问完的 2 秒稍长;到点还在放就照读数走。
     public nonisolated static let pausedSeekHoldSecs: TimeInterval = 2.4
 
-    /// 用户自己按了播放 / 暂停:不再当成停着。
-    public func endPausedSeekHold() { pausedSeekHold = nil }
+    /// 用户自己按了播放 / 暂停:不再当成停着。返回按下时是不是正这么当着:那一截 QQ 可能已经自己放起来,这一下要发「播放」,
+    /// 发切换会把它停住。
+    @discardableResult
+    public func endPausedSeekHold(now: Date = Date()) -> Bool {
+        defer { pausedSeekHold = nil }
+        return pausedSeekHold.map { $0.key == lastKey && now.timeIntervalSince($0.at) < Self.pausedSeekHoldSecs } ?? false
+    }
 
     /// 上一次发出的跳转(拖进度条、点歌词、快捷键都算),连按时接着它数(`RecentSeek`)。
     private var recentSeek: RecentSeek?
@@ -6457,6 +6464,7 @@ public final class LocalPlaybackSource: ObservableObject {
         lastSeekPrevSecs = trackPosSeconds
         lastSeekTargetSecs = seconds
         lastSeekAt = now
+        lastSeekKey = lastKey
         trackPosSeconds = startDelay == 0 ? seconds : Double(startMs) / 1000
         posPrevWall = now
         posErrEMA = 0
@@ -6481,6 +6489,8 @@ public final class LocalPlaybackSource: ObservableObject {
             streetVoiceClock.noteOwnSeek(to: seconds, playing: anchor != nil, now: now)
         }
         if lastSnapshot?.bundleIdentifier == VLCPlayhead.bundleID { VLCPlayhead.noteOwnSeek(to: seconds) }
+        if lastSnapshot?.bundleIdentifier == BodianPlayhead.bundleID { BodianPlayhead.noteOwnSeek(to: seconds) }
+        if lastSnapshot?.bundleIdentifier == CogPlayhead.bundleID { CogPlayhead.noteOwnSeek(to: seconds) }
         if let existing = anchor {
             anchor = ProgressAnchor(
                 durationMs: existing.durationMs,
@@ -6496,7 +6506,9 @@ public final class LocalPlaybackSource: ObservableObject {
             pausedPositionMs = clampedMs
             posSpotifyPauseTail = nil
             // QQ 回报的是拖到的目标下取整,按屏上位置停住的规则停在目标上(见 pausedReadingReplacesShown)。
-            if Self.holdsShownPositionAtPause(bundleID: qqMacQuirkBundleID, frozenByEvent: true) {
+            // any-listen 停着时跳转不重发锚点,快照一直带着跳转前那份,停在目标上等锚点换。
+            if Self.holdsShownPositionAtPause(bundleID: qqMacQuirkBundleID, frozenByEvent: true)
+                || lastSnapshot?.bundleIdentifier == PlaybackPlayer.anyListen.bundleIdentifier {
                 posHeldPause = (lastSnapshot?.anchorElapsedTime ?? -1, clampedMs)
             }
         }
