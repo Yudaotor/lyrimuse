@@ -480,7 +480,17 @@ private func wiringContracts() {
     expectEqual(seek.contains("MediaControlClient.noteOwnSeek(to: seconds, at: now)")
                 && sourceHas(source, "self.apply(self.holdingPausedSeek(snapshot, now: Date()))")
                 && appCodeOccurrences(of: "ownSeek: lastOwnSeek) {").count == 1, true,
-                "自己跳转接线: 判陈旧重发时认得自己跳的;QQ 暂停中跳转那一截照停着处理")
+                "自己跳转接线: 判陈旧重发时认得自己跳的;暂停中跳转自己放起来那一截照停着处理")
+    let seekSender = code("LyrimuseCore/Local/MusicPlaybackController.swift")
+    expectEqual(sourceHas(seek, "let pausedBundleID = lastSnapshot?.playing == true ? nil : lastSnapshot?.bundleIdentifier")
+                && sourceHas(seekSender, "if route == .mediaControl, let pausedBundleID, startsPlayingAfterPausedSeek(bundleID: pausedBundleID) {")
+                && sourceHas(seekSender, "guard NowPlayingClientsProbe.snapshot(forBundleID: bundleID)?.playing == true else {"), true,
+                "自己跳转接线: 暂停中跳转之后核一次放没放起来,只核、只停发跳转的那一家")
+    expectEqual([PlaybackPlayer.qqMusic, .pinePlayer, .soda, .cog, .netease, .vlc].map {
+                    MusicPlaybackController.startsPlayingAfterPausedSeek(bundleID: $0.bundleIdentifier) }
+                + [MusicPlaybackController.startsPlayingAfterPausedSeek(bundleID: QQIPadNowPlaying.bundleID),
+                   MusicPlaybackController.startsPlayingAfterPausedSeek(bundleID: nil)],
+                [true, true, true, false, false, false, false, false], "暂停中跳转会自己放起来的: QQ、Pine Player、汽水")
     expectEqual(sourceBody("func userTogglePlayPause() {", in: code("lyrimuse/PlaybackCoordinator.swift")).contains("let resumeOnly = LocalPlaybackSource.shared.endPausedSeekHold()")
                 && code("LyrimuseCore/Local/MusicPlaybackController.swift").contains("mediaControlCommand: \"toggle-play-pause\", sentAs: resumeOnly ? \"play\" : nil, completion: completion)")
                 && code("LyrimuseCore/Local/MusicPlaybackController.swift").contains("runMediaControl(sentAs ?? mediaControlCommand, arguments: mediaControlArguments, unless: superseded)"), true,

@@ -56,6 +56,9 @@ public enum PinePlayhead {
         public var pausedPosition: Double?
         /// 这个锚点已经读过进度条(或者读不了)。
         public var sliderDone: Bool
+        /// 停着时 Lyrimuse 自己跳到的目标(秒)和发出的时刻,见 `sought`。
+        public var soughtPosition: Double?
+        public var soughtAt: Date?
 
         public init(anchor: Anchor, kind: Kind, base: Double, baseAt: Date, precise: Bool, running: Bool = true,
                     sliderBias: Double? = nil, holdUntil: Date? = nil, pausedPosition: Double? = nil, sliderDone: Bool = false) {
@@ -101,6 +104,8 @@ public enum PinePlayhead {
     static let calibrationSlackSecs: Double = 0.25
     /// 暂停锚点推出的位置离它报的整秒差出这么多,就是暂停着跳转了,不是这一段停下的位置。
     static let pauseMatchSlackSecs: Double = 0.6
+    /// 停着时自己跳转之后这么久内报来的暂停锚点才当成那次跳转的结果。实测 0.6 秒左右到。
+    static let ownSeekWindowSecs: TimeInterval = 3
 
     // MARK: 纯函数
 
@@ -110,9 +115,39 @@ public enum PinePlayhead {
             && abs(a.at.timeIntervalSince(b.at)) <= anchorJitterSecs
     }
 
+    /// 停着时 Lyrimuse 自己发了跳转:记下目标,等报回那一秒的暂停锚点到了停在目标上。停住的位置不当场换:有的版本停着时不理跳转。
+    /// 它收到跳转会自己放起来、随后被停回去,这一截里又跳一次照记。平常在放时不记。纯函数,selftest 覆盖。见 02 章决策 414。
+    public static func sought(_ clock: Clock, to seconds: Double, at: Date) -> Clock {
+        guard !clock.anchor.playing || inOwnSeekWindow(clock, now: at) else { return clock }
+        var out = clock
+        out.soughtPosition = seconds
+        out.soughtAt = at
+        return out
+    }
+
+    private static func inOwnSeekWindow(_ clock: Clock, now: Date) -> Bool {
+        clock.soughtAt.map { now.timeIntervalSince($0) <= ownSeekWindowSecs } ?? false
+    }
+
     /// 来了一份锚点之后的表。同一份锚点(`sameAnchor`)原样交回。`duration` 用来认循环回到开头。纯函数,selftest 覆盖。
     public static func advance(_ clock: Clock?, anchor: Anchor, now: Date, duration: Double? = nil) -> Clock {
         if let clock, sameAnchor(clock.anchor, anchor) { return clock }
+        var next = advanced(clock, anchor: anchor, now: now, duration: duration)
+        guard let clock, clock.anchor.track == anchor.track, let target = clock.soughtPosition else { return next }
+        let landed = !clock.anchor.playing && clock.pausedPosition == target
+        guard inOwnSeekWindow(clock, now: now) || (landed && !anchor.playing) else { return next }
+        next.soughtPosition = target
+        next.soughtAt = clock.soughtAt
+        if !anchor.playing, anchor.elapsed.rounded(.down) == target.rounded(.down) {
+            next.pausedPosition = target
+            next.running = false
+            next.precise = false
+            next.sliderBias = seekSliderBias
+        }
+        return next
+    }
+
+    private static func advanced(_ clock: Clock?, anchor: Anchor, now: Date, duration: Double?) -> Clock {
         let same = clock?.anchor.track == anchor.track ? clock : nil
         guard anchor.playing else { return paused(same, anchor: anchor, now: now) }
         // 第一秒里停下、再恢复:恢复报的是下取整的 0,按恢复接着走,别当成重新开播停在 0。
@@ -308,6 +343,11 @@ public enum PinePlayhead {
             }
         }
         return true
+    }
+
+    /// Lyrimuse 自己发了跳转,见 `sought`。
+    public static func noteOwnSeek(to seconds: Double, at: Date) {
+        state.withLock { $0 = $0.map { sought($0, to: seconds, at: at) } }
     }
 
     /// 回放测试用:清空这块表。

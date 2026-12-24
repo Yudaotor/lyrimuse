@@ -238,6 +238,7 @@ func runPositionReplayTests() {
     replayOwnSeekFrameOthersUnchanged()
     replayQQOwnSeekStartDelay()
     replayQQPausedSeekStaysAtTarget()
+    replayPausedSeekHoldOtherPlayers()
     replayOwnSeekThenTrackChange()
     replayTrackChangeLandsWhilePaused()
     replaySpotifyOwnSeekResyncKeepsLead()
@@ -433,6 +434,25 @@ private func replayQQPausedSeekStaysAtTarget() {
     let late = paused("qq-paused-seek-late")
     late.source.replaySentSeek(toSeconds: target, at: at(s0))
     expectEqual(late.source.endPausedSeekHold(now: at(s0 + hold + 0.1)), false, "回放·QQ 暂停中自己跳转(反例): 过了那一截按播放照常切换")
+}
+
+/// 别的暂停中跳转会自己放起来的播放器(Pine Player、汽水音乐):放起来那一截照停在目标上,停回去后不动;没停回去的到点照在放走;
+/// 不在名单里的(Cog)在放就是在放。
+@MainActor
+private func replayPausedSeekHoldOtherPlayers() {
+    for (player, holds) in [(PlaybackPlayer.pinePlayer, true), (.soda, true), (.cog, false)] {
+        let rig = ReplayRig("paused-seek-\(player.rawValue)"), id = player.bundleIdentifier
+        func frame(_ el: Double, _ t: Double, playing: Bool) {
+            rig.tick(mediaControl(id, "甲", anchor: el, elapsed: el, duration: 240, playing: playing), at: at(t))
+        }
+        for t in [0.0, 2] { frame(43, t, playing: false) }
+        rig.source.replaySentSeek(toSeconds: 70.7, at: at(3))
+        frame(70.7, 3.4, playing: true)
+        let whileStarted = near(rig.shown(at: at(4.4)), 70.7, 0.01)
+        frame(70.7, 4.5, playing: false)
+        expectEqual([whileStarted, near(rig.shown(at: at(9)), 70.7, 0.01)], [holds, true],
+                    "回放·暂停中自己跳转(\(player.rawValue)): 自己放起来那一截\(holds ? "照停在目标上" : "照在放走"),停下后在目标上")
+    }
 }
 
 /// 自己跳转之后马上换歌:新歌开头的读数离上一首的旧位置更近,不能当成上一首跳转前的旧读数丢掉。

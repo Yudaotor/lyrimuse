@@ -1462,10 +1462,10 @@ public enum MusicPlaybackController {
     /// AppleScript 播放头,写路径也该走同一条,两边保持一致。
     /// 返回这一下走的哪条路,没发出去返回 nil。
     /// `kasetWasPlaying`:这一刻在放的是 Kaset 时传它跳转前在不在放,不是 Kaset 传 nil(见 `seekRoute`)。
-    /// `qqWasPaused`:这一刻是 QQ 音乐、而且暂停着。它暂停中收到跳转会自己放起来,跳完要停回去(见 `checkQQAfterPausedSeek`)。
+    /// `pausedBundleID`:这一刻暂停着的播放器,在放时传 nil。`startsPlayingAfterPausedSeek` 里的几家跳完要停回去(见 `checkAfterPausedSeek`)。
     @discardableResult
     public static func seek(toSeconds seconds: Double, preferAppleScript: Bool = false,
-                            kasetWasPlaying: Bool? = nil, qqWasPaused: Bool = false) -> ControlRoute? {
+                            kasetWasPlaying: Bool? = nil, pausedBundleID: String? = nil) -> ControlRoute? {
         guard !PlaybackSimulation.isActive else { return nil }
         let value = seekArgument(forSeconds: seconds)
         let script = #"tell application "Music" to set player position to "# + value
@@ -1478,23 +1478,29 @@ public enum MusicPlaybackController {
                                   kasetScript: nil, voxScript: #"tell application "VOX" to set current time to "# + value,
                                   mediaControlCommand: "seek", mediaControlArguments: [value],
                                   kasetDirectSeek: kasetWasPlaying.map { KasetDirectSeek(seconds: seconds, wasPlaying: $0) })
-        if route == .mediaControl, qqWasPaused {
-            commandQueue.async { checkQQAfterPausedSeek(serial: commandSerial, attempt: 1) }
+        if route == .mediaControl, let pausedBundleID, startsPlayingAfterPausedSeek(bundleID: pausedBundleID) {
+            commandQueue.async { checkAfterPausedSeek(bundleID: pausedBundleID, serial: commandSerial, attempt: 1) }
         }
         return route
     }
 
-    /// 暂停中给 QQ 发了跳转(走 media-control,这时系统焦点就是它):每 `qqPausedSeekCheckInterval` 按 bundle id 问一次它那份会话,
-    /// 报在放了就发一个 `pause` 停回去,最多问 `qqPausedSeekCheckAttempts` 次;这期间又排进来过别的控制就不再问。它菜单那一项的
+    /// 暂停中收到跳转会自己放起来的播放器。纯函数,selftest 覆盖。见 02 章决策 118、414。
+    public nonisolated static func startsPlayingAfterPausedSeek(bundleID: String?) -> Bool {
+        bundleID == PlaybackPlayer.qqMusic.bundleIdentifier || bundleID == PlaybackPlayer.pinePlayer.bundleIdentifier
+            || bundleID == PlaybackPlayer.soda.bundleIdentifier
+    }
+
+    /// 暂停中给这几家发了跳转(走 media-control,这时系统焦点就是它):每 `pausedSeekCheckInterval` 按 bundle id 问一次它那份会话,
+    /// 报在放了就发一个 `pause` 停回去,最多问 `pausedSeekCheckAttempts` 次;这期间又排进来过别的控制就不再问。QQ 菜单那一项的
     /// 标题要晚将近一秒才变,不拿它判。只在 `commandQueue` 上调。见 02 章决策 118。
-    private static func checkQQAfterPausedSeek(serial: Int, attempt: Int) {
-        commandQueue.asyncAfter(deadline: .now() + qqPausedSeekCheckInterval) {
+    private static func checkAfterPausedSeek(bundleID: String, serial: Int, attempt: Int) {
+        commandQueue.asyncAfter(deadline: .now() + pausedSeekCheckInterval) {
             guard commandSerial == serial else { return }
-            guard NowPlayingClientsProbe.snapshot(forBundleID: PlaybackPlayer.qqMusic.bundleIdentifier)?.playing == true else {
-                if attempt < qqPausedSeekCheckAttempts { checkQQAfterPausedSeek(serial: serial, attempt: attempt + 1) }
+            guard NowPlayingClientsProbe.snapshot(forBundleID: bundleID)?.playing == true else {
+                if attempt < pausedSeekCheckAttempts { checkAfterPausedSeek(bundleID: bundleID, serial: serial, attempt: attempt + 1) }
                 return
             }
-            logger.notice("seek: QQ Music started playing after a seek while paused, pausing it again (check \(attempt))")
+            logger.notice("seek: \(bundleID, privacy: .public) started playing after a seek while paused, pausing it again (check \(attempt))")
             commandSerial &+= 1
             if let binaryPath = MediaControlClient.binaryPath() {
                 _ = ProcessRunner.run(binaryPath, ["pause"], timeout: appleScriptTimeout)
@@ -1502,10 +1508,10 @@ public enum MusicPlaybackController {
         }
     }
 
-    /// 见 checkQQAfterPausedSeek。实测跳转后它那份会话 0.1~0.3 秒就报在放。
-    static let qqPausedSeekCheckInterval: TimeInterval = 0.25
-    /// 见 checkQQAfterPausedSeek。
-    static let qqPausedSeekCheckAttempts = 8
+    /// 见 checkAfterPausedSeek。实测跳转后 QQ 那份会话 0.1~0.3 秒、Pine 约 0.1 秒就报在放。
+    static let pausedSeekCheckInterval: TimeInterval = 0.25
+    /// 见 checkAfterPausedSeek。
+    static let pausedSeekCheckAttempts = 8
 
     /// 把秒数格式化成两个后端都吃、且能安全拼进 AppleScript 源码的字符串。抽成独立的纯
     /// 函数是为了能被 lyrimuse-selftest 覆盖——seek 本身要发子进程,测不了。

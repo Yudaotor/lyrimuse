@@ -129,6 +129,9 @@ func runVLCTests() {
                                   "if lastSnapshot?.bundleIdentifier == \(owner).bundleID { \(owner).noteOwnSeek(to: seconds) }"), true,
                         "自己跳转接线: 发出去就告诉位置表(\(owner))")
         }
+        expectEqual(sourceHas(sourceBody("private func applySentSeek(seconds: Double, clampedMs: Int, now: Date) {", in: source),
+                              "if lastSnapshot?.bundleIdentifier == PlaybackPlayer.pinePlayer.bundleIdentifier { PinePlayhead.noteOwnSeek(to: seconds, at: now) }"), true,
+                    "自己跳转接线: 发出去就告诉位置表(PinePlayhead)")
     }
 
     // ---- 跳转、改速、循环回到开头 ----

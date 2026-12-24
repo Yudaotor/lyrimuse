@@ -6344,12 +6344,11 @@ public final class LocalPlaybackSource: ObservableObject {
         // Kaset 的跳转定向发给它本体,跳完停了要补播放,所以带上跳转前在不在放(见 MusicPlaybackController.seekRoute)。
         let kasetWasPlaying = lastSnapshot?.bundleIdentifier == PlaybackPlayer.kaset.bundleIdentifier
             ? (lastSnapshot?.playing ?? false) : nil
-        // QQ 暂停中收到跳转会自己放起来,跳完要停回去(见 MusicPlaybackController.seek)。
-        let qqWasPaused = lastSnapshot?.bundleIdentifier == PlaybackPlayer.qqMusic.bundleIdentifier
-            && !(lastSnapshot?.playing ?? false)
+        // 有几家暂停中收到跳转会自己放起来,跳完要停回去(见 MusicPlaybackController.seek)。
+        let pausedBundleID = lastSnapshot?.playing == true ? nil : lastSnapshot?.bundleIdentifier
         // 没发出去(焦点被别的 App 占着)就别把屏上位置挪到目标:播放器没动,挪了要等下一拍才被拽回来。
         guard let route = MusicPlaybackController.seek(toSeconds: seconds, preferAppleScript: resolvedIsAppleMusic,
-                                                       kasetWasPlaying: kasetWasPlaying, qqWasPaused: qqWasPaused) else { return false }
+                                                       kasetWasPlaying: kasetWasPlaying, pausedBundleID: pausedBundleID) else { return false }
 
         let now = Date()
         appleSeekTrail = resolvedIsAppleMusic
@@ -6376,10 +6375,10 @@ public final class LocalPlaybackSource: ObservableObject {
         return true
     }
 
-    /// 暂停中给 QQ 音乐发的跳转:它会自己放起来,`MusicPlaybackController.checkQQAfterPausedSeek` 随后把它停回去。
+    /// 暂停中发给 `MusicPlaybackController.startsPlayingAfterPausedSeek` 那几家的跳转:它会自己放起来,`checkAfterPausedSeek` 随后把它停回去。
     private var pausedSeekHold: (key: String, target: Double, at: Date)?
 
-    /// QQ 自己放起来到停回去的那一截照停在目标上处理。照读数走的话,播放键闪一下;停住的位置按它报的下取整的整秒往回退,落到上一句;
+    /// 播放器自己放起来到停回去的那一截照停在目标上处理。照读数走的话,播放键闪一下;停住的位置按它报的下取整的整秒往回退,落到上一句;
     /// 这一截里再按一次跳转会当成在放、不再停回去,歌就一直放下去。见 02 章决策 410。
     private func holdingPausedSeek(_ reported: MediaControlSnapshot, now: Date) -> MediaControlSnapshot {
         guard let hold = pausedSeekHold else { return reported }
@@ -6390,10 +6389,10 @@ public final class LocalPlaybackSource: ObservableObject {
         return reported.playing == true ? reported.paused(at: hold.target) : reported
     }
 
-    /// 比 `checkQQAfterPausedSeek` 问完的 2 秒稍长;到点还在放就照读数走。
+    /// 比 `checkAfterPausedSeek` 问完的 2 秒稍长;到点还在放就照读数走。
     public nonisolated static let pausedSeekHoldSecs: TimeInterval = 2.4
 
-    /// 用户自己按了播放 / 暂停:不再当成停着。返回按下时是不是正这么当着:那一截 QQ 可能已经自己放起来,这一下要发「播放」,
+    /// 用户自己按了播放 / 暂停:不再当成停着。返回按下时是不是正这么当着:那一截播放器可能已经自己放起来,这一下要发「播放」,
     /// 发切换会把它停住。
     @discardableResult
     public func endPausedSeekHold(now: Date = Date()) -> Bool {
@@ -6484,7 +6483,8 @@ public final class LocalPlaybackSource: ObservableObject {
         }
         // 在放时等播放器回的跳转帧,读到对齐一次(见 ownSeekFrame)。这次跳转回的锚点不是开播锚点,别当滞后量样本学。
         posOwnSeekWatch = nil
-        pausedSeekHold = anchor == nil && qqMacQuirkBundleID == PlaybackPlayer.qqMusic.bundleIdentifier ? (lastKey, seconds, now) : nil
+        pausedSeekHold = anchor == nil && MusicPlaybackController.startsPlayingAfterPausedSeek(bundleID: qqMacQuirkBundleID)
+            ? (lastKey, seconds, now) : nil
         if anchor != nil, let snapshot = lastSnapshot,
            let frame = Self.ownSeekFrame(bundleID: snapshot.bundleIdentifier,
                                          client: MediaControlClient.reportingClient(forBundleID: snapshot.bundleIdentifier ?? "")) {
@@ -6496,6 +6496,7 @@ public final class LocalPlaybackSource: ObservableObject {
         if lastSnapshot?.bundleIdentifier == VLCPlayhead.bundleID { VLCPlayhead.noteOwnSeek(to: seconds) }
         if lastSnapshot?.bundleIdentifier == BodianPlayhead.bundleID { BodianPlayhead.noteOwnSeek(to: seconds) }
         if lastSnapshot?.bundleIdentifier == CogPlayhead.bundleID { CogPlayhead.noteOwnSeek(to: seconds) }
+        if lastSnapshot?.bundleIdentifier == PlaybackPlayer.pinePlayer.bundleIdentifier { PinePlayhead.noteOwnSeek(to: seconds, at: now) }
         if let existing = anchor {
             anchor = ProgressAnchor(
                 durationMs: existing.durationMs,

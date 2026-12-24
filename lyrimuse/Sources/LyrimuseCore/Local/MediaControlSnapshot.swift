@@ -196,7 +196,7 @@ public struct MediaControlSnapshot: Decodable {
             isWaitingToPlay: playing && waiting ? true : nil, positionIsPrecise: advancing ? true : nil)
     }
 
-    /// 停在 `position` 的副本。唯一的用处是 QQ 音乐暂停中收到跳转、自己放起来又被停回去的那一截(`LocalPlaybackSource.holdingPausedSeek`)。
+    /// 停在 `position` 的副本。唯一的用处是播放器暂停中收到跳转、自己放起来又被停回去的那一截(`LocalPlaybackSource.holdingPausedSeek`)。
     /// 写成显式方法,理由同 `withAlbum`。
     public func paused(at position: Double) -> MediaControlSnapshot {
         MediaControlSnapshot(

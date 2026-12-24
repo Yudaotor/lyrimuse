@@ -278,6 +278,41 @@ func runPineTests() {
         expectEqual(abs(pos(again, 962.151) - 68) < 0.06, true, "Pine 位置: 跳转那段的差沿用到恢复,0.06 秒以内")
     }
 
+    // ---- 停着时 Lyrimuse 自己跳转(真机 7.0.4:发出 0.1 秒自己从原处放起来,停回去之后约 0.6 秒报目标那一秒)----
+    do {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        func at(_ t: Double) -> Date { t0.addingTimeInterval(t) }
+        func anchor(_ el: Double, _ t: Double, _ playing: Bool, _ track: String = "a") -> H.Anchor {
+            H.Anchor(track: track, elapsed: el, at: at(t), playing: playing)
+        }
+        func near(_ c: H.Clock, _ v: Double, _ t: Double = 90) -> Bool { abs(H.position(c, now: at(t)).position - v) < 0.001 }
+        let running = H.advance(nil, anchor: anchor(40, 0, true), now: at(0))
+        let stopped = H.advance(running, anchor: anchor(43, 3, false), now: at(3))
+        let sought = H.sought(stopped, to: 70.73, at: at(10))
+        expectEqual(H.position(sought, now: at(10)).position, H.position(stopped, now: at(10)).position, "Pine 暂停中自己跳转: 报回来之前不换(停着时不理跳转的版本留在原处)")
+        let started = H.advance(sought, anchor: anchor(43, 10.1, true), now: at(10.1))
+        let backed = H.advance(started, anchor: anchor(43, 10.22, false), now: at(10.22))
+        let landed = H.advance(backed, anchor: anchor(70, 10.63, false), now: at(10.63))
+        expectEqual([near(landed, 70.73), near(H.advance(landed, anchor: anchor(70, 60, false), now: at(60)), 70.73)], [true, true],
+                    "Pine 暂停中自己跳转: 停回去、报到目标那一秒,停在目标上,之后再报同一秒也不变")
+        let late = H.advance(H.advance(started, anchor: anchor(70, 10.6, true), now: at(10.6)), anchor: anchor(70, 10.71, false), now: at(10.71))
+        expectEqual(near(late, 70.73), true, "Pine 暂停中自己跳转: 跳到了才停回去,也停在目标上")
+        let again = H.advance(H.sought(started, to: 72.4, at: at(10.3)), anchor: anchor(72, 10.9, false), now: at(10.9))
+        expectEqual(near(again, 72.4), true, "Pine 暂停中自己跳转: 自己放起来那一截里又跳一次,停在后一次的目标上")
+        let same = H.advance(H.advance(H.sought(stopped, to: 43.9, at: at(10)), anchor: anchor(43, 10.1, true), now: at(10.1)),
+                             anchor: anchor(43, 10.6, false), now: at(10.6))
+        expectEqual(near(same, 43.9), true, "Pine 暂停中自己跳转: 目标跟原来同一秒也停在目标上")
+        let resumed = H.advance(landed, anchor: anchor(70, 80, true), now: at(80))
+        expectEqual([resumed.kind == .resume, near(resumed, 71.73, 81), resumed.soughtPosition == nil], [true, true, true],
+                    "Pine 暂停中自己跳转: 恢复从目标接着走,目标作废")
+        expectEqual([near(H.advance(landed, anchor: anchor(30, 60, false), now: at(60)), 30.5),
+                     near(H.advance(H.advance(sought, anchor: anchor(43, 20, true), now: at(20)), anchor: anchor(70, 47, false), now: at(47)), 70.499)
+                        || near(H.advance(H.advance(sought, anchor: anchor(43, 20, true), now: at(20)), anchor: anchor(70, 47, false), now: at(47)), 70.5),
+                     H.advance(sought, anchor: anchor(70, 10.6, false, "b"), now: at(10.6)).soughtPosition == nil], [true, true, true],
+                    "Pine 暂停中自己跳转(反例): 之后在 Pine 里拖到别处、过了那一截才放到那一秒、换了歌都不按目标停")
+        expectEqual(H.sought(running, to: 20, at: at(1)), running, "Pine 自己跳转: 平常在放时不记")
+    }
+
     // ---- 位置:边界 ----
     do {
         let t0 = Date(timeIntervalSince1970: 1_800_000_000)
