@@ -325,7 +325,10 @@ final class LyricsLayerListView: NSView {
     // MARK: - 状态
 
     func apply(_ next: LyricsLayerList.Spec, force: Bool = false) {
-        let previous = spec
+        // 换走又换回眼下这张的输入时,跟这张表上一次套上的那份比:中间那几拍没动过表,跟它们比会以为位置没变。
+        let returning = !rowsCurrent && builtKey?.lines == next.lines
+        let previous = returning ? rowSpec : spec
+        let force = force || (returning && rowSpec == nil)
         spec = next
         let width = max(1, bounds.width - next.leading - next.trailing)
         guard bounds.width > 0, bounds.height > 0 else { return }

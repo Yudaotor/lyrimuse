@@ -988,6 +988,8 @@ func runLyricsWindowTests() {
         expectEqual([sourceHas(applyBody, "if key == builtKey {"),
                      sourceHas(applyBody, "building?.ticket.cancel()\n building = nil\n } else if building?.key != key {")], [true, true],
                     "图层列表(契约): 换回眼下这张表的输入时,后台还在画的那张作废")
+        expectEqual(sourceHas(applyBody, "let returning = !rowsCurrent && builtKey?.lines == next.lines let previous = returning ? rowSpec : spec let force = force || (returning && rowSpec == nil) spec = next"), true,
+                    "图层列表(契约): 换走又换回来时跟这张表上一次套上的那份比,中间那几拍没动过表,不拿来当上一拍(07 章决策 248)")
         expectEqual(sourceBytes(list, contain: "let visible = (spec?.showsScrollIndicator ?? false) && content > viewH + 4"), true,
                     "图层列表(契约): 指示条只在调用方要的时候画")
         expectEqual(sourceBytes(window, contain: "showsScrollIndicator: !centered"), true,
