@@ -5711,7 +5711,8 @@ func runSourceContractSettingsTests() {
                     && managerParts.contains(".lyricsPreviewRowFrame(index)")
                     && previewScroll.contains("CABasicAnimation(keyPath: \"bounds.origin.y\")")
                     && previewScroll.contains("animation.isAdditive = true")
-                    && sourceHas(previewScroll, "clip.scroll(to: origin)\n scrollView.reflectScrolledClipView(clip)\n if animated { slide(clip, by: shown - origin.y) }")
+                    && sourceHas(previewScroll, "clip.scroll(to: origin)\n scrollView.reflectScrolledClipView(clip)\n if animated { slide(clip, by: slideDistance(shown - origin.y, clip)) }")
+                    && sourceHas(previewScroll, "guard rowBox.stack != nil else { return distance }")
                     && !previewScroll.contains("animator()")
                     && previewScroll.contains("static var scrollAnimationDuration: TimeInterval { 0.45 }")
                     && previewScroll.contains("host.safeAreaRegions = []")
@@ -5722,7 +5723,7 @@ func runSourceContractSettingsTests() {
         expectEqual(previewRelayout.contains("guard width != laidOutWidth || height != laidOutHeight else { return }")
                     && !previewScroll.contains("sizeThatFits(")
                     && previewScroll.contains("Color.clear.preference(key: LyricsPreviewContentHeightKey.self, value: proxy.size.height)")
-                    && sourceHas(previewScroll, ".onPreferenceChange(LyricsPreviewContentHeightKey.self) { [weak coordinator] height in\n coordinator?.contentHeightChanged(height)"),
+                    && sourceHas(previewScroll, ".onPreferenceChange(LyricsPreviewContentHeightKey.self) { [weak self] height in\n self?.contentHeightChanged(height)"),
                     true, "歌词管理: 预览在布局里只比尺寸、不量内层宿主,总高由内容自己报")
         // 嵌在窗口里的托管视图(预览内容、逐字染色那一层)刷新时不置父类的 needsUpdateConstraints:不然这一下沿父视图报到窗口根,
         // 逐字染色每帧都让整扇窗重排、重算最小尺寸,换句滚动只剩一两帧(11 章决策 187)。
@@ -5930,18 +5931,36 @@ func runSourceContractSettingsTests() {
         let missingRowsFields = rowsFields.filter { !["rows", "compare"].contains($0) && !previewRowsEq.contains("a.\($0) ") }
         let searchPreview = sourceBody("private func lyricsPreview(_ c: LyricsSearchService.Candidate, rows: PreviewRows,", in: read("LyricsManager/LyricsSearchSheet.swift") ?? "")
         expectEqual([sourceHas(previewScroll, "struct LyricsPreviewScrollView<Content: View & Equatable>: NSViewRepresentable {"),
-                     sourceHas(previewScroll, "if coordinator.shownContent != content {\n coordinator.shownContent = content\n coordinator.host?.rootView = AnyView("),
+                     sourceHas(previewScroll, "if coordinator.shownContent != content {\n coordinator.shownContent = content\n coordinator.contentStale = true\n }")
+                        && sourceHas(sourceBody("func showContent()", in: previewScroll),
+                                     "guard contentStale, let content = shownContent else { return }\n contentStale = false\n host?.rootView = AnyView("),
                      rowFields.count >= 15 && missingRowFields.isEmpty, rowsFields.count >= 15 && missingRowsFields.isEmpty,
                      !previewRow.contains("-> Void") && previewRow.contains("rowBody.lyricsPreviewRowFrame(index)"),
-                     sourceHas(previewRowsView, "ForEach(rows.indices, id: \\.self) { index in"),
+                     sourceHas(previewRowsView, "LyricsPreviewRowColumn(count: rows.count, spacing: Self.rowSpacing) { index in"),
                      previewRowsView.contains(".equatable()") && !previewList.contains("ForEach("),
                      previewRowsView.contains("pausedMs: isCurrent ? playback.pausedMs : nil")
                         && previewRowsView.contains("karaokeOffsetMs: isCurrent ? karaokeOffset : nil")
                         && previewRowsView.contains("comparePausedMs: compareLine == nil ? nil : playback.pausedMs"),
-                     previewList.contains("version: contentVersion.value(rows: rows, compare: compare),"),
+                     previewList.contains("let version = contentVersion.value(rows: rows, compare: compare)") && sourceHas(previewList, "version: version,\n mode: mode,"),
                      searchPreview.contains("compareCellsMemo.build(") && !searchPreview.contains(".map {")],
                     Array(repeating: true, count: 10),
                     "歌词预览: 只在内容变了时换根视图、行可比较且不存闭包、换句只发给新旧当前句、对照格记住同一份(行漏比 \(missingRowFields),内容漏比 \(missingRowsFields))")
+        // 长内容只建视口附近的行:一次建满几千行,打开要停好几秒、内存涨几个 GB(11 章决策 204)。
+        let previewColumn = read("LyricsManager/LyricsPreviewRowColumn.swift") ?? ""
+        let previewColumnBody = sourceBody("struct LyricsPreviewRowColumn<Row: View>: View", in: previewColumn)
+        expectEqual([sourceHas(previewList, "guard LyricsLayerRowWindow.isPartial(rows: rows.count) else { return nil }"),
+                     sourceHas(previewList, "rowPlan: rowPlan(version: version), rowBox: rowBox,"),
+                     sourceHas(previewColumnBody, "if let built {\n LyricsPreviewRowsLayout(box: built.box, generation: built.generation) {\n ForEach(built.rows.filter { $0 < count }, id: \\.self) { index in"),
+                     sourceHas(previewColumnBody, "VStack(alignment: .leading, spacing: spacing) {\n ForEach(0..<count, id: \\.self) { index in row(index) }"),
+                     sourceHas(previewScroll, ".environment(\\.lyricsPreviewBuiltRows, plan == nil ? nil : LyricsPreviewBuiltRows("),
+                     sourceHas(sourceBody("private func fillRows()", in: previewScroll),
+                               "if rowBox.stack?.show(scrolls: scrolls, viewport: viewport, trims: true) == true { contentStale = true }"),
+                     sourceHas(sourceBody("private func clipMoved()", in: previewScroll), "if !syncing { buildRows() }"),
+                     sourceHas(sourceBody("private func clipMoved()", in: previewScroll),
+                               "if !placing, !syncing, scroll != lastScroll { settle = nil }"),
+                     sourceHas(previewScroll, "scrollView.onLayout = { [weak coordinator] in coordinator?.viewportChanged() }"),
+                     sourceHas(previewScroll, "if rowPlan == nil { coordinator.showContent() }")],
+                    Array(repeating: true, count: 10), "歌词预览: 几百行以上只建视口附近的行、滚动和改大小时补建,普通歌曲整份常驻")
         expectEqual(manager.contains("resetKey: summary.key)")
                     && !sourceBody("private func lyricsArea(_ summary: EnrichCacheStore.Summary) -> some View", in: manager).contains(".id(")
                     && previewRowsView.contains(".transaction(value: resetKey) { $0.disablesAnimations = true }")

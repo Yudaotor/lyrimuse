@@ -1101,15 +1101,18 @@ struct LyricsManagerPreviewList: View {
     @State private var contentVersion = LyricsPreviewContentVersion()
     @State private var seekBox = LyricsPreviewSeekBox()
     @State private var karaokeLease = LyricsPreviewKaraokeLease()
+    @State private var rowBox = LyricsPreviewRowBox()
     private static let topFadeHeight: CGFloat = 24
 
     var body: some View {
         let current = currentIndex
+        let version = contentVersion.value(rows: rows, compare: compare)
         LyricsPreviewScrollView(scrollRequest: scrollRequest, topFadeHeight: Self.topFadeHeight,
                                 onUserScroll: { if isNowPlaying, follow { follow = false } },
+                                rowPlan: rowPlan(version: version), rowBox: rowBox,
                                 content: LyricsManagerPreviewRows(
                                     rows: rows, compare: compare,
-                                    version: contentVersion.value(rows: rows, compare: compare),
+                                    version: version,
                                     mode: mode, isNowPlaying: isNowPlaying, highlight: highlight,
                                     showsTimeColumn: showsTimeColumn, canSeek: canSeek,
                                     horizontalInset: horizontalInset, topInset: Self.topFadeHeight, resetKey: resetKey,
@@ -1155,7 +1158,21 @@ struct LyricsManagerPreviewList: View {
             .onDisappear { LyricsPreviewDebugState.remove(debugID) }
     }
 
-    /// `currentRow`、`scrollRow` 是视图最近一次刷新时的值,`positionRow` 是读 `debug/state` 那一刻按候选时间轴算的那一句。
+    /// 几百行以上的内容(播客、听书的转录)只建视口附近的行;普通歌曲给 nil,整份常驻。见 11 章决策 204。
+    private func rowPlan(version: Int) -> LyricsPreviewRowPlan? {
+        guard LyricsLayerRowWindow.isPartial(rows: rows.count) else { return nil }
+        let rows = rows, compare = compare, mode = mode, showsTimeColumn = showsTimeColumn
+        return LyricsPreviewRowPlan(
+            id: .init(version: version, mode: mode, showsTimeColumn: showsTimeColumn),
+            spacing: LyricsManagerPreviewRows.rowSpacing, horizontalInset: horizontalInset, topInset: Self.topFadeHeight,
+            bottomInset: LyricsManagerPreviewRows.bottomInset,
+            estimates: { width in
+                LyricsPreviewRowEstimate.heights(rows: rows, compare: compare, mode: mode, showsTimeColumn: showsTimeColumn,
+                                                 width: width)
+            })
+    }
+
+    /// `currentRow`、`scrollRow` 是视图最近一次刷新时的值,`positionRow`、`builtRows`(此刻建着几行)是读 `debug/state` 那一刻的。
     private func reportDebugState() {
         guard DebugDeepLinks.isEnabled else { return }
         let values: [String: Any] = [
@@ -1164,9 +1181,10 @@ struct LyricsManagerPreviewList: View {
             "scrollRow": scrollRequest.map { ($0.anchor == .top ? -1 : $0.row) as Any } ?? NSNull(),
             "at": Date().timeIntervalSince1970,
         ]
-        let position = position
+        let position = position, rowBox = rowBox, count = rows.count
         LyricsPreviewDebugState.report(debugID) {
-            values.merging(["positionRow": position.index.map { $0 as Any } ?? NSNull()]) { $1 }
+            values.merging(["positionRow": position.index.map { $0 as Any } ?? NSNull(),
+                            "builtRows": rowBox.stack?.built.count ?? count]) { $1 }
         }
     }
 
@@ -1240,6 +1258,9 @@ struct LyricsManagerPreviewRows: View, Equatable {
     let frameClock: FrameClock
     let karaokeLease: LyricsPreviewKaraokeLease
 
+    static let rowSpacing: CGFloat = 13
+    static let bottomInset: CGFloat = 60
+
     static func == (a: Self, b: Self) -> Bool {
         a.version == b.version && a.mode == b.mode && a.isNowPlaying == b.isNowPlaying && a.highlight == b.highlight
             && a.showsTimeColumn == b.showsTimeColumn && a.canSeek == b.canSeek
@@ -1258,34 +1279,31 @@ struct LyricsManagerPreviewRows: View, Equatable {
         let karaokeOffset: Int? = highlight == .playingLine ? nil : highlight.offsetMs
         let compareIndex = compare == nil ? nil : comparePosition.index
         let _ = karaokeLease.note(main: current, compare: compareIndex)
-        // 不用 LazyVStack:几十到一两百行,整份常驻,滚动途中不现建行。
-        VStack(alignment: .leading, spacing: 13) {
-            ForEach(rows.indices, id: \.self) { index in
-                let isCurrent = index == current
-                let cell = compare.flatMap { $0.indices.contains(index) ? $0[index] : nil }
-                let compareLine = cell?.currentLine(of: compareIndex)
-                LyricsManagerPreviewRow(index: index, version: version, language: language, row: rows[index], mode: mode,
-                                        isCurrent: isCurrent,
-                                        karaoke: isCurrent ? karaoke : nil,
-                                        isPlaying: isCurrent && playback.isPlaying,
-                                        pausedMs: isCurrent ? playback.pausedMs : nil,
-                                        karaokeOffsetMs: isCurrent ? karaokeOffset : nil,
-                                        showsTimeColumn: showsTimeColumn,
-                                        canSeek: canSeek, seek: seek,
-                                        compare: cell,
-                                        compareCurrentLine: compareLine,
-                                        compareCurrentIndex: compareLine == nil ? nil : compareIndex,
-                                        comparePlaying: compareLine != nil && playback.isPlaying,
-                                        comparePausedMs: compareLine == nil ? nil : playback.pausedMs,
-                                        karaokeLease: karaokeLease)
-                    .equatable()
-            }
+        LyricsPreviewRowColumn(count: rows.count, spacing: Self.rowSpacing) { index in
+            let isCurrent = index == current
+            let cell = compare.flatMap { $0.indices.contains(index) ? $0[index] : nil }
+            let compareLine = cell?.currentLine(of: compareIndex)
+            LyricsManagerPreviewRow(index: index, version: version, language: language, row: rows[index], mode: mode,
+                                    isCurrent: isCurrent,
+                                    karaoke: isCurrent ? karaoke : nil,
+                                    isPlaying: isCurrent && playback.isPlaying,
+                                    pausedMs: isCurrent ? playback.pausedMs : nil,
+                                    karaokeOffsetMs: isCurrent ? karaokeOffset : nil,
+                                    showsTimeColumn: showsTimeColumn,
+                                    canSeek: canSeek, seek: seek,
+                                    compare: cell,
+                                    compareCurrentLine: compareLine,
+                                    compareCurrentIndex: compareLine == nil ? nil : compareIndex,
+                                    comparePlaying: compareLine != nil && playback.isPlaying,
+                                    comparePausedMs: compareLine == nil ? nil : playback.pausedMs,
+                                    karaokeLease: karaokeLease)
+                .equatable()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, horizontalInset)
         // 顶部留白等于渐隐高度:没滚动时第一行完整不受影响。
         .padding(.top, topInset)
-        .padding(.bottom, 60)
+        .padding(.bottom, Self.bottomInset)
         // 滚动容器里是另一个托管视图,不继承外面的环境:逐字染色那一层的时钟在这里挂进去。
         .environment(\.frameClock, frameClock)
         .transaction(value: resetKey) { $0.disablesAnimations = true }

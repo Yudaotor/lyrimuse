@@ -3,12 +3,14 @@ import Foundation
 /// 图层版歌词列表此刻建着图层的是哪几行。普通歌曲整首都建;行数到 `minimumPartialRows` 的长内容(播客、听书的转录)
 /// 只建视口附近的:行数几千时一次建满,主线程要停好几秒、位图占一两个 GB(07 章决策 246)。
 ///
+/// 歌词管理 / 搜索候选的预览也按它建(`LyricsPreviewRowStack`)。
+///
 /// 只管行号,不碰图层:列表按 `update` 给出的 `build` / `drop` 建和拆。
 public struct LyricsLayerRowWindow: Sendable {
     /// 到这个行数才只建一部分。歌词行数绝大多数在 200 行以内,普通歌曲碰不到。
     public static let minimumPartialRows = 300
     /// 视口上下各多建几屏。换句位移给离视口一屏以内的行装动画(`LyricsLayerListView.relayout`),不能比那个小。
-    static let buildMargin: CGFloat = 1
+    public static let buildMargin: CGFloat = 1
     /// 离视口超过几屏的才拆:比 `buildMargin` 宽,来回滚一点时不反复建拆。
     static let keepMargin: CGFloat = 2
 

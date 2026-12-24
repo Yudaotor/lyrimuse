@@ -899,6 +899,64 @@ func runLyricsWindowTests() {
         expectEqual(LyricsLayerRowWindow.row(at: 5, tops: [], heights: []), nil, "长内容: 空表找不到行")
     }
 
+    // MARK: - 歌词管理 / 搜索候选预览的长内容(LyricsPreviewRowStack)
+    do {
+        let n = 6000, viewport: CGFloat = 400
+        var stack = LyricsPreviewRowStack(estimates: Array(repeating: 40, count: n), spacing: 10, top: 24, bottom: 60)
+        expectEqual([stack.tops[0], stack.tops[1], stack.contentHeight], [24, 74, 24 + 6000 * 50 - 10 + 60], "预览长内容: 按估高排好位置")
+        expectEqual(stack.built, [], "预览长内容: 装上时一行都不建")
+        expectEqual(stack.show(scrolls: [0], viewport: viewport, trims: true), true, "预览长内容: 打开时建最前面几行")
+        expectEqual(stack.built.first == 0 && stack.built.count < 40, true, "预览长内容: 6000 行不会一次建满(建了 \(stack.built.count))")
+        expectEqual(stack.show(scrolls: [0], viewport: viewport, trims: true), false, "预览长内容: 没滚动不重复建")
+
+        // 视口顶上那一行上面的行换上真高,那一行在屏上的位置不变。
+        let scroll: CGFloat = 100_013
+        _ = stack.show(scrolls: [scroll], viewport: viewport, trims: true)
+        expectEqual(stack.isMeasured(from: scroll, viewport: viewport), false, "预览长内容: 刚建出来的行还没量")
+        let anchor = stack.anchor(at: scroll)!
+        let before = stack.contentHeight
+        expectEqual(stack.measure(stack.built.map { ($0, 55) }), true, "预览长内容: 真高跟估高不一样要报")
+        let above = stack.built.filter { $0 < anchor.row }.count
+        expectEqual(above > 0, true, "预览长内容: 视口上方也多建了几行")
+        expectEqual(stack.y(of: anchor), scroll + CGFloat(above) * 15, "预览长内容: 上面的行长高多少,滚动位置跟着挪多少")
+        expectEqual(stack.contentHeight, before + CGFloat(stack.built.count) * 15, "预览长内容: 总高只加量过的那几行的差")
+        expectEqual(stack.isMeasured(from: scroll, viewport: viewport), true, "预览长内容: 看得见的都量过了")
+        expectEqual(stack.measure(stack.built.map { ($0, 55) }), false, "预览长内容: 再量一遍没变化")
+
+        let target = stack.scroll(centering: 5000, viewport: viewport)!
+        expectEqual(stack.tops[5000] + 20 - 200, target, "预览长内容: 当前句摆到正中")
+        _ = stack.show(scrolls: [scroll, target], viewport: viewport, trims: true)
+        expectEqual(stack.built.contains(5000) && stack.built.contains(anchor.row) && stack.built.count < 80, true,
+                    "预览长内容: 跳到远处时两头都建着,中间不建")
+        expectEqual(stack.scroll(centering: n, viewport: viewport), nil, "预览长内容: 没有的行不滚")
+
+        stack.replaceEstimates(Array(repeating: 80, count: n))
+        expectEqual(stack.isMeasured(from: stack.y(of: anchor)!, viewport: viewport), false, "预览长内容: 换宽度后量过的行也重新量")
+        expectEqual(stack.built.contains(5000), true, "预览长内容: 换宽度时建着的行照旧建着")
+        _ = stack.show(scrolls: [stack.scroll(centering: 5000, viewport: viewport)!], viewport: viewport, trims: true)
+        expectEqual(stack.built.contains(5000) && !stack.built.contains(anchor.row) && stack.built.count < 40, true, "预览长内容: 滚远了的拆掉")
+        expectEqual(LyricsPreviewRowStack(estimates: [], spacing: 10, top: 24, bottom: 60).anchor(at: 0), nil, "预览长内容: 空表没有锚点")
+    }
+
+    // 估高:拉丁字母宽 10、空格 5、汉字 20,行高 20(汉字 24)。
+    do {
+        var asked = 0
+        var wrap = LyricsWrapEstimate { scalar in
+            asked += 1
+            return .init(advance: scalar == " " ? 5 : scalar.value < 128 ? 10 : 20, lineHeight: scalar.value < 128 ? 20 : 24)
+        }
+        expectEqual(wrap.width("ab c"), 35, "估高: 单行宽")
+        expectEqual([wrap.height("", width: 100), wrap.height("abc", width: 100)], [20, 20], "估高: 空行和一行都是一行高")
+        expectEqual(wrap.height("aaaa bbbb cccc", width: 90), 40, "估高: 按词折行")
+        expectEqual(wrap.height("aaaa bbbb", width: 85), 20, "估高: 刚好放得下不折")
+        expectEqual(wrap.height("aaaaaaaaaaaa", width: 50), 60, "估高: 一个词比栏还宽时从中间断开")
+        expectEqual(wrap.height("今天天气很好", width: 60), 48, "估高: 汉字处处能折,按它那种字体的行高")
+        expectEqual(wrap.height("aa\nbb", width: 100), 40, "估高: 换行符另起一行")
+        let known = asked
+        _ = wrap.height("aaaa bbbb 今天", width: 90)
+        expectEqual(asked, known, "估高: 量过的字符不再量")
+    }
+
     // MARK: - 图层版歌词列表的几条硬约束(源码契约)
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
