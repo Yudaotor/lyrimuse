@@ -369,6 +369,7 @@
 "三" = "Ç";
 "三个步骤，约需一分钟" = "Üç adım, yaklaşık bir dakika";
 "三连音符" = "Üç Nota";
+"上一句" = "Önceki Satır";
 "上一期怎么称呼，如「前一周」" = "Önceki dönemin adı, ör. “önceki hafta”";
 "上一期未上榜" = "Önceki listede yoktu";
 "上一期的播放次数，日报没有" = "Önceki dönemdeki dinleme sayısı; günlük raporlarda yok";
@@ -1150,7 +1151,6 @@
 "备份文件夹" = "Yedek Klasörü";
 "备份文件夹…" = "Yedek Klasörü…";
 "备用链接（IP 地址）" = "Yedek Bağlantı (IP Adresi)";
-"复制当前歌词" = "Geçerli Satırı Kopyala";
 "复用其他专辑中的同一首歌曲" = "Başka bir albümdeki aynı kayıttan alındı";
 "复用同一首歌曲的其他歌手写法" = "Aynı parçanın başka bir sanatçı yazımından alındı";
 "外框为示意。" = "Çerçeve yalnızca örnek amaçlıdır. ";
@@ -1377,7 +1377,6 @@
 "已在播放但未显示歌词？请检查所选的播放器" = "Çalıyor ama şarkı sözü görünmüyor mu? Seçili çaları denetleyin";
 "已在浏览器中打开 Last.fm 授权页面。请点按「Yes, allow access」完成授权，完成后将自动返回 Lyrimuse；如浏览器未自动跳转，也可返回此处点按下方按钮" = "Last.fm yetkilendirme sayfası tarayıcınızda açıldı. Bitirmek için orada “Yes, allow access” düğmesini tıklayın; ardından otomatik olarak Lyrimuse’a dönersiniz. Tarayıcı otomatik olarak yönlendirmezse aşağıdaki düğmeyi kullanın";
 "已在设置中关闭「同曲条目共用歌词」，各条目分别匹配歌词" = "Ayarlar’da “Aynı Parçada Sözleri Paylaş” kapalı; her kaydın şarkı sözleri ayrı eşleştirilir";
-"已复制当前歌词" = "Geçerli satır kopyalandı";
 "已存入导入库 %@ 个文件" = "İçe aktarma arşivine %@ dosya kaydedildi";
 "已安装" = "Yüklü";
 "已安装 Lyrimuse 扩展，打开播放页面时自动连接" = "Lyrimuse uzantısı yüklü. Oynatıcı sayfasını açtığınızda bağlanır";
@@ -1428,6 +1427,7 @@
 "已断开" = "Bağlı Değil";
 "已断开的屏幕" = "Bağlantısı Kesilen Ekran";
 "已断开，恢复提交到 ListenBrainz" = "Bağlantı kesildi. ListenBrainz’e göndermeyi sürdürün";
+"已是最后一句" = "Zaten son satır";
 "已是最新版本" = "Güncel";
 "已显示灵动岛歌词" = "Çentik sözleri gösteriliyor";
 "已显示菜单栏歌词" = "Menü çubuğu sözleri gösteriliyor";
@@ -1576,6 +1576,7 @@
 "当前句" = "Geçerli Satır";
 "当前启用的其余歌词源未应答：%@" = "Etkin diğer kaynaklar yanıt vermedi: %@";
 "当前播放器不支持喜欢" = "Bu çalar favorileri desteklemiyor";
+"当前播放器不支持调整进度" = "Bu çalar ileri veya geri sarmayı desteklemiyor";
 "当前播放器将这首歌曲标记为纯音乐，其他候选均不采用" = "Çalarınız bu parçayı enstrümantal olarak işaretliyor, hiçbir aday kullanılmaz";
 "当前播放的是 DJ Mix 专辑中的片段（歌名带 [Mixed]，专辑名带 (DJ Mix)）。此类曲目截取自完整演出，前后带有过渡，时长与原版不同，原版歌词的时间轴无法对齐，且暂无歌词源收录混音版的时间轴" = "Bu, bir DJ Mix albümünden bir bölüm (adında [Mixed], albüm adında (DJ Mix) var). Bu tür parçalar geçişleriyle birlikte tam bir setten kesilir ve süreleri farklıdır; bu yüzden orijinal şarkı sözlerinin zamanlaması uymaz ve hiçbir şarkı sözü kaynağı miks sürümün zamanlamasını sunmaz";
 "当前播放的是伴奏版（歌名或专辑标注为伴奏、纯音乐或 Instrumental），不采用人声版歌词，按纯音乐显示" = "Çalan parça enstrümantal bir sürüm (adı veya albümü enstrümantal olarak işaretli). Vokal sürümün şarkı sözleri kullanılmaz, parça enstrümantal olarak gösterilir";
@@ -3547,6 +3548,7 @@
 "采纳为静态文本" = "Durağan Metin Olarak Kullan";
 "重发" = "Yeniden Gönder";
 "重发失败：%@" = "Yeniden gönderilemedi: %@";
+"重听这句" = "Satırı Yeniden Çal";
 "重启后仍无法读取。请确认 Lyrimuse 已开启；若已开启，请通过「−」移除后再通过「+」重新添加" = "Yeniden başlattıktan sonra hâlâ okunamıyor. Lyrimuse’un açık olduğundan emin olun; açıksa “−” ile kaldırıp “+” ile yeniden ekleyin";
 "重启歌词引擎" = "Şarkı Sözü Motorunu Yeniden Başlat";
 "重命名…" = "Adını Değiştir…";

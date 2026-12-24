@@ -101,6 +101,12 @@
 | `next-track` | 다음 트랙 | — |
 | `previous-track` | 이전 트랙 | — |
 | `toggle-favorite` | 현재 노래를 즐겨찾기에 추가하거나 해제합니다(플레이어가 지원하는 경우) | `on`(`1`은 추가, `0`은 해제) |
+| `seek-backward` | 10초 뒤로 | — |
+| `seek-forward` | 10초 앞으로 | — |
+| `previous-line` | 이전 가사 줄로 이동합니다 | — |
+| `next-line` | 다음 가사 줄로 이동합니다 | — |
+| `replay-line` | 현재 가사 줄의 처음으로 돌아갑니다 | — |
+| `copy-lyric` | 현재 가사 줄을 클립보드에 복사합니다 | `translation`(`1`은 번역도 포함) |
 
 예: `lyrimuse://action/toggle-overlay?on=0` 또는 `lyrimuse://action/lyrics-advance?step=0.5`.
 
@@ -108,7 +114,6 @@
 
 | 링크 | 동작 |
 |---|---|
-| `lyrimuse://action/copy-lyric` | 현재 가사 줄을 클립보드에 복사합니다. `?translation=1`을 붙이면 번역도 포함합니다 |
 | `lyrimuse://action/surfaces?overlay=1&notch=0&menubar=1` | 표시할 가사를 한 번에 설정합니다. `overlay`(플로팅 가사), `notch`, `menubar`를 각각 `1`이면 표시, `0`이면 가리기로 지정합니다. 바꾸려는 것만 넣으면 됩니다 |
 | `lyrimuse://action/lyrics-offset?ms=-300` | 이 노래의 가사 오프셋을 밀리초 단위의 정확한 값으로 설정합니다. 양수는 앞당기고 음수는 늦추며, 범위는 ±10000입니다 |
 | `lyrimuse://action/play-mode?mode=shuffle` | 재생 모드를 설정합니다. `mode`는 `list`, `shuffle`, `repeat-all`, `repeat-one` 중 하나입니다. 플레이어가 지원하지 않는 모드는 `list`로 대체됩니다 |

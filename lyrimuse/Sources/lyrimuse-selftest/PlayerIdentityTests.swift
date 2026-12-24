@@ -709,7 +709,7 @@ func runPlayerIdentityTests() {
                         && coordinator.contains("guard let route, let self, LocalPlaybackSource.shared.lastResolvedBundleID == targetBundleID else { return }")
                         && coordinator.contains("isPlayingSmoothed = MusicPlaybackController.shownPlayingAfterPlayPause(")
                         && sourceHas(source, "guard let route = MusicPlaybackController.seek(toSeconds: seconds, preferAppleScript: resolvedIsAppleMusic,\n"
-                                           + "                                                       kasetWasPlaying: kasetWasPlaying, qqWasPaused: qqWasPaused) else { return }"),
+                                           + "                                                       kasetWasPlaying: kasetWasPlaying, qqWasPaused: qqWasPaused) else { return false }"),
                         true, "控制分派(契约): 没发出去时不乐观翻转播放状态、不挪屏上进度")
             expectEqual(client.contains("fallbackViaAppleScript = viaAppleScript")
                         && client.contains("let fallbackScriptTarget = fallbackActive && fallbackViaAppleScript ? lastAcceptedDirectQueryTarget?.player : channelFallbackPlayer"), true,

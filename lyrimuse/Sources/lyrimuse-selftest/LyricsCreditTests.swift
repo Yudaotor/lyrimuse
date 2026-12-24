@@ -162,7 +162,7 @@ func runLyricsCreditTests() {
         ("lyrimuse/LyricsManager/LyricsSearchSheet.swift", "if let credit = c.credit {", "搜索候选预览"),
         ("lyrimuse/LyricsManager/LyricsSearchSheet.swift", "stored.credit = plainOnly ? entry.plainLyricsCredit : entry.lyricsCredit", "搜索候选「当前使用」"),
         ("lyrimuse/LyricsManager/SongVersionsSheet.swift", "currentLink: c.credit?.submitterURL, otherLink: v.credit?.submitterURL", "同曲写法对比"),
-        ("lyrimuse/Settings/DeepLinkRouter.swift", "PlaybackCoordinator.shared.currentLyricsCredit?.appended(to: copied) ?? copied", "深链拷贝歌词"),
+        ("lyrimuse/Settings/LyrimuseActionRunner.swift", "PlaybackCoordinator.shared.currentLyricsCredit?.appended(to: copied) ?? copied", "拷贝当前歌词(快捷键、深链、灵动岛)"),
         ("lyrimuse/Settings/DiscordPresenceController.swift", "guard playback.currentLyricsCredit?.isShown != true else { return [] }", "Discord 不送要署名的歌词"),
     ]
     for (file, snippet, name) in wiring { expectEqual(sourceHas(read(file), snippet), true, "署名接线: \(name)") }

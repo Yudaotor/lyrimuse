@@ -899,12 +899,18 @@ Einstellungen, Liedtextfenster, Liedtext-Verwaltung und das Menüleisten-Panel k
 
 ### Globale Tastaturkurzbefehle
 
-Ein- und Ausblenden jeder Liedtextanzeige (oder aller zugleich, für Meetings und Bildschirmfreigabe), Öffnen von Liedtextfenster und Liedtext-Verwaltung, Suchen, Timing, Wiedergabe, Favorit und Wechsel zum Player können Kurzbefehle bekommen. Standardmäßig ist keiner belegt.
+Ein- und Ausblenden jeder Liedtextanzeige (oder aller zugleich, für Meetings und Bildschirmfreigabe), Öffnen von Liedtextfenster und Liedtext-Verwaltung, Suchen, Timing, Wiedergabe, Springen um 10 Sekunden oder zeilenweise, Kopieren der aktuellen Zeile, Favorit und Wechsel zum Player können Kurzbefehle bekommen. Standardmäßig ist keiner belegt.
 
 - Einstellungen: Tastaturkurzbefehle › Einstellungen öffnen
 - Einstellungen: Tastaturkurzbefehle › Alle Liedtexte aus-/einblenden
 - Einstellungen: Tastaturkurzbefehle › Zum Player wechseln
 - Einstellungen: Tastaturkurzbefehle › Menüleisten-Panel öffnen/schließen
+- Einstellungen: Tastaturkurzbefehle › 10 Sekunden zurück
+- Einstellungen: Tastaturkurzbefehle › 10 Sekunden vor
+- Einstellungen: Tastaturkurzbefehle › Vorherige Zeile
+- Einstellungen: Tastaturkurzbefehle › Nächste Zeile
+- Einstellungen: Tastaturkurzbefehle › Zeile wiederholen
+- Einstellungen: Tastaturkurzbefehle › Aktuelle Zeile kopieren
 
 <a id="feature-deep-links"></a>
 
@@ -1037,7 +1043,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 395. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 401. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1476,9 +1482,15 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 395. Gib einen N
 - **Liedtext-Versatz zurücksetzen**
 - **Schrittweite**: Schritt pro Tastendruck
 - **Wiedergabe/Pause**
-- **Nächster Titel**
-- **Vorheriger Titel**
 - **Favorisieren/Favorit entfernen**
+- **Vorheriger Titel**
+- **Nächster Titel**
+- **10 Sekunden zurück**
+- **10 Sekunden vor**
+- **Vorherige Zeile**
+- **Nächste Zeile**
+- **Zeile wiederholen**
+- **Aktuelle Zeile kopieren**
 
 ### Allgemein › Menüleiste & Dock
 

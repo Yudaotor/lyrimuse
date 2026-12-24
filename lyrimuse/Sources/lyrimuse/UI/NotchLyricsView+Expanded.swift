@@ -245,9 +245,9 @@ extension NotchLyricsView {
     ///     `fullPlaybackMode` 有值(播放器此刻两样都能切)时画。
     ///   * 歌词提前 / 延后 / 偏移归零、菜单栏歌词、隐藏 / 恢复全部歌词、锁定位置:走全局快捷键那条路(`LyrimuseActionRunner`),
     ///     回声提示也一样;锁定位置只在悬浮歌词开着时画,菜单栏歌词开着、锁着时点亮。
-    ///   * 快退 / 快进 10 秒:按此刻位置加减一步(`NotchQuickAction.seekTarget`)走 `PlaybackCoordinator.seek`,只在 `acceptsSeek` 时画。
+    ///   * 快退 / 快进 10 秒:同快捷键那两个动作(`LocalPlaybackSource.seekStep`),只在 `acceptsSeek` 时画。
     ///   * 调低 / 调高音量、静音:`PlaybackCoordinator.setVolume` / `toggleMute`,只在播放器报得出音量时画,静音时点亮。
-    ///   * 复制当前歌词:当前这句的纯文本放进剪贴板、闪一条提示,这句没有文字时不画。
+    ///   * 拷贝当前歌词:同快捷键那个动作,这句没有文字时不画。
     ///   * 切换副行:灵动岛自己的副行(`notchSecondaryLine`)按 下一句 → 译文 → 读音 → 关 轮着换,开着时点亮;
     ///     卡拉OK、多行歌词:切灵动岛自己那两个开关,开着点亮。
     ///   * 喜欢:`ListeningLoveCoordinator.toggle`(歌词窗口那颗同一条路),打到统计来源那一边,那一边写得了、在放歌时画,
@@ -431,11 +431,8 @@ extension NotchLyricsView {
                 LyrimuseActionRunner.perform(.toggleLockPosition)
             }
         case .seekBackward, .seekForward:
-            let forward = action == .seekForward
             quickActionButton(action.symbolName, label: action.displayName) {
-                let position = playback.anchor?.extrapolatedPositionMs(now: Date()) ?? playback.pausedPositionMs ?? 0
-                let duration = playback.anchor?.durationMs ?? playback.currentDurationMs
-                PlaybackCoordinator.shared.seek(toMs: NotchQuickAction.seekTarget(from: position, forward: forward, durationMs: duration))
+                LyrimuseActionRunner.perform(action == .seekForward ? .seekForwardHotkey : .seekBackwardHotkey)
             }
         case .volumeDown, .volumeUp:
             let step = action == .volumeUp ? NotchQuickAction.volumeStep : -NotchQuickAction.volumeStep
@@ -448,12 +445,7 @@ extension NotchLyricsView {
                 PlaybackCoordinator.shared.toggleMute()
             }
         case .copyLine:
-            quickActionButton(action.symbolName, label: L10n.t("复制当前歌词")) {
-                guard let text = playback.currentLine?.plainText, !text.isEmpty else { return }
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(PlaybackCoordinator.shared.currentLyricsCredit?.appended(to: text) ?? text, forType: .string)
-                GlobalHotkeys.flashHint(icon: "doc.on.doc", text: L10n.t("已复制当前歌词"))
-            }
+            quickActionButton(action.symbolName, label: L10n.t("拷贝当前歌词")) { LyrimuseActionRunner.perform(.copyLyricHotkey) }
         case .secondaryLine:
             quickActionButton(action.symbolName, key: "secondary-line",
                               label: String(format: L10n.t("副行：%@"), NotchQuickAction.secondaryLineName(playback.secondaryLine)),

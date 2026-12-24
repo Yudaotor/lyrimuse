@@ -1469,7 +1469,7 @@ public enum MusicPlaybackController {
         let value = seekArgument(forSeconds: seconds)
         let script = #"tell application "Music" to set player position to "# + value
         if preferAppleScript {
-            runAppleScript(script)
+            runAppleScript(script, unless: seekQueue.enqueue(.appleMusicScript))
             return .appleMusicScript
         }
         // Kaset 的字典里没有跳转:焦点回退到它时这一下不发(见 dispatch 的 kasetScript);焦点就是它时定向发给它(`.kasetDirect`)。
@@ -1658,20 +1658,21 @@ public enum MusicPlaybackController {
                                       completion: Completion? = nil) -> ControlRoute? {
         let base = currentBaseRoute(mediaControlCommand: mediaControlCommand)
         let route = seekRoute(base, playerIsKaset: kasetDirectSeek != nil)
+        let superseded = mediaControlCommand == "seek" ? seekQueue.enqueue(route) : nil
         switch route {
         case .appleMusicScript:
-            runAppleScript(appleScript)
+            runAppleScript(appleScript, unless: superseded)
         case .spotifyScript:
-            runAppleScript(spotifyRunningGuard + spotifyScript)
+            runAppleScript(spotifyRunningGuard + spotifyScript, unless: superseded)
         case .kasetScript:
             guard let kasetScript else {
                 return withhold(mediaControlCommand, reason: "Kaset has no AppleScript command for it")
             }
             runAppleScript(kasetRunningGuard + kasetScript)
         case .voxScript:
-            runAppleScript(voxRunningGuard + voxScript)
+            runAppleScript(voxRunningGuard + voxScript, unless: superseded)
         case .mediaControl:
-            runMediaControl(mediaControlCommand, arguments: mediaControlArguments)
+            runMediaControl(mediaControlCommand, arguments: mediaControlArguments, unless: superseded)
         case .kasetDirect:
             guard let kasetDirectSeek else { return nil }
             runKasetDirectSeek(kasetDirectSeek, fallbackCommand: mediaControlCommand, fallbackArguments: mediaControlArguments)
@@ -1755,8 +1756,12 @@ public enum MusicPlaybackController {
     /// 定向发给 Kaset 的跳转发出后多久核一次它停没停(见 `runKasetDirectSeek`)。
     static let kasetSeekResumeCheckDelay: TimeInterval = 1.0
 
-    private static func runAppleScript(_ script: String) {
+    /// 排在 `commandQueue` 里的跳转。
+    private static let seekQueue = SeekQueue()
+
+    private static func runAppleScript(_ script: String, unless superseded: (@Sendable () -> Bool)? = nil) {
         commandQueue.async {
+            guard superseded?() != true else { return }
             commandSerial &+= 1
             _ = ProcessRunner.run("/usr/bin/osascript", ["-e", script], timeout: appleScriptTimeout)
         }
@@ -1779,12 +1784,14 @@ public enum MusicPlaybackController {
 
     // 二进制路径解析复用 MediaControlClient.binaryPath()(同目录,读取状态那条路径
     // 也要用这同一个二进制),不重复各写一份。
-    private static func runMediaControl(_ command: String, arguments: [String] = []) {
+    private static func runMediaControl(_ command: String, arguments: [String] = [],
+                                        unless superseded: (@Sendable () -> Bool)? = nil) {
         guard let binaryPath = MediaControlClient.binaryPath() else {
             _ = withhold(command, reason: "media-control binary not found")
             return
         }
         commandQueue.async {
+            guard superseded?() != true else { return }
             commandSerial &+= 1
             // 判通路到起子进程之间浏览器或换歌撤会话的原生播放器可能刚撤了会话,这时发出去会落到别家
             // (见 `MediaControlClient.webHostSessionGone`、`nativeGapSessionGone`)。

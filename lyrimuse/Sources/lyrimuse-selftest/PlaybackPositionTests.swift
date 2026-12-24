@@ -1953,6 +1953,24 @@ func runPlaybackPositionTests() {
         expectEqual(f(75, 100, 50, 0.1), false, "seek 静默窗: 与新旧位置等距时不拦")
         // 负的 elapsed(时钟回跳)不拦
         expectEqual(f(30, 120, 30, -1), false, "seek 静默窗: 时间差为负时不拦")
+        // 连着跳:Apple Music 还停在更早那次的目标 49.2 上,它离新目标 59.9 比离上一个位置 70 还近,只有记着这一串才认得出。
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        func at(_ s: TimeInterval) -> Date { t0.addingTimeInterval(s) }
+        var trail = AppleSeekTrail(after: nil, trackKey: "k", from: 41, to: 49.2, at: t0)
+        trail = AppleSeekTrail(after: trail, trackKey: "k", from: 49.2, to: 70, at: at(1))
+        trail = AppleSeekTrail(after: trail, trackKey: "k", from: 70, to: 59.9, at: at(2))
+        expectEqual([f(49.2, 59.9, 70, 0.5), trail.isEarlierReading(49.2, trackKey: "k", now: at(4))], [false, true],
+                    "seek 连着跳: 更早那次的目标也是旧读数,过了 1.2 秒照样认")
+        expectEqual([trail.isEarlierReading(41.3, trackKey: "k", now: at(3)), trail.isEarlierReading(72, trackKey: "k", now: at(4))], [true, true],
+                    "seek 连着跳: 起跳前的位置、更早的目标往后走了几秒都认")
+        expectEqual([59.9, 61.8, 59.2].map { trail.isEarlierReading($0, trackKey: "k", now: at(4)) }, [false, false, false],
+                    "seek 连着跳: 在这次的目标上(在放时加走过的时间)就收")
+        expectEqual([trail.isEarlierReading(120, trackKey: "k", now: at(4)), trail.isEarlierReading(49.2, trackKey: "k", now: at(7.1)),
+                     trail.isEarlierReading(49.2, trackKey: "b", now: at(4))], [false, false, false],
+                    "seek 连着跳: 拖到了别处、隔了 5 秒、换了歌都不拦")
+        let later = AppleSeekTrail(after: trail, trackKey: "k", from: 80, to: 90, at: at(20))
+        expectEqual([later.isEarlierReading(59.9, trackKey: "k", now: at(21)), later.isEarlierReading(80.5, trackKey: "k", now: at(21))], [false, true],
+                    "seek 连着跳: 隔久了另起一串")
     }
 
     // ---- MusicPlaybackController.seek: 参数格式化与夹值 ----

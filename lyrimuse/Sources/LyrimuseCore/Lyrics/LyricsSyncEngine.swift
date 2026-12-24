@@ -3782,6 +3782,43 @@ public final class LyricsSyncEngine {
         return addingCreditLines(out, idPrefix: idPrefix, trackEndMs: trackEndMs)
     }
 
+    /// 按句跳(`LyricLineSeek`)用的整首句子。`surface` 给了就按那个面断好的段,没给、或那个面没在断句时按歌词行
+    /// (同 `allLines`)。`revealsNextEarly`:那个面唱完就提前亮出下一句(`CompactLyricLead`),否则这一句停到间奏开始。
+    /// `seekMs` 把歌词时间换成发给播放器的位置。
+    public func seekLines(surface: LineBreakSurface?, revealsNextEarly: Bool, trackEndMs: Int?,
+                          seekMs: (Int) -> Int) -> [LyricLineSeek.Line] {
+        var starts: [Int] = []
+        if let surface {
+            extendSegments(surface, coveringMs: nil)
+            starts = surfaceBreaks[surface]?.starts ?? []
+        }
+        let segmented = starts.isEmpty ? nil : surface
+        if segmented == nil { starts = (0 ..< displayLineCount).compactMap(gapLineStartMs) }
+        let credits = segmented == nil ? [] : creditWindows(trackEndMs: trackEndMs.map { $0 + effectiveOffsetMs })
+        return starts.indices.map { k in
+            let start = starts[k]
+            let next = k + 1 < starts.count ? starts[k + 1] : nil
+            // 拆开的前几段后面紧跟着同一行的下一段,没有间奏;整行、合成句、最后一段看它末行后面。
+            let segment = segmented.flatMap { surfaceBreaks[$0]?.segments[k] }
+            let isLinePart = segment?.part.map { $0.index + 1 < $0.count } ?? false
+            let sungEnd = segmented.map { segmentSungEndMs($0, k) } ?? gapLineEndMs(at: k)
+            var leaves: Int?
+            if revealsNextEarly {
+                if let sungEnd, let next {
+                    leaves = max(sungEnd, min(sungEnd + CompactLyricLead.tailHoldMs, next - CompactLyricLead.revealMs))
+                }
+            } else if !isLinePart {
+                leaves = gapWindow(after: segment?.lastLine ?? k)?.start
+            }
+            for credit in credits where credit.lowerBound > start && credit.lowerBound < next ?? .max {
+                leaves = min(leaves ?? .max, credit.lowerBound)
+            }
+            let text = displayLineText(segment?.firstLine ?? k)
+            let blank = text.allSatisfy(\.isWhitespace) || Self.isSymbolOnlyLine(text)
+            return LyricLineSeek.Line(startMs: start, leavesAtMs: leaves, seekMs: seekMs(start), isBlank: blank)
+        }
+    }
+
     /// 整首的行里插上署名行:`creditWindows` 的每一段各一行,落在那一段里的原句去掉,那一段过后回到原句。显示方按时刻取
     /// 最后一个已开始的行,就跟 `surfaceTick` 逐刻一致。`lines` 按时刻升序;空的、不用署名的原样交回。
     public func addingCreditLines(_ lines: [LyricsWindowLine], idPrefix: String, trackEndMs: Int?) -> [LyricsWindowLine] {

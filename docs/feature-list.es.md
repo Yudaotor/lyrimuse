@@ -899,12 +899,18 @@ Ajustes, la ventana de letra, el Gestor de letras y el panel de la barra de men�
 
 ### Atajos de teclado globales
 
-Puedes asignar atajos para mostrar u ocultar cada tipo de letra (o toda a la vez, útil en reuniones y al compartir pantalla), abrir la ventana de letra y el Gestor de letras, buscar letra, ajustar los tiempos, controlar la reproducción, marcar como favorito, cambiar al reproductor, etc. Por defecto no se usa ninguna tecla.
+Puedes asignar atajos para mostrar u ocultar cada tipo de letra (o toda a la vez, útil en reuniones y al compartir pantalla), abrir la ventana de letra y el Gestor de letras, buscar letra, ajustar los tiempos, controlar la reproducción, saltar 10 segundos o de línea en línea, copiar la línea actual, marcar como favorito, cambiar al reproductor, etc. Por defecto no se usa ninguna tecla.
 
 - Ajustes: Atajos de teclado › Abrir ajustes
 - Ajustes: Atajos de teclado › Ocultar/restaurar todas las letras
 - Ajustes: Atajos de teclado › Cambiar al reproductor
 - Ajustes: Atajos de teclado › Abrir/cerrar panel de la barra de menús
+- Ajustes: Atajos de teclado › Retroceder 10 segundos
+- Ajustes: Atajos de teclado › Avanzar 10 segundos
+- Ajustes: Atajos de teclado › Línea anterior
+- Ajustes: Atajos de teclado › Línea siguiente
+- Ajustes: Atajos de teclado › Repetir línea
+- Ajustes: Atajos de teclado › Copiar línea actual
 
 <a id="feature-deep-links"></a>
 
@@ -1037,7 +1043,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 395 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 401 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1476,9 +1482,15 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 395 en total. Esc
 - **Restablecer desfase de la letra**
 - **Incremento**: Cantidad por pulsación
 - **Reproducir/Pausa**
-- **Canción siguiente**
-- **Canción anterior**
 - **Añadir/quitar de favoritos**
+- **Canción anterior**
+- **Canción siguiente**
+- **Retroceder 10 segundos**
+- **Avanzar 10 segundos**
+- **Línea anterior**
+- **Línea siguiente**
+- **Repetir línea**
+- **Copiar línea actual**
 
 ### General › Barra de menús y Dock
 

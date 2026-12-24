@@ -101,6 +101,12 @@
 | `next-track` | 次のトラック | — |
 | `previous-track` | 前のトラック | — |
 | `toggle-favorite` | 再生中の曲をお気に入りに追加・削除します（プレーヤーが対応している場合） | `on`（`1` で追加、`0` で削除） |
+| `seek-backward` | 10秒戻る | — |
+| `seek-forward` | 10秒進む | — |
+| `previous-line` | 前の歌詞の行に移動します | — |
+| `next-line` | 次の歌詞の行に移動します | — |
+| `replay-line` | 現在の歌詞の行の先頭に戻ります | — |
+| `copy-lyric` | 現在の歌詞の行をクリップボードにコピーします | `translation`（`1` で翻訳も含める） |
 
 例：`lyrimuse://action/toggle-overlay?on=0`、`lyrimuse://action/lyrics-advance?step=0.5`。
 
@@ -108,7 +114,6 @@
 
 | リンク | 動作 |
 |---|---|
-| `lyrimuse://action/copy-lyric` | 現在の歌詞の行をクリップボードにコピーします。`?translation=1` を付けると翻訳も含めます |
 | `lyrimuse://action/surfaces?overlay=1&notch=0&menubar=1` | どの歌詞を表示するかを一度に設定します。`overlay`（フローティング歌詞）、`notch`、`menubar` をそれぞれ `1` で表示、`0` で非表示にします。変更したいものだけ指定してください |
 | `lyrimuse://action/lyrics-offset?ms=-300` | この曲の歌詞のオフセットをミリ秒単位で正確に設定します。正の値で早め、負の値で遅らせます。範囲は±10000以内です |
 | `lyrimuse://action/play-mode?mode=shuffle` | 再生モードを設定します。`mode` には `list`、`shuffle`、`repeat-all`、`repeat-one` のいずれかを指定します。プレーヤーが対応していないモードは `list` になります |

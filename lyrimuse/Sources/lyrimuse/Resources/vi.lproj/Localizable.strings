@@ -369,6 +369,7 @@
 "三" = "T4";
 "三个步骤，约需一分钟" = "Ba bước, khoảng một phút";
 "三连音符" = "Ba nốt nhạc";
+"上一句" = "Dòng trước";
 "上一期怎么称呼，如「前一周」" = "Tên gọi kỳ trước, như “前一周”";
 "上一期未上榜" = "Không có trong bảng xếp hạng kỳ trước";
 "上一期的播放次数，日报没有" = "Lượt phát kỳ trước, báo cáo hằng ngày không có";
@@ -1150,7 +1151,6 @@
 "备份文件夹" = "Thư mục sao lưu";
 "备份文件夹…" = "Thư mục sao lưu…";
 "备用链接（IP 地址）" = "Liên kết dự phòng (địa chỉ IP)";
-"复制当前歌词" = "Sao chép lời hiện tại";
 "复用其他专辑中的同一首歌曲" = "Dùng lại từ cùng bài hát trong album khác";
 "复用同一首歌曲的其他歌手写法" = "Dùng lại từ cùng bài hát với cách viết tên nghệ sĩ khác";
 "外框为示意。" = "Khung chỉ để minh họa. ";
@@ -1377,7 +1377,6 @@
 "已在播放但未显示歌词？请检查所选的播放器" = "Đang phát nhưng không thấy lời? Hãy kiểm tra trình phát đã chọn";
 "已在浏览器中打开 Last.fm 授权页面。请点按「Yes, allow access」完成授权，完成后将自动返回 Lyrimuse；如浏览器未自动跳转，也可返回此处点按下方按钮" = "Đã mở trang cấp quyền Last.fm trong trình duyệt. Bấm vào “Yes, allow access” để hoàn tất, sau đó sẽ tự động quay lại Lyrimuse; nếu trình duyệt không tự chuyển, có thể quay lại đây và bấm nút bên dưới";
 "已在设置中关闭「同曲条目共用歌词」，各条目分别匹配歌词" = "“Dùng chung lời cho các mục cùng bài” đã tắt trong Cài đặt, mỗi mục được khớp lời riêng";
-"已复制当前歌词" = "Đã sao chép lời hiện tại";
 "已存入导入库 %@ 个文件" = "Đã lưu %@ tệp vào thư viện nhập";
 "已安装" = "Đã cài";
 "已安装 Lyrimuse 扩展，打开播放页面时自动连接" = "Đã cài tiện ích Lyrimuse. Tự kết nối khi bạn mở trang trình phát";
@@ -1428,6 +1427,7 @@
 "已断开" = "Đã ngắt kết nối";
 "已断开的屏幕" = "Màn hình đã ngắt kết nối";
 "已断开，恢复提交到 ListenBrainz" = "Đã ngắt kết nối. Tiếp tục gửi lên ListenBrainz";
+"已是最后一句" = "Đã là dòng cuối";
 "已是最新版本" = "Đã là phiên bản mới nhất";
 "已显示灵动岛歌词" = "Đã hiện lời trên Notch";
 "已显示菜单栏歌词" = "Đã hiện lời trên thanh menu";
@@ -1576,6 +1576,7 @@
 "当前句" = "Dòng hiện tại";
 "当前启用的其余歌词源未应答：%@" = "Các nguồn lời đang bật khác không phản hồi: %@";
 "当前播放器不支持喜欢" = "Trình phát hiện tại không hỗ trợ Ưa thích";
+"当前播放器不支持调整进度" = "Trình phát hiện tại không hỗ trợ tua";
 "当前播放器将这首歌曲标记为纯音乐，其他候选均不采用" = "Trình phát hiện tại đánh dấu bài hát này là nhạc không lời, không dùng kết quả nào khác";
 "当前播放的是 DJ Mix 专辑中的片段（歌名带 [Mixed]，专辑名带 (DJ Mix)）。此类曲目截取自完整演出，前后带有过渡，时长与原版不同，原版歌词的时间轴无法对齐，且暂无歌词源收录混音版的时间轴" = "Bài đang phát là một đoạn trong album DJ Mix (tên bài có [Mixed], tên album có (DJ Mix)). Những bài này được cắt từ một buổi diễn đầy đủ, có đoạn chuyển tiếp ở hai đầu, thời lượng khác bản gốc nên thời gian của lời bản gốc không khớp được, và hiện chưa có nguồn lời nào có thời gian cho bản mix";
 "当前播放的是伴奏版（歌名或专辑标注为伴奏、纯音乐或 Instrumental），不采用人声版歌词，按纯音乐显示" = "Đang phát bản không lời (tên bài hoặc album ghi là nhạc đệm, nhạc không lời hoặc Instrumental), nên không dùng lời của bản có giọng hát và hiển thị như nhạc không lời";
@@ -3547,6 +3548,7 @@
 "采纳为静态文本" = "Dùng dạng văn bản tĩnh";
 "重发" = "Gửi lại";
 "重发失败：%@" = "Gửi lại thất bại: %@";
+"重听这句" = "Nghe lại dòng này";
 "重启后仍无法读取。请确认 Lyrimuse 已开启；若已开启，请通过「−」移除后再通过「+」重新添加" = "Vẫn không đọc được sau khi khởi động lại. Hãy kiểm tra xem Lyrimuse đã bật chưa; nếu đã bật, xóa bằng “−” rồi thêm lại bằng “+”";
 "重启歌词引擎" = "Khởi động lại công cụ lời bài hát";
 "重命名…" = "Đổi tên…";

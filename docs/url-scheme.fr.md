@@ -101,6 +101,12 @@ Ce sont les mêmes actions que les raccourcis clavier de Réglages › Raccourci
 | `next-track` | Morceau suivant | — |
 | `previous-track` | Morceau précédent | — |
 | `toggle-favorite` | Ajoute le morceau en cours aux favoris ou l’en retire (si le lecteur le permet) | `on` (`1` favori, `0` retirer) |
+| `seek-backward` | Recule de 10 secondes | — |
+| `seek-forward` | Avance de 10 secondes | — |
+| `previous-line` | Va à la ligne de paroles précédente | — |
+| `next-line` | Va à la ligne de paroles suivante | — |
+| `replay-line` | Revient au début de la ligne de paroles en cours | — |
+| `copy-lyric` | Copie la ligne de paroles en cours dans le presse-papiers | `translation` (`1` inclut la traduction) |
 
 Par exemple `lyrimuse://action/toggle-overlay?on=0` ou `lyrimuse://action/lyrics-advance?step=0.5`.
 
@@ -108,7 +114,6 @@ Par exemple `lyrimuse://action/toggle-overlay?on=0` ou `lyrimuse://action/lyrics
 
 | Lien | Ce qu’il fait |
 |---|---|
-| `lyrimuse://action/copy-lyric` | Copie la ligne de paroles en cours dans le presse-papiers ; ajoutez `?translation=1` pour inclure la traduction |
 | `lyrimuse://action/surfaces?overlay=1&notch=0&menubar=1` | Choisit en une fois les paroles affichées : `overlay` (paroles flottantes), `notch`, `menubar`, chacun à `1` pour afficher ou `0` pour masquer. N’indiquez que ceux que vous voulez changer |
 | `lyrimuse://action/lyrics-offset?ms=-300` | Fixe le décalage des paroles de ce morceau à une valeur exacte en millisecondes : positive pour avancer, négative pour retarder, dans la limite de ±10000 |
 | `lyrimuse://action/play-mode?mode=shuffle` | Définit le mode de lecture : `mode` vaut `list`, `shuffle`, `repeat-all` ou `repeat-one`. Les modes que le lecteur ne gère pas reviennent à `list` |

@@ -73,7 +73,7 @@ extension NotchQuickAction {
         case .volumeDown: return L10n.t("调低音量")
         case .volumeUp: return L10n.t("调高音量")
         case .mute: return L10n.t("静音")
-        case .copyLine: return L10n.t("复制当前歌词")
+        case .copyLine: return L10n.t("拷贝当前歌词")
         case .secondaryLine: return L10n.t("副行")
         case .karaoke: return L10n.t("卡拉OK效果")
         case .lyricsWindowMini: return L10n.t("切换迷你/完整尺寸")

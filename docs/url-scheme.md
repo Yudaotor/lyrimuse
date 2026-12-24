@@ -101,6 +101,12 @@ These are the same actions as the keyboard shortcuts in Settings › Keyboard Sh
 | `next-track` | Next track | — |
 | `previous-track` | Previous track | — |
 | `toggle-favorite` | Favorites or unfavorites the current song (if the player supports it) | `on` (`1` favorite, `0` remove) |
+| `seek-backward` | Back 10 seconds | — |
+| `seek-forward` | Forward 10 seconds | — |
+| `previous-line` | Jumps to the previous lyric line | — |
+| `next-line` | Jumps to the next lyric line | — |
+| `replay-line` | Jumps back to the start of the current lyric line | — |
+| `copy-lyric` | Copies the current lyric line to the clipboard | `translation` (`1` to include the translation) |
 
 For example `lyrimuse://action/toggle-overlay?on=0` or `lyrimuse://action/lyrics-advance?step=0.5`.
 
@@ -108,7 +114,6 @@ For example `lyrimuse://action/toggle-overlay?on=0` or `lyrimuse://action/lyrics
 
 | Link | What it does |
 |---|---|
-| `lyrimuse://action/copy-lyric` | Copies the current lyric line to the clipboard; add `?translation=1` to include the translation |
 | `lyrimuse://action/surfaces?overlay=1&notch=0&menubar=1` | Sets which lyrics are shown in one go: `overlay` (floating lyrics), `notch`, `menubar`, each `1` to show or `0` to hide. Include only the ones you want to change |
 | `lyrimuse://action/lyrics-offset?ms=-300` | Sets this song's lyrics offset to an exact value in milliseconds: positive is earlier, negative is later, within ±10000 |
 | `lyrimuse://action/play-mode?mode=shuffle` | Sets the play mode: `mode` is `list`, `shuffle`, `repeat-all` or `repeat-one`. Modes the player can't do fall back to `list` |

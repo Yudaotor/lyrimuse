@@ -899,12 +899,18 @@ Ayarlar, Şarkı Sözü Penceresi, Şarkı Sözü Yöneticisi ve menü çubuğu 
 
 ### Sistem genelinde klavye kestirmeleri
 
-Her tür şarkı sözünü (ya da toplantılar ve ekran paylaşımı için hepsini birden) gösterme veya gizleme, şarkı sözü penceresini ve Şarkı Sözü Yöneticisi’ni açma, arama, zamanlama, çalma, beğenme ve çalara geçme işlemlerinin hepsine kestirme atanabilir. Saptanmış olarak hiçbiri atanmamıştır.
+Her tür şarkı sözünü (ya da toplantılar ve ekran paylaşımı için hepsini birden) gösterme veya gizleme, şarkı sözü penceresini ve Şarkı Sözü Yöneticisi’ni açma, arama, zamanlama, çalma, 10 saniye ya da satır satır atlama, geçerli satırı kopyalama, beğenme ve çalara geçme işlemlerinin hepsine kestirme atanabilir. Saptanmış olarak hiçbiri atanmamıştır.
 
 - Ayarlar: Klavye Kestirmeleri › Ayarları Aç
 - Ayarlar: Klavye Kestirmeleri › Tüm Sözleri Gizle/Geri Getir
 - Ayarlar: Klavye Kestirmeleri › Çalara Geç
 - Ayarlar: Klavye Kestirmeleri › Menü Çubuğu Panelini Aç/Kapat
+- Ayarlar: Klavye Kestirmeleri › 10 Saniye Geri
+- Ayarlar: Klavye Kestirmeleri › 10 Saniye İleri
+- Ayarlar: Klavye Kestirmeleri › Önceki Satır
+- Ayarlar: Klavye Kestirmeleri › Sonraki Satır
+- Ayarlar: Klavye Kestirmeleri › Satırı Yeniden Çal
+- Ayarlar: Klavye Kestirmeleri › Şu Anki Sözü Kopyala
 
 <a id="feature-deep-links"></a>
 
@@ -1037,7 +1043,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 395. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 401. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1476,9 +1482,15 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 395. Bir ayara 
 - **Şarkı Sözü Kaydırmasını Sıfırla**
 - **Adım**: Her basışta ayarlanan miktar
 - **Çal/Duraklat**
-- **Sonraki Parça**
-- **Önceki Parça**
 - **Favorilere Ekle/Çıkar**
+- **Önceki Parça**
+- **Sonraki Parça**
+- **10 Saniye Geri**
+- **10 Saniye İleri**
+- **Önceki Satır**
+- **Sonraki Satır**
+- **Satırı Yeniden Çal**
+- **Şu Anki Sözü Kopyala**
 
 ### Genel › Menü Çubuğu ve Dock
 

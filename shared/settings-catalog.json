@@ -2562,7 +2562,7 @@
       "path" : [
         "快捷键"
       ],
-      "title" : "下一首"
+      "title" : "喜欢/取消喜欢"
     },
     {
       "dest" : "tab:shortcuts",
@@ -2576,7 +2576,49 @@
       "path" : [
         "快捷键"
       ],
-      "title" : "喜欢/取消喜欢"
+      "title" : "下一首"
+    },
+    {
+      "dest" : "tab:shortcuts",
+      "path" : [
+        "快捷键"
+      ],
+      "title" : "快退 10 秒"
+    },
+    {
+      "dest" : "tab:shortcuts",
+      "path" : [
+        "快捷键"
+      ],
+      "title" : "快进 10 秒"
+    },
+    {
+      "dest" : "tab:shortcuts",
+      "path" : [
+        "快捷键"
+      ],
+      "title" : "上一句"
+    },
+    {
+      "dest" : "tab:shortcuts",
+      "path" : [
+        "快捷键"
+      ],
+      "title" : "下一句"
+    },
+    {
+      "dest" : "tab:shortcuts",
+      "path" : [
+        "快捷键"
+      ],
+      "title" : "重听这句"
+    },
+    {
+      "dest" : "tab:shortcuts",
+      "path" : [
+        "快捷键"
+      ],
+      "title" : "拷贝当前歌词"
     },
     {
       "dest" : "tab:general",

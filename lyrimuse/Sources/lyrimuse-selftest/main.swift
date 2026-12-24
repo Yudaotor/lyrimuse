@@ -38,6 +38,7 @@ struct TestGroup {
 let groups: [TestGroup] = [
     TestGroup(name: "parsing", summary: "歌词解析:LRC / YRC / 逐字时间轴归一化", run: runLyricsParsingTests),
     TestGroup(name: "sync-engine", summary: "歌词同步引擎:当前行 / 滚动 / 填色 / 提前量 / 对唱分栏", run: runSyncEngineTests),
+    TestGroup(name: "line-seek", summary: "按句跳与快退快进:跳到哪一句、边界、偏移、连着按", run: runLyricLineSeekTests),
     TestGroup(name: "credit-lines", summary: "署名行 / 噪声行过滤(含全库语料回归)", run: runCreditLineTests),
     TestGroup(name: "romanization", summary: "罗马音 / 分词 / 繁简与异体字", run: runRomanizationTests),
     TestGroup(name: "reading-position", summary: "注音位置:逐词读音标在上方 / 下方的默认值、落点与各展示面接线", run: runReadingPositionTests),

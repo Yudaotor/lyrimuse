@@ -101,6 +101,12 @@
 | `next-track` | 下一首 | — |
 | `previous-track` | 上一首 | — |
 | `toggle-favorite` | 喜欢 / 取消喜欢正在放的这首（看播放器支不支持） | `on`（`1` 喜欢、`0` 取消） |
+| `seek-backward` | 快退 10 秒 | — |
+| `seek-forward` | 快进 10 秒 | — |
+| `previous-line` | 跳到上一句歌词 | — |
+| `next-line` | 跳到下一句歌词 | — |
+| `replay-line` | 跳回当前这句歌词的开头 | — |
+| `copy-lyric` | 把当前这句歌词拷贝到剪贴板 | `translation`（`1` 连译文一起拷贝） |
 
 例如：`lyrimuse://action/toggle-overlay?on=0`、`lyrimuse://action/lyrics-advance?step=0.5`。
 
@@ -108,7 +114,6 @@
 
 | 链接 | 作用 |
 |---|---|
-| `lyrimuse://action/copy-lyric` | 把当前这句歌词拷贝到剪贴板；加 `?translation=1` 连译文一起拷贝 |
 | `lyrimuse://action/surfaces?overlay=1&notch=0&menubar=1` | 一次设好显示哪些歌词：`overlay`（悬浮歌词）、`notch`（灵动岛）、`menubar`（菜单栏）填 `1` 显示、`0` 隐藏，只带要改的那几个 |
 | `lyrimuse://action/lyrics-offset?ms=-300` | 把这首歌的歌词偏移直接设成某个值：单位毫秒，正数提前、负数延后，±10000 以内 |
 | `lyrimuse://action/play-mode?mode=shuffle` | 设置播放模式：`mode` 可选 `list`（顺序）、`shuffle`（随机）、`repeat-all`（列表循环）、`repeat-one`（单曲循环）；播放器做不到的档位按 `list` 处理 |

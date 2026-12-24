@@ -414,6 +414,7 @@
 "三" = "W";
 "三个步骤，约需一分钟" = "Three steps, about a minute";
 "三连音符" = "Three Notes";
+"上一句" = "Previous Line";
 "上一期怎么称呼，如「前一周」" = "What the previous period is called, such as “前一周”";
 "上一期未上榜" = "Not in the previous chart";
 "上一期的播放次数，日报没有" = "Plays in the previous period, not in daily reports";
@@ -1225,7 +1226,6 @@
 "备份文件夹" = "Backup Folder";
 "备份文件夹…" = "Backup Folder…";
 "备用链接（IP 地址）" = "Fallback Link (IP Address)";
-"复制当前歌词" = "Copy Current Line";
 "复用其他专辑中的同一首歌曲" = "Reused from the same recording on another album";
 "复用同一首歌曲的其他歌手写法" = "Reused from the same song under another artist spelling";
 "外框为示意。" = "The frame is only illustrative. ";
@@ -1464,7 +1464,6 @@
 "已在播放但未显示歌词？请检查所选的播放器" = "Playing but no lyrics shown? Check the selected player";
 "已在浏览器中打开 Last.fm 授权页面。请点按「Yes, allow access」完成授权，完成后将自动返回 Lyrimuse；如浏览器未自动跳转，也可返回此处点按下方按钮" = "Last.fm’s authorization page is open in your browser. Click “Yes, allow access” there to finish, and you’ll be sent back to Lyrimuse automatically. If your browser doesn’t come back on its own, use the button below";
 "已在设置中关闭「同曲条目共用歌词」，各条目分别匹配歌词" = "“Share Lyrics Across Entries of a Song” is off in Settings, so each entry is matched on its own";
-"已复制当前歌词" = "Current line copied";
 "已存入导入库 %@ 个文件" = "Saved %@ files to the import library";
 "已存入导入库 %@ 个文件#one" = "Saved %@ file to the import library";
 "已安装" = "Installed";
@@ -1521,6 +1520,7 @@
 "已断开" = "Disconnected";
 "已断开的屏幕" = "Disconnected Display";
 "已断开，恢复提交到 ListenBrainz" = "Disconnected. Resume submitting to ListenBrainz";
+"已是最后一句" = "Already at the last line";
 "已是最新版本" = "Up to date";
 "已显示灵动岛歌词" = "Notch lyrics shown";
 "已显示菜单栏歌词" = "Menu bar lyrics shown";
@@ -1678,6 +1678,7 @@
 "当前句" = "Current Line";
 "当前启用的其余歌词源未应答：%@" = "Other enabled sources did not respond: %@";
 "当前播放器不支持喜欢" = "This player doesn’t support favorites";
+"当前播放器不支持调整进度" = "This player doesn’t support seeking";
 "当前播放器将这首歌曲标记为纯音乐，其他候选均不采用" = "Your player marks this track as instrumental, so no candidate is used";
 "当前播放的是 DJ Mix 专辑中的片段（歌名带 [Mixed]，专辑名带 (DJ Mix)）。此类曲目截取自完整演出，前后带有过渡，时长与原版不同，原版歌词的时间轴无法对齐，且暂无歌词源收录混音版的时间轴" = "This is a segment of a DJ Mix album (the title is tagged [Mixed] and the album (DJ Mix)). Such tracks are cut from a full set with transitions on either side and a different length, so the original lyrics’ timing can’t line up, and no lyrics source provides timing for the mixed version";
 "当前播放的是伴奏版（歌名或专辑标注为伴奏、纯音乐或 Instrumental），不采用人声版歌词，按纯音乐显示" = "This is an instrumental version (its title or album is marked Instrumental). Vocal lyrics are not used, and it is shown as instrumental";
@@ -3679,6 +3680,7 @@
 "采纳为静态文本" = "Adopt as Static Text";
 "重发" = "Resend";
 "重发失败：%@" = "Resend failed: %@";
+"重听这句" = "Replay Line";
 "重启后仍无法读取。请确认 Lyrimuse 已开启；若已开启，请通过「−」移除后再通过「+」重新添加" = "Still unable to read after restarting. Make sure Lyrimuse is turned on; if it is, remove it with “−” and add it again with “+”";
 "重启歌词引擎" = "Restart Lyrics Engine";
 "重命名…" = "Rename…";

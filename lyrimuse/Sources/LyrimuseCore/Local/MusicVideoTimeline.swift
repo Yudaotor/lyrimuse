@@ -125,6 +125,23 @@ public struct MusicVideoTimeline: Equatable, Sendable {
         return -Int((removed * 1000).rounded())
     }
 
+    /// `offsetMs(atVideoMs:)` 反过来:歌曲第 `songMs` 毫秒在视频的哪一刻。正好落在插段停住的那一刻时取插段之前。
+    /// 片头里的歌曲时间是负的,照样给出片头里的那一刻。
+    public func videoMs(atSongMs songMs: Int) -> Int {
+        var removed = 0
+        for c in cuts {
+            let length = Int(((c.end - c.start) * 1000).rounded())
+            if c.start <= Self.edgeSlackSecs {
+                removed += length
+            } else if isMiddle(c), songMs + removed > Int((c.start * 1000).rounded()) {
+                removed += length
+            } else {
+                break
+            }
+        }
+        return songMs + removed
+    }
+
     /// 从歌词判决的候选明细(`DecisionSidecar.loadRecord` 读出的旁路记录)里取歌曲版时长:
     /// 优先取「此刻显示的那份歌词」的来源自报的曲长,取不到就取所有候选曲长的中位数。
     /// MV 本身不报歌曲版时长,这是唯一现成、而且跟显示的歌词同一版本的来源。

@@ -235,7 +235,7 @@ public struct NotchQuickSlots: Equatable, Sendable {
         public let action: NotchQuickAction?
     }
 
-    /// 同 `visibleRow`,每格带上格号。左边起头那颗键时有时无(「复制当前歌词」进出间奏)时从左数的序号整排错位,
+    /// 同 `visibleRow`,每格带上格号。左边起头那颗键时有时无(「拷贝当前歌词」进出间奏)时从左数的序号整排错位,
     /// 格号不变:画法拿它当这一格的身份,各键自己的悬停状态不会落到别的键上(05 章决策 186)。
     public func visibleCells(_ row: Int, visibleSlots: Int, available: (NotchQuickAction) -> Bool) -> [VisibleCell] {
         guard rows.indices.contains(row) else { return [] }

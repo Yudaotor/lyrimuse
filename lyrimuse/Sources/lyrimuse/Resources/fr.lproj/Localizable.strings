@@ -414,6 +414,7 @@
 "三" = "M";
 "三个步骤，约需一分钟" = "Trois étapes, environ une minute";
 "三连音符" = "Trois notes";
+"上一句" = "Ligne précédente";
 "上一期怎么称呼，如「前一周」" = "Nom de la période précédente, par exemple « 前一周 »";
 "上一期未上榜" = "Absent du classement précédent";
 "上一期的播放次数，日报没有" = "Écoutes de la période précédente (absent des bilans quotidiens)";
@@ -1225,7 +1226,6 @@
 "备份文件夹" = "Dossier de sauvegarde";
 "备份文件夹…" = "Dossier de sauvegarde…";
 "备用链接（IP 地址）" = "Lien de secours (adresse IP)";
-"复制当前歌词" = "Copier la ligne actuelle";
 "复用其他专辑中的同一首歌曲" = "Réutilisé : même enregistrement, autre album";
 "复用同一首歌曲的其他歌手写法" = "Réutilisé : même morceau, autre graphie d’artiste";
 "外框为示意。" = "Le cadre est indicatif. ";
@@ -1464,7 +1464,6 @@
 "已在播放但未显示歌词？请检查所选的播放器" = "Lecture en cours mais pas de paroles ? Vérifiez le lecteur sélectionné";
 "已在浏览器中打开 Last.fm 授权页面。请点按「Yes, allow access」完成授权，完成后将自动返回 Lyrimuse；如浏览器未自动跳转，也可返回此处点按下方按钮" = "La page d’autorisation de Last.fm est ouverte dans votre navigateur. Cliquez sur « Yes, allow access » pour terminer : vous reviendrez automatiquement dans Lyrimuse. Si le navigateur ne revient pas seul, utilisez le bouton ci-dessous";
 "已在设置中关闭「同曲条目共用歌词」，各条目分别匹配歌词" = "« Partager les paroles entre entrées d’un morceau » est désactivé dans Réglages : chaque entrée est associée séparément";
-"已复制当前歌词" = "Ligne actuelle copiée";
 "已存入导入库 %@ 个文件" = "%@ fichiers enregistrés dans la bibliothèque d’importation";
 "已存入导入库 %@ 个文件#one" = "%@ fichier enregistré dans la bibliothèque d’importation";
 "已安装" = "Installée";
@@ -1521,6 +1520,7 @@
 "已断开" = "Déconnecté";
 "已断开的屏幕" = "Écran déconnecté";
 "已断开，恢复提交到 ListenBrainz" = "Déconnecté. Reprenez l’envoi à ListenBrainz";
+"已是最后一句" = "C’est déjà la dernière ligne";
 "已是最新版本" = "À jour";
 "已显示灵动岛歌词" = "Paroles de l’encoche affichées";
 "已显示菜单栏歌词" = "Paroles de la barre des menus affichées";
@@ -1678,6 +1678,7 @@
 "当前句" = "Ligne actuelle";
 "当前启用的其余歌词源未应答：%@" = "Autres sources activées sans réponse : %@";
 "当前播放器不支持喜欢" = "Ce lecteur ne prend pas en charge les favoris";
+"当前播放器不支持调整进度" = "Ce lecteur ne permet pas de se déplacer dans le morceau";
 "当前播放器将这首歌曲标记为纯音乐，其他候选均不采用" = "Votre lecteur marque ce morceau comme instrumental : aucun résultat n’est utilisé";
 "当前播放的是 DJ Mix 专辑中的片段（歌名带 [Mixed]，专辑名带 (DJ Mix)）。此类曲目截取自完整演出，前后带有过渡，时长与原版不同，原版歌词的时间轴无法对齐，且暂无歌词源收录混音版的时间轴" = "C’est un extrait d’un album DJ Mix (titre marqué [Mixed], album (DJ Mix)). Ces pistes sont tirées d’un set complet, avec des transitions de chaque côté et une autre durée : le minutage des paroles d’origine ne peut pas s’aligner, et aucune source de paroles ne fournit de minutage pour la version mixée";
 "当前播放的是伴奏版（歌名或专辑标注为伴奏、纯音乐或 Instrumental），不采用人声版歌词，按纯音乐显示" = "Il s’agit d’une version instrumentale (titre ou album marqué Instrumental). Les paroles chantées ne sont pas utilisées et le morceau est affiché comme instrumental";
@@ -3679,6 +3680,7 @@
 "采纳为静态文本" = "Adopter en texte statique";
 "重发" = "Renvoyer";
 "重发失败：%@" = "Échec du renvoi : %@";
+"重听这句" = "Réécouter la ligne";
 "重启后仍无法读取。请确认 Lyrimuse 已开启；若已开启，请通过「−」移除后再通过「+」重新添加" = "Toujours illisible après le redémarrage. Vérifiez que Lyrimuse est activé ; si c’est le cas, supprimez-le avec « − » et ajoutez-le à nouveau avec « + »";
 "重启歌词引擎" = "Redémarrer le moteur de paroles";
 "重命名…" = "Renommer…";

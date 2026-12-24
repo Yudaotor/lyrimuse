@@ -3008,10 +3008,7 @@ public final class LocalPlaybackSource: ObservableObject {
         // seek 后 1.2s 内恰好换歌)不能被整拍拒收——否则新曲第一拍被吞、apply() 末尾又
         // 已把 posTrackingKey 推进成新曲,换歌分支(含自然切歌校正)被永久跳过。
         if key == posTrackingKey,
-           let target = lastSeekTargetSecs, let prev = lastSeekPrevSecs, let at = lastSeekAt,
-           Self.shouldRejectStalePositionAfterSeek(
-               reported: reported, target: target, previous: prev, elapsedSinceSeek: now.timeIntervalSince(at)
-           ) {
+           rejectsReadingAfterSeek(reported, now: now) {
             return (trackPosSeconds, false)
         }
         // 默认作废,只有下面几条"位置是连续的"路径把它放回来 —— 新增分支忘了放回来只会
@@ -6152,10 +6149,7 @@ public final class LocalPlaybackSource: ObservableObject {
                     key: key, anchorElapsed: snapshot.anchorElapsedTime, reported: reported, now: now)
                 return Int(position * 1000)
             }
-            if let target = lastSeekTargetSecs, let prev = lastSeekPrevSecs, let at = lastSeekAt,
-               Self.shouldRejectStalePositionAfterSeek(
-                   reported: reported, target: target, previous: prev, elapsedSinceSeek: now.timeIntervalSince(at)
-               ) {
+            if let target = lastSeekTargetSecs, rejectsReadingAfterSeek(reported, now: now) {
                 return pausedPositionMs ?? Int(target * 1000)
             }
             if let held = posHeldPause {
@@ -6234,6 +6228,17 @@ public final class LocalPlaybackSource: ObservableObject {
         return abs(reported - previous) < abs(reported - target)
     }
 
+    /// 最近这一串发给 Apple Music 的跳转,别家不记。
+    private var appleSeekTrail: AppleSeekTrail?
+
+    /// 跳转之后这份读数是不是旧的(见 shouldRejectStalePositionAfterSeek、AppleSeekTrail)。
+    private func rejectsReadingAfterSeek(_ reported: Double, now: Date) -> Bool {
+        guard let target = lastSeekTargetSecs, let prev = lastSeekPrevSecs, let at = lastSeekAt else { return false }
+        return Self.shouldRejectStalePositionAfterSeek(
+            reported: reported, target: target, previous: prev, elapsedSinceSeek: now.timeIntervalSince(at))
+            || appleSeekTrail?.isEarlierReading(reported, trackKey: lastKey, now: now) == true
+    }
+
     /// 跳转发出后多久核一次「播放器到没到」。只记日志,不改任何状态;要比 `seekSettleWindow` 长,才读得到跳转之后的那份。
     public nonisolated static let seekLandingCheckDelay: TimeInterval = 2.0
 
@@ -6307,17 +6312,20 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 基准)、posErrEMA(清零,拖动不是需要伺服慢慢校正的漂移)。anchor 也当场重建,让 UI 这一帧就跳过去,不等 apply()。
     ///
     /// 暂停状态下也允许拖:此时 anchor 是 nil、pausedPositionMs 才是显示源,所以只更新它。
-    public func seek(toMs targetMs: Int) {
+    /// 返回发没发出去。
+    @discardableResult
+    public func seek(toMs targetMs: Int) -> Bool {
         guard acceptsSeek else {
             logger.notice("seek ignored: \(self.isCurrentTrackAdBreak ? "an ad is playing" : self.blockedCommands.contains(.seek) ? "the player marks seeking as unavailable" : "the current player does not accept seek commands", privacy: .public)")
-            return
+            return false
         }
         let clampedMs = max(0, min(targetMs, currentDurationMs ?? targetMs))
         let seconds = Double(clampedMs) / 1000
         // 模拟播放跳的是模拟那一份,不发给真实播放器。
         if PlaybackSimulation.seek(toSeconds: seconds) {
+            recentSeek = RecentSeek(trackKey: lastKey, targetMs: clampedMs, at: Date())
             simulationChanged()
-            return
+            return true
         }
         // .auto/多选模式下要按"这一刻实际在播的是谁"选后端,不能只看设置值——只要不是排他地
         // 选了 Apple Music 一个(PlaybackPlayerPreference.isExclusivelyAppleMusic 为 false),
@@ -6332,9 +6340,12 @@ public final class LocalPlaybackSource: ObservableObject {
             && !(lastSnapshot?.playing ?? false)
         // 没发出去(焦点被别的 App 占着)就别把屏上位置挪到目标:播放器没动,挪了要等下一拍才被拽回来。
         guard let route = MusicPlaybackController.seek(toSeconds: seconds, preferAppleScript: resolvedIsAppleMusic,
-                                                       kasetWasPlaying: kasetWasPlaying, qqWasPaused: qqWasPaused) else { return }
+                                                       kasetWasPlaying: kasetWasPlaying, qqWasPaused: qqWasPaused) else { return false }
 
         let now = Date()
+        appleSeekTrail = resolvedIsAppleMusic
+            ? AppleSeekTrail(after: appleSeekTrail, trackKey: lastKey, from: trackPosSeconds, to: seconds, at: now) : nil
+        recentSeek = RecentSeek(trackKey: lastKey, targetMs: clampedMs, at: now)
         lineSelectionHeldMs = nil
         noteSeekSent(target: seconds, previous: trackPosSeconds, route: route, at: now)
         env.browserProbeSeeked(now)
@@ -6352,6 +6363,61 @@ public final class LocalPlaybackSource: ObservableObject {
         // 屏幕上仍是旧的一句,拖动时看着像没反应)。
         fastTick()
         publishPlaybackState(now: now)
+        return true
+    }
+
+    /// 上一次发出的跳转(拖进度条、点歌词、快捷键都算),连按时接着它数(`RecentSeek`)。
+    private var recentSeek: RecentSeek?
+
+    /// 此刻的播放位置和在不在走;没有曲目为 nil。连着按时按上一次的目标算。
+    private func hotkeySeekOrigin(now: Date) -> (positionMs: Int, advancing: Bool)? {
+        guard !title.isEmpty, let shown = anchor?.extrapolatedPositionMs(now: now) ?? pausedPositionMs else { return nil }
+        let advancing = anchor.map { !$0.isFrozen } ?? false
+        let position = recentSeek?.position(reportedMs: shown, trackKey: lastKey, advancing: advancing, now: now) ?? shown
+        return (position, advancing)
+    }
+
+    /// 快退 / 快进一步(步长和落点同灵动岛那两颗,`NotchQuickAction.seekTarget`)。
+    public func seekStep(forward: Bool, now: Date = Date()) -> LyricLineSeek.Outcome {
+        guard let origin = hotkeySeekOrigin(now: now) else { return .notPlaying }
+        guard acceptsSeek else { return isCurrentTrackAdBreak ? .adBreak : .unsupported }
+        let target = NotchQuickAction.seekTarget(
+            from: origin.positionMs, forward: forward,
+            durationMs: ProgressAnchor.shownDurationMs(anchor: anchor, playingDurationMs: currentDurationMs))
+        return seek(toMs: target) ? .sent : .withheld
+    }
+
+    /// 重听这句 / 上一句 / 下一句。`surface`、`revealsNextEarly` 说明照哪个面上显示的句子算(见 `LyricsSyncEngine.seekLines`)。
+    public func seekLyricLine(_ command: LyricLineSeek.Command, surface: LineBreakSurface?, revealsNextEarly: Bool,
+                              now: Date = Date()) -> LyricLineSeek.Outcome {
+        guard let origin = hotkeySeekOrigin(now: now) else { return .notPlaying }
+        guard acceptsSeek else { return isCurrentTrackAdBreak ? .adBreak : .unsupported }
+        guard syncEngine.hasContent, !lyricLinesSuppressed else { return .noLyrics }
+        let duration = currentDurationMs
+        let lines = LyricLineSeek.playable(
+            syncEngine.seekLines(surface: surface, revealsNextEarly: revealsNextEarly, trackEndMs: duration,
+                                 seekMs: playbackMs(atLyricsMs:)),
+            durationMs: duration)
+        switch LyricLineSeek.resolve(command, in: lines, atMs: lyricsMs(atPlaybackMs: origin.positionMs),
+                                     recentLine: recentSeek?.lineIndex(in: lines, trackKey: lastKey, now: now)) {
+        case let .jump(toMs): return seek(toMs: toMs) ? .sent : .withheld
+        case let .refused(reason): return reason
+        }
+    }
+
+    /// 播放位置和歌词时间轴互换。MV 夹着插段时扣掉的长度随位置变,不能只加减此刻那一个 `currentLyricsOffsetMs`。
+    private func lyricsMs(atPlaybackMs ms: Int) -> Int {
+        ms + currentLyricsOffsetMs - musicVideoOffsetMs + (activeMusicVideoTimeline?.offsetMs(atVideoMs: ms) ?? 0)
+    }
+
+    private func playbackMs(atLyricsMs ms: Int) -> Int {
+        let songMs = ms - (currentLyricsOffsetMs - musicVideoOffsetMs)
+        return activeMusicVideoTimeline?.videoMs(atSongMs: songMs) ?? songMs
+    }
+
+    private var activeMusicVideoTimeline: MusicVideoTimeline? {
+        guard let mv = musicVideoTimeline, mv.trackKey == lastSnapshot?.trackKey else { return nil }
+        return mv.timeline
     }
 
     /// 跳转发出去之后位置状态机这一侧的改动(回放测试经 `replaySentSeek` 走同一段)。

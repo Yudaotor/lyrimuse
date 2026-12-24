@@ -22,7 +22,7 @@ import LyrimuseCoreLyrics
 ///     action/<名字>[?on=1|0][&step=<秒>]   执行一个动作(= 全局快捷键那一套,见 `LyrimuseAction`)
 ///     action/next-track?expect=vlc  对播放器发控制的几个动作(`LyrimuseAction.controlsPlayer`、play-mode)带 `expect` 时,
 ///                                   当前播放器不是这家就不发、记一行;别的动作带了当没带。见 `playerControlRefusal(currentPlayerID:)`
-///     action/copy-lyric[?translation=1]    把当前这句歌词(可连译文)放进剪贴板
+///     action/copy-lyric?translation=1    把当前这句歌词连译文放进剪贴板(不带就是动作 `copyLyricHotkey`)
 ///     action/surfaces?overlay=1&notch=0&menubar=1   一次设好几个展示面(只带要改的那几个)
 ///     action/lyrics-offset?ms=-300  这首歌的歌词时间轴直接设成某个值(±10 秒以内)
 ///     action/play-mode?mode=shuffle[&expect=<播放器 id>] 播放模式设成 list / shuffle / repeat-all / repeat-one(同歌词窗口那两颗键;
@@ -99,7 +99,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     /// 延后的步长(只有 `acceptsStep` 的收,超出 0…`maxStepSeconds` 当没带);`expect`:播放器 id(只有 `controlsPlayer`
     /// 的收,空值当没带),见 `playerControlRefusal(currentPlayerID:)`。
     case action(LyrimuseAction, on: Bool?, stepSeconds: Double?, expect: String? = nil)
-    case copyLyric(includeTranslation: Bool)
+    /// 当前这句连译文;只拷原文是动作 `copyLyricHotkey`,同一个链接名。
+    case copyLyricWithTranslation
     /// nil = 这一个不动。三个都是 nil 的链接认不出(返回 nil)。
     case setSurfaces(overlay: Bool?, notch: Bool?, menuBar: Bool?)
     /// 这首歌自己的那一份偏移(毫秒),在 ±`maxLyricsOffsetMs` 以内。
@@ -1100,7 +1101,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     public static let easterEggHosts: Set<String> = ["confetti"]
 
     /// `action/` 下不对应快捷键的那几个名字(跟 `LyrimuseAction.linkName` 不能重名,selftest 核对)。
-    public static let extraActionNames = ["copy-lyric", "surfaces", "lyrics-offset", "play-mode"]
+    public static let extraActionNames = ["surfaces", "lyrics-offset", "play-mode"]
     /// `action/play-mode?mode=` 的取值。
     public static let playModeNames: [String: MusicPlaybackController.MusicPlaybackMode] = [
         "list": .list, "shuffle": .shuffle, "repeat-all": .repeatAll, "repeat-one": .repeatOne,
@@ -1140,8 +1141,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .menuBarMenu
         case ("onboarding", ""), ("onboarding", "/"):
             self = .onboarding
-        case ("action", "/copy-lyric"):
-            self = .copyLyric(includeTranslation: value("translation").flatMap(Self.parseBool) ?? false)
+        case ("action", "/copy-lyric") where value("translation").flatMap(Self.parseBool) == true:
+            self = .copyLyricWithTranslation
         case ("action", "/surfaces"):
             let overlay = value("overlay").flatMap(Self.parseBool)
             let notch = value("notch").flatMap(Self.parseBool)
@@ -2678,10 +2679,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             if let step { items.append(URLQueryItem(name: "step", value: String(step))) }
             if let expect { items.append(URLQueryItem(name: "expect", value: expect)) }
             if !items.isEmpty { components.queryItems = items }
-        case let .copyLyric(includeTranslation):
+        case .copyLyricWithTranslation:
             components.host = "action"
             components.path = "/copy-lyric"
-            if includeTranslation { components.queryItems = [URLQueryItem(name: "translation", value: "1")] }
+            components.queryItems = [URLQueryItem(name: "translation", value: "1")]
         case let .setSurfaces(overlay, notch, menuBar):
             components.host = "action"
             components.path = "/surfaces"

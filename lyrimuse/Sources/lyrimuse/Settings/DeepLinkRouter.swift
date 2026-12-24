@@ -75,8 +75,8 @@ enum DeepLinkRouter {
             AppMenuActions.rerunOnboarding()
         case let .action(action, on, stepSeconds, _):
             LyrimuseActionRunner.perform(action, on: on, stepMs: stepSeconds.map { Int(($0 * 1000).rounded()) })
-        case let .copyLyric(includeTranslation):
-            copyCurrentLyric(includeTranslation: includeTranslation)
+        case .copyLyricWithTranslation:
+            LyrimuseActionRunner.copyCurrentLyric(includeTranslation: true)
         case let .setSurfaces(overlay, notch, menuBar):
             // 逐个走开关动作(跟快捷键同一份逻辑);只动带了的那几个。
             if let overlay { LyrimuseActionRunner.perform(.toggleOverlay, on: overlay) }
@@ -142,26 +142,6 @@ enum DeepLinkRouter {
         case .action(.openSettingsHotkey, _, _, _): return "settings"
         default: return nil
         }
-    }
-
-    /// 当前这句(纯文本,可连译文)放进剪贴板;没在放、或者这一刻不在任何一句上时说一声,不清空剪贴板。
-    private static func copyCurrentLyric(includeTranslation: Bool) {
-        let line = PlaybackCoordinator.shared.currentLine
-        let text = (line?.plainText ?? line?.mainText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else {
-            // 这首有歌词、只是还没唱到(前奏、间奏)时别说「无歌词」,听着像没匹配到。
-            let hint = PlaybackCoordinator.shared.hasLyricsContent ? L10n.t("还没唱到歌词") : L10n.t("当前无歌词")
-            GlobalHotkeys.flashHint(icon: "text.badge.xmark", text: hint)
-            return
-        }
-        var copied = text
-        if includeTranslation, let translation = line?.translation?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !translation.isEmpty {
-            copied += "\n" + translation
-        }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(PlaybackCoordinator.shared.currentLyricsCredit?.appended(to: copied) ?? copied, forType: .string)
-        GlobalHotkeys.flashHint(icon: "doc.on.doc", text: L10n.t("已拷贝当前歌词"))
     }
 
     /// x-callback-url 回传。`playing` 只在正在放时为 1;暂停时曲目各项照样带上、`playing=0`,没有曲目时各项空、`playing=0`。

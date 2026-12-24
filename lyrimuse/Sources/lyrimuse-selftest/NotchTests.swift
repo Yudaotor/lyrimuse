@@ -3613,7 +3613,7 @@ func runNotchTests() {
         expectEqual(sourceHas(view, "case .volumeDown, .volumeUp, .mute: return controller.soundVolume != nil"), true,
                     "快捷操作契约: 音量三颗只在播放器报得出音量时画")
         expectEqual(sourceHas(view, "case .copyLine: return !(playback.currentLine?.plainText ?? \"\").isEmpty"), true,
-                    "快捷操作契约: 复制当前歌词只在这句有文字时画")
+                    "快捷操作契约: 拷贝当前歌词只在这句有文字时画")
         expectEqual(sourceHas(view, "case .lastfmLove: return controller.loveAvailable"), true,
                     "快捷操作契约: 喜欢只在统计来源那一边写得了、在放歌时画")
         expectEqual(sourceHas(view, "AppSettings.shared.notchSecondaryLine = NotchQuickAction.nextSecondaryLine(after: AppSettings.shared.notchSecondaryLine)"), true,
@@ -4736,8 +4736,7 @@ func runNotchTests() {
                 }
             }
         }
-        // 快捷操作的快退 / 快进只拿时长来夹取,`LocalPlaybackSource.seek` 会按 `currentDurationMs` 再夹一次。
-        expectEqual(hits.sorted(), ["NotchLyricsView+Expanded.swift: anchor?.durationMs ?? "],
+        expectEqual(hits.sorted(), [],
                     "总时长: 进度条、剩余时间、拖动换算、Discord、菜单栏图标都走 ProgressAnchor.shownDurationMs")
     }
 

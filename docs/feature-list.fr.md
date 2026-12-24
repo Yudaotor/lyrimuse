@@ -899,12 +899,18 @@ Les Réglages, la fenêtre des paroles, le Gestionnaire de paroles et le panneau
 
 ### Raccourcis clavier globaux
 
-Afficher ou masquer chaque type de paroles (ou toutes à la fois, pour les réunions et le partage d’écran), ouvrir la fenêtre des paroles et le Gestionnaire de paroles, rechercher, le minutage, la lecture, Favori et le passage au lecteur peuvent tous avoir un raccourci. Aucun n’est attribué par défaut.
+Afficher ou masquer chaque type de paroles (ou toutes à la fois, pour les réunions et le partage d’écran), ouvrir la fenêtre des paroles et le Gestionnaire de paroles, rechercher, le minutage, la lecture, le saut de 10 secondes ou de ligne en ligne, la copie de la ligne en cours, Favori et le passage au lecteur peuvent tous avoir un raccourci. Aucun n’est attribué par défaut.
 
 - Réglages : Raccourcis clavier › Ouvrir les réglages
 - Réglages : Raccourcis clavier › Masquer/rétablir toutes les paroles
 - Réglages : Raccourcis clavier › Basculer vers le lecteur
 - Réglages : Raccourcis clavier › Ouvrir/fermer le panneau de la barre des menus
+- Réglages : Raccourcis clavier › Reculer de 10 secondes
+- Réglages : Raccourcis clavier › Avancer de 10 secondes
+- Réglages : Raccourcis clavier › Ligne précédente
+- Réglages : Raccourcis clavier › Ligne suivante
+- Réglages : Raccourcis clavier › Réécouter la ligne
+- Réglages : Raccourcis clavier › Copier la ligne actuelle
 
 <a id="feature-deep-links"></a>
 
@@ -1037,7 +1043,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 395 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 401 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1476,9 +1482,15 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 395 au 
 - **Réinitialiser le décalage**
 - **Pas** : Écart par appui
 - **Lecture/Pause**
-- **Morceau suivant**
-- **Morceau précédent**
 - **Ajouter/retirer des favoris**
+- **Morceau précédent**
+- **Morceau suivant**
+- **Reculer de 10 secondes**
+- **Avancer de 10 secondes**
+- **Ligne précédente**
+- **Ligne suivante**
+- **Réécouter la ligne**
+- **Copier la ligne actuelle**
 
 ### Général › Barre des menus et Dock
 

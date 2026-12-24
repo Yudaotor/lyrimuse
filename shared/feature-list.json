@@ -4995,22 +4995,22 @@
             "hi": "ग्लोबल कीबोर्ड शॉर्टकट"
           },
           "desc": {
-            "en": "Showing or hiding each kind of lyrics (or all of them at once, for meetings and screen sharing), opening the lyrics window and Lyrics Manager, searching, timing, playback, like and switching to the player can all have shortcuts. None are assigned by default.",
-            "zh-Hans": "可为以下操作绑定快捷键：显示或隐藏各类歌词（也可一键全部隐藏，适合会议和共享屏幕时使用）、打开歌词窗口和歌词管理、搜索歌词、调整时间轴、播放控制、喜欢、切换到播放器等。默认不占用任何按键。",
-            "zh-Hant": "可為以下操作設定快速鍵：顯示或隱藏各類歌詞（也可一鍵全部隱藏，適合會議和共享螢幕時使用）、打開歌詞視窗和歌詞管理、搜尋歌詞、調整時間軸、播放控制、喜歡、切換到播放器等。預設不佔用任何按鍵。",
-            "ja": "次の操作にキーボードショートカットを割り当てられます：各種歌詞の表示/非表示（会議や画面共有のときに便利な、すべてを一度に非表示にする操作も含む）、歌詞ウインドウと歌詞マネージャを開く、歌詞を検索、タイミングの調整、再生コントロール、お気に入り、プレーヤーに切り替えなど。デフォルトではどのキーも割り当てられていません。",
-            "ko": "각 가사 보기 또는 가리기(회의나 화면 공유 때 유용하도록 한 번에 모두 가리기도 가능), 가사 윈도우와 가사 관리자 열기, 가사 검색, 타이밍 조정, 재생 제어, 즐겨찾기, 플레이어로 전환 등에 키보드 단축키를 지정할 수 있습니다. 기본적으로 어떤 키도 지정되어 있지 않습니다.",
-            "es": "Puedes asignar atajos para mostrar u ocultar cada tipo de letra (o toda a la vez, útil en reuniones y al compartir pantalla), abrir la ventana de letra y el Gestor de letras, buscar letra, ajustar los tiempos, controlar la reproducción, marcar como favorito, cambiar al reproductor, etc. Por defecto no se usa ninguna tecla.",
-            "fr": "Afficher ou masquer chaque type de paroles (ou toutes à la fois, pour les réunions et le partage d’écran), ouvrir la fenêtre des paroles et le Gestionnaire de paroles, rechercher, le minutage, la lecture, Favori et le passage au lecteur peuvent tous avoir un raccourci. Aucun n’est attribué par défaut.",
-            "de": "Ein- und Ausblenden jeder Liedtextanzeige (oder aller zugleich, für Meetings und Bildschirmfreigabe), Öffnen von Liedtextfenster und Liedtext-Verwaltung, Suchen, Timing, Wiedergabe, Favorit und Wechsel zum Player können Kurzbefehle bekommen. Standardmäßig ist keiner belegt.",
-            "it": "Mostrare o nascondere ogni tipo di testo (o tutti insieme, per riunioni e condivisione dello schermo), aprire la finestra testo e Gestione testi, la ricerca, il timing, la riproduzione, Preferito e il passaggio al player possono avere tutti una scorciatoia. Per impostazione predefinita non ne è assegnata nessuna.",
-            "pt-BR": "Mostrar ou ocultar cada tipo de letra (ou todos de uma vez, para reuniões e compartilhamento de tela), abrir a janela da letra e o Gerenciador de letras, buscar, ajustar o tempo, reprodução, favoritar e alternar para o player podem ter atalhos. Nenhum vem definido por padrão.",
-            "vi": "Hiện hoặc ẩn từng loại lời (hoặc tất cả cùng lúc, khi họp và chia sẻ màn hình), mở cửa sổ lời và Quản lý lời, tìm lời, căn thời gian, điều khiển phát, thích và chuyển sang trình phát đều có thể gán phím tắt. Mặc định không gán phím nào.",
-            "ru": "Сочетания клавиш можно назначить для показа и скрытия каждого вида текста (или всех сразу — для встреч и демонстрации экрана), открытия окна текста и Менеджера текстов, поиска, тайминга, воспроизведения, Избранного и перехода к плееру. По умолчанию ни одно не назначено.",
-            "uk": "Показ і приховування кожного виду тексту (або всіх одразу — для зустрічей і спільного доступу до екрана), відкриття вікна тексту й Менеджера текстів, пошук, таймінг, відтворення, уподобання й перехід до програвача — усьому цьому можна призначити скорочення. Типово жодних не призначено.",
-            "th": "การแสดงหรือซ่อนเนื้อเพลงแต่ละแบบ (หรือทั้งหมดพร้อมกัน สำหรับการประชุมและการแชร์หน้าจอ) การเปิดหน้าต่างเนื้อเพลงและตัวจัดการเนื้อเพลง การค้นหา การปรับเวลา การควบคุมการเล่น รายการโปรด และการสลับไปยังเครื่องเล่น ตั้งปุ่มลัดได้ทั้งหมด ไม่มีปุ่มลัดที่กำหนดไว้ล่วงหน้า",
-            "tr": "Her tür şarkı sözünü (ya da toplantılar ve ekran paylaşımı için hepsini birden) gösterme veya gizleme, şarkı sözü penceresini ve Şarkı Sözü Yöneticisi’ni açma, arama, zamanlama, çalma, beğenme ve çalara geçme işlemlerinin hepsine kestirme atanabilir. Saptanmış olarak hiçbiri atanmamıştır.",
-            "hi": "हर तरह के बोल दिखाने या छिपाने (या मीटिंग और स्क्रीन शेयरिंग के लिए सबको एक साथ), बोल विंडो और बोल मैनेजर खोलने, खोजने, टाइमिंग, प्लेबैक, पसंद और प्लेयर पर जाने के लिए शॉर्टकट रखे जा सकते हैं। डिफ़ॉल्ट रूप से कोई शॉर्टकट तय नहीं है।"
+            "en": "Showing or hiding each kind of lyrics (or all of them at once, for meetings and screen sharing), opening the lyrics window and Lyrics Manager, searching, timing, playback, seeking by 10 seconds or by lyric line, copying the current line, like and switching to the player can all have shortcuts. None are assigned by default.",
+            "zh-Hans": "可为以下操作绑定快捷键：显示或隐藏各类歌词（也可一键全部隐藏，适合会议和共享屏幕时使用）、打开歌词窗口和歌词管理、搜索歌词、调整时间轴、播放控制、快退快进 10 秒、逐句跳转、拷贝当前歌词、喜欢、切换到播放器等。默认不占用任何按键。",
+            "zh-Hant": "可為以下操作設定快速鍵：顯示或隱藏各類歌詞（也可一鍵全部隱藏，適合會議和共享螢幕時使用）、打開歌詞視窗和歌詞管理、搜尋歌詞、調整時間軸、播放控制、倒轉快轉 10 秒、逐句跳轉、拷貝目前歌詞、喜歡、切換到播放器等。預設不佔用任何按鍵。",
+            "ja": "次の操作にキーボードショートカットを割り当てられます：各種歌詞の表示/非表示（会議や画面共有のときに便利な、すべてを一度に非表示にする操作も含む）、歌詞ウインドウと歌詞マネージャを開く、歌詞を検索、タイミングの調整、再生コントロール、10秒単位または歌詞の行単位の移動、現在の歌詞のコピー、お気に入り、プレーヤーに切り替えなど。デフォルトではどのキーも割り当てられていません。",
+            "ko": "각 가사 보기 또는 가리기(회의나 화면 공유 때 유용하도록 한 번에 모두 가리기도 가능), 가사 윈도우와 가사 관리자 열기, 가사 검색, 타이밍 조정, 재생 제어, 10초 또는 가사 줄 단위 이동, 현재 가사 복사, 즐겨찾기, 플레이어로 전환 등에 키보드 단축키를 지정할 수 있습니다. 기본적으로 어떤 키도 지정되어 있지 않습니다.",
+            "es": "Puedes asignar atajos para mostrar u ocultar cada tipo de letra (o toda a la vez, útil en reuniones y al compartir pantalla), abrir la ventana de letra y el Gestor de letras, buscar letra, ajustar los tiempos, controlar la reproducción, saltar 10 segundos o de línea en línea, copiar la línea actual, marcar como favorito, cambiar al reproductor, etc. Por defecto no se usa ninguna tecla.",
+            "fr": "Afficher ou masquer chaque type de paroles (ou toutes à la fois, pour les réunions et le partage d’écran), ouvrir la fenêtre des paroles et le Gestionnaire de paroles, rechercher, le minutage, la lecture, le saut de 10 secondes ou de ligne en ligne, la copie de la ligne en cours, Favori et le passage au lecteur peuvent tous avoir un raccourci. Aucun n’est attribué par défaut.",
+            "de": "Ein- und Ausblenden jeder Liedtextanzeige (oder aller zugleich, für Meetings und Bildschirmfreigabe), Öffnen von Liedtextfenster und Liedtext-Verwaltung, Suchen, Timing, Wiedergabe, Springen um 10 Sekunden oder zeilenweise, Kopieren der aktuellen Zeile, Favorit und Wechsel zum Player können Kurzbefehle bekommen. Standardmäßig ist keiner belegt.",
+            "it": "Mostrare o nascondere ogni tipo di testo (o tutti insieme, per riunioni e condivisione dello schermo), aprire la finestra testo e Gestione testi, la ricerca, il timing, la riproduzione, gli spostamenti di 10 secondi o riga per riga, la copia della riga attuale, Preferito e il passaggio al player possono avere tutti una scorciatoia. Per impostazione predefinita non ne è assegnata nessuna.",
+            "pt-BR": "Mostrar ou ocultar cada tipo de letra (ou todos de uma vez, para reuniões e compartilhamento de tela), abrir a janela da letra e o Gerenciador de letras, buscar, ajustar o tempo, reprodução, pular 10 segundos ou linha por linha, copiar a linha atual, favoritar e alternar para o player podem ter atalhos. Nenhum vem definido por padrão.",
+            "vi": "Hiện hoặc ẩn từng loại lời (hoặc tất cả cùng lúc, khi họp và chia sẻ màn hình), mở cửa sổ lời và Quản lý lời, tìm lời, căn thời gian, điều khiển phát, tua 10 giây hoặc theo từng dòng, sao chép dòng hiện tại, thích và chuyển sang trình phát đều có thể gán phím tắt. Mặc định không gán phím nào.",
+            "ru": "Сочетания клавиш можно назначить для показа и скрытия каждого вида текста (или всех сразу — для встреч и демонстрации экрана), открытия окна текста и Менеджера текстов, поиска, тайминга, воспроизведения, перемотки на 10 секунд или по строкам, копирования текущей строки, Избранного и перехода к плееру. По умолчанию ни одно не назначено.",
+            "uk": "Показ і приховування кожного виду тексту (або всіх одразу — для зустрічей і спільного доступу до екрана), відкриття вікна тексту й Менеджера текстів, пошук, таймінг, відтворення, перемотування на 10 секунд або за рядками, копіювання поточного рядка, уподобання й перехід до програвача — усьому цьому можна призначити скорочення. Типово жодних не призначено.",
+            "th": "การแสดงหรือซ่อนเนื้อเพลงแต่ละแบบ (หรือทั้งหมดพร้อมกัน สำหรับการประชุมและการแชร์หน้าจอ) การเปิดหน้าต่างเนื้อเพลงและตัวจัดการเนื้อเพลง การค้นหา การปรับเวลา การควบคุมการเล่น การข้ามทีละ 10 วินาทีหรือทีละบรรทัด การคัดลอกบรรทัดปัจจุบัน รายการโปรด และการสลับไปยังเครื่องเล่น ตั้งปุ่มลัดได้ทั้งหมด ไม่มีปุ่มลัดที่กำหนดไว้ล่วงหน้า",
+            "tr": "Her tür şarkı sözünü (ya da toplantılar ve ekran paylaşımı için hepsini birden) gösterme veya gizleme, şarkı sözü penceresini ve Şarkı Sözü Yöneticisi’ni açma, arama, zamanlama, çalma, 10 saniye ya da satır satır atlama, geçerli satırı kopyalama, beğenme ve çalara geçme işlemlerinin hepsine kestirme atanabilir. Saptanmış olarak hiçbiri atanmamıştır.",
+            "hi": "हर तरह के बोल दिखाने या छिपाने (या मीटिंग और स्क्रीन शेयरिंग के लिए सबको एक साथ), बोल विंडो और बोल मैनेजर खोलने, खोजने, टाइमिंग, प्लेबैक, 10 सेकंड या पंक्ति-दर-पंक्ति आगे-पीछे जाने, मौजूदा पंक्ति कॉपी करने, पसंद और प्लेयर पर जाने के लिए शॉर्टकट रखे जा सकते हैं। डिफ़ॉल्ट रूप से कोई शॉर्टकट तय नहीं है।"
           },
           "settings": [
             [
@@ -5028,6 +5028,30 @@
             [
               "快捷键",
               "打开/收起菜单栏面板"
+            ],
+            [
+              "快捷键",
+              "快退 10 秒"
+            ],
+            [
+              "快捷键",
+              "快进 10 秒"
+            ],
+            [
+              "快捷键",
+              "上一句"
+            ],
+            [
+              "快捷键",
+              "下一句"
+            ],
+            [
+              "快捷键",
+              "重听这句"
+            ],
+            [
+              "快捷键",
+              "拷贝当前歌词"
             ]
           ],
           "quickActions": [

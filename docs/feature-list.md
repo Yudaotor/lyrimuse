@@ -899,12 +899,18 @@ Settings, the Lyrics Window, Lyrics Manager and the menu bar panel can stay ligh
 
 ### Global keyboard shortcuts
 
-Showing or hiding each kind of lyrics (or all of them at once, for meetings and screen sharing), opening the lyrics window and Lyrics Manager, searching, timing, playback, like and switching to the player can all have shortcuts. None are assigned by default.
+Showing or hiding each kind of lyrics (or all of them at once, for meetings and screen sharing), opening the lyrics window and Lyrics Manager, searching, timing, playback, seeking by 10 seconds or by lyric line, copying the current line, like and switching to the player can all have shortcuts. None are assigned by default.
 
 - Settings: Keyboard Shortcuts › Open Settings
 - Settings: Keyboard Shortcuts › Hide/Restore All Lyrics
 - Settings: Keyboard Shortcuts › Switch to Player
 - Settings: Keyboard Shortcuts › Open/Close Menu Bar Panel
+- Settings: Keyboard Shortcuts › Back 10 Seconds
+- Settings: Keyboard Shortcuts › Forward 10 Seconds
+- Settings: Keyboard Shortcuts › Previous Line
+- Settings: Keyboard Shortcuts › Next Line
+- Settings: Keyboard Shortcuts › Replay Line
+- Settings: Keyboard Shortcuts › Copy Current Lyric
 
 <a id="feature-deep-links"></a>
 
@@ -1037,7 +1043,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 395 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 401 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1476,9 +1482,15 @@ Every setting in the Settings window, by where it lives: 395 in all. Type a name
 - **Reset Lyrics Offset**
 - **Step**: Amount per press
 - **Play/Pause**
-- **Next Track**
-- **Previous Track**
 - **Favorite/Remove Favorite**
+- **Previous Track**
+- **Next Track**
+- **Back 10 Seconds**
+- **Forward 10 Seconds**
+- **Previous Line**
+- **Next Line**
+- **Replay Line**
+- **Copy Current Lyric**
 
 ### General › Menu Bar & Dock
 

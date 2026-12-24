@@ -899,12 +899,18 @@ Cài đặt, cửa sổ lời, Quản lý lời và bảng trên thanh menu có 
 
 ### Phím tắt toàn cục
 
-Hiện hoặc ẩn từng loại lời (hoặc tất cả cùng lúc, khi họp và chia sẻ màn hình), mở cửa sổ lời và Quản lý lời, tìm lời, căn thời gian, điều khiển phát, thích và chuyển sang trình phát đều có thể gán phím tắt. Mặc định không gán phím nào.
+Hiện hoặc ẩn từng loại lời (hoặc tất cả cùng lúc, khi họp và chia sẻ màn hình), mở cửa sổ lời và Quản lý lời, tìm lời, căn thời gian, điều khiển phát, tua 10 giây hoặc theo từng dòng, sao chép dòng hiện tại, thích và chuyển sang trình phát đều có thể gán phím tắt. Mặc định không gán phím nào.
 
 - Cài đặt: Phím tắt › Mở Cài đặt
 - Cài đặt: Phím tắt › Ẩn/hiện mọi lời
 - Cài đặt: Phím tắt › Chuyển sang trình phát
 - Cài đặt: Phím tắt › Mở/đóng bảng trên thanh menu
+- Cài đặt: Phím tắt › Lùi 10 giây
+- Cài đặt: Phím tắt › Tiến 10 giây
+- Cài đặt: Phím tắt › Dòng trước
+- Cài đặt: Phím tắt › Dòng tiếp theo
+- Cài đặt: Phím tắt › Nghe lại dòng này
+- Cài đặt: Phím tắt › Sao chép lời hiện tại
 
 <a id="feature-deep-links"></a>
 
@@ -1037,7 +1043,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 395 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 401 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1476,9 +1482,15 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 395
 - **Đặt lại độ lệch lời**
 - **Bước nhảy**: Mức điều chỉnh mỗi lần nhấn
 - **Phát/Tạm dừng**
-- **Bài tiếp theo**
-- **Bài trước**
 - **Ưa thích/Bỏ ưa thích**
+- **Bài trước**
+- **Bài tiếp theo**
+- **Lùi 10 giây**
+- **Tiến 10 giây**
+- **Dòng trước**
+- **Dòng tiếp theo**
+- **Nghe lại dòng này**
+- **Sao chép lời hiện tại**
 
 ### Cài đặt chung › Thanh menu & Dock
 

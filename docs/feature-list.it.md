@@ -899,12 +899,18 @@ Impostazioni, finestra testo, Gestione testi e pannello della barra dei menu pos
 
 ### Scorciatoie da tastiera globali
 
-Mostrare o nascondere ogni tipo di testo (o tutti insieme, per riunioni e condivisione dello schermo), aprire la finestra testo e Gestione testi, la ricerca, il timing, la riproduzione, Preferito e il passaggio al player possono avere tutti una scorciatoia. Per impostazione predefinita non ne è assegnata nessuna.
+Mostrare o nascondere ogni tipo di testo (o tutti insieme, per riunioni e condivisione dello schermo), aprire la finestra testo e Gestione testi, la ricerca, il timing, la riproduzione, gli spostamenti di 10 secondi o riga per riga, la copia della riga attuale, Preferito e il passaggio al player possono avere tutti una scorciatoia. Per impostazione predefinita non ne è assegnata nessuna.
 
 - Impostazioni: Scorciatoie da tastiera › Apri Impostazioni
 - Impostazioni: Scorciatoie da tastiera › Nascondi/ripristina tutti i testi
 - Impostazioni: Scorciatoie da tastiera › Passa al player
 - Impostazioni: Scorciatoie da tastiera › Apri/chiudi pannello della barra dei menu
+- Impostazioni: Scorciatoie da tastiera › Indietro di 10 secondi
+- Impostazioni: Scorciatoie da tastiera › Avanti di 10 secondi
+- Impostazioni: Scorciatoie da tastiera › Riga precedente
+- Impostazioni: Scorciatoie da tastiera › Riga successiva
+- Impostazioni: Scorciatoie da tastiera › Riascolta riga
+- Impostazioni: Scorciatoie da tastiera › Copia riga attuale
 
 <a id="feature-deep-links"></a>
 
@@ -1037,7 +1043,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 395 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 401 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1476,9 +1482,15 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 395 in tutto. 
 - **Azzera offset testo**
 - **Passo**: Valore per ogni pressione
 - **Riproduci/Pausa**
-- **Brano successivo**
-- **Brano precedente**
 - **Aggiungi/rimuovi dai preferiti**
+- **Brano precedente**
+- **Brano successivo**
+- **Indietro di 10 secondi**
+- **Avanti di 10 secondi**
+- **Riga precedente**
+- **Riga successiva**
+- **Riascolta riga**
+- **Copia riga attuale**
 
 ### Generali › Barra dei menu e Dock
 

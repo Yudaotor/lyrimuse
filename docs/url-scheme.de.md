@@ -101,6 +101,12 @@ Das sind dieselben Aktionen wie die Tastaturkurzbefehle unter Einstellungen › 
 | `next-track` | Nächster Titel | — |
 | `previous-track` | Vorheriger Titel | — |
 | `toggle-favorite` | Favorisiert den aktuellen Titel oder entfernt ihn aus den Favoriten (sofern der Player das unterstützt) | `on` (`1` favorisieren, `0` entfernen) |
+| `seek-backward` | 10 Sekunden zurück | — |
+| `seek-forward` | 10 Sekunden vor | — |
+| `previous-line` | Springt zur vorherigen Liedtextzeile | — |
+| `next-line` | Springt zur nächsten Liedtextzeile | — |
+| `replay-line` | Springt an den Anfang der aktuellen Liedtextzeile | — |
+| `copy-lyric` | Kopiert die aktuelle Liedtextzeile in die Zwischenablage | `translation` (`1` kopiert die Übersetzung mit) |
 
 Zum Beispiel `lyrimuse://action/toggle-overlay?on=0` oder `lyrimuse://action/lyrics-advance?step=0.5`.
 
@@ -108,7 +114,6 @@ Zum Beispiel `lyrimuse://action/toggle-overlay?on=0` oder `lyrimuse://action/lyr
 
 | Link | Was er bewirkt |
 |---|---|
-| `lyrimuse://action/copy-lyric` | Kopiert die aktuelle Liedtextzeile in die Zwischenablage; hänge `?translation=1` an, um die Übersetzung mitzukopieren |
 | `lyrimuse://action/surfaces?overlay=1&notch=0&menubar=1` | Legt in einem Schritt fest, welche Liedtexte angezeigt werden: `overlay` (schwebender Text), `notch`, `menubar`, jeweils `1` zum Einblenden oder `0` zum Ausblenden. Gib nur die an, die du ändern willst |
 | `lyrimuse://action/lyrics-offset?ms=-300` | Setzt den Liedtext-Versatz dieses Titels auf einen exakten Wert in Millisekunden: positiv ist früher, negativ ist später, innerhalb von ±10000 |
 | `lyrimuse://action/play-mode?mode=shuffle` | Legt den Wiedergabemodus fest: `mode` ist `list`, `shuffle`, `repeat-all` oder `repeat-one`. Modi, die der Player nicht beherrscht, fallen auf `list` zurück |

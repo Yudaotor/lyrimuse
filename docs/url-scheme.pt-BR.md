@@ -101,6 +101,12 @@ São as mesmas ações dos atalhos de teclado em Ajustes › Atalhos de teclado.
 | `next-track` | Faixa seguinte | — |
 | `previous-track` | Faixa anterior | — |
 | `toggle-favorite` | Favorita ou desfavorita a música atual (se o player permitir) | `on` (`1` favoritar, `0` remover) |
+| `seek-backward` | Volta 10 segundos | — |
+| `seek-forward` | Avança 10 segundos | — |
+| `previous-line` | Vai para a linha anterior da letra | — |
+| `next-line` | Vai para a próxima linha da letra | — |
+| `replay-line` | Volta ao início da linha atual da letra | — |
+| `copy-lyric` | Copia a linha atual da letra para a área de transferência | `translation` (`1` inclui a tradução) |
 
 Por exemplo, `lyrimuse://action/toggle-overlay?on=0` ou `lyrimuse://action/lyrics-advance?step=0.5`.
 
@@ -108,7 +114,6 @@ Por exemplo, `lyrimuse://action/toggle-overlay?on=0` ou `lyrimuse://action/lyric
 
 | Link | O que faz |
 |---|---|
-| `lyrimuse://action/copy-lyric` | Copia a linha atual da letra para a área de transferência; adicione `?translation=1` para incluir a tradução |
 | `lyrimuse://action/surfaces?overlay=1&notch=0&menubar=1` | Define de uma vez quais letras são exibidas: `overlay` (letra flutuante), `notch`, `menubar`, cada um com `1` para mostrar ou `0` para ocultar. Inclua só os que quiser mudar |
 | `lyrimuse://action/lyrics-offset?ms=-300` | Define o deslocamento da letra desta música com um valor exato em milissegundos: positivo adianta, negativo atrasa, dentro de ±10000 |
 | `lyrimuse://action/play-mode?mode=shuffle` | Define o modo de reprodução: `mode` é `list`, `shuffle`, `repeat-all` ou `repeat-one`. Modos que o player não oferece voltam para `list` |

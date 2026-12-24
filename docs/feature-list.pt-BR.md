@@ -899,12 +899,18 @@ Os Ajustes, a janela da letra, o Gerenciador de letras e o painel da barra de me
 
 ### Atalhos de teclado globais
 
-Mostrar ou ocultar cada tipo de letra (ou todos de uma vez, para reuniões e compartilhamento de tela), abrir a janela da letra e o Gerenciador de letras, buscar, ajustar o tempo, reprodução, favoritar e alternar para o player podem ter atalhos. Nenhum vem definido por padrão.
+Mostrar ou ocultar cada tipo de letra (ou todos de uma vez, para reuniões e compartilhamento de tela), abrir a janela da letra e o Gerenciador de letras, buscar, ajustar o tempo, reprodução, pular 10 segundos ou linha por linha, copiar a linha atual, favoritar e alternar para o player podem ter atalhos. Nenhum vem definido por padrão.
 
 - Ajustes: Atalhos de teclado › Abrir ajustes
 - Ajustes: Atalhos de teclado › Ocultar/restaurar todas as letras
 - Ajustes: Atalhos de teclado › Ir para o player
 - Ajustes: Atalhos de teclado › Abrir/fechar painel da barra de menus
+- Ajustes: Atalhos de teclado › Voltar 10 segundos
+- Ajustes: Atalhos de teclado › Avançar 10 segundos
+- Ajustes: Atalhos de teclado › Linha anterior
+- Ajustes: Atalhos de teclado › Próxima linha
+- Ajustes: Atalhos de teclado › Repetir linha
+- Ajustes: Atalhos de teclado › Copiar linha atual
 
 <a id="feature-deep-links"></a>
 
@@ -1037,7 +1043,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 395 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 401 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1476,9 +1482,15 @@ Todos os ajustes da janela Ajustes, por local: 395 no total. Digite um nome no c
 - **Zerar deslocamento**
 - **Incremento**: Quanto muda a cada vez que você pressiona o atalho
 - **Reproduzir/Pausar**
-- **Faixa seguinte**
-- **Faixa anterior**
 - **Adicionar/remover dos favoritos**
+- **Faixa anterior**
+- **Faixa seguinte**
+- **Voltar 10 segundos**
+- **Avançar 10 segundos**
+- **Linha anterior**
+- **Próxima linha**
+- **Repetir linha**
+- **Copiar linha atual**
 
 ### Geral › Barra de menus e Dock
 

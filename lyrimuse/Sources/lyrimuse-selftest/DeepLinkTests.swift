@@ -86,8 +86,18 @@ func runDeepLinkTests() {
                     "动作: 非微调类带 step 当没带")
         // 对播放器发控制的动作带 expect(14 章决策 312):只有 controlsPlayer 的几个和 play-mode 收,别的带了当没带;对上才发。
         expectEqual(LyrimuseAction.allCases.filter(\.controlsPlayer),
-                    [.playPauseHotkey, .nextTrackHotkey, .previousTrackHotkey, .toggleFavoriteHotkey],
-                    "动作 expect: 发控制的是播放 / 暂停、下一首、上一首、喜欢")
+                    [.playPauseHotkey, .nextTrackHotkey, .previousTrackHotkey, .toggleFavoriteHotkey, .seekBackwardHotkey,
+                     .seekForwardHotkey, .replayLineHotkey, .previousLineHotkey, .nextLineHotkey],
+                    "动作 expect: 发控制的是播放 / 暂停、下一首、上一首、喜欢、快退快进、按句跳")
+        expectEqual([link("lyrimuse://action/seek-backward"), link("lyrimuse://action/seek-forward?expect=vlc"),
+                     link("lyrimuse://action/replay-line"), link("lyrimuse://action/previous-line?expect=spotify"),
+                     link("lyrimuse://action/next-line?on=1&step=2")],
+                    [.action(.seekBackwardHotkey, on: nil, stepSeconds: nil),
+                     .action(.seekForwardHotkey, on: nil, stepSeconds: nil, expect: "vlc"),
+                     .action(.replayLineHotkey, on: nil, stepSeconds: nil),
+                     .action(.previousLineHotkey, on: nil, stepSeconds: nil, expect: "spotify"),
+                     .action(.nextLineHotkey, on: nil, stepSeconds: nil)],
+                    "动作: 快退快进、按句跳,收 expect,不收 on / step")
         expectEqual([link("lyrimuse://action/next-track?expect=vlc"), link("lyrimuse://action/play-pause?expect="),
                      link("lyrimuse://action/toggle-favorite?on=1&expect=apple_music"),
                      link("lyrimuse://action/open-player?expect=vlc"), link("lyrimuse://action/toggle-overlay?on=0&expect=vlc")],
@@ -156,12 +166,32 @@ func runDeepLinkTests() {
         expectEqual(sourceBytes(runner, contain: "AppSettings.steppedOverlayFontSize(from: settings.fontSize, direction: larger ? 1 : -1)")
                     && sourceBytes(gearMenu, contain: "AppSettings.steppedOverlayFontSize(from: settings.fontSize, direction: direction)"),
                     true, "动作: 字号快捷键跟 ⚙ 菜单「字号」同一个步长和范围")
+        // 跳进度的五个动作只走一个入口:先查自动化权限,再经 LocalPlaybackSource 的 acceptsSeek 那道闸;灵动岛的按钮走同一条。
+        let seekEntry = sourceBody("private static func performSeek(_ seek: @escaping @MainActor () -> LyricLineSeek.Outcome) {", in: runner)
+        expectEqual(sourceHas(seekEntry, "guard await MusicAutomationPermission.checkForCurrentPlayerSafely(askIfNeeded: true) else {\n NSSound.beep()\n return\n }")
+                    && runner.components(separatedBy: "PlaybackCoordinator.shared.seek").count - 1 == 2
+                    && !runner.contains("PlaybackCoordinator.shared.seek(toMs"), true,
+                    "动作: 快退快进、按句跳先查自动化权限,不自己发跳转")
+        let playbackSource = (try? String(contentsOf: root.appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift"), encoding: .utf8)) ?? ""
+        for signature in ["public func seekStep(forward: Bool, now: Date = Date()) -> LyricLineSeek.Outcome {",
+                          "public func seekLyricLine(_ command: LyricLineSeek.Command, surface: LineBreakSurface?, revealsNextEarly: Bool,\n                              now: Date = Date()) -> LyricLineSeek.Outcome {"] {
+            let body = sourceBody(signature, in: playbackSource)
+            expectEqual(sourceHas(body, "guard let origin = hotkeySeekOrigin(now: now) else { return .notPlaying }\n guard acceptsSeek else { return isCurrentTrackAdBreak ? .adBreak : .unsupported }")
+                        && body.contains("return seek(toMs:") , true, "动作: 跳进度前先核在不在放、播放器收不收跳转,发出走 seek(toMs:)")
+        }
+        let notchActions = (try? String(contentsOf: root.appendingPathComponent("lyrimuse/UI/NotchLyricsView+Expanded.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceBytes(notchActions, contain: "LyrimuseActionRunner.perform(action == .seekForward ? .seekForwardHotkey : .seekBackwardHotkey)")
+                    && sourceBytes(notchActions, contain: "LyrimuseActionRunner.perform(.copyLyricHotkey)"), true,
+                    "动作: 灵动岛的快退快进、拷贝当前歌词跟快捷键同一份逻辑")
     }
 
     // ---- action/ 下不对应快捷键的几个,x-callback 回传 ----
     do {
-        expectEqual(link("lyrimuse://action/copy-lyric"), .copyLyric(includeTranslation: false), "拷贝歌词: 默认只拷原文")
-        expectEqual(link("lyrimuse://action/copy-lyric?translation=1"), .copyLyric(includeTranslation: true), "拷贝歌词: 连译文")
+        expectEqual(link("lyrimuse://action/copy-lyric"), .action(.copyLyricHotkey, on: nil, stepSeconds: nil),
+                    "拷贝歌词: 默认只拷原文,跟快捷键同一个动作")
+        expectEqual(link("lyrimuse://action/copy-lyric?translation=0"), .action(.copyLyricHotkey, on: nil, stepSeconds: nil),
+                    "拷贝歌词: translation=0 同不带")
+        expectEqual(link("lyrimuse://action/copy-lyric?translation=1"), .copyLyricWithTranslation, "拷贝歌词: 连译文")
         expectEqual(link("lyrimuse://action/open-player"), .action(.openPlayerHotkey, on: nil, stepSeconds: nil),
                     "回到播放器: 链接写法不变,并进了快捷键动作")
         expectEqual(link("lyrimuse://action/surfaces?overlay=0&menubar=1"), .setSurfaces(overlay: false, notch: nil, menuBar: true),
@@ -2214,7 +2244,8 @@ func runDeepLinkTests() {
             .lyricsWindow, .lyricsWindowSearch, .lyricsSearch, .lyricsShare, .whatsNew,
             .menuBarPanel(quick: nil), .menuBarPanel(quick: "overlay"), .menuBarMenu, .onboarding, .lastfmAuthCallback, .confetti,
             .action(.toggleOverlay, on: true, stepSeconds: nil), .action(.lyricsAdvanceHotkey, on: nil, stepSeconds: 0.5),
-            .copyLyric(includeTranslation: true), .copyLyric(includeTranslation: false),
+            .copyLyricWithTranslation, .action(.copyLyricHotkey, on: nil, stepSeconds: nil),
+            .action(.previousLineHotkey, on: nil, stepSeconds: nil, expect: "vlc"),
             .setSurfaces(overlay: true, notch: false, menuBar: nil), .setLyricsOffset(ms: -300),
             .nowPlayingCallback(success: URL(string: "shortcuts://x-callback-url/ic-success")),
             .debug(.state), .debug(.screenGeometry), .debug(.telemetryPreview()), .debug(.telemetryPreview(today: true)), .debug(.telemetryFirstDay(rehearsal: nil)),

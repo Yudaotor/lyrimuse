@@ -101,6 +101,12 @@ Bunlar Ayarlar › Klavye Kestirmeleri’ndeki klavye kestirmeleriyle aynı eyle
 | `next-track` | Sonraki parça | — |
 | `previous-track` | Önceki parça | — |
 | `toggle-favorite` | Çalan parçayı favorilere ekler veya favorilerden çıkarır (çalar destekliyorsa) | `on` (`1` ekler, `0` çıkarır) |
+| `seek-backward` | 10 saniye geri gider | — |
+| `seek-forward` | 10 saniye ileri gider | — |
+| `previous-line` | Önceki şarkı sözü satırına geçer | — |
+| `next-line` | Sonraki şarkı sözü satırına geçer | — |
+| `replay-line` | Geçerli şarkı sözü satırının başına döner | — |
+| `copy-lyric` | Geçerli şarkı sözü satırını panoya kopyalar | `translation` (`1` çeviriyi de ekler) |
 
 Örneğin `lyrimuse://action/toggle-overlay?on=0` veya `lyrimuse://action/lyrics-advance?step=0.5`.
 
@@ -108,7 +114,6 @@ Bunlar Ayarlar › Klavye Kestirmeleri’ndeki klavye kestirmeleriyle aynı eyle
 
 | Bağlantı | Ne yapar |
 |---|---|
-| `lyrimuse://action/copy-lyric` | Geçerli şarkı sözü satırını panoya kopyalar; çeviriyi de eklemek için `?translation=1` ekleyin |
 | `lyrimuse://action/surfaces?overlay=1&notch=0&menubar=1` | Hangi şarkı sözlerinin gösterileceğini tek seferde ayarlar: `overlay` (yüzen sözler), `notch`, `menubar`; her biri göstermek için `1`, gizlemek için `0`. Yalnızca değiştirmek istediklerinizi yazın |
 | `lyrimuse://action/lyrics-offset?ms=-300` | Bu parçanın şarkı sözü kaydırmasını milisaniye cinsinden tam bir değere ayarlar: pozitif değer öne, negatif değer geriye alır; aralık ±10000 |
 | `lyrimuse://action/play-mode?mode=shuffle` | Çalma modunu ayarlar: `mode` değeri `list`, `shuffle`, `repeat-all` veya `repeat-one` olur. Çaların desteklemediği modlarda `list` kullanılır |

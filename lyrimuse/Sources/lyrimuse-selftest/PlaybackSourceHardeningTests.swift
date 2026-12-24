@@ -474,7 +474,7 @@ private func wiringContracts() {
                 "在出声却没报: 有开关的播放器持续满时长发提示信号")
     expectEqual(sourceBody("private func finishPoll() {", in: source).contains("if pollFlight.finish() { poll() }"), true,
                 "单飞接线: 收尾时期间有人要过就补跑")
-    let seek = sourceBody("public func seek(toMs targetMs: Int) {", in: source)
+    let seek = sourceBody("public func seek(toMs targetMs: Int) -> Bool {", in: source)
     expectEqual(seek.contains("pollFlight.invalidateInFlight()"), true, "单飞接线: 拖动作废在飞那一轮、回来后补跑")
     expectEqual(seek.contains("env.browserProbeSeeked(now)"), true, "拖动作废读数: 拖动时通知浏览器探针")
     expectEqual(sourceBody("private func reloadCurrentLyrics() {", in: source).contains("searchIncomplete: found?.searchIncomplete ?? false"),
@@ -820,7 +820,7 @@ private func wiringContracts() {
     let gone = sourceBody("public static func webHostSessionGone(now: Date = Date()) -> Bool {", in: client)
     expectEqual(gone.contains("if webGap { return true }") && gone.contains("return webHostDropUnseen(onScreenBundleID: onScreen, onScreenSeenAt: onScreenReadAt,"), true,
                 "网页撤会话未读到: 起子进程前的复核同时看换歌空档保持和事件流")
-    let runMC = sourceBody("private static func runMediaControl(_ command: String, arguments: [String] = []) {",
+    let runMC = sourceBody("private static func runMediaControl(_ command: String, arguments: [String] = [],\n                                        unless superseded: (@Sendable () -> Bool)? = nil) {",
                            in: code("LyrimuseCore/Local/MusicPlaybackController.swift"))
     expectEqual(sourceHas(runMC, "if MediaControlClient.webHostSessionGone() {\n _ = withhold(command, reason: \"web player dropped its session\")\n return\n }")
                 && before("MediaControlClient.webHostSessionGone()", "ProcessRunner.run(binaryPath", in: runMC), true,

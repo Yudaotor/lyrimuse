@@ -101,6 +101,12 @@ Ví dụ: `lyrimuse://settings/appearance/overlay` hoặc `lyrimuse://settings/s
 | `next-track` | Bài tiếp theo | — |
 | `previous-track` | Bài trước | — |
 | `toggle-favorite` | Thêm hoặc bỏ bài hiện tại khỏi mục ưa thích (nếu trình phát hỗ trợ) | `on` (`1` ưa thích, `0` bỏ) |
+| `seek-backward` | Lùi 10 giây | — |
+| `seek-forward` | Tiến 10 giây | — |
+| `previous-line` | Chuyển đến dòng lời trước | — |
+| `next-line` | Chuyển đến dòng lời tiếp theo | — |
+| `replay-line` | Quay lại đầu dòng lời hiện tại | — |
+| `copy-lyric` | Sao chép dòng lời hiện tại vào bảng nhớ tạm | `translation` (`1` kèm bản dịch) |
 
 Ví dụ: `lyrimuse://action/toggle-overlay?on=0` hoặc `lyrimuse://action/lyrics-advance?step=0.5`.
 
@@ -108,7 +114,6 @@ Ví dụ: `lyrimuse://action/toggle-overlay?on=0` hoặc `lyrimuse://action/lyri
 
 | Liên kết | Chức năng |
 |---|---|
-| `lyrimuse://action/copy-lyric` | Sao chép dòng lời hiện tại vào bảng nhớ tạm; thêm `?translation=1` để kèm bản dịch |
 | `lyrimuse://action/surfaces?overlay=1&notch=0&menubar=1` | Đặt cùng lúc những lời nào được hiện: `overlay` (lời nổi), `notch`, `menubar`, mỗi tham số là `1` để hiện hoặc `0` để ẩn. Chỉ cần ghi những tham số bạn muốn đổi |
 | `lyrimuse://action/lyrics-offset?ms=-300` | Đặt độ lệch lời của bài này đúng bằng một giá trị tính bằng mili giây: số dương là sớm hơn, số âm là muộn hơn, trong khoảng ±10000 |
 | `lyrimuse://action/play-mode?mode=shuffle` | Đặt chế độ phát: `mode` là `list`, `shuffle`, `repeat-all` hoặc `repeat-one`. Chế độ nào trình phát không hỗ trợ sẽ quay về `list` |

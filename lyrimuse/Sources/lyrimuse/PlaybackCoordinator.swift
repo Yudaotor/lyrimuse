@@ -348,6 +348,16 @@ final class PlaybackCoordinator: ObservableObject {
         LocalPlaybackSource.shared.seek(toMs: targetMs)
     }
 
+    /// 快捷键的快退 / 快进、按句跳,见 LocalPlaybackSource 同名方法。
+    func seekStep(forward: Bool) -> LyricLineSeek.Outcome {
+        LocalPlaybackSource.shared.seekStep(forward: forward)
+    }
+
+    func seekLyricLine(_ command: LyricLineSeek.Command, surface: LineBreakSurface?,
+                       revealsNextEarly: Bool) -> LyricLineSeek.Outcome {
+        LocalPlaybackSource.shared.seekLyricLine(command, surface: surface, revealsNextEarly: revealsNextEarly)
+    }
+
     /// 这一刻在播的播放器能不能拖进度(见 `LocalPlaybackSource.acceptsSeek`)。各处进度条、点歌词跳转都看它。
     var acceptsSeek: Bool { LocalPlaybackSource.shared.acceptsSeek }
 

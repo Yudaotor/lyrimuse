@@ -169,7 +169,89 @@ enum LyrimuseActionRunner {
         // 同左键点状态栏图标。打开的面板当 key,空格、方向键直接管用(`PanelPlaybackKeys`,06 章决策 91)。
         case .toggleMenuBarPanelHotkey:
             MenuBarStatusItem.shared.togglePanelFromDeepLink()
+        case .copyLyricHotkey:
+            copyCurrentLyric(includeTranslation: false)
+        case .seekBackwardHotkey, .seekForwardHotkey:
+            performSeek { PlaybackCoordinator.shared.seekStep(forward: action == .seekForwardHotkey) }
+        case .replayLineHotkey:
+            seekLine(.replay)
+        case .previousLineHotkey:
+            seekLine(.previous)
+        case .nextLineHotkey:
+            seekLine(.next)
         }
+    }
+
+    private static func seekLine(_ command: LyricLineSeek.Command) {
+        performSeek {
+            let shown = displayedLines()
+            return PlaybackCoordinator.shared.seekLyricLine(command, surface: shown.surface,
+                                                            revealsNextEarly: shown.revealsNextEarly)
+        }
+    }
+
+    /// 按句跳照哪个面上的句子算:开着的第一个歌词面(各面按自己的宽度拆长句、并短句,同一刻未必是同一句),都没开就按整行
+    /// (歌词窗口那份)。`revealsNextEarly`:单行显示的面唱完就提前亮出下一句,判据同 `LyricSecondaryLine.displayedLine`。
+    private static func displayedLines() -> (surface: LineBreakSurface?, revealsNextEarly: Bool) {
+        let settings = AppSettings.shared
+        func single(_ setting: LyricSecondaryLine, _ fallback: LyricSecondaryFallback) -> Bool {
+            !PlaybackCoordinator.shared.shownSecondaryLine(setting, fallback: fallback).showsSecondaryRow
+        }
+        if settings.classicOverlayEnabled { return (.overlay, false) }
+        if settings.notchOverlayEnabled, settings.notchShowLyrics {
+            return (.notch, single(settings.notchSecondaryLine, settings.notchSecondaryFallback))
+        }
+        if settings.showLyricsInMenuBar {
+            return (.menuBar, single(settings.menuBarLayoutSecondaryLine, settings.menuBarSecondaryFallback))
+        }
+        if settings.showLyricsInTouchBar {
+            return (.touchBar, single(settings.touchBarSecondaryLine, settings.touchBarSecondaryFallback))
+        }
+        return (nil, false)
+    }
+
+    /// 跳进度的几个动作:先校验自动化权限(同播放控制),跳不了时说明原因;播放器或广告挡下的另外响一声,同切歌被挡下。
+    private static func performSeek(_ seek: @escaping @MainActor () -> LyricLineSeek.Outcome) {
+        Task {
+            guard await MusicAutomationPermission.checkForCurrentPlayerSafely(askIfNeeded: true) else {
+                NSSound.beep()
+                return
+            }
+            switch seek() {
+            // 没发出去的提示由播放控制那一侧统一给(`MusicPlaybackController.onControlWithheld`)。
+            case .sent, .withheld: break
+            case .notPlaying: GlobalHotkeys.flashHint(icon: "play.slash", text: L10n.t("未在播放"))
+            case .adBreak:
+                NSSound.beep()
+                GlobalHotkeys.flashHint(icon: "megaphone", text: L10n.t("广告中"))
+            case .unsupported:
+                NSSound.beep()
+                GlobalHotkeys.flashHint(icon: "nosign", text: L10n.t("当前播放器不支持调整进度"))
+            case .noLyrics: GlobalHotkeys.flashHint(icon: "text.badge.xmark", text: L10n.t("当前无歌词"))
+            case .beforeFirstLine: GlobalHotkeys.flashHint(icon: "text.badge.xmark", text: L10n.t("还没唱到歌词"))
+            case .atLastLine: GlobalHotkeys.flashHint(icon: "arrow.down.to.line", text: L10n.t("已是最后一句"))
+            }
+        }
+    }
+
+    /// 当前这句(纯文本,可连译文)放进剪贴板;没在放、或者这一刻不在任何一句上时说一声,不清空剪贴板。
+    static func copyCurrentLyric(includeTranslation: Bool) {
+        let line = PlaybackCoordinator.shared.currentLine
+        let text = (line?.plainText ?? line?.mainText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else {
+            // 这首有歌词、只是还没唱到(前奏、间奏)时别说「无歌词」,听着像没匹配到。
+            let hint = PlaybackCoordinator.shared.hasLyricsContent ? L10n.t("还没唱到歌词") : L10n.t("当前无歌词")
+            GlobalHotkeys.flashHint(icon: "text.badge.xmark", text: hint)
+            return
+        }
+        var copied = text
+        if includeTranslation, let translation = line?.translation?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !translation.isEmpty {
+            copied += "\n" + translation
+        }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(PlaybackCoordinator.shared.currentLyricsCredit?.appended(to: copied) ?? copied, forType: .string)
+        GlobalHotkeys.flashHint(icon: "doc.on.doc", text: L10n.t("已拷贝当前歌词"))
     }
 
     /// 「隐藏/恢复全部歌词」收起前开着哪几个面。存在偏好里,重启之后也恢复得回来;键不带 `np:`,不随配置导出。
