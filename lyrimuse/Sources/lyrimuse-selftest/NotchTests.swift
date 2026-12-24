@@ -4486,7 +4486,7 @@ func runNotchTests() {
                     && sourceHas(layerList, "let gapHeight = placement.gapHeight(fontSize: fontSize)")
                     && sourceHas(layerList, "return aligned(gapY, placement.gapHeight(fontSize: s.style.fontSize), placement.activeAnchor)")
                     && sourceHas(layerList, "y: gapY + (placement.gapHeight(fontSize: s.style.fontSize) - dot) / 2")
-                    && sourceHas(layerList, "if !rowY.isEmpty, s.gapMarkers[-1] != nil || placement.anchorsIntroWithoutMarker {\n return aligned(rowY[0], rows[0].size.height, placement.introAnchor)"),
+                    && sourceHas(layerList, "if !rowY.isEmpty, s.gapMarkers[-1] != nil || placement.anchorsIntroWithoutMarker {\n return aligned(rowY[0], rowHeights[0], placement.introAnchor)"),
                     true, "多行歌词: 「•••」那一排的高度、开场锚位由灵动岛的摆法给,排版、滚动、点的位置读同一份")
         expectEqual(sourceHas(layerList, "static let window = LyricsLayerListPlacement(activeAnchor: 0.37, topClear: 0.075, topOpaque: 0.2,\n bottomOpaque: 0.9, bottomClear: 1)")
                     && sourceHas(layerList, "var introAnchor: CGFloat = 0.52")

@@ -23,11 +23,12 @@ public struct LyricsLayerRestLedger: Sendable {
 
     /// 这一拍要重套定格的行和要套成的样子,按行号升序。行数跟上一次不同(换了一张表)时全部算没画过;
     /// `active` 里的行此刻按时间轴走,不定格,记成没画过。
-    public mutating func repaints(rows: Int, active: Set<Int>,
+    /// `built` 是此刻建着图层的行(`LyricsLayerRowWindow`),nil = 全部;没建的行不看。
+    public mutating func repaints(rows: Int, built: [Int]? = nil, active: Set<Int>,
                                   pose: (Int) -> LyricsLayerRestPose) -> [(row: Int, pose: LyricsLayerRestPose)] {
         if shown.count != rows { shown = Array(repeating: nil, count: rows) }
         var out: [(row: Int, pose: LyricsLayerRestPose)] = []
-        for i in 0..<rows where !active.contains(i) {
+        for i in built ?? Array(0..<rows) where !active.contains(i) && shown.indices.contains(i) {
             let p = pose(i)
             guard shown[i] != p else { continue }
             shown[i] = p
@@ -35,5 +36,10 @@ public struct LyricsLayerRestLedger: Sendable {
         }
         for i in active where shown.indices.contains(i) { shown[i] = nil }
         return out
+    }
+
+    /// 这一行的图层拆掉了:记成没画过,再建出来时必套。
+    public mutating func forget(_ row: Int) {
+        if shown.indices.contains(row) { shown[row] = nil }
     }
 }

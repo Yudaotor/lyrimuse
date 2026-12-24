@@ -77,6 +77,9 @@ func runSyncEngineTests() {
         let lrc = "[00:01.00]aa\n[00:04.00]\n[00:13.00]bb\n[00:15.00]cc\n"
         expectEqual(LRCParser.parseEndMarks(lrc), [4000], "空戳行: 解析出时间")
         expectEqual(LRCParser.parse(lrc).map(\.text), ["aa", "bb", "cc"], "空戳行: 不算一句歌词")
+        let both = LRCParser.parseWithEndMarks(lrc)
+        expectEqual(both.lines, LRCParser.parse(lrc), "空戳行: 一次扫出来的句子跟单取的一样")
+        expectEqual(both.endMarks, LRCParser.parseEndMarks(lrc), "空戳行: 一次扫出来的时间跟单取的一样")
         let engine = LyricsSyncEngine()
         engine.load(lyrics: lrc, lyricsTr: "", lyricsRoma: "", lyricsYRC: "")
         // 起点差只有 12s(不到行级的 15s 门槛),但知道第一句 4s 就唱完了:静默 9s ≥ 6s,按逐字的规则标。
@@ -1759,6 +1762,13 @@ func runSyncEngineTests() {
                               lyricsRoma: "", lyricsYRC: "")
         expectEqual(engineSameStart3.allLines(idPrefix: "t").first?.line.translation, "甲 乙 丙",
                     "内容匹配: 同一时刻三行并成一行,三条译文都在")
+        // 纯 ASCII 走按字节的快路径:补一个不进键的非 ASCII 标点就走通用路径,两条得一样。
+        let ascii = (0..<128).map { String(UnicodeScalar(UInt8($0))) }.joined()
+        for text in [ascii, "U're (My) Star-Light, 1999!", "  ", ""] {
+            expectEqual(LyricsSyncEngine.contentMatchKey(text), LyricsSyncEngine.contentMatchKey(text + "…"),
+                        "对键: 纯 ASCII 的快路径跟通用路径同一个键")
+        }
+        expectEqual(LyricsSyncEngine.contentMatchKey("U're (My) Star, 19!"), "uremystar19", "对键: 只留字母数字、转小写")
         expectEqual(LyricsSyncEngine.pairedSecondary(
             lines: [LyricLine(timeMs: 10, text: "a"), LyricLine(timeMs: 10, text: "b"), LyricLine(timeMs: 20, text: "c")],
             secondary: [LyricLine(timeMs: 10, text: "一"), LyricLine(timeMs: 20, text: "三"), LyricLine(timeMs: 20, text: "三")]),

@@ -831,6 +831,72 @@ func runLyricsWindowTests() {
                     "定格: 没唱过的行不看上浮高度")
         expectEqual(fresh.repaints(rows: 5, active: [], pose: { _ in LyricsLayerRestPose(raised: true, lift: 9) }).count, 5,
                     "定格: 从没唱过变成唱过,每行都重套")
+        var partial = LyricsLayerRestLedger()
+        func fill(_ built: [Int], active: Set<Int> = []) -> [Int] {
+            partial.repaints(rows: 1000, built: built, active: active) { _ in LyricsLayerRestPose(raised: true, lift: 3) }.map(\.row)
+        }
+        expectEqual(fill([4, 5, 6], active: [5]), [4, 6], "定格: 长内容只套建着图层的行")
+        expectEqual(fill([4, 6, 7]), [7], "定格: 补建一行只套那一行")
+        partial.forget(4)
+        partial.forget(5000)
+        expectEqual(fill([4, 6, 7]), [4], "定格: 图层拆掉再建出来的行必套一次")
+    }
+
+    // MARK: - 长内容只建视口附近的行(LyricsLayerRowWindow)
+    do {
+        let normal = LyricsLayerRowWindow(rows: LyricsLayerRowWindow.minimumPartialRows - 1)
+        expectEqual(normal.isPartial, false, "长内容: 普通歌曲不分段")
+        expectEqual(normal.built.count, LyricsLayerRowWindow.minimumPartialRows - 1, "长内容: 普通歌曲整首都建")
+        var untouched = normal
+        expectEqual(untouched.update(areas: [.init(tops: (0..<299).map { CGFloat($0 * 50) }, scroll: 0)], heights: Array(repeating: 40, count: 299),
+                                     viewport: 400, pinned: [], trims: true).isEmpty, true, "长内容: 普通歌曲滚动时不建不拆")
+
+        // 6000 行,每行高 40、间距 10;视口 400(八行)。
+        let n = 6000, viewport: CGFloat = 400
+        let tops = (0..<n).map { CGFloat(100 + $0 * 50) }, heights = [CGFloat](repeating: 40, count: n)
+        var w = LyricsLayerRowWindow(rows: n)
+        expectEqual(w.isPartial && w.built.isEmpty, true, "长内容: 几千行的一张表装上时一行都不建")
+        func move(_ scroll: CGFloat, also: CGFloat? = nil, pinned: Set<Int> = [], trims: Bool = true) -> LyricsLayerRowWindow.Change {
+            w.update(areas: ([scroll] + (also.map { [$0] } ?? [])).map { .init(tops: tops, scroll: $0) }, heights: heights,
+                     viewport: viewport, pinned: pinned, trims: trims)
+        }
+        func covers(_ scroll: CGFloat, margin: CGFloat) -> Bool {
+            let built = Set(w.built)
+            return (0..<n).allSatisfy { i in
+                tops[i] + heights[i] <= scroll - margin * viewport || tops[i] >= scroll + (1 + margin) * viewport || built.contains(i)
+            }
+        }
+        let first = move(100_000)
+        expectEqual(first.build == w.built && first.drop.isEmpty, true, "长内容: 第一次只有补建")
+        expectEqual(w.built.count < 40, true, "长内容: 6000 行只建三屏左右,不会一次建满(建了 \(w.built.count))")
+        expectEqual(covers(100_000, margin: 1), true, "长内容: 视口上下各一屏都建好,换句的位移动画要用")
+        expectEqual(move(100_000).isEmpty, true, "长内容: 没滚动就不再建拆")
+        expectEqual(move(100_300).drop, [], "长内容: 滚一点只补不拆")
+        let before = w.built
+        expectEqual(move(250_000, trims: false).drop, [], "长内容: 位移动画没走完之前不拆")
+        expectEqual(covers(250_000, margin: 1) && Set(before).isSubset(of: w.built), true, "长内容: 跳到远处时新旧两处都在")
+        expectEqual(Set(move(250_000).drop), Set(before), "长内容: 动画走完,旧的那一处全拆")
+        _ = move(20_000, also: 250_000, pinned: [5990])
+        expectEqual(covers(20_000, margin: 1) && covers(250_000, margin: 1) && w.built.contains(5990), true,
+                    "长内容: 换句那一笔新旧位置和正在唱的行都建着")
+        _ = move(20_000, pinned: [5990])
+        expectEqual(w.built.contains(5990), true, "长内容: 滚开多远,正在唱的那一行都不拆")
+        _ = move(20_000, pinned: [-1, n + 3])
+        expectEqual(w.built.allSatisfy { (0..<n).contains($0) } && w.built == w.built.sorted(), true, "长内容: 行号不越界、保持升序")
+        var most = 0
+        for step in stride(from: CGFloat(0), through: 300_000, by: 700) {
+            _ = move(step)
+            most = max(most, w.built.count)
+            if !covers(step, margin: 0) { expectEqual(true, false, "长内容: 滚到 \(step) 留白"); break }
+        }
+        expectEqual(most < 60, true, "长内容: 从头滚到尾,同时建着的行数不涨(最多 \(most))")
+        _ = move(-500)
+        expectEqual(w.built.first, 0, "长内容: 滚过头(回弹)照样建着第一行")
+        expectEqual(w.update(areas: [.init(tops: [1, 2], scroll: 0)], heights: [1, 2], viewport: viewport, pinned: [], trims: true).isEmpty, true,
+                    "长内容: 行高对不上这张表时不动")
+        expectEqual([99, 100, 139, 140, 150, 299_990].map { LyricsLayerRowWindow.row(at: $0, tops: tops, heights: heights) }, [nil, 0, 0, nil, 1, nil],
+                    "长内容: 按位置找行,落在行间空当里是 nil")
+        expectEqual(LyricsLayerRowWindow.row(at: 5, tops: [], heights: []), nil, "长内容: 空表找不到行")
     }
 
     // MARK: - 图层版歌词列表的几条硬约束(源码契约)
@@ -880,11 +946,25 @@ func runLyricsWindowTests() {
                     "图层列表(契约): 景深模糊用 Core Animation 自己的 gaussianBlur —— 换成 CIGaussianBlur,渲染服务每帧要多花一倍多,窗口掉到二十几帧")
         expectEqual(sourceBytes(list, contain: "DispatchQueue.concurrentPerform(iterations: lines.count)"), true,
                     "图层列表(契约): 建表的排版、画字在后台按行并行算 —— 放回主线程,换歌那一下要卡两三百毫秒")
+        let install = sourceBody("private func install(", in: list), fill = sourceBody("private func fillRows(", in: list)
+        expectEqual(sourceHas(sourceBody("private func startBuild(", in: list), "silhouettes: partial ? nil : pass)")
+                        && sourceHas(install, "rows = plans.map { rowWindow.isPartial ? nil : LyricsLayerRow($0, scale: key.style.scale) }")
+                        && sourceHas(fill, "for (i, plan) in zip(change.build, drawPlans(change.build, source: source)) {")
+                        && list.components(separatedBy: "LyricsLayerRow($0, scale: key.style.scale)").count == 3, true,
+                    "图层列表(契约): 几千行的转录不一次画满、建满 —— 后台只量高度,图层滚到附近才建(07 章决策 246)")
+        expectEqual(sourceHas(sourceBody("@objc private func boundsChanged(", in: list),
+                              "if let rowSpec {\n fillRows(rowSpec, areas: [.init(tops: rowY, scroll: scrollY)]"), true,
+                    "图层列表(契约): 滚动时在同一拍里补建,不留白;换歌途中照旧表自己的那份状态补")
+        expectEqual(sourceHas(sourceBody("static func paragraph(", in: text), "guard draws else { return Paragraph(height: height, image: nil, frame: .zero) }")
+                        && sourceHas(row, "guard let silhouettes else { return ([], height) }"), true,
+                    "图层列表(契约): 只量高度走的是画字那同一条排版,量出来的高跟画出来的一样")
         expectEqual(sourceBytes(list, contain: "guard rowsCurrent else { return }"), true,
                     "图层列表(契约): 新歌词那张还在后台画时,不拿新下标去动旧的那张")
         let karaoke = sourceBody("private func updateKaraoke(", in: list)
-        expectEqual(sourceHas(karaoke, "let repaints = restLedger.repaints(rows: rows.count, active: active) {")
-                        && sourceHas(karaoke, "for (i, pose) in repaints { rows[i].showRest(pose) }")
+        let rest = sourceBody("private func showRest(", in: list)
+        expectEqual(sourceHas(karaoke, "lastRestRepaints = showRest(s, built: rowWindow.built, active: active)")
+                        && sourceHas(rest, "let repaints = restLedger.repaints(rows: rows.count, built: built, active: active) {")
+                        && sourceHas(rest, "for (i, pose) in repaints { rows[i]?.showRest(pose) }")
                         && list.components(separatedBy: ".showRest(").count == 2
                         && !sourceBytes(karaoke, contain: "force || sungState")
                         && sourceHas(sourceBody("private func install(", in: list), "restLedger = LyricsLayerRestLedger()"), true,

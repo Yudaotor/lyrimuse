@@ -149,6 +149,12 @@ public enum LRCParser {
         scan(text).compactMap { $0.text.isEmpty ? $0.timeMs : nil }
     }
 
+    /// `parse` 和 `parseEndMarks` 两份一起要时用它:整份歌词只扫一遍。
+    public static func parseWithEndMarks(_ text: String) -> (lines: [LyricLine], endMarks: [Int]) {
+        let all = scan(text)
+        return (all.filter { !$0.text.isEmpty }, all.compactMap { $0.text.isEmpty ? $0.timeMs : nil })
+    }
+
     /// parse / parseEndMarks 共用的扫描:带时间戳的每一行按每个时间戳各出一条,正文可以是空串。
     private static func scan(_ text: String) -> [LyricLine] {
         var out: [LyricLine] = []

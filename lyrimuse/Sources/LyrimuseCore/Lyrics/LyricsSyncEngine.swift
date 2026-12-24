@@ -250,8 +250,19 @@ public final class LyricsSyncEngine {
     /// normTimelineText 同样只留字母数字,这里跟它同一口径。大小写也折掉(同一句词一边
     /// "U're" 一边 "u're" 不该算两句)。只留字母数字后两句本来只差标点的词会撞同一个
     /// 键——那两句的译文本来就该一样,按 `contentDictionary` 的取法处理,不是问题。
-    private static func contentMatchKey(_ text: String) -> String {
-        String(text.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) })
+    ///
+    /// 纯 ASCII 的行直接按字节挑,结果一样:这个键每一行要算好几遍,几千行的英文转录逐个标量查字符集要在主线程上花掉一百多毫秒。
+    public static func contentMatchKey(_ text: String) -> String {
+        if text.utf8.allSatisfy({ $0 < 0x80 }) {
+            return String(decoding: text.utf8.compactMap { b -> UInt8? in
+                switch b {
+                case 0x30...0x39, 0x61...0x7A: return b
+                case 0x41...0x5A: return b + 0x20
+                default: return nil
+                }
+            }, as: UTF8.self)
+        }
+        return String(text.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) })
     }
 
     // 单曲歌词时间轴微调——毫秒,由 LyricsOffsetStore 按当前曲目 key 灌进来(见
@@ -1901,7 +1912,8 @@ public final class LyricsSyncEngine {
         }()
         spatialAudioCue = LRCParser.parseSpatialAudioCue(lyrics) ?? LRCParser.parseSpatialAudioCue(lyricsYRC)
         // 整行这份跟逐字那份同样把行首的组合符号并回上一行:译文、罗马音按整行文字配到逐字行上,两边得是同一口径。
-        let parsedBase = LyricWordClusters.mergingLineStarts(LRCParser.parse(lyrics))
+        let scannedBase = LRCParser.parseWithEndMarks(lyrics)
+        let parsedBase = LyricWordClusters.mergingLineStarts(scannedBase.lines)
         // 演唱者标签要在署名过滤**之前**认出来,再回头当豁免喂给它 —— 顺序不能反:
         // 「每句都带标记」的对唱歌天然满足署名过滤"命中 ≥3 行且过半"的闸门,先过滤就是
         // 整首被删空(speakerLabels 那份写死名单也是同一个理由)。
@@ -1960,7 +1972,7 @@ public final class LyricsSyncEngine {
             (baseLines, baseSides) = Self.mergingSameStart(
                 kept.map { LyricLine(timeMs: $0.0.0.0.timeMs, text: $0.0.0.1) }, sides: kept.map { $0.0.1 })
         }
-        baseEndMarks = usingWords ? [] : LRCParser.parseEndMarks(lyrics)
+        baseEndMarks = usingWords ? [] : scannedBase.endMarks
         // 译文和罗马音也要剥掉演唱者标签(理由见 LyricDuet.strippingKnownLabel):这两条
         // 是独立于正文的路径,`plan`/`planWords` 剥标签那一步它们走不到,不在这儿剥就没人剥。
         //
@@ -2219,7 +2231,9 @@ public final class LyricsSyncEngine {
     /// 复用 speakerLabels(职员表过滤那份豁免名单,同一个"合/男/女/…"集合),但这里用途
     /// 相反:那边判定"这行该不该被当署名删掉",这里判定"这行有没有资格去抢一条近邻词条"。
     private static func isBareSpeakerTag(_ text: String) -> Bool {
-        guard let sep = text.firstIndex(where: { $0 == ":" || $0 == "：" }) else { return false }
+        // 先按字节筛掉没有冒号的行(0x9A 是「：」的末字节),逐字符找只留给剩下的。
+        guard text.utf8.contains(where: { $0 == 0x3A || $0 == 0x9A }),
+              let sep = text.firstIndex(where: { $0 == ":" || $0 == "：" }) else { return false }
         let label = text[text.startIndex..<sep].trimmingCharacters(in: .whitespaces)
         let rest = text[text.index(after: sep)...].trimmingCharacters(in: .whitespaces)
         return rest.isEmpty && speakerLabels.contains(String(label))
@@ -2312,9 +2326,9 @@ public final class LyricsSyncEngine {
     static func addAdjacentPairKeys(into dict: inout [String: String], lines: [LyricLine], paired: [String?]) {
         guard lines.count >= 2, paired.count == lines.count else { return }
         for i in 0..<(lines.count - 1) {
+            guard let joined = joinedDistinct([paired[i], paired[i + 1]].compactMap { $0 }) else { continue }
             let a = contentMatchKey(lines[i].text), b = contentMatchKey(lines[i + 1].text)
-            guard !a.isEmpty, !b.isEmpty, dict[a + b] == nil,
-                  let joined = joinedDistinct([paired[i], paired[i + 1]].compactMap { $0 }) else { continue }
+            guard !a.isEmpty, !b.isEmpty, dict[a + b] == nil else { continue }
             dict[a + b] = joined
         }
     }
@@ -2353,8 +2367,9 @@ public final class LyricsSyncEngine {
         var byKey: [String: String] = [:]
         var occurrences: [String: [SecondaryOccurrence]] = [:]
         for (line, value) in zip(lines, paired) {
+            guard let value else { continue }
             let key = contentMatchKey(line.text)
-            guard !key.isEmpty, let value else { continue }
+            guard !key.isEmpty else { continue }
             byKey[key] = value
             occurrences[key, default: []].append(SecondaryOccurrence(timeMs: line.timeMs, text: value))
         }

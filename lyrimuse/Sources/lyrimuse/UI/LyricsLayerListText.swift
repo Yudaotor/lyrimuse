@@ -189,9 +189,9 @@ enum LyricsLayerListText {
     }
 
     /// 多行字(按宽度折行、按对齐摆)。`mask` 为真时画成单通道遮罩(字一律按不透明画,颜色由图层上),否则按字自带的颜色
-    /// 画成 RGBA。
+    /// 画成 RGBA。`draws` 为假时只量文字框的高、不画。
     static func paragraph(_ text: NSAttributedString, width: CGFloat, alignment: NSTextAlignment, mask: Bool,
-                          scale: CGFloat) -> Paragraph? {
+                          scale: CGFloat, draws: Bool = true) -> Paragraph? {
         guard width > 0, text.length > 0 else { return nil }
         let styled = NSMutableAttributedString(attributedString: text)
         let whole = NSRange(location: 0, length: styled.length)
@@ -203,6 +203,7 @@ enum LyricsLayerListText {
         let options: NSString.DrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
         let bounds = styled.boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude), options: options)
         let height = ceil(bounds.height)
+        guard draws else { return Paragraph(height: height, image: nil, frame: .zero) }
         let room = paragraphPad(styled)
         guard let full = draw(width: width + 2 * room, height: height + 2 * room, scale: scale, mask: mask, body: { _ in
             NSGraphicsContext.saveGraphicsState()

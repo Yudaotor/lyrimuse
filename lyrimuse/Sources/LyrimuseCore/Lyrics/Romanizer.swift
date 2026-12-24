@@ -1915,7 +1915,8 @@ extension Romanizer {
     /// 整首歌是不是日文歌。**只**用来给纯汉字行的读音做兜底判断,行内有假名的一律按行算。
     /// 含假名的行过半,而且假名不是装饰(`kanaLooksDecorative`)。见 10 章决策 81。
     public static func looksJapaneseSong(_ text: String) -> Bool {
-        kanaLineRatio(text) >= japaneseSongKanaLineRatio && !kanaLooksDecorative(text)
+        // 整份没有假名时占比必为 0,不逐行数:几千行的转录逐行切一遍要几十毫秒。
+        looksJapanese(text) && kanaLineRatio(text) >= japaneseSongKanaLineRatio && !kanaLooksDecorative(text)
     }
 
     /// 含假名的行至少 3 行,整首却只用到一两个假名:中文歌每行包一个装饰用的片假名(「灬メ」)。只有一两行的短歌词不算。
