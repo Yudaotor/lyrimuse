@@ -2137,10 +2137,16 @@ public enum EnrichCacheReader {
     ///
     /// 缓存读不到(内存压力让出后正在后台重建)时返回 nil,调用方别套用:给空表的话,两张表会被当成
     /// 「真的没有别名」整个清掉,受影响行的播放次数全标过期重取,重建完再来一遍。
+    ///
+    /// 启动时几处会接连来要、缓存又一直在变:同一时刻只算一份(`SharedRecompute`,12 章决策 219)。
     public static func computeLocalAliasTables() async -> LocalAliasTables? {
-        if let cachedAliasTables { return cachedAliasTables }
+        await aliasRecompute.value(ready: { cachedAliasTables }, generation: { aliasTablesGeneration }, compute: deriveAliasTables)
+    }
+
+    private static let aliasRecompute = SharedRecompute<LocalAliasTables>()
+
+    private static func deriveAliasTables() async -> LocalAliasTables? {
         guard let all = loadEntries() else { return nil }
-        aliasTablesGeneration += 1
         let gen = aliasTablesGeneration
         let entries = all
         // 先看再读:看完、读之前它们又变了的话,记下的是旧样子,下一次采纳时照样会重算。三份缓存随歌手数增长,在后台那一段里读。

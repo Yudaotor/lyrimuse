@@ -190,7 +190,11 @@ func runMainThreadIOTests() {
                     true, "冷启动解码(契约): 每拍轮询的冷启动那一支走后台解码,主线程只等头一回")
         expectEqual(EnrichCacheReader.coldDecodeFirstWait < MainThreadWatchdog.sampleAfter, true,
                     "冷启动解码: 主线程头一回等的时长不够看门狗起采,等满也不算卡顿")
-        let aliases = sourceBody("public static func computeLocalAliasTables() async -> LocalAliasTables? {", in: reader)
+        expectEqual(sourceHas(sourceBody("public static func computeLocalAliasTables() async -> LocalAliasTables? {", in: reader),
+                              "await aliasRecompute.value(ready: { cachedAliasTables }, generation: { aliasTablesGeneration }, compute: deriveAliasTables)"),
+                    true, "别名表(契约): 同一时刻只算一份")
+        MainActor.assumeIsolated { checkSharedRecompute() }
+        let aliases = sourceBody("private static func deriveAliasTables() async -> LocalAliasTables? {", in: reader)
         let aliasesBackground = aliases.components(separatedBy: "await Task.detached(priority: .utility) {")
         expectEqual(aliasesBackground.count == 2 && !aliasesBackground[0].contains("ArtistIdentityCaches.load(")
                     && aliasesBackground[1].contains("caches: ArtistIdentityCaches.load()"), true,

@@ -1110,7 +1110,7 @@ func runLastfmTests() {
                     && sourceHas(sourceBody("func coverURL(for track: ListeningRecentTrack) -> URL? {", in: code("lyrimuse/Settings/ListenBrainzStatsService.swift")),
                                  "ScrobbleRewriteDisplay.coverSpellings(artist: track.artist, title: track.title)"), true,
                     "改写显示(契约): 套用别名表时灌表、表变了重算列表封面(记住的输入带表的版本),两边最近记录的本机封面按本机写法再查")
-        expectEqual(sourceHas(sourceBody("public static func computeLocalAliasTables() async -> LocalAliasTables? {",
+        expectEqual(sourceHas(sourceBody("private static func deriveAliasTables() async -> LocalAliasTables? {",
                                          in: code("LyrimuseCore/Local/EnrichCacheReader.swift")),
                               "cataloguedArtists: ScrobbleRewriteDisplay.loadCataloguedArtists(),"), true,
                     "改写显示(契约): 别名表推导读编目里的正规歌手名(编目结论变了别名表本来就作废重算)")
