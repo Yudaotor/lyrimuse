@@ -235,6 +235,64 @@ func TestKugouRecommendStreamUsesLegacySQLite(t *testing.T) {
 	}
 }
 
+// 20.x 的客户端:队列写在旧库里,plist 不带 userPlayList。停着时只剩两个空列表,放歌单时另带几个键(键名、形态照真机文件)。
+// 这两种都不算认不出,队列照旧从旧库取;真换了写法的(队列挪到没见过的键下、userPlayList 变了形、「上次的歌单」不再是空的)
+// 照旧计漂移。
+func TestKugouPlistWithoutQueueIsNotDrift(t *testing.T) {
+	const idle = `<key>userLastNormalPlayList</key><array/><key>userPreNormalPlayList</key><array/>`
+	const playing = idle + `<key>belongSongsOfUserPlayList</key><array/><key>kPlayListSaveTime</key><real>1798044670.07</real>` +
+		`<key>kPlayListSaveFromPage</key><string>歌单</string>` +
+		`<key>playListSongFromModuleInfo</key><dict><key>kFromSourceType</key><integer>1</integer></dict>` +
+		`<key>recSongsOfUserPlayList</key><array><array><dict><key>musicName</key><string>丙 - 推荐的</string></dict></array></array>`
+	for _, c := range []struct {
+		name, body string
+		drift      int
+	}{
+		{"停着", idle, 0},
+		{"放着歌单", playing, 0},
+		{"队列挪到没见过的键下", playing + `<key>userPlayListV2</key><array><array/></array>`, 2},
+		{"userPlayList 在、是空的", idle + `<key>userPlayList</key><array/>`, 2},
+		{"userPlayList 不是列表", idle + `<key>userPlayList</key><string>x</string>`, 2},
+		{"上次的歌单不是空的", `<key>userLastNormalPlayList</key><array><string>x</string></array><key>userPreNormalPlayList</key><array/>`, 2},
+		{"上次的歌单不是列表", `<key>userLastNormalPlayList</key><string>x</string><key>userPreNormalPlayList</key><array/>`, 2},
+		{"只剩一个空列表", `<key>userLastNormalPlayList</key><array/>`, 2},
+		{"整份是空的", ``, 2},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			env := newTestKugouPlistEnv(t)
+			logs := captureSpotifyStateNotes(t)
+			writeTestKugouQueue(t, []testKugouSong{
+				{musicName: "甲 - 当前", album: "甲", singers: []string{"甲"}, seconds: 100},
+				{musicName: "乙 - 下一首", album: "乙专辑", singers: []string{"乙"}, seconds: 200},
+			})
+			path := filepath.Join(env.dir, "userCurrentPlayList.plist")
+			testWriteFile(t, path, []byte(`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>`+c.body+`</dict></plist>`))
+			kugouQueuePlistOverride = path // writeTestKugouQueue 把它指走了,指回来
+			for range 2 {
+				if got, ok := kugouUpcoming("甲", "当前", 5); !ok || len(got) != 1 || got[0].title != "下一首" {
+					t.Fatalf("队列该从旧库取到,得到 ok=%v %+v", ok, got)
+				}
+			}
+			if n := testDriftStreak("kugou-play-list"); n != c.drift {
+				t.Errorf("漂移计数 %d,该是 %d;日志:%s", n, c.drift, logs)
+			}
+		})
+	}
+	// 之前攒下的计数在认出这种形态时清零。
+	env := newTestKugouPlistEnv(t)
+	logs := captureSpotifyStateNotes(t)
+	for range parserDriftThreshold {
+		noteParserUnrecognized("kugou-play-list", "userPlayList missing")
+	}
+	path := filepath.Join(env.dir, "userCurrentPlayList.plist")
+	testWriteFile(t, path, []byte(`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>`+idle+`</dict></plist>`))
+	kugouQueuePlistOverride = path
+	kugouUpcoming("甲", "当前", 5)
+	if n := testDriftStreak("kugou-play-list"); n != 0 || !strings.Contains(logs.String(), "recognized again") {
+		t.Errorf("攒下的计数该清零,计数=%d 日志:%s", n, logs)
+	}
+}
+
 // 配置读不到时按列表顺序算 —— 跟这条路原来的行为一致,不因为少一个文件就整条关掉。
 func TestKugouPlistUnknownPlayModeKeepsListOrder(t *testing.T) {
 	env := newTestKugouPlistEnv(t)

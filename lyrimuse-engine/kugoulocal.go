@@ -563,13 +563,14 @@ FROM CurrentSongList ORDER BY songIndex LIMIT 2000`
 const kugouUpcomingQueryTimeout = 4 * time.Second
 
 // kugouUpcomingPath 是另一份播放队列库,在读不到 userCurrentPlayList.plist 的队列
-// (kugouQueuePlistPath)时兜底。两种情形会走到这里:
+// (kugouQueuePlistPath)时兜底。三种情形会走到这里:
 //
 //   - 3.3.2 之前的客户端:队列只存在这份库里。
 //   - 3.3.2 起播「首页 → 推荐」这类推荐流:plist 被清成 userLastNormalPlayList / userPreNormalPlayList
 //     两个空列表,队列改写在这份库里,每换一首重写一次(实测 15 首的推荐队列,mtime 跟着换歌走)。
+//   - 20.x 的客户端:普通歌单也写在这份库里,plist 不带队列(见 kugouPlistWithoutQueue)。
 //
-// 播普通歌单时 3.3.2 起**不写**这份库,它停在上一次推荐流 / 升级前的内容上(实测一个 50 首歌单播了
+// 播普通歌单时 3.3.2 那一支**不写**这份库,它停在上一次推荐流 / 升级前的内容上(实测一个 50 首歌单播了
 // 一整天,这份库一直是上一个歌单的 100 首)。那时 plist 读得到,走不到这里;万一走到,当前这首也
 // 不在库里,反查不到就退回同专辑预取。
 //
@@ -639,7 +640,7 @@ func kugouUpcomingSplit(musicName string) (artist, title string) {
 //
 // 先读 userCurrentPlayList.plist(当前队列 + 当前位置,见 kugouUpcomingFromPlist);那份文件
 // **读不到队列**(没有这个文件 / plutil 解不开 / 结构不认识 —— 更老的客户端,或者正在播推荐流)
-// 才退回 currentPlayList.sqlite(两种情形见 kugouUpcomingPath)。plist 读到了、只是当前这首不在里面时**不**退回 sqlite:plist 是
+// 才退回 currentPlayList.sqlite(几种情形见 kugouUpcomingPath)。plist 读到了、只是当前这首不在里面时**不**退回 sqlite:plist 是
 // 当前队列,它说不在就是不在,拿那份过期库去反查只会预取一批不会播的歌。
 //
 // iPad 版酷狗(App 按 Mac 版认,引擎拿到的是 Mac 版的 bundle id)的队列在它自己容器的库里(kugouIPadQueuePath):Mac 版那份
