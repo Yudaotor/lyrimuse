@@ -3919,13 +3919,15 @@ private func amazonFavoriteChecks() {
         (internalKey("track.ML-b", seq: 6), b),
     ])))
     // 写前日志里更新的版本:删掉 a,加上 c;另放一个截断的坏文件和一个乱码的表,读不出就跳过。
-    let c = record(asin: "B0CCCCCCC3", album: "B0ALBUMXX3")
+    let c = record(asin: "B0CCCCCCC3", album: "B0ALBUMXX3"), followed = record(asin: "B0DDDDDDD4", album: "B0ALBUMXX4")
     FileManager.default.createFile(atPath: dir + "/000009.log",
-                                   contents: Data(log(seq: 10, [("track.ML-a", nil), ("track.ML-c", c)])))
+                                   contents: Data(log(seq: 10, [("track.ML-a", nil), ("track.ML-c", c),
+                                                                 ("track.ML-subscription/B0DDDDDDD4", followed),
+                                                                 ("track.ML-subscription/B0CCCCCCC3", c)])))
     FileManager.default.createFile(atPath: dir + "/000010.log", contents: Data(Array(log(seq: 20, [("track.ML-b", nil)]).prefix(15))))
     FileManager.default.createFile(atPath: dir + "/000007.ldb", contents: Data((0..<300).map { UInt8(($0 * 37) & 0xff) }))
     let live = LevelDBReader.scan(directory: dir) { $0.starts(with: Array("track.".utf8)) }
-    expectEqual(Set(live.keys.map { String(decoding: $0, as: UTF8.self) }), ["track.ML-b", "track.ML-c"],
+    expectEqual(Set(live.keys.map { String(decoding: $0, as: UTF8.self) }), ["track.ML-b", "track.ML-c", "track.ML-subscription/B0DDDDDDD4", "track.ML-subscription/B0CCCCCCC3"],
                 "LevelDB: 表里的旧版被日志里的删除盖掉、日志新加的读得到、别的前缀不算、坏文件跳过")
     expectEqual(live[Array("track.ML-c".utf8)], c, "LevelDB: 取到的是整条值")
 
@@ -3940,6 +3942,8 @@ private func amazonFavoriteChecks() {
     expectEqual(AmazonMusicFavoriteControl.libraryContains(asin: "B0CCCCCCC3", path: dir), true, "Amazon 资料库: 日志里新加的那首在库里")
     expectEqual(AmazonMusicFavoriteControl.libraryContains(asin: "B0AAAAAAA1", path: dir), false,
                 "Amazon 资料库: 删掉的那首不在,别的记录的 albumAsin 恰好是它也不算")
+    expectEqual(AmazonMusicFavoriteControl.libraryContains(asin: "B0DDDDDDD4", path: dir), false,
+                "Amazon 资料库: 只在关注的歌单里出现过的那首(ML-subscription/)不算在库")
     expectEqual(AmazonMusicFavoriteControl.libraryContains(asin: "B0CCCCCCC3", path: dir + "/missing"), nil, "Amazon 资料库: 目录不在读不出")
     expectEqual([AmazonMusicFavoriteControl.isPlayBarArt(["artWrapper", "album", "small"]), AmazonMusicFavoriteControl.isPlayBarArt(["artWrapper", "album", "large"])],
                 [true, false], "Amazon 界面: 播放条封面是 small,正在播放页里的大封面不算")

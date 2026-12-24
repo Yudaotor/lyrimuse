@@ -7,7 +7,7 @@ import LyrimuseCoreLyrics
 /// Amazon Music 的「喜欢」= 当前这首在不在它的资料库(它对点播的歌没有赞;正在播放页上那颗「+」)。见 07 章决策 150。
 ///
 /// - 读:当前这首的 ASIN(日志里开播那一行,`AmazonMusicLogWatcher.currentTrackASIN`)在不在本地资料库 `Data/Library`
-///   (LevelDB,每首一条 `track.<资料库 ID>`,值里带 `asin`)。界面上那颗键加没加进去类名都一样,读不出来。
+///   (LevelDB,每首一条 `track.ML-<资料库 ID>`,值里带 `asin`)。界面上那颗键加没加进去类名都一样,读不出来。
 /// - 写:播放条上没有这颗键。先打开正在播放页(按播放条封面),按「+」;已在库里时按的是删除,还要按确认框的确认键;
 ///   自己打开的页按完收起。按完等资料库里真的有 / 没有了才算到(加入要走网络,约一秒)。
 /// - 它的网页树不跟着界面刷新,每找一个元素都切一次 `AXEnhancedUserInterface` 让整棵重建(同模式那两颗键),
@@ -46,11 +46,16 @@ public enum AmazonMusicFavoriteControl {
         return nil
     }
 
+    /// 这个 key 是不是资料库里的一首歌:加进资料库的是 `track.ML-<资料库 ID>`。`track.ML-subscription/<ASIN>` 不算,
+    /// 那是关注的歌单里出现过的歌的缓存,没加进资料库也有,见 07 章决策 245。纯函数,selftest 覆盖。
+    static func isLibraryTrackKey(_ key: [UInt8]) -> Bool {
+        key.starts(with: Array("track.".utf8)) && !key.starts(with: Array("track.ML-subscription/".utf8))
+    }
+
     /// 资料库里有没有这首;资料库目录不在为 nil。
     public static func libraryContains(asin: String, path: String = libraryPath) -> Bool? {
         guard FileManager.default.fileExists(atPath: path) else { return nil }
-        let prefix = Array("track.".utf8)
-        let tracks = LevelDBReader.scan(directory: path) { $0.starts(with: prefix) }
+        let tracks = LevelDBReader.scan(directory: path, match: isLibraryTrackKey)
         return tracks.values.contains { trackASIN(inRecord: $0) == asin }
     }
 
