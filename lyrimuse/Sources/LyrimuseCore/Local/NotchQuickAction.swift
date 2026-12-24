@@ -404,8 +404,8 @@ public enum NotchQuickEdit {
     public static let leaveExitSeconds: Double = 1.5
     /// 进入编辑时那句说明停多久。
     public static let hintSeconds: Double = 3
-    /// 放歌时头部那层要不要画在歌词上面:从那排键往下弹的气泡(键名、一次性提示、进入编辑那句说明)露着时要,不然伸到歌词上的
-    /// 那一截被歌词压着读不出来;说明折了行的语言整段编辑都要。别的时候保持歌词在上面。见 05 章决策 215、216。
+    /// 放歌时头部那层要不要画在歌词上面:从那排键往下弹的气泡(键名,编辑中的也算;一次性提示、进入编辑那句说明)露着时要,不然伸到歌词上的
+    /// 那一截被歌词压着读不出来;说明折了行的语言整段编辑都要。别的时候保持歌词在上面。见 05 章决策 215、216、217。
     public static func headerAboveLyrics(bubbleShowing: Bool, hintWraps: Bool) -> Bool {
         bubbleShowing || hintWraps
     }

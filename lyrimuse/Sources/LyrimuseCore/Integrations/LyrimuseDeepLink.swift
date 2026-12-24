@@ -839,6 +839,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 灵动岛展开卡快捷操作的格子,跟「展开时」浮层的编辑区走同一个设置:`debug/notch-quick-actions?layout=close,,settings|favorite`
         /// (`|` 分两行,每行逗号分隔、从**最右一格**数起,空着写空串;值是 `NotchQuickAction` 的 rawValue;`default` = 恢复默认)。
         case notchQuickActions(layout: String)
+        /// 灵动岛展开卡头部的封面、歌名、歌手、专辑四项,跟「展开时」浮层走同四个设置:
+        /// `debug/notch-header?artwork=1&title=1&artist=0&album=0`,至少带一个,落盘。
+        case notchHeader(artwork: Bool?, title: Bool?, artist: Bool?, album: Bool?)
+        /// 灵动岛空闲卡片当作从没放过歌(`never`)/ 上次那首挑不出歌词句(`no-quote`),`auto` 和 `debug/restore` 交还:
+        /// `debug/notch-idle-last?state=never|no-quote|auto`。只在内存里,不碰记着的上次那首。菜单栏面板的空闲卡片读同一份,一起变。
+        case notchIdleLast(state: String)
         /// 灵动岛展开卡快捷操作就地编辑,跟长按 / 右键、点 ×、「+」里点一颗、拖动走同一个入口:`debug/notch-quick-edit?enter=1`、`exit=1`、
         /// `remove=<格>`、`add=<键>[&slot=<格>]`(没给格子放进第一个空格)、`move=<格>&to=<格>`、`add-panel=1|0`(开 / 关「+」列表)、
         /// `drag-preview=1|0`(拖动中的样子:看得见的空格全画,同真拖动一样停掉离开倒数),一次只认一个。格写 `<格号>`(第一行)或 `<行>:<格号>`,格号从最右一格 0 数起;键是 `NotchQuickAction` 的 rawValue。
@@ -1619,6 +1625,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/notch-quick-actions"):
             guard let layout = value("layout") else { return nil }
             self = .debug(.notchQuickActions(layout: layout))
+        case ("debug", "/notch-header"):
+            let (artwork, title) = (value("artwork").flatMap(Self.parseBool), value("title").flatMap(Self.parseBool))
+            let (artist, album) = (value("artist").flatMap(Self.parseBool), value("album").flatMap(Self.parseBool))
+            guard artwork != nil || title != nil || artist != nil || album != nil else { return nil }
+            self = .debug(.notchHeader(artwork: artwork, title: title, artist: artist, album: album))
+        case ("debug", "/notch-idle-last"):
+            guard let state = value("state")?.lowercased(), ["never", "no-quote", "auto"].contains(state) else { return nil }
+            self = .debug(.notchIdleLast(state: state))
         case ("debug", "/notch-quick-edit"):
             guard let command = NotchQuickEdit.Command(query: value) else { return nil }
             self = .debug(.notchQuickEdit(command))
@@ -3025,6 +3039,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .notchQuickActions(layout):
                 components.path = "/notch-quick-actions"
                 components.queryItems = [URLQueryItem(name: "layout", value: layout)]
+            case let .notchHeader(artwork, title, artist, album):
+                components.path = "/notch-header"
+                components.queryItems = [("artwork", artwork), ("title", title), ("artist", artist), ("album", album)]
+                    .compactMap { name, on in on.map { URLQueryItem(name: name, value: $0 ? "1" : "0") } }
+            case let .notchIdleLast(state):
+                components.path = "/notch-idle-last"
+                components.queryItems = [URLQueryItem(name: "state", value: state)]
             case let .notchQuickEdit(command):
                 components.path = "/notch-quick-edit"
                 components.queryItems = command.queryItems

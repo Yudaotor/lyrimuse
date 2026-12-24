@@ -17,6 +17,22 @@ final class NotchIdleLastTrack: ObservableObject {
     /// 此刻显示的那一句(乐句各行按空格拼成一行)。挑不出句子(纯音乐、没歌词、缓存里没有)是 nil。
     @Published private(set) var quote: String?
 
+    /// `debug/notch-idle-last`:当作从没放过歌,或上次那首挑不出句子。只在内存里,不碰 `np:lastTrack*`。
+    enum DebugState: String {
+        case never
+        case noQuote = "no-quote"
+    }
+
+    private(set) static var debugState: DebugState?
+
+    /// nil = 交还。先清空再重读:同一首不重挑句子。
+    static func setDebug(_ state: DebugState?) {
+        guard state != debugState else { return }
+        debugState = state
+        shared.clear()
+        shared.refresh()
+    }
+
     private var quotes: [String] = []
     private var loadTask: Task<Void, Never>?
     private var subscriptions = Set<AnyCancellable>()
@@ -48,12 +64,8 @@ final class NotchIdleLastTrack: ObservableObject {
     /// 按三个键重读。同一首不重挑句子。
     func refresh() {
         let current = IdleLastTrack.current
-        guard !current.title.isEmpty else {
-            loadTask?.cancel()
-            quotes = []
-            if track != nil { track = nil }
-            if cover != nil { cover = nil }
-            if quote != nil { quote = nil }
+        guard !current.title.isEmpty, Self.debugState != .never else {
+            clear()
             return
         }
         guard current != track else { return }
@@ -62,6 +74,14 @@ final class NotchIdleLastTrack: ObservableObject {
         quotes = []
         quote = nil
         loadQuotes(for: current)
+    }
+
+    private func clear() {
+        loadTask?.cancel()
+        quotes = []
+        if track != nil { track = nil }
+        if cover != nil { cover = nil }
+        if quote != nil { quote = nil }
     }
 
     /// 悬停展开时换一句。高度只看有没有句子,换句不动高度。
@@ -78,6 +98,7 @@ final class NotchIdleLastTrack: ObservableObject {
 
     private func loadQuotes(for track: IdleLastTrack) {
         loadTask?.cancel()
+        guard Self.debugState != .noQuote else { return }
         loadTask = Task { [weak self] in
             let picked = await track.loadQuotes().map { $0.joined(separator: " ") }
             guard let self, !Task.isCancelled, self.track == track else { return }

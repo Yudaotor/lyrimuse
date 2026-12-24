@@ -435,24 +435,22 @@ struct NotchLyricsView: View {
         }
     }
 
-    /// 头部那排往下弹的气泡此刻画着,而且要盖住歌词:平时的键名和一次性提示、进入就地编辑那句说明。播放控制那几颗的说明是往上弹的,
-    /// 画在展开区那一层,本来就在歌词上面;编辑中某一格的名字不算。
+    /// 头部那排往下弹的气泡此刻画着,而且要盖住歌词:键名(平时的、就地编辑里每一格和「+」的)、一次性提示、进入就地编辑那句说明。
+    /// 播放控制那几颗的说明是往上弹的,画在展开区那一层,本来就在歌词上面。
     private var showsHeaderBubble: Bool {
-        guard let key = shownQuickActionTooltip?.key, !key.hasPrefix(QuickActionHint.transportKeyPrefix) else { return false }
-        return !controller.quickEditing || key == NotchQuickActionsTip.anchorKey
+        guard let key = shownQuickActionTooltip?.key else { return false }
+        return !key.hasPrefix(QuickActionHint.transportKeyPrefix)
     }
 
-    /// 气泡收掉(或退出编辑)后还要淡出一小会儿,这期间头部仍留在歌词上面;编辑中换成某一格的名字时气泡当场换位置,不用等。
+    /// 气泡收掉(或指到播放控制那几颗上)后还要淡出一小会儿,这期间头部仍留在歌词上面。
     private func trackHeaderBubbleFade() async {
         if showsHeaderBubble {
             headerBubbleLingers = true
             return
         }
         guard headerBubbleLingers else { return }
-        if shownQuickActionTooltip.map({ $0.key == NotchQuickActionsTip.anchorKey }) ?? true {
-            try? await Task.sleep(for: .seconds(QuickActionTooltipOverlay.fadeSeconds))
-            if Task.isCancelled { return }
-        }
+        try? await Task.sleep(for: .seconds(QuickActionTooltipOverlay.fadeSeconds))
+        if Task.isCancelled { return }
         headerBubbleLingers = false
     }
 

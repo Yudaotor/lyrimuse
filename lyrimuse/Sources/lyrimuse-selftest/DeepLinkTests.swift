@@ -645,6 +645,12 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/notch-quick-actions?layout=close,,settings%7Cfavorite"),
                     .debug(.notchQuickActions(layout: "close,,settings|favorite")), "debug: 灵动岛快捷操作格子")
         expectEqual(link("lyrimuse://debug/notch-quick-actions"), nil, "debug: 快捷操作排法没带 layout 不认")
+        expectEqual(link("lyrimuse://debug/notch-header?artist=0&album=0"),
+                    .debug(.notchHeader(artwork: nil, title: nil, artist: false, album: false)), "debug: 灵动岛头部只留歌名")
+        expectEqual(link("lyrimuse://debug/notch-header"), nil, "debug: 灵动岛头部什么都没带不认")
+        expectEqual(["never", "no-quote", "auto", "x", ""].map { link("lyrimuse://debug/notch-idle-last?state=\($0)") },
+                    [.debug(.notchIdleLast(state: "never")), .debug(.notchIdleLast(state: "no-quote")), .debug(.notchIdleLast(state: "auto")), nil, nil],
+                    "debug: 空闲卡片当作从没放过歌 / 没有歌词句 / 交还")
         do {
             expectEqual(link("lyrimuse://debug/notch-quick-edit?enter=1"), .debug(.notchQuickEdit(.enter)), "debug: 快捷操作进编辑")
             expectEqual(link("lyrimuse://debug/notch-quick-edit?exit=1"), .debug(.notchQuickEdit(.exit)), "debug: 快捷操作退出编辑")
@@ -2234,6 +2240,8 @@ func runDeepLinkTests() {
             .debug(.notchStyle(style: nil, expanded: "same")),
             .debug(.notchQuickActions(layout: "close,,settings|favorite")),
             .debug(.notchQuickActions(layout: "")),
+            .debug(.notchHeader(artwork: true, title: true, artist: false, album: false)), .debug(.notchHeader(artwork: nil, title: nil, artist: true, album: nil)),
+            .debug(.notchIdleLast(state: "never")), .debug(.notchIdleLast(state: "no-quote")), .debug(.notchIdleLast(state: "auto")),
             .debug(.notchQuickEdit(.enter)), .debug(.notchQuickEdit(.exit)),
             .debug(.notchQuickEdit(.remove(NotchQuickEdit.Cell(row: 1, slot: 15)))),
             .debug(.notchQuickEdit(.add(.lyricsWindow, nil))), .debug(.notchQuickEdit(.add(.divider, NotchQuickEdit.Cell(row: 0, slot: 2)))),

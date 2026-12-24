@@ -529,13 +529,14 @@ private func checkQuickEditNames() {
     let view = ui("NotchLyricsView.swift"), expandedView = ui("NotchLyricsView+Expanded.swift"), grid = ui("NotchQuickEdit.swift")
     let panel = sourceBody("var idleExpandedPanel: some View {", in: expandedView)
     expectEqual([sourceHas(view, ".zIndex(NotchQuickEdit.headerAboveLyrics(bubbleShowing: showsHeaderBubble || headerBubbleLingers,"),
-                 sourceHas(sourceBody("private var showsHeaderBubble: Bool {", in: view), "return !controller.quickEditing || key == NotchQuickActionsTip.anchorKey"),
-                 sourceHas(sourceBody("private func trackHeaderBubbleFade() async {", in: view), "QuickActionTooltipOverlay.fadeSeconds"),
+                 !sourceHas(sourceBody("private var showsHeaderBubble: Bool {", in: view), "quickEditing"),
+                 sourceHas(sourceBody("private func trackHeaderBubbleFade() async {", in: view),
+                           "guard headerBubbleLingers else { return }\ntry? await Task.sleep(for: .seconds(QuickActionTooltipOverlay.fadeSeconds))\nif Task.isCancelled { return }\nheaderBubbleLingers = false"),
                  sourceHas(panel, "edge: controller.quickEditing ? .bottom : .top, rowEdge: .bottom,"),
                  sourceHas(grid, "NotchDebugHover.hintKeys) { setHovered($0 == hintKey(cell),"),
                  sourceHas(sourceBody("private func fillOpacity(_ hint: QuickActionHint) -> Double {", in: ui("NotchQuickActions.swift")),
                            "if hint.key == NotchQuickActionsTip.anchorKey, hint.text == NotchQuickEditHint.text { return 0.92 }\nreturn coversLyrics ? 0.85 : 0.78")],
-                Array(repeating: true, count: 6), "编辑层次与键名(契约): 说明露着才提头部、淡完再放回,底比键名的实;空闲卡片编辑时键名往下弹;深链能指到编辑格")
+                Array(repeating: true, count: 6), "编辑层次与键名(契约): 说明和每一格的名字露着都提头部、淡完再放回,说明的底比键名的实;空闲卡片编辑时键名往下弹;深链能指到编辑格")
 }
 
 /// 平时(没在编辑)指着键弹的名字:空闲卡片上往上弹的让到刘海下沿以下,放歌时往下弹的盖在歌词上面。见 05 章决策 216。
@@ -575,8 +576,8 @@ private func checkHoverNames() {
                  sourceHas(overlay, "notchWidth > 0 ? (width - notchWidth) / 2...(width + notchWidth) / 2 : nil")],
                 Array(repeating: true, count: 4), "键名躲刘海(契约): 空闲卡片和新播放器提议那块都传刘海宽度")
     expectEqual([sourceHas(bubbleRule, "!key.hasPrefix(QuickActionHint.transportKeyPrefix)"),
-                 sourceHas(bubbleRule, "return !controller.quickEditing || key == NotchQuickActionsTip.anchorKey"),
-                 sourceHas(sourceBody("var trackInfoHeader: some View {", in: expandedView), "coversLyrics: !controller.quickEditing))"),
+                 sourceHas(bubbleRule, "guard let key = shownQuickActionTooltip?.key else { return false }"),
+                 sourceHas(sourceBody("var trackInfoHeader: some View {", in: expandedView), "coversLyrics: true))"),
                  expandedView.components(separatedBy: "hintKey: \"transport.").count == 4],
-                Array(repeating: true, count: 4), "键名盖歌词(契约): 平时头部那排的气泡露着就提到歌词上面;播放控制那三颗不算")
+                Array(repeating: true, count: 4), "键名盖歌词(契约): 头部那排的气泡露着就提到歌词上面,在不在编辑都一样;播放控制那三颗不算")
 }

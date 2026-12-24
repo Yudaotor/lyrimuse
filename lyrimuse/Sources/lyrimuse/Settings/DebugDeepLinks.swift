@@ -362,6 +362,16 @@ enum DebugDeepLinks {
                     .map { $0.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) } },
                                              legacy: nil)
             logger.notice("debug notch quick slots=\(AppSettings.shared.notchQuickSlots.stored.map { $0.joined(separator: ",") }.joined(separator: "|"), privacy: .public)")
+        case let .notchHeader(artwork, title, artist, album):
+            let s = AppSettings.shared
+            if let artwork { s.notchExpandedShowsArtwork = artwork }
+            if let title { s.notchExpandedShowsTrackTitle = title }
+            if let artist { s.notchExpandedShowsArtist = artist }
+            if let album { s.notchExpandedShowsAlbum = album }
+            logger.notice("debug notch header artwork=\(s.notchExpandedShowsArtwork, privacy: .public) title=\(s.notchExpandedShowsTrackTitle, privacy: .public) artist=\(s.notchExpandedShowsArtist, privacy: .public) album=\(s.notchExpandedShowsAlbum, privacy: .public)")
+        case let .notchIdleLast(state):
+            NotchIdleLastTrack.setDebug(NotchIdleLastTrack.DebugState(rawValue: state))
+            logger.notice("debug notch idle last=\(state, privacy: .public)")
         case let .notchQuickEdit(command):
             // 跟长按 / 右键、×、「+」列表、拖动开始 / 松手调同一个入口;没在编辑时 remove / add / move / add-panel / drag-preview=1
             // 什么都不做,同真手势。
@@ -2018,6 +2028,7 @@ enum DebugDeepLinks {
         endSimulation()
         LyricsMiniPanelDebug.set(false)
         IdlePreviewDebug.set(nil)
+        if NotchIdleLastTrack.debugState != nil { NotchIdleLastTrack.setDebug(nil) }
         SparkleUpdaterManager.shared.debugUpdateSource(.fail([]))
         SparkleUpdaterManager.shared.debugUpdateSource(.failDownload([]))
         SparkleUpdaterManager.shared.debugUpdateSource(.stall([]))

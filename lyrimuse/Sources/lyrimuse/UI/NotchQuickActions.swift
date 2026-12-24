@@ -198,7 +198,7 @@ struct QuickActionTooltipOverlay: ViewModifier {
     }
 
     /// 气泡底有多实。它的活儿是盖住,不是透:卡片底可以是封面模糊(亮封面时那块底是浅的),0.62 时底下的字会透出来。
-    /// 压在歌词上的要再实一些,唱过的字全亮,0.78 时还透得出影子:就地编辑那句说明 0.92,平时头部那排往下弹的 0.85。
+    /// 压在歌词上的要再实一些,唱过的字全亮,0.78 时还透得出影子:就地编辑那句说明 0.92,头部那排往下弹的键名 0.85。
     private func fillOpacity(_ hint: QuickActionHint) -> Double {
         if hint.key == NotchQuickActionsTip.anchorKey, hint.text == NotchQuickEditHint.text { return 0.92 }
         return coversLyrics ? 0.85 : 0.78

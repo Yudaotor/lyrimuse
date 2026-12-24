@@ -144,7 +144,7 @@ extension NotchLyricsView {
                 .modifier(QuickActionTooltipOverlay(hovered: hoveredQuickAction,
                                                     shown: $shownQuickActionTooltip,
                                                     tint: accentOrWhite, edge: .bottom,
-                                                    coversLyrics: !controller.quickEditing))
+                                                    coversLyrics: true))
                 .task(id: controller.isExpanded) { await runQuickActionsTip() }
                 // 左右内边距是展开态那一列内容的边界(歌词首字、进度条、控制键同一条),展开态的顶行也收到这里(topRowPadding)。
                 .padding(.horizontal, NotchMetrics.expandedContentInset)
