@@ -253,6 +253,86 @@ func runNetEaseIPadTests() {
                     "iPad 网易云 冷启动: 专辑不同的不算这一首的歌词帧")
     }
 
+    // ---- 冷启动第一帧就是歌词帧:照引擎写的此刻这首一帧拆出真名(录到的真实帧) ----
+    do {
+        let purpleRain = F(title: "作词: Prince", artist: "Prince/The Revolution/Purple Rain", album: "Purple Rain", duration: 521,
+                           elapsed: 0)
+        let loveYou = F(title: "作曲：张亚东", artist: "王菲/我爱你 (I Love You)", album: "潜流", duration: 310, elapsed: 0.046)
+        let state = N.current(fromStateJSON: Data(#"{"updatedAt":1,"episodes":[],"song":{"title":"Purple Rain","artists":["Prince","The Revolution"]}}"#.utf8))
+        expectEqual(state, N.Current(title: "Purple Rain", artists: ["Prince", "The Revolution"]), "iPad 网易云 冷启动: 解出引擎写的此刻这首")
+        for bad in ["{}", "[]", #"{"episodes":[{"title":"一集","host":"主播"}]}"#, #"{"song":{"title":"","artists":["甲"]}}"#,
+                    #"{"song":{"title":"歌","artists":[]}}"#] {
+            expectEqual(N.current(fromStateJSON: Data(bad.utf8)), nil, "iPad 网易云 冷启动: 没有这首歌的不认 \(bad)")
+        }
+        func alone(_ frame: F, _ current: N.Current?, _ memory: N.Memory = N.Memory()) -> [String?] {
+            var memory = memory
+            let out = N.normalized(frame, memory: &memory, current: { current })
+            return [out.title, out.artist]
+        }
+        func sung(_ frame: F) -> F { var f = frame; f.title = "随便一句"; return f }
+        let love = N.Current(title: "我爱你", artists: ["王菲"])
+        expectEqual([alone(purpleRain, state), alone(sung(purpleRain), state)],
+                    [["Purple Rain", "Prince/The Revolution"], ["Purple Rain", "Prince/The Revolution"]],
+                    "iPad 网易云 冷启动: 第一帧是制作名单行或随便一句歌词,都拆出真名")
+        expectEqual([alone(loveYou, love), alone(sung(loveYou), love)],
+                    [["我爱你 (I Love You)", "王菲"], ["我爱你 (I Love You)", "王菲"]], "iPad 网易云 冷启动: 歌名带别名的照系统那份报")
+        expectEqual(alone(F(title: "一句", artist: "甲/乙/丙", album: "丁", duration: 200, elapsed: 0), N.Current(title: "乙/丙", artists: ["甲"])),
+                    ["乙/丙", "甲"], "iPad 网易云 冷启动: 歌名里带「/」也不拆错")
+
+        // 记着的是上次退出前那首、它报过歌词:不当成那一首的撕裂帧。
+        var before = N.Memory()
+        _ = N.normalized(F(title: "同桌的你", artist: "胡夏", album: "同桌的你", duration: 270, elapsed: 0), memory: &before)
+        _ = N.normalized(F(title: "明天你是否会想起", artist: "胡夏/同桌的你", album: "同桌的你", duration: 270, elapsed: 30), memory: &before)
+        expectEqual(before.lyricTitle, "明天你是否会想起", "iPad 网易云 冷启动: 前提,上一首报过歌词")
+        expectEqual([alone(purpleRain, state, before), alone(sung(purpleRain), state, before)],
+                    Array(repeating: ["Purple Rain", "Prince/The Revolution"], count: 2),
+                    "iPad 网易云 冷启动: 记着上次那首时也报新歌")
+        expectEqual(alone(purpleRain, nil, before), ["同桌的你", "胡夏"],
+                    "iPad 网易云 冷启动: 没有旁证时跟换歌的撕裂帧分不开,照旧先按上一首报")
+
+        // 拆出来的真名记下:后面的歌词帧、真名帧都照它,只有歌名歌手的封面载荷也一样。
+        var memory = N.Memory()
+        _ = N.normalized(sung(purpleRain), memory: &memory, current: { state })
+        let next = N.normalized(F(title: "I never meant to cause you any pain.", artist: "Prince/The Revolution/Purple Rain",
+                                  album: "Purple Rain", duration: 521, elapsed: 27.67), memory: &memory)
+        expectEqual([next.title, next.artist], ["Purple Rain", "Prince/The Revolution"], "iPad 网易云 冷启动: 下一句照记下的真名还原")
+        let paused = F(title: "Purple Rain", artist: "Prince/The Revolution", album: "Purple Rain", duration: 521, elapsed: 0)
+        expectEqual(N.normalized(paused, memory: &memory, current: { state }), paused, "iPad 网易云 冷启动: 真名帧原样")
+        let cover = N.names(title: "随便一句", artist: "Prince/The Revolution/Purple Rain", memory: N.Memory(), current: { state })
+        expectEqual([cover.title, cover.artist], ["Purple Rain", "Prince/The Revolution"], "iPad 网易云 冷启动: 先到的封面也按真名")
+
+        // 那份文件不在、还是上一首的:制作名单行按最后一个「/」拆,别的歌词单看一帧认不出。
+        expectEqual([alone(loveYou, nil), alone(loveYou, state)],
+                    [["我爱你 (I Love You)", "王菲"], ["我爱你 (I Love You)", "王菲"]], "iPad 网易云 冷启动: 没有旁证时制作名单行也拆")
+        expectEqual([alone(sung(loveYou), nil), alone(sung(loveYou), state)],
+                    [["随便一句", "王菲/我爱你 (I Love You)"], ["随便一句", "王菲/我爱你 (I Love You)"]],
+                    "iPad 网易云 冷启动: 没有旁证的歌词原样,等下一句")
+
+        // 多位歌手的真名帧、歌名像署名词的不误拆。
+        let trio = F(title: "Flower In A Hurricane", artist: "Justice/Tame Impala/SZA", album: "VI", duration: 224, elapsed: 0)
+        expectEqual(alone(trio, N.Current(title: "Flower In A Hurricane", artists: ["Justice", "Tame Impala", "SZA"])),
+                    [trio.title, trio.artist], "iPad 网易云 冷启动: 多位歌手的真名帧不拆")
+        let trioNow = N.Current(title: "Flower In A Hurricane", artists: ["Justice", "Tame Impala", "SZA"])
+        expectEqual([alone(trio, trioNow, before), alone(trio, state, before)],
+                    [[trio.title, trio.artist], ["同桌的你", "胡夏"]],
+                    "iPad 网易云 冷启动: 多位歌手的真名帧对得上此刻这首就不当上次那首的撕裂帧,对不上照旧按住")
+        expectEqual(alone(F(title: "Lyrics To Go", artist: "甲/乙", album: "丙", duration: 200, elapsed: 0), nil), ["Lyrics To Go", "甲/乙"],
+                    "iPad 网易云 冷启动: 署名词开头但不带冒号的歌名不拆")
+        expectEqual(alone(F(title: "Purple Rain", artist: "Prince/Purple Rain", album: "丙", duration: 200, elapsed: 0),
+                          N.Current(title: "Purple Rain", artists: ["Prince"])), ["Purple Rain", "Prince/Purple Rain"],
+                    "iPad 网易云 冷启动: title 就是歌名的不算歌词帧")
+        expectEqual(alone(F(title: "一句", artist: "Prince/Purple Rainbow", album: "丙", duration: 200, elapsed: 0),
+                          N.Current(title: "Purple Rain", artists: ["Prince"])), ["一句", "Prince/Purple Rainbow"],
+                    "iPad 网易云 冷启动: 歌名只对上开头的不算")
+        var reads = 0
+        var idle = N.Memory()
+        _ = N.normalized(F(title: "同桌的你", artist: "胡夏", album: "同桌的你", duration: 270, elapsed: 0), memory: &idle,
+                         current: { reads += 1; return nil })
+        _ = N.normalized(F(title: "一句", artist: "胡夏/同桌的你", album: "同桌的你", duration: 270, elapsed: 9), memory: &idle,
+                         current: { reads += 1; return nil })
+        expectEqual(reads, 0, "iPad 网易云 冷启动: 认得出的帧、没有「/」的帧不去读那份文件")
+    }
+
     // ---- 锁屏歌词关着:多位歌手的「/」不拆 ----
     do {
         var memory = N.Memory()

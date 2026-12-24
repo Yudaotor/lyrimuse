@@ -77,6 +77,22 @@ func neteaseIPadTestDB(t *testing.T, path, row string) {
 	}
 }
 
+// readTestNeteaseIPadSong 读名单文件里此刻这首歌的原始 JSON(键名是跟 App 的约定);没有这个键返回空串。
+func readTestNeteaseIPadSong(t *testing.T, path string) string {
+	t.Helper()
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var s struct {
+		Song json.RawMessage `json:"song"`
+	}
+	if err := json.Unmarshal(raw, &s); err != nil {
+		t.Fatal(err)
+	}
+	return string(s.Song)
+}
+
 func TestNeteaseIPadEpisodesPublisherRefresh(t *testing.T) {
 	dir := t.TempDir()
 	p := &neteaseIPadEpisodesPublisher{statePath: filepath.Join(dir, "episodes.json"), dbPath: filepath.Join(dir, "kv.sqlite3")}
@@ -100,6 +116,9 @@ func TestNeteaseIPadEpisodesPublisherRefresh(t *testing.T) {
 	if !ok || !reflect.DeepEqual(s.Episodes, []neteaseEpisode{{Title: "卖酱香饼和当老师，哪个更有前途？", Host: "网易每日轻松一刻"}}) {
 		t.Fatalf("published = %+v, %v", s, ok)
 	}
+	if song := readTestNeteaseIPadSong(t, p.statePath); song != "" {
+		t.Fatalf("a program published as a song: %s", song)
+	}
 
 	// 库没变:不重读、不重写(拿一个哨兵内容验)。
 	if err := os.WriteFile(p.statePath, []byte("sentinel"), 0o644); err != nil {
@@ -117,6 +136,27 @@ func TestNeteaseIPadEpisodesPublisherRefresh(t *testing.T) {
 	}
 	if s, ok := readTestNeteaseEpisodes(t, p.statePath); !ok || s.Episodes == nil || len(s.Episodes) != 0 {
 		t.Fatalf("song = %+v, %v; want an empty list (readable, no episode)", s, ok)
+	}
+	if song := readTestNeteaseIPadSong(t, p.statePath); song != `{"title":"同桌的你","artists":["胡夏"]}` {
+		t.Fatalf("song = %s", song)
+	}
+
+	// 换到另一首:单集仍是空的,也要重写。
+	duet := neteaseIPadTestSong()
+	duet["name"], duet["ar"] = "Purple Rain", []map[string]string{{"name": "Prince"}, {"name": "The Revolution"}}
+	neteaseIPadTestDB(t, p.dbPath, neteaseIPadTestRow(t, duet, 4))
+	touch(base.Add(90 * time.Second))
+	p.refresh()
+	if song := readTestNeteaseIPadSong(t, p.statePath); song != `{"title":"Purple Rain","artists":["Prince","The Revolution"]}` {
+		t.Fatalf("next song = %s", song)
+	}
+	nameless := neteaseIPadTestSong()
+	delete(nameless, "ar")
+	neteaseIPadTestDB(t, p.dbPath, neteaseIPadTestRow(t, nameless, 4))
+	touch(base.Add(100 * time.Second))
+	p.refresh()
+	if song := readTestNeteaseIPadSong(t, p.statePath); song != "" {
+		t.Fatalf("a song without artists published: %s", song)
 	}
 
 	neteaseIPadTestDB(t, p.dbPath, "")

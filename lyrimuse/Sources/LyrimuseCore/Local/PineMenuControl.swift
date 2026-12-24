@@ -12,6 +12,10 @@ public enum PineMenuControl {
     /// 列表循环、单曲循环;没有随机。
     public static let options: MusicPlaybackController.PlaybackModeOptions = [.repeatAll, .repeatOne]
 
+    /// 隐藏启动时带上的参数:网页皮肤窗口这一次不打开。7.x 打开那扇窗时会把自己提到前台,隐藏、不激活启动也拦不住;圣诞季它一启动就
+    /// 自己开贺卡皮肤,不看上次关没关,要另外关掉。参数只对这一次启动有效。见 02 章决策 406。
+    public static let hiddenLaunchArguments = ["-christmasCardLaunchHidden", "YES", "-webPlayerShown", "NO"]
+
     /// 子菜单里打勾的那一项(序号)→ 档位:放一遍就停和「无」都显示成不循环。纯函数,selftest 覆盖。
     public static func mode(checkedIndex: Int) -> MusicPlaybackController.MusicPlaybackMode? {
         switch checkedIndex {

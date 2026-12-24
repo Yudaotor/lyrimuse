@@ -143,6 +143,7 @@ enum IdlePlaybackActions {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false
         configuration.hides = true
+        if player == .pinePlayer { configuration.arguments = PineMenuControl.hiddenLaunchArguments }
         return (try? await NSWorkspace.shared.openApplication(at: url, configuration: configuration)) != nil
     }
 

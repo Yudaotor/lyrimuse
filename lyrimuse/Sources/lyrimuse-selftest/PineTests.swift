@@ -572,5 +572,13 @@ func runPineTests() {
         }, true, "Pine 接线: 没封面时推的那张图标登记成占位图")
         expectEqual(sourceHas(client, "if bundleID == PinePlayerInfo.bundleID || bundleID == PlaybackPlayer.foobar2000.bundleIdentifier,"), true,
                     "Pine 接线: 系统那份是占位图时先找同目录的图")
+        // 参数按「-键 值」成对读进 UserDefaults 的参数域,只对那一次启动有效。
+        let arguments = PineMenuControl.hiddenLaunchArguments
+        let pairs = stride(from: 0, to: arguments.count - 1, by: 2).map { arguments[$0] + "=" + arguments[$0 + 1] }
+        expectEqual(arguments.count.isMultiple(of: 2) ? pairs : [], ["-christmasCardLaunchHidden=YES", "-webPlayerShown=NO"],
+                    "Pine 隐藏启动: 圣诞贺卡、网页皮肤窗口这一次都不开")
+        expectEqual(sourceHas(sourceText("lyrimuse/UI/IdlePlaybackActions.swift"),
+                              "configuration.hides = true\nif player == .pinePlayer { configuration.arguments = PineMenuControl.hiddenLaunchArguments }"),
+                    true, "Pine 接线: 「继续播放」隐藏启动它时带上这几个参数")
     }
 }
