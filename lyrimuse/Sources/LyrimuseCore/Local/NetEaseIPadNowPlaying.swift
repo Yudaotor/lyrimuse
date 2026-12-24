@@ -218,6 +218,13 @@ public enum NetEaseIPadNowPlaying {
         lock.unlock()
     }
 
+    /// 这个时间戳是不是最近一次开播那一份的(进度补过提前量)。
+    public static func isStartFrame(_ timestamp: String?) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return isStartStamp(timestamp, start: shared.bareStartTimestamp)
+    }
+
     /// 只有歌名、歌手的那几份(封面载荷)按记住的真名还原,不改状态:没有专辑、时长,拿它更新状态会把歌词当成真名记下。
     public static func names(title: String?, artist: String?, bundleID: String?) -> (title: String?, artist: String?) {
         guard bundleID == Self.bundleID else { return (title, artist) }

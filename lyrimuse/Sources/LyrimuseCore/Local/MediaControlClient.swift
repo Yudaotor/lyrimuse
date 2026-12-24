@@ -4548,9 +4548,11 @@ public enum MediaControlClient {
     /// `bundleID` 只用于 elapsed == 0 那条分支的准入(见上面那段);elapsed > 0 的签名是通用的
     /// MediaRemote 行为,只排除酷我(它同 elapsed 换时间戳是如实报「还没走」)、波点音乐(整秒读数每秒报两份)和 iPad 版酷狗挪过的恢复晚锚点
     /// (`lateResumeFrame`,见 `KugouIPadNowPlaying.isLateResumeFrame`;这里拿到的 bundle id 可能已换成 Mac 版)。
+    /// `startFrame`:iPad 版网易云开播那一份(见 `NetEaseIPadNowPlaying.isStartFrame`),进度从 0 补成了固定的提前量,同一首从头再放
+    /// 也逐 ms 相等:按 0 那条的窗口算,过了窗口就是真的又开播一次(见 02 章决策 407)。
     public nonisolated static func isStaleAnchorRepublish(
         last: PlayingAnchor?, track: String, elapsed: Double?, timestamp: String?, duration: Double?,
-        bundleID: String?, now: Date, lateResumeFrame: Bool = false
+        bundleID: String?, now: Date, startFrame: Bool = false, lateResumeFrame: Bool = false
     ) -> Bool {
         guard let last, let elapsed, let timestamp, last.track == track, last.timestamp != timestamp else { return false }
         if isFoobarArtworkRepublish(last: last, elapsed: elapsed, timestamp: timestamp, bundleID: bundleID) { return true }
@@ -4562,6 +4564,9 @@ public enum MediaControlClient {
         // iPad 版酷狗恢复那一帧早、晚锚点挪过之后才是真起点:比保留的那份晚、在补来的窗口之内就采信(见 02 章决策 292)。
         if elapsed > 0, lateResumeFrame, let newTS = parseTimestamp(timestamp), let oldTS = parseTimestamp(last.timestamp),
            newTS > oldTS, newTS.timeIntervalSince(oldTS) <= KugouIPadNowPlaying.lateResumeFrameWindowSecs {
+            return false
+        }
+        if elapsed > 0, startFrame, republishGapSeconds(last: last, timestamp: timestamp, now: now) > zeroAnchorRepublishWindowSecs {
             return false
         }
         if elapsed <= 0 {
@@ -4683,6 +4688,7 @@ public enum MediaControlClient {
         if let last = lastPlayingAnchor,
            isStaleAnchorRepublish(last: last, track: track, elapsed: elapsed, timestamp: timestamp,
                                   duration: duration, bundleID: bundleID, now: now,
+                                  startFrame: NetEaseIPadNowPlaying.isStartFrame(timestamp),
                                   lateResumeFrame: KugouIPadNowPlaying.isLateResumeFrame(parseTimestamp(timestamp))) {
             if lastIgnoredRepublishTimestamp != timestamp {
                 lastIgnoredRepublishTimestamp = timestamp

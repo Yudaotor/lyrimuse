@@ -668,4 +668,33 @@ func runNetEaseIPadTests() {
                                "client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier))")],
                     [true, true, true], "iPad 网易云 接线: 轮询、单问都记下是谁报的,伺服按它决定对不对齐")
     }
+
+    // ---- 退出后重开、又从头放同一首:开播进度补成固定的提前量,跟上一次开播逐 ms 相等,不当陈旧重发(录到的真实时间戳) ----
+    do {
+        N.resetForTesting()
+        defer { N.resetForTesting() }
+        let first = "@1798126633529879", again = "@1798126697726108", soon = "@1798126635529879"
+        let track = MediaControlSnapshot.trackKey(artist: "法老/帕特龙", title: "桃克希克的爱part2")
+        func at(_ timestamp: String) -> Date { MediaControlClient.parseTimestamp(timestamp)! }
+        let kept = MediaControlClient.PlayingAnchor(track: track, elapsed: N.fullStartLead, timestamp: first, instant: at(first))
+        func stale(_ timestamp: String, elapsed: Double = N.fullStartLead) -> Bool {
+            MediaControlClient.isStaleAnchorRepublish(
+                last: kept, track: track, elapsed: elapsed, timestamp: timestamp, duration: 190,
+                bundleID: PlaybackPlayer.netease.bundleIdentifier, now: at(timestamp).addingTimeInterval(0.3),
+                startFrame: N.isStartFrame(timestamp))
+        }
+        N.noteBareStart(timestamp: first, full: true)
+        expectEqual([N.isStartFrame(first), N.isStartFrame(again), N.isStartFrame(nil)], [true, false, false],
+                    "iPad 网易云 重开同一首: 只有最近一次开播那一行的时间戳算开播那一份")
+        expectEqual(stale(again), true, "iPad 网易云 重开同一首: 不是开播那一份的,进度逐 ms 相等照旧当陈旧重发")
+        N.noteBareStart(timestamp: again, full: true)
+        expectEqual(stale(again), false, "iPad 网易云 重开同一首: 隔 64 秒又开播一次按新起点算")
+        N.noteBareStart(timestamp: soon, full: true)
+        expectEqual(stale(soon), true, "iPad 网易云 重开同一首: 开播 5 秒内的连发照旧认第一份")
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let client = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift").path,
+                                  encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(client, "startFrame: NetEaseIPadNowPlaying.isStartFrame(timestamp),"), true,
+                    "iPad 网易云 重开同一首接线: 判陈旧重发时问这一份是不是开播那一份")
+    }
 }
