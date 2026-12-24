@@ -1052,6 +1052,12 @@ func TestTitleMatchTierPoints(t *testing.T) {
 		// 误判成"纯噪音括号"给回 120,而不是限定词该给的 60。
 		{"中文版本括号只到括号档(伴奏)", "蜗牛 (伴奏)", "蜗牛", 60},
 		{"中文版本括号只到括号档(伴奏版,词元被粘连)", "蜗牛 (伴奏版)", "蜗牛", 60},
+		// 本地把尾段写在「 - 」后面:跟写在括号里同一档。
+		{"破折号影视出处跟括号写法一样到精确档", "You're Welcome", `You're Welcome - From "Moana"`, 120},
+		{"破折号再版说明跟括号写法一样到精确档", "Bad", "Bad - 2012 Remaster", 120},
+		{"破折号版本词只到括号档", "漂向北方 (Live)", "漂向北方 - Live at 13th KKBOX Music Awards", 60},
+		{"尾段可能就是歌名的不认", "Hello", "Hello - Goodbye", 0},
+		{"主题曲通用叫法不认", "Main Theme", `Main Theme - From "Psycho"`, 0},
 	}
 	for _, c := range cases {
 		if got := titleMatchTierPoints(c.cand, c.local); got != c.want {

@@ -54,6 +54,25 @@ func TestInheritIdentityTerms(t *testing.T) {
 	}
 }
 
+// 本地歌名带破折号影视出处、再版说明时,只写裸歌名的候选算歌名对得上,不从互证伙伴那里补专辑分:另一张专辑的那一版(另一段剪辑)
+// 拿到本地专辑的满分,会排到真正对得上的前面。跟括号写法的结果一样。
+func TestInheritIdentityTermsDashTailIsNotTranslatedTitle(t *testing.T) {
+	const localAlbum = "Disney Sing-Along: Disney Classics"
+	for _, localTitle := range []string{`You're Welcome - From "Moana"`, `You're Welcome (From "Moana")`, "You're Welcome - 2016 Remaster"} {
+		cands := []lyricCandidate{
+			{source: "lrclib", title: localTitle, album: localAlbum},
+			{source: "soda", title: "You're Welcome", album: "Moana - Original Motion Picture Soundtrack/Deluxe Edition"},
+		}
+		inheritIdentityTerms(localTitle, localAlbum, cands, map[string][]string{"lrclib": {"soda"}, "soda": {"lrclib"}})
+		if c := cands[1]; c.inheritedAlbumPoints != 0 || c.inheritedTitlePoints != 0 {
+			t.Errorf("%s: 裸歌名的候选继承了 [专辑 %d, 歌名 %d],want 都不补", localTitle, c.inheritedAlbumPoints, c.inheritedTitlePoints)
+		}
+		if album, title := identityTermPoints(localTitle, localAlbum, cands[1]); album != 0 || title != 120 {
+			t.Errorf("%s: 自己的 [专辑 %d, 歌名 %d],want [0, 120]", localTitle, album, title)
+		}
+	}
+}
+
 // inheritFamilyLRC 是同一份九行正文、整体平移 shiftMs 的时间轴:平移量相同的几份是同一份副本(并成一家),
 // 错开几百毫秒的是各自打轴的独立信源。
 func inheritFamilyLRC(shiftMs int) string {

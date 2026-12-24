@@ -622,7 +622,7 @@ const lyricOvershootToleranceSecs = 5.0
 // (按版本号可查,如决策 31/33/36/43/44/49/50/58/64/69/82)——这里不重复。
 const lyricsScoringVersion = 34
 
-const lyricsScoringRevision = 1
+const lyricsScoringRevision = 2
 
 // lyricsScoringStamp 是一条歌词按哪一版打分规则选出来的:主版本号 + 开发修订号。存成两个整数、按这两段比大小,
 // 不存小数:小数比大小时 29.10 会排在 29.9 前面。
@@ -4474,6 +4474,9 @@ func titleMatchTierPointsIgnoringLanguage(candidateTitle, localTitle string, ign
 	if nct == nlt {
 		return 120
 	}
+	// 本地歌名的「X - 尾段」按「X (尾段)」算,必须跟 lyricTitleAccepted 用同一个改写:闸放行了、这里判 0 的候选会被
+	// inheritIdentityTerms 当成换了语种的歌名,补上互证伙伴的专辑分。见 09 章决策 537。
+	localTitle = dashVersionTailAsBracket(localTitle)
 	sc, sl := normLoose(stripParens(candidateTitle)), normLoose(stripParens(localTitle))
 	if sc != "" && sl != "" && sc == sl {
 		ct, lt := parenOnlyVersionTags(candidateTitle), parenOnlyVersionTags(localTitle)
