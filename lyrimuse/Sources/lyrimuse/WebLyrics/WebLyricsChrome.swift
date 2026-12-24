@@ -17,7 +17,7 @@ enum WebLyricsControl: Hashable {
     case platform(String)
 }
 
-/// 「显示简介」面板的一行:标签 + 值;`link` 有值时值是一个可点的链接(「网页」那一行,Megalobiz、AMLL 的词的「来源」行)。
+/// 「显示简介」面板的一行:标签 + 值;`link` 有值时值是一个可点的链接(「网页」那一行,要链回的源的词的「来源」行)。
 struct WebLyricsInfoRow: Equatable {
     let label: String
     let value: String

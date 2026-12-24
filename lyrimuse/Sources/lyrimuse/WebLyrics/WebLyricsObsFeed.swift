@@ -190,7 +190,8 @@ final class WebLyricsObsFeed {
     private static func makeTrack() -> String {
         let p = PlaybackCoordinator.shared
         let segmented = LocalPlaybackSource.shared.overlayWindowLines()
-        return WebLyricsObsPayload.track(id: p.title + "\u{1F}" + p.artist, lines: segmented.isEmpty ? p.allLines + [LocalPlaybackSource.shared.creditWindowLine()].compactMap { $0 } : segmented,
+        return WebLyricsObsPayload.track(id: p.title + "\u{1F}" + p.artist, 
+                                         lines: segmented.isEmpty ? LocalPlaybackSource.shared.addingCreditLines(p.allLines) : segmented,
                                          gaps: p.lyricsGapMarkers)
     }
 

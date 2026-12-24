@@ -292,11 +292,18 @@ public enum LyricsKanaEdit {
                                lrc: String = "", donor: String = "") -> Outcome {
         // 存着的行、标注都按去掉首尾空白的文字认(同 KanaAnnotation.bodyLines)。
         func key(_ line: LyricsEditableLines.Line) -> String { line.text.trimmingCharacters(in: .whitespaces) }
-        var user = KanaAnnotation.parse(lrc: storedUser)?.annotatedLines ?? [:]
+        let before = KanaAnnotation.parse(lrc: storedUser)?.annotatedLines ?? [:]
+        var user = before
         var owner: [Int: Int] = [:]
         for (m, k) in kana.pairing(to: main) { owner[k] = m }
         var fresh: [String: [KanaAnnotation.Mark]] = [:]
         var dropped: [String: [KanaAnnotation.Mark]] = [:]
+        // 同一句唱几遍的共用一份手改,一处改、一处清空时后一处算数。
+        func drop(_ text: String) {
+            user[text] = nil
+            fresh[text] = nil
+            dropped[text] = before[text]
+        }
         for k in kana.textChangedIndices(from: kanaBase) {
             let markup = kana.lines[k].text.trimmingCharacters(in: .whitespaces)
             guard let m = owner[k] else {
@@ -305,7 +312,7 @@ public enum LyricsKanaEdit {
             }
             let text = key(main.lines[m])
             if markup.isEmpty {
-                if let old = user.removeValue(forKey: text) { dropped[text] = old }
+                drop(text)
                 continue
             }
             guard let parsed = UserReading.parseFuriganaMarkup(markup, asciiBar: !text.contains("|")),
@@ -313,10 +320,11 @@ public enum LyricsKanaEdit {
                 return .invalid(line: lineNumber(of: m, in: main, fallback: k))
             }
             if parsed.marks.isEmpty {
-                if let old = user.removeValue(forKey: text) { dropped[text] = old }
+                drop(text)
             } else {
                 user[text] = parsed.marks
                 fresh[text] = parsed.marks
+                dropped[text] = nil
             }
         }
         var seen = Set<String>()

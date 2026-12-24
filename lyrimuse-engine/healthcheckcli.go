@@ -315,7 +315,7 @@ var ownLyricSourceProbe = func(source string) func(ctx context.Context) bool {
 }
 
 // healthProbeContext:健康检查的探测跟设置页「测试」同一口径,算用户在找歌词的轮次(withOnDemandLyricRound)。不打这个标记,只在播放那一侧
-// 问的源(Megalobiz、Better Lyrics)一个请求都不发,必然报「可能不可用」。
+// 问的源(Megalobiz、Better Lyrics、Unison)一个请求都不发,必然报「可能不可用」。
 func healthProbeContext() context.Context { return withOnDemandLyricRound(context.Background()) }
 
 // healthProbeFailures:探测跑完之后各源认得出的失败原因(稳定代码):用完每日额度、停到重置时刻的,没连账号的 Apple Music(还没配置,不是

@@ -304,6 +304,8 @@ final class WebLyricsScreenRenderer {
     private var moreMenuTrack: String?
     /// 上一次发给网页的链接位置,没变就不重发。
     private var sentLinks: String?
+    /// 上次报出去的链接里有歌词末尾署名的。换到不用署名的歌后还要再报一次,把它们撤掉。
+    private var sentCreditLinks = false
     /// 「你的常听」两排分段的选择(同歌词窗口的默认:歌曲、近 7 天)。
     private var chartKind: ListeningChartKind = .tracks
     private var chartPeriod: ListeningChartPeriod = .week
@@ -907,7 +909,7 @@ final class WebLyricsScreenRenderer {
         list.layoutSubtreeIfNeeded()
         backdrop.layoutSubtreeIfNeeded()
         // 末尾的署名跟着歌词滚,露出来、挪了位置、控件收起露出都要重报。
-        if playback.lyricsCredit != nil { sendLinks() }
+        if playback.lyricsCredit != nil || sentCreditLinks { sendLinks() }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if let backdropLayer = backdrop.layer, !backdropLayer.isHidden { DetachedLayerTree.assemble(backdrop) }
@@ -1223,7 +1225,7 @@ final class WebLyricsScreenRenderer {
         }
         rows.append(.init(label: L10n.t("歌词"), value: lyricsKind))
         if let source = infoDetails?.source, !source.isEmpty {
-            // 同歌词窗口:要链回的源(Megalobiz、AMLL)存了歌词页时是链接,网页在看副屏的那台设备上打开。
+            // 同歌词窗口:要链回的源(`LyricsSourceLink.pageHosts`)存了歌词页时是链接,网页在看副屏的那台设备上打开。
             rows.append(.init(label: L10n.t("来源"), value: sourceDisplayName(source), link: infoDetails?.sourceLink))
             if let credit = playback.lyricsCredit, !credit.submitter.isEmpty {
                 rows.append(.init(label: L10n.t("提交者"), value: credit.submitter, link: credit.submitterURL))
@@ -1267,9 +1269,12 @@ final class WebLyricsScreenRenderer {
     /// 等 App 回话再开会被拦掉,所以由网页自己判、自己开,在看副屏的那台设备上打开。
     private func sendLinks() {
         var targets = chrome.linkTargets
+        sentCreditLinks = false
         // 控件收着时点一下只唤出控件,同点歌词(见 19 章决策 16)。
         if menu == .none, chromeShown, lyricsPaneVisible, !list.isHidden {
-            targets += list.visibleCreditLinks().map { (rect: $0.rect.offsetBy(dx: listFrame.minX, dy: listFrame.minY), url: $0.url) }
+            let credits = list.visibleCreditLinks()
+            sentCreditLinks = !credits.isEmpty
+            targets += credits.map { (rect: $0.rect.offsetBy(dx: listFrame.minX, dy: listFrame.minY), url: $0.url) }
         }
         let items: [[Any]] = targets.map { target in
             [Double(target.rect.minX / width), Double(target.rect.minY / height),

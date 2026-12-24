@@ -98,8 +98,26 @@ func runLyricsCreditTests() {
 
     let without = engine(yrc: yrc, credit: "")
     expectEqual(stride(from: 0, through: 60_000, by: 500).allSatisfy { shown(without, $0, 60_000) == none }, true, "收尾署名: 不用署名的歌词从头到尾没有")
-    expectEqual(without.creditWindowLine(idPrefix: "k", trackEndMs: 60_000) == nil, true, "收尾署名: 不用署名的歌词没有补的那一行")
-    expectEqual(engine(credit: line).creditWindowLine(idPrefix: "k", trackEndMs: 60_000) == nil, true, "收尾署名: 没有歌词就没有署名行")
+    expectEqual(without.surfaceWindowLines(.overlay, idPrefix: "k", trackEndMs: 60_000).contains { $0.line.plainText == line }, false,
+                "收尾署名: 不用署名的歌词没有补的那一行")
+    expectEqual(engine(credit: line).addingCreditLines([], idPrefix: "k", trackEndMs: 60_000).isEmpty, true, "收尾署名: 没有歌词就没有署名行")
+
+    // 整首的行(网页歌词 OBS 自己按时刻取当前行)跟单行面逐刻对得上:哪一刻该是署名、哪一刻该让回原句。
+    func listed(_ lines: [LyricsWindowLine], _ t: Int) -> Bool { lines.last { $0.timeMs <= t }?.line.plainText == line }
+    let straddling = engine(lrc: "[00:01.00]a\n[00:28.50]b\n[00:29.50]c\n[00:50.00]d\n", credit: line)
+    for (name, e, end) in [("试听片段", long, 30_000), ("曲终前还有一句", straddling, 30_000), ("放得完", words, 60_000)] {
+        for (kind, lines) in [("断好的行", e.surfaceWindowLines(.overlay, idPrefix: "k", trackEndMs: end)),
+                              ("没断句的行", e.addingCreditLines(e.allLines(idPrefix: "k"), idPrefix: "k", trackEndMs: end))] {
+            expectEqual(stride(from: 0, through: 70_000, by: 100).filter { listed(lines, $0) != e.surfaceTick(.overlay, atMs: $0, trackEndMs: end).isCredit }, [],
+                        "收尾署名(\(name)、\(kind)): 每一刻是不是署名跟单行面一致")
+            expectEqual(lines.map(\.timeMs) == lines.map(\.timeMs).sorted() && Set(lines.map(\.id)).count == lines.count, true,
+                        "收尾署名(\(name)、\(kind)): 行按时刻升序、id 不重复")
+        }
+    }
+    // 一行跨过署名那一段(合并断句会出现)时,署名过后要回到这一行。
+    let spanning = long.allLines(idPrefix: "k").filter { $0.timeMs != 40_000 }
+    expectEqual(long.addingCreditLines(spanning, idPrefix: "k", trackEndMs: 30_000).map { "\($0.timeMs) \($0.line.plainText ?? "")" },
+                ["1000 a", "5000 b", "27500 \(line)", "40000 b", "50000 d", "53500 \(line)"], "收尾署名: 跨过署名那一段的行,署名过后接着显示")
     expectEqual([without.load(lyrics: "", lyricsTr: "", lyricsRoma: "", lyricsYRC: yrc, creditLine: line),
                  without.load(lyrics: "", lyricsTr: "", lyricsRoma: "", lyricsYRC: yrc, creditLine: line)], [true, false],
                 "收尾署名: 正文没变、署名变了要重新装")
@@ -129,9 +147,10 @@ func runLyricsCreditTests() {
         ("lyrimuse/MenuBar/MenuBarPanel.swift", "Publishers.CombineLatest(p.$menuBarLyrics.map(\\.isCredit), p.$currentLyricsCredit)", "菜单栏面板歌词那一行"),
         ("lyrimuse/UI/LyricShareWindow.swift", "credit: playback.currentLyricsCredit)", "分享图"),
         ("lyrimuse/WebLyrics/WebLyricsScreen.swift", "credit: playback.lyricsCredit,", "网页歌词列表末尾"),
-        ("lyrimuse/WebLyrics/WebLyricsScreen.swift", "targets += list.visibleCreditLinks()", "网页歌词的署名由在看的那台设备开"),
+        ("lyrimuse/WebLyrics/WebLyricsScreen.swift", "let credits = list.visibleCreditLinks()", "网页歌词的署名由在看的那台设备开"),
+        ("lyrimuse/WebLyrics/WebLyricsScreen.swift", "playback.lyricsCredit != nil || sentCreditLinks { sendLinks() }", "网页歌词换到不用署名的歌时撤掉上一首的链接"),
         ("lyrimuse/WebLyrics/WebLyricsPages.swift", "if (downLink && Math.hypot(e.clientX - downX, e.clientY - downY) > 8) downLink = null;", "网页歌词拖动后抬手不算点署名"),
-        ("lyrimuse/WebLyrics/WebLyricsObsFeed.swift", "[LocalPlaybackSource.shared.creditWindowLine()].compactMap { $0 }", "网页歌词 OBS 末尾"),
+        ("lyrimuse/WebLyrics/WebLyricsObsFeed.swift", "LocalPlaybackSource.shared.addingCreditLines(p.allLines)", "网页歌词 OBS 末尾"),
         ("lyrimuse/LyricsManager/LyricsManagerView.swift", "if let credit = summary.lyricsCredit {", "歌词管理详情"),
         ("lyrimuse/LyricsManager/LyricsManagerView.swift", "credit?.appended(to: text.wrappedValue) ?? text.wrappedValue", "歌词管理的拷贝"),
         ("lyrimuse/LyricsManager/LyricsSearchSheet.swift", "if let credit = c.credit {", "搜索候选预览"),

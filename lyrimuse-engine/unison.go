@@ -126,7 +126,7 @@ type unisonLookup struct {
 	isrc, videoID        string
 }
 
-// unisonQuery 是问一次:查询串,和只在前面答了却没收时才问(前面答了没有,去掉 ISRC 再问同样没有)。
+// unisonQuery 是问一次:查询串,和只在前一问答了却没收时才问(前一问答了没有,去掉 ISRC 再问同样没有)。
 type unisonQuery struct {
 	query       string
 	afterReject bool
@@ -193,6 +193,7 @@ func resolveUnison(ctx context.Context, l unisonLookup) unisonResult {
 			break
 		}
 		if !a.found {
+			rejected = false
 			continue
 		}
 		if r := unisonAccept(l, a, q.query); !r.empty() {

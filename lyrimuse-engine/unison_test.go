@@ -292,6 +292,18 @@ func TestUnisonAsksWithoutISRCOnlyAfterReject(t *testing.T) {
 	if askUnison(ctx).empty() || len(f.requests()) != 2 {
 		t.Errorf("挂错的 ISRC 之后按歌名找得到,问了 %d 次", len(f.requests()))
 	}
+	// 视频编号答的是别的歌,带 ISRC 的那一问答了没有:去掉 ISRC 同样没有。
+	f = withUnisonFake(t, func(r *http.Request) betterLyricsFakeAnswer {
+		if r.URL.Query().Has("v") {
+			return unisonOK(t, func(d *unisonData) { d.Song, d.Artist = "Unrelated Words", "Somebody Else" })
+		}
+		return unisonStatus(404)
+	})
+	l := unisonTestLookup
+	l.isrc, l.videoID = "QZTEST0000001", "abcdefghijk"
+	if !resolveUnison(context.Background(), l).empty() || len(f.requests()) != 2 {
+		t.Errorf("前一问被拒、这一问答了没有,不该再去掉 ISRC 问,问了 %d 次", len(f.requests()))
+	}
 	f = withUnisonFake(t, func(*http.Request) betterLyricsFakeAnswer { return unisonStatus(404) })
 	if !askUnison(ctx).empty() || len(f.requests()) != 1 {
 		t.Errorf("答了没有就不再去掉 ISRC 问,问了 %d 次", len(f.requests()))

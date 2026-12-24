@@ -56,16 +56,25 @@ public enum PlayerCommandAvailability {
 
 /// 读数到「画不画灰」之间的一道闸:标成不可用要连着 `confirmAfter` 秒都是才算数,换歌那一下的短暂不可用不会闪;
 /// 恢复可用、没登记当场放开;`staleAfter` 秒没读到新的就当能用;换了播放器从头来。
+/// 没人用得上时少读(`needsRead`):锁屏不读;暂停着、这首已经有结论的不再每拍读。故意不读的这段结论留着、不算过期。见 02 章决策 397。
 public struct PlayerCommandGate: Sendable {
     public static let confirmAfter: TimeInterval = 1.5
     /// 比暂停时的轮询间隔(6 秒)长一倍多,漏读一拍不会放开又变灰。
     public static let staleAfter: TimeInterval = 15
+    /// 暂停着、有键灰着时隔这么久再看一次:这段里播放器可能又能用了(往队列里加了歌),灰着的键是按不动的。
+    public static let pausedRecheckAfter: TimeInterval = 30
 
     public private(set) var blocked: Set<PlayerCommand> = []
     private var player = ""
     private var track = ""
     private var pendingSince: [PlayerCommand: Date] = [:]
     private var lastReadAt: Date?
+    /// 结论从这一刻起算过期:最近一次读到的时刻,故意不读的那段一直往后推。
+    private var freshAt: Date?
+    private var playing = true
+    private var locked = false
+    /// 这首读到过、最近一次也读到了。
+    private var hasReading = false
 
     public init() {}
 
@@ -73,7 +82,7 @@ public struct PlayerCommandGate: Sendable {
     public var isConfirming: Bool { !pendingSince.isEmpty }
 
     /// 每拍先对一次此刻在放的是谁。换歌时已经变灰的留着,等这首的读数来定;还在等确认的重新计时。
-    public mutating func follow(player: String, track: String, now: Date) {
+    public mutating func follow(player: String, track: String, playing: Bool = true, locked: Bool = false, now: Date) {
         if player != self.player {
             self = PlayerCommandGate()
             self.player = player
@@ -81,18 +90,35 @@ public struct PlayerCommandGate: Sendable {
         if track != self.track {
             self.track = track
             pendingSince = [:]
+            hasReading = false
         }
-        if let lastReadAt, now.timeIntervalSince(lastReadAt) > Self.staleAfter {
+        self.playing = playing
+        self.locked = locked
+        if locked || (!playing && isSettled) {
+            if freshAt != nil { freshAt = now }
+        } else if let freshAt, now.timeIntervalSince(freshAt) > Self.staleAfter {
             blocked = []
             pendingSince = [:]
-            self.lastReadAt = nil
+            self.freshAt = nil
         }
+    }
+
+    /// 这首有结论了:读到过,没有在等确认的。
+    private var isSettled: Bool { hasReading && !isConfirming }
+
+    /// 这一拍要不要去读。先 `follow` 再问。
+    public func needsRead(now: Date) -> Bool {
+        if locked { return false }
+        if playing || !isSettled { return true }
+        return !blocked.isEmpty && lastReadAt.map { now.timeIntervalSince($0) >= Self.pausedRecheckAfter } ?? true
     }
 
     /// 记一次读数;nil(没读到)不改结论,只等过期。
     public mutating func note(_ reading: Set<PlayerCommand>?, now: Date) {
+        hasReading = reading != nil
         guard let reading else { return }
         lastReadAt = now
+        freshAt = now
         for command in PlayerCommand.allCases {
             guard reading.contains(command) else {
                 blocked.remove(command)

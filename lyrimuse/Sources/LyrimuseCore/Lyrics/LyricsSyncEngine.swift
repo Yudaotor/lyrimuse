@@ -3754,22 +3754,32 @@ public final class LyricsSyncEngine {
     }
 
     /// 一个展示面断好的全部段,带每段的开始时刻(歌词时间轴,同 `allLines` 的 `timeMs`)。网页歌词 OBS 那条照悬浮歌词断句用。
-    /// 要署名的歌词末尾多一行署名。
+    /// 要署名的歌词带上署名行(见 `addingCreditLines`)。
     public func surfaceWindowLines(_ surface: LineBreakSurface, idPrefix: String, trackEndMs: Int? = nil) -> [LyricsWindowLine] {
         extendSegments(surface, coveringMs: nil)
         guard let starts = surfaceBreaks[surface]?.starts else { return [] }
-        var out = starts.indices.compactMap { k in
+        let out = starts.indices.compactMap { k in
             segmentLine(surface, k).map { LyricsWindowLine(id: "\(idPrefix)-s\(k)", timeMs: starts[k], line: $0) }
         }
-        if !out.isEmpty, let credit = creditWindowLine(idPrefix: idPrefix, trackEndMs: trackEndMs) { out.append(credit) }
-        return out
+        return addingCreditLines(out, idPrefix: idPrefix, trackEndMs: trackEndMs)
     }
 
-    /// 接在整首后面的署名行,不用署名的为 nil。
-    public func creditWindowLine(idPrefix: String, trackEndMs: Int?) -> LyricsWindowLine? {
-        creditWindows(trackEndMs: trackEndMs.map { $0 + effectiveOffsetMs }).last.map {
-            LyricsWindowLine(id: "\(idPrefix)-credit", timeMs: $0.lowerBound, line: creditSyncedLine)
+    /// 整首的行里插上署名行:`creditWindows` 的每一段各一行,落在那一段里的原句去掉,那一段过后回到原句。显示方按时刻取
+    /// 最后一个已开始的行,就跟 `surfaceTick` 逐刻一致。`lines` 按时刻升序;空的、不用署名的原样交回。
+    public func addingCreditLines(_ lines: [LyricsWindowLine], idPrefix: String, trackEndMs: Int?) -> [LyricsWindowLine] {
+        guard !lines.isEmpty else { return lines }
+        var out = lines
+        for (n, window) in creditWindows(trackEndMs: trackEndMs.map { $0 + effectiveOffsetMs }).enumerated() {
+            let resumed = out.last { $0.timeMs <= window.upperBound }
+            out.removeAll { window.contains($0.timeMs) }
+            let at = out.firstIndex { $0.timeMs >= window.upperBound } ?? out.count
+            var added = [LyricsWindowLine(id: "\(idPrefix)-credit\(n)", timeMs: window.lowerBound, line: creditSyncedLine)]
+            if window.upperBound != .max, let resumed, resumed.timeMs != window.upperBound {
+                added.append(LyricsWindowLine(id: "\(resumed.id)-resumed", timeMs: window.upperBound, line: resumed.line))
+            }
+            out.insert(contentsOf: added, at: at)
         }
+        return out
     }
 
     /// 一个展示面整首里最宽的一行:每一段的主行,和这个面显示的下一句 / 译文 / 罗马音那一行,按它的预算量,

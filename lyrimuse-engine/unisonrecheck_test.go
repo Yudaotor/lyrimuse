@@ -155,6 +155,33 @@ func TestUnisonRecheckChangedRescores(t *testing.T) {
 	}
 }
 
+// 对方改过正文,重评真的换上改过的那份:存着的分比它高、逐字被去掉了都照换。改过的那份这一轮不能用时留着手上的。
+func TestUnisonRecheckChangedReplacesBody(t *testing.T) {
+	const edited = "[00:10.00]Quiet lanterns on the water\n[00:15.00]Every corner keeps a rumour\n[00:20.00]Follow slowly to the harbour\n[00:25.00]Nothing louder than the evening\n"
+	for name, tc := range map[string]struct {
+		edit func(*enrichEntry)
+		body string
+		want string
+	}{
+		"存着的分更高": {func(e *enrichEntry) { e.LyricsScore = 5000 }, edited, edited},
+		"原来带逐字": {func(e *enrichEntry) {
+			e.LyricsScore = 5000
+			e.LyricsYRC = bt("[10000,4000](10000,2000,0)Old (12000,2000,0)words\n")
+		}, edited, edited},
+		"改成了认不出的": {func(e *enrichEntry) { e.LyricsScore = 5000 }, "1\n00:00:10,000 --> 00:00:12,000\nx\n", unisonTestLRC},
+	} {
+		run := runUnisonRecheckWith(t, func(e *enrichEntry) { e.stampLyricsScoring(); tc.edit(e) }, true, []string{lyricSourceUnison},
+			func(*http.Request) betterLyricsFakeAnswer {
+				a := unisonOK(t, func(d *unisonData) { d.Lyrics = tc.body })
+				a.header["ETag"] = `W/"e2"`
+				return a
+			})
+		if e := enrichEntryNow(run.key); strings.TrimSpace(e.Lyrics.String()) != strings.TrimSpace(tc.want) {
+			t.Errorf("%s: 正文是 %q", name, e.Lyrics.String())
+		}
+	}
+}
+
 // 同一份歌词、当初是用别的查询取到的条目:ETag 是那个查询的,这次的核对不替它记。
 func TestUnisonRecheckLeavesOtherQueries(t *testing.T) {
 	isolateEnrichCache(t)

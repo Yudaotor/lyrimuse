@@ -90,7 +90,7 @@ func runLyricsManagerTests() {
                                  "durationSecs: EnrichCacheReader.nowPlayingSearchDurationSecs("), true,
                     "搜索时长: 「搜索歌词…」跟随播放、歌词管理占位行都取 nowPlayingSearchDurationSecs")
     }
-    // ---- 歌词来源处的链接:只有 Megalobiz、AMLL 存了它自己的 https 页面才有(见 09 章决策 386、388) ----
+    // ---- 歌词来源处的链接:只有 `LyricsSourceLink.pageHosts` 里的源存了它自己的 https 页面才有(见 09 章决策 386、388) ----
     do {
         expectEqual(L.url(source: "megalobiz", stored: "https://megalobiz.com/lrc/323234/mode-de-vie")?.absoluteString,
                     "https://megalobiz.com/lrc/323234/mode-de-vie", "来源链接: Megalobiz 存了歌词页就是链接")

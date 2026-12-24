@@ -35,7 +35,7 @@ public final class EnrichCacheEntry: Decodable, Sendable {
     /// 用户手改过的那几句罗马音的指纹(引擎 enrichEntry.LyricsRomaUser),见 `UserReading.userLines`。
     let lyricsRomaUser: String?
     let lyricsSource: String?
-    /// 这份歌词在源网站上的页面(引擎 `lyrics_source_url`,只有 Megalobiz、AMLL 给),来源处的链接用,见 `LyricsSourceLink`。
+    /// 这份歌词在源网站上的页面(引擎 `lyrics_source_url`,只有 `LyricsSourceLink.pageHosts` 里的源给),来源处的链接用。
     let lyricsSourceURL: String?
     /// 主歌词、纯文本兜底要跟着显示的出处(引擎 `lyrics_credit`、`plain_lyrics_credit`),见 `LyricsCredit`。
     let lyricsCredit: LyricsCredit?

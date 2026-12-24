@@ -2115,7 +2115,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 28. Unison
    https://unison.betterlyrics.org/
    https://github.com/better-lyrics/unison
-   引擎把歌名、歌手、专辑和时长发给它的公开只读接口(GET /lyrics、/lyrics/search、/lyrics/:id),
+   引擎把歌名、歌手、专辑和时长发给它的公开只读接口(GET /lyrics、/lyrics/:id),
    不带 API key,不提交、不投票、不举报(见 lyrimuse-engine/unison.go)。显示它的歌词的地方都注明
    「Lyrics from Unison」和提交者;它撤下的歌词本机跟着删。歌词只在运行时按需取、只在本机使用,
    不打包进 .app、不存进仓库、不经任何 Lyrimuse 自己的服务转发。Lyrimuse 没有包含、改编或分发

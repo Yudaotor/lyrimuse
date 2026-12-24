@@ -67,7 +67,8 @@ public enum ProcessAudioOutput {
         }
     }
 
-    /// 这几个 bundle id(同一个播放器的各版本)合起来的出声状态:任一个在输出就是在出声。
+    /// 这几个 bundle id(同一个播放器的各版本)合起来的出声状态:任一个在输出就是在出声。它们自己的 helper 进程
+    /// (bundle id 接着「.」往下写)一起算:Spotify 放视频时出声的是 `com.spotify.client.helper`,主进程不出声。见 02 章决策 396。
     public static func outputState(bundleIDs: [String]) -> OutputState {
         outputState(bundleIDs: bundleIDs, table: processOutputTable())
     }
@@ -75,7 +76,7 @@ public enum ProcessAudioOutput {
     /// 同上,进程对象表由调用方给。纯函数,selftest 覆盖。
     public static func outputState(bundleIDs: [String], table: [(bundleID: String, outputting: Bool)]?) -> OutputState {
         guard let table else { return .unavailable }
-        let rows = table.filter { bundleIDs.contains($0.bundleID) }
+        let rows = table.filter { row in bundleIDs.contains { row.bundleID == $0 || row.bundleID.hasPrefix($0 + ".") } }
         if rows.contains(where: \.outputting) { return .outputting }
         return rows.isEmpty ? .noAudioObject : .silent
     }

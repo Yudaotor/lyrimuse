@@ -93,6 +93,38 @@ func runPlayerCommandTests() {
     gate.follow(player: web, track: "丙", now: at(8.3 + PlayerCommandGate.staleAfter))
     expectEqual(gate.blocked, [], "过期: 15 秒没读到新的就当能用")
 
+    // ---- 没人用得上时不读
+    var idle = PlayerCommandGate()
+    func follow(_ track: String, playing: Bool, locked: Bool = false, _ t: TimeInterval) {
+        idle.follow(player: web, track: track, playing: playing, locked: locked, now: at(t))
+    }
+    follow("甲", playing: false, 100)
+    expectEqual(idle.needsRead(now: at(100)), true, "少读: 暂停着刚看到的歌要读一次")
+    idle.note([.next], now: at(100))
+    expectEqual(idle.needsRead(now: at(101)), true, "少读: 还在等确认的接着读")
+    idle.note([.next], now: at(101.6))
+    follow("甲", playing: false, 107)
+    expectEqual([idle.needsRead(now: at(107)), idle.blocked == [.next]], [false, true], "少读: 暂停着、有结论了就不再每拍读")
+    for t in stride(from: 113.0, through: 125, by: 6) { follow("甲", playing: false, t) }
+    expectEqual([idle.needsRead(now: at(125)), idle.blocked == [.next]], [false, true], "少读: 不读的这段不按过期放开")
+    follow("甲", playing: false, 132)
+    expectEqual(idle.needsRead(now: at(132)), true, "少读: 有键灰着时隔 30 秒再看一次,免得回不来")
+    idle.note([], now: at(132))
+    follow("甲", playing: false, 1_000)
+    expectEqual(idle.needsRead(now: at(1_000)), false, "少读: 一个都没灰,暂停多久都不读")
+    follow("甲", playing: true, 1_001)
+    expectEqual(idle.needsRead(now: at(1_001)), true, "少读: 接着放马上读")
+    follow("乙", playing: false, 1_002)
+    expectEqual(idle.needsRead(now: at(1_002)), true, "少读: 暂停着换了歌要读")
+    idle.note([.next], now: at(1_002)); idle.note([.next], now: at(1_004))
+    for t in stride(from: 1_005.0, through: 1_065, by: 2) { follow("乙", playing: true, locked: true, t) }
+    expectEqual([idle.needsRead(now: at(1_065)), idle.blocked == [.next]], [false, true], "少读: 锁屏时放着也不读,结论留着")
+    follow("乙", playing: true, 1_066)
+    expectEqual([idle.needsRead(now: at(1_066)), idle.blocked == [.next]], [true, true], "少读: 解锁马上读,灰着的键不闪")
+    idle.note(nil, now: at(1_066))
+    for t in stride(from: 1_068.0, through: 1_086, by: 6) { follow("乙", playing: false, t) }
+    expectEqual([idle.needsRead(now: at(1_086)), idle.blocked.isEmpty], [true, true], "少读: 读不到的不算有结论,照旧过期放开")
+
     gate.note([.previous, .seek], now: at(30))
     gate.note([.previous], now: at(32))
     expectEqual(gate.blocked, [.previous], "防抖: 三条各算各的")
@@ -109,6 +141,9 @@ func runPlayerCommandTests() {
     expectEqual(sourceBody("private func finishPoll() {", in: source).contains("refreshBlockedCommands()")
                     && sourceHas(refresh, "PlayerCommandAvailability.applies(\ntoBundleID: bundleID, webPlatformID: BrowserPositionProbe.shared.playingPlatformID(forBundleID: bundleID)) else {\ncommandGate = PlayerCommandGate()\npublishBlockedCommands([])\nreturn")
                     && refresh.contains("!PlaybackSimulation.isActive")
+                    && sourceHas(refresh, "commandGate.follow(player: bundleID, track: track, playing: isPlayingNow, locked: screenLocked, now: Date())")
+                    && refresh.contains("commandGate.needsRead(now: Date())")
+                    && sourceBody("public func setScreenLocked(_ locked: Bool) {", in: source).contains("refreshBlockedCommands()")
                     && refresh.contains("Self.runOffPool(Self.commandQueue)"), true,
                 "接线: 每拍收尾看一次,不归它管的清空不读,读在后台队列上")
     expectEqual(sourceHas(sourceBody("private func finishCommandRead(", in: source), "player == lastResolvedBundleID, track == lastKey else { return }"),

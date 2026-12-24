@@ -34,6 +34,12 @@ cleanup() {
   if [ -n "$engine_label" ]; then launchctl bootout "gui/$(id -u)/$engine_label" 2>/dev/null || true; fi
   if [ -n "$app_pid" ]; then
     kill "$app_pid" 2>/dev/null || true
+    # 卡死的 App 不理 SIGTERM,直接 wait 会一直等到作业超时:最多等 5 秒,还在就强杀。
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      kill -0 "$app_pid" 2>/dev/null || break
+      sleep 0.5
+    done
+    kill -9 "$app_pid" 2>/dev/null || true
     wait "$app_pid" 2>/dev/null || true
   fi
   if [ -d "$work/mount" ]; then hdiutil detach "$work/mount" -force -quiet 2>/dev/null || true; fi

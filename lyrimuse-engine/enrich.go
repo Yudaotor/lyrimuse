@@ -3133,6 +3133,9 @@ func lookupPeripheralQQMids(ctx context.Context, key string, fresh enrichEntry) 
 //
 // 当前这份参与了比较(这一轮有同一份正文的候选)时输了就换;只有它带着那份候选没带的逐字 / 译文时,按补上之后的分比
 // (currentLyricsRoundScore),这个分是这一轮的、跟打分版本无关。
+//
+// 当前这份在对方库里改过、改过的那份这一轮能用时(currentLyricRevised),也算参与了比较:存着的分是对方已经换掉的那份的。
+// 见 09 章决策 547。
 func rescoreKeepsCurrent(e enrichEntry, scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult) bool {
 	if e.Lyrics.EqualString(picked.Lyrics) {
 		return false
@@ -3140,10 +3143,16 @@ func rescoreKeepsCurrent(e enrichEntry, scored []scoredLyricCandidateResult, pic
 	if cur, gained, ok := currentLyricsRoundScore(e, scored, false); ok {
 		return gained && picked.Score <= cur
 	}
-	if e.lyricsScoring() != currentLyricsScoring {
+	if e.lyricsScoring() != currentLyricsScoring || slices.ContainsFunc(scored, func(c scoredLyricCandidateResult) bool { return currentLyricRevised(e, c) }) {
 		return false
 	}
 	return !rescoreCurrentTimelineOff(e, scored) && picked.Score <= e.LyricsScore
+}
+
+// currentLyricRevised:c 是当前这份在对方库里现在的样子(出处的来源和编号都相同,lyricsCreditRecord.sameLyric),正文改过,
+// 而且能用。
+func currentLyricRevised(e enrichEntry, c scoredLyricCandidateResult) bool {
+	return c.Score >= 0 && c.Lyrics != "" && !c.PlainTextOnly && c.Credit.sameLyric(e.LyricsCredit) && !e.Lyrics.EqualString(c.Lyrics)
 }
 
 // currentLyricsRoundScore:当前这份歌词在这一轮的分 —— 跟它同一份正文的候选的分(sameSource 时还要同一个源;同文的有
@@ -3262,9 +3271,11 @@ func rescoreCurrentContradicted(current, currentSource string, scored []scoredLy
 // rescoreWouldLoseWordTiming:冠军是另一份正文、没有逐字,而当前这份有逐字。逐字取决于那个源这一轮有没有把逐字
 // 接口给全,同一首歌这一轮有、下一轮一个都没有很常见;换过去会把卡拉 OK 填色丢掉,而且不可逆。正文相同时不算
 // (那种情形只会补逐字,见 gainsWordTiming);这一轮判了当前这份整首错开时也不算(rescoreCurrentTimelineOff);
-// 当前这份是冠军那份原文的拉丁转写时也不算(lyricsTransliterate,原文优先,见 09 章决策 403)。
+// 当前这份是冠军那份原文的拉丁转写时也不算(lyricsTransliterate,原文优先,见 09 章决策 403);冠军就是当前这份改过之后的
+// 样子时也不算(currentLyricRevised),逐字是对方自己去掉的。
 func rescoreWouldLoseWordTiming(e enrichEntry, scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult) bool {
 	return !e.Lyrics.EqualString(picked.Lyrics) && !e.LyricsYRC.IsZero() && picked.LyricsYRC == "" && !rescoreCurrentTimelineOff(e, scored) &&
+		!currentLyricRevised(e, *picked) &&
 		!lyricsTransliterate(e.Lyrics.String(), picked.Lyrics)
 }
 
@@ -4567,8 +4578,11 @@ func priorityTiers() [][]string {
 }
 
 // priorityCandidateClean:这一条没带说明它可能是别的版本、别的录音或时间轴不对的扣分项(earlyLyricsPenaltyTerms;逐字加分
-// 撤销那一项不算,它只是把逐字那份加分退回去)。智能算法里这些扣分让它比分落后;「顺序优先」不比分,得在挑源时直接跳过它。
+// 撤销那一项不算,它只是把逐字那份加分退回去),也不是该让到别家后面的(lowConfidenceYields)。智能算法里这些扣分让它比分落后;「顺序优先」不比分,得在挑源时直接跳过它。
 func priorityCandidateClean(c scoredLyricCandidateResult) bool {
+	if c.lowConfidenceYields {
+		return false
+	}
 	for _, t := range c.ScoreTerms {
 		if t.Kind != scoreTermWordTimingOverride && earlyLyricsPenaltyTerms[t.Kind] {
 			return false
@@ -4728,7 +4742,7 @@ type scoredLyricCandidateResult struct {
 	// (applyBorrowedCovers)。只给「搜索候选歌词」显示缩略图,不参与打分,不进歌词判决、不当条目封面。
 	BorrowedCoverURL  string `json:"borrowed_cover_url,omitempty"`
 	BorrowedCoverFrom string `json:"borrowed_cover_from,omitempty"`
-	// SourceURL:这份歌词在源网站上的页面(megalobiz、amll 和自定义歌词来源给),选中后写进条目的 lyrics_source_url,App 在来源处
+	// SourceURL:这份歌词在源网站上的页面(megalobiz、amll、unison 和自定义歌词来源给),选中后写进条目的 lyrics_source_url,App 在来源处
 	// 做成链接。不参与打分。
 	SourceURL string `json:"source_url,omitempty"`
 	// CanonicalArtist:对方曲库里这位歌手的规范写法(只有自定义歌词来源给)。不参与打分;别的办法都没给出统一歌手名时
@@ -4767,6 +4781,8 @@ type scoredLyricCandidateResult struct {
 	machineGenerated bool
 	// lowConfidence:见 lyricCandidate 同名字段。不落盘。
 	lowConfidence bool
+	// lowConfidenceYields:这一轮该让到别家后面(applyLowConfidenceYield)。分数本来就低于别家的没有扣分项,「顺序优先」靠它跳过。
+	lowConfidenceYields bool
 	// MachineWitness:见 lyricCandidate.machineWitness。写进决策留痕(lyricsDecisionCandidate.MachineWitness),合并几轮时带回候选。
 	MachineWitness string `json:"machine_witness,omitempty"`
 	// witnessedByName:作证的是 LRCLIB 同名歌的词(witnessMachineTranscripts),合并几轮时照它带回;本轮纯文本作的证每轮重算。
@@ -5673,7 +5689,7 @@ type lyricSourceResult struct {
 	matchAlbum, matchCover  string
 	srcDur                  float64 // 源自己声明的曲长(秒),0=没给。见 lyricCandidate.sourceReportedDurationSecs
 	isrc                    string  // 源报的这条录音的 ISRC,applemusic、deezer、petitlyrics 填,见 isrcretry.go
-	// sourceURL:这份歌词在源网站上的页面,显示时做成来源链接。megalobiz、amll(摊平时从 amll.pageURL 抄过来)和自定义歌词来源有,
+	// sourceURL:这份歌词在源网站上的页面,显示时做成来源链接。megalobiz、amll(摊平时从 amll.pageURL 抄过来)、unison 和自定义歌词来源有,
 	// 见 lyricCandidate.sourceURL。
 	sourceURL string
 	// canonicalArtist:对方曲库里这位歌手的规范写法,只有自定义歌词来源交,见 lyricCandidate.canonicalArtist。

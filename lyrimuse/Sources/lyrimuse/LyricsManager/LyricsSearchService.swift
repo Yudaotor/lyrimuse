@@ -412,7 +412,7 @@ final class LyricsSearchService {
         let album: String
         /// 搜索窗口摆「当前使用」时,这条没有封面会补上这首自己的(`LyricsSearchSheet.currentShown`)。
         var coverURL: URL?
-        /// 这份歌词在源网站上的页面(引擎 `source_url`,只有 Megalobiz、AMLL 给),采纳时写进条目,来源处做成链接。
+        /// 这份歌词在源网站上的页面(引擎 `source_url`,只有 `LyricsSourceLink.pageHosts` 里的源给),采纳时写进条目,来源处做成链接。
         var sourceURL = ""
         /// 这份歌词要跟着显示的出处(引擎 `credit`),预览末尾写署名,采纳时整份交回引擎。
         var credit: LyricsCredit?

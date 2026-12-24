@@ -32,7 +32,8 @@ import (
 //   - 自动续播、电台:选中的歌只在放过之后才进历史;
 //   - 列表带排序或筛选(查询条件不是默认的)、在待播列表里拖动或删过列表里的歌;
 //   - Spotify 生成的歌单换过内容:item_id 跟着歌走,放到一半列表被刷新,uid 照样对得上、位置却变了,拿播放历史核对
-//     (spotifyListOrderChanged)。
+//     (spotifyListOrderChanged);
+//   - 曲目表只存了一段,在放的这首不在那一段里。
 //
 // 字段号来自客户端程序里带的 protobuf 描述。见 09 章决策 543。
 
@@ -135,7 +136,9 @@ func spotifyReadListPlayer(userDir, artist, title string, shuffled bool) spotify
 	pos, queued := -1, queue.items
 	if req.provider == "queue" {
 		queued = spotifyQueueAfter(queue.items, req)
-	} else if pos = spotifyIndexListUID(items, req.uid); pos < 0 || items[pos].uri != req.uri {
+	} else if pos = spotifyIndexListUID(items, req.uid); pos < 0 && !whole {
+		return unknown("the client cached only part of this track list and the current track is outside it")
+	} else if pos < 0 || items[pos].uri != req.uri {
 		return broken(errors.New("current track not in the cached track list"))
 	}
 	// 历史只在两种时候用得上:正在放队列里的歌,要找列表放到哪;Spotify 生成的歌单,要核对顺序。

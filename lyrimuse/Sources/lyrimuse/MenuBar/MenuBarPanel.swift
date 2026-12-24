@@ -1664,7 +1664,7 @@ private struct MenuBarPanelView: View {
         }
     }
 
-    /// 喜欢、随机、循环三颗小键:点亮时字形换强调色,熄灭时次要色。
+    /// 喜欢、随机、循环三颗小键:点亮时字形换 `activeColor`(默认强调色),熄灭时次要色。
     private func sideControl(_ symbol: String, active: Bool, activeColor: Color = .accentColor, label: String,
                              action: @escaping () -> Void) -> some View {
         ChipButton(cornerRadius: 13, action: action) {

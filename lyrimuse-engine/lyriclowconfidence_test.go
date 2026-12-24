@@ -38,6 +38,9 @@ func TestApplyLowConfidenceYield(t *testing.T) {
 		"没标低的不动": {[]scoredLyricCandidateResult{low(900, func(c *scoredLyricCandidateResult) { c.lowConfidence = false }),
 			other(700, word)}, 900},
 		"同样标了低的不互相压": {[]scoredLyricCandidateResult{low(900, nil), low(800, nil)}, 900},
+		"别家只配当纯文本": {[]scoredLyricCandidateResult{low(900, nil), other(lyricScoreFloor, func(c *scoredLyricCandidateResult) {
+			c.ScoreTerms = []scoreTerm{{Kind: scoreTermDurationOvershoot, Points: -700}}
+		})}, 900},
 	} {
 		before := tc.in[0].Score
 		applyLowConfidenceYield(tc.in)
@@ -47,6 +50,32 @@ func TestApplyLowConfidenceYield(t *testing.T) {
 		}
 		if changed := len(got.ScoreTerms) == 1 && got.ScoreTerms[0].Kind == scoreTermLowConfidence && before+got.ScoreTerms[0].Points == got.Score; changed != (before != tc.want) {
 			t.Errorf("%s: 明细 %+v", name, got.ScoreTerms)
+		}
+	}
+}
+
+// 「顺序优先」不比分:该让位的那条分数本来就低、没有扣分项时也跳过,别家没有能用的时照常当选。
+func TestLowConfidenceYieldsInPriorityOrder(t *testing.T) {
+	low := scoredLyricCandidateResult{Source: "unison", Score: 300, Lyrics: unisonTestLRC, lowConfidence: true}
+	other := scoredLyricCandidateResult{Source: "lrclib", Score: 700, Lyrics: unisonTestLRC, HasWordTiming: true}
+	peers := low
+	peers.ConsensusPeers = []string{"lrclib"}
+	line := other
+	line.HasWordTiming = false
+	for name, tc := range map[string]struct {
+		in   []scoredLyricCandidateResult
+		want bool
+	}{
+		"别家有逐字":       {[]scoredLyricCandidateResult{low, other}, false},
+		"别家只有逐行、有人互证": {[]scoredLyricCandidateResult{peers, line}, true},
+		"别家没有能用的":     {[]scoredLyricCandidateResult{low}, true},
+	} {
+		applyLowConfidenceYield(tc.in)
+		if got := priorityCandidateClean(tc.in[0]); got != tc.want {
+			t.Errorf("%s: %v", name, got)
+		}
+		if tc.in[0].Score != 300 || len(tc.in[0].ScoreTerms) != 0 {
+			t.Errorf("%s: 分数和明细不该动 %+v", name, tc.in[0])
 		}
 	}
 }

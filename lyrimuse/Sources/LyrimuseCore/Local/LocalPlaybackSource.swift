@@ -342,9 +342,9 @@ public final class LocalPlaybackSource: ObservableObject {
         syncEngine.surfaceWindowLines(.overlay, idPrefix: currentOffsetKey, trackEndMs: currentDurationMs)
     }
 
-    /// 整首歌词后面那一行署名(`LyricsCredit.line`),不用署名的为 nil。没有按悬浮歌词断句、直接用 `allLines` 的地方补它。
-    public func creditWindowLine() -> LyricsWindowLine? {
-        syncEngine.creditWindowLine(idPrefix: currentOffsetKey, trackEndMs: currentDurationMs)
+    /// 没有按悬浮歌词断句、直接用 `allLines` 的地方拿它插上署名行(`LyricsCredit.line`),不用署名的原样交回。
+    public func addingCreditLines(_ lines: [LyricsWindowLine]) -> [LyricsWindowLine] {
+        syncEngine.addingCreditLines(lines, idPrefix: currentOffsetKey, trackEndMs: currentDurationMs)
     }
 
     private func publishSurfaceLyrics(atRawMs pos: Int) {
@@ -4333,7 +4333,10 @@ public final class LocalPlaybackSource: ObservableObject {
         logger.notice("screen \(locked ? "locked" : "unlocked", privacy: .public); word-level tick \(locked ? "paused" : "resumed", privacy: .public)")
         if locked {
             stopFastTimer()
-        } else if anchor != nil {
+            return
+        }
+        refreshBlockedCommands()
+        if anchor != nil {
             fastTick() // 立刻补一拍,由它排后面的拍
         }
     }
@@ -4965,9 +4968,9 @@ public final class LocalPlaybackSource: ObservableObject {
             return
         }
         let track = lastKey
-        commandGate.follow(player: bundleID, track: track, now: Date())
+        commandGate.follow(player: bundleID, track: track, playing: isPlayingNow, locked: screenLocked, now: Date())
         publishBlockedCommands(commandGate.blocked)
-        guard !commandReadInFlight else { return }
+        guard !commandReadInFlight, commandGate.needsRead(now: Date()) else { return }
         commandReadInFlight = true
         let reportedTitle = shownRawTags?.title ?? EnrichCacheKeys.cleanTag(title)
         Task {

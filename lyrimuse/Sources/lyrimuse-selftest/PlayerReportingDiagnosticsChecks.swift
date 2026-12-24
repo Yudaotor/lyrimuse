@@ -20,6 +20,11 @@ func playerReportingDiagnosticsChecks() {
         expectEqual(ProcessAudioOutput.outputState(bundleIDs: ids, table: [(qq, false)]), .silent, "出声: 有进程对象、没在输出")
         expectEqual(ProcessAudioOutput.outputState(bundleIDs: ids, table: [(qq, false), (qqIPad, true)]), .outputting,
                     "出声: 别的版本在输出也算")
+        let spotify = PlaybackPlayer.spotify.bundleIdentifier
+        expectEqual(ProcessAudioOutput.outputState(bundleIDs: [spotify], table: [(spotify, false), (spotify + ".helper", true)]), .outputting,
+                    "出声: 视频由它自己的 helper 进程放也算")
+        expectEqual(ProcessAudioOutput.outputState(bundleIDs: [spotify], table: [(spotify, false), (spotify + "2", true)]), .silent,
+                    "出声: 只是名字开头一样的别的 App 不算")
     }
 
     // ---- 诊断单问的输出 ----

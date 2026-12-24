@@ -414,6 +414,27 @@ func TestSpotifyListPlayerBrokenFiles(t *testing.T) {
 	}
 }
 
+// 曲目表只存了一段、在放的这首不在里面:取不到,但不是格式变了,不计漂移;在那一段里却跟播放请求对不上仍计。
+func TestSpotifyListPlayerPartialList(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		p     testListPlayer
+		drift int
+	}{
+		{"不在那一段里", testListPlayer{tracks: []int{1, 2, 3}, uid: strings.Repeat("ee", 10), truncated: true}, 0},
+		{"在那一段里、歌对不上", testListPlayer{tracks: []int{2, 1, 3}, uri: testSpotifyURI(1), truncated: true}, 1},
+	} {
+		newTestListPlayerEnv(t, c.p, testSpotifyMetas(1, 2, 3))
+		captureSpotifyStateNotes(t)
+		if got, ok := spotifyUpcoming("甲", "歌1", 5); ok || len(got) != 0 {
+			t.Errorf("%s: 不该取到,得到 %+v", c.name, got)
+		}
+		if n := testDriftStreak(spotifyListPlayerParserName); n != c.drift {
+			t.Errorf("%s: 漂移计数 %d,要 %d", c.name, n, c.drift)
+		}
+	}
+}
+
 // 任意截断都不 panic,也给不出歌单之外的顺序。
 func TestSpotifyListPlayerTruncatedAnywhere(t *testing.T) {
 	p := testListPlayer{tracks: []int{1, 2, 3}}

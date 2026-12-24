@@ -388,7 +388,7 @@ type lyricCandidate struct {
 	sourceReportedDurationSecs float64
 	// isrc:源报的这条录音的 ISRC,没有时为空。只透传,不参与打分,见 isrcretry.go。
 	isrc string
-	// sourceURL:这份歌词在源网站上的页面,没有时为空。只透传,不参与打分;megalobiz、amll 和自定义歌词来源给。
+	// sourceURL:这份歌词在源网站上的页面,没有时为空。只透传,不参与打分;megalobiz、amll、unison 和自定义歌词来源给。
 	sourceURL string
 	// canonicalArtist:对方曲库里这位歌手的规范写法,没有时为空。只透传,不参与打分;只有自定义歌词来源给,怎么用见
 	// candidateCanonicalArtist。

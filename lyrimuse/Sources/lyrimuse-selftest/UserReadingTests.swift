@@ -60,6 +60,16 @@ func checkUserReading() {
     case .invalid(let line):
         expectEqual(line, -1, "存盘: 写法对的不该报错")
     }
+    // 同一句唱两遍,一处改了标注、一处清空:后处理到的清空算数,读音那一列两行都退回原来的,不留刚改的那份。
+    let twice = LyricsEditableLines(body: "[00:01.00]明日へ\n[00:03.00]明日へ")
+    let twiceKana = LyricsEditableLines(body: "[00:01.00]明日《あす》へ\n[00:03.00]明日《あす》へ")
+    let twiceRoma = "[00:01.00]asu e\n[00:03.00]asu e"
+    if case .resolved(let user, let roma) = LyricsKanaEdit.resolve(
+        kana: twiceKana.replacing(0, text: "明日《みょうにち》へ").replacing(1, text: ""), kanaBase: twiceKana, main: twice,
+        storedUser: "[kana:2あす]\n[00:00.00]明日へ", roma: twiceRoma, romaBase: twiceRoma, lrc: "[kana:2あした]\n[00:01.00]明日へ") {
+        expectEqual(user, "", "存盘: 同一句一处改一处清空,手改去掉")
+        expectEqual(roma.map { LyricsEditableLines(body: $0).lines.map(\.text) }, ["ashita e", "ashita e"], "存盘: 同一句一处改一处清空,罗马音退回原来的读音")
+    }
     let handRoma = "[00:01.00]ASHITA e\n[00:03.00]kimi to"
     if case .resolved(_, let roma) = LyricsKanaEdit.resolve(kana: edited, kanaBase: kanaBase, main: main, storedUser: "",
                                                           roma: handRoma, romaBase: romaBody) {
