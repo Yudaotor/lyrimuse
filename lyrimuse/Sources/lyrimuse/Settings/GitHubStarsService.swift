@@ -4,10 +4,9 @@ import OSLog
 
 private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "github-stars")
 
-/// 「关于」页 GitHub 仓库那一行右边那个 star 数(「帮我在这里加一个
-/// star 数,代表我这个仓库目前实际的 star 数」)。
+/// 「关于」页「去 GitHub 点个 star」大按钮和「本次更新」窗口底部那一行里的 star 数。
 ///
-/// 只做三件事:读缓存、按需取一次数、把结果发布给那一行。判据(要不要取、怎么解析、限流
+/// 只做三件事:读缓存、按需取一次数、把结果发布给这两处。判据(要不要取、怎么解析、限流
 /// 退避到什么时候)全在 `LyrimuseCore.GitHubStars` 里,被 selftest 钉住 —— 这边只剩
 /// URLSession 和 `@Published`。
 ///
@@ -47,7 +46,7 @@ final class GitHubStarsService: ObservableObject {
         }
     }
 
-    /// 「关于」页出现时调一次。真正发不发请求由 `GitHubStars.shouldRefresh` 决定。
+    /// 「关于」页、「本次更新」窗口出现时各调一次。真正发不发请求由 `GitHubStars.shouldRefresh` 决定。
     func refreshIfStale() async {
         guard GitHubStars.shouldRefresh(now: Date(), fetchedAt: fetchedAt, retryNotBefore: retryNotBefore) else {
             return

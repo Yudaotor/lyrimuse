@@ -254,6 +254,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         PlayerQueryServer.shared.start()
         // 匿名遥测:开着时每天一条心跳、有新的崩溃报告各发一条(见 TelemetryService)。
         TelemetryService.shared.start()
+        // 面板顶部「点个 star」的记录;靠上次启动的版本认老用户,必须排在 WhatsNewCenter 前面。
+        StarPromptCenter.shared.start()
         // 这次启动的基准版本、面板顶部要不要出「已更新」(见 WhatsNewCenter)。
         WhatsNewCenter.shared.start()
         // 清掉上次留下的导入暂存请求;设了监视文件夹就开始监视(LyricsImportLibrary.swift)。

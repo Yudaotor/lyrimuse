@@ -35,6 +35,7 @@ import LyrimuseCoreLyrics
 ///     debug/scrobble-hold?minutes=60&id=<名字>   测试期开关:这段时间放的歌不记收听(`off=1` 收掉)
 ///     debug/scrobble-hold-parked[?drop=<bundle id>]   各播放器停着的测试曲:写回执;带 drop 放掉那个播放器的那一首
 ///     debug/force-hover?style=glass-row   这一种玻璃按钮样式的淡底一律画成悬停态,不看指针(`off=1` 收掉)
+///     debug/star-prompt?state=due   菜单栏面板顶部「点个 star」当作该出(`with-update` 连「已更新到 X」一起,`auto` 收掉):不写记录
 ///     debug/accessibility-access?scope=partial&allowed=<bundle id,…>   当作辅助功能权限放行到这一步(`none` / `partial` / `full`,
 ///                                   `off=1` 收掉):只改 Lyrimuse 自己的判断,不动系统授权
 ///     debug/open-player             把正在放的播放器带到台前,同点来源角标(网页平台翻到正在放歌的标签页)
@@ -142,6 +143,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case glassRow = "glass-row"
         case glassListRow = "glass-list-row"
         case glassIcon = "glass-icon"
+    }
+
+    /// `debug/star-prompt` 盖上的状态(14 章决策 368)。
+    public enum StarPromptState: String, CaseIterable, Equatable, Sendable {
+        case due
+        case withUpdate = "with-update"
     }
 
     /// `debug/update-notes` 的几种动作:「软件更新」页的发版说明卡(14 章决策 328)。
@@ -788,6 +795,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 「可添加」里底栏已满(只改画法,不改判定);`appearance` 让面板按深色 / 浅色画(`auto` 跟随系统),不切系统外观。
         /// `debug/panel-look?unavailable=1&appearance=dark`,至少带一项。验「用不了的调淡」用。
         case panelLook(unavailable: Bool?, appearance: String?)
+        /// 菜单栏面板顶部「点个 star」那一行(`debug/star-prompt?state=due`):当作条件都满足、没处理过,下次打开面板就有;
+        /// `state=with-update` 另外当作「已更新到 X」也该出(那一次只该有它)。只改 App 内存,盖着时点它、关它都不写记录;
+        /// `state=auto` 交还(nil)。
+        case starPrompt(StarPromptState?)
         /// App 打开外部链接、文件夹(走 `ExternalOpener` 的都算)时只记下地址、不弹浏览器(`debug/hold-opens?on=1`,`on=0` 恢复),
         /// 记下的在 `state` 的 `heldOpens` 里,打开时清空;不落盘。验点了打开的是哪个地址时用,不在用户面前开浏览器。
         case holdOpens(on: Bool)
@@ -1356,6 +1367,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             if let appearance, !["dark", "light", "auto"].contains(appearance) { return nil }
             guard unavailable != nil || appearance != nil else { return nil }
             self = .debug(.panelLook(unavailable: unavailable, appearance: appearance))
+        case ("debug", "/star-prompt"):
+            guard let raw = value("state")?.lowercased() else { return nil }
+            let state = StarPromptState(rawValue: raw)
+            guard state != nil || raw == "auto" else { return nil }
+            self = .debug(.starPrompt(state))
         case ("debug", "/hold-opens"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.holdOpens(on: on))
@@ -2880,6 +2896,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let unavailable { items.append(URLQueryItem(name: "unavailable", value: unavailable ? "1" : "0")) }
                 if let appearance { items.append(URLQueryItem(name: "appearance", value: appearance)) }
                 components.queryItems = items
+            case let .starPrompt(state):
+                components.path = "/star-prompt"
+                components.queryItems = [URLQueryItem(name: "state", value: state?.rawValue ?? "auto")]
             case let .holdOpens(on):
                 components.path = "/hold-opens"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]

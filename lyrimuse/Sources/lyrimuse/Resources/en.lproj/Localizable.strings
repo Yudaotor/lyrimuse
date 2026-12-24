@@ -721,7 +721,7 @@
 "光盘" = "Disc";
 "免费、格式支持很全的本地音乐播放器" = "A free local music player that plays nearly every format";
 "免费开放的社区歌词库" = "A free, open lyrics database run by its community";
-"免费开源，感谢你的 ⭐ 支持" = "Free and open source. A ⭐ means a lot — thank you";
+"免费开源，感谢支持" = "Free and open source. Thanks for your support";
 "全屏时隐藏" = "Hide in Full Screen";
 "全球用户最多的流媒体音乐 App" = "The world’s most popular music streaming app";
 "全角/半角" = "Full-width/half-width";
@@ -971,6 +971,8 @@
 "原文 + 读音" = "Original + Romanization";
 "原文件没有改动" = "The original file wasn’t changed";
 "原来的 %@ 文件可以留作副本，删除前会先自动备份" = "Keep the existing %@ files as copies, or delete them. A backup is made before deleting";
+"去 GitHub" = "Open GitHub";
+"去 GitHub 点个 star" = "Star on GitHub";
 "去年今日收听 %@ 次，以下为循环最多的歌曲" = "A year ago today: %@ plays, most on repeat";
 "去年今日收听 %@ 次，以下为循环最多的歌曲#one" = "A year ago today: %@ play, most on repeat";
 "去年这一周收听 %@ 次，循环最多的是以下歌曲" = "This week last year: %@ plays, most on repeat";
@@ -1096,7 +1098,9 @@
 "唱片" = "Albums";
 "唱过的行比当前行暗多少" = "How much dimmer sung lines are than the current line";
 "喜欢" = "Favorite";
+"喜欢 Lyrimuse？点个 star" = "Like Lyrimuse? Star it";
 "喜欢/取消喜欢" = "Favorite/Remove Favorite";
+"喜欢这次更新？去 GitHub 点个 star" = "Like this update? Star Lyrimuse on GitHub";
 "喜欢（Last.fm / ListenBrainz）" = "Love (Last.fm / ListenBrainz)";
 "回到逐句编辑" = "Back to Line Editing";
 "因网络不可用已停止" = "Stopped: no connection";

@@ -8785,8 +8785,8 @@ private struct HotkeyGrid: View {
 // 「关于」分类。
 //
 // 页头承担「身份 + 首要动作」:图标、名字、可点击拷贝的版本胶囊(反馈问题时最常被问的就是
-// "什么版本、什么芯片、什么系统")、一句 tagline、两颗胶囊按钮(咖啡、GitHub 带 star 数)和
-// 那句求 star 的话 —— 不用滚动就能到达这一页最常用的两个动作。
+// "什么版本、什么芯片、什么系统")、一句 tagline、「去 GitHub 点个 star」
+// 大按钮(带 star 数)和下面一排(咖啡、官网、三个社群)—— 不用滚动就能到达这一页最常用的动作。
 //
 // 卡片按意图分四张并加 SettingsCardHeader:更新 / 反馈 / 许可与版权 / 诊断与数据。
 // 每张两三行,标题行 12pt 次要色把层级拉开,跟别的页同一套规则;每一行都有副标题,不点进去
@@ -8862,39 +8862,6 @@ private struct YtmRsRemoteGuide: View {
         }
         .padding(14)
         .frame(width: 300, alignment: .leading)
-    }
-}
-
-/// 页头 GitHub 胶囊按钮里的 star 数。
-///
-/// **不做 "1.2k" 那种缩写**:GitHub 网页上缩写是因为它要在一排徽章里挤位置,这里一整行
-/// 只有这一个数字,写全反而更可信 —— 而且缩写会把 1200 和 1249 显示成同一个数,那正是这个
-/// 角标唯一要传达的信息。真涨到五位数时它占的宽度也只有 ~40pt,这一行的横向预算够
-/// (整行 600pt,标题列常见值不到 240pt)。
-///
-/// `.fixedSize()` 不是装饰:`SettingsRow` 的 HStack 里标题列 / Spacer / 尾部插槽是三个
-/// 可伸缩成员,SwiftUI **均分**剩余宽度而不是"先按理想宽度发",尾部太挤时自绘内容会被压到
-/// 下限(见 04 章「设计决策」第 15 条,英文标签被压成「Left-Ali…」那次)。数字被压掉一位
-/// 比不显示更糟,所以先钉死它的理想宽度。
-private struct GitHubStarsBadge: View {
-    let count: Int
-
-    var body: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "star.fill")
-                .font(.system(size: 10))
-            Text(String(count))
-                .font(.system(size: 12, weight: .medium))
-                // 数字会变(每次刷新可能 +1),等宽数字避免那一下宽度抖动。
-                .monospacedDigit()
-        }
-        .foregroundStyle(.secondary)
-        .fixedSize()
-        .help(L10n.t("GitHub Star 数"))
-        // 两个子视图(图标 + 数字)对 VoiceOver 是一件事:一个星标图标单独念出来没有意义。
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.t("GitHub Star 数"))
-        .accessibilityValue(String(count))
     }
 }
 
@@ -9003,6 +8970,11 @@ private struct AboutSettingsTab: View {
                     .font(.system(size: 12, weight: .medium))
                     .multilineTextAlignment(.center)
             }
+            starButton
+                .padding(.top, 8)
+            Text(L10n.t("免费开源，感谢支持"))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
             HStack(spacing: 10) {
                 // 捐赠页是独立的通用小仓库 Yudaotor/donate(GitHub Pages),按界面语言打开对应那一版。
                 Button {
@@ -9018,20 +8990,6 @@ private struct AboutSettingsTab: View {
                 }
                 .settingsGlassButtons()
                 .settingsSearchHighlight(title: L10n.t("官网"))
-                Button {
-                    ExternalOpener.open(URL(string: "https://github.com/Yudaotor/lyrimuse")!)
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "chevron.left.forwardslash.chevron.right")
-                        Text("GitHub")
-                        // 取不到就整个不画(nil 而不是 0,理由见 GitHubStarsService 头注):没网的机器上
-                        // 这颗按钮就是干净的「GitHub」,不会多出一个转圈或者感叹号。
-                        if let stars = githubStars.starCount {
-                            GitHubStarsBadge(count: stars)
-                        }
-                    }
-                }
-                .settingsGlassButtons()
                 // Discord、Telegram、QQ 群三颗只放标志、不带字,去向写在悬停提示和读屏标签里。品牌图本身铺满整颗圆,
                 // 别套玻璃圆框(框里再放一块圆角方图是两层形状)。见 14 章决策 80、110、111、151。
                 Button {
@@ -9072,18 +9030,38 @@ private struct AboutSettingsTab: View {
                 .accessibilityHint(L10n.t("与其他用户交流，也可在此提问或提出建议"))
                 .settingsSearchHighlight(title: L10n.t("QQ 群"))
             }
-            .padding(.top, 8)
-            // 这一行是唯一一处"求 star"的地方,所以常显而不是收进 help 气泡 —— 藏进悬停提示就没人
-            // 会看到了。前半句用"鼓励"不用"支持":末尾已经有"谢谢支持",两个"支持"挤在同一行里撞词。
-            Text(L10n.t("免费开源，感谢你的 ⭐ 支持"))
-                .font(.system(size: 11))
-                .foregroundStyle(.tertiary)
+            .padding(.top, 4)
         }
         // 撑满卡片列的宽度,装饰层才铺得到两侧(否则 background 只有居中那一列文字那么宽)。
         .frame(maxWidth: .infinity)
         // 两侧的柔光和漂浮音符。纯装饰:不参与布局、不吃点击、减弱动态效果时静止,细节见
         // AboutHeroBackdrop 头注。
         .background { AboutHeroBackdrop() }
+    }
+
+    /// 「去 GitHub 点个 star」大按钮,右半是仓库此刻的 star 数;取不到就连分隔线一起不画(nil 而不是 0,见 GitHubStarsService 头注)。
+    private var starButton: some View {
+        Button {
+            StarPromptCenter.shared.openRepository()
+        } label: {
+            HStack(spacing: 7) {
+                GitHubMark()
+                    .frame(width: 15, height: 15)
+                    .accessibilityHidden(true)
+                Text(L10n.t("去 GitHub 点个 star"))
+                    .font(.system(size: 14, weight: .semibold))
+                    .lineLimit(1)
+                if let stars = githubStars.starCount {
+                    Rectangle()
+                        .frame(width: 1, height: 14)
+                        .opacity(0.22)
+                        .padding(.horizontal, 2)
+                    GitHubStarCount(count: stars, numberFont: .system(size: 13, weight: .semibold))
+                }
+            }
+            .fixedSize()
+        }
+        .buttonStyle(GradientRimGlassButtonStyle())
     }
 
     /// 「版本 1.4.0 · Apple Silicon」胶囊。点一下把完整版本信息拷进剪贴板 —— 反馈问题时最常被问到的
@@ -9109,7 +9087,7 @@ private struct AboutSettingsTab: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
         }
-        // 玻璃胶囊,同页头 GitHub 那颗。
+        // 玻璃胶囊,同页头「官网」那颗。
         .buttonStyle(SettingsGlassHoverButtonStyle())
         .settingsCardBackground(cornerRadius: .greatestFiniteMagnitude)
         .help(L10n.t("点按拷贝版本信息，便于反馈问题"))

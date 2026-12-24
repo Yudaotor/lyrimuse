@@ -100,6 +100,9 @@ enum ConfigPortability {
         WhatsNewCenter.Keys.bannerShown,
         WhatsNewCenter.Keys.knownLanguagePacks,
         WhatsNewCenter.Keys.languageOffer,
+        // 「点个 star」那一行从哪天、哪些歌起算是这台机器的;处理过没有(`handled`)跟着人走,不列在这里。
+        StarPromptCenter.Keys.since,
+        StarPromptCenter.Keys.songs,
         "np:romanizationDefaultMigrated",
         "np:translationDefaultPinned",
         // 验证脚本切界面语言期间钉住听歌报告语言用的,脚本跑完就删。

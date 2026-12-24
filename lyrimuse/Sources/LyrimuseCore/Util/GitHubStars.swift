@@ -1,6 +1,6 @@
 import Foundation
 
-/// 「关于」页 GitHub 仓库那一行右边那个 star 数的**纯逻辑**部分:请求地址、新鲜度判据、
+/// 「关于」页大按钮和「本次更新」窗口里那个 star 数的**纯逻辑**部分:请求地址、新鲜度判据、
 /// 响应解析、限流退避。发请求和 UI 那一半在 `Settings/GitHubStarsService.swift`。
 ///
 /// 为什么拆到 Core 而不是就近写在那个 service 里:selftest 只能 `import LyrimuseCore`

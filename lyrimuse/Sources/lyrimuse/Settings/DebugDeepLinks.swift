@@ -679,6 +679,9 @@ enum DebugDeepLinks {
             if let unavailable { MenuBarPanelDebugState.forcesUnavailable = unavailable }
             if let appearance { MenuBarPanelDebugState.appearance = appearance == "auto" ? nil : appearance }
             logger.notice("debug panel look unavailable=\(MenuBarPanelDebugState.forcesUnavailable, privacy: .public) appearance=\(MenuBarPanelDebugState.appearance ?? "auto", privacy: .public)")
+        case let .starPrompt(state):
+            StarPromptCenter.shared.setDebug(state)
+            logger.notice("debug star prompt \(state?.rawValue ?? "auto", privacy: .public)")
         case let .holdOpens(on):
             ExternalOpener.holding = on
             if on { ExternalOpener.held = [] }
@@ -1515,6 +1518,8 @@ enum DebugDeepLinks {
                              "quick": MenuBarPanelDebugState.quickTarget.map { $0 as Any } ?? NSNull(),
                              "editing": MenuBarPanelDebugState.editing,
                              "layout": AppSettings.shared.menuBarPanelLayout.encoded()],
+            // 面板顶部「点个 star」:从哪天起算、记了几首、处理过没有、此刻打开面板出不出。
+            "starPrompt": StarPromptCenter.shared.debugState,
             "knockedOut": SourceKnockout.knockedOut,
             // Serato DJ 遥控协议:监听端口、连接、配对着没有、能不能当真、屏上哪一台、各台推来的样子。
             "seratoRemote": SeratoRemote.shared.debugState,
@@ -2081,6 +2086,7 @@ enum DebugDeepLinks {
         MenuBarPanelDebugState.forcesUnavailable = false
         MenuBarPanelDebugState.appearance = nil
         PendingListenDeleteReveal.shared.on = false
+        StarPromptCenter.shared.setDebug(nil)
         guard let saved else {
             logger.notice("debug restore: no checkpoint")
             return

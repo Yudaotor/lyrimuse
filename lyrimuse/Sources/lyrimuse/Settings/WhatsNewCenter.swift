@@ -69,9 +69,27 @@ final class WhatsNewCenter {
         defaults.removeObject(forKey: Keys.languageOffer)
     }
 
+    /// `debug/star-prompt?state=with-update` 盖上的横条:摆出来不记成这一版出过。
+    private var debugBanner = false
+
+    /// 当作这一版的横条还没出过;撤掉时只撤自己盖上的,真该出的留着。
+    func setDebugBanner(_ on: Bool) {
+        if on, bannerVersion == nil {
+            debugBanner = true
+            bannerVersion = SparkleUpdaterManager.appVersionString
+        } else if !on, debugBanner {
+            debugBanner = false
+            bannerVersion = nil
+        }
+    }
+
     /// 面板把横条摆出来了:这一版不再出。正开着的面板自己留着那一条到收起。
     func bannerShown() {
         guard let bannerVersion else { return }
+        if debugBanner {
+            setDebugBanner(false)
+            return
+        }
         defaults.set(bannerVersion, forKey: Keys.bannerShown)
         self.bannerVersion = nil
     }

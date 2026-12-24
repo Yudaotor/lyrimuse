@@ -2868,6 +2868,61 @@ struct SettingsGlassPopoverButton<Content: View>: View {
     }
 }
 
+/// 「关于」页头「去 GitHub 点个 star」那颗大按钮:玻璃胶囊外面一圈取自 App 图标的粉、紫、橙渐变描边。macOS 26 起是液态玻璃,
+/// 更早的系统画半透明白底。悬停、按下在玻璃上垫一层淡底,跟 `SettingsGlassHoverButtonStyle` 同两档,按下整颗略缩。见 14 章决策 368。
+struct GradientRimGlassButtonStyle: ButtonStyle {
+    static let height: CGFloat = 34
+
+    func makeBody(configuration: Configuration) -> some View {
+        GradientRimGlassButtonBody(configuration: configuration)
+    }
+}
+
+private struct GradientRimGlassButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    @State private var hovering = false
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.settingsGlassDisabled) private var glassDisabled
+
+    private static let rim = LinearGradient(
+        colors: [Color(red: 0.98, green: 0.55, blue: 0.71), Color(red: 0.72, green: 0.64, blue: 0.94), Color(red: 0.98, green: 0.70, blue: 0.48)],
+        startPoint: .leading, endPoint: .trailing)
+
+    var body: some View {
+        surface
+            .overlay(Capsule().strokeBorder(Self.rim, lineWidth: 1.5).allowsHitTesting(false))
+            .shadow(color: .black.opacity(colorScheme == .dark ? 0.25 : 0.08), radius: 4, y: 2)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .contentShape(Capsule())
+            .onHover { hovering = $0 }
+            .animation(.easeOut(duration: 0.12), value: hovering)
+            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
+    }
+
+    /// 字色取图标里的深梅紫,深色外观用近白。
+    private var ink: Color {
+        colorScheme == .dark ? Color(red: 0.97, green: 0.93, blue: 0.95) : Color(red: 0.23, green: 0.16, blue: 0.21)
+    }
+
+    /// 玻璃单独放一层容器垫在底下,别直接挂在标签上:跟页面共用那层容器(`SettingsGlassContainer`)时,盖在它上面的渐变描边和
+    /// 标志会被玻璃压成灰的。
+    @ViewBuilder private var surface: some View {
+        let label = configuration.label
+            .foregroundStyle(ink)
+            .padding(.horizontal, 17)
+            .frame(height: GradientRimGlassButtonStyle.height)
+            .background(Capsule().fill(Color.primary.opacity(configuration.isPressed ? 0.13 : hovering ? 0.06 : 0)))
+        if #available(macOS 26.0, *), !glassDisabled {
+            label.background {
+                GlassEffectContainer(spacing: 0) { Color.clear.glassEffect(.regular, in: Capsule()) }
+            }
+        } else {
+            label.background(Capsule().fill(.white.opacity(colorScheme == .dark ? 0.10 : 0.80)))
+        }
+    }
+}
+
 /// 玻璃件里自己画的按钮(玻璃下拉 / 动作菜单 / 字体选择的胶囊、胶囊分段里没选中的档、胶囊里的 − / + 和 ⓘ 小圆钮)的
 /// 悬停 / 按下 / 弹层开着三态:在玻璃上面垫一层淡底,悬停淡、弹层开着实一点、按下最实,形状同按钮的 `contentShape`
 /// 那颗胶囊(方形标签就是圆)。别改成给玻璃加 `.interactive()`:胶囊里有好几颗按钮时整块一起亮,分不出是哪颗,

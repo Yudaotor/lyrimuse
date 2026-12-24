@@ -40,6 +40,8 @@ public enum FeedbackLinks {
     public static let lyricsTemplate = "2-lyrics.yml"
     /// 歌词类 issue 的标题前缀,不跟界面语言走;表单文件里的默认标题是同一串。
     public static let lyricsTitlePrefix = "[Lyrics] "
+    /// 仓库页,点 star 的入口都开它。
+    public static let repositoryURL = URL(string: LegalNoticeLinks.repo)!
     /// 没有 GitHub 账号时用的邮箱。
     public static let feedbackEmail = "yudaotor@qq.com"
     /// 「使用求助」:讨论区的问答分类。

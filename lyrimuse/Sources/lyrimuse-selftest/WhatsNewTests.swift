@@ -1,11 +1,14 @@
+import AppKit
 import Foundation
 import LyrimuseCore
 
 private typealias O = NewLanguageOffer
+private typealias S = StarPrompt
 private typealias T = ReleaseNotes.Translation
 private typealias W = WhatsNew
 
 func runWhatsNewTests() {
+    checkStarPrompt()
     do {
         print("\n== 本次更新:基准版本 ==")
         expectEqual(W.baseline(current: "1.12.0", lastLaunched: nil, stored: nil, shownVersion: nil, hasCompletedOnboarding: true),
@@ -474,4 +477,108 @@ func runWhatsNewTests() {
                     && sourceHas(offerPanel, "L10n.t(\"切换\", language: pack)")
                     && sourceHas(offerPanel, "LanguageOfferBanner(pack: pack)"), true, "接线: 面板顶部的横条用那种语言写")
     }
+}
+
+/// 面板顶部「点个 star」那一行:出现条件、老用户的记录、三处入口的接线、各语言一行放得下。
+private func checkStarPrompt() {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    func daysAgo(_ days: Double) -> Date { now.addingTimeInterval(-days * 86_400) }
+    func songs(_ count: Int) -> [String] { (0..<count).map { "s\($0)" } }
+    func shows(_ days: Double, _ count: Int, handled: Bool = false, onboarding: Bool = false, otherBanner: Bool = false) -> Bool {
+        S.shows(record: S.Record(since: daysAgo(days), songs: songs(count)), handled: handled, onboarding: onboarding,
+                otherBanner: otherBanner, now: now)
+    }
+
+    print("\n== 点个 star:面板顶部出不出 ==")
+    expectEqual(shows(7, 30), true, "点 star: 满 7 天、满 30 首,出")
+    expectEqual(shows(6.99, 500), false, "点 star: 没满 7 天不出")
+    expectEqual(shows(400, 29), false, "点 star: 没满 30 首不出")
+    expectEqual(shows(0, 0), false, "点 star: 两样都没满不出")
+    expectEqual(shows(30, 30, handled: true), false, "点 star: 点过或关过,不再出")
+    expectEqual(shows(30, 30, otherBanner: true), false, "点 star: 「已更新到 X」或「改用这种语言」在,让位")
+    expectEqual(shows(30, 30, onboarding: true), false, "点 star: 首启引导期间不出")
+    expectEqual(shows(-3, 30), false, "点 star: 开始时间在未来(时钟拨回过)算没满")
+    expectEqual(S.shows(record: nil, handled: false, onboarding: false, otherBanner: false, now: now), false, "点 star: 还没有记录不出")
+
+    print("\n== 点个 star:记歌 ==")
+    expectEqual(S.adding("a", to: ["b"]), ["b", "a"], "记歌: 新的一首接在后面")
+    expectEqual(S.adding("a", to: ["a"]), nil, "记歌: 同一首不重复算")
+    expectEqual(S.adding("a", to: songs(30)), nil, "记歌: 满 30 首就不再记")
+    expectEqual([S.songID(key: "周杰伦|晴天|叶惠美").count, S.songID(key: "周杰伦|晴天|叶惠美").contains("晴天") ? 1 : 0], [12, 0], "记歌: 只存摘要,不带歌名")
+    expectEqual(S.songID(key: "a|b|c") == S.songID(key: "a|b|d"), false, "记歌: 不同的歌摘要不同")
+
+    print("\n== 点个 star:升级上来的老用户 ==")
+    let index = """
+    {"A|1|x":{"ts":1799000000,"players":["com.apple.Music"],"lyrics_source":"qq"},
+     "A|2|x":{"ts":1798000000,"players":["com.apple.Music"],"plain_lyrics_source":"netease"},
+     "A|3|x":{"ts":1700000000,"lyrics_source":"qq"},
+     "A|4|x":{"ts":1700000000,"players":["com.apple.Music"]},
+     "A|5|x":{"ts":1700000000,"players":["com.apple.Music"],"lyrics_source":"qq","instrumental":true}}
+    """
+    let played = S.played(index: Data(index.utf8))
+    expectEqual(played.songs, [S.songID(key: "A|1|x"), S.songID(key: "A|2|x")], "老用户: 只数放过又有歌词的,预解析的、没词的、纯音乐不算")
+    expectEqual(played.earliest, Date(timeIntervalSince1970: 1_798_000_000), "老用户: 最早时间只看数进去的那几首")
+    expectEqual(S.played(index: Data("oops".utf8)).songs, [], "老用户: 索引读不出当一首都没有")
+    let seeded = S.initialRecord(isExistingUser: true, knownSince: [daysAgo(3), daysAgo(40)], played: songs(80), now: now)
+    expectEqual(seeded, S.Record(since: daysAgo(40), songs: songs(30)), "老用户: 开始时间取最早的一个,歌满 30 首就够")
+    expectEqual(S.isDue(seeded, now: now), true, "老用户: 本机数据证明用满了,升级后直接算数")
+    let unproven = S.initialRecord(isExistingUser: true, knownSince: [], played: [], now: now)
+    expectEqual([unproven == S.Record(since: now), S.isDue(unproven, now: now)], [true, false], "老用户: 证明不了的从升级起算")
+    expectEqual(S.initialRecord(isExistingUser: true, knownSince: [daysAgo(-9)], played: [], now: now).since, now, "老用户: 未来的时间不认")
+    expectEqual(S.initialRecord(isExistingUser: false, knownSince: [daysAgo(90)], played: songs(80), now: now), S.Record(since: now),
+                "新装的: 从现在起算,不看留在本机的旧数据")
+
+    print("\n== 点个 star:接线与文案 ==")
+    let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    func text(_ path: String) -> String {
+        (try? String(contentsOfFile: sources.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+    }
+    let center = text("lyrimuse/Settings/StarPromptCenter.swift")
+    let panel = text("lyrimuse/MenuBar/MenuBarPanel.swift")
+    let window = text("lyrimuse/UI/WhatsNewWindow.swift")
+    let settings = text("lyrimuse/SettingsView.swift")
+    expectEqual(sourceHas(sourceBody("func openRepository()", in: center), "settle()\nExternalOpener.open(FeedbackLinks.repositoryURL)")
+                && sourceHas(sourceBody("func dismiss()", in: center), "settle()")
+                && sourceHas(sourceBody("private func settle()", in: center), "defaults.set(true, forKey: Keys.handled)"), true,
+                "接线: 去 GitHub、关闭都记成处理过")
+    expectEqual([panel, window, settings].map { sourceCount($0, "StarPromptCenter.shared.openRepository()") }, [1, 1, 1],
+                "接线: 面板、「本次更新」窗口、关于页三处都走同一个入口,点哪处都算处理过")
+    expectEqual([panel, window, settings].contains { sourceHas($0, "LegalNoticeLinks.repo)") || sourceHas($0, "github.com/Yudaotor/lyrimuse\")") }, false,
+                "接线: 这三处不绕开它直接开仓库页")
+    expectEqual(sourceHas(panel, "@State private var showsStarPrompt = StarPromptCenter.shared.showsInPanel"), true, "接线: 开面板那一刻定一次")
+    let showsBody = sourceBody("var showsInPanel: Bool", in: center)
+    expectEqual(sourceHas(showsBody, "whatsNew.bannerVersion != nil || whatsNew.languageOffer != nil")
+                && sourceHas(showsBody, "!AppSettings.shared.hasCompletedOnboarding || WindowActivation.isShownToUser(\"onboarding\")"), true,
+                "接线: 让位看两条横条,引导没走完、引导窗口开着都不出")
+    let delegate = text("lyrimuse/AppDelegate.swift")
+    let order = ["StarPromptCenter.shared.start()", "WhatsNewCenter.shared.start()"].compactMap { delegate.range(of: $0)?.lowerBound }
+    expectEqual(order.count == 2 && order[0] < order[1], true, "接线: 排在 WhatsNewCenter 改写上次启动的版本之前,才认得出老用户")
+    let portability = text("lyrimuse/Settings/ConfigPortability.swift")
+    expectEqual([sourceHas(portability, "StarPromptCenter.Keys.since,"), sourceHas(portability, "StarPromptCenter.Keys.songs,"),
+                 sourceHas(portability, "StarPromptCenter.Keys.handled,")], [true, true, false],
+                "接线: 起算时间和歌是机器专属的,处理过没有跟着配置走")
+
+    let catalogURL = sources.deletingLastPathComponent().appendingPathComponent("Localization/Localizable.xcstrings")
+    let catalog = (try? Data(contentsOf: catalogURL)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    let strings = catalog?["strings"] as? [String: Any] ?? [:]
+    func values(_ key: String) -> [String: String] {
+        var out = ["zh-Hans": key]
+        let localizations = (strings[key] as? [String: Any])?["localizations"] as? [String: Any] ?? [:]
+        for (language, entry) in localizations {
+            if let value = ((entry as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String { out[language] = value }
+        }
+        return out
+    }
+    func width(_ value: String?, _ size: CGFloat, _ weight: NSFont.Weight) -> CGFloat {
+        ((value ?? "") as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: size, weight: weight)]).width
+    }
+    // 面板内容宽 316:左右内边距 12 + 8、✕ 18、星标 15、行内间距 8×4、空档至少 4,剩 227 给两段字。
+    let line = values("喜欢 Lyrimuse？点个 star"), action = values("去 GitHub")
+    expectEqual([line.count, action.count], [UILanguage.packs.count, UILanguage.packs.count], "文案: 面板那一行各语言写全")
+    expectEqual(line.keys.filter { width(line[$0], 12.5, .medium) + width(action[$0], 12.5, .semibold) > 224 }.sorted(), [],
+                "文案: 面板那一行 12.5 号字一行放得下,不缩字号、不截断")
+    // 「本次更新」窗口宽 520:两边各 24,星数按五位数 64、箭头 12、间距 8×2 + 12,剩 368 之上留给句子。
+    let sentence = values("喜欢这次更新？去 GitHub 点个 star")
+    expectEqual(sentence.count, UILanguage.packs.count, "文案: 「本次更新」窗口那一行各语言写全")
+    expectEqual(sentence.keys.filter { width(sentence[$0], 13, .medium) > 368 }.sorted(), [], "文案: 「本次更新」窗口那一行一行放得下")
 }

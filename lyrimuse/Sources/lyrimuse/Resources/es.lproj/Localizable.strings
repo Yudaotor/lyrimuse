@@ -721,7 +721,7 @@
 "光盘" = "Disco";
 "免费、格式支持很全的本地音乐播放器" = "Reproductor de música local gratuito que reproduce casi cualquier formato";
 "免费开放的社区歌词库" = "Base de datos de letras libre y abierta, gestionada por su comunidad";
-"免费开源，感谢你的 ⭐ 支持" = "Gratis y de código abierto. Una ⭐ significa mucho, gracias";
+"免费开源，感谢支持" = "Gratis y de código abierto. Gracias por tu apoyo";
 "全屏时隐藏" = "Ocultar en pantalla completa";
 "全球用户最多的流媒体音乐 App" = "La app de música en streaming más popular del mundo";
 "全角/半角" = "Ancho completo/medio";
@@ -971,6 +971,8 @@
 "原文 + 读音" = "Original + romanización";
 "原文件没有改动" = "El archivo original no se modificó";
 "原来的 %@ 文件可以留作副本，删除前会先自动备份" = "Conserva los archivos %@ actuales como copias o elimínalos. Se hace una copia de seguridad antes de eliminar";
+"去 GitHub" = "Ir a GitHub";
+"去 GitHub 点个 star" = "Dar una estrella en GitHub";
 "去年今日收听 %@ 次，以下为循环最多的歌曲" = "Hoy hace un año: %@ reproducciones, lo más repetido";
 "去年今日收听 %@ 次，以下为循环最多的歌曲#one" = "Hoy hace un año: %@ reproducción, lo más repetido";
 "去年这一周收听 %@ 次，循环最多的是以下歌曲" = "Esta semana hace un año: %@ reproducciones; lo más repetido";
@@ -1096,7 +1098,9 @@
 "唱片" = "Álbumes";
 "唱过的行比当前行暗多少" = "Cuánto más tenues se ven las líneas ya cantadas que la actual";
 "喜欢" = "Favorito";
+"喜欢 Lyrimuse？点个 star" = "Dale una estrella a la app";
 "喜欢/取消喜欢" = "Añadir/quitar de favoritos";
+"喜欢这次更新？去 GitHub 点个 star" = "¿Te gusta esta versión? Dale una estrella en GitHub";
 "喜欢（Last.fm / ListenBrainz）" = "Me encanta (Last.fm / ListenBrainz)";
 "回到逐句编辑" = "Volver a la edición por líneas";
 "因网络不可用已停止" = "Detenido: sin conexión";

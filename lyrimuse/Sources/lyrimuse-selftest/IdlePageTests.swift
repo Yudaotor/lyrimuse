@@ -794,8 +794,8 @@ func runIdlePageTests() {
                         && sourceHas(weekArtists, "result = Result(service: service, epoch: epoch, windowStart: start, entries: entries)"), true,
                     "近 7 天常听(契约): 算好的结果和节流时间戳都按账号代际认,换账号不显示上一个账号的歌手")
         expectEqual(source("Settings/SettingsDesignSystem.swift")
-                        .components(separatedBy: "if #available(macOS 26.0, *), !glassDisabled {").count - 1, 6,
-                    "预览关玻璃(契约): 六个修饰符(设置页三个 + 玻璃输入框 + 菜单栏面板卡片 + 歌词窗口浮动胶囊)都按 settingsGlassDisabled 退回旧系统那一档")
+                        .components(separatedBy: "if #available(macOS 26.0, *), !glassDisabled {").count - 1, 7,
+                    "预览关玻璃(契约): 七处(设置页三个 + 玻璃输入框 + 菜单栏面板卡片 + 歌词窗口浮动胶囊 + 关于页点 star 大按钮)都按 settingsGlassDisabled 退回旧系统那一档")
     }
 
     // MARK: - 停播页「你的常听」:点开歌手页、右键链接

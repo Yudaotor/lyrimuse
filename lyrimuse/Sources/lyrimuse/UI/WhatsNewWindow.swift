@@ -5,12 +5,13 @@ import SwiftUI
 /// 「本次更新」卡片(`Window(id: "whats-new")`,见 App.swift):菜单栏面板顶部的「已更新到 X」、右键菜单「查看本次更新…」
 /// 和深链 `whats-new` 开它。内容是包里 CHANGELOG 里这次升级跨过的各节(补丁版连带它的 x.y.0),按界面语言取译文
 /// (`WhatsNewCenter.currentNotes`),分小节列条目;跨了几版时每版一段、新的在前,每段顶上一个版本号小标题,只有一版时不画。
-/// 底下一个去 GitHub 发布页的链接和「好」。见 14 章决策 155、305。
+/// 底下一行「去 GitHub 点个 star」,细线隔开,再下面是去 GitHub 发布页的链接和「好」。见 14 章决策 155、305、368。
 struct WhatsNewWindow: View {
     static let sceneID = "whats-new"
 
     @State private var notesByVersion: [ReleaseNotes.VersionNotes] = []
     @ObservedObject private var languageSettings = AppLanguageObserver.shared
+    @ObservedObject private var githubStars = GitHubStarsService.shared
     @Environment(\.dismissWindow) private var dismissWindow
 
     private let version = SparkleUpdaterManager.appVersionString
@@ -24,12 +25,14 @@ struct WhatsNewWindow: View {
             } else {
                 notes
             }
+            starLine
             footer
         }
         .frame(width: 520, height: 600)
         .background { LastfmGlassGlow().ignoresSafeArea() }
         .navigationTitle(String(format: L10n.t("%@ 更新内容"), version))
         .task(id: L10n.current) { notesByVersion = WhatsNewCenter.currentNotes() }
+        .task { await githubStars.refreshIfStale() }
     }
 
     private var header: some View {
@@ -108,6 +111,38 @@ struct WhatsNewWindow: View {
     }
 
     private static let edgeFade: CGFloat = 14
+
+    /// 整行可点;文字跟下面的链接左对齐(行外 14 + 行内 10 = 链接那一行的 24)。star 数取不到就不画。
+    private var starLine: some View {
+        VStack(spacing: 4) {
+            Button {
+                StarPromptCenter.shared.openRepository()
+            } label: {
+                HStack(spacing: 8) {
+                    Text(L10n.t("喜欢这次更新？去 GitHub 点个 star"))
+                        .font(.system(size: 13, weight: .medium))
+                        .lineLimit(1)
+                    Spacer(minLength: 12)
+                    if let stars = githubStars.starCount {
+                        GitHubStarCount(count: stars)
+                    }
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 9)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.glassRow)
+            .padding(.horizontal, 14)
+            Rectangle()
+                .fill(.primary.opacity(0.08))
+                .frame(height: 0.5)
+                .padding(.horizontal, 24)
+        }
+    }
 
     private var footer: some View {
         HStack {

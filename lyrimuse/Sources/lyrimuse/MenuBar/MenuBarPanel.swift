@@ -748,6 +748,50 @@ private struct WhatsNewBanner: View {
     }
 }
 
+// MARK: - 「点个 star」横条
+
+/// 用够一阵子之后面板顶部那一行(`StarPromptCenter.showsInPanel`),尺寸同 `WhatsNewBanner`:点它开 GitHub 仓库页,点 ✕ 收起,
+/// 两样都永久不再出。各语言的两句合起来要一行放得下,不缩字号(selftest whats-new 组按真实字宽量)。见 14 章决策 368。
+struct StarPromptBanner: View {
+    let open: () -> Void
+    let dismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(action: open) { label }
+                .buttonStyle(.plain)
+            Button(action: dismiss) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .semibold))
+                    .frame(width: 18, height: 18)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .accessibilityLabel(L10n.t("关闭"))
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 8)
+        .padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.accentColor.opacity(0.14)))
+    }
+
+    private var label: some View {
+        HStack(spacing: 8) {
+            GitHubStarSymbol(size: 12, weight: .semibold)
+            Text(L10n.t("喜欢 Lyrimuse？点个 star"))
+                .font(.system(size: 12.5, weight: .medium))
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            Text(L10n.t("去 GitHub"))
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(Color.accentColor)
+                .lineLimit(1)
+        }
+        .contentShape(Rectangle())
+    }
+}
+
 // MARK: - 「改用这种语言」横条
 
 /// 升级后多了这个人系统语言的界面、他又手动选过别的界面语言时,面板顶部那一条(`WhatsNewCenter.languageOffer`):
@@ -814,6 +858,8 @@ private struct MenuBarPanelView: View {
     @State private var whatsNewVersion = WhatsNewCenter.shared.bannerVersion
     /// 面板顶部「改用这种语言」(见 LanguageOfferBanner):开面板那一刻取一次。
     @State private var languageOffer = WhatsNewCenter.shared.languageOffer
+    /// 面板顶部「点个 star」(见 StarPromptBanner):开面板那一刻定一次,上面两条有一条在就不出。
+    @State private var showsStarPrompt = StarPromptCenter.shared.showsInPanel
 
     /// 在编辑格子布局(底栏最右那颗进、「完成」出):钮块网格和底栏换成编辑版,见 `editingSection`。
     @State private var editing: Bool
@@ -884,6 +930,15 @@ private struct MenuBarPanelView: View {
                     close()
                     AppActions.shared.openWhatsNew?()
                 }, dismiss: { whatsNewVersion = nil })
+            }
+            if showsStarPrompt {
+                StarPromptBanner(open: {
+                    close()
+                    StarPromptCenter.shared.openRepository()
+                }, dismiss: {
+                    StarPromptCenter.shared.dismiss()
+                    showsStarPrompt = false
+                })
             }
             // 正在播放卡平时是网格里的一格(`MenuBarPanelLayout.Tile.nowPlaying`,见 06 章决策 87);翻到简介或快捷设置时
             // 网格整块换掉,卡片单独留在上面 —— 它是这张面板的身份,连它一起换掉就像换了一扇窗(网格里移除了卡片就不摆)。
