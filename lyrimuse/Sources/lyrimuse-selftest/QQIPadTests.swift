@@ -73,6 +73,88 @@ func runQQIPadTests() {
         expectEqual(empty, nil, "iPad QQ 专辑: 没专辑的真名帧不记")
     }
 
+    // ---- 21.x:改写帧的 artist 是当前这一句歌词,每句一换(录到的真实序列) ----
+    do {
+        var memory: Names?
+        let many = "K95S腾飛联盟/凌零/CRAT西略"
+        let real = Names(title: "Let Me Be U", artist: many, album: "刀山火海（K95S腾飞联盟2026年年度企划合集）")
+        expectEqual(Q.normalized(real, memory: &memory), real, "iPad QQ 逐句歌词: 真名那一帧原样")
+        for line in ["作词: 凌零", "制作人:CRAT  西略", "企划统筹: 路有依", "Falling down ", "", many] {
+            let raw = Names(title: "Let Me Be U — " + many, artist: line, album: "")
+            expectEqual(Q.normalized(raw, memory: &memory), real, "iPad QQ 逐句歌词: 歌手栏是「\(line)」也还原成真名")
+        }
+        expectEqual(memory, real, "iPad QQ 逐句歌词: 改写帧不改记住的那份")
+        let next = Names(title: "候鸟", artist: "低苦艾乐队", album: "我们不由自主的亲吻对方")
+        expectEqual(Q.normalized(next, memory: &memory), next, "iPad QQ 逐句歌词: 下一首的真名帧原样")
+        expectEqual(Q.normalized(Names(title: "候鸟 — 低苦艾乐队", artist: "低苦艾乐队", album: ""), memory: &memory), next,
+                    "iPad QQ 逐句歌词: 暂停时歌手栏又是歌手,照样还原")
+
+        // 放到一半才开始读:没见过真名那帧,按最后一个「 — 」拆。
+        for start in [nil, next] {
+            var cold = start
+            for line in ["Ivory gate", "We share one name", ""] {
+                expectEqual(Q.normalized(Names(title: "22:22 — 肖骏", artist: line, album: ""), memory: &cold),
+                            Names(title: "22:22", artist: "肖骏", album: ""), "iPad QQ 逐句歌词: 没见过真名帧也拆得出歌名、歌手")
+            }
+            expectEqual(cold, start, "iPad QQ 逐句歌词: 拆出来的不记成真名")
+        }
+        var none: Names?
+        expectEqual(Q.normalized(Names(title: "A — B — 肖骏", artist: "Ivory gate", album: ""), memory: &none),
+                    Names(title: "A — B", artist: "肖骏", album: ""), "iPad QQ 逐句歌词: 歌名里带「 — 」的按最后一个拆")
+        let dashed = Names(title: "A — B", artist: "某人", album: "某专辑")
+        expectEqual(Q.normalized(dashed, memory: &none), dashed, "iPad QQ 逐句歌词: 带专辑的真名帧不拆")
+        expectEqual(Q.normalized(Names(title: "A — B — 某人", artist: "第一句", album: ""), memory: &none), dashed,
+                    "iPad QQ 逐句歌词: 歌名里带「 — 」的按记住的真名还原")
+        for whole in ["候鸟", "候鸟 — ", " — 低苦艾乐队", "候鸟 - 低苦艾乐队"] {
+            var fresh: Names?
+            let raw = Names(title: whole, artist: "第一句", album: "")
+            expectEqual(Q.normalized(raw, memory: &fresh), raw, "iPad QQ 逐句歌词: 拆不成两边的原样「\(whole)」")
+        }
+
+        func names(_ title: String, _ artist: String, _ real: Names?) -> [String?] {
+            let out = Q.names(title: title, artist: artist, real: real)
+            return [out.title, out.artist]
+        }
+        expectEqual(names("候鸟 — 低苦艾乐队", "第一句", next), ["候鸟", "低苦艾乐队"], "iPad QQ 逐句歌词: 封面那一路按记住的真名还原")
+        expectEqual(names("22:22 — 肖骏", "Ivory gate", next), ["22:22", "肖骏"], "iPad QQ 逐句歌词: 封面那一路没见过真名也拆")
+        expectEqual(names("A — B", "某人", dashed), ["A — B", "某人"], "iPad QQ 逐句歌词: 封面那一路歌名本身带「 — 」的真名不拆")
+    }
+
+    // ---- 21.x 逐句改写走事件流、单问:整首只在真名那一行报换歌 ----
+    do {
+        Q.resetForTesting()
+        defer { Q.resetForTesting() }
+        func full(_ title: String, _ artist: String, _ album: String, _ elapsed: Int, _ ts: Int, _ rate: Int) -> Data {
+            Data(("{\"type\":\"data\",\"diff\":false,\"payload\":{\"bundleIdentifier\":\"\(Q.bundleID)\",\"title\":\"\(title)\","
+                + "\"artist\":\"\(artist)\",\"album\":\"\(album)\",\"playing\":\(rate == 1),\"playbackRate\":\(rate),"
+                + "\"elapsedTimeMicros\":\(elapsed),\"timestampEpochMicros\":\(ts),\"durationMicros\":60000000}}").utf8)
+        }
+        let many = "K95S腾飛联盟/凌零/CRAT西略"
+        let lines = [
+            full("Let Me Be U", many, "刀山火海", 0, 1_798_113_000_000_000, 0),
+            Data("{\"type\":\"data\",\"diff\":true,\"payload\":{\"playing\":true}}".utf8),
+            full("Let Me Be U — " + many, "作词: 凌零", "", 174_000, 1_798_113_000_700_000, 1),
+            full("Let Me Be U — " + many, "企划统筹: 路有依", "", 3_100_000, 1_798_113_003_600_000, 1),
+            full("Let Me Be U — " + many, "Falling down ", "", 9_000_000, 1_798_113_009_500_000, 1),
+            full("候鸟", "低苦艾乐队", "我们不由自主的亲吻对方", 0, 1_798_113_020_000_000, 0),
+            full("候鸟 — 低苦艾乐队", "有一天我们", "", 200_000, 1_798_113_020_700_000, 1),
+        ]
+        var merged: [String: Any] = [:]
+        var changes: [String?] = []
+        for line in lines {
+            let d = MediaControlStreamWatcher.digest(line: line, merged: merged, arrivedAt: Date(timeIntervalSince1970: 1_798_113_030))
+            merged = d.merged
+            changes.append(d.trackChangeKey)
+        }
+        expectEqual(changes, [many + "|Let Me Be U", nil, nil, nil, nil, "低苦艾乐队|候鸟", nil],
+                    "iPad QQ 逐句歌词 事件流: 每句歌词不报成换歌")
+        let probed = NowPlayingClientsProbe.decodeSnapshot(Data(("{\"bundleIdentifier\":\"\(Q.bundleID)\",\"title\":\"候鸟 — 低苦艾乐队\","
+            + "\"artist\":\"有一天我们\",\"album\":\"\",\"duration\":266,\"playbackRate\":1,\"playing\":true,\"isMusicApp\":true,"
+            + "\"processIdentifier\":10172,\"anchorElapsedTime\":5,\"elapsedTime\":6,\"timestamp\":1798113030.5}").utf8))
+        expectEqual([probed?.snapshot.title, probed?.snapshot.artist, probed?.snapshot.album],
+                    ["候鸟", "低苦艾乐队", "我们不由自主的亲吻对方"], "iPad QQ 逐句歌词 单问: 歌名、歌手、专辑都还原")
+    }
+
     // ---- 单问、事件流两条路(轮询那一路的解码结构是私有的,由下面的接线契约钉住) ----
     do {
         Q.resetForTesting()
