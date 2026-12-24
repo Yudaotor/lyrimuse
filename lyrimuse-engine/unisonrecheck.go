@@ -16,7 +16,8 @@ import (
 // 播到一首、上次核对过了 unisonRecheckInterval 才问,一次启动每首最多一次,走后台档。拿当初取到它的那个查询带 If-None-Match 问:
 //   - 304:没变,只更新核对时刻。
 //   - 200、还是这一份:对方改过正文或署名。正文是自动选的就全源重评一轮,换不换由那一轮定;判完才把新 ETag 和提交者记下,
-//     没判成(来源没应答、引擎中途退出)的留着旧 ETag,下次照样看得出改过。别的写法手上还是旧正文,各自播到时自己核对。
+//     没判成(来源没应答、引擎中途退出)的留着旧 ETag,下次照样看得出改过。这会儿不许换(锁定、校准过、关着自动升级)的
+//     只更新提交者,同样留着旧 ETag,解锁之后再判。别的写法手上还是旧正文,各自播到时自己核对。
 //   - 200 但答的是另一份、或 404:再按编号问这一份还在不在(查询条件跟着对方改歌名也会查不到)。编号答 404 才算删了。
 //   - 别的(没连上、限流、被拒、解不开):当没问过,下次启动再说。
 //
@@ -136,6 +137,10 @@ func recheckUnisonLyrics(ctx context.Context, key, artist, title, album string, 
 		return
 	case unisonVerdictChanged:
 		unisonForgetAnswers(rec.Query)
+	}
+	if verdict == unisonVerdictChanged && !mayReplace && unisonBodyReplaceable(key, rec) {
+		// 这会儿不许换,正文还是旧的:记了新 ETag,解锁之后就再也看不出改过。提交者照样更新。
+		fresh.etag = rec.ETag
 	}
 	if verdict == unisonVerdictChanged && mayReplace && unisonBodyReplaceable(key, rec) {
 		handedOver = true

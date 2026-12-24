@@ -123,7 +123,8 @@ func TestUnisonRecheckChanged(t *testing.T) {
 		return a
 	})
 	e := enrichEntryNow(run.key)
-	if len(run.reqs) != 1 || e.LyricsCredit.ETag != `W/"e2"` || e.LyricsCredit.Submitter != "Renamed" || !e.Lyrics.EqualString(unisonTestLRC) {
+	// 这一轮不许换正文:提交者照样更新,ETag 留旧的。
+	if len(run.reqs) != 1 || e.LyricsCredit.ETag != `W/"e1"` || e.LyricsCredit.Submitter != "Renamed" || !e.Lyrics.EqualString(unisonTestLRC) {
 		t.Errorf("%d 次 %+v", len(run.reqs), e.LyricsCredit)
 	}
 }
@@ -140,17 +141,20 @@ func TestUnisonRecheckChangedRescores(t *testing.T) {
 		edit       func(*enrichEntry)
 		mayReplace bool
 		rescored   bool
+		etag       string
 	}{
-		"自动选的":  {nil, true, true},
-		"锁定的":   {nil, false, false},
-		"用户采纳的": {picked, true, false},
+		"自动选的":     {nil, true, true, `W/"e2"`},
+		"锁定的":      {nil, false, false, `W/"e1"`},
+		"用户采纳的":    {picked, true, false, `W/"e2"`},
+		"用户采纳又锁定的": {picked, false, false, `W/"e2"`},
 	} {
 		run := runUnisonRecheckWith(t, tc.edit, tc.mayReplace, []string{lyricSourceUnison}, changed)
 		if got := len(run.reqs) > 1; got != tc.rescored {
 			t.Errorf("%s: 问了 %d 次", name, len(run.reqs))
 		}
-		if e := enrichEntryNow(run.key); e.LyricsCredit.ETag != `W/"e2"` {
-			t.Errorf("%s: 出处没更新 %+v", name, e.LyricsCredit)
+		// 锁定的正文没换:留着旧 ETag,解锁后还看得出改过;核对时刻照记,不会每次启动都问。
+		if e := enrichEntryNow(run.key); e.LyricsCredit.ETag != tc.etag || time.Now().Unix()-e.LyricsCredit.CheckedAt > 60 {
+			t.Errorf("%s: 出处记得不对 %+v", name, e.LyricsCredit)
 		}
 		// 另一种写法手上还是旧正文:留着旧 ETag,播到它时自己核对。
 		if e := enrichEntryNow(run.mate); e.LyricsCredit != unisonRecheckEntry(nil).LyricsCredit {
