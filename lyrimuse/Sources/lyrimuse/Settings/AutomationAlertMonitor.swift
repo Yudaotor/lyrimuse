@@ -17,19 +17,16 @@ final class AutomationAlertMonitor: ObservableObject {
 
     @Published private(set) var alert: Alert?
 
-    private var timer: Timer?
+    /// 30 秒一拍;结果只给菜单看,屏幕看不见时停着。
+    private lazy var poller = HiddenAwarePoller(.automationAlert, tolerance: 3) { [weak self] in self?.refresh() }
     private var activationObserver: NSObjectProtocol?
     private var inFlight = false
-    private static let interval: TimeInterval = 30
 
     private init() {}
 
     func start() {
-        guard timer == nil else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
-        }
-        timer?.tolerance = Self.interval * 0.1
+        guard activationObserver == nil else { return }
+        poller.start()
         activationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { [weak self] _ in

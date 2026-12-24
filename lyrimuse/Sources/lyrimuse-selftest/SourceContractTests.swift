@@ -59,6 +59,7 @@ private func stringsLine(_ line: UnsafeBufferPointer<UInt8>) -> (Range<Int>, Ran
 
 @MainActor
 func runSourceContractTests() {
+    checkNoPreferenceSuites()
     // 歌词窗口播控排两侧的随机 / 循环格:按钮不显示时照样占着定宽,主三键居中;两颗键各按播放器此刻能切哪几档显示。
     do {
         let window = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -7467,7 +7468,7 @@ func runSourceContractIdentityTests() {
                     true, "排字语言(契约): 悬浮歌词 / 灵动岛量宽度标语言")
         expectEqual(src("lyrimuse/UI/OverlayScrollingLyricRow.swift").contains("let attrs = MenuBarMarqueeRenderer.wordAttributes(mainAttrs, for: w.text, translation: spec.translation,"),
                     true, "排字语言(契约): 图层行逐词画字标语言")
-        let source = src("LyrimuseCore/Local/LocalPlaybackSource.swift")
+        let source = sourceBody("private func reloadCurrentLyrics()", in: src("LyrimuseCore/Local/LocalPlaybackSource.swift"))
         let setAt = source.range(of: "LyricTypesetting.setJapaneseSong(japaneseSong)")?.lowerBound
         let loadAt = source.range(of: "syncEngine.load(")?.lowerBound
         expectEqual(setAt != nil && loadAt != nil && setAt! < loadAt!, true,

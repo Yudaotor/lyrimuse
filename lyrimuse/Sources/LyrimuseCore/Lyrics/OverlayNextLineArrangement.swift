@@ -50,6 +50,13 @@ public enum OverlayNextLineArrangement: String, Codable, Hashable, CaseIterable,
         return AlternatePlacement(currentOnTop: slot % 2 == 0)
     }
 
+    /// 要不要知道整首最宽那一行:只有交错那一块的宽用它,别的排法、下一句关着、悬浮歌词没摆出来时都用不上。
+    public static func needsSongWidth(
+        surfaceShown: Bool, arrangement: OverlayNextLineArrangement, showsNextLine: Bool
+    ) -> Bool {
+        surfaceShown && arrangement == .alternate && showsNextLine
+    }
+
     /// 悬浮歌词实际按哪种「对齐方式」排。交错开着(且显示下一句)时「自动」当「居中」:整首都不按声部分左右、
     /// 不留对唱缩进,前奏、最后一句照 `below` 排的那几刻也一样,块不会在两种摆法之间横跳。
     /// 选了左 / 居中 / 右照用户选的。

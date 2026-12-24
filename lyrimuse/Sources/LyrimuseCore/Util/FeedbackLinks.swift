@@ -158,7 +158,7 @@ public enum FeedbackLinks {
     }
 
     /// 读 `sysctl.proc_translated`;Intel 机器上没有这个键,读不到按没有转译。
-    private static var runsUnderRosetta: Bool {
+    static var runsUnderRosetta: Bool {
         var translated: Int32 = 0
         var size = MemoryLayout<Int32>.size
         return sysctlbyname("sysctl.proc_translated", &translated, &size, nil, 0) == 0 && translated == 1

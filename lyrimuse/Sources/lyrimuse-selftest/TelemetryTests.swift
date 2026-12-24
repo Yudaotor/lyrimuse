@@ -1268,10 +1268,11 @@ func runTelemetryTests() {
                     "还没定开关: 定下来关着时丢掉这期间的卡顿,之后再打开也不补回来")
 
         // 看门狗起来之前按偏好先定开关(14 章决策 232):之后的卡顿当场排进写盘队列,不在内存里等 TelemetryService。
-        let prefsSuite = "selftest.telemetryDecide.\(getpid())"
-        let prefs = UserDefaults(suiteName: prefsSuite)!
-        defer { prefs.removePersistentDomain(forName: prefsSuite) }
-        let enabledKey = "selftest.enabled", sentKey = "selftest.lastHeartbeatDay", decideKey = "selftest.activity"
+        // 记账在后台队列上写偏好,内存偏好没有锁,这里用标准域加带 pid 的键。
+        let prefs = UserDefaults.standard
+        let enabledKey = "selftest.telemetryDecide.enabled.\(getpid())", sentKey = "selftest.telemetryDecide.sent.\(getpid())"
+        let decideKey = "selftest.telemetryDecide.activity.\(getpid())"
+        defer { [enabledKey, sentKey, decideKey].forEach(prefs.removeObject(forKey:)) }
         let decided = TelemetryActivity(defaults: prefs, key: decideKey, recording: .undecided)
         decided.decideFromPreferences(enabledKey: enabledKey, lastHeartbeatDayKey: sentKey)
         let decidedHang = decided.noteHang(base, now: day1)
@@ -1769,48 +1770,45 @@ func runTelemetryTests() {
 
     do {
         print("\n== 遥测:全默认设置用的内存偏好 ==")
-        // 同一串读写分别对真的临时域和内存偏好做一遍,按类型取回来的值要一样。
-        let suite = "me.yudaotor.lyrimuse.selftest-in-memory-\(getpid())-\(UUID().uuidString)"
-        let real = UserDefaults(suiteName: suite)!
+        // 同一串读写分别对真的偏好(标准域、带 pid 的键)和内存偏好做一遍,按类型取回来的值要一样。
+        let real = UserDefaults.standard
         let prefsDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Preferences")
-        defer {
-            // 清域只清内容、留下一个空 plist,同步之后连文件一起删。
-            real.removePersistentDomain(forName: suite)
-            CFPreferencesAppSynchronize(suite as CFString)
-            try? FileManager.default.removeItem(at: prefsDir.appendingPathComponent(suite + ".plist"))
-        }
+        func k(_ name: String) -> String { "selftest.inMemory.\(getpid()).\(name)" }
+        let written = ["b", "i", "d", "s", "numStr", "arr", "mixed", "data", "dict", "over", "rm", "nil"].map(k)
+        defer { written.forEach(real.removeObject(forKey:)) }
         let memory = InMemoryUserDefaults.make()!
         for d in [real, memory] {
-            d.register(defaults: ["reg": 7, "over": "registered"])
-            d.set(true, forKey: "b"); d.set(5, forKey: "i"); d.set(2.5, forKey: "d")
-            d.set("hello", forKey: "s"); d.set("12", forKey: "numStr"); d.set(["x", "y"], forKey: "arr"); d.set(["x", 1] as [Any], forKey: "mixed")
-            d.set(Data([1, 2]), forKey: "data"); d.set(["k": "v"], forKey: "dict"); d.set("mine", forKey: "over")
-            d.set("gone", forKey: "rm"); d.removeObject(forKey: "rm"); d.set(nil, forKey: "nil")
+            d.register(defaults: [k("reg"): 7, k("over"): "registered"])
+            d.set(true, forKey: k("b")); d.set(5, forKey: k("i")); d.set(2.5, forKey: k("d"))
+            d.set("hello", forKey: k("s")); d.set("12", forKey: k("numStr")); d.set(["x", "y"], forKey: k("arr")); d.set(["x", 1] as [Any], forKey: k("mixed"))
+            d.set(Data([1, 2]), forKey: k("data")); d.set(["k": "v"], forKey: k("dict")); d.set("mine", forKey: k("over"))
+            d.set("gone", forKey: k("rm")); d.removeObject(forKey: k("rm")); d.set(nil, forKey: k("nil"))
         }
         for d in [real, memory] {
             let tag = d === memory ? "内存" : "真域"
-            expectEqual(d.bool(forKey: "b"), true, "内存偏好(\(tag)): bool")
-            expectEqual(d.object(forKey: "i") as? Double, 5, "内存偏好(\(tag)): 存整数按 Double 取得到")
-            expectEqual(d.object(forKey: "b") as? Bool, true, "内存偏好(\(tag)): object as? Bool")
-            expectEqual(d.integer(forKey: "d"), 2, "内存偏好(\(tag)): integer 截断")
-            expectEqual(d.string(forKey: "s"), "hello", "内存偏好(\(tag)): string")
-            expectEqual(d.integer(forKey: "numStr"), 12, "内存偏好(\(tag)): 数字字符串按整数取")
-            expectEqual(d.string(forKey: "i"), "5", "内存偏好(\(tag)): 数按字符串取")
-            expectEqual(d.stringArray(forKey: "arr"), ["x", "y"], "内存偏好(\(tag)): stringArray")
-            expectEqual(d.stringArray(forKey: "mixed") == nil, true, "内存偏好(\(tag)): 混了别的类型的数组不算字符串数组")
-            expectEqual(d.array(forKey: "mixed")?.count, 2, "内存偏好(\(tag)): array")
-            expectEqual(d.data(forKey: "data"), Data([1, 2]), "内存偏好(\(tag)): data")
-            expectEqual(d.dictionary(forKey: "dict") as? [String: String], ["k": "v"], "内存偏好(\(tag)): dictionary")
-            expectEqual(d.integer(forKey: "reg"), 7, "内存偏好(\(tag)): 注册域的值")
-            expectEqual(d.string(forKey: "over"), "mine", "内存偏好(\(tag)): 写过的值压过注册域")
-            expectEqual(d.object(forKey: "rm") == nil && d.object(forKey: "nil") == nil, true, "内存偏好(\(tag)): 删掉 / 写 nil")
-            expectEqual(d.bool(forKey: "missing") || d.integer(forKey: "missing") != 0 || d.string(forKey: "missing") != nil, false,
+            expectEqual(d.bool(forKey: k("b")), true, "内存偏好(\(tag)): bool")
+            expectEqual(d.object(forKey: k("i")) as? Double, 5, "内存偏好(\(tag)): 存整数按 Double 取得到")
+            expectEqual(d.object(forKey: k("b")) as? Bool, true, "内存偏好(\(tag)): object as? Bool")
+            expectEqual(d.integer(forKey: k("d")), 2, "内存偏好(\(tag)): integer 截断")
+            expectEqual(d.string(forKey: k("s")), "hello", "内存偏好(\(tag)): string")
+            expectEqual(d.integer(forKey: k("numStr")), 12, "内存偏好(\(tag)): 数字字符串按整数取")
+            expectEqual(d.string(forKey: k("i")), "5", "内存偏好(\(tag)): 数按字符串取")
+            expectEqual(d.stringArray(forKey: k("arr")), ["x", "y"], "内存偏好(\(tag)): stringArray")
+            expectEqual(d.stringArray(forKey: k("mixed")) == nil, true, "内存偏好(\(tag)): 混了别的类型的数组不算字符串数组")
+            expectEqual(d.array(forKey: k("mixed"))?.count, 2, "内存偏好(\(tag)): array")
+            expectEqual(d.data(forKey: k("data")), Data([1, 2]), "内存偏好(\(tag)): data")
+            expectEqual(d.dictionary(forKey: k("dict")) as? [String: String], ["k": "v"], "内存偏好(\(tag)): dictionary")
+            expectEqual(d.integer(forKey: k("reg")), 7, "内存偏好(\(tag)): 注册域的值")
+            expectEqual(d.string(forKey: k("over")), "mine", "内存偏好(\(tag)): 写过的值压过注册域")
+            expectEqual(d.object(forKey: k("rm")) == nil && d.object(forKey: k("nil")) == nil, true, "内存偏好(\(tag)): 删掉 / 写 nil")
+            expectEqual(d.bool(forKey: k("missing")) || d.integer(forKey: k("missing")) != 0 || d.string(forKey: k("missing")) != nil, false,
                         "内存偏好(\(tag)): 没有的键取默认零值")
         }
         let leaked = ((try? FileManager.default.contentsOfDirectory(atPath: prefsDir.path)) ?? [])
             .filter { $0.hasPrefix(LyrimuseIdentity.bundleIdentifier + ".in-memory-") }
         expectEqual(leaked, [], "内存偏好: 不建偏好文件")
-        expectEqual(UserDefaults.standard.object(forKey: "numStr") == nil, true, "内存偏好: 不碰标准域")
+        memory.set("only here", forKey: k("private"))
+        expectEqual(real.object(forKey: k("private")) == nil, true, "内存偏好: 不碰标准域")
     }
 
     do {

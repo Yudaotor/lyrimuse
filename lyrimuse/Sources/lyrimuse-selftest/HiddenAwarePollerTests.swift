@@ -93,22 +93,25 @@ private func runPollerBehaviour() {
 @MainActor
 private func runPollerWiring() {
     let polling = sourceText("lyrimuse/Settings/HiddenAwarePolling.swift")
-    expectEqual(sourceHas(polling, "case .unknownPlayer, .lastfmMirror, .listenBrainzSubmit, .lyricsSweep: .every(60)\ncase .lastfmFeed, .statsCache: .paused"),
-                true, "常驻轮询: 会弹系统通知的四处看不见时 60 秒一拍,收听统计两处停表")
+    expectEqual(sourceHas(polling, "case .unknownPlayer, .lastfmMirror, .listenBrainzSubmit, .lyricsSweep, .browserExtension: .every(60)\ncase .lastfmFeed, .statsCache, .automationAlert: .paused"),
+                true, "常驻轮询: 会弹系统通知的五处看不见时 60 秒一拍,只给界面看的三处停表")
     let delays = sourceBody("var catchUpDelay: TimeInterval", in: polling).split(separator: "\n")
         .compactMap { line in line.contains("case .") ? line.split(separator: ":").last.flatMap { Double($0.trimmingCharacters(in: .whitespaces)) } : nil }
-    expectEqual([Double(delays.count), Double(Set(delays).count), delays.min() ?? -1, delays.max() ?? -1], [6, 6, 0, 3],
-                "常驻轮询: 六处补拍的错开时间各不相同,都在 0~3 秒")
+    expectEqual([Double(delays.count), Double(Set(delays).count), delays.min() ?? -1, delays.max() ?? -1], [8, 8, 0, 3],
+                "常驻轮询: 八处补拍的错开时间各不相同,都在 0~3 秒")
     let sites: [(file: String, site: String, start: String)] = [
         ("UnknownPlayerNotifier", "unknownPlayer", "poller"), ("LastfmMirrorStatus", "lastfmMirror", "poller"),
         ("ListenBrainzSubmitStatusWatcher", "listenBrainzSubmit", "poller"), ("LyricsSweepNotifier", "lyricsSweep", "poller"),
         ("LastfmStatsService", "lastfmFeed", "feedPoller"), ("ListeningStatsHub", "statsCache", "cachePoller"),
+        ("BrowserExtensionNotifier", "browserExtension", "poller"), ("AutomationAlertMonitor", "automationAlert", "poller"),
     ]
     let unwired = sites.filter { item in
         let source = sourceText("lyrimuse/Settings/\(item.file).swift")
         return !source.contains("HiddenAwarePoller(.\(item.site)") || !source.contains("\(item.start).start()")
     }.map(\.file)
-    expectEqual(unwired, [], "常驻轮询: 六处都走 HiddenAwarePoller 并且开了表")
+    expectEqual(unwired, [], "常驻轮询: 八处都走 HiddenAwarePoller 并且开了表")
+    expectEqual(sourceHas(polling, "var statsOnly: Bool { self == .lastfmFeed || self == .statsCache }")
+                    && sourceHas(polling, "let statsOnly = site.statsOnly"), true, "常驻轮询: 只有收听统计两处另看锁屏灵动岛和副屏")
     expectEqual(sourceHas(sourceBody("static var isAway: Bool", in: polling),
                           "ScreenVisibility.shared.isHidden && !ScreenVisibility.shared.lockScreenShowsNotch && !WebLyricsServer.screen.screens.hasVisibleViewer"),
                 true, "常驻轮询: 锁屏上摆着灵动岛、有看得见的网页副屏时收听统计照走")

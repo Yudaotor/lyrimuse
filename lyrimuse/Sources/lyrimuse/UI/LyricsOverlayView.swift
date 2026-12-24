@@ -224,6 +224,10 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
                 .map { line, karaoke in karaoke ? line : line?.lineLevel }
                 .gated(by: live, assign: \.currentLine, on: self),
             p.$overlayLyrics.map(\.lineIndex).gated(by: live, assign: \.lineIndex, on: self),
+            LocalPlaybackSource.shared.trackSongWidth(
+                .overlayBlock,
+                while: Publishers.CombineLatest3(live, s.$overlayNextLineArrangement, s.$showNextLinePreview)
+                    .map { OverlayNextLineArrangement.needsSongWidth(surfaceShown: $0, arrangement: $1, showsNextLine: $2) }),
             p.$overlayWidestMainRow.removeDuplicates().sink { [weak self] in self?.songWidestMainRow = $0 },
             p.$overlayLyrics.map(\.nextText).gated(by: live, assign: \.nextLineText, on: self),
             p.$overlayLyrics.map(\.nextSide).gated(by: live, assign: \.nextLineSide, on: self),

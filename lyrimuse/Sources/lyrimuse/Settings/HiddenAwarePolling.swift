@@ -11,13 +11,20 @@ extension HiddenAwarePoller {
         case lastfmFeed = "lastfm-feed"
         case statsCache = "stats-cache"
         case lyricsSweep = "lyrics-sweep"
+        case browserExtension = "browser-extension"
+        case automationAlert = "automation-alert"
+
+        /// 看得见时几秒一拍。
+        var interval: TimeInterval { self == .automationAlert ? 30 : 5 }
 
         var catchUpDelay: TimeInterval {
             switch self {
             case .unknownPlayer: 0
+            case .browserExtension: 0.3
             case .lastfmMirror: 0.6
             case .listenBrainzSubmit: 1.2
             case .lastfmFeed: 1.8
+            case .automationAlert: 2.1
             case .statsCache: 2.4
             case .lyricsSweep: 3
             }
@@ -26,16 +33,19 @@ extension HiddenAwarePoller {
         /// 结果会变成系统通知的放慢到 60 秒一拍,只给界面看的停表。
         var whileHidden: WhileHidden {
             switch self {
-            case .unknownPlayer, .lastfmMirror, .listenBrainzSubmit, .lyricsSweep: .every(60)
-            case .lastfmFeed, .statsCache: .paused
+            case .unknownPlayer, .lastfmMirror, .listenBrainzSubmit, .lyricsSweep, .browserExtension: .every(60)
+            case .lastfmFeed, .statsCache, .automationAlert: .paused
             }
         }
+
+        /// 只给收听统计用:屏幕看不见时另看有没有别的地方在显示它们(`StatsAudience`)。
+        var statsOnly: Bool { self == .lastfmFeed || self == .statsCache }
     }
 
-    /// 5 秒一拍的常驻轮询。停表的两处(收听统计)另看有没有别的地方在显示它们(`StatsAudience`)。
+    /// 表里那几处常驻轮询。
     convenience init(_ site: Site, tolerance: TimeInterval = 2, action: @escaping @MainActor () -> Void) {
-        let statsOnly = site.whileHidden == .paused
-        self.init(name: site.rawValue, interval: 5, tolerance: tolerance, whileHidden: site.whileHidden, catchUpDelay: site.catchUpDelay,
+        let statsOnly = site.statsOnly
+        self.init(name: site.rawValue, interval: site.interval, tolerance: tolerance, whileHidden: site.whileHidden, catchUpDelay: site.catchUpDelay,
                   isHidden: { statsOnly ? StatsAudience.isAway : ScreenVisibility.shared.isHidden },
                   changes: statsOnly ? StatsAudience.changes : ScreenVisibility.shared.changes.eraseToAnyPublisher(),
                   action: action)

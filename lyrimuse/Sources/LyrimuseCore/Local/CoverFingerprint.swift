@@ -26,10 +26,6 @@ public enum CoverFingerprint {
 
     private static let side = 8
 
-    // CIContext 创建不便宜、且线程安全,进程级复用一份 —— 跟
-    // LocalPlaybackSource.averageHexContext 同一个理由/写法。
-    nonisolated(unsafe) private static let context = CIContext(options: [.workingColorSpace: NSNull()])
-
     /// 算一张图的指纹。
     public static func hash(of image: CGImage) -> UInt64 {
         hash(of: CIImage(cgImage: image))
@@ -37,12 +33,11 @@ public enum CoverFingerprint {
 
     /// 缩到 8×8 灰度,每格跟全图均值比,大于均值置 1。
     ///
-    /// 每一格单独起一次 `CIAreaAverage`(跟 `LocalPlaybackSource.computeAverageHex` 那处把
-    /// 整张图塌缩成一个像素同一个技术,这里对 64 个子矩形各做一次)——必须让每个格子吃到
+    /// 每一格单独平均一次(`CoverPixelAverage`,跟 `LocalPlaybackSource.computeAverageHex` 把
+    /// 整张图塌缩成一个像素同一个函数,这里对 64 个子矩形各做一次)——必须让每个格子吃到
     /// 源图里对应区域的**全部**像素(箱式取平均),不能只采样一点,否则同一张图不同分辨率
     /// 的两个版本会算出差很远的指纹(跟 coverquality.go 头注同一段论证)。
     private static func hash(of ciImage: CIImage) -> UInt64 {
-        guard let filter = CIFilter(name: "CIAreaAverage") else { return 0 }
         let extent = ciImage.extent
         guard extent.width > 0, extent.height > 0 else { return 0 }
         var cells = [Double](repeating: 0, count: side * side)
@@ -53,14 +48,7 @@ public enum CoverFingerprint {
                 let y0 = extent.minY + extent.height * CGFloat(cy) / CGFloat(side)
                 let y1 = extent.minY + extent.height * CGFloat(cy + 1) / CGFloat(side)
                 let rect = CGRect(x: x0, y: y0, width: max(x1 - x0, 1), height: max(y1 - y0, 1))
-                filter.setValue(ciImage, forKey: kCIInputImageKey)
-                filter.setValue(CIVector(cgRect: rect), forKey: kCIInputExtentKey)
-                guard let output = filter.outputImage else { continue }
-                var bitmap = [UInt8](repeating: 0, count: 4)
-                context.render(
-                    output, toBitmap: &bitmap, rowBytes: 4,
-                    bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
-                    format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB())
+                guard let bitmap = CoverPixelAverage.premultipliedRGBA(of: ciImage, in: rect) else { continue }
                 // Rec.601 亮度,跟引擎 coverFingerprint 同一套系数,理由同源(不是要
                 // 对齐位模式,只是没必要另挑一套灰度公式)。
                 cells[cy * side + cx] =

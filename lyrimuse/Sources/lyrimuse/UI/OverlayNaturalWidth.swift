@@ -31,7 +31,8 @@ enum OverlayNaturalWidth {
     /// 量过的结果存住:同一句歌词在同一份字体下的宽度是常量,而调用点在 body 里,
     /// 每次状态变化都会问一遍。
     private static var cache: [Key: CGFloat] = [:]
-    private static let cacheLimit = 256
+    /// 按几首逐字歌的字量估,同 `MenuBarMarqueeRenderer` 的测宽缓存。比一首歌的字还少的话,量整首时前半首会被后半首清掉。
+    private static let cacheLimit = 4096
 
     private struct Key: Hashable {
         let text: String

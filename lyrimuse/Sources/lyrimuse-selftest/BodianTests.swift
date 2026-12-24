@@ -216,8 +216,7 @@ private func replayBodianStream() {
              tolerance: Double, settled: Double, poll: Double = 0.1) {
         H.reset()
         defer { H.reset() }
-        let rig = BodianRig(name)
-        defer { rig.tearDown() }
+        let rig = BodianRig()
         var merged: [String: Any] = [:]
         var worst: [String: Double] = [:], worstShown: [String: Double] = [:], stillWorst = 0.0, zero = true
         var now = 0.0, index = 0
@@ -358,22 +357,17 @@ private func replayBodianStream() {
 /// 屏上那一层:表的读数按快照喂 `LocalPlaybackSource`,取当时显示的位置。
 @MainActor
 private final class BodianRig {
-    let suite: String
     let defaults: UserDefaults
     let source: LocalPlaybackSource
 
-    init(_ name: String) {
-        suite = "lyrimuse-selftest.bodian.\(name)"
-        defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
+    init() {
+        defaults = InMemoryUserDefaults.make()!
         source = LocalPlaybackSource.makeForPositionReplay(environment: PlaybackPositionEnvironment(
             defaults: defaults, readPositionBias: { nil }, writePositionBias: { _ in }, outputRoute: { nil },
             browserProbeTrackChanged: { _, _ in }, browserProbeKick: { _, _, _ in }, browserProbeConsume: { _, _, _ in nil },
             browserProbeReopenAfterResume: { _ in }, spotifyProbeTrackChanged: { _, _ in }, spotifyProbeConsume: { _, _, _ in nil },
             spotifyProbeRequestConfirmation: { _ in }, latestAnchorPublishedWhilePaused: { false }))
     }
-
-    func tearDown() { defaults.removePersistentDomain(forName: suite) }
 
     func tick(title: String, reading: H.Reading, playing: Bool, now: Date) {
         var s = MediaControlSnapshot.forReplay(title: title, artist: "终究", album: nil, duration: 152, elapsedTime: reading.position,
@@ -755,8 +749,7 @@ private func bodianTrackChangeRules() {
                 "波点 换歌: 只换波点那一份,别家不看它的日志")
 
     // 屏上:旧歌走到 60 秒 → 换歌途中停在新歌 0 秒、不往前走 → 出声后从头走。
-    let rig = BodianRig("track-change")
-    defer { rig.tearDown() }
+    let rig = BodianRig()
     let at = { (s: Double) in base.addingTimeInterval(s) }
     func walking(_ title: String, _ position: Double, _ now: Date) -> MediaControlSnapshot {
         var s = MediaControlSnapshot.forReplay(title: title, artist: "丙", album: nil, duration: 200, elapsedTime: position, playing: true,

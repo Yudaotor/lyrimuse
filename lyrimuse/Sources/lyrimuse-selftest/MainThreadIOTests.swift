@@ -1450,9 +1450,7 @@ private func pauseOutputProbeChecks() {
     let lx = PlaybackPlayer.lxMusic.bundleIdentifier
     let lxHelper = "cn.toside.music.desktop.helper"
     let t0 = Date(timeIntervalSince1970: 1_795_000_000)
-    let suite = "lyrimuse-selftest.pause-output-probe.\(ProcessInfo.processInfo.processIdentifier)"
-    let defaults = UserDefaults(suiteName: suite)!
-    defer { defaults.removePersistentDomain(forName: suite) }
+    let defaults = InMemoryUserDefaults.make()!
 
     func make() -> (Rig, LocalPlaybackSource) {
         let rig = Rig()

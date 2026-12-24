@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import LyrimuseCore
 import SwiftUI
 
@@ -144,6 +145,8 @@ struct MenuBarPreviewBar<Lane: View>: View {
     @State private var isPlayingNow = false
     /// 整首的起步槽宽(`PlaybackCoordinator.menuBarSongRowWidth`),跟本体喂同一份。
     @State private var songRowWidth: CGFloat?
+    /// 预览摆着时登记一份「要用起步槽宽」:菜单栏歌词关着也照样预览。
+    @State private var songWidthUse: AnyCancellable?
 
     private var fullText: String { composedText.text }
 
@@ -391,6 +394,8 @@ struct MenuBarPreviewBar<Lane: View>: View {
         .onReceive(PlaybackCoordinator.shared.$currentLyricsOffsetMs) { lyricsOffsetMs = $0 }
         .onReceive(PlaybackCoordinator.shared.$isPlayingNow) { isPlayingNow = $0 }
         .onReceive(PlaybackCoordinator.shared.$menuBarSongRowWidth) { songRowWidth = $0 }
+        .onAppear { songWidthUse = PlaybackCoordinator.shared.trackMenuBarSlotWidth(while: Just(true)) }
+        .onDisappear { songWidthUse = nil }
     }
 
     /// 舞台:一小片**屏幕顶端**——壁纸铺满整块,仿菜单栏那一条贴在它的上边缘,底下那条

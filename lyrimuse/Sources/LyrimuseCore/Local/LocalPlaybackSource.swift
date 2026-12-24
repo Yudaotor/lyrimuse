@@ -72,10 +72,11 @@ public final class LocalPlaybackSource: ObservableObject {
     @Published public private(set) var menuBarLyrics = LyricsSyncEngine.SurfaceLyrics.empty
     @Published public private(set) var touchBarLyrics = LyricsSyncEngine.SurfaceLyrics.empty
     /// 菜单栏自适应宽度给整首定的起步槽宽(文字部分):开了按宽度断句是整首最宽的一行(LyricsSyncEngine.widestRow),
-    /// 没开是按 `MenuBarSlotPolicy.songRowQuantile` 取的那一行(LyricsSyncEngine.rowWidth)。nil = 还不知道。
+    /// 没开是按 `MenuBarSlotPolicy.songRowQuantile` 取的那一行(LyricsSyncEngine.rowWidth)。nil = 还不知道,或此刻没人用
+    /// (`trackSongWidth`)。
     @Published public private(set) var menuBarSongRowWidth: CGFloat?
     /// 悬浮歌词整首最宽的那一段:主行,开着读音 / 译文时连它的整行罗马音和译文行一起量(不算下一句)。「上下交替」拿它定两行那一块的宽,
-    /// 每句带译文时块宽也一首歌里不变,见 04 章决策 91、98。nil = 还不知道。
+    /// 每句带译文时块宽也一首歌里不变,见 04 章决策 91、98。nil = 还不知道,或此刻没人用(`trackSongWidth`)。
     @Published public private(set) var overlayWidestMainRow: CGFloat?
     /// 单行展示面(灵动岛 / 菜单栏)该显示的那一行(「唱完就切到下一句,
     /// 好提前看到歌词跟唱」)。跟 currentLine 的区别是**唱完就切走**;长间奏中段为 nil,
@@ -323,15 +324,60 @@ public final class LocalPlaybackSource: ObservableObject {
         retickSoon()
     }
 
+    /// 要把整首逐行量一遍才有的两个宽度。
+    public enum SongWidth: Hashable, Sendable {
+        /// `overlayWidestMainRow`。
+        case overlayBlock
+        /// `menuBarSongRowWidth`。
+        case menuBarSlot
+    }
+
+    private var songWidthUsers: [SongWidth: Set<UUID>] = [:]
+
+    private func wantsSongWidth(_ width: SongWidth) -> Bool { songWidthUsers[width]?.isEmpty == false }
+
+    /// 登记一处要用整首宽度的地方:`wanted` 为真时算用着,返回的凭据放掉就算不用了。一处都没用着时不量、值是 nil;
+    /// 有人开始用的那一刻当场量好。整首在主线程上量,几千句的文字稿要几秒,别绕开它直接量(04 章决策 136)。
+    public func trackSongWidth(_ width: SongWidth, while wanted: some Publisher<Bool, Never>) -> AnyCancellable {
+        let user = UUID()
+        let subscription = wanted.removeDuplicates().sink { [weak self] in
+            self?.setSongWidth(width, wanted: $0, by: user)
+        }
+        return AnyCancellable { [weak self] in
+            subscription.cancel()
+            if Thread.isMainThread {
+                MainActor.assumeIsolated { self?.setSongWidth(width, wanted: false, by: user) }
+            } else {
+                Task { @MainActor [weak self] in self?.setSongWidth(width, wanted: false, by: user) }
+            }
+        }
+    }
+
+    private func setSongWidth(_ width: SongWidth, wanted: Bool, by user: UUID) {
+        let before = wantsSongWidth(width)
+        if wanted { songWidthUsers[width, default: []].insert(user) } else { songWidthUsers[width]?.remove(user) }
+        guard wantsSongWidth(width) != before else { return }
+        switch width {
+        case .overlayBlock: updateOverlayWidestMainRow()
+        case .menuBarSlot: updateMenuBarSongRowWidth()
+        }
+    }
+
+    /// 换了一份歌词:两个整首宽度重算。
+    private func refreshSongWidths() {
+        updateMenuBarSongRowWidth()
+        updateOverlayWidestMainRow()
+    }
+
     private func updateMenuBarSongRowWidth() {
-        let width = lineBreaks.isActive
+        let width = !wantsSongWidth(.menuBarSlot) ? nil : lineBreaks.isActive
             ? syncEngine.widestRow(.menuBar)
             : syncEngine.rowWidth(.menuBar, atQuantile: MenuBarSlotPolicy.songRowQuantile)
         if width != menuBarSongRowWidth { menuBarSongRowWidth = width }
     }
 
     private func updateOverlayWidestMainRow() {
-        let width = lineBreaks.isActive
+        let width = !wantsSongWidth(.overlayBlock) ? nil : lineBreaks.isActive
             ? syncEngine.widestRow(.overlay, mainOnly: true, withSecondaryRows: true)
             : syncEngine.rowWidth(.overlay, atQuantile: 1, mainOnly: true, withSecondaryRows: true)
         if width != overlayWidestMainRow { overlayWidestMainRow = width }
@@ -3829,6 +3875,12 @@ public final class LocalPlaybackSource: ObservableObject {
         clearLXMusicColdStart()
     }
 
+    /// 回放:换上一份歌词。只装进引擎、重算整首宽度,不查缓存、不发布歌词行。
+    public func replayLyrics(_ lyrics: String, wordLyrics: String = "") {
+        syncEngine.load(lyrics: lyrics, lyricsTr: "", lyricsRoma: "", lyricsYRC: wordLyrics, lineBreaks: lineBreaks)
+        refreshSongWidths()
+    }
+
     /// 回放:一条「恢复播放」信号到达(线上是 handlePlayerInfoChanged 的 resumeSignal)。
     public func replayResumeSignal(at date: Date) {
         pauseOutputProbeGeneration.withLock { $0 &+= 1 }
@@ -6696,8 +6748,7 @@ public final class LocalPlaybackSource: ObservableObject {
             creditLine: reloadSnapshot.credit?.line ?? "",
             spokenText: found?.lyricsSource == TelemetryLyricSource.subtitles
         )
-        updateMenuBarSongRowWidth()
-        updateOverlayWidestMainRow()
+        refreshSongWidths()
         // 以前按带 BOM 的正文算过指纹、存下的校正值,先挪到新 key 上(见 LyricsOffsetStore.adoptLegacyKey)。
         // 单曲校正值按显示的这份正文算 key:换用播放器自家那份时它有自己的校正值,不跟主歌词的混。
         LyricsOffsetStore.shared.adoptLegacyKey(
@@ -7273,25 +7324,8 @@ public final class LocalPlaybackSource: ObservableObject {
         computeAverageHex(ciImage: CIImage(cgImage: cgImage))
     }
 
-    // CIContext 创建不便宜(~15ms)且线程安全,进程级复用一个,跟 PlaybackCoordinator.blurBakeContext 同一个理由/写法。
-    nonisolated(unsafe) private static let averageHexContext =
-        CIContext(options: [.workingColorSpace: NSNull()])
-
     nonisolated private static func computeAverageHex(ciImage: CIImage) -> String? {
-        guard let filter = CIFilter(name: "CIAreaAverage") else { return nil }
-        filter.setValue(ciImage, forKey: kCIInputImageKey)
-        filter.setValue(CIVector(cgRect: ciImage.extent), forKey: kCIInputExtentKey)
-        guard let outputImage = filter.outputImage else { return nil }
-        // 不指定 workingColorSpace ——只是要把一整张图迅速塌缩成一个像素
-        // 的均值,不需要色彩管理带来的准确性,换来的是渲染更快。
-        let context = averageHexContext
-        var bitmap = [UInt8](repeating: 0, count: 4)
-        context.render(
-            outputImage, toBitmap: &bitmap, rowBytes: 4,
-            bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
-            format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB()
-        )
-        return averageHex(premultipliedRGBA: bitmap)
+        CoverPixelAverage.premultipliedRGBA(of: ciImage, in: ciImage.extent).flatMap(averageHex(premultipliedRGBA:))
     }
 
     /// 把 CIAreaAverage 渲染出的那一个像素(预乘 alpha 的 RGBA8)写成不透明的 `#RRGGBBFF`。带透明区的封面(网页、同目录 PNG)

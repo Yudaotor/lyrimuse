@@ -400,8 +400,7 @@ func refreshExportRoma(ctx context.Context, only map[string]bool) int {
 		}
 	}
 
-	var changed []string
-	stored := 0
+	var changed, stored []string
 	enrichMu.Lock()
 	for _, a := range answers {
 		e, ok := enrichCache[a.key]
@@ -414,7 +413,8 @@ func refreshExportRoma(ctx context.Context, only map[string]bool) int {
 			e.LyricsRomaExport, e.LyricsRomaExportSrc)
 		e.LyricsRomaExport, e.LyricsRomaExportSrc, e.LyricsRomaExportRules = a.export, a.src, rules
 		enrichCache[a.key] = e
-		stored++
+		stored = append(stored, a.key)
+		noteEnrichPendingLocked(a.key)
 		seen := a.seen
 		seen.src, seen.rules = a.src, rules
 		noteExportRomaSeen(a.key, seen)
@@ -424,16 +424,17 @@ func refreshExportRoma(ctx context.Context, only map[string]bool) int {
 			changed = append(changed, a.key)
 		}
 	}
-	if stored > 0 {
+	if len(stored) > 0 {
 		enrichDirty = true
 	}
 	enrichMu.Unlock()
-	if stored > 0 {
-		if err := saveEnrichCacheChecked(); err != nil {
-			warnf("export romanization: save failed stored=%d: %v", stored, err)
-		}
+	if len(stored) > 0 {
+		// 每解析一首歌都会走到这里,别当场整份写主缓存(15 章决策 197)。
+		saveEnrichPendingBatch(stored)
 	}
 	if len(changed) > 0 {
+		// 先把小文件写下去再导出:文件夹里已经是新读音、缓存里却没记着时,下次启动会当成用户手改的。
+		enrichPendingNow()
 		exportLyricsFilesFor(changed...)
 	}
 	if only == nil || len(jobs) > 0 {

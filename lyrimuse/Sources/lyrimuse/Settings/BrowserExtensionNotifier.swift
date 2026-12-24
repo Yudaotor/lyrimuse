@@ -23,17 +23,13 @@ final class BrowserExtensionNotifier {
     }
 
     private let log = Logger(subsystem: "me.yudaotor.lyrimuse", category: "notify")
-    private var timer: Timer?
     private var pendingBundleID: String?
     private var pendingSince: Date?
 
-    /// 5 秒一拍,只读主轮询记下的那份观察(`MediaControlClient.lastUngatedNowPlaying`),不起子进程。
-    func start() {
-        guard timer == nil else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in
-            Task { @MainActor in BrowserExtensionNotifier.shared.tick() }
-        }
-    }
+    /// 5 秒一拍,屏幕看不见时放慢。只读主轮询记下的那份观察(`MediaControlClient.lastUngatedNowPlaying`),不起子进程。
+    private lazy var poller = HiddenAwarePoller(.browserExtension) { [weak self] in self?.tick() }
+
+    func start() { poller.start() }
 
     private func tick() {
         guard let seen = MediaControlClient.lastUngatedNowPlaying,

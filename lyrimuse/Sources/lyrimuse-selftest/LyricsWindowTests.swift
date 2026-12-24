@@ -62,12 +62,9 @@ func runLyricsWindowTests() {
         expectEqual(A.resolve(action: nil, miniaturizeOnDoubleClick: true), .minimize, "标题栏双击: 只有旧的最小化开关")
         expectEqual(A.resolve(action: "Maximize", miniaturizeOnDoubleClick: true), .zoom, "标题栏双击: 新那一项优先于旧开关")
         expectEqual(A.resolve(action: "Something", miniaturizeOnDoubleClick: false), .zoom, "标题栏双击: 认不得的取值按放大")
-        let suite = "lyrimuse-selftest-titlebar-\(getpid())"
-        if let d = UserDefaults(suiteName: suite) {
-            d.set("Minimize", forKey: "AppleActionOnDoubleClick")
-            expectEqual(A.current(d), .minimize, "标题栏双击: 从偏好里读")
-            d.removePersistentDomain(forName: suite)
-        }
+        let titlebarPrefs = InMemoryUserDefaults.make()!
+        titlebarPrefs.set("Minimize", forKey: "AppleActionOnDoubleClick")
+        expectEqual(A.current(titlebarPrefs), .minimize, "标题栏双击: 从偏好里读")
         let capsules = [CGRect(x: 102, y: 8, width: 100, height: 36), CGRect(x: 1300, y: 8, width: 165, height: 36)]
         expectEqual(A.isBlankTitlebar(CGPoint(x: 338, y: 19.5), titlebarHeight: 32, controls: capsules), true,
                     "标题栏双击: 两颗胶囊之间的空白算")

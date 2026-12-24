@@ -1,4 +1,5 @@
 import LyrimuseCore
+import CoreImage
 import Foundation
 import CoreGraphics
 import ImageIO
@@ -1087,6 +1088,33 @@ func runCoverArtTests() {
 
     // ---- 封面感知指纹(aHash):动态封面下载后终审用它判"视频这一帧是不是这张封面" ----
     //
+    do {
+        expectEqual([CoverPixelAverage.renderer(nativeArm64: true, translated: false) == .system, CoverPixelAverage.renderer(nativeArm64: false, translated: false) == .software,
+                     CoverPixelAverage.renderer(nativeArm64: false, translated: true) == .system], [true, true, true],
+                    "封面取均值: 只有真的 Intel 机器用 CPU 渲染,Apple Silicon 和 Rosetta 都用默认的")
+        // 两种渲染要逐字节一样,换了均色、指纹才不变。
+        var seed: UInt64 = 7
+        let noise = CGContext(data: nil, width: 300, height: 300, bitsPerComponent: 8, bytesPerRow: 1200, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue).flatMap { ctx -> CGImage? in
+            guard let px = ctx.data?.bindMemory(to: UInt8.self, capacity: 360_000) else { return nil }
+            for i in 0..<360_000 {
+                seed = seed &* 6364136223846793005 &+ 1442695040888963407
+                px[i] = i % 4 == 3 ? 255 : UInt8(truncatingIfNeeded: seed >> 33)
+            }
+            return ctx.makeImage()
+        }
+        let image = noise.map { CIImage(cgImage: $0) }
+        let rects = [CGRect(x: 0, y: 0, width: 300, height: 300), CGRect(x: 37.5, y: 112.5, width: 37.5, height: 37.5)]
+        let pairs = rects.map { rect in
+            image.map { (CoverPixelAverage.premultipliedRGBA(of: $0, in: rect, renderer: .system), CoverPixelAverage.premultipliedRGBA(of: $0, in: rect, renderer: .software)) }
+        }
+        expectEqual(pairs.map { $0.map { $0.0 != nil && $0.0?[3] == 255 && $0.0 == $0.1 } ?? false }, [true, true],
+                    "封面取均值: CPU 渲染跟默认渲染逐字节相同")
+        let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore")
+        let users = ["Local/LocalPlaybackSource.swift", "Local/CoverFingerprint.swift"].map { (try? String(contentsOf: core.appendingPathComponent($0), encoding: .utf8)) ?? "" }
+        expectEqual(users.map { sourceBytes($0, contain: "CoverPixelAverage.premultipliedRGBA(of: ciImage") && !sourceBytes($0, contain: "CIContext(") }, [true, true],
+                    "封面取均值(契约): 均色和指纹都走同一个函数,不另建渲染上下文")
+    }
     // 跟上面「小封面预先重采样」共用同一套合成图手法,不复用那边局部定义的 synthesize(不同
     // do 块之间不共享局部函数)。
     do {

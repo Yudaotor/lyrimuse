@@ -4,12 +4,11 @@ import LyrimuseCore
 // ---- 位置状态机回放 ----
 // 把一串快照(外加暂停 / 恢复通知)按时间喂给一个独立的 LocalPlaybackSource,断言屏上位置、
 // 暂停残差、偏置与学习表。外部依赖全换成内存里的假实现(PlaybackPositionEnvironment):
-// 学习表写进一个每个场景单独清空的 UserDefaults 套件,偏置文件只记在数组里,两个探针的读数由场景给。
+// 学习表写进一个每个场景各一份的内存偏好,偏置文件只记在数组里,两个探针的读数由场景给。
 // 场景里的数字取自 02 章记录的真机样本。
 
 @MainActor
 private final class ReplayRig {
-    let suite: String
     let defaults: UserDefaults
     var biasWrites: [PositionBiasRecord] = []
     /// 网页探针下一次交出的读数:从 `readyAt` 起可消费一次,值按消费时刻算。
@@ -37,11 +36,10 @@ private final class ReplayRig {
     var gapHoldEnd: (bundleID: String, at: Date)?
     private(set) var source: LocalPlaybackSource!
 
-    init(_ name: String, route: AudioOutputRoute.Current? = nil) {
+    /// `scenario` 只是写给读测试的人看的场景名。
+    init(_ scenario: String, route: AudioOutputRoute.Current? = nil) {
         self.route = route
-        suite = "lyrimuse-selftest.position-replay.\(name)"
-        defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
+        defaults = InMemoryUserDefaults.make()!
         let env = PlaybackPositionEnvironment(
             defaults: defaults,
             readPositionBias: { nil },
@@ -69,8 +67,6 @@ private final class ReplayRig {
             spotifyOutputState: { [unowned self] in self.spotifyOutput })
         source = LocalPlaybackSource.makeForPositionReplay(environment: env)
     }
-
-    func tearDown() { defaults.removePersistentDomain(forName: suite) }
 
     func tick(_ snapshot: MediaControlSnapshot, at now: Date, isAdBreak: Bool = false) {
         source.replayPosition(snapshot, now: now, isAdBreak: isAdBreak)
@@ -129,7 +125,6 @@ private func replayWebEpisodeRateChange() {
                             originalDuration: 3600, sessionDuration: 3600)
     do {
         let rig = ReplayRig("web-episode-rate")
-        defer { rig.tearDown() }
         play(rig, "测试单集")
         expectEqual(near(rig.shown(at: at(9.6)), 110.4), true, "网页单集变速: 那一拍按会话的新锚点重锚")
         expectEqual(near(rig.shown(at: at(11.6)), 113.4), true, "网页单集变速: 之后按新倍速走")
@@ -152,7 +147,6 @@ private func replayWebEpisodeRateChange() {
     }
     do {
         let rig = ReplayRig("web-song-rate")
-        defer { rig.tearDown() }
         play(rig, "测试歌")
         for t in stride(from: 11.6, through: 29.6, by: 2) {
             rig.tick(snap("测试歌", anchor: 108, elapsed: 108 + (t - 8) * 1.5, rate: 1.5), at: at(t))
@@ -165,7 +159,6 @@ private func replayWebEpisodeRateChange() {
 func runPositionReplayTests() {
     do {
         let rig = ReplayRig("streetvoice-cn")
-        defer { rig.tearDown() }
         let id = PlaybackPlayer.streetVoiceCN.bundleIdentifier
         rig.tick(mediaControl(id, "A", anchor: 0, elapsed: 12, duration: 0), at: at(0))
         expectEqual(near(rig.shown(at: at(2)), 14), true, "街声没报总时长时歌词仍随播放推进")
@@ -260,7 +253,6 @@ private func replayQQUnseenPauseWhileFocusLost() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     for (bundle, fixed) in [(qqID, true), (PlaybackPlayer.netease.bundleIdentifier, false)] {
         let rig = ReplayRig("qq-unseen-pause-\(fixed)")
-        defer { rig.tearDown() }
         let s0 = 1000.0
         var t = 6.734
         while t < 12.3 {
@@ -310,7 +302,6 @@ private func replayOwnSeekFrameAligns() {
     ]
     for c in cases {
         let rig = ReplayRig("own-seek-\(c.bundle)")
-        defer { rig.tearDown() }
         let s0 = 1000.0
         rig.tick(frameAt(c.bundle, "跳转", el: c.pre.el, ts: s0 + c.pre.ts, t: s0 + c.pre.t, duration: 300), at: at(s0 + c.pre.t))
         rig.tick(frameAt(c.bundle, "跳转", el: c.pre.el, ts: s0 + c.pre.ts, t: s0 - 1, duration: 300), at: at(s0 - 1))
@@ -333,7 +324,6 @@ private func replayOwnSeekFrameOthersUnchanged() {
     let s0 = 1000.0
     func run(_ name: String, bundle: String, frameEl: Double, arrive: Double) -> Double? {
         let rig = ReplayRig("own-seek-other-\(name)")
-        defer { rig.tearDown() }
         rig.tick(frameAt(bundle, "跳转", el: 55.785, ts: s0 - 10.344, t: s0 - 3.156, duration: 300), at: at(s0 - 3.156))
         rig.tick(frameAt(bundle, "跳转", el: 55.785, ts: s0 - 10.344, t: s0 - 1, duration: 300), at: at(s0 - 1))
         rig.source.replaySentSeek(toSeconds: 180, at: at(s0))
@@ -369,7 +359,6 @@ private func replayQQOwnSeekStartDelay() {
     expectEqual(delay, 0.33, "QQ 自己跳转: 起播延迟 0.33")
     for r in runs {
         let rig = ReplayRig("qq-own-seek-\(r.name)")
-        defer { rig.tearDown() }
         let s0 = 1000.0
         func q(_ el: Double, _ ts: Double, _ t: Double) {
             rig.tick(frameAt(qqID, "抓住我", el: el, ts: s0 + ts, t: s0 + t, duration: 240), at: at(s0 + t))
@@ -392,7 +381,6 @@ private func replayQQOwnSeekStartDelay() {
     // 反例:暂停中发的跳转不扣(声音要等恢复才出,恢复那一拍按读数另算),屏上和解算位置都停在目标上。
     do {
         let rig = ReplayRig("qq-own-seek-paused")
-        defer { rig.tearDown() }
         let s0 = 1000.0
         rig.tick(frameAt(qqID, "抓住我", el: 80, ts: s0 - 5, t: s0 - 3, duration: 240), at: at(s0 - 3))
         rig.tick(frameAt(qqID, "抓住我", el: 82, ts: s0 - 1, t: s0 - 1, duration: 240, playing: false), at: at(s0 - 1))
@@ -408,7 +396,6 @@ private func replayQQOwnSeekStartDelay() {
 @MainActor
 private func replaySpotifyOwnSeekResyncKeepsLead() {
     let rig = ReplayRig("spotify-own-seek")
-    defer { rig.tearDown() }
     let lead = LocalPlaybackSource.spotifyStartLeadPrior(.ownSeek)
     expectEqual(lead, 0.2, "Spotify 自己跳转: 冷启动先验 0.2")
     rig.tick(spotify("Untitled", artist: "D'Angelo", raw: 120.12, duration: 427), at: at(0))
@@ -475,7 +462,6 @@ private func replaySpotifyPauseTail() {
         return out
     }
     let speaker = ReplayRig("spotify-tail-builtin", route: builtIn)
-    defer { speaker.tearDown() }
     let onSpeaker = errors(speaker)
     expectEqual(onSpeaker.values.allSatisfy { abs($0) <= 0.11 }, true,
                 "回放·Spotify 内建输出: 暂停、恢复后、自己跳转后都贴着真声(\(onSpeaker.mapValues { text($0) }))")
@@ -483,7 +469,6 @@ private func replaySpotifyPauseTail() {
                 "回放·Spotify 内建输出: 暂停样本照旧按冻结值那套钟学进共用的表(\(speaker.startLeadTable))")
 
     let earbuds = ReplayRig("spotify-tail-bluetooth", route: bluetooth)
-    defer { earbuds.tearDown() }
     let onEarbuds = errors(earbuds)
     expectEqual(onEarbuds.values.allSatisfy { $0 <= -0.2 && $0 >= -0.32 }, true,
                 "回放·Spotify 蓝牙输出: 照旧停在冻结值、恢复后从冻结值接着走(\(onEarbuds.mapValues { text($0) }))")
@@ -492,7 +477,6 @@ private func replaySpotifyPauseTail() {
 
     // 暂停中拖到别处:恢复时声音从新位置起放,没有淡出那一截。
     let dragged = ReplayRig("spotify-tail-paused-seek", route: builtIn)
-    defer { dragged.tearDown() }
     dragged.tick(humble(5.1), at: at(0))
     dragged.tick(humble(7.1), at: at(2))
     dragged.source.replayPlayerStateEvent(at: at(3), freeze: true)
@@ -503,7 +487,6 @@ private func replaySpotifyPauseTail() {
 
     // 放着时换输出:当场换口径,之后几拍不当成钟对齐、不来回跳。
     let switched = ReplayRig("spotify-tail-route-change", route: builtIn)
-    defer { switched.tearDown() }
     for t in stride(from: 0.0, through: 8, by: 2) { switched.tick(humble(t + 0.1), at: at(t)) }
     let before = switched.shown(at: at(9)) ?? -1
     switched.source.replayOutputRoute(bluetooth)
@@ -519,7 +502,6 @@ private func replaySpotifyPauseTail() {
 
     // 反例:别的播放器在内建输出上照旧停在冻结值。
     let other = ReplayRig("spotify-tail-other-player", route: builtIn)
-    defer { other.tearDown() }
     func music(_ raw: Double, playing: Bool = true) -> MediaControlSnapshot {
         .forReplay(title: "HUMBLE.", artist: "Kendrick Lamar", duration: 177, elapsedTime: raw, playing: playing,
                    bundleIdentifier: PlaybackPlayer.appleMusic.bundleIdentifier, anchorElapsedTime: nil)
@@ -545,7 +527,6 @@ private func replaySpotifyRemotePlayback() {
     let builtIn = AudioOutputRoute.Current(uid: "BuiltInSpeakerDevice", name: "", transport: .builtIn)
     func text(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     let rig = ReplayRig("spotify-remote", route: builtIn)
-    defer { rig.tearDown() }
     rig.defaults.set(["fresh": 0.5, "gapless": 0.5, "seek": 0.5, "ownSeek": 0.5], forKey: "np:spotifyStartLeadByKind")
     rig.defaults.set(4, forKey: "np:spotifyStartLeadSchema")
     let table = rig.startLeadTable
@@ -607,7 +588,6 @@ private enum SpotifyStartKindKey {
 @MainActor
 private func replayAmazonFocusFallbackKeepsLogClock() {
     let rig = ReplayRig("amazon-focus-fallback")
-    defer { rig.tearDown() }
     let amazonID = PlaybackPlayer.amazonMusic.bundleIdentifier
     func clocked(_ t: Double) -> MediaControlSnapshot {
         .forReplay(title: "夜曲", artist: "周杰伦", duration: 226, elapsedTime: t, playing: true,
@@ -629,7 +609,6 @@ private func replayAmazonFocusFallbackKeepsLogClock() {
 @MainActor
 private func replayKasetResumeTakesReading() {
     let rig = ReplayRig("kaset-resume")
-    defer { rig.tearDown() }
     func kaset(_ title: String, _ elapsed: Double, playing: Bool, _ t: Double) -> MediaControlSnapshot {
         .forReplay(title: title, artist: "周杰倫", duration: 212.6, elapsedTime: elapsed, playing: playing,
                    playbackRate: playing ? 1 : 0, bundleIdentifier: kasetID, anchorElapsedTime: nil, capturedAt: at(t))
@@ -654,7 +633,6 @@ private let kasetID = PlaybackPlayer.kaset.bundleIdentifier
 @MainActor
 private func replayKasetFollowsWebClock() {
     let rig = ReplayRig("kaset-web-clock")
-    defer { rig.tearDown() }
     func kaset(_ elapsed: Double, precise: Bool, _ t: Double) -> MediaControlSnapshot {
         .forReplay(title: "太陽之子", artist: "周杰伦", duration: 418.14, elapsedTime: elapsed, playing: true,
                    bundleIdentifier: kasetID, anchorElapsedTime: nil, capturedAt: at(t), positionIsPrecise: precise ? true : nil)
@@ -686,7 +664,6 @@ private let qqID = PlaybackPlayer.qqMusic.bundleIdentifier
 private func replayQQEarlyStartAnchor() {
     for (bundle, corrects) in [(qqID, true), (PlaybackPlayer.netease.bundleIdentifier, false)] {
         let rig = ReplayRig("qq-early-start-\(corrects)")
-        defer { rig.tearDown() }
         func shown(_ t: Double) -> String { rig.shown(at: at(t)).map { String(format: "%.3f", $0) } ?? "nil" }
         rig.tick(mediaControl(bundle, "Silver Lining", anchor: 0, elapsed: 0.4, duration: 233), at: at(0.4))
         for t in stride(from: 1.6, through: 20, by: 2) {
@@ -709,14 +686,12 @@ private func replayQQEarlyStartAnchor() {
 @MainActor
 private func replayQQEarlyStartGates() {
     let midway = ReplayRig("qq-early-start-midway")
-    defer { midway.tearDown() }
     midway.tick(mediaControl(qqID, "哎呀 爱呀", anchor: 50, elapsed: 50, duration: 192), at: at(0))
     midway.tick(mediaControl(qqID, "哎呀 爱呀", anchor: 51, elapsed: 51.6, duration: 192), at: at(2))
     expectEqual(near(midway.shown(at: at(2)), 52), true,
                 "回放·QQ 中途接手: 落后 0.4 不对齐(\(midway.shown(at: at(2)).map { String(format: "%.3f", $0) } ?? "nil"))")
 
     let oneLess = ReplayRig("qq-early-start-one-less")
-    defer { oneLess.tearDown() }
     oneLess.tick(mediaControl(qqID, "醉", anchor: 0, elapsed: 0.3, duration: 266), at: at(0.3))
     oneLess.tick(mediaControl(qqID, "醉", anchor: 0, elapsed: 2, duration: 266), at: at(2))
     oneLess.tick(mediaControl(qqID, "醉", anchor: 8, elapsed: 8, duration: 266), at: at(9))
@@ -731,7 +706,6 @@ private func replayQQTrackEndZeroHold() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     for (bundle, holds) in [(qqID, true), (PlaybackPlayer.netease.bundleIdentifier, false)] {
         let rig = ReplayRig("qq-end-zero-\(holds)")
-        defer { rig.tearDown() }
         for t in stride(from: 0.0, through: 6, by: 2) {
             rig.tick(mediaControl(bundle, "A.I.N.Y.", anchor: 220, elapsed: 220 + t, duration: 226), at: at(t))
         }
@@ -745,7 +719,6 @@ private func replayQQTrackEndZeroHold() {
         }
     }
     let loop = ReplayRig("qq-end-zero-loop")
-    defer { loop.tearDown() }
     for t in stride(from: 0.0, through: 6, by: 2) {
         loop.tick(mediaControl(qqID, "A.I.N.Y.", anchor: 220, elapsed: 220 + t, duration: 226), at: at(t))
     }
@@ -762,7 +735,6 @@ private func replayQQPauseHoldsShown() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     for (bundle, holds) in [(qqID, true), (PlaybackPlayer.kugou.bundleIdentifier, false)] {
         let rig = ReplayRig("qq-pause-hold-\(holds)")
-        defer { rig.tearDown() }
         rig.tick(mediaControl(bundle, "A.I.N.Y.", anchor: 109, elapsed: 109, duration: 226), at: at(0))
         rig.tick(mediaControl(bundle, "A.I.N.Y.", anchor: 109, elapsed: 110, duration: 226), at: at(1))
         rig.source.replayPlayerStateEvent(at: at(1.3), freeze: true)
@@ -789,7 +761,6 @@ private func replayQQTickAnchor() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     for (bundle, corrects) in [(qqID, true), (PlaybackPlayer.netease.bundleIdentifier, false)] {
         let rig = ReplayRig("qq-tick-anchor-\(corrects)")
-        defer { rig.tearDown() }
         rig.tick(mediaControl(bundle, "A.I.N.Y.", anchor: 0, elapsed: 0.02, duration: 226), at: at(0.02))
         for t in stride(from: 2.0, through: 8, by: 2) {
             rig.tick(mediaControl(bundle, "A.I.N.Y.", anchor: 0, elapsed: t, duration: 226), at: at(t))
@@ -805,7 +776,6 @@ private func replayQQTickAnchor() {
         }
     }
     let early = ReplayRig("qq-tick-anchor-settle")
-    defer { early.tearDown() }
     early.tick(mediaControl(qqID, "A.I.N.Y.", anchor: 50, elapsed: 50, duration: 226), at: at(0))
     early.tick(mediaControl(qqID, "A.I.N.Y.", anchor: 51, elapsed: 51.64, duration: 226), at: at(2))
     expectEqual(near(early.shown(at: at(2)), 52, 0.02), true, "回放·QQ 整秒锚点: 接手后 2.5 秒之内的锚点不看(\(fmt(early.shown(at: at(2)))))")
@@ -815,7 +785,6 @@ private func replayQQTickAnchor() {
 @MainActor
 private func replayQQSameStartAnchorNotEarly() {
     let rig = ReplayRig("qq-same-start-anchor")
-    defer { rig.tearDown() }
     rig.tick(mediaControl(qqID, "KID AGAIN", anchor: 0, elapsed: 0.3, duration: 200), at: at(0.3))
     for t in stride(from: 2.0, through: 12, by: 2) {
         rig.tick(mediaControl(qqID, "KID AGAIN", anchor: 0, elapsed: t, duration: 200), at: at(t))
@@ -830,7 +799,6 @@ private func replayQQSameStartAnchorNotEarly() {
 private func replayQQFlooredSeek() {
     for (bundle, adds) in [(qqID, true), (PlaybackPlayer.netease.bundleIdentifier, false)] {
         let rig = ReplayRig("qq-floored-seek-\(adds)")
-        defer { rig.tearDown() }
         rig.tick(mediaControl(bundle, "A.I.N.Y.", anchor: 40, elapsed: 40, duration: 226), at: at(0))
         rig.tick(mediaControl(bundle, "A.I.N.Y.", anchor: 40, elapsed: 42, duration: 226), at: at(2))
         rig.tick(mediaControl(bundle, "A.I.N.Y.", anchor: 89, elapsed: 89, duration: 226), at: at(4))
@@ -844,7 +812,6 @@ private func replayQQFlooredSeek() {
 private func replayQQResumeAudioLag() {
     for (bundle, lag) in [(qqID, 0.12), (PlaybackPlayer.kugou.bundleIdentifier, 0.0)] {
         let rig = ReplayRig("qq-resume-lag-\(lag)")
-        defer { rig.tearDown() }
         rig.tick(mediaControl(bundle, "A.I.N.Y.", anchor: 30, elapsed: 30, duration: 226), at: at(0))
         rig.tick(mediaControl(bundle, "A.I.N.Y.", anchor: 30, elapsed: 32, duration: 226), at: at(2))
         rig.source.replayPlayerStateEvent(at: at(3), freeze: true)
@@ -863,7 +830,6 @@ private func replayReampResumeAnchorDistrusted() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     let reamp = PlaybackPlayer.reamp.bundleIdentifier
     let rig = ReplayRig("reamp-resume-anchor")
-    defer { rig.tearDown() }
     rig.tick(mediaControl(reamp, "Click C.wav", anchor: 20, elapsed: 20, duration: 150), at: at(0))
     rig.tick(mediaControl(reamp, "Click C.wav", anchor: 20, elapsed: 28, duration: 150), at: at(8))
     rig.source.replayPlayerStateEvent(at: at(8.9), freeze: true)
@@ -892,7 +858,6 @@ private func replayReampRestartFromTop() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     let reamp = PlaybackPlayer.reamp.bundleIdentifier
     let rig = ReplayRig("reamp-restart-top")
-    defer { rig.tearDown() }
     rig.tick(mediaControl(reamp, "Click C.wav", anchor: 10, elapsed: 10, duration: 150), at: at(0))
     rig.tick(mediaControl(reamp, "Click C.wav", anchor: 10, elapsed: 18, duration: 150), at: at(8))
     rig.source.replayPlayerStateEvent(at: at(10), freeze: true)
@@ -906,7 +871,6 @@ private func replayReampRestartFromTop() {
 
     // 读得到进度条时:按住那一拍读到它归 0,下一拍就回到开头,不等到点。
     let bar = ReplayRig("reamp-restart-bar")
-    defer { bar.tearDown() }
     bar.tick(mediaControl(reamp, "Click C.wav", anchor: 10, elapsed: 10, duration: 150), at: at(0))
     bar.tick(mediaControl(reamp, "Click C.wav", anchor: 10, elapsed: 18, duration: 150), at: at(8))
     bar.source.replayPlayerStateEvent(at: at(10), freeze: true)
@@ -920,7 +884,6 @@ private func replayReampRestartFromTop() {
 
     // 先补一份暂停时的锚点「在放」(当成恢复),0.5 秒后才报晚了 0.49 秒的开头锚点:按恢复信号至今算,不跟那份晚的。
     let late = ReplayRig("reamp-restart-late-zero")
-    defer { late.tearDown() }
     late.tick(mediaControl(reamp, "Click C.wav", anchor: 10, elapsed: 10, duration: 150), at: at(0))
     late.tick(mediaControl(reamp, "Click C.wav", anchor: 10, elapsed: 12, duration: 150), at: at(2))
     late.source.replayPlayerStateEvent(at: at(2), freeze: true)
@@ -932,7 +895,6 @@ private func replayReampRestartFromTop() {
                 "回放·reAMP 从头重开: 晚到的开头锚点按恢复信号至今算(\(fmt(late.shown(at: at(15.377)))))")
     // 同一种重开,读得到进度条:恢复那一拍之后就按恢复信号至今走,不等那份晚到的开头锚点。
     let early = ReplayRig("reamp-restart-bar-early")
-    defer { early.tearDown() }
     early.tick(mediaControl(reamp, "Click C.wav", anchor: 10, elapsed: 10, duration: 150), at: at(0))
     early.tick(mediaControl(reamp, "Click C.wav", anchor: 10, elapsed: 12, duration: 150), at: at(2))
     early.source.replayPlayerStateEvent(at: at(2), freeze: true)
@@ -960,7 +922,6 @@ private func replayReampRestartFromTop() {
 private func replayQQStartFromPaused() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     let rig = ReplayRig("qq-start-from-paused")
-    defer { rig.tearDown() }
     rig.tick(mediaControl(qqID, "孤勇者", anchor: 0, elapsed: 0, duration: 256, playing: false), at: at(0))
     rig.source.replayResumeSignal(at: at(0.6))
     rig.tick(mediaControl(qqID, "孤勇者", anchor: 0, elapsed: 0.1, duration: 256), at: at(0.7))
@@ -975,7 +936,6 @@ private func replayQQResumeToOtherTrack() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     for switchesTrack in [true, false] {
         let rig = ReplayRig("qq-resume-other-\(switchesTrack)")
-        defer { rig.tearDown() }
         rig.tick(mediaControl(qqID, "再见以前先说再见", anchor: 5, elapsed: 5, duration: 272), at: at(0))
         rig.tick(mediaControl(qqID, "再见以前先说再见", anchor: 5, elapsed: 7, duration: 272), at: at(2))
         rig.source.replayPlayerStateEvent(at: at(2.27), freeze: true)
@@ -1005,7 +965,6 @@ private func replayQQLateZeroAnchor() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     for (bundle, signalAt, expected) in [(qqID, 10.30, 0.17), (qqID, 10.60, 0.05), (PlaybackPlayer.soda.bundleIdentifier, 10.30, 0.05)] {
         let rig = ReplayRig("qq-late-zero-\(bundle)-\(signalAt)")
-        defer { rig.tearDown() }
         rig.tick(mediaControl(bundle, "Mmm", anchor: 0, elapsed: 0, duration: 200), at: at(0))
         rig.tick(mediaControl(bundle, "Mmm", anchor: 0, elapsed: 10, duration: 200), at: at(10))
         rig.source.replayPlayerStateEvent(at: at(signalAt - 0.01), freeze: true)
@@ -1024,7 +983,6 @@ private func replayNeteaseLateStartAnchor() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     for (bundle, lead) in [(PlaybackPlayer.netease.bundleIdentifier, 0.425), (PlaybackPlayer.soda.bundleIdentifier, 0.0)] {
         let rig = ReplayRig("netease-late-start-\(lead)")
-        defer { rig.tearDown() }
         rig.tick(mediaControl(bundle, "u got me", anchor: 40, elapsed: 40, duration: 212), at: at(30))
         rig.tick(mediaControl(bundle, "u got me", anchor: 40, elapsed: 52, duration: 212), at: at(42))
         rig.source.replayPlayerStateEvent(at: at(43.79), freeze: true)
@@ -1042,7 +1000,6 @@ private func replayNeteaseLateStartAnchor() {
 private func replayKugouLateStartAnchor() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     let rig = ReplayRig("kugou-late-start")
-    defer { rig.tearDown() }
     let kugou = PlaybackPlayer.kugou.bundleIdentifier
     rig.tick(mediaControl(kugou, "One Call Away", anchor: 0, elapsed: 0, duration: 194), at: at(0))
     rig.tick(mediaControl(kugou, "One Call Away", anchor: 0, elapsed: 8, duration: 194), at: at(8))
@@ -1061,7 +1018,6 @@ private func replayLXMusicLateStartLeadHolds() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     let lx = PlaybackPlayer.lxMusic.bundleIdentifier
     let rig = ReplayRig("lx-late-start-holds")
-    defer { rig.tearDown() }
     rig.tick(mediaControl(lx, "特别的人", anchor: 40, elapsed: 40, duration: 259), at: at(30))
     rig.tick(mediaControl(lx, "特别的人", anchor: 40, elapsed: 52, duration: 259), at: at(42))
     rig.source.replayPlayerStateEvent(at: at(43.79), freeze: true)
@@ -1095,7 +1051,6 @@ private func replayLXMusicColdResume() {
     let lx = PlaybackPlayer.lxMusic.bundleIdentifier
     for coldDevice in [true, false] {
         let rig = ReplayRig("lx-cold-resume-\(coldDevice)")
-        defer { rig.tearDown() }
         rig.tick(mediaControl(lx, "特别的人", anchor: 20, elapsed: 20, duration: 259), at: at(0))
         rig.tick(mediaControl(lx, "特别的人", anchor: 20, elapsed: 28, duration: 259), at: at(8))
         rig.source.replayPlayerStateEvent(at: at(8.9), freeze: true)
@@ -1139,7 +1094,6 @@ private func replayFoobarColdResume() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     let fb = PlaybackPlayer.foobar2000.bundleIdentifier
     let rig = ReplayRig("foobar-cold-resume")
-    defer { rig.tearDown() }
     for t in stride(from: 0.0, through: 6.0, by: 2) {
         rig.tick(mediaControl(fb, "稻香", anchor: 10, elapsed: 10 + t, duration: 223), at: at(t))
     }
@@ -1168,7 +1122,6 @@ private func replayLXMusicColdResumeStale() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     let lx = PlaybackPlayer.lxMusic.bundleIdentifier
     let rig = ReplayRig("lx-cold-resume-stale")
-    defer { rig.tearDown() }
     rig.tick(mediaControl(lx, "特别的人", anchor: 20, elapsed: 20, duration: 259), at: at(0))
     rig.tick(mediaControl(lx, "特别的人", anchor: 20, elapsed: 28, duration: 259), at: at(8))
     rig.source.replayPlayerStateEvent(at: at(8.9), freeze: true)
@@ -1193,7 +1146,6 @@ private func replayLXMusicRateChange() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     let lx = PlaybackPlayer.lxMusic.bundleIdentifier
     let rig = ReplayRig("lx-rate-change")
-    defer { rig.tearDown() }
     rig.lxRate = LXMusicPlaybackRate.Setting(rate: 1, changedAt: at(-600))
     for t in stride(from: 0.0, through: 10.0, by: 2) {
         rig.tick(mediaControl(lx, "特别的人", anchor: 20, elapsed: 20 + t, duration: 259), at: at(t))
@@ -1225,7 +1177,6 @@ private func replayLXMusicOpenAPIClock() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     let lx = PlaybackPlayer.lxMusic.bundleIdentifier
     let rig = ReplayRig("lx-open-api")
-    defer { rig.tearDown() }
     func api(_ progress: Double, at t: Double, advancing: Bool = true, status: String = "playing") -> LXMusicOpenAPI.State {
         var s = LXMusicOpenAPI.State()
         s.status = status; s.name = "离开我的依赖"; s.singer = "Fujii Kaze"; s.progress = progress; s.progressAt = at(t)
@@ -1262,7 +1213,6 @@ private let kkboxID = PlaybackPlayer.kkbox.bundleIdentifier
 @MainActor
 private func replayKKBOXFollowsRepublishedAnchor() {
     let rig = ReplayRig("kkbox-follow")
-    defer { rig.tearDown() }
     rig.tick(mediaControl(kkboxID, "屬於我們的故事", anchor: 0.19, elapsed: 0.19, duration: 280, capturedAt: at(0)), at: at(0))
     for t in stride(from: 2.0, through: 12.0, by: 2) {
         let truth = 0.37 + t
@@ -1278,7 +1228,6 @@ private func replayKKBOXFollowsRepublishedAnchor() {
 private func replayKKBOXPauseHoldsUntilPauseAnchor() {
     for (bundle, holds) in [(kkboxID, true), (PlaybackPlayer.kugou.bundleIdentifier, false)] {
         let rig = ReplayRig("pause-hold-\(holds)")
-        defer { rig.tearDown() }
         for t in stride(from: 0.0, through: 20.0, by: 2) {
             rig.tick(mediaControl(bundle, "甲乙丙丁", anchor: 60 + t, elapsed: 60 + t, duration: 280, capturedAt: at(t)), at: at(t))
         }
@@ -1305,7 +1254,6 @@ private func replayKKBOXPauseHoldsUntilPauseAnchor() {
 @MainActor
 private func replayKKBOXStallHolds() {
     let rig = ReplayRig("kkbox-stall")
-    defer { rig.tearDown() }
     for i in 0...4 {
         let t = Double(i) * 1.06
         rig.tick(mediaControl(kkboxID, "自由的你", anchor: 0.46 + t, elapsed: 0.46 + t, duration: 297, capturedAt: at(t)), at: at(t))
@@ -1328,7 +1276,6 @@ private func replayKKBOXStallHolds() {
 @MainActor
 private func replayWebStallHoldsAndResumes() {
     let rig = ReplayRig("web-stall")
-    defer { rig.tearDown() }
     let chrome = "com.google.Chrome"
     let title = "Bohemian Rhapsody"
     let stalled = 59.920242
@@ -1362,7 +1309,6 @@ private func replayWebStallHoldsAndResumes() {
 @MainActor
 private func replayBrowserProbeReopensOnEveryTrackChange() {
     let rig = ReplayRig("browser-probe-reopen")
-    defer { rig.tearDown() }
     rig.tick(mediaControl(safariMediaID, "My Universe", anchor: 0, elapsed: 40, duration: 282.181), at: at(0))
     rig.tick(.forReplay(title: "Dynamite", artist: "Fujii Kaze", album: "Prema", duration: nil, elapsedTime: 0,
                         playing: true, bundleIdentifier: safariMediaID, anchorElapsedTime: 0), at: at(2))
@@ -1378,7 +1324,6 @@ private func replayBrowserProbeReopensOnEveryTrackChange() {
 @MainActor
 private func replaySpotifyManualStart() {
     let rig = ReplayRig("spotify-manual")
-    defer { rig.tearDown() }
     rig.tick(spotify("還是會寂寞", raw: 90, duration: 272), at: at(0))
     rig.tick(spotify("還是會寂寞", raw: 92, duration: 272), at: at(2))
     let prior = LocalPlaybackSource.spotifyStartLeadPrior(.fresh)
@@ -1414,7 +1359,6 @@ private func replaySpotifyManualStart() {
 @MainActor
 private func replaySpotifyStaleFirstReadingAfterLaunch() {
     let rig = ReplayRig("spotify-stale-first")
-    defer { rig.tearDown() }
     rig.tick(spotify("180度", raw: 106.454, duration: 259, capturedAt: at(-3.7)), at: at(0))
     expectEqual(rig.shown(at: at(0)) == nil, true, "回放·Spotify 启动时旧读数: 读到 3.7s 后才处理的那拍不起锚")
     rig.tick(spotify("180度", raw: 110.160, duration: 259, capturedAt: at(0.3)), at: at(0.33))
@@ -1433,7 +1377,6 @@ private func replayTrackChangeWithoutPositionDropsPreviousTrack() {
     var dropPreviousTrackRows: [Bool: [Double?]] = [:]
     for withGap in [true, false] {
         let rig = ReplayRig("drop-previous-no-duration-\(withGap)")
-        defer { rig.tearDown() }
         for t in stride(from: 0.0, through: 20, by: 2) {
             rig.tick(mediaControl(soda, "My Anata", anchor: 0, elapsed: 0.3 + t, duration: 104), at: at(t))
         }
@@ -1458,7 +1401,6 @@ private func replayTrackChangeWithoutPositionDropsPreviousTrack() {
 
     for withStale in [true, false] {
         let rig = ReplayRig("drop-previous-spotify-stale-\(withStale)")
-        defer { rig.tearDown() }
         for t in stride(from: 0.0, through: 20, by: 2) {
             rig.tick(spotify("180度", raw: 100 + t, duration: 259, capturedAt: at(t)), at: at(t))
         }
@@ -1483,7 +1425,6 @@ private func replayTrackChangeWithoutPositionDropsPreviousTrack() {
 private func replaySpotifyAfterAd() {
     for previousWasAd in [true, false] {
         let rig = ReplayRig("spotify-after-ad-\(previousWasAd)")
-        defer { rig.tearDown() }
         let ad = "広告ナシで音楽を聴こう。"
         rig.tick(spotify(ad, artist: "Spotify", raw: 27.0, duration: 29.99), at: at(0), isAdBreak: previousWasAd)
         rig.tick(spotify(ad, artist: "Spotify", raw: 29.0, duration: 29.99), at: at(2), isAdBreak: previousWasAd)
@@ -1515,7 +1456,6 @@ private func replaySpotifyAfterAd() {
 @MainActor
 private func replaySpotifySameTrackJump() {
     let rig = ReplayRig("spotify-jump")
-    defer { rig.tearDown() }
     rig.tick(spotify("蝴蝶", raw: 60, duration: 283.2), at: at(0))
     rig.tick(spotify("蝴蝶", raw: 62, duration: 283.2), at: at(2))
     rig.source.replaySpotifyPlayingFromStartNotice(at: at(3.0))
@@ -1535,7 +1475,6 @@ private func replaySpotifySameTrackJump() {
 @MainActor
 private func replaySpotifyLateResume() {
     let rig = ReplayRig("spotify-late-resume")
-    defer { rig.tearDown() }
     rig.tick(spotify("APT.", artist: "ROSÉ", raw: 4.0, duration: 169.9), at: at(0))
     rig.tick(spotify("APT.", artist: "ROSÉ", raw: 6.0, duration: 169.9), at: at(2))
     rig.source.replayPlayerStateEvent(at: at(4.0), freeze: true)
@@ -1554,7 +1493,6 @@ private func replaySpotifyLateResume() {
 
     // 对照:没收到恢复信号、只有暂停那一刻的旧信号(轮询自己发现的恢复),照旧最多往前补 2 秒、不量恢复领先。
     let control = ReplayRig("spotify-late-resume-control")
-    defer { control.tearDown() }
     control.tick(spotify("APT.", artist: "ROSÉ", raw: 4.0, duration: 169.9), at: at(0))
     control.tick(spotify("APT.", artist: "ROSÉ", raw: 6.0, duration: 169.9), at: at(2))
     control.source.replayPlayerStateEvent(at: at(4.0), freeze: true)
@@ -1569,7 +1507,6 @@ private func replaySpotifyLateResume() {
 @MainActor
 private func replaySpotifyStartLeadMigration() {
     let rig = ReplayRig("spotify-migration")
-    defer { rig.tearDown() }
     rig.defaults.set(["fresh": 0.598, "gapless": 0.705, "seek": 0.466], forKey: "np:spotifyStartLeadByKind")
     rig.defaults.set(["fresh": 5, "gapless": 2, "seek": 2], forKey: "np:spotifyStartLeadSamplesByKind")
     rig.defaults.set(2, forKey: "np:spotifyStartLeadSchema")
@@ -1591,7 +1528,6 @@ private func replaySpotifyStartLeadMigration() {
 @MainActor
 private func replaySafariResumeStall() {
     let rig = ReplayRig("safari-resume-stall")
-    defer { rig.tearDown() }
     let title = "Okay, Goodbye"
     for t in [0.0, 2, 4] {
         rig.tick(mediaControl(safariMediaID, title, anchor: 200, elapsed: 200 + t, duration: 231, capturedAt: at(t)), at: at(t))
@@ -1633,7 +1569,6 @@ private func replaySafariResumeStall() {
 private func replaySafariFloorReadingIgnored() {
     for bundle in [safariMediaID, "com.google.Chrome"] {
         let rig = ReplayRig("floor-\(bundle)")
-        defer { rig.tearDown() }
         let first = mediaControl(bundle, "Boston", anchor: 100, elapsed: 100, duration: 170.86, capturedAt: at(0))
         rig.tick(first, at: at(0))
         rig.browserCorrection = (first.identityKey, at(1), false, { 100 + $0.timeIntervalSince(replayT0) - 1.45 })
@@ -1650,11 +1585,9 @@ private func replaySafariFloorReadingIgnored() {
 @MainActor
 private func replayCaptureLag() {
     let rig = ReplayRig("capture-lag")
-    defer { rig.tearDown() }
     rig.tick(mediaControl(safariMediaID, "Miree", anchor: 120.431, elapsed: 160.0, duration: 242.61, capturedAt: at(-0.87)), at: at(0))
     expectEqual(near(rig.shown(at: at(0)), 160.87), true, "回放·读数时刻: 补上 0.87s 处理延迟")
     let late = ReplayRig("capture-lag-stale")
-    defer { late.tearDown() }
     late.tick(mediaControl(safariMediaID, "Miree", anchor: 120.431, elapsed: 160.0, duration: 242.61, capturedAt: at(-3)), at: at(0))
     expectEqual(near(late.shown(at: at(0)), 160.0), true, "回放·读数时刻: 超过 2s 当读数不可信,不补")
 }
@@ -1664,7 +1597,6 @@ private func replayCaptureLag() {
 @MainActor
 private func replaySodaAnchorLag() {
     let rig = ReplayRig("soda-lag")
-    defer { rig.tearDown() }
     let soda = PlaybackPlayer.soda.bundleIdentifier
     let lag = 0.43
     for t in stride(from: 0.0, through: 98, by: 2) {
@@ -1687,7 +1619,6 @@ private func replayPearHeldAnchorLag() {
     let pear = PlaybackPlayer.pearDesktop.bundleIdentifier
     func run(_ name: String, learned: Double) -> (shown: [Double: Double?], table: Double?) {
         let rig = ReplayRig(name)
-        defer { rig.tearDown() }
         rig.defaults.set("{\"\(pear)\":\(learned)}", forKey: "np:anchorLagByPlayer")
         var shown: [Double: Double?] = [:]
         for t in stride(from: 0.0, through: 46, by: 1) {
@@ -1717,7 +1648,6 @@ private func replayPearHeldAnchorLag() {
 @MainActor
 private func replayAnyListenSeedDroppedAtPause() {
     let rig = ReplayRig("anylisten-seed-pause")
-    defer { rig.tearDown() }
     let al = PlaybackPlayer.anyListen.bundleIdentifier
     rig.defaults.set("{\"\(al)\":0.43}", forKey: "np:anchorLagByPlayer")
     for t in stride(from: 0.0, through: 14, by: 1) {
@@ -1749,7 +1679,6 @@ private func replayAnyListenLoopRestartSeeded() {
     func run(_ name: String, bundle: String, wrapAt: Double,
              mode: MusicPlaybackController.MusicPlaybackMode? = .repeatOne) -> (wrapped: Double?, later: Double?) {
         let rig = ReplayRig(name)
-        defer { rig.tearDown() }
         rig.anyListenMode = mode
         rig.defaults.set("{\"\(bundle)\":0.43}", forKey: "np:anchorLagByPlayer")
         for t in stride(from: 0.0, through: wrapAt - 1, by: 1) {
@@ -1784,7 +1713,6 @@ private func replayAnyListenColdStartZeroRate() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
     func run(_ name: String, configRate: Double) -> Double? {
         let rig = ReplayRig(name)
-        defer { rig.tearDown() }
         rig.anyListenMode = .repeatOne
         rig.anyListenRate = LXMusicPlaybackRate.Setting(rate: configRate, changedAt: at(-30))
         for t in stride(from: 0.0, through: 20, by: 0.5) {
@@ -1815,7 +1743,6 @@ private func replayAnyListenResumeThenLoopRestart() {
     /// 停在 pausedAt,40 秒时恢复、读数报 resumedAt;声音放到曲尾就回开头,0 秒锚点再晚 lateBy 秒(墙钟)到。返回回开头 10 秒后屏上与真值之差。
     func run(_ name: String, pausedAt: Double, resumedAt: Double, lateBy: Double, sessionDrop: Bool = false) -> Double? {
         let rig = ReplayRig(name)
-        defer { rig.tearDown() }
         rig.anyListenMode = .repeatOne
         rig.defaults.set("{\"\(al)\":0.46}", forKey: "np:anchorLagByPlayer")
         for t in stride(from: 0.0, through: 16, by: 1) { rig.tick(snap(t * rate, anchor: 0), at: at(t)) }
@@ -1855,7 +1782,6 @@ private func replayLoopRestartStartsAtPlayingSignal() {
     let ne = PlaybackPlayer.netease.bundleIdentifier
     do {
         let rig = ReplayRig("netease-loop-restart")
-        defer { rig.tearDown() }
         for t in stride(from: 0.0, through: 19, by: 1) {
             rig.tick(mediaControl(ne, "SC LoopM", anchor: 0, elapsed: t, duration: 20.066), at: at(t))
         }
@@ -1871,7 +1797,6 @@ private func replayLoopRestartStartsAtPlayingSignal() {
     }
     func qqLoop(_ name: String, anchor: Double, anchorAt: Double, signal: Bool) -> Double? {
         let rig = ReplayRig(name)
-        defer { rig.tearDown() }
         for t in stride(from: 0.0, through: 19.6, by: 0.8) {
             rig.tick(mediaControl(qqID, "SC LoopM", anchor: 0, elapsed: t, duration: 20.036), at: at(t))
         }
@@ -1897,7 +1822,6 @@ private func replayLoopRestartStartsAtPlayingSignal() {
 @MainActor
 private func replayAnyListenLagScalesWithRate() {
     let rig = ReplayRig("anylisten-lag-rate")
-    defer { rig.tearDown() }
     let al = PlaybackPlayer.anyListen.bundleIdentifier
     let rate = 1.5, trueLag = 0.49
     func snap(_ elapsed: Double, anchor: Double = 0, playing: Bool = true) -> MediaControlSnapshot {
@@ -1935,7 +1859,6 @@ private func sodaLagTable(_ rig: ReplayRig) -> [String: Double] {
 @MainActor
 private func replaySodaAnchorLagSampleAge() {
     let rig = ReplayRig("soda-lag-age")
-    defer { rig.tearDown() }
     let soda = PlaybackPlayer.soda.bundleIdentifier
     for t in stride(from: 0.0, through: 98, by: 2) {
         rig.tick(mediaControl(soda, "千言萬語", anchor: 0, elapsed: 0.3 + t, duration: 104), at: at(t))
@@ -1950,7 +1873,6 @@ private func replaySodaAnchorLagSampleAge() {
 @MainActor
 private func replaySodaStartReanchorNotLearned() {
     let rig = ReplayRig("soda-lag-reanchor")
-    defer { rig.tearDown() }
     let soda = PlaybackPlayer.soda.bundleIdentifier
     rig.defaults.set("{\"\(soda)\":0.43}", forKey: "np:anchorLagByPlayer")
     rig.tick(mediaControl(soda, "Loving You", anchor: 0, elapsed: 0.2, duration: 195), at: at(0))
@@ -1965,7 +1887,6 @@ private func replaySodaStartReanchorNotLearned() {
 @MainActor
 private func replaySafariPreciseReadingOverNaturalBias() {
     let rig = ReplayRig("safari-precise-over-natural")
-    defer { rig.tearDown() }
     for t in stride(from: 0.0, through: 28, by: 2) {
         rig.tick(mediaControl(safariMediaID, "Intro", anchor: 0, elapsed: t, duration: 30, capturedAt: at(t)), at: at(t))
     }
@@ -1986,7 +1907,6 @@ private func replaySafariPreciseReadingOverNaturalBias() {
 private func replayPausedHelperWithResidualRate() {
     for bundle in [PlaybackPlayer.qqMusic, .netease, .soda, .kkbox, .amazonMusic, .spotify, .appleMusic].map(\.bundleIdentifier) {
         let rig = ReplayRig("paused-helper-\(bundle)")
-        defer { rig.tearDown() }
         rig.tick(mediaControl(bundle, "Song", anchor: 0, elapsed: 18, duration: 232), at: at(0))
         let payload: [String: Any] = ["title": "Song", "artist": "Fujii Kaze", "album": "Prema", "duration": 232,
                                      "elapsedTime": 20, "anchorElapsedTime": 20, "playing": false,
@@ -2018,7 +1938,6 @@ private func replayStreetVoiceClock() {
     }
     do {
         let rig = ReplayRig("streetvoice-cold")
-        defer { rig.tearDown() }
         for (ts, ticks) in [(-2.246, [-2.24, -1.5, -0.5]), (-0.197, [-0.19]), (0.349, [0.36, 1, 3])] {
             for t in ticks { rig.tick(frame("那时候", 0, ts, t), at: at(s0 + t)) }
         }
@@ -2027,7 +1946,6 @@ private func replayStreetVoiceClock() {
     }
     do {
         let rig = ReplayRig("streetvoice-next")
-        defer { rig.tearDown() }
         for t in [-20.0, -10, -1] { rig.tick(frame("甲", 0, -23.684, t), at: at(s0 + t)) }
         rig.tick(frame("乙", 23.534, -0.150, -0.14), at: at(s0 - 0.14))
         let carried = rig.shown(at: at(s0 - 0.1))
@@ -2039,7 +1957,6 @@ private func replayStreetVoiceClock() {
     }
     do {
         let rig = ReplayRig("streetvoice-late-zero")
-        defer { rig.tearDown() }
         for t in [-20.0, -5, -1] { rig.tick(frame("甲", 0, -39.471, t), at: at(s0 + t)) }
         rig.tick(frame("乙", 39.273, -0.198, -0.19), at: at(s0 - 0.19))
         for t in [0.35, 2] { rig.tick(frame("乙", 0, 0.346, t), at: at(s0 + t)) }
@@ -2049,7 +1966,6 @@ private func replayStreetVoiceClock() {
     }
     do {
         let rig = ReplayRig("streetvoice-prev")
-        defer { rig.tearDown() }
         for t in [1.0, 5] { rig.tick(frame("甲", 28.235, 0, t), at: at(s0 + t)) }
         rig.tick(frame("乙", 34.494, 6.238, 6.25), at: at(s0 + 6.25))
         for t in [6.81, 9] { rig.tick(frame("乙", 34.496, 6.803, t, playing: false), at: at(s0 + t)) }
@@ -2063,7 +1979,6 @@ private func replayStreetVoiceClock() {
     for (name, carry, carryTs, pauseTs, zeroTs) in [("隔 1.1 秒", 31.362, -0.739, -0.200, 0.359),
                                                    ("隔 2.3 秒", 28.745, -1.915, -1.383, 0.370)] {
         let rig = ReplayRig("streetvoice-prev-lagged-zero")
-        defer { rig.tearDown() }
         for t in [-20.0, -5, -1] { rig.tick(frame("甲", 0, carryTs - carry, t), at: at(s0 + t)) }
         rig.tick(frame("乙", carry, carryTs, carryTs + 0.01), at: at(s0 + carryTs + 0.01))
         for t in [pauseTs + 0.01, zeroTs - 0.05] {
@@ -2075,7 +1990,6 @@ private func replayStreetVoiceClock() {
     }
     do {
         let rig = ReplayRig("streetvoice-prev-paused-zero")
-        defer { rig.tearDown() }
         for t in [-20.0, -5, -1] { rig.tick(frame("甲", 0, -10.576, t), at: at(s0 + t)) }
         rig.tick(frame("乙", 9.915, -0.661, -0.65), at: at(s0 - 0.65))
         for t in [-0.15, 0.3] { rig.tick(frame("乙", 0, -0.160, t, playing: false), at: at(s0 + t)) }
@@ -2085,7 +1999,6 @@ private func replayStreetVoiceClock() {
     }
     do {
         let rig = ReplayRig("streetvoice-zero-stall")
-        defer { rig.tearDown() }
         for t in [-20.0, -5] { rig.tick(frame("甲", 0, -30, t), at: at(s0 + t)) }
         rig.tick(frame("乙", 0, -1.5, -1.49), at: at(s0 - 1.49))
         rig.tick(frame("乙", 0, -1.2, -1.19, playing: false), at: at(s0 - 1.19))
@@ -2096,7 +2009,6 @@ private func replayStreetVoiceClock() {
     do {
         // 这条序列下放出来比真起点早约 0.45 秒(02 章决策 369 的已知边界):10.447 钉的是现状,不是理想值。
         let rig = ReplayRig("streetvoice-next-paused-zero")
-        defer { rig.tearDown() }
         for t in [-20.0, -10] { rig.tick(frame("甲", 0, -59.986, t), at: at(s0 + t)) }
         rig.tick(frame("乙", 51.387, -8.599, -8.59), at: at(s0 - 8.59))
         for t in [-8.06, -6] { rig.tick(frame("乙", 51.39, -8.067, t, playing: false), at: at(s0 + t)) }
@@ -2107,7 +2019,6 @@ private func replayStreetVoiceClock() {
     }
     do {
         let rig = ReplayRig("streetvoice-prev-paused-late-zero")
-        defer { rig.tearDown() }
         for t in [-20.0, -15, -11] { rig.tick(frame("甲", 0, -40, t), at: at(s0 + t)) }
         rig.tick(frame("乙", 30, -10, -9.99), at: at(s0 - 9.99))
         for t in [-9.49, -3] { rig.tick(frame("乙", 30.003, -9.5, t, playing: false), at: at(s0 + t)) }
@@ -2117,7 +2028,6 @@ private func replayStreetVoiceClock() {
     }
     do {
         let rig = ReplayRig("streetvoice-seek")
-        defer { rig.tearDown() }
         for t in [50.0, 56] { rig.tick(frame("甲", 0, 0, t), at: at(s0 + t)) }
         rig.source.replaySentSeek(toSeconds: 98.5, at: at(s0 + 56.75))
         for t in [57.0, 60] { rig.tick(frame("甲", 0, 0, t), at: at(s0 + t)) }
@@ -2129,7 +2039,6 @@ private func replayStreetVoiceClock() {
     }
     do {
         let rig = ReplayRig("streetvoice-paused-seek")
-        defer { rig.tearDown() }
         rig.tick(frame("甲", 17.96, 0, 1, playing: false), at: at(s0 + 1))
         rig.source.replaySentSeek(toSeconds: 210, at: at(s0 + 2))
         rig.tick(frame("甲", 17.96, 0, 3, playing: false), at: at(s0 + 3))

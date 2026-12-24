@@ -132,22 +132,17 @@ private func lastTrackTestHoldTests() {
                 true, "上次在听(接线): 停播页指「上次播放」那首的播放器,「切换到播放器」仍按当前 / 最后认下来的那家")
 
     // 读的一侧:有「上次播放」的播放器就用它,还没写过(旧安装)退回最后认下来的那家。
-    let suite = "lyrimuse-selftest-last-played-player-\(getpid())"
-    if let d = UserDefaults(suiteName: suite) {
-        expectEqual(PlaybackPlayerPreference.lastPlayedPlayerBundleID(in: d), nil, "上次播放的播放器: 两个键都没有时不猜")
-        d.set("com.spotify.client", forKey: "np:lastPlayerBundleID")
-        expectEqual(PlaybackPlayerPreference.lastPlayedPlayerBundleID(in: d), "com.spotify.client",
-                    "上次播放的播放器: 旧安装还没有新键,退回最后认下来的那家")
-        d.set("", forKey: "np:lastTrackPlayerBundleID")
-        expectEqual(PlaybackPlayerPreference.lastPlayedPlayerBundleID(in: d), "com.spotify.client",
-                    "上次播放的播放器: 新键是空串当没有")
-        d.set("com.apple.Music", forKey: "np:lastTrackPlayerBundleID")
-        expectEqual(PlaybackPlayerPreference.lastPlayedPlayerBundleID(in: d), "com.apple.Music",
-                    "上次播放的播放器: 测完停播,指「上次播放」那首的播放器,不指刚测过的那家")
-        d.removePersistentDomain(forName: suite)
-    } else {
-        expectEqual(false, true, "上次播放的播放器: 建不出临时 UserDefaults")
-    }
+    let d = InMemoryUserDefaults.make()!
+    expectEqual(PlaybackPlayerPreference.lastPlayedPlayerBundleID(in: d), nil, "上次播放的播放器: 两个键都没有时不猜")
+    d.set("com.spotify.client", forKey: "np:lastPlayerBundleID")
+    expectEqual(PlaybackPlayerPreference.lastPlayedPlayerBundleID(in: d), "com.spotify.client",
+                "上次播放的播放器: 旧安装还没有新键,退回最后认下来的那家")
+    d.set("", forKey: "np:lastTrackPlayerBundleID")
+    expectEqual(PlaybackPlayerPreference.lastPlayedPlayerBundleID(in: d), "com.spotify.client",
+                "上次播放的播放器: 新键是空串当没有")
+    d.set("com.apple.Music", forKey: "np:lastTrackPlayerBundleID")
+    expectEqual(PlaybackPlayerPreference.lastPlayedPlayerBundleID(in: d), "com.apple.Music",
+                "上次播放的播放器: 测完停播,指「上次播放」那首的播放器,不指刚测过的那家")
     let start = sourceBody("public func start() {", in: source)
     expectEqual(sourceBytes(start, contain: "ScrobbleHold.leases(from: FileIO.read(holdURL))")
                 && sourceBytes(start, contain: "guard let self, !self.lastTrackRecordGate.leasesKnown else { return }")
@@ -255,10 +250,7 @@ private func playbackStateTests() {
 /// 在播但头一拍没有时长(网页 / 汽水换歌常这样):那一拍不记账,下一拍有了时长按换歌处理 —— 学到的锚点滞后照样预置。
 @MainActor
 private func replayNoDurationFirstTick() {
-    let suite = "lyrimuse-selftest.playback-source.no-duration"
-    let defaults = UserDefaults(suiteName: suite)!
-    defaults.removePersistentDomain(forName: suite)
-    defer { defaults.removePersistentDomain(forName: suite) }
+    let defaults = InMemoryUserDefaults.make()!
     let env = PlaybackPositionEnvironment(
         defaults: defaults, readPositionBias: { nil }, writePositionBias: { _ in }, outputRoute: { nil },
         browserProbeTrackChanged: { _, _ in }, browserProbeKick: { _, _, _ in }, browserProbeConsume: { _, _, _ in nil },

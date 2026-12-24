@@ -2897,7 +2897,7 @@ func runMenuBarTests() {
                         && preview.contains(".overlay { hotspot(.statusIcon) }")
                         && sourceHas(preview, "if readingOnTop { hotspot(.secondaryLine) }\nhotspot(.mainLine)\nif twoRows, !readingOnTop { hotspot(.secondaryLine) }"), true,
                     "菜单栏预览: 歌词格和正中时的图标挂了可点区域")
-        expectEqual(sourceHas(preview, ".onReceive(PlaybackCoordinator.shared.$menuBarSongRowWidth) { songRowWidth = $0 }\n}"), true,
+        expectEqual(sourceHas(preview, ".onReceive(PlaybackCoordinator.shared.$menuBarSongRowWidth) { songRowWidth = $0 }\n.onAppear { songWidthUse = PlaybackCoordinator.shared.trackMenuBarSlotWidth(while: Just(true)) }\n.onDisappear { songWidthUse = nil }\n}"), true,
                     "菜单栏预览: 整条不再整棵藏起来,可点区域要进无障碍树")
         let settingsSrc = (try? String(contentsOf: ui.appendingPathComponent("Settings/AppSettings.swift"), encoding: .utf8)) ?? ""
         expectEqual(settingsSrc.contains("(defaults.object(forKey: Keys.menuBarLyricsWidth) as? Double) ?? 250, to: Self.menuBarLyricsWidthRange))")

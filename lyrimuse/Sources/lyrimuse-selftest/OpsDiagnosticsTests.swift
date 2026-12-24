@@ -924,7 +924,7 @@ func runOpsDiagnosticsTests() {
             let entry = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/StorageMigrationRunner.swift"), encoding: .utf8)) ?? ""
             expectEqual(sourceHas(sourceBody("static func main()", in: entry), "DisplayCycleLimit.registerNonAsserting() SwallowedExceptionGuard.install() StorageMigrationRunner.runAtLaunch() LyrimuseApp.main()"), true,
                         "异常守卫(契约): App 入口先登记显示周期上限不崩,再在一切别的代码之前装上守卫")
-            let scratch = UserDefaults(suiteName: "me.yudaotor.lyrimuse.selftest-display-cycle-\(getpid())")!
+            let scratch = InMemoryUserDefaults.make()!
             expectEqual(scratch.object(forKey: DisplayCycleLimit.assertKey) == nil, true, "显示周期上限: 登记前没有这一项")
             DisplayCycleLimit.registerNonAsserting(in: scratch)
             expectEqual(scratch.object(forKey: DisplayCycleLimit.assertKey) as? Bool, false, "显示周期上限: 登记成不崩(AppKit 读的就是这个键)")

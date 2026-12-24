@@ -147,6 +147,12 @@ final class PlaybackCoordinator: ObservableObject {
     @Published private(set) var menuBarLyrics = LyricsSyncEngine.SurfaceLyrics.empty
     @Published private(set) var touchBarLyrics = LyricsSyncEngine.SurfaceLyrics.empty
     @Published private(set) var menuBarSongRowWidth: CGFloat?
+    /// 登记一处用 `menuBarSongRowWidth` 的地方(`LocalPlaybackSource.trackSongWidth`)。只有自适应宽度用得上。
+    func trackMenuBarSlotWidth(while shown: some Publisher<Bool, Never>) -> AnyCancellable {
+        LocalPlaybackSource.shared.trackSongWidth(
+            .menuBarSlot,
+            while: shown.combineLatest(AppSettings.shared.$menuBarLyricsWidthMode).map { $0 && $1 == .adaptive })
+    }
     @Published private(set) var overlayWidestMainRow: CGFloat?
     // 单行展示面(灵动岛/菜单栏)专用的三个值,见 LocalPlaybackSource 同名属性与 CompactLyricLead。
     @Published private(set) var compactLine: SyncedLyricLine?
