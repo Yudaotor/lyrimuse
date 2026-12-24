@@ -20,6 +20,280 @@ each version's git tag annotation and on its
   完整流程见 docs/releasing.md。
 -->
 
+## v1.16.0
+
+New / 新功能
+- Added VLC, ytm-rs, Apple Podcasts, StreetVoice and Bodian Music as
+  built-in players, bringing the total to thirty
+  新增内置播放器 VLC、ytm-rs、Apple Podcasts（播客）、街声与波点音乐，增至 30 款
+- Added support for YouTube Music and Spotify in Firefox, Zen and
+  similar browsers through the Lyrimuse Bridge extension
+  Firefox、Zen 等火狐系浏览器装上 Lyrimuse 扩展后，也支持网页版的 YouTube Music 和 Spotify
+- Added Spotify podcast episodes, in the app and on the web, with
+  word-by-word transcripts when available
+  支持 Spotify 播客单集（含网页版），有文字稿时逐词显示
+- You can now follow Apple Podcasts transcripts word by word when
+  Podcasts has saved one
+  「播客」已存好文字稿的单集，现在可以逐词显示文字稿
+- You can now turn off individual versions of players that come in
+  several, such as QQ Music and Kugou
+  有多个版本的播放器（如 QQ 音乐、酷狗）现在可以按版本单独关掉
+- You can now use Kugou Concept on Apple silicon Macs
+  现在支持 Apple 芯片 Mac 上的酷狗概念版
+- Added Better Lyrics and Unison as lyrics sources, bringing the total
+  to eighteen
+  新增歌词来源 Better Lyrics 和 Unison，增至 18 个
+- Added Translation Sources, a list where you turn each translator on or
+  off and set the order
+  新增「翻译来源」列表，每个翻译服务可单独开关、拖动排序
+- Added Bergamot, a translator that runs on your Mac with models
+  downloaded per language
+  新增 Bergamot 本机翻译，模型按语言下载，歌词不出本机
+- You can now use your own API key for Microsoft Translator, DeepL,
+  Niutrans or Google Cloud Translation
+  现在可以填自己的 API Key，使用 Microsoft、DeepL、小牛或 Google 翻译
+- Added AI Model translation, with presets for OpenAI, Claude, DeepSeek,
+  Qwen and more, plus local models
+  新增「大模型」翻译，预设了 OpenAI、Claude、DeepSeek、通义千问等服务，也能用本机模型
+- You can now translate Hokkien and colloquial Cantonese lyrics into
+  Chinese with AI Model
+  闽南语歌词和粤语口语歌词，现在可以用「大模型」翻成中文
+- Added Traditional Chinese, Ukrainian and Hindi as translation
+  languages, bringing the total to twenty
+  译文语言新增繁体中文、乌克兰语和印地语，共 20 种
+- Added Hokkien readings in Tâi-lô, taken from lyrics sources or
+  generated on your Mac
+  新增闽南语读音（台罗），优先用歌词来源自带的，没有时由本机标注
+- You can now edit furigana for Japanese songs line by line in the
+  Lyrics Manager
+  歌词管理里现在可以给日文歌逐句改振假名
+- You can now hover a candidate in Search Lyrics to see how it differs
+  from the lyrics in use
+  「搜索歌词…」里悬停候选，可看到它跟当前歌词差在哪
+- Added Title Size to enlarge the song title and artist in the full-size
+  lyrics window
+  新增「歌名大小」，可放大完整尺寸歌词窗口里的歌名和歌手
+- Added Translation Color to floating lyrics, so translations can have a
+  color of their own
+  悬浮歌词新增「译文颜色」，译文可以单独设颜色
+- Added App Icon as a menu bar icon, shown in full color
+  菜单栏图标新增彩色的「App 图标」
+- You can now use the same quick actions on the notch's last-played card
+  as while playing
+  灵动岛「上次播放」卡片也能用放歌时的快捷操作
+- Added Hide Collapse Button, giving Touch Bar lyrics more room when the
+  Control Strip is hidden
+  触控栏新增「隐藏收起键」，隐藏功能栏时歌词有更多空间
+- You can now choose how long the Touch Bar waits before collapsing when
+  paused
+  触控栏「暂停时自动收起」可选等 10 秒到 1 分钟
+- Added stats, charts, footprint and a listening heatmap to the
+  ListenBrainz page, as on Last.fm
+  ListenBrainz 页新增统计、榜单、足迹和收听热力图，与 Last.fm 页一致
+- You can now love tracks on ListenBrainz, see play counts and delete
+  listens
+  现在可以在 ListenBrainz 上喜欢歌曲、查看第几次收听、删除收听
+- Added Stats Source, so the idle page, notch and menu bar can show
+  ListenBrainz stats
+  新增「统计来源」，停播页、灵动岛和菜单栏可改读 ListenBrainz 的统计
+- Added ListenBrainz's own submission rules: players, matching mode,
+  timing and pausing
+  ListenBrainz 有了自己的提交规则：播放器、匹配模式、提交时机，也能暂停提交
+- You can now backfill this Mac's listens to ListenBrainz and import
+  your Last.fm history from a file
+  现在可以把本机记录补交到 ListenBrainz，也能从文件导入 Last.fm 历史
+- You can now sync listens between Last.fm and ListenBrainz, by hand or
+  automatically
+  现在可以在 Last.fm 与 ListenBrainz 之间同步收听，手动或自动都行
+- Added a warning on the Last.fm row in the sidebar when scrobbling
+  stops or falls behind
+  侧栏 Last.fm 那一行在 Scrobble 停止或积压时会提示
+- Added the built-in API key's Pro end date to the Last.fm page, with a
+  note on what Pro is for
+  Last.fm 页显示内置 API Key 的 Pro 到期日，并说明 Pro 管什么
+- Added keyboard shortcuts to copy the current lyric, skip ten seconds
+  or move between lines
+  快捷键新增六项：拷贝当前歌词、快退和快进 10 秒、重听这句、上一句、下一句
+- Added Update Source to get updates from Cloudflare or GitHub, or
+  switch between them automatically
+  新增「更新源」：Cloudflare、GitHub，或自动切换
+
+Improved / 改进
+- Improved the wide idle page in the lyrics window with a record card, a
+  stats card and an album wall
+  歌词窗口的宽版停播页改版：唱片卡、统计卡和唱片墙
+- Moved ListenBrainz out of Labs to Linked Platforms in the sidebar,
+  next to Discord
+  ListenBrainz 移出实验室，和 Discord 一起放进侧栏「关联平台」
+- Improved lyrics matching to find lyrics for more DJ versions and
+  covers
+  改进歌词匹配：更多 DJ 版和翻唱歌曲能配到歌词
+- Improved LRCLIB lyrics to come with word timing for more songs
+  来自 LRCLIB 的歌词，有更多歌能逐字显示
+- Improved translation to cover songs in the same alphabet, like German
+  or Spanish lyrics into English
+  改进翻译：德语、西班牙语等跟目标语言同一套字母的歌也会翻译
+- Improved machine translations to be kept per language, so switching
+  back needs no new translation
+  机翻按语言保留，切回之前的译文语言不用重新翻译
+- Improved Reading Position so whole-line romanization also goes above
+  the lyrics when set to above
+  「注音位置」选上方时，整行罗马音也排在原文上面
+- Improved Japanese readings for kanji-only lines, lines mixed with
+  English, and numbers with counters
+  改进日文读音：纯汉字的行、夹着英文的行、数字接量词都读得更准
+- Improved play counts and charts to combine titles that differ only by
+  a film or TV credit
+  歌名只差影视出处的，听歌次数和榜单里算同一首
+- Improved the Last.fm page and idle page to list this Mac's scrobbles
+  when Last.fm stats need Pro
+  Last.fm 统计需要 Pro 时，Last.fm 页和停播页改列本机上传的记录
+- Improved Listening Reports to use ListenBrainz when reading Last.fm
+  data needs Pro
+  读取 Last.fm 数据需要 Pro 时，听歌报告改用 ListenBrainz
+- Improved software updates to download only what changed where
+  possible, for smaller downloads
+  软件更新尽量只下载有变化的部分，下载量更小
+- Improved the Intel version to be more than a third smaller to download
+  Intel 版安装包缩小三分之一以上
+- Improved Lyrimuse to use less CPU while music is paused
+  暂停播放时 Lyrimuse 占用的 CPU 更少
+- Improved memory use by freeing the Lyrics Manager a minute after you
+  close it
+  关掉歌词管理一分钟后释放它占的内存
+- Improved Lyrimuse to do less in the background, especially while the
+  screen is locked or asleep
+  减少后台活动，锁屏或熄屏时减得更多
+- Improved Low Power Mode by pausing background lyrics and cover
+  downloads until it is turned off
+  低电量模式下暂停后台补歌词、补封面，关掉后接着补
+- Improved Accessibility permission on macOS 27.3 to show which players
+  Lyrimuse still can't access
+  适配 macOS 27.3 的辅助功能按 App 授权，会列出还缺哪几款播放器
+- Improved Center on the Touch Bar so lyrics line up with the middle of
+  the Mac when expanded
+  触控栏「居中」对准机身中线，不再被收起键和封面挤偏
+- Improved Settings buttons to use Liquid Glass throughout on macOS 26
+  and later
+  设置里的按钮统一为液态玻璃样式（macOS 26 及以上）
+
+Fixed / 修复
+- Fixed several hangs, including at launch, when opening links, when
+  music resumes and while lyrics scroll
+  修复几处卡顿，包括启动时、打开链接时、恢复播放时和歌词滚动时
+- Fixed a crash with the notch on macOS 27.2
+  修复 macOS 27.2 上灵动岛导致的崩溃
+- Fixed lyrics running ahead in Kugou, QQ Music, NetEase Cloud Music and
+  Soda Music after pausing while another app played
+  修复别的 App 在放声音时暂停酷狗、QQ 音乐、网易云或汽水音乐，之后歌词跑快
+- Fixed Pine Player and Soda Music starting to play when you click a
+  lyric while paused
+  修复暂停时点歌词跳转，Pine Player 和汽水音乐会自己放起来
+- Fixed progress and lyrics sometimes being off for a few seconds after
+  skipping songs in QQ Music
+  修复 QQ 音乐切到下一首后，进度和歌词偶尔错几秒
+- Fixed wrong song titles and lyrics with the iPad versions of QQ Music
+  and NetEase Cloud Music
+  修复 iPad 版 QQ 音乐和网易云音乐的歌名、歌词跟正在放的歌对不上
+- Fixed repeat modes and some playback controls not working with Pine
+  Player 7
+  修复 Pine Player 7 的循环模式和部分播放控制不起作用
+- Fixed lyrics running one to two seconds late when Spotify plays on
+  another device
+  修复 Spotify 在别的设备上播放时，歌词晚 1 到 2 秒
+- Fixed Spotify lyrics running slightly late on your Mac's built-in
+  speakers
+  修复用 Mac 内置扬声器放 Spotify 时，歌词略慢于声音
+- Fixed the Timing Offset set for Safari having no effect
+  修复单独给 Safari 设的「时间轴偏移」不生效
+- Fixed menu bar lyrics staying icon-only on a second display with a
+  shorter menu bar
+  修复副屏菜单栏较矮时，菜单栏歌词一直只剩图标
+- Fixed menu bar lyrics flashing when the line or song changes
+  修复换句、换歌时菜单栏歌词闪一下
+- Fixed the cover and app icon being cut off beside larger notches
+  修复刘海较大的 Mac 上，灵动岛的封面和 App 图标被裁掉一截
+- Fixed button names in the expanded notch overlapping the lyrics below
+  修复灵动岛展开后，按钮名称和下方歌词叠在一起
+- Fixed the lyrics window moving from an external display to the main
+  screen at launch
+  修复启动后歌词窗口从外接屏跑到主屏
+- Fixed clicking the Dock icon opening the lyrics window while another
+  Lyrimuse window is open
+  修复设置等窗口开着时，点 Dock 图标总会弹出歌词窗口
+- Fixed sung lines staying highlighted in the Lyrics Manager and Search
+  Lyrics previews
+  修复歌词管理和「搜索歌词…」预览里唱过的句子一直高亮
+- Fixed floating lyrics showing the next line's readings and translation
+  in intros with Next Line off
+  修复关掉「下一句」后，悬浮歌词的前奏、间奏仍露出下一句的读音和译文
+- Fixed rainbow lyrics drawing incorrectly on the OBS page when long
+  lines scroll
+  修复 OBS 页面上歌词滚动显示时，彩虹颜色画错
+- Fixed lyrics matching and search for Apple Music songs playing in
+  Dolby Atmos
+  修复 Apple Music 放杜比全景声版本时，歌词匹配和搜索按错时长
+- Fixed raw code showing as lyrics for local songs with TTML lyrics in
+  their tags
+  修复本地歌曲标签里存的是 TTML 歌词时，显示成一堆代码
+- Fixed hand-edited romanization of Japanese songs being ignored in the
+  lyrics
+  修复日文歌手动改过的罗马音，歌词里仍显示自动生成的
+- Fixed translations landing on the wrong line when a lyric repeats or
+  its timing is edited
+  修复歌词句重复出现或改过时间后，译文配错行
+- Fixed the translation language pack count showing languages as
+  downloaded when they weren't
+  修复翻译语言包读数把没装的语言也算成已下载
+- Fixed Favorite marking the next song when clicked just as the track
+  changes
+  修复换歌那一刻点「喜欢」，标到了下一首上
+- Fixed Amazon Music songs showing as favorites when they are only in a
+  playlist you follow
+  修复 Amazon Music 里只是出现在关注歌单中的歌，也显示成已喜欢
+- Fixed album notes often missing for Kuwo Music songs with Chinese
+  titles
+  修复酷我音乐的中文歌经常不显示专辑介绍
+- Fixed Music, Safari and Spotify permissions showing as denied after
+  Lyrimuse runs for a long time
+  修复 Lyrimuse 长时间运行后，音乐、Safari 和 Spotify 的权限误报已拒绝
+- Fixed Software Update saying you're up to date after a check or
+  download failed
+  修复检查或下载失败后，「软件更新」仍显示已是最新版本
+- Fixed volume and progress missing from the Touch Bar's More page when
+  the Control Strip is shown
+  修复功能栏显示时，触控栏「更多」页的音量和进度条消失
+- Fixed a gray frame around the app icon in large Finder icons and Quick
+  Look
+  修复访达大图标和快速查看里，App 图标外多出一圈灰框
+
+| Chip / 芯片 | dmg | zip |
+|---|---|---|
+| **Apple Silicon** (M1 and later, recommended) / **Apple M 系列**（推荐） | [Lyrimuse-v1.16.0-macos.dmg](https://github.com/Yudaotor/lyrimuse/releases/download/v1.16.0/Lyrimuse-v1.16.0-macos.dmg) | [Lyrimuse-v1.16.0-macos.zip](https://github.com/Yudaotor/lyrimuse/releases/download/v1.16.0/Lyrimuse-v1.16.0-macos.zip) |
+| **Intel** / **Intel 芯片** | [Lyrimuse-v1.16.0-macos-intel.dmg](https://github.com/Yudaotor/lyrimuse/releases/download/v1.16.0/Lyrimuse-v1.16.0-macos-intel.dmg) | [Lyrimuse-v1.16.0-macos-intel.zip](https://github.com/Yudaotor/lyrimuse/releases/download/v1.16.0/Lyrimuse-v1.16.0-macos-intel.zip) |
+| Both, for installing on several different Macs. Most people don't need it: larger, and macOS 27 on Apple Silicon may show a compatibility warning / 两者兼容，给多台不同的 Mac 统一安装用。一般不需要：文件更大，Apple 芯片的 macOS 27 可能弹系统提示 | [Lyrimuse-v1.16.0-macos-universal.dmg](https://github.com/Yudaotor/lyrimuse/releases/download/v1.16.0/Lyrimuse-v1.16.0-macos-universal.dmg) | — |
+
+Not sure which one? Check your chip under **About This Mac**.
+不确定该下哪个？打开「关于本机」看芯片是 Apple M… 还是 Intel Core…
+
+Contributors / 贡献者
+- Thanks to @isaleafa for their first contribution, reducing CPU use
+  while music is paused (#130)
+  感谢 @isaleafa 的首次贡献，降低暂停播放时的 CPU 占用（#130）
+- Thanks to @Zzgb for their first contribution, calibrating Touch Bar
+  Center to the middle of the Mac (#132)
+  感谢 @Zzgb 的首次贡献，按真机校准触控栏「居中」对准机身中线（#132）
+- Thanks to @jayhbpbing95-commits for their first contribution, adding
+  StreetVoice as a built-in player (#139)
+  感谢 @jayhbpbing95-commits 的首次贡献，把街声接成内置播放器（#139）
+- Thanks to @Maker-Wen for their first contribution, adding a custom
+  translation color to floating lyrics (#145)
+  感谢 @Maker-Wen 的首次贡献，给悬浮歌词加上自定义译文颜色（#145）
+
+476 commits since v1.15.1.
+
+**Full Changelog**: https://github.com/Yudaotor/lyrimuse/compare/v1.15.1...v1.16.0
+
 ## v1.15.1
 
 Improved / 改进
