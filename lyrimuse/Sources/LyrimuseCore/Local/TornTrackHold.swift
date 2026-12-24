@@ -61,6 +61,7 @@ public struct TornTrackHold: Sendable {
     /// 波点音乐换歌也是整帧(歌名、歌手、时长、封面同一份)。VLC 换歌也是整帧;第一次放某个文件时先报的那一帧文件名另按在加载留住上一首(VLCPlayerInfo)。
     /// Amazon Music 每次换歌发一份整包,歌名、歌手、专辑、时长、时间戳一起换;它的时长只到整秒,同专辑相邻两首一样长很常见
     /// (09 章决策 545)。从别家切过来时它先发的旧曲目那一帧另按日志认(`AmazonMusicPlayhead.metadataIsStale`)。
+    /// QQ 音乐(Mac 版)同样:先发一帧没在放,再发一份整包,时长也只到整秒(09 章决策 551)。
     public static func arrivesWhole(bundle: String) -> Bool {
         bundle == PlaybackPlayer.kaset.bundleIdentifier || bundle == PlaybackPlayer.reamp.bundleIdentifier
             || bundle == PlaybackPlayer.vox.bundleIdentifier || bundle == PlaybackPlayer.pinePlayer.bundleIdentifier
@@ -69,7 +70,7 @@ public struct TornTrackHold: Sendable {
             || bundle == PlaybackPlayer.cog.bundleIdentifier || bundle == PlaybackPlayer.seratoDJ.bundleIdentifier
             || bundle == PlaybackPlayer.iina.bundleIdentifier || bundle == PlaybackPlayer.anyListen.bundleIdentifier
             || bundle == PlaybackPlayer.vlc.bundleIdentifier || bundle == PlaybackPlayer.bodian.bundleIdentifier
-            || bundle == PlaybackPlayer.amazonMusic.bundleIdentifier
+            || bundle == PlaybackPlayer.amazonMusic.bundleIdentifier || bundle == PlaybackPlayer.qqMusic.bundleIdentifier
     }
 
     public static func isTorn(current: Fields, next: Fields) -> Bool {

@@ -271,6 +271,10 @@ func runPlaybackStateTests() {
     }
     expectEqual(acceptDelays(PlaybackPlayer.amazonMusic.bundleIdentifier), Array(repeating: 0, count: amazonFrames.count),
                 "撕裂快照: Amazon Music 换歌一份整包,同专辑同时长的相邻两首也当场换上")
+    // QQ 音乐(Mac 版)换歌也是一份整包、时长只到整秒。iPad 版是另一个 App,没有这份证据,不跟着免。
+    expectEqual(acceptDelays(PlaybackPlayer.qqMusic.bundleIdentifier), Array(repeating: 0, count: amazonFrames.count),
+                "撕裂快照: QQ 音乐换歌一份整包,同专辑同时长的相邻两首也当场换上")
+    expectEqual(acceptDelays("com.tencent.QQMusic")[1], 12, "撕裂快照: iPad 版 QQ 音乐不跟着 Mac 版免掉")
     expectEqual(acceptDelays("com.apple.Music"), [0, 12, 0, 0, 0, 0, 0, 0],
                 "撕裂快照: 同一段帧换成别的播放器,同时长那一首照旧先按住 12 秒")
 
