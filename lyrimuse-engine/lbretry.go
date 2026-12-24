@@ -19,7 +19,8 @@ import (
 // 失败连同原样的载荷存下来,后台隔一阵重发,成功才移出。
 //
 // 重发安全:LB 的唯一索引是「用户 + 时间戳 + recording_msid」,msid 由曲名、歌手、专辑、音轨号、时长算出。所以上次其实已经送达、
-// 只是回执超时的那种,重发也不会多出一条——前提是载荷原样重发,时间戳和这几项一个字不动。
+// 只是回执超时的那种,重发也不会多出一条——前提是载荷原样重发,时间戳和这几项一个字不动。写法是发送时才套的,所以发过、
+// 结果不明的那份另存在 Sent 里,重发原样用它;确定没送达的没有 Sent,照当时的匹配模式重新改写(lbsentpayload.go)。
 //
 // 队列文件跟着收听一起写,不走 features 开关:它只在 LB 那一路失败时才有内容,常态为空。
 
@@ -28,11 +29,20 @@ const (
 	lbRetryMaxItems = 1000            // 保险丝:再多就把最老的挪进留档(keepUnsentLBListen;正常一年也攒不到这么多)
 )
 
-// lbRetryItem 是一条等着重发的完成收听。Meta 就是当初 submit 的那份载荷。
+// lbRetryItem 是一条等着重发的完成收听。Meta 是没改写过的载荷;Sent 是真正发出去、结果不明的那份,没有时不写这个键。
 type lbRetryItem struct {
-	ListenedAt int64       `json:"listened_at"`
-	Meta       lbTrackMeta `json:"meta"`
-	QueuedAt   int64       `json:"queued_at"`
+	ListenedAt int64        `json:"listened_at"`
+	Meta       lbTrackMeta  `json:"meta"`
+	Sent       *lbTrackMeta `json:"sent,omitempty"`
+	QueuedAt   int64        `json:"queued_at"`
+}
+
+// payload 是重发时交给 submit 的载荷:Meta 带上 Sent。这一轮新记下、撤掉的 Sent 当场写回队列文件,重发途中进程退出了,
+// 下次启动照样认得。
+func (it lbRetryItem) payload() lbTrackMeta {
+	m := it.Meta
+	m.sent = &lbSentPayload{listenedAt: it.ListenedAt, meta: it.Sent, persist: func(sent *lbTrackMeta) { setLBRetrySent(it.key(), sent) }}
+	return m
 }
 
 // key 是队列里的去重口径:时间戳 + 曲名(同一次收听不排两份;LB 服务端认的是时间戳 + msid)。
@@ -85,11 +95,35 @@ func saveLBRetryLocked(items []lbRetryItem) {
 	}
 }
 
+// setLBRetrySent 改队列里一条的 Sent;这一条已经不在队列里时什么都不做。
+func setLBRetrySent(key string, sent *lbTrackMeta) {
+	lbRetryMu.Lock()
+	defer lbRetryMu.Unlock()
+	items := loadLBRetryLocked()
+	for i := range items {
+		if items[i].key() == key {
+			items[i].Sent = sent
+			saveLBRetryLocked(items)
+			return
+		}
+	}
+}
+
+// lbSentOf:meta 上记着的、listenedAt 这次收听发过的那份载荷,没有时为 nil。
+func lbSentOf(listenedAt int64, meta lbTrackMeta) *lbTrackMeta {
+	sent, ok := meta.sent.load(listenedAt)
+	if !ok {
+		return nil
+	}
+	return &sent
+}
+
 // enqueueLBRetry 记下一条要重发的收听。同一时间戳同一首歌已经在队列里就不重复记。
 func enqueueLBRetry(listenedAt int64, meta lbTrackMeta) {
 	if listenedAt <= 0 {
 		return
 	}
+	sent := lbSentOf(listenedAt, meta)
 	meta = lbRetryMeta(meta)
 	lbRetryMu.Lock()
 	defer lbRetryMu.Unlock()
@@ -99,10 +133,10 @@ func enqueueLBRetry(listenedAt int64, meta lbTrackMeta) {
 			return
 		}
 	}
-	items = append(items, lbRetryItem{ListenedAt: listenedAt, Meta: meta, QueuedAt: time.Now().Unix()})
+	items = append(items, lbRetryItem{ListenedAt: listenedAt, Meta: meta, Sent: sent, QueuedAt: time.Now().Unix()})
 	if len(items) > lbRetryMaxItems {
 		for _, it := range items[:len(items)-lbRetryMaxItems] {
-			keepUnsentLBListen(it.ListenedAt, it.Meta, "queue_full")
+			keepUnsentLBListen(it.ListenedAt, it.payload(), "queue_full")
 		}
 		items = items[len(items)-lbRetryMaxItems:]
 	}
@@ -172,7 +206,7 @@ func processLBRetry(ctx context.Context, submit lbRetrySubmitter) int {
 			log.Printf("lb retry: dropping %q - %q, removed from the ListenBrainz backfill list", it.Meta.ArtistName, it.Meta.TrackName)
 			continue
 		}
-		err := submit(ctx, it.ListenedAt, it.Meta)
+		err := submit(ctx, it.ListenedAt, it.payload())
 		if err == nil {
 			done[it.key()] = true
 			sent++

@@ -105,6 +105,8 @@ type lbTrackMeta struct {
 	AdditionalInfo map[string]any `json:"additional_info,omitempty"`
 	// notAudio:这一首不是音乐音频(snapshot.NotAudio),编目判定按曲长未知(lbCatalogDuration)。不进载荷。
 	notAudio bool
+	// sent:这次收听发过、不能证明没送达的那份载荷,重发时原样用(lbsentpayload.go)。nil = 不记。不进载荷。
+	sent *lbSentPayload
 }
 
 func lbMeta(s snapshot) lbTrackMeta {
@@ -215,6 +217,9 @@ func lbMetaWith(s snapshot, enr map[string]string) lbTrackMeta {
 	}
 }
 
+// lbSubmitBackoff:一次 submit 里第一次重试之前等多久,之后翻倍。变量只为单测调成 0。
+var lbSubmitBackoff = 500 * time.Millisecond
+
 // lbErrorBodyMaxBytes:ListenBrainz 非 200 响应最多读多少字节来找错误原因。
 const lbErrorBodyMaxBytes = 64 << 10
 
@@ -295,6 +300,12 @@ func (c *lbClient) submitWithReceipt(ctx context.Context, listenType string, lis
 		// main.go 启动时已经打过一次提示,这里静默跳过,不逐条打日志刷屏。
 		return "", nil
 	}
+	// 发过、结果不明的收听原样再发那一份,不查不改写(匹配模式中途换了也一样)。
+	record := meta.sent
+	sent, resend := record.load(listenedAt)
+	if resend {
+		meta = sent
+	}
 	// 下面剥歌词、lbSubmitBody 换来源名都会改 AdditionalInfo:先拷一份,不动调用方手里那张 map。退出兜底时同一条收听的 meta
 	// 可能同时在后台那次提交(还没被取消)和 settleLBPendingSync 里用,原地改会 concurrent map writes。
 	meta.AdditionalInfo = maps.Clone(meta.AdditionalInfo)
@@ -308,7 +319,7 @@ func (c *lbClient) submitWithReceipt(ctx context.Context, listenType string, lis
 	// 录音身份:带 ISRC 还没有 recording_mbid 的先按 ISRC 现查(lbisrc.go);再按写法(lbwritemode.go)判一次 Last.fm 编目写法、
 	// 查一次 MusicBrainz 录音(限时,查不到按原样)并改写。三步并行查,各自限时。「原始」档三步都不做、不联网,
 	// applyLBWriteMode 还会去掉载荷里已有的 MBID(12 章决策 165、199)。
-	if (listenType == "single" || listenType == "playing_now") && lbAttachesMBIDs() {
+	if !resend && (listenType == "single" || listenType == "playing_now") && lbAttachesMBIDs() {
 		var wg sync.WaitGroup
 		wg.Go(func() { prefetchISRCRecording(ctx, meta) })
 		wg.Go(func() { prefetchLBCatalog(ctx, meta) })
@@ -316,7 +327,9 @@ func (c *lbClient) submitWithReceipt(ctx context.Context, listenType string, lis
 		wg.Wait()
 		meta = withISRCRecording(meta)
 	}
-	meta = applyLBWriteMode(meta)
+	if !resend {
+		meta = applyLBWriteMode(meta)
+	}
 	body, err := lbSubmitBody(listenType, listenedAt, meta)
 	if err != nil {
 		return "", err
@@ -340,20 +353,38 @@ func (c *lbClient) submitWithReceipt(ctx context.Context, listenType string, lis
 	if listenType == "single" {
 		tries, perTry = singleMaxTries, singleTimeout
 	}
+	// 查写法那几步期间已经取消(进程在退出):一个字节都不会发,别去动退出兜底那次提交记下的载荷。
+	if err := ctx.Err(); err != nil {
+		return "", fmt.Errorf("post %s: %w", listenType, err)
+	}
 	var lastErr error
 	var lastStatus int
+	// mayBeDelivered:发出去过、不能证明 ListenBrainz 没收下(收下了的也算:结果可能赶不上退出,那时还会再发)。
+	mayBeDelivered := false
+	if !resend {
+		undo := record.noteSending(listenedAt, meta)
+		defer func() {
+			if !mayBeDelivered {
+				undo()
+			}
+		}()
+	}
 	for attempt := 0; attempt < tries; attempt++ {
-		if attempt > 0 { // 退避重试：500ms, 1s, ...
+		if attempt > 0 { // 退避重试:第一次等 lbSubmitBackoff,之后翻倍
 			select {
 			case <-ctx.Done():
 				return "", ctx.Err()
-			case <-time.After(time.Duration(500<<(attempt-1)) * time.Millisecond):
+			case <-time.After(lbSubmitBackoff << (attempt - 1)):
 			}
 		}
 		// 结论只算发送时那把令牌的:请求在路上时令牌换了(热重读),晚到的 401 不能记到新令牌头上(写状态文件、停发),
 		// 晚到的成功也不能撤新令牌的被拒。
 		tok := c.apiToken()
-		status, msid, err := c.submitOnce(ctx, body, perTry, tok, listenType == "playing_now")
+		tryCtx, wrote := withRequestWritten(ctx)
+		status, msid, err := c.submitOnce(tryCtx, body, perTry, tok, listenType == "playing_now")
+		if !lbNotDelivered(status, wrote.Load()) {
+			mayBeDelivered = true
+		}
 		if err == nil {
 			c.noteOutcome(true, status)
 			if tok == c.apiToken() {

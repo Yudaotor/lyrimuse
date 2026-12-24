@@ -87,10 +87,11 @@ func clearLBStatus() {
 
 // lbUnsentListen 是留档的一行:当初要提交的那份载荷,和没送出去的原因。
 type lbUnsentListen struct {
-	ListenedAt int64       `json:"listened_at"`
-	Meta       lbTrackMeta `json:"meta"`
-	Reason     string      `json:"reason"` // rejected:LB 回 400 / 413;queue_full:待重发队列装不下
-	At         int64       `json:"at"`     // 留档的时刻(unix 秒)
+	ListenedAt int64        `json:"listened_at"`
+	Meta       lbTrackMeta  `json:"meta"`
+	Sent       *lbTrackMeta `json:"sent,omitempty"` // 发过、结果不明的那份,同 lbRetryItem.Sent
+	Reason     string       `json:"reason"`         // rejected:LB 回 400 / 413;queue_full:待重发队列装不下
+	At         int64        `json:"at"`             // 留档的时刻(unix 秒)
 }
 
 // keepUnsentLBListen 把一条暂时不会再自动发的收听追加进留档(lyrimuse-lb-unsent.jsonl)。LB 收紧了校验、
@@ -100,7 +101,7 @@ func keepUnsentLBListen(listenedAt int64, meta lbTrackMeta, reason string) {
 	if lbUnsentPath == "" || listenedAt <= 0 {
 		return
 	}
-	line, err := json.Marshal(lbUnsentListen{ListenedAt: listenedAt, Meta: lbRetryMeta(meta), Reason: reason, At: time.Now().Unix()})
+	line, err := json.Marshal(lbUnsentListen{ListenedAt: listenedAt, Meta: lbRetryMeta(meta), Sent: lbSentOf(listenedAt, meta), Reason: reason, At: time.Now().Unix()})
 	if err != nil {
 		return
 	}
@@ -150,7 +151,7 @@ func refillLBRetryFromUnsent(max int) int {
 		}
 		var l lbUnsentListen
 		if len(back) < max && json.Unmarshal(line, &l) == nil && l.Reason == "queue_full" && l.ListenedAt > 0 {
-			back = append(back, lbRetryItem{ListenedAt: l.ListenedAt, Meta: l.Meta, QueuedAt: now})
+			back = append(back, lbRetryItem{ListenedAt: l.ListenedAt, Meta: l.Meta, Sent: l.Sent, QueuedAt: now})
 			continue
 		}
 		keep = append(keep, line)

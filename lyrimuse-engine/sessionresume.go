@@ -133,7 +133,7 @@ func (p *poller) resumeSession(s *playSession, now time.Time) bool {
 		s.lastfmPending = &pendingLastfmListen{artistName: lbMeta(s.meta).ArtistName, meta: s.meta, startedAt: r.StartedAt}
 	}
 	if r.LBPending && !s.lbExcluded {
-		s.lbPending = &pendingLBListen{meta: s.meta, lm: lbMeta(s.meta), startedAt: r.StartedAt}
+		s.lbPending = &pendingLBListen{meta: s.meta, lm: s.lbListenMeta(s.meta), startedAt: r.StartedAt}
 	}
 	if r.LastPosAt > 0 {
 		s.lastPos, s.lastPosAt = r.LastPos, time.UnixMilli(r.LastPosAt)

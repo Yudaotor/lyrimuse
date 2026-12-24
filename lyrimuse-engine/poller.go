@@ -94,6 +94,8 @@ type playSession struct {
 	// 「提交收听到 ListenBrainz」关着、没有令牌)挂在这里。到点时开着就交(lbOnly 结果回 applySubmitOutcome),
 	// 关着就记一行给补交用的本地收听日志。交出去之前一直挂着,失败重试也认它。见 settleLBPending。
 	lbPending *pendingLBListen
+	// lbSent:这次收听发给 ListenBrainz、结果不明的那份载荷,各处重试共用(lbListenMeta)。
+	lbSent *lbSentPayload
 	// lbNotDueNoted:会话结束时给挂着的这条记过 "bn"(noteLBNotDue)。null-glitch 续接回来要撤销它(revokeLBNotDue),
 	// 不然续接后到点、却因暂停 / 没令牌只记进日志的那一行永远被 "bn" 挡在补交外面。
 	lbNotDueNoted bool
@@ -1157,7 +1159,7 @@ func (p *poller) submitSingleAsync(sess *playSession, meta snapshot, startedAt i
 		p.recordRecentMacListen(meta.Artist, meta.Title, startedAt)
 		return
 	}
-	lm := lbMeta(meta)
+	lm := sess.lbListenMeta(meta)
 	// 没有歌手就别上送 —— 两个平台都把 artist 当必填,发过去只会 400(理由与实测见 recordLastfmListen
 	// 里那道同款闸)。标成已处理,免得每一轮 poll 都重来一次。
 	if lm.ArtistName == "" {
@@ -2268,7 +2270,7 @@ func (p *poller) flushSessionOnExit(flushCtx context.Context) {
 		// 这里保持取同一份,是为了万一以后 lbMeta 又加了什么处理,两条路不会分叉。
 		// 本地收听日志也在 settleLastfmPendingSync 里:退出前这最后一首也是一次算数的收听,
 		// 不能漏。放在 LB 提交之前,理由跟 applySubmitOutcome 那处一致。
-		lm := lbMeta(p.sess.meta)
+		lm := p.sess.lbListenMeta(p.sess.meta)
 		// 按播放器排除的(lastfmExcluded)不挂 Last.fm 那条,跟 recordLastfmListen 同一道闸;LB 照发。
 		if !p.sess.lastfmSettled && p.sess.lastfmPending == nil && !p.sess.lastfmExcluded && !tooShortForLastfm(p.sess.meta.Duration) {
 			p.sess.lastfmPending = &pendingLastfmListen{artistName: lm.ArtistName, meta: p.sess.meta, startedAt: p.sess.listenStart().Unix()}
