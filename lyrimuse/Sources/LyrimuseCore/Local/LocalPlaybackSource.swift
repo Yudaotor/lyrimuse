@@ -4060,11 +4060,12 @@ public final class LocalPlaybackSource: ObservableObject {
                 }
             }
         // VOX 只在开播、换歌时发这一条(开始放之后 0.8~1.2 秒,userInfo 为空;暂停、恢复、跳转都不发,见 02 章决策 153):
-        // 只当提前 poll 一次的信号,不冻结外推、不记成状态变化。
+        // 当提前 poll 一次的信号,不冻结外推、不记成状态变化;另记下时刻,重开同一个文件时靠它认(`VoxPlayerInfo.unpublishedRestart`)。
         voxTrackObserver = center.addObserver(
             forName: NSNotification.Name(VoxPlayerInfo.trackChangedNotification),
             object: nil, queue: .main) { [weak self] _ in
                 guard !SourceKnockout.isOut(.voxNotice) else { return }
+                VoxPlayerInfo.noteTrackChange(at: Date())
                 MainActor.assumeIsolated { self?.handlePlayerInfoChanged(freezeExtrapolation: false, stateSignal: false) }
             }
         // Swinsian 开播、恢复、暂停、换歌、循环绕回都发(跳转不发),带精确的位置:记下当锚点(SwinsianPlayhead),

@@ -2024,7 +2024,7 @@ public enum MediaControlClient {
         var playbackRate: Double?
         /// elapsedTime 是"在这一刻"的位置。ISO8601(带 Z),用来在 elapsedTimeNow 不可信时
         /// 自己补算 —— 见 livePositionSeconds。
-        let timestamp: String?
+        var timestamp: String?
         /// 电台 / 直播流才有的电台标识(实测:Apple Music Radio 播放时非空,
         /// 值形如 "CgkIBRoFwOSKqxkQBA")。只当"这是不是电台"的判据用,值本身不看。
         let radioStationHash: String?
@@ -2114,9 +2114,14 @@ public enum MediaControlClient {
             // 酷我在放时报的进度比出声早一截,时刻往后挪,外推值同扣(见 KuwoSessionAnchor)。
             let kuwoLead = KuwoSessionAnchor.lead(bundleID: bundleIdentifier, playing: playing)
             timestamp = KuwoSessionAnchor.shifted(ytmRs.timestamp, by: kuwoLead)
+            // VOX 重开同一个文件时系统那份一字不变,按换歌通知补一次开播(见 VoxPlayerInfo.unpublishedRestart)。
+            let voxRestart = VoxPlayerInfo.unpublishedRestart(
+                bundleID: bundleIdentifier, playing: playing, timestamp: MediaControlClient.parseTimestamp(ytmRs.timestamp),
+                notice: VoxPlayerInfo.lastTrackChange())
+            if let voxRestart { timestamp = MediaControlMicros.timestampString(voxRestart.timeIntervalSince1970 * 1_000_000) }
             // VOX 那份播放中缺位置、恢复后速率报 0,补成能外推的锚点(见 VoxPlayerInfo.systemAnchor)。
             let anchor = VoxPlayerInfo.systemAnchor(
-                bundleID: bundleIdentifier, playing: playing, elapsed: ytmRs.elapsed,
+                bundleID: bundleIdentifier, playing: playing, elapsed: voxRestart == nil ? ytmRs.elapsed : nil,
                 elapsedNow: !kugouRewrote && plexamp.elapsed == names.elapsed && mygo.timestamp == plexamp.timestamp
                     && ytmRs.timestamp == mygo.timestamp && ytmRs.elapsed == mygo.elapsed
                     ? times.elapsedTimeNow.map { $0 + lead - kuwoLead * (plexamp.rate ?? 1) } : nil,

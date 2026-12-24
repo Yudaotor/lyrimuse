@@ -205,6 +205,9 @@ func runVoxTests() {
         expectEqual(sourceHas(decode, "let anchor = VoxPlayerInfo.systemAnchor(")
                     && sourceHas(decode, "elapsedTime = anchor.elapsed") && sourceHas(decode, "elapsedTimeNow = anchor.elapsedNow")
                     && sourceHas(decode, "playbackRate = anchor.rate"), true, "VOX 接线: 系统那份解码时补锚点")
+        expectEqual(sourceHas(decode, "if let voxRestart { timestamp = MediaControlMicros.timestampString(voxRestart.timeIntervalSince1970 * 1_000_000) }")
+                    && sourceHas(decode, "elapsed: voxRestart == nil ? ytmRs.elapsed : nil,")
+                    && sourceHas(decode, "notice: VoxPlayerInfo.lastTrackChange())"), true, "VOX 接线: 没报的那次开播按通知补")
         let artwork = sourceBody("public static func fetchArtworkExplained(", in: client)
         expectEqual(sourceHas(artwork, "VoxPlayerInfo.artworkIdentity(title: raw.title, artist: raw.artist)")
                     && sourceHas(artwork, "PlayerArtistFix.correctedTrackKey(bundle: bundleID, artist: keyArtist, title: keyTitle)"),
@@ -227,8 +230,9 @@ func runVoxTests() {
         let observe = sourceBody("private func startObservingPlayerInfoNotification() {", in: playback)
         expectEqual(sourceHas(observe, "forName: NSNotification.Name(VoxPlayerInfo.trackChangedNotification),")
                     && sourceHas(observe, "guard !SourceKnockout.isOut(.voxNotice) else { return }")
-                    && sourceHas(observe, "self?.handlePlayerInfoChanged(freezeExtrapolation: false, stateSignal: false)"),
-                    true, "VOX 接线: 换歌通知只当提前 poll 一次,不冻结外推")
+                    && sourceHas(observe, "self?.handlePlayerInfoChanged(freezeExtrapolation: false, stateSignal: false)")
+                    && sourceHas(observe, "VoxPlayerInfo.noteTrackChange(at: Date())"),
+                    true, "VOX 接线: 换歌通知当提前 poll 一次,不冻结外推,另记下时刻")
         expectEqual(sourceHas(sourceBody("private func startStreamWatcher() {", in: playback),
                               "guard !SourceKnockout.isOut(.streamEvents) else { return }"), true, "VOX 接线: 拔腿开关能关掉事件流信号")
         expectEqual(sourceHas(sourceBody("private var desiredPollInterval: TimeInterval {", in: playback),
@@ -351,6 +355,22 @@ func runVoxTests() {
         expectEqual(clocked.elapsedTime.map { abs($0 - 5 - V.probedStartLeadSecs) < 0.001 }, true, "VOX 退路: 单问到的那份没报位置,按开播时刻起算、补上它晚的那一截")
         let replayed = V.probedSnapshot(probed, anchorTimestamp: t + 60, pid: 22582, now: Date(timeIntervalSince1970: t + 65))
         expectEqual(replayed.elapsedTime.map { abs($0 - 5 - V.probedStartLeadSecs) < 0.001 }, true, "VOX 退路: 单问那份同一首又开播一次,按新的时刻起算")
+        // 在放时重开同一个文件:系统那份一字不变,只有换歌通知(录到的时刻:锚点 506.841,第二次真实开播 515.897,通知 516.525)。
+        let kept = Date(timeIntervalSince1970: 1_798_131_506.841), reopened = 1_798_131_515.897
+        let notice = Date(timeIntervalSince1970: 1_798_131_516.525)
+        func restart(_ bundle: String? = V.bundleID, playing: Bool? = true, at timestamp: Date? = kept, notice n: Date? = notice) -> Double? {
+            V.unpublishedRestart(bundleID: bundle, playing: playing, timestamp: timestamp, notice: n)?.timeIntervalSince1970
+        }
+        expectEqual(restart().map { abs($0 - V.systemStartLeadSecs - reopened) < 0.02 }, true, "VOX 重开同一个文件: 按通知推出这次开播")
+        expectEqual([restart("com.apple.Music"), restart(playing: false), restart(at: nil), restart(notice: nil),
+                     restart(notice: kept.addingTimeInterval(1.2)), restart(at: notice.addingTimeInterval(5))],
+                    [nil, nil, nil, nil, nil, nil], "VOX 重开同一个文件: 别的播放器、没在放、通知就是这一份开播的、这一份更新,都不补")
+        for elapsed in [nil, 60.0] as [Double?] {
+            let old = elapsed.map { snap(#"{"title":"M","playing":true,"playbackRate":1,"elapsedTime":\#($0),"bundleIdentifier":"com.coppertino.Vox"}"#) } ?? probed
+            let again = V.probedSnapshot(old, anchorTimestamp: kept.timeIntervalSince1970, pid: 1,
+                                         now: Date(timeIntervalSince1970: reopened + 10), notice: notice)
+            expectEqual(again.elapsedTime.map { abs($0 - 10) < 0.02 }, true, "VOX 重开同一个文件: 单问那份也按通知算")
+        }
         expectEqual(clocked.processIdentifier, 22582, "VOX 退路: 进程号从锚点补上")
         let other = snap(#"{"title":"x","playing":true,"bundleIdentifier":"com.apple.Music"}"#)
         expectEqual(V.probedSnapshot(other, anchorTimestamp: t, pid: 1, now: Date(timeIntervalSince1970: t + 5)).elapsedTime == nil,
