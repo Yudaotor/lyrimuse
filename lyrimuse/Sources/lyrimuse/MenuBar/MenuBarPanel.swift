@@ -1578,7 +1578,8 @@ private struct MenuBarPanelView: View {
     /// 卡片右上角标下面的喜欢,同歌词窗口那颗心、灵动岛展开区那颗:当前播放器没有「喜欢」或在放广告时不出现。
     @ViewBuilder private var favoriteControl: some View {
         if let favorited = playback.isFavorited, !playback.isCurrentTrackAdBreak {
-            sideControl(favorited ? "heart.fill" : "heart", active: favorited,
+            // 红色同悬浮歌词那颗已喜欢的心(06 章决策 132)。
+            sideControl(favorited ? "heart.fill" : "heart", active: favorited, activeColor: .red,
                         label: favorited ? L10n.t("取消喜欢") : L10n.t("喜欢")) {
                 PlaybackCoordinator.shared.toggleFavorited()
             }
@@ -1609,12 +1610,12 @@ private struct MenuBarPanelView: View {
     }
 
     /// 喜欢、随机、循环三颗小键:点亮时字形换强调色,熄灭时次要色。
-    private func sideControl(_ symbol: String, active: Bool, label: String,
+    private func sideControl(_ symbol: String, active: Bool, activeColor: Color = .accentColor, label: String,
                              action: @escaping () -> Void) -> some View {
         ChipButton(cornerRadius: 13, action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(active ? Color.accentColor : Color.secondary)
+                .foregroundStyle(active ? activeColor : Color.secondary)
                 .frame(width: 28, height: 26)
         }
         .help(label)

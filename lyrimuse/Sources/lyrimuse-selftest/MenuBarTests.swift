@@ -3256,6 +3256,8 @@ func runMenuBarTests() {
                     "面板走带: 左随机、右循环,两侧定宽,键藏起来时三个主键照样居中")
         expectEqual(sourceHas(panel, "Spacer(minLength: 0)\nfavoriteControl\n}\n.frame(height: Self.coverSide)"), true,
                     "面板走带: 喜欢在卡片右上角标下面,跟封面底边对齐")
+        expectEqual(sourceHas(panel, "sideControl(favorited ? \"heart.fill\" : \"heart\", active: favorited, activeColor: .red,"), true,
+                    "面板走带: 已喜欢的心是红色,不跟随机、循环用强调色")
     }
 
     // ---- 面板「声音」格滚动调音量(PanelVolumeScroll)、调一步之后的音量(SystemVolumeStep) ----
