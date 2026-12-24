@@ -561,6 +561,7 @@ private func replaySpotifyRemotePlayback() {
     expectEqual(near(rig.shown(at: at(17)), 15.8, 0.002), true, "回放·Spotify 遥控: 暂停不补本机淡出量(\(text(rig.shown(at: at(17)))))")
     rig.source.replayResumeSignal(at: at(20))
     rig.tick(song(16.6), at: at(20.4))
+    expectEqual(near(rig.shown(at: at(20.4)), 16.6, 0.005), true, "回放·Spotify 遥控: 恢复播放头一拍就照读数走(\(text(rig.shown(at: at(20.4)))))")
     rig.tick(song(18.2), at: at(22))
     expectEqual(near(rig.shown(at: at(22)), 18.2, 0.005), true, "回放·Spotify 遥控: 恢复播放不把差值折成偏置(\(text(rig.shown(at: at(22)))))")
     rig.tick(song(0.4, title: "GOD."), at: at(30))

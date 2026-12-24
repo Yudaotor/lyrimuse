@@ -3103,9 +3103,10 @@ public final class LocalPlaybackSource: ObservableObject {
                 let awaitingAudio = coldStartWaitsForOutputDevice(bundleID: lastSnapshot?.bundleIdentifier) && !lxOpenAPIActive
                     && lxColdStart.map { $0.audioAt == nil } ?? false
                 // 洛雪开放 API 推的是它音频元素的进度,恢复时声音没走起来它也停着,跟 Kaset 一样原样采信。
+                // Spotify 遥控别的设备时也采信读数:恢复通知本身晚到约一秒,拿它算起点会晚这么多(见 02 章决策 394)。
                 trackPosSeconds = Self.resumeReadingNeverLeads(
                     bundleID: lastSnapshot?.bundleIdentifier,
-                    client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier)) || lxOpenAPIActive
+                    client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier)) || lxOpenAPIActive || spotifyRemote.isRemote
                     ? reported
                     : Self.resumeSeedSeconds(
                         reported: reported,
