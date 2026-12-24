@@ -137,10 +137,12 @@ func captureSpotifyStateNotes(t *testing.T) *bytes.Buffer {
 	return &buf
 }
 
-func spotifyStateDriftStreak() int {
+func spotifyStateDriftStreak() int { return testDriftStreak(spotifyStateParserName) }
+
+func testDriftStreak(name string) int {
 	parserDriftMu.Lock()
 	defer parserDriftMu.Unlock()
-	if e := parserDrift[spotifyStateParserName]; e != nil {
+	if e := parserDrift[name]; e != nil {
 		return e.Streak
 	}
 	return 0
@@ -196,8 +198,10 @@ func TestSpotifyUpcomingIgnoresStaleStateFile(t *testing.T) {
 	if got, ok := spotifyUpcoming("甲", "歌1", 5); ok {
 		t.Errorf("陈旧的状态文件不该当真,却返回了 %+v", got)
 	}
-	if spotifyStateDriftStreak() != 1 || !strings.Contains(logs.String(), "is older than list_player_play_request") {
-		t.Errorf("该计进漂移并记日志,计数=%d 日志:\n%s", spotifyStateDriftStreak(), logs)
+	// 改读新版的文件;那份在这里是坏的,漂移记在新版名下。
+	if spotifyStateDriftStreak() != 0 || testDriftStreak(spotifyListPlayerParserName) != 1 ||
+		!strings.Contains(logs.String(), "is older than list_player_play_request, the client is not saving its play queue there; reading the list_player files instead") {
+		t.Errorf("该改读新版文件并记日志,日志:\n%s", logs)
 	}
 }
 

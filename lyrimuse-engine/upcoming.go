@@ -17,9 +17,9 @@ import (
 // (albumprefetch.go)按**歌词来源**分流 —— 拿网易云的专辑接口答"这张专辑有哪些歌",
 // 对所有播放器通用。实测下来有两家拿不全队列:
 //
-//   Spotify      —— AppleScript 字典里只有单个 current track;但本机有「恢复播放状态」文件和
-//                   元数据缓存,两份拼起来就是完整的上下文曲目表(见 spotifyqueue.go)。
-//                   开着随机时放弃 —— 打乱后的顺序没查实。
+//   Spotify      —— AppleScript 字典里只有单个 current track;但本机有客户端的播放状态文件和
+//                   缓存,拼起来就是列表的曲目表(旧版客户端见 spotifyqueue.go,新版见 spotifylistplayer.go)。
+//                   新版开着随机、自动续播时放弃 —— 顺序不落盘。
 //   Apple Music  —— 播本地资料库内容时能读(见 appleMusicUpcoming),但播 Apple Music
 //                   目录的歌单/电台时 current playlist 直接报 -1728,而且那个歌单根本
 //                   不在 playlists 列表里 —— 脚本接口看不见云端内容。
@@ -290,6 +290,7 @@ func prefetchUpcoming(currentArtist, currentTitle, album, bundleID string, durat
 // foobar2000 换了列表要开播后 4~5 秒才把它写进 .fplite,开播那一刻读到的是上一份(foobarQueueStamp)。
 // Serato DJ 的 Prepare 面板多半在这一首放着时才被拖进下一首(seratoPrepareStamp)。any-listen 放到一半往「稍后播放」加歌、改列表(anyListenQueueStamp)。
 // 波点开播后才预取下一首、推荐列表放着放着往后加、切单曲循环都只写进日志(bodianQueueStamp)。
+// 新版 Spotify 放到一半往队列里加歌(spotifyQueueStamp)。
 func upcomingQueueStamp(bundleID string) string {
 	switch bundleID {
 	case neteaseMusicBundleID:
@@ -308,6 +309,8 @@ func upcomingQueueStamp(bundleID string) string {
 		return anyListenQueueStamp()
 	case bodianMusicBundleID:
 		return bodianQueueStamp()
+	case spotifyBundleID:
+		return spotifyQueueStamp()
 	}
 	return ""
 }
