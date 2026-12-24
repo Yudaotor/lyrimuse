@@ -307609,103 +307609,103 @@
         }
       }
     },
-    "网友上传的逐行歌词站" : {
+    "用户贡献的逐行歌词库" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seite mit zeilenweisen Liedtexten von Nutzern"
+            "value" : "Datenbank mit zeilenweisen Liedtexten aus der Community"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Line-synced lyrics site uploaded by users"
+            "value" : "A community-contributed database of line-synced lyrics"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sitio de letras por línea subidas por usuarios"
+            "value" : "Base de datos de letras por línea con aportaciones de la comunidad"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Site de paroles ligne par ligne envoyées par les utilisateurs"
+            "value" : "Base de paroles ligne par ligne alimentée par la communauté"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "उपयोगकर्ताओं के अपलोड किए पंक्ति-दर-पंक्ति बोल की साइट"
+            "value" : "समुदाय के योगदान से बना पंक्ति-दर-पंक्ति बोल डेटाबेस"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sito di testi riga per riga caricati dagli utenti"
+            "value" : "Database di testi riga per riga con contributi della community"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ユーザが投稿する行単位の歌詞サイト"
+            "value" : "コミュニティの投稿による行単位の歌詞データベース"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사용자가 올린 줄 단위 가사 사이트"
+            "value" : "커뮤니티 참여로 구축된 줄 단위 가사 데이터베이스"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Site de letras linha a linha enviadas por usuários"
+            "value" : "Banco de letras linha a linha com contribuições da comunidade"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сайт текстов по строкам, загруженных пользователями"
+            "value" : "База текстов по строкам, пополняемая сообществом"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เว็บไซต์เนื้อเพลงทีละบรรทัดที่ผู้ใช้อัปโหลด"
+            "value" : "คลังเนื้อเพลงทีละบรรทัดที่ชุมชนร่วมจัดทำ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kullanıcıların yüklediği satır satır şarkı sözü sitesi"
+            "value" : "Topluluk katkılarıyla oluşan satır satır şarkı sözü veritabanı"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сайт текстів по рядках, завантажених користувачами"
+            "value" : "База текстів по рядках, яку поповнює спільнота"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trang lời từng dòng do người dùng tải lên"
+            "value" : "Kho lời từng dòng do cộng đồng đóng góp"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "网友上传的逐行歌词站"
+            "value" : "用户贡献的逐行歌词库"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "網友上傳的逐行歌詞站"
+            "value" : "使用者貢獻的逐行歌詞庫"
           }
         }
       }
@@ -360811,103 +360811,103 @@
         }
       }
     },
-    "开源浏览器扩展 Better Lyrics 的公开歌词缓存" : {
+    "开源浏览器扩展 Better Lyrics 提供的歌词服务" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffentlicher Liedtext-Cache der Open-Source-Browsererweiterung Better Lyrics"
+            "value" : "Liedtextdienst der Open-Source-Browsererweiterung Better Lyrics"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Public lyrics cache of the open-source browser extension Better Lyrics"
+            "value" : "Lyrics service from the open-source browser extension Better Lyrics"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Caché pública de letras de la extensión de navegador de código abierto Better Lyrics"
+            "value" : "Servicio de letras de la extensión de navegador de código abierto Better Lyrics"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cache public de paroles de l’extension de navigateur open source Better Lyrics"
+            "value" : "Service de paroles de l’extension de navigateur open source Better Lyrics"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ओपन-सोर्स ब्राउज़र एक्सटेंशन Better Lyrics का सार्वजनिक बोल कैश"
+            "value" : "ओपन-सोर्स ब्राउज़र एक्सटेंशन Better Lyrics की बोल सेवा"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cache pubblica dei testi dell’estensione open source per browser Better Lyrics"
+            "value" : "Servizio di testi dell’estensione open source per browser Better Lyrics"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オープンソースのブラウザ拡張機能Better Lyricsの公開歌詞キャッシュ"
+            "value" : "オープンソースのブラウザ拡張機能Better Lyricsが提供する歌詞サービス"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "오픈 소스 브라우저 확장 프로그램 Better Lyrics의 공개 가사 캐시"
+            "value" : "오픈 소스 브라우저 확장 프로그램 Better Lyrics에서 제공하는 가사 서비스"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cache público de letras da extensão de navegador de código aberto Better Lyrics"
+            "value" : "Serviço de letras da extensão de navegador de código aberto Better Lyrics"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Общедоступный кэш текстов открытого расширения для браузера Better Lyrics"
+            "value" : "Сервис текстов от открытого расширения для браузера Better Lyrics"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แคชเนื้อเพลงสาธารณะของส่วนขยายเบราว์เซอร์โอเพนซอร์ส Better Lyrics"
+            "value" : "บริการเนื้อเพลงจากส่วนขยายเบราว์เซอร์โอเพนซอร์ส Better Lyrics"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Açık kaynaklı tarayıcı eklentisi Better Lyrics’in herkese açık şarkı sözü önbelleği"
+            "value" : "Açık kaynaklı tarayıcı eklentisi Better Lyrics’in şarkı sözü hizmeti"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Загальнодоступний кеш текстів відкритого розширення для браузера Better Lyrics"
+            "value" : "Сервіс текстів від відкритого розширення для браузера Better Lyrics"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bộ nhớ đệm lời bài hát công khai của tiện ích trình duyệt mã nguồn mở Better Lyrics"
+            "value" : "Dịch vụ lời bài hát của tiện ích trình duyệt mã nguồn mở Better Lyrics"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开源浏览器扩展 Better Lyrics 的公开歌词缓存"
+            "value" : "开源浏览器扩展 Better Lyrics 提供的歌词服务"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開源瀏覽器擴充功能 Better Lyrics 的公開歌詞快取"
+            "value" : "開源瀏覽器擴充功能 Better Lyrics 提供的歌詞服務"
           }
         }
       }
@@ -386518,103 +386518,103 @@
         }
       }
     },
-    "网友共建的开放歌词库，显示时注明提交者" : {
+    "Better Lyrics 运营的开放社区歌词库" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Offene, von der Community aufgebaute Liedtextdatenbank; Einreichende werden genannt"
+            "value" : "Offene Community-Liedtextdatenbank von Better Lyrics"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An open, community-built lyrics database; submitters are credited"
+            "value" : "An open community lyrics database run by Better Lyrics"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Base de datos de letras abierta creada por la comunidad; se acredita a quien envía cada letra"
+            "value" : "Base de datos de letras abierta y comunitaria, gestionada por Better Lyrics"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Base de paroles ouverte créée par la communauté, avec mention du contributeur"
+            "value" : "Base de paroles ouverte et communautaire, gérée par Better Lyrics"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "समुदाय द्वारा बनाया गया ओपन बोल डेटाबेस, भेजने वाले का नाम दिखाया जाता है"
+            "value" : "Better Lyrics द्वारा चलाया जाने वाला ओपन सामुदायिक बोल डेटाबेस"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Database di testi aperto creato dalla community, con indicazione di chi ha inviato il testo"
+            "value" : "Database di testi aperto della community, gestito da Better Lyrics"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ユーザが共同で作るオープンな歌詞データベース。表示時に投稿者を明記します"
+            "value" : "Better Lyricsが運営するオープンなコミュニティ歌詞データベース"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사용자가 함께 만드는 공개 가사 데이터베이스, 표시할 때 제출자를 밝힙니다"
+            "value" : "Better Lyrics에서 운영하는 공개 커뮤니티 가사 데이터베이스"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Banco de letras aberto criado pela comunidade, com crédito a quem enviou"
+            "value" : "Banco de letras aberto e comunitário, mantido pela Better Lyrics"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Открытая база текстов от сообщества, с указанием автора загрузки"
+            "value" : "Открытая база текстов сообщества под управлением Better Lyrics"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คลังเนื้อเพลงแบบเปิดที่ชุมชนร่วมกันสร้าง โดยระบุชื่อผู้ส่ง"
+            "value" : "คลังเนื้อเพลงชุมชนแบบเปิดที่ดำเนินการโดย Better Lyrics"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Topluluğun oluşturduğu açık şarkı sözü veritabanı; gönderen kişi belirtilir"
+            "value" : "Better Lyrics’in yürüttüğü açık topluluk şarkı sözü veritabanı"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відкрита база текстів від спільноти, із зазначенням автора завантаження"
+            "value" : "Відкрита база текстів спільноти під керуванням Better Lyrics"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kho lời mở do cộng đồng xây dựng, có ghi tên người gửi"
+            "value" : "Kho lời cộng đồng mở do Better Lyrics vận hành"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "网友共建的开放歌词库，显示时注明提交者"
+            "value" : "Better Lyrics 运营的开放社区歌词库"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "網友共建的開放歌詞庫，顯示時註明提交者"
+            "value" : "Better Lyrics 營運的開放社群歌詞庫"
           }
         }
       }

@@ -59,9 +59,9 @@ extension LyricsSource {
         case .genie: return L10n.t("韩国 KT 旗下的音乐平台")
         case .petitlyrics: return L10n.t("日本 SyncPower 运营的同步歌词服务")
         case .zing: return L10n.t("越南 VNG 旗下的音乐平台")
-        case .megalobiz: return L10n.t("网友上传的逐行歌词站")
-        case .betterlyrics: return L10n.t("开源浏览器扩展 Better Lyrics 的公开歌词缓存")
-        case .unison: return L10n.t("网友共建的开放歌词库，显示时注明提交者")
+        case .megalobiz: return L10n.t("用户贡献的逐行歌词库")
+        case .betterlyrics: return L10n.t("开源浏览器扩展 Better Lyrics 提供的歌词服务")
+        case .unison: return L10n.t("Better Lyrics 运营的开放社区歌词库")
         }
     }
 }

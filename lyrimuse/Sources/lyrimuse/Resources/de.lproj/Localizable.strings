@@ -213,6 +213,7 @@
 "Beta" = "Beta";
 "Better Lyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Better Lyrics hat die Anfrage abgelehnt (vermutlich Drosselung oder eine Sperre deiner Region). Das heißt nicht, dass der Titel keinen Text hat; später erneut versuchen hilft meist";
 "Better Lyrics 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Die API von Better Lyrics hat unbekannte Daten geliefert (die API hat sich vielleicht geändert). Das heißt nicht, dass der Titel keinen Text hat; ein späteres Update behebt das meist";
+"Better Lyrics 运营的开放社区歌词库" = "Offene Community-Liedtextdatenbank von Better Lyrics";
 "CV 声优" = "CV-Synchronsprecher";
 "CV 署名里的团体" = "Gruppe in der CV-Nennung";
 "Chat ID" = "Chat-ID";
@@ -1656,7 +1657,7 @@
 "开机启动" = "Bei Anmeldung öffnen";
 "开机时自动启动 Lyrimuse" = "Lyrimuse bei Anmeldung starten";
 "开源推送服务：在手机或电脑上安装 ntfy 并订阅主题即可接收，无需注册，也可自建服务器" = "Ein Open-Source-Push-Dienst. Installiere ntfy auf deinem Handy oder Computer und abonniere ein Thema; keine Registrierung nötig, auch selbst hostbar";
-"开源浏览器扩展 Better Lyrics 的公开歌词缓存" = "Öffentlicher Liedtext-Cache der Open-Source-Browsererweiterung Better Lyrics";
+"开源浏览器扩展 Better Lyrics 提供的歌词服务" = "Liedtextdienst der Open-Source-Browsererweiterung Better Lyrics";
 "开源的 YouTube Music 桌面客户端" = "Ein Open-Source-Desktop-Client für YouTube Music";
 "开源的多音源音乐播放器" = "Ein quelloffener Musikplayer mit mehreren Musikquellen";
 "开源的私人音乐播放器" = "Privater Open-Source-Musikplayer";
@@ -2913,6 +2914,7 @@
 "用当前设置覆盖" = "Mit aktuellen Einstellungen überschreiben";
 "用当前配色覆盖" = "Mit aktuellen Farben überschreiben";
 "用户名下方显示" = "Unter deinem Namen";
+"用户贡献的逐行歌词库" = "Datenbank mit zeilenweisen Liedtexten aus der Community";
 "用这一期的真实数据看看推送在这个平台上的样子" = "Sieh mit echten Daten dieses Zeitraums, wie ein Push auf dieser Plattform aussieht";
 "用这首歌在 Spotify 上的循环短片当背景；仅限在 Spotify 中放过的歌曲" = "Nutzt das Endlosvideo des Titels auf Spotify als Hintergrund; nur für Titel, die du in Spotify abgespielt hast";
 "由你添加的脚本「%@」提供" = "Geladen von „%@“, einem von dir hinzugefügten Skript";
@@ -3092,8 +3094,6 @@
 "缺少用户名" = "Benutzername fehlt";
 "缺少用户名，无法生成听歌报告" = "Benutzername fehlt – Hörrückblicke können nicht erstellt werden";
 "网友上传的歌词，无其他源印证" = "Von Nutzern hochgeladener Text, von keiner anderen Quelle bestätigt";
-"网友上传的逐行歌词站" = "Seite mit zeilenweisen Liedtexten von Nutzern";
-"网友共建的开放歌词库，显示时注明提交者" = "Offene, von der Community aufgebaute Liedtextdatenbank; Einreichende werden genannt";
 "网易云音乐" = "NetEase Cloud Music";
 "网易云音乐或 QQ 音乐已收录这首歌曲，但尚未提供歌词，常见于新发行的歌曲。重新匹配效果有限，可搜索候选歌词或稍后重试" = "NetEase Cloud Music oder QQ Music führt diesen Titel, hat aber noch keinen Liedtext dafür – häufig bei Neuerscheinungen. Neu zuordnen hilft hier kaum; suche nach Liedtexten oder versuche es später erneut";
 "网易云音乐接口限流（短时间内请求过多，code 405），并非网络故障" = "Die API von NetEase Cloud Music drosselt (zu viele Anfragen in kurzer Zeit, Code 405) – kein Netzwerkfehler";

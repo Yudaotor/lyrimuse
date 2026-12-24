@@ -169,6 +169,7 @@
 "Beta" = "Beta";
 "Better Lyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Better Lyrics isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar";
 "Better Lyrics 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Better Lyrics’in API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir";
+"Better Lyrics 运营的开放社区歌词库" = "Better Lyrics’in yürüttüğü açık topluluk şarkı sözü veritabanı";
 "CV 声优" = "CV seslendirme sanatçısı";
 "CV 署名里的团体" = "CV künyesindeki grup";
 "Chat ID" = "Chat ID";
@@ -1554,7 +1555,7 @@
 "开机启动" = "Oturum Açıldığında Aç";
 "开机时自动启动 Lyrimuse" = "Oturum Açıldığında Lyrimuse’u Aç";
 "开源推送服务：在手机或电脑上安装 ntfy 并订阅主题即可接收，无需注册，也可自建服务器" = "Açık kaynaklı anlık bildirim hizmeti: telefonunuza veya bilgisayarınıza ntfy’yi yükleyip bir konuya abone olmanız yeterli; kayıt gerekmez, kendi sunucunuzda da çalıştırabilirsiniz";
-"开源浏览器扩展 Better Lyrics 的公开歌词缓存" = "Açık kaynaklı tarayıcı eklentisi Better Lyrics’in herkese açık şarkı sözü önbelleği";
+"开源浏览器扩展 Better Lyrics 提供的歌词服务" = "Açık kaynaklı tarayıcı eklentisi Better Lyrics’in şarkı sözü hizmeti";
 "开源的 YouTube Music 桌面客户端" = "YouTube Music için açık kaynaklı masaüstü istemcisi";
 "开源的多音源音乐播放器" = "Birden çok müzik kaynağını destekleyen açık kaynaklı müzik çalar";
 "开源的私人音乐播放器" = "Açık kaynaklı kişisel müzik çalar";
@@ -2793,6 +2794,7 @@
 "用当前设置覆盖" = "Geçerli Ayarlarla Üzerine Yaz";
 "用当前配色覆盖" = "Geçerli Renklerle Üzerine Yaz";
 "用户名下方显示" = "Adınızın Altında";
+"用户贡献的逐行歌词库" = "Topluluk katkılarıyla oluşan satır satır şarkı sözü veritabanı";
 "用这一期的真实数据看看推送在这个平台上的样子" = "Bu dönemin gerçek verileriyle bildirimin bu platformda nasıl göründüğüne bakın";
 "用这首歌在 Spotify 上的循环短片当背景；仅限在 Spotify 中放过的歌曲" = "Parçanın Spotify’daki döngülü videosunu arka plan yapar; yalnızca Spotify’da çaldığınız parçalar için";
 "由你添加的脚本「%@」提供" = "Eklediğiniz “%@” betiği tarafından alındı";
@@ -2968,8 +2970,6 @@
 "缺少用户名" = "Kullanıcı adı eksik";
 "缺少用户名，无法生成听歌报告" = "Kullanıcı adı eksik; dinleme raporları oluşturulamıyor";
 "网友上传的歌词，无其他源印证" = "Kullanıcıların yüklediği sözler, başka kaynaklarca doğrulanmadı";
-"网友上传的逐行歌词站" = "Kullanıcıların yüklediği satır satır şarkı sözü sitesi";
-"网友共建的开放歌词库，显示时注明提交者" = "Topluluğun oluşturduğu açık şarkı sözü veritabanı; gönderen kişi belirtilir";
 "网易云音乐" = "NetEase Cloud Music";
 "网易云音乐或 QQ 音乐已收录这首歌曲，但尚未提供歌词，常见于新发行的歌曲。重新匹配效果有限，可搜索候选歌词或稍后重试" = "NetEase Cloud Music veya QQ Music bu parçayı listeliyor ama henüz şarkı sözü sunmuyor; bu, yeni çıkan parçalarda sık görülür. Yeniden eşleştirme pek işe yaramaz; aday sözleri arayın veya daha sonra yeniden deneyin";
 "网易云音乐接口限流（短时间内请求过多，code 405），并非网络故障" = "NetEase Cloud Music API’si hız sınırlaması uyguluyor (kısa sürede çok fazla istek, kod 405); ağ arızası değil";
