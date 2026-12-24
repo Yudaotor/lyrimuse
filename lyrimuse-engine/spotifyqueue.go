@@ -25,7 +25,8 @@ import (
 //  1. context_player_state_restore —— Spotify 用来「重启后恢复播放」的状态,换歌时重写(实测比引擎
 //     的换歌日志还早一两秒)。格式是「13 位毫秒时间戳 + '#' + protobuf」,里面有当前上下文(专辑 / 歌单 /
 //     已点赞的歌曲)的**完整曲目表**(实测 561 首一页放全)和当前这首。曲目表里每首只有 uid 和 16 字节 gid,
-//     没有名字。
+//     没有名字。新版客户端(1.3.14 实测)不写这份,改写一组 list_player_*:里面有上下文地址和当前这首,没有曲目表,
+//     待播取不到,退回同专辑那一层并记进解析漂移(spotifyStateStatus)。
 //  2. primary.ldb(LevelDB)—— 客户端的元数据缓存。`!xmeta#cache#<类型>#<曲目 uri>#` 这组 key 下面按类型
 //     存着 Spotify 自己的元数据 protobuf:IdentityTrait(歌名 / 专辑 / 歌手)、spotify.metadata.Track
 //     (带时长)。实测本机 15207 首,缓存里最大的 12 个歌单每首都有 —— 客户端自己要放那首歌,就得先有它的
@@ -148,8 +149,9 @@ var spotifySleep = time.Sleep
 
 // spotifyUpcoming 取 Spotify 接下来会播的几首。
 func spotifyUpcoming(artist, title string, n int) ([]upcomingTrack, bool) {
-	userDir := spotifyActiveUserDir()
-	if userDir == "" {
+	userDir, state := spotifyLocateUserDir()
+	noteSpotifyStateStatus(state)
+	if state != spotifyStateLive {
 		return nil, false
 	}
 	shuffled, ok := spotifyShufflingRemembered(time.Now())
@@ -203,7 +205,7 @@ func spotifyUpcoming(artist, title string, n int) ([]upcomingTrack, bool) {
 //
 // 核对优先比换曲时记下的曲目 id(App 播放状态带来的,录音级身份,最硬);没有这个提示时退回比名字。
 func spotifyReadCurrentState(userDir, artist, title string, shuffled bool) (upcoming []string, current, ok bool) {
-	raw, err := ldbReadFile(filepath.Join(userDir, "context_player_state_restore"))
+	raw, err := ldbReadFile(filepath.Join(userDir, spotifyStateFileName))
 	if err == nil && len(raw) > spotifyStateMaxBytes {
 		err = errors.New("larger than the read limit")
 	}
@@ -217,11 +219,11 @@ func spotifyReadCurrentState(userDir, artist, title string, shuffled bool) (upco
 		// 当前在播的不是曲目(广告 / 播客)、单曲上下文只有一首凑不成曲目表:文件格式照旧,只是这一刻
 		// 没有可用的队列 —— 不算「上游格式变了」,不然连着几首就误报一次解析漂移。
 		if !errors.Is(err, errSpotifyStateNoQueue) {
-			noteParserUnrecognized("spotify-state-file", err.Error())
+			noteParserUnrecognized(spotifyStateParserName, err.Error())
 		}
 		return nil, false, false
 	}
-	noteParserRecognized("spotify-state-file")
+	noteParserRecognized(spotifyStateParserName)
 	seq := st.tracks
 	if shuffled {
 		if seq = spotifyApplyShuffle(st.tracks, st.shuffle); seq == nil {
@@ -342,28 +344,124 @@ func spotifyTrackIDHintFor(artist, title string) string {
 	return found
 }
 
-// spotifyActiveUserDir 选状态文件最新的那个账号目录(多账号登录过就有多个)。
+const (
+	spotifyStateFileName = "context_player_state_restore"
+	// spotifyPlayRequestFileName:新版客户端换歌时重写的那份,只拿它的修改时间判断状态文件是不是旧版留下的。
+	spotifyPlayRequestFileName = "list_player_play_request"
+	// spotifyStateParserName 是状态文件在解析漂移(parserdrift.go)里的名字。
+	spotifyStateParserName = "spotify-state-file"
+)
+
+// spotifyStateStatus:状态文件此刻能不能用。
+type spotifyStateStatus int
+
+const (
+	spotifyStateNoAccount spotifyStateStatus = iota // 没有账号目录:没装或没登录过
+	spotifyStateLive                                // 客户端在写它
+	spotifyStateMissing                             // 有账号目录,没有这份文件
+	spotifyStateStale                               // 有,但客户端已经改写 list_player_*,这份是旧版留下的
+)
+
+// spotifyActiveUserDir 选正在用的那个账号目录(多账号登录过就有多个),没有可用的返回 ""。
 func spotifyActiveUserDir() string {
+	dir, _ := spotifyLocateUserDir()
+	return dir
+}
+
+// spotifyLocateUserDir 选正在用的账号目录,并给出状态文件能不能用。
+//
+// 状态文件还在写时按它的修改时间选。写哪种文件由客户端版本决定、对所有账号一样,所以新旧要跨账号比:任何一个账号的
+// list_player_play_request 比最新的状态文件还新,剩下的状态文件就都是旧版留下的,既不拿来选目录,也不读里面的待播表。
+// 状态文件用不了时按 primary.ldb 选。见 09 章决策 541。
+func spotifyLocateUserDir() (dir string, state spotifyStateStatus) {
 	root := spotifyISRCUsersDir()
 	if root == "" {
-		return ""
+		return "", spotifyStateNoAccount
 	}
 	ents, err := os.ReadDir(root)
 	if err != nil {
-		return ""
+		return "", spotifyStateNoAccount
 	}
-	best, bestMod := "", time.Time{}
+	var dirs []string
+	var stateAt, requestAt time.Time
 	for _, e := range ents {
 		if !e.IsDir() {
 			continue
 		}
-		dir := filepath.Join(root, e.Name())
-		st, err := os.Stat(filepath.Join(dir, "context_player_state_restore"))
-		if err == nil && st.ModTime().After(bestMod) {
-			best, bestMod = dir, st.ModTime()
+		d := filepath.Join(root, e.Name())
+		dirs = append(dirs, d)
+		if st, err := os.Stat(filepath.Join(d, spotifyStateFileName)); err == nil && st.ModTime().After(stateAt) {
+			dir, stateAt = d, st.ModTime()
+		}
+		if st, err := os.Stat(filepath.Join(d, spotifyPlayRequestFileName)); err == nil && st.ModTime().After(requestAt) {
+			requestAt = st.ModTime()
 		}
 	}
-	return best
+	switch {
+	case len(dirs) == 0:
+		return "", spotifyStateNoAccount
+	case dir == "":
+		state = spotifyStateMissing
+	case requestAt.After(stateAt):
+		state = spotifyStateStale
+	default:
+		return dir, spotifyStateLive
+	}
+	dir = ""
+	var dbAt time.Time
+	for _, d := range dirs {
+		if at := spotifyPrimaryDBModTime(d); at.After(dbAt) {
+			dir, dbAt = d, at
+		}
+	}
+	return dir, state
+}
+
+// spotifyPrimaryDBModTime 取 primary.ldb 里数据文件最近一次写入的时间,没有返回零值。不能看 primary.ldb 目录自己的
+// 修改时间:它只在增删文件(合并)时变,往 .log 里追加不会动它。
+func spotifyPrimaryDBModTime(userDir string) time.Time {
+	var latest time.Time
+	ents, err := os.ReadDir(filepath.Join(userDir, "primary.ldb"))
+	if err != nil {
+		return latest
+	}
+	for _, e := range ents {
+		if ext := filepath.Ext(e.Name()); ext != ".log" && ext != ".ldb" {
+			continue
+		}
+		if st, err := e.Info(); err == nil && st.ModTime().After(latest) {
+			latest = st.ModTime()
+		}
+	}
+	return latest
+}
+
+var (
+	spotifyStateLoggedMu sync.Mutex
+	spotifyStateLogged   spotifyStateStatus
+)
+
+// noteSpotifyStateStatus:状态文件用不了时记进解析漂移,并在情况变化时打一行日志(每次换歌都会走到这里)。
+// 没有账号目录不算。能用时只重置日志这一侧,漂移计数等文件真的解出来才清(spotifyReadCurrentState)。
+func noteSpotifyStateStatus(state spotifyStateStatus) {
+	var detail string
+	switch state {
+	case spotifyStateMissing:
+		detail = spotifyStateFileName + " is missing"
+	case spotifyStateStale:
+		detail = spotifyStateFileName + " is older than " + spotifyPlayRequestFileName
+	}
+	spotifyStateLoggedMu.Lock()
+	changed := spotifyStateLogged != state
+	spotifyStateLogged = state
+	spotifyStateLoggedMu.Unlock()
+	if detail == "" {
+		return
+	}
+	if changed {
+		log.Printf("spotify upcoming: %s, the client is not saving its play queue there; falling back to album prefetch", detail)
+	}
+	noteParserUnrecognized(spotifyStateParserName, detail)
 }
 
 // ---- 状态文件 ----

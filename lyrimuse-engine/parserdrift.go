@@ -22,7 +22,8 @@ var errPageUnrecognized = errors.New("page not recognized")
 // 警告日志并记进 lyrimuse-parser-drift.json(healthcheck 读它,诊断导出里就有),认出一次就清零。
 //
 // 「认不出」只在拿到了内容、但内容不是预期形状时记:页面缺那段内嵌数据、JSON 字段路径不在、文件解不开。
-// 请求失败、查无此歌、播放器没装、没用这个播放器放过都不算,那些不说明上游变了。
+// 请求失败、查无此歌、播放器没装、没用这个播放器放过都不算,那些不说明上游变了。例外是正在用某个播放器放歌、它的
+// 账号目录也在,唯独要读的那份文件没有或不再更新(spotifyqueue.go):这时文件不在就说明客户端换了写法。
 //
 // 文件只由常驻实例写(setParserDriftPath 在 main 里设);一次性子命令里 path 为空,只记内存。
 
