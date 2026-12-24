@@ -1744,6 +1744,17 @@ private func runPermissionGuideContracts() {
                 && ax.contains("if !prompted, !revoked { request(need) }")
                 && ax.contains("guard trusted, !everGranted else { return }"), true,
                 "权限说明(契约): 辅助功能授权过又没了 → 「授权已失效」、按钮直接开系统设置")
+    let steps = sourceBody("func steps(_ need: Need) -> String", in: ax)
+    expectEqual(sourceHas(steps, "AccessibilityAccess.guidance(trusted: trusted, everGranted: everGranted, scoped: AccessibilityAccess.isScoped)")
+                && sourceHas(steps, """
+                    case .readdWithScope:
+                    return String(format: L10n.t("授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，然后重启 Lyrimuse"), settingsPath)
+                    """)
+                && sourceHas(steps, """
+                    case .readd:
+                    return String(format: L10n.t("授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse"), settingsPath)
+                    """), true,
+                "权限说明(契约): 辅助功能失效时,27.3 起多讲一步选「覆盖系统保护」,旧系统照旧")
     expectEqual(fda.contains("case .denied: return everGranted ? L10n.t(\"授权已失效\")")
                 && fda.contains("guard !everGranted, let state, !state.readable.isEmpty else { return }"), true,
                 "权限说明(契约): 完全磁盘访问被拒且授权过 → 「授权已失效」;引擎读得到任意一家就记授权过")

@@ -1770,6 +1770,7 @@
 "授权后，系统媒体焦点被其他 App 占用时，Lyrimuse 可通过%@的菜单暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但失去焦点时无法控制播放" = "İzin verirseniz Lyrimuse, sistem medya odağı başka bir uygulamadayken %@ uygulamasının menüsü üzerinden duraklatabilir, sürdürebilir ve önceki ya da sonraki parçaya geçebilir. İzin vermezseniz şarkı sözleri yine gösterilir, ancak odak yokken çalma denetlenemez";
 "授权已失效" = "Yetkinin süresi doldu";
 "授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse" = "İzin artık geçerli değil. “%@” bölümünde eski kaydı silin, çalışan Lyrimuse.app uygulamasını ekleyin, ardından Lyrimuse’u yeniden başlatın";
+"授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，然后重启 Lyrimuse" = "İzin artık geçerli değil. “%@” bölümünde eski kaydı silin, çalışan Lyrimuse.app uygulamasını ekleyin, “Sistem Korumalarını Geçersiz Kıl” seçeneğini belirleyin, ardından Lyrimuse’u yeniden başlatın";
 "授权已失效，Scrobble 已暂停" = "Yetki iptal edildi, skroplama duraklatıldı";
 "排名升降对比的是上一期（%@ – %@）" = "Sıra değişimleri önceki dönemle (%@ – %@) karşılaştırılır";
 "排序" = "Sırala";

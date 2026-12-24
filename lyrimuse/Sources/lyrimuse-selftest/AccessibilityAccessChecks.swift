@@ -31,6 +31,14 @@ func accessibilityAccessChecks() {
     expectEqual([Access.scope(oldOn), Access.scope(oldOff)], [.full, .none], "授权范围: 旧系统只有给了和没给")
     expectEqual([Access.allows(amazon, oldOn), Access.allows(amazon, oldOff)], [true, false], "授权范围: 旧系统按总开关答")
 
+    // ---- 没授权时讲哪一套步骤 ----
+    expectEqual(Access.guidance(trusted: false, everGranted: true, scoped: true), .readdWithScope,
+                "授权步骤: 27.3 起授权失效,加回来时还要选放行范围")
+    expectEqual(Access.guidance(trusted: false, everGranted: false, scoped: true), .add, "授权步骤: 27.3 起从没授权过,讲添加")
+    expectEqual(Access.guidance(trusted: false, everGranted: true, scoped: false), .readd, "授权步骤: 旧系统授权失效,只讲移除再加")
+    expectEqual([Access.guidance(trusted: false, everGranted: false, scoped: false), Access.guidance(trusted: true, everGranted: true, scoped: true)],
+                [.turnOn, .widen], "授权步骤: 旧系统没授权过讲打开;27.3 起放行了一部分讲改范围,不当成失效")
+
     // ---- 新进程的结论 ----
     let stale = Access.FreshAnswer(asked: [soda, amazon], inProcess: .init(scope: .full, allowed: [soda, amazon]),
                                    fresh: .init(scope: .partial, allowed: [soda]))

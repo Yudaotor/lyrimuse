@@ -386921,6 +386921,107 @@
           }
         }
       }
+    },
+    "授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，然后重启 Lyrimuse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Berechtigung ist nicht mehr gültig. Entferne in „%@“ den alten Eintrag, füge die laufende Lyrimuse.app hinzu, wähle „Schutzfunktionen des Systems umgehen“ und starte Lyrimuse neu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permission is no longer valid. In %@, remove the old entry, add the Lyrimuse.app you’re running, choose Override System Protections, then restart Lyrimuse"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El permiso ya no es válido. En %@, elimina la entrada antigua, añade el Lyrimuse.app que estás usando, elige «Anular protecciones del sistema» y reinicia Lyrimuse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’autorisation n’est plus valide. Dans %@, supprimez l’ancienne entrée, ajoutez le Lyrimuse.app que vous exécutez, choisissez « Ignorer les protections système », puis relancez Lyrimuse"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनुमति अब मान्य नहीं है। “%@” में पुरानी एंट्री हटाएँ, अभी चल रहा Lyrimuse.app जोड़ें, “सिस्टम सुरक्षाएँ ओवरराइड करें” चुनें और Lyrimuse फिर से शुरू करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il permesso non è più valido. In %@, rimuovi la vecchia voce, aggiungi la Lyrimuse.app in esecuzione, scegli “Ignora protezioni di sistema” e riavvia Lyrimuse"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "権限が無効になっています。「%@」で古い項目を削除し、実行中のLyrimuse.appを追加し直して「システム保護を上書き」を選択してから、Lyrimuseを再起動してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "권한이 더 이상 유효하지 않습니다. ‘%@’에서 기존 항목을 제거하고 현재 실행 중인 Lyrimuse.app을 다시 추가하여 ‘시스템 보호 기능 오버라이드’를 선택한 다음 Lyrimuse를 재시작하십시오"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A permissão não é mais válida. Em %@, remova o item antigo, adicione o Lyrimuse.app em execução, escolha “Ignorar Proteções do Sistema” e reinicie o Lyrimuse"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешение больше недействительно. В разделе «%@» удалите старую запись, добавьте запущенное приложение Lyrimuse.app, выберите «Обойти защиту системы» и перезапустите Lyrimuse"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิทธิ์ใช้ไม่ได้แล้ว เอารายการเก่าออกใน “%@” แล้วเพิ่ม Lyrimuse.app ที่กำลังทำงานอยู่อีกครั้ง เลือก “แทนที่การปกป้องของระบบ” จากนั้นเปิด Lyrimuse ใหม่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin artık geçerli değil. “%@” bölümünde eski kaydı silin, çalışan Lyrimuse.app uygulamasını ekleyin, “Sistem Korumalarını Geçersiz Kıl” seçeneğini belirleyin, ardından Lyrimuse’u yeniden başlatın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозвіл більше не дійсний. Відкрийте %@, видаліть старий запис, додайте запущену Lyrimuse.app, виберіть «Обхід системних захистів» і перезапустіть Lyrimuse"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quyền đã mất hiệu lực. Trong “%@”, xóa mục cũ, thêm lại Lyrimuse.app đang chạy, chọn “Ghi đè biện pháp bảo vệ hệ thống” rồi khởi động lại Lyrimuse"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，然后重启 Lyrimuse"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "授權已失效。請在「%@」中移除舊項目，重新加入目前執行的 Lyrimuse.app，選擇「覆蓋系統防護」，然後重新啟動 Lyrimuse"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

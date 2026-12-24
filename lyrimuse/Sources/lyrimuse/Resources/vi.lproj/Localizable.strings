@@ -1770,6 +1770,7 @@
 "授权后，系统媒体焦点被其他 App 占用时，Lyrimuse 可通过%@的菜单暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但失去焦点时无法控制播放" = "Khi được cấp quyền, Lyrimuse có thể dùng menu của %@ để tạm dừng, tiếp tục và chuyển bài trước hoặc bài tiếp theo khi một ứng dụng khác giữ tiêu điểm phương tiện của hệ thống. Không cấp quyền vẫn hiện được lời, nhưng không thể điều khiển phát khi mất tiêu điểm";
 "授权已失效" = "Ủy quyền đã hết hạn";
 "授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse" = "Quyền đã mất hiệu lực. Trong “%@”, xóa mục cũ, thêm lại Lyrimuse.app đang chạy rồi khởi động lại Lyrimuse";
+"授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，然后重启 Lyrimuse" = "Quyền đã mất hiệu lực. Trong “%@”, xóa mục cũ, thêm lại Lyrimuse.app đang chạy, chọn “Ghi đè biện pháp bảo vệ hệ thống” rồi khởi động lại Lyrimuse";
 "授权已失效，Scrobble 已暂停" = "Quyền đã mất hiệu lực, Scrobble đã tạm dừng";
 "排名升降对比的是上一期（%@ – %@）" = "Thay đổi hạng tính so với kỳ trước (%@ – %@)";
 "排序" = "Sắp xếp";

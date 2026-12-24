@@ -199,14 +199,20 @@ final class AccessibilityPermission: ObservableObject {
     }
 
     /// 没授权时怎么补,各处共用。授权过的直接讲删掉再加回来:失效的那条留在列表里、开关亮着,关了再开不管用。
-    /// 27.3 起添加时要选放行全部还是只放行挑的几个,点名要哪几家。
+    /// 27.3 起添加时要选放行全部还是只放行挑的几个,点名要哪几家;失效后加回来的只讲放行全部。
     func steps(_ need: Need) -> String {
-        if !trusted, everGranted {
+        switch AccessibilityAccess.guidance(trusted: trusted, everGranted: everGranted, scoped: AccessibilityAccess.isScoped) {
+        case .readd:
             return String(format: L10n.t("授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse"), settingsPath)
-        }
-        guard AccessibilityAccess.isScoped else {
+        case .readdWithScope:
+            return String(format: L10n.t("授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，然后重启 Lyrimuse"), settingsPath)
+        case .turnOn:
             return String(format: L10n.t("在「%@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse"), settingsPath)
+        case .add, .widen: return scopedSteps(need)
         }
+    }
+
+    private func scopedSteps(_ need: Need) -> String {
         let names = names(need)
         if names.isEmpty {
             return String(format: trusted

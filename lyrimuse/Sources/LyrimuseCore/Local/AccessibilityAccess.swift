@@ -88,6 +88,27 @@ public enum AccessibilityAccess {
         return fresh.fresh.allows(bundleID)
     }
 
+    /// 没授权、或放行得不够时该讲哪一套步骤。见 14 章决策 367。
+    public enum Guidance: Equatable, Sendable {
+        /// 旧系统:打开开关。
+        case turnOn
+        /// 旧系统,授权过又失效:移除旧条目再加回来。
+        case readd
+        /// 27.3 起,一个都没放行:添加并选放行范围。
+        case add
+        /// 27.3 起,授权过又失效:移除旧条目再加回来,同样要选放行范围。
+        case readdWithScope
+        /// 27.3 起,放行了一部分:改大范围。
+        case widen
+    }
+
+    /// `everGranted`:这台机器上授权成功过。`scoped`:系统分目标授权(`isScoped`)。
+    public static func guidance(trusted: Bool, everGranted: Bool, scoped: Bool) -> Guidance {
+        if !trusted, everGranted { return scoped ? .readdWithScope : .readd }
+        guard scoped else { return .turnOn }
+        return trusted ? .widen : .add
+    }
+
     // MARK: 问系统
 
     private struct State {

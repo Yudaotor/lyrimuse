@@ -1876,6 +1876,7 @@
 "授权后，系统媒体焦点被其他 App 占用时，Lyrimuse 可通过%@的菜单暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但失去焦点时无法控制播放" = "Con il permesso, Lyrimuse può usare il menu di %@ per mettere in pausa, riprendere e saltare brani mentre un’altra app ha il focus multimediale del sistema. Il testo funziona anche senza permesso, ma la riproduzione non si può controllare senza il focus multimediale";
 "授权已失效" = "Autorizzazione scaduta";
 "授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse" = "Il permesso non è più valido. In %@, rimuovi la vecchia voce, aggiungi la Lyrimuse.app in esecuzione e riavvia Lyrimuse";
+"授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，然后重启 Lyrimuse" = "Il permesso non è più valido. In %@, rimuovi la vecchia voce, aggiungi la Lyrimuse.app in esecuzione, scegli “Ignora protezioni di sistema” e riavvia Lyrimuse";
 "授权已失效，Scrobble 已暂停" = "Autorizzazione revocata: scrobbling in pausa";
 "排名升降对比的是上一期（%@ – %@）" = "Le variazioni di posizione sono rispetto al periodo precedente (%@ – %@)";
 "排序" = "Ordina";
