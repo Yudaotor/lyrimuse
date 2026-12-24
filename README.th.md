@@ -22,6 +22,8 @@
 
 https://github.com/user-attachments/assets/88b951ee-4ecf-4985-b1cb-eee6afdd5510
 
+<p align="center">หากชอบ Lyrimuse ช่วยกด<a href="https://github.com/Yudaotor/lyrimuse">ดาว</a> ⭐ ให้ด้วย เพื่อให้มีคนรู้จักแอปนี้มากขึ้น</p>
+
 Lyrimuse เป็นแอปเนื้อเพลงบนเดสก์ท็อปแบบโอเพนซอร์สสำหรับ macOS ที่อยู่ในแถบเมนูและไฮไลท์เนื้อเพลงทีละคำไปพร้อมกับเพลงที่เล่น จะให้ลอยอยู่เหนือหน้าต่างทั้งหมด อยู่ในแถบเมนู อยู่ในแคปซูลสไตล์ Dynamic Island ใต้รอยบาก บน Touch Bar หรือในหน้าต่างเนื้อเพลงเต็มรูปแบบก็ได้ ใช้ได้กับเครื่องเล่น 30 ตัว ทั้ง Apple Music, Spotify, Amazon Music และ Kaset ซึ่งเป็นแอป YouTube Music รวมถึงเครื่องเล่นบนเว็บในเบราว์เซอร์ และเลือกเนื้อเพลงที่ตรงที่สุดจากแหล่งเนื้อเพลง 18 แหล่ง พร้อมคำแปลและการออกเสียงเมื่อต้องการ นอกจากนี้ยังเก็บโปรไฟล์การฟังของ Last.fm และ Scrobble เพลงที่คุณเล่นด้วย
 
 **ย้ายมาจาก LyricsX ใช่หรือไม่** LyricsX ไม่มีรุ่นใหม่ออกมาตั้งแต่เดือนเมษายน 2022 Lyrimuse ทำได้ทุกอย่างที่ LyricsX ทำ ยังได้รับการอัปเดตต่อเนื่อง และเพิ่มการรองรับเครื่องเล่นภาษาจีน ตลอดจน KKBOX, StreetVoice, Amazon Music, Kaset, Pear Desktop, ytm-rs, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC, WeRead และเครื่องเล่นบนเว็บ ดูรายละเอียดได้ใน[การเปรียบเทียบกับ LyricsX และ Lyric Fever](docs/lyrics-apps-comparison.md) ที่ตรวจสอบข้อเท็จจริงแล้ว

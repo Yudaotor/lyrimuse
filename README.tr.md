@@ -22,6 +22,8 @@
 
 https://github.com/user-attachments/assets/88b951ee-4ecf-4985-b1cb-eee6afdd5510
 
+<p align="center">Lyrimuse’u beğendiyseniz bir <a href="https://github.com/Yudaotor/lyrimuse">yıldız</a> ⭐ verin, daha çok kişi keşfetsin</p>
+
 Lyrimuse, macOS için açık kaynaklı bir masaüstü şarkı sözü uygulamasıdır. Menü çubuğunda çalışır ve parça çalarken şarkı sözlerini kelime kelime vurgular: pencerelerinizin her zaman üstünde yüzerek, menü çubuğunda, çentiğin altındaki Dynamic Island tarzı bir kapsülde, Touch Bar’da ya da tam bir şarkı sözü penceresinde. Apple Music, Spotify, Amazon Music ve YouTube Music uygulaması Kaset dahil toplam 30 çalarla ve tarayıcınızdaki web çalarlarla çalışır; en iyi eşleşmeyi 18 şarkı sözü kaynağından seçer, isterseniz çeviri ve telaffuz da ekler. Ayrıca bir Last.fm dinleme profili tutar ve dinlemelerinizi skroplar.
 
 **LyricsX’ten mi geçiyorsunuz?** Nisan 2022’den beri yeni sürümü çıkmadı. Lyrimuse onun yaptıklarını karşılar, güncellenmeye devam eder ve Çin müzik uygulamaları, KKBOX, StreetVoice, Amazon Music, Kaset, Pear Desktop, ytm-rs, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC, WeRead ve web çalarlar için destek ekler. Ayrıntılar için doğruluğu denetlenmiş [LyricsX ve Lyric Fever karşılaştırmasına](docs/lyrics-apps-comparison.md) bakın.

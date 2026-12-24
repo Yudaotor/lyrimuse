@@ -22,6 +22,8 @@
 
 https://github.com/user-attachments/assets/88b951ee-4ecf-4985-b1cb-eee6afdd5510
 
+<p align="center">Se Lyrimuse ti piace, lascia una <a href="https://github.com/Yudaotor/lyrimuse">stella</a> ⭐ per farla scoprire a più persone</p>
+
 Lyrimuse è un’app open source per macOS che mostra il testo dei brani sulla scrivania. Vive nella barra dei menu ed evidenzia il testo parola per parola mentre il brano suona: fluttuante sopra tutte le finestre, nella barra dei menu, in una capsula in stile Dynamic Island sotto il notch, sulla Touch Bar o in una finestra dedicata. Funziona con 30 player, tra cui Apple Music, Spotify, Amazon Music e Kaset, l’app per YouTube Music, oltre ai player web nel browser, e sceglie il testo più adatto tra 18 fonti dei testi, con traduzione e romanizzazione quando le vuoi. Tiene anche un profilo d’ascolto su Last.fm e fa lo scrobble dei tuoi ascolti.
 
 **Arrivi da LyricsX?** LyricsX non ha più nuove versioni da aprile 2022. Lyrimuse fa quello che faceva LyricsX, continua a ricevere aggiornamenti e aggiunge il supporto ai player in lingua cinese, KKBOX, StreetVoice, Amazon Music, Kaset, Pear Desktop, ytm-rs, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC, WeRead e ai player web. Per i dettagli, vedi il [confronto verificato con LyricsX e Lyric Fever](docs/lyrics-apps-comparison.md).

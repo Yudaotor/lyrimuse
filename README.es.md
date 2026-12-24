@@ -22,6 +22,8 @@
 
 https://github.com/user-attachments/assets/88b951ee-4ecf-4985-b1cb-eee6afdd5510
 
+<p align="center">Si te gusta Lyrimuse, dale una <a href="https://github.com/Yudaotor/lyrimuse">estrella</a> ⭐ para que más gente lo descubra</p>
+
 Lyrimuse es una app de código abierto que muestra la letra de las canciones en el escritorio de macOS. Vive en la barra de menús y resalta la letra palabra por palabra mientras suena la canción: flotando siempre por encima de tus ventanas, en la barra de menús, en una cápsula al estilo Dynamic Island bajo el notch, en la Touch Bar o en una ventana de letra completa. Funciona con 30 reproductores, entre ellos Apple Music, Spotify, Amazon Music y Kaset, la app de YouTube Music, además de reproductores web en tu navegador, y elige la mejor coincidencia entre dieciocho fuentes de letras, con traducción y romanización cuando las quieras. También mantiene un perfil de escucha de Last.fm y hace scrobble de lo que escuchas.
 
 **¿Vienes de LyricsX?** No ha tenido ninguna versión nueva desde abril de 2022. Lyrimuse cubre lo que hacía, sigue recibiendo actualizaciones y añade compatibilidad con reproductores chinos, KKBOX, StreetVoice, Amazon Music, Kaset, Pear Desktop, ytm-rs, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC, WeRead y reproductores web. Para más detalles, consulta la [comparación con LyricsX y Lyric Fever](docs/lyrics-apps-comparison.md), con los datos verificados.

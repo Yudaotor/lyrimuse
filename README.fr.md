@@ -22,6 +22,8 @@
 
 https://github.com/user-attachments/assets/88b951ee-4ecf-4985-b1cb-eee6afdd5510
 
+<p align="center">Si Lyrimuse vous plaît, mettez-lui une <a href="https://github.com/Yudaotor/lyrimuse">étoile</a> ⭐ pour la faire découvrir à plus de monde</p>
+
 Lyrimuse est une app open source de paroles pour le bureau de macOS. Elle se loge dans la barre des menus et surligne les paroles mot à mot au fil de la lecture : en surimpression au-dessus de toutes vos fenêtres, dans la barre des menus, dans une capsule façon Dynamic Island sous l’encoche, sur la Touch Bar ou dans une fenêtre de paroles complète. Elle fonctionne avec 30 lecteurs, dont Apple Music, Spotify, Amazon Music et Kaset, l’app YouTube Music, ainsi qu’avec les lecteurs web de votre navigateur, et choisit la meilleure correspondance parmi 18 sources de paroles, avec traduction et romanisation si vous le souhaitez. Elle tient aussi un profil d’écoute Last.fm et scrobble vos écoutes.
 
 **Vous venez de LyricsX ?** Il n’a connu aucune nouvelle version depuis avril 2022. Lyrimuse couvre ce qu’il faisait, continue d’évoluer et prend en charge en plus les lecteurs chinois, KKBOX, StreetVoice, Amazon Music, Kaset, Pear Desktop, ytm-rs, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC, WeRead et les lecteurs web. Pour le détail, consultez la [comparaison vérifiée avec LyricsX et Lyric Fever](docs/lyrics-apps-comparison.md).

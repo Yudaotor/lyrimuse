@@ -22,6 +22,8 @@
 
 https://github.com/user-attachments/assets/88b951ee-4ecf-4985-b1cb-eee6afdd5510
 
+<p align="center">Якщо Lyrimuse вам до вподоби, поставте <a href="https://github.com/Yudaotor/lyrimuse">зірку</a> ⭐, щоб про неї дізналося більше людей</p>
+
 Lyrimuse — програма з відкритим кодом, що показує тексти пісень на робочому столі macOS. Вона живе на смузі меню й підсвічує текст слово за словом, поки грає пісня: поверх усіх вікон, на смузі меню, у капсулі в стилі Dynamic Island під вирізом, на Touch Bar або в окремому вікні тексту. Підтримує 30 програвачів, серед них Apple Music, Spotify, Amazon Music і Kaset (програма для YouTube Music), а також вебпрогравачі у вашому браузері, і вибирає найкращий збіг із 18 джерел текстів, за бажанням — із перекладом і вимовою. Крім того, вона веде ваш профіль прослуховувань у Last.fm і скроблить усе, що ви слухаєте.
 
 **Переходите з LyricsX?** Нових випусків LyricsX не було з квітня 2022 року. Lyrimuse уміє все те саме, що й LyricsX, і далі оновлюється, а ще підтримує китайськомовні програвачі, KKBOX, StreetVoice, Amazon Music, Kaset, Pear Desktop, ytm-rs, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC, WeRead і вебпрогравачі. Подробиці — у перевіреному [порівнянні з LyricsX і Lyric Fever](docs/lyrics-apps-comparison.md).

@@ -22,6 +22,8 @@
 
 https://github.com/user-attachments/assets/88b951ee-4ecf-4985-b1cb-eee6afdd5510
 
+<p align="center">Lyrimuse पसंद आए तो इसे एक <a href="https://github.com/Yudaotor/lyrimuse">स्टार</a> ⭐ ज़रूर दें, ताकि यह और लोगों तक पहुँचे</p>
+
 Lyrimuse macOS के लिए गीत के बोल दिखाने वाला एक ओपन-सोर्स डेस्कटॉप ऐप है। यह मेन्यू बार में रहता है और गीत चलते समय बोल को शब्द-दर-शब्द हाइलाइट करता है : आपकी सभी विंडो के ऊपर तैरते हुए, मेन्यू बार में, नॉच के नीचे Dynamic Island जैसे कैप्सूल में, Touch Bar पर या पूरी बोल विंडो में। यह Apple Music, Spotify, Amazon Music और YouTube Music ऐप Kaset समेत कुल 30 प्लेयर के साथ काम करता है, साथ ही आपके ब्राउज़र के वेब प्लेयर के साथ भी, और बोल के 18 स्रोत खोजकर सबसे सही मैच चुनता है। चाहें तो अनुवाद और उच्चारण भी मिलता है। यह Last.fm पर आपकी सुनने की प्रोफ़ाइल भी रखता है और आपके प्ले स्क्रॉबल करता है।
 
 **LyricsX से स्विच करना है?** अप्रैल 2022 के बाद से उसका कोई नया रिलीज़ नहीं आया है। Lyrimuse वह सब करता है जो LyricsX करता था, लगातार अपडेट होता रहता है, और चीनी भाषा के प्लेयर, KKBOX, StreetVoice, Amazon Music, Kaset, Pear Desktop, ytm-rs, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC, WeRead और वेब प्लेयर का सपोर्ट भी जोड़ता है। विस्तार से जानने के लिए तथ्यों की जाँच के साथ लिखी गई [LyricsX और Lyric Fever से तुलना](docs/lyrics-apps-comparison.md) देखें।

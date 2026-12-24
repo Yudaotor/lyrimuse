@@ -22,6 +22,8 @@
 
 https://github.com/user-attachments/assets/88b951ee-4ecf-4985-b1cb-eee6afdd5510
 
+<p align="center">Nếu thích Lyrimuse, bạn hãy tặng một <a href="https://github.com/Yudaotor/lyrimuse">sao</a> ⭐ để nhiều người biết đến ứng dụng hơn</p>
+
 Lyrimuse là ứng dụng lời bài hát trên màn hình nền, mã nguồn mở, dành cho macOS. Ứng dụng nằm trên thanh menu và tô sáng lời theo từng chữ khi bài hát phát: nổi phía trên mọi cửa sổ, trên thanh menu, trong khung kiểu Dynamic Island dưới tai thỏ, trên Touch Bar hoặc trong một cửa sổ lời đầy đủ. Lyrimuse hoạt động với 30 trình phát, gồm Apple Music, Spotify, Amazon Music và ứng dụng YouTube Music Kaset, cùng các trình phát web trong trình duyệt, và chọn kết quả khớp nhất từ 18 nguồn lời bài hát, kèm bản dịch và phát âm khi bạn cần. Ứng dụng còn lưu hồ sơ nghe nhạc Last.fm và scrobble các lượt phát của bạn.
 
 **Chuyển từ LyricsX sang?** LyricsX không có bản phát hành mới nào kể từ tháng 4 năm 2022. Lyrimuse làm được những gì LyricsX từng làm, vẫn liên tục được cập nhật, và hỗ trợ thêm các trình phát tiếng Trung, KKBOX, StreetVoice, Amazon Music, Kaset, Pear Desktop, ytm-rs, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC, WeRead và trình phát web. Chi tiết có trong [bản so sánh với LyricsX và Lyric Fever](docs/lyrics-apps-comparison.md), mọi điểm đều đã được kiểm chứng.

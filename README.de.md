@@ -22,6 +22,8 @@
 
 https://github.com/user-attachments/assets/88b951ee-4ecf-4985-b1cb-eee6afdd5510
 
+<p align="center">Wenn dir Lyrimuse gefällt, lass gern einen <a href="https://github.com/Yudaotor/lyrimuse">Stern</a> ⭐ da, damit mehr Leute davon erfahren</p>
+
 Lyrimuse ist eine Open-Source-App für Liedtexte auf dem Schreibtisch unter macOS. Sie sitzt in der Menüleiste und hebt den Liedtext Wort für Wort hervor, während der Titel läuft: schwebend über all deinen Fenstern, in der Menüleiste, in einer Kapsel im Stil der Dynamic Island unter der Notch, auf der Touch Bar oder in einem vollständigen Liedtextfenster. Sie unterstützt 30 Player, darunter Apple Music, Spotify, Amazon Music und die YouTube-Music-App Kaset, dazu Web-Player in deinem Browser, und wählt aus 18 Liedtextquellen den besten Treffer, auf Wunsch mit Übersetzung und Umschrift. Außerdem führt sie ein Last.fm-Hörprofil und scrobbelt deine Wiedergaben.
 
 **Du kommst von LyricsX?** Seit April 2022 ist dort keine neue Version mehr erschienen. Lyrimuse kann, was LyricsX konnte, wird weiter aktualisiert und unterstützt zusätzlich chinesischsprachige Player, KKBOX, StreetVoice, Amazon Music, Kaset, Pear Desktop, ytm-rs, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC, WeRead und Web-Player. Die Details stehen im geprüften [Vergleich mit LyricsX und Lyric Fever](docs/lyrics-apps-comparison.md).
