@@ -6084,6 +6084,11 @@ public final class LocalPlaybackSource: ObservableObject {
                 )
             }
         } else {
+            // 换了歌、新歌的第一帧就没在放(QQ 音乐按「下一首」时常这样):屏上的位置是上一首的,不拿来当这次暂停停住的地方。
+            if key != posTrackingKey, anchor != nil {
+                posResumeSignalAt = nil
+                anchor = nil
+            }
             if let anchor {
                 // 屏上此刻显示的位置:通知已把锚点冻住(rate=0)就是冻住那一刻的值,否则是
                 // 还在往前跑的外推值 —— 两种形态的"暂停跳变"成因不同,一起记下来。

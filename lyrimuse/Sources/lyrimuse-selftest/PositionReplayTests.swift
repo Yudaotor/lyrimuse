@@ -239,6 +239,7 @@ func runPositionReplayTests() {
     replayQQOwnSeekStartDelay()
     replayQQPausedSeekStaysAtTarget()
     replayOwnSeekThenTrackChange()
+    replayTrackChangeLandsWhilePaused()
     replaySpotifyOwnSeekResyncKeepsLead()
     replaySpotifyPauseTail()
     replaySpotifyRemotePlayback()
@@ -453,6 +454,29 @@ private func replayOwnSeekThenTrackChange() {
     frame(running, "乙", 0, 3.4, playing: true)
     frame(running, "乙", 20, 3.9, playing: true)
     expectEqual(near(running.shown(at: at(3.9)), 20, 0.1), true, "回放·自己跳转后换歌(在放): 新歌里又拖了一下照收")
+}
+
+/// 按「下一首」时新歌的歌名落在没在放的那一帧:停在新歌自己的开头,不停在上一首的位置;随后放起来从开头走。见 02 章决策 413。
+@MainActor
+private func replayTrackChangeLandsWhilePaused() {
+    for (name, bundle, frozen) in [("qq", PlaybackPlayer.qqMusic.bundleIdentifier, false), ("qq-event", PlaybackPlayer.qqMusic.bundleIdentifier, true),
+                                   ("netease", PlaybackPlayer.netease.bundleIdentifier, true)] {
+        let rig = ReplayRig("next-track-lands-paused-\(name)")
+        for t in stride(from: 0.0, through: 10, by: 2) {
+            rig.tick(mediaControl(bundle, "甲", anchor: 80, elapsed: 80 + t, duration: 281), at: at(t))
+        }
+        if frozen { rig.source.replayPlayerStateEvent(at: at(10.4), freeze: true) }
+        rig.tick(mediaControl(bundle, "乙", anchor: 0, elapsed: 0, duration: 271, playing: false), at: at(10.5))
+        let landed = rig.shown(at: at(10.5))
+        expectEqual(near(landed, 0, 0.05), true,
+                    "回放·换歌落在没在放的一帧(\(name)): 停在新歌的开头(\(landed.map { String(format: "%.3f", $0) } ?? "nil"))")
+        for (t, el) in [(10.9, 0.3), (12.0, 1.4), (13.0, 2.4)] {
+            rig.tick(mediaControl(bundle, "乙", anchor: 0, elapsed: el, duration: 271), at: at(t))
+        }
+        let later = rig.shown(at: at(13))
+        expectEqual((later ?? 99) < 3.5, true,
+                    "回放·换歌落在没在放的一帧(\(name)): 放起来从新歌开头走(\(later.map { String(format: "%.3f", $0) } ?? "nil"))")
+    }
 }
 
 /// Spotify 自己跳转(00:01:25 那一轮):发出后约 0.45 秒钟退回(raw 150.171 对 predicted 150.451),修前按 resync 清偏置、
