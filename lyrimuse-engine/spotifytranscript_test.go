@@ -152,12 +152,21 @@ func TestParseSpotifyTranscriptCountsUTF16(t *testing.T) {
 	}
 }
 
+// 点了「转录」才下载的那种标着静态,多半带时间,跟同步的一样用。
+func TestParseSpotifyTranscriptAcceptsTimedStatic(t *testing.T) {
+	raw := `{"timeSyncedStatus":"STATIC","section":[` + transcriptSentence(0, "a") + `,` + transcriptSentence(900, "b") + `]}`
+	if lrc, _, lines := parseSpotifyTranscript([]byte(raw)); lines != 2 || lrc != "[00:00.00]a\n[00:00.90]b\n" {
+		t.Fatalf("lines=%d lrc=%q", lines, lrc)
+	}
+}
+
 func TestParseSpotifyTranscriptRejectsUntimed(t *testing.T) {
 	for name, raw := range map[string]string{
 		"不是 JSON":  "nope",
 		"断在半路":     string(transcriptDoc(transcriptSentence(0, "a"), transcriptSentence(100, "b")))[:120],
 		"没有句子":     string(transcriptDoc(`{"startMs":0,"title":{"title":"Speaker 1"}}`)),
 		"明说没有时间轴":  `{"timeSyncedStatus":"UNSYNCED","section":[` + transcriptSentence(100, "a") + `]}`,
+		"静态的也没有时间": `{"timeSyncedStatus":"STATIC","section":[` + transcriptSentence(0, "a") + `,` + transcriptSentence(0, "b") + `]}`,
 		"都在同一刻":    string(transcriptDoc(transcriptSentence(0, "a"), transcriptSentence(0, "b"))),
 		"首页预览那种正文": `{"words":[{"word":"a","offsets":{"start":"1s","end":"2s"}}],"speakers":{},"next":""}`,
 	} {

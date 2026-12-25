@@ -5363,9 +5363,26 @@ struct LyricsWindowView: View {
         .scrollIndicators(.hidden)
     }
 
+    /// 「暂无文字稿」时,Spotify 桌面版单集页的地址:有一类文字稿要在那一页点「转录」才下载。网页版的由
+    /// `SpotifyWebTranscriptLoader` 替用户点,不给。
+    private var transcriptEpisodeLink: URL? {
+        guard playback.currentTrackHasNoLyrics, playback.currentTrackUsesTranscript,
+              let episode = SpotifyEpisodes.episode(bundleID: PlaybackCoordinator.shared.resolvedPlayerBundleID,
+                                                    title: playback.title, artist: playback.artist) else { return nil }
+        return episode.desktopLink
+    }
+
+    private func openTranscriptEpisode(_ link: URL) {
+        ApplePodcastTranscripts.requestAgain()
+        SpotifyReveal.open(link)
+    }
+
+    private var openInSpotifyTitle: String { String(format: L10n.t("在 %@ 中打开"), "Spotify") }
+
     @ViewBuilder
     private var emptyState: some View {
         let spec = emptyStateSpec
+        let episodeLink = transcriptEpisodeLink
         if hasArtworkBackground {
             // 封面背景上 ContentUnavailableView 的系统默认文字颜色没法覆盖(深色模糊图
             // 上的浅色外观深色文字基本看不清),换成自绘的白色版本,条件跟系统版共用
@@ -5407,6 +5424,27 @@ struct LyricsWindowView: View {
                     .clearGlassCapsule(rim: Color.white.opacity(0.28))
                     .padding(.top, 6)
                 }
+                if let episodeLink {
+                    Text(L10n.t("点按单集页的「转录」即可显示"))
+                        .font(.system(size: 13))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 340)
+                        .padding(.horizontal, 24)
+                    Button {
+                        openTranscriptEpisode(episodeLink)
+                    } label: {
+                        Label(openInSpotifyTitle, systemImage: "arrow.up.forward.app")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.92))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                    }
+                    .buttonStyle(SettingsGlassHoverButtonStyle())
+                    .environment(\.colorScheme, .dark)
+                    .clearGlassCapsule(rim: Color.white.opacity(0.28))
+                    .padding(.top, 6)
+                }
             }
             .foregroundStyle(.white.opacity(0.75))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -5415,8 +5453,12 @@ struct LyricsWindowView: View {
             ContentUnavailableView {
                 Label(spec.text, systemImage: spec.icon)
             } description: {
-                EmptyView()
+                if episodeLink != nil { Text(L10n.t("点按单集页的「转录」即可显示")) }
             } actions: {
+                if let episodeLink {
+                    Button(openInSpotifyTitle) { openTranscriptEpisode(episodeLink) }
+                        .settingsGlassButtons()
+                }
                 if spec.offersSearch {
                     Button(L10n.t("搜索歌词…")) { openLyricsSearch() }
                         .settingsGlassButtons()

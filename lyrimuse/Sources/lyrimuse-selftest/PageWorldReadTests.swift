@@ -20,6 +20,7 @@ func pageWorldReadTests() {
     spotifyProbeAcrossWorlds()
     spotifyWidgetV2AcrossWorlds()
     spotifyEpisodeAcrossWorlds()
+    spotifyTranscriptLoadTests()
     youTubeMusicProbeIdentityAcrossWorlds()
     youTubeMusicControlsAcrossWorlds()
     youTubeMusicMiniplayerAcrossWorlds()
@@ -44,6 +45,7 @@ private func pageWorldGuard() {
         ("Spotify 网页版广告探针", SpotifyWebAdProbe.probeJS),
         ("Spotify 网页版单集", SpotifyWebEpisodeProbe.episodeJS),
         ("Spotify 网页版文字稿", SpotifyWebEpisodeProbe.transcriptJS),
+        ("Spotify 网页版转录加载", SpotifyWebTranscriptLoader.loadJS),
         ("跳广告门槛", YouTubeMusicAdSkipper.skipJS),
         ("跳广告复核", YouTubeMusicAdSkipper.verifyJS),
         ("广告标签页", BrowserTabFocus.adTabJS),
@@ -357,7 +359,9 @@ private func spotifyEpisodeAcrossWorlds() {
     expectEqual([E.parseEpisode(queued.episode)?.originalDuration, E.parseTranscript(queued.transcript)?.originalDuration], [70, 70],
                 "Spotify 网页版单集: 页面没下载单集资料时原长取播放队列里这一集的,文字稿照给")
     _ = read("__api.getQueue = __getQueue;", "队列还原")
-    let untimed = read("__cur = __episode(__ep1, 'Ep 1'); __queries = [__query(['useEpisodeOrChapter'], { uri: __ep1, duration: { milliseconds: 60000 } }), __transcript(__ep1, 100, 1, __full)];", "没有同步")
+    let timedStatic = read("__cur = __episode(__ep1, 'Ep 1'); __queries = [__query(['useEpisodeOrChapter'], { uri: __ep1, duration: { milliseconds: 60000 } }), __transcript(__ep1, 100, 1, __full)];", "静态的")
+    expectEqual(E.parseTranscript(timedStatic.transcript)?.isSynced, true, "Spotify 网页版文字稿: 静态的带着时间就用")
+    let untimed = read("__queries = [__queries[0], __transcript(__ep1, 100, 1, [__sentence(0, 'a', []), __sentence(0, 'b', [])])];", "没有时间")
     expectEqual(E.parseTranscript(untimed.transcript)?.isSynced, false, "Spotify 网页版文字稿: 只有文字、没有时间轴的不用")
 
     let song = read("__cur = __track('4uLU6hMCjMI75M1A2tKUQC', 'Song A', 'Artist A', 'Album A', 215000); __cur.type = 'track';", "歌")

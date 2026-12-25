@@ -72,11 +72,15 @@ enum PositionAudience {
 
     static var isAway: Bool { StatsAudience.isAway && WebLyricsServer.obs.viewerCount == 0 }
 
-    static func start() {
-        guard sub == nil else { return }
+    static var changes: AnyPublisher<Void, Never> {
         // `viewerCount` 在赋值前发,推到下一拍再读。
         let obs = WebLyricsServer.obs.$viewerCount.map { $0 > 0 }.removeDuplicates().map { _ in () }.receive(on: DispatchQueue.main)
-        sub = StatsAudience.changes.merge(with: obs).sink { _ in MainActor.assumeIsolated { update() } }
+        return StatsAudience.changes.merge(with: obs).eraseToAnyPublisher()
+    }
+
+    static func start() {
+        guard sub == nil else { return }
+        sub = changes.sink { _ in MainActor.assumeIsolated { update() } }
         update()
     }
 

@@ -43,6 +43,9 @@ public enum SpotifyEpisodes {
         /// 会话报的 bundle id。
         var bundleID: String { webBundleID ?? PlaybackPlayer.spotify.bundleIdentifier }
 
+        /// 在桌面版里打开单集页的地址。网页版的、不知道 id 的没有。
+        public var desktopLink: URL? { webBundleID == nil && !id.isEmpty ? URL(string: "spotify:episode:" + id) : nil }
+
         /// 换成单集写法之后的曲目身份。
         public var trackKey: String { MediaControlSnapshot.trackKey(artist: show, title: title) }
 

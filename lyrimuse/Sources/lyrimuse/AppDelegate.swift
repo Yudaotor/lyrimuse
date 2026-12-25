@@ -385,6 +385,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MediaControlHealth.shared.checkInBackground()
         startObservingScreenLock()
         PositionAudience.start()
+        LyricsAudience.start()
         installScrollForwardMonitor()
         startObservingVolumeBannerPreference()
         // 只 start(),不在这里判断开关 —— 判断在管理器内部,因为"关着"这条路径必须

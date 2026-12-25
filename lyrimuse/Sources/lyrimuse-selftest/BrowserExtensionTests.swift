@@ -319,8 +319,9 @@ func runBrowserExtensionTests() {
                 "扩展契约: 切回标签页只认最近一次切出来的那一组,用一次作废(不让连上来的一方切任意标签页)")
     expectEqual(sourceHas(background, #"const WRITE_COMMANDS = new Set(["ytmSetLike", "ytmSetMode", "ytmSetVolume"]);"#)
                     && sourceHas(sourceBody("async function answersInOrder(", in: background),
-                                 "if (!WRITE_COMMANDS.has(action)) return Promise.all("), true,
-                "扩展契约: 只读命令各标签页同时问,写命令一页一页来")
+                                 "if (!loads && !WRITE_COMMANDS.has(action)) return Promise.all(")
+                    && sourceHas(background, #"const LOAD_COMMANDS = new Set(["spotifyTranscriptLoad"]);"#), true,
+                "扩展契约: 只读命令各标签页同时问,写命令、加载命令一页一页来")
     expectEqual(!background.contains("\nconnect();") && sourceHas(background, "browser.runtime.onInstalled.addListener(() => connect());")
                     && sourceHas(sourceBody("function listenForRemovedTabs()", in: background), "browser.tabs.onRemoved.addListener("), true,
                 "扩展契约: 后台被叫醒不主动连,关标签页的监听不写在顶层(不然关任何标签页都叫醒后台)")
@@ -407,16 +408,17 @@ func runBrowserExtensionTests() {
         expectEqual(commandTable.contains(name), true, "扩展契约: YouTube Music 内容脚本有命令 \(name)")
     }
     let spotifyTable = spotifyContent.components(separatedBy: "const SP_COMMANDS = {").dropFirst().first?.components(separatedBy: "}").first ?? ""
-    for name in ["spotifyAd", "spotifyProbe", "spotifyQueue", "spotifyEpisode", "spotifyTranscript"] {
+    for name in ["spotifyAd", "spotifyProbe", "spotifyQueue", "spotifyEpisode", "spotifyTranscript", "spotifyTranscriptLoad",
+                 "spotifyTranscriptUnload"] {
         expectEqual(spotifyTable.contains(name), true, "扩展契约: Spotify 内容脚本有命令 \(name)")
     }
     for name in ["reveal", "focusAdTab", "restoreTab"] {
         expectEqual(background.contains("case \"\(name)\":"), true, "扩展契约: 后台自己处理命令 \(name)")
     }
     let appSources = ["YouTubeMusicWebControls", "YouTubeMusicAdSkipper", "BrowserTabFocus", "SpotifyWebAdProbe", "BrowserPositionProbe",
-                      "SpotifyWebEpisodeProbe", "PlayerQueryServer"].map { file("lyrimuse/Sources/LyrimuseCore/Local/\($0).swift") }.joined()
+                      "SpotifyWebEpisodeProbe", "SpotifyWebTranscriptLoader", "PlayerQueryServer"].map { file("lyrimuse/Sources/LyrimuseCore/Local/\($0).swift") }.joined()
     for name in ["ytmRead", "ytmSetMode", "ytmSetLike", "ytmSetVolume", "ytmSkipGate", "ytmSkipVerify", "ytmQueue", "spotifyAd", "spotifyProbe",
-                 "spotifyQueue", "spotifyEpisode", "spotifyTranscript", "reveal", "focusAdTab", "restoreTab"] {
+                 "spotifyQueue", "spotifyEpisode", "spotifyTranscript", "spotifyTranscriptLoad", "spotifyTranscriptUnload", "reveal", "focusAdTab", "restoreTab"] {
         expectEqual(appSources.contains("\"\(name)\""), true, "扩展契约: App 发命令 \(name)")
     }
     expectEqual(sourceHas(sourceBody("async function runInTabs(host, action, args)", in: background), #"if (r.indexOf("PAUSED:") === 0) {"#)

@@ -227,7 +227,7 @@ public enum MediaControlClient {
         guard bundleID == PlaybackPlayer.applePodcasts.bundleIdentifier else { return false }
         let transcript = (snapshot.artist ?? "").isEmpty ? nil
             : ApplePodcastTranscripts.transcript(episode: applePodcastsEpisode(bundleID: bundleID, snapshot: snapshot),
-                                                 title: snapshot.title, artist: snapshot.artist)
+                                                 title: snapshot.title, artist: snapshot.artist, playing: snapshot.playing == true)
         let logKey = (transcript == nil ? "-|" : "t|") + (snapshot.title ?? "")
         neteasePodcastLogLock.lock()
         let log = applePodcastsLoggedTitle != logKey
@@ -782,7 +782,8 @@ public enum MediaControlClient {
     private static func shownSpotifyEpisode(_ episode: SpotifyEpisodes.Episode, _ snapshot: MediaControlSnapshot) -> MediaControlSnapshot {
         var transcript: ApplePodcastTranscripts.Transcript?
         if episode.timelineMatchesTranscript, !episode.id.isEmpty {
-            transcript = ApplePodcastTranscripts.transcript(episodeID: episode.id, title: episode.title, artist: episode.show)
+            transcript = ApplePodcastTranscripts.transcript(episodeID: episode.id, title: episode.title, artist: episode.show,
+                                                            playing: snapshot.playing == true)
         } else {
             ApplePodcastTranscripts.withdraw(title: episode.title, artist: episode.show)
         }
@@ -790,6 +791,8 @@ public enum MediaControlClient {
         if episode.webBundleID != nil, transcript == nil, snapshot.playing == true,
            episode.timelineMatchesTranscript || episode.originalDuration == nil {
             SpotifyWebEpisodeProbe.shared.pullTranscript(for: episode)
+        } else if episode.webBundleID != nil {
+            SpotifyWebTranscriptLoader.shared.stop()
         }
         let transcriptState = !episode.timelineMatchesTranscript ? "timeline off" : transcript == nil ? "none" : "synced"
         neteasePodcastLogLock.lock()

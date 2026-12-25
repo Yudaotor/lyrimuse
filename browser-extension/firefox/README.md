@@ -13,8 +13,8 @@ the artwork URL and the video ID.
 
 Lyrimuse also asks it to run named commands on the page — read or change like, volume, repeat and shuffle on YouTube Music,
 read the up-next queue, check whether the skip-ad button is out, read the Spotify web player's position, track and ad state,
-read which podcast episode it's playing and the synced transcript if the page has already loaded one (the extension never
-requests it itself),
+read which podcast episode it's playing and its transcript, open that episode's page in a hidden frame on the same site and click its Transcript tab when the page
+hasn't loaded one yet (the page does the downloading; the extension sends no requests of its own, and removes the frame when done),
 bring the playing tab to the front, and switch to the tab showing an ad for a moment and back (only the switch it just made). Each command is a fixed function in the extension; the app never sends code. The skip
 button itself only reacts to real input, so Lyrimuse presses it with macOS Accessibility.
 

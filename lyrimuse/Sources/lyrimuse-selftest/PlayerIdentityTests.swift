@@ -1722,27 +1722,29 @@ func runPlayerIdentityTests() {
         // 请求节奏:换集就发,同一集没找到隔 rerequestInterval 再发,找到了不再发
         let t0 = Date(timeIntervalSince1970: 1_000_000)
         let gap = ApplePodcastTranscripts.rerequestInterval
-        expectEqual([ApplePodcastTranscripts.shouldRequest(episode: "2", found: false, lastRequested: "1", lastAt: t0, now: t0),
-                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: false, lastRequested: "1", lastAt: t0, now: t0 + gap - 1),
-                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: false, lastRequested: "1", lastAt: t0, now: t0 + gap),
-                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: true, lastRequested: "1", lastAt: t0, now: t0 + gap * 10)],
-                    [true, false, true, false], "播客文字稿: 请求节奏")
+        expectEqual([ApplePodcastTranscripts.shouldRequest(episode: "2", found: false, playing: true, lastRequested: "1", lastAt: t0, now: t0),
+                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: false, playing: true, lastRequested: "1", lastAt: t0, now: t0 + gap - 1),
+                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: false, playing: true, lastRequested: "1", lastAt: t0, now: t0 + gap),
+                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: true, playing: true, lastRequested: "1", lastAt: t0, now: t0 + gap * 10),
+                     ApplePodcastTranscripts.shouldRequest(episode: "2", found: false, playing: false, lastRequested: "1", lastAt: t0, now: t0),
+                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: false, playing: false, lastRequested: "1", lastAt: t0, now: t0 + gap * 10)],
+                    [true, false, true, false, true, false], "播客文字稿: 请求节奏,暂停着只在换集时发一次")
 
         // 端到端(临时目录):先发请求、没回复为 nil;回复写好后拿到文字稿、revision 加一、按单集名 + 节目名给歌词
         let requestURL = transcriptDir.appendingPathComponent(ApplePodcastTranscripts.requestFileName)
         let replyURL = transcriptDir.appendingPathComponent(ApplePodcastTranscripts.replyFileName)
-        expectEqual(ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", now: t0) == nil, true,
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", playing: true, now: t0) == nil, true,
                     "播客文字稿: 还没回复为 nil")
         expectEqual((try? JSONSerialization.jsonObject(with: Data(contentsOf: requestURL))) as? [String: String],
                     ["episode": "1000806361556"], "播客文字稿: 按单集商店 id 发请求")
-        expectEqual(ApplePodcastTranscripts.transcript(episode: nil, title: "Up First", artist: "NPR", now: t0) == nil, true,
+        expectEqual(ApplePodcastTranscripts.transcript(episode: nil, title: "Up First", artist: "NPR", playing: true, now: t0) == nil, true,
                     "播客文字稿: 没有单集 id 不请求、为 nil")
         try? reply(good).write(to: replyURL)
         let before = ApplePodcastTranscripts.revision
-        expectEqual(ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", now: t0)?.episode,
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", playing: true, now: t0)?.episode,
                     "1000806361556", "播客文字稿: 回复到了就拿到")
         expectEqual(ApplePodcastTranscripts.revision, before + 1, "播客文字稿: 放行的一集换了 revision 加一")
-        _ = ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", now: t0 + 1)
+        _ = ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", playing: true, now: t0 + 1)
         expectEqual(ApplePodcastTranscripts.revision, before + 1, "播客文字稿: 同一集每拍再调 revision 不变")
         let lyrics = ApplePodcastTranscripts.lyrics(bundleID: podcasts, title: "Up First", artist: "NPR")
         expectEqual([lyrics?.lyrics, lyrics?.lyricsYRC, lyrics?.lyricsSource],
@@ -1752,9 +1754,19 @@ func runPlayerIdentityTests() {
                      ApplePodcastTranscripts.lyrics(bundleID: PlaybackPlayer.appleMusic.bundleIdentifier, title: "Up First",
                                                     artist: "NPR") == nil], [true, true],
                     "播客文字稿: 只给放行的那一集、只给「播客」")
-        expectEqual(ApplePodcastTranscripts.transcript(episode: 42, title: "Other", artist: "NPR", now: t0 + 2) == nil, true,
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 42, title: "Other", artist: "NPR", playing: true, now: t0 + 2) == nil, true,
                     "播客文字稿: 回复是别的单集时为 nil")
         expectEqual(ApplePodcastTranscripts.isWatchingReply, false, "播客文字稿: 请求的等待窗口早过了就不盯回复")
+        // 暂停着不重发;用户点了「在 Spotify 中打开」之后,暂停着也再发一次
+        func requestAgainAfter(_ secs: TimeInterval) -> Bool {
+            try? FileManager.default.removeItem(at: requestURL)
+            _ = ApplePodcastTranscripts.transcript(episode: 42, title: "Other", artist: "NPR", playing: false, now: t0 + secs)
+            return FileManager.default.fileExists(atPath: requestURL.path)
+        }
+        let pausedRequest = requestAgainAfter(gap * 5)
+        ApplePodcastTranscripts.requestAgain()
+        expectEqual([pausedRequest, requestAgainAfter(gap * 5 + 1), requestAgainAfter(gap * 9)], [false, true, false],
+                    "播客文字稿: 暂停着不重发请求,叫它再找时发一次")
 
         // 回复监视(02 章决策 351):发请求后引擎写来这一集就叫一次 sink 并停盯,先写来的别的单集不叫
         let watchDir = FileManager.default.temporaryDirectory.appendingPathComponent("selftest-podtx-watch-\(UUID().uuidString)")
@@ -1763,7 +1775,7 @@ func runPlayerIdentityTests() {
         ApplePodcastTranscripts.useDirectory(watchDir)
         let fired = DispatchSemaphore(value: 0)
         ApplePodcastTranscripts.setReplySink { fired.signal() }
-        expectEqual(ApplePodcastTranscripts.transcript(episode: 777, title: "Up First", artist: "NPR") == nil, true,
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 777, title: "Up First", artist: "NPR", playing: true) == nil, true,
                     "播客文字稿 监视: 还没回复为 nil")
         expectEqual(ApplePodcastTranscripts.isWatchingReply, true, "播客文字稿 监视: 发了请求就开始盯")
         let watchReply = watchDir.appendingPathComponent(ApplePodcastTranscripts.replyFileName)
@@ -1774,7 +1786,7 @@ func runPlayerIdentityTests() {
         expectEqual(fired.wait(timeout: .now() + 5) == .success, true, "播客文字稿 监视: 写来请求的那一集就叫 sink")
         expectEqual(fired.wait(timeout: .now()) == .timedOut, true, "播客文字稿 监视: 只叫一次,别的单集不叫")
         expectEqual(ApplePodcastTranscripts.isWatchingReply, false, "播客文字稿 监视: 等到了就停盯")
-        expectEqual(ApplePodcastTranscripts.transcript(episode: 777, title: "Up First", artist: "NPR")?.episode, "777",
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 777, title: "Up First", artist: "NPR", playing: true)?.episode, "777",
                     "播客文字稿 监视: 补的那一拍读得到")
 
         // 接线:有文字稿放行(当有声内容),歌词重载先取它,有声内容判定、重载比对都认「播客」

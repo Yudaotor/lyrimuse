@@ -16,7 +16,8 @@ public enum ApplePodcastTranscripts {
     public static let replyFileName = "lyrimuse-podcast-transcript.json"
     /// 从 Spotify 网页里读出来的那一集,只留最近一份;格式同 Spotify 客户端的缓存,单集 id 在文件头。
     public static let pageFileName = "lyrimuse-podcast-transcript-page.json"
-    /// 同一集没找到时隔这么久再请求一次(文字稿可能晚到;引擎每收到一次请求接着找一分钟)。
+    /// 同一集没找到时隔这么久再请求一次(文字稿可能晚到;引擎每收到一次请求接着找一分钟)。只在放的时候:暂停着接着请求,
+    /// 引擎就会一直每 3 秒找一遍。
     public static let rerequestInterval: TimeInterval = 60
     /// 引擎只认这个版本的回复。
     public static let replySchema = 1
@@ -75,25 +76,25 @@ public enum ApplePodcastTranscripts {
         return Transcript(episode: r.episode, lrc: lrc, yrc: r.yrc ?? "")
     }
 
-    /// 这一集要不要(再)发请求(纯函数):换了一集就发;同一集没找到的隔 `rerequestInterval` 再发。
-    public static func shouldRequest(episode: String, found: Bool, lastRequested: String, lastAt: Date, now: Date) -> Bool {
+    /// 这一集要不要(再)发请求(纯函数):换了一集就发,暂停着也发一次;同一集没找到的,在放时隔 `rerequestInterval` 再发。
+    public static func shouldRequest(episode: String, found: Bool, playing: Bool, lastRequested: String, lastAt: Date, now: Date) -> Bool {
         if episode != lastRequested { return true }
-        return !found && now.timeIntervalSince(lastAt) >= rerequestInterval
+        return !found && playing && now.timeIntervalSince(lastAt) >= rerequestInterval
     }
 
     /// 「播客」这一集的文字稿;还没有就按需发请求、返回 nil。在轮询的后台线程上调,每拍一次。
-    public static func transcript(episode: Int64?, title: String?, artist: String?, now: Date = Date()) -> Transcript? {
+    public static func transcript(episode: Int64?, title: String?, artist: String?, playing: Bool, now: Date = Date()) -> Transcript? {
         guard let episode, episode > 0 else { return nil }
-        return transcript(episodeID: String(episode), title: title, artist: artist, now: now)
+        return transcript(episodeID: String(episode), title: title, artist: artist, playing: playing, now: now)
     }
 
     /// 同上,单集 id 直接给字符串(Spotify 的单集)。
-    public static func transcript(episodeID id: String, title: String?, artist: String?, now: Date = Date()) -> Transcript? {
+    public static func transcript(episodeID id: String, title: String?, artist: String?, playing: Bool, now: Date = Date()) -> Transcript? {
         state.withLock { s in
             let dir = s.directory ?? LyrimusePaths.configDir
             refreshReply(&s, dir: dir)
             let found = s.reply?.episode == id ? s.reply : nil
-            if shouldRequest(episode: id, found: found != nil, lastRequested: s.requested, lastAt: s.requestedAt, now: now) {
+            if shouldRequest(episode: id, found: found != nil, playing: playing, lastRequested: s.requested, lastAt: s.requestedAt, now: now) {
                 s.requested = id
                 s.requestedAt = now
                 writeRequest(episode: id, dir: dir)
@@ -120,6 +121,9 @@ public enum ApplePodcastTranscripts {
             return true
         }
     }
+
+    /// 用户去 Spotify 里点「转录」了:下一拍就重新请求,暂停着也一样。
+    public static func requestAgain() { state.withLock { $0.requested = "" } }
 
     /// 这一集的文字稿不再显示(时间轴对不上了);本来就没在显示的不动。
     public static func withdraw(title: String?, artist: String?) {

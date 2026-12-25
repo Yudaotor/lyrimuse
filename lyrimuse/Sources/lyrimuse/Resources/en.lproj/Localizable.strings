@@ -2884,6 +2884,7 @@
 "点按下载" = "Click to download";
 "点按以跳过" = "Click to skip";
 "点按删除" = "Click to delete";
+"点按单集页的「转录」即可显示" = "Click “Transcript” on the episode page to show it here";
 "点按即可下载，点按已下载的语言可删除" = "Click a language to download it, or a downloaded one to delete it";
 "点按取消下载" = "Click to cancel the download";
 "点按后切换到播放进度、歌词校准、喜欢、随机/循环和音量；当前播放器不支持的项不显示" = "Tap it to switch to playback position, lyrics calibration, Favorite, Shuffle/Repeat and Volume. Items the current player doesn’t support are hidden";
