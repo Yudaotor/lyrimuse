@@ -801,6 +801,10 @@ public enum MediaControlClient {
         } else {
             ApplePodcastTranscripts.withdraw(title: episode.title, artist: episode.show)
         }
+        // 不显示的那一档只看引擎已经给了没有,不为一句提示去找。
+        if !episode.transcriptFound, transcript != nil || (plan == .hidden && ApplePodcastTranscripts.holds(episodeID: episode.id)) {
+            SpotifyEpisodes.noteTranscriptFound(episode)
+        }
         TranscriptAlignment.note(target, bundleID: episode.bundleID)
         // 网页版的文字稿、单集原来的长度都在页面里:还缺的话边放边去读。时长已知、对不上的(插了广告)只在要跟随声音时读。
         if transcript == nil, snapshot.playing == true, episode.wantsWebTranscript(aligning: target != nil) {

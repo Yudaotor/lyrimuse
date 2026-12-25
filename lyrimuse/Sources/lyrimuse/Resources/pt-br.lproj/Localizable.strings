@@ -1249,6 +1249,7 @@
 "大小写/空格" = "Maiúsculas/espaços";
 "大模型" = "Modelo de IA";
 "好" = "OK";
+"如有文字稿，打开「跟随声音」可显示" = "Se houver transcrição, ative “Acompanhar o áudio” para exibi-la";
 "如果单集页有「转录」，点一下即可显示" = "Se a página do episódio tiver “Transcrição”, clique para exibi-la aqui";
 "如需使用新版本，请删除此来源后重新添加" = "Para usar a nova versão, apague esta fonte e adicione-a novamente";
 "始终停留在所放置的屏幕" = "Fica na tela onde você a colocou";
@@ -1794,6 +1795,7 @@
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Acesse sct.ftqq.com e entre escaneando o código QR com o WeChat — sua SendKey aparece na página inicial. A URL completa é https://sctapi.ftqq.com/SuaSendKey.send; cole esse texto inteiro acima";
 "打开/收起菜单栏面板" = "Abrir/fechar painel da barra de menus";
 "打开「%@」设置" = "Abrir ajustes de %@";
+"打开「跟随声音」可显示文字稿" = "Ative “Acompanhar o áudio” para exibir a transcrição";
 "打开备份文件夹" = "Abrir pasta de backup";
 "打开导出页…" = "Abrir página de exportação…";
 "打开并登录后将自动连接" = "Conecta automaticamente quando ele estiver aberto e você tiver iniciado sessão";
@@ -2111,6 +2113,7 @@
 "无法撤销：已超过撤销时限" = "Não foi possível desfazer: o prazo para desfazer terminou";
 "无法撤销：这首歌曲的歌词已有其他改动" = "Não foi possível desfazer: a letra desta música foi alterada depois";
 "无法撤销：部分歌曲已有其他改动" = "Não foi possível desfazer: algumas destas músicas foram alteradas depois";
+"无法显示文字稿" = "Não é possível exibir a transcrição";
 "无法更新此来源" = "Não foi possível atualizar esta fonte";
 "无法检查更新" = "Não foi possível buscar atualizações";
 "无法注册此来源" = "Não foi possível registrar esta fonte";
@@ -2454,6 +2457,7 @@
 "本轮未找到逐字歌词，保留现有的「%@」（逐字），以免丢失逐字时间轴" = "Nenhuma letra palavra por palavra nesta rodada, então a letra atual de “%@” (palavra por palavra) foi mantida para preservar o tempo por palavra";
 "本轮给出候选的歌词源数量，点按查看详情" = "Quantas fontes de letras retornaram um resultado nesta rodada — clique para ver detalhes";
 "本轮输入与过程" = "Dados e processo desta rodada";
+"本集插入了广告" = "Episódio com anúncios inseridos";
 "机器人" = "Bot";
 "机器人 Token" = "Token do bot";
 "机器人 Token 有误，或机器人已被移出会话" = "Token do bot incorreto ou o bot foi removido do chat";

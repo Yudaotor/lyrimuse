@@ -1069,9 +1069,15 @@ enum DebugDeepLinks {
             if let on { AppSettings.shared.podcastTranscriptFollowsAudio = on }
             if download { PodcastTranscriptAligner.shared.downloadPack() }
             logger.notice("debug transcript-follow on=\(String(describing: on), privacy: .public) download=\(download, privacy: .public)")
+        case .transcriptFollowReveal:
+            TranscriptFollowCard.reveal()
+            logger.notice("debug transcript-follow reveal")
         case let .screenHidden(seconds):
             ScreenVisibility.shared.setDebugHidden(seconds: seconds)
             logger.notice("debug screen-hidden seconds=\(seconds ?? 0, privacy: .public)")
+        case let .screenVisible(seconds):
+            ScreenVisibility.shared.setDebugHidden(seconds: seconds, hidden: false)
+            logger.notice("debug screen-visible seconds=\(seconds, privacy: .public)")
         case let .notchLockScreen(state, session):
             NotchLockScreenPresenter.setDebug(state: state, session: session)
         case let .engineAlive(override):

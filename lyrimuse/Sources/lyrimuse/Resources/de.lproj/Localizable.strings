@@ -1249,6 +1249,7 @@
 "大小写/空格" = "Großschreibung/Abstand";
 "大模型" = "KI-Modell";
 "好" = "OK";
+"如有文字稿，打开「跟随声音」可显示" = "Falls es ein Transkript gibt, aktiviere „Dem Ton folgen“, um es anzuzeigen";
 "如果单集页有「转录」，点一下即可显示" = "Falls die Episodenseite „Transkript“ anbietet, klicke darauf, um es hier anzuzeigen";
 "如需使用新版本，请删除此来源后重新添加" = "Um die neue Version zu verwenden, lösche diese Quelle und füge sie erneut hinzu";
 "始终停留在所放置的屏幕" = "Bleibt auf dem Display, auf dem du es platziert hast";
@@ -1794,6 +1795,7 @@
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Öffne sct.ftqq.com und melde dich an, indem du den QR-Code mit WeChat scannst – dein SendKey erscheint auf der Startseite. Die vollständige URL lautet https://sctapi.ftqq.com/DeinSendKey.send; füge diese ganze Adresse oben ein";
 "打开/收起菜单栏面板" = "Menüleisten-Panel öffnen/schließen";
 "打开「%@」设置" = "Einstellungen für „%@“ öffnen";
+"打开「跟随声音」可显示文字稿" = "Aktiviere „Dem Ton folgen“, um das Transkript anzuzeigen";
 "打开备份文件夹" = "Backup-Ordner öffnen";
 "打开导出页…" = "Exportseite öffnen…";
 "打开并登录后将自动连接" = "Verbindet sich automatisch, sobald es geöffnet ist und du angemeldet bist";
@@ -2111,6 +2113,7 @@
 "无法撤销：已超过撤销时限" = "Widerrufen nicht möglich: Die Frist zum Widerrufen ist abgelaufen";
 "无法撤销：这首歌曲的歌词已有其他改动" = "Widerrufen nicht möglich: Der Liedtext dieses Titels wurde inzwischen geändert";
 "无法撤销：部分歌曲已有其他改动" = "Widerrufen nicht möglich: Einige dieser Titel wurden inzwischen geändert";
+"无法显示文字稿" = "Transkript kann nicht angezeigt werden";
 "无法更新此来源" = "Diese Quelle kann nicht aktualisiert werden";
 "无法检查更新" = "Suche nach Updates nicht möglich";
 "无法注册此来源" = "Diese Quelle konnte nicht registriert werden";
@@ -2454,6 +2457,7 @@
 "本轮未找到逐字歌词，保留现有的「%@」（逐字），以免丢失逐字时间轴" = "Diesmal kein Text mit Wort-Timing gefunden. „%@“ (Wort für Wort) bleibt, damit das Wort-Timing erhalten bleibt";
 "本轮给出候选的歌词源数量，点按查看详情" = "Anzahl der Liedtextquellen mit Treffer in dieser Runde – klicke für Details";
 "本轮输入与过程" = "Eingaben und Ablauf dieser Runde";
+"本集插入了广告" = "Episode mit eingefügter Werbung";
 "机器人" = "Bot";
 "机器人 Token" = "Bot-Token";
 "机器人 Token 有误，或机器人已被移出会话" = "Bot-Token falsch oder der Bot wurde aus dem Chat entfernt";

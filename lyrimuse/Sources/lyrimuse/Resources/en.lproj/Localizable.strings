@@ -1249,6 +1249,7 @@
 "大小写/空格" = "Case/spacing";
 "大模型" = "AI Model";
 "好" = "OK";
+"如有文字稿，打开「跟随声音」可显示" = "If there’s a transcript, turn on “Follow the Audio” to show it";
 "如果单集页有「转录」，点一下即可显示" = "If the episode page has “Transcript”, click it to show it here";
 "如需使用新版本，请删除此来源后重新添加" = "To use the new version, delete this source and add it again";
 "始终停留在所放置的屏幕" = "Stays on the display you placed it on";
@@ -1794,6 +1795,7 @@
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Go to sct.ftqq.com and log in by scanning the QR code with WeChat — your SendKey will appear on the home page. The full URL is https://sctapi.ftqq.com/YourSendKey.send; paste that whole string above";
 "打开/收起菜单栏面板" = "Open/Close Menu Bar Panel";
 "打开「%@」设置" = "Open %@ settings";
+"打开「跟随声音」可显示文字稿" = "Turn on “Follow the Audio” to show the transcript";
 "打开备份文件夹" = "Open Backup Folder";
 "打开导出页…" = "Open Export Page…";
 "打开并登录后将自动连接" = "Connects automatically once it’s open and you’re signed in";
@@ -2111,6 +2113,7 @@
 "无法撤销：已超过撤销时限" = "Couldn’t undo: the time to undo has passed";
 "无法撤销：这首歌曲的歌词已有其他改动" = "Couldn’t undo: this song’s lyrics were changed by another action";
 "无法撤销：部分歌曲已有其他改动" = "Couldn’t undo: some of these songs were changed by another action";
+"无法显示文字稿" = "Can’t show the transcript";
 "无法更新此来源" = "Couldn’t update this source";
 "无法检查更新" = "Couldn’t check for updates";
 "无法注册此来源" = "Couldn’t register this source";
@@ -2454,6 +2457,7 @@
 "本轮未找到逐字歌词，保留现有的「%@」（逐字），以免丢失逐字时间轴" = "No word-timed lyrics this round, so the current “%@” (word-timed) is kept to preserve the word timing";
 "本轮给出候选的歌词源数量，点按查看详情" = "How many lyrics sources returned a candidate this round — click for details";
 "本轮输入与过程" = "This round’s inputs and process";
+"本集插入了广告" = "Ads Inserted in This Episode";
 "机器人" = "Bot";
 "机器人 Token" = "Bot Token";
 "机器人 Token 有误，或机器人已被移出会话" = "Incorrect bot token, or the bot was removed from the chat";

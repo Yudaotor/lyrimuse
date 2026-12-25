@@ -139,6 +139,9 @@ public final class LocalPlaybackSource: ObservableObject {
     @Published public private(set) var isAligningTranscript = false
     public func setTranscriptAligning(_ on: Bool) { if on != isAligningTranscript { isAligningTranscript = on } }
 
+    /// 屏上这个播客单集插了广告,文字稿的时间对不上;没插、不是单集为 nil。歌词窗口据此说原因(`SpotifyEpisodes.MissingTranscriptAdvice`)。
+    @Published public private(set) var episodeInsertedAds: SpotifyEpisodes.InsertedAds?
+
     /// 没有时间戳的纯文本歌词兜底——加,只在"这首歌真的没有能同步显示的版本,
     /// 但用户在「搜索候选歌词」弹窗里采纳过一条明确标了 PlainTextOnly 的候选"时非空(见
     /// EnrichCacheReader.EnrichCacheLyrics.plainLyrics / 引擎侧
@@ -4882,6 +4885,7 @@ public final class LocalPlaybackSource: ObservableObject {
             if isCurrentTrackInstrumental { isCurrentTrackInstrumental = false }
             if currentTrackHasNoLyrics { currentTrackHasNoLyrics = false }
             if currentTrackUsesTranscript { currentTrackUsesTranscript = false }
+            if episodeInsertedAds != nil { episodeInsertedAds = nil }
             if isCurrentTrackAdBreak { isCurrentTrackAdBreak = false }
             if adCountdown != .track { adCountdown = .track }
             // 等值闸快照必须一起失效:上面把 allLines 等发布状态清空了,而引擎/缓存文件
@@ -5015,6 +5019,8 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 文字稿的时间挪过了、或者收起了:当场重载,不等下一拍轮询。
     public func transcriptTimingChanged() { refreshPlayerSubtitles() }
     private func refreshPlayerSubtitles() {
+        let ads = SpotifyEpisodes.episode(lastSnapshot)?.insertedAds(follows: TranscriptAlignment.isEnabled)
+        if ads != episodeInsertedAds { episodeInsertedAds = ads }
         let bundleID = lastSnapshot?.bundleIdentifier
         let revision: Int
         if PlayerSubtitles.carriesSubtitles(bundleID: bundleID) {

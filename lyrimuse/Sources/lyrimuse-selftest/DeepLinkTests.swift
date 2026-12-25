@@ -1240,13 +1240,17 @@ func runDeepLinkTests() {
                     [.debug(.screenLock(locked: true)), .debug(.screenLock(locked: false))], "debug: 验证窗口当作锁屏 / 解锁")
         expectEqual([link("lyrimuse://debug/screen-lock?state=auto"), link("lyrimuse://debug/screen-lock")], [nil, nil],
                     "debug: 锁屏模拟认不出的、没带都不认")
-        expectEqual(["on=1", "on=0", "download=1", "", "on=x"].map { link("lyrimuse://debug/transcript-follow?" + $0) },
+        expectEqual(["on=1", "on=0", "download=1", "reveal=1", "", "on=x", "reveal=0"].map { link("lyrimuse://debug/transcript-follow?" + $0) },
                     [.debug(.transcriptFollow(on: true, download: false)), .debug(.transcriptFollow(on: false, download: false)),
-                     .debug(.transcriptFollow(on: nil, download: true)), nil, nil], "debug: 文字稿跟随声音")
+                     .debug(.transcriptFollow(on: nil, download: true)), .debug(.transcriptFollowReveal), nil, nil, nil], "debug: 文字稿跟随声音")
         expectEqual([link("lyrimuse://debug/screen-hidden?state=hidden&seconds=20"), link("lyrimuse://debug/screen-hidden?state=Hidden"),
                      link("lyrimuse://debug/screen-hidden?state=auto")],
                     [.debug(.screenHidden(seconds: 20)), .debug(.screenHidden(seconds: 60)), .debug(.screenHidden(seconds: nil))],
                     "debug: 整个 App 当作屏幕看不见,不带秒数是 60 秒;交还")
+        expectEqual([link("lyrimuse://debug/screen-hidden?state=visible&seconds=20"), link("lyrimuse://debug/screen-hidden?state=Visible"),
+                     link("lyrimuse://debug/screen-hidden?state=visible&seconds=601"), link("lyrimuse://debug/screen-hidden?state=visible&seconds=x")],
+                    [.debug(.screenVisible(seconds: 20)), .debug(.screenVisible(seconds: 60)), nil, nil],
+                    "debug: 锁着屏当作看得见,秒数规则跟当作看不见一样,一定会到点")
         expectEqual(["state=hidden&seconds=0", "state=hidden&seconds=601", "state=hidden&seconds=x", "state=auto&seconds=5", "state=locked", "seconds=5"]
                         .map { link("lyrimuse://debug/screen-hidden?" + $0) }.allSatisfy { $0 == nil }, true,
                     "debug: 当作看不见:秒数越界 / 不是整数、交还还带秒数、状态认不出或没带都不认")
@@ -2577,6 +2581,7 @@ func runDeepLinkTests() {
             .debug(.screenLock(locked: true)), .debug(.screenLock(locked: false)),
             .debug(.transcriptFollow(on: true, download: false)), .debug(.transcriptFollow(on: nil, download: true)),
             .debug(.screenHidden(seconds: 60)), .debug(.screenHidden(seconds: 1)), .debug(.screenHidden(seconds: nil)),
+            .debug(.screenVisible(seconds: 300)), .debug(.transcriptFollowReveal),
             .debug(.notchLockScreen(state: .locked, session: .locked)), .debug(.notchLockScreen(state: nil, session: .unlocked)),
             .debug(.notchLockScreen(state: .system, session: .system)), .debug(.notchLockScreen(state: .unlocked, session: nil)),
             .debug(.engineAlive(override: true)), .debug(.engineAlive(override: false)), .debug(.engineAlive(override: nil)),

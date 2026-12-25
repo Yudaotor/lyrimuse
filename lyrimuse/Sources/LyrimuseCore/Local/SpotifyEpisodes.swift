@@ -23,6 +23,49 @@ public enum SpotifyEpisodes {
         case hidden
     }
 
+    /// 屏上这一集插了广告,文字稿的时间对不上。
+    public struct InsertedAds: Equatable, Sendable {
+        /// 拿到过这一集的文字稿;为假时不知道有没有。
+        public var transcriptFound: Bool
+        /// 「跟随声音」开着。
+        public var follows: Bool
+        public init(transcriptFound: Bool, follows: Bool) {
+            self.transcriptFound = transcriptFound
+            self.follows = follows
+        }
+    }
+
+    /// 歌词窗口里没有文字稿可显示时,「暂无文字稿」要不要换个说法、下面给什么入口。见 02 章决策 426。
+    public enum MissingTranscriptAdvice: Equatable, Sendable {
+        /// 只有标题。
+        case none
+        /// 桌面版:单集页上可能要点「转录」才下载,给那一页的地址。
+        case openInSpotify(URL)
+        /// 插了广告、没开「跟随声音」:说原因,指到那个开关。
+        case followAudio(transcriptFound: Bool)
+        /// 插了广告,这台机器没有「跟随声音」:说原因,没有入口。
+        case cannotFollow
+        /// 插了广告、已经开着「跟随声音」:只说原因。
+        case adsInserted
+
+        /// 标题说插了广告,不说「暂无文字稿」。
+        public var saysAdsInserted: Bool {
+            switch self {
+            case .none, .openInSpotify: return false
+            case .followAudio, .cannotFollow, .adsInserted: return true
+            }
+        }
+
+        /// `ads` 为 nil 是没插广告或者不知道;`canFollow` 是这台机器有「跟随声音」;`page` 是桌面版单集页的地址。
+        public static func resolve(aligning: Bool, ads: InsertedAds?, canFollow: Bool, page: URL?) -> Self {
+            if aligning { return .none }
+            guard let ads else { return page.map(Self.openInSpotify) ?? .none }
+            if !ads.follows { return canFollow ? .followAudio(transcriptFound: ads.transcriptFound) : .cannotFollow }
+            // 开着「跟随声音」还没有文字稿的,点了「转录」就能接着对时。
+            return ads.transcriptFound ? .adsInserted : page.map(Self.openInSpotify) ?? .none
+        }
+    }
+
     public struct Episode: Equatable, Sendable {
         public let id: String
         public let title: String
@@ -37,6 +80,8 @@ public enum SpotifyEpisodes {
         var cachedDuration: Double?
         /// 桌面版:文字稿最后一个词或最后一段音乐到哪(秒)。
         var transcriptEnd: Double?
+        /// 引擎给过这一集的文字稿。
+        var transcriptFound = false
         /// 网页版:页面里读到的单集原长。
         var webOriginalDuration: Double?
         /// 系统会话最近报的时长(秒),连插播广告一起算。
@@ -79,6 +124,11 @@ public enum SpotifyEpisodes {
         public var insertedSecs: Double? {
             guard let originalDuration, let sessionDuration, sessionDuration - originalDuration > SpotifyEpisodes.insertedAudioSlackSecs else { return nil }
             return sessionDuration - originalDuration
+        }
+
+        /// 插了广告时的情况;没插、不知道原长时为 nil。
+        public func insertedAds(follows: Bool) -> InsertedAds? {
+            insertedSecs == nil ? nil : InsertedAds(transcriptFound: transcriptFound, follows: follows)
         }
 
         /// 桌面版会话报的时长稳下来没有。刚开播时会话先报单集原来的长度、不到一秒后才改成连广告一起算的,那一下别当成没插广告。
@@ -153,6 +203,7 @@ public enum SpotifyEpisodes {
                                   noticeDuration: [old?.noticeDuration, usable(notice)].compactMap { $0 }.min(),
                                   scriptDuration: usable(script) ?? old?.scriptDuration,
                                   cachedDuration: old?.cachedDuration, transcriptEnd: old?.transcriptEnd,
+                                  transcriptFound: old?.transcriptFound ?? false,
                                   sessionDuration: old?.sessionDuration,
                                   firstSeen: s.currentID == id ? old?.firstSeen ?? now : now,
                                   sessionSince: s.currentID == id ? old?.sessionSince : nil, rate: old?.rate)
@@ -169,6 +220,7 @@ public enum SpotifyEpisodes {
         state.withLock { s in
             let old = s.recent.first { $0.id == id && $0.webBundleID == bundleID }
             let episode = Episode(id: id, title: title, show: show.isEmpty ? publisher : show,
+                                  transcriptFound: old?.transcriptFound ?? false,
                                   webOriginalDuration: originalDuration ?? old?.webOriginalDuration,
                                   sessionDuration: sessionDuration ?? old?.sessionDuration,
                                   webBundleID: bundleID, webPublisher: publisher)
@@ -192,7 +244,16 @@ public enum SpotifyEpisodes {
                   let i = s.recent.firstIndex(where: { $0.id == id && $0.webBundleID == nil }) else { return nil }
             s.recent[i].cachedDuration = transcript.originalDuration ?? s.recent[i].cachedDuration
             s.recent[i].transcriptEnd = transcript.end ?? s.recent[i].transcriptEnd
+            s.recent[i].transcriptFound = true
             return s.recent[i]
+        }
+    }
+
+    /// 只记引擎给过这一集的文字稿了,桌面版、网页版都算。
+    static func noteTranscriptFound(_ episode: Episode) {
+        state.withLock { s in
+            guard let i = s.recent.firstIndex(where: { $0.id == episode.id && $0.webBundleID == episode.webBundleID }) else { return }
+            s.recent[i].transcriptFound = true
         }
     }
 

@@ -7,6 +7,12 @@ struct TranscriptFollowCard: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var aligner = PodcastTranscriptAligner.shared
 
+    /// 打开设置,翻到「跟随声音」那一行、滚过去点亮。
+    static func reveal() {
+        SettingsSearchRouter.shared.revealEntry(titleKey: SettingsSearchCatalog.transcriptFollowTitleKey)
+        AppActions.shared.openSettings?()
+    }
+
     var body: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("播客文字稿"), subtitle: L10n.t("仅在本机识别，不保存声音"))

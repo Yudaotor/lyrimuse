@@ -170,9 +170,14 @@ private func runPollerWiring() {
                     && sourceHas(observing, "{ $0.sessionIsInactive = false; $0.rereadDisplayAfterWake() }"), true,
                 "启动时的屏幕状态: 熄着屏启动后没收到亮屏通知,解锁、切回这个用户时重读一次")
     let visibility = sourceText("lyrimuse/UI/ScreenVisibility.swift")
-    expectEqual(sourceHas(sourceBody("private func apply()", in: visibility), "real.hidden || debugHiddenUntil != nil")
+    expectEqual(sourceHas(sourceBody("private func apply()", in: visibility), "debugOverride?.hidden ?? real.hidden")
                     && sourceHas(sourceBody("func setHidden(", in: visibility), "real = (hidden, lockScreenShowsNotch)"), true,
-                "屏幕看不看得见: 调试的「当作看不见」盖在真实状态上,真实状态照记")
+                "屏幕看不看得见: 调试的「当作看不见 / 看得见」盖在真实状态上,真实状态照记")
+    let debugHidden = sourceBody("func setDebugHidden(", in: visibility)
+    expectEqual(sourceHas(debugHidden, "Timer(timeInterval: TimeInterval(seconds), repeats: false)")
+                    && sourceHas(debugHidden, "if wasVisible { LocalPlaybackSource.shared.setScreenLocked(real.hidden && !real.lockScreenShowsNotch) }")
+                    && sourceHas(sourceBody("private func apply()", in: visibility), "if debugOverride?.hidden == false { LocalPlaybackSource.shared.setScreenLocked(false) }"), true,
+                "屏幕看不看得见: 「当作看得见」连歌词那一拍一起走,到点按真实状态交还")
 }
 
 @MainActor

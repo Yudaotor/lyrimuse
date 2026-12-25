@@ -97,6 +97,7 @@ final class WindowPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var currentTrackHasNoLyrics = false
     @Published private(set) var currentTrackUsesTranscript = false
     @Published private(set) var isAligningTranscript = false
+    @Published private(set) var episodeInsertedAds: SpotifyEpisodes.InsertedAds?
     // 没有时间戳的纯文本歌词兜底,见 LocalPlaybackSource 同名属性的注释。
     @Published private(set) var currentTrackPlainLyrics = ""
     // 列表末尾「创作者：…」的名单,见 LocalPlaybackSource.currentTrackSongwriters。
@@ -241,6 +242,7 @@ final class WindowPlayback: ObservableObject, PlayerCommandDimming {
             p.$currentTrackHasNoLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackHasNoLyrics = $0 },
             p.$currentTrackUsesTranscript.removeDuplicates().sink { [weak self] in self?.currentTrackUsesTranscript = $0 },
             p.$isAligningTranscript.removeDuplicates().sink { [weak self] in self?.isAligningTranscript = $0 },
+            p.$episodeInsertedAds.removeDuplicates().sink { [weak self] in self?.episodeInsertedAds = $0 },
             p.$currentTrackPlainLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackPlainLyrics = $0 },
             p.$currentTrackSongwriters.removeDuplicates().sink { [weak self] in self?.songwriters = $0 },
             p.$currentLyricsCredit.removeDuplicates().sink { [weak self] in self?.lyricsCredit = $0 },
@@ -5317,7 +5319,9 @@ struct LyricsWindowView: View {
         case .radioTalk: text = L10n.t("口白")
         case .instrumental: text = L10n.t("纯音乐")
         case .noLyrics: text = L10n.t("暂无歌词")
-        case .noTranscript: text = NoLyricsStatusText.transcript(aligning: playback.isAligningTranscript)
+        case .noTranscript:
+            text = missingTranscriptAdvice.saysAdsInserted ? L10n.t("本集插入了广告")
+                : NoLyricsStatusText.transcript(aligning: playback.isAligningTranscript)
         case .engineNotRunning: text = L10n.t("歌词引擎未运行")
         case .networkDown: text = L10n.t("网络连接失败")
         case .searching: text = L10n.t("搜索歌词中…")
@@ -5365,13 +5369,34 @@ struct LyricsWindowView: View {
         .scrollIndicators(.hidden)
     }
 
-    /// 「暂无文字稿」时,Spotify 桌面版单集页的地址:有一类文字稿要在那一页点「转录」才下载。网页版的由
-    /// `SpotifyWebTranscriptLoader` 替用户点,不给;正在按声音对时的已经有文字稿,也不给。
-    private var transcriptEpisodeLink: URL? {
-        guard playback.currentTrackHasNoLyrics, playback.currentTrackUsesTranscript, !playback.isAligningTranscript,
-              let episode = SpotifyEpisodes.episode(bundleID: PlaybackCoordinator.shared.resolvedPlayerBundleID,
-                                                    title: playback.title, artist: playback.artist) else { return nil }
-        return episode.desktopLink
+    /// 没有文字稿可显示时怎么说、给什么入口。单集页的地址只有桌面版给:有一类文字稿要在那一页点「转录」才下载,网页版的由
+    /// `SpotifyWebTranscriptLoader` 替用户点。
+    private var missingTranscriptAdvice: SpotifyEpisodes.MissingTranscriptAdvice {
+        guard playback.currentTrackHasNoLyrics, playback.currentTrackUsesTranscript else { return .none }
+        let page = SpotifyEpisodes.episode(bundleID: PlaybackCoordinator.shared.resolvedPlayerBundleID,
+                                           title: playback.title, artist: playback.artist)?.desktopLink
+        return .resolve(aligning: playback.isAligningTranscript, ads: playback.episodeInsertedAds,
+                        canFollow: PodcastTranscriptAligner.isSupported, page: page)
+    }
+
+    /// 标题下面那句;没有为 nil。
+    private func detail(_ advice: SpotifyEpisodes.MissingTranscriptAdvice) -> String? {
+        switch advice {
+        case .none, .adsInserted: return nil
+        case .openInSpotify: return L10n.t("如果单集页有「转录」，点一下即可显示")
+        case .followAudio(transcriptFound: true): return L10n.t("打开「跟随声音」可显示文字稿")
+        case .followAudio(transcriptFound: false): return L10n.t("如有文字稿，打开「跟随声音」可显示")
+        case .cannotFollow: return L10n.t("无法显示文字稿")
+        }
+    }
+
+    /// 那句下面的按钮;没有为 nil。
+    private func button(_ advice: SpotifyEpisodes.MissingTranscriptAdvice) -> (title: String, icon: String, action: () -> Void)? {
+        switch advice {
+        case .none, .cannotFollow, .adsInserted: return nil
+        case .openInSpotify(let page): return (openInSpotifyTitle, "arrow.up.forward.app", { openTranscriptEpisode(page) })
+        case .followAudio: return (L10n.t("打开设置"), "gearshape", { TranscriptFollowCard.reveal() })
+        }
     }
 
     private func openTranscriptEpisode(_ link: URL) {
@@ -5384,7 +5409,7 @@ struct LyricsWindowView: View {
     @ViewBuilder
     private var emptyState: some View {
         let spec = emptyStateSpec
-        let episodeLink = transcriptEpisodeLink
+        let advice = missingTranscriptAdvice
         if hasArtworkBackground {
             // 封面背景上 ContentUnavailableView 的系统默认文字颜色没法覆盖(深色模糊图
             // 上的浅色外观深色文字基本看不清),换成自绘的白色版本,条件跟系统版共用
@@ -5392,6 +5417,8 @@ struct LyricsWindowView: View {
             VStack(spacing: 12) {
                 Image(systemName: spec.icon).font(.system(size: 40))
                 Text(spec.text).font(.system(size: 16, weight: .semibold))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
                 // 「搜索歌词…」:此前这个入口只藏在「⋯」菜单里,看到「暂无歌词」的人
                 // 得先知道那里有。样式跟本窗口别的浮层控件一样是白色玻璃胶囊(clearGlassCapsule),
                 // 动作跟「⋯」菜单那一项同一条 openLyricsSearch()。
@@ -5426,17 +5453,17 @@ struct LyricsWindowView: View {
                     .clearGlassCapsule(rim: Color.white.opacity(0.28))
                     .padding(.top, 6)
                 }
-                if let episodeLink {
-                    Text(L10n.t("如果单集页有「转录」，点一下即可显示"))
+                if let detail = detail(advice) {
+                    Text(detail)
                         .font(.system(size: 13))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: 340)
+                        .frame(maxWidth: 420)
                         .padding(.horizontal, 24)
-                    Button {
-                        openTranscriptEpisode(episodeLink)
-                    } label: {
-                        Label(openInSpotifyTitle, systemImage: "arrow.up.forward.app")
+                }
+                if let button = button(advice) {
+                    Button(action: button.action) {
+                        Label(button.title, systemImage: button.icon)
                             .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(.white.opacity(0.92))
                             .padding(.horizontal, 14)
@@ -5455,10 +5482,10 @@ struct LyricsWindowView: View {
             ContentUnavailableView {
                 Label(spec.text, systemImage: spec.icon)
             } description: {
-                if episodeLink != nil { Text(L10n.t("如果单集页有「转录」，点一下即可显示")) }
+                if let detail = detail(advice) { Text(detail) }
             } actions: {
-                if let episodeLink {
-                    Button(openInSpotifyTitle) { openTranscriptEpisode(episodeLink) }
+                if let button = button(advice) {
+                    Button(button.title, action: button.action)
                         .settingsGlassButtons()
                 }
                 if spec.offersSearch {

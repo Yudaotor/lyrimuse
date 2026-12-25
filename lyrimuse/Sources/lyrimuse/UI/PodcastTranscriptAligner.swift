@@ -78,6 +78,8 @@ final class PodcastTranscriptAligner: ObservableObject {
         }
         AppSettings.shared.$podcastTranscriptFollowsAudio.removeDuplicates().sink { [weak self] on in
             TranscriptAlignment.setEnabled(on)
+            // 歌词窗口的提示跟着开关当场换。
+            self?.source.transcriptTimingChanged()
             // 从关拨到开的那一下就去要授权,别等到下一集插了广告才突然弹框。
             if on, self?.started == true { self?.ear.primeAuthorization() }
             DispatchQueue.main.async { self?.evaluate() }

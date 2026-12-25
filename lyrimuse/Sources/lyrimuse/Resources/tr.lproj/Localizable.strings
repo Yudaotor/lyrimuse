@@ -1173,6 +1173,7 @@
 "大小写/空格" = "Büyük-küçük harf/boşluk";
 "大模型" = "Yapay Zekâ Modeli";
 "好" = "Tamam";
+"如有文字稿，打开「跟随声音」可显示" = "Döküm varsa göstermek için “Sesi Takip Et”i açın";
 "如果单集页有「转录」，点一下即可显示" = "Bölüm sayfasında “Transkript” varsa burada göstermek için tıklayın";
 "如需使用新版本，请删除此来源后重新添加" = "Yeni sürümü kullanmak için bu kaynağı silip yeniden ekleyin";
 "始终停留在所放置的屏幕" = "Her zaman yerleştirildiği ekranda kalır";
@@ -1690,6 +1691,7 @@
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "sct.ftqq.com adresine gidin ve WeChat ile QR kodu tarayarak giriş yapın; SendKey ana sayfada görünür. Tam URL https://sctapi.ftqq.com/SendKey’iniz.send biçimindedir; bu tam adresi yukarıya yapıştırın";
 "打开/收起菜单栏面板" = "Menü Çubuğu Panelini Aç/Kapat";
 "打开「%@」设置" = "“%@” ayarlarını aç";
+"打开「跟随声音」可显示文字稿" = "Dökümü göstermek için “Sesi Takip Et”i açın";
 "打开备份文件夹" = "Yedek Klasörünü Aç";
 "打开导出页…" = "Dışa Aktarma Sayfasını Aç…";
 "打开并登录后将自动连接" = "Açılıp oturum açtığınızda otomatik olarak bağlanır";
@@ -2002,6 +2004,7 @@
 "无法撤销：已超过撤销时限" = "Geri alınamadı: geri alma süresi doldu";
 "无法撤销：这首歌曲的歌词已有其他改动" = "Geri alınamadı: bu şarkının sözleri o zamandan beri değişti";
 "无法撤销：部分歌曲已有其他改动" = "Geri alınamadı: bu şarkılardan bazıları o zamandan beri değişti";
+"无法显示文字稿" = "Döküm gösterilemiyor";
 "无法更新此来源" = "Bu kaynak güncellenemedi";
 "无法检查更新" = "Güncellemeler denetlenemedi";
 "无法注册此来源" = "Bu kaynak kaydedilemedi";
@@ -2338,6 +2341,7 @@
 "本轮未找到逐字歌词，保留现有的「%@」（逐字），以免丢失逐字时间轴" = "Bu turda kelime kelime şarkı sözü bulunamadı; kelime zamanlaması kaybolmasın diye mevcut “%@” (kelime kelime) korunuyor";
 "本轮给出候选的歌词源数量，点按查看详情" = "Bu turda aday döndüren şarkı sözü kaynağı sayısı; ayrıntılar için tıklayın";
 "本轮输入与过程" = "Bu turun girdileri ve süreci";
+"本集插入了广告" = "Bölüme Reklam Eklenmiş";
 "机器人" = "Bot";
 "机器人 Token" = "Bot Jetonu";
 "机器人 Token 有误，或机器人已被移出会话" = "Bot jetonu hatalı veya bot sohbetten çıkarıldı";

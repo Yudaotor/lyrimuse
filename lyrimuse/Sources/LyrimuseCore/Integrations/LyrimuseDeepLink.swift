@@ -629,9 +629,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case screenLock(locked: Bool)
         /// 「文字稿跟随声音」开 / 关(`debug/transcript-follow?on=1|0`),`download=1` 等于按那一行的「下载」。状态看 `debug/state` 的 `transcriptAlign`。
         case transcriptFollow(on: Bool?, download: Bool)
+        /// 等于按歌词窗口里插了广告那条提示的「打开设置」(`debug/transcript-follow?reveal=1`):设置翻到「跟随声音」那一行。可带 `invisible=1`。
+        case transcriptFollowReveal
         /// 整个 App 当作屏幕看不见(`debug/screen-hidden?state=hidden&seconds=60`,秒数 1~600、不带是 60,到点自己交还;`state=auto`
         /// 当场交还):常驻轮询停表 / 放慢、动画停、触控栏不登记。歌词那一拍、锁屏上的灵动岛、播放轮询照真实状态走。nil = 交还。
         case screenHidden(seconds: Int?)
+        /// 反过来,锁着屏也当作看得见(`debug/screen-hidden?state=visible&seconds=60`,秒数和交还同上),歌词那一拍、听声音对时照常走:
+        /// 屏幕锁着时验只在看得见时才跑的东西。不解锁、不点亮屏幕,画面仍然没人看得到。
+        case screenVisible(seconds: Int)
         /// 灵动岛「锁屏时显示」那份当作锁屏 / 解锁了,不锁用户的屏幕(`debug/notch-lock-screen?state=locked|unlocked|auto`):
         /// 露的是一份压在墙纸后面的实例(不挪进锁屏那层),不看两个开关;解锁兜底轮询照常每 0.5 秒在后台真问一次会话。
         /// `session=locked|unlocked|real` 把交给解锁判定的那个结果换成这一档。两项至少带一项,没带的那项不动;
@@ -2300,15 +2305,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             default: return nil
             }
         case ("debug", "/transcript-follow"):
+            if value("reveal").flatMap(Self.parseBool) == true { self = .debug(.transcriptFollowReveal); return }
             let on = value("on").flatMap(Self.parseBool), download = value("download").flatMap(Self.parseBool) ?? false
             guard on != nil || download else { return nil }
             self = .debug(.transcriptFollow(on: on, download: download))
         case ("debug", "/screen-hidden"):
             switch value("state")?.lowercased() {
-            case "hidden":
-                guard let raw = value("seconds") else { self = .debug(.screenHidden(seconds: 60)); return }
-                guard let seconds = Int(raw), (1...600).contains(seconds) else { return nil }
-                self = .debug(.screenHidden(seconds: seconds))
+            case let state? where state == "hidden" || state == "visible":
+                let seconds = value("seconds").map { Int($0) ?? 0 } ?? 60
+                guard (1...600).contains(seconds) else { return nil }
+                self = .debug(state == "hidden" ? .screenHidden(seconds: seconds) : .screenVisible(seconds: seconds))
             case "auto" where value("seconds") == nil: self = .debug(.screenHidden(seconds: nil))
             default: return nil
             }
@@ -3682,10 +3688,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/transcript-follow"
                 components.queryItems = (on.map { [URLQueryItem(name: "on", value: $0 ? "1" : "0")] } ?? [])
                     + (download ? [URLQueryItem(name: "download", value: "1")] : [])
+            case .transcriptFollowReveal:
+                components.path = "/transcript-follow"
+                components.queryItems = [URLQueryItem(name: "reveal", value: "1")]
             case let .screenHidden(seconds):
                 components.path = "/screen-hidden"
                 components.queryItems = [URLQueryItem(name: "state", value: seconds == nil ? "auto" : "hidden")]
                 if let seconds { components.queryItems?.append(URLQueryItem(name: "seconds", value: String(seconds))) }
+            case let .screenVisible(seconds):
+                components.path = "/screen-hidden"
+                components.queryItems = [URLQueryItem(name: "state", value: "visible"), URLQueryItem(name: "seconds", value: String(seconds))]
             case let .notchLockScreen(state, session):
                 components.path = "/notch-lock-screen"
                 func item(_ name: String, _ value: LockOverride?, system: String) -> [URLQueryItem] {

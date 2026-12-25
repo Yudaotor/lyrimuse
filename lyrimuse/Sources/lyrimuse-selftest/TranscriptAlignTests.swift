@@ -188,6 +188,41 @@ func runTranscriptAlignTests() {
         expectEqual([wants(739.6, 30, aligning: true), wants(739.6, 882, web: nil, aligning: true)], [false, false], "对时 网页版: 试听片段、桌面版的不拿")
     }
 
+    // ---- 歌词窗口里没有文字稿时怎么说 ----
+    do {
+        let page = URL(string: "spotify:episode:abc")!
+        func advice(aligning: Bool = false, ads: SpotifyEpisodes.InsertedAds? = nil, canFollow: Bool = true, page: URL?) -> SpotifyEpisodes.MissingTranscriptAdvice {
+            .resolve(aligning: aligning, ads: ads, canFollow: canFollow, page: page)
+        }
+        func ads(found: Bool, follows: Bool = false) -> SpotifyEpisodes.InsertedAds { .init(transcriptFound: found, follows: follows) }
+        expectEqual([advice(page: page), advice(page: nil)], [.openInSpotify(page), .none], "没有文字稿 提示: 没插广告的桌面版说「转录」,网页版只有标题")
+        expectEqual([advice(ads: ads(found: true), page: page), advice(ads: ads(found: false), page: page), advice(ads: ads(found: false), page: nil)],
+                    [.followAudio(transcriptFound: true), .followAudio(transcriptFound: false), .followAudio(transcriptFound: false)],
+                    "没有文字稿 提示: 插了广告、没开「跟随声音」指到开关,没拿到过文字稿的不保证有,网页版一样")
+        expectEqual([advice(ads: ads(found: true), canFollow: false, page: page), advice(ads: ads(found: false), canFollow: false, page: page)],
+                    [.cannotFollow, .cannotFollow], "没有文字稿 提示: 系统没有「跟随声音」时只说原因")
+        expectEqual([advice(aligning: true, ads: ads(found: true, follows: true), page: page), advice(aligning: true, page: page)], [.none, .none],
+                    "没有文字稿 提示: 正在对时的只有「文字稿对时中…」")
+        expectEqual([advice(ads: ads(found: true, follows: true), page: page), advice(ads: ads(found: false, follows: true), page: page),
+                     advice(ads: ads(found: false, follows: true), page: nil)], [.adsInserted, .openInSpotify(page), .none],
+                    "没有文字稿 提示: 开着「跟随声音」没在对时,有文字稿的只说插了广告,还没有的照旧说「转录」")
+        expectEqual([SpotifyEpisodes.MissingTranscriptAdvice.none, .openInSpotify(page), .followAudio(transcriptFound: true), .cannotFollow, .adsInserted].map(\.saysAdsInserted),
+                    [false, false, true, true, true], "没有文字稿 提示: 哪几档标题说插了广告")
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func code(_ path: String) -> String { strippingCommentLines((try? String(contentsOfFile: sources.appendingPathComponent(path).path, encoding: .utf8)) ?? "") }
+        let window = code("lyrimuse/UI/LyricsWindowView.swift")
+        expectEqual([sourceHas(sourceBody("static func reveal()", in: code("lyrimuse/Settings/TranscriptFollowCard.swift")),
+                               "SettingsSearchRouter.shared.revealEntry(titleKey: SettingsSearchCatalog.transcriptFollowTitleKey)\nAppActions.shared.openSettings?()"),
+                     sourceHas(window, "canFollow: PodcastTranscriptAligner.isSupported")
+                        && sourceHas(sourceBody("private func button(", in: window), "case .followAudio: return (L10n.t(\"打开设置\"), \"gearshape\", { TranscriptFollowCard.reveal() })"),
+                     SettingsSearchCatalog.entries.filter { $0.titleKey == SettingsSearchCatalog.transcriptFollowTitleKey }.count == 1],
+                    [true, true, true], "没有文字稿 提示: 按钮翻到设置里「跟随声音」那一行")
+        expectEqual(sourceHas(sourceBody("private func refreshPlayerSubtitles()", in: code("LyrimuseCore/Local/LocalPlaybackSource.swift")),
+                              "SpotifyEpisodes.episode(lastSnapshot)?.insertedAds(follows: TranscriptAlignment.isEnabled)")
+                        && sourceHas(code("lyrimuse/UI/PodcastTranscriptAligner.swift"), "TranscriptAlignment.setEnabled(on)\nself?.source.transcriptTimingChanged()"), true,
+                    "没有文字稿 提示: 每拍看一次,拨开关当场换")
+    }
+
     // ---- 录音环:报 48k、实际 44.1k ----
     do {
         let ring = TimedSampleRing(seconds: 4, nominalRate: 48_000)

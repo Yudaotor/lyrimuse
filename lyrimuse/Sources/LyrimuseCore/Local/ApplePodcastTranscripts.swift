@@ -115,6 +115,14 @@ public enum ApplePodcastTranscripts {
         state.withLock { fetch(&$0, id: id, playing: playing, now: now) }
     }
 
+    /// 引擎手里最近那份回复就是这一集的。只看,不发请求。
+    static func holds(episodeID id: String) -> Bool {
+        state.withLock { s in
+            refreshReply(&s, dir: s.directory ?? LyrimusePaths.configDir)
+            return s.reply?.episode == id
+        }
+    }
+
     /// 读回复,没有就按需发请求。
     private static func fetch(_ s: inout State, id: String, playing: Bool, now: Date) -> Transcript? {
         let dir = s.directory ?? LyrimusePaths.configDir

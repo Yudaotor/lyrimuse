@@ -260,8 +260,11 @@ func runSpotifyNativeTests() {
         func inserted(_ e: E.Episode?) -> Double { ((e?.insertedSecs ?? 0) * 1000).rounded() / 1000 }
         let upFirst = midway("upfirst", session: 874.449, original: 762.383, end: 761.75)
         expectEqual([inserted(upFirst), upFirst?.originalDuration], [112.066, 762.383], "Spotify 单集放到一半: 本机元数据说得出原长,认得出插了广告")
+        expectEqual([upFirst?.insertedAds(follows: false), upFirst?.insertedAds(follows: true)],
+                    [.init(transcriptFound: true, follows: false), .init(transcriptFound: true, follows: true)], "Spotify 单集插了广告: 拿到过文字稿的记着,下一拍还在")
         expectEqual(plans(upFirst), [.hidden, .byEar(inserted: upFirst?.insertedSecs ?? 0)], "Spotify 单集放到一半: 插了广告的,没开「跟随声音」不显示,开着听声音对")
         let gooaye = midway("gooaye", session: 3040.575, original: 3040.574, end: 3039.11)
+        expectEqual(gooaye?.insertedAds(follows: false) == nil, true, "Spotify 单集插了广告: 没插的没有这一项")
         expectEqual(plans(gooaye), [.asIs, .asIs], "Spotify 单集放到一半: 没插广告的照常显示,不去听")
         let noted = midway("noted", session: 874.449, notice: 762.383, original: nil, end: 761.75)
         expectEqual([inserted(noted), plans(noted)[0] == .hidden ? 1 : 0], [112.066, 1], "Spotify 单集原长: 见过开播那条通知的,没有元数据照样认得出")
