@@ -346,6 +346,7 @@ func TestDocsSourceCountMatchesSourceCount(t *testing.T) {
 		{"../README.th.md", regexp.MustCompile(`แหล่งเนื้อเพลง (\d+) แหล่ง`), strconv.Itoa(n)},
 		{"../README.tr.md", regexp.MustCompile(`\b(\d+) şarkı sözü kaynağ`), strconv.Itoa(n)},
 		{"../README.hi.md", regexp.MustCompile(`बोल के (\d+) स्रोत`), strconv.Itoa(n)},
+		{"../README.id.md", regexp.MustCompile(`\b(\d+) sumber lirik\b`), strconv.Itoa(n)},
 	}
 	for _, r := range readmes {
 		raw, err := os.ReadFile(r.path)
@@ -375,6 +376,9 @@ func TestDocsSourceCountMatchesSourceCount(t *testing.T) {
 		t.Fatalf("读不到 shared/feature-list.json: %v", err)
 	}
 	for _, r := range readmes {
+		if r.path == "../README.id.md" {
+			continue // 印尼语只有 README,界面和功能清单都没有这门语言。
+		}
 		found := 0
 		for _, m := range r.re.FindAllStringSubmatch(string(featureList), -1) {
 			if m[1] == "一" {
