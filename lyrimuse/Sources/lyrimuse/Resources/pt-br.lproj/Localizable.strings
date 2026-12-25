@@ -1528,6 +1528,7 @@
 "已显示读音" = "Pronúncia exibida";
 "已暂停：%@" = "Pausado: %@";
 "已暂停：Token 已失效，更换 Token 后自动补发" = "Pausado: token rejeitado. As audições pendentes serão enviadas depois que você trocar o token";
+"已暂停：低电量模式" = "Pausado: Modo Pouca Energia";
 "已暂停：内置 API Key 未开通 Pro，开通后自动补发" = "Pausado: a API Key integrada requer Pro. Os scrobbles pendentes serão enviados depois disso";
 "已暂停：授权失效，重新连接后恢复" = "Pausado: autorização revogada. Reconecte para retomar";
 "已暂停：需要 Last.fm Pro，订阅后自动补发" = "Pausado: requer Last.fm Pro. Os scrobbles pendentes serão enviados depois da assinatura";

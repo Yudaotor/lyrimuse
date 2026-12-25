@@ -1435,6 +1435,7 @@
 "已显示读音" = "Telaffuz gösteriliyor";
 "已暂停：%@" = "Duraklatıldı: %@";
 "已暂停：Token 已失效，更换 Token 后自动补发" = "Duraklatıldı: jeton reddedildi. Bekleyen dinlemeler jeton değişince gönderilir";
+"已暂停：低电量模式" = "Duraklatıldı: Düşük Güç Modu";
 "已暂停：内置 API Key 未开通 Pro，开通后自动补发" = "Duraklatıldı: Yerleşik API Key için Pro gerekli. Bekleyen skroplamalar sonra gönderilir";
 "已暂停：授权失效，重新连接后恢复" = "Duraklatıldı: yetki iptal edildi. Devam etmek için yeniden bağlanın";
 "已暂停：需要 Last.fm Pro，订阅后自动补发" = "Duraklatıldı: Last.fm Pro gerekli. Bekleyen skroplamalar abone olunca gönderilir";

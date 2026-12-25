@@ -727,9 +727,18 @@ struct LyricsManagerSweepCard: View {
                 .progressViewStyle(.circular)
                 .controlSize(.small)
         case let .finished(status):
-            Image(systemName: status.isOffline ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                .foregroundStyle(status.isOffline ? Color.orange : Color.green)
+            if Self.isPaused(status) {
+                Image(systemName: "pause.circle.fill").foregroundStyle(.secondary)
+            } else {
+                Image(systemName: status.isOffline ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                    .foregroundStyle(status.isOffline ? Color.orange : Color.green)
+            }
         }
+    }
+
+    /// 刚停下的是自动那一轮。手动那一轮收尾时自动的可能还停着,那时照旧说手动这一轮的结果。
+    private static func isPaused(_ status: LyricsFillSweep.Info) -> Bool {
+        status.isPausedLowPower && !status.manual
     }
 
     private var title: String {
@@ -740,6 +749,7 @@ struct LyricsManagerSweepCard: View {
             return String(format: status.isFullScan ? L10n.t("扫描中 %1$@/%2$@") : L10n.t("自动匹配中 %1$@/%2$@"),
                           status.done.formatted(), status.total.formatted())
         case let .finished(status):
+            if Self.isPaused(status) { return FillSweepProgressText.pausedLowPower }
             return String(format: L10n.t("自动匹配完成，找到 %@ 首"), status.filled.formatted())
         }
     }
@@ -754,6 +764,7 @@ struct LyricsManagerSweepCard: View {
             return String(format: listingMissing ? L10n.t("已找到 %@ 首，找到后会自动移出此列表") : L10n.t("已找到 %@ 首"),
                           status.filled.formatted())
         case let .finished(status):
+            if Self.isPaused(status) { return String(format: L10n.t("已找到 %@ 首"), status.filled.formatted()) }
             if status.isOffline { return L10n.t("因网络不可用已停止") }
             if status.cancelled == true { return L10n.t("已手动停止") }
             return nil

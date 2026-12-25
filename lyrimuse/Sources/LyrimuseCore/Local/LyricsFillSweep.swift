@@ -44,6 +44,9 @@ public enum LyricsFillSweep {
         /// 跑着时 = 上一首一个歌词源都没连上、引擎正在等网络回来再搜它;停下时 = 因为一直连不上
         /// 而停下(见引擎的 runLyricsFillSweepKeys)。可选:引擎带 `omitempty`,旧版也不写。
         public let offline: Bool?
+        /// 没有一轮在跑,每天自动那一轮因为低电量模式停着、还有要搜的(见引擎的 lyricsFillAutoPaused)。其余字段是上一轮的数,
+        /// 一轮都没跑过时都是 0。可选:引擎带 `omitempty`,旧版也不写。
+        public let pausedLowPower: Bool?
         /// `done` 里轮到时已经不需要搜(被删 / 被手改 / 已有词)、没发请求的条数。可选:引擎带 `omitempty`,旧版也不写。
         public let skipped: Int?
         /// 全量扫库里「当前歌词的来源那一轮没应答、没法判断」、等整份候选跑完后再试一次的条数
@@ -79,14 +82,17 @@ public enum LyricsFillSweep {
         /// 见 `offline`。字段缺席读成 false。
         public var isOffline: Bool { offline == true }
 
+        /// 见 `pausedLowPower`。在跑的一轮(手动的不看低电量模式)一律不算。
+        public var isPausedLowPower: Bool { !running && pausedLowPower == true }
+
         /// 这一轮跑完的条数,拿不到就退回 `done`(补空那一轮两者本来就相等)。
         public var roundDoneOrDone: Int { roundDone ?? done }
 
         public init(running: Bool, manual: Bool, full: Bool? = nil, total: Int, done: Int, filled: Int,
                     roundDone: Int? = nil,
                     current: String?, startedAt: Int64, updatedAt: Int64, finishedAt: Int64?,
-                    cancelled: Bool?, offline: Bool? = nil, skipped: Int? = nil, deferred: Int? = nil,
-                    recent: [Recent]? = nil) {
+                    cancelled: Bool?, offline: Bool? = nil, pausedLowPower: Bool? = nil,
+                    skipped: Int? = nil, deferred: Int? = nil, recent: [Recent]? = nil) {
             self.running = running
             self.manual = manual
             self.full = full
@@ -100,10 +106,31 @@ public enum LyricsFillSweep {
             self.finishedAt = finishedAt
             self.cancelled = cancelled
             self.offline = offline
+            self.pausedLowPower = pausedLowPower
             self.skipped = skipped
             self.deferred = deferred
             self.recent = recent
         }
+    }
+
+    /// 没有补空在跑时,设置页「自动匹配缺失歌词」那一行下面写什么。
+    public enum Receipt: Equatable, Sendable {
+        /// 自动那一轮因为低电量模式停着、还有要搜的。
+        case pausedLowPower
+        /// 上一轮因为一直连不上歌词源而停下。
+        case offline
+        /// 上一轮搜了几首、找到几首。
+        case counts(done: Int, filled: Int)
+    }
+
+    /// 见 `Receipt`。没跑过、正在跑、一首都没搜的不给;全量那一轮的归它自己那一行。暂停不分上一轮是哪一种:
+    /// 停着的是自动补空,跟文件里留着谁的数无关。纯函数,selftest 覆盖。
+    public static func receipt(_ info: Info?) -> Receipt? {
+        guard let info, !info.running else { return nil }
+        if info.isPausedLowPower { return .pausedLowPower }
+        guard !info.isFullScan, info.finishedAt != nil else { return nil }
+        if info.isOffline { return .offline }
+        return info.done > 0 ? .counts(done: info.done, filled: info.filled) : nil
     }
 
     /// 一轮扫描收尾时弹哪一种系统通知(App 侧 `LyricsSweepNotifier` 按它投递)。
@@ -181,8 +208,12 @@ public enum LyricsFillSweep {
     /// 这份进度和 `LyricsFullScan` 的状态一起在后台读,读完回到调用方。主线程上定时刷新的界面用它,
     /// 不在主线程上 stat:碰上磁盘卡住就是几秒的卡顿,见 14 章决策 194。
     public static func readWithFullScan() async -> (fill: Info?, full: LyricsFullScan.State?) {
-        await Task.detached(priority: .utility) { (current, LyricsFullScan.current) }.value
+        let files = await Task.detached(priority: .utility) { (current, LyricsFullScan.current) }.value
+        return (await debugStatus ?? files.0, files.1)
     }
+
+    /// `debug/fill-sweep` 盖上的进度,只有上面那个界面入口认;收尾通知读 `current`,不受影响。只在内存里。
+    @MainActor public static var debugStatus: Info?
 
     /// 请求文件的内容——纯函数,selftest 覆盖(引擎侧 parseLyricsFillRequest 是它的读方)。
     /// keys 为空 = 全部;非空 = 只这些。key 原样写,一行一个;含换行的 key 不存在

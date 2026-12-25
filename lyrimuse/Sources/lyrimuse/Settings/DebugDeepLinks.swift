@@ -682,6 +682,14 @@ enum DebugDeepLinks {
         case let .starPrompt(state):
             StarPromptCenter.shared.setDebug(state)
             logger.notice("debug star prompt \(state?.rawValue ?? "auto", privacy: .public)")
+        case let .fillSweep(state):
+            let now = Int64(Date().timeIntervalSince1970)
+            LyricsFillSweep.debugStatus = state.map {
+                .init(running: $0 == .running, manual: false, total: 40, done: $0 == .finished ? 40 : 12, filled: 5, current: nil,
+                      startedAt: now - 300, updatedAt: now, finishedAt: $0 == .running ? nil : now, cancelled: nil,
+                      pausedLowPower: $0 == .paused ? true : nil)
+            }
+            logger.notice("debug fill sweep \(state?.rawValue ?? "auto", privacy: .public)")
         case let .holdOpens(on):
             ExternalOpener.holding = on
             if on { ExternalOpener.held = [] }
@@ -2088,6 +2096,7 @@ enum DebugDeepLinks {
         MenuBarPanelDebugState.appearance = nil
         PendingListenDeleteReveal.shared.on = false
         StarPromptCenter.shared.setDebug(nil)
+        LyricsFillSweep.debugStatus = nil
         guard let saved else {
             logger.notice("debug restore: no checkpoint")
             return

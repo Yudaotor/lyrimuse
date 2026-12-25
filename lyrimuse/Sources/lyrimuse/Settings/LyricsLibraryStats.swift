@@ -550,14 +550,15 @@ struct LyricsLibraryStatsPanel: View {
     /// 一首都没搜的那一轮**也不给**。「上次:搜了 0 首,补出 0 首」两个数都是 0,占着一行
     /// 却一个字的信息都没有(库里当时没有可搜的条目,或者刚点下就被停了)。
     ///
-    /// 断网停下的那一轮例外:要说清楚它为什么停了,不然看起来像是搜完了、都没有词。
+    /// 断网停下的、低电量模式停着的例外:要说清楚它为什么停了,不然看起来像是搜完了、都没有词。
     private static func sweepReceipt(_ status: LyricsFillSweep.Info?) -> String? {
-        guard let status, status.running != true, status.isFullScan != true,
-              status.finishedAt != nil else { return nil }
-        if status.isOffline { return L10n.t("因网络不可用已停止") }
-        guard status.done > 0 else { return nil }
-        return String(format: L10n.t("上次自动匹配 %1$@ 首，找到 %2$@ 首"),
-                      format(status.done), format(status.filled))
+        switch LyricsFillSweep.receipt(status) {
+        case .pausedLowPower: return FillSweepProgressText.pausedLowPower
+        case .offline: return L10n.t("因网络不可用已停止")
+        case let .counts(done, filled):
+            return String(format: L10n.t("上次自动匹配 %1$@ 首，找到 %2$@ 首"), format(done), format(filled))
+        case nil: return nil
+        }
     }
 
     /// 两行跑着时行尾的进度圆环 +「扫描中 3/82」,整块是一颗按钮:点开是跟「歌词管理」侧栏进度卡同样的进度详情

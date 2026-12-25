@@ -1528,6 +1528,7 @@
 "已显示读音" = "Romanization shown";
 "已暂停：%@" = "Paused: %@";
 "已暂停：Token 已失效，更换 Token 后自动补发" = "Paused: token rejected. Queued listens are sent once you change the token";
+"已暂停：低电量模式" = "Paused: Low Power Mode";
 "已暂停：内置 API Key 未开通 Pro，开通后自动补发" = "Paused: built-in API key requires Pro. Pending scrobbles will be sent once upgraded";
 "已暂停：授权失效，重新连接后恢复" = "Paused: authorization revoked. Reconnect to resume";
 "已暂停：需要 Last.fm Pro，订阅后自动补发" = "Paused: Last.fm Pro required. Queued scrobbles are sent once you subscribe";

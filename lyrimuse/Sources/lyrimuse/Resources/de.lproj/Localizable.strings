@@ -1528,6 +1528,7 @@
 "已显示读音" = "Umschrift eingeblendet";
 "已暂停：%@" = "Pausiert: %@";
 "已暂停：Token 已失效，更换 Token 后自动补发" = "Pausiert: Token abgelehnt. Ausstehende Wiedergaben werden nach dem Tokenwechsel gesendet";
+"已暂停：低电量模式" = "Pausiert: Stromsparmodus";
 "已暂停：内置 API Key 未开通 Pro，开通后自动补发" = "Pausiert: Integrierter API Key benötigt Pro. Ausstehende Scrobbles werden danach gesendet";
 "已暂停：授权失效，重新连接后恢复" = "Pausiert: Autorisierung widerrufen. Verbinde dich erneut, um fortzufahren";
 "已暂停：需要 Last.fm Pro，订阅后自动补发" = "Pausiert: Last.fm Pro erforderlich. Ausstehende Scrobbles werden nach dem Abo gesendet";

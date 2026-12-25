@@ -2049,6 +2049,28 @@ func runLyricsManagerTests() {
         expectEqual(LyricsFillSweep.changesVisibleRows(previous: nil, current: r1), true, "补空重读: 第一次读到状态 → 重读")
         expectEqual(LyricsFillSweep.changesVisibleRows(previous: nil, current: nil), false, "补空重读: 从没跑过 → 不因它重读")
 
+        // 自动那一轮因为低电量模式停着:引擎在进度里带 pausedLowPower(键名同 lyricsFillStatus),那一行写「已暂停」。
+        func receipt(_ json: String) -> LyricsFillSweep.Receipt? {
+            LyricsFillSweep.receipt(try? JSONDecoder().decode(LyricsFillSweep.Info.self, from: Data(json.utf8)))
+        }
+        expectEqual(receipt(#"{"running":false,"manual":false,"total":40,"done":12,"filled":5,"startedAt":1,"updatedAt":2,"finishedAt":2,"pausedLowPower":true}"#),
+                    .pausedLowPower, "补空暂停: 低电量停下、还有剩的 → 已暂停,不写「上次自动匹配」")
+        expectEqual(receipt(#"{"running":false,"manual":false,"total":0,"done":0,"filled":0,"startedAt":0,"updatedAt":2,"pausedLowPower":true}"#),
+                    .pausedLowPower, "补空暂停: 到点就开着低电量、一轮都没跑过 → 已暂停")
+        expectEqual(receipt(#"{"running":false,"manual":true,"full":true,"total":9,"done":9,"filled":1,"startedAt":1,"updatedAt":2,"finishedAt":2,"pausedLowPower":true}"#),
+                    .pausedLowPower, "补空暂停: 文件里留着全量那一轮的数也照写")
+        expectEqual(receipt(#"{"running":true,"manual":true,"total":40,"done":12,"filled":5,"startedAt":1,"updatedAt":2,"pausedLowPower":true}"#),
+                    nil, "补空暂停: 手动在跑 → 不写")
+        expectEqual(receipt(#"{"running":true,"manual":false,"total":28,"done":0,"filled":0,"startedAt":3,"updatedAt":3}"#),
+                    nil, "补空暂停: 关掉低电量接着跑 → 回到进度")
+        expectEqual(receipt(#"{"running":false,"manual":false,"total":40,"done":40,"filled":9,"startedAt":1,"updatedAt":2,"finishedAt":2}"#),
+                    .counts(done: 40, filled: 9), "补空暂停: 搜完了 → 写上一轮的结果")
+        expectEqual(receipt(#"{"running":false,"manual":true,"total":40,"done":3,"filled":0,"startedAt":1,"updatedAt":2,"finishedAt":2,"offline":true}"#),
+                    .offline, "补空收据: 断网停下 → 说原因")
+        expectEqual([receipt(#"{"running":false,"manual":true,"total":0,"done":0,"filled":0,"startedAt":1,"updatedAt":2,"finishedAt":2}"#),
+                     receipt(#"{"running":false,"manual":true,"full":true,"total":9,"done":9,"filled":1,"startedAt":1,"updatedAt":2,"finishedAt":2}"#),
+                     LyricsFillSweep.receipt(nil)], [nil, nil, nil], "补空收据: 一首没搜、全量那一轮、没跑过都不给")
+
         // 收尾通知:只弹这个进程里结束的、用户点出来的那一轮。
         func finished(manual: Bool = true, full: Bool? = nil, done: Int = 10, filled: Int = 3, skipped: Int? = 2,
                       startedAt: Int64 = 2_000, cancelled: Bool? = nil, offline: Bool? = nil) -> LyricsFillSweep.Info {

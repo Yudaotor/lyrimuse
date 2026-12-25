@@ -19,6 +19,9 @@ enum FillSweepProgressText {
         return status.done > 0 ? L10n.t("等待下一首…") : L10n.t("正在准备自动匹配…")
     }
 
+    /// 每天自动那一轮因为低电量模式停着(`LyricsFillSweep.Info.isPausedLowPower`)。
+    static var pausedLowPower: String { L10n.t("已暂停：低电量模式") }
+
     /// 进度与结果分布,一句一行,最后一句是「大约还要多久」(跑完了就没有)。全量扫库的 Done / Filled 是
     /// 跨重启的累计值,Skipped 只记这个进程这一轮,凑不出「没变」的准确数,所以全量只报更新了几首。
     static func lines(_ status: LyricsFillSweep.Info, fallbackSecondsPerTrack: Double) -> [String] {

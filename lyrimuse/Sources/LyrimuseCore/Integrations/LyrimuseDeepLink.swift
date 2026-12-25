@@ -36,6 +36,8 @@ import LyrimuseCoreLyrics
 ///     debug/scrobble-hold-parked[?drop=<bundle id>]   各播放器停着的测试曲:写回执;带 drop 放掉那个播放器的那一首
 ///     debug/force-hover?style=glass-row   这一种玻璃按钮样式的淡底一律画成悬停态,不看指针(`off=1` 收掉)
 ///     debug/star-prompt?state=due   菜单栏面板顶部「点个 star」当作该出(`with-update` 连「已更新到 X」一起,`auto` 收掉):不写记录
+///     debug/fill-sweep?state=paused  设置「歌词库」和歌词管理的自动匹配进度当作在这一步(`running` / `finished`,`auto` 收掉):
+///                                   不碰引擎和状态文件
 ///     debug/accessibility-access?scope=partial&allowed=<bundle id,…>   当作辅助功能权限放行到这一步(`none` / `partial` / `full`,
 ///                                   `off=1` 收掉):只改 Lyrimuse 自己的判断,不动系统授权
 ///     debug/open-player             把正在放的播放器带到台前,同点来源角标(网页平台翻到正在放歌的标签页)
@@ -150,6 +152,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     public enum StarPromptState: String, CaseIterable, Equatable, Sendable {
         case due
         case withUpdate = "with-update"
+    }
+
+    /// `debug/fill-sweep` 盖上的进度(11 章决策 207)。
+    public enum FillSweepState: String, CaseIterable, Equatable, Sendable {
+        /// 自动那一轮因为低电量模式停着。
+        case paused
+        /// 自动那一轮在跑。
+        case running
+        /// 自动那一轮跑完了。
+        case finished
     }
 
     /// `debug/update-notes` 的几种动作:「软件更新」页的发版说明卡(14 章决策 328)。
@@ -800,6 +812,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `state=with-update` 另外当作「已更新到 X」也该出(那一次只该有它)。只改 App 内存,盖着时点它、关它都不写记录;
         /// `state=auto` 交还(nil)。
         case starPrompt(StarPromptState?)
+        /// 自动匹配的进度(`debug/fill-sweep?state=paused|running|finished`):设置「歌词库」和歌词管理按这个状态画,数是编的。
+        /// 只改 App 内存;`state=auto` 交还(nil)。盖着时别点「停止」「开始」,那会真的写请求给引擎。
+        case fillSweep(FillSweepState?)
         /// App 打开外部链接、文件夹(走 `ExternalOpener` 的都算)时只记下地址、不弹浏览器(`debug/hold-opens?on=1`,`on=0` 恢复),
         /// 记下的在 `state` 的 `heldOpens` 里,打开时清空;不落盘。验点了打开的是哪个地址时用,不在用户面前开浏览器。
         case holdOpens(on: Bool)
@@ -1373,6 +1388,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let state = StarPromptState(rawValue: raw)
             guard state != nil || raw == "auto" else { return nil }
             self = .debug(.starPrompt(state))
+        case ("debug", "/fill-sweep"):
+            guard let raw = value("state")?.lowercased() else { return nil }
+            let state = FillSweepState(rawValue: raw)
+            guard state != nil || raw == "auto" else { return nil }
+            self = .debug(.fillSweep(state))
         case ("debug", "/hold-opens"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.holdOpens(on: on))
@@ -2899,6 +2919,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = items
             case let .starPrompt(state):
                 components.path = "/star-prompt"
+                components.queryItems = [URLQueryItem(name: "state", value: state?.rawValue ?? "auto")]
+            case let .fillSweep(state):
+                components.path = "/fill-sweep"
                 components.queryItems = [URLQueryItem(name: "state", value: state?.rawValue ?? "auto")]
             case let .holdOpens(on):
                 components.path = "/hold-opens"

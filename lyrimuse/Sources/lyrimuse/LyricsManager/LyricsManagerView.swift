@@ -3027,6 +3027,10 @@ struct LyricsManagerView: View {
             // 上一轮自动匹配的收据,一行灰字。全量扫库那一轮的收据不在这里给:两轮共用同一份状态文件,而全量的
             // done/filled 是整场累计的几千首,放在这里会被读成自动匹配搜了几千首(设置页那一行同一道判断)。
             // 一首都没搜的那一轮也不给,除非是断网停下的 —— 那时要说清楚为什么停。
+            // 自动那一轮因为低电量模式停着时另起一行说。
+            if status?.isPausedLowPower == true {
+                Section { Text(FillSweepProgressText.pausedLowPower) }
+            }
             if let status, status.finishedAt != nil, !status.isFullScan,
                status.done > 0 || status.isOffline {
                 Section {
