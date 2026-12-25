@@ -187,6 +187,7 @@
 "API Key 或区域有误" = "La API Key o la región no son correctas";
 "API Key 无效" = "La API Key no es válida";
 "API Key 无效或额度已用完" = "La API Key no es válida o se agotó la cuota";
+"Aeri 接口" = "API de Aeri";
 "Amazon Music 专辑页" = "Página del álbum en Amazon Music";
 "Amazon Music 曲目 ID 一致" = "Mismo ID de pista de Amazon Music";
 "Amazon Music 歌手页" = "Página del artista en Amazon Music";
@@ -285,8 +286,8 @@
 "Lyrimuse 正在从临时位置运行" = "Lyrimuse se está ejecutando desde una ubicación temporal";
 "Lyrimuse 正在从磁盘映像运行" = "Lyrimuse se está ejecutando desde una imagen de disco";
 "Lyrimuse 现已支持简体中文" = "Lyrimuse ya está disponible en español";
+"Lyrimuse 通过此接口读取 %@ 的播放状态，并控制随机、循环、喜欢和音量" = "Lyrimuse lee el estado de reproducción de %@ y controla aleatorio, repetición, favorito y volumen mediante esta API";
 "Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列" = "Lyrimuse lee de Pear Desktop el ID y el tipo de la canción actual y la cola de reproducción a través de esta API";
-"Lyrimuse 通过此接口读取 ytm-rs 的播放状态，并控制随机、循环、喜欢和音量" = "Lyrimuse lee el estado de reproducción de ytm-rs y controla aleatorio, repetición, favorito y volumen mediante esta API";
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse lee la posición de reproducción de LX Music y ajusta su volumen mediante esta API";
 "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。" = "Lyrimuse necesita enviar Apple Events a reproductores y navegadores para leer la canción en reproducción y mostrar la letra sincronizada.";
 "MV" = "Videoclip";
@@ -1123,6 +1124,7 @@
 "在 %@ 中搜索" = "Buscar en %@";
 "在 %@ 中播放" = "Reproducir en %@";
 "在 %@ 中显示" = "Mostrar en %@";
+"在 %@ 的「设置」中找到「连接」，打开「Stream Deck」" = "En «Ajustes» de %@, busca «Conexiones» y activa «Stream Deck»";
 "在 %@ 里听 YouTube Music 或 Spotify？" = "¿Escuchas YouTube Music o Spotify en %@?";
 "在 Apple Music 中打开" = "Abrir en Apple Music";
 "在 Arc 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Arc 的这些菜单项在中文系统下也显示为英文" = "En la barra de menús de Arc: View › Developer › Allow JavaScript from Apple Events";
@@ -1150,7 +1152,6 @@
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Crea una app en api.slack.com/apps (From scratch) y elige tu espacio de trabajo. Activa Incoming Webhooks, haz clic en «Add New Webhook», elige el canal donde publicar y copia la URL del webhook";
 "在 iCloud 中发现 Lyrimuse 备份" = "Hay una copia de seguridad de Lyrimuse en iCloud";
 "在 iPhone 上安装 Bark App，首页即显示专属推送地址，拷贝后粘贴到此处即可，无需额外设置" = "Instala la app Bark en tu iPhone; la pantalla de inicio muestra tu URL push personal. Cópiala y pégala aquí, no hace falta configurar nada más";
-"在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」" = "En «Ajustes» de ytm-rs, busca «Conexiones» y activa «Stream Deck»";
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "Usa la letra de %2$@ al reproducir en %1$@ (%3$@ s antes)";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "Usa la letra de %2$@ al reproducir en %1$@ (%3$@ s más tarde)";
 "在「%1$@」中选择 Lyrimuse，添加%2$@，或改为「覆盖系统保护」" = "En %1$@, selecciona Lyrimuse y añade %2$@, o cámbialo a «Anular protecciones del sistema»";
@@ -1488,8 +1489,8 @@
 "已应用编辑器中的修改" = "Se aplicaron los cambios del editor";
 "已开启" = "Activado";
 "已开启 %@ / %@" = "%@ de %@ activados";
+"已开启 · 暂时连不上，请确认 %@ 正在运行" = "Activada · No se puede conectar ahora, comprueba que %@ esté abierto";
 "已开启 · 暂时连不上，请确认 Pear Desktop 正在运行" = "Activada · No se puede conectar ahora, comprueba que Pear Desktop esté abierto";
-"已开启 · 暂时连不上，请确认 ytm-rs 正在运行" = "Activada · No se puede conectar ahora, comprueba que ytm-rs esté abierto";
 "已开启「隐藏歌曲信息」" = "«Ocultar detalles de la canción» está activado";
 "已开启「隐藏歌曲信息」，与歌曲相关的选项暂不生效" = "«Ocultar detalles de la canción» está activado, así que las opciones de la canción no tienen efecto por ahora";
 "已恢复 %d 个歌词文件（新增 %d、覆盖 %d）" = "Se restauraron %d archivos de letra (nuevos: %d, sobrescritos: %d)";
@@ -1781,7 +1782,6 @@
 "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "Abre la web de ListenBrainz: elige Disable en Spotify y guarda. Después solo se enviará lo que reproduzcas en Spotify en este Mac";
 "打开 Pear Desktop" = "Abrir Pear Desktop";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Ve a sct.ftqq.com e inicia sesión escaneando el código QR con WeChat; tu SendKey aparecerá en la página de inicio. La URL completa es https://sctapi.ftqq.com/TuSendKey.send; pega esa cadena completa arriba";
-"打开 ytm-rs" = "Abrir ytm-rs";
 "打开/收起菜单栏面板" = "Abrir/cerrar panel de la barra de menús";
 "打开「%@」设置" = "Abrir ajustes de %@";
 "打开备份文件夹" = "Abrir carpeta de copias";

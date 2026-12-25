@@ -41,7 +41,7 @@ extension PlaybackPlayer {
         case .anyListen: return "Any Listen"
         case .vlc: return "VLC"
         case .applePodcasts: return "Apple Podcasts"
-        case .ytmRs: return "ytm-rs"
+        case .ytmRs: return YtmRsEdition.displayName
         case .spotube: return "Spotube"
         case .auto: return L10n.t("自动识别")
         }

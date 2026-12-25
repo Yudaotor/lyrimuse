@@ -416,8 +416,8 @@ func sourceDisplayName(_ source: String) -> String {
     case "lxmusic": return L10n.t("洛雪音乐")
     // Any Listen 本地歌词——品牌名,各语言都写 Any Listen。同 KKBOX,只在这份词确实来自它存下的那份时显示。
     case "anylisten": return "Any Listen"
-    // ytm-rs 本地歌词——应用名,各语言都写 ytm-rs。同 KKBOX,只在这份词确实来自它存下的那份时显示。
-    case "ytmrs": return "ytm-rs"
+    // Aeri(旧名 ytm-rs)本地歌词——应用名,跟装着的版本走。同 KKBOX,只在这份词确实来自它存下的那份时显示。
+    case "ytmrs": return YtmRsEdition.displayName
     // 街声本地歌词——复用播放器名那条键。同 KKBOX,只在这份词确实来自它的歌曲缓存库时显示。
     case "streetvoice": return L10n.t("街声")
     // 用户在「搜索候选歌词」里导入的文件。

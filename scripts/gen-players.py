@@ -30,7 +30,8 @@ CI 跑 `--check` 保证生成物没被手改、也没忘记重新生成。
                 内核 p_comm 上限 16 字节,UTF-8 中文名要数字节
 - otherProcessNames  可选:同一个播放器其他版本的可执行文件名(iPad 版网易云是 neteasemusic),
                 跟随启动一起盯;没有就不写。只生成 Go 侧
-- displayName   {"literal": …} 直接用 / {"l10n": …} 走 L10n.t(词条要在 .strings 里登记)
+- displayName   {"literal": …} 直接用 / {"l10n": …} 走 L10n.t(词条要在 .strings 里登记);
+                literal 旁边再写 {"swift": …} 时 App 里用那个表达式,literal 只供文档核对
 - scrobbleLabel ListenBrainz 的 media_player 标签;auto 为 null
                 apple_music 那条同时是「认不出来源」时的兜底值
 - nativeLyricSource  它自家的歌词源(同源加权 +250);没有就 null
@@ -498,6 +499,8 @@ def render_core_swift(spec, players):
 
 def swift_display_name(p):
     d = p["displayName"]
+    if "swift" in d:
+        return d["swift"]
     if "literal" in d:
         return '"%s"' % d["literal"]
     return 'L10n.t("%s")' % d["l10n"]

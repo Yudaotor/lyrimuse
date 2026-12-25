@@ -369,8 +369,8 @@ final class AppIconCache: ObservableObject {
 
     /// 后台比一遍读过的图标的来源戳,变了的重读。重读期间 `icons` 里还是旧图,读好随下一次发布换上,那一格不闪。
     /// 上一轮还没比完时只记一笔,比完再来一轮。
+    /// 名字跟着装着的版本走的播放器(`YtmRsEdition`)在同一轮里重看,变了就让界面重画。
     func revalidateSources() {
-        guard !sources.isEmpty else { return }
         guard !revalidating else {
             revalidateAgain = true
             return
@@ -379,8 +379,12 @@ final class AppIconCache: ObservableObject {
         let recorded = sources
         let operation = BlockOperation {
             let changed = AppIconSourceStamp.changed(recorded)
+            let renamed = YtmRsEdition.refresh()
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { AppIconCache.shared.reloadChanged(changed) }
+                MainActor.assumeIsolated {
+                    if renamed { AppIconCache.shared.objectWillChange.send() }
+                    AppIconCache.shared.reloadChanged(changed)
+                }
             }
         }
         operation.queuePriority = .low

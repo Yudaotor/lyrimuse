@@ -143,6 +143,7 @@
 "API Key 或区域有误" = "API Key 或区域有误";
 "API Key 无效" = "API Key 无效";
 "API Key 无效或额度已用完" = "API Key 无效或额度已用完";
+"Aeri 接口" = "Aeri 接口";
 "Amazon Music 专辑页" = "Amazon Music 专辑页";
 "Amazon Music 曲目 ID 一致" = "Amazon Music 曲目 ID 一致";
 "Amazon Music 歌手页" = "Amazon Music 歌手页";
@@ -241,8 +242,8 @@
 "Lyrimuse 正在从临时位置运行" = "Lyrimuse 正在从临时位置运行";
 "Lyrimuse 正在从磁盘映像运行" = "Lyrimuse 正在从磁盘映像运行";
 "Lyrimuse 现已支持简体中文" = "Lyrimuse 现已支持简体中文";
+"Lyrimuse 通过此接口读取 %@ 的播放状态，并控制随机、循环、喜欢和音量" = "Lyrimuse 通过此接口读取 %@ 的播放状态，并控制随机、循环、喜欢和音量";
 "Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列" = "Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列";
-"Lyrimuse 通过此接口读取 ytm-rs 的播放状态，并控制随机、循环、喜欢和音量" = "Lyrimuse 通过此接口读取 ytm-rs 的播放状态，并控制随机、循环、喜欢和音量";
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量";
 "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。" = "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。";
 "MV" = "MV";
@@ -1048,6 +1049,7 @@
 "在 %@ 中搜索" = "在 %@ 中搜索";
 "在 %@ 中播放" = "在 %@ 中播放";
 "在 %@ 中显示" = "在 %@ 中显示";
+"在 %@ 的「设置」中找到「连接」，打开「Stream Deck」" = "在 %@ 的「设置」中找到「连接」，打开「Stream Deck」";
 "在 %@ 里听 YouTube Music 或 Spotify？" = "在 %@ 里听 YouTube Music 或 Spotify？";
 "在 Apple Music 中打开" = "在 Apple Music 中打开";
 "在 Arc 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Arc 的这些菜单项在中文系统下也显示为英文" = "在 Arc 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Arc 的这些菜单项在中文系统下也显示为英文";
@@ -1075,7 +1077,6 @@
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL";
 "在 iCloud 中发现 Lyrimuse 备份" = "在 iCloud 中发现 Lyrimuse 备份";
 "在 iPhone 上安装 Bark App，首页即显示专属推送地址，拷贝后粘贴到此处即可，无需额外设置" = "在 iPhone 上安装 Bark App，首页即显示专属推送地址，拷贝后粘贴到此处即可，无需额外设置";
-"在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」" = "在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」";
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）";
 "在「%1$@」中选择 Lyrimuse，添加%2$@，或改为「覆盖系统保护」" = "在「%1$@」中选择 Lyrimuse，添加%2$@，或改为「覆盖系统保护」";
@@ -1396,8 +1397,8 @@
 "已应用编辑器中的修改" = "已应用编辑器中的修改";
 "已开启" = "已开启";
 "已开启 %@ / %@" = "已开启 %@ / %@";
+"已开启 · 暂时连不上，请确认 %@ 正在运行" = "已开启 · 暂时连不上，请确认 %@ 正在运行";
 "已开启 · 暂时连不上，请确认 Pear Desktop 正在运行" = "已开启 · 暂时连不上，请确认 Pear Desktop 正在运行";
-"已开启 · 暂时连不上，请确认 ytm-rs 正在运行" = "已开启 · 暂时连不上，请确认 ytm-rs 正在运行";
 "已开启「隐藏歌曲信息」" = "已开启「隐藏歌曲信息」";
 "已开启「隐藏歌曲信息」，与歌曲相关的选项暂不生效" = "已开启「隐藏歌曲信息」，与歌曲相关的选项暂不生效";
 "已恢复 %d 个歌词文件（新增 %d、覆盖 %d）" = "已恢复 %d 个歌词文件（新增 %d、覆盖 %d）";
@@ -1677,7 +1678,6 @@
 "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify";
 "打开 Pear Desktop" = "打开 Pear Desktop";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方";
-"打开 ytm-rs" = "打开 ytm-rs";
 "打开/收起菜单栏面板" = "打开/收起菜单栏面板";
 "打开「%@」设置" = "打开「%@」设置";
 "打开备份文件夹" = "打开备份文件夹";

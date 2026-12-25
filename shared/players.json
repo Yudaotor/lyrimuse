@@ -878,7 +878,8 @@
       "goBundleConst": "ytmRsBundleID",
       "processName": "ytm-rs",
       "displayName": {
-        "literal": "ytm-rs"
+        "literal": "Aeri",
+        "swift": "YtmRsEdition.displayName"
       },
       "scrobbleLabel": "ytm-rs (macOS)",
       "nativeLyricSource": "ytmrs",

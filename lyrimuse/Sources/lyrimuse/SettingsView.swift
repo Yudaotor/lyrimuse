@@ -7371,25 +7371,26 @@ private struct PlayerSettingsTab: View {
         if link != ytmRsLink { ytmRsLink = link }
     }
 
-    /// ytm-rs 的遥控接口(在它「设置 › 连接」里打开 Stream Deck 那一项):开了能读写随机、循环、喜欢和音量,进度按它报的校准。
+    /// Aeri(旧名 ytm-rs)的遥控接口(在它「设置 › 连接」里打开 Stream Deck 那一项):开了能读写随机、循环、喜欢和音量,进度按它报的校准。
     /// 不是权限、不开也照常能用,所以没开时灰着、不算故障,侧栏不报。选了 ytm-rs(或自动识别)、本机装了才出现。见 02 章决策 354。
     @ViewBuilder
     private func ytmRsRemoteRows(_ shows: Bool, afterRows: Bool) -> some View {
         if shows {
             let link = ytmRsLink
+            let name = PlaybackPlayer.ytmRs.displayName
             if afterRows { CardDivider() }
             SettingsRow(
                 icon: link == .connected ? "checkmark.circle.fill" : "minus.circle.fill",
                 iconTint: link == .connected ? .green : .secondary,
-                title: L10n.t("ytm-rs 接口"),
+                title: YtmRsEdition.displayName == YtmRsEdition.formerName ? L10n.t("ytm-rs 接口") : L10n.t("Aeri 接口"),
                 subtitle: {
                     switch link {
                     case .off: return L10n.t("未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确")
-                    case .unreachable: return L10n.t("已开启 · 暂时连不上，请确认 ytm-rs 正在运行")
+                    case .unreachable: return String(format: L10n.t("已开启 · 暂时连不上，请确认 %@ 正在运行"), name)
                     case .connected: return L10n.t("已连接")
                     }
                 }(),
-                help: L10n.t("Lyrimuse 通过此接口读取 ytm-rs 的播放状态，并控制随机、循环、喜欢和音量")
+                help: String(format: L10n.t("Lyrimuse 通过此接口读取 %@ 的播放状态，并控制随机、循环、喜欢和音量"), name)
             ) {
                 if link == .off {
                     Button(L10n.t("开启方法")) { showsYtmRsRemoteGuide = true }
@@ -8842,16 +8843,16 @@ private struct PearAPIGuide: View {
     }
 }
 
-/// 「开启方法」那个气泡:在 ytm-rs 里要点的一步(分区名取自 ytm-rs 自己的界面),和一颗把它拉到前台的键。
+/// 「开启方法」那个气泡:在 Aeri(旧名 ytm-rs)里要点的一步(分区名取自它自己的界面),和一颗把它拉到前台的键。
 private struct YtmRsRemoteGuide: View {
     let dismiss: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L10n.t("在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」"))
+            Text(String(format: L10n.t("在 %@ 的「设置」中找到「连接」，打开「Stream Deck」"), PlaybackPlayer.ytmRs.displayName))
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(L10n.t("打开 ytm-rs")) {
+            Button(String(format: L10n.t("打开 %@"), PlaybackPlayer.ytmRs.displayName)) {
                 if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: PlaybackPlayer.ytmRs.bundleIdentifier) {
                     NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
                 }

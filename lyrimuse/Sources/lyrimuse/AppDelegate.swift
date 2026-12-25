@@ -196,6 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task.detached(priority: .utility) { LyricPluginScratch.sweep() }
         // App 图标在后台预热(主线程上第一次取要等 iconservicesagent,见 AppIconCache)。
         Task.detached(priority: .utility) {
+            YtmRsEdition.refresh()
             let bundleIDs = AppIconCache.prefetchBundleIDs()
             await AppIconCache.shared.prefetch(bundleIDs: bundleIDs)
         }

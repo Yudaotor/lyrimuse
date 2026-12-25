@@ -2,6 +2,7 @@ import Foundation
 import LyrimuseCore
 
 private typealias A = YtmRsSessionAnchor
+private typealias E = YtmRsEdition
 
 private struct Frame {
     var identity: String
@@ -154,4 +155,61 @@ func runYtmRsTests() {
                         || PlaybackPlayer.ytmRs.needsAccessibilityPermission, false, "ytm-rs: 不要任何权限(只读系统会话)")
     }
     checkYtmRsRemote()
+}
+
+/// Aeri(旧名 ytm-rs)界面上写哪个名字:按装着的那份的 `CFBundleName`,没装写 Aeri;原地升级后重看一遍就变;接线契约。
+@MainActor
+func runYtmRsEditionTests() {
+    expectEqual([E.displayName(installed: false, bundleName: nil), E.displayName(installed: true, bundleName: "Aeri"),
+                 E.displayName(installed: true, bundleName: "YT Music"), E.displayName(installed: true, bundleName: nil)],
+                ["Aeri", "Aeri", "ytm-rs", "ytm-rs"], "Aeri 名字: 没装和新版写 Aeri,旧版(CFBundleName 是 YT Music)和读不出的写 ytm-rs")
+
+    // 照两个版本真实的 Info.plist 写:0.5.0 的 CFBundleDisplayName 仍是 ytm-rs,0.4.1 两个字段都是 YT Music。
+    let fm = FileManager.default
+    let app = fm.temporaryDirectory.appendingPathComponent("lyrimuse-selftest-aeri-\(ProcessInfo.processInfo.processIdentifier)/ytm-rs.app")
+    let plist = app.appendingPathComponent("Contents/Info.plist")
+    defer { try? fm.removeItem(at: app.deletingLastPathComponent()) }
+    func install(name: String, displayName: String) {
+        let fields = ["CFBundleIdentifier": "io.github.grapedjuice.ytm-rs", "CFBundleName": name, "CFBundleDisplayName": displayName]
+        try? fm.createDirectory(at: plist.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? PropertyListSerialization.data(fromPropertyList: fields, format: .xml, options: 0).write(to: plist, options: .atomic)
+    }
+    defer { _ = E.refresh(app: nil) }
+    expectEqual(E.displayName, "Aeri", "Aeri 名字: 还没看过装的是哪一版时写 Aeri")
+    install(name: "YT Music", displayName: "YT Music")
+    expectEqual([E.refresh(app: app), E.refresh(app: app)], [true, false], "Aeri 名字: 名字变了才说变了")
+    expectEqual([E.displayName, E.interfaceTitleKey], ["ytm-rs", "ytm-rs 接口"], "Aeri 名字: 装着旧版")
+    install(name: "Aeri", displayName: "ytm-rs")
+    expectEqual(E.refresh(app: app), true, "Aeri 名字: 同一个路径原地升级后重看,名字跟着变")
+    expectEqual([E.displayName, E.interfaceTitleKey], ["Aeri", "Aeri 接口"], "Aeri 名字: 装着新版")
+    install(name: "YT Music", displayName: "YT Music")
+    _ = E.refresh(app: app)
+    expectEqual([E.refresh(app: nil) ? "变了" : "没变", E.displayName], ["变了", "Aeri"], "Aeri 名字: 删掉旧版后回到 Aeri")
+
+    let entry = SettingsSearchCatalog.entries.filter { $0.titleKey == "Aeri 接口" }
+    expectEqual(entry.count == 1 && entry[0].alternateTitleKeys == ["ytm-rs 接口"]
+                    && ["Aeri", "ytm-rs"].allSatisfy(entry[0].keywords.contains), true,
+                "Aeri 名字: 设置搜索两个名字都登记着,打哪个都搜得到")
+    expectEqual(PlaybackPlayer.ytmRs.rawValue == "ytm_rs" && PlaybackPlayer.ytmRs.bundleIdentifier == "io.github.grapedjuice.ytm-rs", true,
+                "Aeri 名字: 标识、存储值不跟着改")
+
+    let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lyrimuse")
+    func source(_ path: String) -> String { (try? String(contentsOf: sources.appendingPathComponent(path), encoding: .utf8)) ?? "" }
+    let revalidate = sourceBody("func revalidateSources() {", in: source("Settings/AppIconResolver.swift"))
+    expectEqual(sourceHas(revalidate, "let operation = BlockOperation {\nlet changed = AppIconSourceStamp.changed(recorded)\nlet renamed = YtmRsEdition.refresh()")
+                    && sourceHas(revalidate, "if renamed { AppIconCache.shared.objectWillChange.send() }")
+                    && !sourceHas(revalidate, "sources.isEmpty"), true,
+                "Aeri 名字(契约): 有 App 切到前台时在后台重看,变了让界面重画;一个图标都没读过也照看")
+    expectEqual(sourceHas(source("AppDelegate.swift"), "Task.detached(priority: .utility) {\nYtmRsEdition.refresh()\nlet bundleIDs = AppIconCache.prefetchBundleIDs()"), true,
+                "Aeri 名字(契约): 启动时在后台先看一遍")
+    expectEqual(sourceHas(source("Settings/PlaybackPlayerMeta+Generated.swift"), "case .ytmRs: return YtmRsEdition.displayName")
+                    && sourceHas(source("LyricsManager/LyricsManagerView.swift"), "case \"ytmrs\": return YtmRsEdition.displayName"), true,
+                "Aeri 名字(契约): 播放器名、歌词来源名都跟着装着的版本走")
+    let search = source("Settings/SettingsSearch.swift")
+    expectEqual(sourceHas(search, "cached.language == language, cached.playerName == playerName")
+                    && sourceHas(search, "let shown = entry.alternateTitleKeys.first { $0 == YtmRsEdition.interfaceTitleKey } ?? entry.titleKey"), true,
+                "Aeri 名字(契约): 搜索结果列现在写着的那个标题,名字变了不用旧的那份缓存")
+    let rows = source("SettingsView.swift")
+    expectEqual(rows.contains("title: YtmRsEdition.displayName == YtmRsEdition.formerName ? L10n.t(\"ytm-rs 接口\") : L10n.t(\"Aeri 接口\")"), true,
+                "Aeri 名字(契约): 设置里那一行的标题按装着的版本二选一")
 }

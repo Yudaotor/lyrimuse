@@ -143,6 +143,7 @@
 "API Key 或区域有误" = "API Key 또는 지역이 올바르지 않습니다";
 "API Key 无效" = "API Key가 유효하지 않습니다";
 "API Key 无效或额度已用完" = "API Key가 유효하지 않거나 사용 한도를 모두 썼습니다";
+"Aeri 接口" = "Aeri API";
 "Amazon Music 专辑页" = "Amazon Music 앨범 페이지";
 "Amazon Music 曲目 ID 一致" = "Amazon Music 트랙 ID 일치";
 "Amazon Music 歌手页" = "Amazon Music 아티스트 페이지";
@@ -241,8 +242,8 @@
 "Lyrimuse 正在从临时位置运行" = "Lyrimuse가 임시 위치에서 실행 중입니다";
 "Lyrimuse 正在从磁盘映像运行" = "Lyrimuse가 디스크 이미지에서 실행 중입니다";
 "Lyrimuse 现已支持简体中文" = "이제 Lyrimuse를 한국어로 사용할 수 있습니다";
+"Lyrimuse 通过此接口读取 %@ 的播放状态，并控制随机、循环、喜欢和音量" = "Lyrimuse는 이 API를 통해 %@의 재생 상태를 읽고 임의 재생, 반복, 즐겨찾기, 음량을 제어합니다";
 "Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列" = "Lyrimuse는 이 API로 Pear Desktop에서 현재 곡의 ID와 유형, 재생 대기열을 읽습니다";
-"Lyrimuse 通过此接口读取 ytm-rs 的播放状态，并控制随机、循环、喜欢和音量" = "Lyrimuse는 이 API를 통해 ytm-rs의 재생 상태를 읽고 임의 재생, 반복, 즐겨찾기, 음량을 제어합니다";
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse는 이 API를 통해 LX Music의 재생 위치를 읽고 음량을 조절합니다";
 "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。" = "Lyrimuse가 동기화된 가사를 표시하려면 플레이어와 브라우저에서 재생 중인 노래를 읽어야 합니다";
 "MV" = "뮤직비디오";
@@ -1048,6 +1049,7 @@
 "在 %@ 中搜索" = "%@에서 검색";
 "在 %@ 中播放" = "%@에서 재생";
 "在 %@ 中显示" = "%@에서 보기";
+"在 %@ 的「设置」中找到「连接」，打开「Stream Deck」" = "%@의 ‘설정’에서 ‘연결’을 찾아 ‘Stream Deck’을 켭니다";
 "在 %@ 里听 YouTube Music 或 Spotify？" = "%@에서 YouTube Music이나 Spotify를 듣고 계십니까?";
 "在 Apple Music 中打开" = "Apple Music에서 열기";
 "在 Arc 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Arc 的这些菜单项在中文系统下也显示为英文" = "Arc 메뉴 막대에서 ‘View › Developer › Allow JavaScript from Apple Events’를 차례로 선택하십시오. Arc의 이 메뉴 항목은 한국어 시스템에서도 영어로 표시됩니다";
@@ -1075,7 +1077,6 @@
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "api.slack.com/apps에서 앱을 새로 만들고(From scratch) 워크스페이스를 선택합니다. Incoming Webhooks를 켜고 “Add New Webhook”을 클릭해 대상 채널을 선택한 후, 허용하고 Webhook URL을 복사하십시오";
 "在 iCloud 中发现 Lyrimuse 备份" = "iCloud에서 Lyrimuse 백업을 찾았습니다";
 "在 iPhone 上安装 Bark App，首页即显示专属推送地址，拷贝后粘贴到此处即可，无需额外设置" = "iPhone에 Bark 앱을 설치하면 홈 화면에 개인 푸시 URL이 표시됩니다. 복사하여 여기에 붙여 넣기만 하면 되며 추가 설정은 필요하지 않습니다";
-"在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」" = "ytm-rs의 ‘설정’에서 ‘연결’을 찾아 ‘Stream Deck’을 켭니다";
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "%1$@에서 재생할 때 %2$@ 가사 사용(%3$@초 일찍)";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "%1$@에서 재생할 때 %2$@ 가사 사용(%3$@초 늦게)";
 "在「%1$@」中选择 Lyrimuse，添加%2$@，或改为「覆盖系统保护」" = "‘%1$@’에서 Lyrimuse를 선택하고 다음 앱을 추가하거나 ‘시스템 보호 기능 오버라이드’로 변경하십시오: %2$@";
@@ -1396,8 +1397,8 @@
 "已应用编辑器中的修改" = "편집기의 변경 사항을 적용했습니다";
 "已开启" = "켬";
 "已开启 %@ / %@" = "%2$@개 중 %1$@개 켜짐";
+"已开启 · 暂时连不上，请确认 %@ 正在运行" = "켜짐 · 지금은 연결할 수 없습니다. %@ 앱이 실행 중인지 확인하십시오";
 "已开启 · 暂时连不上，请确认 Pear Desktop 正在运行" = "켜짐 · 지금은 연결할 수 없습니다. Pear Desktop이 실행 중인지 확인하십시오";
-"已开启 · 暂时连不上，请确认 ytm-rs 正在运行" = "켜짐 · 지금은 연결할 수 없습니다. ytm-rs가 실행 중인지 확인하십시오";
 "已开启「隐藏歌曲信息」" = "‘노래 정보 가리기’가 켜져 있음";
 "已开启「隐藏歌曲信息」，与歌曲相关的选项暂不生效" = "‘노래 정보 가리기’가 켜져 있어 노래 관련 옵션이 현재 적용되지 않습니다";
 "已恢复 %d 个歌词文件（新增 %d、覆盖 %d）" = "가사 파일 %d개를 복원했습니다(추가 %d개, 덮어쓰기 %d개)";
@@ -1677,7 +1678,6 @@
 "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "ListenBrainz 웹사이트를 열고 Spotify 항목에서 Disable을 선택해 저장합니다. 이후에는 이 Mac에서 재생한 Spotify만 전송됩니다";
 "打开 Pear Desktop" = "Pear Desktop 열기";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "sct.ftqq.com에 접속해 WeChat으로 QR 코드를 스캔하여 로그인하면 홈 화면에 SendKey가 표시됩니다. 전체 주소는 https://sctapi.ftqq.com/YourSendKey.send이며, 이 전체 주소를 위에 입력하십시오";
-"打开 ytm-rs" = "ytm-rs 열기";
 "打开/收起菜单栏面板" = "메뉴 막대 패널 열기/닫기";
 "打开「%@」设置" = "‘%@’ 설정 열기";
 "打开备份文件夹" = "백업 폴더 열기";

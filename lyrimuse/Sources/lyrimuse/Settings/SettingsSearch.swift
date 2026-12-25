@@ -46,7 +46,7 @@ struct SettingsSearchHit: Identifiable, Hashable {
 final class SettingsSearchIndex {
     static let shared = SettingsSearchIndex()
 
-    private var cached: (language: String, hits: [SettingsSearchHit])?
+    private var cached: (language: String, playerName: String, hits: [SettingsSearchHit])?
     private let translations = SettingsSearchTranslations()
 
     /// 设置窗口一出现就调:在后台把各语言包的译文读好,第一次搜索时不用再读。
@@ -79,16 +79,19 @@ final class SettingsSearchIndex {
 
     private func hits() -> [SettingsSearchHit] {
         let language = L10n.current
-        if let cached, cached.language == language { return cached.hits }
+        let playerName = YtmRsEdition.displayName
+        if let cached, cached.language == language, cached.playerName == playerName { return cached.hits }
         let tables = translations.wait()
         let built = SettingsSearchCatalog.entries.map { localize($0, tables: tables) }
-        cached = (language, built)
+        cached = (language, playerName, built)
         return built
     }
 
     private func localize(_ entry: SettingsSearchEntry, tables: [String: [String: String]]) -> SettingsSearchHit {
-        let title = L10n.t(entry.titleKey)
-        let alternates = entry.alternateTitleKeys.map(L10n.t)
+        // 「Aeri 接口 / ytm-rs 接口」列现在界面上写着的那个,另一个留作备用写法。
+        let shown = entry.alternateTitleKeys.first { $0 == YtmRsEdition.interfaceTitleKey } ?? entry.titleKey
+        let title = L10n.t(shown)
+        let alternates = ([entry.titleKey] + entry.alternateTitleKeys).filter { $0 != shown }.map(L10n.t)
         let subtitle = entry.subtitleKey.map(L10n.t)
         let path = entry.pathKeys.map(L10n.t)
         var secondary: [String] = alternates + entry.keywords + path
