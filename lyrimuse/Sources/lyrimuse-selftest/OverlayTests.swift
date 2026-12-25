@@ -1763,6 +1763,19 @@ func runOverlayTests() {
                     "译文颜色: 切到自定义先填此刻跟随出来的颜色,关着译文时这一格置灰")
     }
 
+    // ---- 控制胶囊的底和「喜欢」的红心 ----
+    do {
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let overlay = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/UI/LyricsOverlayView.swift"), encoding: .utf8)) ?? ""
+        let capsule = sourceBody("func overlayCapsuleBackground(", in: overlay)
+        expectEqual([capsule.isEmpty, sourceHas(capsule, ".tint("), sourceHas(capsule, "background(overlayCapsuleShade, in: shape)\n .glassEffect(.regular, in: shape)")],
+                    [false, false, true], "控制胶囊: 深色靠叠在玻璃上的一层黑,不靠玻璃 tint(悬浮窗不是激活外观,系统不画 tint)")
+        let button = sourceBody("private func iconButton(", in: overlay)
+        expectEqual([sourceHas(button, ".foregroundStyle(tint ?? .white)"),
+                     sourceHas(overlay, "iconButton(.favorite, favorited ? \"heart.fill\" : \"heart\", tint: favorited ? overlayHeartRed : nil)")],
+                    [true, true], "控制胶囊: 点亮的「喜欢」把红色传进按钮里,外层再套颜色会被图标自己的盖掉")
+    }
+
     // ---- 描边粗细:三档,默认档 σ 1.2,两条描边路和按描边预留算的排版读同一档 ----
     do {
         expectEqual([W.default == .standard, W.standard.points == 1.2, W.standard.inset == 2.4], [true, true, true],

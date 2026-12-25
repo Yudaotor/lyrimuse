@@ -2210,8 +2210,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             if let favorited = playback.isFavorited {
                 // 不挂 .help():窗口常年点击穿透,SwiftUI 连 hover 都收不到,系统 tooltip 永远不会弹;
                 // 提示气泡见 controlTooltipOverlay。
-                iconButton(.favorite, favorited ? "heart.fill" : "heart")
-                    .foregroundStyle(favorited ? Color.red : Color.white)
+                iconButton(.favorite, favorited ? "heart.fill" : "heart", tint: favorited ? overlayHeartRed : nil)
             }
             // 用一条竖线跟前面的播放按钮分组,提示这是不同类别的操作——这一组是"窗口级"
             // 操作(展开/调整宽度/设置/锁定/关闭),不是"对当前这首歌"的操作。点了锁定之后
@@ -2315,14 +2314,17 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     /// 按下那一下没有反馈:点击是在 `.leftMouseDown` 就派发掉的,而 `.settingsMenu`
     /// 会当场弹出一个跑自己事件循环的 NSMenu —— "按下变暗、松手复原"在那条路上很容易卡成
     /// 一个永远按着的按钮。要补得做成不依赖 mouseUp 的定时闪一下。
+    ///
+    /// `tint`:这一颗自己的颜色,nil = 跟整排一样。颜色只能从这里传进来,别在调用处外面再套 `.foregroundStyle`:
+    /// 图标自己写了颜色,外层的盖不过它。
     private func iconButton(_ id: OverlayControlID, _ systemName: String,
-                            primary: Bool = false, active: Bool = false) -> some View {
+                            primary: Bool = false, active: Bool = false, tint: Color? = nil) -> some View {
         let hovered = overlayController.hoveredControl == id
         return Image(systemName: systemName)
             // 按钮排露出来就挡着桌面,尽量小是这一排的前提。19/22pt 的点击矩形对鼠标操作
             // (这排按钮从不用于触摸)仍然够点,再小就不好点准。
             .font(.system(size: primary ? 12 : 10.5, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(tint ?? .white)
             // 图标自己放大一点点。1.16 是"看得出来但不跳"的量:这排图标只有 10.5/12pt,
             // 再大就会撞到 5pt 的按钮间距上,显得两颗黏在一起。
             .scaleEffect(hovered ? 1.16 : 1)
@@ -2812,9 +2814,10 @@ extension View {
     /// 液态玻璃的可见度完全取决于它背后有什么,而这个胶囊背后是**任意桌面壁纸**(比设置页
     /// 卡片背后固定的系统窗口背景变化更大得多),描边是"胶囊边界一定看得见"的唯一保证。
     ///
-    /// 液态玻璃调成深色调(`.tint(.black.opacity(...))`):胶囊里的图标固定是白色(这个
-    /// 悬浮窗常年叠在任意桌面内容之上,不能像设置页卡片那样让系统默认的浅色玻璃质感决定
-    /// 明暗),不调深的话亮壁纸背景下白色图标会读不清楚。不用 `.interactive()`——这扇
+    /// 胶囊里的图标固定是白色,而这扇窗常年叠在任意桌面内容之上,所以玻璃上面另叠一层半透明黑
+    /// (`overlayCapsuleShade`)、玻璃本身固定用深色那一档,亮壁纸上白图标才读得清。别改回 `Glass.tint(...)`:
+    /// 悬浮窗永远不是激活外观,系统在失焦那一档里不画 tint,浅色桌面上会变成浅灰底配白图标(见 04 章决策 137)。
+    /// 不用 `.interactive()`——这扇
     /// 窗口常年 `ignoresMouseEvents`,SwiftUI 收不到真实的指针/点击事件,interactive
     /// 玻璃的悬停/按压响应永远不会触发,加了只是死代码。
     ///
@@ -2838,8 +2841,10 @@ extension View {
         let shape = Capsule()
         if #available(macOS 26.0, *) {
             if visible {
-                glassEffect(.regular.tint(.black.opacity(0.32)), in: shape)
+                background(overlayCapsuleShade, in: shape)
+                    .glassEffect(.regular, in: shape)
                     .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5))
+                    .environment(\.colorScheme, .dark)
             } else {
                 // 不套玻璃 = 不被玻璃容器收走,外面那句 .opacity(0) 才藏得住这块胶囊。
                 // 玻璃和描边都不参与布局,省掉它们不改变槽位尺寸,歌词位置照旧不跳。
@@ -2851,6 +2856,11 @@ extension View {
         }
     }
 }
+
+/// 控制胶囊玻璃上叠的那层黑:纯白桌面上白图标对底板的对比度约 6(不叠是 1.3)。
+private let overlayCapsuleShade = Color.black.opacity(0.45)
+/// 点亮的「喜欢」。写死色值,不用 `Color.red`:系统红在玻璃上会跟着背后的亮度变,浅色桌面上发粉。
+private let overlayHeartRed = Color(.sRGB, red: 1, green: 0.3, blue: 0.26)
 
 /// 歌词**文字**实际占据的矩形(悬浮窗坐标空间),多行/多元素取并集。
 ///
