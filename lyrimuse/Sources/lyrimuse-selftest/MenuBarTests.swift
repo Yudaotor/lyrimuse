@@ -2493,22 +2493,86 @@ func runMenuBarTests() {
         expectEqual([MenuBarStatusItemFit.widening(room: 900, cap: nil, iconOnly: false, fullLength: 283.6, minimumLength: 111),
                      MenuBarStatusItemFit.widening(room: nil, cap: nil, iconOnly: true, fullLength: 283.6, minimumLength: 111)],
                     [nil, nil], "状态栏放回来: 没收窄过、估不出都不动")
-        let failed: (length: CGFloat, room: CGFloat, neighbors: CGFloat) = (312, 312, 0)
-        expectEqual([MenuBarStatusItemFit.widenBlocked(attempt: 312, room: 312, neighbors: 0, failed: failed),
-                     MenuBarStatusItemFit.widenBlocked(attempt: 312, room: 327, neighbors: 0, failed: failed),
-                     MenuBarStatusItemFit.widenBlocked(attempt: 312, room: 328, neighbors: 0, failed: failed),
-                     MenuBarStatusItemFit.widenBlocked(attempt: 297, room: 312, neighbors: 0, failed: failed),
-                     MenuBarStatusItemFit.widenBlocked(attempt: 296, room: 312, neighbors: 0, failed: failed),
-                     MenuBarStatusItemFit.widenBlocked(attempt: 312, room: 312, neighbors: 16, failed: failed)],
-                    [true, true, false, true, false, false],
-                    "状态栏放回来: 放不下过的那次,排的不比它短 16、估长不比它多 16、别家宽度没变就先不试")
+        // 放不下过的记录(06 章决策 136)。本机 12-25 上午:别家宽度在 0、38、109、140 之间跳是自己变宽变窄引起的,不算让出了地方。
+        func at(_ secs: Double) -> Date { Date(timeIntervalSinceReferenceDate: secs) }
+        let once = MenuBarStatusItemFit.WidenFailure(length: 312, liveActivities: 65, owners: [menuBarAgent, lemon], at: at(0))
+        expectEqual([once.blocks(attempt: 312, liveActivities: 65, at: at(59)), once.blocks(attempt: 900, liveActivities: 65, at: at(59)),
+                     once.blocks(attempt: 297, liveActivities: 65, at: at(59)), once.blocks(attempt: 296, liveActivities: 65, at: at(59)),
+                     once.blocks(attempt: 312, liveActivities: 65, at: at(60))],
+                    [true, true, true, false, false], "状态栏放回来: 放不下过,一分钟里不比它短 16 的都不试,满一分钟放行一次")
+        let twice = once.adding(MenuBarStatusItemFit.WidenFailure(length: 265, liveActivities: 65, owners: [snug], at: at(70)))
+        expectEqual([twice.length == 265, twice.failures == 2, twice.owners == [menuBarAgent, lemon, snug],
+                     twice.blocks(attempt: 265, liveActivities: 65, at: at(90_000)), !twice.blocks(attempt: 249, liveActivities: 65, at: at(71))],
+                    [true, true, true, true, true], "状态栏放回来: 又失败就取短的那次、次数累加,之后不再按时间试")
+        let later = once.adding(MenuBarStatusItemFit.WidenFailure(length: 330, liveActivities: 0, owners: [snug], at: at(3600)))
+        expectEqual([later.length == 330, later.failures == 1, later.owners == [snug]], [true, true, true],
+                    "状态栏放回来: 隔满一小时才又失败的从头记")
+        expectEqual([twice.isStale { $0 == lemon }, twice.isStale { $0 == siri }, twice.isStale { _ in false }], [true, false, false],
+                    "状态栏放回来: 当时在场的哪家退出了,记录当场作废;不在场的不算")
+        expectEqual([twice.blocks(attempt: 265, liveActivities: 50, at: at(9_000)), twice.blocks(attempt: 265, liveActivities: 49, at: at(9_000)),
+                     twice.blocks(attempt: 265, liveActivities: 127, at: at(9_000)), twice.blocks(attempt: 265, liveActivities: 0, at: at(189)),
+                     twice.blocks(attempt: 265, liveActivities: 0, at: at(190))], [true, false, true, true, false],
+                    "状态栏放回来: 胶囊让出 16 以上才放行,第二次失败后至少隔 2 分钟")
+        expectEqual([1, 2, 3, 5, 6, 99].map { MenuBarStatusItemFit.liveActivityBackoff(failures: $0) }, [60, 120, 240, 960, 1800, 1800],
+                    "状态栏放回来: 胶囊来去时隔多久放宽,1 分钟起加倍、半小时封顶")
+        // 放宽了几次、每次在第几秒:`rooms` 是一串(时刻, 估长, 胶囊宽度),`fits` 说排这么长放不放得下。
+        func attempts(_ rooms: [(Double, CGFloat, CGFloat)], fits: (CGFloat, CGFloat) -> Bool) -> [Double] {
+            var failure: MenuBarStatusItemFit.WidenFailure?
+            var tries: [Double] = []
+            for (secs, room, pills) in rooms where failure?.blocks(attempt: room, liveActivities: pills, at: at(secs)) != true {
+                tries.append(secs)
+                guard !fits(room, pills) else { continue }
+                let next = MenuBarStatusItemFit.WidenFailure(length: room, liveActivities: pills, owners: [menuBarAgent], at: at(secs + 3.5))
+                failure = failure?.adding(next) ?? next
+            }
+            return tries
+        }
+        // 上午 10:39:51～10:41:06 那一串估长(156、265、265,之后别家读数继续跳):改前每跳一次就试一次。
+        expectEqual(attempts([(0, 156, 65), (5, 265, 65), (20, 189, 65), (75, 265, 65), (80, 227, 65), (200, 193, 65), (900, 265, 65), (4_000, 156, 65)],
+                             fits: { _, _ in false }), [0, 75],
+                    "状态栏放回来(12-25 上午的日志): 估长跟着自己的宽窄跳,总共只试两次")
+        // 四小时里第二颗胶囊每分钟来一次、走一次:只剩一颗时估长 200,放宽了下一颗一来就藏掉。
+        do {
+            var failure = MenuBarStatusItemFit.WidenFailure(length: 200, liveActivities: 127, owners: [menuBarAgent], at: at(0))
+            var hidden = 0
+            for minute in 0..<240 where !failure.blocks(attempt: 200, liveActivities: 65, at: at(Double(minute) * 60 + 30)) {
+                hidden += 1
+                failure = failure.adding(MenuBarStatusItemFit.WidenFailure(length: 200, liveActivities: 127, owners: [menuBarAgent],
+                                                                           at: at(Double(minute + 1) * 60)))
+            }
+            expectEqual(hidden, 11, "状态栏放回来: 胶囊来来去去时放宽的间隔加倍,四小时只藏掉 11 次,不是 240 次")
+        }
+        // 实时活动胶囊(06 章决策 136):排在那颗按钮左边、系统不收,估长总要扣。本机 12-25 逐档量:49pt 一颗加无线图标时 160 摆得下
+        // (胶囊 851～900,最左到 849);49 + 46 两颗时 138、59 + 46 两颗时 128 刚好顶到 849。
+        func pill(_ x: CGFloat, _ width: CGFloat) -> CGRect { CGRect(x: x, y: 927.5, width: width, height: 24) }
+        func pillRoom(_ pills: [CGRect], rightEdge: CGFloat = 1146, others: CGFloat = 0) -> CGFloat? {
+            let content = CGRect(x: rightEdge - 100, y: 923, width: 100, height: 33)
+            return MenuBarStatusItemFit.fittingLength(
+                content: content, screens: notched, menusMaxX: nil, reservesOverflowButton: true,
+                neighbors: others + MenuBarStatusItemFit.liveActivityWidth(pills, content: content, screens: notched))
+        }
+        expectEqual([pillRoom([]), pillRoom([pill(851, 49)]), pillRoom([pill(851, 49)], others: 38), pillRoom([pill(849, 49), pill(914, 46)]),
+                     pillRoom([pill(849, 59), pill(924, 46)])], [265, 200, 162, 138, 128],
+                    "状态栏放不下: 估长扣掉胶囊,跟本机量出来的最长一致;没有胶囊时不变窄")
+        expectEqual(MenuBarStatusItemFit.fallback(hiddenLength: 265.45, fittingLength: pillRoom([pill(989, 49)], rightEdge: 1138),
+                                                  narrowedBefore: false, halvedBefore: false, minimumLength: 105), .narrow(192),
+                    "状态栏放不下(12-25 11:31 的日志): 265 藏掉后一步收到 192,不再先试 257、再减半到 128")
+        expectEqual([MenuBarStatusItemFit.liveActivityWidth([pill(500, 49), pill(1160, 49)], content: CGRect(x: 1000, y: 923, width: 146, height: 33), screens: notched),
+                     MenuBarStatusItemFit.liveActivityWidth([pill(900, 49)], content: CGRect(x: 0, y: -33, width: 146, height: 33), screens: notched),
+                     MenuBarStatusItemFit.liveActivityWidth([CGRect(x: 900, y: 2370, width: 49, height: 24)], content: CGRect(x: 1000, y: 923, width: 146, height: 33), screens: stacked)],
+                    [0, 0, 0], "状态栏放不下: 刘海左边的、自己右边的、别的屏上的胶囊不扣,自己不在菜单栏上也不扣")
+        // 收窄之后又多了一颗胶囊:照估长再收一次,不减半;估长没短出 16 才减半。
+        expectEqual([MenuBarStatusItemFit.fallback(hiddenLength: 200, fittingLength: 138, narrowedBefore: true, halvedBefore: false, minimumLength: 105),
+                     MenuBarStatusItemFit.fallback(hiddenLength: 192, fittingLength: 192, narrowedBefore: true, halvedBefore: false, minimumLength: 105),
+                     MenuBarStatusItemFit.fallback(hiddenLength: 200, fittingLength: 185, narrowedBefore: true, halvedBefore: false, minimumLength: 90),
+                     MenuBarStatusItemFit.fallback(hiddenLength: 200, fittingLength: 90, narrowedBefore: true, halvedBefore: false, minimumLength: 105)],
+                    [.narrow(138), .narrow(105), .narrow(100), .narrow(105)], "状态栏放不下: 收窄之后地方又少了照估长收,估长不可信才减半")
+        expectEqual([MenuBarStatusItemFit.widening(room: pillRoom([]), cap: 138, iconOnly: false, fullLength: 265, minimumLength: 105),
+                     MenuBarStatusItemFit.widening(room: pillRoom([pill(851, 49)]), cap: 138, iconOnly: false, fullLength: 265, minimumLength: 105),
+                     MenuBarStatusItemFit.widening(room: pillRoom([pill(851, 49)]), cap: 192, iconOnly: false, fullLength: 265, minimumLength: 105)],
+                    [.uncap, .cap(200), nil], "状态栏放回来: 胶囊没了、少了一颗就放宽,放得下整格时撤掉上限")
         expectEqual([MenuBarStatusItemFit.attemptLength(.uncap, fullLength: 289.5), MenuBarStatusItemFit.attemptLength(.cap(312), fullLength: 360)],
                     [289.5, 312], "状态栏放回来: 撤掉上限排整格,放宽到估长就排估长")
-        expectEqual([1, 2, 3, 40].map { MenuBarStatusItemFit.widenRetryDelay(failures: $0) }, [60, nil, nil, nil],
-                    "状态栏放回来: 同一个估长头一次失败等 1 分钟再试,两次起不按时间试")
-        expectEqual([MenuBarStatusItemFit.neighborsChanged(140, since: 140), MenuBarStatusItemFit.neighborsChanged(130, since: 140),
-                     MenuBarStatusItemFit.neighborsChanged(124, since: 140), MenuBarStatusItemFit.neighborsChanged(156, since: 140)],
-                    [false, false, true, true], "状态栏放回来: 别家让出的宽度变了 16 以上才算邻居变了")
         expectEqual([MenuBarStatusItemFit.slotLength(200, debugMinimum: 0, cap: nil), MenuBarStatusItemFit.slotLength(200, debugMinimum: 900, cap: nil),
                      MenuBarStatusItemFit.slotLength(200, debugMinimum: 900, cap: 352), MenuBarStatusItemFit.slotLength(400, debugMinimum: 0, cap: 352)],
                     [200, 900, 352, 352], "状态栏放不下: 调试撑宽之后再夹进收窄后的上限")
@@ -2541,19 +2605,19 @@ func runMenuBarTests() {
         let check = sourceBody("private func checkPlacement()", in: item)
         expectEqual(sourceHas(check, "case .offScreen, .underNotch, .overflowed:\nguard hiddenCandidate == frame else {\nhiddenCandidate = frame")
                     && sourceHas(check, "if lyricsWanted, !MenuBarOccupancy.shared.hasReadings(since: neighborScanMark), neighborWaits < Self.maxNeighborWaits {\nneighborWaits += 1\nschedulePlacementCheck()\nreturn\n}\nhiddenCandidate = nil")
-                    && sourceHas(check, "hiddenCandidate = nil\nlet content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)\nif revertWiden(hiddenContent: content) { return }\nwithdrawHiddenSlot(length: item.length, hiddenContent: content)")
+                    && sourceHas(check, "hiddenCandidate = nil\nlet content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)\nif revertWiden(length: item.length, hiddenContent: content) { return }\nwithdrawHiddenSlot(length: item.length, hiddenContent: content)")
                     && sourceHas(check, "case .onMenuBar:\nhiddenCandidate = nil\nwithdrawHeld = false\nlet content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)\nlastPlacedContent = content")
-                    && sourceHas(check, "lastWiden = nil\n}\nupdateNeighborWatch()\nwidenIfRoom(content: content)")
+                    && sourceHas(check, "lastWiden = nil\nfitHalved = false\n}\nupdateNeighborWatch()\nwidenIfRoom(content: content)")
                     && sourceHas(check, "overflowButton: overflowButtonFrame)")
                     && sourceHas(check, "case .pending:\nhiddenCandidate = nil\nguard pendingRechecks < Self.maxPendingRechecks else { return }"), true,
                     "状态栏放不下(契约): 藏掉要连判两次同一个 frame,在菜单栏上时记下位置,高 0 不下结论")
         let withdraw = sourceBody("private func withdrawHiddenSlot(length: CGFloat, hiddenContent: CGRect)", in: item)
         expectEqual(sourceHas(withdraw, "guard displayClass == \"text\" || displayClass == \"fixed\", !fitIconOnly, !withdrawHeld else { return }")
                     && sourceHas(withdraw, "let narrowed = fitCap != nil") && sourceHas(withdraw, "narrowedBefore: narrowed,\nhalvedBefore: fitHalved,")
-                    && sourceHas(withdraw, "if narrowed || (room ?? 0) >= length { fitHalved = true }")
+                    && sourceHas(withdraw, "if cap != room { fitHalved = true }")
                     && sourceHas(withdraw, "case .narrow(let cap):") && sourceHas(withdraw, "fitCap = cap")
                     && sourceHas(withdraw, "case .iconOnly:") && sourceHas(withdraw, "fitIconOnly = true")
-                    && sourceHas(withdraw, "if narrowed, let at, let screen = MenuBarStatusItemFit.screen(of: at, in: screens)?.frame {\nrecordFitFailure(length: length, room: room ?? length, neighbors: neighbors, screen: screen)\n}\nrefresh()\n}"), true,
+                    && sourceHas(withdraw, "if narrowed || (room ?? .infinity) < length, let at, let screen = MenuBarStatusItemFit.screen(of: at, in: screens)?.frame {\nrecordFitFailure(length: length, screen: screen)\n}\nrefresh()\n}"), true,
                     "状态栏放不下(契约): 歌词那一格藏掉时收窄一次,再藏掉只留图标,然后重算")
         expectEqual(sourceHas(withdraw, "let at = MenuBarStatusItemFit.screen(of: hiddenContent, in: screens) != nil ? hiddenContent : lastPlacedContent"),
                     true, "状态栏放不下(契约): 还在菜单栏那一行上时按此刻的位置估,挪出屏外才用上一次的位置")
@@ -2564,37 +2628,39 @@ func runMenuBarTests() {
         let widen = sourceBody("private func widenIfRoom(content: CGRect)", in: item)
         expectEqual(sourceHas(widen, "guard neighborNeed != nil, fitCap != nil || fitIconOnly,\nMenuBarOccupancy.shared.hasReadings(since: neighborResumeMark) else { return }")
                     && sourceHas(widen, "let neighbors = neighborWidth(content: content, screens: screens)\nlet room = fittingLength(content: content, screens: screens, neighbors: neighbors)\nlet full = fullSlotLength")
-                    && sourceHas(widen, "let length = MenuBarStatusItemFit.attemptLength(widening, fullLength: full)\nif let block = widenBlock, block.screen == screen, block.until.map({ Date() < $0 }) ?? true,\nMenuBarStatusItemFit.widenBlocked(attempt: length, room: room, neighbors: neighbors,\nfailed: (block.length, block.room, block.neighbors)) {\nreturn\n}")
-                    && sourceHas(widen, "lastWiden = (fitCap, fitIconOnly, length, room, neighbors, screen)")
+                    && sourceHas(widen, "let length = MenuBarStatusItemFit.attemptLength(widening, fullLength: full)\nif let block = widenBlock, block.screen == screen {\nif block.failure.isStale(exited: Self.hasExited) {\nclearFitFailure()\n} else if block.failure.blocks(attempt: length, liveActivities: lastLiveActivityWidth, at: Date()) {\nreturn\n}\n}")
+                    && sourceHas(widen, "lastWiden = (fitCap, fitIconOnly, length, room, neighbors, neighborOwners, screen)")
                     && sourceHas(widen, "fitIconOnly = false\nrefresh()\n}"), true,
                     "状态栏放回来(契约): 收窄过或只留图标时停稳在菜单栏上就按此刻的位置放宽,记下放宽前的样子")
-        let revert = sourceBody("private func revertWiden(hiddenContent: CGRect) -> Bool", in: item)
-        expectEqual(sourceHas(revert, "guard let widen = lastWiden else { return false }")
+        let revert = sourceBody("private func revertWiden(length: CGFloat, hiddenContent: CGRect) -> Bool", in: item)
+        expectEqual(sourceHas(revert, "guard let widen = lastWiden else { return false }\nlastWiden = nil\nguard length > (widen.iconOnly ? iconSlotLength : widen.cap ?? .infinity) else { return false }")
                     && sourceHas(revert, "if hiddenOn == nil || hiddenOn == widen.screen {")
-                    && sourceHas(revert, "recordFitFailure(length: widen.length, room: widen.room, neighbors: widen.neighbors, screen: widen.screen)")
+                    && sourceHas(revert, "recordFitFailure(length: min(length, widen.length), owners: widen.owners, screen: widen.screen)")
                     && sourceHas(revert, "if hiddenOn != nil { _ = neighborWidth(content: hiddenContent, screens: screens) }")
                     && sourceHas(revert, "fitCap = widen.cap\nfitIconOnly = widen.iconOnly\nrefresh()\nreturn true"), true,
                     "状态栏放回来(契约): 放宽后又被藏掉退回放宽前,同一块屏上记下估长和那一刻按钮右边那几家")
-        let failure = sourceBody("private func recordFitFailure(length: CGFloat, room: CGFloat, neighbors: CGFloat, screen: CGRect)", in: item)
-        expectEqual(sourceHas(failure, "let failures = same ? (widenBlock?.failures ?? 0) + 1 : 1")
-                    && sourceHas(failure, "&& !MenuBarStatusItemFit.neighborsChanged(neighbors, since: $0.neighbors)")
-                    && sourceHas(failure, "let delay = MenuBarStatusItemFit.widenRetryDelay(failures: failures)")
-                    && sourceHas(failure, "guard let delay else { return }\nlet work = DispatchWorkItem { [weak self] in self?.schedulePlacementCheck() }"), true,
-                    "状态栏放回来(契约): 同一个估长连着失败才累加,头一次到期补判定,两次起不按时间试")
+        let failure = sourceBody("private func recordFitFailure(length: CGFloat, owners: Set<pid_t> = [], screen: CGRect)", in: item)
+        expectEqual(sourceHas(failure, "liveActivities: lastLiveActivityWidth,\nowners: owners.union(neighborOwners), at: Date())")
+                    && sourceHas(failure, "let failure = widenBlock.flatMap { $0.screen == screen ? $0.failure.adding(next) : nil } ?? next")
+                    && sourceHas(failure, "guard failure.failures < 2 else { return }"), true,
+                    "状态栏放回来(契约): 同一块屏上放不下就累加,不看估长和别家宽度变没变;头一次到期补判定,两次起不按时间试")
         expectEqual(sourceHas(withdraw, "let neighbors = at.map { neighborWidth(content: $0, screens: screens) } ?? 0")
                     && sourceHas(withdraw, "let room = at.flatMap { fittingLength(content: $0, screens: screens, neighbors: neighbors) }")
-                    && sourceHas(withdraw, "recordFitFailure(length: length, room: room ?? length, neighbors: neighbors, screen: screen)"), true,
+                    && sourceHas(withdraw, "recordFitFailure(length: length, screen: screen)"), true,
                     "状态栏放不下(契约): 估长扣掉左边的别家,收窄后仍藏掉记一次失败")
         expectEqual(sourceHas(item, "MenuBarOccupancy.shared.onChange = { [weak self] in\nself?.scheduleRefresh()\nself?.recheckFitForNeighbors()\n}")
                     && sourceHas(sourceBody("private func recheckFitForNeighbors()", in: item), "guard neighborNeed != nil, fitCap != nil || fitIconOnly else { return }\nschedulePlacementCheck()")
                     && sourceHas(sourceBody("private func updateNeighborWatch()", in: item), "let adjusted = fitCap != nil || fitIconOnly\nlet need = MenuBarOccupancyReads.neighbors(\nlyricsWanted: lyricsWanted, adjusted: adjusted, judging: hiddenCandidate != nil,\nscreensHidden: screensHidden, isPlaying: PlaybackCoordinator.shared.isPlayingSmoothed,\nhasUnnotchedScreen: Self.fitScreens().contains { $0.notch == nil })")
                     && sourceHas(sourceBody("private func neighborWidth(content: CGRect, screens: [MenuBarStatusItemFit.Screen]) -> CGFloat", in: item),
                                  "if let kept = result.kept, let screen { keptNeighbors = (kept, screen) }")
+                    && sourceHas(sourceBody("private func neighborWidth(content: CGRect, screens: [MenuBarStatusItemFit.Screen]) -> CGFloat", in: item),
+                                 "items[pid] = frames.filter { !pills.contains($0) }.map(flipped)")
+                    && sourceHas(source("lyrimuse/MenuBar/MenuBarCenterLyrics.swift"), "&& subrole as? String == \"AXLiveActivity\"")
                     && sourceHas(check, "neighborScanMark = MenuBarOccupancy.shared.completedScans\nneighborWaits = 0\nupdateNeighborWatch()\nMenuBarOccupancy.shared.rescanSoon()"), true,
                     "状态栏放回来(契约): 收窄过、只留图标、判藏掉时才读别家;别家读数变了重判一次,判藏掉时等藏掉之后的读数")
         expectEqual(sourceHas(sourceBody("private func refresh()", in: item), "if wantsLyrics, !lyricsWanted, fitIconOnly { schedulePlacementCheck() }\nlyricsWanted = wantsLyrics\nupdateNeighborWatch()\nguard settings.showLyricsInMenuBar, lyricsActive else {")
                     && sourceHas(sourceBody("func debugSlot(minWidth: Double?, room: Double?, reset: Bool, taller: Double? = nil, raise: Double? = nil)", in: item), "schedulePlacementCheck()")
-                    && sourceHas(sourceBody("private func resetSlotFit()", in: item), "lastWiden = nil\nwidenBlock = nil\nwithdrawHeld = false\nkeptNeighbors = nil\nfitHalved = false\nwidenRetry?.cancel()"), true,
+                    && sourceHas(sourceBody("private func resetSlotFit()", in: item), "lastWiden = nil\nclearFitFailure()\nwithdrawHeld = false\nkeptNeighbors = nil\nfitHalved = false\n"), true,
                     "状态栏放回来(契约): 只留图标时歌词回来、调试值变了补一次判定;重新试时连放宽的记录一起清")
         let refresh = sourceBody("private func refresh()", in: item)
         expectEqual(sourceHas(refresh, "guard !fitIconOnly else {\npresent(class: \"icon\", length: iconSlotLength, collapseDelay: 0) {")

@@ -21,6 +21,8 @@ final class MenuBarOccupancy {
 
     /// 有状态栏图标的那几家:pid → 各图标的框(辅助功能坐标,左上角为原点、y 向下)。
     private(set) var statusItemFrames: [pid_t: [CGRect]] = [:]
+    /// 其中是实时活动胶囊的(都挂在 MenuBarAgent 名下,`statusItemFrames` 里照样有),随那一轮一起读。
+    private(set) var liveActivityFrames: [CGRect] = []
     /// 前台 App 菜单栏各项的框(同上)。
     private(set) var frontMenuFrames: [CGRect] = []
     /// 读数变了(值真的变了才调;开始读、多了一方要读之后读完头一轮时没变也调一次)。
@@ -209,6 +211,7 @@ final class MenuBarOccupancy {
             "accessibility": AccessibilityAccess.scope().rawValue,
             "completedScans": completedScans,
             "lastFullScanPIDs": lastFullScanPIDs,
+            "liveActivities": liveActivityFrames.map { [$0.minX, $0.maxX] },
             "statusItems": Dictionary(uniqueKeysWithValues: statusItemFrames.map { (String($0.key), $0.value.count) }),
             "frontMenus": frontMenuFrames.count,
         ]
@@ -222,6 +225,7 @@ final class MenuBarOccupancy {
         guard !Self.mayReadEveryApp else { return false }
         if !statusItemFrames.isEmpty || !frontMenuFrames.isEmpty || firstScanDone {
             statusItemFrames = [:]
+            liveActivityFrames = []
             frontMenuFrames = []
             firstScanDone = false
             notifyChange()
@@ -262,13 +266,18 @@ final class MenuBarOccupancy {
         queue.async { [weak self] in
             let pids = resolvePIDs()
             var found: [pid_t: [CGRect]] = [:]
+            var liveActivities: [CGRect]?
             // 读失败(超时、卡住)的那家沿用上一次的读数:当成没有图标的话歌词会铺过去、盖住它的图标还吞掉点击。
             var failed: [pid_t] = []
             for pid in pids {
-                guard let frames = Self.extrasFrames(pid: pid) else {
+                // 认进程看可执行文件名:后台线程上查 App 表不可靠。
+                let isMenuBarAgent = ControlStripProcess.executablePath(of: pid)?.hasSuffix("/MenuBarAgent") == true
+                guard let items = Self.extras(pid: pid, marksLiveActivities: isMenuBarAgent) else {
                     failed.append(pid)
                     continue
                 }
+                if isMenuBarAgent { liveActivities = items.filter(\.isLiveActivity).map(\.frame) }
+                let frames = items.map(\.frame)
                 if !frames.isEmpty { found[pid] = frames }
             }
             let elapsed = Date().timeIntervalSince(started)
@@ -298,8 +307,10 @@ final class MenuBarOccupancy {
                     if full { self.firstScanDone = true }
                     let announces = self.announcesNextRound && self.firstScanDone
                     if announces { self.announcesNextRound = false }
-                    guard next != self.statusItemFrames || announces else { return }
+                    let pills = liveActivities ?? self.liveActivityFrames
+                    guard next != self.statusItemFrames || pills != self.liveActivityFrames || announces else { return }
                     self.statusItemFrames = next
+                    self.liveActivityFrames = pills
                     self.notifyChange()
                 }
             }
@@ -324,15 +335,17 @@ final class MenuBarOccupancy {
         }
     }
 
-    nonisolated private static func extrasFrames(pid: pid_t) -> [CGRect]? {
-        childFrames(pid: pid, attribute: kAXExtrasMenuBarAttribute)
+    /// `marksLiveActivities`:多读一次子角色,认出哪几项是实时活动胶囊。只有 MenuBarAgent 有,别家不读。
+    nonisolated private static func extras(pid: pid_t, marksLiveActivities: Bool) -> [(frame: CGRect, isLiveActivity: Bool)]? {
+        children(pid: pid, attribute: kAXExtrasMenuBarAttribute, marksLiveActivities: marksLiveActivities)
     }
 
     nonisolated private static func menuBarFrames(pid: pid_t) -> [CGRect]? {
-        childFrames(pid: pid, attribute: kAXMenuBarAttribute)
+        children(pid: pid, attribute: kAXMenuBarAttribute, marksLiveActivities: false)?.map(\.frame)
     }
 
-    nonisolated private static func childFrames(pid: pid_t, attribute: String) -> [CGRect]? {
+    nonisolated private static func children(pid: pid_t, attribute: String,
+                                             marksLiveActivities: Bool) -> [(frame: CGRect, isLiveActivity: Bool)]? {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, messagingTimeout)
         var bar: CFTypeRef?
@@ -358,7 +371,11 @@ final class MenuBarOccupancy {
             var extent = CGSize.zero
             guard AXValueGetValue(position as! AXValue, .cgPoint, &point),
                   AXValueGetValue(size as! AXValue, .cgSize, &extent) else { return nil }
-            return CGRect(origin: point, size: extent)
+            var subrole: CFTypeRef?
+            let isLiveActivity = marksLiveActivities
+                && AXUIElementCopyAttributeValue(item, kAXSubroleAttribute as CFString, &subrole) == .success
+                && subrole as? String == "AXLiveActivity"
+            return (CGRect(origin: point, size: extent), isLiveActivity)
         }
     }
 }

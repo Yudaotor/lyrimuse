@@ -1738,18 +1738,18 @@ final class MenuBarStatusItem: NSObject {
     /// 上一次判成在菜单栏上时,内容那一段的屏幕坐标。
     private var lastPlacedContent: CGRect?
     /// 上一次放宽:放宽前的上限和只留图标、排的长度、在哪块屏上估出能放多长、当时左边让给别家多宽。之后又被藏掉
-    /// 就退回放宽前,并记进 `widenBlock`。
-    private var lastWiden: (cap: CGFloat?, iconOnly: Bool, length: CGFloat, room: CGFloat, neighbors: CGFloat, screen: CGRect)?
-    /// 同一块屏上排 `length`(当时估长 `room`、扣别家 `neighbors`)放不下过:按 `MenuBarStatusItemFit.widenBlocked`
-    /// 筛掉差不多的再试。`until` 到期前有效,nil = 不按时间失效(连着失败两次起,`widenRetryDelay`);
-    /// `failures` 是同一次尝试连着失败几次。
-    private var widenBlock: (length: CGFloat, room: CGFloat, neighbors: CGFloat, screen: CGRect, until: Date?, failures: Int)?
-    /// `widenBlock` 到期时补一次判定。
+    /// 就退回放宽前,并记进 `widenBlock`。`owners` 是放宽前有状态栏图标的那几家:放宽后被收起的几家辅助功能读不到。
+    private var lastWiden: (cap: CGFloat?, iconOnly: Bool, length: CGFloat, room: CGFloat, neighbors: CGFloat, owners: Set<pid_t>,
+                            screen: CGRect)?
+    /// 这块屏上放不下过(`MenuBarStatusItemFit.WidenFailure`):筛掉差不多长的再试。当时在场的哪家退出、或重新试时清掉。
+    private var widenBlock: (failure: MenuBarStatusItemFit.WidenFailure, screen: CGRect)?
+    /// 头一次放不下满 `widenRetrySecs` 时补一次判定。
     private var widenRetry: DispatchWorkItem?
     /// 上次看到「显示隐藏菜单栏项目」按钮时,按钮右边、自己左边那几家(进程号)和在哪块屏。没有按钮时估长只扣它们。
     private var keptNeighbors: (owners: Set<Int32>, screen: CGRect)?
-    /// 最近一次估长扣掉的别家宽度,给日志和 `debug/state`。
+    /// 最近一次估长扣掉的别家宽度(含胶囊),和其中胶囊占的,给失败记录、日志和 `debug/state`。
     private var lastNeighborWidth: CGFloat?
+    private var lastLiveActivityWidth: CGFloat = 0
     /// 头一次判成藏掉时 `MenuBarOccupancy` 读完过几轮:再判时要等它多读完一轮,别家的项按藏掉之后的样子数。
     private var neighborScanMark = 0
     /// 为等那一轮读数已经多等了几个稳定窗。
@@ -1922,6 +1922,7 @@ final class MenuBarStatusItem: NSObject {
             // 放宽后的那一格已经排上、比放宽前长,就算放宽成了;之后再被藏掉照常收窄。
             if let widen = lastWiden, item.length > (widen.iconOnly ? iconSlotLength : widen.cap ?? .infinity) {
                 lastWiden = nil
+                fitHalved = false
             }
             updateNeighborWatch()
             widenIfRoom(content: content)
@@ -1943,7 +1944,7 @@ final class MenuBarStatusItem: NSObject {
             }
             hiddenCandidate = nil
             let content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)
-            if revertWiden(hiddenContent: content) { return }
+            if revertWiden(length: item.length, hiddenContent: content) { return }
             withdrawHiddenSlot(length: item.length, hiddenContent: content)
         }
         updateNeighborWatch()
@@ -2013,42 +2014,56 @@ final class MenuBarStatusItem: NSObject {
     }
 
     /// 内容摆在 `content` 时左边要让给别家多宽(`MenuBarStatusItemFit.neighbors`):按 `MenuBarOccupancy` 此刻的读数
-    /// 和那颗按钮;看到按钮时把按钮右边那几家记进 `keptNeighbors`。见 06 章决策 119。
+    /// 和那颗按钮;看到按钮时把按钮右边那几家记进 `keptNeighbors`。实时活动胶囊另算,总是扣。见 06 章决策 119、136。
     private func neighborWidth(content: CGRect, screens: [MenuBarStatusItemFit.Screen]) -> CGFloat {
         let primaryMaxY = NSScreen.screens.first?.frame.maxY ?? 0
         let own = getpid()
         var items: [Int32: [CGRect]] = [:]
         // 辅助功能的坐标原点在主屏左上角、y 向下,换成 AppKit 全局坐标。
+        func flipped(_ r: CGRect) -> CGRect { CGRect(x: r.minX, y: primaryMaxY - r.maxY, width: r.width, height: r.height) }
+        let pills = MenuBarOccupancy.shared.liveActivityFrames
         for (pid, frames) in MenuBarOccupancy.shared.statusItemFrames where pid != own {
-            items[pid] = frames.map { CGRect(x: $0.minX, y: primaryMaxY - $0.maxY, width: $0.width, height: $0.height) }
+            items[pid] = frames.filter { !pills.contains($0) }.map(flipped)
         }
         let screen = MenuBarStatusItemFit.screen(of: content, in: screens)?.frame
         let remembered = keptNeighbors.flatMap { $0.screen == screen ? $0.owners : nil }
         let result = MenuBarStatusItemFit.neighbors(itemsByOwner: items, content: content, screens: screens,
                                                     overflowButton: overflowButtonFrame, remembered: remembered)
         if let kept = result.kept, let screen { keptNeighbors = (kept, screen) }
-        lastNeighborWidth = result.width
-        return result.width
+        lastLiveActivityWidth = MenuBarStatusItemFit.liveActivityWidth(pills.map(flipped), content: content, screens: screens)
+        let width = result.width + lastLiveActivityWidth
+        lastNeighborWidth = width
+        return width
     }
 
-    /// 在这块屏上排 `length`(估长 `room`、扣别家 `neighbors`)放不下,记进 `widenBlock`:跟上一次是同一次尝试
-    /// (长度、估长都差不到 `widenStep`,别家让出的宽度也没变)就累加次数。头一次到期补一次判定,两次起不再按时间试。
-    private func recordFitFailure(length: CGFloat, room: CGFloat, neighbors: CGFloat, screen: CGRect) {
-        let same = widenBlock.map {
-            $0.screen == screen && abs($0.length - length) < MenuBarStatusItemFit.widenStep
-                && abs($0.room - room) < MenuBarStatusItemFit.widenStep
-                && !MenuBarStatusItemFit.neighborsChanged(neighbors, since: $0.neighbors)
-        } ?? false
-        let failures = same ? (widenBlock?.failures ?? 0) + 1 : 1
-        let delay = MenuBarStatusItemFit.widenRetryDelay(failures: failures)
-        widenBlock = (length, room, neighbors, screen, delay.map { Date().addingTimeInterval($0) }, failures)
+    /// 在这块屏上排 `length` 放不下,记进 `widenBlock`;同一块屏上已有记录就累加。头一次满 `widenRetrySecs` 补一次判定,
+    /// 两次起不再按时间试。`owners` 是这一次放宽之前就在的那几家,此刻读得到的一并记下。
+    private func recordFitFailure(length: CGFloat, owners: Set<pid_t> = [], screen: CGRect) {
+        let next = MenuBarStatusItemFit.WidenFailure(length: length, liveActivities: lastLiveActivityWidth,
+                                                     owners: owners.union(neighborOwners), at: Date())
+        let failure = widenBlock.flatMap { $0.screen == screen ? $0.failure.adding(next) : nil } ?? next
+        clearFitFailure()
+        widenBlock = (failure, screen)
+        guard failure.failures < 2 else { return }
+        let work = DispatchWorkItem { [weak self] in
+            self?.widenRetry = nil
+            self?.schedulePlacementCheck()
+        }
+        widenRetry = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + MenuBarStatusItemFit.widenRetrySecs + 0.1, execute: work)
+    }
+
+    private func clearFitFailure() {
+        widenBlock = nil
         widenRetry?.cancel()
         widenRetry = nil
-        guard let delay else { return }
-        let work = DispatchWorkItem { [weak self] in self?.schedulePlacementCheck() }
-        widenRetry = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay + 0.1, execute: work)
     }
+
+    /// 此刻读得到有状态栏图标的别家。
+    private var neighborOwners: Set<pid_t> { Set(MenuBarOccupancy.shared.statusItemFrames.keys).subtracting([getpid()]) }
+
+    /// 这个进程退出了没有。
+    private static func hasExited(_ pid: pid_t) -> Bool { kill(pid, 0) == -1 && errno == ESRCH }
 
     /// 收窄过或只留图标时,停稳在菜单栏上就按此刻的位置重估:别的项让出地方、换到宽的那块屏上,就放宽或撤掉上限。见 06 章决策 117。
     /// 没在读别家(暂停)、或重新开始读之后还没读完一轮时先不放宽,读完由 `recheckFitForNeighbors` 再判。
@@ -2066,12 +2081,14 @@ final class MenuBarStatusItem: NSObject {
             let room
         else { return }
         let length = MenuBarStatusItemFit.attemptLength(widening, fullLength: full)
-        if let block = widenBlock, block.screen == screen, block.until.map({ Date() < $0 }) ?? true,
-           MenuBarStatusItemFit.widenBlocked(attempt: length, room: room, neighbors: neighbors,
-                                             failed: (block.length, block.room, block.neighbors)) {
-            return
+        if let block = widenBlock, block.screen == screen {
+            if block.failure.isStale(exited: Self.hasExited) {
+                clearFitFailure()
+            } else if block.failure.blocks(attempt: length, liveActivities: lastLiveActivityWidth, at: Date()) {
+                return
+            }
         }
-        lastWiden = (fitCap, fitIconOnly, length, room, neighbors, screen)
+        lastWiden = (fitCap, fitIconOnly, length, room, neighbors, neighborOwners, screen)
         switch widening {
         case .uncap:
             logger.notice("status item room \(room, privacy: .public) (neighbors \(neighbors, privacy: .public)) at \(content.maxX, privacy: .public), lyrics back uncapped")
@@ -2086,18 +2103,20 @@ final class MenuBarStatusItem: NSObject {
     }
 
     /// 放宽之后又被藏掉:退回放宽前的上限 / 只留图标。藏在放宽时那块屏上(或看不出在哪块屏)就记进 `widenBlock`:
-    /// 同样的估长头一次失败等 1 分钟再试,两次起只等别家让出地方、换屏或改设置(`recordFitFailure`)。退回了返回 true。
+    /// 头一次失败等 1 分钟再试,两次起只等哪家退出、胶囊少了、换屏或改设置(`recordFitFailure`)。退回了返回 true。
     /// 这一刻顺带按藏掉时的读数数一遍别家(`neighborWidth`),记下按钮右边那几家,下一次估长扣掉它们。
-    private func revertWiden(hiddenContent: CGRect) -> Bool {
+    /// 排的 `length` 没超过放宽前的上限(这一句短)时不是放宽惹的,退回去一点没变窄:不退,交给收窄那一步。
+    private func revertWiden(length: CGFloat, hiddenContent: CGRect) -> Bool {
         guard let widen = lastWiden else { return false }
         lastWiden = nil
+        guard length > (widen.iconOnly ? iconSlotLength : widen.cap ?? .infinity) else { return false }
         let screens = Self.fitScreens()
         let hiddenOn = MenuBarStatusItemFit.screen(of: hiddenContent, in: screens)?.frame
         if hiddenOn != nil { _ = neighborWidth(content: hiddenContent, screens: screens) }
         if hiddenOn == nil || hiddenOn == widen.screen {
-            recordFitFailure(length: widen.length, room: widen.room, neighbors: widen.neighbors, screen: widen.screen)
-            let retry = widenBlock?.until.map { "retry in \(Int($0.timeIntervalSinceNow.rounded()))s" } ?? "waiting for the neighbors to change"
-            logger.notice("status item hidden after widening to \(widen.length, privacy: .public) (room \(widen.room, privacy: .public), neighbors \(widen.neighbors, privacy: .public), now \(self.lastNeighborWidth ?? -1, privacy: .public)), \(retry, privacy: .public)")
+            recordFitFailure(length: min(length, widen.length), owners: widen.owners, screen: widen.screen)
+            let retry = widenRetry != nil ? "one retry in \(Int(MenuBarStatusItemFit.widenRetrySecs))s" : "waiting for an app to quit or a live activity to end"
+            logger.notice("status item hidden after widening to \(widen.length, privacy: .public) at \(length, privacy: .public) (room \(widen.room, privacy: .public), neighbors \(widen.neighbors, privacy: .public), now \(self.lastNeighborWidth ?? -1, privacy: .public)), \(retry, privacy: .public)")
         } else {
             logger.notice("status item hidden on another screen after widening, back to the previous fit")
         }
@@ -2130,15 +2149,16 @@ final class MenuBarStatusItem: NSObject {
                                              minimumLength: MenuBarStatusItemFit.minimumLyricsWidth + reservedSlotWidth) {
         case .narrow(let cap):
             logger.notice("status item hidden at \(length, privacy: .public) (room \(room ?? -1, privacy: .public), neighbors \(neighbors, privacy: .public)), narrowing to \(cap, privacy: .public)")
-            if narrowed || (room ?? 0) >= length { fitHalved = true }
+            if cap != room { fitHalved = true }
             fitCap = cap
         case .iconOnly:
             logger.notice("status item hidden at \(length, privacy: .public) (room \(room ?? -1, privacy: .public), neighbors \(neighbors, privacy: .public)), icon only")
             fitIconOnly = true
         }
-        // 收窄后的那一格也放不下,算这个长度失败一次:之后不马上按差不多的长度放宽回去。
-        if narrowed, let at, let screen = MenuBarStatusItemFit.screen(of: at, in: screens)?.frame {
-            recordFitFailure(length: length, room: room ?? length, neighbors: neighbors, screen: screen)
+        // 估长也说放不下、或收窄后的那一格又放不下,算这个长度失败一次:之后不马上按差不多的长度放宽回去。
+        // 头一次藏掉而估长说放得下的不记:多半是刚启动时系统还没排好。
+        if narrowed || (room ?? .infinity) < length, let at, let screen = MenuBarStatusItemFit.screen(of: at, in: screens)?.frame {
+            recordFitFailure(length: length, screen: screen)
         }
         refresh()
     }
@@ -2146,12 +2166,10 @@ final class MenuBarStatusItem: NSObject {
     /// 屏幕参数、宽度设置、歌词位置变了:放不放得下要重新试,收窄和只留图标都撤掉。
     private func resetSlotFit() {
         lastWiden = nil
-        widenBlock = nil
+        clearFitFailure()
         withdrawHeld = false
         keptNeighbors = nil
         fitHalved = false
-        widenRetry?.cancel()
-        widenRetry = nil
         defer { updateNeighborWatch() }
         guard fitCap != nil || fitIconOnly else { return }
         logger.notice("status item fit reset")
@@ -2188,9 +2206,11 @@ final class MenuBarStatusItem: NSObject {
             "debugRaise": debugRaise,
             "lastPlacedContent": lastPlacedContent.map { rect($0) as Any } ?? NSNull(),
             "lastWidenRoom": lastWiden.map { $0.room as Any } ?? NSNull(),
-            "widenBlock": widenBlock.map { ["length": $0.length, "room": $0.room, "neighbors": $0.neighbors, "failures": $0.failures,
-                                            "secondsLeft": $0.until.map { max(0, $0.timeIntervalSinceNow) as Any } ?? NSNull()] as Any }
-                ?? NSNull(),
+            "widenBlock": widenBlock.map { block in
+                ["length": block.failure.length, "liveActivities": block.failure.liveActivities, "failures": block.failure.failures,
+                 "owners": block.failure.owners.count, "age": Date().timeIntervalSince(block.failure.at), "retryPending": widenRetry != nil] as Any
+            } ?? NSNull(),
+            "liveActivityWidth": lastLiveActivityWidth,
             "neighbors": lastNeighborWidth.map { $0 as Any } ?? NSNull(),
             "keptNeighborApps": keptNeighbors.map { $0.owners.count as Any } ?? NSNull(),
             "overflowButton": overflowButtonFrame.map { rect($0) as Any } ?? NSNull(),

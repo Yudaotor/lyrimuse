@@ -1,6 +1,7 @@
 import CoreGraphics
+import Foundation
 
-/// 状态栏那一格此刻在不在菜单栏上,被系统藏掉时歌词那一格收窄到多宽、还是只留图标,地方回来了怎么放宽。见 06 章决策 114、117、118。
+/// 状态栏那一格此刻在不在菜单栏上,被系统藏掉时歌词那一格收窄到多宽、还是只留图标,地方回来了怎么放宽。见 06 章决策 114、117、118、136。
 ///
 /// 系统放不下一项时不报任何事件,按钮窗口照样存在、`occlusionState`、`isVisible` 照样报可见:要么被挪到屏幕外(落在主屏
 /// 下沿外 `(0, -33)`、`screen` 为 nil),要么摆在菜单栏那一行却压在刘海后面。由 MenuBarAgent 排菜单栏的系统上还有第三种:
@@ -56,7 +57,7 @@ public enum MenuBarStatusItemFit {
     /// 由 MenuBarAgent 排菜单栏的系统上,刘海右沿到「显示隐藏菜单栏项目」按钮右缘的距离(刘海 645.5～824.5,按钮 847～864.5):
     /// 有项被藏掉时这颗按钮占着这一截。
     public static let overflowButtonReserve: CGFloat = 40
-    /// 放宽时上限至少多出这么多才重建一次,免得跟着几点的挪动反复重建。别家的项让出的宽度变了这么多才算邻居变了。
+    /// 放宽时上限至少多出这么多才重建一次,免得跟着几点的挪动反复重建。
     public static let widenStep: CGFloat = 16
     /// 别家状态栏项每一项除了自己的宽,还要算上跟下一项之间的间距(本机辅助功能读数:系统那几组、LemonMonitor 两两隔 15～16pt)。
     public static let neighborSpacing: CGFloat = 16
@@ -100,7 +101,8 @@ public enum MenuBarStatusItemFit {
     /// 界线是刘海右沿,没有刘海是前台 App 菜单的右缘(`menusMaxX`,读不到按屏幕左缘),由 MenuBarAgent 排菜单栏时
     /// (`reservesOverflowButton`)再让出「显示隐藏菜单栏项目」按钮要占的 `overflowButtonReserve`。
     /// 那颗按钮贴着可见的最左那一项摆,别拿它的右缘当界线:那样估出来跟现在一样长。
-    /// 不在任何一块屏的菜单栏上时 nil。`neighbors` 是左边还得让给别家的宽度(`neighbors(itemsByOwner:…)`),再减掉它。
+    /// 不在任何一块屏的菜单栏上时 nil。`neighbors` 是左边还得让给别家的宽度(`neighbors(itemsByOwner:…)`)加上实时活动胶囊的
+    /// (`liveActivityWidth`),再减掉它。
     public static func fittingLength(content: CGRect, screens: [Screen], menusMaxX: CGFloat?,
                                      reservesOverflowButton: Bool = false, neighbors: CGFloat = 0) -> CGFloat? {
         guard let screen = screen(of: content, in: screens) else { return nil }
@@ -141,9 +143,13 @@ public enum MenuBarStatusItemFit {
         return (total, kept)
     }
 
-    /// 别家的项让出的宽度跟上次比变了 `widenStep` 以上(有项退出、变窄、换了一批),放宽失败的记录不再作数。
-    public static func neighborsChanged(_ now: CGFloat, since then: CGFloat) -> Bool {
-        abs(now - then) >= widenStep
+    /// 自己左边那几颗实时活动胶囊(正在播放、麦克风 / 摄像头占用、系统提示)占的宽度,每颗加 `neighborSpacing`。系统把它们排在
+    /// 「显示隐藏菜单栏项目」按钮左边、不为状态栏项收起,所以有没有那颗按钮都要扣,不走 `neighbors` 里记没记过的判断。
+    public static func liveActivityWidth(_ frames: [CGRect], content: CGRect, screens: [Screen]) -> CGFloat {
+        guard let screen = screen(of: content, in: screens) else { return 0 }
+        let edge = screen.notch?.upperBound ?? screen.frame.minX
+        return frames.filter { $0.width > 0 && isOnMenuBarRow($0, of: screen.frame) && $0.minX >= edge - 1 && $0.maxX <= content.maxX + 1 }
+            .reduce(0) { $0 + $1.width + neighborSpacing }
     }
 
     /// `rect` 在哪块屏的菜单栏那一行上,都不在时 nil。
@@ -153,11 +159,15 @@ public enum MenuBarStatusItemFit {
 
     /// 歌词那一格被藏掉之后怎么退:还没收窄过、估得出的长度够放 `minimumLength` 又比现在短,就收窄到它;
     /// 估出来不比现在短(估长不可信:读不到别家的项,或系统另有原因藏它)就试整格减半。收窄过的那一格也被藏掉
-    /// (估长偏大)再减半一次;减过半(`halvedBefore`)还藏掉、估不出或放不下,只留图标。减半不窄于 `minimumLength`,
+    /// (估长偏大)再减半一次;这一次估出来比被藏掉的短出 `widenStep` 以上,是收窄之后地方又少了(多了一颗胶囊),照估长收窄、
+    /// 不减半。减过半(`halvedBefore`)还藏掉、估不出或放不下,只留图标。减半不窄于 `minimumLength`,
     /// 它是歌词格 `minimumLyricsWidth` 加上歌词旁图标和余量的整格长度。
     public static func fallback(hiddenLength: CGFloat, fittingLength: CGFloat?, narrowedBefore: Bool, halvedBefore: Bool,
                                 minimumLength: CGFloat) -> Fallback {
         if narrowedBefore {
+            if !halvedBefore, let fittingLength, fittingLength >= minimumLength, fittingLength <= hiddenLength - widenStep {
+                return .narrow(fittingLength)
+            }
             return halvedBefore ? .iconOnly : halved(hiddenLength, minimumLength: minimumLength)
         }
         guard let fittingLength else { return .iconOnly }
@@ -172,7 +182,7 @@ public enum MenuBarStatusItemFit {
 
     /// 收窄过(`cap`)或只留图标时,这一格停稳在菜单栏上,按此刻的位置估出还能放 `room`:放得下整格(`fullLength`,
     /// 「最大宽度」排满时的长度)就撤掉上限;放得下最窄的歌词格(`minimumLength`)又比现在多出 `widenStep` 就放宽到 `room`。
-    /// 之前失败过的由调用方再按 `widenBlocked` 筛。
+    /// 之前失败过的由调用方再按 `WidenFailure` 筛。
     public static func widening(room: CGFloat?, cap: CGFloat?, iconOnly: Bool, fullLength: CGFloat,
                                 minimumLength: CGFloat) -> Widening? {
         guard iconOnly || cap != nil, let room else { return nil }
@@ -190,19 +200,57 @@ public enum MenuBarStatusItemFit {
         }
     }
 
-    /// 同一块屏上 `failed` 那次(排的长度、当时的估长、扣的别家宽度)放不下,这一次先不试:要排的不比它短出
-    /// `widenStep`、估长没比它多出 `widenStep`、别家让出的宽度也没变 `widenStep`。
-    public static func widenBlocked(attempt: CGFloat, room: CGFloat, neighbors: CGFloat,
-                                    failed: (length: CGFloat, room: CGFloat, neighbors: CGFloat)) -> Bool {
-        attempt > failed.length - widenStep && room < failed.room + widenStep
-            && !neighborsChanged(neighbors, since: failed.neighbors)
+    /// 一块屏上放不下过的记录。别拿别家的宽度、估长变没变来判要不要再试:自己那一格变宽变窄,系统就把别家的图标收起又放回,
+    /// 这两个数跟着跳。只认自己碰不到的变化:哪家退出了、胶囊少了。见 06 章决策 136。
+    public struct WidenFailure: Equatable, Sendable {
+        /// 放不下的最短长度。
+        public var length: CGFloat
+        /// 当时胶囊占的宽度(`liveActivityWidth`)。
+        public var liveActivities: CGFloat
+        /// 当时有状态栏图标的那几家(进程号)。
+        public var owners: Set<Int32>
+        /// 连着失败了几次。
+        public var failures: Int
+        public var at: Date
+
+        public init(length: CGFloat, liveActivities: CGFloat, owners: Set<Int32>, failures: Int = 1, at: Date) {
+            self.length = length
+            self.liveActivities = liveActivities
+            self.owners = owners
+            self.failures = failures
+            self.at = at
+        }
+
+        /// 又失败一次:长度取短的,次数累加。离上一次满 `widenForgetSecs` 的从头记。
+        public func adding(_ next: WidenFailure) -> WidenFailure {
+            guard next.at.timeIntervalSince(at) < widenForgetSecs else { return next }
+            return WidenFailure(length: min(length, next.length), liveActivities: next.liveActivities, owners: owners.union(next.owners),
+                                failures: failures + 1, at: next.at)
+        }
+
+        /// 当时在场的哪家退出了(`exited`),这份记录就不作数了。
+        public func isStale(exited: (Int32) -> Bool) -> Bool { owners.contains(where: exited) }
+
+        /// 排这么长先不试:不比放不下的那次短出 `widenStep`。头一次失败满 `widenRetrySecs` 后放行一次,之后不再按时间试;
+        /// 胶囊让出 `widenStep` 以上时放行,但离上一次失败至少隔 `liveActivityBackoff`:胶囊一会儿来一会儿走,跟着它放宽,
+        /// 下一颗一来又被藏掉。
+        public func blocks(attempt: CGFloat, liveActivities now: CGFloat, at date: Date) -> Bool {
+            guard attempt > length - widenStep else { return false }
+            let waited = date.timeIntervalSince(at)
+            if now <= liveActivities - widenStep { return waited < liveActivityBackoff(failures: failures) }
+            return failures >= 2 || waited < widenRetrySecs
+        }
     }
 
-    /// 同一块屏上同样的估长放宽失败第 `failures` 次之后,等多久按时间再试一次:头一次 1 分钟;
-    /// 两次起 nil,不再按时间试,只等别家的项让出地方、换屏或改设置(见 06 章决策 119)。
-    public static func widenRetryDelay(failures: Int) -> Double? {
-        failures < 2 ? 60 : nil
+    /// 胶囊让出地方后,离第 `failures` 次失败至少隔多久才放宽:1 分钟起每次加倍,半小时封顶。
+    public static func liveActivityBackoff(failures: Int) -> TimeInterval {
+        min(1800, widenRetrySecs * pow(2, Double(min(max(failures, 1), 10) - 1)))
     }
+
+    /// 两次失败隔了这么久就不算连着的。要比 `liveActivityBackoff` 的封顶长,不然等满一次就从头记、又从 1 分钟试起。
+    public static let widenForgetSecs: TimeInterval = 3600
+    /// 头一次放不下之后隔多久再试一次。
+    public static let widenRetrySecs: TimeInterval = 60
 
     /// 歌词那一格最终的长度:不短于调试撑宽(`debug/menubar-slot?min-width=`,0 = 不撑),不长于收窄后的上限。
     public static func slotLength(_ natural: CGFloat, debugMinimum: CGFloat, cap: CGFloat?) -> CGFloat {
