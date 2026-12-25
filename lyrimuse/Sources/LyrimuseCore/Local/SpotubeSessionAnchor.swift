@@ -9,7 +9,8 @@ import LyrimuseCoreLyrics
 /// - 在走的:进度取自它每 0.25 秒问一次播放内核的读数,比出声晚一截,时刻往前挪 `lagSecs`;进度为 0 的那份是开播那一刻发的,
 ///   恢复播放那份(进度就是停住的位置)跟出声对得上,都不挪。
 /// 暂停时停住的位置多半在停下零点几秒后才报,是准的;跟「没在放」同一刻到的那种可能是上一次问到的旧读数,少到半秒,恢复后整首跟着慢。
-/// 比按在走的锚点推到停下那一刻少出 `stalePauseSecs` 以上时用推的(`State.held`)。
+/// 比按在走的锚点推到停下那一刻少出 `stalePauseSecs` 以上时用推的(`State.held`)。停下的时刻只认系统会话通知到达的那一刻
+/// (`pausedAt`),别拿读到这一帧的时刻顶替:那要晚零点几秒,晚到的准位置会被当成同一刻到的。
 /// 见 02 章决策 418。
 public enum SpotubeSessionAnchor {
     public struct Anchor: Equatable, Sendable {
@@ -29,9 +30,8 @@ public enum SpotubeSessionAnchor {
         public var anchor: Anchor?
         public var waiting: Anchor?
         public var playingSince: Double = 0
-        /// 最近一份在走的锚点(挪过之后的),和之后头一次见到它没在放的时刻。
+        /// 最近一份在走的锚点(挪过之后的)。
         public var running: Anchor?
-        public var stoppedAt: Double?
         /// 停住的位置:它报的(`elapsed`)和该用的(`position`)。
         public var held: Held?
         public init(anchor: Anchor? = nil) { self.anchor = anchor }
@@ -43,8 +43,8 @@ public enum SpotubeSessionAnchor {
         public var position: Double
     }
 
-    /// 停住的位置跟「没在放」相差不到这么久,算同一刻到的。
-    public static let sameMomentSecs: Double = 0.06
+    /// 停住位置的时刻减「没在放」到达的时刻落在这个范围里,算同一刻到的(实测早 0~0.08 秒;晚到的那种至少晚 0.04 秒)。
+    public static let sameMomentSecs: ClosedRange<Double> = -0.1...0.01
     /// 同一刻到的停住位置比推的少出这么多(秒)才算旧读数;超过上限的是跳转。
     public static let stalePauseSecs: ClosedRange<Double> = 0.2...0.8
     /// 推到停下那一刻的位置比停声处多的那一截(从收到「没在放」算起)。
@@ -60,9 +60,10 @@ public enum SpotubeSessionAnchor {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var state = State()
 
-    /// 这一帧交出去的位置、时刻(秒),和要记下的状态。纯函数,selftest 覆盖。
+    /// 这一帧交出去的位置、时刻(秒),和要记下的状态。`pausedAt`:最近一次「没在放」通知到达的时刻,没有就不推停住的位置。
+    /// 纯函数,selftest 覆盖。
     public static func fill(identity: String, playing: Bool?, elapsed: Double?, at: Double?, rate: Double?, now: Double,
-                            state: State) -> (elapsed: Double?, at: Double?, state: State) {
+                            pausedAt: Double?, state: State) -> (elapsed: Double?, at: Double?, state: State) {
         guard let elapsed, let at else { return (elapsed, at, state) }
         if let last = state.anchor, last.identity != identity, elapsed > carriedMinElapsedSecs,
            abs(elapsed - last.elapsed) <= carriedToleranceSecs
@@ -73,12 +74,12 @@ public enum SpotubeSessionAnchor {
         next.anchor = Anchor(identity: identity, elapsed: elapsed, at: at)
         if let held = state.held, held.identity != identity || held.elapsed != elapsed { next.held = nil }
         if playing != true {
-            if next.stoppedAt == nil { next.stoppedAt = now }
             // 这一份还是在走时的那份,停住的位置没到。
             guard state.anchor != next.anchor || state.running == nil, next.held == nil else {
                 return (next.held?.position ?? elapsed, at, next)
             }
-            next.held = Held(identity: identity, elapsed: elapsed, position: heldPosition(identity: identity, elapsed: elapsed, at: at, state: next))
+            next.held = Held(identity: identity, elapsed: elapsed, position: heldPosition(identity: identity, elapsed: elapsed, at: at,
+                                                                                             pausedAt: pausedAt, running: next.running))
             return (next.held?.position ?? elapsed, at, next)
         }
         guard let rate, rate > 0 else {
@@ -91,27 +92,27 @@ public enum SpotubeSessionAnchor {
         let position = next.held?.position ?? elapsed
         let start = elapsed > 0 && next.held == nil ? at - lagSecs : at
         next.running = Anchor(identity: identity, elapsed: position, at: start)
-        next.stoppedAt = nil
         return (position, start, next)
     }
 
     /// 停住的位置该用多少:见类型说明里暂停那一段。
-    private static func heldPosition(identity: String, elapsed: Double, at: Double, state: State) -> Double {
-        guard let running = state.running, running.identity == identity, let stoppedAt = state.stoppedAt,
-              abs(at - stoppedAt) <= sameMomentSecs else { return elapsed }
-        let expected = running.elapsed + (stoppedAt - running.at) - stopOvershootSecs
+    private static func heldPosition(identity: String, elapsed: Double, at: Double, pausedAt: Double?, running: Anchor?) -> Double {
+        guard let running, running.identity == identity, let pausedAt,
+              sameMomentSecs.contains(at - pausedAt) else { return elapsed }
+        let expected = running.elapsed + (pausedAt - running.at) - stopOvershootSecs
         return stalePauseSecs.contains(expected - elapsed) ? expected : elapsed
     }
 
     /// 解码系统会话时调(`bundleID` 是换成本体之前的):不是 Spotube 6 的原样交回,5.x 的锚点本来就准。
     public static func filled(bundleID: String?, identity: String, playing: Bool?, elapsed: Double?, timestamp: String?,
-                              rate: Double?, now: Date = Date()) -> (elapsed: Double?, timestamp: String?) {
+                              rate: Double?, now: Date = Date(),
+                              pausedAt: Date? = nil) -> (elapsed: Double?, timestamp: String?) {
         guard SpotubePlayerInfo.needsCorrection(bundleID: bundleID, client: bundleID) else { return (elapsed, timestamp) }
         let at = timestamp.flatMap(MyGoSessionAnchor.seconds)
         lock.lock()
         defer { lock.unlock() }
         let out = fill(identity: identity, playing: playing, elapsed: elapsed, at: at, rate: rate,
-                       now: now.timeIntervalSince1970, state: state)
+                       now: now.timeIntervalSince1970, pausedAt: pausedAt?.timeIntervalSince1970, state: state)
         state = out.state
         guard out.at != at else { return (out.elapsed, timestamp) }
         return (out.elapsed, out.at.flatMap { MediaControlMicros.timestampString($0 * 1_000_000) } ?? timestamp)

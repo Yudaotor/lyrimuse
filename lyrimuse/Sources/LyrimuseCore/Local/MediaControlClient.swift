@@ -2117,7 +2117,8 @@ public enum MediaControlClient {
             // Spotube 加载中、恢复时的旧锚点从开始在放那一刻起算,换歌带过来的旧进度去掉,在走的往前挪(见 SpotubeSessionAnchor)。
             let spotube = SpotubeSessionAnchor.filled(
                 bundleID: bundleIdentifier, identity: [title ?? "", artist ?? ""].joined(separator: "|"),
-                playing: playing, elapsed: ytmRs.elapsed, timestamp: ytmRs.timestamp, rate: plexamp.rate)
+                playing: playing, elapsed: ytmRs.elapsed, timestamp: ytmRs.timestamp, rate: plexamp.rate,
+                pausedAt: MediaControlClient.lastPauseObservedAt())
             // 酷我在放时报的进度比出声早一截,时刻往后挪,外推值同扣(见 KuwoSessionAnchor)。
             let kuwoLead = KuwoSessionAnchor.lead(bundleID: bundleIdentifier, playing: playing)
             timestamp = KuwoSessionAnchor.shifted(spotube.timestamp, by: kuwoLead)

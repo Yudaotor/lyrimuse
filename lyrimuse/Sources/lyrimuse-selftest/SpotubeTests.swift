@@ -11,6 +11,8 @@ private struct Frame {
     var at: Double?
     var rate: Double?
     var now: Double
+    /// 最近一次「没在放」通知到达的时刻。
+    var paused: Double?
 }
 
 /// Spotube:三种锚点怎么换算、「- Topic」后缀、本机文件自然连播时按开着的文件认;登记与接线契约。
@@ -20,7 +22,7 @@ func runSpotubeTests() {
     func replay(_ frames: [Frame]) -> [String] {
         var state = A.State()
         return frames.map { f in
-            let r = A.fill(identity: f.identity, playing: f.playing, elapsed: f.elapsed, at: f.at, rate: f.rate, now: f.now, state: state)
+            let r = A.fill(identity: f.identity, playing: f.playing, elapsed: f.elapsed, at: f.at, rate: f.rate, now: f.now, pausedAt: f.paused, state: state)
             state = r.state
             return [r.elapsed, r.at].map { $0.map { String(format: "%.3f", $0) } ?? "nil" }.joined(separator: "@")
         }
@@ -62,9 +64,9 @@ func runSpotubeTests() {
 
     // ---- 暂停:停住的位置跟「没在放」同一刻到的可能是旧读数 ----
     expectEqual(replay([Frame(identity: "甲", playing: true, elapsed: 22.759, at: 101.16, rate: 1, now: 101.17),
-                        Frame(identity: "甲", playing: false, elapsed: 22.759, at: 101.16, rate: nil, now: 104.15),
-                        Frame(identity: "甲", playing: false, elapsed: 25.26, at: 104.13, rate: nil, now: 104.16),
-                        Frame(identity: "甲", playing: false, elapsed: 25.26, at: 104.13, rate: nil, now: 120),
+                        Frame(identity: "甲", playing: false, elapsed: 22.759, at: 101.16, rate: nil, now: 104.4, paused: 104.15),
+                        Frame(identity: "甲", playing: false, elapsed: 25.26, at: 104.13, rate: nil, now: 104.5, paused: 104.15),
+                        Frame(identity: "甲", playing: false, elapsed: 25.26, at: 104.13, rate: nil, now: 120, paused: 104.15),
                         Frame(identity: "甲", playing: true, elapsed: 25.26, at: 104.13, rate: nil, now: 150.27),
                         Frame(identity: "甲", playing: true, elapsed: 25.26, at: 150.25, rate: 1, now: 150.27),
                         Frame(identity: "甲", playing: true, elapsed: 25.26, at: 150.25, rate: 1, now: 151)]),
@@ -72,28 +74,36 @@ func runSpotubeTests() {
                 "Spotube 暂停: 同一刻到的停住位置少了半秒时用推的,恢复从那里接着走、时刻不挪")
     expectEqual(replay([Frame(identity: "甲", playing: true, elapsed: 6.759, at: 118.18, rate: 1, now: 118.19),
                         Frame(identity: "甲", playing: false, elapsed: 6.759, at: 118.18, rate: nil, now: 123.14),
-                        Frame(identity: "甲", playing: false, elapsed: 11.3, at: 123.66, rate: nil, now: 123.67),
+                        Frame(identity: "甲", playing: false, elapsed: 11.3, at: 123.66, rate: nil, now: 123.67, paused: 123.14),
                         Frame(identity: "甲", playing: true, elapsed: 11.3, at: 148.14, rate: 1, now: 148.15),
-                        Frame(identity: "甲", playing: false, elapsed: 14.1, at: 151.2, rate: nil, now: 151.2),
-                        Frame(identity: "甲", playing: false, elapsed: 2, at: 160, rate: nil, now: 160),
+                        Frame(identity: "甲", playing: false, elapsed: 14.1, at: 151.2, rate: nil, now: 151.2, paused: 151.2),
+                        Frame(identity: "甲", playing: false, elapsed: 2, at: 160, rate: nil, now: 160, paused: 160),
                         Frame(identity: "甲", playing: true, elapsed: 2, at: 165, rate: 1, now: 165),
-                        Frame(identity: "甲", playing: false, elapsed: 1.5, at: 170, rate: nil, now: 170),
+                        Frame(identity: "甲", playing: false, elapsed: 1.5, at: 170, rate: nil, now: 170, paused: 170),
                         Frame(identity: "甲", playing: true, elapsed: 1.8, at: 170.5, rate: 1, now: 170.5)]),
                 ["6.759@118.070", "6.759@118.180", "11.300@123.660", "11.300@148.140", "14.100@151.200", "2.000@160.000", "2.000@165.000",
                  "1.500@170.000", "1.800@170.390"],
                 "Spotube 暂停: 晚到的、只差一点的、差得太多(跳转)的停住位置都照用;跳转之后在走的锚点照旧挪")
     expectEqual(replay([Frame(identity: "甲", playing: true, elapsed: 20, at: 100, rate: 1, now: 100),
-                        Frame(identity: "乙", playing: false, elapsed: 0.6, at: 100.9, rate: nil, now: 100.9)]),
+                        Frame(identity: "乙", playing: false, elapsed: 0.6, at: 100.9, rate: nil, now: 100.9, paused: 100.9)]),
                 ["20.000@99.890", "0.600@100.900"], "Spotube 暂停: 上一首在走的锚点不拿来推新一首停住的位置")
     expectEqual(replay([Frame(identity: "甲", playing: true, elapsed: 0.25, at: 100, rate: 1, now: 100),
-                        Frame(identity: "乙", playing: false, elapsed: 0.6, at: 100.9, rate: nil, now: 100.9)]),
+                        Frame(identity: "乙", playing: false, elapsed: 0.6, at: 100.9, rate: nil, now: 100.9, paused: 100.9)]),
                 ["0.250@99.890", "0.600@100.900"], "Spotube 暂停: 刚开头就停在新一首上,推出来只差几分之一秒也不拿上一首的推")
     expectEqual(replay([Frame(identity: "甲", playing: true, elapsed: 10, at: 100, rate: 1, now: 100),
-                        Frame(identity: "甲", playing: false, elapsed: 15, at: 105, rate: nil, now: 105),
+                        Frame(identity: "甲", playing: false, elapsed: 15, at: 105, rate: nil, now: 105, paused: 105),
                         Frame(identity: "甲", playing: true, elapsed: 15, at: 110, rate: 1, now: 110),
-                        Frame(identity: "甲", playing: false, elapsed: 19.4, at: 115, rate: nil, now: 115)]),
+                        Frame(identity: "甲", playing: false, elapsed: 19.4, at: 115, rate: nil, now: 115, paused: 115)]),
                 ["10.000@99.890", "15.000@105.000", "15.000@110.000", "19.900@115.000"],
                 "Spotube 暂停: 停第二次按第二次停下的时刻推")
+    // 40.277@20.65 在走,30.64 停下、30.93 报准的位置;读到这一帧已经是 30.93。
+    for (paused, label) in [(30.64, "读到得晚、按通知到达的时刻算是晚到的"), (nil, "没有通知到达的时刻"), (Double?(20), "通知是上一次暂停的")] {
+        expectEqual(replay([Frame(identity: "甲", playing: true, elapsed: 40.277, at: 20.65, rate: 1, now: 20.7),
+                            Frame(identity: "甲", playing: false, elapsed: 40.277, at: 20.65, rate: nil, now: 30.9, paused: paused),
+                            Frame(identity: "甲", playing: false, elapsed: 50.029, at: 30.93, rate: nil, now: 30.95, paused: paused),
+                            Frame(identity: "甲", playing: true, elapsed: 50.029, at: 37.51, rate: 1, now: 37.7, paused: paused)]),
+                    ["40.277@20.540", "40.277@20.650", "50.029@30.930", "50.029@37.510"], "Spotube 暂停: \(label),用会话报的停住位置")
+    }
 
     // ---- 5.x 与每夜构建 ----
     do {
@@ -180,7 +190,7 @@ func runSpotubeTests() {
         }
         let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
         let openFile = sourceText("LyrimuseCore/Local/PlayerOpenFile.swift")
-        expectEqual([sourceHas(client, "playing: playing, elapsed: ytmRs.elapsed, timestamp: ytmRs.timestamp, rate: plexamp.rate)"),
+        expectEqual([sourceHas(client, "playing: playing, elapsed: ytmRs.elapsed, timestamp: ytmRs.timestamp, rate: plexamp.rate, pausedAt: MediaControlClient.lastPauseObservedAt())"),
                      sourceHas(client, "&& spotube.timestamp == mygo.timestamp && spotube.elapsed == mygo.elapsed"),
                      sourceHas(client, "if bundleID == SpotubePlayerInfo.bundleID { return false }"),
                      sourceHas(sourceBody("private static func followedFile(key: String", in: openFile), "if playing != true, let known { return known.state.following == nil ? nil : known.identity }"),
