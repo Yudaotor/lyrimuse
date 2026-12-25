@@ -115,6 +115,15 @@ private func runPollerWiring() {
     expectEqual(sourceHas(sourceBody("static var isAway: Bool", in: polling),
                           "ScreenVisibility.shared.isHidden && !ScreenVisibility.shared.lockScreenShowsNotch && !WebLyricsServer.screen.screens.hasVisibleViewer"),
                 true, "常驻轮询: 锁屏上摆着灵动岛、有看得见的网页副屏时收听统计照走")
+    // Cog、IINA 的滑块复查(02 章决策 416)。
+    expectEqual(sourceHas(polling, "static var isAway: Bool { StatsAudience.isAway && WebLyricsServer.obs.viewerCount == 0 }")
+                    && sourceHas(sourceBody("private static func update()", in: polling),
+                                 "PlayheadSliderAudience.setAway(away)\nif !away { LocalPlaybackSource.shared.recheckSliderPosition() }")
+                    && sourceHas(sourceText("lyrimuse/AppDelegate.swift"), "startObservingScreenLock()\nPositionAudience.start()"), true,
+                "滑块复查: 锁屏灵动岛、网页副屏、OBS 都没在用位置才停,又有人用当场补一次")
+    expectEqual(["Cog", "IINA"].filter {
+        !sourceHas(sourceText("LyrimuseCore/Local/\($0)Playhead.swift"), "if wantsSlider(clock, now: now, away: PlayheadSliderAudience.isAway) {")
+    }, [], "滑块复查: 两家读滑块之前都看有没有人用")
     expectEqual(sourceHas(sourceText("lyrimuse/Settings/LastfmStatsService.swift"), "feedPoller.isBehind || (lastFeed?.isFresh() ?? false)"), true,
                 "常驻轮询: feed 停着表时,旧的那份不当成引擎停写、不因此多发请求")
 

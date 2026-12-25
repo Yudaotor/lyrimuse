@@ -12,7 +12,7 @@ import LyrimuseCoreLyrics
 /// - 开了工具栏的 Speed 变速时,系统那份照报速率 1,位置却按原曲时间走。
 ///
 /// 所以每来一份新锚点就在后台读它窗口里的 Position 滑块(值是带小数的原曲秒数,界面定时器每 0.2 秒刷一次):每 20 毫秒读一次,
-/// 读到值变了,那一刻(前后两次读的中点)的位置 = 新值 + `sliderLagSecs`。在放时每过 `recheckSecs` 再读一次,同一段里相邻两次读数
+/// 读到值变了,那一刻(前后两次读的中点)的位置 = 新值 + `sliderLagSecs`。在放时每过 `recheckSecs` 再读一次(没有界面在用位置时不读,`PlayheadSliderAudience`),同一段里相邻两次读数
 /// 隔 `rateWindowSecs` 以上就算出速率,量完从这一跳起重新量(中途改速一跳就跟上)。滑块读不到(没授辅助功能、`SourceKnockout` 关了 `cog-slider`、窗口里没有)时,恢复锚点补
 /// `resumeLagSecs`,别的照锚点走。见 02 章决策 275。
 public enum CogPlayhead {
@@ -185,10 +185,10 @@ public enum CogPlayhead {
         return max(0, clock.base + now.timeIntervalSince(clock.baseAt) * clock.rate)
     }
 
-    /// 这一拍该不该去读滑块。纯函数,selftest 覆盖。
-    public static func wantsSlider(_ clock: Clock, now: Date) -> Bool {
-        guard clock.anchor.playing, let at = clock.sampleAt else { return false }
-        return now >= at
+    /// 这一拍该不该去读滑块。`away`:没有界面在用位置,只做一段开头的校准、不复查;排着的时刻留着,一有人用就读。纯函数,selftest 覆盖。
+    public static func wantsSlider(_ clock: Clock, now: Date, away: Bool = false) -> Bool {
+        guard clock.anchor.playing, let at = clock.sampleAt, now >= at else { return false }
+        return !away || !(clock.precise || now.timeIntervalSince(clock.baseAt) >= PlayheadSliderAudience.settleSecs)
     }
 
     /// 两次跳格 → 速率(保留两位);隔得不够久、读数倒退或离谱时为 nil。纯函数,selftest 覆盖。
@@ -277,7 +277,7 @@ public enum CogPlayhead {
         if changed {
             logger.notice("cog clock: \(clock.kind.rawValue, privacy: .public) anchor \(anchorElapsed, format: .fixed(precision: 3)) → \(position(clock, now: now), format: .fixed(precision: 3)), rate \(clock.rate, format: .fixed(precision: 2)), precise \(clock.precise, privacy: .public)")
         }
-        if wantsSlider(clock, now: now) {
+        if wantsSlider(clock, now: now, away: PlayheadSliderAudience.isAway) {
             if let pid, let duration, duration > 0, duration < PositionSlider.maxDuration,
                startSampling(anchor: clock.anchor, pid: pid_t(pid), duration: duration) {
                 calibrationDue.withLock { due in
@@ -305,6 +305,7 @@ public enum CogPlayhead {
             return true
         }) else { return true }
         queue.async {
+            PlayheadSliderAudience.noteRead("cog")
             let read = PositionSlider.nextTick(pid: pid, duration: duration)
             defer { sampling.withLock { $0 = false } }
             let result = state.withLock { s -> (before: Clock, after: Clock)? in

@@ -313,6 +313,19 @@ func runIINATests() {
                      H.missed(start, found: true, now: at(4)).sampleAt == at(4 + H.recheckSecs),
                      H.missed(cal, found: true, now: at(1)).sampleAt == at(1 + H.recheckSecs)],
                     [true, true, true, true], "IINA 滑块: 刚开播、找到了却没跳(界面定时器还没走)隔 0.5 秒再试,3 秒后、找不到、已校准的隔 5 秒")
+        // 锁屏、没有界面在用位置(02 章决策 416):一段开头那三次照读,之后不复查;解锁那一刻就该读。
+        var settled = start
+        for i in 1...H.quickCalibrations { settled = H.calibrated(settled, tick: H.Tick(value: H.position(settled, now: at(Double(i))), at: at(Double(i)))) }
+        let lost = H.missed(start, found: false, now: at(6))
+        expectEqual([H.wantsSlider(start, now: at(0), away: true), H.wantsSlider(cal, now: at(5.6), away: true),
+                     settled.calibrations == H.quickCalibrations, H.wantsSlider(settled, now: at(8.5), away: true),
+                     H.wantsSlider(lost, now: at(11.1), away: true)],
+                    [true, true, true, false, false], "IINA 锁屏: 一段开头那几次照样校准,之后不复查")
+        expectEqual([H.wantsSlider(settled, now: at(60)), H.wantsSlider(lost, now: at(60)), H.wantsSlider(settled, now: at(4))], [true, true, false],
+                    "IINA 解锁: 停着的复查当场补,没到 5 秒的照旧等")
+        let halted = H.advance(settled, anchor: H.Anchor(track: settled.anchor.track, elapsed: 30, at: at(30), playing: false, rate: 0), now: at(30))
+        expectEqual([H.wantsSlider(halted, now: at(60), away: true), H.wantsSlider(halted, now: at(60))], [false, false],
+                    "IINA 锁屏: 暂停着锁屏、解锁都不读")
         expectEqual([H.wantsSlider(start, now: at(0)), H.wantsSlider(cal, now: at(1)), H.wantsSlider(cal, now: at(5.6))],
                     [true, false, true], "IINA 滑块: 到点才读")
         expectEqual([H.pendingCheck(at(1), sampling: true, now: at(2)) == at(2.1), H.pendingCheck(at(1), sampling: false, now: at(2)) == nil,

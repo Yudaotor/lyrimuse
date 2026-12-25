@@ -63,3 +63,27 @@ enum StatsAudience {
         ScreenVisibility.shared.changes.merge(with: WebLyricsServer.screen.screens.visibleViewersChanged).eraseToAnyPublisher()
     }
 }
+
+/// 播放位置此刻有没有界面在用:屏幕看不见时还有锁屏上的灵动岛、看得见的网页副屏、连着的 OBS 页面。没有就停掉 Cog、IINA 的滑块复查
+/// (`PlayheadSliderAudience`),又有了当场补一次。
+@MainActor
+enum PositionAudience {
+    private static var sub: AnyCancellable?
+
+    static var isAway: Bool { StatsAudience.isAway && WebLyricsServer.obs.viewerCount == 0 }
+
+    static func start() {
+        guard sub == nil else { return }
+        // `viewerCount` 在赋值前发,推到下一拍再读。
+        let obs = WebLyricsServer.obs.$viewerCount.map { $0 > 0 }.removeDuplicates().map { _ in () }.receive(on: DispatchQueue.main)
+        sub = StatsAudience.changes.merge(with: obs).sink { _ in MainActor.assumeIsolated { update() } }
+        update()
+    }
+
+    private static func update() {
+        let away = isAway
+        guard away != PlayheadSliderAudience.isAway else { return }
+        PlayheadSliderAudience.setAway(away)
+        if !away { LocalPlaybackSource.shared.recheckSliderPosition() }
+    }
+}
