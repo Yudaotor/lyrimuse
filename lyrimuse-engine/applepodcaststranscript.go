@@ -42,7 +42,7 @@ const (
 	// podcastTranscriptRequestCheckInterval:盯不了目录时多久看一次请求文件。
 	podcastTranscriptRequestCheckInterval = time.Second
 	podcastTranscriptQueryTimeout         = 5 * time.Second
-	podcastTranscriptSchema               = 1
+	podcastTranscriptSchema               = 2
 )
 
 // 回复里没找到的原因。
@@ -91,6 +91,10 @@ type podcastTranscriptReply struct {
 	Lines   int    `json:"lines,omitempty"`
 	LRC     string `json:"lrc,omitempty"`
 	YRC     string `json:"yrc,omitempty"`
+	// OriginalMs:单集原来的长度(毫秒),不含插播广告;EndMs:文字稿里最后一个词或最后一段音乐到哪。只有 Spotify 的单集给,
+	// 读不到为 0。App 拿它们判断这一次放的声音里插没插广告。
+	OriginalMs int `json:"original_ms,omitempty"`
+	EndMs      int `json:"end_ms,omitempty"`
 }
 
 // setPodcastTranscriptPaths 在 main() 启动时调一次。上一个进程留下的请求和回复都不删:回复 App 按单集 id 和版本对,

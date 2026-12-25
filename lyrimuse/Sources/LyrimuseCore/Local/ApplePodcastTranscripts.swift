@@ -20,16 +20,22 @@ public enum ApplePodcastTranscripts {
     /// 引擎就会一直每 3 秒找一遍。
     public static let rerequestInterval: TimeInterval = 60
     /// 引擎只认这个版本的回复。
-    public static let replySchema = 1
+    public static let replySchema = 2
 
     public struct Transcript: Equatable, Sendable {
         public let episode: String
         public let lrc: String
         public let yrc: String
-        public init(episode: String, lrc: String, yrc: String) {
+        /// Spotify 本机元数据里单集原来的长度(秒),不含插播广告;「播客」的、读不到的为 nil。
+        public let originalDuration: Double?
+        /// 文字稿最后一个词或最后一段音乐到哪(秒);「播客」的为 nil。
+        public let end: Double?
+        public init(episode: String, lrc: String, yrc: String, originalDuration: Double? = nil, end: Double? = nil) {
             self.episode = episode
             self.lrc = lrc
             self.yrc = yrc
+            self.originalDuration = originalDuration
+            self.end = end
         }
     }
 
@@ -39,6 +45,8 @@ public enum ApplePodcastTranscripts {
         let found: Bool
         let lrc: String?
         let yrc: String?
+        let original_ms: Int?
+        let end_ms: Int?
     }
 
     private struct State {
@@ -73,7 +81,8 @@ public enum ApplePodcastTranscripts {
     public static func decodeReply(_ data: Data) -> Transcript? {
         guard let r = try? JSONDecoder().decode(Reply.self, from: data), r.schema == replySchema, r.found,
               let lrc = r.lrc, !lrc.isEmpty else { return nil }
-        return Transcript(episode: r.episode, lrc: lrc, yrc: r.yrc ?? "")
+        func seconds(_ ms: Int?) -> Double? { ms.flatMap { $0 > 0 ? Double($0) / 1000 : nil } }
+        return Transcript(episode: r.episode, lrc: lrc, yrc: r.yrc ?? "", originalDuration: seconds(r.original_ms), end: seconds(r.end_ms))
     }
 
     /// 这一集要不要(再)发请求(纯函数):换了一集就发,暂停着也发一次;同一集没找到的,在放时隔 `rerequestInterval` 再发。

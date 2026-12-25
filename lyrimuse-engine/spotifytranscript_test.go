@@ -18,6 +18,14 @@ const (
 	testOtherEpisodeID = "2ZyXwVuTsRqPoNmLkJiHgF"
 )
 
+func parseSpotifyTranscript(raw []byte) (lrc, yrc string, lines int) {
+	doc, ok := decodeSpotifyTranscript(raw)
+	if !ok {
+		return "", "", 0
+	}
+	return doc.lyrics()
+}
+
 func spotifyTranscriptURL(episode string) string {
 	return "https://spclient.wg.spotify.com/transcript-read-along/v2/episode/" + episode + "?format=json&maxSentenceLength=100&excludeCC=false"
 }
@@ -198,6 +206,39 @@ func TestResolveSpotifyTranscript(t *testing.T) {
 	}
 	if r := resolvePodcastTranscript(testEpisodeID); r.Found {
 		t.Fatalf("文件没了: %+v", r)
+	}
+}
+
+// 回复里带上单集原来的长度(本机元数据缓存)和文字稿的末尾:App 拿它们判断插没插广告。
+func TestResolveSpotifyTranscriptCarriesOriginalLength(t *testing.T) {
+	dir, root := useSpotifyCacheDir(t), t.TempDir()
+	old := spotifyISRCUsersDirOverride
+	spotifyISRCUsersDirOverride = root
+	t.Cleanup(func() { spotifyISRCUsersDirOverride = old })
+	doc := transcriptDoc(transcriptSentence(1000, "Hello", 1500, "."),
+		`{"startMs":2000,"musicClosedCaption":{"endMs":9500,"text":"Music playing"}}`)
+	writeSpotifyCacheEntry(t, dir, "0000000000000005_0", spotifyTranscriptCacheEntry(spotifyTranscriptURL(testEpisodeID), zstdBytes(t, doc)))
+	if r := resolvePodcastTranscript(testEpisodeID); !r.Found || r.OriginalMs != 0 || r.EndMs != 9500 {
+		t.Fatalf("没有元数据: 只给文字稿末尾: %+v", r)
+	}
+	// 时长是第 7 个字段,sint32 zigzag;类型写着曲目的不能拿来用。
+	meta := func(kind string) string {
+		return string(pbMsg(pbVarint(1, 10), pbBytes(2, pbMsg(pbStr(1, "type.googleapis.com/spotify.metadata."+kind),
+			pbBytes(2, pbMsg(pbStr(2, "Episode"), pbVarint(7, 762383*2)))))))
+	}
+	ledger := filepath.Join(root, "someone-user", "primary.ldb")
+	if err := os.MkdirAll(ledger, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	testWriteTable(t, filepath.Join(ledger, "000001.ldb"), []testLDBEntry{
+		{key: string(spotifyXmetaKeyURI(spotifyEpisodeKind, "spotify:episode:"+testEpisodeID)), seq: 1, value: meta("Episode")},
+		{key: string(spotifyXmetaKeyURI(spotifyEpisodeKind, "spotify:episode:"+testOtherEpisodeID)), seq: 2, value: meta("Track")},
+	}, 2, true)
+	if r := resolvePodcastTranscript(testEpisodeID); r.OriginalMs != 762383 || r.EndMs != 9500 {
+		t.Fatalf("元数据里的原长: %+v", r)
+	}
+	if ms := spotifyLocalEpisodeMs(testOtherEpisodeID); ms != 0 {
+		t.Fatalf("别的类型不算: %d", ms)
 	}
 }
 

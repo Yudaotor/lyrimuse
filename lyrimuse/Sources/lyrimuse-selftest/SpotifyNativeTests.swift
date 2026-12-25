@@ -247,6 +247,40 @@ func runSpotifyNativeTests() {
         expectEqual([E.note(id: "c", title: "Ep C", show: "Show").originalDuration, E.noteSession(session("Ep C", duration: 991.5), forEpisode: "c")?.originalDuration],
                     [991.8, 991.5], "Spotify 单集原长: 脚本这次没报的沿用上次,会话报得更短的取会话")
 
+        // 放到一半才启动 App:通知没见过,脚本和会话报的都是连广告一起的。原长 / 文字稿末尾随文字稿来(真单集的数)。
+        func midway(_ id: String, session total: Double, notice: Double? = nil, original: Double?, end: Double?) -> E.Episode? {
+            E.reset()
+            E.note(id: id, title: id, show: "Show", notice: notice, script: total)
+            E.noteSession(session(id, duration: total), forEpisode: id)
+            let known = E.noteTranscript(.init(episode: id, lrc: "x", yrc: "", originalDuration: original, end: end), forEpisode: id)
+            // 下一拍重新读一遍,记下的还在。
+            return known == nil ? nil : E.note(id: id, title: id, show: "Show", script: total)
+        }
+        func plans(_ e: E.Episode?) -> [E.TranscriptPlan?] { [e?.transcriptPlan(aligning: false), e?.transcriptPlan(aligning: true)] }
+        func inserted(_ e: E.Episode?) -> Double { ((e?.insertedSecs ?? 0) * 1000).rounded() / 1000 }
+        let upFirst = midway("upfirst", session: 874.449, original: 762.383, end: 761.75)
+        expectEqual([inserted(upFirst), upFirst?.originalDuration], [112.066, 762.383], "Spotify 单集放到一半: 本机元数据说得出原长,认得出插了广告")
+        expectEqual(plans(upFirst), [.hidden, .byEar(inserted: upFirst?.insertedSecs ?? 0)], "Spotify 单集放到一半: 插了广告的,没开「跟随声音」不显示,开着听声音对")
+        let gooaye = midway("gooaye", session: 3040.575, original: 3040.574, end: 3039.11)
+        expectEqual(plans(gooaye), [.asIs, .asIs], "Spotify 单集放到一半: 没插广告的照常显示,不去听")
+        let noted = midway("noted", session: 874.449, notice: 762.383, original: nil, end: 761.75)
+        expectEqual([inserted(noted), plans(noted)[0] == .hidden ? 1 : 0], [112.066, 1], "Spotify 单集原长: 见过开播那条通知的,没有元数据照样认得出")
+        let guessed = midway("guessed", session: 874.449, original: nil, end: 761.75)
+        expectEqual([inserted(guessed), plans(guessed)[0] == .hidden ? 1 : 0, plans(guessed)[1] == .byEar(inserted: guessed?.insertedSecs ?? 0) ? 1 : 0],
+                    [112.699, 1, 1], "Spotify 单集放到一半: 元数据里没有,会话比文字稿末尾长出一大截就当插了广告")
+        expectEqual([10.9, 19.9].map { tail in plans(midway("tail", session: 1000 + tail, original: nil, end: 1000))[0] }, [.asIs, .asIs],
+                    "Spotify 单集放到一半: 元数据里没有,片尾音乐那么长的尾巴不当广告")
+        expectEqual(plans(midway("credits", session: 1060, original: 1060, end: 1000)), [.asIs, .asIs], "Spotify 单集原长: 元数据说没插广告,片尾再长也照常显示")
+        expectEqual(plans(midway("bare", session: 874.449, original: nil, end: nil)), [.asIs, .asIs], "Spotify 单集原长: 哪儿都没说过原长、也没有末尾的照常显示")
+        expectEqual(E.noteTranscript(.init(episode: "other", lrc: "x", yrc: "", originalDuration: 1), forEpisode: "bare") == nil, true,
+                    "Spotify 单集原长: 别的单集的文字稿不拿来用")
+        let shownBody = sourceBody("private static func shownSpotifyEpisode(", in: (try? String(contentsOf: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift"), encoding: .utf8)) ?? "")
+        let order = ["SpotifyEpisodes.noteTranscript(found", "let plan = ", "ApplePodcastTranscripts.transcript(episodeID:"].map { shownBody.range(of: $0)?.lowerBound }
+        expectEqual(!order.contains(nil) && order.compactMap { $0 } == order.compactMap { $0 }.sorted(), true,
+                    "Spotify 单集原长(接线): 先记下原长再决定显不显示,不先闪一下错位的")
+        E.reset()
+
         // 脚本、通知都问不到:按会话的样子认,不当广告。
         E.reset()
         let unknown = E.noteUnidentified(session("Ep", duration: 991.8))

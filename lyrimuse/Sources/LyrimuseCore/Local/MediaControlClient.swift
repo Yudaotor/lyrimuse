@@ -780,15 +780,22 @@ public enum MediaControlClient {
 
     /// 单集的快照换成单集的写法,顺带问引擎要文字稿。时间轴对不上(中间插了广告)的不照原样显示:开着「跟随声音」就登记给
     /// `TranscriptAlignment`、由听声音的那一头决定显示什么,没开就撤下来。在放而时长还没稳下来时先只取稿,不动屏上的。
-    private static func shownSpotifyEpisode(_ episode: SpotifyEpisodes.Episode, _ snapshot: MediaControlSnapshot) -> MediaControlSnapshot {
+    private static func shownSpotifyEpisode(_ noted: SpotifyEpisodes.Episode, _ snapshot: MediaControlSnapshot) -> MediaControlSnapshot {
         var transcript: ApplePodcastTranscripts.Transcript?
         var target: TranscriptAlignment.Target?
+        var episode = noted
+        // 桌面版:原长和文字稿末尾随文字稿一起来,先记下再决定显不显示,放到一半才启动时照样认得出插了广告(02 章决策 425)。
+        if episode.webBundleID == nil, !episode.id.isEmpty, episode.transcriptPlan(aligning: TranscriptAlignment.isEnabled) != .hidden,
+           let found = ApplePodcastTranscripts.prepare(episodeID: episode.id, playing: snapshot.playing == true) {
+            episode = SpotifyEpisodes.noteTranscript(found, forEpisode: episode.id) ?? episode
+        }
         let settling = snapshot.playing == true && !episode.sessionSettled()
-        if episode.timelineMatchesTranscript, !episode.id.isEmpty {
+        let plan = episode.id.isEmpty ? .hidden : episode.transcriptPlan(aligning: TranscriptAlignment.isEnabled)
+        if plan == .asIs {
             transcript = settling ? ApplePodcastTranscripts.prepare(episodeID: episode.id, playing: true)
                 : ApplePodcastTranscripts.transcript(episodeID: episode.id, title: episode.title, artist: episode.show,
                                                      playing: snapshot.playing == true)
-        } else if TranscriptAlignment.isEnabled, !episode.id.isEmpty, let inserted = episode.insertedSecs {
+        } else if case .byEar(let inserted) = plan {
             transcript = ApplePodcastTranscripts.prepare(episodeID: episode.id, playing: snapshot.playing == true)
             target = .init(episodeID: episode.id, title: episode.title, show: episode.show, inserted: inserted, transcript: transcript)
         } else {

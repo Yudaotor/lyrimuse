@@ -1707,12 +1707,15 @@ func runPlayerIdentityTests() {
 
         // 回复文件:版本对、找到了、正文非空才算
         func reply(_ object: [String: Any]) -> Data { (try? JSONSerialization.data(withJSONObject: object)) ?? Data() }
-        let good: [String: Any] = ["schema": 1, "episode": "1000806361556", "found": true, "source": "urlcache", "lines": 2,
+        let good: [String: Any] = ["schema": ApplePodcastTranscripts.replySchema, "episode": "1000806361556", "found": true, "source": "urlcache", "lines": 2,
                                    "lrc": "[00:02.42]President Trump spoke.\n", "yrc": "[2420,2680](2420,480,0)President"]
         expectEqual(ApplePodcastTranscripts.decodeReply(reply(good)),
                     ApplePodcastTranscripts.Transcript(episode: "1000806361556", lrc: "[00:02.42]President Trump spoke.\n",
                                                        yrc: "[2420,2680](2420,480,0)President"), "播客文字稿: 解出回复")
-        var wrongSchema = good; wrongSchema["schema"] = 2
+        var wrongSchema = good; wrongSchema["schema"] = ApplePodcastTranscripts.replySchema - 1
+        var spotifyReply = good; spotifyReply["original_ms"] = 762383; spotifyReply["end_ms"] = 761750
+        let lengths = ApplePodcastTranscripts.decodeReply(reply(spotifyReply))
+        expectEqual([lengths?.originalDuration, lengths?.end], [762.383, 761.75], "播客文字稿: Spotify 单集带上原长和文字稿末尾")
         var notFound = good; notFound["found"] = false; notFound["reason"] = "no-full-disk-access"
         var empty = good; empty["lrc"] = ""
         expectEqual([wrongSchema, notFound, empty].map { ApplePodcastTranscripts.decodeReply(reply($0)) == nil }, [true, true, true],
