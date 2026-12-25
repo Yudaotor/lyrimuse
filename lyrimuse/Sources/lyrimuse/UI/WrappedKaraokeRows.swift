@@ -69,8 +69,8 @@ struct WrappedKaraokeRows: NSViewRepresentable {
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: WrappedKaraokeRowsView, context: Context) -> CGSize? {
         let geo = nsView.geometry(spec: spec, width: proposal.width.flatMap { $0.isFinite ? $0 : nil })
-        if proposal.width.map({ $0.isFinite }) == true {
-            nsView.sizedWidth = proposal.width
+        if let width = WrapLayoutMath.usableWidth(proposal.width) {
+            nsView.sizedWidth = width
             // 跟 `WrapLayout.placeSubviews` 同一个时机的等价物:悬浮窗读热区的那条 GeometryReader
             // 在这一行定尺寸之后才求值,这里先写好,不必等 AppKit 那一趟 layout。
             nsView.report(geo)

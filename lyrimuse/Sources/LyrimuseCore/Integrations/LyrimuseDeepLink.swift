@@ -180,6 +180,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case text, left, right, bottom, controls, outside, off
     }
 
+    /// `debug/overlay-drag` 走到哪一步(04 章决策 141)。
+    public enum OverlayDragStep: String, CaseIterable, Equatable, Sendable {
+        case begin, move, drop
+    }
+
     /// `debug/star-prompt` 盖上的状态(14 章决策 368)。
     public enum StarPromptState: String, CaseIterable, Equatable, Sendable {
         case due
@@ -1016,6 +1021,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 结果读 `debug/state` 的 `overlay`;`off` 交还。`fade`、`opacity`(0 有效,按设置的区间夹取)写真设置。
         /// 都由 `debug/restore` 还原。
         case overlayHover(at: OverlayHoverSpot?, fade: Bool? = nil, opacity: Double? = nil)
+        /// 悬浮歌词的窗口由程序挪走、指针不动:`debug/overlay-place?mode=free|topCenter|bottomCenter&screen=next`,至少带一个。
+        /// `mode` 写真设置「位置」;`screen=next` 搬到另一块屏,走「跟随当前窗口」那条路,只有一块屏时不动。都由 `debug/restore` 还原。
+        case overlayPlace(mode: OverlayPlacementMode?, nextScreen: Bool = false)
+        /// 悬浮歌词当作正被拖着:`debug/overlay-drag?state=begin|move|drop&dx=0&dy=-40&pointer=0|1`。先用 `debug/overlay-hover?at=`
+        /// 放好指针,「自由」位置、没锁定时才拖得起来。`dx`、`dy`(点,y 朝上)是这一步把窗口挪多少,指针缺省跟着走,
+        /// `pointer=0` 只挪窗口;`drop` 走真拖动松手的那段收尾。不动真鼠标。
+        case overlayDrag(OverlayDragStep, dx: Double = 0, dy: Double = 0, movesPointer: Bool = true)
         /// 把标题为 `title` 的那扇 App 窗口挪到 (x, y):全局坐标、左上角原点(同 `check-windows.swift` 打印的),不激活。
         /// `debug/move-window?title=搜索歌词…&x=-200&y=-1200`:把预览会停表的窗口挪到没被盖住的屏上再录帧。
         /// 带 `w`、`h`(点,都要大于 0,可只带一个)时连大小一起改,不低于窗口的最小尺寸:验窄窗 / 宽窗排版用。
@@ -1731,6 +1743,21 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let opacity = value("opacity").flatMap(Double.init).flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
             guard spot != nil || fade != nil || opacity != nil else { return nil }
             self = .debug(.overlayHover(at: spot, fade: fade, opacity: opacity))
+        case ("debug", "/overlay-place"):
+            let mode = value("mode").flatMap { raw in OverlayPlacementMode.allCases.first { $0.rawValue.lowercased() == raw.lowercased() } }
+            if value("mode") != nil, mode == nil { return nil }
+            let nextScreen = value("screen")?.lowercased() == "next"
+            if value("screen") != nil, !nextScreen { return nil }
+            guard mode != nil || nextScreen else { return nil }
+            self = .debug(.overlayPlace(mode: mode, nextScreen: nextScreen))
+        case ("debug", "/overlay-drag"):
+            guard let step = value("state").flatMap({ OverlayDragStep(rawValue: $0.lowercased()) }) else { return nil }
+            func offset(_ name: String) -> Double? {
+                guard let raw = value(name) else { return 0 }
+                return Double(raw).flatMap { $0.isFinite ? $0 : nil }
+            }
+            guard let dx = offset("dx"), let dy = offset("dy") else { return nil }
+            self = .debug(.overlayDrag(step, dx: dx, dy: dy, movesPointer: value("pointer").flatMap(Self.parseBool) ?? true))
         case ("debug", "/notch-style"):
             let style = value("style").flatMap { $0.isEmpty ? nil : $0 }
             let expanded = value("expanded").flatMap { $0.isEmpty ? nil : $0 }
@@ -3195,6 +3222,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = [spot.map { URLQueryItem(name: "at", value: $0.rawValue) },
                                          fade.map { URLQueryItem(name: "fade", value: $0 ? "1" : "0") },
                                          opacity.map { URLQueryItem(name: "opacity", value: String($0)) }].compactMap { $0 }
+            case let .overlayPlace(mode, nextScreen):
+                components.path = "/overlay-place"
+                components.queryItems = [mode.map { URLQueryItem(name: "mode", value: $0.rawValue) },
+                                         nextScreen ? URLQueryItem(name: "screen", value: "next") : nil].compactMap { $0 }
+            case let .overlayDrag(step, dx, dy, movesPointer):
+                components.path = "/overlay-drag"
+                components.queryItems = [URLQueryItem(name: "state", value: step.rawValue),
+                                         dx == 0 ? nil : URLQueryItem(name: "dx", value: String(dx)),
+                                         dy == 0 ? nil : URLQueryItem(name: "dy", value: String(dy)),
+                                         movesPointer ? nil : URLQueryItem(name: "pointer", value: "0")].compactMap { $0 }
             case let .notchStyle(style, expanded):
                 components.path = "/notch-style"
                 components.queryItems = (style.map { [URLQueryItem(name: "style", value: $0)] } ?? [])

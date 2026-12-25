@@ -1150,6 +1150,20 @@ func runDeepLinkTests() {
         expectEqual([link("lyrimuse://debug/overlay-hover"), link("lyrimuse://debug/overlay-hover?at=middle&fade=1"),
                      link("lyrimuse://debug/overlay-hover?opacity=-1"), link("lyrimuse://debug/overlay-hover?opacity=nan")],
                     [nil, nil, nil, nil], "debug: 悬停淡化什么都没带、位置不认、不透明度是负数或不是数的不认")
+        expectEqual([link("lyrimuse://debug/overlay-place?mode=bottomcenter"), link("lyrimuse://debug/overlay-place?screen=Next"),
+                     link("lyrimuse://debug/overlay-place?mode=free&screen=next")],
+                    [.debug(.overlayPlace(mode: .bottomCenter)), .debug(.overlayPlace(mode: nil, nextScreen: true)),
+                     .debug(.overlayPlace(mode: .free, nextScreen: true))], "debug: 悬浮歌词换位置模式、搬到另一块屏")
+        expectEqual([link("lyrimuse://debug/overlay-place"), link("lyrimuse://debug/overlay-place?mode=left"),
+                     link("lyrimuse://debug/overlay-place?mode=free&screen=2")],
+                    [nil, nil, nil], "debug: 换位置什么都没带、模式或屏幕不认的不认")
+        expectEqual([link("lyrimuse://debug/overlay-drag?state=Begin"), link("lyrimuse://debug/overlay-drag?state=move&dx=12&dy=-40.5"),
+                     link("lyrimuse://debug/overlay-drag?state=drop&dy=-90&pointer=0")],
+                    [.debug(.overlayDrag(.begin)), .debug(.overlayDrag(.move, dx: 12, dy: -40.5)),
+                     .debug(.overlayDrag(.drop, dy: -90, movesPointer: false))], "debug: 悬浮歌词当作正被拖着:开始、挪、松手")
+        expectEqual([link("lyrimuse://debug/overlay-drag"), link("lyrimuse://debug/overlay-drag?state=hold"),
+                     link("lyrimuse://debug/overlay-drag?state=move&dx=nan"), link("lyrimuse://debug/overlay-drag?state=move&dy=a")],
+                    [nil, nil, nil, nil], "debug: 拖动没带哪一步、步子不认、位移不是数的不认")
         expectEqual(link("lyrimuse://debug/touchbar-display?color=Rainbow"), .debug(.touchBarDisplay(color: .rainbow)),
                     "debug: 触控栏歌词颜色切彩虹(大小写不敏感)")
         expectEqual(link("lyrimuse://debug/notch-lyrics-color?color=Custom&hex=ff8000"),
@@ -1999,6 +2013,40 @@ func runDeepLinkTests() {
                     && sourceHas(surfaced, "if scene == \"lyrics-window\", UserDefaults.standard.bool(forKey: LyricsWindowSession.miniModeKey) { return nil }")
                     && !sourceHas(surfaceRouter, "if background, let scene = sceneID(for: link)"), true,
                     "后台开窗: 歌词窗口这一下之后是迷你就不摆完整那扇(切回迷你、开成迷你时不会冒出两扇)")
+        // debug/restore 把存着的值放回原样:改过的写回,原来没存过的删掉,没动过的不写。
+        do {
+            let d = InMemoryUserDefaults.make()!
+            d.set(true, forKey: "follows"); d.set("#FFFFFFFF", forKey: "stroke"); d.set(1270.0, forKey: "width")
+            let snapshot = StoredKeySnapshot(keys: ["follows", "stroke", "width", "rainbow", "opacity"], in: d)
+            d.set(false, forKey: "follows"); d.set("#000000A6", forKey: "stroke"); d.set(false, forKey: "rainbow")
+            d.set(0.0, forKey: "opacity"); d.set(1, forKey: "other")
+            expectEqual(snapshot.restore(in: d), ["follows", "stroke", "rainbow", "opacity"], "debug/restore: 只动变了的键")
+            expectEqual([d.object(forKey: "follows") as? Bool == true, d.string(forKey: "stroke") == "#FFFFFFFF", d.double(forKey: "width") == 1270,
+                         d.object(forKey: "rainbow") == nil, d.object(forKey: "opacity") == nil, d.integer(forKey: "other") == 1],
+                        [true, true, true, true, true, true], "debug/restore: 改过的写回原值,原来没存过的变回没存过,别的键不碰")
+            expectEqual(snapshot.restore(in: d), [], "debug/restore: 已经是原样就什么都不写")
+        }
+        do {
+            let settings = source("lyrimuse/Settings/AppSettings.swift"), links = source("lyrimuse/Settings/DebugDeepLinks.swift")
+            let keys = sourceBody("static let debugCheckpointKeys = [", in: settings)
+            let theme = sourceBody("func apply(to settings: AppSettings) {", in: source("lyrimuse/Settings/ColorTheme.swift"))
+                .components(separatedBy: "settings.").dropFirst().map { String($0.prefix { $0.isLetter }) }
+            let layout = sourceBody("@MainActor init(_ s: AppSettings) {", in: links)
+                .components(separatedBy: "= s.").dropFirst().map { String($0.prefix { $0.isLetter }) }
+            expectEqual([theme.count >= 11, layout.count >= 8], [true, true], "debug/restore: 读得到主题和排版各写哪些设置")
+            expectEqual((theme + layout + ["overlayFadeOnHover", "overlayHoverOpacity", "classicOverlayEnabled"])
+                            .filter { !keys.contains("Keys.\($0),") }, [],
+                        "debug/restore: 换主题、改排版、开淡化写的每个键都连存没存过一起记下")
+            let quit = sourceBody("func applicationShouldTerminate(_ sender: NSApplication)", in: source("lyrimuse/AppDelegate.swift"))
+            let put = quit.range(of: "DebugDeepLinks.restoreSettingsBeforeQuit()"), mirror = quit.range(of: "AppSettingsMirror.write()")
+            expectEqual(put != nil && mirror != nil && put!.lowerBound < mirror!.lowerBound, true,
+                        "debug/restore: 记过点、没还原就退出(别的会话装机重启 App)时先把设置放回去,赶在写镜像之前")
+            expectEqual(sourceHas(sourceBody("private static func restoreSettings(_ saved: Checkpoint) {", in: links),
+                                  "saved.overlayLayout.apply(to: s)")
+                        && sourceHas(sourceBody("private static func restoreSettings(_ saved: Checkpoint) {", in: links),
+                                     "let keys = saved.stored.restore(in: .standard)"), true,
+                        "debug/restore: 排版那几项跟着还原,最后把存着的值放回原样")
+        }
         // debug/restore 对歌词窗口:按记下时的形态回去,迷你面板也算开着;切回、开回都不关窗(关窗把「开着」记成没开)。
         let plan = DebugLyricsWindowRestore.plan
         expectEqual([plan(.mini, .full), plan(.full, .mini), plan(.mini, nil), plan(.full, nil)],
@@ -2610,6 +2658,9 @@ func runDeepLinkTests() {
             .debug(.overlayText(opacity: 0.5, color: "custom", stroke: true, strokeWidth: .standard)),
             .debug(.overlayControls(.init(show: false, adjust: true))),
             .debug(.overlayHover(at: .controls)), .debug(.overlayHover(at: .outside, fade: false, opacity: 0)),
+            .debug(.overlayPlace(mode: .topCenter)), .debug(.overlayPlace(mode: nil, nextScreen: true)),
+            .debug(.overlayDrag(.begin)), .debug(.overlayDrag(.move, dx: -3.5, dy: 20)),
+            .debug(.overlayDrag(.drop, dx: 1, movesPointer: false)),
             .debug(.overlayControls(.init(hover: .unlockPill, favorite: .auto, notice: true, follow: false, theme: "karaoke", backdrop: .off))),
             .debug(.menuBarDisplay(artwork: true, content: nil)), .debug(.menuBarDisplay(artwork: nil, content: "title")),
             .debug(.menuBarDisplay(artwork: false, content: "lyrics")),

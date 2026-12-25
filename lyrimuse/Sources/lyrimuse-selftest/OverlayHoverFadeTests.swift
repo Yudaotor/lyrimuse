@@ -58,6 +58,29 @@ func checkOverlayHoverFade() {
     defaults.set(0.0, forKey: "v")
     expectEqual([unset, HF.clamped(defaults.object(forKey: "v") as? Double)], [0.15, 0], "悬停时不透明度: 0 存得进、读得回")
 
+    // 窗口自己挪了、指针没动:哪些挪动要重判。1270 宽、顶部居中(控制排在卡片下方)的窗口。
+    func placed(_ frame: CGRect, below: Bool = true, bottom: Bool = false) -> OverlayFadePlacement {
+        OverlayFadePlacement(windowFrame: frame, controlsBelow: below, anchorsBottom: bottom)
+    }
+    let home = CGRect(x: 100, y: 803, width: 1270, height: 120)
+    let slot = OverlayPlacement.controlsSlotHeight
+    expectEqual([placed(CGRect(x: 92, y: 2276, width: 1270, height: 120)).moved(from: placed(home)),
+                 placed(home.offsetBy(dx: 0, dy: -40)).moved(from: placed(home)),
+                 placed(CGRect(x: 35, y: 803, width: 1400, height: 120)).moved(from: placed(home)), placed(home).moved(from: nil)],
+                [true, true, true, true], "悬停淡化: 窗口换屏、上下挪、变宽都重判,没判过的也判")
+    expectEqual([placed(CGRect(x: 100, y: 773, width: 1270, height: 150)).moved(from: placed(home)),
+                 placed(CGRect(x: 100, y: 803, width: 1270, height: 150), bottom: true).moved(from: placed(home, bottom: true)),
+                 placed(home.offsetBy(dx: 0.3, dy: 0.3)).moved(from: placed(home))],
+                [false, false, false], "悬停淡化: 只是换句变高(贴顶往下长、贴底往上长)不重判,背景透明时才不会跟着换句忽明忽暗")
+    expectEqual([placed(home.offsetBy(dx: 0, dy: slot), below: false).moved(from: placed(home)),
+                 placed(home, below: false).moved(from: placed(home))],
+                [false, true], "悬停淡化: 控制排换边、窗口反向挪一格时卡片没动,不算挪;窗口没跟着挪的才算")
+
+    // 新建的托管视图初始大小是 0,SwiftUI 会按 0 宽问一遍尺寸:那次折出来的是每词一行的假矩形,不能记。
+    expectEqual([WrapLayoutMath.usableWidth(0), WrapLayoutMath.usableWidth(-1), WrapLayoutMath.usableWidth(.infinity),
+                 WrapLayoutMath.usableWidth(.nan), WrapLayoutMath.usableWidth(nil), WrapLayoutMath.usableWidth(1230)],
+                [nil, nil, nil, nil, nil, 1230], "悬停淡化: 只有大于 0 的有限宽度才拿来记文字矩形和折行宽度")
+
     let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func app(_ path: String) -> String {
         (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/" + path), encoding: .utf8)) ?? ""
@@ -81,6 +104,39 @@ func checkOverlayHoverFade() {
                  sourceHas(sourceBody("private func refreshSurfaceVisible() {", in: controller), "&& fadeOpacity > 0")],
                 [true, true], "悬停淡化接线: 淡着时没有窗口阴影,淡到 0 时停表")
     let view = app("UI/LyricsOverlayView.swift")
+    // 卡片范围从视图量出来到控制器判定,这条链断在哪一环,淡化都会悄悄退回「只认歌词文字」。
+    expectEqual([sourceHas(view, "Color.clear.preference(key: OverlayCardRectPreferenceKey.self, value: proxy.frame(in: .named(overlayCoordSpaceName)))"),
+                 sourceHas(view, ".onPreferenceChange(OverlayCardRectPreferenceKey.self) { onCardRectChange($0) }"),
+                 sourceHas(controller, "onCardRectChange: { [weak self] rect in self?.updateCardZone(rect) }"),
+                 sourceHas(sourceBody("private func updateCardZone(_ rect: CGRect) {", in: controller),
+                           "cardZoneRaw = rect.isEmpty ? nil : rect recomputeHitRegions()"),
+                 sourceHas(sourceBody("private func recomputeHitRegions() {", in: controller), "cardZoneLocal = cardZoneRaw.map {"),
+                 sourceHas(sourceBody("private func pointerInFadeZone(", in: controller), "card: cardZoneLocal, text: lyricsHotZoneLocal")],
+                [true, true, true, true, true, true], "悬停淡化接线: 视图量到的卡片范围一路送到控制器的判定")
+    expectEqual(sourceHas(sourceBody("private func installMouseMonitors() {", in: controller), "if backgroundVisible { refreshFadeHover() }"), true,
+                "悬停淡化接线: 摆出来时指针已经在卡片上,当场判一次")
+    let afterMove = sourceBody("private func refreshFadeAfterMove() {", in: controller)
+    expectEqual([sourceHas(afterMove, "!isDragArmed, widthDrag == nil, animatingTargetFrame == nil, !awaitingFlippedLayout,"),
+                 sourceHas(afterMove, "fadePlacement(of: window).moved(from: fadeJudgedPlacement) else { return } refreshFadeHover()")],
+                [true, true], "悬停淡化接线: 窗口挪了重判,拖动、动画途中和换边后还没重新上报时不判")
+    expectEqual([sourceHas(controller, "guard !self.isDragArmed, self.animatingTargetFrame == nil else { return } self.refreshFadeAfterMove()"),
+                 sourceHas(sourceBody("private func setFrameAnimated(", in: controller), "self.refreshFadeAfterMove()"),
+                 sourceHas(sourceBody("private func finishArmedDrag() {", in: controller), "updateHeight(lastContentHeight) refreshFadeAfterMove()"),
+                 sourceHas(sourceBody("private func layoutReported() {", in: controller), "self?.refreshFadeAfterMove()"),
+                 sourceCount(controller, "recomputeHitRegions() layoutReported()") == 2],
+                [true, true, true, true, true], "悬停淡化接线: 窗口挪动、动画落定、松手、换边后重新上报,四处都接上重判")
+    let visibility = sourceBody("private func updateActualVisibility(isPlayingNow: Bool) {", in: controller)
+    expectEqual(sourceHas(visibility, "if shouldShow { holdUntilFaded() } else { endFadeHold() }")
+                && visibility.range(of: "holdUntilFaded()")!.lowerBound < visibility.range(of: "window?.orderFront(nil)")!.lowerBound,
+                true, "悬停淡化接线: 摆出来时该淡着的,上屏之前先藏住,不会先露一下")
+    let wrapped = app("UI/WrappedKaraokeRows.swift"), scrolling = app("UI/OverlayScrollingLyricRow.swift")
+    expectEqual([sourceHas(sourceBody("func sizeThatFits(", in: wrapped),
+                           "if let width = WrapLayoutMath.usableWidth(proposal.width) { nsView.sizedWidth = width"),
+                 sourceCount(wrapped, "report(geo)") == 2,
+                 sourceHas(sourceBody("private func layoutRows(nowMs: Int) {", in: wrapped), "guard let spec, bounds.width > 0 else { return }"),
+                 sourceHas(sourceBody("func sizeThatFits(", in: scrolling),
+                           "if let sink = contentRectSink, let width = WrapLayoutMath.usableWidth(proposal.width) {")],
+                [true, true, true, true], "悬停淡化接线: 换行、滚动两种主行都不按 0 宽记文字矩形")
     expectEqual(sourceHas(sourceBody("private var hoverFadeOpacity: Double {", in: view), "OverlayHoverFade.opacity("), true,
                 "悬停淡化接线: 视图和控制器按同一个函数算淡到多少")
     let settings = app("Settings/AppSettings.swift")

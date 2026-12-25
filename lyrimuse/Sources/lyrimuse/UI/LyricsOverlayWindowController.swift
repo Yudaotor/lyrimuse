@@ -57,6 +57,8 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         if isSurfaceVisible != visible { isSurfaceVisible = visible }
     }
     static let shared = LyricsOverlayWindowController()
+    /// 窗口位置存在哪几个键里(`debug/checkpoint` 记它们)。
+    static let placementKeys = [overlayPositionKey, overlayPositionLegacyOriginKey, overlayControlsBelowKey]
 
     // 真值在 AppSettings.classicOverlayEnabled,这里只是它的镜像(菜单栏/悬浮窗本身要观察
     // 这个 @Published)。只能经 setVisible(_:) 改,那是打开/关闭的唯一入口。
@@ -127,7 +129,9 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     /// 由 `recomputeControlsBelowCard()` 按卡片位置算——卡片上方放不下整个槽位(会伸进可见区顶边
     /// 以上,被真实菜单栏挡住,层级比这个 `.floating` 悬浮窗高,盖住的部分既看不见也点不到)时才
     /// 翻面,让卡片本身能贴到可见区顶边、控制排仍留在够得着的地方。见 `recomputeControlsBelowCard()` 头注。
-    @Published private(set) var controlsBelowCard = false
+    @Published private(set) var controlsBelowCard = false {
+        didSet { if controlsBelowCard != oldValue { awaitingFlippedLayout = true } }
+    }
     /// 悬停时露不露出那排播放控制按钮——真值在 `AppSettings.overlayShowHoverControls`
     /// (设置页「行为」的「悬停时显示播放控制」写它;⚙ 菜单不放这一项,见 04 章决策 60),这里是**滞后**
     /// 生效的镜像:控制排此刻正显示着(指针悬停中)的时候关掉这个开关,不会把控制排从指针底下当场
@@ -171,6 +175,12 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     /// `AppSettings.backgroundIsVisible` 的镜像,由 shadowObserver 写入。
     private var backgroundVisible = AppSettings.shared.backgroundIsVisible
     private var shadowRestoreTimer: Timer?
+    /// 上次判淡化时卡片摆在哪儿,`refreshFadeAfterMove` 比着它看窗口挪没挪。
+    private var fadeJudgedPlacement: OverlayFadePlacement?
+    /// 控制排换了边、视图还没按新布局上报矩形:手里的文字和卡片矩形差一格,这时别判。
+    private var awaitingFlippedLayout = false
+    /// 摆出来时已经该淡着:先整窗藏住,等淡入淡出走完再露(见 `holdUntilFaded`)。
+    private var fadeHoldTimer: Timer?
     /// 指针是否压在**控制排本身**上(未锁定时是播放控制胶囊,锁定时是那颗解锁按钮)。
     /// 只给"要不要冻住控制排的横向落点"用 —— 见 `OverlayControlsSidePin`。判据分两截:
     /// 未锁定时用整条胶囊的热区(`controlsHotZoneLocal`,含胶囊内边距,比按钮并集大一圈,
@@ -242,8 +252,15 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     /// 判悬停用的指针位置。
     private var pointerLocation: NSPoint { debugPointer ?? NSEvent.mouseLocation }
 
+    /// 窗口建出来没有。关着时要不要碰 `.shared` 看它:一读 `.shared` 就会建出窗口。
+    private(set) static var isCreated = false
+
+    /// 最近一次从监听器收到的鼠标移动:指针在哪、哪个监听器收到的。只在调试深链开着时记,`debug/state` 拿它跟指针真位置比。
+    private var lastMouseMove: (location: NSPoint, local: Bool, time: CFTimeInterval)?
+
     func setDebugPointer(_ spot: LyrimuseDeepLink.OverlayHoverSpot?) {
         guard spot != nil || debugPointer != nil else { return }
+        if debugDragging { finishArmedDrag() }
         debugPointerTimer?.invalidate()
         debugPointerTimer = nil
         debugPointer = nil
@@ -277,6 +294,55 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         case .outside: return NSPoint(x: frame.minX - 40, y: frame.midY)
         case .off: return nil
         }
+    }
+
+    /// `debug/overlay-place`:换位置模式(写真设置),或把窗口搬到另一块屏上,走「跟随当前窗口」那条路。指针不动。
+    func debugPlace(mode: OverlayPlacementMode?, nextScreen: Bool) {
+        if let mode { AppSettings.shared.overlayPlacementMode = mode }
+        guard nextScreen, let window else { return }
+        let screens = NSScreen.screens
+        let here = OverlayPlacement.hostVisibleFrame(of: baseFrame(of: window), screens: Self.allScreenAreas())
+        guard screens.count > 1, let index = screens.firstIndex(where: { $0.visibleFrame == here }) else {
+            overlayLogger.notice("[overlay] debug place: no other screen to move to")
+            return
+        }
+        moveToActiveScreen(screens[(index + 1) % screens.count], force: false)
+    }
+
+    /// `debug/overlay-drag` 拖着没有。跟真拖动走同一套进入和收尾,只是窗口由这里挪、不交给系统。
+    private var debugDragging = false
+
+    func debugDrag(_ step: LyrimuseDeepLink.OverlayDragStep, dx: CGFloat, dy: CGFloat, movesPointer: Bool) {
+        guard let window else { return }
+        if step == .begin {
+            guard debugPointer != nil, window.isVisible, !isPositionLocked, !placementMode.isPreset, !isDragArmed else {
+                overlayLogger.notice("[overlay] debug drag: needs overlay-hover, an unlocked window and free placement")
+                return
+            }
+            debugDragging = true
+            enterDrag(window)
+        }
+        guard debugDragging else { return }
+        if dx != 0 || dy != 0 {
+            window.setFrameOrigin(NSPoint(x: window.frame.minX + dx, y: window.frame.minY + dy))
+            if movesPointer, let at = debugPointer { debugPointer = NSPoint(x: at.x + dx, y: at.y + dy) }
+        }
+        if step == .drop { finishArmedDrag() }
+    }
+
+    /// `debug/restore` 把存着的位置放回去之后调:作废还没落盘的位置,窗口回到那个位置。
+    func returnToSavedPlacement() {
+        guard let window else { return }
+        settleFrameAnimation(window)
+        moveDebounceTimer?.invalidate()
+        moveDebounceTimer = nil
+        guard let home = Self.homeFrame(size: window.frame.size) else { return }
+        controlsBelowCard = Self.savedControlsBelow(windowFrame: home)
+        window.setFrameOrigin(home.origin)
+        // 这一下挪动又排了一次落盘;存着的就是要的位置,原来没存过的也不该写出来。
+        moveDebounceTimer?.invalidate()
+        moveDebounceTimer = nil
+        if followsActiveScreen { activeScreen.follow(force: true) }
     }
 
     /// `debug/overlay-controls?favorite=`:控制排那颗心当作喜欢 / 没喜欢,nil 交还。只改画面,不读不写播放器。读它不会建出窗口。
@@ -464,7 +530,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
 
     /// 拖完或拖动作废:指针还停在按钮、歌词文字或可拖的边上,或正按着 ⌘ 调字号,就接着接住,不然还原穿透。
     private func restorePointerCaptureAfterDrag() {
-        window?.ignoresMouseEvents = !(edgeCaptured || controlCaptured || lyricsCaptured || fontZoomCaptured)
+        window?.ignoresMouseEvents = debugPointer != nil || !(edgeCaptured || controlCaptured || lyricsCaptured || fontZoomCaptured)
     }
 
     /// 被这扇窗接住、没拖起来的那一下单击原样补发给下层窗口(见 04 章决策 55):先放掉歌词文字的接管、还原点击
@@ -581,6 +647,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         // 「截屏 / 录屏时隐藏」同理从窗口建出来那一刻就按设置来。
         panel.sharingType = AppSettings.shared.hideDuringScreenCapture ? .none : .readWrite
         self.init(window: panel)
+        Self.isCreated = true
         // 存的位置在当前显示器配置下一块屏都看不见(外接屏拔了/睡了)时,上面那个落点是临时
         // 借主屏摆的 —— 标记成"借来的",这次运行不许把它写回磁盘,那块屏回来自己回去。
         isBorrowingScreen = placement.wasRescued
@@ -756,6 +823,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
                 // 别的挪动(屏幕参数变了、系统搬窗口)要当场重判,不受下面那条"跳过重复调度"的门槛限制。
                 self.recomputeControlsBelowCard()
                 guard !self.isDragArmed, self.animatingTargetFrame == nil else { return }
+                self.refreshFadeAfterMove()
                 self.scheduleSavePosition(.windowMoved)
             }
         }
@@ -911,6 +979,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
                                                                 hideWhenNotPlaying: hideWhenNotPlaying, isPlaying: isPlayingNow,
                                                                 hiddenForAd: hiddenForAd)
         if shouldShow, Self.debugBackdrop != nil { applyDebugBackdrop() }
+        if shouldShow { holdUntilFaded() } else { endFadeHold() }
         // 先补发当前句再上屏,同一拍里 SwiftUI 看到的就是新的那一句;收起之后停发。
         if shouldShow {
             surfaceFeed.set(true)
@@ -1150,6 +1219,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
                 // 就会还原到调宽前的位置。scheduleSavePosition 落盘前会跟现值比较,高度
                 // 动画(x/顶边都不变)不会产生多余的写。
                 self.scheduleSavePosition(.programmaticResize)
+                self.refreshFadeAfterMove()
             }
         })
     }
@@ -1198,20 +1268,64 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         }
     }
 
-    /// 按指针此刻的位置重判「悬停时淡化」。鼠标移动时判,背景有无变了、有背景时卡片大小变了也判。
-    ///
-    /// 用 `baseFrame` 换算指针:卡片矩形是按窗口的目标高度换算的,高度动画途中拿 `window.frame` 会差一截。
+    /// 按指针此刻的位置重判「悬停时淡化」。鼠标移动时判,背景有无变了、有背景时卡片大小变了、窗口挪了也判。
     private func refreshFadeHover() {
         guard let window, window.isVisible, !isQuickMenuOpen, debugControlsTimer == nil else { return }
+        fadeJudgedPlacement = fadePlacement(of: window)
+        let hovering = pointerInFadeZone(of: window)
+        if isHoveringFadeZone != hovering { isHoveringFadeZone = hovering }
+    }
+
+    /// 窗口落定之后调:不是指针动了,是窗口自己挪了(换屏、换位置模式、调宽度、松手)就按新位置重判。拖动和动画途中不判,
+    /// 各自收尾时会再调一次;控制排刚换边的,等视图按新布局上报完再判(`layoutReported`)。
+    private func refreshFadeAfterMove() {
+        guard let window, !isDragArmed, widthDrag == nil, animatingTargetFrame == nil, !awaitingFlippedLayout,
+              fadePlacement(of: window).moved(from: fadeJudgedPlacement) else { return }
+        refreshFadeHover()
+    }
+
+    private func fadePlacement(of window: NSWindow) -> OverlayFadePlacement {
+        .init(windowFrame: baseFrame(of: window), controlsBelow: controlsBelowCard, anchorsBottom: placementMode.anchorsBottom)
+    }
+
+    /// 视图按新布局报来了矩形。文字和卡片分两次报,排到这一轮都报完再判。
+    private func layoutReported() {
+        guard awaitingFlippedLayout else { return }
+        awaitingFlippedLayout = false
+        DispatchQueue.main.async { [weak self] in self?.refreshFadeAfterMove() }
+    }
+
+    /// 上屏之前调:摆出来时指针已经在卡片里的话,内容会先按不淡的样子露一下、再淡下去,所以先整窗藏住,等淡完再露。
+    /// 背景透明时摆出来不判淡化(见 installMouseMonitors),不用藏。
+    private func holdUntilFaded() {
+        guard let window, !window.isVisible, backgroundVisible, AppSettings.shared.overlayFadeOnHover,
+              pointerInFadeZone(of: window) else { return }
+        window.alphaValue = 0
+        fadeHoldTimer?.invalidate()
+        fadeHoldTimer = Timer.scheduledTimer(withTimeInterval: OverlayHoverFade.dimSeconds + 0.05, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.endFadeHold() }
+        }
+    }
+
+    private func endFadeHold() {
+        guard fadeHoldTimer != nil else { return }
+        fadeHoldTimer?.invalidate()
+        fadeHoldTimer = nil
+        window?.alphaValue = 1
+    }
+
+    /// 指针此刻在不在淡化的范围里。
+    ///
+    /// 用 `baseFrame` 换算指针:卡片矩形是按窗口的目标高度换算的,高度动画途中拿 `window.frame` 会差一截。
+    private func pointerInFadeZone(of window: NSWindow) -> Bool {
         let loc = pointerLocation
         let frame = baseFrame(of: window)
         let point = CGPoint(x: loc.x - frame.minX, y: loc.y - frame.minY)
         let onControls = (controlsHotZoneLocal?.contains(point) ?? false)
             || OverlayControlHitTest.control(at: point, in: controlRectsLocal) != nil
-        let hovering = OverlayHoverFade.isHovering(
+        return OverlayHoverFade.isHovering(
             at: point, insideWindow: frame.contains(loc), backgroundVisible: backgroundVisible,
             card: cardZoneLocal, text: lyricsHotZoneLocal, onControls: onControls)
-        if isHoveringFadeZone != hovering { isHoveringFadeZone = hovering }
     }
 
     /// 监听器只在窗口实际在屏时装着,隐藏(orderOut)时卸掉。
@@ -1269,6 +1383,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             return event
         }
         // 摆出来时指针可能已经停在卡片上。背景透明时照旧等指针动了再判。
+        if let window { fadeJudgedPlacement = fadePlacement(of: window) }
         if backgroundVisible { refreshFadeHover() }
     }
 
@@ -1291,6 +1406,9 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
 
     /// `local`:事件落在了这个 App 自己的窗口上(本地监听器),否则是派给别的 App 的(全局监听器)。
     private func receiveMouseEvent(_ info: MouseEventInfo, local: Bool) {
+        if info.type == .mouseMoved, DebugDeepLinks.isEnabled {
+            lastMouseMove = (NSEvent.mouseLocation, local, CACurrentMediaTime())
+        }
         if debugPointer != nil { return }
         if info.replayed {
             // 自己补发的那一下不是用户的操作,不进手势处理;松开回来了就算补发完。
@@ -1413,7 +1531,22 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
                 "hasShadow": window?.hasShadow ?? false, "surfaceVisible": isSurfaceVisible,
                 "lyricsCaptured": lyricsCaptured, "clicksPassThrough": window?.ignoresMouseEvents ?? true,
                 "controlsShown": isHoveringForControls, "debugPointer": debugPointer != nil,
+                "dragging": isDragArmed, "alpha": window?.alphaValue ?? 1, "pointer": debugPointerState,
                 "followsActiveScreen": followsActiveScreen, "activeScreen": activeScreen.debugState]
+    }
+
+    /// 指针真位置、它底下是不是这个 App 的窗口、监听器最近一次看到它在哪(差得多就是漏收了移动)。
+    private var debugPointerState: [String: Any] {
+        let at = NSEvent.mouseLocation
+        let under = NSWindow.windowNumber(at: at, belowWindowWithWindowNumber: 0)
+        var state: [String: Any] = ["at": [at.x, at.y], "overOwnWindow": NSApp.windows.contains { $0.windowNumber == under },
+                                    "appActive": NSApp.isActive]
+        if let last = lastMouseMove {
+            state["lastSeenAt"] = [last.location.x, last.location.y]
+            state["lastSeenBy"] = last.local ? "local" : "global"
+            state["lastSeenAgo"] = CACurrentMediaTime() - last.time
+        }
+        return state
     }
 
     /// 歌词文字那块矩形(SwiftUI 内容坐标),换算在 recomputeHitRegions。
@@ -1423,12 +1556,14 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     private func updateLyricsHotZone(_ rect: CGRect) {
         lyricsHotZoneRaw = rect == .zero ? nil : rect
         recomputeHitRegions()
+        layoutReported()
     }
 
     /// 歌词卡片的矩形(SwiftUI 内容坐标),换算在 recomputeHitRegions。
     private func updateCardZone(_ rect: CGRect) {
         cardZoneRaw = rect.isEmpty ? nil : rect
         recomputeHitRegions()
+        layoutReported()
     }
 
     private func updateControlsHotZone(_ rect: CGRect) {
@@ -1701,6 +1836,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
                 if OverlayWidthDrag.edge(at: localPoint, windowSize: window.frame.size) == nil {
                     releaseEdgeCapture()
                 }
+                refreshFadeAfterMove()
                 return
             }
             // 已经武装的情况下,松手的收尾由 startArmedDrag 盯着左键做(系统拖窗口时这个
@@ -1759,15 +1895,9 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             cancelPendingPress()
             return
         }
-        isDragArmed = true
-        dragReleaseAnchor = nil
-        window.ignoresMouseEvents = false
-        // 拖动全程控制排放在卡片下方,卡片就是窗口顶边:系统拖窗口时把窗口顶边挡在菜单栏底边,卡片正好
-        // 贴到菜单栏,离菜单栏多远都跟手。换过去时窗口下挪一格、卡片不动;松手再按落点判。
         // 换布局要挪窗口:等新布局画出来、窗口位置落到系统那边再开拖。马上开拖的话,系统按挪之前的
         // 位置算抓取点,一拖卡片就错开一格。
-        if placementMode == .free, !controlsBelowCard {
-            setControlsBelowCard(true, keepingCardIn: window)
+        if enterDrag(window) {
             let timer = Timer(timeInterval: dragStartRenderDelay, repeats: false) { [weak self] _ in
                 MainActor.assumeIsolated {
                     self?.dragStartTimer = nil
@@ -1779,6 +1909,18 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             return
         }
         startArmedDrag()
+    }
+
+    /// 进入拖动状态,返回控制排这一下换没换边。拖动全程控制排放在卡片下方,卡片就是窗口顶边:系统拖窗口时把窗口顶边挡在
+    /// 菜单栏底边,卡片正好贴到菜单栏,离菜单栏多远都跟手。换过去时窗口下挪一格、卡片不动;松手再按落点判。
+    @discardableResult
+    private func enterDrag(_ window: NSWindow) -> Bool {
+        isDragArmed = true
+        dragReleaseAnchor = nil
+        if debugPointer == nil { window.ignoresMouseEvents = false }
+        guard placementMode == .free, !controlsBelowCard else { return false }
+        setControlsBelowCard(true, keepingCardIn: window)
+        return true
     }
 
     /// 把这次按住交给系统拖窗口。系统接手之后 performDrag 当场返回、窗口由系统跟着鼠标挪,拖动还没完:
@@ -1862,6 +2004,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         cancelPendingPress()
         // 拖动中跳过的高度变化(见 updateHeight)。
         updateHeight(lastContentHeight)
+        refreshFadeAfterMove()
     }
 
     /// 预设模式下拖动被拒的反馈:槽位胶囊 + 抖动,2.4 秒后收回(比 flashTransientHint 的 1.6 秒长——
@@ -1972,6 +2115,10 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             pending.invalidate()
             dragStartTimer = nil
             restorePointerCaptureAfterDrag()
+            recomputeControlsBelowCard()
+        }
+        if debugDragging {
+            debugDragging = false
             recomputeControlsBelowCard()
         }
         if let poll = dragReleasePoll {

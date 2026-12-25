@@ -588,6 +588,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 退出原因日志:所有退出路径的汇合点,在这里打、只打一次。原因由 AppExit.request
         // 登记,没登记的按信号推断(Sparkle 正在装更新 → sparkle_install,否则 external_request)。
         AppExit.logTermination(sparkleInstalling: SparkleUpdaterManager.shared.isInstallingUpdate)
+        // 赶在下面写镜像之前:验证用的设置不该进镜像。
+        DebugDeepLinks.restoreSettingsBeforeQuit()
         // 告诉引擎 App 要走了:它据此不再按这份播放状态计时、推送(见 PlaybackStatePublisher)。
         // 「移到应用程序文件夹」提示还开着时退出的不写:这份还没发布过,状态文件是别的实例的(15 章决策 128)。
         if !AppLocationPrompt.quittingWhileAsking { PlaybackStatePublisher.shared.markExiting() }

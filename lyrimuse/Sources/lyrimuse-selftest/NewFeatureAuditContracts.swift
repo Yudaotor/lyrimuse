@@ -19,8 +19,10 @@ func runKanaReadingContracts() {
     func read(_ path: String) -> String {
         (try? String(contentsOf: app.appendingPathComponent(path), encoding: .utf8)) ?? ""
     }
-    let restore = sourceBody("private static func restore()", in: read("Settings/DebugDeepLinks.swift"))
-    expectEqual(sourceHas(restore, "s.japaneseReadingStyle = saved.japaneseReading")
+    let links = read("Settings/DebugDeepLinks.swift")
+    let restore = sourceBody("private static func restoreSettings(_ saved: Checkpoint)", in: links)
+    expectEqual(sourceHas(sourceBody("private static func restore() {", in: links), "restoreSettings(saved)")
+                && sourceHas(restore, "s.japaneseReadingStyle = saved.japaneseReading")
                 && sourceHas(restore, "LocalPlaybackSource.shared.japaneseReading = saved.japaneseReading"), true,
                 "假名档: debug/restore 把读音样式改回记下时的")
     expectEqual(sourceHas(read("LyricsManager/LyricsSearchSheet.swift"),

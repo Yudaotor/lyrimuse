@@ -285,6 +285,19 @@ final class AppSettings: ObservableObject {
         return AppSettings()
     }()
 
+    /// `debug/checkpoint` 连存没存过一起记下的键:各条调试深链会写的悬浮歌词设置(配色主题那一组整组都在)和各处开关。
+    static let debugCheckpointKeys = [
+        Keys.classicOverlayEnabled, Keys.overlayFadeOnHover, Keys.overlayHoverOpacity, Keys.overlayToolbarFollowsTheme,
+        Keys.foregroundColorHex, Keys.karaokeUnsungColorHex, Keys.overlayTranslationColorHex, Keys.backgroundColorHex,
+        Keys.overlayBackgroundGlass, Keys.overlayGlassIntensity, Keys.textStrokeEnabled, Keys.textStrokeColorHex,
+        Keys.followsCoverArt, Keys.karaokeUnsungFollowsCoverArt, Keys.overlayRainbow,
+        Keys.overlayWidth, Keys.overlayLineChangeAnimation, Keys.overlayNextLineScale, Keys.overlayLineOverflow,
+        Keys.overlayNextLineArrangement, Keys.showNextLinePreview, Keys.overlayRomanizationSpacing,
+        Keys.overlayTranslationSpacing, Keys.overlayNextLineSpacing, Keys.overlayTextOpacity, Keys.textStrokeWidth,
+        Keys.overlayPlacementMode, Keys.lockPosition, Keys.overlayShowTranslation, Keys.overlayShowRomanization,
+        Keys.overlayLyricsKaraoke,
+    ]
+
     private enum Keys {
         /// 已废弃:全局「卡拉OK效果」拆成三个展示面各自的开关,只在 init() 里读一次做迁移
         /// (已登记进 ConfigPortability.obsoleteDefaultsKeys,init 末尾清掉)。

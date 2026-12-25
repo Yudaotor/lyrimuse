@@ -54,7 +54,7 @@ struct OverlayScrollingLyricRow: NSViewRepresentable {
     /// 只为写命中矩形,尺寸照旧交给默认(返回 nil)。在这里写而不等 AppKit 那一趟 layout:悬浮窗读热区的
     /// GeometryReader 在这一行定尺寸之后才求值。
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: OverlayLyricScrollView, context: Context) -> CGSize? {
-        if let sink = contentRectSink, let width = proposal.width, width.isFinite, width > 0 {
+        if let sink = contentRectSink, let width = WrapLayoutMath.usableWidth(proposal.width) {
             sink.rect = OverlayLyricScrollView.textRect(
                 spec: spec, width: width, height: proposal.height.flatMap { $0.isFinite ? $0 : nil } ?? 0)
             sink.owner = sinkOwner

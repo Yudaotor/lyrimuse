@@ -378,11 +378,22 @@ enum DebugDeepLinks {
             if let opacity { settings.overlayHoverOpacity = OverlayHoverFade.clamped(opacity) }
             // 跟设置页那颗开关同一条路(`OverlayBehaviorItem.fadeOnHover`)。
             if let fade { OverlayBehaviorItem.fadeOnHover.binding.wrappedValue = fade }
-            // 关着时不碰 `.shared`:一读就会建出窗口。
-            if let spot, settings.classicOverlayEnabled {
+            // 没建出窗口时不碰 `.shared`:一读就会建出来。建过、此刻藏着的照放:验「摆出来时指针已经在卡片里」。
+            if let spot, settings.classicOverlayEnabled || LyricsOverlayWindowController.isCreated {
                 LyricsOverlayWindowController.shared.setDebugPointer(spot == .off ? nil : spot)
             }
             logger.notice("debug overlay hover at=\(spot?.rawValue ?? "nil", privacy: .public) fade=\(String(describing: fade), privacy: .public) opacity=\(opacity.map { String($0) } ?? "nil", privacy: .public)")
+        case let .overlayPlace(mode, nextScreen):
+            if AppSettings.shared.classicOverlayEnabled {
+                LyricsOverlayWindowController.shared.debugPlace(mode: mode, nextScreen: nextScreen)
+            } else if let mode {
+                AppSettings.shared.overlayPlacementMode = mode
+            }
+            logger.notice("debug overlay place mode=\(mode?.rawValue ?? "nil", privacy: .public) nextScreen=\(nextScreen, privacy: .public)")
+        case let .overlayDrag(step, dx, dy, movesPointer):
+            guard AppSettings.shared.classicOverlayEnabled else { return }
+            LyricsOverlayWindowController.shared.debugDrag(step, dx: dx, dy: dy, movesPointer: movesPointer)
+            logger.notice("debug overlay drag \(step.rawValue, privacy: .public) dx=\(dx, privacy: .public) dy=\(dy, privacy: .public) pointer=\(movesPointer, privacy: .public)")
         case let .notchStyle(style, expanded):
             if let style, let parsed = NotchCardStyle(rawValue: style) { AppSettings.shared.notchCardStyle = parsed }
             if let expanded {
@@ -1993,8 +2004,48 @@ enum DebugDeepLinks {
         let overlayGlassIntensity: OverlayGlassIntensity
         let overlayToolbarFollowsTheme: Bool
         let overlayHoverFade: (on: Bool, opacity: Double)
+        let overlayLayout: OverlayLayout
+        let stored: StoredKeySnapshot
         let lyricsWindow: DebugLyricsWindowForm?
         let lyricsWindowMini: Bool
+    }
+
+    /// `debug/overlay-layout`、`overlay-text`、`overlay-place` 改的那几项。
+    private struct OverlayLayout: Equatable {
+        var width: Double
+        var lineChange: Bool
+        var nextLineScale: Double
+        var overflow: OverlayLineOverflow
+        var nextArrangement: OverlayNextLineArrangement
+        var textOpacity: Double
+        var strokeWidth: OverlayTextStrokeWidth
+        var placement: OverlayPlacementMode
+
+        @MainActor init(_ s: AppSettings) {
+            width = s.overlayWidth
+            lineChange = s.overlayLineChangeAnimation
+            nextLineScale = s.overlayNextLineScale
+            overflow = s.overlayLineOverflow
+            nextArrangement = s.overlayNextLineArrangement
+            textOpacity = s.overlayTextOpacity
+            strokeWidth = s.textStrokeWidth
+            placement = s.overlayPlacementMode
+        }
+
+        @MainActor func apply(to s: AppSettings) {
+            let now = OverlayLayout(s)
+            if now.width != width {
+                s.overlayWidth = width
+                if LyricsOverlayWindowController.isCreated { LyricsOverlayWindowController.shared.setWidth(width) }
+            }
+            if now.lineChange != lineChange { s.overlayLineChangeAnimation = lineChange }
+            if now.nextLineScale != nextLineScale { s.overlayNextLineScale = nextLineScale }
+            if now.overflow != overflow { s.overlayLineOverflow = overflow }
+            if now.nextArrangement != nextArrangement { s.overlayNextLineArrangement = nextArrangement }
+            if now.textOpacity != textOpacity { s.overlayTextOpacity = textOpacity }
+            if now.strokeWidth != strokeWidth { s.textStrokeWidth = strokeWidth }
+            if now.placement != placement { s.overlayPlacementMode = placement }
+        }
     }
 
     private static var checkpointSaved: Checkpoint?
@@ -2051,6 +2102,9 @@ enum DebugDeepLinks {
             overlayTheme: ColorTheme.current(s), overlayGlassIntensity: s.overlayGlassIntensity,
             overlayToolbarFollowsTheme: s.overlayToolbarFollowsTheme,
             overlayHoverFade: (s.overlayFadeOnHover, s.overlayHoverOpacity),
+            overlayLayout: OverlayLayout(s),
+            stored: StoredKeySnapshot(keys: AppSettings.debugCheckpointKeys + LyricsOverlayWindowController.placementKeys,
+                                      in: .standard),
             lyricsWindow: lyricsWindowForm(),
             lyricsWindowMini: UserDefaults.standard.bool(forKey: LyricsWindowSession.miniModeKey))
         logger.notice("debug checkpoint saved")
@@ -2174,6 +2228,21 @@ enum DebugDeepLinks {
         if MenuBarStatusItem.shared.isPanelOpen && !saved.panelOpen {
             MenuBarStatusItem.shared.togglePanelFromDeepLink()
         }
+        restoreSettings(saved)
+        checkpointSaved = nil
+        logger.notice("debug restore done")
+    }
+
+    /// 记过点、还没还原就要退出了(别的会话装机会重启 App):记点只在内存里,这时不还原,验证用的设置就留给用户了,
+    /// 悬浮歌词会照验证时的样子摆到屏幕上。窗口不用管,进程马上就没了。
+    static func restoreSettingsBeforeQuit() {
+        guard let saved = checkpointSaved else { return }
+        restoreSettings(saved)
+        checkpointSaved = nil
+        logger.notice("debug restore: quitting with a checkpoint, settings put back")
+    }
+
+    private static func restoreSettings(_ saved: Checkpoint) {
         let s = AppSettings.shared
         if s.classicOverlayEnabled != saved.overlay { LyrimuseActionRunner.perform(.toggleOverlay, on: saved.overlay) }
         if s.notchOverlayEnabled != saved.notch { LyrimuseActionRunner.perform(.toggleNotchOverlayHotkey, on: saved.notch) }
@@ -2206,8 +2275,11 @@ enum DebugDeepLinks {
         if s.overlayRomanizationSpacing != gaps.romanization { s.overlayRomanizationSpacing = gaps.romanization }
         if s.overlayTranslationSpacing != gaps.translation { s.overlayTranslationSpacing = gaps.translation }
         if s.overlayNextLineSpacing != gaps.nextLine { s.overlayNextLineSpacing = gaps.nextLine }
-        checkpointSaved = nil
-        logger.notice("debug restore done")
+        saved.overlayLayout.apply(to: s)
+        // 上面把界面用的值设回去了,这里再把存着的值放回原样:原来没存过的删掉,窗口位置写回。
+        let keys = saved.stored.restore(in: .standard)
+        if LyricsOverlayWindowController.isCreated { LyricsOverlayWindowController.shared.returnToSavedPlacement() }
+        logger.notice("debug restore: stored keys put back: \(keys.joined(separator: " "), privacy: .public)")
     }
 }
 

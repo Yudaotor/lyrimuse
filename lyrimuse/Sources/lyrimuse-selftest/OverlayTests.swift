@@ -3036,9 +3036,11 @@ func runOverlayTests() {
                     true, "悬浮接线: 「自由」模式控制排翻不翻按卡片位置判")
         expectEqual(controller.contains("guard !isDragArmed, animatingTargetFrame == nil,"), true,
                     "悬浮接线: 拖动中不翻面,卡片全程跟手")
-        let preDrag = controller.range(of: "if placementMode == .free, !controlsBelowCard {\n            setControlsBelowCard(true, keepingCardIn: window)")
+        let preDrag = controller.range(of: "if enterDrag(window) {")
         let dragCall = controller.range(of: "window.performDrag(with: syntheticDown)")
-        expectEqual(preDrag != nil && dragCall != nil && preDrag!.lowerBound < dragCall!.lowerBound, true,
+        expectEqual(preDrag != nil && dragCall != nil && preDrag!.lowerBound < dragCall!.lowerBound
+                    && sourceHas(sourceBody("private func enterDrag(_ window: NSWindow) -> Bool {", in: controller),
+                                 "guard placementMode == .free, !controlsBelowCard else { return false } setControlsBelowCard(true, keepingCardIn: window) return true"), true,
                     "悬浮接线: 开始拖之前控制排换到卡片下方,卡片能一路贴到菜单栏")
         expectEqual(view.contains("adjustingWidth: overlayController.isAdjustingWidth) && !overlayController.isDragArmed"), true,
                     "悬浮接线: 拖动中不显示控制排")
@@ -3068,7 +3070,7 @@ func runOverlayTests() {
         ] {
             expectEqual(sourceHas(controller, site), true, "悬浮接线: \(what)时先作废松手护位,不被当成系统挪动挪回去")
         }
-        expectEqual(sourceHas(controller, "setControlsBelowCard(true, keepingCardIn: window)\n            let timer = Timer(timeInterval: dragStartRenderDelay, repeats: false)"),
+        expectEqual(sourceHas(controller, "if enterDrag(window) {\n            let timer = Timer(timeInterval: dragStartRenderDelay, repeats: false)"),
                     true, "悬浮接线: 开拖前换了布局就等它画出来、窗口位置落到系统那边再拖")
         expectEqual(sourceHas(controller, "if let pending = dragStartTimer {\n            pending.invalidate()"), true,
                     "悬浮接线: 等着开拖时被取消,作废这次拖动并放回控制排")
@@ -3149,7 +3151,7 @@ func runOverlayTests() {
                     "悬浮接线: 开拖前先把窗口挪过指针已经走出的那一段,卡片不落后")
         overlayClickReplayChecks()
         let karaokeRows = src("WrappedKaraokeRows.swift")
-        expectEqual(karaokeRows.contains("nsView.sizedWidth = proposal.width")
+        expectEqual(sourceHas(karaokeRows, "if let width = WrapLayoutMath.usableWidth(proposal.width) { nsView.sizedWidth = width")
                     && karaokeRows.contains("var geo = geometry(spec: spec, width: WrapLayoutMath.drawWidth(sized: sizedWidth, bounds: bounds.width))"),
                     true, "悬浮接线: 逐字折行按定高度时的提议宽度画,行数跟留出的高度一致")
     }
