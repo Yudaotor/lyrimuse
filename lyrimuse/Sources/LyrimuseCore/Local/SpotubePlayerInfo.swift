@@ -25,6 +25,12 @@ public enum SpotubePlayerInfo {
         needsCorrection(bundleID: bundleID, client: MediaControlClient.reportingClient(forBundleID: self.bundleID))
     }
 
+    /// 5.x 从专辑页、首页点播的歌整首不报时长,位置照样准(锚点 − 出声约 0.02 秒),歌词按它走,进度条没有总长。
+    /// 只认 5.x:6.x 每首都报。`client` 同 `needsCorrection`。纯函数,selftest 覆盖。见 02 章决策 418。
+    public static func keepsPositionWithoutDuration(bundleID: String?, client: String?, duration: Double?) -> Bool {
+        bundleID == self.bundleID && client == legacyBundleID && duration == nil
+    }
+
     /// 去掉歌手(几位用「, 」连着时每一位)末尾的「 - Topic」;不是 Spotube、没有这个后缀时为 nil。纯函数,selftest 覆盖。
     public static func artistWithoutTopic(bundleID: String?, artist: String?) -> String? {
         guard bundleID == self.bundleID, let artist else { return nil }

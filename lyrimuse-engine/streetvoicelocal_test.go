@@ -151,7 +151,7 @@ func TestStreetVoicePlayingSong(t *testing.T) {
 	}
 }
 
-// 对上多首时每一拍都会再问一次(会话没有曲长时 streetVoiceSessionDurationSecs 每拍都问):同一对只记一行日志,换一对再记。
+// 对上多首时每一拍都会再问一次(会话没有曲长时 missingSessionDurationSecs 每拍都问):同一对只记一行日志,换一对再记。
 func TestStreetVoiceAmbiguousMatchLogsOnce(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "streetvoice_13.sqlite")
@@ -265,11 +265,11 @@ func TestStreetVoiceSessionDurationPrefersClientCache(t *testing.T) {
 	withStreetVoiceDB(t, path)
 	sv := streetVoiceSong(0, true)
 	withStreetVoiceDecision(t, sv, 228.5)
-	if got := streetVoiceSessionDurationSecs(true, 0, sv); got != 245 {
+	if got := missingSessionDurationSecs(true, 0, sv); got != 245 {
 		t.Fatalf("缓存库有这首:用它的 245 秒,得到 %v", got)
 	}
 	streetVoiceDBOverride = filepath.Join(dir, "missing.sqlite")
-	if got := streetVoiceSessionDurationSecs(true, 0, sv); got != 228.5 {
+	if got := missingSessionDurationSecs(true, 0, sv); got != 228.5 {
 		t.Fatalf("读不到库:退回歌词判决的 228.5 秒,得到 %v", got)
 	}
 }

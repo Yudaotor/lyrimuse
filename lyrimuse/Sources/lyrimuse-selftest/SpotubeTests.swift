@@ -114,6 +114,10 @@ func runSpotubeTests() {
                      P.needsCorrection(bundleID: main, client: old), P.needsCorrection(bundleID: old, client: old),
                      P.needsCorrection(bundleID: "com.apple.Music", client: main)],
                     [true, true, true, true, false, false, false], "Spotube 版本: 纠正只给 6.x(含每夜构建),5.x 的会话原样用")
+        expectEqual([P.keepsPositionWithoutDuration(bundleID: main, client: old, duration: nil), P.keepsPositionWithoutDuration(bundleID: main, client: old, duration: 200),
+                     P.keepsPositionWithoutDuration(bundleID: main, client: main, duration: nil), P.keepsPositionWithoutDuration(bundleID: main, client: nil, duration: nil),
+                     P.keepsPositionWithoutDuration(bundleID: "com.apple.Music", client: old, duration: nil)],
+                    [true, false, false, false, false], "Spotube 版本: 没有时长也走位置只给 5.x")
         let at = "2026-12-25T04:00:00Z", now = Date(timeIntervalSince1970: 1_798_000_000)
         func shifted(_ id: String) -> Bool {
             A.filled(bundleID: id, identity: "版本 \(id)", playing: true, elapsed: 0.5, timestamp: at, rate: 1, now: now).timestamp != at

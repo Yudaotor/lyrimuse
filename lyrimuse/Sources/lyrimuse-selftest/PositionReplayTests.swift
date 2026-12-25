@@ -182,6 +182,7 @@ func runPositionReplayTests() {
         expectEqual(rig.shown(at: at(13)), nil, "其他播放器仍等待有效时长")
     }
 
+    replaySpotubeWithoutDuration()
     replaySpotifyManualStart()
     replayPearHeldAnchorLag()
     replayAnyListenSeedDroppedAtPause()
@@ -282,6 +283,50 @@ private func replayQQUnseenPauseWhileFocusLost() {
 private func frameAt(_ bundle: String, _ title: String, el: Double, ts: Double, t: Double, duration: Double,
                      playing: Bool = true) -> MediaControlSnapshot {
     mediaControl(bundle, title, anchor: el, elapsed: playing ? el + (t - ts) : el, duration: duration, playing: playing)
+}
+
+/// Spotube 5.x 从专辑页点播整首不报时长,会话位置照样准:歌词按它走,进度条没有总长;6.x 照旧等有时长的那一拍。
+/// 自然连播那份位置是 −0.045(录到的),自己跳转后头一两拍还会读到跳转前的旧位置。
+@MainActor
+private func replaySpotubeWithoutDuration() {
+    let id = PlaybackPlayer.spotube.bundleIdentifier
+    let before = MediaControlClient.reportingClient(forBundleID: id)
+    defer { MediaControlClient.noteReportingClient(before ?? id, forBundleID: id) }
+    func fmt(_ v: Double?) -> String { v.map { String(format: "%.1f", $0) } ?? "nil" }
+    func frame(_ title: String, _ el: Double, _ ts: Double, _ t: Double, duration: Double = 0, playing: Bool = true) -> MediaControlSnapshot {
+        frameAt(id, title, el: el, ts: ts, t: t, duration: duration, playing: playing)
+    }
+    MediaControlClient.noteReportingClient(id, forBundleID: id)
+    do {
+        let rig = ReplayRig("spotube6-nodur")
+        for t in [0.1, 2] { rig.tick(frame("甲", 0, 0, t), at: at(t)) }
+        expectEqual(fmt(rig.shown(at: at(3))), "nil", "回放·Spotube 6.x 没有时长: 照旧等有时长的那一拍")
+    }
+    MediaControlClient.noteReportingClient(SpotubePlayerInfo.legacyBundleID, forBundleID: id)
+    let rig = ReplayRig("spotube5-nodur")
+    var shown: [String] = []
+    func note(_ t: Double) { shown.append(fmt(rig.shown(at: at(t)))) }
+    for t in [0.4, 2] { rig.tick(frame("甲", 0.344, 0, t), at: at(t)) }
+    note(3)
+    expectEqual(ProgressAnchor.shownDurationMs(anchor: rig.source.anchor, playingDurationMs: nil), nil, "回放·Spotube 5.x 没有时长: 不虚构总时长")
+    rig.source.replaySentSeek(toSeconds: 60, at: at(4))
+    note(4)
+    rig.tick(frame("甲", 0.344, 0, 4.1), at: at(4.1)); note(4.1)
+    for t in [4.4, 6] { rig.tick(frame("甲", 60, 4.2, t), at: at(t)) }
+    note(8)
+    rig.tick(frame("甲", 65.8, 10, 10.1, playing: false), at: at(10.1)); note(14)
+    rig.source.replaySentSeek(toSeconds: 20, at: at(14))
+    rig.tick(frame("甲", 65.8, 10, 14.2, playing: false), at: at(14.2)); note(14.5)
+    rig.tick(frame("甲", 20, 14.3, 15, playing: false), at: at(15)); note(17)
+    rig.tick(frame("甲", 20, 20, 20.1), at: at(20.1)); note(21)
+    expectEqual(shown, ["3.3", "60.0", "60.1", "63.8", "65.8", "20.0", "20.0", "21.0"],
+                "回放·Spotube 5.x 没有时长: 开播、放歌中跳转、暂停、暂停中跳转、恢复都按会话的位置走(\(shown))")
+    shown = []
+    rig.tick(frame("乙", -0.045, 30, 30.01), at: at(30.01)); note(30.01); note(31)
+    rig.tick(frame("乙", 0.064, 57, 57.1), at: at(57.1)); note(58)
+    rig.tick(frame("乙", 0.064, 57, 59, duration: 27), at: at(59)); note(60)
+    expectEqual(shown, ["0.0", "1.0", "1.1", "3.1"], "回放·Spotube 5.x 没有时长: 连播那份负数从 0 走起、单曲循环回到开头、时长晚到接着走(\(shown))")
+    expectEqual(ProgressAnchor.shownDurationMs(anchor: rig.source.anchor, playingDurationMs: nil), 27000, "回放·Spotube 5.x: 时长到了就有总长")
 }
 
 private struct OwnSeekFrameReplayCase { let name, bundle: String; let pre: (el: Double, ts: Double, t: Double); let target, frameTs, arrive, pauseEl, pauseTs, lead: Double
