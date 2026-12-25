@@ -2743,7 +2743,7 @@ func runNotchTests() {
 
         // 后台标签页:临时切过去按、按完切回;用户正在看的那扇窗口不切。
         expectEqual(BrowserTabFocus.parse("ALREADY"), .alreadyCurrent, "切标签页: 本来就是当前页")
-        expectEqual(BrowserTabFocus.parse("\"FRONTWINDOW\"\n"), .frontWindow, "切标签页: 用户正在看的窗口(脱掉 AppleScript 的引号)")
+        expectEqual(BrowserTabFocus.parse("FRONTWINDOW\n"), .frontWindow, "切标签页: 用户正在看的窗口")
         expectEqual(BrowserTabFocus.parse("NOTFOUND"), .notFound, "切标签页: 没有标签页在放广告")
         expectEqual(BrowserTabFocus.parse("SWITCHED|4127|2|5"), .switched(windowID: "4127", previousIndex: 2, tabIndex: 5), "切标签页: 切过去了,记下怎么切回")
         expectEqual(BrowserTabFocus.parse("SWITCHED|x|y|5"), nil, "切标签页: 字段坏了不当成切过去(不然会拿垃圾值去切回)")
@@ -2751,35 +2751,7 @@ func runNotchTests() {
                     "切标签页: Arc 的窗口 id 是文本,照样认")
         expectEqual(BrowserTabFocus.parse("garbage"), nil, "切标签页: 看不懂的返回是 nil")
         expectEqual(BrowserTabFocus.adTabJS.contains("\"") || BrowserTabFocus.adTabJS.contains("\\"), false,
-                    "切标签页: JS 里没有双引号 / 反斜杠(要嵌进 AppleScript 双引号串)")
-        let safariFocus = BrowserTabFocus.focusScript(bundleID: "com.apple.Safari", family: .safari, hostMarker: "music.youtube.com",
-                                        avoidFrontWindow: true, eventTimeoutSeconds: 4)
-        let chromeFocus = BrowserTabFocus.focusScript(bundleID: "com.google.Chrome", family: .chromium, hostMarker: "music.youtube.com",
-                                        avoidFrontWindow: false, eventTimeoutSeconds: 4)
-        expectEqual(safariFocus.contains("if true and wi is 1 then return \"FRONTWINDOW\""), true,
-                    "切标签页: 浏览器在前台时,最前面那扇窗口不切")
-        expectEqual(chromeFocus.contains("if false and wi is 1 then return \"FRONTWINDOW\""), true,
-                    "切标签页: 浏览器在后台时哪扇窗口都能切")
-        expectEqual(safariFocus.contains("if curIdx is ti then return \"ALREADY\""), true, "切标签页: 已经是当前页就不动")
-        expectEqual(safariFocus.contains("set current tab of window wi to tab ti of window wi"), true, "切标签页: Safari 用 current tab")
-        expectEqual(chromeFocus.contains("set active tab index of window wi to ti"), true, "切标签页: Chromium 用 active tab index")
-        expectEqual(safariFocus.contains("activate") || chromeFocus.contains("activate"), false,
-                    "切标签页: 只换当前标签页,不激活浏览器")
-        let safariRestore = BrowserTabFocus.restoreScript(bundleID: "com.apple.Safari", family: .safari, windowID: "7", previousIndex: 2, tabIndex: 5)
-        let chromeRestore = BrowserTabFocus.restoreScript(bundleID: "com.google.Chrome", family: .chromium, windowID: "7", previousIndex: 2, tabIndex: 5)
-        // Arc:字典里没有 `active tab index`(编译不过),窗口 id 是文本。
-        let arcFocus = BrowserTabFocus.focusScript(bundleID: BrowserTabFocus.arcBundleID, family: .chromium, hostMarker: "music.youtube.com",
-                                     avoidFrontWindow: false, eventTimeoutSeconds: 4)
-        let arcRestore = BrowserTabFocus.restoreScript(bundleID: BrowserTabFocus.arcBundleID, family: .chromium, windowID: "A1B2", previousIndex: 2, tabIndex: 5)
-        expectEqual(arcFocus.contains("active tab index") || arcRestore.contains("active tab index"), false,
-                    "切标签页: Arc 不用 active tab index")
-        expectEqual(arcFocus.contains("select tab ti of window wi") && arcRestore.contains("set w to window id \"A1B2\""), true,
-                    "切标签页: Arc 用 select,窗口 id 按文本写")
-        expectEqual(chromeRestore.contains("set w to window id 7"), true, "切回: Chrome 的窗口 id 仍按数字写")
-        expectEqual(safariRestore.contains("if (index of current tab of w) is 5 then set current tab of w to tab 2 of w"), true,
-                    "切回: 那扇窗口的当前页还是 YT Music 才切回(用户自己点走了就不管)")
-        expectEqual(chromeRestore.contains("if (active tab index of w) is 5 then set active tab index of w to 2"), true,
-                    "切回: Chromium 同一道判断")
+                    "切标签页: JS 里没有双引号 / 反斜杠")
         let skipperSrc = (try? String(contentsOfFile: URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("LyrimuseCore/Local/YouTubeMusicAdSkipper.swift").path, encoding: .utf8)) ?? ""
@@ -2828,12 +2800,6 @@ func runNotchTests() {
                     "跳过广告判据: 徽章为空时只认离开广告态")
         expectEqual(YouTubeMusicAdSkipper.adAdvanced(afterClick: .notFound, verify: .still(badge: "x", videoTime: 0)), false,
                     "跳过广告判据: 没点到就谈不上生效")
-        let script = BrowserTabProbeScript.build(
-            bundleID: "com.google.Chrome", family: .chromium,
-            hostMarker: YouTubeMusicAdProbe.hostMarker, js: skipJS,
-            eventTimeoutSeconds: YouTubeMusicAdProbe.eventTimeoutSeconds)
-        expectEqual(script.contains("music.youtube.com"), true, "跳过广告 AppleScript: 按 YT Music 域名找标签页")
-        expectEqual(script.contains("with timeout of"), true, "跳过广告 AppleScript: 套 with timeout")
         // isYouTubeMusicAd 只读探针缓存:没探过的曲目身份一定是 false —— Spotify 的广告走的就是这一条,键不出现。
         expectEqual(YouTubeMusicAdSkipper.isYouTubeMusicAd(artist: "selftest-artist-\(UUID().uuidString)", title: "selftest"), false,
                     "跳过广告: 没有探针判定的曲目不算 YT Music 广告")

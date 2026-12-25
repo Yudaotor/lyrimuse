@@ -1,0 +1,229 @@
+import Foundation
+import LyrimuseCore
+import LyrimuseCoreBase
+
+/// 浏览器替身:一组窗口、每扇窗口一组标签页,记下收到的每条事件。`dieAfter`:第几条事件之后浏览器退出(之后每条都报 `gone`)。
+private final class FakeBrowser: BrowserTabDriving {
+    struct Tab { var url: String; var result: Result<String, AppleEventTarget.Failure> = .success("NOTFOUND") }
+    var windows: [(id: String, active: Int, tabs: [Tab])]
+    var events: [String] = []
+    var executed: [String] = []
+    var dieAfter: Int?
+    /// 问不出网址列表的窗口(不是网页的窗口)。
+    var broken: Set<Int> = []
+
+    init(_ windows: [(id: String, active: Int, tabs: [Tab])], dieAfter: Int? = nil) {
+        self.windows = windows
+        self.dieAfter = dieAfter
+    }
+
+    private func note(_ e: String) throws {
+        if let dieAfter, events.count >= dieAfter { events.append("!" + e); throw AppleEventTarget.Failure.gone }
+        events.append(e)
+    }
+    private func at(_ w: BrowserWindowRef) throws -> Int {
+        switch w {
+        case .index(let i) where windows.indices.contains(i - 1) && !broken.contains(i): return i - 1
+        case .id(let id): if let i = windows.firstIndex(where: { $0.id == id }) { return i }
+        default: break
+        }
+        throw AppleEventTarget.Failure.failed(code: -1719, message: "no window")
+    }
+    func windowCount() throws -> Int { try note("windows"); return windows.count }
+    func url(_ tab: BrowserTabRef, in window: BrowserWindowRef) throws -> String {
+        try note("url")
+        let w = windows[try at(window)]
+        if case .index(let i) = tab { return w.tabs[i - 1].url }
+        return w.tabs[w.active - 1].url
+    }
+    func tabURLs(in window: BrowserWindowRef) throws -> [String] { try note("urls"); return windows[try at(window)].tabs.map(\.url) }
+    func execute(_ js: String, in tab: BrowserTabRef, of window: BrowserWindowRef, timeout: TimeInterval) throws -> String {
+        try note("execute")
+        let wi = try at(window)
+        let i: Int
+        if case .index(let n) = tab { i = n } else { i = windows[wi].active }
+        executed.append("\(wi + 1).\(i)\(tab == .active ? "*" : "")")
+        return try windows[wi].tabs[i - 1].result.get()
+    }
+    func activeTabIndex(of window: BrowserWindowRef) throws -> Int { try note("activeIndex"); return windows[try at(window)].active }
+    func windowID(of window: BrowserWindowRef) throws -> String { try note("id"); return windows[try at(window)].id }
+    func selectTab(_ index: Int, in window: BrowserWindowRef) throws { try note("select"); windows[try at(window)].active = index }
+    func raise(_ window: BrowserWindowRef) throws { try note("raise"); _ = try at(window) }
+    func activate() throws { try note("activate") }
+}
+
+private typealias Tab = FakeBrowser.Tab
+private typealias F = AppleEventTarget.Failure
+
+func runBrowserTabDriverTests() {
+    let ytm = "https://music.youtube.com/watch?v=a", other = "https://example.com/"
+    func scan(_ b: FakeBrowser) -> String? {
+        try? BrowserTabProbeScript.scan(b, hostMarker: "music.youtube.com", js: "1", eventTimeoutSeconds: 1)
+    }
+
+    // ---- 浏览器中途退出:一条都不再发 ----
+    let many = (0..<40).map { _ in Tab(url: ytm) }
+    for n in [0, 1, 2, 3, 4, 10, 30] {
+        let b = FakeBrowser([("1", 1, many)], dieAfter: n)
+        expectEqual(scan(b), nil, "浏览器退出: 第 \(n) 条事件之后退出,这次探测作废")
+        expectEqual(b.events.count, n + 1, "浏览器退出: 第 \(n) 条之后只有报错的那一条,不接着发")
+    }
+    for (name, run) in [
+        ("进度", { _ = try BrowserPositionProbe.read($0, urlContains: "music.youtube.com", js: "1") }),
+        ("标题", { _ = try BrowserPositionProbe.identify($0, rules: [("youtubeMusic", "music.youtube.com")]) }),
+        ("翻标签页", { _ = try BrowserPositionProbe.reveal($0, urlContains: "music.youtube.com") }),
+        ("找广告页", { _ = try BrowserTabFocus.focus($0, hostMarker: "music.youtube.com", avoidFrontWindow: false, eventTimeoutSeconds: 1) }),
+        ("切回", { try BrowserTabFocus.restore($0, windowID: "1", previousIndex: 1, tabIndex: 1) }),
+        ("Safari 页面的钟", { _ = try SafariStallWatch.readClock($0, platformIDs: ["youtubeMusic"]) }),
+    ] as [(String, (FakeBrowser) throws -> Void)] {
+        let b = FakeBrowser([("1", 1, many)], dieAfter: 1)
+        var failure: F?
+        do { try run(b) } catch { failure = error as? F }
+        expectEqual(failure, .gone, "浏览器退出(\(name)): 往外抛,不当成没找到")
+        expectEqual(b.events.count, 2, "浏览器退出(\(name)): 报错以后不再发")
+    }
+
+    // ---- 真发一条:进程已经没了只报错 ----
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "/usr/bin/true")
+    try? p.run()
+    p.waitUntilExit()
+    var failure: F?
+    do { _ = try AppleEventBrowser(target: .init(pid: p.processIdentifier, timeLimit: 3),
+                                   words: AppleEventBrowser.dictionary(bundleID: "com.google.Chrome", family: .chromium)).windowCount() }
+    catch { failure = error as? F }
+    expectEqual(failure, .gone, "按进程号发: 进程已经没了报 gone")
+    expectEqual(AppleEventBrowser(bundleID: "me.yudaotor.lyrimuse.no-such-browser", family: .chromium, timeLimit: 1) == nil, true,
+                "按进程号发: 没在跑就不发")
+    failure = nil
+    do { try AppleEventTarget(pid: p.processIdentifier, timeLimit: 0).send("core", "getd") } catch { failure = error as? F }
+    expectEqual(failure, .outOfTime, "按进程号发: 时限用完不再发")
+    expectEqual([-600, -609, -1712, -1743].map { AppleEventTarget.failure(code: $0, message: "m") },
+                [.gone, .gone, .timedOut, .failed(code: -1743, message: "m")], "错误码: 进程没了 / 连接失效 / 超时 / 别的")
+    expectEqual([F.gone, .outOfTime, .timedOut, .failed(code: 1, message: "")].map(\.endsConversation), [true, true, false, false],
+                "错误码: 只有进程没了和时限用完才整个停下")
+    expectEqual(AppleEventTarget.dontReconnect.rawValue, 0x80, "按进程号发: 带 kAEDontReconnect")
+
+    // ---- 扫描次序与挑选 ----
+    let b1 = FakeBrowser([("1", 2, [Tab(url: ytm, result: .success("a")), Tab(url: other)]), ("2", 1, [Tab(url: ytm, result: .success("b"))])])
+    expectEqual(scan(b1), "b", "扫描: 先看各窗口的当前标签页")
+    expectEqual(b1.executed, ["2.1*"], "扫描: 命中就停")
+    let b2 = FakeBrowser([("1", 1, [Tab(url: other), Tab(url: ytm, result: .failure(.timedOut)), Tab(url: ytm, result: .success("ok"))])])
+    expectEqual(scan(b2), "ok", "扫描: 单枚标签页超时(休眠)接着看下一枚")
+    let b3 = FakeBrowser([("1", 1, [Tab(url: ytm)]), ("2", 1, [Tab(url: other), Tab(url: ytm, result: .success("ok"))])])
+    b3.broken = [1]
+    expectEqual(scan(b3), "ok", "扫描: 数不出标签页的窗口跳过")
+    let b4 = FakeBrowser([("1", 1, [Tab(url: ytm, result: .success("PAUSED:旧")), Tab(url: ytm, result: .success("新"))])])
+    expectEqual(scan(b4), "新", "扫描: 暂停的那页先记成备选,在放的优先")
+    let b5 = FakeBrowser([("1", 1, [Tab(url: ytm, result: .success("PAUSED:旧")), Tab(url: ytm, result: .success("PAUSED:更旧")), Tab(url: ytm)])])
+    expectEqual(scan(b5), "旧", "扫描: 都没在放交第一个备选,去掉前缀")
+    let b6 = FakeBrowser([("1", 1, [Tab(url: ytm, result: .success("\"PAUSED:STATE:NONE|LIKE|40|0\""))])])
+    expectEqual(scan(b6).map { BrowserTabProbeScript.decodedOutput($0, bundleID: BrowserTabFocus.arcBundleID) }, "STATE:NONE|LIKE|40|0",
+                "扫描: Arc 包在引号里的 PAUSED: 去掉前缀、补回引号后解得开")
+    expectEqual(scan(FakeBrowser([("1", 1, [Tab(url: other, result: .success("x"))])])), "NOTFOUND", "扫描: 网址对不上的不执行")
+    expectEqual(scan(FakeBrowser([])), "NOTFOUND", "扫描: 一扇窗口都没有")
+
+    // ---- 进度 / 标题 / Safari 页面的钟 ----
+    let r1 = FakeBrowser([("1", 1, [Tab(url: ytm, result: .success("12|1")), Tab(url: ytm, result: .success("30|0"))])])
+    expectEqual(try? BrowserPositionProbe.read(r1, urlContains: "music.youtube.com", js: "1"), "30|0", "进度: 跳过暂停的标签页")
+    let t1 = FakeBrowser([("1", 1, [Tab(url: ytm, result: .success("歌")), Tab(url: other, result: .success("不该读")),
+                                    Tab(url: "https://open.spotify.com/", result: .success("别的歌"))])])
+    expectEqual(try? BrowserPositionProbe.identify(t1, rules: [("youtubeMusic", "music.youtube.com"), ("spotifyWeb", "open.spotify.com")]),
+                "youtubeMusic:歌\nspotifyWeb:别的歌\n", "标题: 每枚一行,前面是平台")
+    let c1 = FakeBrowser([("1", 1, [Tab(url: ytm, result: .success("CLOCK:1|1|0|1000")), Tab(url: ytm, result: .success("CLOCK:2|0|0|1000"))])])
+    expectEqual((try? SafariStallWatch.readClock(c1, platformIDs: ["youtubeMusic"]))??.clock, 2, "Safari 页面的钟: 先交在放的")
+    let c2 = FakeBrowser([("1", 1, [Tab(url: ytm, result: .success("CLOCK:1|1|0|1000"))])])
+    expectEqual((try? SafariStallWatch.readClock(c2, platformIDs: ["youtubeMusic"]))??.clock, 1, "Safari 页面的钟: 都没在放交第一个")
+    expectEqual((try? SafariStallWatch.readClock(c2, platformIDs: ["spotifyWeb"])) ?? nil, nil, "Safari 页面的钟: 没配对的平台不读")
+
+    // ---- 翻标签页 / 临时切过去再切回 ----
+    let v1 = FakeBrowser([("1", 1, [Tab(url: other)]), ("2", 1, [Tab(url: other), Tab(url: ytm)])])
+    expectEqual(try? BrowserPositionProbe.reveal(v1, urlContains: "music.youtube.com"), true, "翻标签页: 找到")
+    expectEqual([v1.windows[1].active, v1.events.suffix(3).joined(separator: ",") == "select,raise,activate" ? 1 : 0], [2, 1],
+                "翻标签页: 选中、提窗口、激活")
+    let v2 = FakeBrowser([("1", 1, [Tab(url: ytm)])])
+    _ = try? BrowserPositionProbe.reveal(v2, urlContains: "music.youtube.com")
+    expectEqual(v2.events.contains("select"), false, "翻标签页: 本来就是当前页不用再选")
+    expectEqual(try? BrowserPositionProbe.reveal(FakeBrowser([("1", 1, [Tab(url: other)])]), urlContains: "music.youtube.com"), false,
+                "翻标签页: 没有就交给调用方兜底")
+    func focus(_ b: FakeBrowser, avoid: Bool) -> BrowserTabFocus.Result? {
+        try? BrowserTabFocus.focus(b, hostMarker: "music.youtube.com", avoidFrontWindow: avoid, eventTimeoutSeconds: 1)
+    }
+    let adTab = Tab(url: ytm, result: .success("AD"))
+    let f1 = FakeBrowser([("A1B2", 1, [Tab(url: other), Tab(url: ytm, result: .success("NOAD")), adTab])])
+    expectEqual(focus(f1, avoid: true), .frontWindow, "切标签页: 用户在用这个浏览器时,最前面那扇窗口不切")
+    expectEqual(f1.windows[0].active, 1, "切标签页: 不切就是没动")
+    expectEqual(focus(f1, avoid: false), .switched(windowID: "A1B2", previousIndex: 1, tabIndex: 3), "切标签页: 切过去,记下怎么切回")
+    expectEqual(f1.events.contains("activate") || f1.events.contains("raise"), false, "切标签页: 只换当前标签页,不激活浏览器")
+    expectEqual(focus(f1, avoid: false), .alreadyCurrent, "切标签页: 已经是当前页就不动")
+    try? BrowserTabFocus.restore(f1, windowID: "A1B2", previousIndex: 1, tabIndex: 3)
+    expectEqual(f1.windows[0].active, 1, "切回: 当前页还是那一页才切回")
+    f1.windows[0].active = 2
+    try? BrowserTabFocus.restore(f1, windowID: "A1B2", previousIndex: 1, tabIndex: 3)
+    expectEqual(f1.windows[0].active, 2, "切回: 用户自己点走了就不管")
+    expectEqual(focus(FakeBrowser([("1", 2, [Tab(url: ytm, result: .success("\"AD\"")), Tab(url: other)])]), avoid: false),
+                .switched(windowID: "1", previousIndex: 2, tabIndex: 1), "切标签页: Arc 交回带引号的 AD")
+    expectEqual(focus(FakeBrowser([("1", 1, [Tab(url: ytm, result: .success("NOAD"))])]), avoid: false), .notFound, "切标签页: 没有标签页在放广告")
+
+    // ---- 「检测」:能不能让它执行 JS ----
+    func check(_ result: Result<String, F>, switchOff: Bool = false) -> BrowserPositionProbe.SelfTestResult {
+        BrowserPositionProbe.selfTest(FakeBrowser([("1", 1, [Tab(url: other, result: result)])]), isSwitchOff: { switchOff })
+    }
+    let chromeRefusal = "Executing JavaScript through AppleScript is turned off. For more information: https://support.google.com/chrome/?p=applescript"
+    expectEqual([check(.success("2")), check(.failure(.timedOut)), check(.failure(.outOfTime)), check(.failure(.gone))], [.ok, .noReply, .noReply, .noTab],
+                "检测: 通过 / 收下不回 / 时限用完 / 中途退出")
+    expectEqual([check(.failure(.failed(code: 12, message: chromeRefusal))), check(.failure(.failed(code: 1, message: "x")), switchOff: true)], [.blocked, .blocked],
+                "检测: 认得出那道开关关着(Chrome 的原话、读得到开关)")
+    expectEqual([check(.failure(.failed(code: -1743, message: "Not authorized"))), check(.failure(.failed(code: 7, message: "")))],
+                [.failed("Not authorized"), .failed("error 7")], "检测: 别的错误带上原话,没有原话带错误码")
+    expectEqual([BrowserPositionProbe.selfTest(FakeBrowser([]), isSwitchOff: { false }), BrowserPositionProbe.selfTest(FakeBrowser([("1", 1, [])]), isSwitchOff: { false })],
+                [.noTab, .noTab], "检测: 没有窗口 / 没有标签页")
+
+    // ---- 三本脚本字典 ----
+    let chrome = AppleEventBrowser.dictionary(bundleID: "com.google.Chrome", family: .chromium)
+    let arc = AppleEventBrowser.dictionary(bundleID: BrowserTabFocus.arcBundleID, family: .chromium)
+    let safari = AppleEventBrowser.dictionary(bundleID: "com.apple.Safari", family: .safari)
+    expectEqual([chrome.activeTabIndexProperty, arc.activeTabIndexProperty, safari.activeTabIndexProperty], ["acTI", nil, nil],
+                "脚本字典: 只有 Chrome 一系有 active tab index")
+    expectEqual([chrome.textWindowIDs, arc.textWindowIDs, safari.textWindowIDs], [false, true, false], "脚本字典: Arc 的窗口 id 是文本")
+    expectEqual([chrome.usesDoJavaScript, arc.usesDoJavaScript, safari.usesDoJavaScript], [false, false, true], "脚本字典: 执行 JS 的命令")
+
+    noScriptsToBrowsers()
+}
+
+/// 守卫:会把退出的 App 重新启动的写法(osascript、`tell application`、JXA 的 `Application(…)`)只许出现在下面这些文件里,
+/// 给浏览器发事件的代码一律走 `AppleEventBrowser`。加一个文件进来之前先看 02 章决策 424:要发的对象是浏览器、或者要连着发
+/// 好几条的,用 `AppleEventTarget` 按进程号发。
+private func noScriptsToBrowsers() {
+    let allowed: [String: String] = [
+        "LocalPlaybackSource.swift": "Spotify 曲目链接,一条",
+        "PlayerQueryServer.swift": "Apple Music / Spotify / VOX / Kaset 的待播与模式,引擎要时才问",
+        "PermissionDiagnostics.swift": "诊断页手动点的只读探测",
+        "SwinsianPlayerInfo.swift": "Swinsian 读数", "VoxPlayerInfo.swift": "VOX 读数与封面",
+        "AudirvanaPlayerInfo.swift": "Audirvana 读数与控制", "SpotifyPositionProbe.swift": "Spotify 位置",
+        "AppleMusicLocalFile.swift": "Apple Music 当前文件", "MediaControlClient.swift": "各播放器读数的常驻 osascript",
+        "MusicPlaybackController.swift": "播放控制,用户点了才发", "JXARunningApp.swift": "读数脚本的开头",
+        "AppleEventTarget.swift": "头注里说明为什么不用",
+    ]
+    let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    var found: Set<String> = [], browserScripts: [String] = []
+    for target in ["LyrimuseCore", "LyrimuseCoreBase", "LyrimuseCoreLyrics", "lyrimuse"] {
+        guard let walk = FileManager.default.enumerator(at: core.appendingPathComponent(target), includingPropertiesForKeys: nil) else { continue }
+        for case let url as URL in walk where url.pathExtension == "swift" {
+            guard let data = try? Data(contentsOf: url) else { continue }
+            let markers = ["/usr/bin/osascript", "tell application", "Application(\"", "Application(Number(", "NSUserAppleScriptTask", "SBApplication"]
+            guard markers.contains(where: { data.range(of: Data($0.utf8)) != nil }) else { continue }
+            found.insert(url.lastPathComponent)
+            let text = String(decoding: data, as: UTF8.self)
+            for marker in ["execute (", "do JavaScript", "doJavaScript", "active tab", "com.google.Chrome", "BrowserAutomationPermission"]
+            where allowed[url.lastPathComponent] != nil && text.split(separator: "\n").contains(where: {
+                $0.contains(marker) && ($0.contains("tell ") || $0.contains("javascript \""))
+            }) {
+                browserScripts.append("\(url.lastPathComponent): \(marker)")
+            }
+        }
+    }
+    expectEqual(found.isEmpty, false, "不启动对方(守卫): 读得到源码")
+    expectEqual(found.subtracting(allowed.keys).sorted(), [], "不启动对方(守卫): 名单之外的文件不用 osascript / tell application")
+    expectEqual(browserScripts, [], "不启动对方(守卫): 名单里的文件也不给浏览器发脚本")
+}

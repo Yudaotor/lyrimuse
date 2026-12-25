@@ -56,7 +56,7 @@ func runSpotifyNativeTests() {
         expectEqual(URL(string: cover).map { SpotifyArtworkURL.downloadCandidates(for: $0).map(\.absoluteString) }, [cover],
                     "下载顺序: 单集封面已经是最大档,只下它自己")
         let pageCover = cover.replacingOccurrences(of: "ba8a", with: "955f")
-        let onPage = BrowserPositionProbe.parseReading(fromOsascriptOutput: "12|0|\(pageCover)")?.artworkURL
+        let onPage = BrowserPositionProbe.parseReading(fromPageOutput: "12|0|\(pageCover)")?.artworkURL
         expectEqual(onPage?.absoluteString, pageCover, "网页版位置探针: 单集封面也带回来")
         expectEqual(onPage.map { SpotifyArtworkURL.downloadCandidates(for: $0).map(\.absoluteString) }, [cover, pageCover],
                     "下载顺序: 网页上给的单集封面先换成最大档,再退它自己")
@@ -520,18 +520,18 @@ func runSpotifyNativeTests() {
 @MainActor
 func runSpotifyWebProbeReadingTests() {
     let art = "https://i.scdn.co/image/ab67616d0000e1a3189e41798cd255d340b21be9"
-    let r = B.parseReading(fromOsascriptOutput: "\"168|0|\(art)\"")
+    let r = B.parseReading(fromPageOutput: "\"168|0|\(art)\"")
     expectEqual(r?.seconds, 168, "网页探针: 三段输出的秒数")
     expectEqual(r?.artworkURL?.absoluteString, art, "网页探针: 第三段是 Spotify 图床地址")
-    expectEqual(B.parseReading(fromOsascriptOutput: "168|0")?.seconds, 168, "网页探针: YouTube Music 两段输出秒数照旧")
-    expectEqual(B.parseReading(fromOsascriptOutput: "168|0")?.artworkURL, nil, "网页探针: 两段输出没有封面")
-    expectEqual(B.parseReading(fromOsascriptOutput: "168|1|\(art)") == nil, true, "网页探针: 暂停的读数整条不要,带封面也不要")
-    expectEqual(B.parseReading(fromOsascriptOutput: "168|0|")?.artworkURL, nil, "网页探针: 封面段为空当没有")
-    expectEqual(B.parseReading(fromOsascriptOutput: "168|0|https://evil.example/x.jpg")?.artworkURL, nil, "网页探针: 别家主机不收")
-    expectEqual(B.parseReading(fromOsascriptOutput: "NOTFOUND") == nil, true, "网页探针: NOTFOUND → nil")
-    expectEqual(B.parseReading(fromOsascriptOutput: "") == nil, true, "网页探针: 空输入 → nil")
-    expectEqual(B.parseSeconds(fromOsascriptOutput: "168|0|\(art)"), 168, "网页探针: 老入口 parseSeconds 对三段输出仍给秒数")
-    expectEqual(B.parseSeconds(fromOsascriptOutput: "\"168|1\""), nil, "网页探针: 老入口的暂停语义不变")
+    expectEqual(B.parseReading(fromPageOutput: "168|0")?.seconds, 168, "网页探针: YouTube Music 两段输出秒数照旧")
+    expectEqual(B.parseReading(fromPageOutput: "168|0")?.artworkURL, nil, "网页探针: 两段输出没有封面")
+    expectEqual(B.parseReading(fromPageOutput: "168|1|\(art)") == nil, true, "网页探针: 暂停的读数整条不要,带封面也不要")
+    expectEqual(B.parseReading(fromPageOutput: "168|0|")?.artworkURL, nil, "网页探针: 封面段为空当没有")
+    expectEqual(B.parseReading(fromPageOutput: "168|0|https://evil.example/x.jpg")?.artworkURL, nil, "网页探针: 别家主机不收")
+    expectEqual(B.parseReading(fromPageOutput: "NOTFOUND") == nil, true, "网页探针: NOTFOUND → nil")
+    expectEqual(B.parseReading(fromPageOutput: "") == nil, true, "网页探针: 空输入 → nil")
+    expectEqual(B.parseSeconds(fromPageOutput: "168|0|\(art)"), 168, "网页探针: 老入口 parseSeconds 对三段输出仍给秒数")
+    expectEqual(B.parseSeconds(fromPageOutput: "\"168|1\""), nil, "网页探针: 老入口的暂停语义不变")
     if let url = r?.artworkURL {
         expectEqual(SpotifyArtworkURL.downloadCandidates(for: url).first?.absoluteString,
                     "https://i.scdn.co/image/ab67616d000082c1189e41798cd255d340b21be9",
@@ -569,7 +569,7 @@ private func spotifyScriptReading(from: SpotifyStub, to: SpotifyStub, switchBefo
         return pick(items[i]);
     };
     var ObjC = { import: () => {} };
-    var Application = () => ({
+    var lyrimuseReader = () => ({
         playerState: ask(() => 'playing'), playerPosition: ask(() => 1),
         currentTrack: { spotifyUrl: ask(i => i.uri), name: ask(i => i.title), artist: ask(i => i.artist),
                         album: ask(i => i.album), duration: ask(i => i.duration * 1000) }

@@ -6910,7 +6910,7 @@ private struct PlayerSettingsTab: View {
     @State private var browserSelfTestResults: [String: BrowserPositionProbe.SelfTestResult] = [:]
     @State private var browserSelfTestRunning: Set<String> = []
 
-    /// 真的去试一次能不能执行 JavaScript。提醒 `selfTest` 会起 osascript 子进程并阻塞,
+    /// 真的去试一次能不能执行 JavaScript。`selfTest` 会阻塞,
     /// 必须挪出主线程。
     private func runBrowserSelfTest(bundleID: String) {
         guard let family = BrowserAutomationPermission.family(forBundleID: bundleID) else { return }

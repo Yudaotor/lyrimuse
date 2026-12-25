@@ -216,7 +216,7 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         return Transcript(episodeID: id, status: status, originalDuration: ms / 1000, sentences: sentences)
     }
 
-    /// osascript 在输出末尾补一个换行。
+    /// 去掉末尾的换行。
     private static func trimmed(_ raw: String) -> String {
         raw.trimmingCharacters(in: CharacterSet(charactersIn: "\r\n"))
     }
@@ -373,7 +373,7 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
     private static func settle(host: String, family: BrowserAutomationPermission.Family?, title: String, deadline: Date) -> Verdict? {
         var reads = 0
         while true {
-            let raw = read(host: host, family: family, js: episodeJS, action: "spotifyEpisode", label: "spotify-episode")
+            let raw = read(host: host, family: family, js: episodeJS, action: "spotifyEpisode")
             reads += 1
             switch outcome(raw.flatMap(parseEpisode), sessionTitle: title) {
             case .verdict(let verdict): return verdict
@@ -408,10 +408,10 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         sink?()
     }
 
-    static func read(host: String, family: BrowserAutomationPermission.Family?, js: String, action: String, label: String) -> String? {
+    static func read(host: String, family: BrowserAutomationPermission.Family?, js: String, action: String) -> String? {
         let out = family.map {
             BrowserTabProbeScript.run(bundleID: host, family: $0, hostMarker: SpotifyWebAdProbe.hostMarker, js: js,
-                                      eventTimeoutSeconds: eventTimeoutSeconds, processTimeout: processTimeout, label: label)
+                                      eventTimeoutSeconds: eventTimeoutSeconds, processTimeout: processTimeout)
         } ?? BrowserExtensionStore.shared.run(bundleID: host, host: SpotifyWebAdProbe.hostMarker, action: action, timeout: processTimeout)
         guard let out, !out.hasPrefix("NOTFOUND") else { return nil }
         return out
@@ -438,10 +438,10 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         pull.attempts += 1
         lock.unlock()
         DispatchQueue.global(qos: .utility).async { [weak self] in
-            var raw = Self.read(host: host, family: family, js: Self.transcriptJS, action: "spotifyTranscript", label: "spotify-transcript")
+            var raw = Self.read(host: host, family: family, js: Self.transcriptJS, action: "spotifyTranscript")
             if raw == nil, family != nil {
                 Thread.sleep(forTimeInterval: Self.rereadDelay)
-                raw = Self.read(host: host, family: family, js: Self.transcriptJS, action: "spotifyTranscript", label: "spotify-transcript")
+                raw = Self.read(host: host, family: family, js: Self.transcriptJS, action: "spotifyTranscript")
             }
             self?.received(raw.flatMap(Self.parseTranscript), for: episode)
         }

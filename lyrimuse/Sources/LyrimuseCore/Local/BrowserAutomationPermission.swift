@@ -55,7 +55,7 @@ public enum BrowserAutomationPermission {
         "com.microsoft.edgemac": "\(NSHomeDirectory())/Library/Application Support/Microsoft Edge/Default/Preferences",
         "com.brave.Browser": "\(NSHomeDirectory())/Library/Application Support/BraveSoftware/Brave-Browser/Default/Preferences",
     ]
-    private static let safariBundleID = "com.apple.Safari"
+    static let safariBundleID = "com.apple.Safari"
     private static let safariPrefKey = "AllowJavaScriptFromAppleEvents" as CFString
     private static let chromiumPrefKey = "allow_javascript_apple_events"
 

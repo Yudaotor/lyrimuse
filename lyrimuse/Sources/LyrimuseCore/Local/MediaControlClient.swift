@@ -569,7 +569,7 @@ public enum MediaControlClient {
 
     private static let script = """
     (() => {
-        \(JXARunningApp.attach("Music", player: .appleMusic, notRunning: "JSON.stringify(null)"))
+        \(JXARunningApp.attachReader("Music", player: .appleMusic, words: JXARunningApp.appleMusicWords, notRunning: "JSON.stringify(null)"))
         let state;
         try {
             state = Music.playerState();
@@ -680,7 +680,7 @@ public enum MediaControlClient {
     /// 跟开头那次不一样就重读;位置在核对之后才读。读三遍还对不上交 null,当没问到。见 02 章决策 385。
     private static let spotifyScript = """
     (() => {
-        \(JXARunningApp.attach("S", player: .spotify, notRunning: "JSON.stringify(null)"))
+        \(JXARunningApp.attachReader("S", player: .spotify, words: JXARunningApp.spotifyWords, notRunning: "JSON.stringify(null)"))
         let state;
         try {
             state = S.playerState();
@@ -849,7 +849,7 @@ public enum MediaControlClient {
     /// `KasetPlayerInfo.parseScriptOutput`)。没在跑时回空串,不会把它拉起来。
     private static let kasetScript = """
     (() => {
-        \(JXARunningApp.attach("K", player: .kaset, notRunning: "\"\""))
+        \(JXARunningApp.attachReader("K", player: .kaset, words: JXARunningApp.kasetWords, notRunning: "\"\""))
         try {
             const info = K.getPlayerInfo();
             return JSON.stringify({ readAtMs: Date.now(), info: info });
@@ -863,7 +863,7 @@ public enum MediaControlClient {
     /// (`KasetPlayerInfo.queueFirstReport`)。没在跑时回空串,不会把它拉起来。
     private static let kasetPlayQueueScript = """
     (() => {
-        \(JXARunningApp.attach("K", player: .kaset, notRunning: "\"\""))
+        \(JXARunningApp.attachReader("K", player: .kaset, words: JXARunningApp.kasetWords, notRunning: "\"\""))
         try {
             return K.getPlayQueue();
         } catch (e) {

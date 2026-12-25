@@ -211,7 +211,7 @@ private func spotifyProbeAcrossWorlds() {
         expectEqual(true, false, "Spotify 网页版探针: 站点规则里没有 spotifyWeb")
         return
     }
-    func read(_ ctx: JSContext) -> P.Reading? { P.parseReading(fromOsascriptOutput: str(ctx, js)) }
+    func read(_ ctx: JSContext) -> P.Reading? { P.parseReading(fromPageOutput: str(ctx, js)) }
     func preciseNear(_ r: P.Reading?, _ secs: Double) -> Bool { r?.precise.map { abs($0.seconds - secs) < 0.1 } ?? false }
 
     if let ctx = pageWorldContext(page: spotifyPage, setup: spotifyCSP + "safari = true;") {
@@ -250,7 +250,7 @@ private func spotifyWidgetV2AcrossWorlds() {
     }
     let v2 = "__widgetTestID = 'now-playing-widget-v2';"
     let want = "Song A\u{1f}Artist A\u{1f}Album A\u{1f}215000\u{1f}spotify:track:4uLU6hMCjMI75M1A2tKUQC"
-    func read(_ ctx: JSContext) -> BrowserPositionProbe.Reading? { BrowserPositionProbe.parseReading(fromOsascriptOutput: str(ctx, probe)) }
+    func read(_ ctx: JSContext) -> BrowserPositionProbe.Reading? { BrowserPositionProbe.parseReading(fromPageOutput: str(ctx, probe)) }
     if let ctx = pageWorldContext(page: spotifyPage, setup: spotifyCSP + "safari = true;" + v2) {
         let r = read(ctx)
         expectEqual(r?.precise.map { abs($0.seconds - 45.5) < 0.1 } == true && r?.spotifyTrackID == "4uLU6hMCjMI75M1A2tKUQC", true,
@@ -435,12 +435,12 @@ private func youTubeMusicProbeIdentityAcrossWorlds() {
     expectEqual(js.contains("\"") || js.contains("\\"), false, "YouTube Music 探针: 包过之后仍没有双引号和反斜杠")
     let ident = P.VideoIdentity(videoID: "e-ORhEE9VVg", musicVideoType: "MUSIC_VIDEO_TYPE_OMV")
     if let ctx = pageWorldContext(page: youTubeMusicProbePage, setup: "safari = true;") {
-        let r = P.parseReading(fromOsascriptOutput: str(ctx, js))
+        let r = P.parseReading(fromPageOutput: str(ctx, js))
         expectEqual(r?.seconds == 57 && r?.video == ident, true, "YouTube Music 探针主环境(Safari): 视频身份直接读")
         expectEqual(int(ctx, "__kit.appended"), 0, "YouTube Music 探针主环境(Safari): 不往页面里插脚本")
     }
     if let ctx = pageWorldContext(page: youTubeMusicProbePage, setup: "") {
-        let r = P.parseReading(fromOsascriptOutput: str(ctx, js))
+        let r = P.parseReading(fromPageOutput: str(ctx, js))
         expectEqual(r?.seconds == 57 && r?.video == ident, true, "YouTube Music 探针隔离环境: 视频身份经内联脚本读回")
         expectEqual(r?.precise != nil, true, "YouTube Music 探针隔离环境: 精确读数照旧在当前环境读")
         expectEqual(int(ctx, "__kit.inlineRan"), 1, "YouTube Music 探针隔离环境: 插一次内联脚本")
@@ -449,7 +449,7 @@ private func youTubeMusicProbeIdentityAcrossWorlds() {
     }
     if let ctx = pageWorldContext(page: youTubeMusicProbePage, setup: "__kit.inline = false; __kit.blob = false;") {
         let raw = str(ctx, js)
-        let r = P.parseReading(fromOsascriptOutput: raw)
+        let r = P.parseReading(fromPageOutput: raw)
         expectEqual(r?.seconds == 57 && r?.video == nil && r?.precise != nil, true,
                     "YouTube Music 探针: 进不了主环境时只少视频身份,其余照旧")
         expectEqual(raw.contains("NOTFOUND"), false, "YouTube Music 探针: 视频身份读不到写空,不把 NOTFOUND 带进读数")
@@ -641,7 +641,7 @@ private func youTubeMusicMiniplayerAcrossWorlds() {
     for (world, setup) in worlds {
         // 进度探针:整秒文字在 .ytMusicMiniPlayerTimeInfo
         if let ctx = pageWorldContext(page: youTubeMusicMiniplayerPage, setup: setup) {
-            let r = P.parseReading(fromOsascriptOutput: str(ctx, probe))
+            let r = P.parseReading(fromPageOutput: str(ctx, probe))
             expectEqual(r?.seconds == 57 && r?.precise != nil && r?.video == ident, true,
                         "新版播放条进度探针\(world): 读到 0:57、精确读数和视频身份")
             expectEqual(int(ctx, "__kit.appended") == 0, world.hasPrefix("主环境"), "新版播放条进度探针\(world): 只有隔离环境往页面里插脚本")
@@ -720,7 +720,7 @@ private func youTubeMusicMiniplayerAcrossWorlds() {
 
     // 进不了主环境:进度和音量照旧,循环 / 随机写不了,读回只认得出「关」,专辑名读不到
     if let ctx = pageWorldContext(page: youTubeMusicMiniplayerPage, setup: blocked) {
-        let r = P.parseReading(fromOsascriptOutput: str(ctx, probe))
+        let r = P.parseReading(fromPageOutput: str(ctx, probe))
         expectEqual(r?.seconds == 57 && r?.precise != nil && r?.video == nil, true, "新版播放条进度探针: 进不了主环境时只少视频身份")
         expectEqual(str(ctx, A.probeJS(title: "Song", playing: true)), "0|0|0||", "新版播放条广告探针: 进不了主环境时专辑名为空")
         expectEqual(str(ctx, Y.readJS(title: "Song")), "STATE:|LIKE|40|0", "新版播放条读回: 进不了主环境、循环键按着时分不出全部 / 单曲")
@@ -735,7 +735,7 @@ private func youTubeMusicMiniplayerAcrossWorlds() {
     // 经典播放条和新版的同时在:只走经典那套
     if let ctx = pageWorldContext(page: youTubeMusicMiniplayerPage, setup: "safari = true; __st.bar = true;") {
         expectEqual(str(ctx, Y.readJS(title: "Song")), "STATE:NONE|INDIFFERENT|77|0", "两版都在: 网页版读回只读经典播放条")
-        expectEqual(P.parseReading(fromOsascriptOutput: str(ctx, probe))?.seconds, 60, "两版都在: 进度探针只读 .time-info")
+        expectEqual(P.parseReading(fromPageOutput: str(ctx, probe))?.seconds, 60, "两版都在: 进度探针只读 .time-info")
         expectEqual(str(ctx, A.probeJS(title: "Song", playing: true)), "0|0|0||", "两版都在: 广告探针只认经典播放条的 byline")
         expectEqual(int(ctx, "__st.stateReads") + int(ctx, "__kit.appended"), 0, "两版都在: 不读新版的页面状态、不插脚本")
     }

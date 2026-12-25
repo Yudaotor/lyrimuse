@@ -105,6 +105,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "spotify-native", summary: "Spotify 原生客户端本机数据:图床换档 / 通知广告分类 / 位置探针输出解析", run: runSpotifyNativeTests),
     TestGroup(name: "transcript-align", summary: "播客文字稿按声音对时:词流匹配 / 响静节奏 / 偏移分段 / 开听停听 / 录音环", run: runTranscriptAlignTests),
     TestGroup(name: "spotify-web-probe", summary: "网页版 Spotify:浏览器位置探针输出的封面地址段", run: runSpotifyWebProbeReadingTests),
+    TestGroup(name: "browser-tabs", summary: "给浏览器发事件:中途退出就停、按进程号发不启动对方 / 找标签页的次序 / 切标签页 / 三本脚本字典 / 不许用 osascript 的守卫", run: runBrowserTabDriverTests),
     TestGroup(name: "menu-bar", summary: "菜单栏跑马灯 / 逐字染色 / 进度图标", run: runMenuBarTests),
     TestGroup(name: "live-activity", summary: "实时活动:分行断句 / 内容帧 / 发起更新结束的判断 / 接线", run: runLiveActivityTests),
     TestGroup(name: "touch-bar", summary: "触控栏歌词:显示哪一档 / 私有入口收口 / 接线", run: runTouchBarTests),

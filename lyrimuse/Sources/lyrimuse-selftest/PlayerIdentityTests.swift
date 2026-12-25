@@ -2800,26 +2800,6 @@ func runPlayerIdentityTests() {
             expectEqual(YouTubeMusicAdProbe.probeJS.contains(marker), true, "广告判据: JS 里必须有 \(marker)")
         }
 
-        // ④ 生成的 AppleScript 的硬约束。写错了不会编译报错、只会在运行时静默失败。
-        for family in [BrowserAutomationPermission.Family.chromium, .safari] {
-            let s = YouTubeMusicAdProbe.buildAppleScript(bundleID: "com.google.Chrome", family: family)
-            // 用 bundle id 而不是写死 App 名字(不受"App 被改名/装了变体版本"影响)。
-            expectEqual(s.contains("tell application id \"com.google.Chrome\""), true,
-                        "广告判据/\(family): 用 tell application id")
-            // 只在 music.youtube.com 的标签页上执行 —— 普通 YouTube 视频不受这条链路影响。
-            expectEqual(s.contains(YouTubeMusicAdProbe.hostMarker), true, "广告判据/\(family): 按 music.youtube.com 过滤标签页")
-            // `with timeout` 是把 Arc 那种"挂起不返回"变成抓得住的错误的唯一手段(裸 try
-            // 抓不住挂起),两处执行点都必须有。
-            expectEqual(s.components(separatedBy: "with timeout of").count - 1, 2,
-                        "广告判据/\(family): 两处执行点都套了 with timeout")
-            expectEqual(s.contains("return \"NOTFOUND\""), true, "广告判据/\(family): 有兜底返回")
-        }
-        // 两种方言不能搞混。
-        let chromium = YouTubeMusicAdProbe.buildAppleScript(bundleID: "com.google.Chrome", family: .chromium)
-        let safari = YouTubeMusicAdProbe.buildAppleScript(bundleID: "com.apple.Safari", family: .safari)
-        expectEqual(chromium.contains("do JavaScript"), false, "广告判据: chromium 不该出现 Safari 方言")
-        expectEqual(safari.contains("do JavaScript"), true, "广告判据: safari 用 do JavaScript")
-        expectEqual(safari.contains("execute ("), false, "广告判据: safari 不该出现 Chromium 方言")
     }
 
 
@@ -2887,36 +2867,6 @@ func runPlayerIdentityTests() {
             expectEqual(SpotifyWebAdProbe.probeJS.contains(marker), true, "Spotify 广告判据: JS 里要有 \(marker)")
         }
 
-        // ⑤ AppleScript 模板的文本契约,与 YT Music 那组同款。
-        for family in [BrowserAutomationPermission.Family.chromium, .safari] {
-            let s = SpotifyWebAdProbe.buildAppleScript(bundleID: "com.apple.Safari", family: family)
-            expectEqual(s.contains("tell application id \"com.apple.Safari\""), true,
-                        "Spotify 广告判据/\(family): 用 tell application id")
-            expectEqual(s.contains(SpotifyWebAdProbe.hostMarker), true,
-                        "Spotify 广告判据/\(family): 按 open.spotify.com 过滤标签页")
-            expectEqual(s.components(separatedBy: "with timeout of").count - 1, 2,
-                        "Spotify 广告判据/\(family): 两处执行点都套了 with timeout")
-            expectEqual(s.contains("return \"NOTFOUND\""), true,
-                        "Spotify 广告判据/\(family): 有兜底返回")
-        }
-
-        // ⑥ 两个探针必须共用**同一份** AppleScript 模板(抽成
-        //    `BrowserTabProbeScript`)。把各自的域名和 JS 抠掉之后,骨架必须逐字相同 ——
-        //    谁把模板 fork 出去改一行,这条当场红。模板里每一行都是踩出来的(先扫当前标签页
-        //    躲 Arc 休眠、with timeout 兜挂起、两种方言的注入命令不同名),漂开的代价是
-        //    "某一个探针悄悄退化,而另一个还好好的"。
-        func skeleton(_ script: String, host: String, js: String) -> String {
-            script.replacingOccurrences(of: js, with: "<JS>")
-                .replacingOccurrences(of: host, with: "<HOST>")
-        }
-        for family in [BrowserAutomationPermission.Family.chromium, .safari] {
-            let yt = YouTubeMusicAdProbe.buildAppleScript(bundleID: "com.apple.Safari", family: family)
-            let sp = SpotifyWebAdProbe.buildAppleScript(bundleID: "com.apple.Safari", family: family)
-            expectEqual(
-                skeleton(yt, host: YouTubeMusicAdProbe.hostMarker, js: YouTubeMusicAdProbe.probeJS),
-                skeleton(sp, host: SpotifyWebAdProbe.hostMarker, js: SpotifyWebAdProbe.probeJS),
-                "Spotify 广告判据/\(family): 与 YT Music 探针共用同一份 AppleScript 模板")
-        }
     }
     // ---- 「发现新播放器」判据(现象是「没有通知机制」)----
     //

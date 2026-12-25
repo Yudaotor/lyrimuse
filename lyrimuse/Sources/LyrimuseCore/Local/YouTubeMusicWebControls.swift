@@ -290,7 +290,7 @@ public enum YouTubeMusicWebControls {
         return Target(bundleID: host, family: family, title: title)
     }
 
-    /// 读三样;页面没找到、读不懂为 nil。会阻塞到 osascript 结束,别在主线程调。
+    /// 读三样;页面没找到、读不懂为 nil。会阻塞,别在主线程调。
     public static func readState(_ target: Target) -> State? {
         run(target, js: readJS(title: target.title), action: "ytmRead", args: ["title": target.title]).flatMap(parseRead)
     }
@@ -358,7 +358,6 @@ public enum YouTubeMusicWebControls {
                                                     action: action, args: args, timeout: processTimeout)
         }
         return BrowserTabProbeScript.run(bundleID: target.bundleID, family: family, hostMarker: YouTubeMusicAdProbe.hostMarker,
-                                  js: js, eventTimeoutSeconds: eventTimeoutSeconds, processTimeout: processTimeout,
-                                  label: "ytmusic-controls")
+                                  js: js, eventTimeoutSeconds: eventTimeoutSeconds, processTimeout: processTimeout)
     }
 }

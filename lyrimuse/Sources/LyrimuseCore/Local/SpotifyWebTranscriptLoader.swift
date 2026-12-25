@@ -218,11 +218,10 @@ public final class SpotifyWebTranscriptLoader: @unchecked Sendable {
     }
 
     private static func runInBrowser(_ command: Command, _ browser: Browser) -> String? {
-        // 浏览器已经退出时不问:AppleScript 一开口会把它重新打开。
+        // 浏览器已经退出时不问:扩展那条路要等满超时。
         guard !NSRunningApplication.runningApplications(withBundleIdentifier: browser.bundleID).isEmpty else { return nil }
         return SpotifyWebEpisodeProbe.read(host: browser.bundleID, family: browser.family, js: command == .load ? loadJS : unloadJS,
-                                           action: command == .load ? "spotifyTranscriptLoad" : "spotifyTranscriptUnload",
-                                           label: "spotify-transcript-load")
+                                           action: command == .load ? "spotifyTranscriptLoad" : "spotifyTranscriptUnload")
     }
 
     // MARK: - 页面脚本

@@ -2509,6 +2509,7 @@ func runDeepLinkTests() {
             .debug(.browserExtensionCommand(bundleID: "org.mozilla.firefox", host: "music.youtube.com", action: "ytmRead",
                                             args: #"{"title":"A & B"}"#)),
             .debug(.browserExtensionCommand(bundleID: "app.zen-browser.zen", host: "open.spotify.com", action: "spotifyAd", args: "")),
+            .debug(.browserSelfTest(bundleID: "com.apple.Safari")),
             .debug(.japaneseReading(.kana)), .debug(.japaneseReading(.romaji)),
             .debug(.readingPosition(.above)), .debug(.readingPosition(.below)),
             .debug(.overlayKaraoke(false)), .debug(.overlayKaraoke(true)),

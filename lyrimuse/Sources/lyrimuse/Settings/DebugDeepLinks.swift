@@ -822,6 +822,12 @@ enum DebugDeepLinks {
                 let value = BrowserExtensionStore.shared.run(bundleID: bundleID, host: host, action: action, args: sendable)
                 BrowserExtensionStore.shared.noteDebugCommand(action: action, value: value)
             }
+        case let .browserSelfTest(bundleID):
+            DispatchQueue.global(qos: .userInitiated).async {
+                let result = BrowserAutomationPermission.family(forBundleID: bundleID)
+                    .map { String(describing: BrowserPositionProbe.selfTest(bundleID: bundleID, family: $0)) } ?? "no script interface"
+                logger.notice("browser self test browser=\(bundleID, privacy: .public) result=\(result, privacy: .public)")
+            }
         case let .browserPair(bundleID, platformID, on, untrust):
             if on {
                 BrowserPairing.trustAndPair(bundleID, platformID: platformID)

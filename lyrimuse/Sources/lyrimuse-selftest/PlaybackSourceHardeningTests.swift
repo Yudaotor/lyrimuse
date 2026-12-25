@@ -337,14 +337,6 @@ private func browserProbeTests() {
         expectEqual(js.contains("PAUSED:"), true, "多标签页: \(name) JS 给暂停的标签页加 PAUSED: 前缀")
         expectEqual(js.contains("\""), false, "多标签页: \(name) JS 里不许出现双引号")
     }
-    for family in [BrowserAutomationPermission.Family.chromium, .safari] {
-        let s = BrowserTabProbeScript.build(bundleID: "com.google.Chrome", family: family,
-                                            hostMarker: "music.youtube.com", js: "1", eventTimeoutSeconds: 1)
-        expectEqual(s.contains("r starts with \"PAUSED:\""), true, "多标签页/\(family): 暂停的那页先记成备选")
-        expectEqual(s.contains("if fallback is not \"\" then return fallback"), true, "多标签页/\(family): 都找完才交回备选")
-        expectEqual(s.contains("set tabCount to count of tabs of window wi\n"), true, "多标签页/\(family): 数标签页那一步包在 try 里")
-    }
-
     let quoted = "\"0|0|0||Live at \\\"Budokan\\\"\""
     expectEqual(YouTubeMusicAdProbe.parse(quoted)?.album, "Live at \"Budokan\"",
                 "专辑名: 只脱两头一对引号,里面转义的引号还原")
@@ -1346,6 +1338,22 @@ private func scriptServerTests() {
     expectEqual(sourceHas(JXARunningApp.attach("K", player: .kaset, notRunning: "\"\""),
                           "if (!globalThis.lyrimuseAppKit) { ObjC.import('AppKit');"), true,
                 "按进程号找播放器: AppKit 同一个 osascript 里只 import 一次(每次约 90 毫秒)")
+    // 每拍都跑的读数一条事件都不经 JXA 的 `Application`:那种连着发几条、播放器在中间退出就会被重新启动(02 章决策 424)。
+    expectEqual([MediaControlClient.appleScriptServerScript, SwinsianPlayerInfo.tickScript, PlayerQueryServer.kasetQueueScript]
+                    .map { $0.contains("Application(") && !$0.contains("NSRunningApplication") || $0.contains("Application(Number(") }, [false, false, false],
+                "按进程号发: 常驻读数、Swinsian 盯跳变、代问 Kaset 队列都不用 JXA 的 Application")
+    expectEqual(["Music", "S", "V", "K"].allSatisfy { MediaControlClient.appleScriptServerScript.contains("const \($0) = lyrimuseReader(Number(\($0)Running") }, true,
+                "按进程号发: 常驻脚本里几家播放器都用 lyrimuseReader")
+    // 真跑:进程已经没了只抛错,不崩(取 `Ref()` 接到的 NSError 会让 osascript 段错误)。
+    let gone = Process()
+    gone.executableURL = URL(fileURLWithPath: "/usr/bin/true")
+    try? gone.run()
+    gone.waitUntilExit()
+    expectEqual(runJXA("ObjC.import('Foundation');\n" + JXARunningApp.readerFunction + """
+
+        const X = lyrimuseReader(\(gone.processIdentifier), { version: ['vers'], track: { code: 'pTrk', of: { name: ['pnam'] } }, ask: { command: 'Kastinfo' } });
+        return [X.version, X.track.name, X.track.exists, X.ask, X.version].map(f => { try { return String(f()); } catch (e) { return e.errorNumber; } }).join(' ');
+        """), "-600 -600 -600 -600 -600", "按进程号发: 进程没了每条都只抛错")
     let kasetQueueCompile = ProcessRunner.run("/usr/bin/osacompile", ["-l", "JavaScript", "-o",
         NSTemporaryDirectory() + "lyrimuse-selftest-\(getpid()).scpt", "-e", PlayerQueryServer.kasetQueueScript], timeout: 10)
     try? FileManager.default.removeItem(atPath: NSTemporaryDirectory() + "lyrimuse-selftest-\(getpid()).scpt")
@@ -1528,7 +1536,7 @@ private func spotifyWebProbeScriptTests() {
     expectEqual(["__EXPECT__", "__TOL__", "__CT_SLACK__", "__SP_SLACK__"].contains { js.contains($0) }, false,
                 "Spotify 网页版探针: 占位符都填掉了")
     func read(_ page: SpotifyWebPageStub) -> BrowserPositionProbe.Reading? {
-        runSpotifyWebProbeJS(js, page).flatMap { BrowserPositionProbe.parseReading(fromOsascriptOutput: $0) }
+        runSpotifyWebProbeJS(js, page).flatMap { BrowserPositionProbe.parseReading(fromPageOutput: $0) }
     }
 
     let beforeRead = Date()
@@ -1586,9 +1594,9 @@ private func spotifyWebProbeScriptTests() {
     expectEqual(runSpotifyWebProbeJS(js, pausedPage)?.contains("|1|"), true, "Spotify 网页版探针: 标题没有分隔符判暂停")
     expectEqual(read(pausedPage) == nil, true, "Spotify 网页版探针: 暂停的页面整条不采信")
 
-    expectEqual(BrowserPositionProbe.parseReading(fromOsascriptOutput: "45|0||@45.5,1790000000000|spotify:track:short")?.spotifyTrackID, nil,
+    expectEqual(BrowserPositionProbe.parseReading(fromPageOutput: "45|0||@45.5,1790000000000|spotify:track:short")?.spotifyTrackID, nil,
                 "Spotify 网页版探针: ID 不是 22 位 base62 就不认")
-    expectEqual(BrowserPositionProbe.parseReading(fromOsascriptOutput: "57|0|||#e-ORhEE9VVg,MUSIC_VIDEO_TYPE_OMV")?.spotifyTrackID, nil,
+    expectEqual(BrowserPositionProbe.parseReading(fromPageOutput: "57|0|||#e-ORhEE9VVg,MUSIC_VIDEO_TYPE_OMV")?.spotifyTrackID, nil,
                 "Spotify 网页版探针: YouTube Music 的第五段不当成曲目 ID")
 }
 
@@ -1696,20 +1704,11 @@ private func arcJSONOutputTests() {
     expectEqual(D("\"Heroes\"" + us + "David Bowie\"\n"), "\"Heroes\"" + us + "David Bowie\"\n", "原样输出: 首尾是引号但不是 JSON 的不动")
     expectEqual(D("\"a" + us + "b\""), "\"a" + us + "b\"", "原样输出: 引号里有未转义的控制字符(不是 JSON)不动")
     expectEqual(D("\"\""), "", "Arc 输出: 空字符串")
-    // 模板:Arc 包在引号里的暂停页同样记成备选,去掉前缀后补回开头的引号,交回去由 run 解开。
-    for family in [BrowserAutomationPermission.Family.chromium, .safari] {
-        let s = BrowserTabProbeScript.build(bundleID: "company.thebrowser.Browser", family: family,
-                                            hostMarker: "music.youtube.com", js: "1", eventTimeoutSeconds: 1)
-        expectEqual(s.components(separatedBy: "else if r starts with (quote & \"PAUSED:\") then").count - 1, 2,
-                    "Arc 输出/\(family): 两轮扫描都认带引号的 PAUSED:")
-        expectEqual(s.components(separatedBy: "set fallback to quote & (text 9 thru -1 of r)").count - 1, 2,
-                    "Arc 输出/\(family): 备选补回开头的引号")
-    }
     expectEqual(D("\"" + String(#"PAUSED:STATE:NONE|LIKE|40|0""#.dropFirst(7))), "STATE:NONE|LIKE|40|0",
                 "Arc 输出: 模板去掉前缀、补回引号后解得开")
     let probeScriptSource = (try? String(contentsOfFile: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/BrowserTabProbeScript.swift").path,
                                           encoding: .utf8)) ?? ""
-    expectEqual(sourceHas(probeScriptSource, "return decodedOutput(result.stdoutText, bundleID: bundleID)"), true,
+    expectEqual(sourceHas(probeScriptSource, "return decodedOutput(out, bundleID: bundleID)"), true,
                 "Arc 输出: run 交回前按浏览器解开")
     // 只有 Arc 一系解 JSON:别的浏览器整段包在引号里的原样字符串(标题 "Heroes")保留引号。
     let arc = BrowserTabFocus.arcBundleID
@@ -1719,12 +1718,8 @@ private func arcJSONOutputTests() {
     expectEqual(BrowserTabProbeScript.decodedOutput(#""\"Heroes\"""#, bundleID: arc), "\"Heroes\"", "Arc 输出: 按浏览器解开")
     expectEqual(BrowserPositionProbe.parseIdentifyOutput("youtubeMusic:" + quoted, bundleID: "com.google.Chrome").map(\.title),
                 ["\"Heroes\""], "原样输出: Chrome 标签页标题的引号保留")
-    // 广告页翻台前:Arc 交回带引号的 "AD"。
-    let arcFocus = BrowserTabFocus.focusScript(bundleID: BrowserTabFocus.arcBundleID, family: .chromium, hostMarker: "music.youtube.com",
-                                               avoidFrontWindow: false, eventTimeoutSeconds: 1)
-    expectEqual(arcFocus.contains("if r is \"AD\" or r is (quote & \"AD\" & quote) then"), true, "Arc 输出: 广告页认带引号的 AD")
     // 标签页标题、进度读数。
     expectEqual(BrowserPositionProbe.parseIdentifyOutput("youtubeMusic:\"A \\u003C B \\\"x\\\"\"\nspotifyWeb:\"\"\n", bundleID: arc).map(\.title),
                 ["A < B \"x\""], "Arc 输出: 标签页标题解开、空标题丢掉")
-    expectEqual(BrowserPositionProbe.parseReading(fromOsascriptOutput: "\"12.5|0\"\n")?.seconds, 12.5, "Arc 输出: 进度读数照常")
+    expectEqual(BrowserPositionProbe.parseReading(fromPageOutput: "\"12.5|0\"\n")?.seconds, 12.5, "Arc 输出: 进度读数照常")
 }

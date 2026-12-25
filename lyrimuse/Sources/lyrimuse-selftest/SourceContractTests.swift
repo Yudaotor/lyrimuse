@@ -960,12 +960,12 @@ func runSourceContractTests() {
         if let web = code(core.appendingPathComponent("BrowserPositionProbe.swift")) {
             expectEqual(web.contains("img[data-testid=cover-art-image]"), true,
                         "网页版 Spotify 封面: 位置探针 JS 要读 now-playing-widget 里的 cover-art-image")
-            expectEqual(web.contains("return parseReading(fromOsascriptOutput:"), true,
+            expectEqual(web.contains("return parseReading(fromPageOutput:"), true,
                         "网页版 Spotify 封面: probe() 要走 parseReading(带第三段),不能退回只解秒数的老入口")
             expectEqual(web.contains("lead < __CT_SLACK__") && web.contains(#"replacingOccurrences(of: "__CT_SLACK__""#), true,
-                        "网页探针精确读数: JS 里的 currentTime 窗口占位符要在拼 AppleScript 前替换掉")
-            expectEqual(web.contains("let script = filledScript(rawScript, expectedDuration: expectedDuration)"), true,
-                        "网页探针: 拼 AppleScript 用的脚本跟 selftest 跑的 filledSiteScript 是同一份")
+                        "网页探针精确读数: JS 里的 currentTime 窗口占位符要在执行前替换掉")
+            expectEqual(web.contains("js: filledScript(rule.script, expectedDuration: expectedDuration)"), true,
+                        "网页探针: 真跑的脚本跟 selftest 跑的 filledSiteScript 是同一份")
         } else {
             expectEqual(true, false, "Spotify 接线: 读不到 LyrimuseCore/Local/BrowserPositionProbe.swift(路径挪了?)")
         }
