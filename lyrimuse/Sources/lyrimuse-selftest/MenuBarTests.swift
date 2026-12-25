@@ -2543,7 +2543,7 @@ func runMenuBarTests() {
                     && sourceHas(check, "if lyricsWanted, !MenuBarOccupancy.shared.hasReadings(since: neighborScanMark), neighborWaits < Self.maxNeighborWaits {\nneighborWaits += 1\nschedulePlacementCheck()\nreturn\n}\nhiddenCandidate = nil")
                     && sourceHas(check, "hiddenCandidate = nil\nlet content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)\nif revertWiden(hiddenContent: content) { return }\nwithdrawHiddenSlot(length: item.length, hiddenContent: content)")
                     && sourceHas(check, "case .onMenuBar:\nhiddenCandidate = nil\nwithdrawHeld = false\nlet content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)\nlastPlacedContent = content")
-                    && sourceHas(check, "lastWiden = nil\n}\nwidenIfRoom(content: content)")
+                    && sourceHas(check, "lastWiden = nil\n}\nupdateNeighborWatch()\nwidenIfRoom(content: content)")
                     && sourceHas(check, "overflowButton: overflowButtonFrame)")
                     && sourceHas(check, "case .pending:\nhiddenCandidate = nil\nguard pendingRechecks < Self.maxPendingRechecks else { return }"), true,
                     "状态栏放不下(契约): 藏掉要连判两次同一个 frame,在菜单栏上时记下位置,高 0 不下结论")
@@ -2562,7 +2562,7 @@ func runMenuBarTests() {
                     && sourceHas(withdraw, "withdrawHeld = true\nfitCap = nil\nfitIconOnly = false\nrefresh()\nreturn\n}\nguard displayClass"), true,
                     "状态栏放不下(契约): 只留图标时图标也藏掉就把歌词放回去,之后先不再收")
         let widen = sourceBody("private func widenIfRoom(content: CGRect)", in: item)
-        expectEqual(sourceHas(widen, "guard lyricsWanted, fitCap != nil || fitIconOnly else { return }")
+        expectEqual(sourceHas(widen, "guard neighborNeed != nil, fitCap != nil || fitIconOnly,\nMenuBarOccupancy.shared.hasReadings(since: neighborResumeMark) else { return }")
                     && sourceHas(widen, "let neighbors = neighborWidth(content: content, screens: screens)\nlet room = fittingLength(content: content, screens: screens, neighbors: neighbors)\nlet full = fullSlotLength")
                     && sourceHas(widen, "let length = MenuBarStatusItemFit.attemptLength(widening, fullLength: full)\nif let block = widenBlock, block.screen == screen, block.until.map({ Date() < $0 }) ?? true,\nMenuBarStatusItemFit.widenBlocked(attempt: length, room: room, neighbors: neighbors,\nfailed: (block.length, block.room, block.neighbors)) {\nreturn\n}")
                     && sourceHas(widen, "lastWiden = (fitCap, fitIconOnly, length, room, neighbors, screen)")
@@ -2586,8 +2586,8 @@ func runMenuBarTests() {
                     && sourceHas(withdraw, "recordFitFailure(length: length, room: room ?? length, neighbors: neighbors, screen: screen)"), true,
                     "状态栏放不下(契约): 估长扣掉左边的别家,收窄后仍藏掉记一次失败")
         expectEqual(sourceHas(item, "MenuBarOccupancy.shared.onChange = { [weak self] in\nself?.scheduleRefresh()\nself?.recheckFitForNeighbors()\n}")
-                    && sourceHas(sourceBody("private func recheckFitForNeighbors()", in: item), "guard lyricsWanted, fitCap != nil || fitIconOnly else { return }\nschedulePlacementCheck()")
-                    && sourceHas(sourceBody("private func updateNeighborWatch()", in: item), "let wanted = lyricsWanted && (fitCap != nil || fitIconOnly || hiddenCandidate != nil)\nMenuBarOccupancy.shared.setActive(wanted, client: Self.neighborClient)")
+                    && sourceHas(sourceBody("private func recheckFitForNeighbors()", in: item), "guard neighborNeed != nil, fitCap != nil || fitIconOnly else { return }\nschedulePlacementCheck()")
+                    && sourceHas(sourceBody("private func updateNeighborWatch()", in: item), "let adjusted = fitCap != nil || fitIconOnly\nlet need = MenuBarOccupancyReads.neighbors(\nlyricsWanted: lyricsWanted, adjusted: adjusted, judging: hiddenCandidate != nil,\nscreensHidden: screensHidden, isPlaying: PlaybackCoordinator.shared.isPlayingSmoothed,\nhasUnnotchedScreen: Self.fitScreens().contains { $0.notch == nil })")
                     && sourceHas(sourceBody("private func neighborWidth(content: CGRect, screens: [MenuBarStatusItemFit.Screen]) -> CGFloat", in: item),
                                  "if let kept = result.kept, let screen { keptNeighbors = (kept, screen) }")
                     && sourceHas(check, "neighborScanMark = MenuBarOccupancy.shared.completedScans\nneighborWaits = 0\nupdateNeighborWatch()\nMenuBarOccupancy.shared.rescanSoon()"), true,
@@ -2726,6 +2726,103 @@ func runMenuBarTests() {
                                       primaryMaxY: 900, menuBarHeight: 24), nil, "正中右侧: 读不到图标")
     }
 
+    // ---- 菜单栏两侧占用:什么时候读 ----
+    do {
+        func neighbors(lyrics: Bool = true, adjusted: Bool = true, judging: Bool = false, hidden: Bool = false,
+                       playing: Bool = true, unnotched: Bool = false) -> MenuBarOccupancyReads.Need? {
+            MenuBarOccupancyReads.neighbors(lyricsWanted: lyrics, adjusted: adjusted, judging: judging, screensHidden: hidden,
+                            isPlaying: playing, hasUnnotchedScreen: unnotched)
+        }
+        let events = MenuBarOccupancyReads.Need(frontMenus: false, polls: false), eventsAndMenus = MenuBarOccupancyReads.Need(frontMenus: true, polls: false)
+        // 暂停时「暂停时保留歌词」开着 lyrics 仍为真、关着为假,两种都不读。
+        expectEqual([neighbors(), neighbors(playing: false), neighbors(lyrics: false, playing: false),
+                     neighbors(hidden: true), neighbors(hidden: true, playing: false)],
+                    [events, nil, nil, nil, nil], "占用读取(图标旁): 放歌时只在有变化时读,暂停、锁屏熄屏时不读")
+        expectEqual([neighbors(adjusted: false), neighbors(lyrics: false), neighbors(adjusted: false, judging: true),
+                     neighbors(judging: true, playing: false), neighbors(judging: true, hidden: true)],
+                    [nil, nil, events, events, nil],
+                    "占用读取(图标旁): 没收窄过、没词不读;正判着藏没藏时暂停也读,屏幕看不见不读")
+        expectEqual([neighbors(unnotched: true), neighbors(judging: true, playing: false, unnotched: true)], [eventsAndMenus, eventsAndMenus],
+                    "占用读取(图标旁): 有没刘海的屏才要前台菜单")
+        func center(_ wanted: Bool, hidden: Bool = false, playing: Bool = true) -> MenuBarOccupancyReads.Need? {
+            MenuBarOccupancyReads.center(wanted: wanted, screensHidden: hidden, isPlaying: playing)
+        }
+        expectEqual([center(true), center(true, playing: false), center(true, hidden: true), center(true, hidden: true, playing: false), center(false)],
+                    [MenuBarOccupancyReads.Need(frontMenus: true, polls: true), eventsAndMenus, nil, nil, nil],
+                    "占用读取(正中): 放歌时定时复查,暂停时只在有变化时读,锁屏熄屏、没东西要摆时不读")
+        expectEqual([MenuBarOccupancyReads.combined([MenuBarOccupancyReads.Need]()), MenuBarOccupancyReads.combined([events]), MenuBarOccupancyReads.combined([eventsAndMenus, MenuBarOccupancyReads.Need(frontMenus: false, polls: true)])],
+                    [nil, events, MenuBarOccupancyReads.Need(frontMenus: true, polls: true)], "占用读取: 几方要的合起来,一方都不要就停")
+        let polling = MenuBarOccupancyReads.Need(frontMenus: true, polls: true)
+        expectEqual([MenuBarOccupancyReads.needsCatchUp(clientJoined: true, from: polling, to: polling), MenuBarOccupancyReads.needsCatchUp(clientJoined: false, from: eventsAndMenus, to: polling),
+                     MenuBarOccupancyReads.needsCatchUp(clientJoined: false, from: events, to: eventsAndMenus), MenuBarOccupancyReads.needsCatchUp(clientJoined: false, from: polling, to: eventsAndMenus),
+                     MenuBarOccupancyReads.needsCatchUp(clientJoined: false, from: polling, to: events)],
+                    [true, true, true, false, false], "占用读取: 多了一方、恢复定时复查、开始要前台菜单时补一轮,少要了不补")
+        expectEqual([MenuBarOccupancyReads.fullRoundDue(firstDone: false, inFlight: false, sinceLastFull: 0), MenuBarOccupancyReads.fullRoundDue(firstDone: false, inFlight: true, sinceLastFull: .infinity),
+                     MenuBarOccupancyReads.fullRoundDue(firstDone: true, inFlight: false, sinceLastFull: 299), MenuBarOccupancyReads.fullRoundDue(firstDone: true, inFlight: false, sinceLastFull: 300)],
+                    [true, false, false, true], "占用读取: 首轮没读成、离上次全量满 5 分钟按全量读,已经有一轮全量在跑不重复")
+
+        var one = MenuBarOccupancyReads.Schedule()
+        let launch = one.note(.launched(7), need: events, now: 100)
+        expectEqual([launch.due == [.launchEarly: 102, .launchLate: 106], launch.menusNow], [true, false], "占用读取(排期): App 打开后隔 2、6 秒各读一轮")
+        _ = one.note(.launched(8), need: events, now: 100.5)
+        expectEqual([one.take(.launchEarly), one.take(.launchEarly), one.take(.launchLate), one.take(.settled)],
+                    [MenuBarOccupancyReads.Round(statusItems: true, pids: [7, 8]), nil, MenuBarOccupancyReads.Round(statusItems: true, pids: [7, 8]), nil],
+                    "占用读取(排期): 连着打开两个 App 并成同一轮,取走就没了")
+        var burst = MenuBarOccupancyReads.Schedule()
+        let quits = [0.0, 0.5, 1, 1.5, 2, 2.5, 3].map { burst.note(.quit, need: events, now: $0).due[.settled] ?? -1 }
+        expectEqual(zip(quits, [0.6, 1.1, 1.6, 2.1, 2.6, 2.6, 2.6]).allSatisfy { abs($0 - $1) < 1e-9 }, true,
+                    "占用读取(排期): 连发的通知往后推成一轮,最多比头一次晚 2 秒")
+        expectEqual([burst.take(.settled), burst.take(.settled)], [MenuBarOccupancyReads.Round(statusItems: true), nil], "占用读取(排期): App 退出后读一轮状态栏图标")
+        var switches = MenuBarOccupancyReads.Schedule()
+        let ignored = switches.note(.activated, need: events, now: 0)
+        expectEqual([ignored.due.isEmpty, ignored.menusNow, switches.take(.settled) == nil], [true, false, true], "占用读取(排期): 不要前台菜单时切前台什么都不读")
+        let first = switches.note(.activated, need: eventsAndMenus, now: 0), second = switches.note(.activated, need: eventsAndMenus, now: 0.25)
+        expectEqual([first.menusNow, second.menusNow, second.due == [.settled: 0.85]], [true, false, true], "占用读取(排期): 切前台当场读一次菜单、停稳再读,连着切时中间几次不读")
+        expectEqual(switches.take(.settled), MenuBarOccupancyReads.Round(statusItems: true, frontMenus: true), "占用读取(排期): 没有定时复查时切前台连状态栏图标一起读")
+        _ = switches.note(.quit, need: polling, now: 5)
+        expectEqual(switches.note(.activated, need: polling, now: 5.125).menusNow, true, "占用读取(排期): 排着的那一轮不读菜单时,切前台照样当场读")
+        _ = switches.take(.settled)
+        _ = switches.note(.activated, need: polling, now: 9)
+        expectEqual(switches.take(.settled), MenuBarOccupancyReads.Round(frontMenus: true), "占用读取(排期): 有定时复查时切前台只读菜单")
+        _ = switches.note(.barChanged, need: eventsAndMenus, now: 12)
+        expectEqual(switches.take(.settled), MenuBarOccupancyReads.Round(statusItems: true, frontMenus: true), "占用读取(排期): 屏幕变了两样都读")
+        _ = switches.note(.launched(9), need: events, now: 20)
+        switches.clear()
+        expectEqual([switches.take(.launchEarly), switches.take(.launchLate)], [nil, nil], "占用读取(排期): 停下时排着的全撤")
+
+        let menuBar = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/MenuBar")
+        func src(_ name: String) -> String {
+            (try? String(contentsOfFile: menuBar.appendingPathComponent(name).path, encoding: .utf8)) ?? ""
+        }
+        let occupancy = src("MenuBarCenterLyrics.swift"), item = src("MenuBarStatusItem.swift")
+        expectEqual(sourceHas(sourceBody("private func updateTimer()", in: occupancy), "guard need?.polls == true else {\ntimer?.invalidate()\ntimer = nil\nreturn\n}")
+                    && sourceCount(occupancy, "Timer(timeInterval: Self.pollSeconds") == 1, true, "占用读取(契约): 没有一方要定时复查就没有计时器")
+        expectEqual(sourceHas(sourceBody("private func start()", in: occupancy), "announcesNextRound = true\nif dropReadingsIfUntrusted() { return }\nreadFrontMenus()\n// 停着的时候开了、退了哪些 App 不知道,重新开始时全量读一轮。\nscanAll()"), true,
+                    "占用读取(契约): 恢复播放、解锁重新开始读时补一轮全量,读完没变也通知")
+        let stop = sourceBody("private func stop()", in: occupancy)
+        expectEqual(sourceHas(stop, "updateTimer()") && sourceHas(stop, "removeObserver($0)") && sourceHas(stop, "pendingRounds.values.forEach { $0.cancel() }")
+                    && sourceHas(stop, "schedule.clear()"), true, "占用读取(契约): 停下时计时、监听、排着的几轮全撤")
+        expectEqual(sourceHas(sourceBody("private func readFrontMenus()", in: occupancy), "guard need?.frontMenus == true, Self.mayReadEveryApp"), true,
+                    "占用读取(契约): 没有一方要前台菜单时不读")
+        expectEqual(sourceHas(occupancy, "if self.statusItemFrames.removeValue(forKey: pid) != nil { self.notifyChange() }")
+                    && sourceHas(occupancy, "self.note(.quit)") && sourceHas(occupancy, "self?.note(.launched(pid))")
+                    && sourceHas(occupancy, "let announces = self.announcesNextRound && self.firstScanDone"), true,
+                    "占用读取(契约): App 打开、退出都触发一轮")
+        expectEqual(sourceHas(item, "coordinator.$isPlayingSmoothed.dropFirst().removeDuplicates().receive(on: DispatchQueue.main)\n.sink { [weak self] _ in\nself?.updateCenterWatch()\nself?.updateNeighborWatch()\n}"), true,
+                    "占用读取(契约): 暂停、恢复播放当场改两方读不读,不等 refresh")
+        let hiddenChanged = sourceBody("private func screensHiddenChanged(_ hidden: Bool)", in: item)
+        expectEqual(sourceHas(item, "self?.screensHiddenChanged(hidden)")
+                    && sourceHas(hiddenChanged, "hiddenCandidate = nil\nif placementCheck != nil { schedulePlacementCheck() }\n}\nupdateCenterWatch()\nupdateNeighborWatch()\nif !hidden, placementCheckDeferred { schedulePlacementCheck() }")
+                    && sourceHas(sourceBody("private func schedulePlacementCheck()", in: item), "placementCheckDeferred = screensHidden\nguard !screensHidden else { return }"), true,
+                    "占用读取(契约): 锁屏熄屏时两方都停、判定往后放,看得见之后补上")
+        expectEqual(sourceHas(sourceBody("private func updateNeighborWatch()", in: item), "if resumed { neighborResumeMark = MenuBarOccupancy.shared.completedScans }\nMenuBarOccupancy.shared.setNeed(need, client: Self.neighborClient)\nif resumed, adjusted { schedulePlacementCheck() }"), true,
+                    "占用读取(契约): 重新开始读时补一次判定,放宽只认这之后读完的一轮")
+        expectEqual(sourceHas(occupancy, "logger.notice(\"center lyrics hidden\")\nonHidden?()")
+                    && sourceHas(item, "centerLyrics.onHidden = { [weak self] in self?.scheduleRefresh() }"), true,
+                    "占用读取(契约): 正中那几扇收掉后重算一次,不再替它读")
+    }
+
     // ---- 菜单栏正中:窗口与接线 ----
     do {
         let menuBar = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -2771,7 +2868,7 @@ func runMenuBarTests() {
                     "菜单栏正中: 全量扫描主线程只取 App 列表,激活策略、进程号在后台队列上读;后台算出空表什么都不动")
         let item = src("MenuBarStatusItem.swift")
         expectEqual(sourceHas(item, "let centerScreens = settings.showLyricsInMenuBar ? centerable : []")
-                    && sourceHas(item, "MenuBarOccupancy.shared.setActive(\n!centerScreens.isEmpty && !screensHidden && (lyricsActive || centerLyrics.isShowing))\nif !centerScreens.isEmpty {")
+                    && sourceHas(item, "centerWanted = !centerScreens.isEmpty && (lyricsActive || centerLyrics.isShowing)\nupdateCenterWatch()\nif !centerScreens.isEmpty {")
                     && sourceHas(item, "present(class: \"icon\", length: iconSlotLength, collapseDelay: 0)"),
                     true, "菜单栏正中: 用上时状态栏那一格只留图标")
         expectEqual(sourceHas(item, "for label in [scrollingLabel] + centerLyrics.labels {\nlabel.updateKaraokeClock(")

@@ -74,6 +74,8 @@ final class MenuBarStatusItem: NSObject {
             self.setPanelOpen(on)
         }
         hoverControls.onHoverChange = { [weak self] inside in self?.handleHoverChange(inside) }
+        // 收掉之后重算一次:不再有东西要摆,两侧就不用读了。
+        centerLyrics.onHidden = { [weak self] in self?.scheduleRefresh() }
         centerLyrics.onHoverChange = { [weak self] _ in self?.evaluateCenterHoverEngagement() }
         centerLyrics.onClick = { [weak self] click, view, point in self?.centerLyricsClicked(click, view: view, at: point) }
         centerLyrics.isAnchoringPanel = { [weak self] view in self?.panelController.isAnchored(to: view) ?? false }
@@ -86,9 +88,8 @@ final class MenuBarStatusItem: NSObject {
         // 不可见(别的 App 全屏把菜单栏收起、菜单栏自动隐藏)。@Published 在 willSet 时发布,用参数值。
         ScreenVisibility.shared.$isHidden.removeDuplicates()
             .sink { [weak self] hidden in
-                self?.screensHidden = hidden
+                self?.screensHiddenChanged(hidden)
                 self?.applyAnimationPause()
-                // 「菜单栏正中」读两侧只在看得见时跑(refresh 里 setActive 那一行),亮屏后补一次重算把它接上。
                 self?.scheduleRefresh()
             }.store(in: &cancellables)
         // 跟随系统强调色的染色:换了强调色,状态栏这一格和正中那几扇都按新色重排。
@@ -241,6 +242,13 @@ final class MenuBarStatusItem: NSObject {
         }
         coordinator.$isPlayingNow.dropFirst().receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.scheduleRefresh() }.store(in: &cancellables)
+        // 暂停、恢复播放时菜单栏两侧读不读跟着变。直接改、不等 `refresh`:悬停三键接管着时它早退。取观感层:
+        // 换歌那一瞬的停顿不算暂停,不然每换一首都要停了又全量读一轮。
+        coordinator.$isPlayingSmoothed.dropFirst().removeDuplicates().receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.updateCenterWatch()
+                self?.updateNeighborWatch()
+            }.store(in: &cancellables)
         // 「♪ 歌名」兜底:连续两首都没歌词时 compactLine 一直是 nil,不订歌名就换不了字;
         // 广告开始 / 结束也要重算(广告态不显示广告标题);开关本身切换立刻生效。
         coordinator.$title.dropFirst().removeDuplicates().receive(on: DispatchQueue.main)
@@ -1466,9 +1474,9 @@ final class MenuBarStatusItem: NSObject {
         // 后刷新这里,关着时报成没在用会白量一次。
         if MenuBarCenterLyrics.inUse.value == centerable.isEmpty { MenuBarCenterLyrics.inUse.send(!centerable.isEmpty) }
         let centerScreens = settings.showLyricsInMenuBar ? centerable : []
-        // 两侧读数只在真有屏要放、有词要显示(或还摆着)、屏幕亮着时才扫:暂停几个小时、锁屏都不白扫。停下时读数留着,再开就按它先摆、后台补读一轮再校正。
-        MenuBarOccupancy.shared.setActive(
-            !centerScreens.isEmpty && !screensHidden && (lyricsActive || centerLyrics.isShowing))
+        // 两侧读数只在真有屏要放、有词要显示(或还摆着)时才要。停下时读数留着,再开就按它先摆、后台补读一轮再校正。
+        centerWanted = !centerScreens.isEmpty && (lyricsActive || centerLyrics.isShowing)
+        updateCenterWatch()
         if !centerScreens.isEmpty {
             present(class: "icon", length: iconSlotLength, collapseDelay: 0) {
                 showIcon($0)
@@ -1751,6 +1759,15 @@ final class MenuBarStatusItem: NSObject {
     private static let neighborClient = ObjectIdentifier(MenuBarStatusItemFit.self)
     /// 这一刻有歌词要放进状态栏那一格(开着菜单栏歌词、有当前句),由 `refresh` 写。
     private var lyricsWanted = false
+    /// 这一刻「菜单栏正中」有屏要放、有词要显示(或还摆着),由 `refresh` 写。
+    private var centerWanted = false
+    private static let centerClient = ObjectIdentifier(MenuBarCenterLyrics.self)
+    /// 状态栏那一格此刻在 `MenuBarOccupancy` 登记着要读什么,nil = 没在读。
+    private var neighborNeed: MenuBarOccupancyReads.Need?
+    /// 上一次从不读变成要读时读完过几轮:放宽要等之后读完的一轮,停着那段时间的读数不作数。
+    private var neighborResumeMark = 0
+    /// 屏幕看不见时排的判定留到看得见再做:判一次要经辅助功能读那颗按钮。
+    private var placementCheckDeferred = false
     /// 只留图标时图标那一格也判成藏掉:收起歌词什么也没省下,也可能是判错了。歌词放回去,判成在菜单栏上或重新试之前不再收。
     private var withdrawHeld = false
     /// 「显示隐藏菜单栏项目」按钮此刻的 frame(AppKit 坐标),每次排判定时在后台读一次;没有、读不到(没有辅助功能权限、
@@ -1802,7 +1819,10 @@ final class MenuBarStatusItem: NSObject {
 
     private func schedulePlacementCheck() {
         placementCheck?.cancel()
+        placementCheck = nil
         placementGeneration += 1
+        placementCheckDeferred = screensHidden
+        guard !screensHidden else { return }
         let generation = placementGeneration
         let work = DispatchWorkItem { [weak self] in
             // 那颗按钮停稳之后才读:窗口刚挪时读到的还是它挪之前的位置。
@@ -1903,6 +1923,7 @@ final class MenuBarStatusItem: NSObject {
             if let widen = lastWiden, item.length > (widen.iconOnly ? iconSlotLength : widen.cap ?? .infinity) {
                 lastWiden = nil
             }
+            updateNeighborWatch()
             widenIfRoom(content: content)
         case .offScreen, .underNotch, .overflowed:
             guard hiddenCandidate == frame else {
@@ -1928,15 +1949,43 @@ final class MenuBarStatusItem: NSObject {
         updateNeighborWatch()
     }
 
-    /// 收窄过、只留图标、或正判着藏没藏、这一刻又有歌词要放时,才让 `MenuBarOccupancy` 读别家的状态栏项。
+    /// 报「图标旁」此刻要不要读别家的状态栏项(`MenuBarOccupancyReads.neighbors`)。重新开始读时补一次判定,放不放宽等读完再定。
     private func updateNeighborWatch() {
-        let wanted = lyricsWanted && (fitCap != nil || fitIconOnly || hiddenCandidate != nil)
-        MenuBarOccupancy.shared.setActive(wanted, client: Self.neighborClient)
+        let adjusted = fitCap != nil || fitIconOnly
+        let need = MenuBarOccupancyReads.neighbors(
+            lyricsWanted: lyricsWanted, adjusted: adjusted, judging: hiddenCandidate != nil,
+            screensHidden: screensHidden, isPlaying: PlaybackCoordinator.shared.isPlayingSmoothed,
+            hasUnnotchedScreen: Self.fitScreens().contains { $0.notch == nil })
+        let resumed = neighborNeed == nil && need != nil
+        neighborNeed = need
+        if resumed { neighborResumeMark = MenuBarOccupancy.shared.completedScans }
+        MenuBarOccupancy.shared.setNeed(need, client: Self.neighborClient)
+        if resumed, adjusted { schedulePlacementCheck() }
+    }
+
+    /// 报「菜单栏正中」此刻要不要读两侧(`MenuBarOccupancyReads.center`)。
+    private func updateCenterWatch() {
+        MenuBarOccupancy.shared.setNeed(
+            MenuBarOccupancyReads.center(wanted: centerWanted, screensHidden: screensHidden,
+                                         isPlaying: PlaybackCoordinator.shared.isPlayingSmoothed),
+            client: Self.centerClient)
+    }
+
+    /// 锁屏、熄屏时两侧都不读、判定往后放;判到一半的藏没藏作废,看得见之后从头连判两次。
+    private func screensHiddenChanged(_ hidden: Bool) {
+        screensHidden = hidden
+        if hidden {
+            hiddenCandidate = nil
+            if placementCheck != nil { schedulePlacementCheck() }
+        }
+        updateCenterWatch()
+        updateNeighborWatch()
+        if !hidden, placementCheckDeferred { schedulePlacementCheck() }
     }
 
     /// 别家的项读数变了(有项退出、变窄、被收起):收窄过或只留图标时按此刻的读数再判一次,地方够就放宽。
     private func recheckFitForNeighbors() {
-        guard lyricsWanted, fitCap != nil || fitIconOnly else { return }
+        guard neighborNeed != nil, fitCap != nil || fitIconOnly else { return }
         schedulePlacementCheck()
     }
 
@@ -2002,8 +2051,10 @@ final class MenuBarStatusItem: NSObject {
     }
 
     /// 收窄过或只留图标时,停稳在菜单栏上就按此刻的位置重估:别的项让出地方、换到宽的那块屏上,就放宽或撤掉上限。见 06 章决策 117。
+    /// 没在读别家(暂停)、或重新开始读之后还没读完一轮时先不放宽,读完由 `recheckFitForNeighbors` 再判。
     private func widenIfRoom(content: CGRect) {
-        guard lyricsWanted, fitCap != nil || fitIconOnly else { return }
+        guard neighborNeed != nil, fitCap != nil || fitIconOnly,
+              MenuBarOccupancy.shared.hasReadings(since: neighborResumeMark) else { return }
         let screens = Self.fitScreens()
         guard let screen = MenuBarStatusItemFit.screen(of: content, in: screens)?.frame else { return }
         let neighbors = neighborWidth(content: content, screens: screens)

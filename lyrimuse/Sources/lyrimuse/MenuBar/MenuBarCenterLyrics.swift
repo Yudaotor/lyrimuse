@@ -10,11 +10,11 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "menuba
 /// 据此让开(`MenuBarCenterLayout`);图标旁那一格被系统藏掉、收窄或只留图标时,也按它数左边还有哪几家(`MenuBarStatusItemFit.neighbors`)。
 ///
 /// 两样都只能经辅助功能读:状态栏项从 macOS 27 起由系统 MenuBarAgent 托管,窗口列表里已经没有它们的窗口。
-/// 读状态栏项要挨个问每个 App 要 `AXExtrasMenuBar`,全量问一遍约 3 秒(一部分进程到超时才回),所以:
-/// 全量只在打开时和每 `fullScanEvery` 轮做一次、放在后台队列;平时每 `pollSeconds` 秒只复查已知有图标的那几家,
-/// 新开的 App 单独问。前台 App 的菜单每次切换前台时读一次,菜单常在激活后才换好,隔一会儿再读一次。
-/// 没授权时什么都不读、读数清空,两侧按屏幕边缘算。只在有人要用时运行(`setActive(_:client:)`):「菜单栏正中」用着、有词要显示、
-/// 屏幕亮着;停下时读数留着,再开时先按它摆,同时后台补读一轮。
+/// 读状态栏项要挨个问每个 App 要 `AXExtrasMenuBar`,全量问一遍约 3 秒(一部分进程到超时才回),所以放在后台队列,
+/// 全量只在开始读时和隔几分钟做一次,平时只复查已知有图标的那几家和新开的 App。
+/// 什么时候读由 `MenuBarOccupancyReads` 定:使用方用 `setNeed(_:client:)` 报此刻要读什么,一方都不要时监听和计时都停。
+/// App 打开 / 退出、切换前台、屏幕或自己那一格变了时读一轮;只有「菜单栏正中」放歌时另外每 `pollSeconds` 秒复查。
+/// 没授权时什么都不读、读数清空,两侧按屏幕边缘算。停下时读数留着,再开时先按它摆,同时后台补读一轮。
 @MainActor
 final class MenuBarOccupancy {
     static let shared = MenuBarOccupancy()
@@ -23,7 +23,7 @@ final class MenuBarOccupancy {
     private(set) var statusItemFrames: [pid_t: [CGRect]] = [:]
     /// 前台 App 菜单栏各项的框(同上)。
     private(set) var frontMenuFrames: [CGRect] = []
-    /// 读数变了(值真的变了才调;打开后第一轮全量扫完也调一次)。
+    /// 读数变了(值真的变了才调;开始读、多了一方要读之后读完头一轮时没变也调一次)。
     var onChange: (() -> Void)?
     /// 读得到所有 App 的菜单和状态栏项。只放行了部分 App 时当没授权:漏读的那些不知道在哪,按读到的让位会盖住它们。
     private static var mayReadEveryApp: Bool { AccessibilityAccess.scope() == .full }
@@ -37,11 +37,16 @@ final class MenuBarOccupancy {
     private var fullScanInFlight = false
     /// 最近一轮全量扫描问了哪几家(`debug/state`)。
     private var lastFullScanPIDs: [pid_t] = []
-    private var pendingRescan: DispatchWorkItem?
+    private var lastFullScanAt: Date?
+    /// 下一轮读完时值没变也调 `onChange`:等着这一轮的一方靠它接着往下判。
+    private var announcesNextRound = false
+    private var schedule = MenuBarOccupancyReads.Schedule()
+    private var pendingRounds: [MenuBarOccupancyReads.Stage: DispatchWorkItem] = [:]
 
-    private var active = false
-    /// 此刻要读数的使用方。有一个就开着。
-    private var clients = Set<ObjectIdentifier>()
+    /// 此刻要读数的使用方各要什么,和合起来要什么(nil = 停着)。
+    private var clients: [ObjectIdentifier: MenuBarOccupancyReads.Need] = [:]
+    private var need: MenuBarOccupancyReads.Need?
+    private var active: Bool { need != nil }
     /// 每次打开 / 关掉加一。后台那一轮回来时代数对不上就丢掉:关了又开时,上一轮的结果不能算成这一轮的首轮扫描。
     private var generation = 0
     private var timer: Timer?
@@ -56,18 +61,33 @@ final class MenuBarOccupancy {
 
     private init() {}
 
-    /// 「菜单栏正中」那一方。
-    func setActive(_ on: Bool) {
-        setActive(on, client: ObjectIdentifier(MenuBarCenterLyrics.self))
-    }
-
-    func setActive(_ on: Bool, client: ObjectIdentifier) {
-        if on { clients.insert(client) } else { clients.remove(client) }
-        let wanted = !clients.isEmpty
-        guard wanted != active else { return }
-        active = wanted
-        generation += 1
-        if wanted { start() } else { stop() }
+    /// 登记(或撤掉,nil)一方此刻要读什么。哪一方什么时候要读由 `MenuBarOccupancyReads` 定。
+    func setNeed(_ next: MenuBarOccupancyReads.Need?, client: ObjectIdentifier) {
+        let before = clients[client]
+        guard next != before else { return }
+        clients[client] = next
+        let old = need
+        need = MenuBarOccupancyReads.combined(clients.values)
+        guard need != old || before == nil else { return }
+        logger.notice("""
+            menu bar reads: on=\(self.need != nil, privacy: .public) polls=\(self.need?.polls ?? false, privacy: .public) \
+            frontMenus=\(self.need?.frontMenus ?? false, privacy: .public)
+            """)
+        guard let need else {
+            generation += 1
+            stop()
+            return
+        }
+        guard let old else {
+            generation += 1
+            start()
+            return
+        }
+        updateTimer()
+        if MenuBarOccupancyReads.needsCatchUp(clientJoined: before == nil, from: old, to: need) {
+            announcesNextRound = true
+            rescanSoon()
+        }
     }
 
     private func notifyChange() {
@@ -78,50 +98,86 @@ final class MenuBarOccupancy {
         let nc = NSWorkspace.shared.notificationCenter
         workspaceObservers = [
             nc.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.readFrontMenus()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self?.readFrontMenus() }
-                }
+                MainActor.assumeIsolated { self?.note(.activated) }
             },
             // 进程号从通知自带的字段读(`WorkspaceAppNote`),不读 `NSRunningApplication` 的属性。
             nc.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] note in
                 guard let pid = WorkspaceAppNote.pid(note) else { return }
-                // 状态栏图标在 App 起来之后才建,隔两拍各问一次。
-                MainActor.assumeIsolated {
-                    for delay in [2.0, 6.0] {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { self?.scan(pids: [pid], full: false) }
-                    }
-                }
+                MainActor.assumeIsolated { self?.note(.launched(pid)) }
             },
             nc.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] note in
                 guard let pid = WorkspaceAppNote.pid(note) else { return }
                 MainActor.assumeIsolated {
-                    guard let self, self.statusItemFrames.removeValue(forKey: pid) != nil else { return }
-                    self.notifyChange()
+                    guard let self else { return }
+                    if self.statusItemFrames.removeValue(forKey: pid) != nil { self.notifyChange() }
+                    // 它让出地方后别家跟着挪。
+                    self.note(.quit)
                 }
             },
         ]
+        updateTimer()
+        announcesNextRound = true
+        if dropReadingsIfUntrusted() { return }
+        readFrontMenus()
+        // 停着的时候开了、退了哪些 App 不知道,重新开始时全量读一轮。
+        scanAll()
+    }
+
+    /// 只停计时和监听,读数和 `firstScanDone` 留着:暂停、焦点在两块屏之间来回、锁屏时会频繁关了又开,
+    /// 清掉的话每次再开都要先空等一轮全量扫描(约 3 秒)。
+    private func stop() {
+        updateTimer()
+        workspaceObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
+        workspaceObservers = []
+        pendingRounds.values.forEach { $0.cancel() }
+        pendingRounds = [:]
+        schedule.clear()
+        fullScanInFlight = false
+    }
+
+    /// 定时复查只在有一方要时才有计时器。
+    private func updateTimer() {
+        guard need?.polls == true else {
+            timer?.invalidate()
+            timer = nil
+            return
+        }
+        guard timer == nil else { return }
         let t = Timer(timeInterval: Self.pollSeconds, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }
         t.tolerance = 5
         RunLoop.main.add(t, forMode: .common)
         timer = t
-        if dropReadingsIfUntrusted() { return }
-        readFrontMenus()
-        scanAll()
     }
 
-    /// 只停轮询和监听,读数和 `firstScanDone` 留着:暂停、焦点在两块屏之间来回、锁屏时会频繁关了又开,
-    /// 清掉的话每次再开都要先空等一轮全量扫描(约 3 秒)。
-    private func stop() {
-        timer?.invalidate()
-        timer = nil
-        workspaceObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
-        workspaceObservers = []
-        pendingRescan?.cancel()
-        pendingRescan = nil
-        fullScanInFlight = false
+    /// 有变化:按 `MenuBarOccupancyReads.Schedule` 排(或并进已经排着的)几轮。
+    private func note(_ event: MenuBarOccupancyReads.Event) {
+        guard let need else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        let plan = schedule.note(event, need: need, now: now)
+        if plan.menusNow { readFrontMenus() }
+        for (stage, due) in plan.due {
+            pendingRounds[stage]?.cancel()
+            let work = DispatchWorkItem { [weak self] in self?.runRound(stage) }
+            pendingRounds[stage] = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(0, due - now), execute: work)
+        }
+    }
+
+    private func runRound(_ stage: MenuBarOccupancyReads.Stage) {
+        pendingRounds[stage] = nil
+        guard active, let round = schedule.take(stage) else { return }
+        if dropReadingsIfUntrusted() { return }
+        if round.statusItems {
+            if MenuBarOccupancyReads.fullRoundDue(firstDone: firstScanDone, inFlight: fullScanInFlight,
+                                                  sinceLastFull: lastFullScanAt.map { Date().timeIntervalSince($0) } ?? .infinity) {
+                scanAll()
+            } else {
+                scan(pids: Array(Set(statusItemFrames.keys).union(round.pids).union([getpid()])), full: false)
+            }
+        }
+        if round.frontMenus { readFrontMenus() }
     }
 
     /// 首轮还没读完时当场补一轮全量(刚授权的那一刻 `isReady` 变假,别等下一次轮询)。已经有一轮在跑就不重复发。
@@ -138,15 +194,17 @@ final class MenuBarOccupancy {
 
     /// `debug/menubar-occupancy?on=1|0`:当作有一方要读数,不动设置、不出正中那几扇。只给验证用。
     func setDebugActive(_ on: Bool) {
-        setActive(on, client: ObjectIdentifier(DebugClient.self))
+        setNeed(on ? MenuBarOccupancyReads.Need(frontMenus: true, polls: true) : nil, client: ObjectIdentifier(DebugClient.self))
     }
 
     private enum DebugClient {}
 
-    /// `debug/state` 的 `menuBarOccupancy`:开没开、首轮扫完没有、落定过几轮、最近一轮全量问了哪几家、哪几家有图标(各几个)、前台菜单几项。
+    /// `debug/state` 的 `menuBarOccupancy`:开没开、在不在定时复查、读不读前台菜单、首轮扫完没有、落定过几轮、最近一轮全量问了哪几家、哪几家有图标(各几个)、前台菜单几项。
     var debugState: [String: Any] {
         [
             "active": active,
+            "polls": need?.polls ?? false,
+            "readsFrontMenus": need?.frontMenus ?? false,
             "ready": isReady,
             "accessibility": AccessibilityAccess.scope().rawValue,
             "completedScans": completedScans,
@@ -156,19 +214,8 @@ final class MenuBarOccupancy {
         ]
     }
 
-    /// 屏幕排列变了、自己那一格重建了:半秒后补读已知那几家(含自己)和前台菜单。系统摆好新位置要一会儿。
-    func rescanSoon() {
-        guard active else { return }
-        pendingRescan?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            self.pendingRescan = nil
-            self.scan(pids: Array(Set(self.statusItemFrames.keys).union([getpid()])), full: false)
-            self.readFrontMenus()
-        }
-        pendingRescan = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
-    }
+    /// 屏幕排列变了、自己那一格重建了:过一会儿补读已知那几家(含自己)和前台菜单。系统摆好新位置要一会儿。
+    func rescanSoon() { note(.barChanged) }
 
     /// 授权被撤销:旧读数作废(不清的话一直按撤销那一刻的位置让),两侧回到按屏幕边缘算。
     private func dropReadingsIfUntrusted() -> Bool {
@@ -230,7 +277,10 @@ final class MenuBarOccupancy {
                     guard let self, self.active, self.generation == generation else { return }
                     if full { self.fullScanInFlight = false }
                     guard !pids.isEmpty else { return }
-                    if full { self.lastFullScanPIDs = pids.sorted() }
+                    if full {
+                        self.lastFullScanPIDs = pids.sorted()
+                        self.lastFullScanAt = Date()
+                    }
                     self.completedScans += 1
                     var next = self.statusItemFrames
                     if full {
@@ -245,9 +295,10 @@ final class MenuBarOccupancy {
                             holders=\(next.count, privacy: .public) secs=\(elapsed, privacy: .public)
                             """)
                     }
-                    let firstFull = full && !self.firstScanDone
                     if full { self.firstScanDone = true }
-                    guard next != self.statusItemFrames || firstFull else { return }
+                    let announces = self.announcesNextRound && self.firstScanDone
+                    if announces { self.announcesNextRound = false }
+                    guard next != self.statusItemFrames || announces else { return }
                     self.statusItemFrames = next
                     self.notifyChange()
                 }
@@ -256,7 +307,7 @@ final class MenuBarOccupancy {
     }
 
     private func readFrontMenus() {
-        guard active, Self.mayReadEveryApp, let app = NSWorkspace.shared.frontmostApplication else { return }
+        guard need?.frontMenus == true, Self.mayReadEveryApp, let app = NSWorkspace.shared.frontmostApplication else { return }
         let generation = generation
         queue.async { [weak self] in
             // 进程号也在后台读:读它要同步等系统服务(04 章决策 130)。
@@ -352,6 +403,8 @@ final class MenuBarCenterLyrics {
 
     /// 点了某一扇。`view` 是那一扇的内容视图(面板、菜单挂在它下面),`point` 在它的坐标里。
     var onClick: ((Click, NSView, NSPoint) -> Void)?
+    /// 摆着的几扇收掉了。
+    var onHidden: (() -> Void)?
     /// 指针进 / 出正中那几扇(参数是此刻在不在任何一扇上)。
     var onHoverChange: ((Bool) -> Void)?
     /// 这一扇的内容视图上此刻锚着左键面板。锚着的那一扇 `keep(only:)` / `hide` 都不收,面板收起后的那次重算再落地。
@@ -542,7 +595,9 @@ final class MenuBarCenterLyrics {
             forgetPointer(on: id)
             hidden = true
         }
-        if hidden { logger.notice("center lyrics hidden") }
+        guard hidden else { return }
+        logger.notice("center lyrics hidden")
+        onHidden?()
     }
 
     private func makeSlot(key: String) -> Slot {
