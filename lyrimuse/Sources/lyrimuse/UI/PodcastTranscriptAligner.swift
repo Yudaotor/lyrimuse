@@ -53,7 +53,7 @@ final class PodcastTranscriptAligner: ObservableObject {
     private var activity: [Float] = []
     private var locale: Locale?
     private var shownSegments: [TranscriptOffsetMap.Segment]?
-    private var lastPosition: (at: Date, seconds: Double)?
+    private var lastMoment: TranscriptPlaybackMoment?
     private var generation = 0
     private var recognizing = false
     private var lastRecognizedAt = Date.distantPast
@@ -160,12 +160,11 @@ final class PodcastTranscriptAligner: ObservableObject {
         self.timer = timer
     }
 
-    /// 位置跳了(拖动、换倍速):跳之前录的那截对不上现在的位置,不要了。
+    /// 位置跳了、换了倍速:之前录的那截对不上现在的位置,不要了。
     private func noteJump(to here: Double, at now: Date) {
-        defer { lastPosition = (now, here) }
-        guard let last = lastPosition else { return }
-        let expected = last.seconds + (source.isPlayingNow ? now.timeIntervalSince(last.at) * playbackRate : 0)
-        guard abs(here - expected) > 1 else { return }
+        let moment = TranscriptPlaybackMoment(at: now, seconds: here, rate: playbackRate)
+        defer { lastMoment = moment }
+        guard let lastMoment, !moment.continues(lastMoment, playing: source.isPlayingNow) else { return }
         ear.clear()
         generation += 1
         lastRecognizedAt = .distantPast
@@ -180,7 +179,7 @@ final class PodcastTranscriptAligner: ObservableObject {
         shownSegments = nil
         generation += 1
         ear.clear()
-        lastPosition = nil
+        lastMoment = nil
         guard !sameEpisode else { return }
         index = nil
         activity = []

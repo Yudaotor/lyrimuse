@@ -43,6 +43,19 @@ func runTranscriptAlignTests() {
         expectEqual(near(Match.match(heard: hanHeard, index: Match.Index(tokens: Match.tokens(hanWords)), allowed: all), 30), true, "对时 匹配: 中文按字对")
     }
 
+    // ---- 是不是接着放的 ----
+    do {
+        let start = Date(timeIntervalSince1970: 1000)
+        func moment(_ after: Double, _ seconds: Double, rate: Double = 1) -> TranscriptPlaybackMoment { .init(at: start.addingTimeInterval(after), seconds: seconds, rate: rate) }
+        let last = moment(0, 100)
+        expectEqual([moment(5, 105).continues(last, playing: true), moment(5, 105.8).continues(last, playing: true), moment(5, 100).continues(last, playing: false)],
+                    [true, true, true], "对时 接着放: 照常往前走、位置小幅修正、停着不动都算")
+        expectEqual([moment(1, 130).continues(last, playing: true), moment(1, 70).continues(last, playing: true)], [false, false], "对时 接着放: 往前往后拖都不算")
+        expectEqual([moment(1, 101.5, rate: 1.5).continues(last, playing: true), moment(1, 101).continues(moment(0, 100, rate: 1.5), playing: true)], [false, false],
+                    "对时 接着放: 位置没跳、只换了倍速也不算,之前录的按老速度")
+        expectEqual(moment(10, 115, rate: 1.5).continues(moment(0, 100, rate: 1.5), playing: true), true, "对时 接着放: 一直 1.5 倍算接着放")
+    }
+
     // ---- 响静节奏 ----
     do {
         // 说 1～3 秒停 0.6 秒,间隔不规则。

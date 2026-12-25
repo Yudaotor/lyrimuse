@@ -92,3 +92,23 @@ public struct TranscriptFollower: Equatable, Sendable {
         }
     }
 }
+
+/// 某一刻放到哪、放多快。录下的声音按「此刻的位置往回推」标位置,前提是这段时间一直按同一个速度接着放。
+public struct TranscriptPlaybackMoment: Equatable, Sendable {
+    public var at: Date
+    public var seconds: Double
+    public var rate: Double
+
+    public init(at: Date, seconds: Double, rate: Double) {
+        self.at = at
+        self.seconds = seconds
+        self.rate = rate
+    }
+
+    /// 跟上一刻是不是接着放的:没拖动、没换倍速。
+    public func continues(_ last: Self, playing: Bool) -> Bool {
+        guard abs(rate - last.rate) < 0.05 else { return false }
+        let expected = last.seconds + (playing ? at.timeIntervalSince(last.at) * rate : 0)
+        return abs(seconds - expected) <= 1
+    }
+}
