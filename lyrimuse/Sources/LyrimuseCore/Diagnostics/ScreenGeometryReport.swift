@@ -56,6 +56,8 @@ public struct ScreenGeometryReport: Equatable, Sendable {
         public var notchGeometry: NotchGeometry
         /// `MenuBarCenterLyrics.notchRange(of:)`,菜单栏正中歌词跨过的那一段。
         public var notchRange: ClosedRange<CGFloat>?
+        /// 系统自己报的孔 / 刘海位置;只有诊断包填它,心跳那条路是 nil。
+        public var systemCutout: SystemScreenCutout?
 
         public init(index: Int, name: String, identity: String?, displayID: UInt32?, isBuiltIn: Bool, frame: CGRect,
                     visibleFrame: CGRect, globalBounds: CGRect?, pixelSize: CGSize?, backingScaleFactor: CGFloat,
@@ -244,6 +246,7 @@ public struct ScreenGeometryReport: Equatable, Sendable {
                               "centerX": Double(screen.notchGeometry.centerX),
                               "notchWidth": Double(screen.notchGeometry.notchWidth)],
             "notchRange": orNull(screen.notchRange.map { ["lower": Double($0.lowerBound), "upper": Double($0.upperBound)] }),
+            "systemCutout": orNull(screen.systemCutout?.json()),
         ]
     }
 

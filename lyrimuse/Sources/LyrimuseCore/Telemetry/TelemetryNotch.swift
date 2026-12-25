@@ -62,6 +62,8 @@ public struct TelemetryNotch: Codable, Equatable, Sendable {
         "Finder", "Siri", "Siri AI", "screencaptureui", "CoreServicesUIAgent", "UserNotificationCenter",
         "universalAccessAuthWarn", "AirPlayUIAgent", "WallpaperAgent",
     ]
+    /// 系统灵动岛画在这个进程一扇盖满整屏的窗里,整屏的窗只报它的。
+    public static let systemIslandProcess = "MenuBarAgent"
     /// 机型标识的格式(`Mac17,3`、`MacBookPro18,3`);Worker 的 `HW_MODEL_RE` 跟它一致。
     public static let hardwareModelPattern = "^[A-Za-z][A-Za-z0-9,._-]{0,31}$"
 

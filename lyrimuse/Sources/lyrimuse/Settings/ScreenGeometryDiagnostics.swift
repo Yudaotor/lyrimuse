@@ -7,7 +7,11 @@ import LyrimuseCore
 @MainActor
 enum ScreenGeometryDiagnostics {
     static func report() async -> ScreenGeometryReport {
-        let screens = NSScreen.screens.enumerated().map { index, screen in describe(screen, index: index) }
+        let screens = NSScreen.screens.enumerated().map { index, screen in
+            var described = describe(screen, index: index)
+            described.systemCutout = systemCutout(of: screen)
+            return described
+        }
         let notchWindows = NSApp.windows.compactMap { $0 as? NotchLyricsWindow }
         let bands = ScreenGeometryReport.topBands(of: screens.compactMap(\.globalBounds))
         let ownPID = ProcessInfo.processInfo.processIdentifier
@@ -85,6 +89,50 @@ enum ScreenGeometryDiagnostics {
             touchCapabilities: touchCapabilities(of: screen),
             notchGeometry: .init(notchHeight: geometry.notchHeight, centerX: geometry.centerX, notchWidth: geometry.notchWidth),
             notchRange: MenuBarCenterLyrics.notchRange(of: screen))
+    }
+
+    /// 系统自己报的孔 / 刘海位置(`SystemScreenCutout`)。都是没公开的属性,先认有没有、返回类型对不对,再取值。
+    private static func systemCutout(of screen: NSScreen) -> SystemScreenCutout {
+        let bezel: SystemScreenCutout.Reading<CGPath> = switch privateValue("bezelPath", of: screen, returning: "@") {
+        case .value(let boxed): (boxed.object as? NSBezierPath).map { .value($0.cgPath) } ?? .absent(SystemScreenCutout.wrongType)
+        case .absent(let reason): .absent(reason)
+        }
+        return SystemScreenCutout(screenSize: screen.frame.size, bezelPath: bezel,
+                                  centerHUDHardwareFrame: privateRect("_centerHUDHardwareFrame", of: screen),
+                                  notchFrame: privateRect("_notchFrame", of: screen),
+                                  restingMenuBarHeight: privateNumber("_restingMenuBarHeight", of: screen))
+    }
+
+    private struct Boxed: Equatable, @unchecked Sendable {
+        let object: NSObject?
+    }
+
+    /// `encoding` 是返回类型的 ObjC 编码开头。类型对不上就不取:拿错类型去调,取回来的是乱的。
+    private static func privateValue(_ name: String, of screen: NSScreen, returning encoding: String) -> SystemScreenCutout.Reading<Boxed> {
+        let selector = NSSelectorFromString(name)
+        guard screen.responds(to: selector), let method = class_getInstanceMethod(type(of: screen), selector) else {
+            return .absent(SystemScreenCutout.missing)
+        }
+        let returned = method_copyReturnType(method)
+        defer { free(returned) }
+        guard method_getNumberOfArguments(method) == 2, String(cString: returned).hasPrefix(encoding) else {
+            return .absent(SystemScreenCutout.wrongType)
+        }
+        return .value(Boxed(object: screen.value(forKey: name) as? NSObject))
+    }
+
+    private static func privateRect(_ name: String, of screen: NSScreen) -> SystemScreenCutout.Reading<CGRect> {
+        switch privateValue(name, of: screen, returning: "{CGRect=") {
+        case .value(let boxed): (boxed.object as? NSValue).map { .value($0.rectValue) } ?? .absent(SystemScreenCutout.wrongType)
+        case .absent(let reason): .absent(reason)
+        }
+    }
+
+    private static func privateNumber(_ name: String, of screen: NSScreen) -> SystemScreenCutout.Reading<CGFloat> {
+        switch privateValue(name, of: screen, returning: "d") {
+        case .value(let boxed): (boxed.object as? NSNumber).map { .value(CGFloat($0.doubleValue)) } ?? .absent(SystemScreenCutout.wrongType)
+        case .absent(let reason): .absent(reason)
+        }
     }
 
     /// `NSScreen.touchCapabilities`(macOS 27.0 起)。按名字取:CI 用的 SDK 里还没有这个符号,直接写编不过;
