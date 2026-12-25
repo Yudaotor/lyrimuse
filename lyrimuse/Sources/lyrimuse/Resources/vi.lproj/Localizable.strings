@@ -96,6 +96,7 @@
 "%@内容" = "Nội dung %@";
 "%@更新" = "Cập nhật %@";
 "%@解析时无任何歌词源应答，可能是当时网络不可用，并不代表这首歌曲无歌词。重新自动匹配通常可找到歌词" = "Khi tra cứu vào %@, không có nguồn lời nào phản hồi, có thể do mạng không khả dụng lúc đó, không có nghĩa là bài hát này không có lời. Tự động tìm lại thường sẽ tìm được lời";
+"%@语言包下载失败" = "Không tải về được gói ngôn ngữ %@";
 "%@（中国大陆）" = "%@ (Trung Quốc đại lục)";
 "%@（其他用户也可修改，系统拒绝加载）" = "%@ (người dùng khác cũng sửa được nên macOS từ chối tải)";
 "%@（国际）" = "%@ (quốc tế)";
@@ -233,7 +234,6 @@
 "Lyrimuse" = "Lyrimuse";
 "Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢" = "Lyrimuse miễn phí và mã nguồn mở, không có thu nhập để trả phí đăng ký. Nếu bạn sẵn lòng tài trợ, các tính năng Last.fm sẽ hoạt động bình thường trở lại. Cảm ơn bạn";
 "Lyrimuse 反馈" = "Phản hồi Lyrimuse";
-"Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse chỉ đọc âm lượng của trình phát để sóng âm trên Notch nhảy theo nhạc. Không lưu âm thanh";
 "Lyrimuse 启动时同时打开勾选的播放器，已在运行的播放器不受影响，也不会抢占焦点" = "Khi Lyrimuse khởi động, mở cùng các trình phát đã chọn; trình phát đang chạy không bị ảnh hưởng, trình phát được mở cũng không chiếm tiêu điểm";
 "Lyrimuse 将向此地址 POST 一段 JSON，包含 app、event（如 weekly_digest）、title、body、sent_at，适用于对接 Home Assistant、n8n 或自建服务" = "Lyrimuse sẽ POST JSON tới địa chỉ này, gồm app, event (ví dụ weekly_digest), title, body, sent_at; phù hợp để kết nối Home Assistant, n8n hoặc dịch vụ tự dựng";
 "Lyrimuse 将显示正在播放的 App 的歌词，之后可随时在设置中更改" = "Lyrimuse hiển thị lời bài hát cho ứng dụng đang phát. Bạn có thể thay đổi trong Cài đặt bất kỳ lúc nào";
@@ -242,6 +242,7 @@
 "Lyrimuse 正在从临时位置运行" = "Lyrimuse đang chạy từ một vị trí tạm thời";
 "Lyrimuse 正在从磁盘映像运行" = "Lyrimuse đang chạy từ ảnh đĩa";
 "Lyrimuse 现已支持简体中文" = "Lyrimuse đã có giao diện tiếng Việt";
+"Lyrimuse 读取播放器的声音，用于灵动岛音浪和播客文字稿对时，不保存声音" = "Lyrimuse đọc âm thanh của trình phát cho sóng âm trên Notch và để căn thời gian bản chép lại podcast. Không lưu âm thanh";
 "Lyrimuse 通过此接口读取 %@ 的播放状态，并控制随机、循环、喜欢和音量" = "Lyrimuse đọc trạng thái phát của %@ và điều khiển xáo trộn, lặp lại, ưa thích và âm lượng qua API này";
 "Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列" = "Lyrimuse đọc ID, loại của bài đang phát và hàng chờ phát từ Pear Desktop qua API này";
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse đọc vị trí phát của LX Music và chỉnh âm lượng qua API này";
@@ -288,6 +289,7 @@
 "Spotify 上播放的歌曲未记录到 Last.fm" = "Bài hát phát trên Spotify không được ghi lên Last.fm";
 "Spotify 上播放的歌曲未记录到 ListenBrainz" = "Bài hát phát trên Spotify không được ghi lên ListenBrainz";
 "Spotify 专辑页" = "Trang album Spotify";
+"Spotify 单集插入广告时，听声音校准文字稿" = "Khi tập Spotify có chèn quảng cáo, nghe âm thanh để căn thời gian bản chép lại";
 "Spotify 收听未记录" = "Lượt phát Spotify không được ghi";
 "Spotify 收听记录两次" = "Lượt phát Spotify bị ghi hai lần";
 "Spotify 曲目 ID 一致" = "Cùng ID bài hát Spotify";
@@ -416,6 +418,7 @@
 "下列播放器均会自动识别。若要仅识别部分播放器，请先勾选它们，再关闭右上角开关" = "Mọi trình phát bên dưới đều được tự động nhận diện. Để chỉ nhận diện một số, hãy chọn các trình phát đó trước rồi tắt công tắc ở góc trên bên phải";
 "下方" = "Bên dưới";
 "下移" = "Di chuyển xuống";
+"下载" = "Tải về";
 "下载 Discord…" = "Tải về Discord…";
 "下载中…" = "Đang tải về…";
 "下载失败" = "Tải về không thành công";
@@ -539,6 +542,7 @@
 "仅在 ListenBrainz 上的收听" = "Lượt phát chỉ có trên ListenBrainz";
 "仅在 ListenBrainz 上的收听会每小时自动添加到 Last.fm，添加后无法删除" = "Các lượt phát chỉ có trên ListenBrainz sẽ được tự động thêm vào Last.fm mỗi giờ. Đã thêm thì không thể xóa";
 "仅在播放和搜索歌词时使用" = "Chỉ dùng khi phát và khi tìm lời bài hát";
+"仅在本机识别，不保存声音" = "Chỉ nhận dạng trên máy Mac này. Không lưu âm thanh";
 "仅在机器人安全设置开启「签名校验」时需要填写，未开启时也能正常接收消息" = "Chỉ cần điền khi cài đặt bảo mật của bot bật “Xác minh chữ ký”; nếu không bật, tin nhắn vẫn được nhận bình thường";
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Chỉ cần điền khi cài đặt bảo mật của bot chọn “Chữ ký”; để trống thì xem như không có chữ ký";
 "仅当前条目" = "Chỉ mục hiện tại";
@@ -1168,6 +1172,7 @@
 "大小写/空格" = "Chữ hoa/khoảng trắng";
 "大模型" = "Mô hình AI";
 "好" = "OK";
+"如果单集页有「转录」，点一下即可显示" = "Nếu trang của tập có “Bản chép lời”, hãy bấm vào để hiển thị tại đây";
 "如需使用新版本，请删除此来源后重新添加" = "Để dùng phiên bản mới, hãy xóa nguồn này rồi thêm lại";
 "始终停留在所放置的屏幕" = "Luôn ở màn hình bạn đã đặt";
 "始终直连" = "Luôn kết nối trực tiếp";
@@ -1841,6 +1846,7 @@
 "搜索结果仅有当前使用的歌词" = "Kết quả tìm kiếm chỉ có lời đang dùng";
 "搜这首" = "Tìm bài hát này";
 "撤销" = "Hoàn tác";
+"播客文字稿" = "Bản chép lại podcast";
 "播放/暂停" = "Phát/Tạm dừng";
 "播放到何处时提交一次收听\n50%：播放一半或 4 分钟，以先到者为准（ListenBrainz 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才提交，中途切歌不提交" = "Phát đến đâu thì gửi một lượt phát\n50%: phát một nửa hoặc 4 phút, tùy điều kiện nào đến trước (quy tắc chính thức của ListenBrainz)\n75% / 90%: phát đến tỷ lệ tương ứng\nHết bài: chỉ gửi khi phát hết bài, chuyển bài giữa chừng thì không gửi";
 "播放到何处时记录一次 Scrobble\n50%：播放一半或 4 分钟，以先到者为准（Last.fm 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才记录，中途切歌不记录" = "Phát đến đâu thì ghi một lần Scrobble\n50%: phát một nửa hoặc 4 phút, tùy điều kiện nào đến trước (quy tắc chính thức của Last.fm)\n75% / 90%: phát đến tỷ lệ tương ứng\nHết bài: chỉ ghi khi phát hết bài, chuyển bài giữa chừng thì không ghi";
@@ -1935,6 +1941,7 @@
 "文字一致 · 繁简写法不同" = "Cùng chữ · khác chữ Phồn thể/Giản thể";
 "文字不透明度" = "Độ chắn sáng của chữ";
 "文字描边" = "Viền chữ";
+"文字稿对时中…" = "Đang căn thời gian bản chép lại…";
 "文字颜色" = "Màu chữ";
 "文本与行时间一致，仅逐字时间轴不同" = "Văn bản và thời gian dòng khớp, chỉ khác thời gian theo từng chữ";
 "断句" = "Ngắt câu";
@@ -2541,6 +2548,7 @@
 "正值使歌词提前，负值使歌词延后" = "Giá trị dương làm lời hiện sớm hơn, giá trị âm làm lời hiện muộn hơn";
 "正值提前显示，负值延后显示" = "Giá trị dương hiện sớm hơn, giá trị âm hiện muộn hơn";
 "正值歌词提前，负值延后" = "Giá trị dương hiện lời sớm hơn, giá trị âm hiện muộn hơn";
+"正在下载%@语言包 %@" = "Đang tải về gói ngôn ngữ %@ %@";
 "正在下载…" = "Đang tải về…";
 "正在从 iCloud 下载此备份，完成后请再次点按「恢复此备份」" = "Đang tải bản sao lưu này từ iCloud, khi xong hãy bấm lại vào “Khôi phục bản sao lưu này”";
 "正在准备安装…" = "Đang chuẩn bị cài đặt…";
@@ -2771,7 +2779,6 @@
 "点按下载" = "Bấm để tải về";
 "点按以跳过" = "Bấm để bỏ qua";
 "点按删除" = "Bấm để xóa";
-"点按单集页的「转录」即可显示" = "Bấm “Bản chép lời” trên trang của tập để hiển thị tại đây";
 "点按即可下载，点按已下载的语言可删除" = "Bấm vào ngôn ngữ để tải về, bấm vào ngôn ngữ đã tải về để xóa";
 "点按取消下载" = "Bấm để hủy tải về";
 "点按后切换到播放进度、歌词校准、喜欢、随机/循环和音量；当前播放器不支持的项不显示" = "Chạm để chuyển sang vị trí phát, hiệu chỉnh lời, Ưa thích, Xáo trộn/Lặp lại và Âm lượng. Mục nào trình phát hiện tại không hỗ trợ sẽ bị ẩn";
@@ -2911,6 +2918,7 @@
 "粤拼（Jyutping），如 你好 → nei5 hou2" = "Việt bính (Jyutping), ví dụ 你好 → nei5 hou2";
 "粤语" = "Tiếng Quảng Đông";
 "精简" = "Rút gọn";
+"系统不支持识别%@" = "macOS không nhận dạng được %@";
 "系统兜底翻译" = "Dịch dự phòng của hệ thống";
 "系统功能栏" = "Control Strip hệ thống";
 "系统媒体信息通道不可用" = "Kênh thông tin phương tiện của hệ thống không khả dụng";
@@ -3330,6 +3338,7 @@
 "跟随「全部播放器」" = "Theo “Tất cả trình phát”";
 "跟随「全部播放器」：%@" = "Theo “Tất cả trình phát”: %@";
 "跟随刘海" = "Theo notch";
+"跟随声音" = "Theo âm thanh";
 "跟随封面" = "Theo ảnh bìa";
 "跟随强调色" = "Theo màu nhấn";
 "跟随当前窗口" = "Theo cửa sổ hiện tại";
@@ -3650,6 +3659,7 @@
 "需要 Discord 桌面版" = "Cần ứng dụng Discord cho máy tính";
 "需要 Last.fm Pro" = "Cần Last.fm Pro";
 "需要 Last.fm Pro，Scrobble 已暂停" = "Cần Last.fm Pro, Scrobble đã tạm dừng";
+"需要下载%@语言包" = "Cần tải về gói ngôn ngữ %@";
 "需要先完成配置" = "Cần thiết lập trước";
 "需要先配置「%@」（%@）" = "Cần thiết lập “%@” trước (%@)";
 "需要在系统设置中允许控制 Apple Music" = "Cần cho phép điều khiển Apple Music trong Cài đặt hệ thống";

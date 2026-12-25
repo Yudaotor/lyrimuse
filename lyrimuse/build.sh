@@ -1138,7 +1138,7 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
     <!-- 灵动岛音浪「跟随音乐跳动」读播放器声音(进程级 tap)时系统弹「仅系统录音」授权框的用途说明;缺了这个 key
          系统不弹框、tap 只读到静音。英文原文,译文同上一条走 InfoPlist.strings。 -->
     <key>NSAudioCaptureUsageDescription</key>
-    <string>Lyrimuse reads only the player’s volume so the notch audio wave moves with the music. No audio is saved</string>
+    <string>Lyrimuse listens to the player to move the notch audio wave and time podcast transcripts. No audio is saved</string>
     <!-- 系统弹「本地网络」授权框时的用途说明:Serato DJ 开着时 SeratoRemote 在本机发布 _SeratoIOSRemote._tcp、
          只听回环,系统照样按本地网络操作弹框(02 章决策 302)。英文原文,译文同上走 InfoPlist.strings。
          NSBonjourServices 列出注册或浏览的 Bonjour 服务类型(Apple TN3179 把注册和浏览同列),跟

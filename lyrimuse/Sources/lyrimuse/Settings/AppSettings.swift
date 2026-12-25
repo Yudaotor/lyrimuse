@@ -312,6 +312,8 @@ final class AppSettings: ObservableObject {
         static let hasShownMenuBarPositionHint = "np:hasShownMenuBarPositionHint"
         static let showRomanization = "np:showRomanization"
         static let splitLongLyricLines = "np:splitLongLyricLines"
+        /// 「文字稿跟随声音」。这台机器的偏好、不随配置搬家(授权和语言包都是每台机器各自的)。
+        static let podcastTranscriptFollowsAudio = "np:podcastTranscriptFollowsAudio"
         static let mergeShortLyricLines = "np:mergeShortLyricLines"
         static let romanizationScripts = "np:romanizationScripts"
         static let showTranslation = "np:showTranslation"
@@ -995,6 +997,10 @@ final class AppSettings: ObservableObject {
     /// 老用户的设置,别动。见 04 章决策 42。
     @Published var showRomanization: Bool {
         didSet { defaults.set(showRomanization, forKey: Keys.showRomanization) }
+    }
+    /// 插了广告的 Spotify 单集听着声音对文字稿的时间(`PodcastTranscriptAligner`)。默认 `false`。
+    @Published var podcastTranscriptFollowsAudio: Bool {
+        didSet { defaults.set(podcastTranscriptFollowsAudio, forKey: Keys.podcastTranscriptFollowsAudio) }
     }
     /// 悬浮歌词 / 灵动岛 / 菜单栏按各自的宽度拆开放不下的长句(LocalPlaybackSource.splitsLongLyricLines)。
     /// 歌词窗口不受影响。
@@ -3008,6 +3014,7 @@ final class AppSettings: ObservableObject {
         hasSeenChineseLyrics = defaults.bool(forKey: Keys.hasSeenChineseLyrics)
         hasShownMenuBarPositionHint = defaults.bool(forKey: Keys.hasShownMenuBarPositionHint)
         showRomanization = (defaults.object(forKey: Keys.showRomanization) as? Bool) ?? true
+        podcastTranscriptFollowsAudio = (defaults.object(forKey: Keys.podcastTranscriptFollowsAudio) as? Bool) ?? false
         splitLongLyricLines = (defaults.object(forKey: Keys.splitLongLyricLines) as? Bool) ?? false
         mergeShortLyricLines = (defaults.object(forKey: Keys.mergeShortLyricLines) as? Bool) ?? false
         // 没存过时按界面语言取默认值,以 `RomanizationScripts.defaultScripts(chineseUI:)` 为准,

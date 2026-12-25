@@ -91,17 +91,7 @@ public enum ApplePodcastTranscripts {
     /// 同上,单集 id 直接给字符串(Spotify 的单集)。
     public static func transcript(episodeID id: String, title: String?, artist: String?, playing: Bool, now: Date = Date()) -> Transcript? {
         state.withLock { s in
-            let dir = s.directory ?? LyrimusePaths.configDir
-            refreshReply(&s, dir: dir)
-            let found = s.reply?.episode == id ? s.reply : nil
-            if shouldRequest(episode: id, found: found != nil, playing: playing, lastRequested: s.requested, lastAt: s.requestedAt, now: now) {
-                s.requested = id
-                s.requestedAt = now
-                writeRequest(episode: id, dir: dir)
-                ApplePodcastTranscriptReplyWatch.shared.watch(directory: dir, episode: id,
-                                                              until: now.addingTimeInterval(rerequestInterval + 10))
-            }
-            guard let found else { return nil }
+            guard let found = fetch(&s, id: id, playing: playing, now: now) else { return nil }
             let key = (title ?? "", artist ?? "")
             if s.shown?.title != key.0 || s.shown?.artist != key.1 || s.shown?.transcript != found {
                 s.shown = (key.0, key.1, found)
@@ -109,6 +99,26 @@ public enum ApplePodcastTranscripts {
             }
             return found
         }
+    }
+
+    /// 只要文字稿、不显示:时间轴此刻对不上,或者还没看准对不对得上。
+    static func prepare(episodeID id: String, playing: Bool, now: Date = Date()) -> Transcript? {
+        state.withLock { fetch(&$0, id: id, playing: playing, now: now) }
+    }
+
+    /// 读回复,没有就按需发请求。
+    private static func fetch(_ s: inout State, id: String, playing: Bool, now: Date) -> Transcript? {
+        let dir = s.directory ?? LyrimusePaths.configDir
+        refreshReply(&s, dir: dir)
+        let found = s.reply?.episode == id ? s.reply : nil
+        if shouldRequest(episode: id, found: found != nil, playing: playing, lastRequested: s.requested, lastAt: s.requestedAt, now: now) {
+            s.requested = id
+            s.requestedAt = now
+            writeRequest(episode: id, dir: dir)
+            ApplePodcastTranscriptReplyWatch.shared.watch(directory: dir, episode: id,
+                                                          until: now.addingTimeInterval(rerequestInterval + 10))
+        }
+        return found
     }
 
     /// 网页里读到了这一集的文字稿:写给引擎,下一拍就重新请求,不等 `rerequestInterval`。
@@ -131,6 +141,24 @@ public enum ApplePodcastTranscripts {
             guard let shown = s.shown, shown.title == (title ?? ""), shown.artist == (artist ?? "") else { return }
             s.shown = nil
             s.revision &+= 1
+        }
+    }
+
+    /// 插了广告的单集按听到的位置显示:`map` 说清播放位置的哪一段差多少,正文的时间照着挪。挪完跟现在显示的一样就不动。
+    /// 引擎还没给这一集的文字稿时返回 false。
+    @discardableResult
+    public static func show(episodeID id: String, title: String?, artist: String?, shiftedBy map: TranscriptOffsetMap) -> Bool {
+        state.withLock { s in
+            guard let source = s.reply, source.episode == id, !map.segments.isEmpty else { return false }
+            let offset: (Double) -> Double = { map.offset(atTranscript: $0) ?? 0 }
+            let shifted = Transcript(episode: id, lrc: TranscriptShift.lrc(source.lrc, offset: offset),
+                                     yrc: TranscriptShift.yrc(source.yrc, offset: offset))
+            let key = (title ?? "", artist ?? "")
+            if s.shown?.title != key.0 || s.shown?.artist != key.1 || s.shown?.transcript != shifted {
+                s.shown = (key.0, key.1, shifted)
+                s.revision &+= 1
+            }
+            return true
         }
     }
 

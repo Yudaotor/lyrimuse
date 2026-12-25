@@ -62,6 +62,7 @@ final class SettingsSearchIndex {
         let showsLiveActivity = LiveActivityController.shared.isOffered
         // 「在 Dock 中显示」关着时没有播放进度那一行。
         let showsDockProgressRow = AppSettings.shared.showInDock
+        let showsTranscriptFollow = PodcastTranscriptAligner.isSupported
         // 小牛翻译那一行收起时(非中文界面、没开也没填 Key),这个关键词不再把「翻译来源」卡搜出来。
         let showsNiuTrans = FeatureSettingsStore.shared.listedTranslationEngines.contains(.niutrans)
         let all = hits().filter {
@@ -72,6 +73,7 @@ final class SettingsSearchIndex {
                 && (showsLiveActivity || $0.entry.sectionValue != SettingsSearchCatalog.liveActivitySectionValue)
                 && (showsDockProgressRow || $0.entry.titleKey != SettingsSearchCatalog.dockProgressTitleKey)
                 && (showsFollowsAudio || $0.entry.titleKey != SettingsSearchCatalog.notchFollowsAudioTitleKey)
+                && (showsTranscriptFollow || $0.entry.titleKey != SettingsSearchCatalog.transcriptFollowTitleKey)
         }
         return SettingsSearchMatcher.ranked(all, query: query, title: { $0.title }, secondary: { hit in
             showsNiuTrans ? hit.secondary : hit.secondary.filter { $0 != SettingsSearchCatalog.niuTransKeyword }

@@ -154,6 +154,8 @@ public enum SettingsSearchCatalog {
     public static let touchBarHotkeyTitleKey = LyrimuseAction.toggleTouchBarLyricsHotkey.titleKey
     /// 灵动岛「左耳」音浪那一行的「跟随音乐跳动」按钮。系统录不了音频(macOS 14.2 以下)时没有这颗按钮,设置搜索不收这一条。
     public static let notchFollowsAudioTitleKey = "跟随音乐跳动"
+    /// 本机识别从 macOS 26 起才有,更早的系统上没有这张卡,搜索结果里也不列。
+    public static let transcriptFollowTitleKey = "跟随声音"
     /// 「翻译来源」卡里小牛翻译那一行的关键词。非中文界面收起那一行时(`TranslationEngineList.listed`)设置搜索不认这个词,
     /// 搜到了也看不到那一行(10 章决策 113、14 章决策 344)。
     public static let niuTransKeyword = "小牛翻译"
@@ -454,6 +456,8 @@ public enum SettingsSearchCatalog {
                kw: ["全局", "歌词偏移", "提前", "延后", "校准", "同步", "延迟",
                     "歌词太快", "歌词太慢", "歌词快了", "歌词慢了", "歌词不同步", "歌词对不上",
                     "out of sync", "too early", "too late"]),
+        lyrics("display", transcriptFollowTitleKey, sub: "Spotify 单集插入广告时，听声音校准文字稿",
+               kw: ["文字稿", "播客", "单集", "Spotify", "广告", "对时", "校准", "转录", "podcast", "transcript"]),
         // ---- 歌词 › 歌词库 ----
         lyrics("manage", "歌词库", kw: ["歌词管理", "统计", "缓存"]),
         lyrics("manage", "自动匹配缺失歌词", sub: "仅搜索无歌词或仅有纯文本歌词的歌曲", kw: ["重新扫描", "重搜", "补空", "没有歌词", "暂无", "缺失"]),

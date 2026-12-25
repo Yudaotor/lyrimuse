@@ -34,6 +34,7 @@ Bu özellikler yüklendikten sonra kapalıdır. Önce ayarlardan açın (bazıla
 | [Elle seçilen şarkı sözlerini kilitleme](#feature-lock-hand-picked) | Ayarlar › Şarkı Sözleri › Kaynak › Elle Seçilen Sözleri Kilitle |
 | [Çeviri yoksa makine çevirisi](#feature-machine-translation) | Ayarlar › Şarkı Sözleri › Dil › Çeviri Yoksa Otomatik Çevir |
 | [Uzun satırları bölme, kısa satırları birleştirme](#feature-split-join-lines) | Ayarlar › Şarkı Sözleri › Zamanlama ve Satır Bölme › Uzun Satırları Böl |
+| [Spotify bölümünde reklam varken sesi takip eden döküm](#feature-transcript-follows-audio) | Ayarlar › Şarkı Sözleri › Zamanlama ve Satır Bölme › Sesi Takip Et |
 | [Çentik sözleri](#feature-notch-lyrics) | Ayarlar › Şarkı Sözü Görünümü › Çentik › Çentik Sözleri |
 | [Menü çubuğu sözleri](#feature-menu-bar-lyrics) | Ayarlar › Şarkı Sözü Görünümü › Menü Çubuğu › Menü Çubuğu Sözleri |
 | [Touch Bar sözleri](#feature-touch-bar-lyrics) | Ayarlar › Şarkı Sözü Görünümü › Touch Bar › Touch Bar Sözleri |
@@ -288,6 +289,15 @@ Tüm şarkı sözlerini daha erken veya daha geç gösterin; isterseniz yalnızc
 - Ayarlar: Klavye Kestirmeleri › Sözleri Öne Al
 - Ayarlar: Klavye Kestirmeleri › Sözleri Geciktir
 - Ayarlar: Klavye Kestirmeleri › Şarkı Sözü Kaydırmasını Sıfırla
+
+<a id="feature-transcript-follows-audio"></a>
+
+### Spotify bölümünde reklam varken sesi takip eden döküm
+
+Spotify bazı podcast bölümlerine reklam ekler ve dökümün zamanlaması kayar. Bu seçenek açıkken Lyrimuse çaların sesini birkaç saniye dinler, konuşmayı bu Mac’te tanır ve dökümdeki karşılığını bulur; reklam sırasında dökümü gizler. Ses de tanınan metin de kaydedilmez veya yüklenmez. macOS 26 veya sonrası gerekir; bazı dillerde önce sistem dil paketinin indirilmesi gerekir.
+
+- Saptanmış olarak kapalı
+- Ayarlar: Şarkı Sözleri › Zamanlama ve Satır Bölme › Sesi Takip Et
 
 <a id="section-display"></a>
 
@@ -1055,7 +1065,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 405. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 406. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1084,6 +1094,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 405. Bir ayara 
 - **Uzun Satırları Böl**: Tek satıra sığmayan satırlar bölünüp parça parça gösterilir
 - **Kısa Satırları Birleştir**: Bitişik kısa satırlar tek satıra sığıyorsa birleştirilir
 - **Zamanlama Kaydırması**: Pozitif değerler şarkı sözlerini erken, negatif değerler geç gösterir
+- **Sesi Takip Et**: Spotify bölümüne reklam eklendiğinde dökümü sesi dinleyerek zamanlar
 
 ### Şarkı Sözleri › Şarkı Sözü Arşivi
 

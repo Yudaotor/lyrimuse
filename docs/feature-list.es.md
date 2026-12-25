@@ -34,6 +34,7 @@ Estas funciones siguen desactivadas después de instalar. Actívalas primero en 
 | [Bloquear letra elegida a mano](#feature-lock-hand-picked) | Ajustes › Letra › Fuente › Bloquear letra elegida a mano |
 | [Traducir si no hay traducción](#feature-machine-translation) | Ajustes › Letra › Idioma › Traducir si no hay traducción |
 | [Dividir líneas largas, unir líneas cortas](#feature-split-join-lines) | Ajustes › Letra › Tiempos y cortes › Dividir líneas largas |
+| [Transcripciones que siguen el audio cuando un episodio de Spotify lleva anuncios](#feature-transcript-follows-audio) | Ajustes › Letra › Tiempos y cortes › Seguir el audio |
 | [Letra del notch](#feature-notch-lyrics) | Ajustes › Mostrar letra › Notch › Letra en el notch |
 | [Letra en la barra de menús](#feature-menu-bar-lyrics) | Ajustes › Mostrar letra › Barra de menús › Letra en la barra de menús |
 | [Letra en la Touch Bar](#feature-touch-bar-lyrics) | Ajustes › Mostrar letra › Touch Bar › Letra en la Touch Bar |
@@ -288,6 +289,15 @@ Adelanta o retrasa toda la letra, opcionalmente solo para un reproductor. Cada c
 - Ajustes: Atajos de teclado › Adelantar letra
 - Ajustes: Atajos de teclado › Retrasar letra
 - Ajustes: Atajos de teclado › Restablecer desfase de la letra
+
+<a id="feature-transcript-follows-audio"></a>
+
+### Transcripciones que siguen el audio cuando un episodio de Spotify lleva anuncios
+
+Spotify inserta anuncios en algunos episodios de podcast y la transcripción deja de coincidir. Con esta opción, Lyrimuse escucha unos segundos del audio del reproductor, reconoce la voz en este Mac y encuentra el punto correspondiente de la transcripción; durante los anuncios la oculta. Ni el audio ni el texto reconocido se guardan ni se suben. Requiere macOS 26 o posterior, y algunos idiomas necesitan antes una descarga del sistema.
+
+- Desactivada por omisión
+- Ajustes: Letra › Tiempos y cortes › Seguir el audio
 
 <a id="section-display"></a>
 
@@ -1055,7 +1065,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 405 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 406 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1084,6 +1094,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 405 en total. Esc
 - **Dividir líneas largas**: Las líneas demasiado largas se dividen y se muestran por partes
 - **Unir líneas cortas**: Las líneas cortas contiguas se unen si caben en una línea
 - **Desfase de tiempo**: Los valores positivos adelantan la letra y los negativos la retrasan
+- **Seguir el audio**: Cuando un episodio de Spotify lleva anuncios insertados, escucha el audio para ajustar la transcripción
 
 ### Letra › Biblioteca de letras
 

@@ -34,6 +34,7 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | [Manuell gewählte Texte sperren](#feature-lock-hand-picked) | Einstellungen › Liedtext › Quelle › Manuell gewählte Texte sperren |
 | [Übersetzen, wenn keine Übersetzung vorliegt](#feature-machine-translation) | Einstellungen › Liedtext › Sprache › Übersetzen, wenn keine vorhanden |
 | [Lange Zeilen teilen, kurze zusammenfassen](#feature-split-join-lines) | Einstellungen › Liedtext › Timing und Umbrüche › Lange Zeilen teilen |
+| [Transkripte folgen dem Ton, wenn eine Spotify-Episode Werbung enthält](#feature-transcript-follows-audio) | Einstellungen › Liedtext › Timing und Umbrüche › Dem Ton folgen |
 | [Liedtext an der Notch](#feature-notch-lyrics) | Einstellungen › Liedtext-Anzeige › Notch › Notch-Text |
 | [Liedtext in der Menüleiste](#feature-menu-bar-lyrics) | Einstellungen › Liedtext-Anzeige › Menüleiste › Menüleisten-Text |
 | [Liedtext auf der Touch Bar](#feature-touch-bar-lyrics) | Einstellungen › Liedtext-Anzeige › Touch Bar › Touch Bar-Liedtext |
@@ -288,6 +289,15 @@ Verschiebe alle Liedtexte nach vorn oder hinten, auf Wunsch nur für einen Playe
 - Einstellungen: Tastaturkurzbefehle › Text früher
 - Einstellungen: Tastaturkurzbefehle › Text später
 - Einstellungen: Tastaturkurzbefehle › Liedtext-Versatz zurücksetzen
+
+<a id="feature-transcript-follows-audio"></a>
+
+### Transkripte folgen dem Ton, wenn eine Spotify-Episode Werbung enthält
+
+Spotify fügt in manche Podcast-Episoden Werbung ein, wodurch das Transkript zeitlich nicht mehr passt. Ist die Option aktiviert, hört Lyrimuse einige Sekunden des Player-Tons, erkennt die Sprache auf diesem Mac und findet die passende Stelle im Transkript; während der Werbung wird es ausgeblendet. Weder Ton noch erkannter Text werden gespeichert oder hochgeladen. Erfordert macOS 26 oder neuer; manche Sprachen müssen zuerst vom System geladen werden.
+
+- Standardmäßig aus
+- Einstellungen: Liedtext › Timing und Umbrüche › Dem Ton folgen
 
 <a id="section-display"></a>
 
@@ -1055,7 +1065,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 405. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 406. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1084,6 +1094,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 405. Gib einen N
 - **Lange Zeilen teilen**: Zu lange Zeilen werden geteilt und nacheinander angezeigt
 - **Kurze Zeilen zusammenfassen**: Benachbarte kurze Zeilen werden zusammengefasst, wenn sie in eine Zeile passen
 - **Timing-Versatz**: Positive Werte zeigen den Liedtext früher, negative später
+- **Dem Ton folgen**: Bei Spotify-Episoden mit eingefügter Werbung wird das Transkript anhand des Tons ausgerichtet
 
 ### Liedtext › Liedtext-Bibliothek
 

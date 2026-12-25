@@ -1396,7 +1396,7 @@ final class WebLyricsScreenRenderer {
         case .radioTalk: return L10n.t("口白")
         case .instrumental: return L10n.t("纯音乐")
         case .noLyrics: return L10n.t("暂无歌词")
-        case .noTranscript: return L10n.t("暂无文字稿")
+        case .noTranscript: return NoLyricsStatusText.transcript(aligning: PlaybackCoordinator.shared.isAligningTranscript)
         case .engineNotRunning: return L10n.t("歌词引擎未运行")
         case .networkDown: return L10n.t("网络连接失败")
         case .searching: return L10n.t("搜索歌词中…")

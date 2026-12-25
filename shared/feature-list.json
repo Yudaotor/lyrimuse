@@ -1244,6 +1244,56 @@
             "panel:lyrics-delay",
             "panel:lyrics-offset-reset"
           ]
+        },
+        {
+          "id": "transcript-follows-audio",
+          "title": {
+            "en": "Transcripts that follow the audio when a Spotify episode has ads",
+            "zh-Hans": "Spotify 单集有广告时，文字稿跟随声音",
+            "zh-Hant": "Spotify 單集有廣告時，逐字稿跟隨聲音",
+            "ja": "Spotifyのエピソードに広告があるとき、文字起こしを音声に合わせる",
+            "ko": "Spotify 에피소드에 광고가 있을 때 전사문을 소리에 맞추기",
+            "es": "Transcripciones que siguen el audio cuando un episodio de Spotify lleva anuncios",
+            "fr": "Transcriptions calées sur le son quand un épisode Spotify contient des pubs",
+            "de": "Transkripte folgen dem Ton, wenn eine Spotify-Episode Werbung enthält",
+            "it": "Trascrizioni che seguono l’audio quando un episodio di Spotify contiene annunci",
+            "pt-BR": "Transcrições que acompanham o áudio quando um episódio do Spotify tem anúncios",
+            "vi": "Bản chép lại theo âm thanh khi tập Spotify có quảng cáo",
+            "ru": "Расшифровка следует за звуком, если в выпуске Spotify есть реклама",
+            "uk": "Розшифровка стежить за звуком, якщо у випуску Spotify є реклама",
+            "th": "บทถอดความตามเสียงเมื่อตอนใน Spotify มีโฆษณา",
+            "tr": "Spotify bölümünde reklam varken sesi takip eden döküm",
+            "hi": "Spotify एपिसोड में विज्ञापन होने पर आवाज़ के साथ चलता ट्रांसक्रिप्ट"
+          },
+          "desc": {
+            "en": "Spotify inserts ads into some podcast episodes, which throws the transcript’s timing off. When this is on, Lyrimuse listens to a few seconds of the player’s audio, recognizes the speech on this Mac and finds the matching place in the transcript; during ads the transcript is hidden. Neither the audio nor the recognized text is saved or uploaded. Requires macOS 26 or later, and some languages need a system language download first.",
+            "zh-Hans": "Spotify 会在部分播客单集中插入广告，文字稿的时间因此对不上。打开后，Lyrimuse 听一小段播放器的声音，在本机识别成文字，找到文字稿里的对应位置；播放广告时收起文字稿。声音和识别结果不保存、不上传。需要 macOS 26 或更高版本，部分语言需先下载系统语言包。",
+            "zh-Hant": "Spotify 會在部分 Podcast 單集中插入廣告，逐字稿的時間因此對不上。開啟後，Lyrimuse 聽一小段播放器的聲音，在本機辨識成文字，找到逐字稿裡的對應位置；播放廣告時收起逐字稿。聲音和辨識結果不儲存、不上傳。需要 macOS 26 或以上版本，部分語言需先下載系統語言包。",
+            "ja": "Spotifyは一部のポッドキャストのエピソードに広告を挿入するため、文字起こしのタイミングがずれます。オンにすると、Lyrimuseがプレーヤーの音声を数秒聞き、このMac上で認識して文字起こしの該当箇所を見つけます。広告の間は文字起こしを隠します。音声も認識結果も保存やアップロードはしません。macOS 26以降が必要で、言語によっては先にシステムの言語パックをダウンロードする必要があります。",
+            "ko": "Spotify는 일부 팟캐스트 에피소드에 광고를 삽입하기 때문에 전사문의 시간이 어긋납니다. 켜면 Lyrimuse가 플레이어의 소리를 몇 초 듣고 이 Mac에서 인식해 전사문에서 해당 위치를 찾으며, 광고가 나오는 동안에는 전사문을 숨깁니다. 소리와 인식 결과는 저장하거나 업로드하지 않습니다. macOS 26 이상이 필요하며, 일부 언어는 먼저 시스템 언어 팩을 다운로드해야 합니다.",
+            "es": "Spotify inserta anuncios en algunos episodios de podcast y la transcripción deja de coincidir. Con esta opción, Lyrimuse escucha unos segundos del audio del reproductor, reconoce la voz en este Mac y encuentra el punto correspondiente de la transcripción; durante los anuncios la oculta. Ni el audio ni el texto reconocido se guardan ni se suben. Requiere macOS 26 o posterior, y algunos idiomas necesitan antes una descarga del sistema.",
+            "fr": "Spotify insère des pubs dans certains épisodes de podcast, ce qui décale la transcription. Une fois l’option activée, Lyrimuse écoute quelques secondes du son du lecteur, reconnaît la parole sur ce Mac et retrouve l’endroit correspondant dans la transcription ; pendant les pubs, elle est masquée. Ni le son ni le texte reconnu ne sont enregistrés ou envoyés. Nécessite macOS 26 ou une version ultérieure, et certaines langues demandent d’abord un téléchargement du système.",
+            "de": "Spotify fügt in manche Podcast-Episoden Werbung ein, wodurch das Transkript zeitlich nicht mehr passt. Ist die Option aktiviert, hört Lyrimuse einige Sekunden des Player-Tons, erkennt die Sprache auf diesem Mac und findet die passende Stelle im Transkript; während der Werbung wird es ausgeblendet. Weder Ton noch erkannter Text werden gespeichert oder hochgeladen. Erfordert macOS 26 oder neuer; manche Sprachen müssen zuerst vom System geladen werden.",
+            "it": "Spotify inserisce annunci in alcuni episodi dei podcast e la trascrizione va fuori tempo. Con l’opzione attiva, Lyrimuse ascolta qualche secondo dell’audio del player, riconosce il parlato su questo Mac e trova il punto corrispondente nella trascrizione; durante gli annunci la nasconde. Né l’audio né il testo riconosciuto vengono salvati o caricati. Richiede macOS 26 o versioni successive e per alcune lingue serve prima un download di sistema.",
+            "pt-BR": "O Spotify insere anúncios em alguns episódios de podcast, e a transcrição sai do tempo. Com a opção ativada, o Lyrimuse ouve alguns segundos do áudio do player, reconhece a fala neste Mac e encontra o ponto correspondente na transcrição; durante os anúncios, ela fica oculta. Nem o áudio nem o texto reconhecido são salvos ou enviados. Requer o macOS 26 ou posterior, e alguns idiomas precisam antes de um download do sistema.",
+            "vi": "Spotify chèn quảng cáo vào một số tập podcast khiến bản chép lại bị lệch thời gian. Khi bật, Lyrimuse nghe vài giây âm thanh của trình phát, nhận dạng lời nói ngay trên máy Mac này và tìm đúng chỗ trong bản chép lại; khi phát quảng cáo thì ẩn bản chép lại. Âm thanh và kết quả nhận dạng không được lưu hay tải lên. Cần macOS 26 trở lên; một số ngôn ngữ cần tải gói ngôn ngữ của hệ thống trước.",
+            "ru": "Spotify вставляет рекламу в некоторые выпуски подкастов, и расшифровка расходится со звуком. Если включить этот параметр, Lyrimuse слушает несколько секунд звука плеера, распознает речь на этом Mac и находит нужное место в расшифровке; во время рекламы расшифровка скрывается. Ни звук, ни распознанный текст не сохраняются и не отправляются. Требуется macOS 26 или новее; для некоторых языков сначала нужно загрузить системный языковой пакет.",
+            "uk": "Spotify вставляє рекламу в деякі випуски подкастів, і розшифровка розходиться зі звуком. Якщо ввімкнути цей параметр, Lyrimuse слухає кілька секунд звуку плеєра, розпізнає мовлення на цьому Mac і знаходить потрібне місце в розшифровці; під час реклами розшифровка ховається. Ні звук, ні розпізнаний текст не зберігаються й не надсилаються. Потрібна macOS 26 або новіша; для деяких мов спершу треба викачати системний мовний пакет.",
+            "th": "Spotify แทรกโฆษณาในพอดแคสต์บางตอน ทำให้เวลาของบทถอดความคลาดเคลื่อน เมื่อเปิดใช้ Lyrimuse จะฟังเสียงจากเครื่องเล่นไม่กี่วินาที จดจำคำพูดบน Mac เครื่องนี้ แล้วหาตำแหน่งที่ตรงกันในบทถอดความ และซ่อนบทถอดความระหว่างโฆษณา ไม่บันทึกหรืออัปโหลดทั้งเสียงและข้อความที่จดจำได้ ต้องใช้ macOS 26 ขึ้นไป และบางภาษาต้องดาวน์โหลดภาษาของระบบก่อน",
+            "tr": "Spotify bazı podcast bölümlerine reklam ekler ve dökümün zamanlaması kayar. Bu seçenek açıkken Lyrimuse çaların sesini birkaç saniye dinler, konuşmayı bu Mac’te tanır ve dökümdeki karşılığını bulur; reklam sırasında dökümü gizler. Ses de tanınan metin de kaydedilmez veya yüklenmez. macOS 26 veya sonrası gerekir; bazı dillerde önce sistem dil paketinin indirilmesi gerekir.",
+            "hi": "Spotify कुछ पॉडकास्ट एपिसोड में विज्ञापन डालता है, जिससे ट्रांसक्रिप्ट का समय बिगड़ जाता है। चालू करने पर Lyrimuse प्लेयर की कुछ सेकंड की आवाज़ सुनता है, इसी Mac पर बोली पहचानता है और ट्रांसक्रिप्ट में सही जगह ढूँढता है। विज्ञापन के दौरान ट्रांसक्रिप्ट छिप जाता है। न आवाज़ सहेजी या अपलोड की जाती है, न पहचाना गया टेक्स्ट। macOS 26 या बाद का संस्करण चाहिए, और कुछ भाषाओं के लिए पहले सिस्टम की भाषा डाउनलोड करनी होगी।"
+          },
+          "default": "off",
+          "check": {
+            "appSetting": "podcastTranscriptFollowsAudio"
+          },
+          "settings": [
+            [
+              "歌词",
+              "时间与断句",
+              "跟随声音"
+            ]
+          ]
         }
       ]
     },

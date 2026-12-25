@@ -45,6 +45,7 @@ private final class PanelPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var isCurrentTrackInstrumental = false
     @Published private(set) var currentTrackHasNoLyrics = false
     @Published private(set) var currentTrackUsesTranscript = false
+    @Published private(set) var isAligningTranscript = false
     @Published private(set) var engineNetworkDown = false
     @Published private(set) var engineNotRunning = false
     @Published private(set) var isCurrentTrackAdBreak = false
@@ -143,6 +144,7 @@ private final class PanelPlayback: ObservableObject, PlayerCommandDimming {
             p.$isCurrentTrackInstrumental.removeDuplicates().sink { [weak self] in self?.isCurrentTrackInstrumental = $0 },
             p.$currentTrackHasNoLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackHasNoLyrics = $0 },
             p.$currentTrackUsesTranscript.removeDuplicates().sink { [weak self] in self?.currentTrackUsesTranscript = $0 },
+            p.$isAligningTranscript.removeDuplicates().sink { [weak self] in self?.isAligningTranscript = $0 },
             p.$engineNetworkDown.removeDuplicates().sink { [weak self] in self?.engineNetworkDown = $0 },
             p.$engineNotRunning.removeDuplicates().sink { [weak self] in self?.engineNotRunning = $0 },
             p.$isCurrentTrackAdBreak.removeDuplicates().sink { [weak self] in self?.isCurrentTrackAdBreak = $0 },
@@ -1802,7 +1804,7 @@ private struct MenuBarPanelView: View {
         case .instrumental:
             statusText(L10n.t("纯音乐"))
         case .noLyrics:
-            statusText(NoLyricsStatusText.text(usesTranscript: playback.currentTrackUsesTranscript))
+            statusText(NoLyricsStatusText.text(usesTranscript: playback.currentTrackUsesTranscript, aligning: playback.isAligningTranscript))
         case .engineNotRunning:
             // 点一下收面板、翻到设置的播放器页(歌词引擎那一行有「启用」),同歌词窗口空状态那颗「打开设置」。
             Button {

@@ -96,6 +96,7 @@
 "%@内容" = "%@ rapor";
 "%@更新" = "Güncelleme: %@";
 "%@解析时无任何歌词源应答，可能是当时网络不可用，并不代表这首歌曲无歌词。重新自动匹配通常可找到歌词" = "Bu parça %@ tarihinde aranırken hiçbir şarkı sözü kaynağı yanıt vermedi; büyük olasılıkla ağ kullanılamıyordu. Bu, parçanın sözsüz olduğu anlamına gelmez. Otomatik yeniden eşleştirme genellikle sözleri bulur";
+"%@语言包下载失败" = "%@ dil paketi indirilemedi";
 "%@（中国大陆）" = "%@ (Anakara Çin)";
 "%@（其他用户也可修改，系统拒绝加载）" = "%@ (diğer kullanıcılar değiştirebildiği için macOS yüklemiyor)";
 "%@（国际）" = "%@ (uluslararası)";
@@ -233,7 +234,6 @@
 "Lyrimuse" = "Lyrimuse";
 "Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢" = "Lyrimuse ücretsiz ve açık kaynaklıdır, aboneliği ödeyecek bir geliri yok. Sponsor olmak isterseniz Last.fm özellikleri yeniden normal çalışır. Teşekkürler";
 "Lyrimuse 反馈" = "Lyrimuse Geri Bildirimi";
-"Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse, çentikteki ses dalgasının müzikle hareket etmesi için yalnızca çaların ses düzeyini okur. Ses kaydedilmez";
 "Lyrimuse 启动时同时打开勾选的播放器，已在运行的播放器不受影响，也不会抢占焦点" = "Lyrimuse açıldığında seçili çalarlar da açılır. Zaten çalışan çalarlar etkilenmez ve hiçbiri öne gelmez";
 "Lyrimuse 将向此地址 POST 一段 JSON，包含 app、event（如 weekly_digest）、title、body、sent_at，适用于对接 Home Assistant、n8n 或自建服务" = "Lyrimuse bu URL’ye app, event (ör. weekly_digest), title, body ve sent_at alanlarını içeren JSON gönderir (POST); Home Assistant, n8n veya kendi hizmetinizle bağlantı için uygundur";
 "Lyrimuse 将显示正在播放的 App 的歌词，之后可随时在设置中更改" = "Lyrimuse, hangi uygulama çalıyorsa onun şarkı sözlerini gösterir. Bunu istediğiniz zaman Ayarlar’dan değiştirebilirsiniz";
@@ -242,6 +242,7 @@
 "Lyrimuse 正在从临时位置运行" = "Lyrimuse geçici bir konumdan çalışıyor";
 "Lyrimuse 正在从磁盘映像运行" = "Lyrimuse bir disk görüntüsünden çalışıyor";
 "Lyrimuse 现已支持简体中文" = "Lyrimuse artık Türkçe olarak kullanılabilir";
+"Lyrimuse 读取播放器的声音，用于灵动岛音浪和播客文字稿对时，不保存声音" = "Lyrimuse, çentikteki ses dalgası ve podcast dökümlerinin zamanlaması için çaların sesini okur. Ses kaydedilmez";
 "Lyrimuse 通过此接口读取 %@ 的播放状态，并控制随机、循环、喜欢和音量" = "Lyrimuse, %@ uygulamasının çalma durumunu bu API üzerinden okur; karıştırma, yineleme, beğenme ve ses yüksekliğini denetler";
 "Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列" = "Lyrimuse bu API üzerinden Pear Desktop’tan geçerli parçanın kimliğini, türünü ve çalma sırasını okur";
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse, LX Music’in çalma konumunu bu API üzerinden okur ve ses yüksekliğini ayarlar";
@@ -288,6 +289,7 @@
 "Spotify 上播放的歌曲未记录到 Last.fm" = "Spotify’da çalınan parçalar skroplanmıyor";
 "Spotify 上播放的歌曲未记录到 ListenBrainz" = "Spotify’da çalınan parçalar ListenBrainz’e kaydedilmiyor";
 "Spotify 专辑页" = "Spotify albüm sayfası";
+"Spotify 单集插入广告时，听声音校准文字稿" = "Spotify bölümüne reklam eklendiğinde dökümü sesi dinleyerek zamanlar";
 "Spotify 收听未记录" = "Spotify dinlemeleri kaydedilmiyor";
 "Spotify 收听记录两次" = "Spotify dinlemeleri iki kez kaydediliyor";
 "Spotify 曲目 ID 一致" = "Spotify parça kimliği aynı";
@@ -416,6 +418,7 @@
 "下列播放器均会自动识别。若要仅识别部分播放器，请先勾选它们，再关闭右上角开关" = "Aşağıdaki tüm çalarlar otomatik olarak algılanır. Yalnızca bazılarının algılanması için önce onları işaretleyin, sonra sağ üstteki anahtarı kapatın";
 "下方" = "Altta";
 "下移" = "Aşağıya Taşı";
+"下载" = "İndir";
 "下载 Discord…" = "Discord’u İndir…";
 "下载中…" = "İndiriliyor…";
 "下载失败" = "İndirme başarısız oldu";
@@ -539,6 +542,7 @@
 "仅在 ListenBrainz 上的收听" = "Yalnızca ListenBrainz’de olan dinlemeler";
 "仅在 ListenBrainz 上的收听会每小时自动添加到 Last.fm，添加后无法删除" = "Yalnızca ListenBrainz’de olan dinlemeler saatte bir Last.fm’e eklenir. Eklendikten sonra silinemez";
 "仅在播放和搜索歌词时使用" = "Yalnızca çalma ve şarkı sözü arama sırasında";
+"仅在本机识别，不保存声音" = "Yalnızca bu Mac’te tanınır. Ses kaydedilmez";
 "仅在机器人安全设置开启「签名校验」时需要填写，未开启时也能正常接收消息" = "Yalnızca botun güvenlik ayarlarında “Signature Verification” açıksa gerekir; açık değilse de mesajlar normal şekilde gelir";
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Yalnızca botun güvenlik ayarlarında “Signature” seçiliyse gerekir; boş bırakılırsa imzasız kabul edilir";
 "仅当前条目" = "Yalnızca geçerli kayıt";
@@ -1168,6 +1172,7 @@
 "大小写/空格" = "Büyük-küçük harf/boşluk";
 "大模型" = "Yapay Zekâ Modeli";
 "好" = "Tamam";
+"如果单集页有「转录」，点一下即可显示" = "Bölüm sayfasında “Transkript” varsa burada göstermek için tıklayın";
 "如需使用新版本，请删除此来源后重新添加" = "Yeni sürümü kullanmak için bu kaynağı silip yeniden ekleyin";
 "始终停留在所放置的屏幕" = "Her zaman yerleştirildiği ekranda kalır";
 "始终直连" = "Her zaman doğrudan bağlan";
@@ -1841,6 +1846,7 @@
 "搜索结果仅有当前使用的歌词" = "Arama yalnızca kullanılmakta olan şarkı sözlerini buldu";
 "搜这首" = "Bu Parçayı Ara";
 "撤销" = "Geri Al";
+"播客文字稿" = "Podcast Dökümleri";
 "播放/暂停" = "Çal/Duraklat";
 "播放到何处时提交一次收听\n50%：播放一半或 4 分钟，以先到者为准（ListenBrainz 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才提交，中途切歌不提交" = "Dinlemenin gönderilmesi için parçanın ne kadarının çalınması gerektiği\n%50: parçanın yarısı veya 4 dakika, hangisi önce gelirse (ListenBrainz kuralı)\n%75 / %90: parçanın o kadarı\nParça Sonu: yalnızca sonuna kadar çalınınca; atlanan parçalar gönderilmez";
 "播放到何处时记录一次 Scrobble\n50%：播放一半或 4 分钟，以先到者为准（Last.fm 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才记录，中途切歌不记录" = "Bir parçanın ne kadarı çalınınca skroplanacağı\n%50: parçanın yarısı veya 4 dakika, hangisi önce gelirse (Last.fm kuralı)\n%75 / %90: parçanın o kadarı\nParça Sonu: yalnızca sonuna kadar çalınınca; atlanan parçalar skroplanmaz";
@@ -1935,6 +1941,7 @@
 "文字一致 · 繁简写法不同" = "Metin aynı · Basitleştirilmiş/Geleneksel Çince yazımı farklı";
 "文字不透明度" = "Metin Opaklığı";
 "文字描边" = "Metin Konturu";
+"文字稿对时中…" = "Döküm zamanlanıyor…";
 "文字颜色" = "Metin Rengi";
 "文本与行时间一致，仅逐字时间轴不同" = "Metin ve satır zamanlaması aynı; yalnızca kelime zamanlaması farklı";
 "断句" = "Satır Bölme";
@@ -2541,6 +2548,7 @@
 "正值使歌词提前，负值使歌词延后" = "Pozitif değerler şarkı sözlerini erken, negatif değerler geç gösterir";
 "正值提前显示，负值延后显示" = "Pozitif değer daha erken, negatif değer daha geç gösterir";
 "正值歌词提前，负值延后" = "Pozitif değer şarkı sözlerini öne alır, negatif değer geciktirir";
+"正在下载%@语言包 %@" = "%@ dil paketi indiriliyor %@";
 "正在下载…" = "İndiriliyor…";
 "正在从 iCloud 下载此备份，完成后请再次点按「恢复此备份」" = "Bu yedek iCloud’dan indiriliyor. Bittiğinde “Bu Yedeği Geri Yükle” düğmesini yeniden tıklayın";
 "正在准备安装…" = "Yüklemeye hazırlanıyor…";
@@ -2771,7 +2779,6 @@
 "点按下载" = "İndirmek için tıklayın";
 "点按以跳过" = "Atlamak için tıklayın";
 "点按删除" = "Silmek için tıklayın";
-"点按单集页的「转录」即可显示" = "Burada göstermek için bölüm sayfasında “Transkript” seçeneğine tıklayın";
 "点按即可下载，点按已下载的语言可删除" = "İndirmek için bir dile, silmek için indirilmiş bir dile tıklayın";
 "点按取消下载" = "İndirmeyi iptal etmek için tıklayın";
 "点按后切换到播放进度、歌词校准、喜欢、随机/循环和音量；当前播放器不支持的项不显示" = "Dokununca çalma konumu, şarkı sözü kalibrasyonu, Favori, Karıştır/Yinele ve Ses Yüksekliği arasında geçiş yapar. Geçerli çaların desteklemediği öğeler gizlenir";
@@ -2911,6 +2918,7 @@
 "粤拼（Jyutping），如 你好 → nei5 hou2" = "Jyutping, örneğin 你好 → nei5 hou2";
 "粤语" = "Kantonca";
 "精简" = "Kısa";
+"系统不支持识别%@" = "macOS bu dili tanıyamıyor: %@";
 "系统兜底翻译" = "Yedek Sistem Çevirisi";
 "系统功能栏" = "Sistem Control Strip’i";
 "系统媒体信息通道不可用" = "Sistem medya kanalı kullanılamıyor";
@@ -3330,6 +3338,7 @@
 "跟随「全部播放器」" = "“Tüm Çalarlar” ile aynı";
 "跟随「全部播放器」：%@" = "“Tüm Çalarlar” ayarını izliyor: %@";
 "跟随刘海" = "Çentiğe Uy";
+"跟随声音" = "Sesi Takip Et";
 "跟随封面" = "Kapağa Göre";
 "跟随强调色" = "Menü Rengine Uy";
 "跟随当前窗口" = "Etkin Pencereyi İzle";
@@ -3650,6 +3659,7 @@
 "需要 Discord 桌面版" = "Discord masaüstü uygulaması gerekir";
 "需要 Last.fm Pro" = "Last.fm Pro gerekli";
 "需要 Last.fm Pro，Scrobble 已暂停" = "Last.fm Pro gerekli, skroplama duraklatıldı";
+"需要下载%@语言包" = "%@ dil paketinin indirilmesi gerekiyor";
 "需要先完成配置" = "Kurulum Gerekli";
 "需要先配置「%@」（%@）" = "Önce “%@” ayarını yapın (%@)";
 "需要在系统设置中允许控制 Apple Music" = "Sistem Ayarları’nda Apple Music’in denetlenmesine izin verin";

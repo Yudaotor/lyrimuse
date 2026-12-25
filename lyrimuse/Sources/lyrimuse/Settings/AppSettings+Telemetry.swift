@@ -31,6 +31,7 @@ extension AppSettings {
             ("perWordReadingPosition", perWordReadingPosition),
             ("showRomanization", showRomanization),
             ("splitLongLyricLines", splitLongLyricLines),
+            ("podcastTranscriptFollowsAudio", podcastTranscriptFollowsAudio),
             ("mergeShortLyricLines", mergeShortLyricLines),
             ("romanizationScripts", romanizationScripts),
             ("showTranslation", showTranslation),

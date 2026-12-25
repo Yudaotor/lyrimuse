@@ -75,6 +75,7 @@ final class NotchPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var isCurrentTrackInstrumental = false
     @Published private(set) var currentTrackHasNoLyrics = false
     @Published private(set) var currentTrackUsesTranscript = false
+    @Published private(set) var isAligningTranscript = false
     /// 这首只有纯文本歌词(没有时间戳):「暂无歌词」那一格改说「仅有纯文本，无时间戳」,同悬浮歌词。
     @Published private(set) var hasPlainLyrics = false
     @Published private(set) var engineNetworkDown = false
@@ -341,6 +342,7 @@ final class NotchPlayback: ObservableObject, PlayerCommandDimming {
             p.$isCurrentTrackInstrumental.removeDuplicates().sink { [weak self] in self?.isCurrentTrackInstrumental = $0 },
             p.$currentTrackHasNoLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackHasNoLyrics = $0 },
             p.$currentTrackUsesTranscript.removeDuplicates().sink { [weak self] in self?.currentTrackUsesTranscript = $0 },
+            p.$isAligningTranscript.removeDuplicates().sink { [weak self] in self?.isAligningTranscript = $0 },
             p.$currentTrackPlainLyrics.map { !$0.isEmpty }.removeDuplicates()
                 .sink { [weak self] in self?.hasPlainLyrics = $0 },
             p.$engineNetworkDown.removeDuplicates().sink { [weak self] in self?.engineNetworkDown = $0 },

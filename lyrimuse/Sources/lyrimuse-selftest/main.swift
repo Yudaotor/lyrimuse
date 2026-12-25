@@ -103,6 +103,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "discord", summary: "Discord「正在听」:帧编解码 / activity 组装 / 暂停宽限 / 节流去重 / 假 Discord 走一遍握手、发送、断线重连", run: runDiscordPresenceTests),
     TestGroup(name: "cover-art", summary: "封面取图 / 取色 / 专辑简介", run: runCoverArtTests),
     TestGroup(name: "spotify-native", summary: "Spotify 原生客户端本机数据:图床换档 / 通知广告分类 / 位置探针输出解析", run: runSpotifyNativeTests),
+    TestGroup(name: "transcript-align", summary: "播客文字稿按声音对时:词流匹配 / 响静节奏 / 偏移分段 / 开听停听 / 录音环", run: runTranscriptAlignTests),
     TestGroup(name: "spotify-web-probe", summary: "网页版 Spotify:浏览器位置探针输出的封面地址段", run: runSpotifyWebProbeReadingTests),
     TestGroup(name: "menu-bar", summary: "菜单栏跑马灯 / 逐字染色 / 进度图标", run: runMenuBarTests),
     TestGroup(name: "live-activity", summary: "实时活动:分行断句 / 内容帧 / 发起更新结束的判断 / 接线", run: runLiveActivityTests),

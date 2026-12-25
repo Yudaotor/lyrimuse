@@ -2409,6 +2409,7 @@ private struct LyricsSettingsTab: View {
         VStack(spacing: 14) {
             offsetCard
             lineBreakCard
+            if PodcastTranscriptAligner.isSupported { TranscriptFollowCard() }
         }
         .background { LastfmGlassGlow() }
     }

@@ -2607,7 +2607,7 @@ func runNotchTests() {
                         "图层主行契约: 暂停通知先到、锚点已冻时也停表;倍速按速率排")
             expectEqual(notchView.contains("if !playback.isPlayingNow {\n                    Text(adRemainingText(total: clock.durationMs, position: clock.positionMs))"), true,
                         "广告倒计时契约: Kaset 广告暂停时停在取样那一刻,不按墙钟往下走")
-            expectEqual(notchView.components(separatedBy: "NoLyricsStatusText.text(hasPlainLyrics: playback.hasPlainLyrics, usesTranscript: playback.currentTrackUsesTranscript)").count - 1, 2,
+            expectEqual(notchView.components(separatedBy: "NoLyricsStatusText.text(hasPlainLyrics: playback.hasPlainLyrics, usesTranscript: playback.currentTrackUsesTranscript, aligning: playback.isAligningTranscript)").count - 1, 2,
                         "占位文字契约: 只有纯文本歌词、没有文字稿时说的话同悬浮歌词")
             expectEqual(ctrlSrc.contains("let shrinking = frame.width < window.frame.width - 0.5")
                         && ctrlSrc.contains("DispatchQueue.main.asyncAfter(deadline: .now() + Self.windowShrinkDelay, execute: work)"), true,

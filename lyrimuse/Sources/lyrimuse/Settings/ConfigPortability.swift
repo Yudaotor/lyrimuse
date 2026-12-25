@@ -125,6 +125,8 @@ enum ConfigPortability {
         "np:automationLastStatus",
         // 音浪「跟随音乐跳动」:开着就要这台机器给过「仅系统录音」授权,带去新机器会在第一次播放时突然弹框。
         "np:notchEqualizerFollowsAudio",
+        // 「文字稿跟随声音」:同上一条,另要这台机器装过识别用的语言包。
+        "np:podcastTranscriptFollowsAudio",
         // 「完全磁盘访问」「辅助功能」在这台机器上授权成功过没有(PermissionGrantMemory),同上一条。
         "np:fullDiskAccessEverGranted",
         "np:accessibilityEverGranted",

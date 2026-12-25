@@ -34,6 +34,7 @@ Queste funzioni restano disattivate dopo l’installazione. Attivale prima nelle
 | [Blocca testi scelti a mano](#feature-lock-hand-picked) | Impostazioni › Testo › Fonte › Blocca testi scelti a mano |
 | [Traduci se manca](#feature-machine-translation) | Impostazioni › Testo › Lingua › Traduci se manca |
 | [Dividi le righe lunghe, unisci quelle brevi](#feature-split-join-lines) | Impostazioni › Testo › Timing e a capo › Dividi righe lunghe |
+| [Trascrizioni che seguono l’audio quando un episodio di Spotify contiene annunci](#feature-transcript-follows-audio) | Impostazioni › Testo › Timing e a capo › Segui l’audio |
 | [Testo nel notch](#feature-notch-lyrics) | Impostazioni › Visualizzazione testo › Notch › Testo nel notch |
 | [Testo nella barra dei menu](#feature-menu-bar-lyrics) | Impostazioni › Visualizzazione testo › Barra dei menu › Testo nella barra dei menu |
 | [Testo sulla Touch Bar](#feature-touch-bar-lyrics) | Impostazioni › Visualizzazione testo › Touch Bar › Testo Touch Bar |
@@ -288,6 +289,15 @@ Anticipa o ritarda tutti i testi, anche solo per un player. I singoli brani hann
 - Impostazioni: Scorciatoie da tastiera › Anticipa testo
 - Impostazioni: Scorciatoie da tastiera › Ritarda testo
 - Impostazioni: Scorciatoie da tastiera › Azzera offset testo
+
+<a id="feature-transcript-follows-audio"></a>
+
+### Trascrizioni che seguono l’audio quando un episodio di Spotify contiene annunci
+
+Spotify inserisce annunci in alcuni episodi dei podcast e la trascrizione va fuori tempo. Con l’opzione attiva, Lyrimuse ascolta qualche secondo dell’audio del player, riconosce il parlato su questo Mac e trova il punto corrispondente nella trascrizione; durante gli annunci la nasconde. Né l’audio né il testo riconosciuto vengono salvati o caricati. Richiede macOS 26 o versioni successive e per alcune lingue serve prima un download di sistema.
+
+- Disattivata di default
+- Impostazioni: Testo › Timing e a capo › Segui l’audio
 
 <a id="section-display"></a>
 
@@ -1055,7 +1065,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 405 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 406 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1084,6 +1094,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 405 in tutto. 
 - **Dividi righe lunghe**: Le righe troppo lunghe vengono divise e mostrate in più parti
 - **Unisci righe brevi**: Le righe brevi vicine vengono unite se stanno su una riga
 - **Offset del timing**: Valori positivi anticipano il testo, valori negativi lo ritardano
+- **Segui l’audio**: Quando un episodio di Spotify contiene annunci inseriti, ascolta l’audio per sincronizzare la trascrizione
 
 ### Testo › Libreria testi
 

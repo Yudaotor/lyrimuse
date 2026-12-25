@@ -196,7 +196,7 @@ func runSettingsSearchTests() {
         // 「封面」同「背景」:迷你「顶部信息」里有一行真的叫这个名字、已登记在目录里,
         // 所以完整尺寸那张同名卡头顺带被目录覆盖,不能再留在白名单里(两者必须不相交)。
         "顶部信息", "布局", "景深",                               // 歌词显示 › 歌词窗口 的卡头
-        "断句",                                                   // 歌词 › 时间与断句 的卡头
+        "断句", "播客文字稿", "未读到声音，请在系统设置中允许 Lyrimuse 录制系统音频",                                          // 歌词 › 时间与断句 的卡头
         "繁简",                                                   // 歌词 › 语言 的卡头(「读音」卡头跟悬浮歌词「内容」里那一行同名,已登记)
         "批量匹配", "存储",                                 // 歌词 › 歌词库 的卡头
         "选定之后", "高级",                                 // 歌词 › 来源 的卡头(歌词 › 语言 的「译文」卡头跟悬浮歌词「内容」里那一行同名,已登记)
@@ -223,7 +223,7 @@ func runSettingsSearchTests() {
         "UI/OverlayStyleSettingsRows.swift", "UI/OverlayBehaviorSettingsRows.swift", "UI/AutoHideSettingsRows.swift",
         "UI/OverlayAllSettingsDrawer.swift", "UI/TouchBarSettingsRows.swift",
         "Settings/LanguagePackRow.swift", "Settings/PlayerLinkageRow.swift", "Settings/LyricsLibraryStats.swift",
-        "Settings/SoftwareUpdatePage.swift",
+        "Settings/SoftwareUpdatePage.swift", "Settings/TranscriptFollowCard.swift",
     ]
     let titlePattern = #/title:\s*L10n\.t\("((?:[^"\\]|\\.)*)"\)/#
     var scannedTitles: [String: [String]] = [:]   // 标题 → 出现的文件
@@ -544,6 +544,11 @@ func runSettingsSearchTests() {
                         && sourceHas(source("Settings/SettingsSearch.swift"), "let showsFollowsAudio = RealAudioMeter.isSupported")
                         && SettingsSearchCatalog.entries.contains { $0.titleKey == SettingsSearchCatalog.notchFollowsAudioTitleKey }, true,
                     "搜索(契约): macOS 14.2 以下没有「跟随音乐跳动」按钮,这一条不进搜索结果(05 章决策 152)")
+        expectEqual(sourceHas(sourceBody("func search(_ query: String) -> [SettingsSearchHit] {", in: source("Settings/SettingsSearch.swift")),
+                              "&& (showsTranscriptFollow || $0.entry.titleKey != SettingsSearchCatalog.transcriptFollowTitleKey)")
+                        && sourceHas(source("SettingsView.swift"), "if PodcastTranscriptAligner.isSupported")
+                        && SettingsSearchCatalog.entries.contains { $0.titleKey == SettingsSearchCatalog.transcriptFollowTitleKey }, true,
+                    "搜索(契约): 系统没有本机识别时没有「跟随声音」这张卡,也不进搜索结果")
         let searchSrc = source("Settings/SettingsSearch.swift")
         expectEqual([sourceHas(searchSrc, "case \"notch.showLyrics\": return s.notchLyricsLocation != .hidden"),
                      sourceHas(searchSrc, "case \"notch.lyricLineShown\": return s.notchLyricsLocation == .lyricRow || s.notchLyricsLocation == .topRow"),

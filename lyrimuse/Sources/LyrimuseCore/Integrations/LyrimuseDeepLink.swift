@@ -622,6 +622,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 隐身开的验证窗口当作屏幕锁上 / 解锁了(`debug/screen-lock?state=locked|unlocked`),用户看得见的窗口和歌词那一拍不受影响。
         /// 不锁用户的屏幕就能验「锁屏时停表、解锁后接着走」。
         case screenLock(locked: Bool)
+        /// 「文字稿跟随声音」开 / 关(`debug/transcript-follow?on=1|0`),`download=1` 等于按那一行的「下载」。状态看 `debug/state` 的 `transcriptAlign`。
+        case transcriptFollow(on: Bool?, download: Bool)
         /// 整个 App 当作屏幕看不见(`debug/screen-hidden?state=hidden&seconds=60`,秒数 1~600、不带是 60,到点自己交还;`state=auto`
         /// 当场交还):常驻轮询停表 / 放慢、动画停、触控栏不登记。歌词那一拍、锁屏上的灵动岛、播放轮询照真实状态走。nil = 交还。
         case screenHidden(seconds: Int?)
@@ -2287,6 +2289,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "unlocked": self = .debug(.screenLock(locked: false))
             default: return nil
             }
+        case ("debug", "/transcript-follow"):
+            let on = value("on").flatMap(Self.parseBool), download = value("download").flatMap(Self.parseBool) ?? false
+            guard on != nil || download else { return nil }
+            self = .debug(.transcriptFollow(on: on, download: download))
         case ("debug", "/screen-hidden"):
             switch value("state")?.lowercased() {
             case "hidden":
@@ -3657,6 +3663,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .screenLock(locked):
                 components.path = "/screen-lock"
                 components.queryItems = [URLQueryItem(name: "state", value: locked ? "locked" : "unlocked")]
+            case let .transcriptFollow(on, download):
+                components.path = "/transcript-follow"
+                components.queryItems = (on.map { [URLQueryItem(name: "on", value: $0 ? "1" : "0")] } ?? [])
+                    + (download ? [URLQueryItem(name: "download", value: "1")] : [])
             case let .screenHidden(seconds):
                 components.path = "/screen-hidden"
                 components.queryItems = [URLQueryItem(name: "state", value: seconds == nil ? "auto" : "hidden")]

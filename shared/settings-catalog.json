@@ -170,6 +170,15 @@
       "dest" : "tab:lyrics",
       "path" : [
         "歌词",
+        "时间与断句"
+      ],
+      "subtitle" : "Spotify 单集插入广告时，听声音校准文字稿",
+      "title" : "跟随声音"
+    },
+    {
+      "dest" : "tab:lyrics",
+      "path" : [
+        "歌词",
         "歌词库"
       ],
       "title" : "歌词库"

@@ -778,23 +778,31 @@ public enum MediaControlClient {
         return shownSpotifyEpisode(episode, session)
     }
 
-    /// 单集的快照换成单集的写法,顺带问引擎要文字稿;时间轴对不上(中间插了广告)的不要,已经显示着的撤下来。
+    /// 单集的快照换成单集的写法,顺带问引擎要文字稿。时间轴对不上(中间插了广告)的不照原样显示:开着「跟随声音」就登记给
+    /// `TranscriptAlignment`、由听声音的那一头决定显示什么,没开就撤下来。在放而时长还没稳下来时先只取稿,不动屏上的。
     private static func shownSpotifyEpisode(_ episode: SpotifyEpisodes.Episode, _ snapshot: MediaControlSnapshot) -> MediaControlSnapshot {
         var transcript: ApplePodcastTranscripts.Transcript?
+        var target: TranscriptAlignment.Target?
+        let settling = snapshot.playing == true && !episode.sessionSettled()
         if episode.timelineMatchesTranscript, !episode.id.isEmpty {
-            transcript = ApplePodcastTranscripts.transcript(episodeID: episode.id, title: episode.title, artist: episode.show,
-                                                            playing: snapshot.playing == true)
+            transcript = settling ? ApplePodcastTranscripts.prepare(episodeID: episode.id, playing: true)
+                : ApplePodcastTranscripts.transcript(episodeID: episode.id, title: episode.title, artist: episode.show,
+                                                     playing: snapshot.playing == true)
+        } else if TranscriptAlignment.isEnabled, !episode.id.isEmpty, let inserted = episode.insertedSecs {
+            transcript = ApplePodcastTranscripts.prepare(episodeID: episode.id, playing: snapshot.playing == true)
+            target = .init(episodeID: episode.id, title: episode.title, show: episode.show, inserted: inserted, transcript: transcript)
         } else {
             ApplePodcastTranscripts.withdraw(title: episode.title, artist: episode.show)
         }
-        // 网页版的文字稿、单集原来的长度都在页面里:还缺的话边放边去读。时长已知、对不上的(插了广告)不读。
-        if episode.webBundleID != nil, transcript == nil, snapshot.playing == true,
-           episode.timelineMatchesTranscript || episode.originalDuration == nil {
+        TranscriptAlignment.note(target, bundleID: episode.bundleID)
+        // 网页版的文字稿、单集原来的长度都在页面里:还缺的话边放边去读。时长已知、对不上的(插了广告)只在要跟随声音时读。
+        if transcript == nil, snapshot.playing == true, episode.wantsWebTranscript(aligning: target != nil) {
             SpotifyWebEpisodeProbe.shared.pullTranscript(for: episode)
         } else if episode.webBundleID != nil {
             SpotifyWebTranscriptLoader.shared.stop()
         }
-        let transcriptState = !episode.timelineMatchesTranscript ? "timeline off" : transcript == nil ? "none" : "synced"
+        let transcriptState = target != nil ? "by ear" : !episode.timelineMatchesTranscript ? "timeline off"
+            : transcript == nil ? "none" : settling ? "settling" : "synced"
         neteasePodcastLogLock.lock()
         let log = spotifyEpisodeLogged[episode.bundleID] != episode.id + transcriptState
         if log { spotifyEpisodeLogged[episode.bundleID] = episode.id + transcriptState }

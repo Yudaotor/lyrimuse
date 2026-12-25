@@ -1240,6 +1240,9 @@ func runDeepLinkTests() {
                     [.debug(.screenLock(locked: true)), .debug(.screenLock(locked: false))], "debug: 验证窗口当作锁屏 / 解锁")
         expectEqual([link("lyrimuse://debug/screen-lock?state=auto"), link("lyrimuse://debug/screen-lock")], [nil, nil],
                     "debug: 锁屏模拟认不出的、没带都不认")
+        expectEqual(["on=1", "on=0", "download=1", "", "on=x"].map { link("lyrimuse://debug/transcript-follow?" + $0) },
+                    [.debug(.transcriptFollow(on: true, download: false)), .debug(.transcriptFollow(on: false, download: false)),
+                     .debug(.transcriptFollow(on: nil, download: true)), nil, nil], "debug: 文字稿跟随声音")
         expectEqual([link("lyrimuse://debug/screen-hidden?state=hidden&seconds=20"), link("lyrimuse://debug/screen-hidden?state=Hidden"),
                      link("lyrimuse://debug/screen-hidden?state=auto")],
                     [.debug(.screenHidden(seconds: 20)), .debug(.screenHidden(seconds: 60)), .debug(.screenHidden(seconds: nil))],
@@ -2557,6 +2560,7 @@ func runDeepLinkTests() {
             .debug(.seasonalFestival(override: .festival(.valentine))), .debug(.seasonalFestival(override: .festival(.halloween))),
             .debug(.seasonalFestival(override: .festival(.aprilFools))),
             .debug(.screenLock(locked: true)), .debug(.screenLock(locked: false)),
+            .debug(.transcriptFollow(on: true, download: false)), .debug(.transcriptFollow(on: nil, download: true)),
             .debug(.screenHidden(seconds: 60)), .debug(.screenHidden(seconds: 1)), .debug(.screenHidden(seconds: nil)),
             .debug(.notchLockScreen(state: .locked, session: .locked)), .debug(.notchLockScreen(state: nil, session: .unlocked)),
             .debug(.notchLockScreen(state: .system, session: .system)), .debug(.notchLockScreen(state: .unlocked, session: nil)),

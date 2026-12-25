@@ -1053,6 +1053,10 @@ enum DebugDeepLinks {
         case let .screenLock(locked):
             WindowSurfaceState.setDebugScreenLocked(locked)
             logger.notice("debug screen-lock locked=\(locked, privacy: .public)")
+        case let .transcriptFollow(on, download):
+            if let on { AppSettings.shared.podcastTranscriptFollowsAudio = on }
+            if download { PodcastTranscriptAligner.shared.downloadPack() }
+            logger.notice("debug transcript-follow on=\(String(describing: on), privacy: .public) download=\(download, privacy: .public)")
         case let .screenHidden(seconds):
             ScreenVisibility.shared.setDebugHidden(seconds: seconds)
             logger.notice("debug screen-hidden seconds=\(seconds ?? 0, privacy: .public)")
@@ -1546,6 +1550,7 @@ enum DebugDeepLinks {
                             "custom": AppSettings.shared.customNotchPresets.map { ["id": $0.id, "name": $0.name] },
                             "restorable": UnsavedNotchPresetSnapshot.restorable(AppSettings.shared) != nil] as [String: Any],
             "realAudio": RealAudioMeter.shared.debugState,
+            "transcriptAlign": PodcastTranscriptAligner.shared.debugState,
             // 辅助功能权限放行到哪一步、盯着的 App 里放行了哪些;`simulated` 是 `debug/accessibility-access` 注入的。
             "accessibility": ["scope": AccessibilityPermission.shared.snapshot.scope.rawValue,
                               "allowed": AccessibilityPermission.shared.snapshot.allowed.sorted(),

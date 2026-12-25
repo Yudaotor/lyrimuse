@@ -34,6 +34,7 @@ Các tính năng này tắt sau khi cài. Hãy bật chúng trong cài đặt tr
 | [Khóa lời đã chọn thủ công](#feature-lock-hand-picked) | Cài đặt › Lời bài hát › Nguồn › Khóa lời đã chọn thủ công |
 | [Tự dịch khi không có bản dịch](#feature-machine-translation) | Cài đặt › Lời bài hát › Ngôn ngữ › Tự dịch khi không có bản dịch |
 | [Tách dòng dài, gộp dòng ngắn](#feature-split-join-lines) | Cài đặt › Lời bài hát › Thời gian & ngắt câu › Tách dòng dài |
+| [Bản chép lại theo âm thanh khi tập Spotify có quảng cáo](#feature-transcript-follows-audio) | Cài đặt › Lời bài hát › Thời gian & ngắt câu › Theo âm thanh |
 | [Lời trên Notch](#feature-notch-lyrics) | Cài đặt › Hiển thị lời › Notch › Lời trên Notch |
 | [Lời trên thanh menu](#feature-menu-bar-lyrics) | Cài đặt › Hiển thị lời › Thanh menu › Lời trên thanh menu |
 | [Lời trên Touch Bar](#feature-touch-bar-lyrics) | Cài đặt › Hiển thị lời › Touch Bar › Lời trên Touch Bar |
@@ -288,6 +289,15 @@ Lời nổi, Notch, thanh menu và Touch Bar tách các dòng quá dài so với
 - Cài đặt: Phím tắt › Hiện lời sớm hơn
 - Cài đặt: Phím tắt › Hiện lời muộn hơn
 - Cài đặt: Phím tắt › Đặt lại độ lệch lời
+
+<a id="feature-transcript-follows-audio"></a>
+
+### Bản chép lại theo âm thanh khi tập Spotify có quảng cáo
+
+Spotify chèn quảng cáo vào một số tập podcast khiến bản chép lại bị lệch thời gian. Khi bật, Lyrimuse nghe vài giây âm thanh của trình phát, nhận dạng lời nói ngay trên máy Mac này và tìm đúng chỗ trong bản chép lại; khi phát quảng cáo thì ẩn bản chép lại. Âm thanh và kết quả nhận dạng không được lưu hay tải lên. Cần macOS 26 trở lên; một số ngôn ngữ cần tải gói ngôn ngữ của hệ thống trước.
+
+- Tắt theo mặc định
+- Cài đặt: Lời bài hát › Thời gian & ngắt câu › Theo âm thanh
 
 <a id="section-display"></a>
 
@@ -1055,7 +1065,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 405 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 406 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1084,6 +1094,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 405
 - **Tách dòng dài**: Khi một dòng không hiển thị hết, tách thành nhiều đoạn và hiện lần lượt
 - **Gộp dòng ngắn**: Gộp các dòng ngắn liền kề khi vừa một dòng
 - **Độ lệch thời gian**: Giá trị dương làm lời hiện sớm hơn, giá trị âm làm lời hiện muộn hơn
+- **Theo âm thanh**: Khi tập Spotify có chèn quảng cáo, nghe âm thanh để căn thời gian bản chép lại
 
 ### Lời bài hát › Thư viện lời
 

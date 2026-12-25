@@ -558,7 +558,7 @@ extension NotchLyricsView {
             } else if playback.currentTrackHasNoLyrics {
                 // 搜完了、确实一句都没有,同 LyricsOverlayView.mainLine 的同名分支——
                 // 必须排在下面那个"搜索歌词中…"前面。
-                Text(NoLyricsStatusText.text(hasPlainLyrics: playback.hasPlainLyrics, usesTranscript: playback.currentTrackUsesTranscript))
+                Text(NoLyricsStatusText.text(hasPlainLyrics: playback.hasPlainLyrics, usesTranscript: playback.currentTrackUsesTranscript, aligning: playback.isAligningTranscript))
                     .foregroundStyle(accentOrWhite.opacity(0.7))
                     .notchTextShadow()
             } else if playback.engineNotRunning && playback.isPlayingNow && !playback.hasLyricsContent {
@@ -631,7 +631,7 @@ extension NotchLyricsView {
         if playback.isRadioTalkBreak { return L10n.t("口白") }
         if playback.isCurrentTrackInstrumental { return L10n.t("纯音乐") }
         if playback.currentTrackHasNoLyrics {
-            return NoLyricsStatusText.text(hasPlainLyrics: playback.hasPlainLyrics, usesTranscript: playback.currentTrackUsesTranscript)
+            return NoLyricsStatusText.text(hasPlainLyrics: playback.hasPlainLyrics, usesTranscript: playback.currentTrackUsesTranscript, aligning: playback.isAligningTranscript)
         }
         if playback.engineNotRunning && playback.isPlayingNow && !playback.hasLyricsContent { return L10n.t("歌词引擎未运行") }
         if playback.engineNetworkDown && !playback.hasLyricsContent { return L10n.t("网络连接失败") }

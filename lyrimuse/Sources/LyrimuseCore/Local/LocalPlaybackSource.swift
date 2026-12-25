@@ -135,6 +135,9 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 这一条的词只来自播放器推来的字幕或单集自带的文字稿(微信读书、「播客」、Spotify 播客单集),不查歌词缓存:没有就是没有文字稿,
     /// 搜到的歌词也显示不出来,各处不给「搜索歌词…」、「暂无歌词」换成「暂无文字稿」。QQ 音乐、酷狗、酷我的有声节目字幕来自歌词缓存,不算。
     @Published public private(set) var currentTrackUsesTranscript: Bool = false
+    /// 正在听声音给文字稿对时(`PodcastTranscriptAligner`):这时没有词不说「暂无文字稿」。
+    @Published public private(set) var isAligningTranscript = false
+    public func setTranscriptAligning(_ on: Bool) { if on != isAligningTranscript { isAligningTranscript = on } }
 
     /// 没有时间戳的纯文本歌词兜底——加,只在"这首歌真的没有能同步显示的版本,
     /// 但用户在「搜索候选歌词」弹窗里采纳过一条明确标了 PlainTextOnly 的候选"时非空(见
@@ -5009,6 +5012,8 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 听书播放器又来了一句字幕(`PlayerSubtitles.revision` 变了)、「播客」放行的单集、Spotify 的播客单集换了文字稿(`ApplePodcastTranscripts.revision`):
     /// 按新的重载这一集的歌词。
     private var playerSubtitlesRevision = -1
+    /// 文字稿的时间挪过了、或者收起了:当场重载,不等下一拍轮询。
+    public func transcriptTimingChanged() { refreshPlayerSubtitles() }
     private func refreshPlayerSubtitles() {
         let bundleID = lastSnapshot?.bundleIdentifier
         let revision: Int

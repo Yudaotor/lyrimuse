@@ -34,6 +34,7 @@ Estes recursos vêm desativados depois da instalação. Ative-os antes nos ajust
 | [Bloquear letra escolhida à mão](#feature-lock-hand-picked) | Ajustes › Letra › Origem › Bloquear letra escolhida à mão |
 | [Traduzir quando não houver tradução](#feature-machine-translation) | Ajustes › Letra › Idioma › Traduzir quando não houver tradução |
 | [Dividir linhas longas, juntar as curtas](#feature-split-join-lines) | Ajustes › Letra › Tempo e divisão › Dividir linhas longas |
+| [Transcrições que acompanham o áudio quando um episódio do Spotify tem anúncios](#feature-transcript-follows-audio) | Ajustes › Letra › Tempo e divisão › Acompanhar o áudio |
 | [Letra no notch](#feature-notch-lyrics) | Ajustes › Exibição da letra › Notch › Letra no notch |
 | [Letra na barra de menus](#feature-menu-bar-lyrics) | Ajustes › Exibição da letra › Barra de menus › Letra na barra de menus |
 | [Letra na Touch Bar](#feature-touch-bar-lyrics) | Ajustes › Exibição da letra › Touch Bar › Letra na Touch Bar |
@@ -288,6 +289,15 @@ Adiante ou atrase toda a letra, se quiser só para um player. Cada música pode 
 - Ajustes: Atalhos de teclado › Adiantar letra
 - Ajustes: Atalhos de teclado › Atrasar letra
 - Ajustes: Atalhos de teclado › Zerar deslocamento
+
+<a id="feature-transcript-follows-audio"></a>
+
+### Transcrições que acompanham o áudio quando um episódio do Spotify tem anúncios
+
+O Spotify insere anúncios em alguns episódios de podcast, e a transcrição sai do tempo. Com a opção ativada, o Lyrimuse ouve alguns segundos do áudio do player, reconhece a fala neste Mac e encontra o ponto correspondente na transcrição; durante os anúncios, ela fica oculta. Nem o áudio nem o texto reconhecido são salvos ou enviados. Requer o macOS 26 ou posterior, e alguns idiomas precisam antes de um download do sistema.
+
+- Desativado por padrão
+- Ajustes: Letra › Tempo e divisão › Acompanhar o áudio
 
 <a id="section-display"></a>
 
@@ -1055,7 +1065,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 405 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 406 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1084,6 +1094,7 @@ Todos os ajustes da janela Ajustes, por local: 405 no total. Digite um nome no c
 - **Dividir linhas longas**: Linhas longas demais são divididas e mostradas em partes
 - **Juntar linhas curtas**: Linhas curtas vizinhas são unidas quando cabem em uma linha
 - **Deslocamento do tempo**: Valores positivos adiantam a letra e negativos a atrasam
+- **Acompanhar o áudio**: Quando um episódio do Spotify tem anúncios inseridos, ouve o áudio para ajustar a transcrição
 
 ### Letra › Biblioteca de letras
 

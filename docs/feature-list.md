@@ -34,6 +34,7 @@ These features stay off after you install. Turn them on in Settings first (some 
 | [Lock hand-picked lyrics](#feature-lock-hand-picked) | Settings › Lyrics › Source › Lock Hand-Picked Lyrics |
 | [Translate when none is provided](#feature-machine-translation) | Settings › Lyrics › Language › Translate When None Is Provided |
 | [Split long lines, join short ones](#feature-split-join-lines) | Settings › Lyrics › Timing & Breaks › Split Long Lines |
+| [Transcripts that follow the audio when a Spotify episode has ads](#feature-transcript-follows-audio) | Settings › Lyrics › Timing & Breaks › Follow the Audio |
 | [Notch lyrics](#feature-notch-lyrics) | Settings › Lyrics Display › Notch › Notch Lyrics |
 | [Menu bar lyrics](#feature-menu-bar-lyrics) | Settings › Lyrics Display › Menu Bar › Menu Bar Lyrics |
 | [Touch Bar lyrics](#feature-touch-bar-lyrics) | Settings › Lyrics Display › Touch Bar › Touch Bar Lyrics |
@@ -288,6 +289,15 @@ Move all lyrics earlier or later, optionally for one player only. Single songs g
 - Settings: Keyboard Shortcuts › Advance Lyrics
 - Settings: Keyboard Shortcuts › Delay Lyrics
 - Settings: Keyboard Shortcuts › Reset Lyrics Offset
+
+<a id="feature-transcript-follows-audio"></a>
+
+### Transcripts that follow the audio when a Spotify episode has ads
+
+Spotify inserts ads into some podcast episodes, which throws the transcript’s timing off. When this is on, Lyrimuse listens to a few seconds of the player’s audio, recognizes the speech on this Mac and finds the matching place in the transcript; during ads the transcript is hidden. Neither the audio nor the recognized text is saved or uploaded. Requires macOS 26 or later, and some languages need a system language download first.
+
+- Off by default
+- Settings: Lyrics › Timing & Breaks › Follow the Audio
 
 <a id="section-display"></a>
 
@@ -1055,7 +1065,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 405 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 406 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1084,6 +1094,7 @@ Every setting in the Settings window, by where it lives: 405 in all. Type a name
 - **Split Long Lines**: Lines too long to fit are split and shown in parts
 - **Join Short Lines**: Adjacent short lines are merged when they fit on one line
 - **Timing Offset**: Positive values show lyrics earlier, negative values later
+- **Follow the Audio**: When a Spotify episode has ads inserted, listen to the audio to time the transcript
 
 ### Lyrics › Lyrics Library
 

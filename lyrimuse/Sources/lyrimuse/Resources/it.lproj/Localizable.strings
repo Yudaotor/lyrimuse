@@ -134,6 +134,7 @@
 "%@内容" = "Contenuto: %@";
 "%@更新" = "Aggiornato %@";
 "%@解析时无任何歌词源应答，可能是当时网络不可用，并不代表这首歌曲无歌词。重新自动匹配通常可找到歌词" = "Nessuna fonte dei testi ha risposto quando questo brano è stato cercato il %@, forse perché la rete non era disponibile; non significa che il brano non abbia un testo. Una riassociazione automatica di solito lo trova";
+"%@语言包下载失败" = "Download della lingua non riuscito: %@";
 "%@（中国大陆）" = "%@ (Cina continentale)";
 "%@（其他用户也可修改，系统拒绝加载）" = "%@ (altri utenti possono modificarlo, quindi macOS non lo carica)";
 "%@（国际）" = "%@ (internazionale)";
@@ -277,7 +278,6 @@
 "Lyrimuse" = "Lyrimuse";
 "Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢" = "Lyrimuse è gratuito e open source, senza entrate per pagare l’abbonamento. Se vuoi sostenerlo, le funzioni di Last.fm torneranno a funzionare normalmente. Grazie";
 "Lyrimuse 反馈" = "Feedback su Lyrimuse";
-"Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse legge solo il volume del player perché l’onda audio del notch segua la musica. Nessun audio viene salvato";
 "Lyrimuse 启动时同时打开勾选的播放器，已在运行的播放器不受影响，也不会抢占焦点" = "All’avvio, Lyrimuse apre anche i player selezionati. Quelli già aperti restano come sono e nessuno passa in primo piano";
 "Lyrimuse 将向此地址 POST 一段 JSON，包含 app、event（如 weekly_digest）、title、body、sent_at，适用于对接 Home Assistant、n8n 或自建服务" = "Lyrimuse invia via POST a questo URL un JSON con app, event (ad esempio weekly_digest), title, body e sent_at. Adatto a Home Assistant, n8n o a un tuo servizio";
 "Lyrimuse 将显示正在播放的 App 的歌词，之后可随时在设置中更改" = "Lyrimuse mostra il testo dell’app in riproduzione. Puoi cambiarlo quando vuoi in Impostazioni";
@@ -286,6 +286,7 @@
 "Lyrimuse 正在从临时位置运行" = "Lyrimuse è in esecuzione da una posizione temporanea";
 "Lyrimuse 正在从磁盘映像运行" = "Lyrimuse è in esecuzione da un’immagine disco";
 "Lyrimuse 现已支持简体中文" = "Lyrimuse ora è disponibile in italiano";
+"Lyrimuse 读取播放器的声音，用于灵动岛音浪和播客文字稿对时，不保存声音" = "Lyrimuse legge l’audio del player per l’onda audio del notch e per sincronizzare le trascrizioni dei podcast. Nessun audio viene salvato";
 "Lyrimuse 通过此接口读取 %@ 的播放状态，并控制随机、循环、喜欢和音量" = "Lyrimuse legge lo stato di riproduzione di %@ e controlla Casuale, Ripeti, Preferito e volume tramite questa API";
 "Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列" = "Lyrimuse legge da Pear Desktop l’ID e il tipo del brano in riproduzione e la coda tramite questa API";
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse legge la posizione di riproduzione di LX Music e ne regola il volume tramite questa API";
@@ -333,6 +334,7 @@
 "Spotify 上播放的歌曲未记录到 Last.fm" = "I brani riprodotti su Spotify non vengono scrobblati";
 "Spotify 上播放的歌曲未记录到 ListenBrainz" = "I brani riprodotti su Spotify non vengono registrati su ListenBrainz";
 "Spotify 专辑页" = "Pagina album su Spotify";
+"Spotify 单集插入广告时，听声音校准文字稿" = "Quando un episodio di Spotify contiene annunci inseriti, ascolta l’audio per sincronizzare la trascrizione";
 "Spotify 收听未记录" = "Ascolti di Spotify non registrati";
 "Spotify 收听记录两次" = "Ascolti di Spotify registrati due volte";
 "Spotify 曲目 ID 一致" = "Stesso ID traccia Spotify";
@@ -462,6 +464,7 @@
 "下列播放器均会自动识别。若要仅识别部分播放器，请先勾选它们，再关闭右上角开关" = "Tutti i player qui sotto vengono rilevati automaticamente. Per rilevarne solo alcuni, selezionali prima e poi disattiva l’interruttore in alto a destra";
 "下方" = "Sotto";
 "下移" = "Sposta in basso";
+"下载" = "Scarica";
 "下载 Discord…" = "Scarica Discord…";
 "下载中…" = "Scarico…";
 "下载失败" = "Download non riuscito";
@@ -587,6 +590,7 @@
 "仅在 ListenBrainz 上的收听" = "Ascolti solo su ListenBrainz";
 "仅在 ListenBrainz 上的收听会每小时自动添加到 Last.fm，添加后无法删除" = "Gli ascolti presenti solo su ListenBrainz verranno aggiunti a Last.fm ogni ora. Una volta aggiunti non si possono eliminare";
 "仅在播放和搜索歌词时使用" = "Solo durante la riproduzione e la ricerca dei testi";
+"仅在本机识别，不保存声音" = "Riconoscimento solo su questo Mac. Nessun audio viene salvato";
 "仅在机器人安全设置开启「签名校验」时需要填写，未开启时也能正常接收消息" = "Richiesto solo se nelle impostazioni di sicurezza del bot è attiva “Verifica della firma”: i messaggi arrivano anche senza";
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Richiesto solo se nelle impostazioni di sicurezza del bot è attiva “Firma”; lascia vuoto per trattarlo come non firmato";
 "仅当前条目" = "Solo voce attuale";
@@ -1244,6 +1248,7 @@
 "大小写/空格" = "Maiuscole/spazi";
 "大模型" = "Modello IA";
 "好" = "OK";
+"如果单集页有「转录」，点一下即可显示" = "Se la pagina dell’episodio ha “Trascrizione”, fai clic per mostrarla qui";
 "如需使用新版本，请删除此来源后重新添加" = "Per usare la nuova versione, elimina questa fonte e aggiungila di nuovo";
 "始终停留在所放置的屏幕" = "Resta sullo schermo in cui l’hai posizionato";
 "始终直连" = "Connessione sempre diretta";
@@ -1948,6 +1953,7 @@
 "搜索结果仅有当前使用的歌词" = "La ricerca ha trovato solo il testo già in uso";
 "搜这首" = "Cerca questo brano";
 "撤销" = "Annulla";
+"播客文字稿" = "Trascrizioni dei podcast";
 "播放/暂停" = "Riproduci/Pausa";
 "播放到何处时提交一次收听\n50%：播放一半或 4 分钟，以先到者为准（ListenBrainz 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才提交，中途切歌不提交" = "Quanto di un brano deve essere riprodotto prima di inviare l’ascolto\n50%: metà brano o 4 minuti, quello che arriva prima (regola di ListenBrainz)\n75% / 90%: quella parte del brano\nFine brano: solo se riprodotto fino alla fine; i brani saltati non vengono inviati";
 "播放到何处时记录一次 Scrobble\n50%：播放一半或 4 分钟，以先到者为准（Last.fm 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才记录，中途切歌不记录" = "Quanto di un brano deve essere riprodotto prima dello scrobble\n50%: metà brano o 4 minuti, quello che arriva prima (regola di Last.fm)\n75% / 90%: quella parte del brano\nFine brano: solo se riprodotto fino alla fine; i brani saltati non vengono scrobblati";
@@ -2044,6 +2050,7 @@
 "文字一致 · 繁简写法不同" = "Stesse parole · altra grafia cinese";
 "文字不透明度" = "Opacità testo";
 "文字描边" = "Contorno testo";
+"文字稿对时中…" = "Sincronizzo la trascrizione…";
 "文字颜色" = "Colore testo";
 "文本与行时间一致，仅逐字时间轴不同" = "Testo e tempi delle righe coincidono; cambia solo il timing parola per parola";
 "断句" = "Suddivisione righe";
@@ -2658,6 +2665,7 @@
 "正值使歌词提前，负值使歌词延后" = "Valori positivi anticipano il testo, valori negativi lo ritardano";
 "正值提前显示，负值延后显示" = "Positivo = mostra prima, negativo = mostra dopo";
 "正值歌词提前，负值延后" = "Positivo anticipa il testo, negativo lo ritarda";
+"正在下载%@语言包 %@" = "Scarico la lingua: %@ %@";
 "正在下载…" = "Scarico…";
 "正在从 iCloud 下载此备份，完成后请再次点按「恢复此备份」" = "Scarico il backup da iCloud. Al termine fai di nuovo clic su “Ripristina questo backup”";
 "正在准备安装…" = "Preparo l’installazione…";
@@ -2891,7 +2899,6 @@
 "点按下载" = "Fai clic per scaricare";
 "点按以跳过" = "Fai clic per saltare";
 "点按删除" = "Fai clic per eliminare";
-"点按单集页的「转录」即可显示" = "Fai clic su “Trascrizione” nella pagina dell’episodio per mostrarla qui";
 "点按即可下载，点按已下载的语言可删除" = "Fai clic su una lingua per scaricarla, o su una già scaricata per eliminarla";
 "点按取消下载" = "Fai clic per annullare il download";
 "点按后切换到播放进度、歌词校准、喜欢、随机/循环和音量；当前播放器不支持的项不显示" = "Toccalo per passare a posizione di riproduzione, calibrazione del testo, Preferito, Casuale/Ripeti e volume. Le voci non supportate dal player attuale sono nascoste";
@@ -3033,6 +3040,7 @@
 "粤拼（Jyutping），如 你好 → nei5 hou2" = "Jyutping, es. 你好 → nei5 hou2";
 "粤语" = "Cantonese";
 "精简" = "Breve";
+"系统不支持识别%@" = "macOS non riconosce questa lingua: %@";
 "系统兜底翻译" = "Traduzione di riserva del sistema";
 "系统功能栏" = "Control Strip";
 "系统媒体信息通道不可用" = "Canale multimediale di sistema non disponibile";
@@ -3458,6 +3466,7 @@
 "跟随「全部播放器」" = "Segue “Tutti i player”";
 "跟随「全部播放器」：%@" = "Segue “Tutti i player”: %@";
 "跟随刘海" = "Come il notch";
+"跟随声音" = "Segui l’audio";
 "跟随封面" = "Illustrazione";
 "跟随强调色" = "Colore dettagli";
 "跟随当前窗口" = "Finestra attiva";
@@ -3782,6 +3791,7 @@
 "需要 Discord 桌面版" = "Richiede l’app Discord per desktop";
 "需要 Last.fm Pro" = "Last.fm Pro richiesto";
 "需要 Last.fm Pro，Scrobble 已暂停" = "Last.fm Pro richiesto: scrobbling in pausa";
+"需要下载%@语言包" = "Lingua da scaricare: %@";
 "需要先完成配置" = "Configurazione richiesta";
 "需要先配置「%@」（%@）" = "Configura prima “%@” (%@)";
 "需要在系统设置中允许控制 Apple Music" = "Consenti il controllo di Apple Music in Impostazioni di Sistema";

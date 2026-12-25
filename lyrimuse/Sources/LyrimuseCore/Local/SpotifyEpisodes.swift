@@ -28,6 +28,9 @@ public enum SpotifyEpisodes {
         var webOriginalDuration: Double?
         /// 系统会话最近报的时长(秒),连插播广告一起算。
         public internal(set) var sessionDuration: Double?
+        /// 桌面版:这一集从什么时候开始放的、会话报的时长从什么时候起没再变(`sessionSettled`)。
+        var firstSeen: Date?
+        var sessionSince: Date?
         /// 系统会话在放时最近报的倍速。
         public internal(set) var rate: Double?
         /// 网页版:浏览器会话报的 bundle id;桌面版为 nil。
@@ -46,6 +49,20 @@ public enum SpotifyEpisodes {
         /// 在桌面版里打开单集页的地址。网页版的、不知道 id 的没有。
         public var desktopLink: URL? { webBundleID == nil && !id.isEmpty ? URL(string: "spotify:episode:" + id) : nil }
 
+        /// 会话比原长多出多少秒;没插广告、比原长还短、哪边没报时为 nil。
+        public var insertedSecs: Double? {
+            guard let originalDuration, let sessionDuration, sessionDuration - originalDuration > SpotifyEpisodes.insertedAudioSlackSecs else { return nil }
+            return sessionDuration - originalDuration
+        }
+
+        /// 桌面版会话报的时长稳下来没有。刚开播时会话先报单集原来的长度、不到一秒后才改成连广告一起算的,那一下别当成没插广告。
+        /// 一直没报的等 `sessionSilenceSecs`,之后按没有会话处理。
+        public func sessionSettled(now: Date = Date()) -> Bool {
+            if webBundleID != nil { return true }
+            if let sessionSince { return now.timeIntervalSince(sessionSince) >= SpotifyEpisodes.sessionSettleSecs }
+            return firstSeen.map { now.timeIntervalSince($0) >= SpotifyEpisodes.sessionSilenceSecs } ?? true
+        }
+
         /// 换成单集写法之后的曲目身份。
         public var trackKey: String { MediaControlSnapshot.trackKey(artist: show, title: title) }
 
@@ -62,10 +79,17 @@ public enum SpotifyEpisodes {
             guard let originalDuration, let sessionDuration else { return true }
             return sessionDuration - originalDuration <= SpotifyEpisodes.insertedAudioSlackSecs
         }
+
+        /// 网页版还缺文字稿时要不要去页面里拿:对得上、或者还不知道原来多长的要;插了广告的只在要跟随声音(`aligning`)时要。
+        func wantsWebTranscript(aligning: Bool) -> Bool {
+            webBundleID != nil && (timelineMatchesTranscript || originalDuration == nil || (aligning && insertedSecs != nil))
+        }
     }
 
     /// 会话时长比原来长出这么多以内算没有插播广告(同一集两边报的时长本来就差零点几秒)。
     public static let insertedAudioSlackSecs: Double = 1.5
+    static let sessionSettleSecs: Double = 1.5
+    static let sessionSilenceSecs: Double = 5
     /// Spotify 的广告一条最长一分钟上下,长过这么多的不会是广告。
     static let longerThanAnyAdSecs: Double = 120
     static let remembered = 8
@@ -93,14 +117,16 @@ public enum SpotifyEpisodes {
     /// 记下此刻放的这一集。`notice` 是说着这一集的那条通知报的时长,`script` 是脚本这一次报的;没有的一边传 nil。
     /// 认不出 id 的(`noteUnidentified`)共用空 id 这一格:单集名也一样才沿用上次记的节目名、时长和倍速。
     @discardableResult
-    public static func note(id: String, title: String, show: String, notice: Double? = nil, script: Double? = nil) -> Episode {
+    public static func note(id: String, title: String, show: String, notice: Double? = nil, script: Double? = nil, now: Date = Date()) -> Episode {
         func usable(_ duration: Double?) -> Double? { duration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } }
         return state.withLock { s in
             let old = s.recent.first { $0.id == id && $0.webBundleID == nil && (!id.isEmpty || $0.title == title) }
             let episode = Episode(id: id, title: title, show: show.isEmpty ? old?.show ?? "" : show,
                                   noticeDuration: [old?.noticeDuration, usable(notice)].compactMap { $0 }.min(),
                                   scriptDuration: usable(script) ?? old?.scriptDuration,
-                                  sessionDuration: old?.sessionDuration, rate: old?.rate)
+                                  sessionDuration: old?.sessionDuration,
+                                  firstSeen: s.currentID == id ? old?.firstSeen ?? now : now,
+                                  sessionSince: s.currentID == id ? old?.sessionSince : nil, rate: old?.rate)
             store(episode, in: &s)
             s.currentID = id
             return episode
@@ -136,12 +162,15 @@ public enum SpotifyEpisodes {
     /// 从系统会话那份里取这一集的时长和倍速。会话要没有歌手、歌名说的就是这一集才取:刚换到这一集时会话还是上一条的,
     /// 在 Spotify 里翻别的节目页时会话歌名是那一页的标题。倍速只在报着在放、不是 0 时取(开播头一两份报 0)。
     @discardableResult
-    public static func noteSession(_ session: MediaControlSnapshot, forEpisode id: String) -> Episode? {
+    public static func noteSession(_ session: MediaControlSnapshot, forEpisode id: String, now: Date = Date()) -> Episode? {
         state.withLock { s in
             guard var episode = s.recent.first(where: { $0.id == id && $0.webBundleID == nil }) else { return nil }
             guard session.bundleIdentifier == PlaybackPlayer.spotify.bundleIdentifier, (session.artist ?? "").isEmpty,
                   names(session.title, episode: episode.title) else { return episode }
-            if let duration = session.trackDuration { episode.sessionDuration = duration }
+            if let duration = session.trackDuration {
+                if episode.sessionSince == nil || abs(duration - (episode.sessionDuration ?? 0)) > 0.5 { episode.sessionSince = now }
+                episode.sessionDuration = duration
+            }
             if session.playing == true, let rate = session.playbackRate, rate > 0 { episode.rate = rate }
             store(episode, in: &s)
             return episode

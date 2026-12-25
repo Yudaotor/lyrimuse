@@ -34,6 +34,7 @@ Ces fonctionnalités restent désactivées après l’installation. Activez-les 
 | [Verrouiller les paroles choisies](#feature-lock-hand-picked) | Réglages › Paroles › Source › Verrouiller les paroles choisies |
 | [Traduire si aucune traduction](#feature-machine-translation) | Réglages › Paroles › Langue › Traduire si non fournie |
 | [Couper les lignes longues, joindre les courtes](#feature-split-join-lines) | Réglages › Paroles › Minutage et coupures › Couper les lignes longues |
+| [Transcriptions calées sur le son quand un épisode Spotify contient des pubs](#feature-transcript-follows-audio) | Réglages › Paroles › Minutage et coupures › Suivre le son |
 | [Paroles de l’encoche](#feature-notch-lyrics) | Réglages › Affichage des paroles › Encoche › Paroles de l’encoche |
 | [Paroles de la barre des menus](#feature-menu-bar-lyrics) | Réglages › Affichage des paroles › Barre des menus › Paroles de la barre des menus |
 | [Paroles Touch Bar](#feature-touch-bar-lyrics) | Réglages › Affichage des paroles › Touch Bar › Paroles Touch Bar |
@@ -288,6 +289,15 @@ Avancez ou retardez toutes les paroles, éventuellement pour un seul lecteur. Ch
 - Réglages : Raccourcis clavier › Avancer les paroles
 - Réglages : Raccourcis clavier › Retarder les paroles
 - Réglages : Raccourcis clavier › Réinitialiser le décalage
+
+<a id="feature-transcript-follows-audio"></a>
+
+### Transcriptions calées sur le son quand un épisode Spotify contient des pubs
+
+Spotify insère des pubs dans certains épisodes de podcast, ce qui décale la transcription. Une fois l’option activée, Lyrimuse écoute quelques secondes du son du lecteur, reconnaît la parole sur ce Mac et retrouve l’endroit correspondant dans la transcription ; pendant les pubs, elle est masquée. Ni le son ni le texte reconnu ne sont enregistrés ou envoyés. Nécessite macOS 26 ou une version ultérieure, et certaines langues demandent d’abord un téléchargement du système.
+
+- Désactivée par défaut
+- Réglages : Paroles › Minutage et coupures › Suivre le son
 
 <a id="section-display"></a>
 
@@ -1055,7 +1065,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 405 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 406 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1084,6 +1094,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 405 au 
 - **Couper les lignes longues** : Les lignes trop longues sont coupées et affichées en plusieurs parties
 - **Fusionner les lignes courtes** : Les lignes courtes voisines sont fusionnées si elles tiennent sur une ligne
 - **Décalage du minutage** : Une valeur positive avance les paroles, une valeur négative les retarde
+- **Suivre le son** : Quand un épisode Spotify contient des pubs insérées, écoute le son pour caler la transcription
 
 ### Paroles › Bibliothèque de paroles
 

@@ -96,6 +96,7 @@ final class WindowPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var isCurrentTrackInstrumental = false
     @Published private(set) var currentTrackHasNoLyrics = false
     @Published private(set) var currentTrackUsesTranscript = false
+    @Published private(set) var isAligningTranscript = false
     // 没有时间戳的纯文本歌词兜底,见 LocalPlaybackSource 同名属性的注释。
     @Published private(set) var currentTrackPlainLyrics = ""
     // 列表末尾「创作者：…」的名单,见 LocalPlaybackSource.currentTrackSongwriters。
@@ -239,6 +240,7 @@ final class WindowPlayback: ObservableObject, PlayerCommandDimming {
             p.$isCurrentTrackInstrumental.removeDuplicates().sink { [weak self] in self?.isCurrentTrackInstrumental = $0 },
             p.$currentTrackHasNoLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackHasNoLyrics = $0 },
             p.$currentTrackUsesTranscript.removeDuplicates().sink { [weak self] in self?.currentTrackUsesTranscript = $0 },
+            p.$isAligningTranscript.removeDuplicates().sink { [weak self] in self?.isAligningTranscript = $0 },
             p.$currentTrackPlainLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackPlainLyrics = $0 },
             p.$currentTrackSongwriters.removeDuplicates().sink { [weak self] in self?.songwriters = $0 },
             p.$currentLyricsCredit.removeDuplicates().sink { [weak self] in self?.lyricsCredit = $0 },
@@ -5315,7 +5317,7 @@ struct LyricsWindowView: View {
         case .radioTalk: text = L10n.t("口白")
         case .instrumental: text = L10n.t("纯音乐")
         case .noLyrics: text = L10n.t("暂无歌词")
-        case .noTranscript: text = L10n.t("暂无文字稿")
+        case .noTranscript: text = NoLyricsStatusText.transcript(aligning: playback.isAligningTranscript)
         case .engineNotRunning: text = L10n.t("歌词引擎未运行")
         case .networkDown: text = L10n.t("网络连接失败")
         case .searching: text = L10n.t("搜索歌词中…")
@@ -5364,9 +5366,9 @@ struct LyricsWindowView: View {
     }
 
     /// 「暂无文字稿」时,Spotify 桌面版单集页的地址:有一类文字稿要在那一页点「转录」才下载。网页版的由
-    /// `SpotifyWebTranscriptLoader` 替用户点,不给。
+    /// `SpotifyWebTranscriptLoader` 替用户点,不给;正在按声音对时的已经有文字稿,也不给。
     private var transcriptEpisodeLink: URL? {
-        guard playback.currentTrackHasNoLyrics, playback.currentTrackUsesTranscript,
+        guard playback.currentTrackHasNoLyrics, playback.currentTrackUsesTranscript, !playback.isAligningTranscript,
               let episode = SpotifyEpisodes.episode(bundleID: PlaybackCoordinator.shared.resolvedPlayerBundleID,
                                                     title: playback.title, artist: playback.artist) else { return nil }
         return episode.desktopLink
@@ -5425,7 +5427,7 @@ struct LyricsWindowView: View {
                     .padding(.top, 6)
                 }
                 if let episodeLink {
-                    Text(L10n.t("点按单集页的「转录」即可显示"))
+                    Text(L10n.t("如果单集页有「转录」，点一下即可显示"))
                         .font(.system(size: 13))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -5453,7 +5455,7 @@ struct LyricsWindowView: View {
             ContentUnavailableView {
                 Label(spec.text, systemImage: spec.icon)
             } description: {
-                if episodeLink != nil { Text(L10n.t("点按单集页的「转录」即可显示")) }
+                if episodeLink != nil { Text(L10n.t("如果单集页有「转录」，点一下即可显示")) }
             } actions: {
                 if let episodeLink {
                     Button(openInSpotifyTitle) { openTranscriptEpisode(episodeLink) }
