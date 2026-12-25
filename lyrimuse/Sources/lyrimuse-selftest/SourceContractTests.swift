@@ -6366,6 +6366,14 @@ func runSourceContractSettingsTests() {
                         && launchJob.contains("check-app-launch.sh \"lyrimuse/dist/${{ needs.build.outputs.asset_base }}-intel.tar.xz\" x86_64\n")
                         && launchJob.contains("check-app-launch.sh \"lyrimuse/dist/${{ needs.build.outputs.asset_base }}-universal.dmg\" x86_64\n"), true,
                         "三个安装包: Intel 包和兼容包在 Intel 机器上真启动一次,失败不放过")
+            let launchCheck = read("lyrimuse/scripts/check-app-launch.sh")
+            expectEqual(!launchJob.contains("METAL_") && launchCheck.components(separatedBy: "METAL_ERROR_MODE").count - 1 == 1
+                        && sourceHas(launchCheck, "[ \"${GITHUB_ACTIONS:-}\" = true ] && metal_archive_quirk \"$host_arch\"")
+                        && sourceHas(launchCheck, "[ -z \"$unexpected\" ] || fail"), true,
+                        "三个安装包: 只在认得的虚拟显卡上把 Metal 断言改成只记日志,别的断言照样判失败")
+            expectEqual(read("scripts/commit-checks.sh").contains("runner-gpu_test.sh")
+                        && read(".github/workflows/ci.yml").contains("runner-gpu_test.sh"), true,
+                        "三个安装包: 显卡判断的自测在提交校验和 CI 里跑")
             expectEqual(publishJobAt < generateDeltasAt
                         && String(yml[publishJobAt...].prefix(400)).contains("needs: [tag, build, intel-launch]\n    if: startsWith(github.ref, 'refs/tags/')"), true,
                         "三个安装包: 发布作业等 Intel 启动自检过了才跑,只在打 tag 时跑")

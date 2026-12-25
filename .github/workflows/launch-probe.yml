@@ -1,5 +1,5 @@
-# Temporary: finds out why packaged apps abort a few seconds after launch on the macOS 15 Intel runner.
-# Read-only; remove once the launch check is settled.
+# Temporary: runs the launch check on both Intel runners with the packages of an earlier dry run.
+# Read-only; remove once it passes.
 name: Launch probe
 on:
   push:
@@ -21,40 +21,26 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Graphics
-        run: |
-          sw_vers; sysctl hw.model kern.hv_vmm_present machdep.cpu.brand_string || true
-          system_profiler SPDisplaysDataType
-          cat > "$RUNNER_TEMP/gpu.swift" <<'S'
-          import Metal
-          for d in MTLCopyAllDevices() { print("MTLDevice", d.name, "type", type(of: d), "lowPower", d.isLowPower, "headless", d.isHeadless, "removable", d.isRemovable, "arch", d.architecture.name) }
-          print("default", MTLCreateSystemDefaultDevice()?.name ?? "nil")
-          S
-          swift "$RUNNER_TEMP/gpu.swift" || true
       - name: Fetch the packages
+        run: gh run download 51680916770 -n Lyrimuse-v1.0.0-macos-attempt1 -D pkg
+      - name: Launch the -intel package
+        run: bash lyrimuse/scripts/check-app-launch.sh pkg/Lyrimuse-v1.0.0-macos-intel.tar.xz x86_64
+      - name: Launch the -universal package
+        run: bash lyrimuse/scripts/check-app-launch.sh pkg/Lyrimuse-v1.0.0-macos-universal.dmg x86_64
+      - name: Another Metal failure is still caught
         run: |
-          gh run download 51680916770 -n Lyrimuse-v1.0.0-macos-attempt1 -D pkg
-          gh release download v1.15.1 -p 'Lyrimuse-v1.15.1-macos-intel.tar.xz' -D old
-      - name: v1.15.1, waiting for its crash report
-        if: matrix.os == 'macos-15-intel'
-        run: |
-          mkdir app && tar -xf old/*.tar.xz -C app
-          for k in np:hasCompletedOnboarding np:collectorServiceEnabled debug:deepLinks; do defaults write me.yudaotor.lyrimuse "$k" -bool YES; done
-          for k in np:telemetryEnabled np:launchAtLoginEnabled SUEnableAutomaticChecks; do defaults write me.yudaotor.lyrimuse "$k" -bool NO; done
-          app/Lyrimuse.app/Contents/MacOS/lyrimuse & p=$!
-          for i in $(seq 40); do sleep 1; kill -0 $p 2>/dev/null || { echo "v1.15.1 gone after $i s"; break; }; done
-          kill $p 2>/dev/null || true
-          for i in $(seq 180); do r="$(ls ~/Library/Logs/DiagnosticReports/lyrimuse*.ips 2>/dev/null | head -1)"; [ -n "$r" ] && { echo "report after $i s: $r"; sleep 2; break; }; sleep 1; done
-          [ -n "$r" ] || { echo "no report"; exit 0; }
-          sed -n '/^crash_summary() {/,/^}/p' lyrimuse/scripts/check-app-launch.sh > "$RUNNER_TEMP/cs.sh"
-          . "$RUNNER_TEMP/cs.sh"; crash_summary "$r" | head -45
-          python3 -I -c 'import json,sys; b=json.loads(open(sys.argv[1]).read().split("\n",1)[1]); print("bundle", b.get("bundleInfo")); print("model", b.get("modelCode"))' "$r"
-      - name: Current package, one environment at a time
-        run: |
-          f=pkg/Lyrimuse-v1.0.0-macos-intel.tar.xz
-          export LYRIMUSE_LAUNCH_CHECK_SECONDS=20
-          for e in NONE=1 MTL_DEBUG_IGNORE_PRECOMPILED_BINARIES=1 CA_DISABLE_PRECOMPILED_PIPELINES=1 METAL_ERROR_MODE=1 METAL_ERROR_MODE=3 METAL_DEVICE_WRAPPER_TYPE=1 MTL_COMPAT_DEVICE_NAME=x; do
-            echo "######## $e"
-            env "$e" bash lyrimuse/scripts/check-app-launch.sh "$f" x86_64 > out.txt 2>&1 && echo "RESULT $e ok" || echo "RESULT $e failed"
-            head -22 out.txt | cut -c1-200
-          done
+          cat > "$RUNNER_TEMP/bad.swift" <<'S'
+          import Metal
+          import Foundation
+          let d = MTLTextureDescriptor(); d.width = 0
+          _ = MTLCreateSystemDefaultDevice()!.makeTexture(descriptor: d)
+          print("survived", ProcessInfo.processInfo.processIdentifier); fflush(stdout); sleep(3)
+          S
+          swiftc -o "$RUNNER_TEMP/bad" "$RUNNER_TEMP/bad.swift"
+          "$RUNNER_TEMP/bad" || echo "default mode: aborted ($?)"
+          METAL_ERROR_MODE=3 "$RUNNER_TEMP/bad"
+          . lyrimuse/scripts/runner-gpu.sh
+          log show --last 3m --style compact --predicate 'process == "bad"' > "$RUNNER_TEMP/bad.log"
+          found="$(unexpected_metal_failures < "$RUNNER_TEMP/bad.log")"
+          echo "caught: $found"
+          [ -n "$found" ] || { tail -20 "$RUNNER_TEMP/bad.log"; exit 1; }

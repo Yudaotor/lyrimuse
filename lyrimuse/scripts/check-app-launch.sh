@@ -12,6 +12,7 @@
 # 环境变量 LYRIMUSE_LAUNCH_CHECK_SEND_URL=<程序>(收「pid 网址」两个参数)换掉送深链的办法,
 # LYRIMUSE_LAUNCH_CHECK_STATE=<路径> 指出状态文件在哪。见 15 章决策 190。
 set -euo pipefail
+. "$(cd "$(dirname "$0")" && pwd)/runner-gpu.sh"
 
 usage="用法: check-app-launch.sh <.tar.xz|.zip|.dmg|Lyrimuse.app> <arm64|x86_64>"
 package="${1:?$usage}"
@@ -87,9 +88,9 @@ fail() {
   echo "!! $1" >&2
   echo "---- App 的输出(末尾)----" >&2
   tail -40 "$work/app.log" >&2 || true
-  # 系统写崩溃报告要几秒:App 已经没了就等它,最多 30 秒。
+  # 系统写崩溃报告要几秒:App 已经没了就等它,最多 90 秒(刚开机的测试机上要将近一分钟)。
   local report=""
-  for _ in $(seq 30); do
+  for _ in $(seq 90); do
     report="$(new_crash_reports | head -1)"
     if [ -n "$report" ] || app_alive; then break; fi
     sleep 1
@@ -131,7 +132,15 @@ send_url() {
   fi
 }
 
-"$main" > "$work/app.log" 2>&1 &
+# 测试机的虚拟显卡会让系统断言失败、把 App 带倒(见 runner-gpu.sh):只在那种机器上让 Metal 断言改成只记日志,别的机器照系统默认终止。
+# 只传给这一次启动的主程序;引擎由 launchd 拉起,拿不到它。改成只记日志之后别的 Metal 断言也不再终止 App,所以最后要翻日志把它们找出来。
+metal_env=()
+if [ "${GITHUB_ACTIONS:-}" = true ] && metal_archive_quirk "$host_arch" "$(sw_vers -productVersion)" \
+    "$(sysctl -n kern.hv_vmm_present 2>/dev/null || true)" "$(system_profiler SPDisplaysDataType 2>/dev/null || true)"; then
+  metal_env=(METAL_ERROR_MODE=3)
+  echo "::notice title=虚拟显卡::这台测试机的虚拟显卡会让系统的 RenderBox 断言失败,这次启动把 Metal 断言改成只记日志。App 能不能起来照查,画面画得对不对没有验到"
+fi
+/usr/bin/env ${metal_env[@]+"${metal_env[@]}"} "$main" > "$work/app.log" 2>&1 &
 app_pid=$!
 begin="$SECONDS"
 engine=""
@@ -166,5 +175,13 @@ print("    debug/state 写得出:%d 项,%d 扇窗口" % (len(state), len(state["
 ' "$state" || fail "状态文件读不了"
 app_alive || fail "发过深链之后 App 没了"
 [ -z "$(new_crash_reports)" ] || fail "启动期间有新的崩溃报告"
+if [ "${#metal_env[@]}" != 0 ]; then
+  /usr/bin/log show --last 10m --style compact --predicate "processID == $app_pid" > "$work/system.log" 2>&1 \
+    || fail "读不了系统日志,没法确认有没有别的 Metal 断言失败"
+  /usr/bin/grep -qF "lyrimuse[$app_pid:" "$work/system.log" || fail "系统日志里没有这个 App 的记录,没法确认有没有别的 Metal 断言失败"
+  unexpected="$(unexpected_metal_failures < "$work/system.log")"
+  [ -z "$unexpected" ] || fail "启动期间有别的 Metal 断言失败:$unexpected"
+  echo "    系统日志里没有别的 Metal 断言失败(认得的那一种 $(/usr/bin/grep -cF 'sliceIDForDevice:' "$work/system.log" || true) 次)"
+fi
 passed=1
 echo "    启动自检通过"

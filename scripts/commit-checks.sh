@@ -115,6 +115,11 @@ if [ -f .github/scripts/test_check_appcast.py ]; then
   /usr/bin/python3 -B .github/scripts/test_check_appcast.py
 fi
 
+if [ -f lyrimuse/scripts/runner-gpu_test.sh ]; then
+  step "Intel 启动自检的显卡判断自测"
+  bash lyrimuse/scripts/runner-gpu_test.sh
+fi
+
 step "发布版写过的偏好键删掉后登记成死键"
 /usr/bin/python3 -B scripts/check-retired-defaults.py --repo "${PRIVATE_COMMIT_REPO:-.}"
 
