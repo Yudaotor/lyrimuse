@@ -26,3 +26,35 @@ public struct InferredTrackIdentity: Equatable, Sendable {
         return inferred.album
     }
 }
+
+/// 单文件专辑识别出的当前子曲目。播放器往往只上报整个文件的首曲名和未知专辑,
+/// 这里的信息只覆盖界面展示位;缓存 key、歌词匹配和收听记录仍使用播放器上报的父文件身份。
+public struct RecognizedTrackDisplay: Equatable, Sendable {
+    public let title: String
+    public let artist: String
+    public let album: String
+
+    public init(title: String, artist: String, album: String) {
+        self.title = title
+        self.artist = artist
+        self.album = album
+    }
+
+    public static func displayTitle(display: String, recognized: RecognizedTrackDisplay?) -> String {
+        guard let title = recognized?.title,
+              !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return display }
+        return title
+    }
+
+    public static func displayArtist(display: String, recognized: RecognizedTrackDisplay?) -> String {
+        guard let artist = recognized?.artist,
+              !artist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return display }
+        return artist
+    }
+
+    public static func displayAlbum(display: String, recognized: RecognizedTrackDisplay?) -> String {
+        guard let album = recognized?.album,
+              !album.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return display }
+        return album
+    }
+}

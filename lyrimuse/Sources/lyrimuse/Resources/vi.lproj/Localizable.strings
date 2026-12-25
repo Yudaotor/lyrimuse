@@ -465,6 +465,7 @@
 "专辑 A→Z" = "Album A→Z";
 "专辑 Z→A" = "Album Z→A";
 "专辑吻合" = "Album khớp";
+"专辑唱片单文件歌词识别" = "Nhận dạng lời cho album trong một tệp";
 "专辑封面" = "Ảnh bìa album";
 "专辑榜" = "Album hàng đầu";
 "专辑榜，按「每类列出」的条数，一行一张" = "Album hàng đầu, số lượng theo “Số mục mỗi loại”, mỗi dòng một album";
@@ -666,6 +667,7 @@
 "先在导出网站导出收听记录" = "Trước tiên hãy xuất lịch sử nghe trên trang xuất dữ liệu";
 "先在导出网站导出，再在下方选择文件" = "Trước tiên xuất trên trang xuất dữ liệu, rồi chọn tệp ở bên dưới";
 "先暂停提交，收听照样记录在本机，最后补交" = "Tạm dừng gửi trước. Lượt phát vẫn được ghi trên máy và gửi bù ở bước cuối";
+"先查 Apple 曲库，必要时用已配置的大模型识别长音频里的曲目并切换歌词" = "Tra cứu danh mục Apple trước, sau đó dùng LLM đã cấu hình nếu cần để nhận dạng các bài trong tệp dài và chuyển lời";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "Thu gọn khi con trỏ ở trong ô nhập để hiện gợi ý của bộ gõ và gợi ý nhập, mở rộng lại khi rời ô nhập. Cần quyền “Trợ năng”";
 "光盘" = "Đĩa";
 "免费、格式支持很全的本地音乐播放器" = "Trình phát nhạc trên máy miễn phí, hỗ trợ gần như mọi định dạng";
@@ -879,6 +881,7 @@
 "匹配算法为「顺序优先」，或得分更高的候选版本、时长与这首歌曲不符" = "Thuật toán khớp đang là “Theo thứ tự ưu tiên”, hoặc các kết quả điểm cao hơn không khớp phiên bản hay thời lượng của bài hát này";
 "匹配结果" = "Kết quả khớp";
 "区域" = "Khu vực";
+"单文件专辑" = "Album trong một tệp";
 "单日最高" = "Ngày kỷ lục";
 "单曲循环" = "Lặp lại một bài";
 "单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz" = "Khi một bài hát đạt 100, 1.000… lượt phát, hoặc tổng lượt phát đạt 1.000, 5.000…, Notch sẽ mở ra để chúc mừng. Cần kết nối Last.fm hoặc ListenBrainz";

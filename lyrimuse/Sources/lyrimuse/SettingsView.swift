@@ -1665,7 +1665,7 @@ private struct LyricsSettingsTab: View {
         }
     }
 
-    /// 「高级」卡:一般不用动的两项,跟同页其它卡一样卡头 + 行间 `CardDivider`,别在卡里套带组名的 `SettingsRowGroup`(14 章决策 293)。
+    /// 「高级」卡:一般不用动的三项,跟同页其它卡一样卡头 + 行间 `CardDivider`,别在卡里套带组名的 `SettingsRowGroup`(14 章决策 293)。
     /// 「预解析待播曲目」是无感优化。"解析"而非"预取 / 预载":这个开关从不碰音频。
     /// 标题只说"待播"、不说从哪来:读得到播放器队列时是队列里的下几首,读不到退回同一张专辑里的其它曲目
     /// (见 lyrimuse-engine/upcoming.go),走哪条取决于播放器和此刻在播什么,摆进标题会让人以为能选。
@@ -1680,6 +1680,17 @@ private struct LyricsSettingsTab: View {
                 Toggle("", isOn: Binding(
                     get: { features.albumPrefetch },
                     set: { features.albumPrefetch = $0; Task { await features.save() } }
+                ))
+            }
+            CardDivider()
+            SettingsRow(
+                icon: "opticaldisc",
+                title: L10n.t("专辑唱片单文件歌词识别"),
+                subtitle: L10n.t("先查 Apple 曲库，必要时用已配置的大模型识别长音频里的曲目并切换歌词")
+            ) {
+                Toggle("", isOn: Binding(
+                    get: { features.lyricsSingleFileAlbum },
+                    set: { features.lyricsSingleFileAlbum = $0; Task { await features.save() } }
                 ))
             }
             CardDivider()

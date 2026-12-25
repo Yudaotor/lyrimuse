@@ -558,10 +558,14 @@ func itunesLookupTracks(ctx context.Context, collectionID int64, country string)
 			WrapperType     string  `json:"wrapperType"`
 			TrackName       string  `json:"trackName"`
 			CollectionName  string  `json:"collectionName"`
+			CollectionID    int64   `json:"collectionId"`
 			TrackViewURL    string  `json:"trackViewUrl"`
 			ArtworkURL100   string  `json:"artworkUrl100"`
 			ArtistName      string  `json:"artistName"`
 			TrackTimeMillis float64 `json:"trackTimeMillis"`
+			TrackNumber     int     `json:"trackNumber"`
+			DiscNumber      int     `json:"discNumber"`
+			TrackCount      int     `json:"trackCount"`
 		} `json:"results"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
@@ -580,8 +584,10 @@ func itunesLookupTracks(ctx context.Context, collectionID int64, country string)
 		// appleMusicMatch.durationSecs 用)。
 		tracks = append(tracks, itunesResult{
 			TrackName: r.TrackName, CollectionName: r.CollectionName,
+			CollectionID: r.CollectionID,
 			TrackViewURL: r.TrackViewURL, ArtworkURL100: r.ArtworkURL100,
 			ArtistName: r.ArtistName, TrackTimeMillis: r.TrackTimeMillis,
+			TrackNumber: r.TrackNumber, DiscNumber: r.DiscNumber, TrackCount: r.TrackCount,
 		})
 	}
 	return tracks
@@ -591,6 +597,7 @@ type itunesResult struct {
 	TrackName      string `json:"trackName"`
 	CollectionName string `json:"collectionName"`
 	CollectionID   int64  `json:"collectionId"`
+	CollectionType string `json:"collectionType"`
 	TrackViewURL   string `json:"trackViewUrl"`
 	ArtworkURL100  string `json:"artworkUrl100"`
 	// ArtistName:加,给 appleStorefrontArtistIdentities 用——iTunes Search
@@ -599,6 +606,9 @@ type itunesResult struct {
 	// TrackTimeMillis:加,给 appleMusicMatch.durationSecs 用——同样是
 	// iTunes Search 一直在回、之前没解码的字段。
 	TrackTimeMillis float64 `json:"trackTimeMillis"`
+	TrackNumber     int     `json:"trackNumber"`
+	DiscNumber      int     `json:"discNumber"`
+	TrackCount      int     `json:"trackCount"`
 	// ReleaseDate / CollectionArtistName:加,给 pickAppleAlbumHint 用 —— 挑"这首歌出自哪张
 	// 专辑"时按发行日期取最早那张、并把群星合辑(collectionArtistName 是 Various Artists 之类、跟曲目
 	// 署名不是一个人)排到后面。同样是 iTunes Search 一直在回、之前没解码的字段。
@@ -701,12 +711,23 @@ var itunesSearchBaseURL = "https://itunes.apple.com/search"
 //
 // 不关心这个信号的调用方照旧忽略第二个返回值 —— 它们本来就按"查不到就算了"处理。
 func itunesSearch(ctx context.Context, q, country string) ([]itunesResult, bool) {
+	return itunesSearchEntity(ctx, q, country, "song", 25)
+}
+
+// itunesSearchAlbums 查专辑实体。长音频识别需要的是整张专辑，不是某首歌碰巧出现的
+// 合辑；album 实体能直接给出 collectionId、专辑署名和 trackCount，先把搜索范围收对。
+func itunesSearchAlbums(ctx context.Context, q, country string) ([]itunesResult, bool) {
+	return itunesSearchEntity(ctx, q, country, "album", 10)
+}
+
+func itunesSearchEntity(ctx context.Context, q, country, entity string, limit int) ([]itunesResult, bool) {
 	if itunesSearchCoolingDown(time.Now()) {
 		return nil, false
 	}
 	cli := &http.Client{Timeout: 5 * time.Second}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		itunesSearchBaseURL+"?media=music&entity=song&limit=25&country="+country+"&term="+q, nil)
+		fmt.Sprintf("%s?media=music&entity=%s&limit=%d&country=%s&term=%s",
+			itunesSearchBaseURL, entity, limit, country, q), nil)
 	if err != nil {
 		return nil, false
 	}

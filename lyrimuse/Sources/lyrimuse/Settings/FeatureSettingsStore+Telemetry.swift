@@ -27,6 +27,7 @@ extension FeatureSettingsStore {
             ("playerVariantsOff", effectivePlayerVariantsOff),
             ("albumPrefetch", albumPrefetch),
             ("lyricsAutoUpgrade", lyricsAutoUpgrade),
+            ("lyricsSingleFileAlbum", lyricsSingleFileAlbum),
             ("songEntityShareLyrics", songEntityShareLyrics),
             ("lyricsSweepGapSecs", lyricsSweepGapSecs),
             ("lyricsMachineTranslation", lyricsMachineTranslation),

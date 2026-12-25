@@ -511,6 +511,7 @@
 "专辑 A→Z" = "Album A→Z";
 "专辑 Z→A" = "Album Z→A";
 "专辑吻合" = "Album match";
+"专辑唱片单文件歌词识别" = "Lyrics for single-file albums";
 "专辑封面" = "Album Artwork";
 "专辑榜" = "Top albums";
 "专辑榜，按「每类列出」的条数，一行一张" = "Top albums, as many as “Items per List”, one per line";
@@ -718,6 +719,7 @@
 "先在导出网站导出收听记录" = "First export your listens on an export site";
 "先在导出网站导出，再在下方选择文件" = "Export on an export site first, then choose the file below";
 "先暂停提交，收听照样记录在本机，最后补交" = "Pause submitting first. Listens are still kept on this Mac and backfilled at the end";
+"先查 Apple 曲库，必要时用已配置的大模型识别长音频里的曲目并切换歌词" = "Checks Apple’s catalog first, then uses your configured LLM if needed to identify the tracks in a long file and switch lyrics as it plays";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "Collapses while the cursor is in a text field so input method candidates and typing suggestions show, and expands after you leave it. Requires Accessibility permission";
 "光盘" = "Disc";
 "免费、格式支持很全的本地音乐播放器" = "A free local music player that plays nearly every format";
@@ -948,6 +950,7 @@
 "匹配算法为「顺序优先」，或得分更高的候选版本、时长与这首歌曲不符" = "The matching algorithm is set to Priority Order, or the higher-scoring candidates don’t match this song’s version or duration";
 "匹配结果" = "Matched Result";
 "区域" = "Region";
+"单文件专辑" = "Single-file album";
 "单日最高" = "Busiest Day";
 "单曲循环" = "Repeat One";
 "单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz" = "When a song reaches 100, 1,000… plays, or your total reaches 1,000, 5,000…, the notch opens to celebrate. Requires Last.fm or ListenBrainz";

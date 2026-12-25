@@ -183,6 +183,9 @@ const (
 	// 歌曲实体同步过来的(songentityshare.go):共享组以整首歌重搜那一轮,reused_from 记搜的是哪条写法(就是这条时为空);
 	// 或者手改原件的副本,reused_from 记原件。
 	lyricsDecisionPathSongEntityShare = "song-entity-share"
+	// 一个长音频文件里按顺序拼接了整张专辑或精选集。先由大模型列出曲目和时长,
+	// 再按播放位置找到当前子曲目并搜索歌词;offset 到长音频的绝对时间轴。
+	lyricsDecisionPathSingleFileAlbum = "single-file-album"
 )
 
 // lyricsDecisionPaths 是上面那六条的清单,给测试用(见 lyricsdecisionpath_test.go)。
@@ -197,6 +200,7 @@ func lyricsDecisionPaths() []string {
 		lyricsDecisionPathCrossAlbumReuse,
 		lyricsDecisionPathArtistAliasReuse,
 		lyricsDecisionPathSongEntityShare,
+		lyricsDecisionPathSingleFileAlbum,
 	}
 }
 

@@ -120,6 +120,10 @@ type featureFlagsFile struct {
 	// 缺失=true=现状。闸门只加在**换掉已有歌词**的那两条路径上(enrich.go 的
 	// needsLyricsRescore / needsLyricsRetry),首次填充、封面/译文回填、用户手动重搜都不受它管。
 	LyricsAutoUpgrade *bool `json:"lyrics_auto_upgrade,omitempty"`
+	// LyricsSingleFileAlbum:识别长音频里按顺序拼接的整张专辑或精选集，并按播放位置切换
+	// 当前子曲目的歌词。缺失=false：该路径会把歌曲元数据发给已配置的大模型（地址可能不在本机），
+	// 必须由用户在设置里显式开启。
+	LyricsSingleFileAlbum *bool `json:"lyrics_single_file_album,omitempty"`
 	// LyricsSweepGapSecs:用户点出来的那两轮(手动补搜、全量扫库)两首之间隔几秒,设置 › 歌词 › 管理 ›
 	// 「扫描间隔」。只认 lyricsSweepGapChoices 里的档,缺失 / 非法值按 lyricsManualSweepGap(见 resolveLyricsSweepGap)。
 	// 后台自动补空那一轮不受它管(lyricsFillSweepGap)。
@@ -314,6 +318,8 @@ type featureFlags struct {
 	AlbumPrefetch bool
 	// 见 featureFlagsFile.LyricsAutoUpgrade。默认 true(现状)。
 	LyricsAutoUpgrade bool
+	// 见 featureFlagsFile.LyricsSingleFileAlbum。默认 false。
+	LyricsSingleFileAlbum bool
 	// 见 featureFlagsFile.LyricsSweepGapSecs。恒为 lyricsSweepGapChoices 之一(resolveLyricsSweepGap 保证)。
 	LyricsSweepGap       time.Duration
 	LastfmMirrorScrobble bool
@@ -508,9 +514,10 @@ func buildFeatureFlags(f featureFlagsFile) featureFlags {
 		BrowserPlatformPairs:        resolveBrowserPlatformPairs(f.BrowserPlatformPairs),
 		AlbumPrefetch:               boolOr(f.AlbumPrefetch, true),
 		// 缺省 true = 保持这个能力上线以来的行为。
-		LyricsAutoUpgrade:    boolOr(f.LyricsAutoUpgrade, true),
-		LyricsSweepGap:       resolveLyricsSweepGap(f.LyricsSweepGapSecs),
-		LastfmMirrorScrobble: boolOr(f.LastfmMirrorScrobble, false),
+		LyricsAutoUpgrade:     boolOr(f.LyricsAutoUpgrade, true),
+		LyricsSingleFileAlbum: boolOr(f.LyricsSingleFileAlbum, false),
+		LyricsSweepGap:        resolveLyricsSweepGap(f.LyricsSweepGapSecs),
+		LastfmMirrorScrobble:  boolOr(f.LastfmMirrorScrobble, false),
 		// 默认 lastfmMatchRaw:原样发。理由见 lastfm.go resolveScrobbleTags ——
 		// ListenBrainz 文档要求合唱 credit "include them all",Navidrome 同名开关默认也是 false。
 		LastfmMatchMode:            match.Mode,
@@ -1031,6 +1038,7 @@ func logFeatureSnapshot() {
 		"players", sortedEnabledKeys(features().Players),
 		"album_prefetch", features().AlbumPrefetch,
 		"lyrics_auto_upgrade", features().LyricsAutoUpgrade,
+		"lyrics_single_file_album", features().LyricsSingleFileAlbum,
 		"lyrics_sources", sortedEnabledKeys(features().LyricsSources),
 		"lyrics_source_mode", orDash(features().LyricsSourceMode),
 		"lyrics_source_order", orDash(strings.Join(features().LyricsSourceOrder, ",")),

@@ -341,6 +341,11 @@ type poller struct {
 
 	cur  snapshot
 	sess *playSession
+	// singleFileAlbum:长音频被识别为整张专辑或精选集时，父文件歌词由子曲目按时间轴平移后单独写入
+	// 正在播放快照，不进入 enrichCache。所有字段只在主循环读写。
+	singleFileAlbum                singleFileAlbumPollerState
+	singleFileAlbumRecognizeDoneCh chan singleFileAlbumRecognitionResult
+	singleFileAlbumLyricsDoneCh    chan singleFileAlbumLyricsResult
 	// 供 null-glitch 假死恢复续接用:最近一次因"停播"(含假死误判)终结的 session 及其
 	// 终结时刻,见 finalize()/handle() 里 nullResumeGraceWindow 的用法。
 	recentFinalized   *playSession
@@ -1552,13 +1557,15 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 		log.Printf("now playing: %s - %s (album=%q duration=%.0fs bundle=%s)", p.cur.Artist, p.cur.Title, p.cur.Album, p.cur.Duration, p.cur.Bundle)
 		// 记下正在播的这首:它的提交当场写单条快照、整份落盘最多节流 2 秒,别的歌的落盘攒着(见 enrichsave.go)。
 		// 只能在这里记 —— trackEnrichment 也会被「上一首」调到(切歌后给上一首提交收听、空闲时中继推上一首)。
-		noteEnrichPlayingKey(playingEnrichKey(p.cur.Artist, p.cur.Title, p.cur.Album))
+		if !p.singleFileAlbumActive() {
+			noteEnrichPlayingKey(playingEnrichKey(p.cur.Artist, p.cur.Title, p.cur.Album))
+		}
 		p.holdUndecidedEpisode(waiting)
 		// 顺手把接下来会播的那几首也丢到后台解析,提前解析好等真播到时大概率不用现等。
 		// 优先读播放器自己的队列,读不到才退回"同一张专辑里的其它曲目"——两层的理由见
 		// upcoming.go 头注。
 		// 广告不预取:它的「专辑」不是专辑、队列里也找不到它,读一遍队列只会白等重试再退回同专辑预取。
-		if features().AlbumPrefetch && !p.sess.isAd && !p.sess.isSpoken && !waiting &&
+		if features().AlbumPrefetch && !p.sess.isAd && !p.sess.isSpoken && !waiting && !p.singleFileAlbumActive() &&
 			!isAdBreak(p.cur.Bundle, p.cur.Artist, p.cur.Title, p.cur.Album) {
 			prefetchUpcoming(p.cur.Artist, p.cur.Title, p.cur.Album, p.cur.Bundle, p.cur.upcomingDurationSecs())
 		}
@@ -1622,13 +1629,14 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 	// 开播时在等 QQ、酷我、Spotify 网页版的结论而挪后的待播预取:结论到了(或等到了上限)再做,是有声节目就不做。
 	if p.sess.prefetchDeferred && !awaitsSpokenVerdict(p.cur, p.sess.startedAt, now) {
 		p.sess.prefetchDeferred = false
-		if features().AlbumPrefetch && !p.sess.isAd && !p.sess.isSpoken &&
+		if features().AlbumPrefetch && !p.sess.isAd && !p.sess.isSpoken && !p.singleFileAlbumActive() &&
 			!isAdBreak(p.cur.Bundle, p.cur.Artist, p.cur.Title, p.cur.Album) {
 			prefetchUpcoming(p.cur.Artist, p.cur.Title, p.cur.Album, p.cur.Bundle, p.cur.upcomingDurationSecs())
 		}
 	}
 	// 播放器的队列在这首歌中途被改写了(网易云「下一首播放」):重读一次,把新排进来的补进预解析。
-	if features().AlbumPrefetch && !p.sess.isAd && !p.sess.isSpoken && !p.sess.prefetchDeferred {
+	if features().AlbumPrefetch && !p.sess.isAd && !p.sess.isSpoken && !p.sess.prefetchDeferred &&
+		!p.singleFileAlbumActive() {
 		refreshUpcomingOnQueueChange(p.cur.Artist, p.cur.Title, p.cur.Album, p.cur.Bundle, p.cur.upcomingDurationSecs())
 	}
 
@@ -2160,6 +2168,7 @@ func (p *poller) poll() {
 	p.syncLiveConfig()
 	now, reanchored, loopRestart := p.readAppPlayback()
 	p.takeUnparkRequest()
+	p.advanceSingleFileAlbum(now)
 	p.handle(now, reanchored, loopRestart)
 	p.bridge(now)
 	p.pushRelayState(now, reanchored)
@@ -2311,25 +2320,27 @@ func run(ctx context.Context, cfg *config, lb *lbClient) error {
 		// Last.fm 镜像写入(可选,三个凭证字段都配置且 lastfm_mirror_scrobble 开关打开才
 		// 启用)。这里是唯一的构造点,p.lfm==nil 天然让 mirrorScrobbleTracked/mirrorAsync
 		// 两处调用(now-playing 镜像 + scrobble 镜像)都跳过,不需要在两处各自判断开关。
-		lfm:                 lastfmScrobblerIfEnabled(cfg),
-		lfmKey:              lastfmScrobblerKeyOf(cfg),
-		lfmMirrored:         lfmMirrored,
-		forwardedSet:        forwardedSet,
-		lfmMirroredSet:      lfmMirroredSet,
-		forwarded:           forwarded,
-		fwdSeeded:           fwdSeeded,
-		weeklyState:         weeklyDigestState{path: weeklyDigestPath},
-		dailyState:          dailyDigestState{path: dailyDigestPath},
-		monthlyRun:          calendarDigestRun{state: calendarDigestState{path: monthlyDigestPath}},
-		yearlyRun:           calendarDigestRun{state: calendarDigestState{path: yearlyDigestPath}},
-		topArtistsState:     topArtistsState{path: topArtistsStatePath},
-		submitDoneCh:        make(chan submitOutcome, 8),
-		announceDoneCh:      make(chan announceOutcome, 8),
-		bridgeDoneCh:        make(chan bridgeFetchResult, 1),
-		bridgeForwardDoneCh: make(chan []bridgeForwardResult, 1),
-		relayDoneCh:         make(chan relayPushResult, 1),
-		relayWakeCh:         make(chan struct{}, 1),
-		lastListenSeedCh:    make(chan lastListenSeed, 1),
+		lfm:                            lastfmScrobblerIfEnabled(cfg),
+		lfmKey:                         lastfmScrobblerKeyOf(cfg),
+		lfmMirrored:                    lfmMirrored,
+		forwardedSet:                   forwardedSet,
+		lfmMirroredSet:                 lfmMirroredSet,
+		forwarded:                      forwarded,
+		fwdSeeded:                      fwdSeeded,
+		weeklyState:                    weeklyDigestState{path: weeklyDigestPath},
+		dailyState:                     dailyDigestState{path: dailyDigestPath},
+		monthlyRun:                     calendarDigestRun{state: calendarDigestState{path: monthlyDigestPath}},
+		yearlyRun:                      calendarDigestRun{state: calendarDigestState{path: yearlyDigestPath}},
+		topArtistsState:                topArtistsState{path: topArtistsStatePath},
+		submitDoneCh:                   make(chan submitOutcome, 8),
+		announceDoneCh:                 make(chan announceOutcome, 8),
+		bridgeDoneCh:                   make(chan bridgeFetchResult, 1),
+		bridgeForwardDoneCh:            make(chan []bridgeForwardResult, 1),
+		relayDoneCh:                    make(chan relayPushResult, 1),
+		relayWakeCh:                    make(chan struct{}, 1),
+		lastListenSeedCh:               make(chan lastListenSeed, 1),
+		singleFileAlbumRecognizeDoneCh: make(chan singleFileAlbumRecognitionResult, 4),
+		singleFileAlbumLyricsDoneCh:    make(chan singleFileAlbumLyricsResult, 16),
 	}
 	enrichNotify = make(chan struct{}, 1) // 后台 enrich 完成后触发一次重推
 	lfmRetryTarget.Store(p.lfm)
@@ -2465,6 +2476,10 @@ func run(ctx context.Context, cfg *config, lb *lbClient) error {
 			p.applyBridgeForwardResults(r)
 		case r := <-p.bridgeDoneCh:
 			p.applyBridgeResult(r)
+		case r := <-p.singleFileAlbumRecognizeDoneCh:
+			p.applySingleFileAlbumRecognition(r, time.Now())
+		case r := <-p.singleFileAlbumLyricsDoneCh:
+			p.applySingleFileAlbumLyrics(r, time.Now())
 		}
 	}
 }

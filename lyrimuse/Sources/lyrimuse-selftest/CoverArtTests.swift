@@ -13,6 +13,7 @@ private typealias E = NeteaseEditorialInfo
 private typealias G = CoverArtReplacementGate
 private typealias Gate = CoverArtReplacementGate
 private typealias I = InferredTrackIdentity
+private typealias D = RecognizedTrackDisplay
 private typealias O = OutboundCooldowns
 private typealias R = EnrichCacheReader
 private typealias T = ArtworkThumbnail
@@ -1565,6 +1566,27 @@ func runCoverArtTests() {
         expectEqual(coordinator.contains("if let applied = highResCoverApplied, candidates.contains(applied.url), let shown = highResArtworkImage,")
                     && coordinator.contains("self?.highResCoverApplied = (url, image)"), true,
                     "高清替代接线: 铺着的就是这一张时不撤了重铺(留着的旧封面到期清掉那一刻不闪)")
+
+        let recognized = D(title: "小木馬", artist: "張信哲", album: "逃生")
+        expectEqual(D.displayTitle(display: "逃生", recognized: recognized), "小木馬",
+                    "单文件专辑: 歌名位显示识别出的当前子曲目")
+        expectEqual(D.displayArtist(display: "张信哲", recognized: recognized), "張信哲",
+                    "单文件专辑: 歌手位显示当前子曲目身份")
+        expectEqual(D.displayAlbum(display: "[Unknown Album]", recognized: recognized), "逃生",
+                    "单文件专辑: 专辑位显示识别出的专辑")
+        expectEqual(D.displayTitle(display: "父文件",
+                                   recognized: D(title: " ", artist: "", album: "")), "父文件",
+                    "单文件专辑: 识别字段为空时保留播放器上报的父文件信息")
+
+        func storedRecognition(_ json: String) -> D? {
+            (try? JSONDecoder().decode(EnrichCacheEntry.self, from: Data(json.utf8)))
+                .flatMap(R.recognizedDisplay(in:))
+        }
+        expectEqual(storedRecognition(
+            #"{"display_title":"小木馬","display_artist":"張信哲","display_album":"逃生"}"#),
+            recognized, "单文件专辑: 从正在播放快照读出当前子曲目展示信息")
+        expectEqual(storedRecognition(#"{"lyrics":"[00:01.00]a"}"#), nil,
+                    "单文件专辑: 普通歌曲没有识别后的展示覆盖")
     }
 
     // ---- 专辑简介:专辑 ID 解析 + 专辑页解析 ----

@@ -28,6 +28,7 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | Funktion | Wo einschalten |
 |---|---|
 | [Liedtexte direkt von Apple Music](#feature-apple-music-lyrics) | Einstellungen › Liedtext › Quelle › Liedtextquellen |
+| [Liedtexte für Alben in einer Datei](#feature-single-file-album) | Einstellungen › Liedtext › Quelle › Songtexte für Alben in einer Datei |
 | [Vom Player gespeicherte Liedtexte nutzen](#feature-player-local-lyrics) | Einstellungen › Player › Berechtigungen & Dienste › Festplattenvollzugriff |
 | [Liedtext aus der Datei bevorzugen](#feature-prefer-local-file-lyrics) | Einstellungen › Liedtext › Quelle › Liedtext aus der Datei bevorzugen |
 | [Liedtexte in Songdateien schreiben](#feature-lyrics-writeback) | Einstellungen › Labor › Automatisch in Songdateien schreiben |
@@ -124,6 +125,15 @@ Liest die Warteschlange deines Players und sucht die Liedtexte der nächsten Tit
 - Standardmäßig ein
 - Einstellungen: Liedtext › Quelle › Nächste Titel vorbereiten
 - Einstellungen: Player › Berechtigungen & Dienste › Festplattenvollzugriff
+
+<a id="feature-single-file-album"></a>
+
+### Liedtexte für Alben in einer Datei
+
+Wenn eine lange Datei in Wirklichkeit ein ganzes Album oder eine Sammlung ist, erkennt Lyrimuse die Titel und ihre Startzeiten und wechselt beim Abspielen zum jeweiligen Liedtext. Zuerst wird der Apple-Katalog geprüft; erst wenn er die Datei nicht erkennt, werden einfache Angaben zum Titel (Künstler, Titel, Album und Dauer) an dein konfiguriertes LLM geschickt. Standardmäßig deaktiviert.
+
+- Standardmäßig aus
+- Einstellungen: Liedtext › Quelle › Songtexte für Alben in einer Datei
 
 <a id="feature-player-local-lyrics"></a>
 
@@ -1043,7 +1053,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 401. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1054,6 +1064,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 401. Gib einen N
 - **Liedtext für gleiche Titel teilen**: Eine Kopie pro Aufnahme über Player und Albumversionen hinweg; Änderungen gelten überall
 - **Manuell gewählte Texte sperren**: Manuell gewählte Liedtexte werden nie durch die automatische Zuordnung ersetzt
 - **Nächste Titel vorbereiten**: Lädt Liedtexte für kommende Titel vorab
+- **Songtexte für Alben in einer Datei**: Prüft zuerst den Apple-Katalog und nutzt bei Bedarf dein konfiguriertes LLM, um die Titel in einer langen Datei zu erkennen und den Liedtext zu wechseln
 
 ### Liedtext › Sprache
 

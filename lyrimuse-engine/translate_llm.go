@@ -204,6 +204,12 @@ func newLLMRequestWith(ctx context.Context, endpoint string, a userKeyAccount, l
 	if err != nil {
 		return nil, err
 	}
+	return newLLMChatRequest(ctx, endpoint, a, system, user, reasoning)
+}
+
+// newLLMChatRequest 是通用 OpenAI 兼容 Chat Completions 请求。翻译和长音频专辑识别共用同一套
+// 地址校验、鉴权与请求形状;不发送 temperature / response_format,后者各家兼容差异太大。
+func newLLMChatRequest(ctx context.Context, endpoint string, a userKeyAccount, system, user string, reasoning bool) (*http.Request, error) {
 	payload := map[string]any{
 		"model":    a.model,
 		"messages": []map[string]string{{"role": "system", "content": system}, {"role": "user", "content": user}},
@@ -276,13 +282,22 @@ func llmTranslateChunk(ctx context.Context, hc *http.Client, endpoint string, a 
 
 // llmPost 发一次、读完回复正文。出错时返回的已经是 *userKeyError。
 func llmPost(ctx context.Context, hc *http.Client, endpoint string, a userKeyAccount, lines []string, target string, reasoning bool) (*http.Response, []byte, error) {
+	system, user, err := llmPrompt(lines, target, translationSongLanguage(ctx))
+	if err != nil {
+		return nil, nil, &userKeyError{service: a.service, kind: userKeyFailService, err: err}
+	}
+	return llmPostMessages(ctx, hc, endpoint, a, system, user, reasoning)
+}
+
+// llmPostMessages 发任意 system/user 消息并读完回复正文。调用方拿到非 200 响应时负责分类。
+func llmPostMessages(ctx context.Context, hc *http.Client, endpoint string, a userKeyAccount, system, user string, reasoning bool) (*http.Response, []byte, error) {
 	fail := func(kind string, err error) error { return &userKeyError{service: a.service, kind: kind, err: err} }
 	release, err := llmLocalSlot(ctx, endpoint)
 	if err != nil {
-		return nil, nil, fmt.Errorf("llm translate: waiting for the local server: %w", err)
+		return nil, nil, fmt.Errorf("llm: waiting for the local server: %w", err)
 	}
 	defer release()
-	req, err := newLLMRequestWith(ctx, endpoint, a, lines, target, reasoning)
+	req, err := newLLMChatRequest(ctx, endpoint, a, system, user, reasoning)
 	if err != nil {
 		return nil, nil, fail(userKeyFailService, err)
 	}
@@ -296,6 +311,26 @@ func llmPost(ctx context.Context, hc *http.Client, endpoint string, a userKeyAcc
 		return nil, nil, fail(userKeyFailUnreachable, err)
 	}
 	return resp, body, nil
+}
+
+// llmPostChat 是给非翻译任务用的一次 Chat Completions。API 明确拒绝 reasoning_effort 时
+// 去掉该字段重试一次,行为与翻译路径一致。
+func llmPostChat(ctx context.Context, hc *http.Client, endpoint string, a userKeyAccount, system, user string) ([]byte, error) {
+	reasoning := llmSendsReasoning(endpoint, a.model)
+	resp, body, err := llmPostMessages(ctx, hc, endpoint, a, system, user, reasoning)
+	if err == nil && reasoning && llmRejectsReasoning(resp.StatusCode, body) {
+		log.Printf("llm: server does not take reasoning_effort, retrying without it")
+		noteLLMNoReasoning(endpoint, a.model)
+		resp, body, err = llmPostMessages(ctx, hc, endpoint, a, system, user, false)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode != http.StatusOK {
+		kind, code := llmStatusFailure(resp.StatusCode, body)
+		return nil, &userKeyError{service: a.service, kind: kind, code: code}
+	}
+	return body, nil
 }
 
 // 发往本机地址时一块最多几行、几字节:一块的提示词加译文要装进 Ollama 默认的 4096 token 上下文,超了它不报错、丢掉前文接着生成。
