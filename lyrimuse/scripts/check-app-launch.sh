@@ -87,14 +87,38 @@ fail() {
   echo "!! $1" >&2
   echo "---- App 的输出(末尾)----" >&2
   tail -40 "$work/app.log" >&2 || true
-  local report
-  report="$(new_crash_reports | head -1)"
+  # 系统写崩溃报告要几秒:App 已经没了就等它,最多 30 秒。
+  local report=""
+  for _ in $(seq 30); do
+    report="$(new_crash_reports | head -1)"
+    if [ -n "$report" ] || app_alive; then break; fi
+    sleep 1
+  done
   if [ -n "$report" ]; then
-    echo "---- $report(开头)----" >&2
-    head -c 6000 "$report" >&2 || true
-    echo >&2
+    echo "---- $report ----" >&2
+    crash_summary "$report" >&2 || head -c 6000 "$report" >&2 || true
   fi
   exit 1
+}
+# 只打定位用得上的几段:.ips 开头几千字节全是机器信息,崩溃的那条线程在后面。
+crash_summary() {
+  /usr/bin/python3 -I -c '
+import json, sys
+body = json.loads(open(sys.argv[1], encoding="utf-8").read().split("\n", 1)[1])
+for key in ("exception", "termination", "asi", "lastExceptionBacktrace"):
+    if key != "lastExceptionBacktrace" and body.get(key):
+        print(key, json.dumps(body[key], ensure_ascii=False))
+images = body.get("usedImages", [])
+def frames(title, items):
+    print(title)
+    for f in items[:60]:
+        name = images[f["imageIndex"]].get("name", "?") if f.get("imageIndex", -1) < len(images) else "?"
+        print("  %s  %s + %s" % (name, f.get("symbol", "?"), f.get("symbolLocation", f.get("imageOffset"))), "imageOffset=%s" % f.get("imageOffset"))
+if body.get("lastExceptionBacktrace"):
+    frames("lastExceptionBacktrace", body["lastExceptionBacktrace"])
+thread = body["threads"][body.get("faultingThread", 0)]
+frames("崩溃的线程 %s" % (thread.get("queue") or thread.get("name") or body.get("faultingThread")), thread["frames"])
+' "$1"
 }
 new_crash_reports() { find "$reports" -maxdepth 1 -name "lyrimuse*.ips" -newer "$work/started" 2>/dev/null || true; }
 app_alive() { kill -0 "$app_pid" 2>/dev/null; }
