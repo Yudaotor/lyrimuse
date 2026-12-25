@@ -28,6 +28,7 @@ Bu özellikler yüklendikten sonra kapalıdır. Önce ayarlardan açın (bazıla
 | Özellik | Nereden açılır |
 |---|---|
 | [Apple Music’in kendi şarkı sözleri](#feature-apple-music-lyrics) | Ayarlar › Şarkı Sözleri › Kaynak › Şarkı Sözü Kaynakları |
+| [Tek dosyalı albümler için şarkı sözleri](#feature-single-file-album) | Ayarlar › Şarkı Sözleri › Kaynak › Tek dosyalı albümler için şarkı sözü tanıma |
 | [Çalarınızın kaydettiği şarkı sözlerini kullanma](#feature-player-local-lyrics) | Ayarlar › Çalar › İzinler ve Hizmetler › Tam Disk Erişimi |
 | [Parça dosyasındaki şarkı sözlerine öncelik verme](#feature-prefer-local-file-lyrics) | Ayarlar › Şarkı Sözleri › Kaynak › Parça Dosyasındaki Sözleri Tercih Et |
 | [Şarkı sözlerini parça dosyalarına yazma](#feature-lyrics-writeback) | Ayarlar › Deneysel › Parça Dosyalarına Otomatik Yaz |
@@ -124,6 +125,15 @@ Yeni bir sürüm eşleştirmeyi veya puanlamayı iyileştirdiğinde, mevcut şar
 - Saptanmış olarak açık
 - Ayarlar: Şarkı Sözleri › Kaynak › Sıradaki Parçaları Önceden Çözümle
 - Ayarlar: Çalar › İzinler ve Hizmetler › Tam Disk Erişimi
+
+<a id="feature-single-file-album"></a>
+
+### Tek dosyalı albümler için şarkı sözleri
+
+Uzun bir dosya aslında koca bir albüm veya derleme içeriyorsa parçaları ve başlangıç sürelerini tanımlar, oynatma ilerledikçe her parçanın sözlerine geçer. Önce Apple kataloğuna bakılır; yalnızca katalog dosyayı tanıyamazsa sanatçı, başlık, albüm ve süre gibi temel bilgiler yapılandırdığınız LLM’e gönderilir. Varsayılan olarak kapalıdır.
+
+- Saptanmış olarak kapalı
+- Ayarlar: Şarkı Sözleri › Kaynak › Tek dosyalı albümler için şarkı sözü tanıma
 
 <a id="feature-player-local-lyrics"></a>
 
@@ -1043,7 +1053,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 401. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 402. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1054,6 +1064,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 401. Bir ayara 
 - **Aynı Parçada Sözleri Paylaş**: Aynı ses kaydı için çalarlar ve albüm sürümleri arasında tek kopya kullanılır; elle yapılan değişiklikler de eşzamanlanır
 - **Elle Seçilen Sözleri Kilitle**: Elle seçtiğiniz şarkı sözleri otomatik eşleştirmeyle asla değiştirilmez
 - **Sıradaki Parçaları Önceden Çözümle**: Sıradaki parçaların şarkı sözlerini önceden alır
+- **Tek dosyalı albümler için şarkı sözü tanıma**: Önce Apple kataloğuna bakar, gerekirse uzun bir dosyadaki parçaları tanımlamak ve sözleri değiştirmek için yapılandırdığınız LLM’i kullanır
 
 ### Şarkı Sözleri › Dil
 

@@ -300,6 +300,11 @@ type enrichEntry struct {
 	// 给 App 显示、找封面、拼链接用;不进 fields(),打卡照旧按播放器报的。
 	InferredArtist string `json:"inferred_artist,omitempty"`
 	InferredAlbum  string `json:"inferred_album,omitempty"`
+	// DisplayTitle / DisplayArtist / DisplayAlbum: 单文件专辑识别出的当前子曲目展示信息。
+	// 只给界面覆盖播放器上报的父文件信息,不参与缓存 key、歌词源匹配或收听身份;普通条目留空。
+	DisplayTitle  string `json:"display_title,omitempty"`
+	DisplayArtist string `json:"display_artist,omitempty"`
+	DisplayAlbum  string `json:"display_album,omitempty"`
 	// CoverSource/LyricsSource 记录封面/歌词实际来自哪个平台("netease"/"qq"/"lrclib"/"amll"…),
 	// 供网页页脚如实展示(而不是写死"来自网易云"——封面/歌词各自可能来自不同平台,或者
 	// 干脆哪个平台都没有)。
@@ -890,6 +895,11 @@ func loosenEnrichKeyUncached(key string) string {
 // 不会把封面错配到别的曲目上。
 func trackEnrichment(artist, title, album, bundleID string, durationSecs float64, isNewTrack, radio bool) map[string]string {
 	if title == "" {
+		return nil
+	}
+	// 长音频正在识别或已确认是整张专辑时，父文件不是一首歌：子曲目歌词由 poller 单独搜索并按
+	// 父文件时间轴平移，只写正在播放快照；这里必须挡住普通解析，避免父文件进入永久缓存。
+	if singleFileAlbumSuppressesEnrichment(bundleID, artist, durationSecs) {
 		return nil
 	}
 	// 电台台卡不能拿去搜歌词:开台那几十秒系统把**台名当一首歌**推过来(title=台名、

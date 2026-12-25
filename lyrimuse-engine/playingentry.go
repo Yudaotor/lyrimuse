@@ -64,6 +64,29 @@ func writePlayingEntry(key string) {
 	}
 }
 
+// writePlayingEntryValue 直接写一份不由 enrichCache 持有的正在播放快照。单文件专辑会把每个子曲目
+// 的歌词按父文件时间轴平移后交给 App,但不把父文件或子曲目写进普通歌词缓存,所以需要这个入口。
+func writePlayingEntryValue(key string, e enrichEntry) {
+	path := playingEntryPath()
+	if path == "" || key == "" {
+		return
+	}
+	playingEntryWriteMu.Lock()
+	defer playingEntryWriteMu.Unlock()
+	enrichMu.Lock()
+	if stripped, _, split := splitDecisionDetails(key, e); split {
+		e = stripped
+	}
+	enrichMu.Unlock()
+	b, err := json.Marshal(playingEntryFile{Key: key, Entry: e})
+	if err == nil {
+		err = writeFileAtomic(path, b)
+	}
+	if err != nil {
+		slog.Error("playing entry: write value", "key", key, "err", err)
+	}
+}
+
 // readPlayingEntryIfNewer:单条快照 path 比主缓存 cachePath 新(主缓存不在也算)时读出那一条;比主缓存旧、不在、读不了都是 ok=false。
 func readPlayingEntryIfNewer(path, cachePath string) (key string, e enrichEntry, ok bool) {
 	pi, err := os.Stat(path)

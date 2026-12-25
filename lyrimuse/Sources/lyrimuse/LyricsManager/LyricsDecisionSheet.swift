@@ -91,6 +91,9 @@ struct LyricsDecisionSheet: View {
         // 歌曲实体同步过来的(引擎的 songentityshare.go):共享组以整首歌重搜那一轮选出的,或者同一首歌另一条写法上
         // 手改的副本(reused_from 记搜的那条 / 原件)。
         case "song-entity-share": return L10n.t("与同曲条目共用")
+        // 一个长音频文件里拼接了整张专辑或精选集:大模型给出曲目表,引擎按播放位置
+        // 找到当前子曲目,再把子曲目歌词的时间轴平移到长音频的绝对位置。
+        case "single-file-album": return L10n.t("单文件专辑")
         // 兜底显示原始值:引擎那边新增一条路径、这边忘了补译名时,至少还看得出是哪条
         // (而不是空白)。但那就是漏了 —— 这张表跟引擎里 buildLyricsDecision 的 path
         // 取值必须成对改,的 manual-rematch 就是这么漏出来一个英文串的。

@@ -157,6 +157,10 @@ public final class EnrichCacheEntry: Decodable, Sendable {
     /// 播放器没报歌手时,引擎按「歌名 + 时长」认出来的歌手和专辑(lyrimuse-engine/inferredidentity.go)。只给界面显示用。
     let inferredArtist: String?
     let inferredAlbum: String?
+    /// 单文件专辑识别出的当前子曲目展示信息,只覆盖界面,不改播放器上报的收听身份。
+    let recognizedDisplayTitle: String?
+    let recognizedDisplayArtist: String?
+    let recognizedDisplayAlbum: String?
     // plainLyrics:才被读取——"搜索候选歌词"弹窗采纳一条"仅纯文本"候选时
     // (见 lyrimuse target 的 EnrichCacheStore.savePlainTextEdit)写的独立字段,跟 lyrics
     // 不是一回事:这个没有时间戳,只给"歌词窗口"当静态兜底用。引擎侧
@@ -255,6 +259,9 @@ public final class EnrichCacheEntry: Decodable, Sendable {
         case songLanguage = "song_language"
         case inferredArtist = "inferred_artist"
         case inferredAlbum = "inferred_album"
+        case recognizedDisplayTitle = "display_title"
+        case recognizedDisplayArtist = "display_artist"
+        case recognizedDisplayAlbum = "display_album"
         case plainLyrics = "plain_lyrics"
         case plainLyricsSource = "plain_lyrics_source"
         case durationSecs = "duration_secs"
@@ -352,6 +359,9 @@ public final class EnrichCacheEntry: Decodable, Sendable {
         songLanguage = try c.decodeIfPresent(String.self, forKey: .songLanguage)
         inferredArtist = try c.decodeIfPresent(String.self, forKey: .inferredArtist)
         inferredAlbum = try c.decodeIfPresent(String.self, forKey: .inferredAlbum)
+        recognizedDisplayTitle = try c.decodeIfPresent(String.self, forKey: .recognizedDisplayTitle)
+        recognizedDisplayArtist = try c.decodeIfPresent(String.self, forKey: .recognizedDisplayArtist)
+        recognizedDisplayAlbum = try c.decodeIfPresent(String.self, forKey: .recognizedDisplayAlbum)
         plainLyrics = try c.decodeIfPresent(String.self, forKey: .plainLyrics)
         plainLyricsSource = try c.decodeIfPresent(String.self, forKey: .plainLyricsSource)
         durationSecs = try c.decodeIfPresent(Double.self, forKey: .durationSecs)
@@ -1484,6 +1494,23 @@ public enum EnrichCacheReader {
     public static func inferredIdentity(in entry: EnrichCacheEntry) -> InferredTrackIdentity? {
         guard let artist = entry.inferredArtist, !artist.isEmpty else { return nil }
         return InferredTrackIdentity(artist: artist, album: entry.inferredAlbum ?? "")
+    }
+
+    /// 单文件专辑识别出的当前子曲目展示信息。只读正在播放快照,不拿历史缓存覆盖当前播放。
+    public static func recognizedDisplay(artist: String, title: String, album: String) -> RecognizedTrackDisplay? {
+        let key = EnrichCacheKeys.normalizedKey(artist: artist, title: title, album: album)
+        return freshPlayingEntry(forKey: key).flatMap(recognizedDisplay(in:))
+    }
+
+    /// 一条缓存条目里的单文件专辑展示信息;三项全空为 nil。纯函数,selftest 覆盖。
+    public nonisolated static func recognizedDisplay(in entry: EnrichCacheEntry) -> RecognizedTrackDisplay? {
+        let title = entry.recognizedDisplayTitle ?? ""
+        let artist = entry.recognizedDisplayArtist ?? ""
+        let album = entry.recognizedDisplayAlbum ?? ""
+        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || !artist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || !album.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return RecognizedTrackDisplay(title: title, artist: artist, album: album)
     }
 
     /// 各播放器自己给这首记下的封面地址(引擎从播放器本机数据里读的,见 lyrimuse-engine/playercover.go),键是播放器

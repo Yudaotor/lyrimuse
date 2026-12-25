@@ -28,6 +28,7 @@ Queste funzioni restano disattivate dopo l’installazione. Attivale prima nelle
 | Funzione | Dove attivarla |
 |---|---|
 | [I testi di Apple Music](#feature-apple-music-lyrics) | Impostazioni › Testo › Fonte › Fonti dei testi |
+| [Testi per album in un solo file](#feature-single-file-album) | Impostazioni › Testo › Fonte › Testi per album in un solo file |
 | [Usa i testi già salvati dal player](#feature-player-local-lyrics) | Impostazioni › Player › Permessi e servizi › Accesso completo al disco |
 | [Preferisci il testo del file del brano](#feature-prefer-local-file-lyrics) | Impostazioni › Testo › Fonte › Preferisci il testo del file del brano |
 | [Scrivere il testo nei file dei brani](#feature-lyrics-writeback) | Impostazioni › Lab › Scrivi automaticamente nei file dei brani |
@@ -124,6 +125,15 @@ Legge la coda del player e cerca in anticipo i testi dei prossimi brani; quando 
 - Attiva di default
 - Impostazioni: Testo › Fonte › Prepara brani successivi
 - Impostazioni: Player › Permessi e servizi › Accesso completo al disco
+
+<a id="feature-single-file-album"></a>
+
+### Testi per album in un solo file
+
+Quando un file lungo contiene in realtà un intero album o una raccolta, identifica i brani e i loro punti di inizio e passa al testo di ciascuno man mano che la riproduzione avanza. Controlla prima il catalogo Apple e invia i dati di base del brano (artista, titolo, album e durata) al tuo LLM configurato solo se il catalogo non riesce a identificarlo. Disattivato per impostazione predefinita.
+
+- Disattivata di default
+- Impostazioni: Testo › Fonte › Testi per album in un solo file
 
 <a id="feature-player-local-lyrics"></a>
 
@@ -1043,7 +1053,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 401 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 402 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1054,6 +1064,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 401 in tutto. 
 - **Condividi testo tra voci dello stesso brano**: Una copia per la stessa registrazione tra player e versioni dell’album; anche le modifiche si sincronizzano
 - **Blocca testi scelti a mano**: Il testo scelto manualmente non viene mai sostituito dall’associazione automatica
 - **Prepara brani successivi**: Recupera in anticipo il testo dei brani in arrivo
+- **Testi per album in un solo file**: Controlla prima il catalogo Apple, poi usa il tuo LLM configurato se necessario per identificare i brani di un file lungo e cambiare il testo
 
 ### Testo › Lingua
 

@@ -511,6 +511,7 @@
 "专辑 A→Z" = "Album A→Z";
 "专辑 Z→A" = "Album Z→A";
 "专辑吻合" = "Album corrispondente";
+"专辑唱片单文件歌词识别" = "Testi per album in un solo file";
 "专辑封面" = "Illustrazione album";
 "专辑榜" = "Top album";
 "专辑榜，按「每类列出」的条数，一行一张" = "Top album, quanti indicati in “Voci per elenco”, uno per riga";
@@ -718,6 +719,7 @@
 "先在导出网站导出收听记录" = "Prima esporta i tuoi ascolti su un sito di esportazione";
 "先在导出网站导出，再在下方选择文件" = "Prima esporta su un sito di esportazione, poi scegli il file qui sotto";
 "先暂停提交，收听照样记录在本机，最后补交" = "Prima metti in pausa l’invio. Gli ascolti restano su questo Mac e vengono recuperati alla fine";
+"先查 Apple 曲库，必要时用已配置的大模型识别长音频里的曲目并切换歌词" = "Controlla prima il catalogo Apple, poi usa il tuo LLM configurato se necessario per identificare i brani di un file lungo e cambiare il testo";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "Si comprime mentre il cursore è in un campo di testo, così compaiono i candidati del metodo di input e i suggerimenti, e si espande all’uscita dal campo. Richiede il permesso “Accessibilità”";
 "光盘" = "Disco";
 "免费、格式支持很全的本地音乐播放器" = "Player musicale locale gratuito che riproduce quasi ogni formato";
@@ -948,6 +950,7 @@
 "匹配算法为「顺序优先」，或得分更高的候选版本、时长与这首歌曲不符" = "L’algoritmo di associazione è impostato su “Ordine di priorità”, oppure i risultati con punteggio più alto non corrispondono alla versione o alla durata di questo brano";
 "匹配结果" = "Corrispondenza";
 "区域" = "Area";
+"单文件专辑" = "Album in un solo file";
 "单日最高" = "Giorno record";
 "单曲循环" = "Ripeti uno";
 "单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz" = "Quando un brano raggiunge 100, 1.000… ascolti, o il tuo totale 1.000, 5.000…, il notch si apre per festeggiare. Richiede Last.fm o ListenBrainz";

@@ -28,6 +28,7 @@ Estas funciones siguen desactivadas después de instalar. Actívalas primero en 
 | Función | Dónde activarla |
 |---|---|
 | [Letra oficial de Apple Music](#feature-apple-music-lyrics) | Ajustes › Letra › Fuente › Fuentes de letras |
+| [Letras para álbumes en un solo archivo](#feature-single-file-album) | Ajustes › Letra › Fuente › Letras para álbumes en un solo archivo |
 | [Usar la letra que tu reproductor ya guardó](#feature-player-local-lyrics) | Ajustes › Reproductor › Permisos y servicios › Acceso total al disco |
 | [Preferir la letra del archivo de la canción](#feature-prefer-local-file-lyrics) | Ajustes › Letra › Fuente › Preferir la letra del archivo de la canción |
 | [Escribir la letra en los archivos de canciones](#feature-lyrics-writeback) | Ajustes › Laboratorio › Escribir automáticamente en los archivos de canciones |
@@ -124,6 +125,15 @@ Lee la cola de reproducción del reproductor y obtiene por adelantado la letra d
 - Activada por omisión
 - Ajustes: Letra › Fuente › Preparar próximas canciones
 - Ajustes: Reproductor › Permisos y servicios › Acceso total al disco
+
+<a id="feature-single-file-album"></a>
+
+### Letras para álbumes en un solo archivo
+
+Cuando un archivo largo contiene en realidad un álbum o recopilatorio completo, identifica las pistas y sus tiempos de inicio y cambia a la letra de cada una al avanzar la reproducción. Consulta primero el catálogo de Apple y solo envía datos básicos de la canción (artista, título, álbum y duración) a tu LLM configurado si el catálogo no logra identificarlo. Desactivado de forma predeterminada.
+
+- Desactivada por omisión
+- Ajustes: Letra › Fuente › Letras para álbumes en un solo archivo
 
 <a id="feature-player-local-lyrics"></a>
 
@@ -1043,7 +1053,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 401 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 402 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1054,6 +1064,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 401 en total. Esc
 - **Compartir letra entre entradas de una canción**: Una copia por grabación en todos los reproductores y versiones de álbum; las ediciones también se sincronizan
 - **Bloquear letra elegida a mano**: La letra que eliges a mano nunca se sustituye automáticamente
 - **Preparar próximas canciones**: Obtiene por adelantado la letra de las próximas canciones
+- **Letras para álbumes en un solo archivo**: Consulta primero el catálogo de Apple y, si hace falta, usa tu LLM configurado para identificar las pistas de un archivo largo y cambiar la letra
 
 ### Letra › Idioma
 

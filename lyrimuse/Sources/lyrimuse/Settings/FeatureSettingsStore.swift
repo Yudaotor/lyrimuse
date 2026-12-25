@@ -290,6 +290,7 @@ struct FeatureFlagsFile: Codable, Equatable {
     var albumPrefetch: Bool?
     /// 歌词定下来之后要不要跟着算法/打分升级在后台自动换掉。缺失 = true(现状)。
     var lyricsAutoUpgrade: Bool?
+    var lyricsSingleFileAlbum: Bool?
     /// 手动补搜 / 全量扫库两首之间隔几秒。缺失 = 5 秒(引擎 lyricsManualSweepGap)。
     var lyricsSweepGapSecs: Int?
     var lyricsMachineTranslation: Bool?
@@ -452,6 +453,7 @@ struct FeatureFlagsFile: Codable, Equatable {
         case players
         case albumPrefetch = "album_prefetch"
         case lyricsAutoUpgrade = "lyrics_auto_upgrade"
+        case lyricsSingleFileAlbum = "lyrics_single_file_album"
         case lyricsSweepGapSecs = "lyrics_sweep_gap_secs"
         case lyricsMachineTranslation = "lyrics_machine_translation"
         case lyricsTranslationEngines = "lyrics_translation_engines"
@@ -617,6 +619,7 @@ public final class FeatureSettingsStore: ObservableObject {
     @Published public var albumPrefetch = true
     /// 「自动跟进算法升级」——关掉之后,已经选定的歌词不再被后台的重打分/升级重搜换掉。
     @Published public var lyricsAutoUpgrade = true
+    @Published public var lyricsSingleFileAlbum = false
     /// 「同曲条目共用歌词」。改了立刻同步给 EnrichCacheReader(歌词管理里两份手改的提示、纯音乐作用到共享组的说明看它)。
     @Published public var songEntityShareLyrics = true {
         didSet { EnrichCacheReader.sharesEntityLyrics = songEntityShareLyrics }
@@ -964,6 +967,7 @@ public final class FeatureSettingsStore: ObservableObject {
             players: (players.map(\.rawValue) + unknownPlayers).sorted(),
             albumPrefetch: albumPrefetch,
             lyricsAutoUpgrade: lyricsAutoUpgrade,
+            lyricsSingleFileAlbum: lyricsSingleFileAlbum,
             lyricsSweepGapSecs: lyricsSweepGapSecs,
             lyricsMachineTranslation: lyricsMachineTranslation,
             lyricsTranslationEngines: translationEngines,
@@ -1255,6 +1259,7 @@ public final class FeatureSettingsStore: ObservableObject {
         }
         albumPrefetch = f.albumPrefetch ?? true
         lyricsAutoUpgrade = f.lyricsAutoUpgrade ?? true
+        lyricsSingleFileAlbum = f.lyricsSingleFileAlbum ?? false
         // 不在可选档里的值(手改过文件、老版本)按缺省档,同引擎 resolveLyricsSweepGap。
         lyricsSweepGapSecs = f.lyricsSweepGapSecs.flatMap { Self.lyricsSweepGapChoices.contains($0) ? $0 : nil }
             ?? Self.lyricsSweepGapDefault

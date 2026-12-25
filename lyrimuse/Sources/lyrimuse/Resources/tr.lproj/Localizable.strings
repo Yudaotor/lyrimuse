@@ -465,6 +465,7 @@
 "专辑 A→Z" = "Albüm A→Z";
 "专辑 Z→A" = "Albüm Z→A";
 "专辑吻合" = "Albüm uyuşuyor";
+"专辑唱片单文件歌词识别" = "Tek dosyalı albümler için şarkı sözü tanıma";
 "专辑封面" = "Albüm Kapağı";
 "专辑榜" = "Albüm listesi";
 "专辑榜，按「每类列出」的条数，一行一张" = "Albüm listesi; “Liste Başına Öğe” sayısı kadar, her satırda bir albüm";
@@ -666,6 +667,7 @@
 "先在导出网站导出收听记录" = "Önce dinlemelerinizi bir dışa aktarma sitesinde dışa aktarın";
 "先在导出网站导出，再在下方选择文件" = "Önce bir dışa aktarma sitesinde dışa aktarın, ardından aşağıdan dosyayı seçin";
 "先暂停提交，收听照样记录在本机，最后补交" = "Önce göndermeyi duraklatın. Dinlemeler bu Mac’te kaydedilir, sonda sonradan gönderilir";
+"先查 Apple 曲库，必要时用已配置的大模型识别长音频里的曲目并切换歌词" = "Önce Apple kataloğuna bakar, gerekirse uzun bir dosyadaki parçaları tanımlamak ve sözleri değiştirmek için yapılandırdığınız LLM’i kullanır";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "İmleç bir metin alanındayken daralır, böylece giriş yöntemi adayları ve yazma önerileri görünür; alandan çıkınca yeniden genişler. Erişilebilirlik izni gerekir";
 "光盘" = "Disk";
 "免费、格式支持很全的本地音乐播放器" = "Neredeyse her biçimi çalan ücretsiz yerel müzik çalar";
@@ -879,6 +881,7 @@
 "匹配算法为「顺序优先」，或得分更高的候选版本、时长与这首歌曲不符" = "Eşleştirme algoritması “Sıraya Göre” olarak ayarlı veya daha yüksek puanlı adayların sürümü ya da süresi bu parçayla uyuşmuyor";
 "匹配结果" = "Eşleşen Sonuç";
 "区域" = "Bölge";
+"单文件专辑" = "Tek dosyalı albüm";
 "单日最高" = "En Yoğun Gün";
 "单曲循环" = "Tek Parçayı Yinele";
 "单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz" = "Bir parça 100, 1.000… dinlemeye veya toplam dinleme sayınız 1.000, 5.000… dinlemeye ulaştığında çentik açılıp kutlar. Last.fm veya ListenBrainz gerekir";

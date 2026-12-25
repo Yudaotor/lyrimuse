@@ -387628,6 +387628,309 @@
           }
         }
       }
+    },
+    "专辑唱片单文件歌词识别" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songtexte für Alben in einer Datei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrics for single-file albums"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letras para álbumes en un solo archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paroles pour albums en fichier unique"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक फ़ाइल वाले एल्बम के लिए बोल पहचान"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testi per album in un solo file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アルバム単一ファイルの歌詞認識"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 단일 파일 가사 인식"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letras para álbuns em arquivo único"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тексты для альбомов одним файлом"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จดจำเนื้อเพลงอัลบั้มแบบไฟล์เดียว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tek dosyalı albümler için şarkı sözü tanıma"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тексти для альбомів одним файлом"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhận dạng lời cho album trong một tệp"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专辑唱片单文件歌词识别"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專輯唱片單檔歌詞辨識"
+          }
+        }
+      }
+    },
+    "先查 Apple 曲库，必要时用已配置的大模型识别长音频里的曲目并切换歌词" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüft zuerst den Apple-Katalog und nutzt bei Bedarf dein konfiguriertes LLM, um die Titel in einer langen Datei zu erkennen und den Liedtext zu wechseln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks Apple’s catalog first, then uses your configured LLM if needed to identify the tracks in a long file and switch lyrics as it plays"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulta primero el catálogo de Apple y, si hace falta, usa tu LLM configurado para identificar las pistas de un archivo largo y cambiar la letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulte d’abord le catalogue Apple, puis utilise votre LLM configuré si nécessaire pour identifier les pistes d’un long fichier et changer les paroles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहले Apple कैटलॉग देखता है, ज़रूरत पड़ने पर लंबी फ़ाइल के ट्रैक पहचानने और बोल बदलने के लिए आपके कॉन्फ़िगर किए गए LLM का उपयोग करता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla prima il catalogo Apple, poi usa il tuo LLM configurato se necessario per identificare i brani di un file lungo e cambiare il testo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まず Apple のカタログを検索し、必要に応じて設定済みの LLM で長い音声ファイル内の曲を識別して歌詞を切り替えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 카탈로그를 먼저 확인하고 필요하면 설정된 LLM으로 긴 오디오 파일의 곡을 식별해 가사를 전환합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulta primeiro o catálogo da Apple e, se necessário, usa o LLM configurado para identificar as faixas de um arquivo longo e trocar a letra"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала проверяет каталог Apple, а при необходимости использует настроенную LLM, чтобы определить треки в длинном файле и сменить текст"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบแคตตาล็อก Apple ก่อน แล้วจึงใช้ LLM ที่ตั้งค่าไว้เมื่อจำเป็นเพื่อระบุเพลงในไฟล์ยาวและเปลี่ยนเนื้อเพลง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce Apple kataloğuna bakar, gerekirse uzun bir dosyadaki parçaları tanımlamak ve sözleri değiştirmek için yapılandırdığınız LLM’i kullanır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спершу перевіряє каталог Apple, а за потреби використовує налаштовану LLM, щоб визначити треки в довгому файлі й змінити текст"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tra cứu danh mục Apple trước, sau đó dùng LLM đã cấu hình nếu cần để nhận dạng các bài trong tệp dài và chuyển lời"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先查 Apple 曲库，必要时用已配置的大模型识别长音频里的曲目并切换歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先查 Apple 曲庫，必要時用已設定的大型語言模型辨識長音訊裡的曲目並切換歌詞"
+          }
+        }
+      }
+    },
+    "单文件专辑" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album in einer Datei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Single-file album"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Álbum en un solo archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album en fichier unique"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक फ़ाइल वाला एल्बम"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album in un solo file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "単一ファイルのアルバム"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단일 파일 앨범"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Álbum em arquivo único"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Альбом одним файлом"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัลบั้มแบบไฟล์เดียว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tek dosyalı albüm"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Альбом одним файлом"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album trong một tệp"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单文件专辑"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單檔專輯"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
