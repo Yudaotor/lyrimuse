@@ -327,6 +327,10 @@ private func replaySpotubeWithoutDuration() {
     rig.tick(frame("乙", 0.064, 57, 59, duration: 27), at: at(59)); note(60)
     expectEqual(shown, ["0.0", "1.0", "1.1", "3.1"], "回放·Spotube 5.x 没有时长: 连播那份负数从 0 走起、单曲循环回到开头、时长晚到接着走(\(shown))")
     expectEqual(ProgressAnchor.shownDurationMs(anchor: rig.source.anchor, playingDurationMs: nil), 27000, "回放·Spotube 5.x: 时长到了就有总长")
+    rig.tick(frame("丙", 0, 70, 70.1), at: at(70.1))
+    for t in [70.7, 71] { rig.tick(frame("丙", 0, 70.6, t), at: at(t)) }
+    let again = fmt(rig.shown(at: at(72)))
+    expectEqual(again, "1.4", "回放·Spotube 5.x 没有时长: 刚开播又从头放,按新的那份起算,不过街声的钟")
 }
 
 private struct OwnSeekFrameReplayCase { let name, bundle: String; let pre: (el: Double, ts: Double, t: Double); let target, frameTs, arrive, pauseEl, pauseTs, lead: Double
