@@ -215,6 +215,8 @@ struct NotchWindowRoot: View {
             .contentShape(Rectangle())
             .onContinuousHover(coordinateSpace: .local) { handleHover($0) }
             .onReceive(NotchDebugHover.phases) { handleHover($0) }
+            // 挂在最外层:里面的按钮、歌词行、进度条自己接的点按优先,只有空白处的到这里。
+            .onTapGesture { controller.handleBlankTap() }
             // 两耳不等宽时稳态卡片偏到宽的那一侧(`cardOffset`,跟宽度同一条弹簧);悬停的局部坐标、命中仍以卡片自身为准。
             .modifier(NotchCardOffsetEffect(offset: controller.cardOffset))
             // 贴顶 + 水平居中。窗口本身是按刘海中心点摆的,所以"在窗口里居中"就等于

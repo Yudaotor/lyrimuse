@@ -1032,7 +1032,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 一直当作指针停在灵动岛卡片的这一点上(卡片局部坐标),不只这一次穿透,直到下面那条交还(`debug/notch-pointer?x=200&y=20`)。
         /// 不动真鼠标验穿透过之后的点击收放(05 章决策 126)。
         case notchPointer(x: Double, y: Double)
-        /// 结束上面两条模拟,交还真指针(`debug/notch-pass-through?off=1`)。
+        /// 当作这块屏顶边中间是一颗这么大的摄像头孔(pt)、菜单栏这么高,灵动岛按岛屏摆;`screen` 是屏幕身份串,不带就每块屏都算。
+        /// 只在内存里,`off=1` 或重启复原:`debug/notch-island?width=59&height=40&menubar=45`。孔的大小不像岛屏时照刘海屏摆。
+        case notchIsland(NotchIslandSimulation?)
+        /// 结束上面两条指针模拟,交还真指针(`debug/notch-pass-through?off=1`)。
         case notchPassThroughOff
         /// 灵动岛主实例当作被挡住 / 露出来(锁屏、屏保、熄屏那样),不看遮挡状态(`debug/notch-occlusion?state=hidden|visible|auto`,
         /// `auto` = 交还给它)。不锁用户的屏幕就能验看不见、又看得见那一来一回。nil = auto。
@@ -1882,6 +1885,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .debug(.wordFormatSwitch(state: state, format: value("format").flatMap { $0.isEmpty ? nil : $0 },
                                             done: nonNegative(value("done")), total: nonNegative(value("total")),
                                             removing: (value("remove") ?? "").split(separator: ",").map(String.init)))
+        case ("debug", "/notch-island"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.notchIsland(nil))
+                break
+            }
+            let size = { (name: String) in value(name).flatMap(Double.init).flatMap { $0 > 0 && $0 <= 400 ? CGFloat($0) : nil } }
+            guard let width = size("width"), let height = size("height"), let menuBar = size("menubar") else { return nil }
+            self = .debug(.notchIsland(NotchIslandSimulation(
+                width: width, height: height, menuBarHeight: menuBar, screenID: value("screen").flatMap { $0.isEmpty ? nil : $0 })))
         case ("debug", "/notch-pass-through"):
             if value("off").flatMap(Self.parseBool) == true {
                 self = .debug(.notchPassThroughOff)
@@ -3300,6 +3312,17 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let lines { items.append(URLQueryItem(name: "lines", value: String(lines))) }
                 if let secondary { items.append(URLQueryItem(name: "secondary", value: secondary.rawValue)) }
                 components.queryItems = items
+            case let .notchIsland(simulation):
+                components.path = "/notch-island"
+                if let simulation {
+                    var items = [URLQueryItem(name: "width", value: String(Double(simulation.width))),
+                                 URLQueryItem(name: "height", value: String(Double(simulation.height))),
+                                 URLQueryItem(name: "menubar", value: String(Double(simulation.menuBarHeight)))]
+                    if let screenID = simulation.screenID { items.append(URLQueryItem(name: "screen", value: screenID)) }
+                    components.queryItems = items
+                } else {
+                    components.queryItems = [URLQueryItem(name: "off", value: "1")]
+                }
             case let .notchPassThrough(x, y):
                 components.path = "/notch-pass-through"
                 components.queryItems = [URLQueryItem(name: "x", value: String(x)), URLQueryItem(name: "y", value: String(y))]

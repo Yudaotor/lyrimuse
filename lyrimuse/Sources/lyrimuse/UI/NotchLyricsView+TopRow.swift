@@ -98,7 +98,8 @@ extension NotchLyricsView {
 
     var notchSeam: some View {
         ZStack {
-            if controller.notchWidth > 0, controller.hasTrack {
+            // 岛屏的空当比牌子窄,牌子会露在摄像头孔外面。
+            if controller.notchWidth > 0, !controller.island.isIsland, controller.hasTrack {
                 Text(verbatim: "Lyrimuse")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .foregroundStyle(seamTextColor)

@@ -636,6 +636,15 @@ func runDeepLinkTests() {
                      .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, quickActions: true)), nil],
                     "debug: 「快捷操作」开关单带也认,不是布尔不认")
         expectEqual(link("lyrimuse://debug/notch-pass-through?off=1"), .debug(.notchPassThroughOff), "debug: 灵动岛结束模拟指针")
+        expectEqual([link("lyrimuse://debug/notch-island?width=59&height=40&menubar=45"),
+                     link("lyrimuse://debug/notch-island?width=44.25&height=30&menubar=35&screen=abc"),
+                     link("lyrimuse://debug/notch-island?off=1")],
+                    [.debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45))),
+                     .debug(.notchIsland(NotchIslandSimulation(width: 44.25, height: 30, menuBarHeight: 35, screenID: "abc"))),
+                     .debug(.notchIsland(nil))], "debug: 灵动岛假装岛屏,可指定屏幕、可还原")
+        expectEqual([link("lyrimuse://debug/notch-island"), link("lyrimuse://debug/notch-island?width=59&height=40"),
+                     link("lyrimuse://debug/notch-island?width=0&height=40&menubar=45")], [nil, nil, nil],
+                    "debug: 灵动岛假装岛屏缺项、不是正数不认")
         expectEqual(link("lyrimuse://debug/notch-pass-through?x=200"), nil, "debug: 灵动岛模拟指针缺 y 不认")
         expectEqual([link("lyrimuse://debug/notch-occlusion?state=hidden"), link("lyrimuse://debug/notch-occlusion?state=Visible"),
                      link("lyrimuse://debug/notch-occlusion?state=auto"), link("lyrimuse://debug/notch-occlusion?state=on"),
@@ -2371,6 +2380,8 @@ func runDeepLinkTests() {
             .debug(.overlayLayout(width: nil, lineChange: nil, nextArrangement: .below)),
             .debug(.overlayLayout(width: nil, lineChange: nil, showNext: false)),
             .debug(.overlayLayout(width: nil, lineChange: nil, romanizationGap: -4, translationGap: -8, nextGap: 6.5)),
+            .debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45))), .debug(.notchIsland(nil)),
+            .debug(.notchIsland(NotchIslandSimulation(width: 44.25, height: 30, menuBarHeight: 35.5, screenID: "abc"))),
             .debug(.notchPassThrough(x: 120.5, y: 48)), .debug(.notchPassThroughOff), .debug(.notchPointer(x: 30, y: 12.5)),
             .debug(.notchOcclusion(visible: false)), .debug(.notchOcclusion(visible: true)), .debug(.notchOcclusion(visible: nil)),
             .debug(.spaceRecover(force: false)), .debug(.spaceRecover(force: true)),

@@ -25,6 +25,7 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     var isExpanded: Bool { cornerFocus.map { $0 == .expanded } ?? pointerExpanded }
     @Published private(set) var notchWidth: CGFloat = 0
     @Published private(set) var contentTopInset: CGFloat = 0
+    @Published private(set) var island = NotchIslandPlacement.none
     /// 卡片两种形态的真实宽,由舞台按真窗口同一套公式算好推进来(`NotchEditorStage.card` 的 onAppear /
     /// onChange),歌词行按它们定宽居中交叉淡入淡出(NotchChromeSource 里的说明)。初值只是占位。
     @Published private(set) var steadyCardWidth: CGFloat = AppSettings.defaultNotchContentWidth
@@ -257,5 +258,6 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
         let geo = NotchLyricsWindowController.geometry(for: screen)
         notchWidth = geo.notchWidth
         contentTopInset = geo.notchHeight
+        island = geo.island
     }
 }

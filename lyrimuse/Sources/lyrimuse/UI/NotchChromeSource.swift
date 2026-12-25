@@ -114,6 +114,8 @@ protocol NotchChromeSource: ObservableObject {
     /// 物理刘海的宽度,顶行中间要给它让出空当。无刘海屏幕是 0。
     var notchWidth: CGFloat { get }
     var contentTopInset: CGFloat { get }
+    /// 这块屏是刘海屏还是岛屏(`NotchIsland`)。
+    var island: NotchIslandPlacement { get }
     /// 卡片稳态 / 展开态的**真实**宽(经耳朵下限与「展开 ≥ 稳态」)。歌词行按形态各自定宽、以卡片中心为锚,
     /// 换形态时在原地交叉淡入淡出而不是跟着卡片边沿平移(见 `NotchLyricsView.lyricRowSlot`)。
     /// 真窗口是控制器 recomputeGeometry 算出的那两个数;编辑台由 NotchEditorStage 用同一套公式算好推进来。

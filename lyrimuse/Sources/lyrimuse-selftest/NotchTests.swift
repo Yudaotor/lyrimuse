@@ -268,7 +268,7 @@ func runNotchTests() {
                     && sourceHas(anchorBody, "let rect = MenuBarPanelPlacement.notchAnchor(button: key, cardBottom: card.minY)")
                     && sourceHas(anchorBody, "return (rect, screen.visibleFrame)"), true,
                     "菜单栏面板落点(契约): 锚点是那颗键 + 卡片此刻的下沿,可用区取灵动岛那块屏")
-        expectEqual(sourceHas(controller, "let next = hoverExpanded || alertHold || milestoneHold || peekHold || menuBarPanelHold\n"), true,
+        expectEqual(sourceHas(controller, "let next = expandedByUser || alertHold || milestoneHold || peekHold || menuBarPanelHold\n"), true,
                     "菜单栏面板落点(契约): 面板开着时卡片撑着展开,不跟面板叠、再点同一颗收得起来")
         expectEqual(sourceHas(sourceBody("private func followCardBottom()", in: controller),
                               "guard menuBarPanelHold, lastMenuBarPanelAnchor?.minY != card.minY else { return }\n"
@@ -2573,7 +2573,7 @@ func runNotchTests() {
                         "预览契约: 预览和真窗口按同一个判据、同一组输入判断有没有曲目")
             // 收听里程碑:灵动岛自己撑开报喜的接线。
             let centerSrc = src("ListenMilestoneCenter.swift")
-            expectEqual(ctrlSrc.contains("let next = hoverExpanded || alertHold || milestoneHold")
+            expectEqual(ctrlSrc.contains("let next = expandedByUser || alertHold || milestoneHold")
                         && ctrlSrc.contains("ListenMilestoneCenter.shared.$current.removeDuplicates().sink")
                         && ctrlSrc.contains("subscriptions.removeAll()"), true,
                         "里程碑契约: 控制器镜像报喜、撑开卡片,收尾取消订阅")
@@ -3777,7 +3777,7 @@ func runNotchTests() {
                     "快捷操作契约: 灵动岛镜像协调器的 isFavorited")
         expectEqual(sourceHas(controller, "if hoverOpening, expandedShowsQuickActions, !isAdBreakNow {\n            PlaybackCoordinator.shared.refreshFavorited()"), true,
                     "快捷操作契约: 展开时回读一次喜欢状态")
-        expectEqual(controller.contains("let hoverOpening = opening && hoverExpanded && !alertHold && !milestoneHold")
+        expectEqual(controller.contains("let hoverOpening = opening && expandedByUser && !alertHold && !milestoneHold")
                     && controller.contains("if hoverOpening, expandedShowsControls || placed.contains(.shuffle) || placed.contains(.repeatMode),"), true,
                     "展开回读契约: 只在指针悬停展开时回读播放模式 / 喜欢,提醒、报喜撑开时不读;格子里放了随机 / 循环键也回读模式")
         expectEqual(sourceHas(controller, "if hoverOpening, !isAdBreakNow, !placed.isDisjoint(with: [.volumeUp, .volumeDown, .mute]) {\n            PlaybackCoordinator.shared.refreshVolume()"), true,
@@ -4316,7 +4316,7 @@ func runNotchTests() {
                     && sourceHas(v, ".animation(fade) { $0.opacity(active ? 1 : 0) }")
                     && !v.contains(".animation(fade, value: active)"), true,
                     "多行歌词: 展开时等卡片长得差不多再淡入,收回时快速淡掉;各块的曲线都只管透明度,位置跟卡片弹簧")
-        expectEqual(ctrl.contains("let next = hoverExpanded || alertHold || milestoneHold || peekHold"), true,
+        expectEqual(ctrl.contains("let next = expandedByUser || alertHold || milestoneHold || peekHold"), true,
                     "灵动岛五项: 临时展开是 isExpanded 的一个输入")
         expectEqual(runner.contains("guard AppSettings.shared.notchOverlayEnabled else {")
                     && runner.contains("NotchPeekCenter.shared.toggle()"), true,

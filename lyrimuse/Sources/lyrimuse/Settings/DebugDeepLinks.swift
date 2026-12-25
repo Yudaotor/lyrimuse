@@ -602,6 +602,12 @@ enum DebugDeepLinks {
                                                               removing: removing.compactMap(LyricsWordFormat.init(rawValue:)))
             }
             logger.notice("debug word format switch state=\(state, privacy: .public)")
+        case let .notchIsland(simulation):
+            if simulation != NotchLyricsWindowController.simulatedIsland {
+                NotchLyricsWindowController.simulatedIsland = simulation
+                NotificationCenter.default.post(name: NotchLyricsWindowController.debugGeometryChanged, object: nil)
+            }
+            logger.notice("debug notch island \(simulation.map { "\($0.width)x\($0.height) menubar=\($0.menuBarHeight)" } ?? "off", privacy: .public)")
         case let .notchPassThrough(x, y):
             NotchLyricsWindowController.shared.simulatePassThrough(at: CGPoint(x: x, y: y))
             logger.notice("debug notch pass-through x=\(x, privacy: .public) y=\(y, privacy: .public)")
@@ -2134,8 +2140,9 @@ enum DebugDeepLinks {
             AccessibilityAccess.simulate(nil)
             AccessibilityPermission.shared.refresh()
         }
-        if NotchLyricsWindowController.ignoresNotchForDebug {
+        if NotchLyricsWindowController.ignoresNotchForDebug || NotchLyricsWindowController.simulatedIsland != nil {
             NotchLyricsWindowController.ignoresNotchForDebug = false
+            NotchLyricsWindowController.simulatedIsland = nil
             NotificationCenter.default.post(name: NotchLyricsWindowController.debugGeometryChanged, object: nil)
         }
         if !hoverNoteQuery.isEmpty {

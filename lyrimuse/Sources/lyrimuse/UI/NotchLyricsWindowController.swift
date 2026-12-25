@@ -56,6 +56,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     // 区域,横向也会跟纵向一样把落在这个范围内的内容整个挡掉。NotchLyricsView 读这个
     // 属性把顶部这一行让出中间 notchWidth 宽度的空当,按钮只放在左右两侧。
     @Published private(set) var notchWidth: CGFloat = 0
+    /// 这块屏是刘海屏还是中间一颗摄像头孔的岛屏,跟 `notchWidth` 同一次重算写入。
+    @Published private(set) var island = NotchIslandPlacement.none
     // 卡片是否展开:hover(经 NotchWindowRoot 的精确命中判定,见 setExpandedFromWindow)、「发现新播放器」
     // 提醒、收听里程碑任一成立就展开,唯一写入点是 refreshExpanded。决定 NotchLyricsView 要不要渲染下面那块
     // 补充内容;稳态(false)本身已经是完整可用的一套,这个状态不影响稳态内容本身是否显示。
@@ -81,6 +83,11 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 卡片也不会从光标底下塌回去。alertHold 同时进 updateActualVisibility 的判据:开着「暂停/无播放时隐藏」
     /// 的机器上,提醒发生的那一刻窗口本来是隐藏的(没有曲目),得把它叫回来、到点再照常隐藏。
     private var hoverExpanded = false
+    /// 没有指针停着时点一下卡片空白处撑开的(触屏),再点一下空白处收起(`handleBlankTap`)。指针一上来就并进 `hoverExpanded`,
+    /// 之后照悬停收放。
+    private var tapExpanded = false
+    /// 人主动撑开的(指针悬停或点按),跟提醒、报喜这些自己撑开的分开。
+    private var expandedByUser: Bool { hoverExpanded || tapExpanded }
     private var alertHold = false
     /// 收听里程碑报喜时撑开,跟 alertHold 一样只是 isExpanded 的一个输入。不进 updateActualVisibility:
     /// 灵动岛这会儿藏着(全屏、暂停隐藏)就看不到,不为它把窗口叫回来。
@@ -1590,9 +1597,21 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 控制器此刻认不认为指针在卡片上。`NotchWindowRoot.updateHover` 拿它跟自己的边沿记忆对账。
     var isCardHovered: Bool { cardHovered }
 
-    /// 悬停判定用的刘海位置(卡片局部坐标);没有真刘海时 nil。见 `NotchHoverHit.notchCatchDepth`。
+    /// 悬停判定用的刘海位置(卡片局部坐标);没有真刘海、或者是岛屏时 nil(指针在摄像头孔四周都走得到,不会被系统从一侧
+    /// 挪到另一侧,接收条、过刘海展开、横扫判定都用不上)。见 `NotchHoverHit.notchCatchDepth`。
     var hoverNotch: NotchHoverHit.Notch? {
-        notchWidth > 0 ? NotchHoverHit.Notch(width: notchWidth, bottom: contentTopInset, offset: cardOffset) : nil
+        notchWidth > 0 && !island.isIsland ? NotchHoverHit.Notch(width: notchWidth, bottom: contentTopInset, offset: cardOffset) : nil
+    }
+
+    /// 点在卡片空白处(`NotchWindowRoot` 卡片上的点按,按钮、歌词行、进度条各自接走的到不了这里)。就地编辑、声音面板开着时
+    /// 那一下归它们。
+    func handleBlankTap() {
+        guard !quickEditing, !soundPanelOpen else { return }
+        let next = NotchIsland.tapExpansion(current: tapExpanded, hovered: cardHovered || editorialHovered)
+        guard next != tapExpanded else { return }
+        tapExpanded = next
+        Self.hoverLog.notice("tap \(next ? "expand" : "collapse", privacy: .public)")
+        refreshExpanded()
     }
 
     /// 指针在顶行里被系统从刘海一侧挪到另一侧(`NotchHoverHit.crossesNotch`):不等进入延迟,马上展开。
@@ -1722,7 +1741,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                     ["placement": memory.placement.rawValue, "leftEar": memory.ears?.left.rawValue ?? NSNull(),
                      "rightEar": memory.ears?.right.rawValue ?? NSNull()]
                 } ?? NSNull(),
-                "notchWidth": notchWidth,
+                "notchWidth": notchWidth, "notchHeight": contentTopInset, "island": island.isIsland, "tapExpanded": tapExpanded,
                 "ignoresNotch": Self.ignoresNotchForDebug, "steadyCardWidth": steadyCardWidth,
                 "topRowLyricsWidth": topRowLyricsWidth, "showsTopRowLyrics": showsTopRowLyrics,
                 "topRowAdIconWidth": topRowAdIconWidth,
@@ -1803,6 +1822,11 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         // 而不是两个延迟各自到期、先展开再收起地闪一下。
         pendingHoverWork?.cancel()
         pendingHoverWork = nil
+        // 点按撑开着、指针又上来了:换成悬停撑着,离开时照常收。
+        if expanded, tapExpanded {
+            tapExpanded = false
+            hoverExpanded = true
+        }
         // 比的是 hover 自己那一路的值,不是 isExpanded(后者还有提醒这一个输入):提醒撑开
         // 期间光标进来,这里照样把 hoverExpanded 记成 true —— 到点收提醒时卡片才不会从光标底下塌回去。
         guard expanded != hoverExpanded else { return }
@@ -1836,15 +1860,15 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// `isExpanded` 的唯一写入点:hover、提醒、收听里程碑任一成立就展开。判等再写 —— 它是 @Published,白写一次就是
     /// 整卡白重估一次。
     private func refreshExpanded() {
-        if !hoverExpanded, milestoneClearPending {
+        if !expandedByUser, milestoneClearPending {
             milestoneClearPending = false
             milestone = nil
         }
         // 就地编辑、声音面板开着期间撑着:指针挪到「+」列表 / 声音面板上、拖着键出了卡片,卡片都不收。
-        let next = hoverExpanded || alertHold || milestoneHold || peekHold || menuBarPanelHold || quickEditing || soundPanelOpen
+        let next = expandedByUser || alertHold || milestoneHold || peekHold || menuBarPanelHold || quickEditing || soundPanelOpen
         let opening = next && !isExpanded
-        // 回读播放模式、「喜欢」只在指针悬停展开时做:提醒、报喜撑开卡片时那几颗键被盖着,而且每块屏的副本会同时撑开。
-        let hoverOpening = opening && hoverExpanded && !alertHold && !milestoneHold
+        // 回读播放模式、「喜欢」只在人主动展开(悬停、点按)时做:提醒、报喜撑开卡片时那几颗键被盖着,而且每块屏的副本会同时撑开。
+        let hoverOpening = opening && expandedByUser && !alertHold && !milestoneHold
         if next != isExpanded { isExpanded = next }
         if hoverOpening, !hasTrack { NotchIdleLastTrack.shared.rerollQuote() }
         // 展开区的随机 / 循环键(只给随机、循环此刻都能切的播放器)跟播放器对一次表:用户可能在那边自己改过模式,
@@ -1879,7 +1903,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         if let next {
             milestoneClearPending = false
             if milestone != next { milestone = next }
-        } else if hoverExpanded {
+        } else if expandedByUser {
             milestoneClearPending = true
         } else if milestone != nil {
             milestone = nil
@@ -2157,7 +2181,9 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 本机验证用(`debug/notch-behavior?ignore-notch=1`):当作没有刘海,按无刘海屏的几何摆(居中、菜单栏高、顶行歌词照画)。
     /// 不落盘,App 重启复原。
     static var ignoresNotchForDebug = false
-    /// `ignoresNotchForDebug` 改了:各实例和编辑台预览重算几何。
+    /// 本机验证用(`debug/notch-island`):当作这块屏中间是一颗指定大小的摄像头孔。不落盘,App 重启复原。
+    static var simulatedIsland: NotchIslandSimulation?
+    /// `ignoresNotchForDebug`、`simulatedIsland` 改了:各实例和编辑台预览重算几何。
     static let debugGeometryChanged = Notification.Name("me.yudaotor.lyrimuse.notch-debug-geometry")
 
     private func updateActualVisibility(isPlayingNow: Bool) {
@@ -2273,8 +2299,9 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         editorialHovered = false
         syncCardCursor()
         clearTrackDrop()
-        guard hoverExpanded else { return }
+        guard expandedByUser else { return }
         hoverExpanded = false
+        tapExpanded = false
         refreshExpanded()
     }
 
@@ -2296,6 +2323,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         // 刘海本身的真实宽度——无真刘海时为 0(没有需要横向避开的硬件区域,顶部这一行
         // 可以整条给按钮用)。
         let notchWidth: CGFloat
+        let island: NotchIslandPlacement
     }
 
     // 用 safeAreaInsets.top 判断这台屏幕有没有真刘海(>0 即有),用
@@ -2304,6 +2332,10 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     // 精确居中于整块屏幕,虽然实践中几乎总是如此。没有真刘海的屏幕退到固定兜底高度、
     // 水平居中于整块屏幕。
     static func geometry(for screen: NSScreen) -> NotchGeometry {
+        if let simulated = simulatedIsland, simulated.screenID == nil || simulated.screenID == ScreenIdentity.id(of: screen) {
+            return NotchGeometry(notchHeight: simulated.height, centerX: screen.frame.midX, notchWidth: simulated.width,
+                                 island: .resolve(cutoutWidth: simulated.width, cutoutHeight: simulated.height))
+        }
         let notchHeight = screen.safeAreaInsets.top
         if notchHeight > 0, !ignoresNotchForDebug,
            let leftArea = screen.auxiliaryTopLeftArea,
@@ -2314,11 +2346,12 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             // 顶行高度取 safeAreaInsets.top(贴紧真刘海),不跟菜单栏条高取大者:内建屏上两者差 1pt
             // (实测 32 / 33),多出的那 1pt(retina 上 2 个物理像素)落在刘海两侧的"耳朵"里,会平白盖掉一条
             // 系统状态图标 / 桌面内容;矮的那 1pt 落在菜单栏自己的材质范围内,看不出缝。
-            return NotchGeometry(notchHeight: notchHeight, centerX: centerX, notchWidth: notchWidth)
+            return NotchGeometry(notchHeight: notchHeight, centerX: centerX, notchWidth: notchWidth,
+                                 island: .resolve(cutoutWidth: notchWidth, cutoutHeight: notchHeight))
         }
         // 无真刘海:黑条高度跟这块屏的菜单栏对齐,视觉上跟系统融为一体。
         return NotchGeometry(
-            notchHeight: menuBarHeight(of: screen), centerX: screen.frame.midX, notchWidth: 0)
+            notchHeight: menuBarHeight(of: screen), centerX: screen.frame.midX, notchWidth: 0, island: .none)
     }
 
     // 用户在设置里调的固定宽度(baseWidth,即 AppSettings.notchContentWidth)+ 耳朵下限
@@ -2579,6 +2612,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         // objectWillChange 打醒整卡视图树。
         if contentTopInset != geo.notchHeight { contentTopInset = geo.notchHeight }
         if notchWidth != geo.notchWidth { notchWidth = geo.notchWidth }
+        if island != geo.island { island = geo.island }
         // 兜底同样读缓收版:收缩判定必须跟上面的可见性判定同一口径,否则会出现
         // "窗口还在但已经缩成刘海"或反过来的错配。
         // isCollapsed 是从 isPlayingNow/isExpanded 现算的计算属性,这里不算。几何重算只管刘海尺寸和卡片宽度。
