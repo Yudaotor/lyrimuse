@@ -20,6 +20,20 @@ permissions:
   contents: read
 
 jobs:
+  # 「实时活动」的扩展和桥要 macOS 27.3 的 SDK,跟 release.yml 的 live-activity 作业同一个镜像、同一版 Xcode。
+  # 在这里编一遍,免得发版时才发现编不过;产物不留。
+  live-activity:
+    name: 编译实时活动附加件
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 编译
+        run: lyrimuse/LiveActivity/build.sh "arm64 x86_64" "$RUNNER_TEMP/live-activity"
+
   test:
     name: 测试
     # 跟 release.yml 钉同一个镜像。不用 macos-latest —— 它会按 GitHub 自己的节奏跳到新的

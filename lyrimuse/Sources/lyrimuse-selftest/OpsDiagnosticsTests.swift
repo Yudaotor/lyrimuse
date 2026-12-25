@@ -1557,9 +1557,9 @@ func runOpsDiagnosticsTests() {
             }
             expectEqual(sourceHas(pkg, "./scripts/check-plugin-host.sh \"$app\""), true,
                         "发布包必备组件: 每个变体都真跑一次包里的 plugin-host(握手、沙箱复核、加载脚本),不过就不打包")
-            let gate = pkg.range(of: "missing=\"$(missing_contents \"$app\")\"")
+            let gate = pkg.range(of: "missing=\"$(missing_contents \"$app\"; live_activity_problems \"$app\" \"$want\")\"")
             let archGate = pkg.range(of: "bad=\"$(arch_problems \"$app\" \"$want\")\"")
-            expectEqual(gate != nil && archGate != nil, true, "发布包必备组件: 每个变体都过这道闸和架构闸")
+            expectEqual(gate != nil && archGate != nil, true, "发布包必备组件: 每个变体都过这道闸(含实时活动附加件)和架构闸")
             if let gate, let archGate {
                 expectEqual(gate.lowerBound < archGate.lowerBound, true,
                             "发布包必备组件: 排在架构闸前面(缺整件时架构闸不会响)")
@@ -1856,8 +1856,8 @@ func runOpsDiagnosticsTests() {
                         "构建产品: 编译的 swift build 都要带 --product(不带会连 selftest 一起编)")
             expectEqual(code.contains("SWIFT_CONFIG=release\nSWIFT_OPT_ARGS=()\nif [ \"$PLAIN_INSTALL\" = 1 ]; then\nSWIFT_CONFIG=debug\nSWIFT_OPT_ARGS=(-Xswiftc -O)\nfi")
                         && compiles.allSatisfy { $0.contains("-c \"$SWIFT_CONFIG\"") }
-                        && code.contains("LYRIMUSE_MEDIA_CONTROL_PREFIX LYRIMUSE_RELEASE_BUILD; do"), true,
-                        "构建编法: 普通装机用调试配置加 -O,带参数或设了构建变量(含 LYRIMUSE_RELEASE_BUILD)的照旧 release(15 章决策 79)")
+                        && code.contains("LYRIMUSE_MEDIA_CONTROL_PREFIX LYRIMUSE_RELEASE_BUILD LYRIMUSE_LIVE_ACTIVITY LYRIMUSE_LIVE_ACTIVITY_DIR; do"), true,
+                        "构建编法: 普通装机用调试配置加 -O,带参数或设了构建变量(含 LYRIMUSE_RELEASE_BUILD、实时活动那两个)的照旧 release(15 章决策 79)")
             // 编译段先送另一台机器:只送普通装机的本机架构;函数里每一步失败都返回 1,回到本机那条路;它排在拍快照之后、重活闸之前,
             // 不占闸。五个程序的名字跟下面本机编的一样,少取一个就会把上一步留下的空文件装进包(15 章决策 194)。
             if let remote = code.range(of: "compile_remotely() {"),

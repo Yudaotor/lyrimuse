@@ -41,7 +41,7 @@ APP_NAME="Lyrimuse"
 BUILD_REQUESTED_AT="$(/usr/bin/python3 -c 'import time; print("%.3f" % time.time())')"
 PLAIN_INSTALL=1
 if [ "$#" -gt 0 ]; then PLAIN_INSTALL=0; fi
-for v in LYRIMUSE_SIGN_ID LYRIMUSE_VERSION LYRIMUSE_NO_SOURCE_SNAPSHOT LYRIMUSE_MEDIA_CONTROL_PREFIX LYRIMUSE_RELEASE_BUILD; do
+for v in LYRIMUSE_SIGN_ID LYRIMUSE_VERSION LYRIMUSE_NO_SOURCE_SNAPSHOT LYRIMUSE_MEDIA_CONTROL_PREFIX LYRIMUSE_RELEASE_BUILD LYRIMUSE_LIVE_ACTIVITY LYRIMUSE_LIVE_ACTIVITY_DIR; do
   if [ -n "${!v:-}" ]; then PLAIN_INSTALL=0; fi
 done
 # Swift 编法:普通装机用调试配置加 -O(逐文件优化、增量多核,改一个文件不再整个模块重编);带参数的(package.sh 打发布包)、
@@ -1009,6 +1009,28 @@ find "$APP_DIR/Contents/Frameworks/Sparkle.framework" \
     -exec codesign --force --sign "$SIGN_ID" {} \;
 codesign --force --sign "$SIGN_ID" "$APP_DIR/Contents/Frameworks/Sparkle.framework"
 echo "    Sparkle.framework embedded + signed"
+# 「实时活动」的扩展和桥(LiveActivity/build.sh):只有它们用 27.3 的 SDK,不进上面的 Swift 编译。
+# LYRIMUSE_LIVE_ACTIVITY:不设 = 有 SDK 就编、没有就跳过,App 里那一段自己隐藏;require = 放不进去就失败(发布构建);off = 不放。
+# LYRIMUSE_LIVE_ACTIVITY_DIR:用别处编好的产物,发布机上没有 27.3 的 SDK。
+if [ "${LYRIMUSE_LIVE_ACTIVITY:-}" = off ]; then
+  echo "    实时活动:按 LYRIMUSE_LIVE_ACTIVITY=off 不放进包"
+else
+  live_activity_dir="${LYRIMUSE_LIVE_ACTIVITY_DIR:-}"
+  live_activity_status=0
+  if [ -z "$live_activity_dir" ]; then
+    live_activity_dir="$FAT_DIR/live-activity"
+    LiveActivity/build.sh "$ARCHES" "$live_activity_dir" || live_activity_status=$?
+  fi
+  if [ "$live_activity_status" = 0 ]; then
+    LiveActivity/build.sh --embed "$live_activity_dir" "$APP_DIR" "$LABEL" "$APP_VERSION" "$BUILD_VERSION" "$SIGN_ID"
+    echo "    实时活动附加件 embedded + signed"
+  elif [ "$live_activity_status" = 3 ] && [ "${LYRIMUSE_LIVE_ACTIVITY:-}" != require ]; then
+    echo "    跳过实时活动附加件,这个包里没有「实时活动」"
+  else
+    echo "!! 实时活动附加件没编出来" >&2
+    exit 1
+  fi
+fi
 # 本地化文案 + 状态栏图标直接从源码拷进 Contents/Resources/，不再依赖
 # SwiftPM 的 Bundle.module 访问器——原因见下面这段注释和 L10n.swift/MenuBarMenu.swift
 # 顶部注释。AppIcon.icns 已经证明 Contents/Resources/ 这个位置对 codesign 完全安全。
@@ -1170,6 +1192,8 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
          (SUAutomaticallyUpdate)说了算,不会被这里的默认值覆盖回去,见
          SparkleUpdaterManager.swift 的注释。 -->
     <key>SUAutomaticallyUpdate</key>
+    <true/>
+    <key>NSSupportsLiveActivities</key>
     <true/>
 </dict>
 </plist>
@@ -1342,6 +1366,8 @@ SWAP
   APP_DIR="$FINAL_APP_DIR"
   BIN="$APP_DIR/Contents/MacOS/lyrimuse"
   echo "==> installed → $FINAL_APP_DIR"
+  # 换包前起来的扩展进程还在跑旧代码,系统不会自己换掉它;结束后系统按新包重新拉起。
+  pkill -f "^$FINAL_APP_DIR/Contents/PlugIns/LyricsActivity.appex/" || true
   # 换包一完成就记:哪怕后面重启失败,/Applications 里的也已经是这个包,别的会话读记录要看得出来。
   if [ "$CI_SDK" = 1 ]; then
     printf 'kind=ci-sdk\nsdk=%s\nsdk_source=%s\nsnapshot_at=%s\npid=%s\nbundle_ino=%s\n' \

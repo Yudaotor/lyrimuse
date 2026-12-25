@@ -20,6 +20,11 @@ concurrency:
 permissions:
   contents: write
 
+# "require": the packages must carry the Live Activity extension and bridge. Set to "off" to ship without them;
+# the app then hides that settings section by itself.
+env:
+  LYRIMUSE_LIVE_ACTIVITY: require
+
 jobs:
   tag:
     name: Validate release tag
@@ -62,9 +67,35 @@ jobs:
     needs: tag
     uses: ./.github/workflows/ci.yml
 
+  # The Live Activity extension and its bridge need the macOS 27.3 SDK; the app itself stays on the macOS 26 SDK
+  # of the build job. The image selects an older Xcode 27 by default, so DEVELOPER_DIR pins 27.3.
+  live-activity:
+    name: Build Live Activity components
+    needs: tag
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build
+        if: env.LYRIMUSE_LIVE_ACTIVITY != 'off'
+        run: lyrimuse/LiveActivity/build.sh "arm64 x86_64" "$RUNNER_TEMP/live-activity"
+
+      # Unsigned: build.sh embeds and signs them together with the app.
+      - name: Hand the components to the build job
+        if: env.LYRIMUSE_LIVE_ACTIVITY != 'off'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: live-activity-attempt${{ github.run_attempt }}
+          path: ${{ runner.temp }}/live-activity
+          if-no-files-found: error
+          retention-days: 14
+
   build:
     name: Build, sign, package
-    needs: tag
+    needs: [tag, live-activity]
     outputs:
       version: ${{ steps.version.outputs.version }}
       bundle_version: ${{ steps.version.outputs.bundle_version }}
@@ -244,8 +275,17 @@ jobs:
           path: ~/Library/Caches/lyrimuse-bergamot
           key: bergamot-helper-${{ runner.os }}-${{ steps.bergamot.outputs.key }}
 
+      - name: Fetch the Live Activity components
+        if: env.LYRIMUSE_LIVE_ACTIVITY != 'off'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: live-activity-attempt*
+          merge-multiple: true
+          path: ${{ runner.temp }}/live-activity
+
       - name: Build + package release assets
         env:
+          LYRIMUSE_LIVE_ACTIVITY_DIR: ${{ runner.temp }}/live-activity
           LYRIMUSE_REQUIRE_STABLE_SIGNATURE: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '' }}
           # The built-in Last.fm API key new users log in with; build.sh masks it into Contents/Resources/lastfm-app.dat.
           LYRIMUSE_LASTFM_API_KEY: ${{ secrets.LYRIMUSE_LASTFM_API_KEY }}

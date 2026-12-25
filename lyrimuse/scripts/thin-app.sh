@@ -40,6 +40,12 @@ mkdir -p "$(dirname "$out")"
 # ditto:framework 里的符号链接按链接原样留着,拆成实体就破坏签名。
 ditto "$src" "$out"
 
+# 实时活动要 macOS 27.3,Intel Mac 装不上那个系统,Intel 包里不放它的附加件。
+if [ "$arch" = x86_64 ]; then
+  rm -rf "$out/Contents/PlugIns/LyricsActivity.appex" "$out/Contents/Frameworks/LyrimuseLiveActivity.bundle"
+  if [ -d "$out/Contents/PlugIns" ]; then rmdir "$out/Contents/PlugIns"; fi
+fi
+
 machos="$(/usr/bin/python3 "$here/macho-files.py" "$out")"
 [ -n "$machos" ] || { echo "!! $out 里一个 Mach-O 都没找到" >&2; exit 1; }
 while IFS= read -r f; do
@@ -55,11 +61,12 @@ while IFS= read -r f; do
   mv "$f.thin" "$f"
 done <<< "$machos"
 
-# 要重签的代码对象:每个 .app / .xpc / .framework(不含最外层),加上不是某个包主执行文件的 Mach-O(主执行文件跟着包一起签)。
+# 要重签的代码对象:每个 .app / .xpc / .framework / .appex 和 Frameworks/ 下的 .bundle(不含最外层),加上不是某个包主执行文件的 Mach-O(主执行文件跟着包一起签)。
 # 路径深的先签。下面 case 的模式带左括号:macOS 自带的 bash 3.2 在 $( ) 里认不出不成对的右括号。
 objects="$(
   {
-    find "$out/Contents" -type d \( -name "*.app" -o -name "*.xpc" -o -name "*.framework" \)
+    find "$out/Contents" -type d \( -name "*.app" -o -name "*.xpc" -o -name "*.framework" -o -name "*.appex" \)
+    find "$out/Contents/Frameworks" -type d -name "*.bundle"
     while IFS= read -r f; do
       case "$f" in
         (*/Contents/MacOS/*) continue ;;
