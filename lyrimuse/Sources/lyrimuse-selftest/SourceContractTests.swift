@@ -6375,7 +6375,10 @@ func runSourceContractSettingsTests() {
                         && read(".github/workflows/ci.yml").contains("runner-gpu_test.sh"), true,
                         "三个安装包: 显卡判断的自测在提交校验和 CI 里跑")
             expectEqual(publishJobAt < generateDeltasAt
-                        && String(yml[publishJobAt...].prefix(400)).contains("needs: [tag, checks, build, intel-launch]\n    if: startsWith(github.ref, 'refs/tags/')"), true,
+                        && sourceHas(String(yml[publishJobAt...].prefix(500)), "needs: [tag, checks, build, intel-launch]\nif: >-\n"
+                                     + "!cancelled() && startsWith(github.ref, 'refs/tags/') &&\n"
+                                     + "needs.tag.result == 'success' && needs.checks.result == 'success' &&\n"
+                                     + "needs.build.result == 'success' && needs.intel-launch.result == 'success'\n"), true,
                         "三个安装包: 发布作业等整套 CI 检查和 Intel 启动自检都过了才跑,只在打 tag 时跑")
         } else {
             expectEqual(false, true, "三个安装包: release.yml 有 intel-launch 和 publish 两个作业")

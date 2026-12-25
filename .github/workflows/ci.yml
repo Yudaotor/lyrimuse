@@ -9,6 +9,11 @@ on:
     branches: [dev, main]
   pull_request:
   workflow_call:
+    inputs:
+      # 发布不带实时活动附加件时传 off,跳过下面那个作业。别的触发方式没有这个输入,照常编。
+      live-activity:
+        type: string
+        default: require
 
 concurrency:
   # 跟 release 相反，这里**要**取消进行中的旧运行：连续推几次时只有最后一次的结论有意义，
@@ -24,6 +29,7 @@ jobs:
   # 在这里编一遍,免得发版时才发现编不过;产物不留。
   live-activity:
     name: 编译实时活动附加件
+    if: inputs.live-activity != 'off'
     runs-on: xcode-27
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer

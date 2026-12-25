@@ -21,7 +21,8 @@ permissions:
   contents: write
 
 # "require": the packages must carry the Live Activity extension and bridge. Set to "off" to ship without them;
-# the app then hides that settings section by itself.
+# the app then hides that settings section by itself. Job-level `if` and `with` cannot read `env`, so the jobs below
+# take the value from the tag job's output.
 env:
   LYRIMUSE_LIVE_ACTIVITY: require
 
@@ -31,6 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       display: ${{ steps.tag.outputs.display }}
+      live_activity: ${{ env.LYRIMUSE_LIVE_ACTIVITY }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -66,12 +68,15 @@ jobs:
     name: CI checks
     needs: tag
     uses: ./.github/workflows/ci.yml
+    with:
+      live-activity: ${{ needs.tag.outputs.live_activity }}
 
   # The Live Activity extension and its bridge need the macOS 27.3 SDK; the app itself stays on the macOS 26 SDK
   # of the build job. The image selects an older Xcode 27 by default, so DEVELOPER_DIR pins 27.3.
   live-activity:
     name: Build Live Activity components
     needs: tag
+    if: needs.tag.outputs.live_activity != 'off'
     runs-on: xcode-27
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
@@ -80,12 +85,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build
-        if: env.LYRIMUSE_LIVE_ACTIVITY != 'off'
         run: lyrimuse/LiveActivity/build.sh "arm64 x86_64" "$RUNNER_TEMP/live-activity"
 
       # Unsigned: build.sh embeds and signs them together with the app.
       - name: Hand the components to the build job
-        if: env.LYRIMUSE_LIVE_ACTIVITY != 'off'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: live-activity-attempt${{ github.run_attempt }}
@@ -96,6 +99,12 @@ jobs:
   build:
     name: Build, sign, package
     needs: [tag, live-activity]
+    # A skipped job skips every job after it, direct or not, unless they carry their own condition (here, intel-launch
+    # and publish). Skipped is accepted only when the switch says off; failed or cancelled never is.
+    if: >-
+      !cancelled() && needs.tag.result == 'success' &&
+      (needs.live-activity.result == 'success' ||
+      (needs.live-activity.result == 'skipped' && needs.tag.outputs.live_activity == 'off'))
     outputs:
       version: ${{ steps.version.outputs.version }}
       bundle_version: ${{ steps.version.outputs.bundle_version }}
@@ -341,6 +350,7 @@ jobs:
   intel-launch:
     name: Launch on Intel (${{ matrix.os }})
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -369,7 +379,10 @@ jobs:
   publish:
     name: Publish
     needs: [tag, checks, build, intel-launch]
-    if: startsWith(github.ref, 'refs/tags/')
+    if: >-
+      !cancelled() && startsWith(github.ref, 'refs/tags/') &&
+      needs.tag.result == 'success' && needs.checks.result == 'success' &&
+      needs.build.result == 'success' && needs.intel-launch.result == 'success'
     # macOS for BinaryDelta, sign_update, codesign and the swift signature check.
     runs-on: macos-26
     steps:
