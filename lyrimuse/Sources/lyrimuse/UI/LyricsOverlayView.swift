@@ -758,12 +758,12 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             if let notice = overlayController.placementLockNotice {
                 placementLockPill(notice)
             } else if playback.lockPosition {
-                unlockPill
+                previewGlassGroup(unlockPill)
                     .opacity(unlockPillVisible ? 1 : 0)
                     .allowsHitTesting(unlockPillVisible)
                     .animation(.easeOut(duration: 0.16), value: unlockPillVisible)
             } else {
-                playbackControls
+                previewGlassGroup(playbackControls)
                     .opacity(controlsVisible ? 1 : 0)
                     // 不显示时不接受点击 —— 槽位虽然常驻,但那时它必须对鼠标完全透明,否则会
                     // 在歌词上方挖出一块"看不见却挡手"的区域。
@@ -2178,6 +2178,13 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         case .trailing: return .trailing
         case .center: return .center
         }
+    }
+
+    /// 设置页预览里给这块胶囊单独一层玻璃容器,外面那句 `.opacity` 的淡入淡出才看得见:页面那层容器跳过它和玻璃之间的
+    /// 透明度,又把玻璃进出设成 `.identity`(见 `SettingsGlassContainer`),不隔开就是一帧切换。真窗口没有外层容器,原样返回。
+    @ViewBuilder
+    private func previewGlassGroup(_ pill: some View) -> some View {
+        if previewLine == nil { pill } else { pill.editorToolbarGlassGroup() }
     }
 
     /// 锁定态 hover 时是否露出"解锁"提示。判据本体在 Core(`OverlayControlHitTest

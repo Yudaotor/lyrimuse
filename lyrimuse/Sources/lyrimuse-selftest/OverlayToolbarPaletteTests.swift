@@ -114,6 +114,11 @@ func checkToolbarPalette() {
                  sourceHas(button + notice, "white")], [true, true, false], "播放控制配色接线: 悬停和点亮的高亮圆、提示文字也换,没有写死的白")
 
     checkControlsReveal(stage: src("lyrimuse/UI/OverlayEditorStage.swift"))
+    let slot = sourceBody("private var controlsSlot: some View", in: overlay)
+    expectEqual([sourceHas(slot, "previewGlassGroup(playbackControls) .opacity(controlsVisible ? 1 : 0)"),
+                 sourceHas(slot, "previewGlassGroup(unlockPill) .opacity(unlockPillVisible ? 1 : 0)"),
+                 sourceHas(overlay, "if previewLine == nil { pill } else { pill.editorToolbarGlassGroup() }")], [true, true, true],
+                "预览露出控制排(接线): 预览里单独一层玻璃容器才有淡入淡出,真窗口不套")
 }
 
 /// 拨「播放控制跟随主题」时编辑台预览露出控制排几秒:计时规则和接线。
