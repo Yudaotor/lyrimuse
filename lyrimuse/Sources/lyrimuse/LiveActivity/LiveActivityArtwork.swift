@@ -14,41 +14,51 @@ final class LiveActivityArtwork {
     nonisolated private static let directory = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(LiveActivityState.artworkDirectory, isDirectory: true)
 
-    private var ready: (track: String, name: String)?
-    /// 正在编码或已经编好的是哪一首的哪张图。
-    private var requested: (track: String, image: ObjectIdentifier)?
+    /// 目录里可能有封面文件。启动时有它才去清上次运行留下的,不必每次启动都读一遍目录。
+    private static let filesKey = "liveActivity.artwork"
 
-    func name(for track: String) -> String? {
-        ready.flatMap { $0.track == track ? $0.name : nil }
-    }
+    private var ledger = LiveActivityArtworkLedger()
 
-    /// 图换了才编码、写盘,在后台做,写好后回主线程调 `done`。
+    func name(for track: String) -> String? { ledger.name(for: track) }
+
+    /// 上次运行写过封面、还没清掉。
+    static var hasLeftovers: Bool { UserDefaults.standard.bool(forKey: filesKey) }
+
+    /// 图换了才编码、写盘,在后台做,写好后回主线程调 `done`。没有图时这首就没有封面。
     func prepare(_ image: NSImage?, trackKey: String, done: @escaping @MainActor () -> Void) {
-        guard let image, requested?.track != trackKey || requested?.image != ObjectIdentifier(image),
-              let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
-        requested = (trackKey, ObjectIdentifier(image))
+        let previous = ledger.shownName
+        guard ledger.update(image: image, track: trackKey), let image else { return }
+        guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+            _ = ledger.finish(image, name: nil)
+            return
+        }
+        if !Self.hasLeftovers { UserDefaults.standard.set(true, forKey: Self.filesKey) }
         let stamp = String(UInt64(Date().timeIntervalSince1970 * 1000), radix: 36)
         let name = "s-\(stamp).heic"
-        let keep = Set([ready?.name, name].compactMap { $0 })
+        let keep = Set([previous, name].compactMap { $0 })
         Self.queue.async {
             let written = Self.write(cgImage, name: name)
             Self.removeAll(except: keep)
-            guard written else { return }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    guard self.requested?.track == trackKey, self.requested?.image == ObjectIdentifier(image) else { return }
-                    self.ready = (trackKey, name)
-                    done()
+                    if self.ledger.finish(image, name: written ? name : nil) { done() }
                 }
             }
         }
     }
 
+    /// 清掉全部封面文件,上次运行留下的也算。删完才去掉标记:没删完就退出的,下次启动接着清。
     func clear() {
-        guard ready != nil || requested != nil else { return }
-        ready = nil
-        requested = nil
-        Self.queue.async { Self.removeAll(except: []) }
+        ledger.reset()
+        Self.queue.async {
+            Self.removeAll(except: [])
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard !self.ledger.mayHaveFiles else { return }
+                    UserDefaults.standard.removeObject(forKey: Self.filesKey)
+                }
+            }
+        }
     }
 
     nonisolated private static func write(_ image: CGImage, name: String) -> Bool {

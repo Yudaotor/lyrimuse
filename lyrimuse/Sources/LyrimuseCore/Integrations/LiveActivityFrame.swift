@@ -62,8 +62,10 @@ public struct LiveActivityFrame: Equatable, Sendable {
             let text = line.words.map { $0.map(\.text).joined() } ?? line.plainText ?? ""
             state.line = text.trimmingCharacters(in: .whitespacesAndNewlines)
             let characters = Array(text)
+            // 方向按整句判,拆成的两行一致。
+            let rtl = LyricTextDirection.isRightToLeft(text) ? true : nil
             state.rows = LiveActivityText.rowRanges(text, measure: measure).map { range in
-                var row = LiveActivityState.Row(text: String(characters[range]))
+                var row = LiveActivityState.Row(text: String(characters[range]), rtl: rtl)
                 guard let span = line.words.flatMap({ LiveActivityText.sungSpan(range, words: $0) }) else { return row }
                 if source.isRunning {
                     row.start = now.addingTimeInterval(Double(span.startMs - source.lyricsMs) / 1000 / rate)
@@ -78,7 +80,10 @@ public struct LiveActivityFrame: Equatable, Sendable {
         if source.content != .adBreak, source.durationMs > 0 {
             state.duration = Double(source.durationMs) / 1000
             state.position = Double(min(max(source.positionMs, 0), source.durationMs)) / 1000
-            if source.isRunning { state.songStart = now.addingTimeInterval(-Double(source.positionMs) / 1000) }
+            if source.isRunning {
+                state.songStart = now.addingTimeInterval(-Double(source.positionMs) / 1000 / rate)
+                if abs(rate - 1) >= 0.01 { state.rate = rate }
+            }
             staleAt = now.addingTimeInterval((state.duration - state.position) / rate + staleGrace)
         }
         if let next = source.nextChangeInMs {
@@ -106,11 +111,12 @@ public struct LiveActivityFrame: Equatable, Sendable {
         out.state.rows = state.rows.map { row in
             guard let start = row.start, let end = row.end, end > start else { return row }
             let done = now.timeIntervalSince(start) / end.timeIntervalSince(start)
-            return .init(text: row.text, progress: min(max(done, 0), 1))
+            return .init(text: row.text, progress: min(max(done, 0), 1), rtl: row.rtl)
         }
         if let songStart = state.songStart {
-            out.state.position = min(max(now.timeIntervalSince(songStart), 0), state.duration)
+            out.state.position = min(max(now.timeIntervalSince(songStart) * (state.rate ?? 1), 0), state.duration)
             out.state.songStart = nil
+            out.state.rate = nil
         }
         return out
     }
@@ -123,6 +129,7 @@ public struct LiveActivityFrame: Equatable, Sendable {
         if a.line != b.line || a.rows.map(\.text) != b.rows.map(\.text) { return "line" }
         if a.art != b.art { return "artwork" }
         if abs(a.duration - b.duration) >= 1 { return "duration" }
+        if abs((a.rate ?? 1) - (b.rate ?? 1)) >= 0.01 { return "rate" }
         if !Self.near(a.songStart, b.songStart, within: 1) { return "songStart" }
         if a.songStart == nil, abs(a.position - b.position) >= 1 { return "position" }
         for (x, y) in zip(a.rows, b.rows) {

@@ -1809,10 +1809,13 @@ func runDeepLinkTests() {
                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true, volume: 40)),
                     "模拟播放: 带音量当成能调音量的播放器")
         expectEqual([link("lyrimuse://debug/simulate?title=x&duration=420&playing-duration=430.853"),
-                     link("lyrimuse://debug/simulate?title=x&playing-duration=0")],
+                     link("lyrimuse://debug/simulate?title=x&playing-duration=0"),
+                     link("lyrimuse://debug/simulate?title=x&rate=1.5"), link("lyrimuse://debug/simulate?title=x&rate=9")],
                     [.debug(.simulate(title: "x", artist: "", album: "", duration: 420, position: 0, playing: true, playingDuration: 430.853)),
+                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true)),
+                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true, rate: 1.5)),
                      .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true))],
-                    "模拟播放: 带在放那一版的时长,0 当没带")
+                    "模拟播放: 带在放那一版的时长、倍速,0 和离谱的倍速当没带")
         expectEqual(link("lyrimuse://debug/simulate?title=x&volume=101"),
                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true)),
                     "模拟播放: 音量出了 0…100 当没带")
@@ -2283,6 +2286,9 @@ func runDeepLinkTests() {
                      longer.isPlaying(at: t0.addingTimeInterval(5)) ? 1 : 0],
                     [11, 12.5, 10, 1, 0],
                     "模拟播放: 带在放那一版的时长时位置走过快照时长、停在在放那一版的头上,快照照报 duration")
+        let doubled = PlaybackSimulation(title: "a", artist: "b", album: "", duration: 10, position: 2, playing: true, rate: 2, anchoredAt: t0)
+        expectEqual([doubled.elapsed(at: t0.addingTimeInterval(3)), doubled.snapshot(at: t0)?.playbackRate,
+                     doubled.isPlaying(at: t0.addingTimeInterval(4)) ? 1 : 0], [8, 2, 0], "模拟播放: 倍速时位置按倍速走,快照照报倍速")
         expectEqual(sim.snapshot(at: t0)?.isAd == nil
                         && PlaybackSimulation(title: "a", artist: "", album: "", duration: 30, position: 0, playing: true, ad: true)
                             .snapshot(at: t0)?.isAd == true, true,
@@ -2749,7 +2755,7 @@ func runDeepLinkTests() {
             .debug(.updateSource(.declineTakeover(true))), .debug(.updateSource(.declineTakeover(false))),
             .debug(.updateSource(.failList(true))), .debug(.updateSource(.failList(false))),
             .debug(.simulate(title: "长 版", artist: "Lyrimuse测试", album: "", duration: 420, position: 410, playing: true,
-                             playingDuration: 430.853)),
+                             playingDuration: 430.853, rate: 1.5)),
             .debug(.fullScreenGame(layer: 26, quiet: false)), .debug(.fullScreenGame(layer: nil, quiet: false)),
             .debug(.fullScreenGame(layer: 26, quiet: true)), .debug(.fullScreenGame(layer: nil, quiet: true)),
             .debug(.accessibilityAccess(nil)), .debug(.accessibilityAccess(.init(scope: .none))),

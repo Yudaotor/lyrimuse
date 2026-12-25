@@ -57,7 +57,13 @@ private struct SweepRow: View {
     let row: LiveActivityState.Row
 
     var body: some View {
-        let text = Text(row.text).lineLimit(1).fixedSize(horizontal: false, vertical: true)
+        // 从右往左的句子以拉丁词开头时,`Text` 按头一个字母排成从左往右;前面加一个 RLM 定住,不占宽。
+        let text = Text(row.rtl == true ? "\u{200F}" + row.text : row.text).lineLimit(1).fixedSize(horizontal: false, vertical: true)
+        // 进度条跟着排版方向走,从右往左的句子从右边开始变亮。
+        sweep(text).environment(\.layoutDirection, row.rtl == true ? .rightToLeft : .leftToRight)
+    }
+
+    @ViewBuilder private func sweep(_ text: some View) -> some View {
         if let start = row.start, let end = row.end, end > start {
             text.opacity(0.45).overlay(alignment: .leading) {
                 ProgressView(timerInterval: start...end, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
@@ -107,12 +113,16 @@ private struct Card: View {
 
     private var progress: some View {
         VStack(spacing: 4) {
-            if let start = state.songStart {
-                let range = start...start.addingTimeInterval(state.duration)
+            if let start = state.songStart, let range = state.progressInterval {
                 ProgressView(timerInterval: range, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
                     .progressViewStyle(.linear).tint(.white)
-                // `Text(timerInterval:)`、`Text(_:style: .timer)` 都比它贵。
-                times { Text(TimeDataSource<Date>.durationOffset(to: start), format: .time(pattern: clockPattern)) }
+                if let rate = state.rate {
+                    // 系统的走时文字只会一秒走一秒,倍速时会跟进度条对不上,换成倍速。
+                    times { Text(rate.formatted(.number.precision(.fractionLength(0...2))) + "×") }
+                } else {
+                    // `Text(timerInterval:)`、`Text(_:style: .timer)` 都比它贵。
+                    times { Text(TimeDataSource<Date>.durationOffset(to: start), format: .time(pattern: clockPattern)) }
+                }
             } else {
                 ProgressView(value: min(max(state.position / state.duration, 0), 1)).progressViewStyle(.linear).tint(.white)
                 times { Text(clock(state.position)) }

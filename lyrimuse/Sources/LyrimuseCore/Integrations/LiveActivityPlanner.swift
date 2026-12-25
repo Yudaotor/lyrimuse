@@ -75,6 +75,24 @@ public struct LiveActivityPlanner {
 
     public init() {}
 
+    /// 这一拍用不用备内容(取词、断句、编封面)。没有在显示、也不会去发的时候不用:系统里不让发、用户关掉或连着失败停着、
+    /// 这一首已经发过一次没发成、没在放、看不见。在显示着就一直要,停住、锁屏也得靠内容判。
+    public func needsContent(_ input: Input) -> Bool {
+        guard input.wanted, input.allowed else { return false }
+        return isActive || (canStart(input) && !input.isHidden && !input.isCovered)
+    }
+
+    /// 要不要盯前台 App 进没进无边框全屏(`FullScreenSpaceMonitor` 每 2 秒补查一次)。看得见时才要:在显示着,或者只因为
+    /// 每块屏都被盖着才没发(退出全屏得靠它知道)。
+    public func watchesFullScreen(_ input: Input) -> Bool {
+        guard input.wanted, input.allowed, !input.isHidden else { return false }
+        return isActive || (canStart(input) && input.isCovered)
+    }
+
+    private func canStart(_ input: Input) -> Bool {
+        input.isPlaying && halt == nil && failedTrack != input.trackKey
+    }
+
     public mutating func step(_ input: Input, now: Date) -> (action: Action, wakeAt: Date?) {
         guard input.wanted, input.allowed else {
             if !input.wanted { resume() }
@@ -87,7 +105,7 @@ public struct LiveActivityPlanner {
         if let hiddenSince, now >= hiddenSince.addingTimeInterval(Self.hiddenGrace) { return (endIfActive(), nil) }
 
         guard isActive else {
-            guard playing, !input.isHidden, !input.isCovered, halt == nil, failedTrack != input.trackKey,
+            guard playing, canStart(input), !input.isHidden, !input.isCovered,
                   let frame = input.frame else { return (.none, nil) }
             return (.start(frame), input.nextChangeAt)
         }

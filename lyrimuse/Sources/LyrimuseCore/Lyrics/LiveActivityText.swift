@@ -13,20 +13,11 @@ public enum LiveActivityText {
     /// 间奏、前奏里显示的静止占位。
     public static let interludeText = "•••"
 
-    /// 按「两行都放得下」断句的预算。`measure` 量一行字多宽。
+    /// 按「两行都放得下」断句的预算。`measure` 量一行字多宽,试断点时同一截字会问很多遍,由它自己存
+    /// (App 侧是有上限的 `OverlayNaturalWidth`)。这里别再存一份:预算开着开关就一直在,只增不减。
     public static func budget(key: AnyHashable, measure: @escaping (String) -> CGFloat) -> LineLayoutBudget {
-        // 试断点时同一截字要量很多遍。
-        let cache = WidthCache()
-        let cached: (String) -> CGFloat = { text in
-            if let width = cache.widths[text] { return width }
-            let width = measure(text)
-            cache.widths[text] = width
-            return width
-        }
-        return LineLayoutBudget(key: key, maxWidth: rowWidth * 2) { layoutWidth($0, measure: cached) }
+        LineLayoutBudget(key: key, maxWidth: rowWidth * 2) { layoutWidth($0, measure: measure) }
     }
-
-    private final class WidthCache { var widths: [String: CGFloat] = [:] }
 
     /// 给断句用的宽:放得下两行,当且仅当它不超过 `rowWidth` 的两倍。
     /// 一个断不开的词按它自己的宽算(逐词相加时才等于整句的宽),超过一行时按两倍算,那样一定判成放不下。

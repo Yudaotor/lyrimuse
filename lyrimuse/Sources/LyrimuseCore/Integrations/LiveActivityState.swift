@@ -13,12 +13,15 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
         public var start: Date?
         public var end: Date?
         public var progress: Double?
+        /// 这一句从右往左写(阿拉伯文、希伯来文),从右边开始变亮;别的不带这一项。
+        public var rtl: Bool?
 
-        public init(text: String, start: Date? = nil, end: Date? = nil, progress: Double? = nil) {
+        public init(text: String, start: Date? = nil, end: Date? = nil, progress: Double? = nil, rtl: Bool? = nil) {
             self.text = text
             self.start = start
             self.end = end
             self.progress = progress
+            self.rtl = rtl
         }
     }
 
@@ -27,8 +30,10 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
     /// 点开的卡片上那一句,空串不画。
     public var line: String
     public var rows: [Row]
-    /// 正在放时这首歌折算出来的开头时刻,进度条由系统自己走;暂停时为 nil,进度条停在 `position`。
+    /// 正在放时这首歌折算出来的开头时刻(按倍速折算过),进度条由系统自己走;暂停时为 nil,进度条停在 `position`。
     public var songStart: Date?
+    /// 正在放、而且不是一倍速时的倍速;一倍速、暂停时 nil。
+    public var rate: Double?
     public var position: Double
     public var duration: Double
     /// 封面文件名,胶囊和卡片用同一张。
@@ -36,7 +41,7 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
 
     public init(
         title: String = "", artist: String = "", line: String = "", rows: [Row] = [], songStart: Date? = nil,
-        position: Double = 0, duration: Double = 0, art: String? = nil
+        position: Double = 0, duration: Double = 0, art: String? = nil, rate: Double? = nil
     ) {
         self.title = title
         self.artist = artist
@@ -46,6 +51,13 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
         self.position = position
         self.duration = duration
         self.art = art
+        self.rate = rate
+    }
+
+    /// 正在放时进度条从哪一刻走到哪一刻;暂停、不知道曲长时 nil。
+    public var progressInterval: ClosedRange<Date>? {
+        guard let songStart, duration > 0 else { return nil }
+        return songStart...songStart.addingTimeInterval(duration / (rate ?? 1))
     }
 
     /// 封面文件所在目录,相对用户主目录。跟 `lyrimuse/LiveActivity/widget.entitlements` 里放行的只读路径必须一致。

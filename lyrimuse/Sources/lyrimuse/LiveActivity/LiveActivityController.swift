@@ -37,6 +37,7 @@ final class LiveActivityController: ObservableObject {
     private var observers: [AnyCancellable] = []
     private var wakeTimer: Timer?
     private var refreshScheduled = false
+    private var hasLayoutBudget = false
     /// 结束还没做完。桥结束时会清掉本 App 全部的活动,这期间发起的会被一起清掉,所以等它做完再看。
     private var isEnding = false
     private var isQuitting = false
@@ -93,7 +94,8 @@ final class LiveActivityController: ObservableObject {
     }
 
     func openSystemSettings() {
-        guard let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") else { return }
+        // 按 App 允许实时活动的那几个开关在「菜单栏」页,不在「通知」页。
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension") else { return }
         ExternalOpener.open(url)
     }
 
@@ -104,7 +106,7 @@ final class LiveActivityController: ObservableObject {
     private func setEnabled(_ on: Bool) {
         if on {
             guard !isEnabled else { return }
-            LineLayoutBudgets.setLiveActivity(on: true)
+            syncLayoutBudget(on: true)
             observe()
             adoptLeftover()
             scheduleRefresh()
@@ -114,10 +116,19 @@ final class LiveActivityController: ObservableObject {
             setTimer(nil)
             adoptLeftover()
             perform(planner.step(.init(wanted: false), now: Date()).action, trackKey: "")
-            if wasOn { LineLayoutBudgets.setLiveActivity(on: false) }
-            artwork.clear()
+            syncLayoutBudget(on: false)
+            if wasOn { FullScreenSpaceMonitor.shared.setInterested(self, false) }
+            // 启动时开关就关着、或者不给用:只有上次运行留过文件才读一次目录。
+            if wasOn || LiveActivityArtwork.hasLeftovers { artwork.clear() }
             updateNotice()
         }
+    }
+
+    /// 按胶囊宽度断句。用户关掉、连着发不出来而停着时也不断。
+    private func syncLayoutBudget(on: Bool) {
+        guard on != hasLayoutBudget else { return }
+        hasLayoutBudget = on
+        LineLayoutBudgets.setLiveActivity(on: on)
     }
 
     private func observe() {
@@ -157,12 +168,19 @@ final class LiveActivityController: ObservableObject {
         let trackKey = p.title + "\u{1F}" + p.artist
         let hidden = ScreenVisibility.shared.isHidden
         let covered = Self.isEveryScreenCovered
-        let content = currentContent(p, trackKey: trackKey, now: now, wantsArtwork: !hidden && !covered && p.isPlayingNow)
-        let step = planner.step(.init(
+        var input = LiveActivityPlanner.Input(
             wanted: true, allowed: bridge?.isEnabled ?? true, isPlaying: p.isPlayingNow, isHidden: hidden,
-            isCovered: covered, trackKey: trackKey, frame: content.frame, nextChangeAt: content.nextChangeAt), now: now)
+            isCovered: covered, trackKey: trackKey)
+        syncLayoutBudget(on: planner.halt == nil)
+        if planner.needsContent(input) {
+            let content = currentContent(p, trackKey: trackKey, now: now, wantsArtwork: !hidden && !covered && p.isPlayingNow)
+            input.frame = content.frame
+            input.nextChangeAt = content.nextChangeAt
+        }
+        let step = planner.step(input, now: now)
         setTimer(step.wakeAt)
         perform(step.action, trackKey: trackKey)
+        FullScreenSpaceMonitor.shared.setInterested(self, planner.watchesFullScreen(input))
         updateNotice()
     }
 
@@ -228,6 +246,7 @@ final class LiveActivityController: ObservableObject {
     func endAtQuit(completion: @escaping () -> Void) -> Bool {
         isQuitting = true
         setTimer(nil)
+        FullScreenSpaceMonitor.shared.setInterested(self, false)
         guard let bridge, planner.isActive || isEnding else { return false }
         var finished = false
         let finishOnce = {
@@ -243,10 +262,10 @@ final class LiveActivityController: ObservableObject {
         return true
     }
 
-    /// 上次运行没来得及结束的那条接着用,不留两条。
+    /// 上次运行没来得及结束的那条接着用,不留两条。正在结束的那条不接:标记要等它结束完才去掉,接过来马上又没了。
     private func adoptLeftover() {
         let defaults = UserDefaults.standard
-        guard !planner.isActive, let since = defaults.object(forKey: Self.runningKey) as? Double,
+        guard !isEnding, !planner.isActive, let since = defaults.object(forKey: Self.runningKey) as? Double,
               Self.systemSupports, let bridge = loadBridge() else { return }
         if bridge.adopt() {
             Self.logger.info("adopted")
@@ -324,8 +343,9 @@ final class LiveActivityController: ObservableObject {
         source.rate = p.anchor?.rate ?? 1
         source.offsetMs = p.currentLyricsOffsetMs
         source.nextChangeInMs = ahead?.nextChangeInMs
-        if wantsArtwork {
-            artwork.prepare(p.highResArtworkImage ?? p.artworkImage, trackKey: trackKey) { [weak self] in self?.scheduleRefresh() }
+        let image = p.highResArtworkImage ?? p.artworkImage
+        if wantsArtwork || image == nil {
+            artwork.prepare(image, trackKey: trackKey) { [weak self] in self?.scheduleRefresh() }
         }
         source.art = artwork.name(for: trackKey)
         let frame = LiveActivityFrame.make(source, now: now, measure: LineLayoutBudgets.liveActivityWidth)
@@ -420,6 +440,6 @@ final class LiveActivityController: ObservableObject {
          "notice": notice?.rawValue ?? "", "bridgeLoaded": bridge != nil, "systemAllows": bridge.map { $0.isEnabled } ?? NSNull(),
          "starts": startCount, "updates": updateCount, "lastChange": planner.lastChange, "timer": wakeTimer.map { $0.fireDate.timeIntervalSinceNow } ?? NSNull(),
          "rows": planner.lastFrame?.state.rows.map(\.text) ?? [], "art": planner.lastFrame?.state.art ?? "",
-         "lastError": lastError ?? ""]
+         "lastError": lastError ?? "", "rate": planner.lastFrame?.state.rate ?? 1, "hasLayoutBudget": hasLayoutBudget]
     }
 }

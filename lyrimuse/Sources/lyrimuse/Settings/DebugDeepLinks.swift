@@ -159,7 +159,7 @@ enum DebugDeepLinks {
         case .checkpoint: checkpoint()
         case .restore: restore()
         case let .simulate(title, artist, album, duration, position, playing, ad, artworkPath, localFile, localFilePlayer, volume,
-                           playingDuration):
+                           playingDuration, rate):
             // 封面只读本机文件,限 20MB;读不到就当没有封面。
             let artwork = artworkPath.flatMap { path -> Data? in
                 let url = URL(fileURLWithPath: path)
@@ -168,7 +168,7 @@ enum DebugDeepLinks {
             }
             PlaybackSimulation.begin(PlaybackSimulation(
                 title: title, artist: artist, album: album, duration: duration, position: position, playing: playing, ad: ad,
-                artwork: artwork, volume: volume, playingDuration: playingDuration))
+                artwork: artwork, volume: volume, playingDuration: playingDuration, rate: rate ?? 1))
             NowPlayingLocalFileModel.shared.update(localFile.map {
                 NowPlayingLocalFile(player: localFilePlayer ?? PlaybackSimulation.bundleIdentifier, path: $0)
             })

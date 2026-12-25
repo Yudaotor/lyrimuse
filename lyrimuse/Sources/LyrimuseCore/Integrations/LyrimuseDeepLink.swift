@@ -347,10 +347,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `file=<本机音频文件的绝对路径>` 当成这一首正在放的本地文件(歌词管理「写入歌曲文件」认它,`NowPlayingLocalFile`),
         /// `file_player=<bundle id>` 是放它的播放器,缺省是模拟播放器自己;`volume=<0…100>` 当成能调音量的播放器,
         /// 歌词窗口的音量胶囊和输出键跟着出现;`playing-duration=<秒>` 是在放那一版的时长,`duration` 当成目录登记的
-        /// (放空间音频版这类在放那一版跟目录时长不一样的,位置走到前者为止,05 章决策 194)。都不写给引擎。
+        /// (放空间音频版这类在放那一版跟目录时长不一样的,位置走到前者为止,05 章决策 194);`rate=<0.25…4>` 是倍速。都不写给引擎。
         case simulate(title: String, artist: String, album: String, duration: Double?, position: Double, playing: Bool,
                       ad: Bool = false, artworkPath: String? = nil, localFile: String? = nil, localFilePlayer: String? = nil,
-                      volume: Int? = nil, playingDuration: Double? = nil)
+                      volume: Int? = nil, playingDuration: Double? = nil, rate: Double? = nil)
         /// 模拟什么都没在放(停播页,`debug/simulate?idle=1`)。
         case simulateIdle
         /// 结束模拟,交还真实播放器(`debug/simulate?off=1`)。
@@ -1327,7 +1327,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                     localFile: value("file").flatMap { $0.hasPrefix("/") ? $0 : nil },
                     localFilePlayer: value("file_player").flatMap { $0.isEmpty ? nil : $0 },
                     volume: value("volume").flatMap(Int.init).flatMap { (0...100).contains($0) ? $0 : nil },
-                    playingDuration: seconds("playing-duration").flatMap { $0 > 0 ? $0 : nil }))
+                    playingDuration: seconds("playing-duration").flatMap { $0 > 0 ? $0 : nil },
+                    rate: seconds("rate").flatMap { (0.25...4).contains($0) ? $0 : nil }))
             }
         case ("debug", "/open-player"):
             self = .debug(.openPlayer)
@@ -2898,7 +2899,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case .checkpoint: components.path = "/checkpoint"
             case .restore: components.path = "/restore"
             case let .simulate(title, artist, album, duration, position, playing, ad, artworkPath, localFile, localFilePlayer, volume,
-                               playingDuration):
+                               playingDuration, rate):
                 components.path = "/simulate"
                 var items = [
                     URLQueryItem(name: "title", value: title), URLQueryItem(name: "artist", value: artist),
@@ -2913,6 +2914,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let localFilePlayer { items.append(URLQueryItem(name: "file_player", value: localFilePlayer)) }
                 if let volume { items.append(URLQueryItem(name: "volume", value: String(volume))) }
                 if let playingDuration { items.append(URLQueryItem(name: "playing-duration", value: String(playingDuration))) }
+                if let rate { items.append(URLQueryItem(name: "rate", value: String(rate))) }
                 components.queryItems = items
             case .simulateIdle:
                 components.path = "/simulate"

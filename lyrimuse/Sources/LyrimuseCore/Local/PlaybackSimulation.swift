@@ -36,10 +36,12 @@ public struct PlaybackSimulation: Equatable, Sendable {
     public var artwork: Data?
     /// 播放器音量 0…100:有值时歌词窗口的音量胶囊照能调音量的播放器那样出现,拖它改的是这一份;nil = 不能调音量。
     public var volume: Int?
+    /// 倍速,位置按它走,快照照报。
+    public var rate: Double
 
     public init(title: String, artist: String, album: String, duration: Double?, position: Double, playing: Bool,
                 ad: Bool = false, idle: Bool = false, artwork: Data? = nil, volume: Int? = nil, playingDuration: Double? = nil,
-                anchoredAt: Date = Date()) {
+                rate: Double = 1, anchoredAt: Date = Date()) {
         self.title = title
         self.artist = artist
         self.album = album
@@ -51,6 +53,7 @@ public struct PlaybackSimulation: Equatable, Sendable {
         self.idle = idle
         self.artwork = artwork
         self.volume = volume.map { min(100, max(0, $0)) }
+        self.rate = rate
         self.anchoredAt = anchoredAt
     }
 
@@ -65,7 +68,7 @@ public struct PlaybackSimulation: Equatable, Sendable {
 
     /// 此刻的位置(秒),放到头停在 `end` 上。
     public func elapsed(at now: Date) -> Double {
-        let raw = playing ? position + now.timeIntervalSince(anchoredAt) : position
+        let raw = playing ? position + now.timeIntervalSince(anchoredAt) * rate : position
         return min(max(0, raw), end ?? .infinity)
     }
 
@@ -73,7 +76,7 @@ public struct PlaybackSimulation: Equatable, Sendable {
     public func isPlaying(at now: Date) -> Bool {
         guard playing else { return false }
         guard let end else { return true }
-        return position + now.timeIntervalSince(anchoredAt) < end
+        return position + now.timeIntervalSince(anchoredAt) * rate < end
     }
 
     /// `idle` 时是 nil(同播放器撤掉了正在播放)。
@@ -81,7 +84,7 @@ public struct PlaybackSimulation: Equatable, Sendable {
         guard !idle else { return nil }
         var snapshot = MediaControlSnapshot.forReplay(
             title: title, artist: artist, album: album, duration: duration, elapsedTime: elapsed(at: now),
-            playing: isPlaying(at: now), playbackRate: 1, bundleIdentifier: Self.bundleIdentifier,
+            playing: isPlaying(at: now), playbackRate: rate, bundleIdentifier: Self.bundleIdentifier,
             anchorElapsedTime: nil, capturedAt: now)
         if ad { snapshot.isAd = true }
         return snapshot
