@@ -37,7 +37,7 @@ Les plus courants se copient depuis **Liens profonds**, en bas de Réglages › 
 |---|---|---|
 | `/lyrics` | Paroles | `/fetch` ou `/sources` Source, `/translation` ou `/language` Langue, `/display` ou `/timing` Minutage, `/manage` ou `/library` Bibliothèque de paroles |
 | `/player` | Lecteur | `/players` Lecteur, `/linkage` Lancer et quitter, `/permissions` Autorisations et services |
-| `/appearance` | Affichage des paroles | `/overlay` Paroles flottantes, `/notch` Encoche, `/menu-bar` Barre des menus, `/touch-bar` Touch Bar, `/lyrics-window` Fenêtre des paroles |
+| `/appearance` | Affichage des paroles | `/overlay` Paroles flottantes, `/notch` Encoche, `/live-activity` Activités en direct, `/menu-bar` Barre des menus, `/touch-bar` Touch Bar, `/lyrics-window` Fenêtre des paroles |
 | `/shortcuts` | Raccourcis clavier | — |
 | `/general` | Général | — |
 | `/about` | À propos | — |

@@ -1045,7 +1045,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 403 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 404 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1323,6 +1323,10 @@ Every setting in the Settings window, by where it lives: 403 in all. Type a name
 ### Lyrics Display › Menu Bar › Panel
 
 - **Bottom Bar**
+
+### Lyrics Display › Live Activities
+
+- **Live Activities**: Lyrics appear in the Dynamic Island, or in the menu bar on Mac models without one
 
 ### Lyrics Display › Touch Bar
 

@@ -132,6 +132,11 @@ final class MenuBarStatusMenu: NSObject, NSMenuDelegate {
                                  on: settings.showLyricsInTouchBar,
                                  action: #selector(toggleTouchBarLyrics)))
         }
+        if LiveActivityController.shared.isOffered {
+            quick.addItem(toggle(L10n.t("显示实时活动"), symbol: LiveActivitySurface.symbolName,
+                                 on: settings.showLiveActivity,
+                                 action: #selector(toggleLiveActivity)))
+        }
         // 只有经典悬浮窗有"锁定位置"这个概念(灵动岛的位置是算出来的、贴死屏幕顶部)。
         // 这一项是全文件唯一允许碰 .shared 的构建路径,前提就是这个 if(见文件头)。
         if settings.classicOverlayEnabled {
@@ -257,6 +262,10 @@ final class MenuBarStatusMenu: NSObject, NSMenuDelegate {
 
     @objc private func toggleTouchBarLyrics() {
         AppSettings.shared.showLyricsInTouchBar.toggle()
+    }
+
+    @objc private func toggleLiveActivity() {
+        AppSettings.shared.showLiveActivity.toggle()
     }
 
     @objc private func toggleLockPosition() {

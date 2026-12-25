@@ -1045,7 +1045,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 403 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 404 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1323,6 +1323,10 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 403 in tutto. 
 ### Visualizzazione testo › Barra dei menu › Pannello
 
 - **Barra inferiore**
+
+### Visualizzazione testo › Attività in tempo reale
+
+- **Attività in tempo reale**: Il testo appare nella Dynamic Island o, sui Mac che non ce l’hanno, nella barra dei menu
 
 ### Visualizzazione testo › Touch Bar
 

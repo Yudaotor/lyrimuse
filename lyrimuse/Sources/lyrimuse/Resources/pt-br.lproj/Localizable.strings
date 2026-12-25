@@ -812,6 +812,7 @@
 "内容获印证" = "Conteúdo confirmado";
 "内容超出长度上限" = "O valor é longo demais";
 "内建屏幕" = "Integrada";
+"内建屏幕上会与灵动岛歌词重叠" = "Sobrepõe-se à letra no notch na tela integrada";
 "内置 API Key" = "API Key integrada";
 "内置 API Key 未开通 Pro" = "A API Key integrada requer Pro";
 "内置 API Key 未开通 Pro，Scrobble 已暂停" = "A API Key integrada requer Pro; scrobble pausado";
@@ -1279,6 +1280,8 @@
 "完整说明" = "Referência completa";
 "官网" = "Site";
 "定位" = "Localizar";
+"实时活动" = "Atividades ao Vivo";
+"实时活动已手动关闭" = "Atividade ao Vivo fechada manualmente";
 "实验室" = "Labs";
 "实验性功能，脚本接口可能在后续版本中变更" = "Recurso experimental; a API de scripts pode mudar";
 "宽度" = "Largura";
@@ -1788,6 +1791,7 @@
 "打开导出页…" = "Abrir página de exportação…";
 "打开并登录后将自动连接" = "Conecta automaticamente quando ele estiver aberto e você tiver iniciado sessão";
 "打开引导" = "Abrir assistente";
+"打开悬浮歌词或灵动岛后可用" = "Disponível ao ativar a letra flutuante ou a letra no notch";
 "打开授权页" = "Abrir página de autorização";
 "打开歌词窗口" = "Abrir janela da letra";
 "打开歌词管理" = "Abrir gerenciador de letras";
@@ -2185,6 +2189,7 @@
 "显示在屏幕顶部中央" = "Aparece no topo, no centro da tela";
 "显示在歌词下方" = "Aparece abaixo da letra";
 "显示在菜单栏右侧" = "Exibida à direita da barra de menus";
+"显示实时活动" = "Mostrar Atividade ao Vivo";
 "显示封面" = "Mostrar capa";
 "显示控制" = "Exibição";
 "显示播放控制" = "Mostrar controles";
@@ -2618,6 +2623,7 @@
 "歌词无法读取" = "Letra indisponível";
 "歌词时间轴" = "Sincronia da letra";
 "歌词显示" = "Exibição da letra";
+"歌词显示在系统灵动岛中，未配备灵动岛的 Mac 显示在菜单栏中" = "A letra aparece na Dynamic Island ou, nos Macs sem ela, na barra de menus";
 "歌词显示方式" = "Onde a letra aparece";
 "歌词更新于 %@" = "Letra atualizada em %@";
 "歌词来源" = "Fontes de letras";
@@ -3041,6 +3047,7 @@
 "系统设置 › 隐私与安全 › 系统与App保护覆盖" = "“Ajustes do Sistema” › “Privacidade e Segurança” › Ignorar Proteção do Sistema e dos Apps";
 "系统设置 › 隐私与安全 › 设备控制和数据访问" = "“Ajustes do Sistema” › “Privacidade e Segurança” › Controle do dispositivo e acesso a dados";
 "系统设置 › 隐私与安全性 › 辅助功能" = "“Ajustes do Sistema” › “Privacidade e Segurança” › Acessibilidade";
+"系统设置中已关闭 Lyrimuse 的实时活动" = "Atividades ao Vivo do Lyrimuse desativadas nos Ajustes do Sistema";
 "系统通知已关闭" = "Notificações desativadas";
 "系统防火墙挡住了其他设备" = "O firewall do macOS está bloqueando outros dispositivos";
 "累计" = "Total";
@@ -3698,6 +3705,7 @@
 "重新打开授权页面" = "Reabrir página de autorização";
 "重新授权" = "Autorizar de novo";
 "重新搜索" = "Buscar de novo";
+"重新显示" = "Mostrar de novo";
 "重新检测" = "Verificar de novo";
 "重新登录" = "Iniciar sessão novamente";
 "重新登录 Last.fm 以继续 Scrobble" = "Inicie sessão novamente no Last.fm para continuar fazendo scrobble";

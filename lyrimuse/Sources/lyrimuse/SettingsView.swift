@@ -3004,6 +3004,8 @@ private struct AppearanceSettingsTab: View {
     @AppStorage(LyricsWindowSession.openKey) private var lyricsWindowOpen = false
     /// 这台 Mac 此刻有没有触控栏:没有时「触控栏」那一段照样在,点进去只有一张「这台 Mac 没有触控栏」的说明卡。
     @ObservedObject private var touchBar = TouchBarAvailability.shared
+    /// 系统或安装包不支持实时活动时,「实时活动」那一段整段不出现(`isOffered`)。
+    @ObservedObject private var liveActivity = LiveActivityController.shared
     // (灵动岛「显示于」的选项快照和「所有屏幕」哨兵 tag 在 NotchSettingsRows.swift
     //  的 NotchScreenSettingsRows —— 只有那一处在用。)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -3023,7 +3025,7 @@ private struct AppearanceSettingsTab: View {
         // 仍占着整块区域,内容会滑到那条悬浮层**底下**去 —— 滚过一段之后选择器和第一张卡看得见
         // 却点不动、鼠标放上去连滚都滚不动。详见 SettingsPageWithStickyHeader 上那段注释。
         //
-        // 下面 Group 那段 switch 五个分支**全部**是 `EmptyView()`:三种形态都升级成了内容区里
+        // 下面 Group 那段 switch 每个分支**全部**是 `EmptyView()`:三种形态都升级成了内容区里
         // 可交互的编辑台,`sectionPicker` 也因为同一个"固定头部点不动"的毛病挪回了滚动区(见下面
         // 那条注释),所以这个固定头部现在不挂任何东西、纯粹是一层空壳。要不要连壳一起拆是一次
         // 单独的决定。
@@ -3049,6 +3051,8 @@ private struct AppearanceSettingsTab: View {
                 // 头部里的控件**点不动**(理由见上面那段注释)。能交互的预览只能待在滚动区。
                 case .overlay: EmptyView()
                 case .notch: EmptyView()
+                // 实时活动的预览(LiveActivityPreviewStage)也在滚动区里。
+                case .liveActivity: EmptyView()
                 // 菜单栏这段也是内容区里的编辑台(MenuBarEditorStage),预览(MenuBarPreviewBar)在
                 // 编辑台内部 —— 理由跟悬浮歌词/灵动岛那两支一致,这个固定头部收不到点击。
                 case .menuBar: EmptyView()
@@ -3062,7 +3066,7 @@ private struct AppearanceSettingsTab: View {
         } page: {
             SettingsPage(
                 title: L10n.t("歌词显示"),
-                // 前四个分段 = 四个展示方式开关,互不排斥,直接点名、不写「前四种」让读者去对分段。
+                // 展示方式开关互不排斥,直接点名、不写「前几种」让读者去对分段;实时活动不是每台都有,不点名。
                 // 最后一段「歌词窗口」没有开关,靠快捷键/菜单按需打开,所以副标题要把它分开讲。
                 // 控制在 29 字以内(13pt 下约 375pt,副标题限宽 380):再多一个字,末尾的词就单独折到第二行。
                 subtitle: L10n.t("悬浮歌词、灵动岛、菜单栏和触控栏可同时开，歌词窗口按需打开")
@@ -3107,14 +3111,15 @@ private struct AppearanceSettingsTab: View {
     /// **「触控栏」段同样不是一个 `LyricsSurface`**:它有常驻开关、也按宽度断句(断句用的是另一个类型
     /// `LineBreakSurface`),但不进菜单栏面板第一排那三个形态格子(面板里它在第二排,去处是
     /// `PanelQuickTarget.touchBar`)。分段取值在 `SettingsSearchCatalog.touchBarSectionValue`,
-    /// 目录那边同样单列一个构造器。
+    /// 目录那边同样单列一个构造器。「实时活动」段同理,取值是 `SettingsSearchCatalog.liveActivitySectionValue`。
     private enum Section: String, CaseIterable, Identifiable {
-        case overlay, notch, menuBar, touchBar, lyricsWindow
+        case overlay, notch, liveActivity, menuBar, touchBar, lyricsWindow
         var id: Self { self }
         var title: String {
             switch self {
             case .overlay: return L10n.t("悬浮歌词")
             case .notch: return L10n.t("灵动岛")
+            case .liveActivity: return LiveActivitySurface.title
             case .menuBar: return L10n.t("菜单栏")
             case .touchBar: return L10n.t("触控栏")
             case .lyricsWindow: return L10n.t("歌词窗口")
@@ -3136,7 +3141,14 @@ private struct AppearanceSettingsTab: View {
     @State private var lyricsWindowPopoverMaxWidth: CGFloat?
     @State private var lyricsWindowRow1Probe = StageTopProbe()
     @State private var lyricsWindowRow2Probe = StageTopProbe()
-    private var section: Section { Section(rawValue: sectionRaw) ?? .overlay }
+    private var section: Section {
+        let stored = Section(rawValue: sectionRaw) ?? .overlay
+        return sections.contains(stored) ? stored : .overlay
+    }
+
+    private var sections: [Section] {
+        Section.allCases.filter { $0 != .liveActivity || liveActivity.isOffered }
+    }
 
     private var sectionPicker: some View {
         SettingsPageTabPicker(
@@ -3147,7 +3159,7 @@ private struct AppearanceSettingsTab: View {
                         sectionRaw = next.rawValue
                     }
                 }),
-            options: Section.allCases,
+            options: sections,
             label: \.title
         )
         .padding(.bottom, 2)
@@ -3207,6 +3219,18 @@ private struct AppearanceSettingsTab: View {
                 // 工具栏的「行为」浮层和抽屉的「行为」组里,真源 `UI/AutoHideSettingsRows.swift`
                 // (那条"开着「暂停/无播放时隐藏」就看不到收起动画"的结论也在那个文件里)。
                 NotchAllSettingsDrawer()
+            }
+            .background { LastfmGlassGlow() }
+        case .liveActivity:
+            // 样式由系统定,没有可调项:预览、总开关,加一条按状态出现的提示。
+            LiveActivityPreviewStage()
+            VStack(spacing: 14) {
+                modeToggleCard(
+                    icon: LiveActivitySurface.symbolName,
+                    title: LiveActivitySurface.title,
+                    subtitle: L10n.t("歌词显示在系统灵动岛中，未配备灵动岛的 Mac 显示在菜单栏中"),
+                    isOn: $settings.showLiveActivity)
+                LiveActivityNoticeCard()
             }
             .background { LastfmGlassGlow() }
         case .menuBar:

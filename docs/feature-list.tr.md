@@ -1045,7 +1045,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 403. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 404. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1323,6 +1323,10 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 403. Bir ayara 
 ### Şarkı Sözü Görünümü › Menü Çubuğu › Panel
 
 - **Alt Çubuk**
+
+### Şarkı Sözü Görünümü › Canlı Etkinlikler
+
+- **Canlı Etkinlikler**: Sözler Dynamic Island’da, Dynamic Island olmayan Mac’lerde menü çubuğunda görünür
 
 ### Şarkı Sözü Görünümü › Touch Bar
 

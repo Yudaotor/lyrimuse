@@ -37,7 +37,7 @@
 |---|---|---|
 | `/lyrics` | เนื้อเพลง | `/fetch` หรือ `/sources` แหล่งที่มา, `/translation` หรือ `/language` ภาษา, `/display` หรือ `/timing` เวลาและการแบ่งวรรค, `/manage` หรือ `/library` คลังเนื้อเพลง |
 | `/player` | เครื่องเล่น | `/players` เครื่องเล่น, `/linkage` เปิดและออก, `/permissions` สิทธิ์และบริการ |
-| `/appearance` | การแสดงเนื้อเพลง | `/overlay` เนื้อเพลงแบบลอย, `/notch` รอยบาก, `/menu-bar` แถบเมนู, `/touch-bar` Touch Bar, `/lyrics-window` หน้าต่างเนื้อเพลง |
+| `/appearance` | การแสดงเนื้อเพลง | `/overlay` เนื้อเพลงแบบลอย, `/notch` รอยบาก, `/live-activity` กิจกรรมสด, `/menu-bar` แถบเมนู, `/touch-bar` Touch Bar, `/lyrics-window` หน้าต่างเนื้อเพลง |
 | `/shortcuts` | ปุ่มลัดแป้นพิมพ์ | — |
 | `/general` | ทั่วไป | — |
 | `/about` | เกี่ยวกับ | — |

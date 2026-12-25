@@ -37,7 +37,7 @@ Sık kullanılanları Ayarlar › Klavye Kestirmeleri sayfasının altındaki **
 |---|---|---|
 | `/lyrics` | Şarkı Sözleri | `/fetch` veya `/sources` Kaynak, `/translation` veya `/language` Dil, `/display` veya `/timing` Zamanlama, `/manage` veya `/library` Şarkı Sözü Arşivi |
 | `/player` | Çalar | `/players` Çalar, `/linkage` Açılış ve Çıkış, `/permissions` İzinler ve Hizmetler |
-| `/appearance` | Şarkı Sözü Görünümü | `/overlay` Yüzen Sözler, `/notch` Çentik, `/menu-bar` Menü Çubuğu, `/touch-bar` Touch Bar, `/lyrics-window` Şarkı Sözü Penceresi |
+| `/appearance` | Şarkı Sözü Görünümü | `/overlay` Yüzen Sözler, `/notch` Çentik, `/live-activity` Canlı Etkinlikler, `/menu-bar` Menü Çubuğu, `/touch-bar` Touch Bar, `/lyrics-window` Şarkı Sözü Penceresi |
 | `/shortcuts` | Klavye Kestirmeleri | — |
 | `/general` | Genel | — |
 | `/about` | Hakkında | — |

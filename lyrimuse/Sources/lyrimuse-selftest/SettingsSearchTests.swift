@@ -92,12 +92,12 @@ func runSettingsSearchTests() {
         guard let structRange = settingsView.range(of: "struct AppearanceSettingsTab") else { return [] }
         return enumCaseNames(after: "private enum Section:", in: String(settingsView[structRange.upperBound...]))
     }()
-    // 前三段跟 LyricsSurface 一一对应;第四段「触控栏」、第五段「歌词窗口」都不是 LyricsSurface
-    // (触控栏不按宽度断句,歌词窗口没有常驻开关),取值只在目录那边各有一份常量。
+    // 「实时活动」「触控栏」「歌词窗口」都不是 LyricsSurface,取值只在目录那边各有一份常量;其余几段跟 LyricsSurface 一一对应。
     expectEqual(appearanceSectionCases,
-                LyricsSurface.allCases.map(\.appearanceSectionRawValue)
-                    + [SettingsSearchCatalog.touchBarSectionValue, SettingsSearchCatalog.lyricsWindowSectionValue],
-                "设置搜索: 「歌词显示」页前三段跟 LyricsSurface 一一对应,第四段是触控栏、第五段是歌词窗口")
+                [LyricsSurface.overlay.appearanceSectionRawValue, LyricsSurface.notch.appearanceSectionRawValue,
+                 SettingsSearchCatalog.liveActivitySectionValue, LyricsSurface.menuBar.appearanceSectionRawValue,
+                 SettingsSearchCatalog.touchBarSectionValue, SettingsSearchCatalog.lyricsWindowSectionValue],
+                "设置搜索: 「歌词显示」页各段的取值和顺序")
     expectEqual(SettingsSearchCatalog.lyricsSectionDefault, lyricsSectionCases.first,
                 "设置搜索: 「歌词」页默认分段 = 枚举第一个 case")
     expectEqual(SettingsSearchCatalog.lastfmSectionDefault, lastfmSectionCases.first,

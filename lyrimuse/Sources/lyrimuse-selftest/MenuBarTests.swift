@@ -3142,7 +3142,7 @@ func runMenuBarTests() {
         expectEqual(d.rowCount() == 5 && d.rowCount { $0 != .touchBar } == 4, true, "面板布局: 没有触控栏时卡片两排 + 钮块两排,同原来")
         expectEqual(d.footer, [.settings, .lastfm, .version], "面板布局: 默认底栏是设置、Last.fm、版本号")
         expectEqual(MenuBarPanelLayout.Tile.allCases.map(\.rawValue),
-                    ["now-playing", "overlay", "notch", "menubar", "lyrics-window", "touchbar", "lyrics-manager", "translation", "romanization",
+                    ["now-playing", "overlay", "notch", "menubar", "lyrics-window", "touchbar", "live-activity", "lyrics-manager", "translation", "romanization",
                      "lock-position", "hide-all-lyrics", "search-lyrics", "mini-window", "font-larger", "font-smaller", "like", "open-player",
                      "lyrics-advance", "lyrics-delay", "lyrics-offset-reset", "volume", "today-listening", "notch-secondary-line",
                      "lyrics-window-pin", "lyrics-window-fullscreen"], "面板布局: 格子的存盘写法")
@@ -3344,7 +3344,7 @@ func runMenuBarTests() {
         gone.remove(.notch)
         expectEqual(gone.isEmpty(column: 2, row: 0) && gone.isEmpty(column: 3, row: 0) && gone.placement(of: .menuBar)?.column == 4, true,
                     "面板布局: 移除后坑位空着,别的格子不挪")
-        expectEqual(MenuBarPanelLayout.default.addable { $0 != .touchBar },
+        expectEqual(MenuBarPanelLayout.default.addable { $0 != .touchBar && $0 != .liveActivity },
                     [.translation, .romanization, .lockPosition, .hideAllLyrics, .searchLyrics, .miniWindow, .fontLarger, .fontSmaller,
                      .like, .openPlayer, .lyricsAdvance, .lyricsDelay, .lyricsOffsetReset, .volume, .todayListening,
                      .notchSecondaryLine, .lyricsWindowPin, .lyricsWindowFullScreen],
@@ -3352,7 +3352,7 @@ func runMenuBarTests() {
         // 「可添加」按显示方式分组:组按固定顺序、组里按格子顺序,空组不出;移除的主格子回到自己那一组。
         var trimmed = MenuBarPanelLayout.default
         trimmed.remove(.overlay)
-        let groups = trimmed.addableGroups { $0 != .touchBar }
+        let groups = trimmed.addableGroups { $0 != .touchBar && $0 != .liveActivity }
         expectEqual(groups.map(\.group), [.nowPlaying, .overlay, .notch, .lyricsWindow, .lyrics], "面板可添加: 分组顺序,空组不出")
         expectEqual(groups.first { $0.group == .notch }?.tiles == [.notchSecondaryLine]
                     && groups.first { $0.group == .lyricsWindow }?.tiles == [.miniWindow, .lyricsWindowPin, .lyricsWindowFullScreen], true,

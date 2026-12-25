@@ -1045,7 +1045,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 403. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 404. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1323,6 +1323,10 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 403. Gib einen N
 ### Liedtext-Anzeige › Menüleiste › Panel
 
 - **Untere Leiste**
+
+### Liedtext-Anzeige › Live-Aktivitäten
+
+- **Live-Aktivitäten**: Der Liedtext erscheint in der Dynamic Island, auf Mac-Modellen ohne Dynamic Island in der Menüleiste
 
 ### Liedtext-Anzeige › Touch Bar
 

@@ -37,7 +37,7 @@ Quelli più comuni si possono copiare da **Deep link**, in fondo a Impostazioni 
 |---|---|---|
 | `/lyrics` | Testo | `/fetch` o `/sources` Fonte, `/translation` o `/language` Lingua, `/display` o `/timing` Timing, `/manage` o `/library` Libreria testi |
 | `/player` | Player | `/players` Player, `/linkage` Avvio e uscita, `/permissions` Permessi e servizi |
-| `/appearance` | Visualizzazione testo | `/overlay` Testo fluttuante, `/notch` Notch, `/menu-bar` Barra dei menu, `/touch-bar` Touch Bar, `/lyrics-window` Finestra testo |
+| `/appearance` | Visualizzazione testo | `/overlay` Testo fluttuante, `/notch` Notch, `/live-activity` Attività in tempo reale, `/menu-bar` Barra dei menu, `/touch-bar` Touch Bar, `/lyrics-window` Finestra testo |
 | `/shortcuts` | Scorciatoie da tastiera | — |
 | `/general` | Generali | — |
 | `/about` | Info | — |

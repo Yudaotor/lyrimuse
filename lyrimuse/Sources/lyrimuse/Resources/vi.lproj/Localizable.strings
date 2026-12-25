@@ -747,6 +747,7 @@
 "内容获印证" = "Nội dung được xác nhận";
 "内容超出长度上限" = "Giá trị quá dài";
 "内建屏幕" = "Tích hợp";
+"内建屏幕上会与灵动岛歌词重叠" = "Chồng lên Lời trên Notch ở màn hình tích hợp";
 "内置 API Key" = "API Key tích hợp";
 "内置 API Key 未开通 Pro" = "API Key tích hợp cần Pro";
 "内置 API Key 未开通 Pro，Scrobble 已暂停" = "API Key tích hợp cần Pro, Scrobble đã tạm dừng";
@@ -1203,6 +1204,8 @@
 "完整说明" = "Tài liệu đầy đủ";
 "官网" = "Trang web";
 "定位" = "Định vị";
+"实时活动" = "Hoạt động trực tiếp";
+"实时活动已手动关闭" = "Hoạt động trực tiếp đã bị đóng thủ công";
 "实验室" = "Thử nghiệm";
 "实验性功能，脚本接口可能在后续版本中变更" = "Tính năng thử nghiệm, API tập lệnh có thể thay đổi";
 "宽度" = "Chiều rộng";
@@ -1684,6 +1687,7 @@
 "打开导出页…" = "Mở trang xuất…";
 "打开并登录后将自动连接" = "Sẽ tự động kết nối sau khi mở và đăng nhập";
 "打开引导" = "Mở hướng dẫn thiết lập";
+"打开悬浮歌词或灵动岛后可用" = "Dùng được sau khi bật Lời nổi hoặc Lời trên Notch";
 "打开授权页" = "Mở trang cấp quyền";
 "打开歌词窗口" = "Mở Cửa sổ lời";
 "打开歌词管理" = "Mở Quản lý lời";
@@ -2075,6 +2079,7 @@
 "显示在屏幕顶部中央" = "Hiện ở giữa phía trên màn hình";
 "显示在歌词下方" = "Hiển thị bên dưới lời";
 "显示在菜单栏右侧" = "Hiện ở bên phải thanh menu";
+"显示实时活动" = "Hiện Hoạt động trực tiếp";
 "显示封面" = "Hiện ảnh bìa";
 "显示控制" = "Hiển thị";
 "显示播放控制" = "Hiện điều khiển";
@@ -2501,6 +2506,7 @@
 "歌词无法读取" = "Không đọc được lời";
 "歌词时间轴" = "Mốc thời gian lời";
 "歌词显示" = "Hiển thị lời";
+"歌词显示在系统灵动岛中，未配备灵动岛的 Mac 显示在菜单栏中" = "Lời hiện trong Dynamic Island, hoặc trên thanh menu với máy Mac không có Dynamic Island";
 "歌词显示方式" = "Cách hiển thị lời";
 "歌词更新于 %@" = "Lời cập nhật: %@";
 "歌词来源" = "Nguồn lời bài hát";
@@ -2919,6 +2925,7 @@
 "系统设置 › 隐私与安全 › 系统与App保护覆盖" = "Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Ghi đè biện pháp bảo vệ hệ thống & ứng dụng";
 "系统设置 › 隐私与安全 › 设备控制和数据访问" = "Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Điều khiển thiết bị và truy cập dữ liệu";
 "系统设置 › 隐私与安全性 › 辅助功能" = "Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Trợ năng";
+"系统设置中已关闭 Lyrimuse 的实时活动" = "Hoạt động trực tiếp của Lyrimuse đang tắt trong Cài đặt hệ thống";
 "系统通知已关闭" = "Thông báo hệ thống đang tắt";
 "系统防火墙挡住了其他设备" = "Tường lửa macOS đang chặn thiết bị khác";
 "累计" = "Mọi lúc";
@@ -3566,6 +3573,7 @@
 "重新打开授权页面" = "Mở lại trang cấp quyền";
 "重新授权" = "Cấp quyền lại";
 "重新搜索" = "Tìm kiếm lại";
+"重新显示" = "Hiện lại";
 "重新检测" = "Kiểm tra lại";
 "重新登录" = "Đăng nhập lại";
 "重新登录 Last.fm 以继续 Scrobble" = "Đăng nhập lại Last.fm để tiếp tục Scrobble";

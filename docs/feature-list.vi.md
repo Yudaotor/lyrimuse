@@ -1045,7 +1045,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 403 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 404 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1323,6 +1323,10 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 403
 ### Hiển thị lời › Thanh menu › Bảng
 
 - **Thanh dưới**
+
+### Hiển thị lời › Hoạt động trực tiếp
+
+- **Hoạt động trực tiếp**: Lời hiện trong Dynamic Island, hoặc trên thanh menu với máy Mac không có Dynamic Island
 
 ### Hiển thị lời › Touch Bar
 

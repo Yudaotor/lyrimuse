@@ -87,10 +87,13 @@ private final class PanelPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var notchOverlayEnabled = false
     @Published private(set) var showLyricsInMenuBar = false
     @Published private(set) var showLyricsInTouchBar = false
+    @Published private(set) var showLiveActivity = false
     @Published private(set) var lyricsOffsetStepMs = 200
     // ---- 来自 TouchBarAvailability ----
     /// 这台 Mac 此刻有没有触控栏。第二排那一格「触控栏歌词」只在有的时候出现,模拟器开 / 关时面板开着也跟着变。
     @Published private(set) var touchBarPresent = false
+    /// 「实时活动」那一格画不画(`LiveActivityController.isOffered`)。
+    @Published private(set) var liveActivityOffered = false
     // ---- 网格布局和几种可添加的格子 ----
     /// 钮块网格放哪些格子、多大(面板底部「编辑」改的就是它)。
     @Published private(set) var panelLayout = MenuBarPanelLayout.default
@@ -164,6 +167,9 @@ private final class PanelPlayback: ObservableObject, PlayerCommandDimming {
             s.$notchOverlayEnabled.removeDuplicates().sink { [weak self] in self?.notchOverlayEnabled = $0 },
             s.$showLyricsInMenuBar.removeDuplicates().sink { [weak self] in self?.showLyricsInMenuBar = $0 },
             s.$showLyricsInTouchBar.removeDuplicates().sink { [weak self] in self?.showLyricsInTouchBar = $0 },
+            s.$showLiveActivity.removeDuplicates().sink { [weak self] in self?.showLiveActivity = $0 },
+            LiveActivityController.shared.$isOffered.removeDuplicates()
+                .sink { [weak self] in self?.liveActivityOffered = $0 },
             s.$lyricsOffsetStepMs.removeDuplicates().sink { [weak self] in self?.lyricsOffsetStepMs = $0 },
             TouchBarAvailability.shared.$isPresent.removeDuplicates()
                 .sink { [weak self] in self?.touchBarPresent = $0 },
@@ -1174,6 +1180,7 @@ private struct MenuBarPanelView: View {
     private func tileAvailable(_ tile: MenuBarPanelLayout.Tile) -> Bool {
         switch tile {
         case .touchBar: return playback.touchBarPresent
+        case .liveActivity: return playback.liveActivityOffered
         case .todayListening: return ListeningStatsHub.shared.source != nil
         default: return true
         }
@@ -1207,6 +1214,11 @@ private struct MenuBarPanelView: View {
                      title: PanelQuickTarget.touchBar.panelTitle,
                      on: PanelQuickTarget.touchBar.isEnabled, quick: .touchBar,
                      action: toggleTouchBarAction)
+        case .liveActivity:
+            // 同设置页那张开关卡。没有可调项,所以没有背面。
+            knobTile(symbol: LiveActivitySurface.symbolName, title: tile.panelTitle, on: playback.showLiveActivity) {
+                AppSettings.shared.showLiveActivity.toggle()
+            }
         case .lyricsManager:
             // 「歌词管理」(统计入口在设置窗口的 Last.fm 账号页),底栏不另放一条「歌词管理…」,不留双入口。
             // 短按开窗,长按 / 右键翻到背面:正在放的这首的几个动作(PanelLyricsManagerRows)。

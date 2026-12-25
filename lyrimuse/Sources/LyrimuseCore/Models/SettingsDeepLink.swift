@@ -102,7 +102,7 @@ extension SettingsDeepLink {
         "player": (SettingsSearchCatalog.playerSectionKey,
                    ["players": "players", "linkage": "linkage", "permissions": "permissions"]),
         "appearance": (LyricsSurface.appearanceSectionStorageKey,
-                       ["overlay": "overlay", "notch": "notch", "menu-bar": "menuBar", "touch-bar": "touchBar",
+                       ["overlay": "overlay", "notch": "notch", "menu-bar": "menuBar", "touch-bar": "touchBar", "live-activity": "liveActivity",
                         "lyrics-window": "lyricsWindow", "web-lyrics": "lyricsWindow", "obs": "overlay"]),
         "account/lastfm": (SettingsSearchCatalog.lastfmSectionKey,
                            ["stats": "stats", "chart": "chart", "on-this-day": "onThisDay", "settings": "settings"]),

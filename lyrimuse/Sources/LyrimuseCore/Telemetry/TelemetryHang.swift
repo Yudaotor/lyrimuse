@@ -149,7 +149,7 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
     public static let settingsPages = [
         "lyrics", "lyrics/fetch", "lyrics/translation", "lyrics/display", "lyrics/manage",
         "player", "player/players", "player/linkage", "player/permissions",
-        "appearance", "appearance/overlay", "appearance/notch", "appearance/menu-bar", "appearance/touch-bar",
+        "appearance", "appearance/overlay", "appearance/notch", "appearance/live-activity", "appearance/menu-bar", "appearance/touch-bar",
         "appearance/lyrics-window",
         "shortcuts", "general", "about",
         "account/listenbrainz", "account/listenbrainz/stats", "account/listenbrainz/chart", "account/listenbrainz/footprint", "account/listenbrainz/settings", "account/relay", "account/bark",

@@ -37,7 +37,7 @@ Die gängigsten kannst du unter **Deep Links** unten in Einstellungen › Tastat
 |---|---|---|
 | `/lyrics` | Liedtext | `/fetch` oder `/sources` Quelle, `/translation` oder `/language` Sprache, `/display` oder `/timing` Timing, `/manage` oder `/library` Liedtext-Bibliothek |
 | `/player` | Player | `/players` Player, `/linkage` Starten & Beenden, `/permissions` Berechtigungen & Dienste |
-| `/appearance` | Liedtext-Anzeige | `/overlay` Schwebender Text, `/notch` Notch, `/menu-bar` Menüleiste, `/touch-bar` Touch Bar, `/lyrics-window` Liedtextfenster |
+| `/appearance` | Liedtext-Anzeige | `/overlay` Schwebender Text, `/notch` Notch, `/live-activity` Live-Aktivitäten, `/menu-bar` Menüleiste, `/touch-bar` Touch Bar, `/lyrics-window` Liedtextfenster |
 | `/shortcuts` | Tastaturkurzbefehle | — |
 | `/general` | Allgemein | — |
 | `/about` | Über | — |

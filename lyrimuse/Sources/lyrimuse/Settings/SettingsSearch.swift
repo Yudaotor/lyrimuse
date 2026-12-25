@@ -58,6 +58,8 @@ final class SettingsSearchIndex {
         // 点过去找不到对应的行。系统录不了音频时灵动岛没有「跟随音乐跳动」按钮,同理不进结果(05 章决策 152)。
         let showsTouchBarRows = TouchBarAvailability.shared.isPresent
         let showsFollowsAudio = RealAudioMeter.isSupported
+        // 「实时活动」那一段不出现时,它的条目也不进结果。
+        let showsLiveActivity = LiveActivityController.shared.isOffered
         // 小牛翻译那一行收起时(非中文界面、没开也没填 Key),这个关键词不再把「翻译来源」卡搜出来。
         let showsNiuTrans = FeatureSettingsStore.shared.listedTranslationEngines.contains(.niutrans)
         let all = hits().filter {
@@ -65,6 +67,7 @@ final class SettingsSearchIndex {
                 || ($0.entry.sectionValue != SettingsSearchCatalog.touchBarSectionValue
                     && $0.entry.titleKey != SettingsSearchCatalog.touchBarHotkeyTitleKey)
                 || $0.entry.titleKey == SettingsSearchCatalog.touchBarToggleTitleKey)
+                && (showsLiveActivity || $0.entry.sectionValue != SettingsSearchCatalog.liveActivitySectionValue)
                 && (showsFollowsAudio || $0.entry.titleKey != SettingsSearchCatalog.notchFollowsAudioTitleKey)
         }
         return SettingsSearchMatcher.ranked(all, query: query, title: { $0.title }, secondary: { hit in

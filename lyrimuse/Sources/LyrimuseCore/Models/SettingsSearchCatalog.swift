@@ -143,6 +143,9 @@ public enum SettingsSearchCatalog {
     /// 「歌词显示」页「触控栏」那一段的分段取值(`AppearanceSettingsTab.Section.touchBar`)。跟歌词窗口一样
     /// 不是一个 `LyricsSurface`(见 `touchBar(_:sub:kw:)`),单独定义一份。
     public static let touchBarSectionValue = "touchBar"
+
+    /// 「歌词显示」页「实时活动」那一段的分段取值(`AppearanceSettingsTab.Section.liveActivity`),同样不是一个 `LyricsSurface`。
+    public static let liveActivitySectionValue = "liveActivity"
     /// 那一段总开关的标题。没有触控栏的 Mac 上设置搜索只留这一条(落到「这台 Mac 没有触控栏」那张说明卡)。
     public static let touchBarToggleTitleKey = "触控栏歌词"
     /// 「快捷键」页「展开/收起触控栏歌词」那一行的标题。那一行只在有触控栏时出现,没有触控栏时设置搜索不收这一条。
@@ -638,6 +641,14 @@ public enum SettingsSearchCatalog {
         surface(.menuBar, "底栏", kw: ["面板底栏", "设置", "版本号", "Last.fm", "ListenBrainz", "Discord", "退出"], group: "面板"),
         surface(.menuBar, "恢复默认", sub: "不含宽度和「菜单栏歌词」开关", kw: ["重置"]),
 
+
+        // ---- 歌词显示 › 实时活动 ----
+        SettingsSearchEntry(destination: .tab("appearance"),
+                            sectionKey: LyricsSurface.appearanceSectionStorageKey,
+                            sectionValue: liveActivitySectionValue,
+                            titleKey: "实时活动", subtitleKey: "歌词显示在系统灵动岛中，未配备灵动岛的 Mac 显示在菜单栏中",
+                            keywords: ["灵动岛", "菜单栏", "Live Activity", "Live Activities", "Dynamic Island", "系统", "开关"],
+                            pathKeys: ["歌词显示", "实时活动"]),
 
         // ---- 歌词显示 › 触控栏 ----
         touchBar(touchBarToggleTitleKey, kw: ["Touch Bar", "触控栏", "功能栏", "Control Strip", "开关"]),

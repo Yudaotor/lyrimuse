@@ -1045,7 +1045,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 403 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 404 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1323,6 +1323,10 @@ Todos os ajustes da janela Ajustes, por local: 403 no total. Digite um nome no c
 ### Exibição da letra › Barra de menus › Painel
 
 - **Barra inferior**
+
+### Exibição da letra › Atividades ao Vivo
+
+- **Atividades ao Vivo**: A letra aparece na Dynamic Island ou, nos Macs sem ela, na barra de menus
 
 ### Exibição da letra › Touch Bar
 

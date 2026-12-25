@@ -290,4 +290,31 @@ func runLiveActivityTests() {
         expectEqual([LiveActivityGate.isReleased(version: "1.17.0-beta.1"), LiveActivityGate.isReleased(version: "1.17.0")],
                     [true, false], "实时活动门槛: 先只放进测试版")
     }
+
+    // ---- 界面接线:设置分段、搜索、面板格子、右键菜单都跟着同一个「给不给用」 ----
+    do {
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func read(_ path: String) -> String {
+            (try? String(contentsOf: sources.appendingPathComponent(path), encoding: .utf8)) ?? ""
+        }
+        expectEqual(SettingsDeepLink.sectionTable["appearance"]?.values["live-activity"], SettingsSearchCatalog.liveActivitySectionValue,
+                    "实时活动界面: 设置深链的分段取值")
+        let settings = read("lyrimuse/SettingsView.swift")
+        expectEqual(sourceHas(settings, "Section.allCases.filter { $0 != .liveActivity || liveActivity.isOffered }")
+                    && sourceHas(settings, "return sections.contains(stored) ? stored : .overlay"), true,
+                    "实时活动界面: 不给用时没有这一段,停在这一段的落回悬浮歌词")
+        expectEqual(sourceHas(read("lyrimuse/Settings/SettingsSearch.swift"),
+                              "(showsLiveActivity || $0.entry.sectionValue != SettingsSearchCatalog.liveActivitySectionValue)"), true,
+                    "实时活动界面: 不给用时搜不到")
+        expectEqual(sourceHas(read("lyrimuse/MenuBar/MenuBarPanel.swift"), "case .liveActivity: return playback.liveActivityOffered")
+                    && sourceHas(read("lyrimuse/UI/MenuBarPanelLayoutSettings.swift"), "case .liveActivity: return liveActivity.isOffered"), true,
+                    "实时活动界面: 不给用时面板和编辑里都没有这一格")
+        expectEqual(sourceHas(read("lyrimuse/MenuBar/MenuBarStatusMenu.swift"), "if LiveActivityController.shared.isOffered {"), true,
+                    "实时活动界面: 不给用时右键菜单没有这一项")
+        expectEqual(MenuBarPanelLayout.default.contains(.liveActivity), false, "实时活动界面: 面板默认不摆这一格")
+        expectEqual(sourceHas(read("../LiveActivity/Widget.swift"), "width: \(Int(LiveActivityText.rowWidth))"), true,
+                    "实时活动界面: 扩展里胶囊文字的宽度跟拆行用的一致")
+        expectEqual(sourceHas(read("../LiveActivity/Widget.swift"), ".minimumScaleFactor("), false,
+                    "实时活动界面: 胶囊里的字不让系统自动缩,底字和遮罩会缩得不一样")
+    }
 }

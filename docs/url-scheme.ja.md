@@ -37,7 +37,7 @@
 |---|---|---|
 | `/lyrics` | 歌詞 | `/fetch` または `/sources` ソース、`/translation` または `/language` 言語、`/display` または `/timing` タイミング、`/manage` または `/library` 歌詞ライブラリ |
 | `/player` | プレーヤー | `/players` プレーヤー、`/linkage` 起動と終了、`/permissions` 権限とサービス |
-| `/appearance` | 歌詞の表示 | `/overlay` フローティング歌詞、`/notch` ノッチ、`/menu-bar` メニューバー、`/touch-bar` Touch Bar、`/lyrics-window` 歌詞ウインドウ |
+| `/appearance` | 歌詞の表示 | `/overlay` フローティング歌詞、`/notch` ノッチ、`/live-activity` ライブアクティビティ、`/menu-bar` メニューバー、`/touch-bar` Touch Bar、`/lyrics-window` 歌詞ウインドウ |
 | `/shortcuts` | キーボードショートカット | — |
 | `/general` | 一般 | — |
 | `/about` | 情報 | — |
