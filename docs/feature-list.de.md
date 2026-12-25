@@ -510,11 +510,11 @@ Sperre den schwebenden Text an seinem Platz oder verlange ein langes Drücken vo
 
 ### Steuerung beim Daraufzeigen
 
-Zeigst du auf den schwebenden Text, erscheint eine Reihe von Schnelltasten. Auch der Liedtext in der Menüleiste kann beim Daraufzeigen die Wiedergabesteuerung einblenden. Die Wiedergabeleiste des schwebenden Textes kann die Farben des Liedtext-Designs übernehmen.
+Zeigst du auf den schwebenden Text, erscheint eine Reihe von Schnelltasten. Auch der Liedtext in der Menüleiste kann beim Daraufzeigen die Wiedergabesteuerung einblenden. Die Steuerung des schwebenden Textes kann die Farben des Designs übernehmen.
 
 - Standardmäßig ein
 - Einstellungen: Liedtext-Anzeige › Schwebender Text › Verhalten › Steuerung beim Überfahren zeigen
-- Einstellungen: Liedtext-Anzeige › Schwebender Text › Farbe › Wiedergabeleiste an Liedtext-Design anpassen
+- Einstellungen: Liedtext-Anzeige › Schwebender Text › Farbe › Steuerung an Design anpassen
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Verhalten › Steuerung beim Überfahren zeigen
 - Einstellungen: Liedtext-Anzeige › Menüleiste › Verhalten › Steuerung beim Überfahren zeigen
 
@@ -1166,7 +1166,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen N
 - **Hintergrundfarbe**
 - **Milchglas-Hintergrund**
 - **Glasdichte**
-- **Wiedergabeleiste an Liedtext-Design anpassen**: Leiste und Symbole übernehmen Hintergrund- und Textfarbe des Liedtexts
+- **Steuerung an Design anpassen**: Leiste und Symbole verwenden Hintergrund- und Textfarbe des Liedtexts
 
 ### Liedtext-Anzeige › Schwebender Text › Inhalt
 

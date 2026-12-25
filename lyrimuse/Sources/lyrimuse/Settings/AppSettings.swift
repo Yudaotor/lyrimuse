@@ -438,7 +438,7 @@ final class AppSettings: ObservableObject {
         static let overlayGlassIntensity = "np:overlayGlassIntensity"
         // 悬浮歌词文字的不透明度(0.2~1),见 `OverlayTextOpacity`。
         static let overlayTextOpacity = "np:overlayTextOpacity"
-        // 悬浮歌词的播放工具栏(控制胶囊)跟随歌词主题。
+        // 悬浮歌词的播放控制(控制胶囊)跟随主题。
         static let overlayToolbarFollowsTheme = "np:overlayToolbarFollowsTheme"
         // "跟随封面"——桌面悬浮歌词的前景色改用当前曲目封面算出的动态高亮色,见
         // PlaybackCoordinator.displayForegroundColor。跟 foregroundColorHex 是独立的
@@ -2752,7 +2752,7 @@ final class AppSettings: ObservableObject {
     @Published var overlayTextOpacity: Double {
         didSet { defaults.set(overlayTextOpacity, forKey: Keys.overlayTextOpacity) }
     }
-    /// 悬浮歌词的播放工具栏(控制排、解锁键、「位置已固定」提示)用歌词的背景色和文字颜色(`OverlayToolbarPalette`),
+    /// 悬浮歌词的播放控制(控制排、解锁键、「位置已固定」提示)用歌词的背景色和文字颜色(`OverlayToolbarPalette`),
     /// 默认关。不进 `ColorTheme`:换主题不会把它关掉。见 04 章决策 138。
     @Published var overlayToolbarFollowsTheme: Bool {
         didSet { defaults.set(overlayToolbarFollowsTheme, forKey: Keys.overlayToolbarFollowsTheme) }

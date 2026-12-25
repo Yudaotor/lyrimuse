@@ -510,11 +510,11 @@ Bloqueada, la letra flotante no se puede arrastrar; o bien exige mantener pulsad
 
 ### Mostrar controles al pasar el puntero
 
-Con el puntero sobre la letra flotante aparece una fila de botones rápidos. La letra de la barra de menús también puede mostrar controles de reproducción al pasar el puntero. La barra de reproducción de la letra flotante puede usar los colores del tema de la letra.
+Con el puntero sobre la letra flotante aparece una fila de botones rápidos. La letra de la barra de menús también puede mostrar controles de reproducción al pasar el puntero. Los controles de la letra flotante pueden usar los colores del tema.
 
 - Activada por omisión
 - Ajustes: Mostrar letra › Letra flotante › Comportamiento › Mostrar controles al pasar el puntero
-- Ajustes: Mostrar letra › Letra flotante › Color › Barra de reproducción a juego con el tema de la letra
+- Ajustes: Mostrar letra › Letra flotante › Color › Controles a juego con el tema
 - Ajustes: Mostrar letra › Ventana de letra › Comportamiento › Mostrar controles al pasar el puntero
 - Ajustes: Mostrar letra › Barra de menús › Comportamiento › Mostrar controles al pasar el puntero
 
@@ -1166,7 +1166,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 402 en total. Esc
 - **Color de fondo**
 - **Fondo esmerilado**
 - **Densidad del cristal**
-- **Barra de reproducción a juego con el tema de la letra**: La barra y sus iconos usan los colores de fondo y de texto de la letra
+- **Controles a juego con el tema**: La barra y los iconos usan los colores de fondo y de texto de la letra
 
 ### Mostrar letra › Letra flotante › Contenido
 

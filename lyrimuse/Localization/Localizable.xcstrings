@@ -4082,7 +4082,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가사, 상단 정보 및 재생 컨트롤에 적용됩니다. ‘자동’은 배경 밝기에 따라 라이트와 다크 사이를 전환합니다"
+            "value" : "가사, 상단 정보 및 재생 제어에 적용됩니다. ‘자동’은 배경 밝기에 따라 라이트와 다크 사이를 전환합니다"
           }
         },
         "pt-BR" : {
@@ -4177,7 +4177,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가사에만 적용되며 상단 정보와 재생 컨트롤은 시스템 서체를 유지합니다"
+            "value" : "가사에만 적용되며 상단 정보와 재생 제어는 시스템 서체를 유지합니다"
           }
         },
         "pt-BR" : {
@@ -5744,19 +5744,19 @@
         }
       }
     },
-    "不再悬停显示播放控制" : {
+    "悬停时不再显示播放控制" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabesteuerung nicht mehr beim Überfahren zeigen"
+            "value" : "Steuerung nicht mehr beim Überfahren zeigen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop Showing Playback Controls on Hover"
+            "value" : "Stop Showing Controls on Hover"
           }
         },
         "es" : {
@@ -5774,25 +5774,25 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पॉइंटर रखने पर प्लेबैक कंट्रोल न दिखाएँ"
+            "value" : "होवर पर कंट्रोल न दिखाएँ"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non mostrare più i controlli al passaggio del mouse"
+            "value" : "Non mostrare più i controlli al passaggio"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ポインタを置いたときに再生コントロールを表示しない"
+            "value" : "ポインタを合わせたときに再生コントロールを表示しない"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "포인터를 올려도 재생 컨트롤 표시 안 함"
+            "value" : "마우스를 올려도 재생 제어 표시 안 함"
           }
         },
         "pt-BR" : {
@@ -5810,7 +5810,7 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "หยุดแสดงตัวควบคุมการเล่นเมื่อวางตัวชี้"
+            "value" : "หยุดแสดงตัวควบคุมเมื่อวางตัวชี้"
           }
         },
         "tr" : {
@@ -5822,19 +5822,19 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не показувати керування під час наведення"
+            "value" : "Не показувати керування під курсором"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không hiện điều khiển phát khi di chuột"
+            "value" : "Không hiện điều khiển khi di chuột"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不再於指向時顯示播放控制"
+            "value" : "指向時不再顯示播放控制"
           }
         }
       }
@@ -10590,107 +10590,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這首歌曲在 Last.fm 上的聆聽序號，按一下查看已合併的條目"
-          }
-        }
-      }
-    },
-    "悬停显示播放控制" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steuerung beim Überfahren zeigen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Controls on Hover"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar controles al pasar el puntero"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commandes au survol"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "पॉइंटर रखने पर कंट्रोल दिखाएँ"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controlli al passaggio del mouse"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ポインタを置いたときにコントロールを表示"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "포인터를 올리면 컨트롤 표시"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar controles ao passar o ponteiro"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Управление при наведении"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แสดงตัวควบคุมเมื่อวางตัวชี้"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Üzerine Gelince Denetimleri Göster"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Керування під час наведення"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hiện điều khiển khi di chuột"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "悬停显示播放控制"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "指向時顯示播放控制"
           }
         }
       }
@@ -251096,7 +250995,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "끄면 포인터를 올려 재생 컨트롤이 표시될 때만 나타납니다"
+            "value" : "끄면 포인터를 올려 재생 제어가 표시될 때만 나타납니다"
           }
         },
         "pt-BR" : {
@@ -277350,7 +277249,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "잠그면 가사를 드래그할 수 없으며, 포인터를 올려도 재생 컨트롤이 표시되지 않습니다"
+            "value" : "잠그면 가사를 드래그할 수 없으며, 포인터를 올려도 재생 제어가 표시되지 않습니다"
           }
         },
         "pt-BR" : {
@@ -387730,132 +387629,132 @@
         }
       }
     },
-    "播放工具栏跟随歌词主题" : {
+    "播放控制跟随主题" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabeleiste an Liedtext-Design anpassen"
+            "value" : "Steuerung an Design anpassen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Match Playback Toolbar to Lyrics Theme"
+            "value" : "Match Controls to Theme"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Barra de reproducción a juego con el tema de la letra"
+            "value" : "Controles a juego con el tema"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accorder la barre de lecture au thème des paroles"
+            "value" : "Commandes assorties au thème"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "प्लेबैक टूलबार बोल की थीम के अनुसार"
+            "value" : "कंट्रोल थीम के अनुसार"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adatta barra di riproduzione al tema del testo"
+            "value" : "Adatta controlli al tema"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再生ツールバーを歌詞のテーマに合わせる"
+            "value" : "再生コントロールをテーマに合わせる"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "재생 도구 막대를 가사 테마에 맞춤"
+            "value" : "재생 제어를 테마에 맞춤"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Combinar a barra de reprodução com o tema da letra"
+            "value" : "Combinar controles com o tema"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Панель воспроизведения в цветах темы текста"
+            "value" : "Управление в цветах темы"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แถบเครื่องมือการเล่นตามชุดรูปแบบเนื้อเพลง"
+            "value" : "ปรับตัวควบคุมให้เข้ากับชุดรูปแบบ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oynatma Araç Çubuğunu Söz Temasına Uydur"
+            "value" : "Denetimleri Temaya Uydur"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Панель відтворення в кольорах теми тексту"
+            "value" : "Керування в кольорах теми"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thanh công cụ phát theo chủ đề lời"
+            "value" : "Điều khiển hợp với chủ đề"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "播放工具栏跟随歌词主题"
+            "value" : "播放控制跟随主题"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "播放工具列跟隨歌詞主題"
+            "value" : "播放控制跟隨主題"
           }
         }
       }
     },
-    "底板和图标改用歌词的背景颜色与文字颜色" : {
+    "底板和图标使用歌词的背景颜色与文字颜色" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leiste und Symbole übernehmen Hintergrund- und Textfarbe des Liedtexts"
+            "value" : "Leiste und Symbole verwenden Hintergrund- und Textfarbe des Liedtexts"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The bar and its icons use the background and text colors of the lyrics"
+            "value" : "The bar and icons use the background and text colors of the lyrics"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La barra y sus iconos usan los colores de fondo y de texto de la letra"
+            "value" : "La barra y los iconos usan los colores de fondo y de texto de la letra"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La barre et ses icônes reprennent les couleurs de fond et de texte des paroles"
+            "value" : "La barre et les icônes utilisent les couleurs de fond et de texte des paroles"
           }
         },
         "hi" : {
@@ -387867,13 +387766,13 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La barra e le icone usano i colori dello sfondo e del testo"
+            "value" : "La barra e le icone usano i colori di sfondo e testo"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "バーとアイコンに歌詞の背景色と文字の色を使用します"
+            "value" : "バーとアイコンに歌詞の背景色とテキストの色を使用します"
           }
         },
         "ko" : {
@@ -387921,13 +387820,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "底板和图标改用歌词的背景颜色与文字颜色"
+            "value" : "底板和图标使用歌词的背景颜色与文字颜色"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "底板和圖像改用歌詞的背景顏色與文字顏色"
+            "value" : "底板和圖像使用歌詞的背景顏色與文字顏色"
           }
         }
       }

@@ -510,11 +510,11 @@ Verrouillez les paroles flottantes en place, ou exigez un appui long avant de le
 
 ### Commandes au survol
 
-Pointer les paroles flottantes fait apparaître une rangée de boutons rapides. Les paroles de la barre des menus peuvent aussi afficher les commandes de lecture au survol. La barre de lecture des paroles flottantes peut reprendre les couleurs du thème des paroles.
+Pointer les paroles flottantes fait apparaître une rangée de boutons rapides. Les paroles de la barre des menus peuvent aussi afficher les commandes de lecture au survol. Les commandes des paroles flottantes peuvent reprendre les couleurs du thème.
 
 - Activée par défaut
 - Réglages : Affichage des paroles › Paroles flottantes › Comportement › Commandes au survol
-- Réglages : Affichage des paroles › Paroles flottantes › Couleur › Accorder la barre de lecture au thème des paroles
+- Réglages : Affichage des paroles › Paroles flottantes › Couleur › Commandes assorties au thème
 - Réglages : Affichage des paroles › Fenêtre des paroles › Comportement › Commandes au survol
 - Réglages : Affichage des paroles › Barre des menus › Comportement › Commandes au survol
 
@@ -1166,7 +1166,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 402 au 
 - **Couleur de fond**
 - **Fond dépoli**
 - **Densité du verre**
-- **Accorder la barre de lecture au thème des paroles** : La barre et ses icônes reprennent les couleurs de fond et de texte des paroles
+- **Commandes assorties au thème** : La barre et les icônes utilisent les couleurs de fond et de texte des paroles
 
 ### Affichage des paroles › Paroles flottantes › Contenu
 

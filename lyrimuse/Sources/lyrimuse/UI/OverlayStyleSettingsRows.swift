@@ -118,7 +118,7 @@ struct OverlayTypeSettingsRows: View {
 /// - 文字颜色、背景颜色都开透明度:alpha 拖到 0 窗口会整个看不见,退路是工具栏「重置 ▾」和抽屉「恢复默认」。
 ///   背景不透明度就是背景颜色的 alpha,不另加滑杆。
 /// - 「跟随封面」本身的开关在「主题」(见 OverlayThemeSettingsRows 头注);这里的下拉只切这一格的取色模式。
-/// - 「播放工具栏跟随歌词主题」单占一行:名字长,窄列里要折成三行。「悬停时显示播放控制」关着时没有工具栏,置灰。
+/// - 「播放控制跟随主题」排在背景颜色后面。「悬停时显示播放控制」关着时没有控制排,置灰。
 @MainActor
 struct OverlayColorSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared
@@ -214,10 +214,8 @@ struct OverlayColorSettingsRows: View {
                         ), supportsOpacity: true)
                     }
                 }
-            }
-            SettingsTileGrid(columns: 1) {
-                SettingsToggleTile(icon: "playpause", title: L10n.t("播放工具栏跟随歌词主题"),
-                                   help: L10n.t("底板和图标改用歌词的背景颜色与文字颜色"),
+                SettingsToggleTile(icon: "playpause", title: L10n.t("播放控制跟随主题"),
+                                   help: L10n.t("底板和图标使用歌词的背景颜色与文字颜色"),
                                    isOn: $settings.overlayToolbarFollowsTheme)
                     .disabled(!settings.overlayShowHoverControls)
             }
@@ -763,7 +761,7 @@ enum OverlayStyleDefaults {
         settings.overlayGlassIntensity = .default
         // 文字不透明度同在「颜色」那一组;不进主题,只在这里回到默认。
         settings.overlayTextOpacity = OverlayTextOpacity.defaultValue
-        // 播放工具栏跟不跟随主题同在「颜色」那一组;不进主题,只在这里回到默认。
+        // 播放控制跟不跟随主题同在「颜色」那一组;不进主题,只在这里回到默认。
         settings.overlayToolbarFollowsTheme = false
         settings.overlayRainbow = ColorTheme.defaultTheme.rainbow
         settings.textStrokeEnabled = ColorTheme.defaultTheme.textStrokeEnabled

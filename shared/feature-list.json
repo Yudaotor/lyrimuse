@@ -2541,22 +2541,22 @@
             "hi": "पॉइंटर ले जाने पर कंट्रोल"
           },
           "desc": {
-            "en": "Pointing at floating lyrics brings up a row of quick buttons. Menu bar lyrics can show playback controls on hover too. The floating lyrics toolbar can take its colors from the lyrics theme.",
-            "zh-Hans": "指针移到悬浮歌词上时显示一排快捷按钮。菜单栏歌词也可在指针悬停时显示播放控制。悬浮歌词的播放工具栏可改用歌词主题的颜色。",
-            "zh-Hant": "指標移到浮動歌詞上時顯示一排快捷按鈕。選單列歌詞也可在指標指向時顯示播放控制。浮動歌詞的播放工具列可改用歌詞主題的顏色。",
-            "ja": "フローティング歌詞にポインタを重ねると、クイックボタンが1列に表示されます。メニューバーの歌詞でも、ポインタを重ねたときに再生コントロールを表示できます。フローティング歌詞の再生ツールバーは、歌詞のテーマの色に合わせることもできます。",
-            "ko": "포인터를 플로팅 가사 위로 옮기면 빠른 버튼 한 줄이 나타납니다. 메뉴 막대 가사도 포인터를 올리면 재생 제어를 표시할 수 있습니다. 플로팅 가사의 재생 도구 막대는 가사 테마 색상에 맞출 수 있습니다.",
-            "es": "Con el puntero sobre la letra flotante aparece una fila de botones rápidos. La letra de la barra de menús también puede mostrar controles de reproducción al pasar el puntero. La barra de reproducción de la letra flotante puede usar los colores del tema de la letra.",
-            "fr": "Pointer les paroles flottantes fait apparaître une rangée de boutons rapides. Les paroles de la barre des menus peuvent aussi afficher les commandes de lecture au survol. La barre de lecture des paroles flottantes peut reprendre les couleurs du thème des paroles.",
-            "de": "Zeigst du auf den schwebenden Text, erscheint eine Reihe von Schnelltasten. Auch der Liedtext in der Menüleiste kann beim Daraufzeigen die Wiedergabesteuerung einblenden. Die Wiedergabeleiste des schwebenden Textes kann die Farben des Liedtext-Designs übernehmen.",
-            "it": "Quando punti il testo fluttuante compare una fila di pulsanti rapidi. Anche il testo nella barra dei menu può mostrare i controlli di riproduzione al passaggio del mouse. La barra di riproduzione del testo fluttuante può usare i colori del tema del testo.",
-            "pt-BR": "Apontar para a letra flutuante mostra uma fileira de botões rápidos. A letra na barra de menus também pode mostrar controles de reprodução ao passar o ponteiro. A barra de reprodução da letra flutuante pode usar as cores do tema da letra.",
-            "vi": "Trỏ vào lời nổi sẽ hiện một hàng nút nhanh. Lời trên thanh menu cũng có thể hiện nút điều khiển phát khi di chuột lên. Thanh công cụ phát của lời nổi có thể dùng màu của chủ đề lời.",
-            "ru": "При наведении указателя на плавающий текст появляется ряд быстрых кнопок. Текст в строке меню при наведении тоже может показывать кнопки управления воспроизведением. Панель воспроизведения плавающего текста может использовать цвета темы текста.",
-            "uk": "Коли ви наводите курсор на плаваючий текст, зʼявляється ряд швидких кнопок. Текст на смузі меню теж може показувати під курсором керування відтворенням. Панель відтворення плаваючого тексту може використовувати кольори теми тексту.",
-            "th": "ชี้ที่เนื้อเพลงแบบลอยเพื่อแสดงแถวปุ่มด่วน เนื้อเพลงในแถบเมนูก็แสดงปุ่มควบคุมการเล่นเมื่อวางตัวชี้ไว้ได้เช่นกัน แถบเครื่องมือการเล่นของเนื้อเพลงแบบลอยใช้สีตามชุดรูปแบบเนื้อเพลงได้",
-            "tr": "Yüzen sözlerin üzerine gelince bir sıra hızlı düğme belirir. Menü çubuğu sözleri de üzerine gelince oynatma denetimlerini gösterebilir. Yüzen sözlerin oynatma araç çubuğu, söz temasının renklerini kullanabilir.",
-            "hi": "फ़्लोटिंग बोल पर पॉइंटर ले जाने पर क्विक बटनों की एक पंक्ति दिखती है। मेन्यू बार में बोल पर पॉइंटर ले जाने पर भी प्लेबैक कंट्रोल दिख सकते हैं। फ़्लोटिंग बोल का प्लेबैक टूलबार बोल की थीम के रंग ले सकता है।"
+            "en": "Pointing at floating lyrics brings up a row of quick buttons. Menu bar lyrics can show playback controls on hover too. The controls on floating lyrics can match the theme.",
+            "zh-Hans": "指针移到悬浮歌词上时显示一排快捷按钮。菜单栏歌词也可在指针悬停时显示播放控制。悬浮歌词的播放控制可跟随主题配色。",
+            "zh-Hant": "指標移到浮動歌詞上時顯示一排快捷按鈕。選單列歌詞也可在指標指向時顯示播放控制。浮動歌詞的播放控制可跟隨主題配色。",
+            "ja": "フローティング歌詞にポインタを重ねると、クイックボタンが1列に表示されます。メニューバーの歌詞でも、ポインタを重ねたときに再生コントロールを表示できます。フローティング歌詞の再生コントロールは、テーマの色に合わせることもできます。",
+            "ko": "포인터를 플로팅 가사 위로 옮기면 빠른 버튼 한 줄이 나타납니다. 메뉴 막대 가사도 포인터를 올리면 재생 제어를 표시할 수 있습니다. 플로팅 가사의 재생 제어는 테마 색상에 맞출 수 있습니다.",
+            "es": "Con el puntero sobre la letra flotante aparece una fila de botones rápidos. La letra de la barra de menús también puede mostrar controles de reproducción al pasar el puntero. Los controles de la letra flotante pueden usar los colores del tema.",
+            "fr": "Pointer les paroles flottantes fait apparaître une rangée de boutons rapides. Les paroles de la barre des menus peuvent aussi afficher les commandes de lecture au survol. Les commandes des paroles flottantes peuvent reprendre les couleurs du thème.",
+            "de": "Zeigst du auf den schwebenden Text, erscheint eine Reihe von Schnelltasten. Auch der Liedtext in der Menüleiste kann beim Daraufzeigen die Wiedergabesteuerung einblenden. Die Steuerung des schwebenden Textes kann die Farben des Designs übernehmen.",
+            "it": "Quando punti il testo fluttuante compare una fila di pulsanti rapidi. Anche il testo nella barra dei menu può mostrare i controlli di riproduzione al passaggio del mouse. I controlli del testo fluttuante possono usare i colori del tema.",
+            "pt-BR": "Apontar para a letra flutuante mostra uma fileira de botões rápidos. A letra na barra de menus também pode mostrar controles de reprodução ao passar o ponteiro. Os controles da letra flutuante podem usar as cores do tema.",
+            "vi": "Trỏ vào lời nổi sẽ hiện một hàng nút nhanh. Lời trên thanh menu cũng có thể hiện nút điều khiển phát khi di chuột lên. Nút điều khiển của lời nổi có thể dùng màu của chủ đề.",
+            "ru": "При наведении указателя на плавающий текст появляется ряд быстрых кнопок. Текст в строке меню при наведении тоже может показывать кнопки управления воспроизведением. Кнопки плавающего текста могут использовать цвета темы.",
+            "uk": "Коли ви наводите курсор на плаваючий текст, зʼявляється ряд швидких кнопок. Текст на смузі меню теж може показувати під курсором керування відтворенням. Керування на плаваючому тексті може використовувати кольори теми.",
+            "th": "ชี้ที่เนื้อเพลงแบบลอยเพื่อแสดงแถวปุ่มด่วน เนื้อเพลงในแถบเมนูก็แสดงปุ่มควบคุมการเล่นเมื่อวางตัวชี้ไว้ได้เช่นกัน ตัวควบคุมของเนื้อเพลงแบบลอยใช้สีตามชุดรูปแบบได้",
+            "tr": "Yüzen sözlerin üzerine gelince bir sıra hızlı düğme belirir. Menü çubuğu sözleri de üzerine gelince oynatma denetimlerini gösterebilir. Yüzen sözlerin denetimleri temanın renklerini kullanabilir.",
+            "hi": "फ़्लोटिंग बोल पर पॉइंटर ले जाने पर क्विक बटनों की एक पंक्ति दिखती है। मेन्यू बार में बोल पर पॉइंटर ले जाने पर भी प्लेबैक कंट्रोल दिख सकते हैं। फ़्लोटिंग बोल के कंट्रोल थीम के रंग ले सकते हैं।"
           },
           "default": "on",
           "check": {
@@ -2573,13 +2573,13 @@
               "歌词显示",
               "悬浮歌词",
               "颜色",
-              "播放工具栏跟随歌词主题"
+              "播放控制跟随主题"
             ],
             [
               "歌词显示",
               "歌词窗口",
               "行为",
-              "悬停显示播放控制"
+              "悬停时显示播放控制"
             ],
             [
               "歌词显示",

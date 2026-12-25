@@ -510,11 +510,11 @@ Khóa lời nổi tại chỗ, hoặc yêu cầu nhấn giữ rồi mới kéo �
 
 ### Nút điều khiển khi di chuột
 
-Trỏ vào lời nổi sẽ hiện một hàng nút nhanh. Lời trên thanh menu cũng có thể hiện nút điều khiển phát khi di chuột lên. Thanh công cụ phát của lời nổi có thể dùng màu của chủ đề lời.
+Trỏ vào lời nổi sẽ hiện một hàng nút nhanh. Lời trên thanh menu cũng có thể hiện nút điều khiển phát khi di chuột lên. Nút điều khiển của lời nổi có thể dùng màu của chủ đề.
 
 - Bật theo mặc định
 - Cài đặt: Hiển thị lời › Lời nổi › Hành vi › Hiện điều khiển khi di chuột
-- Cài đặt: Hiển thị lời › Lời nổi › Màu › Thanh công cụ phát theo chủ đề lời
+- Cài đặt: Hiển thị lời › Lời nổi › Màu › Điều khiển hợp với chủ đề
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Hành vi › Hiện điều khiển khi di chuột
 - Cài đặt: Hiển thị lời › Thanh menu › Hành vi › Hiện điều khiển khi di chuột
 
@@ -1166,7 +1166,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 402
 - **Màu nền**
 - **Nền kính mờ**
 - **Độ dày kính**
-- **Thanh công cụ phát theo chủ đề lời**: Thanh và các biểu tượng dùng màu nền và màu chữ của lời
+- **Điều khiển hợp với chủ đề**: Thanh và các biểu tượng dùng màu nền và màu chữ của lời
 
 ### Hiển thị lời › Lời nổi › Nội dung
 

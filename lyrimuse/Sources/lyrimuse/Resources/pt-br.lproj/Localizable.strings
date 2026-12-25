@@ -470,7 +470,6 @@
 "不保存" = "Não salvar";
 "不再仅限播放和搜索歌词时使用" = "Não se limita mais à reprodução e à busca de letras";
 "不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交" = "As reproduções não serão mais enviadas ao ListenBrainz. As que ainda não foram enviadas ficam neste Mac e podem ser enviadas depois que você reconectar";
-"不再悬停显示播放控制" = "Não mostrar controles ao passar o ponteiro";
 "不再补交到 Last.fm" = "Não enviar ao Last.fm";
 "不再补交到 ListenBrainz" = "Não enviar ao ListenBrainz";
 "不分组" = "Sem agrupar";
@@ -1634,7 +1633,7 @@
 "应用预设前手动调整的设置，点按即可恢复" = "Os ajustes que você fez antes de aplicar um preset. Clique para restaurá-los";
 "应答" = "Respondeu";
 "应答源最少" = "Menos fontes responderam";
-"底板和图标改用歌词的背景颜色与文字颜色" = "A barra e os ícones usam as cores de fundo e de texto da letra";
+"底板和图标使用歌词的背景颜色与文字颜色" = "A barra e os ícones usam as cores de fundo e de texto da letra";
 "底栏" = "Barra inferior";
 "底栏已满" = "A barra inferior está cheia";
 "底边" = "Borda inferior";
@@ -1736,9 +1735,9 @@
 "恢复此备份" = "Restaurar este backup";
 "恢复默认" = "Restaurar padrões";
 "恢复默认位置" = "Restaurar local padrão";
+"悬停时不再显示播放控制" = "Não mostrar controles ao passar o ponteiro";
 "悬停时显示播放控制" = "Mostrar controles ao passar o ponteiro";
 "悬停时淡化" = "Esmaecer ao passar o ponteiro";
-"悬停显示播放控制" = "Mostrar controles ao passar o ponteiro";
 "悬浮歌词" = "Letra flutuante";
 "悬浮歌词、灵动岛、菜单栏和触控栏可同时开，歌词窗口按需打开" = "A letra flutuante, o notch, a barra de menus e a Touch Bar podem funcionar juntos; abra a janela da letra quando precisar";
 "悬浮歌词宽度" = "Largura da letra flutuante";
@@ -1957,9 +1956,9 @@
 "播放器能调音量时才显示" = "Aparece só quando dá para mudar o volume do player";
 "播放器自带歌词" = "Letra do próprio player";
 "播放器音量" = "Volume do player";
-"播放工具栏跟随歌词主题" = "Combinar a barra de reprodução com o tema da letra";
 "播放控制" = "Controles";
 "播放控制位置" = "Posição dos controles";
+"播放控制跟随主题" = "Combinar controles com o tema";
 "播放时显示动画，暂停时静止" = "Anima durante a reprodução e fica parado na pausa";
 "播放本地歌曲时，把确定的歌词写进文件" = "Ao tocar uma música local, grava a letra escolhida no arquivo";
 "播放本机文件时，先用同名 .lrc 或文件里内嵌的歌词" = "Ao tocar um arquivo local, usar primeiro o .lrc de mesmo nome ou a letra incorporada";

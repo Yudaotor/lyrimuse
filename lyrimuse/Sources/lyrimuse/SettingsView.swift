@@ -3490,7 +3490,7 @@ private struct AppearanceSettingsTab: View {
             return EditorToolbarButtonLabel(
                 icon: "switch.2", title: L10n.t("行为"),
                 summary: SettingsToggleSummary.text([
-                    (title: L10n.t("悬停显示播放控制"), isOn: settings.lyricsWindowMiniShowsControls),
+                    (title: L10n.t("悬停时显示播放控制"), isOn: settings.lyricsWindowMiniShowsControls),
                     (title: L10n.t("悬停时淡化"), isOn: settings.lyricsWindowMiniFadeOnHover),
                     (title: L10n.t("截屏时隐藏"), isOn: settings.lyricsWindowMiniHideDuringScreenCapture),
                     (title: L10n.t("暂停时隐藏"), isOn: settings.lyricsWindowMiniHideWhenNotPlaying),
@@ -3633,14 +3633,14 @@ private struct AppearanceSettingsTab: View {
     /// 「行为」那几行(工具栏浮层与抽屉同一份),只有迷你有(07 章决策 118、142、209)。标题、图标跟悬浮歌词「行为」里那颗
     /// (`OverlayBehaviorItem.fadeOnHover`、`AutoHideItem` 各项)和灵动岛 `NotchBehaviorItem.hideInFullScreen`
     /// 一样,几处一起改;值各管各的。自动隐藏几格的顺序同悬浮歌词:截屏、暂停、无歌词、广告、全屏。
-    /// 「悬停显示播放控制」跟迷你窗右上角那颗开关是同一个值,标题用那颗按钮的悬停提示(日语比悬浮歌词那条短,两行放得下),
+    /// 「悬停时显示播放控制」跟迷你窗右上角那颗开关是同一个值,标题跟那颗按钮的悬停提示、悬浮歌词和菜单栏那两条同一个键,
     /// 图标同悬浮歌词 `OverlayBehaviorItem.showHoverControls`
     /// (07 章决策 26、14 章决策 239)。
     /// 两列小块:往上弹的浮层只有按钮上方约 200pt,一行一个开关放不下。
     @ViewBuilder
     private var lyricsWindowBehaviorRows: some View {
         SettingsTileGrid {
-            SettingsToggleTile(icon: "playpause.circle", title: L10n.t("悬停显示播放控制"),
+            SettingsToggleTile(icon: "playpause.circle", title: L10n.t("悬停时显示播放控制"),
                                isOn: $settings.lyricsWindowMiniShowsControls)
             SettingsToggleTile(icon: "cursorarrow.motionlines", title: L10n.t("悬停时淡化"),
                                isOn: $settings.lyricsWindowMiniFadeOnHover)

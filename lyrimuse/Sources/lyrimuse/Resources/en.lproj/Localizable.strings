@@ -470,7 +470,6 @@
 "不保存" = "Don’t Save";
 "不再仅限播放和搜索歌词时使用" = "No longer limited to playback and lyrics searches";
 "不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交" = "Listens will no longer be submitted to ListenBrainz. Any not yet submitted stay on this Mac and can be backfilled after you reconnect";
-"不再悬停显示播放控制" = "Stop Showing Playback Controls on Hover";
 "不再补交到 Last.fm" = "Don’t backfill to Last.fm";
 "不再补交到 ListenBrainz" = "Don’t backfill to ListenBrainz";
 "不分组" = "No Grouping";
@@ -1634,7 +1633,7 @@
 "应用预设前手动调整的设置，点按即可恢复" = "The settings you made before applying a preset. Click to restore them";
 "应答" = "Responded";
 "应答源最少" = "Fewest sources responded";
-"底板和图标改用歌词的背景颜色与文字颜色" = "The bar and its icons use the background and text colors of the lyrics";
+"底板和图标使用歌词的背景颜色与文字颜色" = "The bar and icons use the background and text colors of the lyrics";
 "底栏" = "Bottom Bar";
 "底栏已满" = "Bottom bar is full";
 "底边" = "Bottom Edge";
@@ -1736,9 +1735,9 @@
 "恢复此备份" = "Restore This Backup";
 "恢复默认" = "Reset to Defaults";
 "恢复默认位置" = "Restore Default Location";
+"悬停时不再显示播放控制" = "Stop Showing Controls on Hover";
 "悬停时显示播放控制" = "Show Controls on Hover";
 "悬停时淡化" = "Fade on Hover";
-"悬停显示播放控制" = "Show Controls on Hover";
 "悬浮歌词" = "Floating Lyrics";
 "悬浮歌词、灵动岛、菜单栏和触控栏可同时开，歌词窗口按需打开" = "Floating Lyrics, Notch, Menu Bar and Touch Bar can run together; open the Lyrics Window when needed";
 "悬浮歌词宽度" = "Floating Lyrics Width";
@@ -1957,9 +1956,9 @@
 "播放器能调音量时才显示" = "Shown only when the player’s volume can be changed";
 "播放器自带歌词" = "Player’s Own Lyrics";
 "播放器音量" = "Player Volume";
-"播放工具栏跟随歌词主题" = "Match Playback Toolbar to Lyrics Theme";
 "播放控制" = "Controls";
 "播放控制位置" = "Controls Position";
+"播放控制跟随主题" = "Match Controls to Theme";
 "播放时显示动画，暂停时静止" = "Animates while music plays and stays still when paused";
 "播放本地歌曲时，把确定的歌词写进文件" = "When a local song plays, writes the settled lyrics into its file";
 "播放本机文件时，先用同名 .lrc 或文件里内嵌的歌词" = "When playing a local file, use its same-name .lrc or embedded lyrics first";

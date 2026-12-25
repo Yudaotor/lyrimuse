@@ -476,7 +476,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         public static let menuBarSlotTallerRange: ClosedRange<Double> = 0...100
         /// 菜单栏图标用不用封面(`artwork`)、那一格显示什么(`content`:lyrics / translation / title / titleArtist,同设置页
         /// 「显示内容」四档)、图标大小(`icon-size`:small / standard / large)、图标款式(`icon-style`:
-        /// `MenuBarIconStyle` 的 rawValue)、悬停显示播放控制(`hover-controls`)、副行(`secondary`:off / nextLine /
+        /// `MenuBarIconStyle` 的 rawValue)、悬停时显示播放控制(`hover-controls`)、副行(`secondary`:off / nextLine /
         /// translation / translationInline / romanization,同设置页「副行」五档)、对齐方式(`alignment`:leading / center /
         /// trailing)、图标动画(`icon-animates`)、暂停时保留歌词(`keep-paused`)、歌词旁的图标(`icon-position`:off / leading /
         /// trailing)、文字颜色(`text-color`:RRGGBB 或 RRGGBBAA,存成 `#RRGGBBAA`;留空 = 跟随系统),跟设置页走同一个设置:
@@ -998,13 +998,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 悬浮歌词「文字不透明度」(按设置的区间夹取)、「文字颜色」从哪来、「文字描边」开关和「描边粗细」,跟设置页「颜色」走同几个设置:
         /// `debug/overlay-text?opacity=0.4&color=cover|custom|rainbow&stroke=0|1&stroke-width=thin|standard|thick`,至少带一个。
         case overlayText(opacity: Double?, color: String?, stroke: Bool? = nil, strokeWidth: OverlayTextStrokeWidth? = nil)
-        /// 悬浮歌词的播放工具栏,不动真鼠标截图用:
+        /// 悬浮歌词的播放控制排,不动真鼠标截图用:
         /// `debug/overlay-controls?show=0|1&hover=<按钮>&adjust=0|1&favorite=on|off|auto&notice=1&follow=0|1&theme=<内置主题>`
         /// `&backdrop=light|dark|off`,至少带一个。
         /// `show` 当作指针停在歌词上(120 秒后自己收起,这期间不认真鼠标),`hover` 指针停在哪颗(`OverlayControlID`,自带 show=1);
         /// `adjust` 开关「调整宽度」;`favorite` 那颗心当作喜欢 / 没喜欢 / 交还,只改画面;`notice` 弹一次「位置已固定」;
         /// `backdrop` 把窗口压到墙纸后面、底色换成纯白 / 纯黑(先发它再开悬浮歌词,用户屏幕上不会闪出来),`off` 交还;
-        /// `follow`、`theme`(`builtin-` 后面那截)写真设置:「播放工具栏跟随歌词主题」和配色。都由 `debug/restore` 还原。
+        /// `follow`、`theme`(`builtin-` 后面那截)写真设置:「播放控制跟随主题」和配色。都由 `debug/restore` 还原。
         case overlayControls(OverlayControlsDebug)
         /// 把标题为 `title` 的那扇 App 窗口挪到 (x, y):全局坐标、左上角原点(同 `check-windows.swift` 打印的),不激活。
         /// `debug/move-window?title=搜索歌词…&x=-200&y=-1200`:把预览会停表的窗口挪到没被盖住的屏上再录帧。

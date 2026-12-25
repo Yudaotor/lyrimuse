@@ -570,7 +570,7 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/menubar-display?icon-style=vinyl"),
                     .debug(.menuBarDisplay(artwork: nil, content: nil, iconStyle: "vinyl")), "debug: 只改菜单栏图标款式")
         expectEqual(link("lyrimuse://debug/menubar-display?hover-controls=1"),
-                    .debug(.menuBarDisplay(artwork: nil, content: nil, hoverControls: true)), "debug: 只开悬停显示播放控制")
+                    .debug(.menuBarDisplay(artwork: nil, content: nil, hoverControls: true)), "debug: 只开悬停时显示播放控制")
         expectEqual(link("lyrimuse://debug/menubar-display?secondary=translationInline"),
                     .debug(.menuBarDisplay(artwork: nil, content: nil, secondary: "translationInline")),
                     "debug: 只改菜单栏副行")
@@ -1123,11 +1123,11 @@ func runDeepLinkTests() {
                     [.debug(.overlayControls(.init(show: true))), .debug(.overlayControls(.init(hover: .playPause, adjust: false))),
                      .debug(.overlayControls(.init(favorite: .on, notice: true))), .debug(.overlayControls(.init(follow: true, theme: "paper-card"))),
                      .debug(.overlayControls(.init(backdrop: .dark)))],
-                    "debug: 播放工具栏当作悬停、点亮、弹提示,切跟随主题和内置主题")
+                    "debug: 播放控制排当作悬停、点亮、弹提示,切跟随主题和内置主题")
         expectEqual([link("lyrimuse://debug/overlay-controls"), link("lyrimuse://debug/overlay-controls?hover=nope&show=1"),
                      link("lyrimuse://debug/overlay-controls?favorite=red"), link("lyrimuse://debug/overlay-controls?notice=0"),
                      link("lyrimuse://debug/overlay-controls?backdrop=blue&show=1")],
-                    [nil, nil, nil, nil, nil], "debug: 播放工具栏什么都没带、按钮或喜欢状态不认的不认")
+                    [nil, nil, nil, nil, nil], "debug: 播放控制排什么都没带、按钮或喜欢状态不认的不认")
         expectEqual(link("lyrimuse://debug/touchbar-display?color=Rainbow"), .debug(.touchBarDisplay(color: .rainbow)),
                     "debug: 触控栏歌词颜色切彩虹(大小写不敏感)")
         expectEqual(link("lyrimuse://debug/notch-lyrics-color?color=Custom&hex=ff8000"),

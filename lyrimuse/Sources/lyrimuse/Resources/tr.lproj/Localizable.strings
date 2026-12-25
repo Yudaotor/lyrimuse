@@ -424,7 +424,6 @@
 "不保存" = "Kaydetme";
 "不再仅限播放和搜索歌词时使用" = "Artık yalnızca çalma ve şarkı sözü aramayla sınırlı değil";
 "不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交" = "Dinlemeler artık ListenBrainz’e gönderilmeyecek. Henüz gönderilmeyenler bu Mac’te kalır ve yeniden bağlandıktan sonra sonradan gönderilebilir";
-"不再悬停显示播放控制" = "Üzerine Gelince Denetimleri Gösterme";
 "不再补交到 Last.fm" = "Last.fm’e sonradan gönderme";
 "不再补交到 ListenBrainz" = "ListenBrainz’e sonradan gönderme";
 "不分组" = "Gruplama Yok";
@@ -1532,7 +1531,7 @@
 "应用预设前手动调整的设置，点按即可恢复" = "Hazır ayar uygulamadan önce yaptığınız ayarlar. Geri yüklemek için tıklayın";
 "应答" = "Yanıt verdi";
 "应答源最少" = "En Az Yanıt";
-"底板和图标改用歌词的背景颜色与文字颜色" = "Çubuk ve simgeler, şarkı sözlerinin arka plan ve metin renklerini kullanır";
+"底板和图标使用歌词的背景颜色与文字颜色" = "Çubuk ve simgeler, şarkı sözlerinin arka plan ve metin renklerini kullanır";
 "底栏" = "Alt Çubuk";
 "底栏已满" = "Alt çubuk dolu";
 "底边" = "Alt Kenar";
@@ -1632,9 +1631,9 @@
 "恢复此备份" = "Bu Yedeği Geri Yükle";
 "恢复默认" = "Saptanmışlara Dön";
 "恢复默认位置" = "Saptanmış Konuma Dön";
+"悬停时不再显示播放控制" = "Üzerine Gelince Denetimleri Gösterme";
 "悬停时显示播放控制" = "Üzerine Gelince Denetimleri Göster";
 "悬停时淡化" = "Üzerine Gelince Soldur";
-"悬停显示播放控制" = "Üzerine Gelince Denetimleri Göster";
 "悬浮歌词" = "Yüzen Sözler";
 "悬浮歌词、灵动岛、菜单栏和触控栏可同时开，歌词窗口按需打开" = "Yüzen Sözler, Çentik, Menü Çubuğu ve Touch Bar birlikte açık olabilir; Şarkı Sözü Penceresi’ni gerektiğinde açabilirsiniz";
 "悬浮歌词宽度" = "Yüzen Sözler Genişliği";
@@ -1850,9 +1849,9 @@
 "播放器能调音量时才显示" = "Yalnızca çaların ses yüksekliği değiştirilebiliyorsa gösterilir";
 "播放器自带歌词" = "Çaların Kendi Sözleri";
 "播放器音量" = "Çalar Ses Yüksekliği";
-"播放工具栏跟随歌词主题" = "Oynatma Araç Çubuğunu Söz Temasına Uydur";
 "播放控制" = "Denetimler";
 "播放控制位置" = "Denetimlerin Konumu";
+"播放控制跟随主题" = "Denetimleri Temaya Uydur";
 "播放时显示动画，暂停时静止" = "Müzik çalarken hareket eder, duraklatıldığında durağan kalır";
 "播放本地歌曲时，把确定的歌词写进文件" = "Yerel bir şarkı çalınırken kesinleşen şarkı sözlerini dosyaya yazar";
 "播放本机文件时，先用同名 .lrc 或文件里内嵌的歌词" = "Yerel bir dosya çalınırken önce aynı adlı .lrc dosyası veya dosyaya gömülü şarkı sözleri kullanılır";

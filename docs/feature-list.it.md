@@ -510,12 +510,12 @@ Blocca il testo fluttuante dov’è, o richiedi una pressione prolungata prima d
 
 ### Controlli al passaggio del mouse
 
-Quando punti il testo fluttuante compare una fila di pulsanti rapidi. Anche il testo nella barra dei menu può mostrare i controlli di riproduzione al passaggio del mouse. La barra di riproduzione del testo fluttuante può usare i colori del tema del testo.
+Quando punti il testo fluttuante compare una fila di pulsanti rapidi. Anche il testo nella barra dei menu può mostrare i controlli di riproduzione al passaggio del mouse. I controlli del testo fluttuante possono usare i colori del tema.
 
 - Attiva di default
 - Impostazioni: Visualizzazione testo › Testo fluttuante › Comportamento › Mostra controlli al passaggio
-- Impostazioni: Visualizzazione testo › Testo fluttuante › Colore › Adatta barra di riproduzione al tema del testo
-- Impostazioni: Visualizzazione testo › Finestra testo › Comportamento › Controlli al passaggio del mouse
+- Impostazioni: Visualizzazione testo › Testo fluttuante › Colore › Adatta controlli al tema
+- Impostazioni: Visualizzazione testo › Finestra testo › Comportamento › Mostra controlli al passaggio
 - Impostazioni: Visualizzazione testo › Barra dei menu › Comportamento › Mostra controlli al passaggio
 
 <a id="feature-hide-in-screenshots"></a>
@@ -1166,7 +1166,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 402 in tutto. 
 - **Colore di sfondo**
 - **Sfondo smerigliato**
 - **Densità vetro**
-- **Adatta barra di riproduzione al tema del testo**: La barra e le icone usano i colori dello sfondo e del testo
+- **Adatta controlli al tema**: La barra e le icone usano i colori di sfondo e testo
 
 ### Visualizzazione testo › Testo fluttuante › Contenuto
 
@@ -1417,7 +1417,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 402 in tutto. 
 
 ### Visualizzazione testo › Finestra testo › Comportamento
 
-- **Controlli al passaggio del mouse** (solo Mini)
+- **Mostra controlli al passaggio** (solo Mini)
 - **Sfuma al passaggio del mouse** (solo Mini)
 - **Clic passante se sfumato** (solo Mini): Quando è sfumato, i clic passano alla finestra sottostante. Tieni premuto ⌥ per renderlo opaco e interagire
 - **Nascondi negli screenshot** (solo Mini)

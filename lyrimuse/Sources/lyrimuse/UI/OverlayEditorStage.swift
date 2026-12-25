@@ -34,10 +34,11 @@ import SwiftUI
 /// 一扇(不可见但已经装好全局鼠标监听器和三个观察者的)窗。灵动岛那边的 `NotchPreviewChrome`
 /// 是它的对应版本。
 ///
-/// 四个状态**恒为 false**,也就是"一扇静止的、没人把指针放上去的窗":
-/// - `isHoveringForControls` 恒 false → 播放控制排不显示。 藏住它靠的是
+/// 它演的是"一扇静止的、没人把指针放上去的窗",只有一处例外:
+/// - `isHoveringForControls` 平时是 false → 播放控制排不显示;拨「播放控制跟随主题」那一下变 true,
+///     露 3 秒再收(`revealControls`),不然那颗开关在预览里看不出变化。 藏住它靠的是
 ///     `overlayCapsuleBackground(visible:)`,别把这个参数当装饰删掉:`SettingsPage` 的
-///     `GlassEffectContainer` 会让 `.opacity(0)` 在玻璃渲染里失效,光靠这条恒 false 挡不住
+///     `GlassEffectContainer` 会让 `.opacity(0)` 在玻璃渲染里失效,光靠这条是 false 挡不住
 ///     胶囊被画出来。那排按钮的点击由控制器按上报矩形自己分发(窗口常年
 ///     `ignoresMouseEvents`,视图里压根没有 Button),搬进设置页只画得出来、点不动。
 /// - `isHoveringLyrics` 恒 false → 编辑台里不能有任何东西驱动它:真视图对它的反应是
@@ -46,12 +47,12 @@ import SwiftUI
 ///     才有,编辑台里没有对应的手势可武装。
 @MainActor
 final class OverlayPreviewChrome: ObservableObject, OverlayChromeSource {
-    let isHoveringForControls = false
+    @Published private(set) var isHoveringForControls = false
     let isHoveringLyrics = false
-    /// 恒 false —— 控制排在编辑台里根本不显示(上一条恒 false),更不会有指针压上去;
+    /// 恒 false —— 控制排在编辑台里露出来也只是给人看颜色,不认指针;
     /// 它只影响"要不要冻住控制排的横向落点",预览里没有可冻的东西。
     let isHoveringControlPill = false
-    /// 恒 nil —— 同上:控制排在编辑台里根本不显示,没有可悬停的按钮。 别为了"让预览更生动"
+    /// 恒 nil —— 同上:编辑台里的控制排不认指针,没有可悬停的按钮。 别为了"让预览更生动"
     /// 把 `.onHover` 接进来:那排按钮在这里只画得出来、点不动(见类型头注),高亮一颗点不动的
     /// 按钮是在骗人。
     let hoveredControl: OverlayControlID? = nil
@@ -67,14 +68,13 @@ final class OverlayPreviewChrome: ObservableObject, OverlayChromeSource {
     /// 编辑台画布没有真实屏幕坐标,判不了"是否顶到可见区顶边"——只跟着预设走,跟真窗口
     /// `LyricsOverlayWindowController.recomputeControlsBelowCard` 的「顶部居中」分支同一个条件。
     var controlsBelowCard: Bool { AppSettings.shared.overlayPlacementMode == .topCenter }
-    /// 编辑台画布没有真实悬停(`isHoveringForControls` 恒 false,上面那条注释),真窗口那套
+    /// 编辑台画布没有真实悬停(见 `isHoveringForControls`),真窗口那套
     /// "悬停中先攒着、悬停结束才生效"的滞后语义在这里无从谈起——直接跟原始设置值同步就够。
     var showHoverControls: Bool { AppSettings.shared.overlayShowHoverControls }
 
     /// 真窗口借这一下重读「喜欢」(要起 osascript 子进程)。预览里**故意空实现** —— 同
     /// `NotchPreviewChrome.setExpanded`,理由是同一条:预览不该产生任何副作用。
-    /// (实际上 `isHoveringForControls` 恒 false,这个回调根本不会被调到;空实现是把这条
-    /// 约束写进代码,而不是靠"反正调不到"。)
+    /// 拨「播放控制跟随主题」露出控制排时会调到它。
     func controlsDidBecomeVisible() {}
 
     /// 「排版」里三项间距拖动中的临时值,从 `OverlayRowSpacingDraft` 转发过来:拖动中只有编辑台预览跟着变,
@@ -82,10 +82,41 @@ final class OverlayPreviewChrome: ObservableObject, OverlayChromeSource {
     @Published private(set) var rowSpacingDraft: OverlayRowSpacing.Values?
     private var rowSpacingDraftSub: AnyCancellable?
 
+    /// 拨一下「播放控制跟随主题」后控制排露多久。
+    private static let controlsRevealDuration: Duration = .seconds(3)
+    private var controlsReveal = BriefReveal()
+    private var followsThemeSub: AnyCancellable?
+
     init() {
+        // 先去重再丢掉订阅时的当前值:「恢复默认」把本来就关着的开关再写一遍不算拨动。
+        followsThemeSub = AppSettings.shared.$overlayToolbarFollowsTheme
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] _ in self?.revealControls() }
         rowSpacingDraftSub = OverlayRowSpacingDraft.shared.$values
             .removeDuplicates()
             .sink { [weak self] in self?.rowSpacingDraft = $0 }
+    }
+
+    private func revealControls() {
+        let token = controlsReveal.begin()
+        applyControlsReveal()
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.controlsRevealDuration)
+            guard let self else { return }
+            self.controlsReveal.expire(token)
+            self.applyControlsReveal()
+        }
+    }
+
+    /// 离开这一页:立即收起,回来时预览仍是平时的样子。
+    func hideControls() {
+        controlsReveal.cancel()
+        applyControlsReveal()
+    }
+
+    private func applyControlsReveal() {
+        if isHoveringForControls != controlsReveal.isShown { isHoveringForControls = controlsReveal.isShown }
     }
 }
 
@@ -385,6 +416,7 @@ struct OverlayEditorStage: View {
         // 定高、卡片在舞台里长高变矮,外面这一层一动不动。这条不能破:编辑台挂在可滚动内容区
         // 里,它一变高,下面所有卡片都会跟着跳一下,而开关译文/罗马音这类操作恰恰会改卡高。
         .frame(height: Self.totalHeight)
+        .onDisappear { chrome.hideControls() }
     }
 
     // MARK: - 工具栏

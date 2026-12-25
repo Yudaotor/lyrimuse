@@ -4849,11 +4849,11 @@ struct LyricsWindowView: View {
                     .font(Self.windowActionIconFont)
                     .frame(width: Self.windowActionIconWidth)
                 }
-                .help(L10n.t(playback.miniShowsControls ? "不再悬停显示播放控制" : "悬停显示播放控制"))
-                .accessibilityLabel(L10n.t(playback.miniShowsControls ? "不再悬停显示播放控制" : "悬停显示播放控制"))
+                .help(L10n.t(playback.miniShowsControls ? "悬停时不再显示播放控制" : "悬停时显示播放控制"))
+                .accessibilityLabel(L10n.t(playback.miniShowsControls ? "悬停时不再显示播放控制" : "悬停时显示播放控制"))
             }
             // 进迷你用「窗口缩到角落」,回完整用方框里指向左上的箭头:跟全屏那对斜箭头分得开;回完整那颗别用实心方框,
-            // 迷你窗里它挨着「悬停显示播放控制」那颗长方形,外形太像。别用画中画符号:
+            // 迷你窗里它挨着「悬停时显示播放控制」那颗长方形,外形太像。别用画中画符号:
             // 看着像系统画中画,点了以为会得到一扇系统的画中画窗(07 章决策 131、137)。
             Button {
                 windowController.toggleMini(animated: true)

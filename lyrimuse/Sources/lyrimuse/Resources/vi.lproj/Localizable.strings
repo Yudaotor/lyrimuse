@@ -424,7 +424,6 @@
 "不保存" = "Không lưu";
 "不再仅限播放和搜索歌词时使用" = "Không còn chỉ dùng khi phát và khi tìm lời bài hát";
 "不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交" = "Sẽ không gửi lượt phát lên ListenBrainz nữa. Các lượt phát chưa gửi sẽ được giữ lại trên máy Mac này và có thể gửi bù sau khi kết nối lại";
-"不再悬停显示播放控制" = "Không hiện điều khiển phát khi di chuột";
 "不再补交到 Last.fm" = "Không gửi bù lên Last.fm";
 "不再补交到 ListenBrainz" = "Không gửi bù lên ListenBrainz";
 "不分组" = "Không nhóm";
@@ -1532,7 +1531,7 @@
 "应用预设前手动调整的设置，点按即可恢复" = "Cài đặt bạn chỉnh trước khi áp dụng mẫu. Bấm để khôi phục";
 "应答" = "Đã phản hồi";
 "应答源最少" = "Ít nguồn phản hồi nhất";
-"底板和图标改用歌词的背景颜色与文字颜色" = "Thanh và các biểu tượng dùng màu nền và màu chữ của lời";
+"底板和图标使用歌词的背景颜色与文字颜色" = "Thanh và các biểu tượng dùng màu nền và màu chữ của lời";
 "底栏" = "Thanh dưới";
 "底栏已满" = "Thanh dưới đã đầy";
 "底边" = "Cạnh dưới";
@@ -1632,9 +1631,9 @@
 "恢复此备份" = "Khôi phục bản sao lưu này";
 "恢复默认" = "Khôi phục mặc định";
 "恢复默认位置" = "Khôi phục vị trí mặc định";
+"悬停时不再显示播放控制" = "Không hiện điều khiển khi di chuột";
 "悬停时显示播放控制" = "Hiện điều khiển khi di chuột";
 "悬停时淡化" = "Làm mờ khi di chuột qua";
-"悬停显示播放控制" = "Hiện điều khiển khi di chuột";
 "悬浮歌词" = "Lời nổi";
 "悬浮歌词、灵动岛、菜单栏和触控栏可同时开，歌词窗口按需打开" = "Lời nổi, Notch, thanh menu và Touch Bar có thể bật cùng lúc; mở Cửa sổ lời khi cần";
 "悬浮歌词宽度" = "Độ rộng Lời nổi";
@@ -1850,9 +1849,9 @@
 "播放器能调音量时才显示" = "Chỉ hiện khi có thể chỉnh âm lượng trình phát";
 "播放器自带歌词" = "Lời có sẵn của trình phát";
 "播放器音量" = "Âm lượng trình phát";
-"播放工具栏跟随歌词主题" = "Thanh công cụ phát theo chủ đề lời";
 "播放控制" = "Điều khiển phát";
 "播放控制位置" = "Vị trí nút điều khiển";
+"播放控制跟随主题" = "Điều khiển hợp với chủ đề";
 "播放时显示动画，暂停时静止" = "Chuyển động khi đang phát nhạc, đứng yên khi tạm dừng";
 "播放本地歌曲时，把确定的歌词写进文件" = "Khi phát bài hát cục bộ, ghi lời đã chọn vào tệp";
 "播放本机文件时，先用同名 .lrc 或文件里内嵌的歌词" = "Khi phát tệp trên máy, dùng trước tệp .lrc cùng tên hoặc lời nhúng trong tệp";
