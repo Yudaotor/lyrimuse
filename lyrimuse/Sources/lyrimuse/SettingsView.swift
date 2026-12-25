@@ -7793,7 +7793,7 @@ private struct GeneralSettingsTab: View {
             }
             if settings.showInDock {
                 CardDivider()
-                SettingsSubRow(title: L10n.t("在图标上显示播放进度")) {
+                SettingsRow(icon: "slider.horizontal.below.rectangle", title: L10n.t("在图标上显示播放进度")) {
                     Toggle("", isOn: $settings.showsDockProgress)
                 }
             }
