@@ -31,8 +31,6 @@ func runSettingsCellSegmentContracts() {
                     SettingsGlassMenuPicker(selection: $selection, options: options, label: label, compact: true)
                 }
                 """), true, "小格里的几选一: 分段放得下用分段,放不下退成下拉")
-    expectEqual(sourceHas(strippingCommentLines(sourceBody("struct SettingsCellTabPicker<T: Hashable>: View {", in: design)), "} .layoutPriority(1)"), true,
-                "小格里的几选一: 先于 Spacer 分宽,不然换到第二行时只分得到一半,放得下的分段也变成下拉")
 
     // 小格里直接摆的分段控件只许是下面这几处,别的一律用 SettingsCellTabPicker;加进名单之前先按各语言算过宽度。
     let segments = ["SettingsGlassTabPicker(", "SettingsPillSegmentedControl(", "AlignmentSegmentedControl(", "PlacementSegmentedControl(", "TouchBarSidePicker("]

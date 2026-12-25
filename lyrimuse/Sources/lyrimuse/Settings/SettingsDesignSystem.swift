@@ -2520,8 +2520,6 @@ struct SettingsCellTabPicker<T: Hashable>: View {
             SettingsGlassTabPicker(selection: $selection, options: options, label: label, compact: true)
             SettingsGlassMenuPicker(selection: $selection, options: options, label: label, compact: true)
         }
-        // 小格换到两行时控件跟 Spacer 同在一个 HStack:不抬优先级只分得到一半宽,放得下的分段也会被判成放不下。
-        .layoutPriority(1)
     }
 }
 
