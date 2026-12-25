@@ -120,6 +120,38 @@ func runYtmRsTests() {
         expectEqual(near(noLength[1].at, 610.950), true, "ytm-rs: 上一份没报时长时不按曲尾挪")
     }
 
+    // ---- 取流慢:没出声就先报在放、0 秒,真开播再报一次(时刻取 1798209200 以后的秒) ----
+    do {
+        let girls = "West End Girls|Pet Shop Boys|Please", take = "Take On Me|a-ha|Hunting High and Low"
+        // 真起点 27.476:24.952 换会话、25.485 报 0 秒、26.293 重发、27.456 又换会话、27.989 报 0 秒。
+        let twice = replay([Frame(identity: girls, moving: true, elapsed: nil, at: 24.952),
+                            Frame(identity: girls, moving: true, elapsed: 0, at: 25.485),
+                            Frame(identity: girls, moving: true, elapsed: 0, at: 26.293),
+                            Frame(identity: girls, moving: true, elapsed: nil, at: 27.456),
+                            Frame(identity: girls, moving: true, elapsed: 0, at: 27.989),
+                            Frame(identity: girls, moving: true, elapsed: 0, at: 28.700)])
+        expectEqual([near(twice[2].at, 24.952), twice[3].elapsed == nil, near(twice[4].at, 27.456), near(twice[5].at, 27.456)],
+                    [true, true, true, true], "ytm-rs: 0 秒锚点之后又整份换过会话的,起点挪回后一次换会话那一刻,再重发的沿用它")
+        // 离上一份 0 秒锚点 1.7 秒、中间换过会话。
+        let close = replay([Frame(identity: girls, moving: true, elapsed: nil, at: 10), Frame(identity: girls, moving: true, elapsed: 0, at: 10.53),
+                            Frame(identity: girls, moving: true, elapsed: nil, at: 10.9), Frame(identity: girls, moving: true, elapsed: 0, at: 11.43)])
+        expectEqual(near(close[3].at, 10.9), true, "ytm-rs: 换过会话的不看离上一份 0 秒锚点多近")
+        let waited = replay([Frame(identity: take, moving: true, elapsed: nil, at: 50), Frame(identity: take, moving: true, elapsed: 0, at: 50.53),
+                             Frame(identity: take, moving: true, elapsed: 0, at: 51.50), Frame(identity: take, moving: true, elapsed: 0, at: 51.76)])
+        expectEqual([near(waited[2].at, 50), near(waited[3].at, 51.76)], [true, true],
+                    "ytm-rs: 没换过会话的,离上一份 0.97 秒是重发,1.23 秒还报 0 秒是没出声,用后一份")
+        let ytm = PlaybackPlayer.ytmRs.bundleIdentifier, now = Date(timeIntervalSince1970: 1_798_209_228)
+        func stamp(_ at: Double) -> String { MediaControlMicros.timestampString((1_798_209_200 + at) * 1_000_000) ?? "" }
+        func stale(_ elapsed: Double, bundleID: String) -> Bool {
+            MediaControlClient.isStaleAnchorRepublish(
+                last: .init(track: girls, elapsed: elapsed, timestamp: stamp(24.952), instant: Date(timeIntervalSince1970: 1_798_209_224.952)),
+                track: girls, elapsed: elapsed, timestamp: stamp(27.456), duration: 235, bundleID: bundleID, now: now)
+        }
+        expectEqual([stale(0, bundleID: ytm), stale(0.3, bundleID: ytm), stale(0.31, bundleID: ytm),
+                     stale(0, bundleID: PlaybackPlayer.spotify.bundleIdentifier)], [false, false, true, true],
+                    "ytm-rs: 挪过之后时刻不同的开播锚点不当陈旧重发;播放中的、别家的照旧判")
+    }
+
     // ---- 恢复锚点原样采信、自然切歌估计关掉 ----
     do {
         let ytm = PlaybackPlayer.ytmRs.bundleIdentifier

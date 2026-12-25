@@ -7,7 +7,9 @@ import LyrimuseCoreLyrics
 /// 1 秒时才重发,不改的话整首晚这么多。那一帧换会话的时刻是准的,这份锚点的起点挪回那一刻;无缝接上下一首、单曲循环
 /// 回到开头常常没有那一帧(新歌名和 0 秒锚点同一帧到),上一份锚点推到此刻已经到了曲尾附近的,起点往前挪 `wrapLeadSecs`。
 /// 它还会把上一份锚点按系统外推出的位置,原样当成新歌名的第一份锚点发出来(MV 换成歌曲版、加载完才开播时),
-/// 这份不是位置,去掉,当还在加载。开播之后约半秒原样重发的位置 0 锚点沿用挪过的那份。见 02 章决策 353。
+/// 这份不是位置,去掉,当还在加载。开播之后约半秒原样重发的位置 0 锚点沿用挪过的那份。取流慢时没出声就先报一份在放、位置 0,
+/// 真开播再报:中间又整份换过会话的,起点挪回后一次换会话那一刻;没换过、隔了 `republishWindowSecs` 以上的,用后一份。
+/// 见 02 章决策 353、421。
 public enum YtmRsSessionAnchor {
     public struct Anchor: Equatable, Sendable {
         public var identity: String
@@ -41,8 +43,8 @@ public enum YtmRsSessionAnchor {
     public static let lateStartGapRange: ClosedRange<Double> = 0.15...1.2
     /// 开播锚点的位置不超过这么多(帧间隔里它的播放钟可能已经走了一点)。
     public static let startMaxElapsedSecs: Double = 0.3
-    /// 原样重发的位置 0 锚点比挪过的那份晚到这么久之内算它(实测 0.6~1.0 秒)。
-    public static let republishWindowSecs: Double = 2
+    /// 原样重发的位置 0 锚点离上一份的原始时刻这么久之内算它(实测 0.53~0.97 秒);更久还报 0 秒的是还没出声,实测最短 1.23 秒。
+    public static let republishWindowSecs: Double = 1.1
     /// 带过来的旧钟:新歌名的锚点跟上一份锚点外推到此刻的位置差不到这么多,而且位置超过 `carriedMinElapsedSecs`。
     public static let carriedToleranceSecs: Double = 0.3
     public static let carriedMinElapsedSecs: Double = 1
@@ -68,7 +70,8 @@ public enum YtmRsSessionAnchor {
             if MediaControlMicros.sameSeconds(last.rawAt, at), MediaControlMicros.sameSeconds(last.elapsed, elapsed) {
                 return (last.elapsed, last.at, state)
             }
-            if last.identity == identity, elapsed <= startMaxElapsedSecs, last.elapsed <= startMaxElapsedSecs,
+            let resetSince = state.resetAt.map { $0 > last.rawAt } ?? false
+            if last.identity == identity, !resetSince, elapsed <= startMaxElapsedSecs, last.elapsed <= startMaxElapsedSecs,
                at > last.rawAt, at - last.rawAt <= republishWindowSecs {
                 return (last.elapsed, last.at, state)
             }

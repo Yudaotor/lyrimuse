@@ -4596,6 +4596,8 @@ public enum MediaControlClient {
         if bundleID == BodianPlayhead.bundleID { return false }
         // Spotube 从不重发锚点;开播那份的进度总在 0.24~0.26 秒,同一首从头再放常常逐毫秒相同(见 SpotubeSessionAnchor)。
         if bundleID == SpotubePlayerInfo.bundleID { return false }
+        // ytm-rs 重发的开播锚点在解码时已经换成同一份时刻(见 YtmRsSessionAnchor),到这里时刻不同的是真的又开播一次。
+        if bundleID == PlaybackPlayer.ytmRs.bundleIdentifier, elapsed <= YtmRsSessionAnchor.startMaxElapsedSecs { return false }
         // iPad 版酷狗恢复那一帧早、晚锚点挪过之后才是真起点:比保留的那份晚、在补来的窗口之内就采信(见 02 章决策 292)。
         if elapsed > 0, lateResumeFrame, let newTS = parseTimestamp(timestamp), let oldTS = parseTimestamp(last.timestamp),
            newTS > oldTS, newTS.timeIntervalSince(oldTS) <= KugouIPadNowPlaying.lateResumeFrameWindowSecs {
