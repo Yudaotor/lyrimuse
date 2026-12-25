@@ -12,7 +12,8 @@ public enum SpotubePlayerInfo {
     public static let bundleID = PlaybackPlayer.spotube.bundleIdentifier
     /// 6.x 的每夜构建,跟正式版同一套代码。
     public static let nightlyBundleID = "org.spotube.spotube.nightly"
-    /// 5.x(Flutter,经 mpv 放音)。会话报得准:锚点跟出声只差 0.02 秒,换歌、本机文件自然连播时歌名都跟着换,6.x 那些纠正都不能套上去。
+    /// 5.x(Flutter,经 mpv 放音)。锚点比出声晚 0.02～0.2 秒,每次起播不一样,没有依据可纠正;换歌、本机文件自然连播时歌名都跟着换。
+    /// 6.x 那些纠正都不能套上去。
     public static let legacyBundleID = "oss.krtirtho.spotube"
 
     /// 这份会话要不要按 6.x 纠正:`client` 是实际报会话的 bundle id(没记过为 nil,当本体)。纯函数,selftest 覆盖。
@@ -25,8 +26,8 @@ public enum SpotubePlayerInfo {
         needsCorrection(bundleID: bundleID, client: MediaControlClient.reportingClient(forBundleID: self.bundleID))
     }
 
-    /// 5.x 从专辑页、首页点播的歌整首不报时长,位置照样准(锚点 − 出声约 0.02 秒),歌词按它走,进度条没有总长。
-    /// 只认 5.x:6.x 每首都报。`client` 同 `needsCorrection`。纯函数,selftest 覆盖。见 02 章决策 418。
+    /// 5.x 从专辑页、首页点播的歌整首不报时长,位置跟有时长时一样准,歌词按它走,进度条没有总长。
+    /// 只认 5.x:6.x 量到的都报时长。`client` 同 `needsCorrection`。纯函数,selftest 覆盖。见 02 章决策 418。
     public static func keepsPositionWithoutDuration(bundleID: String?, client: String?, duration: Double?) -> Bool {
         bundleID == self.bundleID && client == legacyBundleID && duration == nil
     }

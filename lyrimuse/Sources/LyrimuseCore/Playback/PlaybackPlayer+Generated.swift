@@ -68,7 +68,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
     case applePodcasts = "apple_podcasts"
     /// YouTube Music 的原生桌面客户端(Rust、egui 界面,GitHub 发行、ad-hoc 签名,没有 AppleScript 字典、没有沙盒),走 media-control。系统会话报歌名、歌手、时长、封面,歌曲版带专辑;锚点只在开播、暂停、恢复、跳转时发,播放中只在偏差过 1 秒时重发,归 cleanExtrapolated。换歌不撤会话,先报新歌名(在放、没有位置),约半秒后才发 0 秒锚点,紧接着常原样重发一次 0 秒锚点。它自带一个默认关着的本机遥控接口(WebSocket,127.0.0.1:26540,在它「设置 › 连接 › Stream Deck」里开),开着时 YtmRsRemote 当第二条腿:报在放 / 加载中、整秒位置(用来校准系统锚点)、随机 / 循环 / 喜欢 / 音量(都可写),视频封面地址里带 videoId;没有跳转和倍速命令。nativeLyricSource 填 ytmrs:不是歌词源,是用它放、认得出 videoId 时读它给下载过的歌存在本机的那份歌词(lyrics/<videoId>.json,见 ytmrslyrics.go),享受同源加权。
     case ytmRs = "ytm_rs"
-    /// Spotube 6(Kotlin Compose,开源、ad-hoc 签名、不带沙盒),桌面版经 VLC 放音:放本机文件,也按用户装的插件放在线曲目。没有脚本接口,只有系统会话:换歌先整份换歌名歌手专辑时长、约 0.5 秒后补一份带进度的锚点,之后整首不再重报;恢复、拖进度各发一份新锚点。播放队列读它存在本机的 spotube_audio_player_queue.preferences_pb(引擎 spotubequeue.go)。5.x(Flutter,oss.krtirtho.spotube)和每夜构建按别名认,5.x 会话报得准,不套 6.x 的纠正,也不读它的队列。
+    /// Spotube 6(Kotlin Compose,开源、ad-hoc 签名、不带沙盒),桌面版经 VLC 放音:放本机文件,也按用户装的插件放在线曲目。没有脚本接口,只有系统会话:换歌先整份换歌名歌手专辑时长、约 0.5 秒后补一份带进度的锚点,之后整首不再重报;恢复、拖进度各发一份新锚点。播放队列读它存在本机的 spotube_audio_player_queue.preferences_pb(引擎 spotubequeue.go)。5.x(Flutter,oss.krtirtho.spotube)和每夜构建按别名认,5.x 换歌时歌名都跟着换,不套 6.x 的纠正,队列读它本机库里的 audio_player_state_table。
     case spotube = "spotube"
     /// 不是一个具体 App——把「谁在报 Now Playing」交给系统仲裁。bundleID 空字符串是刻意的,调用方据此 no-op 掉需要具体 App 的联动。
     case auto = "auto"
