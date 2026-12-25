@@ -541,7 +541,7 @@
 "仅在机器人安全设置开启「签名校验」时需要填写，未开启时也能正常接收消息" = "Chỉ cần điền khi cài đặt bảo mật của bot bật “Xác minh chữ ký”; nếu không bật, tin nhắn vẫn được nhận bình thường";
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Chỉ cần điền khi cài đặt bảo mật của bot chọn “Chữ ký”; để trống thì xem như không có chữ ký";
 "仅当前条目" = "Chỉ mục hiện tại";
-"仅恢复主题、字体和颜色" = "Chỉ khôi phục chủ đề, phông chữ và màu";
+"仅恢复主题、字体、颜色和悬停时不透明度" = "Chỉ khôi phục chủ đề, phông chữ, màu và độ chắn sáng khi di chuột";
 "仅搜索无歌词或仅有纯文本歌词的歌曲" = "Chỉ tìm bài hát chưa có lời hoặc chỉ có lời văn bản thuần";
 "仅显示前几行" = "Chỉ hiển thị vài dòng đầu";
 "仅显示所用播放器和播放进度，不发送歌名、歌手、专辑、歌词、链接和「在播放器上收听」按钮" = "Chỉ hiện trình phát đang dùng và tiến trình, không gửi tên bài hát, nghệ sĩ, album, lời, liên kết và nút “Nghe trên trình phát”";
@@ -1632,6 +1632,7 @@
 "恢复默认" = "Khôi phục mặc định";
 "恢复默认位置" = "Khôi phục vị trí mặc định";
 "悬停时不再显示播放控制" = "Không hiện điều khiển khi di chuột";
+"悬停时不透明度" = "Độ chắn sáng khi di chuột";
 "悬停时显示播放控制" = "Hiện điều khiển khi di chuột";
 "悬停时淡化" = "Làm mờ khi di chuột qua";
 "悬浮歌词" = "Lời nổi";

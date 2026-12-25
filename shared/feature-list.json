@@ -2413,22 +2413,22 @@
             "hi": "पॉइंटर ऊपर आने पर फ़ेड"
           },
           "desc": {
-            "en": "Floating lyrics turn see-through while the pointer is over them, so they never block what is underneath. The mini lyrics window has its own switch, and can also let clicks through to the window underneath while faded; hold ⌥ to use the mini window.",
-            "zh-Hans": "指针移到悬浮歌词上时变为半透明，不遮挡下方内容。迷你歌词窗口另有独立开关，并可设置淡化时点按穿透到下层窗口，按住 ⌥ 时可操作迷你窗口。",
-            "zh-Hant": "指標移到浮動歌詞上時變為半透明，不遮擋下方內容。迷你歌詞視窗另有獨立開關，並可設定淡化時按一下穿透到下層視窗，按住 ⌥ 時可操作迷你視窗。",
-            "ja": "フローティング歌詞にポインタを重ねると半透明になり、下の内容を隠しません。ミニ歌詞ウインドウには個別のスイッチがあり、薄くなっている間はクリックを下のウインドウに透過させることもできます。⌥キーを押したままにするとミニウインドウを操作できます。",
-            "ko": "포인터를 플로팅 가사 위로 옮기면 반투명해져 아래 내용을 가리지 않습니다. 미니 가사 윈도우는 따로 켜고 끌 수 있으며, 흐려진 동안 클릭이 아래 윈도우로 통과하도록 설정할 수 있고, ⌥ 키를 누르고 있으면 미니 윈도우를 조작할 수 있습니다.",
-            "es": "Con el puntero encima, la letra flotante se vuelve semitransparente y no tapa lo que hay debajo. La ventana de letra mini tiene su propio interruptor y, mientras está atenuada, puede dejar pasar los clics a la ventana de abajo; mantén pulsada ⌥ para usar la ventana mini.",
-            "fr": "Les paroles flottantes deviennent transparentes quand le pointeur passe dessus, pour ne jamais masquer ce qui se trouve dessous. La fenêtre des paroles mini a sa propre option et peut aussi laisser passer les clics vers la fenêtre en dessous pendant qu’elle est estompée ; maintenez ⌥ pour utiliser la fenêtre mini.",
-            "de": "Der schwebende Text wird durchsichtig, solange der Zeiger darauf zeigt, und verdeckt so nie, was darunter liegt. Das Mini-Liedtextfenster hat einen eigenen Schalter und kann im abgeblendeten Zustand Klicks auch an das Fenster darunter durchlassen; halte ⌥ gedrückt, um das Mini-Fenster zu bedienen.",
-            "it": "Il testo fluttuante diventa trasparente quando ci passi sopra con il puntatore, così non copre mai ciò che c’è sotto. La finestra testo Mini ha una sua opzione e, mentre è sfumata, può anche lasciar passare i clic alla finestra sottostante; tieni premuto ⌥ per usare la finestra Mini.",
-            "pt-BR": "A letra flutuante fica transparente enquanto o ponteiro está sobre ela, para nunca tapar o que está embaixo. A janela da letra mini tem a própria opção e também pode deixar os cliques passarem para a janela de baixo enquanto esmaecida; mantenha ⌥ pressionada para usar a janela mini.",
-            "vi": "Lời nổi mờ đi khi con trỏ ở trên, nên không bao giờ che nội dung bên dưới. Cửa sổ lời mini có công tắc riêng, và khi mờ đi còn có thể cho thao tác bấm xuyên qua tới cửa sổ bên dưới; giữ ⌥ để dùng cửa sổ mini.",
-            "ru": "Плавающий текст становится прозрачным, пока над ним находится указатель, и никогда не закрывает то, что под ним. У мини-окна текста свой переключатель, и в прозрачном состоянии оно может пропускать нажатия к окну под ним; чтобы работать с мини-окном, удерживайте ⌥.",
-            "uk": "Плаваючий текст стає прозорим, коли над ним курсор, тож ніколи не закриває те, що під ним. Мінівікно тексту має власний перемикач і в приглушеному стані може також пропускати клацання до вікна під ним; утримуйте ⌥, щоб працювати з мінівікном.",
-            "th": "เนื้อเพลงแบบลอยจะโปร่งแสงเมื่อวางตัวชี้ไว้ จึงไม่บังสิ่งที่อยู่ด้านล่าง หน้าต่างเนื้อเพลงขนาดมินิมีสวิตช์ของตัวเอง และขณะจางลงก็ให้คลิกทะลุไปยังหน้าต่างด้านล่างได้ กด ⌥ ค้างไว้เพื่อใช้งานหน้าต่างขนาดมินิ",
-            "tr": "İşaretçi üzerindeyken yüzen sözler saydamlaşır, böylece altındakileri hiçbir zaman kapatmaz. Mini şarkı sözü penceresinin kendi anahtarı var ve soluklaşmışken tıklamaları alttaki pencereye de geçirebilir; mini pencereyi kullanmak için ⌥ tuşunu basılı tutun.",
-            "hi": "पॉइंटर ऊपर होने पर फ़्लोटिंग बोल पारदर्शी हो जाते हैं, ताकि नीचे की चीज़ें कभी न ढकें। मिनी बोल विंडो का अपना स्विच है, और फ़ेड होने पर यह क्लिक को नीचे की विंडो तक भी जाने दे सकती है। मिनी विंडो इस्तेमाल करने के लिए ⌥ दबाए रखें।"
+            "en": "Floating lyrics turn see-through while the pointer is over them, so they never block what is underneath. With a background, pointing anywhere on it counts. Hover Opacity sets how far they fade, down to completely invisible. The mini lyrics window has its own switch, and can also let clicks through to the window underneath while faded; hold ⌥ to use the mini window.",
+            "zh-Hans": "指针移到悬浮歌词上时变为半透明，不遮挡下方内容；有背景时，移到背景任意位置都会淡化。「悬停时不透明度」设置淡化程度，最低可完全隐去。迷你歌词窗口另有独立开关，并可设置淡化时点按穿透到下层窗口，按住 ⌥ 时可操作迷你窗口。",
+            "zh-Hant": "指標移到浮動歌詞上時變為半透明，不遮擋下方內容；有背景時，移到背景任何位置都會淡化。「指向時不透明度」設定淡化程度，最低可完全隱去。迷你歌詞視窗另有獨立開關，並可設定淡化時按一下穿透到下層視窗，按住 ⌥ 時可操作迷你視窗。",
+            "ja": "フローティング歌詞にポインタを重ねると半透明になり、下の内容を隠しません。背景があるときは、背景のどこに重ねても薄くなります。「ポインタを重ねたときの不透明度」で薄さを調整でき、完全に見えなくすることもできます。ミニ歌詞ウインドウには個別のスイッチがあり、薄くなっている間はクリックを下のウインドウに透過させることもできます。⌥キーを押したままにするとミニウインドウを操作できます。",
+            "ko": "포인터를 플로팅 가사 위로 옮기면 반투명해져 아래 내용을 가리지 않습니다. 배경이 있으면 배경 어디에 올려도 흐려집니다. ‘포인터를 올렸을 때 불투명도’로 흐려지는 정도를 조절할 수 있으며, 완전히 보이지 않게 할 수도 있습니다. 미니 가사 윈도우는 따로 켜고 끌 수 있으며, 흐려진 동안 클릭이 아래 윈도우로 통과하도록 설정할 수 있고, ⌥ 키를 누르고 있으면 미니 윈도우를 조작할 수 있습니다.",
+            "es": "Con el puntero encima, la letra flotante se vuelve semitransparente y no tapa lo que hay debajo. Si tiene fondo, basta con pasar por cualquier parte de él. «Opacidad al pasar el puntero» define cuánto se atenúa, hasta desaparecer por completo. La ventana de letra mini tiene su propio interruptor y, mientras está atenuada, puede dejar pasar los clics a la ventana de abajo; mantén pulsada ⌥ para usar la ventana mini.",
+            "fr": "Les paroles flottantes deviennent transparentes quand le pointeur passe dessus, pour ne jamais masquer ce qui se trouve dessous. Avec un arrière-plan, il suffit de survoler n’importe quelle partie de celui-ci. « Opacité au survol » règle l’intensité, jusqu’à les rendre invisibles. La fenêtre des paroles mini a sa propre option et peut aussi laisser passer les clics vers la fenêtre en dessous pendant qu’elle est estompée ; maintenez ⌥ pour utiliser la fenêtre mini.",
+            "de": "Der schwebende Text wird durchsichtig, solange der Zeiger darauf zeigt, und verdeckt so nie, was darunter liegt. Mit Hintergrund zählt jede Stelle davon. „Deckkraft beim Überfahren“ legt fest, wie stark abgeblendet wird, bis hin zu völlig unsichtbar. Das Mini-Liedtextfenster hat einen eigenen Schalter und kann im abgeblendeten Zustand Klicks auch an das Fenster darunter durchlassen; halte ⌥ gedrückt, um das Mini-Fenster zu bedienen.",
+            "it": "Il testo fluttuante diventa trasparente quando ci passi sopra con il puntatore, così non copre mai ciò che c’è sotto. Se c’è uno sfondo, basta passare su un suo punto qualsiasi. “Opacità al passaggio” regola quanto sfuma, fino a renderlo invisibile. La finestra testo Mini ha una sua opzione e, mentre è sfumata, può anche lasciar passare i clic alla finestra sottostante; tieni premuto ⌥ per usare la finestra Mini.",
+            "pt-BR": "A letra flutuante fica transparente enquanto o ponteiro está sobre ela, para nunca tapar o que está embaixo. Com fundo, vale passar por qualquer parte dele. “Opacidade ao passar o ponteiro” define o quanto ela esmaece, até sumir por completo. A janela da letra mini tem a própria opção e também pode deixar os cliques passarem para a janela de baixo enquanto esmaecida; mantenha ⌥ pressionada para usar a janela mini.",
+            "vi": "Lời nổi mờ đi khi con trỏ ở trên, nên không bao giờ che nội dung bên dưới. Khi có nền, di chuột vào bất kỳ chỗ nào trên nền đều được tính. “Độ chắn sáng khi di chuột” đặt mức mờ, có thể ẩn hoàn toàn. Cửa sổ lời mini có công tắc riêng, và khi mờ đi còn có thể cho thao tác bấm xuyên qua tới cửa sổ bên dưới; giữ ⌥ để dùng cửa sổ mini.",
+            "ru": "Плавающий текст становится прозрачным, пока над ним находится указатель, и никогда не закрывает то, что под ним. Если есть фон, достаточно навести указатель на любое его место. «Видимость при наведении» задает, насколько он остается виден, вплоть до полной невидимости. У мини-окна текста свой переключатель, и в прозрачном состоянии оно может пропускать нажатия к окну под ним; чтобы работать с мини-окном, удерживайте ⌥.",
+            "uk": "Плаваючий текст стає прозорим, коли над ним курсор, тож ніколи не закриває те, що під ним. Якщо є тло, досить навести курсор на будь-яке його місце. «Непрозорість під курсором» задає ступінь прозорості, аж до повної невидимості. Мінівікно тексту має власний перемикач і в приглушеному стані може також пропускати клацання до вікна під ним; утримуйте ⌥, щоб працювати з мінівікном.",
+            "th": "เนื้อเพลงแบบลอยจะโปร่งแสงเมื่อวางตัวชี้ไว้ จึงไม่บังสิ่งที่อยู่ด้านล่าง หากมีพื้นหลัง วางตัวชี้ตรงไหนของพื้นหลังก็ได้ “ความทึบแสงเมื่อวางตัวชี้” ใช้กำหนดว่าจะจางลงแค่ไหน ปรับจนมองไม่เห็นเลยก็ได้ หน้าต่างเนื้อเพลงขนาดมินิมีสวิตช์ของตัวเอง และขณะจางลงก็ให้คลิกทะลุไปยังหน้าต่างด้านล่างได้ กด ⌥ ค้างไว้เพื่อใช้งานหน้าต่างขนาดมินิ",
+            "tr": "İşaretçi üzerindeyken yüzen sözler saydamlaşır, böylece altındakileri hiçbir zaman kapatmaz. Arka plan varsa işaretçinin arka planın herhangi bir yerinde olması yeterlidir. “Üzerine Gelince Opaklık” ne kadar soluklaşacağını belirler; tamamen görünmez de olabilir. Mini şarkı sözü penceresinin kendi anahtarı var ve soluklaşmışken tıklamaları alttaki pencereye de geçirebilir; mini pencereyi kullanmak için ⌥ tuşunu basılı tutun.",
+            "hi": "पॉइंटर ऊपर होने पर फ़्लोटिंग बोल पारदर्शी हो जाते हैं, ताकि नीचे की चीज़ें कभी न ढकें। बैकग्राउंड होने पर उसके किसी भी हिस्से पर पॉइंटर रखना काफ़ी है। “पॉइंटर रखने पर अपारदर्शिता” से तय होता है कि बोल कितने फ़ेड हों, पूरी तरह ग़ायब होने तक। मिनी बोल विंडो का अपना स्विच है, और फ़ेड होने पर यह क्लिक को नीचे की विंडो तक भी जाने दे सकती है। मिनी विंडो इस्तेमाल करने के लिए ⌥ दबाए रखें।"
           },
           "default": "off",
           "check": {
@@ -2440,6 +2440,12 @@
               "悬浮歌词",
               "行为",
               "悬停时淡化"
+            ],
+            [
+              "歌词显示",
+              "悬浮歌词",
+              "行为",
+              "悬停时不透明度"
             ],
             [
               "歌词显示",

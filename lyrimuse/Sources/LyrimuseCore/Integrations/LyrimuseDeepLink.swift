@@ -175,6 +175,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         }
     }
 
+    /// `debug/overlay-hover` 把指针当作停在哪儿(04 章决策 140)。左、右、下是卡片里文字以外的留白。
+    public enum OverlayHoverSpot: String, CaseIterable, Equatable, Sendable {
+        case text, left, right, bottom, controls, outside, off
+    }
+
     /// `debug/star-prompt` 盖上的状态(14 章决策 368)。
     public enum StarPromptState: String, CaseIterable, Equatable, Sendable {
         case due
@@ -1006,6 +1011,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `backdrop` 把窗口压到墙纸后面、底色换成纯白 / 纯黑(先发它再开悬浮歌词,用户屏幕上不会闪出来),`off` 交还;
         /// `follow`、`theme`(`builtin-` 后面那截)写真设置:「播放控制跟随主题」和配色。都由 `debug/restore` 还原。
         case overlayControls(OverlayControlsDebug)
+        /// 悬浮歌词「悬停时淡化」:`debug/overlay-hover?at=text|left|right|bottom|controls|outside|off&fade=0|1&opacity=0.15`,
+        /// 至少带一个。`at` 当作指针停在那一点(120 秒后自己收起,这期间不认真鼠标,点击照常穿透),按真鼠标同一条路判定,
+        /// 结果读 `debug/state` 的 `overlay`;`off` 交还。`fade`、`opacity`(0 有效,按设置的区间夹取)写真设置。
+        /// 都由 `debug/restore` 还原。
+        case overlayHover(at: OverlayHoverSpot?, fade: Bool? = nil, opacity: Double? = nil)
         /// 把标题为 `title` 的那扇 App 窗口挪到 (x, y):全局坐标、左上角原点(同 `check-windows.swift` 打印的),不激活。
         /// `debug/move-window?title=搜索歌词…&x=-200&y=-1200`:把预览会停表的窗口挪到没被盖住的屏上再录帧。
         /// 带 `w`、`h`(点,都要大于 0,可只带一个)时连大小一起改,不低于窗口的最小尺寸:验窄窗 / 宽窗排版用。
@@ -1706,6 +1716,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 backdrop: backdrop)
             guard options != OverlayControlsDebug() else { return nil }
             self = .debug(.overlayControls(options))
+        case ("debug", "/overlay-hover"):
+            let spot = value("at").flatMap { OverlayHoverSpot(rawValue: $0.lowercased()) }
+            if value("at") != nil, spot == nil { return nil }
+            let fade = value("fade").flatMap(Self.parseBool)
+            let opacity = value("opacity").flatMap(Double.init).flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
+            guard spot != nil || fade != nil || opacity != nil else { return nil }
+            self = .debug(.overlayHover(at: spot, fade: fade, opacity: opacity))
         case ("debug", "/notch-style"):
             let style = value("style").flatMap { $0.isEmpty ? nil : $0 }
             let expanded = value("expanded").flatMap { $0.isEmpty ? nil : $0 }
@@ -3150,6 +3167,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let theme = options.theme { items.append(URLQueryItem(name: "theme", value: theme)) }
                 if let backdrop = options.backdrop { items.append(URLQueryItem(name: "backdrop", value: backdrop.rawValue)) }
                 components.queryItems = items
+            case let .overlayHover(spot, fade, opacity):
+                components.path = "/overlay-hover"
+                components.queryItems = [spot.map { URLQueryItem(name: "at", value: $0.rawValue) },
+                                         fade.map { URLQueryItem(name: "fade", value: $0 ? "1" : "0") },
+                                         opacity.map { URLQueryItem(name: "opacity", value: String($0)) }].compactMap { $0 }
             case let .notchStyle(style, expanded):
                 components.path = "/notch-style"
                 components.queryItems = (style.map { [URLQueryItem(name: "style", value: $0)] } ?? [])

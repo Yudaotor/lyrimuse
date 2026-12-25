@@ -154,6 +154,7 @@ extension AppSettings {
             ("notchShowsProgressLine", notchShowsProgressLine),
             ("notchProgressLineStyle", notchProgressLineStyle),
             ("overlayFadeOnHover", overlayFadeOnHover),
+            ("overlayHoverOpacity", overlayHoverOpacity),
             ("overlayDragNeedsLongPress", overlayDragNeedsLongPress),
             ("overlayShowHoverControls", overlayShowHoverControls),
             ("overlayFollowsActiveScreen", overlayFollowsActiveScreen),

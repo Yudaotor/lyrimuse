@@ -488,10 +488,11 @@ Il testo fluttuante può mostrare anche la riga successiva a grandezza piena, un
 
 ### Sfuma al passaggio del mouse
 
-Il testo fluttuante diventa trasparente quando ci passi sopra con il puntatore, così non copre mai ciò che c’è sotto. La finestra testo Mini ha una sua opzione e, mentre è sfumata, può anche lasciar passare i clic alla finestra sottostante; tieni premuto ⌥ per usare la finestra Mini.
+Il testo fluttuante diventa trasparente quando ci passi sopra con il puntatore, così non copre mai ciò che c’è sotto. Se c’è uno sfondo, basta passare su un suo punto qualsiasi. “Opacità al passaggio” regola quanto sfuma, fino a renderlo invisibile. La finestra testo Mini ha una sua opzione e, mentre è sfumata, può anche lasciar passare i clic alla finestra sottostante; tieni premuto ⌥ per usare la finestra Mini.
 
 - Disattivata di default
 - Impostazioni: Visualizzazione testo › Testo fluttuante › Comportamento › Sfuma al passaggio del mouse
+- Impostazioni: Visualizzazione testo › Testo fluttuante › Comportamento › Opacità al passaggio
 - Impostazioni: Visualizzazione testo › Finestra testo › Comportamento › Sfuma al passaggio del mouse
 - Impostazioni: Visualizzazione testo › Finestra testo › Comportamento › Clic passante se sfumato
 
@@ -1044,7 +1045,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 402 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 403 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1127,7 +1128,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 402 in tutto. 
 - **Tema**
 - **Larghezza**
 - **Posizione**
-- **Ripristina default**: Reimposta solo tema, font e colori
+- **Ripristina default**: Reimposta solo tema, font, colori e opacità al passaggio
 
 ### Visualizzazione testo › Testo fluttuante › OBS
 
@@ -1189,6 +1190,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 402 in tutto. 
 - **Blocca posizione**
 - **Tieni premuto per trascinare**
 - **Sfuma al passaggio del mouse**
+- **Opacità al passaggio**
 - **Mostra controlli al passaggio**
 - **Nascondi negli screenshot**
 - **Nascondi in pausa**

@@ -37,12 +37,9 @@ func checkLyricsWindowHoverFade() {
     func source(_ path: String) -> String {
         (try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)) ?? ""
     }
-    // 跟悬浮歌词「悬浮淡化」同一组数:那边改了,这边跟着改。
-    let overlayView = source("lyrimuse/UI/LyricsOverlayView.swift")
-    expectEqual(sourceBytes(overlayView, contain: "!overlayController.isAdjustingWidth ? 0.15 : 1") && F.dimmedAlpha == 0.15, true,
-                "迷你悬浮淡化: 淡到的透明度跟悬浮歌词一样")
-    expectEqual(sourceBytes(overlayView, contain: "duration: hoverFadeOpacity < 1 ? 0.12 : 0.18")
-                && F.dimSeconds == 0.12 && F.restoreSeconds == 0.18, true,
+    // 跟悬浮歌词「悬停时淡化」的默认值和快慢同一组数:那边改了,这边跟着改。
+    expectEqual([F.dimmedAlpha, OverlayHoverFade.defaultValue], [0.15, 0.15], "迷你悬浮淡化: 淡到的透明度跟悬浮歌词的默认值一样")
+    expectEqual([F.dimSeconds, F.restoreSeconds], [OverlayHoverFade.dimSeconds, OverlayHoverFade.restoreSeconds],
                 "迷你悬浮淡化: 淡下去 / 回来的快慢跟悬浮歌词一样")
 
     let fade = source("lyrimuse/UI/LyricsWindowHoverFade.swift")

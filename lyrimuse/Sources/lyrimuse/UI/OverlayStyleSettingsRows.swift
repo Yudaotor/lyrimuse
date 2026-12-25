@@ -763,6 +763,8 @@ enum OverlayStyleDefaults {
         settings.overlayTextOpacity = OverlayTextOpacity.defaultValue
         // 播放控制跟不跟随主题同在「颜色」那一组;不进主题,只在这里回到默认。
         settings.overlayToolbarFollowsTheme = false
+        // 「行为」里只有悬停时不透明度在这里回到默认,重置菜单的说明里写着它;「悬停时淡化」开没开不动。
+        settings.overlayHoverOpacity = OverlayHoverFade.defaultValue
         settings.overlayRainbow = ColorTheme.defaultTheme.rainbow
         settings.textStrokeEnabled = ColorTheme.defaultTheme.textStrokeEnabled
         settings.textStrokeColorHex = ColorTheme.defaultTheme.textStrokeColorHex

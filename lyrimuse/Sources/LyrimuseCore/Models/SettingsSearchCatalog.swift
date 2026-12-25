@@ -229,6 +229,7 @@ public enum SettingsSearchCatalog {
             RowGate(overlay, "描边颜色", "overlay.stroke", "文字描边"),
             RowGate(overlay, "描边粗细", "overlay.stroke", "文字描边"),
             RowGate(overlay, "玻璃浓淡", "overlay.glass", "毛玻璃背景"),
+            RowGate(overlay, "悬停时不透明度", "overlay.fadeOnHover", "悬停时淡化"),
             RowGate(touchBar, "封面位置", "touchBar.artwork", "显示封面"),
             RowGate(touchBar, "播放控制位置", "touchBar.controls", "显示播放控制"),
             RowGate(touchBar, "无译文时", "touchBar.secondaryTranslation", "副行"),
@@ -540,6 +541,7 @@ public enum SettingsSearchCatalog {
         surface(.overlay, "锁定位置", kw: ["锁定", "拖动"], group: "行为"),
         surface(.overlay, "长按拖动", kw: ["拖动", "长按"], group: "行为"),
         surface(.overlay, "悬停时淡化", kw: ["鼠标", "指针", "淡出", "让开"], group: "行为"),
+        surface(.overlay, "悬停时不透明度", kw: ["鼠标", "指针", "淡化", "淡出", "透明", "透明度", "让开", "opacity"], group: "行为"),
         surface(.overlay, "悬停时显示播放控制", kw: ["鼠标", "指针", "悬停", "控制", "控制条", "按钮", "菜单", "工具栏"], group: "行为"),
         surface(.overlay, "截屏时隐藏", kw: ["截图", "录屏", "会议", "共享屏幕", "防截屏"], group: "行为"),
         surface(.overlay, "暂停时隐藏", kw: ["自动隐藏", "暂停", "没在播放"], group: "行为"),
@@ -550,7 +552,7 @@ public enum SettingsSearchCatalog {
         // 「位置」自成一组(工具栏第二行第三颗 / 抽屉「位置」组),标题就是组名,不带 group。
         surface(.overlay, "位置", kw: ["自由", "顶部居中", "底部居中", "Dock", "预设", "对齐"]),
         surface(.overlay, "显示在", kw: ["屏幕", "所在屏幕", "多屏", "外接屏", "显示器", "跟随", "跟随当前窗口", "固定"], group: "位置"),
-        surface(.overlay, "恢复默认", sub: "仅恢复主题、字体和颜色", kw: ["重置"]),
+        surface(.overlay, "恢复默认", sub: "仅恢复主题、字体、颜色和悬停时不透明度", kw: ["重置"]),
 
         // ---- 歌词显示 › 灵动岛 ----
         surface(.notch, "灵动岛歌词", kw: ["开关", "刘海", "总开关"], inDrawer: false),

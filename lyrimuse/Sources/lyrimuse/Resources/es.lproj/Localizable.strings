@@ -589,7 +589,7 @@
 "仅在机器人安全设置开启「签名校验」时需要填写，未开启时也能正常接收消息" = "Solo hace falta si la seguridad del bot tiene activada la «Verificación de firma»; sin ella los mensajes llegan igualmente";
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Solo hace falta si la seguridad del bot tiene activada la «Firma»; déjalo vacío para tratarlo como sin firma";
 "仅当前条目" = "Solo la entrada actual";
-"仅恢复主题、字体和颜色" = "Solo restablece el tema, la fuente y los colores";
+"仅恢复主题、字体、颜色和悬停时不透明度" = "Solo restablece el tema, la fuente, los colores y la opacidad al pasar el puntero";
 "仅搜索无歌词或仅有纯文本歌词的歌曲" = "Solo canciones sin letra o con letra en texto sin formato";
 "仅显示前几行" = "Solo se muestran las primeras líneas";
 "仅显示所用播放器和播放进度，不发送歌名、歌手、专辑、歌词、链接和「在播放器上收听」按钮" = "Solo muestra el reproductor que usas y el progreso. No se envían el título, el artista, el álbum, la letra, los enlaces ni el botón «Escuchar en el reproductor»";
@@ -1736,6 +1736,7 @@
 "恢复默认" = "Restaurar valores predeterminados";
 "恢复默认位置" = "Restaurar ubicación predeterminada";
 "悬停时不再显示播放控制" = "Dejar de mostrar controles al pasar el puntero";
+"悬停时不透明度" = "Opacidad al pasar el puntero";
 "悬停时显示播放控制" = "Mostrar controles al pasar el puntero";
 "悬停时淡化" = "Atenuar al pasar el puntero";
 "悬浮歌词" = "Letra flotante";

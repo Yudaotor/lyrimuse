@@ -488,10 +488,11 @@ La letra flotante puede mostrar también la línea siguiente al mismo tamaño, u
 
 ### Atenuar al pasar el puntero
 
-Con el puntero encima, la letra flotante se vuelve semitransparente y no tapa lo que hay debajo. La ventana de letra mini tiene su propio interruptor y, mientras está atenuada, puede dejar pasar los clics a la ventana de abajo; mantén pulsada ⌥ para usar la ventana mini.
+Con el puntero encima, la letra flotante se vuelve semitransparente y no tapa lo que hay debajo. Si tiene fondo, basta con pasar por cualquier parte de él. «Opacidad al pasar el puntero» define cuánto se atenúa, hasta desaparecer por completo. La ventana de letra mini tiene su propio interruptor y, mientras está atenuada, puede dejar pasar los clics a la ventana de abajo; mantén pulsada ⌥ para usar la ventana mini.
 
 - Desactivada por omisión
 - Ajustes: Mostrar letra › Letra flotante › Comportamiento › Atenuar al pasar el puntero
+- Ajustes: Mostrar letra › Letra flotante › Comportamiento › Opacidad al pasar el puntero
 - Ajustes: Mostrar letra › Ventana de letra › Comportamiento › Atenuar al pasar el puntero
 - Ajustes: Mostrar letra › Ventana de letra › Comportamiento › Dejar pasar clics al atenuarse
 
@@ -1044,7 +1045,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 402 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 403 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1127,7 +1128,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 402 en total. Esc
 - **Tema**
 - **Ancho**
 - **Posición**
-- **Restaurar valores predeterminados**: Solo restablece el tema, la fuente y los colores
+- **Restaurar valores predeterminados**: Solo restablece el tema, la fuente, los colores y la opacidad al pasar el puntero
 
 ### Mostrar letra › Letra flotante › OBS
 
@@ -1189,6 +1190,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 402 en total. Esc
 - **Bloquear posición**
 - **Mantener pulsado para arrastrar**
 - **Atenuar al pasar el puntero**
+- **Opacidad al pasar el puntero**
 - **Mostrar controles al pasar el puntero**
 - **Ocultar en capturas**
 - **Ocultar en pausa**

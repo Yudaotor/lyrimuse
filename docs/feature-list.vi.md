@@ -488,10 +488,11 @@ Lời nổi có thể hiển thị cả dòng tiếp theo với cùng cỡ chữ
 
 ### Mờ đi khi con trỏ ở trên
 
-Lời nổi mờ đi khi con trỏ ở trên, nên không bao giờ che nội dung bên dưới. Cửa sổ lời mini có công tắc riêng, và khi mờ đi còn có thể cho thao tác bấm xuyên qua tới cửa sổ bên dưới; giữ ⌥ để dùng cửa sổ mini.
+Lời nổi mờ đi khi con trỏ ở trên, nên không bao giờ che nội dung bên dưới. Khi có nền, di chuột vào bất kỳ chỗ nào trên nền đều được tính. “Độ chắn sáng khi di chuột” đặt mức mờ, có thể ẩn hoàn toàn. Cửa sổ lời mini có công tắc riêng, và khi mờ đi còn có thể cho thao tác bấm xuyên qua tới cửa sổ bên dưới; giữ ⌥ để dùng cửa sổ mini.
 
 - Tắt theo mặc định
 - Cài đặt: Hiển thị lời › Lời nổi › Hành vi › Làm mờ khi di chuột qua
+- Cài đặt: Hiển thị lời › Lời nổi › Hành vi › Độ chắn sáng khi di chuột
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Hành vi › Làm mờ khi di chuột qua
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Hành vi › Bấm xuyên qua khi mờ
 
@@ -1044,7 +1045,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 402 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 403 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1127,7 +1128,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 402
 - **Chủ đề**
 - **Chiều rộng**
 - **Vị trí**
-- **Khôi phục mặc định**: Chỉ khôi phục chủ đề, phông chữ và màu
+- **Khôi phục mặc định**: Chỉ khôi phục chủ đề, phông chữ, màu và độ chắn sáng khi di chuột
 
 ### Hiển thị lời › Lời nổi › OBS
 
@@ -1189,6 +1190,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 402
 - **Khóa vị trí**
 - **Bấm và giữ để kéo**
 - **Làm mờ khi di chuột qua**
+- **Độ chắn sáng khi di chuột**
 - **Hiện điều khiển khi di chuột**
 - **Ẩn khi chụp màn hình**
 - **Ẩn khi tạm dừng**

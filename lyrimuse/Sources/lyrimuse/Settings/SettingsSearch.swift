@@ -263,6 +263,7 @@ final class SettingsSearchRouter: ObservableObject {
         case "overlay.notRainbow": return !s.overlayRainbow
         case "overlay.stroke": return s.textStrokeEnabled
         case "overlay.glass": return s.overlayBackgroundGlass
+        case "overlay.fadeOnHover": return s.overlayFadeOnHover
         case "touchBar.artwork": return s.touchBarShowsArtwork
         case "touchBar.controls": return s.touchBarShowsControls
         case "touchBar.secondaryTranslation": return s.touchBarSecondaryLine == .translation

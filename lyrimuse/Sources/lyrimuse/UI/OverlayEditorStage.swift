@@ -41,14 +41,14 @@ import SwiftUI
 ///     `GlassEffectContainer` 会让 `.opacity(0)` 在玻璃渲染里失效,光靠这条是 false 挡不住
 ///     胶囊被画出来。那排按钮的点击由控制器按上报矩形自己分发(窗口常年
 ///     `ignoresMouseEvents`,视图里压根没有 Button),搬进设置页只画得出来、点不动。
-/// - `isHoveringLyrics` 恒 false → 编辑台里不能有任何东西驱动它:真视图对它的反应是
-///     整卡淡到 15%(「指针划过时让开」),接进来会变成"想点它、它就躲"。
+/// - `isHoveringFadeZone` 恒 false → 编辑台里不能有任何东西驱动它:真视图对它的反应是
+///     整卡淡掉(「悬停时淡化」),接进来会变成"想点它、它就躲"。
 ///   - `isDragArmed` / `showDragHint` 恒 false → 长按拖动和那条一次性手势提示都只有真窗口
 ///     才有,编辑台里没有对应的手势可武装。
 @MainActor
 final class OverlayPreviewChrome: ObservableObject, OverlayChromeSource {
     @Published private(set) var isHoveringForControls = false
-    let isHoveringLyrics = false
+    let isHoveringFadeZone = false
     /// 恒 false —— 控制排在编辑台里露出来也只是给人看颜色,不认指针;
     /// 它只影响"要不要冻住控制排的横向落点",预览里没有可冻的东西。
     let isHoveringControlPill = false
@@ -472,7 +472,7 @@ struct OverlayEditorStage: View {
             .layoutPriority(1)
             Spacer(minLength: 8)
             // 作用范围那句跟抽屉里那份(`OverlayAllSettingsDrawer.resetRow` 头注)**两个入口必须一字不差**。
-            EditorToolbarResetMenu(scope: L10n.t("仅恢复主题、字体和颜色")) {
+            EditorToolbarResetMenu(scope: L10n.t("仅恢复主题、字体、颜色和悬停时不透明度")) {
                 OverlayStyleDefaults.restoreTextAndColors()
             }
         }
@@ -934,7 +934,7 @@ struct OverlayEditorStage: View {
     /// 平时完全透明;指针悬上去(或从它点开的浮层开着时)描一圈白色虚线细框 + 极淡的白底,指针换手形,点一下打开
     /// 那块的浮层。线型跟 windowEdgeOutline 同一套(4-3 虚线、1pt、白色加一层黑投影):它压在用户真实的桌面壁纸上,
     /// 语义色在浅壁纸上读不出来。内缩 2pt 让上下两块的框不贴在一起,命中区仍是整块。
-    /// 不碰预览 chrome 的 isHoveringLyrics:那会让整卡淡到 15%,指针一移上去要点的东西就躲开了。
+    /// 不碰预览 chrome 的 isHoveringFadeZone:那会让整卡淡掉,指针一移上去要点的东西就躲开了。
     private func hotspotView(_ spot: CardHotspot) -> some View {
         let active = hoveredHotspot == spot.kind || (popover != nil && popoverAnchor == .hotspot(spot.kind))
         return RoundedRectangle(cornerRadius: 6)

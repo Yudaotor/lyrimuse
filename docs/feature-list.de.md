@@ -488,10 +488,11 @@ Der schwebende Text kann auch die nächste Zeile in voller Größe zeigen, eine 
 
 ### Abblenden, wenn der Zeiger darauf zeigt
 
-Der schwebende Text wird durchsichtig, solange der Zeiger darauf zeigt, und verdeckt so nie, was darunter liegt. Das Mini-Liedtextfenster hat einen eigenen Schalter und kann im abgeblendeten Zustand Klicks auch an das Fenster darunter durchlassen; halte ⌥ gedrückt, um das Mini-Fenster zu bedienen.
+Der schwebende Text wird durchsichtig, solange der Zeiger darauf zeigt, und verdeckt so nie, was darunter liegt. Mit Hintergrund zählt jede Stelle davon. „Deckkraft beim Überfahren“ legt fest, wie stark abgeblendet wird, bis hin zu völlig unsichtbar. Das Mini-Liedtextfenster hat einen eigenen Schalter und kann im abgeblendeten Zustand Klicks auch an das Fenster darunter durchlassen; halte ⌥ gedrückt, um das Mini-Fenster zu bedienen.
 
 - Standardmäßig aus
 - Einstellungen: Liedtext-Anzeige › Schwebender Text › Verhalten › Beim Überfahren abblenden
+- Einstellungen: Liedtext-Anzeige › Schwebender Text › Verhalten › Deckkraft beim Überfahren
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Verhalten › Beim Überfahren abblenden
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Verhalten › Verblasst durchklickbar
 
@@ -1044,7 +1045,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 403. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1127,7 +1128,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen N
 - **Design**
 - **Breite**
 - **Position**
-- **Standard**: Setzt nur Design, Schrift und Farben zurück
+- **Standard**: Setzt nur Design, Schrift, Farben und Deckkraft beim Überfahren zurück
 
 ### Liedtext-Anzeige › Schwebender Text › OBS
 
@@ -1189,6 +1190,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen N
 - **Position sperren**
 - **Gedrückt halten zum Verschieben**
 - **Beim Überfahren abblenden**
+- **Deckkraft beim Überfahren**
 - **Steuerung beim Überfahren zeigen**
 - **In Bildschirmfotos ausblenden**
 - **Bei Pause ausblenden**

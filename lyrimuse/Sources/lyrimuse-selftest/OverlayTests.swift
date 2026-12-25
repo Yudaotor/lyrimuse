@@ -18,6 +18,7 @@ func runOverlayTests() {
     checkOverlayFullScreenHide()
     checkOverlayNoLyricsTitle()
     checkToolbarPalette()
+    checkOverlayHoverFade()
     // ---- 下一句上下交替:当前句按下标奇偶占上下两行,前奏 / 间奏 / 最后一句也按奇偶摆,对唱也交替(04 章决策 89、96、97) ----
     do {
         func place(_ arrangement: A = .alternate, shows: Bool = true, index: Int? = 0, hasLine: Bool = true,
@@ -3117,8 +3118,8 @@ func runOverlayTests() {
                     "调字号: 锁定时一并放掉,按着 ⌘ 还在字上由轮询重新接住")
         expectEqual(controller.contains("next = AppSettings.steppedOverlayFontSize(from: next, direction: steps > 0 ? 1 : -1)"), true,
                     "调字号: 跟 ⚙ 菜单、快捷键同一个步长和范围")
-        expectEqual(sourceHas(controller, "clearControlsHoverState()\n        stopFontZoom()\n    }")
-                    && sourceHas(controller, "if isHoveringLyrics { isHoveringLyrics = false }\n            }\n            stopFontZoom()"),
+        expectEqual(sourceBody("private func removeMouseMonitors() {", in: controller).contains("stopFontZoom()")
+                    && sourceHas(controller, "if isHoveringFadeZone { isHoveringFadeZone = false }\n            }\n            stopFontZoom()"),
                     true, "调字号: 卸监听器、窗口隐藏时停掉轮询、放掉接管")
         overlayFontZoomChecks()
         // 按在歌词上拖出一段才开拖,没拖就松手算单击、补发给下层(04 章决策 55)。

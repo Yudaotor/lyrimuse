@@ -476,6 +476,8 @@ final class AppSettings: ObservableObject {
         static let notchShowsProgressLine = "np:notchShowsProgressLine"
         static let notchProgressLineStyle = "np:notchProgressLineStyle"
         static let overlayFadeOnHover = "np:overlayFadeOnHover"
+        // 「悬停时淡化」淡到多少(0~0.7),见 `OverlayHoverFade`。
+        static let overlayHoverOpacity = "np:overlayHoverOpacity"
         static let overlayDragNeedsLongPress = "np:overlayDragNeedsLongPress"
         // 悬浮歌词跟不跟着当前窗口换屏,见 overlayFollowsActiveScreen。
         static let overlayFollowsActiveScreen = "np:overlayFollowsActiveScreen"
@@ -1693,6 +1695,11 @@ final class AppSettings: ObservableObject {
     // 只负责持久化,"生效"在 controller 那边(它直读这个开关)。默认 false。
     @Published var overlayFadeOnHover: Bool {
         didSet { defaults.set(overlayFadeOnHover, forKey: Keys.overlayFadeOnHover) }
+    }
+    /// 「悬停时淡化」淡到多少(「悬停时不透明度」),0 = 完全看不见。没存过是 0.15(`OverlayHoverFade.defaultValue`)。
+    /// 不进 `ColorTheme`:换主题不动它。见 04 章决策 140。
+    @Published var overlayHoverOpacity: Double {
+        didSet { defaults.set(overlayHoverOpacity, forKey: Keys.overlayHoverOpacity) }
     }
     /// 拖动悬浮歌词前要不要先长按 0.35 秒。
     ///
@@ -3240,6 +3247,7 @@ final class AppSettings: ObservableObject {
         textStrokeWidth = defaults.string(forKey: Keys.textStrokeWidth).flatMap(OverlayTextStrokeWidth.init(rawValue:)) ?? .default
         lockPosition = (defaults.object(forKey: Keys.lockPosition) as? Bool) ?? false
         overlayFadeOnHover = (defaults.object(forKey: Keys.overlayFadeOnHover) as? Bool) ?? false
+        overlayHoverOpacity = OverlayHoverFade.clamped(defaults.object(forKey: Keys.overlayHoverOpacity) as? Double)
         overlayDragNeedsLongPress =
             (defaults.object(forKey: Keys.overlayDragNeedsLongPress) as? Bool) ?? false
         overlayShowHoverControls =

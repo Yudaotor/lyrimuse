@@ -589,7 +589,7 @@
 "仅在机器人安全设置开启「签名校验」时需要填写，未开启时也能正常接收消息" = "Only needed if the bot’s security settings have “Signature Verification” enabled — messages still arrive without it";
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Only needed if the bot’s security settings have “Signature” enabled; leave it blank to treat it as unsigned";
 "仅当前条目" = "Current entry only";
-"仅恢复主题、字体和颜色" = "Resets theme, font and colors only";
+"仅恢复主题、字体、颜色和悬停时不透明度" = "Resets theme, font, colors and hover opacity only";
 "仅搜索无歌词或仅有纯文本歌词的歌曲" = "Only songs with no lyrics or plain-text lyrics";
 "仅显示前几行" = "Only the first few lines are shown";
 "仅显示所用播放器和播放进度，不发送歌名、歌手、专辑、歌词、链接和「在播放器上收听」按钮" = "Shows only the player you’re using and the progress. The title, artist, album, lyrics, links and the “Listen on Player” button aren’t sent";
@@ -1736,6 +1736,7 @@
 "恢复默认" = "Reset to Defaults";
 "恢复默认位置" = "Restore Default Location";
 "悬停时不再显示播放控制" = "Stop Showing Controls on Hover";
+"悬停时不透明度" = "Hover Opacity";
 "悬停时显示播放控制" = "Show Controls on Hover";
 "悬停时淡化" = "Fade on Hover";
 "悬浮歌词" = "Floating Lyrics";

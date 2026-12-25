@@ -189101,103 +189101,103 @@
         }
       }
     },
-    "仅恢复主题、字体和颜色" : {
+    "仅恢复主题、字体、颜色和悬停时不透明度" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Setzt nur Design, Schrift und Farben zurück"
+            "value" : "Setzt nur Design, Schrift, Farben und Deckkraft beim Überfahren zurück"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resets theme, font and colors only"
+            "value" : "Resets theme, font, colors and hover opacity only"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo restablece el tema, la fuente y los colores"
+            "value" : "Solo restablece el tema, la fuente, los colores y la opacidad al pasar el puntero"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réinitialise uniquement le thème, la police et les couleurs"
+            "value" : "Réinitialise uniquement le thème, la police, les couleurs et l’opacité au survol"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "सिर्फ़ थीम, फ़ॉन्ट और रंग रीसेट होते हैं"
+            "value" : "सिर्फ़ थीम, फ़ॉन्ट, रंग और पॉइंटर रखने पर अपारदर्शिता रीसेट होते हैं"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reimposta solo tema, font e colori"
+            "value" : "Reimposta solo tema, font, colori e opacità al passaggio"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "テーマ、フォント、カラーのみをリセットします"
+            "value" : "テーマ、フォント、カラー、ポインタを重ねたときの不透明度のみをリセットします"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "테마, 서체 및 색상만 재설정합니다"
+            "value" : "테마, 서체, 색상 및 포인터를 올렸을 때 불투명도만 재설정합니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restaura só o tema, a fonte e as cores"
+            "value" : "Restaura só o tema, a fonte, as cores e a opacidade ao passar o ponteiro"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сбрасывает только тему, шрифт и цвета"
+            "value" : "Сбрасывает только тему, шрифт, цвета и видимость при наведении"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "รีเซ็ตเฉพาะชุดรูปแบบ แบบอักษร และสี"
+            "value" : "รีเซ็ตเฉพาะชุดรูปแบบ แบบอักษร สี และความทึบแสงเมื่อวางตัวชี้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yalnızca temayı, fontu ve renkleri sıfırlar"
+            "value" : "Yalnızca temayı, fontu, renkleri ve üzerine gelince opaklığı sıfırlar"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скидає лише тему, шрифт і кольори"
+            "value" : "Скидає лише тему, шрифт, кольори й непрозорість під курсором"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chỉ khôi phục chủ đề, phông chữ và màu"
+            "value" : "Chỉ khôi phục chủ đề, phông chữ, màu và độ chắn sáng khi di chuột"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅恢复主题、字体和颜色"
+            "value" : "仅恢复主题、字体、颜色和悬停时不透明度"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "僅回復主題、字體和顏色"
+            "value" : "僅回復主題、字體、顏色和指向時不透明度"
           }
         }
       }
@@ -387928,6 +387928,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開源的音樂用戶端，曲庫由外掛提供"
+          }
+        }
+      }
+    },
+    "悬停时不透明度" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deckkraft beim Überfahren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hover Opacity"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacidad al pasar el puntero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacité au survol"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पॉइंटर रखने पर अपारदर्शिता"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacità al passaggio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポインタを重ねたときの不透明度"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "포인터를 올렸을 때 불투명도"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacidade ao passar o ponteiro"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видимость при наведении"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ความทึบแสงเมื่อวางตัวชี้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üzerine Gelince Opaklık"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Непрозорість під курсором"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Độ chắn sáng khi di chuột"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "悬停时不透明度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指向時不透明度"
           }
         }
       }

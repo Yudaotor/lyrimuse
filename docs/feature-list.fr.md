@@ -488,10 +488,11 @@ Les paroles flottantes peuvent afficher la ligne suivante à la même taille, l�
 
 ### Estomper au survol
 
-Les paroles flottantes deviennent transparentes quand le pointeur passe dessus, pour ne jamais masquer ce qui se trouve dessous. La fenêtre des paroles mini a sa propre option et peut aussi laisser passer les clics vers la fenêtre en dessous pendant qu’elle est estompée ; maintenez ⌥ pour utiliser la fenêtre mini.
+Les paroles flottantes deviennent transparentes quand le pointeur passe dessus, pour ne jamais masquer ce qui se trouve dessous. Avec un arrière-plan, il suffit de survoler n’importe quelle partie de celui-ci. « Opacité au survol » règle l’intensité, jusqu’à les rendre invisibles. La fenêtre des paroles mini a sa propre option et peut aussi laisser passer les clics vers la fenêtre en dessous pendant qu’elle est estompée ; maintenez ⌥ pour utiliser la fenêtre mini.
 
 - Désactivée par défaut
 - Réglages : Affichage des paroles › Paroles flottantes › Comportement › Estomper au survol
+- Réglages : Affichage des paroles › Paroles flottantes › Comportement › Opacité au survol
 - Réglages : Affichage des paroles › Fenêtre des paroles › Comportement › Estomper au survol
 - Réglages : Affichage des paroles › Fenêtre des paroles › Comportement › Clics traversants si estompé
 
@@ -1044,7 +1045,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 402 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 403 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1127,7 +1128,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 402 au 
 - **Thème**
 - **Largeur**
 - **Position**
-- **Par défaut** : Réinitialise uniquement le thème, la police et les couleurs
+- **Par défaut** : Réinitialise uniquement le thème, la police, les couleurs et l’opacité au survol
 
 ### Affichage des paroles › Paroles flottantes › OBS
 
@@ -1189,6 +1190,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 402 au 
 - **Verrouiller la position**
 - **Maintenir pour déplacer**
 - **Estomper au survol**
+- **Opacité au survol**
 - **Commandes au survol**
 - **Masquer dans les captures**
 - **Masquer en pause**

@@ -50,9 +50,10 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
 
     /// orderOut 之后系统不一定补发遮挡通知,显隐那一处自己也调一次。刚 orderFront 那一拍 occlusionState
     /// 可能还是「不可见」,那时先记成看不见,窗口真正上屏时系统会发遮挡变化通知,这里再翻回来。
+    /// 「悬停时淡化」淡到 0 时同样算看不见:填色、滚动、彩虹停表,换句照常。
     private func refreshSurfaceVisible() {
         guard let window else { return }
-        let visible = window.isVisible && window.occlusionState.contains(.visible)
+        let visible = window.isVisible && window.occlusionState.contains(.visible) && fadeOpacity > 0
         if isSurfaceVisible != visible { isSurfaceVisible = visible }
     }
     static let shared = LyricsOverlayWindowController()
@@ -161,9 +162,15 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             showHoverControls = pending
         }
     }
-    /// 指针是否落在**歌词文字**上。只给「指针划过时让开」用 —— 跟上面那个的区别是它**不**把
-    /// 控制排并进来:让开是为了看清歌词底下那块桌面,指针停在按钮排上时歌词不该跟着淡掉。
-    @Published private(set) var isHoveringLyrics: Bool = false
+    /// 指针是否在「悬停时淡化」的触发范围里(`OverlayHoverFade.isHovering`):有背景时是整张卡片,背景透明时只有歌词文字。
+    /// 只给淡化用:接不接住点击、控制排、调字号都按歌词文字另判,别拿它去喂。
+    @Published private(set) var isHoveringFadeZone: Bool = false
+    /// 整窗内容此刻的不透明度(跟 `LyricsOverlayView.hoverFadeOpacity` 同一个函数),1 = 没淡。管窗口阴影和停表。
+    private var fadeOpacity: Double = 1
+    private var fadeObserver: AnyCancellable?
+    /// `AppSettings.backgroundIsVisible` 的镜像,由 shadowObserver 写入。
+    private var backgroundVisible = AppSettings.shared.backgroundIsVisible
+    private var shadowRestoreTimer: Timer?
     /// 指针是否压在**控制排本身**上(未锁定时是播放控制胶囊,锁定时是那颗解锁按钮)。
     /// 只给"要不要冻住控制排的横向落点"用 —— 见 `OverlayControlsSidePin`。判据分两截:
     /// 未锁定时用整条胶囊的热区(`controlsHotZoneLocal`,含胶囊内边距,比按钮并集大一圈,
@@ -212,7 +219,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     /// 控制排相关的悬停态清零。四处"这套手势整个用不上了"的收尾(锁定/窗口隐藏/卸监听器/
     /// 关掉划过让开)共用同一份口径:分散写的话每加一个悬停量就得挨个改四处,漏一处就会留下一份
     /// 陈旧的值(陈旧的 `hoveredControl` 就是"控制排都藏起来了,某颗按钮底下还亮着一圈高亮")。
-    /// `isHoveringLyrics` 不并进来:那四处对它的处理本来就各不相同(setLocked 压根不碰它)。
+    /// `isHoveringFadeZone` 不并进来:那四处对它的处理本来就各不相同(setLocked 压根不碰它)。
     ///
     /// 按钮和歌词文字两处收回的点击穿透也在这里还原。
     private func clearControlsHoverState() {
@@ -226,6 +233,51 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     /// `debug/overlay-controls` 当作指针停在控制排上:不动真鼠标也能截到悬停时的样子。开着时不认真鼠标(整段跳过
     /// `handleMouseEvent`,点击照常穿透),120 秒后自己收起。
     private var debugControlsTimer: Timer?
+
+    /// `debug/overlay-hover?at=`:当作指针停在这一点(屏幕坐标),nil = 认真鼠标。走跟真鼠标同一条判定;开着时不认真鼠标,
+    /// 也不真的收回点击穿透(接管状态照记,`debug/state` 看得到),用户照常点得到下层。120 秒后自己收起。
+    private var debugPointer: NSPoint?
+    private var debugPointerTimer: Timer?
+
+    /// 判悬停用的指针位置。
+    private var pointerLocation: NSPoint { debugPointer ?? NSEvent.mouseLocation }
+
+    func setDebugPointer(_ spot: LyrimuseDeepLink.OverlayHoverSpot?) {
+        guard spot != nil || debugPointer != nil else { return }
+        debugPointerTimer?.invalidate()
+        debugPointerTimer = nil
+        debugPointer = nil
+        clearControlsHoverState()
+        guard let spot, let window, let point = debugPoint(spot, in: baseFrame(of: window)) else {
+            if spot != nil { overlayLogger.notice("[overlay] debug pointer: that spot has no reported rect") }
+            handleMouseEvent(type: .mouseMoved)
+            return
+        }
+        debugPointer = point
+        handleMouseEvent(type: .mouseMoved)
+        debugPointerTimer = Timer.scheduledTimer(withTimeInterval: 120, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.setDebugPointer(nil) }
+        }
+    }
+
+    private func debugPoint(_ spot: LyrimuseDeepLink.OverlayHoverSpot, in frame: NSRect) -> NSPoint? {
+        func onScreen(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: frame.minX + x, y: frame.minY + y) }
+        switch spot {
+        case .text: return lyricsHotZoneLocal.map { onScreen($0.midX, $0.midY) }
+        case .left:
+            guard let card = cardZoneLocal, let text = lyricsHotZoneLocal else { return nil }
+            return onScreen((card.minX + text.minX) / 2, text.midY)
+        case .right:
+            guard let card = cardZoneLocal, let text = lyricsHotZoneLocal else { return nil }
+            return onScreen((card.maxX + text.maxX) / 2, text.midY)
+        case .bottom: return cardZoneLocal.map { onScreen($0.midX, $0.minY + 2) }
+        case .controls:
+            guard let zone = controlsHotZoneLocal ?? controlRectsLocal[.unlockPill] else { return nil }
+            return onScreen(zone.midX, zone.midY)
+        case .outside: return NSPoint(x: frame.minX - 40, y: frame.midY)
+        case .off: return nil
+        }
+    }
 
     /// `debug/overlay-controls?favorite=`:控制排那颗心当作喜欢 / 没喜欢,nil 交还。只改画面,不读不写播放器。读它不会建出窗口。
     static let debugFavorited = CurrentValueSubject<Bool?, Never>(nil)
@@ -269,7 +321,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         controlCaptured = on
         if on {
             window.acceptsMouseMovedEvents = true
-            if !isDragArmed { window.ignoresMouseEvents = false }
+            if !isDragArmed, debugPointer == nil { window.ignoresMouseEvents = false }
         } else {
             restorePassthroughIfIdle()
         }
@@ -285,7 +337,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         lyricsCaptured = on
         if on {
             window.acceptsMouseMovedEvents = true
-            if !isDragArmed { window.ignoresMouseEvents = false }
+            if !isDragArmed, debugPointer == nil { window.ignoresMouseEvents = false }
         } else {
             restorePassthroughIfIdle()
         }
@@ -467,8 +519,10 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     // 就过期了,而 SwiftUI 布局没变、PreferenceKey 不会重发,于是按钮和热区当场失效。
     // 判定时把鼠标点转成窗口本地再比。
     private var controlsHotZoneLocal: CGRect?
-    /// 歌词文字矩形(窗口本地),「指针划过时让开」的命中判据(见 updateLyricsHotZone)。
+    /// 歌词文字矩形(窗口本地):接管点击和拖动、调字号、控制排的进入判据,背景透明时也是淡化的判据(见 updateLyricsHotZone)。
     private var lyricsHotZoneLocal: CGRect?
+    /// 歌词卡片矩形(窗口本地),有背景时「悬停时淡化」的判据。别的判定不用它。
+    private var cardZoneLocal: CGRect?
     /// 控制排该不该露出来的命中区域(窗口本地)= 上面两份热区 + 各按钮矩形的包围盒,
     /// 见 `OverlayControlHitTest.chromeHoverZone`。nil = 这一轮谁都没上报位置,退回整窗判定。
     private var chromeHoverZoneLocal: CGRect?
@@ -482,6 +536,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     private var controlRectsRaw: [OverlayControlID: CGRect] = [:]
     private var controlsHotZoneRaw: CGRect?
     private var lyricsHotZoneRaw: CGRect?
+    private var cardZoneRaw: CGRect?
 
     private let longPressThresholdSecs: TimeInterval = 0.35
     /// 系统接手拖窗口之后(performDrag 当场返回、窗口由系统跟着鼠标挪)每帧查一次左键松没松,松了才收尾。
@@ -551,6 +606,9 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             },
             onLyricsTextRectChange: { [weak self] rect in
                 self?.updateLyricsHotZone(rect)
+            },
+            onCardRectChange: { [weak self] rect in
+                self?.updateCardZone(rect)
             }
         ))
         hosting.frame = NSRect(origin: .zero, size: size)
@@ -582,9 +640,29 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         // 却要 WindowServer 在每次高度动画帧按 alpha 轮廓重算);开了背景色时阴影是卡片
         // 的真实投影,不能一刀切关掉 —— 跟 NotchLyricsWindow 直接 hasShadow=false 的取舍
         // 不同,这边的背景是用户可开关的。sink 订阅时立即回放当前值,初始状态也走这里。
-        shadowObserver = AppSettings.shared.$backgroundIsVisible.sink { [weak self] visible in
-            self?.window?.hasShadow = visible
+        // 淡着的时候不留阴影(见 refreshShadow)。背景有没有也决定「悬停时淡化」的范围,指针停着不动时变了要当场重判。
+        shadowObserver = AppSettings.shared.$backgroundIsVisible.removeDuplicates().sink { [weak self] visible in
+            guard let self else { return }
+            let changed = backgroundVisible != visible
+            backgroundVisible = visible
+            refreshShadow(restoring: false)
+            if changed { refreshFadeHover() }
         }
+        fadeObserver = AppSettings.shared.$overlayFadeOnHover
+            .combineLatest(AppSettings.shared.$overlayHoverOpacity)
+            .combineLatest($isHoveringFadeZone, $isAdjustingWidth, $isDragArmed)
+            .map { setting, hovering, adjusting, dragging in
+                OverlayHoverFade.opacity(enabled: setting.0, hovering: hovering, adjustingWidth: adjusting,
+                                         dragging: dragging, dimmed: setting.1)
+            }
+            .removeDuplicates()
+            .sink { [weak self] opacity in
+                guard let self else { return }
+                let restoring = fadeOpacity < 1
+                fadeOpacity = opacity
+                refreshShadow(restoring: restoring)
+                refreshSurfaceVisible()
+            }
 
         // 毛玻璃底压在桌面上,深浅跟系统走,不跟 设置 › 通用 › 外观(见 AppAppearanceMode 头注)。
         appearanceObserver = SystemAppearanceStore.shared.surfaceAppearancePublisher().sink { [weak self] appearance in
@@ -1096,13 +1174,44 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         setFrameAnimated(window, to: newFrame)
     }
 
-    /// 「指针划过时让开」开关切换后调一次。
+    /// 「悬停时淡化」开关切换后调一次。
     func setFadeOnHover(_ enabled: Bool) {
         syncMouseMonitors()
         // 关掉的一刻指针可能正停在窗口上。留着 true 不会让它一直淡着(视图层同时读开关),
         // 但会让下次开启时凭一个陈旧的悬停态直接淡下去 —— 清掉更干净。
         if !enabled { clearControlsHoverState() }
-        if !enabled, isHoveringLyrics { isHoveringLyrics = false }
+        if !enabled, isHoveringFadeZone { isHoveringFadeZone = false }
+    }
+
+    /// 窗口阴影:有背景卡片、而且没在淡化时才有。阴影是 WindowServer 照内容轮廓画的,不跟着内容的透明度走,
+    /// 淡到 0 时留着它就是一圈看得见的边。`restoring`:刚从淡化恢复,等淡入走完再开,轮廓才按完整的卡片算。
+    private func refreshShadow(restoring: Bool) {
+        shadowRestoreTimer?.invalidate()
+        shadowRestoreTimer = nil
+        let wanted = backgroundVisible && fadeOpacity >= 1
+        guard wanted, restoring else {
+            window?.hasShadow = wanted
+            return
+        }
+        shadowRestoreTimer = Timer.scheduledTimer(withTimeInterval: OverlayHoverFade.restoreSeconds, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshShadow(restoring: false) }
+        }
+    }
+
+    /// 按指针此刻的位置重判「悬停时淡化」。鼠标移动时判,背景有无变了、有背景时卡片大小变了也判。
+    ///
+    /// 用 `baseFrame` 换算指针:卡片矩形是按窗口的目标高度换算的,高度动画途中拿 `window.frame` 会差一截。
+    private func refreshFadeHover() {
+        guard let window, window.isVisible, !isQuickMenuOpen, debugControlsTimer == nil else { return }
+        let loc = pointerLocation
+        let frame = baseFrame(of: window)
+        let point = CGPoint(x: loc.x - frame.minX, y: loc.y - frame.minY)
+        let onControls = (controlsHotZoneLocal?.contains(point) ?? false)
+            || OverlayControlHitTest.control(at: point, in: controlRectsLocal) != nil
+        let hovering = OverlayHoverFade.isHovering(
+            at: point, insideWindow: frame.contains(loc), backgroundVisible: backgroundVisible,
+            card: cardZoneLocal, text: lyricsHotZoneLocal, onControls: onControls)
+        if isHoveringFadeZone != hovering { isHoveringFadeZone = hovering }
     }
 
     /// 监听器只在窗口实际在屏时装着,隐藏(orderOut)时卸掉。
@@ -1135,6 +1244,8 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         cancelPendingPress()
         setAdjustingWidth(false)
         clearControlsHoverState()
+        // 藏起来之后收不到鼠标移动,留着 true 的话再摆出来会淡着(淡到 0 时就是看不见),直到指针动一下。
+        if isHoveringFadeZone { isHoveringFadeZone = false }
         stopFontZoom()
     }
 
@@ -1157,6 +1268,8 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             MainActor.assumeIsolated { self?.receiveMouseEvent(info, local: true) }
             return event
         }
+        // 摆出来时指针可能已经停在卡片上。背景透明时照旧等指针动了再判。
+        if backgroundVisible { refreshFadeHover() }
     }
 
     /// 监听器收到一个事件时先抄下的几样(进主线程处理之前)。
@@ -1178,6 +1291,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
 
     /// `local`:事件落在了这个 App 自己的窗口上(本地监听器),否则是派给别的 App 的(全局监听器)。
     private func receiveMouseEvent(_ info: MouseEventInfo, local: Bool) {
+        if debugPointer != nil { return }
         if info.replayed {
             // 自己补发的那一下不是用户的操作,不进手势处理;松开回来了就算补发完。
             if info.type == .leftMouseUp || info.type == .rightMouseUp { clickReplayLanded() }
@@ -1285,22 +1399,35 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
 
 
 
-    /// `debug/state` 的 `overlay` 一项:窗口 frame 和歌词文字命中区(窗口本地、左下原点;nil = 还没上报、退回整窗),
+    /// `debug/state` 的 `overlay` 一项:窗口 frame、歌词文字命中区和卡片范围(窗口本地、左下原点;nil = 还没上报、退回整窗),
+    /// 「悬停时淡化」此刻淡到多少,歌词文字接没接住点击,
     /// 「跟随当前窗口」的盯屏状态(`ActiveScreenFollower.debugState`)。
     var debugState: [String: Any] {
         let frame = window.map { [$0.frame.origin.x, $0.frame.origin.y, $0.frame.width, $0.frame.height] }
-        let zone = lyricsHotZoneLocal.map { [$0.origin.x, $0.origin.y, $0.width, $0.height] }
+        func numbers(_ rect: CGRect?) -> Any {
+            rect.map { [$0.origin.x, $0.origin.y, $0.width, $0.height] as Any } ?? NSNull()
+        }
         return ["frame": frame.map { $0 as Any } ?? NSNull(), "visible": window?.isVisible ?? false,
-                "lyricsHotZone": zone.map { $0 as Any } ?? NSNull(), "hoveringLyrics": isHoveringLyrics,
+                "lyricsHotZone": numbers(lyricsHotZoneLocal), "cardZone": numbers(cardZoneLocal),
+                "backgroundVisible": backgroundVisible, "hoveringFadeZone": isHoveringFadeZone, "fadeOpacity": fadeOpacity,
+                "hasShadow": window?.hasShadow ?? false, "surfaceVisible": isSurfaceVisible,
+                "lyricsCaptured": lyricsCaptured, "clicksPassThrough": window?.ignoresMouseEvents ?? true,
+                "controlsShown": isHoveringForControls, "debugPointer": debugPointer != nil,
                 "followsActiveScreen": followsActiveScreen, "activeScreen": activeScreen.debugState]
     }
 
     /// 歌词文字那块矩形(SwiftUI 内容坐标),换算在 recomputeHitRegions。
     ///
-    /// 「指针划过时让开」不能用窗口 frame 判:窗口比文字大得多 —— 上下有卡片内边距和播放控制
-    /// 槽位、左右是 WrapLayout 撑满留下的空白,指针在歌词附近(上下左右的空白处)就会触发淡出。
+    /// 接管点击、背景透明时的淡化都不能用窗口 frame 判:窗口比文字大得多 —— 上下有卡片内边距和播放控制
+    /// 槽位、左右是 WrapLayout 撑满留下的空白,指针在歌词附近(上下左右的空白处)就会触发。
     private func updateLyricsHotZone(_ rect: CGRect) {
         lyricsHotZoneRaw = rect == .zero ? nil : rect
+        recomputeHitRegions()
+    }
+
+    /// 歌词卡片的矩形(SwiftUI 内容坐标),换算在 recomputeHitRegions。
+    private func updateCardZone(_ rect: CGRect) {
+        cardZoneRaw = rect.isEmpty ? nil : rect
         recomputeHitRegions()
     }
 
@@ -1319,6 +1446,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             if !controlRectsLocal.isEmpty { controlRectsLocal = [:] }
             controlsHotZoneLocal = nil
             lyricsHotZoneLocal = nil
+            cardZoneLocal = nil
             chromeHoverZoneLocal = nil
             return
         }
@@ -1346,10 +1474,16 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         lyricsHotZoneLocal = lyricsHotZoneRaw.map {
             OverlayControlHitTest.windowLocalRect(swiftUI: $0, windowHeight: windowHeight, contentTopInset: inset)
         }
+        cardZoneLocal = cardZoneRaw.map {
+            OverlayControlHitTest.windowLocalRect(swiftUI: $0, windowHeight: windowHeight, contentTopInset: inset)
+        }
         // 控制排的显示判据。在这里合成、而不是每次 .mouseMoved 现算:三份输入
         // 全在这个函数里换算完,鼠标移动一秒几十上百次,没必要每次重走一遍字典。
         chromeHoverZoneLocal = OverlayControlHitTest.chromeHoverZone(
             lyrics: lyricsHotZoneLocal, controlsPill: controlsHotZoneLocal, controlRects: controlRectsLocal)
+        // 有背景时卡片变高变矮要当场重判:指针没动,可能已经在卡片外面(或刚被它盖住)。背景透明时不重判:每一句
+        // 宽度都不同,指针停在字上不动时整窗会跟着换句忽明忽暗。
+        if backgroundVisible { refreshFadeHover() }
     }
 
 
@@ -1362,7 +1496,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         // 按下时这一点被别的窗口盖着(别的 App 的菜单、Spotlight…):点的是上面那扇,不分发按钮、不起长按。
         if type == .leftMouseDown || type == .rightMouseDown, window.isVisible, isCovered(window) { return }
         // 锁定位置 = 停用整套手势(悬停控制排 + 长按拖动)。两个例外都不受这条限制:
-        // ① .mouseMoved——悬停态(锁定态的"解锁"提示、「指针划过时让开」)靠它维护,跟"能不能
+        // ① .mouseMoved——悬停态(锁定态的"解锁"提示、「悬停时淡化」)靠它维护,跟"能不能
         //    拖动窗口"无关;控制排不会因此露出来(下面 controlsShown 的判据带着 positionLocked)。
         // ② .leftMouseDown 命中"解锁"提示(见 LyricsOverlayView.unlockPill)。**再加一道 `showHoverControls`
         //    闸**——那颗图标是否画出来由 `unlockPillShown` 同一条判据决定(见
@@ -1394,12 +1528,12 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             if !isDragArmed {
                 cancelPendingPress()
                 clearControlsHoverState()
-                if isHoveringLyrics { isHoveringLyrics = false }
+                if isHoveringFadeZone { isHoveringFadeZone = false }
             }
             stopFontZoom()
             return
         }
-        let loc = NSEvent.mouseLocation
+        let loc = pointerLocation
         let frame = window.frame
         // 鼠标点转成窗口本地坐标 —— 三个热区都以本地坐标存着(见它们的声明处:存屏幕坐标
         // 会在窗口移动后过期)。窗口本地坐标跟 AppKit 一致:左下原点、y 向上。
@@ -1424,7 +1558,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             // 矩形,已经露出来了才放宽到"歌词 ∪ 控制排"的包围盒(见
             // OverlayControlHitTest.chromeHoverHit;只用包围盒的话,槽位常驻、
             // 矩形无条件上报,包围盒恒被那排按钮撑宽,短歌词下几乎等于没收紧)。
-            // 区域还没合成出来时退回整窗判定 —— 同 isHoveringLyrics 的兜底,宁可宽一点,也别让
+            // 区域还没合成出来时退回整窗判定 —— 同下面 insideLyrics 的兜底,宁可宽一点,也别让
             // 按钮整个叫不出来。
             let insideChrome = insideWindow
                 && (OverlayControlHitTest.chromeHoverHit(
@@ -1460,11 +1594,10 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             setControlCapture(nowHovered != nil)
             // 歌词命中是**独立**的一套:窗口内 + 压在文字矩形上才算。热区还没上报上来
             // (刚显示、或者这一轮没有任何文字)时退回窗口判定,别让功能整个失灵。
+            // 只喂给接管点击;「悬停时淡化」有背景时认整张卡片,在 refreshFadeHover 里另判,两边别合成一个量。
             let insideLyrics = insideWindow
                 && (lyricsHotZoneLocal.map { $0.contains(localPoint) } ?? true)
-            if isHoveringLyrics != insideLyrics {
-                isHoveringLyrics = insideLyrics
-            }
+            refreshFadeHover()
             // 判据跟下面 .leftMouseDown 立刻武装那条一致:热区还没上报上来时按下退回长按,也就不接。
             setLyricsCapture(insideLyrics && lyricsHotZoneLocal != nil && !isPositionLocked
                              && !placementMode.isPreset && !AppSettings.shared.overlayDragNeedsLongPress

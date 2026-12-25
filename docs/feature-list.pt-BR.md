@@ -488,10 +488,11 @@ A letra flutuante pode mostrar a próxima linha no mesmo tamanho, uma à esquerd
 
 ### Esmaecer ao passar o ponteiro
 
-A letra flutuante fica transparente enquanto o ponteiro está sobre ela, para nunca tapar o que está embaixo. A janela da letra mini tem a própria opção e também pode deixar os cliques passarem para a janela de baixo enquanto esmaecida; mantenha ⌥ pressionada para usar a janela mini.
+A letra flutuante fica transparente enquanto o ponteiro está sobre ela, para nunca tapar o que está embaixo. Com fundo, vale passar por qualquer parte dele. “Opacidade ao passar o ponteiro” define o quanto ela esmaece, até sumir por completo. A janela da letra mini tem a própria opção e também pode deixar os cliques passarem para a janela de baixo enquanto esmaecida; mantenha ⌥ pressionada para usar a janela mini.
 
 - Desativado por padrão
 - Ajustes: Exibição da letra › Letra flutuante › Comportamento › Esmaecer ao passar o ponteiro
+- Ajustes: Exibição da letra › Letra flutuante › Comportamento › Opacidade ao passar o ponteiro
 - Ajustes: Exibição da letra › Janela da letra › Comportamento › Esmaecer ao passar o ponteiro
 - Ajustes: Exibição da letra › Janela da letra › Comportamento › Cliques passam ao esmaecer
 
@@ -1044,7 +1045,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 402 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 403 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1127,7 +1128,7 @@ Todos os ajustes da janela Ajustes, por local: 402 no total. Digite um nome no c
 - **Tema**
 - **Largura**
 - **Posição**
-- **Restaurar padrões**: Restaura só o tema, a fonte e as cores
+- **Restaurar padrões**: Restaura só o tema, a fonte, as cores e a opacidade ao passar o ponteiro
 
 ### Exibição da letra › Letra flutuante › OBS
 
@@ -1189,6 +1190,7 @@ Todos os ajustes da janela Ajustes, por local: 402 no total. Digite um nome no c
 - **Bloquear posição**
 - **Clique e segure para arrastar**
 - **Esmaecer ao passar o ponteiro**
+- **Opacidade ao passar o ponteiro**
 - **Mostrar controles ao passar o ponteiro**
 - **Ocultar em capturas de tela**
 - **Ocultar na pausa**

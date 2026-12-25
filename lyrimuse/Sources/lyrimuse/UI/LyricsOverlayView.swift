@@ -102,8 +102,10 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var textOpacity = OverlayTextOpacity.defaultValue
     // ---- 来自 AppSettings(只挑悬浮窗读的这一小片) ----
     @Published private(set) var lockPosition = false
-    /// 指针划过时让开(见 AppSettings.overlayFadeOnHover)。
+    /// 「悬停时淡化」(见 AppSettings.overlayFadeOnHover)。
     @Published private(set) var fadeOnHover = false
+    /// 淡到多少(`AppSettings.overlayHoverOpacity`,已夹回范围)。
+    @Published private(set) var hoverOpacity = OverlayHoverFade.defaultValue
     /// 位置模式(见 AppSettings.overlayPlacementMode)。视图只关心一件事:内容块在窗口里
     /// 贴顶还是贴底(`.bottomCenter` 贴底,其余贴顶),见 body 末尾那条 `.frame(alignment:)`。
     @Published private(set) var placementMode: OverlayPlacementMode = .free
@@ -305,6 +307,8 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
                 .sink { [weak self] in self?.textOpacity = $0 },
             s.$lockPosition.removeDuplicates().sink { [weak self] in self?.lockPosition = $0 },
             s.$overlayFadeOnHover.removeDuplicates().sink { [weak self] in self?.fadeOnHover = $0 },
+            s.$overlayHoverOpacity.map { OverlayHoverFade.clamped($0) }.removeDuplicates()
+                .sink { [weak self] in self?.hoverOpacity = $0 },
             s.$overlayPlacementMode.removeDuplicates().sink { [weak self] in self?.placementMode = $0 },
             // 悬浮歌词自己那份读音 / 译文(歌词窗口那份是 showRomanization / showTranslation),见 04 章决策 42。
             s.$overlayShowRomanization.removeDuplicates().sink { [weak self] in self?.showRomanization = $0 },
@@ -407,9 +411,9 @@ protocol OverlayChromeSource: ObservableObject {
     /// 指针压在**歌词或控制排**上 —— 播放控制排(或锁定态的解锁提示)的显示条件。
     /// 从"指针在窗口上"收紧,命中区见 `OverlayControlHitTest.chromeHoverZone`。
     var isHoveringForControls: Bool { get }
-    /// 指针压在**歌词文字**上 —— 「指针划过时让开」的命中判据。跟上面那个的区别是它**不**
-    /// 把控制排并进来:让开是为了看清歌词底下那块桌面,指针停在按钮排上时歌词不该跟着淡掉。
-    var isHoveringLyrics: Bool { get }
+    /// 指针在「悬停时淡化」的触发范围里:有背景时是整张卡片,背景透明时只有歌词文字(`OverlayHoverFade.isHovering`)。
+    /// **不**含控制排:让开是为了看清歌词底下那块桌面,指针停在按钮排上时歌词不该跟着淡掉。
+    var isHoveringFadeZone: Bool { get }
     /// 指针压在**控制排本身**上(播放控制胶囊,或锁定态那颗解锁按钮)。跟上面那个
     /// `isHoveringForControls` 是两件事:那个决定"要不要显示",这个决定"能不能
     /// 让它横向换边" —— 用户正瞄着按钮时把落点冻住,见 `OverlayControlsSidePin`。
@@ -560,8 +564,10 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     /// LyricsOverlayWindowController.performControlAction。
     var onControlRectsChange: ([OverlayControlID: CGRect]) -> Void = { _ in }
     /// 歌词**文字**实际占据的矩形(overlayContent 命名坐标空间,多元素并集)。
-    /// 给「指针划过时让开」当命中判据 —— 见 LyricsTextRectPreferenceKey。
+    /// 接不接住点击、控制排出不出来、背景透明时淡不淡都按它判 —— 见 LyricsTextRectPreferenceKey。
     var onLyricsTextRectChange: (CGRect) -> Void = { _ in }
+    /// 歌词卡片(背景那块圆角矩形)的范围,坐标同上。有背景时「悬停时淡化」按它判。
+    var onCardRectChange: (CGRect) -> Void = { _ in }
     /// 设置页编辑台的可点区域用:主行、读音 / 译文 / 下一句各自的矩形,坐标在这个命名坐标空间里(编辑台在画布那层定的)。
     /// nil = 不量,那几层测量整个不挂 —— 真窗口恒为 nil。见 04 章决策 43。
     var contentRowRectsSpace: String? = nil
@@ -596,15 +602,18 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             adjustingWidth: overlayController.isAdjustingWidth) && !overlayController.isDragArmed
     }
 
-    /// 「指针划过时让开」的当前不透明度。
+    /// 「悬停时淡化」的当前不透明度(`OverlayHoverFade.opacity`),1 = 没淡。
     ///
-    /// 做成淡到 15% 而不是整窗 orderOut:orderOut 会打断 `updateActualVisibility` 那套
-    /// 状态机(它同时被"暂停时隐藏""截屏时隐藏""手动开关"三方驱动),而这里要的只是
-    /// "临时看一眼下面",不该跟那三个真正的可见性来源抢同一个开关。留 15% 也让用户知道
-    /// 窗口还在那儿、不是消失了。
+    /// 淡到 0 也只动透明度、不 orderOut:orderOut 会打断 `updateActualVisibility` 那套
+    /// 状态机(它同时被"暂停时隐藏""截屏时隐藏""手动开关"三方驱动),而且窗口一藏鼠标监听器就卸了,
+    /// 指针移出去也恢复不回来。
+    ///
+    /// 控制器按同一个函数、同样几个输入算一份(`LyricsOverlayWindowController.fadeOpacity`),管窗口阴影和停表。
     private var hoverFadeOpacity: Double {
-        // 调宽度时指针就在窗口上来回,淡掉就看不清折行变成什么样了。
-        playback.fadeOnHover && overlayController.isHoveringLyrics && !overlayController.isAdjustingWidth ? 0.15 : 1
+        OverlayHoverFade.opacity(
+            enabled: playback.fadeOnHover, hovering: overlayController.isHoveringFadeZone,
+            adjustingWidth: overlayController.isAdjustingWidth, dragging: overlayController.isDragArmed,
+            dimmed: playback.hoverOpacity)
     }
 
     /// 这一屏实际要画的那一行。真窗口恒等于 `playback.currentLine`(`previewLine` 是 nil),
@@ -665,16 +674,18 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         .onPreferenceChange(ControlsFramePreferenceKey.self) { onControlsFrameChange($0) }
         .onPreferenceChange(ControlRectsPreferenceKey.self) { onControlRectsChange($0) }
         .onPreferenceChange(LyricsTextRectPreferenceKey.self) { onLyricsTextRectChange($0) }
+        .onPreferenceChange(OverlayCardRectPreferenceKey.self) { onCardRectChange($0) }
         .onPreferenceChange(ContentRowRectsPreferenceKey.self) { onContentRowRectsChange($0) }
         .animation(.easeOut(duration: 0.16), value: controlsVisible)
         .animation(.easeOut(duration: 0.3), value: overlayController.showDragHint)
         .animation(.easeOut(duration: 0.2), value: overlayController.transientHint)
         .animation(.easeOut(duration: 0.2), value: overlayController.placementLockNotice)
-        // 「指针划过时让开」。挂在**测量之后** —— opacity 不改布局,所以放哪一层都不影响上面
+        // 「悬停时淡化」。挂在**测量之后** —— opacity 不改布局,所以放哪一层都不影响上面
         // 那三条 preference 报出去的高度/热区;放这里只是让它和上面两条动画归在一起看得清。
         // 淡出比淡入慢一点(0.18 vs 0.12):指针扫过去要立刻让开才有用,回来时慢一点更从容。
         .opacity(hoverFadeOpacity)
-        .animation(.easeOut(duration: hoverFadeOpacity < 1 ? 0.12 : 0.18), value: hoverFadeOpacity)
+        .animation(.easeOut(duration: hoverFadeOpacity < 1 ? OverlayHoverFade.dimSeconds : OverlayHoverFade.restoreSeconds),
+                   value: hoverFadeOpacity)
         // 控制排每次露出来时重读一次"喜欢"状态。这条状态不跟着 2 秒轮询走(每次读要起一个
         // osascript 子进程,为一个几乎不变的布尔值那么干不值当),换歌时刷一次之外,就靠这里
         // ——正好覆盖"用户刚在 Music.app 里自己点了心、回头来看悬浮窗"这种情况。
@@ -1374,6 +1385,12 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             .padding(.bottom, cardBottomPadding)
             .frame(maxWidth: .infinity, alignment: duetFrameAlignment)
             .background(overlayBackground)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: OverlayCardRectPreferenceKey.self,
+                                           value: proxy.frame(in: .named(overlayCoordSpaceName)))
+                }
+            }
             // 整张卡片的范围,同 `reportsContentRow`;写在这里不经那个泛型扩展(套在 body 这条链上会让不透明返回类型自指)。
             .background {
                 if let space = contentRowRectsSpace {
@@ -2918,8 +2935,8 @@ private let overlayHeartRed = Color(.sRGB, red: 1, green: 0.3, blue: 0.26)
 
 /// 歌词**文字**实际占据的矩形(悬浮窗坐标空间),多行/多元素取并集。
 ///
-/// 给「指针划过时让开」用:不能拿整个窗口矩形当判据,窗口比文字大得多 —— 上下有卡片
-/// 内边距和播放控制槽位、左右是 WrapLayout 撑满留下的空白,指针在歌词附近就会触发淡出。
+/// 接不接住点击、控制排出不出来、背景透明时「悬停时淡化」都按它判:不能拿整个窗口矩形当判据,窗口比文字大得多
+/// —— 上下有卡片内边距和播放控制槽位、左右是 WrapLayout 撑满留下的空白,指针在歌词附近就会触发。
 ///
 /// reduce 必须**合并**、且跳过零矩形:树里没设过这个 key 的分支(测高度那些 Color.clear)
 /// 会贡献 .zero,覆盖式写法会把真实矩形冲掉 —— 同 ControlRectsPreferenceKey 那个坑。
@@ -2929,6 +2946,15 @@ private struct LyricsTextRectPreferenceKey: PreferenceKey {
         let next = nextValue()
         guard next != .zero, next.width > 0, next.height > 0 else { return }
         value = value == .zero ? next : value.union(next)
+    }
+}
+
+/// 歌词卡片(背景那块圆角矩形)的范围。reduce 跳过零矩形,理由同 LyricsTextRectPreferenceKey。
+private struct OverlayCardRectPreferenceKey: PreferenceKey {
+    static let defaultValue: CGRect = .zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let next = nextValue()
+        if !next.isEmpty { value = next }
     }
 }
 

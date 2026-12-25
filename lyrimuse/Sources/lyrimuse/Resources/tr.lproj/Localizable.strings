@@ -541,7 +541,7 @@
 "仅在机器人安全设置开启「签名校验」时需要填写，未开启时也能正常接收消息" = "Yalnızca botun güvenlik ayarlarında “Signature Verification” açıksa gerekir; açık değilse de mesajlar normal şekilde gelir";
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Yalnızca botun güvenlik ayarlarında “Signature” seçiliyse gerekir; boş bırakılırsa imzasız kabul edilir";
 "仅当前条目" = "Yalnızca geçerli kayıt";
-"仅恢复主题、字体和颜色" = "Yalnızca temayı, fontu ve renkleri sıfırlar";
+"仅恢复主题、字体、颜色和悬停时不透明度" = "Yalnızca temayı, fontu, renkleri ve üzerine gelince opaklığı sıfırlar";
 "仅搜索无歌词或仅有纯文本歌词的歌曲" = "Yalnızca şarkı sözü olmayan veya yalnızca düz metin sözü olan parçalar";
 "仅显示前几行" = "Yalnızca ilk birkaç satır gösterilir";
 "仅显示所用播放器和播放进度，不发送歌名、歌手、专辑、歌词、链接和「在播放器上收听」按钮" = "Yalnızca kullandığınız çalar ve ilerleme gösterilir. Parça adı, sanatçı, albüm, şarkı sözleri, bağlantılar ve “Çalarda Dinle” düğmesi gönderilmez";
@@ -1632,6 +1632,7 @@
 "恢复默认" = "Saptanmışlara Dön";
 "恢复默认位置" = "Saptanmış Konuma Dön";
 "悬停时不再显示播放控制" = "Üzerine Gelince Denetimleri Gösterme";
+"悬停时不透明度" = "Üzerine Gelince Opaklık";
 "悬停时显示播放控制" = "Üzerine Gelince Denetimleri Göster";
 "悬停时淡化" = "Üzerine Gelince Soldur";
 "悬浮歌词" = "Yüzen Sözler";

@@ -1128,6 +1128,13 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/overlay-controls?favorite=red"), link("lyrimuse://debug/overlay-controls?notice=0"),
                      link("lyrimuse://debug/overlay-controls?backdrop=blue&show=1")],
                     [nil, nil, nil, nil, nil], "debug: 播放控制排什么都没带、按钮或喜欢状态不认的不认")
+        expectEqual([link("lyrimuse://debug/overlay-hover?at=Left"), link("lyrimuse://debug/overlay-hover?at=off&fade=1"),
+                     link("lyrimuse://debug/overlay-hover?opacity=0")],
+                    [.debug(.overlayHover(at: .left)), .debug(.overlayHover(at: .off, fade: true)), .debug(.overlayHover(at: nil, opacity: 0))],
+                    "debug: 当作指针停在悬浮歌词的留白上、开悬停淡化;不透明度 0 有效")
+        expectEqual([link("lyrimuse://debug/overlay-hover"), link("lyrimuse://debug/overlay-hover?at=middle&fade=1"),
+                     link("lyrimuse://debug/overlay-hover?opacity=-1"), link("lyrimuse://debug/overlay-hover?opacity=nan")],
+                    [nil, nil, nil, nil], "debug: 悬停淡化什么都没带、位置不认、不透明度是负数或不是数的不认")
         expectEqual(link("lyrimuse://debug/touchbar-display?color=Rainbow"), .debug(.touchBarDisplay(color: .rainbow)),
                     "debug: 触控栏歌词颜色切彩虹(大小写不敏感)")
         expectEqual(link("lyrimuse://debug/notch-lyrics-color?color=Custom&hex=ff8000"),
@@ -2584,6 +2591,7 @@ func runDeepLinkTests() {
             .debug(.overlayText(opacity: nil, color: nil, stroke: false, strokeWidth: nil)),
             .debug(.overlayText(opacity: 0.5, color: "custom", stroke: true, strokeWidth: .standard)),
             .debug(.overlayControls(.init(show: false, adjust: true))),
+            .debug(.overlayHover(at: .controls)), .debug(.overlayHover(at: .outside, fade: false, opacity: 0)),
             .debug(.overlayControls(.init(hover: .unlockPill, favorite: .auto, notice: true, follow: false, theme: "karaoke", backdrop: .off))),
             .debug(.menuBarDisplay(artwork: true, content: nil)), .debug(.menuBarDisplay(artwork: nil, content: "title")),
             .debug(.menuBarDisplay(artwork: false, content: "lyrics")),

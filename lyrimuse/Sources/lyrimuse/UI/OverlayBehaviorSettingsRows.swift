@@ -182,15 +182,21 @@ enum OverlayBehaviorItem: String, CaseIterable, Identifiable {
 /// 行为设置",不该知道它内部有几项(同 OverlayTypeSettingsRows)。
 @MainActor
 struct OverlayBehaviorSettingsRows: View {
+    @ObservedObject private var settings = AppSettings.shared
+
     var body: some View {
+        let fades = settings.overlayFadeOnHover
         SettingsRowGroupStack {
             // 「位置」三选一**不在这一组**:它有自己的「位置」入口,抽屉里也单独一组,见
             // `OverlayPlacementSettingsRows.swift`。这一组是 `OverlayBehaviorItem` 的各项开关 + 自动隐藏几项。
             SettingsTileGrid(title: L10n.t("窗口"), columns: 3) {
                 ForEach(OverlayBehaviorItem.allCases.filter { !$0.isAutoHide }) { item in
                     OverlayBehaviorToggleTile(item: item)
+                    // 从属于「悬停时淡化」,只在它开着时出现。
+                    if item == .fadeOnHover, fades { OverlayHoverOpacityCell() }
                 }
             }
+            .animation(.default, value: fades)
             SettingsTileGrid(title: L10n.t("自动隐藏"), columns: 3) {
                 AutoHideToggleTiles(surface: .desktopOverlay)
                 ForEach(OverlayBehaviorItem.allCases.filter(\.isAutoHide)) { item in
@@ -198,6 +204,37 @@ struct OverlayBehaviorSettingsRows: View {
                 }
             }
         }
+    }
+}
+
+/// 「悬停时不透明度」那一格。拖动中节流提交(`SliderCommitThrottle`),同「颜色」里「文字不透明度」。
+@MainActor
+struct OverlayHoverOpacityCell: View {
+    @ObservedObject private var settings = AppSettings.shared
+    @State private var throttle = SliderCommitThrottle()
+
+    private var value: Double { throttle.value(or: settings.overlayHoverOpacity) }
+
+    /// 相等守卫:等值赋值照样广播、写盘。
+    private func commit(_ next: Double) {
+        let settings = AppSettings.shared
+        if settings.overlayHoverOpacity != next { settings.overlayHoverOpacity = next }
+    }
+
+    var body: some View {
+        SettingsControlCell(icon: "circle.dotted", title: L10n.t("悬停时不透明度")) {
+            HStack(spacing: 6) {
+                SteppedSlider(value: Binding(get: { value }, set: { throttle.update($0, commit: commit) }),
+                              in: OverlayHoverFade.range, step: OverlayHoverFade.step,
+                              onEditingChanged: { throttle.editingChanged($0, commit: commit) })
+                    .frame(width: 96)
+                StableReadout(text: OverlayTextOpacity.percentText(value),
+                              widest: OverlayTextOpacity.percentText(OverlayHoverFade.range.upperBound), font: nil, minWidth: 36)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        // 浮层在拖动中途被关掉时收不到松手那一下,把拖到的值提交掉。
+        .onDisappear { throttle.editingChanged(false, commit: commit) }
     }
 }
 

@@ -488,10 +488,11 @@ Yüzen sözler sonraki satırı da tam boyutta gösterebilir: biri solda biri sa
 
 ### İşaretçi üzerindeyken soluklaşma
 
-İşaretçi üzerindeyken yüzen sözler saydamlaşır, böylece altındakileri hiçbir zaman kapatmaz. Mini şarkı sözü penceresinin kendi anahtarı var ve soluklaşmışken tıklamaları alttaki pencereye de geçirebilir; mini pencereyi kullanmak için ⌥ tuşunu basılı tutun.
+İşaretçi üzerindeyken yüzen sözler saydamlaşır, böylece altındakileri hiçbir zaman kapatmaz. Arka plan varsa işaretçinin arka planın herhangi bir yerinde olması yeterlidir. “Üzerine Gelince Opaklık” ne kadar soluklaşacağını belirler; tamamen görünmez de olabilir. Mini şarkı sözü penceresinin kendi anahtarı var ve soluklaşmışken tıklamaları alttaki pencereye de geçirebilir; mini pencereyi kullanmak için ⌥ tuşunu basılı tutun.
 
 - Saptanmış olarak kapalı
 - Ayarlar: Şarkı Sözü Görünümü › Yüzen Sözler › Davranış › Üzerine Gelince Soldur
+- Ayarlar: Şarkı Sözü Görünümü › Yüzen Sözler › Davranış › Üzerine Gelince Opaklık
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Davranış › Üzerine Gelince Soldur
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Davranış › Soluklaşınca Tıklamaları Geçir
 
@@ -1044,7 +1045,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 402. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 403. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1127,7 +1128,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 402. Bir ayara 
 - **Tema**
 - **Genişlik**
 - **Konum**
-- **Saptanmışlara Dön**: Yalnızca temayı, fontu ve renkleri sıfırlar
+- **Saptanmışlara Dön**: Yalnızca temayı, fontu, renkleri ve üzerine gelince opaklığı sıfırlar
 
 ### Şarkı Sözü Görünümü › Yüzen Sözler › OBS
 
@@ -1189,6 +1190,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 402. Bir ayara 
 - **Konumu Kilitle**
 - **Basılı Tutup Sürükle**
 - **Üzerine Gelince Soldur**
+- **Üzerine Gelince Opaklık**
 - **Üzerine Gelince Denetimleri Göster**
 - **Ekran Resimlerinde Gizle**
 - **Duraklatınca Gizle**

@@ -488,10 +488,11 @@ Floating lyrics can show the next line at full size, one line on the left and on
 
 ### Fade when the pointer is over it
 
-Floating lyrics turn see-through while the pointer is over them, so they never block what is underneath. The mini lyrics window has its own switch, and can also let clicks through to the window underneath while faded; hold ⌥ to use the mini window.
+Floating lyrics turn see-through while the pointer is over them, so they never block what is underneath. With a background, pointing anywhere on it counts. Hover Opacity sets how far they fade, down to completely invisible. The mini lyrics window has its own switch, and can also let clicks through to the window underneath while faded; hold ⌥ to use the mini window.
 
 - Off by default
 - Settings: Lyrics Display › Floating Lyrics › Behavior › Fade on Hover
+- Settings: Lyrics Display › Floating Lyrics › Behavior › Hover Opacity
 - Settings: Lyrics Display › Lyrics Window › Behavior › Fade on Hover
 - Settings: Lyrics Display › Lyrics Window › Behavior › Click Through While Faded
 
@@ -1044,7 +1045,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 402 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 403 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1127,7 +1128,7 @@ Every setting in the Settings window, by where it lives: 402 in all. Type a name
 - **Theme**
 - **Width**
 - **Position**
-- **Reset to Defaults**: Resets theme, font and colors only
+- **Reset to Defaults**: Resets theme, font, colors and hover opacity only
 
 ### Lyrics Display › Floating Lyrics › OBS
 
@@ -1189,6 +1190,7 @@ Every setting in the Settings window, by where it lives: 402 in all. Type a name
 - **Lock Position**
 - **Click and Hold to Drag**
 - **Fade on Hover**
+- **Hover Opacity**
 - **Show Controls on Hover**
 - **Hide in Screenshots**
 - **Hide When Paused**
