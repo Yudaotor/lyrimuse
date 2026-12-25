@@ -327,6 +327,7 @@ final class TelemetryService {
         let surfaces: [(Bool, String)] = [
             (settings.classicOverlayEnabled, "overlay"), (settings.notchOverlayEnabled, "notch"),
             (settings.showLyricsInMenuBar, "menubar"), (settings.showLyricsInTouchBar, "touchbar"),
+            (settings.showLiveActivity && LiveActivityController.shared.isOffered, "live-activity"),
             (settings.webLyricsEnabled, "web-lyrics"), (settings.obsLyricsEnabled, "obs"),
             (settings.discordPresenceEnabled, "discord"), (settings.nowPlayingNotifications, "notifications"),
             (LyricsWindowSession.shouldReopenAtLaunch, "lyrics-window"),

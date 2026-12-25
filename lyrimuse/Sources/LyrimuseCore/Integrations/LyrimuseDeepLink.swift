@@ -40,6 +40,7 @@ import LyrimuseCoreLyrics
 ///                                   不碰引擎和状态文件
 ///     debug/accessibility-access?scope=partial&allowed=<bundle id,…>   当作辅助功能权限放行到这一步(`none` / `partial` / `full`,
 ///                                   `off=1` 收掉):只改 Lyrimuse 自己的判断,不动系统授权
+///     debug/live-activity?offer=on   实时活动:假装给用 / 不给用、开关、当作手动关掉、重新显示、固定一条提示(见 `LiveActivityDebug`)
 ///     debug/open-player             把正在放的播放器带到台前,同点来源角标(网页平台翻到正在放歌的标签页)
 ///     debug/push-hold?minutes=60&id=<名字>   推送暂停:这段时间引擎不推听歌报告等消息,关掉后漏的那期照常补推(`off=1` 收掉)
 ///     debug/volume?percent=50&expect=vlc   对当前播放器发控制的几条(favorite、seek、volume)带 `expect` 时,当前播放器不是这家就不发;
@@ -580,6 +581,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 触控栏自动展开 / 收起当作在放 / 停了,不看播放器(`debug/touchbar-playing?state=on|off|auto`,`auto` = 交还给它)。
         /// 不碰播放器、不盖掉歌词就能造「展开着 → 暂停」验自动收起。nil = auto。
         case touchBarPlaying(override: Bool?)
+        /// 实时活动(`debug/live-activity`):`offer=on|off|auto` 假装这个版本给用 / 不给用(低于 macOS 27.3 的样子)/ 交还,跨重启保留;
+        /// `on=1|0` 开关;`act=dismiss|again` 当作在系统里手动关掉了 / 点「重新显示」;
+        /// `notice=system-off|dismissed|needs-window|overlap|auto` 设置页固定显示这条提示 / 交还。一次只带一项。
+        case liveActivity(LiveActivityDebug)
         /// 触控栏换到「更多」页 / 回到歌词页(`debug/touchbar-more?page=more|lyrics[&items=all]`),同点「⋯」键、点返回;
         /// `items=all` 时七项全放、不看播放器支持哪几项,不碰播放器验这一页放不放得下。展开条收着时只换页、不展开。
         case touchBarMorePage(open: Bool, allItems: Bool)
@@ -2221,6 +2226,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/touchbar-hide-collapse"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.touchBarHideCollapseKey(on: on))
+        case ("debug", "/live-activity"):
+            guard let act = LiveActivityDebug(offer: value("offer"), on: value("on"), act: value("act"), notice: value("notice"))
+            else { return nil }
+            self = .debug(.liveActivity(act))
         case ("debug", "/touchbar-playing"):
             switch value("state")?.lowercased() {
             case "on": self = .debug(.touchBarPlaying(override: true))
@@ -3589,6 +3598,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .touchBarHideCollapseKey(on):
                 components.path = "/touchbar-hide-collapse"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
+            case let .liveActivity(act):
+                components.path = "/live-activity"
+                components.queryItems = [URLQueryItem(name: act.query.name, value: act.query.value)]
             case let .touchBarPlaying(override):
                 components.path = "/touchbar-playing"
                 components.queryItems = [URLQueryItem(name: "state", value: override.map { $0 ? "on" : "off" } ?? "auto")]

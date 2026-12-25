@@ -1,5 +1,5 @@
 import ActivityKit
-import AppKit
+import ImageIO
 import SwiftUI
 import WidgetKit
 import os
@@ -20,11 +20,11 @@ struct LyricsLiveActivity: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) { Card(state: context.state, isStale: context.isStale) }
             } compactLeading: {
-                Cover(name: context.state.artSmall, side: 24).padding(.leading, 5).padding(.trailing, 1)
+                Cover(name: context.state.art, side: 24).padding(.leading, 5).padding(.trailing, 1)
             } compactTrailing: {
                 CompactText(state: context.state, isStale: context.isStale)
             } minimal: {
-                Cover(name: context.state.artSmall, side: 22)
+                Cover(name: context.state.art, side: 22)
             }
         }
     }
@@ -44,7 +44,7 @@ private struct CompactText: View {
                 ForEach(Array(state.rows.prefix(2).enumerated()), id: \.offset) { SweepRow(row: $1) }
             }
         }
-        .font(.system(size: 12, weight: .semibold))
+        .font(.system(size: isStale || state.rows.count < 2 ? 12 : 10.2, weight: .semibold))
         .frame(width: 118, alignment: .leading)
         .padding(.leading, 3)
         .padding(.trailing, 8)
@@ -52,11 +52,12 @@ private struct CompactText: View {
 }
 
 /// 底色是淡的字,上面盖一条按时间走的进度条,再用同样的字遮住:变亮由系统推进,不用逐帧更新。
+/// 字号写死、不用 `minimumScaleFactor`:遮罩那份字拿到的高度差一点点就会被单独缩小,两层字错开。
 private struct SweepRow: View {
     let row: LiveActivityState.Row
 
     var body: some View {
-        let text = Text(row.text).lineLimit(1).minimumScaleFactor(0.85)
+        let text = Text(row.text).lineLimit(1).fixedSize(horizontal: false, vertical: true)
         if let start = row.start, let end = row.end, end > start {
             text.opacity(0.45).overlay(alignment: .leading) {
                 ProgressView(timerInterval: start...end, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
@@ -78,7 +79,8 @@ private struct SweepBar: ViewModifier {
     }
 }
 
-/// 点开后的卡片。每次更新系统都整张重画,保持简单:加一层动效,扩展的 CPU 就会成倍涨。
+/// 点开后的卡片。每次更新系统都把它按几种环境各画一遍存下来,扩展的 CPU 几乎都花在这里,加东西前先量指令数
+/// (见 20 章决策 3)。菜单栏上点开的是锁屏那一份,系统灵动岛展开用的是 `DynamicIslandExpandedRegion`,两份都要(见 20 章决策 2)。
 private struct Card: View {
     let state: LiveActivityState
     let isStale: Bool
@@ -86,7 +88,7 @@ private struct Card: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                Cover(name: state.artLarge, side: 44)
+                Cover(name: state.art, side: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(state.title).font(.headline).lineLimit(1)
                     Text(state.artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
@@ -98,6 +100,8 @@ private struct Card: View {
                 if state.duration > 0 { progress }
             }
         }
+        // 菜单栏上的卡片按理想宽度收,不给就跟着歌词长短变窄。
+        .frame(idealWidth: 376, maxWidth: .infinity, alignment: .leading)
         .padding(16)
     }
 
@@ -107,7 +111,8 @@ private struct Card: View {
                 let range = start...start.addingTimeInterval(state.duration)
                 ProgressView(timerInterval: range, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
                     .progressViewStyle(.linear).tint(.white)
-                times { Text(timerInterval: range, countsDown: false) }
+                // `Text(timerInterval:)`、`Text(_:style: .timer)` 都比它贵。
+                times { Text(TimeDataSource<Date>.durationOffset(to: start), format: .time(pattern: clockPattern)) }
             } else {
                 ProgressView(value: min(max(state.position / state.duration, 0), 1)).progressViewStyle(.linear).tint(.white)
                 times { Text(clock(state.position)) }
@@ -116,17 +121,19 @@ private struct Card: View {
     }
 
     private func times(@ViewBuilder elapsed: () -> some View) -> some View {
-        HStack {
-            elapsed().frame(maxWidth: .infinity, alignment: .leading)
-            Text(clock(state.duration)).frame(maxWidth: .infinity, alignment: .trailing)
-        }
-        .font(.caption.monospacedDigit())
-        .foregroundStyle(.secondary)
+        // 走时的字量一次尺寸就贵,放进 overlay 不参与外层排版。
+        Color.clear.frame(height: 13)
+            .overlay(alignment: .leading) { elapsed().frame(width: 64, height: 13, alignment: .leading) }
+            .overlay(alignment: .trailing) { Text(clock(state.duration)) }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
     }
 
     private func clock(_ seconds: Double) -> String {
-        Duration.seconds(max(0, seconds)).formatted(.time(pattern: seconds >= 3600 ? .hourMinuteSecond : .minuteSecond))
+        Duration.seconds(max(0, seconds)).formatted(.time(pattern: clockPattern))
     }
+
+    private var clockPattern: Duration.TimeFormatStyle.Pattern { state.duration >= 3600 ? .hourMinuteSecond : .minuteSecond }
 }
 
 private struct Cover: View {
@@ -136,7 +143,7 @@ private struct Cover: View {
     var body: some View {
         Group {
             if let image = load() {
-                Image(nsImage: image).resizable().scaledToFill()
+                Image(decorative: image, scale: 2).resizable().scaledToFill()
             } else {
                 ZStack {
                     Color.gray.opacity(0.4)
@@ -148,10 +155,18 @@ private struct Cover: View {
         .clipShape(RoundedRectangle(cornerRadius: side / 5))
     }
 
+    /// 每次更新要画好几遍,图只解一次。
+    @MainActor private static var cached: (name: String, image: CGImage)?
+
     /// 沙盒里 `NSHomeDirectory()` 是容器目录,真实主目录要从用户记录里取。
-    private func load() -> NSImage? {
+    @MainActor private func load() -> CGImage? {
         guard let name, !name.contains("/"), let home = getpwuid(getuid())?.pointee.pw_dir else { return nil }
         let directory = URL(fileURLWithPath: String(cString: home)).appendingPathComponent(LiveActivityState.artworkDirectory)
-        return (try? Data(contentsOf: directory.appendingPathComponent(name))).flatMap(NSImage.init(data:))
+        if let cached = Self.cached, cached.name == name { return cached.image }
+        guard let source = CGImageSourceCreateWithURL(directory.appendingPathComponent(name) as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
+        else { return nil }
+        Self.cached = (name, image)
+        return image
     }
 }

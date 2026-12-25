@@ -4424,7 +4424,7 @@ public final class LocalPlaybackSource: ObservableObject {
             stopFastTimer()
             return
         }
-        var next = syncEngine.nextChangeMs(afterRaw: pos, trackEndMs: currentDurationMs)
+        var next = syncEngine.nextChangeMs(afterRaw: pos, trackEndMs: currentDurationMs, surfaces: Self.tickedSurfaces)
         if !currentLineFillSettled {
             let settle = settledThresholdMs - syncEngine.effectiveOffsetMs
             if settle > pos { next = min(next ?? settle, settle) }
@@ -4602,6 +4602,30 @@ public final class LocalPlaybackSource: ObservableObject {
         let r = syncEngine.tickQuery(atMs: pos, trackEndMs: currentDurationMs)
         return LyricsLookahead(index: r.index, scrollIndex: r.scrollIndex, overlappingIndices: r.overlappingIndices,
                                gapIndex: r.gapIndex, nextChangeInMs: syncEngine.nextChangeMs(afterRaw: pos, trackEndMs: currentDurationMs).map { $0 - pos })
+    }
+
+    /// 歌词那一拍发布的几个面。实时活动不在里面:它要提前取词,自己定下一次的时刻(`liveActivityLookahead`)。
+    private static let tickedSurfaces = LineBreakSurface.allCases.filter { $0 != .liveActivity }
+
+    /// 实时活动胶囊「提前一小段之后」该显示的内容。
+    public struct LiveActivityLookahead: Equatable {
+        public let line: SyncedLyricLine?
+        /// 前奏、间奏里,没有哪一句可显示。
+        public let isInterlude: Bool
+        /// 从此刻起多久之后内容会变(播放位置时间轴);往后不会再变时 nil。
+        public let nextChangeInMs: Int?
+    }
+
+    /// `leadMs` 按这份歌词有没有逐字时间取;暂停时不提前。没有歌词、歌词被压着(广告、电台串场)时 nil。
+    /// 要先给 `.liveActivity` 报过宽度预算(`setLineLayoutBudget`)。不改这里的任何状态。
+    public func liveActivityLookahead(leadMs: (_ hasWordTiming: Bool) -> Int) -> LiveActivityLookahead? {
+        guard syncEngine.hasContent, !lyricLinesSuppressed else { return nil }
+        guard let pos = anchor.map({ $0.extrapolatedPositionMs() + leadMs(syncEngine.showsWordTiming) }) ?? pausedPositionMs
+        else { return nil }
+        let lyrics = syncEngine.surfaceTick(.liveActivity, atMs: pos, trackEndMs: currentDurationMs)
+        let next = syncEngine.nextChangeMs(afterRaw: pos, trackEndMs: currentDurationMs, surfaces: [.liveActivity])
+        return LiveActivityLookahead(line: lyrics.compactLine, isInterlude: lyrics.compactLine == nil,
+                                     nextChangeInMs: next.map { $0 - pos })
     }
 
     private func fastTick() {

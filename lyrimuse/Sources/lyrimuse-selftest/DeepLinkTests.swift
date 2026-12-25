@@ -1191,6 +1191,17 @@ func runDeepLinkTests() {
         expectEqual([link("lyrimuse://debug/touchbar-pause-collapse"), link("lyrimuse://debug/touchbar-pause-collapse?delay=15"),
                      link("lyrimuse://debug/touchbar-pause-collapse?delay=abc&on=1"), link("lyrimuse://debug/touchbar-pause-collapse?on=maybe")],
                     [nil, nil, nil, nil], "debug: 暂停多久收起两项都没带、秒数不在档里或认不出都不认")
+        expectEqual(["offer=on", "offer=OFF", "offer=auto", "on=1", "on=0", "act=dismiss", "act=again", "notice=system-off",
+                     "notice=dismissed", "notice=needs-window", "notice=overlap", "notice=auto"]
+                        .map { link("lyrimuse://debug/live-activity?" + $0) },
+                    [.debug(.liveActivity(.offer(true))), .debug(.liveActivity(.offer(false))), .debug(.liveActivity(.offer(nil))),
+                     .debug(.liveActivity(.enabled(true))), .debug(.liveActivity(.enabled(false))), .debug(.liveActivity(.dismiss)),
+                     .debug(.liveActivity(.showAgain)), .debug(.liveActivity(.notice(.systemOff))), .debug(.liveActivity(.notice(.dismissed))),
+                     .debug(.liveActivity(.notice(.needsWindow))), .debug(.liveActivity(.notice(.overlap))),
+                     .debug(.liveActivity(.notice(nil)))], "debug: 实时活动给不给用、开关、手动关掉、重新显示、固定提示")
+        expectEqual(["", "?offer=maybe", "?on=yes", "?act=start", "?notice=none", "?offer=on&on=1"]
+                        .map { link("lyrimuse://debug/live-activity" + $0) }.allSatisfy { $0 == nil }, true,
+                    "debug: 实时活动没带、认不出、一次带两项都不认")
         expectEqual([link("lyrimuse://debug/touchbar-playing?state=on"), link("lyrimuse://debug/touchbar-playing?state=OFF"),
                      link("lyrimuse://debug/touchbar-playing?state=auto"), link("lyrimuse://debug/touchbar-playing"),
                      link("lyrimuse://debug/touchbar-playing?state=paused")],
@@ -2515,6 +2526,9 @@ func runDeepLinkTests() {
             .debug(.touchBarPauseCollapse(on: false, delaySecs: nil)),
             .debug(.touchBarHideCollapseKey(on: true)), .debug(.touchBarHideCollapseKey(on: false)),
             .debug(.touchBarPlaying(override: true)), .debug(.touchBarPlaying(override: false)), .debug(.touchBarPlaying(override: nil)),
+            .debug(.liveActivity(.offer(true))), .debug(.liveActivity(.offer(false))), .debug(.liveActivity(.offer(nil))),
+            .debug(.liveActivity(.enabled(true))), .debug(.liveActivity(.enabled(false))), .debug(.liveActivity(.dismiss)),
+            .debug(.liveActivity(.showAgain)), .debug(.liveActivity(.notice(.systemOff))), .debug(.liveActivity(.notice(nil))),
             .debug(.touchBarMorePage(open: true, allItems: true)), .debug(.touchBarMorePage(open: true, allItems: false)),
             .debug(.touchBarMorePage(open: false, allItems: false)),
             .debug(.touchBarMoreLayout(widths: [621])), .debug(.touchBarMoreLayout(widths: [621, 940.5])),

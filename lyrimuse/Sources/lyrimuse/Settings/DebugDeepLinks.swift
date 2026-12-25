@@ -992,6 +992,9 @@ enum DebugDeepLinks {
         case let .touchBarHideCollapseKey(on):
             AppSettings.shared.touchBarHidesCollapseKey = on
             logger.notice("debug touch bar hide collapse key=\(on, privacy: .public)")
+        case let .liveActivity(act):
+            LiveActivityController.shared.perform(debug: act)
+            logger.notice("debug live activity \(act.query.name, privacy: .public)=\(act.query.value, privacy: .public)")
         case let .touchBarPlaying(override):
             TouchBarLyricsController.shared.setPlayingOverride(override)
             logger.notice("debug touch bar playing override=\(override.map { String($0) } ?? "auto", privacy: .public)")
@@ -1694,7 +1697,7 @@ enum DebugDeepLinks {
             ],
             "settings": [
                 "overlay": s.classicOverlayEnabled, "notch": s.notchOverlayEnabled, "menuBar": s.showLyricsInMenuBar,
-                "touchBar": s.showLyricsInTouchBar, "lockPosition": s.lockPosition,
+                "touchBar": s.showLyricsInTouchBar, "liveActivity": s.showLiveActivity, "lockPosition": s.lockPosition,
                 "overlayTranslation": s.overlayShowTranslation, "windowTranslation": s.showTranslation,
                 "overlayRomanization": s.overlayShowRomanization, "windowRomanization": s.showRomanization,
                 "lyricsWindowOpen": defaults.bool(forKey: LyricsWindowSession.openKey),
@@ -1709,6 +1712,7 @@ enum DebugDeepLinks {
             "fullDiskAccess": FullDiskAccessPermission.shared.debugState,
             "touchBarAvailability": TouchBarAvailability.shared.debugState,
             "touchBar": TouchBarLyricsController.shared.debugState,
+            "liveActivity": LiveActivityController.shared.debugState,
             // Dock 右键菜单此刻有哪几条(只读标题,不弹菜单)。
             "dockMenu": DockMenuController().makeMenu().items.map(\.title),
             // 后台读的状态文件此刻发布出来的结论:Last.fm 镜像(`loaded` 为 false = 第一次还没读完)、引擎报的网络不通、

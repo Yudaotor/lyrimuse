@@ -31,12 +31,12 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
     public var songStart: Date?
     public var position: Double
     public var duration: Double
-    public var artSmall: String?
-    public var artLarge: String?
+    /// 封面文件名,胶囊和卡片用同一张。
+    public var art: String?
 
     public init(
         title: String = "", artist: String = "", line: String = "", rows: [Row] = [], songStart: Date? = nil,
-        position: Double = 0, duration: Double = 0, artSmall: String? = nil, artLarge: String? = nil
+        position: Double = 0, duration: Double = 0, art: String? = nil
     ) {
         self.title = title
         self.artist = artist
@@ -45,8 +45,7 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
         self.songStart = songStart
         self.position = position
         self.duration = duration
-        self.artSmall = artSmall
-        self.artLarge = artLarge
+        self.art = art
     }
 
     /// 封面文件所在目录,相对用户主目录。跟 `lyrimuse/LiveActivity/widget.entitlements` 里放行的只读路径必须一致。

@@ -201,6 +201,13 @@ public enum LyricsSegmenter {
         }
 
         public var text: String { words.map(\.text).joined() }
+
+        /// 同一段,换个开始显示的时刻(词的时刻不动)。
+        func starting(at startMs: Int) -> Part {
+            Part(index: index, count: count, startMs: startMs, words: words, estimated: estimated,
+                 groupSizes: groupSizes, groupRomanizations: groupRomanizations,
+                 translation: translation, romanization: romanization)
+        }
     }
 
     /// 一段显示单位:第 firstLine…lastLine 行并成的一句;`part` 非 nil 时是第 firstLine 行拆开后的一段。

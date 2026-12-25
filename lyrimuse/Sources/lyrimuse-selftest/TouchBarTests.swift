@@ -674,8 +674,8 @@ func runTouchBarTests() {
 
     // ---- 按宽度断句:触控栏是第四个断句的面,按它自己报的宽拆长句、并短句;没报宽度时一句一句换 ----
     do {
-        expectEqual(LineBreakSurface.allCases.map(\.rawValue), ["overlay", "notch", "menuBar", "touchBar"],
-                    "触控栏断句: 断句的面是三个形态加触控栏")
+        expectEqual(LineBreakSurface.allCases.map(\.rawValue), ["overlay", "notch", "menuBar", "touchBar", "liveActivity"],
+                    "触控栏断句: 断句的面是三个形态加触控栏、实时活动")
         expectEqual(LyricsSurface.allCases.map { LineBreakSurface($0).rawValue }, LyricsSurface.allCases.map(\.rawValue),
                     "触控栏断句: 三个形态对得上同名的断句面")
         // 量宽:每个字符 10pt(同 sync-engine 组那一段),期望值可以手算。

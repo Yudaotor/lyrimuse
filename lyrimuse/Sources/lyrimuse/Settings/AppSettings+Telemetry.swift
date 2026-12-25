@@ -82,6 +82,7 @@ extension AppSettings {
             ("overlayNextLineScale", overlayNextLineScale),
             ("showLyricsInMenuBar", showLyricsInMenuBar),
             ("showLyricsInTouchBar", showLyricsInTouchBar),
+            ("showLiveActivity", showLiveActivity),
             ("touchBarLyricsKaraoke", touchBarLyricsKaraoke),
             ("touchBarLyricsColorMode", touchBarLyricsColorMode),
             ("touchBarLyricsColorHex", touchBarLyricsColorHex),

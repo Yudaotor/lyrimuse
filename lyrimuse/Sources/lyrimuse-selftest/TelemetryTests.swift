@@ -1762,7 +1762,7 @@ func runTelemetryTests() {
                               "DisplayCycleLimit.onLimitReached = { event in"), true, "超限(契约): App 启动时接上记账")
         let terminate = sourceBody("func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {",
                                    in: text("lyrimuse/AppDelegate.swift"))
-        expectEqual(sourceHas(terminate, "guard saveConfig || TelemetryActivity.shared.hasPendingWrites || sendingFirstDay else { return .terminateNow }")
+        expectEqual(sourceHas(terminate, "guard saveConfig || TelemetryActivity.shared.hasPendingWrites || sendingFirstDay || endingLiveActivity else { return .terminateNow }")
                     && sourceHas(terminate, "TelemetryActivity.shared.flushPendingWrites(timeout: 1) {")
                     && !terminate.contains("waitForPendingWrites"), true,
                     "超限(契约): 退出前把遥测攒着的写盘写掉,主线程只异步等、最多 1 秒(同步等会跟写盘互相等死)")

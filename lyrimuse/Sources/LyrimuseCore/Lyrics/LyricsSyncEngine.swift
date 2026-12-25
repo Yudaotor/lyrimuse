@@ -3237,7 +3237,9 @@ public final class LyricsSyncEngine {
     /// 播放位置时间轴);nil = 往后再也不会变。歌词那一拍按它排下一拍(见 08 章决策 47)。只会早不会晚:两边判据
     /// 用到的时刻全列在这里,取第一个晚于此刻的 —— 列早了只是白醒一次,漏列一个,那一样就要等别的原因醒来才变。
     /// 两边的判据加了新的时刻,这里要跟着加(selftest 沿时间轴细扫核对)。
-    public func nextChangeMs(afterRaw rawPosMs: Int, trackEndMs: Int? = nil) -> Int? {
+    /// `surfaces`:只看这几个面。
+    public func nextChangeMs(afterRaw rawPosMs: Int, trackEndMs: Int? = nil,
+                             surfaces: [LineBreakSurface] = LineBreakSurface.allCases) -> Int? {
         let posMs = rawPosMs + effectiveOffsetMs
         var best = Int.max
         func consider(_ t: Int?) {
@@ -3263,7 +3265,7 @@ public final class LyricsSyncEngine {
         for j in max(0, idx - 3) ..< max(0, idx) where overlapHoldEndMs.indices.contains(j) {
             consider(overlapHoldEndMs[j])
         }
-        for surface in LineBreakSurface.allCases where surfaceBreaks[surface]?.budget != nil {
+        for surface in surfaces where surfaceBreaks[surface]?.budget != nil {
             extendSegments(surface, coveringMs: posMs)
             guard let starts = surfaceBreaks[surface]?.starts, !starts.isEmpty else { continue }
             let k = Self.segmentIndex(starts: starts, atOrBefore: posMs)
@@ -3653,10 +3655,15 @@ public final class LyricsSyncEngine {
         return ln.words.map { SyncedLyricWord(text: $0.text, startMs: $0.startMs, durationMs: $0.durationMs) }
     }
 
+    /// 实时活动的胶囊不能滚动,放不下的长句一律拆,不跟「长句拆开」走。
+    private func breakOptions(for surface: LineBreakSurface) -> LineBreakOptions {
+        surface == .liveActivity ? LineBreakOptions(splitsLongLines: true, mergesShortLines: false) : lineBreaks
+    }
+
     private func rebuildSegments(for surface: LineBreakSurface) {
         let n = displayLineCount
         var breaks = SurfaceBreaks()
-        if lineBreaks.isActive, let budget = layoutBudgets[surface], budget.main.maxWidth > 0, n > 0 {
+        if breakOptions(for: surface).isActive, let budget = layoutBudgets[surface], budget.main.maxWidth > 0, n > 0 {
             breaks.budget = budget.memoized()
         } else {
             breaks.segments = LyricsSegmenter.identity(lineCount: n)
@@ -3707,10 +3714,13 @@ public final class LyricsSyncEngine {
         while let next = surfaceBreaks[surface]?.nextLine, next < n {
             if let posMs, let count = surfaceBreaks[surface]?.starts.count, count >= 2,
                let secondLast = surfaceBreaks[surface]?.starts[count - 2], secondLast > posMs { return }
-            let segs = LyricsSegmenter.step(from: next, line: { [unowned self] k in
+            var segs = LyricsSegmenter.step(from: next, line: { [unowned self] k in
                 segmenterLine(surface, k, budget: budget)
-            }, budget: budget, options: lineBreaks)
+            }, budget: budget, options: breakOptions(for: surface))
             guard let last = segs.last else { return }
+            if surface == .liveActivity {
+                segs = LiveActivityText.paced(segs, endMs: gapLineEndMs(at: last.lastLine) ?? gapLineStartMs(at: last.lastLine + 1))
+            }
             surfaceBreaks[surface]?.segments += segs
             surfaceBreaks[surface]?.starts += segs.map(segmentStartMs)
             surfaceBreaks[surface]?.nextLine = last.lastLine + 1
@@ -3737,6 +3747,8 @@ public final class LyricsSyncEngine {
         guard let segs = surfaceBreaks[surface]?.segments, segs.indices.contains(k) else { return nil }
         let seg = segs[k]
         if let part = seg.part, part.index + 1 < part.count {
+            // 实时活动每段有最短显示时长,前几段停到下一段的起点,不唱完就换。
+            if surface == .liveActivity { return nil }
             guard !part.estimated, let w = part.words.last else { return nil }
             return w.startMs + w.durationMs
         }

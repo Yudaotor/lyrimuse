@@ -396,6 +396,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotchLockScreenPresenter.start()
         // 触控栏歌词(默认关,设置 › 歌词显示 › 触控栏)。开着就把图标放进功能栏。
         TouchBarLyricsController.shared.start()
+        // 实时活动(默认关,macOS 27.3 起)。上次没来得及结束的那条也在这里接管。
+        LiveActivityController.shared.start()
         // PlaybackCoordinator.shared.start() / MenuBarStatusItem.shared.start() 在上面 BrowserAutomationPermission
         // .manuallyAddedFamilies 那一行之后(状态栏项的创建时机要尽量靠前,见那边的注释)。
         // 「发现新播放器」的系统通知。
@@ -581,7 +583,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Cmd+Q / 菜单"退出 Lyrimuse"的正常退出路径。账号设置里的文本字段(Token/API Key 等)是防抖自动保存的,
     // 用户刚打完字就立刻 Cmd+Q 的话,防抖计时器根本没机会触发,那次编辑会随着进程退出彻底丢失;SwiftUI 的
     // .onDisappear 也不保证在进程被终止时对每个视图都执行一遍。所以真正退出前先同步检查 ConfigStore 是否还有
-    // 没保存的改动(isDirty)、遥测记账有没有没落盘的(攒着延后写的布局上限次数,14 章决策 209):都没有就直接放行,
+    // 没保存的改动(isDirty)、遥测记账有没有没落盘的(攒着延后写的布局上限次数,14 章决策 209)、有没有实时活动要结束:都没有就直接放行,
     // 不拖慢正常退出;有就用 .terminateLater 暂缓退出,遥测写盘(最多等 1 秒)、异步存盘完成后再
     // reply(toApplicationShouldTerminate:) 放行——不管存盘成功与否都放行,避免磁盘写入异常时把 Cmd+Q 卡死。
     // 遥测写盘只能异步等:它在后台队列写 UserDefaults,要等主线程上的观察者(14 章决策 214)。
@@ -603,11 +605,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 新装机器装机当天第一次退出:当天小结按 quit 发一次,最多等 2 秒(14 章决策 310)。
         let firstDay = QuitGate()
         let sendingFirstDay = TelemetryService.shared.sendFirstDayAtQuit { firstDay.finish() }
-        guard saveConfig || TelemetryActivity.shared.hasPendingWrites || sendingFirstDay else { return .terminateNow }
+        // 实时活动归系统显示,App 走了它还在:退出前结束掉,最多等 0.5 秒。
+        let liveActivity = QuitGate()
+        let endingLiveActivity = LiveActivityController.shared.endAtQuit { liveActivity.finish() }
+        guard saveConfig || TelemetryActivity.shared.hasPendingWrites || sendingFirstDay || endingLiveActivity
+        else { return .terminateNow }
         TelemetryActivity.shared.flushPendingWrites(timeout: 1) {
             Task { @MainActor in
                 if saveConfig { _ = await ConfigStore.shared.save() }
                 if sendingFirstDay { await firstDay.wait() }
+                if endingLiveActivity { await liveActivity.wait() }
                 NSApp.reply(toApplicationShouldTerminate: true)
             }
         }

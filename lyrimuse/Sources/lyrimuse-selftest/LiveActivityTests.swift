@@ -1,0 +1,293 @@
+import Foundation
+import LyrimuseCore
+
+// 实时活动(系统灵动岛 / 菜单栏里的胶囊):长句分行与拆段(`LiveActivityText`)、交给系统的内容(`LiveActivityFrame`)、
+// 发起 / 更新 / 结束的判断(`LiveActivityPlanner`)、给不给用(`LiveActivityGate`)、换句提前量(`LiveActivityLead`)。
+// 由 main.swift 的注册表按组调用。
+
+private typealias Text = LiveActivityText
+private typealias Frame = LiveActivityFrame
+private typealias Planner = LiveActivityPlanner
+
+func runLiveActivityTests() {
+    // 每个字符 10pt,一行 118 放得下 11 个字符,期望值可以手算。
+    let measure: (String) -> CGFloat = { CGFloat($0.count) * 10 }
+    let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    func at(_ seconds: TimeInterval) -> Date { t0.addingTimeInterval(seconds) }
+
+    // ---- 分行:一行放得下不拆,两行取匀称,断在词界 ----
+    do {
+        expectEqual(Text.rows("short line", measure: measure), ["short line"], "实时活动分行: 一行放得下就一行")
+        let two = Text.rows("hello darkness friend", measure: measure)
+        expectEqual(two.count == 2 && two.joined(separator: " ") == "hello darkness friend", true,
+                    "实时活动分行: 放不下分两行,断在空格上(\(two))")
+        let chinese = Text.rows("故事的小黄花从出生那年就飘着", measure: measure)
+        expectEqual(chinese.count == 2 && chinese.joined() == "故事的小黄花从出生那年就飘着"
+                    && chinese.allSatisfy { measure($0) <= Text.rowWidth }, true, "实时活动分行: 中文两行都放得下(\(chinese))")
+        let long = Text.rows("one two three four five six seven eight nine ten", measure: measure)
+        expectEqual(long.count == 2 && measure(long[0]) <= Text.rowWidth, true,
+                    "实时活动分行: 两行也放不下时第一行装满,剩下的给第二行截断(\(long))")
+        expectEqual(Text.rows("supercalifragilisticexpialidocious", measure: measure),
+                    ["supercalifragilisticexpialidocious"], "实时活动分行: 断不开的词不硬拆")
+        expectEqual(Text.rows("   ", measure: measure), [], "实时活动分行: 只有空白没有行")
+    }
+
+    // ---- 固定拆长句:不跟「长句拆开」「短句合并」走;每段都分得进两行、至少 1.2 秒 ----
+    do {
+        let sung = "[1000,9000](1000,1000,0)one two (2000,1000,0)three four (3000,1000,0)five six (4000,1000,0)seven eight "
+            + "(5000,1000,0)nine ten (6000,1000,0)eleven twelve (7000,3000,0)thirteen\n[10500,500](10500,500,0)yes\n[11000,2000](11000,2000,0)no\n"
+        let engine = LyricsSyncEngine()
+        engine.load(lyrics: "", lyricsTr: "", lyricsRoma: "", lyricsYRC: sung, lineBreaks: .off)
+        engine.setLayoutBudget(Text.budget(key: "t", measure: measure), for: .liveActivity)
+        var seen: [(String, Int)] = []
+        for ms in stride(from: 1000, to: 10_000, by: 20) {
+            let text = engine.surfaceTick(.liveActivity, atMs: ms).compactLine?.plainText ?? ""
+            if seen.last?.0 != text { seen.append((text, ms)) }
+        }
+        expectEqual(seen.count >= 3, true, "实时活动断句: 「长句拆开」关着也拆(\(seen))")
+        expectEqual(seen.map { $0.0.trimmingCharacters(in: .whitespaces) }.joined(separator: " "),
+                    "one two three four five six seven eight nine ten eleven twelve thirteen", "实时活动断句: 不丢字")
+        expectEqual(seen.allSatisfy { Text.rows($0.0, measure: measure).allSatisfy { measure($0) <= Text.rowWidth } }, true,
+                    "实时活动断句: 每段都分得进两行")
+        expectEqual(zip(seen, seen.dropFirst()).allSatisfy { $1.1 - $0.1 >= Text.minSegmentMs - 20 }, true,
+                    "实时活动断句: 每段至少 1.2 秒(\(seen.map(\.1)))")
+        expectEqual(engine.surfaceTick(.liveActivity, atMs: 10_600).compactLine?.plainText, "yes",
+                    "实时活动断句: 短句不合并")
+        expectEqual(engine.surfaceTick(.overlay, atMs: 5000).line?.plainText?.contains("one two three"), true,
+                    "实时活动断句: 别的面不受影响")
+
+        // 整句唱得太快,拆开每段显示不满 1.2 秒:不拆,交给截断。
+        let fast = "[1000,1500](1000,500,0)one two three four (1500,500,0)five six seven eight (2000,500,0)nine ten eleven\n[2500,900](2500,900,0)next\n"
+        let quick = LyricsSyncEngine()
+        quick.load(lyrics: "", lyricsTr: "", lyricsRoma: "", lyricsYRC: fast, lineBreaks: .all)
+        quick.setLayoutBudget(Text.budget(key: "t", measure: measure), for: .liveActivity)
+        expectEqual(quick.surfaceTick(.liveActivity, atMs: 1200).compactLine?.plainText,
+                    "one two three four five six seven eight nine ten eleven", "实时活动断句: 时间不够每段 1.2 秒就不拆")
+        expectEqual(nextChangeViolations(engine, from: 0, through: 14_000, step: 20, trackEndMs: 14_000, limit: 3), [],
+                    "实时活动断句: 报出来的下一次变化不会晚")
+        let own = engine.nextChangeMs(afterRaw: 10_600, trackEndMs: 14_000, surfaces: [.liveActivity])
+        expectEqual((own ?? .max) <= 11_000, true, "实时活动断句: 只问这一个面时下一次变化也报得出(\(String(describing: own)))")
+    }
+
+    // ---- 内容帧 ----
+    let words = [SyncedLyricWord(text: "故事的", startMs: 10_000, durationMs: 600),
+                 SyncedLyricWord(text: "小黄花", startMs: 10_600, durationMs: 900)]
+    let wordLine = SyncedLyricLine(romanization: nil, translation: nil, mainText: nil, words: words, wordGroups: nil, side: nil)
+    func source(_ content: TouchBarLyricsContent, running: Bool = true, lyricsMs: Int = 9_700, next: Int? = 1_800) -> Frame.Source {
+        var s = Frame.Source()
+        s.title = "晴天"; s.artist = "周杰伦"; s.content = content; s.adText = "广告"
+        s.isRunning = running; s.lyricsMs = lyricsMs; s.positionMs = lyricsMs; s.durationMs = 200_000
+        s.nextChangeInMs = next; s.art = "s.heic"
+        return s
+    }
+    func near(_ a: Date?, _ b: Date) -> Bool { a.map { abs($0.timeIntervalSince(b)) < 0.002 } ?? false }
+    do {
+        let f = Frame.make(source(.lyric(wordLine)), now: t0, measure: measure)
+        expectEqual(f?.state.rows.map(\.text), ["故事的小黄花"], "实时活动内容: 一句歌词")
+        expectEqual(near(f?.state.rows.first?.start, at(0.3)) && near(f?.state.rows.first?.end, at(1.8)), true,
+                    "实时活动内容: 提前发时变色仍按开唱、唱完的绝对时刻")
+        expectEqual(near(f?.state.songStart, at(-9.7)), true, "实时活动内容: 进度条的开头时刻")
+        expectEqual(near(f?.staleAt, at(1.8 + 30)), true, "实时活动内容: 过期 = 这一句结束后 30 秒")
+        expectEqual(f?.state.line, "故事的小黄花", "实时活动内容: 卡片上是同一句")
+
+        var doubled = source(.lyric(wordLine)); doubled.rate = 2
+        expectEqual(near(Frame.make(doubled, now: t0, measure: measure)?.state.rows.first?.end, at(0.9)), true,
+                    "实时活动内容: 倍速时变色按倍速折算")
+
+        let paused = Frame.make(source(.lyric(wordLine), running: false, lyricsMs: 10_750), now: t0, measure: measure)
+        expectEqual(paused?.state.rows.first?.start == nil && abs((paused?.state.rows.first?.progress ?? 0) - 0.5) < 0.01
+                    && paused?.state.songStart == nil, true, "实时活动内容: 暂停时变色和进度停住")
+        let frozen = f?.frozen(at: at(1.05))
+        expectEqual(abs((frozen?.state.rows.first?.progress ?? 0) - 0.5) < 0.01 && frozen?.state.songStart == nil, true,
+                    "实时活动内容: 停在发出时算好的那一刻")
+
+        let plain = SyncedLyricLine(romanization: nil, translation: nil, mainText: "没有逐字时间", words: nil, wordGroups: nil, side: nil)
+        let whole = Frame.make(source(.lyric(plain)), now: t0, measure: measure)?.state.rows.first
+        expectEqual(whole?.start == nil && whole?.progress == nil && whole?.text == "没有逐字时间", true,
+                    "实时活动内容: 没有逐字时间整句直接亮")
+
+        let split = Frame.make(source(.lyric(SyncedLyricLine(
+            romanization: nil, translation: nil, mainText: nil,
+            words: [SyncedLyricWord(text: "故事的小黄花从出生那年就飘着", startMs: 10_000, durationMs: 1_400)],
+            wordGroups: nil, side: nil))), now: t0, measure: measure)?.state.rows ?? []
+        expectEqual(split.count == 2 && split[0].end == split[1].start && near(split[1].end, at(1.7)), true,
+                    "实时活动内容: 一个词跨两行时按字数接着变亮")
+
+        let track = Frame.make(source(.track("晴天 — 周杰伦"), next: nil), now: t0, measure: measure)
+        expectEqual(track?.state.rows.map(\.text) == ["晴天", "周杰伦"] && track?.state.line == "", true,
+                    "实时活动内容: 没歌词显示歌名和歌手两行")
+        expectEqual(near(track?.staleAt, at(190.3 + 30)), true, "实时活动内容: 内容不会再变时到曲终后 30 秒才过期")
+        expectEqual(Frame.make(source(.interlude), now: t0, measure: measure)?.state.rows, [.init(text: "•••")],
+                    "实时活动内容: 前奏间奏是静止的点")
+        let ad = Frame.make(source(.adBreak), now: t0, measure: measure)?.state
+        expectEqual(ad?.title == "广告" && ad?.artist == "" && ad?.art == nil && ad?.duration == 0, true,
+                    "实时活动内容: 广告不带上一首的封面和进度")
+        expectEqual(Frame.make(source(.idle), now: t0, measure: measure), nil, "实时活动内容: 没曲目没有内容")
+
+        // 系统对内容有 4 KB 上限,超了不报错地丢掉。
+        var huge = source(.lyric(SyncedLyricLine(romanization: nil, translation: nil, mainText: String(repeating: "长", count: 3000),
+                                                 words: nil, wordGroups: nil, side: nil)))
+        huge.title = String(repeating: "名", count: 3000); huge.artist = String(repeating: "人", count: 3000)
+        let bytes = Frame.make(huge, now: t0, measure: measure).flatMap { try? JSONEncoder().encode($0.state).count } ?? .max
+        expectEqual(bytes < 3_500, true, "实时活动内容: 再长的歌名歌词也不超系统上限(\(bytes) 字节)")
+    }
+
+    // ---- 看不看得出差别 ----
+    do {
+        let a = Frame.make(source(.lyric(wordLine)), now: t0, measure: measure)!
+        let later = Frame.make(source(.lyric(wordLine), lyricsMs: 10_750, next: 750), now: at(1), measure: measure)!
+        expectEqual(a.change(to: later), nil, "实时活动去重: 锚点的小出入不重发")
+        let seeked = Frame.make(source(.lyric(wordLine), lyricsMs: 10_700, next: 800), now: t0, measure: measure)!
+        expectEqual(a.change(to: seeked), "songStart", "实时活动去重: 同一句里拖进度要重发")
+        var retimed = source(.lyric(wordLine), lyricsMs: 10_700, next: 800)
+        retimed.positionMs = source(.lyric(wordLine)).positionMs
+        expectEqual(a.change(to: Frame.make(retimed, now: t0, measure: measure)!), "timing",
+                    "实时活动去重: 只有逐字时刻变了也要重发")
+        var offset = source(.lyric(wordLine)); offset.offsetMs = 100
+        expectEqual(a.change(to: Frame.make(offset, now: t0, measure: measure)!), "offset", "实时活动去重: 换偏移要重发")
+        var art = source(.lyric(wordLine)); art.art = "x.heic"
+        expectEqual(a.change(to: Frame.make(art, now: t0, measure: measure)!), "artwork", "实时活动去重: 封面到了要重发")
+    }
+
+    // ---- 发起 / 更新 / 结束 ----
+    func frame(_ text: String, stale: TimeInterval = 60) -> Frame {
+        Frame(state: LiveActivityState(title: text, rows: [.init(text: text)]), staleAt: at(stale))
+    }
+    func input(_ text: String?, playing: Bool = true, wanted: Bool = true, allowed: Bool = true, hidden: Bool = false,
+               covered: Bool = false, track: String = "A", next: TimeInterval? = nil) -> Planner.Input {
+        .init(wanted: wanted, allowed: allowed, isPlaying: playing, isHidden: hidden, isCovered: covered,
+              trackKey: track, frame: text.map { frame($0) }, nextChangeAt: next.map(at))
+    }
+    func started(_ text: String = "一") -> Planner {
+        var p = Planner()
+        _ = p.step(input(text), now: t0)
+        p.noteStarted(frame(text), trackKey: "A", now: t0)
+        return p
+    }
+    do {
+        var p = Planner()
+        var r = p.step(input("一", playing: false), now: t0)
+        expectEqual(r.action == .none && r.wakeAt == nil, true, "实时活动判断: 没在放时不发、不计时")
+        r = p.step(input("一", wanted: false), now: t0)
+        expectEqual(r.action == .none && r.wakeAt == nil, true, "实时活动判断: 开关关着不发、不计时")
+        r = p.step(input("一", allowed: false), now: t0)
+        expectEqual(r.action == .none && r.wakeAt == nil, true, "实时活动判断: 系统设置里关了不发、不计时")
+        r = p.step(input("一", hidden: true), now: t0)
+        expectEqual(r.action, .none, "实时活动判断: 锁屏时不发起")
+        r = p.step(input("一", next: 3), now: t0)
+        expectEqual(r.action == .start(frame("一")) && r.wakeAt == at(3), true, "实时活动判断: 开始放歌就发起")
+    }
+    do {
+        var p = started()
+        expectEqual(p.step(input("一", next: 3), now: at(1)).action, .none, "实时活动判断: 内容没变不发")
+        expectEqual(p.step(input("二", next: 6), now: at(3)).action, .update(frame("二")), "实时活动判断: 换句发一次")
+        let soon = p.step(input("三", next: 6), now: at(3.2))
+        expectEqual(soon.action == .none && soon.wakeAt == at(3.5), true, "实时活动判断: 两次更新至少隔 0.5 秒,到点补发")
+        expectEqual(p.step(input("三", next: 6), now: at(3.5)).action, .update(frame("三")), "实时活动判断: 到点补发")
+        expectEqual(p.step(input("新歌", track: "B"), now: at(5)).action, .update(frame("新歌")), "实时活动判断: 切歌还是同一条")
+    }
+    do {
+        var p = started()
+        var r = p.step(input("停住", playing: false), now: at(10))
+        expectEqual(r.action == .update(frame("停住")) && r.wakeAt == at(40), true, "实时活动判断: 暂停立刻更新成静止,30 秒后再看")
+        r = p.step(input("停住", playing: false), now: at(39))
+        expectEqual(r.action, .none, "实时活动判断: 停着期间不更新")
+        r = p.step(input("停住", playing: false), now: at(40))
+        expectEqual(r.action == .end && r.wakeAt == nil && !p.isActive, true, "实时活动判断: 停满 30 秒结束,之后不计时")
+        expectEqual(p.step(input("停住", playing: false), now: at(50)).action, .none, "实时活动判断: 结束后不重复结束")
+        expectEqual(p.step(input("接着唱"), now: at(60)).action, .start(frame("接着唱")), "实时活动判断: 恢复播放再发起")
+    }
+    do {
+        var p = started()
+        let r = p.step(input(nil), now: at(5))
+        expectEqual(r.wakeAt == at(35), true, "实时活动判断: 没有曲目按停止算")
+        expectEqual(p.step(input(nil), now: at(35)).action, .end, "实时活动判断: 没有曲目 30 秒后结束")
+    }
+    do {
+        var p = started()
+        var r = p.step(input("二", hidden: true, next: 3), now: at(3))
+        expectEqual(r.action == .none && r.wakeAt == at(603), true, "实时活动判断: 锁屏时不更新,只等 10 分钟")
+        r = p.step(input("三", hidden: true, next: 6), now: at(100))
+        expectEqual(r.action == .none && r.wakeAt == at(603), true, "实时活动判断: 锁屏期间换句也不更新")
+        r = p.step(input("四", next: 203), now: at(200))
+        expectEqual(r.action, .update(frame("四")), "实时活动判断: 看得见了补一次")
+        _ = p.step(input("四", hidden: true), now: at(300))
+        expectEqual(p.step(input("四", hidden: true), now: at(900)).action, .end, "实时活动判断: 看不见满 10 分钟结束")
+        expectEqual(p.step(input("五"), now: at(1000)).action, .start(frame("五")), "实时活动判断: 再看得见重新发起")
+    }
+    do {
+        var p = started()
+        let r = p.step(input("二", covered: true, next: 3), now: at(3))
+        expectEqual(r.action == .none && r.wakeAt == nil, true, "实时活动判断: 每块屏都在全屏 App 里不更新、不计时")
+        expectEqual(p.step(input("三", next: 9), now: at(6)).action, .update(frame("三")), "实时活动判断: 退出全屏补一次")
+        _ = p.step(input("三", playing: false, covered: true), now: at(10))
+        expectEqual(p.step(input("三", playing: false, covered: true), now: at(40)).action, .end,
+                    "实时活动判断: 全屏里暂停满 30 秒照样结束")
+    }
+    do {
+        var p = started()
+        expectEqual(p.step(input("二", allowed: false), now: at(3)).action, .end, "实时活动判断: 系统设置里关掉就结束")
+        expectEqual(p.step(input("二", allowed: false), now: at(4)).action, .none, "实时活动判断: 关着不重试")
+        var q = started()
+        expectEqual(q.step(input("二", wanted: false), now: at(3)).action, .end, "实时活动判断: 关开关就结束")
+    }
+    do {
+        var p = started()
+        p.noteEndedOutside(now: at(5))
+        expectEqual(p.halt, .dismissed, "实时活动判断: 别处结束的算用户手动关")
+        expectEqual(p.step(input("二", track: "B"), now: at(6)).action, .none, "实时活动判断: 手动关掉后切歌也不发")
+        p.resume()
+        expectEqual(p.step(input("二", track: "B"), now: at(7)).action, .start(frame("二")), "实时活动判断: 「重新显示」恢复")
+        p.noteStarted(frame("二"), trackKey: "B", now: at(7))
+        p.noteEndedOutside(now: at(8))
+        _ = p.step(input("二", wanted: false), now: at(9))
+        expectEqual(p.halt == nil && p.step(input("二"), now: at(10)).action == .start(frame("二")), true,
+                    "实时活动判断: 重开开关恢复")
+        var old = started()
+        old.noteEndedOutside(now: at(8 * 3600))
+        expectEqual(old.halt == nil && !old.isActive, true, "实时活动判断: 到系统时限结束的不算手动关")
+    }
+    do {
+        var p = Planner()
+        _ = p.step(input("一"), now: t0)
+        p.noteStartFailed(trackKey: "A")
+        expectEqual(p.step(input("二"), now: at(3)).action, .none, "实时活动判断: 发起失败同一首不重试")
+        for (n, track) in ["B", "C"].enumerated() {
+            expectEqual(p.step(input("一", track: track), now: at(10)).action, .start(frame("一")), "实时活动判断: 失败后下一首再试 \(n)")
+            p.noteStartFailed(trackKey: track)
+        }
+        expectEqual(p.halt == .failing && p.step(input("一", track: "D"), now: at(20)).action == .none, true,
+                    "实时活动判断: 连着失败 3 次就停")
+    }
+    do {
+        let hour: TimeInterval = 3600
+        var p = started()
+        expectEqual(p.step(input("二"), now: at(7 * hour + 5)).action, .update(frame("二")), "实时活动判断: 满 7 小时没切歌先照常")
+        expectEqual(p.step(input("三", track: "B"), now: at(7 * hour + 9)).action, .replace(frame("三")),
+                    "实时活动判断: 满 7 小时在切歌时换新的")
+        var q = started()
+        let r = q.step(input("二"), now: at(7 * hour))
+        expectEqual(r.wakeAt, at(7 * hour + 50 * 60), "实时活动判断: 单曲循环等到 7 小时 50 分")
+        expectEqual(q.step(input("二"), now: at(7 * hour + 50 * 60)).action, .replace(frame("二")), "实时活动判断: 7 小时 50 分直接换")
+    }
+    do {
+        var p = Planner()
+        p.noteAdopted(startedAt: t0)
+        expectEqual(p.step(input("一"), now: at(1)).action, .update(frame("一")), "实时活动判断: 接管上次留下的一条,马上换成现在的内容")
+        var q = Planner()
+        q.noteAdopted(startedAt: t0)
+        _ = q.step(input(nil), now: at(1))
+        expectEqual(q.step(input(nil), now: at(31)).action, .end, "实时活动判断: 接管后没在放歌 30 秒就结束")
+    }
+
+    // ---- 换句提前量、给不给用 ----
+    do {
+        expectEqual([(false, true), (false, false), (true, true), (true, false)].map {
+            LiveActivityLead.leadMs(hasExternalDisplay: $0.0, hasWordTiming: $0.1)
+        }, [300, 600, 900, 1200], "实时活动提前量: 内建屏 / 外接屏,有没有逐字时间")
+        expectEqual([(27, 3), (27, 4), (28, 0), (27, 2), (26, 9)].map { LiveActivityGate.systemSupports(major: $0.0, minor: $0.1) },
+                    [true, true, true, false, false], "实时活动门槛: macOS 27.3 起")
+        expectEqual([LiveActivityGate.isReleased(version: "1.17.0-beta.1"), LiveActivityGate.isReleased(version: "1.17.0")],
+                    [true, false], "实时活动门槛: 先只放进测试版")
+    }
+}
