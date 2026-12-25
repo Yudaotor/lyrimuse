@@ -1202,6 +1202,14 @@ func runDeepLinkTests() {
         expectEqual(["", "?offer=maybe", "?on=yes", "?act=start", "?notice=none", "?offer=on&on=1"]
                         .map { link("lyrimuse://debug/live-activity" + $0) }.allSatisfy { $0 == nil }, true,
                     "debug: 实时活动没带、认不出、一次带两项都不认")
+        expectEqual(["on=1", "on=0", "dock=1", "dock=0", "low-power=on", "low-power=OFF", "low-power=auto", "render=1"]
+                        .map { link("lyrimuse://debug/dock-progress?" + $0) },
+                    [.debug(.dockProgress(.enabled(true))), .debug(.dockProgress(.enabled(false))), .debug(.dockProgress(.showInDock(true))),
+                     .debug(.dockProgress(.showInDock(false))), .debug(.dockProgress(.lowPower(true))), .debug(.dockProgress(.lowPower(false))),
+                     .debug(.dockProgress(.lowPower(nil))), .debug(.dockProgress(.render))], "debug: Dock 图标播放进度的开关、Dock 显示、低电量、画成图")
+        expectEqual(["", "?on=yes", "?dock=2", "?low-power=maybe", "?render=0", "?on=1&dock=1"]
+                        .map { link("lyrimuse://debug/dock-progress" + $0) }.allSatisfy { $0 == nil }, true,
+                    "debug: Dock 图标播放进度没带、认不出、一次带两项都不认")
         expectEqual([link("lyrimuse://debug/touchbar-playing?state=on"), link("lyrimuse://debug/touchbar-playing?state=OFF"),
                      link("lyrimuse://debug/touchbar-playing?state=auto"), link("lyrimuse://debug/touchbar-playing"),
                      link("lyrimuse://debug/touchbar-playing?state=paused")],
@@ -2529,6 +2537,9 @@ func runDeepLinkTests() {
             .debug(.liveActivity(.offer(true))), .debug(.liveActivity(.offer(false))), .debug(.liveActivity(.offer(nil))),
             .debug(.liveActivity(.enabled(true))), .debug(.liveActivity(.enabled(false))), .debug(.liveActivity(.dismiss)),
             .debug(.liveActivity(.showAgain)), .debug(.liveActivity(.notice(.systemOff))), .debug(.liveActivity(.notice(nil))),
+            .debug(.dockProgress(.enabled(true))), .debug(.dockProgress(.enabled(false))), .debug(.dockProgress(.showInDock(true))),
+            .debug(.dockProgress(.showInDock(false))), .debug(.dockProgress(.lowPower(true))), .debug(.dockProgress(.lowPower(false))),
+            .debug(.dockProgress(.lowPower(nil))), .debug(.dockProgress(.render)),
             .debug(.touchBarMorePage(open: true, allItems: true)), .debug(.touchBarMorePage(open: true, allItems: false)),
             .debug(.touchBarMorePage(open: false, allItems: false)),
             .debug(.touchBarMoreLayout(widths: [621])), .debug(.touchBarMoreLayout(widths: [621, 940.5])),

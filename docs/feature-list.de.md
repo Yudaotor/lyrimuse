@@ -63,6 +63,7 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | [Auf Discord zeigen, was du hörst](#feature-discord) | Einstellungen › Discord › Auf Discord anzeigen |
 | [Eine teilbare Webseite mit dem, was du hörst](#feature-now-playing-page) | Einstellungen › Labor › Web-Push › Verbindungsinfo |
 | [Tägliche, wöchentliche, monatliche und jährliche Hörrückblicke](#feature-digests) | Einstellungen › Push-Mitteilungen › Kanäle |
+| [Wiedergabefortschritt im Dock-Symbol](#feature-dock-progress) | Einstellungen › Allgemein › Menüleiste & Dock › Wiedergabefortschritt im Dock-Symbol anzeigen |
 | [Still starten](#feature-silent-launch) | Einstellungen › Allgemein › Start & Mitteilungen › Still starten |
 | [Bei Titelwechsel mitteilen](#feature-song-notifications) | Einstellungen › Allgemein › Start & Mitteilungen › Bei Titelwechsel mitteilen |
 | [Beta-Updates](#feature-beta-updates) | Einstellungen › Softwareupdate › Update-Einstellungen › Beta-Updates |
@@ -961,6 +962,15 @@ Schalte es aus, um nur das Menüleistensymbol zu behalten.
 - Standardmäßig ein
 - Einstellungen: Allgemein › Menüleiste & Dock › Im Dock zeigen
 
+<a id="feature-dock-progress"></a>
+
+### Wiedergabefortschritt im Dock-Symbol
+
+Zeigt während der Wiedergabe unten im Dock-Symbol einen schmalen Fortschrittsbalken.
+
+- Standardmäßig aus
+- Einstellungen: Allgemein › Menüleiste & Dock › Wiedergabefortschritt im Dock-Symbol anzeigen
+
 <a id="feature-launch-at-login"></a>
 
 ### Bei Anmeldung öffnen
@@ -1045,7 +1055,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 404. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 405. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1508,6 +1518,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 404. Gib einen N
 - **Symbolgröße**
 - **Symbol animieren**
 - **Im Dock zeigen**
+- **Wiedergabefortschritt im Dock-Symbol anzeigen**
 
 ### Allgemein › Erscheinungsbild & Sprache
 

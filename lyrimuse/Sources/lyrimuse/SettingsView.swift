@@ -7784,6 +7784,12 @@ private struct GeneralSettingsTab: View {
             ) {
                 Toggle("", isOn: $settings.showInDock)
             }
+            if settings.showInDock {
+                CardDivider()
+                SettingsSubRow(title: L10n.t("在 Dock 图标上显示播放进度")) {
+                    Toggle("", isOn: $settings.showsDockProgress)
+                }
+            }
         }
     }
 

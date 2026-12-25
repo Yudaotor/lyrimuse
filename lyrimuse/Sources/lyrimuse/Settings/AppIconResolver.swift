@@ -72,6 +72,13 @@ enum AppIconResolver {
         Bundle.main.url(forResource: "AppIcon", withExtension: "icns").flatMap(NSImage.init(contentsOf:))
     }
 
+    /// 系统此刻画的自家图标(跟随深色、透明、着色样式),画成 Dock 图块的 256 像素。要同步等 iconservicesagent,只在后台线程上调。
+    nonisolated static func dockTileIcon() -> CGImage? {
+        let icon = NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)
+        let image = prerendered(size: NSSize(width: 128, height: 128), pixels: [256]) { icon.draw(in: $0) }
+        return (image.representations.first as? NSBitmapImageRep)?.cgImage
+    }
+
     /// 把 `icon` 的每一张图按原来的点尺寸和像素画成位图,像素边长超过 `maxPixels` 的那几张不要。
     ///
     /// 系统给的 App 图标是一组 `NSISIconImageRep`(16～1024pt,各有 1x / 2x):画的时候才找 iconservicesagent 要那一档的图,

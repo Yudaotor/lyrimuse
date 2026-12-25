@@ -1058,6 +1058,7 @@
 "在 Chrome 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Trên thanh menu của Chrome: Xem › Nhà phát triển › Cho phép JavaScript từ Apple Events";
 "在 Discord 上显示" = "Hiện trên Discord";
 "在 Dock 中显示" = "Hiển thị trong Dock";
+"在 Dock 图标上显示播放进度" = "Hiện tiến trình phát trên biểu tượng Dock";
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Trên thanh menu của Edge: Xem › Nhà phát triển › Cho phép JavaScript từ Sự kiện của Apple";
 "在 GitHub 提交请求" = "Gửi yêu cầu trên GitHub";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "Tạo issue mới trên GitHub, tự động kèm phiên bản, hệ thống và thông tin trình phát";

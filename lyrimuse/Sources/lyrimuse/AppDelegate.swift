@@ -274,6 +274,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(settings.showInDock ? .regular : .accessory)
         // 节日里换程序坞图标,要排在上一句后面(见 FestivalDockIconController)。
         FestivalDockIconController.shared.start()
+        DockProgressController.shared.start()
         // LocalPlaybackSource 自己不读 UserDefaults(它在 LyrimuseCore 里,够不到 AppSettings),下面这几项
         // 启动时不推一次的话它会一直用默认值,用户的选择要等到下次在设置页里改动才生效。
         LocalPlaybackSource.shared.chineseVariant = settings.lyricsChineseVariant

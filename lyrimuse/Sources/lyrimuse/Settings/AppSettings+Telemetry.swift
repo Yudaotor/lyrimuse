@@ -42,6 +42,7 @@ extension AppSettings {
             ("quitWithPlayers", quitWithPlayers),
             ("engineServiceEnabled", engineServiceEnabled),
             ("showInDock", showInDock),
+            ("showsDockProgress", showsDockProgress),
             ("nowPlayingNotifications", nowPlayingNotifications),
             ("webLyricsEnabled", webLyricsEnabled),
             ("webLyricsAllowLAN", webLyricsAllowLAN),

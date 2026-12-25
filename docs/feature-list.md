@@ -63,6 +63,7 @@ These features stay off after you install. Turn them on in Settings first (some 
 | [Show what you're playing on Discord](#feature-discord) | Settings › Discord › Show on Discord |
 | [A shareable now-playing web page](#feature-now-playing-page) | Settings › Labs › Web Push › Connection Info |
 | [Daily, weekly, monthly and yearly listening digests](#feature-digests) | Settings › Push Alerts › Push Channels |
+| [Playback progress on the Dock icon](#feature-dock-progress) | Settings › General › Menu Bar & Dock › Show Playback Progress on Dock Icon |
 | [Launch silently](#feature-silent-launch) | Settings › General › Startup & Notifications › Launch Silently |
 | [Notify when the song changes](#feature-song-notifications) | Settings › General › Startup & Notifications › Notify When the Song Changes |
 | [Beta updates](#feature-beta-updates) | Settings › Software Update › Update Settings › Beta Updates |
@@ -961,6 +962,15 @@ Turn it off to keep only the menu bar icon.
 - On by default
 - Settings: General › Menu Bar & Dock › Show in Dock
 
+<a id="feature-dock-progress"></a>
+
+### Playback progress on the Dock icon
+
+Draws a thin progress bar along the bottom of the Dock icon while a song plays.
+
+- Off by default
+- Settings: General › Menu Bar & Dock › Show Playback Progress on Dock Icon
+
 <a id="feature-launch-at-login"></a>
 
 ### Launch at login
@@ -1045,7 +1055,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 404 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 405 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1508,6 +1518,7 @@ Every setting in the Settings window, by where it lives: 404 in all. Type a name
 - **Icon Size**
 - **Animate Icon**
 - **Show in Dock**
+- **Show Playback Progress on Dock Icon**
 
 ### General › Appearance & Language
 

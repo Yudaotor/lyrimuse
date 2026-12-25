@@ -63,6 +63,7 @@ Ces fonctionnalités restent désactivées après l’installation. Activez-les 
 | [Afficher sur Discord ce que vous écoutez](#feature-discord) | Réglages › Discord › Afficher sur Discord |
 | [Une page web « À l’écoute » à partager](#feature-now-playing-page) | Réglages › Labo › Push web › Infos de connexion |
 | [Bilans d’écoute quotidiens, hebdomadaires, mensuels et annuels](#feature-digests) | Réglages › Alertes push › Canaux |
+| [Progression de lecture sur l’icône du Dock](#feature-dock-progress) | Réglages › Général › Barre des menus et Dock › Afficher la progression sur l’icône du Dock |
 | [Lancement silencieux](#feature-silent-launch) | Réglages › Général › Démarrage et notifications › Lancement silencieux |
 | [Notifier au changement de morceau](#feature-song-notifications) | Réglages › Général › Démarrage et notifications › Notifier au changement de morceau |
 | [Mises à jour bêta](#feature-beta-updates) | Réglages › Mise à jour du logiciel › Réglages de mise à jour › Mises à jour bêta |
@@ -961,6 +962,15 @@ Désactivez l’option pour ne garder que l’icône de la barre des menus.
 - Activée par défaut
 - Réglages : Général › Barre des menus et Dock › Afficher dans le Dock
 
+<a id="feature-dock-progress"></a>
+
+### Progression de lecture sur l’icône du Dock
+
+Affiche une fine barre de progression au bas de l’icône du Dock pendant la lecture.
+
+- Désactivée par défaut
+- Réglages : Général › Barre des menus et Dock › Afficher la progression sur l’icône du Dock
+
 <a id="feature-launch-at-login"></a>
 
 ### Ouvrir à la connexion
@@ -1045,7 +1055,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 404 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 405 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1508,6 +1518,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 404 au 
 - **Taille de l’icône**
 - **Animer l’icône**
 - **Afficher dans le Dock**
+- **Afficher la progression sur l’icône du Dock**
 
 ### Général › Apparence et langue
 

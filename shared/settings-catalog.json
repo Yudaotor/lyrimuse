@@ -2699,6 +2699,14 @@
       "dest" : "tab:general",
       "path" : [
         "通用",
+        "菜单栏与 Dock"
+      ],
+      "title" : "在 Dock 图标上显示播放进度"
+    },
+    {
+      "dest" : "tab:general",
+      "path" : [
+        "通用",
         "外观与语言"
       ],
       "subtitle" : "设置、歌词窗口、歌词管理与菜单栏面板的配色",

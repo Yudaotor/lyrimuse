@@ -63,6 +63,7 @@ Estas funciones siguen desactivadas después de instalar. Actívalas primero en 
 | [Mostrar en Discord lo que escuchas](#feature-discord) | Ajustes › Discord › Mostrar en Discord |
 | [Página web «Escuchando» para compartir](#feature-now-playing-page) | Ajustes › Laboratorio › Push web › Datos de conexión |
 | [Resúmenes de escucha diarios, semanales, mensuales y anuales](#feature-digests) | Ajustes › Avisos push › Canales |
+| [Progreso de reproducción en el icono del Dock](#feature-dock-progress) | Ajustes › General › Barra de menús y Dock › Mostrar progreso en el icono del Dock |
 | [Inicio silencioso](#feature-silent-launch) | Ajustes › General › Inicio y notificaciones › Inicio silencioso |
 | [Notificar al cambiar de canción](#feature-song-notifications) | Ajustes › General › Inicio y notificaciones › Notificar al cambiar de canción |
 | [Actualizaciones beta](#feature-beta-updates) | Ajustes › Actualización de software › Ajustes de actualización › Actualizaciones beta |
@@ -961,6 +962,15 @@ Si lo desactivas, solo queda el icono de la barra de menús.
 - Activada por omisión
 - Ajustes: General › Barra de menús y Dock › Mostrar en el Dock
 
+<a id="feature-dock-progress"></a>
+
+### Progreso de reproducción en el icono del Dock
+
+Muestra una fina barra de progreso en la parte inferior del icono del Dock mientras suena una canción.
+
+- Desactivada por omisión
+- Ajustes: General › Barra de menús y Dock › Mostrar progreso en el icono del Dock
+
 <a id="feature-launch-at-login"></a>
 
 ### Abrir al iniciar sesión
@@ -1045,7 +1055,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 404 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 405 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1508,6 +1518,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 404 en total. Esc
 - **Tamaño del icono**
 - **Animar icono**
 - **Mostrar en el Dock**
+- **Mostrar progreso en el icono del Dock**
 
 ### General › Aspecto e idioma
 

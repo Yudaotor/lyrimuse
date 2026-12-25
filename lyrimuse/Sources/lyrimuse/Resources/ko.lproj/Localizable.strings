@@ -1058,6 +1058,7 @@
 "在 Chrome 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Chrome 메뉴 막대에서 ‘보기 › 개발자 › Apple 이벤트의 JavaScript 허용’을 차례로 선택하십시오";
 "在 Discord 上显示" = "Discord에 표시";
 "在 Dock 中显示" = "Dock에 표시";
+"在 Dock 图标上显示播放进度" = "Dock 아이콘에 재생 진행 상황 표시";
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Edge 메뉴 막대에서 ‘보기 › 개발자 › Apple 이벤트의 JavaScript 허용’을 차례로 선택하십시오";
 "在 GitHub 提交请求" = "GitHub에서 요청하기";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "GitHub에 새 issue를 만들고 버전, macOS 및 플레이어 정보를 자동으로 첨부합니다";

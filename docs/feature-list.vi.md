@@ -63,6 +63,7 @@ Các tính năng này tắt sau khi cài. Hãy bật chúng trong cài đặt tr
 | [Hiển thị bài bạn đang phát trên Discord](#feature-discord) | Cài đặt › Discord › Hiện trên Discord |
 | [Trang web đang phát có thể chia sẻ](#feature-now-playing-page) | Cài đặt › Thử nghiệm › Đẩy web › Thông tin kết nối |
 | [Tổng kết nghe nhạc hằng ngày, hằng tuần, hằng tháng và hằng năm](#feature-digests) | Cài đặt › Thông báo đẩy › Kênh |
+| [Tiến trình phát trên biểu tượng Dock](#feature-dock-progress) | Cài đặt › Cài đặt chung › Thanh menu & Dock › Hiện tiến trình phát trên biểu tượng Dock |
 | [Khởi động ẩn](#feature-silent-launch) | Cài đặt › Cài đặt chung › Khởi động & thông báo › Khởi động ẩn |
 | [Thông báo khi đổi bài](#feature-song-notifications) | Cài đặt › Cài đặt chung › Khởi động & thông báo › Thông báo khi đổi bài |
 | [Bản cập nhật beta](#feature-beta-updates) | Cài đặt › Cập nhật phần mềm › Cài đặt cập nhật › Bản cập nhật beta |
@@ -961,6 +962,15 @@ Tắt để chỉ giữ biểu tượng trên thanh menu.
 - Bật theo mặc định
 - Cài đặt: Cài đặt chung › Thanh menu & Dock › Hiển thị trong Dock
 
+<a id="feature-dock-progress"></a>
+
+### Tiến trình phát trên biểu tượng Dock
+
+Hiện một thanh tiến trình mảnh ở cạnh dưới biểu tượng Dock khi đang phát nhạc.
+
+- Tắt theo mặc định
+- Cài đặt: Cài đặt chung › Thanh menu & Dock › Hiện tiến trình phát trên biểu tượng Dock
+
 <a id="feature-launch-at-login"></a>
 
 ### Mở khi đăng nhập
@@ -1045,7 +1055,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 404 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 405 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1508,6 +1518,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 404
 - **Cỡ biểu tượng**
 - **Hoạt ảnh biểu tượng**
 - **Hiển thị trong Dock**
+- **Hiện tiến trình phát trên biểu tượng Dock**
 
 ### Cài đặt chung › Giao diện & ngôn ngữ
 

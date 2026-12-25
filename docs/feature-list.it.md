@@ -63,6 +63,7 @@ Queste funzioni restano disattivate dopo l’installazione. Attivale prima nelle
 | [Mostra su Discord cosa stai ascoltando](#feature-discord) | Impostazioni › Discord › Mostra su Discord |
 | [Una pagina web “In riproduzione” da condividere](#feature-now-playing-page) | Impostazioni › Lab › Push web › Info connessione |
 | [Riepiloghi di ascolto giornalieri, settimanali, mensili e annuali](#feature-digests) | Impostazioni › Avvisi push › Canali |
+| [Avanzamento sull’icona nel Dock](#feature-dock-progress) | Impostazioni › Generali › Barra dei menu e Dock › Mostra l’avanzamento sull’icona nel Dock |
 | [Avvio silenzioso](#feature-silent-launch) | Impostazioni › Generali › Avvio e notifiche › Avvio silenzioso |
 | [Notifica al cambio brano](#feature-song-notifications) | Impostazioni › Generali › Avvio e notifiche › Notifica al cambio brano |
 | [Aggiornamenti beta](#feature-beta-updates) | Impostazioni › Aggiornamento software › Impostazioni aggiornamenti › Aggiornamenti beta |
@@ -961,6 +962,15 @@ Disattiva l’opzione per tenere solo l’icona nella barra dei menu.
 - Attiva di default
 - Impostazioni: Generali › Barra dei menu e Dock › Mostra nel Dock
 
+<a id="feature-dock-progress"></a>
+
+### Avanzamento sull’icona nel Dock
+
+Mostra una sottile barra di avanzamento nella parte inferiore dell’icona nel Dock durante la riproduzione.
+
+- Disattivata di default
+- Impostazioni: Generali › Barra dei menu e Dock › Mostra l’avanzamento sull’icona nel Dock
+
 <a id="feature-launch-at-login"></a>
 
 ### Apri al login
@@ -1045,7 +1055,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 404 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 405 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1508,6 +1518,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 404 in tutto. 
 - **Dimensioni icona**
 - **Icona animata**
 - **Mostra nel Dock**
+- **Mostra l’avanzamento sull’icona nel Dock**
 
 ### Generali › Aspetto e lingua
 

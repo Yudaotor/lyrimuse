@@ -63,6 +63,7 @@ Bu özellikler yüklendikten sonra kapalıdır. Önce ayarlardan açın (bazıla
 | [Çaldığınızı Discord’da gösterme](#feature-discord) | Ayarlar › Discord › Discord’da Göster |
 | [Ne dinlediğinizi gösteren paylaşılabilir bir web sayfası](#feature-now-playing-page) | Ayarlar › Deneysel › Web Anlık Bildirimleri › Bağlantı Bilgileri |
 | [Günlük, haftalık, aylık ve yıllık dinleme raporları](#feature-digests) | Ayarlar › Anlık Bildirimler › Kanallar |
+| [Dock simgesinde çalma ilerlemesi](#feature-dock-progress) | Ayarlar › Genel › Menü Çubuğu ve Dock › Çalma İlerlemesini Dock Simgesinde Göster |
 | [Sessizce başlat](#feature-silent-launch) | Ayarlar › Genel › Başlangıç ve Bildirimler › Sessizce Başlat |
 | [Parça değişince bildir](#feature-song-notifications) | Ayarlar › Genel › Başlangıç ve Bildirimler › Parça Değişince Bildir |
 | [Beta güncellemeleri](#feature-beta-updates) | Ayarlar › Yazılım Güncelleme › Güncelleme Ayarları › Beta Güncellemeleri |
@@ -961,6 +962,15 @@ Yalnızca menü çubuğu simgesini tutmak için kapatın.
 - Saptanmış olarak açık
 - Ayarlar: Genel › Menü Çubuğu ve Dock › Dock’ta Göster
 
+<a id="feature-dock-progress"></a>
+
+### Dock simgesinde çalma ilerlemesi
+
+Şarkı çalarken Dock simgesinin alt kenarında ince bir ilerleme çubuğu gösterir.
+
+- Saptanmış olarak kapalı
+- Ayarlar: Genel › Menü Çubuğu ve Dock › Çalma İlerlemesini Dock Simgesinde Göster
+
 <a id="feature-launch-at-login"></a>
 
 ### Oturum açıldığında aç
@@ -1045,7 +1055,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 404. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 405. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1508,6 +1518,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 404. Bir ayara 
 - **Simge Boyutu**
 - **Simge Animasyonu**
 - **Dock’ta Göster**
+- **Çalma İlerlemesini Dock Simgesinde Göster**
 
 ### Genel › Görünüş ve Dil
 

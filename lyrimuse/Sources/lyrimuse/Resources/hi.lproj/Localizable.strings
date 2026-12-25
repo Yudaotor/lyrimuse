@@ -1133,6 +1133,7 @@
 "在 Chrome 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Chrome के मेन्यू बार में चुनें : “देखें › डेवलपर › Apple Events से JavaScript की अनुमति दें”";
 "在 Discord 上显示" = "Discord पर दिखाएँ";
 "在 Dock 中显示" = "Dock में दिखाएँ";
+"在 Dock 图标上显示播放进度" = "Dock आइकन पर प्लेबैक की प्रगति दिखाएँ";
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Edge के मेन्यू बार में चुनें : “दृश्य › डेवलपर › Apple ईवेंट्स से JavaScript की अनुमति दें”";
 "在 GitHub 提交请求" = "GitHub पर अनुरोध करें";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "GitHub पर नया issue खोलता है, जिसमें Lyrimuse का संस्करण, macOS और प्लेयर पहले से भरे होते हैं";

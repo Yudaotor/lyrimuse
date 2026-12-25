@@ -1133,6 +1133,7 @@
 "在 Chrome 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Nella barra dei menu di Chrome: Visualizza › Sviluppatore › Consenti JavaScript da Apple Events";
 "在 Discord 上显示" = "Mostra su Discord";
 "在 Dock 中显示" = "Mostra nel Dock";
+"在 Dock 图标上显示播放进度" = "Mostra l’avanzamento sull’icona nel Dock";
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Nella barra dei menu di Edge: Visualizza › Sviluppatore › Consenti JavaScript da eventi Apple";
 "在 GitHub 提交请求" = "Richiedilo su GitHub";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "Apre una nuova issue su GitHub con versione, macOS e player già compilati";

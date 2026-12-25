@@ -5343,6 +5343,56 @@
           ]
         },
         {
+          "id": "dock-progress",
+          "title": {
+            "en": "Playback progress on the Dock icon",
+            "zh-Hans": "在 Dock 图标上显示播放进度",
+            "zh-Hant": "在 Dock 圖像上顯示播放進度",
+            "ja": "Dockアイコンに再生の進行状況を表示",
+            "ko": "Dock 아이콘에 재생 진행 상황 표시",
+            "es": "Progreso de reproducción en el icono del Dock",
+            "fr": "Progression de lecture sur l’icône du Dock",
+            "de": "Wiedergabefortschritt im Dock-Symbol",
+            "it": "Avanzamento sull’icona nel Dock",
+            "pt-BR": "Progresso da reprodução no ícone do Dock",
+            "vi": "Tiến trình phát trên biểu tượng Dock",
+            "ru": "Ход воспроизведения на значке в Dock",
+            "uk": "Прогрес відтворення на значку в Dock",
+            "th": "ความคืบหน้าการเล่นบนไอคอน Dock",
+            "tr": "Dock simgesinde çalma ilerlemesi",
+            "hi": "Dock आइकन पर प्लेबैक की प्रगति"
+          },
+          "desc": {
+            "en": "Draws a thin progress bar along the bottom of the Dock icon while a song plays.",
+            "zh-Hans": "播放时在 Dock 图标底部显示一条进度。",
+            "zh-Hant": "播放時在 Dock 圖像底部顯示一條進度。",
+            "ja": "再生中、Dockアイコンの下部に細い進行状況バーを表示します。",
+            "ko": "재생하는 동안 Dock 아이콘 아래쪽에 얇은 진행 막대를 표시합니다.",
+            "es": "Muestra una fina barra de progreso en la parte inferior del icono del Dock mientras suena una canción.",
+            "fr": "Affiche une fine barre de progression au bas de l’icône du Dock pendant la lecture.",
+            "de": "Zeigt während der Wiedergabe unten im Dock-Symbol einen schmalen Fortschrittsbalken.",
+            "it": "Mostra una sottile barra di avanzamento nella parte inferiore dell’icona nel Dock durante la riproduzione.",
+            "pt-BR": "Mostra uma barra de progresso fina na parte inferior do ícone do Dock durante a reprodução.",
+            "vi": "Hiện một thanh tiến trình mảnh ở cạnh dưới biểu tượng Dock khi đang phát nhạc.",
+            "ru": "Показывает тонкую шкалу прогресса внизу значка в Dock во время воспроизведения.",
+            "uk": "Показує тонку смугу поступу внизу значка в Dock під час відтворення.",
+            "th": "แสดงแถบความคืบหน้าบางๆ ที่ด้านล่างของไอคอน Dock ขณะเล่นเพลง",
+            "tr": "Şarkı çalarken Dock simgesinin alt kenarında ince bir ilerleme çubuğu gösterir.",
+            "hi": "गाना चलते समय Dock आइकन के निचले हिस्से में एक पतला प्रगति बार दिखाता है।"
+          },
+          "default": "off",
+          "check": {
+            "appSetting": "showsDockProgress"
+          },
+          "settings": [
+            [
+              "通用",
+              "菜单栏与 Dock",
+              "在 Dock 图标上显示播放进度"
+            ]
+          ]
+        },
+        {
           "id": "launch-at-login",
           "title": {
             "en": "Launch at login",

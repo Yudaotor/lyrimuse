@@ -326,6 +326,7 @@ final class AppSettings: ObservableObject {
         static let quitWithPlayers = "np:quitWithPlayers"
         static let engineServiceEnabled = "np:collectorServiceEnabled"
         static let showInDock = "np:showInDock"
+        static let showsDockProgress = "np:showsDockProgress"
         // 换歌时弹一条系统通知(NowPlayingNotifier)。
         static let nowPlayingNotifications = "np:nowPlayingNotifications"
         // 「统计来源」:共用展示面读 Last.fm 还是 ListenBrainz(ListeningStatsHub)。
@@ -1090,6 +1091,10 @@ final class AppSettings: ObservableObject {
             NSApp.setActivationPolicy(showInDock ? .regular : .accessory)
             if showInDock { FestivalDockIconController.shared.dockTileAppeared() }
         }
+    }
+    /// 放歌时在 Dock 图标底边画播放进度(`DockProgressController`),「在 Dock 中显示」关着时不起作用。默认关。
+    @Published var showsDockProgress: Bool {
+        didSet { defaults.set(showsDockProgress, forKey: Keys.showsDockProgress) }
     }
     /// 换歌时弹一条系统通知(`NowPlayingNotifier`,投递时现读)。通知授权由设置页打开开关时请求。
     @Published var nowPlayingNotifications: Bool {
@@ -3077,6 +3082,7 @@ final class AppSettings: ObservableObject {
             .compactMap(PlaybackPlayer.init(rawValue:)))
         engineServiceEnabled = (defaults.object(forKey: Keys.engineServiceEnabled) as? Bool) ?? false
         showInDock = (defaults.object(forKey: Keys.showInDock) as? Bool) ?? true
+        showsDockProgress = (defaults.object(forKey: Keys.showsDockProgress) as? Bool) ?? false
         nowPlayingNotifications = (defaults.object(forKey: Keys.nowPlayingNotifications) as? Bool)
             ?? Self.defaultNowPlayingNotifications
         webLyricsEnabled = (defaults.object(forKey: Keys.webLyricsEnabled) as? Bool) ?? false

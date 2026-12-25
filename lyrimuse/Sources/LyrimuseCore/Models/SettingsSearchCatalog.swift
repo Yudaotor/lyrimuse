@@ -146,6 +146,8 @@ public enum SettingsSearchCatalog {
 
     /// 「歌词显示」页「实时活动」那一段的分段取值(`AppearanceSettingsTab.Section.liveActivity`),同样不是一个 `LyricsSurface`。
     public static let liveActivitySectionValue = "liveActivity"
+    /// 「在 Dock 中显示」关着时没有这一行。
+    public static let dockProgressTitleKey = "在 Dock 图标上显示播放进度"
     /// 那一段总开关的标题。没有触控栏的 Mac 上设置搜索只留这一条(落到「这台 Mac 没有触控栏」那张说明卡)。
     public static let touchBarToggleTitleKey = "触控栏歌词"
     /// 「快捷键」页「展开/收起触控栏歌词」那一行的标题。那一行只在有触控栏时出现,没有触控栏时设置搜索不收这一条。
@@ -805,6 +807,7 @@ public enum SettingsSearchCatalog {
         general("图标大小", kw: ["图标", "大小", "尺寸", "放大", "缩小"], group: "菜单栏与 Dock"),
         general("图标动画", kw: ["动画", "图标", "律动"], group: "菜单栏与 Dock"),
         general("在 Dock 中显示", kw: ["Dock", "程序坞", "图标"], group: "菜单栏与 Dock"),
+        general(dockProgressTitleKey, kw: ["Dock", "程序坞", "图标", "进度条", "播放进度"], group: "菜单栏与 Dock"),
         general("外观", sub: "设置、歌词窗口、歌词管理与菜单栏面板的配色",
                 kw: ["深色", "浅色", "自动", "深色模式", "浅色模式", "暗色", "夜间", "主题", "dark", "light"], group: "外观与语言"),
         general("语言", kw: ["简体中文", "繁體中文", "English", "跟随系统", "界面语言"], group: "外观与语言"),

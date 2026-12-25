@@ -35,8 +35,12 @@ final class FestivalDockIconController: ObservableObject {
     @Published private(set) var inAppIcon: InAppIcon = .original
 
     private var state = FestivalDockIcon()
+    /// 图块上此刻是节日图、进度条,还是都没动过。
+    private var layers = DockTileLayers()
+    private var progressView: DockProgressTileView?
     /// 正显示的那张:「在程序坞显示」重新打开时要再设一次。
     private var image: NSImage?
+    private var bitmap: CGImage?
     private var override: AnyCancellable?
     /// 最近一次设图标占了主线程多少毫秒(`debug/state` 读),没设过是 nil。
     private var lastSetMilliseconds: Double?
@@ -61,9 +65,19 @@ final class FestivalDockIconController: ObservableObject {
     /// 「在程序坞显示」打开之后调。等这一轮事件走完再设,那时新的图块已经建好。
     func dockTileAppeared() {
         DispatchQueue.main.async {
-            MainActor.assumeIsolated { self.perform(self.state.dockTileAppeared()) }
+            MainActor.assumeIsolated { self.apply(self.layers.tileAppeared()) }
         }
     }
+
+    /// 播放进度条那份自绘内容(`DockProgressController`):装上或重画,nil 是撤掉、露出节日图或原图标。
+    func setProgressOverlay(_ view: DockProgressTileView?) {
+        progressView = view
+        let op = layers.update(festival: state.shown, overlay: view != nil)
+        apply(op ?? (view != nil ? layers.tileAppeared() : nil))
+    }
+
+    /// 图块上此刻是什么:`progress` 有进度条,`festival` 节日图,`original` 没动过或已还原。
+    var debugTile: String { layers.overlayShown ? "progress" : layers.icon != nil ? "festival" : "original" }
 
     /// 程序坞图标此刻用的是哪个节日的图,`none` 是原图标。
     var debugFestival: String { state.shown?.rawValue ?? "none" }
@@ -114,11 +128,11 @@ final class FestivalDockIconController: ObservableObject {
                 }
             }
         case let .show(festival):
-            set(image)
+            apply(layers.update(festival: festival, overlay: progressView != nil))
             logger.notice("dock icon -> \(festival.rawValue, privacy: .public), main thread \(self.lastSetMilliseconds ?? 0, format: .fixed(precision: 1), privacy: .public) ms")
         case .restore:
             image = nil
-            set(nil)
+            apply(layers.update(festival: nil, overlay: progressView != nil))
             logger.notice("dock icon -> original, main thread \(self.lastSetMilliseconds ?? 0, format: .fixed(precision: 1), privacy: .public) ms")
         }
     }
@@ -128,9 +142,28 @@ final class FestivalDockIconController: ObservableObject {
             logger.error("dock icon image missing or unreadable: \(FestivalDockIcon.resourceName(for: festival), privacy: .public), keeping the original icon")
         }
         let step = state.loaded(festival, ok: artwork != nil)
-        if case .show = step, let artwork { image = NSImage(cgImage: artwork.bitmap, size: Self.tileSize) }
+        if case .show = step, let artwork {
+            bitmap = artwork.bitmap
+            image = NSImage(cgImage: artwork.bitmap, size: Self.tileSize)
+        }
         perform(step)
         syncInAppIcon(artwork: artwork)
+    }
+
+    private func apply(_ op: DockTileLayers.Op?) {
+        switch op {
+        case nil: break
+        case let .setIcon(festival): set(festival == nil ? nil : image)
+        case let .showOverlay(base):
+            guard let progressView else { return }
+            progressView.festivalIcon = base == nil ? nil : bitmap
+            progressView.needsDisplay = true
+            if NSApp.dockTile.contentView !== progressView { NSApp.dockTile.contentView = progressView }
+            NSApp.dockTile.display()
+        case .removeOverlay:
+            NSApp.dockTile.contentView = nil
+            NSApp.dockTile.display()
+        }
     }
 
     private func set(_ image: NSImage?) {

@@ -41,6 +41,8 @@ import LyrimuseCoreLyrics
 ///     debug/accessibility-access?scope=partial&allowed=<bundle id,…>   当作辅助功能权限放行到这一步(`none` / `partial` / `full`,
 ///                                   `off=1` 收掉):只改 Lyrimuse 自己的判断,不动系统授权
 ///     debug/live-activity?offer=on   实时活动:假装给用 / 不给用、开关、当作手动关掉、重新显示、固定一条提示(见 `LiveActivityDebug`)
+///     debug/dock-progress?on=1      Dock 图标上的播放进度:拨开关、拨「在 Dock 中显示」(都写真设置)、当作低电量模式、
+///                                   把交给 Dock 的那张画成 PNG(见 `DockProgressDebug`)
 ///     debug/open-player             把正在放的播放器带到台前,同点来源角标(网页平台翻到正在放歌的标签页)
 ///     debug/push-hold?minutes=60&id=<名字>   推送暂停:这段时间引擎不推听歌报告等消息,关掉后漏的那期照常补推(`off=1` 收掉)
 ///     debug/volume?percent=50&expect=vlc   对当前播放器发控制的几条(favorite、seek、volume)带 `expect` 时,当前播放器不是这家就不发;
@@ -585,6 +587,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `on=1|0` 开关;`act=dismiss|again` 当作在系统里手动关掉了 / 点「重新显示」;
         /// `notice=system-off|dismissed|needs-window|overlap|auto` 设置页固定显示这条提示 / 交还。一次只带一项。
         case liveActivity(LiveActivityDebug)
+        /// Dock 图标上的播放进度(`debug/dock-progress`):`on=1|0` 开关、`dock=1|0`「在 Dock 中显示」、`low-power=on|off|auto`、
+        /// `render=1` 把交给 Dock 的那张写成 `dock-tile.png`。一次只带一项。
+        case dockProgress(DockProgressDebug)
         /// 触控栏换到「更多」页 / 回到歌词页(`debug/touchbar-more?page=more|lyrics[&items=all]`),同点「⋯」键、点返回;
         /// `items=all` 时七项全放、不看播放器支持哪几项,不碰播放器验这一页放不放得下。展开条收着时只换页、不展开。
         case touchBarMorePage(open: Bool, allItems: Bool)
@@ -2230,6 +2235,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             guard let act = LiveActivityDebug(offer: value("offer"), on: value("on"), act: value("act"), notice: value("notice"))
             else { return nil }
             self = .debug(.liveActivity(act))
+        case ("debug", "/dock-progress"):
+            guard let act = DockProgressDebug(on: value("on"), dock: value("dock"), lowPower: value("low-power"), render: value("render"))
+            else { return nil }
+            self = .debug(.dockProgress(act))
         case ("debug", "/touchbar-playing"):
             switch value("state")?.lowercased() {
             case "on": self = .debug(.touchBarPlaying(override: true))
@@ -3600,6 +3609,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
             case let .liveActivity(act):
                 components.path = "/live-activity"
+                components.queryItems = [URLQueryItem(name: act.query.name, value: act.query.value)]
+            case let .dockProgress(act):
+                components.path = "/dock-progress"
                 components.queryItems = [URLQueryItem(name: act.query.name, value: act.query.value)]
             case let .touchBarPlaying(override):
                 components.path = "/touchbar-playing"
