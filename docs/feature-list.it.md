@@ -64,7 +64,7 @@ Queste funzioni restano disattivate dopo l’installazione. Attivale prima nelle
 | [Mostra su Discord cosa stai ascoltando](#feature-discord) | Impostazioni › Discord › Mostra su Discord |
 | [Una pagina web “In riproduzione” da condividere](#feature-now-playing-page) | Impostazioni › Lab › Push web › Info connessione |
 | [Riepiloghi di ascolto giornalieri, settimanali, mensili e annuali](#feature-digests) | Impostazioni › Avvisi push › Canali |
-| [Avanzamento sull’icona nel Dock](#feature-dock-progress) | Impostazioni › Generali › Barra dei menu e Dock › Mostra l’avanzamento sull’icona nel Dock |
+| [Avanzamento sull’icona nel Dock](#feature-dock-progress) | Impostazioni › Generali › Dock › Mostra l’avanzamento sull’icona |
 | [Avvio silenzioso](#feature-silent-launch) | Impostazioni › Generali › Avvio e notifiche › Avvio silenzioso |
 | [Notifica al cambio brano](#feature-song-notifications) | Impostazioni › Generali › Avvio e notifiche › Notifica al cambio brano |
 | [Aggiornamenti beta](#feature-beta-updates) | Impostazioni › Aggiornamento software › Impostazioni aggiornamenti › Aggiornamenti beta |
@@ -957,11 +957,11 @@ Fai clic sull’icona nella barra dei menu per aprire un pannello ispirato al Ce
 Dodici icone in tre dimensioni, che si muovono con la musica durante la riproduzione, oppure l’icona dell’app a colori o l’illustrazione dell’album in riproduzione. Le azioni di tutti i giorni sono nel suo menu.
 
 - Attiva di default
-- Impostazioni: Generali › Barra dei menu e Dock › Icona nella barra dei menu
-- Impostazioni: Generali › Barra dei menu e Dock › Icona dell’app
-- Impostazioni: Generali › Barra dei menu e Dock › Illustrazione album
-- Impostazioni: Generali › Barra dei menu e Dock › Dimensioni icona
-- Impostazioni: Generali › Barra dei menu e Dock › Icona animata
+- Impostazioni: Generali › Icona nella barra dei menu › Icona nella barra dei menu
+- Impostazioni: Generali › Icona nella barra dei menu › Icona dell’app
+- Impostazioni: Generali › Icona nella barra dei menu › Illustrazione album
+- Impostazioni: Generali › Icona nella barra dei menu › Dimensioni icona
+- Impostazioni: Generali › Icona nella barra dei menu › Icona animata
 
 <a id="feature-dock-icon"></a>
 
@@ -970,7 +970,7 @@ Dodici icone in tre dimensioni, che si muovono con la musica durante la riproduz
 Disattiva l’opzione per tenere solo l’icona nella barra dei menu.
 
 - Attiva di default
-- Impostazioni: Generali › Barra dei menu e Dock › Mostra nel Dock
+- Impostazioni: Generali › Dock › Mostra nel Dock
 
 <a id="feature-dock-progress"></a>
 
@@ -979,7 +979,7 @@ Disattiva l’opzione per tenere solo l’icona nella barra dei menu.
 Mostra una sottile barra di avanzamento nella parte inferiore dell’icona nel Dock durante la riproduzione.
 
 - Disattivata di default
-- Impostazioni: Generali › Barra dei menu e Dock › Mostra l’avanzamento sull’icona nel Dock
+- Impostazioni: Generali › Dock › Mostra l’avanzamento sull’icona
 
 <a id="feature-launch-at-login"></a>
 
@@ -1521,15 +1521,18 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 406 in tutto. 
 - **Riascolta riga**
 - **Copia riga attuale**
 
-### Generali › Barra dei menu e Dock
+### Generali › Icona nella barra dei menu
 
 - **Icona nella barra dei menu**
 - **Icona dell’app**
 - **Illustrazione album**
 - **Dimensioni icona**
 - **Icona animata**
+
+### Generali › Dock
+
 - **Mostra nel Dock**
-- **Mostra l’avanzamento sull’icona nel Dock**
+- **Mostra l’avanzamento sull’icona**
 
 ### Generali › Aspetto e lingua
 

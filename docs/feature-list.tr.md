@@ -64,7 +64,7 @@ Bu özellikler yüklendikten sonra kapalıdır. Önce ayarlardan açın (bazıla
 | [Çaldığınızı Discord’da gösterme](#feature-discord) | Ayarlar › Discord › Discord’da Göster |
 | [Ne dinlediğinizi gösteren paylaşılabilir bir web sayfası](#feature-now-playing-page) | Ayarlar › Deneysel › Web Anlık Bildirimleri › Bağlantı Bilgileri |
 | [Günlük, haftalık, aylık ve yıllık dinleme raporları](#feature-digests) | Ayarlar › Anlık Bildirimler › Kanallar |
-| [Dock simgesinde çalma ilerlemesi](#feature-dock-progress) | Ayarlar › Genel › Menü Çubuğu ve Dock › Çalma İlerlemesini Dock Simgesinde Göster |
+| [Dock simgesinde çalma ilerlemesi](#feature-dock-progress) | Ayarlar › Genel › Dock › Çalma İlerlemesini Simgede Göster |
 | [Sessizce başlat](#feature-silent-launch) | Ayarlar › Genel › Başlangıç ve Bildirimler › Sessizce Başlat |
 | [Parça değişince bildir](#feature-song-notifications) | Ayarlar › Genel › Başlangıç ve Bildirimler › Parça Değişince Bildir |
 | [Beta güncellemeleri](#feature-beta-updates) | Ayarlar › Yazılım Güncelleme › Güncelleme Ayarları › Beta Güncellemeleri |
@@ -957,11 +957,11 @@ macOS Denetim Merkezi’nden esinlenen bir panel için menü çubuğu simgesini 
 Üç boyutta 12 simge; çalarken müzikle birlikte hareket eder ya da renkli uygulama simgesini veya çalan parçanın albüm kapağını gösterir. Gündelik işlemler simgenin menüsündedir.
 
 - Saptanmış olarak açık
-- Ayarlar: Genel › Menü Çubuğu ve Dock › Menü Çubuğu Simgesi
-- Ayarlar: Genel › Menü Çubuğu ve Dock › Uygulama Simgesi
-- Ayarlar: Genel › Menü Çubuğu ve Dock › Albüm Kapağı
-- Ayarlar: Genel › Menü Çubuğu ve Dock › Simge Boyutu
-- Ayarlar: Genel › Menü Çubuğu ve Dock › Simge Animasyonu
+- Ayarlar: Genel › Menü Çubuğu Simgesi › Menü Çubuğu Simgesi
+- Ayarlar: Genel › Menü Çubuğu Simgesi › Uygulama Simgesi
+- Ayarlar: Genel › Menü Çubuğu Simgesi › Albüm Kapağı
+- Ayarlar: Genel › Menü Çubuğu Simgesi › Simge Boyutu
+- Ayarlar: Genel › Menü Çubuğu Simgesi › Simge Animasyonu
 
 <a id="feature-dock-icon"></a>
 
@@ -970,7 +970,7 @@ macOS Denetim Merkezi’nden esinlenen bir panel için menü çubuğu simgesini 
 Yalnızca menü çubuğu simgesini tutmak için kapatın.
 
 - Saptanmış olarak açık
-- Ayarlar: Genel › Menü Çubuğu ve Dock › Dock’ta Göster
+- Ayarlar: Genel › Dock › Dock’ta Göster
 
 <a id="feature-dock-progress"></a>
 
@@ -979,7 +979,7 @@ Yalnızca menü çubuğu simgesini tutmak için kapatın.
 Şarkı çalarken Dock simgesinin alt kenarında ince bir ilerleme çubuğu gösterir.
 
 - Saptanmış olarak kapalı
-- Ayarlar: Genel › Menü Çubuğu ve Dock › Çalma İlerlemesini Dock Simgesinde Göster
+- Ayarlar: Genel › Dock › Çalma İlerlemesini Simgede Göster
 
 <a id="feature-launch-at-login"></a>
 
@@ -1521,15 +1521,18 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 406. Bir ayara 
 - **Satırı Yeniden Çal**
 - **Şu Anki Sözü Kopyala**
 
-### Genel › Menü Çubuğu ve Dock
+### Genel › Menü Çubuğu Simgesi
 
 - **Menü Çubuğu Simgesi**
 - **Uygulama Simgesi**
 - **Albüm Kapağı**
 - **Simge Boyutu**
 - **Simge Animasyonu**
+
+### Genel › Dock
+
 - **Dock’ta Göster**
-- **Çalma İlerlemesini Dock Simgesinde Göster**
+- **Çalma İlerlemesini Simgede Göster**
 
 ### Genel › Görünüş ve Dil
 

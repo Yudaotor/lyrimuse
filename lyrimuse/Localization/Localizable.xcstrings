@@ -86339,103 +86339,103 @@
         }
       }
     },
-    "菜单栏与 Dock" : {
+    "Dock" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Menüleiste & Dock"
+            "value" : "Dock"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Menu Bar & Dock"
+            "value" : "Dock"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Barra de menús y Dock"
+            "value" : "Dock"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Barre des menus et Dock"
+            "value" : "Dock"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "मेन्यू बार और Dock"
+            "value" : "Dock"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Barra dei menu e Dock"
+            "value" : "Dock"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メニューバーとDock"
+            "value" : "Dock"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "메뉴 막대 및 Dock"
+            "value" : "Dock"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Barra de menus e Dock"
+            "value" : "Dock"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Строка меню и Dock"
+            "value" : "Dock"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แถบเมนูและ Dock"
+            "value" : "Dock"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Menü Çubuğu ve Dock"
+            "value" : "Dock"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Смуга меню і Dock"
+            "value" : "Dock"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thanh menu & Dock"
+            "value" : "Dock"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "菜单栏与 Dock"
+            "value" : "Dock"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選單列與 Dock"
+            "value" : "Dock"
           }
         }
       }
@@ -388740,103 +388740,103 @@
         }
       }
     },
-    "在 Dock 图标上显示播放进度" : {
+    "在图标上显示播放进度" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabefortschritt im Dock-Symbol anzeigen"
+            "value" : "Wiedergabefortschritt im Symbol anzeigen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show Playback Progress on Dock Icon"
+            "value" : "Show Playback Progress on Icon"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar progreso en el icono del Dock"
+            "value" : "Mostrar progreso en el icono"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher la progression sur l’icône du Dock"
+            "value" : "Afficher la progression sur l’icône"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dock आइकन पर प्लेबैक की प्रगति दिखाएँ"
+            "value" : "आइकन पर प्लेबैक की प्रगति दिखाएँ"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra l’avanzamento sull’icona nel Dock"
+            "value" : "Mostra l’avanzamento sull’icona"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dockアイコンに再生の進行状況を表示"
+            "value" : "アイコンに再生の進行状況を表示"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dock 아이콘에 재생 진행 상황 표시"
+            "value" : "아이콘에 재생 진행 상황 표시"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar progresso no ícone do Dock"
+            "value" : "Mostrar progresso no ícone"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показывать прогресс на значке в Dock"
+            "value" : "Показывать прогресс на значке"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แสดงความคืบหน้าการเล่นบนไอคอน Dock"
+            "value" : "แสดงความคืบหน้าการเล่นบนไอคอน"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çalma İlerlemesini Dock Simgesinde Göster"
+            "value" : "Çalma İlerlemesini Simgede Göster"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показувати прогрес на значку в Dock"
+            "value" : "Показувати прогрес на значку"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiện tiến trình phát trên biểu tượng Dock"
+            "value" : "Hiện tiến trình phát trên biểu tượng"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Dock 图标上显示播放进度"
+            "value" : "在图标上显示播放进度"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Dock 圖像上顯示播放進度"
+            "value" : "在圖像上顯示播放進度"
           }
         }
       }

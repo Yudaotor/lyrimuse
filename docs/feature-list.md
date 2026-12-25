@@ -64,7 +64,7 @@ These features stay off after you install. Turn them on in Settings first (some 
 | [Show what you're playing on Discord](#feature-discord) | Settings › Discord › Show on Discord |
 | [A shareable now-playing web page](#feature-now-playing-page) | Settings › Labs › Web Push › Connection Info |
 | [Daily, weekly, monthly and yearly listening digests](#feature-digests) | Settings › Push Alerts › Push Channels |
-| [Playback progress on the Dock icon](#feature-dock-progress) | Settings › General › Menu Bar & Dock › Show Playback Progress on Dock Icon |
+| [Playback progress on the Dock icon](#feature-dock-progress) | Settings › General › Dock › Show Playback Progress on Icon |
 | [Launch silently](#feature-silent-launch) | Settings › General › Startup & Notifications › Launch Silently |
 | [Notify when the song changes](#feature-song-notifications) | Settings › General › Startup & Notifications › Notify When the Song Changes |
 | [Beta updates](#feature-beta-updates) | Settings › Software Update › Update Settings › Beta Updates |
@@ -957,11 +957,11 @@ Click the menu bar icon for a panel modeled on macOS Control Center: a now-playi
 Twelve icons in three sizes, moving with the music while it plays, or the app icon in color, or the album art of what's playing. Everyday actions live in its menu.
 
 - On by default
-- Settings: General › Menu Bar & Dock › Menu Bar Icon
-- Settings: General › Menu Bar & Dock › App Icon
-- Settings: General › Menu Bar & Dock › Album Artwork
-- Settings: General › Menu Bar & Dock › Icon Size
-- Settings: General › Menu Bar & Dock › Animate Icon
+- Settings: General › Menu Bar Icon › Menu Bar Icon
+- Settings: General › Menu Bar Icon › App Icon
+- Settings: General › Menu Bar Icon › Album Artwork
+- Settings: General › Menu Bar Icon › Icon Size
+- Settings: General › Menu Bar Icon › Animate Icon
 
 <a id="feature-dock-icon"></a>
 
@@ -970,7 +970,7 @@ Twelve icons in three sizes, moving with the music while it plays, or the app ic
 Turn it off to keep only the menu bar icon.
 
 - On by default
-- Settings: General › Menu Bar & Dock › Show in Dock
+- Settings: General › Dock › Show in Dock
 
 <a id="feature-dock-progress"></a>
 
@@ -979,7 +979,7 @@ Turn it off to keep only the menu bar icon.
 Draws a thin progress bar along the bottom of the Dock icon while a song plays.
 
 - Off by default
-- Settings: General › Menu Bar & Dock › Show Playback Progress on Dock Icon
+- Settings: General › Dock › Show Playback Progress on Icon
 
 <a id="feature-launch-at-login"></a>
 
@@ -1521,15 +1521,18 @@ Every setting in the Settings window, by where it lives: 406 in all. Type a name
 - **Replay Line**
 - **Copy Current Lyric**
 
-### General › Menu Bar & Dock
+### General › Menu Bar Icon
 
 - **Menu Bar Icon**
 - **App Icon**
 - **Album Artwork**
 - **Icon Size**
 - **Animate Icon**
+
+### General › Dock
+
 - **Show in Dock**
-- **Show Playback Progress on Dock Icon**
+- **Show Playback Progress on Icon**
 
 ### General › Appearance & Language
 

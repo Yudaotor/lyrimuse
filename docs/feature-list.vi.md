@@ -64,7 +64,7 @@ Các tính năng này tắt sau khi cài. Hãy bật chúng trong cài đặt tr
 | [Hiển thị bài bạn đang phát trên Discord](#feature-discord) | Cài đặt › Discord › Hiện trên Discord |
 | [Trang web đang phát có thể chia sẻ](#feature-now-playing-page) | Cài đặt › Thử nghiệm › Đẩy web › Thông tin kết nối |
 | [Tổng kết nghe nhạc hằng ngày, hằng tuần, hằng tháng và hằng năm](#feature-digests) | Cài đặt › Thông báo đẩy › Kênh |
-| [Tiến trình phát trên biểu tượng Dock](#feature-dock-progress) | Cài đặt › Cài đặt chung › Thanh menu & Dock › Hiện tiến trình phát trên biểu tượng Dock |
+| [Tiến trình phát trên biểu tượng Dock](#feature-dock-progress) | Cài đặt › Cài đặt chung › Dock › Hiện tiến trình phát trên biểu tượng |
 | [Khởi động ẩn](#feature-silent-launch) | Cài đặt › Cài đặt chung › Khởi động & thông báo › Khởi động ẩn |
 | [Thông báo khi đổi bài](#feature-song-notifications) | Cài đặt › Cài đặt chung › Khởi động & thông báo › Thông báo khi đổi bài |
 | [Bản cập nhật beta](#feature-beta-updates) | Cài đặt › Cập nhật phần mềm › Cài đặt cập nhật › Bản cập nhật beta |
@@ -957,11 +957,11 @@ Bấm biểu tượng trên thanh menu để mở bảng mô phỏng Trung tâm 
 12 biểu tượng với ba kích cỡ, chuyển động theo nhạc khi đang phát, hoặc biểu tượng ứng dụng có màu, hoặc ảnh bìa album của bài đang phát. Các thao tác thường dùng nằm trong menu của biểu tượng.
 
 - Bật theo mặc định
-- Cài đặt: Cài đặt chung › Thanh menu & Dock › Biểu tượng thanh menu
-- Cài đặt: Cài đặt chung › Thanh menu & Dock › Biểu tượng ứng dụng
-- Cài đặt: Cài đặt chung › Thanh menu & Dock › Ảnh bìa album
-- Cài đặt: Cài đặt chung › Thanh menu & Dock › Cỡ biểu tượng
-- Cài đặt: Cài đặt chung › Thanh menu & Dock › Hoạt ảnh biểu tượng
+- Cài đặt: Cài đặt chung › Biểu tượng thanh menu › Biểu tượng thanh menu
+- Cài đặt: Cài đặt chung › Biểu tượng thanh menu › Biểu tượng ứng dụng
+- Cài đặt: Cài đặt chung › Biểu tượng thanh menu › Ảnh bìa album
+- Cài đặt: Cài đặt chung › Biểu tượng thanh menu › Cỡ biểu tượng
+- Cài đặt: Cài đặt chung › Biểu tượng thanh menu › Hoạt ảnh biểu tượng
 
 <a id="feature-dock-icon"></a>
 
@@ -970,7 +970,7 @@ Bấm biểu tượng trên thanh menu để mở bảng mô phỏng Trung tâm 
 Tắt để chỉ giữ biểu tượng trên thanh menu.
 
 - Bật theo mặc định
-- Cài đặt: Cài đặt chung › Thanh menu & Dock › Hiển thị trong Dock
+- Cài đặt: Cài đặt chung › Dock › Hiển thị trong Dock
 
 <a id="feature-dock-progress"></a>
 
@@ -979,7 +979,7 @@ Tắt để chỉ giữ biểu tượng trên thanh menu.
 Hiện một thanh tiến trình mảnh ở cạnh dưới biểu tượng Dock khi đang phát nhạc.
 
 - Tắt theo mặc định
-- Cài đặt: Cài đặt chung › Thanh menu & Dock › Hiện tiến trình phát trên biểu tượng Dock
+- Cài đặt: Cài đặt chung › Dock › Hiện tiến trình phát trên biểu tượng
 
 <a id="feature-launch-at-login"></a>
 
@@ -1521,15 +1521,18 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 406
 - **Nghe lại dòng này**
 - **Sao chép lời hiện tại**
 
-### Cài đặt chung › Thanh menu & Dock
+### Cài đặt chung › Biểu tượng thanh menu
 
 - **Biểu tượng thanh menu**
 - **Biểu tượng ứng dụng**
 - **Ảnh bìa album**
 - **Cỡ biểu tượng**
 - **Hoạt ảnh biểu tượng**
+
+### Cài đặt chung › Dock
+
 - **Hiển thị trong Dock**
-- **Hiện tiến trình phát trên biểu tượng Dock**
+- **Hiện tiến trình phát trên biểu tượng**
 
 ### Cài đặt chung › Giao diện & ngôn ngữ
 

@@ -64,7 +64,7 @@ Ces fonctionnalités restent désactivées après l’installation. Activez-les 
 | [Afficher sur Discord ce que vous écoutez](#feature-discord) | Réglages › Discord › Afficher sur Discord |
 | [Une page web « À l’écoute » à partager](#feature-now-playing-page) | Réglages › Labo › Push web › Infos de connexion |
 | [Bilans d’écoute quotidiens, hebdomadaires, mensuels et annuels](#feature-digests) | Réglages › Alertes push › Canaux |
-| [Progression de lecture sur l’icône du Dock](#feature-dock-progress) | Réglages › Général › Barre des menus et Dock › Afficher la progression sur l’icône du Dock |
+| [Progression de lecture sur l’icône du Dock](#feature-dock-progress) | Réglages › Général › Dock › Afficher la progression sur l’icône |
 | [Lancement silencieux](#feature-silent-launch) | Réglages › Général › Démarrage et notifications › Lancement silencieux |
 | [Notifier au changement de morceau](#feature-song-notifications) | Réglages › Général › Démarrage et notifications › Notifier au changement de morceau |
 | [Mises à jour bêta](#feature-beta-updates) | Réglages › Mise à jour du logiciel › Réglages de mise à jour › Mises à jour bêta |
@@ -957,11 +957,11 @@ Cliquez sur l’icône de la barre des menus pour ouvrir un panneau inspiré du 
 Douze icônes en trois tailles, qui bougent avec la musique pendant la lecture, ou l’icône de l’app en couleur, ou la pochette de ce qui est en cours. Les actions courantes se trouvent dans son menu.
 
 - Activée par défaut
-- Réglages : Général › Barre des menus et Dock › Icône de la barre des menus
-- Réglages : Général › Barre des menus et Dock › Icône de l’app
-- Réglages : Général › Barre des menus et Dock › Illustration d’album
-- Réglages : Général › Barre des menus et Dock › Taille de l’icône
-- Réglages : Général › Barre des menus et Dock › Animer l’icône
+- Réglages : Général › Icône de la barre des menus › Icône de la barre des menus
+- Réglages : Général › Icône de la barre des menus › Icône de l’app
+- Réglages : Général › Icône de la barre des menus › Illustration d’album
+- Réglages : Général › Icône de la barre des menus › Taille de l’icône
+- Réglages : Général › Icône de la barre des menus › Animer l’icône
 
 <a id="feature-dock-icon"></a>
 
@@ -970,7 +970,7 @@ Douze icônes en trois tailles, qui bougent avec la musique pendant la lecture, 
 Désactivez l’option pour ne garder que l’icône de la barre des menus.
 
 - Activée par défaut
-- Réglages : Général › Barre des menus et Dock › Afficher dans le Dock
+- Réglages : Général › Dock › Afficher dans le Dock
 
 <a id="feature-dock-progress"></a>
 
@@ -979,7 +979,7 @@ Désactivez l’option pour ne garder que l’icône de la barre des menus.
 Affiche une fine barre de progression au bas de l’icône du Dock pendant la lecture.
 
 - Désactivée par défaut
-- Réglages : Général › Barre des menus et Dock › Afficher la progression sur l’icône du Dock
+- Réglages : Général › Dock › Afficher la progression sur l’icône
 
 <a id="feature-launch-at-login"></a>
 
@@ -1521,15 +1521,18 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 406 au 
 - **Réécouter la ligne**
 - **Copier la ligne actuelle**
 
-### Général › Barre des menus et Dock
+### Général › Icône de la barre des menus
 
 - **Icône de la barre des menus**
 - **Icône de l’app**
 - **Illustration d’album**
 - **Taille de l’icône**
 - **Animer l’icône**
+
+### Général › Dock
+
 - **Afficher dans le Dock**
-- **Afficher la progression sur l’icône du Dock**
+- **Afficher la progression sur l’icône**
 
 ### Général › Apparence et langue
 

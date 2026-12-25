@@ -228,6 +228,7 @@
 "Discord 未打开" = "Discord n’est pas ouvert";
 "Discord 社区" = "Communauté Discord";
 "Discord 频道 Webhook：报告将发送到你服务器中的指定频道" = "Webhook de salon Discord. Les bilans sont publiés dans un salon de votre serveur";
+"Dock" = "Dock";
 "ELOT 743（联合国推荐），如 Καλημέρα → Kaliméra" = "ELOT 743 (recommandé par l’ONU), ex. Καλημέρα → Kaliméra";
 "GOST 1983（联合国推荐），如 Привет → Privet" = "GOST 1983 (recommandé par l’ONU), ex. Привет → Privet";
 "GPL-3.0" = "GPL-3.0";
@@ -1137,7 +1138,6 @@
 "在 Chrome 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Dans la barre des menus de Chrome : Présentation › Options pour les développeurs › Autoriser JavaScript à partir des événements Apple";
 "在 Discord 上显示" = "Afficher sur Discord";
 "在 Dock 中显示" = "Afficher dans le Dock";
-"在 Dock 图标上显示播放进度" = "Afficher la progression sur l’icône du Dock";
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Dans la barre des menus d’Edge : Affichage › Développeur › Autoriser JavaScript à partir des événements Apple";
 "在 GitHub 提交请求" = "Le demander sur GitHub";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "Ouvre un ticket GitHub avec votre version, macOS et lecteur déjà renseignés";
@@ -1177,6 +1177,7 @@
 "在功能栏中显示 Lyrimuse 图标，轻点展开歌词" = "Ajoute un bouton Lyrimuse à la Control Strip ; touchez-le pour afficher les paroles";
 "在后台下载，空闲时自动安装" = "Téléchargement en arrière-plan, installation quand vous êtes absent";
 "在后台重新评估，可能换用更合适的版本" = "Réévaluées en arrière-plan ; peuvent passer à une meilleure version";
+"在图标上显示播放进度" = "Afficher la progression sur l’icône";
 "在外部编辑器中编辑歌词" = "Modifier les paroles dans un éditeur externe";
 "在导出网站导出后导入，不会重复记录" = "Exportez-les sur un site d’export, puis importez-les ; rien n’est enregistré deux fois";
 "在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV" = "Saisissez votre nom d’utilisateur Last.fm sur un site d’export et exportez en JSON ou CSV";
@@ -3266,7 +3267,6 @@
 "获取扩展…" = "Obtenir l’extension…";
 "获取正在播放" = "Obtenir la lecture en cours";
 "菜单栏" = "Barre des menus";
-"菜单栏与 Dock" = "Barre des menus et Dock";
 "菜单栏右侧放不下歌词" = "Pas assez de place pour les paroles à droite de la barre des menus";
 "菜单栏图标" = "Icône de la barre des menus";
 "菜单栏图标：%@" = "Icône de la barre des menus : %@";

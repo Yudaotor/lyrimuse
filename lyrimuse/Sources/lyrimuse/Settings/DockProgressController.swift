@@ -2,7 +2,7 @@ import AppKit
 import Combine
 import LyrimuseCore
 
-/// 「在 Dock 图标上显示播放进度」:放歌时在自家 Dock 图标底边画一条进度。画多长、什么时候重画由 Core `DockProgress` 判,
+/// 通用 › Dock「在图标上显示播放进度」:放歌时在自家 Dock 图标底边画一条进度。画多长、什么时候重画由 Core `DockProgress` 判,
 /// 跟节日图标谁在上面由 `DockTileLayers` 判(图块只经 `FestivalDockIconController` 设)。见 14 章决策 373。
 ///
 /// 开关关着、「在 Dock 中显示」关着时只留一个设置订阅:不订阅播放、没有定时器、不读图标、不碰图块。

@@ -228,6 +228,7 @@
 "Discord 未打开" = "O Discord não está aberto";
 "Discord 社区" = "Comunidade no Discord";
 "Discord 频道 Webhook：报告将发送到你服务器中的指定频道" = "Webhook de canal do Discord. Os relatórios são publicados em um canal do seu servidor";
+"Dock" = "Dock";
 "ELOT 743（联合国推荐），如 Καλημέρα → Kaliméra" = "ELOT 743 (recomendado pela ONU), ex.: Καλημέρα → Kaliméra";
 "GOST 1983（联合国推荐），如 Привет → Privet" = "GOST 1983 (recomendado pela ONU), ex.: Привет → Privet";
 "GPL-3.0" = "GPL-3.0";
@@ -1137,7 +1138,6 @@
 "在 Chrome 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Na barra de menus do Chrome: Ver › Desenvolvedor › Permitir o JavaScript do Eventos da Apple";
 "在 Discord 上显示" = "Mostrar no Discord";
 "在 Dock 中显示" = "Mostrar no Dock";
-"在 Dock 图标上显示播放进度" = "Mostrar progresso no ícone do Dock";
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Na barra de menus do Edge: Exibir › Desenvolvedor › Permitir JavaScript de Eventos da Apple";
 "在 GitHub 提交请求" = "Peça no GitHub";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "Abre uma nova issue no GitHub já com sua versão, macOS e player preenchidos";
@@ -1177,6 +1177,7 @@
 "在功能栏中显示 Lyrimuse 图标，轻点展开歌词" = "Adiciona um botão do Lyrimuse à Control Strip; toque nele para mostrar a letra";
 "在后台下载，空闲时自动安装" = "Baixa em segundo plano e instala quando você está ausente";
 "在后台重新评估，可能换用更合适的版本" = "Reavaliada em segundo plano; pode mudar para uma versão melhor";
+"在图标上显示播放进度" = "Mostrar progresso no ícone";
 "在外部编辑器中编辑歌词" = "Editar letra em editor externo";
 "在导出网站导出后导入，不会重复记录" = "Exporte em um site de exportação e depois importe; nada é registrado duas vezes";
 "在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV" = "Digite seu usuário do Last.fm em um site de exportação e exporte em JSON ou CSV";
@@ -3266,7 +3267,6 @@
 "获取扩展…" = "Obter extensão…";
 "获取正在播放" = "Obter reprodução atual";
 "菜单栏" = "Barra de menus";
-"菜单栏与 Dock" = "Barra de menus e Dock";
 "菜单栏右侧放不下歌词" = "Não há espaço para a letra no lado direito da barra de menus";
 "菜单栏图标" = "Ícone da barra de menus";
 "菜单栏图标：%@" = "Ícone da barra de menus: %@";

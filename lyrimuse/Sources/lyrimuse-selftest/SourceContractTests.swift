@@ -2132,7 +2132,7 @@ func runSourceContractSurfaceTests() {
         func read(_ rel: String) -> String? {
             try? String(contentsOfFile: appSources.appendingPathComponent(rel).path, encoding: .utf8)
         }
-        // 「歌词旁的图标」下面那行「图标样式 ›」跳到 通用 ›「菜单栏与 Dock」:按目录里的标题键找那一行,改那一行的标题要连着改这里。
+        // 「歌词旁的图标」下面那行「图标样式 ›」跳到 通用 ›「菜单栏图标」:按目录里的标题键找那一行,改那一行的标题要连着改这里。
         if let stage = read("UI/MenuBarEditorStage.swift") {
             expectEqual(stage.contains(#"SettingsSearchRouter.shared.revealEntry(titleKey: "菜单栏图标", alsoHighlighting: ["App 图标", "专辑封面"])"#),
                         true, "图标样式链接: 跳到「菜单栏图标」并点亮「App 图标」「专辑封面」")

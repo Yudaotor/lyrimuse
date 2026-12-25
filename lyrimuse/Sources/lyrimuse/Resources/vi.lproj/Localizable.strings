@@ -184,6 +184,7 @@
 "Discord 未打开" = "Discord chưa mở";
 "Discord 社区" = "Cộng đồng Discord";
 "Discord 频道 Webhook：报告将发送到你服务器中的指定频道" = "Webhook kênh Discord: báo cáo được gửi tới kênh chỉ định trên máy chủ của bạn";
+"Dock" = "Dock";
 "ELOT 743（联合国推荐），如 Καλημέρα → Kaliméra" = "ELOT 743 (Liên Hợp Quốc khuyến nghị), ví dụ Καλημέρα → Kaliméra";
 "GOST 1983（联合国推荐），如 Привет → Privet" = "GOST 1983 (Liên Hợp Quốc khuyến nghị), ví dụ Привет → Privet";
 "GPL-3.0" = "GPL-3.0";
@@ -1062,7 +1063,6 @@
 "在 Chrome 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Trên thanh menu của Chrome: Xem › Nhà phát triển › Cho phép JavaScript từ Apple Events";
 "在 Discord 上显示" = "Hiện trên Discord";
 "在 Dock 中显示" = "Hiển thị trong Dock";
-"在 Dock 图标上显示播放进度" = "Hiện tiến trình phát trên biểu tượng Dock";
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Trên thanh menu của Edge: Xem › Nhà phát triển › Cho phép JavaScript từ Sự kiện của Apple";
 "在 GitHub 提交请求" = "Gửi yêu cầu trên GitHub";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "Tạo issue mới trên GitHub, tự động kèm phiên bản, hệ thống và thông tin trình phát";
@@ -1102,6 +1102,7 @@
 "在功能栏中显示 Lyrimuse 图标，轻点展开歌词" = "Hiện biểu tượng Lyrimuse trong Control Strip, chạm để mở lời";
 "在后台下载，空闲时自动安装" = "Tải về trong nền, cài đặt khi bạn không dùng máy";
 "在后台重新评估，可能换用更合适的版本" = "Đánh giá lại trong nền, có thể đổi sang bản phù hợp hơn";
+"在图标上显示播放进度" = "Hiện tiến trình phát trên biểu tượng";
 "在外部编辑器中编辑歌词" = "Sửa lời trong trình soạn thảo ngoài";
 "在导出网站导出后导入，不会重复记录" = "Xuất trên trang xuất dữ liệu rồi nhập; không bị ghi trùng";
 "在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV" = "Nhập tên người dùng Last.fm trên trang xuất dữ liệu rồi xuất JSON hoặc CSV";
@@ -3140,7 +3141,6 @@
 "获取扩展…" = "Tải tiện ích…";
 "获取正在播放" = "Lấy bài đang phát";
 "菜单栏" = "Thanh menu";
-"菜单栏与 Dock" = "Thanh menu & Dock";
 "菜单栏右侧放不下歌词" = "Bên phải thanh menu không đủ chỗ cho lời";
 "菜单栏图标" = "Biểu tượng thanh menu";
 "菜单栏图标：%@" = "Biểu tượng thanh menu: %@";

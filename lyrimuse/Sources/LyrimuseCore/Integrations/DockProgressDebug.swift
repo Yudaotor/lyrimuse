@@ -2,7 +2,7 @@ import Foundation
 
 /// `debug/dock-progress` 的参数,一次只认一项。
 public enum DockProgressDebug: Equatable, Sendable {
-    /// `on=1|0`:拨「在 Dock 图标上显示播放进度」(写真设置)。
+    /// `on=1|0`:拨「在图标上显示播放进度」(写真设置)。
     case enabled(Bool)
     /// `dock=1|0`:拨「在 Dock 中显示」(写真设置)。
     case showInDock(Bool)

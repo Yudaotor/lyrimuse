@@ -184,6 +184,7 @@
 "Discord 未打开" = "Discord açık değil";
 "Discord 社区" = "Discord Topluluğu";
 "Discord 频道 Webhook：报告将发送到你服务器中的指定频道" = "Discord kanal webhook’u: raporlar sunucunuzdaki belirli bir kanala gönderilir";
+"Dock" = "Dock";
 "ELOT 743（联合国推荐），如 Καλημέρα → Kaliméra" = "ELOT 743 (BM önerisi), ör. Καλημέρα → Kaliméra";
 "GOST 1983（联合国推荐），如 Привет → Privet" = "GOST 1983 (BM önerisi), ör. Привет → Privet";
 "GPL-3.0" = "GPL-3.0";
@@ -1062,7 +1063,6 @@
 "在 Chrome 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Chrome menü çubuğunda sırayla “Görünüm › Geliştirici › Apple Events’ten JavaScript’e izin ver” seçeneğini seçin";
 "在 Discord 上显示" = "Discord’da Göster";
 "在 Dock 中显示" = "Dock’ta Göster";
-"在 Dock 图标上显示播放进度" = "Çalma İlerlemesini Dock Simgesinde Göster";
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Edge menü çubuğunda sırayla “Görüntüle › Geliştirici › Apple Etkinlikleri’nden JavaScript’e izin ver” seçeneğini seçin";
 "在 GitHub 提交请求" = "GitHub’da İste";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "GitHub’da sürüm, macOS ve çalar bilgileri doldurulmuş yeni bir issue açar";
@@ -1102,6 +1102,7 @@
 "在功能栏中显示 Lyrimuse 图标，轻点展开歌词" = "Control Strip’e bir Lyrimuse düğmesi ekler; şarkı sözlerini göstermek için ona dokunun";
 "在后台下载，空闲时自动安装" = "Arka planda indirir, bilgisayardan uzaktayken yükler";
 "在后台重新评估，可能换用更合适的版本" = "Arka planda yeniden değerlendirilir; daha uygun bir sürüme geçilebilir";
+"在图标上显示播放进度" = "Çalma İlerlemesini Simgede Göster";
 "在外部编辑器中编辑歌词" = "Şarkı Sözlerini Harici Düzenleyicide Düzenle";
 "在导出网站导出后导入，不会重复记录" = "Bir dışa aktarma sitesinde dışa aktarıp içe aktarın; hiçbir şey iki kez kaydedilmez";
 "在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV" = "Bir dışa aktarma sitesinde Last.fm kullanıcı adınızı girip JSON veya CSV olarak dışa aktarın";
@@ -3140,7 +3141,6 @@
 "获取扩展…" = "Uzantıyı Al…";
 "获取正在播放" = "Şu An Çalınanı Al";
 "菜单栏" = "Menü Çubuğu";
-"菜单栏与 Dock" = "Menü Çubuğu ve Dock";
 "菜单栏右侧放不下歌词" = "Menü çubuğunun sağ tarafında şarkı sözleri için yer yok";
 "菜单栏图标" = "Menü Çubuğu Simgesi";
 "菜单栏图标：%@" = "Menü çubuğu simgesi: %@";

@@ -64,7 +64,7 @@ Estas funciones siguen desactivadas después de instalar. Actívalas primero en 
 | [Mostrar en Discord lo que escuchas](#feature-discord) | Ajustes › Discord › Mostrar en Discord |
 | [Página web «Escuchando» para compartir](#feature-now-playing-page) | Ajustes › Laboratorio › Push web › Datos de conexión |
 | [Resúmenes de escucha diarios, semanales, mensuales y anuales](#feature-digests) | Ajustes › Avisos push › Canales |
-| [Progreso de reproducción en el icono del Dock](#feature-dock-progress) | Ajustes › General › Barra de menús y Dock › Mostrar progreso en el icono del Dock |
+| [Progreso de reproducción en el icono del Dock](#feature-dock-progress) | Ajustes › General › Dock › Mostrar progreso en el icono |
 | [Inicio silencioso](#feature-silent-launch) | Ajustes › General › Inicio y notificaciones › Inicio silencioso |
 | [Notificar al cambiar de canción](#feature-song-notifications) | Ajustes › General › Inicio y notificaciones › Notificar al cambiar de canción |
 | [Actualizaciones beta](#feature-beta-updates) | Ajustes › Actualización de software › Ajustes de actualización › Actualizaciones beta |
@@ -957,11 +957,11 @@ Al hacer clic en el icono de la barra de menús se abre un panel inspirado en el
 12 iconos que se mueven con la música mientras suena y quedan quietos en pausa; también puede ser el icono de la app en color o la ilustración del álbum que suena, con tamaño ajustable. Las acciones habituales están en su menú.
 
 - Activada por omisión
-- Ajustes: General › Barra de menús y Dock › Icono de la barra de menús
-- Ajustes: General › Barra de menús y Dock › Icono de la app
-- Ajustes: General › Barra de menús y Dock › Ilustración del álbum
-- Ajustes: General › Barra de menús y Dock › Tamaño del icono
-- Ajustes: General › Barra de menús y Dock › Animar icono
+- Ajustes: General › Icono de la barra de menús › Icono de la barra de menús
+- Ajustes: General › Icono de la barra de menús › Icono de la app
+- Ajustes: General › Icono de la barra de menús › Ilustración del álbum
+- Ajustes: General › Icono de la barra de menús › Tamaño del icono
+- Ajustes: General › Icono de la barra de menús › Animar icono
 
 <a id="feature-dock-icon"></a>
 
@@ -970,7 +970,7 @@ Al hacer clic en el icono de la barra de menús se abre un panel inspirado en el
 Si lo desactivas, solo queda el icono de la barra de menús.
 
 - Activada por omisión
-- Ajustes: General › Barra de menús y Dock › Mostrar en el Dock
+- Ajustes: General › Dock › Mostrar en el Dock
 
 <a id="feature-dock-progress"></a>
 
@@ -979,7 +979,7 @@ Si lo desactivas, solo queda el icono de la barra de menús.
 Muestra una fina barra de progreso en la parte inferior del icono del Dock mientras suena una canción.
 
 - Desactivada por omisión
-- Ajustes: General › Barra de menús y Dock › Mostrar progreso en el icono del Dock
+- Ajustes: General › Dock › Mostrar progreso en el icono
 
 <a id="feature-launch-at-login"></a>
 
@@ -1521,15 +1521,18 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 406 en total. Esc
 - **Repetir línea**
 - **Copiar línea actual**
 
-### General › Barra de menús y Dock
+### General › Icono de la barra de menús
 
 - **Icono de la barra de menús**
 - **Icono de la app**
 - **Ilustración del álbum**
 - **Tamaño del icono**
 - **Animar icono**
+
+### General › Dock
+
 - **Mostrar en el Dock**
-- **Mostrar progreso en el icono del Dock**
+- **Mostrar progreso en el icono**
 
 ### General › Aspecto e idioma
 

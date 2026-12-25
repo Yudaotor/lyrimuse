@@ -64,7 +64,7 @@ Estes recursos vêm desativados depois da instalação. Ative-os antes nos ajust
 | [Mostrar no Discord o que você está ouvindo](#feature-discord) | Ajustes › Discord › Mostrar no Discord |
 | [Uma página web do que está tocando, para compartilhar](#feature-now-playing-page) | Ajustes › Labs › Push web › Dados da conexão |
 | [Resumos de audição diários, semanais, mensais e anuais](#feature-digests) | Ajustes › Alertas push › Canais |
-| [Progresso da reprodução no ícone do Dock](#feature-dock-progress) | Ajustes › Geral › Barra de menus e Dock › Mostrar progresso no ícone do Dock |
+| [Progresso da reprodução no ícone do Dock](#feature-dock-progress) | Ajustes › Geral › Dock › Mostrar progresso no ícone |
 | [Início silencioso](#feature-silent-launch) | Ajustes › Geral › Inicialização e notificações › Início silencioso |
 | [Notificar ao trocar de música](#feature-song-notifications) | Ajustes › Geral › Inicialização e notificações › Notificar ao trocar de música |
 | [Atualizações beta](#feature-beta-updates) | Ajustes › Atualização de software › Ajustes de atualização › Atualizações beta |
@@ -957,11 +957,11 @@ Clique no ícone da barra de menus para abrir um painel inspirado na Central de 
 Doze ícones em três tamanhos, que se movem com a música durante a reprodução, ou o ícone do app em cores, ou a capa do álbum do que está tocando. As ações do dia a dia ficam no menu dele.
 
 - Ativado por padrão
-- Ajustes: Geral › Barra de menus e Dock › Ícone da barra de menus
-- Ajustes: Geral › Barra de menus e Dock › Ícone do app
-- Ajustes: Geral › Barra de menus e Dock › Capa do álbum
-- Ajustes: Geral › Barra de menus e Dock › Tamanho do ícone
-- Ajustes: Geral › Barra de menus e Dock › Animar ícone
+- Ajustes: Geral › Ícone da barra de menus › Ícone da barra de menus
+- Ajustes: Geral › Ícone da barra de menus › Ícone do app
+- Ajustes: Geral › Ícone da barra de menus › Capa do álbum
+- Ajustes: Geral › Ícone da barra de menus › Tamanho do ícone
+- Ajustes: Geral › Ícone da barra de menus › Animar ícone
 
 <a id="feature-dock-icon"></a>
 
@@ -970,7 +970,7 @@ Doze ícones em três tamanhos, que se movem com a música durante a reproduçã
 Desative para manter só o ícone da barra de menus.
 
 - Ativado por padrão
-- Ajustes: Geral › Barra de menus e Dock › Mostrar no Dock
+- Ajustes: Geral › Dock › Mostrar no Dock
 
 <a id="feature-dock-progress"></a>
 
@@ -979,7 +979,7 @@ Desative para manter só o ícone da barra de menus.
 Mostra uma barra de progresso fina na parte inferior do ícone do Dock durante a reprodução.
 
 - Desativado por padrão
-- Ajustes: Geral › Barra de menus e Dock › Mostrar progresso no ícone do Dock
+- Ajustes: Geral › Dock › Mostrar progresso no ícone
 
 <a id="feature-launch-at-login"></a>
 
@@ -1521,15 +1521,18 @@ Todos os ajustes da janela Ajustes, por local: 406 no total. Digite um nome no c
 - **Repetir linha**
 - **Copiar linha atual**
 
-### Geral › Barra de menus e Dock
+### Geral › Ícone da barra de menus
 
 - **Ícone da barra de menus**
 - **Ícone do app**
 - **Capa do álbum**
 - **Tamanho do ícone**
 - **Animar ícone**
+
+### Geral › Dock
+
 - **Mostrar no Dock**
-- **Mostrar progresso no ícone do Dock**
+- **Mostrar progresso no ícone**
 
 ### Geral › Aparência e idioma
 

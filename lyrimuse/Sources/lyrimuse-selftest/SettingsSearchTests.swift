@@ -205,7 +205,7 @@ func runSettingsSearchTests() {
         "权限与服务",                                       // 播放器 › 权限与服务 的卡头(跟分段同名,分段本身已可搜到这一页)
         "歌词行", "展开时",                                 // 歌词显示 › 灵动岛「全部设置」抽屉的卡头(跟工具栏入口同名)
         "图标样式",                                         // 菜单栏「歌词旁的图标」下面那行跳转链接,搜它落到通用页「菜单栏图标」(关键词)
-        "菜单栏与 Dock", "外观与语言", "启动与通知", "网络", "备份与迁移", // 通用页卡头
+        "Dock", "外观与语言", "启动与通知", "网络", "备份与迁移", // 通用页卡头
         "更新与帮助", "诊断与数据",                                   // 关于页卡头
         "更新设置",                                                   // 软件更新页的卡头
         "已改用自定义位置",                                           // 歌词文件夹的状态子行
@@ -442,6 +442,13 @@ func runSettingsSearchTests() {
         let hits = SettingsSearchMatcher.ranked(entries, query: query, title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys })
         expectEqual(hits.contains { $0.titleKey == "标注读音的语言" }, true, "目录: 搜「\(query)」能落到「标注读音的语言」")
     }
+    // 通用页最前两张卡各管一件事:菜单栏图标、Dock。播放进度那一行的名字里没有「Dock」,带着「Dock」搜也要搜得到。
+    expectEqual(["菜单栏图标", "Dock"].map { group in entries.filter { $0.pathKeys == ["通用", group] }.map(\.titleKey) },
+                [["菜单栏图标", "App 图标", "专辑封面", "图标大小", "图标动画"],
+                 ["在 Dock 中显示", SettingsSearchCatalog.dockProgressTitleKey]], "目录: 菜单栏图标和 Dock 各成一组")
+    expectEqual(["Dock 进度", "Dock 播放进度", "程序坞 进度条", "Dock 图标 进度"].map { query in
+        SettingsSearchMatcher.ranked(entries, query: query, title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys }).map(\.titleKey)
+    }, Array(repeating: [SettingsSearchCatalog.dockProgressTitleKey], count: 4), "目录: 带着「Dock」「程序坞」搜播放进度,落到 Dock 卡那一行")
     // 用户嫌歌词不准时多半照抱怨的原话搜,不会搜「时间轴偏移」。
     for query in ["歌词太快", "太慢", "不同步", "out of sync"] {
         let hits = SettingsSearchMatcher.ranked(entries, query: query, title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys })

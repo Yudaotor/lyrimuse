@@ -64,7 +64,7 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | [Auf Discord zeigen, was du hörst](#feature-discord) | Einstellungen › Discord › Auf Discord anzeigen |
 | [Eine teilbare Webseite mit dem, was du hörst](#feature-now-playing-page) | Einstellungen › Labor › Web-Push › Verbindungsinfo |
 | [Tägliche, wöchentliche, monatliche und jährliche Hörrückblicke](#feature-digests) | Einstellungen › Push-Mitteilungen › Kanäle |
-| [Wiedergabefortschritt im Dock-Symbol](#feature-dock-progress) | Einstellungen › Allgemein › Menüleiste & Dock › Wiedergabefortschritt im Dock-Symbol anzeigen |
+| [Wiedergabefortschritt im Dock-Symbol](#feature-dock-progress) | Einstellungen › Allgemein › Dock › Wiedergabefortschritt im Symbol anzeigen |
 | [Still starten](#feature-silent-launch) | Einstellungen › Allgemein › Start & Mitteilungen › Still starten |
 | [Bei Titelwechsel mitteilen](#feature-song-notifications) | Einstellungen › Allgemein › Start & Mitteilungen › Bei Titelwechsel mitteilen |
 | [Beta-Updates](#feature-beta-updates) | Einstellungen › Softwareupdate › Update-Einstellungen › Beta-Updates |
@@ -957,11 +957,11 @@ Ein Klick auf das Menüleistensymbol öffnet ein Panel nach dem Vorbild des Kont
 12 Symbole in 3 Größen, die sich bei Wiedergabe mit der Musik bewegen, oder das farbige App-Symbol oder das Albumcover des laufenden Titels. Alltägliche Aktionen findest du in seinem Menü.
 
 - Standardmäßig ein
-- Einstellungen: Allgemein › Menüleiste & Dock › Menüleistensymbol
-- Einstellungen: Allgemein › Menüleiste & Dock › App-Symbol
-- Einstellungen: Allgemein › Menüleiste & Dock › Albumcover
-- Einstellungen: Allgemein › Menüleiste & Dock › Symbolgröße
-- Einstellungen: Allgemein › Menüleiste & Dock › Symbol animieren
+- Einstellungen: Allgemein › Menüleistensymbol › Menüleistensymbol
+- Einstellungen: Allgemein › Menüleistensymbol › App-Symbol
+- Einstellungen: Allgemein › Menüleistensymbol › Albumcover
+- Einstellungen: Allgemein › Menüleistensymbol › Symbolgröße
+- Einstellungen: Allgemein › Menüleistensymbol › Symbol animieren
 
 <a id="feature-dock-icon"></a>
 
@@ -970,7 +970,7 @@ Ein Klick auf das Menüleistensymbol öffnet ein Panel nach dem Vorbild des Kont
 Schalte es aus, um nur das Menüleistensymbol zu behalten.
 
 - Standardmäßig ein
-- Einstellungen: Allgemein › Menüleiste & Dock › Im Dock zeigen
+- Einstellungen: Allgemein › Dock › Im Dock zeigen
 
 <a id="feature-dock-progress"></a>
 
@@ -979,7 +979,7 @@ Schalte es aus, um nur das Menüleistensymbol zu behalten.
 Zeigt während der Wiedergabe unten im Dock-Symbol einen schmalen Fortschrittsbalken.
 
 - Standardmäßig aus
-- Einstellungen: Allgemein › Menüleiste & Dock › Wiedergabefortschritt im Dock-Symbol anzeigen
+- Einstellungen: Allgemein › Dock › Wiedergabefortschritt im Symbol anzeigen
 
 <a id="feature-launch-at-login"></a>
 
@@ -1521,15 +1521,18 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 406. Gib einen N
 - **Zeile wiederholen**
 - **Aktuelle Zeile kopieren**
 
-### Allgemein › Menüleiste & Dock
+### Allgemein › Menüleistensymbol
 
 - **Menüleistensymbol**
 - **App-Symbol**
 - **Albumcover**
 - **Symbolgröße**
 - **Symbol animieren**
+
+### Allgemein › Dock
+
 - **Im Dock zeigen**
-- **Wiedergabefortschritt im Dock-Symbol anzeigen**
+- **Wiedergabefortschritt im Symbol anzeigen**
 
 ### Allgemein › Erscheinungsbild & Sprache
 

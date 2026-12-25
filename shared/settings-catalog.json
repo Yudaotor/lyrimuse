@@ -2660,7 +2660,7 @@
       "dest" : "tab:general",
       "path" : [
         "通用",
-        "菜单栏与 Dock"
+        "菜单栏图标"
       ],
       "title" : "菜单栏图标"
     },
@@ -2668,7 +2668,7 @@
       "dest" : "tab:general",
       "path" : [
         "通用",
-        "菜单栏与 Dock"
+        "菜单栏图标"
       ],
       "title" : "App 图标"
     },
@@ -2676,7 +2676,7 @@
       "dest" : "tab:general",
       "path" : [
         "通用",
-        "菜单栏与 Dock"
+        "菜单栏图标"
       ],
       "title" : "专辑封面"
     },
@@ -2684,7 +2684,7 @@
       "dest" : "tab:general",
       "path" : [
         "通用",
-        "菜单栏与 Dock"
+        "菜单栏图标"
       ],
       "title" : "图标大小"
     },
@@ -2692,7 +2692,7 @@
       "dest" : "tab:general",
       "path" : [
         "通用",
-        "菜单栏与 Dock"
+        "菜单栏图标"
       ],
       "title" : "图标动画"
     },
@@ -2700,7 +2700,7 @@
       "dest" : "tab:general",
       "path" : [
         "通用",
-        "菜单栏与 Dock"
+        "Dock"
       ],
       "title" : "在 Dock 中显示"
     },
@@ -2708,9 +2708,9 @@
       "dest" : "tab:general",
       "path" : [
         "通用",
-        "菜单栏与 Dock"
+        "Dock"
       ],
-      "title" : "在 Dock 图标上显示播放进度"
+      "title" : "在图标上显示播放进度"
     },
     {
       "dest" : "tab:general",

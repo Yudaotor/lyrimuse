@@ -228,6 +228,7 @@
 "Discord 未打开" = "Discord ist nicht geöffnet";
 "Discord 社区" = "Discord-Community";
 "Discord 频道 Webhook：报告将发送到你服务器中的指定频道" = "Ein Discord-Kanal-Webhook. Berichte werden in einem Kanal deines Servers gepostet";
+"Dock" = "Dock";
 "ELOT 743（联合国推荐），如 Καλημέρα → Kaliméra" = "ELOT 743 (UN-empfohlen), z. B. Καλημέρα → Kaliméra";
 "GOST 1983（联合国推荐），如 Привет → Privet" = "GOST 1983 (UN-empfohlen), z. B. Привет → Privet";
 "GPL-3.0" = "GPL-3.0";
@@ -1137,7 +1138,6 @@
 "在 Chrome 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "In der Menüleiste von Chrome: Darstellung › Entwickler › JavaScript von Apple Events zulassen";
 "在 Discord 上显示" = "Auf Discord anzeigen";
 "在 Dock 中显示" = "Im Dock zeigen";
-"在 Dock 图标上显示播放进度" = "Wiedergabefortschritt im Dock-Symbol anzeigen";
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "In der Menüleiste von Edge: Ansicht › Entwickler › JavaScript von Apple Events zulassen";
 "在 GitHub 提交请求" = "Auf GitHub anfragen";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "Öffnet ein neues GitHub-Issue mit deiner Version, macOS und Player bereits ausgefüllt";
@@ -1177,6 +1177,7 @@
 "在功能栏中显示 Lyrimuse 图标，轻点展开歌词" = "Fügt dem Control Strip eine Lyrimuse-Taste hinzu; tippe darauf, um den Text anzuzeigen";
 "在后台下载，空闲时自动安装" = "Lädt im Hintergrund und installiert, wenn du nicht am Mac bist";
 "在后台重新评估，可能换用更合适的版本" = "Im Hintergrund neu bewertet; kann zu einer besseren Version wechseln";
+"在图标上显示播放进度" = "Wiedergabefortschritt im Symbol anzeigen";
 "在外部编辑器中编辑歌词" = "Liedtext in externem Editor bearbeiten";
 "在导出网站导出后导入，不会重复记录" = "Auf einer Export-Website exportieren, dann importieren; nichts wird doppelt erfasst";
 "在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV" = "Gib auf einer Export-Website deinen Last.fm-Benutzernamen ein und exportiere JSON oder CSV";
@@ -3266,7 +3267,6 @@
 "获取扩展…" = "Erweiterung laden…";
 "获取正在播放" = "Aktuelle Wiedergabe abrufen";
 "菜单栏" = "Menüleiste";
-"菜单栏与 Dock" = "Menüleiste & Dock";
 "菜单栏右侧放不下歌词" = "Rechts in der Menüleiste ist kein Platz für den Text";
 "菜单栏图标" = "Menüleistensymbol";
 "菜单栏图标：%@" = "Menüleistensymbol: %@";

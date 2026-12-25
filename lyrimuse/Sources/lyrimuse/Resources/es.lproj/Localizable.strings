@@ -228,6 +228,7 @@
 "Discord 未打开" = "Discord no está abierto";
 "Discord 社区" = "Comunidad de Discord";
 "Discord 频道 Webhook：报告将发送到你服务器中的指定频道" = "Webhook de canal de Discord. Los informes se publican en un canal de tu servidor";
+"Dock" = "Dock";
 "ELOT 743（联合国推荐），如 Καλημέρα → Kaliméra" = "ELOT 743 (recomendado por la ONU), p. ej. Καλημέρα → Kaliméra";
 "GOST 1983（联合国推荐），如 Привет → Privet" = "GOST 1983 (recomendado por la ONU), p. ej. Привет → Privet";
 "GPL-3.0" = "GPL-3.0";
@@ -1137,7 +1138,6 @@
 "在 Chrome 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "En la barra de menús de Chrome: Ver › Opciones para desarrolladores › Permitir JavaScript de eventos de Apple";
 "在 Discord 上显示" = "Mostrar en Discord";
 "在 Dock 中显示" = "Mostrar en el Dock";
-"在 Dock 图标上显示播放进度" = "Mostrar progreso en el icono del Dock";
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "En la barra de menús de Edge: Ver › Desarrollador › Permitir JavaScript de eventos de Apple";
 "在 GitHub 提交请求" = "Solicítalo en GitHub";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "Abre una incidencia en GitHub con tu versión, macOS y reproductor ya incluidos";
@@ -1177,6 +1177,7 @@
 "在功能栏中显示 Lyrimuse 图标，轻点展开歌词" = "Añade un botón de Lyrimuse a la Control Strip; tócalo para mostrar la letra";
 "在后台下载，空闲时自动安装" = "Se descarga en segundo plano y se instala cuando no estás usando el Mac";
 "在后台重新评估，可能换用更合适的版本" = "Se reevalúa en segundo plano; puede cambiar a una versión mejor";
+"在图标上显示播放进度" = "Mostrar progreso en el icono";
 "在外部编辑器中编辑歌词" = "Editar letra en un editor externo";
 "在导出网站导出后导入，不会重复记录" = "Expórtalas en un sitio de exportación e impórtalas; nada se registra dos veces";
 "在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV" = "Escribe tu usuario de Last.fm en un sitio de exportación y exporta JSON o CSV";
@@ -3266,7 +3267,6 @@
 "获取扩展…" = "Obtener extensión…";
 "获取正在播放" = "Obtener reproducción actual";
 "菜单栏" = "Barra de menús";
-"菜单栏与 Dock" = "Barra de menús y Dock";
 "菜单栏右侧放不下歌词" = "No hay espacio para la letra en el lado derecho de la barra de menús";
 "菜单栏图标" = "Icono de la barra de menús";
 "菜单栏图标：%@" = "Icono de la barra de menús: %@";
