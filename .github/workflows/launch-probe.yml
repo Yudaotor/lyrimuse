@@ -47,3 +47,4 @@ jobs:
           found="$(unexpected_metal_failures < "$RUNNER_TEMP/bad.log")"
           echo "caught: $found"
           [ -n "$found" ]
+# The app moves its own stderr to lyrimuse-app.log, both outputs are read.

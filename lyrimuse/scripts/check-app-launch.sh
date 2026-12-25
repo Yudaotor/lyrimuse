@@ -87,7 +87,7 @@ touch "$work/started"
 fail() {
   echo "!! $1" >&2
   echo "---- App 的输出(末尾)----" >&2
-  tail -40 "$work/app.log" >&2 || true
+  app_output | tail -40 >&2 || true
   # 系统写崩溃报告要几秒:App 已经没了就等它,最多 90 秒(刚开机的测试机上要将近一分钟)。
   local report=""
   for _ in $(seq 90); do
@@ -120,6 +120,13 @@ if body.get("lastExceptionBacktrace"):
 thread = body["threads"][body.get("faultingThread", 0)]
 frames("崩溃的线程 %s" % (thread.get("queue") or thread.get("name") or body.get("faultingThread")), thread["frames"])
 ' "$1"
+}
+# App 启动第一步就把标准输出和标准错误改接到自己的日志(StandardStreamRedirect),之后的输出都在那一份里,app.log 只有改接之前的。
+own_log="$HOME/Library/Logs/Lyrimuse/lyrimuse-app.log"
+own_log_start="$(( $(stat -f %z "$own_log" 2>/dev/null || echo 0) + 1 ))"
+app_output() {
+  cat "$work/app.log"
+  if [ -f "$own_log" ]; then tail -c "+$own_log_start" "$own_log"; fi
 }
 new_crash_reports() { find "$reports" -maxdepth 1 -name "lyrimuse*.ips" -newer "$work/started" 2>/dev/null || true; }
 app_alive() { kill -0 "$app_pid" 2>/dev/null; }
@@ -176,9 +183,15 @@ print("    debug/state 写得出:%d 项,%d 扇窗口" % (len(state), len(state["
 app_alive || fail "发过深链之后 App 没了"
 [ -z "$(new_crash_reports)" ] || fail "启动期间有新的崩溃报告"
 if [ "${#metal_env[@]}" != 0 ]; then
-  unexpected="$(unexpected_metal_failures < "$work/app.log")"
+  [ -f "$own_log" ] || fail "没有 $own_log,没法确认有没有别的 Metal 断言失败"
+  app_output > "$work/output.log"
+  unexpected="$(unexpected_metal_failures < "$work/output.log")"
   [ -z "$unexpected" ] || fail "启动期间有别的 Metal 断言失败:$unexpected"
-  echo "    App 的输出里没有别的 Metal 断言失败(认得的那一种 $(/usr/bin/grep -cF 'sliceIDForDevice:' "$work/app.log" || true) 次)"
+  known="$(/usr/bin/grep -cF 'sliceIDForDevice:' "$work/output.log" || true)"
+  echo "    App 的输出里没有别的 Metal 断言失败(认得的那一种 $known 次)"
+  if [ "$known" = 0 ]; then
+    echo "::warning title=虚拟显卡::这台测试机上没再出现认得的那种断言失败,runner-gpu.sh 的特殊处理可能可以撤了"
+  fi
 fi
 passed=1
 echo "    启动自检通过"
