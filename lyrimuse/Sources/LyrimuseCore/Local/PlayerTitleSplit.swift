@@ -65,6 +65,9 @@ public enum PlayerTitleSplit {
     /// 换到快照上:先用正在放的文件的标签,读不到再拆标题;都不用换时原样返回。会读盘(同一首只读一次),在轮询的后台线程上调。
     public static func applied(to snapshot: MediaControlSnapshot?, now: Date = Date()) -> MediaControlSnapshot? {
         guard let snapshot else { return nil }
+        if let artist = SpotubePlayerInfo.artistWithoutTopic(bundleID: snapshot.bundleIdentifier, artist: snapshot.artist) {
+            return snapshot.withArtist(artist)
+        }
         if (snapshot.artist ?? "").trimmingCharacters(in: .whitespaces).isEmpty,
            let file = fileIdentity(bundleID: snapshot.bundleIdentifier, title: snapshot.title,
                                    duration: snapshot.duration, pid: snapshot.processIdentifier) {
@@ -195,6 +198,7 @@ public enum PlayerTitleSplit {
     /// 独立取回的载荷(封面)该用的歌手和歌名,跟 `applied` 换出来的一致:这一首的文件读到过就用它(不再读盘),否则拆标题。
     /// 不归这里管时返回 nil。
     public static func identityParts(bundleID: String?, title: String?, artist: String?) -> (artist: String, title: String)? {
+        if let title, let artist = SpotubePlayerInfo.artistWithoutTopic(bundleID: bundleID, artist: artist) { return (artist, title) }
         guard (artist ?? "").trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
         if let bundleID, bundleIDs.contains(bundleID), let title,
            let file = cache.withLock({ $0[title]?.identity }) {

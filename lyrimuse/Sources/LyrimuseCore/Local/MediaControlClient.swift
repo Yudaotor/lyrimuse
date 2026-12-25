@@ -1626,6 +1626,9 @@ public enum MediaControlClient {
             if target.bundleID == PlaybackPlayer.ytmRs.bundleIdentifier {
                 snapshot = ytmRsProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
             }
+            if SpotubePlayerInfo.needsCorrection(bundleID: target.bundleID) {
+                snapshot = spotubeProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
+            }
             if let reading = amazonMusicReading(
                 bundleID: target.bundleID, trackKey: probed.snapshot.trackKey, title: probed.snapshot.title,
                 metadataTimestamp: probed.anchor.timestamp.map { Date(timeIntervalSince1970: $0) },
@@ -2111,9 +2114,13 @@ public enum MediaControlClient {
             let ytmRs = YtmRsSessionAnchor.filled(
                 bundleID: bundleIdentifier, identity: [title ?? "", artist ?? "", album ?? ""].joined(separator: "|"),
                 playing: playing, elapsed: mygo.elapsed, timestamp: mygo.timestamp, rate: plexamp.rate, duration: names.duration)
+            // Spotube 加载中、恢复时的旧锚点从开始在放那一刻起算,换歌带过来的旧进度去掉,在走的往前挪(见 SpotubeSessionAnchor)。
+            let spotube = SpotubeSessionAnchor.filled(
+                bundleID: bundleIdentifier, identity: [title ?? "", artist ?? ""].joined(separator: "|"),
+                playing: playing, elapsed: ytmRs.elapsed, timestamp: ytmRs.timestamp, rate: plexamp.rate)
             // 酷我在放时报的进度比出声早一截,时刻往后挪,外推值同扣(见 KuwoSessionAnchor)。
             let kuwoLead = KuwoSessionAnchor.lead(bundleID: bundleIdentifier, playing: playing)
-            timestamp = KuwoSessionAnchor.shifted(ytmRs.timestamp, by: kuwoLead)
+            timestamp = KuwoSessionAnchor.shifted(spotube.timestamp, by: kuwoLead)
             // VOX 重开同一个文件时系统那份一字不变,按换歌通知补一次开播(见 VoxPlayerInfo.unpublishedRestart)。
             let voxRestart = VoxPlayerInfo.unpublishedRestart(
                 bundleID: bundleIdentifier, playing: playing, timestamp: MediaControlClient.parseTimestamp(ytmRs.timestamp),
@@ -2121,9 +2128,9 @@ public enum MediaControlClient {
             if let voxRestart { timestamp = MediaControlMicros.timestampString(voxRestart.timeIntervalSince1970 * 1_000_000) }
             // VOX 那份播放中缺位置、恢复后速率报 0,补成能外推的锚点(见 VoxPlayerInfo.systemAnchor)。
             let anchor = VoxPlayerInfo.systemAnchor(
-                bundleID: bundleIdentifier, playing: playing, elapsed: voxRestart == nil ? ytmRs.elapsed : nil,
+                bundleID: bundleIdentifier, playing: playing, elapsed: voxRestart == nil ? spotube.elapsed : nil,
                 elapsedNow: !kugouRewrote && plexamp.elapsed == names.elapsed && mygo.timestamp == plexamp.timestamp
-                    && ytmRs.timestamp == mygo.timestamp && ytmRs.elapsed == mygo.elapsed
+                    && spotube.timestamp == mygo.timestamp && spotube.elapsed == mygo.elapsed
                     ? times.elapsedTimeNow.map { $0 + lead - kuwoLead * (plexamp.rate ?? 1) } : nil,
                 rate: plexamp.rate, hasTimestamp: plexamp.timestamp != nil)
             elapsedTime = anchor.elapsed
@@ -2794,6 +2801,9 @@ public enum MediaControlClient {
             }
             if target.bundleID == PlaybackPlayer.ytmRs.bundleIdentifier {
                 snapshot = ytmRsProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
+            }
+            if SpotubePlayerInfo.needsCorrection(bundleID: target.bundleID) {
+                snapshot = spotubeProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
             }
             if let reading = amazonMusicReading(
                 bundleID: target.bundleID, trackKey: probed.snapshot.trackKey, title: probed.snapshot.title,
@@ -3528,6 +3538,20 @@ public enum MediaControlClient {
         out.nowPlayingItemID = snapshot.nowPlayingItemID
         out.mediaType = snapshot.mediaType
         return out
+    }
+
+    /// 按 bundle id 单问到的 Spotube 那份(焦点被别的 App 占着时):锚点过主路同一套(`SpotubeSessionAnchor.probedPosition`),
+    /// 没在放、缺锚点的原样交回。
+    private static func spotubeProbedSnapshot(_ probed: MediaControlSnapshot, anchor: NowPlayingClientsProbe.SessionAnchor,
+                                              now: Date) -> MediaControlSnapshot {
+        guard let position = SpotubeSessionAnchor.probedPosition(
+            identity: [probed.title ?? "", probed.artist ?? ""].joined(separator: "|"), playing: probed.playing,
+            elapsed: probed.anchorElapsedTime, anchorAt: anchor.timestamp, rate: probed.playbackRate, duration: probed.duration, now: now)
+        else { return probed }
+        var snapshot = probed.withPlayerClock(position, capturedAt: now)
+        snapshot.processIdentifier = probed.processIdentifier ?? anchor.processIdentifier.map { Int($0) }
+        snapshot.nowPlayingItemID = probed.nowPlayingItemID
+        return snapshot
     }
 
     /// 按 bundle id 单问到的酷我那份(焦点被别的 App 占着时):位置同主路扣掉在放锚点比出声早的那一截
@@ -4569,6 +4593,8 @@ public enum MediaControlClient {
         if elapsed > 0, bundleID == PlaybackPlayer.kuwo.bundleIdentifier { return false }
         // 波点音乐每半秒报一份整秒读数,同一秒会报两份,每份都是真的(见 BodianPlayhead)。
         if bundleID == BodianPlayhead.bundleID { return false }
+        // Spotube 从不重发锚点;开播那份的进度总在 0.24~0.26 秒,同一首从头再放常常逐毫秒相同(见 SpotubeSessionAnchor)。
+        if bundleID == SpotubePlayerInfo.bundleID { return false }
         // iPad 版酷狗恢复那一帧早、晚锚点挪过之后才是真起点:比保留的那份晚、在补来的窗口之内就采信(见 02 章决策 292)。
         if elapsed > 0, lateResumeFrame, let newTS = parseTimestamp(timestamp), let oldTS = parseTimestamp(last.timestamp),
            newTS > oldTS, newTS.timeIntervalSince(oldTS) <= KugouIPadNowPlaying.lateResumeFrameWindowSecs {

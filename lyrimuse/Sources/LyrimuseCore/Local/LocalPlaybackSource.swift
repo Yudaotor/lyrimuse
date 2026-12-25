@@ -1364,6 +1364,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 酷狗概念版恢复那一帧多半不报,补成的在放锚点从输出重新打开或 Lyrimuse 发出播放那一刻起算(`KugouLiteNowPlaying`),同样原样采信。
     /// any-listen 恢复那一拍的锚点不超前(对出声 −0.02~−0.08 秒);暂停中跳转不发锚点,恢复那份才带着跳到的位置,
     /// 按暂停位置封顶会整段慢掉跳过去的那一截,同样原样采信。见 02 章决策 323。
+    /// Spotube 恢复时先只报「在放」,位置从停住处、时刻从头一次见到它在放起算(`SpotubeSessionAnchor`),同样原样采信。
     /// 别的播放器照旧削。纯函数,selftest 覆盖。
     public nonisolated static func resumeReadingNeverLeads(bundleID: String?, client: String? = nil) -> Bool {
         bundleID == PlaybackPlayer.kaset.bundleIdentifier || bundleID == PlaybackPlayer.vox.bundleIdentifier
@@ -1373,6 +1374,7 @@ public final class LocalPlaybackSource: ObservableObject {
             || bundleID == PlaybackPlayer.seratoDJ.bundleIdentifier || bundleID == PlaybackPlayer.iina.bundleIdentifier
             || bundleID == PlaybackPlayer.anyListen.bundleIdentifier || bundleID == PlaybackPlayer.vlc.bundleIdentifier
             || bundleID == PlaybackPlayer.ytmRs.bundleIdentifier || bundleID == BodianPlayhead.bundleID
+            || bundleID == PlaybackPlayer.spotube.bundleIdentifier
             || client == NetEaseIPadNowPlaying.bundleID || client == QQIPadNowPlaying.bundleID
             || client == KugouIPadNowPlaying.bundleID || client == KugouLiteNowPlaying.bundleID
     }
@@ -1474,6 +1476,8 @@ public final class LocalPlaybackSource: ObservableObject {
     ///
     /// 歌手栏装字幕的听书播放器(`PlayerSubtitles`)不开:字幕的起点就是它发的锚点,按锚点走才跟字幕对得上。
     ///
+    /// Spotube 不开:两首之间有 0.1~0.3 秒空当,新歌锚点本身是准的(`SpotubeSessionAnchor`),按连续性估出来的是那段空当。
+    ///
     /// Plexamp 开:精确档,但自然连播、单曲循环回绕时新曲的「进度 0」锚点比声音早约 0.5 秒,之后不再重发。见 02 章决策 242。
     public nonisolated static func carriesGaplessLead(tier: PositionSourceTier, bundleID: String?) -> Bool {
         if PlayerSubtitles.carriesSubtitles(bundleID: bundleID) { return false }
@@ -1484,6 +1488,7 @@ public final class LocalPlaybackSource: ObservableObject {
         if bundleID == PlaybackPlayer.pearDesktop.bundleIdentifier { return false }
         if bundleID == PlaybackPlayer.anyListen.bundleIdentifier { return false }
         if bundleID == PlaybackPlayer.ytmRs.bundleIdentifier { return false }
+        if bundleID == PlaybackPlayer.spotube.bundleIdentifier { return false }
         return tier == .cleanExtrapolated || bundleID == PlaybackPlayer.spotify.bundleIdentifier
     }
 
@@ -2273,6 +2278,8 @@ public final class LocalPlaybackSource: ObservableObject {
     ///
     /// VLC 不走:锚点只到整秒,位置是 `VLCPlayhead` 逐份收窄起点区间得来的,再学一遍是扣两次。波点音乐同理(`BodianPlayhead`)。
     ///
+    /// Spotube 不走:锚点晚的那截固定补过了(`SpotubeSessionAnchor`),剩下是正负都有的抖动,学进去只会单边往上偏。
+    ///
     /// Serato DJ 不走:没有锚点,位置是从上台那一刻自己计时的(`SeratoPlayerInfo`)。
     ///
     /// 听书播放器(`PlayerSubtitles`)不走:字幕按它发的锚点对时,补上锚点比出声晚的那截反而跟字幕错开。
@@ -2283,6 +2290,7 @@ public final class LocalPlaybackSource: ObservableObject {
             && bundleID != PlaybackPlayer.audirvana.bundleIdentifier && bundleID != PlaybackPlayer.cog.bundleIdentifier
             && bundleID != PlaybackPlayer.seratoDJ.bundleIdentifier && bundleID != PlaybackPlayer.iina.bundleIdentifier
             && bundleID != PlaybackPlayer.vlc.bundleIdentifier && bundleID != BodianPlayhead.bundleID
+            && bundleID != PlaybackPlayer.spotube.bundleIdentifier
             && !PlayerSubtitles.carriesSubtitles(bundleID: bundleID)
     }
 
@@ -2304,13 +2312,14 @@ public final class LocalPlaybackSource: ObservableObject {
     /// iPad 版网易云(`client`:这份会话实际是谁报的)也是:「锁屏歌词」开着时它每换一句都带着准的进度重报一次,开播那个锚点却
     /// 早晚不定(实测早 0.1~0.3 秒或晚 0.45 秒),按网易云 Mac 版那档(只往前纠)早了的整首纠不回来。见 02 章决策 198。
     /// iPad 版 QQ 音乐也是:开播那一帧有时比紧跟的改写帧早 0.58 秒,改写帧和之后的重报才准。见 02 章决策 204。
+    /// Spotube 也是:开播、恢复先按停着时发的锚点起算,零点几秒后才补在走的那份,之后整首不再重发(`SpotubeSessionAnchor`)。
     /// 只管伺服这一处;暂停锚点判旧等跟随重发锚点专属的规则仍只看 `followsRepublishedAnchors`。纯函数,selftest 直接覆盖。
     public nonisolated static func snapsToReportedPosition(bundleID: String?, client: String? = nil) -> Bool {
         followsRepublishedAnchors(bundleID: bundleID) || bundleID == PlaybackPlayer.amazonMusic.bundleIdentifier
             || bundleID == PlaybackPlayer.pinePlayer.bundleIdentifier || bundleID == PlaybackPlayer.swinsian.bundleIdentifier
             || bundleID == PlaybackPlayer.cog.bundleIdentifier || bundleID == PlaybackPlayer.iina.bundleIdentifier
             || bundleID == PlaybackPlayer.vlc.bundleIdentifier || bundleID == PlaybackPlayer.ytmRs.bundleIdentifier
-            || bundleID == BodianPlayhead.bundleID
+            || bundleID == BodianPlayhead.bundleID || bundleID == PlaybackPlayer.spotube.bundleIdentifier
             || client == NetEaseIPadNowPlaying.bundleID || client == QQIPadNowPlaying.bundleID
     }
 
@@ -4338,9 +4347,9 @@ public final class LocalPlaybackSource: ObservableObject {
     public nonisolated static let fastPausedPollWindow: TimeInterval = 600
 
     /// 恢复播放只有 media-control 事件流一条即时信号的播放器:VOX 的通知只在换歌时发,reAMP、Pine、汽水、KKBOX、foobar2000、酷我、
-    /// any-listen、波点音乐不发分布式通知(16 章第 21 节各自的 A4)。见 02 章决策 179、323。
+    /// any-listen、波点音乐、Spotube 不发分布式通知(16 章第 21 节各自的 A4)。见 02 章决策 179、323。
     nonisolated static let singleResumeSignalBundleIDs: Set<String> = [
-        PlaybackPlayer.vox, .reamp, .pinePlayer, .soda, .kkbox, .foobar2000, .kuwo, .anyListen, .bodian,
+        PlaybackPlayer.vox, .reamp, .pinePlayer, .soda, .kkbox, .foobar2000, .kuwo, .anyListen, .bodian, .spotube,
     ].reduce(into: []) { $0.insert($1.bundleIdentifier) }
 
     /// 刚暂停的这一段要不要按播放档(2 秒)轮询:只对 `singleResumeSignalBundleIDs`,事件流漏了也在 2 秒内认出恢复,

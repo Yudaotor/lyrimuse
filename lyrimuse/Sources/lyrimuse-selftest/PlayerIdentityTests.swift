@@ -468,7 +468,7 @@ func runPlayerIdentityTests() {
                 let client = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift").path,
                                           encoding: .utf8)) ?? ""
                 expectEqual(sourceHas(client, "let kuwoLead = KuwoSessionAnchor.lead(bundleID: bundleIdentifier, playing: playing)\n"
-                                      + "timestamp = KuwoSessionAnchor.shifted(ytmRs.timestamp, by: kuwoLead)"), true,
+                                      + "timestamp = KuwoSessionAnchor.shifted(spotube.timestamp, by: kuwoLead)"), true,
                             "酷我锚点接线: 解码系统会话时按这一帧的播放器和在不在放挪时刻")
                 expectEqual(sourceHas(client, "times.elapsedTimeNow.map { $0 + lead - kuwoLead * (plexamp.rate ?? 1) }"), true,
                             "酷我锚点接线: 外推值同扣")
@@ -927,6 +927,7 @@ func runPlayerIdentityTests() {
             .vlc: ("vlc", "org.videolan.vlc"),
             .applePodcasts: ("apple_podcasts", "com.apple.podcasts"),
             .ytmRs: ("ytm_rs", "io.github.grapedjuice.ytm-rs"),
+            .spotube: ("spotube", "org.spotube.spotube"),
         ]
         for (player, want) in expected {
             expectEqual(player.rawValue, want.raw, "播放器契约: \(player) 的 rawValue")
@@ -1837,6 +1838,7 @@ func runPlayerIdentityTests() {
             .seratoDJ: (nil, [.arrivesWhole]),
             .iina: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .vlc: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
+            .spotube: (nil, [.lateAnchorProbe, .snapsToReportedPosition, .arrivesWhole]),
             .applePodcasts: (nil, [.learnsAnchorLag]),
             .ytmRs: (.youtubeMusic, [.extendedControls, .repeatOne, .favorite, .lateAnchorProbe, .learnsAnchorLag,
                                      .snapsToReportedPosition, .catalogMenuRows]),

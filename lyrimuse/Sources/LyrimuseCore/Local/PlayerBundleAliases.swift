@@ -19,6 +19,8 @@ public enum PlayerBundleAliases {
         QQIPadNowPlaying.bundleID: .qqMusic,
         KugouIPadNowPlaying.bundleID: .kugou,
         KugouLiteNowPlaying.bundleID: .kugou,
+        SpotubePlayerInfo.nightlyBundleID: .spotube,
+        SpotubePlayerInfo.legacyBundleID: .spotube,
     ]
 
     public static let otherClients: Set<String> = [

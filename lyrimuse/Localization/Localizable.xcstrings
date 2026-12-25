@@ -387931,6 +387931,107 @@
           }
         }
       }
+    },
+    "开源的音乐客户端，曲库由插件提供" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open-Source-Musik-Client, dessen Katalog aus Plug-ins kommt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open-source music client whose catalog comes from plugins"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliente de música de código abierto con catálogo por complementos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Client musical open source, au catalogue fourni par des extensions"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ओपन सोर्स म्यूज़िक क्लाइंट, जिसका कैटलॉग प्लगइन से आता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Client musicale open source, con catalogo fornito dai plugin"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プラグインで音源を追加するオープンソースの音楽クライアント"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "플러그인으로 음악을 불러오는 오픈 소스 음악 클라이언트"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliente de música de código aberto, com catálogo vindo de plug-ins"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Музыкальный клиент с открытым кодом, каталог берется из плагинов"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แอปฟังเพลงโอเพนซอร์สที่ใช้คลังเพลงจากปลั๊กอิน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Müzik kataloğu eklentilerden gelen açık kaynaklı istemci"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Музичний клієнт із відкритим кодом, каталог надходить із плагінів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ứng dụng nghe nhạc mã nguồn mở, kho nhạc lấy từ plugin"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开源的音乐客户端，曲库由插件提供"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開源的音樂用戶端，曲庫由外掛提供"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

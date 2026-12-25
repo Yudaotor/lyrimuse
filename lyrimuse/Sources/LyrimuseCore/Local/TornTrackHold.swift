@@ -58,7 +58,7 @@ public struct TornTrackHold: Sendable {
     /// 歌名、歌手、专辑、时长都在里面。Swinsian、Plexamp、Cog 也是。Audirvana 的曲目是 AppleScript 一次读齐的(AudirvanaPlayerInfo),
     /// Serato DJ 的是历史库里同一行读齐的(SeratoPlayerInfo)。IINA 换文件时新的一份也是整帧;之前那一帧过渡另按在加载留住上一首
     /// (IINAPlayerInfo)。any-listen 换歌先撤会话约 0.5 秒,再一拍报齐新歌的歌名、歌手、专辑、时长(02 章决策 323、328)。
-    /// 波点音乐换歌也是整帧(歌名、歌手、时长、封面同一份)。VLC 换歌也是整帧;第一次放某个文件时先报的那一帧文件名另按在加载留住上一首(VLCPlayerInfo)。
+    /// 波点音乐换歌也是整帧(歌名、歌手、时长、封面同一份)。Spotube 也是整帧,只有封面和进度晚到。VLC 换歌也是整帧;第一次放某个文件时先报的那一帧文件名另按在加载留住上一首(VLCPlayerInfo)。
     /// Amazon Music 每次换歌发一份整包,歌名、歌手、专辑、时长、时间戳一起换;它的时长只到整秒,同专辑相邻两首一样长很常见
     /// (09 章决策 545)。从别家切过来时它先发的旧曲目那一帧另按日志认(`AmazonMusicPlayhead.metadataIsStale`)。
     /// QQ 音乐(Mac 版)同样:先发一帧没在放,再发一份整包,时长也只到整秒(09 章决策 551)。
@@ -71,6 +71,7 @@ public struct TornTrackHold: Sendable {
             || bundle == PlaybackPlayer.iina.bundleIdentifier || bundle == PlaybackPlayer.anyListen.bundleIdentifier
             || bundle == PlaybackPlayer.vlc.bundleIdentifier || bundle == PlaybackPlayer.bodian.bundleIdentifier
             || bundle == PlaybackPlayer.amazonMusic.bundleIdentifier || bundle == PlaybackPlayer.qqMusic.bundleIdentifier
+            || bundle == PlaybackPlayer.spotube.bundleIdentifier
     }
 
     public static func isTorn(current: Fields, next: Fields) -> Bool {

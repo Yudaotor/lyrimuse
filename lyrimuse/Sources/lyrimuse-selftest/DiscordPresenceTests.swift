@@ -452,6 +452,9 @@ private func checkDiscordActivity() {
     expectEqual([app(.bodian).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.bodian.bundleIdentifier, webPlatformID: nil),
                  DiscordPresence.Application.bodian.registeredName], ["bodian", "1585198596482015264", "波点音乐"],
                 "Discord 应用: 波点归自己的应用")
+    expectEqual([app(.spotube).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.spotube.bundleIdentifier, webPlatformID: nil),
+                 DiscordPresence.Application.spotube.registeredName], ["spotube", "1585892832353325076", "Spotube"],
+                "Discord 应用: Spotube 归自己的应用")
     expectEqual(DiscordPresence.application(forBundleID: "com.example.player", webPlatformID: nil), .lyrimuse,
                 "Discord 应用: 认不出的播放器用 Lyrimuse 那个")
     expectEqual(DiscordPresence.applicationID(forBundleID: "com.example.player", webPlatformID: nil), DiscordPresence.applicationID,

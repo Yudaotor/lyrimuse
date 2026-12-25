@@ -58,6 +58,11 @@ public enum PlayerVariants {
             PlayerVariant(PlaybackPlayer.audirvana.bundleIdentifier, .audirvana, .named, name: "Studio"),
             PlayerVariant("com.audirvana.Audirvana-Origin", .audirvana, .named, name: "Origin"),
         ],
+        .spotube: [
+            PlayerVariant(PlaybackPlayer.spotube.bundleIdentifier, .spotube, .named, name: "6.x"),
+            PlayerVariant(SpotubePlayerInfo.legacyBundleID, .spotube, .named, name: "5.x"),
+            PlayerVariant(SpotubePlayerInfo.nightlyBundleID, .spotube, .named, name: "Nightly"),
+        ],
     ]
 
     /// 这款播放器的版本;只有一个版本(或分不开)的为空。

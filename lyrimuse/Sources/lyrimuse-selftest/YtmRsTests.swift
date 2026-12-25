@@ -146,7 +146,7 @@ func runYtmRsTests() {
         let src = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(src, "let ytmRs = YtmRsSessionAnchor.filled("), true, "ytm-rs 接线: 主路解码过这道")
-        expectEqual(sourceHas(src, "timestamp = KuwoSessionAnchor.shifted(ytmRs.timestamp, by: kuwoLead)"), true,
+        expectEqual(sourceHas(src, "timestamp = KuwoSessionAnchor.shifted(spotube.timestamp, by: kuwoLead)"), true,
                     "ytm-rs 接线: 挪过的时刻往下传")
         expectEqual(src.components(separatedBy: "snapshot = ytmRsProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)").count - 1,
                     2, "ytm-rs 接线: 焦点被占时单问的两条路(暂停焦点顶替、焦点回退第二级)都接")

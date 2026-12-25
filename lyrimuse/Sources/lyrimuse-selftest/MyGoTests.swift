@@ -260,7 +260,7 @@ func runMyGoTests() {
                      sourceHas(mygoSet, "guard stillSame() else { return .skipped }\nguard pressMenuItem() == .pressed")],
                     [true, true, true, true], "MyGo 接线: 按「喜欢」菜单之前按开着的文件当场再核一次放的是本机文件")
         expectEqual(sourceHas(client, "playing: playing, elapsed: mygo.elapsed, timestamp: mygo.timestamp, rate: plexamp.rate, duration: names.duration)")
-                    && sourceHas(client, "timestamp = KuwoSessionAnchor.shifted(ytmRs.timestamp, by: kuwoLead)"), true,
+                    && sourceHas(client, "timestamp = KuwoSessionAnchor.shifted(spotube.timestamp, by: kuwoLead)"), true,
                     "MyGo 接线: 下游拿到的是挪过的时刻(经 ytm-rs、酷我两道原样往下传)")
         expectEqual(sourceHas(client, "snapshot.republishDueBy = foobarLoopCheckAt(bundleID: probed.bundleIdentifier"), true,
                     "MyGo 接线: 焦点被占时单问那份同样取余、排补查")

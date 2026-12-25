@@ -65,17 +65,18 @@ func TestDocsListEveryPlayer(t *testing.T) {
 	enWords := []string{"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
 		"eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
 		"twenty-one", "twenty-two", "twenty-three", "twenty-four", "twenty-five", "twenty-six", "twenty-seven", "twenty-eight",
-		"twenty-nine", "thirty"}
+		"twenty-nine", "thirty", "thirty-one", "thirty-two", "thirty-three", "thirty-four", "thirty-five"}
 	zhDigits := []string{"零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十",
 		"十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
-		"二十一", "二十二", "二十三", "二十四", "二十五", "二十六", "二十七", "二十八", "二十九", "三十"}
+		"二十一", "二十二", "二十三", "二十四", "二十五", "二十六", "二十七", "二十八", "二十九", "三十",
+		"三十一", "三十二", "三十三", "三十四", "三十五"}
 	if n >= len(enWords) || n >= len(zhDigits) {
 		t.Fatalf("播放器数量是 %d,没有对应的中英数字——请在两张表里补上再跑这个测试", n)
 	}
 	esWords := []string{"cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez",
 		"once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte",
 		"veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho",
-		"veintinueve", "treinta"}
+		"veintinueve", "treinta", "treinta y uno", "treinta y dos", "treinta y tres", "treinta y cuatro", "treinta y cinco"}
 	if n >= len(esWords) {
 		t.Fatalf("播放器数量是 %d,西语数字表不够——请补上再跑这个测试", n)
 	}
@@ -215,11 +216,13 @@ func TestDocsListEveryPlayer(t *testing.T) {
 	// 上面按正则扫数量只认得出中英文写法,别的语言标题写旧数、说明少列一个都不报。
 	itWords := []string{"zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci",
 		"undici", "dodici", "tredici", "quattordici", "quindici", "sedici", "diciassette", "diciotto", "diciannove", "venti",
-		"ventuno", "ventidue", "ventitré", "ventiquattro", "venticinque", "ventisei", "ventisette", "ventotto", "ventinove", "trenta"}
+		"ventuno", "ventidue", "ventitré", "ventiquattro", "venticinque", "ventisei", "ventisette", "ventotto", "ventinove", "trenta",
+		"trentuno", "trentadue", "trentatré", "trentaquattro", "trentacinque"}
 	ptWords := []string{"zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez",
 		"onze", "doze", "treze", "catorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove", "vinte",
 		"vinte e um", "vinte e dois", "vinte e três", "vinte e quatro", "vinte e cinco", "vinte e seis", "vinte e sete",
-		"vinte e oito", "vinte e nove", "trinta"}
+		"vinte e oito", "vinte e nove", "trinta",
+		"trinta e um", "trinta e dois", "trinta e três", "trinta e quatro", "trinta e cinco"}
 	if n >= len(itWords) || n >= len(ptWords) {
 		t.Fatalf("播放器数量是 %d,意大利语 / 葡语数字表不够——请补上再跑这个测试", n)
 	}
