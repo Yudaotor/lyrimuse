@@ -6375,8 +6375,8 @@ func runSourceContractSettingsTests() {
                         && read(".github/workflows/ci.yml").contains("runner-gpu_test.sh"), true,
                         "三个安装包: 显卡判断的自测在提交校验和 CI 里跑")
             expectEqual(publishJobAt < generateDeltasAt
-                        && String(yml[publishJobAt...].prefix(400)).contains("needs: [tag, build, intel-launch]\n    if: startsWith(github.ref, 'refs/tags/')"), true,
-                        "三个安装包: 发布作业等 Intel 启动自检过了才跑,只在打 tag 时跑")
+                        && String(yml[publishJobAt...].prefix(400)).contains("needs: [tag, checks, build, intel-launch]\n    if: startsWith(github.ref, 'refs/tags/')"), true,
+                        "三个安装包: 发布作业等整套 CI 检查和 Intel 启动自检都过了才跑,只在打 tag 时跑")
         } else {
             expectEqual(false, true, "三个安装包: release.yml 有 intel-launch 和 publish 两个作业")
         }
@@ -6459,8 +6459,8 @@ func runSourceContractSettingsTests() {
                     true, "补丁版说明: tag 校验调同一份合并脚本并校验拆得开,CI 跑它的自测")
         // 发版流水线的几道关卡:对被发布的 commit 整套跑 CI、appcast 签名用包内公钥验过、先草稿后公开、
         // 证书私钥不可导出、dmgbuild 按哈希装。
-        expectEqual(yml.contains("uses: ./.github/workflows/ci.yml") && yml.contains("needs: [tag, checks]"), true,
-                    "发版关卡: 构建依赖 tag 校验与整套 CI 检查")
+        expectEqual(yml.contains("uses: ./.github/workflows/ci.yml") && yml.contains("needs: [tag, checks, build, intel-launch]"), true,
+                    "发版关卡: 发布依赖 tag 校验与整套 CI 检查(构建跟检查同时跑)")
         expectEqual(read(".github/workflows/ci.yml").contains("workflow_call:"), true, "发版关卡: ci.yml 可被发版流程复用")
         expectEqual(yml.contains("swift .github/scripts/verify_sparkle_signature.swift"), true,
                     "发版关卡: 写 appcast 之前用包内 SUPublicEDKey 验签")

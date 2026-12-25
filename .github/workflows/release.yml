@@ -1,7 +1,8 @@
 name: Release
 
-# Real tag push (v*) -> validate the tag, run the full CI checks, build, sign, package, launch the
-# app on real Intel machines, then publish a GitHub Release (draft first, asset check, then public).
+# Real tag push (v*) -> validate the tag, then side by side the full CI checks and build, sign, package,
+# launch the app on real Intel machines; when all of it passed, publish a GitHub Release (draft first,
+# asset check, then public).
 # Manual dispatch (Actions tab, no tag needed) -> the same checks, build and Intel launch, uploaded as
 # a workflow artifact only. Every publishing step is gated on the ref being a tag, not on which
 # event triggered the run, so workflow_dispatch is a safe dry run against any branch.
@@ -55,7 +56,7 @@ jobs:
 
   # The whole CI workflow (gofmt, vet, dead code, go test, strings parity, third-party licenses,
   # Swift selftest) runs against the tagged commit, so a release never depends on someone having
-  # checked that dev's CI was green.
+  # checked that dev's CI was green. It runs next to the build to save time; the publish job needs both.
   checks:
     name: CI checks
     needs: tag
@@ -63,7 +64,7 @@ jobs:
 
   build:
     name: Build, sign, package
-    needs: [tag, checks]
+    needs: tag
     outputs:
       version: ${{ steps.version.outputs.version }}
       bundle_version: ${{ steps.version.outputs.bundle_version }}
@@ -327,7 +328,7 @@ jobs:
   # Tag builds only. Works on the files the build job uploaded, so rerunning just this job publishes the same bytes.
   publish:
     name: Publish
-    needs: [tag, build, intel-launch]
+    needs: [tag, checks, build, intel-launch]
     if: startsWith(github.ref, 'refs/tags/')
     # macOS for BinaryDelta, sign_update, codesign and the swift signature check.
     runs-on: macos-26
