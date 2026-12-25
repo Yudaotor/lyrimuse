@@ -28,12 +28,15 @@ check "虚拟显卡之外还有真显卡:不认" "$(quirk x86_64 15.8.3 1 "$virt
 $real")" no
 check "读不到显卡:不认" "$(quirk x86_64 15.8.3 1 "")" no
 
-known="2026-12-25 01:27:47.430 E  lyrimuse[1420:1bdd] (Metal) +[MTLLoader sliceIDForDevice:legacyDriverVersion:airntDriverVersion:], line 685: error '<private>'"
-other="2026-12-25 01:27:47.430 E  lyrimuse[1420:1bdd] (Metal) -[MTLTextureDescriptorInternal validateWithDevice:], line 1405: error '<private>'"
-noise='2026-12-25 01:27:28.227 E  lyrimuse[1349:1b56] [com.apple.AppKit:WarnOnce] not legal to call -layoutSubtreeIfNeeded, line 3: error
-2026-12-25 01:27:28.300 E  lyrimuse[1349:1b56] (Metal) fopen failed for data file: errno = 2 (No such file or directory)'
+known="+[MTLLoader sliceIDForDevice:legacyDriverVersion:airntDriverVersion:], line 685: error 'Unsupported architecture"
+other="-[MTLTextureDescriptorInternal validateWithDevice:], line 1405: error 'Texture Descriptor Validation"
+fatal='-[MTLTextureDescriptorInternal validateWithDevice:]:1405: failed assertion `Texture Descriptor Validation'
+noise="MTLTextureDescriptor has width of zero.
+'
+fopen failed for data file: errno = 2 (No such file or directory)"
 check "只有认得的那一种:放过" "$(printf '%s\n%s\n' "$known" "$noise" | unexpected_metal_failures)" ""
 check "别的 Metal 断言:拦" "$(printf '%s\n%s\n' "$known" "$other" | unexpected_metal_failures)" "$other"
-check "日志是空的:没有" "$(printf '' | unexpected_metal_failures)" ""
+check "终止进程的那种写法:拦" "$(printf '%s\n%s\n' "$fatal" "$noise" | unexpected_metal_failures)" "$fatal"
+check "输出是空的:没有" "$(printf '' | unexpected_metal_failures)" ""
 
 if [ "$fails" = 0 ]; then echo "all ok"; else echo "$fails failure(s)"; exit 1; fi

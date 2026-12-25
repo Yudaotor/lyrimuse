@@ -132,13 +132,13 @@ send_url() {
   fi
 }
 
-# 测试机的虚拟显卡会让系统断言失败、把 App 带倒(见 runner-gpu.sh):只在那种机器上让 Metal 断言改成只记日志,别的机器照系统默认终止。
-# 只传给这一次启动的主程序;引擎由 launchd 拉起,拿不到它。改成只记日志之后别的 Metal 断言也不再终止 App,所以最后要翻日志把它们找出来。
+# 测试机的虚拟显卡会让系统断言失败、把 App 带倒(见 runner-gpu.sh):只在那种机器上让 Metal 断言改成只打印,别的机器照系统默认终止。
+# 只传给这一次启动的主程序;引擎由 launchd 拉起,拿不到它。改成只打印之后别的 Metal 断言也不再终止 App,所以最后要翻 App 的输出把它们找出来。
 metal_env=()
 if [ "${GITHUB_ACTIONS:-}" = true ] && metal_archive_quirk "$host_arch" "$(sw_vers -productVersion)" \
     "$(sysctl -n kern.hv_vmm_present 2>/dev/null || true)" "$(system_profiler SPDisplaysDataType 2>/dev/null || true)"; then
   metal_env=(METAL_ERROR_MODE=3)
-  echo "::notice title=虚拟显卡::这台测试机的虚拟显卡会让系统的 RenderBox 断言失败,这次启动把 Metal 断言改成只记日志。App 能不能起来照查,画面画得对不对没有验到"
+  echo "::notice title=虚拟显卡::这台测试机的虚拟显卡会让系统的 RenderBox 断言失败,这次启动让 Metal 断言只打印、不终止 App。App 能不能起来照查,画面画得对不对没有验到"
 fi
 /usr/bin/env ${metal_env[@]+"${metal_env[@]}"} "$main" > "$work/app.log" 2>&1 &
 app_pid=$!
@@ -176,12 +176,9 @@ print("    debug/state 写得出:%d 项,%d 扇窗口" % (len(state), len(state["
 app_alive || fail "发过深链之后 App 没了"
 [ -z "$(new_crash_reports)" ] || fail "启动期间有新的崩溃报告"
 if [ "${#metal_env[@]}" != 0 ]; then
-  /usr/bin/log show --last 10m --style compact --predicate "processID == $app_pid" > "$work/system.log" 2>&1 \
-    || fail "读不了系统日志,没法确认有没有别的 Metal 断言失败"
-  /usr/bin/grep -qF "lyrimuse[$app_pid:" "$work/system.log" || fail "系统日志里没有这个 App 的记录,没法确认有没有别的 Metal 断言失败"
-  unexpected="$(unexpected_metal_failures < "$work/system.log")"
+  unexpected="$(unexpected_metal_failures < "$work/app.log")"
   [ -z "$unexpected" ] || fail "启动期间有别的 Metal 断言失败:$unexpected"
-  echo "    系统日志里没有别的 Metal 断言失败(认得的那一种 $(/usr/bin/grep -cF 'sliceIDForDevice:' "$work/system.log" || true) 次)"
+  echo "    App 的输出里没有别的 Metal 断言失败(认得的那一种 $(/usr/bin/grep -cF 'sliceIDForDevice:' "$work/app.log" || true) 次)"
 fi
 passed=1
 echo "    启动自检通过"

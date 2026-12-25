@@ -24,7 +24,9 @@ jobs:
       - name: Fetch the packages
         run: gh run download 51680916770 -n Lyrimuse-v1.0.0-macos-attempt1 -D pkg
       - name: Launch the -intel package
-        run: bash lyrimuse/scripts/check-app-launch.sh pkg/Lyrimuse-v1.0.0-macos-intel.tar.xz x86_64
+        run: |
+          bash lyrimuse/scripts/check-app-launch.sh pkg/Lyrimuse-v1.0.0-macos-intel.tar.xz x86_64 | tee "$RUNNER_TEMP/intel.log"
+          if [ "${{ matrix.os }}" = macos-15-intel ]; then ! grep -F '认得的那一种 0 次' "$RUNNER_TEMP/intel.log"; fi
       - name: Launch the -universal package
         run: bash lyrimuse/scripts/check-app-launch.sh pkg/Lyrimuse-v1.0.0-macos-universal.dmg x86_64
       - name: Another Metal failure is still caught
@@ -38,9 +40,10 @@ jobs:
           S
           swiftc -o "$RUNNER_TEMP/bad" "$RUNNER_TEMP/bad.swift"
           "$RUNNER_TEMP/bad" || echo "default mode: aborted ($?)"
-          METAL_ERROR_MODE=3 "$RUNNER_TEMP/bad"
+          METAL_ERROR_MODE=3 "$RUNNER_TEMP/bad" > "$RUNNER_TEMP/bad.log" 2>&1
+          cat "$RUNNER_TEMP/bad.log"
+          grep -q survived "$RUNNER_TEMP/bad.log"
           . lyrimuse/scripts/runner-gpu.sh
-          log show --last 3m --style compact --predicate 'process == "bad"' > "$RUNNER_TEMP/bad.log"
           found="$(unexpected_metal_failures < "$RUNNER_TEMP/bad.log")"
           echo "caught: $found"
-          [ -n "$found" ] || { tail -20 "$RUNNER_TEMP/bad.log"; exit 1; }
+          [ -n "$found" ]

@@ -17,8 +17,9 @@ metal_archive_quirk() {
   ! printf '%s\n' "$models" | /usr/bin/grep -qv '^Apple Paravirtual'
 }
 
-# 从标准输入的系统日志里挑 Metal 断言失败,认得的那一种(上面说的)除外。有就原样打出来。
+# 从标准输入的 App 输出里挑 Metal 断言失败,认得的那一种(上面说的)除外。有就原样打出来。
+# METAL_ERROR_MODE=3 时断言只打到进程自己的标准错误,系统日志里没有,别改成翻系统日志。
 unexpected_metal_failures() {
-  /usr/bin/grep -E '\(Metal[A-Za-z]*\) .*, line [0-9]+: error' \
+  /usr/bin/grep -E ", line [0-9]+: error '|:[0-9]+: failed assertion" \
     | /usr/bin/grep -vF '+[MTLLoader sliceIDForDevice:legacyDriverVersion:airntDriverVersion:], line ' || true
 }
