@@ -157,7 +157,7 @@ main { overflow-x: clip; }
   font-size: 13px; color: var(--ink-2); transition: box-shadow .2s;
 }
 .eyebrow:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
-.eyebrow .dot { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+.eyebrow .dot { position: relative; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
 /* the ping is a copy of the dot that grows and fades (transform and opacity, so the compositor runs it); it plays
    three times after load and then rests, like everything else that would otherwise move while nothing happens */
 .eyebrow .dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(229, 72, 111, .45); animation: ping 2.4s ease-out 3 forwards; }
@@ -1632,6 +1632,8 @@ h1.sing { --fa: var(--ink); --uc: var(--unlit); }
   .seg:has(> .seg-btn:nth-child(6)) .seg-bar { left: 5px; right: 5px; }
 }
 @media (max-width: 340px) {
+  /* the widest navs (Spanish, Ukrainian) fit a 320 px window */
+  .nav-in { padding: 0 10px; gap: 4px; }
   .seg-btn { padding: 7px 8px; font-size: 12px; }
   .rd-lines { --fs: 25px; }
 }
