@@ -1809,6 +1809,7 @@ private func runPermissionGuideContracts() {
     }
 
     runSettingsAuditContracts()
+    runSettingsCellSegmentContracts()
     runSettingsWritePressureContracts()
 }
 

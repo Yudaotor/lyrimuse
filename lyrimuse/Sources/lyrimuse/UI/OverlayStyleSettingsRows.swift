@@ -192,11 +192,10 @@ struct OverlayColorSettingsRows: View {
                         ), supportsOpacity: true)
                     }
                     SettingsControlCell(icon: "lineweight", title: L10n.t("描边粗细")) {
-                        SettingsGlassTabPicker(
+                        SettingsCellTabPicker(
                             selection: $settings.textStrokeWidth,
                             options: OverlayTextStrokeWidth.allCases,
-                            label: \.displayName,
-                            compact: true
+                            label: \.displayName
                         )
                     }
                 }

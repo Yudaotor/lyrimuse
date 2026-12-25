@@ -1900,7 +1900,7 @@ func runOverlayTests() {
         let colorAt = strokeOn.range(of: "L10n.t(\"描边颜色\")")?.lowerBound
         let widthAt = strokeOn.range(of: "L10n.t(\"描边粗细\")")?.lowerBound
         expectEqual([colorAt != nil, widthAt != nil, colorAt.flatMap { c in widthAt.map { c < $0 } } ?? false,
-                     sourceHas(strokeOn, "SettingsGlassTabPicker(\n selection: $settings.textStrokeWidth,")],
+                     sourceHas(strokeOn, "SettingsCellTabPicker(\n selection: $settings.textStrokeWidth,")],
                     [true, true, true, true], "描边粗细接线: 玻璃分段在「颜色」组、开着描边时紧跟在描边颜色后面")
         expectEqual(sourceHas(rows, "settings.textStrokeWidth = .default"), true, "描边粗细接线: 「恢复默认」带上它")
         let page = src("lyrimuse/WebLyrics/WebLyricsPages.swift")

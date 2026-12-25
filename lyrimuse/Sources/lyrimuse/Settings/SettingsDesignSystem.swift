@@ -2508,6 +2508,23 @@ struct SettingsPageTabPicker<T: Hashable>: View {
     }
 }
 
+/// 两列小格(`SettingsControlCell`)里的几选一:放得下用小一号的 `SettingsGlassTabPicker` 原样,放不下退成下拉。分段自己定宽、
+/// 压不扁,小格最窄时控件只有约 216pt 可用,档名长的语言会画到格子外面。见 14 章决策 376。
+struct SettingsCellTabPicker<T: Hashable>: View {
+    @Binding var selection: T
+    let options: [T]
+    let label: (T) -> String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            SettingsGlassTabPicker(selection: $selection, options: options, label: label, compact: true)
+            SettingsGlassMenuPicker(selection: $selection, options: options, label: label, compact: true)
+        }
+        // 小格换到两行时控件跟 Spacer 同在一个 HStack:不抬优先级只分得到一半宽,放得下的分段也会被判成放不下。
+        .layoutPriority(1)
+    }
+}
+
 /// `SettingsGlassTabPicker.disabledHelp` 的悬停说明。只在调用处给了 `disabledHelp` 时挂 `hoverNote`(按实例定、不随说明有无切换,
 /// 理由同 `HoverNote`),别的胶囊 tab 不多挂悬停和弹层。
 private struct DisabledOptionNote: ViewModifier {
