@@ -1,5 +1,5 @@
-# Temporary: starts the packages of an earlier dry run on macOS 15 to get at a launch crash without
-# rebuilding them. Read-only; remove once the crash is fixed.
+# Temporary: finds out why packaged apps abort a few seconds after launch on the macOS 15 Intel runner.
+# Read-only; remove once the launch check is settled.
 name: Launch probe
 on:
   push:
@@ -10,74 +10,51 @@ permissions:
   actions: read
 jobs:
   probe:
-    name: ${{ matrix.os }} / ${{ matrix.package }} / ${{ matrix.how }}
+    name: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: macos-15-intel, package: intel, how: direct }
-          - { os: macos-15-intel, package: intel, how: open }
-          - { os: macos-15-intel, package: v1.15.1, how: direct }
-          - { os: macos-15, package: arm, how: direct }
+        os: [macos-15-intel, macos-26-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
-      RUN_ID: "51680916770"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Fetch the package
+      - name: Graphics
         run: |
-          mkdir pkg
-          if [ "${{ matrix.package }}" = v1.15.1 ]; then
-            gh release download v1.15.1 -p 'Lyrimuse-v1.15.1-macos-intel.tar.xz' -D pkg
-          else
-            gh run download "$RUN_ID" -n Lyrimuse-v1.0.0-macos-attempt1 -D pkg
-          fi
-          ls -l pkg
-      - name: Start it
+          sw_vers; sysctl hw.model kern.hv_vmm_present machdep.cpu.brand_string || true
+          system_profiler SPDisplaysDataType
+          cat > "$RUNNER_TEMP/gpu.swift" <<'S'
+          import Metal
+          for d in MTLCopyAllDevices() { print("MTLDevice", d.name, "type", type(of: d), "lowPower", d.isLowPower, "headless", d.isHeadless, "removable", d.isRemovable, "arch", d.architecture.name) }
+          print("default", MTLCreateSystemDefaultDevice()?.name ?? "nil")
+          S
+          swift "$RUNNER_TEMP/gpu.swift" || true
+      - name: Fetch the packages
         run: |
-          case "${{ matrix.package }}" in
-            intel) f=pkg/Lyrimuse-v1.0.0-macos-intel.tar.xz; arch=x86_64 ;;
-            arm) f=pkg/Lyrimuse-v1.0.0-macos.tar.xz; arch=arm64 ;;
-            *) f=pkg/Lyrimuse-v1.15.1-macos-intel.tar.xz; arch=x86_64 ;;
-          esac
-          if [ "${{ matrix.how }}" = direct ]; then
-            bash lyrimuse/scripts/check-app-launch.sh "$f" "$arch"
-          else
-            mkdir app && tar -xf "$f" -C app
-            for k in np:hasCompletedOnboarding np:collectorServiceEnabled debug:deepLinks; do defaults write me.yudaotor.lyrimuse "$k" -bool YES; done
-            for k in np:telemetryEnabled np:launchAtLoginEnabled SUEnableAutomaticChecks; do defaults write me.yudaotor.lyrimuse "$k" -bool NO; done
-            open -g app/Lyrimuse.app
-            for i in $(seq 45); do sleep 1; if [ "$i" -gt 3 ] && ! pgrep -x lyrimuse >/dev/null; then echo "gone after $i s"; sleep 20; exit 1; fi; done
-            echo "alive after 45 s"
-          fi
-      - name: Crash reports, symbols, privacy log
-        if: failure()
+          gh run download 51680916770 -n Lyrimuse-v1.0.0-macos-attempt1 -D pkg
+          gh release download v1.15.1 -p 'Lyrimuse-v1.15.1-macos-intel.tar.xz' -D old
+      - name: v1.15.1, waiting for its crash report
+        if: matrix.os == 'macos-15-intel'
         run: |
-          log show --last 5m --style compact --predicate 'process == "tccd" AND eventMessage CONTAINS[c] "lyrimuse"' | tail -25 | cut -c1-400 || true
-          log show --last 5m --style compact --predicate 'process == "lyrimuse" AND (messageType == error OR messageType == fault)' | tail -40 | cut -c1-400 || true
-          for z in pkg/symbols*.zip; do [ -e "$z" ] && { mkdir -p "sym/$(basename "$z" .zip)"; ditto -x -k "$z" "sym/$(basename "$z" .zip)"; }; done
-          for r in ~/Library/Logs/DiagnosticReports/lyrimuse*.ips; do
-            [ -e "$r" ] || { echo "no crash report"; ls -lt ~/Library/Logs/DiagnosticReports | head; break; }
-            python3 -I - "$r" <<'PY'
-          import json, sys, subprocess, glob, platform
-          b = json.loads(open(sys.argv[1], encoding="utf-8").read().split("\n", 1)[1])
-          for k in ("exception", "termination", "asi", "ktriageinfo", "vmSummary"):
-              if b.get(k) and k != "vmSummary": print(k, json.dumps(b[k])[:3000])
-          arch = platform.machine()
-          want = "intel" if arch == "x86_64" else "arm64"
-          sym = [p for p in glob.glob("sym/*%s*/**/lyrimuse.dSYM/Contents/Resources/DWARF/lyrimuse" % want, recursive=True)]
-          imgs = b["usedImages"]
-          def show(title, fs):
-              print("##", title)
-              for f in fs[:80]:
-                  n = imgs[f["imageIndex"]].get("name", "?"); s = f.get("symbol", "?")
-                  if n == "lyrimuse" and sym:
-                      s = subprocess.run(["atos", "-i", "-o", sym[0], "-arch", arch, "-l", "0x100000000", hex(0x100000000 + f["imageOffset"])], capture_output=True, text=True).stdout.strip().replace("\n", " <- ")
-                  print("  %-28s %s (+%s)" % (n, s, f.get("symbolLocation", f["imageOffset"])))
-          if b.get("lastExceptionBacktrace"): show("lastExceptionBacktrace", b["lastExceptionBacktrace"])
-          t = b["threads"][b.get("faultingThread", 0)]
-          show("crashed thread %s %s" % (b.get("faultingThread"), t.get("queue") or t.get("name")), t["frames"])
-          PY
+          mkdir app && tar -xf old/*.tar.xz -C app
+          for k in np:hasCompletedOnboarding np:collectorServiceEnabled debug:deepLinks; do defaults write me.yudaotor.lyrimuse "$k" -bool YES; done
+          for k in np:telemetryEnabled np:launchAtLoginEnabled SUEnableAutomaticChecks; do defaults write me.yudaotor.lyrimuse "$k" -bool NO; done
+          app/Lyrimuse.app/Contents/MacOS/lyrimuse & p=$!
+          for i in $(seq 40); do sleep 1; kill -0 $p 2>/dev/null || { echo "v1.15.1 gone after $i s"; break; }; done
+          kill $p 2>/dev/null || true
+          for i in $(seq 180); do r="$(ls ~/Library/Logs/DiagnosticReports/lyrimuse*.ips 2>/dev/null | head -1)"; [ -n "$r" ] && { echo "report after $i s: $r"; sleep 2; break; }; sleep 1; done
+          [ -n "$r" ] || { echo "no report"; exit 0; }
+          sed -n '/^crash_summary() {/,/^}/p' lyrimuse/scripts/check-app-launch.sh > "$RUNNER_TEMP/cs.sh"
+          . "$RUNNER_TEMP/cs.sh"; crash_summary "$r" | head -45
+          python3 -I -c 'import json,sys; b=json.loads(open(sys.argv[1]).read().split("\n",1)[1]); print("bundle", b.get("bundleInfo")); print("model", b.get("modelCode"))' "$r"
+      - name: Current package, one environment at a time
+        run: |
+          f=pkg/Lyrimuse-v1.0.0-macos-intel.tar.xz
+          export LYRIMUSE_LAUNCH_CHECK_SECONDS=20
+          for e in NONE=1 MTL_DEBUG_IGNORE_PRECOMPILED_BINARIES=1 CA_DISABLE_PRECOMPILED_PIPELINES=1 METAL_ERROR_MODE=1 METAL_ERROR_MODE=3 METAL_DEVICE_WRAPPER_TYPE=1 MTL_COMPAT_DEVICE_NAME=x; do
+            echo "######## $e"
+            env "$e" bash lyrimuse/scripts/check-app-launch.sh "$f" x86_64 > out.txt 2>&1 && echo "RESULT $e ok" || echo "RESULT $e failed"
+            head -22 out.txt | cut -c1-200
           done
