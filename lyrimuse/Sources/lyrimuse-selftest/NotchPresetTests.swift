@@ -869,7 +869,7 @@ func runNotchPresetTests() {
                  sourceHas(app("UI/NotchLyricsView.swift"), "NotchPlayback(gate: controller.feedGate, settings: controller.lookSettingsChanges)"),
                  sourceHas(app("UI/NotchLyricsView.swift"), "NotchExpandedLyricList(tint: lyricListTint, settings: controller.lookSettingsChanges)"),
                  sourceHas(app("UI/NotchCornerLive.swift"), "NotchOutline.cornerProfile(collapsedSetting: cornerOverride?.collapsed ?? live.collapsed,"),
-                 sourceHas(app("UI/NotchChromeSource.swift"), "notchOffset: cardOffset, cornerOverride: cornerOverride)")],
+                 sourceHas(app("UI/NotchChromeSource.swift"), "notchOffset: cardOffset, cornerOverride: cornerOverride, floating: island.floats)")],
                 Array(repeating: true, count: 11), "悬停预览: 换一份设置时卡片各块(chrome、NotchPlayback、多行歌词、圆角)一起换,清掉回到当前设置")
     expectEqual([sourceHas(stageSrc, "private var steadyCardWidth: CGFloat {\n chrome.steadyWidth(base: CGFloat(drawnBaseWidth))"),
                  sourceHas(stageSrc, "expandedSetting: CGFloat(drawnExpandedBaseWidth))"),

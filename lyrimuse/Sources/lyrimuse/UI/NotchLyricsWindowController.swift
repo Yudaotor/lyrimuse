@@ -1492,10 +1492,11 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         DispatchQueue.main.asyncAfter(deadline: .now() + NotchSoundPanel.leaveCloseSeconds, execute: work)
     }
 
-    /// 卡片此刻在屏幕上的矩形:卡片从窗口顶边垂下来,窗口以刘海为中心,卡片再偏 `cardOffset`(两耳等宽时 0)。
+    /// 卡片此刻在屏幕上的矩形:卡片从窗口顶边垂下来(悬空圆角岛再往下 `island.topMargin`),窗口以刘海为中心,
+    /// 卡片再偏 `cardOffset`(两耳等宽时 0)。
     private var cardScreenFrame: NSRect? {
         guard let window else { return nil }
-        return NSRect(x: window.frame.midX - cardWidth / 2 + cardOffset, y: window.frame.maxY - cardHeight,
+        return NSRect(x: window.frame.midX - cardWidth / 2 + cardOffset, y: window.frame.maxY - island.topMargin - cardHeight,
                       width: cardWidth, height: cardHeight)
     }
 
@@ -1643,7 +1644,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 屏幕上这一点落在卡片哪一块。
     private func passThroughHit(at screenPoint: NSPoint) -> NotchLyricRowPassThrough.Hit? {
         guard let frame = cardScreenFrame else { return nil }
-        let local = CGPoint(x: screenPoint.x - frame.minX, y: frame.maxY - screenPoint.y)
+        let local = island.cardPoint(CGPoint(x: screenPoint.x - frame.minX, y: frame.maxY - screenPoint.y))
         let top = passThroughBandTop
         return NotchLyricRowPassThrough.Hit(
             region: NotchHoverHit.region(point: local, cardWidth: frame.width, cardHeight: frame.height, passThroughBelow: top,
@@ -1670,6 +1671,21 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         guard let passThrough, let frame = cardScreenFrame else { return }
         passThrough.stickyPointer = NSPoint(x: frame.minX + cardPoint.x, y: frame.maxY - cardPoint.y)
         passThrough.refresh()
+    }
+
+    /// `debug/notch-tap`:往这扇窗送一对左键按下、抬起,落在卡片这一点上。只在进程内派给这扇窗,不动真指针。
+    func simulateTap(at cardPoint: CGPoint) {
+        guard let window, let frame = cardScreenFrame else { return }
+        let point = window.convertPoint(fromScreen: NSPoint(x: frame.minX + cardPoint.x, y: frame.maxY - cardPoint.y))
+        for (type, delay) in [(NSEvent.EventType.leftMouseDown, 0.0), (.leftMouseUp, 0.06)] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak window] in
+                guard let window, let event = NSEvent.mouseEvent(
+                    with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                    pressure: type == .leftMouseDown ? 1 : 0) else { return }
+                window.sendEvent(event)
+            }
+        }
     }
 
     /// `debug/notch-hover` 的模拟指针(屏幕坐标)。设着时「指针还在不在卡片上」的复查看它、不看真指针。
@@ -1741,7 +1757,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                     ["placement": memory.placement.rawValue, "leftEar": memory.ears?.left.rawValue ?? NSNull(),
                      "rightEar": memory.ears?.right.rawValue ?? NSNull()]
                 } ?? NSNull(),
-                "notchWidth": notchWidth, "notchHeight": contentTopInset, "island": island.isIsland, "tapExpanded": tapExpanded,
+                "notchWidth": notchWidth, "notchHeight": contentTopInset, "island": island.isIsland, "islandFloats": island.floats,
+                "islandTopMargin": island.topMargin, "tapExpanded": tapExpanded,
                 "ignoresNotch": Self.ignoresNotchForDebug, "steadyCardWidth": steadyCardWidth,
                 "topRowLyricsWidth": topRowLyricsWidth, "showsTopRowLyrics": showsTopRowLyrics,
                 "topRowAdIconWidth": topRowAdIconWidth,
@@ -2183,6 +2200,9 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     static var ignoresNotchForDebug = false
     /// 本机验证用(`debug/notch-island`):当作这块屏中间是一颗指定大小的摄像头孔。不落盘,App 重启复原。
     static var simulatedIsland: NotchIslandSimulation?
+    /// 这个版本在岛屏上画不画悬空圆角岛。
+    private static let floatsIslandCard = NotchIsland.floatsCard(
+        version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0")
     /// `ignoresNotchForDebug`、`simulatedIsland` 改了:各实例和编辑台预览重算几何。
     static let debugGeometryChanged = Notification.Name("me.yudaotor.lyrimuse.notch-debug-geometry")
 
@@ -2334,7 +2354,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     static func geometry(for screen: NSScreen) -> NotchGeometry {
         if let simulated = simulatedIsland, simulated.screenID == nil || simulated.screenID == ScreenIdentity.id(of: screen) {
             return NotchGeometry(notchHeight: simulated.height, centerX: screen.frame.midX, notchWidth: simulated.width,
-                                 island: .resolve(cutoutWidth: simulated.width, cutoutHeight: simulated.height))
+                                 island: .resolve(cutoutWidth: simulated.width, cutoutHeight: simulated.height,
+                                                  menuBarHeight: simulated.menuBarHeight, floats: simulated.floats))
         }
         let notchHeight = screen.safeAreaInsets.top
         if notchHeight > 0, !ignoresNotchForDebug,
@@ -2347,7 +2368,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             // (实测 32 / 33),多出的那 1pt(retina 上 2 个物理像素)落在刘海两侧的"耳朵"里,会平白盖掉一条
             // 系统状态图标 / 桌面内容;矮的那 1pt 落在菜单栏自己的材质范围内,看不出缝。
             return NotchGeometry(notchHeight: notchHeight, centerX: centerX, notchWidth: notchWidth,
-                                 island: .resolve(cutoutWidth: notchWidth, cutoutHeight: notchHeight))
+                                 island: .resolve(cutoutWidth: notchWidth, cutoutHeight: notchHeight,
+                                                  menuBarHeight: menuBarHeight(of: screen), floats: floatsIslandCard))
         }
         // 无真刘海:黑条高度跟这块屏的菜单栏对齐,视觉上跟系统融为一体。
         return NotchGeometry(
@@ -2672,7 +2694,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             height: max(geo.notchHeight + max(lyricRowHeight, expandedLyricListHeight) + expandedExtraHeightMax,
                         geo.notchHeight + NotchMetrics.milestonePanelHeight + NotchMetrics.milestoneConfettiReach,
                         geo.notchHeight + NotchExpandedMetrics.quickEditMaxHeight,
-                        geo.notchHeight + NotchExpandedMetrics.idlePanelMaxHeight) + margin)
+                        geo.notchHeight + NotchExpandedMetrics.idlePanelMaxHeight) + margin + geo.island.topMargin)
         // 必须先取成整点,规则跟 AppKit 自己对窗口 frame 做的一致(实测:原点向下取整、宽高
         // 向上取整)。刘海高度 `safeAreaInsets.top` 在部分机型 / 缩放档下带小数(如 33.5),
         // 不取整的话:① 下面的判等永远不等(window.frame 已被取整),每次调用都白做一次同步

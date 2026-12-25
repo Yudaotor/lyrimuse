@@ -42,6 +42,8 @@ public enum NotchProgressLineChoice: String, CaseIterable, Sendable {
 /// 线贴着外沿、看起来是卡片的边亮起来。底边被刘海挡住时(有刘海、卡片不比刘海高,即关着歌词行)停在刘海左沿;底边露在
 /// 刘海下面时(开着歌词行、无刘海屏)走到卡片正中,两半在那里接上。卡片在两者之间变形时(展开 / 收回),底边露出刘海的
 /// 头 `bottomRevealSpan` 里终点从刘海边平滑挪到正中,线跟着外沿走、不跳。见 05 章决策 111。
+///
+/// 悬空圆角岛(`floating`)四边都露着:从顶边正对孔的地方起笔,沿顶边往外、绕过顶角和底角,回到底边正对孔的地方,两半合成一整圈。
 public struct NotchEarProgressPath: Equatable, Sendable {
     /// 肩膀圆心的 y(圆心在卡片左沿 x = 0 上),也是肩膀弧和竖段的交点高度。没有肩膀时为 0。
     public var shoulderCenterY: CGFloat
@@ -58,6 +60,10 @@ public struct NotchEarProgressPath: Equatable, Sendable {
     /// 终点的 x。
     public var endX: CGFloat
 
+    /// 悬空圆角岛:顶边也画。`topY` 是顶边那一段的 y,顶角半径同 `cornerRadius`。
+    public var floating: Bool
+    public var topY: CGFloat
+
     /// 底边露出刘海下沿多少之后终点走到正中。
     public static let bottomRevealSpan: CGFloat = 12
 
@@ -67,14 +73,23 @@ public struct NotchEarProgressPath: Equatable, Sendable {
     ///   - notchCenterX: 这一半坐标里刘海中心的 x;nil = 卡片正中(两耳等宽)。两耳不等宽时左右两半各传自己那一侧的值,
     ///     两半照旧同时走到刘海,见 05 章决策 160。
     public init(width: CGFloat, height: CGFloat, notchWidth: CGFloat, notchHeight: CGFloat,
-                shoulder: CGFloat, cardCornerRadius: CGFloat, inset: CGFloat, notchCenterX: CGFloat? = nil) {
+                shoulder: CGFloat, cardCornerRadius: CGFloat, inset: CGFloat, notchCenterX: CGFloat? = nil,
+                floating: Bool = false) {
+        self.floating = floating
+        topY = floating ? inset : 0
         x = shoulder + inset
         shoulderCenterY = max(0, shoulder)
         shoulderRadius = shoulder > 0 ? shoulder + inset : 0
-        startX = shoulder > 0 ? (shoulderRadius * shoulderRadius - shoulder * shoulder).squareRoot() : x
         bottomY = max(0, height - inset)
-        cornerRadius = max(0, min(cardCornerRadius - inset, bottomY - shoulderCenterY))
         let center = notchCenterX ?? width / 2
+        if floating {
+            cornerRadius = max(0, min(cardCornerRadius - inset, (bottomY - topY) / 2))
+            startX = max(x + cornerRadius, center)
+            endX = startX
+            return
+        }
+        startX = shoulder > 0 ? (shoulderRadius * shoulderRadius - shoulder * shoulder).squareRoot() : x
+        cornerRadius = max(0, min(cardCornerRadius - inset, bottomY - shoulderCenterY))
         let revealed = notchWidth > 0 ? min(1, max(0, (height - notchHeight) / Self.bottomRevealSpan)) : 1
         endX = max(x + cornerRadius, center - notchWidth / 2 * (1 - revealed))
     }
@@ -86,7 +101,11 @@ public struct NotchEarProgressPath: Equatable, Sendable {
 
     /// 左半边的长度(肩膀弧 + 竖段 + 底角四分之一圆弧 + 底边段)。重画间隔按它算。
     public var length: CGFloat {
-        shoulderRadius * shoulderSweep + (bottomY - cornerRadius - shoulderCenterY) + .pi / 2 * cornerRadius
+        if floating {
+            return (startX - x - cornerRadius) + (bottomY - topY - 2 * cornerRadius) + .pi * cornerRadius
+                + (endX - x - cornerRadius)
+        }
+        return shoulderRadius * shoulderSweep + (bottomY - cornerRadius - shoulderCenterY) + .pi / 2 * cornerRadius
             + (endX - x - cornerRadius)
     }
 }

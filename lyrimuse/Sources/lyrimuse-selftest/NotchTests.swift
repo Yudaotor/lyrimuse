@@ -2425,7 +2425,7 @@ func runNotchTests() {
             let v = notchCardSource(src), reveal = src("NotchRevealShape.swift"), stageSrc = notchStageSource(src)
             let rootSrc = src("NotchWindowRoot.swift"), liveSrc = src("NotchCornerLive.swift")
             // 四处外形都从 chrome 的 cardOutline + NotchCornerLive 拼同一个形状。
-            expectEqual(liveSrc.contains(".card(notchHeight: notchHeight, corner: corner(live))"), true, "外轮廓契约: 外形统一由 NotchCardOutline 拼成 .card")
+            expectEqual(liveSrc.contains(".card(notchHeight: notchHeight, corner: corner(live), floating: floating)"), true, "外轮廓契约: 外形统一由 NotchCardOutline 拼成 .card")
             expectEqual(v.contains("content.clipShape(outline.shape(live))"), true, "外轮廓契约: 卡片自己那道裁剪用 .card")
             expectEqual(v.contains("func earWidth(cardWidth: CGFloat) -> CGFloat { cardLayout.earWidth(cardWidth: cardWidth) }")
                         && v.contains("let ears = controller.earWidths(cardWidth: proxy.size.width, offset: cardOffset)")
@@ -2453,7 +2453,7 @@ func runNotchTests() {
                         && notchPlaybackBgSrc.contains("(expanded ?? style) == .coverArt ? (accent ?? .white) : .white")
                         && coordinatorBgSrc.contains(".map { $0 == .coverArt || $1 == .coverArt }"), true,
                         "展开背景契约: 前景按展开与否取那一态的风格;两态有一态跟随封面就按封面背景调对比度")
-            expectEqual(reveal.contains("return NotchHangingShape.card(notchHeight: notchHeight, corner: corner).path(in: visible)"), true,
+            expectEqual(reveal.contains("return NotchHangingShape.card(notchHeight: notchHeight, corner: corner, floating: floating).path(in: visible)"), true,
                         "外轮廓契约: 出场裁剪终态与卡片同形(真窗口里只留这一道)")
             expectEqual(sourceHas(reveal, "notchHeight: outline.notchHeight, corner: outline.corner(live),\n notchOffset: outline.notchOffset,"), true,
                         "外轮廓契约: 出场裁剪的圆角也从 NotchCornerLive 取")
@@ -2470,9 +2470,9 @@ func runNotchTests() {
                         && sourceHas(reveal, ".mask(NotchOutsideShape(inner: shape, outset: NotchCardEdge.windowMargin * 2).fill(style: FillStyle(eoFill: true)))"),
                         true, "卡片边缘: 按 showsEdge 显出内侧白描边、外侧黑描边和两层投影,投影与外描边挖掉卡片本身,跟裁剪是同一个形状")
             expectEqual(sourceHas(ctrlSrc, "let margin = NotchCardEdge.windowMargin\n let size = NSSize(\n width: expandedCardWidth + 2 * margin,")
-                        && sourceHas(ctrlSrc, "geo.notchHeight + NotchExpandedMetrics.idlePanelMaxHeight) + margin)")
+                        && sourceHas(ctrlSrc, "geo.notchHeight + NotchExpandedMetrics.idlePanelMaxHeight) + margin + geo.island.topMargin)")
                         && sourceHas(ctrlSrc, "x: (geo.centerX - size.width / 2).rounded(.down),\n y: (screen.frame.maxY - size.height).rounded(.down),")
-                        && sourceHas(ctrlSrc, "return NSRect(x: window.frame.midX - cardWidth / 2 + cardOffset, y: window.frame.maxY - cardHeight,")
+                        && sourceHas(ctrlSrc, "return NSRect(x: window.frame.midX - cardWidth / 2 + cardOffset, y: window.frame.maxY - island.topMargin - cardHeight,")
                         && reveal.components(separatedBy: ".allowsHitTesting(false)").count == 4
                         && !rootSrc.contains(".background(Color") && !rootSrc.contains(".contentShape(Rectangle().inset"), true,
                         "展开边缘: 窗口左右下方留投影余量、左右对称不改卡片在屏幕上的位置;余量里没有命中形状,描边投影不吃点击")
@@ -2526,7 +2526,7 @@ func runNotchTests() {
             // 拖动中不写 AppSettings(每一格都会打醒所有观察它的界面),松手才写回;滑杆上限跟着这一态的卡片高度走。
             expectEqual(stageSrc.contains("set: { corners.drag(slot, to: $0) }")
                         && stageSrc.contains("if editing { corners.beginDrag(slot) } else { corners.endDrag() }")
-                        && stageSrc.contains("let range = NotchOutline.customRadiusRange(cardHeight: cardHeight, notchHeight: notchHeight)")
+                        && stageSrc.contains("let range = NotchOutline.customRadiusRange(cardHeight: cardHeight, notchHeight: notchHeight, floating: floating)")
                         && stageSrc.contains("), in: range, step: 1, onEditingChanged: { editing in"), true,
                         "圆角契约: 滑杆拖动只改 NotchCornerLive、松手提交,上限按卡片高度")
             expectEqual(sourceHas(stageSrc, ".onDisappear {\n            corners.endDrag()\n            corners.clearHover()\n        }"), true,
@@ -3112,7 +3112,7 @@ func runNotchTests() {
         expectEqual(viewSrc.contains("&& leftModule == .none")
                     && viewSrc.contains("equalizerOnRight && rightModule == .none"), true,
                     "音浪居中(契约): 边界是「这只耳朵没有模块」——有模块时仍跟模块一起贴外缘")
-        expectEqual(viewSrc.contains("shoulder: NotchOutline.shoulderRadius(notchHeight: controller.contentTopInset),"), true,
+        expectEqual(viewSrc.contains("shoulder: controller.island.floats ? 0 : NotchOutline.shoulderRadius(notchHeight: controller.contentTopInset),"), true,
                     "音浪居中(契约): 顶行把卡片肩膀传进公式(漏传 = 最小宽时音浪偏外 2pt)")
         expectEqual(viewSrc.contains("atMinimumWidth: controller.isEarAtMinimumWidth(side)"), true,
                     "音浪居中(契约): 「顶在下限」判据确实从 chrome 传进来了 —— 漏传等于最小宽那档也贴外缘")

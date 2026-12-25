@@ -21,13 +21,83 @@ func runNotchIslandTests() {
                 "岛屏判据: 59×40 和宽高各浮动 25% 的九种都算")
     expectEqual([NotchIsland.isIsland(width: 0, height: 24), NotchIsland.isIsland(width: 59, height: 0)], [false, false],
                 "岛屏判据: 没有空当的屏幕不算")
-    expectEqual([NotchIslandPlacement.resolve(cutoutWidth: 59, cutoutHeight: 40).isIsland,
-                 NotchIslandPlacement.resolve(cutoutWidth: 185, cutoutHeight: 32).isIsland, NotchIslandPlacement.none.isIsland],
-                [true, false, false], "岛屏判据: 摆法按同一条判据")
+    let place = { (w: CGFloat, h: CGFloat, bar: CGFloat, floats: Bool) in
+        NotchIslandPlacement.resolve(cutoutWidth: w, cutoutHeight: h, menuBarHeight: bar, floats: floats)
+    }
+    let island = place(59, 40, 45, true)
+    expectEqual([island.isIsland, island.floats], [true, true], "岛屏摆法: 孔屏悬空")
+    expectEqual([place(59, 40, 45, false).isIsland, place(59, 40, 45, false).floats, place(59, 40, 45, false).topMargin == 0],
+                [true, false, true], "岛屏摆法: 门槛没放开时算岛屏、不悬空、贴着顶边")
+    expectEqual(notches.map { place($0.0, $0.1, $0.1 + 1, true) } + [place(0, 24, 24, true)],
+                Array(repeating: .none, count: notches.count + 1), "岛屏摆法: 刘海屏和无刘海屏放开门槛也不变")
+
+    // 门槛:版本号带预发布后缀才悬空。真机确认后改 floatingCardConfirmed,这一条跟着改。
+    expectEqual(["1.17.0-beta.1", "1.17.0-rc.1", "1.17.0", "1.16.0", "0"].map { NotchIsland.floatsCard(version: $0) },
+                [true, true, false, false, false], "悬空圆角岛门槛: 只有测试版")
+
+    // 顶边距。
+    expectEqual(NotchIsland.topMargin(menuBarHeight: 45, cutoutHeight: 40), 2.5, "悬空圆角岛顶边距: 45 高菜单栏、40 高的孔")
+    expectEqual([40, 24, 0, 90].map { NotchIsland.topMargin(menuBarHeight: $0, cutoutHeight: 40) }, [2.5, 2.5, 2.5, 2.5],
+                "悬空圆角岛顶边距: 菜单栏高量不到或离谱时按孔高的 1/16")
+    expectEqual([NotchIsland.topMargin(menuBarHeight: 35, cutoutHeight: 30), NotchIsland.topMargin(menuBarHeight: 56.3, cutoutHeight: 50)],
+                [2.5, 3], "悬空圆角岛顶边距: 取到半点")
+
+    // 圆角:收起是整颗胶囊,往下长时不回缩、不小于孔高的一半。
+    expectEqual([(40, 40), (79, 40), (279, 40), (30, 30), (50, 50), (89, 50)].map { (NotchIsland.cornerRadius(height: $0.0, cutoutHeight: $0.1) * 100).rounded() / 100 },
+                [20, 20, 27.9, 15, 25, 25] as [CGFloat], "悬空圆角岛圆角: 收起 / 平时 / 展开")
+    for cutout in [30, 40, 50] as [CGFloat] {
+        let radii = stride(from: cutout, through: 320, by: 0.5).map { NotchIsland.cornerRadius(height: $0, cutoutHeight: cutout) }
+        expectEqual(zip(radii, radii.dropFirst()).allSatisfy { $1 >= $0 && $1 - $0 <= 0.25 }, true,
+                    "悬空圆角岛圆角: 孔高 \(cutout),从收起长到展开半径只增不减、没有跳变")
+    }
+    let profile = NotchOutline.cornerProfile(collapsedSetting: NotchOutline.notchRadiusSetting, expandedSetting: 6, collapsedHeight: 79,
+                                             expandedHeight: 279, notchHeight: 40, isExpanded: false, floating: true)
+    expectEqual([profile?.radius(height: 40), profile?.radius(height: 279)], [20, 6], "悬空圆角岛圆角: 跟随刘海是孔高的一半,固定值照用")
+    expectEqual(NotchOutline.customRadiusRange(cardHeight: 40, notchHeight: 40, floating: true), 0...20,
+                "悬空圆角岛圆角: 滑杆到卡片高的一半为止")
+
+    // 卡片到屏幕顶边那条缝算卡片。
+    expectEqual([CGPoint(x: 5, y: -2.5), CGPoint(x: 5, y: -3), CGPoint(x: 5, y: 9)].map(island.cardPoint),
+                [CGPoint(x: 5, y: 0), CGPoint(x: 5, y: -3), CGPoint(x: 5, y: 9)], "悬空圆角岛命中: 上面那条缝算在卡片上")
+    expectEqual(NotchIslandPlacement.none.cardPoint(CGPoint(x: 5, y: -1)), CGPoint(x: 5, y: -1), "岛屏命中: 不悬空时坐标不动")
+
+    // 耳朵进度线:从顶边正对孔的地方绕一圈回到底边正中,不出卡片。
+    let ring = NotchEarProgressPath(width: 252, height: 79, notchWidth: 59, notchHeight: 40, shoulder: 0, cardCornerRadius: 20, inset: 1,
+                                    floating: true)
+    expectEqual([ring.startX, ring.endX, ring.topY, ring.bottomY, ring.x, ring.cornerRadius], [126, 126, 1, 78, 1, 19],
+                "悬空圆角岛进度线: 起点和终点都对着孔")
+    let ringLength: CGFloat = 2 * (126 - 1 - 19) + (77 - 38) + .pi * 19
+    expectEqual(abs(ring.length - ringLength) < 0.001, true, "悬空圆角岛进度线: 长度是半圈的周长")
+    let capsule = NotchEarProgressPath(width: 151, height: 40, notchWidth: 59, notchHeight: 40, shoulder: 0, cardCornerRadius: 20, inset: 1,
+                                       floating: true)
+    expectEqual([capsule.cornerRadius, capsule.bottomY - capsule.topY], [19, 38], "悬空圆角岛进度线: 收起时沿着整颗胶囊")
+
+    // 接线:外形、描边投影、位置、命中都从 island 取。
+    let shape = app("UI/NotchCardModifiers.swift")
+    let reveal = app("UI/NotchRevealShape.swift")
+    let stage = app("UI/NotchEditorStage.swift")
+    expectEqual(sourceHas(app("UI/NotchChromeSource.swift"), "cornerOverride: cornerOverride, floating: island.floats)")
+                && sourceHas(app("UI/NotchCornerLive.swift"), ".card(notchHeight: notchHeight, corner: corner(live), floating: floating)")
+                && sourceHas(sourceBody("func path(in rect: CGRect) -> Path", in: shape), "if floating {")
+                && sourceHas(reveal, "floating: outline.floating)")
+                && reveal.components(separatedBy: "floating: shape.floating)").count == 4, true,
+                "悬空圆角岛接线: 卡片、出场裁剪、描边和投影同一个外形")
+    expectEqual(sourceHas(controller, "y: window.frame.maxY - island.topMargin - cardHeight,")
+                && sourceHas(controller, "+ margin + geo.island.topMargin)")
+                && sourceHas(controller, "let local = island.cardPoint(CGPoint(x: screenPoint.x - frame.minX, y: frame.maxY - screenPoint.y))")
+                && sourceHas(root, ".padding(.top, controller.island.topMargin)\n.contentShape(Rectangle())\n.onContinuousHover")
+                && sourceHas(root, "point.y - controller.island.topMargin"), true,
+                "悬空圆角岛接线: 窗口高、卡片位置和指针坐标都算上顶边距")
+    expectEqual(sourceHas(stage, "+ chrome.expandedExtraHeightMax + chrome.island.topMargin")
+                && sourceHas(stage, "(local.minY + chrome.island.topMargin) * scale")
+                && sourceHas(stage, "windowEdgeOutline.padding(.top, chrome.island.topMargin)")
+                && sourceHas(stage, "chrome.contentTopInset + 2 * chrome.island.topMargin"), true,
+                "悬空圆角岛接线: 编辑台预览跟真窗口摆在同一处")
 
     // 判据只写一处:宽高比不在别的源码里另写一份。
     let geometry = sourceBody("static func geometry(for screen: NSScreen)", in: controller)
-    expectEqual(sourceHas(geometry, "island: .resolve(cutoutWidth: notchWidth, cutoutHeight: notchHeight")
+    expectEqual(sourceHas(geometry, "island: .resolve(cutoutWidth: notchWidth, cutoutHeight: notchHeight,\nmenuBarHeight: menuBarHeight(of: screen), floats: floatsIslandCard)")
+                && sourceHas(controller, "NotchIsland.floatsCard(\nversion: Bundle.main")
                 && sourceHas(geometry, "notchWidth: 0, island: .none)")
                 && sourceHas(controller, "if island != geo.island { island = geo.island }")
                 && sourceHas(app("UI/NotchPreviewChrome.swift"), "island = geo.island"), true,

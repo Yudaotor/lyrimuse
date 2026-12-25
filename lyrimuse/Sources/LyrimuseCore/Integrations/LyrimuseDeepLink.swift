@@ -1032,8 +1032,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 一直当作指针停在灵动岛卡片的这一点上(卡片局部坐标),不只这一次穿透,直到下面那条交还(`debug/notch-pointer?x=200&y=20`)。
         /// 不动真鼠标验穿透过之后的点击收放(05 章决策 126)。
         case notchPointer(x: Double, y: Double)
+        /// 往灵动岛窗口送一下左键点按,落在卡片的这一点上(卡片局部坐标):`debug/notch-tap?x=20&y=20`。在进程内走窗口自己的
+        /// 命中和手势,指针不动、卡片不算被悬停,跟手指点一下是同一条路;落在按钮、歌词行、进度条上就由它们接走。
+        case notchTap(x: Double, y: Double)
         /// 当作这块屏顶边中间是一颗这么大的摄像头孔(pt)、菜单栏这么高,灵动岛按岛屏摆;`screen` 是屏幕身份串,不带就每块屏都算。
         /// 只在内存里,`off=1` 或重启复原:`debug/notch-island?width=59&height=40&menubar=45`。孔的大小不像岛屏时照刘海屏摆。
+        /// 卡片画成悬空圆角岛;带 `float=0` 看正式版在岛屏上的样子(`NotchIsland.floatsCard`)。
         case notchIsland(NotchIslandSimulation?)
         /// 结束上面两条指针模拟,交还真指针(`debug/notch-pass-through?off=1`)。
         case notchPassThroughOff
@@ -1893,7 +1897,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let size = { (name: String) in value(name).flatMap(Double.init).flatMap { $0 > 0 && $0 <= 400 ? CGFloat($0) : nil } }
             guard let width = size("width"), let height = size("height"), let menuBar = size("menubar") else { return nil }
             self = .debug(.notchIsland(NotchIslandSimulation(
-                width: width, height: height, menuBarHeight: menuBar, screenID: value("screen").flatMap { $0.isEmpty ? nil : $0 })))
+                width: width, height: height, menuBarHeight: menuBar, screenID: value("screen").flatMap { $0.isEmpty ? nil : $0 },
+                floats: value("float").flatMap(Self.parseBool) ?? true)))
         case ("debug", "/notch-pass-through"):
             if value("off").flatMap(Self.parseBool) == true {
                 self = .debug(.notchPassThroughOff)
@@ -1920,6 +1925,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             guard let x = value("x").flatMap(Double.init), let y = value("y").flatMap(Double.init),
                   x.isFinite, y.isFinite else { return nil }
             self = .debug(.notchPointer(x: x, y: y))
+        case ("debug", "/notch-tap"):
+            guard let x = value("x").flatMap(Double.init), let y = value("y").flatMap(Double.init),
+                  x.isFinite, y.isFinite else { return nil }
+            self = .debug(.notchTap(x: x, y: y))
         case ("debug", "/notch-hover"):
             if value("off").flatMap(Self.parseBool) == true {
                 self = .debug(.notchHoverOff)
@@ -3318,6 +3327,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                     var items = [URLQueryItem(name: "width", value: String(Double(simulation.width))),
                                  URLQueryItem(name: "height", value: String(Double(simulation.height))),
                                  URLQueryItem(name: "menubar", value: String(Double(simulation.menuBarHeight)))]
+                    if !simulation.floats { items.append(URLQueryItem(name: "float", value: "0")) }
                     if let screenID = simulation.screenID { items.append(URLQueryItem(name: "screen", value: screenID)) }
                     components.queryItems = items
                 } else {
@@ -3325,6 +3335,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 }
             case let .notchPassThrough(x, y):
                 components.path = "/notch-pass-through"
+                components.queryItems = [URLQueryItem(name: "x", value: String(x)), URLQueryItem(name: "y", value: String(y))]
+            case let .notchTap(x, y):
+                components.path = "/notch-tap"
                 components.queryItems = [URLQueryItem(name: "x", value: String(x)), URLQueryItem(name: "y", value: String(y))]
             case let .notchPointer(x, y):
                 components.path = "/notch-pointer"

@@ -121,18 +121,20 @@ struct NotchCardOutline: Equatable {
     var notchOffset: CGFloat = 0
     /// 不跟 `NotchCornerLive` 的那两个圆角(`NotchChromeSource.cornerOverride`);nil = 跟。
     var cornerOverride: NotchCornerOverride?
+    /// 悬空圆角岛(`NotchIslandPlacement.floats`)。
+    var floating = false
 
     @MainActor
     func corner(_ live: NotchCornerLive) -> NotchCornerProfile? {
         NotchOutline.cornerProfile(collapsedSetting: cornerOverride?.collapsed ?? live.collapsed,
                                    expandedSetting: cornerOverride?.expanded ?? live.expanded,
                                    collapsedHeight: collapsedHeight, expandedHeight: expandedHeight,
-                                   notchHeight: notchHeight, isExpanded: isExpanded)
+                                   notchHeight: notchHeight, isExpanded: isExpanded, floating: floating)
     }
 
     @MainActor
     func shape(_ live: NotchCornerLive) -> NotchHangingShape {
-        .card(notchHeight: notchHeight, corner: corner(live))
+        .card(notchHeight: notchHeight, corner: corner(live), floating: floating)
     }
 }
 

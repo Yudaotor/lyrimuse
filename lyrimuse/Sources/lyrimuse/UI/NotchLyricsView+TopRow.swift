@@ -213,7 +213,7 @@ extension NotchLyricsView {
             NotchWidthBounds.soloEqualizerInset(
                 earWidth: earWidth, barsWidth: EqualizerBars.width,
                 cardPadding: controller.topRowPadding,
-                shoulder: NotchOutline.shoulderRadius(notchHeight: controller.contentTopInset),
+                shoulder: controller.island.floats ? 0 : NotchOutline.shoulderRadius(notchHeight: controller.contentTopInset),
                 expanded: controller.isExpanded,
                 atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.placesLyricsInTopRow)
         }

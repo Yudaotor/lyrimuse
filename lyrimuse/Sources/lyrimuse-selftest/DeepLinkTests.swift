@@ -638,9 +638,11 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/notch-pass-through?off=1"), .debug(.notchPassThroughOff), "debug: 灵动岛结束模拟指针")
         expectEqual([link("lyrimuse://debug/notch-island?width=59&height=40&menubar=45"),
                      link("lyrimuse://debug/notch-island?width=44.25&height=30&menubar=35&screen=abc"),
+                     link("lyrimuse://debug/notch-island?width=59&height=40&menubar=45&float=0"),
                      link("lyrimuse://debug/notch-island?off=1")],
                     [.debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45))),
                      .debug(.notchIsland(NotchIslandSimulation(width: 44.25, height: 30, menuBarHeight: 35, screenID: "abc"))),
+                     .debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45, floats: false))),
                      .debug(.notchIsland(nil))], "debug: 灵动岛假装岛屏,可指定屏幕、可还原")
         expectEqual([link("lyrimuse://debug/notch-island"), link("lyrimuse://debug/notch-island?width=59&height=40"),
                      link("lyrimuse://debug/notch-island?width=0&height=40&menubar=45")], [nil, nil, nil],
@@ -660,6 +662,8 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/notch-pointer?x=200&y=20"), .debug(.notchPointer(x: 200, y: 20)),
                     "debug: 灵动岛一直当作指针停在卡片一点上")
         expectEqual(link("lyrimuse://debug/notch-pointer?y=20"), nil, "debug: 灵动岛常驻模拟指针缺 x 不认")
+        expectEqual(link("lyrimuse://debug/notch-tap?x=20&y=12"), .debug(.notchTap(x: 20, y: 12)), "debug: 灵动岛卡片上点一下")
+        expectEqual(link("lyrimuse://debug/notch-tap?x=20"), nil, "debug: 灵动岛点一下缺 y 不认")
         expectEqual(link("lyrimuse://debug/notch-hover?path=-150,10;40.5,12"),
                     .debug(.notchHover(path: [CGPoint(x: -150, y: 10), CGPoint(x: 40.5, y: 12)], stepSecs: 0.03)),
                     "debug: 灵动岛模拟指针走一串点,步长缺省")
@@ -2381,8 +2385,9 @@ func runDeepLinkTests() {
             .debug(.overlayLayout(width: nil, lineChange: nil, showNext: false)),
             .debug(.overlayLayout(width: nil, lineChange: nil, romanizationGap: -4, translationGap: -8, nextGap: 6.5)),
             .debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45))), .debug(.notchIsland(nil)),
-            .debug(.notchIsland(NotchIslandSimulation(width: 44.25, height: 30, menuBarHeight: 35.5, screenID: "abc"))),
+            .debug(.notchIsland(NotchIslandSimulation(width: 44.25, height: 30, menuBarHeight: 35.5, screenID: "abc", floats: false))),
             .debug(.notchPassThrough(x: 120.5, y: 48)), .debug(.notchPassThroughOff), .debug(.notchPointer(x: 30, y: 12.5)),
+            .debug(.notchTap(x: 20.5, y: 12)),
             .debug(.notchOcclusion(visible: false)), .debug(.notchOcclusion(visible: true)), .debug(.notchOcclusion(visible: nil)),
             .debug(.spaceRecover(force: false)), .debug(.spaceRecover(force: true)),
             .debug(.notchHover(path: [CGPoint(x: -150, y: 10), CGPoint(x: 220.25, y: 0)], stepSecs: 0.05)), .debug(.notchHoverOff),

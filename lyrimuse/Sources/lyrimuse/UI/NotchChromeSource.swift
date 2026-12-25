@@ -410,7 +410,7 @@ extension NotchChromeSource {
     var cardOutline: NotchCardOutline {
         NotchCardOutline(notchHeight: contentTopInset, collapsedHeight: cardHeight(expanded: false),
                          expandedHeight: cardHeight(expanded: true), isExpanded: isExpanded,
-                         notchOffset: cardOffset, cornerOverride: cornerOverride)
+                         notchOffset: cardOffset, cornerOverride: cornerOverride, floating: island.floats)
     }
 }
 

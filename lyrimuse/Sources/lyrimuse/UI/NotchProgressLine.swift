@@ -73,8 +73,8 @@ struct NotchProgressLine: View {
     /// 没展开那一态的底角圆角(两个圆角设置都是默认时按卡片高度算,同卡片外形)。
     private var bottomCornerRadius: CGFloat {
         let height = outline.collapsedHeight
-        guard let profile = outline.corner(corners) else { return NotchOutline.proportionalRadius(height: height) }
-        return profile.collapsed.radius(height: height, notchHeight: outline.notchHeight)
+        let rule = outline.corner(corners)?.collapsed ?? .proportional
+        return rule.radius(height: height, notchHeight: outline.notchHeight, floating: outline.floating)
     }
 }
 
@@ -211,7 +211,7 @@ struct NotchEarProgressShape: Shape {
         let center: CGFloat? = notchOffset == 0 ? nil : size.width / 2 + (mirrored ? notchOffset : -notchOffset)
         return NotchEarProgressPath(width: size.width, height: size.height, notchWidth: notchWidth, notchHeight: notchHeight,
                                     shoulder: corner.shoulder, cardCornerRadius: corner.radius,
-                                    inset: NotchEarProgressLine.inset, notchCenterX: center)
+                                    inset: NotchEarProgressLine.inset, notchCenterX: center, floating: card.floating)
     }
 
     func path(in rect: CGRect) -> Path {
@@ -219,8 +219,12 @@ struct NotchEarProgressShape: Shape {
                                  notchOffset: notchOffset, mirrored: mirrored)
         let r = path.cornerRadius
         var p = Path()
-        p.move(to: CGPoint(x: path.startX, y: 0))
-        if path.shoulderRadius > 0 {
+        p.move(to: CGPoint(x: path.startX, y: path.topY))
+        if path.floating {
+            p.addLine(to: CGPoint(x: path.x + r, y: path.topY))
+            p.addFlattenedArc(center: CGPoint(x: path.x + r, y: path.topY + r), radius: r,
+                              from: .degrees(270), to: .degrees(180))
+        } else if path.shoulderRadius > 0 {
             p.addFlattenedArc(center: CGPoint(x: 0, y: path.shoulderCenterY), radius: path.shoulderRadius,
                               from: .radians(-Double(path.shoulderSweep)), to: .zero)
         }

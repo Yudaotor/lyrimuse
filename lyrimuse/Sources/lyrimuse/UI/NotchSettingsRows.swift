@@ -199,7 +199,8 @@ struct NotchStyleSettingsRows: View {
     /// 指针停在这一行上(含按着滑杆)时编辑台预览摆成这一态,移开交还(`NotchCornerLive.hover`)。
     private func cornerRadiusRow(icon: String, title: String, slot: NotchCornerSlot, cardHeight: CGFloat) -> some View {
         let notchHeight = card.contentTopInset
-        let range = NotchOutline.customRadiusRange(cardHeight: cardHeight, notchHeight: notchHeight)
+        let floating = card.island.floats
+        let range = NotchOutline.customRadiusRange(cardHeight: cardHeight, notchHeight: notchHeight, floating: floating)
         let stored: ReferenceWritableKeyPath<AppSettings, Double> =
             slot == .collapsed ? \.notchCornerRadius : \.notchExpandedCornerRadius
         let rule = NotchCornerRule(setting: corners.value(slot))
@@ -207,9 +208,9 @@ struct NotchStyleSettingsRows: View {
         let label: String
         switch rule {
         case .proportional:
-            shown = Double(NotchOutline.proportionalRadius(height: cardHeight)); label = L10n.t("默认")
+            shown = Double(rule.radius(height: cardHeight, notchHeight: notchHeight, floating: floating)); label = L10n.t("默认")
         case .notch:
-            shown = Double(NotchOutline.notchCornerRadius(notchHeight: notchHeight)); label = L10n.t("跟随刘海")
+            shown = Double(rule.radius(height: cardHeight, notchHeight: notchHeight, floating: floating)); label = L10n.t("跟随刘海")
         case .fixed(let r):
             shown = min(Double(r), range.upperBound); label = String(format: L10n.t("%@pt"), "\(Int(shown))")
         }

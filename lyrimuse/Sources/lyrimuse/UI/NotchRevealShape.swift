@@ -31,6 +31,8 @@ struct NotchRevealShape: Shape {
     var notchOffset: CGFloat = 0
     /// 出场起点的宽度比例(`NotchReveal.startWidthFraction`),两耳不等宽时从刘海中心按它撑开。
     var startWidthFraction: CGFloat = 1
+    /// 悬空圆角岛:四角都圆,描边和投影沿整圈画(不从顶边渐显)。
+    var floating = false
 
     func path(in rect: CGRect) -> Path {
         let width = rect.width * min(1, max(0, widthFraction))
@@ -41,7 +43,7 @@ struct NotchRevealShape: Shape {
                                                startFraction: startWidthFraction, notchOffset: notchOffset)
             visible.origin.x = rect.minX + span.minX
         }
-        return NotchHangingShape.card(notchHeight: notchHeight, corner: corner).path(in: visible)
+        return NotchHangingShape.card(notchHeight: notchHeight, corner: corner, floating: floating).path(in: visible)
     }
 }
 
@@ -77,7 +79,8 @@ struct NotchRevealClip: ViewModifier {
     func body(content: Content) -> some View {
         let shape = NotchRevealShape(widthFraction: widthFraction, heightFraction: heightFraction,
                                      notchHeight: outline.notchHeight, corner: outline.corner(live),
-                                     notchOffset: outline.notchOffset, startWidthFraction: startWidthFraction)
+                                     notchOffset: outline.notchOffset, startWidthFraction: startWidthFraction,
+                                     floating: outline.floating)
         let lowRes = displayScale < 1.5
         let fade = NotchCardEdge.fade(showing: showsEdge, reduceMotion: reduceMotion)
         content.clipShape(shape)
@@ -133,10 +136,10 @@ struct NotchCardEdgeShadow: View {
                         .offset(y: layer.y)
                 }
             }
-            .mask(alignment: .top) { NotchTopFadeMask(fade: NotchCardEdge.shadowFade, outset: NotchCardEdge.windowMargin) }
+            .mask(alignment: .top) { NotchTopFadeMask(fade: NotchCardEdge.shadowFade, outset: NotchCardEdge.windowMargin, floating: shape.floating) }
             shape.stroke(Color.black.opacity(lowRes ? NotchCardEdge.lowResOutlineOpacity : NotchCardEdge.outlineOpacity),
                          lineWidth: 1)
-                .mask(alignment: .top) { NotchTopFadeMask(fade: NotchCardEdge.strokeFade, outset: NotchCardEdge.windowMargin) }
+                .mask(alignment: .top) { NotchTopFadeMask(fade: NotchCardEdge.strokeFade, outset: NotchCardEdge.windowMargin, floating: shape.floating) }
         }
         .mask(NotchOutsideShape(inner: shape, outset: NotchCardEdge.windowMargin * 2).fill(style: FillStyle(eoFill: true)))
         .allowsHitTesting(false)
@@ -151,28 +154,33 @@ struct NotchCardKeyline: View {
     var body: some View {
         shape.stroke(Color.white.opacity(NotchCardEdge.keylineOpacity), lineWidth: 1)
             .clipShape(shape)
-            .mask(alignment: .top) { NotchTopFadeMask(fade: NotchCardEdge.strokeFade, outset: 0) }
+            .mask(alignment: .top) { NotchTopFadeMask(fade: NotchCardEdge.strokeFade, outset: 0, floating: shape.floating) }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 }
 
 /// 从顶边往下按点数量的渐显遮罩:`fade` 下界以上全透明、上界以下全显,中间线性过渡;左右和下方多铺 `outset`,盖住画到卡片外的部分。
-/// 卡片比渐变段还矮时(收起态)贴顶排、多出来的往下溢,别改成居中。
+/// 卡片比渐变段还矮时(收起态)贴顶排、多出来的往下溢,别改成居中。悬空圆角岛(`floating`)不贴屏幕顶边,整圈全显。
 struct NotchTopFadeMask: View {
     let fade: ClosedRange<CGFloat>
     let outset: CGFloat
+    var floating = false
 
-    var body: some View {
-        VStack(spacing: 0) {
-            Color.clear.frame(height: fade.lowerBound)
-            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                .frame(height: fade.upperBound - fade.lowerBound)
-            Color.black
+    @ViewBuilder var body: some View {
+        if floating {
+            Color.black.padding(-outset)
+        } else {
+            VStack(spacing: 0) {
+                Color.clear.frame(height: fade.lowerBound)
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                    .frame(height: fade.upperBound - fade.lowerBound)
+                Color.black
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .padding(.horizontal, -outset)
+            .padding(.bottom, -outset)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .padding(.horizontal, -outset)
-        .padding(.bottom, -outset)
     }
 }
 

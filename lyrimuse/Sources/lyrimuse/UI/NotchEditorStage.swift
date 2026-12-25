@@ -161,7 +161,7 @@ struct NotchEditorStage: View {
     /// 开着「多行歌词」时歌词那一格按列表和歌词行上限里高的那个留(行数是选出来的、不是滑杆,跟着变没关系),「下一句」预览不留。
     private var cardAreaHeight: CGFloat {
         heldCardAreaHeight ?? chrome.contentTopInset + max(NotchLyricRowMetrics.rowHeight, chrome.expandedLyricListHeight)
-            + chrome.expandedExtraHeightMax
+            + chrome.expandedExtraHeightMax + chrome.island.topMargin
     }
 
     /// 编辑台画布区的高度 = 卡片那一格 + 调整条通道。
@@ -765,7 +765,8 @@ struct NotchEditorStage: View {
         }
         .font(.system(size: 11))
         .foregroundStyle(Color(nsColor: .labelColor).opacity(0.6))
-        .frame(width: stageWidth, height: chrome.contentTopInset)
+        // 悬空圆角岛的上下边距是从菜单栏高里匀出来的(`NotchIsland.topMargin`),菜单栏比孔高两份边距。
+        .frame(width: stageWidth, height: chrome.contentTopInset + 2 * chrome.island.topMargin)
         .background(.ultraThinMaterial)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -779,9 +780,19 @@ struct NotchEditorStage: View {
     ///
     /// 无真刘海的屏幕(外接显示器)`notchWidth == 0`,这里什么都不画 —— 那种屏上灵动岛就是
     /// 一块贴着菜单栏顶边的胶囊,没有刘海可言,画一个是撒谎。
+    ///
+    /// 悬空圆角岛的屏幕画一颗胶囊形的摄像头孔,落在卡片顶行正中。系统报的高度从屏幕顶边量起,孔上沿离顶边多远没有接口给,
+    /// 按上下留一样多画。
     @ViewBuilder
     private var notchCutout: some View {
-        if chrome.notchWidth > 0 {
+        if chrome.island.floats {
+            Capsule()
+                .fill(Color.black)
+                .frame(width: chrome.notchWidth, height: max(0, chrome.contentTopInset - 2 * chrome.island.topMargin))
+                .padding(.top, 2 * chrome.island.topMargin)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        } else if chrome.notchWidth > 0 {
             NotchHangingShape(bottomCornerRadius: 8)
                 .fill(Color.black)
                 .frame(width: chrome.notchWidth, height: chrome.contentTopInset)
@@ -858,13 +869,14 @@ struct NotchEditorStage: View {
             // 收得到 hover / 点击。
             .overlay(alignment: .topLeading) { hotspotLayer }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: chrome.isExpanded)
+            .padding(.top, chrome.island.topMargin)
             // 再顶对齐放进定高容器 —— 真窗口也是顶边贴死屏幕顶、只向下长。
             .frame(width: cardWidth, height: cardAreaHeight, alignment: .top)
             .contentShape(Rectangle())
             .onContinuousHover(coordinateSpace: .local) { phase in
                 switch phase {
                 case .active(let point):
-                    chrome.setExpandedFromPreview(point.y <= cardHeight || keepsExpandedForPopover)
+                    chrome.setExpandedFromPreview(point.y <= cardHeight + chrome.island.topMargin || keepsExpandedForPopover)
                 case .ended:
                     chrome.setExpandedFromPreview(keepsExpandedForPopover)
                 }
@@ -881,7 +893,7 @@ struct NotchEditorStage: View {
                 }
             }
             // 卡片那圈轮廓压在卡片上,理由见 windowEdgeOutline。
-            .overlay(alignment: .top) { windowEdgeOutline }
+            .overlay(alignment: .top) { windowEdgeOutline.padding(.top, chrome.island.topMargin) }
             // 两耳不等宽时稳态卡片偏到宽的那一侧,刘海(`notchCutout`)不动。轮廓、热区、拖柄跟着卡片一起挪。
             .modifier(NotchCardOffsetEffect(offset: chrome.cardOffset))
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: chrome.cardOffset)
@@ -1055,7 +1067,7 @@ struct NotchEditorStage: View {
         if let (spot, index) = anchoredHotspot {
             let local = spot.rects[index]
             rect = CGRect(x: stageWidth / 2 + (local.minX - cardWidth / 2 + chrome.cardOffset) * scale,
-                          y: local.minY * scale,
+                          y: (local.minY + chrome.island.topMargin) * scale,
                           width: local.width * scale, height: local.height * scale)
             arrowEdge = spot.arrowEdge
             target = spot.target
