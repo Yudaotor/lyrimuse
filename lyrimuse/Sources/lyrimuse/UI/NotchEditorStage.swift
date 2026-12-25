@@ -1213,13 +1213,15 @@ struct NotchEditorStage: View {
     /// 报「稳态–展开」两个。
     ///
     /// 报的是卡片真实宽度(`steadyCardWidth` / `expandedCardWidth`,已经过"两只耳朵放得下按钮"的下限和「展开 ≥ 稳态」),不是设定值:
-    /// 数字跟眼前这张卡逐像素对得上,历史上落盘过的、低于耳朵下限的旧值也显示得对。
+    /// 数字跟眼前这张卡逐像素对得上,历史上落盘过的、低于耳朵下限的旧值也显示得对。唯一对不上的是岛屏给系统灵动岛让位那道下限:
+    /// 它只管显示,读数和滑块停在用户调的宽。
     ///
     /// 走真实宽而不是 `settings.notch*Width`:后者在拖动期间不更新(落盘推迟到松手),读数会
     /// 冻住而卡片却在跟着变宽,看着像坏了。真实宽读的是 `baseWidth` / `expandedBaseWidth`,拖动中跟手。
     private var widthValueText: String {
-        let steady = Int(steadyCardWidth)
-        let expanded = Int(expandedCardWidth)
+        let steadyWidth = chrome.steadyWidth(base: CGFloat(drawnBaseWidth), yieldsToIsland: false)
+        let steady = Int(steadyWidth)
+        let expanded = Int(NotchWidthBounds.expandedWidth(steady: steadyWidth, expandedSetting: CGFloat(drawnExpandedBaseWidth)))
         if expanded == steady {
             return String(format: L10n.t("%@pt"), "\(steady)")
         }

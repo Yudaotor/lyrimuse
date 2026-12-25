@@ -66,6 +66,52 @@ func notchTouchSessionChecks() {
     expectEqual([Touch.closeDelay, Touch.reopenGuard], [5, 0.6], "触屏收起: 最后一次触碰后 5 秒")
 }
 
+/// 岛屏上平时、展开的宽度下限,由 `runNotchIslandTests` 末尾接着跑。见 05 章决策 222。
+func notchIslandSteadyWidthChecks() {
+    let padding: CGFloat = 10
+    /// 用户设的平时宽、展开宽 → 平时 / 展开 / 收起三种形态实际画多宽,走真窗口同一串算式。
+    func widths(_ width: CGFloat, _ height: CGFloat, steady: CGFloat, expanded: CGFloat) -> [CGFloat] {
+        let placement = NotchIslandPlacement.resolve(cutoutWidth: width, cutoutHeight: height, menuBarHeight: height * 45 / 40, floats: true)
+        let shown = placement.displayWidth(steady, contentTopInset: height, cardPadding: padding)
+        let wide = NotchWidthBounds.expandedWidth(steady: shown, expandedSetting: expanded)
+        return [(false, false), (true, false), (false, true)].map { isExpanded, isCollapsed in
+            NotchCardLayout(
+                metrics: .init(cardPadding: padding, contentInset: 16, collapsedEarWidth: NotchEarMetrics.collapsedEarWidth(contentTopInset: height),
+                               milestonePanelHeight: 76, trackDropHeight: 26, progressLineStrip: 4),
+                isCollapsed: isCollapsed, isExpanded: isExpanded, notchWidth: width, contentTopInset: height, steadyCardWidth: shown,
+                expandedCardWidth: wide, lyricRowHeight: 38, expandedLyricListHeight: 0, hasTrack: true, isAdBreak: false,
+                hasMilestone: false, hasTrackDrop: false, transientBannerActive: false, showsProgressLine: false, progressLineStyle: .bottom,
+                showsLyrics: true, trackHasLyricPreview: true, trackHasScrubber: true, expandedShowsNextLine: true, expandedShowsControls: true,
+                trackInfoShowsArtwork: true, trackInfoShowsTitle: true, trackInfoShowsArtist: true, trackInfoShowsAlbum: false,
+                expandedShowsQuickActions: true, collapsedGap: placement.collapsedGap).cardWidth
+        }
+    }
+    expectEqual(widths(59, 40, steady: 200, expanded: 482), [232, 482, 232], "平时让位: 设 200 时画 232,暂停收起还是 232")
+    expectEqual(widths(59, 40, steady: 200, expanded: 200), [232, 232, 232], "平时让位: 展开宽也设 200 时跟着到 232")
+    expectEqual(widths(59, 40, steady: 252, expanded: 482), [252, 482, 232], "平时让位: 设 252 已经够宽,照设的画")
+    // 孔的宽、高各 ±25% 九种,设 200 / 252:平时不比收起窄、不比设的窄,两端内容之间让得开放歌时最宽 148 的系统灵动岛。
+    let expected: [CGFloat: [CGFloat: [CGFloat]]] = [
+        0.75: [0.75: [200, 252], 1: [200, 252], 1.25: [217, 252]],
+        1: [0.75: [228, 252], 1: [232, 252], 1.25: [252, 252]],
+        1.25: [0.75: [263, 263], 1: [267, 267], 1.25: [287, 287]]]
+    for (s, byHeight) in expected.sorted(by: { $0.key < $1.key }) {
+        for (h, want) in byHeight.sorted(by: { $0.key < $1.key }) {
+            let got = [200, 252].map { widths(59 * s, 40 * h, steady: $0, expanded: 482) }
+            expectEqual(got.map { $0[0] }, want, "平时让位: 孔宽 \(s) 倍、高 \(h) 倍,设 200 / 252 时画多宽")
+            let content = padding + NotchEarMetrics.artworkSide(contentTopInset: 40 * h)
+            expectEqual(got.allSatisfy { $0[0] >= $0[2] && $0[1] >= $0[0] && $0[0] - 2 * content >= 148 * s }, true,
+                        "平时让位: 孔宽 \(s) 倍、高 \(h) 倍,收起不比平时宽、展开不比平时窄,封面不被盖住")
+        }
+    }
+    let screens: [(CGFloat, CGFloat)] = [(165, 29), (179, 32), (185, 32), (185, 33), (185, 34), (208, 38), (220, 38), (252, 44), (0, 24)]
+    expectEqual(screens.flatMap { size in
+        [200, 252, 480].map { steady in
+            let placement = NotchIslandPlacement.resolve(cutoutWidth: size.0, cutoutHeight: size.1, menuBarHeight: size.1 + 1, floats: true)
+            return placement.displayWidth(steady, contentTopInset: size.1, cardPadding: padding)
+        }
+    }, screens.flatMap { _ in [200, 252, 480] as [CGFloat] }, "平时让位: 刘海屏和无刘海屏的宽度原样")
+}
+
 /// 岛屏收起时给系统灵动岛让位,由 `runNotchIslandTests` 末尾接着跑。见 05 章决策 220。
 func notchIslandYieldChecks() {
     /// 收起态卡片宽、两端内容之间空出多宽。

@@ -4,7 +4,7 @@ import os
 
 /// 「所有桌面」常驻窗口(悬浮歌词、迷你窗)切桌面后的轻量补救:窗口在屏上、却不在当前桌面时,把它自己的
 /// `collectionBehavior` 去掉再加上,然后 `orderFrontRegardless`。`.canJoinAllSpaces` 的窗口正常一直在当前桌面,
-/// 这里不会动手。灵动岛不用这个,走换窗口那条(`NotchLyricsWindowController.replacePanelForActiveSpace`)。见 05 章决策 188。
+/// 这里不会动手。灵动岛不用这个,走换窗口那条(`NotchLyricsWindowController.replacePanel`)。见 05 章决策 188。
 @MainActor
 final class SpaceMembershipGuard {
     private static let log = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "space-guard")

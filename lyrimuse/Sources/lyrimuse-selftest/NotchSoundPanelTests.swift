@@ -182,7 +182,7 @@ func runNotchSoundPanelTests() {
                      sourceHas(sourceBody("func follow(cardBottom: CGFloat, owner: NSWindow?)", in: editorial),
                                "topEdge = CGFloat(next)\npanel.setFrameOrigin(NSPoint(x: panel.frame.minX, y: topEdge - panel.frame.height))")],
                     [true, true, true], "跟随: 三块面板按新下沿改上沿再重摆,横向不动")
-        let replace = sourceBody("private func replacePanelForActiveSpace(from oldPanel: NotchLyricsWindow)", in: controller)
+        let replace = sourceBody("private func replacePanel(from oldPanel: NotchLyricsWindow", in: controller)
         expectEqual(["NotchEditorialPanel.shared.close(ifOwner: oldPanel)",
                      "NotchSoundPanelWindow.shared.close(ifOwner: oldPanel, reason: .spaceChanged)",
                      "NotchQuickAddPanel.shared.close(ifOwner: oldPanel)"].filter { !sourceHas(replace, $0) }, [],

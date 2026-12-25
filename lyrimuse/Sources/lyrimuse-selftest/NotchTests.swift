@@ -945,7 +945,7 @@ func runNotchTests() {
                     && sourceHas(preview, "s.notchLyricsPlacement.presentation(\n currentLineInEar: NotchEarModule.currentLineInEar(left: s.notchLeftEar, right: s.notchRightEar))"), true,
                     "耳朵歌词(契约): 真窗口、编辑台的歌词行 / 顶行都按「耳朵里有没有当前句」去重")
         expectEqual(sourceHas(recompute, "let newSteady = Self.contentWidth(\nbaseWidth: baseContentWidth,")
-                    && sourceHas(recompute, "var steadyWidth = newSteady")
+                    && sourceHas(recompute, "var steadyWidth = geo.island.displayWidth(newSteady, contentTopInset: geo.notchHeight,")
                     && !sourceHas(recompute, "lyricLine")
                     && sourceHas(stage, "chrome.steadyWidth(base: CGFloat(drawnBaseWidth))")
                     && sourceHas(app("UI/NotchPreviewChrome.swift"), "NotchLyricsWindowController.contentWidth(baseWidth: base, notchWidth: notchWidth,\n contentTopInset: contentTopInset, settings: settings)")
@@ -3425,8 +3425,8 @@ func runNotchTests() {
         expectEqual(sourceHas(controller, "NotchVisibility.spaceRecoveryDelay(hidesInFullScreen: AppSettings.shared.notchHideInFullScreen)"), true,
                     "桌面恢复契约: 隔多久查按「全屏时隐藏」走 Core 那一份")
         let recoverBody = sourceBody("private func recoverAfterSpaceChange(force: Bool = false)", in: controller)
-        let beforeReplace = recoverBody.components(separatedBy: "replacePanelForActiveSpace(from: panel)").first ?? ""
-        expectEqual(!recoverBody.isEmpty && recoverBody.contains("replacePanelForActiveSpace(from: panel)")
+        let beforeReplace = recoverBody.components(separatedBy: "replacePanel(from: panel)").first ?? ""
+        expectEqual(!recoverBody.isEmpty && recoverBody.contains("replacePanel(from: panel)")
                     && sourceHas(recoverBody, "let isOnActiveSpace = !force && panel.isOnActiveSpace")
                     && sourceHas(recoverBody, "guard windowIsVisible, NotchVisibility.needsSpaceReassert("), true,
                     "桌面恢复契约: 窗口在屏上、Core 判要恢复才换窗口;force 只当作不在当前桌面")
@@ -3466,7 +3466,7 @@ func runNotchTests() {
                     && sourceHas(sourceBody("private static func release()", in: miniPanel), "spaceGuard?.stop() spaceGuard = nil"), true,
                     "桌面恢复契约: 迷你窗建面板时挂、放掉面板时停")
         let replacementBody: String = {
-            guard let a = controller.range(of: "private func replacePanelForActiveSpace(from oldPanel: NotchLyricsWindow)"),
+            guard let a = controller.range(of: "private func replacePanel(from oldPanel: NotchLyricsWindow"),
                   let b = controller.range(of: "private func observeOcclusionState", range: a.upperBound..<controller.endIndex)
             else { return "" }
             return String(controller[a.lowerBound..<b.lowerBound])
@@ -3479,14 +3479,14 @@ func runNotchTests() {
                     && replacementBody.contains("replacement.onScrollWheel = { [weak self] event in self?.handleScrollWheel(event) }")
                     && replacementBody.contains("replacement.setFrame(frame, display: false)")
                     && replacementBody.contains("replacement.orderFrontRegardless()")
-                    && replacementBody.contains("passThrough?.replaceWindow(replacement)")
+                    && replacementBody.contains("passThrough?.replaceWindow(replacement, freshHitTesting: freshHitTesting)")
                     && replacementBody.contains("observeOcclusionState(of: replacement)")
                     && replacementBody.contains("NotchEditorialPanel.shared.close(ifOwner: oldPanel)")
                     && replacementBody.contains("replacement.sharingType = AppSettings.shared.notchHideDuringScreenCapture ? .none : .readWrite")
                     && !replacementBody.contains("isVanished =")
                     && !replacementBody.contains("surfaceFeed.set(false)"), true,
                     "桌面恢复契约: 新窗口接管原托管视图、穿透、遮挡通知和截屏设置,不重建播放 / 歌词树")
-        expectEqual(replacementBody.contains("if oldPanel.ignoresMouseEvents { replacement.ignoresMouseEvents = true }")
+        expectEqual(replacementBody.contains("if oldPanel.ignoresMouseEvents, !freshHitTesting { replacement.ignoresMouseEvents = true }")
                     && !replacementBody.contains("replacement.ignoresMouseEvents = oldPanel.ignoresMouseEvents")
                     && !replacementBody.contains("ignoresMouseEvents = false"), true,
                     "桌面恢复契约: 新窗口只照搬 ignoresMouseEvents = true;显式设 false 会连透明处都接点击(05 章决策 126)")
@@ -4202,8 +4202,8 @@ func runNotchTests() {
         let root = src("NotchWindowRoot.swift"), pass = src("NotchLyricRowPassThrough.swift")
         expectEqual(sourceHas(root, "updateHover(inside: region == .card, point: point)\n if region == .passThrough { controller.beginLyricPassThrough() }"),
                     true, "歌词行穿透: 视图只把接指针的部分算进卡片,落在只显示那一截交给控制器")
-        expectEqual(sourceHas(ctrl, "!fadesLyricRowOnHover || isExpanded || !hasTrack || isAdBreakNow ? nil : contentTopInset"), true,
-                    "歌词行穿透: 开关关着、展开态、没有曲目、广告时整张卡都接指针")
+        expectEqual(sourceHas(ctrl, "!fadesLyricRowOnHover || isExpanded || !hasTrack || isAdBreakNow || touch.isActive ? nil : contentTopInset"), true,
+                    "歌词行穿透: 开关关着、展开态、没有曲目、广告、正用手指时整张卡都接指针")
         expectEqual(sourceHas(ctrl, "self?.fadesLyricRowOnHover = fades\n if !fades { self?.passThrough?.end() }"), true,
                     "歌词行穿透: 关掉开关时立刻退出穿透")
         expectEqual(app("Settings/AppSettings.swift").contains("static let defaultNotchFadeLyricRowOnHover = false"), true,
@@ -4216,7 +4216,7 @@ func runNotchTests() {
                      sourceHas(sourceBody("func end()", in: pass), "managesHitTesting = true\n syncHitTesting()"),
                      sourceHas(sourceBody("private func syncHitTesting()", in: pass), "let ignores = hit.region == .outside"),
                      sourceHas(sourceBody("private func syncHitTesting()", in: pass), "if hit.region == .passThrough, hit.bandTop != nil {\n begin()"),
-                     sourceHas(sourceBody("func stop()", in: pass), "monitors.forEach(NSEvent.removeMonitor)"),
+                     sourceHas(sourceBody("func stop()", in: pass), "end()\n cancelRenewal()\n removeMonitors()"),
                      sourceHas(ctrl, "passThrough?.stop()\n passThrough = nil")],
                     [false, true, true, true, true, true],
                     "歌词行穿透: 离开后不把整扇窗设回接点击,改按指针位置收放(卡片上收、透明区放、只显示那一截转去穿透);窗口收掉才卸监听")
@@ -4233,7 +4233,8 @@ func runNotchTests() {
                         && !root.contains(".mask"), true,
                     "歌词行穿透: 淡化只在穿透期间挂在 layer 上,SwiftUI 里不常驻遮罩")
         expectEqual(sourceHas(sourceBody("private func resetHoverAfterHide()", in: ctrl), "passThrough?.suspend()")
-                        && sourceHas(sourceBody("func suspend()", in: pass), "end()\nmonitors.forEach(NSEvent.removeMonitor)\nmonitors.removeAll()")
+                        && sourceHas(sourceBody("func suspend()", in: pass), "end()\ncancelRenewal()\nremoveMonitors()")
+                        && sourceHas(sourceBody("private func removeMonitors()", in: pass), "monitors.forEach(NSEvent.removeMonitor)\nmonitors.removeAll()")
                         && sourceHas(sourceBody("func refresh()", in: pass), "if managesHitTesting, window?.isVisible == true { installMonitors() }"), true,
                     "歌词行穿透: 窗口收起时退出穿透、卸掉全局指针监听,重新露面再装回来")
         let surfaceBody = sourceBody("private func applySurfaceVisible(_ visible: Bool) {", in: ctrl)

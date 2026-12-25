@@ -93,6 +93,12 @@ public struct NotchIslandPlacement: Equatable, Sendable {
                                     collapsedGap: gap)
     }
 
+    /// 「悬停时淡化」穿透过之后,要不要换一扇新窗口让点击重新按像素透明度分(`NotchLyricRowPassThrough`)。只在岛屏上换:手指点按时
+    /// 指针不一定在卡片上,窗口按指针位置收放点击就接不到。指针已经离开卡片,或者正在用手指(指针停在哪都不算)才换。见 05 章决策 223。
+    public func renewsWindow(pointer region: NotchHoverHit.Region, touching: Bool) -> Bool {
+        isIsland && (region == .outside || touching)
+    }
+
     /// 卡片局部坐标里的一点:卡片顶边到屏幕顶边那条缝也算卡片,指针顶到屏幕边、手指点在缝上照样算在卡片上。
     public func cardPoint(_ point: CGPoint) -> CGPoint {
         point.y < 0 && point.y >= -topMargin ? CGPoint(x: point.x, y: 0) : point

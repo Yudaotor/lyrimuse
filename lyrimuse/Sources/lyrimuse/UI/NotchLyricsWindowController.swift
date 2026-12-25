@@ -470,7 +470,12 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         passThrough = NotchLyricRowPassThrough(
             window: panel, hostView: hosting,
             locate: { [weak self] point in self?.passThroughHit(at: point) },
-            onExit: { [weak self] region in if region == .card { self?.setExpandedFromWindow(true) } })
+            onExit: { [weak self] region in if region == .card { self?.setExpandedFromWindow(true) } },
+            wantsRenewal: { [weak self] region in
+                guard let self, !self.presentsOnLockScreen else { return false }
+                return self.island.renewsWindow(pointer: region, touching: self.touch.isActive)
+            },
+            renewWindow: { [weak self] in self?.renewWindowForTouch() })
         panel.onScrollWheel = { [weak self] event in self?.handleScrollWheel(event) }
         panel.onPointerButton = { [weak self] event in self?.handlePointerButton(event) ?? false }
         panel.onTouchCandidate = { [weak self] event in self?.noteTouch(event) }
@@ -1020,7 +1025,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         let oldWindowNumber = panel.windowNumber
         let oldScreenID = panel.screen.flatMap(ScreenIdentity.id(of:)) ?? "unknown"
         let behavior = String(describing: panel.collectionBehavior)
-        guard let replacement = replacePanelForActiveSpace(from: panel) else { return }
+        guard let replacement = replacePanel(from: panel) else { return }
         spaceReplacementCount += 1
         let newScreenID = replacement.screen.flatMap(ScreenIdentity.id(of:)) ?? "unknown"
         Self.spaceLog.notice(
@@ -1057,13 +1062,24 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work)
     }
 
+    /// 岛屏上「悬停时淡化」穿透过之后换一扇没设过 `ignoresMouseEvents` 的新窗口,点击重新按像素透明度分,手指点卡片不用指针先到
+    /// (什么时候换见 `NotchIslandPlacement.renewsWindow`)。展开着、按着、有面板开着时先不换,卡片收回时会再来问。见 05 章决策 223。
+    private func renewWindowForTouch() {
+        guard !isExpanded, !quickEditing, !soundPanelOpen, NSEvent.pressedMouseButtons == 0,
+              NotchEditorialPanel.shared.frame(ifOwner: window) == nil,
+              let panel = window as? NotchLyricsWindow, panel.isVisible,
+              let replacement = replacePanel(from: panel, freshHitTesting: true) else { return }
+        Self.hoverLog.notice("window renewed for touch old=\(panel.windowNumber, privacy: .public) new=\(replacement.windowNumber, privacy: .public)")
+    }
+
     /// 换一扇新窗口摆到当前桌面:托管视图连同外面那层容器整块搬过去(SwiftUI 树和里面的播放、歌词状态不重建),控制器、换句闸、
     /// 窗口位置都不动。别改成在旧窗口上重设 `collectionBehavior` 或 `orderOut` 再 `orderFront`:出问题的系统上那样回不到
     /// 当前桌面(05 章决策 188)。
     ///
     /// `ignoresMouseEvents` 只在旧窗口是 true 时照搬:新窗口显式设成 false 会连透明处都接点击(05 章决策 126),
-    /// 不设时透明像素照旧穿透;显式管点击的由 `passThrough.refresh()` 按此刻的指针位置重设。
-    private func replacePanelForActiveSpace(from oldPanel: NotchLyricsWindow) -> NotchLyricsWindow? {
+    /// 不设时透明像素照旧穿透;显式管点击的由 `passThrough.refresh()` 按此刻的指针位置重设。`freshHitTesting` 时不照搬,
+    /// 显式管点击到此为止。
+    private func replacePanel(from oldPanel: NotchLyricsWindow, freshHitTesting: Bool = false) -> NotchLyricsWindow? {
         guard let hostContainer = oldPanel.contentView else {
             Self.spaceLog.error("space recovery cannot replace panel without its content view")
             return nil
@@ -1073,7 +1089,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         let replacement = NotchLyricsWindow(contentRect: frame)
         replacement.setFrame(frame, display: false)
         replacement.sharingType = AppSettings.shared.notchHideDuringScreenCapture ? .none : .readWrite
-        if oldPanel.ignoresMouseEvents { replacement.ignoresMouseEvents = true }
+        if oldPanel.ignoresMouseEvents, !freshHitTesting { replacement.ignoresMouseEvents = true }
         replacement.onScrollWheel = { [weak self] event in self?.handleScrollWheel(event) }
         replacement.onPointerButton = { [weak self] event in self?.handlePointerButton(event) ?? false }
         replacement.onTouchCandidate = { [weak self] event in self?.noteTouch(event) }
@@ -1093,7 +1109,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         oldPanel.close()
         // 关掉旧窗口之后才换 `window`:NSWindowController 收到它管的窗口关闭时会把 `window` 清掉。
         window = replacement
-        passThrough?.replaceWindow(replacement)
+        passThrough?.replaceWindow(replacement, freshHitTesting: freshHitTesting)
         observeOcclusionState(of: replacement)
         replacement.orderFrontRegardless()
         passThrough?.refresh()
@@ -1681,14 +1697,20 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     func pointerMovedOnCard() {
         guard island.isIsland, touch.pointerMoved(to: hoverPointer, at: ProcessInfo.processInfo.systemUptime) else { return }
         Self.hoverLog.notice("pointer moved after touch, hover decides again")
+        // 手指用着的时候整张卡都接点按,这一步起只显示的那一截恢复:指针就在上面时按没进卡片算,转去淡化。
+        if passThroughHit(at: hoverPointer)?.region == .passThrough {
+            cardHovered = false
+            passThrough?.begin()
+        }
         touchPresenceChanged()
         scheduleTouchClose()
     }
 
     func pointerLeftCard() { touch.pointerLeft() }
 
-    /// 「停着的指针算不算悬停」变了:悬停意图、光标、两处离开倒数各对一次。
+    /// 「停着的指针算不算悬停」变了:淡化穿透、悬停意图、光标、两处离开倒数各对一次。
     private func touchPresenceChanged() {
+        refreshLyricPassThrough()
         applyHoverIntent()
         syncCardCursor()
         syncQuickEditLeave()
@@ -1739,17 +1761,14 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     }
 
     /// 只显示那一截的上沿(卡片局部 y,即顶行下沿);nil = 整张卡都接指针:「悬停时淡化」关着、展开态(从顶行展开后要往下够
-    /// 三键、进度条)、没有曲目、广告(那一格右端有「跳过广告」键)。见 05 章决策 121。
+    /// 三键、进度条)、没有曲目、广告(那一格右端有「跳过广告」键)、岛屏上正用手指(指针停在这一截上时整扇窗放过点击,
+    /// 手指点哪都会落到下层)。见 05 章决策 121、223。
     var passThroughBandTop: CGFloat? {
-        !fadesLyricRowOnHover || isExpanded || !hasTrack || isAdBreakNow ? nil : contentTopInset
+        !fadesLyricRowOnHover || isExpanded || !hasTrack || isAdBreakNow || touch.isActive ? nil : contentTopInset
     }
 
     /// 窗口这一侧报指针进了只显示的那一截。
-    func beginLyricPassThrough() {
-        // 手指留在原处的指针不算:切了穿透,接下来的点按会落到下层窗口。
-        guard !touch.isActive else { return }
-        passThrough?.begin()
-    }
+    func beginLyricPassThrough() { passThrough?.begin() }
 
     /// 卡片尺寸或形态变了,穿透中的话按指针此刻的位置复查。
     func refreshLyricPassThrough() { passThrough?.refresh() }
@@ -1786,10 +1805,17 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         passThrough.refresh()
     }
 
-    /// `debug/notch-tap`:往这扇窗送一对左键按下、抬起,落在卡片这一点上。只在进程内派给这扇窗,不动真指针。
+    /// `debug/notch-tap`:往这扇窗送一对左键按下、抬起,落在卡片这一点上。只在进程内派给这扇窗,不动真指针。先问窗口服务器
+    /// 这一点的点按归哪扇窗,不归这扇就不送、只记日志:真点按同样到不了。
     func simulateTap(at cardPoint: CGPoint) {
         guard let window, let frame = cardScreenFrame else { return }
-        let point = window.convertPoint(fromScreen: NSPoint(x: frame.minX + cardPoint.x, y: frame.maxY - cardPoint.y))
+        let screenPoint = NSPoint(x: frame.minX + cardPoint.x, y: frame.maxY - cardPoint.y)
+        let target = NSWindow.windowNumber(at: screenPoint, belowWindowWithWindowNumber: 0)
+        guard target == window.windowNumber else {
+            Self.hoverLog.notice("debug tap fell through to window \(target, privacy: .public)")
+            return
+        }
+        let point = window.convertPoint(fromScreen: screenPoint)
         for (type, delay) in [(NSEvent.EventType.leftMouseDown, 0.0), (.leftMouseUp, 0.06)] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak window] in
                 guard let window, let event = NSEvent.mouseEvent(
@@ -2777,7 +2803,9 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             lyricsPlacement: lyricsPlacement)
         // 宽度一律按设定画,耳朵里放歌词、顶行歌词都不按菜单栏两侧占用收窄(05 章决策 162)。
         // 顶行歌词(选了「顶行」):两只耳朵收到刚好放得下模块,中间扣掉刘海剩下的给当前句,有刘海时一句跨过刘海。
-        var steadyWidth = newSteady
+        // 岛屏上再抬到给系统灵动岛让得开的宽度。
+        var steadyWidth = geo.island.displayWidth(newSteady, contentTopInset: geo.notchHeight,
+                                                  cardPadding: NotchMetrics.cardHorizontalPadding)
         var topRowFit: CGFloat = 0
         let adIconWidth = adEarIconHint.map { NotchEarAdIconGlyphs.width(contentTopInset: geo.notchHeight, withSkipHint: $0) } ?? 0
         let placement = lyricsPlacement.presentation(currentLineInEar: currentLineInEar)

@@ -1,6 +1,22 @@
 import CoreGraphics
 import LyrimuseCoreBase
 
+extension NotchIslandPlacement {
+    /// 两只耳朵之间空出 `gap` 时卡片多宽。收起的宽度和没收起时的宽度下限都是它。
+    static func yieldingWidth(gap: CGFloat, collapsedEarWidth: CGFloat, cardPadding: CGFloat) -> CGFloat {
+        gap + 2 * collapsedEarWidth + 2 * cardPadding
+    }
+
+    /// 平时的卡片实际画多宽:`width`(设定宽过了耳朵下限)不够给系统灵动岛让位时抬到收起那么宽,展开宽跟着不会更窄。
+    /// 只管显示,不写回设置;宽度滑杆和读数仍报 `width`。不是岛屏时原样返回。见 05 章决策 222。
+    public func displayWidth(_ width: CGFloat, contentTopInset: CGFloat, cardPadding: CGFloat) -> CGFloat {
+        guard isIsland else { return width }
+        return max(width, Self.yieldingWidth(
+            gap: collapsedGap, collapsedEarWidth: NotchEarMetrics.collapsedEarWidth(contentTopInset: contentTopInset),
+            cardPadding: cardPadding))
+    }
+}
+
 /// 灵动岛卡片此刻的形态:哪几块画不画、卡片多宽多高、收没收起。
 ///
 /// 真窗口(`NotchLyricsWindowController`)和设置页编辑台(`NotchPreviewChrome`)都经 App 侧 `NotchChromeSource` 的协议扩展
@@ -274,12 +290,13 @@ public struct NotchCardLayout: Equatable, Sendable {
     /// 别按真实刘海宽 0 算:那样只剩两只耳朵、缩成 88pt 一小块。见 05 章决策 128。
     public static let collapsedGapWithoutNotch: CGFloat = 180
 
-    /// 卡片当前宽度:收起态收到刘海加两只耳朵(不比稳态宽),展开态取展开宽。岛屏收起时要给系统灵动岛让位,让出来的宽度可以超过
-    /// 稳态宽,只以展开宽(窗口按它留)为限。
+    /// 卡片当前宽度:收起态收到刘海加两只耳朵(不比稳态宽),展开态取展开宽。岛屏收起时给系统灵动岛让位,稳态宽和展开宽的下限也是
+    /// 这个宽度(`NotchIslandPlacement.displayWidth`);窗口按展开宽留,这里仍以它为限。
     public var cardWidth: CGFloat {
         if isCollapsed {
             if collapsedGap > 0 {
-                return min(expandedCardWidth, collapsedGap + 2 * metrics.collapsedEarWidth + 2 * metrics.cardPadding)
+                return min(expandedCardWidth, NotchIslandPlacement.yieldingWidth(
+                    gap: collapsedGap, collapsedEarWidth: metrics.collapsedEarWidth, cardPadding: metrics.cardPadding))
             }
             if steadyOffset != 0 { return collapsedSpan.cardWidth(notchWidth: notchWidth) }
             let gap = notchWidth > 0 ? notchWidth : Self.collapsedGapWithoutNotch

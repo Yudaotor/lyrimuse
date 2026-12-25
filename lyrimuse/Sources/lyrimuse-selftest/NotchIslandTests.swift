@@ -150,4 +150,39 @@ func runNotchIslandTests() {
                 "收起让位接线: 卡片宽从岛屏几何取,收起时音浪贴外缘")
     notchTouchSessionChecks()
     notchIslandYieldChecks()
+    notchIslandSteadyWidthChecks()
+
+    // 平时的宽度下限:真窗口、编辑台预览按它画,滑杆区间和读数不算它,设置不写。
+    let chrome = app("UI/NotchPreviewChrome.swift")
+    let recompute = sourceBody("private func recomputeGeometry(animate: Bool)", in: controller)
+    expectEqual([sourceHas(recompute, "var steadyWidth = geo.island.displayWidth(newSteady, contentTopInset: geo.notchHeight,"),
+                 sourceHas(recompute, "steady: steadyWidth,\nexpandedSetting: baseExpandedContentWidth)"),
+                 sourceHas(chrome, "if yieldsToIsland {\nwidth = island.displayWidth(width, contentTopInset: contentTopInset,"),
+                 sourceHas(sourceBody("private var widthValueText: String", in: stage), "chrome.steadyWidth(base: CGFloat(drawnBaseWidth), yieldsToIsland: false)")],
+                [true, true, true, true], "平时让位接线: 真窗口和预览按下限画,编辑台读数报用户调的宽")
+    expectEqual(["static func contentWidth(baseWidth: CGFloat, notchWidth: CGFloat,\n                             leftEar", "static func usableWidthRange("].map {
+        sourceBody($0, in: controller).contains("island")
+    } + ["static func effectiveWidth(", "static func commitWidths("].map { sourceBody($0, in: stage).contains("island") },
+                [false, false, false, false], "平时让位接线: 滑杆区间、别处的读数和落盘都不看岛屏")
+    // 「悬停时淡化」穿透过之后:岛屏换一扇没设过的新窗口,刘海屏照旧按指针位置管。
+    let pass = app("UI/NotchLyricRowPassThrough.swift")
+    let renew = sourceBody("private func renewWindowForTouch()", in: controller)
+    let hole = place(59, 40, 45, true), flat = place(59, 40, 45, false), notch = place(179, 32, 33, true)
+    expectEqual([hole, flat, notch, .none].map { p in
+        [p.renewsWindow(pointer: .outside, touching: false), p.renewsWindow(pointer: .card, touching: true),
+         p.renewsWindow(pointer: .card, touching: false)]
+    }, [[true, true, false], [true, true, false], [false, false, false], [false, false, false]],
+                "淡化后点按: 只有岛屏换窗口;鼠标还停在卡片上时不换,正用手指时指针停在哪都换")
+    expectEqual([sourceHas(sourceBody("private func syncHitTesting()", in: pass), "scheduleRenewal(region: hit.region)"),
+                 sourceHas(sourceBody("func begin()", in: pass), "cancelRenewal()"),
+                 sourceHas(sourceBody("func replaceWindow(_ window: NSWindow, freshHitTesting: Bool)", in: pass),
+                           "guard freshHitTesting else { return }\nmanagesHitTesting = false\ncancelRenewal()\nremoveMonitors()"),
+                 sourceHas(controller, "return self.island.renewsWindow(pointer: region, touching: self.touch.isActive)"),
+                 sourceHas(renew, "guard !isExpanded, !quickEditing, !soundPanelOpen, NSEvent.pressedMouseButtons == 0,"),
+                 sourceHas(renew, "replacePanel(from: panel, freshHitTesting: true)")],
+                Array(repeating: true, count: 6), "淡化后点按接线: 穿透结束后排一次换窗口,换完不再按指针位置管、监听卸掉;展开着、按着时不换")
+    expectEqual(sourceHas(sourceBody("private func touchPresenceChanged()", in: controller), "refreshLyricPassThrough()")
+                && sourceHas(sourceBody("func pointerMovedOnCard()", in: controller),
+                             "if passThroughHit(at: hoverPointer)?.region == .passThrough {\ncardHovered = false\npassThrough?.begin()\n}"), true,
+                "淡化后点按接线: 手指按下时退出穿透,鼠标真的动了再回到淡化")
 }

@@ -53,10 +53,14 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
         settingsSubject.send(next)
     }
 
-    /// 稳态卡片按这份设置的真实宽(耳朵下限、顶行那一句抬宽),同真窗口 `recomputeGeometry`。
-    func steadyWidth(base: CGFloat) -> CGFloat {
-        let width = NotchLyricsWindowController.contentWidth(baseWidth: base, notchWidth: notchWidth,
+    /// 稳态卡片按这份设置的真实宽(耳朵下限、岛屏让位、顶行那一句抬宽),同真窗口 `recomputeGeometry`。
+    /// `yieldsToIsland` 传 false 时不算岛屏让位那道下限:宽度读数报的是用户调的宽。
+    func steadyWidth(base: CGFloat, yieldsToIsland: Bool = true) -> CGFloat {
+        var width = NotchLyricsWindowController.contentWidth(baseWidth: base, notchWidth: notchWidth,
                                                              contentTopInset: contentTopInset, settings: settings)
+        if yieldsToIsland {
+            width = island.displayWidth(width, contentTopInset: contentTopInset, cardPadding: NotchMetrics.cardHorizontalPadding)
+        }
         return topRowFit(steadyWidth: width)?.cardWidth ?? width
     }
 
