@@ -769,7 +769,7 @@ func runNotchTests() {
                     "顶行歌词(契约): 下面的歌词行只在「下方」那档画;调试开关按无刘海几何摆")
         expectEqual(sourceHas(topRowView, "Spacer(minLength: 0).frame(width: controller.cardLayout.topRowGap)")
                     && sourceHas(topRowView, "}\n }\n .modifier(NotchCardLayerActive(active: controller.showsTopRowLyrics))")
-                    && sourceHas(topRowView, "atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.placesLyricsInTopRow)"), true,
+                    && sourceHas(topRowView, "atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.placesLyricsInTopRow && !yieldsToIsland)"), true,
                     "顶行歌词(契约): 顶行空当跟耳宽同一份,那一句只切透明度,音浪贴外缘")
         // 「中间」这首被收掉时(topRowLyricsWidth = 0)下限仍是为那一句抬过的,按配置判、不按此刻画没画(05 章决策 185)。
         expectEqual([sourceHas(app("UI/NotchChromeSource.swift"), "var placesLyricsInTopRow: Bool {\n let settings = lookSettings\n return settings.notchLyricsPlacement.presentation(currentLineInEar: NotchEarModule.currentLineInEar(\n left: settings.notchLeftEar, right: settings.notchRightEar)) == .topRow\n }"),
@@ -1730,7 +1730,7 @@ func runNotchTests() {
         let controllerSrc = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/UI/NotchLyricsWindowController.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(root, "steadyWidth: controller.steadyCardWidth,\noffset: controller.cardOffset) {\nnotchCrossing = nil\ncontroller.collapseAfterSweep()")
-                    && sourceHas(controllerSrc, "let expanded = (cardHovered && !hoverSuppressedUntilLeave) || editorialHovered")
+                    && sourceHas(controllerSrc, "let expanded = ((cardHovered && !hoverSuppressedUntilLeave) || editorialHovered) && !touch.isActive")
                     && sourceHas(sourceBody("private var cardHovered = false", in: controllerSrc), "if !cardHovered { hoverSuppressedUntilLeave = false }"), true,
                     "灵动岛命中接线: 过刘海展开后横扫走出去就收回,指针离开卡片前不再因悬停展开")
         expectEqual(sourceHas(root, ".overlay(alignment: .top) { notchCatchStrip }")
@@ -3298,7 +3298,7 @@ func runNotchTests() {
             else { return "" }
             return String(controller[a.lowerBound..<b.lowerBound])
         }()
-        expectEqual(cursorBody.contains("let wants = (cardHovered || editorialHovered || quickAddHovered || soundPanelHovered) && (window?.isVisible ?? false)")
+        expectEqual(sourceHas(cursorBody, "let wants = (cardHovered || editorialHovered || quickAddHovered || soundPanelHovered) && !touch.isActive\n&& (window?.isVisible ?? false)")
                         && cursorBody.contains("BackgroundCursor.setEnabled(true, for: ObjectIdentifier(self))")
                         && cursorBody.contains("NSCursor.arrow.set()"), true,
                     "光标契约: 指针在卡片、简介浮框、「+」列表或声音面板上时打开后台光标、设成箭头")
@@ -3961,7 +3961,7 @@ func runNotchTests() {
                     "歌曲简介契约: 灵动岛那三行的读屏标签按类型给(不是专辑就当歌手的二选一)")
         expectEqual(view.contains("let clickable = tappable && !text.isEmpty && store.card(kind) != nil"), true,
                     "简介契约: 灵动岛的歌手名 / 专辑名只在这首有对应简介时可点")
-        expectEqual(controller.contains("let expanded = (cardHovered && !hoverSuppressedUntilLeave) || editorialHovered"), true,
+        expectEqual(controller.contains("let expanded = ((cardHovered && !hoverSuppressedUntilLeave) || editorialHovered) && !touch.isActive"), true,
                     "简介契约: 指针停在浮框上时卡片不收")
         expectEqual(controller.contains("NotchEditorialPanel.shared.close(ifOwner: window)"), true,
                     "简介契约: 卡片收起就关浮框,不单独留在屏幕上")

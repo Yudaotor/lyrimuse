@@ -347,7 +347,7 @@ func runNotchQuickEditTests() {
                     "进出: 行数变了重算窗口高度;不许编辑时不进")
         // 退出条件接线。
         expectEqual(sourceHas(sourceBody("private func syncQuickEditLeave()", in: controller),
-                              "NotchQuickEdit.shouldCountDownLeave(editing: quickEditing, cardHovered: cardHovered,\naddPanelHovered: quickAddHovered, dragging: quickEditDragging)")
+                              "NotchQuickEdit.shouldCountDownLeave(editing: quickEditing, cardHovered: cardInUse,\naddPanelHovered: quickAddHovered, dragging: quickEditDragging)")
                     && sourceHas(controller, "if !cardHovered { hoverSuppressedUntilLeave = false }\nsyncQuickEditLeave()")
                     && sourceHas(controller, "self.exitQuickEdit(.pointerLeft)"), true,
                     "退出: 指针离开卡片后倒数退出,卡片悬停一变就重判")
@@ -479,7 +479,7 @@ private func checkQuickEditHint() {
     let controller = ui("NotchLyricsWindowController.swift"), chrome = ui("NotchChromeSource.swift")
     let actions = ui("NotchQuickActions.swift"), expandedView = ui("NotchLyricsView+Expanded.swift")
     expectEqual([sourceHas(controller, "geo.notchHeight + NotchExpandedMetrics.quickEditMaxHeight,"),
-                 sourceHas(chrome, "quickEditHintHeight: quickEditHintHeight)"),
+                 sourceHas(chrome, "quickEditHintHeight: quickEditHintHeight, collapsedGap: island.collapsedGap)"),
                  sourceHas(sourceBody("var quickEditHintHeight: CGFloat {", in: chrome), "guard quickEditing else { return 0 }"),
                  sourceHas(sourceBody("var idleExpandedPanel: some View {", in: expandedView), "rowEdge: .bottom,"),
                  sourceHas(expandedView, "let text = NotchQuickEditHint.text"),

@@ -209,13 +209,15 @@ extension NotchLyricsView {
         let soloEqualizerLeft = equalizerOnLeft && !controller.isAdBreakNow
             && leftModule == .none
         let soloEqualizerRight = equalizerOnRight && rightModule == .none
+        // 岛屏收起时耳朵为系统灵动岛留宽了,往里推会被它盖住,一律贴外缘。
+        let yieldsToIsland = collapsed && controller.island.isIsland
         func soloInset(_ side: NotchEqualizerEar, earWidth: CGFloat) -> CGFloat {
             NotchWidthBounds.soloEqualizerInset(
                 earWidth: earWidth, barsWidth: EqualizerBars.width,
                 cardPadding: controller.topRowPadding,
                 shoulder: controller.island.floats ? 0 : NotchOutline.shoulderRadius(notchHeight: controller.contentTopInset),
                 expanded: controller.isExpanded,
-                atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.placesLyricsInTopRow)
+                atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.placesLyricsInTopRow && !yieldsToIsland)
         }
         return HStack(spacing: 0) {
             // 左耳:模块 + (可选)音浪。音浪贴哪只耳朵可配,

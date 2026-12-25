@@ -109,7 +109,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "overlay", summary: "桌面悬浮歌词 / 歌词窗口的几何与命中测试", run: runOverlayTests),
     TestGroup(name: "lyrics-window", summary: "歌词窗口:空状态优先级 / 字号 / 景深 / 迷你两行 / 窗口位置 / 文字色调 / vibrancy / Last.fm 喜欢 / 进度外推", run: runLyricsWindowTests),
     TestGroup(name: "notch", summary: "灵动岛:展开区 / 音浪包络 / 换桌面后的恢复判定", run: runNotchTests),
-    TestGroup(name: "notch-island", summary: "灵动岛岛屏:判据 / 小牌子与接收条 / 点按展开收起 / 假装岛屏", run: runNotchIslandTests),
+    TestGroup(name: "notch-island", summary: "灵动岛岛屏:判据 / 小牌子与接收条 / 点按展开收起 / 触屏自动收起 / 收起让位 / 假装岛屏", run: runNotchIslandTests),
     TestGroup(name: "notch-quick-edit", summary: "灵动岛快捷操作就地编辑:移除 / 添加 / 对调与边界 / 落格 / 手势与退出 / 同一入口 / 不收起 / 文案", run: runNotchQuickEditTests),
     TestGroup(name: "notch-sound-panel", summary: "灵动岛音浪点开的声音面板:开关与收回条件 / 点设备 / 摆位 / 滑杆取值 / 深链命令 / 同一入口 / 不收起 / 文案", run: runNotchSoundPanelTests),
     TestGroup(name: "notch-sound-quality", summary: "声音面板顶行的音质:Apple Music 档位 → 徽标 / 有损不显示 / 补读与记忆 / 来源 / 文件格式 / 采样率 / 真文件 / helper 与接线 / 文案", run: runNotchSoundQualityTests),

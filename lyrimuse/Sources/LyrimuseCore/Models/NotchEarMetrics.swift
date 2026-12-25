@@ -25,6 +25,12 @@ public enum NotchEarMetrics {
         max(34, artworkSide(contentTopInset: contentTopInset) + innerInset)
     }
 
+    /// 岛屏收起时,图标只画在让给系统灵动岛那段以外(收起耳宽减内缩)。`widthPerSide` 同 `fittedSide`。
+    public static func collapsedIslandSide(_ side: CGFloat, widthPerSide: CGFloat, contentTopInset: CGFloat) -> CGFloat {
+        let limit = (collapsedEarWidth(contentTopInset: contentTopInset) - innerInset) / widthPerSide
+        return min(side, (limit * 2).rounded(.down) / 2)
+    }
+
     /// 一只耳朵里的内容最宽到多少还不碰卡片外沿(肩膀以内)和刘海。内容比耳朵宽时往两边各溢出一半,外侧能借的是
     /// 卡片内边距减肩膀那一截。
     public static func room(earWidth: CGFloat, cardPadding: CGFloat, contentTopInset: CGFloat) -> CGFloat {

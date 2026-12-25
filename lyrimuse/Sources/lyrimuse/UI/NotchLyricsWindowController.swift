@@ -84,8 +84,16 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 的机器上,提醒发生的那一刻窗口本来是隐藏的(没有曲目),得把它叫回来、到点再照常隐藏。
     private var hoverExpanded = false
     /// 没有指针停着时点一下卡片空白处撑开的(触屏),再点一下空白处收起(`handleBlankTap`)。指针一上来就并进 `hoverExpanded`,
-    /// 之后照悬停收放。
+    /// 之后照悬停收放。岛屏上手指点开的另有定时收起(`scheduleTouchClose`)。
     private var tapExpanded = false
+    /// 岛屏上手指用卡片的这一段;别的屏幕上一直是没在用。
+    private var touch = NotchTouchSession()
+    /// 最后一次触碰之后的收起,一次性。
+    private var touchCloseWork: DispatchWorkItem?
+    /// 卡片这次展开的时刻(开机后的秒数)。
+    private var expandedAt: TimeInterval = 0
+    /// 有人在用卡片:指针停着,或者最近一次是手指点的(手指没有「移开」可等)。
+    private var cardInUse: Bool { cardHovered || touch.isActive }
     /// 人主动撑开的(指针悬停或点按),跟提醒、报喜这些自己撑开的分开。
     private var expandedByUser: Bool { hoverExpanded || tapExpanded }
     private var alertHold = false
@@ -465,6 +473,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             onExit: { [weak self] region in if region == .card { self?.setExpandedFromWindow(true) } })
         panel.onScrollWheel = { [weak self] event in self?.handleScrollWheel(event) }
         panel.onPointerButton = { [weak self] event in self?.handlePointerButton(event) ?? false }
+        panel.onTouchCandidate = { [weak self] event in self?.noteTouch(event) }
 
         // 窗口还没 orderFront 时 occlusionState 也是「不可见」,所以初值保持 true;上屏后系统会补一次通知。
         // 主实例和镜像副本都要挂:每扇窗各管各的树。
@@ -1067,6 +1076,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         if oldPanel.ignoresMouseEvents { replacement.ignoresMouseEvents = true }
         replacement.onScrollWheel = { [weak self] event in self?.handleScrollWheel(event) }
         replacement.onPointerButton = { [weak self] event in self?.handlePointerButton(event) ?? false }
+        replacement.onTouchCandidate = { [weak self] event in self?.noteTouch(event) }
 
         // 挂在旧窗口下面的面板都收掉:它们认的是旧窗口,换完之后控制器按新窗口收不掉,声音面板会一直撑着卡片展开。
         NotchEditorialPanel.shared.close(ifOwner: oldPanel)
@@ -1186,6 +1196,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         guard hold != menuBarPanelHold else { return }
         menuBarPanelHold = hold
         refreshExpanded()
+        if !hold { scheduleTouchClose() }
     }
 
     /// 挂在卡片下面的面板开着期间卡片换了高度(空闲面板换成正在播放、换歌后这首有没有词 / 时长、歌词晚到、进出广告)就按新下沿
@@ -1316,6 +1327,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         Self.hoverLog.notice("quick edit exit reason=\(reason.rawValue, privacy: .public)")
         recomputeGeometry(animate: false)
         refreshExpanded()
+        scheduleTouchClose()
     }
 
     /// 点 × / `remove=`:这一格变空格。只认看得见的格子。
@@ -1389,7 +1401,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
 
     /// 编辑中指针离开卡片(和「+」列表)、没在拖:`leaveExitSeconds` 后退出;回来了就撤掉。
     private func syncQuickEditLeave() {
-        guard NotchQuickEdit.shouldCountDownLeave(editing: quickEditing, cardHovered: cardHovered,
+        guard NotchQuickEdit.shouldCountDownLeave(editing: quickEditing, cardHovered: cardInUse,
                                                   addPanelHovered: quickAddHovered, dragging: quickEditDragging) else {
             quickEditLeaveWork?.cancel()
             quickEditLeaveWork = nil
@@ -1450,6 +1462,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         Self.hoverLog.notice("sound panel close reason=\(reason.rawValue, privacy: .public)")
         syncCardCursor()
         refreshExpanded()
+        scheduleTouchClose()
     }
 
     /// 面板里点一台设备 / `select=<序号>`:切系统默认输出。面板没开着、点的就是当前那台时不切;切完面板留着,勾挪到新那台。
@@ -1477,7 +1490,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
 
     /// 面板开着、指针离开卡片和面板:`leaveCloseSeconds` 后收回;回来了就撤掉。
     private func syncSoundPanelLeave() {
-        guard NotchSoundPanel.shouldCountDownLeave(open: soundPanelOpen, cardHovered: cardHovered, panelHovered: soundPanelHovered) else {
+        guard NotchSoundPanel.shouldCountDownLeave(open: soundPanelOpen, cardHovered: cardInUse, panelHovered: soundPanelHovered) else {
             soundPanelLeaveWork?.cancel()
             soundPanelLeaveWork = nil
             return
@@ -1608,11 +1621,107 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 那一下归它们。
     func handleBlankTap() {
         guard !quickEditing, !soundPanelOpen else { return }
-        let next = NotchIsland.tapExpansion(current: tapExpanded, hovered: cardHovered || editorialHovered)
+        let now = ProcessInfo.processInfo.systemUptime
+        let next = NotchIsland.tapExpansion(current: tapExpanded, hovered: (cardHovered || editorialHovered) && !touch.isActive,
+                                            sinceExpanded: touch.isActive ? now - expandedAt : nil)
         guard next != tapExpanded else { return }
         tapExpanded = next
         Self.hoverLog.notice("tap \(next ? "expand" : "collapse", privacy: .public)")
         refreshExpanded()
+        scheduleTouchClose()
+    }
+
+    // MARK: 岛屏上的手指(05 章决策 219)
+
+    /// 指针此刻的屏幕坐标;`debug/notch-hover` 模拟着就用它那一点。
+    private var hoverPointer: NSPoint { simulatedHoverPointer ?? NSEvent.mouseLocation }
+
+    /// 窗口收到的左键和触摸事件(`NotchLyricsWindow.onTouchCandidate`):认出是手指就开始 / 接着这一段,重新计时。
+    private func noteTouch(_ event: NSEvent) {
+        guard island.isIsland, let window = event.window ?? window else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        switch event.type {
+        case .leftMouseDown:
+            touchPressed(at: window.convertPoint(toScreen: event.locationInWindow), direct: false, now: now)
+        case .leftMouseUp:
+            touchReleased(now: now)
+        default:
+            for finger in event.touches(matching: [.began, .ended, .cancelled], in: nil) where finger.type == .direct {
+                if finger.phase.contains(.began) {
+                    touchPressed(at: window.convertPoint(toScreen: event.locationInWindow), direct: true, now: now)
+                } else {
+                    touchReleased(now: now)
+                }
+            }
+        }
+    }
+
+    private func touchPressed(at point: NSPoint, direct: Bool, now: TimeInterval) {
+        let wasActive = touch.isActive
+        guard touch.pressed(at: point, pointer: hoverPointer, hovered: cardHovered || editorialHovered, direct: direct, time: now) else { return }
+        if !wasActive {
+            Self.hoverLog.notice("touch begin direct=\(direct, privacy: .public) hovered=\(self.cardHovered, privacy: .public)")
+            // 指针是手指带进来的:悬停撑开的换成点按撑开,还没兑现的悬停意图撤掉。
+            if hoverExpanded {
+                hoverExpanded = false
+                tapExpanded = true
+            }
+            touchPresenceChanged()
+        }
+        scheduleTouchClose()
+    }
+
+    private func touchReleased(now: TimeInterval) {
+        guard touch.isActive else { return }
+        touch.released(pointer: hoverPointer, time: now)
+        scheduleTouchClose()
+    }
+
+    /// 指针在卡片上动了(`NotchWindowRoot.handleHover`)。手指用过之后鼠标真的动起来,从这里起交回悬停。
+    func pointerMovedOnCard() {
+        guard island.isIsland, touch.pointerMoved(to: hoverPointer, at: ProcessInfo.processInfo.systemUptime) else { return }
+        Self.hoverLog.notice("pointer moved after touch, hover decides again")
+        touchPresenceChanged()
+        scheduleTouchClose()
+    }
+
+    func pointerLeftCard() { touch.pointerLeft() }
+
+    /// 「停着的指针算不算悬停」变了:悬停意图、光标、两处离开倒数各对一次。
+    private func touchPresenceChanged() {
+        applyHoverIntent()
+        syncCardCursor()
+        syncQuickEditLeave()
+        syncSoundPanelLeave()
+    }
+
+    /// 从现在起重新等 `NotchTouchSession.closeDelay`;不是手指点开的只撤掉挂着的那次。
+    private func scheduleTouchClose() {
+        touchCloseWork?.cancel()
+        touchCloseWork = nil
+        guard touch.isActive, tapExpanded else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.touchCloseWork = nil
+            self.closeAfterTouch()
+        }
+        touchCloseWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + NotchTouchSession.closeDelay, execute: work)
+    }
+
+    private func closeAfterTouch() {
+        let held = NSEvent.pressedMouseButtons != 0 || RunLoop.main.currentMode == .eventTracking
+            || NotchEditorialPanel.shared.frame(ifOwner: window) != nil
+        let step = touch.closeStep(tapExpanded: tapExpanded, panelOpen: quickEditing || soundPanelOpen || menuBarPanelHold,
+                                   held: held, now: ProcessInfo.processInfo.systemUptime)
+        Self.hoverLog.notice("touch idle step=\(String(describing: step), privacy: .public)")
+        switch step {
+        case .ignore, .hold: break
+        case .retry: scheduleTouchClose()
+        case .close:
+            tapExpanded = false
+            refreshExpanded()
+        }
     }
 
     /// 指针在顶行里被系统从刘海一侧挪到另一侧(`NotchHoverHit.crossesNotch`):不等进入延迟,马上展开。
@@ -1636,7 +1745,11 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     }
 
     /// 窗口这一侧报指针进了只显示的那一截。
-    func beginLyricPassThrough() { passThrough?.begin() }
+    func beginLyricPassThrough() {
+        // 手指留在原处的指针不算:切了穿透,接下来的点按会落到下层窗口。
+        guard !touch.isActive else { return }
+        passThrough?.begin()
+    }
 
     /// 卡片尺寸或形态变了,穿透中的话按指针此刻的位置复查。
     func refreshLyricPassThrough() { passThrough?.refresh() }
@@ -1758,7 +1871,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                      "rightEar": memory.ears?.right.rawValue ?? NSNull()]
                 } ?? NSNull(),
                 "notchWidth": notchWidth, "notchHeight": contentTopInset, "island": island.isIsland, "islandFloats": island.floats,
-                "islandTopMargin": island.topMargin, "tapExpanded": tapExpanded,
+                "islandTopMargin": island.topMargin, "tapExpanded": tapExpanded, "touchActive": touch.isActive,
+                "touchCloseArmed": touchCloseWork != nil, "islandCollapsedGap": island.collapsedGap,
                 "ignoresNotch": Self.ignoresNotchForDebug, "steadyCardWidth": steadyCardWidth,
                 "topRowLyricsWidth": topRowLyricsWidth, "showsTopRowLyrics": showsTopRowLyrics,
                 "topRowAdIconWidth": topRowAdIconWidth,
@@ -1795,7 +1909,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     private var cardCursorTimer: Timer?
 
     private func syncCardCursor() {
-        let wants = (cardHovered || editorialHovered || quickAddHovered || soundPanelHovered) && (window?.isVisible ?? false)
+        let wants = (cardHovered || editorialHovered || quickAddHovered || soundPanelHovered) && !touch.isActive
+            && (window?.isVisible ?? false)
         guard wants != (cardCursorTimer != nil) else { return }
         guard wants else { releaseCardCursor(); return }
         BackgroundCursor.setEnabled(true, for: ObjectIdentifier(self))
@@ -1834,7 +1949,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     }
 
     private func applyHoverIntent(immediately: Bool = false) {
-        let expanded = (cardHovered && !hoverSuppressedUntilLeave) || editorialHovered
+        let expanded = ((cardHovered && !hoverSuppressedUntilLeave) || editorialHovered) && !touch.isActive
         // 每次新的 hover 事件都先撤掉上一次还没兑现的意图 —— "进了又出"必须净效果为零,
         // 而不是两个延迟各自到期、先展开再收起地闪一下。
         pendingHoverWork?.cancel()
@@ -1886,6 +2001,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         let opening = next && !isExpanded
         // 回读播放模式、「喜欢」只在人主动展开(悬停、点按)时做:提醒、报喜撑开卡片时那几颗键被盖着,而且每块屏的副本会同时撑开。
         let hoverOpening = opening && expandedByUser && !alertHold && !milestoneHold
+        if opening { expandedAt = ProcessInfo.processInfo.systemUptime }
         if next != isExpanded { isExpanded = next }
         if hoverOpening, !hasTrack { NotchIdleLastTrack.shared.rerollQuote() }
         // 展开区的随机 / 循环键(只给随机、循环此刻都能切的播放器)跟播放器对一次表:用户可能在那边自己改过模式,
@@ -2315,6 +2431,9 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         passThrough?.suspend()
         pendingHoverWork?.cancel()
         pendingHoverWork = nil
+        touch.surfaceHidden()
+        touchCloseWork?.cancel()
+        touchCloseWork = nil
         cardHovered = false
         editorialHovered = false
         syncCardCursor()
@@ -2607,6 +2726,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         spaceRecoveryVerificationWork = nil
         pendingHoverWork?.cancel()
         pendingHoverWork = nil
+        touchCloseWork?.cancel()
+        touchCloseWork = nil
         passThrough?.stop()
         passThrough = nil
         window?.contentView = nil
@@ -2634,7 +2755,14 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         // objectWillChange 打醒整卡视图树。
         if contentTopInset != geo.notchHeight { contentTopInset = geo.notchHeight }
         if notchWidth != geo.notchWidth { notchWidth = geo.notchWidth }
-        if island != geo.island { island = geo.island }
+        if island != geo.island {
+            island = geo.island
+            if !island.isIsland, touch.isActive {
+                touch = NotchTouchSession()
+                touchPresenceChanged()
+                scheduleTouchClose()
+            }
+        }
         // 兜底同样读缓收版:收缩判定必须跟上面的可见性判定同一口径,否则会出现
         // "窗口还在但已经缩成刘海"或反过来的错配。
         // isCollapsed 是从 isPlayingNow/isExpanded 现算的计算属性,这里不算。几何重算只管刘海尺寸和卡片宽度。

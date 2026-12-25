@@ -294,7 +294,7 @@ extension NotchChromeSource {
             expandedShowsQuickActions: expandedShowsQuickActions,
             expandedQuickActionRows: NotchQuickEdit.shownRowCount(quickSlots, visibleSlots: expandedQuickVisibleSlots, editing: quickEditing),
             idlePanelHeight: idlePanelHeight,
-            topRowLyricsWidth: topRowLyricsWidth, quickEditHintHeight: quickEditHintHeight)
+            topRowLyricsWidth: topRowLyricsWidth, quickEditHintHeight: quickEditHintHeight, collapsedGap: island.collapsedGap)
     }
 
     /// 展开卡头部快捷操作一行看得见几格:按展开卡的真实宽度、封面和文字开着没有算(按设置算、不看广告态:广告期间文字项
@@ -371,10 +371,14 @@ extension NotchChromeSource {
     }
     /// 广告喇叭的字号。带「可跳过」提示时比耳朵里别的内容都宽,按此刻这一态的耳宽收。
     func adEarIconSize(hint: Bool) -> CGFloat {
-        NotchEarMetrics.fittedSide(NotchMetrics.earAdIconSize(contentTopInset: contentTopInset),
-                                   widthPerSide: hint ? NotchEarAdIconGlyphs.hintWidthPerSide : NotchEarAdIconGlyphs.widthPerSide,
-                                   earWidth: earWidth(cardWidth: cardWidth), cardPadding: topRowPadding,
-                                   contentTopInset: contentTopInset)
+        let size = NotchMetrics.earAdIconSize(contentTopInset: contentTopInset)
+        let widthPerSide = hint ? NotchEarAdIconGlyphs.hintWidthPerSide : NotchEarAdIconGlyphs.widthPerSide
+        if isCollapsed, island.isIsland {
+            return NotchEarMetrics.collapsedIslandSide(size, widthPerSide: widthPerSide, contentTopInset: contentTopInset)
+        }
+        return NotchEarMetrics.fittedSide(size, widthPerSide: widthPerSide,
+                                          earWidth: earWidth(cardWidth: cardWidth), cardPadding: topRowPadding,
+                                          contentTopInset: contentTopInset)
     }
     func earWidth(cardWidth: CGFloat) -> CGFloat { cardLayout.earWidth(cardWidth: cardWidth) }
     func earWidths(cardWidth: CGFloat, offset: CGFloat) -> (left: CGFloat, right: CGFloat) {

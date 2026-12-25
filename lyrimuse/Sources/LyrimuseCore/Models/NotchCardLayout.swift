@@ -84,6 +84,8 @@ public struct NotchCardLayout: Equatable, Sendable {
     public var topRowLyricsWidth: CGFloat
     /// 稳态卡片中心比刘海中心往右偏多少(`NotchEarSpan.offset`);0 = 卡片以刘海为中心。App 恒传 0(两只耳朵恒等宽,05 章决策 171)。
     public var steadyOffset: CGFloat
+    /// 收起时两只耳朵之间按这么宽留空(`NotchIslandPlacement.collapsedGap`);0 = 按刘海宽留。
+    public var collapsedGap: CGFloat
 
     public init(metrics: Metrics, isCollapsed: Bool, isExpanded: Bool, notchWidth: CGFloat, contentTopInset: CGFloat,
                 steadyCardWidth: CGFloat, expandedCardWidth: CGFloat, lyricRowHeight: CGFloat,
@@ -94,8 +96,9 @@ public struct NotchCardLayout: Equatable, Sendable {
                 trackInfoShowsArtist: Bool, trackInfoShowsAlbum: Bool, expandedShowsQuickActions: Bool,
                 expandedQuickActionRows: Int = 1,
                 idlePanelHeight: CGFloat = NotchExpandedMetrics.idlePanelHeight(showsLastTrack: false, showsQuote: false),
-                topRowLyricsWidth: CGFloat = 0, steadyOffset: CGFloat = 0, quickEditHintHeight: CGFloat = 0) {
+                topRowLyricsWidth: CGFloat = 0, steadyOffset: CGFloat = 0, quickEditHintHeight: CGFloat = 0, collapsedGap: CGFloat = 0) {
         self.metrics = metrics
+        self.collapsedGap = collapsedGap
         self.isCollapsed = isCollapsed
         self.isExpanded = isExpanded
         self.notchWidth = notchWidth
@@ -258,7 +261,7 @@ public struct NotchCardLayout: Equatable, Sendable {
     /// 卡片此刻中心比刘海中心往右偏多少:展开态 0(以刘海为中心),稳态 `steadyOffset`,收起态按两侧各自收起后算。
     /// 卡片宽度和这个偏移走同一条弹簧。
     public var cardOffset: CGFloat {
-        if isCollapsed { return steadyOffset == 0 ? 0 : collapsedSpan.offset }
+        if isCollapsed { return steadyOffset == 0 || collapsedGap > 0 ? 0 : collapsedSpan.offset }
         return isExpanded ? 0 : steadyOffset
     }
 
@@ -271,9 +274,13 @@ public struct NotchCardLayout: Equatable, Sendable {
     /// 别按真实刘海宽 0 算:那样只剩两只耳朵、缩成 88pt 一小块。见 05 章决策 128。
     public static let collapsedGapWithoutNotch: CGFloat = 180
 
-    /// 卡片当前宽度:收起态收到刘海加两只耳朵(不比稳态宽),展开态取展开宽。
+    /// 卡片当前宽度:收起态收到刘海加两只耳朵(不比稳态宽),展开态取展开宽。岛屏收起时要给系统灵动岛让位,让出来的宽度可以超过
+    /// 稳态宽,只以展开宽(窗口按它留)为限。
     public var cardWidth: CGFloat {
         if isCollapsed {
+            if collapsedGap > 0 {
+                return min(expandedCardWidth, collapsedGap + 2 * metrics.collapsedEarWidth + 2 * metrics.cardPadding)
+            }
             if steadyOffset != 0 { return collapsedSpan.cardWidth(notchWidth: notchWidth) }
             let gap = notchWidth > 0 ? notchWidth : Self.collapsedGapWithoutNotch
             return min(steadyCardWidth, gap + 2 * metrics.collapsedEarWidth + 2 * metrics.cardPadding)

@@ -91,7 +91,8 @@ func runNotchIslandTests() {
     expectEqual(sourceHas(stage, "+ chrome.expandedExtraHeightMax + chrome.island.topMargin")
                 && sourceHas(stage, "(local.minY + chrome.island.topMargin) * scale")
                 && sourceHas(stage, "windowEdgeOutline.padding(.top, chrome.island.topMargin)")
-                && sourceHas(stage, "chrome.contentTopInset + 2 * chrome.island.topMargin"), true,
+                && sourceHas(stage, "chrome.contentTopInset + 2 * chrome.island.topMargin")
+                && sourceHas(stage, "let hole = NotchIsland.hole(cutoutHeight: chrome.contentTopInset)"), true,
                 "悬空圆角岛接线: 编辑台预览跟真窗口摆在同一处")
 
     // 判据只写一处:宽高比不在别的源码里另写一份。
@@ -99,7 +100,7 @@ func runNotchIslandTests() {
     expectEqual(sourceHas(geometry, "island: .resolve(cutoutWidth: notchWidth, cutoutHeight: notchHeight,\nmenuBarHeight: menuBarHeight(of: screen), floats: floatsIslandCard)")
                 && sourceHas(controller, "NotchIsland.floatsCard(\nversion: Bundle.main")
                 && sourceHas(geometry, "notchWidth: 0, island: .none)")
-                && sourceHas(controller, "if island != geo.island { island = geo.island }")
+                && sourceHas(controller, "if island != geo.island {\nisland = geo.island\n")
                 && sourceHas(app("UI/NotchPreviewChrome.swift"), "island = geo.island"), true,
                 "岛屏接线: 真窗口和预览都从几何那一处取")
 
@@ -120,9 +121,33 @@ func runNotchIslandTests() {
     let reset = sourceBody("private func resetHoverAfterHide()", in: controller)
     expectEqual(sourceHas(root, ".onTapGesture { controller.handleBlankTap() }")
                 && sourceHas(tap, "guard !quickEditing, !soundPanelOpen else { return }")
-                && sourceHas(tap, "hovered: cardHovered || editorialHovered)"), true,
+                && sourceHas(tap, "hovered: (cardHovered || editorialHovered) && !touch.isActive,")
+                && sourceHas(tap, "sinceExpanded: touch.isActive ? now - expandedAt : nil)"), true,
                 "灵动岛点按接线: 卡片空白处的点按进这里,就地编辑和声音面板开着时让开")
     expectEqual(sourceHas(intent, "if expanded, tapExpanded {\ntapExpanded = false\nhoverExpanded = true\n}")
                 && sourceHas(reset, "guard expandedByUser else { return }\nhoverExpanded = false\ntapExpanded = false"), true,
                 "灵动岛点按接线: 指针上来换成悬停撑着、离开照常收;窗口收走时清掉")
+
+    // 手指这一段:只在岛屏上记,停着的指针不算悬停;编辑、面板关掉时重新计时。
+    let noteTouch = sourceBody("private func noteTouch(", in: controller)
+    let schedule = sourceBody("private func scheduleTouchClose()", in: controller)
+    let window = sourceBody("override func sendEvent(_ event: NSEvent)", in: app("UI/NotchLyricsWindow.swift"))
+    expectEqual(sourceHas(noteTouch, "guard island.isIsland,")
+                && sourceHas(controller, "guard island.isIsland, touch.pointerMoved(")
+                && sourceHas(intent, "|| editorialHovered) && !touch.isActive")
+                && sourceHas(root, "if region == .card { controller.pointerMovedOnCard() } else { controller.pointerLeftCard() }")
+                && controller.components(separatedBy: ".onTouchCandidate = { [weak self] event in self?.noteTouch(event) }").count == 3
+                && sourceHas(window, ".directTouch, .gesture, .beginGesture, .endGesture:\nonTouchCandidate?(event)"), true,
+                "触屏收起接线: 刘海屏和无刘海屏不记手指;两处建窗都接上;停着的指针不算悬停")
+    expectEqual(["func exitQuickEdit(", "private func soundPanelClosed(", "private func setMenuBarPanelHold("].map {
+        sourceHas(sourceBody($0, in: controller), "scheduleTouchClose()")
+    }, [true, true, true], "触屏收起接线: 就地编辑、声音面板、菜单栏面板关掉时重新计时")
+    expectEqual(sourceHas(schedule, "guard touch.isActive, tapExpanded else { return }")
+                && sourceHas(schedule, "asyncAfter(deadline: .now() + NotchTouchSession.closeDelay") && !schedule.contains("Timer"), true,
+                "触屏收起接线: 一次性定时,不轮询")
+    expectEqual(sourceHas(app("UI/NotchChromeSource.swift"), "collapsedGap: island.collapsedGap)")
+                && sourceHas(app("UI/NotchLyricsView+TopRow.swift"), "!controller.placesLyricsInTopRow && !yieldsToIsland)"), true,
+                "收起让位接线: 卡片宽从岛屏几何取,收起时音浪贴外缘")
+    notchTouchSessionChecks()
+    notchIslandYieldChecks()
 }

@@ -781,15 +781,15 @@ struct NotchEditorStage: View {
     /// 无真刘海的屏幕(外接显示器)`notchWidth == 0`,这里什么都不画 —— 那种屏上灵动岛就是
     /// 一块贴着菜单栏顶边的胶囊,没有刘海可言,画一个是撒谎。
     ///
-    /// 悬空圆角岛的屏幕画一颗胶囊形的摄像头孔,落在卡片顶行正中。系统报的高度从屏幕顶边量起,孔上沿离顶边多远没有接口给,
-    /// 按上下留一样多画。
+    /// 岛屏画一颗胶囊形的摄像头孔。系统报的高度从屏幕顶边量起,孔只占下面那一段(`NotchIsland.hole`)。
     @ViewBuilder
     private var notchCutout: some View {
-        if chrome.island.floats {
+        if chrome.island.isIsland {
+            let hole = NotchIsland.hole(cutoutHeight: chrome.contentTopInset)
             Capsule()
                 .fill(Color.black)
-                .frame(width: chrome.notchWidth, height: max(0, chrome.contentTopInset - 2 * chrome.island.topMargin))
-                .padding(.top, 2 * chrome.island.topMargin)
+                .frame(width: chrome.notchWidth, height: hole.height)
+                .padding(.top, hole.top)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         } else if chrome.notchWidth > 0 {

@@ -288,6 +288,7 @@ struct NotchWindowRoot: View {
                                               passThroughBelow: controller.passThroughBandTop, notch: notch)
             updateHover(inside: region == .card, point: point)
             if region == .passThrough { controller.beginLyricPassThrough() }
+            if region == .card { controller.pointerMovedOnCard() } else { controller.pointerLeftCard() }
             if region == .card, let notch, let last = lastHoverPoint,
                NotchHoverHit.crossesNotch(from: last, to: point, cardWidth: cardWidth, notch: notch) {
                 controller.expandFromNotchCrossing()
@@ -307,6 +308,7 @@ struct NotchWindowRoot: View {
             lastHoverPoint = nil
             notchCrossing = nil
             updateHover(inside: false, point: nil)
+            controller.pointerLeftCard()
         }
     }
 

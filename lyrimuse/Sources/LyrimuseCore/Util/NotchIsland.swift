@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 /// 顶边中间是一颗摄像头孔(四周都有像素、孔左右的空当窄)的屏幕,跟从顶边垂下来的刘海分开对待。
 ///
@@ -37,9 +38,26 @@ public enum NotchIsland {
     }
 
     /// 点在卡片空白处(按钮、歌词行、进度条自己接的不算)之后「点按撑开」这一路该是什么。触屏的一下点按没有悬停可依,靠它展开和
-    /// 收起;有指针停在卡片上(`hovered`)时展开收起归悬停管,点按不改。
-    public static func tapExpansion(current: Bool, hovered: Bool) -> Bool {
-        hovered ? current : !current
+    /// 收起;有指针停在卡片上(`hovered`)时展开收起归悬停管,点按不改。`sinceExpanded` 是手指点的那一下离卡片展开多久
+    /// (不是手指时 nil),刚展开时不收。
+    public static func tapExpansion(current: Bool, hovered: Bool, sinceExpanded: TimeInterval? = nil) -> Bool {
+        if hovered { return current }
+        if current, let sinceExpanded, sinceExpanded < NotchTouchSession.reopenGuard { return true }
+        return !current
+    }
+
+    /// 下面两项的数值都按这个空当宽量的,用户换显示缩放时跟着空当宽等比例变。
+    static let measuredCutoutWidth: CGFloat = 59
+
+    /// 收起时两只耳朵之间按多宽留空:系统灵动岛始终盖在卡片上面,放歌时比孔宽出一大截。59 宽的孔收起后卡片 232 宽,封面和音浪
+    /// 贴两端,中间约 150 空着。取值依据见 05 章决策 220。
+    public static func collapsedGap(cutoutWidth: CGFloat) -> CGFloat {
+        (140 * cutoutWidth / measuredCutoutWidth * 2).rounded() / 2
+    }
+
+    /// 摄像头孔本身在空当里的位置:空当从屏幕顶边量起(59×40),孔在它下面那一段(59×32,上沿离顶边 8,下沿对齐)。
+    public static func hole(cutoutHeight: CGFloat) -> (top: CGFloat, height: CGFloat) {
+        (cutoutHeight * 0.2, cutoutHeight * 0.8)
     }
 }
 
@@ -51,11 +69,14 @@ public struct NotchIslandPlacement: Equatable, Sendable {
     public let floats: Bool
     /// 卡片顶边离屏幕顶边多远,不悬空时 0。
     public let topMargin: CGFloat
+    /// 收起时两只耳朵之间留空多宽(`NotchIsland.collapsedGap`),不是岛屏时 0。
+    public let collapsedGap: CGFloat
 
-    init(isIsland: Bool, floats: Bool = false, topMargin: CGFloat = 0) {
+    init(isIsland: Bool, floats: Bool = false, topMargin: CGFloat = 0, collapsedGap: CGFloat = 0) {
         self.isIsland = isIsland
         self.floats = floats
         self.topMargin = topMargin
+        self.collapsedGap = collapsedGap
     }
 
     /// 刘海屏、无刘海屏。
@@ -65,9 +86,11 @@ public struct NotchIslandPlacement: Equatable, Sendable {
     public static func resolve(cutoutWidth: CGFloat, cutoutHeight: CGFloat, menuBarHeight: CGFloat,
                                floats: Bool) -> NotchIslandPlacement {
         guard NotchIsland.isIsland(width: cutoutWidth, height: cutoutHeight) else { return .none }
-        guard floats else { return NotchIslandPlacement(isIsland: true) }
+        let gap = NotchIsland.collapsedGap(cutoutWidth: cutoutWidth)
+        guard floats else { return NotchIslandPlacement(isIsland: true, collapsedGap: gap) }
         return NotchIslandPlacement(isIsland: true, floats: true,
-                                    topMargin: NotchIsland.topMargin(menuBarHeight: menuBarHeight, cutoutHeight: cutoutHeight))
+                                    topMargin: NotchIsland.topMargin(menuBarHeight: menuBarHeight, cutoutHeight: cutoutHeight),
+                                    collapsedGap: gap)
     }
 
     /// 卡片局部坐标里的一点:卡片顶边到屏幕顶边那条缝也算卡片,指针顶到屏幕边、手指点在缝上照样算在卡片上。
