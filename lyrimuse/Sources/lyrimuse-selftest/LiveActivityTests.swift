@@ -428,7 +428,8 @@ func runLiveActivityTests() {
         expectEqual(sourceHas(read("../LiveActivity/Widget.swift"), "width: \(Int(LiveActivityText.rowWidth))"), true,
                     "实时活动界面: 扩展里胶囊文字的宽度跟拆行用的一致")
         let widget = read("../LiveActivity/Widget.swift")
-        expectEqual([sourceHas(widget, ".environment(\\.layoutDirection, row.rtl == true ? .rightToLeft : .leftToRight)"),
+        expectEqual([sourceHas(widget, ".environment(\\.layoutDirection, .leftToRight)\n.scaleEffect(x: flipped ? -1 : 1, y: 8)")
+                        && sourceHas(widget, "SweepBar(flipped: row.rtl == true)") && !widget.contains(".rightToLeft"),
                      sourceHas(widget, "let range = state.progressInterval {\nProgressView(timerInterval: range,"),
                      sourceHas(widget, "if let rate = state.rate {")], [true, true, true],
                     "实时活动界面: 变亮的方向按句子、进度条按倍速、倍速时不画一秒走一秒的已放时间")

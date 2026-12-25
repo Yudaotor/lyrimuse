@@ -59,19 +59,22 @@ private struct SweepRow: View {
     var body: some View {
         // 从右往左的句子以拉丁词开头时,`Text` 按头一个字母排成从左往右;前面加一个 RLM 定住,不占宽。
         let text = Text(row.rtl == true ? "\u{200F}" + row.text : row.text).lineLimit(1).fixedSize(horizontal: false, vertical: true)
-        // 进度条跟着排版方向走,从右往左的句子从右边开始变亮。
-        sweep(text).environment(\.layoutDirection, row.rtl == true ? .rightToLeft : .leftToRight)
+        sweep(text)
     }
+
+    /// 从右往左的句子从右边开始变亮。系统画存下来的实时活动时,按时间走的进度条不理会 `layoutDirection`,只能左右翻过来
+    ///(见 20 章决策 9);先把方向定成从左往右,两边画出来才一样。
+    private var bar: SweepBar { SweepBar(flipped: row.rtl == true) }
 
     @ViewBuilder private func sweep(_ text: some View) -> some View {
         if let start = row.start, let end = row.end, end > start {
             text.opacity(0.45).overlay(alignment: .leading) {
                 ProgressView(timerInterval: start...end, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
-                    .modifier(SweepBar()).mask(alignment: .leading) { text }
+                    .modifier(bar).mask(alignment: .leading) { text }
             }
         } else if let progress = row.progress {
             text.opacity(0.45).overlay(alignment: .leading) {
-                ProgressView(value: min(max(progress, 0), 1)).modifier(SweepBar()).mask(alignment: .leading) { text }
+                ProgressView(value: min(max(progress, 0), 1)).modifier(bar).mask(alignment: .leading) { text }
             }
         } else {
             text
@@ -80,8 +83,11 @@ private struct SweepRow: View {
 }
 
 private struct SweepBar: ViewModifier {
+    let flipped: Bool
+
     func body(content: Content) -> some View {
-        content.progressViewStyle(.linear).tint(.white).scaleEffect(y: 8)
+        content.progressViewStyle(.linear).tint(.white).environment(\.layoutDirection, .leftToRight)
+            .scaleEffect(x: flipped ? -1 : 1, y: 8)
     }
 }
 
