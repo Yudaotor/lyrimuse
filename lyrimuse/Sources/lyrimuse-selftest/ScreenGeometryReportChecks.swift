@@ -71,6 +71,7 @@ func screenGeometryReportChecks() {
         let report = R(
             generatedAt: Date(timeIntervalSince1970: 1_765_000_000), hardwareModel: "Mac17,3", osVersion: "Version 27.0 (Build 26A1)",
             appVersion: "1.9.0 (1)", statusBarThickness: 24, notchedScreenIdentity: "UUID-A", ignoresNotchForDebug: false,
+            simulatesIslandForDebug: true,
             screens: [notched, plain],
             notchWindows: [.init(windowNumber: 77, frame: CGRect(x: 600, y: 862, width: 312, height: 120), level: 1000,
                                  windowServerLayer: 1000, isVisible: true, isOnActiveSpace: true, screenIdentity: "UUID-A")],
@@ -80,8 +81,10 @@ func screenGeometryReportChecks() {
         let text = String(decoding: data, as: UTF8.self)
         expectEqual(data.isEmpty, false, "JSON: 能序列化(没有 CGFloat、Optional 这类 JSONSerialization 不认的值)")
         expectEqual(Set(object.keys), ["formatVersion", "generatedAt", "hardwareModel", "osVersion", "appVersion", "statusBarThickness",
-                                       "notchedScreenIdentity", "ignoresNotchForDebug", "screens", "notchWindows",
+                                       "notchedScreenIdentity", "ignoresNotchForDebug", "simulatesIslandForDebug", "screens", "notchWindows",
                                        "windowListAvailable", "topBandHeight", "foreignWindows"], "JSON: 顶层字段齐全")
+        expectEqual([object["ignoresNotchForDebug"] as? Bool, object["simulatesIslandForDebug"] as? Bool], [false, true],
+                    "JSON: 假装岛屏时带标记,跟「当作没有刘海」分开记")
         let screens = object["screens"] as? [[String: Any]] ?? []
         expectEqual(screens.map { Set($0.keys) }, Array(repeating: Set([
             "index", "name", "identity", "displayID", "isBuiltIn", "frame", "visibleFrame", "globalBounds", "pixelSize",
@@ -122,6 +125,10 @@ func screenGeometryReportChecks() {
                      sourceHas(collector, "ScreenIdentity.id(of: screen)"),
                      sourceHas(collector, #"screen.responds(to: NSSelectorFromString("touchCapabilities"))"#)],
                     [true, true, true, true], "屏幕几何(契约): 几何用灵动岛和菜单栏正中同一套函数算;触屏能力按名字取")
+        expectEqual([sourceHas(collector, "simulatesIslandForDebug: NotchLyricsWindowController.simulatedIsland != nil,"),
+                     sourceHas(sourceBody("static func telemetryHardware()", in: collector),
+                               "guard NotchLyricsWindowController.simulatedIsland == nil, !NotchLyricsWindowController.ignoresNotchForDebug,")],
+                    [true, true], "屏幕几何(契约): 假装别的屏时诊断包带标记、心跳不带刘海几何")
         let guarded = sourceBody("private static func privateValue(", in: collector)
         expectEqual([sourceHas(guarded, "guard screen.responds(to: selector), let method = class_getInstanceMethod("),
                      sourceHas(guarded, "String(cString: returned).hasPrefix(encoding) else {"),

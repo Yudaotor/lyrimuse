@@ -133,7 +133,7 @@ final class NotchLyricsWindow: ScreenClampedPanel {
     override func sendEvent(_ event: NSEvent) {
         if event.type == .scrollWheel { onScrollWheel?(event) }
         switch event.type {
-        case .leftMouseDown, .leftMouseUp, .directTouch, .gesture, .beginGesture, .endGesture:
+        case .leftMouseDown, .leftMouseUp, .directTouch, .gesture:
             onTouchCandidate?(event)
         default:
             break

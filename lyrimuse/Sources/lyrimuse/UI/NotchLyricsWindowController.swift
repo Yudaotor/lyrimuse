@@ -1146,7 +1146,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         // 又看得见了:清悬停时卸掉的指针监听装回来、按此刻的指针位置对一次点击收放。窗口一直在屏上,不经过
         // `.show(orderFront: true)` 那一处;漏了这里 `ignoresMouseEvents` 停在看不见之前的值上(05 章决策 185)。
         if visible {
-            passThrough?.refresh()
+            passThrough?.resume()
         } else {
             resetHoverAfterHide()
         }
@@ -1662,6 +1662,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         case .leftMouseUp:
             touchReleased(now: now)
         default:
+            // 事件类型不对时 `touches(matching:in:)` 抛 ObjC 异常、App 当场退出,只对确认过的两种调(05 章决策 224)。
+            guard event.type == .directTouch || event.type == .gesture else { return }
             for finger in event.touches(matching: [.began, .ended, .cancelled], in: nil) where finger.type == .direct {
                 if finger.phase.contains(.began) {
                     touchPressed(at: window.convertPoint(toScreen: event.locationInWindow), direct: true, now: now)
@@ -1781,7 +1783,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         return NotchLyricRowPassThrough.Hit(
             region: NotchHoverHit.region(point: local, cardWidth: frame.width, cardHeight: frame.height, passThroughBelow: top,
                                          notch: hoverNotch),
-            cardSize: frame.size, bandTop: top)
+            bandTop: top, cardTop: island.topMargin)
     }
 
     /// `debug/notch-pass-through`:当作指针停在卡片这一点上(卡片局部坐标),nil 交还真指针。
@@ -1882,6 +1884,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 "passThrough": passThrough?.isActive ?? false, "ignoresMouseEvents": window?.ignoresMouseEvents ?? false,
                 "managesHitTesting": passThrough?.managesHitTesting ?? false,
                 "pointerMonitors": passThrough?.monitorsInstalled ?? false, "surfaceVisible": isSurfaceVisible,
+                "passThroughSuspended": passThrough?.isSuspended ?? false, "passThroughTimer": passThrough?.timerRunning ?? false,
                 "windowNumber": window?.windowNumber ?? 0, "onActiveSpace": window?.isOnActiveSpace ?? false,
                 "spaceReplacements": spaceReplacementCount,
                 "expanded": isExpanded, "passThroughBandTop": passThroughBandTop.map { $0 as Any } ?? NSNull(),
@@ -2393,8 +2396,9 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 // 先补发当前句再上屏:同一拍里 SwiftUI 看到的就是新的那一句,不先露一帧收起前的旧句。
                 surfaceFeed.set(true)
                 window?.orderFrontRegardless()
-                // 显式管点击时收起期间设成了放过,指针停着不动也要按此刻的位置对一次。
-                passThrough?.refresh()
+                // 显式管点击时收起期间设成了放过,指针停着不动也要按此刻的位置对一次。还看不见(锁屏时开始放歌)就先挂着,
+                // 看得见时 `applySurfaceVisible` 会解除。
+                if isSurfaceVisible { passThrough?.resume() }
             }
             // 先 orderFront 再翻回 false:卡片在已经可见的窗口里从刘海撑开。顺序反了动画会在看不见的窗口里播完。
             if isVanished { isVanished = false }
@@ -2782,9 +2786,14 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         if contentTopInset != geo.notchHeight { contentTopInset = geo.notchHeight }
         if notchWidth != geo.notchWidth { notchWidth = geo.notchWidth }
         if island != geo.island {
+            let previous = island, wasTouching = touch.isActive
             island = geo.island
-            if !island.isIsland, touch.isActive {
-                touch = NotchTouchSession()
+            let staysExpanded = touch.moved(from: previous, to: island, tapExpanded: tapExpanded)
+            if tapExpanded != staysExpanded {
+                tapExpanded = staysExpanded
+                refreshExpanded()
+            }
+            if wasTouching, !touch.isActive {
                 touchPresenceChanged()
                 scheduleTouchClose()
             }

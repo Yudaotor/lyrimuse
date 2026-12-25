@@ -100,7 +100,8 @@ func runNotchIslandTests() {
     expectEqual(sourceHas(geometry, "island: .resolve(cutoutWidth: notchWidth, cutoutHeight: notchHeight,\nmenuBarHeight: menuBarHeight(of: screen), floats: floatsIslandCard)")
                 && sourceHas(controller, "NotchIsland.floatsCard(\nversion: Bundle.main")
                 && sourceHas(geometry, "notchWidth: 0, island: .none)")
-                && sourceHas(controller, "if island != geo.island {\nisland = geo.island\n")
+                && sourceHas(controller, "island = geo.island\nlet staysExpanded = touch.moved(from: previous, to: island, tapExpanded: tapExpanded)\n"
+                             + "if tapExpanded != staysExpanded {\ntapExpanded = staysExpanded\nrefreshExpanded()\n}")
                 && sourceHas(app("UI/NotchPreviewChrome.swift"), "island = geo.island"), true,
                 "岛屏接线: 真窗口和预览都从几何那一处取")
 
@@ -137,8 +138,9 @@ func runNotchIslandTests() {
                 && sourceHas(intent, "|| editorialHovered) && !touch.isActive")
                 && sourceHas(root, "if region == .card { controller.pointerMovedOnCard() } else { controller.pointerLeftCard() }")
                 && controller.components(separatedBy: ".onTouchCandidate = { [weak self] event in self?.noteTouch(event) }").count == 3
-                && sourceHas(window, ".directTouch, .gesture, .beginGesture, .endGesture:\nonTouchCandidate?(event)"), true,
-                "触屏收起接线: 刘海屏和无刘海屏不记手指;两处建窗都接上;停着的指针不算悬停")
+                && sourceHas(window, ".directTouch, .gesture:\nonTouchCandidate?(event)")
+                && sourceHas(noteTouch, "guard event.type == .directTouch || event.type == .gesture else { return }\nfor finger in event.touches("), true,
+                "触屏收起接线: 刘海屏和无刘海屏不记手指;两处建窗都接上;停着的指针不算悬停;只对不抛异常的事件类型取触点")
     expectEqual(["func exitQuickEdit(", "private func soundPanelClosed(", "private func setMenuBarPanelHold("].map {
         sourceHas(sourceBody($0, in: controller), "scheduleTouchClose()")
     }, [true, true, true], "触屏收起接线: 就地编辑、声音面板、菜单栏面板关掉时重新计时")

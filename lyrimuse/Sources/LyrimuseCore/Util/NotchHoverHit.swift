@@ -93,4 +93,12 @@ public enum NotchHoverHit {
 public enum NotchPassThroughFade {
     public static let opacity: Float = 0.15
     public static let duration: Double = 0.15
+
+    /// 淡化遮罩分成的两块:`lineTop` 是分界离窗口顶边多远(卡片顶边离窗口顶边的那一截加上顶行高),以上不透明、以下淡化。
+    /// 整宽都算:卡片两侧本来就是透明区。`flipped` = 坐标原点在左上。
+    public static func split(size: CGSize, lineTop: CGFloat, flipped: Bool) -> (top: CGRect, band: CGRect) {
+        let rest = size.height - lineTop
+        return (CGRect(x: 0, y: flipped ? 0 : rest, width: size.width, height: lineTop),
+                CGRect(x: 0, y: flipped ? lineTop : 0, width: size.width, height: rest))
+    }
 }

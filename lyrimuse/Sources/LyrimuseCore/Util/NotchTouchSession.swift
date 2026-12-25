@@ -32,9 +32,12 @@ public struct NotchTouchSession: Equatable, Sendable {
 
     /// 指针在卡片上报了一个位置。返回 true:鼠标真的动了,从这里起归悬停管。
     public mutating func pointerMoved(to point: CGPoint, at time: TimeInterval) -> Bool {
-        guard !fingerDown else {
-            lastPointer = point
-            return false
+        if fingerDown {
+            guard time - lastTouch >= Self.lostFingerDelay else {
+                lastPointer = point
+                return false
+            }
+            fingerDown = false
         }
         guard let last = lastPointer else {
             arrive(at: point, time: time)
@@ -93,6 +96,14 @@ public struct NotchTouchSession: Equatable, Sendable {
     public mutating func surfaceHidden() {
         fingerDown = false
         pointerLeft()
+    }
+
+    /// 卡片换到别的几何上。从岛屏换出去时手指这一段作废,返回 false:手指点开的卡片也要收,别的屏上没有定时收它。
+    /// 其余情况什么都不动,`tapExpanded` 原样返回:刘海屏、无刘海屏上鼠标点按撑开的不归手指管。
+    public mutating func moved(from old: NotchIslandPlacement, to new: NotchIslandPlacement, tapExpanded: Bool) -> Bool {
+        guard old.isIsland, !new.isIsland else { return tapExpanded }
+        self = NotchTouchSession()
+        return false
     }
 
     /// 定时到点该做什么。

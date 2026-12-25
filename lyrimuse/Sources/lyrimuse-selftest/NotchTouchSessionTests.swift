@@ -58,6 +58,29 @@ func notchTouchSessionChecks() {
     held.surfaceHidden()
     expectEqual([step(held, now: 5) == .close, held.isActive], [true, true], "触屏收起: 窗口收走后按着的状态清掉,停着的指针仍不算悬停")
 
+    // 抬手丢了,鼠标接着用:等过 `lostFingerDelay` 就认,之前不认。
+    var lost = Touch()
+    _ = lost.pressed(at: spot, pointer: spot, hovered: true, direct: true, time: 0)
+    let early = (1...4).map { lost.pointerMoved(to: CGPoint(x: spot.x + 4 * CGFloat($0), y: spot.y), at: 5 + Double($0) * 0.02) }
+    let late = (5...8).map { lost.pointerMoved(to: CGPoint(x: spot.x + 4 * CGFloat($0), y: spot.y), at: 10 + Double($0) * 0.02) }
+    expectEqual([early, late], [[false, false, false, false], [false, false, true, false]],
+                "触屏收起: 按着时不认鼠标;抬手丢了,10 秒后鼠标走几步照样交回悬停")
+    expectEqual(lost.isActive, false, "触屏收起: 抬手丢了之后悬停不会一直失灵")
+
+    // 换屏:离开岛屏时手指这一段作废、点开的卡片收;别的换法不动。
+    let hole = NotchIslandPlacement.resolve(cutoutWidth: 59, cutoutHeight: 40, menuBarHeight: 45, floats: true)
+    let smaller = NotchIslandPlacement.resolve(cutoutWidth: 44, cutoutHeight: 30, menuBarHeight: 34, floats: true)
+    func swap(_ from: NotchIslandPlacement, _ to: NotchIslandPlacement, tapExpanded: Bool) -> [Bool] {
+        var touch = Touch()
+        _ = tap(&touch, at: 0, pointer: away, hovered: false)
+        let stays = touch.moved(from: from, to: to, tapExpanded: tapExpanded)
+        return [stays, touch.isActive]
+    }
+    expectEqual([swap(hole, .none, tapExpanded: true), swap(hole, .none, tapExpanded: false), swap(hole, smaller, tapExpanded: true),
+                 swap(.none, hole, tapExpanded: true), swap(.none, .none, tapExpanded: true)],
+                [[false, false], [false, false], [true, true], [true, true], [true, true]],
+                "触屏收起: 从岛屏换到别的屏,手指点开的卡片收起;还在岛屏上、本来就不在岛屏上的不动")
+
     // 刚展开的第二下。
     expectEqual([NotchIsland.tapExpansion(current: true, hovered: false, sinceExpanded: 0.3),
                  NotchIsland.tapExpansion(current: true, hovered: false, sinceExpanded: 0.6),

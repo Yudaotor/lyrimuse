@@ -30,6 +30,7 @@ enum ScreenGeometryDiagnostics {
             statusBarThickness: NSStatusBar.system.thickness,
             notchedScreenIdentity: ScreenIdentity.notched.flatMap(ScreenIdentity.id(of:)),
             ignoresNotchForDebug: NotchLyricsWindowController.ignoresNotchForDebug,
+            simulatesIslandForDebug: NotchLyricsWindowController.simulatedIsland != nil,
             screens: screens,
             notchWindows: notchWindows.map { window in
                 ScreenGeometryReport.OwnWindow(
@@ -42,10 +43,12 @@ enum ScreenGeometryDiagnostics {
     }
 
     /// 心跳带的机型和内建屏刘海几何(`TelemetryNotch`)。内建屏没有刘海(或合盖只剩外接屏)时 notch 为 nil,不取窗口列表。
+    /// 调试开关正假装成别的屏(`debug/notch-island`、`ignore-notch`)时也是 nil:那时算出的刘海宽高是假的。
     /// 窗口列表和进程路径在后台取。见 14 章决策 332。
     static func telemetryHardware() async -> (model: String?, notch: TelemetryNotch?) {
         let model = TelemetryNotch.hardwareModel(ScreenGeometryReport.sysctlString("hw.model"))
-        guard let index = NSScreen.screens.firstIndex(where: { ScreenIdentity.isBuiltIn($0) && $0.safeAreaInsets.top > 0 }) else {
+        guard NotchLyricsWindowController.simulatedIsland == nil, !NotchLyricsWindowController.ignoresNotchForDebug,
+              let index = NSScreen.screens.firstIndex(where: { ScreenIdentity.isBuiltIn($0) && $0.safeAreaInsets.top > 0 }) else {
             return (model, nil)
         }
         let screen = describe(NSScreen.screens[index], index: index)

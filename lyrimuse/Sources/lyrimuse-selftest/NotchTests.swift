@@ -4224,21 +4224,41 @@ func runNotchTests() {
                     "歌词行穿透: 穿透结束时清掉模拟的指针,下次真指针进来不再按它判")
         expectEqual(sourceHas(sourceBody("private func animateBand(", in: pass), "CATransaction.setDisableActions(true)"), true,
                     "歌词行穿透: 淡化只走显式动画,关掉独立 layer 改模型值自带的隐式动画")
-        expectEqual(sourceHas(sourceBody("private func fade(bandTop: CGFloat, cardSize: CGSize)", in: pass),
+        expectEqual(sourceHas(sourceBody("private func fade(bandTop: CGFloat, cardTop: CGFloat)", in: pass),
                               "let applied = appliedMaskGeometry, applied == geometry")
-                    && sourceHas(sourceBody("private func fade(bandTop: CGFloat, cardSize: CGSize)", in: pass),
+                    && sourceHas(sourceBody("private func fade(bandTop: CGFloat, cardTop: CGFloat)", in: pass),
                                  "appliedMaskGeometry = geometry"), true,
                     "歌词行穿透: 4Hz 兜底每拍进来时几何与状态没变就跳过,不白发一次遮罩几何、白让 WindowServer 重合成")
         expectEqual(sourceHas(sourceBody("private func installMask(on layer: CALayer)", in: pass), "layer.mask = container")
                         && !root.contains(".mask"), true,
                     "歌词行穿透: 淡化只在穿透期间挂在 layer 上,SwiftUI 里不常驻遮罩")
         expectEqual(sourceHas(sourceBody("private func resetHoverAfterHide()", in: ctrl), "passThrough?.suspend()")
-                        && sourceHas(sourceBody("func suspend()", in: pass), "end()\ncancelRenewal()\nremoveMonitors()")
+                        && sourceHas(sourceBody("func suspend()", in: pass), "isSuspended = true\nend()\ncancelRenewal()\nremoveMonitors()")
                         && sourceHas(sourceBody("private func removeMonitors()", in: pass), "monitors.forEach(NSEvent.removeMonitor)\nmonitors.removeAll()")
                         && sourceHas(sourceBody("func refresh()", in: pass), "if managesHitTesting, window?.isVisible == true { installMonitors() }"), true,
                     "歌词行穿透: 窗口收起时退出穿透、卸掉全局指针监听,重新露面再装回来")
+        // 分界从窗口顶边量:悬空圆角岛的卡片往下让了一截,顶行高之外要加上它。
+        for flipped in [true, false] {
+            let split = NotchPassThroughFade.split(size: CGSize(width: 500, height: 300), lineTop: 2.5 + 40, flipped: flipped)
+            expectEqual([split.top.minY, split.top.height, split.band.minY, split.band.height, split.top.width, split.band.width],
+                        flipped ? [0, 42.5, 42.5, 257.5, 500, 500] : [257.5, 42.5, 0, 257.5, 500, 500],
+                        "歌词行穿透: 淡化的分界在卡片顶边那一截加顶行高处,两块正好铺满(\(flipped))")
+        }
+        expectEqual([sourceHas(pass, "lineTop: cardTop + bandTop)"), sourceHas(pass, "fade(bandTop: bandTop, cardTop: hit.cardTop)"),
+                     sourceHas(ctrl, "bandTop: top, cardTop: island.topMargin)")], [true, true, true],
+                    "歌词行穿透: 卡片离窗口顶边的那一截算进分界,也算进「几何变没变」")
+        // 指针停在歌词行上时挂起:`end()` 末尾的对账、卡片尺寸变化的复查、视图报的悬停都不许把穿透和定时器又拉起来。
+        expectEqual([sourceHas(sourceBody("func begin()", in: pass), "guard !isActive, !isSuspended, let window else { return }"),
+                     sourceHas(sourceBody("func refresh()", in: pass), "guard !isSuspended else { return }\nif managesHitTesting"),
+                     sourceHas(sourceBody("private func syncHitTesting()", in: pass), "guard managesHitTesting, !isActive, !isSuspended, let window else"),
+                     sourceHas(sourceBody("func stop()", in: pass), "isSuspended = true\nend()"),
+                     sourceHas(sourceBody("func resume()", in: pass), "isSuspended = false\nrefresh()"),
+                     sourceHas(ctrl, "if isSurfaceVisible { passThrough?.resume() }"),
+                     pass.components(separatedBy: "isSuspended = false").count == 3],
+                    Array(repeating: true, count: 7),
+                    "歌词行穿透: 挂起后不会自己又进穿透,只有重新看得见、重新上屏才恢复(05 章决策 224)")
         let surfaceBody = sourceBody("private func applySurfaceVisible(_ visible: Bool) {", in: ctrl)
-        expectEqual([sourceHas(surfaceBody, "if visible {\n passThrough?.refresh()\n } else {\n resetHoverAfterHide()\n }"),
+        expectEqual([sourceHas(surfaceBody, "if visible {\n passThrough?.resume()\n } else {\n resetHoverAfterHide()\n }"),
                      sourceHas(surfaceBody, "let visible = (pinnedScreenID == nil ? Self.debugSurfaceVisible : nil) ?? visible\n guard isSurfaceVisible != visible else { return }"),
                      sourceHas(ctrl, "\"pointerMonitors\": passThrough?.monitorsInstalled ?? false, \"surfaceVisible\": isSurfaceVisible,")],
                     [true, true, true],
