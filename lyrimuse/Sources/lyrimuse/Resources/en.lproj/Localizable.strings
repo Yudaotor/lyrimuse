@@ -1634,6 +1634,7 @@
 "应用预设前手动调整的设置，点按即可恢复" = "The settings you made before applying a preset. Click to restore them";
 "应答" = "Responded";
 "应答源最少" = "Fewest sources responded";
+"底板和图标改用歌词的背景颜色与文字颜色" = "The bar and its icons use the background and text colors of the lyrics";
 "底栏" = "Bottom Bar";
 "底栏已满" = "Bottom bar is full";
 "底边" = "Bottom Edge";
@@ -1955,6 +1956,7 @@
 "播放器能调音量时才显示" = "Shown only when the player’s volume can be changed";
 "播放器自带歌词" = "Player’s Own Lyrics";
 "播放器音量" = "Player Volume";
+"播放工具栏跟随歌词主题" = "Match Playback Toolbar to Lyrics Theme";
 "播放控制" = "Controls";
 "播放控制位置" = "Controls Position";
 "播放时显示动画，暂停时静止" = "Animates while music plays and stays still when paused";

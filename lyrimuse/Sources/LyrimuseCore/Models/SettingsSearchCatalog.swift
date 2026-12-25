@@ -525,6 +525,7 @@ public enum SettingsSearchCatalog {
         surface(.overlay, "背景颜色", kw: ["背景", "透明"], group: "颜色"),
         surface(.overlay, "毛玻璃背景", kw: ["模糊", "玻璃", "blur"], group: "颜色"),
         surface(.overlay, "玻璃浓淡", kw: ["模糊", "玻璃", "毛玻璃", "浓淡", "blur", "强度", "薄", "厚", "材质"], group: "颜色"),
+        surface(.overlay, "播放工具栏跟随歌词主题", kw: ["工具栏", "控制条", "播放控制", "按钮", "配色", "主题", "悬停", "toolbar", "controls", "theme"], group: "颜色"),
         surface(.overlay, "读音", kw: ["罗马音", "罗马字", "注音", "拼音", "粤拼", "发音", "显示读音"], group: "内容"),
         surface(.overlay, "译文", kw: ["翻译", "显示译文"], group: "内容"),
         surface(.overlay, "下一句", kw: ["双行显示", "双行歌词", "两行", "副行"], group: "内容"),

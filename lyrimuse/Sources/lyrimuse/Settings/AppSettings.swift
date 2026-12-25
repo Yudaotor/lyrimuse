@@ -438,6 +438,8 @@ final class AppSettings: ObservableObject {
         static let overlayGlassIntensity = "np:overlayGlassIntensity"
         // 悬浮歌词文字的不透明度(0.2~1),见 `OverlayTextOpacity`。
         static let overlayTextOpacity = "np:overlayTextOpacity"
+        // 悬浮歌词的播放工具栏(控制胶囊)跟随歌词主题。
+        static let overlayToolbarFollowsTheme = "np:overlayToolbarFollowsTheme"
         // "跟随封面"——桌面悬浮歌词的前景色改用当前曲目封面算出的动态高亮色,见
         // PlaybackCoordinator.displayForegroundColor。跟 foregroundColorHex 是独立的
         // 两个字段:开着这个模式时 foregroundColorHex 仍然保留、当"没有封面数据时的
@@ -2750,6 +2752,11 @@ final class AppSettings: ObservableObject {
     @Published var overlayTextOpacity: Double {
         didSet { defaults.set(overlayTextOpacity, forKey: Keys.overlayTextOpacity) }
     }
+    /// 悬浮歌词的播放工具栏(控制排、解锁键、「位置已固定」提示)用歌词的背景色和文字颜色(`OverlayToolbarPalette`),
+    /// 默认关。不进 `ColorTheme`:换主题不会把它关掉。见 04 章决策 138。
+    @Published var overlayToolbarFollowsTheme: Bool {
+        didSet { defaults.set(overlayToolbarFollowsTheme, forKey: Keys.overlayToolbarFollowsTheme) }
+    }
     /// 「自定义」档那颗调色盘没被改过时的起点。取白色 = 这扇窗一直以来的正文色,从它开始调
     /// 比从一个随机颜色开始更接近用户心里的"现在这样,我微调一下"。
     static let defaultLyricsWindowTextColorHex = "#FFFFFFFF"
@@ -3228,6 +3235,7 @@ final class AppSettings: ObservableObject {
         overlayGlassIntensity = defaults.string(forKey: Keys.overlayGlassIntensity)
             .flatMap(OverlayGlassIntensity.init(rawValue:)) ?? .default
         overlayTextOpacity = OverlayTextOpacity.clamped(defaults.object(forKey: Keys.overlayTextOpacity) as? Double)
+        overlayToolbarFollowsTheme = (defaults.object(forKey: Keys.overlayToolbarFollowsTheme) as? Bool) ?? false
         textStrokeColorHex = defaults.string(forKey: Keys.textStrokeColorHex) ?? ColorTheme.defaultTheme.textStrokeColorHex
         textStrokeWidth = defaults.string(forKey: Keys.textStrokeWidth).flatMap(OverlayTextStrokeWidth.init(rawValue:)) ?? .default
         lockPosition = (defaults.object(forKey: Keys.lockPosition) as? Bool) ?? false

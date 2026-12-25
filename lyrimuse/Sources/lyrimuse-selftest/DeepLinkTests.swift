@@ -1117,6 +1117,17 @@ func runDeepLinkTests() {
         expectEqual(badStroke?.url(scheme: scheme)?.absoluteString, "\(scheme)://debug/overlay-text?stroke-width=thin",
                     "debug: 忽略掉的描边开关往返时不再出现")
         expectEqual(link("lyrimuse://debug/overlay-text?stroke=abc"), nil, "debug: 只带一个不认的描边开关,等于什么都没带")
+        expectEqual([link("lyrimuse://debug/overlay-controls?show=1"), link("lyrimuse://debug/overlay-controls?hover=playPause&adjust=0"),
+                     link("lyrimuse://debug/overlay-controls?favorite=On&notice=1"), link("lyrimuse://debug/overlay-controls?follow=1&theme=Paper-Card"),
+                     link("lyrimuse://debug/overlay-controls?backdrop=Dark")],
+                    [.debug(.overlayControls(.init(show: true))), .debug(.overlayControls(.init(hover: .playPause, adjust: false))),
+                     .debug(.overlayControls(.init(favorite: .on, notice: true))), .debug(.overlayControls(.init(follow: true, theme: "paper-card"))),
+                     .debug(.overlayControls(.init(backdrop: .dark)))],
+                    "debug: 播放工具栏当作悬停、点亮、弹提示,切跟随主题和内置主题")
+        expectEqual([link("lyrimuse://debug/overlay-controls"), link("lyrimuse://debug/overlay-controls?hover=nope&show=1"),
+                     link("lyrimuse://debug/overlay-controls?favorite=red"), link("lyrimuse://debug/overlay-controls?notice=0"),
+                     link("lyrimuse://debug/overlay-controls?backdrop=blue&show=1")],
+                    [nil, nil, nil, nil, nil], "debug: 播放工具栏什么都没带、按钮或喜欢状态不认的不认")
         expectEqual(link("lyrimuse://debug/touchbar-display?color=Rainbow"), .debug(.touchBarDisplay(color: .rainbow)),
                     "debug: 触控栏歌词颜色切彩虹(大小写不敏感)")
         expectEqual(link("lyrimuse://debug/notch-lyrics-color?color=Custom&hex=ff8000"),
@@ -2572,6 +2583,8 @@ func runDeepLinkTests() {
             .debug(.overlayText(opacity: nil, color: "rainbow")),
             .debug(.overlayText(opacity: nil, color: nil, stroke: false, strokeWidth: nil)),
             .debug(.overlayText(opacity: 0.5, color: "custom", stroke: true, strokeWidth: .standard)),
+            .debug(.overlayControls(.init(show: false, adjust: true))),
+            .debug(.overlayControls(.init(hover: .unlockPill, favorite: .auto, notice: true, follow: false, theme: "karaoke", backdrop: .off))),
             .debug(.menuBarDisplay(artwork: true, content: nil)), .debug(.menuBarDisplay(artwork: nil, content: "title")),
             .debug(.menuBarDisplay(artwork: false, content: "lyrics")),
             .debug(.menuBarDisplay(artwork: nil, content: nil, iconSize: "small")),

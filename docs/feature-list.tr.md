@@ -510,10 +510,11 @@ Yüzen sözleri yerine kilitleyin ya da sürüklemeden önce uzun basmayı zorun
 
 ### Üzerine gelince denetimler
 
-Yüzen sözlerin üzerine gelince bir sıra hızlı düğme belirir. Menü çubuğu sözleri de üzerine gelince oynatma denetimlerini gösterebilir.
+Yüzen sözlerin üzerine gelince bir sıra hızlı düğme belirir. Menü çubuğu sözleri de üzerine gelince oynatma denetimlerini gösterebilir. Yüzen sözlerin oynatma araç çubuğu, söz temasının renklerini kullanabilir.
 
 - Saptanmış olarak açık
 - Ayarlar: Şarkı Sözü Görünümü › Yüzen Sözler › Davranış › Üzerine Gelince Denetimleri Göster
+- Ayarlar: Şarkı Sözü Görünümü › Yüzen Sözler › Renk › Oynatma Araç Çubuğunu Söz Temasına Uydur
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Davranış › Üzerine Gelince Denetimleri Göster
 - Ayarlar: Şarkı Sözü Görünümü › Menü Çubuğu › Davranış › Üzerine Gelince Denetimleri Göster
 
@@ -1043,7 +1044,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 401. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 402. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1165,6 +1166,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 401. Bir ayara 
 - **Arka Plan Rengi**
 - **Buzlu Cam Arka Plan**
 - **Cam Yoğunluğu**
+- **Oynatma Araç Çubuğunu Söz Temasına Uydur**: Çubuk ve simgeler, şarkı sözlerinin arka plan ve metin renklerini kullanır
 
 ### Şarkı Sözü Görünümü › Yüzen Sözler › İçerik
 

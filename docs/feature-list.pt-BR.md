@@ -510,10 +510,11 @@ Bloqueie a letra flutuante no lugar ou exija um pressionamento longo antes de ar
 
 ### Controles ao passar o ponteiro
 
-Apontar para a letra flutuante mostra uma fileira de botões rápidos. A letra na barra de menus também pode mostrar controles de reprodução ao passar o ponteiro.
+Apontar para a letra flutuante mostra uma fileira de botões rápidos. A letra na barra de menus também pode mostrar controles de reprodução ao passar o ponteiro. A barra de reprodução da letra flutuante pode usar as cores do tema da letra.
 
 - Ativado por padrão
 - Ajustes: Exibição da letra › Letra flutuante › Comportamento › Mostrar controles ao passar o ponteiro
+- Ajustes: Exibição da letra › Letra flutuante › Cor › Combinar a barra de reprodução com o tema da letra
 - Ajustes: Exibição da letra › Janela da letra › Comportamento › Mostrar controles ao passar o ponteiro
 - Ajustes: Exibição da letra › Barra de menus › Comportamento › Mostrar controles ao passar o ponteiro
 
@@ -1043,7 +1044,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 401 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 402 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1165,6 +1166,7 @@ Todos os ajustes da janela Ajustes, por local: 401 no total. Digite um nome no c
 - **Cor de fundo**
 - **Fundo de vidro fosco**
 - **Densidade do vidro**
+- **Combinar a barra de reprodução com o tema da letra**: A barra e os ícones usam as cores de fundo e de texto da letra
 
 ### Exibição da letra › Letra flutuante › Conteúdo
 

@@ -346,6 +346,33 @@ enum DebugDeepLinks {
             if let stroke { AppSettings.shared.textStrokeEnabled = stroke }
             if let strokeWidth { AppSettings.shared.textStrokeWidth = strokeWidth }
             logger.notice("debug overlay text opacity=\(opacity.map { String($0) } ?? "nil", privacy: .public) color=\(color ?? "nil", privacy: .public) stroke=\(stroke.map { String($0) } ?? "nil", privacy: .public) strokeWidth=\(strokeWidth?.rawValue ?? "nil", privacy: .public)")
+        case let .overlayControls(options):
+            if let follow = options.follow { AppSettings.shared.overlayToolbarFollowsTheme = follow }
+            if let theme = options.theme {
+                guard let preset = ColorTheme.builtInPresets.first(where: { $0.id == "builtin-" + theme }) else {
+                    logger.notice("debug overlay controls: no built-in theme named \(theme, privacy: .public)")
+                    return
+                }
+                preset.apply(to: AppSettings.shared)
+            }
+            if let backdrop = options.backdrop {
+                LyricsOverlayWindowController.debugBackdrop = backdrop == .off ? nil : backdrop == .light ? .white : .black
+            }
+            if let favorite = options.favorite { LyricsOverlayWindowController.debugFavorited.send(favorite == .auto ? nil : favorite == .on) }
+            // 关着时不碰 `.shared`:一读就会建出窗口。
+            if AppSettings.shared.classicOverlayEnabled {
+                let overlay = LyricsOverlayWindowController.shared
+                if options.backdrop != nil { overlay.applyDebugBackdrop() }
+                if options.hover != nil || options.show != nil {
+                    overlay.setDebugControls(options.hover != nil || options.show == true, hover: options.hover)
+                }
+                if let adjust = options.adjust {
+                    overlay.setAdjustingWidth(adjust)
+                    overlayAdjusting = adjust
+                }
+                if options.notice { overlay.showDebugPlacementNotice() }
+            }
+            logger.notice("debug overlay controls show=\(String(describing: options.show), privacy: .public) hover=\(options.hover?.rawValue ?? "nil", privacy: .public) adjust=\(String(describing: options.adjust), privacy: .public) backdrop=\(options.backdrop?.rawValue ?? "nil", privacy: .public) favorite=\(options.favorite?.rawValue ?? "nil", privacy: .public) follow=\(String(describing: options.follow), privacy: .public) theme=\(options.theme ?? "nil", privacy: .public)")
         case let .notchStyle(style, expanded):
             if let style, let parsed = NotchCardStyle(rawValue: style) { AppSettings.shared.notchCardStyle = parsed }
             if let expanded {
@@ -1942,11 +1969,16 @@ enum DebugDeepLinks {
         let overlayKaraoke: Bool
         let nextLinePreview: Bool
         let overlayRowSpacing: (romanization: Double, translation: Double, nextLine: Double)
+        let overlayTheme: ColorTheme
+        let overlayGlassIntensity: OverlayGlassIntensity
+        let overlayToolbarFollowsTheme: Bool
         let lyricsWindow: DebugLyricsWindowForm?
         let lyricsWindowMini: Bool
     }
 
     private static var checkpointSaved: Checkpoint?
+    /// 「调整宽度」是 `debug/overlay-controls?adjust=1` 打开的;用户自己点开的不算,`restore` 不动它。
+    private static var overlayAdjusting = false
 
     /// 窗口里面积最大、文档比可见区高的那块滚动区(设置窗口里就是右侧那一页)。
     private static func largestVerticalScrollView(in window: NSWindow) -> NSScrollView? {
@@ -1995,6 +2027,8 @@ enum DebugDeepLinks {
             overlayKaraoke: s.overlayLyricsKaraoke,
             nextLinePreview: s.showNextLinePreview,
             overlayRowSpacing: (s.overlayRomanizationSpacing, s.overlayTranslationSpacing, s.overlayNextLineSpacing),
+            overlayTheme: ColorTheme.current(s), overlayGlassIntensity: s.overlayGlassIntensity,
+            overlayToolbarFollowsTheme: s.overlayToolbarFollowsTheme,
             lyricsWindow: lyricsWindowForm(),
             lyricsWindowMini: UserDefaults.standard.bool(forKey: LyricsWindowSession.miniModeKey))
         logger.notice("debug checkpoint saved")
@@ -2068,6 +2102,17 @@ enum DebugDeepLinks {
         }
         if LocalPlaybackSource.shared.hasPlaybackControlsWithheldOverride { LocalPlaybackSource.shared.setPlaybackControlsWithheldOverride(nil) }
         if LocalPlaybackSource.shared.hasBlockedCommandsOverride { LocalPlaybackSource.shared.setBlockedCommandsOverride(nil) }
+        if LyricsOverlayWindowController.debugFavorited.value != nil { LyricsOverlayWindowController.debugFavorited.send(nil) }
+        let hadBackdrop = LyricsOverlayWindowController.debugBackdrop != nil
+        LyricsOverlayWindowController.debugBackdrop = nil
+        if AppSettings.shared.classicOverlayEnabled {
+            // 记下时悬浮歌词关着、期间才打开的:先关掉再交还层级和底色,不然会在用户屏幕上露一下。
+            if hadBackdrop, checkpointSaved?.overlay == false { LyrimuseActionRunner.perform(.toggleOverlay, on: false) }
+            if hadBackdrop { LyricsOverlayWindowController.shared.applyDebugBackdrop() }
+            LyricsOverlayWindowController.shared.setDebugControls(false)
+            if overlayAdjusting { LyricsOverlayWindowController.shared.setAdjustingWidth(false) }
+        }
+        overlayAdjusting = false
         lyricsSearchGeneration += 1
         LyricsSearchService.setDebugMute(sources: [], hidesStored: false)
         LyricsSearchService.setDebugPad(count: 0, rowDiff: true)
@@ -2123,6 +2168,12 @@ enum DebugDeepLinks {
         if s.perWordReadingPosition != saved.readingPosition { s.perWordReadingPosition = saved.readingPosition }
         if s.overlayLyricsKaraoke != saved.overlayKaraoke { s.overlayLyricsKaraoke = saved.overlayKaraoke }
         if s.showNextLinePreview != saved.nextLinePreview { s.showNextLinePreview = saved.nextLinePreview }
+        // `current` 每次给一个新 id,比之前换成记下的那个。
+        var theme = ColorTheme.current(s)
+        theme.id = saved.overlayTheme.id
+        if theme != saved.overlayTheme { saved.overlayTheme.apply(to: s) }
+        if s.overlayGlassIntensity != saved.overlayGlassIntensity { s.overlayGlassIntensity = saved.overlayGlassIntensity }
+        if s.overlayToolbarFollowsTheme != saved.overlayToolbarFollowsTheme { s.overlayToolbarFollowsTheme = saved.overlayToolbarFollowsTheme }
         let gaps = saved.overlayRowSpacing
         if s.overlayRomanizationSpacing != gaps.romanization { s.overlayRomanizationSpacing = gaps.romanization }
         if s.overlayTranslationSpacing != gaps.translation { s.overlayTranslationSpacing = gaps.translation }

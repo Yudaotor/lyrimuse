@@ -223,6 +223,38 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         setLyricsCapture(false)
     }
 
+    /// `debug/overlay-controls` 当作指针停在控制排上:不动真鼠标也能截到悬停时的样子。开着时不认真鼠标(整段跳过
+    /// `handleMouseEvent`,点击照常穿透),120 秒后自己收起。
+    private var debugControlsTimer: Timer?
+
+    /// `debug/overlay-controls?favorite=`:控制排那颗心当作喜欢 / 没喜欢,nil 交还。只改画面,不读不写播放器。读它不会建出窗口。
+    static let debugFavorited = CurrentValueSubject<Bool?, Never>(nil)
+
+    func setDebugControls(_ on: Bool, hover: OverlayControlID? = nil) {
+        guard on || debugControlsTimer != nil else { return }
+        debugControlsTimer?.invalidate()
+        debugControlsTimer = nil
+        clearControlsHoverState()
+        guard on else { return }
+        isHoveringForControls = true
+        hoveredControl = hover
+        debugControlsTimer = Timer.scheduledTimer(withTimeInterval: 120, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.setDebugControls(false) }
+        }
+    }
+
+    /// `debug/overlay-controls?backdrop=`:窗口压到墙纸后面、底色换成这个颜色,按窗口截图时背后就是它;nil = 照常。
+    static var debugBackdrop: NSColor?
+
+    func applyDebugBackdrop() {
+        guard let window else { return }
+        window.backgroundColor = Self.debugBackdrop ?? .clear
+        if Self.debugBackdrop != nil { window.level = WindowActivation.invisibleLevel } else { refreshFullScreenCover() }
+    }
+
+    /// `debug/overlay-controls?notice=1`:弹一次拖动被拒的那条提示。
+    func showDebugPlacementNotice() { rejectDragForPreset() }
+
     /// 指针停在一颗看得见的按钮上时,这扇窗临时收回点击穿透(同边缘的 `captureEdge`)。
     ///
     /// 窗口常年 `ignoresMouseEvents = true`,按钮点击靠全局监听器自己分发 —— 而全局监听器看得到的事件,
@@ -761,7 +793,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             let layer = FullScreenSpaceMonitor.borderlessLayer(for: window.frame, in: borderlessLayers)
             let level = BorderlessFullScreen.raisedLevel(base: NSWindow.Level.floating.rawValue, coveringLayer: layer,
                                                          hideInFullScreen: fullScreenHideEnabled)
-            if window.level.rawValue != level { window.level = NSWindow.Level(rawValue: level) }
+            if Self.debugBackdrop == nil, window.level.rawValue != level { window.level = NSWindow.Level(rawValue: level) }
         }
         var covered = false
         if fullScreenHideEnabled, let frame = window?.frame {
@@ -800,6 +832,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
                                                                 coveredByFullScreen: false,
                                                                 hideWhenNotPlaying: hideWhenNotPlaying, isPlaying: isPlayingNow,
                                                                 hiddenForAd: hiddenForAd)
+        if shouldShow, Self.debugBackdrop != nil { applyDebugBackdrop() }
         // 先补发当前句再上屏,同一拍里 SwiftUI 看到的就是新的那一句;收起之后停发。
         if shouldShow {
             surfaceFeed.set(true)
@@ -1325,6 +1358,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     private func handleMouseEvent(type: NSEvent.EventType, local: Bool = false, clickCount: Int = 1,
                                   modifiers: NSEvent.ModifierFlags = []) {
         guard let window, !isQuickMenuOpen else { return }
+        if debugControlsTimer != nil { return }
         // 按下时这一点被别的窗口盖着(别的 App 的菜单、Spotlight…):点的是上面那扇,不分发按钮、不起长按。
         if type == .leftMouseDown || type == .rightMouseDown, window.isVisible, isCovered(window) { return }
         // 锁定位置 = 停用整套手势(悬停控制排 + 长按拖动)。两个例外都不受这条限制:

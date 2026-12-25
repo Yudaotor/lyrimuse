@@ -276,6 +276,7 @@ extension AppSettings {
             ("overlayBackgroundGlass", overlayBackgroundGlass),
             ("overlayGlassIntensity", overlayGlassIntensity),
             ("overlayTextOpacity", overlayTextOpacity),
+            ("overlayToolbarFollowsTheme", overlayToolbarFollowsTheme),
             ("followsCoverArt", followsCoverArt),
             ("customColorThemes", customColorThemes),
             ("customNotchPresets", customNotchPresets),

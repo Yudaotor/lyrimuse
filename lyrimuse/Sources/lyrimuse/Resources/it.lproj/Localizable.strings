@@ -1634,6 +1634,7 @@
 "应用预设前手动调整的设置，点按即可恢复" = "Le impostazioni scelte prima di applicare un preset. Fai clic per ripristinarle";
 "应答" = "Ha risposto";
 "应答源最少" = "Meno fonti con risposta";
+"底板和图标改用歌词的背景颜色与文字颜色" = "La barra e le icone usano i colori dello sfondo e del testo";
 "底栏" = "Barra inferiore";
 "底栏已满" = "La barra inferiore è piena";
 "底边" = "Bordo inferiore";
@@ -1955,6 +1956,7 @@
 "播放器能调音量时才显示" = "Visibile solo se il volume del player è regolabile";
 "播放器自带歌词" = "Testo del player";
 "播放器音量" = "Volume del player";
+"播放工具栏跟随歌词主题" = "Adatta barra di riproduzione al tema del testo";
 "播放控制" = "Controlli";
 "播放控制位置" = "Posizione controlli";
 "播放时显示动画，暂停时静止" = "Si anima durante la riproduzione e resta fermo in pausa";

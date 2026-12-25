@@ -510,10 +510,11 @@ Blocca il testo fluttuante dov’è, o richiedi una pressione prolungata prima d
 
 ### Controlli al passaggio del mouse
 
-Quando punti il testo fluttuante compare una fila di pulsanti rapidi. Anche il testo nella barra dei menu può mostrare i controlli di riproduzione al passaggio del mouse.
+Quando punti il testo fluttuante compare una fila di pulsanti rapidi. Anche il testo nella barra dei menu può mostrare i controlli di riproduzione al passaggio del mouse. La barra di riproduzione del testo fluttuante può usare i colori del tema del testo.
 
 - Attiva di default
 - Impostazioni: Visualizzazione testo › Testo fluttuante › Comportamento › Mostra controlli al passaggio
+- Impostazioni: Visualizzazione testo › Testo fluttuante › Colore › Adatta barra di riproduzione al tema del testo
 - Impostazioni: Visualizzazione testo › Finestra testo › Comportamento › Controlli al passaggio del mouse
 - Impostazioni: Visualizzazione testo › Barra dei menu › Comportamento › Mostra controlli al passaggio
 
@@ -1043,7 +1044,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 401 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 402 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1165,6 +1166,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 401 in tutto. 
 - **Colore di sfondo**
 - **Sfondo smerigliato**
 - **Densità vetro**
+- **Adatta barra di riproduzione al tema del testo**: La barra e le icone usano i colori dello sfondo e del testo
 
 ### Visualizzazione testo › Testo fluttuante › Contenuto
 

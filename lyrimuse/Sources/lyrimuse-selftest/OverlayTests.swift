@@ -17,6 +17,7 @@ func runOverlayTests() {
     checkSongWidthDemand()
     checkOverlayFullScreenHide()
     checkOverlayNoLyricsTitle()
+    checkToolbarPalette()
     // ---- 下一句上下交替:当前句按下标奇偶占上下两行,前奏 / 间奏 / 最后一句也按奇偶摆,对唱也交替(04 章决策 89、96、97) ----
     do {
         func place(_ arrangement: A = .alternate, shows: Bool = true, index: Int? = 0, hasLine: Bool = true,
@@ -1768,11 +1769,12 @@ func runOverlayTests() {
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let overlay = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/UI/LyricsOverlayView.swift"), encoding: .utf8)) ?? ""
         let capsule = sourceBody("func overlayCapsuleBackground(", in: overlay)
-        expectEqual([capsule.isEmpty, sourceHas(capsule, ".tint("), sourceHas(capsule, "background(overlayCapsuleShade, in: shape)\n .glassEffect(.regular, in: shape)")],
+        expectEqual([capsule.isEmpty, sourceHas(capsule, ".tint("),
+                     sourceHas(capsule, "background(palette?.plateColor ?? overlayCapsuleShade, in: shape)\n .glassEffect(.regular, in: shape)")],
                     [false, false, true], "控制胶囊: 深色靠叠在玻璃上的一层黑,不靠玻璃 tint(悬浮窗不是激活外观,系统不画 tint)")
         let button = sourceBody("private func iconButton(", in: overlay)
-        expectEqual([sourceHas(button, ".foregroundStyle(tint ?? .white)"),
-                     sourceHas(overlay, "iconButton(.favorite, favorited ? \"heart.fill\" : \"heart\", tint: favorited ? overlayHeartRed : nil)")],
+        expectEqual([sourceHas(button, ".foregroundStyle(tint ?? toolbarInk)"),
+                     sourceHas(overlay, "iconButton(.favorite, favorited ? \"heart.fill\" : \"heart\", tint: favorited ? playback.toolbarPalette?.heartColor ?? overlayHeartRed : nil)")],
                     [true, true], "控制胶囊: 点亮的「喜欢」把红色传进按钮里,外层再套颜色会被图标自己的盖掉")
     }
 

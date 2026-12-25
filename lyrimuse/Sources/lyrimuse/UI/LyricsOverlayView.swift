@@ -173,6 +173,9 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
     @Published private(set) var displayKaraokeUnsungColor: Color = .white.opacity(0.35)
     @Published private(set) var backgroundIsVisible = false
     @Published private(set) var backgroundColor: Color = .clear
+    /// 控制胶囊跟随歌词主题时的一套颜色(`AppSettings.overlayToolbarFollowsTheme`);关着为 nil。只在主题、封面色变了时
+    /// 算一次,视图每次重画只读结果。
+    @Published private(set) var toolbarPalette: OverlayToolbarPalette?
     /// 悬浮歌词背景毛玻璃,见 AppSettings.overlayBackgroundGlass。
     @Published private(set) var backgroundGlass = false
     /// 毛玻璃「浓淡」,见 AppSettings.overlayGlassIntensity / OverlayGlassIntensity。
@@ -203,6 +206,24 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
     /// 窗口摆没摆出来(`SurfaceFeedGate`):收起时换句才变的那几项(`gated`)不发,摆出来之前补发。编辑台预览不接闸,一直发。
     private let live = CurrentValueSubject<Bool, Never>(true)
     private var gateSubscription: AnyCancellable?
+
+    /// 用到的颜色都取订阅发来的值,别在里面回读设置:`@Published` 在写入之前发,回读到的是旧值。
+    private static func toolbarPalettes(_ p: PlaybackCoordinator, _ s: AppSettings) -> AnyPublisher<OverlayToolbarPalette?, Never> {
+        let text = Publishers.CombineLatest4(p.$artworkAccentColor, s.$followsCoverArt, s.$foregroundColor, s.$overlayRainbow)
+        let around = Publishers.CombineLatest4(s.$backgroundIsVisible, s.$backgroundColor, s.$textStrokeEnabled, s.$textStrokeColor)
+        return Publishers.CombineLatest3(s.$overlayToolbarFollowsTheme, text, around)
+            .map { enabled, text, around in
+                OverlayToolbarPalette.resolve(enabled: enabled, theme: {
+                    let (accent, followsCover, fixed, rainbow) = text
+                    let (backgroundVisible, background, strokeEnabled, stroke) = around
+                    return OverlayToolbarPalette.Theme(
+                        text: OverlayToolbarPalette.RGB((followsCover ? accent : nil) ?? fixed), followsCover: followsCover, rainbow: rainbow,
+                        background: backgroundVisible ? OverlayToolbarPalette.RGB(background) : nil, backgroundAlpha: background.srgbAlpha,
+                        stroke: strokeEnabled ? OverlayToolbarPalette.RGB(stroke) : nil, strokeAlpha: stroke.srgbAlpha)
+                }())
+            }
+            .eraseToAnyPublisher()
+    }
 
     /// 接上真窗口的闸(视图出现时接一次)。
     func follow(_ gate: SurfaceFeedGate?) {
@@ -257,7 +278,8 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
                 .map { title, artist, isAd in !title.isEmpty || !artist.isEmpty || isAd }
                 .removeDuplicates()
                 .sink { [weak self] in self?.hasTrack = $0 },
-            p.$isFavorited.removeDuplicates().sink { [weak self] in self?.isFavorited = $0 },
+            p.$isFavorited.combineLatest(LyricsOverlayWindowController.debugFavorited).map { $1 ?? $0 }.removeDuplicates()
+                .sink { [weak self] in self?.isFavorited = $0 },
             p.$hasLyricsContent.removeDuplicates().sink { [weak self] in self?.hasLyricsContent = $0 },
             p.$isCurrentTrackInstrumental.removeDuplicates().sink { [weak self] in self?.isCurrentTrackInstrumental = $0 },
             p.$currentTrackHasNoLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackHasNoLyrics = $0 },
@@ -275,6 +297,7 @@ private final class OverlayPlayback: ObservableObject, PlayerCommandDimming {
                 .map { accent, follows, fg in (follows ? accent : nil) ?? fg }
                 .removeDuplicates()
                 .sink { [weak self] in self?.displayForegroundColor = $0 },
+            Self.toolbarPalettes(p, s).removeDuplicates().sink { [weak self] in self?.toolbarPalette = $0 },
             s.$overlayTranslationColorHex.removeDuplicates()
                 .sink { [weak self] in self?.fixedTranslationColor = $0.isEmpty ? nil : Color(hexWithAlpha: $0) },
             s.$overlayRainbow.removeDuplicates().sink { [weak self] in self?.rainbow = $0 },
@@ -2186,10 +2209,13 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             .padding(.horizontal, 2)
             // 玻璃跟着可见性一起关 —— 理由见 overlayCapsuleBackground 的注释(不关的话,
             // 设置页编辑台里这块胶囊会穿过外面的 .opacity(0) 显出来)。
-            .overlayCapsuleBackground(visible: unlockPillVisible)
+            .overlayCapsuleBackground(visible: unlockPillVisible, palette: playback.toolbarPalette)
             // 离卡片的 4pt 不写在这里,在 controlsSlot 上:槽位放到卡片下方时它要翻面。
             .transition(.opacity)
     }
+
+    /// 控制胶囊里图标、文字、分隔线和高亮圆的颜色:跟随歌词主题时取正文色那一套,关着是白的。
+    private var toolbarInk: Color { playback.toolbarPalette?.iconColor ?? .white }
 
     private var playbackControls: some View {
         // 这排挨着歌词,越小越不挡视线,间距取 5。
@@ -2210,14 +2236,14 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             if let favorited = playback.isFavorited {
                 // 不挂 .help():窗口常年点击穿透,SwiftUI 连 hover 都收不到,系统 tooltip 永远不会弹;
                 // 提示气泡见 controlTooltipOverlay。
-                iconButton(.favorite, favorited ? "heart.fill" : "heart", tint: favorited ? overlayHeartRed : nil)
+                iconButton(.favorite, favorited ? "heart.fill" : "heart", tint: favorited ? playback.toolbarPalette?.heartColor ?? overlayHeartRed : nil)
             }
             // 用一条竖线跟前面的播放按钮分组,提示这是不同类别的操作——这一组是"窗口级"
             // 操作(展开/调整宽度/设置/锁定/关闭),不是"对当前这首歌"的操作。点了锁定之后
             // playback.lockPosition 变 true,这一整排控制按钮(包括它自己)会立刻消失
             // (见 controlsVisible),换成同一个槽位里的"解锁"提示(见 unlockPill)。
             Rectangle()
-                .fill(Color.white.opacity(0.18))
+                .fill(toolbarInk.opacity(0.18))
                 .frame(width: 1, height: 12)
             // 按"点完这排还在不在"排:锁定是这一排里唯一会让整排立刻消失的按钮(点完
             // lockPosition 变 true,controlsVisible 的条件不再成立,整条胶囊换成 unlockPill),
@@ -2234,7 +2260,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         .padding(.horizontal, 2)
         // 玻璃必须跟着 controlsVisible 一起关,光靠外面那句 .opacity(controlsVisible ? 1 : 0)
         // 藏不住它 —— 见 overlayCapsuleBackground 的注释。
-        .overlayCapsuleBackground(visible: controlsVisible)
+        .overlayCapsuleBackground(visible: controlsVisible, palette: playback.toolbarPalette)
         // 隔开按钮胶囊和歌词卡片的那 4pt 不写在这里,在 controlsSlot 上:槽位在「顶部居中」下
         // 会翻到卡片下方,那 4pt 要按上下翻面。
     }
@@ -2279,7 +2305,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     /// 预设模式下拒绝拖动时占据控制排槽位的那条胶囊。
     ///
     /// 跟 `playbackControls` / `unlockPill` **等高**(内容钉 22pt = 播放键的高度),三个状态
-    /// 在同一个槽位里切换歌词不跳。字用 12pt 半粗、白字压深色胶囊 —— 跟这排按钮同一套底,但比
+    /// 在同一个槽位里切换歌词不跳。字用 12pt 半粗,字色和底都跟这排按钮同一套,但比
     /// 图标按钮多一整句话,是这个槽位里最"重"的一个状态;它本来就该抢眼。
     private func placementLockPill(_ text: String) -> some View {
         HStack(spacing: 6) {
@@ -2289,10 +2315,10 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                 .font(.system(size: 12, weight: .semibold))
                 .lineLimit(1)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(toolbarInk)
         .padding(.horizontal, 10)
         .frame(height: 22)
-        .overlayCapsuleBackground(visible: true)
+        .overlayCapsuleBackground(visible: true, palette: playback.toolbarPalette)
         .transition(.opacity)
         .accessibilityLabel(text)
     }
@@ -2303,7 +2329,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     ///
     /// hover 高亮不走 `.onHover`(那条路走不通),而是控制器拿它本来就在算的那次命中测试告诉
     /// 视图哪颗被压着(`Chrome.hoveredControl`),视图只负责画:指针挪到哪颗,哪颗底下浮起一圈
-    /// 白色圆形高亮、图标同时轻微放大,离开就收回去。
+    /// 跟图标同色的淡圆、图标同时轻微放大,离开就收回去。
     ///
     /// **上报矩形的那层 `.background(GeometryReader…)` 必须留在最外面,悬停的变形只准
     /// 发生在它里面**。那个矩形就是控制器分发点击用的判据:一旦让它跟着 hover 一起放大,
@@ -2324,7 +2350,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             // 按钮排露出来就挡着桌面,尽量小是这一排的前提。19/22pt 的点击矩形对鼠标操作
             // (这排按钮从不用于触摸)仍然够点,再小就不好点准。
             .font(.system(size: primary ? 12 : 10.5, weight: .semibold))
-            .foregroundStyle(tint ?? .white)
+            .foregroundStyle(tint ?? toolbarInk)
             // 图标自己放大一点点。1.16 是"看得出来但不跳"的量:这排图标只有 10.5/12pt,
             // 再大就会撞到 5pt 的按钮间距上,显得两颗黏在一起。
             .scaleEffect(hovered ? 1.16 : 1)
@@ -2334,7 +2360,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             // 自己那层玻璃定的:再高就盖过图标,再低在浅色壁纸上看不见。
             .background {
                 Circle()
-                    .fill(Color.white.opacity(active ? 0.3 : (hovered ? 0.18 : 0)))
+                    .fill(toolbarInk.opacity(active ? 0.3 : (hovered ? 0.18 : 0)))
                     .scaleEffect(hovered || active ? 1 : 0.55)
             }
             // 弹一下再停(response 0.24 / damping 0.72),跟灵动岛那几处按压反馈同一手感;
@@ -2814,8 +2840,9 @@ extension View {
     /// 液态玻璃的可见度完全取决于它背后有什么,而这个胶囊背后是**任意桌面壁纸**(比设置页
     /// 卡片背后固定的系统窗口背景变化更大得多),描边是"胶囊边界一定看得见"的唯一保证。
     ///
-    /// 胶囊里的图标固定是白色,而这扇窗常年叠在任意桌面内容之上,所以玻璃上面另叠一层半透明黑
-    /// (`overlayCapsuleShade`)、玻璃本身固定用深色那一档,亮壁纸上白图标才读得清。别改回 `Glass.tint(...)`:
+    /// 颜色:`palette` 为 nil 时图标是白的,而这扇窗常年叠在任意桌面内容之上,所以玻璃上面另叠一层半透明黑
+    /// (`overlayCapsuleShade`)、玻璃本身固定用深色那一档,亮壁纸上白图标才读得清;跟随歌词主题时叠的那层和玻璃的深浅
+    /// 换成 `palette` 的。别改回 `Glass.tint(...)`:
     /// 悬浮窗永远不是激活外观,系统在失焦那一档里不画 tint,浅色桌面上会变成浅灰底配白图标(见 04 章决策 137)。
     /// 不用 `.interactive()`——这扇
     /// 窗口常年 `ignoresMouseEvents`,SwiftUI 收不到真实的指针/点击事件,interactive
@@ -2837,28 +2864,48 @@ extension View {
     /// 玻璃层换了视图身份 —— 落在 body 那条 `.animation(_:value: controlsVisible)` 的事务里,
     /// SwiftUI 给它默认的淡入淡出,跟图标那半边同一档时长,观感上仍是一起淡进淡出。)
     @ViewBuilder
-    func overlayCapsuleBackground(visible: Bool = true) -> some View {
+    func overlayCapsuleBackground(visible: Bool = true, palette: OverlayToolbarPalette? = nil) -> some View {
         let shape = Capsule()
         if #available(macOS 26.0, *) {
             if visible {
-                background(overlayCapsuleShade, in: shape)
+                background(palette?.plateColor ?? overlayCapsuleShade, in: shape)
                     .glassEffect(.regular, in: shape)
-                    .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5))
-                    .environment(\.colorScheme, .dark)
+                    .overlay(shape.strokeBorder((palette?.edgeColor ?? .white).opacity(0.12), lineWidth: 0.5))
+                    .environment(\.colorScheme, palette?.plateIsLight == true ? .light : .dark)
             } else {
                 // 不套玻璃 = 不被玻璃容器收走,外面那句 .opacity(0) 才藏得住这块胶囊。
                 // 玻璃和描边都不参与布局,省掉它们不改变槽位尺寸,歌词位置照旧不跳。
                 self
             }
         } else {
-            background(.black.opacity(0.55), in: shape)
-                .overlay(shape.strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+            background(palette?.plateColor ?? .black.opacity(0.55), in: shape)
+                .overlay(shape.strokeBorder((palette?.edgeColor ?? .white).opacity(0.1), lineWidth: 1))
         }
     }
 }
 
 /// 控制胶囊玻璃上叠的那层黑:纯白桌面上白图标对底板的对比度约 6(不叠是 1.3)。
 private let overlayCapsuleShade = Color.black.opacity(0.45)
+
+private extension OverlayToolbarPalette {
+    var iconColor: Color { icon.color }
+    var heartColor: Color { heart.color }
+    var plateColor: Color { plate.color.opacity(plateAlpha) }
+    var edgeColor: Color { plateIsLight ? .black : .white }
+}
+
+private extension OverlayToolbarPalette.RGB {
+    init(_ color: Color) {
+        let c = NSColor(color).sRGBOrWhite
+        self.init(r: c.redComponent, g: c.greenComponent, b: c.blueComponent)
+    }
+
+    var color: Color { Color(.sRGB, red: r, green: g, blue: b) }
+}
+
+private extension Color {
+    var srgbAlpha: Double { Double(NSColor(self).sRGBOrWhite.alphaComponent) }
+}
 /// 点亮的「喜欢」。写死色值,不用 `Color.red`:系统红在玻璃上会跟着背后的亮度变,浅色桌面上发粉。
 private let overlayHeartRed = Color(.sRGB, red: 1, green: 0.3, blue: 0.26)
 

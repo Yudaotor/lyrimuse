@@ -148,6 +148,33 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case glassIcon = "glass-icon"
     }
 
+    /// `debug/overlay-controls` 的几项,nil / false = 这次不动。
+    public struct OverlayControlsDebug: Equatable, Sendable {
+        public enum Favorite: String, Equatable, Sendable { case on, off, auto }
+        public enum Backdrop: String, Equatable, Sendable { case light, dark, off }
+
+        public var show: Bool?
+        public var hover: OverlayControlID?
+        public var adjust: Bool?
+        public var favorite: Favorite?
+        public var notice: Bool
+        public var follow: Bool?
+        public var theme: String?
+        public var backdrop: Backdrop?
+
+        public init(show: Bool? = nil, hover: OverlayControlID? = nil, adjust: Bool? = nil, favorite: Favorite? = nil,
+                    notice: Bool = false, follow: Bool? = nil, theme: String? = nil, backdrop: Backdrop? = nil) {
+            self.show = show
+            self.hover = hover
+            self.adjust = adjust
+            self.favorite = favorite
+            self.notice = notice
+            self.follow = follow
+            self.theme = theme
+            self.backdrop = backdrop
+        }
+    }
+
     /// `debug/star-prompt` 盖上的状态(14 章决策 368)。
     public enum StarPromptState: String, CaseIterable, Equatable, Sendable {
         case due
@@ -971,6 +998,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 悬浮歌词「文字不透明度」(按设置的区间夹取)、「文字颜色」从哪来、「文字描边」开关和「描边粗细」,跟设置页「颜色」走同几个设置:
         /// `debug/overlay-text?opacity=0.4&color=cover|custom|rainbow&stroke=0|1&stroke-width=thin|standard|thick`,至少带一个。
         case overlayText(opacity: Double?, color: String?, stroke: Bool? = nil, strokeWidth: OverlayTextStrokeWidth? = nil)
+        /// 悬浮歌词的播放工具栏,不动真鼠标截图用:
+        /// `debug/overlay-controls?show=0|1&hover=<按钮>&adjust=0|1&favorite=on|off|auto&notice=1&follow=0|1&theme=<内置主题>`
+        /// `&backdrop=light|dark|off`,至少带一个。
+        /// `show` 当作指针停在歌词上(120 秒后自己收起,这期间不认真鼠标),`hover` 指针停在哪颗(`OverlayControlID`,自带 show=1);
+        /// `adjust` 开关「调整宽度」;`favorite` 那颗心当作喜欢 / 没喜欢 / 交还,只改画面;`notice` 弹一次「位置已固定」;
+        /// `backdrop` 把窗口压到墙纸后面、底色换成纯白 / 纯黑(先发它再开悬浮歌词,用户屏幕上不会闪出来),`off` 交还;
+        /// `follow`、`theme`(`builtin-` 后面那截)写真设置:「播放工具栏跟随歌词主题」和配色。都由 `debug/restore` 还原。
+        case overlayControls(OverlayControlsDebug)
         /// 把标题为 `title` 的那扇 App 窗口挪到 (x, y):全局坐标、左上角原点(同 `check-windows.swift` 打印的),不激活。
         /// `debug/move-window?title=搜索歌词…&x=-200&y=-1200`:把预览会停表的窗口挪到没被盖住的屏上再录帧。
         /// 带 `w`、`h`(点,都要大于 0,可只带一个)时连大小一起改,不低于窗口的最小尺寸:验窄窗 / 宽窗排版用。
@@ -1657,6 +1692,20 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             if strokeWidthValue != nil, strokeWidth == nil { return nil }
             guard opacity != nil || color != nil || stroke != nil || strokeWidth != nil else { return nil }
             self = .debug(.overlayText(opacity: opacity, color: color, stroke: stroke, strokeWidth: strokeWidth))
+        case ("debug", "/overlay-controls"):
+            let hover = value("hover").flatMap(OverlayControlID.init(rawValue:))
+            let favorite = value("favorite").flatMap { OverlayControlsDebug.Favorite(rawValue: $0.lowercased()) }
+            if value("hover") != nil, hover == nil { return nil }
+            if value("favorite") != nil, favorite == nil { return nil }
+            let backdrop = value("backdrop").flatMap { OverlayControlsDebug.Backdrop(rawValue: $0.lowercased()) }
+            if value("backdrop") != nil, backdrop == nil { return nil }
+            let options = OverlayControlsDebug(
+                show: value("show").flatMap(Self.parseBool), hover: hover, adjust: value("adjust").flatMap(Self.parseBool),
+                favorite: favorite, notice: value("notice").flatMap(Self.parseBool) ?? false,
+                follow: value("follow").flatMap(Self.parseBool), theme: value("theme").flatMap { $0.isEmpty ? nil : $0.lowercased() },
+                backdrop: backdrop)
+            guard options != OverlayControlsDebug() else { return nil }
+            self = .debug(.overlayControls(options))
         case ("debug", "/notch-style"):
             let style = value("style").flatMap { $0.isEmpty ? nil : $0 }
             let expanded = value("expanded").flatMap { $0.isEmpty ? nil : $0 }
@@ -3088,6 +3137,18 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let color { items.append(URLQueryItem(name: "color", value: color)) }
                 if let stroke { items.append(URLQueryItem(name: "stroke", value: stroke ? "1" : "0")) }
                 if let strokeWidth { items.append(URLQueryItem(name: "stroke-width", value: strokeWidth.rawValue)) }
+                components.queryItems = items
+            case let .overlayControls(options):
+                components.path = "/overlay-controls"
+                var items: [URLQueryItem] = []
+                if let show = options.show { items.append(URLQueryItem(name: "show", value: show ? "1" : "0")) }
+                if let hover = options.hover { items.append(URLQueryItem(name: "hover", value: hover.rawValue)) }
+                if let adjust = options.adjust { items.append(URLQueryItem(name: "adjust", value: adjust ? "1" : "0")) }
+                if let favorite = options.favorite { items.append(URLQueryItem(name: "favorite", value: favorite.rawValue)) }
+                if options.notice { items.append(URLQueryItem(name: "notice", value: "1")) }
+                if let follow = options.follow { items.append(URLQueryItem(name: "follow", value: follow ? "1" : "0")) }
+                if let theme = options.theme { items.append(URLQueryItem(name: "theme", value: theme)) }
+                if let backdrop = options.backdrop { items.append(URLQueryItem(name: "backdrop", value: backdrop.rawValue)) }
                 components.queryItems = items
             case let .notchStyle(style, expanded):
                 components.path = "/notch-style"
