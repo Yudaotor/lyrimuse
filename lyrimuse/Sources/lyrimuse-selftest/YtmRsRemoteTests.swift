@@ -364,7 +364,7 @@ func checkYtmRsRemote() {
         var half = R.Clock()
         start(&half, from: 10, rate: 0.5, zero: 500)
         let halfRates = feed(&half, 11...24, rate: 0.5, zero: 500)
-        expectEqual([Array(halfRates.prefix(5)) == unmeasured, Set(halfRates.dropFirst(5)) == [0.5]], [true, true], "ytm-rs 倍速: 最慢的 0.5 倍 12 秒窗口里也攒得够格数")
+        expectEqual([Array(halfRates.prefix(6)) == unmeasured + [nil], Set(halfRates.dropFirst(6)) == [0.5]], [true, true], "ytm-rs 倍速: 最慢的 0.5 倍 12 秒窗口里也攒得够格数")
 
         events = []
         var double = R.Clock()
@@ -556,7 +556,7 @@ func checkYtmRsRemote() {
             return out
         }
         // 调慢:落到最慢一档之前的那一小段读数还按旧速度走(不越过下一格),之后不超前、步速不高过真值。
-        let slowdowns: [(from: Double, to: Double, within: Double)] = [(1.5, 0.75, 1.2), (1, 0.75, 1.8), (2, 1, 1), (1, 0.5, 1.6), (2, 0.5, 1), (1.5, 1, 1.2),
+        let slowdowns: [(from: Double, to: Double, within: Double)] = [(1.5, 0.75, 1.2), (1, 0.75, 2.2), (2, 1, 1), (1, 0.5, 1.6), (2, 0.5, 1), (1.5, 1, 1.2),
                                                                       (0.75, 0.5, 2.2), (1, 0.9, 4.2), (1, 0.95, 6.5)]
         for (from, to, within) in slowdowns {
             for switchAt in [30.02, 30.3, 30.62] {
@@ -612,14 +612,32 @@ func checkYtmRsRemote() {
         expectEqual(loose + [sparse.tempo.offUnit, sparse.settled, sparse.unitSince != nil], [true, false, false, true, true],
                     "ytm-rs 调速: 2 倍时上界不算夹准;回到 1 倍的那一格(这里隔一帧才到一帧,\(sparseSteps) 格;之前量出 \(fastRate))重夹并算夹准")
 
+        // 0.4.x 窗口看不见时每 0.25 秒看一次位置:头一格准、之后每格都晚出 0.30 秒,不当走慢;真调速照样认得出。
+        func polled(_ rate: Double) -> (kinds: Set<Bool>, clock: R.Clock) {
+            var clock = R.Clock(), kinds: Set<Bool> = []
+            _ = clock.handle(at(song, 0, playing: false), at: 95)
+            _ = clock.handle(at(song, 0), at: 100)
+            for p in 1...24 {
+                let now = 100 + Double(p) / rate + (rate == 1 && p < 3 ? 0.02 : 0.30)
+                if let due = clock.overdueAt, due + R.overdueMarginSecs < now { _ = clock.expire(at: due + R.overdueMarginSecs) }
+                _ = clock.handle(at(song, Double(p)), at: now)
+                kinds.insert(clock.tempo.offUnit)
+            }
+            return (kinds, clock)
+        }
+        let lateUnit = polled(1), lateSlow = polled(0.75), lateFast = polled(1.5)
+        expectEqual([lateUnit.kinds == [false], lateUnit.clock.startBound.map { near($0, 100) }, lateSlow.clock.tempo.rate == 0.75, lateFast.clock.tempo.rate == 1.5],
+                    [true, true, true, true],
+                    "ytm-rs 逾期: 帧稳定晚出 0.30 秒不当走慢;0.75、1.5 倍照样量得出(\(lateSlow.clock.tempo.rate ?? -1)、\(lateFast.clock.tempo.rate ?? -1))")
+
         // 逾期的时刻:当它是 1 倍时按上界算。
         var unit = R.Clock()
         _ = unit.handle(at(song, 0, playing: false), at: 95)
         _ = unit.handle(at(song, 0), at: 100)
         for p in 1...8 { _ = unit.handle(at(song, Double(p)), at: 100 + Double(p) + late[p % late.count]) }
         var early = unit, due = unit, stale = unit, held = unit
-        expectEqual([unit.overdueAt.map { near($0, 109.25) }, early.expire(at: 109.249) == nil, early == unit, due.expire(at: 109.25) == .rateChanged],
-                    [true, true, true, true], "ytm-rs 逾期: 1 倍时下一帧过了上界推出来的时刻 0.25 秒算逾期,没到不动")
+        expectEqual([unit.overdueAt.map { near($0, 109.35) }, early.expire(at: 109.349) == nil, early == unit, due.expire(at: 109.351) == .rateChanged],
+                    [true, true, true, true], "ytm-rs 逾期: 1 倍时下一帧过了上界推出来的时刻 0.35 秒算逾期,没到不动")
         expectEqual([due.tempo.offUnit, due.tempo.effective == 0.5, due.tempo.rate == nil, due.tempo.steps.isEmpty, due.overdueAt == nil, due.expire(at: 110) == nil],
                     [true, true, true, true, true, true], "ytm-rs 逾期: 逾期后进变速上下文、落到最慢一档、攒下的格清掉,不再逾期")
         func read(_ c: R.Clock, _ now: Double) -> R.Reading { c.reading(song: song.song, systemPlaying: true, systemStart: nil, now: now) }
@@ -682,16 +700,21 @@ func checkYtmRsRemote() {
             for step in steps { out.observe(position: step.position, at: step.at) }
             return out
         }
-        let onTime = tempo([(0, 0), (1, 1), (2, 2), (3.24, 3)]), lateStep = tempo([(0, 0), (1, 1), (2, 2), (3.26, 3)])
+        let onTime = tempo([(0, 0), (1, 1), (2, 2), (3.34, 3)]), overGrace = tempo([(0, 0), (1, 1), (2, 2), (3.36, 3)])
+        // 知道位置在哪一刻还没到的,不多容那 0.1 秒。
+        var lateStep = tempo([(0, 0), (1, 1), (2, 2)])
+        lateStep.observe(position: 3, at: 3.26, after: 3.16)
+        expectEqual([overGrace.offUnit, overGrace.effective == 0.5, overGrace.steps.count == 1], [true, true, true],
+                    "ytm-rs 步速: 帧准时的版本,1 倍时一格晚出 0.35 秒以上才进变速上下文")
         expectEqual([onTime.offUnit, onTime.steps.count == 3, lateStep.offUnit, lateStep.effective == 0.5, lateStep.steps.count == 1],
-                    [false, true, true, true, true], "ytm-rs 步速: 1 倍时一格晚出 0.25 秒以上就进变速上下文、落到最慢一档,只留这一格")
+                    [false, true, true, true, true], "ytm-rs 步速: 1 倍时一格晚出就进变速上下文、落到最慢一档,只留这一格(不知道何时没到的容 0.35 秒,知道的 0.25 秒)")
         var creep = T()
         var crept: [Int] = []
-        for p in 0...6 {
-            creep.observe(position: Double(p), at: Double(p) * 1.07)
+        for p in 0...7 {
+            creep.observe(position: Double(p), at: Double(p) * 1.08)
             if creep.offUnit { crept.append(p) }
         }
-        expectEqual(crept, [5, 6], "ytm-rs 步速: 每格只晚 0.07 秒,累计比窗口里最早的晚出 0.25 秒也算走慢了")
+        expectEqual(crept, [6, 7], "ytm-rs 步速: 每格只晚 0.08 秒,累计比窗口里最早的晚出 0.35 秒也算走慢了")
         func lagging(_ newest: Double) -> Bool { T.lags([T.Step(at: 0.2, position: 0), T.Step(at: 1, position: 1), T.Step(at: newest, position: 2)], rate: 1) }
         expectEqual([lagging(2.24), lagging(2.26)], [false, true], "ytm-rs 步速: 累计晚出跟窗口里折回最早的那一格比,不是跟头一格比")
         var measured = T()
@@ -846,8 +869,8 @@ func checkYtmRsRemote() {
         expectEqual(times, [0.05, 0.1, 0.15], "ytm-rs 问位置: 1 倍夹准时下一格晚了 0.05、0.1、0.15 秒各问一次")
         expectEqual([playing(4).askAt.map { near($0, 104.85) }, playing(5, ticks: false).askAt == nil], [true, true],
                     "ytm-rs 问位置: 每 4 格在下一格之前提前问一次;帧准时的版本不问")
-        expectEqual([playing(5).overdueAt.map { near($0, 107.3) }, pinned.overdueAt.map { $0 > 106.25 && $0 < 106.45 }, playing(5, ticks: false).overdueAt.map { near($0, 106.25) }],
-                    [true, true, true], "ytm-rs 问位置: 没问过的等满 1.3 秒才算逾期,问过两次没动的不用等;帧准时的版本照旧 0.25 秒")
+        expectEqual([playing(5).overdueAt.map { near($0, 107.3) }, pinned.overdueAt.map { $0 > 106.25 && $0 < 106.45 }, playing(5, ticks: false).overdueAt.map { near($0, 106.35) }],
+                    [true, true, true], "ytm-rs 问位置: 没问过的等满 1.3 秒才算逾期,问过两次没动的不用等;帧准时的版本 0.35 秒")
         var resumed = playing(5)
         _ = resumed.handle(frame(5, playing: false), at: 105.4)
         let paused = resumed.askAt

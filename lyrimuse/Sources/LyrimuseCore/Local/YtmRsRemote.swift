@@ -145,6 +145,9 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
         public static let grid: [Double] = (10...40).map { Double($0) / 20 }
         /// 一格的到达时刻最多晚这么久(实录里同一速度下散开约 0.15 秒)。
         public static let jitter: Double = 0.25
+        /// 当它是 1 倍时,没有 `after` 的格多容这么久才算走慢:0.4.x 窗口看不见时每 0.25 秒看一次位置,加上推送,一格能稳定晚出
+        /// 0.30 秒。量别的速度不放宽,放宽了会取到慢一档。
+        public static let unitGrace: Double = 0.1
         /// 问出来的下界再放宽这么多:它自己的位置约 0.1 秒才更新一次。`Clock.askLateSecs` 的头一次落在这个范围里:只问过那一次的,
         /// 答得再慢也不会让准时的一格算成走慢。
         public static let askSlack: Double = 0.08
@@ -187,6 +190,7 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
         @discardableResult
         public mutating func observe(position: Double, at now: Double, after: Double? = nil) -> Unit? {
             let slack = max(Self.jitter, after.map { now - $0 + Self.askSlack } ?? 0)
+            let grace = after == nil && !offUnit ? Self.unitGrace : 0
             guard let last = mark else {
                 mark = Step(at: now, position: position, slack: slack)
                 return nil
@@ -205,21 +209,21 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
             steps.append(Step(at: now, position: position, slack: slack))
             steps.removeAll { now - $0.at > Self.windowSecs }
             if steps.count > Self.maxSteps { steps.removeFirst(steps.count - Self.maxSteps) }
-            if let pacing, took > moved / pacing + slack || Self.lags(steps, rate: pacing) {
+            if let pacing, took > moved / pacing + slack + grace || Self.lags(steps, rate: pacing, grace: grace) {
                 steps.removeFirst(steps.count - 1)
                 slowDown()
             }
-            return offUnit ? measureOffUnit() : measureUnit()
+            return offUnit ? measureOffUnit() : measureUnit(grace: grace)
         }
 
-        private mutating func measureUnit() -> Unit? {
+        private mutating func measureUnit(grace: Double) -> Unit? {
             guard steps.count >= Self.minSteps else {
                 rate = nil
                 return nil
             }
             // 不是 1 倍时只拿到达时刻知道得准的那几格量:晚多久说不准的格对得上一大片速度,取最慢的会慢出一截。
             let exact = Array(steps.reversed().prefix { $0.slack <= Self.exactSlack }.reversed())
-            let unit = Self.start(of: steps, rate: 1).map { (rate: 1.0, start: $0) }
+            let unit = Self.start(of: steps, rate: 1, grace: grace).map { (rate: 1.0, start: $0) }
             if unit == nil, exact.count < Self.minSteps {
                 rate = nil
                 return nil
@@ -285,17 +289,17 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
             misses = 0
         }
 
-        /// 最新一格按 `rate` 折回的时刻比窗口里最早的晚出它自己的 `slack`:走得比它慢。
-        public static func lags(_ steps: [Step], rate: Double) -> Bool {
+        /// 最新一格按 `rate` 折回的时刻比窗口里最早的晚出它自己的 `slack` 加 `grace`:走得比它慢。
+        public static func lags(_ steps: [Step], rate: Double, grace: Double = 0) -> Bool {
             guard let earliest = steps.map({ $0.at - $0.position / rate }).min(), let newest = steps.last else { return false }
-            return newest.at - newest.position / rate - earliest > newest.slack
+            return newest.at - newest.position / rate - earliest > newest.slack + grace
         }
 
         /// 这些格按 `rate` 对不对得上;对得上时交出按它折回的歌内 0 秒时刻(最近 `phaseSteps` 格里最早的)。
-        public static func start(of steps: [Step], rate: Double) -> Double? {
+        public static func start(of steps: [Step], rate: Double, grace: Double = 0) -> Double? {
             let starts = steps.map { $0.at - $0.position / rate }
-            guard let earliest = starts.min(), !lags(steps, rate: rate) else { return nil }
-            let late = zip(starts, steps).filter { $0 - earliest > $1.slack }.count
+            guard let earliest = starts.min(), !lags(steps, rate: rate, grace: grace) else { return nil }
+            let late = zip(starts, steps).filter { $0 - earliest > $1.slack + grace }.count
             guard late <= steps.count / 8 else { return nil }
             return starts.suffix(phaseSteps).min()
         }
@@ -568,7 +572,7 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
         public var overdueAt: Double? {
             guard playing, let known = startBound else { return nil }
             guard let due = tempo.offUnit ? tempo.overdueAt : known + lastPosition + 1 + Tempo.jitter else { return nil }
-            guard ticks else { return due }
+            guard ticks else { return tempo.offUnit ? due : due + Tempo.unitGrace }
             let expected = due - Tempo.jitter
             let late = asks.filter { $0 >= expected + Tempo.askSlack }.prefix(2)
             guard late.count == 2, let asked = late.last else { return expected + Self.tickSecs }
