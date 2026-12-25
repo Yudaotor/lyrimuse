@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import LyrimuseCore
 
 /// 屏幕上此刻看不看得见东西:锁屏、熄屏、系统睡眠、切到别的用户任一成立就是看不见。
 ///
@@ -14,6 +15,9 @@ final class ScreenVisibility: ObservableObject {
     private(set) var lockScreenShowsNotch = false
     /// 上面两项有一项变了就发,这时两项都已是新值。
     let changes = PassthroughSubject<Void, Never>()
+
+    /// 启动时问到的状态,只给 `debug/state` 看。
+    var atLaunch: ScreenSnapshot?
 
     private var real = (hidden: false, lockScreenShowsNotch: false)
     /// `debug/screen-hidden`:当作看不见,到这一刻为止;nil = 照真实的来。
@@ -43,6 +47,7 @@ final class ScreenVisibility: ObservableObject {
 
     var debugState: [String: Any] {
         ["hidden": isHidden, "reallyHidden": real.hidden, "lockScreenShowsNotch": lockScreenShowsNotch,
+         "atLaunch": atLaunch.map { ["locked": $0.locked, "displayAsleep": $0.displayAsleep, "sessionInactive": $0.sessionInactive] as Any } ?? NSNull(),
          "debugSecondsLeft": debugHiddenUntil.map { Int($0.timeIntervalSinceNow.rounded()) as Any } ?? NSNull()]
     }
 

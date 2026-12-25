@@ -159,7 +159,13 @@ enum DebugDeepLinks {
         case .checkpoint: checkpoint()
         case .restore: restore()
         case let .simulate(title, artist, album, duration, position, playing, ad, artworkPath, localFile, localFilePlayer, volume,
-                           playingDuration, rate):
+                           playingDuration, rate, lyricsPath):
+            // 歌词文件限 1MB,读不到就照常从缓存找。
+            let lyrics = lyricsPath.flatMap { path -> String? in
+                let url = URL(fileURLWithPath: path)
+                guard let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size <= 1_000_000 else { return nil }
+                return FileIO.read(url).flatMap { String(data: $0, encoding: .utf8) }
+            }
             // 封面只读本机文件,限 20MB;读不到就当没有封面。
             let artwork = artworkPath.flatMap { path -> Data? in
                 let url = URL(fileURLWithPath: path)
@@ -168,7 +174,7 @@ enum DebugDeepLinks {
             }
             PlaybackSimulation.begin(PlaybackSimulation(
                 title: title, artist: artist, album: album, duration: duration, position: position, playing: playing, ad: ad,
-                artwork: artwork, volume: volume, playingDuration: playingDuration, rate: rate ?? 1))
+                artwork: artwork, volume: volume, playingDuration: playingDuration, rate: rate ?? 1, lyrics: lyrics))
             NowPlayingLocalFileModel.shared.update(localFile.map {
                 NowPlayingLocalFile(player: localFilePlayer ?? PlaybackSimulation.bundleIdentifier, path: $0)
             })
@@ -2516,6 +2522,19 @@ enum DebugLaunchStall {
         Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "debug")
             .notice("debug launch stall seconds=\(seconds, privacy: .public)")
         MainThreadWatchdog.shared.simulateStall(seconds: seconds)
+    }
+}
+
+/// 启动参数 `--debug-launch-screen=locked,asleep,inactive`(任选,`none` 是都不成立):启动时当作问到的是这个状态,不锁屏就能验
+/// 「锁着屏时启动」。之后真的锁屏 / 解锁照样按通知走;没有别的收法,重启 App 复原。同样只在 `debug:deepLinks` 为真时生效。
+@MainActor
+enum DebugLaunchScreen {
+    static let argumentPrefix = "--debug-launch-screen="
+
+    static func requested(arguments: [String] = CommandLine.arguments) -> ScreenSnapshot? {
+        guard let arg = arguments.first(where: { $0.hasPrefix(argumentPrefix) }),
+              UserDefaults.standard.bool(forKey: DebugDeepLinks.enabledKey) else { return nil }
+        return ScreenSnapshot(debug: String(arg.dropFirst(argumentPrefix.count)))
     }
 }
 

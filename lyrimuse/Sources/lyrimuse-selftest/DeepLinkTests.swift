@@ -1995,6 +1995,10 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/simulate?title=x&file=rel.mp3"),
                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true)),
                     "debug: 模拟播放的本地文件不是绝对路径就不认")
+        expectEqual([link("lyrimuse://debug/simulate?title=x&lyrics=/tmp/a%20b.lrc"), link("lyrimuse://debug/simulate?title=x&lyrics=a.lrc")],
+                    [.debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true, lyricsPath: "/tmp/a b.lrc")),
+                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true))],
+                    "debug: 模拟播放自带歌词文件,不是绝对路径就不认")
         expectEqual(link("lyrimuse://debug/lyrics-search") == nil && link("lyrimuse://debug/lyrics-search?key=") == nil, true,
                     "debug: 搜索歌词窗口没带写法键认不出")
         expectEqual(link("lyrimuse://debug/import-watch") == nil && link("lyrimuse://debug/import-watch?path=rel") == nil, true,
@@ -2289,6 +2293,10 @@ func runDeepLinkTests() {
         let doubled = PlaybackSimulation(title: "a", artist: "b", album: "", duration: 10, position: 2, playing: true, rate: 2, anchoredAt: t0)
         expectEqual([doubled.elapsed(at: t0.addingTimeInterval(3)), doubled.snapshot(at: t0)?.playbackRate,
                      doubled.isPlaying(at: t0.addingTimeInterval(4)) ? 1 : 0], [8, 2, 0], "模拟播放: 倍速时位置按倍速走,快照照报倍速")
+        let own = PlaybackSimulation(title: "a", artist: "b", album: "", duration: 10, position: 2, playing: true,
+                                     lyrics: "[00:02.00]مرحبا\n[2000,1000](2000,1000,0)مرحبا", anchoredAt: t0).ownLyrics
+        expectEqual([own?.lyrics, own?.lyricsYRC, sim.ownLyrics?.lyrics], ["[00:02.00]مرحبا", "[2000,1000](2000,1000,0)مرحبا", nil],
+                    "模拟播放: 自带的歌词分成 LRC 和逐字两份,没带就去缓存找")
         expectEqual(sim.snapshot(at: t0)?.isAd == nil
                         && PlaybackSimulation(title: "a", artist: "", album: "", duration: 30, position: 0, playing: true, ad: true)
                             .snapshot(at: t0)?.isAd == true, true,
@@ -2755,7 +2763,7 @@ func runDeepLinkTests() {
             .debug(.updateSource(.declineTakeover(true))), .debug(.updateSource(.declineTakeover(false))),
             .debug(.updateSource(.failList(true))), .debug(.updateSource(.failList(false))),
             .debug(.simulate(title: "长 版", artist: "Lyrimuse测试", album: "", duration: 420, position: 410, playing: true,
-                             playingDuration: 430.853, rate: 1.5)),
+                             playingDuration: 430.853, rate: 1.5, lyricsPath: "/tmp/a b.lrc")),
             .debug(.fullScreenGame(layer: 26, quiet: false)), .debug(.fullScreenGame(layer: nil, quiet: false)),
             .debug(.fullScreenGame(layer: 26, quiet: true)), .debug(.fullScreenGame(layer: nil, quiet: true)),
             .debug(.accessibilityAccess(nil)), .debug(.accessibilityAccess(.init(scope: .none))),

@@ -73,8 +73,7 @@ public enum MainThreadThrottle {
     /// 这是发给 WindowServer 的同步 mach 消息(实测一次约 0.24 毫秒),WindowServer 卡住时调用方跟着卡;
     /// 看门狗队列上别直接调,读 `ScreenLockState`。
     public static func screenIsLocked() -> Bool {
-        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
-        return session?["CGSSessionScreenIsLocked"] as? Bool ?? false
+        ScreenSnapshot.locked(in: CGSessionCopyCurrentDictionary() as? [String: Any])
     }
 
     /// `THREAD_EXTENDED_INFO` 的当前优先级与基础优先级取小的;读不到为 nil。

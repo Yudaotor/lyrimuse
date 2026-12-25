@@ -143,6 +143,32 @@ private func runPollerWiring() {
                     && sourceHas(reread, "guard let self, !asleep, events == self.displayEvents, self.screensAreAsleep else { return }")
                     && !reread.contains("screensAreAsleep = true"), true,
                 "屏幕看不看得见: 重读在后台,期间来过通知就作废,只往亮着纠正")
+    // 锁着屏、熄着屏时启动。
+    let console = "kCGSSessionOnConsoleKey", locked = "CGSSessionScreenIsLocked"
+    expectEqual([ScreenSnapshot(session: [console: true], displayAsleep: false),
+                 ScreenSnapshot(session: [console: true, locked: true], displayAsleep: false),
+                 ScreenSnapshot(session: [console: true, locked: false], displayAsleep: false),
+                 ScreenSnapshot(session: [console: false], displayAsleep: false),
+                 ScreenSnapshot(session: [console: true], displayAsleep: true),
+                 ScreenSnapshot(session: [console: false, locked: true], displayAsleep: true),
+                 ScreenSnapshot(session: [:], displayAsleep: false), ScreenSnapshot(session: nil, displayAsleep: false)],
+                [.init(), .init(locked: true), .init(), .init(sessionInactive: true), .init(displayAsleep: true),
+                 .init(locked: true, displayAsleep: true, sessionInactive: true), .init(), .init()],
+                "启动时的屏幕状态: 没锁时没有锁屏那一项,台前那一项明确为假才算切走,读不到按看得见算")
+    expectEqual([ScreenSnapshot(), .init(locked: true), .init(displayAsleep: true), .init(sessionInactive: true)].map(\.isHidden),
+                [false, true, true, true], "启动时的屏幕状态: 任一成立就是看不见")
+    expectEqual([ScreenSnapshot(debug: "locked,asleep"), ScreenSnapshot(debug: "inactive"), ScreenSnapshot(debug: "none"), ScreenSnapshot(debug: "lock")],
+                [.init(locked: true, displayAsleep: true), .init(sessionInactive: true), .init(), nil], "启动时的屏幕状态: 启动参数的写法")
+    let observing = sourceBody("private func startObservingScreenLock()", in: delegate)
+    let adopting = sourceBody("private func adoptScreenAtLaunch()", in: delegate)
+    expectEqual(observing.components(separatedBy: "addObserver(").count == 3
+                    && observing.components(separatedBy: "addObserver(").last?.contains("adoptScreenAtLaunch()") == true
+                    && sourceHas(adopting, "DebugLaunchScreen.requested() ?? ScreenSnapshot.read()")
+                    && sourceHas(adopting, "guard screen.isHidden else { return }\nscreenIsLocked = screen.locked\nscreensAreAsleep = screen.displayAsleep\nsessionIsInactive = screen.sessionInactive\napplyScreenHidden()"), true,
+                "启动时的屏幕状态: 登记完通知再问,跟通知走同一处落地")
+    expectEqual(sourceHas(observing, "if !locked { self?.rereadDisplayAfterWake() }")
+                    && sourceHas(observing, "{ $0.sessionIsInactive = false; $0.rereadDisplayAfterWake() }"), true,
+                "启动时的屏幕状态: 熄着屏启动后没收到亮屏通知,解锁、切回这个用户时重读一次")
     let visibility = sourceText("lyrimuse/UI/ScreenVisibility.swift")
     expectEqual(sourceHas(sourceBody("private func apply()", in: visibility), "real.hidden || debugHiddenUntil != nil")
                     && sourceHas(sourceBody("func setHidden(", in: visibility), "real = (hidden, lockScreenShowsNotch)"), true,

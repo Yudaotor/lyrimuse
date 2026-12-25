@@ -6817,7 +6817,7 @@ public final class LocalPlaybackSource: ObservableObject {
         // 放在等值闸之前:一条先按歌查缓存、随后才认出是单集时,两次都是空内容,闸会早退。
         let usesTranscript = transcript != nil
         if usesTranscript != currentTrackUsesTranscript { currentTrackUsesTranscript = usesTranscript }
-        let found = transcript ?? EnrichCacheReader.lookup(
+        let found = transcript ?? PlaybackSimulation.current?.ownLyrics ?? EnrichCacheReader.lookup(
             artist: snapshot.artist ?? "",
             title: snapshot.title ?? "",
             album: snapshot.album ?? ""

@@ -774,7 +774,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 屏幕熄 / 亮的通知来过几次,`rereadDisplayAfterWake` 用它认出读的那会儿状态又变了。
     private var displayEvents = 0
 
-    /// 系统醒来后重读一次屏幕真的熄没熄:漏收了亮屏通知时不至于一直当作看不见。只往亮着纠正。读在后台
+    /// 系统醒来、解锁、切回这个用户后重读一次屏幕真的熄没熄:漏收了亮屏通知时不至于一直当作看不见。只往亮着纠正。读在后台
     ///(跟 WindowServer 的往返),读的期间又来了熄屏 / 亮屏通知就不用这次的结果。
     private func rereadDisplayAfterWake() {
         guard screensAreAsleep else { return }
@@ -801,6 +801,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 MainActor.assumeIsolated {
                     self?.screenIsLocked = locked
                     self?.applyScreenHidden()
+                    if !locked { self?.rereadDisplayAfterWake() }
                 }
             }
         }
@@ -811,7 +812,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             (NSWorkspace.willSleepNotification, { $0.systemIsAsleep = true }),
             (NSWorkspace.didWakeNotification, { $0.systemIsAsleep = false; $0.rereadDisplayAfterWake() }),
             (NSWorkspace.sessionDidResignActiveNotification, { $0.sessionIsInactive = true }),
-            (NSWorkspace.sessionDidBecomeActiveNotification, { $0.sessionIsInactive = false }),
+            (NSWorkspace.sessionDidBecomeActiveNotification, { $0.sessionIsInactive = false; $0.rereadDisplayAfterWake() }),
         ]
         for (name, update) in workspaceEvents {
             workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -822,6 +823,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        adoptScreenAtLaunch()
+    }
+
+    /// 上面那些通知只报变化,锁着屏、熄着屏、切走用户时启动一条都收不到,所以先问一次现状。必须在登记完通知之后问:
+    /// 反过来的话,问完到登记之间的变化会漏掉。
+    private func adoptScreenAtLaunch() {
+        let screen = DebugLaunchScreen.requested() ?? ScreenSnapshot.read()
+        ScreenVisibility.shared.atLaunch = screen
+        guard screen.isHidden else { return }
+        screenIsLocked = screen.locked
+        screensAreAsleep = screen.displayAsleep
+        sessionIsInactive = screen.sessionInactive
+        applyScreenHidden()
     }
 
 
