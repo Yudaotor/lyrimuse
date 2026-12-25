@@ -169,17 +169,11 @@ final class MenuBarStatusItem: NSObject {
         // 拖动中一次都不重建,松手回到默认模式才按最终值落地(01 章决策 11)。
         settings.$menuBarLyricsWidth.dropFirst()
             .debounce(for: .milliseconds(250), scheduler: RunLoop.main)
-            .sink { [weak self] _ in
-                self?.resetSlotFit()
-                self?.scheduleRefresh()
-            }.store(in: &cancellables)
+            .sink { [weak self] _ in self?.widthSettingChanged() }.store(in: &cancellables)
         // 同理:切固定/自适应会改变**当前这一句**该走哪条显示路径,不能等下一次换句
         // 才生效 —— 那样用户在设置里点一下,菜单栏上看着像没反应。
         settings.$menuBarLyricsWidthMode.dropFirst().receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                self?.resetSlotFit()
-                self?.scheduleRefresh()
-            }.store(in: &cancellables)
+            .sink { [weak self] _ in self?.widthSettingChanged() }.store(in: &cancellables)
         // 「对齐模式」跟宽度模式同一条路,必须走 refresh() 而不是
         // refreshColors():后者只重排位图 + 重放填色,**不碰 position** —— 而对齐改的正是
         // position。refresh 会一路走到 present(),Plan 里带着 alignment、比出不同,静止分支
@@ -1506,6 +1500,8 @@ final class MenuBarStatusItem: NSObject {
         // 收缩观察窗只给"开关开着但此刻没词"(歌词间隙/暂停/广告,常在 1~2s 内结束);
         // 用户手动关开关是明确意图,立刻缩回(仍受重建静默节流保护)。
         let wantsLyrics = settings.showLyricsInMenuBar && lyricsActive
+        // 从图标换成歌词之前读一次那颗按钮和胶囊,`capAhead` 按此刻的样子估(图标槽可能很久没判过)。
+        if wantsLyrics, !lyricsWanted, fitCap == nil, !fitIconOnly { readMenuBarAgent {} }
         // 只留图标时图标槽不重建、窗口不挪,歌词回来(暂停后继续、间隙结束)时补一次判定,地方够就放宽。
         if wantsLyrics, !lyricsWanted, fitIconOnly { schedulePlacementCheck() }
         lyricsWanted = wantsLyrics
@@ -1532,6 +1528,7 @@ final class MenuBarStatusItem: NSObject {
         let slotTrackKey = coordinator.title + "\u{1F}" + coordinator.artist
         let slotLineKey = (rowState.lineIndex.map(String.init) ?? "-") + "\u{1F}" + text
         let slotNow = Date()
+        let floorBefore = slotFloor
         // 「♪ 歌名」兜底时这首的歌词已经有了:歌名最多占到第一句歌词要的槽宽,更长的在里面滚(`MenuBarSlotPolicy.titleFallbackWidth`)。
         let presentWidth = titleFallbackActive && !songTitleOnly && textMode == .original
             && settings.menuBarLyricsWidthMode == .adaptive
@@ -1613,6 +1610,12 @@ final class MenuBarStatusItem: NSObject {
             }
             // 地板是收窄之前记下的,也要夹进收窄后的上限。
             let w = MenuBarStatusItemFit.slotLength(floored, debugMinimum: debugMinSlotLength, cap: fitCap)
+            // 收了上限要按收窄后的宽度重排;地板退回这一次之前,同一刻不记两遍。
+            if capAhead(of: w) {
+                slotFloor = floorBefore
+                refresh()
+                return
+            }
             // 地板到底有没有在撑着 —— 差值就是槽里多出来的那块空白。只记宽度,不记歌词正文。
             if floored != naturalSlotW {
                 logger.debug("""
@@ -1659,6 +1662,10 @@ final class MenuBarStatusItem: NSObject {
             // 自适应下要滚的长句同样记进这首歌的地板(夹上限之前的长度):槽此刻就是这么宽,下一句装得下、
             // 只窄了不到收缩容差时不缩回。固定宽度模式的槽宽恒定,不用记。见 06 章决策 126。
             var fixedProvisional = false
+            if capAhead(of: fixedLength) {
+                refresh()
+                return
+            }
             if settings.menuBarLyricsWidthMode == .adaptive {
                 _ = slotFloor.width(target: fixedLength, trackKey: slotTrackKey, lineKey: slotLineKey, now: slotNow)
                 fixedProvisional = slotFloor.didResetOnLastCall
@@ -1773,6 +1780,9 @@ final class MenuBarStatusItem: NSObject {
     /// 「显示隐藏菜单栏项目」按钮此刻的 frame(AppKit 坐标),每次排判定时在后台读一次;没有、读不到(没有辅助功能权限、
     /// 系统不用 MenuBarAgent 排菜单栏)是 nil。
     private var overflowButtonFrame: CGRect?
+    /// 跟那颗按钮同一次读到的实时活动胶囊(AppKit 坐标);读不到是 nil,这时用 `MenuBarOccupancy` 那一轮的。
+    /// 那一轮全量扫完要好几秒,藏掉那一刻多半还没读回来。
+    private var agentLiveActivities: [CGRect]?
     private var lastPlacement: MenuBarStatusItemFit.Placement = .pending
     /// 头一次判成藏掉时的窗口 frame:再等一个稳定窗、frame 没变才算数。
     private var hiddenCandidate: CGRect?
@@ -1826,7 +1836,7 @@ final class MenuBarStatusItem: NSObject {
         let generation = placementGeneration
         let work = DispatchWorkItem { [weak self] in
             // 那颗按钮停稳之后才读:窗口刚挪时读到的还是它挪之前的位置。
-            self?.refreshOverflowButton { [weak self] in
+            self?.readMenuBarAgent { [weak self] in
                 guard let self, self.placementGeneration == generation else { return }
                 self.checkPlacement()
             }
@@ -1835,32 +1845,34 @@ final class MenuBarStatusItem: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.placementSettleSecs, execute: work)
     }
 
-    /// 在后台读一次「显示隐藏菜单栏项目」按钮在哪,写回之后接着 `then`(读不了时当场接着)。
-    private func refreshOverflowButton(then: @escaping @MainActor () -> Void) {
+    /// 在后台读一次「显示隐藏菜单栏项目」按钮和实时活动胶囊在哪,写回之后接着 `then`(读不了时当场接着)。
+    private func readMenuBarAgent(then: @escaping @MainActor () -> Void) {
         guard !Self.usesLegacyPositionDefaults, AccessibilityAccess.allows("com.apple.MenuBarAgent"),
               let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.MenuBarAgent").first?.processIdentifier
         else {
             overflowButtonFrame = nil
+            agentLiveActivities = nil
             then()
             return
         }
         let primaryMaxY = NSScreen.screens.first?.frame.maxY ?? 0
         DispatchQueue.global(qos: .utility).async { [weak self] in
-            let frame = Self.readOverflowButton(pid: pid)
+            let read = Self.menuBarAgentItems(pid: pid)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     // 辅助功能的坐标原点在主屏左上角、y 向下。
-                    self?.overflowButtonFrame = frame.map {
-                        CGRect(x: $0.minX, y: primaryMaxY - $0.maxY, width: $0.width, height: $0.height)
-                    }
+                    func flipped(_ r: CGRect) -> CGRect { CGRect(x: r.minX, y: primaryMaxY - r.maxY, width: r.width, height: r.height) }
+                    self?.overflowButtonFrame = read?.button.map(flipped)
+                    self?.agentLiveActivities = read?.liveActivities.map(flipped)
                     then()
                 }
             }
         }
     }
 
-    /// MenuBarAgent 状态栏那一串里唯一的按钮就是「显示隐藏菜单栏项目」,别的是分组;没有被藏的项时它不在。
-    nonisolated private static func readOverflowButton(pid: pid_t) -> CGRect? {
+    /// MenuBarAgent 状态栏那一串里唯一的按钮就是「显示隐藏菜单栏项目」,没有被藏的项时它不在;子角色 `AXLiveActivity` 的是
+    /// 实时活动胶囊,别的是分组。读不到那一串时 nil。
+    nonisolated private static func menuBarAgentItems(pid: pid_t) -> (button: CGRect?, liveActivities: [CGRect])? {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.1)
         var bar: CFTypeRef?
@@ -1871,13 +1883,19 @@ final class MenuBarStatusItem: NSObject {
         var children: CFTypeRef?
         guard AXUIElementCopyAttributeValue(barElement, kAXChildrenAttribute as CFString, &children) == .success,
               let items = children as? [AXUIElement] else { return nil }
+        var button: CGRect?
+        var liveActivities: [CGRect] = []
         for item in items {
             AXUIElementSetMessagingTimeout(item, 0.1)
             var role: CFTypeRef?
+            var subrole: CFTypeRef?
             var position: CFTypeRef?
             var size: CFTypeRef?
-            guard AXUIElementCopyAttributeValue(item, kAXRoleAttribute as CFString, &role) == .success,
-                  role as? String == kAXButtonRole as String,
+            guard AXUIElementCopyAttributeValue(item, kAXRoleAttribute as CFString, &role) == .success else { continue }
+            let isButton = button == nil && role as? String == kAXButtonRole as String
+            let isLiveActivity = AXUIElementCopyAttributeValue(item, kAXSubroleAttribute as CFString, &subrole) == .success
+                && subrole as? String == "AXLiveActivity"
+            guard isButton || isLiveActivity,
                   AXUIElementCopyAttributeValue(item, kAXPositionAttribute as CFString, &position) == .success,
                   AXUIElementCopyAttributeValue(item, kAXSizeAttribute as CFString, &size) == .success,
                   let position, let size,
@@ -1886,9 +1904,10 @@ final class MenuBarStatusItem: NSObject {
             var extent = CGSize.zero
             guard AXValueGetValue(position as! AXValue, .cgPoint, &point),
                   AXValueGetValue(size as! AXValue, .cgSize, &extent) else { continue }
-            return CGRect(origin: point, size: extent)
+            let frame = CGRect(origin: point, size: extent)
+            if isLiveActivity { liveActivities.append(frame) } else { button = frame }
         }
-        return nil
+        return (button, liveActivities)
     }
 
     private static func fitScreens() -> [MenuBarStatusItemFit.Screen] {
@@ -1901,8 +1920,10 @@ final class MenuBarStatusItem: NSObject {
         guard let item = statusItem, let window = item.button?.window else { return }
         placementChecks += 1
         let frame = judgedFrame(window.frame)
-        let placement = MenuBarStatusItemFit.placement(window: frame, length: item.length, screens: Self.fitScreens(),
-                                                       overflowButton: overflowButtonFrame)
+        let screens = Self.fitScreens()
+        let placement = MenuBarStatusItemFit.placement(window: frame, length: item.length, screens: screens,
+                                                       overflowButton: overflowButtonFrame,
+                                                       expandsLeftOfNotch: !Self.usesLegacyPositionDefaults)
         if placement != lastPlacement {
             let frameText = "\(frame.minX),\(frame.minY),\(frame.width),\(frame.height)"
             logger.notice("status item placement \(placement.rawValue, privacy: .public): \(self.displayClass, privacy: .public)(\(item.length, privacy: .public)) window=\(frameText, privacy: .public)")
@@ -1927,6 +1948,12 @@ final class MenuBarStatusItem: NSObject {
             updateNeighborWatch()
             widenIfRoom(content: content)
         case .offScreen, .underNotch, .overflowed:
+            // 那颗按钮展开着、又没记过摆好的位置,估不出放多长:等收回去窗口挪了再判。
+            if lastPlacedContent == nil,
+               MenuBarStatusItemFit.isLeftOfNotch(MenuBarStatusItemFit.contentRect(window: frame, length: item.length), screens: screens) {
+                hiddenCandidate = nil
+                break
+            }
             guard hiddenCandidate == frame else {
                 hiddenCandidate = frame
                 neighborScanMark = MenuBarOccupancy.shared.completedScans
@@ -1943,7 +1970,8 @@ final class MenuBarStatusItem: NSObject {
                 return
             }
             hiddenCandidate = nil
-            let content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)
+            let content = MenuBarStatusItemFit.hiddenContent(MenuBarStatusItemFit.contentRect(window: frame, length: item.length),
+                                                             lastPlaced: lastPlacedContent, screens: screens)
             if revertWiden(length: item.length, hiddenContent: content) { return }
             withdrawHiddenSlot(length: item.length, hiddenContent: content)
         }
@@ -2030,7 +2058,8 @@ final class MenuBarStatusItem: NSObject {
         let result = MenuBarStatusItemFit.neighbors(itemsByOwner: items, content: content, screens: screens,
                                                     overflowButton: overflowButtonFrame, remembered: remembered)
         if let kept = result.kept, let screen { keptNeighbors = (kept, screen) }
-        lastLiveActivityWidth = MenuBarStatusItemFit.liveActivityWidth(pills.map(flipped), content: content, screens: screens)
+        lastLiveActivityWidth = MenuBarStatusItemFit.liveActivityWidth(agentLiveActivities ?? pills.map(flipped), content: content,
+                                                                       screens: screens)
         let width = result.width + lastLiveActivityWidth
         lastNeighborWidth = width
         return width
@@ -2163,7 +2192,32 @@ final class MenuBarStatusItem: NSObject {
         refresh()
     }
 
-    /// 屏幕参数、宽度设置、歌词位置变了:放不放得下要重新试,收窄和只留图标都撤掉。
+    /// 要把歌词那一格排成 `length`、比此刻摆着的长、又没收窄过:估出来放不下就先把上限收到估长(`MenuBarStatusItemFit.capAhead`),
+    /// 返回 true 时调用方按新上限重排。只扣胶囊:别家的项没在读,手上的读数可能是旧的。调试撑宽是为了造放不下,不先收。见 06 章决策 137。
+    private func capAhead(of length: CGFloat) -> Bool {
+        guard fitCap == nil, !fitIconOnly, !withdrawHeld, debugMinSlotLength == 0, lastPlacement == .onMenuBar,
+              let item = statusItem, length > item.length, let window = item.button?.window else { return false }
+        let screens = Self.fitScreens()
+        let content = MenuBarStatusItemFit.contentRect(window: judgedFrame(window.frame), length: item.length)
+        let pills = MenuBarStatusItemFit.liveActivityWidth(agentLiveActivities ?? [], content: content, screens: screens)
+        let room = fittingLength(content: content, screens: screens, neighbors: pills)
+        guard let cap = MenuBarStatusItemFit.capAhead(length: length, room: room, content: content, overflowButton: overflowButtonFrame,
+                                                      screens: screens,
+                                                      minimumLength: MenuBarStatusItemFit.minimumLyricsWidth + reservedSlotWidth)
+        else { return false }
+        logger.notice("status item would not fit at \(length, privacy: .public) (live activities \(pills, privacy: .public)), capped to \(cap, privacy: .public) before building")
+        fitCap = cap
+        return true
+    }
+
+    /// 宽度模式、「最大宽度」变了:菜单栏能放多长跟这两个设置无关,收窄的上限和放不下的记录都留着,只重算格宽。
+    /// 别在这里 `resetSlotFit`:那一格会先按整格排、被系统藏掉几秒再收回来。见 06 章决策 137。
+    private func widthSettingChanged() {
+        if fitCap != nil || fitIconOnly { schedulePlacementCheck() }
+        readMenuBarAgent { [weak self] in self?.scheduleRefresh() }
+    }
+
+    /// 屏幕参数、歌词位置变了:放不放得下要重新试,收窄和只留图标都撤掉。
     private func resetSlotFit() {
         lastWiden = nil
         clearFitFailure()
@@ -2226,7 +2280,8 @@ final class MenuBarStatusItem: NSObject {
                 out["windowFrame"] = rect(frame)
                 out["placementNow"] = MenuBarStatusItemFit.placement(window: judgedFrame(frame), length: item.length,
                                                                      screens: Self.fitScreens(),
-                                                                     overflowButton: overflowButtonFrame).rawValue
+                                                                     overflowButton: overflowButtonFrame,
+                                                                     expandsLeftOfNotch: !Self.usesLegacyPositionDefaults).rawValue
             }
         }
         return out

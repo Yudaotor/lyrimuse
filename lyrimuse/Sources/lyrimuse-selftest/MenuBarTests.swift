@@ -2420,6 +2420,46 @@ func runMenuBarTests() {
                      MenuBarStatusItemFit.fallback(hiddenLength: 289.5, fittingLength: 304, narrowedBefore: true, halvedBefore: true, minimumLength: 111)],
                     [.narrow(150), .narrow(144), .narrow(111), .iconOnly, .iconOnly],
                     "状态栏放不下: 估出来不比现在短(估长不可信)先试一次整格减半,不窄于最窄的歌词格;收窄过就只留图标")
+        // 固定 / 自适应来回切那次(06 章决策 137),本机 1470 宽的刘海屏,两颗胶囊 49 + 59,那颗按钮在 988～1006:摆在菜单栏上的
+        // 125pt 那一格窗口 1013～1154;排成 285 被收进按钮,窗口报 845～1146;点开那颗按钮时摆在 324～625;收回去又报 845～1146。
+        do {
+            let button = CGRect(x: 988, y: 925, width: 18, height: 30)
+            let placedAt = MenuBarStatusItemFit.contentRect(window: CGRect(x: 1013, y: 923, width: 141, height: 33), length: 125)
+            let stowed = MenuBarStatusItemFit.contentRect(window: CGRect(x: 845, y: 923, width: 301, height: 33), length: 285)
+            let tray = CGRect(x: 324, y: 923, width: 301, height: 33)
+            let trayContent = MenuBarStatusItemFit.contentRect(window: tray, length: 285)
+            func room(_ content: CGRect) -> CGFloat? {
+                MenuBarStatusItemFit.fittingLength(content: content, screens: notched, menusMaxX: nil, reservesOverflowButton: true, neighbors: 140)
+            }
+            expectEqual([MenuBarStatusItemFit.placement(window: tray, length: 285, screens: notched, overflowButton: button, expandsLeftOfNotch: true),
+                         MenuBarStatusItemFit.placement(window: tray, length: 285, screens: notched, overflowButton: nil, expandsLeftOfNotch: true),
+                         MenuBarStatusItemFit.placement(window: tray, length: 285, screens: notched),
+                         MenuBarStatusItemFit.placement(window: tray, length: 285, screens: plain, expandsLeftOfNotch: true)],
+                        [.overflowed, .overflowed, .onMenuBar, .onMenuBar], "切宽度模式: 点开那颗按钮时临时摆在刘海左边的不算摆好了")
+            expectEqual([room(MenuBarStatusItemFit.hiddenContent(stowed, lastPlaced: placedAt, screens: notched)),
+                         room(MenuBarStatusItemFit.hiddenContent(trayContent, lastPlaced: placedAt, screens: notched)), room(placedAt)],
+                        [125, 125, 125], "切宽度模式: 被藏掉之后估出来的跟切之前摆着的一样长")
+            // 右边别家真变宽了 44pt(决策 117 那次)照此刻的位置估;没记过位置、挪出屏外的原样返回。
+            let before = MenuBarStatusItemFit.contentRect(window: CGRect(x: 893, y: 923, width: 300, height: 33), length: 284)
+            let off = CGRect(x: 0, y: -33, width: 285, height: 33)
+            expectEqual([MenuBarStatusItemFit.hiddenContent(squeezed, lastPlaced: before, screens: notched),
+                         MenuBarStatusItemFit.hiddenContent(stowed, lastPlaced: nil, screens: notched),
+                         MenuBarStatusItemFit.hiddenContent(off, lastPlaced: placedAt, screens: notched),
+                         MenuBarStatusItemFit.hiddenContent(stowed, lastPlaced: placedAt.offsetBy(dx: 0, dy: 1400), screens: stacked),
+                         MenuBarStatusItemFit.hiddenContent(stowed, lastPlaced: stowed.offsetBy(dx: -8, dy: 0), screens: notched)],
+                        [squeezed, stowed, off, stowed, stowed], "切宽度模式: 右边真变窄了、没有上一次位置、不在同一块屏时照此刻的位置估")
+            expectEqual([MenuBarStatusItemFit.isLeftOfNotch(trayContent, screens: notched), MenuBarStatusItemFit.isLeftOfNotch(stowed, screens: notched),
+                         MenuBarStatusItemFit.isLeftOfNotch(trayContent, screens: plain)], [true, false, false], "切宽度模式: 在不在刘海左边")
+            // 没收窄过、摆着 110 时切成固定(285):先收到 125 再排,不先被藏掉一次。
+            func ahead(_ length: CGFloat, _ room: CGFloat?, _ button: CGRect?) -> CGFloat? {
+                MenuBarStatusItemFit.capAhead(length: length, room: room, content: placedAt, overflowButton: button, screens: notched, minimumLength: 105)
+            }
+            expectEqual([ahead(285, 125, button), ahead(126, 125, button), ahead(125, 125, button), ahead(285, 300, button)], [125, 125, nil, nil],
+                        "切宽度模式: 菜单栏满了、估长不够时先收到估长再排,够就照常排")
+            expectEqual([ahead(285, 125, nil), ahead(285, nil, button), ahead(285, 100, button), ahead(285, 125, button.offsetBy(dx: 200, dy: 0)),
+                         ahead(285, 125, button.offsetBy(dx: 0, dy: 1400))], [nil, nil, nil, nil, nil],
+                        "切宽度模式: 没有那颗按钮、估不出、不够最窄、按钮不在左边、在别的屏上时不先收")
+        }
         // 左边要让给别家的宽度(06 章决策 119)。本机 12-05 实测:290pt 那一格(窗口 887～1193)被收进「显示隐藏菜单栏项目」按钮,
         // 按钮在 998.5～1016;RunCat、cmux、Dropover、Snug 右缘对齐按钮压在它底下,按钮右边还有两组系统项(26、22)
         // 和 LemonMonitor(44),右边是输入法、Siri、时钟那几组。辅助功能 y 换成 AppKit:高 24 的 927.5,高 33 的 923,高 22 的 928.5。
@@ -2599,16 +2639,16 @@ func runMenuBarTests() {
                     && sourceHas(schedule, "DispatchQueue.main.asyncAfter(deadline: .now() + Self.placementSettleSecs, execute: work)")
                     && sourceHas(item, "private static let placementSettleSecs: TimeInterval = 1.5"), true,
                     "状态栏放不下(契约): 防抖,窗口停稳 1.5 秒才判")
-        expectEqual(sourceHas(schedule, "self?.refreshOverflowButton { [weak self] in\nguard let self, self.placementGeneration == generation else { return }\nself.checkPlacement()")
-                    && !sourceHas(schedule, "refreshOverflowButton()\nplacementCheck?.cancel()"), true,
+        expectEqual(sourceHas(schedule, "self?.readMenuBarAgent { [weak self] in\nguard let self, self.placementGeneration == generation else { return }\nself.checkPlacement()")
+                    && !sourceHas(schedule, "readMenuBarAgent()\nplacementCheck?.cancel()"), true,
                     "状态栏放不下(契约): 停稳之后才读那颗按钮,读完再判,读的期间又排了一次就不判旧的")
         let check = sourceBody("private func checkPlacement()", in: item)
-        expectEqual(sourceHas(check, "case .offScreen, .underNotch, .overflowed:\nguard hiddenCandidate == frame else {\nhiddenCandidate = frame")
+        expectEqual(sourceHas(check, "case .offScreen, .underNotch, .overflowed:") && sourceHas(check, "guard hiddenCandidate == frame else {\nhiddenCandidate = frame")
                     && sourceHas(check, "if lyricsWanted, !MenuBarOccupancy.shared.hasReadings(since: neighborScanMark), neighborWaits < Self.maxNeighborWaits {\nneighborWaits += 1\nschedulePlacementCheck()\nreturn\n}\nhiddenCandidate = nil")
-                    && sourceHas(check, "hiddenCandidate = nil\nlet content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)\nif revertWiden(length: item.length, hiddenContent: content) { return }\nwithdrawHiddenSlot(length: item.length, hiddenContent: content)")
+                    && sourceHas(check, "hiddenCandidate = nil\nlet content = MenuBarStatusItemFit.hiddenContent(MenuBarStatusItemFit.contentRect(window: frame, length: item.length),\nlastPlaced: lastPlacedContent, screens: screens)\nif revertWiden(length: item.length, hiddenContent: content) { return }\nwithdrawHiddenSlot(length: item.length, hiddenContent: content)")
                     && sourceHas(check, "case .onMenuBar:\nhiddenCandidate = nil\nwithdrawHeld = false\nlet content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)\nlastPlacedContent = content")
                     && sourceHas(check, "lastWiden = nil\nfitHalved = false\n}\nupdateNeighborWatch()\nwidenIfRoom(content: content)")
-                    && sourceHas(check, "overflowButton: overflowButtonFrame)")
+                    && sourceHas(check, "overflowButton: overflowButtonFrame,\nexpandsLeftOfNotch: !Self.usesLegacyPositionDefaults)")
                     && sourceHas(check, "case .pending:\nhiddenCandidate = nil\nguard pendingRechecks < Self.maxPendingRechecks else { return }"), true,
                     "状态栏放不下(契约): 藏掉要连判两次同一个 frame,在菜单栏上时记下位置,高 0 不下结论")
         let withdraw = sourceBody("private func withdrawHiddenSlot(length: CGFloat, hiddenContent: CGRect)", in: item)
@@ -2669,9 +2709,31 @@ func runMenuBarTests() {
                     "状态栏放不下(契约): 只留图标走图标槽,收窄后两种宽度模式都夹进上限")
         expectEqual(sourceHas(sourceBody("private func present(class cls: String", in: item), "item.length <= fitCap ?? .infinity,\nMenuBarSlotPolicy.skipsResize("),
                     true, "状态栏放不下(契约): 当前槽比收窄后的上限宽时,短命行也不跳过这次收窄")
-        expectEqual(sourceCount(item, "self?.resetSlotFit()") == 4
+        expectEqual(sourceCount(item, "self?.resetSlotFit()") == 2
                     && sourceHas(item, "self?.resetSlotFit()\n// 屏幕排列 / 分辨率变了"), true,
-                    "状态栏放不下(契约): 屏幕参数、最大宽度、宽度模式、歌词位置变了都重新试")
+                    "状态栏放不下(契约): 屏幕参数、歌词位置变了才重新试")
+        // 菜单栏能放多长跟宽度模式、「最大宽度」无关:切一下就清空的话,那一格先按整格排、被藏掉几秒再收回来(06 章决策 137)。
+        let widthChanged = sourceBody("private func widthSettingChanged()", in: item)
+        expectEqual(sourceCount(item, "self?.widthSettingChanged()") == 2
+                    && sourceHas(item, "settings.$menuBarLyricsWidthMode.dropFirst().receive(on: DispatchQueue.main)\n.sink { [weak self] _ in self?.widthSettingChanged() }")
+                    && sourceHas(widthChanged, "if fitCap != nil || fitIconOnly { schedulePlacementCheck() }\nreadMenuBarAgent { [weak self] in self?.scheduleRefresh() }")
+                    && !widthChanged.contains("resetSlotFit"), true,
+                    "切宽度模式(契约): 换宽度模式、改最大宽度留着收窄的上限,只重算、补一次判定")
+        let capAhead = sourceBody("private func capAhead(of length: CGFloat) -> Bool", in: item)
+        expectEqual(sourceHas(capAhead, "guard fitCap == nil, !fitIconOnly, !withdrawHeld, debugMinSlotLength == 0, lastPlacement == .onMenuBar,\nlet item = statusItem, length > item.length,")
+                    && sourceHas(capAhead, "liveActivityWidth(agentLiveActivities ?? [], content: content, screens: screens)")
+                    && sourceHas(capAhead, "fitCap = cap\nreturn true")
+                    && sourceHas(refresh, "if capAhead(of: w) {\nslotFloor = floorBefore\nrefresh()\nreturn\n}")
+                    && sourceHas(refresh, "if capAhead(of: fixedLength) {\nrefresh()\nreturn\n}\nif settings.menuBarLyricsWidthMode == .adaptive {")
+                    && sourceHas(refresh, "if wantsLyrics, !lyricsWanted, fitCap == nil, !fitIconOnly { readMenuBarAgent {} }"), true,
+                    "切宽度模式(契约): 两种宽度模式变宽之前都先估一次,收了上限就按收窄后的宽度重排")
+        // 藏掉那一刻全量那一轮常常还没读完,胶囊跟那颗按钮一起现读。
+        let agentRead = sourceBody("nonisolated private static func menuBarAgentItems(pid: pid_t) -> (button: CGRect?, liveActivities: [CGRect])?", in: item)
+        expectEqual(sourceHas(agentRead, "subrole as? String == \"AXLiveActivity\"")
+                    && sourceHas(agentRead, "if isLiveActivity { liveActivities.append(frame) } else { button = frame }")
+                    && sourceHas(item, "lastLiveActivityWidth = MenuBarStatusItemFit.liveActivityWidth(agentLiveActivities ?? pills.map(flipped), content: content,")
+                    && sourceHas(check, "if lastPlacedContent == nil,\nMenuBarStatusItemFit.isLeftOfNotch("), true,
+                    "切宽度模式(契约): 胶囊跟那颗按钮一起现读,没有才用那一轮的;没记过位置时不在展开的那几秒里估")
         let stage = source("lyrimuse/UI/MenuBarEditorStage.swift")
         expectEqual(sourceHas(stage, "guard settings.menuBarLyricsPlacement == .statusItem, fit.lyricsWithdrawn else { return nil }\nreturn L10n.t(\"菜单栏右侧放不下歌词\")")
                     && sourceHas(stage, "subtitle: unavailableNote ?? withdrawnNote"), true,

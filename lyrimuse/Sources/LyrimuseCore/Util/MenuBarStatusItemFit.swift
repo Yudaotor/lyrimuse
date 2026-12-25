@@ -16,7 +16,7 @@ public enum MenuBarStatusItemFit {
         case offScreen
         /// 在菜单栏那一行,内容压到了刘海。
         case underNotch
-        /// 在菜单栏那一行,内容左缘在「显示隐藏菜单栏项目」按钮右缘的左边。
+        /// 在菜单栏那一行,内容左缘在「显示隐藏菜单栏项目」按钮右缘的左边;或者那颗按钮正展开着,收起来的项临时摆在刘海左边。
         case overflowed
 
         public var isHidden: Bool { self == .offScreen || self == .underNotch || self == .overflowed }
@@ -67,14 +67,18 @@ public enum MenuBarStatusItemFit {
 
     /// 按钮窗口此刻落在哪。`length` 是状态栏项的长度(内容宽),窗口比它宽出系统留的两侧边距,判刘海只看内容那一段。
     /// `overflowButton`:「显示隐藏菜单栏项目」按钮的 frame(AppKit 坐标),没有这颗按钮或读不到时 nil;
-    /// 不在同一块屏的菜单栏那一行上时不看它。
-    public static func placement(window: CGRect, length: CGFloat, screens: [Screen], overflowButton: CGRect? = nil) -> Placement {
+    /// 不在同一块屏的菜单栏那一行上时不看它。`expandsLeftOfNotch`:由 MenuBarAgent 排菜单栏,它自己从不把项摆到刘海左边,
+    /// 只在用户点开那颗按钮时把收起来的项摆过去,收回就又藏掉,所以整格在刘海左边算收进了按钮。
+    public static func placement(window: CGRect, length: CGFloat, screens: [Screen], overflowButton: CGRect? = nil,
+                                 expandsLeftOfNotch: Bool = false) -> Placement {
         guard window.height > 0, window.width > 0 else { return .pending }
         guard let screen = screens.first(where: { isOnMenuBarRow(window, of: $0.frame) }) else { return .offScreen }
         let content = contentRect(window: window, length: length)
         if let notch = screen.notch, content.minX < notch.upperBound, content.maxX > notch.lowerBound {
             return .underNotch
         }
+        // 展开那颗按钮时,收起来的项临时摆在刘海左边。
+        if expandsLeftOfNotch, let notch = screen.notch, content.maxX <= notch.lowerBound { return .overflowed }
         // 整颗在内容右边的按钮不是压着它的那一颗。
         if let button = overflowButton, isOnMenuBarRow(button, of: screen.frame),
            content.minX < button.maxX, button.minX < content.maxX {
@@ -87,6 +91,33 @@ public enum MenuBarStatusItemFit {
     public static func contentRect(window: CGRect, length: CGFloat) -> CGRect {
         let inset = max(0, (window.width - length) / 2)
         return window.insetBy(dx: inset, dy: 0)
+    }
+
+    /// 内容整个在刘海左边的菜单栏上。
+    public static func isLeftOfNotch(_ content: CGRect, screens: [Screen]) -> Bool {
+        screen(of: content, in: screens)?.notch.map { content.maxX <= $0.lowerBound } ?? false
+    }
+
+    /// 被藏掉时按哪个位置估长(`fittingLength`、`neighbors`)。收进「显示隐藏菜单栏项目」按钮的项,系统报的右缘比真摆上去时偏左
+    /// 几点(本机一律 8),照它估会少估这几点:跟上一次在菜单栏上的右缘(`lastPlaced`,同一块屏)差不到 `widenStep` 就用那个右缘。
+    /// 差得更多是右边别家的项真变宽了,照此刻的位置估。临时摆在刘海左边的(那颗按钮展开着)用上一次的位置。
+    /// 不在菜单栏那一行上的原样返回。
+    public static func hiddenContent(_ hidden: CGRect, lastPlaced: CGRect?, screens: [Screen]) -> CGRect {
+        guard let screen = screen(of: hidden, in: screens), let lastPlaced, self.screen(of: lastPlaced, in: screens) == screen else { return hidden }
+        if isLeftOfNotch(hidden, screens: screens) { return lastPlaced }
+        let drift = lastPlaced.maxX - hidden.maxX
+        return drift > 0 && drift < widenStep ? hidden.offsetBy(dx: drift, dy: 0) : hidden
+    }
+
+    /// 要把歌词那一格排成 `length`、又没收窄过时,先看放不放得下:左边已经有「显示隐藏菜单栏项目」按钮(菜单栏满了)而估长
+    /// `room` 不够,就返回该先收到多长,免得排上去被系统藏掉、歌词消失几秒。`content`:此刻摆在菜单栏上的内容那一段。
+    /// 没有那颗按钮时估长里为它留的那一截未必用得上,`room` 不够放最窄的歌词格时也说不准,都返回 nil、照常排。
+    public static func capAhead(length: CGFloat, room: CGFloat?, content: CGRect, overflowButton: CGRect?, screens: [Screen],
+                                minimumLength: CGFloat) -> CGFloat? {
+        guard let room, room < length, room >= minimumLength, let button = overflowButton,
+              let screen = screen(of: content, in: screens), isOnMenuBarRow(button, of: screen.frame),
+              button.maxX <= content.minX else { return nil }
+        return room
     }
 
     /// 竖直中线在这块屏上沿往下 `menuBarRowDepth` 以内、左右都在屏里,就是在它的菜单栏那一行上。

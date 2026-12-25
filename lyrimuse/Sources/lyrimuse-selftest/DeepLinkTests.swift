@@ -576,6 +576,8 @@ func runDeepLinkTests() {
                     "debug: 只改菜单栏副行")
         expectEqual(link("lyrimuse://debug/menubar-display?alignment=trailing"),
                     .debug(.menuBarDisplay(artwork: nil, content: nil, alignment: "trailing")), "debug: 只改菜单栏对齐方式")
+        expectEqual(link("lyrimuse://debug/menubar-display?width-mode=fixed"),
+                    .debug(.menuBarDisplay(artwork: nil, content: nil, widthMode: "fixed")), "debug: 只改菜单栏宽度模式")
         expectEqual(link("lyrimuse://debug/menubar-display?icon-animates=0"),
                     .debug(.menuBarDisplay(artwork: nil, content: nil, iconAnimates: false)), "debug: 只关图标动画")
         expectEqual(link("lyrimuse://debug/menubar-display?keep-paused=1"),
@@ -2600,6 +2602,7 @@ func runDeepLinkTests() {
             .debug(.menuBarDisplay(artwork: nil, content: nil, hoverControls: false)),
             .debug(.menuBarDisplay(artwork: nil, content: "translation", secondary: "off")),
             .debug(.menuBarDisplay(artwork: nil, content: nil, alignment: "center")),
+            .debug(.menuBarDisplay(artwork: nil, content: nil, widthMode: "adaptive")),
             .debug(.menuBarDisplay(artwork: nil, content: nil, iconAnimates: true)),
             .debug(.menuBarDisplay(artwork: nil, content: nil, iconPosition: "trailing", textColorHex: "#FF6A0080")),
             .debug(.menuBarDisplay(artwork: nil, content: nil, textColorHex: "")),
