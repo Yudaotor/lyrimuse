@@ -146,6 +146,21 @@ func runSwinsianTests() {
                     "Swinsian 复核: 盯满次数没盯到,不马上重开(不然每拍起一次脚本)")
         expectEqual(H.wantsTick(H.rechecked(missed, now: t(12.042 + 2 * H.recheckSecs))), true,
                     "Swinsian 复核: 从上次复核起再隔一段才重开")
+        // 锁屏、没有界面在用位置(02 章决策 417):一段开头照样盯,量准之后不复核;又有人用那一刻就该盯。
+        let hour = t(12.042 + 3_600)
+        expectEqual([H.wantsTick(clock, away: true), H.wantsTick(seek, away: true)], [true, true],
+                    "Swinsian 锁屏: 新的一段、播放中跳转之后照样盯跳变校准")
+        expectEqual([H.rechecked(live, now: hour, away: true) == live, H.wantsTick(H.rechecked(live, now: hour, away: true), away: true),
+                     H.wantsTick(due, away: true)], [true, false, false],
+                    "Swinsian 锁屏: 量准之后不复核,锁屏前刚排上的那次也不盯")
+        expectEqual([H.wantsTick(H.rechecked(live, now: hour)), H.wantsTick(due),
+                     H.wantsTick(H.rechecked(live, now: t(12.042 + H.recheckSecs - 1)))], [true, true, false],
+                    "Swinsian 解锁: 停着的复核当场补,没到 20 秒的照旧等")
+        expectEqual(near(H.position(live, now: hour), 3_601, 0.001), true, "Swinsian 锁屏: 不复核时位置接着按时间推")
+        let away = H.checked(live, H.Check(position: 60, from: t(40), to: t(40.02)))
+        expectEqual([away.precise, H.wantsTick(away, away: true)], [false, true], "Swinsian 锁屏: 整秒核对照做,对不上照样重新校准")
+        expectEqual([H.wantsTick(H.rechecked(precise, now: hour)), H.wantsTick(H.rechecked(precise, now: hour, away: true), away: true)],
+                    [false, false], "Swinsian 锁屏: 暂停着锁屏、解锁都不盯")
         var tries = clock
         for _ in 0..<H.maxTickAttempts { tries = H.calibrated(tries, tick: nil) }
         expectEqual([H.wantsTick(tries) ? 1 : 0, tries.tickAttempts], [0, H.maxTickAttempts], "Swinsian 跳变: 盯满次数不再盯")
@@ -315,5 +330,8 @@ func runSwinsianTests() {
         let head = src("LyrimuseCore/Local/SwinsianPlayhead.swift")
         expectEqual(sourceHas(head, "guard !SourceKnockout.isOut(.swinsianScript), !PlayerScriptStall.backingOff(\"swinsian\") else { return false }"), true,
                     "Swinsian 接线: 盯跳变能拔掉")
+        expectEqual(sourceHas(head, "let away = PlayheadSliderAudience.isAway") && sourceHas(head, "rechecked($0, now: now, away: away)")
+                    && sourceHas(head, "if wantsTick(clock, away: away), startSampling(track: track) {"), true,
+                    "Swinsian 接线: 盯跳变之前看有没有界面在用位置")
     }
 }

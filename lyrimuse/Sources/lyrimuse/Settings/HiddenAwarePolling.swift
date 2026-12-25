@@ -64,8 +64,8 @@ enum StatsAudience {
     }
 }
 
-/// 播放位置此刻有没有界面在用:屏幕看不见时还有锁屏上的灵动岛、看得见的网页副屏、连着的 OBS 页面。没有就停掉 Cog、IINA 的滑块复查
-/// (`PlayheadSliderAudience`),又有了当场补一次。
+/// 播放位置此刻有没有界面在用:屏幕看不见时还有锁屏上的灵动岛、看得见的网页副屏、连着的 OBS 页面。没有就停掉几家播放器的
+/// 播放头复查(`PlayheadSliderAudience`),又有了当场补一次。
 @MainActor
 enum PositionAudience {
     private static var sub: AnyCancellable?

@@ -124,6 +124,11 @@ private func runPollerWiring() {
     expectEqual(["Cog", "IINA"].filter {
         !sourceHas(sourceText("LyrimuseCore/Local/\($0)Playhead.swift"), "if wantsSlider(clock, now: now, away: PlayheadSliderAudience.isAway) {")
     }, [], "滑块复查: 两家读滑块之前都看有没有人用")
+    expectEqual(PlayheadSliderAudience.bundleIDs, [CogPlayhead.bundleID, IINAPlayhead.bundleID, SwinsianPlayerInfo.bundleID,
+                                                  PlaybackPlayer.foobar2000.bundleIdentifier], "滑块复查: 又有人用时当场补的就是会停的那四家")
+    expectEqual(sourceHas(sourceBody("public func recheckSliderPosition()", in: sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift")),
+                          "guard isPlayingNow, let bundleID = lastSnapshot?.bundleIdentifier,\nPlayheadSliderAudience.bundleIDs.contains(bundleID) else { return }\npoll()"),
+                true, "滑块复查: 补的那一次当场轮询,只对在放的那四家")
     expectEqual(sourceHas(sourceText("lyrimuse/Settings/LastfmStatsService.swift"), "feedPoller.isBehind || (lastFeed?.isFresh() ?? false)"), true,
                 "常驻轮询: feed 停着表时,旧的那份不当成引擎停写、不因此多发请求")
 
