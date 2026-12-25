@@ -30,11 +30,8 @@ New / 新功能
   similar browsers through the Lyrimuse Bridge extension
   Firefox、Zen 等火狐系浏览器装上 Lyrimuse 扩展后，也支持网页版的 YouTube Music 和 Spotify
 - Added Spotify podcast episodes, in the app and on the web, with
-  word-by-word transcripts when available
-  支持 Spotify 播客单集（含网页版），有文字稿时逐词显示
-- You can now follow Apple Podcasts transcripts word by word when
-  Podcasts has saved one
-  「播客」已存好文字稿的单集，现在可以逐词显示文字稿
+  word-by-word transcripts when available, as with Apple Podcasts
+  支持 Spotify 播客单集（含网页版），跟「播客」一样，有文字稿时逐词显示
 - You can now turn off individual versions of players that come in
   several, such as QQ Music and Kugou
   有多个版本的播放器（如 QQ 音乐、酷狗）现在可以按版本单独关掉
@@ -43,27 +40,18 @@ New / 新功能
 - Added Better Lyrics and Unison as lyrics sources, bringing the total
   to eighteen
   新增歌词来源 Better Lyrics 和 Unison，增至 18 个
-- Added Translation Sources, a list where you turn each translator on or
-  off and set the order
-  新增「翻译来源」列表，每个翻译服务可单独开关、拖动排序
-- Added Bergamot, a translator that runs on your Mac with models
-  downloaded per language
-  新增 Bergamot 本机翻译，模型按语言下载，歌词不出本机
-- You can now use your own API key for Microsoft Translator, DeepL,
-  Niutrans or Google Cloud Translation
-  现在可以填自己的 API Key，使用 Microsoft、DeepL、小牛或 Google 翻译
-- Added AI Model translation, with presets for OpenAI, Claude, DeepSeek,
-  Qwen and more, plus local models
-  新增「大模型」翻译，预设了 OpenAI、Claude、DeepSeek、通义千问等服务，也能用本机模型
-- You can now translate Hokkien and colloquial Cantonese lyrics into
-  Chinese with AI Model
-  闽南语歌词和粤语口语歌词，现在可以用「大模型」翻成中文
+- Added Translation Sources to toggle and reorder translators, and use
+  your own API key for Microsoft, DeepL, Niutrans or Google
+  新增「翻译来源」列表，可开关、排序，也能填自己的 API Key 用 Microsoft、DeepL、小牛或 Google 翻译
+- Added Bergamot, which translates on your Mac, and AI Model, for
+  services like OpenAI, Claude and DeepSeek or local models
+  新增 Bergamot 和「大模型」翻译：前者在本机翻，后者可接 OpenAI、Claude、DeepSeek 等服务或本机模型
 - Added Traditional Chinese, Ukrainian and Hindi as translation
   languages, bringing the total to twenty
   译文语言新增繁体中文、乌克兰语和印地语，共 20 种
-- Added Hokkien readings in Tâi-lô, taken from lyrics sources or
-  generated on your Mac
-  新增闽南语读音（台罗），优先用歌词来源自带的，没有时由本机标注
+- You can now see readings for Hokkien lyrics and, like colloquial
+  Cantonese, translate them into Chinese with AI Model
+  闽南语歌词可以标注读音，也能和粤语口语歌词一样用「大模型」翻成中文
 - You can now edit furigana for Japanese songs line by line in the
   Lyrics Manager
   歌词管理里现在可以给日文歌逐句改振假名
@@ -87,24 +75,19 @@ New / 新功能
 - You can now choose how long the Touch Bar waits before collapsing when
   paused
   触控栏「暂停时自动收起」可选等 10 秒到 1 分钟
-- Added stats, charts, footprint and a listening heatmap to the
-  ListenBrainz page, as on Last.fm
-  ListenBrainz 页新增统计、榜单、足迹和收听热力图，与 Last.fm 页一致
-- You can now love tracks on ListenBrainz, see play counts and delete
+- Added Last.fm-style stats, charts, footprint and heatmap to the
+  ListenBrainz page, plus loving tracks, play counts and deleting
   listens
-  现在可以在 ListenBrainz 上喜欢歌曲、查看第几次收听、删除收听
+  ListenBrainz 页与 Last.fm 页看齐：有统计、榜单、足迹和收听热力图，也能喜欢歌曲、查看第几次收听、删除收听
+- Added separate submission rules for ListenBrainz: players, matching
+  mode and timing, plus a way to pause submissions
+  ListenBrainz 可单独设提交规则（播放器、匹配模式、提交时机），也能暂停提交
+- You can now add this Mac's listens and Last.fm history files to
+  ListenBrainz, and sync listens between the two services
+  本机记录和从文件导入的 Last.fm 历史都可补交到 ListenBrainz，两个平台之间也能同步收听
 - Added Stats Source, so the idle page, notch and menu bar can show
   ListenBrainz stats
   新增「统计来源」，停播页、灵动岛和菜单栏可改读 ListenBrainz 的统计
-- Added ListenBrainz's own submission rules: players, matching mode,
-  timing and pausing
-  ListenBrainz 有了自己的提交规则：播放器、匹配模式、提交时机，也能暂停提交
-- You can now backfill this Mac's listens to ListenBrainz and import
-  your Last.fm history from a file
-  现在可以把本机记录补交到 ListenBrainz，也能从文件导入 Last.fm 历史
-- You can now sync listens between Last.fm and ListenBrainz, by hand or
-  automatically
-  现在可以在 Last.fm 与 ListenBrainz 之间同步收听，手动或自动都行
 - Added a warning on the Last.fm row in the sidebar when scrobbling
   stops or falls behind
   侧栏 Last.fm 那一行在 Scrobble 停止或积压时会提示
@@ -290,7 +273,7 @@ Contributors / 贡献者
   translation color to floating lyrics (#145)
   感谢 @Maker-Wen 的首次贡献，给悬浮歌词加上自定义译文颜色（#145）
 
-476 commits since v1.15.1.
+483 commits since v1.15.1.
 
 **Full Changelog**: https://github.com/Yudaotor/lyrimuse/compare/v1.15.1...v1.16.0
 
