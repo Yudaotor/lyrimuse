@@ -1,5 +1,5 @@
 import Foundation
-import LyrimuseCore
+@testable import LyrimuseCore
 
 private typealias A = YtmRsSessionAnchor
 private typealias E = YtmRsEdition
@@ -11,6 +11,14 @@ private struct Frame {
     var at: Double
     var duration: Double? = nil
     var artwork: Bool? = nil
+}
+
+private struct Line {
+    var identity: String?
+    var playing: Bool
+    var elapsed: Double?
+    var at: Double
+    var arrivedAt: Double
 }
 
 /// ytm-rs:换歌、循环回到开头时晚半秒的开播锚点挪回换会话那一帧、原样重发的 0 秒锚点沿用、MV 换歌曲版时带过来的旧钟
@@ -251,6 +259,94 @@ func runYtmRsTests() {
                      LocalPlaybackSource.snapsToReportedPosition(bundleID: ytm)], [true, false, true],
                     "ytm-rs: 开着暂停淡出,恢复锚点比暂停帧多出淡出那一截且是准的,不封顶;换歌锚点晚半秒,按连续性估出负数,不估自然切歌(晚的那截交开播锚点那道);"
                         + "挪过的开播锚点跟换会话那一拍起的表差在伺服门槛以下,偏差过线直接对齐")
+    }
+
+    // ---- 暂停再继续后又给旧位置盖了新时刻 ----
+    do {
+        let song = "Every Breath You Take|The Police|Synchronicity (Remastered 2003)"
+        /// 一行流先交给 `nextResume`,再按解码那样过一遍,交回每一行解出来的位置和时刻。
+        func run(_ lines: [Line], ownSeekBefore: Int? = nil) -> [(elapsed: Double?, at: Double?)] {
+            var resume: A.Resume?, state = A.State(), was: Bool?
+            return lines.enumerated().map { index, line in
+                let identity = line.identity ?? song
+                if ownSeekBefore == index { resume = nil }
+                resume = A.nextResume(resume, identity: identity, playing: line.playing, started: was == false && line.playing,
+                                      elapsed: line.elapsed, at: line.at, arrivedAt: line.arrivedAt)
+                was = line.playing
+                let read = A.withoutResumeEcho(resume, identity: identity, moving: line.playing, elapsed: line.elapsed, at: line.at)
+                let out = A.fill(identity: identity, moving: line.playing, elapsed: read.elapsed, at: read.at, state: state)
+                state = out.state
+                return (out.elapsed, out.at)
+            }
+        }
+        func line(_ playing: Bool, _ elapsed: Double?, _ at: Double, late: Double = 0.004, identity: String? = nil) -> Line {
+            Line(identity: identity, playing: playing, elapsed: elapsed, at: at, arrivedAt: at + late)
+        }
+        /// 恢复于 `resumed`,之后来的 `after`:最后一行解出来的时刻是不是还是恢复那一刻。
+        func kept(_ after: Line..., pausedAt: Double = 100, late: Double = 0.02, ownSeekBefore: Int? = nil) -> Bool {
+            let out = run([line(false, 40.567, pausedAt), line(true, 40.567, pausedAt, late: late)] + after, ownSeekBefore: ownSeekBefore)
+            return near(out.last?.at ?? nil, pausedAt) && near(out.last?.elapsed ?? nil, 40.567)
+        }
+        expectEqual([kept(line(true, 40.569, 100.549)), kept(line(true, 40.583, 100.55)), kept(line(true, 40.567, 100.674)),
+                     kept(line(true, 40.569, 100.549), late: 0.079), kept(line(true, 40.569, 100.549), line(true, 40.569, 100.549)),
+                     kept(line(true, 40.567, 100, late: 0.3), line(true, 40.569, 100.549))],
+                    [true, true, true, true, true, true],
+                    "ytm-rs 恢复: 恢复那一刻盖过时刻的,约 0.55 秒后同一个位置又盖一次,用前一份;重复解码、差十几毫秒、中间又来一行同一份的也认")
+        expectEqual([kept(line(true, 40.569, 100.549), late: 2.5), kept(line(true, 40.569, 100.549), late: 0.545),
+                     kept(line(true, 40.569, 100.549), late: 0.16)], [false, false, false],
+                    "ytm-rs 恢复: 在放那一行带着暂停时盖的旧时刻,随后那份才准(停得很短也一样)")
+        expectEqual([kept(line(true, 40.567, 101.0)), kept(line(true, 40.62, 101.01)), kept(line(true, 40.567, 100.85))],
+                    [false, false, false], "ytm-rs 恢复: 播放头真停住最早 1 秒后才报,那份照收")
+        expectEqual([kept(line(true, 40.567, 100.39)), kept(line(true, 40.61, 100.55)), kept(line(true, 40.70, 100.55)),
+                     kept(line(true, 40.55, 100.55)), kept(line(true, 35.567, 100.55)), kept(line(true, 41.117, 100.55))],
+                    [false, false, false, false, false, false], "ytm-rs 恢复: 间隔、位置对不上的(慢速真往前走、往回跳、正常往前)照收")
+        expectEqual([kept(line(true, 60, 100.2), line(true, 40.569, 100.6)), kept(line(true, 40.567, 100.55), ownSeekBefore: 2),
+                     kept(line(true, nil, 100.3), line(true, 40.569, 100.6)),
+                     kept(line(true, 40.569, 100.55, identity: "Roxanne|The Police|"))],
+                    [false, false, false, false], "ytm-rs 恢复: 中间跳走过、Lyrimuse 发过跳转、换过会话、换了歌的照收")
+        // 恢复后 0.5 秒又暂停再继续:停在差不多的位置,第二次恢复从自己那一刻算。
+        let again = run([line(false, 40.567, 100), line(true, 40.567, 100, late: 0.02), line(false, 40.58, 100.5),
+                         line(true, 40.58, 100.5, late: 0.3), line(true, 40.581, 100.8)])
+        let twice = run([line(false, 40.567, 100), line(true, 40.567, 100, late: 0.02), line(false, 40.58, 100.5),
+                         line(true, 40.58, 100.5, late: 0.02), line(true, 40.581, 101.05)])
+        expectEqual([near(again.last?.at ?? nil, 100.8), near(twice.last?.at ?? nil, 100.5)], [true, true],
+                    "ytm-rs 恢复: 紧接着再暂停再继续,前一次恢复不作数,按后一次自己的时刻")
+        // 停着时那份不当在放的换;开头那一段归开播那几道;启动时整份吐出来的不是恢复。
+        let paused = A.withoutResumeEcho(.init(identity: song, elapsed: 40.567, at: 100), identity: song, moving: false, elapsed: 40.569, at: 100.55)
+        let opening = A.nextResume(nil, identity: song, playing: true, started: true, elapsed: 0.3, at: 100, arrivedAt: 100.02)
+        let dump = A.nextResume(nil, identity: song, playing: true, started: false, elapsed: 40.567, at: 100, arrivedAt: 100.02)
+        // 解码比流监听先看到换歌、先看到停下时也不能换错。
+        let first = A.Resume(identity: song, elapsed: 40.567, at: 100)
+        let foreign = A.withoutResumeEcho(first, identity: "Roxanne|The Police|", moving: true, elapsed: 40.569, at: 100.55)
+        let stopped = A.nextResume(first, identity: song, playing: false, started: false, elapsed: 40.58, at: 100.5, arrivedAt: 100.504)
+        expectEqual([near(paused.at, 100.55), opening == nil, dump == nil, near(foreign.at, 100.55), stopped == nil], [true, true, true, true, true],
+                    "ytm-rs 恢复: 停着的、开头 0.3 秒内的、没看见从暂停变成在放的、别的歌不管,停了不再记")
+
+        // 接上流监听和解码的整条路:同一份锚点原样交回,自己发过跳转就照收,换成别家清掉。
+        let ytm = PlaybackPlayer.ytmRs.bundleIdentifier
+        func stamp(_ at: Double) -> String { MediaControlMicros.timestampString((1_798_209_200 + at) * 1_000_000) ?? "" }
+        func note(_ playing: Bool, _ elapsed: Double, _ at: Double, was: Bool?, bundleID: String = PlaybackPlayer.ytmRs.bundleIdentifier) {
+            A.noteStreamLine(merged: ["bundleIdentifier": bundleID, "title": "Resume", "artist": "selftest", "elapsedTime": NSNumber(value: elapsed),
+                                      "timestamp": stamp(at)], wasPlaying: was, playing: playing,
+                             arrivedAt: Date(timeIntervalSince1970: 1_798_209_200 + at + 0.02))
+        }
+        func decode(_ elapsed: Double, _ at: Double) -> String? {
+            A.filled(bundleID: ytm, identity: "Resume|selftest|", playing: true, elapsed: elapsed, timestamp: stamp(at), rate: 1).timestamp
+        }
+        func resumed() { note(false, 40.567, 10, was: true); note(true, 40.567, 10, was: false) }
+        resumed(); note(true, 40.569, 10.549, was: true)
+        let whole = decode(40.569, 10.549)
+        resumed(); MediaControlClient.noteOwnSeek(to: 40.569, at: Date(timeIntervalSince1970: 1_798_209_210.3)); note(true, 40.569, 10.549, was: true)
+        let sought = decode(40.569, 10.549)
+        resumed(); note(true, 40.567, 10, was: true, bundleID: PlaybackPlayer.spotify.bundleIdentifier)
+        let other = decode(40.569, 10.549)
+        note(false, 40.569, 10.549, was: true)
+        expectEqual([whole, sought, other], [stamp(10), stamp(10.549), stamp(10.549)],
+                    "ytm-rs 恢复: 流监听记下、解码换回;Lyrimuse 自己跳过的、会话换过家的照收")
+        let watcher = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/MediaControlStreamWatcher.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(watcher, "let wasPlaying = lastPlaying\nif digest.pausedAtArrival { lastPlaying = false }\nif digest.resumedAtArrival { lastPlaying = true }\nYtmRsSessionAnchor.noteStreamLine(merged: digest.merged, wasPlaying: wasPlaying, playing: lastPlaying, arrivedAt: arrivedAt)"),
+                    true, "ytm-rs 恢复接线: 流监听每行交一次,带上这一行之前在不在放")
     }
 
     // ---- 只认 ytm-rs、单问那份同一套 ----

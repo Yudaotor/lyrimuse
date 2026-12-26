@@ -4787,6 +4787,7 @@ public enum MediaControlClient {
 
     /// 记下自己发出的跳转,见 `isOwnSeekAnchor`。
     public nonisolated static func noteOwnSeek(to target: Double, at: Date) {
+        YtmRsSessionAnchor.noteOwnSeek()
         playingAnchorLock.lock()
         defer { playingAnchorLock.unlock() }
         lastOwnSeek = OwnSeek(target: target, at: at)

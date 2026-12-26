@@ -13,7 +13,8 @@ private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: 
 /// 这份不是位置,去掉,当还在加载。取流慢时没出声就先报一份在放、位置 0,真开播再报:中间又整份换过会话的,起点挪回后一次
 /// 换会话那一刻。没带时长的歌出声时补上时长,也是整份换过会话,中间那一帧常常看不到,按时长从没有变成有认(`isRelisted`),起点往前
 /// 挪 `wrapLeadSecs`。封面异步载入完,它把当时那份信息原样再提交一遍,系统盖上新时刻,位置还是旧的;这份重发沿用挪过的那份,
-/// 认法见 `isArtworkRepublish`。见 02 章决策 353、421。
+/// 认法见 `isArtworkRepublish`。暂停再继续时它分两次提交,系统先盖一次恢复那一刻,约 0.55 秒后又给同一个位置盖一次新时刻;后一份换回前一份,
+/// 认法见 `isResumeEcho`。见 02 章决策 353、421。
 public enum YtmRsSessionAnchor {
     public struct Anchor: Equatable, Sendable {
         public var identity: String
@@ -58,6 +59,25 @@ public enum YtmRsSessionAnchor {
         }
     }
 
+    /// 刚从暂停恢复、时刻就是恢复那一刻的那份锚点。
+    public struct Resume: Equatable, Sendable {
+        public var identity: String
+        public var elapsed: Double
+        public var at: Double
+        public init(identity: String, elapsed: Double, at: Double) {
+            self.identity = identity
+            self.elapsed = elapsed
+            self.at = at
+        }
+    }
+
+    /// 恢复那一行到达时它的锚点新到这个地步,时刻才算恢复那一刻盖的(实测 0.018~0.079 秒);更旧的是暂停时盖的,随后那份才准。
+    public static let freshResumeAgeRange: ClosedRange<Double> = -0.05...0.15
+    /// 旧位置的重报离恢复那一刻这么久(实测 0.53~0.67 秒)。上限不能到 1 秒:播放头真停住时它最早 1 秒后才报,那份是准的。
+    public static let resumeEchoGapRange: ClosedRange<Double> = 0.4...0.8
+    /// 旧位置的重报比恢复那份多出这么多以内(实测 0~0.016 秒)。
+    public static let resumeEchoDriftRange: ClosedRange<Double> = -0.001...0.03
+
     /// 补位置的那份锚点比换会话那一帧晚到这个区间里,才当成同一次开播。实测 0.48~0.53 秒。
     public static let lateStartGapRange: ClosedRange<Double> = 0.15...1.2
     /// 开播锚点的位置不超过这么多(帧间隔里它的播放钟可能已经走了一点)。
@@ -78,6 +98,7 @@ public enum YtmRsSessionAnchor {
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var state = State()
+    nonisolated(unsafe) private static var resume: Resume?
 
     /// 同一首、中间没换过会话的又一份开播锚点,是不是封面载入完的原样重发(`last` 是上一份)。重发只会把信息原样抄一遍再添上封面:
     /// 位置变了的不是。已经出声的不看封面(同一首换会话时系统会留着上一份的封面),一份锚点只认一次;没出声的,没带封面、上一份已经
@@ -96,6 +117,57 @@ public enum YtmRsSessionAnchor {
     /// (见 02 章决策 421)。纯函数,selftest 覆盖。
     public static func isUnclear(last: Anchor, artwork: Bool?) -> Bool {
         !last.settled && last.artwork == false && artwork == true
+    }
+
+    /// 这份是不是恢复之后又给旧位置盖了新时刻。纯函数,selftest 覆盖。
+    public static func isResumeEcho(_ resume: Resume, identity: String, elapsed: Double, at: Double) -> Bool {
+        resume.identity == identity && resumeEchoGapRange.contains(at - resume.at)
+            && resumeEchoDriftRange.contains(elapsed - resume.elapsed)
+    }
+
+    /// 解码到的这份位置、时刻:是旧位置的重报就换回恢复那一份,别的原样。纯函数,selftest 覆盖。
+    public static func withoutResumeEcho(_ resume: Resume?, identity: String, moving: Bool, elapsed: Double?, at: Double?)
+        -> (elapsed: Double?, at: Double?) {
+        guard moving, let resume, let position = elapsed, let stamped = at,
+              isResumeEcho(resume, identity: identity, elapsed: position, at: stamped) else { return (elapsed, at) }
+        return (resume.elapsed, resume.at)
+    }
+
+    /// 流里来一行之后要记着的恢复锚点。`started` 是这一行从暂停变成在放;没有位置、停了、换歌、跳到别处的都不再记。
+    /// 纯函数,selftest 覆盖。
+    public static func nextResume(_ current: Resume?, identity: String, playing: Bool, started: Bool, elapsed: Double?, at: Double?,
+                                  arrivedAt: Double) -> Resume? {
+        guard playing, let elapsed, let at else { return nil }
+        if started {
+            guard elapsed > startMaxElapsedSecs, freshResumeAgeRange.contains(arrivedAt - at) else { return nil }
+            return Resume(identity: identity, elapsed: elapsed, at: at)
+        }
+        guard let current, current.identity == identity else { return nil }
+        let same = MediaControlMicros.sameSeconds(current.at, at) && MediaControlMicros.sameSeconds(current.elapsed, elapsed)
+        return same || isResumeEcho(current, identity: identity, elapsed: elapsed, at: at) ? current : nil
+    }
+
+    /// stream watcher 每行调一次(`merged` 是合并之后的状态)。认恢复要靠到达时刻:暂停很短时,两种恢复的锚点数值一样。
+    static func noteStreamLine(merged: [String: Any], wasPlaying: Bool?, playing: Bool?, arrivedAt: Date) {
+        let ours = merged["bundleIdentifier"] as? String == PlaybackPlayer.ytmRs.bundleIdentifier
+        lock.lock()
+        defer { lock.unlock() }
+        guard ours else { resume = nil; return }
+        let identity = ["title", "artist", "album"].map { merged[$0] as? String ?? "" }.joined(separator: "|")
+        let elapsed = (merged["elapsedTime"] as? NSNumber)?.doubleValue
+        let at = (merged["timestamp"] as? String).flatMap(MyGoSessionAnchor.seconds)
+        resume = nextResume(resume, identity: identity, playing: playing == true, started: wasPlaying == false,
+                            elapsed: elapsed, at: at, arrivedAt: arrivedAt.timeIntervalSince1970)
+        if let resume, let at, at > resume.at {
+            logger.notice("ytm-rs anchor: old position reported again after resume, gap=\(at - resume.at, format: .fixed(precision: 2)), kept the first")
+        }
+    }
+
+    /// Lyrimuse 自己发了跳转:之后那份位置可能正好是目标,不再当旧位置。
+    static func noteOwnSeek() {
+        lock.lock()
+        defer { lock.unlock() }
+        resume = nil
     }
 
     /// 上一份没带时长、这份带上了:出声时整份换过会话补的,封面载入完的重发不改时长。纯函数,selftest 覆盖。
@@ -197,8 +269,9 @@ public enum YtmRsSessionAnchor {
         -> (elapsed: Double?, timestamp: String?) {
         guard bundleID == PlaybackPlayer.ytmRs.bundleIdentifier else { return (elapsed, timestamp) }
         let moving = (rate ?? (playing == true ? 1 : 0)) > 0 && playing != false
-        let at = timestamp.flatMap(MyGoSessionAnchor.seconds)
+        let reported = timestamp.flatMap(MyGoSessionAnchor.seconds)
         lock.lock()
+        let (elapsed, at) = withoutResumeEcho(resume, identity: identity, moving: moving, elapsed: elapsed, at: reported)
         let asks = needsArtwork(identity: identity, moving: moving, elapsed: elapsed, at: at, duration: duration, state: state)
         lock.unlock()
         // 问封面不占着锁。
@@ -213,7 +286,7 @@ public enum YtmRsSessionAnchor {
             logger.notice("ytm-rs anchor: artwork arrived late, gap=\(at - before.rawAt, format: .fixed(precision: 2)) sinceStart=\(at - before.at, format: .fixed(precision: 2)) taken as \(kept ? "republish" : "start", privacy: .public)")
         }
         if let anchor = state.anchor, anchor != before, anchor.elapsed <= 0, !anchor.settled, anchor.artwork == nil { askArtwork(anchorAt: anchor.rawAt) }
-        guard out.at != timestamp.flatMap(MyGoSessionAnchor.seconds) else { return (out.elapsed, timestamp) }
+        guard out.at != reported else { return (out.elapsed, timestamp) }
         return (out.elapsed, out.at.flatMap { MediaControlMicros.timestampString($0 * 1_000_000) } ?? timestamp)
     }
 }
