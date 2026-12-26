@@ -192,6 +192,12 @@ struct TouchBarPreviewStage: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: SettingsPage<EmptyView>.maxCardColumnWidth)
+        .overlay(alignment: .topLeading) {
+            // 没有触控栏的 Mac 上没有开关,不标。
+            PreviewOffBadge(isOn: settings.showLyricsInTouchBar || !touchBar.settingsShowsPresent, plain: true)
+                .frame(height: Self.deckPadding)
+                .padding(.leading, Self.deckPadding)
+        }
         .clipShape(shape)
         .overlay(shape.strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
         .environment(\.colorScheme, .dark)

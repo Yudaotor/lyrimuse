@@ -668,15 +668,18 @@ struct NotchEditorStage: View {
         }
         // 宽度用**测出来的实际值**,高度是常量。
         .frame(width: stageWidth, height: stageHeight)
-        // 缩放提示跟调整条同一条通道、同一个底距,靠舞台左端摆。两者横向不重叠:调整条胶囊总宽 286pt(10×2 内边距 + 图标 10
-        // + 8 + 滑杆 168 + 8 + 读数 72)居中摆,舞台最窄约 499pt 时左沿 106.5;提示胶囊最宽是英文「Preview 85%」约 90pt,
-        // 加左距 12 右沿约 102。提示文案加长之前先按这笔账重算。
-        .overlay(alignment: .bottomLeading) {
+        // 缩放提示跟调整条同一条通道、同一个底距,靠舞台右端摆,左端留给「未开启」。两者横向不重叠:调整条胶囊总宽 286pt(10×2 内边距 + 图标 10
+        // + 8 + 滑杆 168 + 8 + 读数 72)居中摆,舞台最窄约 499pt 时离舞台边 106.5;提示胶囊最宽是英文「Preview 85%」约 90pt,
+        // 加边距 12 占到约 102。提示文案加长之前先按这笔账重算。
+        .overlay(alignment: .bottomTrailing) {
             if scale < 1 {
                 scaleHint(scale)
-                    .padding(.leading, Self.widthBarBottomInset)
+                    .padding(.trailing, Self.widthBarBottomInset)
                     .padding(.bottom, Self.widthBarBottomInset)
             }
+        }
+        .overlay(alignment: .bottomLeading) {
+            PreviewOffBadge(isOn: settings.notchOverlayEnabled).padding(Self.widthBarBottomInset)
         }
         // 舞台的裁切形状是**顶直角、底圆角**(跟卡片同一个 NotchHangingShape),不是悬浮歌词
         // 编辑台那边的四角全圆。两个理由,第二个是硬的:

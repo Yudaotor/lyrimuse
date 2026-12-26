@@ -718,19 +718,22 @@ struct OverlayEditorStage: View {
         // 宽度用**测出来的实际值**,不用 maxWidth: .infinity —— 后者遇到一个比它还宽的固定尺寸
         // 子视图(超宽的卡片)会被撑到子视图的尺寸,那样"裁切"就无从谈起了。高度是常量。
         .frame(width: stageWidth, height: Self.stageHeight)
-        // 「预览两端未画全」跟调整条**同一条通道、同一个底距**,靠舞台左端摆。必须挂在这一层(舞台尺寸)
+        // 「预览两端未画全」跟调整条**同一条通道、同一个底距**,靠舞台右端摆,左端留给「未开启」。必须挂在这一层(舞台尺寸)
         // 的 overlay 上,不能放进上面的 ZStack:卡片超宽时 ZStack 被撑得比舞台还宽、再居中放进舞台,
-        // 它的左沿落在舞台外面,贴着它摆的胶囊会被下面的圆角裁掉半截。
+        // 它的边落在舞台外面,贴着它摆的胶囊会被下面的圆角裁掉半截。
         // 两者横向不重叠:调整条那条胶囊总宽约 257pt(10×2 内边距 + 图标 10 + 8 + 滑杆 168
         // + 8 + 读数按「1400pt」留宽,各语言 39~43)居中摆,这颗提示胶囊最宽是英文「Preview clipped」约 105pt;舞台最窄
-        // 约 499pt —— 胶囊左沿 120.5、提示右沿约 117,只剩 3pt。提示文案加长、或要往这条通道里
+        // 约 499pt —— 胶囊离舞台边 120.5、提示占到约 117,只剩 3pt。提示文案加长、或要往这条通道里
         // 再塞第三样东西,先按这笔账重算一遍。
-        .overlay(alignment: .bottomLeading) {
+        .overlay(alignment: .bottomTrailing) {
             if Self.isOverflowing(cardWidth: cardWidth, stageWidth: stageWidth) {
                 overflowHint
-                    .padding(.leading, Self.widthBarBottomInset)
+                    .padding(.trailing, Self.widthBarBottomInset)
                     .padding(.bottom, Self.widthBarBottomInset)
             }
+        }
+        .overlay(alignment: .bottomLeading) {
+            PreviewOffBadge(isOn: settings.classicOverlayEnabled).padding(Self.widthBarBottomInset)
         }
         // 超出编辑台的部分在这里裁掉。裁在**舞台**的圆角上而不是给卡片自己套一层裁切:卡片没
         // 超宽时这一层什么也不做,超宽时切出来的边正好贴着编辑台的边框,像是"窗口伸出去了"。
@@ -1312,13 +1315,39 @@ struct OverlayEditorStage: View {
     }
 }
 
+/// 预览左下角的「未开启」:这种显示方式关着时预览照样能看、能调,靠它分清开没开。
+/// 只是下面那颗总开关的镜像,不接事件、不进无障碍树。
+struct PreviewOffBadge: View {
+    let isOn: Bool
+    /// 不带胶囊底、小一号:触控栏那块预览只有一窄条深色键盘面可放。
+    var plain = false
+
+    var body: some View {
+        if !isOn {
+            let text = Text(L10n.t("未开启"))
+                .font(.system(size: plain ? 10 : 11, weight: .medium))
+                .lineLimit(1)
+                .fixedSize()
+            Group {
+                if plain {
+                    text.foregroundStyle(.white.opacity(0.85))
+                } else {
+                    text.overlayStagePillChrome()
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
 /// 舞台上那些**浮在真实桌面壁纸之上**的小件共用的外壳:宽度调整条那条胶囊(`widthBar`)和
 /// 「预览两端未画全」那颗提示胶囊(`overflowHint`)。
 ///
 /// 抽出来是因为两者**并排在窗下同一条通道里、同一个底距**:差一档不透明度或者圆角,看着就
 /// 像两个来路不同的东西。白字 + 黑底 0.7 + 白色 0.18 发丝描边 + 投影这一套跟壁纸内容无关,
 /// 深浅外观、亮暗壁纸下都读得清 —— 这正是它们不能用 `.secondary` 这类语义色的原因。
-private extension View {
+extension View {
     func overlayStagePillChrome() -> some View {
         foregroundStyle(.white)
             .padding(.horizontal, 10)

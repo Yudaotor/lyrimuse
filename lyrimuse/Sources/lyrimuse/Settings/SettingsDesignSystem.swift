@@ -2426,8 +2426,8 @@ struct SettingsGlassTabPicker<T: Hashable>: View {
     /// 不能选的档悬停时说为什么(`hoverNote`,返回 nil 不说)。给了说明的档不挂 `.disabled`:禁用的控件收不到悬停,
     /// 说明弹不出来;改成点了不切档、不画悬停淡底,变灰照旧。nil = 不挂悬停说明,不能选的档照旧 `.disabled`。
     var disabledHelp: ((T) -> String?)? = nil
-    /// 档名后面亮一颗橙色小点(那一段里有要处理的事,比如权限没给)。
-    var badge: (T) -> Bool = { _ in false }
+    /// 档名后面的小点:橙色是那一段里有要处理的事(比如权限没给),强调色是那一段管的功能正开着。
+    var mark: (T) -> SettingsTabMark? = { _ in nil }
     @Environment(\.controlActiveState) private var activeState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 每一项在这排 tab 里的位置(按下标),选中胶囊照它摆。
@@ -2445,11 +2445,8 @@ struct SettingsGlassTabPicker<T: Hashable>: View {
                 } label: {
                     HStack(spacing: 5) {
                         Text(label(option))
-                        if badge(option) {
-                            Circle()
-                                .fill(Color.orange)
-                                .frame(width: 6, height: 6)
-                                .accessibilityLabel(L10n.t("需要处理"))
+                        if let mark = mark(option) {
+                            SettingsTabMarkDot(mark: mark, onAccent: selected && activeState != .inactive)
                         }
                     }
                     .font(.system(size: compact ? 12 : 13, weight: .medium))
@@ -2496,6 +2493,26 @@ struct SettingsGlassTabPicker<T: Hashable>: View {
     private static var space: String { "SettingsGlassTabPicker" }
 }
 
+/// 分段名字后面那颗小点。`onAccent`:选中那一档底下已经是强调色,「正开着」换成白点才看得见。
+private struct SettingsTabMarkDot: View {
+    let mark: SettingsTabMark
+    let onAccent: Bool
+
+    private var color: Color {
+        switch mark {
+        case .attention: return .orange
+        case .enabled: return onAccent ? .white : .accentColor
+        }
+    }
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: 6, height: 6)
+            .accessibilityLabel(mark == .attention ? L10n.t("需要处理") : L10n.t("已开启"))
+    }
+}
+
 /// 页头下面单独成行的页内 tab(「歌词」「歌词显示」「Last.fm」):放得下用 `SettingsGlassTabPicker` 原样,
 /// 放不下换紧凑档,再放不下退成下拉。tab 自己定宽、压不扁,内容列比它窄时会把整个分栏撑出窗口
 /// (侧边栏被推到窗口左边外面);西语这类档名长的语言在窗口拖窄时就会碰上。
@@ -2504,11 +2521,13 @@ struct SettingsPageTabPicker<T: Hashable>: View {
     @Binding var selection: T
     let options: [T]
     let label: (T) -> String
+    /// 见 `SettingsGlassTabPicker.mark`。退成下拉时不画。
+    var mark: (T) -> SettingsTabMark? = { _ in nil }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            SettingsGlassTabPicker(selection: $selection, options: options, label: label)
-            SettingsGlassTabPicker(selection: $selection, options: options, label: label, compact: true)
+            SettingsGlassTabPicker(selection: $selection, options: options, label: label, mark: mark)
+            SettingsGlassTabPicker(selection: $selection, options: options, label: label, compact: true, mark: mark)
             SettingsGlassMenuPicker(selection: $selection, options: options, label: label)
         }
     }

@@ -1499,7 +1499,7 @@
 "已展开" = "Espanso";
 "已展开触控栏歌词" = "Testo Touch Bar espanso";
 "已应用编辑器中的修改" = "Modifiche dall’editor applicate";
-"已开启" = "Sì";
+"已开启" = "Attivo";
 "已开启 %@ / %@" = "%@ di %@ attive";
 "已开启 · 暂时连不上，请确认 %@ 正在运行" = "Attivata · Al momento non si collega, verifica che %@ sia aperto";
 "已开启 · 暂时连不上，请确认 Pear Desktop 正在运行" = "Attivata · Al momento non si collega, verifica che Pear Desktop sia aperto";
@@ -2356,7 +2356,7 @@
 "未完成" = "Da fare";
 "未展开时显示播放进度" = "Mostra l’avanzamento della riproduzione quando non è espanso";
 "未应答" = "Nessuna risposta";
-"未开启" = "No";
+"未开启" = "Non attivo";
 "未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确" = "Disattivata · Attivala per Casuale, Ripeti, Preferito e volume, e una posizione più precisa";
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Disattivata · Attivala per una posizione più precisa e il controllo del volume di LX Music";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Disattivata · Attivala per riconoscere video musicali e podcast e preparare il testo dei prossimi brani";

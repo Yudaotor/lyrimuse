@@ -134,6 +134,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "lyric-plugin-auto-update", summary: "自定义歌词来源的自动检查更新:开关 / 一天一次与错开(给定时刻算)/ 失败不重试 / 结论记账与作废 / 记录文件跟着来源目录 / App 接线", run: runLyricPluginAutoUpdateTests),
     TestGroup(name: "bergamot-models", summary: "Bergamot 翻译模型:内置清单 / 一跳两跳 / 下载校验安放 / 坏包与取消不留东西 / 删除 / 默认关与接线", run: runBergamotModelTests),
     TestGroup(name: "deep-links", summary: "lyrimuse:// 路由表:老链接兼容 / 认不出不落进授权回调 / 往返 / 设置二级分段对得上 App 枚举", run: runDeepLinkTests),
+    TestGroup(name: "settings-layout", summary: "设置页排法:分段小点 / 权限分到哪一处 / 翻译来源开着与没开两截 / 歌词窗口示例歌 / 悬浮歌词颜色分组", run: runSettingsLayoutTests),
     TestGroup(name: "settings-search", summary: "设置搜索:目录 ↔ 源码调用点 ↔ catalog 三方对账 / 匹配排序", run: runSettingsSearchTests),
     TestGroup(name: "seasonal-easter-egg", summary: "设置窗口节日彩蛋:圣诞 / 元旦 / 春节 / 情人节 / 万圣节 / 愚人节 / 中秋 / 世界音乐日日期边界(跨时区、非公历日历、腊月二十九的除夕、闰八月)/ 八节不重叠 / 调试覆盖 / 侧栏图标 / 减弱动态效果分支 / 连点计数 / 金色版两个分支 / 灵动岛彩蛋碎屑限流 / 接线契约", run: runSeasonalEasterEggTests),
     TestGroup(name: "sidebar-ornament", summary: "设置侧栏底部的节日摆件:让位三档边界 / 八张表读得懂 / 静止无动画 / 点击与连点上限 / 减弱动态效果只动明暗 / 播完与半路收干净 / 只有摆件接点击 / 换节日换档换可见性 / 接线", run: runSidebarOrnamentTests),

@@ -12,6 +12,9 @@ public enum LiveActivityDebug: Equatable, Sendable {
         case needsWindow = "needs-window"
         /// 岛屏上灵动岛也开着。
         case overlap
+
+        /// 开着却显示不出来、要用户动手才行。手动关掉的那一条是用户自己要的,重叠只是说明,都不算。
+        public var needsAction: Bool { self == .systemOff || self == .needsWindow }
     }
 
     /// 假装这台机器和版本给用 / 不给用;nil 交还。

@@ -3161,9 +3161,28 @@ private struct AppearanceSettingsTab: View {
                     }
                 }),
             options: sections,
-            label: \.title
+            label: \.title,
+            mark: { .resolve(needsAttention: $0 == .liveActivity && liveActivityNeedsAttention, isOn: isSurfaceOn($0)) }
         )
         .padding(.bottom, 2)
+    }
+
+    /// 这一段的歌词此刻开着没有。歌词窗口没有开关,不标;没有触控栏的 Mac 上开关拨了也不生效,同样不标。
+    private func isSurfaceOn(_ section: Section) -> Bool {
+        switch section {
+        case .overlay: return settings.classicOverlayEnabled
+        case .notch: return settings.notchOverlayEnabled
+        case .liveActivity: return settings.showLiveActivity
+        case .menuBar: return settings.showLyricsInMenuBar
+        case .touchBar: return settings.showLyricsInTouchBar && touchBar.settingsShowsPresent
+        case .lyricsWindow: return false
+        }
+    }
+
+    /// 实时活动开着却显示不出来(系统设置里关了,或没有可依附的窗口),提示见 `LiveActivityNoticeCard`。
+    private var liveActivityNeedsAttention: Bool {
+        if let shown = liveActivity.noticeOverride { return shown.needsAction }
+        return settings.showLiveActivity && liveActivity.notice?.needsAction == true
     }
 
     @ViewBuilder
@@ -5878,7 +5897,7 @@ private struct PlayerSettingsTab: View {
             options: Section.allCases,
             label: \.title,
             // 判据跟侧栏「播放器」那颗警告徽标是同一份(`PlayerHealth` 的四类警告全在这一段里)。
-            badge: { $0 == .permissions && !playerHealth.warnings.isEmpty }
+            mark: { .resolve(needsAttention: $0 == .permissions && !playerHealth.warnings.isEmpty, isOn: false) }
         )
         .fixedSize()
         .padding(.bottom, 2)

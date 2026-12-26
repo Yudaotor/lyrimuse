@@ -424,6 +424,9 @@ struct MenuBarPreviewBar<Lane: View>: View {
             .frame(maxWidth: .infinity)
             .background(alignment: .top) { desktopSurface }
             .overlay(alignment: .bottom) { lane() }
+            .overlay(alignment: .bottomLeading) {
+                PreviewOffBadge(isOn: settings.showLyricsInMenuBar).padding(8)
+            }
             // 顶直角、底圆角 —— 同一个理由的第二次应用:8pt 的顶圆角会把"贴死上沿"那一条的
             // 两个直角削圆,"这是屏幕最上面那一条"就说不出口了(灵动岛那块舞台为同一件事
             // 用的就是这个形状,见 docs/features/05-notch.md「舞台顶直角」那条)。

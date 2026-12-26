@@ -43880,7 +43880,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sì"
+            "value" : "Attivo"
           }
         },
         "ja" : {
@@ -64291,7 +64291,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No"
+            "value" : "Non attivo"
           }
         },
         "ja" : {

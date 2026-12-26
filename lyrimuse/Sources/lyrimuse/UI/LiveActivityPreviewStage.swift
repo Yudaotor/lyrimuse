@@ -15,6 +15,7 @@ struct LiveActivityPreviewStage: View {
 
     @StateObject private var islandScreens = IslandScreenObserver()
     @ObservedObject private var menuBarAppearance = MenuBarAppearanceStore.shared
+    @ObservedObject private var settings = AppSettings.shared
 
     private var onIslandScreen: Bool { islandScreens.hasIslandScreen }
     private var barHeight: CGFloat { onIslandScreen ? Self.islandBarHeight : Self.menuBarHeight }
@@ -31,6 +32,9 @@ struct LiveActivityPreviewStage: View {
                 OverlayDesktopSurface()
                 Color(nsColor: .windowBackgroundColor).opacity(0.16)
             }
+        }
+        .overlay(alignment: .bottomLeading) {
+            PreviewOffBadge(isOn: settings.showLiveActivity).padding(12)
         }
         .clipShape(NotchHangingShape(bottomCornerRadius: Self.stageCornerRadius))
         .environment(\.colorScheme, menuBarAppearance.colorScheme)

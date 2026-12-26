@@ -89,7 +89,7 @@ Chinese music services use the names in the English string (NetEase Cloud Music,
 | 自动 | Auto | Auto |
 | 完整尺寸 / 迷你尺寸 | Full Size / Mini Size | Completa / Mini |
 | 卡拉OK效果 | Karaoke | Karaoke |
-| 已开启 / 未开启 (status) | On / Off | Sì / No |
+| 已开启 / 未开启 (status) | On / Off | Attivo / Non attivo (it also stands alone on a preview, where “No” says nothing) |
 | 辅助功能 | Accessibility | Accessibilità |
 | 自动化 | Automation | Automazione |
 | 完全磁盘访问 | Full Disk Access | Accesso completo al disco |
