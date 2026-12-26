@@ -10,6 +10,7 @@ private struct Frame {
     var elapsed: Double?
     var at: Double
     var duration: Double? = nil
+    var artwork: Bool? = nil
 }
 
 /// ytm-rs:换歌、循环回到开头时晚半秒的开播锚点挪回换会话那一帧、原样重发的 0 秒锚点沿用、MV 换歌曲版时带过来的旧钟
@@ -20,7 +21,8 @@ func runYtmRsTests() {
         var state = A.State()
         var out: [(elapsed: Double?, at: Double?)] = []
         for f in frames {
-            let r = A.fill(identity: f.identity, moving: f.moving, elapsed: f.elapsed, at: f.at, duration: f.duration, state: state)
+            let r = A.fill(identity: f.identity, moving: f.moving, elapsed: f.elapsed, at: f.at, duration: f.duration,
+                           artwork: f.artwork, state: state)
             state = r.state
             out.append((r.elapsed, r.at))
         }
@@ -136,10 +138,99 @@ func runYtmRsTests() {
         let close = replay([Frame(identity: girls, moving: true, elapsed: nil, at: 10), Frame(identity: girls, moving: true, elapsed: 0, at: 10.53),
                             Frame(identity: girls, moving: true, elapsed: nil, at: 10.9), Frame(identity: girls, moving: true, elapsed: 0, at: 11.43)])
         expectEqual(near(close[3].at, 10.9), true, "ytm-rs: 换过会话的不看离上一份 0 秒锚点多近")
-        let waited = replay([Frame(identity: take, moving: true, elapsed: nil, at: 50), Frame(identity: take, moving: true, elapsed: 0, at: 50.53),
-                             Frame(identity: take, moving: true, elapsed: 0, at: 51.50), Frame(identity: take, moving: true, elapsed: 0, at: 51.76)])
-        expectEqual([near(waited[2].at, 50), near(waited[3].at, 51.76)], [true, true],
-                    "ytm-rs: 没换过会话的,离上一份 0.97 秒是重发,1.23 秒还报 0 秒是没出声,用后一份")
+        // 没换过会话的又一份 0 秒锚点:先一份带不带封面 first,这一份 then,隔 gap 秒;交回的是不是沿用前一份的起点(换会话那一刻 50)。
+        func repeats(_ first: Bool?, _ then: Bool?, _ gap: Double, _ elapsed: Double = 0) -> Bool {
+            let out = replay([Frame(identity: take, moving: true, elapsed: nil, at: 50),
+                              Frame(identity: take, moving: true, elapsed: 0, at: 50.53, artwork: first),
+                              Frame(identity: take, moving: true, elapsed: elapsed, at: 50.53 + gap, artwork: then),
+                              Frame(identity: take, moving: true, elapsed: elapsed, at: 50.53 + gap, artwork: then)])
+            expectEqual(out[2].at == out[3].at, true, "ytm-rs: 同一份读第二遍判法不变")
+            return near(out[3].at, 50)
+        }
+        expectEqual([repeats(false, true, 0.6), repeats(false, true, 1.36), repeats(false, true, 2.76), repeats(false, true, 4.2)],
+                    [true, true, true, true], "ytm-rs: 上一份没封面、这份带上了是封面载入完的重发,沿用上一份")
+        expectEqual([repeats(false, true, 4.46), repeats(false, true, 4.49), repeats(false, true, 8)], [true, false, false],
+                    "ytm-rs: 这份才带上封面的,离挪过之后的起点 5 秒以内算重发,过了算真开播")
+        expectEqual([A.isUnclear(last: .init(identity: take, elapsed: 0, rawAt: 1, at: 1, artwork: false), artwork: true),
+                     A.isUnclear(last: .init(identity: take, elapsed: 0, rawAt: 1, at: 1, artwork: false, settled: true), artwork: true),
+                     A.isUnclear(last: .init(identity: take, elapsed: 0, rawAt: 1, at: 1, artwork: true), artwork: true),
+                     A.isUnclear(last: .init(identity: take, elapsed: 0, rawAt: 1, at: 1), artwork: true),
+                     A.isUnclear(last: .init(identity: take, elapsed: 0, rawAt: 1, at: 1, artwork: false), artwork: nil)],
+                    [true, false, false, false, false], "ytm-rs: 没出声、封面从没有变成有才是分不清的")
+        expectEqual([repeats(false, false, 0.6), repeats(false, false, 1.67), repeats(nil, false, 1.05), repeats(true, true, 1.22),
+                     repeats(true, true, 0.9)], [false, false, false, false, false], "ytm-rs: 这份没封面、或者上一份已经带着的,是真开播,用后一份(整首没封面、封面来自缓存)")
+        expectEqual([repeats(nil, nil, 0.97), repeats(nil, true, 0.97), repeats(nil, nil, 1.23), repeats(false, nil, 1.23)],
+                    [true, true, false, false], "ytm-rs: 没问到封面的按间隔,1.1 秒以内算重发")
+        expectEqual(repeats(false, true, 60), false, "ytm-rs: 隔了 30 秒以上的是从头重放,封面这时才见到也不算重发")
+        expectEqual([repeats(false, true, 3.9, 0.216), repeats(nil, nil, 0.8, 0.216)], [false, false],
+                    "ytm-rs: 重发原样抄位置,位置变了的是真开播")
+        // 没带时长的歌出声时补上时长,中间换会话那一帧没露出来:真出声在 0.66 秒,起点往前挪半秒;之后带上封面的是重发。
+        let west = "West End Girls|Pet Shop Boys|"
+        let relisted = replay([Frame(identity: west, moving: true, elapsed: nil, at: 14.34), Frame(identity: west, moving: true, elapsed: 0, at: 14.87, artwork: false),
+                               Frame(identity: west, moving: true, elapsed: 0, at: 15.49, duration: 90), Frame(identity: west, moving: true, elapsed: 0, at: 16.98, duration: 90, artwork: nil)])
+        expectEqual([near(relisted[1].at, 14.34), near(relisted[2].at, 14.99), near(relisted[3].at, 14.99)], [true, true, true],
+                    "ytm-rs: 出声时才补上时长的算真开播,起点往前挪半秒,之后的重发沿用")
+        let relistedSeen = replay([Frame(identity: west, moving: true, elapsed: nil, at: 14.34), Frame(identity: west, moving: true, elapsed: 0, at: 14.87),
+                                   Frame(identity: west, moving: true, elapsed: nil, at: 15.5, duration: 90), Frame(identity: west, moving: true, elapsed: 0, at: 16.01, duration: 90)])
+        expectEqual(near(relistedSeen[3].at, 15.5), true, "ytm-rs: 补时长那一帧看得到的,起点挪回那一帧")
+        let midway = replay([Frame(identity: west, moving: true, elapsed: 40, at: 14), Frame(identity: west, moving: true, elapsed: 0, at: 20, duration: 90)])
+        expectEqual(near(midway[1].at, 20), true, "ytm-rs: 放到一半才补上时长、又从头来的,不往前挪")
+        let listed = A.State(anchor: A.Anchor(identity: west, elapsed: 0, rawAt: 14.87, at: 14.34))
+        expectEqual([A.needsArtwork(identity: west, moving: true, elapsed: 0, at: 15.49, duration: 90, state: listed),
+                     A.needsArtwork(identity: west, moving: true, elapsed: 0, at: 15.49, duration: 0, state: listed)], [false, true],
+                    "ytm-rs: 刚补上时长的不用问封面")
+        // 出声之后才补位置的(进度 0.216),封面载入完原样再提交一遍;真又开播的位置不会一字不差。
+        let sounding = replay([Frame(identity: take, moving: true, elapsed: nil, at: 717.07), Frame(identity: take, moving: true, elapsed: 0.216, at: 717.6),
+                               Frame(identity: take, moving: true, elapsed: 0.216, at: 719.42)])
+        expectEqual(near(sounding[2].elapsed, 0.216) && sounding[1].at != nil && sounding[2].at == sounding[1].at, true, "ytm-rs: 带着位置的原样重发不看封面,沿用上一份")
+        // 换过会话才来的那份已经出声,之后没换会话的又一份 0 秒:真开播 52.500,2.76 秒后重发。
+        func afterReset(_ first: Bool?, _ then: Bool?, _ at: Double = 55.79) -> Double? {
+            replay([Frame(identity: take, moving: true, elapsed: nil, at: 50), Frame(identity: take, moving: true, elapsed: 0, at: 50.53, artwork: false),
+                    Frame(identity: take, moving: true, elapsed: nil, at: 52.5), Frame(identity: take, moving: true, elapsed: 0, at: 53.03, artwork: first),
+                    Frame(identity: take, moving: true, elapsed: 0, at: at, artwork: then)])[4].at
+        }
+        expectEqual([near(afterReset(false, true), 52.5), near(afterReset(nil, nil), 52.5), near(afterReset(false, false), 52.5),
+                     near(afterReset(true, true), 52.5), near(afterReset(false, true, 62), 52.5), near(afterReset(nil, nil, 120), 120)],
+                    [true, true, true, true, true, true], "ytm-rs: 出声之后没换过会话的不看封面,不受 5 秒窗口管,算重发;隔了 30 秒以上的不算")
+        // 单曲循环回到开头:上一份停在 84 秒,换会话后真起点 80.000;封面 2.3 秒后重发,只认一次。
+        let looped = replay([Frame(identity: take, moving: true, elapsed: 84, at: 74), Frame(identity: take, moving: true, elapsed: nil, at: 80),
+                             Frame(identity: take, moving: true, elapsed: 0, at: 80.53, artwork: true), Frame(identity: take, moving: true, elapsed: 0, at: 82.83, artwork: true),
+                             Frame(identity: take, moving: true, elapsed: 0, at: 82.83), Frame(identity: take, moving: true, elapsed: 0, at: 86)])
+        expectEqual([near(looped[2].at, 80), near(looped[3].at, 80), near(looped[4].at, 80), near(looped[5].at, 86)], [true, true, true, true],
+                    "ytm-rs: 循环、重放同一首的已经出声,封面重发沿用起点,再来一份是真开播")
+        // 换了歌的第一份不算出声,封面来自缓存、之后才出声的用后一份。
+        let changed = replay([Frame(identity: girls, moving: true, elapsed: 84, at: 74), Frame(identity: take, moving: true, elapsed: nil, at: 80),
+                              Frame(identity: take, moving: true, elapsed: 0, at: 80.54, artwork: true), Frame(identity: take, moving: true, elapsed: 0, at: 83.52, artwork: true)])
+        expectEqual(near(changed[3].at, 83.52), true, "ytm-rs: 换歌后封面已经在、又来一份的是真开播")
+        // 重发之后又真开播:封面已经在了。
+        let late = replay([Frame(identity: take, moving: true, elapsed: nil, at: 50), Frame(identity: take, moving: true, elapsed: 0, at: 50.53, artwork: false),
+                           Frame(identity: take, moving: true, elapsed: 0, at: 51.2, artwork: true), Frame(identity: take, moving: true, elapsed: 0, at: 51.2),
+                           Frame(identity: take, moving: true, elapsed: 0, at: 53.1, artwork: true)])
+        expectEqual([near(late[2].at, 50), near(late[3].at, 50), near(late[4].at, 53.1)], [true, true, true],
+                    "ytm-rs: 封面先到、之后才出声的,认下重发、再用真开播那份")
+        let state = A.State(resetAt: 50, anchor: .init(identity: take, elapsed: 0, rawAt: 50.53, at: 50))
+        func asks(_ identity: String, _ elapsed: Double?, _ at: Double, _ state: A.State) -> Bool {
+            A.needsArtwork(identity: identity, moving: true, elapsed: elapsed, at: at, state: state)
+        }
+        var again = state, resetAgain = state, sounded = state
+        sounded.anchor?.settled = true
+        again.anchor?.repeatedAt = 51.2
+        resetAgain.resetAt = 51
+        expectEqual([asks(take, 0, 51.2, state), asks(take, 0, 50.53, state), asks(take, 0, 51.2, again), asks(take, 0, 51.5, resetAgain),
+                     asks(girls, 0, 51.2, state), asks(take, 2.6, 51.2, state), asks(take, nil, 51.2, state), asks(take, 0, 50.53, A.State()),
+                     asks(take, 0, 51.2, sounded)],
+                    [true, false, false, false, false, false, false, false, false],
+                    "ytm-rs: 只在同一首、还没出声、没换过会话、又来一份时刻不同的 0 秒锚点时才问封面")
+        func payload(_ bundle: String, _ art: String) -> Data {
+            Data(#"{"bundleIdentifier":"\#(bundle)","timestampEpochMicros":1798209251200000,"elapsedTimeMicros":0\#(art)}"#.utf8)
+        }
+        let ytmID = PlaybackPlayer.ytmRs.bundleIdentifier
+        func art(_ data: Data, _ at: Double = 1_798_209_251.2) -> String {
+            MediaControlClient.ytmRsSessionHasArtwork(payload: data, anchorAt: at).map { $0 ? "有" : "没有" } ?? "没问到"
+        }
+        expectEqual([art(payload(ytmID, #","artworkData":"iVBO""#)), art(payload(ytmID, "")), art(payload(ytmID, #","artworkData":"""#)),
+                     art(payload(ytmID, #","artworkData":"iVBO""#), 1_798_209_250), art(payload("com.apple.Safari", "")), art(Data("null".utf8))],
+                    ["有", "没有", "没有", "没问到", "没问到", "没问到"], "ytm-rs: 封面只认时刻对得上的那一份会话")
         let ytm = PlaybackPlayer.ytmRs.bundleIdentifier, now = Date(timeIntervalSince1970: 1_798_209_228)
         func stamp(_ at: Double) -> String { MediaControlMicros.timestampString((1_798_209_200 + at) * 1_000_000) ?? "" }
         func stale(_ elapsed: Double, bundleID: String) -> Bool {

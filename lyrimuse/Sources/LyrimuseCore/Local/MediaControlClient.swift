@@ -53,6 +53,10 @@ public enum MediaControlClient {
     }
     /// 取封面的超时给得宽一些 —— 封面 base64 有几百 KB,而且它不在每轮都跑。
     static let artworkTimeout: TimeInterval = 10
+    /// 认 ytm-rs 的开播锚点时补问带没带封面等多久:这一拍在等它。
+    static let ytmRsArtworkTimeout: TimeInterval = 0.8
+    /// 问到没带封面时隔多久再问一次。
+    static let ytmRsArtworkRecheckSecs: TimeInterval = 0.2
 
 
     /// players 是当前选中的播放器集合(可多选)。三条路径,按优先级(引擎不读播放器,这套读取只此一份):
@@ -3376,6 +3380,34 @@ public enum MediaControlClient {
         }
         return ((imageData, raw.artworkMimeType ?? "image/jpeg",
                  PlayerArtistFix.correctedTrackKey(bundle: bundleID, artist: keyArtist, title: keyTitle)), nil)
+    }
+
+    /// ytm-rs 时刻是 `anchorAt`(1970 年起的秒数)的那一份系统会话带没带封面(见 `YtmRsSessionAnchor.isArtworkRepublish`)。封面和时刻在同一份
+    /// 载荷里;报的已经是别的时刻、别的 App,或者没问到,都是 nil。走取封面那个常驻进程,用不上时不另起子进程。
+    /// 系统先换时刻、封面随后才挂上(多半十几毫秒,实测最多 103 毫秒):问到没有时隔一会儿再问一次,以后一次为准。
+    static func ytmRsSessionHasArtwork(anchorAt: Double) -> Bool? {
+        func ask() -> Bool? {
+            guard let r = artworkServer.request("now micros", timeout: ytmRsArtworkTimeout), r.succeeded else { return nil }
+            return ytmRsSessionHasArtwork(payload: r.stdout, anchorAt: anchorAt)
+        }
+        let first = ask()
+        guard first == false else { return first }
+        Thread.sleep(forTimeInterval: ytmRsArtworkRecheckSecs)
+        return ask()
+    }
+
+    private struct YtmRsArtworkPayload: Decodable {
+        let bundleIdentifier: String?
+        let timestampEpochMicros: Double?
+        let artworkData: String?
+    }
+
+    /// 同上的解读部分,纯函数,selftest 覆盖。
+    public static func ytmRsSessionHasArtwork(payload: Data, anchorAt: Double) -> Bool? {
+        guard let raw = try? JSONDecoder().decode(YtmRsArtworkPayload.self, from: payload),
+              raw.bundleIdentifier == PlaybackPlayer.ytmRs.bundleIdentifier, let micros = raw.timestampEpochMicros,
+              MediaControlMicros.sameSeconds(micros / 1_000_000, anchorAt) else { return nil }
+        return raw.artworkData?.isEmpty == false
     }
 
     /// 播放器没报封面时退回的那个文件自带的封面(`PlayerTitleSplit.fileCover`:文件里嵌着的,再是同目录的图),曲目标识跟系统那份
