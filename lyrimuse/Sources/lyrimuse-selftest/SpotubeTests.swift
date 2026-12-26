@@ -114,6 +114,12 @@ func runSpotubeTests() {
                         Frame(identity: "丙", playing: true, elapsed: 0.4, at: 153.86, rate: 1, now: 153.9, duration: 29)], engine: .builtIn),
                 ["0.499@101.960", "0.499@101.960", "0.000@126.460", "0.000@126.460", "0.400@153.860"],
                 "Spotube 自带内核: 自己接下去、报 0 秒的往前挪 0.2 秒,反复读到同一份也一样;进度不为 0 的不挪")
+    expectEqual(replay([Frame(identity: "甲", playing: true, elapsed: 199, at: 107.24, rate: 1, now: 107.26, duration: 208),
+                        Frame(identity: "甲", playing: false, elapsed: 199, at: 107.24, rate: 1, now: 116.24, paused: 116.24, duration: 208),
+                        Frame(identity: "甲", playing: true, elapsed: 199, at: 107.24, rate: 1, now: 116.5, duration: 208),
+                        Frame(identity: "乙", playing: true, elapsed: 0, at: 116.49, rate: 1, now: 116.51, duration: 209)], engine: .builtIn),
+                ["199.000@107.240", "199.000@107.240", "199.000@107.240", "0.000@116.290"],
+                "Spotube 自带内核: 跳到曲尾再接下一首,中间闪一下没在放,照算自己接下去的")
     expectEqual(replay([Frame(identity: "甲", playing: true, elapsed: 0, at: 100, rate: 1, now: 100, duration: 25),
                         Frame(identity: "乙", playing: true, elapsed: 0, at: 104, rate: 1, now: 104, duration: 27),
                         Frame(identity: "乙", playing: true, elapsed: 0, at: 131.05, rate: 1, now: 131.1, duration: 27),
