@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mac 悬浮歌词：歌词浮在所有窗口之上，Apple Music、Spotify 等三十款播放器都能用｜Lyrimuse</title>
-<meta name="description" content="在 Mac 桌面上悬浮显示正在唱的那句歌词，盖在所有窗口之上，逐字点亮，下面还能加译文或读音。Apple Music、Spotify、QQ 音乐、网易云音乐等三十款播放器都能用。">
+<title>Mac 悬浮歌词：歌词浮在所有窗口之上，支持 Apple Music、Spotify 等三十款播放器｜Lyrimuse</title>
+<meta name="description" content="在 Mac 桌面上悬浮显示正在唱的那句歌词，盖在所有窗口之上，逐字点亮，下面还能加译文或读音。支持 Apple Music、Spotify、QQ 音乐、网易云音乐等三十款播放器。">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/zh/floating-lyrics/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/floating-lyrics/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/floating-lyrics/">
@@ -22,13 +22,14 @@
 <link rel="alternate" hreflang="th" href="https://yudaotor.github.io/lyrimuse/th/floating-lyrics/">
 <link rel="alternate" hreflang="tr" href="https://yudaotor.github.io/lyrimuse/tr/floating-lyrics/">
 <link rel="alternate" hreflang="hi" href="https://yudaotor.github.io/lyrimuse/hi/floating-lyrics/">
+<link rel="alternate" hreflang="id" href="https://yudaotor.github.io/lyrimuse/id/floating-lyrics/">
 <link rel="alternate" hreflang="x-default" href="https://yudaotor.github.io/lyrimuse/floating-lyrics/">
 <link rel="icon" type="image/png" sizes="64x64" href="../../assets/img/favicon.png">
 <link rel="apple-touch-icon" href="../../assets/img/apple-touch-icon.png">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../assets/sub.js?v=202612261246" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202612261421" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1740,6 +1741,12 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 .tbl-fl tbody th a:hover { color: var(--brand-ink); }
 .doc-body > .fl-lede { margin: 18px 0 0; font-size: 16px; line-height: 1.78; color: var(--ink-2); }
 .doc-body > .fl-lede a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (max-height: 800px) {
+  .dl-lang .dl-menu { max-height: calc(100vh - 66px); max-height: calc(100dvh - 66px); overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (max-height: 800px) and (hover: hover) { .dl-lang .lang-btn::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } }
+@media (max-width: 480px) { .dl-lang { position: static; } .dl-lang .dl-menu { top: calc(100% - 2px); right: 16px; } }
+
 .dsk-shot { margin: 40px auto 0; padding: 0 24px; text-align: center; }
 .dsk-shot img { display: block; width: min(var(--w), 100%); height: auto; margin: 0 auto; border-radius: 14px;
   box-shadow: 0 0 0 1px var(--line), 0 30px 60px -36px rgba(60, 20, 60, .45); }
@@ -1761,8 +1768,8 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://yudaotor.github.io/lyrimuse/zh/floating-lyrics/">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="Mac 悬浮歌词：歌词浮在所有窗口之上，Apple Music、Spotify 等三十款播放器都能用｜Lyrimuse">
-<meta property="og:description" content="正在唱的那句歌词，浮在 Mac 所有窗口之上。Apple Music、Spotify 等三十款播放器都能用。">
+<meta property="og:title" content="Mac 悬浮歌词：歌词浮在所有窗口之上，支持 Apple Music、Spotify 等三十款播放器｜Lyrimuse">
+<meta property="og:description" content="正在唱的那句歌词，浮在 Mac 所有窗口之上。支持 Apple Music、Spotify 等三十款播放器。">
 <meta property="og:image" content="https://yudaotor.github.io/lyrimuse/assets/img/og-banner-zh.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -1855,7 +1862,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
    "@type": "HowToStep",
    "position": 1,
    "name": "安装 Lyrimuse",
-   "text": "用 Homebrew 装，或者用下面的按钮下载。需要 macOS 14 或更新版本，Apple 芯片和 Intel 芯片都能用。",
+   "text": "用 Homebrew 装，或者用下面的按钮下载。需要 macOS 14 或更新版本，支持 Apple 芯片和 Intel 芯片。",
    "url": "https://yudaotor.github.io/lyrimuse/zh/floating-lyrics/#step-1"
   },
   {
@@ -1912,6 +1919,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
       <a class="dl-item" role="menuitem" lang="th" href="../../th/floating-lyrics/">ไทย</a>
       <a class="dl-item" role="menuitem" lang="tr" href="../../tr/floating-lyrics/">Türkçe</a>
       <a class="dl-item" role="menuitem" lang="hi" href="../../hi/floating-lyrics/">हिन्दी</a>
+      <a class="dl-item" role="menuitem" lang="id" href="../../id/floating-lyrics/">Bahasa Indonesia</a>
     </div></div>
     <div class="dl dl-end dl-download"><a class="btn btn-dark btn-sm dl-trigger" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false">下载<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu" data-mirror>
@@ -1930,7 +1938,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="sub-head">
   <p class="k">悬浮歌词</p>
   <h1 class="sub-h1"><span class="pe">歌词浮在桌面上，</span><span class="pe">盖在所有窗口之上。</span></h1>
-  <p class="sub-lede">打开「悬浮歌词」，正在唱的那句就浮在屏幕上，不管你在用哪个窗口。Apple Music、Spotify，还有另外二十八款播放器，都能这样用。</p>
+  <p class="sub-lede">打开「悬浮歌词」，正在唱的那句就浮在屏幕上，不管你在用哪个窗口。支持 Apple Music、Spotify 等三十款播放器。</p>
 </section>
 <figure class="dsk-shot" style="--w:1100px"><img src="../../assets/img/floating/floating-lyrics-zh-Hans.webp" alt="桌面悬浮歌词：当前这句已唱的字被点亮，下面是下一句" width="1100" height="340" decoding="async" fetchpriority="high">
   <figcaption>当前这句跟着唱逐字点亮，下面是下一句</figcaption></figure>
@@ -1940,14 +1948,14 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">怎么打开</h2>
-  <ol class="dsk-steps"><li class="app-card" id="step-1"><h3>安装 Lyrimuse</h3><p>用 Homebrew 装，或者用下面的按钮下载。需要 macOS 14 或更新版本，Apple 芯片和 Intel 芯片都能用。</p></li><li class="app-card" id="step-2"><h3>选你用的播放器</h3><p>第一次打开时选你用的播放器，或者选「自动识别」。用 Apple Music 和 Spotify 的话，系统问能不能控制它们时点允许。</p></li><li class="app-card" id="step-3"><h3>确认已经打开</h3><p>「悬浮歌词」默认就是开的。之后在「设置 › 歌词显示 › 悬浮歌词」里开关，也可以在 Lyrimuse 的菜单里开，或者给「显示/隐藏悬浮歌词」设一个快捷键。</p></li><li class="app-card" id="step-4"><h3>放一首歌</h3><p>找到歌词后马上就会出现。拖到你想放的位置就行。</p></li></ol>
+  <ol class="dsk-steps"><li class="app-card" id="step-1"><h3>安装 Lyrimuse</h3><p>用 Homebrew 装，或者用下面的按钮下载。需要 macOS 14 或更新版本，支持 Apple 芯片和 Intel 芯片。</p></li><li class="app-card" id="step-2"><h3>选你用的播放器</h3><p>第一次打开时选你用的播放器，或者选「自动识别」。用 Apple Music 和 Spotify 的话，系统问能不能控制它们时点允许。</p></li><li class="app-card" id="step-3"><h3>确认已经打开</h3><p>「悬浮歌词」默认就是开的。之后在「设置 › 歌词显示 › 悬浮歌词」里开关，也可以在 Lyrimuse 的菜单里开，或者给「显示/隐藏悬浮歌词」设一个快捷键。</p></li><li class="app-card" id="step-4"><h3>放一首歌</h3><p>找到歌词后马上就会出现。拖到你想放的位置就行。</p></li></ol>
   <figure class="dsk-shot dsk-steps-shot" style="--w:760px"><img src="../../assets/img/floating/floating-settings-zh-Hans.webp" alt="设置 › 歌词显示 › 悬浮歌词：壁纸上的歌词实时预览、「悬浮歌词」开关，以及主题、字体、颜色、内容、排版、行为、位置、OBS 几个按钮" width="760" height="535" loading="lazy" decoding="async">
     <figcaption>「设置 › 歌词显示 › 悬浮歌词」，改什么都能在预览里马上看到</figcaption></figure>
 </section>
 <section class="cmp-sec">
-  <h2 class="sec-h">你的播放器都能用</h2>
+  <h2 class="sec-h">支持的播放器</h2>
   <ul class="pl-grid"><li><a href="../players/apple-music/"><img src="../../assets/img/players/AppleMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Apple Music</a></li><li><a href="../players/spotify/"><img src="../../assets/img/players/Spotify.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Spotify</a></li><li><a href="../players/youtube-music/"><img src="../../assets/img/players/YouTubeMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">YouTube Music</a></li><li><a href="../players/amazon-music/"><img src="../../assets/img/players/AmazonMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Amazon Music</a></li><li><a href="../players/kkbox/"><img src="../../assets/img/players/KKBOX.webp" alt="" width="28" height="28" loading="lazy" decoding="async">KKBOX</a></li><li><a href="../players/streetvoice/"><img src="../../assets/img/players/StreetVoice.webp" alt="" width="28" height="28" loading="lazy" decoding="async">街声</a></li><li><a href="../players/qq-music/"><img src="../../assets/img/players/QQMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">QQ 音乐</a></li><li><a href="../players/netease-cloud-music/"><img src="../../assets/img/players/Netease.webp" alt="" width="28" height="28" loading="lazy" decoding="async">网易云音乐</a></li><li><a href="../players/kugou/"><img src="../../assets/img/players/Kugou.webp" alt="" width="28" height="28" loading="lazy" decoding="async">酷狗音乐</a></li><li><a href="../players/kuwo/"><img src="../../assets/img/players/Kuwo.webp" alt="" width="28" height="28" loading="lazy" decoding="async">酷我音乐</a></li><li><a href="../players/bodian-music/"><img src="../../assets/img/players/BodianMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">波点音乐</a></li><li><a href="../players/soda-music/"><img src="../../assets/img/players/SodaMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">汽水音乐</a></li><li><a href="../players/lx-music/"><img src="../../assets/img/players/LXMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">洛雪音乐</a></li><li><a href="../players/reamp/"><img src="../../assets/img/players/Reamp.webp" alt="" width="28" height="28" loading="lazy" decoding="async">reAMP</a></li><li><a href="../players/vox/"><img src="../../assets/img/players/Vox.webp" alt="" width="28" height="28" loading="lazy" decoding="async">VOX</a></li><li><a href="../players/pine-player/"><img src="../../assets/img/players/PinePlayer.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Pine Player</a></li><li><a href="../players/foobar2000/"><img src="../../assets/img/players/Foobar2000.webp" alt="" width="28" height="28" loading="lazy" decoding="async">foobar2000</a></li><li><a href="../players/cog/"><img src="../../assets/img/players/Cog.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Cog</a></li><li><a href="../players/pear-desktop/"><img src="../../assets/img/players/PearDesktop.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Pear Desktop</a></li><li><a href="../players/ytm-rs/"><img src="../../assets/img/players/YtmRs.webp" alt="" width="28" height="28" loading="lazy" decoding="async">ytm-rs</a></li><li><a href="../players/swinsian/"><img src="../../assets/img/players/Swinsian.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Swinsian</a></li><li><a href="../players/plexamp/"><img src="../../assets/img/players/Plexamp.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Plexamp</a></li><li><a href="../players/mygo-music/"><img src="../../assets/img/players/MyGoMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">MyGo Music</a></li><li><a href="../players/audirvana/"><img src="../../assets/img/players/Audirvana.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Audirvana</a></li><li><a href="../players/serato-dj/"><img src="../../assets/img/players/SeratoDJ.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Serato DJ</a></li><li><a href="../players/iina/"><img src="../../assets/img/players/IINA.webp" alt="" width="28" height="28" loading="lazy" decoding="async">IINA</a></li><li><a href="../players/vlc/"><img src="../../assets/img/players/VLC.webp" alt="" width="28" height="28" loading="lazy" decoding="async">VLC</a></li><li><a href="../players/any-listen/"><img src="../../assets/img/players/AnyListen.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Any Listen</a></li><li><a href="../players/weread/"><img src="../../assets/img/players/WeRead.webp" alt="" width="28" height="28" loading="lazy" decoding="async">微信读书</a></li><li><a href="../players/apple-podcasts/"><img src="../../assets/img/players/ApplePodcasts.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Apple Podcasts</a></li></ul>
-  <p class="pl-more">在 Safari、Chrome、Edge、Brave 或 Arc 里听 YouTube Music 和 Spotify 网页版，也一样能用。在 Firefox、Zen 里用，先装 Lyrimuse 扩展。<a href="../players/">全部播放器</a></p>
+  <p class="pl-more">也支持在 Safari、Chrome、Edge、Brave 或 Arc 里听 YouTube Music 和 Spotify 网页版。在 Firefox、Zen 里用，先装 Lyrimuse 扩展。<a href="../players/">全部播放器</a></p>
 </section>
 <section class="cmp-sec dsk-more">
   <h2 class="sec-h">歌词还能放在这些地方</h2>
@@ -1992,7 +2000,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
         <div class="foot-col"><p class="foot-h">产品</p><ul><li><a href="../features/">功能清单</a></li><li><a href="../players/">支持的播放器</a></li><li><a href="../changelog/">更新日志</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/releases">Releases</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">帮助</p><ul><li><a href="../#faq">常见问题</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/issues/new/choose">反馈问题</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/discussions/categories/q-a">使用求助</a></li><li><a href="../privacy/">隐私政策</a></li><li><a href="../terms/">使用条款</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">关于</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.zh-CN.md">GitHub（中文说明）</a></li><li><a href="https://www.bilibili.com/video/BV1CXH66yEUJ/">视频介绍</a></li><li><a href="https://yudaotor.github.io/donate/">赞助</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-3.0</a></li></ul></div>
-        <div class="foot-col"><p class="foot-h">语言</p><ul><li><a href="../../floating-lyrics/" lang="en">English</a></li><li><a href="./" lang="zh-Hans" aria-current="page">简体中文</a></li><li><a href="../../zh-Hant/floating-lyrics/" lang="zh-Hant">繁體中文</a></li><li><a href="../../ja/floating-lyrics/" lang="ja">日本語</a></li><li><a href="../../ko/floating-lyrics/" lang="ko">한국어</a></li><li><a href="../../es/floating-lyrics/" lang="es">Español</a></li><li><a href="../../fr/floating-lyrics/" lang="fr">Français</a></li><li><a href="../../de/floating-lyrics/" lang="de">Deutsch</a></li><li><a href="../../it/floating-lyrics/" lang="it">Italiano</a></li><li><a href="../../pt-BR/floating-lyrics/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../../vi/floating-lyrics/" lang="vi">Tiếng Việt</a></li><li><a href="../../ru/floating-lyrics/" lang="ru">Русский</a></li><li><a href="../../uk/floating-lyrics/" lang="uk">Українська</a></li><li><a href="../../th/floating-lyrics/" lang="th">ไทย</a></li><li><a href="../../tr/floating-lyrics/" lang="tr">Türkçe</a></li><li><a href="../../hi/floating-lyrics/" lang="hi">हिन्दी</a></li></ul></div>
+        <div class="foot-col"><p class="foot-h">语言</p><ul><li><a href="../../floating-lyrics/" lang="en">English</a></li><li><a href="./" lang="zh-Hans" aria-current="page">简体中文</a></li><li><a href="../../zh-Hant/floating-lyrics/" lang="zh-Hant">繁體中文</a></li><li><a href="../../ja/floating-lyrics/" lang="ja">日本語</a></li><li><a href="../../ko/floating-lyrics/" lang="ko">한국어</a></li><li><a href="../../es/floating-lyrics/" lang="es">Español</a></li><li><a href="../../fr/floating-lyrics/" lang="fr">Français</a></li><li><a href="../../de/floating-lyrics/" lang="de">Deutsch</a></li><li><a href="../../it/floating-lyrics/" lang="it">Italiano</a></li><li><a href="../../pt-BR/floating-lyrics/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../../vi/floating-lyrics/" lang="vi">Tiếng Việt</a></li><li><a href="../../ru/floating-lyrics/" lang="ru">Русский</a></li><li><a href="../../uk/floating-lyrics/" lang="uk">Українська</a></li><li><a href="../../th/floating-lyrics/" lang="th">ไทย</a></li><li><a href="../../tr/floating-lyrics/" lang="tr">Türkçe</a></li><li><a href="../../hi/floating-lyrics/" lang="hi">हिन्दी</a></li><li><a href="../../id/floating-lyrics/" lang="id">Bahasa Indonesia</a></li></ul></div>
       </nav>
     </div>
     <p class="foot-note">Apple Music、Spotify、KKBOX 等名称和图标归各自所有者，Lyrimuse 是独立的开源项目，与它们没有隶属或合作关系。</p>

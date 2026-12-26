@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mac 選單列歌詞：Spotify、Apple Music 等三十款播放器都能用｜Lyrimuse</title>
-<meta name="description" content="在 Mac 選單列上顯示正在唱的那句歌詞，逐字點亮，下面還能加一行下一句或翻譯。Spotify、Apple Music、KKBOX、QQ 音樂等三十款播放器都能用。">
+<title>Mac 選單列歌詞：支援 Spotify、Apple Music 等三十款播放器｜Lyrimuse</title>
+<meta name="description" content="在 Mac 選單列上顯示正在唱的那句歌詞，逐字點亮，下面還能加一行下一句或翻譯。支援 Spotify、Apple Music、KKBOX、QQ 音樂等三十款播放器。">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/zh-Hant/menu-bar-lyrics/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/menu-bar-lyrics/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/menu-bar-lyrics/">
@@ -22,13 +22,14 @@
 <link rel="alternate" hreflang="th" href="https://yudaotor.github.io/lyrimuse/th/menu-bar-lyrics/">
 <link rel="alternate" hreflang="tr" href="https://yudaotor.github.io/lyrimuse/tr/menu-bar-lyrics/">
 <link rel="alternate" hreflang="hi" href="https://yudaotor.github.io/lyrimuse/hi/menu-bar-lyrics/">
+<link rel="alternate" hreflang="id" href="https://yudaotor.github.io/lyrimuse/id/menu-bar-lyrics/">
 <link rel="alternate" hreflang="x-default" href="https://yudaotor.github.io/lyrimuse/menu-bar-lyrics/">
 <link rel="icon" type="image/png" sizes="64x64" href="../../assets/img/favicon.png">
 <link rel="apple-touch-icon" href="../../assets/img/apple-touch-icon.png">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../assets/sub.js?v=202612261246" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202612261421" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1740,6 +1741,12 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 .tbl-fl tbody th a:hover { color: var(--brand-ink); }
 .doc-body > .fl-lede { margin: 18px 0 0; font-size: 16px; line-height: 1.78; color: var(--ink-2); }
 .doc-body > .fl-lede a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (max-height: 800px) {
+  .dl-lang .dl-menu { max-height: calc(100vh - 66px); max-height: calc(100dvh - 66px); overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (max-height: 800px) and (hover: hover) { .dl-lang .lang-btn::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } }
+@media (max-width: 480px) { .dl-lang { position: static; } .dl-lang .dl-menu { top: calc(100% - 2px); right: 16px; } }
+
 .mbl-shot { margin: 40px auto 0; padding: 0 24px; text-align: center; }
 .mbl-shot img { display: block; width: min(var(--w), 100%); height: auto; margin: 0 auto; border-radius: 14px;
   box-shadow: 0 0 0 1px var(--line), 0 30px 60px -36px rgba(60, 20, 60, .45); }
@@ -1760,8 +1767,8 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://yudaotor.github.io/lyrimuse/zh-Hant/menu-bar-lyrics/">
 <meta property="og:locale" content="zh_TW">
-<meta property="og:title" content="Mac 選單列歌詞：Spotify、Apple Music 等三十款播放器都能用｜Lyrimuse">
-<meta property="og:description" content="正在唱的那句歌詞，直接掛在 Mac 選單列上。Spotify、Apple Music 等三十款播放器都能用。">
+<meta property="og:title" content="Mac 選單列歌詞：支援 Spotify、Apple Music 等三十款播放器｜Lyrimuse">
+<meta property="og:description" content="正在唱的那句歌詞，直接掛在 Mac 選單列上。支援 Spotify、Apple Music 等三十款播放器。">
 <meta property="og:image" content="https://yudaotor.github.io/lyrimuse/assets/img/og-banner-zh-Hant.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -1805,7 +1812,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
    "name": "哪些 Mac 能用？",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "macOS 14 或更新版本，Apple 晶片和 Intel 晶片都能用。Lyrimuse 是開源軟體，授權條款是 GPL-3.0。"
+    "text": "macOS 14 或更新版本，支援 Apple 晶片和 Intel 晶片。Lyrimuse 是開源軟體，授權條款是 GPL-3.0。"
    }
   },
   {
@@ -1873,6 +1880,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
       <a class="dl-item" role="menuitem" lang="th" href="../../th/menu-bar-lyrics/">ไทย</a>
       <a class="dl-item" role="menuitem" lang="tr" href="../../tr/menu-bar-lyrics/">Türkçe</a>
       <a class="dl-item" role="menuitem" lang="hi" href="../../hi/menu-bar-lyrics/">हिन्दी</a>
+      <a class="dl-item" role="menuitem" lang="id" href="../../id/menu-bar-lyrics/">Bahasa Indonesia</a>
     </div></div>
     <div class="dl dl-end dl-download"><a class="btn btn-dark btn-sm dl-trigger" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false">下載<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu">
@@ -1891,7 +1899,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="sub-head">
   <p class="k">選單列歌詞</p>
   <h1 class="sub-h1"><span class="pe">歌詞掛上選單列，</span><span class="pe">聽什麼都跟著走。</span></h1>
-  <p class="sub-lede">打開「選單列歌詞」，正在唱的那句就在螢幕頂端，挨著其他圖示。Spotify、Apple Music，還有另外二十八款播放器，都能這樣用。</p>
+  <p class="sub-lede">打開「選單列歌詞」，正在唱的那句就在螢幕頂端，挨著其他圖示。支援 Spotify、Apple Music 等三十款播放器。</p>
 </section>
 <figure class="mbl-shot" style="--w:371px"><img src="../../assets/img/menubar/menubar-lyrics-zh-Hant.webp" alt="選單列歌詞：目前這句已唱的字被點亮，下面是下一句，左邊是表示播放進度的圖示" width="371" height="68" decoding="async" fetchpriority="high">
   <figcaption>目前這句、下面的下一句，還有隨播放進度填滿的圖示</figcaption></figure>
@@ -1900,9 +1908,9 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
   <div class="pl-feats"><article class="app-card"><h3>目前這句，逐字點亮</h3><p>歌詞帶逐字時間時，唱到哪個字就亮到哪個字。一句太長放不下就捲動顯示，不會被截斷。</p></article><article class="app-card"><h3>想看就多一行</h3><p>目前這句下面可以再放一行：下一句、翻譯或讀音。翻譯也可以接在同一行後面，或者直接取代原文。</p></article><article class="app-card"><h3>或者只顯示歌名</h3><p>可以只顯示歌名，或者歌名加歌手。一首歌沒有歌詞、或者還在找的時候，先用歌名佔著位置。</p></article><article class="app-card"><h3>放在正中，挨著瀏海</h3><p>歌詞可以放到選單列正中，避開 App 選單和右邊的圖示；有瀏海的 Mac 上就緊挨著瀏海。</p></article><article class="app-card"><h3>指標移上去就能切歌</h3><p>指標停在歌詞上，歌詞就換成上一首、播放/暫停、下一首三個按鈕。</p></article><article class="app-card"><h3>字體顏色隨你調</h3><p>字體、粗細、字級、文字顏色和已唱顏色都能改，也可以換成流動的彩虹。寬度可以每首都一樣，也可以按每首歌自己的長度來，不超過設定的最大寬度。</p></article></div>
 </section>
 <section class="cmp-sec">
-  <h2 class="sec-h">你的播放器都能用</h2>
+  <h2 class="sec-h">支援的播放器</h2>
   <ul class="pl-grid"><li><a href="../players/apple-music/"><img src="../../assets/img/players/AppleMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Apple Music</a></li><li><a href="../players/spotify/"><img src="../../assets/img/players/Spotify.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Spotify</a></li><li><a href="../players/youtube-music/"><img src="../../assets/img/players/YouTubeMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">YouTube Music</a></li><li><a href="../players/amazon-music/"><img src="../../assets/img/players/AmazonMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Amazon Music</a></li><li><a href="../players/kkbox/"><img src="../../assets/img/players/KKBOX.webp" alt="" width="28" height="28" loading="lazy" decoding="async">KKBOX</a></li><li><a href="../players/streetvoice/"><img src="../../assets/img/players/StreetVoice.webp" alt="" width="28" height="28" loading="lazy" decoding="async">街聲</a></li><li><a href="../players/qq-music/"><img src="../../assets/img/players/QQMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">QQ 音樂</a></li><li><a href="../players/netease-cloud-music/"><img src="../../assets/img/players/Netease.webp" alt="" width="28" height="28" loading="lazy" decoding="async">網易雲音樂</a></li><li><a href="../players/kugou/"><img src="../../assets/img/players/Kugou.webp" alt="" width="28" height="28" loading="lazy" decoding="async">酷狗音樂</a></li><li><a href="../players/kuwo/"><img src="../../assets/img/players/Kuwo.webp" alt="" width="28" height="28" loading="lazy" decoding="async">酷我音樂</a></li><li><a href="../players/bodian-music/"><img src="../../assets/img/players/BodianMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">波點音樂</a></li><li><a href="../players/soda-music/"><img src="../../assets/img/players/SodaMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">汽水音樂</a></li><li><a href="../players/lx-music/"><img src="../../assets/img/players/LXMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">洛雪音樂</a></li><li><a href="../players/reamp/"><img src="../../assets/img/players/Reamp.webp" alt="" width="28" height="28" loading="lazy" decoding="async">reAMP</a></li><li><a href="../players/vox/"><img src="../../assets/img/players/Vox.webp" alt="" width="28" height="28" loading="lazy" decoding="async">VOX</a></li><li><a href="../players/pine-player/"><img src="../../assets/img/players/PinePlayer.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Pine Player</a></li><li><a href="../players/foobar2000/"><img src="../../assets/img/players/Foobar2000.webp" alt="" width="28" height="28" loading="lazy" decoding="async">foobar2000</a></li><li><a href="../players/cog/"><img src="../../assets/img/players/Cog.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Cog</a></li><li><a href="../players/pear-desktop/"><img src="../../assets/img/players/PearDesktop.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Pear Desktop</a></li><li><a href="../players/ytm-rs/"><img src="../../assets/img/players/YtmRs.webp" alt="" width="28" height="28" loading="lazy" decoding="async">ytm-rs</a></li><li><a href="../players/swinsian/"><img src="../../assets/img/players/Swinsian.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Swinsian</a></li><li><a href="../players/plexamp/"><img src="../../assets/img/players/Plexamp.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Plexamp</a></li><li><a href="../players/mygo-music/"><img src="../../assets/img/players/MyGoMusic.webp" alt="" width="28" height="28" loading="lazy" decoding="async">MyGo Music</a></li><li><a href="../players/audirvana/"><img src="../../assets/img/players/Audirvana.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Audirvana</a></li><li><a href="../players/serato-dj/"><img src="../../assets/img/players/SeratoDJ.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Serato DJ</a></li><li><a href="../players/iina/"><img src="../../assets/img/players/IINA.webp" alt="" width="28" height="28" loading="lazy" decoding="async">IINA</a></li><li><a href="../players/vlc/"><img src="../../assets/img/players/VLC.webp" alt="" width="28" height="28" loading="lazy" decoding="async">VLC</a></li><li><a href="../players/any-listen/"><img src="../../assets/img/players/AnyListen.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Any Listen</a></li><li><a href="../players/weread/"><img src="../../assets/img/players/WeRead.webp" alt="" width="28" height="28" loading="lazy" decoding="async">微信讀書</a></li><li><a href="../players/apple-podcasts/"><img src="../../assets/img/players/ApplePodcasts.webp" alt="" width="28" height="28" loading="lazy" decoding="async">Apple Podcasts</a></li></ul>
-  <p class="pl-more">在 Safari、Chrome、Edge、Brave 或 Arc 裡聽 YouTube Music 和 Spotify 網頁版，也一樣能用。在 Firefox、Zen 裡用，先裝 Lyrimuse 擴充功能。<a href="../players/">全部播放器</a></p>
+  <p class="pl-more">也支援在 Safari、Chrome、Edge、Brave 或 Arc 裡聽 YouTube Music 和 Spotify 網頁版。在 Firefox、Zen 裡用，先裝 Lyrimuse 擴充功能。<a href="../players/">全部播放器</a></p>
 </section>
 <section class="cmp-sec mbl-more">
   <h2 class="sec-h">選單列上還有這些</h2>
@@ -1910,11 +1918,11 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">怎麼打開</h2>
-  <ol class="mbl-steps"><li class="app-card"><h3>安裝 Lyrimuse</h3><p>用 Homebrew 安裝，或者用下面的按鈕下載。需要 macOS 14 或更新版本，Apple 晶片和 Intel 晶片都能用。</p></li><li class="app-card"><h3>選你用的播放器</h3><p>第一次打開時選你用的播放器，或者選「自動識別」，哪個在播就跟哪個。</p></li><li class="app-card"><h3>打開選單列歌詞</h3><p>在「選擇歌詞顯示方式」這一步打開。之後也可以在「設定 › 歌詞顯示 › 選單列」裡開，或者點面板裡的「選單列歌詞」格子，還可以設一個快速鍵。</p></li><li class="app-card"><h3>播一首歌</h3><p>找到歌詞後，馬上就會出現在選單列上。</p></li></ol>
+  <ol class="mbl-steps"><li class="app-card"><h3>安裝 Lyrimuse</h3><p>用 Homebrew 安裝，或者用下面的按鈕下載。需要 macOS 14 或更新版本，支援 Apple 晶片和 Intel 晶片。</p></li><li class="app-card"><h3>選你用的播放器</h3><p>第一次打開時選你用的播放器，或者選「自動識別」，哪個在播就跟哪個。</p></li><li class="app-card"><h3>打開選單列歌詞</h3><p>在「選擇歌詞顯示方式」這一步打開。之後也可以在「設定 › 歌詞顯示 › 選單列」裡開，或者點面板裡的「選單列歌詞」格子，還可以設一個快速鍵。</p></li><li class="app-card"><h3>播一首歌</h3><p>找到歌詞後，馬上就會出現在選單列上。</p></li></ol>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">常見問題</h2>
-  <div class="cmp-qa"><div class="qa-item"><h3>要登入 Spotify 或者訂閱 Apple Music 嗎？</h3><p>不用。不用連接任何帳號，Spotify 免費版也能用，Apple Music 不訂閱也有歌詞。</p></div><div class="qa-item"><h3>哪些 Mac 能用？</h3><p>macOS 14 或更新版本，Apple 晶片和 Intel 晶片都能用。Lyrimuse 是開源軟體，授權條款是 GPL-3.0。</p></div><div class="qa-item"><h3>歌詞從哪來？</h3><p>Lyrimuse 會自己去十八個歌詞來源裡找，挑出跟你正在聽的那個版本最對得上的一份。歌詞以普通的 .lrc 檔案存在本機，聽過的歌斷網也能顯示。</p></div><div class="qa-item"><h3>暫停的時候會怎樣？</h3><p>歌詞收回成圖示，把位置讓出來。想停在目前這句，就打開「暫停時保留歌詞」。</p></div><div class="qa-item"><h3>會把其他選單列圖示擠得晃來晃去嗎？</h3><p>「寬度模式」選「固定」，每首歌佔的位置一樣，旁邊的圖示不會動；選「自適應」，每首歌只佔需要的寬度，不超過設定的「最大寬度」。也可以把歌詞移到選單列正中。</p></div><div class="qa-item"><h3>能和桌面歌詞、動態島一起開嗎？</h3><p>能。浮動歌詞、動態島、選單列和<a href="../touch-bar-lyrics/">觸控列</a>可以同時開，各有各的設定。</p></div></div>
+  <div class="cmp-qa"><div class="qa-item"><h3>要登入 Spotify 或者訂閱 Apple Music 嗎？</h3><p>不用。不用連接任何帳號，Spotify 免費版也能用，Apple Music 不訂閱也有歌詞。</p></div><div class="qa-item"><h3>哪些 Mac 能用？</h3><p>macOS 14 或更新版本，支援 Apple 晶片和 Intel 晶片。Lyrimuse 是開源軟體，授權條款是 GPL-3.0。</p></div><div class="qa-item"><h3>歌詞從哪來？</h3><p>Lyrimuse 會自己去十八個歌詞來源裡找，挑出跟你正在聽的那個版本最對得上的一份。歌詞以普通的 .lrc 檔案存在本機，聽過的歌斷網也能顯示。</p></div><div class="qa-item"><h3>暫停的時候會怎樣？</h3><p>歌詞收回成圖示，把位置讓出來。想停在目前這句，就打開「暫停時保留歌詞」。</p></div><div class="qa-item"><h3>會把其他選單列圖示擠得晃來晃去嗎？</h3><p>「寬度模式」選「固定」，每首歌佔的位置一樣，旁邊的圖示不會動；選「自適應」，每首歌只佔需要的寬度，不超過設定的「最大寬度」。也可以把歌詞移到選單列正中。</p></div><div class="qa-item"><h3>能和桌面歌詞、動態島一起開嗎？</h3><p>能。浮動歌詞、動態島、選單列和<a href="../touch-bar-lyrics/">觸控列</a>可以同時開，各有各的設定。</p></div></div>
 </section>
 
 <section class="final">
@@ -1951,7 +1959,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
         <div class="foot-col"><p class="foot-h">產品</p><ul><li><a href="../features/">功能清單</a></li><li><a href="../players/">支援的播放器</a></li><li><a href="../changelog/">更新記錄</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/releases">Releases</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">支援</p><ul><li><a href="../#faq">常見問題</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/issues/new/choose">回報問題</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/discussions/categories/q-a">使用提問</a></li><li><a href="../privacy/">隱私政策</a></li><li><a href="../terms/">使用條款</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">關於</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.zh-Hant.md">GitHub（繁體中文說明）</a></li><li><a href="https://youtu.be/-NurKoxyxuc">影片介紹</a></li><li><a href="https://github.com/sponsors/Yudaotor">贊助</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-3.0</a></li></ul></div>
-        <div class="foot-col"><p class="foot-h">語言</p><ul><li><a href="../../menu-bar-lyrics/" lang="en">English</a></li><li><a href="../../zh/menu-bar-lyrics/" lang="zh-Hans">简体中文</a></li><li><a href="./" lang="zh-Hant" aria-current="page">繁體中文</a></li><li><a href="../../ja/menu-bar-lyrics/" lang="ja">日本語</a></li><li><a href="../../ko/menu-bar-lyrics/" lang="ko">한국어</a></li><li><a href="../../es/menu-bar-lyrics/" lang="es">Español</a></li><li><a href="../../fr/menu-bar-lyrics/" lang="fr">Français</a></li><li><a href="../../de/menu-bar-lyrics/" lang="de">Deutsch</a></li><li><a href="../../it/menu-bar-lyrics/" lang="it">Italiano</a></li><li><a href="../../pt-BR/menu-bar-lyrics/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../../vi/menu-bar-lyrics/" lang="vi">Tiếng Việt</a></li><li><a href="../../ru/menu-bar-lyrics/" lang="ru">Русский</a></li><li><a href="../../uk/menu-bar-lyrics/" lang="uk">Українська</a></li><li><a href="../../th/menu-bar-lyrics/" lang="th">ไทย</a></li><li><a href="../../tr/menu-bar-lyrics/" lang="tr">Türkçe</a></li><li><a href="../../hi/menu-bar-lyrics/" lang="hi">हिन्दी</a></li></ul></div>
+        <div class="foot-col"><p class="foot-h">語言</p><ul><li><a href="../../menu-bar-lyrics/" lang="en">English</a></li><li><a href="../../zh/menu-bar-lyrics/" lang="zh-Hans">简体中文</a></li><li><a href="./" lang="zh-Hant" aria-current="page">繁體中文</a></li><li><a href="../../ja/menu-bar-lyrics/" lang="ja">日本語</a></li><li><a href="../../ko/menu-bar-lyrics/" lang="ko">한국어</a></li><li><a href="../../es/menu-bar-lyrics/" lang="es">Español</a></li><li><a href="../../fr/menu-bar-lyrics/" lang="fr">Français</a></li><li><a href="../../de/menu-bar-lyrics/" lang="de">Deutsch</a></li><li><a href="../../it/menu-bar-lyrics/" lang="it">Italiano</a></li><li><a href="../../pt-BR/menu-bar-lyrics/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../../vi/menu-bar-lyrics/" lang="vi">Tiếng Việt</a></li><li><a href="../../ru/menu-bar-lyrics/" lang="ru">Русский</a></li><li><a href="../../uk/menu-bar-lyrics/" lang="uk">Українська</a></li><li><a href="../../th/menu-bar-lyrics/" lang="th">ไทย</a></li><li><a href="../../tr/menu-bar-lyrics/" lang="tr">Türkçe</a></li><li><a href="../../hi/menu-bar-lyrics/" lang="hi">हिन्दी</a></li><li><a href="../../id/menu-bar-lyrics/" lang="id">Bahasa Indonesia</a></li></ul></div>
       </nav>
     </div>
     <p class="foot-note">Apple Music、Spotify、KKBOX 等名稱和圖示歸各自的所有者，Lyrimuse 是獨立的開源專案，與它們沒有隸屬或合作關係。</p>

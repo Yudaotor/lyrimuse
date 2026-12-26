@@ -24,13 +24,14 @@
 <link rel="alternate" hreflang="th" href="https://yudaotor.github.io/lyrimuse/th/">
 <link rel="alternate" hreflang="tr" href="https://yudaotor.github.io/lyrimuse/tr/">
 <link rel="alternate" hreflang="hi" href="https://yudaotor.github.io/lyrimuse/hi/">
+<link rel="alternate" hreflang="id" href="https://yudaotor.github.io/lyrimuse/id/">
 <link rel="alternate" hreflang="x-default" href="https://yudaotor.github.io/lyrimuse/">
 <link rel="icon" type="image/png" sizes="64x64" href="../assets/img/favicon.png">
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../assets/lp.js?v=202612261246" defer fetchpriority="high"></script>
+<script src="../assets/lp.js?v=202612261421" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1523,6 +1524,12 @@ html { scroll-behavior: auto; }
 .js .watch-play { transition: none; }
 .js .watch-play:hover { transform: none; }
 }
+@media (max-height: 800px) {
+  .dl-lang .dl-menu { max-height: calc(100vh - 66px); max-height: calc(100dvh - 66px); overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (max-height: 800px) and (hover: hover) { .dl-lang .lang-btn::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } }
+@media (max-width: 480px) { .dl-lang { position: static; } .dl-lang .dl-menu { top: calc(100% - 2px); right: 16px; } }
+
 .ch-lede a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .ch-lede a:hover { text-decoration-thickness: 2px; }
 .btn-gh { min-width: 200px; gap: 0; }
@@ -1695,6 +1702,7 @@ html { scroll-behavior: auto; }
       <a class="dl-item" role="menuitem" lang="th" href="../th/">ไทย</a>
       <a class="dl-item" role="menuitem" lang="tr" href="../tr/">Türkçe</a>
       <a class="dl-item" role="menuitem" lang="hi" href="../hi/">हिन्दी</a>
+      <a class="dl-item" role="menuitem" lang="id" href="../id/">Bahasa Indonesia</a>
     </div></div>
     <div class="dl dl-end dl-download"><a class="btn btn-dark btn-sm dl-trigger" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false">下載<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu">
@@ -1715,7 +1723,7 @@ html { scroll-behavior: auto; }
   <a class="eyebrow reveal" href="changelog/#v1.16.0"><span class="orbit" aria-hidden="true"><i></i></span><span class="dot"></span>1.16.0 新增 VLC、街聲、波點音樂與 Apple Podcast，自己選翻譯來源和順序，還能看 ListenBrainz 統計 <span class="arrow">›</span></a>
 
   <h1 class="reveal sing"><span class="pe">桌面歌詞，</span><span><span class="wu">為</span> <span class="wu">Mac</span> <span class="wu pe">全新構想。</span></span></h1>
-  <p class="lede reveal">逐字同步的歌詞，掛在桌面、選單列和瀏海上。<span>Apple Music、Spotify、KKBOX、網易雲等 30 款播放器都能用。</span></p>
+  <p class="lede reveal">逐字同步的歌詞，掛在桌面、選單列和瀏海上。<span>支援 Apple Music、Spotify、KKBOX、網易雲等 30 款播放器。</span></p>
 
   <div class="cta reveal">
     <div class="dl dl-download"><a class="btn btn-dark dl-trigger mag" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9m0 0-3.5-3.5M8 10.5l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>下載 Lyrimuse<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
@@ -1813,7 +1821,7 @@ fetch('https://api.github.com/repos/Yudaotor/lyrimuse',{signal:stop.signal,prior
 </section>
 
 <section class="players reveal" aria-label="支援的播放器">
-  <p class="kicker">這些播放器都能用</p>
+  <p class="kicker">支援這些播放器</p>
   <div class="marquee">
     <div class="track">
       <a class="pl" href="players/apple-music/"><img data-icon="../assets/img/players/AppleMusic.webp" alt="">Apple Music</a>
@@ -2379,7 +2387,7 @@ fetch('https://api.github.com/repos/Yudaotor/lyrimuse',{signal:stop.signal,prior
         <div class="foot-col"><p class="foot-h">產品</p><ul><li><a href="features/">功能清單</a></li><li><a href="players/">支援的播放器</a></li><li><a href="changelog/">更新記錄</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/releases">Releases</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">支援</p><ul><li><a href="#faq">常見問題</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/issues/new/choose">回報問題</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/discussions/categories/q-a">使用提問</a></li><li><a href="privacy/">隱私政策</a></li><li><a href="terms/">使用條款</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">關於</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.zh-Hant.md">GitHub（繁體中文說明）</a></li><li><a href="https://youtu.be/-NurKoxyxuc">影片介紹</a></li><li><a href="https://github.com/sponsors/Yudaotor">贊助</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-3.0</a></li></ul></div>
-        <div class="foot-col"><p class="foot-h">語言</p><ul><li><a href="../" lang="en">English</a></li><li><a href="../zh/" lang="zh-Hans">简体中文</a></li><li><a href="./" lang="zh-Hant" aria-current="page">繁體中文</a></li><li><a href="../ja/" lang="ja">日本語</a></li><li><a href="../ko/" lang="ko">한국어</a></li><li><a href="../es/" lang="es">Español</a></li><li><a href="../fr/" lang="fr">Français</a></li><li><a href="../de/" lang="de">Deutsch</a></li><li><a href="../it/" lang="it">Italiano</a></li><li><a href="../pt-BR/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../vi/" lang="vi">Tiếng Việt</a></li><li><a href="../ru/" lang="ru">Русский</a></li><li><a href="../uk/" lang="uk">Українська</a></li><li><a href="../th/" lang="th">ไทย</a></li><li><a href="../tr/" lang="tr">Türkçe</a></li><li><a href="../hi/" lang="hi">हिन्दी</a></li></ul></div>
+        <div class="foot-col"><p class="foot-h">語言</p><ul><li><a href="../" lang="en">English</a></li><li><a href="../zh/" lang="zh-Hans">简体中文</a></li><li><a href="./" lang="zh-Hant" aria-current="page">繁體中文</a></li><li><a href="../ja/" lang="ja">日本語</a></li><li><a href="../ko/" lang="ko">한국어</a></li><li><a href="../es/" lang="es">Español</a></li><li><a href="../fr/" lang="fr">Français</a></li><li><a href="../de/" lang="de">Deutsch</a></li><li><a href="../it/" lang="it">Italiano</a></li><li><a href="../pt-BR/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../vi/" lang="vi">Tiếng Việt</a></li><li><a href="../ru/" lang="ru">Русский</a></li><li><a href="../uk/" lang="uk">Українська</a></li><li><a href="../th/" lang="th">ไทย</a></li><li><a href="../tr/" lang="tr">Türkçe</a></li><li><a href="../hi/" lang="hi">हिन्दी</a></li><li><a href="../id/" lang="id">Bahasa Indonesia</a></li></ul></div>
       </nav>
     </div>
     <p class="foot-note">Apple Music、Spotify、KKBOX 等名稱和圖示歸各自的所有者，Lyrimuse 是獨立的開源專案，與它們沒有隸屬或合作關係。</p>

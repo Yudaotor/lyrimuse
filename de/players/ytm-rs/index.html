@@ -22,13 +22,14 @@
 <link rel="alternate" hreflang="th" href="https://yudaotor.github.io/lyrimuse/th/players/ytm-rs/">
 <link rel="alternate" hreflang="tr" href="https://yudaotor.github.io/lyrimuse/tr/players/ytm-rs/">
 <link rel="alternate" hreflang="hi" href="https://yudaotor.github.io/lyrimuse/hi/players/ytm-rs/">
+<link rel="alternate" hreflang="id" href="https://yudaotor.github.io/lyrimuse/id/players/ytm-rs/">
 <link rel="alternate" hreflang="x-default" href="https://yudaotor.github.io/lyrimuse/players/ytm-rs/">
 <link rel="icon" type="image/png" sizes="64x64" href="../../../assets/img/favicon.png">
 <link rel="apple-touch-icon" href="../../../assets/img/apple-touch-icon.png">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612261246" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612261421" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1739,7 +1740,13 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 .tbl-fl tbody th a { color: var(--ink); text-decoration: none; }
 .tbl-fl tbody th a:hover { color: var(--brand-ink); }
 .doc-body > .fl-lede { margin: 18px 0 0; font-size: 16px; line-height: 1.78; color: var(--ink-2); }
-.doc-body > .fl-lede a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }</style>
+.doc-body > .fl-lede a { color: var(--brand-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (max-height: 800px) {
+  .dl-lang .dl-menu { max-height: calc(100vh - 66px); max-height: calc(100dvh - 66px); overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (max-height: 800px) and (hover: hover) { .dl-lang .lang-btn::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } }
+@media (max-width: 480px) { .dl-lang { position: static; } .dl-lang .dl-menu { top: calc(100% - 2px); right: 16px; } }
+</style>
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://yudaotor.github.io/lyrimuse/de/players/ytm-rs/">
 <meta property="og:locale" content="de_DE">
@@ -1805,6 +1812,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
       <a class="dl-item" role="menuitem" lang="th" href="../../../th/players/ytm-rs/">ไทย</a>
       <a class="dl-item" role="menuitem" lang="tr" href="../../../tr/players/ytm-rs/">Türkçe</a>
       <a class="dl-item" role="menuitem" lang="hi" href="../../../hi/players/ytm-rs/">हिन्दी</a>
+      <a class="dl-item" role="menuitem" lang="id" href="../../../id/players/ytm-rs/">Bahasa Indonesia</a>
     </div></div>
     <div class="dl dl-end dl-download"><a class="btn btn-dark btn-sm dl-trigger" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false">Download<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu">
@@ -1871,7 +1879,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
         <div class="foot-col"><p class="foot-h">Produkt</p><ul><li><a href="../../features/">Funktionsliste</a></li><li><a href="../">Unterstützte Player</a></li><li><a href="../../changelog/">Versionshinweise</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/releases">Releases</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">Hilfe</p><ul><li><a href="../../#faq">FAQ</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/issues/new/choose">Problem melden</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/discussions/categories/q-a">Frage stellen</a></li><li><a href="../../privacy/">Datenschutz</a></li><li><a href="../../terms/">Nutzungsbedingungen</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">Über</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.de.md">GitHub</a></li><li><a href="https://youtu.be/0CRK4arrBOc">Video-Tour</a></li><li><a href="https://github.com/sponsors/Yudaotor">Sponsern</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-3.0</a></li></ul></div>
-        <div class="foot-col"><p class="foot-h">Sprache</p><ul><li><a href="../../../players/ytm-rs/" lang="en">English</a></li><li><a href="../../../zh/players/ytm-rs/" lang="zh-Hans">简体中文</a></li><li><a href="../../../zh-Hant/players/ytm-rs/" lang="zh-Hant">繁體中文</a></li><li><a href="../../../ja/players/ytm-rs/" lang="ja">日本語</a></li><li><a href="../../../ko/players/ytm-rs/" lang="ko">한국어</a></li><li><a href="../../../es/players/ytm-rs/" lang="es">Español</a></li><li><a href="../../../fr/players/ytm-rs/" lang="fr">Français</a></li><li><a href="./" lang="de" aria-current="page">Deutsch</a></li><li><a href="../../../it/players/ytm-rs/" lang="it">Italiano</a></li><li><a href="../../../pt-BR/players/ytm-rs/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../../../vi/players/ytm-rs/" lang="vi">Tiếng Việt</a></li><li><a href="../../../ru/players/ytm-rs/" lang="ru">Русский</a></li><li><a href="../../../uk/players/ytm-rs/" lang="uk">Українська</a></li><li><a href="../../../th/players/ytm-rs/" lang="th">ไทย</a></li><li><a href="../../../tr/players/ytm-rs/" lang="tr">Türkçe</a></li><li><a href="../../../hi/players/ytm-rs/" lang="hi">हिन्दी</a></li></ul></div>
+        <div class="foot-col"><p class="foot-h">Sprache</p><ul><li><a href="../../../players/ytm-rs/" lang="en">English</a></li><li><a href="../../../zh/players/ytm-rs/" lang="zh-Hans">简体中文</a></li><li><a href="../../../zh-Hant/players/ytm-rs/" lang="zh-Hant">繁體中文</a></li><li><a href="../../../ja/players/ytm-rs/" lang="ja">日本語</a></li><li><a href="../../../ko/players/ytm-rs/" lang="ko">한국어</a></li><li><a href="../../../es/players/ytm-rs/" lang="es">Español</a></li><li><a href="../../../fr/players/ytm-rs/" lang="fr">Français</a></li><li><a href="./" lang="de" aria-current="page">Deutsch</a></li><li><a href="../../../it/players/ytm-rs/" lang="it">Italiano</a></li><li><a href="../../../pt-BR/players/ytm-rs/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../../../vi/players/ytm-rs/" lang="vi">Tiếng Việt</a></li><li><a href="../../../ru/players/ytm-rs/" lang="ru">Русский</a></li><li><a href="../../../uk/players/ytm-rs/" lang="uk">Українська</a></li><li><a href="../../../th/players/ytm-rs/" lang="th">ไทย</a></li><li><a href="../../../tr/players/ytm-rs/" lang="tr">Türkçe</a></li><li><a href="../../../hi/players/ytm-rs/" lang="hi">हिन्दी</a></li><li><a href="../../../id/players/ytm-rs/" lang="id">Bahasa Indonesia</a></li></ul></div>
       </nav>
     </div>
     <p class="foot-note">Apple Music, Spotify, KKBOX und andere Namen und Symbole gehören ihren jeweiligen Inhabern. Lyrimuse ist ein unabhängiges Open-Source-Projekt und steht mit keinem von ihnen in Verbindung.</p>
