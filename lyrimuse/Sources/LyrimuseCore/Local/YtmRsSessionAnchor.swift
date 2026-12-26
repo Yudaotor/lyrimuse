@@ -143,13 +143,15 @@ public enum YtmRsSessionAnchor {
     public static func nextResume(_ current: Resume?, identity: String, playing: Bool, started: Bool, elapsed: Double?, at: Double?,
                                   arrivedAt: Double) -> Resume? {
         guard playing, let elapsed, let at else { return nil }
+        // 先认记着的那份:别家抢走焦点又停下、退出时,还回来的那一行也像是刚从暂停变成在放,时刻却是之前重报的。自己真停过的已经不再记。
+        if let current, current.identity == identity,
+           MediaControlMicros.sameSeconds(current.stamped, at) && MediaControlMicros.sameSeconds(current.elapsed, elapsed)
+            || isResumeEcho(current, identity: identity, elapsed: elapsed, at: at) { return current }
         if started {
             guard elapsed > startMaxElapsedSecs, arrivedAt - at >= freshResumeAgeRange.lowerBound else { return nil }
             return Resume(identity: identity, elapsed: elapsed, at: freshResumeAgeRange.contains(arrivedAt - at) ? at : arrivedAt, stamped: at)
         }
         guard let current, current.identity == identity else { return nil }
-        let same = MediaControlMicros.sameSeconds(current.stamped, at) && MediaControlMicros.sameSeconds(current.elapsed, elapsed)
-        if same || isResumeEcho(current, identity: identity, elapsed: elapsed, at: at) { return current }
         // 恢复那一刻的那份比「在放」那一行晚到一点:它的时刻准,之后还可能再重报一次,从它算起。
         guard at > current.stamped, freshResumeAgeRange.contains(current.at - at),
               resumeEchoDriftRange.contains(elapsed - current.elapsed) else { return nil }

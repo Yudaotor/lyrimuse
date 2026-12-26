@@ -352,10 +352,11 @@ func runYtmRsTests() {
         // 接上流监听和解码的整条路:同一份锚点原样交回,自己发过跳转就照收,中间插进别家的行照样认。
         let ytm = PlaybackPlayer.ytmRs.bundleIdentifier
         func stamp(_ at: Double) -> String { MediaControlMicros.timestampString((1_798_209_200 + at) * 1_000_000) ?? "" }
-        func note(_ playing: Bool, _ elapsed: Double, _ at: Double, was: Bool?, bundleID: String = PlaybackPlayer.ytmRs.bundleIdentifier) {
+        func note(_ playing: Bool, _ elapsed: Double, _ at: Double, was: Bool?, bundleID: String = PlaybackPlayer.ytmRs.bundleIdentifier,
+                  late: Double = 0.02) {
             A.noteStreamLine(merged: ["bundleIdentifier": bundleID, "title": "Resume", "artist": "selftest", "elapsedTime": NSNumber(value: elapsed),
                                       "timestamp": stamp(at)], wasPlaying: was, playing: playing,
-                             arrivedAt: Date(timeIntervalSince1970: 1_798_209_200 + at + 0.02))
+                             arrivedAt: Date(timeIntervalSince1970: 1_798_209_200 + at + late))
         }
         func decode(_ elapsed: Double, _ at: Double) -> String? {
             A.filled(bundleID: ytm, identity: "Resume|selftest|", playing: true, elapsed: elapsed, timestamp: stamp(at), rate: 1).timestamp
@@ -367,9 +368,19 @@ func runYtmRsTests() {
         let sought = decode(40.569, 10.549)
         resumed(); note(true, 40.567, 10, was: true, bundleID: PlaybackPlayer.spotify.bundleIdentifier)
         let other = decode(40.569, 10.549)
+        // 别家停下、退出,焦点还回来:整份重发的是那份重报。
+        resumed(); note(true, 40.569, 10.549, was: true)
+        note(true, 0, 11.7, was: true, bundleID: PlaybackPlayer.spotify.bundleIdentifier)
+        note(false, 0, 11.7, was: true, bundleID: PlaybackPlayer.spotify.bundleIdentifier, late: 2.8)
+        note(true, 40.569, 10.549, was: false, late: 4)
+        let returned = decode(40.569, 10.549)
+        // 别家占着时自己停过又继续:位置、时刻都换了,从这一次算。
+        resumed(); note(true, 0, 11.7, was: true, bundleID: PlaybackPlayer.spotify.bundleIdentifier)
+        note(true, 45.1, 16, was: false, late: 0.02)
+        let restarted = decode(45.102, 16.55)
         note(false, 40.569, 10.549, was: true)
-        expectEqual([whole, sought, other], [stamp(10), stamp(10.549), stamp(10)],
-                    "ytm-rs 恢复: 流监听记下、解码换回;Lyrimuse 自己跳过的照收,刚恢复就被别家抢走焦点的照样换回")
+        expectEqual([whole, sought, other, returned, restarted], [stamp(10), stamp(10.549), stamp(10), stamp(10), stamp(16)],
+                    "ytm-rs 恢复: 流监听记下、解码换回;Lyrimuse 自己跳过的照收,刚恢复就被别家抢走焦点、焦点又还回来的照样换回,别家占着时又恢复过的按后一次")
         let watcher = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/MediaControlStreamWatcher.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(watcher, "let wasPlaying = lastPlaying\nif digest.pausedAtArrival { lastPlaying = false }\nif digest.resumedAtArrival { lastPlaying = true }\nYtmRsSessionAnchor.noteStreamLine(merged: digest.merged, wasPlaying: wasPlaying, playing: lastPlaying, arrivedAt: arrivedAt)"),
