@@ -80,6 +80,8 @@ public enum SpotubeSessionAnchor {
         next.anchor = Anchor(identity: identity, elapsed: elapsed, at: at)
         if let held = state.held, held.identity != identity || held.elapsed != elapsed { next.held = nil }
         if playing != true {
+            // 停着时锚点没变、再放起来还是同一份的,重新从那一刻起算,不把停的时间算成已播。
+            next.waiting = nil
             // 这一份还是在走时的那份,停住的位置没到。
             guard state.anchor != next.anchor || state.running == nil, next.held == nil else {
                 return (next.held?.position ?? elapsed, at, next)

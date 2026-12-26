@@ -171,6 +171,18 @@ func runSpotubeTests() {
                     "Spotube 版本: 5.x 的在线缓存不算本机文件")
     }
 
+    // ---- 加载中按暂停、过一会儿再继续,锚点原样没变 ----
+    do {
+        var s = A.State()
+        func beat(_ playing: Bool, _ now: Double) -> Double {
+            let out = A.fill(identity: "甲", playing: playing, elapsed: 1, at: 100, rate: nil, duration: 200, engine: .builtIn, now: now, pausedAt: nil, state: s)
+            s = out.state
+            return (out.elapsed ?? 0) + (playing ? now - (out.at ?? 0) : 0)
+        }
+        expectEqual([beat(true, 100), beat(true, 100.5), beat(false, 101), beat(false, 130), beat(true, 131), beat(true, 132)], [1, 1.5, 1, 1, 1, 2],
+                    "Spotube 锚点: 加载中停过,继续后从那一刻起算,停的时间不算已播")
+    }
+
     // ---- 单问那条路跟主路同一套 ----
     do {
         let now = Date(timeIntervalSince1970: 1_798_000_000)
@@ -200,10 +212,11 @@ func runSpotubeTests() {
     // ---- 本机文件自然连播:会话停在点播的那一首 ----
     do {
         let t0 = Date(timeIntervalSince1970: 1_798_000_000)
-        func walk(_ beats: [(key: String, own: Bool, open: [String], elapsed: Double, t: Double)]) -> [String] {
+        func walk(_ beats: [(key: String, own: Bool, open: [String], elapsed: Double, t: Double)],
+                  engine: P.AudioEngine = .vlc) -> [String] {
             var s: P.FollowState?
             return beats.map { x in
-                s = P.follow(key: x.key, reportedOpen: x.own, open: x.open, elapsed: x.elapsed, now: t0.addingTimeInterval(x.t), state: s)
+                s = P.follow(key: x.key, reportedOpen: x.own, open: x.open, elapsed: x.elapsed, now: t0.addingTimeInterval(x.t), engine: engine, state: s)
                 return s?.following ?? "-"
             }
         }
@@ -218,6 +231,33 @@ func runSpotubeTests() {
         expectEqual(walk([("一", false, ["/3"], 9, 0), ("一", false, ["/3"], 11, 2), ("一", false, ["/3"], 11.3, 2.3), ("二", false, [], 0, 3)]),
                     ["-", "-", "/3", "-"], "Spotube 半路启动: 开着的一直不是会话报的那首,过 2.2 秒按开着的认;会话换了歌就作废")
         expectEqual(walk([("一", true, ["/1"], 3, 0), ("一", false, ["/1", "/2"], 0.2, 9)]), ["-", "-"], "Spotube 自然连播: 同时开着两个认不准")
+        // 在线的歌自己没有开着的本机文件;「智能过渡」提前打开下一首解一遍,关了就撤回。
+        let ahead: [(key: String, own: Bool, open: [String], elapsed: Double, t: Double)] =
+            [("在线", false, [], 60, 0), ("在线", false, ["/next"], 62, 2), ("在线", false, ["/next"], 66, 6), ("在线", false, [], 68, 8),
+             ("在线", false, [], 70, 10), ("在线", false, [], 72, 12)]
+        expectEqual(walk(ahead), ["-", "-", "/next", "/next", "/next", "-"], "Spotube 提前解析下一首: VLC 那几版认错了,文件关掉两秒多就撤回会话报的")
+        expectEqual(walk(ahead, engine: .builtIn), ["-", "-", "-", "-", "-", "-"], "Spotube 提前解析下一首: 自带内核的一直按会话报的")
+        var settled: P.FollowState?
+        for (own, open) in [(true, ["/1"]), (false, ["/2"]), (false, ["/2"])] {
+            settled = P.follow(key: "一", reportedOpen: own, open: open, elapsed: 0.2, now: t0, engine: .builtIn, state: settled)
+        }
+        expectEqual([settled?.settled ?? false, settled?.following == nil], [true, true], "Spotube 自带内核: 照记这一首的文件开着过,不换身份")
+        let index: (String) -> Bool = { $0 == "/Volumes/D/SpotubeCache/cache_index.json" }
+        // 从「本地」里点开缓存文件夹放的(队列里标着本机文件):缓存目录里的也按开着的认;流媒体、混在队列里的不认。
+        let cached = { (type: String, index: Int) in
+            Data([0x0a, 0xf4, 0x09]) + Data(#"audio_player_queue_state{"entries":[{"type":"\#(type)","name":"一","url":"/C/一.m4a"},{"type":"streaming","track":{"title":"二"}}],"currentIndex":\#(index),"collectionHistory":[]}"#.utf8)
+        }
+        expectEqual([P.queuedLocalPath(cached("local", 0)), P.queuedLocalPath(cached("streaming", 0)), P.queuedLocalPath(cached("local", 1)),
+                     P.queuedLocalPath(cached("local", 7)), P.queuedLocalPath(Data("坏了".utf8))], ["/C/一.m4a", nil, nil, nil, nil],
+                    "Spotube 缓存文件夹: 队列里当前这首是本机文件才给路径")
+        let inCache = { (path: String) in path.hasPrefix("/C/") }
+        expectEqual([P.localOpen(["/C/二.m4a", "/M/a.mp3"], queued: nil, isCache: inCache), P.localOpen(["/C/二.m4a"], queued: "/M/a.mp3", isCache: inCache),
+                     P.localOpen(["/C/二.m4a"], queued: "/C/一.m4a", isCache: inCache)], [["/M/a.mp3"], [], ["/C/二.m4a"]],
+                    "Spotube 缓存文件夹: 正在放缓存文件夹时里面的才算本机文件")
+        expectEqual([PlayerOpenFile.isPlayerCache("/Volumes/D/SpotubeCache/NCS - Heroes Tonight _ NCS.m4a", fileExists: index),
+                     PlayerOpenFile.isPlayerCache("/Volumes/D/Music/a.m4a", fileExists: index),
+                     PlayerOpenFile.isPlayerCache("/private/var/folders/x/T/spotube_downloads/9f_staged.m4a", fileExists: index)],
+                    [true, false, true], "Spotube 缓存: 换过的缓存目录按里面的索引认,正在下载的暂存文件也不算本机文件")
         let tags = P.identity(path: "/m/b.flac", tags: LocalAudioFileTags(title: "Two", artist: "A; B", album: "LP", duration: 27))
         let bare = P.identity(path: "/m/02 Song.flac", tags: nil)
         expectEqual([tags.artist, tags.title, tags.album, bare.artist, bare.title], ["A, B", "Two", "LP", "", "02 Song"],
@@ -239,12 +279,15 @@ func runSpotubeTests() {
         }
         let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
         let openFile = sourceText("LyrimuseCore/Local/PlayerOpenFile.swift")
+        expectEqual(sourceHas(openFile, "let open = SpotubePlayerInfo.localOpen(audio, queued: queued, isCache: { isPlayerCache($0) })"), true,
+                    "Spotube 缓存文件夹: 认开着的文件时经过这一步")
         expectEqual([sourceHas(client, "playing: playing, elapsed: ytmRs.elapsed, timestamp: ytmRs.timestamp, rate: plexamp.rate, duration: names.duration, engine: SpotubePlayerInfo.audioEngine(pid: processIdentifier, bundleID: bundleIdentifier), pausedAt: MediaControlClient.lastPauseObservedAt())"),
                      sourceHas(client, "&& spotube.timestamp == mygo.timestamp && spotube.elapsed == mygo.elapsed"),
                      sourceHas(client, "if bundleID == SpotubePlayerInfo.bundleID { return false }"),
                      sourceHas(sourceBody("private static func followedFile(key: String", in: openFile), "if playing != true, let known { return known.state.following == nil ? nil : known.identity }"),
-                     sourceHas(sourceBody("public static func currentFilePath(bundleID: String?, artist: String, title: String)", in: openFile), "guard now.state.settled else { return nil }")],
-                    [true, true, true, true, true],
+                     sourceHas(sourceBody("public static func currentFilePath(bundleID: String?, artist: String, title: String)", in: openFile), "guard now.state.settled else { return nil }"),
+                     sourceHas(openFile, "let engine = SpotubePlayerInfo.audioEngine(pid: pid, bundleID: SpotubePlayerInfo.bundleID)") && sourceHas(openFile, "now: now, engine: engine, state: previous?.state)")],
+                    [true, true, true, true, true, true],
                     "Spotube 接线: 主路换算锚点、换算过的不用现成位置、重发判据不套它、停着不反复查打开的文件、在线放同名歌时不交本机文件")
         expectEqual(client.components(separatedBy: "snapshot = spotubeProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)").count - 1, 2,
                     "Spotube 接线: 单问两处都换算")

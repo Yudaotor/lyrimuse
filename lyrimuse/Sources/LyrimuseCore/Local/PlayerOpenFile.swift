@@ -43,11 +43,13 @@ public enum PlayerOpenFile {
     ]
 
     /// 播放器放在线音源时开着的缓存文件:MyGo 插件音源下到 `~/Library/Caches/MyGo Music/songs/`,文件带完整标签、按标签对得上,
-    /// 不算本机文件(不交引擎读 .lrc、不拿正在下的文件估时长)。Spotube 的在线音源同样先下到 `~/Library/Caches/Spotube/`(5.x 是 `oss.krtirtho.spotube/`)。
-    /// 纯函数,selftest 覆盖。
-    public static func isPlayerCache(_ path: String) -> Bool {
+    /// 不算本机文件(不交引擎读 .lrc、不拿正在下的文件估时长)。Spotube 的在线音源同样先下到 `~/Library/Caches/Spotube/`(5.x 是 `oss.krtirtho.spotube/`);
+    /// 缓存目录能在它的设置里换,换到哪儿里面都有一份 `cache_index.json`;下载时先写进临时目录的 `spotube_downloads/`。
+    /// `fileExists` 只问那份索引在不在,默认读盘。selftest 覆盖。
+    public static func isPlayerCache(_ path: String, fileExists: (String) -> Bool = FileManager.default.fileExists(atPath:)) -> Bool {
         path.contains("/Library/Caches/MyGo Music/") || path.contains("/Library/Caches/Spotube/")
-            || path.contains("/Library/Caches/\(SpotubePlayerInfo.legacyBundleID)/")
+            || path.contains("/Library/Caches/\(SpotubePlayerInfo.legacyBundleID)/") || path.contains("/spotube_downloads/")
+            || fileExists(URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent("cache_index.json").path)
     }
 
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "player-file")
@@ -287,6 +289,19 @@ public enum PlayerOpenFile {
         return (out, false)
     }
 
+    private static let spotubeQueue = OSAllocatedUnfairLock<(modified: Date, path: String?)?>(initialState: nil)
+
+    /// Spotube 队列里当前这首的本机路径;队列文件没变过不重读。
+    private static func spotubeQueuedLocalPath() -> String? {
+        let url = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/Spotube/spotube_audio_player_queue.preferences_pb")
+        guard let modified = FileIO.modificationDate(url) else { return nil }
+        if let known = spotubeQueue.withLock({ $0 }), known.modified == modified { return known.path }
+        let path = FileIO.read(url).flatMap(SpotubePlayerInfo.queuedLocalPath)
+        spotubeQueue.withLock { $0 = (modified, path) }
+        return path
+    }
+
     /// 核 Spotube 会话报的这一首的文件此刻还开着没有(`fileIdentity` 刚按它找过),没开着、开着别的本机文件时按那个认
     /// (`SpotubePlayerInfo.follow`),返回那个文件的身份。会读盘。
     private static func followedFile(key: String, playing: Bool?, elapsed: Double?, pid: Int?, now: Date) -> PlayerTitleSplit.FileIdentity? {
@@ -294,11 +309,15 @@ public enum PlayerOpenFile {
         let known = followed.withLock { $0?.state.key == key ? $0 : nil }
         if playing != true, let known { return known.state.following == nil ? nil : known.identity }
         guard let pid, pid > 0 else { return nil }
-        let open = PlayerTitleSplit.openAudioPaths(pid: pid_t(pid)).filter { !isPlayerCache($0) }
-        let reportedPath = cache.withLock { $0[key]?.path }
+        let engine = SpotubePlayerInfo.audioEngine(pid: pid, bundleID: SpotubePlayerInfo.bundleID)
+        let audio = PlayerTitleSplit.openAudioPaths(pid: pid_t(pid))
+        // 开着的只有缓存文件时才去看队列:多半是流媒体,从「本地」里点开缓存文件夹放的才是本机文件。
+        let queued = engine == .vlc && !audio.isEmpty && audio.allSatisfy({ isPlayerCache($0) }) ? spotubeQueuedLocalPath() : nil
+        let open = SpotubePlayerInfo.localOpen(audio, queued: queued, isCache: { isPlayerCache($0) })
+        let reportedPath = queued ?? cache.withLock { $0[key]?.path }
         let previous = followed.withLock { $0 }
         let state = SpotubePlayerInfo.follow(key: key, reportedOpen: reportedPath.map(open.contains) ?? false, open: open,
-                                             elapsed: elapsed, now: now, state: previous?.state)
+                                             elapsed: elapsed, now: now, engine: engine, state: previous?.state)
         guard let path = state.following else {
             followed.withLock { $0 = Followed(state: state) }
             return nil

@@ -7,8 +7,8 @@ import LyrimuseCoreLyrics
 /// - 流媒体:YouTube 自动生成的频道把歌手报成「歌手 - Topic」,去掉这个后缀。
 /// - 本机文件自然连播(内置 VLC 的 6.2 及以前):下一首出声了,会话里的歌名、歌手、专辑、时长还停在点播的那一首(它的界面和队列
 ///   文件也是),只有进度照常从头报。它放本机文件时只开着正在放的那一个,所以按开着的文件认(`follow`)。换成自带内核的版本会
-///   自己换歌名,`follow` 认出来的就是会话报的那一首。
-/// 见 02 章决策 418。
+///   自己换歌名,不按文件认;它「智能过渡」会提前打开下一首整个解一遍,开着的不一定是在放的。
+/// 见 02 章决策 418、433。
 public enum SpotubePlayerInfo {
     public static let bundleID = PlaybackPlayer.spotube.bundleIdentifier
     /// 6.x 的每夜构建,跟正式版同一套代码。
@@ -85,6 +85,8 @@ public enum SpotubePlayerInfo {
         /// 开着的变成别的文件(`candidate`)是从什么时候开始的。
         public var candidate: String?
         public var candidateSince: Date?
+        /// 正在认的那个文件(`following`)从什么时候起没开着、也没开着别的。
+        public var closedSince: Date?
         public init(key: String) { self.key = key }
     }
 
@@ -96,16 +98,43 @@ public enum SpotubePlayerInfo {
     /// 会话的进度不超过这么多才算已经是新一首的。
     public static let freshElapsedSecs: Double = 5
 
+    /// 队列文件(`spotube_audio_player_queue.preferences_pb`,protobuf 包着一段 JSON)里当前这首是本机文件时它的路径;是流媒体、
+    /// 认不出为 nil。引擎读同一份文件(`spotubequeue.go`)。纯函数,selftest 覆盖。
+    public static func queuedLocalPath(_ data: Data) -> String? {
+        guard let start = data.range(of: Data(#"{"entries""#.utf8))?.lowerBound, let end = data.lastIndex(of: UInt8(ascii: "}")), start < end,
+              let queue = try? JSONSerialization.jsonObject(with: data[start...end]) as? [String: Any],
+              let entries = queue["entries"] as? [[String: Any]], let index = queue["currentIndex"] as? Int, entries.indices.contains(index),
+              entries[index]["type"] as? String == "local", let path = entries[index]["url"] as? String, path.hasPrefix("/") else { return nil }
+        return path
+    }
+
+    /// 开着的音频文件里哪些算本机文件。缓存目录的一般是流媒体,不算;队列里当前这首就是缓存目录里的文件(`queued`:从「本地」里点开
+    /// 缓存文件夹放的)时,同一个目录里的都算。纯函数,selftest 覆盖。
+    public static func localOpen(_ open: [String], queued: String?, isCache: (String) -> Bool) -> [String] {
+        func folder(_ path: String) -> String { URL(fileURLWithPath: path).deletingLastPathComponent().path }
+        let cacheFolder = queued.flatMap { isCache($0) ? folder($0) : nil }
+        return open.filter { !isCache($0) || folder($0) == cacheFolder }
+    }
+
     /// 会话没跟着换时该按哪个文件认;会话报的就是在放的、认不准时 `path` 为 nil。`reportedOpen`:会话报的那一首的文件此刻开着;
-    /// `open`:此刻开着的本机音频文件(缓存目录的不算),恰好一个才认。纯函数,selftest 覆盖。
+    /// `open`:此刻开着的本机音频文件(`localOpen`),恰好一个才认。自带内核的只记会话那一首的文件开没开着,不按别的文件认。
+    /// 认了的文件关掉满 `unsettledSecs` 就撤回会话报的:在放的本机文件一直开着,关了的只是提前解析下一首。纯函数,selftest 覆盖。
     public static func follow(key: String, reportedOpen: Bool, open: [String], elapsed: Double?, now: Date,
-                              state: FollowState?) -> FollowState {
+                              engine: AudioEngine, state: FollowState?) -> FollowState {
         var next = state?.key == key ? state! : FollowState(key: key)
         if reportedOpen {
             next = FollowState(key: key)
             next.settled = true
             return next
         }
+        guard engine == .vlc else { return next }
+        if next.following != nil, open.isEmpty {
+            let since = next.closedSince ?? now
+            next.closedSince = since
+            if now.timeIntervalSince(since) >= unsettledSecs { next = FollowState(key: key) }
+            return next
+        }
+        next.closedSince = nil
         // 两首之间那一瞬一个都没开着、或两个都开着:先照旧。
         guard open.count == 1, let path = open.first else {
             next.candidate = nil
