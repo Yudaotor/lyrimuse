@@ -1116,7 +1116,7 @@ Todos os ajustes da janela Ajustes, por local: 406 no total. Digite um nome no c
 - **Formato de letra palavra por palavra**
 - **Importar pasta de letras**: Associa os arquivos de letra de uma pasta às músicas da sua biblioteca, com prévia antes de importar
 - **Importação de pasta**
-- **Pasta monitorada**: Arquivos de letra novos ou alterados na pasta são importados automaticamente: músicas sem letra a recebem na hora e as que já têm não mudam
+- **Pasta monitorada**: Importa arquivos de letra novos ou alterados; músicas com letra não mudam
 - **Biblioteca de importação**: Ver e apagar letras importadas
 
 ### Player

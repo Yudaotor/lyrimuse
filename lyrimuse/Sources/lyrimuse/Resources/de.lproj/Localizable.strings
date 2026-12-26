@@ -2044,7 +2044,6 @@
 "文件大小" = "Dateigröße";
 "文件大小超过 %@" = "Die Datei ist größer als %@";
 "文件夹" = "Ordner";
-"文件夹中新增或修改的歌词文件会自动导入：对应的歌曲没有歌词时直接补上，已有歌词的不变" = "Neue oder geänderte Liedtextdateien im Ordner werden automatisch importiert: Titel ohne Liedtext erhalten ihn sofort, Titel mit Liedtext bleiben unverändert";
 "文件夹中没有可识别的歌词文件" = "Keine erkennbaren Liedtextdateien in diesem Ordner";
 "文件夹导入方式" = "Ordner-Import";
 "文件夹无法访问" = "Zugriff auf Ordner nicht möglich";
@@ -3242,6 +3241,7 @@
 "自动备份失败，为避免数据无法恢复，本次未执行导入。请检查磁盘空间和配置文件夹的写入权限后重试" = "Die automatische Sicherung ist fehlgeschlagen. Damit deine Daten wiederherstellbar bleiben, wurde nichts importiert. Prüfe den Speicherplatz und die Schreibrechte für den Konfigurationsordner und versuch es erneut";
 "自动对齐" = "Auto-Ausrichtung";
 "自动导入失败，文件夹有变动时会重试" = "Automatischer Import fehlgeschlagen, neuer Versuch, sobald sich der Ordner ändert";
+"自动导入新增或修改的歌词文件，已有歌词的不变" = "Importiert neue und geänderte Liedtextdateien; Titel mit Liedtext bleiben unverändert";
 "自动展开" = "Auto-Ausklappen";
 "自动提交" = "Automatisches Senden";
 "自动检查" = "Automatisch prüfen";

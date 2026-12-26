@@ -286640,103 +286640,103 @@
         }
       }
     },
-    "文件夹中新增或修改的歌词文件会自动导入：对应的歌曲没有歌词时直接补上，已有歌词的不变" : {
+    "自动导入新增或修改的歌词文件，已有歌词的不变" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neue oder geänderte Liedtextdateien im Ordner werden automatisch importiert: Titel ohne Liedtext erhalten ihn sofort, Titel mit Liedtext bleiben unverändert"
+            "value" : "Importiert neue und geänderte Liedtextdateien; Titel mit Liedtext bleiben unverändert"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New or changed lyrics files in the folder are imported automatically: songs without lyrics get them right away, songs with lyrics stay unchanged"
+            "value" : "Imports new and changed lyrics files; songs with lyrics stay unchanged"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los archivos de letra nuevos o modificados de la carpeta se importan solos: las canciones sin letra la reciben de inmediato y las que ya tienen no cambian"
+            "value" : "Importa los archivos de letra nuevos o modificados; las canciones con letra no cambian"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les fichiers de paroles ajoutés ou modifiés dans le dossier sont importés automatiquement : les morceaux sans paroles les reçoivent aussitôt, les autres restent inchangés"
+            "value" : "Importe les fichiers de paroles ajoutés ou modifiés ; les morceaux avec paroles restent inchangés"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "फ़ोल्डर में नई या बदली गई बोल फ़ाइलें अपने-आप इंपोर्ट होती हैं : जिन गीतों के बोल नहीं हैं उन्हें तुरंत मिल जाते हैं, जिनके बोल हैं वे नहीं बदलते"
+            "value" : "नई या बदली गई बोल फ़ाइलें अपने-आप इंपोर्ट होती हैं, जिन गीतों के बोल हैं वे नहीं बदलते"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I file dei testi nuovi o modificati nella cartella vengono importati automaticamente: i brani senza testo lo ricevono subito, quelli con testo restano invariati"
+            "value" : "Importa i file dei testi nuovi o modificati; i brani con testo restano invariati"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フォルダに追加・変更された歌詞ファイルは自動で読み込まれます。歌詞のない曲にはすぐに追加し、歌詞のある曲は変更しません"
+            "value" : "追加・変更された歌詞ファイルを自動で読み込み、歌詞のある曲は変更しません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "폴더에 추가되거나 변경된 가사 파일은 자동으로 가져옵니다. 가사가 없는 곡에는 바로 채우고, 가사가 있는 곡은 그대로 둡니다"
+            "value" : "추가되거나 변경된 가사 파일을 자동으로 가져오며, 가사가 있는 곡은 그대로 둡니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arquivos de letra novos ou alterados na pasta são importados automaticamente: músicas sem letra a recebem na hora e as que já têm não mudam"
+            "value" : "Importa arquivos de letra novos ou alterados; músicas com letra não mudam"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Новые и измененные файлы текстов в папке импортируются автоматически: треки без текста сразу его получают, треки с текстом не меняются"
+            "value" : "Импортирует новые и измененные файлы текстов; треки с текстом не меняются"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ไฟล์เนื้อเพลงที่เพิ่มหรือแก้ไขในโฟลเดอร์จะนำเข้าโดยอัตโนมัติ: เพลงที่ไม่มีเนื้อเพลงจะได้รับทันที เพลงที่มีเนื้อเพลงแล้วจะไม่เปลี่ยน"
+            "value" : "นำเข้าไฟล์เนื้อเพลงที่เพิ่มหรือแก้ไขโดยอัตโนมัติ เพลงที่มีเนื้อเพลงแล้วจะไม่เปลี่ยน"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klasöre eklenen veya klasörde değişen şarkı sözü dosyaları otomatik olarak içe aktarılır: sözü olmayan parçalara hemen eklenir, sözü olanlar değişmez"
+            "value" : "Yeni ve değişen şarkı sözü dosyalarını içe aktarır; sözü olan parçalar değişmez"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нові й змінені файли текстів у папці імпортуються автоматично: пісні без тексту отримують його одразу, пісні з текстом не змінюються"
+            "value" : "Імпортує нові й змінені файли текстів; пісні з текстом не змінюються"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tệp lời mới hoặc đã sửa trong thư mục được tự động nhập: bài chưa có lời được bổ sung ngay, bài đã có lời giữ nguyên"
+            "value" : "Tự động nhập tệp lời mới hoặc đã sửa, bài đã có lời giữ nguyên"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文件夹中新增或修改的歌词文件会自动导入：对应的歌曲没有歌词时直接补上，已有歌词的不变"
+            "value" : "自动导入新增或修改的歌词文件，已有歌词的不变"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "資料夾中新增或修改的歌詞檔案會自動匯入：對應的歌曲沒有歌詞時直接補上，已有歌詞的不變"
+            "value" : "自動匯入新增或修改的歌詞檔案，已有歌詞的不變"
           }
         }
       }

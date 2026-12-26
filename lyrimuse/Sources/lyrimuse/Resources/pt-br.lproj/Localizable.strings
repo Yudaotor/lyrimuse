@@ -2044,7 +2044,6 @@
 "文件大小" = "tamanho do arquivo";
 "文件大小超过 %@" = "O arquivo tem mais de %@";
 "文件夹" = "Pasta";
-"文件夹中新增或修改的歌词文件会自动导入：对应的歌曲没有歌词时直接补上，已有歌词的不变" = "Arquivos de letra novos ou alterados na pasta são importados automaticamente: músicas sem letra a recebem na hora e as que já têm não mudam";
 "文件夹中没有可识别的歌词文件" = "Nenhum arquivo de letra reconhecível nesta pasta";
 "文件夹导入方式" = "Importação de pasta";
 "文件夹无法访问" = "Não é possível acessar a pasta";
@@ -3242,6 +3241,7 @@
 "自动备份失败，为避免数据无法恢复，本次未执行导入。请检查磁盘空间和配置文件夹的写入权限后重试" = "O backup automático falhou, então nada foi importado para manter seus dados recuperáveis. Verifique o espaço em disco e a permissão de gravação na pasta de configuração e tente de novo";
 "自动对齐" = "Alinhamento automático";
 "自动导入失败，文件夹有变动时会重试" = "A importação automática falhou; vai tentar de novo quando a pasta mudar";
+"自动导入新增或修改的歌词文件，已有歌词的不变" = "Importa arquivos de letra novos ou alterados; músicas com letra não mudam";
 "自动展开" = "Expandir automaticamente";
 "自动提交" = "Envio automático";
 "自动检查" = "Verificar automaticamente";

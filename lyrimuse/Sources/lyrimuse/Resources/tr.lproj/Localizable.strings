@@ -1932,7 +1932,6 @@
 "文件大小" = "dosya boyutu";
 "文件大小超过 %@" = "Dosya %@ sınırını aşıyor";
 "文件夹" = "Klasör";
-"文件夹中新增或修改的歌词文件会自动导入：对应的歌曲没有歌词时直接补上，已有歌词的不变" = "Klasöre eklenen veya klasörde değişen şarkı sözü dosyaları otomatik olarak içe aktarılır: sözü olmayan parçalara hemen eklenir, sözü olanlar değişmez";
 "文件夹中没有可识别的歌词文件" = "Bu klasörde tanınabilen şarkı sözü dosyası yok";
 "文件夹导入方式" = "Klasörden İçe Aktarma";
 "文件夹无法访问" = "Klasöre erişilemiyor";
@@ -3113,6 +3112,7 @@
 "自动备份失败，为避免数据无法恢复，本次未执行导入。请检查磁盘空间和配置文件夹的写入权限后重试" = "Otomatik yedekleme başarısız oldu; verilerinizin geri yüklenebilir kalması için hiçbir şey içe aktarılmadı. Disk alanını ve yapılandırma klasörüne yazma iznini denetleyip yeniden deneyin";
 "自动对齐" = "Otomatik Hizala";
 "自动导入失败，文件夹有变动时会重试" = "Otomatik içe aktarma başarısız oldu; klasör değiştiğinde yeniden denenecek";
+"自动导入新增或修改的歌词文件，已有歌词的不变" = "Yeni ve değişen şarkı sözü dosyalarını içe aktarır; sözü olan parçalar değişmez";
 "自动展开" = "Otomatik Genişlet";
 "自动提交" = "Otomatik Gönderim";
 "自动检查" = "Otomatik Olarak Denetle";

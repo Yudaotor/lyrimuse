@@ -1116,7 +1116,7 @@ Every setting in the Settings window, by where it lives: 406 in all. Type a name
 - **Word-by-Word Lyrics Format**
 - **Import Lyrics Folder**: Matches the lyrics files in a folder to songs in your library, with a preview before importing
 - **Folder Import**
-- **Watched Folder**: New or changed lyrics files in the folder are imported automatically: songs without lyrics get them right away, songs with lyrics stay unchanged
+- **Watched Folder**: Imports new and changed lyrics files; songs with lyrics stay unchanged
 - **Import Library**: View and delete imported lyrics
 
 ### Player

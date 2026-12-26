@@ -1116,7 +1116,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 406. Bir ayara 
 - **Kelime Kelime Söz Biçimi**
 - **Şarkı Sözü Klasörü İçe Aktar**: Bir klasördeki şarkı sözü dosyalarını arşivinizdeki parçalarla eşleştirir; içe aktarmadan önce önizleyebilirsiniz
 - **Klasörden İçe Aktarma**
-- **İzlenen Klasör**: Klasöre eklenen veya klasörde değişen şarkı sözü dosyaları otomatik olarak içe aktarılır: sözü olmayan parçalara hemen eklenir, sözü olanlar değişmez
+- **İzlenen Klasör**: Yeni ve değişen şarkı sözü dosyalarını içe aktarır; sözü olan parçalar değişmez
 - **İçe Aktarma Arşivi**: İçe aktarılan şarkı sözlerini görüntüleyin ve silin
 
 ### Çalar

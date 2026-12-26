@@ -1116,7 +1116,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 406 in tutto. 
 - **Formato testo parola per parola**
 - **Importa cartella testi**: Associa i file dei testi di una cartella ai brani della libreria, con un’anteprima prima dell’importazione
 - **Importazione cartelle**
-- **Cartella monitorata**: I file dei testi nuovi o modificati nella cartella vengono importati automaticamente: i brani senza testo lo ricevono subito, quelli con testo restano invariati
+- **Cartella monitorata**: Importa i file dei testi nuovi o modificati; i brani con testo restano invariati
 - **Libreria importazioni**: Visualizza ed elimina i testi importati
 
 ### Player

@@ -1116,7 +1116,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 406 en total. Esc
 - **Formato de letra palabra por palabra**
 - **Importar carpeta de letras**: Empareja los archivos de letra de una carpeta con las canciones de tu biblioteca, con vista previa antes de importar
 - **Importación de carpetas**
-- **Carpeta vigilada**: Los archivos de letra nuevos o modificados de la carpeta se importan solos: las canciones sin letra la reciben de inmediato y las que ya tienen no cambian
+- **Carpeta vigilada**: Importa los archivos de letra nuevos o modificados; las canciones con letra no cambian
 - **Biblioteca de importación**: Ver y eliminar las letras importadas
 
 ### Reproductor

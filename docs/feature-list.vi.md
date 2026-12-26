@@ -1116,7 +1116,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 406
 - **Định dạng lời theo từng chữ**
 - **Nhập thư mục lời**: Ghép tệp lời trong thư mục với bài hát trong thư viện lời, có xem trước khi nhập
 - **Cách nhập thư mục**
-- **Thư mục theo dõi**: Tệp lời mới hoặc đã sửa trong thư mục được tự động nhập: bài chưa có lời được bổ sung ngay, bài đã có lời giữ nguyên
+- **Thư mục theo dõi**: Tự động nhập tệp lời mới hoặc đã sửa, bài đã có lời giữ nguyên
 - **Thư viện nhập**: Xem và xóa lời đã nhập
 
 ### Trình phát

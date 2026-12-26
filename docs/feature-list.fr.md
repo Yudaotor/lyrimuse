@@ -1116,7 +1116,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 406 au 
 - **Format des paroles mot à mot**
 - **Importer un dossier de paroles** : Associe les fichiers de paroles d’un dossier aux morceaux de votre bibliothèque, avec un aperçu avant l’importation
 - **Importation de dossiers**
-- **Dossier surveillé** : Les fichiers de paroles ajoutés ou modifiés dans le dossier sont importés automatiquement : les morceaux sans paroles les reçoivent aussitôt, les autres restent inchangés
+- **Dossier surveillé** : Importe les fichiers de paroles ajoutés ou modifiés ; les morceaux avec paroles restent inchangés
 - **Bibliothèque d’importation** : Afficher et supprimer les paroles importées
 
 ### Lecteur

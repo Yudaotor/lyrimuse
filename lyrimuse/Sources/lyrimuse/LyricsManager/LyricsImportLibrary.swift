@@ -530,7 +530,7 @@ struct LyricsImportLibrarySheet: View {
                                 run.at.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: L10n.locale)),
                                 "\(run.changed)"))
                 } else {
-                    Text(L10n.t("文件夹中新增或修改的歌词文件会自动导入：对应的歌曲没有歌词时直接补上，已有歌词的不变"))
+                    Text(L10n.t("自动导入新增或修改的歌词文件，已有歌词的不变"))
                 }
             }
             .font(.caption)

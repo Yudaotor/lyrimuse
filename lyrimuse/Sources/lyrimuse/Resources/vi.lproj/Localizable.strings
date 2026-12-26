@@ -1932,7 +1932,6 @@
 "文件大小" = "kích thước tệp";
 "文件大小超过 %@" = "Tệp vượt quá %@";
 "文件夹" = "Thư mục";
-"文件夹中新增或修改的歌词文件会自动导入：对应的歌曲没有歌词时直接补上，已有歌词的不变" = "Tệp lời mới hoặc đã sửa trong thư mục được tự động nhập: bài chưa có lời được bổ sung ngay, bài đã có lời giữ nguyên";
 "文件夹中没有可识别的歌词文件" = "Thư mục không có tệp lời nào nhận diện được";
 "文件夹导入方式" = "Cách nhập thư mục";
 "文件夹无法访问" = "Không truy cập được thư mục";
@@ -3113,6 +3112,7 @@
 "自动备份失败，为避免数据无法恢复，本次未执行导入。请检查磁盘空间和配置文件夹的写入权限后重试" = "Sao lưu tự động thất bại nên chưa nhập, để dữ liệu vẫn khôi phục được. Hãy kiểm tra dung lượng ổ đĩa và quyền ghi vào thư mục cấu hình rồi thử lại";
 "自动对齐" = "Tự căn chỉnh";
 "自动导入失败，文件夹有变动时会重试" = "Tự động nhập thất bại, sẽ thử lại khi thư mục thay đổi";
+"自动导入新增或修改的歌词文件，已有歌词的不变" = "Tự động nhập tệp lời mới hoặc đã sửa, bài đã có lời giữ nguyên";
 "自动展开" = "Tự mở rộng";
 "自动提交" = "Tự động gửi";
 "自动检查" = "Tự động kiểm tra";

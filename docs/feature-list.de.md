@@ -1116,7 +1116,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 406. Gib einen N
 - **Wort-für-Wort-Format**
 - **Liedtext-Ordner importieren**: Ordnet die Liedtextdateien eines Ordners den Titeln deiner Bibliothek zu, mit Vorschau vor dem Import
 - **Ordner-Import**
-- **Überwachter Ordner**: Neue oder geänderte Liedtextdateien im Ordner werden automatisch importiert: Titel ohne Liedtext erhalten ihn sofort, Titel mit Liedtext bleiben unverändert
+- **Überwachter Ordner**: Importiert neue und geänderte Liedtextdateien; Titel mit Liedtext bleiben unverändert
 - **Import-Bibliothek**: Importierte Liedtexte ansehen und löschen
 
 ### Player
