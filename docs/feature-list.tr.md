@@ -36,6 +36,7 @@ Bu özellikler yüklendikten sonra kapalıdır. Önce ayarlardan açın (bazıla
 | [Uzun satırları bölme, kısa satırları birleştirme](#feature-split-join-lines) | Ayarlar › Şarkı Sözleri › Zamanlama ve Satır Bölme › Uzun Satırları Böl |
 | [Spotify bölümünde reklam varken sesi takip eden döküm](#feature-transcript-follows-audio) | Ayarlar › Şarkı Sözleri › Zamanlama ve Satır Bölme › Sesi Takip Et |
 | [Çentik sözleri](#feature-notch-lyrics) | Ayarlar › Şarkı Sözü Görünümü › Çentik › Çentik Sözleri |
+| [Canlı Etkinlikler](#feature-live-activities) | Ayarlar › Şarkı Sözü Görünümü › Canlı Etkinlikler › Canlı Etkinlikler |
 | [Menü çubuğu sözleri](#feature-menu-bar-lyrics) | Ayarlar › Şarkı Sözü Görünümü › Menü Çubuğu › Menü Çubuğu Sözleri |
 | [Touch Bar sözleri](#feature-touch-bar-lyrics) | Ayarlar › Şarkı Sözü Görünümü › Touch Bar › Touch Bar Sözleri |
 | [Yazarken Touch Bar kenara çekilir](#feature-touch-bar-collapse-while-typing) | Ayarlar › Şarkı Sözü Görünümü › Touch Bar › Davranış › Yazarken Daralt |
@@ -333,6 +334,15 @@ Ekranın üstünde, çentiğin yanında Dynamic Island tarzında bir kapsül; ç
 - Ayarlar: Klavye Kestirmeleri › Çentik Sözlerini Göster/Gizle
 - Ayarlar: Klavye Kestirmeleri › Çentiği Geçici Olarak Genişlet
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Genişletildiğinde › Hızlı Eylemler
+
+<a id="feature-live-activities"></a>
+
+### Canlı Etkinlikler
+
+Kapak ve geçerli satır, macOS Canlı Etkinliği olarak görünür: Dynamic Island’ı olan MacBook Pro modellerinde Dynamic Island’da, diğer Mac’lerde menü çubuğundaki bir kapsülde. Sözcükler söylendikçe aydınlanır. Tıklayınca parça adını, sanatçıyı, geçerli satırı ve ilerlemeyi gösteren bir kart açılır. 30 saniye duraklatılınca kaybolur. macOS 27.3 veya sonrası ve Apple Silicon işlemcili bir Mac gerekir.
+
+- Saptanmış olarak kapalı
+- Ayarlar: Şarkı Sözü Görünümü › Canlı Etkinlikler › Canlı Etkinlikler
 
 <a id="feature-menu-bar-lyrics"></a>
 

@@ -36,6 +36,7 @@ Lyrimuse のすべての機能について、何ができるか、設定のど�
 | [長い行を分割、短い行を結合](#feature-split-join-lines) | 設定 › 歌詞 › タイミングと改行 › 長い行を分割 |
 | [Spotifyのエピソードに広告があるとき、文字起こしを音声に合わせる](#feature-transcript-follows-audio) | 設定 › 歌詞 › タイミングと改行 › 音声に合わせる |
 | [ノッチの歌詞](#feature-notch-lyrics) | 設定 › 歌詞の表示 › ノッチ › ノッチの歌詞 |
+| [ライブアクティビティ](#feature-live-activities) | 設定 › 歌詞の表示 › ライブアクティビティ › ライブアクティビティ |
 | [メニューバーの歌詞](#feature-menu-bar-lyrics) | 設定 › 歌詞の表示 › メニューバー › メニューバーの歌詞 |
 | [Touch Barの歌詞](#feature-touch-bar-lyrics) | 設定 › 歌詞の表示 › Touch Bar › Touch Barの歌詞 |
 | [入力中はTouch Barを譲る](#feature-touch-bar-collapse-while-typing) | 設定 › 歌詞の表示 › Touch Bar › 動作 › 入力中は折りたたむ |
@@ -333,6 +334,15 @@ Spotifyは一部のポッドキャストのエピソードに広告を挿入す�
 - 設定の場所：キーボードショートカット › ノッチの歌詞を表示/非表示
 - 設定の場所：キーボードショートカット › ノッチを一時的に展開
 - 設定の場所：歌詞の表示 › ノッチ › 展開時 › クイックアクション
+
+<a id="feature-live-activities"></a>
+
+### ライブアクティビティ
+
+アートワークと現在の歌詞をmacOSのライブアクティビティとして表示します。Dynamic Islandを搭載したMacBook ProではDynamic Islandに、そのほかのMacではメニューバーのカプセルに表示され、歌に合わせて文字が明るくなります。クリックするとカードが開き、曲名、アーティスト、現在の歌詞、再生の進行状況を確認できます。一時停止して30秒経つと自動的に消えます。macOS 27.3以降と、Apple Silicon搭載のMacが必要です。
+
+- 初期設定でオフ
+- 設定の場所：歌詞の表示 › ライブアクティビティ › ライブアクティビティ
 
 <a id="feature-menu-bar-lyrics"></a>
 

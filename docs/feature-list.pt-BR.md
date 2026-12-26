@@ -36,6 +36,7 @@ Estes recursos vêm desativados depois da instalação. Ative-os antes nos ajust
 | [Dividir linhas longas, juntar as curtas](#feature-split-join-lines) | Ajustes › Letra › Tempo e divisão › Dividir linhas longas |
 | [Transcrições que acompanham o áudio quando um episódio do Spotify tem anúncios](#feature-transcript-follows-audio) | Ajustes › Letra › Tempo e divisão › Acompanhar o áudio |
 | [Letra no notch](#feature-notch-lyrics) | Ajustes › Exibição da letra › Notch › Letra no notch |
+| [Atividades ao Vivo](#feature-live-activities) | Ajustes › Exibição da letra › Atividades ao Vivo › Atividades ao Vivo |
 | [Letra na barra de menus](#feature-menu-bar-lyrics) | Ajustes › Exibição da letra › Barra de menus › Letra na barra de menus |
 | [Letra na Touch Bar](#feature-touch-bar-lyrics) | Ajustes › Exibição da letra › Touch Bar › Letra na Touch Bar |
 | [A Touch Bar abre espaço ao digitar](#feature-touch-bar-collapse-while-typing) | Ajustes › Exibição da letra › Touch Bar › Comportamento › Recolher ao digitar |
@@ -333,6 +334,15 @@ Uma cápsula no estilo Dynamic Island ao lado do notch, no topo da tela; Macs se
 - Ajustes: Atalhos de teclado › Mostrar/ocultar letra no notch
 - Ajustes: Atalhos de teclado › Espiar a letra no notch
 - Ajustes: Exibição da letra › Notch › Expandido › Ações rápidas
+
+<a id="feature-live-activities"></a>
+
+### Atividades ao Vivo
+
+A capa e a linha atual aparecem como uma Atividade ao Vivo do macOS: na Dynamic Island dos modelos de MacBook Pro que têm uma ou, nos outros Macs, em uma cápsula na barra de menus. As palavras se iluminam conforme são cantadas. Clique para abrir um cartão com o título, o artista, a linha atual e o progresso. Ela some após 30 segundos de pausa. Requer o macOS 27.3 ou posterior e um Mac com Apple Silicon.
+
+- Desativado por padrão
+- Ajustes: Exibição da letra › Atividades ao Vivo › Atividades ao Vivo
 
 <a id="feature-menu-bar-lyrics"></a>
 

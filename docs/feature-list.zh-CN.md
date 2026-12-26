@@ -36,6 +36,7 @@ Lyrimuse 是一款开源（GPL-3.0）的 macOS 逐字歌词 App，支持 macOS 1
 | [长句拆分、短句合并](#feature-split-join-lines) | 设置 › 歌词 › 时间与断句 › 长句拆分 |
 | [Spotify 单集有广告时，文字稿跟随声音](#feature-transcript-follows-audio) | 设置 › 歌词 › 时间与断句 › 跟随声音 |
 | [灵动岛歌词](#feature-notch-lyrics) | 设置 › 歌词显示 › 灵动岛 › 灵动岛歌词 |
+| [实时活动](#feature-live-activities) | 设置 › 歌词显示 › 实时活动 › 实时活动 |
 | [菜单栏歌词](#feature-menu-bar-lyrics) | 设置 › 歌词显示 › 菜单栏 › 菜单栏歌词 |
 | [触控栏歌词](#feature-touch-bar-lyrics) | 设置 › 歌词显示 › 触控栏 › 触控栏歌词 |
 | [打字时让出触控栏](#feature-touch-bar-collapse-while-typing) | 设置 › 歌词显示 › 触控栏 › 行为 › 输入时收起 |
@@ -333,6 +334,15 @@ Spotify 会在部分播客单集中插入广告，文字稿的时间因此对不
 - 设置位置：快捷键 › 显示/隐藏灵动岛歌词
 - 设置位置：快捷键 › 临时展开灵动岛
 - 设置位置：歌词显示 › 灵动岛 › 展开时 › 快捷操作
+
+<a id="feature-live-activities"></a>
+
+### 实时活动
+
+以系统实时活动的形式显示封面和当前歌词：在配备系统灵动岛的 MacBook Pro 上显示在灵动岛中，在其他 Mac 上显示为菜单栏中的胶囊，歌词随演唱逐字变亮。点按后展开为卡片，显示歌名、歌手、当前歌词和播放进度。暂停 30 秒后自动消失。需要 macOS 27.3 或以上版本，以及搭载 Apple 芯片的 Mac。
+
+- 默认关闭
+- 设置位置：歌词显示 › 实时活动 › 实时活动
 
 <a id="feature-menu-bar-lyrics"></a>
 

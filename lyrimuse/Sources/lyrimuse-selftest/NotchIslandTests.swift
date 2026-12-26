@@ -27,13 +27,13 @@ func runNotchIslandTests() {
     let island = place(59, 40, 45, true)
     expectEqual([island.isIsland, island.floats], [true, true], "岛屏摆法: 孔屏悬空")
     expectEqual([place(59, 40, 45, false).isIsland, place(59, 40, 45, false).floats, place(59, 40, 45, false).topMargin == 0],
-                [true, false, true], "岛屏摆法: 门槛没放开时算岛屏、不悬空、贴着顶边")
+                [true, false, true], "岛屏摆法: 不画悬空圆角岛时算岛屏、贴着顶边")
     expectEqual(notches.map { place($0.0, $0.1, $0.1 + 1, true) } + [place(0, 24, 24, true)],
-                Array(repeating: .none, count: notches.count + 1), "岛屏摆法: 刘海屏和无刘海屏放开门槛也不变")
+                Array(repeating: .none, count: notches.count + 1), "岛屏摆法: 刘海屏和无刘海屏不受悬空圆角岛影响")
 
-    // 门槛:版本号带预发布后缀才悬空。真机确认后改 floatingCardConfirmed,这一条跟着改。
+    // 正式版、测试版都悬空。收回给测试版时改 floatsInStableReleases,这一条跟着改。
     expectEqual(["1.17.0-beta.1", "1.17.0-rc.1", "1.17.0", "1.16.0", "0"].map { NotchIsland.floatsCard(version: $0) },
-                [true, true, false, false, false], "悬空圆角岛门槛: 只有测试版")
+                [true, true, true, true, true], "悬空圆角岛门槛: 正式版、测试版都画")
 
     // 顶边距。
     expectEqual(NotchIsland.topMargin(menuBarHeight: 45, cutoutHeight: 40), 2.5, "悬空圆角岛顶边距: 45 高菜单栏、40 高的孔")

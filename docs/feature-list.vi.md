@@ -36,6 +36,7 @@ Các tính năng này tắt sau khi cài. Hãy bật chúng trong cài đặt tr
 | [Tách dòng dài, gộp dòng ngắn](#feature-split-join-lines) | Cài đặt › Lời bài hát › Thời gian & ngắt câu › Tách dòng dài |
 | [Bản chép lại theo âm thanh khi tập Spotify có quảng cáo](#feature-transcript-follows-audio) | Cài đặt › Lời bài hát › Thời gian & ngắt câu › Theo âm thanh |
 | [Lời trên Notch](#feature-notch-lyrics) | Cài đặt › Hiển thị lời › Notch › Lời trên Notch |
+| [Hoạt động trực tiếp](#feature-live-activities) | Cài đặt › Hiển thị lời › Hoạt động trực tiếp › Hoạt động trực tiếp |
 | [Lời trên thanh menu](#feature-menu-bar-lyrics) | Cài đặt › Hiển thị lời › Thanh menu › Lời trên thanh menu |
 | [Lời trên Touch Bar](#feature-touch-bar-lyrics) | Cài đặt › Hiển thị lời › Touch Bar › Lời trên Touch Bar |
 | [Touch Bar nhường chỗ khi nhập](#feature-touch-bar-collapse-while-typing) | Cài đặt › Hiển thị lời › Touch Bar › Hành vi › Thu gọn khi nhập |
@@ -333,6 +334,15 @@ Một khung kiểu Dynamic Island cạnh notch ở đầu màn hình; máy Mac k
 - Cài đặt: Phím tắt › Hiện/ẩn lời trên Notch
 - Cài đặt: Phím tắt › Xem nhanh Notch
 - Cài đặt: Hiển thị lời › Notch › Khi mở rộng › Tác vụ nhanh
+
+<a id="feature-live-activities"></a>
+
+### Hoạt động trực tiếp
+
+Ảnh bìa và dòng lời hiện tại hiển thị dưới dạng Hoạt động trực tiếp của macOS: trong Dynamic Island trên các mẫu MacBook Pro có Dynamic Island, hoặc trong một khung nhỏ trên thanh menu với các máy Mac khác. Từng chữ sáng lên theo tiếng hát. Bấm vào để mở thẻ có tên bài hát, nghệ sĩ, dòng hiện tại và tiến trình phát. Khung tự biến mất sau khi tạm dừng 30 giây. Cần macOS 27.3 trở lên và máy Mac dùng Apple Silicon.
+
+- Tắt theo mặc định
+- Cài đặt: Hiển thị lời › Hoạt động trực tiếp › Hoạt động trực tiếp
 
 <a id="feature-menu-bar-lyrics"></a>
 

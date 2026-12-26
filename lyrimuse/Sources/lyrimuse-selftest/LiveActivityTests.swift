@@ -401,7 +401,10 @@ func runLiveActivityTests() {
         expectEqual([(27, 3), (27, 4), (28, 0), (27, 2), (26, 9)].map { LiveActivityGate.systemSupports(major: $0.0, minor: $0.1) },
                     [true, true, true, false, false], "实时活动门槛: macOS 27.3 起")
         expectEqual([LiveActivityGate.isReleased(version: "1.17.0-beta.1"), LiveActivityGate.isReleased(version: "1.17.0")],
-                    [true, false], "实时活动门槛: 先只放进测试版")
+                    [true, true], "实时活动门槛: 正式版、测试版都提供")
+        expectEqual([(27, 3), (27, 2)].map {
+            LiveActivityGate.systemSupports(major: $0.0, minor: $0.1) && LiveActivityGate.isReleased(version: "1.17.0")
+        }, [true, false], "实时活动门槛: 正式版 1.17.0 在 27.3 上提供、27.2 上不提供")
     }
 
     // ---- 界面接线:设置分段、搜索、面板格子、右键菜单都跟着同一个「给不给用」 ----

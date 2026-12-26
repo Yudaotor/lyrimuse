@@ -36,6 +36,7 @@ Queste funzioni restano disattivate dopo l’installazione. Attivale prima nelle
 | [Dividi le righe lunghe, unisci quelle brevi](#feature-split-join-lines) | Impostazioni › Testo › Timing e a capo › Dividi righe lunghe |
 | [Trascrizioni che seguono l’audio quando un episodio di Spotify contiene annunci](#feature-transcript-follows-audio) | Impostazioni › Testo › Timing e a capo › Segui l’audio |
 | [Testo nel notch](#feature-notch-lyrics) | Impostazioni › Visualizzazione testo › Notch › Testo nel notch |
+| [Attività in tempo reale](#feature-live-activities) | Impostazioni › Visualizzazione testo › Attività in tempo reale › Attività in tempo reale |
 | [Testo nella barra dei menu](#feature-menu-bar-lyrics) | Impostazioni › Visualizzazione testo › Barra dei menu › Testo nella barra dei menu |
 | [Testo sulla Touch Bar](#feature-touch-bar-lyrics) | Impostazioni › Visualizzazione testo › Touch Bar › Testo Touch Bar |
 | [La Touch Bar si fa da parte mentre scrivi](#feature-touch-bar-collapse-while-typing) | Impostazioni › Visualizzazione testo › Touch Bar › Comportamento › Comprimi durante la digitazione |
@@ -333,6 +334,15 @@ Una capsula in stile Dynamic Island accanto al notch, in alto sullo schermo; ce 
 - Impostazioni: Scorciatoie da tastiera › Mostra/nascondi testo nel notch
 - Impostazioni: Scorciatoie da tastiera › Espandi il notch per un attimo
 - Impostazioni: Visualizzazione testo › Notch › Espanso › Azioni rapide
+
+<a id="feature-live-activities"></a>
+
+### Attività in tempo reale
+
+L’illustrazione e la riga attuale appaiono come attività in tempo reale di macOS: nella Dynamic Island sui MacBook Pro che ce l’hanno, o in una capsula nella barra dei menu sugli altri Mac. Le parole si illuminano mentre vengono cantate. Fai clic per aprire una scheda con titolo, artista, riga attuale e avanzamento. Scompare dopo 30 secondi di pausa. Richiede macOS 27.3 o versioni successive e un Mac con Apple Silicon.
+
+- Disattivata di default
+- Impostazioni: Visualizzazione testo › Attività in tempo reale › Attività in tempo reale
 
 <a id="feature-menu-bar-lyrics"></a>
 

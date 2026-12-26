@@ -14,13 +14,13 @@ public enum NotchIsland {
         width > 0 && height > 0 && width < height * maximumAspect
     }
 
-    /// 悬空圆角岛在带孔真机上确认过没有:没确认前只有测试版画,正式版的岛屏照旧从顶边垂下来。放开给正式版只改这一个值,
-    /// 条件见 05 章决策 218。
-    static let floatingCardConfirmed = false
+    /// 正式版在岛屏上也画悬空圆角岛。改成 false 就收回到只有测试版画,正式版的岛屏从顶边垂下来。带孔的真机上还没有确认过样子,
+    /// 见 05 章决策 225。
+    static let floatsInStableReleases = true
 
     /// 这个版本在岛屏上画不画悬空圆角岛。
     public static func floatsCard(version: String) -> Bool {
-        floatingCardConfirmed || WhatsNew.isPrerelease(version)
+        floatsInStableReleases || WhatsNew.isPrerelease(version)
     }
 
     /// 卡片顶边离屏幕顶边多远:菜单栏比空当高出来的那一截上下平分,卡片在菜单栏里居中。菜单栏高量不到(自动隐藏时报的是兜底值)
@@ -111,7 +111,7 @@ public struct NotchIslandSimulation: Equatable, Sendable {
     public var height: CGFloat
     public var menuBarHeight: CGFloat
     public var screenID: String?
-    /// 画不画悬空圆角岛;false 看正式版在岛屏上的样子。
+    /// 画不画悬空圆角岛;false 看从顶边垂下来的样子。
     public var floats: Bool
 
     public init(width: CGFloat, height: CGFloat, menuBarHeight: CGFloat, screenID: String? = nil, floats: Bool = true) {

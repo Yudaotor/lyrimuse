@@ -36,6 +36,7 @@ Lyrimuse의 모든 기능을 무엇을 하는지, 설정의 어디에 있는지,
 | [긴 줄 나누기, 짧은 줄 합치기](#feature-split-join-lines) | 설정 › 가사 › 타이밍 및 줄 나눔 › 긴 줄 나누기 |
 | [Spotify 에피소드에 광고가 있을 때 전사문을 소리에 맞추기](#feature-transcript-follows-audio) | 설정 › 가사 › 타이밍 및 줄 나눔 › 소리에 맞추기 |
 | [노치 가사](#feature-notch-lyrics) | 설정 › 가사 표시 › 노치 › 노치 가사 |
+| [실시간 현황](#feature-live-activities) | 설정 › 가사 표시 › 실시간 현황 › 실시간 현황 |
 | [메뉴 막대 가사](#feature-menu-bar-lyrics) | 설정 › 가사 표시 › 메뉴 막대 › 메뉴 막대 가사 |
 | [Touch Bar 가사](#feature-touch-bar-lyrics) | 설정 › 가사 표시 › Touch Bar › Touch Bar 가사 |
 | [입력 중에는 Touch Bar 양보](#feature-touch-bar-collapse-while-typing) | 설정 › 가사 표시 › Touch Bar › 동작 › 입력 중 접기 |
@@ -333,6 +334,15 @@ Spotify는 일부 팟캐스트 에피소드에 광고를 삽입하기 때문에 
 - 설정 위치: 키보드 단축키 › 노치 가사 보기/가리기
 - 설정 위치: 키보드 단축키 › 노치 가사 잠깐 보기
 - 설정 위치: 가사 표시 › 노치 › 펼쳤을 때 › 빠른 동작
+
+<a id="feature-live-activities"></a>
+
+### 실시간 현황
+
+아트워크와 현재 가사를 macOS 실시간 현황으로 표시합니다. Dynamic Island가 있는 MacBook Pro에서는 Dynamic Island에, 다른 Mac에서는 메뉴 막대의 캡슐로 표시되며, 부르는 위치에 따라 글자가 밝아집니다. 클릭하면 제목, 아티스트, 현재 가사, 재생 진행 상황이 담긴 카드가 열립니다. 일시 정지하고 30초가 지나면 자동으로 사라집니다. macOS 27.3 이상과 Apple Silicon을 탑재한 Mac이 필요합니다.
+
+- 기본으로 꺼짐
+- 설정 위치: 가사 표시 › 실시간 현황 › 실시간 현황
 
 <a id="feature-menu-bar-lyrics"></a>
 

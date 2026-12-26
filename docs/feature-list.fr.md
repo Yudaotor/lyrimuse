@@ -36,6 +36,7 @@ Ces fonctionnalités restent désactivées après l’installation. Activez-les 
 | [Couper les lignes longues, joindre les courtes](#feature-split-join-lines) | Réglages › Paroles › Minutage et coupures › Couper les lignes longues |
 | [Transcriptions calées sur le son quand un épisode Spotify contient des pubs](#feature-transcript-follows-audio) | Réglages › Paroles › Minutage et coupures › Suivre le son |
 | [Paroles de l’encoche](#feature-notch-lyrics) | Réglages › Affichage des paroles › Encoche › Paroles de l’encoche |
+| [Activités en direct](#feature-live-activities) | Réglages › Affichage des paroles › Activités en direct › Activités en direct |
 | [Paroles de la barre des menus](#feature-menu-bar-lyrics) | Réglages › Affichage des paroles › Barre des menus › Paroles de la barre des menus |
 | [Paroles Touch Bar](#feature-touch-bar-lyrics) | Réglages › Affichage des paroles › Touch Bar › Paroles Touch Bar |
 | [La Touch Bar s’efface pendant la saisie](#feature-touch-bar-collapse-while-typing) | Réglages › Affichage des paroles › Touch Bar › Comportement › Réduire pendant la saisie |
@@ -333,6 +334,15 @@ Une capsule façon Dynamic Island près de l’encoche, en haut de l’écran ;
 - Réglages : Raccourcis clavier › Afficher/masquer les paroles de l’encoche
 - Réglages : Raccourcis clavier › Développer l’encoche un instant
 - Réglages : Affichage des paroles › Encoche › Développé › Actions rapides
+
+<a id="feature-live-activities"></a>
+
+### Activités en direct
+
+L’illustration et la ligne en cours s’affichent comme une activité en direct de macOS : dans la Dynamic Island des MacBook Pro qui en ont une, ou dans une capsule de la barre des menus sur les autres Mac. Les mots s’illuminent au fil du chant. Cliquez dessus pour ouvrir une carte avec le titre, l’artiste, la ligne en cours et la progression. Elle disparaît après 30 secondes de pause. Nécessite macOS 27.3 ou une version ultérieure et un Mac avec Apple Silicon.
+
+- Désactivée par défaut
+- Réglages : Affichage des paroles › Activités en direct › Activités en direct
 
 <a id="feature-menu-bar-lyrics"></a>
 

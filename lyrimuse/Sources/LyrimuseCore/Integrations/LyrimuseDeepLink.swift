@@ -1077,7 +1077,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case notchTap(x: Double, y: Double)
         /// 当作这块屏顶边中间是一颗这么大的摄像头孔(pt)、菜单栏这么高,灵动岛按岛屏摆;`screen` 是屏幕身份串,不带就每块屏都算。
         /// 只在内存里,`off=1` 或重启复原:`debug/notch-island?width=59&height=40&menubar=45`。孔的大小不像岛屏时照刘海屏摆。
-        /// 卡片画成悬空圆角岛;带 `float=0` 看正式版在岛屏上的样子(`NotchIsland.floatsCard`)。
+        /// 卡片画成悬空圆角岛;带 `float=0` 看从顶边垂下来的样子(`NotchIsland.floatsCard` 为假时的画法)。
         case notchIsland(NotchIslandSimulation?)
         /// 结束上面两条指针模拟,交还真指针(`debug/notch-pass-through?off=1`)。
         case notchPassThroughOff

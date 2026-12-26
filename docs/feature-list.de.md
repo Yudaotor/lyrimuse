@@ -36,6 +36,7 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | [Lange Zeilen teilen, kurze zusammenfassen](#feature-split-join-lines) | Einstellungen › Liedtext › Timing und Umbrüche › Lange Zeilen teilen |
 | [Transkripte folgen dem Ton, wenn eine Spotify-Episode Werbung enthält](#feature-transcript-follows-audio) | Einstellungen › Liedtext › Timing und Umbrüche › Dem Ton folgen |
 | [Liedtext an der Notch](#feature-notch-lyrics) | Einstellungen › Liedtext-Anzeige › Notch › Notch-Text |
+| [Live-Aktivitäten](#feature-live-activities) | Einstellungen › Liedtext-Anzeige › Live-Aktivitäten › Live-Aktivitäten |
 | [Liedtext in der Menüleiste](#feature-menu-bar-lyrics) | Einstellungen › Liedtext-Anzeige › Menüleiste › Menüleisten-Text |
 | [Liedtext auf der Touch Bar](#feature-touch-bar-lyrics) | Einstellungen › Liedtext-Anzeige › Touch Bar › Touch Bar-Liedtext |
 | [Touch Bar macht beim Tippen Platz](#feature-touch-bar-collapse-while-typing) | Einstellungen › Liedtext-Anzeige › Touch Bar › Verhalten › Beim Tippen einklappen |
@@ -333,6 +334,15 @@ Eine Kapsel im Stil der Dynamic Island neben der Notch oben auf dem Bildschirm; 
 - Einstellungen: Tastaturkurzbefehle › Notch-Text ein-/ausblenden
 - Einstellungen: Tastaturkurzbefehle › Notch-Liedtext kurz einblenden
 - Einstellungen: Liedtext-Anzeige › Notch › Ausgeklappt › Schnellaktionen
+
+<a id="feature-live-activities"></a>
+
+### Live-Aktivitäten
+
+Cover und aktuelle Zeile erscheinen als Live-Aktivität von macOS: auf MacBook Pro-Modellen mit Dynamic Island in der Dynamic Island, auf anderen Macs als Kapsel in der Menüleiste. Die Wörter leuchten auf, während sie gesungen werden. Ein Klick öffnet eine Karte mit Titel, Künstler, aktueller Zeile und Wiedergabefortschritt. Nach 30 Sekunden Pause verschwindet sie. Erfordert macOS 27.3 oder neuer und einen Mac mit Apple Silicon.
+
+- Standardmäßig aus
+- Einstellungen: Liedtext-Anzeige › Live-Aktivitäten › Live-Aktivitäten
 
 <a id="feature-menu-bar-lyrics"></a>
 

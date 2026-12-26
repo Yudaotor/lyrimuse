@@ -36,6 +36,7 @@ Lyrimuse 是一款開源（GPL-3.0）的 macOS 逐字歌詞 App，支援 macOS 1
 | [長句拆分、短句合併](#feature-split-join-lines) | 設定 › 歌詞 › 時間與斷句 › 長句拆分 |
 | [Spotify 單集有廣告時，逐字稿跟隨聲音](#feature-transcript-follows-audio) | 設定 › 歌詞 › 時間與斷句 › 跟隨聲音 |
 | [動態島歌詞](#feature-notch-lyrics) | 設定 › 歌詞顯示 › 動態島 › 動態島歌詞 |
+| [即時動態](#feature-live-activities) | 設定 › 歌詞顯示 › 即時動態 › 即時動態 |
 | [選單列歌詞](#feature-menu-bar-lyrics) | 設定 › 歌詞顯示 › 選單列 › 選單列歌詞 |
 | [觸控列歌詞](#feature-touch-bar-lyrics) | 設定 › 歌詞顯示 › 觸控列 › 觸控列歌詞 |
 | [打字時讓出觸控列](#feature-touch-bar-collapse-while-typing) | 設定 › 歌詞顯示 › 觸控列 › 行為 › 輸入時收起 |
@@ -333,6 +334,15 @@ Spotify 會在部分 Podcast 單集中插入廣告，逐字稿的時間因此對
 - 設定位置：快速鍵 › 顯示/隱藏動態島歌詞
 - 設定位置：快速鍵 › 暫時展開動態島
 - 設定位置：歌詞顯示 › 動態島 › 展開時 › 快速操作
+
+<a id="feature-live-activities"></a>
+
+### 即時動態
+
+以系統即時動態的形式顯示封面和目前歌詞：在配備系統動態島的 MacBook Pro 上顯示在動態島中，在其他 Mac 上顯示為選單列中的膠囊，歌詞隨演唱逐字變亮。按一下後展開為卡片，顯示歌名、歌手、目前歌詞和播放進度。暫停 30 秒後自動消失。需要 macOS 27.3 或以上版本，以及搭載 Apple 晶片的 Mac。
+
+- 預設關閉
+- 設定位置：歌詞顯示 › 即時動態 › 即時動態
 
 <a id="feature-menu-bar-lyrics"></a>
 

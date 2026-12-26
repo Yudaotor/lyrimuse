@@ -1498,6 +1498,59 @@
           ]
         },
         {
+          "id": "live-activities",
+          "title": {
+            "en": "Live Activities",
+            "zh-Hans": "实时活动",
+            "zh-Hant": "即時動態",
+            "ja": "ライブアクティビティ",
+            "ko": "실시간 현황",
+            "es": "Actividades en directo",
+            "fr": "Activités en direct",
+            "de": "Live-Aktivitäten",
+            "it": "Attività in tempo reale",
+            "pt-BR": "Atividades ao Vivo",
+            "vi": "Hoạt động trực tiếp",
+            "ru": "Эфир активности",
+            "uk": "Дії наживо",
+            "th": "กิจกรรมสด",
+            "tr": "Canlı Etkinlikler",
+            "hi": "लाइव ऐक्टिविटी"
+          },
+          "desc": {
+            "en": "The artwork and the current lyric appear as a macOS Live Activity: in the Dynamic Island on MacBook Pro models that have one, or as a capsule in the menu bar on other Macs. Words light up as they are sung. Click it for a card with the title, artist, current lyric and playback progress. It goes away after 30 seconds on pause. Requires macOS 27.3 or later and a Mac with Apple Silicon.",
+            "zh-Hans": "以系统实时活动的形式显示封面和当前歌词：在配备系统灵动岛的 MacBook Pro 上显示在灵动岛中，在其他 Mac 上显示为菜单栏中的胶囊，歌词随演唱逐字变亮。点按后展开为卡片，显示歌名、歌手、当前歌词和播放进度。暂停 30 秒后自动消失。需要 macOS 27.3 或以上版本，以及搭载 Apple 芯片的 Mac。",
+            "zh-Hant": "以系統即時動態的形式顯示封面和目前歌詞：在配備系統動態島的 MacBook Pro 上顯示在動態島中，在其他 Mac 上顯示為選單列中的膠囊，歌詞隨演唱逐字變亮。按一下後展開為卡片，顯示歌名、歌手、目前歌詞和播放進度。暫停 30 秒後自動消失。需要 macOS 27.3 或以上版本，以及搭載 Apple 晶片的 Mac。",
+            "ja": "アートワークと現在の歌詞をmacOSのライブアクティビティとして表示します。Dynamic Islandを搭載したMacBook ProではDynamic Islandに、そのほかのMacではメニューバーのカプセルに表示され、歌に合わせて文字が明るくなります。クリックするとカードが開き、曲名、アーティスト、現在の歌詞、再生の進行状況を確認できます。一時停止して30秒経つと自動的に消えます。macOS 27.3以降と、Apple Silicon搭載のMacが必要です。",
+            "ko": "아트워크와 현재 가사를 macOS 실시간 현황으로 표시합니다. Dynamic Island가 있는 MacBook Pro에서는 Dynamic Island에, 다른 Mac에서는 메뉴 막대의 캡슐로 표시되며, 부르는 위치에 따라 글자가 밝아집니다. 클릭하면 제목, 아티스트, 현재 가사, 재생 진행 상황이 담긴 카드가 열립니다. 일시 정지하고 30초가 지나면 자동으로 사라집니다. macOS 27.3 이상과 Apple Silicon을 탑재한 Mac이 필요합니다.",
+            "es": "La ilustración y la línea actual aparecen como una actividad en directo de macOS: en la Dynamic Island de los MacBook Pro que la tienen o, en los demás Mac, como una cápsula en la barra de menús. Las palabras se iluminan a medida que se cantan. Haz clic para abrir una tarjeta con el título, el artista, la línea actual y el progreso. Desaparece tras 30 segundos en pausa. Requiere macOS 27.3 o posterior y un Mac con Apple Silicon.",
+            "fr": "L’illustration et la ligne en cours s’affichent comme une activité en direct de macOS : dans la Dynamic Island des MacBook Pro qui en ont une, ou dans une capsule de la barre des menus sur les autres Mac. Les mots s’illuminent au fil du chant. Cliquez dessus pour ouvrir une carte avec le titre, l’artiste, la ligne en cours et la progression. Elle disparaît après 30 secondes de pause. Nécessite macOS 27.3 ou une version ultérieure et un Mac avec Apple Silicon.",
+            "de": "Cover und aktuelle Zeile erscheinen als Live-Aktivität von macOS: auf MacBook Pro-Modellen mit Dynamic Island in der Dynamic Island, auf anderen Macs als Kapsel in der Menüleiste. Die Wörter leuchten auf, während sie gesungen werden. Ein Klick öffnet eine Karte mit Titel, Künstler, aktueller Zeile und Wiedergabefortschritt. Nach 30 Sekunden Pause verschwindet sie. Erfordert macOS 27.3 oder neuer und einen Mac mit Apple Silicon.",
+            "it": "L’illustrazione e la riga attuale appaiono come attività in tempo reale di macOS: nella Dynamic Island sui MacBook Pro che ce l’hanno, o in una capsula nella barra dei menu sugli altri Mac. Le parole si illuminano mentre vengono cantate. Fai clic per aprire una scheda con titolo, artista, riga attuale e avanzamento. Scompare dopo 30 secondi di pausa. Richiede macOS 27.3 o versioni successive e un Mac con Apple Silicon.",
+            "pt-BR": "A capa e a linha atual aparecem como uma Atividade ao Vivo do macOS: na Dynamic Island dos modelos de MacBook Pro que têm uma ou, nos outros Macs, em uma cápsula na barra de menus. As palavras se iluminam conforme são cantadas. Clique para abrir um cartão com o título, o artista, a linha atual e o progresso. Ela some após 30 segundos de pausa. Requer o macOS 27.3 ou posterior e um Mac com Apple Silicon.",
+            "vi": "Ảnh bìa và dòng lời hiện tại hiển thị dưới dạng Hoạt động trực tiếp của macOS: trong Dynamic Island trên các mẫu MacBook Pro có Dynamic Island, hoặc trong một khung nhỏ trên thanh menu với các máy Mac khác. Từng chữ sáng lên theo tiếng hát. Bấm vào để mở thẻ có tên bài hát, nghệ sĩ, dòng hiện tại và tiến trình phát. Khung tự biến mất sau khi tạm dừng 30 giây. Cần macOS 27.3 trở lên và máy Mac dùng Apple Silicon.",
+            "ru": "Обложка и текущая строка отображаются как Эфир активности macOS: в Dynamic Island на моделях MacBook Pro, где она есть, а на других Mac — в капсуле в строке меню. Слова подсвечиваются по мере исполнения. По нажатию открывается карточка с названием, артистом, текущей строкой и ходом воспроизведения. Через 30 секунд паузы капсула исчезает. Требуется macOS 27.3 или новее и Mac с Apple Silicon.",
+            "uk": "Обкладинка й поточний рядок показуються як Дія наживо macOS: у Dynamic Island на моделях MacBook Pro, де вона є, а на інших Mac — у капсулі на смузі меню. Слова підсвічуються в такт співу. Натисніть, щоб відкрити картку з назвою, виконавцем, поточним рядком і перебігом відтворення. Після 30 секунд паузи капсула зникає. Потрібна macOS 27.3 або новіша й Mac з Apple Silicon.",
+            "th": "ภาพหน้าปกและบรรทัดปัจจุบันแสดงเป็นกิจกรรมสดของ macOS โดยอยู่ใน Dynamic Island บน MacBook Pro รุ่นที่มี หรือเป็นแคปซูลในแถบเมนูบน Mac เครื่องอื่น คำจะสว่างขึ้นตามการร้อง คลิกเพื่อเปิดการ์ดที่มีชื่อเพลง ศิลปิน บรรทัดปัจจุบัน และความคืบหน้า จะหายไปเองเมื่อหยุดพักครบ 30 วินาที ต้องใช้ macOS 27.3 ขึ้นไปและ Mac ที่ใช้ Apple Silicon",
+            "tr": "Kapak ve geçerli satır, macOS Canlı Etkinliği olarak görünür: Dynamic Island’ı olan MacBook Pro modellerinde Dynamic Island’da, diğer Mac’lerde menü çubuğundaki bir kapsülde. Sözcükler söylendikçe aydınlanır. Tıklayınca parça adını, sanatçıyı, geçerli satırı ve ilerlemeyi gösteren bir kart açılır. 30 saniye duraklatılınca kaybolur. macOS 27.3 veya sonrası ve Apple Silicon işlemcili bir Mac gerekir.",
+            "hi": "कवर और मौजूदा पंक्ति macOS की लाइव ऐक्टिविटी के रूप में दिखती हैं : जिन MacBook Pro में Dynamic Island है उनमें Dynamic Island में, और बाकी Mac में मेन्यू बार के कैप्सूल में। गाए जाने के साथ शब्द चमकते हैं। क्लिक करने पर शीर्षक, कलाकार, मौजूदा पंक्ति और प्लेबैक की प्रगति वाला कार्ड खुलता है। 30 सेकंड रुके रहने पर यह अपने आप हट जाता है। macOS 27.3 या बाद का संस्करण और Apple Silicon वाला Mac ज़रूरी है।"
+          },
+          "default": "off",
+          "check": {
+            "appSetting": "showLiveActivity"
+          },
+          "settings": [
+            [
+              "歌词显示",
+              "实时活动",
+              "实时活动"
+            ]
+          ],
+          "quickActions": [
+            "panel:live-activity"
+          ]
+        },
+        {
           "id": "menu-bar-lyrics",
           "title": {
             "en": "Menu bar lyrics",

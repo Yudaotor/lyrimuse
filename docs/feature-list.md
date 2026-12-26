@@ -36,6 +36,7 @@ These features stay off after you install. Turn them on in Settings first (some 
 | [Split long lines, join short ones](#feature-split-join-lines) | Settings › Lyrics › Timing & Breaks › Split Long Lines |
 | [Transcripts that follow the audio when a Spotify episode has ads](#feature-transcript-follows-audio) | Settings › Lyrics › Timing & Breaks › Follow the Audio |
 | [Notch lyrics](#feature-notch-lyrics) | Settings › Lyrics Display › Notch › Notch Lyrics |
+| [Live Activities](#feature-live-activities) | Settings › Lyrics Display › Live Activities › Live Activities |
 | [Menu bar lyrics](#feature-menu-bar-lyrics) | Settings › Lyrics Display › Menu Bar › Menu Bar Lyrics |
 | [Touch Bar lyrics](#feature-touch-bar-lyrics) | Settings › Lyrics Display › Touch Bar › Touch Bar Lyrics |
 | [Touch Bar steps aside while typing](#feature-touch-bar-collapse-while-typing) | Settings › Lyrics Display › Touch Bar › Behavior › Collapse While Typing |
@@ -333,6 +334,15 @@ A Dynamic Island-style capsule beside the notch at the top of the screen; Macs w
 - Settings: Keyboard Shortcuts › Show/Hide Notch Lyrics
 - Settings: Keyboard Shortcuts › Peek at Notch Lyrics
 - Settings: Lyrics Display › Notch › Expanded › Quick Actions
+
+<a id="feature-live-activities"></a>
+
+### Live Activities
+
+The artwork and the current lyric appear as a macOS Live Activity: in the Dynamic Island on MacBook Pro models that have one, or as a capsule in the menu bar on other Macs. Words light up as they are sung. Click it for a card with the title, artist, current lyric and playback progress. It goes away after 30 seconds on pause. Requires macOS 27.3 or later and a Mac with Apple Silicon.
+
+- Off by default
+- Settings: Lyrics Display › Live Activities › Live Activities
 
 <a id="feature-menu-bar-lyrics"></a>
 
