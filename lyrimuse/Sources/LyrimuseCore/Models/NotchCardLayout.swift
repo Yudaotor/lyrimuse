@@ -2,17 +2,18 @@ import CoreGraphics
 import LyrimuseCoreBase
 
 extension NotchIslandPlacement {
-    /// 两只耳朵之间空出 `gap` 时卡片多宽。收起的宽度和没收起时的宽度下限都是它。
-    static func yieldingWidth(gap: CGFloat, collapsedEarWidth: CGFloat, cardPadding: CGFloat) -> CGFloat {
-        gap + 2 * collapsedEarWidth + 2 * cardPadding
+    /// 两只耳朵各宽 `earWidth`、之间空出 `gap` 时卡片多宽。收起的宽度和没收起时的宽度下限都是它。
+    static func yieldingWidth(gap: CGFloat, earWidth: CGFloat, cardPadding: CGFloat) -> CGFloat {
+        gap + 2 * earWidth + 2 * cardPadding
     }
 
-    /// 平时的卡片实际画多宽:`width`(设定宽过了耳朵下限)不够给系统灵动岛让位时抬到收起那么宽,展开宽跟着不会更窄。
-    /// 只管显示,不写回设置;宽度滑杆和读数仍报 `width`。不是岛屏时原样返回。见 05 章决策 222。
-    public func displayWidth(_ width: CGFloat, contentTopInset: CGFloat, cardPadding: CGFloat) -> CGFloat {
+    /// 平时的卡片实际画多宽:`width`(设定宽过了耳朵下限)不够给系统灵动岛让位时抬宽,至少跟收起一样宽,也至少放得下
+    /// 两只 `minEarWidth` 宽的耳朵(按耳朵配置算的下限);展开宽跟着不会更窄。只管显示,不写回设置;宽度滑杆和读数仍报
+    /// `width`。不是岛屏时原样返回。见 05 章决策 222、226。
+    public func displayWidth(_ width: CGFloat, minEarWidth: CGFloat, contentTopInset: CGFloat, cardPadding: CGFloat) -> CGFloat {
         guard isIsland else { return width }
         return max(width, Self.yieldingWidth(
-            gap: collapsedGap, collapsedEarWidth: NotchEarMetrics.collapsedEarWidth(contentTopInset: contentTopInset),
+            gap: earGap, earWidth: max(minEarWidth, NotchEarMetrics.collapsedEarWidth(contentTopInset: contentTopInset)),
             cardPadding: cardPadding))
     }
 }
@@ -53,7 +54,7 @@ public struct NotchCardLayout: Equatable, Sendable {
     /// 收起态(`isCollapsed(...)` 的结果):卡片只留顶行那一条,宽度收到两只耳朵。
     public var isCollapsed: Bool
     public var isExpanded: Bool
-    /// 物理刘海的宽度,顶行中间给它让出空当。无刘海屏是 0。
+    /// 物理刘海(岛屏上是摄像头孔)的宽度,顶行中间给它让出空当(岛屏让得更宽,见 `islandEarGap`)。无刘海屏是 0。
     public var notchWidth: CGFloat
     /// 顶行高度(刘海高度,无刘海屏是菜单栏高度)。
     public var contentTopInset: CGFloat
@@ -100,8 +101,8 @@ public struct NotchCardLayout: Equatable, Sendable {
     public var topRowLyricsWidth: CGFloat
     /// 稳态卡片中心比刘海中心往右偏多少(`NotchEarSpan.offset`);0 = 卡片以刘海为中心。App 恒传 0(两只耳朵恒等宽,05 章决策 171)。
     public var steadyOffset: CGFloat
-    /// 收起时两只耳朵之间按这么宽留空(`NotchIslandPlacement.collapsedGap`);0 = 按刘海宽留。
-    public var collapsedGap: CGFloat
+    /// 岛屏上两只耳朵之间按这么宽留空(`NotchIslandPlacement.earGap`);0 = 按刘海宽留。
+    public var islandEarGap: CGFloat
 
     public init(metrics: Metrics, isCollapsed: Bool, isExpanded: Bool, notchWidth: CGFloat, contentTopInset: CGFloat,
                 steadyCardWidth: CGFloat, expandedCardWidth: CGFloat, lyricRowHeight: CGFloat,
@@ -112,9 +113,9 @@ public struct NotchCardLayout: Equatable, Sendable {
                 trackInfoShowsArtist: Bool, trackInfoShowsAlbum: Bool, expandedShowsQuickActions: Bool,
                 expandedQuickActionRows: Int = 1,
                 idlePanelHeight: CGFloat = NotchExpandedMetrics.idlePanelHeight(showsLastTrack: false, showsQuote: false),
-                topRowLyricsWidth: CGFloat = 0, steadyOffset: CGFloat = 0, quickEditHintHeight: CGFloat = 0, collapsedGap: CGFloat = 0) {
+                topRowLyricsWidth: CGFloat = 0, steadyOffset: CGFloat = 0, quickEditHintHeight: CGFloat = 0, islandEarGap: CGFloat = 0) {
         self.metrics = metrics
-        self.collapsedGap = collapsedGap
+        self.islandEarGap = islandEarGap
         self.isCollapsed = isCollapsed
         self.isExpanded = isExpanded
         self.notchWidth = notchWidth
@@ -277,13 +278,14 @@ public struct NotchCardLayout: Equatable, Sendable {
     /// 卡片此刻中心比刘海中心往右偏多少:展开态 0(以刘海为中心),稳态 `steadyOffset`,收起态按两侧各自收起后算。
     /// 卡片宽度和这个偏移走同一条弹簧。
     public var cardOffset: CGFloat {
-        if isCollapsed { return steadyOffset == 0 || collapsedGap > 0 ? 0 : collapsedSpan.offset }
+        if isCollapsed { return steadyOffset == 0 || islandEarGap > 0 ? 0 : collapsedSpan.offset }
         return isExpanded ? 0 : steadyOffset
     }
 
-    /// 顶行两只耳朵中间空出来的宽度:刘海,加上此刻画着的顶行歌词那段。
+    /// 顶行两只耳朵中间空出来的宽度:刘海,加上此刻画着的顶行歌词那段。岛屏上没画顶行歌词时按系统灵动岛放歌时的宽度空
+    /// (`islandEarGap`),耳朵里的内容不会被它盖住。
     public var topRowGap: CGFloat {
-        notchWidth + (showsTopRowLyrics ? topRowLyricsWidth : 0)
+        showsTopRowLyrics ? notchWidth + topRowLyricsWidth : max(notchWidth, islandEarGap)
     }
 
     /// 没有刘海的屏(外接屏)收起时,两只耳朵中间按这么宽的一块刘海留空,跟 MacBook 内建屏(刘海约 180pt)收起时一样大。
@@ -294,9 +296,9 @@ public struct NotchCardLayout: Equatable, Sendable {
     /// 这个宽度(`NotchIslandPlacement.displayWidth`);窗口按展开宽留,这里仍以它为限。
     public var cardWidth: CGFloat {
         if isCollapsed {
-            if collapsedGap > 0 {
+            if islandEarGap > 0 {
                 return min(expandedCardWidth, NotchIslandPlacement.yieldingWidth(
-                    gap: collapsedGap, collapsedEarWidth: metrics.collapsedEarWidth, cardPadding: metrics.cardPadding))
+                    gap: islandEarGap, earWidth: metrics.collapsedEarWidth, cardPadding: metrics.cardPadding))
             }
             if steadyOffset != 0 { return collapsedSpan.cardWidth(notchWidth: notchWidth) }
             let gap = notchWidth > 0 ? notchWidth : Self.collapsedGapWithoutNotch

@@ -152,7 +152,7 @@ struct NotchLyricsView: View {
                     // 它透明地挂在顶行下面、被外层裁剪裁掉,展开时在最终位置原地淡入。
                     // 有「发现新播放器」的信任提议挂着时(决策 #37)这一块换成提议的变体,
                     // 同高同排法,由宿主子视图自己订阅、自己切,见 NotchIdlePanelHost。
-                    NotchIdlePanelHost(prompt: prompt, tint: accentOrWhite, notchWidth: controller.notchWidth) { idleExpandedPanel }
+                    NotchIdlePanelHost(prompt: prompt, tint: accentOrWhite, notchWidth: controller.coveredTopWidth) { idleExpandedPanel }
                         .frame(width: controller.expandedCardWidth,
                                height: controller.idlePanelHeight, alignment: .top)
                         .padding(.top, controller.contentTopInset)

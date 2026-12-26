@@ -196,7 +196,9 @@ extension NotchLyricsView {
         let leftModule: NotchEarModule = collapsed ? .artwork : playback.leftEar
         let rightModule: NotchEarModule = collapsed ? .none : playback.rightEar
         // 没有曲目时不画音浪:停着的音浪只是一排不动的点,看着像「加载中」。
+        // 岛屏上放广告时左耳只画喇叭:两样一起放不进让开系统灵动岛之后的耳朵。
         let equalizerOnLeft = !isIdleNoTrack && !collapsed && showsEqualizer(on: .left, module: playback.leftEar)
+            && !(controller.island.isIsland && controller.isAdBreakNow)
         let equalizerOnRight = !isIdleNoTrack && (collapsed || showsEqualizer(on: .right, module: playback.rightEar))
         // 音浪**独占**这只耳朵时的位置:非展开态一律贴外缘(左耳最左、右耳最右);只有
         // 卡片顶在宽度下限(最小宽,耳朵窄到音浪几乎填满可视段)时保持居中 —— 那是居中

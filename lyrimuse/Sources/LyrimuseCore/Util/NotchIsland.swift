@@ -49,9 +49,10 @@ public enum NotchIsland {
     /// 下面两项的数值都按这个空当宽量的,用户换显示缩放时跟着空当宽等比例变。
     static let measuredCutoutWidth: CGFloat = 59
 
-    /// 收起时两只耳朵之间按多宽留空:系统灵动岛始终盖在卡片上面,放歌时比孔宽出一大截。59 宽的孔收起后卡片 232 宽,封面和音浪
-    /// 贴两端,中间约 150 空着。取值依据见 05 章决策 220。
-    public static func collapsedGap(cutoutWidth: CGFloat) -> CGFloat {
+    /// 岛屏上两只耳朵之间按多宽留空,收起、平时、展开都用它:系统灵动岛始终盖在卡片上面,放歌时比孔宽出一大截(最宽 148)。
+    /// 59 宽的孔留 140,加上耳朵朝里各 6 的内缩,两侧内容之间空 152。不随放歌 / 暂停变,免得卡片来回跳。
+    /// 取值依据见 05 章决策 220、226。
+    public static func earGap(cutoutWidth: CGFloat) -> CGFloat {
         (140 * cutoutWidth / measuredCutoutWidth * 2).rounded() / 2
     }
 
@@ -69,14 +70,14 @@ public struct NotchIslandPlacement: Equatable, Sendable {
     public let floats: Bool
     /// 卡片顶边离屏幕顶边多远,不悬空时 0。
     public let topMargin: CGFloat
-    /// 收起时两只耳朵之间留空多宽(`NotchIsland.collapsedGap`),不是岛屏时 0。
-    public let collapsedGap: CGFloat
+    /// 两只耳朵之间留空多宽(`NotchIsland.earGap`),不是岛屏时 0。
+    public let earGap: CGFloat
 
-    init(isIsland: Bool, floats: Bool = false, topMargin: CGFloat = 0, collapsedGap: CGFloat = 0) {
+    init(isIsland: Bool, floats: Bool = false, topMargin: CGFloat = 0, earGap: CGFloat = 0) {
         self.isIsland = isIsland
         self.floats = floats
         self.topMargin = topMargin
-        self.collapsedGap = collapsedGap
+        self.earGap = earGap
     }
 
     /// 刘海屏、无刘海屏。
@@ -86,11 +87,11 @@ public struct NotchIslandPlacement: Equatable, Sendable {
     public static func resolve(cutoutWidth: CGFloat, cutoutHeight: CGFloat, menuBarHeight: CGFloat,
                                floats: Bool) -> NotchIslandPlacement {
         guard NotchIsland.isIsland(width: cutoutWidth, height: cutoutHeight) else { return .none }
-        let gap = NotchIsland.collapsedGap(cutoutWidth: cutoutWidth)
-        guard floats else { return NotchIslandPlacement(isIsland: true, collapsedGap: gap) }
+        let gap = NotchIsland.earGap(cutoutWidth: cutoutWidth)
+        guard floats else { return NotchIslandPlacement(isIsland: true, earGap: gap) }
         return NotchIslandPlacement(isIsland: true, floats: true,
                                     topMargin: NotchIsland.topMargin(menuBarHeight: menuBarHeight, cutoutHeight: cutoutHeight),
-                                    collapsedGap: gap)
+                                    earGap: gap)
     }
 
     /// 「悬停时淡化」穿透过之后,要不要换一扇新窗口让点击重新按像素透明度分(`NotchLyricRowPassThrough`)。只在岛屏上换:手指点按时

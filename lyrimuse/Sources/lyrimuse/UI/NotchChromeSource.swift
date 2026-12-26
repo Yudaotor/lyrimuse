@@ -294,7 +294,7 @@ extension NotchChromeSource {
             expandedShowsQuickActions: expandedShowsQuickActions,
             expandedQuickActionRows: NotchQuickEdit.shownRowCount(quickSlots, visibleSlots: expandedQuickVisibleSlots, editing: quickEditing),
             idlePanelHeight: idlePanelHeight,
-            topRowLyricsWidth: topRowLyricsWidth, quickEditHintHeight: quickEditHintHeight, collapsedGap: island.collapsedGap)
+            topRowLyricsWidth: topRowLyricsWidth, quickEditHintHeight: quickEditHintHeight, islandEarGap: island.earGap)
     }
 
     /// 展开卡头部快捷操作一行看得见几格:按展开卡的真实宽度、封面和文字开着没有算(按设置算、不看广告态:广告期间文字项
@@ -356,15 +356,21 @@ extension NotchChromeSource {
     var expandedTrackInfoHeaderHeight: CGFloat { cardLayout.expandedTrackInfoHeaderHeight }
     var expandedExtraHeightMax: CGFloat { cardLayout.expandedExtraHeightMax }
     var topRowPadding: CGFloat { cardLayout.topRowPadding }
+    /// 顶行中间看不见的那一段多宽:刘海,岛屏上是给系统灵动岛留的空。往上弹的提示气泡按它躲。
+    var coveredTopWidth: CGFloat { max(notchWidth, island.earGap) }
     /// 两只耳朵朝里那一侧的内缩:画着「中间」那一句时让出 `NotchTopRowLyrics.earLyricGap`(跟 `topRowEarWidth` 算耳宽时同一份),
     /// 别的时候 `earNotchInset`。
     var earInnerInset: CGFloat {
         showsTopRowLyrics ? NotchTopRowLyrics.earLyricGap : NotchMetrics.earNotchInset
     }
-    /// 耳朵里封面、没有曲目时那枚图标的边长。按稳态那只耳朵收:收起、展开、动画途中同一个大小,不重新光栅化。
+    /// 耳朵里封面、没有曲目时那枚图标的边长。按稳态那只耳朵收(岛屏按收起那只,不往系统灵动岛那段溢出):收起、展开、
+    /// 动画途中同一个大小,不重新光栅化。
     var earArtworkSide: CGFloat { fittedToSteadyEar(NotchMetrics.earArtworkSide(contentTopInset: contentTopInset)) }
     var idleEarIconSide: CGFloat { fittedToSteadyEar(NotchMetrics.earAppIconSide(contentTopInset: contentTopInset)) }
     private func fittedToSteadyEar(_ side: CGFloat) -> CGFloat {
+        if island.isIsland {
+            return min(side, NotchMetrics.collapsedEarWidth(contentTopInset: contentTopInset) - NotchMetrics.earNotchInset)
+        }
         let padding = NotchMetrics.cardHorizontalPadding
         return NotchEarMetrics.fittedSide(side, earWidth: cardLayout.steadySpan.left - padding, cardPadding: padding,
                                           contentTopInset: contentTopInset)
@@ -373,8 +379,9 @@ extension NotchChromeSource {
     func adEarIconSize(hint: Bool) -> CGFloat {
         let size = NotchMetrics.earAdIconSize(contentTopInset: contentTopInset)
         let widthPerSide = hint ? NotchEarAdIconGlyphs.hintWidthPerSide : NotchEarAdIconGlyphs.widthPerSide
-        if isCollapsed, island.isIsland {
-            return NotchEarMetrics.collapsedIslandSide(size, widthPerSide: widthPerSide, contentTopInset: contentTopInset)
+        if island.isIsland {
+            return NotchEarMetrics.islandSide(size, widthPerSide: widthPerSide, cardWidth: cardWidth, earGap: island.earGap,
+                                              cardPadding: topRowPadding)
         }
         return NotchEarMetrics.fittedSide(size, widthPerSide: widthPerSide,
                                           earWidth: earWidth(cardWidth: cardWidth), cardPadding: topRowPadding,

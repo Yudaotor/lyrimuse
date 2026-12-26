@@ -59,7 +59,10 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
         var width = NotchLyricsWindowController.contentWidth(baseWidth: base, notchWidth: notchWidth,
                                                              contentTopInset: contentTopInset, settings: settings)
         if yieldsToIsland {
-            width = island.displayWidth(width, contentTopInset: contentTopInset, cardPadding: NotchMetrics.cardHorizontalPadding)
+            width = island.displayWidth(width, minEarWidth: NotchLyricsWindowController.islandMinEarWidth(
+                leftEar: settings.notchLeftEar, rightEar: settings.notchRightEar, showsEqualizer: settings.notchShowsEqualizer,
+                equalizerEar: settings.notchEqualizerEar, contentTopInset: contentTopInset, placement: placement),
+                contentTopInset: contentTopInset, cardPadding: NotchMetrics.cardHorizontalPadding)
         }
         return topRowFit(steadyWidth: width)?.cardWidth ?? width
     }

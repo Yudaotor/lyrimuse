@@ -147,19 +147,20 @@ func runNotchIslandTests() {
     expectEqual(sourceHas(schedule, "guard touch.isActive, tapExpanded else { return }")
                 && sourceHas(schedule, "asyncAfter(deadline: .now() + NotchTouchSession.closeDelay") && !schedule.contains("Timer"), true,
                 "触屏收起接线: 一次性定时,不轮询")
-    expectEqual(sourceHas(app("UI/NotchChromeSource.swift"), "collapsedGap: island.collapsedGap)")
+    expectEqual(sourceHas(app("UI/NotchChromeSource.swift"), "islandEarGap: island.earGap)")
                 && sourceHas(app("UI/NotchLyricsView+TopRow.swift"), "!controller.placesLyricsInTopRow && !yieldsToIsland)"), true,
                 "收起让位接线: 卡片宽从岛屏几何取,收起时音浪贴外缘")
     notchTouchSessionChecks()
     notchIslandYieldChecks()
     notchIslandSteadyWidthChecks()
+    notchIslandEarChecks()
 
     // 平时的宽度下限:真窗口、编辑台预览按它画,滑杆区间和读数不算它,设置不写。
     let chrome = app("UI/NotchPreviewChrome.swift")
     let recompute = sourceBody("private func recomputeGeometry(animate: Bool)", in: controller)
-    expectEqual([sourceHas(recompute, "var steadyWidth = geo.island.displayWidth(newSteady, contentTopInset: geo.notchHeight,"),
+    expectEqual([sourceHas(recompute, "var steadyWidth = geo.island.displayWidth(\nnewSteady,\nminEarWidth: Self.islandMinEarWidth("),
                  sourceHas(recompute, "steady: steadyWidth,\nexpandedSetting: baseExpandedContentWidth)"),
-                 sourceHas(chrome, "if yieldsToIsland {\nwidth = island.displayWidth(width, contentTopInset: contentTopInset,"),
+                 sourceHas(chrome, "if yieldsToIsland {\nwidth = island.displayWidth(width, minEarWidth: NotchLyricsWindowController.islandMinEarWidth("),
                  sourceHas(sourceBody("private var widthValueText: String", in: stage), "chrome.steadyWidth(base: CGFloat(drawnBaseWidth), yieldsToIsland: false)")],
                 [true, true, true, true], "平时让位接线: 真窗口和预览按下限画,编辑台读数报用户调的宽")
     expectEqual(["static func contentWidth(baseWidth: CGFloat, notchWidth: CGFloat,\n                             leftEar", "static func usableWidthRange("].map {

@@ -365,6 +365,17 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                                  leftAdIconWidth: adIconWidth)
         return NotchTopRowLyrics.earWidth(leftContent: sides.left, rightContent: sides.right)
     }
+
+    /// 岛屏上给系统灵动岛让位时一只耳朵至少多宽(`NotchIslandPlacement.displayWidth`):两耳模块里要得多的那只。文字模块平时不占
+    /// 下限(跑马灯兜底),「中间」那档同 `topRowEarWidth` 给 `NotchTopRowLyrics.textEarWidth`。`placement` 传过了
+    /// `NotchLyricsPlacement.presentation` 的那档。
+    static func islandMinEarWidth(leftEar: NotchEarModule, rightEar: NotchEarModule,
+                                  showsEqualizer: Bool, equalizerEar: NotchEqualizerEar,
+                                  contentTopInset: CGFloat, placement: NotchLyricsPlacement) -> CGFloat {
+        minEarWidth(leftEar: leftEar, rightEar: rightEar, showsEqualizer: showsEqualizer, equalizerEar: equalizerEar,
+                    contentTopInset: contentTopInset, textEarWidth: placement == .topRow ? NotchTopRowLyrics.textEarWidth : 0)
+    }
+
     /// 几何重算(`recomputeGeometry`)读的设置里,不是 chrome 属性的那几项的镜像。跟 `showsEqualizer`、`expandedShows*`、
     /// `lyricRowHeight` 这些 chrome 镜像同一条规矩:订阅的 sink 先写镜像、再无参重算。`@Published` 在 willSet 时机派发,
     /// sink 里回读 AppSettings 拿到的是旧值;只读镜像就没有「哪条路径该传新值」这回事。新加一项影响几何的设置,
@@ -1901,7 +1912,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 } ?? NSNull(),
                 "notchWidth": notchWidth, "notchHeight": contentTopInset, "island": island.isIsland, "islandFloats": island.floats,
                 "islandTopMargin": island.topMargin, "tapExpanded": tapExpanded, "touchActive": touch.isActive,
-                "touchCloseArmed": touchCloseWork != nil, "islandCollapsedGap": island.collapsedGap,
+                "touchCloseArmed": touchCloseWork != nil, "islandEarGap": island.earGap,
                 "ignoresNotch": Self.ignoresNotchForDebug, "steadyCardWidth": steadyCardWidth,
                 "topRowLyricsWidth": topRowLyricsWidth, "showsTopRowLyrics": showsTopRowLyrics,
                 "topRowAdIconWidth": topRowAdIconWidth,
@@ -2812,12 +2823,15 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             lyricsPlacement: lyricsPlacement)
         // 宽度一律按设定画,耳朵里放歌词、顶行歌词都不按菜单栏两侧占用收窄(05 章决策 162)。
         // 顶行歌词(选了「顶行」):两只耳朵收到刚好放得下模块,中间扣掉刘海剩下的给当前句,有刘海时一句跨过刘海。
-        // 岛屏上再抬到给系统灵动岛让得开的宽度。
-        var steadyWidth = geo.island.displayWidth(newSteady, contentTopInset: geo.notchHeight,
-                                                  cardPadding: NotchMetrics.cardHorizontalPadding)
+        // 岛屏上再抬到给系统灵动岛让得开、两只耳朵也放得下的宽度。
+        let placement = lyricsPlacement.presentation(currentLineInEar: currentLineInEar)
+        var steadyWidth = geo.island.displayWidth(
+            newSteady,
+            minEarWidth: Self.islandMinEarWidth(leftEar: leftEarModule, rightEar: rightEarModule, showsEqualizer: showsEqualizer,
+                                                equalizerEar: equalizerEar, contentTopInset: geo.notchHeight, placement: placement),
+            contentTopInset: geo.notchHeight, cardPadding: NotchMetrics.cardHorizontalPadding)
         var topRowFit: CGFloat = 0
         let adIconWidth = adEarIconHint.map { NotchEarAdIconGlyphs.width(contentTopInset: geo.notchHeight, withSkipHint: $0) } ?? 0
-        let placement = lyricsPlacement.presentation(currentLineInEar: currentLineInEar)
         if placement == .topRow {
             let fit = NotchTopRowLyrics.fit(
                 steadyWidth: steadyWidth,

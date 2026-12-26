@@ -945,7 +945,7 @@ func runNotchTests() {
                     && sourceHas(preview, "s.notchLyricsPlacement.presentation(\n currentLineInEar: NotchEarModule.currentLineInEar(left: s.notchLeftEar, right: s.notchRightEar))"), true,
                     "耳朵歌词(契约): 真窗口、编辑台的歌词行 / 顶行都按「耳朵里有没有当前句」去重")
         expectEqual(sourceHas(recompute, "let newSteady = Self.contentWidth(\nbaseWidth: baseContentWidth,")
-                    && sourceHas(recompute, "var steadyWidth = geo.island.displayWidth(newSteady, contentTopInset: geo.notchHeight,")
+                    && sourceHas(recompute, "var steadyWidth = geo.island.displayWidth(\nnewSteady,")
                     && !sourceHas(recompute, "lyricLine")
                     && sourceHas(stage, "chrome.steadyWidth(base: CGFloat(drawnBaseWidth))")
                     && sourceHas(app("UI/NotchPreviewChrome.swift"), "NotchLyricsWindowController.contentWidth(baseWidth: base, notchWidth: notchWidth,\n contentTopInset: contentTopInset, settings: settings)")

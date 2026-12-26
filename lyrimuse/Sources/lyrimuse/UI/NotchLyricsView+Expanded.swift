@@ -535,7 +535,7 @@ extension NotchLyricsView {
                                             shown: $shownQuickActionTooltip,
                                             tint: accentOrWhite,
                                             edge: controller.quickEditing ? .bottom : .top, rowEdge: .bottom,
-                                            notchWidth: controller.notchWidth))
+                                            notchWidth: controller.coveredTopWidth))
         .padding(.horizontal, NotchMetrics.expandedContentInset)
         .padding(.top, NotchExpandedMetrics.trackInfoTopSpacing)
     }
