@@ -1928,6 +1928,7 @@
 "推送渠道信息不完整" = "Push channel details are incomplete";
 "推送渠道均已停用" = "All push channels are off";
 "推送记录" = "Delivery History";
+"描边" = "Outline";
 "描边粗细" = "Outline Width";
 "描边颜色" = "Outline Color";
 "提交收听到 ListenBrainz" = "Submit Listens to ListenBrainz";
@@ -3094,6 +3095,7 @@
 "纯黑" = "Solid Black";
 "纯黑胶囊平时不显示歌词" = "A black capsule that hides lyrics until expanded";
 "纸白卡片" = "Paper Card";
+"线条粗细" = "Width";
 "细" = "Light";
 "经典" = "Classic";
 "经典白字" = "Classic White";

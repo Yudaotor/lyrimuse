@@ -126,4 +126,12 @@ func runSettingsLayoutTests() {
         expectEqual(["PlaybackCoordinator.shared.", "UserDefaults", "FileManager", "EnrichCache"].filter { sample.contains($0) }, [],
                     "示例歌(契约): 造示例歌不碰播放状态、偏好和磁盘")
     }
+
+    do {
+        print("\n== 设置排法: 悬浮歌词颜色分组 ==")
+        let rows = sourceBody("struct OverlayColorSettingsRows: View", in: src("lyrimuse/UI/OverlayStyleSettingsRows.swift"))
+        let titles = ["title: L10n.t(\"文字\")", "title: L10n.t(\"描边\")", "title: L10n.t(\"背景\")"]
+        let at = titles.map { rows.range(of: $0)?.lowerBound }
+        expectEqual(at.allSatisfy { $0 != nil } && zip(at, at.dropFirst()).allSatisfy { $0.0! < $0.1! }, true, "颜色分组(契约): 文字、描边、背景三组依次排")
+    }
 }

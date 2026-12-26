@@ -1819,6 +1819,7 @@
 "推送渠道信息不完整" = "Thông tin kênh chưa đầy đủ";
 "推送渠道均已停用" = "Mọi kênh đều đã tắt";
 "推送记录" = "Lịch sử gửi";
+"描边" = "Viền";
 "描边粗细" = "Độ dày viền";
 "描边颜色" = "Màu viền";
 "提交收听到 ListenBrainz" = "Gửi lượt phát lên ListenBrainz";
@@ -2967,6 +2968,7 @@
 "纯黑" = "Đen tuyền";
 "纯黑胶囊平时不显示歌词" = "Viên nang đen, bình thường không hiện lời";
 "纸白卡片" = "Thẻ giấy trắng";
+"线条粗细" = "Độ dày";
 "细" = "Mảnh";
 "经典" = "Cổ điển";
 "经典白字" = "Chữ trắng cổ điển";

@@ -1819,6 +1819,7 @@
 "推送渠道信息不完整" = "Kanal bilgileri eksik";
 "推送渠道均已停用" = "Tüm kanallar kapalı";
 "推送记录" = "Gönderim Geçmişi";
+"描边" = "Kontur";
 "描边粗细" = "Kontur Kalınlığı";
 "描边颜色" = "Kontur Rengi";
 "提交收听到 ListenBrainz" = "Dinlemeleri ListenBrainz’e Gönder";
@@ -2967,6 +2968,7 @@
 "纯黑" = "Düz Siyah";
 "纯黑胶囊平时不显示歌词" = "Genişletilene kadar söz göstermeyen siyah kapsül";
 "纸白卡片" = "Kâğıt Kart";
+"线条粗细" = "Kalınlık";
 "细" = "Hafif";
 "经典" = "Klasik";
 "经典白字" = "Klasik Beyaz";

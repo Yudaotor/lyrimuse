@@ -1928,6 +1928,7 @@
 "推送渠道信息不完整" = "Dati del canale incompleti";
 "推送渠道均已停用" = "Tutti i canali sono disattivati";
 "推送记录" = "Cronologia invii";
+"描边" = "Contorno";
 "描边粗细" = "Spessore contorno";
 "描边颜色" = "Colore contorno";
 "提交收听到 ListenBrainz" = "Invia ascolti a ListenBrainz";
@@ -3094,6 +3095,7 @@
 "纯黑" = "Nero uniforme";
 "纯黑胶囊平时不显示歌词" = "Capsula nera che nasconde il testo finché non si espande";
 "纸白卡片" = "Scheda carta";
+"线条粗细" = "Spessore";
 "细" = "Leggero";
 "经典" = "Classico";
 "经典白字" = "Bianco classico";

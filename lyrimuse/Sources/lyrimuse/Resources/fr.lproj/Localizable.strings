@@ -1928,6 +1928,7 @@
 "推送渠道信息不完整" = "Informations du canal incomplètes";
 "推送渠道均已停用" = "Tous les canaux sont désactivés";
 "推送记录" = "Historique d’envoi";
+"描边" = "Contour";
 "描边粗细" = "Épaisseur du contour";
 "描边颜色" = "Couleur du contour";
 "提交收听到 ListenBrainz" = "Envoyer les écoutes à ListenBrainz";
@@ -3094,6 +3095,7 @@
 "纯黑" = "Noir uni";
 "纯黑胶囊平时不显示歌词" = "Capsule noire qui masque les paroles jusqu’au développement";
 "纸白卡片" = "Carte papier";
+"线条粗细" = "Épaisseur";
 "细" = "Léger";
 "经典" = "Classique";
 "经典白字" = "Blanc classique";

@@ -971,6 +971,12 @@ struct SettingsRowGroup<Content: View>: View {
 struct SettingsTileGrid<Content: View>: View {
     var title: String?
     var help: String?
+    /// 组名那一行右边的控件:管着整组的开关(关着时下面的格子可以一格都没有)。
+    var accessory: AnyView?
+    /// 设置搜索里这一组的名字,跟 `title` 不同才给(组名已经说了管什么,格子里就不再重复)。
+    var searchTitle: String?
+    /// 最后一行只剩一格时让它占满整行,不留空位。
+    var fillsLastRow = false
     /// 浮层里的列数。卡片(「全部设置」抽屉)比浮层窄,最多排 2 列:3 列时名字截成「纯音乐/无歌词时收…」、附加按钮挤成「…」。
     var columns: Int = 2
     @ViewBuilder let content: () -> Content
@@ -986,11 +992,16 @@ struct SettingsTileGrid<Content: View>: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.secondary)
                     if let help { HelpButton(text: help) }
+                    if let accessory {
+                        Spacer(minLength: 8)
+                        accessory
+                    }
                 }
                 .padding(.leading, 6)
-                .settingsSearchHighlight(title: title)
+                .padding(.trailing, accessory == nil ? 0 : 10)
+                .settingsSearchHighlight(title: searchTitle ?? title)
             }
-            SettingsEqualColumns(columns: effectiveColumns, spacing: 6) { content() }
+            SettingsEqualColumns(columns: effectiveColumns, spacing: 6, fillsLastRow: fillsLastRow) { content() }
         }
         .padding(.horizontal, 10)
     }
@@ -1017,6 +1028,8 @@ struct SettingsControlCell<Control: View>: View {
     var icon: String?
     let title: String
     var help: String?
+    /// 设置搜索里的名字,跟 `title` 不同才给(同 `SettingsTileGrid.searchTitle`)。
+    var searchTitle: String?
     @ViewBuilder let control: () -> Control
     /// 禁用时图标和名字变淡(同 `SettingsToggleTile`)。
     @Environment(\.isEnabled) private var isEnabled
@@ -1042,7 +1055,7 @@ struct SettingsControlCell<Control: View>: View {
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .modifier(SettingsTileBackground())
-        .settingsSearchHighlight(title: title)
+        .settingsSearchHighlight(title: searchTitle ?? title)
     }
 
     /// `fits`:排一行那一档按名字的完整宽度量(`fixedSize`),量不下才换到两行;两行那一档名字仍是单行、放不下照旧截断。
@@ -1077,6 +1090,8 @@ struct SettingsToggleTile<Accessory: View>: View {
     let title: String
     var help: String?
     var detail: String?
+    /// 设置搜索里的名字,跟 `title` 不同才给(同 `SettingsTileGrid.searchTitle`)。
+    var searchTitle: String?
     let isOn: Binding<Bool>
     @ViewBuilder var accessory: () -> Accessory
     /// 禁用时图标、名字、小字跟开关一起变淡(`Toggle` 自己会变淡,`Text` 不会)。
@@ -1120,7 +1135,7 @@ struct SettingsToggleTile<Accessory: View>: View {
         .padding(.vertical, 7)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .modifier(SettingsTileBackground())
-        .settingsSearchHighlight(title: title)
+        .settingsSearchHighlight(title: searchTitle ?? title)
     }
 
     @ViewBuilder private var iconView: some View {
@@ -1245,29 +1260,35 @@ struct SettingsLanguageTile: View {
 struct SettingsEqualColumns: Layout {
     var columns: Int
     var spacing: CGFloat
+    /// 最后一行只剩一格时让它占满整行。
+    var fillsLastRow = false
+
+    private func width(of index: Int, count: Int, total: CGFloat) -> CGFloat {
+        fillsLastRow && index == count - 1 && index % columns == 0 ? total : cellWidth(total)
+    }
 
     private func cellWidth(_ width: CGFloat) -> CGFloat {
         max(0, (width - spacing * CGFloat(columns - 1)) / CGFloat(columns))
     }
 
-    private func rowHeights(_ subviews: Subviews, cellWidth: CGFloat) -> [CGFloat] {
+    private func rowHeights(_ subviews: Subviews, total: CGFloat) -> [CGFloat] {
         stride(from: 0, to: subviews.count, by: columns).map { start in
-            subviews[start..<min(start + columns, subviews.count)]
-                .map { $0.sizeThatFits(ProposedViewSize(width: cellWidth, height: nil)).height }
+            (start..<min(start + columns, subviews.count))
+                .map { subviews[$0].sizeThatFits(ProposedViewSize(width: width(of: $0, count: subviews.count, total: total), height: nil)).height }
                 .max() ?? 0
         }
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 320
-        let rows = rowHeights(subviews, cellWidth: cellWidth(width))
+        let rows = rowHeights(subviews, total: width)
         let height = rows.reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
         return CGSize(width: width, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let w = cellWidth(bounds.width)
-        let rows = rowHeights(subviews, cellWidth: w)
+        let rows = rowHeights(subviews, total: bounds.width)
         var y = bounds.minY
         for (r, rowHeight) in rows.enumerated() {
             for c in 0..<columns {
@@ -1275,7 +1296,8 @@ struct SettingsEqualColumns: Layout {
                 guard index < subviews.count else { break }
                 let x = bounds.minX + CGFloat(c) * (w + spacing)
                 subviews[index].place(at: CGPoint(x: x, y: y), anchor: .topLeading,
-                                      proposal: ProposedViewSize(width: w, height: rowHeight))
+                                      proposal: ProposedViewSize(width: width(of: index, count: subviews.count, total: bounds.width),
+                                                                 height: rowHeight))
             }
             y += rowHeight + spacing
         }

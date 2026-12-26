@@ -647,7 +647,7 @@ struct OverlayEditorStage: View {
             switch self {
             case .theme: return 720
             case .type: return 600
-            // 「颜色」开关三列、颜色两列,一格要放下名字 + 「跟随封面」下拉 + 取色块(英文「Unsung Color」「Transparent」最长)。
+            // 「颜色」三组都是两列,一格要放下名字 + 「跟随封面」下拉 + 取色块(英文「Unsung Color」「Transparent」最长)。
             case .color: return 620
             case .layout: return 600
             case .content: return 600
