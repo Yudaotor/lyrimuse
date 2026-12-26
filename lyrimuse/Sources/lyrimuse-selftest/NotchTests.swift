@@ -2471,7 +2471,7 @@ func runNotchTests() {
                         true, "卡片边缘: 按 showsEdge 显出内侧白描边、外侧黑描边和两层投影,投影与外描边挖掉卡片本身,跟裁剪是同一个形状")
             expectEqual(sourceHas(ctrlSrc, "let margin = NotchCardEdge.windowMargin\n let size = NSSize(\n width: expandedCardWidth + 2 * margin,")
                         && sourceHas(ctrlSrc, "geo.notchHeight + NotchExpandedMetrics.idlePanelMaxHeight) + margin + geo.island.topMargin)")
-                        && sourceHas(ctrlSrc, "x: (geo.centerX - size.width / 2).rounded(.down),\n y: (screen.frame.maxY - size.height).rounded(.down),")
+                        && sourceHas(ctrlSrc, "x: (geo.centerX - size.width / 2).rounded(.down),\n y: (screen.frame.maxY - geo.drop - size.height).rounded(.down),")
                         && sourceHas(ctrlSrc, "return NSRect(x: window.frame.midX - cardWidth / 2 + cardOffset, y: window.frame.maxY - island.topMargin - cardHeight,")
                         && reveal.components(separatedBy: ".allowsHitTesting(false)").count == 4
                         && !rootSrc.contains(".background(Color") && !rootSrc.contains(".contentShape(Rectangle().inset"), true,

@@ -1913,6 +1913,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 "notchWidth": notchWidth, "notchHeight": contentTopInset, "island": island.isIsland, "islandFloats": island.floats,
                 "islandTopMargin": island.topMargin, "tapExpanded": tapExpanded, "touchActive": touch.isActive,
                 "touchCloseArmed": touchCloseWork != nil, "islandEarGap": island.earGap,
+                "islandDrop": Self.simulatedIsland?.drop ?? 0, "look": NotchLookTryout.shown ?? NotchLookTryout.saved,
                 "ignoresNotch": Self.ignoresNotchForDebug, "steadyCardWidth": steadyCardWidth,
                 "topRowLyricsWidth": topRowLyricsWidth, "showsTopRowLyrics": showsTopRowLyrics,
                 "topRowAdIconWidth": topRowAdIconWidth,
@@ -2504,6 +2505,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         // 可以整条给按钮用)。
         let notchWidth: CGFloat
         let island: NotchIslandPlacement
+        /// 窗口顶边离屏幕顶边多远,真屏幕上都是 0;只有 `debug/notch-island?drop=` 往下挪。
+        var drop: CGFloat = 0
     }
 
     // 用 safeAreaInsets.top 判断这台屏幕有没有真刘海(>0 即有),用
@@ -2515,7 +2518,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         if let simulated = simulatedIsland, simulated.screenID == nil || simulated.screenID == ScreenIdentity.id(of: screen) {
             return NotchGeometry(notchHeight: simulated.height, centerX: screen.frame.midX, notchWidth: simulated.width,
                                  island: .resolve(cutoutWidth: simulated.width, cutoutHeight: simulated.height,
-                                                  menuBarHeight: simulated.menuBarHeight, floats: simulated.floats))
+                                                  menuBarHeight: simulated.menuBarHeight, floats: simulated.floats),
+                                 drop: simulated.drop)
         }
         let notchHeight = screen.safeAreaInsets.top
         if notchHeight > 0, !ignoresNotchForDebug,
@@ -2883,7 +2887,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         // 上方露出一条菜单栏细缝。hostFrame 也要用取整后的尺寸,两处一起改。
         let frame = NSRect(
             x: (geo.centerX - size.width / 2).rounded(.down),
-            y: (screen.frame.maxY - size.height).rounded(.down),
+            y: (screen.frame.maxY - geo.drop - size.height).rounded(.down),
             width: size.width.rounded(.up),
             height: size.height.rounded(.up)
         )

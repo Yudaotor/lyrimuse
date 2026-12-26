@@ -877,7 +877,7 @@ final class AppSettings: ObservableObject {
     static let defaultTouchBarCollapseWhenNoLyrics = false
     static let defaultTouchBarCollapseWhileTyping = false
 
-    private let defaults: UserDefaults
+    private var defaults: UserDefaults
 
     /// 悬浮歌词 / 灵动岛的「卡拉OK效果」:这一面要不要按逐字时间轴填色。关掉就把
     /// 有逐字数据的行压成整行高亮(`SyncedLyricLine.lineLevel`),没有逐字数据的歌本来就是整行。
@@ -3709,6 +3709,16 @@ final class AppSettings: ObservableObject {
     /// 预览读它(`NotchPresetHoverPreview`,05 章决策 192)。
     func previewCopy() -> AppSettings? {
         InMemoryUserDefaults.copying(defaults).map { AppSettings(defaults: $0) }
+    }
+
+    /// `body` 里对这份设置的改动只改内存、不落盘(`NotchLookTryout`)。`body` 只能同步改属性:期间存取偏好都走一份副本,
+    /// 结束就换回来。
+    func withoutSaving(_ body: () -> Void) {
+        guard let scratch = InMemoryUserDefaults.copying(defaults) else { return }
+        let saved = defaults
+        defaults = scratch
+        defer { defaults = saved }
+        body()
     }
 
     /// 内置主题换过一轮(04 章决策 34),旧的六套不再出现在列表里。升级后第一次启动时,如果当前配色

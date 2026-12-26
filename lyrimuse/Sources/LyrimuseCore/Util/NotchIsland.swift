@@ -114,12 +114,16 @@ public struct NotchIslandSimulation: Equatable, Sendable {
     public var screenID: String?
     /// 画不画悬空圆角岛;false 看从顶边垂下来的样子。
     public var floats: Bool
+    /// 把离屏幕顶边这么远的地方当作假装的那块屏的顶边,整扇窗口往下挪这么多:这台有真刘海时,卡片挪到真菜单栏下面才看得全。
+    public var drop: CGFloat
 
-    public init(width: CGFloat, height: CGFloat, menuBarHeight: CGFloat, screenID: String? = nil, floats: Bool = true) {
+    public init(width: CGFloat, height: CGFloat, menuBarHeight: CGFloat, screenID: String? = nil, floats: Bool = true,
+                drop: CGFloat = 0) {
         self.width = width
         self.height = height
         self.menuBarHeight = menuBarHeight
         self.screenID = screenID
         self.floats = floats
+        self.drop = drop
     }
 }

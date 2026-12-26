@@ -658,6 +658,19 @@ func runDeepLinkTests() {
         expectEqual([link("lyrimuse://debug/notch-island"), link("lyrimuse://debug/notch-island?width=59&height=40"),
                      link("lyrimuse://debug/notch-island?width=0&height=40&menubar=45")], [nil, nil, nil],
                     "debug: 灵动岛假装岛屏缺项、不是正数不认")
+        expectEqual([link("lyrimuse://debug/notch-island?width=59&height=40&menubar=45&drop=39"),
+                     link("lyrimuse://debug/notch-island?width=59&height=40&menubar=45&drop=0"),
+                     link("lyrimuse://debug/notch-island?width=59&height=40&menubar=45&drop=x")],
+                    [.debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45, drop: 39))),
+                     .debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45))),
+                     .debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45)))],
+                    "debug: 灵动岛假装岛屏带 drop 往下挪,不带、0、不是数字都不挪")
+        expectEqual([link("lyrimuse://debug/notch-look?show=saved"), link("lyrimuse://debug/notch-look?show=builtin-default&lyrics=topRow&width=480"),
+                     link("lyrimuse://debug/notch-look"), link("lyrimuse://debug/notch-look?show=saved&lyrics=middle"),
+                     link("lyrimuse://debug/notch-look?show=saved&width=0")],
+                    [.debug(.notchLook(show: "saved", lyrics: nil, width: nil)),
+                     .debug(.notchLook(show: "builtin-default", lyrics: .topRow, width: 480)), nil, nil, nil],
+                    "debug: 灵动岛临时换布局,缺 show、认不出的位置、不是正数的宽度不认")
         expectEqual(link("lyrimuse://debug/notch-pass-through?x=200"), nil, "debug: 灵动岛模拟指针缺 y 不认")
         expectEqual([link("lyrimuse://debug/notch-occlusion?state=hidden"), link("lyrimuse://debug/notch-occlusion?state=Visible"),
                      link("lyrimuse://debug/notch-occlusion?state=auto"), link("lyrimuse://debug/notch-occlusion?state=on"),
@@ -2495,6 +2508,8 @@ func runDeepLinkTests() {
             .debug(.overlayLayout(width: nil, lineChange: nil, romanizationGap: -4, translationGap: -8, nextGap: 6.5)),
             .debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45))), .debug(.notchIsland(nil)),
             .debug(.notchIsland(NotchIslandSimulation(width: 44.25, height: 30, menuBarHeight: 35.5, screenID: "abc", floats: false))),
+            .debug(.notchIsland(NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45, drop: 38.5))),
+            .debug(.notchLook(show: "saved", lyrics: nil, width: nil)), .debug(.notchLook(show: "我的 & 预设", lyrics: .topRow, width: 480)),
             .debug(.notchPassThrough(x: 120.5, y: 48)), .debug(.notchPassThroughOff), .debug(.notchPointer(x: 30, y: 12.5)),
             .debug(.notchTap(x: 20.5, y: 12)),
             .debug(.notchOcclusion(visible: false)), .debug(.notchOcclusion(visible: true)), .debug(.notchOcclusion(visible: nil)),

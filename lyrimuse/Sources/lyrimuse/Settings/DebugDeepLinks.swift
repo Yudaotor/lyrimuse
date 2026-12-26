@@ -627,7 +627,10 @@ enum DebugDeepLinks {
                 NotchLyricsWindowController.simulatedIsland = simulation
                 NotificationCenter.default.post(name: NotchLyricsWindowController.debugGeometryChanged, object: nil)
             }
-            logger.notice("debug notch island \(simulation.map { "\($0.width)x\($0.height) menubar=\($0.menuBarHeight)" } ?? "off", privacy: .public)")
+            logger.notice("debug notch island \(simulation.map { "\($0.width)x\($0.height) menubar=\($0.menuBarHeight) drop=\($0.drop)" } ?? "off", privacy: .public)")
+        case let .notchLook(show, lyrics, width):
+            let shown = NotchLookTryout.show(show, lyrics: lyrics, width: width)
+            logger.notice("debug notch look show=\(show, privacy: .public) lyrics=\(lyrics?.rawValue ?? "-", privacy: .public) width=\(width ?? 0, privacy: .public) applied=\(shown, privacy: .public)")
         case let .notchPassThrough(x, y):
             NotchLyricsWindowController.shared.simulatePassThrough(at: CGPoint(x: x, y: y))
             logger.notice("debug notch pass-through x=\(x, privacy: .public) y=\(y, privacy: .public)")
@@ -2244,6 +2247,7 @@ enum DebugDeepLinks {
             NotchLyricsWindowController.simulatedIsland = nil
             NotificationCenter.default.post(name: NotchLyricsWindowController.debugGeometryChanged, object: nil)
         }
+        if NotchLookTryout.shown != nil { NotchLookTryout.show(NotchLookTryout.saved, lyrics: nil, width: nil) }
         if !hoverNoteQuery.isEmpty {
             hoverNoteQuery = ""
             NotificationCenter.default.post(name: hoverNoteNotification, object: hoverNoteQuery)

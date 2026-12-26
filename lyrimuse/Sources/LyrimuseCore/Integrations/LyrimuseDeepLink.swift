@@ -1083,7 +1083,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 当作这块屏顶边中间是一颗这么大的摄像头孔(pt)、菜单栏这么高,灵动岛按岛屏摆;`screen` 是屏幕身份串,不带就每块屏都算。
         /// 只在内存里,`off=1` 或重启复原:`debug/notch-island?width=59&height=40&menubar=45`。孔的大小不像岛屏时照刘海屏摆。
         /// 卡片画成悬空圆角岛;带 `float=0` 看从顶边垂下来的样子(`NotchIsland.floatsCard` 为假时的画法)。
+        /// 带 `drop=<点数>` 把整扇窗口往下挪这么多,当作那里是屏幕顶边:有真刘海的机器上挪到菜单栏下面才看得全。
         case notchIsland(NotchIslandSimulation?)
+        /// 灵动岛真窗口临时换一套布局,只改内存、不写设置:`debug/notch-look?show=<预设 id>`,套出来的样子跟从存着的设置点那张预设卡
+        /// 一样;`show=saved` 照存着的设置重读一遍,`debug/restore`、重启同样回去。可带 `lyrics=belowRow|topRow|hidden`(歌词放在哪)、
+        /// `width=<平时宽度>`。预设里没有的灵动岛设置照存着的画。
+        case notchLook(show: String, lyrics: NotchLyricsPlacement?, width: Double?)
         /// 结束上面两条指针模拟,交还真指针(`debug/notch-pass-through?off=1`)。
         case notchPassThroughOff
         /// 灵动岛主实例当作被挡住 / 露出来(锁屏、屏保、熄屏那样),不看遮挡状态(`debug/notch-occlusion?state=hidden|visible|auto`,
@@ -1972,7 +1977,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             guard let width = size("width"), let height = size("height"), let menuBar = size("menubar") else { return nil }
             self = .debug(.notchIsland(NotchIslandSimulation(
                 width: width, height: height, menuBarHeight: menuBar, screenID: value("screen").flatMap { $0.isEmpty ? nil : $0 },
-                floats: value("float").flatMap(Self.parseBool) ?? true)))
+                floats: value("float").flatMap(Self.parseBool) ?? true, drop: size("drop") ?? 0)))
+        case ("debug", "/notch-look"):
+            guard let show = value("show"), !show.isEmpty else { return nil }
+            let lyrics = value("lyrics").flatMap(NotchLyricsPlacement.init(rawValue:))
+            let width = value("width").flatMap(Double.init).flatMap { $0 > 0 && $0.isFinite ? $0 : nil }
+            if value("lyrics") != nil, lyrics == nil { return nil }
+            if value("width") != nil, width == nil { return nil }
+            self = .debug(.notchLook(show: show, lyrics: lyrics, width: width))
         case ("debug", "/notch-pass-through"):
             if value("off").flatMap(Self.parseBool) == true {
                 self = .debug(.notchPassThroughOff)
@@ -3437,11 +3449,18 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                                  URLQueryItem(name: "height", value: String(Double(simulation.height))),
                                  URLQueryItem(name: "menubar", value: String(Double(simulation.menuBarHeight)))]
                     if !simulation.floats { items.append(URLQueryItem(name: "float", value: "0")) }
+                    if simulation.drop > 0 { items.append(URLQueryItem(name: "drop", value: String(Double(simulation.drop)))) }
                     if let screenID = simulation.screenID { items.append(URLQueryItem(name: "screen", value: screenID)) }
                     components.queryItems = items
                 } else {
                     components.queryItems = [URLQueryItem(name: "off", value: "1")]
                 }
+            case let .notchLook(show, lyrics, width):
+                components.path = "/notch-look"
+                var items = [URLQueryItem(name: "show", value: show)]
+                if let lyrics { items.append(URLQueryItem(name: "lyrics", value: lyrics.rawValue)) }
+                if let width { items.append(URLQueryItem(name: "width", value: String(width))) }
+                components.queryItems = items
             case let .notchPassThrough(x, y):
                 components.path = "/notch-pass-through"
                 components.queryItems = [URLQueryItem(name: "x", value: String(x)), URLQueryItem(name: "y", value: String(y))]

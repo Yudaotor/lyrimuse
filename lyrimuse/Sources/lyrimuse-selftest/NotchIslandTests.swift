@@ -95,6 +95,15 @@ func runNotchIslandTests() {
                 && sourceHas(stage, "let hole = NotchIsland.hole(cutoutHeight: chrome.contentTopInset)"), true,
                 "悬空圆角岛接线: 编辑台预览跟真窗口摆在同一处")
 
+    // 往下挪只有调试参数能给:没带时假装的那块屏和真屏幕的窗口顶边都贴着屏幕顶边。
+    let plain = NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45)
+    expectEqual([plain.drop == 0, plain == NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45, drop: 0),
+                 plain == NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45, drop: 39)], [true, true, false],
+                "岛屏往下挪: 不带就是 0")
+    expectEqual([controller.components(separatedBy: "geo.drop").count - 1, controller.components(separatedBy: "drop: simulated.drop)").count - 1,
+                 controller.components(separatedBy: "var drop: CGFloat = 0\n").count - 1], [1, 1, 1],
+                "岛屏往下挪接线: 默认 0,只有假装岛屏那一支给值,只有窗口原点用它")
+
     // 判据只写一处:宽高比不在别的源码里另写一份。
     let geometry = sourceBody("static func geometry(for screen: NSScreen)", in: controller)
     expectEqual(sourceHas(geometry, "island: .resolve(cutoutWidth: notchWidth, cutoutHeight: notchHeight,\nmenuBarHeight: menuBarHeight(of: screen), floats: floatsIslandCard)")
