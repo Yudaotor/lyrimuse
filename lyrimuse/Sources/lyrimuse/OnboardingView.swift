@@ -751,10 +751,18 @@ struct OnboardingView: View {
                     ForEach(viaExtension, id: \.self) { extensionRow(bundleID: $0) }
                 }
             }
-            if paired.contains(where: { !BrowserExtensionBridge.isExtensionBrowser($0) }) {
+            if paired.contains(where: { !BrowserExtensionBridge.isExtensionBrowser($0) && !BrowserAutomationPermission.blocksPageReading(bundleID: $0) }) {
                 Text(L10n.t("出现系统授权请求时，请选择「允许」"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
+            }
+            // 读不到网页的浏览器不弹授权,给一句说明(同设置「网页版」的气泡)。
+            ForEach(paired.compactMap { BrowserPairing.pageReadingNote(
+                forBundleID: $0, name: FeatureSettingsStore.appDisplayName(forBundleID: $0) ?? $0) }, id: \.self) {
+                Text($0)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             // 「从应用程序中选择…」。在此之前引导页只铺得出
             // `knownBrowserBundleIDs` 里装了的那几个(Chrome / Edge / Brave / Arc / Safari),而

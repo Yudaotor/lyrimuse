@@ -83,6 +83,24 @@ public enum BrowserAutomationPermission {
         return manuallyAddedFamilies[bundleID]
     }
 
+    // MARK: - 有脚本命令、但不让外部读网页的浏览器
+
+    /// 脚本词典里有「执行 JavaScript」、正常启动时却一律回绝,也没有给用户的开关。引擎族照判(播放那一侧的规则要用),
+    /// 往网页里发事件的一律先过 `pageReadingFamily`。浏览器开放之后从这里删掉即可。见 02 章决策 427。
+    private static let pageReadingBlockedBundleIDs: Set<String> = [
+        "company.thebrowser.dia", // Dia
+    ]
+
+    /// 这个浏览器的网页读不到:界面上换成一句说明,不给开关指引、检测和授权入口。
+    public static func blocksPageReading(bundleID: String) -> Bool {
+        pageReadingBlockedBundleIDs.contains(bundleID)
+    }
+
+    /// 能往它的网页里发事件时的引擎族;读不到网页的浏览器为 nil,跟没有脚本命令的一样跳过。
+    public static func pageReadingFamily(forBundleID bundleID: String) -> Family? {
+        blocksPageReading(bundleID: bundleID) ? nil : family(forBundleID: bundleID)
+    }
+
     // MARK: - 用户手动挑进来的浏览器
 
     /// 用户自己从「应用程序」里挑进来的浏览器 → **实测判定**出的引擎族。

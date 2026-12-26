@@ -644,7 +644,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
             lock.unlock()
             return
         }
-        guard let family = BrowserAutomationPermission.family(forBundleID: host) else { return }
+        guard let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: host) else { return }
         let startedAt = Date()
         lock.lock()
         if let lastMatch, lastMatch.bundleID == host,
@@ -861,7 +861,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         // `family(...)`、`pairedPlatformIDs(...)` 和下面 `probeOnce` 都要用宿主;准入那一侧
         // (`TrustedPlayers.isAccepted`)做同样的解析。
         guard let hostBundleID = Self.probeTargetBundleID(forReported: bundleIdentifier),
-              let family = BrowserAutomationPermission.family(forBundleID: hostBundleID)
+              let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: hostBundleID)
         else { return }
         startProbe(bundleIdentifier: bundleIdentifier, host: hostBundleID, family: family,
                    platformIDs: pairedPlatformIDs(forReported: bundleIdentifier), key: key, expectedDuration: expectedDuration)
@@ -1266,7 +1266,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
             logger.notice("reveal tab (extension) platform=\(platformID, privacy: .public) bundle=\(host, privacy: .public) ok=\(revealed, privacy: .public)")
             return revealed
         }
-        guard let family = BrowserAutomationPermission.family(forBundleID: host) else { return false }
+        guard let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: host) else { return false }
         let browser = AppleEventBrowser(bundleID: host, family: family, timeLimit: probeTimeout)
         let revealed = browser.flatMap { try? reveal($0, urlContains: rule.urlContains) } ?? false
         logger.notice("reveal tab platform=\(platformID, privacy: .public) bundle=\(host, privacy: .public) ok=\(revealed, privacy: .public)")

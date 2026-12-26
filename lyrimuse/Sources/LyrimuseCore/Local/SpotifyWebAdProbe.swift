@@ -206,10 +206,10 @@ public final class SpotifyWebAdProbe: @unchecked Sendable {
     /// Firefox 系浏览器(`family` 为 nil)由 Lyrimuse 扩展的 `spotifyAd` 命令读,回同样的四段。
     public func kickIfNeeded(bundleIdentifier: String?, key: String) {
         guard let hostBundleID = BrowserPositionProbe.probeTargetBundleID(forReported: bundleIdentifier),
-              BrowserAutomationPermission.family(forBundleID: hostBundleID) != nil
+              BrowserAutomationPermission.pageReadingFamily(forBundleID: hostBundleID) != nil
                 || BrowserExtensionBridge.isExtensionBrowser(hostBundleID)
         else { return }
-        let family = BrowserAutomationPermission.family(forBundleID: hostBundleID)
+        let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: hostBundleID)
         lock.lock()
         if inFlightKey == key {
             lock.unlock()

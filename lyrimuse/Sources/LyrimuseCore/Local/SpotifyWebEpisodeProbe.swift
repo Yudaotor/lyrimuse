@@ -350,7 +350,7 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
 
     private func kick(bundleID: String, key: String, title: String) {
         guard let host = BrowserPositionProbe.probeTargetBundleID(forReported: bundleID) else { return }
-        let family = BrowserAutomationPermission.family(forBundleID: host)
+        let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: host)
         guard family != nil || BrowserExtensionBridge.isExtensionBrowser(host) else { return }
         let now = Date()
         lock.lock()
@@ -422,7 +422,7 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
     /// 屏上这一集还没有文字稿:到点就去页面里读一次,读到了写成文件交给引擎解析。在放的时候每拍调一次。
     func pullTranscript(for episode: SpotifyEpisodes.Episode, now: Date = Date()) {
         guard let bundleID = episode.webBundleID, let host = BrowserPositionProbe.probeTargetBundleID(forReported: bundleID) else { return }
-        let family = BrowserAutomationPermission.family(forBundleID: host)
+        let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: host)
         guard family != nil || BrowserExtensionBridge.isExtensionBrowser(host) else { return }
         lock.lock()
         if pull.episodeID != episode.id { pull = Pull(episodeID: episode.id) }

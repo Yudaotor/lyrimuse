@@ -6125,6 +6125,9 @@ private struct PlayerSettingsTab: View {
             }
             .padding(.top, -4)
         }
+        .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.browserPopoverNotification)) { note in
+            expandedTrustedBundleID = note.userInfo?["platform"] == nil ? note.object as? String : nil
+        }
         // 挂在这张卡上,跟网页版那张卡的弹窗各挂各的(同一视图挂两个 `.alert` 只有一个生效)。
         .alert(
             L10n.t("无法添加"),
@@ -6205,6 +6208,12 @@ private struct PlayerSettingsTab: View {
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let note = BrowserPairing.pageReadingNote(forBundleID: bundleID, name: displayNameForTrusted(bundleID)) {
+                        Text(note)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             Divider()
@@ -6407,8 +6416,9 @@ private struct PlayerSettingsTab: View {
             browserLiveStatusRerun = true
             return
         }
+        // Firefox 系没有这两道门;读不到网页的浏览器只显示一句说明,状态用不上。
         let pairedIDs = Set(stores.browserPlatformPairs.values.flatMap { $0 })
-            .filter { !BrowserExtensionBridge.isExtensionBrowser($0) }
+            .filter { !BrowserExtensionBridge.isExtensionBrowser($0) && !BrowserAutomationPermission.blocksPageReading(bundleID: $0) }
         browserLiveStatusInFlight = true
         Task {
             var (fresh, webApps) = await Task.detached(priority: .utility) {
@@ -6613,6 +6623,11 @@ private struct PlayerSettingsTab: View {
                     automationRefreshTick &+= 1
                 }
             }
+            .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.browserPopoverNotification)) { note in
+                let platformID = note.userInfo?["platform"] as? String
+                expandedBrowserBundleID = platformID == nil ? nil : note.object as? String
+                expandedBrowserPlatformID = platformID
+            }
             .onDisappear {
                 delayedAutomationRecheck?.cancel()
                 delayedAutomationRecheck = nil
@@ -6702,9 +6717,10 @@ private struct PlayerSettingsTab: View {
                 }
         }
         .buttonStyle(.glassIcon())
-        .help(browserSetupIncomplete(bundleID: bundleID)
+        .help(BrowserPairing.pageReadingNote(forBundleID: bundleID, name: displayNameForTrusted(bundleID))
+              ?? (browserSetupIncomplete(bundleID: bundleID)
               ? L10n.t("配置尚未完成，点按查看缺少的项目")
-              : (viaWebApp ? L10n.t("已配置，点按可查看") : L10n.t("已配置，点按可查看或移除")))
+              : viaWebApp ? L10n.t("已配置，点按可查看") : L10n.t("已配置，点按可查看或移除")))
         .popover(isPresented: Binding(
             get: { expandedBrowserBundleID == bundleID && expandedBrowserPlatformID == platformID },
             set: { if !$0 { expandedBrowserBundleID = nil; expandedBrowserPlatformID = nil } }
@@ -6749,6 +6765,8 @@ private struct PlayerSettingsTab: View {
         let verifiedBefore = stores.browserJSVerifiedAt[bundleID] != nil
         let automation: MusicAutomationPermissionStatus? =
             liveAutomation ?? (verifiedBefore ? .authorized : nil)
+        // 读不到网页的浏览器:两道门的状态、开关指引、检测、授权都换成一句说明,只留「移除配对」。
+        let unreadableNote = BrowserPairing.pageReadingNote(forBundleID: bundleID, name: displayNameForTrusted(bundleID))
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Self.appIconView(bundleID: bundleID, size: 24, fallbackSymbol: "app.dashed")
@@ -6759,19 +6777,21 @@ private struct PlayerSettingsTab: View {
                     // 问题在 **NSPopover 的尺寸协商**:内容一高,浮层给的高度提议不够,SwiftUI 就把多行
                     // 压成一行加省略号。`fixedSize(vertical:)` 让 Text 报出折行后的真实高度并拒绝被压。
                     // 别删,也别改成 `lineLimit(1)` —— 这几句正是要读全的。
-                    Text(browserJSSwitchCaption(bundleID: bundleID, status: status))
+                    Text(unreadableNote ?? browserJSSwitchCaption(bundleID: bundleID, status: status))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(browserAutomationCaption(automation, live: liveAutomation != nil))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if unreadableNote == nil {
+                        Text(browserAutomationCaption(automation, live: liveAutomation != nil))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             // 那道 JS 开关没确认开着时,给出**这个浏览器自己的**菜单路径 + 一个把它唤到
             // 前台的按钮。 路径逐个浏览器不一样,别写一份通用文案,见 browserManualEnableHint。
-            if !browserJSLikelyWorking(bundleID: bundleID) {
+            if unreadableNote == nil, !browserJSLikelyWorking(bundleID: bundleID) {
                 Text(browserManualEnableHint(bundleID: bundleID))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
@@ -6814,7 +6834,7 @@ private struct PlayerSettingsTab: View {
             }
             // 已经配好了:不再摆一堆指引,只留结果 + 一个重新检测的入口(开关可能被用户
             // 后来关掉,得给他自己复核的通路)。
-            if browserJSLikelyWorking(bundleID: bundleID) {
+            if unreadableNote == nil, browserJSLikelyWorking(bundleID: bundleID) {
                 if let r = browserSelfTestResults[bundleID] {
                     // 传 switchDisabled:让这行知道上面那行正在说什么,别各说各话
                     // (见 browserSelfTestCaption 的头注)。
@@ -6829,7 +6849,7 @@ private struct PlayerSettingsTab: View {
                     Spacer()
                 }
             }
-            if automation != .authorized {
+            if unreadableNote == nil, automation != .authorized {
                 HStack {
                     Spacer()
                     if automation == .denied {
@@ -7092,6 +7112,8 @@ private struct PlayerSettingsTab: View {
         if BrowserExtensionBridge.isExtensionBrowser(bundleID) {
             return extensionServer.status(for: bundleID) == .missing
         }
+        // 读不到网页的浏览器没有要补的步骤。
+        if BrowserAutomationPermission.blocksPageReading(bundleID: bundleID) { return false }
         // 还没查回来先不亮角标:这个函数在每个头像的 overlay 里、每次 body 重算都会跑,第一帧
         // 亮一下再灭是最难看的那种闪烁。后台那一拍几毫秒就回来了。
         guard let live = browserLiveStatus[bundleID] else { return false }

@@ -481,6 +481,6 @@ func runBrowserExtensionTests() {
                 "扩展通道: 运行中才装上、启动时没在跑的 Firefox 系浏览器一启动就开始监听,不用重开 Lyrimuse")
     let onboarding = file("lyrimuse/Sources/lyrimuse/OnboardingView.swift")
     expectEqual(sourceHas(onboarding, "ForEach(viaExtension, id: \\.self) { extensionRow(bundleID: $0) }")
-                    && sourceHas(onboarding, "if paired.contains(where: { !BrowserExtensionBridge.isExtensionBrowser($0) }) {"), true,
-                "首启引导: 选了 Firefox 系的每个一行扩展状态,选了别的才提系统授权")
+                    && sourceHas(onboarding, "if paired.contains(where: { !BrowserExtensionBridge.isExtensionBrowser($0) && !BrowserAutomationPermission.blocksPageReading(bundleID: $0) }) {"), true,
+                "首启引导: 选了 Firefox 系的每个一行扩展状态,选了要授权的才提系统授权")
 }

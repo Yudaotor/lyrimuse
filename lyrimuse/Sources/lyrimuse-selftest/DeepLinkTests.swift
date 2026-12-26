@@ -551,6 +551,12 @@ func runDeepLinkTests() {
                      .debug(.browserPair(bundleID: "org.mozilla.firefox", platformID: "youtubeMusic", on: false, untrust: true)),
                      .debug(.browserPair(bundleID: "org.mozilla.firefox", platformID: "youtubeMusic", on: true))],
                     "debug: 配对 / 取消配对浏览器(取消时带 untrust=1 连信任一起撤),id 和 platform 缺一个都不认")
+        expectEqual([link("lyrimuse://debug/browser-popover?id=com.apple.Safari&platform=youtubeMusic"),
+                     link("lyrimuse://debug/browser-popover?id=com.apple.Safari"), link("lyrimuse://debug/browser-popover?off=1"),
+                     link("lyrimuse://debug/browser-popover?platform=youtubeMusic")],
+                    [.debug(.browserPopover(bundleID: "com.apple.Safari", platformID: "youtubeMusic")),
+                     .debug(.browserPopover(bundleID: "com.apple.Safari")), .debug(.browserPopover(bundleID: nil)), nil],
+                    "debug: 打开 / 收起浏览器的气泡,没带 id 不认")
         expectEqual(link("lyrimuse://debug/menubar-slot?min-width=900"), .debug(.menuBarSlot(minWidth: 900, room: nil, reset: false)),
                     "debug: 状态栏那一格撑宽")
         expectEqual(link("lyrimuse://debug/menubar-slot?room=600&reset=1"), .debug(.menuBarSlot(minWidth: nil, room: 600, reset: true)),
@@ -2529,6 +2535,8 @@ func runDeepLinkTests() {
                                             args: #"{"title":"A & B"}"#)),
             .debug(.browserExtensionCommand(bundleID: "app.zen-browser.zen", host: "open.spotify.com", action: "spotifyAd", args: "")),
             .debug(.browserSelfTest(bundleID: "com.apple.Safari")),
+            .debug(.browserPopover(bundleID: "com.apple.Safari", platformID: "spotifyWeb")),
+            .debug(.browserPopover(bundleID: "com.apple.Safari")), .debug(.browserPopover(bundleID: nil)),
             .debug(.japaneseReading(.kana)), .debug(.japaneseReading(.romaji)),
             .debug(.readingPosition(.above)), .debug(.readingPosition(.below)),
             .debug(.overlayKaraoke(false)), .debug(.overlayKaraoke(true)),

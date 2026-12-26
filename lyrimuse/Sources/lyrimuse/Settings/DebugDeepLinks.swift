@@ -34,6 +34,9 @@ enum DebugDeepLinks {
     static let menuBarPopoverNotification = Notification.Name("lyrimuse.debug.menuBarPopover")
     /// `debug/player-variants`:object 是播放器 rawValue(String,nil = 收起),设置「音乐 App」网格收到后打开那一格的版本浮层。
     static let playerVariantsNotification = Notification.Name("lyrimuse.debug.playerVariants")
+    /// `debug/browser-popover`:object 是 bundle id(String,nil = 收起),userInfo 的 `platform` 是平台 id;带平台的由「网页版」卡接,
+    /// 不带的由「其他 App」卡接。
+    static let browserPopoverNotification = Notification.Name("lyrimuse.debug.browserPopover")
     /// `debug/notify-channel` 的渠道 id(空串 = 第一个),推送渠道卡收到后打开那个渠道的编辑弹窗。
     static let editNotifyChannelNotification = Notification.Name("lyrimuse.debug.editNotifyChannel")
     /// `debug/notify-preview`:object 是渠道 id(String,空串 = 第一个,nil = 收起),推送渠道卡收到后打开那一行的预览浮层。
@@ -827,10 +830,14 @@ enum DebugDeepLinks {
             }
         case let .browserSelfTest(bundleID):
             DispatchQueue.global(qos: .userInitiated).async {
-                let result = BrowserAutomationPermission.family(forBundleID: bundleID)
+                let result = BrowserAutomationPermission.pageReadingFamily(forBundleID: bundleID)
                     .map { String(describing: BrowserPositionProbe.selfTest(bundleID: bundleID, family: $0)) } ?? "no script interface"
                 logger.notice("browser self test browser=\(bundleID, privacy: .public) result=\(result, privacy: .public)")
             }
+        case let .browserPopover(bundleID, platformID):
+            NotificationCenter.default.post(name: browserPopoverNotification, object: bundleID,
+                                            userInfo: platformID.map { ["platform": $0] })
+            logger.notice("debug browser popover id=\(bundleID ?? "off", privacy: .public) platform=\(platformID ?? "-", privacy: .public)")
         case let .browserPair(bundleID, platformID, on, untrust):
             if on {
                 BrowserPairing.trustAndPair(bundleID, platformID: platformID)

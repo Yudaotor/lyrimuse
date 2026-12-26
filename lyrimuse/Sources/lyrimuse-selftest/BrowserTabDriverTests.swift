@@ -189,6 +189,33 @@ func runBrowserTabDriverTests() {
     expectEqual([chrome.usesDoJavaScript, arc.usesDoJavaScript, safari.usesDoJavaScript], [false, false, true], "脚本字典: 执行 JS 的命令")
 
     noScriptsToBrowsers()
+    unreadableBrowserWiring()
+}
+
+/// 守卫:读不到网页的浏览器(Dia)那道判断在每个该问它的地方都接着 —— 发事件的总入口、配对时的授权请求、两张卡的气泡和引导页。
+private func unreadableBrowserWiring() {
+    let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    func file(_ rel: String) -> String { (try? String(contentsOf: sources.appendingPathComponent(rel), encoding: .utf8)) ?? "" }
+    let blocked = "BrowserAutomationPermission.blocksPageReading(bundleID: "
+    expectEqual(sourceHas(sourceBody("public init?(bundleID: String, family: BrowserAutomationPermission.Family, timeLimit: TimeInterval)",
+                                     in: file("LyrimuseCore/Local/BrowserTabDriver.swift")), "guard !\(blocked)bundleID),"), true,
+                "读不到网页(守卫): 按 bundle id 发事件的总入口先问")
+    let pairing = file("lyrimuse/Settings/BrowserPairing.swift")
+    expectEqual(sourceHas(pairing, "guard !\(blocked)bundleID),\nMusicAutomationPermission.isRunning(bundleID: bundleID) else { return }"), true,
+                "读不到网页(守卫): 配对时不请求自动化授权")
+    expectEqual(sourceHas(sourceBody("static func chooseFromApplications(", in: pairing), blocked), false,
+                "读不到网页(守卫): 从应用程序里照样选得进来,不拒收")
+    let settings = file("lyrimuse/SettingsView.swift")
+    for body in ["private func browserPermissionPopover(", "private func trustedPlayerPopover(", "private func browserAvatarButton("] {
+        expectEqual(sourceHas(sourceBody(body, in: settings), "BrowserPairing.pageReadingNote(forBundleID: bundleID,"), true,
+                    "读不到网页(守卫): \(body) 带说明")
+    }
+    let popover = sourceBody("private func browserPermissionPopover(", in: settings)
+    for gate in ["if unreadableNote == nil, !browserJSLikelyWorking(", "if unreadableNote == nil, browserJSLikelyWorking(",
+                 "if unreadableNote == nil, automation != .authorized"] {
+        expectEqual(sourceHas(popover, gate), true, "读不到网页(守卫): 气泡里开关指引、检测、授权都收起(\(gate))")
+    }
+    expectEqual(sourceHas(file("lyrimuse/OnboardingView.swift"), "BrowserPairing.pageReadingNote("), true, "读不到网页(守卫): 引导页带说明")
 }
 
 /// 守卫:会把退出的 App 重新启动的写法(osascript、`tell application`、JXA 的 `Application(…)`)只许出现在下面这些文件里,

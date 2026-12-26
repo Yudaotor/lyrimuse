@@ -3186,6 +3186,41 @@ func runPlayerIdentityTests() {
                     "浏览器适配: 没提供脚本命令的浏览器仍应判不出引擎族")
     }
 
+    // ---- 有脚本命令、但不让外部读网页的浏览器(Dia) ----
+    do {
+        let dia = "company.thebrowser.dia", other = "me.yudaotor.lyrimuse.selftest-chromium"
+        expectEqual(BrowserAutomationPermission.knownBrowserBundleIDs.contains(dia), false, "读不到网页: Dia 不在默认名单里")
+        expectEqual(BrowserAutomationPermission.blocksPageReading(bundleID: dia), true, "读不到网页: Dia 是")
+        let savedFamilies = BrowserAutomationPermission.manuallyAddedFamilies
+        let probe = BrowserPositionProbe.shared
+        let savedPairs = probe.platformBrowserPairs
+        defer {
+            BrowserAutomationPermission.manuallyAddedFamilies = savedFamilies
+            probe.platformBrowserPairs = savedPairs
+            probe.trackChanged()
+        }
+        BrowserAutomationPermission.manuallyAddedFamilies = [dia: .chromium, other: .chromium]
+        for id in BrowserAutomationPermission.knownBrowserBundleIDs + [other] {
+            expectEqual(BrowserAutomationPermission.blocksPageReading(bundleID: id), false, "读不到网页: \(id) 不受影响")
+            expectEqual(BrowserAutomationPermission.pageReadingFamily(forBundleID: id), BrowserAutomationPermission.family(forBundleID: id), "读不到网页: \(id) 照旧能发事件")
+        }
+        expectEqual(BrowserAutomationPermission.family(forBundleID: dia), .chromium, "读不到网页: 手动选进来的 Dia 照样收下,播放那一侧的规则不变")
+        expectEqual(BrowserAutomationPermission.pageReadingFamily(forBundleID: dia), nil, "读不到网页: Dia 一条事件都不发")
+        // 对照用一个没装的假浏览器:发起计数同步加,之后发现它没在跑,不会真发事件。
+        for (id, attempts) in [(dia, 0), (other, 1)] {
+            probe.trackChanged()
+            probe.platformBrowserPairs = ["youtubeMusic": [id]]
+            let key = "selftest-page-reading-\(UUID().uuidString)"
+            probe.kickIfNeeded(bundleIdentifier: id, key: key, expectedDuration: 240)
+            expectEqual(probe.probeAttempts(forKey: key), attempts, "读不到网页: 配对后 \(id) 发起探测的次数")
+        }
+        let paired: (String) -> Bool = { _ in true }
+        expectEqual(YouTubeMusicWebControls.target(reportedBundleID: dia, webPlatformID: "youtubeMusic", title: "歌", isPaired: paired) == nil, true,
+                    "读不到网页: Dia 不走网页版控制")
+        expectEqual(YouTubeMusicWebControls.target(reportedBundleID: other, webPlatformID: "youtubeMusic", title: "歌", isPaired: paired) != nil, true,
+                    "读不到网页: 别的 Chromium 系照旧走网页版控制")
+    }
+
 
     // 悬浮歌词字重("加一个控制字体粗细的功能配置")。
     //

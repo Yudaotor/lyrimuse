@@ -286,7 +286,7 @@ public enum YouTubeMusicWebControls {
               let host = BrowserPositionProbe.probeTargetBundleID(forReported: reportedBundleID), !host.isEmpty,
               isPaired(reportedBundleID) else { return nil }
         if BrowserExtensionBridge.isExtensionBrowser(host) { return Target(bundleID: host, family: nil, title: title) }
-        guard let family = BrowserAutomationPermission.family(forBundleID: host) else { return nil }
+        guard let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: host) else { return nil }
         return Target(bundleID: host, family: family, title: title)
     }
 

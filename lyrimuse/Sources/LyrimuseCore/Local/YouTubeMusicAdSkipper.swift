@@ -247,12 +247,12 @@ public enum YouTubeMusicAdSkipper {
     public static func skip(reportedBundleID: String?) -> Outcome? {
         if PearDesktopAdSkip.isPear(reportedBundleID) { return PearDesktopAdSkip.skip() }
         guard let host = BrowserPositionProbe.probeTargetBundleID(forReported: reportedBundleID), !host.isEmpty,
-              BrowserAutomationPermission.family(forBundleID: host) != nil || BrowserExtensionBridge.isExtensionBrowser(host)
+              BrowserAutomationPermission.pageReadingFamily(forBundleID: host) != nil || BrowserExtensionBridge.isExtensionBrowser(host)
         else {
             logger.notice("skip: no browser family for bundle \(reportedBundleID ?? "nil", privacy: .public)")
             return nil
         }
-        let family = BrowserAutomationPermission.family(forBundleID: host)
+        let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: host)
         guard let out = run(js: skipJS, action: "ytmSkipGate", host: host, family: family) else {
             logger.notice("skip: script did not run (browser gone, refused or timed out)")
             return nil
@@ -454,12 +454,12 @@ public enum YouTubeMusicAdSkipper {
     public static func probeSkippability(reportedBundleID: String?) -> Skippability? {
         if PearDesktopAdSkip.isPear(reportedBundleID) { return PearDesktopAdSkip.probe() }
         guard let host = BrowserPositionProbe.probeTargetBundleID(forReported: reportedBundleID), !host.isEmpty,
-              BrowserAutomationPermission.family(forBundleID: host) != nil || BrowserExtensionBridge.isExtensionBrowser(host)
+              BrowserAutomationPermission.pageReadingFamily(forBundleID: host) != nil || BrowserExtensionBridge.isExtensionBrowser(host)
         else {
             logger.notice("gate: no browser family for bundle \(reportedBundleID ?? "nil", privacy: .public)")
             return nil
         }
-        let family = BrowserAutomationPermission.family(forBundleID: host)
+        let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: host)
         gateCacheLock.lock()
         let cached = gateCache.lookup(host: host, now: Date())
         gateCacheLock.unlock()

@@ -588,6 +588,7 @@ public final class PlayerQueryServer: @unchecked Sendable {
     /// 登记过的浏览器直接按表查;用户自己挑进来、还没判过的,回主线程现场判一次(`resolvedFamily` 只准主线程调)。
     /// 这里跑在 `queue` 上,不会是主线程。
     private static func browserFamily(forBundleID bundleID: String) -> BrowserAutomationPermission.Family? {
+        guard !BrowserAutomationPermission.blocksPageReading(bundleID: bundleID) else { return nil }
         if let known = BrowserAutomationPermission.family(forBundleID: bundleID) { return known }
         return DispatchQueue.main.sync {
             MainActor.assumeIsolated { BrowserAutomationPermission.resolvedFamily(forBundleID: bundleID) }

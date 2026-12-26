@@ -390456,6 +390456,107 @@
           }
         }
       }
+    },
+    "%@ 不允许读取网页，播放进度可能不准确" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lässt das Lesen von Webseiten nicht zu, daher kann der Wiedergabefortschritt ungenau sein"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ doesn’t allow reading web pages, so playback progress may be inaccurate"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no permite leer las páginas web, así que el progreso de reproducción puede ser inexacto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’autorise pas la lecture des pages web, la progression peut donc être inexacte"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ वेब पेज पढ़ने की अनुमति नहीं देता, इसलिए प्लेबैक की प्रगति शायद सही न रहे"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non consente la lettura delle pagine web, quindi l’avanzamento potrebbe non essere preciso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@はWebページの読み取りを許可していないため、再生位置が不正確になる場合があります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 웹 페이지 읽기를 허용하지 않아 재생 진행이 부정확할 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ não permite ler páginas da web, então o progresso da reprodução pode ficar impreciso"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не разрешает читать веб-страницы, поэтому прогресс воспроизведения может быть неточным"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ไม่อนุญาตให้อ่านหน้าเว็บ ตำแหน่งการเล่นจึงอาจคลาดเคลื่อน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ web sayfalarının okunmasına izin vermiyor, bu nedenle çalma ilerlemesi doğru olmayabilir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не дозволяє читати вебсторінки, тому позиція відтворення може бути неточною"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ không cho phép đọc trang web nên tiến độ phát có thể không chính xác"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 不允许读取网页，播放进度可能不准确"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 不允許讀取網頁，播放進度可能不準確"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -98,9 +98,10 @@ public struct AppleEventBrowser: BrowserTabDriving {
     let target: AppleEventTarget
     let words: Dictionary
 
-    /// 浏览器没在跑返回 nil,不会启动它。`timeLimit` 是这一整件事的时限。
+    /// 浏览器没在跑、或者它不让读网页时返回 nil,不会启动它。`timeLimit` 是这一整件事的时限。
     public init?(bundleID: String, family: BrowserAutomationPermission.Family, timeLimit: TimeInterval) {
-        guard let target = AppleEventTarget(bundleID: bundleID, timeLimit: timeLimit) else { return nil }
+        guard !BrowserAutomationPermission.blocksPageReading(bundleID: bundleID),
+              let target = AppleEventTarget(bundleID: bundleID, timeLimit: timeLimit) else { return nil }
         self.init(target: target, words: Self.dictionary(bundleID: bundleID, family: family))
     }
 

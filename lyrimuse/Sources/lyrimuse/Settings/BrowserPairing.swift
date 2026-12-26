@@ -30,6 +30,12 @@ enum BrowserPairing {
         BrowserAutomationPermission.manuallyAddedFamilies[bundleID] = family
     }
 
+    /// 读不到网页的浏览器(`BrowserAutomationPermission.blocksPageReading`)要显示的那句说明;别的浏览器为 nil。
+    static func pageReadingNote(forBundleID bundleID: String, name: String) -> String? {
+        guard BrowserAutomationPermission.blocksPageReading(bundleID: bundleID) else { return nil }
+        return String(format: L10n.t("%@ 不允许读取网页，播放进度可能不准确"), name)
+    }
+
     /// 纯写配对关系(平台 → 一组浏览器 bundle id),顺带同步给探针。
     static func pair(_ bundleID: String, platformID: String) {
         let settings = AppSettings.shared
@@ -131,7 +137,9 @@ enum BrowserPairing {
             // (见 MusicAutomationPermission.requestWithTimeout 上那段),
             // 要弹就得先后台把它启动起来 —— 而用户点的是"把这个浏览器加进列表",不是"现在
             // 把我的浏览器打开"。没在跑的那条路交给显式的「请求系统授权」按钮。
-            guard MusicAutomationPermission.isRunning(bundleID: bundleID) else { return }
+            // 读不到网页的浏览器授权了也没用,不问。
+            guard !BrowserAutomationPermission.blocksPageReading(bundleID: bundleID),
+                  MusicAutomationPermission.isRunning(bundleID: bundleID) else { return }
             _ = await MusicAutomationPermission.requestWithTimeout(
                 bundleID: bundleID, launchIfNeeded: false)
             automationDidResolve()

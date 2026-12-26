@@ -51,6 +51,8 @@ import LyrimuseCoreLyrics
 ///     debug/player-variant?id=com.kugou.kgyouth&on=0   拨版本浮层里一个版本的开关(写真设置,规则同点开关,拨不了不动)
 ///     debug/browser-pair?id=org.mozilla.firefox&platform=youtubeMusic   设置「网页版」里给这个平台配对浏览器(写真设置,同点「+」菜单,
 ///                                   一并信任);`off=1` 取消配对(信任不动),再带 `untrust=1` 连信任一起撤(验证收尾用)
+///     debug/browser-popover?id=com.apple.Safari&platform=youtubeMusic   打开设置「网页版」里这个浏览器头像的气泡;不带 `platform` 打开
+///                                   「其他 App」里那一格的(`off=1` 都收起),设置窗口要开在「播放器」页
 ///     debug/browser-selftest?id=com.apple.Safari                        同设置「网页版」里的「检测」:在当前标签页算 1+1,结果只记日志
 ///                                   (`browser self test`),不写「上次通过」
 ///     debug/browser-ext-command?id=org.mozilla.firefox&host=music.youtube.com&action=ytmRead&args={"title":"x"}
@@ -488,6 +490,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 「网页版」里给一个平台配对浏览器:`debug/browser-pair?id=<bundle id>&platform=<平台 id>`,`off=1` 取消,
         /// 取消时再带 `untrust=1` 连信任一起撤。写的是真设置,同点「+」菜单(`BrowserPairing.trustAndPair` / `unpair`)。
         case browserPair(bundleID: String, platformID: String, on: Bool, untrust: Bool = false)
+        /// 设置「网页版」里浏览器头像的气泡:`debug/browser-popover?id=<bundle id>&platform=<平台 id>`;不带 `platform` 是「其他 App」
+        /// 里那一格的;`off=1` 都收起(`bundleID` 为 nil)。只开气泡,不改设置。
+        case browserPopover(bundleID: String?, platformID: String? = nil)
         /// 让 Firefox 系浏览器的扩展执行一条命令:`debug/browser-ext-command?id=<bundle id>&host=<网站>&action=<命令>[&args=<JSON 对象>]`,
         /// 结果记进 `debug/state` 的 `browserExtension.lastCommand`。只读写那一页,不改设置。
         case browserExtensionCommand(bundleID: String, host: String, action: String, args: String)
@@ -1631,6 +1636,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/browser-selftest"):
             guard let id = value("id"), !id.isEmpty else { return nil }
             self = .debug(.browserSelfTest(bundleID: id))
+        case ("debug", "/browser-popover"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.browserPopover(bundleID: nil))
+            } else {
+                guard let id = value("id"), !id.isEmpty else { return nil }
+                self = .debug(.browserPopover(bundleID: id, platformID: value("platform").flatMap { $0.isEmpty ? nil : $0 }))
+            }
         case ("debug", "/browser-pair"):
             guard let id = value("id"), !id.isEmpty, let platform = value("platform"), !platform.isEmpty else { return nil }
             let on = value("off").flatMap(Self.parseBool) != true
@@ -3168,6 +3180,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .browserSelfTest(bundleID):
                 components.path = "/browser-selftest"
                 components.queryItems = [URLQueryItem(name: "id", value: bundleID)]
+            case let .browserPopover(bundleID, platformID):
+                components.path = "/browser-popover"
+                components.queryItems = bundleID.map { [URLQueryItem(name: "id", value: $0)] } ?? [URLQueryItem(name: "off", value: "1")]
+                if bundleID != nil, let platformID { components.queryItems?.append(URLQueryItem(name: "platform", value: platformID)) }
             case let .browserPair(bundleID, platformID, on, untrust):
                 components.path = "/browser-pair"
                 components.queryItems = [URLQueryItem(name: "id", value: bundleID), URLQueryItem(name: "platform", value: platformID)]
