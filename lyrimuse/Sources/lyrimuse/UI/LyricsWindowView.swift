@@ -153,28 +153,48 @@ final class WindowPlayback: ObservableObject, PlayerCommandDimming {
     private(set) var miniBackgroundColorEnd = AppSettings.defaultLyricsWindowBackgroundColorEndFallback
     private(set) var backgroundColor = AppSettings.defaultLyricsWindowBackgroundColorFallback
     private(set) var backgroundColorEnd = AppSettings.defaultLyricsWindowBackgroundColorEndFallback
+    /// 正在画示例歌(只有 `samplesWhenIdle` 那份会是 true)。
+    @Published private(set) var showsSample = false
     private var subs: [AnyCancellable] = []
 
-    init() {
+    /// 逐字填色、时间数字的基准:示例歌停在固定一处,其余照真实播放位置。
+    func lyricsTimelineMs() -> Int { showsSample ? SampleTrack.positionMs : PlaybackCoordinator.shared.lyricsTimelineMs() }
+
+    /// `samplesWhenIdle`:没放歌(title 空)时填示例歌,设置页的预览用。真窗口和网页歌词副屏别开,它们停播时画停播页。
+    init(samplesWhenIdle: Bool = false) {
         let p = PlaybackCoordinator.shared
         let s = AppSettings.shared
-        subs = [
-            p.$title.removeDuplicates().sink { [weak self] in self?.title = $0 },
-            p.$displayTitle.removeDuplicates().sink { [weak self] in self?.displayTitle = $0 },
-            p.$artist.removeDuplicates().sink { [weak self] in self?.artist = $0 },
-            p.$displayArtist.removeDuplicates().sink { [weak self] in self?.displayArtist = $0 },
-            p.$album.removeDuplicates().sink { [weak self] in self?.album = $0 },
-            p.$displayAlbum.removeDuplicates().sink { [weak self] in self?.displayAlbum = $0 },
+        // 开着时每个曲目字段都先问一遍要不要换成示例;放着歌时给的就是真值,一放歌当场换回来。
+        let sample = CurrentValueSubject<LyricsWindowSample?, Never>(nil)
+        func track<T>(_ real: Published<T>.Publisher, _ sampled: @escaping (LyricsWindowSample) -> T) -> AnyPublisher<T, Never> {
+            guard samplesWhenIdle else { return real.eraseToAnyPublisher() }
+            return Publishers.CombineLatest(real, sample).map { real, sample in sample.map(sampled) ?? real }.eraseToAnyPublisher()
+        }
+        let lines = track(p.$allLines) { $0.lines }
+        if samplesWhenIdle {
+            // 界面语言在 didSet 里才落盘,晚一拍再取文字,不然取到的是旧语言。
+            let relocalized = s.$appLanguage.removeDuplicates().dropFirst().receive(on: DispatchQueue.main).map { _ in () }.prepend(())
+            subs.append(Publishers.CombineLatest(p.$title.map(\.isEmpty).removeDuplicates(), relocalized)
+                .sink { idle, _ in sample.send(idle ? LyricsWindowSample() : nil) })
+        }
+        subs += [
+            sample.map { $0 != nil }.removeDuplicates().sink { [weak self] in self?.showsSample = $0 },
+            track(p.$title) { $0.title }.removeDuplicates().sink { [weak self] in self?.title = $0 },
+            track(p.$displayTitle) { $0.title }.removeDuplicates().sink { [weak self] in self?.displayTitle = $0 },
+            track(p.$artist) { $0.artist }.removeDuplicates().sink { [weak self] in self?.artist = $0 },
+            track(p.$displayArtist) { $0.artist }.removeDuplicates().sink { [weak self] in self?.displayArtist = $0 },
+            track(p.$album) { $0.album }.removeDuplicates().sink { [weak self] in self?.album = $0 },
+            track(p.$displayAlbum) { $0.album }.removeDuplicates().sink { [weak self] in self?.displayAlbum = $0 },
             p.$isPlayingNow.removeDuplicates().sink { [weak self] in self?.isPlayingNow = $0 },
-            p.$playbackControlsWithheldReason.removeDuplicates().sink { [weak self] in self?.controlsWithheldReason = $0 },
-            p.$blockedCommands.removeDuplicates().sink { [weak self] in self?.blockedCommands = $0 },
-            p.$isPlayingSmoothed.removeDuplicates().sink { [weak self] in self?.isPlayingSmoothed = $0 },
-            p.$currentLineIndex.removeDuplicates().sink { [weak self] in self?.currentLineIndex = $0 },
-            p.$scrollLineIndex.removeDuplicates().sink { [weak self] in self?.scrollLineIndex = $0 },
-            p.$overlappingLineIndices.removeDuplicates().sink { [weak self] in self?.overlappingLineIndices = $0 },
-            p.$currentGapIndex.removeDuplicates().sink { [weak self] in self?.currentGapIndex = $0 },
-            p.$allLines.removeDuplicates().sink { [weak self] in self?.allLines = $0 },
-            Publishers.CombineLatest(p.$allLines.removeDuplicates(), s.$lyricsWindowMiniLyricsKaraoke.removeDuplicates())
+            track(p.$playbackControlsWithheldReason) { _ in nil }.removeDuplicates().sink { [weak self] in self?.controlsWithheldReason = $0 },
+            track(p.$blockedCommands) { _ in [] }.removeDuplicates().sink { [weak self] in self?.blockedCommands = $0 },
+            track(p.$isPlayingSmoothed) { _ in true }.removeDuplicates().sink { [weak self] in self?.isPlayingSmoothed = $0 },
+            track(p.$currentLineIndex) { _ in SampleTrack.currentIndex }.removeDuplicates().sink { [weak self] in self?.currentLineIndex = $0 },
+            track(p.$scrollLineIndex) { _ in SampleTrack.currentIndex }.removeDuplicates().sink { [weak self] in self?.scrollLineIndex = $0 },
+            track(p.$overlappingLineIndices) { _ in [] }.removeDuplicates().sink { [weak self] in self?.overlappingLineIndices = $0 },
+            track(p.$currentGapIndex) { _ in nil }.removeDuplicates().sink { [weak self] in self?.currentGapIndex = $0 },
+            lines.removeDuplicates().sink { [weak self] in self?.allLines = $0 },
+            Publishers.CombineLatest(lines.removeDuplicates(), s.$lyricsWindowMiniLyricsKaraoke.removeDuplicates())
                 .map { MiniLyricsSelection.lines($0, karaoke: $1) }
                 .sink { [weak self] in self?.miniLines = $0 },
             s.$lyricsWindowMiniFontWeight.removeDuplicates().sink { [weak self] in self?.miniFontWeight = $0 },
@@ -184,7 +204,7 @@ final class WindowPlayback: ObservableObject, PlayerCommandDimming {
                 self?.miniKaraokeFillColor = Color(
                     hexWithAlpha: hex, fallback: AppSettings.defaultLyricsWindowMiniKaraokeFillColorFallback)
             },
-            Publishers.CombineLatest(p.$allLines.removeDuplicates(), s.$lyricsWindowLyricsKaraoke.removeDuplicates())
+            Publishers.CombineLatest(lines.removeDuplicates(), s.$lyricsWindowLyricsKaraoke.removeDuplicates())
                 .map { MiniLyricsSelection.lines($0, karaoke: $1) }
                 .sink { [weak self] in self?.fullLines = $0 },
             s.$lyricsWindowFontWeight.removeDuplicates().sink { [weak self] in self?.fullFontWeight = $0 },
@@ -206,38 +226,39 @@ final class WindowPlayback: ObservableObject, PlayerCommandDimming {
                 .sink { [weak self] in self?.fullSubLines = $0 },
             Publishers.CombineLatest(LocalPlaybackSource.shared.$artworkAverageHex, p.$highResAverageHex)
                 .map { system, highRes in highRes ?? system }
+                .combineLatest(sample) { real, sample in sample == nil ? real : LyricsWindowSample.coverHex }
                 .removeDuplicates()
                 .sink { [weak self] in self?.coverAverageHex = $0 },
-            p.$lyricsGapMarkers.removeDuplicates().sink { [weak self] markers in
+            track(p.$lyricsGapMarkers) { _ in [] }.removeDuplicates().sink { [weak self] markers in
                 // 先写字典再写 @Published:通知发出去时字典已经是新的。index 按理不重复,重复了留第一个,不崩。
                 self?.lyricsGapMarkersByIndex = Dictionary(markers.map { ($0.index, $0) }, uniquingKeysWith: { a, _ in a })
                 self?.lyricsGapMarkers = markers
             },
-            p.$currentLineFillSettled.removeDuplicates().sink { [weak self] in self?.currentLineFillSettled = $0 },
+            track(p.$currentLineFillSettled) { _ in false }.removeDuplicates().sink { [weak self] in self?.currentLineFillSettled = $0 },
             p.$artworkData.removeDuplicates().sink { [weak self] in self?.artworkData = $0 },
-            p.$artworkImage.removeDuplicates(by: { $0 === $1 })
+            track(p.$artworkImage) { _ in LyricsWindowSample.cover }.removeDuplicates(by: { $0 === $1 })
                 .sink { [weak self] in self?.artworkImage = $0 },
             p.$isRadioTalkBreak.removeDuplicates().sink { [weak self] in self?.isRadioTalkBreak = $0 },
             p.$radioStationName.removeDuplicates().sink { [weak self] in self?.radioStationName = $0 },
             p.$radioStationImage.removeDuplicates(by: { $0 === $1 })
                 .sink { [weak self] in self?.radioStationImage = $0 },
-            p.$highResArtworkImage.removeDuplicates(by: { $0 === $1 })
+            track(p.$highResArtworkImage) { _ in nil }.removeDuplicates(by: { $0 === $1 })
                 .sink { [weak self] in self?.highResArtworkImage = $0 },
             p.$motionCoverFile.removeDuplicates()
                 .sink { [weak self] in self?.motionCoverFile = $0 },
             p.$spotifyCanvasFile.removeDuplicates()
                 .sink { [weak self] in self?.spotifyCanvasFile = $0 },
-            p.$windowBackgroundLayers.removeDuplicates(by: { $0 === $1 })
+            track(p.$windowBackgroundLayers) { _ in LyricsWindowSample.backgroundLayers }.removeDuplicates(by: { $0 === $1 })
                 .sink { [weak self] in self?.windowBackgroundLayers = $0 },
             p.$anchor.sink { [weak self] in self?.anchor = $0 },
-            p.$pausedPositionMs.removeDuplicates().sink { [weak self] in self?.pausedPositionMs = $0 },
+            track(p.$pausedPositionMs) { _ in SampleTrack.positionMs }.removeDuplicates().sink { [weak self] in self?.pausedPositionMs = $0 },
             p.$trackLyricsOffsetMs.removeDuplicates().sink { [weak self] in self?.trackLyricsOffsetMs = $0 },
-            p.$currentLyricsOffsetMs.removeDuplicates().sink { [weak self] in self?.lyricsOffsetMs = $0 },
-            p.$currentDurationMs.removeDuplicates().sink { [weak self] in self?.currentDurationMs = $0 },
+            track(p.$currentLyricsOffsetMs) { _ in 0 }.removeDuplicates().sink { [weak self] in self?.lyricsOffsetMs = $0 },
+            track(p.$currentDurationMs) { _ in SampleTrack.durationMs }.removeDuplicates().sink { [weak self] in self?.currentDurationMs = $0 },
             p.$isFavorited.removeDuplicates().sink { [weak self] in self?.isFavorited = $0 },
             p.$playbackMode.removeDuplicates().sink { [weak self] in self?.playbackMode = $0 },
             p.$playbackModeOptions.removeDuplicates().sink { [weak self] in self?.playbackModeOptions = $0 },
-            p.$hasLyricsContent.removeDuplicates().sink { [weak self] in self?.hasLyricsContent = $0 },
+            track(p.$hasLyricsContent) { _ in true }.removeDuplicates().sink { [weak self] in self?.hasLyricsContent = $0 },
             p.$isCurrentTrackInstrumental.removeDuplicates().sink { [weak self] in self?.isCurrentTrackInstrumental = $0 },
             p.$currentTrackHasNoLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackHasNoLyrics = $0 },
             p.$currentTrackUsesTranscript.removeDuplicates().sink { [weak self] in self?.currentTrackUsesTranscript = $0 },
@@ -1807,7 +1828,7 @@ struct LyricsWindowView: View {
     /// 挂在迷你面板里的那一份(`LyricsMiniPanelHost`):恒按迷你布局画,不参与 Dock 图标那套记账(07 章决策 133)。
     var hostsMiniPanel = false
     // 不整对象订阅 PlaybackCoordinator/AppSettings —— 见 WindowPlayback 的注释。
-    @StateObject private var playback = WindowPlayback()
+    @StateObject private var playback: WindowPlayback
     // 切换界面语言时重算 body(暂停时 playback 不发布,不订阅的话按钮文字停在旧语言)。窗口标题在 LyricsWindowScene 那一层。
     @ObservedObject private var languageSettings = AppLanguageObserver.shared
     @StateObject private var windowController = LyricsWindowController()
@@ -1921,6 +1942,13 @@ struct LyricsWindowView: View {
     /// 迷你进度条那一行的实测宽度,换算点击位置用。
     @State private var miniScrubWidth: CGFloat = 0
 
+    init(previewMode: Bool = false, previewMini: Bool = false, hostsMiniPanel: Bool = false) {
+        self.previewMode = previewMode
+        self.previewMini = previewMini
+        self.hostsMiniPanel = hostsMiniPanel
+        _playback = StateObject(wrappedValue: WindowPlayback(samplesWhenIdle: previewMode))
+    }
+
     var body: some View {
         // 两套布局共用下面那一整串**窗口级**修饰符(尺寸下限、attach、透明度、记账、
         // 刷新时机)—— 它们管的是这扇窗本身,跟里面画什么无关。布局本身分两支:
@@ -1954,6 +1982,8 @@ struct LyricsWindowView: View {
         }
         // 预览报窗口内容有多不透明,舞台照它调淡模拟的系统窗口投影和边线(真窗口透明时没有这两样)。
         .preference(key: LyricsWindowPreviewOpacityKey.self, value: previewMode ? windowContentOpacity : 1)
+        .preference(key: LyricsWindowPreviewSampleKey.self, value: playback.showsSample)
+        .environment(\.lyricsSampleClockMs, playback.showsSample ? SampleTrack.positionMs : nil)
         // 预览模式下**不能**挂:它会把宿主(设置)窗口当成歌词窗口接管,见 previewMode 的注释。
         .background {
             if !previewMode {
@@ -2577,6 +2607,7 @@ struct LyricsWindowView: View {
     /// 迷你这一格的"此刻播到哪"(毫秒)。锚点外推 ?? 暂停冻结位置 —— 跟逐字填色、间奏三点
     /// 同一套口径,三处必须同源,否则同一扇窗里的数字、填色、点亮进度会互相对不上。
     private func miniPositionMs(now: Date) -> Int {
+        if playback.showsSample { return SampleTrack.positionMs }
         let coordinator = PlaybackCoordinator.shared
         return coordinator.anchor?.extrapolatedPositionMs(now: now)
             ?? coordinator.pausedPositionMs ?? 0
@@ -2632,6 +2663,7 @@ struct LyricsWindowView: View {
             // 见 miniDeckReserve);悬停进出不许摘掉或挪动它 —— 摘掉是一次真重排,当前行会上下弹。
             // 口白、广告期间当前行 / 下一行都不给(见 lyricsOnHold;完整布局的同款闸见 rightPane)。
             MiniLyricsReel(
+                sampleClockMs: playback.showsSample ? SampleTrack.positionMs : nil,
                 current: slot.map { lyricLines[$0.index] },
                 currentIsUpcoming: slot?.upcoming ?? false,
                 next: lyricsOnHold ? nil : miniReelNextLine(after: slot),
@@ -3830,7 +3862,7 @@ struct LyricsWindowView: View {
                 timingEpoch: lyricsTimingEpoch,
                 rate: playback.anchor?.rate ?? 1),
             chromeFade: windowController.chromeFade,
-            nowMs: { PlaybackCoordinator.shared.lyricsTimelineMs() },
+            nowMs: { playback.lyricsTimelineMs() },
             onTapLine: { index in
                 guard playback.allLines.indices.contains(index) else { return }
                 PlaybackCoordinator.shared.seek(toLyricsMs: playback.allLines[index].timeMs)
@@ -3873,8 +3905,8 @@ struct LyricsWindowView: View {
                 seekable: PlaybackCoordinator.shared.acceptsSeek,
                 onArtwork: hasArtworkBackground,
                 backgroundLayers: playback.windowBackgroundLayers,
-                // 广告不是歌、也不会打卡:交空歌名,收听次数徽标不显示、也不拿广告标题去查 Last.fm。
-                title: playback.isCurrentTrackAdBreak ? "" : playback.title,
+                // 广告不是歌、也不会打卡,预览的示例歌也不是真在听:交空歌名,收听次数徽标不显示、也不拿广告标题去查 Last.fm。
+                title: playback.isCurrentTrackAdBreak || playback.showsSample ? "" : playback.title,
                 artist: playback.artist)
                 .padding(.top, 19)
             playbackControls
@@ -5934,6 +5966,8 @@ private struct MiniHeaderMetrics {
 ///
 /// Equatable:窗口 body 每次重算都会把它重建一遍,只比较值输入才挡得住(同完整布局 LyricsLineRow)。
 private struct MiniLyricsReel: View, Equatable {
+    /// 示例歌停在的位置(预览没放歌时),nil = 照播放时钟走。做成参数:放进 @Environment 就合成不出 Equatable。
+    let sampleClockMs: Int?
     let current: LyricsWindowLine?
     /// `current` 是还没开唱、提前占住那一格的那一句(见第 4 条)。引擎给的定格只属于真正的当前行,不给它。
     var currentIsUpcoming = false
@@ -6092,7 +6126,7 @@ private struct MiniLyricsReel: View, Equatable {
                         paused: !isPlaying || (!currentIsUpcoming && fillSettled),
                         timingEpoch: timing.epoch,
                         rate: timing.rate),
-                    nowMs: { PlaybackCoordinator.shared.lyricsTimelineMs() })
+                    nowMs: { [sampleClockMs] in sampleClockMs ?? PlaybackCoordinator.shared.lyricsTimelineMs() })
                 .frame(maxWidth: .infinity)
                 .frame(height: Self.scrollLineHeight(font))
             } else {
@@ -6112,7 +6146,7 @@ private struct MiniLyricsReel: View, Equatable {
                         paused: !isPlaying || (!currentIsUpcoming && fillSettled),
                         timingEpoch: timing.epoch,
                         rate: timing.rate),
-                    nowMs: { PlaybackCoordinator.shared.lyricsTimelineMs() })
+                    nowMs: { [sampleClockMs] in sampleClockMs ?? PlaybackCoordinator.shared.lyricsTimelineMs() })
                 .frame(maxWidth: .infinity)
             }
         }
@@ -6202,6 +6236,7 @@ private struct MiniReelRowBox: Layout {
 }
 
 private struct KaraokeLineText: View {
+    @Environment(\.lyricsSampleClockMs) private var sampleClockMs
     let words: [SyncedLyricWord]
     let groups: [SyncedLyricWordGroup]?
     let base: Color
@@ -6299,6 +6334,7 @@ private struct KaraokeLineText: View {
     /// 进度"的时间基准会对不上。?? pausedPositionMs:暂停时 anchor 是 nil、位置冻结在
     /// pausedPositionMs,退到 ?? 0 会把整行画回"未唱"态。
     private func currentMs(at date: Date) -> Int {
+        if let sampleClockMs { return sampleClockMs }
         let coordinator = PlaybackCoordinator.shared
         return (coordinator.anchor?.extrapolatedPositionMs(now: date)
             ?? coordinator.pausedPositionMs ?? 0)
@@ -6480,6 +6516,7 @@ private extension WrapLayoutMath.RowAlignment {
 /// 位置、软边=词宽的 ±band),唯一差别是刷新档位(60Hz vs 30Hz,
 /// 见 WordKaraokeGradient.windowRefreshInterval 的取舍记录)。
 private struct KaraokeWordText: View {
+    @Environment(\.lyricsSampleClockMs) private var sampleClockMs
     let word: SyncedLyricWord
     let base: Color
     let isPlaying: Bool
@@ -6633,9 +6670,9 @@ private struct KaraokeWordText: View {
             let date = isLive ? frameDate : staticDate
             // +currentLyricsOffsetMs:同"当前词判定"的时间基准,不加会填到一半卡住;
             // ?? pausedPositionMs:暂停基准兜底。
-            let currentMs = (coordinator.anchor?.extrapolatedPositionMs(now: date)
+            let currentMs = sampleClockMs ?? ((coordinator.anchor?.extrapolatedPositionMs(now: date)
                 ?? coordinator.pausedPositionMs ?? 0)
-                + coordinator.currentLyricsOffsetMs
+                + coordinator.currentLyricsOffsetMs)
             let fraction = (forceFilled || lineSettled)
                 ? Self.settledFraction
                 : WordKaraokeGradient.fillFraction(for: word, atMs: currentMs)

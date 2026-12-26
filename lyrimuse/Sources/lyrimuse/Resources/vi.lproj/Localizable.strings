@@ -2873,6 +2873,7 @@
 "确认重置" = "Xác nhận đặt lại";
 "磁盘空间不足，需要 %@" = "Không đủ dung lượng ổ đĩa, cần %@";
 "示例" = "Ví dụ";
+"示例歌曲" = "Bài hát mẫu";
 "社区人工校对的逐字歌词库" = "Kho lời theo từng chữ do cộng đồng kiểm tra thủ công";
 "秒" = "giây";
 "移到「应用程序」文件夹后才能自动更新" = "Di chuyển vào “Ứng dụng” để nhận cập nhật tự động";
@@ -3440,7 +3441,10 @@
 "这条候选歌词无读音" = "Kết quả này không có phát âm";
 "这条记录没有保存推送内容" = "Bản ghi này không lưu nội dung đã gửi";
 "这里是一句歌词示例" = "Đây là một dòng lời mẫu";
+"这里是上一句歌词示例" = "Đây là dòng lời mẫu phía trước";
 "这里是下一句歌词示例" = "Đây là dòng lời mẫu tiếp theo";
+"这里是再下一句歌词" = "Rồi đến dòng tiếp sau đó";
+"这里是更后面的歌词" = "Và phần lời còn lại nối tiếp";
 "这里是译文示例" = "Đây là bản dịch mẫu";
 "这里是读音示例" = "Đây là phát âm mẫu";
 "这首歌" = "Bài này";

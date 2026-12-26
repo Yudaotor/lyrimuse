@@ -90,4 +90,40 @@ func runSettingsLayoutTests() {
         expectEqual(tile.contains("TranslationServiceKeyPanel(service: service)") && tile.contains("attachment(engine)"), true,
                     "翻译来源(契约): 没开的也能填密钥、下载")
     }
+
+    do {
+        print("\n== 设置排法: 歌词窗口示例歌 ==")
+        let han = SampleTrack.lines(texts: ["一", "二二三三", "三", "四", "五"], romanization: "r", translation: "t")
+        expectEqual(han.map(\.timeMs), [73_000, 80_000, 87_000, 94_000, 101_000], "示例歌: 五句按固定间隔排,当前句是第二句")
+        expectEqual(han.map { $0.line.translation }, [nil, "t", nil, nil, nil], "示例歌: 译文只挂在当前句")
+        expectEqual(han.map { $0.line.romanization }, [nil, "r", nil, nil, nil], "示例歌: 读音只挂在当前句")
+        let words = han[SampleTrack.currentIndex].line.words ?? []
+        expectEqual(words.map(\.text), ["二", "二", "三", "三"], "示例歌: 汉字逐字切")
+        expectEqual(words.filter { $0.startMs + $0.durationMs <= SampleTrack.positionMs }.count, 2, "示例歌: 停的那一刻当前句正好唱到一半")
+        expectEqual(words.last.map { $0.startMs + $0.durationMs }, 86_000, "示例歌: 逐字时间铺满整句")
+        let latin = SampleTrack.lines(texts: ["", "A line of lyrics"], romanization: nil, translation: nil)
+        expectEqual(latin[1].line.words?.map(\.text), ["A ", "line ", "of ", "lyrics"], "示例歌: 有空格的按词切,拼回去一字不差")
+        expectEqual(latin[0].line.words?.count, 0, "示例歌: 空句没有词")
+        expectEqual(SampleTrack.positionMs < SampleTrack.durationMs, true, "示例歌: 位置在曲长之内")
+
+        let window = src("lyrimuse/UI/LyricsWindowView.swift")
+        expectEqual(sourceCount(window, "WindowPlayback(samplesWhenIdle: previewMode)"), 1, "示例歌(契约): 只有预览那份填示例歌,真窗口停播照旧是停播页")
+        // 示例值只许填进预览那份 WindowPlayback:别处一引用,就可能漏进播放状态、缓存、打卡或别的展示面。
+        let allowed: Set<String> = ["LyricsWindowView.swift", "LyricsWindowSample.swift", "LyricsWindowPreviewStage.swift"]
+        var strays: [String] = [], scanned = 0
+        let app = sources.appendingPathComponent("lyrimuse")
+        for case let url as URL in FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil) ?? .init()
+        where url.pathExtension == "swift" {
+            scanned += 1
+            guard !allowed.contains(url.lastPathComponent), let text = try? String(contentsOf: url, encoding: .utf8) else { continue }
+            if sourceBytes(text, contain: "SampleTrack.") || sourceBytes(text, contain: "LyricsWindowSample(") || sourceBytes(text, contain: "samplesWhenIdle") {
+                strays.append(url.lastPathComponent)
+            }
+        }
+        expectEqual(scanned > 100, true, "示例歌(契约): 扫得到 App 源码(守卫没跑空)")
+        expectEqual(strays, [], "示例歌(契约): 示例歌只给歌词窗口预览用")
+        let sample = src("lyrimuse/UI/LyricsWindowSample.swift")
+        expectEqual(["PlaybackCoordinator.shared.", "UserDefaults", "FileManager", "EnrichCache"].filter { sample.contains($0) }, [],
+                    "示例歌(契约): 造示例歌不碰播放状态、偏好和磁盘")
+    }
 }

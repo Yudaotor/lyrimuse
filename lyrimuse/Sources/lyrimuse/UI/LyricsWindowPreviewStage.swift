@@ -20,6 +20,8 @@ import SwiftUI
 ///      宽度下会**退化成单列**(见 `LyricsWindowView` 根容器那段注释),直接塞小 frame 预览出来
 ///      的就是单列版,而用户真打开看到的是双列,那就谈不上"一致"了。
 ///
+/// 没放歌时画一首示例歌(`LyricsWindowSample`),一放歌就换回真的;停播页只在真窗口里画。
+///
 /// 迷你尺寸下顶部信息那一组可以点:悬停描一圈虚线框,点一下弹出「顶部信息」浮层(跟灵动岛编辑台
 /// 的可点区域同一套观感,见 `NotchEditorStage.hotspotView`)。这块可点区域叠在**预览外面**,
 /// 不在被 `allowsHitTesting(false)` 挡住的那一层里;浮层内容由设置页传进来(`headerPopover`),
@@ -38,6 +40,8 @@ struct LyricsWindowPreviewStage: View {
     @ObservedObject private var listTuningDraft = LyricsWindowListTuningDraft.shared
     /// 窗口内容有多不透明,`LyricsWindowView` 在预览里报上来(`LyricsWindowPreviewOpacityKey`)。
     @State private var windowOpacity: Double = 1
+    /// 没放歌、画的是示例歌(`LyricsWindowPreviewSampleKey`):右下角挂「示例歌曲」。
+    @State private var showsSample = false
 
     /// 画完整尺寸还是迷你尺寸(由上面那个偏好驱动,留参数是为了将来能从别处指定)。
     private var mini: Bool { showsMini }
@@ -170,6 +174,7 @@ struct LyricsWindowPreviewStage: View {
                 }
             }
             .onPreferenceChange(LyricsWindowPreviewOpacityKey.self) { windowOpacity = $0 }
+            .onPreferenceChange(LyricsWindowPreviewSampleKey.self) { showsSample = $0 }
             .scaleEffect(scale, anchor: .topLeading)
             // scaleEffect 是渲染期变换、**不改变布局尺寸**,所以要再套一层缩小后的 frame 把
             // 版面占位收回来,否则这一块会按原尺寸占位、把下面的卡片全顶到屏幕外。
@@ -179,10 +184,21 @@ struct LyricsWindowPreviewStage: View {
             // 真窗口也跟 App 的外观走),整扇窗缩小画时圆角和投影一起缩。窗口透明时真窗口没有投影和边线,
             // 按窗口内容的不透明度调淡。见 07 章决策 207。
             .systemWindowChrome(.titled, shape: shape, scale: scale, opacity: windowOpacity)
+            .overlay(alignment: .bottomTrailing) {
+                if showsSample { sampleBadge }
+            }
             .allowsHitTesting(false)
             // 预览是给眼睛看的,不该出现在辅助技术的浏览顺序里 —— 里面那一堆按钮既点不动、
             // 也不是真窗口的那几个。
             .accessibilityHidden(true)
+    }
+
+    private var sampleBadge: some View {
+        Text(L10n.t("示例歌曲"))
+            .font(.system(size: 11))
+            .foregroundStyle(.white.opacity(0.85))
+            .overlayStagePillChrome()
+            .padding(10)
     }
 
     /// 顶部信息那一块可点区域:平时透明,悬停描一圈白色虚线细框 + 一层极淡的白底,指针换成手形;

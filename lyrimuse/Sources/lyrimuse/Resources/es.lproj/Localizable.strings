@@ -2998,6 +2998,7 @@
 "确认重置" = "Sí, restablecer";
 "磁盘空间不足，需要 %@" = "No hay suficiente espacio en disco. Se necesitan %@";
 "示例" = "Ejemplo";
+"示例歌曲" = "Canción de ejemplo";
 "社区人工校对的逐字歌词库" = "Letras palabra por palabra revisadas a mano por su comunidad";
 "秒" = "s";
 "移到「应用程序」文件夹后才能自动更新" = "Muévela a Aplicaciones para recibir actualizaciones automáticas";
@@ -3573,7 +3574,10 @@
 "这条候选歌词无读音" = "Esta candidata no tiene romanización";
 "这条记录没有保存推送内容" = "Este registro no guarda el contenido";
 "这里是一句歌词示例" = "Así se ve una línea de letra";
+"这里是上一句歌词示例" = "Así se ve la línea anterior";
 "这里是下一句歌词示例" = "Así se ve la línea siguiente";
+"这里是再下一句歌词" = "Después viene la que sigue";
+"这里是更后面的歌词" = "Y luego sigue el resto de la letra";
 "这里是译文示例" = "Así se ve la traducción";
 "这里是读音示例" = "Así se ve la romanización";
 "这首歌" = "Esta canción";

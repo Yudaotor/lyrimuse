@@ -2998,6 +2998,7 @@
 "确认重置" = "Zurücksetzen bestätigen";
 "磁盘空间不足，需要 %@" = "Nicht genügend Speicherplatz. %@ erforderlich";
 "示例" = "Beispiel";
+"示例歌曲" = "Beispieltitel";
 "社区人工校对的逐字歌词库" = "Von der Community von Hand geprüfte Wort-für-Wort-Liedtexte";
 "秒" = "s";
 "移到「应用程序」文件夹后才能自动更新" = "Bewege die App in den Ordner „Programme“, um automatische Updates zu erhalten";
@@ -3573,7 +3574,10 @@
 "这条候选歌词无读音" = "Keine Umschrift in diesem Treffer";
 "这条记录没有保存推送内容" = "Für diesen Eintrag wurde kein Inhalt gesichert";
 "这里是一句歌词示例" = "So sieht eine Liedtextzeile aus";
+"这里是上一句歌词示例" = "So sieht die vorige Zeile aus";
 "这里是下一句歌词示例" = "So sieht die nächste Zeile aus";
+"这里是再下一句歌词" = "Danach kommt die übernächste Zeile";
+"这里是更后面的歌词" = "Und der restliche Liedtext folgt";
 "这里是译文示例" = "So sieht die Übersetzung aus";
 "这里是读音示例" = "So sieht die Umschrift aus";
 "这首歌" = "Dieser Titel";

@@ -1470,7 +1470,7 @@ func runLyricsWindowTests() {
         let window = source("lyrimuse/UI/LyricsWindowView.swift")
         let settingsView = source("lyrimuse/SettingsView.swift")
         let appSettings = source("lyrimuse/Settings/AppSettings.swift")
-        expectEqual(sourceHas(window, "Publishers.CombineLatest(p.$allLines.removeDuplicates(), s.$lyricsWindowMiniLyricsKaraoke.removeDuplicates())\n                .map { MiniLyricsSelection.lines($0, karaoke: $1) }"),
+        expectEqual(sourceHas(window, "Publishers.CombineLatest(lines.removeDuplicates(), s.$lyricsWindowMiniLyricsKaraoke.removeDuplicates())\n                .map { MiniLyricsSelection.lines($0, karaoke: $1) }"),
                     true, "迷你卡拉OK接线: 窗口模型按开关算迷你那份行")
         expectEqual(sourceBytes(window, contain: "private var lyricLines: [LyricsWindowLine] { showsMiniLayout ? playback.miniLines : playback.fullLines }"),
                     true, "迷你卡拉OK接线: 迷你取 miniLines、完整取 fullLines")
@@ -1731,7 +1731,7 @@ func runLyricsWindowTests() {
         let layerList = source("lyrimuse/UI/LyricsLayerList.swift")
         let settingsView = source("lyrimuse/SettingsView.swift")
         let appSettings = source("lyrimuse/Settings/AppSettings.swift")
-        expectEqual(sourceHas(window, "Publishers.CombineLatest(p.$allLines.removeDuplicates(), s.$lyricsWindowLyricsKaraoke.removeDuplicates())\n                .map { MiniLyricsSelection.lines($0, karaoke: $1) }\n                .sink { [weak self] in self?.fullLines = $0 }"),
+        expectEqual(sourceHas(window, "Publishers.CombineLatest(lines.removeDuplicates(), s.$lyricsWindowLyricsKaraoke.removeDuplicates())\n                .map { MiniLyricsSelection.lines($0, karaoke: $1) }\n                .sink { [weak self] in self?.fullLines = $0 }"),
                     true, "完整卡拉OK接线: 窗口模型按完整尺寸那颗开关算 fullLines")
         expectEqual(sourceBytes(window, contain: "s.$lyricsWindowFontWeight.removeDuplicates().sink { [weak self] in self?.fullFontWeight = $0 }")
                     && sourceBytes(window, contain: "s.$lyricsWindowKaraokeFill.removeDuplicates().sink { [weak self] in self?.fullKaraokeFill = $0 }")
@@ -1967,7 +1967,8 @@ func runLyricsWindowTests() {
         let preview = sourceBody("private func preview(scale: CGFloat) -> some View {", in: stage)
         expectEqual(sourceHas(preview, "let shape = RoundedRectangle(cornerRadius: SystemWindowChrome.titledCornerRadius * scale, style: .continuous)")
                     && sourceHas(preview, ".clipShape(shape)")
-                    && sourceHas(preview, ".systemWindowChrome(.titled, shape: shape, scale: scale, opacity: windowOpacity)\n.allowsHitTesting(false)")
+                    && sourceHas(preview, ".systemWindowChrome(.titled, shape: shape, scale: scale, opacity: windowOpacity)")
+                    && sourceHas(preview, ".allowsHitTesting(false)")
                     && !preview.contains("strokeBorder("),
                     true, "歌词窗口预览: 系统窗口的圆角、投影和边线,圆角和投影随缩放比缩")
         expectEqual(sourceHas(sourceBody("private var stage: some View {", in: stage), ".padding(.bottom, Self.shadowRoom)")
@@ -2512,7 +2513,7 @@ func runLyricsWindowTests() {
         expectEqual(sourceBytes(morph, contain: "        destination.level = levelAfterMorph ?? wanted ?? destinationLevel\n        // 迷你面板不当 main")
                     && !sourceBytes(morph, contain: "if destination.isVisible {\n            destination.level"),
                     true, "形态切换: 落地时目标窗口被规则藏起也还层级,下次摆出来不在桌面以下")
-        expectEqual(sourceBytes(window, contain: "p.$currentLyricsOffsetMs.removeDuplicates().sink { [weak self] in self?.lyricsOffsetMs = $0 }")
+        expectEqual(sourceBytes(window, contain: "track(p.$currentLyricsOffsetMs) { _ in 0 }.removeDuplicates().sink { [weak self] in self?.lyricsOffsetMs = $0 }")
                     && sourceBytes(window, contain: "offsetMs: playback.lyricsOffsetMs)")
                     && !sourceBytes(window, contain: "offsetMs: PlaybackCoordinator.shared.currentLyricsOffsetMs"),
                     true, "歌词偏移: 订阅合起来那份偏移,只改全局 / 播放器那档时逐字时间基准也重算")

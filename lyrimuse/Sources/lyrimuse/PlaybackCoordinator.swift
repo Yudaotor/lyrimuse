@@ -1691,7 +1691,7 @@ final class PlaybackCoordinator: ObservableObject {
     }
 
     /// 「歌词窗口」AM 式动画背景的图层烘焙:两张 240² 位图 + 动画起点 + 取色用的均色(做法见 `AMBackdrop`)。
-    nonisolated private static func bakeWindowBackgroundLayers(cgImage: CGImage, seed: UInt64) -> WindowBackgroundLayers? {
+    nonisolated static func bakeWindowBackgroundLayers(cgImage: CGImage, seed: UInt64) -> WindowBackgroundLayers? {
         guard let baked = AMBackdrop.bake(cgImage) else { return nil }
         let m = baked.meanColor
         var h: CGFloat = 0, sat: CGFloat = 0, v: CGFloat = 0
