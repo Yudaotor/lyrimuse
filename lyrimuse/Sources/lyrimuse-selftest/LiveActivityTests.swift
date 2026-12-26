@@ -526,6 +526,10 @@ func runLiveActivityTests() {
                      sourceHas(refresh, "wantsArtwork: input.wantsArtwork)\ninput.frame = content.frame\ninput.artworkPending = artwork.isPending(for: trackKey)"),
                      sourceHas(controller, "if wantsArtwork || image == nil {")], Array(repeating: true, count: 8),
                     "实时活动接线: 停着不备内容不断句;盯全屏跟着判断走,关开关、退出注销;正在结束的那条不接管;没有封面当场清")
+        let prepare = sourceBody("func prepare(", in: art)
+        expectEqual([sourceHas(art, "qos: .userInitiated)"), art.contains(".utility)"), art.contains("UTType.heic"),
+                     (prepare.range(of: "ledger.finish(image, name: written")?.lowerBound).map { $0 < (prepare.range(of: "Self.removeAll(except: keep)")?.lowerBound ?? $0) } ?? false],
+                    [true, false, false, true], "实时活动接线: 换歌那次更新在等封面,编码不排低优先级、不用慢的格式,写好先报再删旧文件")
         expectEqual([sourceHas(toggle, "if wasOn || LiveActivityArtwork.hasLeftovers { artwork.clear() }"), art.contains("ObjectIdentifier"),
                      sourceHas(controller, "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension")], [true, false, true],
                     "实时活动接线: 启动时没留过封面不读目录;「打开系统设置」到「菜单栏」页")

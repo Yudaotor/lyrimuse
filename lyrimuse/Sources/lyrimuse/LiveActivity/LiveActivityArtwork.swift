@@ -10,7 +10,8 @@ final class LiveActivityArtwork {
     /// 卡片上 44 点的两倍。每次更新系统都把图重新编成 PNG 存一遍,再大扩展的 CPU 就跟着涨。
     nonisolated private static let side = 88
 
-    private static let queue = DispatchQueue(label: "me.yudaotor.lyrimuse.live-activity-artwork", qos: .utility)
+    /// 换歌那次更新在等它编好(`LiveActivityPlanner.artworkWait`),优先级别降到 `.utility`:机器忙时会排到等满之后。
+    private static let queue = DispatchQueue(label: "me.yudaotor.lyrimuse.live-activity-artwork", qos: .userInitiated)
     nonisolated private static let directory = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(LiveActivityState.artworkDirectory, isDirectory: true)
 
@@ -36,16 +37,16 @@ final class LiveActivityArtwork {
         }
         if !Self.hasLeftovers { UserDefaults.standard.set(true, forKey: Self.filesKey) }
         let stamp = String(UInt64(Date().timeIntervalSince1970 * 1000), radix: 36)
-        let name = "s-\(stamp).heic"
+        let name = "s-\(stamp).jpg"
         let keep = Set([previous, name].compactMap { $0 })
         Self.queue.async {
             let written = Self.write(cgImage, name: name)
-            Self.removeAll(except: keep)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     if self.ledger.finish(image, name: written ? name : nil) { done() }
                 }
             }
+            Self.removeAll(except: keep)
         }
     }
 
@@ -73,18 +74,19 @@ final class LiveActivityArtwork {
         context.interpolationQuality = .high
         context.draw(image, in: CGRect(x: (CGFloat(side) - size.width) / 2, y: (CGFloat(side) - size.height) / 2,
                                        width: size.width, height: size.height))
+        // 这么小的图 JPEG 不到 1 毫秒,HEIC 要 20 毫秒以上,省下的一两 KB 不值。
         let data = NSMutableData()
         guard let scaled = context.makeImage(),
-              let destination = CGImageDestinationCreateWithData(data, UTType.heic.identifier as CFString, 1, nil) else { return false }
+              let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return false }
         CGImageDestinationAddImage(destination, scaled, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { return false }
         return FileIO.createDirectory(directory) && FileIO.write(data as Data, to: directory.appendingPathComponent(name))
     }
 
-    /// 只删自己起名的文件。
+    /// 只删自己起名的文件;`.heic` 是以前的版本写的。
     nonisolated private static func removeAll(except keep: Set<String>) {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
-        for name in names where name.hasSuffix(".heic") && name.hasPrefix("s-") && !keep.contains(name) {
+        for name in names where name.hasPrefix("s-") && [".jpg", ".heic"].contains(where: name.hasSuffix) && !keep.contains(name) {
             FileIO.remove(directory.appendingPathComponent(name))
         }
     }
