@@ -149,7 +149,11 @@ public enum YtmRsSessionAnchor {
         }
         guard let current, current.identity == identity else { return nil }
         let same = MediaControlMicros.sameSeconds(current.stamped, at) && MediaControlMicros.sameSeconds(current.elapsed, elapsed)
-        return same || isResumeEcho(current, identity: identity, elapsed: elapsed, at: at) ? current : nil
+        if same || isResumeEcho(current, identity: identity, elapsed: elapsed, at: at) { return current }
+        // 恢复那一刻的那份比「在放」那一行晚到一点:它的时刻准,之后还可能再重报一次,从它算起。
+        guard at > current.stamped, freshResumeAgeRange.contains(current.at - at),
+              resumeEchoDriftRange.contains(elapsed - current.elapsed) else { return nil }
+        return Resume(identity: identity, elapsed: elapsed, at: at)
     }
 
     /// stream watcher 每行调一次(`merged` 是合并之后的状态)。认恢复要靠到达时刻:暂停很短时,两种恢复的锚点数值一样。
