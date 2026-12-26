@@ -247,8 +247,9 @@ public enum NowPlayingClientsProbe {
     /// `genericClientApps` 里的 App 在跑、按 bundle id 问不到时:全部会话里它的进程报的那一份,bundle id 换成它自己的。
     private static func genericClientSnapshot(forBundleID bundleID: String)
         -> (snapshot: MediaControlSnapshot, anchor: SessionAnchor)? {
-        guard genericClientApps.contains(bundleID) else { return nil }
-        let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).map(\.processIdentifier))
+        // 先问记下的进程号:没在跑时每拍都会走到这里,`PlayerProcess.pids` 一个都没找到就要翻一遍进程表。
+        guard genericClientApps.contains(bundleID), MediaControlClient.runningPID(bundleID) != nil else { return nil }
+        let pids = Set(PlayerProcess.pids(exactBundleID: bundleID))
         guard !pids.isEmpty, let raw = allSessionsOutput(), let payload = genericClientPayload(in: raw, pids: pids),
               var found = decodeSnapshot(payload) else { return nil }
         found.snapshot.bundleIdentifier = bundleID

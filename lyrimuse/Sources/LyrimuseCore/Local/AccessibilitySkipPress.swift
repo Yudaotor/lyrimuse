@@ -170,8 +170,8 @@ public enum AccessibilitySkipPress {
     /// 或者树里没有那块网页区域(Electron 还没建好树)。给没法注入 JS 的播放器当门槛用(`PearDesktopAdSkip`)。
     public static func skipButtonPresent(bundleID: String, hostMarker: String) -> Bool? {
         guard isTrusted,
-              let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first,
-              let webArea = locateWebArea(AXUIElementCreateApplication(app.processIdentifier), hostMarker: hostMarker)
+              let pid = PlayerProcess.pid(exactBundleID: bundleID),
+              let webArea = locateWebArea(AXUIElementCreateApplication(pid), hostMarker: hostMarker)
         else { return nil }
         return findSkipButton(webArea, depth: 0) != nil
     }
@@ -180,8 +180,8 @@ public enum AccessibilitySkipPress {
     /// 把它和它下面的文字拼起来。找不到为 nil。给没法注入 JS 的播放器读「第几条」用(`PearDesktopAdSkip`)。
     public static func adBadgeText(bundleID: String, hostMarker: String) -> String? {
         guard isTrusted,
-              let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first,
-              let webArea = locateWebArea(AXUIElementCreateApplication(app.processIdentifier), hostMarker: hostMarker),
+              let pid = PlayerProcess.pid(exactBundleID: bundleID),
+              let webArea = locateWebArea(AXUIElementCreateApplication(pid), hostMarker: hostMarker),
               let badge = findElement(webArea, depth: 0, where: { classes in
                   classes.contains { $0.hasPrefix("ytp-ad-simple-ad-badge") || $0 == "ytp-ad-badge" || $0.hasPrefix("ytp-ad-badge--") }
               })

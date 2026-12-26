@@ -256,6 +256,7 @@ private func browserCopies() {
 
     // 接线
     revealActivation()
+    processLookups()
     let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local")
     func file(_ name: String) -> String { strippingCommentLines((try? String(contentsOf: core.appendingPathComponent(name), encoding: .utf8)) ?? "") }
     expectEqual(sourceHas(sourceBody("public static func restore(bundleID: String", in: file("BrowserTabFocus.swift")), "copies.first(where: { $0.pid == pid })"), true,
@@ -290,6 +291,20 @@ private func revealActivation() {
     expectEqual([sourceHas(bring, "configuration.activates = true"), sourceHas(bring, "NSWorkspace.shared.openApplication(at: url, configuration: configuration)"),
                  sourceHas(bring, "opened.processIdentifier != pid"), sourceCount(bring, ".activate(") == sourceCount(bring, "target.activate(from: ")],
                 [true, true, true, true], "叫到前台(守卫): 经 openApplication,指名进程时带上发起方,不直接 activate()")
+}
+
+/// 守卫:LyrimuseCore 里按 bundle id 找进程都经 `PlayerProcess` / `MediaControlClient.runningPID`。`NSRunningApplication` 在后台线程上
+/// 偶尔漏报正在跑的 App(02 章决策 429)。名单里是它们自己的实现,和漏一次不要紧的几处;数目只减不增。
+private func processLookups() {
+    let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore")
+    let allowed = ["PlayerProcess.swift": 2, "MediaControlClient.swift": 2, "PlayerBundleAliases.swift": 1, "SeratoPlayerInfo.swift": 2]
+    var found: [String: Int] = [:]
+    for case let url as URL in FileManager.default.enumerator(at: core, includingPropertiesForKeys: nil) ?? .init() where url.pathExtension == "swift" {
+        guard let text = try? String(contentsOf: url, encoding: .utf8), text.contains("runningApplications(") else { continue }
+        let count = sourceCount(strippingCommentLines(text), "runningApplications(withBundleIdentifier:")
+        if count > 0 { found[url.lastPathComponent] = count }
+    }
+    expectEqual(found, allowed, "找进程(守卫): 不直接问 NSRunningApplication,经 PlayerProcess")
 }
 
 /// 守卫:读不到网页的浏览器(Dia、Opera)那道判断在每个该问它的地方都接着 —— 发事件的总入口、配对时的授权请求、两张卡的气泡和引导页。
