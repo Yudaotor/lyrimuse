@@ -979,7 +979,7 @@ func checkYtmRsRemote() {
         let client = src("LyrimuseCore/Local/MediaControlClient.swift")
         expectEqual(sourceHas(sourceBody("private static func rawSnapshot(", in: client),
                               "YtmRsRemote.shared.keepAlive(wanted: (players.contains(.auto) || players.contains(.ytmRs))\n"
-                                  + "&& !NSRunningApplication.runningApplications(withBundleIdentifier: PlaybackPlayer.ytmRs.bundleIdentifier).isEmpty)"),
+                                  + "&& runningPID(PlaybackPlayer.ytmRs.bundleIdentifier) != nil)"),
                     true, "ytm-rs 接线: 每拍维持连接,没选它、它没开时断开")
         expectEqual(sourceHas(sourceBody("private static func adaptedSnapshot(", in: client),
                               "if bundleID == PlaybackPlayer.ytmRs.bundleIdentifier { return ytmRsRemoteReading(mediaControl) }"), true,

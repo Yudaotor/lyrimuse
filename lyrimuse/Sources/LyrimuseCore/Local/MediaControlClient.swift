@@ -160,7 +160,7 @@ public enum MediaControlClient {
         }
         // ytm-rs 开着就连它的遥控接口(它没打开这项时连不上,隔几秒静默再试)。
         YtmRsRemote.shared.keepAlive(wanted: (players.contains(.auto) || players.contains(.ytmRs))
-            && !NSRunningApplication.runningApplications(withBundleIdentifier: PlaybackPlayer.ytmRs.bundleIdentifier).isEmpty)
+            && runningPID(PlaybackPlayer.ytmRs.bundleIdentifier) != nil)
         if players.contains(.auto) {
             let found = fetchAutoDetectedSnapshot()
             noteSystemReading(found)

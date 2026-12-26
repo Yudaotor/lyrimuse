@@ -266,8 +266,8 @@ private func browserCopies() {
                   ("PlayerBundleAliases.swift", "public static func isRunning(_ bundleID: String)")]
     expectEqual(polled.filter { !sourceHas(sourceBody($0.1, in: file($0.0)), "MediaControlClient.runningPID(") }.map(\.0), [],
                 "找进程(守卫): 每拍问「在不在跑」的认记下的进程号,漏报一次不当成退出")
-    expectEqual(["pearDesktop", "lxMusic"].filter { !sourceHas(file("MediaControlClient.swift"), "runningPID(PlaybackPlayer.\($0).bundleIdentifier) != nil") }, [],
-                "找进程(守卫): Pear、洛雪的连接同样")
+    expectEqual(["pearDesktop", "lxMusic", "ytmRs"].filter { !sourceHas(file("MediaControlClient.swift"), "runningPID(PlaybackPlayer.\($0).bundleIdentifier) != nil") }, [],
+                "找进程(守卫): Pear、洛雪、Aeri 的连接同样")
     MediaControlClient.noteReportingPID(4321, reportedBundleID: "test.copies")
     let noted = BrowserCopies.sessionPID(host: "test.copies")
     MediaControlClient.noteReportingPID(nil, reportedBundleID: "test.copies")
