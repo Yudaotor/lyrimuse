@@ -159,9 +159,10 @@ public enum YtmRsSessionAnchor {
     /// stream watcher 每行调一次(`merged` 是合并之后的状态)。认恢复要靠到达时刻:暂停很短时,两种恢复的锚点数值一样。
     static func noteStreamLine(merged: [String: Any], wasPlaying: Bool?, playing: Bool?, arrivedAt: Date) {
         let ours = merged["bundleIdentifier"] as? String == PlaybackPlayer.ytmRs.bundleIdentifier
+        // 别家的行不清:刚恢复就被别家抢走焦点时,它的重报还会按单问到的那份读进来。
+        guard ours else { return }
         lock.lock()
         defer { lock.unlock() }
-        guard ours else { resume = nil; return }
         let identity = ["title", "artist", "album"].map { merged[$0] as? String ?? "" }.joined(separator: "|")
         let elapsed = (merged["elapsedTime"] as? NSNumber)?.doubleValue
         let at = (merged["timestamp"] as? String).flatMap(MyGoSessionAnchor.seconds)

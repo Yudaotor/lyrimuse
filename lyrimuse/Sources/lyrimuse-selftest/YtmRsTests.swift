@@ -349,7 +349,7 @@ func runYtmRsTests() {
         expectEqual([near(paused.at, 100.55), opening == nil, dump == nil, near(foreign.at, 100.55), stopped == nil], [true, true, true, true, true],
                     "ytm-rs 恢复: 停着的、开头 0.3 秒内的、没看见从暂停变成在放的、别的歌不管,停了不再记")
 
-        // 接上流监听和解码的整条路:同一份锚点原样交回,自己发过跳转就照收,换成别家清掉。
+        // 接上流监听和解码的整条路:同一份锚点原样交回,自己发过跳转就照收,中间插进别家的行照样认。
         let ytm = PlaybackPlayer.ytmRs.bundleIdentifier
         func stamp(_ at: Double) -> String { MediaControlMicros.timestampString((1_798_209_200 + at) * 1_000_000) ?? "" }
         func note(_ playing: Bool, _ elapsed: Double, _ at: Double, was: Bool?, bundleID: String = PlaybackPlayer.ytmRs.bundleIdentifier) {
@@ -368,8 +368,8 @@ func runYtmRsTests() {
         resumed(); note(true, 40.567, 10, was: true, bundleID: PlaybackPlayer.spotify.bundleIdentifier)
         let other = decode(40.569, 10.549)
         note(false, 40.569, 10.549, was: true)
-        expectEqual([whole, sought, other], [stamp(10), stamp(10.549), stamp(10.549)],
-                    "ytm-rs 恢复: 流监听记下、解码换回;Lyrimuse 自己跳过的、会话换过家的照收")
+        expectEqual([whole, sought, other], [stamp(10), stamp(10.549), stamp(10)],
+                    "ytm-rs 恢复: 流监听记下、解码换回;Lyrimuse 自己跳过的照收,刚恢复就被别家抢走焦点的照样换回")
         let watcher = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/MediaControlStreamWatcher.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(watcher, "let wasPlaying = lastPlaying\nif digest.pausedAtArrival { lastPlaying = false }\nif digest.resumedAtArrival { lastPlaying = true }\nYtmRsSessionAnchor.noteStreamLine(merged: digest.merged, wasPlaying: wasPlaying, playing: lastPlaying, arrivedAt: arrivedAt)"),
