@@ -13,16 +13,17 @@ private struct Frame {
     var now: Double
     /// 最近一次「没在放」通知到达的时刻。
     var paused: Double?
+    var duration: Double? = nil
 }
 
 /// Spotube:三种锚点怎么换算、「- Topic」后缀、本机文件自然连播时按开着的文件认;登记与接线契约。
 /// 帧序列照真机录到的(16 章 Spotube 一节)。
 @MainActor
 func runSpotubeTests() {
-    func replay(_ frames: [Frame]) -> [String] {
+    func replay(_ frames: [Frame], engine: P.AudioEngine = .vlc) -> [String] {
         var state = A.State()
         return frames.map { f in
-            let r = A.fill(identity: f.identity, playing: f.playing, elapsed: f.elapsed, at: f.at, rate: f.rate, now: f.now, pausedAt: f.paused, state: state)
+            let r = A.fill(identity: f.identity, playing: f.playing, elapsed: f.elapsed, at: f.at, rate: f.rate, duration: f.duration, engine: engine, now: f.now, pausedAt: f.paused, state: state)
             state = r.state
             return [r.elapsed, r.at].map { $0.map { String(format: "%.3f", $0) } ?? "nil" }.joined(separator: "@")
         }
@@ -105,6 +106,37 @@ func runSpotubeTests() {
                     ["40.277@20.540", "40.277@20.650", "50.029@30.930", "50.029@37.510"], "Spotube 暂停: \(label),用会话报的停住位置")
     }
 
+    // ---- 自带放音内核(6.3 起):进度不为 0 的不挪,为 0 的按是不是自己接下去的挪 ----
+    expectEqual(replay([Frame(identity: "甲", playing: true, elapsed: 0.499, at: 101.96, rate: 1, now: 101.99, duration: 25),
+                        Frame(identity: "甲", playing: true, elapsed: 0.499, at: 101.96, rate: 1, now: 110, duration: 25),
+                        Frame(identity: "乙", playing: true, elapsed: 0, at: 126.66, rate: 1, now: 126.7, duration: 27),
+                        Frame(identity: "乙", playing: true, elapsed: 0, at: 126.66, rate: 1, now: 130, duration: 27),
+                        Frame(identity: "丙", playing: true, elapsed: 0.4, at: 153.86, rate: 1, now: 153.9, duration: 29)], engine: .builtIn),
+                ["0.499@101.960", "0.499@101.960", "0.000@126.460", "0.000@126.460", "0.400@153.860"],
+                "Spotube 自带内核: 自己接下去、报 0 秒的往前挪 0.2 秒,反复读到同一份也一样;进度不为 0 的不挪")
+    expectEqual(replay([Frame(identity: "甲", playing: true, elapsed: 0, at: 100, rate: 1, now: 100, duration: 25),
+                        Frame(identity: "乙", playing: true, elapsed: 0, at: 104, rate: 1, now: 104, duration: 27),
+                        Frame(identity: "乙", playing: true, elapsed: 0, at: 131.05, rate: 1, now: 131.1, duration: 27),
+                        Frame(identity: "丙", playing: true, elapsed: 0, at: 200, rate: 1, now: 200, duration: nil),
+                        Frame(identity: "丁", playing: true, elapsed: 0, at: 230, rate: 1, now: 230, duration: 29)], engine: .builtIn),
+                ["0.000@99.930", "0.000@103.930", "0.000@130.980", "0.000@199.930", "0.000@229.930"],
+                "Spotube 自带内核: 手动切歌、从头再放、上一首没有时长、上一首早就该放完了,报 0 秒的只挪 0.07 秒")
+    expectEqual(replay([Frame(identity: "甲", playing: true, elapsed: 0.51, at: 101.74, rate: 1, now: 101.77),
+                        Frame(identity: "甲", playing: false, elapsed: 3.913, at: 105.6, rate: nil, now: 105.61, paused: 105.15),
+                        Frame(identity: "甲", playing: true, elapsed: 3.913, at: 105.6, rate: 1, now: 107.61),
+                        Frame(identity: "甲", playing: true, elapsed: 3.913, at: 107.6, rate: 1, now: 107.62),
+                        Frame(identity: "甲", playing: true, elapsed: 60, at: 120.67, rate: nil, now: 123.71),
+                        Frame(identity: "甲", playing: true, elapsed: 60, at: 123.7, rate: 1, now: 123.72)], engine: .builtIn),
+                ["0.510@101.740", "3.913@105.600", "3.913@105.600", "3.913@107.600", "60.000@123.710", "60.000@123.700"],
+                "Spotube 自带内核: 恢复、跳转都不挪,加载用掉的不算已播")
+    do {
+        let app = "/Applications/Spotube.app/Contents/MacOS/Spotube"
+        func engine(_ path: String?, _ files: Set<String>) -> P.AudioEngine { P.audioEngine(executablePath: path, fileExists: files.contains) }
+        expectEqual([engine(app, ["/Applications/Spotube.app/Contents/MacOS/lib/libvlc.dylib"]), engine(app, []), engine(nil, []),
+                     engine(app, ["/Applications/Spotube.app/Contents/MacOS/libvlc.dylib"])],
+                    [.vlc, .builtIn, .builtIn, .builtIn], "Spotube 自带内核: 按包里带没带 libvlc 认,不看版本号")
+    }
+
     // ---- 5.x 与每夜构建 ----
     do {
         let main = P.bundleID, old = P.legacyBundleID, nightly = P.nightlyBundleID
@@ -120,7 +152,7 @@ func runSpotubeTests() {
                     [true, false, false, false, false], "Spotube 版本: 没有时长也走位置只给 5.x")
         let at = "2026-12-25T04:00:00Z", now = Date(timeIntervalSince1970: 1_798_000_000)
         func shifted(_ id: String) -> Bool {
-            A.filled(bundleID: id, identity: "版本 \(id)", playing: true, elapsed: 0.5, timestamp: at, rate: 1, now: now).timestamp != at
+            A.filled(bundleID: id, identity: "版本 \(id)", playing: true, elapsed: 0.5, timestamp: at, rate: 1, duration: 200, engine: .vlc, now: now).timestamp != at
         }
         expectEqual([shifted(main), shifted(nightly), shifted(old)], [true, true, false], "Spotube 版本: 5.x 的锚点不挪")
         expectEqual(PlayerOpenFile.isPlayerCache("/Users/u/Library/Caches/oss.krtirtho.spotube/Cached Tracks/A - B.m4a"), true,
@@ -132,13 +164,14 @@ func runSpotubeTests() {
         let now = Date(timeIntervalSince1970: 1_798_000_000)
         func probed(_ identity: String, _ playing: Bool, _ elapsed: Double?, ago: Double?, rate: Double?, duration: Double? = 200) -> String {
             A.probedPosition(identity: identity, playing: playing, elapsed: elapsed, anchorAt: ago.map { now.timeIntervalSince1970 - $0 },
-                             rate: rate, duration: duration, now: now).map { String(format: "%.2f", $0) } ?? "nil"
+                             rate: rate, duration: duration, engine: .vlc, now: now).map { String(format: "%.2f", $0) } ?? "nil"
         }
         expectEqual([probed("单问甲", true, 10, ago: 5, rate: 1), probed("单问乙", true, 15, ago: 0, rate: nil), probed("单问乙", true, 0, ago: 2, rate: 1),
                      probed("单问乙", true, 199, ago: 9, rate: 1), probed("单问乙", false, 20, ago: 3, rate: nil), probed("单问乙", true, 20, ago: nil, rate: 1)],
                     ["15.11", "0.00", "2.00", "200.00", "nil", "nil"],
                     "Spotube 单问: 在走的补上晚的那截,换歌带过来的旧进度交 0,不超过时长;没在放、缺时刻的原样用单问那份")
-        let other = A.filled(bundleID: "com.apple.Music", identity: "甲", playing: true, elapsed: 3, timestamp: "2026-12-25T04:00:00Z", rate: 1, now: now)
+        let other = A.filled(bundleID: "com.apple.Music", identity: "甲", playing: true, elapsed: 3, timestamp: "2026-12-25T04:00:00Z", rate: 1, duration: 200,
+                             engine: .vlc, now: now)
         expectEqual([other.elapsed.map { String($0) } ?? "nil", other.timestamp ?? "nil"], ["3.0", "2026-12-25T04:00:00Z"], "Spotube 锚点: 别的播放器原样")
     }
 
@@ -194,7 +227,7 @@ func runSpotubeTests() {
         }
         let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
         let openFile = sourceText("LyrimuseCore/Local/PlayerOpenFile.swift")
-        expectEqual([sourceHas(client, "playing: playing, elapsed: ytmRs.elapsed, timestamp: ytmRs.timestamp, rate: plexamp.rate, pausedAt: MediaControlClient.lastPauseObservedAt())"),
+        expectEqual([sourceHas(client, "playing: playing, elapsed: ytmRs.elapsed, timestamp: ytmRs.timestamp, rate: plexamp.rate, duration: names.duration, engine: SpotubePlayerInfo.audioEngine(pid: processIdentifier, bundleID: bundleIdentifier), pausedAt: MediaControlClient.lastPauseObservedAt())"),
                      sourceHas(client, "&& spotube.timestamp == mygo.timestamp && spotube.elapsed == mygo.elapsed"),
                      sourceHas(client, "if bundleID == SpotubePlayerInfo.bundleID { return false }"),
                      sourceHas(sourceBody("private static func followedFile(key: String", in: openFile), "if playing != true, let known { return known.state.following == nil ? nil : known.identity }"),
@@ -203,5 +236,8 @@ func runSpotubeTests() {
                     "Spotube 接线: 主路换算锚点、换算过的不用现成位置、重发判据不套它、停着不反复查打开的文件、在线放同名歌时不交本机文件")
         expectEqual(client.components(separatedBy: "snapshot = spotubeProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)").count - 1, 2,
                     "Spotube 接线: 单问两处都换算")
+        expectEqual(sourceHas(sourceBody("private static func spotubeProbedSnapshot(", in: client),
+                              "engine: SpotubePlayerInfo.audioEngine(pid: pid, bundleID: probed.bundleIdentifier), now: now)"), true,
+                    "Spotube 接线: 单问那条路也按在跑的那一份认放音内核")
     }
 }

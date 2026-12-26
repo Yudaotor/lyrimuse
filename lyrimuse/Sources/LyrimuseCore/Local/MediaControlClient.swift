@@ -2140,10 +2140,11 @@ public enum MediaControlClient {
             let ytmRs = YtmRsSessionAnchor.filled(
                 bundleID: bundleIdentifier, identity: [title ?? "", artist ?? "", album ?? ""].joined(separator: "|"),
                 playing: playing, elapsed: mygo.elapsed, timestamp: mygo.timestamp, rate: plexamp.rate, duration: names.duration)
-            // Spotube 加载中、恢复时的旧锚点从开始在放那一刻起算,换歌带过来的旧进度去掉,在走的往前挪(见 SpotubeSessionAnchor)。
+            // Spotube 加载中、恢复时的旧锚点从开始在放那一刻起算,换歌带过来的旧进度去掉,在走的按放音内核往前挪(见 SpotubeSessionAnchor)。
             let spotube = SpotubeSessionAnchor.filled(
                 bundleID: bundleIdentifier, identity: [title ?? "", artist ?? ""].joined(separator: "|"),
                 playing: playing, elapsed: ytmRs.elapsed, timestamp: ytmRs.timestamp, rate: plexamp.rate,
+                duration: names.duration, engine: SpotubePlayerInfo.audioEngine(pid: processIdentifier, bundleID: bundleIdentifier),
                 pausedAt: MediaControlClient.lastPauseObservedAt())
             // 酷我在放时报的进度比出声早一截,时刻往后挪,外推值同扣(见 KuwoSessionAnchor)。
             let kuwoLead = KuwoSessionAnchor.lead(bundleID: bundleIdentifier, playing: playing)
@@ -3599,12 +3600,14 @@ public enum MediaControlClient {
     /// 没在放、缺锚点的原样交回。
     private static func spotubeProbedSnapshot(_ probed: MediaControlSnapshot, anchor: NowPlayingClientsProbe.SessionAnchor,
                                               now: Date) -> MediaControlSnapshot {
+        let pid = probed.processIdentifier ?? anchor.processIdentifier.map { Int($0) }
         guard let position = SpotubeSessionAnchor.probedPosition(
             identity: [probed.title ?? "", probed.artist ?? ""].joined(separator: "|"), playing: probed.playing,
-            elapsed: probed.anchorElapsedTime, anchorAt: anchor.timestamp, rate: probed.playbackRate, duration: probed.duration, now: now)
+            elapsed: probed.anchorElapsedTime, anchorAt: anchor.timestamp, rate: probed.playbackRate, duration: probed.duration,
+            engine: SpotubePlayerInfo.audioEngine(pid: pid, bundleID: probed.bundleIdentifier), now: now)
         else { return probed }
         var snapshot = probed.withPlayerClock(position, capturedAt: now)
-        snapshot.processIdentifier = probed.processIdentifier ?? anchor.processIdentifier.map { Int($0) }
+        snapshot.processIdentifier = pid
         snapshot.nowPlayingItemID = probed.nowPlayingItemID
         return snapshot
     }

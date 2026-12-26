@@ -5,8 +5,9 @@ import LyrimuseCoreLyrics
 
 /// Spotube 报给系统会话的歌名、歌手要改的两处:
 /// - 流媒体:YouTube 自动生成的频道把歌手报成「歌手 - Topic」,去掉这个后缀。
-/// - 本机文件自然连播:下一首出声了,会话里的歌名、歌手、专辑、时长还停在点播的那一首(它的界面和队列文件也是),只有进度照常
-///   从头报。它放本机文件时只开着正在放的那一个,所以按开着的文件认(`follow`)。
+/// - 本机文件自然连播(内置 VLC 的 6.2 及以前):下一首出声了,会话里的歌名、歌手、专辑、时长还停在点播的那一首(它的界面和队列
+///   文件也是),只有进度照常从头报。它放本机文件时只开着正在放的那一个,所以按开着的文件认(`follow`)。换成自带内核的版本会
+///   自己换歌名,`follow` 认出来的就是会话报的那一首。
 /// 见 02 章决策 418。
 public enum SpotubePlayerInfo {
     public static let bundleID = PlaybackPlayer.spotube.bundleIdentifier
@@ -24,6 +25,34 @@ public enum SpotubePlayerInfo {
     /// 同上,`client` 取最近一次记下的。
     public static func needsCorrection(bundleID: String?) -> Bool {
         needsCorrection(bundleID: bundleID, client: MediaControlClient.reportingClient(forBundleID: self.bundleID))
+    }
+
+    /// 6.x 的放音内核:6.2 及以前内置 VLC,6.3 起换成自带的。两种报的位置跟出声差得不一样(`SpotubeSessionAnchor`)。
+    public enum AudioEngine: Equatable, Sendable {
+        case vlc, builtIn
+    }
+
+    /// 看它的包里带没带 libvlc,不看版本号:每夜构建已经换了内核,版本号还写着 6.2.0。路径不知道时按新的算。
+    /// 纯函数(文件在不在由调用方给),selftest 覆盖。
+    public static func audioEngine(executablePath: String?, fileExists: (String) -> Bool) -> AudioEngine {
+        guard let executablePath else { return .builtIn }
+        let library = URL(fileURLWithPath: executablePath).deletingLastPathComponent().appendingPathComponent("lib/libvlc.dylib")
+        return fileExists(library.path) ? .vlc : .builtIn
+    }
+
+    private static let engineLock = NSLock()
+    nonisolated(unsafe) private static var knownEngine: (pid: pid_t, engine: AudioEngine)?
+
+    /// 这个进程用的放音内核,同一个进程只看一次盘;`pid` 没有时自己找。
+    public static func audioEngine(pid: Int?, bundleID: String?) -> AudioEngine {
+        guard let pid = pid.flatMap({ pid_t(exactly: $0) }) ?? bundleID.flatMap(PlayerProcess.pid(exactBundleID:)) else { return .builtIn }
+        engineLock.lock()
+        defer { engineLock.unlock() }
+        if let knownEngine, knownEngine.pid == pid { return knownEngine.engine }
+        guard let path = ControlStripProcess.executablePath(of: pid) else { return .builtIn }
+        let engine = audioEngine(executablePath: path, fileExists: FileManager.default.fileExists(atPath:))
+        knownEngine = (pid, engine)
+        return engine
     }
 
     /// 5.x 从专辑页、首页点播的歌整首不报时长,位置跟有时长时一样准,歌词按它走,进度条没有总长。
