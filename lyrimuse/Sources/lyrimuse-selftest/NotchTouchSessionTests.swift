@@ -226,7 +226,8 @@ func notchIslandEarChecks() {
                 let ear = NotchTopRowLyrics.earWidth(leftContent: content, rightContent: 16)
                 let fit = NotchTopRowLyrics.fit(
                     steadyWidth: placement.displayWidth(setting, minEarWidth: content + inner, contentTopInset: h, cardPadding: padding),
-                    earWidth: ear, cardPadding: padding, notchWidth: w)
+                    earWidth: ear, cardPadding: padding,
+                    notchWidth: NotchTopRowLyrics.lineGap(notchWidth: w, islandEarGap: placement.earGap))
                 let middle = layout(w, h, steady: fit.cardWidth, expandedSetting: 482, isExpanded: false, isCollapsed: false, lyricWidth: fit.lyricWidth)
                 expectEqual(middle.earWidth(cardWidth: middle.cardWidth), ear, "耳朵让位: 「中间」档耳宽照旧")
                 if fit.cardWidth / 2 - padding - content < half + 0.5 { covered.append("\(item.name) 孔 \(s) 倍 设 \(setting) 中间") }

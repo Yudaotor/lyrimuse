@@ -64,7 +64,7 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
                 equalizerEar: settings.notchEqualizerEar, contentTopInset: contentTopInset, placement: placement),
                 contentTopInset: contentTopInset, cardPadding: NotchMetrics.cardHorizontalPadding)
         }
-        return topRowFit(steadyWidth: width)?.cardWidth ?? width
+        return topRowFit(steadyWidth: width, yieldsToIsland: yieldsToIsland)?.cardWidth ?? width
     }
 
     func setCardWidths(steady: CGFloat, expanded: CGFloat) {
@@ -113,7 +113,8 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     var topRowLyricsWidth: CGFloat { topRowFit(steadyWidth: steadyCardWidth)?.lyricWidth ?? 0 }
     /// 选了顶行时卡片和中间那段怎么排,同真窗口 `recomputeGeometry`:广告期间耳朵给喇叭留位,放不下时卡片抬宽。
     /// 编辑台的卡片宽取它的 `cardWidth`(`NotchEditorStage.steadyCardWidth`),歌词段和卡片按同一份宽。不是顶行时 nil。
-    func topRowFit(steadyWidth: CGFloat) -> NotchTopRowLyrics.Fit? {
+    /// `yieldsToIsland` 同 `steadyWidth(base:yieldsToIsland:)`。
+    func topRowFit(steadyWidth: CGFloat, yieldsToIsland: Bool = true) -> NotchTopRowLyrics.Fit? {
         let s = settings
         guard placement == .topRow else { return nil }
         let adIconWidth = isAdBreakNow
@@ -124,7 +125,7 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
             leftEar: s.notchLeftEar, rightEar: s.notchRightEar, showsEqualizer: s.notchShowsEqualizer,
             equalizerEar: s.notchEqualizerEar, contentTopInset: contentTopInset, adIconWidth: adIconWidth)
         return NotchTopRowLyrics.fit(steadyWidth: steadyWidth, earWidth: ear,
-                                     cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: notchWidth)
+                                     cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: yieldsToIsland ? topRowLineGap : notchWidth)
     }
     /// 歌词行实际高度,同上现读:拖「行高」滑杆时预览卡片跟着变矮(舞台本身按上限留高度,不跟着动,见 `cardAreaHeight`)。
     var lyricRowHeight: CGFloat { settings.notchEffectiveLyricRowHeight }

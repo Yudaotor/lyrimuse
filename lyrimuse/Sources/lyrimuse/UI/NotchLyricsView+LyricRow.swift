@@ -285,9 +285,9 @@ extension NotchLyricsView {
 
     /// 单行歌词:当前句(逐字填色 / 跑马灯、各种状态占位,同歌词行的主行)。宽度由调用方给,字体跟歌词行主行同一份。
     /// 顶行歌词用它画当前句;耳朵里有句子时走 `earLyricRow`,没有时(占位、状态文字)也落到这里。
-    /// `restingAlignment` 是句子放得下时停在哪,nil = 跟「对齐方式」设置。
-    func singleLyricLine(restingAlignment: Alignment? = nil) -> some View {
-        mainLyricLine(restingAlignment: restingAlignment ?? playback.mainLyricAlignment)
+    /// `restingAlignment` 是句子放得下时停在哪,nil = 跟「对齐方式」设置。`followAnchorX` 见 `LyricLayerRowSpec.followAnchorX`。
+    func singleLyricLine(restingAlignment: Alignment? = nil, followAnchorX: CGFloat? = nil) -> some View {
+        mainLyricLine(restingAlignment: restingAlignment ?? playback.mainLyricAlignment, followAnchorX: followAnchorX)
     }
 
     /// 耳朵里的一句歌词(当前句或等着的那句),走图层行(`OverlayScrollingLyricRow`)。怎么动由 `NotchEarLyricLines.motion` 定:
@@ -362,10 +362,10 @@ extension NotchLyricsView {
     /// 状态文字、占位和算不出显示窗口的句子走图层跑马灯(`LayerMarquee`),只按窗口可见性停、不按所在那一层停:稳态 / 展开两份
     /// 靠透明度轮流显示,按层停会让长句在悬停展开时跳回开头;藏着那份的图层动画不占主线程。它的内容不继承这里的环境,字体要在
     /// 里面再写一次(05 章决策 99)。
-    private func mainLyricLine(restingAlignment: Alignment) -> some View {
+    private func mainLyricLine(restingAlignment: Alignment, followAnchorX: CGFloat? = nil) -> some View {
         NotchLayerActiveReader { layerActive in
             if let words = playback.displayLine?.words, !words.isEmpty {
-                layerKaraokeLine(words: words, layerActive: layerActive, restingAlignment: restingAlignment)
+                layerKaraokeLine(words: words, layerActive: layerActive, restingAlignment: restingAlignment, followAnchorX: followAnchorX)
             } else if let spec = pacedMainLine(restingAlignment: restingAlignment, layerActive: layerActive) {
                 earLyricRowView(spec)
             } else {
@@ -418,33 +418,34 @@ extension NotchLyricsView {
     /// `WordKaraokeGradient.dimOpacity`、整行阴影(黑 0.45 / 半径 2 / 下移 1,同 `lyricContent` 里那条 `.compositingGroup().shadow`)、
     /// 溢出时尾部渐隐(`lyricEdgeFadeWidth`)、装得下时按「对齐方式」静置、停表判据(同 `lyricFollow`)。不同的一处:已唱 / 未唱的
     /// 交界是硬边(悬浮歌词滚动模式、菜单栏同款),没有 SwiftUI 版那条 `wordEdgeSoftenBand` 软过渡。
-    private func layerKaraokeLine(words: [SyncedLyricWord], layerActive: Bool, restingAlignment: Alignment) -> some View {
+    private func layerKaraokeLine(words: [SyncedLyricWord], layerActive: Bool, restingAlignment: Alignment,
+                                  followAnchorX: CGFloat? = nil) -> some View {
         let fg = NSColor(lyricInk)
-        return OverlayScrollingLyricRow(
-            spec: .init(
-                lineKey: playback.displayLine?.plainText ?? "",
-                words: words,
-                groups: nil,
-                font: playback.mainNSFont,
-                romaFont: playback.mainNSFont,
-                baseColor: karaokeUnsungColor(fg),
-                fillColor: fg,
-                romaBaseColor: fg,
-                romaFillColor: fg,
-                stroke: nil,
-                alignment: Self.lyricSide(restingAlignment),
-                paused: !playback.lyricsClockRunning || playback.currentLineFillSettled || !layerActive,
-                shadow: .init(color: NSColor.black.withAlphaComponent(0.45), radius: 2, offsetY: 1),
-                edgeFadeWidth: NotchMetrics.lyricEdgeFadeWidth,
-                timingEpoch: LyricsTimingEpoch.of(anchor: playback.anchor, pausedPositionMs: playback.pausedPositionMs,
-                                                  offsetMs: playback.lyricsOffsetMs),
-                rate: playback.playbackRate,
-                rainbow: lyricsRainbow,
-                rainbowPaused: !playback.lyricsClockRunning || !layerActive),
-            nowMs: Self.lyricsNowMs)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: playback.displayLine?.plainText ?? ""))
+        var spec = OverlayScrollingLyricRow.Spec(
+            lineKey: playback.displayLine?.plainText ?? "",
+            words: words,
+            groups: nil,
+            font: playback.mainNSFont,
+            romaFont: playback.mainNSFont,
+            baseColor: karaokeUnsungColor(fg),
+            fillColor: fg,
+            romaBaseColor: fg,
+            romaFillColor: fg,
+            stroke: nil,
+            alignment: Self.lyricSide(restingAlignment),
+            paused: !playback.lyricsClockRunning || playback.currentLineFillSettled || !layerActive,
+            shadow: .init(color: NSColor.black.withAlphaComponent(0.45), radius: 2, offsetY: 1),
+            edgeFadeWidth: NotchMetrics.lyricEdgeFadeWidth,
+            timingEpoch: LyricsTimingEpoch.of(anchor: playback.anchor, pausedPositionMs: playback.pausedPositionMs,
+                                              offsetMs: playback.lyricsOffsetMs),
+            rate: playback.playbackRate,
+            rainbow: lyricsRainbow,
+            rainbowPaused: !playback.lyricsClockRunning || !layerActive)
+        spec.followAnchorX = followAnchorX
+        return OverlayScrollingLyricRow(spec: spec, nowMs: Self.lyricsNowMs)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: playback.displayLine?.plainText ?? ""))
     }
 
     /// 歌词读的播放位置,图层行、间奏三点、音浪振幅共用这一份:锚点外推 ?? 暂停冻结位置 ?? `fallbackMs`,再叠歌词时间轴偏移。

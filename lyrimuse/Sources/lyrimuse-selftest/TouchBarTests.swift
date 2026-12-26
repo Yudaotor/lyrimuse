@@ -1244,7 +1244,7 @@ func runTouchBarTests() {
         let notchRow = code(appDir.appendingPathComponent("UI/NotchLyricsView+LyricRow.swift")) ?? ""
         let notchExpanded = code(appDir.appendingPathComponent("UI/NotchLyricsView+Expanded.swift")) ?? ""
         expectEqual(notchRow.contains("let fg = NSColor(lyricInk)")
-                        && sourceHas(notchRow, "rainbow: lyricsRainbow,\nrainbowPaused: !playback.lyricsClockRunning || !layerActive),")
+                        && sourceHas(notchRow, "rainbow: lyricsRainbow,\nrainbowPaused: !playback.lyricsClockRunning || !layerActive)\nspec.followAnchorX = followAnchorX")
                         && notchRow.components(separatedBy: ".notchLyricPaint(rainbow: lyricsRainbow, flowing: lyricsRainbowFlowing)").count - 1 == 2
                         && notchExpanded.contains(".rainbowFill(lyricsRainbow, flowing: lyricsRainbowFlowing)"), true,
                     "灵动岛彩虹: 逐字主行、整行主行、副行、展开态下一句都接上")

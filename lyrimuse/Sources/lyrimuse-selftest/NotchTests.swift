@@ -746,7 +746,7 @@ func runNotchTests() {
         let occupancy = app("MenuBar/MenuBarCenterLyrics.swift")
         let recompute = sourceBody("private func recomputeGeometry(animate: Bool)", in: controller)
         expectEqual(sourceHas(recompute, "if placement == .topRow {\nlet fit = NotchTopRowLyrics.fit(\nsteadyWidth: steadyWidth,")
-                    && sourceHas(recompute, "cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: geo.notchWidth)\nsteadyWidth = fit.cardWidth")
+                    && sourceHas(recompute, "notchWidth: NotchTopRowLyrics.lineGap(notchWidth: geo.notchWidth, islandEarGap: geo.island.earGap))\nsteadyWidth = fit.cardWidth")
                     && sourceHas(controller, "let newExpanded = NotchWidthBounds.expandedWidth(\nsteady: steadyWidth,"), true,
                     "顶行歌词(契约): 真窗口稳态宽按设定、只抬到放得下歌词,展开宽在稳态宽上取")
         expectEqual(sourceHas(occupancy, "let occupied = Self.occupiedSpan(on: screen, notch: Self.notchRange(of: screen))")
@@ -778,7 +778,7 @@ func runNotchTests() {
                      topRowView.contains("&& !controller.showsTopRowLyrics)")],
                     [true, true, true, false],
                     "中间档音浪(契约): 「中间」时音浪独占耳朵一律不按「顶在下限」居中,判据跟抬下限读同一份设置,这首被收掉、中间空着也贴外缘")
-        expectEqual(sourceHas(preview, "return NotchTopRowLyrics.fit(steadyWidth: steadyWidth, earWidth: ear,\n cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: notchWidth)"), true,
+        expectEqual(sourceHas(preview, "return NotchTopRowLyrics.fit(steadyWidth: steadyWidth, earWidth: ear,\n cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: yieldsToIsland ? topRowLineGap : notchWidth)"), true,
                     "顶行歌词(契约): 编辑台预览同一套公式,刘海宽一样扣")
         let chromeSource = app("UI/NotchChromeSource.swift")
         let topRowBody = sourceBody("func topRow(leftEarWidth: CGFloat, rightEarWidth: CGFloat) -> some View {", in: topRowView)
@@ -832,7 +832,7 @@ func runNotchTests() {
                      sourceHas(glyphSrc, "let width = NSHostingController(rootView: Self(side: side, hint: withSkipHint))"),
                      sourceHas(controller, "\"topRowAdIconWidth\": topRowAdIconWidth,"),
                      sourceHas(preview, "var topRowLyricsWidth: CGFloat { topRowFit(steadyWidth: steadyCardWidth)?.lyricWidth ?? 0 }")
-                        && sourceHas(notchStageSource { app("UI/" + $0) }, "return topRowFit(steadyWidth: width)?.cardWidth ?? width")],
+                        && sourceHas(notchStageSource { app("UI/" + $0) }, "return topRowFit(steadyWidth: width, yieldsToIsland: yieldsToIsland)?.cardWidth ?? width")],
                     [true, true, true, true, true, true, true, true],
                     "广告喇叭留位(契约): 广告期间左耳按喇叭(连「可跳过」提示)和原模块较宽的留位,量的是渲染同一个视图;广告态、提示一变就重算几何,编辑台同一份(卡片宽同真窗口取 fit.cardWidth,歌词段和卡片按同一份宽)")
         // 喇叭 19 / 带提示 34(刘海高 33 时实测)换掉各种左耳模块,两侧的空都不小于 10。
@@ -848,7 +848,7 @@ func runNotchTests() {
         }
         expectEqual(adGapMisses, [], "广告喇叭留位(扫表): 喇叭换掉左耳模块后,两侧的空仍不小于 10")
         let acrossBody = sourceBody("private var acrossNotchLyrics: some View {", in: topRowView)
-        expectEqual([sourceHas(topRowView, "if controller.notchWidth > 0 {\n acrossNotchLyrics\n } else {\n singleLyricLine()\n .frame(width: controller.topRowLyricsWidth, height: controller.contentTopInset)\n }"),
+        expectEqual([sourceHas(topRowView, "} else if controller.notchWidth > 0 {\n acrossNotchLyrics\n } else {\n singleLyricLine()\n .frame(width: controller.topRowLyricsWidth, height: controller.contentTopInset)\n }"),
                      sourceHas(acrossBody, "singleLyricLine()\n .frame(width: frame.width, height: height)\n .offset(x: shift)\n .frame(width: width, height: height, alignment: .leading)"),
                      sourceHas(acrossBody, "segment(width: segments.left, shift: frame.x, leading: Self.segmentBleed,\n trailing: min(0, frame.leftEnd - segments.left))\n Color.clear.frame(width: controller.notchWidth)\n segment(width: segments.right, shift: frame.x - frame.leftEnd, leading: 0, trailing: Self.segmentBleed)"),
                      sourceHas(topRowView, "let boundaries = NotchTopRowAcrossNotch.boundaries(words: pieces) {\n MenuBarMarqueeRenderer.width(of: $0, font: font, lineRightToLeft: rightToLeft)"),
@@ -1111,13 +1111,13 @@ func runNotchTests() {
                         "耳朵滚动(契约): 等待句跟当前句同色只是停着;整行等待句不滚,当前整行句按开唱窗口配速")
             // 歌词行主行、顶行歌词、展开态(都走 `mainLyricLine`):没有逐字时间轴的句子跟耳朵里的当前句同一份配速规格,
             // 算不出窗口才退回固定速度的跑马灯;藏着的那一层停着。见 05 章决策 170。
-            let mainLine = sourceBody("private func mainLyricLine(restingAlignment: Alignment) -> some View", in: rowSrc)
+            let mainLine = sourceBody("private func mainLyricLine(restingAlignment: Alignment, followAnchorX: CGFloat? = nil) -> some View", in: rowSrc)
             let pacedMain = sourceBody("private func pacedMainLine(restingAlignment: Alignment, layerActive: Bool) -> OverlayScrollingLyricRow.Spec?", in: rowSrc)
-            expectEqual([sourceHas(mainLine, "layerKaraokeLine(words: words, layerActive: layerActive, restingAlignment: restingAlignment)\n } else if let spec = pacedMainLine(restingAlignment: restingAlignment, layerActive: layerActive) {\n earLyricRowView(spec)\n } else {\n LayerMarquee("),
+            expectEqual([sourceHas(mainLine, "layerKaraokeLine(words: words, layerActive: layerActive, restingAlignment: restingAlignment, followAnchorX: followAnchorX)\n } else if let spec = pacedMainLine(restingAlignment: restingAlignment, layerActive: layerActive) {\n earLyricRowView(spec)\n } else {\n LayerMarquee("),
                          sourceHas(pacedMain, "var spec = earLyricRow(line, kind: .current, side: Self.lyricSide(restingAlignment)) else { return nil }"),
                          sourceHas(pacedMain, "spec.paused = spec.paused || !layerActive"),
                          sourceHas(pacedMain, "spec.rainbowPaused = (spec.rainbowPaused ?? spec.paused) || !layerActive"),
-                         sourceHas(topSrc, "if controller.notchWidth > 0 {\n acrossNotchLyrics\n } else {\n singleLyricLine()")
+                         sourceHas(topSrc, "} else if controller.notchWidth > 0 {\n acrossNotchLyrics\n } else {\n singleLyricLine()")
                             && sourceHas(topSrc, "func segment(width: CGFloat, shift: CGFloat, leading: CGFloat, trailing: CGFloat) -> some View {\n singleLyricLine()")],
                         Array(repeating: true, count: 5),
                         "歌词行滚动(契约): 主行 / 顶行 / 展开态没有逐字时间轴的句子按显示时长配速(同耳朵),配不出才退回跑马灯,藏着那层停着")
@@ -3352,7 +3352,7 @@ func runNotchTests() {
                     "停表契约: NotchLyricsView 不许在自己的属性上按层读 notchCardLayerActive(那样藏着的那份永不停表)")
         expectEqual(view.components(separatedBy: "NotchLayerActiveReader {").count - 1 >= 2, true,
                     "停表契约: 主歌词行与广告倒计时都经 NotchLayerActiveReader 在层内读")
-        expectEqual(view.contains("layerKaraokeLine(words: words, layerActive: layerActive, restingAlignment: restingAlignment)")
+        expectEqual(view.contains("layerKaraokeLine(words: words, layerActive: layerActive, restingAlignment: restingAlignment, followAnchorX: followAnchorX)")
                     && view.contains("lyricContent(layerActive: layerActive)"), true,
                     "停表契约: 逐字歌词行与其余占位吃的是层内读到的值")
         expectEqual(view.contains("currentLineFillSettled || !layerActive,"), true,

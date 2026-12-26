@@ -356,6 +356,8 @@ extension NotchChromeSource {
     var expandedTrackInfoHeaderHeight: CGFloat { cardLayout.expandedTrackInfoHeaderHeight }
     var expandedExtraHeightMax: CGFloat { cardLayout.expandedExtraHeightMax }
     var topRowPadding: CGFloat { cardLayout.topRowPadding }
+    /// 「中间」那一句左右两段之间的空当:刘海,岛屏上是给系统灵动岛留的空。
+    var topRowLineGap: CGFloat { NotchTopRowLyrics.lineGap(notchWidth: notchWidth, islandEarGap: island.earGap) }
     /// 顶行中间看不见的那一段多宽:刘海,岛屏上是给系统灵动岛留的空。往上弹的提示气泡按它躲。
     var coveredTopWidth: CGFloat { max(notchWidth, island.earGap) }
     /// 两只耳朵朝里那一侧的内缩:画着「中间」那一句时让出 `NotchTopRowLyrics.earLyricGap`(跟 `topRowEarWidth` 算耳宽时同一份),

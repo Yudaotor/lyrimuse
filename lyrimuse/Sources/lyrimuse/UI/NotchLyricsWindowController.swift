@@ -2822,7 +2822,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             contentTopInset: geo.notchHeight,
             lyricsPlacement: lyricsPlacement)
         // 宽度一律按设定画,耳朵里放歌词、顶行歌词都不按菜单栏两侧占用收窄(05 章决策 162)。
-        // 顶行歌词(选了「顶行」):两只耳朵收到刚好放得下模块,中间扣掉刘海剩下的给当前句,有刘海时一句跨过刘海。
+        // 顶行歌词(选了「顶行」):两只耳朵收到刚好放得下模块,中间扣掉刘海(岛屏上是让给系统灵动岛的那段)剩下的给当前句,
+        // 有刘海时一句跨过刘海。
         // 岛屏上再抬到给系统灵动岛让得开、两只耳朵也放得下的宽度。
         let placement = lyricsPlacement.presentation(currentLineInEar: currentLineInEar)
         var steadyWidth = geo.island.displayWidth(
@@ -2838,7 +2839,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 earWidth: Self.topRowEarWidth(leftEar: leftEarModule, rightEar: rightEarModule, showsEqualizer: showsEqualizer,
                                               equalizerEar: equalizerEar, contentTopInset: geo.notchHeight,
                                               adIconWidth: adIconWidth),
-                cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: geo.notchWidth)
+                cardPadding: NotchMetrics.cardHorizontalPadding,
+                notchWidth: NotchTopRowLyrics.lineGap(notchWidth: geo.notchWidth, islandEarGap: geo.island.earGap))
             steadyWidth = fit.cardWidth
             topRowFit = fit.lyricWidth
         }

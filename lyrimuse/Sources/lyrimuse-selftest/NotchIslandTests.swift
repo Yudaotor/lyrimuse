@@ -154,6 +154,7 @@ func runNotchIslandTests() {
     notchIslandYieldChecks()
     notchIslandSteadyWidthChecks()
     notchIslandEarChecks()
+    notchIslandLineChecks()
 
     // 平时的宽度下限:真窗口、编辑台预览按它画,滑杆区间和读数不算它,设置不写。
     let chrome = app("UI/NotchPreviewChrome.swift")

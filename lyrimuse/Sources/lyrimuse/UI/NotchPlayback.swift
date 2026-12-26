@@ -193,6 +193,10 @@ final class NotchPlayback: ObservableObject, PlayerCommandDimming {
     var mainLyricAlignment: Alignment {
         lyricsAlignment.resolved(duetSide: displayLine?.side).swiftUIAlignment
     }
+    /// 岛屏「中间」那一句跨过系统灵动岛时的对齐:同 `mainLyricAlignment`,只是「自动」又没有对唱声部时居中,左右两侧摆得匀。
+    var acrossIslandAlignment: Alignment {
+        lyricsAlignment == .automatic && displayLine?.side == nil ? .center : mainLyricAlignment
+    }
     var nextLineAlignment: Alignment {
         lyricsAlignment.resolved(duetSide: nextLineSide).swiftUIAlignment
     }

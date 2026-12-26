@@ -75,6 +75,9 @@ public struct LyricLayerRowSpec: Equatable {
     /// 视图两侧挨着别的控件、要对齐的是更大一块的中心时传(触控栏,`TouchBarLyricsStyle.centerShift`);挪过去出了视图就
     /// 贴着出界那一边(`centeredOriginX`)。只影响摆位,不重画位图。
     public var centerShift: CGFloat = 0
+    /// 跟唱滚动时正在唱的位置停在离行首多远(读的方向)。nil = 视图宽的 `MenuBarMarquee.followAnchorFraction`。
+    /// 灵动岛「中间」那一句跨过系统灵动岛时传(`NotchTopRowAcrossNotch.followAnchor`)。只影响滚动,不重画位图。
+    public var followAnchorX: CGFloat?
 
     /// 这一行按从右往左排(镜像、逐词量宽和画字都按它)。
     public var rightToLeft: Bool {
@@ -143,7 +146,7 @@ public struct LyricLayerRowSpec: Equatable {
     }
 
     /// 两份输入画出来的长图是不是同一张 —— 除了 `paused` / `pacedWindow` / `timingEpoch` / `rate` / `still` / `rainbowPaused` /
-    /// `restsAtLineStart` / `centerShift` 全都一样。
+    /// `restsAtLineStart` / `centerShift` / `followAnchorX` 全都一样。
     /// 这几项只影响动画和摆位,不重画位图。
     public static func sameImages(_ a: LyricLayerRowSpec, _ b: LyricLayerRowSpec) -> Bool {
         var a = a
@@ -155,6 +158,7 @@ public struct LyricLayerRowSpec: Equatable {
         a.rainbowPaused = b.rainbowPaused
         a.restsAtLineStart = b.restsAtLineStart
         a.centerShift = b.centerShift
+        a.followAnchorX = b.followAnchorX
         return a == b
     }
 

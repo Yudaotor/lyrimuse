@@ -52,6 +52,12 @@ public enum NotchTopRowLyrics {
     /// 耳朵朝里那一侧平时只缩 `earNotchInset`(6pt,挨着的是刘海),选「中间」时挨着的是歌词,两耳朝里缩这么多。见 05 章决策 176。
     public static let earLyricGap: CGFloat = 10
 
+    /// 中间那一句让开多宽的空当:刘海宽(没有刘海是 0);岛屏上是系统灵动岛放歌时盖住的那一段,两侧的字跟耳朵里的内容让到同一处
+    /// (`earGap` 加耳朵朝里各一份内缩)。
+    public static func lineGap(notchWidth: CGFloat, islandEarGap: CGFloat) -> CGFloat {
+        islandEarGap > 0 ? islandEarGap + 2 * NotchEarMetrics.innerInset : notchWidth
+    }
+
     /// 一只耳朵的宽度(两只恒等宽):左右耳里模块连音浪各占多宽(`leftContent` / `rightContent`,不含朝里的空)取较宽的那只,
     /// 再加 `earLyricGap`。模块贴耳朵外缘,较窄那只多出来的宽度落在歌词这一侧,所以两侧的空都不小于 `earLyricGap`。
     public static func earWidth(leftContent: CGFloat, rightContent: CGFloat) -> CGFloat {
@@ -115,11 +121,14 @@ public enum NotchTopRowAcrossNotch {
         public let isWordBreak: Bool
         public let before: Glyph
         public let after: Glyph
-        public init(x: CGFloat, isWordBreak: Bool, before: Glyph = .none, after: Glyph = .none) {
+        /// 前一个字是空白或标点,读到这里本来就要停一下。只有岛屏那套(`islandBoundaries`)填。
+        public let isPause: Bool
+        public init(x: CGFloat, isWordBreak: Bool, before: Glyph = .none, after: Glyph = .none, isPause: Bool = false) {
             self.x = x
             self.isWordBreak = isWordBreak
             self.before = before
             self.after = after
+            self.isPause = isPause
         }
 
         /// 在一个西文词中间(两边都是西文字):断在这里会把词劈开。
@@ -150,29 +159,36 @@ public enum NotchTopRowAcrossNotch {
     /// 每段按 `measure` 量宽(跟图层行 `OverlayRowLayout` 同一种排法);段内每个字(字素簇)之间都算一处缝。
     /// 句首、句尾也算词缝。
     public static func boundaries(words: [String], measure: (String) -> CGFloat) -> [Boundary] {
-        var result: [Boundary] = []
+        indexedBoundaries(words: words, measure: measure).map(\.boundary)
+    }
+
+    /// 同上,带着每处缝在第几个字前面(句尾那处 = 字数)。
+    static func indexedBoundaries(words: [String], measure: (String) -> CGFloat) -> [(index: Int, boundary: Boundary)] {
+        var result: [(index: Int, boundary: Boundary)] = []
         var origin: CGFloat = 0
+        var index = 0
         var previous: Character?
         for word in words {
             var prefix = ""
             for ch in word {
                 let x = origin + measure(prefix)
                 if let previous {
-                    if x > (result.last?.x ?? 0) {
-                        result.append(Boundary(x: x, isWordBreak: isWordBreak(previous, ch),
-                                               before: glyph(previous), after: glyph(ch)))
+                    if x > (result.last?.boundary.x ?? 0) {
+                        result.append((index, Boundary(x: x, isWordBreak: isWordBreak(previous, ch),
+                                                       before: glyph(previous), after: glyph(ch))))
                     }
                 } else {
-                    result.append(Boundary(x: 0, isWordBreak: true, before: .none, after: glyph(ch)))
+                    result.append((index, Boundary(x: 0, isWordBreak: true, before: .none, after: glyph(ch))))
                 }
                 prefix.append(ch)
                 previous = ch
+                index += 1
             }
             origin += measure(word)
         }
-        guard let previous, origin > 0 else { return [Boundary(x: 0, isWordBreak: true)] }
-        if result.last?.x == origin { result.removeLast() }
-        result.append(Boundary(x: origin, isWordBreak: true, before: glyph(previous), after: .none))
+        guard let previous, origin > 0 else { return [(0, Boundary(x: 0, isWordBreak: true))] }
+        if result.last?.boundary.x == origin { result.removeLast() }
+        result.append((index, Boundary(x: origin, isWordBreak: true, before: glyph(previous), after: .none)))
         return result
     }
 

@@ -282,10 +282,11 @@ public struct NotchCardLayout: Equatable, Sendable {
         return isExpanded ? 0 : steadyOffset
     }
 
-    /// 顶行两只耳朵中间空出来的宽度:刘海,加上此刻画着的顶行歌词那段。岛屏上没画顶行歌词时按系统灵动岛放歌时的宽度空
-    /// (`islandEarGap`),耳朵里的内容不会被它盖住。
+    /// 顶行两只耳朵中间空出来的宽度:刘海,加上此刻画着的顶行歌词那段。岛屏上按系统灵动岛放歌时的宽度空
+    /// (`islandEarGap`;画着顶行歌词时 `NotchTopRowLyrics.lineGap`),耳朵里的内容和那一句都不会被它盖住。
     public var topRowGap: CGFloat {
-        showsTopRowLyrics ? notchWidth + topRowLyricsWidth : max(notchWidth, islandEarGap)
+        showsTopRowLyrics ? NotchTopRowLyrics.lineGap(notchWidth: notchWidth, islandEarGap: islandEarGap) + topRowLyricsWidth
+            : max(notchWidth, islandEarGap)
     }
 
     /// 没有刘海的屏(外接屏)收起时,两只耳朵中间按这么宽的一块刘海留空,跟 MacBook 内建屏(刘海约 180pt)收起时一样大。
