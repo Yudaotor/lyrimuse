@@ -28,6 +28,8 @@ public struct SpotifyNotificationHint: Equatable, Sendable {
     /// `Playback Position`(秒):Spotify 自己的钟在发这条通知那一刻的读数。只给问不到 AppleScript 时的位置兜底用,
     /// 见 `MediaControlClient.spotifyNoticeReading`。
     public let position: Double?
+    /// 发在从头开播那一刻。单集这时报的是原来的时长,中途再发的可能已经连插播广告一起算。
+    public var atStart: Bool { position.map { $0 < 1 } ?? false }
     /// `Album`;播客单集是节目名。
     public let album: String
     /// `Duration` 换成秒。

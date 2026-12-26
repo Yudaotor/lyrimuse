@@ -191,9 +191,20 @@ func spotifyTranscriptReply(episode, source string, body []byte) (podcastTranscr
 	if lines == 0 {
 		return podcastTranscriptReply{}, false
 	}
+	original, end := spotifyLocalEpisodeMs(episode), doc.endMs()
+	if end > original+spotifyEpisodeOverrunMs {
+		original = 0
+	}
 	return podcastTranscriptReply{Schema: podcastTranscriptSchema, Episode: episode, Found: true, Source: source, Lines: lines, LRC: lrc, YRC: yrc,
-		OriginalMs: spotifyLocalEpisodeMs(episode), EndMs: doc.endMs()}, true
+		OriginalMs: original, EndMs: end}, true
 }
+
+// spotifyEpisodeOverrunMs:文字稿比元数据里的原长还长出这么多,元数据就是换音频之前的,不能拿来算插了多少广告。
+const spotifyEpisodeOverrunMs = 2000
+
+// spotifyEpisodeReread 是元数据没读到时隔多久再读一次。文字稿找到以后 App 不再来问,客户端正在合并文件的那一下读不到,
+// 这一集就一直没有原长。
+var spotifyEpisodeReread = []time.Duration{200 * time.Millisecond, 800 * time.Millisecond}
 
 // spotifyLocalEpisodeMs 从 Spotify 的本机元数据缓存(取法同 spotifyisrc.go)里读这一集原来的长度(毫秒),不含插播广告;没有为 0。
 // 放起来以后脚本和系统会话报的时长都连广告一起算,App 在一集放到一半时才启动就只剩这里说得出原长。见 02 章决策 425。
@@ -202,8 +213,30 @@ func spotifyLocalEpisodeMs(episode string) int {
 	if root == "" {
 		return 0
 	}
+	dirs := spotifyISRCLedgerDirs(root)
+	if len(dirs) == 0 {
+		return 0
+	}
+	// 登录过几个账号时,先看客户端最近在写的那一份。
+	written := map[string]time.Time{}
+	for _, dir := range dirs {
+		written[dir] = spotifyPrimaryDBModTime(filepath.Dir(dir))
+	}
+	sort.SliceStable(dirs, func(i, j int) bool { return written[dirs[i]].After(written[dirs[j]]) })
+	ms := spotifyEpisodeMsIn(dirs, episode)
+	for _, wait := range spotifyEpisodeReread {
+		if ms > 0 {
+			break
+		}
+		time.Sleep(wait)
+		ms = spotifyEpisodeMsIn(dirs, episode)
+	}
+	return ms
+}
+
+func spotifyEpisodeMsIn(dirs []string, episode string) int {
 	key := spotifyXmetaKeyURI(spotifyEpisodeKind, "spotify:episode:"+episode)
-	for _, dir := range spotifyISRCLedgerDirs(root) {
+	for _, dir := range dirs {
 		if ms := spotifyMetadataDurationMs(ldbGet(dir, [][]byte{key})[string(key)], "spotify.metadata.Episode"); ms > 0 {
 			return ms
 		}

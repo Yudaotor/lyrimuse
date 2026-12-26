@@ -12,6 +12,8 @@ public enum TranscriptListeningPolicy {
         public var insertedSecs: Double?
         /// 有界面、网页或 OBS 页正在用播放位置,而且没锁屏。
         public var hasAudience = false
+        /// 读得到播放器的声音(`TranscriptHearing`)。
+        public var canHear = true
         public init() {}
     }
 
@@ -24,6 +26,8 @@ public enum TranscriptListeningPolicy {
         case watching
         /// 不知道偏移:隔几秒识别一次。
         case searching
+        /// 该听却一直读不到声音:不取声,隔一阵看一次播放器有没有在本机出声。
+        case deaf
     }
 
     /// 前面还有这么多秒听过的就先歇着。
@@ -33,9 +37,10 @@ public enum TranscriptListeningPolicy {
     public static func mode(_ s: Situation, offset: Double?, heardAhead: Double) -> Mode {
         guard s.enabled, s.recognizerReady, s.isPlaying, s.hasTranscript, s.hasAudience,
               let inserted = s.insertedSecs, inserted > SpotifyEpisodes.insertedAudioSlackSecs else { return .off }
-        guard let offset else { return .searching }
-        if offset >= inserted - TranscriptOffsetMap.edgeSlack { return .off }
-        return heardAhead > restSecs ? .resting : .watching
+        if let offset, offset >= inserted - TranscriptOffsetMap.edgeSlack { return .off }
+        if offset != nil, heardAhead > restSecs { return .resting }
+        guard s.canHear else { return .deaf }
+        return offset == nil ? .searching : .watching
     }
 }
 
@@ -48,7 +53,7 @@ public struct TranscriptFollower: Equatable, Sendable {
     /// 最近一次比响静不像文字稿。
     public private(set) var rhythmSuspicious = false
 
-    /// 离最近一次确认这么远以内(接着放、往前后跳一小段)先沿用那个偏移。
+    /// 从最近一次确认往后这么远以内(接着放、往后跳一小段)先沿用那个偏移。往前不沿用:中间可能隔着一段插播。
     static let carrySecs = 45.0
 
     public init(inserted: Double) { map = TranscriptOffsetMap(inserted: inserted) }
@@ -61,7 +66,7 @@ public struct TranscriptFollower: Equatable, Sendable {
     /// 此刻该按哪个偏移显示;nil = 收起。
     public func offset(at position: Double) -> Double? {
         if case .program(let offset) = map.reading(at: position) { return offset }
-        guard let confirmed, abs(position - confirmed.position) <= Self.carrySecs else { return nil }
+        guard let confirmed, position >= confirmed.position, position - confirmed.position <= Self.carrySecs else { return nil }
         return confirmed.offset
     }
 

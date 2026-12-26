@@ -211,10 +211,7 @@ func TestResolveSpotifyTranscript(t *testing.T) {
 
 // 回复里带上单集原来的长度(本机元数据缓存)和文字稿的末尾:App 拿它们判断插没插广告。
 func TestResolveSpotifyTranscriptCarriesOriginalLength(t *testing.T) {
-	dir, root := useSpotifyCacheDir(t), t.TempDir()
-	old := spotifyISRCUsersDirOverride
-	spotifyISRCUsersDirOverride = root
-	t.Cleanup(func() { spotifyISRCUsersDirOverride = old })
+	dir, root := useSpotifyCacheDir(t), useSpotifyUsersDir(t)
 	doc := transcriptDoc(transcriptSentence(1000, "Hello", 1500, "."),
 		`{"startMs":2000,"musicClosedCaption":{"endMs":9500,"text":"Music playing"}}`)
 	writeSpotifyCacheEntry(t, dir, "0000000000000005_0", spotifyTranscriptCacheEntry(spotifyTranscriptURL(testEpisodeID), zstdBytes(t, doc)))
@@ -239,6 +236,73 @@ func TestResolveSpotifyTranscriptCarriesOriginalLength(t *testing.T) {
 	}
 	if ms := spotifyLocalEpisodeMs(testOtherEpisodeID); ms != 0 {
 		t.Fatalf("别的类型不算: %d", ms)
+	}
+}
+
+// writeEpisodeLength 往一个账号的元数据缓存里写这一集的原长,`at` 是文件的修改时间。
+func writeEpisodeLength(t *testing.T, root, user, episode string, ms uint64, at time.Time) {
+	t.Helper()
+	ledger := filepath.Join(root, user, "primary.ldb")
+	if err := os.MkdirAll(ledger, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	table := filepath.Join(ledger, "000001.ldb")
+	testWriteTable(t, table, []testLDBEntry{{key: string(spotifyXmetaKeyURI(spotifyEpisodeKind, "spotify:episode:"+episode)), seq: 1,
+		value: string(pbMsg(pbVarint(1, 10), pbBytes(2, pbMsg(pbStr(1, "type.googleapis.com/spotify.metadata.Episode"),
+			pbBytes(2, pbMsg(pbStr(2, "Episode"), pbVarint(7, ms*2)))))))}}, 2, true)
+	if err := os.Chtimes(table, at, at); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func useSpotifyUsersDir(t *testing.T) string {
+	t.Helper()
+	root, old, pauses := t.TempDir(), spotifyISRCUsersDirOverride, spotifyEpisodeReread
+	spotifyISRCUsersDirOverride, spotifyEpisodeReread = root, nil
+	t.Cleanup(func() { spotifyISRCUsersDirOverride, spotifyEpisodeReread = old, pauses })
+	return root
+}
+
+// 登录过几个账号时按客户端最近在写的那一份,不按目录名。
+func TestSpotifyLocalEpisodeMsPrefersLiveAccount(t *testing.T) {
+	root := useSpotifyUsersDir(t)
+	writeEpisodeLength(t, root, "a-user", testEpisodeID, 600000, time.Unix(1_700_000_000, 0))
+	writeEpisodeLength(t, root, "b-user", testEpisodeID, 762383, time.Unix(1_700_000_600, 0))
+	if ms := spotifyLocalEpisodeMs(testEpisodeID); ms != 762383 {
+		t.Fatalf("要在用的那个账号的: %d", ms)
+	}
+	writeEpisodeLength(t, root, "a-user", testOtherEpisodeID, 5000, time.Unix(1_700_001_200, 0))
+	if ms := spotifyLocalEpisodeMs(testEpisodeID); ms != 762383 {
+		t.Fatalf("在用的那个账号里没有,别的账号里有: %d", ms)
+	}
+}
+
+// 第一次没读到(客户端正在合并文件)隔一会儿再读。
+func TestSpotifyLocalEpisodeMsReadsAgain(t *testing.T) {
+	root := useSpotifyUsersDir(t)
+	writeEpisodeLength(t, root, "a-user", testOtherEpisodeID, 5000, time.Unix(1_700_000_000, 0))
+	spotifyEpisodeReread = []time.Duration{40 * time.Millisecond, 400 * time.Millisecond}
+	go func() {
+		time.Sleep(80 * time.Millisecond)
+		staged := t.TempDir()
+		writeEpisodeLength(t, staged, "x", testEpisodeID, 762383, time.Unix(1_700_000_000, 0))
+		_ = os.Rename(filepath.Join(staged, "x", "primary.ldb", "000001.ldb"), filepath.Join(root, "a-user", "primary.ldb", "000002.ldb"))
+	}()
+	if ms := spotifyLocalEpisodeMs(testEpisodeID); ms != 762383 {
+		t.Fatalf("后来读得到的要拿到: %d", ms)
+	}
+}
+
+// 文字稿比元数据里的原长还长:元数据是换音频之前的,不给。
+func TestResolveSpotifyTranscriptDropsOutdatedLength(t *testing.T) {
+	dir, root := useSpotifyCacheDir(t), useSpotifyUsersDir(t)
+	writeSpotifyCacheEntry(t, dir, "0000000000000006_0", spotifyTranscriptCacheEntry(spotifyTranscriptURL(testEpisodeID),
+		zstdBytes(t, transcriptDoc(transcriptSentence(1000, "Hello"), transcriptSentence(90000, "Bye")))))
+	for _, c := range []struct{ ms, want int }{{60000, 0}, {89000, 89000}, {95000, 95000}} {
+		writeEpisodeLength(t, root, "a-user", testEpisodeID, uint64(c.ms), time.Unix(1_700_000_000, 0))
+		if r := resolvePodcastTranscript(testEpisodeID); !r.Found || r.OriginalMs != c.want {
+			t.Fatalf("原长 %d: 给出 %d, 要 %d", c.ms, r.OriginalMs, c.want)
+		}
 	}
 }
 

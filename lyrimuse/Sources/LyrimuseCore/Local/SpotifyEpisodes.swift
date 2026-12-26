@@ -73,6 +73,8 @@ public enum SpotifyEpisodes {
         /// 通知报过的最短时长(秒)。开播那条通知报的是单集原来的长度,插播广告只会把后来报的拉长;一条通知里单集 id 和时长是一起来的,
         /// 不会串到别的曲目上,所以留得住。
         var noticeDuration: Double?
+        /// 见过这一集从头开播的那条通知:原长已经有准数,不用再拿文字稿的末尾猜。
+        var sawStart = false
         /// 脚本最近一次报的时长(秒)。换曲那一下脚本、会话都可能带着上一条的时长,所以只留最近一次,下一次读数就盖掉,
         /// 别跟通知那份一样取见过的最短(见 02 章决策 386)。
         var scriptDuration: Double?
@@ -101,7 +103,7 @@ public enum SpotifyEpisodes {
         public var originalDuration: Double? {
             if webBundleID != nil { return webOriginalDuration }
             guard let known = [noticeDuration, scriptDuration, sessionDuration, cachedDuration].compactMap({ $0 }).min() else { return nil }
-            if cachedDuration == nil, let transcriptEnd, let sessionDuration,
+            if cachedDuration == nil, !sawStart, let transcriptEnd, let sessionDuration,
                sessionDuration - known <= SpotifyEpisodes.insertedAudioSlackSecs,
                sessionDuration - transcriptEnd > SpotifyEpisodes.unspokenTailSecs { return transcriptEnd }
             return known
@@ -162,8 +164,9 @@ public enum SpotifyEpisodes {
         }
     }
 
-    /// 会话时长比原来长出这么多以内算没有插播广告(同一集两边报的时长本来就差零点几秒)。
-    public static let insertedAudioSlackSecs: Double = 1.5
+    /// 会话时长比原来长出这么多以内算没有插播广告(同一集两边报的时长本来就差零点几秒)。跟对时那边是同一个数:
+    /// 这里算插了广告、那边算没有插播,文字稿就两头都不显示。
+    public static let insertedAudioSlackSecs: Double = TranscriptOffsetMap.edgeSlack
     /// 没插广告的单集,文字稿末尾之后最多还有这么久没话。量过的 17 集最长 10.9 秒,插了广告的 12 集最少多出 86 秒。
     public static let unspokenTailSecs: Double = 20
     static let sessionSettleSecs: Double = 1.5
@@ -192,15 +195,18 @@ public enum SpotifyEpisodes {
         return String(uri.dropFirst(prefix.count))
     }
 
-    /// 记下此刻放的这一集。`notice` 是说着这一集的那条通知报的时长,`script` 是脚本这一次报的;没有的一边传 nil。
+    /// 记下此刻放的这一集。`notice` 是说着这一集的那条通知报的时长,`noticeAtStart` 是它发在从头开播那一刻,`script` 是脚本
+    /// 这一次报的;没有的一边传 nil。
     /// 认不出 id 的(`noteUnidentified`)共用空 id 这一格:单集名也一样才沿用上次记的节目名、时长和倍速。
     @discardableResult
-    public static func note(id: String, title: String, show: String, notice: Double? = nil, script: Double? = nil, now: Date = Date()) -> Episode {
+    public static func note(id: String, title: String, show: String, notice: Double? = nil, noticeAtStart: Bool = false, script: Double? = nil,
+                            now: Date = Date()) -> Episode {
         func usable(_ duration: Double?) -> Double? { duration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } }
         return state.withLock { s in
             let old = s.recent.first { $0.id == id && $0.webBundleID == nil && (!id.isEmpty || $0.title == title) }
             let episode = Episode(id: id, title: title, show: show.isEmpty ? old?.show ?? "" : show,
                                   noticeDuration: [old?.noticeDuration, usable(notice)].compactMap { $0 }.min(),
+                                  sawStart: old?.sawStart == true || (noticeAtStart && usable(notice) != nil),
                                   scriptDuration: usable(script) ?? old?.scriptDuration,
                                   cachedDuration: old?.cachedDuration, transcriptEnd: old?.transcriptEnd,
                                   transcriptFound: old?.transcriptFound ?? false,

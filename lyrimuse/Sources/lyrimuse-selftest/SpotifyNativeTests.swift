@@ -273,6 +273,17 @@ func runSpotifyNativeTests() {
                     [112.699, 1, 1], "Spotify 单集放到一半: 元数据里没有,会话比文字稿末尾长出一大截就当插了广告")
         expectEqual([10.9, 19.9].map { tail in plans(midway("tail", session: 1000 + tail, original: nil, end: 1000))[0] }, [.asIs, .asIs],
                     "Spotify 单集放到一半: 元数据里没有,片尾音乐那么长的尾巴不当广告")
+        E.reset()
+        E.note(id: "whole", title: "whole", show: "Show", notice: 1060, noticeAtStart: true, script: 1060)
+        E.noteSession(session("whole", duration: 1060), forEpisode: "whole")
+        let quietTail = E.noteTranscript(.init(episode: "whole", lrc: "x", yrc: "", originalDuration: nil, end: 1000), forEpisode: "whole")
+        expectEqual([plans(quietTail), plans(E.note(id: "whole", title: "whole", show: "Show", script: 1060))], [[.asIs, .asIs], [.asIs, .asIs]],
+                    "Spotify 单集原长: 见过从头开播的通知、跟会话一样长的,片尾再长也不当广告")
+        expectEqual(plans(midway("resumed", session: 874.449, notice: 874.449, original: nil, end: 761.75))[0], .hidden,
+                    "Spotify 单集原长: 中途才发的通知报的可能已经连广告一起算,照旧看文字稿的末尾")
+        expectEqual([["Playback Position": 0.0], ["Playback Position": 0.4], ["Playback Position": 12.0], [:]].map { (position: [String: Double]) in
+            SpotifyNotificationHint(userInfo: position.reduce(into: ["Track ID": "spotify:episode:x"] as [AnyHashable: Any]) { $0[$1.key] = $1.value })?.atStart
+        }, [true, true, false, false], "Spotify 单集原长: 通知发在从头开播那一刻才算")
         expectEqual(plans(midway("credits", session: 1060, original: 1060, end: 1000)), [.asIs, .asIs], "Spotify 单集原长: 元数据说没插广告,片尾再长也照常显示")
         expectEqual(plans(midway("bare", session: 874.449, original: nil, end: nil)), [.asIs, .asIs], "Spotify 单集原长: 哪儿都没说过原长、也没有末尾的照常显示")
         expectEqual(E.noteTranscript(.init(episode: "other", lrc: "x", yrc: "", originalDuration: 1), forEpisode: "bare") == nil, true,
@@ -346,7 +357,7 @@ func runSpotifyNativeTests() {
             E.noteWeb(id: id, title: "Ep 1", show: "Show", bundleID: safari, publisher: "Host", originalDuration: original, sessionDuration: session)
                 .timelineMatchesTranscript
         }
-        expectEqual([matches(original: 100, session: 100.05), matches(original: nil, session: nil), matches(original: 100, session: 102),
+        expectEqual([matches(original: 100, session: 100.05), matches(original: nil, session: nil), matches(original: 100, session: 102.5),
                      matches(original: 100, session: 30)],
                     [true, true, false, false], "Spotify 网页版单集: 一样长才显示文字稿,没报的沿用上次;插了广告、试听片段都不显示")
         expectEqual([E.episode(bundleID: safari, title: "Ep 1", artist: "Show")?.id, E.episode(bundleID: spotify, title: "Ep 1", artist: "Show")?.id,

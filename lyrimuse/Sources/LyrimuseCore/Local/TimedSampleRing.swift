@@ -11,6 +11,8 @@ public final class TimedSampleRing: @unchecked Sendable {
         /// 按回调时刻量出来的采样率。
         public var sampleRate: Double
         public var duration: Double { Double(samples.count) / sampleRate }
+        /// 最后一个采样出声的墙钟时刻。
+        public var endedAt: Date { startedAt.addingTimeInterval(duration) }
         /// 一个非零采样都没有:播放器自己静音了,或者没给授权。
         public var isSilent: Bool { !samples.contains { $0 != 0 } }
     }
@@ -26,6 +28,8 @@ public final class TimedSampleRing: @unchecked Sendable {
 
     /// 相邻两次回调的时刻比声音本身多出这么多,就是中间断过(暂停、换设备),断点之前的不要。
     static let gapSecs = 0.25
+    /// 最后一次回调比此刻早这么多,声音就是停了(换到别的设备放、播放器退出),剩下的是旧录音。蓝牙耳机唤醒时的空档比它短。
+    static let staleSecs = 2.0
 
     public init(seconds: Double, nominalRate: Double) {
         self.nominalRate = nominalRate
@@ -58,8 +62,8 @@ public final class TimedSampleRing: @unchecked Sendable {
         os_unfair_lock_unlock(&lock)
     }
 
-    /// 最近 `seconds` 秒;攒够 `minimum` 秒才给。
-    public func clip(last seconds: Double, minimum: Double) -> Clip? {
+    /// 最近 `seconds` 秒;攒够 `minimum` 秒才给,到 `now` 已经停了的不给。
+    public func clip(last seconds: Double, minimum: Double, now: Date = Date()) -> Clip? {
         os_unfair_lock_lock(&lock)
         defer { os_unfair_lock_unlock(&lock) }
         let oldest = max(0, written - capacity)
@@ -67,6 +71,7 @@ public final class TimedSampleRing: @unchecked Sendable {
         let measured = Double(last.frame - first.frame) / (last.at - first.at)
         // 量出来的离谱(刚开始回调抖动)就用报的那个。
         let rate = last.at - first.at > 1 && measured > nominalRate * 0.5 && measured < nominalRate * 1.5 ? measured : nominalRate
+        guard now.timeIntervalSince1970 - last.at - Double(written - last.frame) / rate <= Self.staleSecs else { return nil }
         let start = max(first.frame, written - Int(seconds * rate))
         guard Double(written - start) / rate >= minimum else { return nil }
         let samples = (start..<written).map { buffer[$0 % capacity] }

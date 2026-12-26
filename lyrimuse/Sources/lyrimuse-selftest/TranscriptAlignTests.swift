@@ -117,6 +117,89 @@ func runTranscriptAlignTests() {
                     "对时 停听: 开关没开、识别没准备好、暂停、没有文字稿、没有界面在用、时长没报、没插广告,任一条就不听")
         expectEqual([Policy.mode(on, offset: 90, heardAhead: 0), Policy.mode(on, offset: 90, heardAhead: 60), Policy.mode(on, offset: 179, heardAhead: 0)],
                     [.watching, .resting, .off], "对时 停听: 知道偏移只看着,听过的那截歇着,插播放完就停")
+        var deaf = on
+        deaf.canHear = false
+        expectEqual([Policy.mode(deaf, offset: nil, heardAhead: 0), Policy.mode(deaf, offset: 90, heardAhead: 0), Policy.mode(deaf, offset: 90, heardAhead: 60),
+                     Policy.mode(deaf, offset: 179, heardAhead: 0)], [.deaf, .deaf, .resting, .off], "对时 停听: 读不到声音就不取声")
+    }
+
+    // ---- 读不到声音:停下、隔一阵再试、该不该说没授权 ----
+    do {
+        let t0 = Date(timeIntervalSince1970: 3_000_000)
+        func run(_ h: inout TranscriptHearing, _ sound: TranscriptHearing.Sound, outputting: Bool, from: Int, seconds: Int) {
+            for i in 0..<seconds { h.heard(sound, outputting: outputting, at: t0 + Double(from + i)) }
+        }
+        var remote = TranscriptHearing()
+        run(&remote, .none, outputting: false, from: 0, seconds: 12)
+        expectEqual(remote.phase, .listening, "对时 听不见: 头十来秒先等着")
+        run(&remote, .none, outputting: false, from: 12, seconds: 1)
+        expectEqual([remote.phase == .deaf, remote.likelyDenied], [true, false], "对时 听不见: 在别的设备上放的,12 秒停下,不说没授权")
+        for i in 0..<60 { remote.checked(outputting: false, at: t0 + 20 + Double(i) * 10) }
+        expectEqual(remote.phase, .deaf, "对时 听不见: 本机一直没出声就一直不取声")
+        remote.checked(outputting: true, at: t0 + 700)
+        expectEqual(remote.phase, .trying, "对时 听不见: 本机又出声了马上试")
+        run(&remote, .audible, outputting: true, from: 701, seconds: 1)
+        expectEqual(remote.phase, .listening, "对时 听不见: 听见就恢复")
+
+        var denied = TranscriptHearing()
+        run(&denied, .silent, outputting: true, from: 0, seconds: 13)
+        expectEqual([denied.phase == .deaf, denied.likelyDenied], [true, true], "对时 听不见: 在出声却一直是静音,说没授权")
+        denied.checked(outputting: true, at: t0 + 22)
+        expectEqual(denied.phase, .deaf, "对时 听不见: 一直在出声的不急着再试")
+        denied.checked(outputting: true, at: t0 + 42)
+        run(&denied, .silent, outputting: true, from: 43, seconds: 4)
+        expectEqual([denied.phase == .trying, denied.likelyDenied], [true, true], "对时 听不见: 半分钟试一次,试的时候提示还在")
+        run(&denied, .silent, outputting: true, from: 47, seconds: 1)
+        expectEqual(denied.phase, .deaf, "对时 听不见: 试几秒还是没有就停")
+        denied.checked(outputting: true, at: t0 + 80)
+        run(&denied, .audible, outputting: true, from: 81, seconds: 1)
+        expectEqual([denied.phase == .listening, denied.likelyDenied], [true, false], "对时 听不见: 授权之后听见了,提示收起")
+        run(&denied, .silent, outputting: true, from: 82, seconds: 13)
+        expectEqual([denied.phase == .deaf, denied.likelyDenied], [true, false], "对时 听不见: 听见过再变静音是播放器自己调低了,不说没授权")
+
+        var again = TranscriptHearing()
+        run(&again, .silent, outputting: true, from: 0, seconds: 13)
+        again.restart()
+        expectEqual([again.phase == .listening, again.likelyDenied], [true, true], "对时 听不见: 暂停再放从头听,提示不动")
+        again.forgetDenial()
+        expectEqual(again.likelyDenied, false, "对时 听不见: 换了一集、拨了开关提示收起")
+        run(&again, .silent, outputting: true, from: 100, seconds: 10)
+        run(&again, .audible, outputting: true, from: 110, seconds: 1)
+        run(&again, .none, outputting: true, from: 111, seconds: 12)
+        expectEqual(again.phase, .listening, "对时 听不见: 听见一次就重新数")
+    }
+
+    // ---- 识别一直不返回 ----
+    do {
+        let t0 = Date(timeIntervalSince1970: 3_100_000)
+        var slot = TranscriptRecognitionSlot()
+        let first = slot.begin(at: t0)
+        expectEqual([slot.isFree(at: t0 + 5), slot.isFree(at: t0 + 60), slot.isFree(at: t0 + 61)], [false, false, true], "对时 识别: 一分钟没回就放下一段进来")
+        let second = slot.begin(at: t0 + 61)
+        expectEqual([slot.finish(first), slot.isFree(at: t0 + 62), slot.finish(second), slot.isFree(at: t0 + 62)], [false, false, true, true],
+                    "对时 识别: 放弃的那次后来回了不算,也不腾出别人占着的")
+    }
+
+    // ---- 语言包的状态跟着语言走,不跟着单集走 ----
+    expectEqual([TranscriptSpeechPack.resolve(language: "日文", installed: false, downloading: nil), .resolve(language: "日文", installed: false, downloading: 0.4),
+                 .resolve(language: "日文", installed: true, downloading: 0.9)],
+                [.missing(language: "日文"), .downloading(language: "日文", fraction: 0.4), .ready], "对时 语言包: 正在下的换了一集还是在下")
+
+    // ---- 听声音那一头的接线 ----
+    do {
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let aligner = strippingCommentLines((try? String(contentsOf: sources.appendingPathComponent("lyrimuse/UI/PodcastTranscriptAligner.swift"), encoding: .utf8)) ?? "")
+        let evaluate = sourceBody("private func evaluate()", in: aligner), tick = sourceBody("private func tick()", in: aligner)
+        let schedule = sourceBody("private func schedule()", in: aligner)
+        expectEqual([sourceHas(evaluate, "situation.canHear = hearing.phase != .deaf"),
+                     sourceHas(evaluate, "source.setTranscriptAligning(mode == .searching && hearing.phase == .listening)"),
+                     sourceHas(schedule, "case .deaf: ear.stop(); startTimer(every: TranscriptHearing.checkEvery)"),
+                     sourceHas(tick, "ear.checkOutputting(bundleID: listeningTo)"), sourceHas(tick, "guard hearing.phase == .listening, let clip")],
+                    [true, true, true, true, true], "对时 接线: 听不见时不说正在对时、拆 tap、只看播放器有没有出声")
+        expectEqual([sourceHas(evaluate, "if switched { hearing.restart() }"), sourceHas(evaluate, "} else if switched {\nschedule()"),
+                     sourceHas(schedule, "ear.listen(bundleID: listeningTo)")], [true, true, true], "对时 接线: 同一集换了播放器接着放,改听新的那个")
+        expectEqual([sourceHas(sourceBody("private func checkPack(", in: aligner), "downloading: self.downloads[choice.identifier])"),
+                     sourceHas(sourceBody("func downloadPack()", in: aligner), "downloads[id] = 0")], [true, true], "对时 接线: 语言包的下载进度存在单集之外")
     }
 
     // ---- 听到之后显不显示 ----
@@ -135,6 +218,12 @@ func runTranscriptAlignTests() {
         expectEqual(f.offset(at: 151), nil, "对时 收起: 连着两次像广告就收")
         f.noteSpeech(.program(offset: 180, from: 240, to: 246), from: 239)
         expectEqual([f.offset(at: 247), f.offset(at: 120), f.offset(at: 200)], [180, 90, nil], "对时 显示: 广告过后按新的,拖回前面按旧的,广告那截不显示")
+        var last = TranscriptFollower(inserted: 180)
+        last.noteSpeech(.program(offset: 180, from: 240, to: 246), from: 239)
+        expectEqual([last.offset(at: 230), last.offset(at: 247), last.offset(at: 900)], [nil, 180, 180], "对时 显示: 最后一段广告后往回拖,不按广告后的偏移")
+        var back = Policy.Situation()
+        back.enabled = true; back.recognizerReady = true; back.isPlaying = true; back.hasTranscript = true; back.hasAudience = true; back.insertedSecs = 180
+        expectEqual([230.0, 247].map { Policy.mode(back, offset: last.offset(at: $0), heardAhead: 0) }, [.searching, .off], "对时 停听: 往回拖到没听过的地方接着听")
         var g = TranscriptFollower(inserted: 180)
         g.noteSpeech(.program(offset: 0, from: 10, to: 16), from: 9)
         g.noteRhythm(0.05, at: 24)
@@ -162,6 +251,16 @@ func runTranscriptAlignTests() {
         expectEqual([grown?.timelineMatchesTranscript == false, abs((grown?.insertedSecs ?? 0) - 182) < 0.01], [true, true], "对时 时长: 随后变长就是插了广告")
         let same = SpotifyEpisodes.noteSession(session(582.8), forEpisode: "e", now: t0.addingTimeInterval(3.2))
         expectEqual(same?.sessionSettled(now: t0.addingTimeInterval(3.2)), true, "对时 时长: 一秒半没再变就算稳了")
+    }
+
+    // ---- 多出一两秒的不算插了广告,照常显示 ----
+    do {
+        func plan(_ session: Double) -> [Bool] {
+            let e = SpotifyEpisodes.Episode(id: "s", title: "T", show: "S", noticeDuration: 600, sessionDuration: session)
+            return [e.transcriptPlan(aligning: true) == .asIs, TranscriptOffsetMap(inserted: e.insertedSecs ?? 0).reading(at: 10) == .program(offset: 0)]
+        }
+        expectEqual([plan(601.4), plan(601.8), plan(602), plan(602.5)], [[true, true], [true, true], [true, true], [false, false]],
+                    "对时 时长: 这里算插了广告的,对时那边一定也算")
     }
 
     // ---- 选哪份语言包 ----
@@ -219,24 +318,27 @@ func runTranscriptAlignTests() {
                     [true, true, true], "没有文字稿 提示: 按钮翻到设置里「跟随声音」那一行")
         expectEqual(sourceHas(sourceBody("private func refreshPlayerSubtitles()", in: code("LyrimuseCore/Local/LocalPlaybackSource.swift")),
                               "SpotifyEpisodes.episode(lastSnapshot)?.insertedAds(follows: TranscriptAlignment.isEnabled)")
-                        && sourceHas(code("lyrimuse/UI/PodcastTranscriptAligner.swift"), "TranscriptAlignment.setEnabled(on)\nself?.source.transcriptTimingChanged()"), true,
+                        && sourceHas(code("lyrimuse/UI/PodcastTranscriptAligner.swift"), "TranscriptAlignment.setEnabled(on)\nself?.hearing.forgetDenial()\nself?.source.transcriptTimingChanged()"), true,
                     "没有文字稿 提示: 每拍看一次,拨开关当场换")
     }
 
     // ---- 录音环:报 48k、实际 44.1k ----
     do {
         let ring = TimedSampleRing(seconds: 4, nominalRate: 48_000)
+        func at(_ t: Double) -> Date { Date(timeIntervalSince1970: t) }
         let block = [Float](repeating: 0.5, count: 441)
         func feed(_ count: Int, from start: Double) { for i in 0..<count { ring.write(block, frames: 441, stride: 1, at: start + Double(i) * 0.01) } }
         feed(100, from: 1000)
-        expectEqual(ring.clip(last: 3, minimum: 2) == nil, true, "对时 录音: 没攒够不给")
+        expectEqual(ring.clip(last: 3, minimum: 2, now: at(1001)) == nil, true, "对时 录音: 没攒够不给")
         feed(500, from: 1001)
-        let clip = ring.clip(last: 3, minimum: 2)
+        let clip = ring.clip(last: 3, minimum: 2, now: at(1006))
+        expectEqual([ring.clip(last: 3, minimum: 2, now: at(1007.5)) == nil, ring.clip(last: 3, minimum: 2, now: at(1008.5)) == nil], [false, true],
+                    "对时 录音: 停了两秒以上的旧录音不给")
         expectEqual([abs((clip?.sampleRate ?? 0) - 44_100) < 5, abs((clip?.startedAt.timeIntervalSince1970 ?? 0) - 1003) < 0.02, abs((clip?.duration ?? 0) - 3) < 0.01, clip?.isSilent == false],
                     [true, true, true, true], "对时 录音: 采样率按回调时刻量,说得清哪一刻出的声")
         feed(50, from: 1010)
-        expectEqual(ring.clip(last: 3, minimum: 1) == nil, true, "对时 录音: 断过之后断点前的不要")
+        expectEqual(ring.clip(last: 3, minimum: 1, now: at(1010.5)) == nil, true, "对时 录音: 断过之后断点前的不要")
         ring.clear()
-        expectEqual(ring.clip(last: 3, minimum: 0) == nil, true, "对时 录音: 清空之后什么都没有")
+        expectEqual(ring.clip(last: 3, minimum: 0, now: at(1010.5)) == nil, true, "对时 录音: 清空之后什么都没有")
     }
 }

@@ -17,17 +17,6 @@ import os
 final class PodcastTranscriptAligner: ObservableObject {
     static let shared = PodcastTranscriptAligner()
 
-    /// 识别这一集要用的系统语言包。
-    enum Pack: Equatable {
-        /// 还没碰到插了广告的单集,不知道要哪种语言。
-        case unknown
-        case ready
-        case missing(language: String)
-        case downloading(language: String, fraction: Double)
-        case failed(language: String)
-        case unsupported(language: String)
-    }
-
     private nonisolated static let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "transcript-align")
 
     /// 本机识别从 macOS 26 起才有。
@@ -36,8 +25,8 @@ final class PodcastTranscriptAligner: ObservableObject {
         return false
     }()
 
-    @Published private(set) var pack: Pack = .unknown
-    /// 播放器在出声、却一直只读到静音:多半没给「仅系统录音」授权。
+    @Published private(set) var pack: TranscriptSpeechPack = .unknown
+    /// 见 `TranscriptHearing.likelyDenied`。
     @Published private(set) var likelyDenied = false
 
     private let source = LocalPlaybackSource.shared
@@ -45,6 +34,11 @@ final class PodcastTranscriptAligner: ObservableObject {
     private var subscriptions: Set<AnyCancellable> = []
     private var timer: Timer?
     private var mode: TranscriptListeningPolicy.Mode = .off
+    private var hearing = TranscriptHearing()
+    /// 此刻听的是哪个播放器。
+    private var listeningTo = ""
+    /// 正在下的语言包和进度,换了一集、拨了开关也接着算。
+    private var downloads: [String: Double] = [:]
 
     /// 此刻对着的那一集,换了一集或者广告总长变了就从头来。
     private var target: TranscriptAlignment.Target?
@@ -55,11 +49,11 @@ final class PodcastTranscriptAligner: ObservableObject {
     private var shownSegments: [TranscriptOffsetMap.Segment]?
     private var lastMoment: TranscriptPlaybackMoment?
     private var generation = 0
-    private var recognizing = false
+    private var slot = TranscriptRecognitionSlot()
+    private var recognition: Task<Void, Never>?
     private var lastRecognizedAt = Date.distantPast
     private var recognitions = 0
     private var searchingSince: Date?
-    private var silentSince: Date?
 
     /// 识别用多长一段;响静不像了用短的,少掺进广告前的那几秒。
     private static let clipSecs = 8.0
@@ -69,7 +63,6 @@ final class PodcastTranscriptAligner: ObservableObject {
     private static let slowSearchAfter = 180.0
     private static let slowSearchEvery = 10.0
     private static let watchEvery = 12.0
-    private static let deniedAfter = 12.0
 
     func start() {
         guard subscriptions.isEmpty, Self.isSupported else { return }
@@ -78,6 +71,7 @@ final class PodcastTranscriptAligner: ObservableObject {
         }
         AppSettings.shared.$podcastTranscriptFollowsAudio.removeDuplicates().sink { [weak self] on in
             TranscriptAlignment.setEnabled(on)
+            self?.hearing.forgetDenial()
             // 歌词窗口的提示跟着开关当场换。
             self?.source.transcriptTimingChanged()
             // 从关拨到开的那一下就去要授权,别等到下一集插了广告才突然弹框。
@@ -116,6 +110,10 @@ final class PodcastTranscriptAligner: ObservableObject {
             || abs((current?.inserted ?? 0) - (target?.inserted ?? 0)) > 1 {
             adopt(current)
         }
+        // 同一集换了播放器接着放(网页版换到桌面版):原来那份声音不是它的了。
+        let player = source.lastResolvedBundleID ?? "", switched = player != listeningTo
+        listeningTo = player
+        if switched { hearing.restart() }
         let now = Date()
         let here = position(at: now) ?? 0
         noteJump(to: here, at: now)
@@ -126,14 +124,19 @@ final class PodcastTranscriptAligner: ObservableObject {
         situation.hasTranscript = index != nil
         situation.insertedSecs = target?.inserted
         situation.hasAudience = LyricsAudience.isPresent
+        situation.canHear = hearing.phase != .deaf
         let next = TranscriptListeningPolicy.mode(situation, offset: follower.offset(at: here), heardAhead: follower.map.heardAhead(of: here))
         if next != mode {
             Self.logger.info("transcript-align: mode=\(String(describing: next), privacy: .public) position=\(here, format: .fixed(precision: 1), privacy: .public) recognitions=\(self.recognitions, privacy: .public)")
             if next == .searching { searchingSince = now }
             mode = next
-            source.setTranscriptAligning(next == .searching)
+            schedule()
+        } else if switched {
             schedule()
         }
+        // 停下之后隔一阵试的那几秒不说正在对时,听见了才说。
+        source.setTranscriptAligning(mode == .searching && hearing.phase == .listening)
+        if likelyDenied != hearing.likelyDenied { likelyDenied = hearing.likelyDenied }
         if situation.isPlaying || shownSegments != nil { present(at: here) }
     }
 
@@ -143,12 +146,13 @@ final class PodcastTranscriptAligner: ObservableObject {
         switch mode {
         case .off: ear.stop()
         case .resting: ear.stop(); startTimer(every: 5)
+        case .deaf: ear.stop(); startTimer(every: TranscriptHearing.checkEvery)
         case .watching, .searching:
-            ear.listen(bundleID: source.lastResolvedBundleID ?? "")
+            ear.listen(bundleID: listeningTo)
             startTimer(every: 1)
         }
         if mode == .off || mode == .resting {
-            silentSince = nil
+            hearing.restart()
             lastRecognizedAt = .distantPast
         }
     }
@@ -183,6 +187,8 @@ final class PodcastTranscriptAligner: ObservableObject {
         ear.clear()
         lastMoment = nil
         guard !sameEpisode else { return }
+        hearing.restart()
+        hearing.forgetDenial()
         index = nil
         activity = []
         locale = nil
@@ -208,18 +214,20 @@ final class PodcastTranscriptAligner: ObservableObject {
 
     private func tick() {
         evaluate()
+        if mode == .deaf {
+            ear.checkOutputting(bundleID: listeningTo) { [weak self] outputting in
+                guard let self, self.mode == .deaf else { return }
+                self.hearing.checked(outputting: outputting, at: Date())
+                self.evaluate()
+            }
+        }
         guard mode == .watching || mode == .searching, let index, let locale else { return }
         ear.retarget()
-        let now = Date(), rate = playbackRate
-        guard let clip = ear.clip(last: Self.clipSecs, minimum: 5) else { return }
-        if clip.isSilent {
-            if silentSince == nil { silentSince = now }
-            let denied = now.timeIntervalSince(silentSince ?? now) > Self.deniedAfter && ear.playerOutputting
-            if denied != likelyDenied { likelyDenied = denied }
-            return
-        }
-        silentSince = nil
-        if likelyDenied { likelyDenied = false }
+        let now = Date(), rate = playbackRate, before = hearing
+        let sound = ear.clip(last: 1, minimum: 0.1).map { $0.isSilent ? TranscriptHearing.Sound.silent : .audible }
+        hearing.heard(sound ?? .none, outputting: ear.playerOutputting, at: now)
+        if hearing.phase != before.phase || hearing.likelyDenied != before.likelyDenied { evaluate() }
+        guard hearing.phase == .listening, let clip = ear.clip(last: Self.clipSecs, minimum: 5), !clip.isSilent else { return }
         guard let clipStart = position(at: clip.startedAt), let here = position(at: now) else { return }
         if mode == .watching, let offset = follower.offset(at: here) {
             let levels = TranscriptRhythm.levels(clip.samples, sampleRate: clip.sampleRate, rate: rate)
@@ -231,7 +239,7 @@ final class PodcastTranscriptAligner: ObservableObject {
         } else {
             every = follower.rhythmSuspicious ? Self.searchEvery : Self.watchEvery
         }
-        guard !recognizing, now.timeIntervalSince(lastRecognizedAt) >= every else { return }
+        guard slot.isFree(at: now), now.timeIntervalSince(lastRecognizedAt) >= every else { return }
         let short = mode == .watching && follower.rhythmSuspicious
         guard let piece = short ? ear.clip(last: Self.shortClipSecs, minimum: 5) : clip, let from = position(at: piece.startedAt) else { return }
         recognize(piece, from: from, rate: rate, index: index, locale: locale)
@@ -239,11 +247,13 @@ final class PodcastTranscriptAligner: ObservableObject {
 
     private func recognize(_ clip: TimedSampleRing.Clip, from: Double, rate: Double, index: TranscriptSpeechMatch.Index, locale: Locale) {
         guard #available(macOS 26.0, *) else { return }
-        recognizing = true
-        lastRecognizedAt = Date()
+        // 上一次还没回就轮到这一次,是等过了头的。
+        recognition?.cancel()
+        let started = Date(), number = slot.begin(at: started)
+        lastRecognizedAt = started
         recognitions += 1
         let turn = generation, allowed = -TranscriptOffsetMap.edgeSlack...(follower.map.inserted + TranscriptOffsetMap.edgeSlack)
-        Task.detached(priority: .utility) {
+        recognition = Task.detached(priority: .utility) {
             var verdict: TranscriptSpeechMatch.Verdict?
             do {
                 let words = try await SpeechClipRecognizer.words(in: clip, locale: locale)
@@ -254,8 +264,8 @@ final class PodcastTranscriptAligner: ObservableObject {
             }
             let result = verdict
             await MainActor.run { [weak self] in
-                guard let self else { return }
-                self.recognizing = false
+                guard let self, self.slot.finish(number) else { return }
+                self.recognition = nil
                 guard let result, turn == self.generation else { return }
                 self.follower.noteSpeech(result, from: from)
                 Self.logger.info("transcript-align: heard \(Self.describe(result), privacy: .public) from=\(from, format: .fixed(precision: 1), privacy: .public)")
@@ -312,15 +322,17 @@ final class PodcastTranscriptAligner: ObservableObject {
         let episode = target?.episodeID
         Task { [weak self] in
             let choice = await SpeechClipRecognizer.locale(for: language)
-            let installed = if let choice { await SpeechClipRecognizer.isInstalled(choice) } else { false }
+            let status = if let choice { await SpeechClipRecognizer.status(of: choice) } else { AssetInventory.Status.unsupported }
             guard let self, let episode, self.target?.episodeID == episode else { return }
             guard let choice else {
                 self.pack = .unsupported(language: Self.name(Locale(identifier: language.minimalIdentifier)))
                 return
             }
             self.locale = choice
-            self.pack = installed ? .ready : .missing(language: Self.name(choice))
-            Self.logger.info("transcript-align: locale=\(choice.identifier, privacy: .public) installed=\(installed, privacy: .public)")
+            self.pack = .resolve(language: Self.name(choice), installed: status == .installed, downloading: self.downloads[choice.identifier])
+            Self.logger.info("transcript-align: locale=\(choice.identifier, privacy: .public) installed=\(status == .installed, privacy: .public)")
+            // 系统已经在下这一份了(App 半路重开过):接上去,跟着报进度。
+            if status == .downloading { self.downloadPack() }
             self.evaluate()
         }
     }
@@ -332,19 +344,24 @@ final class PodcastTranscriptAligner: ObservableObject {
         case .missing, .failed: break
         default: return
         }
-        let name = Self.name(locale)
+        let name = Self.name(locale), id = locale.identifier
+        downloads[id] = 0
         pack = .downloading(language: name, fraction: 0)
         Task { [weak self] in
             do {
                 try await SpeechClipRecognizer.install(locale) { fraction in
                     Task { @MainActor [weak self] in
-                        guard let self, self.locale == locale, case .downloading = self.pack else { return }
+                        guard let self, self.downloads[id] != nil else { return }
+                        self.downloads[id] = fraction
+                        guard self.locale == locale, case .downloading = self.pack else { return }
                         self.pack = .downloading(language: name, fraction: fraction)
                     }
                 }
+                self?.downloads[id] = nil
                 if self?.locale == locale { self?.pack = .ready }
             } catch {
                 Self.logger.warning("transcript-align: language pack failed error=\(error.localizedDescription, privacy: .public)")
+                self?.downloads[id] = nil
                 if self?.locale == locale { self?.pack = .failed(language: name) }
             }
             self?.evaluate()
@@ -355,7 +372,7 @@ final class PodcastTranscriptAligner: ObservableObject {
     var debugState: [String: Any] {
         ["enabled": AppSettings.shared.podcastTranscriptFollowsAudio, "supported": Self.isSupported, "mode": String(describing: mode),
          "episode": target?.episodeID ?? "", "inserted": target?.inserted ?? 0, "locale": locale?.identifier ?? "", "pack": String(describing: pack),
-         "shown": shownSegments != nil, "recognitions": recognitions, "likelyDenied": likelyDenied, "audience": LyricsAudience.isPresent,
+         "shown": shownSegments != nil, "recognitions": recognitions, "hearing": String(describing: hearing.phase), "likelyDenied": likelyDenied, "audience": LyricsAudience.isPresent,
          "tap": ear.isListening, "segments": follower.map.segments.map { ["start": $0.start, "end": $0.end, "offset": $0.offset] }]
     }
 }
@@ -391,6 +408,15 @@ private final class TranscriptEar: @unchecked Sendable {
         }
     }
 
+    /// 不建 tap,只看播放器此刻有没有在本机出声。
+    func checkOutputting(bundleID: String, _ done: @escaping @MainActor @Sendable (Bool) -> Void) {
+        queue.async {
+            guard #available(macOS 14.2, *) else { return }
+            let outputting = ProcessAudioOutput.tapTargets(bundleID: bundleID).contains(where: \.outputting)
+            Task { @MainActor in done(outputting) }
+        }
+    }
+
     /// 播放器换了出声的进程、换了输出设备就重建,两秒看一次。
     func retarget() { queue.async { [self] in connect() } }
 
@@ -418,7 +444,7 @@ private final class TranscriptEar: @unchecked Sendable {
         guard now >= nextRetarget else { return }
         nextRetarget = now + 2
         let rows = ProcessAudioOutput.tapTargets(bundleID: bundleID), wanted = rows.map(\.object)
-        shared.withLockUnchecked { $0.outputting = rows.contains(where: \.outputting) }
+        defer { shared.withLockUnchecked { $0.outputting = rows.contains(where: \.outputting) } }
         guard ProcessAudioOutput.needsRetap(targets: wanted, tapped: targets, tapOutputUID: (tap as? ProcessAudioTap)?.outputDeviceUID,
                                             outputUID: ProcessAudioTap.defaultOutputDeviceUID()) else { return }
         teardown()
@@ -452,12 +478,12 @@ private enum SpeechClipRecognizer {
     }
 
     /// 本机已经有的语言包,App 占用之后状态才是 installed;占用不触发下载。没有的不占用,等用户点下载。
-    static func isInstalled(_ locale: Locale) async -> Bool {
+    static func status(of locale: Locale) async -> AssetInventory.Status {
         if await SpeechTranscriber.installedLocales.contains(where: { $0.identifier == locale.identifier }) {
             await makeRoom(for: locale)
             _ = try? await AssetInventory.reserve(locale: locale)
         }
-        return await AssetInventory.status(forModules: [transcriber(locale)]) == .installed
+        return await AssetInventory.status(forModules: [transcriber(locale)])
     }
 
     /// 占用名额有限,满了先放掉这个 App 占着的别的语言。

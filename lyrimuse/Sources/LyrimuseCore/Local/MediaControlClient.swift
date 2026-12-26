@@ -750,7 +750,7 @@ public enum MediaControlClient {
         let notice = currentSpotifyNotice().flatMap { $0.trackID == uri ? $0 : nil }
         let show = [snapshot.album, notice?.album, snapshot.artist].compactMap { $0 }.first { !$0.isEmpty } ?? ""
         let episode = SpotifyEpisodes.note(id: id, title: snapshot.title ?? "", show: show,
-                                           notice: notice?.duration, script: snapshot.trackDuration)
+                                           notice: notice?.duration, noticeAtStart: notice?.atStart == true, script: snapshot.trackDuration)
         return shownSpotifyEpisode(episode, snapshot)
     }
 
@@ -768,7 +768,7 @@ public enum MediaControlClient {
             if notice?.isEpisode == false { SpotifyEpisodes.leave() }
             return session
         }
-        SpotifyEpisodes.note(id: id, title: notice.name, show: notice.album, notice: notice.duration)
+        SpotifyEpisodes.note(id: id, title: notice.name, show: notice.album, notice: notice.duration, noticeAtStart: notice.atStart)
         return SpotifyEpisodes.noteSession(session, forEpisode: id).map { shownSpotifyEpisode($0, session) } ?? session
     }
 
