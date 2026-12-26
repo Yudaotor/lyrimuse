@@ -1094,7 +1094,7 @@ public final class FeatureSettingsStore: ObservableObject {
         guard !id.isEmpty, trustedPlayers[id] == nil else { return }
         // 内置播放器本来就认,加进来只会让"已信任"列表看起来莫名多几条(引擎侧
         // resolveTrustedPlayers 也会把它们剔掉,这里提前挡住,别让界面先显示后消失)。
-        guard !PlaybackPlayer.allCases.contains(where: { $0 != .auto && $0.bundleIdentifier == id }) else { return }
+        guard PlaybackPlayer.builtin(forBundleID: PlayerBundleAliases.canonical(id)) == nil else { return }
         trustedPlayers[id] = Self.appDisplayName(forBundleID: id) ?? ""
         _ = await save()
     }
@@ -1384,8 +1384,15 @@ public final class FeatureSettingsStore: ObservableObject {
         // 缺的按默认顺序补在末尾(见 completedLyricsPriorityOrder),补完随整份写回。
         lyricsPriorityOrder = Self.completedLyricsPriorityOrder(
             (storedOrder ?? []).compactMap(LyricsPriorityEntry.init(rawValue:)))
+        // 信任名单、排除名单里的播放器别名换成本体的。原件存不下就这次不换,照旧值用。
+        let storedBundles = [Array((f.trustedPlayers ?? [:]).keys), f.lastfmExcludedBundles ?? [],
+                             f.listenBrainzExcludedBundles ?? []].joined()
+        let migratesAliases = PlayerAliasMigration.containsAlias(storedBundles)
+            && PlayerAliasMigration.backUpFeatures(document.url, dataDir: document.url.deletingLastPathComponent())
         // 信任列表里后来成了内置播放器的(KKBOX)挪进播放器选择,见 TrustedPlayers.promotingBuiltins。
-        let promoted = TrustedPlayers.promotingBuiltins(trusted: f.trustedPlayers ?? [:], players: players)
+        let promoted = migratesAliases
+            ? PlayerAliasMigration.trusted(f.trustedPlayers ?? [:], players: players)
+            : TrustedPlayers.promotingBuiltins(trusted: f.trustedPlayers ?? [:], players: players)
         trustedPlayers = promoted.trusted
         players = promoted.players
         playerVariantsOff = Set((f.playerVariantsOff ?? [])
@@ -1395,6 +1402,10 @@ public final class FeatureSettingsStore: ObservableObject {
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
         listenBrainzExcludedBundles = Set((f.listenBrainzExcludedBundles ?? [])
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
+        if migratesAliases {
+            lastfmExcludedBundles = PlayerAliasMigration.exclusions(lastfmExcludedBundles)
+            listenBrainzExcludedBundles = PlayerAliasMigration.exclusions(listenBrainzExcludedBundles)
+        }
         listenBrainzSubmit = f.listenBrainzSubmit ?? true
         listenBrainzShortTracks = f.listenBrainzShortTracks ?? false
         listenBrainzScrobblePoint = f.listenBrainzScrobblePoint.flatMap(LastfmScrobblePoint.init(rawValue:)) ?? .half

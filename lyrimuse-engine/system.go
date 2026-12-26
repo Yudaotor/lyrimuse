@@ -22,6 +22,14 @@ func isKnownPlayerBundleID(bundleID string) bool {
 	return builtinPlayerBundleIDs[bundleID]
 }
 
+// canonicalPlayerBundleID 把内置播放器其他版本的 bundle id 换成本体的;不是别名原样交回。跟 App 的 PlayerBundleAliases.canonical 同一张表。
+func canonicalPlayerBundleID(bundleID string) string {
+	if main, ok := playerBundleAliases[bundleID]; ok {
+		return main
+	}
+	return bundleID
+}
+
 // isTrustedPlayerBundleID 只回答"信任"这一半(不含内置播放器),跟 Swift 侧 TrustedPlayers.isTrusted 同一套判法:
 // 先查本体,登记过平台的浏览器网页应用一律算信任(browserwebapp.go),再按 mediaProxyOwners(生成自 shared/players.json)
 // 换成宿主查。信任播放器的署名纠正用它。
@@ -51,8 +59,8 @@ const mediaPlayerLabelIPhone = "Apple Music (iOS)"
 // 真实的 bundleID(调用方直接传 snapshot.Bundle)如实报告,不看 features().Players。bundleID 的来源是
 // **内置播放器之一、或用户显式信任的未知播放器**,default 分支不是死代码。
 func mediaPlayerLabel(bundleID string) string {
-	// 内置播放器的标签表在 players_generated.go(生成自 shared/players.json)。
-	if label, ok := playerScrobbleLabels[bundleID]; ok {
+	// 内置播放器的标签表在 players_generated.go(生成自 shared/players.json)。旧收听日志里可能记着别名。
+	if label, ok := playerScrobbleLabels[canonicalPlayerBundleID(bundleID)]; ok {
 		return label
 	}
 	// 登记过平台的浏览器网页应用报它自己那个平台(同一张表)。

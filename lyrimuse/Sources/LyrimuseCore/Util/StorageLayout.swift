@@ -155,7 +155,7 @@ public enum StorageLayout {
             .map { parent.appendingPathComponent($0) }
     }
 
-    static func exists(_ url: URL) -> Bool {
+    public static func exists(_ url: URL) -> Bool {
         var st = stat()
         return lstat(url.path, &st) == 0
     }

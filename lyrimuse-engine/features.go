@@ -745,8 +745,8 @@ func resolvePlayers(list []string) map[string]bool {
 	return map[string]bool{playerAuto: true}
 }
 
-// resolveTrustedPlayers 清洗用户信任列表:去掉空 bundle id、去掉首尾空白、去掉五个
-// 内置播放器(它们本来就认,留在这里只会让"已信任"列表看起来莫名多几条)。
+// resolveTrustedPlayers 清洗用户信任列表:去掉空 bundle id、去掉首尾空白、去掉
+// 内置播放器和它们的别名(它们本来就认,留在这里只会让"已信任"列表看起来莫名多几条)。
 //
 // 返回 nil(而不是空 map)是刻意的:调用方一律用 `m[k]` 取值,对 nil map 取值是合法的
 // 零值读取,不需要在每个调用点判空。
@@ -758,7 +758,7 @@ func resolveTrustedPlayers(m map[string]string) map[string]string {
 	out := make(map[string]string, len(m))
 	for bundleID, name := range m {
 		id := strings.TrimSpace(bundleID)
-		if id == "" || builtin[id] {
+		if id == "" || builtin[canonicalPlayerBundleID(id)] {
 			continue
 		}
 		out[id] = strings.TrimSpace(name)

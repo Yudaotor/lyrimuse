@@ -6282,7 +6282,7 @@ private struct PlayerSettingsTab: View {
         // 而不是 bundle id 或者文件名 —— 跟 BrowserPairing.chooseFromApplications 同一个理由。
         let name = FileManager.default.displayName(atPath: url.path)
         switch TrustedPlayers.manualTrustOutcome(
-            bundleID: bundleID,
+            bundleID: PlayerBundleAliases.canonical(bundleID),
             trusted: stores.trustedPlayers,
             selfBundleID: Bundle.main.bundleIdentifier
         ) {

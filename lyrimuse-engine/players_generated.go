@@ -185,6 +185,19 @@ var builtinPlayerBundleIDs = map[string]bool{
 	spotubeBundleID:       true,
 }
 
+// playerBundleAliases 是「同一个播放器其他版本的 bundle id → 本体的」。App 报上来的已经换成本体,这里只管旧设置、旧收听日志里留下的。
+var playerBundleAliases = map[string]string{
+	"com.tencent.QQMusic":            qqMusicBundleID,
+	"com.netease.cloudmusic":         neteaseMusicBundleID,
+	"com.kugou.kugou1002":            kugouMusicBundleID,
+	"com.kugou.kgyouth":              kugouMusicBundleID,
+	"com.digipine.pineplayer.origin": pinePlayerBundleID,
+	"com.digipine.pineplayer.pro":    pinePlayerBundleID,
+	"com.audirvana.Audirvana-Origin": audirvanaBundleID,
+	"org.spotube.spotube.nightly":    spotubeBundleID,
+	"oss.krtirtho.spotube":           spotubeBundleID,
+}
+
 // playerProcessNames 是「播放器标识 → 可执行文件名」,companion-launch 的 pgrep -x 用。
 // pgrep 比的是内核 p_comm(16 字节上限,UTF-8 下中文名要数字节),加新播放器时要核。
 var playerProcessNames = map[string]string{

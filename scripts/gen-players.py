@@ -30,6 +30,8 @@ CI 跑 `--check` 保证生成物没被手改、也没忘记重新生成。
                 内核 p_comm 上限 16 字节,UTF-8 中文名要数字节
 - otherProcessNames  可选:同一个播放器其他版本的可执行文件名(iPad 版网易云是 neteasemusic),
                 跟随启动一起盯;没有就不写。只生成 Go 侧
+- aliasBundleIDs  可选:同一个播放器其他版本的 bundle id;没有就不写。只生成 Go 侧(旧设置、旧收听日志里还留着这些 id),
+                Swift 侧是手写的 PlayerBundleAliases,selftest player-variants 组守着两张表一致
 - displayName   {"literal": …} 直接用 / {"l10n": …} 走 L10n.t(词条要在 .strings 里登记);
                 literal 旁边再写 {"swift": …} 时 App 里用那个表达式,literal 只供文档核对
 - scrobbleLabel ListenBrainz 的 media_player 标签;auto 为 null
@@ -115,7 +117,7 @@ FIELDS = (
     "needsFullDiskAccess", "needsAccessibilityPermission", "tint", "fallbackSymbol", "bundledIcon", "note",
 )
 
-OPTIONAL_FIELDS = ("otherProcessNames",)
+OPTIONAL_FIELDS = ("otherProcessNames", "aliasBundleIDs")
 
 CORE_SWIFT = "lyrimuse/Sources/LyrimuseCore/Playback/PlaybackPlayer+Generated.swift"
 APP_SWIFT = "lyrimuse/Sources/lyrimuse/Settings/PlaybackPlayerMeta+Generated.swift"
@@ -240,6 +242,13 @@ def render_go(spec, players):
                "var builtinPlayerBundleIDs = map[string]bool{\n")
     for p in concrete:
         out.append("\t%s: true,\n" % p["goBundleConst"])
+    out.append("}\n")
+
+    out.append("\n// playerBundleAliases 是「同一个播放器其他版本的 bundle id → 本体的」。App 报上来的已经换成本体,这里只管旧设置、旧收听日志里留下的。\n"
+               "var playerBundleAliases = map[string]string{\n")
+    for p in concrete:
+        for alias in p.get("aliasBundleIDs", []):
+            out.append("\t%s: %s,\n" % (go_quote(alias), p["goBundleConst"]))
     out.append("}\n")
 
     out.append("\n// playerProcessNames 是「播放器标识 → 可执行文件名」,companion-launch 的 pgrep -x 用。\n"

@@ -2991,6 +2991,10 @@ final class AppSettings: ObservableObject {
     /// (`previewCopy`)。传别的时只读写它,不碰 `UserDefaults.standard`。
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        // 播放器别名换成本体的,排在读 Discord 排除名单之前;歌词偏移那份 `LyricsOffsetStore` 在这之后才读。
+        if defaults === UserDefaults.standard {
+            PlayerAliasMigration.migrateDefaults(defaults, dataDir: LyrimusePaths.configDir)
+        }
         // 一次性迁移:全局「卡拉OK效果」拆成三个展示面各自的开关。老用户如果把全局那颗
         // **关了**,三个面当时实际都是整行高亮 —— 拆完必须三边都还是关,兜底写 true 的话他的歌词会在
         // 某次升级后悄悄变回逐字填色、而他什么都没改过。旧键 init 末尾由 pruneObsoleteDefaults 清掉,

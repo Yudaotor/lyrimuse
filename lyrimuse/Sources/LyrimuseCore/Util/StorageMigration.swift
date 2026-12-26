@@ -365,6 +365,9 @@ public enum StorageMigration {
     /// 改写前原件那份快照的目录名后缀;前面是 `yyyyMMdd-HHmmss`。
     static let backupSuffix = "-storage-migration"
 
+    /// 设置里的播放器别名换成本体之前那份原件的目录名后缀(`PlayerAliasMigration`),照样按 `backupRetention` 清。
+    public static let aliasBackupSuffix = "-player-alias"
+
     /// 合并时被换下来的那份的目录名再加的后缀(`StorageLayout.replacedBackups` 按它认),不按 `backupRetention` 清。
     static let replacedSuffix = "-replaced"
 
@@ -391,8 +394,9 @@ public enum StorageMigration {
         parser.locale = Locale(identifier: "en_US_POSIX")
         parser.dateFormat = "yyyyMMdd-HHmmss"
         var removed = 0
-        for name in names where name.hasSuffix(backupSuffix) {
-            guard let date = parser.date(from: String(name.dropLast(backupSuffix.count))),
+        for name in names {
+            guard let suffix = [backupSuffix, aliasBackupSuffix].first(where: name.hasSuffix),
+                  let date = parser.date(from: String(name.dropLast(suffix.count))),
                   now.timeIntervalSince(date) > backupRetention,
                   FileIO.remove(backups.appendingPathComponent(name)) else { continue }
             removed += 1
@@ -400,7 +404,7 @@ public enum StorageMigration {
         return removed
     }
 
-    static func stamp(_ date: Date) -> String {
+    public static func stamp(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyyMMdd-HHmmss"
