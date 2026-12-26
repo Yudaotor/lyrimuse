@@ -55,6 +55,8 @@ import LyrimuseCoreLyrics
 ///                                   「其他 App」里那一格的(`off=1` 都收起),设置窗口要开在「播放器」页
 ///     debug/browser-selftest?id=com.apple.Safari                        同设置「网页版」里的「检测」:在当前标签页算 1+1,结果只记日志
 ///                                   (`browser self test`),不写「上次通过」
+///     debug/reveal-tab?id=com.google.Chrome&platform=youtubeMusic       点来源角标时翻标签页、叫浏览器到前台那一步,对指定的浏览器和
+///                                   平台直接做,不用在放歌、不用配对,结果只记日志(`debug reveal tab`)。会抢前台
 ///     debug/browser-ext-command?id=org.mozilla.firefox&host=music.youtube.com&action=ytmRead&args={"title":"x"}
 ///                                   让 Firefox 系浏览器的 Lyrimuse 扩展执行一条命令(`BrowserExtensionStore.run`),结果记进
 ///                                   `debug/state` 的 `browserExtension.lastCommand`;`args` 是 JSON 对象,可省
@@ -499,6 +501,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case browserExtensionCommand(bundleID: String, host: String, action: String, args: String)
         /// 试一次能不能让这个浏览器执行 JS:`debug/browser-selftest?id=<bundle id>`,结果只记日志。不会启动没在跑的浏览器。
         case browserSelfTest(bundleID: String)
+        /// 对这个浏览器直接做「翻到这个平台的标签页、叫到前台」(`BrowserPositionProbe.revealPlayingTab`),翻不到不兜底。
+        case revealTab(bundleID: String, platformID: String)
         /// `min-width`、`room` 认的范围。
         public static let menuBarSlotLengthRange: ClosedRange<Double> = 0...4000
         /// `debug/menubar-slot?taller=`、`raise=` 收的范围。
@@ -1644,6 +1648,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/browser-selftest"):
             guard let id = value("id"), !id.isEmpty else { return nil }
             self = .debug(.browserSelfTest(bundleID: id))
+        case ("debug", "/reveal-tab"):
+            guard let id = value("id"), !id.isEmpty, let platform = value("platform"), !platform.isEmpty else { return nil }
+            self = .debug(.revealTab(bundleID: id, platformID: platform))
         case ("debug", "/browser-popover"):
             if value("off").flatMap(Self.parseBool) == true {
                 self = .debug(.browserPopover(bundleID: nil))
@@ -3196,6 +3203,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .browserSelfTest(bundleID):
                 components.path = "/browser-selftest"
                 components.queryItems = [URLQueryItem(name: "id", value: bundleID)]
+            case let .revealTab(bundleID, platformID):
+                components.path = "/reveal-tab"
+                components.queryItems = [URLQueryItem(name: "id", value: bundleID), URLQueryItem(name: "platform", value: platformID)]
             case let .browserPopover(bundleID, platformID):
                 components.path = "/browser-popover"
                 components.queryItems = bundleID.map { [URLQueryItem(name: "id", value: $0)] } ?? [URLQueryItem(name: "off", value: "1")]

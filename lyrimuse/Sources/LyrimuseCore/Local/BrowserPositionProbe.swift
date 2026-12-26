@@ -1235,17 +1235,17 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         siteRules.first(where: { $0.platformID == platformID }).map { filledScript($0.script, expectedDuration: expectedDuration) }
     }
 
-    /// 把正在放歌的那枚标签页翻到台前:选中它、把它那扇窗口提到最前、激活浏览器,只翻页、不动播放状态。URL 特征与进度探测
-    /// 同一份(`urlContains`)。一枚匹配的都没有返回 false。
-    public static func reveal(_ copies: [any BrowserTabDriving], urlContains: String) throws -> Bool {
-        try BrowserCopies.first(copies) { browser in
-            try BrowserTabScan.first(browser, urlContains: urlContains) { window, tab in
-                if case .index(let i) = tab { try browser.selectTab(i, in: window) }
-                try browser.raise(window)
-                try browser.activate()
-                return true
+    /// 把正在放歌的那枚标签页翻到台前:选中它、把它那扇窗口提到最前、让浏览器激活自己(不成也算翻到,之后由
+    /// `BrowserActivation` 叫到前台),只翻页、不动播放状态。URL 特征与进度探测同一份(`urlContains`)。返回翻的是哪一份的进程号,一枚匹配的都没有时为 nil。
+    static func reveal(_ copies: [(browser: any BrowserTabDriving, pid: pid_t)], urlContains: String) throws -> pid_t? {
+        try BrowserCopies.first(copies) { copy in
+            try BrowserTabScan.first(copy.browser, urlContains: urlContains) { window, tab in
+                if case .index(let i) = tab { try copy.browser.selectTab(i, in: window) }
+                try copy.browser.raise(window)
+                try? copy.browser.activate()
+                return copy.pid
             }
-        } ?? false
+        }
     }
 
     /// 点「来源角标」/「在 XX 中显示」时,网页播放器(YouTube Music / Spotify 网页版)的
@@ -1257,7 +1257,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
     /// 配对与自动化授权必然已齐(探测已经在跑),不需要新门槛。
     ///
     /// 同步阻塞,**别在主线程调**(同 `selfTest`)。
-    /// - Returns: 翻到了没有。false(没找到标签页 / 脚本失败 / 超时)由调用方兜底 ——
+    /// - Returns: 翻到了、也叫过浏览器到前台没有。false(没找到标签页 / 脚本失败 / 超时)由调用方兜底 ——
     ///   退回整 App 激活,不比没有这条差。
     ///
     /// `bundleID` 收的是 MediaRemote 上报的原值,这里先折回宿主(`probeTargetBundleID`):
@@ -1266,21 +1266,21 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         guard let host = probeTargetBundleID(forReported: bundleID),
               let rule = siteRules.first(where: { $0.platformID == platformID })
         else { return false }
-        // Firefox 系浏览器:扩展切标签页、把那扇窗口提到最前,App 再激活浏览器(扩展自己抢不了前台)。
+        // Firefox 系浏览器:扩展切标签页、把那扇窗口提到最前,App 再激活浏览器(扩展自己抢不了前台)。开着几份时激活报系统
+        // 会话的那一份。
         if BrowserExtensionBridge.isExtensionBrowser(host) {
             let revealed = BrowserExtensionStore.shared.run(bundleID: host, host: rule.urlContains, action: "reveal",
                                                             timeout: probeTimeout) == "OK"
-            if revealed, let pid = PlayerProcess.pid(exactBundleID: host) {
-                DispatchQueue.main.async { NSRunningApplication(processIdentifier: pid)?.activate() }
-            }
             logger.notice("reveal tab (extension) platform=\(platformID, privacy: .public) bundle=\(host, privacy: .public) ok=\(revealed, privacy: .public)")
-            return revealed
+            guard revealed, let pid = BrowserCopies.ordered(PlayerProcess.pids(exactBundleID: host),
+                                                            session: BrowserCopies.sessionPID(host: host)).first else { return false }
+            return BrowserActivation.bringToFront(pid: pid, bundleID: host)
         }
         guard let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: host) else { return false }
         let copies = AppleEventBrowser.copies(bundleID: host, family: family, timeLimit: probeTimeout)
-        let revealed = (try? reveal(copies, urlContains: rule.urlContains)) ?? false
-        logger.notice("reveal tab platform=\(platformID, privacy: .public) bundle=\(host, privacy: .public) ok=\(revealed, privacy: .public)")
-        return revealed
+        let pid = (try? reveal(copies.map { ($0, $0.pid) }, urlContains: rule.urlContains)) ?? nil
+        logger.notice("reveal tab platform=\(platformID, privacy: .public) bundle=\(host, privacy: .public) ok=\(pid != nil, privacy: .public)")
+        return pid.map { BrowserActivation.bringToFront(pid: $0, bundleID: host) } ?? false
     }
 
     /// 页面脚本约定返回值是不含引号的裸文本(见 youtubeMusicScript 头注);Arc 会在外面加一层引号,这里只脱掉那一层。

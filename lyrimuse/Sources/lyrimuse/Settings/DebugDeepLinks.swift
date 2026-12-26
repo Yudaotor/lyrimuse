@@ -837,6 +837,11 @@ enum DebugDeepLinks {
                     .map { String(describing: BrowserPositionProbe.selfTest(bundleID: bundleID, family: $0)) } ?? "no script interface"
                 logger.notice("browser self test browser=\(bundleID, privacy: .public) result=\(result, privacy: .public)")
             }
+        case let .revealTab(bundleID, platformID):
+            DispatchQueue.global(qos: .userInitiated).async {
+                let ok = BrowserPositionProbe.revealPlayingTab(bundleID: bundleID, platformID: platformID)
+                logger.notice("debug reveal tab browser=\(bundleID, privacy: .public) platform=\(platformID, privacy: .public) ok=\(ok, privacy: .public)")
+            }
         case let .browserPopover(bundleID, platformID):
             NotificationCenter.default.post(name: browserPopoverNotification, object: bundleID,
                                             userInfo: platformID.map { ["platform": $0] })

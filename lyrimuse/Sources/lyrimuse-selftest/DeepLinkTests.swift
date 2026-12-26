@@ -1851,6 +1851,9 @@ func runDeepLinkTests() {
                     "模拟播放: 音量出了 0…100 当没带")
         expectEqual(link("lyrimuse://debug/favorite"), .debug(.toggleFavorite()), "debug: 翻转喜欢")
         expectEqual(link("lyrimuse://debug/open-player"), .debug(.openPlayer), "debug: 把正在放的播放器带到台前")
+        expectEqual([link("lyrimuse://debug/reveal-tab?id=com.google.Chrome&platform=youtubeMusic"), link("lyrimuse://debug/reveal-tab?id=com.google.Chrome"),
+                     link("lyrimuse://debug/reveal-tab?platform=youtubeMusic")],
+                    [.debug(.revealTab(bundleID: "com.google.Chrome", platformID: "youtubeMusic")), nil, nil], "debug: 翻指定浏览器的标签页,缺一样就不认")
         expectEqual([link("lyrimuse://debug/favorite?expect=vlc"), link("lyrimuse://debug/favorite?expect=")],
                     [.debug(.toggleFavorite(expect: "vlc")), .debug(.toggleFavorite())], "debug: 翻转喜欢带 expect,空值当没带")
         expectEqual([link("lyrimuse://debug/seek?seconds=12&expect=vlc"), link("lyrimuse://debug/volume?percent=100&expect=apple_music")],
@@ -2582,6 +2585,7 @@ func runDeepLinkTests() {
                                             args: #"{"title":"A & B"}"#)),
             .debug(.browserExtensionCommand(bundleID: "app.zen-browser.zen", host: "open.spotify.com", action: "spotifyAd", args: "")),
             .debug(.browserSelfTest(bundleID: "com.apple.Safari")),
+            .debug(.revealTab(bundleID: "com.google.Chrome", platformID: "youtubeMusic")),
             .debug(.browserPopover(bundleID: "com.apple.Safari", platformID: "spotifyWeb")),
             .debug(.browserPopover(bundleID: "com.apple.Safari")), .debug(.browserPopover(bundleID: nil)),
             .debug(.japaneseReading(.kana)), .debug(.japaneseReading(.romaji)),

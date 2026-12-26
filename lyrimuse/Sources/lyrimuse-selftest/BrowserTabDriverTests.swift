@@ -71,7 +71,7 @@ func runBrowserTabDriverTests() {
     for (name, run) in [
         ("进度", { _ = try BrowserPositionProbe.read([$0], urlContains: "music.youtube.com", js: "1") }),
         ("标题", { _ = try BrowserPositionProbe.identify([$0], rules: [("youtubeMusic", "music.youtube.com")]) }),
-        ("翻标签页", { _ = try BrowserPositionProbe.reveal([$0], urlContains: "music.youtube.com") }),
+        ("翻标签页", { _ = try BrowserPositionProbe.reveal([($0, 1)], urlContains: "music.youtube.com") }),
         ("找广告页", { _ = try BrowserTabFocus.focus($0, hostMarker: "music.youtube.com", avoidFrontWindow: false, eventTimeoutSeconds: 1) }),
         ("切回", { try BrowserTabFocus.restore($0, windowID: "1", previousIndex: 1, tabIndex: 1) }),
         ("Safari 页面的钟", { _ = try SafariStallWatch.readClock([$0], platformIDs: ["youtubeMusic"]) }),
@@ -138,13 +138,13 @@ func runBrowserTabDriverTests() {
 
     // ---- 翻标签页 / 临时切过去再切回 ----
     let v1 = FakeBrowser([("1", 1, [Tab(url: other)]), ("2", 1, [Tab(url: other), Tab(url: ytm)])])
-    expectEqual(try? BrowserPositionProbe.reveal([v1], urlContains: "music.youtube.com"), true, "翻标签页: 找到")
+    expectEqual(try? BrowserPositionProbe.reveal([(v1, 5)], urlContains: "music.youtube.com"), 5, "翻标签页: 找到,交回是哪一份")
     expectEqual([v1.windows[1].active, v1.events.suffix(3).joined(separator: ",") == "select,raise,activate" ? 1 : 0], [2, 1],
                 "翻标签页: 选中、提窗口、激活")
     let v2 = FakeBrowser([("1", 1, [Tab(url: ytm)])])
-    _ = try? BrowserPositionProbe.reveal([v2], urlContains: "music.youtube.com")
+    _ = try? BrowserPositionProbe.reveal([(v2, 5)], urlContains: "music.youtube.com")
     expectEqual(v2.events.contains("select"), false, "翻标签页: 本来就是当前页不用再选")
-    expectEqual(try? BrowserPositionProbe.reveal([FakeBrowser([("1", 1, [Tab(url: other)])])], urlContains: "music.youtube.com"), false,
+    expectEqual((try? BrowserPositionProbe.reveal([(FakeBrowser([("1", 1, [Tab(url: other)])]), 5)], urlContains: "music.youtube.com")) ?? nil, nil,
                 "翻标签页: 没有就交给调用方兜底")
     func focus(_ b: FakeBrowser, avoid: Bool) -> BrowserTabFocus.Result? {
         try? BrowserTabFocus.focus(b, hostMarker: "music.youtube.com", avoidFrontWindow: avoid, eventTimeoutSeconds: 1)
@@ -245,13 +245,17 @@ private func browserCopies() {
     expectEqual((try? SafariStallWatch.readClock([one(ytm, .success("CLOCK:1|1|0|1000")), one(ytm, .success("CLOCK:2|0|0|1000"))], platformIDs: ["youtubeMusic"]))??.clock,
                 2, "几份浏览器: 页面的钟取在放的那份")
     let front = one(other), back = one(ytm)
-    expectEqual([try? BrowserPositionProbe.reveal([front, back], urlContains: "music.youtube.com"), front.events.contains("activate"), back.events.contains("activate")],
-                [true, false, true], "几份浏览器: 只把有标签页的那份翻到台前")
+    expectEqual(try? BrowserPositionProbe.reveal([(front, 5), (back, 7)], urlContains: "music.youtube.com"), 7, "几份浏览器: 交回有标签页的那份的进程号")
+    expectEqual([front.events.contains("activate"), back.events.contains("activate")], [false, true], "几份浏览器: 只把有标签页的那份翻到台前")
+    expectEqual([BrowserActivation.step(target: 7, front: 7, copies: [5, 7]), BrowserActivation.step(target: 7, front: 1, copies: [7]), BrowserActivation.step(target: 7, front: 1, copies: []),
+                 BrowserActivation.step(target: 7, front: 5, copies: [5, 7]), BrowserActivation.step(target: 7, front: nil, copies: [7, 5])],
+                [.none, .open, .open, .fromFront, .fromFront], "叫到前台: 已在前台不动,只开一份经系统打开,开着几份指名那个进程")
     let adCopy = FakeBrowser([("1", 1, [Tab(url: other), Tab(url: ytm, result: .success("AD"))])])
     expectEqual(try? BrowserTabFocus.focus([(one(other), 5), (adCopy, 7)], hostMarker: "music.youtube.com", avoidFrontWindow: false, eventTimeoutSeconds: 1),
                 .switched(windowID: "1", previousIndex: 1, tabIndex: 2, pid: 7), "几份浏览器: 切标签页记下是哪一份")
 
     // 接线
+    revealActivation()
     let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local")
     func file(_ name: String) -> String { strippingCommentLines((try? String(contentsOf: core.appendingPathComponent(name), encoding: .utf8)) ?? "") }
     expectEqual(sourceHas(sourceBody("public static func restore(bundleID: String", in: file("BrowserTabFocus.swift")), "copies.first(where: { $0.pid == pid })"), true,
@@ -272,6 +276,20 @@ private func browserCopies() {
     let noted = BrowserCopies.sessionPID(host: "test.copies")
     MediaControlClient.noteReportingPID(nil, reportedBundleID: "test.copies")
     expectEqual([noted, BrowserCopies.sessionPID(host: "test.copies")], [4321, nil], "几份浏览器: 会话进程号按来源记,没报就清掉")
+}
+
+/// 守卫:翻完标签页叫浏览器到前台,走系统认的写法。直接 `activate()` 在后台被系统拒掉(02 章决策 436)。
+private func revealActivation() {
+    let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local")
+    func file(_ name: String) -> String { strippingCommentLines((try? String(contentsOf: core.appendingPathComponent(name), encoding: .utf8)) ?? "") }
+    let reveal = sourceBody("public static func revealPlayingTab(bundleID: String, platformID: String) -> Bool {", in: file("BrowserPositionProbe.swift"))
+    expectEqual([sourceCount(reveal, "BrowserActivation.bringToFront(pid:"), sourceCount(reveal, "activate(")], [2, 0],
+                "叫到前台(守卫): 扩展和脚本事件两条路翻完都交给 BrowserActivation")
+    expectEqual(sourceHas(reveal, "session: BrowserCopies.sessionPID(host: host)).first"), true, "叫到前台(守卫): 扩展那条路开着几份时取报会话的那份")
+    let bring = sourceBody("static func bringToFront(pid: pid_t, bundleID: String) -> Bool {", in: file("BrowserActivation.swift"))
+    expectEqual([sourceHas(bring, "configuration.activates = true"), sourceHas(bring, "NSWorkspace.shared.openApplication(at: url, configuration: configuration)"),
+                 sourceHas(bring, "opened.processIdentifier != pid"), sourceCount(bring, ".activate(") == sourceCount(bring, "target.activate(from: ")],
+                [true, true, true, true], "叫到前台(守卫): 经 openApplication,指名进程时带上发起方,不直接 activate()")
 }
 
 /// 守卫:读不到网页的浏览器(Dia、Opera)那道判断在每个该问它的地方都接着 —— 发事件的总入口、配对时的授权请求、两张卡的气泡和引导页。
