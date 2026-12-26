@@ -403,6 +403,9 @@ func runYtmRsTests() {
     checkYtmRsRemote()
 }
 
+/// 数 `YtmRsEdition.didChange` 发了几次。通知在调 `refresh` 的线程上同步发,测试里没有并发。
+private final class EditionChangeCount: @unchecked Sendable { var count = 0 }
+
 /// Aeri(旧名 ytm-rs)界面上写哪个名字:按装着的那份的 `CFBundleName`,没装写 Aeri;原地升级后重看一遍就变;接线契约。
 @MainActor
 func runYtmRsEditionTests() {
@@ -432,6 +435,39 @@ func runYtmRsEditionTests() {
     _ = E.refresh(app: app)
     expectEqual([E.refresh(app: nil) ? "变了" : "没变", E.displayName], ["变了", "Aeri"], "Aeri 名字: 删掉旧版后回到 Aeri")
 
+    // Discord 应用跟着同一个名字走:新版、没装用 Aeri 那个,旧版用 ytm-rs 那个;原地升级后跟着换,并发一次通知让状态重发。
+    func discord() -> [String] {
+        let id = DiscordPresence.applicationID(forBundleID: "io.github.grapedjuice.ytm-rs", webPlatformID: nil)
+        let application = DiscordPresence.application(forApplicationID: id)
+        return [id, application.registeredName, DiscordPresence.iconURL(of: application) ?? "",
+                DiscordPresence.activity(DiscordPresence.Track(title: "歌", artist: "人", album: "", applicationID: id),
+                                         statusLine: .title, now: Date()).applicationID]
+    }
+    func expected(_ id: String, _ name: String, _ hash: String) -> [String] {
+        [id, name, "https://cdn.discordapp.com/app-icons/\(id)/\(hash).png?size=256", id]
+    }
+    let aeri = expected("1586242646102245528", "Aeri", "dc7b8057ac80a5eaab5780d0ec6db773")
+    let former = expected("1580803972791533640", "ytm-rs", "107180005c55ed16fbeaa11c6ab6fe88")
+    let notified = EditionChangeCount()
+    let observer = NotificationCenter.default.addObserver(forName: E.didChange, object: nil, queue: nil) { _ in notified.count += 1 }
+    defer { NotificationCenter.default.removeObserver(observer) }
+    _ = E.refresh(app: nil)
+    expectEqual(discord(), aeri, "Aeri 的 Discord 应用: 没装用 Aeri 那个")
+    install(name: "YT Music", displayName: "YT Music")
+    _ = E.refresh(app: app)
+    expectEqual(discord(), former, "Aeri 的 Discord 应用: 装着旧版用 ytm-rs 那个")
+    expectEqual(notified.count, 1, "Aeri 的 Discord 应用: 版本变了发一次通知")
+    _ = E.refresh(app: app)
+    expectEqual(notified.count, 1, "Aeri 的 Discord 应用: 没变不发")
+    install(name: "Aeri", displayName: "ytm-rs")
+    expectEqual(discord(), former, "Aeri 的 Discord 应用: 还没重看之前不变")
+    _ = E.refresh(app: app)
+    expectEqual(discord(), aeri, "Aeri 的 Discord 应用: 运行中升级到新版后换成 Aeri 那个")
+    expectEqual(notified.count, 2, "Aeri 的 Discord 应用: 升级也发一次通知")
+    _ = E.refresh(app: nil)
+    _ = E.refresh(app: app)
+    expectEqual(discord(), aeri, "Aeri 的 Discord 应用: 装着新版用 Aeri 那个")
+
     let entry = SettingsSearchCatalog.entries.filter { $0.titleKey == "Aeri 接口" }
     expectEqual(entry.count == 1 && entry[0].alternateTitleKeys == ["ytm-rs 接口"]
                     && ["Aeri", "ytm-rs"].allSatisfy(entry[0].keywords.contains), true,
@@ -451,6 +487,8 @@ func runYtmRsEditionTests() {
     expectEqual(sourceHas(source("Settings/PlaybackPlayerMeta+Generated.swift"), "case .ytmRs: return YtmRsEdition.displayName")
                     && sourceHas(source("LyricsManager/LyricsManagerView.swift"), "case \"ytmrs\": return YtmRsEdition.displayName"), true,
                 "Aeri 名字(契约): 播放器名、歌词来源名都跟着装着的版本走")
+    expectEqual(sourceHas(source("Settings/DiscordPresencePreview.swift"), "case .ytmRs, .aeri: player = .ytmRs"), true,
+                "Aeri 的 Discord 应用(契约): 设置页预览里两个应用都画本机装着的那个图标")
     let search = source("Settings/SettingsSearch.swift")
     expectEqual(sourceHas(search, "cached.language == language, cached.playerName == playerName")
                     && sourceHas(search, "let shown = entry.alternateTitleKeys.first { $0 == YtmRsEdition.interfaceTitleKey } ?? entry.titleKey"), true,

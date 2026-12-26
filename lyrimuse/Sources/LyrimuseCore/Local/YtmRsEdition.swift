@@ -14,6 +14,9 @@ public enum YtmRsEdition {
         return bundleName == currentName ? currentName : formerName
     }
 
+    /// 重看之后名字变了时发,在调 `refresh` 的那个线程上。
+    public static let didChange = Notification.Name("me.yudaotor.lyrimuse.ytmRsEditionDidChange")
+
     /// 界面上写的名字。第一次 `refresh()` 之前是 Aeri。
     public static var displayName: String { state.name }
 
@@ -33,7 +36,9 @@ public enum YtmRsEdition {
     /// `app` 是装着的那份,没装为 nil。
     @discardableResult
     public static func refresh(app: URL?) -> Bool {
-        state.update(displayName(installed: app != nil, bundleName: app.flatMap(bundleName(ofApp:))))
+        guard state.update(displayName(installed: app != nil, bundleName: app.flatMap(bundleName(ofApp:)))) else { return false }
+        NotificationCenter.default.post(name: didChange, object: nil)
+        return true
     }
 
     /// 直接读 Info.plist 文件。别用 `Bundle(url:)`:它按路径在进程里缓存,原地升级之后读到的还是旧值。

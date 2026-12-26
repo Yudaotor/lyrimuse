@@ -159,6 +159,8 @@ final class DiscordPresenceController: ObservableObject {
             signal(settings.$discordLine2), signal(settings.$discordLine3),
             signal(settings.$discordLabelArtistAlbum),
             signal(playback.$allLines), signal(playback.$lyricsGapMarkers),
+            // Aeri 和旧版 ytm-rs 各有一个应用:装着的版本变了要换过去。通知在后台线程上发,先回主队列。
+            signal(NotificationCenter.default.publisher(for: YtmRsEdition.didChange).receive(on: DispatchQueue.main)),
         ]
         // 去抖挂主队列、别挂 RunLoop.main:菜单开着时它不走,换歌后的状态要等菜单关了才更新(见 01 章决策 11)。
         observers.append(Publishers.MergeMany(changes)

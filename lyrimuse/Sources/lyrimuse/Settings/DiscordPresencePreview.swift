@@ -613,7 +613,7 @@ func discordApplicationIcon(_ application: DiscordPresence.Application) -> NSIma
     case .iina: player = .iina
     case .anyListen: player = .anyListen
     case .vlc: player = .vlc
-    case .ytmRs: player = .ytmRs
+    case .ytmRs, .aeri: player = .ytmRs
     case .streetVoice: player = .streetVoiceCN
     case .bodian: player = .bodian
     case .spotube: player = .spotube

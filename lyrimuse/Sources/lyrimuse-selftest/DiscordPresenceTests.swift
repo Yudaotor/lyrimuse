@@ -444,8 +444,8 @@ private func checkDiscordActivity() {
                  DiscordPresence.Application.vlc.registeredName], ["vlc", "1578448383008317500", "VLC"],
                 "Discord 应用: VLC 归自己的应用")
     expectEqual([app(.ytmRs).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.ytmRs.bundleIdentifier, webPlatformID: nil),
-                 DiscordPresence.Application.ytmRs.registeredName], ["ytmRs", "1580803972791533640", "ytm-rs"],
-                "Discord 应用: ytm-rs 归自己的应用")
+                 DiscordPresence.Application.aeri.registeredName], ["aeri", "1586242646102245528", "Aeri"],
+                "Discord 应用: Aeri 归自己的应用(按装着的版本选哪个在 aeri-name 组)")
     expectEqual([app(.streetVoiceCN).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.streetVoiceCN.bundleIdentifier, webPlatformID: nil),
                  DiscordPresence.Application.streetVoice.registeredName], ["streetVoice", "1583359584959991941", "街声"],
                 "Discord 应用: 街声归自己的应用")
@@ -1585,6 +1585,7 @@ private func checkDiscordWiring() {
                    "signal(source.$webPageVideoFrameURL)", "source.kasetVideoFrameURL ?? source.webPageVideoFrameURL",
                    "videoFrame: extras.videoFrame", "EnrichCacheReader.publicCoverURL(artist: source.artist",
                    "signal(settings.$discordLine1)", "signal(playback.$allLines)", "signal(playback.$lyricsGapMarkers)",
+                   "signal(NotificationCenter.default.publisher(for: YtmRsEdition.didChange).receive(on: DispatchQueue.main))",
                    "signal(settings.$discordCustomButtonURL)", "signal(settings.$discordButtonListen)",
                    "signal(settings.$discordButtonGetLyrimuse)", "lyric: currentLyric(now: now)",
                    "let at = playback.lyricsTimelineMs(now: now)", "windowMs: Int(DiscordPresenceGate.minInterval * 1000)",
