@@ -295,7 +295,8 @@ final class AppSettings: ObservableObject {
         Keys.overlayNextLineArrangement, Keys.showNextLinePreview, Keys.overlayRomanizationSpacing,
         Keys.overlayTranslationSpacing, Keys.overlayNextLineSpacing, Keys.overlayTextOpacity, Keys.textStrokeWidth,
         Keys.overlayPlacementMode, Keys.lockPosition, Keys.overlayShowTranslation, Keys.overlayShowRomanization,
-        Keys.overlayLyricsKaraoke,
+        Keys.overlayLyricsKaraoke, Keys.notchOverlayEnabled, Keys.showLyricsInMenuBar, Keys.showTranslation, Keys.showRomanization,
+        Keys.japaneseReadingStyle, Keys.perWordReadingPosition,
     ]
 
     private enum Keys {

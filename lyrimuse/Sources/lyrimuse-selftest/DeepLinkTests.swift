@@ -2085,6 +2085,25 @@ func runDeepLinkTests() {
                         [true, true, true, true, true, true], "debug/restore: 改过的写回原值,原来没存过的变回没存过,别的键不碰")
             expectEqual(snapshot.restore(in: d), [], "debug/restore: 已经是原样就什么都不写")
         }
+        // 记点忘了还原就退出:只退回深链写过、此刻还是那个值的(14 章决策 378)。
+        do {
+            let d = InMemoryUserDefaults.make()!, keys = ["theme", "width", "opacity", "notch", "fade", "line"]
+            func shot() -> StoredKeySnapshot { StoredKeySnapshot(keys: keys, in: d) }
+            var writes = StoredKeyWrites()
+            func link(_ change: () -> Void) { let before = shot(); change(); writes.note(from: before, to: shot()) }
+            d.set("red", forKey: "theme"); d.set(1270.0, forKey: "width"); d.set(true, forKey: "notch"); d.set(1.0, forKey: "line")
+            link { d.set("blue", forKey: "theme"); d.set(800.0, forKey: "width"); d.set(0.5, forKey: "opacity"); d.set(true, forKey: "fade") }
+            link { d.set("green", forKey: "theme") }
+            // 用户自己:改宽度(深链写过)、关灵动岛(深链没碰过)、改行距,之后深链又写了一次行距。
+            d.set(1000.0, forKey: "width"); d.set(false, forKey: "notch"); d.set(2.0, forKey: "line")
+            link { d.set(3.0, forKey: "line") }
+            link { d.removeObject(forKey: "fade") }
+            expectEqual(writes.undo(in: d), ["line", "opacity", "theme"], "debug/restore(退出): 只动深链写过、没再被改的键")
+            expectEqual([d.string(forKey: "theme") == "red", d.double(forKey: "width") == 1000, d.object(forKey: "opacity") == nil,
+                         d.object(forKey: "notch") as? Bool == false, d.object(forKey: "fade") == nil, d.double(forKey: "line") == 2],
+                        [true, true, true, true, true, true], "debug/restore(退出): 深链连写两次回到头一次之前,用户改过的留着,原来没存过的删掉")
+            expectEqual(writes.undo(in: d), [], "debug/restore(退出): 退回过一次就不再动")
+        }
         do {
             let settings = source("lyrimuse/Settings/AppSettings.swift"), links = source("lyrimuse/Settings/DebugDeepLinks.swift")
             let keys = sourceBody("static let debugCheckpointKeys = [", in: settings)
@@ -2093,6 +2112,11 @@ func runDeepLinkTests() {
             let layout = sourceBody("@MainActor init(_ s: AppSettings) {", in: links)
                 .components(separatedBy: "= s.").dropFirst().map { String($0.prefix { $0.isLetter }) }
             expectEqual([theme.count >= 11, layout.count >= 8], [true, true], "debug/restore: 读得到主题和排版各写哪些设置")
+            // 退出时只认这份键单,`restoreSettings` 单独设回去的开关也要在里面。
+            let typed = sourceBody("private static func restoreSettings(_ saved: Checkpoint) {", in: links)
+                .components(separatedBy: "if s.").dropFirst().map { String($0.prefix { $0.isLetter }) }
+            expectEqual([typed.count >= 15, typed.filter { !keys.contains("Keys.\($0),") } == []], [true, true],
+                        "debug/restore: 还原时设回去的每个开关,退出时那份键单里都有")
             expectEqual((theme + layout + ["overlayFadeOnHover", "overlayHoverOpacity", "classicOverlayEnabled"])
                             .filter { !keys.contains("Keys.\($0),") }, [],
                         "debug/restore: 换主题、改排版、开淡化写的每个键都连存没存过一起记下")
@@ -2105,6 +2129,12 @@ func runDeepLinkTests() {
                         && sourceHas(sourceBody("private static func restoreSettings(_ saved: Checkpoint) {", in: links),
                                      "let keys = saved.stored.restore(in: .standard)"), true,
                         "debug/restore: 排版那几项跟着还原,最后把存着的值放回原样")
+            let router = source("lyrimuse/Settings/DeepLinkRouter.swift")
+            let beforeQuit = sourceBody("static func restoreSettingsBeforeQuit() {", in: links)
+            expectEqual([sourceHas(router, "DebugDeepLinks.linkWillRun()\ndefer { DebugDeepLinks.linkDidRun() }"),
+                         sourceHas(beforeQuit, "let keys = linkWrites.undo(in: .standard)"), sourceBytes(beforeQuit, contain: "restoreSettings(saved)"),
+                         sourceHas(sourceBody("private static func noteLinkWrites() {", in: links), "linkWrites.note(from: before, to: now)\nlinkBaseline = now")],
+                        [true, true, false, true], "debug/restore(退出): 每条深链前后各拍一份,退出时只退深链写的,不整份还原")
         }
         // debug/restore 对歌词窗口:按记下时的形态回去,迷你面板也算开着;切回、开回都不关窗(关窗把「开着」记成没开)。
         let plan = DebugLyricsWindowRestore.plan

@@ -2131,6 +2131,50 @@ enum DebugDeepLinks {
         return found
     }
 
+    /// 记下 / 恢复管的那些键此刻存着的值。
+    private static func storedSettings() -> StoredKeySnapshot {
+        StoredKeySnapshot(keys: AppSettings.debugCheckpointKeys + LyricsOverlayWindowController.placementKeys, in: .standard)
+    }
+
+    /// 记过点之后各条深链写过的键(`restoreSettingsBeforeQuit`)。只在有记点时记。
+    private static var linkWrites = StoredKeyWrites()
+    /// 上一次拍的那份。悬浮歌词的位置要等窗口停稳才落盘,所以深链跑完一秒后再对一次。
+    private static var linkBaseline: StoredKeySnapshot?
+    private static var lateLinkNote: DispatchWorkItem?
+    private static let lateLinkNoteDelay: TimeInterval = 1
+
+    /// 路由每条深链(不只 `debug/*`,开关展示面的那条也会写设置)之前、之后各调一次。
+    static func linkWillRun() {
+        guard checkpointSaved != nil else { return }
+        if lateLinkNote != nil { noteLinkWrites() }
+        linkBaseline = storedSettings()
+    }
+
+    static func linkDidRun() {
+        guard checkpointSaved != nil, linkBaseline != nil else { return }
+        noteLinkWrites()
+        let work = DispatchWorkItem { noteLinkWrites() }
+        lateLinkNote = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + lateLinkNoteDelay, execute: work)
+    }
+
+    private static func noteLinkWrites() {
+        lateLinkNote?.cancel()
+        lateLinkNote = nil
+        guard checkpointSaved != nil, let before = linkBaseline else { return }
+        let now = storedSettings()
+        linkWrites.note(from: before, to: now)
+        linkBaseline = now
+    }
+
+    private static func forgetCheckpoint() {
+        lateLinkNote?.cancel()
+        lateLinkNote = nil
+        linkBaseline = nil
+        linkWrites = StoredKeyWrites()
+        checkpointSaved = nil
+    }
+
     private static func checkpoint() {
         let s = AppSettings.shared
         checkpointSaved = Checkpoint(
@@ -2148,8 +2192,7 @@ enum DebugDeepLinks {
             overlayToolbarFollowsTheme: s.overlayToolbarFollowsTheme,
             overlayHoverFade: (s.overlayFadeOnHover, s.overlayHoverOpacity),
             overlayLayout: OverlayLayout(s),
-            stored: StoredKeySnapshot(keys: AppSettings.debugCheckpointKeys + LyricsOverlayWindowController.placementKeys,
-                                      in: .standard),
+            stored: storedSettings(),
             lyricsWindow: lyricsWindowForm(),
             lyricsWindowMini: UserDefaults.standard.bool(forKey: LyricsWindowSession.miniModeKey))
         logger.notice("debug checkpoint saved")
@@ -2275,17 +2318,22 @@ enum DebugDeepLinks {
             MenuBarStatusItem.shared.togglePanelFromDeepLink()
         }
         restoreSettings(saved)
-        checkpointSaved = nil
+        forgetCheckpoint()
         logger.notice("debug restore done")
     }
 
     /// 记过点、还没还原就要退出了(别的会话装机会重启 App):记点只在内存里,这时不还原,验证用的设置就留给用户了,
     /// 悬浮歌词会照验证时的样子摆到屏幕上。窗口不用管,进程马上就没了。
+    /// 只退回深链写过、此刻还是那个值的键:记点忘了还原时,用户之后自己改的设置不能跟着冲回去(`StoredKeyWrites`)。
     static func restoreSettingsBeforeQuit() {
-        guard let saved = checkpointSaved else { return }
-        restoreSettings(saved)
-        checkpointSaved = nil
-        logger.notice("debug restore: quitting with a checkpoint, settings put back")
+        guard checkpointSaved != nil else { return }
+        if lateLinkNote != nil { noteLinkWrites() }
+        let keys = linkWrites.undo(in: .standard)
+        if LyricsOverlayWindowController.isCreated, keys.contains(where: LyricsOverlayWindowController.placementKeys.contains) {
+            LyricsOverlayWindowController.shared.returnToSavedPlacement()
+        }
+        forgetCheckpoint()
+        logger.notice("debug restore: quitting with a checkpoint, link writes put back: \(keys.joined(separator: " "), privacy: .public)")
     }
 
     private static func restoreSettings(_ saved: Checkpoint) {

@@ -38,6 +38,8 @@ enum DeepLinkRouter {
         }
         // 菜单栏面板在这一条里当场开完、自己压下,处理完就撤掉它的隐身:别留到两秒窗口期结束,不然这期间用户点图标、
         // 不带 invisible 的深链也被当成隐身(14 章决策 262)。
+        DebugDeepLinks.linkWillRun()
+        defer { DebugDeepLinks.linkDidRun() }
         defer {
             if invisible {
                 WindowActivation.hideNewWindows()
