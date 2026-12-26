@@ -1348,10 +1348,12 @@ public enum MediaControlClient {
         kasetLock.unlock()
         guard !SourceKnockout.isOut(.audirvanaScript) else { return nil }
         // 卡住后的退避在 runPlayerScript 里(PlayerScriptStall)。
-        let r = runPlayerScript("audirvana", source: AudirvanaPlayerInfo.script)
-        guard let r, r.succeeded,
-              let reading = AudirvanaPlayerInfo.reading(fromScriptOutput: r.stdout, capturedAt: Date())
-        else { return nil }
+        let read = AudirvanaPlayerInfo.readRunningEdition { pid in
+            let r = runPlayerScript("audirvana", argument: String(pid), source: AudirvanaPlayerInfo.script(pid: String(pid)))
+            guard let r, r.succeeded else { return nil }
+            return AudirvanaPlayerInfo.reading(fromScriptOutput: r.stdout, capturedAt: Date())
+        }
+        guard let reading = read else { return nil }
         if reading.isRadio {
             kasetLock.lock()
             let log = audirvanaRadioLoggedTitle != reading.snapshot.title
@@ -2269,17 +2271,19 @@ public enum MediaControlClient {
         return ProcessRunner.run(binaryPath, ["get"] + arguments, timeout: timeout)
     }
 
-    /// 常驻 osascript 跑的 JXA:每读到一行请求名(`music` / `spotify` / `kaset` / `vox` / `audirvana` / `swinsian`)就跑对应那份快照脚本,把它返回的字符串原样
+    /// 常驻 osascript 跑的 JXA:每读到一行请求名(`music` / `spotify` / `kaset` / `vox` / `audirvana` / `swinsian`,名字后面空一格可以
+    /// 带一个参数:`audirvana <进程号>`)就跑对应那份快照脚本,把它返回的字符串原样
     /// 写到 stdout,再写结束行;脚本抛错时状态码为 1。stdin 读到 EOF 就退出。
     /// JXA 把 NSData 的 `length` 桥成字符串,判 EOF 必须先转数字:写成 `data.length === 0` 永远不成立,EOF 之后空转占满一个核。
     public static let appleScriptServerScript = """
     ObjC.import('Foundation');
+    let argument = '';
     const handlers = {
         music: () => \(script),
         spotify: () => \(spotifyScript),
         kaset: () => \(kasetScript),
         vox: () => \(VoxPlayerInfo.script),
-        audirvana: () => \(AudirvanaPlayerInfo.script),
+        audirvana: () => \(AudirvanaPlayerInfo.script(pid: "argument")),
         swinsian: () => \(SwinsianPlayerInfo.script)
     };
     const input = $.NSFileHandle.fileHandleWithStandardInput;
@@ -2291,7 +2295,9 @@ public enum MediaControlClient {
         pending += $.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding).js;
         let newline;
         while ((newline = pending.indexOf('\\n')) >= 0) {
-            const name = pending.slice(0, newline).trim();
+            const words = pending.slice(0, newline).trim().split(' ');
+            const name = words[0];
+            argument = words[1] || '';
             pending = pending.slice(newline + 1);
             let text = '';
             let status = 0;
@@ -2321,10 +2327,10 @@ public enum MediaControlClient {
     /// 各家常驻 osascript 最近一次被问的时刻。
     private static let appleScriptServerLastUse = OSAllocatedUnfairLock<[String: Date]>(initialState: [:])
 
-    /// 跑一份播放器快照脚本:`name` 是常驻 osascript 里的请求名,`source` 是同一份脚本。先问这一家的常驻 osascript,
+    /// 跑一份播放器快照脚本:`name` 是常驻 osascript 里的请求名,`argument` 是带给它的参数,`source` 是同一份脚本。先问这一家的常驻 osascript,
     /// 这次用不上再起一个 osascript;这一家上一次还没答完(被占着)就不再起,交 nil。
     /// `PlayerScriptStall.players` 里的几家卡满超时后退避一段,退避中直接交 nil。
-    private static func runPlayerScript(_ name: String, source: String) -> ProcessRunner.Result? {
+    private static func runPlayerScript(_ name: String, argument: String? = nil, source: String) -> ProcessRunner.Result? {
         let timeout = MusicPlaybackController.appleScriptTimeout
         if PlayerScriptStall.backingOff(name) { return nil }
         let started = Date()
@@ -2332,7 +2338,7 @@ public enum MediaControlClient {
         // 开问前先记一笔:别的线程这时做闲置检查,不会把正在答的这一家当成闲着关掉。
         appleScriptServerLastUse.withLock { $0[name] = started }
         let result: ProcessRunner.Result?
-        switch appleScriptServers[name]?.send(name, timeout: timeout) ?? .unavailable {
+        switch appleScriptServers[name]?.send(argument.map { "\(name) \($0)" } ?? name, timeout: timeout) ?? .unavailable {
         case .answered(let answered): result = answered
         case .busy: result = nil
         case .unavailable: result = ProcessRunner.run("/usr/bin/osascript", ["-l", "JavaScript", "-e", source], timeout: timeout)

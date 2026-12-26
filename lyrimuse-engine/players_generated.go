@@ -193,6 +193,7 @@ var playerBundleAliases = map[string]string{
 	"com.kugou.kgyouth":              kugouMusicBundleID,
 	"com.digipine.pineplayer.origin": pinePlayerBundleID,
 	"com.digipine.pineplayer.pro":    pinePlayerBundleID,
+	"com.audirvana.Audirvana":        audirvanaBundleID,
 	"com.audirvana.Audirvana-Origin": audirvanaBundleID,
 	"org.spotube.spotube.nightly":    spotubeBundleID,
 	"oss.krtirtho.spotube":           spotubeBundleID,
@@ -238,13 +239,13 @@ var playerProcessNames = map[string]string{
 var playerOtherProcessNames = map[string][]string{
 	playerNetease:   {"neteasemusic"},
 	playerKugou:     {"kugou", "kgyouth"},
-	playerAudirvana: {"Audirvana Origin"},
+	playerAudirvana: {"Audirvana Origin", "Audirvana"},
 	playerSeratoDJ:  {"Serato DJ Pro"},
 	playerSpotube:   {"Spotube"},
 }
 
 // knownPlayerProcessNames 是上面两张表的全部取值 —— 选了「自动识别」时盯全部。
-var knownPlayerProcessNames = []string{"Music", "QQMusic", "NeteaseMusic", "neteasemusic", "酷狗音乐", "kugou", "kgyouth", "KuwoMusic", "波点音乐", "汽水音乐", "KKBOX", "streetvoice", "Spotify", "Amazon Music", "Kaset", "YouTube Music", "Reamp", "lx-music-desktop", "VOX", "Pine Player", "foobar2000", "Swinsian", "Plexamp", "MyGo Music", "Audirvana Studio", "Audirvana Origin", "Cog", "WeRead", "Serato DJ Lite", "Serato DJ Pro", "IINA", "any-listen", "VLC", "Podcasts", "ytm-rs", "spotube", "Spotube"}
+var knownPlayerProcessNames = []string{"Music", "QQMusic", "NeteaseMusic", "neteasemusic", "酷狗音乐", "kugou", "kgyouth", "KuwoMusic", "波点音乐", "汽水音乐", "KKBOX", "streetvoice", "Spotify", "Amazon Music", "Kaset", "YouTube Music", "Reamp", "lx-music-desktop", "VOX", "Pine Player", "foobar2000", "Swinsian", "Plexamp", "MyGo Music", "Audirvana Studio", "Audirvana Origin", "Audirvana", "Cog", "WeRead", "Serato DJ Lite", "Serato DJ Pro", "IINA", "any-listen", "VLC", "Podcasts", "ytm-rs", "spotube", "Spotube"}
 
 // playerScrobbleLabels 是「bundle id → ListenBrainz 的 media_player 标签」。
 var playerScrobbleLabels = map[string]string{

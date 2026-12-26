@@ -1219,7 +1219,7 @@ private func scriptServerTests() {
         .deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift"), encoding: .utf8)) ?? "")
     expectEqual(sourceHas(runScript, "if PlayerScriptStall.backingOff(name) { return nil }")
-                    && sourceHas(runScript, "switch appleScriptServers[name]?.send(name, timeout: timeout) ?? .unavailable {")
+                    && sourceHas(runScript, "switch appleScriptServers[name]?.send(argument.map { \"\\(name) \\($0)\" } ?? name, timeout: timeout) ?? .unavailable {")
                     && sourceHas(runScript, "case .busy: result = nil")
                     && sourceHas(runScript, "if PlayerScriptStall.note(name, succeeded: result?.succeeded == true, elapsed: elapsed, timeout: timeout) {"),
                 true, "读数常驻(契约): 先看退避;问这一家自己的进程;被占着不另起 osascript;卡住记退避")
