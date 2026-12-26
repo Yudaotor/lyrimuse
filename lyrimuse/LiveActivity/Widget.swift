@@ -57,8 +57,7 @@ private struct SweepRow: View {
     let row: LiveActivityState.Row
 
     var body: some View {
-        // 从右往左的句子以拉丁词开头时,`Text` 按头一个字母排成从左往右;前面加一个 RLM 定住,不占宽。
-        let text = Text(row.rtl == true ? "\u{200F}" + row.text : row.text).lineLimit(1).fixedSize(horizontal: false, vertical: true)
+        let text = Text(row.displayText).lineLimit(1).fixedSize(horizontal: false, vertical: true)
         sweep(text)
     }
 
@@ -108,7 +107,7 @@ private struct Card: View {
                 Spacer(minLength: 0)
             }
             if !isStale {
-                if !state.line.isEmpty { Text(state.line).font(.title3.weight(.semibold)).lineLimit(2) }
+                if !state.line.isEmpty { Text(state.displayLine).font(.title3.weight(.semibold)).lineLimit(2) }
                 if state.duration > 0 { progress }
             }
         }

@@ -10,6 +10,29 @@ private typealias Frame = LiveActivityFrame
 private typealias Planner = LiveActivityPlanner
 private final class StubImage {}
 
+/// 照控制器一拍的次序走账本和规划器,记下发出去的歌和封面。
+private struct ArtworkRig {
+    var planner = LiveActivityPlanner(), ledger = LiveActivityArtworkLedger(), sent: [String] = [], wake: Date?
+    mutating func refresh(_ track: String, _ image: StubImage?, at now: Date, playing: Bool = true, hidden: Bool = false) {
+        var input = LiveActivityPlanner.Input(isPlaying: playing, isHidden: hidden, trackKey: track)
+        if planner.needsContent(input) {
+            if input.wantsArtwork || image == nil { _ = ledger.update(image: image, track: track) }
+            let state = LiveActivityState(title: track, rows: [.init(text: track)], art: ledger.name(for: track))
+            input.frame = LiveActivityFrame(state: state, staleAt: now.addingTimeInterval(600))
+            input.artworkPending = ledger.isPending(for: track)
+        }
+        let step = planner.step(input, now: now)
+        wake = step.wakeAt
+        switch step.action {
+        case .start(let frame), .replace(let frame):
+            planner.noteStarted(frame, trackKey: track, now: now)
+            sent.append(track + ":" + (frame.state.art ?? "音符"))
+        case .update(let frame): sent.append(track + ":" + (frame.state.art ?? "音符"))
+        case .none, .end: break
+        }
+    }
+}
+
 func runLiveActivityTests() {
     // 每个字符 10pt,一行 118 放得下 11 个字符,期望值可以手算。
     let measure: (String) -> CGFloat = { CGFloat($0.count) * 10 }
@@ -384,6 +407,62 @@ func runLiveActivityTests() {
         expectEqual([ledger.mayHaveFiles, ledger.name(for: "D") == nil], [false, true], "实时活动封面: 清掉之后什么都不剩")
     }
 
+    // ---- 封面跟着换歌:照控制器的次序(备封面 → 合成一帧 → 判断)走,记下发出去的歌和封面 ----
+    do {
+        let imageA = StubImage(), imageB = StubImage()
+        let base = Date(timeIntervalSince1970: 1_800_000_000)
+        func at(_ seconds: TimeInterval) -> Date { base.addingTimeInterval(seconds) }
+        func playingA() -> ArtworkRig {
+            var rig = ArtworkRig()
+            rig.refresh("A", imageA, at: at(0))
+            _ = rig.ledger.finish(imageA, name: "a")
+            rig.refresh("A", imageA, at: at(0.03))
+            return rig
+        }
+        expectEqual(playingA().sent, ["A:a"], "实时活动封面: 头一条等封面编好再发,不先发音符")
+
+        var paused = playingA()
+        paused.refresh("A", imageA, at: at(10), playing: false)
+        paused.refresh("B", imageA, at: at(12), playing: false)
+        paused.refresh("B", imageB, at: at(13), playing: false)
+        _ = paused.ledger.finish(imageB, name: "b")
+        paused.refresh("B", imageB, at: at(13.03), playing: false)
+        expectEqual(paused.sent, ["A:a", "B:a", "B:b"], "实时活动封面: 暂停中切歌,先留着旧封面,新的到了换上,不变成音符")
+
+        var late = playingA()
+        late.refresh("B", imageA, at: at(10))
+        late.refresh("B", imageA, at: at(10.6), playing: false)
+        late.refresh("B", imageB, at: at(12), playing: false)
+        _ = late.ledger.finish(imageB, name: "b")
+        late.refresh("B", imageB, at: at(12.03), playing: false)
+        expectEqual(late.sent.last, "B:b", "实时活动封面: 切歌后先暂停、封面才到,照样换上")
+
+        var unlocked = playingA()
+        unlocked.refresh("A", imageA, at: at(10), hidden: true)
+        unlocked.refresh("B", imageB, at: at(60), hidden: true)
+        unlocked.refresh("B", imageB, at: at(90))
+        expectEqual([unlocked.sent.count == 1, unlocked.wake == at(90.5)], [true, true], "实时活动封面: 锁屏期间换过歌,解锁那一拍先等封面,定好最多等到什么时候")
+        var slow = unlocked
+        _ = unlocked.ledger.finish(imageB, name: "b")
+        unlocked.refresh("B", imageB, at: at(90.04))
+        expectEqual(unlocked.sent, ["A:a", "B:b"], "实时活动封面: 解锁后封面编好一次发对,不闪音符")
+        slow.refresh("B", imageB, at: at(90.5))
+        expectEqual(slow.sent, ["A:a", "B:音符"], "实时活动封面: 封面 0.5 秒还没编好就先发歌名")
+        slow.refresh("C", imageB, at: at(91.1))
+        expectEqual(slow.sent.last, "C:音符", "实时活动封面: 一直编不出来时后面的歌不再一首首地等")
+
+        var none = playingA()
+        none.refresh("B", nil, at: at(10))
+        expectEqual(none.sent, ["A:a", "B:音符"], "实时活动封面: 没有封面的歌不等")
+    }
+
+    // ---- 从右往左的句子:胶囊和卡片同一个方向 ----
+    do {
+        func state(_ rtl: Bool?) -> LiveActivityState { .init(line: "Hello שלום", rows: [.init(text: "Hello", rtl: rtl), .init(text: "שלום", rtl: rtl)]) }
+        expectEqual([state(true).displayLine, state(true).rows[0].displayText, state(nil).displayLine, state(nil).rows[0].displayText, LiveActivityState().displayLine],
+                    ["\u{200F}Hello שלום", "\u{200F}Hello", "Hello שלום", "Hello", ""], "实时活动方向: 从右往左的句子卡片和胶囊都定住方向,别的句子原样")
+    }
+
     // ---- 量宽不自己存 ----
     do {
         var asked = 0
@@ -444,11 +523,15 @@ func runLiveActivityTests() {
                      sourceHas(toggle, "if wasOn { FullScreenSpaceMonitor.shared.setInterested(self, false) }"),
                      sourceHas(sourceBody("func endAtQuit(", in: controller), "FullScreenSpaceMonitor.shared.setInterested(self, false)"),
                      sourceHas(sourceBody("private func adoptLeftover()", in: controller), "guard !isEnding, !planner.isActive,"),
-                     sourceHas(controller, "if wantsArtwork || image == nil {")], Array(repeating: true, count: 7),
+                     sourceHas(refresh, "wantsArtwork: input.wantsArtwork)\ninput.frame = content.frame\ninput.artworkPending = artwork.isPending(for: trackKey)"),
+                     sourceHas(controller, "if wantsArtwork || image == nil {")], Array(repeating: true, count: 8),
                     "实时活动接线: 停着不备内容不断句;盯全屏跟着判断走,关开关、退出注销;正在结束的那条不接管;没有封面当场清")
         expectEqual([sourceHas(toggle, "if wasOn || LiveActivityArtwork.hasLeftovers { artwork.clear() }"), art.contains("ObjectIdentifier"),
                      sourceHas(controller, "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension")], [true, false, true],
                     "实时活动接线: 启动时没留过封面不读目录;「打开系统设置」到「菜单栏」页")
+        expectEqual([sourceHas(widget, "Text(row.displayText)"), sourceHas(widget, "Text(state.displayLine)"),
+                     widget.contains("Text(state.line)"), widget.contains("Text(row.text)")], [true, true, false, false],
+                    "实时活动界面: 胶囊和卡片都画定好方向的那份字")
         expectEqual(sourceHas(widget, ".minimumScaleFactor("), false,
                     "实时活动界面: 胶囊里的字不让系统自动缩,底字和遮罩会缩得不一样")
     }

@@ -117,14 +117,10 @@ extension NotchTopRowAcrossNotch {
         case .nonspacingMark, .spacingMark, .enclosingMark: return true
         default: break
         }
-        return opening.contains(a) || closing.contains(b)
+        // 标点、小写假名跟折行、拆长句用同一份表,别在这里另列:半角直引号分不出开合,那份表里没有。
+        return a.unicodeScalars.last.map(LyricsSegmenter.noLineEnd.contains) == true
+            || LyricsSegmenter.noLineStart.contains(first) || LyricsSegmenter.sentencePunctuation.contains(first)
     }
-
-    private static let opening: Set<Character> = ["「", "『", "（", "《", "〈", "【", "〔", "“", "‘", "［", "｛"]
-    private static let closing: Set<Character> = [
-        "」", "』", "）", "》", "〉", "】", "〕", "”", "’", "］", "｝", "，", "。", "、", "！", "？", "；", "：", "…", "～", "ー",
-        "ぁ", "ぃ", "ぅ", "ぇ", "ぉ", "っ", "ゃ", "ゅ", "ょ", "ゎ", "ァ", "ィ", "ゥ", "ェ", "ォ", "ッ", "ャ", "ュ", "ョ", "ヮ"
-    ]
 
     /// 这个字的方向跟整句相反(从右往左的句子里数字也从左往右排)。没有方向的返回 nil。
     private static func runsAgainst(_ c: Character, rightToLeft: Bool) -> Bool? {

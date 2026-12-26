@@ -21,6 +21,8 @@ final class LiveActivityArtwork {
 
     func name(for track: String) -> String? { ledger.name(for: track) }
 
+    func isPending(for track: String) -> Bool { ledger.isPending(for: track) }
+
     /// 上次运行写过封面、还没清掉。
     static var hasLeftovers: Bool { UserDefaults.standard.bool(forKey: filesKey) }
 

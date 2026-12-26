@@ -20,6 +20,11 @@ public struct LiveActivityArtworkLedger {
         shown.flatMap { $0.track == track ? $0.name : nil }
     }
 
+    /// 这首的封面正在编,手里又没有别的能先用:此刻发出去只能是音符。
+    public func isPending(for track: String) -> Bool {
+        encoding && self.track == track && name(for: track) == nil
+    }
+
     /// 正显示着的那个文件,不管是哪一首的:换上新的之前别删。
     public var shownName: String? { shown?.name }
 

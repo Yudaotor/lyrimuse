@@ -79,6 +79,24 @@ func notchIslandLineChecks() {
     expectEqual(cuts(["把今天唱"]), [0, 1, 2, 3, 4], "跨系统岛断字: 汉字之间都能断")
     expectEqual([cuts(["「你好」，再见"]), cuts(["ずっと", "も"])], [[0, 2, 5, 6, 7], [0, 2, 3, 4]],
                 "跨系统岛断字: 开头标点跟后一个字,收尾标点、小写假名跟前一个字")
+    let halfOpening = "([{".map { cuts(["我\($0)在"]) }, halfClosing = ")]},.!?:;".map { cuts(["我\($0)在"]) }
+    expectEqual([halfOpening, halfClosing], [Array(repeating: [0, 1, 3], count: 3), Array(repeating: [0, 2, 3], count: 9)],
+                "跨系统岛断字: 半角左括号跟后一个字,半角右括号、逗号、句号、叹号、问号、冒号、分号跟前一个字")
+    expectEqual(["\"", "'"].map { cuts(["我\($0)在"]) }, [[0, 1, 2, 3], [0, 1, 2, 3]], "跨系统岛断字: 半角直引号分不出开合,两边都能断")
+    expectEqual(cuts(["人々〜だ"]), [0, 3, 4], "跨系统岛断字: 叠字符、波浪号跟折行用同一份表")
+    // 静止时先读那一段的最后一个字、后读那一段的头一个字,各种宽度都不该是孤零零的括号、标点。
+    var strays: [String] = []
+    for text in ["我还在等着你(等着你)回到我身边", "你说过的话,我都记得!真的吗?", "我说(oh)不要走[不要走]好吗;好"] {
+        for band in stride(from: CGFloat(120), through: 260, by: 6) {
+            for side in [LyricDuet.Side.leading, .center, .trailing] {
+                let line = IslandLine(text, band: band, alignment: side)
+                guard let cut = line.frame.breakX, let next = line.glyphs.firstIndex(where: { $0.start >= cut - 0.01 }), next > 0 else { continue }
+                let chars = Array(text)
+                if "([{".contains(chars[next - 1]) || ")]},.!?:;".contains(chars[next]) { strays.append("\(text.prefix(4)) 带 \(band) \(side.rawValue)") }
+            }
+        }
+    }
+    expectEqual(strays, [], "跨系统岛: 中文里夹半角标点的三句 × 24 种宽 × 左中右,左括号不留在空当前、收尾标点不落在空当后")
     expectEqual([cuts(["เธอไป"]), cuts(["จะทำ"])], [[0, 2, 3, 5], [0, 2, 3]], "跨系统岛断字: 泰文前置、后置元音跟着辅音")
     expectEqual([cuts(["क्षमा"]), cuts(["👨\u{200D}👩\u{200D}👧你🇨🇳"])], [[0, 1, 2], [0, 1, 2, 3]], "跨系统岛断字: 天城文音节簇、合成 emoji 和旗帜当一个字")
     let marked = "a" + String(UnicodeScalar(0x0301)!)

@@ -826,7 +826,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         adoptScreenAtLaunch()
     }
 
-    /// 上面那些通知只报变化,锁着屏、熄着屏、切走用户时启动一条都收不到,所以先问一次现状。必须在登记完通知之后问:
+    /// 上面那些通知只报变化,锁着屏、熄着屏时启动一条都收不到,所以先问一次现状(不在台前不算,见 `ScreenSnapshot`)。必须在登记完通知之后问:
     /// 反过来的话,问完到登记之间的变化会漏掉。
     private func adoptScreenAtLaunch() {
         let screen = DebugLaunchScreen.requested() ?? ScreenSnapshot.read()
@@ -834,7 +834,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard screen.isHidden else { return }
         screenIsLocked = screen.locked
         screensAreAsleep = screen.displayAsleep
-        sessionIsInactive = screen.sessionInactive
         applyScreenHidden()
     }
 

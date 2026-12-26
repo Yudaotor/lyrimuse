@@ -23,6 +23,9 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
             self.progress = progress
             self.rtl = rtl
         }
+
+        /// 画出来的字。
+        public var displayText: String { LiveActivityState.directed(text, rtl: rtl) }
     }
 
     public var title: String
@@ -53,6 +56,12 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
         self.art = art
         self.rate = rate
     }
+
+    /// 卡片上画出来的那一句。跟胶囊里的几行是同一句,方向也一样。
+    public var displayLine: String { Self.directed(line, rtl: rows.first?.rtl) }
+
+    /// 从右往左的句子以拉丁词开头时,`Text` 按头一个字母排成从左往右;前面加一个 RLM 定住,不占宽。
+    private static func directed(_ text: String, rtl: Bool?) -> String { rtl == true ? "\u{200F}" + text : text }
 
     /// 正在放时进度条从哪一刻走到哪一刻;暂停、不知道曲长时 nil。
     public var progressInterval: ClosedRange<Date>? {

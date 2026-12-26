@@ -173,8 +173,9 @@ final class LiveActivityController: ObservableObject {
             isCovered: covered, trackKey: trackKey)
         syncLayoutBudget(on: planner.halt == nil)
         if planner.needsContent(input) {
-            let content = currentContent(p, trackKey: trackKey, now: now, wantsArtwork: !hidden && !covered && p.isPlayingNow)
+            let content = currentContent(p, trackKey: trackKey, now: now, wantsArtwork: input.wantsArtwork)
             input.frame = content.frame
+            input.artworkPending = artwork.isPending(for: trackKey)
             input.nextChangeAt = content.nextChangeAt
         }
         let step = planner.step(input, now: now)
@@ -193,7 +194,7 @@ final class LiveActivityController: ObservableObject {
         case .update(let frame):
             guard let bridge, let state = Self.encode(frame) else { return }
             updateCount += 1
-            Self.logger.debug("update: \(self.planner.lastChange, privacy: .public)")
+            Self.logger.debug("update: \(self.planner.lastChange, privacy: .public) art=\(frame.state.art ?? "none", privacy: .public)")
             bridge.update(state: state, staleAt: frame.staleAt)
         case .end:
             finish {}

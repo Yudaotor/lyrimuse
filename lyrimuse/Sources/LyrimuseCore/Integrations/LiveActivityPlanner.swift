@@ -8,6 +8,8 @@ public struct LiveActivityPlanner {
     /// 屏幕看不见这么久后结束。
     public static let hiddenGrace: TimeInterval = 10 * 60
     public static let minUpdateInterval: TimeInterval = 0.5
+    /// 换歌时封面正在编的话,最多等它这么久再发。先发音符的话,补上封面那次更新也要隔 `minUpdateInterval`,等满也不会更晚。
+    public static let artworkWait: TimeInterval = minUpdateInterval
     /// 系统到 8 小时会自己结束一条。满 7 小时后遇到切歌就换新的,7 小时 50 分还没切歌就直接换。
     public static let renewOnTrackChangeAfter: TimeInterval = 7 * 3600
     public static let renewAfter: TimeInterval = 7 * 3600 + 50 * 60
@@ -28,10 +30,15 @@ public struct LiveActivityPlanner {
         public var frame: LiveActivityFrame?
         /// 内容下一次会变的时刻。
         public var nextChangeAt: Date?
+        /// 封面正在编,`frame` 里只能先给音符(`LiveActivityArtworkLedger.isPending`)。
+        public var artworkPending: Bool
+
+        /// 这一拍手里的封面要不要编成小图。暂停时也要:暂停中切歌、封面在暂停后才到,都得换成新的。
+        public var wantsArtwork: Bool { !isHidden && !isCovered }
 
         public init(wanted: Bool = true, allowed: Bool = true, isPlaying: Bool = true, isHidden: Bool = false,
                     isCovered: Bool = false, trackKey: String = "", frame: LiveActivityFrame? = nil,
-                    nextChangeAt: Date? = nil) {
+                    nextChangeAt: Date? = nil, artworkPending: Bool = false) {
             self.wanted = wanted
             self.allowed = allowed
             self.isPlaying = isPlaying
@@ -40,6 +47,7 @@ public struct LiveActivityPlanner {
             self.trackKey = trackKey
             self.frame = frame
             self.nextChangeAt = nextChangeAt
+            self.artworkPending = artworkPending
         }
     }
 
@@ -70,6 +78,7 @@ public struct LiveActivityPlanner {
     private var idleSince: Date?
     private var hiddenSince: Date?
     private var activeTrack: String?
+    private var artworkPendingSince: Date?
     private var failures = 0
     private var failedTrack: String?
 
@@ -104,14 +113,20 @@ public struct LiveActivityPlanner {
         if let idleSince, now >= idleSince.addingTimeInterval(Self.pauseGrace) { return (endIfActive(), nil) }
         if let hiddenSince, now >= hiddenSince.addingTimeInterval(Self.hiddenGrace) { return (endIfActive(), nil) }
 
+        artworkPendingSince = input.artworkPending ? (artworkPendingSince ?? now) : nil
+        let artworkDeadline = artworkPendingSince?.addingTimeInterval(Self.artworkWait)
+        let waitsForArtwork = activeTrack != input.trackKey && artworkDeadline.map { now < $0 } == true
+
         guard isActive else {
             guard playing, canStart(input), !input.isHidden, !input.isCovered,
                   let frame = input.frame else { return (.none, nil) }
+            if waitsForArtwork { return (.none, artworkDeadline) }
             return (.start(frame), input.nextChangeAt)
         }
         let deadlines = [idleSince?.addingTimeInterval(Self.pauseGrace), hiddenSince?.addingTimeInterval(Self.hiddenGrace)]
             .compactMap { $0 }
         if input.isHidden || input.isCovered { return (.none, deadlines.min()) }
+        if waitsForArtwork, let artworkDeadline { return (.none, (deadlines + [artworkDeadline]).min()) }
 
         let age = startedAt.map { now.timeIntervalSince($0) } ?? 0
         let changedTrack = activeTrack != nil && activeTrack != input.trackKey

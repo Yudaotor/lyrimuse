@@ -154,9 +154,11 @@ private func runPollerWiring() {
                  ScreenSnapshot(session: [:], displayAsleep: false), ScreenSnapshot(session: nil, displayAsleep: false)],
                 [.init(), .init(locked: true), .init(), .init(sessionInactive: true), .init(displayAsleep: true),
                  .init(locked: true, displayAsleep: true, sessionInactive: true), .init(), .init()],
-                "启动时的屏幕状态: 没锁时没有锁屏那一项,台前那一项明确为假才算切走,读不到按看得见算")
+                "启动时的屏幕状态: 没锁时没有锁屏那一项,台前那一项明确为假才记不在台前,读不到按看得见算")
     expectEqual([ScreenSnapshot(), .init(locked: true), .init(displayAsleep: true), .init(sessionInactive: true)].map(\.isHidden),
-                [false, true, true, true], "启动时的屏幕状态: 任一成立就是看不见")
+                [false, true, true, false], "启动时的屏幕状态: 锁着、熄着算看不见;不在台前可能是屏幕共享的会话,不算")
+    expectEqual(ScreenSnapshot(session: [console: false, locked: true], displayAsleep: false).isHidden, true,
+                "启动时的屏幕状态: 不在台前、又锁着的照样算看不见")
     expectEqual([ScreenSnapshot(debug: "locked,asleep"), ScreenSnapshot(debug: "inactive"), ScreenSnapshot(debug: "none"), ScreenSnapshot(debug: "lock")],
                 [.init(locked: true, displayAsleep: true), .init(sessionInactive: true), .init(), nil], "启动时的屏幕状态: 启动参数的写法")
     let observing = sourceBody("private func startObservingScreenLock()", in: delegate)
@@ -164,7 +166,7 @@ private func runPollerWiring() {
     expectEqual(observing.components(separatedBy: "addObserver(").count == 3
                     && observing.components(separatedBy: "addObserver(").last?.contains("adoptScreenAtLaunch()") == true
                     && sourceHas(adopting, "DebugLaunchScreen.requested() ?? ScreenSnapshot.read()")
-                    && sourceHas(adopting, "guard screen.isHidden else { return }\nscreenIsLocked = screen.locked\nscreensAreAsleep = screen.displayAsleep\nsessionIsInactive = screen.sessionInactive\napplyScreenHidden()"), true,
+                    && sourceHas(adopting, "guard screen.isHidden else { return }\nscreenIsLocked = screen.locked\nscreensAreAsleep = screen.displayAsleep\napplyScreenHidden()"), true,
                 "启动时的屏幕状态: 登记完通知再问,跟通知走同一处落地")
     expectEqual(sourceHas(observing, "if !locked { self?.rereadDisplayAfterWake() }")
                     && sourceHas(observing, "{ $0.sessionIsInactive = false; $0.rereadDisplayAfterWake() }"), true,
