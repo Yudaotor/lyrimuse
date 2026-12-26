@@ -7365,6 +7365,11 @@ func runSourceContractIdentityTests() {
                     && switchNotifier.contains("forName: PlayerReportingDiagnostics.reportingSwitchHintNotification")
                     && switchNotifier.contains("PlayerReportingDiagnostics.shouldHintReportingSwitch(bundleID: bundleID, version: version, hinted: hinted)"),
                     true, "播放器开关提示: 启动订阅、点通知分流、按版本去重")
+        let openPlayer = sourceBody("static func openPlayer(bundleID: String) {", in: switchNotifier)
+        expectEqual([sourceHas(openPlayer, "configuration.activates = true"),
+                     sourceHas(openPlayer, "NSWorkspace.shared.openApplication(at: url, configuration: configuration)"),
+                     sourceCount(openPlayer, "activate("), sourceCount(openPlayer, "applicationURL(forBundleID:")] as [AnyHashable],
+                    [true, true, 0, 0], "播放器开关提示: 在不在跑都经 openApplication 唤起,只认传进来的那个版本")
         for id in PlayerReportingDiagnostics.reportingSwitchCauses.keys {
             let literal = id == QQIPadNowPlaying.bundleID ? "case QQIPadNowPlaying.bundleID:"
                 : id == NetEaseIPadNowPlaying.bundleID ? "case NetEaseIPadNowPlaying.bundleID:" : "case \"\(id)\":"

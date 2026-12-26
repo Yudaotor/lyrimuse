@@ -297,7 +297,7 @@ private func revealActivation() {
 /// 偶尔漏报正在跑的 App(02 章决策 429)。名单里是它们自己的实现,和漏一次不要紧的几处;数目只减不增。
 private func processLookups() {
     let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore")
-    let allowed = ["PlayerProcess.swift": 2, "MediaControlClient.swift": 2, "PlayerBundleAliases.swift": 1, "SeratoPlayerInfo.swift": 2]
+    let allowed = ["PlayerProcess.swift": 2, "MediaControlClient.swift": 2, "PlayerBundleAliases.swift": 1]
     var found: [String: Int] = [:]
     for case let url as URL in FileManager.default.enumerator(at: core, includingPropertiesForKeys: nil) ?? .init() where url.pathExtension == "swift" {
         guard let text = try? String(contentsOf: url, encoding: .utf8), text.contains("runningApplications(") else { continue }
