@@ -115,6 +115,16 @@ func checkOverlayHoverFade() {
                 [true, true, true, true, true, true], "悬停淡化接线: 视图量到的卡片范围一路送到控制器的判定")
     expectEqual(sourceHas(sourceBody("private func installMouseMonitors() {", in: controller), "if backgroundVisible { refreshFadeHover() }"), true,
                 "悬停淡化接线: 摆出来时指针已经在卡片上,当场判一次")
+    let rejudge = sourceBody("private func rejudgeHover() {", in: controller)
+    expectEqual([sourceHas(controller, "self?.refreshSurfaceVisible()\nself?.rejudgeHover()"),
+                 sourceHas(rejudge, "handleMouseEvent(type: .mouseMoved)\n} else if backgroundVisible {\nrefreshFadeHover()")],
+                [true, true], "悬停淡化接线: 解锁后按指针此刻的位置重判,锁屏前停在歌词上、解锁时已经挪开的不会一直淡着")
+    let awaiting = sourceBody("private func awaitFlippedLayout() {", in: controller)
+    expectEqual([sourceHas(controller, "didSet { if controlsBelowCard != oldValue { awaitFlippedLayout() } }"),
+                 sourceHas(awaiting, "guard let self, awaitingFlippedLayout else { return }"),
+                 sourceHas(awaiting, "DispatchQueue.main.asyncAfter(deadline: .now() + Self.flippedLayoutWait, execute: work)"),
+                 sourceCount(controller, "awaitingFlippedLayout = true") == 1],
+                [true, true, true, true], "悬停淡化接线: 控制排换边后视图一直没报新矩形,到点照手上的判,不会从此不重判")
     let afterMove = sourceBody("private func refreshFadeAfterMove() {", in: controller)
     expectEqual([sourceHas(afterMove, "!isDragArmed, widthDrag == nil, animatingTargetFrame == nil, !awaitingFlippedLayout,"),
                  sourceHas(afterMove, "fadePlacement(of: window).moved(from: fadeJudgedPlacement) else { return } refreshFadeHover()")],

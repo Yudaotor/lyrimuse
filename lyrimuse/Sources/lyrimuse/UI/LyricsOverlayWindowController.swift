@@ -130,7 +130,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     /// 以上,被真实菜单栏挡住,层级比这个 `.floating` 悬浮窗高,盖住的部分既看不见也点不到)时才
     /// 翻面,让卡片本身能贴到可见区顶边、控制排仍留在够得着的地方。见 `recomputeControlsBelowCard()` 头注。
     @Published private(set) var controlsBelowCard = false {
-        didSet { if controlsBelowCard != oldValue { awaitingFlippedLayout = true } }
+        didSet { if controlsBelowCard != oldValue { awaitFlippedLayout() } }
     }
     /// 悬停时露不露出那排播放控制按钮——真值在 `AppSettings.overlayShowHoverControls`
     /// (设置页「行为」的「悬停时显示播放控制」写它;⚙ 菜单不放这一项,见 04 章决策 60),这里是**滞后**
@@ -179,6 +179,8 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     private var fadeJudgedPlacement: OverlayFadePlacement?
     /// 控制排换了边、视图还没按新布局上报矩形:手里的文字和卡片矩形差一格,这时别判。
     private var awaitingFlippedLayout = false
+    private var flippedLayoutTimeout: DispatchWorkItem?
+    private static let flippedLayoutWait: TimeInterval = 0.5
     /// 摆出来时已经该淡着:先整窗藏住,等淡入淡出走完再露(见 `holdUntilFaded`)。
     private var fadeHoldTimer: Timer?
     /// 指针是否压在**控制排本身**上(未锁定时是播放控制胶囊,锁定时是那颗解锁按钮)。
@@ -694,8 +696,12 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             MainActor.assumeIsolated { self?.refreshSurfaceVisible() }
         }
         // 解锁后系统不一定补发「又看得见了」那条遮挡通知,屏幕锁上 / 解锁时按当下重读一次(11 章决策 188)。
+        // 锁着时指针挪了这边收不到,悬停留下的样子也按当下重判。
         screenLockObserver = WindowSurfaceState.screenChanges.sink { [weak self] in
-            MainActor.assumeIsolated { self?.refreshSurfaceVisible() }
+            MainActor.assumeIsolated {
+                self?.refreshSurfaceVisible()
+                self?.rejudgeHover()
+            }
         }
 
         // 鼠标监听器不在这里装死 —— 生命周期跟着"窗口实际可见"走,见 syncMouseMonitors:
@@ -1288,10 +1294,37 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         .init(windowFrame: baseFrame(of: window), controlsBelow: controlsBelowCard, anchorsBottom: placementMode.anchorsBottom)
     }
 
+    /// 监听器收不到指针移动的那段时间(锁屏)过去之后调:淡着、控制排露着、接着点击的,按指针此刻的位置当作动了一下重判。
+    /// 什么都没悬停时只在有背景时判淡化,背景透明照旧等指针动了再判(见 installMouseMonitors)。
+    private func rejudgeHover() {
+        guard debugControlsTimer == nil, let window, window.isVisible, !isDragArmed else { return }
+        if isHoveringFadeZone || isHoveringForControls || controlCaptured || lyricsCaptured {
+            handleMouseEvent(type: .mouseMoved)
+        } else if backgroundVisible {
+            refreshFadeHover()
+        }
+    }
+
+    /// 控制排换了边:等视图按新布局报来矩形(`layoutReported`)。换过去又换回来、窗口藏着时矩形不变,视图不会再报,
+    /// 所以最多等 `flippedLayoutWait` 秒,到点按手上的矩形判。
+    private func awaitFlippedLayout() {
+        awaitingFlippedLayout = true
+        flippedLayoutTimeout?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, awaitingFlippedLayout else { return }
+            overlayLogger.debug("overlay layout not reported after the controls switched sides")
+            layoutReported()
+        }
+        flippedLayoutTimeout = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.flippedLayoutWait, execute: work)
+    }
+
     /// 视图按新布局报来了矩形。文字和卡片分两次报,排到这一轮都报完再判。
     private func layoutReported() {
         guard awaitingFlippedLayout else { return }
         awaitingFlippedLayout = false
+        flippedLayoutTimeout?.cancel()
+        flippedLayoutTimeout = nil
         DispatchQueue.main.async { [weak self] in self?.refreshFadeAfterMove() }
     }
 
@@ -1530,7 +1563,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
                 "backgroundVisible": backgroundVisible, "hoveringFadeZone": isHoveringFadeZone, "fadeOpacity": fadeOpacity,
                 "hasShadow": window?.hasShadow ?? false, "surfaceVisible": isSurfaceVisible,
                 "lyricsCaptured": lyricsCaptured, "clicksPassThrough": window?.ignoresMouseEvents ?? true,
-                "controlsShown": isHoveringForControls, "debugPointer": debugPointer != nil,
+                "controlsShown": isHoveringForControls, "awaitingFlippedLayout": awaitingFlippedLayout, "debugPointer": debugPointer != nil,
                 "dragging": isDragArmed, "alpha": window?.alphaValue ?? 1, "pointer": debugPointerState,
                 "followsActiveScreen": followsActiveScreen, "activeScreen": activeScreen.debugState]
     }
