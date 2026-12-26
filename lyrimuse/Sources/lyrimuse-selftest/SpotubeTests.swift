@@ -120,12 +120,18 @@ func runSpotubeTests() {
                         Frame(identity: "乙", playing: true, elapsed: 0, at: 116.49, rate: 1, now: 116.51, duration: 209)], engine: .builtIn),
                 ["199.000@107.240", "199.000@107.240", "199.000@107.240", "0.000@116.290"],
                 "Spotube 自带内核: 跳到曲尾再接下一首,中间闪一下没在放,照算自己接下去的")
+    expectEqual(replay([Frame(identity: "甲", playing: true, elapsed: 23.31, at: 121.41, rate: 1, now: 121.43, duration: 29.023),
+                        Frame(identity: "甲", playing: false, elapsed: 23.31, at: 121.41, rate: 1, now: 127.28, paused: 127.28, duration: 29.023),
+                        Frame(identity: "甲", playing: true, elapsed: 23.31, at: 121.41, rate: 1, now: 127.55, duration: 29.023),
+                        Frame(identity: "甲", playing: true, elapsed: 0, at: 127.49, rate: 1, now: 127.56, duration: 29.023)], engine: .builtIn),
+                ["23.310@121.410", "23.310@121.410", "23.310@121.410", "0.000@127.290"],
+                "Spotube 自带内核: 单曲循环绕回开头跟接下一首一样挪 0.2 秒")
     expectEqual(replay([Frame(identity: "甲", playing: true, elapsed: 0, at: 100, rate: 1, now: 100, duration: 25),
                         Frame(identity: "乙", playing: true, elapsed: 0, at: 104, rate: 1, now: 104, duration: 27),
-                        Frame(identity: "乙", playing: true, elapsed: 0, at: 131.05, rate: 1, now: 131.1, duration: 27),
+                        Frame(identity: "乙", playing: true, elapsed: 0, at: 114, rate: 1, now: 114, duration: 27),
                         Frame(identity: "丙", playing: true, elapsed: 0, at: 200, rate: 1, now: 200, duration: nil),
                         Frame(identity: "丁", playing: true, elapsed: 0, at: 230, rate: 1, now: 230, duration: 29)], engine: .builtIn),
-                ["0.000@99.930", "0.000@103.930", "0.000@130.980", "0.000@199.930", "0.000@229.930"],
+                ["0.000@99.930", "0.000@103.930", "0.000@113.930", "0.000@199.930", "0.000@229.930"],
                 "Spotube 自带内核: 手动切歌、从头再放、上一首没有时长、上一首早就该放完了,报 0 秒的只挪 0.07 秒")
     expectEqual(replay([Frame(identity: "甲", playing: true, elapsed: 0.51, at: 101.74, rate: 1, now: 101.77),
                         Frame(identity: "甲", playing: false, elapsed: 3.913, at: 105.6, rate: nil, now: 105.61, paused: 105.15),

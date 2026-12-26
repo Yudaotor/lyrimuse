@@ -52,10 +52,10 @@ public enum SpotubeSessionAnchor {
 
     /// VLC 内核:在走的锚点比出声晚多少秒;进度为 0 的那份是开播那一刻发的,不晚。
     public static let lagSecs: Double = 0.11
-    /// 自带内核:进度不为 0 的读数是准的;为 0 的那份是开播之后下一次问到之前发的,上一首放完自己接下去时晚得多些。
+    /// 自带内核:进度不为 0 的读数是准的;为 0 的那份是开播之后下一次问到之前发的,上一首放完自己接下去、单曲循环绕回开头时晚得多些。
     public static let zeroLagSecs: Double = 0.07
     public static let chainedZeroLagSecs: Double = 0.2
-    /// 新歌的锚点时刻减上一首该放完的时刻落在这个范围里,算自己接下去的。
+    /// 这一份锚点的时刻减上一首(单曲循环是上一遍)该放完的时刻落在这个范围里,算自己接下去的。
     public static let chainedSecs: ClosedRange<Double> = -0.5...1
     /// 带过来的旧进度:跟上一份锚点的进度、或它推到此刻的位置差不到这么多,而且超过 `carriedMinElapsedSecs`
     /// (新歌自己的第一份锚点实测都在 0.6 秒以内)。
@@ -112,7 +112,7 @@ public enum SpotubeSessionAnchor {
         case .vlc: return elapsed > 0 ? lagSecs : 0
         case .builtIn:
             guard elapsed == 0 else { return 0 }
-            guard let last = state.running, last.identity != identity, let duration = state.runningDuration, duration > 0,
+            guard let last = state.running, let duration = state.runningDuration, duration > 0,
                   chainedSecs.contains(at - (last.at + duration - last.elapsed)) else { return zeroLagSecs }
             return chainedZeroLagSecs
         }
