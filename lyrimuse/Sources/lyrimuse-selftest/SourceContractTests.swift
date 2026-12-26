@@ -5860,6 +5860,10 @@ func runSourceContractSettingsTests() {
                     && songTable.contains("let origin = clip.constrainBoundsRect(proposed).origin")
                     && sourceHas(manager, "private func centerListRow(_ key: String) {\n DispatchQueue.main.async { songTable.center(key) }"), true,
                     "歌词管理: 列表行高固定 56,滚到一行按行号算、一次落准")
+        let songCell = sourceBody("final class LyricsManagerSongCell: NSTableCellView", in: songTable)
+        expectEqual(sourceCount(songCell, "host.frame =") == 1 && !sourceBody("override func resizeSubviews(withOldSize oldSize: NSSize)", in: songCell).contains(".insetBy(dx")
+                    && sourceHas(songCell, "host.frame = NSRect(x: 0, y: 4, width: bounds.width, height: max(0, bounds.height - 8))"), true,
+                    "歌词管理: 列表格子只在有了尺寸之后摆内容,不拿零大小的边框内缩出无穷大坐标")
         // 换数据才整表重载,只是行上的字变了就只重画屏上的行;不再挂 SwiftUI List(三万行时数据一变就整表比对一秒多,11 章决策 170)。
         let tableUpdate = sourceBody("func updateNSView(_ scroll: NSScrollView, context: Context)", in: songTable)
         expectEqual(!manager.contains("List(selection:") && !manager.contains("ScrollViewReader")

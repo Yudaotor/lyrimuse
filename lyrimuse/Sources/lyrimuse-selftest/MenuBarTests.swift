@@ -2986,14 +2986,23 @@ func runMenuBarTests() {
         expectEqual(sourceHas(sourceBody("queue.async", in: frontMenus), "let pid = app.processIdentifier")
                     && sourceCount(frontMenus, ".processIdentifier") == 1, true,
                     "菜单栏正中: 前台 App 的进程号在后台队列上读,主线程只拿对象")
+        expectEqual(sourceHas(sourceBody("queue.async", in: frontMenus),
+                              "if pid == getpid() {\nDispatchQueue.main.async { MainActor.assumeIsolated { self?.readOwnMenus(generation: generation) } }\nreturn\n}\n// 读失败沿用上一次的读数,同上。\nguard let frames = Self.menuBarFrames(pid: pid)"), true,
+                    "菜单栏正中: 前台是自己时菜单回主线程读,后台队列上不碰自己(06 章决策 141)")
+        expectEqual(sourceHas(sourceBody("private func readOwnMenus(generation: Int)", in: center), "NSApp.activationPolicy() == .regular else { return }"), true,
+                    "菜单栏正中: 自己不在 Dock 里显示时菜单栏上没有自己的菜单,沿用上一个 App 的读数")
         let scanFull = sourceBody("private func scan(full: Bool, resolvePIDs: @escaping @Sendable () -> [pid_t])", in: center)
         expectEqual(sourceHas(sourceBody("private func scanAll()", in: center),
                               "let apps = NSWorkspace.shared.runningApplications\n scan(full: true) { apps.filter { $0.activationPolicy != .prohibited }.map(\\.processIdentifier) }")
-                    && sourceCount(center, ".activationPolicy") == 1
+                    && sourceCount(center, "$0.activationPolicy") == 1
                     && sourceCount(center, ".processIdentifier") == 2
                     && sourceHas(sourceBody("queue.async", in: scanFull), "let pids = resolvePIDs()")
                     && sourceHas(scanFull, "if full { self.fullScanInFlight = false }\n guard !pids.isEmpty else { return }"), true,
                     "菜单栏正中: 全量扫描主线程只取 App 列表,激活策略、进程号在后台队列上读;后台算出空表什么都不动")
+        expectEqual(sourceHas(sourceBody("queue.async", in: scanFull), "for pid in pids where pid != own {")
+                    && sourceHas(scanFull, "if pids.contains(own) {\nif let items = Self.extras(pid: own, marksLiveActivities: false) {")
+                    && sourceCount(scanFull, "Self.extras(") == 2, true,
+                    "菜单栏正中: 扫状态栏图标时自己那一家留到主线程读(06 章决策 141)")
         let item = src("MenuBarStatusItem.swift")
         expectEqual(sourceHas(item, "let centerScreens = settings.showLyricsInMenuBar ? centerable : []")
                     && sourceHas(item, "centerWanted = !centerScreens.isEmpty && (lyricsActive || centerLyrics.isShowing)\nupdateCenterWatch()\nif !centerScreens.isEmpty {")
@@ -3010,7 +3019,9 @@ func runMenuBarTests() {
                     "菜单栏正中: 这一轮没放上的屏(换了显示在、拔了显示器、两侧放不下)当场收掉")
         expectEqual(center.contains("if pollCount % Self.fullScanEvery == 0 || !firstScanDone {"), true,
                     "菜单栏正中: 首轮没扫成(后来才授权)时下一轮按全量补,别等到每 15 轮那次")
-        expectEqual(center.components(separatedBy: "self.generation == generation").count - 1, 2,
+        expectEqual([scanFull, sourceBody("private func readOwnMenus(generation: Int)", in: center),
+                     sourceBody("private func setFrontMenus(_ frames: [CGRect], of pid: pid_t, generation: Int)", in: center)]
+                        .map { sourceCount($0, "self.generation == generation") }, [1, 1, 1],
                     "菜单栏正中: 关了又开时,上一轮后台结果按代数丢掉")
         expectEqual(sourceHas(center, "hasMenuBar: MenuBarCenterLayout.showsMenuBar(\nseparateSpaces: separateSpaces, isPrimary: index == 0,"), true,
                     "菜单栏正中: 选屏按菜单栏常不常驻(单独空间、自动隐藏)判")

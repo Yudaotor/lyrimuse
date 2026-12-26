@@ -352,8 +352,6 @@ final class LyricsManagerSongCell: NSTableCellView {
         host = QuietHostingView(rootView: content)
         super.init(frame: .zero)
         host.sizingOptions = []
-        // 行高 56 = 行内容 48 + 上下各 4(同 SwiftUI 列表 .inset 样式每行自带的那 8)。
-        host.frame = bounds.insetBy(dx: 0, dy: 4)
         host.autoresizingMask = [.width, .height]
         addSubview(host)
     }
@@ -363,7 +361,9 @@ final class LyricsManagerSongCell: NSTableCellView {
 
     override func resizeSubviews(withOldSize oldSize: NSSize) {
         super.resizeSubviews(withOldSize: oldSize)
-        host.frame = bounds.insetBy(dx: 0, dy: 4)
+        // 行高 56 = 行内容 48 + 上下各 4(同 SwiftUI 列表 .inset 样式每行自带的那 8)。
+        // 别用 `insetBy`:格子还没有尺寸时它给出原点无穷大的空矩形。
+        host.frame = NSRect(x: 0, y: 4, width: bounds.width, height: max(0, bounds.height - 8))
     }
 
     func show(_ content: LyricsManagerSongCellContent) {

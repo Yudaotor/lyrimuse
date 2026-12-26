@@ -806,9 +806,9 @@ enum DebugDeepLinks {
             logger.notice("debug position hint \(on ? "on" : "off", privacy: .public)")
         case let .idlePreview(preview):
             IdlePreviewDebug.set(preview)
-        case let .menuBarOccupancy(on):
-            MenuBarOccupancy.shared.setDebugActive(on)
-            logger.notice("debug menubar occupancy \(on, privacy: .public)")
+        case let .menuBarOccupancy(on, frontIsSelf):
+            MenuBarOccupancy.shared.setDebugActive(on, frontIsSelf: frontIsSelf)
+            logger.notice("debug menubar occupancy \(on, privacy: .public) front self \(frontIsSelf, privacy: .public)")
         case let .menuBarCenter(center, ignoreNotch, screen, hover, click):
             if let ignoreNotch { MenuBarCenterLyrics.ignoresNotchForDebug = ignoreNotch }
             if let center { AppSettings.shared.menuBarLyricsPlacement = center ? .screenCenter : .statusItem }
