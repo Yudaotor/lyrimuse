@@ -6320,7 +6320,7 @@ private struct PlayerSettingsTab: View {
     /// 让用户自己从 /Applications 里挑一个浏览器。
     ///
     /// 为什么需要这条路:`knownBrowserBundleIDs` 只默认列五个,而那不是 UI 偷懒 ——
-    /// `chromiumPrefsPaths` 只登记验证过的浏览器(见那边注释)。Vivaldi / Opera /
+    /// `chromiumPrefsPaths` 只登记验证过的浏览器(见那边注释)。Vivaldi /
     /// Chromium / 各种 Beta 通道其实都是 Chrome 的分支、继承了同一份脚本字典,本来就驱得动,
     /// 只是没人验过它们的 Preferences 路径。
     ///

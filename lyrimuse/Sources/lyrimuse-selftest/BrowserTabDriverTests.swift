@@ -192,7 +192,7 @@ func runBrowserTabDriverTests() {
     unreadableBrowserWiring()
 }
 
-/// 守卫:读不到网页的浏览器(Dia)那道判断在每个该问它的地方都接着 —— 发事件的总入口、配对时的授权请求、两张卡的气泡和引导页。
+/// 守卫:读不到网页的浏览器(Dia、Opera)那道判断在每个该问它的地方都接着 —— 发事件的总入口、配对时的授权请求、两张卡的气泡和引导页。
 private func unreadableBrowserWiring() {
     let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func file(_ rel: String) -> String { (try? String(contentsOf: sources.appendingPathComponent(rel), encoding: .utf8)) ?? "" }

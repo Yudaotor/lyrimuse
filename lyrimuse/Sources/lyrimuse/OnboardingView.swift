@@ -766,7 +766,7 @@ struct OnboardingView: View {
             }
             // 「从应用程序中选择…」。在此之前引导页只铺得出
             // `knownBrowserBundleIDs` 里装了的那几个(Chrome / Edge / Brave / Arc / Safari),而
-            // Vivaldi / Opera / Chromium 各分支都驱得动 ——
+            // Vivaldi / Chromium 各分支都驱得动、Opera 也收得下 ——
             // 这批用户在引导里**完全走不通**,只能靠正文那句"随时可以在设置里再改"兜底。
             // 设置页早就有这条路,引导页缺它没有道理。
             //

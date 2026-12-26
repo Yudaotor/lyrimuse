@@ -165,6 +165,7 @@ enum BrowserPairing {
     /// 那条命令(`BrowserAutomationPermission.detectedFamily`,认 AppleScript 四字码不认名字)。
     /// 判不出来就**拒收并说清理由**,不能放进去一个永远不会工作的配对 —— 那比列表里没有它
     /// 更糟:用户会以为配好了,然后花时间去查"为什么歌词进度还是不同步"。
+    /// 读不到网页的那几个(`blocksPageReading`)例外:照样收下,气泡里用 `pageReadingNote` 说明。
     static func chooseFromApplications(
         platformID: String,
         revealPairing: @escaping (String) -> Void = { _ in },
