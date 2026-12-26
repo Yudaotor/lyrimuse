@@ -58,6 +58,10 @@ final class MenuBarOccupancy {
     private var generation = 0
     private var timer: Timer?
     private var workspaceObservers: [NSObjectProtocol] = []
+    private var runningAppsObservation: NSKeyValueObservation?
+    /// 有过状态栏图标的那几家各挂一个退出监视:只有菜单栏图标的 App 退出时系统不发 `NSWorkspace` 通知。
+    /// 停下时也留着:不轮询,退出时才来一次,被系统收起、这一轮读不到图标的那几家也不漏。见 06 章决策 140。
+    private var exitSources: [pid_t: DispatchSourceProcess] = [:]
     private var pollCount = 0
     private let queue = DispatchQueue(label: "me.yudaotor.lyrimuse.menubar-occupancy", qos: .utility)
 
@@ -114,14 +118,22 @@ final class MenuBarOccupancy {
             },
             nc.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] note in
                 guard let pid = WorkspaceAppNote.pid(note) else { return }
-                MainActor.assumeIsolated {
-                    guard let self else { return }
-                    if self.statusItemFrames.removeValue(forKey: pid) != nil { self.notifyChange() }
-                    // 它让出地方后别家跟着挪。
-                    self.note(.quit)
-                }
+                MainActor.assumeIsolated { self?.appQuit(pid) }
             },
         ]
+        // 只有菜单栏图标的 App 打开时没有通知,只在 App 表里露面。激活策略在后台队列上读,同 `scanAll`;
+        // 普通 App 由上面那条通知管,没有界面的后台进程不会有图标。
+        let queue = queue
+        runningAppsObservation = NSWorkspace.shared.observe(\.runningApplications, options: [.new]) { [weak self] _, change in
+            guard change.kind == .insertion, let apps = change.newValue, !apps.isEmpty else { return }
+            queue.async {
+                let pids = apps.filter { $0.activationPolicy == .accessory }.map(\.processIdentifier).filter { $0 > 0 }
+                guard !pids.isEmpty else { return }
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { pids.forEach { self?.note(.launched($0)) } }
+                }
+            }
+        }
         updateTimer()
         announcesNextRound = true
         if dropReadingsIfUntrusted() { return }
@@ -136,10 +148,35 @@ final class MenuBarOccupancy {
         updateTimer()
         workspaceObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         workspaceObservers = []
+        runningAppsObservation = nil
         pendingRounds.values.forEach { $0.cancel() }
         pendingRounds = [:]
         schedule.clear()
         fullScanInFlight = false
+    }
+
+    /// 一家退出了:去掉它的旧读数,过一会儿补读一轮(它让出地方后别家跟着挪)。停着时只去掉读数。
+    private func appQuit(_ pid: pid_t) {
+        let held = statusItemFrames.removeValue(forKey: pid) != nil
+        guard active else { return }
+        if held { notifyChange() }
+        note(.quit)
+    }
+
+    /// 给还没盯着的 `pids` 挂退出监视。自己不盯。
+    private func watchExits(of pids: some Sequence<pid_t>) {
+        for pid in pids where pid > 0 && pid != getpid() && exitSources[pid] == nil {
+            let source = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
+            source.setEventHandler { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, let source = self.exitSources.removeValue(forKey: pid) else { return }
+                    source.cancel()
+                    self.appQuit(pid)
+                }
+            }
+            exitSources[pid] = source
+            source.activate()
+        }
     }
 
     /// 定时复查只在有一方要时才有计时器。
@@ -227,6 +264,7 @@ final class MenuBarOccupancy {
             "liveActivities": liveActivityFrames.map { [$0.minX, $0.maxX] },
             "statusItems": Dictionary(uniqueKeysWithValues: statusItemFrames.map { (String($0.key), $0.value.count) }),
             "frontMenus": frontMenuFrames.count,
+            "exitWatches": exitSources.count,
         ]
     }
 
@@ -320,6 +358,7 @@ final class MenuBarOccupancy {
                         for pid in pids { next[pid] = found[pid] }
                     }
                     for pid in failed { next[pid] = self.statusItemFrames[pid] }
+                    self.watchExits(of: next.keys)
                     if full {
                         logger.debug("""
                             status items scanned: apps=\(pids.count, privacy: .public) \

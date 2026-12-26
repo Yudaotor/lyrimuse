@@ -232,7 +232,9 @@ public enum MenuBarStatusItemFit {
     }
 
     /// 一块屏上放不下过的记录。别拿别家的宽度、估长变没变来判要不要再试:自己那一格变宽变窄,系统就把别家的图标收起又放回,
-    /// 这两个数跟着跳。只认自己碰不到的变化:哪家退出了、胶囊少了。见 06 章决策 136。
+    /// 这两个数跟着跳。只认自己碰不到的变化:哪家退出了、胶囊少了、右边腾出了地方(自己那一格的右缘右移)。
+    /// 一样都没认出来时隔满 `widenForgetSecs` 放行一次:左边少了图标,读数上跟自己变宽变窄引起的跳动分不开。
+    /// 见 06 章决策 136、140。
     public struct WidenFailure: Equatable, Sendable {
         /// 放不下的最短长度。
         public var length: CGFloat
@@ -240,45 +242,54 @@ public enum MenuBarStatusItemFit {
         public var liveActivities: CGFloat
         /// 当时有状态栏图标的那几家(进程号)。
         public var owners: Set<Int32>
+        /// 当时内容那一段的右缘(屏幕坐标)。右边那几家占的多少决定它,自己变宽变窄时不动。
+        public var rightEdge: CGFloat
         /// 连着失败了几次。
         public var failures: Int
         public var at: Date
 
-        public init(length: CGFloat, liveActivities: CGFloat, owners: Set<Int32>, failures: Int = 1, at: Date) {
+        public init(length: CGFloat, liveActivities: CGFloat, owners: Set<Int32>, rightEdge: CGFloat, failures: Int = 1, at: Date) {
             self.length = length
             self.liveActivities = liveActivities
             self.owners = owners
+            self.rightEdge = rightEdge
             self.failures = failures
             self.at = at
         }
 
-        /// 又失败一次:长度取短的,次数累加。离上一次满 `widenForgetSecs` 的从头记。
+        /// 又失败一次:长度取短的,次数累加。离上一次满 `widenForgetSecs` 的重新记,只留「已经连着失败过两次」:
+        /// 按小时放行的那次又没放下时,不再过一分钟补试。
         public func adding(_ next: WidenFailure) -> WidenFailure {
-            guard next.at.timeIntervalSince(at) < widenForgetSecs else { return next }
+            guard next.at.timeIntervalSince(at) < widenForgetSecs else {
+                var restarted = next
+                restarted.failures = min(failures, 2)
+                return restarted
+            }
             return WidenFailure(length: min(length, next.length), liveActivities: next.liveActivities, owners: owners.union(next.owners),
-                                failures: failures + 1, at: next.at)
+                                rightEdge: next.rightEdge, failures: failures + 1, at: next.at)
         }
 
         /// 当时在场的哪家退出了(`exited`),这份记录就不作数了。
         public func isStale(exited: (Int32) -> Bool) -> Bool { owners.contains(where: exited) }
 
-        /// 排这么长先不试:不比放不下的那次短出 `widenStep`。头一次失败满 `widenRetrySecs` 后放行一次,之后不再按时间试;
-        /// 胶囊让出 `widenStep` 以上时放行,但离上一次失败至少隔 `liveActivityBackoff`:胶囊一会儿来一会儿走,跟着它放宽,
-        /// 下一颗一来又被藏掉。
-        public func blocks(attempt: CGFloat, liveActivities now: CGFloat, at date: Date) -> Bool {
-            guard attempt > length - widenStep else { return false }
-            let waited = date.timeIntervalSince(at)
-            if now <= liveActivities - widenStep { return waited < liveActivityBackoff(failures: failures) }
-            return failures >= 2 || waited < widenRetrySecs
+        /// 排这么长还要等多久才试,0 = 现在就能试。比放不下的那次短出 `widenStep` 就不用等。
+        /// 胶囊或右边那几家让出 `widenStep` 以上时,离上一次失败隔够 `roomBackoff`:它们一会儿来一会儿走,
+        /// 跟着放宽,下一次一来又被藏掉。什么都没让出时头一次失败隔 `widenRetrySecs`,之后每次隔 `widenForgetSecs`。
+        public func wait(attempt: CGFloat, liveActivities now: CGFloat, rightEdge edge: CGFloat, at date: Date) -> TimeInterval {
+            guard attempt > length - widenStep else { return 0 }
+            let madeRoom = now <= liveActivities - widenStep || edge >= rightEdge + widenStep
+            let gap = madeRoom ? roomBackoff(failures: failures) : failures < 2 ? widenRetrySecs : widenForgetSecs
+            return max(0, gap - date.timeIntervalSince(at))
         }
     }
 
-    /// 胶囊让出地方后,离第 `failures` 次失败至少隔多久才放宽:1 分钟起每次加倍,半小时封顶。
-    public static func liveActivityBackoff(failures: Int) -> TimeInterval {
+    /// 胶囊或右边那几家让出地方后,离第 `failures` 次失败至少隔多久才放宽:1 分钟起每次加倍,半小时封顶。
+    public static func roomBackoff(failures: Int) -> TimeInterval {
         min(1800, widenRetrySecs * pow(2, Double(min(max(failures, 1), 10) - 1)))
     }
 
-    /// 两次失败隔了这么久就不算连着的。要比 `liveActivityBackoff` 的封顶长,不然等满一次就从头记、又从 1 分钟试起。
+    /// 两次失败隔了这么久就不算连着的。要比 `roomBackoff` 的封顶长,不然等满一次就从头记、又从 1 分钟试起。
+    /// 什么都没让出时,失败过两次之后也隔这么久放行一次。
     public static let widenForgetSecs: TimeInterval = 3600
     /// 头一次放不下之后隔多久再试一次。
     public static let widenRetrySecs: TimeInterval = 60
