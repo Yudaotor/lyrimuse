@@ -471,10 +471,10 @@ func TestBackgroundLoopsParkInLowPower(t *testing.T) {
 		t.Error("网易云名字:没问完")
 	}
 	fetchMBRecordings(newParkedCtx(), []string{"1"}, map[string]mbISRCRecord{}, now, 0,
-		func(context.Context, string) (mbISRCRecord, bool) {
+		func(context.Context, string) (mbISRCRecord, error) {
 			never("MusicBrainz 录音")
-			return mbISRCRecord{}, true
-		}, func() {})
+			return mbISRCRecord{}, nil
+		}, map[string]bool{}, func() {})
 	apple := func(name string) func(context.Context, string, []string) (map[string]appleCatalogSong, bool) {
 		return func(context.Context, string, []string) (map[string]appleCatalogSong, bool) {
 			never(name)

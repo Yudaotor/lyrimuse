@@ -391,6 +391,7 @@ func logSinkMaintenanceLoop() {
 	defer t.Stop()
 	for range t.C {
 		flushAPICallSummaries(time.Now(), false)
+		flushMBAliasSummary(time.Now(), false)
 		if logSink.squelch != nil {
 			logSink.squelch.Flush()
 		}
@@ -401,6 +402,7 @@ func logSinkMaintenanceLoop() {
 // 再结算折叠器。
 func flushLogSink() {
 	flushAPICallSummaries(time.Now(), true)
+	flushMBAliasSummary(time.Now(), true)
 	if logSink.squelch != nil {
 		logSink.squelch.flushNow()
 	}

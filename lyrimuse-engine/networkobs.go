@@ -196,7 +196,7 @@ func doHTTPTrackedOnce(cli *http.Client, req *http.Request) (*http.Response, err
 // rateLimitAnswerPaused:这次应答是对方在限速(503 / 429),而且收到它的一方会自己停手、照它停是设计内的常态:
 //   - 过出站闸的歌词源请求(归到某个源的,outboundSourceFor):出站闸暂停这个主机的后台请求,记一条带暂停多久的「lyric source rate-limited」(hostguard.go
 //     noteLyricSourceThrottled);lrclib 忙时回 503 + Retry-After: 1。
-//   - MusicBrainz:按 IP 限速,mbGetBody 把停手窗口写进共享文件,ISRC 补扫和歌手查询都退避。
+//   - MusicBrainz:全站或搜索忙不过来时回 503 + Retry-After: 1,mbGetBody 把停手窗口写进共享文件、等完重问,ISRC 补扫和歌手查询都退避。
 //
 // 记成 Warn 会把真故障淹掉,见 15 章决策 54、114。新加别的主机前先确认它的调用方真的会停手。
 func rateLimitAnswerPaused(req *http.Request, status int) bool {

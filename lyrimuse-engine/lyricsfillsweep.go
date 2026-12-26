@@ -1,11 +1,13 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -365,7 +367,7 @@ func readLyricsFillRequest() (lyricsFillRequest, bool) {
 	return req, true
 }
 
-// lyricsFillSweepCandidates 在锁内挑出这一轮要处理的 key,按字典序排好(确定、可复现)。
+// lyricsFillSweepCandidates 在锁内挑出这一轮要处理的 key。手动的按字典序;自动的有每轮上限,按 lyricsFillAutoOrder 排好再截。
 // 三道硬闸对两种触发都生效:有歌词的、人工修正过的、确证纯音乐的一律不碰——这跟
 // needsLyricsFirstFill 的前三行同一口径。退避只对自动扫描生效;手动请求是用户明确要现在搜。
 // 正在飞的(enrichInflight)跳过:那条此刻已经有人在查。
@@ -399,10 +401,20 @@ func lyricsFillSweepCandidates(req lyricsFillRequest) []string {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
+	if !req.manual {
+		slices.SortStableFunc(keys, func(a, b string) int { return lyricsFillAutoOrder(enrichCache[a], enrichCache[b]) })
+	}
 	if !req.manual && len(keys) > lyricsFillSweepDailyCap {
 		keys = keys[:lyricsFillSweepDailyCap]
 	}
 	return keys
+}
+
+// lyricsFillAutoOrder:自动补空先搜谁。补过的次数少的在前,同样多的按上次搜(补空或当初解析)从早到晚。到期的比每轮上限多时,
+// 每一首都轮得到;按 key 截的话排在后面的一直轮不到。见 09 章决策 556。
+func lyricsFillAutoOrder(a, b enrichEntry) int {
+	return cmp.Or(cmp.Compare(a.LyricsFillCount, b.LyricsFillCount),
+		cmp.Compare(max(a.LyricsFillTS, a.TS), max(b.LyricsFillTS, b.TS)))
 }
 
 // cancelLyricsFillSweep 停掉正在跑的这一轮。

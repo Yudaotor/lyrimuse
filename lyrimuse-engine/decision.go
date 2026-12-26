@@ -317,6 +317,12 @@ func lyricsDecisionIsPlaying(d *lyricsDecision, playingKey string) bool {
 		d.QueryAlbum != "" && pk == legacyEnrichKey(d.QueryArtist, d.QueryTitle, "")
 }
 
+// lyricsDecisionPlayingNow:这条决策评估的是不是此刻在播那首。
+func lyricsDecisionPlayingNow(d *lyricsDecision) bool {
+	cur := enrichPlayingKey.Load()
+	return cur != nil && lyricsDecisionIsPlaying(d, *cur)
+}
+
 // logLyricsDecision 把一份决策压成一行日志。
 //
 // 为什么要有这一行:缓存里的 lyrics_decision 只留最近一次、下一轮就被覆盖,而
@@ -354,8 +360,7 @@ func logLyricsDecision(d *lyricsDecision, picked *scoredLyricCandidateResult, qu
 	if picked != nil {
 		winner, score = picked.Source, picked.Score
 	}
-	cur := enrichPlayingKey.Load()
-	playing := cur != nil && lyricsDecisionIsPlaying(d, *cur)
+	playing := lyricsDecisionPlayingNow(d)
 	attrs := []any{
 		"path", d.Path,
 		// playing:评估的是不是此刻在播的那首。预取、补空、全量扫库的决策都是 false。

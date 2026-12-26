@@ -11,6 +11,9 @@ import (
 // 跟收听日志那把锁(lockListenLogFile)同一个取舍:锁是为了不丢并发写入,不能反过来让写入本身失败。
 func exclusiveFileLock(path string) func() {
 	f, err := os.OpenFile(path+".lock", os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil && recreateCacheDirFor(path, err) {
+		f, err = os.OpenFile(path+".lock", os.O_CREATE|os.O_RDWR, 0o600)
+	}
 	if err != nil {
 		slog.Warn("file lock unavailable, continuing without it", "path", path, "err", err)
 		return func() {}

@@ -566,7 +566,16 @@ func writeFileAtomic(path string, b []byte) error {
 	return err
 }
 
+// writeFileAtomicUnlogged 同 writeFileAtomic,失败不记日志。缓存目录被删掉了就建回来再写一次(recreateCacheDirFor)。
 func writeFileAtomicUnlogged(path string, b []byte) error {
+	err := writeFileAtomicOnce(path, b)
+	if err != nil && recreateCacheDirFor(path, err) {
+		err = writeFileAtomicOnce(path, b)
+	}
+	return err
+}
+
+func writeFileAtomicOnce(path string, b []byte) error {
 	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".tmp.*")
 	if err != nil {
 		return err

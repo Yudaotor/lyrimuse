@@ -25,11 +25,14 @@ const (
 	// mbRecordingsSaveEvery:每问成这么多个号落一次盘,被重启时最多丢这么多。退出那一刻的落盘常赶不上进程结束,不能指望它;
 	// 见 18 章决策 14。
 	mbRecordingsSaveEvery = 20
-	// 被限速(503)或请求失败时退避这么久再问同一个号,连续失败 mbRecordingsMaxFailures 次才停:按 IP 的限速在几十个请求
-	// 之后就会碰上,碰一次就停的话第一轮要拖好多天。
+	// 被限速(503)或请求失败时退避这么久再问,连续失败 mbRecordingsMaxFailures 次才停:MusicBrainz 忙的时候三四成请求回
+	// 503,碰一次就停的话第一轮要拖好多天。
 	mbRecordingsBackoff     = 30 * time.Second
 	mbRecordingsMaxFailures = 5
-	songIDMBRecording       = "mb_recording"
+	// mbRecordingsCodeTries:同一个号问不成(超时、断线、5xx,不含被限流挡下)这么多次就挪到队尾,先问后面的。
+	// 小于 mbRecordingsMaxFailures:有的号每次都超时,一直重问它会把整轮耗完。见 18 章决策 89。
+	mbRecordingsCodeTries = 2
+	songIDMBRecording     = "mb_recording"
 )
 
 // mbISRCRecord:一个号在 MusicBrainz 上对应的录音。Recordings 是命中几条(0 = 没有这个号);只有唯一命中时才有 Recording。
@@ -118,8 +121,14 @@ func mbRecordingsDue(entries map[string]enrichEntry, have map[string]mbISRCRecor
 // 也算问成:重问也不会变,当失败的话连续几次就停、下一轮又从这个号问起,后面的号永远轮不到。被限速、网络不通、ctx 取消
 // 时 ok 为 false。
 func lookupMBRecording(ctx context.Context, code string) (mbISRCRecord, bool) {
+	rec, err := askMBRecording(ctx, code)
+	return rec, err == nil
+}
+
+// askMBRecording 同 lookupMBRecording,没问成时交出原因。
+func askMBRecording(ctx context.Context, code string) (mbISRCRecord, error) {
 	if err := musicbrainzThrottle(ctx); err != nil {
-		return mbISRCRecord{}, false
+		return mbISRCRecord{}, err
 	}
 	var resp struct {
 		Recordings []struct {
@@ -136,8 +145,11 @@ func lookupMBRecording(ctx context.Context, code string) (mbISRCRecord, bool) {
 	if err == nil {
 		err = json.Unmarshal(body, &resp)
 	}
+	if mbDefinitiveMiss(err) {
+		return mbISRCRecord{}, nil
+	}
 	if err != nil {
-		return mbISRCRecord{}, mbDefinitiveMiss(err)
+		return mbISRCRecord{}, err
 	}
 	rec := mbISRCRecord{Recordings: len(resp.Recordings)}
 	if len(resp.Recordings) == 1 {
@@ -148,21 +160,33 @@ func lookupMBRecording(ctx context.Context, code string) (mbISRCRecord, bool) {
 			}
 		}
 	}
-	return rec, true
+	return rec, nil
 }
 
-// fetchMBRecordings 逐个问,结果并进 have,返回问成了几个。问不成就等 backoff 再问同一个号,连续 mbRecordingsMaxFailures
-// 次问不成就停(断网、一直被限速),下次再来;每问成 mbRecordingsSaveEvery 个调一次 save。
+// fetchMBRecordings 逐个问,结果并进 have,返回问成了几个。问不成就等 backoff 再问:被限流挡下的(mbHeldBack)一直问同一个
+// 号;别的失败满 mbRecordingsCodeTries 次就挪到队尾并记进 slow,已经在 slow 里的这一轮不再问;slow 里的号一开始就排在最后。连续
+// mbRecordingsMaxFailures 次问不成就停(断网、一直被限速),下次再来;每问成 mbRecordingsSaveEvery 个调一次 save。
 func fetchMBRecordings(ctx context.Context, codes []string, have map[string]mbISRCRecord, now time.Time, backoff time.Duration,
-	lookup func(ctx context.Context, code string) (mbISRCRecord, bool), save func()) int {
-	settled, failures := 0, 0
+	lookup func(ctx context.Context, code string) (mbISRCRecord, error), slow map[string]bool, save func()) int {
+	codes = slowMBCodesLast(codes, slow)
+	settled, failures, tries := 0, 0, 0
 	for i := 0; i < len(codes); {
 		if !waitLowPowerOff(ctx) {
 			break
 		}
 		code := codes[i]
-		rec, ok := lookup(ctx, code)
-		if !ok {
+		rec, err := lookup(ctx, code)
+		if err != nil {
+			if !mbHeldBack(err) && ctx.Err() == nil {
+				if tries++; tries >= mbRecordingsCodeTries {
+					tries = 0
+					if !slow[code] {
+						codes = append(codes, code)
+					}
+					slow[code] = true
+					i++
+				}
+			}
 			if failures++; failures >= mbRecordingsMaxFailures {
 				break
 			}
@@ -173,8 +197,9 @@ func fetchMBRecordings(ctx context.Context, codes []string, have map[string]mbIS
 			}
 			continue
 		}
-		failures = 0
+		failures, tries = 0, 0
 		i++
+		delete(slow, code)
 		rec.Checked = now.Unix()
 		have[code] = rec
 		settled++
@@ -184,6 +209,23 @@ func fetchMBRecordings(ctx context.Context, codes []string, have map[string]mbIS
 	}
 	return settled
 }
+
+// slowMBCodesLast 把 slow 里的号挪到最后,其余次序不变。返回新切片。
+func slowMBCodesLast(codes []string, slow map[string]bool) []string {
+	out := make([]string, 0, len(codes)+len(slow))
+	var last []string
+	for _, c := range codes {
+		if slow[c] {
+			last = append(last, c)
+		} else {
+			out = append(out, c)
+		}
+	}
+	return append(out, last...)
+}
+
+// mbRecordingsSlow:这个进程里问着总不成的号,每一轮排在最后。只有补扫那一个 goroutine 读写。
+var mbRecordingsSlow = map[string]bool{}
 
 // startMBRecordingsSweep 由 poller 单开一个 goroutine:启动后 mbRecordingsDelay 补一次,之后每 mbRecordingsInterval 一次,
 // 没问完就隔 mbRecordingsRetry 接着问;补到了新结果、实体表开着,就重建一次实体表。
@@ -234,7 +276,7 @@ func sweepMBRecordings(ctx context.Context, path string, now time.Time) (int, bo
 			slog.Error("song entities: write mb recordings", "err", err)
 		}
 	}
-	settled := fetchMBRecordings(withBackgroundOutbound(ctx), due, have, now, mbRecordingsBackoff, lookupMBRecording, save)
+	settled := fetchMBRecordings(withBackgroundOutbound(ctx), due, have, now, mbRecordingsBackoff, askMBRecording, mbRecordingsSlow, save)
 	save()
 	slog.Info("song entities: mb recordings swept", "due", len(due), "settled", settled, "known", len(have))
 	return settled, settled == len(due)
