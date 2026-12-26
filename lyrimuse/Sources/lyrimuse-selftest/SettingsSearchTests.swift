@@ -599,11 +599,10 @@ func runSettingsSearchTests() {
         expectEqual(gate(["歌词", "语言"], "翻译语言包", false: ["translation.machine"]), "无译文时自动翻译",
                     "搜索门: 语言包落到「无译文时自动翻译」")
         expectEqual([gate(["歌词", "语言"], "翻译来源", false: ["translation.machine"]),
-                     gate(["歌词", "语言"], "Bergamot 翻译模型", false: ["translation.machine", "translation.bergamot"])],
+                     gate(["歌词", "语言"], "Bergamot 翻译模型", false: ["translation.machine"])],
                     ["无译文时自动翻译", "无译文时自动翻译"], "搜索门: 翻译来源、Bergamot 模型落到「无译文时自动翻译」")
-        expectEqual([gate(["歌词", "语言"], "翻译语言包", false: ["translation.apple"]),
-                     gate(["歌词", "语言"], "Bergamot 翻译模型", false: ["translation.bergamot"])],
-                    ["翻译来源", "翻译来源"], "搜索门: 那一家在列表里关着时落到「翻译来源」")
+        expectEqual([gate(["歌词", "语言"], "翻译语言包", false: []), gate(["歌词", "语言"], "Bergamot 翻译模型", false: [])],
+                    [nil, nil], "搜索门: 那一家关着也在「未启用的来源」里,照样能展开,不落到别的行")
         let menuBarColor = ["歌词显示", "菜单栏", "颜色"]
         expectEqual(gate(menuBarColor, "文字颜色", false: ["menuBar.colorRowsShown"]), "彩虹",
                     "搜索门: 彩虹且没开图标时菜单栏文字颜色落到「彩虹」")
@@ -658,8 +657,8 @@ func runSettingsSearchTests() {
     let featureStore = source("Settings/FeatureSettingsStore.swift")
     expectEqual(sourceHas(featureStore, "let chineseUI = UILanguage.isChineseFamilyTag(L10n.current)")
                 && sourceHas(featureStore, "return translationEngines.compactMap(\\.engine).filter(listed.contains)")
-                && sourceHas(featureStore, "TranslationEngineList.moved(translationEngines, visible: listedTranslationEngines, from: from, to: to)"),
-                true, "歌词语言页: 翻译来源列表和拖动排序都按界面语言收起小牛")
+                && sourceHas(featureStore, "TranslationEngineList.disabled(listed: listedTranslationEngines, enabled: enabledTranslationEngines)"),
+                true, "歌词语言页: 翻译来源的两截都按界面语言收起小牛")
     let searchSource = source("Settings/SettingsSearch.swift")
     expectEqual(sourceHas(searchSource, "let showsNiuTrans = FeatureSettingsStore.shared.listedTranslationEngines.contains(.niutrans)")
                 && sourceHas(searchSource, "showsNiuTrans ? hit.secondary : hit.secondary.filter { $0 != SettingsSearchCatalog.niuTransKeyword }")

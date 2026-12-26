@@ -140,7 +140,7 @@ func runTranslationEngineTests() {
         let bergamot = text("lyrimuse/Sources/lyrimuse/Settings/BergamotModelSection.swift")
         let packBody = sourceBody("var body: some View {", in: sourceBody("struct LanguagePackSection: View {", in: pack))
         let bergamotBody = sourceBody("var body: some View {", in: bergamot)
-        expectEqual([sourceHas(rows, "attachmentToggle(engine, on: on)"),
+        expectEqual([sourceHas(rows, "attachmentToggle(engine, on: true)") && sourceHas(rows, "attachmentToggle(engine, on: false)"),
                      sourceHas(packBody, "Color.clear.frame(height: 0)\nif store.expanded {\nCardDivider()"),
                      sourceHas(bergamotBody, "Color.clear.frame(height: 0)\nif store.expanded {\nCardDivider()"),
                      sourceHas(sourceBody("private func attachment(_ engine: TranslationEngine) -> some View {", in: rows), "CardDivider()"),
@@ -150,8 +150,8 @@ func runTranslationEngineTests() {
         let toggle = sourceBody("private struct DownloadPanelToggle: View {", in: rows)
         expectEqual([sourceHas(toggle, ".buttonStyle(.glassIcon(isOpen: isOpen))"),
                      sourceHas(toggle, "needsDownload ? AnyShapeStyle(Color.orange)"),
-                     sourceHas(rows, "needsDownload: readiness.ready == 0"), sourceHas(pack, "var needsDownload: Bool { hasLoaded && installedCount == 0 }")],
-                    [true, true, true, true], "下载段收起(契约): 按钮同钥匙的样式,一个都没下载时标橙")
+                     sourceHas(rows, "needsDownload: isEngineOn && readiness.ready == 0"), sourceHas(pack, "var needsDownload: Bool { hasLoaded && installedCount == 0 }")],
+                    [true, true, true, true], "下载段收起(契约): 按钮同钥匙的样式,开着却一个都没下载时标橙")
         let search = sourceBody("private func openForSearch() {", in: rows)
         expectEqual([sourceHas(search, "highlightedTitles.contains(L10n.t(\"Bergamot 翻译模型\"))"),
                      sourceHas(search, "highlightedTitles.contains(L10n.t(\"翻译语言包\"))"),

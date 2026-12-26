@@ -912,18 +912,28 @@ public final class FeatureSettingsStore: ObservableObject {
     /// 歌词会去哪儿(`TranslationEngineList.Reach`)。大模型发往本机时算本机。
     var translationReach: TranslationEngineList.Reach {
         let endpoint = ConfigStore.shared.translateLLMEndpoint
-        return TranslationEngineList.reach(visibleTranslationEngines.filter(isTranslationEngineOn), isLocal: { $0.isLocal(llmEndpoint: endpoint) })
+        return TranslationEngineList.reach(enabledTranslationEngines, isLocal: { $0.isLocal(llmEndpoint: endpoint) })
     }
 
     func setTranslationEngine(_ engine: TranslationEngine, on: Bool) {
         translationEngines = TranslationEngineList.setting(translationEngines, engine, on: on)
     }
 
-    /// 把列表里的一行挪到第 `to` 行(0 起)。返回变没变(变了由调用方 save)。
-    func moveTranslationEngine(_ engine: TranslationEngine, toVisibleIndex to: Int) -> Bool {
-        let visible = visibleTranslationEngines
-        guard let from = visible.firstIndex(of: engine), visible.indices.contains(to), from != to else { return false }
-        translationEngines = TranslationEngineList.moved(translationEngines, visible: listedTranslationEngines, from: from, to: to)
+    /// 「翻译来源」上半截那几行:开着、真能用的,按顺序。引擎依次尝试的就是这几家。
+    var enabledTranslationEngines: [TranslationEngine] {
+        visibleTranslationEngines.filter(isTranslationEngineOn)
+    }
+
+    /// 「未启用的来源」那几格。按固定次序排,不按存着的顺序:开关来回拨时别的格子不跳位。
+    var disabledTranslationEngines: [TranslationEngine] {
+        TranslationEngineList.disabled(listed: listedTranslationEngines, enabled: enabledTranslationEngines)
+    }
+
+    /// 把开着的一行挪到第 `to` 行(0 起),没开的留在存着的原位。返回变没变(变了由调用方 save)。
+    func moveTranslationEngine(_ engine: TranslationEngine, toEnabledIndex to: Int) -> Bool {
+        let enabled = enabledTranslationEngines
+        guard let from = enabled.firstIndex(of: engine), enabled.indices.contains(to), from != to else { return false }
+        translationEngines = TranslationEngineList.moved(translationEngines, visible: Set(enabled), from: from, to: to)
         return true
     }
 

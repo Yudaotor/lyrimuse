@@ -78,6 +78,11 @@ public enum TranslationEngineList {
         ReorderDrag.moved(entries, isVisible: { $0.engine.map(visible.contains) ?? false }, from: from, to: to)
     }
 
+    /// 列出来的里没开的那几家,按固定次序。
+    public static func disabled(listed: Set<TranslationEngine>, enabled: [TranslationEngine]) -> [TranslationEngine] {
+        TranslationEngine.allCases.filter { listed.contains($0) && !enabled.contains($0) }
+    }
+
     /// 这一家在不在「翻译来源」里列出。小牛翻译注册要中国实名、控制台只有中文,非中文界面收起;开着或填过密钥的照常列出。
     /// 收起的一行留在 `lyrics_translation_engines` 里,位置和开关不动。
     public static func listed(_ engine: TranslationEngine, chineseUI: Bool, on: Bool, hasKey: Bool) -> Bool {

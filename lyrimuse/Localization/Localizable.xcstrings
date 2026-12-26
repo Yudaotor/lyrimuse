@@ -265741,7 +265741,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fontes de letras desativadas"
+            "value" : "Fontes desativadas"
           }
         },
         "ru" : {
@@ -265753,7 +265753,7 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แหล่งเนื้อเพลงที่ปิดอยู่"
+            "value" : "แหล่งที่ปิดอยู่"
           }
         },
         "tr" : {

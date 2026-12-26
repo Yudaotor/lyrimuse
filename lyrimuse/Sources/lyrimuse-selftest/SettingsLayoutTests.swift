@@ -65,4 +65,29 @@ func runSettingsLayoutTests() {
                     && sourceHas(settings, ".onChange(of: highlightedTitles) { _, _ in revealPermissions(layout) }"), true,
                     "权限分处(契约): 设置搜索落进来时展开收起的那几行")
     }
+
+    do {
+        print("\n== 设置排法: 翻译来源两截 ==")
+        func ids(_ entries: [TranslationEngineEntry]) -> [String] { entries.map { $0.id + ($0.on ? "+" : "-") } }
+        let all = Set(TranslationEngine.allCases)
+        let stored: [TranslationEngineEntry] = [.init(id: "google", on: true), .init(id: "deepl", on: false), .init(id: "apple", on: true),
+                                                .init(id: "future", on: true), .init(id: "bergamot", on: false), .init(id: "mymemory", on: true)]
+        let enabled: [TranslationEngine] = [.google, .apple, .mymemory]
+        expectEqual(ids(TranslationEngineList.moved(stored, visible: Set(enabled), from: 2, to: 0)),
+                    ["mymemory+", "deepl-", "google+", "future+", "bergamot-", "apple+"], "翻译来源: 只在开着的之间换位,没开的和不认识的留在原位")
+        expectEqual(TranslationEngineList.disabled(listed: all, enabled: enabled), TranslationEngine.allCases.filter { !enabled.contains($0) },
+                    "翻译来源: 没开的按固定次序排,不随存着的顺序跳")
+        expectEqual(TranslationEngineList.disabled(listed: all.subtracting([.bergamot]), enabled: enabled).contains(.bergamot), false, "翻译来源: 列不出来的不进小格")
+        expectEqual(TranslationEngineList.disabled(listed: all, enabled: TranslationEngine.allCases), [], "翻译来源: 全开着时没有下半截")
+        let store = src("lyrimuse/Settings/FeatureSettingsStore.swift")
+        expectEqual(sourceHas(sourceBody("func moveTranslationEngine(_ engine: TranslationEngine, toEnabledIndex to: Int) -> Bool {", in: store),
+                              "TranslationEngineList.moved(translationEngines, visible: Set(enabled), from: from, to: to)"), true,
+                    "翻译来源(契约): 拖动按开着的那几行换位")
+        let rows = src("lyrimuse/Settings/TranslationEngineRows.swift")
+        expectEqual(sourceBody("private func openForSearch() {", in: rows).contains("isTranslationEngineOn"), false,
+                    "翻译来源(契约): 搜到语言包或模型时,那一家没开也展开")
+        let tile = sourceBody("private func disabledSection(_ engines: [TranslationEngine]) -> some View {", in: rows)
+        expectEqual(tile.contains("TranslationServiceKeyPanel(service: service)") && tile.contains("attachment(engine)"), true,
+                    "翻译来源(契约): 没开的也能填密钥、下载")
+    }
 }
