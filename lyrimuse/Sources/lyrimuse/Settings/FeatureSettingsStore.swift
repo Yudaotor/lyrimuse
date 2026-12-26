@@ -215,6 +215,14 @@ public enum LastfmMatchMode: String, CaseIterable, Identifiable, Codable {
         case .raw: return L10n.t("原始")
         }
     }
+    /// 「匹配模式」那一行标题下面的说明:只说选中的这一档,Last.fm、ListenBrainz 两页共用。
+    public var explanation: String {
+        switch self {
+        case .smart: return L10n.t("采用 Last.fm 上收听人数最多的写法")
+        case .custom: return L10n.t("分别设置歌名和歌手")
+        case .raw: return L10n.t("按播放器报告的内容原样发送")
+        }
+    }
 }
 
 // 「自定义」档下曲名怎么发。**不是新的落盘契约** —— 它是 `lastfm_match_track` 那个布尔的
@@ -230,6 +238,12 @@ public enum LastfmTrackRule: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .catalog: return L10n.t("匹配条目")
         case .raw: return L10n.t("原始")
+        }
+    }
+    public var explanation: String {
+        switch self {
+        case .catalog: return L10n.t("采用 Last.fm 收录的写法，未收录时按原样发送")
+        case .raw: return L10n.t("按播放器报告的内容原样发送")
         }
     }
 }
@@ -248,6 +262,14 @@ public enum LastfmArtistRule: String, CaseIterable, Identifiable, Codable {
         case .catalog: return L10n.t("匹配条目")
         case .firstOnly: return L10n.t("仅第一位")
         case .raw: return L10n.t("原始")
+        }
+    }
+    /// 「仅第一位」对已匹配到条目的歌不截取(引擎 resolveScrobbleTags),这一条不写进界面,见 12 章决策 221。
+    public var explanation: String {
+        switch self {
+        case .catalog: return L10n.t("采用 Last.fm 收录的写法，未收录时按原样发送")
+        case .firstOnly: return L10n.t("合唱歌曲仅发送第一位歌手")
+        case .raw: return L10n.t("按播放器报告的内容原样发送")
         }
     }
 }
@@ -271,6 +293,14 @@ public enum LastfmScrobblePoint: String, CaseIterable, Identifiable, Codable {
         case .threeQuarters: return "75%"
         case .ninety: return "90%"
         case .end: return L10n.t("曲终")
+        }
+    }
+    /// 时机那一行标题下面的说明,Last.fm、ListenBrainz 两页共用:译文不写 scrobble / 提交这类只属于一边的动词。
+    public var explanation: String {
+        switch self {
+        case .half: return L10n.t("播放一半或满 4 分钟时记录，以先到者为准")
+        case .threeQuarters, .ninety: return String(format: L10n.t("播放达到 %@ 时记录"), displayName)
+        case .end: return L10n.t("完整播放后才记录，中途切歌不记录")
         }
     }
 }

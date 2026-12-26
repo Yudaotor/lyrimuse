@@ -1639,7 +1639,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 406 en total. Esc
 - **Título**
 - **Artista**
 - **Momento del envío**
-- **Enviar canciones de menos de 30 s**: Si está activado, estas canciones se envían al llegar a la mitad
+- **Enviar canciones de menos de 30 s**
 - **Reproductores que envían**
 - **Sincronizar desde Last.fm**
 - **Sincronizar automáticamente**
@@ -1673,7 +1673,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 406 en total. Esc
 - **Título**
 - **Artista**
 - **Momento del scrobble**
-- **Hacer scrobble de canciones de menos de 30 s**: Si está activado, se hace scrobble de estas canciones al llegar a la mitad. Las reglas oficiales de Last.fm las omiten
+- **Hacer scrobble de canciones de menos de 30 s**
 - **Reproductores para scrobble**
 - **Sincronizar desde ListenBrainz**
 - **Sincronizar automáticamente**

@@ -1022,7 +1022,7 @@ struct AccountLinkingTab: View {
         SettingsRow(
             icon: "text.magnifyingglass",
             title: L10n.t("匹配模式"),
-            help: L10n.t("发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；关联 MusicBrainz 条目\n自定义：分别设置歌名和歌手，同样关联 MusicBrainz 条目\n原始：按播放器报告的内容原样发送")
+            subtitle: features.listenBrainzWriteMode.explanation
         ) {
             SettingsGlassTabPicker(
                 selection: Binding(
@@ -1035,11 +1035,11 @@ struct AccountLinkingTab: View {
             )
         }
         .padding(.vertical, Self.lastfmRuleRowExtraPadding)
-        // 「自定义」的歌名、歌手两行,跟 Last.fm「Scrobble 规则」卡同样只在选了自定义时挂,说明文案也是同一句(12 章决策 165)。
+        // 「自定义」的歌名、歌手两行,跟 Last.fm「Scrobble 规则」卡同样只在选了自定义时挂,说明取自同一组枚举(12 章决策 165)。
         if features.listenBrainzWriteMode == .custom {
             SettingsSubRow(
                 title: L10n.t("歌名"),
-                help: L10n.t("匹配条目：使用 Last.fm 收录的写法，如「那个女孩」→「那個女孩」，未收录时按原样发送；专辑名同时去除「 - Single」「 - EP」\n原始：按播放器报告的内容原样发送")
+                subtitle: features.listenBrainzTrackRule.explanation
             ) {
                 SettingsGlassTabPicker(
                     selection: Binding(
@@ -1054,7 +1054,7 @@ struct AccountLinkingTab: View {
             .padding(.vertical, Self.lastfmRuleRowExtraPadding)
             SettingsSubRow(
                 title: L10n.t("歌手"),
-                help: L10n.t("匹配条目：使用 Last.fm 收录的写法，如「Wang Leehom」→「王力宏」，未收录时按原样发送\n仅第一位：合唱歌曲仅发送第一位歌手，如「陶喆, 卢广仲」→「陶喆」；歌名设为「匹配条目」且 Last.fm 已收录该歌曲时不截取\n原始：按播放器报告的内容原样发送")
+                subtitle: features.listenBrainzArtistRule.explanation
             ) {
                 SettingsGlassTabPicker(
                     selection: Binding(
@@ -1072,7 +1072,7 @@ struct AccountLinkingTab: View {
         SettingsRow(
             icon: "hourglass",
             title: L10n.t("提交时机"),
-            help: L10n.t("播放到何处时提交一次收听\n50%：播放一半或 4 分钟，以先到者为准（ListenBrainz 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才提交，中途切歌不提交")
+            subtitle: features.listenBrainzScrobblePoint.explanation
         ) {
             SettingsGlassTabPicker(
                 selection: Binding(
@@ -1089,7 +1089,7 @@ struct AccountLinkingTab: View {
         SettingsRow(
             icon: "timer",
             title: L10n.t("提交短于 30 秒的曲目"),
-            help: L10n.t("开启后播放过半即提交")
+            subtitle: L10n.t("开启后播放过半即记录")
         ) {
             Toggle("", isOn: Binding(
                 get: { features.listenBrainzShortTracks },
@@ -2138,20 +2138,9 @@ struct AccountLinkingTab: View {
                 SettingsRow(
                     icon: "text.magnifyingglass",
                     title: L10n.t("匹配模式"),
-                    // 只说三档各自的效果,不写"推荐/建议"、也不写后果告警(用户两次收窄这行字:
-                    // 先"只需要说明最终的效果是什么就好",再把「而 scrobble 落进 Last.fm 之后
-                    // 基本删不掉」整句圈掉)。
-                    //
-                    // 我为那半句争过两次(理由:这是**写侧**不可逆的操作,跟读侧算错了刷新一下
-                    // 就好不是一回事),所以明确去掉 —— 记在这儿是为了留住判断依据、不是留个
-                    // 翻案的口子。依据本身没丢:默认「原始」的完整论证在引擎侧
-                    // resolveScrobbleTags 的头注(ListenBrainz 文档要求 include them all、
-                    // 截断不可逆且会丢人、Navidrome 同名开关默认也是关),以及 docs/features/12 §4
-                    // 和公开文档 docs/scrobbling.md。
-                    //
-                    // 「智能」那一档同样只写效果 —— 机制(候选只来自哪几处、时长闸、每首歌只判
-                    // 一次、失败维持原样)在引擎 lastfmcatalog.go 头注,不在这行字里展开。
-                    help: L10n.t("发送到 Last.fm 的歌手名和歌名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」\n自定义：分别设置歌名和歌手\n原始：按播放器报告的内容原样发送")
+                    // 说明只写选中的那一档、只写效果:机制和写侧不可逆的论证在引擎 lastfmcatalog.go、resolveScrobbleTags
+                    // 头注和 12 章 §4,这里不写推荐,也不写后果告警。
+                    subtitle: features.lastfmMatchMode.explanation
                 ) {
                     SettingsGlassTabPicker(
                         selection: Binding(
@@ -2176,7 +2165,7 @@ struct AccountLinkingTab: View {
                 if features.lastfmMatchMode == .custom {
                     SettingsSubRow(
                         title: L10n.t("歌名"),
-                        help: L10n.t("匹配条目：使用 Last.fm 收录的写法，如「那个女孩」→「那個女孩」，未收录时按原样发送；专辑名同时去除「 - Single」「 - EP」\n原始：按播放器报告的内容原样发送")
+                        subtitle: features.lastfmTrackRule.explanation
                     ) {
                         SettingsGlassTabPicker(
                             selection: Binding(
@@ -2191,10 +2180,10 @@ struct AccountLinkingTab: View {
                     .padding(.vertical, Self.lastfmRuleRowExtraPadding)
                     // 「只发第一位」不查编目、纯字符串截断,而且**只在没匹配到编目条目时**才
                     // 落地(匹配到的写法已经是编目认的那条,再截一刀就把它变成一个不存在的
-                    // 条目)。判据在引擎 resolveScrobbleTags,说明气泡里照实写了这一句。
+                    // 条目)。判据在引擎 resolveScrobbleTags。
                     SettingsSubRow(
                         title: L10n.t("歌手"),
-                        help: L10n.t("匹配条目：使用 Last.fm 收录的写法，如「Wang Leehom」→「王力宏」，未收录时按原样发送\n仅第一位：合唱歌曲仅发送第一位歌手，如「陶喆, 卢广仲」→「陶喆」；歌名设为「匹配条目」且 Last.fm 已收录该歌曲时不截取\n原始：按播放器报告的内容原样发送")
+                        subtitle: features.lastfmArtistRule.explanation
                     ) {
                         SettingsGlassTabPicker(
                             selection: Binding(
@@ -2217,7 +2206,7 @@ struct AccountLinkingTab: View {
                 SettingsRow(
                     icon: "hourglass",
                     title: L10n.t("Scrobble 时机"),
-                    help: L10n.t("播放到何处时记录一次 Scrobble\n50%：播放一半或 4 分钟，以先到者为准（Last.fm 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才记录，中途切歌不记录")
+                    subtitle: features.lastfmScrobblePoint.explanation
                 ) {
                     SettingsGlassTabPicker(
                         selection: Binding(
@@ -2238,7 +2227,7 @@ struct AccountLinkingTab: View {
                 SettingsRow(
                     icon: "timer",
                     title: L10n.t("Scrobble 短于 30 秒的曲目"),
-                    help: L10n.t("开启后播放过半即记录；Last.fm 官方规则不记录")
+                    subtitle: L10n.t("开启后播放过半即记录")
                 ) {
                     Toggle("", isOn: Binding(
                         get: { features.scrobbleShortTracks },

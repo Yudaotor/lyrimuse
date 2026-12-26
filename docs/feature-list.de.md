@@ -1639,7 +1639,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 406. Gib einen N
 - **Titel**
 - **Künstler**
 - **Senden bei**
-- **Titel unter 30 Sekunden senden**: Wenn aktiv, werden diese Titel nach der Hälfte gesendet
+- **Titel unter 30 Sekunden senden**
 - **Player zum Senden**
 - **Von Last.fm synchronisieren**
 - **Automatisch synchronisieren**
@@ -1673,7 +1673,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 406. Gib einen N
 - **Titel**
 - **Künstler**
 - **Scrobbeln bei**
-- **Titel unter 30 Sekunden scrobbeln**: Wenn aktiv, werden diese Titel nach der Hälfte gescrobbelt. Nach den offiziellen Last.fm-Regeln nicht
+- **Titel unter 30 Sekunden scrobbeln**
 - **Player zum Scrobbeln**
 - **Von ListenBrainz synchronisieren**
 - **Automatisch synchronisieren**

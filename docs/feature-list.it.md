@@ -1639,7 +1639,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 406 in tutto. 
 - **Titolo**
 - **Artista**
 - **Momento dell’invio**
-- **Invia brani sotto i 30 secondi**: Se attiva, questi brani vengono inviati a metà ascolto
+- **Invia brani sotto i 30 secondi**
 - **Player da inviare**
 - **Sincronizza da Last.fm**
 - **Sincronizza automaticamente**
@@ -1673,7 +1673,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 406 in tutto. 
 - **Titolo**
 - **Artista**
 - **Momento scrobble**
-- **Scrobble dei brani sotto i 30 secondi**: Se attiva, questi brani vengono scrobblati a metà ascolto. Le regole ufficiali di Last.fm li escludono
+- **Scrobble dei brani sotto i 30 secondi**
 - **Player da scrobblare**
 - **Sincronizza da ListenBrainz**
 - **Sincronizza automaticamente**

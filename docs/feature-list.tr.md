@@ -1639,7 +1639,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 406. Bir ayara 
 - **Parça Adı**
 - **Sanatçı**
 - **Gönderme Zamanı**
-- **30 Saniyeden Kısa Parçaları Gönder**: Açıkken bu parçalar yarısı çalınınca gönderilir
+- **30 Saniyeden Kısa Parçaları Gönder**
 - **Gönderilecek Çalarlar**
 - **Last.fm’den eşitle**
 - **Otomatik eşitle**
@@ -1673,7 +1673,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 406. Bir ayara 
 - **Parça Adı**
 - **Sanatçı**
 - **Skroplama Zamanı**
-- **30 Saniyeden Kısa Parçaları Skropla**: Açıkken bu parçalar yarısı çalınınca skroplanır. Last.fm’in resmi kuralları bunları skroplamaz
+- **30 Saniyeden Kısa Parçaları Skropla**
 - **Skroplanacak Çalarlar**
 - **ListenBrainz’den eşitle**
 - **Otomatik eşitle**

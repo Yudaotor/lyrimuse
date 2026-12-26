@@ -856,6 +856,7 @@
 "分享…" = "Compartir…";
 "分享歌词" = "Compartir letra";
 "分享歌词…" = "Compartir letra…";
+"分别设置歌名和歌手" = "Configura el título y el artista por separado";
 "分差 %1$d 分（%2$@）" = "Diferencia de puntos: %1$d (%2$@)";
 "分差 %d 分" = "Diferencia de puntos: %d";
 "分差仅 %1$d 分（%2$@）" = "Diferencia de puntos: solo %1$d (%2$@)";
@@ -953,8 +954,6 @@
 "北马其顿官方证件写法，如 Ѓорѓи → Gjorgji" = "Grafía de documentos oficiales de Macedonia del Norte, p. ej. Ѓорѓи → Gjorgji";
 "匹配依据" = "Por qué coinciden";
 "匹配条目" = "Coincidencia";
-"匹配条目：使用 Last.fm 收录的写法，如「Wang Leehom」→「王力宏」，未收录时按原样发送\n仅第一位：合唱歌曲仅发送第一位歌手，如「陶喆, 卢广仲」→「陶喆」；歌名设为「匹配条目」且 Last.fm 已收录该歌曲时不截取\n原始：按播放器报告的内容原样发送" = "Coincidencia: usa la grafía de Last.fm, p. ej., Wang Leehom → 王力宏, o la envía tal cual si no figura\nSolo el primero: envía solo el primer artista acreditado, p. ej., 陶喆, 卢广仲 → 陶喆. No se recorta si «Título» está en «Coincidencia» y Last.fm tiene la canción\nSin procesar: envía exactamente lo que indica el reproductor";
-"匹配条目：使用 Last.fm 收录的写法，如「那个女孩」→「那個女孩」，未收录时按原样发送；专辑名同时去除「 - Single」「 - EP」\n原始：按播放器报告的内容原样发送" = "Coincidencia: usa la grafía de Last.fm, p. ej., 那个女孩 → 那個女孩, o la envía tal cual si no figura. En los álbumes también se quita « - Single» / « - EP»\nSin procesar: envía exactamente lo que indica el reproductor";
 "匹配模式" = "Modo de coincidencia";
 "匹配算法" = "Algoritmo de coincidencia";
 "匹配算法为「顺序优先」，或得分更高的候选版本、时长与这首歌曲不符" = "El algoritmo de coincidencia es «Orden de prioridad», o las candidatas con mayor puntuación no coinciden con la versión o la duración de esta canción";
@@ -997,8 +996,6 @@
 "反馈问题" = "Informar de un problema";
 "反馈问题…" = "Informar de un problema…";
 "发布于 %@" = "Publicada: %@";
-"发送到 Last.fm 的歌手名和歌名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」\n自定义：分别设置歌名和歌手\n原始：按播放器报告的内容原样发送" = "El artista y el título que se envían a Last.fm\nInteligente: usa la grafía más escuchada en Last.fm o la envía tal cual si no hay coincidencia. En los álbumes se quita « - Single» / « - EP»\nPersonalizado: define título y artista por separado\nSin procesar: envía exactamente lo que indica el reproductor";
-"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；关联 MusicBrainz 条目\n自定义：分别设置歌名和歌手，同样关联 MusicBrainz 条目\n原始：按播放器报告的内容原样发送" = "El artista, el título y el álbum que se envían a ListenBrainz\nInteligente: usa la grafía más escuchada en Last.fm o la envía tal cual si no hay coincidencia. En los álbumes se quita « - Single» / « - EP». Vincula la entrada de MusicBrainz\nPersonalizado: define título y artista por separado; también vincula la entrada de MusicBrainz\nSin procesar: envía exactamente lo que indica el reproductor";
 "发送匿名使用数据" = "Compartir datos de uso anónimos";
 "发送测试" = "Enviar prueba";
 "发送过于频繁，已被限流" = "Límite superado: demasiados mensajes";
@@ -1060,6 +1057,7 @@
 "各处显示为纯音乐，不自动搜索歌词" = "Se muestra como instrumental en todas partes y no se busca letra automáticamente";
 "各处显示为纯音乐，不自动搜索歌词。原有歌词将保留，取消标记即可恢复" = "Se muestra como instrumental en todas partes y no se busca letra automáticamente. La letra existente se conserva y vuelve al quitar la marca";
 "各播放器中收听的歌曲均会记录" = "Se registra lo que suena en todos los reproductores compatibles";
+"合唱歌曲仅发送第一位歌手" = "En las colaboraciones solo se envía el primer artista";
 "合唱署名" = "Crédito de artista";
 "合并明细" = "Desglose de reproducciones";
 "同一录音在不同播放器和专辑版本下共用一份，手动修改一并同步" = "Una copia por grabación en todos los reproductores y versiones de álbum; las ediciones también se sincronizan";
@@ -1291,6 +1289,7 @@
 "完整" = "Completo";
 "完整尺寸" = "Tamaño completo";
 "完整尺寸歌词的对齐；「自动」按对唱声部对齐" = "Alineación de la letra en tamaño completo; «Auto» sigue las voces del dueto";
+"完整播放后才记录，中途切歌不记录" = "Solo si llega al final; las canciones saltadas no cuentan";
 "完整说明" = "Referencia completa";
 "官网" = "Sitio web";
 "定位" = "Localizar";
@@ -1668,8 +1667,7 @@
 "开启动态封面" = "Activar ilustración animada";
 "开启后可与其他歌词源互相印证，适用于歌词由它自己提供、并非转发其他歌词源的来源" = "Al activarla, esta fuente y las demás fuentes de letras pueden confirmarse entre sí. Pensada para una fuente que ofrece sus propias letras en lugar de reenviar las de otra";
 "开启后所有听歌报告都会推到这里，之后可在「听歌报告」里按报告调整" = "Si se activa, todos los informes de escucha se envían aquí; ajústalo por informe en «Informes de escucha»";
-"开启后播放过半即提交" = "Si está activado, estas canciones se envían al llegar a la mitad";
-"开启后播放过半即记录；Last.fm 官方规则不记录" = "Si está activado, se hace scrobble de estas canciones al llegar a la mitad. Las reglas oficiales de Last.fm las omiten";
+"开启后播放过半即记录" = "Si está activado, cuentan al llegar a la mitad";
 "开启后识别所有内置播放器和「其他 App」中的 App" = "Al activarlo, se detectan todos los reproductores integrados y las apps de «Otras apps»";
 "开启后，Discord 资料卡和好友列表中将显示正在收听的歌曲。如好友无法看到，请在 Discord 的「用户设置 › 活动隐私」中开启活动状态分享" = "Si está activado, la canción que escuchas se muestra en tu perfil de Discord y en la lista de amigos. Si tus amigos no la ven, ve a Ajustes de usuario › Privacidad de actividad en Discord y activa compartir la actividad";
 "开启方法" = "Cómo activarla";
@@ -1870,6 +1868,7 @@
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Mantén ⌘ y arrastra este icono para moverlo a cualquier lugar de la barra de menús";
 "按住歌词即可拖动位置" = "Mantén pulsada la letra para moverla";
 "按你写的模板，以纯文本推送" = "Usa tu plantilla y se envía como texto sin formato";
+"按播放器报告的内容原样发送" = "Se envía tal como lo indica el reproductor";
 "按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误" = "Ningún resultado útil coincidía con la duración que indica el reproductor, así que este se encontró sin ella: puede ser otra versión o la duración del reproductor puede estar mal";
 "按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音" = "Sigue el sonido del reproductor y requiere permiso para grabar el audio del sistema; solo se lee el volumen y no se guarda ningún audio";
 "按收听最多的前 %1$@ 位歌手统计，占此期间收听量的 %2$@" = "Según tus %1$@ artistas más escuchados, %2$@ de tus reproducciones en este periodo";
@@ -1967,8 +1966,7 @@
 "撤销" = "Deshacer";
 "播客文字稿" = "Transcripciones de podcasts";
 "播放/暂停" = "Reproducir/Pausa";
-"播放到何处时提交一次收听\n50%：播放一半或 4 分钟，以先到者为准（ListenBrainz 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才提交，中途切歌不提交" = "Cuánto debe reproducirse una canción para enviar la escucha\n50%: la mitad o 4 minutos, lo que llegue antes (regla de ListenBrainz)\n75% / 90%: esa parte de la canción\nAl final: solo si se reproduce hasta el final; las canciones saltadas no se envían";
-"播放到何处时记录一次 Scrobble\n50%：播放一半或 4 分钟，以先到者为准（Last.fm 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才记录，中途切歌不记录" = "Cuánto debe reproducirse una canción para hacer scrobble\n50%: la mitad o 4 minutos, lo que llegue antes (regla de Last.fm)\n75% / 90%: esa parte de la canción\nAl final: solo si se reproduce hasta el final; las canciones saltadas no cuentan";
+"播放一半或满 4 分钟时记录，以先到者为准" = "La mitad de la canción o 4 minutos, lo que llegue antes";
 "播放器" = "Reproductor";
 "播放器原始写法：%@" = "Según el reproductor: %@";
 "播放器或曲库提供的标识符可信度最高；按曲名检索得到的结果可能有误，仅供参考" = "Los identificadores de reproductores o bases de datos musicales son los más fiables; los resultados por búsqueda de título pueden ser erróneos y son solo orientativos";
@@ -1990,6 +1988,7 @@
 "播放次数" = "Reproducciones";
 "播放歌曲后，歌词将自动显示" = "La letra aparece al reproducir";
 "播放记录" = "Historial de reproducción";
+"播放达到 %@ 时记录" = "Al llegar al %@ de la canción";
 "播放过的歌曲将显示在这里" = "Las canciones que reproduzcas aparecerán aquí automáticamente";
 "播放进度" = "Posición de reproducción";
 "收听仅记录在本机，可随时补交" = "Las escuchas se guardan en este Mac y puedes enviarlas cuando quieras";
@@ -3715,6 +3714,8 @@
 "酷狗音乐播放的歌曲 ID 一致" = "Mismo ID de canción de Kugou Music en la reproducción";
 "酷狗音乐歌曲页" = "Página de la canción en Kugou Music";
 "酷狗音乐的加密格式，可带译文" = "Formato cifrado de Kugou Music; admite traducciones";
+"采用 Last.fm 上收听人数最多的写法" = "Usa la grafía con más oyentes en Last.fm";
+"采用 Last.fm 收录的写法，未收录时按原样发送" = "Usa la grafía de Last.fm; si no figura, se envía tal cual";
 "采用此候选" = "Usar esta candidata";
 "采用的并非得分最高的候选" = "La candidata aplicada no es la de mayor puntuación";
 "采纳为静态文本" = "Usar como texto estático";

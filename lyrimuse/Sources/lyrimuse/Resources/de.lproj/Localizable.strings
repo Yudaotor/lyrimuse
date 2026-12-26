@@ -856,6 +856,7 @@
 "分享…" = "Teilen …";
 "分享歌词" = "Liedtext teilen";
 "分享歌词…" = "Liedtext teilen …";
+"分别设置歌名和歌手" = "Titel und Künstler getrennt einstellen";
 "分差 %1$d 分（%2$@）" = "Punkteabstand: %1$d (%2$@)";
 "分差 %d 分" = "Punkteabstand: %d";
 "分差仅 %1$d 分（%2$@）" = "Punkteabstand: nur %1$d (%2$@)";
@@ -953,8 +954,6 @@
 "北马其顿官方证件写法，如 Ѓорѓи → Gjorgji" = "Schreibweise in amtlichen Dokumenten Nordmazedoniens, z. B. Ѓорѓи → Gjorgji";
 "匹配依据" = "Zuordnungsgrund";
 "匹配条目" = "Abgleich";
-"匹配条目：使用 Last.fm 收录的写法，如「Wang Leehom」→「王力宏」，未收录时按原样发送\n仅第一位：合唱歌曲仅发送第一位歌手，如「陶喆, 卢广仲」→「陶喆」；歌名设为「匹配条目」且 Last.fm 已收录该歌曲时不截取\n原始：按播放器报告的内容原样发送" = "Abgleich: nutzt die Schreibweise von Last.fm, z. B. Wang Leehom → 王力宏, sonst unverändert\nNur erster: sendet nur den ersten genannten Künstler, z. B. 陶喆, 卢广仲 → 陶喆. Nicht gekürzt, wenn „Titel“ auf „Abgleich“ steht und Last.fm den Titel kennt\nOriginal: sendet genau, was der Player meldet";
-"匹配条目：使用 Last.fm 收录的写法，如「那个女孩」→「那個女孩」，未收录时按原样发送；专辑名同时去除「 - Single」「 - EP」\n原始：按播放器报告的内容原样发送" = "Abgleich: nutzt die Schreibweise von Last.fm, z. B. 那个女孩 → 那個女孩, sonst unverändert. Bei Alben fällt zudem „ - Single“ / „ - EP“ weg\nOriginal: sendet genau, was der Player meldet";
 "匹配模式" = "Abgleichmodus";
 "匹配算法" = "Zuordnungsalgorithmus";
 "匹配算法为「顺序优先」，或得分更高的候选版本、时长与这首歌曲不符" = "Der Zuordnungsalgorithmus steht auf „Reihenfolge“, oder die besser bewerteten Treffer passen nicht zu Version oder Dauer dieses Titels";
@@ -997,8 +996,6 @@
 "反馈问题" = "Problem melden";
 "反馈问题…" = "Problem melden …";
 "发布于 %@" = "Veröffentlicht: %@";
-"发送到 Last.fm 的歌手名和歌名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」\n自定义：分别设置歌名和歌手\n原始：按播放器报告的内容原样发送" = "Künstler und Titel für Last.fm\nSmart: nutzt die meistgehörte Schreibweise auf Last.fm, sonst unverändert. Bei Alben fällt „ - Single“ / „ - EP“ weg\nEigene: Titel und Künstler getrennt festlegen\nOriginal: sendet genau, was der Player meldet";
-"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；关联 MusicBrainz 条目\n自定义：分别设置歌名和歌手，同样关联 MusicBrainz 条目\n原始：按播放器报告的内容原样发送" = "Künstler, Titel und Album für ListenBrainz\nSmart: nutzt die meistgehörte Schreibweise auf Last.fm, sonst unverändert. Bei Alben fällt „ - Single“ / „ - EP“ weg. Verknüpft den MusicBrainz-Eintrag\nEigene: Titel und Künstler getrennt festlegen, der MusicBrainz-Eintrag wird ebenfalls verknüpft\nOriginal: sendet genau, was der Player meldet";
 "发送匿名使用数据" = "Anonyme Nutzungsdaten senden";
 "发送测试" = "Test senden";
 "发送过于频繁，已被限流" = "Ratenlimit: zu viele Nachrichten";
@@ -1060,6 +1057,7 @@
 "各处显示为纯音乐，不自动搜索歌词" = "Überall als instrumental angezeigt, Liedtext wird nicht automatisch gesucht";
 "各处显示为纯音乐，不自动搜索歌词。原有歌词将保留，取消标记即可恢复" = "Überall als instrumental angezeigt, Liedtext wird nicht automatisch gesucht. Der vorhandene Text bleibt erhalten und kehrt zurück, wenn du die Markierung entfernst";
 "各播放器中收听的歌曲均会记录" = "Wiedergaben aus allen unterstützten Playern werden erfasst";
+"合唱歌曲仅发送第一位歌手" = "Bei Kollaborationen nur der erste Künstler";
 "合唱署名" = "Künstlerangabe";
 "合并明细" = "Aufschlüsselung";
 "同一录音在不同播放器和专辑版本下共用一份，手动修改一并同步" = "Eine Kopie pro Aufnahme über Player und Albumversionen hinweg; Änderungen gelten überall";
@@ -1291,6 +1289,7 @@
 "完整" = "Vollständig";
 "完整尺寸" = "Vollgröße";
 "完整尺寸歌词的对齐；「自动」按对唱声部对齐" = "Ausrichtung des Liedtexts in Vollgröße; „Auto“ folgt den Duettstimmen";
+"完整播放后才记录，中途切歌不记录" = "Nur bei Wiedergabe bis zum Ende; übersprungene Titel zählen nicht";
 "完整说明" = "Vollständige Referenz";
 "官网" = "Website";
 "定位" = "Finden";
@@ -1668,8 +1667,7 @@
 "开启动态封面" = "Animiertes Cover einschalten";
 "开启后可与其他歌词源互相印证，适用于歌词由它自己提供、并非转发其他歌词源的来源" = "Wenn aktiviert, können sich diese Quelle und andere Liedtextquellen gegenseitig bestätigen. Gedacht für eine Quelle, die eigene Liedtexte liefert, statt die einer anderen weiterzugeben";
 "开启后所有听歌报告都会推到这里，之后可在「听歌报告」里按报告调整" = "Wenn aktiv, gehen alle Hörberichte hierher; pro Bericht anpassbar unter „Hörberichte“";
-"开启后播放过半即提交" = "Wenn aktiv, werden diese Titel nach der Hälfte gesendet";
-"开启后播放过半即记录；Last.fm 官方规则不记录" = "Wenn aktiv, werden diese Titel nach der Hälfte gescrobbelt. Nach den offiziellen Last.fm-Regeln nicht";
+"开启后播放过半即记录" = "Wenn aktiv, zählen sie nach der Hälfte";
 "开启后识别所有内置播放器和「其他 App」中的 App" = "Wenn aktiviert, wird jeder integrierte Player und jede App unter „Andere Apps“ erkannt";
 "开启后，Discord 资料卡和好友列表中将显示正在收听的歌曲。如好友无法看到，请在 Discord 的「用户设置 › 活动隐私」中开启活动状态分享" = "Wenn aktiviert, erscheint der Titel, den du hörst, in deinem Discord-Profil und in der Freundesliste. Sehen ihn deine Freunde nicht, schalte in Discord unter „Benutzereinstellungen › Aktivitätsprivatsphäre“ die Aktivitätsfreigabe ein";
 "开启方法" = "So aktivierst du sie";
@@ -1870,6 +1868,7 @@
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Halte ⌘ gedrückt und ziehe dieses Symbol an eine beliebige Stelle in der Menüleiste";
 "按住歌词即可拖动位置" = "Text gedrückt halten, um ihn zu verschieben";
 "按你写的模板，以纯文本推送" = "Nutzt deine Vorlage, als reiner Text gesendet";
+"按播放器报告的内容原样发送" = "Wird so gesendet, wie der Player es meldet";
 "按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误" = "Zur vom Player gemeldeten Länge gab es keinen brauchbaren Treffer, dieser wurde ohne Länge gefunden: vielleicht eine andere Version, oder die Länge des Players stimmt nicht";
 "按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音" = "Folgt dem Ton des Players und braucht die Erlaubnis, Systemaudio aufzunehmen; gelesen wird nur die Lautstärke, kein Ton wird gespeichert";
 "按收听最多的前 %1$@ 位歌手统计，占此期间收听量的 %2$@" = "Basierend auf deinen Top-%1$@-Künstlern, %2$@ deiner Wiedergaben in diesem Zeitraum";
@@ -1967,8 +1966,7 @@
 "撤销" = "Widerrufen";
 "播客文字稿" = "Podcast-Transkripte";
 "播放/暂停" = "Wiedergabe/Pause";
-"播放到何处时提交一次收听\n50%：播放一半或 4 分钟，以先到者为准（ListenBrainz 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才提交，中途切歌不提交" = "Wie viel eines Titels laufen muss, bevor die Wiedergabe gesendet wird\n50 %: die Hälfte des Titels oder 4 Minuten, was zuerst eintritt (ListenBrainz-Regel)\n75 % / 90 %: dieser Anteil des Titels\nTitelende: nur bei Wiedergabe bis zum Ende; übersprungene Titel werden nicht gesendet";
-"播放到何处时记录一次 Scrobble\n50%：播放一半或 4 分钟，以先到者为准（Last.fm 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才记录，中途切歌不记录" = "Wie viel eines Titels laufen muss, bevor er gescrobbelt wird\n50 %: die Hälfte des Titels oder 4 Minuten, was zuerst eintritt (Last.fm-Regel)\n75 % / 90 %: dieser Anteil des Titels\nTitelende: nur bei Wiedergabe bis zum Ende; übersprungene Titel werden nicht gescrobbelt";
+"播放一半或满 4 分钟时记录，以先到者为准" = "Hälfte des Titels oder 4 Minuten, was zuerst eintritt";
 "播放器" = "Player";
 "播放器原始写法：%@" = "Vom Player gemeldet: %@";
 "播放器或曲库提供的标识符可信度最高；按曲名检索得到的结果可能有误，仅供参考" = "Kennungen von Playern oder Musikdatenbanken sind am zuverlässigsten; per Titelsuche gefundene Ergebnisse können falsch sein und dienen nur als Referenz";
@@ -1990,6 +1988,7 @@
 "播放次数" = "Wiedergaben";
 "播放歌曲后，歌词将自动显示" = "Liedtext erscheint bei Wiedergabe";
 "播放记录" = "Wiedergabeverlauf";
+"播放达到 %@ 时记录" = "Sobald %@ des Titels gelaufen sind";
 "播放过的歌曲将显示在这里" = "Gespielte Titel erscheinen hier automatisch";
 "播放进度" = "Wiedergabeposition";
 "收听仅记录在本机，可随时补交" = "Wiedergaben bleiben auf diesem Mac und lassen sich jederzeit nachtragen";
@@ -3715,6 +3714,8 @@
 "酷狗音乐播放的歌曲 ID 一致" = "Gleiche Kugou Music-Song-ID aus der Wiedergabe";
 "酷狗音乐歌曲页" = "Songseite in Kugou Music";
 "酷狗音乐的加密格式，可带译文" = "Verschlüsseltes Format von Kugou Music, kann Übersetzungen enthalten";
+"采用 Last.fm 上收听人数最多的写法" = "Nutzt die Schreibweise mit den meisten Hörern auf Last.fm";
+"采用 Last.fm 收录的写法，未收录时按原样发送" = "Nutzt die Schreibweise von Last.fm, sonst unverändert";
 "采用此候选" = "Diesen Treffer verwenden";
 "采用的并非得分最高的候选" = "Der verwendete Treffer ist nicht der mit der höchsten Punktzahl";
 "采纳为静态文本" = "Als statischen Text übernehmen";

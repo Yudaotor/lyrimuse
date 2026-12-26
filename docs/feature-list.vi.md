@@ -1639,7 +1639,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 406
 - **Tên bài**
 - **Nghệ sĩ**
 - **Thời điểm gửi**
-- **Gửi bài ngắn hơn 30 giây**: Khi bật, gửi khi phát quá nửa bài
+- **Gửi bài ngắn hơn 30 giây**
 - **Trình phát được gửi**
 - **Đồng bộ từ Last.fm**
 - **Tự động đồng bộ**
@@ -1673,7 +1673,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 406
 - **Tên bài**
 - **Nghệ sĩ**
 - **Thời điểm Scrobble**
-- **Scrobble bài ngắn hơn 30 giây**: Khi bật, ghi Scrobble khi phát quá nửa; quy tắc chính thức của Last.fm không ghi các bài này
+- **Scrobble bài ngắn hơn 30 giây**
 - **Trình phát được Scrobble**
 - **Đồng bộ từ ListenBrainz**
 - **Tự động đồng bộ**

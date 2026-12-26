@@ -1639,7 +1639,7 @@ Every setting in the Settings window, by where it lives: 406 in all. Type a name
 - **Title**
 - **Artist**
 - **Submit At**
-- **Submit Tracks Under 30 Seconds**: When on, these tracks are submitted once half played
+- **Submit Tracks Under 30 Seconds**
 - **Players to Submit**
 - **Sync from Last.fm**
 - **Sync automatically**
@@ -1673,7 +1673,7 @@ Every setting in the Settings window, by where it lives: 406 in all. Type a name
 - **Title**
 - **Artist**
 - **Scrobble At**
-- **Scrobble Tracks Under 30 Seconds**: When on, these tracks are scrobbled once half played. Last.fm’s official rules skip them
+- **Scrobble Tracks Under 30 Seconds**
 - **Players to Scrobble**
 - **Sync from ListenBrainz**
 - **Sync automatically**

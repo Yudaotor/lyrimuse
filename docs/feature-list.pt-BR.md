@@ -1639,7 +1639,7 @@ Todos os ajustes da janela Ajustes, por local: 406 no total. Digite um nome no c
 - **Título**
 - **Artista**
 - **Momento do envio**
-- **Enviar músicas com menos de 30 segundos**: Quando ativado, essas músicas são enviadas ao chegar à metade
+- **Enviar músicas com menos de 30 segundos**
 - **Players enviados**
 - **Sincronizar do Last.fm**
 - **Sincronizar automaticamente**
@@ -1673,7 +1673,7 @@ Todos os ajustes da janela Ajustes, por local: 406 no total. Digite um nome no c
 - **Título**
 - **Artista**
 - **Momento do scrobble**
-- **Scrobble de músicas com menos de 30 segundos**: Quando ativado, essas músicas fazem scrobble ao chegar à metade. As regras oficiais do Last.fm as ignoram
+- **Scrobble de músicas com menos de 30 segundos**
 - **Players com scrobble**
 - **Sincronizar do ListenBrainz**
 - **Sincronizar automaticamente**

@@ -1639,7 +1639,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 406 au 
 - **Titre**
 - **Artiste**
 - **Moment de l’envoi**
-- **Envoyer les morceaux de moins de 30 s** : Si activé, ces morceaux sont envoyés à mi-lecture
+- **Envoyer les morceaux de moins de 30 s**
 - **Lecteurs à envoyer**
 - **Synchroniser depuis Last.fm**
 - **Synchroniser automatiquement**
@@ -1673,7 +1673,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 406 au 
 - **Titre**
 - **Artiste**
 - **Moment du scrobble**
-- **Scrobbler les morceaux de moins de 30 s** : Si activé, ces morceaux sont scrobblés à mi-lecture. Les règles officielles de Last.fm les ignorent
+- **Scrobbler les morceaux de moins de 30 s**
 - **Lecteurs à scrobbler**
 - **Synchroniser depuis ListenBrainz**
 - **Synchroniser automatiquement**
