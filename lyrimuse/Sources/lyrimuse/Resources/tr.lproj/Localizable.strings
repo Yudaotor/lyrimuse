@@ -108,10 +108,12 @@
 "%@（未安装）" = "%@ (yüklü değil)";
 "%@（续）" = "%@ (devam)";
 "%@，已下载" = "%@, indirildi";
+"%@，打开后再确认权限" = "%@. İzin, açılınca denetlenir";
 "%@，点按下载" = "%@, indirmek için tıklayın";
 "%d 个存在差异" = "%d farklı";
 "%d 个完全一致" = "%d tamamen aynı";
 "%d 个已拆分" = "%d ayrıldı";
+"%d 个播放器未打开" = "%d çalar açık değil";
 "%d 个文字一致" = "%d metni aynı";
 "%d 个无歌词" = "%d sözsüz";
 "%d 个无法读取" = "%d okunamadı";
@@ -129,6 +131,7 @@
 "%d 天前" = "%d gün önce";
 "%d 次" = "×%d";
 "%d 秒后清除" = "%d Saniye Sonra Temizle";
+"%d 项" = "%d öğe";
 "%d 项存在差异（以红色标示）" = "%d fark (kırmızıyla gösterilir)";
 "+ 译文" = "+ Çeviri";
 "+ 读音" = "+ Telaffuz";
@@ -1427,6 +1430,7 @@
 "已拷贝当前歌词" = "Şu anki söz kopyalandı";
 "已拷贝版本信息" = "Sürüm bilgisi kopyalandı";
 "已授权" = "İzin verildi";
+"已授权 %d 项" = "%d izin verildi";
 "已搜索的歌词源均未提供这首歌曲的歌词。可搜索候选歌词手动选择；若为纯音乐，可标为纯音乐" = "Aranan şarkı sözü kaynaklarının hiçbirinde bu parçanın sözleri yok. Elle seçmek için aday sözleri arayın; parça sözsüzse enstrümantal olarak işaretleyin";
 "已撤销" = "Geri alındı";
 "已播时长" = "Geçen Süre";

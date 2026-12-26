@@ -146,10 +146,13 @@
 "%@（未安装）" = "%@ (non installato)";
 "%@（续）" = "%@ (seguito)";
 "%@，已下载" = "%@, scaricata";
+"%@，打开后再确认权限" = "%@. Il permesso si verifica all’apertura";
 "%@，点按下载" = "%@, fai clic per scaricare";
 "%d 个存在差异" = "Diverse: %d";
 "%d 个完全一致" = "Identiche: %d";
 "%d 个已拆分" = "Separate: %d";
+"%d 个播放器未打开" = "%d player non aperti";
+"%d 个播放器未打开#one" = "%d player non aperto";
 "%d 个文字一致" = "Stesse parole: %d";
 "%d 个无歌词" = "Senza testo: %d";
 "%d 个无法读取" = "Illeggibili: %d";
@@ -173,6 +176,8 @@
 "%d 天前" = "%d giorni fa";
 "%d 次" = "×%d";
 "%d 秒后清除" = "Rimuovi dopo %d s";
+"%d 项" = "%d elementi";
+"%d 项#one" = "%d elemento";
 "%d 项存在差异（以红色标示）" = "%d differenze (evidenziate in rosso)";
 "+ 译文" = "+ traduzione";
 "+ 读音" = "+ pronuncia";
@@ -1520,6 +1525,8 @@
 "已拷贝当前歌词" = "Riga attuale copiata";
 "已拷贝版本信息" = "Info versione copiate";
 "已授权" = "Autorizzato";
+"已授权 %d 项" = "%d autorizzati";
+"已授权 %d 项#one" = "%d autorizzato";
 "已搜索的歌词源均未提供这首歌曲的歌词。可搜索候选歌词手动选择；若为纯音乐，可标为纯音乐" = "Nessuna delle fonti dei testi consultate ha il testo di questo brano. Cerca testi per sceglierne uno manualmente, oppure contrassegnalo come strumentale se non ha voce";
 "已撤销" = "Annullato";
 "已播时长" = "Trascorso";

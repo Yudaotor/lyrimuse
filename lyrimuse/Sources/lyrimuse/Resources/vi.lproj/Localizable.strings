@@ -108,10 +108,12 @@
 "%@（未安装）" = "%@ (chưa cài)";
 "%@（续）" = "%@ (tiếp)";
 "%@，已下载" = "%@, đã tải về";
+"%@，打开后再确认权限" = "%@. Quyền được kiểm tra sau khi mở";
 "%@，点按下载" = "%@, bấm để tải về";
 "%d 个存在差异" = "%d khác biệt";
 "%d 个完全一致" = "%d giống hệt";
 "%d 个已拆分" = "%d đã tách";
+"%d 个播放器未打开" = "%d trình phát chưa mở";
 "%d 个文字一致" = "%d cùng chữ";
 "%d 个无歌词" = "%d không có lời";
 "%d 个无法读取" = "%d không đọc được";
@@ -129,6 +131,7 @@
 "%d 天前" = "%d ngày trước";
 "%d 次" = "%d lượt";
 "%d 秒后清除" = "Xóa sau %d giây";
+"%d 项" = "%d mục";
 "%d 项存在差异（以红色标示）" = "%d chỗ khác biệt (tô màu đỏ)";
 "+ 译文" = "+ bản dịch";
 "+ 读音" = "+ phát âm";
@@ -1427,6 +1430,7 @@
 "已拷贝当前歌词" = "Đã sao chép lời hiện tại";
 "已拷贝版本信息" = "Đã sao chép thông tin phiên bản";
 "已授权" = "Đã cấp quyền";
+"已授权 %d 项" = "Đã cấp %d quyền";
 "已搜索的歌词源均未提供这首歌曲的歌词。可搜索候选歌词手动选择；若为纯音乐，可标为纯音乐" = "Các nguồn lời đã tìm đều không có lời cho bài hát này. Có thể tìm lời bài hát để chọn thủ công; nếu là nhạc không lời, hãy đánh dấu là nhạc không lời";
 "已撤销" = "Đã hoàn tác";
 "已播时长" = "Đã phát";

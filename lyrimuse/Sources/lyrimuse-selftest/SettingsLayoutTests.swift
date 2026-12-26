@@ -29,4 +29,40 @@ func runSettingsLayoutTests() {
                         "预览角标(契约): \(path) 关着时写「未开启」,看的是同一个开关")
         }
     }
+
+    do {
+        print("\n== 设置排法: 权限分到哪一处 ==")
+        func auto(_ grant: AutomationAlert.Grant?, notRunning: Bool = false, waiting: Bool = false) -> PermissionBoard.Group {
+            PermissionBoard.automationGroup(grant: grant, notRunning: notRunning, awaitingUser: waiting)
+        }
+        expectEqual([auto(.authorized), auto(.authorized, notRunning: true)], [.granted, .granted], "权限分处: 已授权的收起,没在运行时按记下的算")
+        expectEqual([auto(.denied), auto(.denied, notRunning: true), auto(.undetermined)], [.attention, .attention, .attention],
+                    "权限分处: 被拒、在运行却没授权的要处理")
+        expectEqual([auto(.undetermined, notRunning: true), auto(nil), auto(nil, notRunning: true)], [.idle, .idle, .idle],
+                    "权限分处: 没在运行又没结论的、这次还没查过的不算要处理")
+        expectEqual([auto(nil, waiting: true), auto(.authorized, waiting: true)], [.attention, .attention],
+                    "权限分处: 系统对话框等着点的时候留在要处理")
+        expectEqual([PermissionBoard.fullDiskAccessGroup(grant: .granted, restarting: false), PermissionBoard.fullDiskAccessGroup(grant: .denied, restarting: false),
+                     PermissionBoard.fullDiskAccessGroup(grant: .unknown, restarting: false), PermissionBoard.fullDiskAccessGroup(grant: .granted, restarting: true)],
+                    [.granted, .attention, .unconfirmed, .attention], "权限分处: 完全磁盘访问没探到时直接摆着,重启后台服务期间留在原处")
+
+        let spotify = PermissionBoard.Item.automation(.spotify), music = PermissionBoard.Item.automation(.appleMusic)
+        let mixed = PermissionBoard.Layout([(spotify, .idle), (music, .granted), (.fullDiskAccess, .attention), (.accessibility, .granted)])
+        expectEqual([mixed.attention, mixed.granted, mixed.idle, mixed.unconfirmed],
+                    [[.fullDiskAccess], [music, .accessibility], [spotify], []], "权限分处: 各组保持传入的先后")
+        expectEqual([PermissionBoard.Layout.collapses([]), PermissionBoard.Layout.collapses([music]), PermissionBoard.Layout.collapses([music, .accessibility])], [false, false, true],
+                    "权限分处: 两项起才收成一行")
+        expectEqual(mixed.automationAnchor, music, "权限分处: 自动化权限的锚点按界面从上到下取第一家")
+        expectEqual(PermissionBoard.Layout([(.fullDiskAccess, .granted), (spotify, .idle)]).automationAnchor, spotify, "权限分处: 只剩没打开的也有锚点")
+        expectEqual(PermissionBoard.Layout([(.fullDiskAccess, .granted)]).automationAnchor, nil, "权限分处: 没有自动化权限时没有锚点")
+        let accessibility = mixed.groupsToReveal { $0 == .accessibility }, automation = mixed.groupsToReveal(where: \.isAutomation)
+        expectEqual([accessibility.granted, accessibility.idle], [true, false], "权限分处: 搜索点名的那一项在哪一组就展开哪一组")
+        expectEqual([automation.granted, automation.idle], [true, false], "权限分处: 只有一项的那组本来就摆着,不用展开")
+        let twoIdle = PermissionBoard.Layout([(spotify, .idle), (music, .idle), (.accessibility, .granted)]).groupsToReveal(where: \.isAutomation)
+        expectEqual([twoIdle.granted, twoIdle.idle], [false, true], "权限分处: 点名的在没打开那组里就展开那组")
+        let settings = src("lyrimuse/SettingsView.swift")
+        expectEqual(sourceHas(settings, ".onAppear { revealPermissions(layout) }")
+                    && sourceHas(settings, ".onChange(of: highlightedTitles) { _, _ in revealPermissions(layout) }"), true,
+                    "权限分处(契约): 设置搜索落进来时展开收起的那几行")
+    }
 }

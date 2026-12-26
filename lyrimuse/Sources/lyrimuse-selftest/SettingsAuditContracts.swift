@@ -112,8 +112,9 @@ func runSettingsAuditContracts() {
     expectEqual(sourceHas(sourceBody("private struct LyricsWordFormatDeleteCopiesButton: View", in: view), ".disabled(monitor.isBusy)")
                 && sourceHas(sourceBody("private func applyLyricsWordFormats(", in: view), "guard !monitor.isBusy else { return }"), true,
                 "逐字歌词副本: 换格式那一趟没做完时删不了副本、也不起第二趟")
-    expectEqual(sourceHas(view, "help: automation.unauthorizedHelp([player])"), true,
-                "自动化权限: 每一行的「?」只说这一家")
+    expectEqual(sourceHas(view, "let consequence = automation.unauthorizedHelp([player])")
+                && sourceHas(view, "help: needsAttention ? nil : consequence"), true,
+                "自动化权限: 每一行的说明只说这一家,要处理的写进副标题,别处放「?」")
     let iCloud = sourceBody("private func importFromICloud()", in: view)
     expectEqual(sourceHas(iCloud, "} else {\npendingImportLyrics = nil\n}")
                 && sourceHas(iCloud, "guard iCloudSnapshot?.url == snap.url else { return }"), true,

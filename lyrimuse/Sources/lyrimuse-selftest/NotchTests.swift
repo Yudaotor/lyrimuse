@@ -4058,8 +4058,8 @@ func runNotchTests() {
                         && quick.contains("SymbolImage(name: target.symbolName, size: 12, weight: .semibold)")
                         && menu.contains("item.image = NSImage.symbol(named: symbol, pointSize: 14, weight: .regular)"), true,
                     "自画图标: 面板格子、快捷设置头部、菜单项都按名字认自画图标")
-        expectEqual(design.components(separatedBy: "SymbolImage(name: icon, size: 13)").count - 1, 2,
-                    "自画图标: SettingsRow、SettingsRawRow 两种设置行都按名字认自画图标")
+        expectEqual(design.components(separatedBy: "SymbolImage(name: icon, size: 13)").count - 1, 3,
+                    "自画图标: SettingsRow、SettingsRawRow、SettingsDisclosureRow 三种设置行都按名字认自画图标")
         expectEqual(design.contains("Image(systemName: icon)") || quick.contains("Image(systemName: target.symbolName)")
                         || menu.contains("NSImage(systemSymbolName: symbol"), false,
                     "自画图标: 设置行、快捷设置头部、菜单项不再直接拿符号名画系统符号")

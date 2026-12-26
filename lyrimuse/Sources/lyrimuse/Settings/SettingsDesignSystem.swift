@@ -1481,6 +1481,50 @@ extension SettingsCardHeader where Trailing == EmptyView {
     }
 }
 
+// MARK: - 收起一组行
+
+/// 卡片里收起一组行的那一行:整行可点,展开后的行由调用方接在它下面。
+struct SettingsDisclosureRow: View {
+    let icon: String
+    var iconTint: Color?
+    let title: String
+    let subtitle: String
+    @Binding var isExpanded: Bool
+
+    var body: some View {
+        Button {
+            withAnimation(.settingsCardReveal) { isExpanded.toggle() }
+        } label: {
+            HStack(spacing: SettingsRowMetrics.iconTextSpacing) {
+                SymbolImage(name: icon, size: 13)
+                    .foregroundStyle(iconTint ?? Color.secondary)
+                    .frame(width: SettingsRowMetrics.iconWidth, alignment: .center)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 13))
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 12)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+            .padding(.vertical, SettingsRowMetrics.verticalPadding)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.glassRow)
+        .accessibilityValue(isExpanded ? L10n.t("已展开") : L10n.t("已折叠"))
+    }
+}
+
 // MARK: - 主行
 
 // 「前导图标 + 标题(+副标题) + 尾部控件」。

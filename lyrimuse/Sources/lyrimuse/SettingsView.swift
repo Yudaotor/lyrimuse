@@ -5776,6 +5776,12 @@ private struct PlayerSettingsTab: View {
     // 收到"进程挂了"这类通知,只能被动查。
     // 三态而不是 Bool —— 要展示"装了但没跑起来"这个中间态(见 LaunchdJobState)。
     @State private var engineState: LaunchdJobState = .notRegistered
+    /// 上面那份读到过没有。
+    @State private var engineStateLoaded = false
+    /// 「权限与服务」里收起的两组。不记住,每次打开设置都是收着的。
+    @State private var grantedExpanded = false
+    @State private var idleExpanded = false
+    @Environment(\.settingsSearchHighlightedTitles) private var highlightedTitles
     /// 洛雪开放 API 那一行:它配置里开没开、端口、局域网(`LXMusicOpenAPI.currentConfig`,按修改时间缓存)。
     @State private var lxOpenAPIConfig: LXMusicOpenAPI.Config?
     @State private var showsLXOpenAPIGuide = false
@@ -7173,11 +7179,14 @@ private struct PlayerSettingsTab: View {
     }
 
 
-    /// 「权限与服务」:所选播放器要的几项系统权限 + 歌词引擎的运行状态,一张卡一份清单。
+    /// 「权限与服务」:所选播放器要的几项系统权限 + 歌词引擎的运行状态。
+    ///
+    /// 要用户处理的单独一张卡排最上面,没有就不出现;其余在第二张卡里,已授权的、播放器没在运行判断不了的各收成一行,
+    /// 点开看每一家(分组见 `PermissionBoard`)。
     ///
     /// 权限行只在用得到时出现(所选播放器需要、且这台 Mac 装了;各自的判据见下面几段)。不需要时
     /// **不显示**,别改成一行"无需额外授权"的确认 —— 只为了说"这里没事"的行会稀释真正要人动手的那几行。
-    /// 引擎那一行总在。
+    /// 引擎那一行总在:在跑时在第二张卡最上面,没在跑时在第一张卡。
     private var permissionsCard: some View {
         let automationTargets = automation.visiblePlayers(for: stores.players)
         let diskTargets = fullDiskAccess.visiblePlayers(for: stores.players)
@@ -7188,25 +7197,44 @@ private struct PlayerSettingsTab: View {
             && InstalledPlayersCache.current().contains(.pearDesktop)
         let showsYtmRsRemote = (stores.players.contains(.ytmRs) || stores.players.contains(.auto))
             && InstalledPlayersCache.current().contains(.ytmRs)
-        let permissionRows = !automationTargets.isEmpty || !diskTargets.isEmpty || !accessibilityTargets.isEmpty
-        return SettingsCard(cornerRadius: 18) {
-            SettingsCardHeader(title: L10n.t("权限与服务")) {
-                Text(L10n.t("仅列出所选播放器所需的权限"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+        let layout = permissionLayout(automation: automationTargets, disk: diskTargets, accessibility: accessibilityTargets)
+        // 引擎状态还没读到时不算没在跑,不然进页时这张卡会闪一下。
+        let engineNeedsAttention = engineStateLoaded && !shownEngineState.isRunning
+        let attention: [PermissionCardRow] = (engineNeedsAttention ? [.engine] : []) + layout.attention.map { .permission($0) }
+        var rest: [PermissionCardRow] = engineNeedsAttention ? [] : [.engine]
+        rest += PermissionBoard.Layout.collapses(layout.granted) ? [.granted] : layout.granted.map { .permission($0) }
+        rest += layout.unconfirmed.map { .permission($0) }
+        rest += PermissionBoard.Layout.collapses(layout.idle) ? [.idle] : layout.idle.map { .permission($0) }
+        if showsLXOpenAPI { rest.append(.lxOpenAPI) }
+        if showsPearAPI { rest.append(.pearAPI) }
+        if showsYtmRsRemote { rest.append(.ytmRsRemote) }
+        return VStack(spacing: 14) {
+            if !attention.isEmpty {
+                SettingsCard(cornerRadius: 18) {
+                    SettingsCardHeader(title: L10n.t("需要处理")) {
+                        Text(String(format: L10n.plural("%d 项", count: attention.count), attention.count))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                    permissionCardRows(attention, layout: layout, needsAttention: true)
+                }
+                .transition(.opacity)
             }
-            // 分隔线只画在行与行之间,卡头下面不画(同页别的卡)。
-            automationRows(automationTargets)
-            fullDiskAccessRows(diskTargets, afterRows: !automationTargets.isEmpty)
-            accessibilityRows(accessibilityTargets, afterRows: !automationTargets.isEmpty || !diskTargets.isEmpty)
-            lxOpenAPIRows(showsLXOpenAPI, afterRows: permissionRows)
-            pearAPIRows(showsPearAPI, afterRows: permissionRows || showsLXOpenAPI)
-            ytmRsRemoteRows(showsYtmRsRemote, afterRows: permissionRows || showsLXOpenAPI || showsPearAPI)
-            if permissionRows || showsLXOpenAPI || showsPearAPI || showsYtmRsRemote {
-                CardDivider()
+            if !rest.isEmpty {
+                SettingsCard(cornerRadius: 18) {
+                    SettingsCardHeader(title: L10n.t("权限与服务")) {
+                        Text(L10n.t("仅列出所选播放器所需的权限"))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                    permissionCardRows(rest, layout: layout, needsAttention: false)
+                }
             }
-            engineRows
         }
+        .onAppear { revealPermissions(layout) }
+        .onChange(of: highlightedTitles) { _, _ in revealPermissions(layout) }
+        // 权限是异步查的:搜索跳过来时那一项可能稍后才归进收起的那组。
+        .onChange(of: layout) { _, latest in revealPermissions(latest) }
         .settingsGlassButtons()
         .buttonBorderShape(.capsule)
         .onAppear {
@@ -7248,8 +7276,108 @@ private struct PlayerSettingsTab: View {
         // 这两件都由侧栏那条健康检查(`PlayerHealthMonitor`)做,这里只接它发布的状态。
         .onReceive(playerHealth.$engineState.compactMap { $0 }) { latest in
             if latest != engineState { engineState = latest }
+            if !engineStateLoaded { engineStateLoaded = true }
             refreshEngineFolderFindings()
             refreshEngineBackgroundItem()
+        }
+    }
+
+    /// 两张卡里的一行。
+    private enum PermissionCardRow: Hashable {
+        case engine
+        case permission(PermissionBoard.Item)
+        /// 收起来的两组。
+        case granted, idle
+        case lxOpenAPI, pearAPI, ytmRsRemote
+    }
+
+    private func permissionLayout(automation automationTargets: [PlaybackPlayer], disk: [PlaybackPlayer],
+                                  accessibility accessibilityTargets: [PlaybackPlayer]) -> PermissionBoard.Layout {
+        var items: [(item: PermissionBoard.Item, group: PermissionBoard.Group)] =
+            automationTargets.map { (.automation($0), automation.boardGroup($0)) }
+        if !disk.isEmpty {
+            items.append((.fullDiskAccess, PermissionBoard.fullDiskAccessGroup(
+                grant: fullDiskAccess.grant(disk), restarting: fullDiskAccess.restartPhase != .idle)))
+        }
+        if !accessibilityTargets.isEmpty {
+            items.append((.accessibility, accessibility.missing(accessibilityTargets).isEmpty ? .granted : .attention))
+        }
+        return PermissionBoard.Layout(items)
+    }
+
+    /// 设置搜索点名了收起来的某一项时把那一组展开。标题要跟 `SettingsSearchCatalog` 里这几条同步。
+    private func revealPermissions(_ layout: PermissionBoard.Layout) {
+        guard !highlightedTitles.isEmpty else { return }
+        let reveal = layout.groupsToReveal { item in
+            switch item {
+            case .automation: return highlightedTitles.contains(L10n.t("自动化权限"))
+            case .fullDiskAccess: return highlightedTitles.contains(L10n.t("完全磁盘访问权限"))
+            case .accessibility: return highlightedTitles.contains(L10n.t("辅助功能权限"))
+            }
+        }
+        guard (reveal.granted && !grantedExpanded) || (reveal.idle && !idleExpanded) else { return }
+        withAnimation(.settingsCardReveal) {
+            if reveal.granted { grantedExpanded = true }
+            if reveal.idle { idleExpanded = true }
+        }
+    }
+
+    /// 分隔线只画在行与行之间,卡头下面不画(同页别的卡)。
+    private func permissionCardRows(_ rows: [PermissionCardRow], layout: PermissionBoard.Layout, needsAttention: Bool) -> some View {
+        ForEach(Array(rows.enumerated()), id: \.element) { index, row in
+            if index > 0 { CardDivider() }
+            switch row {
+            case .engine: engineRows
+            case let .permission(item): permissionRow(item, layout: layout, needsAttention: needsAttention)
+            case .granted:
+                SettingsDisclosureRow(
+                    icon: "checkmark.circle.fill", iconTint: .green,
+                    title: String(format: L10n.plural("已授权 %d 项", count: layout.granted.count), layout.granted.count),
+                    subtitle: grantedSummary(layout.granted), isExpanded: $grantedExpanded)
+                if grantedExpanded { expandedPermissionRows(layout.granted, layout: layout) }
+            case .idle:
+                SettingsDisclosureRow(
+                    icon: "minus.circle.fill", iconTint: .secondary,
+                    title: String(format: L10n.plural("%d 个播放器未打开", count: layout.idle.count), layout.idle.count),
+                    subtitle: String(format: L10n.t("%@，打开后再确认权限"), automation.playerNames(automationPlayers(layout.idle))),
+                    isExpanded: $idleExpanded)
+                if idleExpanded { expandedPermissionRows(layout.idle, layout: layout) }
+            case .lxOpenAPI: lxOpenAPIRow
+            case .pearAPI: pearAPIRow
+            case .ytmRsRemote: ytmRsRemoteRow
+            }
+        }
+    }
+
+    private func expandedPermissionRows(_ items: [PermissionBoard.Item], layout: PermissionBoard.Layout) -> some View {
+        ForEach(items, id: \.self) { item in
+            CardDivider()
+            permissionRow(item, layout: layout, needsAttention: false)
+        }
+    }
+
+    private func automationPlayers(_ items: [PermissionBoard.Item]) -> [PlaybackPlayer] {
+        items.compactMap { if case let .automation(player) = $0 { return player } else { return nil } }
+    }
+
+    /// 「Apple Music 和 Spotify 自动化权限、辅助功能权限」。
+    private func grantedSummary(_ items: [PermissionBoard.Item]) -> String {
+        let players = automationPlayers(items)
+        var parts = players.isEmpty ? [] : [String(format: L10n.t("%@ 自动化权限"), automation.playerNames(players))]
+        if items.contains(.fullDiskAccess) { parts.append(L10n.t("完全磁盘访问权限")) }
+        if items.contains(.accessibility) { parts.append(L10n.t("辅助功能权限")) }
+        return parts.joined(separator: L10n.t("、"))
+    }
+
+    @ViewBuilder
+    private func permissionRow(_ item: PermissionBoard.Item, layout: PermissionBoard.Layout, needsAttention: Bool) -> some View {
+        switch item {
+        case let .automation(player):
+            automationRow(player, isSearchAnchor: layout.automationAnchor == item, needsAttention: needsAttention)
+        case .fullDiskAccess:
+            fullDiskAccessRow(fullDiskAccess.visiblePlayers(for: stores.players), needsAttention: needsAttention)
+        case .accessibility:
+            accessibilityRow(accessibility.visiblePlayers(for: stores.players), needsAttention: needsAttention)
         }
     }
 
@@ -7265,60 +7393,60 @@ private struct PlayerSettingsTab: View {
     /// 而 `players` 的默认值就是 `[.auto]` —— 收窄的话默认配置的人在引导里被问过、回头在设置里
     /// **找不到入口**;当时点了拒绝、或更新/重签名之后 TCC 授权失效,就再没有地方能重新授权。
     ///
-    /// 「自动化权限」在设置搜索里的锚点挂在第一行上(行标题是拼出来的,扫不到),改名要同步改
-    /// `SettingsSearchCatalog` 那一条。
+    /// 「自动化权限」在设置搜索里的锚点挂在从上到下的第一家上(行标题是拼出来的,扫不到),改名要同步改
+    /// `SettingsSearchCatalog` 那一条和 `revealPermissions`。
+    ///
+    /// 要处理的行把「没有它会怎样」直接写进副标题;别处的行只留状态,理由在「?」里。
     @ViewBuilder
-    private func automationRows(_ targets: [PlaybackPlayer]) -> some View {
-        ForEach(Array(targets.enumerated()), id: \.element) { index, player in
-            if index > 0 { CardDivider() }
-            SettingsRow(
-                icon: automation.iconName(player),
-                iconTint: automation.iconColor(player),
-                title: String(format: L10n.t("%@ 自动化权限"), player.displayName),
-                // 副标题只留状态本身,"为什么需要它"进「?」:状态每次扫一眼都要读,理由只在犹豫时才看。
-                subtitle: automation.caption(player),
-                help: automation.unauthorizedHelp([player])
-            ) {
-                // 已授权的行不放按钮,同完全磁盘访问、辅助功能两行。
-                if automation.isRequesting(player) {
-                    ProgressView().controlSize(.small)
-                } else if automation.status(player) != .authorized {
-                    Button(automation.actionTitle(player)) { automation.handleAction(player) }
-                }
+    private func automationRow(_ player: PlaybackPlayer, isSearchAnchor: Bool, needsAttention: Bool) -> some View {
+        let idle = automation.boardGroup(player) == .idle
+        let consequence = automation.unauthorizedHelp([player])
+        SettingsRow(
+            icon: needsAttention ? Self.attentionIcon : idle ? "minus.circle.fill" : automation.iconName(player),
+            iconTint: needsAttention ? .orange : idle ? .secondary : automation.iconColor(player),
+            title: String(format: L10n.t("%@ 自动化权限"), player.displayName),
+            subtitle: needsAttention ? automation.caption(player) + " · " + consequence : automation.caption(player),
+            help: needsAttention ? nil : consequence
+        ) {
+            // 已授权的行不放按钮,同完全磁盘访问、辅助功能两行。
+            if automation.isRequesting(player) {
+                ProgressView().controlSize(.small)
+            } else if automation.status(player) != .authorized {
+                Button(automation.actionTitle(player)) { automation.handleAction(player) }
             }
-            .settingsSearchHighlight(title: index == 0 ? L10n.t("自动化权限") : nil)
-            if automation.showsWaitingNote(player) {
-                CardDivider()
-                SettingsNote {
-                    PlayerAutomationWaitingNote(timedOut: automation.hasTimedOut(player))
-                }
+        }
+        .settingsSearchHighlight(title: isSearchAnchor ? L10n.t("自动化权限") : nil)
+        if automation.showsWaitingNote(player) {
+            CardDivider()
+            SettingsNote {
+                PlayerAutomationWaitingNote(timedOut: automation.hasTimedOut(player))
             }
         }
     }
+
+    private static let attentionIcon = "exclamationmark.triangle.fill"
 
     /// 「完全磁盘访问」—— 勾了读私有容器的播放器(QQ 音乐 / 网易云音乐 / 酷狗音乐)且装了才出现。
     ///
     /// 列表来自 `Set<PlaybackPlayer>.playersNeedingFullDiskAccess`(含 auto 时按超集算)再按装没装过滤,
     /// 结论只认引擎发布的状态,见 `FullDiskAccessPermission`。授权是整个 App 一份、几家共用,
-    /// 所以只有一行,行标题就是这项权限本身(也是它在设置搜索里的锚点);替哪几家要写在「?」里。
+    /// 所以只有一行,行标题就是这项权限本身(也是它在设置搜索里的锚点);替哪几家要写在「?」里,被拒时副标题直接说读不到什么。
     @ViewBuilder
-    private func fullDiskAccessRows(_ targets: [PlaybackPlayer], afterRows: Bool) -> some View {
-        if !targets.isEmpty {
-            if afterRows { CardDivider() }
-            SettingsRow(
-                icon: fullDiskAccess.iconName(targets),
-                iconTint: fullDiskAccess.iconColor(targets),
-                title: L10n.t("完全磁盘访问权限"),
-                subtitle: fullDiskAccess.caption(targets),
-                help: FullDiskAccessGuide.reason(targets)
-            ) {
-                EmptyView()
-            }
-            if fullDiskAccess.grant(targets) != .granted || fullDiskAccess.restartPhase != .idle {
-                CardDivider()
-                SettingsNote {
-                    FullDiskAccessGuide(players: targets)
-                }
+    private func fullDiskAccessRow(_ targets: [PlaybackPlayer], needsAttention: Bool) -> some View {
+        let denied = fullDiskAccess.grant(targets) == .denied
+        SettingsRow(
+            icon: needsAttention ? Self.attentionIcon : fullDiskAccess.iconName(targets),
+            iconTint: needsAttention ? .orange : fullDiskAccess.grant(targets) == .unknown ? .secondary : fullDiskAccess.iconColor(targets),
+            title: L10n.t("完全磁盘访问权限"),
+            subtitle: denied ? PlayerHealthMonitor.fullDiskAccessText(targets) : fullDiskAccess.caption(targets),
+            help: FullDiskAccessGuide.reason(targets)
+        ) {
+            EmptyView()
+        }
+        if fullDiskAccess.grant(targets) != .granted || fullDiskAccess.restartPhase != .idle {
+            CardDivider()
+            SettingsNote {
+                FullDiskAccessGuide(players: targets)
             }
         }
     }
@@ -7327,23 +7455,21 @@ private struct PlayerSettingsTab: View {
     /// `Set<PlaybackPlayer>.playersNeedingAccessibility`(含 auto 时按超集算)再按装没装过滤,见 `AccessibilityPermission`。
     /// 一行,行标题是这项权限本身(也是设置搜索的锚点);替哪几家要写在「?」里。
     @ViewBuilder
-    private func accessibilityRows(_ targets: [PlaybackPlayer], afterRows: Bool) -> some View {
-        if !targets.isEmpty {
-            if afterRows { CardDivider() }
-            SettingsRow(
-                icon: accessibility.iconName(targets),
-                iconTint: accessibility.iconColor(targets),
-                title: L10n.t("辅助功能权限"),
-                subtitle: accessibility.caption(targets),
-                help: AccessibilityPermissionGuide.reason(targets)
-            ) {
-                EmptyView()
-            }
-            if !accessibility.missing(targets).isEmpty {
-                CardDivider()
-                SettingsNote {
-                    AccessibilityPermissionGuide(need: .players(targets))
-                }
+    private func accessibilityRow(_ targets: [PlaybackPlayer], needsAttention: Bool) -> some View {
+        let missing = accessibility.missing(targets)
+        SettingsRow(
+            icon: needsAttention ? Self.attentionIcon : accessibility.iconName(targets),
+            iconTint: needsAttention ? .orange : accessibility.iconColor(targets),
+            title: L10n.t("辅助功能权限"),
+            subtitle: missing.isEmpty ? accessibility.caption(targets) : PlayerHealthMonitor.accessibilityText(missing),
+            help: AccessibilityPermissionGuide.reason(targets)
+        ) {
+            EmptyView()
+        }
+        if !missing.isEmpty {
+            CardDivider()
+            SettingsNote {
+                AccessibilityPermissionGuide(need: .players(targets))
             }
         }
     }
@@ -7351,31 +7477,28 @@ private struct PlayerSettingsTab: View {
     /// 洛雪音乐的开放 API(在洛雪自己的设置里打开):开了进度用它自己的、能调它的音量。不是权限、不开也照常能用,所以没开时
     /// 灰着、不算故障,侧栏不报。选了洛雪(或自动识别)、本机装了才出现。见 02 章决策 131。
     @ViewBuilder
-    private func lxOpenAPIRows(_ shows: Bool, afterRows: Bool) -> some View {
-        if shows {
-            let on = lxOpenAPIConfig?.enabled == true
-            if afterRows { CardDivider() }
-            SettingsRow(
-                icon: on ? "checkmark.circle.fill" : "minus.circle.fill",
-                iconTint: on ? .green : .secondary,
-                title: L10n.t("洛雪音乐开放 API"),
-                subtitle: on ? L10n.t("已开启") : L10n.t("未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量"),
-                help: L10n.t("Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量")
-            ) {
-                if !on {
-                    Button(L10n.t("开启方法")) { showsLXOpenAPIGuide = true }
-                        .popover(isPresented: $showsLXOpenAPIGuide, arrowEdge: .bottom) {
-                            LXOpenAPIGuide { showsLXOpenAPIGuide = false }
-                        }
-                }
+    private var lxOpenAPIRow: some View {
+        let on = lxOpenAPIConfig?.enabled == true
+        SettingsRow(
+            icon: on ? "checkmark.circle.fill" : "minus.circle.fill",
+            iconTint: on ? .green : .secondary,
+            title: L10n.t("洛雪音乐开放 API"),
+            subtitle: on ? L10n.t("已开启") : L10n.t("未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量"),
+            help: L10n.t("Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量")
+        ) {
+            if !on {
+                Button(L10n.t("开启方法")) { showsLXOpenAPIGuide = true }
+                    .popover(isPresented: $showsLXOpenAPIGuide, arrowEdge: .bottom) {
+                        LXOpenAPIGuide { showsLXOpenAPIGuide = false }
+                    }
             }
-            if on, lxOpenAPIConfig?.bindLan == true {
-                CardDivider()
-                SettingsNote {
-                    Text(L10n.t("已允许局域网访问，同一网络中的设备也可控制洛雪音乐"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
+        }
+        if on, lxOpenAPIConfig?.bindLan == true {
+            CardDivider()
+            SettingsNote {
+                Text(L10n.t("已允许局域网访问，同一网络中的设备也可控制洛雪音乐"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -7390,44 +7513,41 @@ private struct PlayerSettingsTab: View {
     /// Pear Desktop 的本机接口(在它「插件」菜单里打开):开了能认出 MV 和播客、读它的队列。不是权限、不开也照常能用,所以没开时
     /// 灰着、不算故障,侧栏不报。选了 Pear(或自动识别)、本机装了才出现。见 02 章决策 226。
     @ViewBuilder
-    private func pearAPIRows(_ shows: Bool, afterRows: Bool) -> some View {
-        if shows {
-            let link = pearLink
-            if afterRows { CardDivider() }
-            SettingsRow(
-                icon: link == .connected ? "checkmark.circle.fill" : link == .denied ? "xmark.circle.fill" : "minus.circle.fill",
-                iconTint: link == .connected ? .green : link == .denied ? .orange : .secondary,
-                title: L10n.t("Pear Desktop 接口"),
-                subtitle: {
-                    switch link {
-                    case .off: return L10n.t("未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词")
-                    case .waiting: return L10n.t("请在 Pear Desktop 中点「允许」")
-                    case .denied: return L10n.t("已拒绝")
-                    case .unreachable: return L10n.t("已开启 · 暂时连不上，请确认 Pear Desktop 正在运行")
-                    case .connected: return L10n.t("已连接")
+    private var pearAPIRow: some View {
+        let link = pearLink
+        SettingsRow(
+            icon: link == .connected ? "checkmark.circle.fill" : link == .denied ? "xmark.circle.fill" : "minus.circle.fill",
+            iconTint: link == .connected ? .green : link == .denied ? .orange : .secondary,
+            title: L10n.t("Pear Desktop 接口"),
+            subtitle: {
+                switch link {
+                case .off: return L10n.t("未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词")
+                case .waiting: return L10n.t("请在 Pear Desktop 中点「允许」")
+                case .denied: return L10n.t("已拒绝")
+                case .unreachable: return L10n.t("已开启 · 暂时连不上，请确认 Pear Desktop 正在运行")
+                case .connected: return L10n.t("已连接")
+                }
+            }(),
+            help: L10n.t("Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列")
+        ) {
+            if link == .off {
+                Button(L10n.t("开启方法")) { showsPearAPIGuide = true }
+                    .popover(isPresented: $showsPearAPIGuide, arrowEdge: .bottom) {
+                        PearAPIGuide { showsPearAPIGuide = false }
                     }
-                }(),
-                help: L10n.t("Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列")
-            ) {
-                if link == .off {
-                    Button(L10n.t("开启方法")) { showsPearAPIGuide = true }
-                        .popover(isPresented: $showsPearAPIGuide, arrowEdge: .bottom) {
-                            PearAPIGuide { showsPearAPIGuide = false }
-                        }
-                } else if link == .denied {
-                    Button(L10n.t("重新请求")) {
-                        PearDesktopAPI.shared.requestAuthorizationAgain()
-                        refreshPearAPI()
-                    }
+            } else if link == .denied {
+                Button(L10n.t("重新请求")) {
+                    PearDesktopAPI.shared.requestAuthorizationAgain()
+                    refreshPearAPI()
                 }
             }
-            if link != .off, pearConfig?.lanReachableWithoutToken == true {
-                CardDivider()
-                SettingsNote {
-                    Text(L10n.t("已允许局域网访问且无需授权，同一网络中的设备也可控制 Pear Desktop"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
+        }
+        if link != .off, pearConfig?.lanReachableWithoutToken == true {
+            CardDivider()
+            SettingsNote {
+                Text(L10n.t("已允许局域网访问且无需授权，同一网络中的设备也可控制 Pear Desktop"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -7440,30 +7560,27 @@ private struct PlayerSettingsTab: View {
     /// Aeri(旧名 ytm-rs)的遥控接口(在它「设置 › 连接」里打开 Stream Deck 那一项):开了能读写随机、循环、喜欢和音量,进度按它报的校准。
     /// 不是权限、不开也照常能用,所以没开时灰着、不算故障,侧栏不报。选了 ytm-rs(或自动识别)、本机装了才出现。见 02 章决策 354。
     @ViewBuilder
-    private func ytmRsRemoteRows(_ shows: Bool, afterRows: Bool) -> some View {
-        if shows {
-            let link = ytmRsLink
-            let name = PlaybackPlayer.ytmRs.displayName
-            if afterRows { CardDivider() }
-            SettingsRow(
-                icon: link == .connected ? "checkmark.circle.fill" : "minus.circle.fill",
-                iconTint: link == .connected ? .green : .secondary,
-                title: YtmRsEdition.displayName == YtmRsEdition.formerName ? L10n.t("ytm-rs 接口") : L10n.t("Aeri 接口"),
-                subtitle: {
-                    switch link {
-                    case .off: return L10n.t("未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确")
-                    case .unreachable: return String(format: L10n.t("已开启 · 暂时连不上，请确认 %@ 正在运行"), name)
-                    case .connected: return L10n.t("已连接")
-                    }
-                }(),
-                help: String(format: L10n.t("Lyrimuse 通过此接口读取 %@ 的播放状态，并控制随机、循环、喜欢和音量"), name)
-            ) {
-                if link == .off {
-                    Button(L10n.t("开启方法")) { showsYtmRsRemoteGuide = true }
-                        .popover(isPresented: $showsYtmRsRemoteGuide, arrowEdge: .bottom) {
-                            YtmRsRemoteGuide { showsYtmRsRemoteGuide = false }
-                        }
+    private var ytmRsRemoteRow: some View {
+        let link = ytmRsLink
+        let name = PlaybackPlayer.ytmRs.displayName
+        SettingsRow(
+            icon: link == .connected ? "checkmark.circle.fill" : "minus.circle.fill",
+            iconTint: link == .connected ? .green : .secondary,
+            title: YtmRsEdition.displayName == YtmRsEdition.formerName ? L10n.t("ytm-rs 接口") : L10n.t("Aeri 接口"),
+            subtitle: {
+                switch link {
+                case .off: return L10n.t("未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确")
+                case .unreachable: return String(format: L10n.t("已开启 · 暂时连不上，请确认 %@ 正在运行"), name)
+                case .connected: return L10n.t("已连接")
                 }
+            }(),
+            help: String(format: L10n.t("Lyrimuse 通过此接口读取 %@ 的播放状态，并控制随机、循环、喜欢和音量"), name)
+        ) {
+            if link == .off {
+                Button(L10n.t("开启方法")) { showsYtmRsRemoteGuide = true }
+                    .popover(isPresented: $showsYtmRsRemoteGuide, arrowEdge: .bottom) {
+                        YtmRsRemoteGuide { showsYtmRsRemoteGuide = false }
+                    }
             }
         }
     }

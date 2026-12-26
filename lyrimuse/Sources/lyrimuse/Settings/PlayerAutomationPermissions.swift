@@ -49,6 +49,18 @@ final class PlayerAutomationPermissions: ObservableObject {
         statuses[player] ?? .notDetermined
     }
 
+    /// 「权限与服务」里归到哪一组。这次启动还没查过的先按上次运行时记下的结论。
+    func boardGroup(_ player: PlaybackPlayer) -> PermissionBoard.Group {
+        let grant: AutomationAlert.Grant? = switch statuses[player] ?? AutomationLastStatusMemory.last(player) {
+        case .authorized: .authorized
+        case .denied: .denied
+        case .notDetermined: .undetermined
+        case nil: nil
+        }
+        return PermissionBoard.automationGroup(
+            grant: grant, notRunning: notRunning.contains(player), awaitingUser: showsWaitingNote(player))
+    }
+
     func isRequesting(_ player: PlaybackPlayer) -> Bool { requesting.contains(player) }
     func hasTimedOut(_ player: PlaybackPlayer) -> Bool { timedOut.contains(player) }
     /// 两个界面据此决定要不要在这一行下面摆 `PlayerAutomationWaitingNote`。
