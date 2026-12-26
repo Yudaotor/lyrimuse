@@ -59,24 +59,29 @@ public enum YtmRsSessionAnchor {
         }
     }
 
-    /// 刚从暂停恢复、时刻就是恢复那一刻的那份锚点。
+    /// 刚从暂停恢复:停在哪(`elapsed`)、什么时候恢复的(`at`),和那一行锚点上写的时刻(`stamped`)。
     public struct Resume: Equatable, Sendable {
         public var identity: String
         public var elapsed: Double
         public var at: Double
-        public init(identity: String, elapsed: Double, at: Double) {
+        public var stamped: Double
+        public init(identity: String, elapsed: Double, at: Double, stamped: Double? = nil) {
             self.identity = identity
             self.elapsed = elapsed
             self.at = at
+            self.stamped = stamped ?? at
         }
     }
 
-    /// 恢复那一行到达时它的锚点新到这个地步,时刻才算恢复那一刻盖的(实测 0.018~0.079 秒);更旧的是暂停时盖的,随后那份才准。
+    /// 恢复那一行到达时它的锚点新到这个地步,时刻才算恢复那一刻盖的(实测 0.018~0.079 秒);更旧的是暂停时盖的,恢复时刻取这一行的到达时刻。
     public static let freshResumeAgeRange: ClosedRange<Double> = -0.05...0.15
-    /// 旧位置的重报离恢复那一刻这么久(实测 0.53~0.67 秒)。上限不能到 1 秒:播放头真停住时它最早 1 秒后才报,那份是准的。
-    public static let resumeEchoGapRange: ClosedRange<Double> = 0.4...0.8
-    /// 旧位置的重报比恢复那份多出这么多以内(实测 0~0.016 秒)。
-    public static let resumeEchoDriftRange: ClosedRange<Double> = -0.001...0.03
+    /// 旧位置的重报离恢复那一刻这么久(实测 0.22~0.67 秒,停得越短来得越早)。紧跟着恢复来的那份时刻是准的,不在里面。
+    /// 上限不能到 1 秒:播放头真停住时它最早 1 秒后才报,那份也是准的。
+    public static let resumeEchoGapRange: ClosedRange<Double> = 0.1...0.8
+    /// 旧位置的重报比恢复那一行多出这么多以内(实测 0~0.29 秒:停得短时,停下那份位置还没补齐)。
+    public static let resumeEchoDriftRange: ClosedRange<Double> = -0.001...0.3
+    /// 多出这么多以内的还用恢复那一行的位置,免得同一个时刻的位置变几毫秒。
+    public static let resumeSamePositionSecs: Double = 0.03
 
     /// 补位置的那份锚点比换会话那一帧晚到这个区间里,才当成同一次开播。实测 0.48~0.53 秒。
     public static let lateStartGapRange: ClosedRange<Double> = 0.15...1.2
@@ -125,12 +130,12 @@ public enum YtmRsSessionAnchor {
             && resumeEchoDriftRange.contains(elapsed - resume.elapsed)
     }
 
-    /// 解码到的这份位置、时刻:是旧位置的重报就换回恢复那一份,别的原样。纯函数,selftest 覆盖。
+    /// 解码到的这份位置、时刻:是旧位置的重报就把时刻换回恢复那一刻,别的原样。纯函数,selftest 覆盖。
     public static func withoutResumeEcho(_ resume: Resume?, identity: String, moving: Bool, elapsed: Double?, at: Double?)
         -> (elapsed: Double?, at: Double?) {
         guard moving, let resume, let position = elapsed, let stamped = at,
               isResumeEcho(resume, identity: identity, elapsed: position, at: stamped) else { return (elapsed, at) }
-        return (resume.elapsed, resume.at)
+        return (position - resume.elapsed <= resumeSamePositionSecs ? resume.elapsed : position, resume.at)
     }
 
     /// 流里来一行之后要记着的恢复锚点。`started` 是这一行从暂停变成在放;没有位置、停了、换歌、跳到别处的都不再记。
@@ -139,11 +144,11 @@ public enum YtmRsSessionAnchor {
                                   arrivedAt: Double) -> Resume? {
         guard playing, let elapsed, let at else { return nil }
         if started {
-            guard elapsed > startMaxElapsedSecs, freshResumeAgeRange.contains(arrivedAt - at) else { return nil }
-            return Resume(identity: identity, elapsed: elapsed, at: at)
+            guard elapsed > startMaxElapsedSecs, arrivedAt - at >= freshResumeAgeRange.lowerBound else { return nil }
+            return Resume(identity: identity, elapsed: elapsed, at: freshResumeAgeRange.contains(arrivedAt - at) ? at : arrivedAt, stamped: at)
         }
         guard let current, current.identity == identity else { return nil }
-        let same = MediaControlMicros.sameSeconds(current.at, at) && MediaControlMicros.sameSeconds(current.elapsed, elapsed)
+        let same = MediaControlMicros.sameSeconds(current.stamped, at) && MediaControlMicros.sameSeconds(current.elapsed, elapsed)
         return same || isResumeEcho(current, identity: identity, elapsed: elapsed, at: at) ? current : nil
     }
 

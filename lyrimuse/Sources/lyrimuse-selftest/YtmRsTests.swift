@@ -292,12 +292,30 @@ func runYtmRsTests() {
                      kept(line(true, 40.567, 100, late: 0.3), line(true, 40.569, 100.549))],
                     [true, true, true, true, true, true],
                     "ytm-rs 恢复: 恢复那一刻盖过时刻的,约 0.55 秒后同一个位置又盖一次,用前一份;重复解码、差十几毫秒、中间又来一行同一份的也认")
-        expectEqual([kept(line(true, 40.569, 100.549), late: 2.5), kept(line(true, 40.569, 100.549), late: 0.545),
-                     kept(line(true, 40.569, 100.549), late: 0.16)], [false, false, false],
-                    "ytm-rs 恢复: 在放那一行带着暂停时盖的旧时刻,随后那份才准(停得很短也一样)")
+        /// 停下那份盖在 100、恢复那一行晚 `late` 才到,之后来 `after`:最后一行解出来的位置和时刻。
+        func short(_ paused: Double, late: Double, _ after: Line...) -> [Double?] {
+            let out = run([line(false, paused, 100), line(true, paused, 100, late: late)] + after)
+            return [out.last?.elapsed ?? nil, out.last?.at ?? nil].map { $0.map { ($0 * 1000).rounded() / 1000 } }
+        }
+        expectEqual([short(40.567, late: 2.5, line(true, 40.709, 102.498)), short(40.567, late: 0.55, line(true, 40.569, 100.549)),
+                     short(40.567, late: 0.51, line(true, 40.707, 100.56))],
+                    [[40.709, 102.498], [40.569, 100.549], [40.707, 100.56]],
+                    "ytm-rs 恢复: 在放那一行带着暂停时盖的旧时刻、新的一份紧跟着来,照收")
+        // 停不到 1 秒:恢复那一刻没盖时刻,过一会儿来的那份位置是恢复点、时刻已经晚了。
+        expectEqual([short(16.284, late: 0.45, line(true, 16.424, 101.021)), short(23.062, late: 0.37, line(true, 23.344, 100.637)),
+                     short(37.037, late: 0.28, line(true, 37.224, 100.833), line(true, 37.224, 100.833)),
+                     short(40.567, late: 0.18, line(true, 40.567, 100, late: 0.4), line(true, 40.569, 100.73)),
+                     short(29.93, late: 0.08, line(true, 30.12, 100.545))],
+                    [[16.424, 100.45], [23.344, 100.37], [37.224, 100.28], [40.567, 100.18], [30.12, 100]],
+                    "ytm-rs 恢复: 停得短、恢复那一刻没盖时刻的,时刻换成恢复那一行到达的时候,位置照那份")
+        expectEqual([short(40.567, late: 0.3, line(true, 40.567, 101.31)), short(40.567, late: 0.3, line(true, 40.89, 100.85)),
+                     short(40.567, late: 0.3, line(true, 35.2, 100.85)), short(40.567, late: 0.3, line(true, 60, 100.5), line(true, 40.7, 100.9)),
+                     short(40.567, late: -0.06, line(true, 40.569, 100.5))],
+                    [[40.567, 101.31], [40.89, 100.85], [35.2, 100.85], [40.7, 100.9], [40.569, 100.5]],
+                    "ytm-rs 恢复: 停得短的也一样,真停住、真往前走、跳走过、到得比盖的时刻还早的照收")
         expectEqual([kept(line(true, 40.567, 101.0)), kept(line(true, 40.62, 101.01)), kept(line(true, 40.567, 100.85))],
                     [false, false, false], "ytm-rs 恢复: 播放头真停住最早 1 秒后才报,那份照收")
-        expectEqual([kept(line(true, 40.567, 100.39)), kept(line(true, 40.61, 100.55)), kept(line(true, 40.70, 100.55)),
+        expectEqual([kept(line(true, 40.567, 100.09)), kept(line(true, 40.98, 100.55)), kept(line(true, 40.88, 100.55)),
                      kept(line(true, 40.55, 100.55)), kept(line(true, 35.567, 100.55)), kept(line(true, 41.117, 100.55))],
                     [false, false, false, false, false, false], "ytm-rs 恢复: 间隔、位置对不上的(慢速真往前走、往回跳、正常往前)照收")
         expectEqual([kept(line(true, 60, 100.2), line(true, 40.569, 100.6)), kept(line(true, 40.567, 100.55), ownSeekBefore: 2),
