@@ -28,7 +28,7 @@ public enum AudirvanaPlayerInfo {
 
     /// 此刻在跑的那个版本;都没在跑为 nil。
     public static func runningBundleID() -> String? {
-        editionBundleIDs.first { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
+        editionBundleIDs.first { MediaControlClient.runningPID($0) != nil }
     }
     /// 设了 TrackChanged 之后它发的分布式通知。
     public static let noticeName = "com.audirvana.audirvana-plus.playerStatus"

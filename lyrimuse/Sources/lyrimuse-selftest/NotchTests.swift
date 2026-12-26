@@ -1773,6 +1773,18 @@ func runNotchTests() {
                     "AX 认键: 真机抓到的那颗按钮的 class 命中")
         expectEqual(AccessibilitySkipPress.matchesSkipClass(["ytp-skip-ad-button"]), true, "AX 认键: 新版命名命中")
         expectEqual(AccessibilitySkipPress.matchesSkipClass(["ytp-ad-skip-button"]), true, "AX 认键: 旧版命名命中")
+        do {
+            func run(_ results: [pid_t: AccessibilitySkipPress.Outcome]) -> [String] {
+                var asked: [String] = []
+                let outcome = AccessibilitySkipPress.firstPress(results.keys.sorted()) { asked.append(String($0)); return results[$0]! }
+                return asked + ["\(outcome)"]
+            }
+            expectEqual(run([1: .webAreaNotFound, 2: .pressed(desc: "skip"), 3: .pressed(desc: "other")]), ["1", "2", "\(AccessibilitySkipPress.Outcome.pressed(desc: "skip"))"],
+                        "AX 按键 两份浏览器: 第一份里没有那一页,看下一份,按到就停")
+            expectEqual(run([1: .buttonNotFound, 2: .webAreaNotFound]), ["1", "2", "buttonNotFound"], "AX 按键 两份浏览器: 都没按到,报走得最远的那个")
+            expectEqual([run([1: .notTrusted, 2: .pressed(desc: "skip")]), run([:])], [["1", "notTrusted"], ["browserNotRunning"]],
+                        "AX 按键 两份浏览器: 没权限不往下试;一份都没有算没在跑")
+        }
         expectEqual(AccessibilitySkipPress.matchesSkipIdentifier("skip-button:7"), true, "AX 认键: Firefox 按 DOM id 命中")
         expectEqual(AccessibilitySkipPress.matchesSkipIdentifier("button"), false, "AX 认键: 别的 id 不算")
         for wrapper in [["ytp-ad-skip-button-slot"], ["ytp-ad-skip-button-container", "ytp-ad-skip-button-container-detached"],
@@ -2757,7 +2769,7 @@ func runNotchTests() {
             .appendingPathComponent("LyrimuseCore/Local/YouTubeMusicAdSkipper.swift").path, encoding: .utf8)) ?? ""
         expectEqual(skipperSrc.contains("let avoidFront = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == host"), true,
                     "切标签页: 「用户正在用这个浏览器」按前台 App 判")
-        if let a = skipperSrc.range(of: "press = pressAfterFocus(browserBundleID: host)"),
+        if let a = skipperSrc.range(of: "press = pressAfterFocus(browserBundleID: host, pid: pid)"),
            let b = skipperSrc.range(of: "BrowserTabFocus.restore(bundleID: host"),
            let c = skipperSrc.range(of: "Thread.sleep(forTimeInterval: verifyDelay)") {
             expectEqual(a.lowerBound < b.lowerBound && b.lowerBound < c.lowerBound, true,

@@ -1,5 +1,5 @@
-import AppKit
 import CoreServices
+import Foundation
 import LyrimuseCoreBase
 
 /// 直接按进程号给一个在跑的 App 发 Apple Event。
@@ -27,16 +27,13 @@ public struct AppleEventTarget: Sendable {
     /// 整件事到这一刻为止,每条事件的等待时长不超过剩下的。
     public let deadline: Date
 
-    public init(pid: pid_t, timeLimit: TimeInterval) {
+    public init(pid: pid_t, deadline: Date) {
         self.pid = pid
-        deadline = Date().addingTimeInterval(timeLimit)
+        self.deadline = deadline
     }
 
-    /// 没在跑返回 nil。
-    public init?(bundleID: String, timeLimit: TimeInterval) {
-        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
-            .first(where: { !$0.isTerminated && $0.processIdentifier > 0 }) else { return nil }
-        self.init(pid: app.processIdentifier, timeLimit: timeLimit)
+    public init(pid: pid_t, timeLimit: TimeInterval) {
+        self.init(pid: pid, deadline: Date().addingTimeInterval(timeLimit))
     }
 
     /// 发一条事件、等回应,返回回应里的结果(没有结果为 nil)。同步阻塞,别在主线程上调。

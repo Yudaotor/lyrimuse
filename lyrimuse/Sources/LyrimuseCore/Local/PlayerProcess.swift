@@ -44,6 +44,27 @@ public enum PlayerProcess {
         bundleID.isEmpty ? nil : firstPID(ids: [bundleID], excludingPID: nil)
     }
 
+    /// 这一个 bundle id 此刻的全部进程,次序不固定。同一个 App 能开着好几份(带独立 `--user-data-dir` 的 Chrome 和平时用的那份),
+    /// 只取一个会问错。`NSRunningApplication` 一个都没报时按内核进程表找;它漏报了记下过的那个就补上。每次都要问 LaunchServices,
+    /// 只在后台线程上用。见 02 章决策 429。
+    public static func pids(exactBundleID bundleID: String) -> [pid_t] {
+        guard !bundleID.isEmpty else { return [] }
+        let apps = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+        return allUsable(apps.map { ($0.processIdentifier, $0.isTerminated) }, known: knownPID(bundleID: bundleID, excludingPID: nil),
+                         isAlive: isAlive) {
+            NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID).map { appPIDs(bundleURL: $0) } ?? []
+        }
+    }
+
+    /// `candidates` 里能用的全部、加上漏报的 `known`;`candidates` 一个能用的都没有时再加上 `scan` 找到的。纯函数,selftest 覆盖。
+    static func allUsable(_ candidates: [(pid: pid_t, isTerminated: Bool)], known: pid_t?, isAlive: (pid_t) -> Bool,
+                          scan: () -> [pid_t]) -> [pid_t] {
+        var out = candidates.filter { !$0.isTerminated && $0.pid > 0 && isAlive($0.pid) }.map(\.pid)
+        let missed = [known].compactMap { $0 } + (out.isEmpty ? scan() : [])
+        for pid in missed where !out.contains(pid) { out.append(pid) }
+        return out
+    }
+
     /// 内核看这个进程还在(没权限发信号也算在)。
     public static func isAlive(_ pid: pid_t) -> Bool {
         kill(pid, 0) == 0 || errno == EPERM

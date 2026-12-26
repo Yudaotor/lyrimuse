@@ -109,7 +109,20 @@ public enum BrowserTabProbeScript {
         encodesResultsAsJSON(bundleID: bundleID) ? decodedOutput(raw) : raw
     }
 
-    /// 按上面的次序找标签页、跑 JS,返回原样的结果;没有一页给得出结果返回 `NOTFOUND`。
+    /// 找了一圈的结果。
+    public enum Answer: Equatable, Sendable {
+        /// 有一页交回了结果(暂停页的已去掉前缀)。
+        case found(String)
+        /// 对得上网址的每一页都回了,都没有;或者根本没有这样的标签页。
+        case notFound
+        /// 有标签页到点没回,不知道有没有。
+        case unanswered
+
+        /// 不分「没有」和「没回」的那几处用。
+        public var text: String { if case .found(let s) = self { return s } else { return "NOTFOUND" } }
+    }
+
+    /// 按上面的次序在这个浏览器的每一份里找标签页、跑 JS,交回原样的结果。
     ///
     /// 暂停页的 `PAUSED:` 前缀两种形状都认:原样的,和 Arc 包在 JSON 引号里的(`"PAUSED:…"`,去掉前缀后仍包着引号,
     /// 由 `run` 统一解开)。
@@ -117,22 +130,25 @@ public enum BrowserTabProbeScript {
     /// - Parameter hostMarker: 标签页 URL 要包含的域名片段(如 `music.youtube.com`)。
     /// - Parameter js: 要执行的 JS(不许含双引号,见类头注)。
     /// - Parameter eventTimeoutSeconds: 单条事件的超时秒数。
-    public static func scan(_ browser: any BrowserTabDriving, hostMarker: String, js: String, eventTimeoutSeconds: Int) throws -> String {
+    public static func scan(_ copies: [any BrowserTabDriving], hostMarker: String, js: String, eventTimeoutSeconds: Int) throws -> Answer {
         var fallback: String?
-        let hit: String? = try BrowserTabScan.first(browser, urlContains: hostMarker) { window, tab in
-            let r = try browser.execute(js, in: tab, of: window, timeout: TimeInterval(eventTimeoutSeconds))
-            if r.contains("NOTFOUND") { return nil }
-            if r.hasPrefix("PAUSED:") {
-                fallback = fallback ?? String(r.dropFirst(7))
-                return nil
+        var timedOut = false
+        let hit: String? = try BrowserCopies.first(copies) { browser in
+            try BrowserTabScan.first(browser, urlContains: hostMarker, onTimeout: { timedOut = true }) { window, tab in
+                let r = try browser.execute(js, in: tab, of: window, timeout: TimeInterval(eventTimeoutSeconds))
+                if r.contains("NOTFOUND") { return nil }
+                if r.hasPrefix("PAUSED:") {
+                    fallback = fallback ?? String(r.dropFirst(7))
+                    return nil
+                }
+                if r.hasPrefix("\"PAUSED:") {
+                    fallback = fallback ?? "\"" + r.dropFirst(8)
+                    return nil
+                }
+                return r
             }
-            if r.hasPrefix("\"PAUSED:") {
-                fallback = fallback ?? "\"" + r.dropFirst(8)
-                return nil
-            }
-            return r
         }
-        return hit ?? fallback ?? "NOTFOUND"
+        return (hit ?? fallback).map(Answer.found) ?? (timedOut ? .unanswered : .notFound)
     }
 
     /// 跑一次,返回 JS 交回的字符串(Arc 的 JSON 编码已解开,见 `decodedOutput`)。浏览器没在跑、中途退出、没有授权、超过
@@ -141,9 +157,19 @@ public enum BrowserTabProbeScript {
         bundleID: String, family: BrowserAutomationPermission.Family,
         hostMarker: String, js: String, eventTimeoutSeconds: Int, processTimeout: TimeInterval
     ) -> String? {
-        guard let browser = AppleEventBrowser(bundleID: bundleID, family: family, timeLimit: processTimeout),
-              let out = try? scan(browser, hostMarker: hostMarker, js: js, eventTimeoutSeconds: eventTimeoutSeconds)
-        else { return nil }
-        return decodedOutput(out, bundleID: bundleID)
+        ask(bundleID: bundleID, family: family, hostMarker: hostMarker, js: js, eventTimeoutSeconds: eventTimeoutSeconds,
+            processTimeout: processTimeout)?.text
+    }
+
+    /// 同 `run`,分得清「没有」和「没回」。
+    public static func ask(
+        bundleID: String, family: BrowserAutomationPermission.Family,
+        hostMarker: String, js: String, eventTimeoutSeconds: Int, processTimeout: TimeInterval
+    ) -> Answer? {
+        let copies = AppleEventBrowser.copies(bundleID: bundleID, family: family, timeLimit: processTimeout)
+        guard !copies.isEmpty,
+              let out = try? scan(copies, hostMarker: hostMarker, js: js, eventTimeoutSeconds: eventTimeoutSeconds) else { return nil }
+        if case .found(let raw) = out { return .found(decodedOutput(raw, bundleID: bundleID)) }
+        return out
     }
 }

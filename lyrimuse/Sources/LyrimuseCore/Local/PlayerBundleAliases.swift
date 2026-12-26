@@ -62,7 +62,7 @@ public enum PlayerBundleAliases {
 
     /// 这个 bundle id 的 App 此刻在跑。
     public static func isRunning(_ bundleID: String) -> Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
+        MediaControlClient.runningPID(bundleID) != nil
     }
 
     /// 正在运行的那一个的 App 包,其次装在这台 Mac 上的(本体优先);都没装为 nil。`launching` 为 true(要拉起、打开它)时

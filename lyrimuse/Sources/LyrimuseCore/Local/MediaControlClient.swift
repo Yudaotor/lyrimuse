@@ -156,7 +156,7 @@ public enum MediaControlClient {
         // Pear Desktop 开着、接口开着就先把令牌要好,不等它在系统里报:刚打开接口时人还在 Pear 里,授权框这时弹最顺。
         if players.contains(.auto) || players.contains(.pearDesktop) {
             PearDesktopAPI.shared.noteAppRunning(
-                !NSRunningApplication.runningApplications(withBundleIdentifier: PlaybackPlayer.pearDesktop.bundleIdentifier).isEmpty)
+                runningPID(PlaybackPlayer.pearDesktop.bundleIdentifier) != nil)
         }
         // ytm-rs 开着就连它的遥控接口(它没打开这项时连不上,隔几秒静默再试)。
         YtmRsRemote.shared.keepAlive(wanted: (players.contains(.auto) || players.contains(.ytmRs))
@@ -488,7 +488,7 @@ public enum MediaControlClient {
 
     /// 这个播放器的进程号,没在跑为 nil。轮询线程上判「在不在跑」走这里:`NSRunningApplication` 在后台线程上偶尔返回空
     /// (实测开着的 App 约两千多次查一次空),查到过一次就记下进程号,之后问内核它还在不在。
-    private static func runningPID(_ bundleID: String) -> pid_t? {
+    static func runningPID(_ bundleID: String) -> pid_t? {
         runningPIDLock.lock()
         let cached = runningPIDs[bundleID]
         runningPIDLock.unlock()
@@ -1270,7 +1270,7 @@ public enum MediaControlClient {
     /// 见 02 章决策 134。
     private static func preferringLXMusicOpenAPI(_ found: MediaControlSnapshot?, wanted: Bool) -> MediaControlSnapshot? {
         let running = wanted
-            && !NSRunningApplication.runningApplications(withBundleIdentifier: PlaybackPlayer.lxMusic.bundleIdentifier).isEmpty
+            && runningPID(PlaybackPlayer.lxMusic.bundleIdentifier) != nil
         LXMusicOpenAPI.shared.noteAppRunning(running)
         var lx: MediaControlSnapshot?
         kasetLock.lock()
@@ -4917,6 +4917,7 @@ public enum MediaControlClient {
             ? raw.processIdentifier.flatMap { responsibleBundleID(ofPID: $0) } : nil
         let bundleID = reportingPlayerBundleID(reportedBundleID, owner: owner)
         noteReportingClient(reportedBundleID, forBundleID: bundleID)
+        noteReportingPID(raw.processIdentifier, reportedBundleID: reportedBundleID)
         KugouLiteNowPlaying.noteNowPlayingClient(reportedBundleID)
         // 真读到了一份快照:通道是好的,自检留下的「坏了」也作废。
         noteChannelReadSnapshot()
@@ -5283,6 +5284,22 @@ public enum MediaControlClient {
         reportingClientLock.lock()
         defer { reportingClientLock.unlock() }
         return reportingClients[bundleID]
+    }
+
+    nonisolated(unsafe) private static var reportingPIDs: [String: pid_t] = [:]
+
+    /// 记下系统会话是哪个进程报的,按它报上来的 bundle id(Safari 记在媒体进程名下)。同一个浏览器开着两份时靠它认出在放的那份。
+    static func noteReportingPID(_ pid: Int?, reportedBundleID: String) {
+        reportingClientLock.lock()
+        reportingPIDs[reportedBundleID] = pid.flatMap { pid_t(exactly: $0) }.flatMap { $0 > 0 ? $0 : nil }
+        reportingClientLock.unlock()
+    }
+
+    /// 这个 bundle id 最近那份系统会话是哪个进程报的;进程可能已经退出,用之前先核对。
+    static func reportingPID(reportedBundleID: String) -> pid_t? {
+        reportingClientLock.lock()
+        defer { reportingClientLock.unlock() }
+        return reportingPIDs[reportedBundleID]
     }
 
     /// 这个进程的负责 App(`PlayerProcess.responsiblePID(of:)`)的 bundle id;查不到为 nil。在轮询线程上调。

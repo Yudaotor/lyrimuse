@@ -1,5 +1,5 @@
 import Foundation
-import LyrimuseCore
+@testable import LyrimuseCore
 import LyrimuseCoreBase
 
 /// 浏览器替身:一组窗口、每扇窗口一组标签页,记下收到的每条事件。`dieAfter`:第几条事件之后浏览器退出(之后每条都报 `gone`)。
@@ -58,7 +58,7 @@ private typealias F = AppleEventTarget.Failure
 func runBrowserTabDriverTests() {
     let ytm = "https://music.youtube.com/watch?v=a", other = "https://example.com/"
     func scan(_ b: FakeBrowser) -> String? {
-        try? BrowserTabProbeScript.scan(b, hostMarker: "music.youtube.com", js: "1", eventTimeoutSeconds: 1)
+        try? BrowserTabProbeScript.scan([b], hostMarker: "music.youtube.com", js: "1", eventTimeoutSeconds: 1).text
     }
 
     // ---- 浏览器中途退出:一条都不再发 ----
@@ -69,12 +69,12 @@ func runBrowserTabDriverTests() {
         expectEqual(b.events.count, n + 1, "浏览器退出: 第 \(n) 条之后只有报错的那一条,不接着发")
     }
     for (name, run) in [
-        ("进度", { _ = try BrowserPositionProbe.read($0, urlContains: "music.youtube.com", js: "1") }),
-        ("标题", { _ = try BrowserPositionProbe.identify($0, rules: [("youtubeMusic", "music.youtube.com")]) }),
-        ("翻标签页", { _ = try BrowserPositionProbe.reveal($0, urlContains: "music.youtube.com") }),
+        ("进度", { _ = try BrowserPositionProbe.read([$0], urlContains: "music.youtube.com", js: "1") }),
+        ("标题", { _ = try BrowserPositionProbe.identify([$0], rules: [("youtubeMusic", "music.youtube.com")]) }),
+        ("翻标签页", { _ = try BrowserPositionProbe.reveal([$0], urlContains: "music.youtube.com") }),
         ("找广告页", { _ = try BrowserTabFocus.focus($0, hostMarker: "music.youtube.com", avoidFrontWindow: false, eventTimeoutSeconds: 1) }),
         ("切回", { try BrowserTabFocus.restore($0, windowID: "1", previousIndex: 1, tabIndex: 1) }),
-        ("Safari 页面的钟", { _ = try SafariStallWatch.readClock($0, platformIDs: ["youtubeMusic"]) }),
+        ("Safari 页面的钟", { _ = try SafariStallWatch.readClock([$0], platformIDs: ["youtubeMusic"]) }),
     ] as [(String, (FakeBrowser) throws -> Void)] {
         let b = FakeBrowser([("1", 1, many)], dieAfter: 1)
         var failure: F?
@@ -93,7 +93,7 @@ func runBrowserTabDriverTests() {
                                    words: AppleEventBrowser.dictionary(bundleID: "com.google.Chrome", family: .chromium)).windowCount() }
     catch { failure = error as? F }
     expectEqual(failure, .gone, "按进程号发: 进程已经没了报 gone")
-    expectEqual(AppleEventBrowser(bundleID: "me.yudaotor.lyrimuse.no-such-browser", family: .chromium, timeLimit: 1) == nil, true,
+    expectEqual(AppleEventBrowser.copies(bundleID: "me.yudaotor.lyrimuse.no-such-browser", family: .chromium, timeLimit: 1).isEmpty, true,
                 "按进程号发: 没在跑就不发")
     failure = nil
     do { try AppleEventTarget(pid: p.processIdentifier, timeLimit: 0).send("core", "getd") } catch { failure = error as? F }
@@ -125,26 +125,26 @@ func runBrowserTabDriverTests() {
 
     // ---- 进度 / 标题 / Safari 页面的钟 ----
     let r1 = FakeBrowser([("1", 1, [Tab(url: ytm, result: .success("12|1")), Tab(url: ytm, result: .success("30|0"))])])
-    expectEqual(try? BrowserPositionProbe.read(r1, urlContains: "music.youtube.com", js: "1"), "30|0", "进度: 跳过暂停的标签页")
+    expectEqual(try? BrowserPositionProbe.read([r1], urlContains: "music.youtube.com", js: "1"), "30|0", "进度: 跳过暂停的标签页")
     let t1 = FakeBrowser([("1", 1, [Tab(url: ytm, result: .success("歌")), Tab(url: other, result: .success("不该读")),
                                     Tab(url: "https://open.spotify.com/", result: .success("别的歌"))])])
-    expectEqual(try? BrowserPositionProbe.identify(t1, rules: [("youtubeMusic", "music.youtube.com"), ("spotifyWeb", "open.spotify.com")]),
+    expectEqual(try? BrowserPositionProbe.identify([t1], rules: [("youtubeMusic", "music.youtube.com"), ("spotifyWeb", "open.spotify.com")]),
                 "youtubeMusic:歌\nspotifyWeb:别的歌\n", "标题: 每枚一行,前面是平台")
     let c1 = FakeBrowser([("1", 1, [Tab(url: ytm, result: .success("CLOCK:1|1|0|1000")), Tab(url: ytm, result: .success("CLOCK:2|0|0|1000"))])])
-    expectEqual((try? SafariStallWatch.readClock(c1, platformIDs: ["youtubeMusic"]))??.clock, 2, "Safari 页面的钟: 先交在放的")
+    expectEqual((try? SafariStallWatch.readClock([c1], platformIDs: ["youtubeMusic"]))??.clock, 2, "Safari 页面的钟: 先交在放的")
     let c2 = FakeBrowser([("1", 1, [Tab(url: ytm, result: .success("CLOCK:1|1|0|1000"))])])
-    expectEqual((try? SafariStallWatch.readClock(c2, platformIDs: ["youtubeMusic"]))??.clock, 1, "Safari 页面的钟: 都没在放交第一个")
-    expectEqual((try? SafariStallWatch.readClock(c2, platformIDs: ["spotifyWeb"])) ?? nil, nil, "Safari 页面的钟: 没配对的平台不读")
+    expectEqual((try? SafariStallWatch.readClock([c2], platformIDs: ["youtubeMusic"]))??.clock, 1, "Safari 页面的钟: 都没在放交第一个")
+    expectEqual((try? SafariStallWatch.readClock([c2], platformIDs: ["spotifyWeb"])) ?? nil, nil, "Safari 页面的钟: 没配对的平台不读")
 
     // ---- 翻标签页 / 临时切过去再切回 ----
     let v1 = FakeBrowser([("1", 1, [Tab(url: other)]), ("2", 1, [Tab(url: other), Tab(url: ytm)])])
-    expectEqual(try? BrowserPositionProbe.reveal(v1, urlContains: "music.youtube.com"), true, "翻标签页: 找到")
+    expectEqual(try? BrowserPositionProbe.reveal([v1], urlContains: "music.youtube.com"), true, "翻标签页: 找到")
     expectEqual([v1.windows[1].active, v1.events.suffix(3).joined(separator: ",") == "select,raise,activate" ? 1 : 0], [2, 1],
                 "翻标签页: 选中、提窗口、激活")
     let v2 = FakeBrowser([("1", 1, [Tab(url: ytm)])])
-    _ = try? BrowserPositionProbe.reveal(v2, urlContains: "music.youtube.com")
+    _ = try? BrowserPositionProbe.reveal([v2], urlContains: "music.youtube.com")
     expectEqual(v2.events.contains("select"), false, "翻标签页: 本来就是当前页不用再选")
-    expectEqual(try? BrowserPositionProbe.reveal(FakeBrowser([("1", 1, [Tab(url: other)])]), urlContains: "music.youtube.com"), false,
+    expectEqual(try? BrowserPositionProbe.reveal([FakeBrowser([("1", 1, [Tab(url: other)])])], urlContains: "music.youtube.com"), false,
                 "翻标签页: 没有就交给调用方兜底")
     func focus(_ b: FakeBrowser, avoid: Bool) -> BrowserTabFocus.Result? {
         try? BrowserTabFocus.focus(b, hostMarker: "music.youtube.com", avoidFrontWindow: avoid, eventTimeoutSeconds: 1)
@@ -188,8 +188,90 @@ func runBrowserTabDriverTests() {
     expectEqual([chrome.textWindowIDs, arc.textWindowIDs, safari.textWindowIDs], [false, true, false], "脚本字典: Arc 的窗口 id 是文本")
     expectEqual([chrome.usesDoJavaScript, arc.usesDoJavaScript, safari.usesDoJavaScript], [false, false, true], "脚本字典: 执行 JS 的命令")
 
+    browserCopies()
     noScriptsToBrowsers()
     unreadableBrowserWiring()
+}
+
+/// 同一个浏览器开着好几份、以及 `NSRunningApplication` 漏报时(见 02 章决策 429)。
+private func browserCopies() {
+    let ytm = "https://music.youtube.com/watch?v=a", other = "https://example.com/"
+    func one(_ url: String, _ result: Result<String, F> = .success("NOTFOUND")) -> FakeBrowser { FakeBrowser([("1", 1, [Tab(url: url, result: result)])]) }
+    func scan(_ copies: [FakeBrowser]) -> BrowserTabProbeScript.Answer? {
+        try? BrowserTabProbeScript.scan(copies, hostMarker: "music.youtube.com", js: "1", eventTimeoutSeconds: 1)
+    }
+
+    // 找进程
+    let alive: (pid_t) -> Bool = { $0 != 9 }
+    var scans = 0
+    func usable(_ c: [(pid: pid_t, isTerminated: Bool)], known: pid_t? = nil, table: [pid_t] = []) -> [pid_t] {
+        PlayerProcess.allUsable(c, known: known, isAlive: alive) { scans += 1; return table }
+    }
+    expectEqual(usable([(5, false), (7, false), (8, true), (9, false), (-1, false)]), [5, 7], "几份浏览器: 在跑的全要,退出的不要")
+    expectEqual(usable([(7, false)], known: 5), [7, 5], "几份浏览器: 漏报了记下过的那个就补上")
+    expectEqual(scans, 0, "几份浏览器: 查得到就不翻进程表")
+    expectEqual([usable([], table: [5, 7]), usable([(8, true)], known: 5, table: [5])], [[5, 7], [5]], "几份浏览器: 一个都没报时按进程表找,不重复")
+
+    // 次序与时限
+    expectEqual([BrowserCopies.ordered([5, 7, 8], session: 7), BrowserCopies.ordered([5, 7], session: 6), BrowserCopies.ordered([5, 7], session: nil)],
+                [[7, 5, 8], [5, 7], [5, 7]], "几份浏览器: 报系统会话的那份最先问,对不上就照原来的次序")
+    expectEqual([BrowserCopies.shares(count: 1, knowsSession: false), BrowserCopies.shares(count: 2, knowsSession: false), BrowserCopies.shares(count: 2, knowsSession: true)],
+                [[1], [0.5, 1], [1, 1]], "几份浏览器: 共用一个总时限,不知道哪份在放才平分")
+
+    // 逐份问
+    expectEqual(scan([one(other), one(ytm, .success("ok"))]), .found("ok"), "几份浏览器: 第一份没有这个标签页,接着问第二份")
+    let second = one(ytm, .success("b"))
+    expectEqual([scan([one(ytm, .success("a")), second]) == .found("a"), second.events.isEmpty], [true, true], "几份浏览器: 第一份有就不问第二份")
+    expectEqual(scan([one(ytm, .success("PAUSED:旧")), one(ytm, .success("新"))]), .found("新"), "几份浏览器: 前一份暂停着,后一份在放的优先")
+    expectEqual(scan([one(ytm, .success("PAUSED:旧")), one(other)]), .found("旧"), "几份浏览器: 都没在放交暂停的那页")
+    let dead = one(ytm)
+    dead.dieAfter = 0
+    expectEqual(scan([dead, one(ytm, .success("ok"))]), .found("ok"), "几份浏览器: 一份刚退出,接着问另一份")
+    expectEqual(scan([one(other), one(other)]), .notFound, "几份浏览器: 哪份都没有")
+    expectEqual([scan([one(ytm, .failure(.timedOut))]), scan([one(ytm, .failure(.failed(code: 12, message: "x")))])], [.unanswered, .notFound],
+                "扫描: 标签页到点没回不当成没有,别的错误照旧")
+    func outcome(_ steps: [Result<Int?, F>]) -> Result<Int?, F> {
+        do { return .success(try BrowserCopies.first(steps) { try $0.get() }) } catch { return .failure(error as? F ?? .gone) }
+    }
+    expectEqual([outcome([.failure(.outOfTime), .success(nil)]), outcome([.failure(.timedOut), .failure(.gone)]), outcome([.failure(.gone), .success(nil)]),
+                 outcome([.failure(.gone)]), outcome([])],
+                [.failure(.outOfTime), .failure(.timedOut), .success(nil), .failure(.gone), .success(nil)],
+                "几份浏览器: 有一份没回就往外抛,不当成没有")
+    let rules = [(platformID: "youtubeMusic", urlContains: "music.youtube.com")]
+    expectEqual(try? BrowserPositionProbe.identify([one(ytm, .success("甲")), one(ytm, .success("乙"))], rules: rules), "youtubeMusic:甲\nyoutubeMusic:乙\n",
+                "几份浏览器: 标题每份都读")
+    expectEqual(try? BrowserPositionProbe.read([one(ytm, .success("12|1")), one(ytm, .success("30|0"))], urlContains: "music.youtube.com", js: "1"), "30|0",
+                "几份浏览器: 进度取在放的那份")
+    expectEqual((try? SafariStallWatch.readClock([one(ytm, .success("CLOCK:1|1|0|1000")), one(ytm, .success("CLOCK:2|0|0|1000"))], platformIDs: ["youtubeMusic"]))??.clock,
+                2, "几份浏览器: 页面的钟取在放的那份")
+    let front = one(other), back = one(ytm)
+    expectEqual([try? BrowserPositionProbe.reveal([front, back], urlContains: "music.youtube.com"), front.events.contains("activate"), back.events.contains("activate")],
+                [true, false, true], "几份浏览器: 只把有标签页的那份翻到台前")
+    let adCopy = FakeBrowser([("1", 1, [Tab(url: other), Tab(url: ytm, result: .success("AD"))])])
+    expectEqual(try? BrowserTabFocus.focus([(one(other), 5), (adCopy, 7)], hostMarker: "music.youtube.com", avoidFrontWindow: false, eventTimeoutSeconds: 1),
+                .switched(windowID: "1", previousIndex: 1, tabIndex: 2, pid: 7), "几份浏览器: 切标签页记下是哪一份")
+
+    // 接线
+    let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local")
+    func file(_ name: String) -> String { strippingCommentLines((try? String(contentsOf: core.appendingPathComponent(name), encoding: .utf8)) ?? "") }
+    expectEqual(sourceHas(sourceBody("public static func restore(bundleID: String", in: file("BrowserTabFocus.swift")), "copies.first(where: { $0.pid == pid })"), true,
+                "几份浏览器(守卫): 只在切过去的那一份里切回")
+    expectEqual(["BrowserTabDriver.swift", "BrowserTabProbeScript.swift", "BrowserTabFocus.swift", "BrowserPositionProbe.swift", "SafariStallWatch.swift",
+                 "SpotifyWebTranscriptLoader.swift", "SpotifyWebEpisodeProbe.swift", "AppleEventTarget.swift"]
+                    .filter { file($0).isEmpty || sourceHas(file($0), "runningApplications(withBundleIdentifier:") }, [],
+                "几份浏览器(守卫): 给浏览器发事件的代码不直接问 NSRunningApplication")
+    expectEqual(sourceHas(file("MediaControlClient.swift"), "noteReportingPID(raw.processIdentifier, reportedBundleID: reportedBundleID)"), true,
+                "几份浏览器(守卫): 系统会话的进程号记得下来")
+    let polled = [("SeratoPlayerInfo.swift", "public static func isRunning()"), ("AudirvanaPlayerInfo.swift", "public static func runningBundleID()"),
+                  ("PlayerBundleAliases.swift", "public static func isRunning(_ bundleID: String)")]
+    expectEqual(polled.filter { !sourceHas(sourceBody($0.1, in: file($0.0)), "MediaControlClient.runningPID(") }.map(\.0), [],
+                "找进程(守卫): 每拍问「在不在跑」的认记下的进程号,漏报一次不当成退出")
+    expectEqual(["pearDesktop", "lxMusic"].filter { !sourceHas(file("MediaControlClient.swift"), "runningPID(PlaybackPlayer.\($0).bundleIdentifier) != nil") }, [],
+                "找进程(守卫): Pear、洛雪的连接同样")
+    MediaControlClient.noteReportingPID(4321, reportedBundleID: "test.copies")
+    let noted = BrowserCopies.sessionPID(host: "test.copies")
+    MediaControlClient.noteReportingPID(nil, reportedBundleID: "test.copies")
+    expectEqual([noted, BrowserCopies.sessionPID(host: "test.copies")], [4321, nil], "几份浏览器: 会话进程号按来源记,没报就清掉")
 }
 
 /// 守卫:读不到网页的浏览器(Dia、Opera)那道判断在每个该问它的地方都接着 —— 发事件的总入口、配对时的授权请求、两张卡的气泡和引导页。
@@ -197,8 +279,8 @@ private func unreadableBrowserWiring() {
     let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func file(_ rel: String) -> String { (try? String(contentsOf: sources.appendingPathComponent(rel), encoding: .utf8)) ?? "" }
     let blocked = "BrowserAutomationPermission.blocksPageReading(bundleID: "
-    expectEqual(sourceHas(sourceBody("public init?(bundleID: String, family: BrowserAutomationPermission.Family, timeLimit: TimeInterval)",
-                                     in: file("LyrimuseCore/Local/BrowserTabDriver.swift")), "guard !\(blocked)bundleID),"), true,
+    expectEqual(sourceHas(sourceBody("public static func copies(bundleID: String, family: BrowserAutomationPermission.Family, timeLimit: TimeInterval)",
+                                     in: file("LyrimuseCore/Local/BrowserTabDriver.swift")), "guard !\(blocked)bundleID) else { return [] }"), true,
                 "读不到网页(守卫): 按 bundle id 发事件的总入口先问")
     let pairing = file("lyrimuse/Settings/BrowserPairing.swift")
     expectEqual(sourceHas(pairing, "guard !\(blocked)bundleID),\nMusicAutomationPermission.isRunning(bundleID: bundleID) else { return }"), true,

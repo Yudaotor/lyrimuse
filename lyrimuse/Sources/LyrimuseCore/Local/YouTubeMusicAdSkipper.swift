@@ -274,10 +274,10 @@ public enum YouTubeMusicAdSkipper {
             if press == .webAreaNotFound {
                 let avoidFront = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == host
                 let focus = BrowserTabFocus.focusAdTab(bundleID: host, family: family, avoidFrontWindow: avoidFront)
-                if case .switched(let windowID, let previousIndex, let tabIndex)? = focus {
-                    press = pressAfterFocus(browserBundleID: host)
+                if case .switched(let windowID, let previousIndex, let tabIndex, let pid)? = focus {
+                    press = pressAfterFocus(browserBundleID: host, pid: pid)
                     BrowserTabFocus.restore(bundleID: host, family: family, windowID: windowID,
-                                            previousIndex: previousIndex, tabIndex: tabIndex)
+                                            previousIndex: previousIndex, tabIndex: tabIndex, pid: pid)
                 }
             }
             switch press {
@@ -310,10 +310,10 @@ public enum YouTubeMusicAdSkipper {
     public static let focusPressAttempts = 10
     public static let focusPressRetryDelay: TimeInterval = 0.25
 
-    private static func pressAfterFocus(browserBundleID host: String) -> AccessibilitySkipPress.Outcome {
+    private static func pressAfterFocus(browserBundleID host: String, pid: pid_t?) -> AccessibilitySkipPress.Outcome {
         var last = AccessibilitySkipPress.Outcome.webAreaNotFound
         for attempt in 0 ..< focusPressAttempts {
-            last = AccessibilitySkipPress.press(browserBundleID: host, hostMarker: YouTubeMusicAdProbe.hostMarker)
+            last = AccessibilitySkipPress.press(browserBundleID: host, hostMarker: YouTubeMusicAdProbe.hostMarker, pid: pid)
             switch last {
             case .webAreaNotFound, .buttonNotFound:
                 logger.notice("skip: after focus attempt \(attempt + 1) -> \(String(describing: last), privacy: .public)")

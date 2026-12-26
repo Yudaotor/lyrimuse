@@ -11,7 +11,7 @@ private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: 
 /// 分得开。文字稿只从页面内存里读:网页打开右侧「正在播放」栏或点「转录」时自己下载,存在它的查询缓存里;页面没下载过的由
 /// `SpotifyWebTranscriptLoader` 在看不见的单集页里替用户点。这里不向 Spotify 发请求,也不碰登录信息。见 02 章决策 383。
 ///
-/// 跟 `SpotifyWebAdProbe` 一样后台读、只交缓存。Safari、Chromium 系走 AppleScript 注入的脚本,Firefox 系走扩展的 `spotifyEpisode`、
+/// 跟 `SpotifyWebAdProbe` 一样后台读、只交缓存。Safari、Chromium 系给浏览器发事件执行 JS(`BrowserTabProbeScript`),Firefox 系走扩展的 `spotifyEpisode`、
 /// `spotifyTranscript` 命令,两边输出逐字一致,改一边另一边一起改。
 public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
     public static let shared = SpotifyWebEpisodeProbe()

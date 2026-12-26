@@ -32,7 +32,7 @@ public enum SeratoPlayerInfo {
     public static var bundleID: String { PlaybackPlayer.seratoDJ.bundleIdentifier }
 
     public static func isRunning() -> Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
+        MediaControlClient.runningPID(bundleID) != nil
     }
 
     /// 在跑的几个 Serato 的 pid(Lite、Pro 是同一个 bundle id,能同时开)。

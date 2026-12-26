@@ -93,7 +93,7 @@ private func accessibilityAccessContracts() {
                     "授权范围(契约): \(path) 把「没放行这个 App」回成没授权,不混进没在跑、菜单读不到")
     }
     expectEqual([text("LyrimuseCore/Local/AmazonMusicUIProbe.swift").contains("!AccessibilityAccess.refuses(pid: pid) else { return .failure(.init(.notTrusted"),
-                 text("LyrimuseCore/Local/AccessibilitySkipPress.swift").contains("if AccessibilityAccess.refuses(pid: app.processIdentifier) { return .notTrusted }"),
+                 text("LyrimuseCore/Local/AccessibilitySkipPress.swift").contains("if AccessibilityAccess.refuses(pid: pid) { return .notTrusted }"),
                  text("lyrimuse/MenuBar/MenuBarCenterLyrics.swift").contains("mayReadEveryApp: Bool { AccessibilityAccess.scope() == .full }")],
                 [true, true, true], "授权范围(契约): 读进度、跳过广告认得出被拒,菜单栏正中要全部放行")
     expectEqual([sourceHas(text("lyrimuse/OnboardingView.swift"), "trailing()\n.fixedSize(horizontal: true, vertical: false)"),

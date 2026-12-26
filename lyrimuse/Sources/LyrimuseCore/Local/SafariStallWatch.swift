@@ -148,15 +148,17 @@ public final class SafariStallWatch: @unchecked Sendable {
     ]
 
     /// 在各窗口各标签页里找 `platformIDs` 这些平台的页面读钟,先交在放的那一页,都没在放交第一个读到的,一页都没有返回 nil。
-    public static func readClock(_ browser: any BrowserTabDriving, platformIDs: [String]) throws -> Sample? {
+    public static func readClock(_ copies: [any BrowserTabDriving], platformIDs: [String]) throws -> Sample? {
         let wanted = pages.filter { platformIDs.contains($0.platformID) }
         func js(for url: String) -> String? { wanted.first { url.contains($0.host) }?.js }
         var fallback: Sample?
-        let playing: Sample? = try BrowserTabScan.first(browser, activeFirst: false, where: { js(for: $0) != nil }) { window, tab, url in
-            guard let sample = parseSample(try browser.execute(js(for: url) ?? "", in: tab, of: window, timeout: readTimeout)) else { return nil }
-            if !sample.paused { return sample }
-            fallback = fallback ?? sample
-            return nil
+        let playing: Sample? = try BrowserCopies.first(copies) { browser in
+            try BrowserTabScan.first(browser, activeFirst: false, where: { js(for: $0) != nil }) { window, tab, url in
+                guard let sample = parseSample(try browser.execute(js(for: url) ?? "", in: tab, of: window, timeout: readTimeout)) else { return nil }
+                if !sample.paused { return sample }
+                fallback = fallback ?? sample
+                return nil
+            }
         }
         return playing ?? fallback
     }
@@ -231,8 +233,8 @@ public final class SafariStallWatch: @unchecked Sendable {
     }
 
     private func read(platformIDs: [String], epoch readEpoch: String, rate: Double?) {
-        let browser = AppleEventBrowser(bundleID: BrowserAutomationPermission.safariBundleID, family: .safari, timeLimit: Self.readTimeout)
-        let sample = browser.flatMap { try? Self.readClock($0, platformIDs: platformIDs) }
+        let copies = AppleEventBrowser.copies(bundleID: BrowserAutomationPermission.safariBundleID, family: .safari, timeLimit: Self.readTimeout)
+        let sample = try? Self.readClock(copies, platformIDs: platformIDs)
         lock.lock()
         inFlight = false
         guard epoch == readEpoch, let sample else {

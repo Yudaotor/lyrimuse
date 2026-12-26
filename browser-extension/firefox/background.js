@@ -211,7 +211,7 @@ async function reveal(host) {
   return "OK";
 }
 
-// 把在放广告的 YouTube Music 页设成它那扇窗口的当前标签页,好让 App 用辅助功能按跳过键(同 BrowserTabFocus.focusScript)。
+// 把在放广告的 YouTube Music 页设成它那扇窗口的当前标签页,好让 App 用辅助功能按跳过键(同 BrowserTabFocus.focus)。
 // 回 ALREADY(本来就是当前标签页)/ FRONTWINDOW(在用户正看着的那扇窗口里,不切)/ SWITCHED|窗口|原标签页|广告页 / NOTFOUND,
 // 同 BrowserTabFocus.parse 认的那几种。
 async function focusAdTab(avoidFrontWindow) {

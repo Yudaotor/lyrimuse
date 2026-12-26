@@ -658,8 +658,8 @@ public final class BrowserPositionProbe: @unchecked Sendable {
 
         let rules = Self.siteRules.filter { platformIDs.contains($0.platformID) }
         Task.detached(priority: .utility) {
-            guard let browser = AppleEventBrowser(bundleID: host, family: family, timeLimit: Self.probeTimeout),
-                  let raw = try? Self.identify(browser, rules: rules.map { ($0.platformID, $0.urlContains) })
+            let copies = AppleEventBrowser.copies(bundleID: host, family: family, timeLimit: Self.probeTimeout)
+            guard !copies.isEmpty, let raw = try? Self.identify(copies, rules: rules.map { ($0.platformID, $0.urlContains) })
             else {
                 Self.logger.notice("identify: could not read page titles from \(host, privacy: .public)")
                 return
@@ -730,15 +730,17 @@ public final class BrowserPositionProbe: @unchecked Sendable {
 
     /// 扫一遍所有窗口的所有标签页,URL 对得上某条规则的就读一次标题,每枚一行输出。只读属性、
     /// 不动播放;休眠标签页靠单条事件的超时踢掉。
-    public static func identify(_ browser: any BrowserTabDriving, rules: [(platformID: String, urlContains: String)]) throws -> String {
+    public static func identify(_ copies: [any BrowserTabDriving], rules: [(platformID: String, urlContains: String)]) throws -> String {
         var out = ""
         func rule(for url: String) -> (platformID: String, urlContains: String)? {
             rules.first { url.localizedCaseInsensitiveContains($0.urlContains) }
         }
-        let _: Never? = try BrowserTabScan.first(browser, activeFirst: false, where: { rule(for: $0) != nil }) { window, tab, url in
-            let title = try browser.execute(mediaSessionTitleScript, in: tab, of: window, timeout: TimeInterval(probeEventTimeoutSeconds))
-            out += (rule(for: url)?.platformID ?? "") + ":" + title + "\n"
-            return nil
+        let _: Never? = try BrowserCopies.first(copies) { browser in
+            try BrowserTabScan.first(browser, activeFirst: false, where: { rule(for: $0) != nil }) { window, tab, url in
+                let title = try browser.execute(mediaSessionTitleScript, in: tab, of: window, timeout: TimeInterval(probeEventTimeoutSeconds))
+                out += (rule(for: url)?.platformID ?? "") + ":" + title + "\n"
+                return nil
+            }
         }
         return out
     }
@@ -1034,8 +1036,12 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         // 在第一个窗口**此刻显示着的那个标签页**里算 1+1。刻意不带任何 URL 过滤 —— 自检要回答的是"驱不驱得动",
         // 跟用户此刻开着什么页面无关。取当前标签页而**不是**第 1 个:Arc 把非当前标签页休眠掉,对休眠标签页执行
         // JavaScript 会**一直不返回**,一切正常的 Arc 也会被判成失败。
-        guard let browser = AppleEventBrowser(bundleID: bundleID, family: family, timeLimit: probeTimeout) else { return .noTab }
-        return selfTest(browser, isSwitchOff: { BrowserAutomationPermission.status(forBundleID: bundleID) == .disabled })
+        // 开着好几份时交第一份有标签页的结果(在放的那份排最前)。
+        for browser in AppleEventBrowser.copies(bundleID: bundleID, family: family, timeLimit: probeTimeout) {
+            let result = selfTest(browser, isSwitchOff: { BrowserAutomationPermission.status(forBundleID: bundleID) == .disabled })
+            if result != .noTab { return result }
+        }
+        return .noTab
     }
 
     /// `isSwitchOff`:读得到那道 JS 开关、而且是关着的。
@@ -1196,18 +1202,20 @@ public final class BrowserPositionProbe: @unchecked Sendable {
                                                              args: args, timeout: probeTimeout) else { return nil }
             return parseReading(fromPageOutput: out)
         }
-        guard let browser = AppleEventBrowser(bundleID: bundleID, family: family, timeLimit: probeTimeout),
-              let out = try? read(browser, urlContains: rule.urlContains, js: filledScript(rule.script, expectedDuration: expectedDuration))
+        let copies = AppleEventBrowser.copies(bundleID: bundleID, family: family, timeLimit: probeTimeout)
+        guard !copies.isEmpty, let out = try? read(copies, urlContains: rule.urlContains, js: filledScript(rule.script, expectedDuration: expectedDuration))
         else { return nil }
         return parseReading(fromPageOutput: out)
     }
 
     /// 找到第一个确实在播放(不是 `NOTFOUND`、不是暂停)的标签页,交回它的读数;一页都没有返回 `NOTFOUND`。跳过暂停的,
     /// 免得同时开着好几个同源标签页(比如两个 YouTube Music 页面)时读错。扫描次序见 `BrowserTabScan.first`。
-    public static func read(_ browser: any BrowserTabDriving, urlContains: String, js: String) throws -> String {
-        try BrowserTabScan.first(browser, urlContains: urlContains) { window, tab in
-            let r = try browser.execute(js, in: tab, of: window, timeout: TimeInterval(probeEventTimeoutSeconds))
-            return r.contains("NOTFOUND") || r.contains("|1") ? nil : r
+    public static func read(_ copies: [any BrowserTabDriving], urlContains: String, js: String) throws -> String {
+        try BrowserCopies.first(copies) { browser in
+            try BrowserTabScan.first(browser, urlContains: urlContains) { window, tab in
+                let r = try browser.execute(js, in: tab, of: window, timeout: TimeInterval(probeEventTimeoutSeconds))
+                return r.contains("NOTFOUND") || r.contains("|1") ? nil : r
+            }
         } ?? "NOTFOUND"
     }
 
@@ -1229,12 +1237,14 @@ public final class BrowserPositionProbe: @unchecked Sendable {
 
     /// 把正在放歌的那枚标签页翻到台前:选中它、把它那扇窗口提到最前、激活浏览器,只翻页、不动播放状态。URL 特征与进度探测
     /// 同一份(`urlContains`)。一枚匹配的都没有返回 false。
-    public static func reveal(_ browser: any BrowserTabDriving, urlContains: String) throws -> Bool {
-        try BrowserTabScan.first(browser, urlContains: urlContains) { window, tab in
-            if case .index(let i) = tab { try browser.selectTab(i, in: window) }
-            try browser.raise(window)
-            try browser.activate()
-            return true
+    public static func reveal(_ copies: [any BrowserTabDriving], urlContains: String) throws -> Bool {
+        try BrowserCopies.first(copies) { browser in
+            try BrowserTabScan.first(browser, urlContains: urlContains) { window, tab in
+                if case .index(let i) = tab { try browser.selectTab(i, in: window) }
+                try browser.raise(window)
+                try browser.activate()
+                return true
+            }
         } ?? false
     }
 
@@ -1260,15 +1270,15 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         if BrowserExtensionBridge.isExtensionBrowser(host) {
             let revealed = BrowserExtensionStore.shared.run(bundleID: host, host: rule.urlContains, action: "reveal",
                                                             timeout: probeTimeout) == "OK"
-            if revealed {
-                DispatchQueue.main.async { NSRunningApplication.runningApplications(withBundleIdentifier: host).first?.activate() }
+            if revealed, let pid = PlayerProcess.pid(exactBundleID: host) {
+                DispatchQueue.main.async { NSRunningApplication(processIdentifier: pid)?.activate() }
             }
             logger.notice("reveal tab (extension) platform=\(platformID, privacy: .public) bundle=\(host, privacy: .public) ok=\(revealed, privacy: .public)")
             return revealed
         }
         guard let family = BrowserAutomationPermission.pageReadingFamily(forBundleID: host) else { return false }
-        let browser = AppleEventBrowser(bundleID: host, family: family, timeLimit: probeTimeout)
-        let revealed = browser.flatMap { try? reveal($0, urlContains: rule.urlContains) } ?? false
+        let copies = AppleEventBrowser.copies(bundleID: host, family: family, timeLimit: probeTimeout)
+        let revealed = (try? reveal(copies, urlContains: rule.urlContains)) ?? false
         logger.notice("reveal tab platform=\(platformID, privacy: .public) bundle=\(host, privacy: .public) ok=\(revealed, privacy: .public)")
         return revealed
     }

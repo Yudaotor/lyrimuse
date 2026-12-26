@@ -1,4 +1,3 @@
-import AppKit
 import Foundation
 import os
 import LyrimuseCoreBase
@@ -31,8 +30,10 @@ public final class SpotifyWebTranscriptLoader: @unchecked Sendable {
 
     /// 页面走完一步说了什么。
     public enum Answer: Equatable, Sendable {
-        /// 没读到:页面不在了,或者 Chromium 系头一次只装上读取脚本。
+        /// 页面说没有:不在放单集、标签页不在了,或者 Chromium 系头一次只装上读取脚本。
         case nothing
+        /// 浏览器没回。内嵌页跟主页面共用主线程,电脑忙时几十秒不回是常事,只受 `limitSecs` 限制。
+        case noReply
         case loading
         /// 这一集没有「转录」、下载出错,或者内嵌页打不开。
         case failed
@@ -43,11 +44,13 @@ public final class SpotifyWebTranscriptLoader: @unchecked Sendable {
     public static let limitSecs: TimeInterval = 180
     /// `want` 隔这么久没再来就当不需要了(在放时一拍两秒)。
     static let leaseSecs: TimeInterval = 6
-    /// 连着这么多次没读到就放弃。
+    /// 页面连着这么多次说没有就放弃。
     static let maxMisses = 5
     static let remembered = 32
 
     private struct Load {
+        /// 每次开始加载一个号。喊停又接着放时,上一次排好的那一步到点对不上号就不走,别跟新的一条并行问。
+        let number: Int
         let episode: SpotifyEpisodes.Episode
         let browser: Browser
         let startedAt: Date
@@ -58,29 +61,31 @@ public final class SpotifyWebTranscriptLoader: @unchecked Sendable {
     }
 
     private let lock = NSLock()
-    private let queue = DispatchQueue(label: "lyrimuse.spotify-transcript-loader", qos: .utility)
     private let run: @Sendable (Command, Browser) -> String?
     private let deliver: @Sendable (SpotifyWebEpisodeProbe.Transcript, SpotifyEpisodes.Episode) -> Void
     private let isLocked: @Sendable () -> Bool
-    private let schedules: Bool
+    private let after: (@Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void)?
     private var load: Load?
+    private var loadCount = 0
     private var watched = false
     /// 试过的几集:有结论的不再试,中途被打断的记着用掉了多少时间。
     private var finished: [String] = []
     private var spent: [String: TimeInterval] = [:]
 
     private convenience init() {
+        let queue = DispatchQueue(label: "lyrimuse.spotify-transcript-loader", qos: .utility)
         self.init(run: Self.runInBrowser, deliver: { SpotifyWebEpisodeProbe.shared.received($0, for: $1) },
-                  isLocked: { ScreenLockState.shared.isLocked })
+                  isLocked: { ScreenLockState.shared.isLocked },
+                  after: { delay, work in queue.asyncAfter(deadline: .now() + delay, execute: work) })
     }
 
-    /// 单测自己带浏览器和时钟:`schedules` 为假时不排定时,由测试调 `step`。
+    /// `after` 隔一会儿跑一件事,要串行。单测自己带浏览器和时钟:不给 `after` 就不排定时,由测试调 `step`。
     init(run: @escaping @Sendable (Command, Browser) -> String?, deliver: @escaping @Sendable (SpotifyWebEpisodeProbe.Transcript, SpotifyEpisodes.Episode) -> Void,
-         isLocked: @escaping @Sendable () -> Bool, schedules: Bool = true) {
+         isLocked: @escaping @Sendable () -> Bool, after: (@Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void)? = nil) {
         self.run = run
         self.deliver = deliver
         self.isLocked = isLocked
-        self.schedules = schedules
+        self.after = after
     }
 
     /// 有没有歌词界面看得见,由 App 报进来(`LyricsAudience`)。
@@ -105,13 +110,15 @@ public final class SpotifyWebTranscriptLoader: @unchecked Sendable {
         let replaced = load
         load = nil
         let start = watched && !locked && !episodeID.isEmpty && !finished.contains(episodeID)
-        if start { load = Load(episode: episode, browser: browser, startedAt: now, wantedAt: now) }
+        if start { loadCount += 1 }
+        let number = loadCount
+        if start { load = Load(number: number, episode: episode, browser: browser, startedAt: now, wantedAt: now) }
         if let replaced { spend(replaced, until: now) }
         lock.unlock()
         if let replaced { unload(replaced.browser) }
         if start {
             logger.notice("spotify web: loading the transcript in a hidden episode page episode=\(episodeID, privacy: .public) browser=\(browser.bundleID, privacy: .public)")
-            schedule(after: 0)
+            schedule(number, after: 0)
         }
         return start
     }
@@ -128,11 +135,11 @@ public final class SpotifyWebTranscriptLoader: @unchecked Sendable {
         unload(stopped.browser)
     }
 
-    /// 走一步。返回隔多久走下一步;nil = 到此为止。
+    /// 走一步。返回隔多久走下一步;nil = 到此为止。`number` 是排定这一步的那次加载,已经换了一次就不走。
     @discardableResult
-    func step(now: Date = Date()) -> TimeInterval? {
+    func step(_ number: Int? = nil, now: Date = Date()) -> TimeInterval? {
         lock.lock()
-        guard let current = load else {
+        guard let current = load, number == nil || current.number == number else {
             lock.unlock()
             return nil
         }
@@ -149,12 +156,12 @@ public final class SpotifyWebTranscriptLoader: @unchecked Sendable {
         let answer = Self.answer(run(.load, current.browser), episodeID: current.episodeID)
         lock.lock()
         // 走这一步的时候已经喊停或换了一集:那边排的拆除在这一步后面跑。
-        guard load?.episodeID == current.episodeID, load?.startedAt == current.startedAt else {
+        guard load?.number == current.number else {
             lock.unlock()
             return nil
         }
         load?.steps += 1
-        load?.misses = answer == .nothing ? current.misses + 1 : 0
+        load?.misses = answer == .nothing ? current.misses + 1 : answer == .noReply ? current.misses : 0
         lock.unlock()
         switch answer {
         case .transcript(let transcript):
@@ -167,14 +174,15 @@ public final class SpotifyWebTranscriptLoader: @unchecked Sendable {
         case .nothing where current.misses + 1 >= Self.maxMisses:
             finish(current, "page gone")
             return nil
-        case .nothing, .loading:
+        case .nothing, .noReply, .loading:
             return Self.delay(afterSteps: current.steps + 1)
         }
     }
 
-    /// 页面交回的那一串说了什么。
+    /// 页面交回的那一串说了什么;nil 是没回。
     static func answer(_ raw: String?, episodeID: String) -> Answer {
-        guard let raw = raw?.trimmingCharacters(in: CharacterSet(charactersIn: "\r\n")), !raw.isEmpty, !raw.hasPrefix("NOTFOUND") else { return .nothing }
+        guard let raw = raw?.trimmingCharacters(in: CharacterSet(charactersIn: "\r\n")) else { return .noReply }
+        guard !raw.isEmpty, !raw.hasPrefix("NOTFOUND") else { return .nothing }
         if raw == loadingMark { return .loading }
         guard let transcript = SpotifyWebEpisodeProbe.parseTranscript(raw) else { return .failed }
         return transcript.episodeID == episodeID ? .transcript(transcript) : .nothing
@@ -183,24 +191,24 @@ public final class SpotifyWebTranscriptLoader: @unchecked Sendable {
     /// 头一步只建内嵌页(Chromium 系连建都没建,只装上脚本),很快接一次;之后两秒一次,二十秒还没好的放慢。
     static func delay(afterSteps n: Int) -> TimeInterval { n <= 1 ? 0.5 : n <= 10 ? 2 : 5 }
 
-    private func schedule(after delay: TimeInterval) {
-        guard schedules else { return }
-        queue.asyncAfter(deadline: .now() + delay) { [weak self] in
-            guard let self, let next = self.step() else { return }
-            self.schedule(after: next)
+    private func schedule(_ number: Int, after delay: TimeInterval) {
+        after?(delay) { [weak self] in
+            guard let self, let next = self.step(number) else { return }
+            self.schedule(number, after: next)
         }
     }
 
-    /// 有结论了:这一集不再试。页面读到结论时自己已经拆了,超时的在这里拆。
+    /// 有结论了:这一集不再试。交出结论的那一页自己已经拆了,仍要每一页都拆一遍:开着几枚 Spotify 标签页时,途中换过页、
+    /// 或者有一页没及时回,另一枚里也建过一个。
     private func finish(_ current: Load, _ why: String) {
         lock.lock()
-        if load?.episodeID == current.episodeID { load = nil }
+        if load?.number == current.number { load = nil }
         spent[current.episodeID] = nil
         finished.append(current.episodeID)
         if finished.count > Self.remembered { finished.removeFirst() }
         lock.unlock()
         logger.notice("spotify web: hidden episode page done result=\(why, privacy: .public) episode=\(current.episodeID, privacy: .public) steps=\(current.steps + 1) seconds=\(Date().timeIntervalSince(current.startedAt), format: .fixed(precision: 1), privacy: .public)")
-        if why != "loaded" { unload(current.browser) }
+        unload(current.browser)
     }
 
     /// 在锁里调。
@@ -210,18 +218,40 @@ public final class SpotifyWebTranscriptLoader: @unchecked Sendable {
     }
 
     private func unload(_ browser: Browser) {
-        guard schedules else {
+        guard let after else {
             _ = run(.unload, browser)
             return
         }
-        queue.async { [run] in _ = run(.unload, browser) }
+        after(0) { [run] in _ = run(.unload, browser) }
     }
 
+    /// 交回页面说的;没回为 nil。
     private static func runInBrowser(_ command: Command, _ browser: Browser) -> String? {
+        if let family = browser.family {
+            switch BrowserTabProbeScript.ask(bundleID: browser.bundleID, family: family, hostMarker: SpotifyWebAdProbe.hostMarker,
+                                             js: command == .load ? loadJS : unloadJS,
+                                             eventTimeoutSeconds: SpotifyWebEpisodeProbe.eventTimeoutSeconds,
+                                             processTimeout: SpotifyWebEpisodeProbe.processTimeout) {
+            case let answer? where answer != .unanswered: return answer.text
+            default: return nil
+            }
+        }
         // 浏览器已经退出时不问:扩展那条路要等满超时。
-        guard !NSRunningApplication.runningApplications(withBundleIdentifier: browser.bundleID).isEmpty else { return nil }
-        return SpotifyWebEpisodeProbe.read(host: browser.bundleID, family: browser.family, js: command == .load ? loadJS : unloadJS,
-                                           action: command == .load ? "spotifyTranscriptLoad" : "spotifyTranscriptUnload")
+        guard PlayerProcess.isRunning(bundleID: browser.bundleID, includingAliases: false) else { return nil }
+        let asked = Date()
+        let out = BrowserExtensionStore.shared.run(bundleID: browser.bundleID, host: SpotifyWebAdProbe.hostMarker,
+                                                   action: command == .load ? "spotifyTranscriptLoad" : "spotifyTranscriptUnload",
+                                                   timeout: SpotifyWebEpisodeProbe.processTimeout)
+        return pageSaid(out, after: Date().timeIntervalSince(asked))
+    }
+
+    /// 扩展等一枚标签页最多这么久(`background.js` 的 `READ_TIMEOUT_MS`,两处一致),没等到也回 `NOTFOUND`。
+    static let extensionTabTimeoutSecs: TimeInterval = 2
+
+    /// 扩展交回的里分出「没回」:等满一枚标签页的时限才来的 `NOTFOUND`。
+    static func pageSaid(_ out: String?, after seconds: TimeInterval) -> String? {
+        guard let out, out.hasPrefix("NOTFOUND"), seconds >= extensionTabTimeoutSecs else { return out }
+        return nil
     }
 
     // MARK: - 页面脚本

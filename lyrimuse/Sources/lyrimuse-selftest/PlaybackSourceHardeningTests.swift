@@ -1708,8 +1708,8 @@ private func arcJSONOutputTests() {
                 "Arc 输出: 模板去掉前缀、补回引号后解得开")
     let probeScriptSource = (try? String(contentsOfFile: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/BrowserTabProbeScript.swift").path,
                                           encoding: .utf8)) ?? ""
-    expectEqual(sourceHas(probeScriptSource, "return decodedOutput(out, bundleID: bundleID)"), true,
-                "Arc 输出: run 交回前按浏览器解开")
+    expectEqual(sourceHas(probeScriptSource, "if case .found(let raw) = out { return .found(decodedOutput(raw, bundleID: bundleID)) }"), true,
+                "Arc 输出: 交回前按浏览器解开")
     // 只有 Arc 一系解 JSON:别的浏览器整段包在引号里的原样字符串(标题 "Heroes")保留引号。
     let arc = BrowserTabFocus.arcBundleID
     let quoted = "\"Heroes\"\n"

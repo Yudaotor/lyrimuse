@@ -1,6 +1,6 @@
 // Lyrimuse Bridge 内容脚本(Spotify 网页版):推这一页此刻在放什么,替 App 执行命令。
 //
-// 读法逐项照 App 里 AppleScript 那条路注入的 JS:
+// 读法逐项照 App 直接发给 Safari、Chromium 系页面的 JS:
 //   spotifyAd    同 SpotifyWebAdProbe.probeJS 的四段 a|b|c|d;
 //   spotifyProbe 同 BrowserPositionProbe.spotifyWebScript 的五段 秒|暂停|封面|@精确,时刻|曲目 URI(核对参数由 App 带来);
 //   spotifyQueue 同 PlayerQueryServer.spotifyWebQueueCoreJS;

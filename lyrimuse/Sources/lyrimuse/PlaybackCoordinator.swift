@@ -471,7 +471,7 @@ final class PlaybackCoordinator: ObservableObject {
     /// 为什么网页平台不能只激活 App:歌多半就是在那个浏览器里放的,点击时浏览器本来就常是
     /// 前台 App,再"激活"一次等于什么都没发生;要跳的"播放器页面"是那枚标签页。
     ///
-    /// 标签页脚本要起 osascript 子进程(秒级上限),丢后台任务跑,不在点击的那条主线程上等。
+    /// 找标签页要给浏览器发好几条事件(秒级上限),丢后台任务跑,不在点击的那条主线程上等。
     func openResolvedPlayer() {
         guard let id = LocalPlaybackSource.shared.lastResolvedBundleID else {
             logger.notice("openResolvedPlayer: no resolved player")

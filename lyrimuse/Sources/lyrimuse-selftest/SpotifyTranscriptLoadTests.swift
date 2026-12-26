@@ -32,15 +32,18 @@ private final class FakeBrowser: @unchecked Sendable {
     var delivered: [String] = []
     var locked = false
     var onLoad: (() -> Void)?
+    /// 排定的那些步,由测试决定什么时候跑。
+    var queued: [@Sendable () -> Void] = []
 
-    func loader() -> L {
-        L(run: { [self] command, _ in
+    func loader(queues: Bool = false) -> L {
+        let hold: @Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void = { [self] _, work in queued.append(work) }
+        return L(run: { [self] (command: L.Command, _: L.Browser) -> String? in
             commands.append(command)
             guard command == .load else { return "NOTFOUND" }
             onLoad?()
             return answers.isEmpty ? "LOADING" : answers.removeFirst()
         }, deliver: { [self] transcript, episode in delivered.append(transcript.episodeID + "@" + episode.id) },
-        isLocked: { [self] in locked }, schedules: false)
+        isLocked: { [self] in locked }, after: queues ? hold : nil)
     }
 
     var loads: Int { commands.filter { $0 == .load }.count }
@@ -66,14 +69,14 @@ private func loaderSteps() {
                     "转录加载: 条件齐了就开,加载中每拍续着")
         b.answers = [nil, "LOADING", text("1")]
         expectEqual([l.step(now: t0 + 1), l.step(now: t0 + 2), l.step(now: t0 + 3)], [0.5, 2, nil], "转录加载: 没好就过一会儿再问,拿到就停")
-        expectEqual([b.delivered, [String(b.loads), String(b.unloads)]], [["1@1"], ["3", "0"]], "转录加载: 交付一次,页面交出时自己已经拆了")
+        expectEqual([b.delivered, [String(b.loads), String(b.unloads)]], [["1@1"], ["3", "1"]], "转录加载: 交付一次,再给每一页发一次拆除")
         expectEqual([l.want(episode("1"), browser: safari, now: t0 + 9), l.want(episode("1"), browser: zen, now: t0 + 9)], [false, false],
                     "转录加载: 一集只试一次,换个浏览器也不再试")
         expectEqual(l.want(episode("2"), browser: safari, now: t0 + 10), true, "转录加载: 换一集照样试")
     }
     // 放弃的几种
     for (name, answers, steps) in [("页面说没有", ["LOADING", "FAILED"], 2), ("读不懂", ["???"], 1),
-                                   ("连着读不到", ["NOTFOUND", nil, "NOTFOUND", nil, "NOTFOUND"], 5)] as [(String, [String?], Int)] {
+                                   ("页面不在了", ["NOTFOUND", nil, "NOTFOUND", "", "NOTFOUND", nil, "NOTFOUND"], 7)] as [(String, [String?], Int)] {
         let b = FakeBrowser(), l = b.loader()
         l.setWatched(true)
         b.answers = answers
@@ -87,9 +90,43 @@ private func loaderSteps() {
     do {
         let b = FakeBrowser(), l = b.loader()
         l.setWatched(true)
-        b.answers = [nil, nil, nil, nil, "LOADING", nil, nil, nil, nil, "LOADING"]
+        let no = "NOTFOUND"
+        b.answers = [no, no, no, no, "LOADING", no, no, no, no, "LOADING"]
         l.want(episode("1"), browser: safari, now: t0)
-        expectEqual((1...10).allSatisfy { l.step(now: t0 + Double($0) * 0.1) != nil }, true, "转录加载: 读不到要连着才算")
+        expectEqual((1...10).allSatisfy { l.step(now: t0 + Double($0) * 0.1) != nil }, true, "转录加载: 页面说没有要连着才算")
+    }
+    // 浏览器一直不回:不算落空,页面缓过来照样拿得到;一直不回到上限为止
+    do {
+        let b = FakeBrowser(), l = b.loader()
+        l.setWatched(true)
+        b.answers = Array(repeating: nil, count: 20) + [text("1")]
+        l.want(episode("1"), browser: safari, now: t0)
+        var n = 0
+        repeat { n += 1; l.want(episode("1"), browser: safari, now: t0 + Double(n) * 6) } while l.step(now: t0 + Double(n) * 6) != nil && n < 40
+        expectEqual([n, b.delivered.count], [21, 1], "转录加载: 页面卡住两分钟不放弃")
+        b.answers = Array(repeating: nil, count: 60)
+        l.want(episode("2"), browser: safari, now: t0)
+        n = 0
+        repeat { n += 1; l.want(episode("2"), browser: safari, now: t0 + Double(n) * 6) } while l.step(now: t0 + Double(n) * 6) != nil && n < 60
+        expectEqual([n, l.want(episode("2"), browser: safari, now: t0 + 400) ? 1 : 0], [30, 0], "转录加载: 一直不回也只到 180 秒")
+        expectEqual([L.pageSaid("NOTFOUND", after: 0.1), L.pageSaid("NOTFOUND", after: 2.01), L.pageSaid("LOADING", after: 3), L.pageSaid(nil, after: 1)],
+                    ["NOTFOUND", nil, "LOADING", nil], "转录加载: 扩展等满标签页时限才回的 NOTFOUND 是没回")
+    }
+    // 暂停又接着放:上一次排好的那一步作废,只剩一条在问
+    do {
+        let b = FakeBrowser(), l = b.loader(queues: true)
+        l.setWatched(true)
+        for _ in 0..<3 {
+            l.want(episode("1"), browser: safari)
+            l.stop()
+        }
+        l.want(episode("1"), browser: safari)
+        for round in 1...4 {
+            let due = b.queued
+            b.queued = []
+            due.forEach { $0() }
+            expectEqual([b.loads, b.queued.count], [round, 1], "转录加载: 停过三次再放,第 \(round) 轮只问一次")
+        }
     }
     // 超时;被打断的用时累加
     do {

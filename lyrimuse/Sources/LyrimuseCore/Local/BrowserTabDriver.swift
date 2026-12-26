@@ -36,29 +36,31 @@ public enum BrowserTabScan {
     ///
     /// 当前标签页先看:Arc 会休眠非当前标签页,对休眠标签页执行 JS 一直不返回,每枚要等满一次超时;当前标签页是唯一保证
     /// 活着的,放歌的那枚很多时候就是它。单枚标签页、单扇窗口出错接着看下一个(扫到一半有窗口被关、有的窗口没有标签页);
-    /// 浏览器没了或时限用完就整个抛出去,一条都不再发。`activeFirst` 为假时只按次序看全部标签页。
+    /// 浏览器没了或时限用完就整个抛出去,一条都不再发。`activeFirst` 为假时只按次序看全部标签页。`onTimeout`:有一条事件到点没回、
+    /// 跳过去了,「没找到」就不一定是真没有。
     public static func first<T>(_ browser: any BrowserTabDriving, urlContains: String, activeFirst: Bool = true,
-                                visit: (BrowserWindowRef, BrowserTabRef) throws -> T?) throws -> T? {
-        try first(browser, activeFirst: activeFirst, where: { $0.localizedCaseInsensitiveContains(urlContains) },
+                                onTimeout: () -> Void = {}, visit: (BrowserWindowRef, BrowserTabRef) throws -> T?) throws -> T? {
+        try first(browser, activeFirst: activeFirst, where: { $0.localizedCaseInsensitiveContains(urlContains) }, onTimeout: onTimeout,
                   visit: { window, tab, _ in try visit(window, tab) })
     }
 
     /// 同上,网址由 `matches` 挑,`visit` 多拿到那枚标签页的网址。
     public static func first<T>(_ browser: any BrowserTabDriving, activeFirst: Bool, where matches: (String) -> Bool,
+                                onTimeout: () -> Void = {},
                                 visit: (BrowserWindowRef, BrowserTabRef, String) throws -> T?) throws -> T? {
         let windows = try browser.windowCount()
         guard windows > 0 else { return nil }
         for wi in 1...windows where activeFirst {
-            let found: T?? = try skippingFailures {
+            let found: T?? = try skippingFailures(onTimeout: onTimeout) {
                 let url = try browser.url(.active, in: .index(wi))
                 return matches(url) ? try visit(.index(wi), .active, url) : nil
             }
             if case let hit?? = found { return hit }
         }
         for wi in 1...windows {
-            guard let urls = try skippingFailures({ try browser.tabURLs(in: .index(wi)) }) else { continue }
+            guard let urls = try skippingFailures(onTimeout: onTimeout, { try browser.tabURLs(in: .index(wi)) }) else { continue }
             for (i, url) in urls.enumerated() where matches(url) {
-                let found: T?? = try skippingFailures { try visit(.index(wi), .index(i + 1), url) }
+                let found: T?? = try skippingFailures(onTimeout: onTimeout) { try visit(.index(wi), .index(i + 1), url) }
                 if case let hit?? = found { return hit }
             }
         }
@@ -66,8 +68,53 @@ public enum BrowserTabScan {
     }
 
     /// 出错返回 nil;浏览器没了、时限用完照抛。
-    static func skippingFailures<T>(_ body: () throws -> T) throws -> T? {
-        do { return try body() } catch let failure as AppleEventTarget.Failure where !failure.endsConversation { return nil }
+    static func skippingFailures<T>(onTimeout: () -> Void = {}, _ body: () throws -> T) throws -> T? {
+        do { return try body() } catch let failure as AppleEventTarget.Failure where !failure.endsConversation {
+            if failure == .timedOut { onTimeout() }
+            return nil
+        }
+    }
+}
+
+/// 同一个浏览器此刻开着的几份(各是一个进程,标签页互不相通),按问的次序。见 02 章决策 429。
+public enum BrowserCopies {
+    /// 逐份问,交回非 nil 就停。某一份中途退出、用完自己那段时限,接着问下一份。都没有时:有一份没回,或者没有一份问成,
+    /// 就把那次失败抛出去,别当成「没有」;否则 nil。
+    public static func first<B, T>(_ copies: [B], ask: (B) throws -> T?) throws -> T? {
+        var failure: AppleEventTarget.Failure?
+        var reached = false
+        for copy in copies {
+            do {
+                if let hit = try ask(copy) { return hit }
+                reached = true
+            } catch let error as AppleEventTarget.Failure {
+                if failure == nil || noReply(error) { failure = error }
+            }
+        }
+        if let failure, !reached || noReply(failure) { throw failure }
+        return nil
+    }
+
+    private static func noReply(_ failure: AppleEventTarget.Failure) -> Bool { failure == .outOfTime || failure == .timedOut }
+
+    /// 问的次序:报系统会话的那一份在放,最先问,其余照原来的次序。纯函数,selftest 覆盖。
+    static func ordered(_ pids: [pid_t], session: pid_t?) -> [pid_t] {
+        guard let session, pids.contains(session) else { return pids }
+        return [session] + pids.filter { $0 != session }
+    }
+
+    /// 每一份最晚问到什么时候(占总时限的几分之几),共用一个总时限。知道哪一份在放时都到总时限为止;不知道时平分,
+    /// 免得前面一份挂着不回、后面的一条都发不出去。纯函数,selftest 覆盖。
+    static func shares(count: Int, knowsSession: Bool) -> [Double] {
+        (0..<count).map { knowsSession ? 1 : Double($0 + 1) / Double(count) }
+    }
+
+    /// 这个浏览器最近那份系统会话是哪个进程报的。Safari 的由媒体进程报,换成它的负责进程;没记过为 nil。
+    static func sessionPID(host: String) -> pid_t? {
+        if host == BrowserAutomationPermission.safariBundleID,
+           let media = MediaControlClient.reportingPID(reportedBundleID: MediaControlClient.safariMediaProcessBundleID),
+           let owner = PlayerProcess.responsiblePID(of: media) { return owner }
+        return MediaControlClient.reportingPID(reportedBundleID: host)
     }
 }
 
@@ -97,12 +144,19 @@ public struct AppleEventBrowser: BrowserTabDriving {
 
     let target: AppleEventTarget
     let words: Dictionary
+    public var pid: pid_t { target.pid }
 
-    /// 浏览器没在跑、或者它不让读网页时返回 nil,不会启动它。`timeLimit` 是这一整件事的时限。
-    public init?(bundleID: String, family: BrowserAutomationPermission.Family, timeLimit: TimeInterval) {
-        guard !BrowserAutomationPermission.blocksPageReading(bundleID: bundleID),
-              let target = AppleEventTarget(bundleID: bundleID, timeLimit: timeLimit) else { return nil }
-        self.init(target: target, words: Self.dictionary(bundleID: bundleID, family: family))
+    /// 这个浏览器此刻开着的每一份,按该问的次序。没在跑、或者它不让读网页时是空的,不会启动它。`timeLimit` 是这一整件事的时限,
+    /// 几份共用。同步问 LaunchServices,别在主线程上用。
+    public static func copies(bundleID: String, family: BrowserAutomationPermission.Family, timeLimit: TimeInterval) -> [AppleEventBrowser] {
+        guard !BrowserAutomationPermission.blocksPageReading(bundleID: bundleID) else { return [] }
+        let start = Date(), session = BrowserCopies.sessionPID(host: bundleID)
+        let pids = BrowserCopies.ordered(PlayerProcess.pids(exactBundleID: bundleID), session: session)
+        let shares = BrowserCopies.shares(count: pids.count, knowsSession: pids.first == session)
+        let words = dictionary(bundleID: bundleID, family: family)
+        return zip(pids, shares).map {
+            AppleEventBrowser(target: AppleEventTarget(pid: $0, deadline: start.addingTimeInterval(timeLimit * $1)), words: words)
+        }
     }
 
     public init(target: AppleEventTarget, words: Dictionary) {
