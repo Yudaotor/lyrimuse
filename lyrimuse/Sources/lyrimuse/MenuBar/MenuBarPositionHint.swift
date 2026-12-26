@@ -21,6 +21,10 @@ final class MenuBarPositionHintController {
     private var popover: NSPopover?
     private var closeObserver: NSObjectProtocol?
     private var autoDismissWorkItem: DispatchWorkItem?
+    /// `debug/position-hint?invisible=1` 开的气泡窗口,压在墙纸后面;收起时要 `releaseOwned`。
+    private var hiddenWindow: NSWindow?
+    /// 深链隐身开窗认这个场景名(`DeepLinkRouter.invisibleScenes`)。
+    static let invisibleScene = "menubar-position-hint"
     /// 气泡开 / 关。它跟面板一样锚在状态栏按钮上:开着期间状态项一重建锚点就没了,气泡当场消失或者
     /// 飘在旧位置 —— 而「已展示」早就记成真,用户以后再也看不到。状态项据此在开着期间不重建。
     var onVisibilityChange: ((Bool) -> Void)?
@@ -33,7 +37,8 @@ final class MenuBarPositionHintController {
         guard popover == nil else { return }
         let pop = NSPopover()
         pop.behavior = .transient
-        pop.animates = true
+        let invisible = WindowActivation.isInvisible(scene: Self.invisibleScene)
+        pop.animates = !invisible
         let content = MenuBarPositionHintView(dismiss: { [weak pop] in pop?.performClose(nil) })
         pop.contentViewController = NSHostingController(rootView: content)
         popover = pop
@@ -50,13 +55,22 @@ final class MenuBarPositionHintController {
         // show 之后:那个窗口是 show 内部现建的。
         pop.contentViewController?.view.window?.collectionBehavior
             .formUnion([.canJoinAllSpaces, .fullScreenAuxiliary])
+        if invisible, let window = pop.contentViewController?.view.window {
+            WindowActivation.hideOwned(window)
+            hiddenWindow = window
+        }
 
         let work = DispatchWorkItem { [weak pop] in pop?.performClose(nil) }
         autoDismissWorkItem = work
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.autoDismissSeconds, execute: work)
     }
 
+    /// 收起气泡;没开着什么都不做。
+    func close() { popover?.performClose(nil) }
+
     private func teardown() {
+        if let hiddenWindow { WindowActivation.releaseOwned(hiddenWindow) }
+        hiddenWindow = nil
         autoDismissWorkItem?.cancel()
         autoDismissWorkItem = nil
         if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
@@ -80,7 +94,7 @@ private struct MenuBarPositionHintView: View {
                     .font(.system(size: 12))
                     .fixedSize(horizontal: false, vertical: true)
                 Button(L10n.t("好"), action: dismiss)
-                    .settingsProminentGlassButton(tint: .accentColor)
+                    .settingsProminentGlassButton(tint: .accentColor, inInactivePanel: true)
                     .buttonBorderShape(.capsule)
                     .controlSize(.small)
             }

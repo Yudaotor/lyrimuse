@@ -56,6 +56,8 @@ import LyrimuseCoreLyrics
 ///     debug/browser-ext-command?id=org.mozilla.firefox&host=music.youtube.com&action=ytmRead&args={"title":"x"}
 ///                                   让 Firefox 系浏览器的 Lyrimuse 扩展执行一条命令(`BrowserExtensionStore.run`),结果记进
 ///                                   `debug/state` 的 `browserExtension.lastCommand`;`args` 是 JSON 对象,可省
+///     debug/position-hint           弹出首次启动那条「⌘ 拖移图标」提示(`off=1` 收起,8 秒自己收),不改「已经看过」的记录;
+///                                   带 `invisible=1` 压在墙纸后面
 ///     debug/lyrics-mini?on=1        不动歌词窗口另开一扇迷你面板(`on=0` 收掉),验面板自己的行为;带 `invisible=1` 压在墙纸后面
 ///     debug/idle-preview?on=1&w=1288&h=740&appearance=dark&recent=list&artists=0   另开一扇宽窗停播页预览(`on=0` 收掉),
 ///                                   尺寸、深浅色、「最近播放」样式、「你的常听」空着都在这扇窗里定,不写偏好;带 `invisible=1` 压在墙纸后面;
@@ -411,6 +413,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// (`LyricsMiniPanelHost.show`);带 `invisible=1` 压在墙纸后面。已经有迷你面板时不开、收的时候只收这条开的那扇。
         /// 收掉后「开着 / 是迷你 / 迷你位置」几个键还原成开之前的样子。见 04 章决策 132。
         case lyricsMiniPanel(on: Bool)
+        /// 弹出首次启动那条「⌘ 拖移图标」提示气泡(`debug/position-hint`,`off=1` 收起),8 秒自己收。不读也不写「已经看过」的记录;
+        /// 带 `invisible=1` 压在墙纸后面。见 06 章决策 139。
+        case positionHint(on: Bool)
         /// 不动歌词窗口,另开一扇宽窗停播页预览(`debug/idle-preview?on=1`,`on=0` 收掉)。尺寸、深浅色、「最近播放」样式、
         /// 「你的常听」空着都只作用在这扇窗里,不写偏好;带 `invisible=1` 压在墙纸后面。nil = 收掉。
         case idlePreview(IdlePreview?)
@@ -1380,6 +1385,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/lyrics-mini"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.lyricsMiniPanel(on: on))
+        case ("debug", "/position-hint"):
+            self = .debug(.positionHint(on: value("off").flatMap(Self.parseBool) != true))
         case ("debug", "/idle-preview"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             func size(_ name: String) -> Int?? {
@@ -3001,6 +3008,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lyricsMiniPanel(on):
                 components.path = "/lyrics-mini"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
+            case let .positionHint(on):
+                components.path = "/position-hint"
+                if !on { components.queryItems = [URLQueryItem(name: "off", value: "1")] }
             case let .idlePreview(preview):
                 components.path = "/idle-preview"
                 guard let preview else {

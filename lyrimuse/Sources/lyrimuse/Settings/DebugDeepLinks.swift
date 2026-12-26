@@ -795,6 +795,9 @@ enum DebugDeepLinks {
             logger.notice("debug accessibility access \(snapshot.map(AccessibilityAccess.encode) ?? "off", privacy: .public)")
         case let .lyricsMiniPanel(on):
             LyricsMiniPanelDebug.set(on)
+        case let .positionHint(on):
+            MenuBarStatusItem.shared.setDebugPositionHint(on)
+            logger.notice("debug position hint \(on ? "on" : "off", privacy: .public)")
         case let .idlePreview(preview):
             IdlePreviewDebug.set(preview)
         case let .menuBarOccupancy(on):

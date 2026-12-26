@@ -693,6 +693,13 @@ final class MenuBarStatusItem: NSObject {
     /// `debug/state` 的 `menuBarPanel.anchor`。
     var panelDebugAnchor: [String: Any]? { panelController.debugAnchor }
 
+    /// `debug/position-hint`:弹出 / 收起首次启动那条「⌘ 拖移图标」提示。不读也不写 `hasShownMenuBarPositionHint`。
+    func setDebugPositionHint(_ on: Bool) {
+        guard on else { return positionHintController.close() }
+        guard let button = statusItem?.button else { return }
+        positionHintController.show(relativeTo: button)
+    }
+
     /// 隐身开着的面板收掉(`debug/restore`);没开或用户看得见的不动。
     func closeInvisiblePanel() {
         if panelController.isInvisible { panelController.close() }

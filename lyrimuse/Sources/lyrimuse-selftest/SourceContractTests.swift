@@ -4833,6 +4833,31 @@ func runSourceContractSettingsTests() {
                     "sheet 强调按钮形状: 跟 settingsGlassButtons(inSheet: true) 并排的强调按钮写 settingsProminentGlassButton(tint:, inSheet: true)")
     }
 
+    // ---- 从不激活的面板里的强调按钮(07 章决策 249)----
+    //
+    // 迷你歌词窗口、菜单栏图标位置提示从不激活,`.glassProminent` 在里面恒是灰的、像禁用。入口那一支要同时换成
+    // .borderedProminent 和激活状态的环境值,而且排在玻璃那一支前面;这两份视图里的强调按钮都得传 `inInactivePanel: true`。
+    do {
+        let appSources = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse")
+        func read(_ rel: String) -> String {
+            (try? String(contentsOf: appSources.appendingPathComponent(rel), encoding: .utf8)) ?? ""
+        }
+        let prominentBody = sourceBody("private struct SettingsProminentGlassButton: ViewModifier {", in: read("Settings/SettingsDesignSystem.swift"))
+        expectEqual(sourceHas(strippingCommentLines(prominentBody),
+                              "func body(content: Content) -> some View { if inInactivePanel { content.buttonStyle(.borderedProminent).tint(tint).environment(\\.controlActiveState, .key) } else if #available(macOS 26.0, *), !glassDisabled {"),
+                    true, "不激活面板强调按钮: 入口走 .borderedProminent 加激活状态,两样都在、排在玻璃那一支前面")
+        for (rel, count) in [("UI/MiniIdleStandby.swift", 2), ("MenuBar/MenuBarPositionHint.swift", 1)] {
+            let text = read(rel)
+            expectEqual([sourceCount(text, ".settingsProminentGlassButton("),
+                         sourceCount(text, ".settingsProminentGlassButton(tint: .accentColor, inInactivePanel: true)")], [count, count],
+                        "不激活面板强调按钮: \(rel) 里每颗强调按钮都传 inInactivePanel: true")
+        }
+        expectEqual(sourceHas(read("UI/MiniIdleStandby.swift"), "button.settingsGlassButtons().environment(\\.controlActiveState, .key)"), true,
+                    "不激活面板强调按钮: 迷你停播页的普通「打开」也按激活状态画,字不发灰")
+    }
+
     // ---- glassRow 标签边距(14 章决策 325)----
     //
     // `.glassRow` 的淡底按标签往里收 4pt:行内边距写在 Button 外面时,标签只有字那么高,悬停淡底只剩一条扁横条。

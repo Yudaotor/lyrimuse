@@ -399,6 +399,11 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/lyrics-mini?on=maybe")],
                     [.debug(.lyricsMiniPanel(on: true)), .debug(.lyricsMiniPanel(on: false)), .debug(.lyricsMiniPanel(on: true)), nil, nil],
                     "debug: 另开迷你面板认 on=1 / 0,带 invisible 照认,没带 on、认不出的值不认")
+        expectEqual([link("lyrimuse://debug/position-hint"), link("lyrimuse://debug/position-hint?invisible=1"),
+                     link("lyrimuse://debug/position-hint?off=1"), link("lyrimuse://debug/position-hint?off=0")],
+                    [.debug(.positionHint(on: true)), .debug(.positionHint(on: true)),
+                     .debug(.positionHint(on: false)), .debug(.positionHint(on: true))],
+                    "debug: 菜单栏图标位置提示不带参数就弹,off=1 收起,带 invisible 照认")
         expectEqual([link("lyrimuse://debug/idle-preview?on=1"), link("lyrimuse://debug/idle-preview?on=0"),
                      link("lyrimuse://debug/idle-preview?on=1&w=860&h=600&appearance=dark&recent=list&artists=0&invisible=1"),
                      link("lyrimuse://debug/idle-preview"), link("lyrimuse://debug/idle-preview?on=1&w=200"),
@@ -2186,6 +2191,16 @@ func runDeepLinkTests() {
                                "endSimulation() LyricsMiniPanelDebug.set(false)")],
                     [true, true, true, true],
                     "debug/lyrics-mini: 隐身时压下、已有面板不开、收掉后还原键和绑定、debug/restore 一并收掉")
+        // `debug/position-hint`:隐身时压下、收起时放掉,不碰「已经看过」的记录。
+        let hint = source("lyrimuse/MenuBar/MenuBarPositionHint.swift")
+        let hintDebug = sourceBody("func setDebugPositionHint(_ on: Bool) {", in: source("lyrimuse/MenuBar/MenuBarStatusItem.swift"))
+        expectEqual([sourceHas(sourceBody("private static func invisibleScenes(", in: invisibleRouter),
+                               "if case .debug(.positionHint(on: true)) = link { scenes.insert(MenuBarPositionHintController.invisibleScene) }"),
+                     sourceHas(sourceBody("func show(relativeTo button: NSStatusBarButton) {", in: hint), "WindowActivation.hideOwned(window)"),
+                     sourceHas(sourceBody("private func teardown() {", in: hint), "WindowActivation.releaseOwned(hiddenWindow)"),
+                     hintDebug.contains("positionHintController.show(") && !hintDebug.contains("hasShownMenuBarPositionHint")],
+                    [true, true, true, true],
+                    "debug/position-hint: 隐身时压下、收起时放掉,不改「已经看过」的记录")
         // `debug/idle-preview`:隐身时上屏前压下,窗口 identifier 跟场景同名;外观只设在这扇窗、摆法走 environment 不写偏好,
         // `debug/restore` 一并收掉。
         let idlePreview = source("lyrimuse/UI/IdleStandbyPreview.swift")
@@ -2776,6 +2791,7 @@ func runDeepLinkTests() {
             .debug(.accessibilityAccess(.init(scope: .partial))), .debug(.accessibilityAccess(.init(scope: .full))),
             .debug(.accessibilityAccess(.init(scope: .partial, allowed: ["com.amazon.music", "com.soda.music"]))),
             .debug(.lyricsMiniPanel(on: true)), .debug(.lyricsMiniPanel(on: false)),
+            .debug(.positionHint(on: true)), .debug(.positionHint(on: false)),
             .debug(.idlePreview(nil)), .debug(.idlePreview(LyrimuseDeepLink.IdlePreview())),
             .debug(.idlePreview(LyrimuseDeepLink.IdlePreview(width: 1288, height: 740, appearance: "light", recent: "albums", artists: false))),
             .debug(.idlePreview(LyrimuseDeepLink.IdlePreview(title: "They Don't Care About Us", artist: "Michael Jackson",

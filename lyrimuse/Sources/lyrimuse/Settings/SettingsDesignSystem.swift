@@ -117,8 +117,10 @@ extension View {
     /// 更早的系统退回原来的 .borderedProminent —— 两者都吃 .tint。
     /// sheet 里跟 `settingsGlassButtons(inSheet: true)` 并排时传 `inSheet: true`:那边的替身画成胶囊,
     /// 常规尺寸的 .glassProminent 默认是圆角矩形,不传两颗形状对不上。
-    func settingsProminentGlassButton(tint: Color, inSheet: Bool = false) -> some View {
-        modifier(SettingsProminentGlassButton(tint: tint, inSheet: inSheet))
+    /// 从不激活的面板、气泡里(迷你歌词窗口、菜单栏图标位置提示)传 `inInactivePanel: true`:那里 .glassProminent 恒画成失焦的灰色,
+    /// 像禁用;改用 .borderedProminent 并按激活状态画,尺寸不变。见 07 章决策 249。
+    func settingsProminentGlassButton(tint: Color, inSheet: Bool = false, inInactivePanel: Bool = false) -> some View {
+        modifier(SettingsProminentGlassButton(tint: tint, inSheet: inSheet, inInactivePanel: inInactivePanel))
     }
 
     /// 行尾控件里的按钮统一套玻璃按钮样式。
@@ -439,10 +441,14 @@ private struct SettingsGlassTextField: ViewModifier {
 private struct SettingsProminentGlassButton: ViewModifier {
     let tint: Color
     let inSheet: Bool
+    let inInactivePanel: Bool
     @Environment(\.settingsGlassDisabled) private var glassDisabled
 
     func body(content: Content) -> some View {
-        if #available(macOS 26.0, *), !glassDisabled {
+        if inInactivePanel {
+            // 两样缺一不可:.glassProminent 配这个环境值是更深的灰,.borderedProminent 不配它照样是灰的。
+            content.buttonStyle(.borderedProminent).tint(tint).environment(\.controlActiveState, .key)
+        } else if #available(macOS 26.0, *), !glassDisabled {
             // 只在玻璃这一支换胶囊:旧系统上 sheet 里的取消键也是系统默认样子,保持同形。
             if inSheet {
                 content.buttonStyle(.glassProminent).tint(tint).buttonBorderShape(.capsule)
