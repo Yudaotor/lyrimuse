@@ -2441,7 +2441,7 @@ func runTelemetryTests() {
                     "设置快照: 每个设置要么拿去比、要么写明不比")
         expectEqual(compared.intersection(excluded).sorted(), [], "设置快照: 同一项不会既比又不比")
         expectEqual(compared.subtracting(published).sorted(), [], "设置快照: 比的都是真实存在的设置")
-        expectEqual(sourceHas(settings, "init(defaults: UserDefaults = .standard) {\n        self.defaults = defaults"), true,
+        expectEqual(sourceHas(settings, "init(defaults: UserDefaults = .standard) {\n        defaultsSlot = DefaultsSlot(defaults)"), true,
                     "设置快照: 全默认的那一份用临时域构造,平时照旧用系统的")
         // 引擎读的那份功能设置同样:每个 @Published 要么拿去比、要么写明不比,跟 AppSettings 的不重名。
         let featureStore = sourceText("lyrimuse/Settings/FeatureSettingsStore.swift")

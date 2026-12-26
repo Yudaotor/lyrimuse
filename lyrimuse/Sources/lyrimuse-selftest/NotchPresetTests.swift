@@ -614,6 +614,29 @@ func runNotchPresetTests() {
         }
     }
 
+    // ---- 试看期间不落盘:`AppSettings.withoutSaving` 用的那个落点 ----
+    do {
+        let stored = InMemoryUserDefaults.make()!
+        stored.set(480.0, forKey: "np:notchContentWidth")
+        stored.set("title", forKey: "np:notchLeftEar")
+        let slot = DefaultsSlot(stored), before = stored.dictionaryRepresentation() as NSDictionary
+        expectEqual(slot.current === stored, true, "不落盘: 平时存取的就是交进来的那份")
+        var ran = false
+        slot.withoutSaving {
+            ran = true
+            expectEqual(slot.current.double(forKey: "np:notchContentWidth"), 480, "不落盘: 期间照存着的起步")
+            slot.current.set(200.0, forKey: "np:notchContentWidth")
+            slot.current.removeObject(forKey: "np:notchLeftEar")
+            expectEqual(slot.current.double(forKey: "np:notchContentWidth"), 200, "不落盘: 期间写的当场读得回")
+            slot.withoutSaving { slot.current.set(1.0, forKey: "np:notchContentWidth") }
+            expectEqual(slot.current.double(forKey: "np:notchContentWidth"), 200, "不落盘: 套着用也只退回外面那层")
+        }
+        expectEqual([ran, stored.dictionaryRepresentation() as NSDictionary == before, slot.current === stored], [true, true, true],
+                    "不落盘: 期间写的、删的都没进存着的那份,结束换回来")
+        slot.current.set(300.0, forKey: "np:notchContentWidth")
+        expectEqual(stored.double(forKey: "np:notchContentWidth"), 300, "不落盘: 结束后照常落盘")
+    }
+
     // ---- 跟 App 的接线(扫源码) ----
     let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func app(_ rel: String) -> String { (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/" + rel), encoding: .utf8)) ?? "" }
@@ -848,13 +871,12 @@ func runNotchPresetTests() {
                 Array(repeating: true, count: 6), "悬停预览: 只写不落盘的副本,不记压窄、不写偏好、不套用")
     // 真窗口临时换布局(`debug/notch-look`):从存着的设置算起,抄进来时不落盘,每一项灵动岛设置要么跟着换回来、要么在不动的名单里。
     let tryout = sourceBody("enum NotchLookTryout {", in: presetApp)
-    let noSave = sourceBody("func withoutSaving(_ body: () -> Void) {", in: settings)
     expectEqual([sourceHas(tryout, "guard let stored = settings.previewCopy() else { return false }"),
                  sourceHas(tryout, "preset.previewLook(stored)"),
                  sourceHas(tryout, "s.withoutSaving {\n NotchStylePreset.current(look).writeKeys(to: s)"),
                  !tryout.contains("UserDefaults") && !tryout.contains("NotchWidthsBeforeNarrowing") && !tryout.contains("applyKeepingUnsaved"),
-                 sourceHas(noSave, "defaults = scratch\n defer { defaults = saved }\n body()"),
-                 sourceCount(settings, "defaults = scratch") == 1,
+                 sourceHas(settings, "private let defaultsSlot: DefaultsSlot\n private var defaults: UserDefaults { defaultsSlot.current }"),
+                 sourceHas(sourceBody("func withoutSaving(_ body: () -> Void) {", in: settings), "defaultsSlot.withoutSaving(body)"),
                  sourceHas(debug, "if NotchLookTryout.shown != nil { NotchLookTryout.show(NotchLookTryout.saved, lyrics: nil, width: nil) }")],
                 Array(repeating: true, count: 7), "临时换布局: 不写偏好,每次从存着的设置算起,debug/restore 换回来")
     let published = settings.components(separatedBy: "\n").compactMap { line -> String? in

@@ -101,3 +101,20 @@ public final class InMemoryUserDefaults: UserDefaults {
     override public func dictionaryRepresentation() -> [String: Any] { registered.merging(values) { _, own in own } }
     override public func synchronize() -> Bool { true }
 }
+
+/// 一份设置对象此刻往哪份偏好里存取。平时是交给它的那份;`withoutSaving` 期间是一份内存副本。
+public final class DefaultsSlot {
+    public private(set) var current: UserDefaults
+
+    public init(_ defaults: UserDefaults) { current = defaults }
+
+    /// `body` 期间的存取都走一份照 `current` 起步的内存副本,结束就换回来、副本丢掉。`body` 只能同步存取。
+    /// 造不出副本时 `body` 不跑:宁可不试看,也不能写进真的偏好。
+    public func withoutSaving(_ body: () -> Void) {
+        guard let scratch = InMemoryUserDefaults.copying(current) else { return }
+        let saved = current
+        current = scratch
+        defer { current = saved }
+        body()
+    }
+}
