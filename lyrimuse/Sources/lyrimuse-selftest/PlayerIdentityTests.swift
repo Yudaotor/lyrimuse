@@ -817,7 +817,8 @@ func runPlayerIdentityTests() {
         expectEqual(sourceHas(browser, "guard FullDiskAccessProbe.isGranted() else { return .unknown }\n return safariStatus(fromPrefValue:"),
                     true, "Safari 开关: 没有完全磁盘访问时不读 Safari 容器里的偏好(02 章决策 239)")
         let playback = code("LyrimuseCore/Local/LocalPlaybackSource.swift")
-        expectEqual(sourceHas(playback, "MusicPlaybackController.spotifyRunningGuard + #\"tell application \"Spotify\" to spotify url of current track\"#"),
+        expectEqual(sourceHas(playback, "MusicPlaybackController.spotifyRunningGuard + #\"\"\"\n tell application \"Spotify\"\n set uri to (spotify url of current track) as text")
+                        && playback.components(separatedBy: "tell application \"Spotify\"").count == 2,
                     true, "Spotify 广告判定: 先判在不在跑,别把退出了的 Spotify 拉起来")
         expectEqual(FullDiskAccessProbe.paths.allSatisfy { $0.hasSuffix("/com.apple.TCC/TCC.db") }, true,
                     "完全磁盘访问: 只探系统权限库,不碰别的 App 的数据")

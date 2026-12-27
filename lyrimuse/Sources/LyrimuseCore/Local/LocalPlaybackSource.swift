@@ -2585,9 +2585,10 @@ public final class LocalPlaybackSource: ObservableObject {
     ///   - YouTube Music 探针判成广告 → 广告(`showsAdBadge`:只有 `.ad` 算,nil 不算);
     ///   - Spotify **网页版**:只认 `SpotifyWebAdProbe` 的正向证据 `.ad`,nil / `.song` 都不算 ——
     ///     配对关系不等于此刻在放 Spotify,不能按配对套下面那套启发式;
-    ///   - Spotify **原生**客户端:字段启发式(album 空 / artist 空 / 标题「—」;已经认出是播客单集的不套),另有 AppleScript `spotify url`
-    ///     异步复核兜底;引擎不另判,只认写进播放状态的结论;
-    ///   - 播放器自己给了广告结论的(Kaset,`MediaControlSnapshot.isAd`):说是广告就是;
+    ///   - 播放器自己给了广告结论的(`playerSaysAd`:Kaset、Spotify 原生客户端的 URI):说是广告就是,说不是就不套下面的字段启发式;
+    ///   - Spotify **原生**客户端说不上来时:字段启发式(album 空 / artist 空 / 标题「—」;已经认出是播客单集的不套),另有 AppleScript
+    ///     `spotify url` 异步复核兜底;引擎不另判,只认写进播放状态的结论。本地文件的标签常常缺歌手或专辑名,字段跟广告一样,
+    ///     所以 URI 有结论时一定要先看它(见 02 章决策 439);
     ///   - 其它播放器一律不是广告。
     public static func adBreakByFields(
         isSpotifyNative: Bool, title: String, artist: String, album: String,
@@ -2597,16 +2598,25 @@ public final class LocalPlaybackSource: ObservableObject {
         if playerSaysAd == true { return true }
         if YouTubeMusicAdProbe.showsAdBadge(verdict: youTubeMusicVerdict) { return true }
         if spotifyWebVerdict == .ad { return true }
-        return isSpotifyNative && !title.isEmpty && (album.isEmpty || artist.isEmpty || title == "—")
+        return isSpotifyNative && playerSaysAd == nil && !title.isEmpty && (album.isEmpty || artist.isEmpty || title == "—")
+    }
+
+    /// 播放器自己对这一条是不是广告的结论:先看快照自带的(`MediaControlSnapshot.isAd`),没有的话原生 Spotify 看最近一条说的就是
+    /// 这一条的通知(问不到它的脚本时快照不带结论)。两边都没有为 nil,由字段启发式猜。纯函数,selftest 覆盖。
+    public nonisolated static func playerSaysAd(_ snapshot: MediaControlSnapshot, spotifyNotice: SpotifyNotificationHint?) -> Bool? {
+        if let ad = snapshot.isAd { return ad }
+        guard snapshot.bundleIdentifier == PlaybackPlayer.spotify.bundleIdentifier else { return nil }
+        return spotifyNotice?.saysAd(title: snapshot.title, artist: snapshot.artist, album: snapshot.album)
     }
 
     /// 「广告中」标志的状态机(纯函数,selftest 钉着):
     ///   - 换曲那一拍按当下字段/页面判定定初值(`adByFields`);
     ///   - 同曲期间字段/页面说是广告 → 往 true 棘轮(Spotify 广告字段会闪变,见 apply() 里那段);
-    ///   - 同曲期间页面明确说是歌(`.song`,不是 nil)→ 回落成 false。只有 YouTube Music 的音乐视频会走到这一条:前贴片广告跟
+    ///   - 同曲期间页面或播放器明确说是歌(`.song`,不是 nil)→ 回落成 false。YouTube Music 的音乐视频会走到这一条:前贴片广告跟
     ///     正片共用同一份 MediaSession 元数据,判定会在同一个 key 下先 ad 后 song(见 YouTubeMusicAdProbe.verdictMaxAge 的注释);
+    ///     Spotify 的歌先按字段判成了广告、URI 晚一拍才到的也靠它回来;
     ///   - 其余保持不变(含 nil:探针超时/还没探到,不许把已判定的广告抹掉,也不许把歌变成广告)。
-    /// Spotify 的 AppleScript 复核在别处异步把它置 true,跟这里不冲突(它传进来的 pageVerdict 恒为 nil)。
+    /// Spotify 的 AppleScript 复核在别处异步把它置 true,跟这里不冲突:它的 `.song` 只来自 URI,不来自字段。
     public static func nextAdBreakState(
         previous: Bool, isNewTrack: Bool, adByFields: Bool, pageVerdict: YouTubeMusicAdProbe.Verdict?
     ) -> Bool {
@@ -2633,7 +2643,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// (`SpotifyNotificationHint`,Track ID 前缀是权威分类、且比 MediaRemote 早到),按快照的歌名/歌手核对是
     /// 同一首才采信 —— 说是广告就当场置位,说是曲目就到此为止,**不再 fork osascript**。通知没到 / 对不上这首
     /// (App 刚启动、Spotify 没广播)才退回 AppleScript 复核(classifySpotifyViaAppleScript)。
-    /// 只在 换曲 + 原生 Spotify + 字段启发式没判中 时调。
+    /// 只在 换曲 + 原生 Spotify + URI 说不上来 + 字段启发式没判中 时调。
     private func spotifyNativeAdCheckForNewTrack(snapshot: MediaControlSnapshot) {
         if let hint = spotifyNotificationHint, hint.matches(title: snapshot.title, artist: snapshot.artist) {
             if hint.isAd, !isCurrentTrackAdBreak { isCurrentTrackAdBreak = true }
@@ -2955,24 +2965,42 @@ public final class LocalPlaybackSource: ObservableObject {
         logger.notice("spotify ad confirmed late; last-played track reverted")
     }
 
+    /// 问 Spotify 这一条是什么,输出由 `SpotifyNotificationHint(classifyOutput:)` 读。
+    private nonisolated static let spotifyClassifyScript = MusicPlaybackController.spotifyRunningGuard + #"""
+        tell application "Spotify"
+            set uri to (spotify url of current track) as text
+            set tags to (name of current track) & linefeed & (artist of current track) & linefeed & (album of current track)
+            return uri & linefeed & tags & linefeed & (spotify url of current track)
+        end tell
+        """#
+
     /// 问一次 `spotify url`,按 URI 类型处置这一条:广告 → 置「广告中」并撤回「上次在听」;播客单集、
-    /// DJ 口播这类 → 按通知的格式补记一条给 `MediaControlClient`(它只认通知),再补查一次:单集照有声内容显示,别的当没在放。歌不动。
+    /// DJ 口播这类 → 按通知的格式补记一条给 `MediaControlClient`(它只认通知),再补查一次:单集照有声内容显示,别的当没在放。
+    /// 歌 → 字段启发式先判成了广告的,补记成一条提示再补查一次,由 `apply()` 核对标签后收回「广告中」。
     /// 权威广告判据:AppleScript 的 `spotify url` 对广告返回 "spotify:ad:…"。每次换曲最多一次、后台异步,失败静默退回字段启发式。
     /// 结果回来时先核对还是不是同一首:广告只有二三十秒,晚到的 true 不能扣在下一首真歌头上。
     private func classifySpotifyViaAppleScript(forKey key: String, title: String?, artist: String?) {
         let album = lastSnapshot?.album ?? ""
+        let noticeWhenAsked = spotifyNotificationHint
         Task.detached(priority: .utility) {
             guard let r = ProcessRunner.run(
                 "/usr/bin/osascript",
-                ["-e", MusicPlaybackController.spotifyRunningGuard + #"tell application "Spotify" to spotify url of current track"#],
+                ["-e", Self.spotifyClassifyScript],
                 timeout: MusicPlaybackController.appleScriptTimeout),
-                r.succeeded
+                r.succeeded, let answer = SpotifyNotificationHint(classifyOutput: r.stdoutText)
             else { return }
-            let uri = r.stdoutText.trimmingCharacters(in: .whitespacesAndNewlines)
-            let kind = SpotifyNotificationHint.contentKind(ofURI: uri)
-            guard kind != .music else { return }
+            let uri = answer.trackID
+            let kind = answer.contentKind
             await MainActor.run { [weak self] in
                 guard let self, self.lastSnapshot?.trackKey == key else { return }
+                if kind == .music {
+                    // 等结果的这段时间收到过新通知的,以通知为准:它可能说的已经是下一首。
+                    guard self.isCurrentTrackAdBreak, self.spotifyNotificationHint == noticeWhenAsked,
+                          answer.saysAd(title: title, artist: artist, album: album) == false else { return }
+                    self.spotifyNotificationHint = answer
+                    self.handlePlayerInfoChanged(freezeExtrapolation: false, stateSignal: false)
+                    return
+                }
                 if kind == .ad {
                     if !self.isCurrentTrackAdBreak { self.isCurrentTrackAdBreak = true }
                     self.revertLastTrackAfterAd(key: key)
@@ -5473,10 +5501,11 @@ public final class LocalPlaybackSource: ObservableObject {
             ? SpotifyWebAdProbe.shared.cachedVerdict(
                 forKey: SpotifyWebAdProbe.trackKey(artist: snapshot.artist, title: snapshot.title))
             : nil
+        let playerSaysAd = Self.playerSaysAd(snapshot, spotifyNotice: isSpotifyEpisode ? nil : spotifyNotificationHint)
         let adByFields = Self.adBreakByFields(
             isSpotifyNative: isSpotifyNative && !isSpotifyEpisode, title: newTitle, artist: newArtist, album: newAlbum,
             youTubeMusicVerdict: youTubeMusicVerdict, spotifyWebVerdict: spotifyWebVerdict,
-            playerSaysAd: snapshot.isAd)
+            playerSaysAd: playerSaysAd)
         // 原生 Spotify 的广告常常伪装成正常歌曲字段,字段启发式认不出:Spotify 刚广播的通知(同步,换曲那一拍就在)
         // 说是广告就不写;通知没到、要等 AppleScript 复核的那条是异步的,确认之后由 revertLastTrackAfterAd 把写进去的撤回。
         // 同一首已经确认是广告的(isCurrentTrackAdBreak 同曲只往 true 棘轮),之后几拍也不写。
@@ -5526,9 +5555,9 @@ public final class LocalPlaybackSource: ObservableObject {
                 lastPlayedAtWrite = (snapshot.trackKey, now)
             }
         }
-        // Spotify 广告插播判断(字段启发式 + 同曲棘轮 + AppleScript 权威)。
+        // Spotify 广告插播判断(URI 权威;拿不到 URI 时字段启发式 + 同曲棘轮 + AppleScript 复核)。
         // 不能每一拍都按"当下字段"重判:广告字段会闪变(开播 album 空、几拍后补齐),看走眼的那几拍 UI 会退回"歌名 + 搜索歌词中"。
-        // 换曲那一拍按加宽的启发式(album 空/artist 空/标题「—」)定初值,同曲期间只往 true 棘轮、不回落;是原生 Spotify 就再异步
+        // 换曲那一拍按加宽的启发式(album 空/artist 空/标题「—」)定初值,同曲期间字段只往 true 棘轮、不回落;是原生 Spotify 就再异步
         // 问一次本尊(`spotify url` 前缀是权威分类,广告可以带全 artist/title/album 骗过启发式),结果回来仍是这首才采纳。结论写进
         // 播放状态的 ad,引擎不另判、只认它(上报、搜歌词都按它挡)。
         //
@@ -5541,16 +5570,16 @@ public final class LocalPlaybackSource: ObservableObject {
         // "上次在听"),这里直接用。
         // 同曲棘轮有一个例外:YouTube Music 的音乐视频前贴片广告不是独立的 now-playing 条目,它在 `#movie_player` 里放、
         // MediaSession 元数据却一直是这首歌自己的,于是页面判定会在同一个 key 下先 ad 后 song。只往 true 棘轮的话,前贴片一过、
-        // 整首 MV 都挂着「广告中」。所以页面明确说是歌(`.song`,不是 nil)时允许回落;Spotify 那套字段启发式 + AppleScript 复核
-        // 不受影响(它们的 verdict 恒为 nil)。状态机收在 nextAdBreakState 里,selftest 钉着。
-        // pageVerdict 只在原生 Spotify 上置 nil(它有自己的 AppleScript 复核语义);浏览器播放一律传 YT Music 探针的判定,不能按
+        // 整首 MV 都挂着「广告中」。所以页面明确说是歌(`.song`,不是 nil)时允许回落;原生 Spotify 只有 URI 明确说是歌才回落,
+        // 字段变齐了不算(广告字段会闪变)。状态机收在 nextAdBreakState 里,selftest 钉着。
+        // 原生 Spotify 的 pageVerdict 只来自 URI 的结论,不读 YT Music 探针;浏览器播放一律传 YT Music 探针的判定,不能按
         // isSpotifyWeb 置 nil:那会让配对了 Spotify 网页版的浏览器里的 YT Music MV 在前贴片放完后回落不了。
         // 「是不是新曲」跟 lastKey 用同一把尺子(identityKey):拿 trackKey 比的话,署名不可信的播放器两者恒不相等,每拍都算新曲,
         // 同曲期间只往「广告」方向棘轮的规则就失效了。
         let nextAd = Self.nextAdBreakState(
             previous: isCurrentTrackAdBreak, isNewTrack: snapshot.identityKey != lastKey,
             adByFields: adByFields,
-            pageVerdict: isSpotifyNative ? nil : Self.playerAdVerdict(snapshot.isAd) ?? youTubeMusicVerdict)
+            pageVerdict: Self.playerAdVerdict(playerSaysAd) ?? (isSpotifyNative ? nil : youTubeMusicVerdict))
         if isCurrentTrackAdBreak != nextAd { isCurrentTrackAdBreak = nextAd }
         // 广告计数跟着广告态一起收:不在广告里就必须是 nil,否则下一首歌会挂着
         // 上一次插播的「1/2」。读的是**同一份缓存**(`cachedReading`),不额外踢探针 —— 它跟
@@ -5573,8 +5602,8 @@ public final class LocalPlaybackSource: ObservableObject {
         // 只在 MediaControlClient 那道闸"album 为空"时才踢的话:YT Music 首次发布元数据常常不带 album、几百毫秒后重发才带上,
         // 重发之后基础守卫直接放行、再没有地方去问页面,状态机等的那个 `.song` 永远不会来;60 秒可读期一过判定变 nil、按「保持」
         // 走,整首歌挂着「广告中」直到换歌(决策 25 的"广告 5 秒再探"在这条路上没人触发)。kickIfNeeded 内部按判定分档(广告 5 秒
-        // 一探、歌 60 秒不动),真广告期间也就是每 5 秒一次往返。不踢的情况:原生 Spotify(它有自己的
-        // AppleScript 复核语义,pageVerdict 恒 nil);`spotifyWebVerdict == .ad`(那是 Spotify 网页广告,
+        // 一探、歌 60 秒不动),真广告期间也就是每 5 秒一次往返。不踢的情况:原生 Spotify(它按自己的
+        // URI 判,不看网页);`spotifyWebVerdict == .ad`(那是 Spotify 网页广告,
         // 去问 YT Music 标签页只会 NOTFOUND 白烧一次往返);非浏览器 bundle 在 kickIfNeeded 里自然 no-op。
         if nextAd, !isSpotifyNative, spotifyWebVerdict != .ad {
             YouTubeMusicAdProbe.shared.kickIfNeeded(
@@ -5587,13 +5616,13 @@ public final class LocalPlaybackSource: ObservableObject {
                 bundleIdentifier: snapshot.bundleIdentifier, key: snapshot.identityKey, title: newTitle)
         }
         // 权威复核只对原生客户端有意义(`spotify url` 与通知里的 Track ID 都是原生 App 才有,网页版没有这
-        // 两个接口)——网页版只吃字段启发式本身的结果。先问 Spotify 自己刚广播的通知、对不上
-        // 才退回 osascript,见 spotifyNativeAdCheckForNewTrack。
-        if snapshot.identityKey != lastKey, isSpotifyNative, !isSpotifyEpisode {
+        // 两个接口)——网页版只吃字段启发式本身的结果。URI 已经有结论的不用再问;说不上来的先问 Spotify 自己刚广播的通知、
+        // 对不上才退回 osascript,见 spotifyNativeAdCheckForNewTrack。
+        if snapshot.identityKey != lastKey, isSpotifyNative, !isSpotifyEpisode, playerSaysAd == nil {
             if !adByFields {
                 spotifyNativeAdCheckForNewTrack(snapshot: snapshot)
-            } else if !(spotifyNotificationHint?.matches(title: snapshot.title, artist: snapshot.artist) ?? false) {
-                // 字段启发式判中、又没有这一条的通知(App 启动时它已经在放):没认出来的播客单集 / DJ 口播也长这样(歌手空),
+            } else {
+                // 字段启发式判中、又没有这一条的通知(App 启动时它已经在放):缺标签的本地文件、没认出来的播客单集 / DJ 口播也长这样,
                 // 问一次 URI 才分得清,见 classifySpotifyViaAppleScript。
                 classifySpotifyViaAppleScript(forKey: snapshot.trackKey, title: snapshot.title, artist: snapshot.artist)
             }

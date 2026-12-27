@@ -735,7 +735,10 @@ public enum MediaControlClient {
         }
         // 位置是在脚本快结束时读的(实测慢调用的读数跟着调用结束时刻走,±0.05s),就按这一刻记。
         decoded.capturedAt = Date()
-        return presentingSpotifyEpisode(decoded, uri: (try? JSONDecoder().decode(SpotifyScriptURI.self, from: r.stdout))?.spotifyURI)
+        let uri = (try? JSONDecoder().decode(SpotifyScriptURI.self, from: r.stdout))?.spotifyURI
+        // URI 跟标签是同一次读出来的同一条(脚本读完再核对过一次),广告结论直接按它给,不用等通知。
+        decoded.isAd = uri.flatMap(SpotifyNotificationHint.saysAd(ofURI:))
+        return presentingSpotifyEpisode(decoded, uri: uri)
     }
 
     private struct SpotifyScriptURI: Decodable { let spotifyURI: String? }

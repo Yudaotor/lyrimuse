@@ -8,6 +8,7 @@ import JavaScriptCore
 private typealias B = BrowserPositionProbe
 private typealias E = SpotifyEpisodes
 private typealias H = SpotifyNotificationHint
+private typealias L = LocalPlaybackSource
 private typealias M = MusicPlaybackController
 private typealias Mode = MusicPlaybackController.MusicPlaybackMode
 private typealias O = MusicPlaybackController.PlaybackModeOptions
@@ -105,6 +106,107 @@ func runSpotifyNativeTests() {
         expectEqual(H.contentKind(ofURI: ""), .music, "URI 分类: 空串认不出类型,不拦")
         expectEqual(H.contentKind(ofURI: "missing value"), .music, "URI 分类: 不是 spotify: 开头的不拦")
         expectEqual(H(trackID: "spotify:episode:x", name: "n", artist: "").contentKind, .episode, "URI 分类: 通知提示按 Track ID 分")
+    }
+
+    // ---- 广告判定:URI 说了算,说不上来才按字段猜(02 章决策 439) ----
+    // 本地文件的 URI 与标签取自真机(Spotify 桌面版「本地文件」里放四种标签的测试曲);广告的字段是样本,不是实播。
+    do {
+        let spotify = PlaybackPlayer.spotify.bundleIdentifier
+        func snap(_ title: String, _ artist: String, _ album: String, uri: String? = nil,
+                  bundle: String = PlaybackPlayer.spotify.bundleIdentifier) -> MediaControlSnapshot {
+            var s = MediaControlSnapshot.forReplay(title: title, artist: artist, album: album, duration: 240, elapsedTime: 1,
+                                                   playing: true, playbackRate: 1, bundleIdentifier: bundle, anchorElapsedTime: 0)
+            s.isAd = uri.flatMap(H.saysAd(ofURI:))
+            return s
+        }
+        /// 跟 `apply()` 同一串:播放器的结论 → 字段判据 → 状态机。
+        func step(_ previous: Bool, new: Bool, _ s: MediaControlSnapshot, _ notice: H? = nil) -> Bool {
+            let says = L.playerSaysAd(s, spotifyNotice: notice)
+            let byFields = L.adBreakByFields(isSpotifyNative: s.bundleIdentifier == spotify, title: s.title ?? "", artist: s.artist ?? "",
+                                             album: s.album ?? "", youTubeMusicVerdict: nil, spotifyWebVerdict: nil, playerSaysAd: says)
+            return L.nextAdBreakState(previous: previous, isNewTrack: new, adByFields: byFields, pageVerdict: L.playerAdVerdict(says))
+        }
+        expectEqual(H.saysAd(ofURI: "spotify:ad:1234"), true, "URI 广告结论: 广告")
+        expectEqual(H.saysAd(ofURI: " spotify:local:::SLA5-NoTags:240\n"), false, "URI 广告结论: 本地文件明确不是,首尾空白不计")
+        expectEqual(H.saysAd(ofURI: "spotify:track:x"), false, "URI 广告结论: 曲目明确不是")
+        for uri in ["spotify:episode:x", "spotify:media:x", "spotify:chapter:x", "", "missing value"] {
+            expectEqual(H.saysAd(ofURI: uri), nil, "URI 广告结论: 「\(uri)」说不上来")
+        }
+
+        let locals: [(String, String, String, String)] = [
+            ("SLA NoAlbum", "Lyrimuse测试 SLA", "", "spotify:local:Lyrimuse%E6%B5%8B%E8%AF%95+SLA::SLA+NoAlbum:240"),
+            ("SLA NoArtist", "", "SLA Probe Album", "spotify:local::SLA+Probe+Album:SLA+NoArtist:240"),
+            ("SLA NoBoth", "", "", "spotify:local:::SLA+NoBoth:240"),
+            ("SLA5-NoTags", "", "", "spotify:local:::SLA5-NoTags:240"),
+        ]
+        for (title, artist, album, uri) in locals {
+            let notice = H(trackID: uri, name: title, artist: artist, album: album)
+            expectEqual(step(true, new: true, snap(title, artist, album, uri: uri)), false,
+                        "Spotify 本地文件: \(title) 快照带着 URI,没有通知(App 刚启动)也不是广告")
+            expectEqual(step(true, new: true, snap(title, artist, album), notice), false,
+                        "Spotify 本地文件: \(title) 问不到脚本,通知说是本地文件就不是广告")
+            expectEqual(step(false, new: true, snap(title, artist, album)), true,
+                        "Spotify 本地文件: \(title) 脚本和通知都没有,照旧按字段算")
+            expectEqual(step(true, new: false, snap(title, artist, album), notice), false,
+                        "Spotify 本地文件: \(title) 先按字段判成了广告,通知晚到也收得回来")
+            expectEqual(step(true, new: false, snap(title, artist, album, uri: uri)), false,
+                        "Spotify 本地文件: \(title) 先按字段判成了广告,下一拍问到 URI 就收回来")
+        }
+
+        let adURI = "spotify:ad:1234"
+        let adNotice = H(trackID: adURI, name: "Blinds.com", artist: "Blinds.com", album: "")
+        expectEqual(step(false, new: true, snap("Blinds.com", "Blinds.com", "Blinds.com", uri: adURI)), true,
+                    "Spotify 广告: 字段齐全的,URI 说是广告就是")
+        expectEqual(step(false, new: true, snap("Blinds.com", "", "")), true, "Spotify 广告: 歌手、专辑空着,没有别的证据照旧认得出")
+        expectEqual(step(true, new: false, snap("Blinds.com", "Blinds.com", "Blinds.com")), true,
+                    "Spotify 广告: 同一条的字段后来补齐了(闪变),没有 URI 不回落")
+        expectEqual(step(false, new: false, snap("Blinds.com", "Blinds.com", "Blinds.com"), adNotice), true,
+                    "Spotify 广告: 字段齐全、通知晚到,到了就认")
+        let previousSong = H(trackID: "spotify:track:x", name: "Lavender Haze", artist: "Taylor Swift", album: "Midnights")
+        expectEqual(step(false, new: true, snap("Blinds.com", "", ""), previousSong), true,
+                    "Spotify 广告: 最近一条通知还是上一首歌,不替广告作保")
+        expectEqual(step(false, new: true, snap("Lavender Haze", "", ""), previousSong), true,
+                    "Spotify 广告: 跟上一首歌同名、歌手和专辑空着的广告,上一首的通知不替它作保")
+        expectEqual(step(false, new: true, snap("Lavender Haze", "Taylor Swift", ""), previousSong), true,
+                    "Spotify 广告: 只有专辑对不上也不作保")
+        expectEqual(step(false, new: true, snap("Lavender Haze", "", "Midnights"), previousSong), true,
+                    "Spotify 广告: 只有歌手对不上也不作保")
+        expectEqual(step(true, new: true, snap("Lavender Haze", "Taylor Swift", "Midnights"), previousSong), false,
+                    "Spotify 广告: 广告放完接着的歌不带着「广告中」")
+        let dj = H(trackID: "spotify:media:abc", name: "Up next", artist: "")
+        expectEqual(L.playerSaysAd(snap("Up next", "", ""), spotifyNotice: dj), nil, "Spotify 广告: DJ 口播的 URI 对是不是广告说不上来")
+        expectEqual(L.playerSaysAd(snap("SLA NoBoth", "", "", bundle: "com.apple.Safari"),
+                                   spotifyNotice: H(trackID: "spotify:local:::SLA+NoBoth:240", name: "SLA NoBoth", artist: "")), nil,
+                    "Spotify 广告: 别的播放器不看 Spotify 的通知")
+
+        let steady = H(classifyOutput: "spotify:local:::SLA+NoBoth:240\nSLA NoBoth\n\n\nspotify:local:::SLA+NoBoth:240\n")
+        expectEqual(steady?.saysAd(title: "SLA NoBoth", artist: "", album: ""), false, "Spotify 复核脚本: 五行拆成 URI 和标签,空标签照样对得上")
+        let moved = H(classifyOutput: "spotify:track:x\nBlinds.com\n\n\nspotify:ad:1\n")
+        expectEqual(moved?.trackID, "spotify:track:x", "Spotify 复核脚本: 读到一半换了曲仍留着 URI")
+        expectEqual(moved?.saysAd(title: "Blinds.com", artist: "", album: ""), nil, "Spotify 复核脚本: 读到一半换了曲的不作数")
+        expectEqual(H(classifyOutput: "spotify:ad:1")?.isAd, true, "Spotify 复核脚本: 只有 URI 一行也认得出广告")
+        expectEqual(H(classifyOutput: "\n") == nil, true, "Spotify 复核脚本: Spotify 没在跑(空输出)为 nil")
+
+        let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("LyrimuseCore/Local")
+        func code(_ name: String) -> String {
+            strippingCommentLines((try? String(contentsOfFile: core.appendingPathComponent(name).path, encoding: .utf8)) ?? "")
+        }
+        let fetch = sourceBody("private static func fetchSpotifySnapshot() -> MediaControlSnapshot? {", in: code("MediaControlClient.swift"))
+        expectEqual(sourceHas(fetch, "decoded.isAd = uri.flatMap(SpotifyNotificationHint.saysAd(ofURI:))"), true,
+                    "Spotify 广告接线: 脚本那份快照按 URI 带上结论")
+        let lps = code("LocalPlaybackSource.swift")
+        expectEqual(sourceHas(lps, "let playerSaysAd = Self.playerSaysAd(snapshot, spotifyNotice: isSpotifyEpisode ? nil : spotifyNotificationHint)"),
+                    true, "Spotify 广告接线: apply() 用同一个 playerSaysAd")
+        expectEqual(sourceHas(lps, "isSpotifyNative, !isSpotifyEpisode, playerSaysAd == nil {"), true,
+                    "Spotify 广告接线: URI 有结论时不再问 AppleScript")
+        let classify = sourceBody("private func classifySpotifyViaAppleScript(forKey key: String, title: String?, artist: String?) {", in: lps)
+        expectEqual(sourceHas(classify, "guard let self, self.lastSnapshot?.trackKey == key else { return }"), true,
+                    "Spotify 复核接线: 结果回来先核对还是不是同一首")
+        expectEqual(sourceHas(classify, "self.spotifyNotificationHint == noticeWhenAsked,"), true,
+                    "Spotify 复核接线: 等结果时来了新通知就不拿旧答案盖掉")
+        expectEqual(sourceHas(classify, "answer.saysAd(title: title, artist: artist, album: album) == false else { return }"), true,
+                    "Spotify 复核接线: 标签对不上的「是歌」不作数")
     }
 
     // ---- MediaControlClient.spotifyNoticeSaysNotMusic ----

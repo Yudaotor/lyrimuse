@@ -899,8 +899,8 @@ func runKasetTests() {
                     "Kaset 契约: 等着开始时轮询留在播放中的节拍")
         expectEqual(source.contains("ad: isCurrentTrackAdBreak && !Self.adSharesTrackIdentity(bundleID: bundleID), positionSecs: positionSecs,"),
                     true, "Kaset 契约: 前贴片广告不写进播放状态(引擎会把整首当广告)")
-        expectEqual(source.contains("playerSaysAd: snapshot.isAd)") && source.contains(
-            "pageVerdict: isSpotifyNative ? nil : Self.playerAdVerdict(snapshot.isAd) ?? youTubeMusicVerdict)"), true,
+        expectEqual(source.contains("playerSaysAd: playerSaysAd)") && source.contains(
+            "pageVerdict: Self.playerAdVerdict(playerSaysAd) ?? (isSpotifyNative ? nil : youTubeMusicVerdict))"), true,
                     "Kaset 契约: 广告结论接进「广告中」状态机,正片在走时能回落")
     }
 }
