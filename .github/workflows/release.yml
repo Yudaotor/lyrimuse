@@ -939,3 +939,23 @@ jobs:
           printf '%s\n' "$NOTES_RAW" > "$RUNNER_TEMP/notes-discord.md"
           python3 .github/scripts/discord_release_post.py "$RUNNER_TEMP/notes-discord.md" "$TAG" \
             "https://github.com/${{ github.repository }}/releases/tag/${TAG}"
+
+      # The two zips to the itch.io page (yudaotor.itch.io/lyrimuse), stable releases only. push_to_itch.py downloads the
+      # public assets, checks them against their .sha256 and pushes with a pinned butler; with the secret unset it only
+      # logs a line. Last on purpose, so a slow itch.io holds up nothing. A failure is a warning, never a red job: the
+      # script gives up before timeout-minutes, and continue-on-error covers the timeout itself. Push again by hand with
+      # the same script (docs/releasing.md, 'itch.io'; docs/features chapter 15, decision 211).
+      - name: Push to itch.io
+        if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.build.outputs.is_prerelease != 'true' && steps.publish.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          TAG="${{ needs.build.outputs.version }}"
+          python3 .github/scripts/push_to_itch.py --tag "$TAG" || {
+            echo "::warning title=itch.io not updated::${TAG} is published on GitHub, but itch.io still offers the previous version for one or both kinds of Mac. Push it by hand (docs/releasing.md, 'itch.io')."
+            echo "## itch.io NOT updated for ${TAG} -- push it by hand (docs/releasing.md, 'itch.io')" >> "$GITHUB_STEP_SUMMARY"
+          }

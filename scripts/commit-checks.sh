@@ -115,6 +115,12 @@ if [ -f .github/scripts/test_check_appcast.py ]; then
   /usr/bin/python3 -B .github/scripts/test_check_appcast.py
 fi
 
+# 校验的树早于这个脚本时跳过。
+if [ -f .github/scripts/test_push_to_itch.py ]; then
+  step "itch.io 推送脚本自测"
+  /usr/bin/python3 -B .github/scripts/test_push_to_itch.py
+fi
+
 if [ -f lyrimuse/scripts/runner-gpu_test.sh ]; then
   step "Intel 启动自检的显卡判断自测"
   bash lyrimuse/scripts/runner-gpu_test.sh

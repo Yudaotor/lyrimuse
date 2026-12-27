@@ -149,6 +149,10 @@ jobs:
         # 三个安装包怎么分:Apple 芯片那条在前、Intel 那条在后,兼容包一处都不许出现。
         run: python3 -B .github/scripts/test_check_appcast.py
 
+      - name: itch.io 推送脚本自测
+        # 只推正式版,没有密钥就跳过,推不上去只打 warning、不让发版变红(假 gh 和 butler,不连网)。
+        run: python3 -B .github/scripts/test_push_to_itch.py
+
       - name: Intel 启动自检的显卡判断自测
         # 只有 macOS 15 Intel 测试机的虚拟显卡才许把 Metal 断言改成只记日志,别的断言照样判失败。
         run: bash lyrimuse/scripts/runner-gpu_test.sh
