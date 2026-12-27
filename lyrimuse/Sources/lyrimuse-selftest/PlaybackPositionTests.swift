@@ -839,6 +839,10 @@ func runPlaybackPositionTests() {
         expectEqual(LocalPlaybackSource.positionSourceTier(forBundleID: PlaybackPlayer.reamp.bundleIdentifier) == .cleanExtrapolated
                     && !LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.reamp.bundleIdentifier), true,
                     "gapless 领先: reAMP 在 cleanExtrapolated 档但新锚点本来就准,不估")
+        // 酷我换歌先翻「在放」再换歌名,停在歌尾的旧钟走过头被当成自然连播,偏置不随重发的准锚点作废,整首纠不回来;在 cleanExtrapolated 档,原本会估。
+        expectEqual(LocalPlaybackSource.positionSourceTier(forBundleID: PlaybackPlayer.kuwo.bundleIdentifier) == .cleanExtrapolated
+                    && !LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.kuwo.bundleIdentifier), true,
+                    "gapless 领先: 酷我不估")
         expectEqual(LocalPlaybackSource.carriesGaplessLead(tier: .noisyFloored, bundleID: PlaybackPlayer.qqMusic.bundleIdentifier), false,
                     "gapless 领先: 整秒地板源不校正")
         // 锚点滞后:酷狗晚打时有时无,不学平均值;汽水照旧。

@@ -1490,6 +1490,10 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 就在出声,按旧歌的剩余时长估会整首慢掉淡入那一截。见 02 章决策 445。
     ///
     /// Plexamp 开:精确档,但自然连播、单曲循环回绕时新曲的「进度 0」锚点比声音早约 0.5 秒,之后不再重发。见 02 章决策 242。
+    ///
+    /// 酷我 不开:换歌时先翻「在放」再换歌名,停在歌尾的旧钟会在这半秒里走过头,被当成自然连播,旧歌的剩余时长被当成超前量
+    /// 扣掉,离曲尾越远慢得越多;它播放中每 0.5~1 秒重发准锚点(`followsRepublishedAnchors`),这道校正的偏置却不随新锚点作废,
+    /// 整首纠不回来。见 02 章决策 449。
     public nonisolated static func carriesGaplessLead(tier: PositionSourceTier, bundleID: String?) -> Bool {
         if PlayerSubtitles.carriesSubtitles(bundleID: bundleID) { return false }
         if bundleID == PlaybackPlayer.plexamp.bundleIdentifier { return true }
@@ -1501,6 +1505,7 @@ public final class LocalPlaybackSource: ObservableObject {
         if bundleID == PlaybackPlayer.ytmRs.bundleIdentifier { return false }
         if bundleID == PlaybackPlayer.spotube.bundleIdentifier { return false }
         if bundleID == PlaybackPlayer.reamp.bundleIdentifier { return false }
+        if bundleID == PlaybackPlayer.kuwo.bundleIdentifier { return false }
         return tier == .cleanExtrapolated || bundleID == PlaybackPlayer.spotify.bundleIdentifier
     }
 
