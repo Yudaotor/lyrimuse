@@ -55,7 +55,7 @@ public enum PlayerTestedVersions {
         .init(bundleID: "com.tencent.weread", player: "weread", name: "微信读书", testedHighest: "10.3.1", majorParts: 1, promptable: true),
         .init(bundleID: "com.wenyu.kwplayermac", player: "kuwo_music", name: "酷我音乐", testedHighest: "1.8.0", majorParts: 1, promptable: true),
         .init(bundleID: "dev.egoist.music", player: "mygo_music", name: "MyGo Music", testedHighest: "0.1.22", majorParts: 1, promptable: true),
-        .init(bundleID: "io.github.grapedjuice.ytm-rs", player: "ytm_rs", name: "Aeri", testedHighest: "0.5.0", majorParts: 1, promptable: true),
+        .init(bundleID: "io.github.grapedjuice.ytm-rs", player: "ytm_rs", name: "Aeri", testedHighest: "0.5.1", majorParts: 1, promptable: true),
         .init(bundleID: "org.cogx.cog", player: "cog", name: "Cog", testedHighest: "3890", majorParts: 1, promptable: false),
         .init(bundleID: "org.spotube.spotube", player: "spotube", name: "Spotube", testedHighest: "6.3.0", majorParts: 1, promptable: true),
         .init(bundleID: "org.spotube.spotube.nightly", player: "spotube", name: "Spotube Nightly", testedHighest: "2026-12-23-574", majorParts: 1, promptable: false),

@@ -638,7 +638,8 @@
       "name": "Aeri",
       "tested": [
         {"version": "0.4.1", "date": "2026-12-26", "how": "played", "evidence": "tab 代理真机验证记录；docs/features/decisions/02-playback-source.md 决策 419、421"},
-        {"version": "0.5.0", "date": "2026-12-26", "how": "played", "evidence": "tab 代理真机验证记录；docs/features/decisions/02-playback-source.md 决策 419、421"}
+        {"version": "0.5.0", "date": "2026-12-26", "how": "played", "evidence": "tab 代理真机验证记录；docs/features/decisions/02-playback-source.md 决策 419、421"},
+        {"version": "0.5.1", "date": "2026-12-28", "how": "played", "evidence": "tab 代理干净重跑对比 0.5.0 无回归；docs/features/decisions/02-playback-source.md 决策 447"}
       ],
       "untestedReason": null,
       "scheme": "semver",
