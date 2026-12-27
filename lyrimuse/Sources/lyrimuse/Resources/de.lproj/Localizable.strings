@@ -621,6 +621,7 @@
 "仅搜索无歌词或仅有纯文本歌词的歌曲" = "Nur Titel ohne Liedtext oder mit reinem Text";
 "仅显示前几行" = "Nur die ersten Zeilen werden angezeigt";
 "仅显示所用播放器和播放进度，不发送歌名、歌手、专辑、歌词、链接和「在播放器上收听」按钮" = "Zeigt nur deinen Player und den Fortschritt. Titel, Künstler, Album, Liedtext, Links und die Taste „Im Player anhören“ werden nicht gesendet";
+"仅有纯文本歌词" = "Nur reiner Liedtext";
 "仅有纯文本，无时间戳" = "Nur reiner Text, kein Timing";
 "仅查询 %@" = "nur %@ abgefragt";
 "仅清除本机设置，备份与导出的文件不受影响；无法撤销" = "Löscht nur die Einstellungen auf diesem Mac; Backups und exportierte Dateien bleiben erhalten. Kann nicht widerrufen werden";
@@ -1058,6 +1059,7 @@
 "可在 ListenBrainz 网站断开 Last.fm 导入，或关闭 Scrobble 到 Last.fm" = "Trenne den Last.fm-Import auf der ListenBrainz-Website oder schalte das Scrobbeln zu Last.fm aus";
 "可在任意 App 中触发，需包含 ⌘、⌥ 或 ⌃ 之一" = "Funktioniert in jeder App; muss ⌘, ⌥ oder ⌃ enthalten";
 "可在其他设备上控制播放、跳转歌词" = "Von anderen Geräten Wiedergabe steuern und im Liedtext springen";
+"可在完整窗口中查看" = "Im Fenster in Vollgröße lesbar";
 "可在快捷指令、Raycast、Alfred 等工具中打开；将指针悬停在上方的快捷键上，可拷贝对应操作的链接" = "Öffne sie über „Kurzbefehle“, Raycast, Alfred und ähnliche Tools. Bewege den Zeiger über einen Tastaturkurzbefehl oben, um den Link für diese Aktion zu kopieren";
 "可拖到任意位置" = "Überallhin ziehbar";
 "可添加" = "Verfügbar";

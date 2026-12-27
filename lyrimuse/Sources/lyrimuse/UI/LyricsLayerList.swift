@@ -28,6 +28,8 @@ struct LyricsLayerList: NSViewRepresentable {
         var showsScrollIndicator: Bool
         /// 指示条下端离列表底边多远。右下那排按钮放大(「控件大小」)后会伸到指示条底下,由外面按那排的上沿算。
         var indicatorBottomInset: CGFloat = 40
+        /// 指示条中心离列表右缘多远,由外面按整窗宽算(`LyricsWindowScrollIndicator.rightInset`)。
+        var indicatorRightInset: CGFloat = 59
         /// 歌词这一列离列表左右边的距离(同 SwiftUI 版 VStack 的 leading / trailing padding)。
         var leading: CGFloat
         var trailing: CGFloat
@@ -1037,7 +1039,7 @@ final class LyricsLayerListView: NSView {
         })
     }
 
-    /// 自绘指示条(暗轨道 6pt + 滑块 12pt、常显,中心距右缘 min(59, 0.04×宽),同 SwiftUI 版 `LyricsScrollIndicator`)。不在渐隐遮罩里。
+    /// 自绘指示条(暗轨道 6pt + 滑块 12pt、常显,中心距右缘 `spec.indicatorRightInset`,同 SwiftUI 版 `LyricsScrollIndicator`)。不在渐隐遮罩里。
     private func updateIndicator(animated: Bool) {
         let viewH = bounds.height
         let topInset: CGFloat = 90, bottomInset = spec?.indicatorBottomInset ?? 40
@@ -1056,8 +1058,7 @@ final class LyricsLayerListView: NSView {
         let ink = onArtwork ? NSColor.white : NSColor.labelColor
         track.backgroundColor = ink.withAlphaComponent(onArtwork ? 0.08 : 0.10).cgColor
         thumb.backgroundColor = ink.withAlphaComponent(onArtwork ? 0.30 : 0.35).cgColor
-        // 窄窗口把指示条收进右边距、不压歌词,宽窗口维持 59pt(见 07 章决策 254)。
-        let centerX = bounds.width - min(59, bounds.width * 0.04)
+        let centerX = bounds.width - (spec?.indicatorRightInset ?? 59)
         track.frame = CGRect(x: centerX - 3, y: topInset, width: 6, height: trackH)
         let thumbH = min(trackH, max(40, trackH * viewH / content))
         let maxScroll = content - viewH
@@ -1207,6 +1208,11 @@ final class LyricsLayerListView: NSView {
 
     override func isAccessibilityElement() -> Bool { false }
 
+    /// 文档坐标里的一块换成读屏元素的焦点框。`accessibilityFrameInParentSpace` 一律按左下原点算,不看这个视图 isFlipped。
+    private func accessibilityFrame(document rect: CGRect) -> CGRect {
+        LyricsAccessibilityFrame.inParentSpace(topDown: convert(rect, from: document), parentHeight: bounds.height)
+    }
+
     override func accessibilityChildren() -> [Any]? {
         let lines = rowSource?.key.lines ?? [], width = rowSource?.key.columnWidth ?? 0
         // 每一行都给,不管图层建没建:读屏照样能从头读到尾。
@@ -1216,10 +1222,8 @@ final class LyricsLayerListView: NSView {
             e.setAccessibilityLabel(LyricsLayerRowPlan.accessibilityText(lines[i].line))
             e.setAccessibilityParent(self)
             if rowY.indices.contains(i), rowHeights.indices.contains(i) {
-                // 走 AppKit 的坐标转换(同下面署名那支):`self` 和 `document` 都 isFlipped,手算
-                // `origin.y + rowY[i]` 不翻转 y,焦点框会上下颠倒(见 07 章决策 257)。
-                let docRect = CGRect(x: spec?.leading ?? 0, y: rowY[i], width: width, height: rowHeights[i])
-                e.setAccessibilityFrameInParentSpace(convert(document.convert(docRect, to: nil), from: nil))
+                e.setAccessibilityFrameInParentSpace(accessibilityFrame(
+                    document: CGRect(x: spec?.leading ?? 0, y: rowY[i], width: width, height: rowHeights[i])))
             }
             return e
         } + zip(footers, footerY).compactMap { f, y -> NSAccessibilityElement? in
@@ -1229,8 +1233,8 @@ final class LyricsLayerListView: NSView {
             e.setAccessibilityRole(f.url == nil ? .staticText : .link)
             e.setAccessibilityLabel(f.row.accessibilityText)
             e.setAccessibilityParent(self)
-            let docRect = CGRect(x: spec?.leading ?? 0, y: y, width: f.row.size.width, height: f.row.size.height)
-            e.setAccessibilityFrameInParentSpace(convert(document.convert(docRect, to: nil), from: nil))
+            e.setAccessibilityFrameInParentSpace(accessibilityFrame(
+                document: CGRect(x: spec?.leading ?? 0, y: y, width: f.row.size.width, height: f.row.size.height)))
             return e
         }
     }

@@ -1113,6 +1113,7 @@ final class WebLyricsScreenRenderer {
                 credit: playback.lyricsCredit, style: style, lineSpacing: tuning.lineSpacing(fs), extraLineSpacingEm: tuning.extraLineSpacingEm,
                 depth: tuning.depth, showsScrollIndicator: arrangement != .phoneStacked,
                 indicatorBottomInset: indicatorBottomInset,
+                indicatorRightInset: LyricsWindowScrollIndicator.rightInset(windowWidth: width),
                 leading: listLeading, trailing: listTrailing, onArtwork: onArtwork, suspendsBlur: false,
                 currentLineIndex: lookahead.map(\.index) ?? playback.currentLineIndex,
                 scrollLineIndex: lookahead.map(\.scrollIndex) ?? playback.scrollLineIndex,

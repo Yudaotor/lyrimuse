@@ -1863,13 +1863,8 @@ struct LyricsWindowView: View {
     @ObservedObject private var wallpaperLuma = DesktopWallpaperLuma.shared
     /// 「你的常听」榜单面板(Last.fm 系列 #7)。
     @State private var showsChartsPanel = false
-    /// 「⋯」按钮锚点矩形的**快照**。面板定位改读它、
-    /// 不再在 overlayPreferenceValue 闭包里直接消费 geo[anchor]:菜单面板开着时会形成
-    /// 一个自持的几何重算循环,热路径穿过「锚令牌 到 geo 解析 到 面板 ZStack 布局」这条
-    /// 依赖边,每个显示周期整窗都要重新走一遍布局(菜单一关立即回全闲)。快照定位把面板
-    /// 从几何依赖链上摘下来:锚点矩形经 onChange 落进 @State(变了才写),面板走普通
-    /// .overlay,只随真实状态变化重建,不再被每帧几何重算连坐。
-    @State private var moreAnchorRect: CGRect = .zero
+    /// 「…」按钮的位置,四块面板都贴着它摆(见 `PanelButtonAnchor`)。
+    @State private var moreAnchor = PanelButtonAnchor()
     /// 右下角「翻译与发音」菜单(对照 AM 歌词页右下角同位按钮):开关的是
     /// 设置里现成的 showTranslation/showRomanization 两个总开关,这里只是快捷入口。
     @State private var showsTranslationMenu = false
@@ -2173,32 +2168,43 @@ struct LyricsWindowView: View {
             let fontSize = Self.miniFontSize(geo.size, cap: playback.miniFontSizeCap)
             // 判据跟完整布局的停播页同一个(停播时 LocalPlaybackSource 清曲目,title 空)。
             let isIdle = playback.title.isEmpty
-            VStack(spacing: 0) {
+            Group {
                 if isIdle {
                     miniIdleView
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                miniTopInfo(windowSize: geo.size)
-                if miniUsesLyricsList {
-                    // 「多行」:完整布局那份整页列表原样搬进来(行、间奏点、自动滚动、点行跳转都是
-                    // 同一份),字号由这块视口自己推(`lyricFontSize`,迷你档再夹一道字号上限)。
-                    lyricsScrollReader { _ in
-                        rightPane(leading: Self.miniListHorizontalInset, trailing: Self.miniListHorizontalInset,
-                                  centered: true, wordRise: false)
+                    MiniWindowScaffold(deckReserve: miniDeckReserve, deckBottomInset: Self.miniDeckBottomInset,
+                                       minLyricsHeight: Self.miniSmallestFontSize(fontSize) * 2.5) {
+                        miniTopInfo(windowSize: geo.size)
+                    } lyrics: {
+                        if miniUsesLyricsList {
+                            // 「多行」:完整布局那份整页列表原样搬进来(行、间奏点、自动滚动、点行跳转都是
+                            // 同一份),字号由这块视口自己推(`lyricFontSize`,迷你档再夹一道字号上限)。
+                            lyricsScrollReader { _ in
+                                rightPane(leading: Self.miniListHorizontalInset, trailing: Self.miniListHorizontalInset,
+                                          centered: true, wordRise: false)
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .padding(.top, 4)
+                        } else {
+                            miniTwoLineLyrics(baseFontSize: fontSize)
+                        }
+                    } bar: {
+                        // 「进度条」关掉时平时不画、也不接点按,悬停浮出控制条时跟着出来(照样能拖)。只动透明度,
+                        // 开关和悬停都不会让歌词跳。见 07 章决策 178。
+                        miniProgressBar
+                            .opacity(miniProgressBarShown ? 1 : 0)
+                            .allowsHitTesting(miniProgressBarShown)
+                            .animation(.easeOut(duration: 0.15), value: miniProgressBarShown)
+                    } deck: {
+                        if !previewMode {
+                            miniDeck
+                                .opacity(miniControlsVisible ? 1 : 0)
+                                // 藏着的时候不能吃点击:否则鼠标还没进窗,光标从上面划过就已经能按到
+                                // 一颗看不见的「下一首」。
+                                .allowsHitTesting(miniControlsVisible)
+                                .animation(.easeOut(duration: 0.14), value: miniControlsVisible)
+                        }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.top, 4)
-                } else {
-                    // 两行那套填满顶部信息到控制条预留之间的剩余高度,居中。歌词放不下时先整体缩字、
-                    // 缩到下限还放不下再不画下一行 —— 控制条和进度条钉在窗底,歌词不许溢出压到它们
-                    // (见 07 章决策 253)。
-                    miniTwoLineLyrics(baseFontSize: fontSize)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .clipped()
-                }
-                // 控制条那一格的**常驻预留**:歌词区的下沿永远停在控制条上沿之上,控制条浮出来时
-                // 下一行照常显示、谁也不压谁,而且悬停进出时歌词一个像素都不动。
-                Color.clear.frame(height: miniDeckReserve)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -2212,30 +2218,6 @@ struct LyricsWindowView: View {
                 }
                 .animation(.easeInOut(duration: 0.45), value: isIdle)
                 .ignoresSafeArea())
-            // 进度条**钉在窗底**,也是 overlay、不参与布局:歌词再长也只会被上面的预留夹住、
-            // 不会把它顶出窗外(见 07 章决策 253)。「进度条」关掉时平时不画、也不接点按,悬停浮出控制条
-            // 时跟着出来(照样能拖)。只动透明度,开关和悬停都不会让歌词跳。见 07 章决策 178。
-            .overlay(alignment: .bottom) {
-                if !isIdle {
-                    miniProgressBar
-                        .opacity(miniProgressBarShown ? 1 : 0)
-                        .allowsHitTesting(miniProgressBarShown)
-                        .animation(.easeOut(duration: 0.15), value: miniProgressBarShown)
-                }
-            }
-            // 控制条**钉在最底部**,而且是 overlay、**不参与布局** —— 它进出时上面的歌词
-            // 一个像素都不动。不压到下一行,靠的是上面那格 `miniDeckReserve`。
-            .overlay(alignment: .bottom) {
-                if !previewMode, !isIdle {
-                    miniDeck
-                        .padding(.bottom, Self.miniDeckBottomInset)
-                        .opacity(miniControlsVisible ? 1 : 0)
-                        // 藏着的时候不能吃点击:否则鼠标还没进窗,光标从上面划过就已经能按到
-                        // 一颗看不见的「下一首」。
-                        .allowsHitTesting(miniControlsVisible)
-                        .animation(.easeOut(duration: 0.14), value: miniControlsVisible)
-                }
-            }
             // 说明条(快捷键回声、重新匹配进度这类),摆在底部控制条上方居中。见决策 132。
             .overlay(alignment: .bottom) {
                 if !previewMode, !isIdle {
@@ -2621,19 +2603,25 @@ struct LyricsWindowView: View {
             ?? coordinator.pausedPositionMs ?? 0
     }
 
-    /// 两行那套的自适应包装:歌词放不下时先整体缩字、缩到下限还放不下再不画下一行。
-    /// `ViewThatFits` 竖向挑第一个放得进当前高度的候选(父层已把高度夹到窗底控制条之上),
-    /// 都放不下就用最后那个(最小字、只画当前行)、靠父层的 `.clipped()` 兜底(见 07 章决策 253)。
-    @ViewBuilder
+    /// 迷你两行那套最多缩到多小。窗口再矮,歌词那块也至少留得下两行这么大的字(顶部信息让位)。
+    private static func miniSmallestFontSize(_ base: CGFloat) -> CGFloat { max(10, base * 0.72) }
+
+    /// 两行那套的自适应包装:放不下时先整体缩字,再不画下一行,最后连读音、译文也不画、只留当前这一句。
+    /// `ViewThatFits` 竖向挑第一个放得进歌词那块高度的;都放不下就用最后那个,从第一行开始露、多出来的截掉
+    /// (见 07 章决策 253)。
     private func miniTwoLineLyrics(baseFontSize: CGFloat) -> some View {
         let f2 = max(11, baseFontSize * 0.85)
-        let f3 = max(10, baseFontSize * 0.72)
-        ViewThatFits(in: .vertical) {
+        let f3 = Self.miniSmallestFontSize(baseFontSize)
+        return ViewThatFits(in: .vertical) {
             miniLyrics(fontSize: baseFontSize)
             miniLyrics(fontSize: f2)
             miniLyrics(fontSize: f3)
             miniLyrics(fontSize: f3, showsNext: false)
+            miniLyrics(fontSize: f3, showsNext: false, showsSubLines: false)
+                .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
         }
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+        .clipped()
     }
 
     /// 中间:当前行(逐字填色)+ 它的读音/译文 + 下一行(压暗)。
@@ -2644,7 +2632,7 @@ struct LyricsWindowView: View {
     /// 读音这里只画**整行**的那一份,不做完整布局里那套逐词对齐(`usesPerWordRomanization`):
     /// 逐词要给每个词留出读音的宽度,在 460pt 宽里会把一句话挤成两三行,而迷你统共就这么高。
     @ViewBuilder
-    private func miniLyrics(fontSize: CGFloat, showsNext: Bool = true) -> some View {
+    private func miniLyrics(fontSize: CGFloat, showsNext: Bool = true, showsSubLines: Bool = true) -> some View {
         let slot = miniReelSlot
         VStack(spacing: fontSize * 0.34) {
             if let gap = miniCurrentGap, !lyricsOnHold {
@@ -2676,10 +2664,20 @@ struct LyricsWindowView: View {
                 // 有讲究**(广告和纯音乐必须排在"搜索中"前面,否则那两种情况会一直显示"搜索中"
                 // 并且永远没有下文)。这里原来硬写「暂无歌词」,于是还在搜的时候就把"没有"当成
                 // 结论报出去了。
-                Text(emptyStateSpec.text)
-                    .font(.overlayFont(familyName: activeFontFamily,
-                                       size: fontSize * 0.62, weight: .medium))
-                    .foregroundStyle(miniSecondaryColor)
+                // 只有纯文本的歌照实说:完整窗口里读得到,这里放不下整篇(07 章决策 255)。
+                let plainOnly = showsPlainLyrics
+                VStack(spacing: fontSize * 0.2) {
+                    Text(plainOnly ? L10n.t("仅有纯文本歌词") : emptyStateSpec.text)
+                        .font(.overlayFont(familyName: activeFontFamily,
+                                           size: fontSize * 0.62, weight: .medium))
+                    if plainOnly, showsSubLines {
+                        Text(L10n.t("可在完整窗口中查看"))
+                            .font(.overlayFont(familyName: activeFontFamily,
+                                               size: max(10, fontSize * 0.46), weight: .regular))
+                    }
+                }
+                .multilineTextAlignment(.center)
+                .foregroundStyle(miniSecondaryColor)
             }
             // 当前那一格 + 下一行(「单行」不画下一行;那一格画哪一句见 miniReelSlot,下一行跟着它走)。
             // 控制条浮出来时下一行**照常显示**(它下面那格已经给控制条预留好了,
@@ -2696,8 +2694,8 @@ struct LyricsWindowView: View {
                 color: miniPrimaryColor,
                 secondaryColor: miniSecondaryColor,
                 fill: karaokeFillColor,
-                showRomanization: playback.showRomanization,
-                showTranslation: playback.showTranslation,
+                showRomanization: showsSubLines && playback.showRomanization,
+                showTranslation: showsSubLines && playback.showTranslation,
                 readingsAbove: playback.readingPosition == .above,
                 lineOverflow: playback.miniLineOverflow,
                 timing: miniReelTiming,
@@ -2848,19 +2846,21 @@ struct LyricsWindowView: View {
     /// 进来就是同一个值两个入口、两种控件形态。对标物 FloatLyrics 把字号/不透明度/主题三根
     /// 滑杆都摆在窗里,那是因为它压根没有设置页。够不着的走「⋯」菜单和设置页。
     private var miniDeck: some View {
-        HStack(spacing: 8) {
-            miniTransportPill
-            WindowVolumeCapsule(onArtwork: hasArtworkBackground,
-                                showsOutputMenu: .constant(false),
-                                compact: true)
-            // 没词可调时这一格不摆时间轴微调:确定没找到 / 断网就换「搜索歌词…」,纯音乐 / 广告 / 口白
-            // 没有可搜的对象、空着(同菜单栏面板,见 07 章决策 255)。
-            if lyricsLineDisplay.offersTimelineControls {
-                miniOffsetPill
-            } else if lyricsLineDisplay.offersSearch(usesTranscript: playback.currentTrackUsesTranscript) {
-                miniSearchPill
+        MiniDeckRow { density in
+            HStack(spacing: 8) {
+                miniTransportPill
+                if density.showsVolume {
+                    WindowVolumeCapsule(onArtwork: hasArtworkBackground,
+                                        showsOutputMenu: .constant(false),
+                                        compact: true)
+                }
+                switch timelineSlot {
+                case .timeline: miniOffsetPill(showsLabel: density.showsOffsetLabel)
+                case .search: miniSearchPill
+                case .none: EmptyView()
+                }
+                miniSettingsButton
             }
-            miniSettingsButton
         }
         .frame(height: Self.miniDeckHeight)
     }
@@ -2957,14 +2957,16 @@ struct LyricsWindowView: View {
     ///      第二下就点空了。
     ///   ② 没有单独的「重置」键 —— 改成**点那个数字**就归零(只在非 0 时才是个键,那时它自带
     ///      底色和手型,不是一段看不出能点的文字)。多一颗键这一格就超宽了。
-    private var miniOffsetPill: some View {
+    private func miniOffsetPill(showsLabel: Bool) -> some View {
         let trackMs = playback.trackLyricsOffsetMs
         let stepMs = AppSettings.shared.lyricsOffsetStepMs
         let stepHelp = AppSettings.formattedSeconds(ms: stepMs) + L10n.t("秒")
         return HStack(spacing: 4) {
-            Text(L10n.t("歌词"))
-                .font(.system(size: 11))
-                .foregroundStyle(miniSecondaryColor)
+            if showsLabel {
+                Text(L10n.t("歌词"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(miniSecondaryColor)
+            }
             miniNudge("minus", help: L10n.t("延后") + " " + stepHelp) {
                 PlaybackCoordinator.shared.nudgeLyricsOffset(by: -stepMs)
             }
@@ -3106,6 +3108,8 @@ struct LyricsWindowView: View {
                 // 光杆播放键)。判据与 emptyStateSpec 第一档同源:停播时 LocalPlaybackSource 清曲目,
                 // title 空。
                 let isIdle = playback.title.isEmpty
+                // 「…」按钮在不在(它在左栏里),挂在它上面的面板按这个判。
+                let moreButtonShown = showPlayerPane && !isIdle
                 // 停播页宽窄断点。背景里柔光的锚点也吃它(宽窗唱片在左栏、窄窗居中),
                 // 所以必须是同一个变量、不能两处各写一遍 860。
                 let idleWide = geo.size.width >= 860
@@ -3156,13 +3160,14 @@ struct LyricsWindowView: View {
                                     leading: showPlayerPane
                                         ? max(24, geo.size.width * 0.515 - (geo.size.width * 0.111 + coverWidth))
                                         : 44,
-                                    trailing: max(32, geo.size.width * 0.06))
+                                    trailing: LyricsWindowScrollIndicator.lyricsTrailing(windowWidth: geo.size.width))
                             } else {
                                 rightPane(
                                     leading: showPlayerPane
                                         ? max(24, geo.size.width * 0.515 - (geo.size.width * 0.111 + coverWidth))
                                         : 44,
-                                    trailing: max(32, geo.size.width * 0.06))
+                                    trailing: LyricsWindowScrollIndicator.lyricsTrailing(windowWidth: geo.size.width),
+                                    indicatorInset: LyricsWindowScrollIndicator.rightInset(windowWidth: geo.size.width))
                             }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -3243,14 +3248,6 @@ struct LyricsWindowView: View {
                             .lyricsWindowChromeFade(windowController.chromeFade, group: "window")
                     }
                 }
-                // 「…」的 AM 式自绘菜单:锚在按钮上方、右缘对齐按钮右缘(AM 的菜单就悬在那两颗圆钮
-                // 上方)。放在**窗级** overlay 而不是按钮的 overlay:面板要浮在歌词列表之上,且"点面板
-                // 外任何地方关掉"需要一层全窗捕手。
-                //
-                // 这一块只是锚点矩形的**搬运工**(理由详见 moreAnchorRect 的注释):面板本体不能挂
-                // 在这个闭包里 —— 直接消费 geo[anchor] 会把整块玻璃面板焊在几何依赖链上,抓到过一次
-                // 开着菜单时主线程 2472/2485 采样全忙的整窗逐帧重排。矩形取整后经 onChange 落进
-                // @State,没动就一个字节都不写,面板在下面的普通 .overlay 里只随真实状态重建。
                 // 标题栏里两颗胶囊的全局矩形报给控制器:标题栏空白处的双击由控制器在 AppKit 这一层认,
                 // 点在胶囊上的不算(见 LyricsWindowController.installTitlebarDoubleClick)。
                 .overlayPreferenceValue(TitlebarControlBoundsKey.self) { anchors in
@@ -3276,86 +3273,18 @@ struct LyricsWindowView: View {
                             .onChange(of: rect) { _, r in windowController.setVolumeCapsuleRect(r) }
                     }
                 }
+                // 「…」菜单和从它点出来的三块面板:锚在按钮上方,贴按钮右缘向右长(向左会盖住封面和曲目信息)。
                 .overlayPreferenceValue(MoreMenuButtonBoundsKey.self) { anchor in
-                    // 一个常驻的搬运工,按钮在 / 不在都是同一个视图:清零只经 onChange 跟着 anchor 走,
-                    // 不会晚于重新记录。拆成 if/else 两支各挂 onAppear 时,停播后马上再播会让"按钮没了"
-                    // 那支的 onAppear 晚到、盖掉刚记的锚点清成 .zero,四块面板再也打不开(见 07 章决策 251)。
-                    let rect: CGRect? = anchor.map { geo[$0].integral }
-                    Color.clear
-                        .allowsHitTesting(false)
-                        .onAppear { syncMoreAnchor(rect) }
-                        .onChange(of: rect) { _, v in syncMoreAnchor(v) }
-                }
-                .overlay {
-                    if showsMoreMenu, moreAnchorRect != .zero {
-                        // 面板"贴按钮右缘、向右长出"而不是向左:按钮本来就在左栏靠右的位置,向左长出会
-                        // 盖住左栏封面/曲目信息,向右正好落进歌词栏那片更空的区域。
-                        ZStack(alignment: .bottomLeading) {
-                            // 全窗点击捕手,点哪都只是关菜单;App 不在前台时的第一下也算(见 FloatingPanelDismissCatcher)。
-                            FloatingPanelDismissCatcher { showsMoreMenu = false }
-                            // 窗口窄时右侧放不下,FloatingPanelLayout 往左推回窗内(同输出面板)。
-                            FloatingPanelLayout(x: moreAnchorRect.maxX, y: moreAnchorRect.minY - 8, grows: .top,
-                                                topInset: geo.safeAreaInsets.top) {
-                                moreMenuPanel
-                                    // 缩放锚在面板左下角 —— 正好是贴着「…」按钮的那个角,
-                                    // 观感是从按钮上长出来(AM 同款,只是方向翻到右边)。
-                                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottomLeading)))
-                            }
+                    ZStack {
+                        if let rect = moreAnchor.rect(buttonShown: moreButtonShown, live: anchor.map { geo[$0].integral }) {
+                            moreMenuPanels(anchor: rect, topInset: geo.safeAreaInsets.top)
                         }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                // 「显示简介」面板:从「⋯」菜单点出,与菜单同锚点同样式。
-                .overlay {
-                    if showsInfoPanel, moreAnchorRect != .zero {
-                        // 同「⋯」菜单本体一起翻到按钮右边(见上面那块的注释)—— 这个面板
-                        // 就是从「⋯」菜单里的「显示简介」点出来的,方向必须跟菜单一致,
-                        // 不然会出现"菜单在右边、点进去的子面板跳回左边"的错位。
-                        ZStack(alignment: .bottomLeading) {
-                            FloatingPanelDismissCatcher { showsInfoPanel = false }
-                            FloatingPanelLayout(x: moreAnchorRect.maxX, y: moreAnchorRect.minY - 8, grows: .top,
-                                                topInset: geo.safeAreaInsets.top) {
-                                trackInfoPanel
-                                    // 开着面板换了歌:不重取的话来源和链接还是上一首的。
-                                    .onChange(of: moreMenuTrackIdentity) { _ in loadInfoPanelDetails() }
-                                    // 换歌后引擎要几秒才把来源、链接写进缓存,打开那一刻也可能还没解码上来:内容版本变了再取一次。
-                                    .onReceive(LocalPlaybackSource.shared.$enrichContentVersion.removeDuplicates().dropFirst()) { _ in
-                                        loadInfoPanelDetails()
-                                    }
-                                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottomLeading)))
-                            }
-                        }
-                    }
-                }
-                // 「专辑简介」面板:同锚点同样式,跟「显示简介」一样翻到按钮右边。
-                .overlay {
-                    if let kind = editorialPanel, moreAnchorRect != .zero, let card = editorial.card(kind) {
-                        ZStack(alignment: .bottomLeading) {
-                            FloatingPanelDismissCatcher { editorialPanel = nil }
-                            FloatingPanelLayout(x: moreAnchorRect.maxX, y: moreAnchorRect.minY - 8, grows: .top,
-                                                topInset: geo.safeAreaInsets.top) {
-                                editorialPanelView(card)
-                                    .frame(idealWidth: 340)
-                                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottomLeading)))
-                            }
-                        }
-                    }
-                }
-                // 「你的常听」面板(Last.fm 系列):同锚点同样式的第三块面板。
-                .overlay {
-                    if showsChartsPanel, moreAnchorRect != .zero {
-                        // 同上,跟「⋯」菜单本体一起翻到按钮右边。
-                        ZStack(alignment: .bottomLeading) {
-                            FloatingPanelDismissCatcher { showsChartsPanel = false }
-                            FloatingPanelLayout(x: moreAnchorRect.maxX, y: moreAnchorRect.minY - 8, grows: .top,
-                                                topInset: geo.safeAreaInsets.top) {
-                                ChartsPanelView()
-                                    .frame(idealWidth: 300)
-                                    .lyricsWindowFloatingPanelBackground()
-                                    .environment(\.colorScheme, hasArtworkBackground ? .dark : colorScheme)
-                                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottomLeading)))
-                            }
-                        }
-                    }
+                // 按钮没了(停播、窗口拖窄成单列)就收掉挂在它上面的面板,不收的话按钮回来会自己弹出来。
+                .onChange(of: moreButtonShown) { _, shown in
+                    if !shown { closeMorePanels() }
                 }
                 // 右下角「翻译与发音」按钮(AM 歌词页同位;外观严格对拍:AM 该钮
                 // 71×71px@2x=35.5pt——与顶部胶囊同高度档,贴角 右10/底11pt;译文正在显示时是**激活态**
@@ -3641,7 +3570,7 @@ struct LyricsWindowView: View {
     /// `centered`:迷你「多行」传 true —— 没有对唱标记的行居中(同两行那套);有标记的行仍按声部
     /// 左 / 右 / 中分栏,那是在告诉你谁在唱。完整布局照 Apple Music 左对齐,不传。
     /// `wordRise`:正在唱的字要不要上浮。迷你两档都不要(07 章决策 42),完整布局要。
-    private func rightPane(leading: CGFloat, trailing: CGFloat, centered: Bool = false,
+    private func rightPane(leading: CGFloat, trailing: CGFloat, indicatorInset: CGFloat = 0, centered: Bool = false,
                            wordRise: Bool = true) -> some View {
         if lyricsOnHold {
             // 口白、广告期间不显示任何歌词(电台曲和曲之间穿插口白时,标题与封面都已经换成台名台标,
@@ -3659,13 +3588,13 @@ struct LyricsWindowView: View {
             // 没有能同步显示的版本,但用户在「搜索候选歌词」里采纳过一条纯文本兜底
             // (见 currentTrackPlainLyrics 声明处注释)——「歌词窗口」是目前唯一认这个
             // 字段的展示面,当静态文字读;不跟播放位置联动,不高亮,不自动滚动。
-            if !playback.currentTrackPlainLyrics.isEmpty {
+            if showsPlainLyrics {
                 plainLyricsFallback(leading: leading, trailing: trailing)
             } else {
                 emptyState
             }
         } else if usesLayerList {
-            layerLyricsList(leading: leading, trailing: trailing, centered: centered, wordRise: wordRise)
+            layerLyricsList(leading: leading, trailing: trailing, indicatorInset: indicatorInset, centered: centered, wordRise: wordRise)
         } else {
             ScrollView {
                 // 用 VStack 而不是 LazyVStack:歌词就几十行(这首 43 行),lazy 省不下什么,
@@ -3853,17 +3782,13 @@ struct LyricsWindowView: View {
             )
             // 指示条挂在 mask 之后 —— AM 的指示条在渐隐带里仍是全强度,不跟文字一起淡。迷你「多行」不画。
             .overlay(alignment: .trailing) {
-                // 滚动指示条只在完整尺寸画(迷你「多行」不画)。中心距窗右缘 min(59, 0.04×窗宽):宽窗口维持
-                // AM 实测的 59pt,窄窗口收进右边距、不压歌词(歌词右边距 max(32, 0.06W))。跟图层版 updateIndicator
-                // 同一公式(见 07 章决策 254)。padding 给滑块右缘:中心 = padding + 6。
+                // 滚动指示条只在完整尺寸画(迷你「多行」不画)。`indicatorInset` 是中心离窗口右缘多远,跟图层版
+                // `indicatorRightInset` 是同一个数;padding 给的是滑块右缘,所以减去半个滑块。
                 if !centered {
-                    GeometryReader { g in
-                        LyricsScrollIndicator(metrics: scrollMetrics, onArtwork: hasArtworkBackground)
-                            .frame(width: 12)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-                            .padding(.trailing, max(0, min(59, g.size.width * 0.04) - 6))
-                    }
-                    .allowsHitTesting(false)
+                    LyricsScrollIndicator(metrics: scrollMetrics, onArtwork: hasArtworkBackground)
+                        .frame(width: 12)
+                        .padding(.trailing, max(0, indicatorInset - 6))
+                        .allowsHitTesting(false)
                     .lyricsWindowChromeFade(windowController.chromeFade, group: "scroll")
                 }
             }
@@ -3872,7 +3797,8 @@ struct LyricsWindowView: View {
 
     /// 图层版歌词列表:逐字填色、上浮、换句错开、景深过渡都交给 Core Animation,主线程只在换句那一刻装一次动画。
     /// 输入跟 SwiftUI 版各行同一份(字号、颜色、开关、当前行 / 滚动锚 / 间奏、定格、在播与可见)。
-    private func layerLyricsList(leading: CGFloat, trailing: CGFloat, centered: Bool, wordRise: Bool) -> some View {
+    private func layerLyricsList(leading: CGFloat, trailing: CGFloat, indicatorInset: CGFloat, centered: Bool,
+                                 wordRise: Bool) -> some View {
         LyricsLayerList(
             spec: .init(
                 lines: lyricLines,
@@ -3894,6 +3820,7 @@ struct LyricsWindowView: View {
                 depth: listTuning.depth, showsScrollIndicator: !centered,
                 // 100% 时右下那排不在指示条底下,照原样离底 40;放大后停在那排上沿再往上 8。
                 indicatorBottomInset: controlFactor > 1 ? 11 + 36 * controlFactor + 8 : 40,
+                indicatorRightInset: indicatorInset,
                 leading: leading, trailing: trailing,
                 onArtwork: hasArtworkBackground, suspendsBlur: windowController.isLiveResizing,
                 currentLineIndex: playback.currentLineIndex, scrollLineIndex: playback.scrollLineIndex,
@@ -4272,8 +4199,8 @@ struct LyricsWindowView: View {
             }
             // 歌词时间轴微调:内联控件行,点「提前/延后」**不关菜单**(校准通常要按好几
             // 下边听边对),动作/步长/显示口径与菜单栏「歌词时间轴」子菜单完全同源。
-            // 广告 / 口白 / 纯音乐 / 暂无歌词没有词可调,收起这一行(同菜单栏面板,见 07 章决策 255)。
-            if lyricsLineDisplay.offersTimelineControls {
+            // 没有词可调(广告、口白、纯音乐、暂无歌词、断网)收起这一行。
+            if timelineSlot == .timeline {
                 lyricsOffsetRow
             }
         }
@@ -4331,18 +4258,61 @@ struct LyricsWindowView: View {
         withAnimation(.easeOut(duration: 0.12)) { showsMoreMenu = false }
     }
 
-    /// 「…」按钮的锚点矩形随 anchor 同步:按钮在就只更新矩形、不动已开的面板;按钮真没了(停播、
-    /// 窗口拖窄成单列)才清零并关掉挂在它上面的几块面板 —— 不关的话面板悬在旧位置、按钮回来会自己弹出来。
-    /// 锚点还在就绝不清零(见 07 章决策 251)。
-    private func syncMoreAnchor(_ rect: CGRect?) {
-        if let rect {
-            moreAnchorRect = rect
-        } else {
-            moreAnchorRect = .zero
-            showsMoreMenu = false
-            showsInfoPanel = false
-            editorialPanel = nil
-            showsChartsPanel = false
+    private func closeMorePanels() {
+        showsMoreMenu = false
+        showsInfoPanel = false
+        editorialPanel = nil
+        showsChartsPanel = false
+    }
+
+    /// 挂在「…」按钮上的四块面板。位置只从传进来的 `anchor` 来,别另存一份状态(见 07 章决策 251)。
+    @ViewBuilder
+    private func moreMenuPanels(anchor: CGRect, topInset: CGFloat) -> some View {
+        let x = anchor.maxX
+        let y = anchor.minY - 8
+        if showsMoreMenu {
+            // 全窗点击捕手,点哪都只是关菜单;App 不在前台时的第一下也算(见 FloatingPanelDismissCatcher)。
+            anchoredPanel(x: x, y: y, topInset: topInset, dismiss: { showsMoreMenu = false }) {
+                moreMenuPanel
+            }
+        }
+        if showsInfoPanel {
+            anchoredPanel(x: x, y: y, topInset: topInset, dismiss: { showsInfoPanel = false }) {
+                trackInfoPanel
+                    // 开着面板换了歌:不重取的话来源和链接还是上一首的。
+                    .onChange(of: moreMenuTrackIdentity) { _ in loadInfoPanelDetails() }
+                    // 换歌后引擎要几秒才把来源、链接写进缓存,打开那一刻也可能还没解码上来:内容版本变了再取一次。
+                    .onReceive(LocalPlaybackSource.shared.$enrichContentVersion.removeDuplicates().dropFirst()) { _ in
+                        loadInfoPanelDetails()
+                    }
+            }
+        }
+        if let kind = editorialPanel, let card = editorial.card(kind) {
+            anchoredPanel(x: x, y: y, topInset: topInset, dismiss: { editorialPanel = nil }) {
+                editorialPanelView(card)
+                    .frame(idealWidth: 340)
+            }
+        }
+        if showsChartsPanel {
+            anchoredPanel(x: x, y: y, topInset: topInset, dismiss: { showsChartsPanel = false }) {
+                ChartsPanelView()
+                    .frame(idealWidth: 300)
+                    .lyricsWindowFloatingPanelBackground()
+                    .environment(\.colorScheme, hasArtworkBackground ? .dark : colorScheme)
+            }
+        }
+    }
+
+    /// 一块锚定面板:底下铺全窗点击捕手,右侧放不下时 `FloatingPanelLayout` 往左推回窗内。
+    /// 缩放锚在面板左下角,也就是贴着按钮的那个角。
+    private func anchoredPanel<Panel: View>(x: CGFloat, y: CGFloat, topInset: CGFloat, dismiss: @escaping () -> Void,
+                                            @ViewBuilder panel: () -> Panel) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            FloatingPanelDismissCatcher(dismiss)
+            FloatingPanelLayout(x: x, y: y, grows: .top, topInset: topInset) {
+                panel()
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottomLeading)))
+            }
         }
     }
 
@@ -4401,25 +4371,20 @@ struct LyricsWindowView: View {
         let trackMs = playback.trackLyricsOffsetMs
         let stepMs = AppSettings.shared.lyricsOffsetStepMs
         let stepHelp = AppSettings.formattedSeconds(ms: stepMs) + L10n.t("秒")
-        return HStack(spacing: 4) {
+        // 「重置」口径同菜单栏:清的是这首歌的微调,这首没调过时点了什么都不变,所以藏起来。
+        return StableStepperRow(valueWidth: Self.lyricsOffsetValueWidth, showsReset: trackMs != 0) {
             Text(L10n.t("歌词时间轴"))
                 .font(.system(size: 14))
                 .foregroundStyle(.primary)
-            // 当前微调的数值占固定宽度:偏移从 0 变非 0、正负号 / 位数变化时整行宽度不变,
-            // 右侧锚定的 ± 两颗钮不被挤走(见 07 章决策 252)。等宽数字,各语言只差小数点符号、宽度一致。
+        } value: {
             Text(trackMs != 0 ? AppSettings.signedSeconds(ms: trackMs) + "s" : "")
                 .font(.system(size: 12).monospacedDigit())
                 .foregroundStyle(.secondary)
-                .frame(width: Self.lyricsOffsetValueWidth, alignment: .leading)
-            Spacer(minLength: 16)
-            // 「重置」始终占位、按需显形(透明 + 不吃点击):它出现 / 消失不改变整行宽度 ——
-            // 按需插拔的话它一出现就把 ± 挤走,连点「＋」的第二下会点到刚冒出来的重置上。
-            // 口径同菜单栏:清的是这首歌的微调,这首没调过时点了什么都不变,所以藏起来。
+        } reset: {
             OffsetNudgeButton(symbol: "arrow.counterclockwise", help: L10n.t("重置")) {
                 PlaybackCoordinator.shared.resetLyricsOffset()
             }
-            .opacity(trackMs != 0 ? 1 : 0)
-            .allowsHitTesting(trackMs != 0)
+        } steppers: {
             OffsetNudgeButton(symbol: "minus", help: L10n.t("延后") + " " + stepHelp) {
                 PlaybackCoordinator.shared.nudgeLyricsOffset(by: -stepMs)
             }
@@ -4446,12 +4411,18 @@ struct LyricsWindowView: View {
     /// 胶囊里选中态的圆底填充。封面底(深)用 AM 那档白圆(0.84:实测亮度 ~220/255,透着背景暖底,
     /// 纯白 0.92 偏刺眼);没有封面的纯色浅底上白圆看不出,换成强调色圆(见 07 章决策 256)。
     private var pillActiveFill: Color {
-        hasArtworkBackground ? Color.white.opacity(0.84) : Color.accentColor
+        switch LyricsWindowActivePill.resolve(onArtwork: hasArtworkBackground) {
+        case .whiteDisc: return Color.white.opacity(0.84)
+        case .accentDisc: return Color.accentColor
+        }
     }
 
     /// 选中态圆底上的字形色:白圆配深字,强调色圆配白字。
     private var pillActiveIconColor: Color {
-        hasArtworkBackground ? Color.black.opacity(0.75) : Color.white
+        switch LyricsWindowActivePill.resolve(onArtwork: hasArtworkBackground) {
+        case .whiteDisc: return Color.black.opacity(0.75)
+        case .accentDisc: return Color.white
+        }
     }
 
     /// 「翻译与发音」按钮外观(对拍数值见调用处注释):激活态(译文正在显示)=近白
@@ -5398,9 +5369,14 @@ struct LyricsWindowView: View {
         IdlePlaybackActions.openPlayerApp(player)
     }
 
+    /// 迷你控制条中间那格和「…」菜单「歌词时间轴」那行此刻放什么。
+    private var timelineSlot: LyricsWindowTimelineSlot {
+        .resolve(lyricsLineDisplay, usesTranscript: playback.currentTrackUsesTranscript)
+    }
+
     /// 这一刻在放的内容属于哪一档,只用来判「有没有词可调时间轴」「要不要给搜索」—— 判定链与字段映射
     /// 同菜单栏面板(`MenuBarPanel.lyricDisplay`),selftest 钉着顺序。offersTimelineControls / offersSearch
-    /// 只看广告 / 口白 / 纯音乐 / 暂无歌词那几档,跟 hasWordTiming、hasCurrentLine 无关,这两个字段按窗口自己
+    /// 只看广告 / 口白 / 纯音乐 / 暂无歌词 / 断网那几档,跟 hasWordTiming、hasCurrentLine 无关,这两个字段按窗口自己
     /// 当前行(`allLines[currentLineIndex]`)喂 —— 跟菜单栏那份 compactLine 同义,且两者本就是 body 依赖、不新增高频镜像。
     private var lyricsLineDisplay: LyricsLineDisplay {
         let currentLine = playback.currentLineIndex.flatMap { idx in
@@ -5456,12 +5432,25 @@ struct LyricsWindowView: View {
         return (state.icon, text, state.offersSearch && !playback.currentTrackUsesTranscript, state.offersEngineSettings)
     }
 
+    /// 这首只有一份没时间戳的纯文本可读:完整窗口画整篇,迷你窗口只说一句。
+    private var showsPlainLyrics: Bool {
+        !lyricsOnHold && playback.allLines.isEmpty && !playback.currentTrackPlainLyrics.isEmpty
+    }
+
     /// 纯文本歌词兜底的静态展示(见 currentTrackPlainLyrics 声明处注释)。不用 rightPane
     /// 主分支那一整套逐字/滚动锚/间奏点渲染管线——那套是为"跟着播放位置走"设计的,这里的
     /// 内容压根没有时间戳,没有"现在唱到哪一行"这回事,硬套上去只会画出一个恒定不动的
     /// "当前行"高亮,反而误导用户以为它在跟播放联动。
     @ViewBuilder
     private func plainLyricsFallback(leading: CGFloat, trailing: CGFloat) -> some View {
+        GeometryReader { viewport in
+            plainLyricsPage(leading: leading, trailing: trailing,
+                            insets: LyricsWindowEdgeFade.plainTextInsets(viewportHeight: viewport.size.height))
+        }
+    }
+
+    @ViewBuilder
+    private func plainLyricsPage(leading: CGFloat, trailing: CGFloat, insets: (top: CGFloat, bottom: CGFloat)) -> some View {
         // 字体、粗细、文字颜色、对齐跟这一尺寸的设置走;粗细比正文细几档,正文默认档推出来是常规字重。
         let side = lyricForcedSide ?? .leading
         ScrollView {
@@ -5486,8 +5475,8 @@ struct LyricsWindowView: View {
                         .tint(lyricTextColor)
                 }
             }
-            .padding(.top, 40)
-            .padding(.bottom, 60)
+            .padding(.top, insets.top)
+            .padding(.bottom, insets.bottom)
             .padding(.leading, leading)
             .padding(.trailing, trailing)
             .frame(maxWidth: .infinity, alignment: Alignment(horizontal: side.horizontalAlignment, vertical: .center))
@@ -5498,9 +5487,9 @@ struct LyricsWindowView: View {
             LinearGradient(
                 stops: [
                     .init(color: .clear, location: 0),
-                    .init(color: .clear, location: 0.075),
-                    .init(color: .black, location: 0.2),
-                    .init(color: .black, location: 0.9),
+                    .init(color: .clear, location: LyricsWindowEdgeFade.topClear),
+                    .init(color: .black, location: LyricsWindowEdgeFade.topSolid),
+                    .init(color: .black, location: LyricsWindowEdgeFade.bottomSolid),
                     .init(color: .clear, location: 1),
                 ],
                 startPoint: .top, endPoint: .bottom)

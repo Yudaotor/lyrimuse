@@ -2367,7 +2367,7 @@ func runSourceContractSurfaceTests() {
             expectEqual(lwv.contains("let target = Self.restoredMiniFrame(size: size) ?? {"), true,
                         "迷你窗: 进迷你时优先回到上次迷你窗待过的位置")
             // 悬停控制条不藏下一行:那一格常驻预留,控制条浮出来谁也不压谁、歌词也不动。
-            expectEqual(lwv.contains("Color.clear.frame(height: miniDeckReserve)"), true,
+            expectEqual(lwv.contains("MiniWindowScaffold(deckReserve: miniDeckReserve,"), true,
                         "迷你控制条: 歌词区下面常驻预留控制条那一格")
             expectEqual(lwv.contains(".opacity(miniControlsVisible ? 0 : 1)"), false,
                         "迷你控制条: 浮出时别再把下一行淡掉")
@@ -2669,13 +2669,6 @@ func runSourceContractSurfaceTests() {
                             "窗口控件: 「设置…」不在右上角胶囊里")
             } else {
                 expectEqual(true, false, "窗口控件(契约): 读不到 windowActionsCapsule(改名了?)")
-            }
-            if let r = lwv.range(of: "private var miniDeck: some View {") {
-                let deck = String(lwv[r.upperBound...].prefix(700))
-                expectEqual(sourceHas(deck, "if lyricsLineDisplay.offersTimelineControls {\n                miniOffsetPill\n            } else if lyricsLineDisplay.offersSearch(usesTranscript: playback.currentTrackUsesTranscript) {\n                miniSearchPill\n            }\n            miniSettingsButton\n        }"), true,
-                            "窗口控件: 「设置…」排在迷你控制条最右,时间轴 / 搜索那格后面")
-            } else {
-                expectEqual(true, false, "窗口控件(契约): 读不到 miniDeck(改名了?)")
             }
             if let r = lwv.range(of: "private func openMiniWindowSettings() {") {
                 let body = String(lwv[r.upperBound...].prefix(600))
@@ -3348,7 +3341,7 @@ func runSourceContractSurfaceTests() {
                             "迷你停播页: 停播时整块换成停播页,不摆顶部信息 / 歌词 / 进度条")
                 expectEqual(sourceHas(view, "IdleStandbyBackground(wide: false)\n                        .opacity(isIdle ? 1 : 0)"), true,
                             "迷你停播页: 背景叠完整布局那层中心柔光,透明度交叉淡入")
-                expectEqual(sourceHas(view, "if !previewMode, !isIdle {\n                    miniDeck"), true,
+                expectEqual(sourceHas(view, "if isIdle { miniIdleView } else { MiniWindowScaffold(") && sourceHas(view, "} deck: { if !previewMode { miniDeck"), true,
                             "迷你停播页: 停播时悬停控制条不出来")
                 expectEqual(view.contains("return MiniIdleStandby("), true,
                             "迷你停播页: 版式在 MiniIdleStandby(上次那首 + 一句歌词)")

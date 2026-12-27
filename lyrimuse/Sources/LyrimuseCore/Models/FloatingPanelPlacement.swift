@@ -29,3 +29,20 @@ public enum FloatingPanelPlacement {
                width: size.width, height: size.height)
     }
 }
+
+/// 挂在某颗按钮上的浮层(歌词窗口「…」菜单)此刻画不画、贴着哪块矩形。
+///
+/// 按钮在不在由调用方按自己的状态给,**别拿锚点有没有值当判据**:按钮随内容切换插入 / 移除时,SwiftUI 在同一帧里
+/// 会把 preference 的新旧两个值各交一遍,最后停在哪一个不一定,`onChange` 也可能整个漏掉(07 章决策 251)。
+/// 引用类型、不发布变化:在求值途中记,不触发重算。
+public final class PanelButtonAnchor {
+    private var last: CGRect?
+
+    public init() {}
+
+    /// `live` 是这一次求值拿到的锚点矩形。按钮在、锚点却没值时用最近一次拿到的;按钮不在一律不画。
+    public func rect(buttonShown: Bool, live: CGRect?) -> CGRect? {
+        if let live { last = live }
+        return buttonShown ? (live ?? last) : nil
+    }
+}

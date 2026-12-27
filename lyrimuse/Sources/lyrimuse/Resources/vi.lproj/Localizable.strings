@@ -566,6 +566,7 @@
 "仅搜索无歌词或仅有纯文本歌词的歌曲" = "Chỉ tìm bài hát chưa có lời hoặc chỉ có lời văn bản thuần";
 "仅显示前几行" = "Chỉ hiển thị vài dòng đầu";
 "仅显示所用播放器和播放进度，不发送歌名、歌手、专辑、歌词、链接和「在播放器上收听」按钮" = "Chỉ hiện trình phát đang dùng và tiến trình, không gửi tên bài hát, nghệ sĩ, album, lời, liên kết và nút “Nghe trên trình phát”";
+"仅有纯文本歌词" = "Chỉ có lời dạng văn bản thuần";
 "仅有纯文本，无时间戳" = "Chỉ có văn bản thuần, không có dấu thời gian";
 "仅查询 %@" = "chỉ truy vấn %@";
 "仅清除本机设置，备份与导出的文件不受影响；无法撤销" = "Chỉ xóa cài đặt trên máy Mac này, bản sao lưu và tệp đã xuất không bị ảnh hưởng; không thể hoàn tác";
@@ -975,6 +976,7 @@
 "可在 ListenBrainz 网站断开 Last.fm 导入，或关闭 Scrobble 到 Last.fm" = "Ngắt nhập Last.fm trên trang web ListenBrainz hoặc tắt Scrobble lên Last.fm";
 "可在任意 App 中触发，需包含 ⌘、⌥ 或 ⌃ 之一" = "Dùng được trong mọi ứng dụng, phải có ⌘, ⌥ hoặc ⌃";
 "可在其他设备上控制播放、跳转歌词" = "Điều khiển phát và chuyển tới dòng lời từ thiết bị khác";
+"可在完整窗口中查看" = "Xem trong cửa sổ cỡ đầy đủ";
 "可在快捷指令、Raycast、Alfred 等工具中打开；将指针悬停在上方的快捷键上，可拷贝对应操作的链接" = "Mở được từ Phím tắt, Raycast, Alfred và các công cụ tương tự; di chuột lên phím tắt ở trên để sao chép liên kết của thao tác đó";
 "可拖到任意位置" = "Kéo được tới bất kỳ đâu";
 "可添加" = "Có thể thêm";

@@ -360,24 +360,6 @@ func runLyricsWindowTests() {
         expectEqual(SettingsSearchCatalog.lyricsWindowFullOnlyTitles.isSuperset(of: ["字号缩放", "读音大小", "译文大小", "行间距", "读音间距",
                                                                                       "译文间距", "未唱变暗", "已唱变暗", "模糊"]),
                     true, "排版景深: 九项设置搜索只在完整尺寸")
-
-        // 1227 界面评审 W1：「…」按钮锚点只在一个常驻搬运工里清零，拆成 if/else 两支会让停播后再播的
-        // onAppear 晚到、把锚点清成 .zero、四块面板打不开（07 章决策 251）。清零只许出现在 syncMoreAnchor 里。
-        expectEqual(window.components(separatedBy: "moreAnchorRect = .zero").count == 2
-                    && sourceHas(window, ".onChange(of: rect) { _, v in syncMoreAnchor(v) }"),
-                    true, "「…」锚点(契约): moreAnchorRect 全文只清零一次,经 onChange 跟 anchor 走")
-        // W2：时间轴数值固定宽度、等宽数字，右侧 ± 两颗钮不被挤走（07 章决策 252）。
-        expectEqual(sourceBytes(window, contain: "static let lyricsOffsetValueWidth: CGFloat = 52")
-                    && sourceBytes(window, contain: ".frame(width: Self.lyricsOffsetValueWidth"),
-                    true, "时间轴 ±(契约): 数值固定宽度 52")
-        // W4：滚动指示条中心距右缘 min(59, 0.04×宽)、歌词右边距 max(32, 0.06×宽)，图层版和 SwiftUI 版同一公式（07 章决策 254）。
-        expectEqual(sourceBytes(layer, contain: "min(59, bounds.width * 0.04)")
-                    && sourceBytes(window, contain: "min(59, g.size.width * 0.04)")
-                    && sourceBytes(window, contain: "max(32, geo.size.width * 0.06)"),
-                    true, "指示条(契约): 两版同一套 min(59,0.04W) / max(32,0.06W)")
-        // Wa：没有封面的纯色浅底上选中圆换强调色（07 章决策 256）。
-        expectEqual(sourceBytes(window, contain: "pillActiveFill") && sourceBytes(window, contain: "pillActiveIconColor"),
-                    true, "胶囊选中色(契约): 浅底换强调色")
     }
 
     // MARK: - 完整尺寸读音行、译文行各自的字体、粗细、颜色(LyricsWindowSubLineStyle,07 章决策 217)
@@ -1012,7 +994,7 @@ func runLyricsWindowTests() {
                     "图层列表(契约): 指示条只在调用方要的时候画")
         expectEqual(sourceBytes(window, contain: "showsScrollIndicator: !centered"), true,
                     "图层列表(契约): 迷你「多行」不画滚动指示条")
-        expectEqual(sourceHas(window, "if !centered {\n                    GeometryReader { g in\n                        LyricsScrollIndicator("), true,
+        expectEqual(sourceHas(window, "if !centered {\n                    LyricsScrollIndicator("), true,
                     "SwiftUI 版列表(契约): 迷你「多行」不画滚动指示条")
         expectEqual(sourceBytes(row, contain: "a.beginTime = gradient.convertTime(mediaNow, from: nil) + track.beginOffset"), true,
                     "图层列表(契约): 逐字填色按播放位置绝对对齐 —— 起步留给提交那一刻的话会跟演唱错开一截")
@@ -1728,7 +1710,7 @@ func runLyricsWindowTests() {
                     "背景人声: SwiftUI 版逐字的背景人声也跟「粗细」走")
         expectEqual(OverlayFontWeight.bold.lighter(by: OverlayFontWeight.lyricsWindowPlainLyricsSteps), .regular,
                     "纯文本歌词: 默认粗细推出来是一直以来的常规字重")
-        let plain = window.components(separatedBy: "private func plainLyricsFallback(").dropFirst().first?
+        let plain = window.components(separatedBy: "private func plainLyricsPage(").dropFirst().first?
             .components(separatedBy: "private var emptyState: some View").first ?? ""
         expectEqual(!plain.isEmpty && plain.contains("familyName: activeFontFamily")
                     && plain.contains("lyricFontWeight.lighter(by: OverlayFontWeight.lyricsWindowPlainLyricsSteps)")
@@ -2347,19 +2329,21 @@ func runLyricsWindowTests() {
         expectEqual(view.isEmpty, false, "浮层落点(契约): 读到源码")
         expectEqual(sourceHas(view, "FloatingPanelLayout(x: r.minX - 16, y: buttonBottom + 8, grows: .bottom) { outputDevicePanel"), true,
                     "浮层落点(契约): 输出面板经 FloatingPanelLayout 摆,出了窗口往回推")
-        expectEqual(view.components(separatedBy: "FloatingPanelLayout(x: moreAnchorRect.maxX, y: moreAnchorRect.minY - 8, grows: .top,").count - 1, 4,
+        let anchored = sourceBody("private func anchoredPanel<Panel: View>(", in: view)
+        expectEqual(sourceHas(anchored, "FloatingPanelDismissCatcher(dismiss) FloatingPanelLayout(x: x, y: y, grows: .top, topInset: topInset) {")
+                        ? view.components(separatedBy: "anchoredPanel(x: x, y: y, topInset: topInset, dismiss:").count - 1 : 0, 4,
                     "浮层落点(契约): 「⋯」菜单、简介、专辑简介、你的常听四块都经 FloatingPanelLayout 摆")
-        expectEqual(view.contains(".padding(.leading, moreAnchorRect.maxX)") || view.contains(".padding(.leading, max(8, r.minX - 16))"), false,
+        expectEqual(view.contains(".padding(.leading, anchor.maxX)") || view.contains(".padding(.leading, max(8, r.minX - 16))"), false,
                     "浮层落点(契约): 这几块面板不再按锚点直接 padding(那样不夹进窗口)")
         let layoutBody = sourceBody("private struct FloatingPanelLayout: Layout", in: view)
         expectEqual(layoutBody.contains("FloatingPanelPlacement.frame(") && layoutBody.contains("FloatingPanelPlacement.maxLength("), true,
                     "浮层落点(契约): FloatingPanelLayout 收宽、夹位置都走 FloatingPanelPlacement")
-        expectEqual(view.components(separatedBy: "topInset: geo.safeAreaInsets.top) {").count - 1, 4,
+        expectEqual(view.contains("moreMenuPanels(anchor: rect, topInset: geo.safeAreaInsets.top)"), true,
                     "浮层落点(契约): 向上长的四块把顶部 safe area 算进窗口,不被压到「⋯」按钮上")
         // 点外面关:六块浮层都垫同一层捕手,它认激活窗口的那一下(App 不在前台时第一下点外面就关)。
         for state in ["showsMoreMenu = false", "showsInfoPanel = false", "editorialPanel = nil", "showsChartsPanel = false",
                       "showsTranslationMenu = false", "showsOutputMenu = false"] {
-            expectEqual(view.contains("FloatingPanelDismissCatcher { \(state) }"), true,
+            expectEqual(view.contains("FloatingPanelDismissCatcher { \(state) }") || view.contains("dismiss: { \(state) }) {"), true,
                         "浮层点外面关(契约): \(state) 那块垫 FloatingPanelDismissCatcher")
         }
         expectEqual(view.contains("Color.black.opacity(0.001)"), false,

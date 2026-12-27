@@ -566,6 +566,7 @@
 "仅搜索无歌词或仅有纯文本歌词的歌曲" = "Yalnızca şarkı sözü olmayan veya yalnızca düz metin sözü olan parçalar";
 "仅显示前几行" = "Yalnızca ilk birkaç satır gösterilir";
 "仅显示所用播放器和播放进度，不发送歌名、歌手、专辑、歌词、链接和「在播放器上收听」按钮" = "Yalnızca kullandığınız çalar ve ilerleme gösterilir. Parça adı, sanatçı, albüm, şarkı sözleri, bağlantılar ve “Çalarda Dinle” düğmesi gönderilmez";
+"仅有纯文本歌词" = "Yalnızca Düz Metin Şarkı Sözü";
 "仅有纯文本，无时间戳" = "Yalnızca düz metin, zamanlama yok";
 "仅查询 %@" = "yalnızca %@ sorgulandı";
 "仅清除本机设置，备份与导出的文件不受影响；无法撤销" = "Yalnızca bu Mac’teki ayarları siler; yedekler ve dışa aktarılan dosyalar korunur. Geri alınamaz";
@@ -975,6 +976,7 @@
 "可在 ListenBrainz 网站断开 Last.fm 导入，或关闭 Scrobble 到 Last.fm" = "ListenBrainz web sitesinde Last.fm içe aktarmasının bağlantısını kesin ya da Last.fm’e skroplamayı kapatın";
 "可在任意 App 中触发，需包含 ⌘、⌥ 或 ⌃ 之一" = "Her uygulamada çalışır; ⌘, ⌥ veya ⌃ tuşlarından birini içermelidir";
 "可在其他设备上控制播放、跳转歌词" = "Diğer aygıtlardan çalma denetlenebilir ve sözlere atlanabilir";
+"可在完整窗口中查看" = "Tam boyutlu pencerede görüntülenebilir";
 "可在快捷指令、Raycast、Alfred 等工具中打开；将指针悬停在上方的快捷键上，可拷贝对应操作的链接" = "Kestirmeler, Raycast, Alfred gibi araçlardan açılabilir; bir işlemin bağlantısını kopyalamak için imleci yukarıdaki kestirmenin üzerine getirin";
 "可拖到任意位置" = "İstediğiniz yere sürükleyebilirsiniz";
 "可添加" = "Eklenebilir";
