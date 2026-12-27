@@ -31,7 +31,7 @@ struct OverlayPlacementSettingsRows: View {
             .settingsSearchHighlight(title: L10n.t("位置"))
             // 标题和两档同一行、说明另起一行铺满:浮层宽 420,说明放在标题下面会被分段控件挤成一窄条。
             // 行名、图标跟灵动岛「屏幕」那一行同一套(「显示在」+ display)。
-            SettingsRawRow(insetToText: true, icon: "display") {
+            SettingsRawRow(insetToText: true, icon: "display", centersIconOnFirstLine: true) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
                         Text(L10n.t("显示在"))
@@ -42,6 +42,7 @@ struct OverlayPlacementSettingsRows: View {
                             label: { $0 ? L10n.t("跟随当前窗口") : L10n.t("固定") },
                             minWidth: 56)
                     }
+                    .settingsIconLine()
                     Text(settings.overlayFollowsActiveScreen
                          ? L10n.t("随当前窗口切换屏幕，相对位置不变")
                          : L10n.t("始终停留在所放置的屏幕"))

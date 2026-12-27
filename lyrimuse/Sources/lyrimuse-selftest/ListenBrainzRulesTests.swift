@@ -166,7 +166,7 @@ func runListenBrainzRulesTests() {
                 && !sourceBytes(tab, contain: "joined(separator: \"，\")"), true,
                 "补交结果: 报被拒条数和中断原因(同 Last.fm),分句逗号按界面语言")
     expectEqual(sourceHas(sourceBody("private var listenBrainzRulesCard: some View", in: tab),
-                          "SettingsCard(cornerRadius: 18) {\nSettingsCardHeader(title: L10n.t(\"提交规则\"))\nCardDivider()"), true,
+                          "SettingsCard(cornerRadius: 18) {\nSettingsCardHeader(title: L10n.t(\"提交规则\"))\nif features.listenBrainzSubmit {"), true,
                 "规则卡: 第一行是卡头「提交规则」(同 Last.fm「Scrobble 规则」)")
     // 页头的待补交:有待补交、正在补交、刚补交完时出现(同 Last.fm 页),只在连着账号时;规则卡里不再有补交(12 章决策 169)。
     let headerControls = sourceBody("private var accountHeaderControls: some View", in: tab)

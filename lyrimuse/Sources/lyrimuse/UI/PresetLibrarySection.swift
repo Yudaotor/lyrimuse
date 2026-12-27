@@ -153,6 +153,7 @@ struct PresetLibrarySection<Item: PresetLibraryItem, Card: View>: View {
                     .fixedSize()
             }
             .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
         case .renaming(let id):
             HStack(spacing: 8) {
                 nameField(placeholder: texts.renamingPlaceholder) { rename(id) }
@@ -163,6 +164,7 @@ struct PresetLibrarySection<Item: PresetLibraryItem, Card: View>: View {
                     .fixedSize()
             }
             .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
         case .confirmingDeletion(let id):
             if let item = saved.first(where: { $0.id == id }) {
                 HStack(spacing: 8) {
@@ -182,6 +184,7 @@ struct PresetLibrarySection<Item: PresetLibraryItem, Card: View>: View {
                         .fixedSize()
                 }
                 .settingsGlassButtons()
+                .buttonBorderShape(.capsule)
             }
         }
     }

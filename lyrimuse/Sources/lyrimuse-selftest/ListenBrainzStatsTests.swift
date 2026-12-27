@@ -493,9 +493,9 @@ func runListenBrainzStatsTests() {
                     && !sourceHas(accountsTab, "ListeningStatsSource")
                     && sourceHas(settingsView, #"SettingsRow(icon: "macwindow", title: L10n.t("歌词窗口")) {"#)
                     && !sourceHas(settingsView, ".buttonBorderShape(.capsule) } ListeningStatsSourceRow() }")
-                    && sourceHas(settingsView, #"SettingsGroupCard(title: L10n.t("内容")) { VStack(spacing: 0) { lyricsWindowContentRows ListeningStatsSourceRow() } }"#)
+                    && sourceHas(settingsView, #"SettingsGroupCard(title: L10n.t("内容")) { SettingsRowGroupStack { lyricsWindowContentRows ListeningStatsSourceRow() } }"#)
                     && sourceHas(settingsView, #"SettingsPopoverShell(title: L10n.t("内容"), width: 440) { VStack(spacing: 0) { lyricsWindowContentRows } }"#)
-                    && sourceHas(lbSection, "if hub.bothConnected { CardDivider() SettingsRow(icon: \"chart.bar.xaxis\", title: L10n.t(\"统计来源\"),")
+                    && sourceHas(lbSection, "if hub.bothConnected { SettingsRowGroup { SettingsRow(icon: \"chart.bar.xaxis\", title: L10n.t(\"统计来源\"),")
                     && sourceHas(lbSection, "SettingsGlassTabPicker(selection: $settings.listeningStatsSource,"), true,
                     "统计来源(契约): 在歌词窗口页抽屉「内容」组、两个账号都连着才有,账号页规则段和工具栏浮层不放")
         // 引擎写的待重发队列文件名、入队时刻字段跟 App 读的一样。

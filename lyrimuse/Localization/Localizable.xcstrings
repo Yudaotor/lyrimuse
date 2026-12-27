@@ -106987,103 +106987,103 @@
         }
       }
     },
-    "（选择后同时添加到「其他 App」）" : {
+    "选择后同时添加到「其他 App」" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " (fügt sie auch zu „Andere Apps“ hinzu)"
+            "value" : "Wird auch zu „Andere Apps“ hinzugefügt"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " (also adds it to Other Apps)"
+            "value" : "Also adds the browser to Other Apps"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " (también se añade a «Otras apps»)"
+            "value" : "También se añade a «Otras apps»"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " (l’ajoute aussi aux « Autres apps »)"
+            "value" : "Le navigateur est aussi ajouté aux « Autres apps »"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " (चुनने पर “अन्य ऐप्स” में भी जुड़ जाता है)"
+            "value" : "चुनने पर “अन्य ऐप्स” में भी जुड़ जाता है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " (la aggiunge anche ad “Altre app”)"
+            "value" : "Aggiunge il browser anche ad “Altre app”"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "（選択すると「その他のApp」にも追加されます）"
+            "value" : "選択すると「その他のApp」にも追加されます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " (선택하면 ‘기타 앱’에도 추가됨)"
+            "value" : "선택하면 ‘기타 앱’에도 추가됨"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " (também adiciona a “Outros apps”)"
+            "value" : "Também adiciona o navegador a “Outros apps”"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " (также добавит его в «Другие приложения»)"
+            "value" : "Браузер также добавится в «Другие приложения»"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " (เพิ่มไปยัง “แอปอื่นๆ” ด้วย)"
+            "value" : "เพิ่มไปยัง “แอปอื่นๆ” ด้วย"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " (“Diğer Uygulamalar” listesine de ekler)"
+            "value" : "“Diğer Uygulamalar” listesine de ekler"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " (заразом додається до списку «Інші програми»)"
+            "value" : "Браузер також додасться до списку «Інші програми»"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " (đồng thời thêm vào “Ứng dụng khác”)"
+            "value" : "Đồng thời thêm vào “Ứng dụng khác”"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "（选择后同时添加到「其他 App」）"
+            "value" : "选择后同时添加到「其他 App」"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "（選擇後同時新增到「其他 App」）"
+            "value" : "選擇後同時新增到「其他 App」"
           }
         }
       }

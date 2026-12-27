@@ -181,6 +181,7 @@ struct GlassInfoButton<Actions: View>: View {
                     }
                     .font(.callout)
                     .settingsGlassButtons()
+                    .buttonBorderShape(.capsule)
                 }
             }
             .padding(12)

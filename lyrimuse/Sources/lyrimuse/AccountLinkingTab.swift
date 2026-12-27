@@ -976,7 +976,6 @@ struct AccountLinkingTab: View {
     private var listenBrainzRulesCard: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("提交规则"))
-            CardDivider()
             if features.listenBrainzSubmit {
                 listenBrainzSubmitRules
             } else {
@@ -1423,9 +1422,10 @@ struct AccountLinkingTab: View {
     private var listenBrainzFields: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("账号信息"))
-            SettingsRawRow(insetToText: true, icon: "key.fill") {
+            SettingsRawRow(insetToText: true, icon: "key.fill", centersIconOnFirstLine: true) {
                 VStack(alignment: .leading, spacing: 8) {
                     listenBrainzTokenRow
+                        .settingsIconLine()
                     HStack(spacing: 8) {
                         listenBrainzTokenStatus(listenBrainzCardTokenState)
                         Spacer(minLength: 0)
@@ -1453,7 +1453,7 @@ struct AccountLinkingTab: View {
     private var stateRelayFields: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("连接信息"))
-            SettingsRawRow(insetToText: true, icon: "link") {
+            SettingsRawRow(insetToText: true, icon: "link", centersIconOnFirstLine: true) {
                 // 标题和「?」常驻在框外:卡片不在 Form 里,TextField 自带的 label 不显示。
                 HStack {
                     HStack(spacing: 4) {
@@ -1474,7 +1474,7 @@ struct AccountLinkingTab: View {
                 }
             }
             CardDivider()
-            SettingsRawRow(insetToText: true, icon: "key.fill") {
+            SettingsRawRow(insetToText: true, icon: "key.fill", centersIconOnFirstLine: true) {
                 SecretFieldRow(L10n.t("访问令牌"), value: $config.stateRelayToken)
             }
             if let note = relayPushNote {
@@ -2144,7 +2144,6 @@ struct AccountLinkingTab: View {
             // (歌词来源 / 已信任的其它播放器 / 配置备份与搬家);③这张卡已经在「设置」那一段
             // 里了,标题再写一遍「设置」是重复。搜索目录(SettingsSearchCatalog)登记同一标题。
             SettingsCardHeader(title: L10n.t("Scrobble 规则"))
-            CardDivider()
             if features.lastfmMirrorScrobble {
                 SettingsRow(
                     icon: "text.magnifyingglass",
@@ -3255,7 +3254,6 @@ struct AccountLinkingTab: View {
             }
             SettingsCard(cornerRadius: 18) {
                 SettingsCardHeader(title: L10n.t("歌曲信息"))
-                CardDivider()
                 discordLineRow(L10n.t("第一行"), icon: "1.circle", selection: $appSettings.discordLine1)
                 CardDivider()
                 discordLineRow(L10n.t("第二行"), icon: "2.circle", selection: $appSettings.discordLine2)
@@ -3281,7 +3279,6 @@ struct AccountLinkingTab: View {
             // 用户名下方:写不出来的那档变灰(`statusLines(for:layout:)`,档数不变,免得整排缩放)。
             SettingsCard(cornerRadius: 18) {
                 SettingsCardHeader(title: L10n.t("状态文字"))
-                CardDivider()
                 SettingsRow(icon: "music.note", title: L10n.t("「正在收听」后面显示"),
                             help: L10n.t("资料卡「正在收听 ××」中的 ××。iOS 版和网页版 Discord 不支持此项，仍显示播放器名\n选择歌名或歌手时，用户名下方无法再选择「播放器」")) {
                     SettingsGlassTabPicker(
@@ -3330,7 +3327,6 @@ struct AccountLinkingTab: View {
             .disabled(hidesSong)
             SettingsCard(cornerRadius: 18) {
                 SettingsCardHeader(title: L10n.t("封面与进度"))
-                CardDivider()
                 SettingsRow(icon: "app.badge", title: L10n.t("封面角标")) {
                     SettingsGlassMenuPicker(
                         selection: $appSettings.discordBadge,

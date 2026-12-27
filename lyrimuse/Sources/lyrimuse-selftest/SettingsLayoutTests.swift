@@ -235,4 +235,39 @@ func runSettingsLayoutTests() {
                             && sourceCount(text, "（%2$@ 至 %3$@）") == sourceCount(text, "（%2$@）"), true, "日期范围(契约): \(path) 每句「至」都有只写一天的那一句")
         }
     }
+
+    do {
+        print("\n== 设置排法: 卡头、统计来源、分段、按钮形状、浏览器菜单 ==")
+        var headerLines: [String] = []
+        let app = sources.appendingPathComponent("lyrimuse")
+        for case let url as URL in FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil) ?? .init() where url.pathExtension == "swift" {
+            guard let text = try? String(contentsOf: url, encoding: .utf8), sourceBytes(text, contain: "SettingsCardHeader(") else { continue }
+            let lines = strippingCommentLines(text).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            for (line, next) in zip(lines, lines.dropFirst()) where line.hasPrefix("SettingsCardHeader(") && next == "CardDivider()" {
+                headerLines.append(url.lastPathComponent + ": " + line)
+            }
+        }
+        expectEqual(headerLines, [], "卡头(契约): 标题下面不画分隔线(14 章决策 76)")
+
+        let content = sourceBody("struct ListeningStatsSourceRow: View {", in: src("lyrimuse/ListenBrainzStatsSection.swift"))
+        expectEqual(sourceHas(content, "if hub.bothConnected { SettingsRowGroup { SettingsRow(") && !content.contains("CardDivider()"), true, "统计来源(契约): 自己带分组框")
+
+        let design = src("lyrimuse/Settings/SettingsDesignSystem.swift")
+        expectEqual(sourceHas(sourceBody("struct SettingsPillSegmentedControl<T: Hashable>: View {", in: design), "followsWindow && !inPopover && activeState == .inactive"), true,
+                    "胶囊分段(契约): 只在设置页上跟着窗口变灰,浮层里不变")
+        expectEqual(appCodeOccurrences(of: ".environment(\\.settingsSegmentsFollowWindow, true)"), ["lyrimuse/SettingsView.swift"],
+                    "胶囊分段(契约): 只有设置窗口跟着变灰,从不激活的面板里不给")
+
+        let settings = src("lyrimuse/SettingsView.swift")
+        let menu = sourceBody("private func addBrowserMenuEntries(_ addable: [String], platformID: String) -> [SettingsGlassMenuEntry] {", in: settings)
+        expectEqual(sourceHas(menu, ".action(FeatureSettingsStore.appDisplayName(forBundleID: bundleID) ?? bundleID)"), true, "浏览器菜单(契约): 每条只写浏览器名")
+        expectEqual(sourceHas(menu, "if addable.contains(where: { stores.trustedPlayers[$0] == nil }) { entries.append(.note(") && sourceCount(menu, "L10n.t(\"选择后同时添加到「其他 App」\")") == 1, true,
+                    "浏览器菜单(契约): 说明只在有还没加进「其他 App」的时写一次,在最下面")
+
+        // 设置行、开关小块的行尾按钮统一是胶囊,各页不用自己写。
+        let plain = strippingCommentLines(design)
+        expectEqual(sourceCount(plain, ".settingsGlassButtons() .buttonBorderShape(.capsule)"), sourceCount(plain, ".settingsGlassButtons()"),
+                    "按钮形状(契约): 设计系统里挂玻璃按钮的插槽都带胶囊形状")
+        expectEqual(sourceHas(src("lyrimuse/Settings/LyricsImportSettingsCard.swift"), ".settingsGlassButtons() .buttonBorderShape(.capsule)"), true, "按钮形状(契约): 「歌词导入」卡是胶囊")
+    }
 }

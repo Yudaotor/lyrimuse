@@ -63,6 +63,7 @@ struct LyricsImportSettingsCard: View {
             }
         }
         .settingsGlassButtons()
+        .buttonBorderShape(.capsule)
     }
 
     private func chooseImportFolder() {

@@ -741,6 +741,7 @@ struct SettingsView: View {
         }
         .environment(\.previewHostVisible, windowSurface.isVisible)
         .environment(\.settingsFestival, seasonal.festival)
+        .environment(\.settingsSegmentsFollowWindow, true)
         // 播放器页那张引擎状态卡直接用它发布的状态,不再自己每 2 秒起一次 launchctl。
         .environmentObject(playerHealth)
         .background(SettingsWindowConfigurator(surface: windowSurface, sidebarDefaultWidth: sidebarWidth))
@@ -3348,7 +3349,7 @@ private struct AppearanceSettingsTab: View {
                         SettingsGroupCard(title: L10n.t("行为")) { lyricsWindowBehaviorRows }
                     }
                     SettingsGroupCard(title: L10n.t("内容")) {
-                        VStack(spacing: 0) {
+                        SettingsRowGroupStack {
                             lyricsWindowContentRows
                             ListeningStatsSourceRow()
                         }
@@ -6485,12 +6486,17 @@ private struct PlayerSettingsTab: View {
         }
     }
 
-    /// 菜单里给还没信任过的候选加一句提示,别让用户点了之后才发现"顺带把这个浏览器也加进了
-    /// 通用信任列表"这件事很意外。
-    private func addBrowserMenuLabel(_ bundleID: String) -> String {
-        let name = FeatureSettingsStore.appDisplayName(forBundleID: bundleID) ?? bundleID
-        guard stores.trustedPlayers[bundleID] == nil else { return name }
-        return name + L10n.t("（选择后同时添加到「其他 App」）")
+    /// 「+」菜单:每条只写浏览器名;里面有还没加进「其他 App」的,最下面说一次选了会一并加进去。别拼在每条后面:
+    /// 浮层一行放不下,会截在名字中间。
+    private func addBrowserMenuEntries(_ addable: [String], platformID: String) -> [SettingsGlassMenuEntry] {
+        var entries: [SettingsGlassMenuEntry] = addable.map { bundleID in
+            .action(FeatureSettingsStore.appDisplayName(forBundleID: bundleID) ?? bundleID) { trustAndPairBrowser(bundleID, platformID: platformID) }
+        }
+        entries += [.divider, .action(L10n.t("从应用程序中选择…")) { chooseBrowserFromApplications(platformID: platformID) }]
+        if addable.contains(where: { stores.trustedPlayers[$0] == nil }) {
+            entries.append(.note(L10n.t("选择后同时添加到「其他 App」")))
+        }
+        return entries
     }
 
     // 配对/取消配对都走同一套"改 AppSettings(持久化)+ 同步进
@@ -6713,9 +6719,7 @@ private struct PlayerSettingsTab: View {
                     systemImage: "plus",
                     height: 22,
                     help: L10n.t("配对浏览器"),
-                    entries: addable.map { bundleID in
-                        .action(addBrowserMenuLabel(bundleID)) { trustAndPairBrowser(bundleID, platformID: platform.id) }
-                    } + [.divider, .action(L10n.t("从应用程序中选择…")) { chooseBrowserFromApplications(platformID: platform.id) }]
+                    entries: addBrowserMenuEntries(addable, platformID: platform.id)
                 )
             }
         }
@@ -9009,6 +9013,7 @@ private struct LXOpenAPIGuide: View {
                 dismiss()
             }
             .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
         }
         .padding(14)
         .frame(width: 300, alignment: .leading)
@@ -9034,6 +9039,7 @@ private struct PearAPIGuide: View {
                 dismiss()
             }
             .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
         }
         .padding(14)
         .frame(width: 300, alignment: .leading)
@@ -9056,6 +9062,7 @@ private struct YtmRsRemoteGuide: View {
                 dismiss()
             }
             .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
         }
         .padding(14)
         .frame(width: 300, alignment: .leading)
@@ -9227,6 +9234,7 @@ private struct AboutSettingsTab: View {
                 .accessibilityHint(L10n.t("与其他用户交流，也可在此提问或提出建议"))
                 .settingsSearchHighlight(title: L10n.t("QQ 群"))
             }
+            .buttonBorderShape(.capsule)
             .padding(.top, 4)
         }
         // 撑满卡片列的宽度,装饰层才铺得到两侧(否则 background 只有居中那一列文字那么宽)。

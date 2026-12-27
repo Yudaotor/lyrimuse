@@ -3323,7 +3323,7 @@ func runSourceContractSurfaceTests() {
                 if let design = read("Settings/SettingsDesignSystem.swift") {
                     let pill = sourceBody("struct SettingsPillSegmentedControl<T: Hashable>: View {", in: design)
                     expectEqual(!pill.isEmpty && !pill.contains("value: selection)")
-                                    && sourceHas(pill, "Capsule().fill(Color.accentColor)\n.animation(fade) { $0.opacity(isSelected ? 1 : 0) }"), true,
+                                    && sourceHas(pill, "Capsule().fill(dimmed ? Color.secondary.opacity(0.55) : Color.accentColor)\n.animation(fade) { $0.opacity(isSelected ? 1 : 0) }"), true,
                                 "胶囊分段: 换档动画只套在选中底透明度和字色上,不整排挂 .animation(value:)(07 章决策 206)")
                 } else {
                     expectEqual(true, false, "胶囊分段: 读不到 Settings/SettingsDesignSystem.swift(路径挪了?)")

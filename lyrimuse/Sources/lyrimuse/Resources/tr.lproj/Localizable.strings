@@ -3518,6 +3518,7 @@
 "选择 Lyrimuse 应视为播放器的 App" = "Lyrimuse’un çalar olarak kabul edeceği uygulamayı seçin";
 "选择…" = "Seç…";
 "选择一个会自动同步的文件夹（如 Dropbox、坚果云、OneDrive），在新 Mac 上选择同一文件夹即可恢复" = "Otomatik eşzamanlanan bir klasör seçin (Dropbox veya OneDrive gibi). Yeni Mac’te aynı klasörü seçerek geri yükleyebilirsiniz";
+"选择后同时添加到「其他 App」" = "“Diğer Uygulamalar” listesine de ekler";
 "选择存放歌词文件的文件夹" = "Şarkı sözü dosyalarınızın bulunduğu klasörü seçin";
 "选择左侧或表格中的其他条目，可与当前条目逐项对比" = "Geçerli kayıtla karşılaştırmak için soldan veya tablodan başka bir kayıt seçin";
 "选择左侧的设置分类" = "Soldan Bir Ayar Kategorisi Seçin";
@@ -3763,7 +3764,6 @@
 "（%@）" = " (%@)";
 "（已调）" = " (ayarlandı)";
 "（正在播放）" = " (şu an çalıyor)";
-"（选择后同时添加到「其他 App」）" = " (“Diğer Uygulamalar” listesine de ekler)";
 "；" = "; ";
 "；共用歌词的同曲条目也将一并更改" = "; bu parçanın şarkı sözlerini paylaşan diğer kayıtları da değişir";
 "；另外 %d 个同曲条目也将使用此版本" = "; aynı parçanın diğer %d kaydı da bu sürümü kullanacak";

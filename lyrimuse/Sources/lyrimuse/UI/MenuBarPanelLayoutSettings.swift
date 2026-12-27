@@ -458,6 +458,7 @@ struct MenuBarPanelLayoutRows: View {
             }
         }
         .settingsGlassButtons()
+        .buttonBorderShape(.capsule)
         .controlSize(.small)
         .fixedSize()
         return ViewThatFits(in: .horizontal) {

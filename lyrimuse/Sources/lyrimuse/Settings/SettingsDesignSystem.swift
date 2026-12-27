@@ -852,6 +852,10 @@ private struct SettingsBoxedGroupsKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct SettingsSegmentsFollowWindowKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 private struct SettingsOutlinedTilesKey: EnvironmentKey {
     static let defaultValue = false
 }
@@ -861,6 +865,13 @@ extension EnvironmentValues {
     var settingsInPopover: Bool {
         get { self[SettingsInPopoverKey.self] }
         set { self[SettingsInPopoverKey.self] = newValue }
+    }
+
+    /// `SettingsPillSegmentedControl` 的选中底跟着窗口退成灰色。只有设置窗口给 true;菜单栏面板、歌词窗口这类从不激活的
+    /// 面板不给,那里 `controlActiveState` 一直是没激活,跟着走就永远是灰的(14 章决策 382)。
+    var settingsSegmentsFollowWindow: Bool {
+        get { self[SettingsSegmentsFollowWindowKey.self] }
+        set { self[SettingsSegmentsFollowWindowKey.self] = newValue }
     }
 
     /// 小块(`SettingsToggleTile` / `SettingsControlCell`)画成极淡的底加一圈细描边,不用默认的灰底。直接铺在设置页卡片上、
@@ -1112,6 +1123,7 @@ struct SettingsToggleTile<Accessory: View>: View {
                     accessory()
                         .fixedSize()
                         .settingsGlassButtons()
+                        .buttonBorderShape(.capsule)
                 }
                 VStack(alignment: .trailing, spacing: 4) {
                     HStack(spacing: 6) {
@@ -1124,6 +1136,7 @@ struct SettingsToggleTile<Accessory: View>: View {
                     accessory()
                         .fixedSize()
                         .settingsGlassButtons()
+                        .buttonBorderShape(.capsule)
                 }
             }
             Toggle("", isOn: isOn)
@@ -1706,6 +1719,7 @@ struct SettingsRow<Trailing: View>: View {
             // 实机截图就是这个样子),跟参考设计差得很远。
             .toggleStyle(.switch)
             .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
     }
 }
 
@@ -1858,6 +1872,7 @@ struct SettingsSubRow<Trailing: View>: View {
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .settingsGlassButtons()
+                .buttonBorderShape(.capsule)
                 .frame(maxWidth: trailingWidth)
         }
         // 直接取主行文字左起点 —— 标题落在主行标题那一列。
@@ -1882,6 +1897,9 @@ struct SettingsRawRow<Content: View>: View {
     var insetToText = false
     /// 只在 `insetToText` 时画,放在图标列里。一张卡里别的行都有图标时给上,免得这一行像漏画了图标。
     var icon: String?
+    /// 第一行里有输入框、按钮、分段这类比文字高的控件时给 true:图标对着第一行居中,不然顶端对齐会比文字高出几个点。
+    /// 内容不止一行时,第一行要挂 `settingsIconLine()`(只有一行的不用,默认就是整块的中线)。
+    var centersIconOnFirstLine = false
     @ViewBuilder let content: () -> Content
 
     /// 有图标时图标列 + 间距补足 `textLeadingInset`;没有图标时由内边距直接补足。别靠一个包着条件视图的
@@ -1892,7 +1910,7 @@ struct SettingsRawRow<Content: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: SettingsRowMetrics.iconTextSpacing) {
+        HStack(alignment: centersIconOnFirstLine ? .settingsIconLine : .top, spacing: SettingsRowMetrics.iconTextSpacing) {
             if insetToText, let icon {
                 SymbolImage(name: icon, size: 13)
                     .foregroundStyle(.secondary)
@@ -1900,7 +1918,7 @@ struct SettingsRawRow<Content: View>: View {
                     // 符号有 CJK 变体,中文界面下会被渲染成汉字)。
                     .environment(\.locale, Locale(identifier: "en"))
                     .frame(width: SettingsRowMetrics.iconWidth, alignment: .center)
-                    .padding(.top, 1)
+                    .padding(.top, centersIconOnFirstLine ? 0 : 1)
             }
             content()
         }
@@ -1908,6 +1926,22 @@ struct SettingsRawRow<Content: View>: View {
         .padding(.trailing, SettingsRowMetrics.horizontalPadding)
         .modifier(SettingsRowVerticalPadding())
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private enum SettingsIconLineAlignment: AlignmentID {
+    static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
+}
+
+private extension VerticalAlignment {
+    /// `SettingsRawRow` 的图标对着内容里哪条线,见 `centersIconOnFirstLine`。
+    static let settingsIconLine = VerticalAlignment(SettingsIconLineAlignment.self)
+}
+
+extension View {
+    /// `SettingsRawRow(centersIconOnFirstLine: true)` 里内容不止一行时,挂在第一行上:图标对着它居中。
+    func settingsIconLine() -> some View {
+        alignmentGuide(.settingsIconLine) { $0[VerticalAlignment.center] }
     }
 }
 
@@ -3150,7 +3184,8 @@ private struct GlassPopoverMenuRow: View {
 
 // MARK: - 自定义分段控件
 
-/// 胶囊分段选择器:选中项强调色底、白字。纯 SwiftUI 手搭,每项给 `minWidth`,整体宽度只由自己定 —— 系统分段控件会随
+/// 胶囊分段选择器:选中项强调色底、白字,设置页上窗口不在前台时退成灰底(同 `SettingsGlassTabPicker`;浮层、sheet、别的窗口里
+/// 恒为强调色)。纯 SwiftUI 手搭,每项给 `minWidth`,整体宽度只由自己定 —— 系统分段控件会随
 /// 选中项改变整体宽度(见 04 章「对齐方式」那条决策),在浮层里选中态还是灰底,跟这个不是一套。
 /// `fillsWidth` 时各项均分整行;否则按理想宽度落位(`.fixedSize`)。不固定的话放进 `SettingsRow` 尾部时,那一行的标题列、
 /// Spacer 和它三者均分剩余宽度,它会被压到 minWidth 下限,英文标签被截成「Automa…」;固定之后亏空转给标题(换行还读得出来)。
@@ -3163,6 +3198,11 @@ struct SettingsPillSegmentedControl<T: Hashable>: View {
     /// 暂时不能选的档:变灰、点不了,位置照留(理由同 `SettingsGlassTabPicker.isDisabled`)。
     var isDisabled: (T) -> Bool = { _ in false }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.controlActiveState) private var activeState
+    @Environment(\.settingsSegmentsFollowWindow) private var followsWindow
+    @Environment(\.settingsInPopover) private var inPopover
+
+    private var dimmed: Bool { followsWindow && !inPopover && activeState == .inactive }
 
     var body: some View {
         let fade: Animation? = reduceMotion ? nil : .easeOut(duration: 0.15)
@@ -3189,7 +3229,7 @@ struct SettingsPillSegmentedControl<T: Hashable>: View {
                     $0.foregroundStyle(isSelected ? AnyShapeStyle(Color.white) : disabled ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
                 }
                 .background {
-                    Capsule().fill(Color.accentColor)
+                    Capsule().fill(dimmed ? Color.secondary.opacity(0.55) : Color.accentColor)
                         .animation(fade) { $0.opacity(isSelected ? 1 : 0) }
                 }
                 .disabled(disabled)
