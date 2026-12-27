@@ -50,8 +50,8 @@
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致" = "Only %2$d of %1$d candidates were corroborated; their lyrics may differ";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致#one" = "Only %2$d of %1$d candidates was corroborated; their lyrics may differ";
 "%1$d 条候选在这些项上完全相同：%2$@" = "All %1$d candidates scored identically on: %2$@";
-"%1$d/%2$d 个源应答" = "%1$d of %2$d sources responded";
-"%1$d/%2$d 个源应答#one" = "%1$d of %2$d source responded";
+"%1$d/%2$d 个源返回候选" = "%1$d of %2$d sources returned candidates";
+"%1$d/%2$d 个源返回候选#one" = "%1$d of %2$d source returned a candidate";
 "%1$d/%2$d 个版本" = "%1$d/%2$d versions";
 "%1$d/%2$d 个版本#one" = "%1$d/%2$d version";
 "%@ · 已连接 %lld 台设备" = "%@ · Devices connected: %lld";
@@ -930,7 +930,7 @@
 "删除选中的 %@ 条…#one" = "Delete %@ Song…";
 "别名轮：无可用候选" = "Alias round: no usable candidate";
 "别名轮：补读音" = "Alias round: missing romanization";
-"别名轮：重新查询未应答的歌词源" = "Alias round: re-queried sources that didn’t respond";
+"别名轮：重新查询未返回候选的歌词源" = "Alias round: re-queried sources that returned no candidate";
 "到帧" = "Received";
 "到期未续订时统计类功能暂停" = "If it isn’t renewed, stats features pause when it expires";
 "到第 %@ 次 Scrobble" = "Until scrobble #%@";
@@ -1688,7 +1688,6 @@
 "广告期间仅保留顶部窄条，悬停时仍可展开" = "Only the top strip stays during ads; hovering still expands it";
 "应用主题前手动调整的配色，点按即可恢复" = "The colors you set before applying a theme. Click to restore them";
 "应用预设前手动调整的设置，点按即可恢复" = "The settings you made before applying a preset. Click to restore them";
-"应答" = "Responded";
 "应答源最少" = "Fewest sources responded";
 "底板和图标使用歌词的背景颜色与文字颜色" = "The bar and icons use the background and text colors of the lyrics";
 "底栏" = "Bottom Bar";
@@ -1735,7 +1734,6 @@
 "当前使用" = "In use";
 "当前动态" = "Activity";
 "当前句" = "Current Line";
-"当前启用的其余歌词源未应答：%@" = "Other enabled sources did not respond: %@";
 "当前播放器不支持喜欢" = "This player doesn’t support favorites";
 "当前播放器不支持调整进度" = "This player doesn’t support seeking";
 "当前播放器将这首歌曲标记为纯音乐，其他候选均不采用" = "Your player marks this track as instrumental, so no candidate is used";
@@ -1896,7 +1894,7 @@
 "指针移到歌词上时显示上一首、播放/暂停、下一首按钮" = "Shows Previous, Play/Pause and Next when you hover over the lyrics";
 "按 %@ 秒校验" = "Validated against %@s";
 "按 %@ 秒的曲目时长校验" = "Validated against a track length of %@s";
-"按 ISRC 补查未应答的源" = "By ISRC: re-queried sources that didn’t respond";
+"按 ISRC 补查未返回候选的源" = "By ISRC: re-queried sources that returned no candidate";
 "按 MusicBrainz 登记的所属国家或地区统计，而非出生地" = "Counted by the country or region each artist is associated with on MusicBrainz, not where they were born";
 "按 UTC 时间的自然周、月、年统计" = "Counted by calendar week, month and year in UTC";
 "按「署名 - 歌名」拆分" = "Split as “artist - title”";
@@ -2303,7 +2301,7 @@
 "暗部 %@" = "Dimmed %@";
 "暗部亮度" = "Dimmed Text Brightness";
 "曲名" = "Title";
-"曲名变体：补查未应答的源" = "Title variant: re-queried sources that didn’t respond";
+"曲名变体：补查未返回候选的源" = "Title variant: re-queried sources that returned no candidate";
 "曲目 ID" = "Track IDs";
 "曲目信息" = "Track Info";
 "曲终" = "Track End";
@@ -2497,14 +2495,15 @@
 "本机记录未提交到 Last.fm 的收听；Last.fm 仅接受两周内的收听记录" = "This Mac keeps listens not submitted to Last.fm; Last.fm only accepts plays from the last two weeks";
 "本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入" = "This Mac keeps listens made while Last.fm isn’t connected and any not submitted to ListenBrainz; import earlier Last.fm listens from a file under Rules";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "“%@” didn’t respond this round, so nothing was changed to avoid a downgrade. Try again later";
+"本轮「%@」未返回候选，为避免误降级未作更换" = "“%@” returned no candidate this round, so nothing was changed to avoid a downgrade";
 "本轮候选明细已不可用" = "This round’s candidate details are no longer available";
 "本轮共查询 %d 组" = "%d query sets this round";
 "本轮共查询 %d 组#one" = "%d query set this round";
-"本轮应答的源：%@" = "Sources that responded: %@";
 "本轮无可用候选，保留现有歌词" = "No usable candidate this round; keeping the current one";
 "本轮无歌词源应答" = "No source responded this round";
 "本轮无歌词源返回候选" = "No source returned a candidate this round";
 "本轮有歌词源未应答，为避免误降级未作更换，可稍后重试" = "Some lyrics sources didn’t respond this round, so nothing was changed to avoid a downgrade. Try again later";
+"本轮有歌词源未返回候选，为避免误降级未作更换" = "Some lyrics sources returned no candidate this round, so nothing was changed to avoid a downgrade";
 "本轮未得到结果，请重试" = "This round returned no result. Try again";
 "本轮未找到逐字歌词，保留现有的「%@」（逐字），以免丢失逐字时间轴" = "No word-timed lyrics this round, so the current “%@” (word-timed) is kept to preserve the word timing";
 "本轮给出候选的歌词源数量，点按查看详情" = "How many lyrics sources returned a candidate this round — click for details";

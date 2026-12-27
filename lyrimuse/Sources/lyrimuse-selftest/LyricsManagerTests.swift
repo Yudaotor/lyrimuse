@@ -982,6 +982,24 @@ func runLyricsManagerTests() {
         expectEqual(v1Decoded?.meta == nil, true, "歌词备份 meta: v1 老包解出来 meta 为空")
     }
 
+    // ---- 「解析决策」各源回话分四类(DecisionSourceReplies)----
+    do {
+        let enabled = ["qq", "netease", "lrclib", "kugou", "migu"]
+        let recorded = DecisionSourceReplies(responded: ["qq"], skipped: ["kugou", "migu"], empty: ["migu", "gone", "netease"],
+                                             unanswered: ["lrclib"], enabled: enabled)
+        expectEqual(recorded.empty, ["netease", "migu", "gone"], "各源回话: 正常答了没有的单列,按用户的先后、关掉的排后面")
+        expectEqual(recorded.unanswered, ["lrclib"], "各源回话: 未应答只有没问成的")
+        expectEqual(recorded.skipped, ["kugou"], "各源回话: 原名问成、换写法才被跳过的不算跳过")
+        expectEqual(recorded.asked, 5, "各源回话: 分母 = 三类之和")
+        let legacy = DecisionSourceReplies(responded: ["qq"], skipped: ["kugou"], empty: nil, unanswered: nil, enabled: enabled)
+        expectEqual(legacy.unanswered, [], "各源回话: 老判决没有逐源记录,不断言未应答")
+        expectEqual(legacy.empty, ["netease", "lrclib", "migu"], "各源回话: 老判决减出来的归「未返回候选」")
+        expectEqual(DecisionSourceReplies(responded: nil, skipped: nil, empty: nil, unanswered: nil, enabled: enabled).isListable, false,
+                    "各源回话: 老判决一个候选都没有时不列")
+        expectEqual(DecisionSourceReplies(responded: nil, skipped: nil, empty: ["qq"], unanswered: nil, enabled: enabled).isListable, true,
+                    "各源回话: 有逐源记录、没有候选时照列")
+    }
+
     // ---- 判决记录的候选明细旁路文件(DecisionSidecar,引擎 decisionstore.go 同一套约定)----
     do {
         // 文件名逐字节跟引擎一致:sha256(key) 前 16 字节小写十六进制(期望值由 Python hashlib 独立算出)。
@@ -993,11 +1011,14 @@ func runLyricsManagerTests() {
         let details: [String: Any] = ["path": "first-resolve", "decided_at": NSNumber(value: 100),
                                       "scoring_version": NSNumber(value: 23), "winner": "kugou",
                                       "candidates": [["source": "kugou", "score": 1100]],
-                                      "queries_tried": [["artist": "王子"]]]
+                                      "queries_tried": [["artist": "王子"]],
+                                      "sources_empty": ["migu"], "sources_unanswered": ["qq"]]
         let sameRecord: [String: Any] = ["key": "k", "latest": details, "applied_same": true]
         let hydrated = DecisionSidecar.hydrate(slot, record: sameRecord)
         expectEqual((hydrated["candidates"] as? [[String: Any]])?.count, 1, "判决旁路: 指纹对得上就补回候选")
         expectEqual(hydrated["queries_tried"] != nil, true, "判决旁路: 查询词一并补回")
+        expectEqual(hydrated["sources_empty"] as? [String], ["migu"], "判决旁路: 没给候选的源名单一并补回")
+        expectEqual(hydrated["sources_unanswered"] as? [String], ["qq"], "判决旁路: 没问成的源名单一并补回")
         expectEqual(hydrated["details_external"] == nil, true, "判决旁路: 补回来之后去掉「明细在外面」标记")
 
         var otherRound = slot
@@ -1089,9 +1110,11 @@ func runLyricsManagerTests() {
         expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "changed", winner: "qq", winnerScore: 980, hadLyrics: true, textChanged: true)),
                     .switched(source: "qq", score: 980, previous: ""), "重新匹配: 手改过的词(没记来源)换成冠军算换了来源")
         expectEqual(LyricsRematch.line(for: unchanged), .unchanged(source: "qq", score: 900), "重新匹配: 没换")
-        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "not_decidable", previous: "netease")), .notDecidable(previous: "netease"),
-                    "重新匹配: 当前来源没应答")
-        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "not_decidable", hadLyrics: true)), .notDecidable(previous: ""),
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "not_decidable", previous: "netease", noReply: true)),
+                    .notDecidable(previous: "netease", noReply: true), "重新匹配: 当前来源没应答")
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "not_decidable", previous: "netease")),
+                    .notDecidable(previous: "netease", noReply: false), "重新匹配: 当前来源正常答了没有这首,不说它没应答")
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "not_decidable", hadLyrics: true)), .notDecidable(previous: "", noReply: false),
                     "重新匹配: 没记来源的词要全部源都应答")
         expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "kept_word_timing", winner: "lrclib", winnerScore: 700, previous: "qq")),
                     .keptWordTiming(previous: "qq"), "重新匹配: 保住逐字")
@@ -2329,18 +2352,18 @@ func runLyricsManagerTests() {
             // `查询词：歌手「A」歌名「B」专辑「C」` 在真实曲目上要折两行,而折下来那半行
             // 的左边缘跟下一个字段的行首重合,读的人分不出是续行还是新字段。
             let labels = text.components(separatedBy: "inputFieldLabel(").count - 1
-            expectEqual(labels >= 7, true,
-                        "输入与经过: 六个字段(歌手/歌名/专辑/时长/应答/未应答)各占一行 + 定义处,实际 \(labels) 处")
+            expectEqual(labels >= 9, true,
+                        "输入与经过: 各字段(歌手/歌名/专辑/时长/已返回候选/未返回候选/未应答/已跳过)各占一行 + 定义处,实际 \(labels) 处")
             // 那句拼起来的「查询词：%@」只剩「拷贝」出去的纯文本在用 —— 纯文本没有列可对齐。
             if let start = text.range(of: "private func inputsSection"),
                let end = text.range(of: "// MARK: - 候选表") {
                 let section = String(text[start.lowerBound..<end.lowerBound])
                 expectEqual(section.contains("查询词：%@"), false,
                             "输入与经过: 界面上不准再把几个字段拼成一句「查询词：…」(那是 dumpLines 专用)")
-                expectEqual(section.contains("sourceNamesText(responded, dimmed: false)"), true,
-                            "输入与经过: 应答那行的源名带各自品牌色,跟下面候选表里的胶囊对得上")
+                expectEqual(section.contains("sourceNamesText(replies.candidates, dimmed: false)"), true,
+                            "输入与经过: 返回候选那行的源名带各自品牌色,跟下面候选表里的胶囊对得上")
                 expectEqual(section.contains("dimmed: true"), true,
-                            "输入与经过: 没应答的那行统一压暗 —— 两行一亮一暗,不读标签也分得出")
+                            "输入与经过: 没给候选的那几行统一压暗 —— 两行一亮一暗,不读标签也分得出")
             } else {
                 expectEqual(true, false, "输入与经过: 找不到 inputsSection / 候选表分界(改名了?)")
             }

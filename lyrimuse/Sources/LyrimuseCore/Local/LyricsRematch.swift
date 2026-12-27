@@ -52,12 +52,14 @@ public enum LyricsRematch {
         public let timingChanged: Bool?
         /// 歌词同步开着时,同一共享组跟着这一首换了词的写法数(引擎 shareFollowRematch);没有时不出现。
         public let followers: Int?
+        /// not_decidable 时:要等的源没问成(超时、连不上、被跳过)。不出现 = 它们正常答了,只是没给候选。
+        public let noReply: Bool?
         /// 这一轮改了歌词选择时,撤这一轮用的 undo_id(引擎 lyricsRematchResult.UndoID,`undo_edit`);没有时不出现。
         public let undoID: String?
 
         public init(outcome: String, winner: String? = nil, winnerScore: Int? = nil, previous: String? = nil,
                     hadLyrics: Bool? = nil, textChanged: Bool? = nil, timingChanged: Bool? = nil, followers: Int? = nil,
-                    undoID: String? = nil) {
+                    noReply: Bool? = nil, undoID: String? = nil) {
             self.outcome = outcome
             self.winner = winner
             self.winnerScore = winnerScore
@@ -66,6 +68,7 @@ public enum LyricsRematch {
             self.textChanged = textChanged
             self.timingChanged = timingChanged
             self.followers = followers
+            self.noReply = noReply
             self.undoID = undoID
         }
     }
@@ -95,8 +98,8 @@ public enum LyricsRematch {
         /// 还是同一个来源,正文 / 逐字换了。
         case refreshed(source: String, score: Int, text: Bool, timing: Bool)
         case unchanged(source: String, score: Int)
-        /// 当前歌词的来源这一轮没应答。previous 为空 = 这份词没记来源(手改过),要全部歌词源都应答才判得了。
-        case notDecidable(previous: String)
+        /// 当前歌词的来源这一轮没给候选;noReply = 它没问成。previous 为空 = 这份词没记来源(手改过),要全部歌词源都给候选才判得了。
+        case notDecidable(previous: String, noReply: Bool)
         case keptWordTiming(previous: String)
         case instrumental, plainText, noCandidate, offline, busy, missing, edited, failed
 
@@ -120,7 +123,7 @@ public enum LyricsRematch {
             if source != previous { return .switched(source: source, score: score, previous: previous) }
             return .refreshed(source: source, score: score, text: c.textChanged == true, timing: c.timingChanged == true)
         case .unchanged: return .unchanged(source: source, score: score)
-        case .notDecidable: return .notDecidable(previous: previous)
+        case .notDecidable: return .notDecidable(previous: previous, noReply: c.noReply == true)
         case .keptWordTiming: return .keptWordTiming(previous: previous)
         case .instrumental: return .instrumental
         case .plainText: return .plainText

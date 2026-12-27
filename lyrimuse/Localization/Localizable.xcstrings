@@ -64791,107 +64791,6 @@
         }
       }
     },
-    "本轮应答的源：%@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Antwortende Quellen: %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sources that responded: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuentes que respondieron: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sources ayant répondu : %@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "जवाब देने वाले बोल के स्रोत : %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fonti che hanno risposto: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "応答したソース：%@"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이번에 응답한 소스: %@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fontes de letras que responderam: %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ответившие источники: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แหล่งเนื้อเพลงที่ตอบกลับในรอบนี้: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yanıt veren kaynaklar: %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Джерела, що відповіли: %@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nguồn lời đã phản hồi lần này: %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本轮应答的源：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本輪有回應的來源：%@"
-          }
-        }
-      }
-    },
     "仅在机器人安全设置开启「签名校验」时需要填写，未开启时也能正常接收消息" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -125589,97 +125488,97 @@
         }
       }
     },
-    "别名轮：重新查询未应答的歌词源" : {
+    "别名轮：重新查询未返回候选的歌词源" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alias-Runde: stumme Quellen erneut abgefragt"
+            "value" : "Alias-Runde: Quellen ohne Treffer erneut abgefragt"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alias round: re-queried sources that didn’t respond"
+            "value" : "Alias round: re-queried sources that returned no candidate"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ronda de alias: se reconsultaron las fuentes sin respuesta"
+            "value" : "Ronda de alias: se reconsultaron las fuentes sin candidatas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tour des alias : sources sans réponse réinterrogées"
+            "value" : "Tour des alias : sources sans résultat réinterrogées"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "उपनाम राउंड : जवाब न देने वाले स्रोतों से फिर से पूछा गया"
+            "value" : "उपनाम राउंड : विकल्प न देने वाले स्रोतों से फिर से पूछा गया"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Giro alias: fonti senza risposta interrogate di nuovo"
+            "value" : "Giro alias: fonti senza risultati interrogate di nuovo"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "別名ラウンド：応答しなかった歌詞ソースに再照会"
+            "value" : "別名ラウンド：候補を返さなかった歌詞ソースに再照会"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "별칭 라운드: 응답하지 않은 가사 소스 다시 조회"
+            "value" : "별칭 라운드: 후보를 반환하지 않은 가사 소스 다시 조회"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rodada de aliases: fontes sem resposta consultadas de novo"
+            "value" : "Rodada de aliases: fontes sem resultado consultadas de novo"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Раунд псевдонимов: повторный запрос к неответившим источникам"
+            "value" : "Раунд псевдонимов: повторный запрос к источникам без вариантов"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "รอบชื่อแทน: ค้นหาซ้ำในแหล่งเนื้อเพลงที่ไม่ตอบกลับ"
+            "value" : "รอบชื่อแทน: ค้นหาซ้ำในแหล่งเนื้อเพลงที่ไม่มีผลลัพธ์"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Takma ad turu: yanıt vermeyen kaynaklar yeniden sorgulandı"
+            "value" : "Takma ad turu: aday döndürmeyen kaynaklar yeniden sorgulandı"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Раунд псевдонімів: повторний запит до джерел без відповіді"
+            "value" : "Раунд псевдонімів: повторний запит до джерел без варіантів"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vòng bí danh: truy vấn lại các nguồn lời chưa phản hồi"
+            "value" : "Vòng bí danh: truy vấn lại các nguồn lời không trả về kết quả"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "別名輪：重新查詢未回應的歌詞來源"
+            "value" : "別名輪：重新查詢未傳回候選的歌詞來源"
           }
         }
       }
@@ -130226,7 +130125,7 @@
         }
       }
     },
-    "%1$d/%2$d 个源应答" : {
+    "%1$d/%2$d 个源返回候选" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -130235,13 +130134,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$d von %2$d Quelle hat geantwortet"
+                  "value" : "%1$d von %2$d Quelle mit Treffer"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$d von %2$d Quellen haben geantwortet"
+                  "value" : "%1$d von %2$d Quellen mit Treffer"
                 }
               }
             }
@@ -130253,13 +130152,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$d of %2$d source responded"
+                  "value" : "%1$d of %2$d source returned a candidate"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$d of %2$d sources responded"
+                  "value" : "%1$d of %2$d sources returned candidates"
                 }
               }
             }
@@ -130271,13 +130170,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$d de %2$d fuente respondió"
+                  "value" : "%1$d de %2$d fuente devolvió candidatas"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$d de %2$d fuentes respondieron"
+                  "value" : "%1$d de %2$d fuentes devolvieron candidatas"
                 }
               }
             }
@@ -130289,13 +130188,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$d/%2$d source a répondu"
+                  "value" : "%1$d/%2$d source a renvoyé un résultat"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$d/%2$d sources ont répondu"
+                  "value" : "%1$d/%2$d sources ont renvoyé un résultat"
                 }
               }
             }
@@ -130307,13 +130206,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%2$d में से %1$d स्रोत ने जवाब दिया"
+                  "value" : "%2$d में से %1$d स्रोत से विकल्प मिला"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%2$d में से %1$d स्रोतों ने जवाब दिया"
+                  "value" : "%2$d में से %1$d स्रोतों से विकल्प मिले"
                 }
               }
             }
@@ -130325,13 +130224,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$d fonte su %2$d ha risposto"
+                  "value" : "%1$d fonte su %2$d con risultati"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$d fonti su %2$d hanno risposto"
+                  "value" : "%1$d fonti su %2$d con risultati"
                 }
               }
             }
@@ -130340,13 +130239,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$d/%2$d個のソースが応答"
+            "value" : "%1$d/%2$d個のソースが候補を返しました"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "소스 %2$d개 중 %1$d개 응답"
+            "value" : "소스 %2$d개 중 %1$d개가 후보 반환"
           }
         },
         "pt-BR" : {
@@ -130355,13 +130254,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Fontes que responderam: %1$d de %2$d"
+                  "value" : "Fontes com resultado: %1$d de %2$d"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Fontes que responderam: %1$d de %2$d"
+                  "value" : "Fontes com resultado: %1$d de %2$d"
                 }
               }
             }
@@ -130373,25 +130272,25 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ответили: %1$d из %2$d источника"
+                  "value" : "Вернули вариант: %1$d из %2$d источника"
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ответили: %1$d из %2$d источников"
+                  "value" : "Вернули вариант: %1$d из %2$d источников"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ответили: %1$d из %2$d источников"
+                  "value" : "Вернули вариант: %1$d из %2$d источников"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ответили: %1$d из %2$d источников"
+                  "value" : "Вернули вариант: %1$d из %2$d источников"
                 }
               }
             }
@@ -130400,13 +130299,13 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แหล่งตอบกลับ %1$d จาก %2$d แหล่ง"
+            "value" : "มีผลลัพธ์จาก %1$d ใน %2$d แหล่ง"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$d/%2$d kaynak yanıt verdi"
+            "value" : "%1$d/%2$d kaynak aday döndürdü"
           }
         },
         "uk" : {
@@ -130415,25 +130314,25 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Відповіли джерела: %1$d з %2$d"
+                  "value" : "Джерела з варіантом: %1$d з %2$d"
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Відповіли джерела: %1$d з %2$d"
+                  "value" : "Джерела з варіантом: %1$d з %2$d"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Відповіли джерела: %1$d з %2$d"
+                  "value" : "Джерела з варіантом: %1$d з %2$d"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Відповіли джерела: %1$d з %2$d"
+                  "value" : "Джерела з варіантом: %1$d з %2$d"
                 }
               }
             }
@@ -130442,13 +130341,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$d/%2$d nguồn phản hồi"
+            "value" : "%1$d/%2$d nguồn trả về kết quả"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$d/%2$d 個來源有回應"
+            "value" : "%1$d/%2$d 個來源傳回候選"
           }
         }
       }
@@ -131399,101 +131298,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "唯一的差異是勝者在「%1$@」一項多 %2$d 分"
-          }
-        }
-      }
-    },
-    "当前启用的其余歌词源未应答：%@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Andere aktive Quellen haben nicht geantwortet: %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Other enabled sources did not respond: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otras fuentes activadas no respondieron: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autres sources activées sans réponse : %@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "बाक़ी चालू बोल के स्रोतों ने जवाब नहीं दिया : %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Altre fonti attive senza risposta: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有効なその他の歌詞ソースが応答しませんでした：%@"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "현재 켜져 있는 나머지 가사 소스가 응답하지 않음: %@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Outras fontes ativadas não responderam: %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Другие включенные источники не ответили: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แหล่งเนื้อเพลงอื่นที่เปิดอยู่ไม่ตอบกลับ: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Etkin diğer kaynaklar yanıt vermedi: %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Інші ввімкнені джерела не відповіли: %@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Các nguồn lời đang bật khác không phản hồi: %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目前啟用的其餘歌詞來源未回應：%@"
           }
         }
       }
@@ -135409,198 +135213,97 @@
         }
       }
     },
-    "曲名变体：补查未应答的源" : {
+    "曲名变体：补查未返回候选的源" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titelvariante: stumme Quellen erneut abgefragt"
+            "value" : "Titelvariante: Quellen ohne Treffer erneut abgefragt"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Title variant: re-queried sources that didn’t respond"
+            "value" : "Title variant: re-queried sources that returned no candidate"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Variante del título: se reconsultaron las fuentes sin respuesta"
+            "value" : "Variante del título: se reconsultaron las fuentes sin candidatas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Variante du titre : sources sans réponse réinterrogées"
+            "value" : "Variante du titre : sources sans résultat réinterrogées"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "शीर्षक का दूसरा रूप : जवाब न देने वाले स्रोतों से फिर से पूछा गया"
+            "value" : "शीर्षक का दूसरा रूप : विकल्प न देने वाले स्रोतों से फिर से पूछा गया"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Variante titolo: fonti senza risposta interrogate di nuovo"
+            "value" : "Variante titolo: fonti senza risultati interrogate di nuovo"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "曲名バリエーション：応答しなかったソースに再照会"
+            "value" : "曲名バリエーション：候補を返さなかったソースに再照会"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "제목 변형: 응답하지 않은 소스 다시 조회"
+            "value" : "제목 변형: 후보를 반환하지 않은 소스 다시 조회"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Variante do título: fontes sem resposta consultadas de novo"
+            "value" : "Variante do título: fontes sem resultado consultadas de novo"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вариант названия: повторный запрос к неответившим источникам"
+            "value" : "Вариант названия: повторный запрос к источникам без вариантов"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ชื่อเพลงรูปแบบอื่น: ค้นหาซ้ำในแหล่งที่ไม่ตอบกลับ"
+            "value" : "ชื่อเพลงรูปแบบอื่น: ค้นหาซ้ำในแหล่งที่ไม่มีผลลัพธ์"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ad varyantı: yanıt vermeyen kaynaklar yeniden sorgulandı"
+            "value" : "Ad varyantı: aday döndürmeyen kaynaklar yeniden sorgulandı"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Варіант назви: повторний запит до джерел без відповіді"
+            "value" : "Варіант назви: повторний запит до джерел без варіантів"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Biến thể tên bài: truy vấn lại nguồn chưa phản hồi"
+            "value" : "Biến thể tên bài: truy vấn lại nguồn không trả về kết quả"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "曲名變體：補查未回應的來源"
-          }
-        }
-      }
-    },
-    "应答" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geantwortet"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Responded"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Respondió"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A répondu"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "जवाब मिला"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ha risposto"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "応答"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "응답함"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Respondeu"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ответили"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตอบกลับ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yanıt verdi"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Відповіли"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã phản hồi"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "应答"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "回應"
+            "value" : "曲名變體：補查未傳回候選的來源"
           }
         }
       }
@@ -163011,97 +162714,97 @@
         }
       }
     },
-    "按 ISRC 补查未应答的源" : {
+    "按 ISRC 补查未返回候选的源" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per ISRC: Quellen ohne Antwort erneut abgefragt"
+            "value" : "Per ISRC: Quellen ohne Treffer erneut abgefragt"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "By ISRC: re-queried sources that didn’t respond"
+            "value" : "By ISRC: re-queried sources that returned no candidate"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Por ISRC: se volvió a consultar a las fuentes que no respondieron"
+            "value" : "Por ISRC: se volvió a consultar a las fuentes sin candidatas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Par ISRC : sources sans réponse interrogées à nouveau"
+            "value" : "Par ISRC : sources sans résultat interrogées à nouveau"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ISRC से : जवाब न देने वाले स्रोतों से फिर पूछा गया"
+            "value" : "ISRC से : विकल्प न देने वाले स्रोतों से फिर पूछा गया"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per ISRC: fonti senza risposta interrogate di nuovo"
+            "value" : "Per ISRC: fonti senza risultati interrogate di nuovo"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ISRCで未応答のソースを再検索"
+            "value" : "ISRCで候補を返さなかったソースを再検索"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ISRC로 응답하지 않은 소스 재조회"
+            "value" : "ISRC로 후보를 반환하지 않은 소스 재조회"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Por ISRC: fontes que não responderam foram consultadas de novo"
+            "value" : "Por ISRC: fontes sem resultado foram consultadas de novo"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "По ISRC: повторный запрос к неответившим источникам"
+            "value" : "По ISRC: повторный запрос к источникам без вариантов"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ค้นหาซ้ำด้วย ISRC ในแหล่งเนื้อเพลงที่ไม่ตอบกลับ"
+            "value" : "ค้นหาซ้ำด้วย ISRC ในแหล่งเนื้อเพลงที่ไม่มีผลลัพธ์"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ISRC ile: yanıt vermeyen kaynaklar yeniden sorgulandı"
+            "value" : "ISRC ile: aday döndürmeyen kaynaklar yeniden sorgulandı"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "За ISRC: повторно опитано джерела, що не відповіли"
+            "value" : "За ISRC: повторно опитано джерела без варіантів"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Theo ISRC: truy vấn lại nguồn chưa phản hồi"
+            "value" : "Theo ISRC: truy vấn lại nguồn không trả về kết quả"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 ISRC 補查未回應的來源"
+            "value" : "按 ISRC 補查未傳回候選的來源"
           }
         }
       }
@@ -395730,6 +395433,208 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可重新搜尋，或從本機檔案匯入歌詞"
+          }
+        }
+      }
+    },
+    "本轮「%@」未返回候选，为避免误降级未作更换" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ hat diesmal keinen Treffer geliefert. Um keine Verschlechterung zu riskieren, wurde nichts geändert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” returned no candidate this round, so nothing was changed to avoid a downgrade"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» no devolvió candidatas en esta ronda, así que no se cambió nada para no empeorar el resultado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’a renvoyé aucun résultat cette fois. Rien n’a été changé pour éviter une dégradation"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस बार “%@” स्रोत ने विकल्प नहीं दिया, इसलिए ग़लत डाउनग्रेड से बचने के लिए कुछ नहीं बदला गया"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” non ha restituito risultati in questo tentativo, quindi non è stato cambiato nulla per evitare un peggioramento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今回「%@」が候補を返さなかったため、ダウングレードを避けて変更していません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번에 ‘%@’이(가) 후보를 반환하지 않아 잘못된 다운그레이드를 막기 위해 변경하지 않았습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” não retornou resultado nesta rodada, então nada foi alterado para evitar uma piora"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Источник «%@» не вернул вариантов в этом раунде, поэтому ничего не изменено, чтобы не ухудшить результат"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” ไม่มีผลลัพธ์ในรอบนี้ จึงไม่ได้เปลี่ยนเพื่อป้องกันการลดระดับโดยไม่ตั้งใจ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” kaynağı bu turda aday döndürmedi; yanlışlıkla daha kötüsüne geçmemek için hiçbir şey değiştirilmedi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Джерело «%@» цього разу не повернуло варіантів, тож нічого не змінено, щоб не погіршити текст"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lần này “%@” không trả về kết quả nên chưa thay đổi để tránh hạ cấp nhầm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本轮「%@」未返回候选，为避免误降级未作更换"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本輪「%@」未傳回候選，為避免誤降級未作更換"
+          }
+        }
+      }
+    },
+    "本轮有歌词源未返回候选，为避免误降级未作更换" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Liedtextquellen haben diesmal keinen Treffer geliefert. Um keine Verschlechterung zu riskieren, wurde nichts geändert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some lyrics sources returned no candidate this round, so nothing was changed to avoid a downgrade"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunas fuentes de letras no devolvieron candidatas en esta ronda, así que no se cambió nada para no empeorar el resultado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des sources n’ont renvoyé aucun résultat cette fois. Rien n’a été changé pour éviter une dégradation"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस बार बोल के कुछ स्रोतों ने विकल्प नहीं दिया, इसलिए ग़लत डाउनग्रेड से बचने के लिए कुछ नहीं बदला गया"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcune fonti non hanno restituito risultati in questo tentativo, quindi non è stato cambiato nulla per evitare un peggioramento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今回候補を返さなかった歌詞ソースがあるため、ダウングレードを避けて変更していません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번에 후보를 반환하지 않은 가사 소스가 있어 잘못된 다운그레이드를 막기 위해 변경하지 않았습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algumas fontes de letras não retornaram resultado nesta rodada, então nada foi alterado para evitar uma piora"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Некоторые источники текстов не вернули вариантов в этом раунде, поэтому ничего не изменено, чтобы не ухудшить результат"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แหล่งเนื้อเพลงบางแห่งไม่มีผลลัพธ์ในรอบนี้ จึงไม่ได้เปลี่ยนเพื่อป้องกันการลดระดับโดยไม่ตั้งใจ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu turda bazı şarkı sözü kaynakları aday döndürmedi; yanlışlıkla daha kötüsüne geçmemek için hiçbir şey değiştirilmedi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Деякі джерела текстів цього разу не повернули варіантів, тож нічого не змінено, щоб не погіршити текст"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lần này có nguồn lời không trả về kết quả nên chưa thay đổi để tránh hạ cấp nhầm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本轮有歌词源未返回候选，为避免误降级未作更换"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本輪有歌詞來源未傳回候選，為避免誤降級未作更換"
           }
         }
       }

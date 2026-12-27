@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -38,6 +39,9 @@ func TestLyricsRematchOutcome(t *testing.T) {
 		{"不可判",
 			lyricsRematchFacts{before: timed, after: timed, picked: winner, reached: true},
 			lyricsRematchResult{Outcome: lyricsRematchNotDecidable, Previous: "qq", HadLyrics: true}},
+		{"不可判,要等的源没问成",
+			lyricsRematchFacts{before: timed, after: timed, picked: winner, reached: true, noReply: true},
+			lyricsRematchResult{Outcome: lyricsRematchNotDecidable, Previous: "qq", HadLyrics: true, NoReply: true}},
 		{"连上了但没候选",
 			lyricsRematchFacts{before: timed, after: timed, reached: true, decidable: true},
 			lyricsRematchResult{Outcome: lyricsRematchNoCandidate, Previous: "qq", HadLyrics: true}},
@@ -296,8 +300,13 @@ func TestManualRematchNotDecidable(t *testing.T) {
 	if !e.Lyrics.EqualString(body) || e.LyricsSource != "lrclib" {
 		t.Fatalf("不可判时不该动: %+v", e)
 	}
-	if got.Outcome != lyricsRematchNotDecidable || got.Previous != "lrclib" {
+	if got.Outcome != lyricsRematchNotDecidable || got.Previous != "lrclib" || !got.NoReply {
 		t.Errorf("结论 %+v", got)
+	}
+	// 它正常答了「没有这首」:同样不动,但不说它没应答。
+	withLRCLIBFake(t, func(*http.Request) (int, http.Header, string) { return http.StatusOK, nil, `[]` })
+	if got := runLyricsRematchOne(context.Background(), key, nil); got.Outcome != lyricsRematchNotDecidable || got.Previous != "lrclib" || got.NoReply {
+		t.Errorf("答了没有这首时的结论 %+v", got)
 	}
 }
 

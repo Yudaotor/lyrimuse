@@ -14,7 +14,7 @@ import (
 	"sync"
 )
 
-// 判决记录的**候选明细**(candidates + queries_tried)不进主缓存,单独存一个目录:
+// 判决记录的**候选明细**(candidates + queries_tried + sources_empty / sources_unanswered)不进主缓存,单独存一个目录:
 // `<配置目录>/lyrimuse-decisions/<sha256(key) 前 32 位十六进制>.json`,一首歌一个小文件。
 //
 // ## 为什么(引擎常驻内存)
@@ -65,6 +65,9 @@ type decisionDetails struct {
 	ReusedFrom      string                    `json:"reused_from,omitempty"`
 	Candidates      []lyricsDecisionCandidate `json:"candidates,omitempty"`
 	QueriesTried    []lyricQueryRecord        `json:"queries_tried,omitempty"`
+	// 见 lyricsDecision 同名字段。
+	SourcesEmpty      []string `json:"sources_empty,omitempty"`
+	SourcesUnanswered []string `json:"sources_unanswered,omitempty"`
 }
 
 type decisionSidecar struct {
@@ -81,7 +84,7 @@ type decisionSidecarJob struct {
 }
 
 func hasDecisionDetails(d *lyricsDecision) bool {
-	return d != nil && (len(d.Candidates) > 0 || len(d.QueriesTried) > 0)
+	return d != nil && (len(d.Candidates) > 0 || len(d.QueriesTried) > 0 || len(d.SourcesEmpty) > 0 || len(d.SourcesUnanswered) > 0)
 }
 
 func sameDecisionFingerprint(a *decisionDetails, d *lyricsDecision) bool {
@@ -94,6 +97,7 @@ func detailsOf(d *lyricsDecision) *decisionDetails {
 		Path: d.Path, DecidedAt: d.DecidedAt, ScoringVersion: d.ScoringVersion, ScoringRevision: d.ScoringRevision,
 		Winner: d.Winner, ReusedFrom: d.ReusedFrom,
 		Candidates: d.Candidates, QueriesTried: d.QueriesTried,
+		SourcesEmpty: d.SourcesEmpty, SourcesUnanswered: d.SourcesUnanswered,
 	}
 }
 
@@ -108,6 +112,7 @@ func stripDecision(d *lyricsDecision) *lyricsDecision {
 	cp.SongDurationSecs = decisionSongDurationSecs(d)
 	cp.Candidates = nil
 	cp.QueriesTried = nil
+	cp.SourcesEmpty, cp.SourcesUnanswered = nil, nil
 	cp.DetailsExternal = true
 	return &cp
 }
@@ -304,6 +309,7 @@ func withDecisionDetails(key string, d *lyricsDecision) *lyricsDecision {
 	}
 	cp := *d
 	cp.Candidates, cp.QueriesTried = det.Candidates, det.QueriesTried
+	cp.SourcesEmpty, cp.SourcesUnanswered = det.SourcesEmpty, det.SourcesUnanswered
 	cp.DetailsExternal = false
 	return &cp
 }

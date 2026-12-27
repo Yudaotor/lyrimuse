@@ -34,7 +34,7 @@
 "%1$@；%2$@" = "%1$@. %2$@";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致" = "Trong %1$d kết quả chỉ %2$d được xác nhận nội dung, lời chưa chắc giống nhau";
 "%1$d 条候选在这些项上完全相同：%2$@" = "%1$d kết quả hoàn toàn giống nhau ở các mục: %2$@";
-"%1$d/%2$d 个源应答" = "%1$d/%2$d nguồn phản hồi";
+"%1$d/%2$d 个源返回候选" = "%1$d/%2$d nguồn trả về kết quả";
 "%1$d/%2$d 个版本" = "%1$d/%2$d phiên bản";
 "%@ · 已连接 %lld 台设备" = "%@ · %lld thiết bị đã kết nối";
 "%@ · 登录将在 %@ 过期，建议重新连接" = "%@ · đăng nhập sẽ hết hạn vào %@, nên kết nối lại";
@@ -853,7 +853,7 @@
 "删除选中的 %@ 条…" = "Xóa %@ bài…";
 "别名轮：无可用候选" = "Vòng bí danh: không có kết quả dùng được";
 "别名轮：补读音" = "Vòng bí danh: bổ sung phát âm";
-"别名轮：重新查询未应答的歌词源" = "Vòng bí danh: truy vấn lại các nguồn lời chưa phản hồi";
+"别名轮：重新查询未返回候选的歌词源" = "Vòng bí danh: truy vấn lại các nguồn lời không trả về kết quả";
 "到帧" = "Đã nhận";
 "到期未续订时统计类功能暂停" = "Nếu không gia hạn khi hết hạn, các tính năng thống kê sẽ tạm dừng";
 "到第 %@ 次 Scrobble" = "Đến Scrobble thứ %@";
@@ -1576,7 +1576,6 @@
 "广告期间仅保留顶部窄条，悬停时仍可展开" = "Khi có quảng cáo chỉ giữ dải hẹp ở trên cùng; di chuột vào vẫn mở rộng được";
 "应用主题前手动调整的配色，点按即可恢复" = "Màu bạn chỉnh trước khi áp dụng chủ đề. Bấm để khôi phục";
 "应用预设前手动调整的设置，点按即可恢复" = "Cài đặt bạn chỉnh trước khi áp dụng mẫu. Bấm để khôi phục";
-"应答" = "Đã phản hồi";
 "应答源最少" = "Ít nguồn phản hồi nhất";
 "底板和图标使用歌词的背景颜色与文字颜色" = "Thanh và các biểu tượng dùng màu nền và màu chữ của lời";
 "底栏" = "Thanh dưới";
@@ -1623,7 +1622,6 @@
 "当前使用" = "Đang dùng";
 "当前动态" = "Hoạt động";
 "当前句" = "Dòng hiện tại";
-"当前启用的其余歌词源未应答：%@" = "Các nguồn lời đang bật khác không phản hồi: %@";
 "当前播放器不支持喜欢" = "Trình phát hiện tại không hỗ trợ Ưa thích";
 "当前播放器不支持调整进度" = "Trình phát hiện tại không hỗ trợ tua";
 "当前播放器将这首歌曲标记为纯音乐，其他候选均不采用" = "Trình phát hiện tại đánh dấu bài hát này là nhạc không lời, không dùng kết quả nào khác";
@@ -1782,7 +1780,7 @@
 "指针移到歌词上时显示上一首、播放/暂停、下一首按钮" = "Hiện nút Bài trước, Phát/Tạm dừng, Bài tiếp theo khi di con trỏ lên lời";
 "按 %@ 秒校验" = "Kiểm tra theo %@ giây";
 "按 %@ 秒的曲目时长校验" = "Đối chiếu với thời lượng bài hát %@ giây";
-"按 ISRC 补查未应答的源" = "Theo ISRC: truy vấn lại nguồn chưa phản hồi";
+"按 ISRC 补查未返回候选的源" = "Theo ISRC: truy vấn lại nguồn không trả về kết quả";
 "按 MusicBrainz 登记的所属国家或地区统计，而非出生地" = "Thống kê theo quốc gia hoặc khu vực của nghệ sĩ trên MusicBrainz, không phải nơi sinh";
 "按 UTC 时间的自然周、月、年统计" = "Tính theo tuần, tháng, năm dương lịch theo giờ UTC";
 "按「署名 - 歌名」拆分" = "Tách theo “nghệ sĩ - tên bài”";
@@ -2183,7 +2181,7 @@
 "暗部 %@" = "Phần mờ %@";
 "暗部亮度" = "Độ sáng phần mờ";
 "曲名" = "Tên bài";
-"曲名变体：补查未应答的源" = "Biến thể tên bài: truy vấn lại nguồn chưa phản hồi";
+"曲名变体：补查未返回候选的源" = "Biến thể tên bài: truy vấn lại nguồn không trả về kết quả";
 "曲目 ID" = "ID bài hát";
 "曲目信息" = "Thông tin bài hát";
 "曲终" = "Hết bài";
@@ -2372,13 +2370,14 @@
 "本机记录未提交到 Last.fm 的收听；Last.fm 仅接受两周内的收听记录" = "Máy này ghi lượt phát chưa gửi lên Last.fm; Last.fm chỉ nhận lượt phát trong vòng hai tuần";
 "本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入" = "Máy này ghi lượt phát khi chưa kết nối Last.fm và lượt phát chưa gửi lên ListenBrainz; lượt phát Last.fm cũ hơn có thể nhập từ tệp trong “Quy tắc”";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "Lần này “%@” không phản hồi nên chưa thay đổi để tránh hạ cấp nhầm, hãy thử lại sau";
+"本轮「%@」未返回候选，为避免误降级未作更换" = "Lần này “%@” không trả về kết quả nên chưa thay đổi để tránh hạ cấp nhầm";
 "本轮候选明细已不可用" = "Chi tiết kết quả của lượt này không còn khả dụng";
 "本轮共查询 %d 组" = "Vòng này truy vấn %d nhóm";
-"本轮应答的源：%@" = "Nguồn lời đã phản hồi lần này: %@";
 "本轮无可用候选，保留现有歌词" = "Lần này không có kết quả dùng được, giữ nguyên lời hiện tại";
 "本轮无歌词源应答" = "Vòng này không có nguồn lời nào phản hồi";
 "本轮无歌词源返回候选" = "Lần này không có nguồn lời nào trả về kết quả";
 "本轮有歌词源未应答，为避免误降级未作更换，可稍后重试" = "Lần này có nguồn lời không phản hồi nên chưa thay đổi để tránh hạ cấp nhầm, hãy thử lại sau";
+"本轮有歌词源未返回候选，为避免误降级未作更换" = "Lần này có nguồn lời không trả về kết quả nên chưa thay đổi để tránh hạ cấp nhầm";
 "本轮未得到结果，请重试" = "Lần này không có kết quả, hãy thử lại";
 "本轮未找到逐字歌词，保留现有的「%@」（逐字），以免丢失逐字时间轴" = "Lần này không tìm thấy lời theo từng chữ, giữ nguyên “%@” (theo từng chữ) để không mất mốc thời gian từng chữ";
 "本轮给出候选的歌词源数量，点按查看详情" = "Số nguồn lời trả về kết quả lần này, bấm để xem chi tiết";

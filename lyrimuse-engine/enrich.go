@@ -1803,6 +1803,21 @@ func rescoreDecidable(scored []scoredLyricCandidateResult, currentSource string,
 	return allEnabledLyricSourcesResponded(scored)
 }
 
+// rescoreMissedReply:判不了(rescoreDecidable 为 false)是不是因为有源没问成(没应答,或被跳过)。false = 要等的源都正常答了,只是没给
+// 候选。看哪些源同 rescoreDecidable:有当前来源就只看它,否则看全部启用的源。
+func rescoreMissedReply(scored []scoredLyricCandidateResult, currentSource string, unanswered, skipped, empty []string) bool {
+	missed := slices.Clone(unanswered)
+	for _, s := range skipped {
+		if !slices.Contains(empty, s) && !slices.Contains(lyricSourcesResponded(scored), s) {
+			missed = append(missed, s)
+		}
+	}
+	if currentSource != "" && lyricSourceEnabled(currentSource) {
+		return slices.Contains(missed, currentSource)
+	}
+	return len(missed) > 0
+}
+
 // rescorePlayerLocalUnreachable:当前这份是播放器本地歌词(Kind 是播放器本机的来源),而这首此刻正用别的播放器在放 ——
 // 那份本地歌词只在用它自己的播放器放时才读得到,等它应答就一直判不了。这时照常判,当前这份留不留交给 rescoreKeepsLyrics。
 // 没在放这首(预取、全量扫库)时不算:还在用那个播放器的人,换了版本的扫库不该把它的本地歌词换掉。见 09 章决策 307。
@@ -2502,6 +2517,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 			path, artist, title, searchAlbum, durationSecs, scored, picked, upgraded, opts.logAttrs()...)
 		e.LyricsDecision.SourcesSkipped = roundSkipped
 		e.LyricsDecision.SourcesReached = round.reachedRecord()
+		e.LyricsDecision.SourcesEmpty, e.LyricsDecision.SourcesUnanswered = round.replies(e.LyricsDecision.SourcesResponded)
 		e.LyricsDecision.statsAsked = round.askedSources()
 		e.LyricsDecision.statsSkips = round.statsSkips()
 		e.LyricsDecision.QueriesTried = queries.queries()
@@ -2917,6 +2933,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 	// 名单和搜索用的登记专辑也不盖 —— 它们跟决策记录一起描述当前这份歌词是哪一轮选出来的,只盖名单会让两者对不上、
 	// 应答源数被一轮残缺的搜索压低。可判的两个分支都写(见 decision.go 的 Applied 语义)。
 	skipped := round.skippedSources()
+	empty, unanswered := round.replies(lyricSourcesResponded(scored))
 	if decidable {
 		e.LyricsListedAlbum = listedAlbum
 		e.LyricsNativeVideoID = kasetNativeLyricsVideoID(ctx, round, scored)
@@ -2944,6 +2961,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 			opts.decisionPath(lyricsDecisionPathRescore), artist, title, searchAlbum, durationSecs, scored, picked,
 			picked != nil && !keep && (!e.Lyrics.EqualString(picked.Lyrics) || gainsWordTiming(e, picked)))
 		e.LyricsDecision.SourcesSkipped = skipped
+		e.LyricsDecision.SourcesEmpty, e.LyricsDecision.SourcesUnanswered = empty, unanswered
 		e.LyricsDecision.statsAsked = round.askedSources()
 		e.LyricsDecision.statsSkips = round.statsSkips()
 		e.LyricsDecision.QueriesTried = queries.queries()
@@ -2961,8 +2979,8 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 	}
 	switch {
 	case !decidable:
-		log.Printf("lyrics rescore deferred: %s  current source %q did not answer this round (responded: %v)",
-			key, currentSource, lyricSourcesResponded(scored))
+		log.Printf("lyrics rescore deferred: %s  current source %q gave no candidate this round (responded: %v, unanswered: %v)",
+			key, currentSource, lyricSourcesResponded(scored), unanswered)
 	case picked == nil && sourceChoice == "" && !opts.manual && rescoreTurnsInstrumental(e, scored):
 		// 这一轮有纯音乐标记、没有能用的候选,而现有这份歌词就是被判版本不符的那条:按纯音乐处理。同用户手标,
 		// 歌词留在条目里,撤标就回来。
@@ -3109,6 +3127,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 		e.Instrumental = false
 	}
 	opts.finish(lyricsRematchFacts{before: before, after: e, picked: picked, reached: reached, decidable: decidable,
+		noReply:        rescoreMissedReply(scored, currentSource, unanswered, skipped, empty),
 		keptWordTiming: keep && rescoreWouldLoseWordTiming(before, scored, picked)})
 	undo := opts.beginUndoLocked(key)
 	enrichCache[key] = e
@@ -4114,6 +4133,7 @@ func resolveTrackEnrichment(ctx context.Context, artist, title, album string, du
 		// 跟重试、重评那几条路径同一个口径(statsSkips):排队、额度、后台暂停跳过的不算这个源的这一轮,原名那一轮问到过的
 		// 不算跳过。不带的话导入清单、首次解析里被额度挡下的几千轮全记成跳过,设置页报这个源「连续出错」。
 		e.LyricsDecision.SourcesReached = round.reachedRecord()
+		e.LyricsDecision.SourcesEmpty, e.LyricsDecision.SourcesUnanswered = round.replies(e.LyricsDecision.SourcesResponded)
 		e.LyricsDecision.statsAsked = round.askedSources()
 		e.LyricsDecision.statsSkips = round.statsSkips()
 		e.LyricsDecision.skipStats = roundCtx.Err() != nil || lyricSourceStatsOff(roundCtx)

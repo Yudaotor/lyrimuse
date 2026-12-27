@@ -57,6 +57,11 @@ type lyricsDecision struct {
 	// 连上(断网、全被熔断),nil = 不知道(老记录、不是从一轮现查里来的)。用指针而不是 bool:false 要落盘,跟「不知道」分开。
 	// 首次解析和补空在 buildLyricsDecision 之后填;重评只对有词的条目跑,不填。App 的遥测按它拆「没找到歌词」的原因(EnrichSourcePresence.missReason)。
 	SourcesReached *bool `json:"sources_reached,omitempty"`
+	// SourcesEmpty / SourcesUnanswered:这一轮问了、没给候选的源,按问没问成分开(lyricSourceRound.replies)。Empty 是正常答完、没有
+	// 能给的;Unanswered 是没问成(超时、连不上、5xx、限流、被拒)。给了候选的在 SourcesResponded,没去问的在 SourcesSkipped。
+	// 两样都没有 = 不知道(老记录)。跟候选明细一起存旁路文件(decisionstore.go),不占主缓存。
+	SourcesEmpty      []string `json:"sources_empty,omitempty"`
+	SourcesUnanswered []string `json:"sources_unanswered,omitempty"`
 	// 这一轮因源级熔断被**跳过**(压根没发请求)的源,见 sourcebreaker.go——跟"超时没露面"
 	// 又是另一回事:这是我们主动不问它。由三处写缓存点在 buildLyricsDecision 之后填。
 	SourcesSkipped []string `json:"sources_skipped,omitempty"`

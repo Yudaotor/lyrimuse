@@ -50,8 +50,8 @@
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致" = "Solo %2$d risultati su %1$d sono confermati; i testi possono differire";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致#one" = "Solo %2$d risultato su %1$d è confermato; i testi possono differire";
 "%1$d 条候选在这些项上完全相同：%2$@" = "Tutti i %1$d risultati hanno lo stesso punteggio su: %2$@";
-"%1$d/%2$d 个源应答" = "%1$d fonti su %2$d hanno risposto";
-"%1$d/%2$d 个源应答#one" = "%1$d fonte su %2$d ha risposto";
+"%1$d/%2$d 个源返回候选" = "%1$d fonti su %2$d con risultati";
+"%1$d/%2$d 个源返回候选#one" = "%1$d fonte su %2$d con risultati";
 "%1$d/%2$d 个版本" = "%1$d/%2$d versioni";
 "%1$d/%2$d 个版本#one" = "%1$d/%2$d versione";
 "%@ · 已连接 %lld 台设备" = "%@ · Dispositivi connessi: %lld";
@@ -930,7 +930,7 @@
 "删除选中的 %@ 条…#one" = "Elimina %@ brano…";
 "别名轮：无可用候选" = "Giro alias: nessun risultato utilizzabile";
 "别名轮：补读音" = "Giro alias: pronuncia mancante";
-"别名轮：重新查询未应答的歌词源" = "Giro alias: fonti senza risposta interrogate di nuovo";
+"别名轮：重新查询未返回候选的歌词源" = "Giro alias: fonti senza risultati interrogate di nuovo";
 "到帧" = "Ricevuti";
 "到期未续订时统计类功能暂停" = "Senza rinnovo alla scadenza, le funzioni di statistica vengono sospese";
 "到第 %@ 次 Scrobble" = "Fino allo scrobble n. %@";
@@ -1688,7 +1688,6 @@
 "广告期间仅保留顶部窄条，悬停时仍可展开" = "Durante la pubblicità resta solo la striscia superiore; passandoci sopra con il puntatore si espande comunque";
 "应用主题前手动调整的配色，点按即可恢复" = "I colori impostati prima di applicare un tema. Fai clic per ripristinarli";
 "应用预设前手动调整的设置，点按即可恢复" = "Le impostazioni scelte prima di applicare un preset. Fai clic per ripristinarle";
-"应答" = "Ha risposto";
 "应答源最少" = "Meno fonti con risposta";
 "底板和图标使用歌词的背景颜色与文字颜色" = "La barra e le icone usano i colori di sfondo e testo";
 "底栏" = "Barra inferiore";
@@ -1735,7 +1734,6 @@
 "当前使用" = "In uso";
 "当前动态" = "Attività";
 "当前句" = "Riga attuale";
-"当前启用的其余歌词源未应答：%@" = "Altre fonti attive senza risposta: %@";
 "当前播放器不支持喜欢" = "Questo player non supporta i preferiti";
 "当前播放器不支持调整进度" = "Questo player non consente di spostarsi nel brano";
 "当前播放器将这首歌曲标记为纯音乐，其他候选均不采用" = "Il tuo player indica questo brano come strumentale, quindi nessun risultato viene usato";
@@ -1896,7 +1894,7 @@
 "指针移到歌词上时显示上一首、播放/暂停、下一首按钮" = "Mostra Precedente, Riproduci/Pausa e Successivo al passaggio del puntatore sul testo";
 "按 %@ 秒校验" = "Verificato su %@ s";
 "按 %@ 秒的曲目时长校验" = "Verificato su una durata del brano di %@ s";
-"按 ISRC 补查未应答的源" = "Per ISRC: fonti senza risposta interrogate di nuovo";
+"按 ISRC 补查未返回候选的源" = "Per ISRC: fonti senza risultati interrogate di nuovo";
 "按 MusicBrainz 登记的所属国家或地区统计，而非出生地" = "In base al paese o alla regione associati a ciascun artista su MusicBrainz, non al luogo di nascita";
 "按 UTC 时间的自然周、月、年统计" = "Conteggio per settimana, mese e anno solari in UTC";
 "按「署名 - 歌名」拆分" = "Separa come “artista - titolo”";
@@ -2303,7 +2301,7 @@
 "暗部 %@" = "Attenuato %@";
 "暗部亮度" = "Luminosità testo attenuato";
 "曲名" = "Titolo";
-"曲名变体：补查未应答的源" = "Variante titolo: fonti senza risposta interrogate di nuovo";
+"曲名变体：补查未返回候选的源" = "Variante titolo: fonti senza risultati interrogate di nuovo";
 "曲目 ID" = "ID dei brani";
 "曲目信息" = "Info brano";
 "曲终" = "Fine brano";
@@ -2497,14 +2495,15 @@
 "本机记录未提交到 Last.fm 的收听；Last.fm 仅接受两周内的收听记录" = "Questo Mac registra gli ascolti non inviati a Last.fm; Last.fm accetta solo ascolti delle ultime due settimane";
 "本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入" = "Questo Mac registra gli ascolti fatti senza Last.fm connesso e quelli non inviati a ListenBrainz; importa da un file quelli precedenti di Last.fm in Regole";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "“%@” non ha risposto in questo tentativo, quindi non è stato cambiato nulla per evitare un peggioramento. Riprova più tardi";
+"本轮「%@」未返回候选，为避免误降级未作更换" = "“%@” non ha restituito risultati in questo tentativo, quindi non è stato cambiato nulla per evitare un peggioramento";
 "本轮候选明细已不可用" = "I dettagli dei risultati di questo giro non sono più disponibili";
 "本轮共查询 %d 组" = "%d gruppi di query in questo giro";
 "本轮共查询 %d 组#one" = "%d gruppo di query in questo giro";
-"本轮应答的源：%@" = "Fonti che hanno risposto: %@";
 "本轮无可用候选，保留现有歌词" = "Nessun risultato utilizzabile in questo tentativo; resta il testo attuale";
 "本轮无歌词源应答" = "Nessuna fonte ha risposto in questo giro";
 "本轮无歌词源返回候选" = "Nessuna fonte ha dato risultati in questo giro";
 "本轮有歌词源未应答，为避免误降级未作更换，可稍后重试" = "Alcune fonti non hanno risposto in questo tentativo, quindi non è stato cambiato nulla per evitare un peggioramento. Riprova più tardi";
+"本轮有歌词源未返回候选，为避免误降级未作更换" = "Alcune fonti non hanno restituito risultati in questo tentativo, quindi non è stato cambiato nulla per evitare un peggioramento";
 "本轮未得到结果，请重试" = "Nessun risultato in questo tentativo. Riprova";
 "本轮未找到逐字歌词，保留现有的「%@」（逐字），以免丢失逐字时间轴" = "Nessun testo parola per parola in questo tentativo: resta “%@” (parola per parola) per non perdere il timing parola per parola";
 "本轮给出候选的歌词源数量，点按查看详情" = "Numero di fonti che hanno dato un risultato in questo tentativo: fai clic per i dettagli";

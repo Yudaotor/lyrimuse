@@ -118,6 +118,9 @@ func (s lyricSourceScrub) decision(d *lyricsDecision) (*lyricsDecision, bool) {
 	if l := s.without(cp.SourcesSkipped); !slices.Equal(l, cp.SourcesSkipped) {
 		cp.SourcesSkipped, changed = l, true
 	}
+	if s.replies(&cp.SourcesEmpty, &cp.SourcesUnanswered) {
+		changed = true
+	}
 	if c, ok := s.candidates(cp.Candidates); ok {
 		cp.Candidates, changed = c, true
 	}
@@ -128,6 +131,17 @@ func (s lyricSourceScrub) decision(d *lyricsDecision) (*lyricsDecision, bool) {
 		return d, false
 	}
 	return &cp, true
+}
+
+// replies:没给候选的两份名单去掉它,返回改没改。without 不动原切片。
+func (s lyricSourceScrub) replies(lists ...*[]string) bool {
+	changed := false
+	for _, l := range lists {
+		if kept := s.without(*l); !slices.Equal(kept, *l) {
+			*l, changed = kept, true
+		}
+	}
+	return changed
 }
 
 func (s lyricSourceScrub) candidates(cands []lyricsDecisionCandidate) ([]lyricsDecisionCandidate, bool) {
@@ -495,6 +509,9 @@ func (s lyricSourceScrub) sidecar(rec *decisionSidecar) bool {
 			return nil
 		}
 		cp := *d
+		if s.replies(&cp.SourcesEmpty, &cp.SourcesUnanswered) {
+			changed = true
+		}
 		if c, ok := s.candidates(cp.Candidates); ok {
 			cp.Candidates, changed = c, true
 		}

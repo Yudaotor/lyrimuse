@@ -493,6 +493,8 @@ type songShareRound struct {
 	skipped    []string
 	statsSkips map[string]string
 	statsAsked []string
+	empty      []string
+	unanswered []string
 	queries    []lyricQueryRecord
 	borrowsOff []string
 }
@@ -514,12 +516,15 @@ var searchShareRound = func(ctx context.Context, key, artist, title, album strin
 	roundCtx = withLyricSourceTitle(roundCtx, lyricSearchTitleOrStored(sctx, stored, title), artist, title, searchAlbum)
 	qa, qt, qal := searchQueryFields(artist, title, searchAlbum)
 	_, scored := scoredLyricCandidatesStreaming(withSearchQueryOriginal(roundCtx, artist, title, searchAlbum), qa, qt, qal, dur, nil)
+	empty, unanswered := round.replies(lyricSourcesResponded(scored))
 	return songShareRound{
 		shareEvalRound: shareEvalRound{Key: key, Artist: artist, Title: title, Album: searchAlbum, Duration: dur, Scored: scored},
 		reached:        round.reachedAny(),
 		skipped:        round.skippedSources(),
 		statsSkips:     round.statsSkips(),
 		statsAsked:     round.askedSources(),
+		empty:          empty,
+		unanswered:     unanswered,
 		queries:        queries.queries(),
 		borrowsOff:     queries.borrowsOffList(),
 	}
@@ -660,6 +665,7 @@ func applyShareRound(keys []string, own []*songPlanLyrics, snap []enrichEntry, s
 		}
 		d = buildLyricsDecision(lyricsDecisionPathSongEntityShare, round.Artist, round.Title, round.Album, round.Duration, round.Scored, top, true)
 		d.SourcesSkipped, d.statsSkips, d.statsAsked, d.QueriesTried = round.skipped, round.statsSkips, round.statsAsked, round.queries
+		d.SourcesEmpty, d.SourcesUnanswered = round.empty, round.unanswered
 		d.BorrowsOff = round.borrowsOff
 		traceLyricsDecision(round.Key, d)
 	}

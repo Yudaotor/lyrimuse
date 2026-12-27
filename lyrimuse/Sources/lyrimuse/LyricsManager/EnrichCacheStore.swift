@@ -1971,6 +1971,9 @@ struct LyricsResolutionDecision: Decodable {
     let sourcesResponded: [String]?
     /// 这一轮因源级熔断被跳过、压根没问的源(引擎 `sources_skipped`)。面板上单列「已跳过」,不算进「未应答」。
     let sourcesSkipped: [String]?
+    /// 问了、没给候选的源:正常答完的 / 没问成的。两样都没有 = 老判决,分不清(见 `DecisionSourceReplies`)。
+    let sourcesEmpty: [String]?
+    let sourcesUnanswered: [String]?
     let winner: String?
     let applied: Bool?
     let candidates: [Candidate]?

@@ -115,15 +115,15 @@ struct LyricsDecisionSheet: View {
         // 是中日韩文字(dominantScript 判 Han/Kana/Hangul),而**没有任何一个源**给出
         // 罗马音字段、也没有源标出语种(标了的话本地能自己注音,不用再查)。
         case "alias-roma": return L10n.t("别名轮：补读音")
-        case "alias-missing": return L10n.t("别名轮：重新查询未应答的歌词源")
+        case "alias-missing": return L10n.t("别名轮：重新查询未返回候选的歌词源")
         case "primary-artist-variant": return L10n.t("仅用首位歌手")
         case "title-from-album": return L10n.t("标题反查：专辑曲目表")
         case "title-from-artist-search": return L10n.t("标题反查：歌手泛搜")
         case "title-from-apple-storefront": return L10n.t("标题反查：Apple 原产地商店")
         case "title-from-lyrics": return L10n.t("标题反查：按歌词搜")
         case "title-bilingual": return L10n.t("标题反查：去除歌名中的英文")
-        case "title-variant": return L10n.t("曲名变体：补查未应答的源")
-        case "isrc-from-applemusic": return L10n.t("按 ISRC 补查未应答的源")
+        case "title-variant": return L10n.t("曲名变体：补查未返回候选的源")
+        case "isrc-from-applemusic": return L10n.t("按 ISRC 补查未返回候选的源")
         default: return reason ?? ""
         }
     }
@@ -172,7 +172,7 @@ struct LyricsDecisionSheet: View {
         return String(format: L10n.t("（%@）"), label)
     }
 
-    /// 一组的组头:「别名轮：补查未应答的源 · 仅查询 X、Y」。
+    /// 一组的组头:「别名轮：重新查询未返回候选的歌词源 · 仅查询 X、Y」。
     ///
     /// 别名轮有三档,**问的源范围不一样**,而这件事原来在界面上看不出来:
     /// 「补缺席的源」只定向问还缺着的那几个(带源名单),「一个候选都没有」和
@@ -649,14 +649,14 @@ struct LyricsDecisionSheet: View {
         if let secs = decision.durationSecs, secs > 0 {
             lines.append(String(format: L10n.t("按 %@ 秒的曲目时长校验"), String(format: "%.0f", secs)))
         }
-        if let responded = decision.sourcesResponded, !responded.isEmpty {
-            lines.append(String(format: L10n.t("本轮应答的源：%@"),
-                                responded.map { sourceDisplayName($0) }.joined(separator: "、")))
-            let skipped = decision.sourcesSkipped ?? []
-            if let silent = silentSourcesText(responded, skipped: skipped) { lines.append("  " + silent) }
-            if !skipped.isEmpty {
-                lines.append("  " + String(format: L10n.t("因连续失败暂时跳过：%@"),
-                                           skipped.map { sourceDisplayName($0) }.joined(separator: "、")))
+        let replies = replies(decision)
+        if replies.isListable {
+            for (label, sources) in [(L10n.t("已返回候选"), replies.candidates), (L10n.t("未返回候选"), replies.empty),
+                                     (L10n.t("未应答"), replies.unanswered)] where !sources.isEmpty {
+                lines.append(String(format: L10n.t("%1$@：%2$@"), label, sourceNames(sources)))
+            }
+            if !replies.skipped.isEmpty {
+                lines.append(String(format: L10n.t("因连续失败暂时跳过：%@"), sourceNames(replies.skipped)))
             }
         }
         if !a.shared.isEmpty {
@@ -808,31 +808,17 @@ struct LyricsDecisionSheet: View {
         }
     }
 
-    /// 「当前启用的源里，这几个没有应答」。
-    ///
-    /// 分母是**当前**启用的源,存档里没有记「当时启用了哪些」——所以措辞只说
-    /// "当前启用的"、不说"没露面"那种像是在陈述历史事实的话,并在 tooltip 里点明。
-    /// 跟列表里那个「3/9」角标是同一个取舍(见 LyricsManagerView 里那段注释)。
-    private func silentSourcesText(_ responded: [String], skipped: [String]) -> String? {
-        let silent = silentSources(responded, skipped: skipped)
-        guard !silent.isEmpty else { return nil }
-        return String(format: L10n.t("当前启用的其余歌词源未应答：%@"),
-                      silent.map { sourceDisplayName($0) }.joined(separator: "、"))
-    }
-
-    /// 「几个源应答」的分母:当前启用的源,加上这一轮应答过、现在已经关掉的。跟「未应答」那一行(`silentSources`)
-    /// 同一口径 —— 应答数 + 未应答数 = 分母;按全部内置源算的话,关掉几个源的用户会看到分母比两行加起来还大。
-    private func askedSourceCount(_ responded: [String], skipped: [String]) -> Int {
-        responded.count + silentSources(responded, skipped: skipped).count
-    }
-
-    /// 当前启用、但这一轮没应答的源(顺序沿用用户配的源优先级)。因连续失败被熔断、这一轮压根没问的
-    /// (`sources_skipped`)不算,单列一行「已跳过」。
-    /// 界面上它是字段表里「未应答」那一行的值,纯文本那边仍然拼成上面那句话。
-    private func silentSources(_ responded: [String], skipped: [String]) -> [String] {
+    /// 各歌词源这一轮的回话,界面的字段表、折叠行摘要和「拷贝」共用这一份。
+    private func replies(_ decision: LyricsResolutionDecision) -> DecisionSourceReplies {
         let store = FeatureSettingsStore.shared
-        return store.lyricsSourceOrder.filter { store.lyricsSources.contains($0) }.map(\.rawValue)
-            .filter { !responded.contains($0) && !skipped.contains($0) }
+        return DecisionSourceReplies(
+            responded: decision.sourcesResponded, skipped: decision.sourcesSkipped,
+            empty: decision.sourcesEmpty, unanswered: decision.sourcesUnanswered,
+            enabled: store.lyricsSourceOrder.filter { store.lyricsSources.contains($0) }.map(\.rawValue))
+    }
+
+    private func sourceNames(_ sources: [String]) -> String {
+        sources.map { sourceDisplayName($0) }.joined(separator: "、")
     }
 
     /// 分项之和被夹过时的说明。
@@ -848,15 +834,13 @@ struct LyricsDecisionSheet: View {
     ///
     /// 默认折叠:它是**上下文**,不是答案。老版把它放在最上面、常年摊开,占掉一屏里
     /// 最值钱的那几行,而看的人第一个问题几乎总是"为什么是它"。
-    /// 折叠态那一行摘要:「5/9 个源应答 · 问过 3 组词 · 按 286 秒校验」。
+    /// 折叠态那一行摘要:「5/9 个源返回候选 · 问过 3 组词 · 按 286 秒校验」。
     /// 抽成普通函数而不是写在 @ViewBuilder 里 —— 那里面放不了 var / append 这类语句。
     private func inputsSummary(_ decision: LyricsResolutionDecision) -> String {
         var parts: [String] = []
-        let responded = decision.sourcesResponded ?? []
-        let skipped = decision.sourcesSkipped ?? []
-        if !responded.isEmpty {
-            let asked = askedSourceCount(responded, skipped: skipped)
-            parts.append(String(format: L10n.plural("%1$d/%2$d 个源应答", count: asked), responded.count, asked))
+        let replies = replies(decision)
+        if replies.isListable, replies.asked > 0 {
+            parts.append(String(format: L10n.plural("%1$d/%2$d 个源返回候选", count: replies.asked), replies.candidates.count, replies.asked))
         }
         if let digest = queryDigest(decision) {
             parts.append(String(format: L10n.plural("查询 %d 组", count: digest.total), digest.total))
@@ -898,11 +882,10 @@ struct LyricsDecisionSheet: View {
     }
 
     /// 一串源名,各自带自己的品牌色 —— 跟候选表里那些胶囊同一套 `sourceColor`,
-    /// 「应答」这一行的名字和下面表里的行肉眼一对就对得上。
+    /// 「已返回候选」这一行的名字和下面表里的行肉眼一对就对得上。
     ///
-    /// **没应答的那一串统一压暗**:它们本来就不在候选表里,给品牌色会显得也参赛了;
-    /// 而两行一亮一暗,不读标签也分得出谁是谁 —— 老写法两行同色,区别只藏在
-    /// 「本轮应答的源：」和「当前启用的其余源没有应答：」两句开头,得逐字读才发现。
+    /// **没给候选的那几串统一压暗**:它们本来就不在候选表里,给品牌色会显得也参赛了;
+    /// 而两行一亮一暗,不读标签也分得出谁是谁 —— 两行同色的话区别只藏在标签里,得逐字读才发现。
     ///
     /// 逐段上色走 `AttributedString`,**不要**写成 `Text(a) + Text(b)`:那个 `+` 在
     /// macOS 26 SDK 里已经标了 deprecated(本仓部署目标是 14,所以现在不报警告 —— 也就是说
@@ -969,9 +952,7 @@ struct LyricsDecisionSheet: View {
     @ViewBuilder
     private func inputsSection(_ decision: LyricsResolutionDecision) -> some View {
         let digest = queryDigest(decision)
-        let responded = decision.sourcesResponded ?? []
-        let skipped = decision.sourcesSkipped ?? []
-        let total = askedSourceCount(responded, skipped: skipped)
+        let replies = replies(decision)
         let summary = inputsSummary(decision)
         VStack(alignment: .leading, spacing: 6) {
             Divider()
@@ -994,7 +975,8 @@ struct LyricsDecisionSheet: View {
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
             .modifier(PointingHandOnHover())
-            .help(String(format: L10n.plural("分母为当前启用的 %d 个源；较早的条目当时可用的源可能更少", count: total), total))
+            .help(replies.isRecorded ? "" : String(
+                format: L10n.plural("分母为当前启用的 %d 个源；较早的条目当时可用的源可能更少", count: replies.asked), replies.asked))
 
             if inputsOpen {
                 VStack(alignment: .leading, spacing: 8) {
@@ -1017,24 +999,31 @@ struct LyricsDecisionSheet: View {
                                                             String(format: "%.0f", secs))))
                             }
                         }
-                        if !responded.isEmpty {
-                            // "谁应答了"是排查的第一问 —— 没露面的源(超时/网络)根本不在候选表里,
-                            // 单看上面那张表会误以为它压根不存在。
-                            GridRow {
-                                inputFieldLabel(L10n.t("应答"))
-                                inputFieldValue(sourceNamesText(responded, dimmed: false))
-                            }
-                            let silent = silentSources(responded, skipped: skipped)
-                            if !silent.isEmpty {
+                        if replies.isListable {
+                            // 没露面的源(超时/网络)根本不在候选表里,单看上面那张表会误以为它压根不存在;
+                            // 「未应答」只列没问成的,正常答了没有的在「未返回候选」。
+                            if !replies.candidates.isEmpty {
                                 GridRow {
-                                    inputFieldLabel(L10n.t("未应答"))
-                                    inputFieldValue(sourceNamesText(silent, dimmed: true))
+                                    inputFieldLabel(L10n.t("已返回候选"))
+                                    inputFieldValue(sourceNamesText(replies.candidates, dimmed: false))
                                 }
                             }
-                            if !skipped.isEmpty {
+                            if !replies.empty.isEmpty {
+                                GridRow {
+                                    inputFieldLabel(L10n.t("未返回候选"))
+                                    inputFieldValue(sourceNamesText(replies.empty, dimmed: true))
+                                }
+                            }
+                            if !replies.unanswered.isEmpty {
+                                GridRow {
+                                    inputFieldLabel(L10n.t("未应答"))
+                                    inputFieldValue(sourceNamesText(replies.unanswered, dimmed: true))
+                                }
+                            }
+                            if !replies.skipped.isEmpty {
                                 GridRow {
                                     inputFieldLabel(L10n.t("已跳过"))
-                                    inputFieldValue(sourceNamesText(skipped, dimmed: true))
+                                    inputFieldValue(sourceNamesText(replies.skipped, dimmed: true))
                                         .help(L10n.t("这些歌词源连续失败，本轮暂未查询"))
                                 }
                             }
