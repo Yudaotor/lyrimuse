@@ -339,6 +339,8 @@ private func unreadableBrowserWiring() {
         expectEqual(sourceHas(popover, gate), true, "读不到网页(守卫): 气泡里开关指引、检测、授权都收起(\(gate))")
     }
     expectEqual(sourceHas(file("lyrimuse/OnboardingView.swift"), "BrowserPairing.pageReadingNote("), true, "读不到网页(守卫): 引导页带说明")
+    expectEqual(sourceHas(popover, "ViewThatFits(in: .horizontal) {\nHStack {\nbrowserCheckButton(bundleID: bundleID)"), true,
+                "浏览器气泡(守卫): 检测、打开两颗按钮并排放不下就上下排,译名长的语言不截断")
 }
 
 /// 守卫:会把退出的 App 重新启动的写法(osascript、`tell application`、JXA 的 `Application(…)`)只许出现在下面这些文件里,

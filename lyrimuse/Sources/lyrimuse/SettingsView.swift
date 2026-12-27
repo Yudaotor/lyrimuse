@@ -6845,19 +6845,18 @@ private struct PlayerSettingsTab: View {
                         .foregroundStyle(r == .ok ? Color.green : Color.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack {
-                    Button(L10n.t("检测是否已生效")) { runBrowserSelfTest(bundleID: bundleID) }
-                        .disabled(browserSelfTestRunning.contains(bundleID))
-                    Spacer()
-                    // 抢焦点(`activates = true`)是对的 —— 用户点它就是为了立刻去那个浏览器
-                    // 操作,跟 `ensureAppRunning` 那种后台预启动是两回事。
-                    Button(L10n.t("打开该浏览器")) {
-                        guard let appURL = NSWorkspace.shared
-                            .urlForApplication(withBundleIdentifier: bundleID) else { return }
-                        let config = NSWorkspace.OpenConfiguration()
-                        config.activates = true
-                        NSWorkspace.shared.openApplication(at: appURL, configuration: config)
+                // 译名长的语言两颗并排放不下,换成上下排、跟下面那颗授权按钮一样靠右,别让按钮文字截断。
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        browserCheckButton(bundleID: bundleID)
+                        Spacer()
+                        browserOpenButton(bundleID: bundleID)
                     }
+                    VStack(alignment: .trailing, spacing: 10) {
+                        browserCheckButton(bundleID: bundleID)
+                        browserOpenButton(bundleID: bundleID)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
             // 已经配好了:不再摆一堆指引,只留结果 + 一个重新检测的入口(开关可能被用户
@@ -6913,6 +6912,21 @@ private struct PlayerSettingsTab: View {
         .buttonBorderShape(.capsule)
         .padding(14)
         .frame(width: 300)
+    }
+
+    private func browserCheckButton(bundleID: String) -> some View {
+        Button(L10n.t("检测是否已生效")) { runBrowserSelfTest(bundleID: bundleID) }
+            .disabled(browserSelfTestRunning.contains(bundleID))
+    }
+
+    /// 抢焦点(`activates = true`)是对的:用户点它就是为了立刻去那个浏览器操作,跟 `ensureAppRunning` 那种后台预启动是两回事。
+    private func browserOpenButton(bundleID: String) -> some View {
+        Button(L10n.t("打开该浏览器")) {
+            guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = true
+            NSWorkspace.shared.openApplication(at: appURL, configuration: config)
+        }
     }
 
     /// Firefox 系浏览器点头像的气泡:没有 JS 开关和系统授权,只讲扩展的状态;没连上过才给扩展商店的入口。
