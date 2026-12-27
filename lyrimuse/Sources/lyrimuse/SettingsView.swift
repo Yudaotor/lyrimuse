@@ -6345,10 +6345,9 @@ private struct PlayerSettingsTab: View {
 
     /// 让用户自己从 /Applications 里挑一个浏览器。
     ///
-    /// 为什么需要这条路:`knownBrowserBundleIDs` 只默认列五个,而那不是 UI 偷懒 ——
-    /// `chromiumPrefsPaths` 只登记验证过的浏览器(见那边注释)。Vivaldi /
-    /// Chromium / 各种 Beta 通道其实都是 Chrome 的分支、继承了同一份脚本字典,本来就驱得动,
-    /// 只是没人验过它们的 Preferences 路径。
+    /// 为什么需要这条路:`knownBrowserBundleIDs` 只默认列内置那几个,而那不是 UI 偷懒 ——
+    /// 默认名单只收验证过的浏览器。Chrome Canary / Chromium / 各种 Beta 通道
+    /// 其实都是 Chrome 的分支、继承了同一份脚本字典,本来就驱得动,只是没人验过它们。
     ///
     /// 本体在 `BrowserPairing.chooseFromApplications`(引导页「配对浏览器」那一步共用同一份)
     /// —— 那边的头注记着"必须真的驱得动才收下"这条判据和它的理由。这里只负责把返回的错误
@@ -7109,6 +7108,15 @@ private struct PlayerSettingsTab: View {
     ///     先在「高级」勾「显示网页开发者功能」(`Show features for web developers`),
     ///     设置里才会出现「开发」面板,里面才有「允许Apple事件中的JavaScript」(中文原文
     ///     就是不带空格的)。
+    ///   - ego lite / Comet / Aside:标准 Chromium 分叉,菜单路径沿用 Chromium 基座那套
+    ///     (与 Chrome 同一份 `locale.pak`),各语言照 Chrome 那条、只换 App 名。
+    ///   - Whale:Chromium 系,但中文系统下界面仍是英文(两台机器实测),菜单
+    ///     `View › Developer › Allow JavaScript from Apple Events`,照 Arc 办。
+    ///   - Ardia:`DiaT` 系,菜单 `View › Developer › Allow JavaScript from Apple Events`,
+    ///     词典只带 en 与 zh_hans(源码 `zh_hans.json`),简中系统下显示中文「显示 › 开发者 ›
+    ///     允许来自 Apple 事件的 JavaScript」,其余语言显示英文。
+    ///   - Vivaldi:不在菜单栏,在**设置**里「隐私与安全 › Apple 事件」,各语言标签取自
+    ///     Vivaldi 语言包。
     ///
     /// 改文案前请回到各自 App 包里重新核一遍,别照记忆写。
     private func browserManualEnableHint(bundleID: String) -> String {
@@ -7125,6 +7133,18 @@ private struct PlayerSettingsTab: View {
             return L10n.t("在 Arc 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Arc 的这些菜单项在中文系统下也显示为英文")
         case "com.apple.Safari":
             return L10n.t("Safari 的此选项位于设置中：先在「Safari 浏览器 › 设置 › 高级」中勾选「显示网页开发者功能」，设置中将出现「开发者」面板，再在其中勾选「允许Apple事件中的JavaScript」")
+        case "com.vivaldi.Vivaldi":
+            return L10n.t("Vivaldi 的此选项位于设置中：「设置 › 隐私与安全 › Apple事件 › 允许 Apple Events 的 JavaScript」")
+        case "com.ardia.browser":
+            return L10n.t("在 Ardia 菜单栏中依次选择「显示 › 开发者 › 允许来自 Apple 事件的 JavaScript」")
+        case "com.citrolabs.ego.lite":
+            return L10n.t("在 ego lite 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」")
+        case "ai.perplexity.comet":
+            return L10n.t("在 Comet 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」")
+        case "com.naver.Whale":
+            return L10n.t("在 Whale 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Whale 的这些菜单项在中文系统下也显示为英文")
+        case "at.studio.AsideBrowser":
+            return L10n.t("在 Aside 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」")
         default:
             return L10n.t("在该浏览器的开发者菜单中开启「允许 Apple 事件中的 JavaScript」")
         }

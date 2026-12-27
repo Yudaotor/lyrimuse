@@ -393713,6 +393713,612 @@
           }
         }
       }
+    },
+    "在 ego lite 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Menüleiste von ego lite: Darstellung › Entwickler › JavaScript von Apple Events zulassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In ego lite’s menu bar: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la barra de menús de ego lite: Ver › Opciones para desarrolladores › Permitir JavaScript de eventos de Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la barre des menus d’ego lite : Présentation › Options pour les développeurs › Autoriser JavaScript à partir des événements Apple"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ego lite के मेन्यू बार में चुनें : “देखें › डेवलपर › Apple Events से JavaScript की अनुमति दें”"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella barra dei menu di ego lite: Visualizza › Sviluppatore › Consenti JavaScript da Apple Events"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ego liteのメニューバーで「表示」›「開発/管理」›「AppleイベントからのJavaScriptを許可」を順に選択します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ego lite 메뉴 막대에서 ‘보기 › 개발자 › Apple 이벤트의 JavaScript 허용’을 차례로 선택하십시오"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na barra de menus do ego lite: Ver › Desenvolvedor › Permitir o JavaScript do Eventos da Apple"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В строке меню ego lite выберите «Вид › Разработчикам › Разрешить JavaScript из событий Apple»"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในแถบเมนูของ ego lite เลือก “มุมมอง › นักพัฒนาซอฟต์แวร์ › อนุญาตให้เรียกใช้ JavaScript จากกิจกรรมใน Apple”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ego lite menü çubuğunda sırayla “Görünüm › Geliştirici › Apple Events’ten JavaScript’e izin ver” seçeneğini seçin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На смузі меню ego lite виберіть «Перегляд › Для розробників › Дозволити JavaScript від подій Apple»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trên thanh menu của ego lite: Xem › Nhà phát triển › Cho phép JavaScript từ Apple Events"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 ego lite 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 ego lite 的選單列中依序選擇「顯示方式 › 開發人員選項 › 允許 Apple 事件的 JavaScript」"
+          }
+        }
+      }
+    },
+    "在 Comet 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Menüleiste von Comet: Darstellung › Entwickler › JavaScript von Apple Events zulassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Comet’s menu bar: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la barra de menús de Comet: Ver › Opciones para desarrolladores › Permitir JavaScript de eventos de Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la barre des menus de Comet : Présentation › Options pour les développeurs › Autoriser JavaScript à partir des événements Apple"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comet के मेन्यू बार में चुनें : “देखें › डेवलपर › Apple Events से JavaScript की अनुमति दें”"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella barra dei menu di Comet: Visualizza › Sviluppatore › Consenti JavaScript da Apple Events"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cometのメニューバーで「表示」›「開発/管理」›「AppleイベントからのJavaScriptを許可」を順に選択します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comet 메뉴 막대에서 ‘보기 › 개발자 › Apple 이벤트의 JavaScript 허용’을 차례로 선택하십시오"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na barra de menus do Comet: Ver › Desenvolvedor › Permitir o JavaScript do Eventos da Apple"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В строке меню Comet выберите «Вид › Разработчикам › Разрешить JavaScript из событий Apple»"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในแถบเมนูของ Comet เลือก “มุมมอง › นักพัฒนาซอฟต์แวร์ › อนุญาตให้เรียกใช้ JavaScript จากกิจกรรมใน Apple”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comet menü çubuğunda sırayla “Görünüm › Geliştirici › Apple Events’ten JavaScript’e izin ver” seçeneğini seçin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На смузі меню Comet виберіть «Перегляд › Для розробників › Дозволити JavaScript від подій Apple»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trên thanh menu của Comet: Xem › Nhà phát triển › Cho phép JavaScript từ Apple Events"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Comet 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Comet 的選單列中依序選擇「顯示方式 › 開發人員選項 › 允許 Apple 事件的 JavaScript」"
+          }
+        }
+      }
+    },
+    "在 Aside 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Menüleiste von Aside: Darstellung › Entwickler › JavaScript von Apple Events zulassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Aside’s menu bar: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la barra de menús de Aside: Ver › Opciones para desarrolladores › Permitir JavaScript de eventos de Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la barre des menus d’Aside : Présentation › Options pour les développeurs › Autoriser JavaScript à partir des événements Apple"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aside के मेन्यू बार में चुनें : “देखें › डेवलपर › Apple Events से JavaScript की अनुमति दें”"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella barra dei menu di Aside: Visualizza › Sviluppatore › Consenti JavaScript da Apple Events"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asideのメニューバーで「表示」›「開発/管理」›「AppleイベントからのJavaScriptを許可」を順に選択します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aside 메뉴 막대에서 ‘보기 › 개발자 › Apple 이벤트의 JavaScript 허용’을 차례로 선택하십시오"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na barra de menus do Aside: Ver › Desenvolvedor › Permitir o JavaScript do Eventos da Apple"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В строке меню Aside выберите «Вид › Разработчикам › Разрешить JavaScript из событий Apple»"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในแถบเมนูของ Aside เลือก “มุมมอง › นักพัฒนาซอฟต์แวร์ › อนุญาตให้เรียกใช้ JavaScript จากกิจกรรมใน Apple”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aside menü çubuğunda sırayla “Görünüm › Geliştirici › Apple Events’ten JavaScript’e izin ver” seçeneğini seçin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На смузі меню Aside виберіть «Перегляд › Для розробників › Дозволити JavaScript від подій Apple»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trên thanh menu của Aside: Xem › Nhà phát triển › Cho phép JavaScript từ Apple Events"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Aside 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Aside 的選單列中依序選擇「顯示方式 › 開發人員選項 › 允許 Apple 事件的 JavaScript」"
+          }
+        }
+      }
+    },
+    "在 Whale 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Whale 的这些菜单项在中文系统下也显示为英文" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Menüleiste von Whale: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Whale’s menu bar: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la barra de menús de Whale: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la barre des menus de Whale : View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whale के मेन्यू बार में चुनें : “View › Developer › Allow JavaScript from Apple Events”। Whale के ये मेन्यू आइटम हिन्दी सिस्टम पर भी अंग्रेज़ी में दिखते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella barra dei menu di Whale: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whaleのメニューバーで「View」›「Developer」›「Allow JavaScript from Apple Events」を順に選択します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whale 메뉴 막대에서 ‘View › Developer › Allow JavaScript from Apple Events’를 차례로 선택하십시오. Whale의 이 메뉴 항목은 한국어 시스템에서도 영어로 표시됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na barra de menus do Whale: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В строке меню Whale выберите «View › Developer › Allow JavaScript from Apple Events». В Whale эти пункты меню всегда на английском"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในแถบเมนูของ Whale เลือก “View › Developer › Allow JavaScript from Apple Events” เมนูเหล่านี้ของ Whale แสดงเป็นภาษาอังกฤษในทุกภาษา"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whale menü çubuğunda sırayla “View › Developer › Allow JavaScript from Apple Events” seçeneğini seçin. Whale’ın bu menüleri her dilde İngilizce görünür"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На смузі меню Whale виберіть «View › Developer › Allow JavaScript from Apple Events». Ці пункти меню Whale показує англійською навіть в українській системі"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trên thanh menu của Whale: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Whale 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Whale 的这些菜单项在中文系统下也显示为英文"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Whale 的選單列中依序選擇「View › Developer › Allow JavaScript from Apple Events」。Whale 的這些選單項目在中文系統下也顯示為英文"
+          }
+        }
+      }
+    },
+    "在 Ardia 菜单栏中依次选择「显示 › 开发者 › 允许来自 Apple 事件的 JavaScript」" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Menüleiste von Ardia: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Ardia’s menu bar: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la barra de menús de Ardia: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la barre des menus d’Ardia : View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ardia के मेन्यू बार में चुनें : “View › Developer › Allow JavaScript from Apple Events”"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella barra dei menu di Ardia: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ardiaのメニューバーで「View」›「Developer」›「Allow JavaScript from Apple Events」を順に選択します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ardia 메뉴 막대에서 ‘View › Developer › Allow JavaScript from Apple Events’를 차례로 선택하십시오"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na barra de menus do Ardia: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В строке меню Ardia выберите «View › Developer › Allow JavaScript from Apple Events»"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในแถบเมนูของ Ardia เลือก “View › Developer › Allow JavaScript from Apple Events”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ardia menü çubuğunda sırayla “View › Developer › Allow JavaScript from Apple Events” seçeneğini seçin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На смузі меню Ardia виберіть «View › Developer › Allow JavaScript from Apple Events»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trên thanh menu của Ardia: View › Developer › Allow JavaScript from Apple Events"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Ardia 菜单栏中依次选择「显示 › 开发者 › 允许来自 Apple 事件的 JavaScript」"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Ardia 的選單列中依序選擇「View › Developer › Allow JavaScript from Apple Events」"
+          }
+        }
+      }
+    },
+    "Vivaldi 的此选项位于设置中：「设置 › 隐私与安全 › Apple事件 › 允许 Apple Events 的 JavaScript」" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Vivaldi findest du diese Option unter Einstellungen › Datenschutz und Sicherheit › Apple Events › JavaScript von Apple Events erlauben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Vivaldi, this option is in Settings › Privacy and Security › Apple Events › Allow JavaScript from Apple Events"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Vivaldi, esta opción está en Ajustes › Privacidad y seguridad › Eventos de Apple › Permitir JavaScript de Apple Events"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Vivaldi, cette option se trouve dans Réglages › Sécurité et vie privée › Evénéments Apple › Autoriser les Javascripts pour les Apple Events"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vivaldi में यह विकल्प Settings › Privacy and Security › Apple Events › Allow JavaScript from Apple Events में है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Vivaldi questa opzione si trova in Impostazioni › Privacy e Sicurezza › Apple Events › Permetti Javascript da Apple Events"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vivaldiではこのオプションは設定にあります：「設定 › プライバシーとセキュリティ › Apple Events › Apple Events からの JavaScript を許可する」"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vivaldi에서는 이 옵션이 설정에 있습니다. ‘설정 › 개인정보와 보안 › Apple Events › Apple Events에서 JavaScript 활성화’"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Vivaldi, essa opção fica em Configurações › Privacidade e segurança › Eventos Apple › Permitir JavaScript de Apple Events"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В Vivaldi этот параметр находится в «Настройки › Приватность › Apple Events › Разрешить JavaScript из Apple Events»"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวเลือกนี้ของ Vivaldi อยู่ในการตั้งค่า: ตั้งค่า › Privacy and Security › Apple Events › Allow JavaScript from Apple Events"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vivaldi’de bu seçenek Ayarlar › Gizlilik ve Güvenlik › Apple Etkinlikleri › Apple Etkinliklerindeki JavaScript’e İzin Ver içindedir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У Vivaldi цей параметр міститься в «Налаштування › Приватність і безпека › Події Apple › Дозволити Javascript від Apple Events»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong Vivaldi, tùy chọn này nằm trong Thiết lập › Privacy and Security › Sự kiện của Apple › Allow JavaScript from Apple Events"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vivaldi 的此选项位于设置中：「设置 › 隐私与安全 › Apple事件 › 允许 Apple Events 的 JavaScript」"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vivaldi 的此選項位於設定中：「設定 › 隱私和安全性 › Apple 事件 › 允許執行來自 Apple Event 的 JavaScript」"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

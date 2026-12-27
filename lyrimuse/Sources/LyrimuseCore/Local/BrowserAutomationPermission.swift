@@ -55,6 +55,20 @@ public enum BrowserAutomationPermission {
         "com.microsoft.edgemac": "\(NSHomeDirectory())/Library/Application Support/Microsoft Edge/Default/Preferences",
         "com.brave.Browser": "\(NSHomeDirectory())/Library/Application Support/BraveSoftware/Brave-Browser/Default/Preferences",
     ]
+    /// 内置的 Chromium 系浏览器里,`chromiumPrefsPaths` **没有**登记偏好路径的那几个。
+    /// `family(...)` 要判出它们是 Chromium 系(驱得动、读得到网页),但偏好路径没有可靠依据
+    /// —— `enableChromium` 会覆盖写那个文件,路径猜错就是拿用户的配置文件去赌 —— 所以不登记,
+    /// `status(...)` 恒为 `.unknown`(界面上的「无法确认」),只给手动指引,跟手动加进来的
+    /// Chromium 系同一个降级。Ardia 另有自己的 `session.json` 开关,也不代写,一样按「无法确认」处理。
+    /// 见 02 章决策 253、440。
+    private static let chromiumBundleIDsWithoutKnownPrefs: Set<String> = [
+        "com.vivaldi.Vivaldi",
+        "com.ardia.browser",
+        "com.citrolabs.ego.lite",
+        "ai.perplexity.comet",
+        "com.naver.Whale",
+        "at.studio.AsideBrowser",
+    ]
     static let safariBundleID = "com.apple.Safari"
     private static let safariPrefKey = "AllowJavaScriptFromAppleEvents" as CFString
     private static let chromiumPrefKey = "allow_javascript_apple_events"
@@ -66,19 +80,27 @@ public enum BrowserAutomationPermission {
     ///
     /// **这是一份"默认展示"名单,不是"支持"名单 —— 两件事别混**。这里没有
     /// 的浏览器照样驱得动:能不能驱动由 `family(forBundleID:)` 说了算,而它认的是
-    /// `chromiumPrefsPaths` / Safari / 用户手动加过的那批,跟这份展示名单是两套东西。
-    /// 往这里加的浏览器必须同时在 `chromiumPrefsPaths` 里登记过(或是 Safari),否则菜单里
-    /// 列得出、`family(...)` 却判不出引擎族。见 02 章决策 253。
+    /// `chromiumPrefsPaths` / `chromiumBundleIDsWithoutKnownPrefs` / Safari / 用户手动加过的那批,
+    /// 跟这份展示名单是两套东西。往这里加的浏览器必须同时被 `family(...)` 判得出引擎族
+    /// (在 `chromiumPrefsPaths` 或 `chromiumBundleIDsWithoutKnownPrefs` 里,或是 Safari),否则菜单里
+    /// 列得出、`family(...)` 却判不出引擎族。见 02 章决策 253、440。
     public static let knownBrowserBundleIDs: [String] = [
         "com.google.Chrome",
         "com.microsoft.edgemac", // Edge
         "com.brave.Browser", // Brave
         "company.thebrowser.Browser", // Arc
         safariBundleID,
+        "com.vivaldi.Vivaldi",
+        "com.ardia.browser", // Ardia
+        "com.citrolabs.ego.lite", // ego lite
+        "ai.perplexity.comet", // Comet
+        "com.naver.Whale", // Naver Whale
+        "at.studio.AsideBrowser", // Aside
     ]
 
     public static func family(forBundleID bundleID: String) -> Family? {
         if chromiumPrefsPaths[bundleID] != nil { return .chromium }
+        if chromiumBundleIDsWithoutKnownPrefs.contains(bundleID) { return .chromium }
         if bundleID == safariBundleID { return .safari }
         return manuallyAddedFamilies[bundleID]
     }

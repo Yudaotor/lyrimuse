@@ -120,8 +120,8 @@ public enum BrowserCopies {
 
 /// 按进程号直接给浏览器发 Apple Event 的 `BrowserTabDriving`。同步阻塞,别在主线程上用。
 ///
-/// Chromium 系、Safari、Arc 三本脚本字典的四字符码不一样(`sdef <App>` 看得到):标签页和窗口的类、网址属性、执行 JS 的命令、
-/// 切换标签页的办法。Arc 是 Chromium 系,但没有 `active tab index`,切换用 `select`,窗口 id 是文本。
+/// Chromium 系、Safari、Arc、Ardia 几本脚本字典的四字符码不一样(`sdef <App>` 看得到):标签页和窗口的类、网址属性、执行 JS 的命令、
+/// 切换标签页的办法。Arc 是 Chromium 系,但没有 `active tab index`,切换用 `select`,窗口 id 是文本;Ardia 标签页类是 `DiaT`、窗口 id 是文本。
 public struct AppleEventBrowser: BrowserTabDriving {
     /// 一本脚本字典里用到的四字符码。
     public struct Dictionary: Equatable, Sendable {
@@ -138,6 +138,9 @@ public struct AppleEventBrowser: BrowserTabDriving {
                                    activeTabIndexProperty: "acTI", usesDoJavaScript: false, textWindowIDs: false)
         static let arc = Self(windowClass: "WiND", tabClass: "tAbB", urlProperty: "URL ", activeTabProperty: "acTa",
                               activeTabIndexProperty: nil, usesDoJavaScript: false, textWindowIDs: true)
+        // Ardia 是 Chromium 系,但标签页类是 `DiaT`(发 `CrTb` 报 -1728),窗口 id 是文本;`acTI` 在,照 Chromium 走。
+        static let ardia = Self(windowClass: "cwin", tabClass: "DiaT", urlProperty: "URL ", activeTabProperty: "acTa",
+                                activeTabIndexProperty: "acTI", usesDoJavaScript: false, textWindowIDs: true)
         static let safari = Self(windowClass: "cwin", tabClass: "bTab", urlProperty: "pURL", activeTabProperty: "cTab",
                                  activeTabIndexProperty: nil, usesDoJavaScript: true, textWindowIDs: false)
     }
@@ -167,7 +170,10 @@ public struct AppleEventBrowser: BrowserTabDriving {
     public static func dictionary(bundleID: String, family: BrowserAutomationPermission.Family) -> Dictionary {
         switch family {
         case .safari: return .safari
-        case .chromium: return bundleID == BrowserTabFocus.arcBundleID ? .arc : .chromium
+        case .chromium:
+            if bundleID == BrowserTabFocus.arcBundleID { return .arc }
+            if bundleID == "com.ardia.browser" { return .ardia }
+            return .chromium
         }
     }
 

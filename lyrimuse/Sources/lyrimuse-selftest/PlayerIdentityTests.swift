@@ -3171,9 +3171,22 @@ func runPlayerIdentityTests() {
         let arc = "company.thebrowser.Browser"
         expectEqual(BrowserAutomationPermission.family(forBundleID: arc), .chromium,
                     "浏览器适配: Arc 判成 Chromium 系")
-        let expectedOrder = ["com.google.Chrome", "com.microsoft.edgemac", "com.brave.Browser", arc, "com.apple.Safari"]
+        let expectedOrder = ["com.google.Chrome", "com.microsoft.edgemac", "com.brave.Browser", arc, "com.apple.Safari",
+                             "com.vivaldi.Vivaldi", "com.ardia.browser", "com.citrolabs.ego.lite", "ai.perplexity.comet",
+                             "com.naver.Whale", "at.studio.AsideBrowser"]
         expectEqual(BrowserAutomationPermission.knownBrowserBundleIDs, expectedOrder,
-                    "浏览器默认名单: Chrome / Edge / Brave / Arc / Safari,按这个顺序默认展示")
+                    "浏览器默认名单: Chrome / Edge / Brave / Arc / Safari / Vivaldi / Ardia / ego lite / Comet / Whale / Aside,按这个顺序默认展示")
+        // 新增的六个:判成 Chromium 系(驱得动、读得到网页),而且都不属于「读不到网页」那一类。
+        for id in ["com.vivaldi.Vivaldi", "com.ardia.browser", "com.citrolabs.ego.lite", "ai.perplexity.comet",
+                   "com.naver.Whale", "at.studio.AsideBrowser"] {
+            expectEqual(BrowserAutomationPermission.family(forBundleID: id), .chromium, "浏览器适配: \(id) 判成 Chromium 系")
+            expectEqual(BrowserAutomationPermission.blocksPageReading(bundleID: id), false, "浏览器适配: \(id) 读得到网页")
+        }
+        // Ardia 走自己那本脚本字典(标签页类 DiaT),不是通用 Chromium 的 CrTb;Vivaldi 等其余五个走通用 Chromium。
+        expectEqual(AppleEventBrowser.dictionary(bundleID: "com.ardia.browser", family: .chromium).tabClass, "DiaT",
+                    "浏览器适配: Ardia 用 DiaT 标签页类")
+        expectEqual(AppleEventBrowser.dictionary(bundleID: "com.vivaldi.Vivaldi", family: .chromium).tabClass, "CrTb",
+                    "浏览器适配: Vivaldi 用通用 Chromium 标签页类 CrTb")
         // 默认列出来的每一个都必须判得出引擎族,否则菜单里选得到、选完却驱不动。
         for id in BrowserAutomationPermission.knownBrowserBundleIDs {
             expectEqual(BrowserAutomationPermission.family(forBundleID: id) != nil, true,
@@ -3185,6 +3198,25 @@ func runPlayerIdentityTests() {
         // Firefox 这类没提供脚本命令的浏览器照旧判不出来 —— 反向锚点,证明上面那条不是"什么都返回 chromium"。
         expectEqual(BrowserAutomationPermission.family(forBundleID: "org.mozilla.firefox"), nil,
                     "浏览器适配: 没提供脚本命令的浏览器仍应判不出引擎族")
+
+        // 每个内置浏览器的手动开关指引各不相同(带各自的名字 / 路径),不走 default 那条兜底。
+        let settingsView = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/SettingsView.swift"), encoding: .utf8)) ?? ""
+        let hintBody = sourceBody("private func browserManualEnableHint(bundleID: String) -> String {", in: settingsView)
+        var hintLiterals: [String] = []
+        for id in ["com.google.Chrome", "com.microsoft.edgemac", "com.brave.Browser", "company.thebrowser.Browser", "com.apple.Safari",
+                   "com.vivaldi.Vivaldi", "com.ardia.browser", "com.citrolabs.ego.lite", "ai.perplexity.comet",
+                   "com.naver.Whale", "at.studio.AsideBrowser"] {
+            guard let caseRange = hintBody.range(of: "case \"\(id)\":"),
+                  let open = hintBody.range(of: "L10n.t(\"", range: caseRange.upperBound..<hintBody.endIndex),
+                  let close = hintBody.range(of: "\")", range: open.upperBound..<hintBody.endIndex) else {
+                expectEqual(false, true, "浏览器指引: \(id) 要有自己的一条 case")
+                continue
+            }
+            hintLiterals.append(String(hintBody[open.upperBound..<close.lowerBound]))
+        }
+        expectEqual(Set(hintLiterals).count, hintLiterals.count, "浏览器指引: 每个内置浏览器的指引各不相同")
+        expectEqual(hintLiterals.count, 11, "浏览器指引: 十一个内置浏览器各有一条指引")
     }
 
     // ---- 不让外部读网页的浏览器(Dia、Opera 三款) ----

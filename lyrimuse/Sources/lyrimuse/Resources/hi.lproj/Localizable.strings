@@ -372,6 +372,7 @@
 "VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "VIBE ने अनुरोध अस्वीकार कर दिया (शायद रेट-लिमिट या आपका क्षेत्र ब्लॉक है)। इसका मतलब यह नहीं कि गीत के बोल नहीं हैं; आम तौर पर बाद में दोबारा कोशिश करने पर ठीक हो जाता है";
 "VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "VIBE के API ने ऐसा कॉन्टेंट लौटाया जिसे पहचाना नहीं जा सका (शायद API बदल गया है)। इसका मतलब यह नहीं कि गीत के बोल नहीं हैं। आमतौर पर बाद के अपडेट में ठीक हो जाता है";
 "VideoLAN 出品的开源全能播放器" = "VideoLAN का ओपन-सोर्स मीडिया प्लेयर, जो लगभग हर फ़ॉर्मैट चलाता है";
+"Vivaldi 的此选项位于设置中：「设置 › 隐私与安全 › Apple事件 › 允许 Apple Events 的 JavaScript」" = "Vivaldi में यह विकल्प Settings › Privacy and Security › Apple Events › Allow JavaScript from Apple Events में है";
 "Webhook 地址" = "Webhook URL";
 "YouTube Music 专辑页" = "YouTube Music का ऐल्बम पेज";
 "YouTube Music 使用哪个浏览器？" = "YouTube Music के लिए कौन-सा ब्राउज़र इस्तेमाल होता है?";
@@ -1158,8 +1159,11 @@
 "在 %@ 里听 YouTube Music 或 Spotify？" = "क्या आप %@ में YouTube Music या Spotify सुनते हैं?";
 "在 Apple Music 中打开" = "Apple Music में खोलें";
 "在 Arc 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Arc 的这些菜单项在中文系统下也显示为英文" = "Arc के मेन्यू बार में चुनें : “View › Developer › Allow JavaScript from Apple Events”। Arc के ये मेन्यू आइटम हिन्दी सिस्टम पर भी अंग्रेज़ी में दिखते हैं";
+"在 Ardia 菜单栏中依次选择「显示 › 开发者 › 允许来自 Apple 事件的 JavaScript」" = "Ardia के मेन्यू बार में चुनें : “View › Developer › Allow JavaScript from Apple Events”";
+"在 Aside 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Aside के मेन्यू बार में चुनें : “देखें › डेवलपर › Apple Events से JavaScript की अनुमति दें”";
 "在 Brave 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Brave के मेन्यू बार में चुनें : “देखें › डेवलपर › Apple Events से JavaScript की अनुमति दें”";
 "在 Chrome 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Chrome के मेन्यू बार में चुनें : “देखें › डेवलपर › Apple Events से JavaScript की अनुमति दें”";
+"在 Comet 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Comet के मेन्यू बार में चुनें : “देखें › डेवलपर › Apple Events से JavaScript की अनुमति दें”";
 "在 Discord 上显示" = "Discord पर दिखाएँ";
 "在 Dock 中显示" = "Dock में दिखाएँ";
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Edge के मेन्यू बार में चुनें : “दृश्य › डेवलपर › Apple ईवेंट्स से JavaScript की अनुमति दें”";
@@ -1179,7 +1183,9 @@
 "在 Lyrimuse 中提交 Spotify" = "Lyrimuse से Spotify भेजें";
 "在 MusicBrainz 上搜索" = "MusicBrainz पर खोजें";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Telegram में @BotFather को /newbot भेजकर बॉट बनाएँ और मिला हुआ टोकन “बॉट टोकन” में डालें। फिर अपने बॉट को कोई भी मैसेज भेजें और ब्राउज़र में https://api.telegram.org/bot<आपका टोकन>/getUpdates खोलें। chat के नीचे का id आपका Chat ID है";
+"在 Whale 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Whale 的这些菜单项在中文系统下也显示为英文" = "Whale के मेन्यू बार में चुनें : “View › Developer › Allow JavaScript from Apple Events”। Whale के ये मेन्यू आइटम हिन्दी सिस्टम पर भी अंग्रेज़ी में दिखते हैं";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "api.slack.com/apps पर नया ऐप बनाएँ (From scratch) और वर्कस्पेस चुनें। Incoming Webhooks चालू करें, “Add New Webhook” पर क्लिक करके चैनल चुनें, अनुमति देने के बाद Webhook URL कॉपी करें";
+"在 ego lite 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "ego lite के मेन्यू बार में चुनें : “देखें › डेवलपर › Apple Events से JavaScript की अनुमति दें”";
 "在 iCloud 中发现 Lyrimuse 备份" = "iCloud में Lyrimuse बैकअप मिला";
 "在 iPhone 上安装 Bark App，首页即显示专属推送地址，拷贝后粘贴到此处即可，无需额外设置" = "अपने iPhone पर Bark ऐप इंस्टॉल करें; उसकी होम स्क्रीन पर आपका निजी पुश URL दिखता है। उसे कॉपी करके यहाँ पेस्ट करें, और कुछ सेट करने की ज़रूरत नहीं";
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "%1$@ में चलने पर %2$@ के बोल इस्तेमाल होते हैं (%3$@ से॰ पहले)";

@@ -372,6 +372,7 @@
 "VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "VIBE a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement";
 "VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "L’API de VIBE a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème";
 "VideoLAN 出品的开源全能播放器" = "Lecteur multimédia open source de VideoLAN qui lit presque tout";
+"Vivaldi 的此选项位于设置中：「设置 › 隐私与安全 › Apple事件 › 允许 Apple Events 的 JavaScript」" = "Dans Vivaldi, cette option se trouve dans Réglages › Sécurité et vie privée › Evénéments Apple › Autoriser les Javascripts pour les Apple Events";
 "Webhook 地址" = "URL du webhook";
 "YouTube Music 专辑页" = "Page de l’album sur YouTube Music";
 "YouTube Music 使用哪个浏览器？" = "Quel navigateur utilisez-vous pour YouTube Music ?";
@@ -1158,8 +1159,11 @@
 "在 %@ 里听 YouTube Music 或 Spotify？" = "Vous écoutez YouTube Music ou Spotify dans %@ ?";
 "在 Apple Music 中打开" = "Ouvrir dans Apple Music";
 "在 Arc 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Arc 的这些菜单项在中文系统下也显示为英文" = "Dans la barre des menus d’Arc : View › Developer › Allow JavaScript from Apple Events";
+"在 Ardia 菜单栏中依次选择「显示 › 开发者 › 允许来自 Apple 事件的 JavaScript」" = "Dans la barre des menus d’Ardia : View › Developer › Allow JavaScript from Apple Events";
+"在 Aside 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Dans la barre des menus d’Aside : Présentation › Options pour les développeurs › Autoriser JavaScript à partir des événements Apple";
 "在 Brave 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Dans la barre des menus de Brave : Présentation › Options pour les développeurs › Autoriser JavaScript à partir des événements Apple";
 "在 Chrome 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Dans la barre des menus de Chrome : Présentation › Options pour les développeurs › Autoriser JavaScript à partir des événements Apple";
+"在 Comet 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Dans la barre des menus de Comet : Présentation › Options pour les développeurs › Autoriser JavaScript à partir des événements Apple";
 "在 Discord 上显示" = "Afficher sur Discord";
 "在 Dock 中显示" = "Afficher dans le Dock";
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Dans la barre des menus d’Edge : Affichage › Développeur › Autoriser JavaScript à partir des événements Apple";
@@ -1179,7 +1183,9 @@
 "在 Lyrimuse 中提交 Spotify" = "Envoyer Spotify depuis Lyrimuse";
 "在 MusicBrainz 上搜索" = "Rechercher sur MusicBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Dans Telegram, envoyez /newbot à @BotFather pour créer un bot et collez le jeton obtenu dans « Jeton du bot ». Envoyez ensuite un message au bot et ouvrez https://api.telegram.org/bot<votre jeton>/getUpdates dans un navigateur. L’id sous chat est votre Chat ID";
+"在 Whale 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Whale 的这些菜单项在中文系统下也显示为英文" = "Dans la barre des menus de Whale : View › Developer › Allow JavaScript from Apple Events";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Créez une app sur api.slack.com/apps (From scratch) et choisissez votre espace de travail. Activez Incoming Webhooks, cliquez sur « Add New Webhook », choisissez le canal de destination, puis copiez l’URL du webhook";
+"在 ego lite 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Dans la barre des menus d’ego lite : Présentation › Options pour les développeurs › Autoriser JavaScript à partir des événements Apple";
 "在 iCloud 中发现 Lyrimuse 备份" = "Sauvegarde Lyrimuse trouvée dans iCloud";
 "在 iPhone 上安装 Bark App，首页即显示专属推送地址，拷贝后粘贴到此处即可，无需额外设置" = "Installez l’app Bark sur votre iPhone : l’écran d’accueil affiche votre URL push personnelle. Copiez-la et collez-la ici, aucun autre réglage n’est nécessaire";
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "Utilise les paroles de %2$@ dans %1$@ (%3$@ s plus tôt)";

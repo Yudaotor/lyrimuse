@@ -320,6 +320,7 @@
 "VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "VIBE ปฏิเสธคำขอ (อาจถูกจำกัดอัตราหรือภูมิภาคของคุณถูกบล็อก) ไม่ได้หมายความว่าเพลงนี้ไม่มีเนื้อเพลง ลองใหม่ภายหลังมักจะใช้ได้";
 "VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "API ของ VIBE ส่งเนื้อหาที่ไม่รู้จักกลับมา (API อาจเปลี่ยนไป) ไม่ได้หมายความว่าเพลงนี้ไม่มีเนื้อเพลง มักจะแก้ไขได้ในเวอร์ชั่นถัดไป";
 "VideoLAN 出品的开源全能播放器" = "เครื่องเล่นมีเดียโอเพนซอร์สจาก VideoLAN ที่เล่นได้แทบทุกอย่าง";
+"Vivaldi 的此选项位于设置中：「设置 › 隐私与安全 › Apple事件 › 允许 Apple Events 的 JavaScript」" = "ตัวเลือกนี้ของ Vivaldi อยู่ในการตั้งค่า: ตั้งค่า › Privacy and Security › Apple Events › Allow JavaScript from Apple Events";
 "Webhook 地址" = "URL ของ Webhook";
 "YouTube Music 专辑页" = "หน้าอัลบั้มใน YouTube Music";
 "YouTube Music 使用哪个浏览器？" = "ใช้เบราว์เซอร์ใดเล่น YouTube Music";
@@ -1074,8 +1075,11 @@
 "在 %@ 里听 YouTube Music 或 Spotify？" = "ฟัง YouTube Music หรือ Spotify ใน %@ อยู่ใช่ไหม";
 "在 Apple Music 中打开" = "เปิดใน Apple Music";
 "在 Arc 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Arc 的这些菜单项在中文系统下也显示为英文" = "ในแถบเมนูของ Arc เลือก “View › Developer › Allow JavaScript from Apple Events” เมนูเหล่านี้ของ Arc แสดงเป็นภาษาอังกฤษในทุกภาษา";
+"在 Ardia 菜单栏中依次选择「显示 › 开发者 › 允许来自 Apple 事件的 JavaScript」" = "ในแถบเมนูของ Ardia เลือก “View › Developer › Allow JavaScript from Apple Events”";
+"在 Aside 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "ในแถบเมนูของ Aside เลือก “มุมมอง › นักพัฒนาซอฟต์แวร์ › อนุญาตให้เรียกใช้ JavaScript จากกิจกรรมใน Apple”";
 "在 Brave 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "ในแถบเมนูของ Brave เลือก มุมมอง › นักพัฒนาซอฟต์แวร์ › “อนุญาตให้เรียกใช้ JavaScript จากกิจกรรมใน Apple”";
 "在 Chrome 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "ในแถบเมนูของ Chrome เลือก “มุมมอง › นักพัฒนาซอฟต์แวร์ › อนุญาตให้เรียกใช้ JavaScript จากกิจกรรมใน Apple”";
+"在 Comet 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "ในแถบเมนูของ Comet เลือก “มุมมอง › นักพัฒนาซอฟต์แวร์ › อนุญาตให้เรียกใช้ JavaScript จากกิจกรรมใน Apple”";
 "在 Discord 上显示" = "แสดงใน Discord";
 "在 Dock 中显示" = "แสดงใน Dock";
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "ในแถบเมนูของ Edge เลือก “มุมมอง › นักพัฒนา › อนุญาต JavaScript จากเหตุการณ์ Apple”";
@@ -1095,7 +1099,9 @@
 "在 Lyrimuse 中提交 Spotify" = "ส่ง Spotify จาก Lyrimuse";
 "在 MusicBrainz 上搜索" = "ค้นหาบน MusicBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "ใน Telegram ส่ง /newbot ถึง @BotFather เพื่อสร้างบอท แล้ววางโทเค็นที่ได้ลงใน “โทเค็นบอท” จากนั้นส่งข้อความใดก็ได้ถึงบอท แล้วเปิด https://api.telegram.org/bot<โทเค็นของคุณ>/getUpdates ในเบราว์เซอร์ ค่า id ใต้ chat คือ Chat ID";
+"在 Whale 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Whale 的这些菜单项在中文系统下也显示为英文" = "ในแถบเมนูของ Whale เลือก “View › Developer › Allow JavaScript from Apple Events” เมนูเหล่านี้ของ Whale แสดงเป็นภาษาอังกฤษในทุกภาษา";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "สร้างแอปที่ api.slack.com/apps (From scratch) แล้วเลือกเวิร์กสเปซ เปิด Incoming Webhooks คลิก “Add New Webhook” แล้วเลือกช่องปลายทาง เมื่ออนุญาตแล้วให้คัดลอก Webhook URL";
+"在 ego lite 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "ในแถบเมนูของ ego lite เลือก “มุมมอง › นักพัฒนาซอฟต์แวร์ › อนุญาตให้เรียกใช้ JavaScript จากกิจกรรมใน Apple”";
 "在 iCloud 中发现 Lyrimuse 备份" = "พบข้อมูลสำรอง Lyrimuse ใน iCloud";
 "在 iPhone 上安装 Bark App，首页即显示专属推送地址，拷贝后粘贴到此处即可，无需额外设置" = "ติดตั้งแอป Bark บน iPhone หน้าแรกจะแสดง URL พุชเฉพาะของคุณ คัดลอกแล้ววางที่นี่ได้เลย ไม่ต้องตั้งค่าเพิ่ม";
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "ใช้เนื้อเพลงจาก %2$@ เมื่อเล่นใน %1$@ (เร็วกว่า %3$@ วินาที)";

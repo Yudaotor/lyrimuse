@@ -320,6 +320,7 @@
 "VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "VIBEがリクエストを拒否しました（レート制限または地域のブロックの可能性があります）。この曲に歌詞がないわけではありません。しばらくしてから再試行すると通常は回復します";
 "VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "VIBEのAPIが認識できない内容を返しました（APIが変更された可能性があります）。この曲に歌詞がないわけではありません。通常は今後のアップデートで修正されます";
 "VideoLAN 出品的开源全能播放器" = "VideoLANが開発する、ほぼ何でも再生できるオープンソースのメディアプレーヤー";
+"Vivaldi 的此选项位于设置中：「设置 › 隐私与安全 › Apple事件 › 允许 Apple Events 的 JavaScript」" = "Vivaldiではこのオプションは設定にあります：「設定 › プライバシーとセキュリティ › Apple Events › Apple Events からの JavaScript を許可する」";
 "Webhook 地址" = "WebhookのURL";
 "YouTube Music 专辑页" = "YouTube Musicのアルバムページ";
 "YouTube Music 使用哪个浏览器？" = "YouTube Musicで使うブラウザはどれですか？";
@@ -1074,8 +1075,11 @@
 "在 %@ 里听 YouTube Music 或 Spotify？" = "%@でYouTube MusicやSpotifyを聴いていますか？";
 "在 Apple Music 中打开" = "Apple Musicで開く";
 "在 Arc 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Arc 的这些菜单项在中文系统下也显示为英文" = "Arcのメニューバーで「View」›「Developer」›「Allow JavaScript from Apple Events」を順に選択します";
+"在 Ardia 菜单栏中依次选择「显示 › 开发者 › 允许来自 Apple 事件的 JavaScript」" = "Ardiaのメニューバーで「View」›「Developer」›「Allow JavaScript from Apple Events」を順に選択します";
+"在 Aside 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Asideのメニューバーで「表示」›「開発/管理」›「AppleイベントからのJavaScriptを許可」を順に選択します";
 "在 Brave 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Braveのメニューバーで「表示 › 開発 / 管理 › Apple EventsからのJavaScriptを許可」を選択します";
 "在 Chrome 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Chromeのメニューバーで「表示」›「開発/管理」›「AppleイベントからのJavaScriptを許可」を順に選択します";
+"在 Comet 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Cometのメニューバーで「表示」›「開発/管理」›「AppleイベントからのJavaScriptを許可」を順に選択します";
 "在 Discord 上显示" = "Discordに表示";
 "在 Dock 中显示" = "Dockに表示";
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Edgeのメニューバーで「表示」›「開発者」›「AppleイベントからのJavaScriptを許可」を順に選択します";
@@ -1095,7 +1099,9 @@
 "在 Lyrimuse 中提交 Spotify" = "LyrimuseからSpotifyを送信";
 "在 MusicBrainz 上搜索" = "MusicBrainzで検索";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Telegramで@BotFatherに/newbotを送信してボットを作成し、受け取ったトークンを「ボットトークン」に入力します。次にボットに任意のメッセージを送信し、ブラウザでhttps://api.telegram.org/bot<あなたのトークン>/getUpdatesを開くと、chatの下のidがChat IDです";
+"在 Whale 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Whale 的这些菜单项在中文系统下也显示为英文" = "Whaleのメニューバーで「View」›「Developer」›「Allow JavaScript from Apple Events」を順に選択します";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "api.slack.com/appsでアプリを新規作成（From scratch）してワークスペースを選択し、Incoming Webhooksをオンにします。「Add New Webhook」をクリックして送信先のチャンネルを選び、許可したらWebhook URLをコピーします";
+"在 ego lite 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "ego liteのメニューバーで「表示」›「開発/管理」›「AppleイベントからのJavaScriptを許可」を順に選択します";
 "在 iCloud 中发现 Lyrimuse 备份" = "iCloudにLyrimuseのバックアップが見つかりました";
 "在 iPhone 上安装 Bark App，首页即显示专属推送地址，拷贝后粘贴到此处即可，无需额外设置" = "iPhoneにBark Appをインストールすると、ホーム画面に専用のプッシュURLが表示されます。それをコピーしてここに貼り付けるだけで、追加の設定は不要です";
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "%1$@で再生するときは%2$@の歌詞を使用（%3$@秒早く）";

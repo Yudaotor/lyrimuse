@@ -100,6 +100,10 @@ func runBrowserTabDriverTests() {
     expectEqual(failure, .outOfTime, "按进程号发: 时限用完不再发")
     expectEqual([-600, -609, -1712, -1743].map { AppleEventTarget.failure(code: $0, message: "m") },
                 [.gone, .gone, .timedOut, .failed(code: -1743, message: "m")], "错误码: 进程没了 / 连接失效 / 超时 / 别的")
+    // Ardia 后台还没加载好的标签页执行 JS 回 -10000「The tab hasn't loaded yet」:当这一页读不到,不是整个浏览器失败。
+    expectEqual(AppleEventTarget.failure(code: -10000, message: "The tab hasn't loaded yet"), .failed(code: -10000, message: "The tab hasn't loaded yet"),
+                "错误码: -10000 是这一页的错、不是进程没了")
+    expectEqual(AppleEventTarget.failure(code: -10000, message: "x").endsConversation, false, "错误码: -10000 不停整件事")
     expectEqual([F.gone, .outOfTime, .timedOut, .failed(code: 1, message: "")].map(\.endsConversation), [true, true, false, false],
                 "错误码: 只有进程没了和时限用完才整个停下")
     expectEqual(AppleEventTarget.dontReconnect.rawValue, 0x80, "按进程号发: 带 kAEDontReconnect")
@@ -122,6 +126,10 @@ func runBrowserTabDriverTests() {
                 "扫描: Arc 包在引号里的 PAUSED: 去掉前缀、补回引号后解得开")
     expectEqual(scan(FakeBrowser([("1", 1, [Tab(url: other, result: .success("x"))])])), "NOTFOUND", "扫描: 网址对不上的不执行")
     expectEqual(scan(FakeBrowser([])), "NOTFOUND", "扫描: 一扇窗口都没有")
+    // Ardia 后台标签页回 -10000:这一页读不到,接着看下一页,整个浏览器不作废。
+    let a10000 = FakeBrowser([("1", 1, [Tab(url: ytm, result: .failure(.failed(code: -10000, message: "The tab hasn't loaded yet"))),
+                                        Tab(url: ytm, result: .success("ok"))])])
+    expectEqual(scan(a10000), "ok", "扫描: Ardia -10000 的那页跳过,继续下一页")
 
     // ---- 进度 / 标题 / Safari 页面的钟 ----
     let r1 = FakeBrowser([("1", 1, [Tab(url: ytm, result: .success("12|1")), Tab(url: ytm, result: .success("30|0"))])])
