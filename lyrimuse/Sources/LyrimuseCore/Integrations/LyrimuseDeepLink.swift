@@ -665,6 +665,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case transcriptFollow(on: Bool?, download: Bool)
         /// 等于按歌词窗口里插了广告那条提示的「打开设置」(`debug/transcript-follow?reveal=1`):设置翻到「跟随声音」那一行。可带 `invisible=1`。
         case transcriptFollowReveal
+        /// 悬浮歌词和平时那份灵动岛当作屏幕锁上 / 解锁(`debug/lock-veil?state=locked&seconds=30|unlocked|auto`):停发换句、整窗透明,
+        /// 掀开时补当前句。秒数 1~120、不带是 30,只跟 `locked` 用,到点自己交还;歌词那一拍和 `ScreenVisibility` 不动。
+        case lockVeil(LockOverride, seconds: Int?)
         /// 整个 App 当作屏幕看不见(`debug/screen-hidden?state=hidden&seconds=60`,秒数 1~600、不带是 60,到点自己交还;`state=auto`
         /// 当场交还):常驻轮询停表 / 放慢、动画停、触控栏不登记。歌词那一拍、锁屏上的灵动岛、播放轮询照真实状态走。nil = 交还。
         case screenHidden(seconds: Int?)
@@ -2398,6 +2401,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let on = value("on").flatMap(Self.parseBool), download = value("download").flatMap(Self.parseBool) ?? false
             guard on != nil || download else { return nil }
             self = .debug(.transcriptFollow(on: on, download: download))
+        case ("debug", "/lock-veil"):
+            let seconds = value("seconds").map(Int.init)
+            if let seconds, seconds.map({ (1...120).contains($0) }) != true { return nil }
+            switch value("state")?.lowercased() {
+            case "locked": self = .debug(.lockVeil(.locked, seconds: seconds ?? nil))
+            case "unlocked" where seconds == nil: self = .debug(.lockVeil(.unlocked, seconds: nil))
+            case "auto" where seconds == nil: self = .debug(.lockVeil(.system, seconds: nil))
+            default: return nil
+            }
         case ("debug", "/screen-hidden"):
             switch value("state")?.lowercased() {
             case let state? where state == "hidden" || state == "visible":
@@ -3821,6 +3833,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case .transcriptFollowReveal:
                 components.path = "/transcript-follow"
                 components.queryItems = [URLQueryItem(name: "reveal", value: "1")]
+            case let .lockVeil(state, seconds):
+                components.path = "/lock-veil"
+                components.queryItems = [URLQueryItem(name: "state", value: state == .locked ? "locked" : state == .unlocked ? "unlocked" : "auto")]
+                    + (seconds.map { [URLQueryItem(name: "seconds", value: String($0))] } ?? [])
             case let .screenHidden(seconds):
                 components.path = "/screen-hidden"
                 components.queryItems = [URLQueryItem(name: "state", value: seconds == nil ? "auto" : "hidden")]

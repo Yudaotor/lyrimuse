@@ -384,6 +384,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // media-control 私有通道的一次性自检。只做归因、不做降级 —— 见 MediaControlHealth。
         MediaControlHealth.shared.checkInBackground()
+        startLiftingLockVeil()
         startObservingScreenLock()
         PositionAudience.start()
         LyricsAudience.start()
@@ -769,6 +770,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         LocalPlaybackSource.shared.setScreenLocked(hidden && !lockScreenShowsLyrics)
         ScreenVisibility.shared.setHidden(hidden, lockScreenShowsNotch: lockScreenShowsLyrics)
         ScreenLockState.shared.noteDisplay(asleep: screensAreAsleep)
+        ScreenLockVeil.shared.setLocked(screenIsLocked)
+    }
+
+    /// 掀开锁屏时盖住的显示面(`ScreenLockVeil`)。`shieldWindowLowered` 比 `screenIsUnlocked` 早到最多零点几秒,也早于桌面露出来,
+    /// 先按它掀。两个通知都没收到时,解锁后换前台 App 那一下在后台问一次会话锁没锁。
+    private func startLiftingLockVeil() {
+        let veil = ScreenLockVeil.shared
+        veil.willLift = { LocalPlaybackSource.shared.catchUpLines() }
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.shieldWindowLowered"), object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { ScreenLockVeil.shared.lift() }
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            let isLoginWindow = app?.bundleIdentifier == "com.apple.loginwindow"
+            MainActor.assumeIsolated {
+                guard ScreenLockVeil.shared.isVeiled, !isLoginWindow else { return }
+                Task {
+                    let locked = await Task.detached(priority: .userInitiated) { MainThreadThrottle.screenIsLocked() }.value
+                    if !locked { ScreenLockVeil.shared.lift() }
+                }
+            }
+        }
     }
 
     /// 屏幕熄 / 亮的通知来过几次,`rereadDisplayAfterWake` 用它认出读的那会儿状态又变了。

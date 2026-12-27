@@ -1102,6 +1102,9 @@ enum DebugDeepLinks {
         case .transcriptFollowReveal:
             TranscriptFollowCard.reveal()
             logger.notice("debug transcript-follow reveal")
+        case let .lockVeil(state, seconds):
+            ScreenLockVeil.shared.setDebug(locked: state.locked, seconds: seconds ?? 30)
+            logger.notice("debug lock-veil state=\(String(describing: state), privacy: .public) veiled=\(ScreenLockVeil.shared.isVeiled, privacy: .public)")
         case let .screenHidden(seconds):
             ScreenVisibility.shared.setDebugHidden(seconds: seconds)
             logger.notice("debug screen-hidden seconds=\(seconds ?? 0, privacy: .public)")
@@ -2305,6 +2308,7 @@ enum DebugDeepLinks {
         SparkleUpdaterManager.shared.debugUpdateSource(.retryAfter(nil))
         SparkleUpdaterManager.shared.debugUpdateSource(.pretendOlder(false))
         SparkleUpdaterManager.shared.debugUpdateSource(.declineTakeover(false))
+        ScreenLockVeil.shared.setDebug(locked: nil)
         WindowSurfaceState.setDebugScreenLocked(false)
         ScreenVisibility.shared.setDebugHidden(seconds: nil)
         if NotchLockScreenPresenter.hasDebugOverride { NotchLockScreenPresenter.setDebug(state: .system, session: .system) }

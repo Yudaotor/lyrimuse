@@ -4436,9 +4436,12 @@ public final class LocalPlaybackSource: ObservableObject {
             return
         }
         refreshBlockedCommands()
-        if anchor != nil {
-            fastTick() // 立刻补一拍,由它排后面的拍
-        }
+        catchUpLines() // 立刻补一拍,由它排后面的拍
+    }
+
+    /// 在播时把当前句算到此刻。锁着屏时只补这一拍,不接着排。
+    public func catchUpLines() {
+        if anchor != nil { fastTick() }
     }
 
     /// 又有界面在用播放位置了(解锁、亮屏、副屏连上):停着的播放头复查当场补一次,不等下一拍轮询。别的播放器没有停着的复查,不动。

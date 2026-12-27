@@ -286,13 +286,17 @@ final class OverlayLineChangeStageView: NSView {
     func update(main m: OverlayLineChangeStage.Slot, next n: OverlayLineChangeStage.Slot, spacing: CGFloat,
                 nextRowID: String?, nextRowScale: CGFloat, riseStartOpacity: Double) {
         let firstUpdate = main == nil
+        // 整窗透明着时(锁屏盖住、等淡化)直接换成新的一句:走动画的话,窗口露出来时旧句还在淡出。
+        let animates = (window?.alphaValue ?? 1) > 0
         self.riseStartOpacity = riseStartOpacity
         let heightBefore = lastWidth > 0 && !firstUpdate ? contentHeight(width: lastWidth) : nil
         self.spacing = spacing
         if let cell = main, cell.id == m.id {
             cell.update(m)
         } else {
-            if let old = main {
+            if let old = main, !animates {
+                for view in [old.view, old.headView, old.tailView].compactMap({ $0 }) { view.removeFromSuperview() }
+            } else if let old = main {
                 if lastNextRow.id == m.id, let oldNext = next, oldNext.id == m.id {
                     pendingEntry = .rise(from: oldNext.contentBox(in: oldNext.view.frame), scale: lastNextRow.scale,
                                          annotationsFade: !lastNextRow.carriesAnnotations,
@@ -311,7 +315,7 @@ final class OverlayLineChangeStageView: NSView {
             // 旧的下一句当场收掉,新的等走上来的那一句到位、后半程才淡入。
             next?.view.removeFromSuperview()
             next = install(n)
-            pendingLateIn = !firstUpdate
+            pendingLateIn = !firstUpdate && animates
         }
         lastNextRow = (nextRowID, nextRowScale, n.carriesAnnotations, n.annotationsAbove)
         needsLayout = true

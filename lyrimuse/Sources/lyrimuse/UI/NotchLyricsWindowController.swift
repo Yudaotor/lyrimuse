@@ -524,6 +524,10 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             }
         }
 
+        if !presentsOnLockScreen {
+            ScreenLockVeil.shared.cover(surfaceFeed) { [weak self] in self?.window }.store(in: &subscriptions)
+        }
+
         // 切桌面后窗口该显示却不在当前桌面时换一扇窗口摆出来(`recoverAfterSpaceChange`,05 章决策 188)。镜像副本也挂;
         // 锁屏那份不挂:它被挪进锁屏那层的私有桌面,换掉就出了那一层,`NotchLockScreenPresenter` 留着的旧窗口也跟着失效。
         if !presentsOnLockScreen {
@@ -1100,6 +1104,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         let replacement = NotchLyricsWindow(contentRect: frame)
         replacement.setFrame(frame, display: false)
         replacement.sharingType = AppSettings.shared.notchHideDuringScreenCapture ? .none : .readWrite
+        replacement.alphaValue = oldPanel.alphaValue // 锁屏时整窗透明着(`ScreenLockVeil`)
         if oldPanel.ignoresMouseEvents, !freshHitTesting { replacement.ignoresMouseEvents = true }
         replacement.onScrollWheel = { [weak self] event in self?.handleScrollWheel(event) }
         replacement.onPointerButton = { [weak self] event in self?.handlePointerButton(event) ?? false }
@@ -1897,7 +1902,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 "pointerMonitors": passThrough?.monitorsInstalled ?? false, "surfaceVisible": isSurfaceVisible,
                 "passThroughSuspended": passThrough?.isSuspended ?? false, "passThroughTimer": passThrough?.timerRunning ?? false,
                 "windowNumber": window?.windowNumber ?? 0, "onActiveSpace": window?.isOnActiveSpace ?? false,
-                "spaceReplacements": spaceReplacementCount,
+                "spaceReplacements": spaceReplacementCount, "feedLive": surfaceFeed.isLive, "alpha": window?.alphaValue ?? 1,
                 "expanded": isExpanded, "passThroughBandTop": passThroughBandTop.map { $0 as Any } ?? NSNull(),
                 "cardHovered": cardHovered, "simulatedHover": simulatedHoverPointer != nil,
                 "secondaryLine": settings.notchSecondaryLine.rawValue,

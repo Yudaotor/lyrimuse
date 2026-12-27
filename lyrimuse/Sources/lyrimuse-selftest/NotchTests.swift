@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import LyrimuseCore
 import Foundation
@@ -3345,6 +3346,92 @@ func runNotchTests() {
             expectEqual([live.1, held.1, resumed.1, unchanged.1], [2, 2, 3, 3],
                         "换句停发: 收起期间一次都不写,摆出来只补一次,跟已发过的一样不再写")
         }
+        // 锁屏时悬浮歌词、平时那份灵动岛停发换句、整窗透明;掀开时先补当前句,不透明排在后一圈(05 章决策 232)。
+        do {
+            let source = CurrentValueSubject<String?, Never>("a")
+            let gate = SurfaceFeedGate()
+            let sink = FeedSink()
+            let feed = source.gated(by: gate.$isLive, assign: \FeedSink.line, on: sink)
+            let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 80, height: 60), styleMask: [.borderless],
+                                  backing: .buffered, defer: true)
+            window.isReleasedWhenClosed = false
+            let veil = ScreenLockVeil()
+            var latest = "a"
+            var lifts = 0
+            veil.willLift = { lifts += 1; source.send(latest) }
+            let cover = veil.cover(gate) { window }
+            func spin() {
+                let end = Date().addingTimeInterval(0.05)
+                while Date() < end { _ = RunLoop.main.run(mode: .default, before: end) }
+            }
+
+            veil.setLocked(true)
+            source.send("b")
+            source.send("c")
+            expectEqual([sink.line, "\(sink.writes)", "\(window.alphaValue)"], ["a", "1", "0.0"], "锁屏盖住: 锁着时一句都不写,整窗透明")
+            latest = "d"
+            veil.lift()
+            expectEqual([sink.line, "\(sink.writes)", "\(window.alphaValue)"], ["d", "2", "0.0"],
+                        "锁屏盖住: 掀开先算到当前句、只补这一次,这时窗口还透明着")
+            spin()
+            expectEqual(window.alphaValue, 1, "锁屏盖住: 补完下一圈才恢复不透明")
+            veil.setLocked(true)
+            source.send("e")
+            expectEqual([sink.line ?? "", "\(window.alphaValue)"], ["e", "1.0"], "锁屏盖住: 提前掀开后再报一遍锁着,不会又盖上")
+            veil.setLocked(false)
+            expectEqual([lifts, sink.writes], [1, 3], "锁屏盖住: 解锁通知到时已经掀开,不再补一遍")
+
+            // 锁着时窗口收起又摆出来(暂停时隐藏、又开始放):照样停着;解锁那刻收着的,摆出来才补。
+            veil.setLocked(true)
+            gate.set(false)
+            source.send("f")
+            gate.set(true)
+            source.send("g")
+            expectEqual([sink.line ?? "", "\(gate.isLive)", "\(window.alphaValue)"], ["e", "false", "0.0"],
+                        "锁屏盖住: 锁着时窗口收起又摆出来,照样停发、照样透明")
+            gate.set(false)
+            latest = "h"
+            veil.setLocked(false)
+            spin()
+            expectEqual([sink.line ?? "", "\(gate.isLive)", "\(window.alphaValue)"], ["e", "false", "1.0"],
+                        "锁屏盖住: 解锁时窗口收着,不发、但不再透明")
+            gate.set(true)
+            expectEqual(sink.line, "h", "锁屏盖住: 解锁后窗口摆出来那一刻补最新的一句")
+
+            veil.setLocked(true)
+            let lateGate = SurfaceFeedGate()
+            let lateWindow = NSWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: true)
+            lateWindow.isReleasedWhenClosed = false
+            let lateCover = veil.cover(lateGate) { lateWindow }
+            expectEqual([lateGate.isLive ? 1 : 0, lateWindow.alphaValue], [0, 0], "锁屏盖住: 锁着时才建出来的窗口一接上就盖住")
+            veil.lift()
+            veil.setLocked(false)
+            veil.setLocked(true)
+            spin()
+            expectEqual(window.alphaValue, 0, "锁屏盖住: 掀开后马上又锁上,排着的恢复不作数")
+            veil.setDebug(locked: false)
+            veil.setDebug(locked: nil)
+            expectEqual(veil.isVeiled, true, "锁屏盖住: 调试交还按真实的锁屏状态")
+            withExtendedLifetime((feed, cover, lateCover)) {}
+        }
+        let lockDelegate = read("../AppDelegate.swift")
+        let lifting = sourceBody("private func startLiftingLockVeil()", in: lockDelegate)
+        let overlayWindowSource = read("LyricsOverlayWindowController.swift")
+        let changeStage = read("OverlayLineChangeStage.swift")
+        expectEqual([sourceHas(lockDelegate, "ScreenLockVeil.shared.setLocked(screenIsLocked)"),
+                     sourceHas(lockDelegate, "startLiftingLockVeil()\n startObservingScreenLock()"),
+                     sourceHas(lifting, "veil.willLift = { LocalPlaybackSource.shared.catchUpLines() }"),
+                     sourceHas(lifting, "forName: Notification.Name(\"com.apple.shieldWindowLowered\")"),
+                     sourceHas(lifting, "guard ScreenLockVeil.shared.isVeiled, !isLoginWindow else { return }"),
+                     sourceHas(overlayWindowSource, "screenLockVeil = ScreenLockVeil.shared.cover(surfaceFeed) { [weak self] in self?.window }"),
+                     sourceHas(overlayWindowSource, "if !ScreenLockVeil.shared.isVeiled { window?.alphaValue = 1 }"),
+                     sourceHas(controller, "if !presentsOnLockScreen {\n ScreenLockVeil.shared.cover(surfaceFeed) { [weak self] in self?.window }.store(in: &subscriptions)"),
+                     sourceHas(controller, "replacement.alphaValue = oldPanel.alphaValue"),
+                     sourceHas(changeStage, "let animates = (window?.alphaValue ?? 1) > 0"),
+                     sourceHas(changeStage, "if let old = main, !animates {"),
+                     sourceHas(changeStage, "pendingLateIn = !firstUpdate && animates")],
+                    Array(repeating: true, count: 12),
+                    "锁屏盖住(接线): 锁屏界面收走就掀、解锁通知和换前台兜底;两种窗口都接、锁屏上那份不接;透明着换句不走动画")
         let notchFeed = read("NotchPlayback.swift")
         expectEqual([sourceHas(notchFeed, "init(gate: SurfaceFeedGate? = nil, settings: AnyPublisher<AppSettings, Never>? = nil) {\n if let gate { gateSub = gate.$isLive.sink { [live] in live.send($0) } }"),
                      notchFeed.contains("gated(by: live, assign: \\.currentLine, on: self)"),

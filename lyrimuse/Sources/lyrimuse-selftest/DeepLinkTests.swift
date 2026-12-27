@@ -1296,6 +1296,12 @@ func runDeepLinkTests() {
         expectEqual(["on=1", "on=0", "download=1", "reveal=1", "", "on=x", "reveal=0"].map { link("lyrimuse://debug/transcript-follow?" + $0) },
                     [.debug(.transcriptFollow(on: true, download: false)), .debug(.transcriptFollow(on: false, download: false)),
                      .debug(.transcriptFollow(on: nil, download: true)), .debug(.transcriptFollowReveal), nil, nil, nil], "debug: 文字稿跟随声音")
+        expectEqual(["state=locked", "state=Locked&seconds=5", "state=unlocked", "state=auto"].map { link("lyrimuse://debug/lock-veil?" + $0) },
+                    [.debug(.lockVeil(.locked, seconds: nil)), .debug(.lockVeil(.locked, seconds: 5)), .debug(.lockVeil(.unlocked, seconds: nil)),
+                     .debug(.lockVeil(.system, seconds: nil))], "debug: 悬浮歌词、灵动岛当作锁屏盖住 / 掀开、交还")
+        expectEqual(["", "state=real", "state=locked&seconds=0", "state=locked&seconds=121", "state=locked&seconds=x", "state=unlocked&seconds=5",
+                     "state=auto&seconds=5"].map { link("lyrimuse://debug/lock-veil?" + $0) }.allSatisfy { $0 == nil }, true,
+                    "debug: 锁屏盖住没带状态、认不出、秒数越界、掀开和交还还带秒数都不认")
         expectEqual([link("lyrimuse://debug/screen-hidden?state=hidden&seconds=20"), link("lyrimuse://debug/screen-hidden?state=Hidden"),
                      link("lyrimuse://debug/screen-hidden?state=auto")],
                     [.debug(.screenHidden(seconds: 20)), .debug(.screenHidden(seconds: 60)), .debug(.screenHidden(seconds: nil))],
@@ -1322,7 +1328,7 @@ func runDeepLinkTests() {
         let debugLinks = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/Settings/DebugDeepLinks.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(debugLinks, "WindowSurfaceState.setDebugScreenLocked(locked)")
-                    && sourceHas(sourceBody("private static func restore()", in: debugLinks), "WindowSurfaceState.setDebugScreenLocked(false)\nScreenVisibility.shared.setDebugHidden(seconds: nil)")
+                    && sourceHas(sourceBody("private static func restore()", in: debugLinks), "ScreenLockVeil.shared.setDebug(locked: nil)\nWindowSurfaceState.setDebugScreenLocked(false)\nScreenVisibility.shared.setDebugHidden(seconds: nil)")
                     && sourceHas(sourceBody("private static func restore()", in: debugLinks),
                                  "if NotchLyricsWindowController.debugSurfaceVisible != nil { NotchLyricsWindowController.setDebugSurfaceVisible(nil) }")
                     && sourceHas(debugLinks, "\"previews\": LyricsPreviewDebugState.snapshot,"), true,
@@ -2696,6 +2702,8 @@ func runDeepLinkTests() {
             .debug(.seasonalFestival(override: .festival(.aprilFools))),
             .debug(.screenLock(locked: true)), .debug(.screenLock(locked: false)),
             .debug(.transcriptFollow(on: true, download: false)), .debug(.transcriptFollow(on: nil, download: true)),
+            .debug(.lockVeil(.locked, seconds: nil)), .debug(.lockVeil(.locked, seconds: 120)), .debug(.lockVeil(.unlocked, seconds: nil)),
+            .debug(.lockVeil(.system, seconds: nil)),
             .debug(.screenHidden(seconds: 60)), .debug(.screenHidden(seconds: 1)), .debug(.screenHidden(seconds: nil)),
             .debug(.screenVisible(seconds: 300)), .debug(.transcriptFollowReveal),
             .debug(.notchLockScreen(state: .locked, session: .locked)), .debug(.notchLockScreen(state: nil, session: .unlocked)),

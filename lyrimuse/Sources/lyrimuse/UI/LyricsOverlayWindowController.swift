@@ -47,6 +47,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     var feedGate: SurfaceFeedGate? { surfaceFeed }
     private var occlusionObserver: NSObjectProtocol?
     private var screenLockObserver: AnyCancellable?
+    private var screenLockVeil: AnyCancellable?
 
     /// orderOut 之后系统不一定补发遮挡通知,显隐那一处自己也调一次。刚 orderFront 那一拍 occlusionState
     /// 可能还是「不可见」,那时先记成看不见,窗口真正上屏时系统会发遮挡变化通知,这里再翻回来。
@@ -704,6 +705,8 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             }
         }
 
+        screenLockVeil = ScreenLockVeil.shared.cover(surfaceFeed) { [weak self] in self?.window }
+
         // 鼠标监听器不在这里装死 —— 生命周期跟着"窗口实际可见"走,见 syncMouseMonitors:
         // global monitor 会把全系统的指针移动/拖拽事件经 mach IPC 逐个送进本进程,窗口
         // 隐藏(orderOut)时这套手势整个用不上,不该继续为每次移动付唤醒钱。
@@ -1344,7 +1347,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         guard fadeHoldTimer != nil else { return }
         fadeHoldTimer?.invalidate()
         fadeHoldTimer = nil
-        window?.alphaValue = 1
+        if !ScreenLockVeil.shared.isVeiled { window?.alphaValue = 1 }
     }
 
     /// 指针此刻在不在淡化的范围里。
@@ -1564,7 +1567,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
                 "hasShadow": window?.hasShadow ?? false, "surfaceVisible": isSurfaceVisible,
                 "lyricsCaptured": lyricsCaptured, "clicksPassThrough": window?.ignoresMouseEvents ?? true,
                 "controlsShown": isHoveringForControls, "awaitingFlippedLayout": awaitingFlippedLayout, "debugPointer": debugPointer != nil,
-                "dragging": isDragArmed, "alpha": window?.alphaValue ?? 1, "pointer": debugPointerState,
+                "dragging": isDragArmed, "alpha": window?.alphaValue ?? 1, "feedLive": surfaceFeed.isLive, "pointer": debugPointerState,
                 "followsActiveScreen": followsActiveScreen, "activeScreen": activeScreen.debugState]
     }
 
