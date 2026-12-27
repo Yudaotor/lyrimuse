@@ -1267,7 +1267,14 @@ func runOpsDiagnosticsTests() {
         }
         bgThread.start()
         bgReady.wait()
-        let bgReading = T.read(thread: bgPort)
+        // bgReady 只说明线程开跑,不保证它已经 park 到 bgDone.wait();重活一起跑时 BG 档线程会卡在 signal 和 wait 之间、
+        // 被读成「在跑」。循环读到「在等」(线程此刻必然会 park,收敛可靠),1 秒超时兜底真 bug。
+        var bgReading = T.read(thread: bgPort)
+        let bgParkDeadline = Date().addingTimeInterval(1)
+        while bgReading.runState != .waiting, Date() < bgParkDeadline {
+            Thread.sleep(forTimeInterval: 0.005)
+            bgReading = T.read(thread: bgPort)
+        }
         bgDone.signal()
         // 主线程运行状态(14 章决策 388):堵在信号量上的读到「在等」,空转的读到「在跑」。后台档的线程空转、CPU 全让给别人时也是
         // 这一种,「排不上」就靠它跟「在等」分开。
