@@ -36,22 +36,29 @@ func runPlayerVersionPromptTests() {
         expectEqual(C.isStale(installed: "1.0.0", testedHighest: "0.5.0", parts: 1), true, "边界: 到 1.0 才算大版本更新")
     }
 
-    let reamp = "ru.alexfreud.ReAmp"
-
     // ---- 按 bundle id 各记各的 + 忽略语义 ----
+    // 不钉死某个具体播放器(实测版本会随真机测试上移):取登记表里一个可提示的实测行,
+    // 造一个比它高一个大版本的安装版本来验状态逻辑和忽略语义。
     do {
-        let one = S.staleVariants(installedVersions: [reamp: "2.1.0"], ignoredMajors: [:])
-        expectEqual(one.count, 1, "状态: reAMP 2.1 相对实测 1.7 落后一条")
-        expectEqual(one.first?.majorLabel, "2", "状态: 落后条的大版本标为 2")
-        expectEqual(one.first?.installed, "2.1.0", "状态: 带上真装的完整版本")
-        expectEqual(one.first?.testedTo, "1.7.0", "状态: 带上实测到的版本")
+        if let row = PlayerTestedVersions.all.first(where: { $0.promptable && !$0.testedHighest.isEmpty }),
+           let base = C.major(row.testedHighest, parts: row.majorParts).first {
+            let id = row.bundleID
+            let hi = "\(base + 1).0"
+            let higher = "\(base + 2).0"
+            let hiLabel = C.majorLabel(hi, parts: row.majorParts)
+            let one = S.staleVariants(installedVersions: [id: hi], ignoredMajors: [:])
+            expectEqual(one.count, 1, "状态: 装的大版本比实测高一条,落后一条")
+            expectEqual(one.first?.majorLabel, hiLabel, "状态: 落后条的大版本标为装的大版本")
+            expectEqual(one.first?.installed, hi, "状态: 带上真装的完整版本")
+            expectEqual(one.first?.testedTo, row.testedHighest, "状态: 带上实测到的版本")
 
-        expectEqual(S.staleVariants(installedVersions: [reamp: "2.1.0"], ignoredMajors: [reamp: "2"]).isEmpty, true,
-                    "忽略: 忽略 2.x 后同大版本不再提示")
-        expectEqual(S.staleVariants(installedVersions: [reamp: "3.0.0"], ignoredMajors: [reamp: "2"]).count, 1,
-                    "忽略: 忽略 2.x 后升到 3.x 再提示")
-        expectEqual(S.staleVariants(installedVersions: [reamp: "2.1.0"], ignoredMajors: ["com.other": "2"]).count, 1,
-                    "忽略: 别的 bundle id 的忽略不影响这一个")
+            expectEqual(S.staleVariants(installedVersions: [id: hi], ignoredMajors: [id: hiLabel]).isEmpty, true,
+                        "忽略: 忽略当前大版本后同大版本不再提示")
+            expectEqual(S.staleVariants(installedVersions: [id: higher], ignoredMajors: [id: hiLabel]).count, 1,
+                        "忽略: 忽略后再升一个大版本又提示")
+            expectEqual(S.staleVariants(installedVersions: [id: hi], ignoredMajors: ["com.other.absent": hiLabel]).count, 1,
+                        "忽略: 别的 bundle id 的忽略不影响这一个")
+        }
         expectEqual(S.staleVariants(installedVersions: [:], ignoredMajors: [:]).isEmpty, true, "状态: 没装的不提示")
     }
 

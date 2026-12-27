@@ -308,7 +308,8 @@
       "variant": "mac",
       "name": "reAMP",
       "tested": [
-        {"version": "1.7.0", "date": "2026-10-26", "how": "played", "evidence": "docs/features/16-player-integration.md 第 17 节、21.10 节"}
+        {"version": "1.7.0", "date": "2026-10-26", "how": "played", "evidence": "docs/features/16-player-integration.md 第 17 节、21.10 节"},
+        {"version": "2.1.0", "date": "2026-12-27", "how": "played", "evidence": "docs/features/16-player-integration.md 第 17 节"}
       ],
       "untestedReason": null,
       "scheme": "semver",
