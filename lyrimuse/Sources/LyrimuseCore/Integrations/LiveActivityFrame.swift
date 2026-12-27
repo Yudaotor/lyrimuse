@@ -63,9 +63,10 @@ public struct LiveActivityFrame: Equatable, Sendable {
             state.line = text.trimmingCharacters(in: .whitespacesAndNewlines)
             let characters = Array(text)
             // 方向按整句判,拆成的两行一致。
-            let rtl = LyricTextDirection.isRightToLeft(text) ? true : nil
+            let rightToLeft = LyricTextDirection.isRightToLeft(text)
             state.rows = LiveActivityText.rowRanges(text, measure: measure).map { range in
-                var row = LiveActivityState.Row(text: String(characters[range]), rtl: rtl)
+                let piece = String(characters[range])
+                var row = LiveActivityState.Row(text: piece, rtl: rightToLeft ? true : LyricTextDirection.startsRightToLeft(piece) ? false : nil)
                 guard let span = line.words.flatMap({ LiveActivityText.sungSpan(range, words: $0) }) else { return row }
                 if source.isRunning {
                     row.start = now.addingTimeInterval(Double(span.startMs - source.lyricsMs) / 1000 / rate)

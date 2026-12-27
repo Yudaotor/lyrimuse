@@ -294,14 +294,16 @@ enum MenuBarMarqueeRenderer {
         }
     }
 
-    /// 画长图用的属性:排字语言(`LyricTypesetting`),从右往左的句子再显式定段落方向(`LyricTextDirection`),
-    /// 不交给 CoreText 按第一个字母猜:以拉丁词开头的阿拉伯文句子也按从右往左排,跟镜像、填色同一个方向。
+    /// 画长图用的属性:排字语言(`LyricTypesetting`),带从右往左字母的句子再显式定段落方向(`LyricTextDirection`),
+    /// 不交给 CoreText 按第一个字母猜:以拉丁词开头的阿拉伯文句子按从右往左排,以阿拉伯词开头、拉丁字母占多数的按从左往右排,
+    /// 跟镜像、填色同一个方向。
     nonisolated static func drawingAttributes(_ base: [NSAttributedString.Key: Any], for text: String,
                                               translation: Bool) -> [NSAttributedString.Key: Any] {
         var attributes = LyricTypesetting.attributes(base, for: text, translation: translation)
-        if LyricTextDirection.isRightToLeft(text) {
+        let rightToLeft = LyricTextDirection.isRightToLeft(text)
+        if rightToLeft || LyricTextDirection.startsRightToLeft(text) {
             let style = NSMutableParagraphStyle()
-            style.baseWritingDirection = .rightToLeft
+            style.baseWritingDirection = rightToLeft ? .rightToLeft : .leftToRight
             attributes[.paragraphStyle] = style
         }
         return attributes

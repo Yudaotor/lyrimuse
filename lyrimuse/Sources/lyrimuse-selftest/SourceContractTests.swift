@@ -7541,6 +7541,9 @@ func runSourceContractIdentityTests() {
                     && renderer.contains("let attributes = drawingAttributes([.font: lineFont, .foregroundColor: color], for: text, translation: translation)")
                     && renderer.contains("var attributes = LyricTypesetting.attributes(base, for: text, translation: translation)"),
                     true, "排字语言(契约): 菜单栏量宽度与画字都标语言")
+        expectEqual(sourceHas(renderer, "if rightToLeft || LyricTextDirection.startsRightToLeft(text) {")
+                        && sourceHas(renderer, "style.baseWritingDirection = rightToLeft ? .rightToLeft : .leftToRight"),
+                    true, "整行段落方向(契约): 菜单栏长图按整句的方向排,从左往右、以阿拉伯文开头的也定")
         expectEqual(src("lyrimuse/UI/OverlayNaturalWidth.swift").contains("LyricTypesetting.language(for: text, translation: translation)"),
                     true, "排字语言(契约): 悬浮歌词 / 灵动岛量宽度标语言")
         expectEqual(src("lyrimuse/UI/OverlayScrollingLyricRow.swift").contains("let attrs = MenuBarMarqueeRenderer.wordAttributes(mainAttrs, for: w.text, translation: spec.translation,"),

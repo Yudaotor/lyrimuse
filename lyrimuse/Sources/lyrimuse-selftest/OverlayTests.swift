@@ -1533,6 +1533,21 @@ func runOverlayTests() {
             expectEqual(startsRightOfArabic(text, prefixed: false), false,
                         "整行段落方向(\(tag)): 不加时句首在左边(样例真能测出来)")
         }
+        // 反过来:以阿拉伯文开头、拉丁字母占多数的行加 LRM,阿拉伯词留在最左边。
+        let arabicFirst = "\u{0627}\u{0644}\u{0639}\u{064A}\u{0646} (oh yeah)"
+        func startsLeftOfLatin(_ prefix: String) -> Bool {
+            let shown = (prefix + arabicFirst) as NSString
+            let xs = glyphXs(shown as String)
+            let arabic = xs.filter { (0x0600...0x06FF).contains(Int(shown.character(at: $0.key))) }.map(\.value)
+            let latin = xs.filter { (0x61...0x7A).contains(Int(shown.character(at: $0.key))) }.map(\.value)
+            guard let a = arabic.max(), let l = latin.min() else { return false }
+            return a < l
+        }
+        expectEqual(LyricTextDirection.paragraphPrefix(arabicFirst), LyricTextDirection.leftToRightMark, "整行段落方向(阿拉伯词开头、拉丁占多数): 加 LRM")
+        expectEqual([startsLeftOfLatin(LyricTextDirection.paragraphPrefix(arabicFirst)), startsLeftOfLatin("")], [true, false],
+                    "整行段落方向(阿拉伯词开头、拉丁占多数): 加了 LRM 阿拉伯词在最左边,不加时在右边(样例真能测出来)")
+        expectEqual([arabicFirst, "Hello \u{0627}", "abc", "\u{0661} a"].map(LyricTextDirection.startsRightToLeft), [true, false, false, false],
+                    "文字方向: 第一个有方向的字母是不是从右往左,数字、标点跳过")
         // 只有一种方向的行:从左往右的字不加,本来就从右往左的字加了 RLM 字形位置逐位不变。
         for text in ["Take me home to the place I belong", "\u{6211}\u{4EEC}\u{4E00}\u{8D77}\u{770B}\u{6D77}",
                      "\u{3042}\u{306A}\u{305F}\u{306E}\u{3053}\u{3068}\u{3092}"] {

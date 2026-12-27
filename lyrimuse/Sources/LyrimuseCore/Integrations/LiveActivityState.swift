@@ -13,7 +13,8 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
         public var start: Date?
         public var end: Date?
         public var progress: Double?
-        /// 这一句从右往左写(阿拉伯文、希伯来文),从右边开始变亮;别的不带这一项。
+        /// true = 这一句从右往左写(阿拉伯文、希伯来文),从右边开始变亮;false = 整句从左往右、这一行却以从右往左的字母开头;
+        /// 别的不带这一项。
         public var rtl: Bool?
 
         public init(text: String, start: Date? = nil, end: Date? = nil, progress: Double? = nil, rtl: Bool? = nil) {
@@ -60,8 +61,11 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
     /// 卡片上画出来的那一句。跟胶囊里的几行是同一句,方向也一样。
     public var displayLine: String { Self.directed(line, rtl: rows.first?.rtl) }
 
-    /// 从右往左的句子以拉丁词开头时,`Text` 按头一个字母排成从左往右;前面加一个 RLM 定住,不占宽。
-    private static func directed(_ text: String, rtl: Bool?) -> String { rtl == true ? "\u{200F}" + text : text }
+    /// `Text` 按头一个有方向的字母定段落方向,跟整句的方向不一定一样;前面加一个不占宽的方向标记(RLM / LRM)定住。
+    private static func directed(_ text: String, rtl: Bool?) -> String {
+        guard let rtl else { return text }
+        return (rtl ? "\u{200F}" : "\u{200E}") + text
+    }
 
     /// 正在放时进度条从哪一刻走到哪一刻;暂停、不知道曲长时 nil。
     public var progressInterval: ClosedRange<Date>? {

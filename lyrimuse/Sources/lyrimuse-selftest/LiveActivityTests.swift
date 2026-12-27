@@ -140,6 +140,13 @@ func runLiveActivityTests() {
         }
         expectEqual([rtl("حبيبي"), rtl("שלום"), rtl("Baby حبيبي يا نور"), rtl("故事"), rtl("Hello حب")],
                     [[true], [true], [true, true], [nil], [nil]], "实时活动内容: 阿拉伯文、希伯来文的行带从右往左,按整句里占多数的方向判")
+        // 整句从左往右、拆出来的一行以阿拉伯文开头:那一行单独定住方向。
+        let mixed = SyncedLyricLine(romanization: nil, translation: nil, mainText: "Habibi يا نور العين (oh yeah)", words: nil, wordGroups: nil, side: nil)
+        let mixedRows = Frame.make(source(.lyric(mixed)), now: t0, measure: measure)?.state.rows ?? []
+        expectEqual([mixedRows.count > 1, mixedRows.first?.rtl == nil, mixedRows.contains { $0.text.hasPrefix("ي") || $0.text.hasPrefix("ن") || $0.text.hasPrefix("ا") },
+                     mixedRows.allSatisfy { LyricTextDirection.startsRightToLeft($0.text) == ($0.rtl == false) }], [true, true, true, true],
+                    "实时活动内容: 从左往右的句子里以阿拉伯文开头的那一行标 false,别的行不带(\(mixedRows.map(\.text)))")
+        expectEqual(rtl("العين oh yeah").first, .some(false), "实时活动内容: 以阿拉伯文开头、拉丁字母占多数的句子头一行标 false")
         let arabic = SyncedLyricLine(romanization: nil, translation: nil, mainText: nil,
                                      words: [SyncedLyricWord(text: "حبيبي", startMs: 10_000, durationMs: 1_000)], wordGroups: nil, side: nil)
         expectEqual(Frame.make(source(.lyric(arabic)), now: t0, measure: measure)?.frozen(at: at(1)).state.rows.first?.rtl, true,
@@ -459,6 +466,7 @@ func runLiveActivityTests() {
     // ---- 从右往左的句子:胶囊和卡片同一个方向 ----
     do {
         func state(_ rtl: Bool?) -> LiveActivityState { .init(line: "Hello שלום", rows: [.init(text: "Hello", rtl: rtl), .init(text: "שלום", rtl: rtl)]) }
+        expectEqual([state(false).displayLine, state(false).rows[1].displayText], ["\u{200E}Hello שלום", "\u{200E}שלום"], "实时活动方向: 标 false 的加 LRM")
         expectEqual([state(true).displayLine, state(true).rows[0].displayText, state(nil).displayLine, state(nil).rows[0].displayText, LiveActivityState().displayLine],
                     ["\u{200F}Hello שלום", "\u{200F}Hello", "Hello שלום", "Hello", ""], "实时活动方向: 从右往左的句子卡片和胶囊都定住方向,别的句子原样")
     }
