@@ -252,6 +252,7 @@
 "Genie 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Genie ha rifiutato la richiesta (forse per limitazione delle richieste o un blocco della tua regione). Non significa che il brano sia senza testo; di solito basta riprovare più tardi";
 "Genie 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "L’API di Genie ha restituito contenuti non riconosciuti (l’API potrebbe essere cambiata). Non significa che il brano sia senza testo; di solito un aggiornamento successivo risolve";
 "GitHub Star 数" = "Stelle GitHub";
+"GitHub 上的反馈公开可见" = "I feedback su GitHub sono pubblici";
 "Google 翻译" = "Google Traduttore";
 "HDR 高亮" = "Evidenziazione HDR";
 "ISO 15919，如 नमस्ते → namastē" = "ISO 15919, ad es. नमस्ते → namastē";
@@ -938,6 +939,7 @@
 "前 %1$d 位占 %2$d%%" = "Top %1$d: %2$d%%";
 "前 %1$d 张占 %2$d%%" = "Top %1$d: %2$d%%";
 "前 %1$d 首占 %2$d%%" = "Top %1$d: %2$d%%";
+"前往 GitHub" = "Apri GitHub";
 "前往 Last.fm 申请" = "Richiedi su Last.fm";
 "前往 Last.fm 重新连接…" = "Riconnetti su Last.fm…";
 "前往 ListenBrainz…" = "Apri ListenBrainz…";
@@ -1014,12 +1016,14 @@
 "双行" = "Due righe";
 "双语歌名" = "Titolo bilingue";
 "反馈" = "Feedback";
+"反馈 %1$@ %2$@ 的问题" = "Segnala un problema con %1$@ %2$@";
 "反馈问题" = "Segnala un problema";
 "反馈问题…" = "Segnala un problema…";
 "发布于 %@" = "Pubblicato il %@";
 "发送匿名使用数据" = "Condividi dati di utilizzo anonimi";
 "发送测试" = "Invia prova";
 "发送过于频繁，已被限流" = "Limite superato: troppi messaggi";
+"发送邮件" = "Invia email";
 "取消" = "Annulla";
 "取消「纯音乐」标记：已有歌词的恢复显示，无歌词的重新加入自动匹配队列" = "Rimuovi il contrassegno strumentale: il testo esistente riappare e un brano senza testo torna nella coda di associazione automatica";
 "取消喜欢" = "Rimuovi dai preferiti";
@@ -1274,6 +1278,7 @@
 "多" = "Più";
 "多 %@ 句" = "%@ righe in più";
 "多 %@ 句#one" = "%@ riga in più";
+"多数功能可照常使用，个别可能异常" = "La maggior parte funziona come sempre; qualcosa può fare i capricci";
 "多行" = "Multiriga";
 "多行歌词" = "Testo su più righe";
 "夜幕卡片" = "Scheda notte";
@@ -1398,6 +1403,7 @@
 "将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址。完成后 Lyrimuse 将立即重启" = "Sostituisce tutte le impostazioni attuali, inclusi gli account connessi e la destinazione dei dati di riproduzione. Poi Lyrimuse si riavvia subito";
 "将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址，并恢复备份中的 %@ 个歌词文件（同名文件将被覆盖）。完成后 Lyrimuse 将立即重启" = "Sostituisce tutte le impostazioni attuali, inclusi gli account connessi e la destinazione dei dati di riproduzione, e ripristina i %@ file di testo dal backup (i file con lo stesso nome vengono sovrascritti). Poi Lyrimuse si riavvia subito";
 "将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址，并恢复备份中的 %@ 个歌词文件（同名文件将被覆盖）。完成后 Lyrimuse 将立即重启#one" = "Sostituisce tutte le impostazioni attuali, inclusi gli account connessi e la destinazione dei dati di riproduzione, e ripristina %@ file di testo dal backup (un file con lo stesso nome viene sovrascritto). Poi Lyrimuse si riavvia subito";
+"将附带以下信息" = "Verranno incluse queste informazioni";
 "小" = "Piccola";
 "小牛翻译" = "Niutrans";
 "少" = "Meno";
@@ -1409,6 +1415,7 @@
 "尚无自定义来源" = "Ancora nessuna fonte personalizzata";
 "尚未修改" = "Nessuna modifica";
 "尚未加载" = "Non ancora caricato";
+"尚未在 %@ 上测试" = "Non testato su %@";
 "尚未手动选定过歌词；此后选定的歌词将直接锁定" = "Non hai ancora scelto testi manualmente; da ora in poi i testi che scegli saranno bloccati subito";
 "尚未检查更新" = "Ancora nessuna verifica";
 "尚未添加" = "Nessuna aggiunta";
@@ -1506,6 +1513,7 @@
 "已存入导入库 %@ 个文件" = "%@ file salvati nella libreria importazioni";
 "已存入导入库 %@ 个文件#one" = "%@ file salvato nella libreria importazioni";
 "已安装" = "Installata";
+"已安装 %1$@ · 已测试到 %2$@" = "Installata %1$@ · Testata fino a %2$@";
 "已安装 Lyrimuse 扩展，打开播放页面时自动连接" = "Estensione Lyrimuse installata. Si connette quando apri la pagina del player";
 "已安装但未运行" = "Installato ma non in esecuzione";
 "已安装但未运行（上次退出码 %d）" = "Installato ma non in esecuzione (ultimo codice di uscita %d)";
@@ -1594,6 +1602,7 @@
 "已校准 %d 首歌的歌词时间轴" = "%d brani con timing calibrato";
 "已校准 %d 首歌的歌词时间轴#one" = "%d brano con timing calibrato";
 "已校准的歌曲不再自动更换歌词源，以免歌词变化后校准失效。将偏移设回 0 即可解除" = "I brani calibrati non cambiano più fonte dei testi automaticamente, così la calibrazione resta valida. Riporta l’offset a 0 per rimuoverla";
+"已测试到" = "Testata fino a";
 "已添加" = "Aggiunto";
 "已演唱部分的颜色，也用于歌词旁进度图标的已播放部分。默认跟随系统强调色（深色菜单栏下自动提亮）；自定义后按原色显示，不再自动提亮" = "Il colore della parte cantata e della parte piena dell’icona di avanzamento accanto al testo. Per default segue il colore dettagli del sistema (schiarito su una barra dei menu scura); un colore personalizzato viene usato così com’è, senza schiarirlo";
 "已用在歌曲上的歌词保持不变，只是以后重新匹配时不再参与比较" = "I testi già applicati ai brani restano come sono; semplicemente non verranno più confrontati quando i brani vengono riassociati";
@@ -1769,6 +1778,7 @@
 "快进 10 秒" = "Avanti di 10 secondi";
 "快退 10 秒" = "Indietro di 10 secondi";
 "快速开关" = "Controlli rapidi";
+"忽略 %@" = "Ignora %@";
 "总 Scrobble" = "Scrobble totali";
 "总分 %@" = "Totale %@";
 "恢复" = "Reimposta";

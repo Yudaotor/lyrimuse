@@ -59,6 +59,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "player-commands", summary: "播放器把上一首 / 下一首 / 跳转标成不可用:解析 / 只管内置表以外 / 没登记当能用 / 换歌防抖与过期 / 内置播放器不变 / 各展示面接线", run: runPlayerCommandTests),
     TestGroup(name: "browser-extension", summary: "Firefox 系浏览器扩展通道:消息解析 / 源判定 / 挑标签页 / 报告当探针读数 / 存取 / 扩展源码契约", run: runBrowserExtensionTests),
     TestGroup(name: "player-variants", summary: "播放器版本角标:版本目录跟别名表对得上 / 排除表 / 拨开关与关掉最后一个 / 空表等价 / 门控 / 读设置 / 接线契约", run: runPlayerVariantsTests),
+    TestGroup(name: "player-version-prompt", summary: "装的大版本比实测新的提示:只比主版本 / 读不出不提示 / 0.x 边界 / 按 bundle id 各记 / 忽略到更高才再提示 / 登记表无本机路径 / 接线契约", run: runPlayerVersionPromptTests),
     TestGroup(name: "amazon-music", summary: "Amazon Music 位置:日志重放 / 自记时 / 开播校准 / 陈旧元数据(样例与引擎共用)", run: runAmazonMusicTests),
     TestGroup(name: "netease-ipad", summary: "iPad 版网易云:按 Mac 版认 / 锁屏歌词占掉的歌名还原 / 换歌那一帧的撕裂 / 🅴 / 接线契约", run: runNetEaseIPadTests),
     TestGroup(name: "qq-ipad", summary: "iPad 版 QQ 音乐:按 Mac 版认 / 「歌名 — 歌手」改写帧还原 / Mac 版位置修正不套 / 两版都开着不按本体菜单 / 接线契约", run: runQQIPadTests),

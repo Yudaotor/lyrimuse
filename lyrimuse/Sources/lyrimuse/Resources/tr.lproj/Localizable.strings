@@ -201,6 +201,7 @@
 "Genie 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Genie isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar";
 "Genie 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Genie’ın API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir";
 "GitHub Star 数" = "GitHub yıldızları";
+"GitHub 上的反馈公开可见" = "GitHub’daki geri bildirimler herkese açıktır";
 "Google 翻译" = "Google Çeviri";
 "HDR 高亮" = "HDR Vurgusu";
 "ISO 15919，如 नमस्ते → namastē" = "ISO 15919, ör. नमस्ते → namastē";
@@ -861,6 +862,7 @@
 "前 %1$d 位占 %2$d%%" = "İlk %1$d: %%%2$d";
 "前 %1$d 张占 %2$d%%" = "İlk %1$d: %%%2$d";
 "前 %1$d 首占 %2$d%%" = "İlk %1$d: %%%2$d";
+"前往 GitHub" = "GitHub’ı aç";
 "前往 Last.fm 申请" = "Last.fm’de Başvur";
 "前往 Last.fm 重新连接…" = "Last.fm’de Yeniden Bağlan…";
 "前往 ListenBrainz…" = "ListenBrainz’i Aç…";
@@ -934,12 +936,14 @@
 "双行" = "İki Satır";
 "双语歌名" = "İki dilli ad";
 "反馈" = "Geri Bildirim";
+"反馈 %1$@ %2$@ 的问题" = "%1$@ %2$@ ile ilgili sorun bildir";
 "反馈问题" = "Sorun Bildir";
 "反馈问题…" = "Sorun Bildir…";
 "发布于 %@" = "Çıkış tarihi: %@";
 "发送匿名使用数据" = "Anonim Kullanım Verilerini Paylaş";
 "发送测试" = "Test Gönder";
 "发送过于频繁，已被限流" = "Çok sık gönderildi, hız sınırına takıldı";
+"发送邮件" = "E-posta gönder";
 "取消" = "Vazgeç";
 "取消「纯音乐」标记：已有歌词的恢复显示，无歌词的重新加入自动匹配队列" = "Enstrümantal işaretini kaldır: şarkı sözü olanlar yeniden gösterilir, şarkı sözü olmayanlar otomatik eşleştirme sırasına geri eklenir";
 "取消喜欢" = "Favorilerden Çıkar";
@@ -1189,6 +1193,7 @@
 "外观与语言" = "Görünüş ve Dil";
 "多" = "Çok";
 "多 %@ 句" = "%@ fazla satır";
+"多数功能可照常使用，个别可能异常" = "Çoğu şey her zamanki gibi çalışır; bazıları aksayabilir";
 "多行" = "Çok Satır";
 "多行歌词" = "Çok Satırlı Sözler";
 "夜幕卡片" = "Gece Kartı";
@@ -1307,6 +1312,7 @@
 "将清除 %d 首歌曲的电台时间轴校准，此操作无法撤销。这些校准仅在播放电台时生效，清除后不影响正常播放时的歌词" = "%d parçanın radyo zamanlaması kalibrasyonu silinecek ve bu işlem geri alınamaz. Bu kalibrasyonlar yalnızca radyo çalarken geçerlidir; silmek normal çalmadaki şarkı sözlerini etkilemez";
 "将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址。完成后 Lyrimuse 将立即重启" = "Bağlı hesaplar ve oynatma verilerinin gönderildiği adresler dahil tüm geçerli ayarların yerine geçer. Ardından Lyrimuse hemen yeniden başlar";
 "将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址，并恢复备份中的 %@ 个歌词文件（同名文件将被覆盖）。完成后 Lyrimuse 将立即重启" = "Bağlı hesaplar ve oynatma verilerinin gönderildiği adresler dahil tüm geçerli ayarların yerine geçer ve yedekteki %@ şarkı sözü dosyasını geri yükler (aynı adlı dosyaların üzerine yazılır). Ardından Lyrimuse hemen yeniden başlar";
+"将附带以下信息" = "Şu bilgiler eklenecek";
 "小" = "Küçük";
 "小牛翻译" = "Niutrans";
 "少" = "Az";
@@ -1317,6 +1323,7 @@
 "尚无自定义来源" = "Henüz Özel Kaynak Yok";
 "尚未修改" = "Henüz değişiklik yok";
 "尚未加载" = "Henüz yüklenmedi";
+"尚未在 %@ 上测试" = "%@ üzerinde test edilmedi";
 "尚未手动选定过歌词；此后选定的歌词将直接锁定" = "Henüz elle şarkı sözü seçmediniz; bundan sonra seçtikleriniz hemen kilitlenir";
 "尚未检查更新" = "Güncellemeler henüz denetlenmedi";
 "尚未添加" = "Henüz eklenmedi";
@@ -1409,6 +1416,7 @@
 "已在设置中关闭「同曲条目共用歌词」，各条目分别匹配歌词" = "Ayarlar’da “Aynı Parçada Sözleri Paylaş” kapalı; her kaydın şarkı sözleri ayrı eşleştirilir";
 "已存入导入库 %@ 个文件" = "İçe aktarma arşivine %@ dosya kaydedildi";
 "已安装" = "Yüklü";
+"已安装 %1$@ · 已测试到 %2$@" = "Kurulu %1$@ · Test edilen %2$@";
 "已安装 Lyrimuse 扩展，打开播放页面时自动连接" = "Lyrimuse uzantısı yüklü. Oynatıcı sayfasını açtığınızda bağlanır";
 "已安装但未运行" = "Yüklü ama çalışmıyor";
 "已安装但未运行（上次退出码 %d）" = "Yüklü ama çalışmıyor (son çıkış kodu: %d)";
@@ -1488,6 +1496,7 @@
 "已校准 %d 首歌在电台上的时间轴" = "Radyo zamanlaması kalibre edilmiş %d parça";
 "已校准 %d 首歌的歌词时间轴" = "Zamanlaması kalibre edilen %d parça";
 "已校准的歌曲不再自动更换歌词源，以免歌词变化后校准失效。将偏移设回 0 即可解除" = "Kalibre edilen parçalar, kalibrasyon geçerli kalsın diye şarkı sözü kaynağını artık otomatik değiştirmez. Kaldırmak için kaydırmayı 0’a geri alın";
+"已测试到" = "Test edilen sürüm";
 "已添加" = "Eklendi";
 "已演唱部分的颜色，也用于歌词旁进度图标的已播放部分。默认跟随系统强调色（深色菜单栏下自动提亮）；自定义后按原色显示，不再自动提亮" = "Söylenen kısmın rengi; şarkı sözlerinin yanındaki ilerleme simgesinin dolu kısmı da bu renktir. Saptanmış olarak sistem vurgu rengini izler (koyu menü çubuğunda parlatılır); özel renk parlatılmadan olduğu gibi kullanılır";
 "已用在歌曲上的歌词保持不变，只是以后重新匹配时不再参与比较" = "Parçalara uygulanmış şarkı sözleri olduğu gibi kalır; yalnızca parçalar yeniden eşleştirilirken artık karşılaştırılmaz";
@@ -1655,6 +1664,7 @@
 "快进 10 秒" = "10 Saniye İleri";
 "快退 10 秒" = "10 Saniye Geri";
 "快速开关" = "Hızlı Ayarlar";
+"忽略 %@" = "%@ sürümünü yok say";
 "总 Scrobble" = "Toplam Skroplama";
 "总分 %@" = "Toplam %@";
 "恢复" = "Sıfırla";

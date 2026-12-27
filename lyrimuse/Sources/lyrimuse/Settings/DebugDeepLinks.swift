@@ -34,6 +34,9 @@ enum DebugDeepLinks {
     static let menuBarPopoverNotification = Notification.Name("lyrimuse.debug.menuBarPopover")
     /// `debug/player-variants`:object 是播放器 rawValue(String,nil = 收起),设置「音乐 App」网格收到后打开那一格的版本浮层。
     static let playerVariantsNotification = Notification.Name("lyrimuse.debug.playerVariants")
+    /// `debug/player-version`:object 是 bundle id(String,nil = 清空全部覆盖),userInfo 的 `version` 是要塞的版本号。
+    /// 只覆盖「播放器」页读到的安装版本,验版本落后标记用,不碰真播放器。
+    static let playerVersionOverrideNotification = Notification.Name("lyrimuse.debug.playerVersionOverride")
     /// `debug/browser-popover`:object 是 bundle id(String,nil = 收起),userInfo 的 `platform` 是平台 id;带平台的由「网页版」卡接,
     /// 不带的由「其他 App」卡接。
     static let browserPopoverNotification = Notification.Name("lyrimuse.debug.browserPopover")
@@ -857,6 +860,10 @@ enum DebugDeepLinks {
         case let .playerVariant(bundleID, on):
             FeatureSettingsStore.shared.setPlayerVariant(bundleID, on: on)
             logger.notice("debug player variant \(bundleID, privacy: .public) on=\(on, privacy: .public) off now=\(FeatureSettingsStore.shared.playerVariantsOff.sorted().joined(separator: ","), privacy: .public)")
+        case let .playerVersionOverride(id, version):
+            NotificationCenter.default.post(name: playerVersionOverrideNotification, object: id,
+                                            userInfo: version.map { ["version": $0] })
+            logger.notice("debug player version override id=\(id ?? "off", privacy: .public) version=\(version ?? "-", privacy: .public)")
         case let .menuBarSlot(minWidth, room, reset, taller, raise):
             MenuBarStatusItem.shared.debugSlot(minWidth: minWidth, room: room, reset: reset, taller: taller, raise: raise)
             logger.notice("debug menubar slot minWidth=\(String(describing: minWidth), privacy: .public) room=\(String(describing: room), privacy: .public) reset=\(reset, privacy: .public) taller=\(String(describing: taller), privacy: .public) raise=\(String(describing: raise), privacy: .public)")

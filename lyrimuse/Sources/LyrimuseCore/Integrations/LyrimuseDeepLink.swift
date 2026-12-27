@@ -50,6 +50,7 @@ import LyrimuseCoreLyrics
 ///                                   idle-resume 必须带(对的是停播页指的那家)。见 `DebugCommand.expectAllows`
 ///     debug/player-variants?open=kugou_music   设置「音乐 App」里这款播放器的版本浮层(`off=1` 收起),设置窗口要开在「播放器」页
 ///     debug/player-variant?id=com.kugou.kgyouth&on=0   拨版本浮层里一个版本的开关(写真设置,规则同点开关,拨不了不动)
+///     debug/player-version?id=ru.alexfreud.ReAmp&version=2.1.0   给「播放器」页版本落后判断塞个假版本(`off=1` 清空),不碰真播放器
 ///     debug/browser-pair?id=org.mozilla.firefox&platform=youtubeMusic   设置「网页版」里给这个平台配对浏览器(写真设置,同点「+」菜单,
 ///                                   一并信任);`off=1` 取消配对(信任不动),再带 `untrust=1` 连信任一起撤(验证收尾用)
 ///     debug/browser-popover?id=com.apple.Safari&platform=youtubeMusic   打开设置「网页版」里这个浏览器头像的气泡;不带 `platform` 打开
@@ -494,6 +495,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 拨版本浮层里一个版本的开关:`debug/player-variant?id=<bundle id>&on=1|0`,两个都要带。写的是真设置,规则同点开关
         /// (`PlayerVariants.toggling`,拨不了不动)。
         case playerVariant(bundleID: String, on: Bool)
+        /// 给设置「播放器」页的版本落后判断塞一个假装装好的版本:`debug/player-version?id=<bundle id>&version=<版本号>`,
+        /// `off=1` 清空全部(`id` 为 nil)。只覆盖这台机器读到的版本,不碰真播放器;验「装的大版本超过实测」用。
+        case playerVersionOverride(id: String?, version: String?)
         /// 「网页版」里给一个平台配对浏览器:`debug/browser-pair?id=<bundle id>&platform=<平台 id>`,`off=1` 取消,
         /// 取消时再带 `untrust=1` 连信任一起撤。写的是真设置,同点「+」菜单(`BrowserPairing.trustAndPair` / `unpair`)。
         case browserPair(bundleID: String, platformID: String, on: Bool, untrust: Bool = false)
@@ -1659,6 +1663,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/player-variant"):
             guard let id = value("id"), !id.isEmpty, let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.playerVariant(bundleID: id, on: on))
+        case ("debug", "/player-version"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.playerVersionOverride(id: nil, version: nil))
+            } else {
+                guard let id = value("id"), !id.isEmpty, let version = value("version"), !version.isEmpty else { return nil }
+                self = .debug(.playerVersionOverride(id: id, version: version))
+            }
         case ("debug", "/browser-ext-command"):
             guard let id = value("id"), !id.isEmpty, let host = value("host"), !host.isEmpty,
                   let action = value("action"), !action.isEmpty else { return nil }
@@ -3227,6 +3238,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .playerVariant(bundleID, on):
                 components.path = "/player-variant"
                 components.queryItems = [URLQueryItem(name: "id", value: bundleID), URLQueryItem(name: "on", value: on ? "1" : "0")]
+            case let .playerVersionOverride(id, version):
+                components.path = "/player-version"
+                components.queryItems = id.map { [URLQueryItem(name: "id", value: $0), URLQueryItem(name: "version", value: version ?? "")] }
+                    ?? [URLQueryItem(name: "off", value: "1")]
             case let .browserExtensionCommand(bundleID, host, action, args):
                 components.path = "/browser-ext-command"
                 components.queryItems = [URLQueryItem(name: "id", value: bundleID), URLQueryItem(name: "host", value: host),

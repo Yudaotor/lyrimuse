@@ -556,6 +556,12 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/player-variant?id=com.kugou.kgyouth"), link("lyrimuse://debug/player-variant?on=1")],
                     [.debug(.playerVariant(bundleID: "com.kugou.kgyouth", on: false)), nil, nil],
                     "debug: 拨一个版本的开关,id 和 on 缺一个都不认")
+        expectEqual([link("lyrimuse://debug/player-version?id=ru.alexfreud.ReAmp&version=2.1.0"),
+                     link("lyrimuse://debug/player-version?off=1"), link("lyrimuse://debug/player-version"),
+                     link("lyrimuse://debug/player-version?id=ru.alexfreud.ReAmp")],
+                    [.debug(.playerVersionOverride(id: "ru.alexfreud.ReAmp", version: "2.1.0")),
+                     .debug(.playerVersionOverride(id: nil, version: nil)), nil, nil],
+                    "debug: 给版本落后判断塞假版本,off 清空,id 和 version 缺一个都不认")
         expectEqual([link("lyrimuse://debug/browser-pair?id=org.mozilla.firefox&platform=youtubeMusic"),
                      link("lyrimuse://debug/browser-pair?id=org.mozilla.firefox&platform=youtubeMusic&off=1"),
                      link("lyrimuse://debug/browser-pair?id=org.mozilla.firefox"), link("lyrimuse://debug/browser-pair?platform=youtubeMusic"),
@@ -2597,6 +2603,8 @@ func runDeepLinkTests() {
             .debug(.playerVariants(open: "kugou_music")), .debug(.playerVariants(open: nil)),
             .debug(.playerVariant(bundleID: "com.kugou.kgyouth", on: false)),
             .debug(.playerVariant(bundleID: "com.kugou.kgyouth", on: true)),
+            .debug(.playerVersionOverride(id: "ru.alexfreud.ReAmp", version: "2.1.0")),
+            .debug(.playerVersionOverride(id: nil, version: nil)),
             .debug(.browserPair(bundleID: "org.mozilla.firefox", platformID: "youtubeMusic", on: true)),
             .debug(.browserPair(bundleID: "app.zen-browser.zen", platformID: "youtubeMusic", on: false)),
             .debug(.browserPair(bundleID: "app.zen-browser.zen", platformID: "youtubeMusic", on: false, untrust: true)),

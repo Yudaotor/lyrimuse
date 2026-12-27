@@ -252,6 +252,7 @@
 "Genie 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Genie rejected the request (possibly rate limiting or a block on your region). This doesn’t mean the song has no lyrics; retrying later usually helps";
 "Genie 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Genie’s API returned unrecognized content (the API may have changed). This doesn’t mean the song has no lyrics; a later update usually fixes it";
 "GitHub Star 数" = "GitHub stars";
+"GitHub 上的反馈公开可见" = "Feedback on GitHub is public";
 "Google 翻译" = "Google Translate";
 "HDR 高亮" = "HDR Highlight";
 "ISO 15919，如 नमस्ते → namastē" = "ISO 15919, e.g. नमस्ते → namastē";
@@ -938,6 +939,7 @@
 "前 %1$d 位占 %2$d%%" = "Top %1$d: %2$d%%";
 "前 %1$d 张占 %2$d%%" = "Top %1$d: %2$d%%";
 "前 %1$d 首占 %2$d%%" = "Top %1$d: %2$d%%";
+"前往 GitHub" = "Open GitHub";
 "前往 Last.fm 申请" = "Apply on Last.fm";
 "前往 Last.fm 重新连接…" = "Reconnect on Last.fm…";
 "前往 ListenBrainz…" = "Open ListenBrainz…";
@@ -1014,12 +1016,14 @@
 "双行" = "Two Lines";
 "双语歌名" = "Bilingual title";
 "反馈" = "Feedback";
+"反馈 %1$@ %2$@ 的问题" = "Report a problem with %1$@ %2$@";
 "反馈问题" = "Report an Issue";
 "反馈问题…" = "Report an Issue…";
 "发布于 %@" = "Released %@";
 "发送匿名使用数据" = "Share Anonymous Usage Data";
 "发送测试" = "Send Test";
 "发送过于频繁，已被限流" = "Rate limited: too many messages";
+"发送邮件" = "Send email";
 "取消" = "Cancel";
 "取消「纯音乐」标记：已有歌词的恢复显示，无歌词的重新加入自动匹配队列" = "Remove the instrumental mark: lyrics it has show again, and a track without lyrics goes back into the auto-match queue";
 "取消喜欢" = "Remove Favorite";
@@ -1274,6 +1278,7 @@
 "多" = "More";
 "多 %@ 句" = "%@ extra lines";
 "多 %@ 句#one" = "%@ extra line";
+"多数功能可照常使用，个别可能异常" = "Most features work as usual; a few may act up";
 "多行" = "Multi-Line";
 "多行歌词" = "Multi-Line Lyrics";
 "夜幕卡片" = "Night Card";
@@ -1398,6 +1403,7 @@
 "将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址。完成后 Lyrimuse 将立即重启" = "This replaces all current settings, including connected accounts and where playback data is sent. Lyrimuse then restarts right away";
 "将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址，并恢复备份中的 %@ 个歌词文件（同名文件将被覆盖）。完成后 Lyrimuse 将立即重启" = "This replaces all current settings, including connected accounts and where playback data is sent, and restores the %@ lyrics files in the backup (files with the same names are overwritten). Lyrimuse then restarts right away";
 "将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址，并恢复备份中的 %@ 个歌词文件（同名文件将被覆盖）。完成后 Lyrimuse 将立即重启#one" = "This replaces all current settings, including connected accounts and where playback data is sent, and restores the %@ lyrics file in the backup (a file with the same name is overwritten). Lyrimuse then restarts right away";
+"将附带以下信息" = "The following will be included";
 "小" = "Small";
 "小牛翻译" = "Niutrans";
 "少" = "Less";
@@ -1409,6 +1415,7 @@
 "尚无自定义来源" = "No Custom Sources Yet";
 "尚未修改" = "No changes yet";
 "尚未加载" = "Not loaded yet";
+"尚未在 %@ 上测试" = "Not tested on %@";
 "尚未手动选定过歌词；此后选定的歌词将直接锁定" = "You haven’t picked any lyrics manually yet; from now on, your picks will be locked right away";
 "尚未检查更新" = "No update check yet";
 "尚未添加" = "None added";
@@ -1506,6 +1513,7 @@
 "已存入导入库 %@ 个文件" = "Saved %@ files to the import library";
 "已存入导入库 %@ 个文件#one" = "Saved %@ file to the import library";
 "已安装" = "Installed";
+"已安装 %1$@ · 已测试到 %2$@" = "Installed %1$@ · Tested up to %2$@";
 "已安装 Lyrimuse 扩展，打开播放页面时自动连接" = "Lyrimuse extension installed. Connects when you open the player page";
 "已安装但未运行" = "Installed but not running";
 "已安装但未运行（上次退出码 %d）" = "Installed but not running (last exit code %d)";
@@ -1594,6 +1602,7 @@
 "已校准 %d 首歌的歌词时间轴" = "%d songs with calibrated timing";
 "已校准 %d 首歌的歌词时间轴#one" = "%d song with calibrated timing";
 "已校准的歌曲不再自动更换歌词源，以免歌词变化后校准失效。将偏移设回 0 即可解除" = "Calibrated songs no longer switch lyrics sources automatically, so the calibration stays valid. Set the offset back to 0 to remove it";
+"已测试到" = "Tested up to";
 "已添加" = "Added";
 "已演唱部分的颜色，也用于歌词旁进度图标的已播放部分。默认跟随系统强调色（深色菜单栏下自动提亮）；自定义后按原色显示，不再自动提亮" = "The color of the sung part, and of the filled part of the progress icon beside the lyrics. Follows the system accent color by default (brightened on a dark menu bar); a custom color is used as-is, with no brightening";
 "已用在歌曲上的歌词保持不变，只是以后重新匹配时不再参与比较" = "Lyrics already applied to songs stay as they are; they just won’t be compared again when songs are rematched";
@@ -1769,6 +1778,7 @@
 "快进 10 秒" = "Forward 10 Seconds";
 "快退 10 秒" = "Back 10 Seconds";
 "快速开关" = "Quick Toggles";
+"忽略 %@" = "Ignore %@";
 "总 Scrobble" = "Total Scrobbles";
 "总分 %@" = "Total %@";
 "恢复" = "Reset";

@@ -201,6 +201,7 @@
 "Genie 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Genie từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
 "Genie 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "API của Genie trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau";
 "GitHub Star 数" = "Số sao GitHub";
+"GitHub 上的反馈公开可见" = "Phản hồi trên GitHub là công khai";
 "Google 翻译" = "Google Dịch";
 "HDR 高亮" = "Tô sáng HDR";
 "ISO 15919，如 नमस्ते → namastē" = "ISO 15919, ví dụ नमस्ते → namastē";
@@ -861,6 +862,7 @@
 "前 %1$d 位占 %2$d%%" = "Top %1$d: %2$d%%";
 "前 %1$d 张占 %2$d%%" = "Top %1$d: %2$d%%";
 "前 %1$d 首占 %2$d%%" = "Top %1$d: %2$d%%";
+"前往 GitHub" = "Mở GitHub";
 "前往 Last.fm 申请" = "Đăng ký trên Last.fm";
 "前往 Last.fm 重新连接…" = "Kết nối lại trên Last.fm…";
 "前往 ListenBrainz…" = "Mở ListenBrainz…";
@@ -934,12 +936,14 @@
 "双行" = "Hai dòng";
 "双语歌名" = "Tên bài song ngữ";
 "反馈" = "Phản hồi";
+"反馈 %1$@ %2$@ 的问题" = "Báo lỗi với %1$@ %2$@";
 "反馈问题" = "Báo cáo sự cố";
 "反馈问题…" = "Báo cáo sự cố…";
 "发布于 %@" = "Phát hành: %@";
 "发送匿名使用数据" = "Gửi dữ liệu sử dụng ẩn danh";
 "发送测试" = "Gửi thử";
 "发送过于频繁，已被限流" = "Gửi quá nhiều, đã bị giới hạn tốc độ";
+"发送邮件" = "Gửi email";
 "取消" = "Hủy";
 "取消「纯音乐」标记：已有歌词的恢复显示，无歌词的重新加入自动匹配队列" = "Bỏ đánh dấu nhạc không lời: bài đã có lời sẽ hiện lại lời, bài chưa có lời được đưa lại vào hàng đợi tự động tìm";
 "取消喜欢" = "Bỏ ưa thích";
@@ -1189,6 +1193,7 @@
 "外观与语言" = "Giao diện & ngôn ngữ";
 "多" = "Nhiều";
 "多 %@ 句" = "thừa %@ dòng";
+"多数功能可照常使用，个别可能异常" = "Hầu hết tính năng vẫn chạy bình thường, một số có thể trục trặc";
 "多行" = "Nhiều dòng";
 "多行歌词" = "Lời nhiều dòng";
 "夜幕卡片" = "Thẻ đêm";
@@ -1307,6 +1312,7 @@
 "将清除 %d 首歌曲的电台时间轴校准，此操作无法撤销。这些校准仅在播放电台时生效，清除后不影响正常播放时的歌词" = "Thao tác này xóa hiệu chỉnh thời gian radio của %d bài hát và không thể hoàn tác. Hiệu chỉnh này chỉ có tác dụng khi phát radio, xóa đi không ảnh hưởng đến lời khi phát bình thường";
 "将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址。完成后 Lyrimuse 将立即重启" = "Thao tác này thay thế toàn bộ cài đặt hiện tại, gồm tài khoản đã kết nối và nơi gửi lịch sử nghe. Sau đó Lyrimuse sẽ khởi động lại ngay";
 "将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址，并恢复备份中的 %@ 个歌词文件（同名文件将被覆盖）。完成后 Lyrimuse 将立即重启" = "Thao tác này thay thế toàn bộ cài đặt hiện tại, gồm tài khoản đã kết nối và nơi gửi lịch sử nghe, đồng thời khôi phục %@ tệp lời trong bản sao lưu (tệp trùng tên sẽ bị ghi đè). Sau đó Lyrimuse sẽ khởi động lại ngay";
+"将附带以下信息" = "Sẽ kèm theo thông tin sau";
 "小" = "Nhỏ";
 "小牛翻译" = "Niutrans";
 "少" = "Ít";
@@ -1317,6 +1323,7 @@
 "尚无自定义来源" = "Chưa có nguồn tùy chỉnh";
 "尚未修改" = "Chưa có thay đổi";
 "尚未加载" = "Chưa tải";
+"尚未在 %@ 上测试" = "Chưa kiểm thử trên %@";
 "尚未手动选定过歌词；此后选定的歌词将直接锁定" = "Bạn chưa từng chọn lời thủ công; từ nay lời bạn chọn sẽ được khóa ngay";
 "尚未检查更新" = "Chưa kiểm tra bản cập nhật";
 "尚未添加" = "Chưa thêm";
@@ -1409,6 +1416,7 @@
 "已在设置中关闭「同曲条目共用歌词」，各条目分别匹配歌词" = "“Dùng chung lời cho các mục cùng bài” đã tắt trong Cài đặt, mỗi mục được khớp lời riêng";
 "已存入导入库 %@ 个文件" = "Đã lưu %@ tệp vào thư viện nhập";
 "已安装" = "Đã cài";
+"已安装 %1$@ · 已测试到 %2$@" = "Đã cài %1$@ · Đã kiểm thử đến %2$@";
 "已安装 Lyrimuse 扩展，打开播放页面时自动连接" = "Đã cài tiện ích Lyrimuse. Tự kết nối khi bạn mở trang trình phát";
 "已安装但未运行" = "Đã cài nhưng không chạy";
 "已安装但未运行（上次退出码 %d）" = "Đã cài nhưng không chạy (mã thoát lần trước: %d)";
@@ -1488,6 +1496,7 @@
 "已校准 %d 首歌在电台上的时间轴" = "Đã hiệu chỉnh thời gian radio cho %d bài hát";
 "已校准 %d 首歌的歌词时间轴" = "%d bài đã hiệu chỉnh thời gian lời";
 "已校准的歌曲不再自动更换歌词源，以免歌词变化后校准失效。将偏移设回 0 即可解除" = "Bài đã hiệu chỉnh sẽ không tự đổi nguồn lời nữa, tránh để hiệu chỉnh mất tác dụng khi lời thay đổi. Đặt độ lệch về 0 để bỏ";
+"已测试到" = "Đã kiểm thử đến";
 "已添加" = "Đã thêm";
 "已演唱部分的颜色，也用于歌词旁进度图标的已播放部分。默认跟随系统强调色（深色菜单栏下自动提亮）；自定义后按原色显示，不再自动提亮" = "Màu của phần đã hát, cũng dùng cho phần đã phát của biểu tượng tiến trình cạnh lời. Mặc định theo màu nhấn của hệ thống (tự sáng hơn khi thanh menu tối); khi tùy chỉnh thì hiển thị đúng màu đã chọn, không tự làm sáng";
 "已用在歌曲上的歌词保持不变，只是以后重新匹配时不再参与比较" = "Lời đã dùng cho bài hát giữ nguyên, chỉ là sau này không còn được so sánh khi tìm lại";
@@ -1655,6 +1664,7 @@
 "快进 10 秒" = "Tiến 10 giây";
 "快退 10 秒" = "Lùi 10 giây";
 "快速开关" = "Bật/tắt nhanh";
+"忽略 %@" = "Bỏ qua %@";
 "总 Scrobble" = "Tổng số Scrobble";
 "总分 %@" = "Tổng điểm %@";
 "恢复" = "Đặt lại";

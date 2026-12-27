@@ -24,6 +24,9 @@ struct PlayerPicker<Trailing: View>: View {
     @State private var showsMore = false
     /// 开着版本浮层的那一格(`PlayerVariantsLine`),只在设置页的方块格上有。
     @State private var variantsOpen: PlaybackPlayer?
+    /// 装的大版本比实测新时,格子右上角出标记。只在设置页方块格上用。
+    @ObservedObject private var installedVersions = PlayerInstalledVersions.shared
+    @ObservedObject private var ignoreStore = PlayerVersionIgnoreStore.shared
 
     init(features: FeatureSettingsStore, compact: Bool = false, @ViewBuilder trailing: @escaping () -> Trailing) {
         self.features = features
@@ -40,10 +43,14 @@ struct PlayerPicker<Trailing: View>: View {
         Group {
             if compact { compactGrid(tiles) } else { regularGrid(tiles) }
         }
-        .onAppear(perform: refreshInstalled)
+        .onAppear {
+            refreshInstalled()
+            if compact { installedVersions.refresh() }
+        }
         // 设置页开着的时候用户去装了一个播放器,切回来就该出现在网格里。
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshInstalled()
+            if compact { installedVersions.refresh() }
         }
     }
 
@@ -83,30 +90,19 @@ struct PlayerPicker<Trailing: View>: View {
     /// 「更多播放器」那一格按紧跟在 `main` 后面算行号:设置页不传 `trailing`。
     private func compactGrid(_ tiles: PlayerPickerLayout.Tiles) -> some View {
         let rows = PlayerPickerLayout.sublineRows(main: tiles.main, columns: Self.compactColumnCount)
+        let staleByPlayer = PlayerVersionStatus.staleByPlayer(
+            installedVersions: installedVersions.effective, ignoredMajors: ignoreStore.ignored)
         return LazyVGrid(columns: Self.compactColumns, spacing: 8) {
             ForEach(Array(tiles.main.enumerated()), id: \.element) { index, player in
                 let isSelected = features.players.contains(player)
-                let tile = PlayerCompactTile(player: player,
-                                             isSelected: isSelected,
-                                             isCoveredByAuto: isAutoDetect && !isSelected,
-                                             isInstalled: installed.contains(player),
-                                             reservesSubline: rows.contains(index / Self.compactColumnCount)) {
+                CompactPlayerTileCell(
+                    features: features, player: player, isSelected: isSelected,
+                    isCoveredByAuto: isAutoDetect && !isSelected,
+                    isInstalled: installed.contains(player),
+                    reservesSubline: rows.contains(index / Self.compactColumnCount),
+                    staleVariants: staleByPlayer[player.rawValue] ?? [],
+                    variantsOpen: $variantsOpen) {
                     toggle(player)
-                }
-                tile.overlayPreferenceValue(CompactTileSubline.AnchorKey.self) { anchor in
-                    if let anchor, !PlayerVariants.variants(of: player).isEmpty {
-                        GeometryReader { proxy in
-                            let rect = proxy[anchor]
-                            PlayerVariantsLine(player: player, features: features, faded: tile.faded,
-                                               isPresented: Binding(
-                                                   get: { variantsOpen == player },
-                                                   set: { open in
-                                                       if open { variantsOpen = player } else if variantsOpen == player { variantsOpen = nil }
-                                                   }))
-                                .frame(maxWidth: rect.width + 2 * CompactTileSubline.overhang)
-                                .position(x: rect.midX, y: rect.midY)
-                        }
-                    }
                 }
             }
             trailing()
@@ -235,6 +231,51 @@ enum InstalledPlayersCache {
         value = now
         at = Date()
         return now
+    }
+}
+
+/// 设置页方块格一个格子:格子本体 + 名字下的版本行浮层 + 右上角版本落后标记。标记悬停时压住格子自己的说明。
+/// markerHovered 住在这里(每格一份),传给格子的 `suppressNote`。
+private struct CompactPlayerTileCell: View {
+    @ObservedObject var features: FeatureSettingsStore
+    let player: PlaybackPlayer
+    let isSelected: Bool
+    let isCoveredByAuto: Bool
+    let isInstalled: Bool
+    let reservesSubline: Bool
+    let staleVariants: [StalePlayerVariant]
+    @Binding var variantsOpen: PlaybackPlayer?
+    let onSelect: () -> Void
+
+    @State private var markerHovered = false
+
+    var body: some View {
+        let tile = PlayerCompactTile(player: player, isSelected: isSelected, isCoveredByAuto: isCoveredByAuto,
+                                     isInstalled: isInstalled, reservesSubline: reservesSubline,
+                                     suppressNote: markerHovered, onSelect: onSelect)
+        tile
+            .overlayPreferenceValue(CompactTileSubline.AnchorKey.self) { anchor in
+                if let anchor, !PlayerVariants.variants(of: player).isEmpty {
+                    GeometryReader { proxy in
+                        let rect = proxy[anchor]
+                        PlayerVariantsLine(player: player, features: features, faded: tile.faded,
+                                           isPresented: Binding(
+                                               get: { variantsOpen == player },
+                                               set: { open in
+                                                   if open { variantsOpen = player } else if variantsOpen == player { variantsOpen = nil }
+                                               }))
+                            .frame(maxWidth: rect.width + 2 * CompactTileSubline.overhang)
+                            .position(x: rect.midX, y: rect.midY)
+                    }
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if !staleVariants.isEmpty {
+                    PlayerVersionMarker(player: player, variants: staleVariants, hovered: $markerHovered)
+                        .padding(.top, 3)
+                        .padding(.trailing, 3)
+                }
+            }
     }
 }
 

@@ -71,6 +71,11 @@ if [ -f scripts/gen-feature-list.py ]; then
   /usr/bin/python3 scripts/gen-feature-list.py --check
 fi
 
+if [ -f scripts/gen-player-versions.py ]; then
+  step "播放器实测版本登记与生成物一致"
+  /usr/bin/python3 scripts/gen-player-versions.py --check
+fi
+
 step "Localizable.xcstrings 能解析"
 /usr/bin/python3 -c 'import json, sys; json.load(open(sys.argv[1], encoding="utf-8"))' \
   lyrimuse/Localization/Localizable.xcstrings

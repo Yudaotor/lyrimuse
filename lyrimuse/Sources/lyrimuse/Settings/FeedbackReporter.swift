@@ -23,6 +23,27 @@ enum FeedbackReporter {
         NSPasteboard.general.setString(FeedbackLinks.feedbackEmail, forType: .string)
     }
 
+    /// 「播放器大版本比实测新」浮层的「前往 GitHub」:打开版本反馈表单,带上播放器名+版本、实测到的版本、Lyrimuse 和系统版本。
+    static func openPlayerVersionIssue(name: String, installed: String, testedTo: String) {
+        ExternalOpener.open(FeedbackLinks.playerVersionIssueURL(
+            player: "\(name) \(installed)", testedTo: testedTo,
+            appVersion: appVersion(), macOSVersion: macOSVersion()))
+    }
+
+    /// 同一浮层的「发送邮件」:标题「反馈 <名字> <版本> 的问题」,正文附上播放器(含已测试到)、Lyrimuse、系统。
+    static func openPlayerVersionEmail(name: String, installed: String, testedTo: String) {
+        let subject = String(format: L10n.t("反馈 %1$@ %2$@ 的问题"), name, installed)
+        let player = "\(name) \(installed)（\(L10n.t("已测试到")) \(testedTo)）"
+        ExternalOpener.open(FeedbackLinks.emailURL(
+            subject: subject,
+            environment: FeedbackLinks.Environment(appVersion: appVersion(), macOSVersion: macOSVersion(), player: player)))
+    }
+
+    /// 「X.Y.Z」这样的系统版本串。
+    static func macOSVersion() -> String {
+        FeedbackLinks.macOSVersionString(ProcessInfo.processInfo.operatingSystemVersion)
+    }
+
     static func environment() -> FeedbackLinks.Environment {
         FeedbackLinks.Environment(
             appVersion: appVersion(),

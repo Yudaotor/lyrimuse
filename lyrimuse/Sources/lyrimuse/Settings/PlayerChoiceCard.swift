@@ -549,6 +549,8 @@ struct PlayerCompactTile: View {
     var isCoveredByAuto: Bool = false
     var isInstalled: Bool = true
     var reservesSubline = false
+    /// 版本落后标记正被悬停:压住格子自己的悬停说明,免得弹两个气泡。
+    var suppressNote = false
     let onSelect: () -> Void
 
     /// 手动勾选下没勾上:图标去色、名字最淡一档。
@@ -571,6 +573,7 @@ struct PlayerCompactTile: View {
     }
 
     private var note: String? {
+        guard !suppressNote else { return nil }
         let status: String? = isCoveredByAuto
             ? L10n.t("已由「自动识别」接管，取消「自动识别」后将仅识别勾选的播放器")
             : (isInstalled ? nil : L10n.t("这台 Mac 上未安装此播放器"))

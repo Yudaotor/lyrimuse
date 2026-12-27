@@ -214,7 +214,9 @@ func runPlayerVariantsTests() {
                     "契约: 单问会话的兜底不替关掉的本体问")
         let picker = source("lyrimuse/Settings/PlayerPicker.swift")
         let compactGrid = sourceBody("private func compactGrid(", in: picker)
-        expectEqual(compactGrid.contains("PlayerVariantsLine("), true, "契约: 设置页方块格在名字下面写版本")
+        expectEqual(compactGrid.contains("CompactPlayerTileCell("), true, "契约: 设置页方块格用版本行 + 版本落后标记的格子视图")
+        expectEqual(sourceBody("private struct CompactPlayerTileCell", in: picker).contains("PlayerVariantsLine("), true,
+                    "契约: 设置页方块格在名字下面写版本")
         expectEqual(compactGrid.contains("PlayerPickerLayout.sublineRows(")
                     && compactGrid.components(separatedBy: "reservesSubline: rows.contains(").count - 1 == 2, true,
                     "契约: 方块格和「更多播放器」那一格按行决定空不空名字下面那一行")
