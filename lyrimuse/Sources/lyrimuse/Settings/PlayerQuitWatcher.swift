@@ -21,7 +21,7 @@ final class PlayerQuitWatcher {
     private var pendingQuit: DispatchWorkItem?
     /// 到点那一刻被 Lyrimuse 自己的窗口挡下了,等窗口关掉再判。
     private var deferredForWindows = false
-    /// iPad 版 App(Wrapper 包)退出时系统不发 `didTerminateApplicationNotification`,只发启动的那条;
+    /// 有的 iPad 版 App(Wrapper 包)退出时系统不发 `didTerminateApplicationNotification`,只发启动的那条;
     /// 内置播放器的进程另按进程号盯退出(见 02 章决策 240)。
     private var exitSources: [pid_t: DispatchSourceProcess] = [:]
     /// 同一个进程的退出两条路(系统通知、按进程号盯的)都可能报,只认先到的那条。
