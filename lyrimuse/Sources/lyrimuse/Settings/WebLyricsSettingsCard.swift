@@ -11,7 +11,12 @@ struct LyricsWindowWebSettingsRows: View {
     @ObservedObject private var server = WebLyricsServer.screen
     @State private var links = WebLyricsLANLinks()
 
+    private var rows: WebLyricsSettingsRows {
+        WebLyricsSettingsRows(enabled: settings.webLyricsEnabled, failed: server.failedToStart, allowsLAN: settings.webLyricsAllowLAN)
+    }
+
     var body: some View {
+        let rows = self.rows
         SettingsRowGroupStack {
             SettingsRowGroup {
                 // 行上不挂 Beta:两个宿主(工具栏浮层、抽屉组卡)的标题上已经标了。
@@ -20,8 +25,11 @@ struct LyricsWindowWebSettingsRows: View {
                     Toggle("", isOn: $settings.webLyricsEnabled)
                 }
                 CardDivider()
-                SettingsRow(icon: "safari", title: L10n.t("本机地址"), subtitle: server.localURL.absoluteString) {
-                    WebLyricsOpenButton(title: L10n.t("在浏览器中打开"), url: server.localURL, enabled: server.isRunning)
+                SettingsRow(icon: "safari", title: L10n.t("本机地址"),
+                            subtitle: rows.showsAddress ? server.localURL.absoluteString : L10n.t("开启后可用")) {
+                    if rows.showsAddress {
+                        WebLyricsOpenButton(title: L10n.t("在浏览器中打开"), url: server.localURL, enabled: server.isRunning)
+                    }
                 }
                 WebLyricsProblemRow(server: server)
             }
@@ -30,13 +38,15 @@ struct LyricsWindowWebSettingsRows: View {
                             subtitle: L10n.t("同一网络中的设备可通过带密钥的链接访问")) {
                     Toggle("", isOn: $settings.webLyricsAllowLAN)
                 }
+                if rows.showsRemoteAccess { WebLyricsFirewallRow() }
                 if settings.webLyricsAllowLAN {
-                    WebLyricsFirewallRow()
                     CardDivider()
                     SettingsRow(icon: "playpause", title: L10n.t("允许远程控制"),
                                 subtitle: L10n.t("可在其他设备上控制播放、跳转歌词")) {
                         Toggle("", isOn: $settings.webLyricsAllowLANControl)
                     }
+                }
+                if rows.showsRemoteAccess {
                     WebLyricsLANLinkRows(links: links, remoteViewers: server.remoteViewerCount, qrCaption: L10n.t("使用相机扫描二维码"))
                     CardDivider()
                     WebLyricsRegenerateRow { settings.regenerateWebLyricsToken() }
@@ -50,14 +60,14 @@ struct LyricsWindowWebSettingsRows: View {
         }
         .onAppear {
             links.refresh(server)
-            if settings.webLyricsAllowLAN { WebLyricsFirewallStatus.shared.refresh() }
+            if rows.showsRemoteAccess { WebLyricsFirewallStatus.shared.refresh() }
         }
-        .onChange(of: settings.webLyricsAllowLAN) { _, on in
-            links.refresh(server)
-            if on { WebLyricsFirewallStatus.shared.refresh() }
+        .onChange(of: settings.webLyricsAllowLAN) { _, _ in links.refresh(server) }
+        .onChange(of: rows.showsRemoteAccess) { _, shown in
+            if shown { WebLyricsFirewallStatus.shared.refresh() }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            if settings.webLyricsAllowLAN { WebLyricsFirewallStatus.shared.refresh() }
+            if rows.showsRemoteAccess { WebLyricsFirewallStatus.shared.refresh() }
         }
         .onChange(of: settings.webLyricsToken) { _, _ in links.refresh(server) }
         .onChange(of: settings.webLyricsPort) { _, _ in links.refresh(server) }
@@ -72,7 +82,12 @@ struct OverlayObsSettingsRows: View {
     @ObservedObject private var server = WebLyricsServer.obs
     @State private var links = WebLyricsLANLinks()
 
+    private var rows: WebLyricsSettingsRows {
+        WebLyricsSettingsRows(enabled: settings.obsLyricsEnabled, failed: server.failedToStart, allowsLAN: settings.obsLyricsAllowLAN)
+    }
+
     var body: some View {
+        let rows = self.rows
         SettingsRowGroupStack {
             SettingsRowGroup {
                 SettingsRow(icon: "video", title: L10n.t("OBS 输出"),
@@ -80,10 +95,13 @@ struct OverlayObsSettingsRows: View {
                     Toggle("", isOn: $settings.obsLyricsEnabled)
                 }
                 CardDivider()
-                SettingsRow(icon: "link", title: L10n.t("浏览器源地址"), subtitle: server.localURL.absoluteString) {
-                    HStack(spacing: 8) {
-                        WebLyricsOpenButton(title: L10n.t("预览"), url: server.previewURL, enabled: server.isRunning)
-                        CopyLinkButton(url: server.localURL)
+                SettingsRow(icon: "link", title: L10n.t("浏览器源地址"),
+                            subtitle: rows.showsAddress ? server.localURL.absoluteString : L10n.t("开启后可用")) {
+                    if rows.showsAddress {
+                        HStack(spacing: 8) {
+                            WebLyricsOpenButton(title: L10n.t("预览"), url: server.previewURL, enabled: server.isRunning)
+                            if rows.offersCopy { CopyLinkButton(url: server.localURL) }
+                        }
                     }
                 }
                 CardDivider()
@@ -106,7 +124,7 @@ struct OverlayObsSettingsRows: View {
                             subtitle: L10n.t("同一网络中的设备可通过带密钥的链接访问")) {
                     Toggle("", isOn: $settings.obsLyricsAllowLAN)
                 }
-                if settings.obsLyricsAllowLAN {
+                if rows.showsRemoteAccess {
                     WebLyricsFirewallRow()
                     WebLyricsLANLinkRows(links: links, remoteViewers: server.remoteViewerCount, qrCaption: nil)
                     CardDivider()
@@ -120,14 +138,14 @@ struct OverlayObsSettingsRows: View {
         }
         .onAppear {
             links.refresh(server)
-            if settings.obsLyricsAllowLAN { WebLyricsFirewallStatus.shared.refresh() }
+            if rows.showsRemoteAccess { WebLyricsFirewallStatus.shared.refresh() }
         }
-        .onChange(of: settings.obsLyricsAllowLAN) { _, on in
-            links.refresh(server)
-            if on { WebLyricsFirewallStatus.shared.refresh() }
+        .onChange(of: settings.obsLyricsAllowLAN) { _, _ in links.refresh(server) }
+        .onChange(of: rows.showsRemoteAccess) { _, shown in
+            if shown { WebLyricsFirewallStatus.shared.refresh() }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            if settings.obsLyricsAllowLAN { WebLyricsFirewallStatus.shared.refresh() }
+            if rows.showsRemoteAccess { WebLyricsFirewallStatus.shared.refresh() }
         }
         .onChange(of: settings.obsLyricsToken) { _, _ in links.refresh(server) }
         .onChange(of: settings.obsLyricsPort) { _, _ in links.refresh(server) }
@@ -160,6 +178,14 @@ extension WebLyricsServer {
     var isRunning: Bool {
         if case .running = state { return true }
         return false
+    }
+
+    /// 开着却没起来;正在启动(还是 `.off`)不算。
+    var failedToStart: Bool {
+        switch state {
+        case .portInUse, .failed: return true
+        case .off, .running: return false
+        }
     }
 }
 
@@ -334,7 +360,7 @@ private struct WebLyricsPortRow: View {
     }
 }
 
-/// 这台 Mac 的应用防火墙挡不挡 Lyrimuse 的传入连接(`ApplicationFirewall`)。网页歌词、OBS 两组共用一份;局域网开关开着时,
+/// 这台 Mac 的应用防火墙挡不挡 Lyrimuse 的传入连接(`ApplicationFirewall`)。网页歌词、OBS 两组共用一份;服务和局域网访问都开着时,
 /// 设置页出现、开关打开、App 回到前台(用户可能刚去系统设置里改过)时各查一次,`socketfilterfw` 在后台线程跑。
 @MainActor
 final class WebLyricsFirewallStatus: ObservableObject {

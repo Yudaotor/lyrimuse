@@ -4,7 +4,7 @@ import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
 /// 设置页几处排法的判定:分段名后面的小点、「权限与服务」分到哪一处、翻译来源开着 / 没开的两截、
-/// 「歌词窗口」预览没放歌时的示例歌。
+/// 「歌词窗口」预览没放歌时的示例歌、账号页底部保存状态、网页歌词和 OBS 没开时剩哪几行,以及几处排法契约。
 func runSettingsLayoutTests() {
     let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func src(_ path: String) -> String { (try? String(contentsOf: sources.appendingPathComponent(path), encoding: .utf8)) ?? "" }
@@ -138,5 +138,32 @@ func runSettingsLayoutTests() {
         let titles = ["title: L10n.t(\"文字\")", "title: L10n.t(\"描边\")", "title: L10n.t(\"背景\")"]
         let at = titles.map { rows.range(of: $0)?.lowerBound }
         expectEqual(at.allSatisfy { $0 != nil } && zip(at, at.dropFirst()).allSatisfy { $0.0! < $0.1! }, true, "颜色分组(契约): 文字、描边、背景三组依次排")
+    }
+
+    do {
+        print("\n== 设置排法: 网页歌词和 OBS 没开时 ==")
+        func rows(_ enabled: Bool, failed: Bool = false, lan: Bool = true) -> [Bool] {
+            let r = WebLyricsSettingsRows(enabled: enabled, failed: failed, allowsLAN: lan)
+            return [r.showsAddress, r.offersCopy, r.showsRemoteAccess]
+        }
+        expectEqual([rows(false), rows(false, lan: false), rows(false, failed: true)], [[false, false, false], [false, false, false], [false, false, false]],
+                    "网页歌词设置: 没开时不给地址、拷贝和局域网那几行,局域网开着也一样")
+        expectEqual([rows(true), rows(true, lan: false)], [[true, true, true], [true, true, false]], "网页歌词设置: 开着时都给,局域网那几行看局域网开关")
+        expectEqual(rows(true, failed: true), [true, false, false], "网页歌词设置: 开着却没起来时留地址(看得到端口),不给拷贝和局域网链接")
+        let card = src("lyrimuse/Settings/WebLyricsSettingsCard.swift")
+        for (name, enabled, lan) in [("LyricsWindowWebSettingsRows", "webLyricsEnabled", "webLyricsAllowLAN"), ("OverlayObsSettingsRows", "obsLyricsEnabled", "obsLyricsAllowLAN")] {
+            let body = sourceBody("struct \(name): View {", in: card)
+            expectEqual(sourceHas(body, "WebLyricsSettingsRows(enabled: settings.\(enabled), failed: server.failedToStart, allowsLAN: settings.\(lan))"), true,
+                        "网页歌词设置(契约): \(name) 看自己的开关和自己的服务")
+            expectEqual(sourceHas(body, "subtitle: rows.showsAddress ? server.localURL.absoluteString : L10n.t(\"开启后可用\"))"), true,
+                        "网页歌词设置(契约): \(name) 没开时地址写「开启后可用」")
+            expectEqual(sourceHas(body, "} } } WebLyricsProblemRow(server: server) }") || sourceHas(body, "} } WebLyricsProblemRow(server: server) }")
+                            || sourceHas(body, ") } WebLyricsProblemRow(server: server) }"), true,
+                        "网页歌词设置(契约): \(name) 错误那一行不套在条件里")
+            expectEqual(sourceHas(body, "Toggle(\"\", isOn: $settings.\(lan)) }"), true, "网页歌词设置(契约): \(name) 局域网开关一直在")
+        }
+        expectEqual(sourceHas(sourceBody("struct OverlayObsSettingsRows: View {", in: card), "if rows.offersCopy { CopyLinkButton(url: server.localURL) }"), true,
+                    "网页歌词设置(契约): OBS 地址的拷贝看 offersCopy")
+        expectEqual(sourceCount(card, "if rows.showsRemoteAccess { WebLyricsFirewallStatus.shared.refresh() }"), 4, "网页歌词设置(契约): 防火墙只在那几行摆着时查")
     }
 }
