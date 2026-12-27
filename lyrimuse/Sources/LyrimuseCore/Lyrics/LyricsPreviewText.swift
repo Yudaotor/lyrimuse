@@ -39,6 +39,14 @@ import LyrimuseCoreBase
 ///   署名过滤"命中过半"的闸门,不给豁免就是整首被摘空(播放路径也是先认标记再过滤,
 ///   顺序不能反,见 LyricsSyncEngine 里那段注释)。
 public enum LyricsPreviewText {
+    /// 候选列表「N 行」:纯空白的行(段落之间的空行)不算一句。
+    public static func lineCount(_ lyrics: String) -> Int {
+        lyrics.replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+            .split(separator: "\n")
+            .reduce(0) { $0 + ($1.trimmingCharacters(in: .whitespaces).isEmpty ? 0 : 1) }
+    }
+
     /// 一行的分类:`blank` 真空行(纯文本候选靠它分段)、`hidden` 播放时永远不会显示的行(元信息标签 /
     /// 只有时间戳没正文 / 署名行)、`visible` 正文行。`raw` 是 trim 过的原样(带时间戳)。
     /// `forPreview` 与 `LyricsBodyEdit` 共用这一份判据 —— 两处必须同源,否则预览和编辑框会各摘各的。

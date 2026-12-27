@@ -456,13 +456,7 @@ final class LyricsSearchService {
         /// (导入库里的,带分数,决策 150)。
         var isImported = false
 
-        static func countLines(of lyrics: String) -> Int {
-            // 纯空白的行(段落之间的空行)不是一句歌词,不计入「N 行」。
-            lyrics.replacingOccurrences(of: "\r\n", with: "\n")
-                .replacingOccurrences(of: "\r", with: "\n")
-                .split(separator: "\n", omittingEmptySubsequences: false)
-                .reduce(0) { $0 + ($1.trimmingCharacters(in: .whitespaces).isEmpty ? 0 : 1) }
-        }
+        static func countLines(of lyrics: String) -> Int { LyricsPreviewText.lineCount(lyrics) }
     }
 
     // 每一行进度。networkLooksDown 由引擎侧统计"这一轮联网搜索期间发出的请求有没有全部失败"算出来

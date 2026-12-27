@@ -45,6 +45,8 @@
 "%1$@–%2$@ 点 · %3$@ 次#one" = "%1$@h–%2$@h · Reproduções: %3$@";
 "%1$@拒收：%2$@" = "%1$@ recusou: %2$@";
 "%1$@（%2$@）" = "%1$@ (%2$@)";
+"%1$@，另有 %2$@ 处时间相差超过 0.5 秒" = "%1$@, e mais %2$@ trechos com mais de 0,5 s de diferença";
+"%1$@，另有 %2$@ 处时间相差超过 0.5 秒#one" = "%1$@, e mais %2$@ trecho com mais de 0,5 s de diferença";
 "%1$@：%2$@" = "%1$@: %2$@";
 "%1$@；%2$@" = "%1$@. %2$@";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致" = "Corroborados: só %2$d de %1$d resultados; as letras podem diferir";
@@ -3593,7 +3595,7 @@
 "这份只有逐行时间轴，另一份逐字歌词与它整首对齐、结尾完整，改用逐字版" = "Esta só tem tempos por linha; outra versão palavra por palavra coincide com ela na música toda e tem o final completo, então ela é usada";
 "这份报告推到哪些渠道" = "Canais que recebem este relatório";
 "这份报告的数据来源" = "Origem dos dados deste relatório";
-"这份歌词无时间戳，采用后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮" = "Esta letra não tem marcas de tempo. Se adotada, aparece só como texto estático na “Janela da letra” e não é destacada palavra por palavra nem linha por linha durante a reprodução";
+"这份歌词无时间戳，采用后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮" = "Esta letra não tem marcas de tempo. Se usada, aparece só como texto estático na “Janela da letra” e não é destacada palavra por palavra nem linha por linha durante a reprodução";
 "这份歌词沿用同曲条目「%@」的人工修正，该条目修改时此处同步更新；直接编辑此条目将使其成为独立的修正" = "Esta letra usa a correção manual de “%@”, outra entrada desta música, e é atualizada quando ela muda. Editar esta entrada torna a correção própria";
 "这台 Mac 上未安装此播放器" = "Este player não está instalado neste Mac";
 "这台 Mac 上未安装的播放器" = "Players não instalados neste Mac";
@@ -3750,7 +3752,7 @@
 "酷狗音乐的加密格式，可带译文" = "Formato criptografado do Kugou Music; aceita traduções";
 "采用 Last.fm 上收听人数最多的写法" = "Usa a grafia com mais ouvintes no Last.fm";
 "采用 Last.fm 收录的写法，未收录时按原样发送" = "Usa a grafia do Last.fm; se não houver, envia como está";
-"采用为静态文本" = "Adotar como texto estático";
+"采用为静态文本" = "Usar como texto estático";
 "采用此候选" = "Usar este resultado";
 "采用的并非得分最高的候选" = "O resultado aplicado não é o de maior pontuação";
 "重发" = "Reenviar";

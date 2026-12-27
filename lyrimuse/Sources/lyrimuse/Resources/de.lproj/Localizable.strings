@@ -45,6 +45,8 @@
 "%1$@–%2$@ 点 · %3$@ 次#one" = "%1$@–%2$@ Uhr · %3$@ Wiedergabe";
 "%1$@拒收：%2$@" = "Von %1$@ abgelehnt: %2$@";
 "%1$@（%2$@）" = "%1$@ (%2$@)";
+"%1$@，另有 %2$@ 处时间相差超过 0.5 秒" = "%1$@, außerdem %2$@ Stellen über 0,5 s versetzt";
+"%1$@，另有 %2$@ 处时间相差超过 0.5 秒#one" = "%1$@, außerdem %2$@ Stelle über 0,5 s versetzt";
 "%1$@：%2$@" = "%1$@: %2$@";
 "%1$@；%2$@" = "%1$@. %2$@";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致" = "Nur %2$d von %1$d Treffern wurden bestätigt; die Texte können abweichen";
@@ -3593,7 +3595,7 @@
 "这份只有逐行时间轴，另一份逐字歌词与它整首对齐、结尾完整，改用逐字版" = "Diese hat nur Zeilen-Timing; eine Version mit Wort-Timing passt durchgehend dazu und enthält das ganze Ende, daher wird sie verwendet";
 "这份报告推到哪些渠道" = "Kanäle für diesen Bericht";
 "这份报告的数据来源" = "Datenquelle für diesen Bericht";
-"这份歌词无时间戳，采用后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮" = "Dieser Liedtext hat kein Timing. Übernommen erscheint er nur als statischer Text im Liedtextfenster und wird bei der Wiedergabe nicht Wort für Wort oder Zeile für Zeile hervorgehoben";
+"这份歌词无时间戳，采用后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮" = "Dieser Liedtext hat kein Timing. Bei Verwendung erscheint er nur als statischer Text im Liedtextfenster und wird bei der Wiedergabe nicht Wort für Wort oder Zeile für Zeile hervorgehoben";
 "这份歌词沿用同曲条目「%@」的人工修正，该条目修改时此处同步更新；直接编辑此条目将使其成为独立的修正" = "Dieser Liedtext übernimmt die manuelle Korrektur von „%@“, einem anderen Eintrag dieses Titels, und wird mit ihm aktualisiert. Bearbeitest du diesen Eintrag, wird die Korrektur eigenständig";
 "这台 Mac 上未安装此播放器" = "Dieser Player ist nicht auf diesem Mac installiert";
 "这台 Mac 上未安装的播放器" = "Nicht auf diesem Mac installierte Player";
@@ -3750,7 +3752,7 @@
 "酷狗音乐的加密格式，可带译文" = "Verschlüsseltes Format von Kugou Music, kann Übersetzungen enthalten";
 "采用 Last.fm 上收听人数最多的写法" = "Nutzt die Schreibweise mit den meisten Hörern auf Last.fm";
 "采用 Last.fm 收录的写法，未收录时按原样发送" = "Nutzt die Schreibweise von Last.fm, sonst unverändert";
-"采用为静态文本" = "Als statischen Text übernehmen";
+"采用为静态文本" = "Als statischen Text verwenden";
 "采用此候选" = "Diesen Treffer verwenden";
 "采用的并非得分最高的候选" = "Der verwendete Treffer ist nicht der mit der höchsten Punktzahl";
 "重发" = "Erneut senden";

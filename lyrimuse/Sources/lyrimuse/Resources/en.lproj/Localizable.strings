@@ -45,6 +45,8 @@
 "%1$@–%2$@ 点 · %3$@ 次#one" = "%1$@:00–%2$@:00 · %3$@ play";
 "%1$@拒收：%2$@" = "%1$@ rejected it: %2$@";
 "%1$@（%2$@）" = "%1$@ (%2$@)";
+"%1$@，另有 %2$@ 处时间相差超过 0.5 秒" = "%1$@, plus %2$@ spots off by over 0.5 s beyond that";
+"%1$@，另有 %2$@ 处时间相差超过 0.5 秒#one" = "%1$@, plus %2$@ spot off by over 0.5 s beyond that";
 "%1$@：%2$@" = "%1$@: %2$@";
 "%1$@；%2$@" = "%1$@. %2$@";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致" = "Only %2$d of %1$d candidates were corroborated; their lyrics may differ";
@@ -3593,7 +3595,7 @@
 "这份只有逐行时间轴，另一份逐字歌词与它整首对齐、结尾完整，改用逐字版" = "This one only has line timing; a word-timed version lines up with it throughout and has the full ending, so that one is used instead";
 "这份报告推到哪些渠道" = "Channels this report goes to";
 "这份报告的数据来源" = "Data Source for This Report";
-"这份歌词无时间戳，采用后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮" = "These lyrics have no timing. Once adopted, they appear only as static text in the Lyrics Window and don’t highlight word by word or line by line during playback";
+"这份歌词无时间戳，采用后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮" = "These lyrics have no timing. Once used, they appear only as static text in the Lyrics Window and don’t highlight word by word or line by line during playback";
 "这份歌词沿用同曲条目「%@」的人工修正，该条目修改时此处同步更新；直接编辑此条目将使其成为独立的修正" = "These lyrics use the manual correction from “%@”, another entry of this song, and update when it changes. Editing this entry makes the correction its own";
 "这台 Mac 上未安装此播放器" = "This player isn’t installed on this Mac";
 "这台 Mac 上未安装的播放器" = "Players not installed on this Mac";

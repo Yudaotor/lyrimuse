@@ -2171,9 +2171,9 @@ struct LyricsSearchSheet: View {
         let current: LyricsSearchService.Candidate
         let currentRows: PreviewRows
         let pairs: [LyricsCandidateComparison.Pair]
-        // 对照小结算整体时间差要用到两边逐句(rowDigest),跟 align 吃的是同一份。
-        let candidateLines: [LyricsCandidateComparison.Line]
-        let currentLines: [LyricsCandidateComparison.Line]
+        let digest: LyricsCandidateComparison.RowDigest
+        /// 逐句那一列标的时间差,跟小结同一个整体差。
+        let lineDeltas: [Int?]
     }
 
     private func comparison(_ c: LyricsSearchService.Candidate, rows: PreviewRows) -> Comparison? {
@@ -2183,7 +2183,7 @@ struct LyricsSearchSheet: View {
         guard currentRows.timed else { return nil }
         let candidateLines = LyricsCandidateComparison.lines(rows.plain, embeddedOffsetMs: rows.embeddedOffsetMs)
         let currentLines = LyricsCandidateComparison.lines(currentRows.plain, embeddedOffsetMs: currentRows.embeddedOffsetMs)
-        let pairs = comparisonMemo.pairs(
+        let aligned = comparisonMemo.aligned(
             // 指纹只看词不看时间:词和行数不变、只是时间轴变了(引擎重挂时间轴、同一个源换了一条录音)时,
             // 两份正文的哈希也要并进来,不然「时间相差」的计数和对齐还是旧的。
             key: [c.id, c.fingerprint, current.id, current.fingerprint,
@@ -2191,10 +2191,14 @@ struct LyricsSearchSheet: View {
                   String(rows.embeddedOffsetMs), String(currentRows.embeddedOffsetMs),
                   String(rows.plain.count), String(currentRows.plain.count)].joined(separator: "|")
         ) {
-            LyricsCandidateComparison.align(candidate: candidateLines, current: currentLines)
+            let pairs = LyricsCandidateComparison.align(candidate: candidateLines, current: currentLines)
+            let digest = LyricsCandidateComparison.rowDigest(pairs, candidate: candidateLines, current: currentLines)
+            return .init(pairs: pairs, digest: digest,
+                         lineDeltas: LyricsCandidateComparison.lineDeltas(pairs, candidate: candidateLines, current: currentLines,
+                                                                          overallShiftMs: digest.overallShiftMs))
         }
-        return Comparison(current: current, currentRows: currentRows, pairs: pairs,
-                          candidateLines: candidateLines, currentLines: currentLines)
+        return Comparison(current: current, currentRows: currentRows, pairs: aligned.pairs,
+                          digest: aligned.digest, lineDeltas: aligned.lineDeltas)
     }
 
     /// 并排对照时交给预览的行、对照格、对照栏时间。两边的行和对齐结果都没变时交回同一份数组:搜索小窗哪个状态一变整个
@@ -2203,23 +2207,25 @@ struct LyricsSearchSheet: View {
         private var own: [LyricsPreviewRow] = []
         private var other: [LyricsPreviewRow] = []
         private var pairs: [LyricsCandidateComparison.Pair] = []
+        private var deltas: [Int?] = []
         private var cached: (rows: [LyricsPreviewRow], cells: [LyricsCompareCell], times: [Int?])?
 
-        func build(own: [LyricsPreviewRow], other: [LyricsPreviewRow], pairs: [LyricsCandidateComparison.Pair])
+        func build(own: [LyricsPreviewRow], other: [LyricsPreviewRow], pairs: [LyricsCandidateComparison.Pair], deltas: [Int?])
             -> (rows: [LyricsPreviewRow], cells: [LyricsCompareCell], times: [Int?]) {
-            if let cached, own == self.own, other == self.other, pairs == self.pairs { return cached }
+            if let cached, own == self.own, other == self.other, pairs == self.pairs, deltas == self.deltas { return cached }
             let rows = pairs.map { pair in
                 pair.candidate.map { own[$0] } ?? LyricsPreviewRow(timeMs: nil, text: "", translation: nil)
             }
-            let cells = pairs.map { pair in
+            let cells = zip(pairs, deltas).map { pair, delta in
                 LyricsCompareCell(currentRows: pair.current.map { other[$0] }, currentIndices: pair.current,
-                                  kind: pair.kind, continuation: pair.continuation, deltaMs: pair.deltaMs,
+                                  kind: pair.kind, continuation: pair.continuation, deltaMs: delta,
                                   candidateMarks: pair.candidateMarks, currentMarks: pair.currentMarks)
             }
             let built = (rows: rows, cells: cells, times: other.map(\.timeMs))
             self.own = own
             self.other = other
             self.pairs = pairs
+            self.deltas = deltas
             cached = built
             return built
         }
@@ -2228,14 +2234,19 @@ struct LyricsSearchSheet: View {
     /// 只记最近一对。两份差得多时对齐一次要几十毫秒,面板每次刷新(搜索结果陆续到、在查询框里打字)都重算会卡
     /// (见 11 章决策 109)。
     private final class ComparisonMemo {
-        private var key = ""
-        private var cached: [LyricsCandidateComparison.Pair] = []
+        struct Aligned {
+            let pairs: [LyricsCandidateComparison.Pair]
+            let digest: LyricsCandidateComparison.RowDigest
+            let lineDeltas: [Int?]
+        }
 
-        func pairs(key: String, compute: () -> [LyricsCandidateComparison.Pair]) -> [LyricsCandidateComparison.Pair] {
-            if key == self.key { return cached }
-            cached = compute()
-            self.key = key
-            return cached
+        private var cached: (key: String, value: Aligned)?
+
+        func aligned(key: String, compute: () -> Aligned) -> Aligned {
+            if let cached, cached.key == key { return cached.value }
+            let value = compute()
+            cached = (key, value)
+            return value
         }
     }
 
@@ -2353,12 +2364,10 @@ struct LyricsSearchSheet: View {
     /// 「与当前使用相比：3 处文字不同、多 2 句和整体晚 0.42 秒」;词和时间都一样时说一致,只是分行不同时
     /// 也说一致、补一句分行不同。分行不同不算差别,有别的差别时不提。繁简写法不同也不算差别(不标字),但采用后
     /// 显示的字会变,一律提一句。时间轴整体错开时(rowDigest.overallShiftMs)只说一次「整体晚/早 X 秒」,
-    /// 不把错开的每一块各算一处时间差;扣掉整体差后仍对不上的块(residualRetimed)才另算「N 处时间相差超过 0.5 秒」
+    /// 不把错开的每一块各算一处时间差;扣掉整体差后仍对不上的块(residualRetimed)接在后面说「另有 N 处时间相差超过 0.5 秒」
     /// ——跟候选卡片上的逐句标注(CandidateRowDiffNote.text)同一口径(见 11 章决策 211)。
     private func comparisonSummary(_ comparison: Comparison) -> some View {
-        let d = LyricsCandidateComparison.rowDigest(comparison.pairs,
-                                                    candidate: comparison.candidateLines,
-                                                    current: comparison.currentLines)
+        let d = comparison.digest
         let s = d.summary
         var parts: [String] = []
         if s.changed > 0 { parts.append(String(format: L10n.plural("%@ 处文字不同", count: s.changed), "\(s.changed)")) }
@@ -2368,7 +2377,7 @@ struct LyricsSearchSheet: View {
             parts.append(String(format: shift < 0 ? L10n.t("整体早 %@ 秒") : L10n.t("整体晚 %@ 秒"),
                                 LyricsCompareLayout.secondsText(shift)))
         }
-        if d.residualRetimed > 0 {
+        if d.overallShiftMs == nil, d.residualRetimed > 0 {
             parts.append(String(format: L10n.plural("%@ 处时间相差超过 0.5 秒", count: d.residualRetimed), "\(d.residualRetimed)"))
         }
         let text: String
@@ -2378,7 +2387,7 @@ struct LyricsSearchSheet: View {
                 : L10n.t("与当前使用的歌词逐句一致")
         } else {
             if s.scriptVariants > 0 { parts.append(L10n.t("繁简写法不同")) }
-            text = String(format: L10n.t("与当前使用相比：%@"), L10n.list(parts))
+            text = CandidateRowDiffNote.withResidual(String(format: L10n.t("与当前使用相比：%@"), L10n.list(parts)), d)
         }
         return Label(text, systemImage: parts.isEmpty ? "checkmark.circle" : "arrow.left.arrow.right")
             .font(.caption)
@@ -2453,7 +2462,7 @@ struct LyricsSearchSheet: View {
         var compareTimes: [Int?] = []
         if let comparison {
             let built = compareCellsMemo.build(own: own, other: Self.rowsForMode(mode, comparison.currentRows),
-                                               pairs: comparison.pairs)
+                                               pairs: comparison.pairs, deltas: comparison.lineDeltas)
             shown = built.rows
             cells = built.cells
             compareTimes = built.times
@@ -2900,6 +2909,12 @@ private struct CandidateRowDiffNote: ViewModifier {
         let tint: Color
     }
 
+    /// 有整体时间差时,扣掉它仍对不上的那几处接在整句后面说「另有 N 处」,别拼进列表里跟整体差并列。
+    static func withResidual(_ text: String, _ d: LyricsCandidateComparison.RowDigest) -> String {
+        guard d.overallShiftMs != nil, d.residualRetimed > 0 else { return text }
+        return String(format: L10n.plural("%1$@，另有 %2$@ 处时间相差超过 0.5 秒", count: d.residualRetimed), text, "\(d.residualRetimed)")
+    }
+
     /// 行上的短句和悬停的整句。计数口径同预览里的 `comparisonSummary`(改字、时间差按块,只一边有的按句);时间轴整体错开时
     /// 写「整体晚 0.42 秒」,不再把错开的每一块各算一处时间差。「文字一致 · …」用整句键,别拿「文字一致」跟别的片段拼:
     /// 它在别处是标签,有的语言首字母大写、跟后面的片段性数不搭。
@@ -2914,11 +2929,11 @@ private struct CandidateRowDiffNote: ViewModifier {
             parts.append(String(format: shift < 0 ? L10n.t("整体早 %@ 秒") : L10n.t("整体晚 %@ 秒"),
                                 LyricsCompareLayout.secondsText(shift)))
         }
-        if d.residualRetimed > 0 {
+        if d.overallShiftMs == nil, d.residualRetimed > 0 {
             parts.append(String(format: L10n.plural("%@ 处时间相差超过 0.5 秒", count: d.residualRetimed), "\(d.residualRetimed)"))
         }
         if d.mostlyDifferent {
-            return Texts(short: L10n.t("歌词大部分不同"), full: String(format: L10n.t("与当前使用相比：%@"), L10n.list(parts)),
+            return Texts(short: L10n.t("歌词大部分不同"), full: withResidual(String(format: L10n.t("与当前使用相比：%@"), L10n.list(parts)), d),
                          icon: "xmark.circle", tint: .red)
         }
         if parts.isEmpty {
@@ -2930,10 +2945,10 @@ private struct CandidateRowDiffNote: ViewModifier {
                 : L10n.t("逐句一致")
             return Texts(short: short, full: full, icon: "checkmark.circle", tint: .green)
         }
-        let full = String(format: L10n.t("与当前使用相比：%@"), L10n.list(parts))
+        let full = withResidual(String(format: L10n.t("与当前使用相比：%@"), L10n.list(parts)), d)
         if textSame {
-            return Texts(short: String(format: L10n.t("文字一致 · %@"), parts.joined(separator: " · ")), full: full, icon: "clock", tint: .blue)
+            return Texts(short: withResidual(String(format: L10n.t("文字一致 · %@"), parts.joined(separator: " · ")), d), full: full, icon: "clock", tint: .blue)
         }
-        return Texts(short: parts.joined(separator: " · "), full: full, icon: "arrow.left.arrow.right.circle", tint: .orange)
+        return Texts(short: withResidual(parts.joined(separator: " · "), d), full: full, icon: "arrow.left.arrow.right.circle", tint: .orange)
     }
 }

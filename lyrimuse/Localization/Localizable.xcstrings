@@ -96763,13 +96763,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieser Liedtext hat kein Timing. Übernommen erscheint er nur als statischer Text im Liedtextfenster und wird bei der Wiedergabe nicht Wort für Wort oder Zeile für Zeile hervorgehoben"
+            "value" : "Dieser Liedtext hat kein Timing. Bei Verwendung erscheint er nur als statischer Text im Liedtextfenster und wird bei der Wiedergabe nicht Wort für Wort oder Zeile für Zeile hervorgehoben"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "These lyrics have no timing. Once adopted, they appear only as static text in the Lyrics Window and don’t highlight word by word or line by line during playback"
+            "value" : "These lyrics have no timing. Once used, they appear only as static text in the Lyrics Window and don’t highlight word by word or line by line during playback"
           }
         },
         "es" : {
@@ -96781,37 +96781,37 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ces paroles n’ont pas de minutage. Une fois adoptées, elles s’affichent seulement en texte statique dans la « Fenêtre des paroles », sans surlignage mot à mot ni ligne par ligne"
+            "value" : "Ces paroles n’ont pas de minutage. Une fois utilisées, elles s’affichent seulement en texte statique dans la « Fenêtre des paroles », sans surlignage mot à mot ni ligne par ligne"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इन बोल में टाइमिंग नहीं है। अपनाने के बाद ये सिर्फ़ “बोल विंडो” में स्थिर टेक्स्ट के रूप में दिखेंगे, प्लेबैक के साथ शब्द-दर-शब्द / पंक्ति-दर-पंक्ति हाइलाइट नहीं होंगे"
+            "value" : "इन बोल में टाइमिंग नहीं है। इस्तेमाल करने के बाद ये सिर्फ़ “बोल विंडो” में स्थिर टेक्स्ट के रूप में दिखेंगे, प्लेबैक के साथ शब्द-दर-शब्द / पंक्ति-दर-पंक्ति हाइलाइट नहीं होंगे"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo testo non ha timing. Una volta adottato, appare solo come testo statico nella “Finestra testo” e non si evidenzia parola per parola o riga per riga durante la riproduzione"
+            "value" : "Questo testo non ha timing. Una volta usato, appare solo come testo statico nella “Finestra testo” e non si evidenzia parola per parola o riga per riga durante la riproduzione"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この歌詞にはタイムスタンプがありません。採用すると「歌詞ウインドウ」に静的なテキストとしてのみ表示され、再生に合わせて単語ごと / 行ごとにハイライトされません"
+            "value" : "この歌詞にはタイムスタンプがありません。使用すると「歌詞ウインドウ」に静的なテキストとしてのみ表示され、再生に合わせて単語ごと / 行ごとにハイライトされません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 가사에는 타임스탬프가 없습니다. 적용하면 ‘가사 윈도우’에서 정적 텍스트로만 표시되며 재생에 따라 단어별 / 줄별로 강조 표시되지 않습니다"
+            "value" : "이 가사에는 타임스탬프가 없습니다. 사용하면 ‘가사 윈도우’에서 정적 텍스트로만 표시되며 재생에 따라 단어별 / 줄별로 강조 표시되지 않습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta letra não tem marcas de tempo. Se adotada, aparece só como texto estático na “Janela da letra” e não é destacada palavra por palavra nem linha por linha durante a reprodução"
+            "value" : "Esta letra não tem marcas de tempo. Se usada, aparece só como texto estático na “Janela da letra” e não é destacada palavra por palavra nem linha por linha durante a reprodução"
           }
         },
         "ru" : {
@@ -102152,7 +102152,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Als statischen Text übernehmen"
+            "value" : "Als statischen Text verwenden"
           }
         },
         "en" : {
@@ -102170,43 +102170,43 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adopter en texte statique"
+            "value" : "Utiliser comme texte statique"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "स्थिर टेक्स्ट के रूप में अपनाएँ"
+            "value" : "स्थिर टेक्स्ट के रूप में इस्तेमाल करें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adotta come testo statico"
+            "value" : "Usa come testo statico"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "静的テキストとして採用"
+            "value" : "静的テキストとして使用"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "정적 텍스트로 적용"
+            "value" : "정적 텍스트로 사용"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adotar como texto estático"
+            "value" : "Usar como texto estático"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Принять как статический текст"
+            "value" : "Использовать как статический текст"
           }
         },
         "th" : {
@@ -195409,6 +195409,239 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 處時間相差超過 0.5 秒"
+          }
+        }
+      }
+    },
+    "%1$@，另有 %2$@ 处时间相差超过 0.5 秒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, außerdem %2$@ Stelle über 0,5 s versetzt"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, außerdem %2$@ Stellen über 0,5 s versetzt"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, plus %2$@ spot off by over 0.5 s beyond that"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, plus %2$@ spots off by over 0.5 s beyond that"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, y aparte %2$@ punto desfasado más de 0,5 s"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, y aparte %2$@ puntos desfasados más de 0,5 s"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, plus %2$@ autre écart de plus de 0,5 s"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, plus %2$@ autres écarts de plus de 0,5 s"
+                }
+              }
+            }
+          }
+        },
+        "hi" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, इसके अलावा %2$@ जगह समय में 0.5 से॰ से ज़्यादा अंतर"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, इसके अलावा %2$@ जगह समय में 0.5 से॰ से ज़्यादा अंतर"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, più %2$@ altro punto sfasato di oltre 0,5 s"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, più %2$@ altri punti sfasati di oltre 0,5 s"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@。ほかに0.5秒以上のずれ%2$@箇所"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, 그 밖에 시간 차이 0.5초 초과 %2$@곳"
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, e mais %2$@ trecho com mais de 0,5 s de diferença"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, e mais %2$@ trechos com mais de 0,5 s de diferença"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, и еще %2$@ место со сдвигом более 0,5 с"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, и еще %2$@ места со сдвигом более 0,5 с"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, и еще %2$@ мест со сдвигом более 0,5 с"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, и еще %2$@ места со сдвигом более 0,5 с"
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ และอีก %2$@ จุดที่เวลาต่างกันเกิน 0.5 วินาที"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, ayrıca %2$@ yerde zaman farkı 0,5 saniyeden fazla"
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, і ще %2$@ місце з розбіжністю понад 0,5 с"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, і ще %2$@ місця з розбіжністю понад 0,5 с"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, і ще %2$@ місць із розбіжністю понад 0,5 с"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, і ще %2$@ місця з розбіжністю понад 0,5 с"
+                }
+              }
+            }
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, ngoài ra %2$@ chỗ lệch thời gian hơn 0,5 giây"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，另有 %2$@ 处时间相差超过 0.5 秒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，另有 %2$@ 處時間相差超過 0.5 秒"
           }
         }
       }
@@ -395360,7 +395593,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Relance une recherche ou importe les paroles depuis un fichier"
+            "value" : "Relancez une recherche ou importez les paroles depuis un fichier"
           }
         },
         "hi" : {

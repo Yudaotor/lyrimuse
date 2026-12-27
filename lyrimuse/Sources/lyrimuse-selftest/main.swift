@@ -49,6 +49,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "editorial-cache", summary: "简介结论落盘:期限 / 过期 / 坏文件 / 读盘期间取到的 / 上限 / 各张表都走落盘 / Last.fm 没问成歇一阵", run: runEditorialCacheTests),
     TestGroup(name: "source-borrow", summary: "App 借歌词来源的接口取简介跟着来源开关走:统一入口 / 关着不发、开着照发、记着的照用、不记成明确没有(假传输层)/ 接线契约", run: runLyricSourceBorrowTests),
     TestGroup(name: "lyrics-credit", summary: "社区歌词的署名:地址只认核过的 / 收尾那一行的显示时段 / 存取一字段不少 / 各显示处接线", run: runLyricsCreditTests),
+    TestGroup(name: "lyrics-search-review", summary: "搜索小窗:逐句时间差和小结 / 候选行数 / 来源配色 / 空状态按钮 / 「采用」的说法", run: runLyricsSearchReviewTests),
     TestGroup(name: "lyrics-manager", summary: "歌词管理:列宽 / 写回合并 / 备份归档 / 重匹配 / 锁定 / 排序", run: runLyricsManagerTests),
     TestGroup(name: "lyrics-edit", summary: "逐字歌词只改字 / 歌词窗口外部编辑器:摊开的文本 / 套回逐字 / 整行歌词跟着改 / 工作副本与存回来的判定", run: runLyricsEditTests),
     TestGroup(name: "playback-position", summary: "播放位置:外推伺服 / 锚点 / seek / 浏览器探针", run: runPlaybackPositionTests),

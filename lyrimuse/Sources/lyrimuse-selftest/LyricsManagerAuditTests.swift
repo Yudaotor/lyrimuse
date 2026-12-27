@@ -43,21 +43,11 @@ func checkLyricsManagerAudit() {
     let externalEditor = source("lyrimuse/LyricsManager/LyricsExternalEditor.swift")
     let searchCLI = source("../../lyrimuse-engine/searchcli.go")
 
-    // 1227 界面评审 S1 / S2 / Sb
     do {
         // S2：搜索还在进行、某个源只是没返回候选，画「搜索中…」转圈、不打叉；搜完或已报失败原因才算定论（09 章决策 558）。
         expectEqual(sourceHas(sheet, "let stillSearching = !responded && reason == nil && isSearching")
                     && sourceBytes(sheet, contain: "stillSearching ? L10n.t(\"搜索中…\")"),
                     true, "搜索逐源(契约): 搜索中未返回的源写「搜索中…」不打叉")
-        // S1：预览小结改用整体差，只说一次「整体晚 / 早 X 秒」，残余逐句差另标，跟逐句标注同一口径（11 章决策 211）。
-        expectEqual(sourceHas(sheet, "private func comparisonSummary(_ comparison: Comparison) -> some View")
-                    && sourceBytes(sheet, contain: "rowDigest") && sourceBytes(sheet, contain: "overallShiftMs")
-                    && sourceBytes(sheet, contain: "residualRetimed"),
-                    true, "预览小结(契约): 走 rowDigest 的整体差、残余差")
-        // Sb：行数不数空行（LyricsSearchService.countLines）。
-        expectEqual(sourceBytes(service, contain: ".split(separator: \"\\n\", omittingEmptySubsequences: false)")
-                    && sourceBytes(service, contain: "$1.trimmingCharacters(in: .whitespaces).isEmpty ? 0 : 1"),
-                    true, "候选行数(契约): 不数空行")
     }
 
     // 详情编辑

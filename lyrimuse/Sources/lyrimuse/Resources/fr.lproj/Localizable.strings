@@ -45,6 +45,8 @@
 "%1$@–%2$@ 点 · %3$@ 次#one" = "%1$@ h–%2$@ h · %3$@ écoute";
 "%1$@拒收：%2$@" = "%1$@ l’a refusé : %2$@";
 "%1$@（%2$@）" = "%1$@ (%2$@)";
+"%1$@，另有 %2$@ 处时间相差超过 0.5 秒" = "%1$@, plus %2$@ autres écarts de plus de 0,5 s";
+"%1$@，另有 %2$@ 处时间相差超过 0.5 秒#one" = "%1$@, plus %2$@ autre écart de plus de 0,5 s";
 "%1$@：%2$@" = "%1$@ : %2$@";
 "%1$@；%2$@" = "%1$@. %2$@";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致" = "Seuls %2$d résultats sur %1$d sont corroborés ; les paroles peuvent différer";
@@ -1068,7 +1070,7 @@
 "可能是网易云音乐 iPad 版设置里开了「允许与其他应用同时播放」" = "L’option « 允许与其他应用同时播放 » (lecture simultanée avec d’autres apps) est peut-être activée dans les réglages de NetEase Cloud Music pour iPad";
 "可能是网络问题，并不代表这首歌曲无歌词" = "C’est peut-être un problème de réseau, pas une absence de paroles";
 "可跳过的广告出现时自动跳过" = "Les pubs pouvant être passées le sont dès leur apparition";
-"可重新搜索，或从本地文件导入歌词" = "Relance une recherche ou importe les paroles depuis un fichier";
+"可重新搜索，或从本地文件导入歌词" = "Relancez une recherche ou importez les paroles depuis un fichier";
 "可重新获取的封面与查询结果" = "Illustrations et recherches récupérables à nouveau";
 "台湾、香港常用的流媒体音乐 App" = "Une app de streaming musical populaire à Taïwan et Hong Kong";
 "台罗（Tâi-lô），如 阮 → guán" = "Tâi-lô, p. ex. 阮 → guán";
@@ -3593,7 +3595,7 @@
 "这份只有逐行时间轴，另一份逐字歌词与它整首对齐、结尾完整，改用逐字版" = "Celle-ci n’a qu’un minutage par ligne ; une version mot à mot s’aligne sur elle tout du long et contient la fin, elle est donc utilisée";
 "这份报告推到哪些渠道" = "Canaux de ce bilan";
 "这份报告的数据来源" = "Source des données de ce bilan";
-"这份歌词无时间戳，采用后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮" = "Ces paroles n’ont pas de minutage. Une fois adoptées, elles s’affichent seulement en texte statique dans la « Fenêtre des paroles », sans surlignage mot à mot ni ligne par ligne";
+"这份歌词无时间戳，采用后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮" = "Ces paroles n’ont pas de minutage. Une fois utilisées, elles s’affichent seulement en texte statique dans la « Fenêtre des paroles », sans surlignage mot à mot ni ligne par ligne";
 "这份歌词沿用同曲条目「%@」的人工修正，该条目修改时此处同步更新；直接编辑此条目将使其成为独立的修正" = "Ces paroles utilisent la correction manuelle de « %@ », une autre entrée de ce morceau, et suivent ses modifications. Modifier cette entrée rend la correction indépendante";
 "这台 Mac 上未安装此播放器" = "Ce lecteur n’est pas installé sur ce Mac";
 "这台 Mac 上未安装的播放器" = "Lecteurs non installés sur ce Mac";
@@ -3750,7 +3752,7 @@
 "酷狗音乐的加密格式，可带译文" = "Format chiffré de Kugou Music, peut inclure des traductions";
 "采用 Last.fm 上收听人数最多的写法" = "Utilise la graphie la plus écoutée sur Last.fm";
 "采用 Last.fm 收录的写法，未收录时按原样发送" = "Utilise la graphie de Last.fm, sinon envoyé tel quel";
-"采用为静态文本" = "Adopter en texte statique";
+"采用为静态文本" = "Utiliser comme texte statique";
 "采用此候选" = "Utiliser ce résultat";
 "采用的并非得分最高的候选" = "Le résultat appliqué n’est pas celui au meilleur score";
 "重发" = "Renvoyer";

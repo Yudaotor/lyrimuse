@@ -2669,7 +2669,7 @@ func runLyricsManagerTests() {
         expectEqual([sourceCount(sheet, "LyricsCandidateComparison.align(") == 2
                          && rowDiffWorker.contains("LyricsCandidateComparison.align(")
                          && sourceBody("private func comparison(_ c: LyricsSearchService.Candidate", in: sheet)
-                             .contains("comparisonMemo.pairs("),
+                             .contains("comparisonMemo.aligned("),
                      sourceCount(sheet, "LyricsCandidateComparison.rowDigest(") == 2 && rowDiffWorker.contains("rowDigest(")
                          && rowDiffWorker.contains("Self.lines(input)") && rowDiffWorker.contains("Self.lines(cur)"),
                      sourceHas(rowDiffStore, "nonisolated private static func lines(_ input: Input)"),
