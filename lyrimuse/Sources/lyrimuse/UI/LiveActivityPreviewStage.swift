@@ -38,6 +38,8 @@ struct LiveActivityPreviewStage: View {
         }
         .clipShape(NotchHangingShape(bottomCornerRadius: Self.stageCornerRadius))
         .environment(\.colorScheme, menuBarAppearance.colorScheme)
+        // 整块没有可点的东西。
+        .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.t("预览"))
         .onAppear { LiveActivityController.shared.prepareForSettings() }

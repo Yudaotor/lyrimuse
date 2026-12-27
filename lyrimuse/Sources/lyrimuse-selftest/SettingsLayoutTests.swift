@@ -31,6 +31,21 @@ func runSettingsLayoutTests() {
     }
 
     do {
+        print("\n== 设置排法: 预览底图不吃点击 ==")
+        let surface = sourceBody("var body: some View {", in: src("lyrimuse/UI/OverlayDesktopSurface.swift"))
+        expectEqual(sourceHas(strippingCommentLines(surface), "Color.clear .overlay { Image(nsImage: image).resizable().scaledToFill() } .clipped()"), true,
+                    "预览底图(契约): 壁纸铺在外框里再裁,不把溢出的尺寸报给布局")
+        expectEqual(sourceHas(strippingCommentLines(surface), "} .allowsHitTesting(false) .onAppear { wallpaper.loadSample() }"), true,
+                    "预览底图(契约): 壁纸整张关掉命中测试,各处调用都不会盖住旁边的控件")
+        let stage = sourceBody("var body: some View {", in: src("lyrimuse/UI/LiveActivityPreviewStage.swift"))
+        expectEqual(sourceHas(strippingCommentLines(stage), ".allowsHitTesting(false) .accessibilityElement(children: .ignore)"), true,
+                    "预览底图(契约): 实时活动预览整块不接点击,上面那排分段点得动")
+        // 壁纸样图只有 OverlayDesktopSurface 一处在画;别处另画一份就绕过了上面两条。
+        expectEqual(appCodeOccurrences(of: "wallpaper.sample"), ["lyrimuse/UI/OverlayDesktopSurface.swift"],
+                    "预览底图(契约): 壁纸样图只在 OverlayDesktopSurface 里画")
+    }
+
+    do {
         print("\n== 设置排法: 权限分到哪一处 ==")
         func auto(_ grant: AutomationAlert.Grant?, notRunning: Bool = false, waiting: Bool = false) -> PermissionBoard.Group {
             PermissionBoard.automationGroup(grant: grant, notRunning: notRunning, awaitingUser: waiting)
