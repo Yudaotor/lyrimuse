@@ -472,6 +472,9 @@ type lyricCandidate struct {
 	// 批级算好)。打分时这两项取自己的和继承的里较大的那个。
 	inheritedAlbumPoints int
 	inheritedTitlePoints int
+	// outroOnlyShort:末句比曲长早一大截,但别家只在它末句之后多写了尾声(markOutroOnlyShort 批级算好)。不扣 durationOff,
+	// 共识分照领。
+	outroOnlyShort bool
 	// lineWordsRef:这一批候选每行正文的词数中位(applyLineScoreReference 批级算好),行数项拿正文词数除以它折成行数。
 	// 没算过(0)时行数项按实际行数。
 	lineWordsRef float64
@@ -626,7 +629,7 @@ const lyricOvershootToleranceSecs = 5.0
 // (按版本号可查,如决策 31/33/36/43/44/49/50/58/64/69/82)——这里不重复。
 const lyricsScoringVersion = 35
 
-const lyricsScoringRevision = 0
+const lyricsScoringRevision = 1
 
 // lyricsScoringStamp 是一条歌词按哪一版打分规则选出来的:主版本号 + 开发修订号。存成两个整数、按这两段比大小,
 // 不存小数:小数比大小时 29.10 会排在 29.9 前面。
@@ -1086,6 +1089,8 @@ func scoreLyricCandidateDetailed(
 			// 它几乎总是"完整版歌词配了精简版曲目"。所以罚得比 durationOff 更重,且**不给**
 			// 跨源印证豁免:两个源一起抓到同一个错版本恰恰是印证的已知翻车形态(Valentina)。
 			add(scoreTermDurationOvershoot, -700)
+		case c.outroOnlyShort:
+			// 末句早是因为别家多写了尾声,不扣也不加,见 markOutroOnlyShort。
 		case corroborated:
 			// 时长差超阈值,但有别的独立源印证末尾时间点。 只有在**没有任何一条候选
 			// 时长吻合**时才可能走到这里,见 corroboratedEndings 里那段注释。
@@ -4318,6 +4323,7 @@ func contentConsensusPeers(reg *lyricProviderRegistry, localArtist, localTitle s
 		last     float64
 		hasLast  bool
 		timeline []timelineLine
+		outroOK  bool
 	}
 	members := make([]member, 0, len(candidates))
 	// anyFits 在**全量**候选上统计,跟 corroboratedEndings 保持同一口径:一条"时长吻合
@@ -4348,7 +4354,7 @@ func contentConsensusPeers(reg *lyricProviderRegistry, localArtist, localTitle s
 		if body := lyricConsensusBody(c.lyrics); len([]rune(body)) >= lyricConsensusMinBodyRunes {
 			grams = lyricGram3Set(body)
 		}
-		members = append(members, member{c.source, grams, last, hasLast, displayedTimeline(c.lyrics, c.wordTimingYRC)})
+		members = append(members, member{c.source, grams, last, hasLast, displayedTimeline(c.lyrics, c.wordTimingYRC), c.outroOnlyShort})
 	}
 	// 两两是否一致只算一次。一致、而且显示轴是同一份的副本(timelinesIdentical)的两条并成一家:同一份歌词被几个源
 	// 原样收录(QQ / 酷我九成是这样),互相印证不是独立证据。见 09 章决策 227。
@@ -4444,12 +4450,13 @@ func contentConsensusPeers(reg *lyricProviderRegistry, localArtist, localTitle s
 				continue
 			}
 			fits := durationFits(members[i].last, durationSecs)
-			// ① 批内有人时长吻合时,自身不吻合的候选领不到共识分(防搜歪共伴,见上面注释)。
+			// ① 批内有人时长吻合时,自身不吻合的候选领不到共识分(防搜歪共伴,见上面注释);别家只多写了尾声的
+			//    (outroOnlyShort)照领。
 			// ② overshoot 的候选**任何情况下**都领不到:v3 认定"歌词比歌曲还长"是物理
 			//    矛盾,那一档刻意不吃跨源印证豁免(见 scoreTermDurationOvershoot 处的注释);
 			//    而两个源被同一个搜索词一起带到同一个错的完整版时,恰恰是全员 overshoot、
 			//    没人 fits、①闸不触发的局面——正是印证机制该收手的地方(审阅)。
-			if (anyFits && !fits) || members[i].last > durationSecs+lyricOvershootToleranceSecs {
+			if (anyFits && !fits && !members[i].outroOK) || members[i].last > durationSecs+lyricOvershootToleranceSecs {
 				peers[members[i].source] = nil
 				familyPeers[members[i].source] = nil
 			}

@@ -2821,6 +2821,17 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 	})
 	// 只打了纯音乐标记(rescoreTurnsInstrumental):要马上落盘、通知重推,但歌词没换,不导出、不补翻。
 	markedInstrumental := false
+	// 现在这份是另一首歌的词、这一轮只有纯文本能用(currentIsAnotherSong):清成纯文本,导出过的歌词文件删掉。
+	var plainInstead, plainInsteadSource string
+	if decidable && picked == nil && sourceChoice == "" && currentIsAnotherSong(startLyrics.String(), scored) {
+		plainInstead, plainInsteadSource = autoPlainTextFallback(scored, "", plainTextQuery{artist, title, searchAlbum, durationSecs})
+	}
+	demoted := false
+	defer func() { // 登记在下面那个收尾之前,落盘之后才跑
+		if demoted {
+			removeLyricsFilesFor(key)
+		}
+	}()
 	// 同 retryLyricsUpgradeWith:播放器给的 ISRC 在上锁之前取。
 	sourceISRC := lyricSourceISRC(ctx, artist, title, album)
 	pins, pinContent := lyricsPinSnapshot() // 读文件,拿 enrichMu 之前取
@@ -2844,7 +2855,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 			translateAfterLyricsSwapLocked(key)
 		}
 		enrichMu.Unlock()
-		if !lyricsChanged && !markedInstrumental {
+		if !lyricsChanged && !markedInstrumental && !demoted {
 			requestEnrichBookkeepingSave(key)
 			return
 		}
@@ -2975,6 +2986,13 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 		markedInstrumental = true
 		log.Printf("lyrics rescore: %s  no usable candidate for an instrumental version or credits-only lyrics, marking instrumental under v%s",
 			key, currentLyricsScoring)
+	case plainInstead != "" && (opts.manual || !e.lyricsFromUser()):
+		log.Printf("lyrics rescore: %s  current %s lyrics are another song's, keeping only plain text from %s", key, e.LyricsSource, plainInsteadSource)
+		decision := e.LyricsDecision
+		demoteToPlainLyrics(&e, bt(plainInstead), plainInsteadSource, lyricsCreditIn(scored, plainInsteadSource))
+		e.LyricsDecision = decision
+		e.LyricsFillTS, e.LyricsFillCount = time.Now().Unix(), 1
+		demoted = true
 	case picked == nil:
 		// 够格判断、但新规则下一个能用的候选都没有(比如全被"超出曲目时长"判掉)。
 		// 保留现有歌词不动 —— 有一份存疑的歌词也好过没有 —— 但版本号照盖:结论已经
@@ -3243,7 +3261,12 @@ const rescoreContradictedMaxSim = 0.1
 //
 // currentSource 是当前这份的来源。拿来比的候选只认算一整家的来源和 currentSource 自己的(lyricSourceStandsFor):不算一整家的
 // 来源交的候选不替别的来源那份歌词作证(跟它相似不算对上了),也不凑「可比的至少两份」的数。
+//
+// 这一轮已经判出当前这份是另一首歌的词(currentIsAnotherSong)、冠军歌名对得上时,不看上面这些,直接成立。
 func rescoreCurrentContradicted(current, currentSource string, scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult) bool {
+	if picked != nil && scoreTermPoints(picked.ScoreTerms, scoreTermTitleMatch) > 0 && currentIsAnotherSong(current, scored) {
+		return true
+	}
 	if picked == nil || scoreTermPoints(picked.ScoreTerms, scoreTermTitleMatch) <= 0 ||
 		scoreTermPoints(picked.ScoreTerms, scoreTermConsensus) <= 0 ||
 		scoreTermPoints(picked.ScoreTerms, scoreTermDuration) <= 0 ||
@@ -4620,7 +4643,7 @@ func priorityRank(source string) int {
 //
 // 纯音乐标记是正在放的播放器自己给的(playerSaysInstrumental)时一条都不算:它说的就是这一条录音,别的源的词只能是别的录音的。
 //
-// 低可信、另一段录音的(lyricsLowConfidence)也不算,它只当纯文本兜底,见 lowconfidencelyrics.go。
+// 低可信、另一段录音的(lyricsLowConfidence)也不算,它只当纯文本兜底,见 lowconfidencelyrics.go。另一首歌的(anotherSong)一律不算。
 func lyricCandidateUsable(scored []scoredLyricCandidateResult) func(scoredLyricCandidateResult) bool {
 	return lyricCandidateUsableWith(scored, false)
 }
@@ -4630,7 +4653,7 @@ func lyricCandidateUsableWith(scored []scoredLyricCandidateResult, allowLowConfi
 	instrumental := scoredHasInstrumentalMarker(scored)
 	player := playerSaysInstrumental(scored)
 	return func(c scoredLyricCandidateResult) bool {
-		return c.Score >= 0 && !player && !(instrumental && (c.hasScoreTerm(scoreTermVersionTags) || c.hasScoreTerm(scoreTermDurationOvershoot))) &&
+		return c.Score >= 0 && !c.anotherSong && !player && !(instrumental && (c.hasScoreTerm(scoreTermVersionTags) || c.hasScoreTerm(scoreTermDurationOvershoot))) &&
 			(allowLowConfidence || !c.lyricsLowConfidence())
 	}
 }
@@ -4801,6 +4824,10 @@ type scoredLyricCandidateResult struct {
 	lowConfidence bool
 	// lowConfidenceYields:这一轮该让到别家后面(applyLowConfidenceYield)。分数本来就低于别家的没有扣分项,「顺序优先」靠它跳过。
 	lowConfidenceYields bool
+	// anotherSong:这份是另一首歌的词,不当冠军、不当纯文本兜底(markAnotherSongLyrics)。每次排序按这一批重新标。
+	anotherSong bool
+	// overrunsTrack:末句明显超出曲长,时间轴是给别的录音做的,只配当纯文本(markOverrunLyrics)。每次排序按这一批重新标。
+	overrunsTrack bool
 	// MachineWitness:见 lyricCandidate.machineWitness。写进决策留痕(lyricsDecisionCandidate.MachineWitness),合并几轮时带回候选。
 	MachineWitness string `json:"machine_witness,omitempty"`
 	// witnessedByName:作证的是 LRCLIB 同名歌的词(witnessMachineTranscripts),合并几轮时照它带回;本轮纯文本作的证每轮重算。
@@ -5567,6 +5594,7 @@ func mergeLyricCandidateRounds(artist, title, album string, durationSecs float64
 	applyLanguageVersionVerdicts(reg, title, album, durationSecs, cands)
 	applyScriptMarkerVerdicts(title, album, cands)
 	applyVerifiedTitleVersion(title, album, durationSecs, verifiedRecordingTitle(base, extra), cands)
+	markOutroOnlyShort(reg, cands, durationSecs)
 	corroborated := corroboratedEndings(reg, cands, durationSecs)
 	consensusPeers, familyPeers := contentConsensusPeers(reg, artist, title, cands, durationSecs)
 	inheritIdentityTerms(title, album, cands, familyPeers)
@@ -5626,6 +5654,8 @@ func mergeLyricCandidateRounds(artist, title, album string, durationSecs float64
 	applyDurationNearTie(reg, out, durationSecs)
 	applyNativeSourceWordYield(reg, out)
 	applyNativeScriptPriority(out)
+	markOverrunLyrics(out, durationSecs)
+	markAnotherSongLyrics(reg, out, plainTextQuery{artist, title, album, durationSecs})
 	applyWordTimingTitleOverride(out)
 	applyLowConfidenceYield(out)
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Score > out[j].Score })
@@ -5850,6 +5880,7 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 	// 流水线(mergeLyricCandidateRounds)一致。
 	applyLanguageVersionVerdicts(reg, title, album, durationSecs, candidates)
 	applyScriptMarkerVerdicts(title, album, candidates)
+	markOutroOnlyShort(reg, candidates, durationSecs)
 	corroborated := corroboratedEndings(reg, candidates, durationSecs)
 	// v3:跨源正文共识,整批统一算(理由同 corroboratedEndings——peers 随后到的源变化,
 	// 每轮全量重算)。artist/title 已是 toSimplified 后的搜索关键词,与打分入参一致。
@@ -5952,6 +5983,8 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 	applyDurationNearTie(reg, results, durationSecs)
 	applyNativeSourceWordYield(reg, results)
 	applyNativeScriptPriority(results)
+	markOverrunLyrics(results, durationSecs)
+	markAnotherSongLyrics(reg, results, plainTextQuery{artist, title, album, durationSecs})
 	applyWordTimingTitleOverride(results)
 	applyLowConfidenceYield(results)
 	// 稳定排序:来源加分拿掉之后同分会变多(见 scoreLyricCandidateDetailed 里那段注释),
