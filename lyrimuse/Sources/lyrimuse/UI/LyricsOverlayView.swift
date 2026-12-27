@@ -1402,19 +1402,19 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                     }
                 }
             }
-            // 长按拖动"武装"后的视觉提示——一圈跟前景色同色的高亮描边,松手/取消立刻淡出。
-            .overlay(
-                RoundedRectangle(cornerRadius: overlayBackgroundCornerRadius, style: .continuous)
-                    .stroke(playback.displayForegroundColor.opacity(overlayController.isDragArmed ? 0.6 : 0),
-                            lineWidth: 2)
-            )
-            // 「调整宽度」模式下背景透明时,虚线框出窗口的左右边界(卡片撑满整宽,它的左右边就是
-            // 窗口的左右边)。背景看得见时卡片自己就是边界,不画。
+            // 长按拖动"武装"后的视觉提示——一圈高亮描边,松手/取消立刻淡出。
             .overlay {
-                if overlayController.isAdjustingWidth && !playback.backgroundIsVisible {
-                    RoundedRectangle(cornerRadius: overlayBackgroundCornerRadius, style: .continuous)
-                        .strokeBorder(playback.displayForegroundColor.opacity(0.7),
-                                      style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+                OverlayGuideFrame(cornerRadius: overlayBackgroundCornerRadius, dashed: false)
+                    .opacity(overlayController.isDragArmed ? 1 : 0)
+            }
+            // 「调整宽度」模式:左右两边各一个把手,告诉人从这里拖(卡片撑满整宽,它的左右边就是窗口的左右边);背景透明时
+            // 再用虚线框出边界,背景看得见时卡片自己就是边界,不画虚线。
+            .overlay {
+                if overlayController.isAdjustingWidth {
+                    if !playback.backgroundIsVisible {
+                        OverlayGuideFrame(cornerRadius: overlayBackgroundCornerRadius, dashed: true)
+                    }
+                    OverlayWidthHandles()
                 }
             }
             // 预设模式下想拖被拒:整张卡左右抖三下(照 macOS 密码框输错那一下的语义),
@@ -2558,15 +2558,16 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             // 5s/6s、够不着歌词窗口 gapMarkers() 的标准,这里也要画,不然就是短前奏/短间奏
             // (比长间奏常见得多)时兜底状态机漏判、退回旧的静态「♪」。
             //
-            // 不套 lyricsTextStroke:那层描边是按 alpha 阈值抠静态剪影,三颗点本身就在逐帧
-            // 变透明度/缩放,阈值一卡会把暗的那颗也描成跟亮的一样重,反而破坏"点亮进度"
-            // 这个信号;Apple Music 的原版三点同样不描边。
+            // 描边走 `outline`(圈跟着点的明暗走),别套 lyricsTextStroke:那层按 alpha 阈值抠静态剪影,暗的那颗会描得
+            // 跟亮的一样重。
             LyricsGapDotsView(
                 startMs: window.startMs, endMs: window.endMs,
                 dotSize: playback.mainFontSize * 0.32, spacing: playback.mainFontSize * 0.3,
                 color: playback.displayForegroundColor,
                 isPlaying: playback.lyricsClockRunning, isVisible: surfaceVisible,
-                reduceMotion: reduceMotion, timingEpoch: playback.timingEpoch, rate: playback.playbackRate
+                reduceMotion: reduceMotion, timingEpoch: playback.timingEpoch, rate: playback.playbackRate,
+                outline: playback.textStrokeEnabled
+                    ? .init(color: NSColor(playback.textStrokeColor), width: playback.textStrokeWidth.inset) : nil
             ) { date in
                 (PlaybackCoordinator.shared.anchor?.extrapolatedPositionMs(now: date)
                     ?? PlaybackCoordinator.shared.pausedPositionMs ?? window.startMs)
@@ -2698,6 +2699,53 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         let breakFont: Font
         let breakRomaFont: Font
         let strokeInset: CGFloat
+    }
+}
+
+/// 拖动、调宽时框出整张卡片的那圈线:白线带暗边。颜色不跟歌词走 —— 底下是任意桌面壁纸,只有一深一浅叠在一起才在哪种壁纸上
+/// 都看得清(编辑台的 `windowEdgeOutline` 同一个道理)。画在卡片边界以内:卡片撑满整扇窗,画到外面会被窗口裁掉。
+private struct OverlayGuideFrame: View {
+    let cornerRadius: CGFloat
+    let dashed: Bool
+
+    private static let line: CGFloat = 1.5
+    /// 暗边每侧露出多少。
+    static let edge: CGFloat = 1
+    static let shade = Color.black.opacity(0.55)
+
+    var body: some View {
+        let inset = Self.line / 2 + Self.edge
+        let frame = RoundedRectangle(cornerRadius: cornerRadius - inset, style: .continuous).inset(by: inset)
+        ZStack {
+            // 暗的那条每段两头也各长出 `edge`,把白的一段整个包住。
+            frame.stroke(Self.shade, style: StrokeStyle(lineWidth: Self.line + 2 * Self.edge,
+                                                        dash: dashed ? [6 + 2 * Self.edge, 4 - 2 * Self.edge] : [],
+                                                        dashPhase: Self.edge))
+            frame.stroke(Color.white.opacity(0.95), style: StrokeStyle(lineWidth: Self.line, dash: dashed ? [6, 4] : []))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 「调整宽度」时左右两边中间的小把手。只是记号:整条边(`OverlayWidthDrag.edgeBand`)都能拖,把手落在这条带子里。
+private struct OverlayWidthHandles: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            handle
+            Spacer(minLength: 0)
+            handle
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var handle: some View {
+        Capsule()
+            .fill(Color.white)
+            .frame(width: 4, height: 30)
+            .padding(OverlayGuideFrame.edge)
+            .background(Capsule().fill(OverlayGuideFrame.shade))
     }
 }
 

@@ -115,6 +115,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "live-activity", summary: "实时活动:分行断句 / 内容帧 / 发起更新结束的判断 / 接线", run: runLiveActivityTests),
     TestGroup(name: "touch-bar", summary: "触控栏歌词:显示哪一档 / 私有入口收口 / 接线", run: runTouchBarTests),
     TestGroup(name: "overlay", summary: "桌面悬浮歌词 / 歌词窗口的几何与命中测试", run: runOverlayTests),
+    TestGroup(name: "overlay-guides", summary: "悬浮歌词的描边圈、调宽和拖动的框线、把手,两处菜单的偏移行变灰", run: runOverlayGuideTests),
     TestGroup(name: "lyrics-window", summary: "歌词窗口:空状态优先级 / 字号 / 景深 / 迷你两行 / 窗口位置 / 文字色调 / vibrancy / Last.fm 喜欢 / 进度外推", run: runLyricsWindowTests),
     TestGroup(name: "notch", summary: "灵动岛:展开区 / 音浪包络 / 换桌面后的恢复判定", run: runNotchTests),
     TestGroup(name: "notch-card-state", summary: "灵动岛卡片跟着状态走的几处:时间轴微调画不画 / 状态文字居中 / 微调的悬停说明 / 按钮排补格 / 多行歌词边上不露半行 / 偏移提示的写法", run: runNotchCardStateTests),

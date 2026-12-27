@@ -40,6 +40,8 @@ struct LyricsGapDotsView: View {
     /// 非 nil = 三颗点各投一层阴影(灵动岛那条 `.shadow(color: .black.opacity(0.45), radius: 2, y: 1)`
     /// 的图层版 —— SwiftUI 的 `.shadow` 罩不到原生图层上)。
     var shadow: GapDotsShadow? = nil
+    /// 非 nil = 每颗点外面套一圈描边(悬浮歌词,跟字同色同粗)。圈跟点是同一组,透明度、呼吸一起走,没亮的点圈也是淡的。
+    var outline: GapDotsOutline? = nil
     var style: GapDotsStyle = .standard
     /// `.window` 那份变大时哪一侧的外缘不动,跟这排点在列表里靠哪一侧一致(`GapDotsCurve.windowOffset`)。
     var anchor: LyricDuet.Side = .center
@@ -49,7 +51,7 @@ struct LyricsGapDotsView: View {
     var body: some View {
         GapDotsLayer(startMs: startMs, endMs: endMs, dotSize: dotSize, spacing: spacing,
                      color: NSColor(color), running: isPlaying && isVisible, rate: rate,
-                     reduceMotion: reduceMotion, timingEpoch: timingEpoch, shadow: shadow, style: style, anchor: anchor,
+                     reduceMotion: reduceMotion, timingEpoch: timingEpoch, shadow: shadow, outline: outline, style: style, anchor: anchor,
                      currentPositionMs: currentPositionMs)
             .frame(width: CGFloat(GapDotsCurve.dotCount) * dotSize
                        + CGFloat(GapDotsCurve.dotCount - 1) * spacing,
@@ -72,6 +74,12 @@ struct GapDotsShadow: Equatable {
     var offsetY: CGFloat
 }
 
+struct GapDotsOutline: Equatable {
+    var color: NSColor
+    /// 圈比点每侧多出多少(点)。
+    var width: CGFloat
+}
+
 private struct GapDotsLayer: NSViewRepresentable {
     let startMs: Int
     let endMs: Int
@@ -83,6 +91,7 @@ private struct GapDotsLayer: NSViewRepresentable {
     let reduceMotion: Bool
     let timingEpoch: Int
     let shadow: GapDotsShadow?
+    let outline: GapDotsOutline?
     let style: GapDotsStyle
     let anchor: LyricDuet.Side
     let currentPositionMs: (Date) -> Int
@@ -93,7 +102,7 @@ private struct GapDotsLayer: NSViewRepresentable {
         view.positionProvider = currentPositionMs
         view.apply(.init(startMs: startMs, endMs: endMs, dotSize: dotSize, spacing: spacing, color: color,
                          running: running, rate: rate, reduceMotion: reduceMotion, timingEpoch: timingEpoch, shadow: shadow,
-                         style: style, anchor: anchor))
+                         outline: outline, style: style, anchor: anchor))
     }
 }
 
@@ -111,6 +120,7 @@ final class GapDotsNSView: NSView {
         var reduceMotion: Bool
         var timingEpoch: Int
         var shadow: GapDotsShadow?
+        var outline: GapDotsOutline? = nil
         var style: GapDotsStyle
         var anchor: LyricDuet.Side = .center
     }
@@ -130,6 +140,8 @@ final class GapDotsNSView: NSView {
     var rendersDetached = false
     private var config: Config?
     private var dots: [CALayer] = []
+    /// 有描边圈时每颗点的芯:底下那层(`dots`)画成圈的颜色、大一圈,芯盖在上面。明暗和呼吸挂在底下那层上,整组一起变。
+    private var cores: [CALayer] = []
     /// 装动画那一刻的(歌词位置, 媒体时间),对表时外推「动画此刻推到哪」。
     private var installedAt: (posMs: Double, media: CFTimeInterval, rate: Double)?
     private var resyncTimer: Timer?
@@ -144,6 +156,11 @@ final class GapDotsNSView: NSView {
                            "shadowColor": NSNull(), "shadowOpacity": NSNull()]
             layer?.addSublayer(dot)
             dots.append(dot)
+            let core = CALayer()
+            core.actions = dot.actions?.merging(["hidden": NSNull()]) { a, _ in a }
+            core.isHidden = true
+            dot.addSublayer(core)
+            cores.append(core)
         }
     }
 
@@ -173,10 +190,17 @@ final class GapDotsNSView: NSView {
         CATransaction.setDisableActions(true)
         let y = bounds.height / 2
         for (i, dot) in dots.enumerated() {
-            dot.bounds = CGRect(x: 0, y: 0, width: c.dotSize, height: c.dotSize)
+            let ring = c.outline?.width ?? 0
+            let side = c.dotSize + 2 * ring
+            dot.bounds = CGRect(x: 0, y: 0, width: side, height: side)
             dot.position = CGPoint(x: CGFloat(i) * (c.dotSize + c.spacing) + c.dotSize / 2, y: y)
-            dot.cornerRadius = c.dotSize / 2
-            dot.backgroundColor = c.color.cgColor
+            dot.cornerRadius = side / 2
+            dot.backgroundColor = (c.outline?.color ?? c.color).cgColor
+            let core = cores[i]
+            core.isHidden = c.outline == nil
+            core.frame = CGRect(x: ring, y: ring, width: c.dotSize, height: c.dotSize)
+            core.cornerRadius = c.dotSize / 2
+            core.backgroundColor = c.color.cgColor
             if let s = c.shadow {
                 dot.shadowColor = s.color.withAlphaComponent(1).cgColor
                 dot.shadowOpacity = Float(s.color.alphaComponent)
