@@ -122,7 +122,12 @@ public enum UnknownPlayerAlert {
         let id = bundleID.trimmingCharacters(in: .whitespaces)
         guard !mutedForAnnounce.contains(id) else { return false }
         guard hasDisplayName else { return false }
-        return stableFor >= stableWindow && stableHits >= stableHitsNeeded
+        return isStable(stableFor: stableFor, stableHits: stableHits)
+    }
+
+    /// 同一个 bundle id 连续被观察到的时长和次数都够了(见 `stableWindow`)。
+    public static func isStable(stableFor: TimeInterval, stableHits: Int) -> Bool {
+        stableFor >= stableWindow && stableHits >= stableHitsNeeded
     }
 
     /// 「正在放:歌手 - 歌名」那一截,通知正文与灵动岛提示共用(两处别各拼一份);两段都空给 nil,

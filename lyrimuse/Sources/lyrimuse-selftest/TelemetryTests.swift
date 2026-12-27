@@ -1392,6 +1392,20 @@ func runTelemetryTests() {
         cpuLedger.recovered(seconds: 8, memoryPressure: nil, pageins: nil, mainCPUMilliseconds: 12)
         expectEqual(memoryActivity.completedDays(before: d2).first?.hangDetails.first?.mainCPUMilliseconds, 12,
                     "CPU 记账: 看门狗的回执把恢复时的 CPU 时间补到那一条")
+        // 主线程运行状态(14 章决策 388):报卡顿时记到那一刻为止的,恢复时换成整段的。
+        memoryActivity.clear()
+        var atReport = HangScheduling(), wholeStall = HangScheduling()
+        atReport.observe(runState: .running, priority: 31)
+        wholeStall.observe(runState: .waiting, priority: 20)
+        wholeStall.noteTick(due: 4, now: 6)
+        var schedulingHang = base
+        schedulingHang.note(atReport)
+        var schedulingLedger = HangLedger(activity: memoryActivity)
+        _ = schedulingLedger.stalled(schedulingHang, now: day1)
+        schedulingLedger.recovered(seconds: 8, memoryPressure: nil, pageins: nil, scheduling: wholeStall)
+        let schedulingDone = memoryActivity.completedDays(before: d2).first?.hangDetails.first
+        expectEqual([schedulingDone?.mainThreadState, schedulingDone?.mainThreadPriority.map(String.init), schedulingDone?.watchdogLateMilliseconds.map(String.init)],
+                    ["waiting", "20", "2000"], "主线程状态记账: 恢复时换成整段停顿的")
         // 设置页列布局次数(14 章决策 347):报卡顿时记到那一刻为止的,恢复时换成整段的;恢复时没有就留着。
         memoryActivity.clear()
         var layoutHang = base
@@ -1592,6 +1606,18 @@ func runTelemetryTests() {
         let layoutJSON = (try? JSONEncoder().encode(withPage)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
         expectEqual([layoutJSON?["settings_layouts"] as? Int, (try? JSONDecoder().decode(H.self, from: Data(oldHang.utf8)))?.settingsLayouts],
                     [37, nil], "设置页布局: 概况编码成 settings_layouts,旧版本存下的没有")
+        // 主线程运行状态、优先级、看门狗晚醒(14 章决策 388)。
+        var scheduling = HangScheduling()
+        scheduling.observe(runState: .running, priority: 31)
+        scheduling.noteTick(due: 10, now: 10.25)
+        withPage.note(scheduling)
+        let schedulingJSON = (try? JSONEncoder().encode(withPage)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        expectEqual([schedulingJSON?["main_thread_state"] as? String, (schedulingJSON?["main_thread_priority"] as? Int).map(String.init),
+                     (schedulingJSON?["watchdog_late_ms"] as? Int).map(String.init)], ["running", "31", "250"], "主线程状态: 三项编码成概况的三个键")
+        withPage.note(HangScheduling())
+        let oldDecoded = try? JSONDecoder().decode(H.self, from: Data(oldHang.utf8))
+        expectEqual([withPage.mainThreadState, oldDecoded?.mainThreadState, oldDecoded?.mainThreadPriority.map(String.init),
+                     oldDecoded?.watchdogLateMilliseconds.map(String.init)], ["running", nil, nil, nil], "主线程状态: 没读到的不改已记下的,旧版本存下的没有")
     }
 
     do {
@@ -1908,16 +1934,16 @@ func runTelemetryTests() {
         expectEqual(worker.contains("const MAX_HANG_THREADS = \(TelemetryHang.maxOtherThreads);")
                         && worker.contains("const HANG_THREAD_NAME_RE = /^[A-Za-z0-9._-]{1,\(TelemetryHang.threadNameLimit)}$/;")
                         && sourceHas(worker, "other_threads: duration === \"\(TelemetryHang.unrecovered)\" ? cleanThreads(h.other_threads) : null,")
-                        && sourceHas(worker, "h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts)));")
-                        && sourceHas(worker, "app_memory, other_threads,\nsince_unlock, display_asleep, settings_layouts FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1"),
+                        && sourceHas(worker, "h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts, h.main_thread_state, h.main_thread_priority, h.watchdog_late_ms)));")
+                        && sourceHas(worker, "app_memory, other_threads,\nsince_unlock, display_asleep, settings_layouts, main_thread_state, main_thread_priority, watchdog_late_ms FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1"),
                     true, "Worker: 别的线程的条数上限、名字规则跟 Core 一致,只收没恢复的卡顿带的,入库、统计读得到")
         expectEqual(sourceHas(worker, "settings_page: oneOf(h.settings_page, HANG_SETTINGS_PAGES),")
-                        && sourceHas(worker, "h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts)));")
+                        && sourceHas(worker, "h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts, h.main_thread_state, h.main_thread_priority, h.watchdog_late_ms)));")
                         && sourceHas(worker, "settings_page: countBy(parsed, (h) => settingsPageBucket(h)),"),
                     true, "Worker: 设置页按名单收、入库,统计带分布")
         expectEqual(sourceHas(worker, "simulated: h.simulated === true ? 1 : null,")
                         && sourceHas(worker, "FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
-                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts)));")
+                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts, h.main_thread_state, h.main_thread_priority, h.watchdog_late_ms)));")
                         && sourceHas(worker, "hangs + simulatedDetails));"),
                     true, "Worker: 模拟的卡顿概况照存(simulated = 1),统计读概况时跳过")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(body.binary_uuid), simulated: body.simulated === true ? 1 : null,")
@@ -1926,7 +1952,7 @@ func runTelemetryTests() {
         expectEqual(sourceHas(worker, "app_version: str(h.app_version, 32),") && sourceHas(worker, "h.app_version ?? e.app_version"), true,
                     "Worker: 卡顿概况的版本先取概况自己带的,旧版 App 不带时退回心跳的")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(h.binary_uuid),")
-                        && sourceHas(worker, "main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads,\nsince_unlock, display_asleep, settings_layouts FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
+                        && sourceHas(worker, "main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads,\nsince_unlock, display_asleep, settings_layouts, main_thread_state, main_thread_priority, watchdog_late_ms FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
                         && sourceHas(sourceBody("function hangSummary(parsed, withCatalog = false) {", in: worker), "...binaryUUIDCounts(list),"),
                     true, "Worker: 卡顿概况收主程序 UUID,卡在哪的表按类列出 UUID 各几次(行为单测在 telemetry-worker/test/hangs.test.mjs)")
         expectEqual(sourceHas(worker, "return quotaIPKey(request.headers.get(\"cf-connecting-ip\"));")
@@ -1964,13 +1990,20 @@ func runTelemetryTests() {
                     true, "Worker: 内存压力档位(从松到紧)、换页次数上限跟 Core 一致")
         expectEqual(worker.contains("const MAX_HANG_MAIN_CPU_MS = \(MainThreadCPU.maxMilliseconds);")
                         && sourceHas(worker, "main_cpu_ms: int(h.main_cpu_ms, 0, MAX_HANG_MAIN_CPU_MS),")
-                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts)));"),
+                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts, h.main_thread_state, h.main_thread_priority, h.watchdog_late_ms)));"),
                     true, "Worker: 主线程 CPU 时间按毫秒收 0~上限的整数(上限跟 Core 一致),入库")
         expectEqual(worker.contains("const MAX_HANG_SETTINGS_LAYOUTS = \(TelemetryHang.maxSettingsLayouts);")
                         && sourceHas(worker, "settings_layouts: int(h.settings_layouts, 0, MAX_HANG_SETTINGS_LAYOUTS),")
-                        && sourceHas(worker, "h.since_unlock, h.display_asleep, h.settings_layouts)));")
+                        && sourceHas(worker, "h.since_unlock, h.display_asleep, h.settings_layouts, h.main_thread_state, h.main_thread_priority, h.watchdog_late_ms)));")
                         && sourceHas(worker, "settings_layouts: countBy(parsed, (h) => settingsLayoutsBucket(h)),"),
                     true, "Worker: 设置页布局次数按 0~上限的整数收(上限跟 Core 一致),入库,统计带分布")
+        expectEqual(workerList("HANG_THREAD_STATES") == HangScheduling.RunState.allCases.map(\.rawValue).sorted()
+                        && worker.contains("const MAX_HANG_THREAD_PRIORITY = \(HangScheduling.maxPriority);")
+                        && worker.contains("const MAX_HANG_WATCHDOG_LATE_MS = \(HangScheduling.maxLateMilliseconds);")
+                        && sourceHas(worker, "main_thread_state: oneOf(h.main_thread_state, HANG_THREAD_STATES),")
+                        && sourceHas(worker, "main_thread_priority: int(h.main_thread_priority, 0, MAX_HANG_THREAD_PRIORITY),")
+                        && sourceHas(worker, "watchdog_late_ms: int(h.watchdog_late_ms, 0, MAX_HANG_WATCHDOG_LATE_MS),"),
+                    true, "Worker: 主线程运行状态的名单、优先级和看门狗晚醒的上限跟 Core 一致,按名单和范围收")
         expectEqual(worker.contains("const MAX_HANG_DETAILS_PER_DAY = \(TelemetryActivity.maxHangDetailsPerDay);")
                         && worker.contains("const MAX_THROTTLED_HANG_DETAILS_PER_DAY = \(TelemetryActivity.maxThrottledHangDetailsPerDay);"),
                     true, "Worker: 卡顿概况每天的条数上限(两类)跟 Core 一致")
@@ -2132,7 +2165,7 @@ func runTelemetryTests() {
         let handleBody = sourceBody("private func handle(", in: watchdog)
         expectEqual(sourceHas(handleBody, "let context = hangContext(at: now, throttle: throttle, probeSentAt: probeSentAt)")
                         && sourceHas(handleBody, "let hang = hangs.stalled(context)")
-                        && sourceHas(handleBody, "hangs.recovered(seconds: seconds, memoryPressure: memory.pressure, pageins: pageins, mainCPUMilliseconds: mainCPU, settingsLayouts: settingsLayouts)")
+                        && sourceHas(handleBody, "hangs.recovered(seconds: seconds, memoryPressure: memory.pressure, pageins: pageins, mainCPUMilliseconds: mainCPU, settingsLayouts: settingsLayouts, scheduling: scheduling)")
                         && sourceHas(sourceBody("case .recovered(let seconds, let throttle):", in: handleBody), "if tracker.reportedStill {")
                         && sourceHas(handleBody, "hangs.throttled(throttle.sorted())")
                         && sourceHas(watchdog, "private var hangs = HangLedger(activity: .shared)"),
@@ -2155,7 +2188,7 @@ func runTelemetryTests() {
         expectEqual(throttleAt != nil && checkAt != nil && throttleAt!.lowerBound < checkAt!.lowerBound
                         && checkSampleAt != nil && throttleAt!.lowerBound < checkSampleAt!.lowerBound
                         && checkSampleAt!.lowerBound < checkAt!.lowerBound
-                        && sourceHas(answerBody, "if answeredAt - sentAt >= tracker.stallThreshold { observeStall(at: answeredAt, probeSentAt: sentAt) }"),
+                        && sourceHas(answerBody, "if answeredAt - sentAt >= tracker.stallThreshold { observeStall(at: answeredAt, probeSentAt: sentAt, answered: true) }"),
                     true, "接线: 探测过了一拍还没被执行到时先读节流状态再判卡顿,卡过阈值后被执行到时再读一次")
         expectEqual(takeAnswerAt != nil && takeAnswerAt!.lowerBound < checkAt!.lowerBound
                         && sourceHas(tickBody, "answer.put(ProbeAnswerBox.Answer(sentAt: now, answeredAt: answeredAt, mainCPU: mainCPU, settingsLayouts: settingsLayouts, windows: windows))"),
@@ -2278,6 +2311,16 @@ func runTelemetryTests() {
                      sourceHas(sourceBody("case .recovered(let seconds, let throttle):", in: handleBody),
                                "TelemetryHang.settingsLayouts(from: settingsLayoutsAtStart, to: settingsLayoutsNow,")],
                     [true, true, true, true, true, true], "接线: 设置页列布局两个入口计数,看门狗记起点、报卡顿和恢复时取差值")
+        // 主线程运行状态(14 章决策 388):停顿期间每次读节流时攒着,主线程已经执行到探测之后读的不算;看门狗每一拍先记自己晚了多少。
+        let observeBody = sourceBody("private func observeStall(", in: watchdog)
+        let lateAt = watchdogTick.range(of: "if tracker.pendingSince != nil { scheduling.noteTick(due: nextTickDue, now: now) }")
+        let answerAt = watchdogTick.range(of: "takeAnswer()")
+        expectEqual([sourceHas(observeBody, "if !answered { scheduling.observe(runState: actual.runState, priority: reading.priority ?? actual.priority) }"),
+                     lateAt != nil && answerAt != nil && lateAt!.lowerBound < answerAt!.lowerBound,
+                     sourceHas(watchdogTick, "scheduling = HangScheduling()\nhangs.reset()"),
+                     sourceHas(sourceBody("private func hangContext(", in: watchdog), "context.note(scheduling)"),
+                     sourceCount(handleBody, "scheduling.logNote") == 2],
+                    [true, true, true, true, true], "接线: 主线程运行状态和看门狗晚醒每次探测从头攒,报卡顿、恢复时进概况和日志")
         // 偏好变更的观察者不能让后台线程写偏好时同步等主线程(14 章决策 175、231):全仓只有 UserDefaultsChangeRelay 直接登记。
         var directObservers: [String] = []
         if let files = FileManager.default.enumerator(atPath: root.path) {

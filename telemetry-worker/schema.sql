@@ -124,6 +124,12 @@ CREATE TABLE IF NOT EXISTS hang_events (
                          -- 旧库:ALTER TABLE hang_events ADD COLUMN display_asleep INTEGER
   settings_layouts INTEGER,  -- 停顿期间设置页列布局跑了几次;设置窗口关着且没排过、旧版 App 为空。
                          -- 旧库:ALTER TABLE hang_events ADD COLUMN settings_layouts INTEGER
+  main_thread_state TEXT,  -- 停顿期间主线程多半处在哪种运行状态(index.js 的 HANG_THREAD_STATES);旧版 App、读不到为空。
+                         -- 旧库:ALTER TABLE hang_events ADD COLUMN main_thread_state TEXT
+  main_thread_priority INTEGER,  -- 停顿期间看到的主线程最低优先级(平常 31～47,后台档 4);旧版 App、读不到为空。
+                         -- 旧库:ALTER TABLE hang_events ADD COLUMN main_thread_priority INTEGER
+  watchdog_late_ms INTEGER,  -- 停顿期间看门狗自己最晚的一拍晚了多少毫秒;旧版 App 为空。
+                         -- 旧库:ALTER TABLE hang_events ADD COLUMN watchdog_late_ms INTEGER
   PRIMARY KEY (day, install_id, seq)
 );
 CREATE INDEX IF NOT EXISTS hang_events_day ON hang_events(day);

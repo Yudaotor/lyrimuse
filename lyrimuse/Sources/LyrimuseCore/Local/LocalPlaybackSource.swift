@@ -5236,6 +5236,8 @@ public final class LocalPlaybackSource: ObservableObject {
                 return
             }
             self.pollAppliedGeneration = generation
+            // 没有播放器在放时走不到 apply:空闲页等着补上一首的封面,版本得在这里推进。
+            if snapshot == nil { self.advanceEnrichContentVersion() }
             let dueUnreported = self.unreportedOutputThrottle.due(unreportedOutput.map(\.bundleID), now: Date())
             for player in unreportedOutput where dueUnreported.contains(player.bundleID) {
                 logger.notice("\(player.name, privacy: .public) (\(player.bundleID, privacy: .public)) is outputting audio but not reporting Now Playing")
@@ -5659,13 +5661,14 @@ public final class LocalPlaybackSource: ObservableObject {
         // 键用**已解码代**的版本而不是文件即时 mtime——stale 返回窗口里拿文件 mtime 触发
         // 会提前吃掉这次变化,后台解码完成后就再没有东西触发 reload 了。
         EnrichCacheReader.refreshIfNeeded()
-        let enrichMTime = EnrichCacheReader.decodedContentVersion
         // 先无条件推进对外那个信号 —— 它的消费方(高清封面重查)关心的是"缓存内容变了",
         // 跟下面那个 reload 是否触发无关(reload 还看 trackChanged/hasContent)。
-        if enrichContentVersion != enrichMTime { enrichContentVersion = enrichMTime }
+        let enrichMTime = advanceEnrichContentVersion()
         // 缓存被内存压力让出、正在后台重建时,同一首歌不因为"版本变了"去重灌:那一拍 lookup 拿不到东西,
         // 重灌只会把引擎里好好的歌词换成空的;重建完 onContentAdopted 捅的那一拍再来。换歌照常走。
-        let enrichRebuilding = EnrichCacheReader.isRebuilding
+        // 宽松索引还在后台建、这首又没精确命中时同理:这会儿的「查不到」不作数(见 isAwaitingLookupIndexes)。
+        let enrichRebuilding = EnrichCacheReader.isRebuilding || (!trackChanged && EnrichCacheReader.isAwaitingLookupIndexes(
+            artist: snapshot.artist ?? "", title: snapshot.title ?? "", album: snapshot.album ?? ""))
         if trackChanged || ((!syncEngine.hasContent || enrichMTime != lastEnrichMTime) && !enrichRebuilding) {
             if trackChanged {
                 logger.notice("track changed: \(snapshot.artist ?? "", privacy: .public) - \(snapshot.title ?? "", privacy: .public)")
@@ -6815,6 +6818,14 @@ public final class LocalPlaybackSource: ObservableObject {
     ///
     /// 只在**变化**时赋值:@Published 是 willSet 语义,同值重复赋会白广播一轮下游订阅。
     @Published public private(set) var enrichContentVersion: EnrichCacheReader.ContentVersion?
+
+    /// 推进 `enrichContentVersion`(没变不发),返回此刻的版本。
+    @discardableResult
+    private func advanceEnrichContentVersion() -> EnrichCacheReader.ContentVersion {
+        let version = EnrichCacheReader.decodedContentVersion
+        if enrichContentVersion != version { enrichContentVersion = version }
+        return version
+    }
 
     /// reloadCurrentLyrics 的**全部**会影响引擎装载/派生状态的输入快照。相等 到 整段重算
     /// (简繁转换×3 + 引擎 load + allLines/gapMarkers 重建)可以跳过。

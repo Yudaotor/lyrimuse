@@ -179,17 +179,17 @@ func runMainThreadIOTests() {
         let wholeDecode = "FileIO.decodeJSON([String: EnrichCacheEntry].self"
         let start = sourceBody("private static func startColdDecode() -> ColdDecode? {", in: reader)
         let work = start.components(separatedBy: "BoundedWaitBackgroundWork<ColdDecoded>(work: {").dropFirst().first ?? ""
-        let prepare = sourceBody("public static func prepareCoverLookupsInBackground(", in: reader)
-        let detached = prepare.components(separatedBy: "Task.detached(priority: .userInitiated) {").dropFirst().first ?? ""
-        expectEqual(sourceCount(reader, wholeDecode) == 2 && sourceCount(work, wholeDecode) == 1 && sourceCount(detached, wholeDecode) == 1,
-                    true, "冷启动解码(契约): 整份解码只有两处,都在后台那一段里(冷启动解码、封面预备)")
+        expectEqual(sourceCount(reader, wholeDecode) == 1 && sourceCount(work, wholeDecode) == 1, true,
+                    "冷启动解码(契约): 整份解码只有一处,在后台那一段里(封面预备跟着它,不另解一份)")
+        expectEqual(sourceHas(sourceBody("private static func finishColdDecode(", in: reader), "defer { buildMissingIndexes() }"), true,
+                    "冷启动解码(契约): 解码结果先交,索引随后在后台建")
         expectEqual(sourceHas(sourceBody("public static func refreshIfNeeded()", in: reader),
                               "if cachedEntries == nil && !releasedUnderMemoryPressure {\ndecodeColdStart()")
                     && sourceHas(sourceBody("private static func decodeColdStart()", in: reader),
                                  "run.work.result(firstWait: coldDecodeFirstWait)"),
                     true, "冷启动解码(契约): 每拍轮询的冷启动那一支走后台解码,主线程只等头一回")
-        expectEqual(EnrichCacheReader.coldDecodeFirstWait < MainThreadWatchdog.sampleAfter, true,
-                    "冷启动解码: 主线程头一回等的时长不够看门狗起采,等满也不算卡顿")
+        expectEqual(EnrichCacheReader.coldDecodeFirstWait + MainActor.assumeIsolated { EnrichCacheReader.lookupIndexFirstWait } < MainThreadWatchdog.sampleAfter,
+                    true, "冷启动解码: 主线程等解码、等宽松索引的上限加起来不够看门狗起采,都等满也不算卡顿")
         expectEqual(sourceHas(sourceBody("public static func computeLocalAliasTables() async -> LocalAliasTables? {", in: reader),
                               "await aliasRecompute.value(ready: { cachedAliasTables }, generation: { aliasTablesGeneration }, compute: deriveAliasTables)"),
                     true, "别名表(契约): 同一时刻只算一份")

@@ -714,7 +714,7 @@ private func wiringContracts() {
     let enrich = code("LyrimuseCore/Local/EnrichCacheReader.swift")
     expectEqual(enrich.contains("return (songIndex(in: all)[song] ?? []).compactMap { all[$0] }"), true,
                 "缓存读取: 同曲各写法走按内容代号记住的索引,不每拍整表筛")
-    expectEqual(enrich.contains("let index = groupIndex(all) { memoizedLegacyLooseKey($0) }"), true,
+    expectEqual(enrich.contains("let legacyLoose = groupIndex(all) { legacyMemo[$0] ??"), true,
                 "缓存读取: 旧规则宽松索引按记住的宽松键重建")
     expectEqual(code("LyrimuseCore/Local/MusicPlaybackController.swift").contains("if !LXMusicOpenAPI.shared.sendDirect(mediaControlCommand, arguments: arguments) {"),
                 true, "洛雪退路: 直接控制按开放 API → 链接的顺序发")

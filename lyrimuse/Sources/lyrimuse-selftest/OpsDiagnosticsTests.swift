@@ -15,6 +15,17 @@ private typealias M = HangMemory
 private typealias R = LogRedactor
 private typealias S = MainThreadWatchdog.SampleState
 private typealias T = MainThreadThrottle
+private typealias Sched = HangScheduling
+
+private final class SpinFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stopped = false
+    var port: mach_port_t = 0
+    var stop: Bool {
+        get { lock.withLock { stopped } }
+        set { lock.withLock { stopped = newValue } }
+    }
+}
 private typealias W = MainThreadWatchdog
 
 private final class Counter: @unchecked Sendable {
@@ -1258,6 +1269,58 @@ func runOpsDiagnosticsTests() {
         bgReady.wait()
         let bgReading = T.read(thread: bgPort)
         bgDone.signal()
+        // 主线程运行状态(14 章决策 388):堵在信号量上的读到「在等」,空转的读到「在跑」。后台档的线程空转、CPU 全让给别人时也是
+        // 这一种,「排不上」就靠它跟「在等」分开。
+        expectEqual(bgReading.runState, .waiting, "运行状态: 等信号量的线程读到 waiting")
+        let spinning = SpinFlag()
+        let spinReady = DispatchSemaphore(value: 0)
+        let spinThread = Thread {
+            setpriority(PRIO_DARWIN_THREAD, 0, PRIO_DARWIN_BG)
+            spinning.port = pthread_mach_thread_np(pthread_self())
+            spinReady.signal()
+            while !spinning.stop {}
+        }
+        spinThread.start()
+        spinReady.wait()
+        let spinReading = T.read(thread: spinning.port)
+        spinning.stop = true
+        expectEqual([spinReading.runState == .running, spinReading.priority.map { $0 <= T.lowPriorityCeiling } ?? false], [true, true],
+                    "运行状态: 要跑的线程(含排着队的)读到 running,连同优先级")
+        expectEqual([1, 2, 3, 4, 5, 0, 9].map { Sched.RunState(rawRunState: $0) }, [.running, .stopped, .waiting, .uninterruptible, .halted, nil, nil],
+                    "运行状态: TH_STATE_* 逐个对上,认不出的不报")
+        // 三种「没节流标记、几乎没用 CPU」的停顿各长什么样。
+        var blocked = Sched(), starved = Sched(), suspended = Sched()
+        for now in [2.0, 4.1, 6.0] {
+            blocked.observe(runState: .waiting, priority: 31)
+            blocked.noteTick(due: now, now: now + 0.1)
+            starved.observe(runState: .running, priority: now == 4.1 ? 20 : 31)
+            starved.noteTick(due: now, now: now + 0.2)
+        }
+        suspended.observe(runState: .waiting, priority: 31)
+        suspended.noteTick(due: 2, now: 9.5)
+        suspended.noteTick(due: 11.5, now: 11.6)
+        expectEqual([blocked, starved, suspended].map { "\($0.runState?.rawValue ?? "-") \($0.priority ?? -1) \(($0.watchdogLateMilliseconds ?? 0) >= 1000)" },
+                    ["waiting 31 false", "running 20 false", "waiting 31 true"],
+                    "停顿里的主线程: 在等、排不上、整个进程没轮到三种分得开;优先级取最低的,看门狗取最晚的一拍")
+        expectEqual(abs((starved.watchdogLateMilliseconds ?? 0) - 200) <= 1 && abs((blocked.watchdogLateMilliseconds ?? 0) - 100) <= 1, true,
+                    "停顿里的主线程: 看门狗晚了多少按毫秒记")
+        var mixed = Sched()
+        mixed.observe(runState: .running, priority: nil)
+        mixed.observe(runState: .waiting, priority: nil)
+        let tied = mixed.runState
+        mixed.observe(runState: .running, priority: 999)
+        mixed.observe(runState: .running, priority: nil)
+        mixed.observe(runState: .waiting, priority: nil)
+        mixed.noteTick(due: 10, now: 9)
+        expectEqual([tied, mixed.runState, Sched().runState], [.waiting, .running, nil], "停顿里的主线程: 状态取看到最多的,一样多取最近的,没读过不报")
+        expectEqual([mixed.priority, mixed.watchdogLateMilliseconds, Sched().priority, Sched().watchdogLateMilliseconds], [Sched.maxPriority, 0, nil, nil],
+                    "停顿里的主线程: 优先级封顶,早到的一拍算没晚,没读过不报")
+        var forever = Sched()
+        forever.noteTick(due: 0, now: 1e9)
+        forever.noteTick(due: nil, now: 5)
+        expectEqual(forever.watchdogLateMilliseconds, Sched.maxLateMilliseconds, "停顿里的主线程: 晚醒毫秒数封顶")
+        expectEqual([suspended.logNote, Sched().logNote], [" (main thread waiting, priority 31, watchdog 7500 ms late)", ""],
+                    "停顿里的主线程: 日志行尾带三样,没读到时不带")
         let ownPriority = T.readOnCurrentThread().priority
         expectEqual([bgReading.priority.map { $0 <= T.lowPriorityCeiling }, ownPriority.map { $0 > T.lowPriorityCeiling }], [true, true],
                     "节流读数: 跨线程读得到优先级,后台档的线程读到 4 及以下,平常的线程在它之上")
@@ -1620,7 +1683,7 @@ func runOpsDiagnosticsTests() {
                                   encoding: .utf8)) ?? ""
         expectEqual(sourceBytes(reader, contain: "guard releasedUnderMemoryPressure || EnrichIndexRefreshPolicy.shouldRedecode("), true,
                     "重解节奏(契约): 轮询发现文件变了先问节奏")
-        expectEqual(sourceHas(reader, "let entry = all[matchedKey] else {\n            redecodeSoonIfNewer()"), true,
+        expectEqual(sourceHas(reader, "if !lookupsDeferred { redecodeSoonIfNewer() }"), true,
                     "重解节奏(契约): 查歌词查不到时走提前重解")
         for getter in ["func platformLinks(", "func trackDurationSecs(", "func sourceInfo(", "func appleAlbumRef(",
                        "func youtubeMusicAlbum(", "func youtubeMusicIsMV("] {

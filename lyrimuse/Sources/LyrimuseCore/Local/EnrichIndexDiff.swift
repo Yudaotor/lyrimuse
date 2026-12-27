@@ -186,7 +186,7 @@ public enum EnrichIndexDiff {
         }
     }
 
-    /// 派生索引的输入:`buildDerivedIndexes` 读的封面两项,加上 `betterEntry` 排序用的几项。改那两处的输入要同步改这里。
+    /// 派生索引的输入:`buildCoverIndexes` 读的封面两项,加上 `betterEntry` 排序用的几项。改那两处的输入要同步改这里。
     static func sameDerivedInputs(_ a: EnrichCacheEntry, _ b: EnrichCacheEntry) -> Bool {
         a.coverURL == b.coverURL && a.coverAlbum == b.coverAlbum && a.manualLyrics == b.manualLyrics
             && a.hasLyrics == b.hasLyrics && a.lyricsScore == b.lyricsScore && a.hasWordTiming == b.hasWordTiming

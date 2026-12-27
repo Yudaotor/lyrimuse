@@ -297,7 +297,7 @@ func runSourceContractTests() {
                     "待机封面(契约): 「刚才在听」要在缓存换了内容时补封面")
 
         // 读缓存派生出来的东西,在新的一版还在后台解码时算了一次之后,解完要再算一次(见 08 章决策 71)。
-        expectEqual(sourceHas(reader, "contentVersion(decodedMTime: cachedMTime, freshPlayingMTime: freshPlayingEntry()?.mtime)")
+        expectEqual(sourceHas(reader, "var version = contentVersion(decodedMTime: cachedMTime, freshPlayingMTime: freshPlayingEntry()?.mtime)\nversion.indexed = indexedRevision")
                     && sourceHas(sourceBody("public nonisolated static func contentVersion(", in: reader),
                                  "ContentVersion(decoded: decodedMTime, playing: freshPlayingMTime)"), true,
                     "解码完再算(契约): 内容版本带上已解码那一代,快照比它新时解完也推进")

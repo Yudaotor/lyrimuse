@@ -23,6 +23,7 @@ private final class FakeScreen {
 func runHiddenAwarePollerTests() {
     MainActor.assumeIsolated {
         runPollerBehaviour()
+        runIdlePollerBehaviour()
         runPollerWiring()
         runSurfaceWiring()
     }
@@ -90,11 +91,84 @@ private func runPollerBehaviour() {
     expectEqual([paused.currentInterval, slow.currentInterval], [nil, nil], "看不见时停表: stop 之后不再跟着屏幕走")
 }
 
+/// 看得见、但没在放歌时放慢(14 章决策 389)。
+@MainActor
+private func runIdlePollerBehaviour() {
+    let screen = FakeScreen()
+    let playing = PassthroughSubject<Void, Never>()
+    var idle = true, beats = 0
+    func poller(interval: TimeInterval, idleInterval: TimeInterval, action: @escaping @MainActor () -> Void = {}) -> HiddenAwarePoller {
+        HiddenAwarePoller(name: "selftest-idle-\(interval)", interval: interval, tolerance: 0, whileHidden: .every(60), catchUpDelay: 30,
+                          idle: .init(interval: idleInterval, isIdle: { idle }, changes: playing.eraseToAnyPublisher()),
+                          isHidden: { screen.hidden }, changes: screen.changes.eraseToAnyPublisher(), action: action)
+    }
+    let p = poller(interval: 5, idleInterval: 10)
+    p.start()
+    let atStart = p.currentInterval
+    idle = false
+    playing.send()
+    let whilePlaying = p.currentInterval
+    idle = true
+    playing.send()
+    expectEqual([atStart, whilePlaying, p.currentInterval], [10, 5, 10], "没在放歌时放慢: 开表时没在放就按慢档,开始放歌恢复,停了再放慢")
+    screen.set(true)
+    idle = false
+    playing.send()
+    let hidden = p.currentInterval
+    screen.set(false)
+    expectEqual([hidden, p.currentInterval], [60, 5], "没在放歌时放慢: 屏幕看不见时照旧 60 秒一拍,重新看得见按此刻在不在放定")
+    p.stop()
+    playing.send()
+    expectEqual(p.currentInterval, nil, "没在放歌时放慢: stop 之后不再跟着换档")
+
+    // 走完一拍自己看一眼:这一拍里看到了要盯的东西,下一拍就按快档来,不用等外面发通知。
+    let own = poller(interval: 0.02, idleInterval: 0.05) {
+        beats += 1
+        idle = beats % 2 == 0
+    }
+    idle = true
+    own.start()
+    spin { beats == 1 }
+    let afterOdd = own.currentInterval
+    spin { beats == 2 }
+    expectEqual([afterOdd, own.currentInterval], [0.02, 0.05], "没在放歌时放慢: 每走完一拍重看一眼该几秒")
+    own.stop()
+
+    // 来回换档不把下一拍一直往后推。
+    beats = 0
+    let restless = poller(interval: 0.06, idleInterval: 0.12) { beats += 1 }
+    idle = true
+    restless.start()
+    let deadline = Date().addingTimeInterval(2)
+    while beats == 0, Date() < deadline {
+        idle.toggle()
+        playing.send()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.005))
+    }
+    expectEqual(beats > 0, true, "没在放歌时放慢: 播放暂停来回切,那一拍照样走到")
+    restless.stop()
+}
+
 @MainActor
 private func runPollerWiring() {
     let polling = sourceText("lyrimuse/Settings/HiddenAwarePolling.swift")
     expectEqual(sourceHas(polling, "case .unknownPlayer, .lastfmMirror, .listenBrainzSubmit, .lyricsSweep, .browserExtension: .every(60)\ncase .lastfmFeed, .statsCache, .automationAlert: .paused"),
                 true, "常驻轮询: 会弹系统通知的五处看不见时 60 秒一拍,只给界面看的三处停表")
+    let idleBody = sourceBody("var idleInterval: TimeInterval? {", in: polling)
+    expectEqual(sourceHas(idleBody, "case .unknownPlayer, .browserExtension: 10\ncase .lastfmMirror, .listenBrainzSubmit, .lastfmFeed, .statsCache, .lyricsSweep, .automationAlert: nil")
+                    && sourceHas(polling, "Idle(interval: interval, isIdle: { !LocalPlaybackSource.shared.isPlayingNow && !busy() },")
+                    && sourceHas(sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift"), "static let idle: TimeInterval = 10"),
+                true, "常驻轮询: 只读主轮询那份观察的两处,没在放歌时跟主轮询空闲档一样 10 秒一拍")
+    // 名单外的播放器在放时 App 自己算没在放歌:手上有一个在攒稳定次数的,那几拍照快档走,提示最多晚一拍的差(5 秒)。
+    let unknown = sourceText("lyrimuse/Settings/UnknownPlayerNotifier.swift")
+    let extensionHint = sourceText("lyrimuse/Settings/BrowserExtensionNotifier.swift")
+    expectEqual([sourceHas(unknown, "HiddenAwarePoller(.unknownPlayer, tolerance: 1, busy: { [weak self] in self?.settling == true })"),
+                 sourceHas(unknown, "settling = !UnknownPlayerAlert.isStable(stableFor: stableFor, stableHits: pendingHits)"),
+                 sourceHas(sourceBody("private func resetPending()", in: unknown), "settling = false"),
+                 sourceHas(extensionHint, "HiddenAwarePoller(.browserExtension, busy: { [weak self] in self?.pendingBundleID != nil })")],
+                [true, true, true, true], "常驻轮询: 未知播放器、没装扩展的浏览器在放时那几拍不放慢")
+    expectEqual([UnknownPlayerAlert.isStable(stableFor: 10, stableHits: 3), UnknownPlayerAlert.isStable(stableFor: 10, stableHits: 2),
+                 UnknownPlayerAlert.isStable(stableFor: 5, stableHits: 9)], [true, false, false], "未知播放器: 时长和次数都够才算稳定")
     let delays = sourceBody("var catchUpDelay: TimeInterval", in: polling).split(separator: "\n")
         .compactMap { line in line.contains("case .") ? line.split(separator: ":").last.flatMap { Double($0.trimmingCharacters(in: .whitespaces)) } : nil }
     expectEqual([Double(delays.count), Double(Set(delays).count), delays.min() ?? -1, delays.max() ?? -1], [8, 8, 0, 3],

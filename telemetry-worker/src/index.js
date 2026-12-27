@@ -176,6 +176,11 @@ const MAX_HANG_PAGEINS = 10000000;
 const MAX_HANG_MAIN_CPU_MS = 3600000;
 // 停顿期间设置页列布局跑了几次的上限,跟 Core TelemetryHang.maxSettingsLayouts 一致;设置窗口关着、旧版 App 不发,列为空(14 章决策 347)。
 const MAX_HANG_SETTINGS_LAYOUTS = 1000000;
+// 停顿期间主线程多半处在哪种运行状态(running 含排着队轮不到 CPU 的)、看到的最低优先级、看门狗自己最晚的一拍晚了多少毫秒,
+// 跟 Core HangScheduling 的 RunState / maxPriority / maxLateMilliseconds 一致;旧版 App 不发,三列为空(14 章决策 388)。
+const HANG_THREAD_STATES = ["running", "stopped", "waiting", "uninterruptible", "halted"];
+const MAX_HANG_THREAD_PRIORITY = 127;
+const MAX_HANG_WATCHDOG_LATE_MS = 3600000;
 // 调试深链 / 启动参数故意造的停顿,概况带 simulated: true(Core TelemetryHang.simulated):照存(hang_events.simulated = 1),
 // /v1/stats 不算;App 也不把它计进活动的 hangs,所以收概况的条数上限另加上这几条(14 章决策 240)。
 // 每台每天的卡顿概况条数:没被压着的、被压着的各有名额(Core TelemetryActivity 的两个同名常量)。
@@ -583,13 +588,15 @@ async function heartbeat(request, env) {
       `INSERT INTO hang_events (day, install_id, seq, received_at, app_version, os_version, arch, duration, since_launch,
                                 since_wake, player, windows, thermal, stack, signature, throttled, memory_pressure, pageins,
                                 main_cpu_ms, simulated, settings_page, binary_uuid, app_memory, other_threads,
-                                since_unlock, display_asleep, settings_layouts)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)`
+                                since_unlock, display_asleep, settings_layouts, main_thread_state, main_thread_priority,
+                                watchdog_late_ms)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27,
+               ?28, ?29, ?30)`
     ).bind(a.day, installID, seq, now, h.app_version ?? e.app_version, e.os_version, e.arch, h.duration, h.since_launch, h.since_wake,
            h.player, JSON.stringify(h.windows), h.thermal, JSON.stringify(h.stack), hangSignature(h.stack),
            h.throttled.length ? JSON.stringify(h.throttled) : null, h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page,
            h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),
-           h.since_unlock, h.display_asleep, h.settings_layouts)));
+           h.since_unlock, h.display_asleep, h.settings_layouts, h.main_thread_state, h.main_thread_priority, h.watchdog_late_ms)));
   }
   await env.DB.batch(statements);
   return json({ ok: true });
@@ -670,6 +677,10 @@ function cleanHang(h) {
     settings_page: oneOf(h.settings_page, HANG_SETTINGS_PAGES),
     // 停顿期间设置页列布局跑了几次;设置窗口关着且没排过、旧版 App 记空。
     settings_layouts: int(h.settings_layouts, 0, MAX_HANG_SETTINGS_LAYOUTS),
+    // 旧版 App 不发、App 读不到、名单外或超出范围的记空。
+    main_thread_state: oneOf(h.main_thread_state, HANG_THREAD_STATES),
+    main_thread_priority: int(h.main_thread_priority, 0, MAX_HANG_THREAD_PRIORITY),
+    watchdog_late_ms: int(h.watchdog_late_ms, 0, MAX_HANG_WATCHDOG_LATE_MS),
     // 记卡顿时的 App 版本;旧版 App 不发,入库时退回心跳的版本。
     app_version: str(h.app_version, 32),
     // 记卡顿那个进程主程序的 UUID;1.15 之前的 App 不发、格式不对的记空(14 章决策 255)。
@@ -914,7 +925,7 @@ async function loadStatsRows(db, since) {
       .bind(since).all(),
     db.prepare(`SELECT day, install_id, app_version, duration, since_launch, since_wake, player, windows, thermal, stack, signature, received_at,
                        throttled, memory_pressure, pageins, main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads,
-                       since_unlock, display_asleep, settings_layouts
+                       since_unlock, display_asleep, settings_layouts, main_thread_state, main_thread_priority, watchdog_late_ms
                 FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1`).bind(since).all(),
     db.prepare(`SELECT install_id FROM excluded_installs`).all(),
     db.prepare(`SELECT * FROM first_day WHERE day >= ?1`).bind(since).all(),
@@ -1543,6 +1554,9 @@ function hangSummary(parsed, withCatalog = false) {
     main_cpu: countBy(parsed, (h) => mainCPUBucket(h.main_cpu_ms)),
     settings_page: countBy(parsed, (h) => settingsPageBucket(h)),
     settings_layouts: countBy(parsed, (h) => settingsLayoutsBucket(h)),
+    main_thread_state: countBy(parsed, (h) => h.main_thread_state || "(not reported)"),
+    main_thread_priority: countBy(parsed, (h) => threadPriorityBucket(h.main_thread_priority)),
+    watchdog_late: countBy(parsed, (h) => watchdogLateBucket(h.watchdog_late_ms)),
     app_memory: countBy(parsed, (h) => h.app_memory || "(not reported)"),
     since_unlock: countBy(parsed, (h) => h.since_unlock || "(not reported)"),
     display_asleep: parsed.filter((h) => h.display_asleep).length,
@@ -1572,6 +1586,9 @@ function hangSummary(parsed, withCatalog = false) {
       main_cpu: countBy(list, (h) => mainCPUBucket(h.main_cpu_ms)),
       settings_page: countBy(list, (h) => settingsPageBucket(h)),
       settings_layouts: countBy(list, (h) => settingsLayoutsBucket(h)),
+      main_thread_state: countBy(list, (h) => h.main_thread_state || "(not reported)"),
+      main_thread_priority: countBy(list, (h) => threadPriorityBucket(h.main_thread_priority)),
+      watchdog_late: countBy(list, (h) => watchdogLateBucket(h.watchdog_late_ms)),
       app_memory: countBy(list, (h) => h.app_memory || "(not reported)"),
       since_unlock: countBy(list, (h) => h.since_unlock || "(not reported)"),
       display_asleep: list.filter((h) => h.display_asleep).length,
@@ -1617,6 +1634,21 @@ function settingsLayoutsBucket(h) {
   if (n < 10) return "3-9";
   if (n < 100) return "10-99";
   return n < 1000 ? "100-999" : "1000+";
+}
+
+// 停顿期间主线程的最低优先级:4 以下是后台档(App 自己会打 low_priority),平常 31～47;旧版 App 没报的单独一档。
+function threadPriorityBucket(n) {
+  if (n == null) return "(not reported)";
+  if (n <= 4) return "0-4";
+  if (n < 31) return "5-30";
+  return n < 48 ? "31-47" : "48+";
+}
+
+// 看门狗自己最晚的一拍晚了多久:1 秒以内是计时器的余量,几秒说明整个进程都没轮到;旧版 App 没报的单独一档。
+function watchdogLateBucket(ms) {
+  if (ms == null) return "(not reported)";
+  if (ms < 1000) return "<1s";
+  return ms < 5000 ? "1-5s" : "5s+";
 }
 
 function primaryWordFormat(r) {
@@ -1762,7 +1794,8 @@ function render(s) {
       ["since_unlock", "解锁后多久"],
       ["player", "最近放歌的播放器"], ["windows", "开着的窗口"], ["thermal", "温度状态"], ["memory_pressure", "内存压力"],
       ["pageins", "换页次数"], ["main_cpu", "主线程 CPU 时间"], ["settings_page", "设置窗口停在哪一页"],
-      ["settings_layouts", "卡住期间设置页排了几次"]].map(([k, label]) =>
+      ["settings_layouts", "卡住期间设置页排了几次"], ["main_thread_state", "主线程运行状态"],
+      ["main_thread_priority", "主线程最低优先级"], ["watchdog_late", "看门狗晚醒"]].map(([k, label]) =>
       '<div class="card"><h2>' + label + "(带概况的 " + hg.detailed + " 次)</h2>" + table(ctx[k] || [], hg.detailed) + "</div>").join("") + "</div>";
     html += '<div class="card"><h2>卡顿(按卡住的位置)</h2>' + (hg.hotspots || []).map((h) =>
       "<details><summary><b>" + h.n + " 次 · " + h.installs + " 台</b> " + esc(h.signature) + ' <span class="muted">' +
@@ -1776,6 +1809,9 @@ function render(s) {
            "主线程 CPU: " + (h.main_cpu || []).map(([k, v]) => k + " " + v).join(" · "),
            "设置页: " + (h.settings_page || []).map(([k, v]) => k + " " + v).join(" · "),
            "设置页排版次数: " + (h.settings_layouts || []).map(([k, v]) => k + " " + v).join(" · "),
+           "主线程状态: " + (h.main_thread_state || []).map(([k, v]) => k + " " + v).join(" · "),
+           "主线程最低优先级: " + (h.main_thread_priority || []).map(([k, v]) => k + " " + v).join(" · "),
+           "看门狗晚醒: " + (h.watchdog_late || []).map(([k, v]) => k + " " + v).join(" · "),
            ...uuidLines(h),
            ...(h.other_threads || []).flatMap((t) => ["别的线程 " + (t.name || "(无名)") + " " + (t.share ?? "?") + "%:",
                                                       ...t.stack.map((f) => "  " + frameLine(f))])].join("\\n")) + "</pre></details>").join("") +

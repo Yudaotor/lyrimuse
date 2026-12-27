@@ -107,8 +107,9 @@ public enum LastfmKeyPolicy {
     /// `recheck`,就当个人 key 被拒。结论文件只有引擎写,引擎没发只读请求时它不知道。纯函数。
     public static func overlayOwnRejection(_ health: [String: LastfmKeyHealth], own: String,
                                            rejectedAt: (fp: String, at: Date)?, now: Date) -> [String: LastfmKeyHealth] {
-        let fp = fingerprint(own)
-        guard !own.isEmpty, let r = rejectedAt, r.fp == fp, now.timeIntervalSince(r.at) < recheck else { return health }
+        // 指纹(一次 SHA-256)最后算:每次挑 key 都走这里,绝大多数时候根本没有被拒的记录。
+        guard !own.isEmpty, let r = rejectedAt, now.timeIntervalSince(r.at) < recheck, r.fp == fingerprint(own) else { return health }
+        let fp = r.fp
         let at = Int64(r.at.timeIntervalSince1970)
         if let h = health[ownRole], h.fp == fp, h.checked >= at { return health }
         var out = health

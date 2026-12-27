@@ -517,16 +517,17 @@ public enum EnrichCacheReader {
     private static var cachedCoverIndex: [String: String]?
     // 「歌手 + 专辑」的封面索引,跟 cachedCoverIndex 同寿命、在同样的地方作废 —— 见 albumCoverURL。
     private static var cachedAlbumCoverIndex: [String: String]?
-    // 宽松匹配索引(looseKey → 组内代表 key,挑法见 betterEntry),跟 cachedEntries 同寿命、惰性
-    // 构建 —— 见 looseIndex。
+    // 宽松匹配索引(looseKey → 组内代表 key,挑法见 betterEntry),跟 cachedEntries 同寿命,只在后台建(见 buildMissingIndexes)。
     private static var cachedLooseIndex: [String: String]?
-    // 按旧规则形态的宽松索引(looseKey(legacyKey(ofKey:)) → 组内代表 key),跟 cachedLooseIndex 同寿命、惰性构建 ——
+    // 按旧规则形态的宽松索引(looseKey(legacyKey(ofKey:)) → 组内代表 key),跟 cachedLooseIndex 一起建、一起换 ——
     // 见 fallbackKey。
     private static var cachedLegacyLooseIndex: [String: String]?
     /// 已解码那一版每条的校验值(见 EnrichIndexDiff),下一版只解码变了的那几条。跟 cachedEntries 同寿命。
     private static var cachedFingerprints: EnrichIndexDiff.Fingerprints?
     /// 已解码内容的代号:每采纳一版、每清空一次都加一。增量结果是按某一代算的,回主线程时换过代就作废。
     private static var contentGeneration = 0
+    /// 派生索引的输入换了几代:沿用索引的那种采纳(`DerivedUpdate.keep`)不算。后台建好的索引按它认还作不作数。
+    private static var indexInputsGeneration = 0
     // 后台解码的世代号:kick 时占位,完成回主线程时对得上才采纳(reloadSoon 与内存压力让出
     // 会推进世代号,把在飞的旧结果作废)。inFlightGeneration nil = 没有在飞的后台解码。
     private static var decodeGeneration = 0
@@ -986,7 +987,8 @@ public enum EnrichCacheReader {
         }
         guard let all = loadEntries() else { return nil }
         guard let matchedKey = matchedKey(key, in: all), let entry = all[matchedKey] else {
-            redecodeSoonIfNewer()
+            // 宽松索引还在后台建时查不到不说明这一版没有,别为它提前重解
+            if !lookupsDeferred { redecodeSoonIfNewer() }
             return nil
         }
         // 精简条目(索引,以及新版引擎写的主缓存都是)的正文全在这首的正文小文件里。读不到时,正在播放快照恰好是
@@ -1144,11 +1146,11 @@ public enum EnrichCacheReader {
         return durationVariantKey(for: base, in: all)
     }
 
-    /// 精确 key 没有条目时的兜底(用缓存着的两份宽松索引),见下面那个纯函数。
+    /// 精确 key 没有条目时的兜底(用缓存着的两份宽松索引),见下面那个纯函数。索引还没建好时返回 nil,建好会推进内容版本再来。
     private static func fallbackKey(_ key: String, in all: [String: EnrichCacheEntry]) -> String? {
-        let loose = looseIndex(in: all)
+        guard lookupIndexesReady(), let loose = cachedLooseIndex, let legacyLoose = cachedLegacyLooseIndex else { return nil }
         return fallbackKey(key, in: all, loose: { loose[memoizedLooseKey($0)] },
-                           legacyLoose: { legacyLooseIndex(in: all)[memoizedLooseKey($0)] },
+                           legacyLoose: { legacyLoose[memoizedLooseKey($0)] },
                            looseKeyOf: { memoizedLooseKey($0) })
     }
 
@@ -1214,20 +1216,8 @@ public enum EnrichCacheReader {
         return index
     }
 
-    /// 旧规则形态的宽松索引(groupIndex 按 looseKey(legacyKey(ofKey:)) 分组)。惰性构建,只在不带括号的 key 精确、宽松都没中时
-    /// 才建。
-    private static func legacyLooseIndex(in all: [String: EnrichCacheEntry]) -> [String: String] {
-        if let cachedLegacyLooseIndex { return cachedLegacyLooseIndex }
-        let index = groupIndex(all) { memoizedLegacyLooseKey($0) }
-        if legacyLooseKeyMemo.count > all.count * 2 + 64 {
-            legacyLooseKeyMemo = legacyLooseKeyMemo.filter { all[$0.key] != nil }
-        }
-        cachedLegacyLooseIndex = index
-        return index
-    }
-
     /// 每条 key 的 looseKey(legacyKey(ofKey:)),跨缓存版本记住(同引擎 loosenEnrichKey 的记忆):旧规则宽松索引每采纳一版
-    /// 缓存就作废、下次要用时在主线程整表重建,每条都重算旧规则形态和繁简转换太重。修剪口径同 looseKeyMemo。
+    /// 缓存就重建,每条都重算旧规则形态和繁简转换太重。修剪口径同 looseKeyMemo。
     private static var legacyLooseKeyMemo: [String: String] = [:]
 
     private static func memoizedLegacyLooseKey(_ key: String) -> String {
@@ -1323,30 +1313,8 @@ public enum EnrichCacheReader {
         return base
     }
 
-    /// 宽松索引:looseKey → 这一组的代表 key。**惰性**构建(首次精确 miss 时):精确命中的曲目零成本,
-    /// 引擎预取连环写盘时急切重建反而是新增开销。
-    private static func looseIndex(in all: [String: EnrichCacheEntry]) -> [String: String] {
-        if let cachedLooseIndex { return cachedLooseIndex }
-        var index: [String: String] = [:]
-        index.reserveCapacity(all.count)
-        for (k, e) in all {
-            let loose = memoizedLooseKey(k)
-            if let existing = index[loose], let current = all[existing] {
-                if betterEntry(e, current, k, existing) { index[loose] = k }
-            } else {
-                index[loose] = k
-            }
-        }
-        // 缓存里已经没有的 key 留在记忆表里只占内存:涨到两倍多就按这一版重建一次。
-        if looseKeyMemo.count > all.count * 2 + 64 {
-            looseKeyMemo = looseKeyMemo.filter { all[$0.key] != nil }
-        }
-        cachedLooseIndex = index
-        return index
-    }
-
-    /// looseKey 跨缓存版本记住(同引擎的 looseKeyMemo)。每算一次要做一遍繁简转换,九千多条全量重算
-    /// 实测 0.1 秒,而宽松索引在每一版缓存(引擎每写一次盘)之后都要重建,全在主线程。
+    /// looseKey 跨缓存版本记住(同引擎的 looseKeyMemo)。每算一次要做一遍繁简转换,而宽松索引在每一版缓存
+    /// (引擎每写一次盘)之后都要重建。
     private static var looseKeyMemo: [String: String] = [:]
 
     /// 歌手 / 专辑名 / 歌名这类片段的 looseKey 记忆(榜单链接索引用,见 ChartLinkIndex.build)。跟整条 key 的那份分开:
@@ -1369,29 +1337,9 @@ public enum EnrichCacheReader {
     }
 
     /// 两份封面索引(coverByArtistTitle / albumCoverURL)里每条缓存 key 派生的查找键,跨缓存版本记住:派生要做
-    /// 繁简转换和合唱 credit 归并,而缓存每写一次盘两份索引就整份重建一次,全在主线程。修剪口径同 looseKeyMemo。
+    /// 繁简转换和合唱 credit 归并,而缓存每写一次盘两份索引就整份重建一次。修剪口径同 looseKeyMemo。
     private static var titleCoverKeyMemo: [String: CoverIndexKeys] = [:]
     private static var albumCoverKeyMemo: [String: CoverIndexKeys] = [:]
-
-    private static func memoizedTitleCoverKeys(_ key: String) -> CoverIndexKeys? {
-        if let v = titleCoverKeyMemo[key] { return v }
-        guard let v = titleCoverKeys(key) else { return nil }
-        titleCoverKeyMemo[key] = v
-        return v
-    }
-
-    private static func memoizedAlbumCoverKeys(_ key: String) -> CoverIndexKeys? {
-        if let v = albumCoverKeyMemo[key] { return v }
-        guard let v = albumCoverKeys(key) else { return nil }
-        albumCoverKeyMemo[key] = v
-        return v
-    }
-
-    /// 缓存里已经没有的 key 留在记忆表里只占内存:涨到两倍多就按这一版重建一次(同 looseIndex)。
-    private static func pruneCoverKeyMemos(_ all: [String: EnrichCacheEntry]) {
-        if titleCoverKeyMemo.count > all.count * 2 + 64 { titleCoverKeyMemo = titleCoverKeyMemo.filter { all[$0.key] != nil } }
-        if albumCoverKeyMemo.count > all.count * 2 + 64 { albumCoverKeyMemo = albumCoverKeyMemo.filter { all[$0.key] != nil } }
-    }
 
     /// 引擎 `betterEnrichEntry` 的镜像,两边必须同序:a 是否比 b 更该当这一组的代表。
     public nonisolated static func betterEntry(_ a: EnrichCacheEntry, _ b: EnrichCacheEntry, _ aKey: String, _ bKey: String) -> Bool {
@@ -1795,35 +1743,78 @@ public enum EnrichCacheReader {
             + "|" + EnrichCacheKeys.normalizedTitle(title).trimmingCharacters(in: .whitespaces).lowercased()
     }
 
-    /// 后台解码顺带建好的三份派生索引(宽松匹配、按歌名查封面、按专辑查封面),连同建的时候用到的记忆表。
-    /// 主线程接过来只换指针;按需在主线程建的话,缓存每换一版第一次查询就要停几十毫秒(12 章决策 45)。
-    public struct DerivedIndexes: Sendable {
+    /// 查歌词条目用的两份宽松索引(looseKey 分组、looseKey(legacyKey(ofKey:)) 分组),连同建的时候用到的记忆表。
+    public struct LookupIndexes: Sendable {
         public let loose: [String: String]
+        public let legacyLoose: [String: String]
+        public let looseKeyMemo: [String: String]
+        public let legacyLooseKeyMemo: [String: String]
+    }
+
+    /// 从一份条目建出两份宽松索引,跟 `groupIndex` 按两种 key 各建一遍逐条相同。纯函数,在后台跑;记忆表带进来、连同新算的
+    /// 一起带回去。没记过的 key 分几段并行算:繁简转换占了几乎全部时间,冷启动时三万条都没记过,主线程可能正等着它。
+    public nonisolated static func buildLookupIndexes(_ all: [String: EnrichCacheEntry], looseKeyMemo: [String: String] = [:],
+                                                      legacyLooseKeyMemo: [String: String] = [:]) -> LookupIndexes {
+        var looseMemo = looseKeyMemo
+        var legacyMemo = legacyLooseKeyMemo
+        let missing = all.keys.filter { looseMemo[$0] == nil || legacyMemo[$0] == nil }
+        let computed = LookupKeyChunks(keys: missing).run()
+        for (i, key) in missing.enumerated() {
+            looseMemo[key] = computed[i].loose
+            legacyMemo[key] = computed[i].legacy
+        }
+        let loose = groupIndex(all) { looseMemo[$0] ?? EnrichCacheKeys.looseKey($0) }
+        let legacyLoose = groupIndex(all) { legacyMemo[$0] ?? EnrichCacheKeys.looseKey(EnrichCacheKeys.legacyKey(ofKey: $0)) }
+        let cap = all.count * 2 + 64
+        if looseMemo.count > cap { looseMemo = looseMemo.filter { all[$0.key] != nil } }
+        if legacyMemo.count > cap { legacyMemo = legacyMemo.filter { all[$0.key] != nil } }
+        return LookupIndexes(loose: loose, legacyLoose: legacyLoose, looseKeyMemo: looseMemo, legacyLooseKeyMemo: legacyMemo)
+    }
+
+    /// 一批 key 的两种宽松 key,按段并行算,每段写自己那一格。
+    private final class LookupKeyChunks: @unchecked Sendable {
+        private let keys: [String]
+        private let lock = NSLock()
+        private var parts: [[(loose: String, legacy: String)]]
+
+        init(keys: [String]) {
+            self.keys = keys
+            let wanted = keys.count < 512 ? 1 : min(4, max(1, ProcessInfo.processInfo.activeProcessorCount))
+            parts = Array(repeating: [], count: wanted)
+        }
+
+        func run() -> [(loose: String, legacy: String)] {
+            let count = parts.count
+            DispatchQueue.concurrentPerform(iterations: count) { [self] part in
+                let range = (keys.count * part / count)..<(keys.count * (part + 1) / count)
+                let done = keys[range].map { key -> (loose: String, legacy: String) in
+                    let loose = EnrichCacheKeys.looseKey(key)
+                    let legacy = EnrichCacheKeys.legacyKey(ofKey: key)
+                    return (loose, legacy == key ? loose : EnrichCacheKeys.looseKey(legacy))
+                }
+                lock.withLock { parts[part] = done }
+            }
+            return parts.flatMap { $0 }
+        }
+    }
+
+    /// 两份封面索引(按歌名查、按专辑查),连同建的时候用到的记忆表。
+    public struct CoverIndexes: Sendable {
         public let covers: [String: String]
         public let albumCovers: [String: String]
-        public let looseKeyMemo: [String: String]
         public let titleCoverKeyMemo: [String: CoverIndexKeys]
         public let albumCoverKeyMemo: [String: CoverIndexKeys]
         public let nameLooseKeyMemo: [String: String]
     }
 
-    /// 从一份条目建出三份派生索引,结果跟主线程按需构建的三条路(looseIndex / coverByArtistTitle / albumCoverURL)
-    /// 逐条相同。纯函数,在后台跑;记忆表从主线程带进来、建完连同新算的一起带回去,修剪口径也同那三条路。
-    public nonisolated static func buildDerivedIndexes(_ all: [String: EnrichCacheEntry],
-                                                       looseKeyMemo: [String: String] = [:],
-                                                       titleCoverKeyMemo: [String: CoverIndexKeys] = [:],
-                                                       albumCoverKeyMemo: [String: CoverIndexKeys] = [:],
-                                                       nameLooseKeyMemo: [String: String] = [:]) -> DerivedIndexes {
-        var looseMemo = looseKeyMemo
+    /// 从一份条目建出两份封面索引。纯函数,在后台跑;记忆表带进来、连同新算的一起带回去。
+    public nonisolated static func buildCoverIndexes(_ all: [String: EnrichCacheEntry],
+                                                     titleCoverKeyMemo: [String: CoverIndexKeys] = [:],
+                                                     albumCoverKeyMemo: [String: CoverIndexKeys] = [:],
+                                                     nameLooseKeyMemo: [String: String] = [:]) -> CoverIndexes {
         var titleMemo = titleCoverKeyMemo
         var albumMemo = albumCoverKeyMemo
         var nameMemo = nameLooseKeyMemo
-        func looseKeyOf(_ key: String) -> String {
-            if let v = looseMemo[key] { return v }
-            let v = EnrichCacheKeys.looseKey(key)
-            looseMemo[key] = v
-            return v
-        }
         func titleKeysOf(_ key: String) -> CoverIndexKeys? {
             if let v = titleMemo[key] { return v }
             guard let v = titleCoverKeys(key) else { return nil }
@@ -1843,16 +1834,6 @@ public enum EnrichCacheReader {
             nameMemo[name] = v
             return v
         }
-        var loose: [String: String] = [:]
-        loose.reserveCapacity(all.count)
-        for (k, e) in all {
-            let lk = looseKeyOf(k)
-            if let existing = loose[lk], let current = all[existing] {
-                if betterEntry(e, current, k, existing) { loose[lk] = k }
-            } else {
-                loose[lk] = k
-            }
-        }
         var covers: [String: String] = [:]
         var rows: [(key: String, cover: String, coverAlbum: String?)] = []
         for (key, entry) in all {
@@ -1863,45 +1844,24 @@ public enum EnrichCacheReader {
         let coverIndex = coverIndexByArtistTitle(covers, keys: titleKeysOf)
         let albumIndex = albumCoverIndex(rows, keys: albumKeysOf, looseKey: nameLooseKeyOf)
         let cap = all.count * 2 + 64
-        if looseMemo.count > cap { looseMemo = looseMemo.filter { all[$0.key] != nil } }
         if titleMemo.count > cap { titleMemo = titleMemo.filter { all[$0.key] != nil } }
         if albumMemo.count > cap { albumMemo = albumMemo.filter { all[$0.key] != nil } }
-        return DerivedIndexes(loose: loose, covers: coverIndex, albumCovers: albumIndex,
-                              looseKeyMemo: looseMemo, titleCoverKeyMemo: titleMemo,
-                              albumCoverKeyMemo: albumMemo, nameLooseKeyMemo: nameMemo)
+        return CoverIndexes(covers: coverIndex, albumCovers: albumIndex, titleCoverKeyMemo: titleMemo,
+                            albumCoverKeyMemo: albumMemo, nameLooseKeyMemo: nameMemo)
     }
 
     /// 忽略专辑的封面索引。跟 cachedEntries 同寿命(mtime 一变就一起作废),不是每次查询
     /// 都重建 —— 「最近播放」一页 100 行,每行都重扫几百条缓存就白烧一遍 CPU。
+    /// 还没建好时返回空表,建好会推进内容版本再来。
     private static func coverByArtistTitle() -> [String: String] {
-        if let cachedCoverIndex { return cachedCoverIndex }
-        var covers: [String: String] = [:]
-        for (key, entry) in cachedEntries ?? [:] {
-            guard let cover = entry.coverURL, !cover.isEmpty else { continue }
-            covers[key] = cover
-        }
-        let index = Self.coverIndexByArtistTitle(covers, keys: memoizedTitleCoverKeys)
-        pruneCoverKeyMemos(cachedEntries ?? [:])
-        cachedCoverIndex = index
-        return index
+        coverIndexesReady() ? cachedCoverIndex ?? [:] : [:]
     }
 
     /// 按「歌手 + 专辑」找一张本机缓存的封面:Last.fm 统计页专辑榜在 Last.fm 那边缺图时的兜底。
     /// 专辑榜的专辑名来自本机上报的 scrobble,跟缓存 key 里的专辑同源,所以按宽松口径(looseKey)比就够。
     public static func albumCoverURL(artist: String, album: String) -> URL? {
-        guard !album.trimmingCharacters(in: .whitespaces).isEmpty, loadEntries() != nil else { return nil }
-        let index: [String: String]
-        if let cachedAlbumCoverIndex {
-            index = cachedAlbumCoverIndex
-        } else {
-            let rows = (cachedEntries ?? [:]).compactMap { key, entry -> (key: String, cover: String, coverAlbum: String?)? in
-                guard let cover = entry.coverURL, !cover.isEmpty else { return nil }
-                return (key, cover, entry.coverAlbum)
-            }
-            index = Self.albumCoverIndex(rows, keys: memoizedAlbumCoverKeys, looseKey: memoizedNameLooseKey)
-            pruneCoverKeyMemos(cachedEntries ?? [:])
-            cachedAlbumCoverIndex = index
-        }
+        guard !album.trimmingCharacters(in: .whitespaces).isEmpty, loadEntries() != nil,
+              coverIndexesReady(), let index = cachedAlbumCoverIndex else { return nil }
         let hit = index[albumCoverKey(artist: artist, album: album)]
             ?? index[albumCoverKey(artist: ArtistCredit.mergeArtist(artist), album: album)]
         return hit.flatMap(URL.init(string:))
@@ -2264,9 +2224,12 @@ public enum EnrichCacheReader {
         public let decoded: Date?
         /// 比已解码内容新的单条快照的 mtime;没有为 nil。
         public let playing: Date?
+        /// 索引还没建好时查不到的,建好后要重来一次:每补这样一次加一(见 `EnrichCacheReader.settleDeferredLookups`)。
+        public var indexed = 0
 
         public var description: String {
             "\(decoded.map { String($0.timeIntervalSince1970) } ?? "-")/\(playing.map { String($0.timeIntervalSince1970) } ?? "-")"
+                + (indexed == 0 ? "" : "/\(indexed)")
         }
     }
 
@@ -2278,7 +2241,9 @@ public enum EnrichCacheReader {
     }
 
     public static var decodedContentVersion: ContentVersion {
-        contentVersion(decodedMTime: cachedMTime, freshPlayingMTime: freshPlayingEntry()?.mtime)
+        var version = contentVersion(decodedMTime: cachedMTime, freshPlayingMTime: freshPlayingEntry()?.mtime)
+        version.indexed = indexedRevision
+        return version
     }
 
     /// `lyrimuse://debug/state` 的 `enrichCache`:已解码那一代、盘上那一版的 mtime,解没解到盘上那一版,内容版本。
@@ -2288,7 +2253,10 @@ public enum EnrichCacheReader {
          "isCurrent": isCurrent,
          "contentVersion": decodedContentVersion.description,
          "diskReads": ["background": diskReadsInBackground, "main": diskReadsOnMain],
-         "coldDecode": ["waited": coldDecodeAdopted.waited, "later": coldDecodeAdopted.later]]
+         "coldDecode": ["waited": coldDecodeAdopted.waited, "later": coldDecodeAdopted.later],
+         "lookupIndexes": ["ready": cachedLooseIndex != nil && cachedLegacyLooseIndex != nil, "waited": lookupIndexesAdopted.waited,
+                           "later": lookupIndexesAdopted.later, "deferredRetries": indexedRevision],
+         "coverIndexesReady": coverLookupsReady]
     }
 
     /// 已解码的就是盘上此刻那一版(引擎刚写过、还没解完,或者内存压力让出之后还没重建时是 false)。读原样内容去改、
@@ -2510,6 +2478,7 @@ public enum EnrichCacheReader {
             cachedAlbumCoverIndex = nil
             cachedLooseIndex = nil
             cachedLegacyLooseIndex = nil
+            indexInputsGeneration += 1
             cachedSongIndex = nil
             cachedAliasTables = nil; aliasTablesGeneration += 1
             return
@@ -2622,6 +2591,8 @@ public enum EnrichCacheReader {
         guard let run = coldDecode, run.generation == gen else { return }
         coldDecode = nil
         if inFlightGeneration == gen { inFlightGeneration = nil }
+        // 收没收下都接着看有没有索引要建:等本机封面查询的那几处(prepareCoverLookupsInBackground)靠它放行
+        defer { buildMissingIndexes() }
         guard gen == decodeGeneration, cachedEntries == nil else { return }
         guard let all = decoded.entries, let data = decoded.data else {
             // 同一版文件不再重试,等文件变了再说;解不开的是索引就作废这一版索引,下一次改读主缓存(见 currentSource)。
@@ -2651,7 +2622,7 @@ public enum EnrichCacheReader {
         inFlightGeneration = gen
         let url = source.url
         let fromIndex = source.isIndex
-        let memos = (loose: looseKeyMemo, title: titleCoverKeyMemo, album: albumCoverKeyMemo, name: nameLooseKeyMemo)
+        let memos = indexMemos
         // 手上有已解码的那一版和它的校验值表就只解码变了的那几条(见 EnrichIndexDiff),做不了再整份解
         let base = (entries: cachedEntries, fingerprints: cachedFingerprints, generation: contentGeneration)
         Task.detached(priority: .utility) {
@@ -2660,12 +2631,7 @@ public enum EnrichCacheReader {
                 EnrichIndexDiff.refresh($0, entries: base.entries, fingerprints: base.fingerprints)
             }
             // 派生索引也在这里建好,主线程接过去只换指针(见 DerivedIndexes);输入没变就沿用手上那份
-            let derived = refresh.flatMap { r in
-                r.derivedInputsChanged
-                    ? buildDerivedIndexes(r.entries, looseKeyMemo: memos.loose, titleCoverKeyMemo: memos.title,
-                                          albumCoverKeyMemo: memos.album, nameLooseKeyMemo: memos.name)
-                    : nil
-            }
+            let derived = refresh.flatMap { r in r.derivedInputsChanged ? DerivedIndexes(r.entries, memos: memos) : nil }
             await MainActor.run {
                 if inFlightGeneration == gen { inFlightGeneration = nil }
                 guard gen == decodeGeneration else { return } // 被 reloadSoon/压力清空顶掉
@@ -2690,124 +2656,181 @@ public enum EnrichCacheReader {
     /// 已经解码过一版(内存压力让出之后、冷启动还没解时为 false)。
     public static var hasDecodedEntries: Bool { cachedEntries != nil }
 
-    /// 本机封面查询(`coverURL` / `albumVerifiedCoverURL` / `albumCoverURL`)要用的条目和三份派生索引都在手上。
-    /// 冷启动解出来的那一版不带索引(见 `decodeColdStart`),第一次查询在主线程上整份建。
+    /// 本机封面查询(`coverURL` / `albumVerifiedCoverURL` / `albumCoverURL`)要用的条目和派生索引都在手上。
     public static var coverLookupsReady: Bool {
-        cachedEntries != nil && cachedLooseIndex != nil && cachedCoverIndex != nil && cachedAlbumCoverIndex != nil
+        cachedEntries != nil && cachedLooseIndex != nil && cachedLegacyLooseIndex != nil
+            && cachedCoverIndex != nil && cachedAlbumCoverIndex != nil
     }
 
-    /// 在飞的那次预备完成时要叫的回调;nil 表示没有在飞的。
+    /// 等本机封面查询备好的回调;nil 表示没人在等。
     private static var coverLookupWaiters: [@MainActor () -> Void]?
 
-    /// 后台备好的一份:条目(只在冷启动从盘上解的那次带)、三份派生索引、旧规则宽松索引,连同各自的记忆表。
-    private struct PreparedCoverLookups: Sendable {
-        let entries: [String: EnrichCacheEntry]?
-        let fingerprints: EnrichIndexDiff.Fingerprints?
-        let derived: DerivedIndexes
-        let legacy: LegacyLooseIndex
-    }
-
-    /// 把本机封面查询要用的东西在后台备好、回主线程一次换上,不在主线程同步整份解码再逐份建索引:还没解过(冷启动)
-    /// 就在后台从盘上解一份,解过但索引没建就只建索引。完成时(换上了,或者期间内容换过代、这份作废)在主线程调 `done`。
-    /// 已经备好、压力让出后正在重建、冷启动解码在飞、文件不在、这一版上次就解不开时不起,返回 false,调用方照旧当场查。
-    /// 期间别的调用方要条目照旧走 `loadEntries`,歌词不等它;那样的话只在同一版文件上补上索引,条目不换。
+    /// 把本机封面查询要用的东西在后台备好、回主线程换上:还没解过(冷启动)就起那次后台解码(已经在解的跟着它,不另解一份),
+    /// 解完接着建索引。备好了(或者解不开、被顶掉)在主线程调 `done`。已经备好、`reloadSoon` / 压力让出后的重建在飞、文件不在、
+    /// 这一版上次就解不开时不起,返回 false,调用方照旧当场查。
     public static func prepareCoverLookupsInBackground(_ done: @escaping @MainActor () -> Void) -> Bool {
         if coverLookupWaiters != nil {
             coverLookupWaiters?.append(done)
             return true
         }
-        guard !coverLookupsReady, !isRebuilding else { return false }
-        let entries = cachedEntries
-        let source = currentSource()
-        if entries == nil {
-            guard source.mtime != nil, !decodeAlreadyFailed(mtime: source.mtime, failedMTime: failedDecodeMTime) else { return false }
-            lastDecodeKick = ProcessInfo.processInfo.systemUptime
+        guard !coverLookupsReady else { return false }
+        if cachedEntries == nil {
+            guard !releasedUnderMemoryPressure, startColdDecode() != nil else { return false }
         }
         coverLookupWaiters = [done]
-        let gen = contentGeneration
-        let url = source.url, mtime = source.mtime, fromIndex = source.isIndex
-        let memos = (loose: looseKeyMemo, title: titleCoverKeyMemo, album: albumCoverKeyMemo, name: nameLooseKeyMemo,
-                     legacy: legacyLooseKeyMemo)
-        Task.detached(priority: .userInitiated) {
-            var decoded: (entries: [String: EnrichCacheEntry], fingerprints: EnrichIndexDiff.Fingerprints?)?
-            if entries == nil, let data = FileIO.read(url, options: .mappedIfSafe),
-               let all = FileIO.decodeJSON([String: EnrichCacheEntry].self, from: data, source: url) {
-                decoded = (all, EnrichIndexDiff.fingerprints(of: data))
-            }
-            let prepared = (entries ?? decoded?.entries).map { all -> PreparedCoverLookups in
-                let derived = buildDerivedIndexes(all, looseKeyMemo: memos.loose, titleCoverKeyMemo: memos.title,
-                                                  albumCoverKeyMemo: memos.album, nameLooseKeyMemo: memos.name)
-                return PreparedCoverLookups(entries: decoded?.entries, fingerprints: decoded?.fingerprints, derived: derived,
-                                            legacy: buildLegacyLooseIndex(all, looseKeyMemo: derived.looseKeyMemo,
-                                                                          legacyLooseKeyMemo: memos.legacy))
-            }
-            await MainActor.run {
-                finishCoverLookups(prepared, generation: gen, decodedFrom: entries == nil ? (mtime, fromIndex) : nil)
-            }
-        }
+        buildMissingIndexes()
         return true
     }
 
-    /// `decodedFrom`:这次是从盘上解的(冷启动),那一版的 mtime 和是不是索引;只建索引时为 nil。
-    private static func finishCoverLookups(_ prepared: PreparedCoverLookups?, generation gen: Int,
-                                           decodedFrom: (mtime: Date?, fromIndex: Bool)?) {
-        let waiters = coverLookupWaiters ?? []
-        coverLookupWaiters = nil
-        if let prepared {
-            if let entries = prepared.entries, let decodedFrom, cachedEntries == nil, contentGeneration == gen {
-                adopt(entries: entries, mtime: decodedFrom.mtime, fromIndex: decodedFrom.fromIndex,
-                      derived: .replace(prepared.derived), fingerprints: prepared.fingerprints)
-                installLegacyLooseIndex(prepared.legacy)
-            } else if cachedEntries != nil,
-                      decodedFrom.map({ cachedMTime == $0.mtime && cachedFromIndex == $0.fromIndex }) ?? (contentGeneration == gen) {
-                // 期间有人同步解了同一版,或者只建索引而内容没换过代:条目不动,还空着的索引补上
-                let old = (cachedLooseIndex, cachedCoverIndex, cachedAlbumCoverIndex,
-                           looseKeyMemo, titleCoverKeyMemo, albumCoverKeyMemo, nameLooseKeyMemo)
-                if cachedLooseIndex == nil { cachedLooseIndex = prepared.derived.loose }
-                if cachedCoverIndex == nil { cachedCoverIndex = prepared.derived.covers }
-                if cachedAlbumCoverIndex == nil { cachedAlbumCoverIndex = prepared.derived.albumCovers }
-                looseKeyMemo = prepared.derived.looseKeyMemo
-                titleCoverKeyMemo = prepared.derived.titleCoverKeyMemo
-                albumCoverKeyMemo = prepared.derived.albumCoverKeyMemo
-                nameLooseKeyMemo = prepared.derived.nameLooseKeyMemo
-                if cachedLegacyLooseIndex == nil { installLegacyLooseIndex(prepared.legacy) }
-                DispatchQueue.global(qos: .utility).async { withExtendedLifetime(old) {} }
-            }
-        } else if let decodedFrom, cachedEntries == nil, contentGeneration == gen {
-            // 解不开:记下这一版,文件变了才再试;是索引就作废这一版索引,下一次改读主缓存(同 kickBackgroundDecode)
-            failedDecodeMTime = decodedFrom.mtime
-            if decodedFrom.fromIndex, let mtime = decodedFrom.mtime { indexRejectedAt = mtime; failedDecodeMTime = nil }
-        }
-        for done in waiters { done() }
+    // ---- 派生索引只在后台建(12 章决策 227) ----
+
+    /// 主线程查歌词条目、精确 key 没中、宽松索引还在后台建时,头一回最多等多久。平常建完用不了这么久,那首歌跟精确命中的一样
+    /// 首帧有词;等不到就当查不到,建好后推进内容版本再来。跟 `coldDecodeFirstWait` 加起来短于看门狗起采的 3 秒。单测调成 0。
+    public static var lookupIndexFirstWait: TimeInterval = 0.5
+
+    private typealias IndexMemos = (loose: [String: String], legacy: [String: String], title: [String: CoverIndexKeys],
+                                    album: [String: CoverIndexKeys], name: [String: String])
+
+    private static var indexMemos: IndexMemos {
+        (looseKeyMemo, legacyLooseKeyMemo, titleCoverKeyMemo, albumCoverKeyMemo, nameLooseKeyMemo)
     }
 
-    private static func installLegacyLooseIndex(_ legacy: LegacyLooseIndex) {
-        let old = (cachedLegacyLooseIndex, legacyLooseKeyMemo)
-        cachedLegacyLooseIndex = legacy.index
-        legacyLooseKeyMemo = legacy.legacyLooseKeyMemo
+    /// 后台重解时一次建齐的几份派生索引。
+    private struct DerivedIndexes: Sendable {
+        let lookups: LookupIndexes
+        let covers: CoverIndexes
+
+        init(_ all: [String: EnrichCacheEntry], memos: IndexMemos) {
+            lookups = buildLookupIndexes(all, looseKeyMemo: memos.loose, legacyLooseKeyMemo: memos.legacy)
+            covers = buildCoverIndexes(all, titleCoverKeyMemo: memos.title, albumCoverKeyMemo: memos.album, nameLooseKeyMemo: memos.name)
+        }
+    }
+
+    /// 正在后台建的那一份:宽松索引(`lookups`,主线程可以等它)或封面索引(nil)。
+    private struct IndexBuild {
+        let generation: Int
+        let lookups: BoundedWaitBackgroundWork<LookupIndexes>?
+    }
+
+    private static var indexBuild: IndexBuild?
+    /// 有查询撞上索引还没建好、当成了查不到:`lookupsDeferred` 是宽松索引,`coversDeferred` 是封面索引。
+    private static var lookupsDeferred = false
+    private static var coversDeferred = false
+    /// 补过几次这样的查询,进 `decodedContentVersion`。
+    private static var indexedRevision = 0
+    /// 冷启动的宽松索引是主线程等到的、还是后来回主线程收的(`debug/state`)。
+    private static var lookupIndexesAdopted = (waited: 0, later: 0)
+
+    /// 手上的条目缺哪份索引就在后台建哪份,一次建一份:先宽松索引(查歌词要用),再封面索引(有人查本机封面才建)。
+    /// 都不缺、或还没有条目时放行等着的。已经在建的不重来。
+    private static func buildMissingIndexes() {
+        guard indexBuild == nil else { return }
+        guard let all = cachedEntries else {
+            // 冷启动解码还在飞:等它解完再来
+            if coldDecode == nil { releaseCoverLookupWaiters() }
+            return
+        }
+        let gen = indexInputsGeneration
+        let memos = indexMemos
+        if cachedLooseIndex == nil || cachedLegacyLooseIndex == nil {
+            indexBuild = IndexBuild(generation: gen, lookups: BoundedWaitBackgroundWork(work: {
+                buildLookupIndexes(all, looseKeyMemo: memos.loose, legacyLooseKeyMemo: memos.legacy)
+            }, finished: { built in
+                let current = gen == indexInputsGeneration
+                indexBuild = nil
+                if current, cachedLooseIndex == nil || cachedLegacyLooseIndex == nil {
+                    lookupIndexesAdopted.later += 1
+                    installLookupIndexes(built)
+                }
+                buildMissingIndexes()
+                settleDeferredLookups()
+            }))
+        } else if !coverLookupsReady, coverLookupWaiters != nil || coversDeferred {
+            indexBuild = IndexBuild(generation: gen, lookups: nil)
+            Task.detached(priority: .userInitiated) {
+                let built = buildCoverIndexes(all, titleCoverKeyMemo: memos.title, albumCoverKeyMemo: memos.album,
+                                              nameLooseKeyMemo: memos.name)
+                await MainActor.run {
+                    let current = gen == indexInputsGeneration
+                    indexBuild = nil
+                    if current { installCoverIndexes(built) }
+                    buildMissingIndexes()
+                    settleDeferredLookups()
+                }
+            }
+        } else {
+            releaseCoverLookupWaiters()
+        }
+    }
+
+    /// 下一拍再叫:放行可能发生在某次查询半路上,等着的那几处一叫就会再来查。
+    private static func releaseCoverLookupWaiters() {
+        guard let waiters = coverLookupWaiters else { return }
+        coverLookupWaiters = nil
+        DispatchQueue.main.async { MainActor.assumeIsolated { for done in waiters { done() } } }
+    }
+
+    /// 两份宽松索引在不在手上。不在就在后台建,头一回最多等 `lookupIndexFirstWait`;等不到记一笔(见 `settleDeferredLookups`)。
+    /// 别改回在主线程整表现建:慢机器冷启动后第一首歌没精确命中时,一停就是好几秒。
+    private static func lookupIndexesReady() -> Bool {
+        if cachedLooseIndex != nil, cachedLegacyLooseIndex != nil { return true }
+        buildMissingIndexes()
+        if let build = indexBuild, build.generation == indexInputsGeneration,
+           let built = build.lookups?.result(firstWait: lookupIndexFirstWait) {
+            lookupIndexesAdopted.waited += 1
+            installLookupIndexes(built)
+            return true
+        }
+        lookupsDeferred = true
+        return false
+    }
+
+    /// 两份封面索引在不在手上。不在就在后台建、记一笔,不等:封面晚一点出来不碍事。
+    private static func coverIndexesReady() -> Bool {
+        if cachedCoverIndex != nil, cachedAlbumCoverIndex != nil { return true }
+        coversDeferred = true
+        buildMissingIndexes()
+        return false
+    }
+
+    /// 有查询撞上过索引没建好、现在建好了:推进内容版本、捅一次 poll,那几处按版本重来。
+    private static func settleDeferredLookups() {
+        let lookupsSettled = lookupsDeferred && cachedLooseIndex != nil && cachedLegacyLooseIndex != nil
+        let coversSettled = coversDeferred && cachedCoverIndex != nil && cachedAlbumCoverIndex != nil
+        guard lookupsSettled || coversSettled else { return }
+        if lookupsSettled { lookupsDeferred = false }
+        if coversSettled { coversDeferred = false }
+        indexedRevision += 1
+        onContentAdopted?()
+    }
+
+    /// 这一首精确 key 没有条目、宽松索引又还没建好,这会儿查到的「没有」不作数:正在放的同一首别拿它去重灌,不然屏上的歌词
+    /// 会先空掉再回来。建好后内容版本推进,那时再来。
+    public static func isAwaitingLookupIndexes(artist: String, title: String, album: String) -> Bool {
+        guard let all = cachedEntries, cachedLooseIndex == nil || cachedLegacyLooseIndex == nil else { return false }
+        let key = EnrichCacheKeys.normalizedKey(artist: artist, title: title, album: album)
+        if all[key] != nil || freshPlayingEntry(forKey: key) != nil { return false }
+        return !lookupIndexesReady()
+    }
+
+    /// 换下来的旧索引、旧记忆表各有几万条,交给后台释放。
+    private static func installLookupIndexes(_ built: LookupIndexes) {
+        let old = (cachedLooseIndex, cachedLegacyLooseIndex, looseKeyMemo, legacyLooseKeyMemo)
+        cachedLooseIndex = built.loose
+        cachedLegacyLooseIndex = built.legacyLoose
+        looseKeyMemo = built.looseKeyMemo
+        legacyLooseKeyMemo = built.legacyLooseKeyMemo
         DispatchQueue.global(qos: .utility).async { withExtendedLifetime(old) {} }
     }
 
-    /// 旧规则形态的宽松索引,连同建的时候用到的记忆表(每条 key 的 looseKey(legacyKey(ofKey:)))。
-    public struct LegacyLooseIndex: Sendable {
-        public let index: [String: String]
-        public let legacyLooseKeyMemo: [String: String]
-    }
-
-    /// 结果跟主线程按需建的那份(`legacyLooseIndex`)逐条相同。纯函数,在后台跑;记忆表带进带出、修剪口径同那条路。
-    /// `looseKeyMemo` 只读,拿来省掉已经算过的 looseKey。
-    public nonisolated static func buildLegacyLooseIndex(_ all: [String: EnrichCacheEntry], looseKeyMemo: [String: String] = [:],
-                                                         legacyLooseKeyMemo: [String: String] = [:]) -> LegacyLooseIndex {
-        var memo = legacyLooseKeyMemo
-        let index = groupIndex(all) { key in
-            if let v = memo[key] { return v }
-            let legacy = EnrichCacheKeys.legacyKey(ofKey: key)
-            let v = looseKeyMemo[legacy] ?? EnrichCacheKeys.looseKey(legacy)
-            memo[key] = v
-            return v
-        }
-        if memo.count > all.count * 2 + 64 { memo = memo.filter { all[$0.key] != nil } }
-        return LegacyLooseIndex(index: index, legacyLooseKeyMemo: memo)
+    private static func installCoverIndexes(_ built: CoverIndexes) {
+        let old = (cachedCoverIndex, cachedAlbumCoverIndex, titleCoverKeyMemo, albumCoverKeyMemo, nameLooseKeyMemo)
+        cachedCoverIndex = built.covers
+        cachedAlbumCoverIndex = built.albumCovers
+        titleCoverKeyMemo = built.titleCoverKeyMemo
+        albumCoverKeyMemo = built.albumCoverKeyMemo
+        nameLooseKeyMemo = built.nameLooseKeyMemo
+        DispatchQueue.global(qos: .utility).async { withExtendedLifetime(old) {} }
     }
 
     /// 上一次清空是不是内存压力让出的。
@@ -2824,14 +2847,16 @@ public enum EnrichCacheReader {
     /// 明显变慢(对抗核实抓出的口径差)。钩子只在真的采纳了新内容时调。
     public static var onContentAdopted: (() -> Void)?
 
-    /// 派生索引在这次采纳里怎么办:换成后台按新内容建好的、作废(要用时再建)、或者沿用(输入没变,见 EnrichIndexDiff)。
+    /// 派生索引在这次采纳里怎么办:换成后台按新内容建好的、作废(由 `buildMissingIndexes` 在后台建)、或者沿用(输入没变,见
+    /// EnrichIndexDiff)。
     private enum DerivedUpdate {
         case replace(DerivedIndexes)
         case invalidate
         case keep
     }
 
-    /// `derived`:同步那条路(冷启动)不带,三份索引留空、要用时再建。`aliasInputsChanged` 为 false 时别名表沿用。
+    /// `derived`:冷启动那次不带,索引留空、接着在后台建(先交解码结果,首帧的歌词不等索引)。`aliasInputsChanged` 为 false 时别名表
+    /// 沿用。
     private static func adopt(entries: [String: EnrichCacheEntry], mtime: Date?, fromIndex: Bool = false,
                               notify: Bool = false, derived: DerivedUpdate = .invalidate,
                               fingerprints: EnrichIndexDiff.Fingerprints? = nil, aliasInputsChanged: Bool = true) {
@@ -2841,40 +2866,26 @@ public enum EnrichCacheReader {
         // EnrichCacheEntry),而四个展示面共用这条主线程,一次就是所有歌词一起顿一下。
         // 先把旧引用接住,交给后台队列去释放 —— 主线程这边只剩换指针。
         let previous = cachedEntries
-        // 换下来的旧索引和旧记忆表各有九千多条,同理交给后台释放
-        let previousDerived: ([String: String]?, [String: String]?, [String: String]?,
-                              ([String: String], [String: CoverIndexKeys], [String: CoverIndexKeys], [String: String])?)?
-        switch derived {
-        case .replace:
-            previousDerived = (cachedCoverIndex, cachedAlbumCoverIndex, cachedLooseIndex,
-                               (looseKeyMemo, titleCoverKeyMemo, albumCoverKeyMemo, nameLooseKeyMemo))
-        case .invalidate:
-            previousDerived = (cachedCoverIndex, cachedAlbumCoverIndex, cachedLooseIndex, nil)
-        case .keep:
-            previousDerived = nil
-        }
         cachedMTime = mtime
         cachedEntries = entries
         cachedFingerprints = fingerprints
         contentGeneration += 1
         cachedFromIndex = fromIndex
         cachedBody = nil
-        // 内容换了,派生索引跟着换:后台已经按新内容建好的直接用,输入没变的沿用,其余作废、下次要用时再建
+        // 内容换了,派生索引跟着换:后台已经按新内容建好的直接用,输入没变的沿用,其余作废、接着在后台建
         switch derived {
         case .replace(let d):
-            cachedCoverIndex = d.covers
-            cachedAlbumCoverIndex = d.albumCovers
-            cachedLooseIndex = d.loose
-            cachedLegacyLooseIndex = nil
-            looseKeyMemo = d.looseKeyMemo
-            titleCoverKeyMemo = d.titleCoverKeyMemo
-            albumCoverKeyMemo = d.albumCoverKeyMemo
-            nameLooseKeyMemo = d.nameLooseKeyMemo
+            indexInputsGeneration += 1
+            installLookupIndexes(d.lookups)
+            installCoverIndexes(d.covers)
         case .invalidate:
+            indexInputsGeneration += 1
+            let old = (cachedCoverIndex, cachedAlbumCoverIndex, cachedLooseIndex, cachedLegacyLooseIndex)
             cachedCoverIndex = nil
             cachedAlbumCoverIndex = nil
             cachedLooseIndex = nil
             cachedLegacyLooseIndex = nil
+            DispatchQueue.global(qos: .utility).async { withExtendedLifetime(old) {} }
         case .keep:
             break
         }
@@ -2890,10 +2901,9 @@ public enum EnrichCacheReader {
         if previous != nil {
             DispatchQueue.global(qos: .utility).async { withExtendedLifetime(previous) {} }
         }
-        if let previousDerived {
-            DispatchQueue.global(qos: .utility).async { withExtendedLifetime(previousDerived) {} }
-        }
         if notify { onContentAdopted?() }
+        // 这一版自带索引:之前撞上没建好的那几次现在能答了
+        settleDeferredLookups()
     }
 
     /// 内存压力时把全量缓存让出去(解码后的全曲库歌词字符串常驻 ~21MB,而稳态消费只有
@@ -2920,6 +2930,7 @@ public enum EnrichCacheReader {
                 cachedChartLinkIndex = nil
                 cachedLooseIndex = nil
                 cachedLegacyLooseIndex = nil
+                indexInputsGeneration += 1
                 cachedSongIndex = nil
                 cachedAliasTables = nil; aliasTablesGeneration += 1
                 cachedFingerprints = nil; contentGeneration += 1

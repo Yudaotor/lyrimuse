@@ -378,15 +378,18 @@ public final class TelemetryActivity: @unchecked Sendable {
     /// `pageins` 是整段的换页次数(换掉记下时到报卡顿为止的那个数);nil(读不到、扣不出采栈那几秒的)不改。
     /// `mainCPUMilliseconds` 是整段停顿里主线程用掉的 CPU 时间,同样换掉记下时的那个数,nil 不改。
     /// `settingsLayouts` 是整段停顿里设置页列布局跑的次数,同样换掉记下时的那个数,nil 不改。
+    /// `scheduling` 是整段停顿里攒下的主线程运行状态、优先级和看门狗晚醒(`TelemetryHang.note`),读到了的才换。
     /// 别的线程的栈(`otherThreads`)只给没恢复的卡顿,恢复了就清掉。
     public func finishHang(_ hang: HangTicket, seconds: TimeInterval, memoryPressure: String? = nil, pageins: Int? = nil,
-                           mainCPUMilliseconds: Int? = nil, settingsLayouts: Int? = nil) {
+                           mainCPUMilliseconds: Int? = nil, settingsLayouts: Int? = nil,
+                           scheduling: HangScheduling = .init()) {
         changeOpenHang(hang) {
             $0.duration = TelemetryHang.durationBucket(seconds: seconds)
             $0.memoryPressure = HangMemory.tighter($0.memoryPressure, memoryPressure)
             if let pageins { $0.pageins = pageins }
             if let mainCPUMilliseconds { $0.mainCPUMilliseconds = mainCPUMilliseconds }
             if let settingsLayouts { $0.settingsLayouts = settingsLayouts }
+            $0.note(scheduling)
             $0.otherThreads = nil
         }
     }

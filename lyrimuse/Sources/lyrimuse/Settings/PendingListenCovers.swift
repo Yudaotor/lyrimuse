@@ -18,12 +18,14 @@ final class PendingListenCovers: ObservableObject {
     @Published private(set) var catalogCovers: [String: URL] = [:]
     private var unavailable = CoverUnavailableLedger()
     private var inFlight = Set<String>()
+    private let gate = CoverLookupGate()
 
     static func key(artist: String, title: String) -> String { LastfmStatsService.playCountKey(artist: artist, title: title) }
 
     /// 这一行现在能画的封面;没有为 nil(画占位)。不发请求。
     func url(artist: String, title: String, album: String?) -> URL? {
-        if let local = EnrichCacheReader.coverURL(artist: artist, title: title, album: album ?? "") { return local }
+        if !gate.defers({ [weak self] in self?.objectWillChange.send() }),
+           let local = EnrichCacheReader.coverURL(artist: artist, title: title, album: album ?? "") { return local }
         if let known = LastfmStatsService.shared.coverURL(
             for: ListeningRecentTrack(dup: nil, title: title, artist: artist, album: album, imageURL: nil, date: Date())) {
             return known
@@ -38,6 +40,11 @@ final class PendingListenCovers: ObservableObject {
               unavailable.shouldAsk(key, now: Date()), !inFlight.contains(key) else { return }
         do {
             try await Task.sleep(for: Self.settle)
+            // 本机封面还没备好时先等它,别为本机就有的那张去查目录
+            if gate.isWaiting {
+                while gate.isWaiting { try await Task.sleep(for: .milliseconds(100)) }
+                guard url(artist: artist, title: title, album: album) == nil else { return }
+            }
             while inFlight.count >= Self.maxConcurrent { try await Task.sleep(for: .milliseconds(100)) }
         } catch {
             return

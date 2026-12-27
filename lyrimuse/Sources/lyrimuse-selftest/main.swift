@@ -163,6 +163,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "external-open", summary: "打开外部链接:App 侧不直接调同步的 NSWorkspace.open / 替身验当场返回、前台与否、失败回调、hold-opens", run: runExternalOpenTests),
     TestGroup(name: "window-ticker", summary: "跟着窗口走的轮询拍子:看得见才走 / 关窗、最小化、锁屏停 / 重新上屏补一拍 / 引导页接线 / 关窗定时拆", run: runWindowBoundTickerTests),
     TestGroup(name: "hidden-pollers", summary: "屏幕看不见时的常驻轮询:停表 / 60 秒一拍 / 恢复后错开补一次,停播页、遮挡、跟随窗口、循环动画的接线", run: runHiddenAwarePollerTests),
+    TestGroup(name: "cold-lookup-indexes", summary: "冷启动后查歌词用的宽松索引在后台建:没精确命中的首帧有词 / 等不到时建好再来 / 封面索引 / 重解后索引在手(子进程 + 临时数据目录)", run: runColdLookupIndexTests),
     TestGroup(name: "main-thread-io", summary: "主线程不碰磁盘:按 mtime 缓存的状态文件 / 单飞的后台读 / 播放状态写盘队列 / 各观察器与启动步骤只在后台读,异常守卫,App 所在卷卸载,发版闸门", run: runMainThreadIOTests),
 ]
 
