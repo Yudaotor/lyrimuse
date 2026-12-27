@@ -544,7 +544,7 @@ func runSettingsSearchTests() {
                     .allSatisfy { !fullBranch.contains($0) }, true,
                 "歌词窗口尺寸: 完整尺寸那一支外观行不传迷你独有的那几样绑定")
     // 跳转那一段:写完分段键、翻面板之前,把预览切到这一行所在的尺寸。
-    let jump = block(from: "    private func openSettingsSearchHit(_ hit: SettingsSearchHit) {", to: "        searchRouter.reveal(hit)")
+    let jump = block(from: "    private func openSettingsSearchHit(_ hit: SettingsSearchHit, highlightFor", to: "        searchRouter.reveal(hit, for: duration)")
     expectEqual(sourceHas(jump, "if let mini = entry.lyricsWindowMini {\n            UserDefaults.standard.set(mini, forKey: LyricsWindowPreviewStage.showsMiniStorageKey)\n        }\n        switch entry.destination {"),
                 true, "歌词窗口尺寸: 命中时先切预览尺寸,再翻面板")
 

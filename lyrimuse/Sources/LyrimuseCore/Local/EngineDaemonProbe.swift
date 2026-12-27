@@ -94,9 +94,9 @@ public struct EngineLivenessTracker: Equatable, Sendable {
     }
 }
 
-/// 设置页里「歌词引擎没在跑」要不要当问题报:App 自己重启它的时候它本来就会不在一会儿,launchd 节流时最长约 10 秒,而
-/// `EngineControl.restartAndWait` 只等 3 秒,设置页的读数又比真实状态晚一拍。所以从请求重启起一直放过,到重启收工之后第一次
-/// 读到它在跑为止,最多再等 `settleSeconds`。见 14 章决策 390。
+/// 设置页里「歌词引擎没在跑」要不要当问题报:App 自己重启它的时候它本来就会不在一会儿(launchd 节流时约 10 秒)。设置页的读数
+/// 比真实状态晚一拍,重启收工那一刻手上可能还是途中读到的「没在跑」。所以从请求重启起一直放过,到收工之后第一次读到它在跑
+/// 为止,最多再等 `settleSeconds`。见 14 章决策 390。
 public struct EngineRestartGrace: Equatable, Sendable {
     public static let settleSeconds: TimeInterval = EngineLivenessTracker.graceSeconds
 

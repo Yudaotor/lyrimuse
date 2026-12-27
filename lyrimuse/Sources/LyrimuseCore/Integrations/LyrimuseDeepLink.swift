@@ -398,8 +398,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 系统音量调大 / 调小一格,跟灵动岛上滚一格滚轮走同一条路(`debug/notch-volume?step=up|down`)。
         case notchVolume(up: Bool)
         /// 设置窗口里搜这个词、打开第一条结果:翻页、切分段、展开抽屉,把那一行高亮并滚进可见区
-        /// (`debug/settings-search?q=`)。设置窗口要先开着。
-        case settingsSearch(query: String)
+        /// (`debug/settings-search?q=[&hold=<秒>]`)。设置窗口要先开着。
+        /// `hold` = 高亮留几秒(1–60),不带是平时的时长;锁屏时画得慢,截图赶不上平时那一下。
+        case settingsSearch(query: String, hold: Int? = nil)
         /// 让说明文案里含这段文字的悬停气泡当作被悬停、直接弹出,不看真实指针(`debug/hover-note?q=`);
         /// `off=1` 或没带 q 就全部收回,nil 即收回。设置窗口要先开着、翻到那一页。歌词管理和「搜索歌词…」里点不了的显示档
         /// 那句说明(`UnavailableModeNote`)也认,那扇窗要先开着、选中那首;行尾 ⓘ 小圆钮(`GlassInfoButton`)认了当作点开的。见 14 章决策 205。
@@ -1598,7 +1599,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .debug(.importLyrics(paths: paths))
         case ("debug", "/settings-search"):
             guard let query = value("q")?.trimmingCharacters(in: .whitespaces), !query.isEmpty else { return nil }
-            self = .debug(.settingsSearch(query: query))
+            if let raw = value("hold") {
+                guard let hold = Int(raw), (1...60).contains(hold) else { return nil }
+                self = .debug(.settingsSearch(query: query, hold: hold))
+            } else {
+                self = .debug(.settingsSearch(query: query))
+            }
         case ("debug", "/hover-note"):
             let text = value("q")?.trimmingCharacters(in: .whitespaces) ?? ""
             let off = value("off").flatMap(Self.parseBool) ?? false
@@ -3080,9 +3086,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .notchVolume(up):
                 components.path = "/notch-volume"
                 components.queryItems = [URLQueryItem(name: "step", value: up ? "up" : "down")]
-            case let .settingsSearch(query):
+            case let .settingsSearch(query, hold):
                 components.path = "/settings-search"
-                components.queryItems = [URLQueryItem(name: "q", value: query)]
+                components.queryItems = [URLQueryItem(name: "q", value: query)] + (hold.map { [URLQueryItem(name: "hold", value: String($0))] } ?? [])
             case let .hoverNote(query):
                 components.path = "/hover-note"
                 components.queryItems = [query.map { URLQueryItem(name: "q", value: $0) } ?? URLQueryItem(name: "off", value: "1")]

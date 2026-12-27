@@ -1972,6 +1972,8 @@ func runDeepLinkTests() {
                     "debug: 强制悬停淡底,样式名不分大小写,off=1 收回,没带或认不出的样式不认")
         expectEqual(link("lyrimuse://debug/settings-search?q=%E7%BD%91%E9%A1%B5%E6%AD%8C%E8%AF%8D"),
                     .debug(.settingsSearch(query: "网页歌词")), "debug: 设置搜索,搜索词原样(不转小写)")
+        expectEqual([link("lyrimuse://debug/settings-search?q=a&hold=20"), link("lyrimuse://debug/settings-search?q=a&hold=0"), link("lyrimuse://debug/settings-search?q=a&hold=x")],
+                    [.debug(.settingsSearch(query: "a", hold: 20)), nil, nil], "debug: 设置搜索,高亮留几秒")
         expectEqual(link("lyrimuse://debug/settings-search") == nil && link("lyrimuse://debug/settings-search?q=%20") == nil, true,
                     "debug: 设置搜索没带词、只有空白都认不出")
         expectEqual(link("lyrimuse://debug/import-lyrics?path=/tmp/a%20b.lrc&path=rel.lrc&PATH=/tmp/a.tr.lrc"),
@@ -2854,7 +2856,7 @@ func runDeepLinkTests() {
             .debug(.menuBarDisplay(artwork: nil, content: nil, iconPosition: "trailing", textColorHex: "#FF6A0080")),
             .debug(.menuBarDisplay(artwork: nil, content: nil, textColorHex: "")),
             .debug(.menuBarDisplay(artwork: nil, content: nil, keepsLyricsWhenPaused: false)),
-            .debug(.settingsSearch(query: "OBS 输出")),
+            .debug(.settingsSearch(query: "OBS 输出")), .debug(.settingsSearch(query: "OBS 输出", hold: 20)),
             .debug(.hoverNote(query: "越南 VNG")), .debug(.hoverNote(query: nil)),
             .debug(.forceHover(style: .glassRow)), .debug(.forceHover(style: .glassListRow)),
             .debug(.forceHover(style: .glassIcon)), .debug(.forceHover(style: nil)),

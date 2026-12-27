@@ -292,6 +292,18 @@ func runOpsDiagnosticsTests() {
                     "设置备份(契约): 发布版留下的死键都登记进 obsoleteDefaultsKeys")
     }
 
+    // ---- writeSecurely 写不进去时报目标文件:账号页拿这句话认「还是同一个原因」(14 章决策 394) ----
+    do {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lyri-ro-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o500])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let messages = (0..<2).map { _ -> String in
+            do { try Data("{}".utf8).writeSecurely(to: dir.appendingPathComponent("config.json")); return "写成了" } catch { return error.localizedDescription }
+        }
+        expectEqual([messages[0] == messages[1], messages[0].contains("config.json"), messages[0].contains(".tmp")], [true, true, false],
+                    "writeSecurely: 同一个原因每次报的话一样,说的是目标文件、不是随机的临时文件名")
+    }
+
     // ---- writeSecurely(含凭据的文件必须落成 0600) ----
     do {
         print("\n== 凭据文件权限 ==")
@@ -684,7 +696,7 @@ func runOpsDiagnosticsTests() {
             return out
         }
         expectEqual(alarms(begin: 3, end: 4.2, up: 4.1, until: 20), [], "重启不待处理: 收工前读的那次晚回来,不闪一下")
-        expectEqual(alarms(begin: 3, end: 6.5, up: 13.5, until: 30), [], "重启不待处理: launchd 节流、收工之后 7 秒才起来,也不报")
+        expectEqual(alarms(begin: 3, end: 6.5, up: 13.5, until: 30), [], "重启不待处理: 收工之后 7 秒才起来,也不报")
         expectEqual(alarms(begin: 3, end: 6.5, up: 1000, until: 32), [28, 30, 32], "重启不待处理: 一直没起来,20 秒之后照报")
         var idle = EngineRestartGrace()
         expectEqual(idle.excuses(running: false, askedAt: 5), false, "重启不待处理: 没人重启它,没在跑当场报")

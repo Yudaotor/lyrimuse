@@ -506,7 +506,7 @@ struct SettingsView: View {
 
     /// 命中一条:翻分类 → 切分段(写那一页的 @AppStorage 键,那边立刻跟着翻)→ 发高亮 / 展抽屉信号 →
     /// 清空搜索框。目录条目怎么写见 Core `SettingsSearchCatalog` 头注。
-    private func openSettingsSearchHit(_ hit: SettingsSearchHit) {
+    private func openSettingsSearchHit(_ hit: SettingsSearchHit, highlightFor duration: TimeInterval = SettingsSearchRouter.highlightDuration) {
         let entry = hit.entry
         // 先写分段、再换面板(同 navigate(to:)):反过来"新面板 + 它上次停的分段"会自成一个位置,
         // 既闪一下,也会在前进 / 后退的历史里多出一条用户从没停过的记录。
@@ -531,7 +531,7 @@ struct SettingsView: View {
                 selection = .account(destination)
             }
         }
-        searchRouter.reveal(hit)
+        searchRouter.reveal(hit, for: duration)
         settingsSearchText = ""
         settingsSearchFocused = false
     }
@@ -737,7 +737,7 @@ struct SettingsView: View {
         // 本机验证用的 `debug/settings-search?q=`:同在搜索框里搜这个词、点第一条结果(DebugDeepLinks)。
         .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.settingsSearchNotification)) { note in
             guard let query = note.object as? String, let hit = SettingsSearchIndex.shared.search(query).first else { return }
-            openSettingsSearchHit(hit)
+            openSettingsSearchHit(hit, highlightFor: (note.userInfo?["hold"] as? Int).map(TimeInterval.init) ?? SettingsSearchRouter.highlightDuration)
         }
         .environment(\.previewHostVisible, windowSurface.isVisible)
         .environment(\.settingsFestival, seasonal.festival)

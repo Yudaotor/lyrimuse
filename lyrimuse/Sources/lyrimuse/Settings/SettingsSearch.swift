@@ -187,7 +187,7 @@ final class SettingsSearchRouter: ObservableObject {
     /// 高亮停留多久。要盖住分段切换 + 抽屉展开动画(settingsCardReveal)+ 用户把目光挪过去的时间。
     static let highlightDuration: TimeInterval = 1.8
 
-    func reveal(_ hit: SettingsSearchHit) {
+    func reveal(_ hit: SettingsSearchHit, for duration: TimeInterval = SettingsSearchRouter.highlightDuration) {
         clearHighlight?.cancel()
         clearDrawer?.cancel()
         pendingDrawer = hit.entry.drawer
@@ -195,7 +195,7 @@ final class SettingsSearchRouter: ObservableObject {
 
         let highlightWork = DispatchWorkItem { [weak self] in self?.highlightedTitles = [] }
         clearHighlight = highlightWork
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.highlightDuration, execute: highlightWork)
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: highlightWork)
 
         // 抽屉没接走(比如那一段没显示出来)也别让它悬着,下次正常打开那一段就会莫名展开。
         let drawerWork = DispatchWorkItem { [weak self] in self?.pendingDrawer = nil }

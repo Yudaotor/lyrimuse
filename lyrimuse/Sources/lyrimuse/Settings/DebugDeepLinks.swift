@@ -224,8 +224,8 @@ enum DebugDeepLinks {
         case let .notchVolume(up):
             VolumeMonitor.adjustSystemVolume(by: up ? NotchScrollGesture.wheelStep : -NotchScrollGesture.wheelStep)
             logger.notice("debug notch volume \(up ? "up" : "down", privacy: .public)")
-        case let .settingsSearch(query):
-            NotificationCenter.default.post(name: settingsSearchNotification, object: query)
+        case let .settingsSearch(query, hold):
+            NotificationCenter.default.post(name: settingsSearchNotification, object: query, userInfo: hold.map { ["hold": $0] })
             logger.notice("debug settings search \(query, privacy: .public)")
         case let .hoverNote(query):
             hoverNoteQuery = query ?? ""
