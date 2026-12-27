@@ -2286,6 +2286,7 @@
 "暂无 Scrobble 记录" = "No scrobbles yet";
 "暂无同曲条目" = "No other entries for this song";
 "暂无待处理的建议" = "No Suggestions";
+"暂无播放记录" = "No Plays Yet";
 "暂无收听记录" = "No listens yet";
 "暂无数据" = "No data yet";
 "暂无文字稿" = "No Transcript";
@@ -3607,6 +3608,7 @@
 "这里是更后面的歌词" = "And the rest of the lyrics follow";
 "这里是译文示例" = "The translation looks like this";
 "这里是读音示例" = "Romanization looks like this";
+"这里显示本机记录的播放，连接账号可同步" = "Shows plays recorded on this Mac; connect an account to sync";
 "这首歌" = "This Song";
 "这首歌曲为纯音乐" = "This song is instrumental";
 "这首歌曲仅有纯文本歌词，无时间轴。可搜索带时间轴的歌词" = "This song only has plain-text lyrics without timing. You can search for timed lyrics";

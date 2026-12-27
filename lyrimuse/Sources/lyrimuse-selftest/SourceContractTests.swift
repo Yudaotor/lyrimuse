@@ -2553,8 +2553,8 @@ func runSourceContractSurfaceTests() {
             expectEqual(sourceHas(lwv, "                    .padding(-inset)\n            }\n            .contentShape(Rectangle().inset(by: -inset))"), true,
                         "悬停底块: 画在 background 里向外扩、命中区跟着扩,不挤开邻居")
             // 迷你控制条里的键也要有悬停态(播控 / 喇叭 / 歌词时间轴 ± / 设置)。
-            expectEqual(lwv.components(separatedBy: ".modifier(miniDeckHover)").count - 1, 4,
-                        "迷你控制条: 上一首 / 播放暂停 / 下一首 / 设置 四颗都挂悬停底块")
+            expectEqual(lwv.components(separatedBy: ".modifier(miniDeckHover)").count - 1, 5,
+                        "迷你控制条: 上一首 / 播放暂停 / 下一首 / 设置 / 搜索歌词 五颗都挂悬停底块")
             expectEqual(lwv.contains(".buttonStyle(WindowActionButtonStyle(onArtwork: hasArtworkBackground, inset: 0, cornerRadius: 6))"), true,
                         "迷你控制条: 歌词时间轴 ± 有悬停 / 按下态")
             expectEqual(lwv.contains(".buttonStyle(WindowActionButtonStyle(onArtwork: onArtwork, inset: 4))"), true,
@@ -2671,9 +2671,9 @@ func runSourceContractSurfaceTests() {
                 expectEqual(true, false, "窗口控件(契约): 读不到 windowActionsCapsule(改名了?)")
             }
             if let r = lwv.range(of: "private var miniDeck: some View {") {
-                let deck = String(lwv[r.upperBound...].prefix(400))
-                expectEqual(sourceHas(deck, "miniOffsetPill\n            miniSettingsButton\n        }"), true,
-                            "窗口控件: 「设置…」排在迷你控制条最右,歌词时间轴那颗后面")
+                let deck = String(lwv[r.upperBound...].prefix(700))
+                expectEqual(sourceHas(deck, "if lyricsLineDisplay.offersTimelineControls {\n                miniOffsetPill\n            } else if lyricsLineDisplay.offersSearch(usesTranscript: playback.currentTrackUsesTranscript) {\n                miniSearchPill\n            }\n            miniSettingsButton\n        }"), true,
+                            "窗口控件: 「设置…」排在迷你控制条最右,时间轴 / 搜索那格后面")
             } else {
                 expectEqual(true, false, "窗口控件(契约): 读不到 miniDeck(改名了?)")
             }

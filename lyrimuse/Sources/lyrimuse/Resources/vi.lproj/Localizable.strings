@@ -2166,6 +2166,7 @@
 "暂无 Scrobble 记录" = "Chưa có Scrobble";
 "暂无同曲条目" = "Không có mục cùng bài nào";
 "暂无待处理的建议" = "Không có gợi ý";
+"暂无播放记录" = "Chưa có lượt phát nào";
 "暂无收听记录" = "Chưa có lịch sử nghe";
 "暂无数据" = "Chưa có dữ liệu";
 "暂无文字稿" = "Không có bản chép lại";
@@ -3467,6 +3468,7 @@
 "这里是更后面的歌词" = "Và phần lời còn lại nối tiếp";
 "这里是译文示例" = "Đây là bản dịch mẫu";
 "这里是读音示例" = "Đây là phát âm mẫu";
+"这里显示本机记录的播放，连接账号可同步" = "Hiển thị các lượt phát ghi trên máy Mac này; kết nối tài khoản để đồng bộ";
 "这首歌" = "Bài này";
 "这首歌曲为纯音乐" = "Bài hát này là nhạc không lời";
 "这首歌曲仅有纯文本歌词，无时间轴。可搜索带时间轴的歌词" = "Bài hát này chỉ có lời dạng văn bản thuần túy, không có mốc thời gian. Có thể tìm lời có mốc thời gian";

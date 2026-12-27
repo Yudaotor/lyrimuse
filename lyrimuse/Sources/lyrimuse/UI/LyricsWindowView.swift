@@ -2853,10 +2853,33 @@ struct LyricsWindowView: View {
             WindowVolumeCapsule(onArtwork: hasArtworkBackground,
                                 showsOutputMenu: .constant(false),
                                 compact: true)
-            miniOffsetPill
+            // 没词可调时这一格不摆时间轴微调:确定没找到 / 断网就换「搜索歌词…」,纯音乐 / 广告 / 口白
+            // 没有可搜的对象、空着(同菜单栏面板,见 07 章决策 255)。
+            if lyricsLineDisplay.offersTimelineControls {
+                miniOffsetPill
+            } else if lyricsLineDisplay.offersSearch(usesTranscript: playback.currentTrackUsesTranscript) {
+                miniSearchPill
+            }
             miniSettingsButton
         }
         .frame(height: Self.miniDeckHeight)
+    }
+
+    /// 没词可调、但确定没找到 / 断网时控制条中间那格换成的「搜索歌词…」:开悬浮歌词 ⚙ 那扇搜索小窗
+    /// (同菜单栏面板「搜索歌词…」)。纯音乐 / 广告 / 口白不给 —— 没有可搜的对象。
+    private var miniSearchPill: some View {
+        Button { openLyricsSearch() } label: {
+            Text(L10n.t("搜索歌词…"))
+                .font(.system(size: 11))
+                .lineLimit(1)
+                .modifier(miniDeckHover)
+        }
+        .buttonStyle(TransportButtonStyle(reduceMotion: reduceMotion))
+        .foregroundStyle(miniPrimaryColor)
+        .frame(height: 22)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .clearGlassCapsule(rim: miniCapsuleRim)
     }
 
     /// 迷你窗的「设置…」:控制条最右一颗(07 章决策 121)。完整尺寸那一颗在左栏「…」旁边(见 titleSideButtons),
@@ -3830,13 +3853,18 @@ struct LyricsWindowView: View {
             )
             // 指示条挂在 mask 之后 —— AM 的指示条在渐隐带里仍是全强度,不跟文字一起淡。迷你「多行」不画。
             .overlay(alignment: .trailing) {
+                // 滚动指示条只在完整尺寸画(迷你「多行」不画)。中心距窗右缘 min(59, 0.04×窗宽):宽窗口维持
+                // AM 实测的 59pt,窄窗口收进右边距、不压歌词(歌词右边距 max(32, 0.06W))。跟图层版 updateIndicator
+                // 同一公式(见 07 章决策 254)。padding 给滑块右缘:中心 = padding + 6。
                 if !centered {
-                    LyricsScrollIndicator(metrics: scrollMetrics, onArtwork: hasArtworkBackground)
-                        .frame(width: 12)
-                        // 53:滑块宽 12,右缘落在 53、中心 59 —— AM 实测中心距窗右缘 59pt。
-                        .padding(.trailing, 53)
-                        .allowsHitTesting(false)
-                        .lyricsWindowChromeFade(windowController.chromeFade, group: "scroll")
+                    GeometryReader { g in
+                        LyricsScrollIndicator(metrics: scrollMetrics, onArtwork: hasArtworkBackground)
+                            .frame(width: 12)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                            .padding(.trailing, max(0, min(59, g.size.width * 0.04) - 6))
+                    }
+                    .allowsHitTesting(false)
+                    .lyricsWindowChromeFade(windowController.chromeFade, group: "scroll")
                 }
             }
         }
@@ -4244,7 +4272,10 @@ struct LyricsWindowView: View {
             }
             // 歌词时间轴微调:内联控件行,点「提前/延后」**不关菜单**(校准通常要按好几
             // 下边听边对),动作/步长/显示口径与菜单栏「歌词时间轴」子菜单完全同源。
-            lyricsOffsetRow
+            // 广告 / 口白 / 纯音乐 / 暂无歌词没有词可调,收起这一行(同菜单栏面板,见 07 章决策 255)。
+            if lyricsLineDisplay.offersTimelineControls {
+                lyricsOffsetRow
+            }
         }
         .padding(6)
         .frame(minWidth: 200, alignment: .leading)
@@ -4412,6 +4443,17 @@ struct LyricsWindowView: View {
         playback.allLines.contains { $0.line.romanization != nil }
     }
 
+    /// 胶囊里选中态的圆底填充。封面底(深)用 AM 那档白圆(0.84:实测亮度 ~220/255,透着背景暖底,
+    /// 纯白 0.92 偏刺眼);没有封面的纯色浅底上白圆看不出,换成强调色圆(见 07 章决策 256)。
+    private var pillActiveFill: Color {
+        hasArtworkBackground ? Color.white.opacity(0.84) : Color.accentColor
+    }
+
+    /// 选中态圆底上的字形色:白圆配深字,强调色圆配白字。
+    private var pillActiveIconColor: Color {
+        hasArtworkBackground ? Color.black.opacity(0.75) : Color.white
+    }
+
     /// 「翻译与发音」按钮外观(对拍数值见调用处注释):激活态(译文正在显示)=近白
     /// 填充圆 + 深色字形,未激活 = 顶部胶囊同款 clearGlass 玻璃圆 + 亮边。
     private var translationButtonLabel: some View {
@@ -4420,10 +4462,9 @@ struct LyricsWindowView: View {
             if active {
                 Image(systemName: "translate")
                     .font(.system(size: 16 * controlFactor, weight: .semibold))
-                    .foregroundStyle(Color.black.opacity(0.75))
+                    .foregroundStyle(pillActiveIconColor)
                     .frame(width: 36 * controlFactor, height: 36 * controlFactor)
-                    // 0.84:AM 激活态填充实测亮度 ~220/255,透着背景暖底,纯白 0.92 偏刺眼。
-                    .background(Circle().fill(Color.white.opacity(0.84)))
+                    .background(Circle().fill(pillActiveFill))
             } else {
                 Image(systemName: "translate")
                     .font(.system(size: 16 * controlFactor, weight: .semibold))
@@ -4500,10 +4541,10 @@ struct LyricsWindowView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 14 * controlFactor, weight: .semibold))
-                .foregroundStyle(active ? AnyShapeStyle(Color.black.opacity(0.75))
+                .foregroundStyle(active ? AnyShapeStyle(pillActiveIconColor)
                                         : AnyShapeStyle(capsuleIconColor))
                 .frame(width: 30 * controlFactor, height: 30 * controlFactor)
-                .background(Circle().fill(active ? Color.white.opacity(0.84) : Color.clear))
+                .background(Circle().fill(active ? pillActiveFill : Color.clear))
                 .contentShape(Circle())
         }
         .buttonStyle(SettingsGlassHoverButtonStyle(pressScale: 0.9))
@@ -5357,6 +5398,27 @@ struct LyricsWindowView: View {
         IdlePlaybackActions.openPlayerApp(player)
     }
 
+    /// 这一刻在放的内容属于哪一档,只用来判「有没有词可调时间轴」「要不要给搜索」—— 判定链与字段映射
+    /// 同菜单栏面板(`MenuBarPanel.lyricDisplay`),selftest 钉着顺序。offersTimelineControls / offersSearch
+    /// 只看广告 / 口白 / 纯音乐 / 暂无歌词那几档,跟 hasWordTiming、hasCurrentLine 无关,这两个字段按窗口自己
+    /// 当前行(`allLines[currentLineIndex]`)喂 —— 跟菜单栏那份 compactLine 同义,且两者本就是 body 依赖、不新增高频镜像。
+    private var lyricsLineDisplay: LyricsLineDisplay {
+        let currentLine = playback.currentLineIndex.flatMap { idx in
+            playback.allLines.indices.contains(idx) ? playback.allLines[idx].line : nil
+        }
+        return LyricsLineDisplay.resolve(
+            hasWordTiming: !(currentLine?.words ?? []).isEmpty,
+            hasCurrentLine: currentLine != nil,
+            isAdBreak: playback.isCurrentTrackAdBreak,
+            isRadioTalk: playback.isRadioTalkBreak,
+            isInstrumental: playback.isCurrentTrackInstrumental,
+            hasNoLyrics: playback.currentTrackHasNoLyrics,
+            engineNotRunning: playback.engineNotRunning,
+            networkDown: playback.engineNetworkDown,
+            hasLyricsContent: playback.hasLyricsContent,
+            isPlaying: playback.isPlayingNow)
+    }
+
     /// 第三个字段 `offersSearch`:这一档要不要在图标文案下面给一颗「搜索歌词…」。
     /// 只有「暂无歌词」「网络连接失败」为 true —— 前者是自动解析的明确结论,用户不服就手动搜;
     /// 后者是此刻查不了,网好了想立刻再查也在这里。**「纯音乐」刻意不给**;「没有在播放」
@@ -5431,6 +5493,18 @@ struct LyricsWindowView: View {
             .frame(maxWidth: .infinity, alignment: Alignment(horizontal: side.horizontalAlignment, vertical: .center))
         }
         .scrollIndicators(.hidden)
+        // 上下边缘渐隐,同主歌词滚动:顶上留一段全透明让文字在够到右上玻璃胶囊前就淡掉,底边也不被窗缘直切一刀。
+        .mask(
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: .clear, location: 0.075),
+                    .init(color: .black, location: 0.2),
+                    .init(color: .black, location: 0.9),
+                    .init(color: .clear, location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom)
+        )
     }
 
     /// 没有文字稿可显示时怎么说、给什么入口。单集页的地址只有桌面版给:有一类文字稿要在那一页点「转录」才下载,网页版的由

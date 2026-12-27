@@ -2166,6 +2166,7 @@
 "暂无 Scrobble 记录" = "Henüz skroplama yok";
 "暂无同曲条目" = "Bu parçanın başka kaydı yok";
 "暂无待处理的建议" = "Öneri Yok";
+"暂无播放记录" = "Henüz Çalma Yok";
 "暂无收听记录" = "Henüz dinleme yok";
 "暂无数据" = "Henüz veri yok";
 "暂无文字稿" = "Döküm Yok";
@@ -3467,6 +3468,7 @@
 "这里是更后面的歌词" = "Ve sözlerin devamı gelir";
 "这里是译文示例" = "Çeviri böyle görünür";
 "这里是读音示例" = "Telaffuz böyle görünür";
+"这里显示本机记录的播放，连接账号可同步" = "Bu Mac’te kaydedilen çalmaları gösterir; eşitlemek için bir hesap bağlayın";
 "这首歌" = "Bu Parça";
 "这首歌曲为纯音乐" = "Bu parça enstrümantal";
 "这首歌曲仅有纯文本歌词，无时间轴。可搜索带时间轴的歌词" = "Bu parçanın yalnızca zamanlamasız düz metin şarkı sözleri var. Zamanlamalı şarkı sözü arayabilirsiniz";

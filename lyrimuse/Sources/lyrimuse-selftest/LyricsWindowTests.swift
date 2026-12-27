@@ -370,6 +370,14 @@ func runLyricsWindowTests() {
         expectEqual(sourceBytes(window, contain: "static let lyricsOffsetValueWidth: CGFloat = 52")
                     && sourceBytes(window, contain: ".frame(width: Self.lyricsOffsetValueWidth"),
                     true, "时间轴 ±(契约): 数值固定宽度 52")
+        // W4：滚动指示条中心距右缘 min(59, 0.04×宽)、歌词右边距 max(32, 0.06×宽)，图层版和 SwiftUI 版同一公式（07 章决策 254）。
+        expectEqual(sourceBytes(layer, contain: "min(59, bounds.width * 0.04)")
+                    && sourceBytes(window, contain: "min(59, g.size.width * 0.04)")
+                    && sourceBytes(window, contain: "max(32, geo.size.width * 0.06)"),
+                    true, "指示条(契约): 两版同一套 min(59,0.04W) / max(32,0.06W)")
+        // Wa：没有封面的纯色浅底上选中圆换强调色（07 章决策 256）。
+        expectEqual(sourceBytes(window, contain: "pillActiveFill") && sourceBytes(window, contain: "pillActiveIconColor"),
+                    true, "胶囊选中色(契约): 浅底换强调色")
     }
 
     // MARK: - 完整尺寸读音行、译文行各自的字体、粗细、颜色(LyricsWindowSubLineStyle,07 章决策 217)
@@ -1004,7 +1012,7 @@ func runLyricsWindowTests() {
                     "图层列表(契约): 指示条只在调用方要的时候画")
         expectEqual(sourceBytes(window, contain: "showsScrollIndicator: !centered"), true,
                     "图层列表(契约): 迷你「多行」不画滚动指示条")
-        expectEqual(sourceHas(window, "if !centered {\n                    LyricsScrollIndicator("), true,
+        expectEqual(sourceHas(window, "if !centered {\n                    GeometryReader { g in\n                        LyricsScrollIndicator("), true,
                     "SwiftUI 版列表(契约): 迷你「多行」不画滚动指示条")
         expectEqual(sourceBytes(row, contain: "a.beginTime = gradient.convertTime(mediaNow, from: nil) + track.beginOffset"), true,
                     "图层列表(契约): 逐字填色按播放位置绝对对齐 —— 起步留给提交那一刻的话会跟演唱错开一截")

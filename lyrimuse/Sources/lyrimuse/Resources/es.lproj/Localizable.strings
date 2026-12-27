@@ -2286,6 +2286,7 @@
 "暂无 Scrobble 记录" = "Aún no hay scrobbles";
 "暂无同曲条目" = "No hay otras entradas de esta canción";
 "暂无待处理的建议" = "No hay sugerencias";
+"暂无播放记录" = "Aún no hay reproducciones";
 "暂无收听记录" = "Aún no hay escuchas";
 "暂无数据" = "Aún no hay datos";
 "暂无文字稿" = "Sin transcripción";
@@ -3607,6 +3608,7 @@
 "这里是更后面的歌词" = "Y luego sigue el resto de la letra";
 "这里是译文示例" = "Así se ve la traducción";
 "这里是读音示例" = "Así se ve la romanización";
+"这里显示本机记录的播放，连接账号可同步" = "Muestra las reproducciones registradas en este Mac; conecta una cuenta para sincronizar";
 "这首歌" = "Esta canción";
 "这首歌曲为纯音乐" = "Esta canción es instrumental";
 "这首歌曲仅有纯文本歌词，无时间轴。可搜索带时间轴的歌词" = "Esta canción solo tiene letra en texto sin formato, sin tiempos. Puedes buscar letra sincronizada";

@@ -1037,7 +1037,7 @@ final class LyricsLayerListView: NSView {
         })
     }
 
-    /// 自绘指示条(暗轨道 6pt + 滑块 12pt、常显,中心距右缘 59pt,同 SwiftUI 版 `LyricsScrollIndicator`)。不在渐隐遮罩里。
+    /// 自绘指示条(暗轨道 6pt + 滑块 12pt、常显,中心距右缘 min(59, 0.04×宽),同 SwiftUI 版 `LyricsScrollIndicator`)。不在渐隐遮罩里。
     private func updateIndicator(animated: Bool) {
         let viewH = bounds.height
         let topInset: CGFloat = 90, bottomInset = spec?.indicatorBottomInset ?? 40
@@ -1056,7 +1056,8 @@ final class LyricsLayerListView: NSView {
         let ink = onArtwork ? NSColor.white : NSColor.labelColor
         track.backgroundColor = ink.withAlphaComponent(onArtwork ? 0.08 : 0.10).cgColor
         thumb.backgroundColor = ink.withAlphaComponent(onArtwork ? 0.30 : 0.35).cgColor
-        let centerX = bounds.width - 59
+        // 窄窗口把指示条收进右边距、不压歌词,宽窗口维持 59pt(见 07 章决策 254)。
+        let centerX = bounds.width - min(59, bounds.width * 0.04)
         track.frame = CGRect(x: centerX - 3, y: topInset, width: 6, height: trackH)
         let thumbH = min(trackH, max(40, trackH * viewH / content))
         let maxScroll = content - viewH
@@ -1208,7 +1209,6 @@ final class LyricsLayerListView: NSView {
 
     override func accessibilityChildren() -> [Any]? {
         let lines = rowSource?.key.lines ?? [], width = rowSource?.key.columnWidth ?? 0
-        let origin = convert(NSPoint(x: spec?.leading ?? 0, y: 0), from: document)
         // 每一行都给,不管图层建没建:读屏照样能从头读到尾。
         return lines.indices.map { i in
             let e = NSAccessibilityElement()
@@ -1216,7 +1216,10 @@ final class LyricsLayerListView: NSView {
             e.setAccessibilityLabel(LyricsLayerRowPlan.accessibilityText(lines[i].line))
             e.setAccessibilityParent(self)
             if rowY.indices.contains(i), rowHeights.indices.contains(i) {
-                e.setAccessibilityFrameInParentSpace(CGRect(x: origin.x, y: origin.y + rowY[i], width: width, height: rowHeights[i]))
+                // 走 AppKit 的坐标转换(同下面署名那支):`self` 和 `document` 都 isFlipped,手算
+                // `origin.y + rowY[i]` 不翻转 y,焦点框会上下颠倒(见 07 章决策 257)。
+                let docRect = CGRect(x: spec?.leading ?? 0, y: rowY[i], width: width, height: rowHeights[i])
+                e.setAccessibilityFrameInParentSpace(convert(document.convert(docRect, to: nil), from: nil))
             }
             return e
         } + zip(footers, footerY).compactMap { f, y -> NSAccessibilityElement? in

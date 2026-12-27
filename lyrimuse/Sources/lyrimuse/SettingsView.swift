@@ -6304,9 +6304,10 @@ private struct PlayerSettingsTab: View {
             trustedPlayerPickerError = L10n.t("无法读取该应用的标识，请选择其他应用")
             return
         }
-        // 用 Finder 显示的那个名字(本地化过、跟用户在「应用程序」里看到的一致),
-        // 而不是 bundle id 或者文件名 —— 跟 BrowserPairing.chooseFromApplications 同一个理由。
-        let name = FileManager.default.displayName(atPath: url.path)
+        // 按界面语言取 App 名(本地化过、跟用户在「应用程序」里看到的一致),永不带 `.app`
+        // —— 而不是 bundle id、文件名或 displayName(开了「显示所有扩展名」会带后缀)。
+        let name = LocalizedAppName.name(bundleURL: url, uiLanguage: L10n.current)
+            ?? url.deletingPathExtension().lastPathComponent
         switch TrustedPlayers.manualTrustOutcome(
             bundleID: PlayerBundleAliases.canonical(bundleID),
             trusted: stores.trustedPlayers,

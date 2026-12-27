@@ -231,7 +231,8 @@ final class AccessibilityPermission: ObservableObject {
         case let .apps(ids):
             return L10n.list(ids.filter { !AccessibilityAccess.allows($0) }.map { id in
                 NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
-                    .map { FileManager.default.displayName(atPath: $0.path) } ?? id
+                    .map { LocalizedAppName.name(bundleURL: $0, uiLanguage: L10n.current)
+                        ?? $0.deletingPathExtension().lastPathComponent } ?? id
             })
         case .everything: return ""
         }

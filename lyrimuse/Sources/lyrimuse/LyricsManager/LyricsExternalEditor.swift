@@ -133,7 +133,10 @@ final class LyricsExternalEditor {
             notes.post(.failure, title: title, text: L10n.t("未找到可打开文本文件的应用"))
             return
         }
-        let appName = FileManager.default.displayName(atPath: app.path)
+        // 按界面语言取 App 名,永不带 `.app`(开了「显示所有扩展名」时 displayName 会带,提示里要的是
+        // 「TextEdit」不是「TextEdit.app」)。同反馈里取播放器名那套(`LocalizedAppName`)。
+        let appName = LocalizedAppName.name(bundleURL: app, uiLanguage: L10n.current)
+            ?? app.deletingPathExtension().lastPathComponent
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
         NSWorkspace.shared.open([url], withApplicationAt: app, configuration: configuration) { running, error in

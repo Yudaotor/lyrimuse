@@ -201,9 +201,10 @@ enum BrowserPairing {
             return nil
         }
         guard let family = BrowserAutomationPermission.detectedFamily(forAppAt: url) else {
-            // 用 Finder 显示的那个名字(本地化过、跟用户在「应用程序」里看到的一致),
-            // 而不是 bundle id 或者文件名。
-            let name = FileManager.default.displayName(atPath: url.path)
+            // 按界面语言取 App 名(本地化过、跟用户在「应用程序」里看到的一致),永不带 `.app`
+            // —— 而不是 bundle id、文件名或 displayName(开了「显示所有扩展名」会带后缀)。
+            let name = LocalizedAppName.name(bundleURL: url, uiLanguage: L10n.current)
+                ?? url.deletingPathExtension().lastPathComponent
             return String(
                 format: L10n.t("「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令"),
                 name)
