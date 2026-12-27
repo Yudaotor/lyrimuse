@@ -31,6 +31,7 @@
 "%1$@拒收：%2$@" = "%1$@ reddetti: %2$@";
 "%1$@（%2$@）" = "%1$@ (%2$@)";
 "%1$@：%2$@" = "%1$@: %2$@";
+"%1$@；%2$@" = "%1$@. %2$@";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致" = "%1$d adaydan yalnızca %2$d tanesi doğrulandı; şarkı sözleri farklı olabilir";
 "%1$d 条候选在这些项上完全相同：%2$@" = "%1$d adayın tümü bu ölçütlerde aynı puanı aldı: %2$@";
 "%1$d/%2$d 个源应答" = "%1$d/%2$d kaynak yanıt verdi";
@@ -113,6 +114,7 @@
 "%@（续）" = "%@ (devam)";
 "%@，已下载" = "%@, indirildi";
 "%@，打开后再确认权限" = "%@. İzin, açılınca denetlenir";
+"%@，来自附加信息（逐字时间轴、译文），与歌词正文无关" = "%@. Fark ek bilgilerden (kelime zamanlaması, çeviri) geliyor, şarkı sözlerinin kendisinden değil";
 "%@，点按下载" = "%@, indirmek için tıklayın";
 "%d 个存在差异" = "%d farklı";
 "%d 个完全一致" = "%d tamamen aynı";
@@ -356,6 +358,7 @@
 "《%1$@》：%2$@" = "“%1$@”: %2$@";
 "「%@」上次推送失败" = "“%@” kanalına son gönderim başarısız oldu";
 "「%@」不接受外部的播放控制" = "“%@” başka uygulamalardan çalma denetimi kabul etmiyor";
+"「%@」中无匹配的歌曲" = "“%@” İçinde Eşleşme Yok";
 "「%@」已在列表中" = "“%@” zaten bu listede";
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "“%@” zaten yerleşik bir çalar. Yukarıdaki “Müzik Uygulamaları” bölümünden seçin";
 "「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令" = "“%@” şarkı sözü zamanlamasını eşzamanlamak için kullanılamaz. Bu özellik çalma konumunu tarayıcıya küçük bir JavaScript çalıştırtarak okur ve bu uygulama bunun için bir betik komutu sunmuyor";
@@ -710,6 +713,7 @@
 "全部标为纯音乐" = "Tümünü Enstrümantal Olarak İşaretle";
 "全部歌手" = "Tüm Sanatçılar";
 "全部歌曲" = "Tüm Parçalar";
+"全部歌曲中找到 %@ 首" = "Tüm parçalarda %@ eşleşme";
 "全部步骤" = "Tüm Adımlar";
 "全部渠道" = "Tüm Kanallar";
 "全部源重新查询" = "tüm kaynaklar yeniden sorgulandı";
@@ -803,7 +807,6 @@
 "分差仅 %1$d 分（%2$@），接近平分" = "Puan farkı: yalnızca %1$d (%2$@), neredeyse eşit";
 "分差仅 %d 分" = "Puan farkı: yalnızca %d";
 "分差仅 %d 分，接近平分" = "Puan farkı: yalnızca %d, neredeyse eşit";
-"分差来自附加信息（逐字时间轴、译文），与歌词正文无关" = "Fark ek bilgilerden (kelime zamanlaması, çeviri) geliyor, şarkı sözlerinin kendisinden değil";
 "分数 %@ · %@ 行" = "Puan %@ · %@ satır";
 "分母为当前启用的 %d 个源；较早的条目当时可用的源可能更少" = "Payda, şu an etkin olan %d kaynaktır; eski kayıtlarda o sırada kullanılabilen kaynak sayısı daha az olabilir";
 "分组" = "Gruplama";
@@ -830,6 +833,7 @@
 "删除中…" = "Siliniyor…";
 "删除其他译文语言的模型（%@）" = "Diğer Çeviri Dillerinin Modellerini Sil (%@)";
 "删除前会先自动备份" = "Silmeden önce otomatik olarak yedeklenir";
+"删除前会自动备份，可在「⋯」菜单中恢复" = "Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsin";
 "删除前先备份歌词…" = "Silmeden önce şarkı sözleri yedekleniyor…";
 "删除副本" = "Kopyaları Sil";
 "删除副本…" = "Kopyaları Sil…";
@@ -843,6 +847,7 @@
 "删除这条收听…" = "Bu Dinlemeyi Sil…";
 "删除这条收听？" = "Bu dinleme silinsin mi?";
 "删除选中的 %@ 条" = "%@ Parçayı Sil";
+"删除选中的 %@ 条…" = "%@ Parçayı Sil…";
 "别名轮：无可用候选" = "Takma ad turu: kullanılabilir aday yok";
 "别名轮：补读音" = "Takma ad turu: eksik telaffuz";
 "别名轮：重新查询未应答的歌词源" = "Takma ad turu: yanıt vermeyen kaynaklar yeniden sorgulandı";
@@ -1105,6 +1110,7 @@
 "在「歌词显示」中选择译文和读音的显示位置" = "Çevirinin ve telaffuzun nerede görüneceğini “Şarkı Sözü Görünümü” bölümünde seçin";
 "在主歌词下方增加一行。译文和读音对应当前句，「下一句」显示即将演唱的歌词，选择后展开区不再重复显示下一句预览。空间不足时歌词行自动增高" = "Ana satırın altına bir satır ekler. Çeviri ve Telaffuz geçerli satıra karşılık gelir; “Sonraki Satır” sıradaki satırı gösterir ve bu durumda genişletilmiş alan sonraki satır önizlemesini tekrarlamaz. Yer yetmezse satır yüksekliği artar";
 "在企业微信群中：群设置 → 群机器人 → 添加机器人，创建后拷贝 Webhook 地址，无需额外的签名设置" = "WeCom grubunuzda: Group Settings → Group Bots → Add a Bot; oluşturduktan sonra webhook URL’sini kopyalayın. Ek imza ayarı gerekmez";
+"在全部歌曲中查找" = "Tüm Parçalarda Ara";
 "在其他设备上播放，Last.fm 已收到" = "Başka bir aygıtta çalıyor; Last.fm’e ulaştı";
 "在其他设备上播放，ListenBrainz 已收到" = "Başka bir aygıtta çalıyor; ListenBrainz’e ulaştı";
 "在列表中显示" = "Listede Göster";
@@ -1405,6 +1411,8 @@
 "已导入 %@ 首歌曲的歌词" = "%@ parçanın şarkı sözleri içe aktarıldı";
 "已导入，另有 %@ 个文件未使用" = "İçe aktarıldı. %@ dosya daha kullanılmadı";
 "已导出的歌词文件将一并删除。再次播放这首歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyası da silinir. Parça bir sonraki çalınışta yeniden eşleştirilir ve sonuç farklı olabilir";
+"已导出的歌词文件将一并删除。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyaları da silinir. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsin. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir";
+"已导出的歌词文件将一并删除，其中 %@ 条经过人工修正。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyaları da silinir; bunlardan %@ tanesi elle düzenlendi. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsin. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir";
 "已导出的歌词文件将一并删除，此操作无法撤销。再次播放这些歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyaları da silinir ve bu işlem geri alınamaz. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir";
 "已导出的歌词文件将一并删除，此操作无法撤销；其中 %@ 条经过人工修正。再次播放这些歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyaları da silinir ve bu işlem geri alınamaz; bunlardan %@ tanesi elle düzenlendi. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir";
 "已导出设置与歌词库两个文件（%@），迁移时请一并拷贝" = "Ayarlar ve şarkı sözü arşivi olmak üzere iki dosya dışa aktarıldı (%@). Yeni bir Mac’e taşırken ikisini de kopyalayın";
@@ -2763,8 +2771,11 @@
 "清理…" = "Temizle…";
 "清理并重启" = "Temizle ve Yeniden Başlat";
 "清空全部时间轴校准" = "Tüm Zamanlama Kalibrasyonlarını Sil";
+"清空全部时间轴校准…" = "Tüm Zamanlama Kalibrasyonlarını Sil…";
 "清空全部电台校准" = "Tüm Radyo Kalibrasyonlarını Temizle";
+"清空全部电台校准…" = "Tüm Radyo Kalibrasyonlarını Temizle…";
 "清空全部缓存" = "Tüm Önbelleği Temizle";
+"清空全部缓存…" = "Tüm Önbelleği Temizle…";
 "清空导入库？" = "İçe aktarma arşivi boşaltılsın mı?";
 "清空搜索" = "Aramayı Temizle";
 "清除" = "Temizle";
@@ -2890,6 +2901,7 @@
 "移到应用程序文件夹并重新打开" = "Uygulamalar Klasörüne Taşı ve Yeniden Aç";
 "移除" = "Kaldır";
 "移除导入的歌词" = "İçe Aktarılan Sözleri Kaldır";
+"移除筛选条件：%@" = "Filtreyi kaldır: %@";
 "移除配对" = "Eşlemeyi Kaldır";
 "稍粗" = "Orta";
 "空格子" = "Boş yuva";
@@ -2920,6 +2932,7 @@
 "等待重发" = "Yeniden gönderilmeyi bekliyor";
 "等网站显示「Synced」" = "Sitede “Synced” görünene kadar bekleyin";
 "筛选" = "Filtrele";
+"筛选结果" = "Filtre Sonuçları";
 "签名" = "İmza";
 "签名与脚本内容或清单中的公钥不符" = "İmza, betiğin içeriğiyle veya manifestteki açık anahtarla eşleşmiyor";
 "签名密钥（可选）" = "İmza Anahtarı (İsteğe Bağlı)";

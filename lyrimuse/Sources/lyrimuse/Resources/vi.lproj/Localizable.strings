@@ -31,6 +31,7 @@
 "%1$@拒收：%2$@" = "%1$@ từ chối: %2$@";
 "%1$@（%2$@）" = "%1$@ (%2$@)";
 "%1$@：%2$@" = "%1$@: %2$@";
+"%1$@；%2$@" = "%1$@. %2$@";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致" = "Trong %1$d kết quả chỉ %2$d được xác nhận nội dung, lời chưa chắc giống nhau";
 "%1$d 条候选在这些项上完全相同：%2$@" = "%1$d kết quả hoàn toàn giống nhau ở các mục: %2$@";
 "%1$d/%2$d 个源应答" = "%1$d/%2$d nguồn phản hồi";
@@ -113,6 +114,7 @@
 "%@（续）" = "%@ (tiếp)";
 "%@，已下载" = "%@, đã tải về";
 "%@，打开后再确认权限" = "%@. Quyền được kiểm tra sau khi mở";
+"%@，来自附加信息（逐字时间轴、译文），与歌词正文无关" = "%@. Chênh lệch đến từ thông tin bổ sung (thời gian từng chữ, bản dịch), không liên quan đến nội dung lời";
 "%@，点按下载" = "%@, bấm để tải về";
 "%d 个存在差异" = "%d khác biệt";
 "%d 个完全一致" = "%d giống hệt";
@@ -356,6 +358,7 @@
 "《%1$@》：%2$@" = "“%1$@”: %2$@";
 "「%@」上次推送失败" = "Lần gửi trước tới “%@” thất bại";
 "「%@」不接受外部的播放控制" = "“%@” không nhận điều khiển phát từ ứng dụng khác";
+"「%@」中无匹配的歌曲" = "Không có bài nào khớp trong “%@”";
 "「%@」已在列表中" = "“%@” đã có trong danh sách";
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "“%@” đã là trình phát tích hợp, chỉ cần chọn trong “Ứng dụng nhạc” ở trên";
 "「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令" = "“%@” không thể dùng để đồng bộ lời theo tiến độ phát. Tính năng này cần trình duyệt chạy một đoạn JavaScript để đọc tiến độ phát, nhưng ứng dụng này không cung cấp lệnh script tương ứng";
@@ -710,6 +713,7 @@
 "全部标为纯音乐" = "Đánh dấu tất cả là nhạc không lời";
 "全部歌手" = "Tất cả nghệ sĩ";
 "全部歌曲" = "Tất cả bài hát";
+"全部歌曲中找到 %@ 首" = "Tìm thấy %@ bài trong tất cả bài hát";
 "全部步骤" = "Tất cả các bước";
 "全部渠道" = "Tất cả kênh";
 "全部源重新查询" = "truy vấn lại mọi nguồn";
@@ -803,7 +807,6 @@
 "分差仅 %1$d 分（%2$@），接近平分" = "Chỉ chênh %1$d điểm (%2$@), gần như hòa";
 "分差仅 %d 分" = "Chỉ chênh %d điểm";
 "分差仅 %d 分，接近平分" = "Chỉ chênh %d điểm, gần như hòa";
-"分差来自附加信息（逐字时间轴、译文），与歌词正文无关" = "Chênh lệch đến từ thông tin bổ sung (thời gian từng chữ, bản dịch), không liên quan đến nội dung lời";
 "分数 %@ · %@ 行" = "Điểm %@ · %@ dòng";
 "分母为当前启用的 %d 个源；较早的条目当时可用的源可能更少" = "Mẫu số là %d nguồn đang bật; mục cũ hơn khi đó có thể có ít nguồn khả dụng hơn";
 "分组" = "Nhóm";
@@ -830,6 +833,7 @@
 "删除中…" = "Đang xóa…";
 "删除其他译文语言的模型（%@）" = "Xóa mô hình của các ngôn ngữ dịch khác (%@)";
 "删除前会先自动备份" = "Trước khi xóa sẽ tự động sao lưu";
+"删除前会自动备份，可在「⋯」菜单中恢复" = "Trước khi xóa sẽ tự động sao lưu, có thể khôi phục trong menu “⋯”";
 "删除前先备份歌词…" = "Đang sao lưu lời trước khi xóa…";
 "删除副本" = "Xóa bản sao";
 "删除副本…" = "Xóa bản sao…";
@@ -843,6 +847,7 @@
 "删除这条收听…" = "Xóa lượt phát này…";
 "删除这条收听？" = "Xóa lượt phát này?";
 "删除选中的 %@ 条" = "Xóa %@ bài";
+"删除选中的 %@ 条…" = "Xóa %@ bài…";
 "别名轮：无可用候选" = "Vòng bí danh: không có kết quả dùng được";
 "别名轮：补读音" = "Vòng bí danh: bổ sung phát âm";
 "别名轮：重新查询未应答的歌词源" = "Vòng bí danh: truy vấn lại các nguồn lời chưa phản hồi";
@@ -1105,6 +1110,7 @@
 "在「歌词显示」中选择译文和读音的显示位置" = "Chọn vị trí hiện bản dịch và phát âm trong “Hiển thị lời”";
 "在主歌词下方增加一行。译文和读音对应当前句，「下一句」显示即将演唱的歌词，选择后展开区不再重复显示下一句预览。空间不足时歌词行自动增高" = "Thêm một dòng dưới lời chính. Bản dịch và phát âm khớp với dòng hiện tại; “Dòng tiếp theo” hiện câu sắp hát, khi đó vùng mở rộng không lặp lại bản xem trước dòng tiếp theo nữa. Dòng lời tự cao lên khi thiếu chỗ";
 "在企业微信群中：群设置 → 群机器人 → 添加机器人，创建后拷贝 Webhook 地址，无需额外的签名设置" = "Trong nhóm WeCom: Cài đặt nhóm → Bot nhóm → Thêm bot, sau khi tạo thì sao chép URL Webhook. Không cần thiết lập chữ ký";
+"在全部歌曲中查找" = "Tìm trong tất cả bài hát";
 "在其他设备上播放，Last.fm 已收到" = "Đang phát trên thiết bị khác, Last.fm đã nhận";
 "在其他设备上播放，ListenBrainz 已收到" = "Đang phát trên thiết bị khác, ListenBrainz đã nhận";
 "在列表中显示" = "Hiện trong danh sách";
@@ -1405,6 +1411,8 @@
 "已导入 %@ 首歌曲的歌词" = "Đã nhập lời cho %@ bài hát";
 "已导入，另有 %@ 个文件未使用" = "Đã nhập, còn %@ tệp không dùng";
 "已导出的歌词文件将一并删除。再次播放这首歌曲时会重新匹配，结果可能不同" = "Tệp lời đã xuất cũng sẽ bị xóa. Khi phát lại bài này, lời sẽ được tìm lại và kết quả có thể khác";
+"已导出的歌词文件将一并删除。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Các tệp lời đã xuất cũng sẽ bị xóa. Trước khi xóa sẽ tự động sao lưu, có thể khôi phục trong menu “⋯”. Khi phát lại các bài này, lời sẽ được tìm lại và kết quả có thể khác";
+"已导出的歌词文件将一并删除，其中 %@ 条经过人工修正。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Các tệp lời đã xuất cũng sẽ bị xóa; trong đó có %@ mục đã chỉnh sửa thủ công. Trước khi xóa sẽ tự động sao lưu, có thể khôi phục trong menu “⋯”. Khi phát lại các bài này, lời sẽ được tìm lại và kết quả có thể khác";
 "已导出的歌词文件将一并删除，此操作无法撤销。再次播放这些歌曲时会重新匹配，结果可能不同" = "Các tệp lời đã xuất cũng sẽ bị xóa, không thể hoàn tác. Khi phát lại các bài này, lời sẽ được tìm lại và kết quả có thể khác";
 "已导出的歌词文件将一并删除，此操作无法撤销；其中 %@ 条经过人工修正。再次播放这些歌曲时会重新匹配，结果可能不同" = "Các tệp lời đã xuất cũng sẽ bị xóa, không thể hoàn tác; trong đó có %@ mục đã chỉnh sửa thủ công. Khi phát lại các bài này, lời sẽ được tìm lại và kết quả có thể khác";
 "已导出设置与歌词库两个文件（%@），迁移时请一并拷贝" = "Đã xuất hai tệp cài đặt và thư viện lời (%@), khi chuyển máy hãy sao chép cả hai";
@@ -2763,8 +2771,11 @@
 "清理…" = "Dọn dẹp…";
 "清理并重启" = "Dọn dẹp và khởi động lại";
 "清空全部时间轴校准" = "Xóa toàn bộ hiệu chỉnh thời gian";
+"清空全部时间轴校准…" = "Xóa toàn bộ hiệu chỉnh thời gian…";
 "清空全部电台校准" = "Xóa mọi hiệu chỉnh radio";
+"清空全部电台校准…" = "Xóa mọi hiệu chỉnh radio…";
 "清空全部缓存" = "Xóa toàn bộ bộ nhớ đệm";
+"清空全部缓存…" = "Xóa toàn bộ bộ nhớ đệm…";
 "清空导入库？" = "Xóa sạch thư viện nhập?";
 "清空搜索" = "Xóa tìm kiếm";
 "清除" = "Xóa";
@@ -2890,6 +2901,7 @@
 "移到应用程序文件夹并重新打开" = "Di chuyển vào Ứng dụng và mở lại";
 "移除" = "Gỡ bỏ";
 "移除导入的歌词" = "Gỡ lời đã nhập";
+"移除筛选条件：%@" = "Xóa bộ lọc: %@";
 "移除配对" = "Hủy ghép đôi";
 "稍粗" = "Trung bình";
 "空格子" = "Ô trống";
@@ -2920,6 +2932,7 @@
 "等待重发" = "Đang chờ gửi lại";
 "等网站显示「Synced」" = "Chờ đến khi trang hiện “Synced”";
 "筛选" = "Lọc";
+"筛选结果" = "Kết quả lọc";
 "签名" = "Chữ ký";
 "签名与脚本内容或清单中的公钥不符" = "Chữ ký không khớp với nội dung tập lệnh hoặc khóa công khai trong manifest";
 "签名密钥（可选）" = "Khóa chữ ký (tùy chọn)";

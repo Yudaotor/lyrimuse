@@ -292,11 +292,13 @@ public final class EnrichCacheStore: ObservableObject {
     /// (若做成计算属性、每次访问全量重建,List 每物化一行就要付一次 O(N) 次 ICU 变换,
     /// 是本模块里最重的操作之一)。
     @Published private(set) var albumDisplayMap: [String: String] = [:]
-    /// 筛选下拉的候选集,同样随 summaries 重建一次,不在 body 里现算。
-    @Published private(set) var distinctArtists: [String] = []
+    /// 筛选下拉的候选集和各项的首数(全库口径),同样随 summaries 重建一次,不在 body 里现算。
+    @Published private(set) var distinctArtists: [LyricsManagerFacet] = []
     /// 见 SummariesBundle.extraSources。来源筛选下拉靠它列出这几个,不然这些行按来源筛不出来。
     @Published private(set) var extraSources: [String] = []
-    @Published private(set) var distinctAlbums: [String] = []
+    @Published private(set) var distinctAlbums: [LyricsManagerFacet] = []
+    /// 歌词来源(`lyrics_source` 原值,没有来源的是空串)到首数。
+    private(set) var sourceCounts: [String: Int] = [:]
     /// 宽松 key(`EnrichCacheKeys.looseKey`)到列表里第一条对得上的 key,随 summaries 在后台重建一次。
     /// 占位行每 5 秒核对一次、「回到当前播放」精确对不上时都要按宽松 key 找;逐条现算要对全库八千多个 key
     /// 各做一次繁简转换,放在主线程上。
@@ -898,8 +900,9 @@ public final class EnrichCacheStore: ObservableObject {
     private struct SummariesBundle {
         var summaries: [Summary]
         var albumDisplayMap: [String: String]
-        var distinctArtists: [String]
-        var distinctAlbums: [String]
+        var distinctArtists: [LyricsManagerFacet]
+        var distinctAlbums: [LyricsManagerFacet]
+        var sourceCounts: [String: Int] = [:]
         var looseKeyIndex: [String: String] = [:]
         var summaryIndex: [String: Int] = [:]
         /// 条目里出现过、但不在 `LyricsSource` 里的来源:播放器自带的那份歌词(KKBOX、Spotify)。
@@ -917,6 +920,7 @@ public final class EnrichCacheStore: ObservableObject {
         albumDisplayMap = bundle.albumDisplayMap
         distinctArtists = bundle.distinctArtists
         distinctAlbums = bundle.distinctAlbums
+        sourceCounts = bundle.sourceCounts
         looseKeyIndex = bundle.looseKeyIndex
         summaryIndex = bundle.summaryIndex
         songVersionCounts = bundle.songVersionCounts
@@ -1318,8 +1322,9 @@ public final class EnrichCacheStore: ObservableObject {
         return SummariesBundle(
             summaries: items,
             albumDisplayMap: albumMap,
-            distinctArtists: Array(Set(artistMap.values)).sorted(),
-            distinctAlbums: Array(Set(albumMap.values)).sorted(),
+            distinctArtists: LyricsManagerFacet.tally(items.lazy.map(\.normPrimaryArtist), titles: artistMap),
+            distinctAlbums: LyricsManagerFacet.tally(items.lazy.map(\.normAlbum), titles: albumMap),
+            sourceCounts: Dictionary(items.lazy.map { ($0.lyricsSource, 1) }, uniquingKeysWith: +),
             looseKeyIndex: looseIndex,
             summaryIndex: summaryIndex,
             extraSources: extraSources.sorted(),
@@ -1793,7 +1798,7 @@ public final class EnrichCacheStore: ObservableObject {
         guard !victims.isEmpty else { return }
         // 阈值以上才先打快照:打一份要读几千个小文件、压缩十几 MB,删一条付不起;删一条也够不上"手滑毁一片",
         // 它的兜底是引擎把文件挪进废纸篓。歌词目录跟废纸篓不在一个卷上时这个兜底没有(引擎挪不过去就直接删),删一条也打。
-        if victims.count >= Self.autoSnapshotDeleteThreshold || Self.lyricsDirMissesTrash {
+        if Self.deletionTakesSnapshot(count: victims.count) {
             guard await takeAutoSnapshot(reason: "delete") else { return }
         } else {
             lastAutoSnapshotURL = nil // 这次没打快照,下面那行日志别写成上一次的
@@ -1871,6 +1876,11 @@ public final class EnrichCacheStore: ObservableObject {
 
     /// 批量删除到几条起,值得先打一份自动快照。见 delete(keys:) 里那段注释。
     static let autoSnapshotDeleteThreshold = 5
+
+    /// 删这么多条之前会不会先打自动快照。确认框、多选面板写「会自动备份」还是「无法撤销」也按它,跟 delete(keys:) 不分叉。
+    static func deletionTakesSnapshot(count: Int) -> Bool {
+        count >= autoSnapshotDeleteThreshold || lyricsDirMissesTrash
+    }
 
     /// 破坏性操作前打自动快照。返回 false = 有歌词文件却没备份成(打包失败、盘满),调用方就此停手:
     /// 确认框承诺了「会先自动备份」,备份没成还照删,出了事就没有可恢复层。歌词文件夹里本来就没有

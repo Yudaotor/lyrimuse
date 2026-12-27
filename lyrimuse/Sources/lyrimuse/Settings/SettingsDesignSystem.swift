@@ -2299,10 +2299,24 @@ struct SettingsFlowRow: Layout {
             y += rowHeight + spacing
         }
     }
+
+    func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
+                           cache: inout ()) -> CGFloat? {
+        guard guide == .settingsFirstRowCenter else { return nil }
+        return (measure(subviews, available: bounds.width).map(\.height).max() ?? 0) / 2
+    }
+}
+
+extension VerticalAlignment {
+    private enum FirstRowCenter: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context.height / 2 }
+    }
+    /// 第一行的中线:`SettingsFlowRow` 报第一行的,别的视图就是自己的中线。`SettingsTrailingAccessoryRow` 按它对齐两边。
+    static let settingsFirstRowCenter = VerticalAlignment(FirstRowCenter.self)
 }
 
 /// 左边一块内容(通常是 `SettingsFlowRow`)、右上角一个按钮:内容在扣掉按钮和 `spacing` 后的宽度里放得下就并排,
-/// 按钮贴右缘;连最窄的排法都放不下时按钮单占第一行贴右,内容挪到下一行、用整行宽度排。正好两个子视图:内容在前、按钮在后。
+/// 按钮贴右缘、跟内容第一行同一条中线;连最窄的排法都放不下时按钮单占第一行贴右,内容挪到下一行、用整行宽度排。正好两个子视图:内容在前、按钮在后。
 struct SettingsTrailingAccessoryRow: Layout {
     var spacing: CGFloat
     var lineSpacing: CGFloat
@@ -2311,6 +2325,9 @@ struct SettingsTrailingAccessoryRow: Layout {
         let beside: Bool
         let content: CGSize
         let accessory: CGSize
+        /// 并排时两边各自往下挪多少,两条中线才对齐;不并排是 0。
+        var contentDrop: CGFloat = 0
+        var accessoryDrop: CGFloat = 0
     }
 
     private func arrange(width: CGFloat, _ subviews: Subviews) -> Arrangement {
@@ -2318,7 +2335,11 @@ struct SettingsTrailingAccessoryRow: Layout {
         let room = max(width - accessory.width - spacing, 0)
         let content = subviews[0].sizeThatFits(ProposedViewSize(width: room, height: nil))
         if ChipFlowGeometry.fitsBeside(content: content.width, accessory: accessory.width, spacing: spacing, available: width) {
-            return Arrangement(beside: true, content: content, accessory: accessory)
+            let contentCenter = subviews[0].dimensions(in: ProposedViewSize(width: room, height: nil))[.settingsFirstRowCenter]
+            let accessoryCenter = subviews[1].dimensions(in: .unspecified)[.settingsFirstRowCenter]
+            return Arrangement(beside: true, content: content, accessory: accessory,
+                               contentDrop: max(0, accessoryCenter - contentCenter),
+                               accessoryDrop: max(0, contentCenter - accessoryCenter))
         }
         let full = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
         return Arrangement(beside: false, content: full, accessory: accessory)
@@ -2332,7 +2353,9 @@ struct SettingsTrailingAccessoryRow: Layout {
             return CGSize(width: content.width + spacing + accessory.width, height: max(content.height, accessory.height))
         }
         let a = arrange(width: width, subviews)
-        if a.beside { return CGSize(width: width, height: max(a.content.height, a.accessory.height)) }
+        if a.beside {
+            return CGSize(width: width, height: max(a.contentDrop + a.content.height, a.accessoryDrop + a.accessory.height))
+        }
         return CGSize(width: max(width, a.content.width, a.accessory.width),
                       height: a.accessory.height + lineSpacing + a.content.height)
     }
@@ -2340,9 +2363,9 @@ struct SettingsTrailingAccessoryRow: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard subviews.count == 2 else { return }
         let a = arrange(width: bounds.width, subviews)
-        subviews[1].place(at: CGPoint(x: bounds.maxX - a.accessory.width, y: bounds.minY), anchor: .topLeading,
+        subviews[1].place(at: CGPoint(x: bounds.maxX - a.accessory.width, y: bounds.minY + a.accessoryDrop), anchor: .topLeading,
                           proposal: ProposedViewSize(a.accessory))
-        let contentY = a.beside ? bounds.minY : bounds.minY + a.accessory.height + lineSpacing
+        let contentY = a.beside ? bounds.minY + a.contentDrop : bounds.minY + a.accessory.height + lineSpacing
         subviews[0].place(at: CGPoint(x: bounds.minX, y: contentY), anchor: .topLeading,
                           proposal: ProposedViewSize(width: a.beside ? bounds.width - a.accessory.width - spacing : bounds.width,
                                                      height: nil))

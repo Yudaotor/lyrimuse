@@ -46,6 +46,7 @@
 "%1$@拒收：%2$@" = "%1$@ l’ha rifiutato: %2$@";
 "%1$@（%2$@）" = "%1$@ (%2$@)";
 "%1$@：%2$@" = "%1$@: %2$@";
+"%1$@；%2$@" = "%1$@. %2$@";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致" = "Solo %2$d risultati su %1$d sono confermati; i testi possono differire";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致#one" = "Solo %2$d risultato su %1$d è confermato; i testi possono differire";
 "%1$d 条候选在这些项上完全相同：%2$@" = "Tutti i %1$d risultati hanno lo stesso punteggio su: %2$@";
@@ -155,6 +156,7 @@
 "%@（续）" = "%@ (seguito)";
 "%@，已下载" = "%@, scaricata";
 "%@，打开后再确认权限" = "%@. Il permesso si verifica all’apertura";
+"%@，来自附加信息（逐字时间轴、译文），与歌词正文无关" = "%@. Lo scarto viene dagli extra (timing parola per parola, traduzioni), non dal testo stesso";
 "%@，点按下载" = "%@, fai clic per scaricare";
 "%d 个存在差异" = "Diverse: %d";
 "%d 个完全一致" = "Identiche: %d";
@@ -408,6 +410,7 @@
 "《%1$@》：%2$@" = "“%1$@”: %2$@";
 "「%@」上次推送失败" = "Ultimo invio a “%@” non riuscito";
 "「%@」不接受外部的播放控制" = "“%@” non accetta il controllo della riproduzione da altre app";
+"「%@」中无匹配的歌曲" = "Nessun risultato in “%@”";
 "「%@」已在列表中" = "“%@” è già nell’elenco";
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "“%@” è già integrato. Selezionalo in “App musicali” qui sopra";
 "「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令" = "“%@” non può sincronizzare i tempi del testo. Questa funzione legge la posizione di riproduzione facendo eseguire al browser un piccolo JavaScript, e questa app non offre alcun comando di script per farlo";
@@ -769,6 +772,8 @@
 "全部标为纯音乐" = "Segna tutti come strumentali";
 "全部歌手" = "Tutti gli artisti";
 "全部歌曲" = "Tutti i brani";
+"全部歌曲中找到 %@ 首" = "%@ risultati in tutti i brani";
+"全部歌曲中找到 %@ 首#one" = "%@ risultato in tutti i brani";
 "全部步骤" = "Tutti i passaggi";
 "全部渠道" = "Tutti i canali";
 "全部源重新查询" = "tutte le fonti interrogate di nuovo";
@@ -875,7 +880,6 @@
 "分差仅 %1$d 分（%2$@），接近平分" = "Scarto: solo %1$d (%2$@), quasi pari";
 "分差仅 %d 分" = "Scarto: solo %d";
 "分差仅 %d 分，接近平分" = "Scarto: solo %d, quasi pari";
-"分差来自附加信息（逐字时间轴、译文），与歌词正文无关" = "Lo scarto viene dagli extra (timing parola per parola, traduzioni), non dal testo stesso";
 "分数 %@ · %@ 行" = "Punteggio %@ · %@ righe";
 "分数 %@ · %@ 行#one" = "Punteggio %@ · %@ riga";
 "分母为当前启用的 %d 个源；较早的条目当时可用的源可能更少" = "Il denominatore sono le %d fonti attive ora; le voci più vecchie potevano averne meno disponibili all’epoca";
@@ -904,6 +908,7 @@
 "删除中…" = "Rimozione…";
 "删除其他译文语言的模型（%@）" = "Elimina i modelli per altre lingue di traduzione (%@)";
 "删除前会先自动备份" = "Prima dell’eliminazione viene fatto un backup";
+"删除前会自动备份，可在「⋯」菜单中恢复" = "Prima viene creato un backup automatico, ripristinabile dal menu “⋯”";
 "删除前先备份歌词…" = "Backup dei testi prima dell’eliminazione…";
 "删除副本" = "Elimina copie";
 "删除副本…" = "Elimina copie…";
@@ -918,6 +923,8 @@
 "删除这条收听？" = "Vuoi eliminare questo ascolto?";
 "删除选中的 %@ 条" = "Elimina %@ brani";
 "删除选中的 %@ 条#one" = "Elimina %@ brano";
+"删除选中的 %@ 条…" = "Elimina %@ brani…";
+"删除选中的 %@ 条…#one" = "Elimina %@ brano…";
 "别名轮：无可用候选" = "Giro alias: nessun risultato utilizzabile";
 "别名轮：补读音" = "Giro alias: pronuncia mancante";
 "别名轮：重新查询未应答的歌词源" = "Giro alias: fonti senza risposta interrogate di nuovo";
@@ -1187,6 +1194,7 @@
 "在「歌词显示」中选择译文和读音的显示位置" = "Scegli dove appaiono traduzione e pronuncia in “Visualizzazione testo”";
 "在主歌词下方增加一行。译文和读音对应当前句，「下一句」显示即将演唱的歌词，选择后展开区不再重复显示下一句预览。空间不足时歌词行自动增高" = "Aggiunge una riga sotto il testo principale. Traduzione e Pronuncia seguono la riga attuale; “Riga successiva” mostra quella in arrivo, e l’area espansa non ripete più l’anteprima della riga successiva. La riga del testo diventa più alta quando manca spazio";
 "在企业微信群中：群设置 → 群机器人 → 添加机器人，创建后拷贝 Webhook 地址，无需额外的签名设置" = "Nel gruppo WeCom: Impostazioni gruppo → Bot del gruppo → Aggiungi bot, poi copia l’URL del webhook dopo averlo creato. Non serve impostare alcuna firma";
+"在全部歌曲中查找" = "Cerca in tutti i brani";
 "在其他设备上播放，Last.fm 已收到" = "In riproduzione su un altro dispositivo; Last.fm l’ha ricevuto";
 "在其他设备上播放，ListenBrainz 已收到" = "In riproduzione su un altro dispositivo; ListenBrainz l’ha ricevuto";
 "在列表中显示" = "Mostra nell’elenco";
@@ -1504,6 +1512,8 @@
 "已导入，另有 %@ 个文件未使用" = "Importato. Altri %@ file non usati";
 "已导入，另有 %@ 个文件未使用#one" = "Importato. %@ altro file non usato";
 "已导出的歌词文件将一并删除。再次播放这首歌曲时会重新匹配，结果可能不同" = "Viene eliminato anche il relativo file di testo esportato. Il brano verrà riassociato alla prossima riproduzione e il risultato potrebbe essere diverso";
+"已导出的歌词文件将一并删除。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Vengono eliminati anche i relativi file di testo esportati. Prima viene creato un backup automatico, ripristinabile dal menu “⋯”. Questi brani verranno riassociati alla prossima riproduzione e i risultati potrebbero essere diversi";
+"已导出的歌词文件将一并删除，其中 %@ 条经过人工修正。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Vengono eliminati anche i relativi file di testo esportati; %@ di questi sono stati modificati a mano. Prima viene creato un backup automatico, ripristinabile dal menu “⋯”. Questi brani verranno riassociati alla prossima riproduzione e i risultati potrebbero essere diversi";
 "已导出的歌词文件将一并删除，此操作无法撤销。再次播放这些歌曲时会重新匹配，结果可能不同" = "Vengono eliminati anche i relativi file di testo esportati e l’operazione non può essere annullata. Questi brani verranno riassociati alla prossima riproduzione e i risultati potrebbero essere diversi";
 "已导出的歌词文件将一并删除，此操作无法撤销；其中 %@ 条经过人工修正。再次播放这些歌曲时会重新匹配，结果可能不同" = "Vengono eliminati anche i relativi file di testo esportati e l’operazione non può essere annullata; %@ di questi sono stati modificati a mano. Questi brani verranno riassociati alla prossima riproduzione e i risultati potrebbero essere diversi";
 "已导出设置与歌词库两个文件（%@），迁移时请一并拷贝" = "Esportati due file, impostazioni e libreria testi (%@). Copiali entrambi quando passi a un nuovo Mac";
@@ -2891,8 +2901,11 @@
 "清理…" = "Pulisci…";
 "清理并重启" = "Pulisci e riavvia";
 "清空全部时间轴校准" = "Cancella tutte le calibrazioni del timing";
+"清空全部时间轴校准…" = "Cancella tutte le calibrazioni del timing…";
 "清空全部电台校准" = "Cancella tutte le calibrazioni radio";
+"清空全部电台校准…" = "Cancella tutte le calibrazioni radio…";
 "清空全部缓存" = "Svuota tutta la cache";
+"清空全部缓存…" = "Svuota tutta la cache…";
 "清空导入库？" = "Vuoi svuotare la libreria importazioni?";
 "清空搜索" = "Cancella ricerca";
 "清除" = "Cancella";
@@ -3020,6 +3033,7 @@
 "移到应用程序文件夹并重新打开" = "Sposta in Applicazioni e riapri";
 "移除" = "Rimuovi";
 "移除导入的歌词" = "Rimuovi testo importato";
+"移除筛选条件：%@" = "Rimuovi filtro: %@";
 "移除配对" = "Dissocia";
 "稍粗" = "Medio";
 "空格子" = "Slot vuoto";
@@ -3050,6 +3064,7 @@
 "等待重发" = "In attesa di reinvio";
 "等网站显示「Synced」" = "Attendi che il sito mostri “Synced”";
 "筛选" = "Filtra";
+"筛选结果" = "Risultati filtrati";
 "签名" = "Firma";
 "签名与脚本内容或清单中的公钥不符" = "La firma non corrisponde al contenuto dello script o alla chiave pubblica nel manifest";
 "签名密钥（可选）" = "Chiave di firma (facoltativa)";

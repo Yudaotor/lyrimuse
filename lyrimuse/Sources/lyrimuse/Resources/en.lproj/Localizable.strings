@@ -46,6 +46,7 @@
 "%1$@拒收：%2$@" = "%1$@ rejected it: %2$@";
 "%1$@（%2$@）" = "%1$@ (%2$@)";
 "%1$@：%2$@" = "%1$@: %2$@";
+"%1$@；%2$@" = "%1$@. %2$@";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致" = "Only %2$d of %1$d candidates were corroborated; their lyrics may differ";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致#one" = "Only %2$d of %1$d candidates was corroborated; their lyrics may differ";
 "%1$d 条候选在这些项上完全相同：%2$@" = "All %1$d candidates scored identically on: %2$@";
@@ -155,6 +156,7 @@
 "%@（续）" = "%@ (cont.)";
 "%@，已下载" = "%@, downloaded";
 "%@，打开后再确认权限" = "%@. Permission is checked once open";
+"%@，来自附加信息（逐字时间轴、译文），与歌词正文无关" = "%@. The gap comes from extras (word-level timing, translations), not from the lyrics themselves";
 "%@，点按下载" = "%@, click to download";
 "%d 个存在差异" = "%d different";
 "%d 个完全一致" = "%d identical";
@@ -408,6 +410,7 @@
 "《%1$@》：%2$@" = "“%1$@”: %2$@";
 "「%@」上次推送失败" = "Last push to “%@” failed";
 "「%@」不接受外部的播放控制" = "“%@” doesn’t accept playback control from other apps";
+"「%@」中无匹配的歌曲" = "No Matches in “%@”";
 "「%@」已在列表中" = "“%@” is already in this list";
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "“%@” is already built in. Select it under Music Apps above";
 "「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令" = "“%@” can’t be used to sync lyric timing. This feature reads playback position by having the browser run a small piece of JavaScript, and this app provides no scripting command for that";
@@ -769,6 +772,8 @@
 "全部标为纯音乐" = "Mark All as Instrumental";
 "全部歌手" = "All Artists";
 "全部歌曲" = "All Songs";
+"全部歌曲中找到 %@ 首" = "%@ matches in all songs";
+"全部歌曲中找到 %@ 首#one" = "%@ match in all songs";
 "全部步骤" = "All Steps";
 "全部渠道" = "All Channels";
 "全部源重新查询" = "re-queried every source";
@@ -875,7 +880,6 @@
 "分差仅 %1$d 分（%2$@），接近平分" = "Score gap: only %1$d (%2$@) — nearly tied";
 "分差仅 %d 分" = "Score gap: only %d";
 "分差仅 %d 分，接近平分" = "Score gap: only %d — nearly tied";
-"分差来自附加信息（逐字时间轴、译文），与歌词正文无关" = "The gap comes from extras (word-level timing, translations), not from the lyrics themselves";
 "分数 %@ · %@ 行" = "Score %@ · %@ lines";
 "分数 %@ · %@ 行#one" = "Score %@ · %@ line";
 "分母为当前启用的 %d 个源；较早的条目当时可用的源可能更少" = "The denominator is the %d sources enabled now; older entries may have had fewer available at the time";
@@ -904,6 +908,7 @@
 "删除中…" = "Removing…";
 "删除其他译文语言的模型（%@）" = "Delete Models for Other Translation Languages (%@)";
 "删除前会先自动备份" = "A backup is made before deleting";
+"删除前会自动备份，可在「⋯」菜单中恢复" = "A backup is made first, and you can restore it from the “⋯” menu";
 "删除前先备份歌词…" = "Backing up lyrics before deleting…";
 "删除副本" = "Delete Copies";
 "删除副本…" = "Delete Copies…";
@@ -918,6 +923,8 @@
 "删除这条收听？" = "Delete this listen?";
 "删除选中的 %@ 条" = "Delete %@ Songs";
 "删除选中的 %@ 条#one" = "Delete %@ Song";
+"删除选中的 %@ 条…" = "Delete %@ Songs…";
+"删除选中的 %@ 条…#one" = "Delete %@ Song…";
 "别名轮：无可用候选" = "Alias round: no usable candidate";
 "别名轮：补读音" = "Alias round: missing romanization";
 "别名轮：重新查询未应答的歌词源" = "Alias round: re-queried sources that didn’t respond";
@@ -1187,6 +1194,7 @@
 "在「歌词显示」中选择译文和读音的显示位置" = "Choose where translations and romanization appear in Lyrics Display";
 "在主歌词下方增加一行。译文和读音对应当前句，「下一句」显示即将演唱的歌词，选择后展开区不再重复显示下一句预览。空间不足时歌词行自动增高" = "Adds a line under the main lyric. Translation and Romanization match the current line; Next Line shows the upcoming one, and the expanded area then no longer repeats the next-line preview. The lyric row grows when space runs short";
 "在企业微信群中：群设置 → 群机器人 → 添加机器人，创建后拷贝 Webhook 地址，无需额外的签名设置" = "In your WeCom group: Group Settings → Group Bots → Add a Bot, then copy the webhook URL after creating it. No extra signature setup is needed";
+"在全部歌曲中查找" = "Search All Songs";
 "在其他设备上播放，Last.fm 已收到" = "Playing on another device; Last.fm has received it";
 "在其他设备上播放，ListenBrainz 已收到" = "Playing on another device; ListenBrainz has received it";
 "在列表中显示" = "Show in List";
@@ -1504,6 +1512,8 @@
 "已导入，另有 %@ 个文件未使用" = "Imported. %@ other files weren’t used";
 "已导入，另有 %@ 个文件未使用#one" = "Imported. %@ other file wasn’t used";
 "已导出的歌词文件将一并删除。再次播放这首歌曲时会重新匹配，结果可能不同" = "Its exported lyrics file is deleted too. The song is matched again the next time it plays, and the result may differ";
+"已导出的歌词文件将一并删除。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Their exported lyrics files are deleted too. A backup is made first, and you can restore it from the “⋯” menu. These songs are matched again the next time they play, and the results may differ";
+"已导出的歌词文件将一并删除，其中 %@ 条经过人工修正。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Their exported lyrics files are deleted too; %@ of these were edited manually. A backup is made first, and you can restore it from the “⋯” menu. These songs are matched again the next time they play, and the results may differ";
 "已导出的歌词文件将一并删除，此操作无法撤销。再次播放这些歌曲时会重新匹配，结果可能不同" = "Their exported lyrics files are deleted too, and this can’t be undone. These songs are matched again the next time they play, and the results may differ";
 "已导出的歌词文件将一并删除，此操作无法撤销；其中 %@ 条经过人工修正。再次播放这些歌曲时会重新匹配，结果可能不同" = "Their exported lyrics files are deleted too, and this can’t be undone; %@ of these were edited manually. These songs are matched again the next time they play, and the results may differ";
 "已导出设置与歌词库两个文件（%@），迁移时请一并拷贝" = "Exported two files, settings and lyrics library (%@). Copy both when moving to a new Mac";
@@ -2891,8 +2901,11 @@
 "清理…" = "Clean Up…";
 "清理并重启" = "Clean Up and Restart";
 "清空全部时间轴校准" = "Clear All Timing Calibrations";
+"清空全部时间轴校准…" = "Clear All Timing Calibrations…";
 "清空全部电台校准" = "Clear All Radio Calibrations";
+"清空全部电台校准…" = "Clear All Radio Calibrations…";
 "清空全部缓存" = "Clear All Cache";
+"清空全部缓存…" = "Clear All Cache…";
 "清空导入库？" = "Clear the import library?";
 "清空搜索" = "Clear Search";
 "清除" = "Clear";
@@ -3020,6 +3033,7 @@
 "移到应用程序文件夹并重新打开" = "Move to Applications and Reopen";
 "移除" = "Remove";
 "移除导入的歌词" = "Remove Imported Lyrics";
+"移除筛选条件：%@" = "Remove filter: %@";
 "移除配对" = "Unpair";
 "稍粗" = "Medium";
 "空格子" = "Empty slot";
@@ -3050,6 +3064,7 @@
 "等待重发" = "Waiting to resend";
 "等网站显示「Synced」" = "Wait until the website shows “Synced”";
 "筛选" = "Filter";
+"筛选结果" = "Filtered Results";
 "签名" = "Signature";
 "签名与脚本内容或清单中的公钥不符" = "The signature doesn’t match the script or the public key in its manifest";
 "签名密钥（可选）" = "Signature Secret (Optional)";

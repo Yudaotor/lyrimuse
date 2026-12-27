@@ -520,8 +520,8 @@ struct LyricsDecisionSheet: View {
         case let .sameLyrics(contenders, gap, percent, nearTie, separator):
             var detail = gapSentence(gap: gap, percent: percent, nearTie: nearTie,
                                      sayNearTie: true, separator: separator)
-            // 内容一致意味着分差比的是包装,不是词本身 —— 这句话是这一档判词的全部价值。
-            detail += " " + L10n.t("分差来自附加信息（逐字时间轴、译文），与歌词正文无关")
+            // 内容一致意味着分差比的是包装,不是词本身 —— 这句话是这一档判词的全部价值。没有分差时不说。
+            if gap > 0 { detail = String(format: L10n.t("%@，来自附加信息（逐字时间轴、译文），与歌词正文无关"), detail) }
             return (String(format: L10n.t("%d 个源的歌词正文相同"), contenders), detail)
 
         case let .decisiveNegative(term, loser, gap):
@@ -536,8 +536,8 @@ struct LyricsDecisionSheet: View {
             // 跟 .sameLyrics 的分水岭:那边每条候选都拿到了别的源的内容印证,这边没有。
             // 给出**计数**而不是只说「不是每条都有」——读的人眼睛正盯着冠亚两行,
             // 光说"不是每条"很容易读成"这两份不是同一份词",而它们往往恰恰是同一份。
-            detail += " " + String(format: L10n.plural("%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致", count: corroborated),
-                                   contenders, corroborated)
+            detail = joined(detail, String(format: L10n.plural("%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致", count: corroborated),
+                                           contenders, corroborated))
             // 标题两件事都说全:分差极小 **且** 内容印证不全 —— 后者才是这一档跟
             // .sameLyrics 的分水岭,也是真正值得人工看一眼的原因。
             return (L10n.t("接近平分，但内容印证不完整"), detail)
@@ -574,8 +574,13 @@ struct LyricsDecisionSheet: View {
                 ? String(format: L10n.t("分差 %d 分"), gap)
                 : String(format: L10n.t("分差 %1$d 分（%2$@）"), gap, pct)
         }
-        if let extra = separatorText(separator) { s += " " + extra }
+        if let extra = separatorText(separator) { s = joined(s, extra) }
         return s
+    }
+
+    /// 判词里前后两句话接起来,中间的标点跟着界面语言。
+    private func joined(_ first: String, _ second: String) -> String {
+        String(format: L10n.t("%1$@；%2$@"), first, second)
     }
 
     /// 冠亚「差在哪」那半句。`.multiple` 返回 nil —— 见 verdictText 头注。
@@ -757,10 +762,10 @@ struct LyricsDecisionSheet: View {
                       queryReasonLabel(m))
     }
 
-    /// 路径 / 是否采用 / 算法是否过期 / 时间 —— 这一轮的"身份信息",一行胶囊。
+    /// 路径 / 是否采用 / 算法是否过期 / 时间 —— 这一轮的"身份信息",一排胶囊,放不下时整颗换到下一行。
     @ViewBuilder
     private func chipsRow(_ decision: LyricsResolutionDecision) -> some View {
-        HStack(spacing: 8) {
+        SettingsFlowRow(spacing: 8) {
             InfoChip(icon: "clock.arrow.circlepath", text: pathLabel(decision), tint: .blue)
             if let applied = decision.applied {
                 InfoChip(icon: applied ? "checkmark.circle" : "equal.circle",

@@ -5810,6 +5810,31 @@ func runSourceContractSettingsTests() {
                     && sourceBytes(manager, contain: "isLowConfidence: LyricsManagerStatus.isLowConfidence(score: s.lyricsScore, kind: kind,")
                     && sourceBytes(manager, contain: "hasManualPick: !s.manualPickSHA.isEmpty"),
                     true, "歌词管理: 「低可信」胶囊读条目的 lyrics_score,按 isLowConfidence 认,手动采纳的不算")
+        // 列表空着就出那一页说明:占位行也过筛选,不能因为有占位行就留一片空白。
+        expectEqual(sourceHas(manager, "} else if sortedFiltered.isEmpty {") && !sourceHas(manager, "placeholderSummary == nil {\nemptyListState"),
+                    true, "歌词管理: 列表空着就说明原因,不看有没有占位行")
+        // 在某一类里搜不到时整库按同一个词数一遍,放在后台;跟列表筛选用同一个谓词。
+        let countBody = sourceBody("private func countLibraryMatches()", in: manager)
+        expectEqual(countBody.contains("Task.detached") && countBody.contains("matchesSearch(q)")
+                    && countBody.contains("token == libraryMatchesToken")
+                    && sourceHas(sourceBody("private var filtered: [EnrichCacheStore.Summary]", in: manager), "!s.matchesSearch(q)"),
+                    true, "歌词管理: 全库首数在后台数,跟列表同一个谓词,条件变了就作废")
+        // 选了歌手,专辑只列他的;换歌手时不属于他的专辑去掉。
+        expectEqual(sourceHas(manager, "options: albumOptions.map")
+                    && sourceBody("private var albumOptions", in: manager).contains("$0.normPrimaryArtist == artist")
+                    && sourceBody("private var artistChip", in: manager).contains("dropAlbumOfOtherArtist()")
+                    && sourceBody("private func dropAlbumOfOtherArtist()", in: manager).contains("albumOptions.contains(where: { $0.key == album })"),
+                    true, "歌词管理: 专辑跟着选的歌手收窄,换歌手时去掉不是他的专辑")
+        // 「会自动备份」跟真正打快照用同一个判断。
+        expectEqual(sourceBody("public func delete(keys: Set<String>) async", in: storeSource).contains("if Self.deletionTakesSnapshot(count: victims.count) {")
+                    && sourceBody("private var batchDeleteMessage", in: manager).contains("EnrichCacheStore.deletionTakesSnapshot(count: pendingDeleteKeys.count)")
+                    && sourceBody("private var batchSelectionPanel", in: manager).contains("EnrichCacheStore.deletionTakesSnapshot(count: picked.count)")
+                    && sourceBody("static func deletionTakesSnapshot(count: Int)", in: storeSource).contains("count >= autoSnapshotDeleteThreshold || lyricsDirMissesTrash"),
+                    true, "歌词管理: 删除确认里说不说「会自动备份」跟真打快照同一个判断")
+        // 弹确认框的菜单项带「…」。
+        expectEqual(["清空全部缓存…", "清空全部时间轴校准…", "清空全部电台校准…"].allSatisfy { sourceBytes(manager, contain: "Label(L10n.t(\"\($0)\")") }
+                    && sourceBody("private func multiItemMenu", in: manager).contains("删除选中的 %@ 条…"),
+                    true, "歌词管理: 弹确认框的菜单项带「…」")
         // 逐句编辑也标出正在唱的那一句,找法同预览(11 章决策 81)。
         expectEqual(lineEditorSource.contains("LyricsPreviewText.currentRow(times: entries.map(\\.ms),")
                     && lineEditorSource.contains("row(index, isCurrent: index == current, changed: changed, sIndex: pairs[index])")

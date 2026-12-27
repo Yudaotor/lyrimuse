@@ -201,7 +201,7 @@ func runLyricsManagerTests() {
             expectEqual(sourceHas(flow, "LyricsManagerModePicker(") && !sourceHas(spot, "HStack(spacing: 10) { LyricsManagerModePicker("),
                         true, "三选一短档名: \(name)把三选一放在 SettingsFlowRow 里(它按整行宽度问超宽项)")
         }
-        expectEqual(sourceHas(rowSpot, "SettingsTrailingAccessoryRow(spacing: 28, lineSpacing: 10) { SettingsFlowRow(spacing: 10) {")
+        expectEqual(sourceHas(rowSpot, "SettingsTrailingAccessoryRow(spacing: 28, lineSpacing: 10) { SettingsFlowRow(spacing: 10, centersRowItems: true) {")
                     && !sourceHas(rowSpot, "Spacer(minLength:"), true,
                     "三选一短档名: 控制行走 SettingsTrailingAccessoryRow,左边最宽那一样放不下时「编辑歌词」单占一行")
         for signature in ["struct LyricsManagerFollowButton: View {", "struct LyricsCompareHeader: View {",
@@ -269,11 +269,11 @@ func runLyricsManagerTests() {
         expectEqual(sourceHas(detail, #"} else { ContentUnavailableView { Label(L10n.t("正在搜索歌词…"), systemImage: "magnifyingglass")"#),
                     true, "引擎未运行占位行: 引擎在时详情页照旧「正在搜索歌词…」")
         expectEqual(sourceHas(sourceBody("struct LyricsManagerSongListRow: View", in: table),
-                              "engineNotRunning: nowPlaying.engineNotRunning)")
+                              "engineNotRunning: nowPlaying.engineNotRunning,")
                     && sourceHas(sourceBody("func update(key: String?, artwork: NSImage?, engineNotRunning: Bool)", in: table),
                                  "if engineNotRunning != self.engineNotRunning { self.engineNotRunning = engineNotRunning }"),
                     true, "引擎未运行占位行: 列表各行从 LyricsManagerListNowPlaying 读引擎状态")
-        expectEqual(sourceHas(sourceBody("private var status: some View", in: parts),
+        expectEqual(sourceHas(sourceBody("struct LyricsManagerSongStatus: View", in: parts),
                               #"if summary.isSearching { Text(engineNotRunning ? L10n.t("歌词引擎未运行") : L10n.t("搜索歌词中…"))"#),
                     true, "引擎未运行占位行: 列表行右边说「歌词引擎未运行」,引擎在时照旧「搜索歌词中…」")
     }
@@ -330,16 +330,40 @@ func runLyricsManagerTests() {
                     [5, 2, 1, 2, 1], "状态胶囊: 计数一遍扫完,各档互不干扰")
         expectEqual(LyricsManagerStatus.lowConfidence.matches(facts(.lineByLine, low: true)) && !LyricsManagerStatus.lowConfidence.matches(facts(.lineByLine)), true,
                     "状态胶囊: 低可信按 isLowConfidence 认")
-        expectEqual([LyricsManagerStatus.isLowConfidence(score: 1, kind: .lineByLine, isManual: false, hasManualPick: false),
-                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .wordByWord, isManual: false, hasManualPick: false),
-                     LyricsManagerStatus.isLowConfidence(score: 2, kind: .lineByLine, isManual: false, hasManualPick: false),
-                     LyricsManagerStatus.isLowConfidence(score: 0, kind: .lineByLine, isManual: false, hasManualPick: false),
-                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .plainText, isManual: false, hasManualPick: false),
-                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .instrumental, isManual: false, hasManualPick: false),
-                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .lineByLine, isManual: true, hasManualPick: false),
-                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .lineByLine, isManual: false, hasManualPick: true)],
+        func low(_ score: Int, _ kind: LyricsKind, manual: Bool = false, pick: Bool = false) -> Bool {
+            LyricsManagerStatus.isLowConfidence(score: score, kind: kind, isManual: manual, hasManualPick: pick)
+        }
+        expectEqual([low(1, .lineByLine), low(1, .wordByWord), low(2, .lineByLine), low(0, .lineByLine), low(1, .plainText),
+                     low(1, .instrumental), low(1, .lineByLine, manual: true), low(1, .lineByLine, pick: true)],
                     [true, true, false, false, false, false, false, false],
-                    "状态胶囊: 低可信 = 自动选的、带时间轴、只得 1 分;手动采纳的(带 manual_pick_sha)不算")
+                    "状态胶囊: 低可信 = 自动选的、带时间轴、只得 1 分;手动采纳的(带 manual_pick_sha)的不算")
+
+        // 列表上面那一行的标题:筛选弹层里选着东西就不说「全部歌曲」,也不说成某一类;只选状态胶囊写那一类;在搜优先。
+        expectEqual([LyricsManagerListHeading.of(searching: false, popoverFilters: false, status: .all),
+                     LyricsManagerListHeading.of(searching: false, popoverFilters: true, status: .all),
+                     LyricsManagerListHeading.of(searching: false, popoverFilters: true, status: .adjusted),
+                     LyricsManagerListHeading.of(searching: false, popoverFilters: false, status: .adjusted),
+                     LyricsManagerListHeading.of(searching: true, popoverFilters: true, status: .adjusted)],
+                    [.all, .filtered, .filtered, .status, .found], "列表标题: 五种情形")
+
+        // 筛选单选表:按归并键数,展示名取表里的,没有展示名的(没有专辑的歌)不列,按展示名排。
+        let facets = LyricsManagerFacet.tally(["b", "a", "b", "", "b", "x"], titles: ["a": "Zed", "b": "Alpha"])
+        expectEqual(facets, [LyricsManagerFacet(key: "b", title: "Alpha", count: 3), LyricsManagerFacet(key: "a", title: "Zed", count: 1)],
+                    "筛选单选表: 首数按归并键数,没有展示名的不列,按展示名排")
+
+        // 按专辑分组:组头歌手取这一组里最多的写法,跟排序无关;行里只写时长,歌手不一样时照写。
+        let fold: (String) -> String = { $0.lowercased() }
+        expectEqual([LyricsManagerAlbumGrouping.headerArtist(["A & B", "A", "a", "A & C"], key: fold), LyricsManagerAlbumGrouping.headerArtist(["A & B", "A"], key: fold),
+                     LyricsManagerAlbumGrouping.headerArtist([], key: fold)],
+                    ["A", "A & B", ""], "按专辑分组: 组头歌手取最多的写法,一样多取先出现的")
+        func subtitle(_ artist: String, header: String, _ duration: String) -> String {
+            LyricsManagerAlbumGrouping.rowSubtitle(shownArtist: artist, rowArtist: artist, headerArtist: header, duration: duration, key: fold)
+        }
+        expectEqual([subtitle("a", header: "A", "3:46"), subtitle("A & B", header: "A", "3:46"), subtitle("A", header: "A", ""),
+                     subtitle("A & B", header: "A", "")],
+                    ["3:46", "A & B · 3:46", "A", "A & B"], "按专辑分组: 行里不重复组头的歌手,不一样时照写,没有时长也不留空行")
+        expectEqual(LyricsManagerAlbumGrouping.rowSubtitle(shownArtist: "Leehom Wang", rowArtist: "王力宏", headerArtist: "王力宏", duration: "4:00", key: fold),
+                    "4:00", "按专辑分组: 同一位歌手的另一种写法不算不一样")
 
         expectEqual(LyricsManagerCleanup.isInvalid(artist: "", kind: .none, isManual: false, isPinned: false, durationSecs: 30), true,
                     "清理无效记录: 没歌手、没歌词的算")
