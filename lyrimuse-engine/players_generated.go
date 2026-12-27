@@ -193,6 +193,7 @@ var playerBundleAliases = map[string]string{
 	"com.kugou.kgyouth":              kugouMusicBundleID,
 	"com.digipine.pineplayer.origin": pinePlayerBundleID,
 	"com.digipine.pineplayer.pro":    pinePlayerBundleID,
+	"com.foobar2000.mobile":          foobar2000BundleID,
 	"com.audirvana.Audirvana":        audirvanaBundleID,
 	"com.audirvana.Audirvana-Origin": audirvanaBundleID,
 	"org.spotube.spotube.nightly":    spotubeBundleID,

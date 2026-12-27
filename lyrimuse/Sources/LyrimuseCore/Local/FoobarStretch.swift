@@ -119,10 +119,17 @@ public enum FoobarStretch {
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "foobar-stretch")
 
     /// 记着的速度,不读进度条:焦点被别的 App 占着那段单问的那份按它走(`MediaControlClient.foobarProbedSnapshot`)。
-    public static var rememberedRate: Double { tracker.withLock { $0.rate } }
+    /// 会话由 iPad 版报时固定 1 倍:它没有变速,记着的是 Mac 版的。
+    public static var rememberedRate: Double {
+        FoobarMobileNowPlaying.isReporting(PlaybackPlayer.foobar2000.bundleIdentifier) ? 1 : tracker.withLock { $0.rate }
+    }
+
+    /// 只给 selftest:直接记一个速度。
+    public static func remember(rate: Double) { tracker.withLock { $0.rate = rate } }
 
     /// 这一拍该按的速度。在放时读一次进度条,会阻塞跨进程调用,在轮询的后台线程上调。
     public static func rate(anchorKey: String, playing: Bool, duration: Double?, now: Date) -> Double {
+        guard !FoobarMobileNowPlaying.isReporting(PlaybackPlayer.foobar2000.bundleIdentifier) else { return 1 }
         let away = PlayheadSliderAudience.isAway
         let reads = playing && !SourceKnockout.isOut(.foobarSlider)
             && tracker.withLock { wantsProgress($0, anchorKey: anchorKey, now: now, away: away) }

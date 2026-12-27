@@ -242,6 +242,14 @@ public enum PlayerOpenFile {
             noteFileClosed(key: cacheKey(artist: snapshot.artist, title: title), true)
             return snapshot
         }
+        if FoobarMobileNowPlaying.isReporting(bundleID) {
+            let file = FoobarMobileNowPlaying.identity(artist: snapshot.artist, title: title, playing: snapshot.playing) {
+                (snapshot.processIdentifier).map { pid in
+                    PlayerTitleSplit.openAudioPaths(pid: pid_t(pid)).map { URL(fileURLWithPath: $0).lastPathComponent }
+                } ?? []
+            }
+            return file.map { renamed(snapshot, to: $0) } ?? snapshot
+        }
         lastAppliedKey.withLock { $0 = cacheKey(artist: snapshot.artist, title: title) }
         guard let file = fileIdentity(artist: snapshot.artist, title: title, duration: snapshot.duration,
                                       pid: snapshot.processIdentifier ?? PlayerProcess.pid(bundleID: bundleID).map { Int($0) },
@@ -257,6 +265,10 @@ public enum PlayerOpenFile {
             let following = followingOpenFile(snapshot, title: title, now: now)
             guard following.reportedIsPlaying else { return following.snapshot }
         }
+        return renamed(snapshot, to: file)
+    }
+
+    private static func renamed(_ snapshot: MediaControlSnapshot, to file: PlayerTitleSplit.FileIdentity) -> MediaControlSnapshot {
         var out = snapshot.withTitle(file.title)
         if !file.artist.isEmpty { out = out.withArtist(file.artist) }
         if !file.album.isEmpty { out = out.withAlbum(file.album) }
@@ -452,7 +464,8 @@ public enum PlayerOpenFile {
     /// 另一个文件),结果记进 `CacheEntry.artworkLookUp`。一个音频文件都没开着(在线播放同名的歌、已经停了)为 nil,不挂记下的那个
     /// 文件的封面。会读盘,别在主线程调。
     public static func playingFilePath(bundleID: String?, rawArtist: String?, rawTitle: String?) -> String? {
-        guard !SourceKnockout.isOut(.playerFile), let bundleID, bundleIDs.contains(bundleID), let rawTitle else { return nil }
+        guard !SourceKnockout.isOut(.playerFile), let bundleID, bundleIDs.contains(bundleID), let rawTitle,
+              !FoobarMobileNowPlaying.isReporting(bundleID) else { return nil }
         if let now = followedFile(bundleID: bundleID, rawArtist: rawArtist, rawTitle: rawTitle) { return now.path }
         let key = cacheKey(artist: rawArtist, title: rawTitle)
         guard let entry = cache.withLock({ $0[key] }), let cached = entry.path else { return nil }
@@ -485,20 +498,25 @@ public enum PlayerOpenFile {
     /// 跟换过的快照对得上(`PlayerArtistFix.correctedTrackKey`)。
     public static func identity(bundleID: String?, rawArtist: String?, rawTitle: String?) -> PlayerTitleSplit.FileIdentity? {
         guard let bundleID, bundleIDs.contains(bundleID), let rawTitle else { return nil }
+        if FoobarMobileNowPlaying.isReporting(bundleID) {
+            return FoobarMobileNowPlaying.knownIdentity(artist: rawArtist, title: rawTitle)
+        }
         if let now = followedFile(bundleID: bundleID, rawArtist: rawArtist, rawTitle: rawTitle) { return now.identity }
         return cache.withLock { $0[cacheKey(artist: rawArtist, title: rawTitle)]?.identity }
     }
 
     /// 播放器原样报的(歌手、歌名)对上的那个文件(`applied` 找到过才有,不读盘)。取封面不用它,用 `playingFilePath`。
     public static func currentFilePath(bundleID: String?, rawArtist: String?, rawTitle: String?) -> String? {
-        guard !SourceKnockout.isOut(.playerFile), let bundleID, bundleIDs.contains(bundleID), let rawTitle else { return nil }
+        guard !SourceKnockout.isOut(.playerFile), let bundleID, bundleIDs.contains(bundleID), let rawTitle,
+              !FoobarMobileNowPlaying.isReporting(bundleID) else { return nil }
         return cache.withLock { $0[cacheKey(artist: rawArtist, title: rawTitle)]?.path }
     }
 
     /// 换过之后的这首(歌手、歌名)对上的那个文件(不读盘)。写给引擎的播放状态用(`local_file`)。记下的文件此刻没在放
     /// (`CacheEntry.closed`)时不交。
     public static func currentFilePath(bundleID: String?, artist: String, title: String) -> String? {
-        guard !SourceKnockout.isOut(.playerFile), let bundleID, bundleIDs.contains(bundleID), !title.isEmpty else { return nil }
+        guard !SourceKnockout.isOut(.playerFile), let bundleID, bundleIDs.contains(bundleID), !title.isEmpty,
+              !FoobarMobileNowPlaying.isReporting(bundleID) else { return nil }
         if SpotubePlayerInfo.needsCorrection(bundleID: bundleID) {
             guard let now = followed.withLock({ $0 }) else { return nil }
             if let path = now.state.following { return now.identity.flatMap { $0.artist == artist && $0.title == title ? path : nil } }

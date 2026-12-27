@@ -55,6 +55,10 @@ public enum PlayerVariants {
             PlayerVariant("com.digipine.pineplayer.pro", .pinePlayer, .named, name: "Pro"),
             PlayerVariant("com.digipine.pineplayer.origin", .pinePlayer, .named, name: "Origin"),
         ],
+        .foobar2000: [
+            PlayerVariant(PlaybackPlayer.foobar2000.bundleIdentifier, .foobar2000, .mac),
+            PlayerVariant(FoobarMobileNowPlaying.bundleID, .foobar2000, .ipad, limited: true),
+        ],
         .audirvana: [
             PlayerVariant(PlaybackPlayer.audirvana.bundleIdentifier, .audirvana, .named, name: "Studio"),
             PlayerVariant("com.audirvana.Audirvana-Origin", .audirvana, .named, name: "Origin"),

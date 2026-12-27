@@ -1006,9 +1006,10 @@ public final class LocalPlaybackSource: ObservableObject {
     public nonisolated static let lxMusicColdStartMaxAgeSecs: TimeInterval = 5
 
     /// 冷恢复时等默认输出设备转起来才算起点(`lxMusicColdStartPosition`)的播放器:洛雪,还有 foobar2000(设备停着时它也是先报在放、
-    /// 锚点在按下那一刻,设备 0.3~0.6 秒后才转起来,出声比转起来晚 0.05~0.1 秒,见 02 章决策 213)。纯函数,selftest 覆盖。
-    public nonisolated static func waitsForOutputDeviceOnColdStart(bundleID: String?) -> Bool {
-        bundleID == PlaybackPlayer.lxMusic.bundleIdentifier || bundleID == PlaybackPlayer.foobar2000.bundleIdentifier
+    /// 锚点在按下那一刻,设备 0.3~0.6 秒后才转起来,出声比转起来晚 0.05~0.1 秒,见 02 章决策 213)。`client` 是报会话的那个版本:iPad 版 foobar2000 冷恢复时锚点只早 0.08~0.1 秒,不等。纯函数,selftest 覆盖。
+    public nonisolated static func waitsForOutputDeviceOnColdStart(bundleID: String?, client: String? = nil) -> Bool {
+        guard client != FoobarMobileNowPlaying.bundleID else { return false }
+        return bundleID == PlaybackPlayer.lxMusic.bundleIdentifier || bundleID == PlaybackPlayer.foobar2000.bundleIdentifier
     }
 
     /// 冷恢复等设备的播放器各自往设备送声的进程:`leadSecs` 是进程开始送声到真出声隔多久(设备的在转信号不可信时按它估),
@@ -3759,7 +3760,7 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// 这一拍的读数要不要按这次冷恢复等默认设备:`waitsForOutputDeviceOnColdStart` 的播放器,洛雪选了别的输出设备时除外。
     private func coldStartWaitsForOutputDevice(bundleID: String?) -> Bool {
-        Self.waitsForOutputDeviceOnColdStart(bundleID: bundleID)
+        Self.waitsForOutputDeviceOnColdStart(bundleID: bundleID, client: MediaControlClient.reportingClient(forBundleID: bundleID))
             && !(lxColdStartSkipsLXMusic && bundleID == PlaybackPlayer.lxMusic.bundleIdentifier)
     }
 

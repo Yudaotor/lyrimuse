@@ -87,6 +87,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "progress-bar-duration", summary: "系统会话不报时长时按播放器界面进度条补:认哪根滑块 / 换歌头一秒不读 / 界面停住或长度没更新不认 / 只对开了开关的播放器 / 接线契约", run: runProgressBarDurationTests),
     TestGroup(name: "plexamp", summary: "Plexamp:本机播放器接口的时间线解析 / 循环档 / 失焦控制路径 / 接线契约", run: runPlexampTests),
     TestGroup(name: "foobar", summary: "foobar2000:开播锚点随封面重报那一份不采信 / 按开着的文件认当前文件 / 光盘占位图 / 播放顺序与音量 / 失焦时的菜单 / 播放列表 / 接线契约", run: runFoobarTests),
+    TestGroup(name: "ipad-foobar", summary: "iPad 版 foobar2000:按 Mac 版认 / 冷恢复不等设备、不带变速 / 没标签按文件名拆、不读它容器里的文件 / 占位图", run: runFoobarMobileTests),
     TestGroup(name: "playback-state", summary: "播放状态文件(App 写、引擎读):契约样例(与引擎共用)/ 序号与位置 / 撕裂快照守卫 / 封面标识", run: runPlaybackStateTests),
     TestGroup(name: "plugin-cover", summary: "自定义歌词来源的封面请引擎代取:来路 / 跟引擎的文件约定 / 只读引擎写下的文件 / 换尺寸档不碰它 / Discord 不用它 / 接线契约", run: runPluginCoverFetchTests),
     TestGroup(name: "player-query", summary: "App 代引擎跑的播放器查询:请求判定 / 固定脚本的守卫 / 网页队列 JS / 契约键名", run: runPlayerQueryTests),

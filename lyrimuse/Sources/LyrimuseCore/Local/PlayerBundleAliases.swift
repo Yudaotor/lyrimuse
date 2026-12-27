@@ -7,7 +7,7 @@ import LyrimuseCoreLyrics
 /// 收窄的判据照本体走;找它的进程、单问它的会话和封面、判装没装、取图标、启动它时几个都试(`all(for:)`、`inProbeOrder(for:)`、
 /// `applicationURL(forBundleID:)`、`isInstalled(_:)`)。见 02 章决策 165。
 ///
-/// `otherClients` 是另一个程序的那几个(iPad 版网易云、iPad 版 QQ 音乐、iPad 版酷狗、酷狗概念版):报给系统的会话按本体认,菜单、界面、本机
+/// `otherClients` 是另一个程序的那几个(iPad 版网易云、iPad 版 QQ 音乐、iPad 版酷狗、酷狗概念版、iPad 版 foobar2000):报给系统的会话按本体认,菜单、界面、本机
 /// 数据却跟本体不一样,按本体的程序界面或数据去找它的地方(进程号、辅助功能 / 完全磁盘访问那两行)不算它;引擎也读它容器的
 /// `containerReadClients` 在完全磁盘访问那一行算它。见 02 章决策 198、204、292、361。
 public enum PlayerBundleAliases {
@@ -20,13 +20,14 @@ public enum PlayerBundleAliases {
         QQIPadNowPlaying.bundleID: .qqMusic,
         KugouIPadNowPlaying.bundleID: .kugou,
         KugouLiteNowPlaying.bundleID: .kugou,
+        FoobarMobileNowPlaying.bundleID: .foobar2000,
         SpotubePlayerInfo.nightlyBundleID: .spotube,
         SpotubePlayerInfo.legacyBundleID: .spotube,
     ]
 
     public static let otherClients: Set<String> = [
         NetEaseIPadNowPlaying.bundleID, QQIPadNowPlaying.bundleID, KugouIPadNowPlaying.bundleID,
-        KugouLiteNowPlaying.bundleID,
+        KugouLiteNowPlaying.bundleID, FoobarMobileNowPlaying.bundleID,
     ]
 
     /// 别名换成它所属的内置播放器的 bundle id;不是别名原样交回。纯函数,selftest 覆盖。
