@@ -36,10 +36,10 @@ func TestLyricsCandidateAddsNothingShown(t *testing.T) {
 			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
 		}
 	}
-	if keepsShownLyricsOver(enrichEntry{Lyrics: bt(rescoreTestNewBody)}, &same) {
+	if keepsShownLyricsOver(enrichEntry{Lyrics: bt(rescoreTestNewBody)}, nil, &same) {
 		t.Error("原文相同的不归这里管(补逐字、换源记账照旧)")
 	}
-	if keepsShownLyricsOver(cur, nil) {
+	if keepsShownLyricsOver(cur, nil, nil) {
 		t.Error("没有冠军时谈不上留")
 	}
 }
@@ -113,5 +113,48 @@ func TestUpgradeRetryKeepsSameShownLyrics(t *testing.T) {
 	e = run("Upgrade Changed", strings.Replace(shownSameBody, "first line", "first lane", 1))
 	if !e.Lyrics.EqualString(rescoreTestNewBody) || e.LyricsSource != "deezer" {
 		t.Errorf("看得出差别照常升级: source=%q lyrics=%q", e.LyricsSource, e.Lyrics)
+	}
+}
+
+// 先上屏后留住的那份,重评和升级重试在同样条件下也不换掉它:按这一轮的分比,不看条目里存着的旧分;手动重新匹配照换。
+func TestStoredLyricsKeptWhenCloseToChampion(t *testing.T) {
+	setFeatureForTest(t, func(f *featureFlags) { f.LyricsSourceMode, f.PreferLocalFileLyrics = lyricsModeSmart, false })
+	shown, winner := closePair()
+	scored := []scoredLyricCandidateResult{winner, shown}
+	cur := enrichEntry{Lyrics: bt(shown.Lyrics), LyricsSource: "kugou", LyricsScore: 900, LyricsScoringVersion: lyricsScoringVersion - 1}
+	if !rescoreKeepsLyrics(cur, scored, &scored[0], false, false) {
+		t.Error("重评:分不出高下,该留着现存这份")
+	}
+	if rescoreKeepsLyrics(cur, scored, &scored[0], true, false) {
+		t.Error("手动重新匹配:照冠军换")
+	}
+	cur.stampLyricsScoring()
+	if lyricsUpgradeApplies(cur, scored, &scored[0], 180) {
+		t.Error("升级重试:存着的分低 300 多,这一轮只差 29 分,不该换")
+	}
+
+	for name, c := range map[string]struct {
+		e      enrichEntry
+		scored []scoredLyricCandidateResult
+	}{
+		"这一轮高出 30 分": {cur, func() []scoredLyricCandidateResult {
+			w := winner
+			w.Score++
+			return []scoredLyricCandidateResult{w, shown}
+		}()},
+		"现存这份不在这一轮里": {cur, []scoredLyricCandidateResult{winner}},
+		"现存的译文是机翻的,冠军自带译文": {func() enrichEntry {
+			e := cur
+			e.LyricsTr, e.LyricsTrLang, e.LyricsTrSource = bt(closeAux(10000, 20, "机翻")), "zh", lyricsTrSourceMachine
+			return e
+		}(), func() []scoredLyricCandidateResult {
+			w := winner
+			w.LyricsTr, w.LyricsTrLang = closeAux(10300, 20, "译文"), "zh"
+			return []scoredLyricCandidateResult{w, shown}
+		}()},
+	} {
+		if !lyricsUpgradeApplies(c.e, c.scored, &c.scored[0], 180) {
+			t.Errorf("%s:照常升级", name)
+		}
 	}
 }

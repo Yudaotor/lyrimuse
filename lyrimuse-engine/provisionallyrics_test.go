@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"log"
 	"os"
 	"strings"
@@ -175,5 +176,154 @@ func TestKeepShownLyrics(t *testing.T) {
 	changed := []scoredLyricCandidateResult{qqSame, {Source: "kugou", Score: 1100, Lyrics: "[00:01.00]a\n[00:02.00]c"}}
 	if got := keepShownLyrics(changed, &changed[0], &onScreen); got != &changed[0] {
 		t.Errorf("屏上那个源这一轮给的跟屏上不一样了,照旧用挑出来的")
+	}
+}
+
+// closeBody:20 行英文歌词,从 startMs 起每行 5 秒。edit 改掉其中几行。
+func closeBody(startMs int, edit map[int]string) string {
+	words := strings.Fields("river window garden summer paper silver thunder morning highway shadow mirror candle ocean winter station letter velvet engine harbor signal")
+	var b strings.Builder
+	for i, w := range words {
+		text := "I keep walking past the " + w + " where you said goodbye"
+		if s, ok := edit[i]; ok {
+			text = s
+		}
+		b.WriteString(formatLRCTime(startMs+i*5000) + text + "\n")
+	}
+	return b.String()
+}
+
+func closeAux(startMs, lines int, text string) string {
+	var b strings.Builder
+	for i := range lines {
+		b.WriteString(formatLRCTime(startMs+i*5000) + text + "\n")
+	}
+	return b.String()
+}
+
+func closeWords(startMs, lines int) string {
+	var b strings.Builder
+	for i := range lines {
+		ms := startMs + i*5000
+		fmt.Fprintf(&b, "[%d,3000](%d,3000,0)I keep walking past\n", ms, ms)
+	}
+	return b.String()
+}
+
+func closePair() (shown, winner scoredLyricCandidateResult) {
+	one := map[int]string{3: "I keep walkin' past the summer where you said goodbye"}
+	shown = scoredLyricCandidateResult{Source: "kugou", Score: 1200, Lyrics: closeBody(10000, one)}
+	winner = scoredLyricCandidateResult{Source: "qq", Score: 1200 + lyricsUpgradeMinGain - 1, Lyrics: closeBody(10300, nil)}
+	return shown, winner
+}
+
+// 屏上那份跟胜者分不出高下才留:分差、正文、时间轴、东西全不全,缺一样都照换。
+func TestCloseShownLyrics(t *testing.T) {
+	setFeatureForTest(t, func(f *featureFlags) { f.LyricsSourceMode, f.PreferLocalFileLyrics = lyricsModeSmart, false })
+	type pair = [2]*scoredLyricCandidateResult
+	for name, c := range map[string]struct {
+		edit func(p pair)
+		want bool
+	}{
+		"差 29 分、早 0.3 秒": {func(pair) {}, true},
+		"差 30 分":         {func(p pair) { p[1].Score++ }, false},
+		"整首差 0.31 秒":     {func(p pair) { p[1].Lyrics = closeBody(10310, nil) }, false},
+		"整首早 0.31 秒":     {func(p pair) { p[1].Lyrics = closeBody(9690, nil) }, false},
+		"另一首歌": {func(p pair) {
+			p[1].Lyrics = strings.NewReplacer("I keep walking past the", "somebody told me about", "where you said goodbye", "under neon lights tonight").Replace(p[1].Lyrics)
+		}, false},
+		"一半的句子不同": {func(p pair) {
+			other := strings.Fields("brother sister teacher doctor painter dancer baker sailor farmer")
+			edit := map[int]string{}
+			for i, w := range other {
+				edit[i*2] = "maybe tomorrow my " + w + " will bring us home again"
+			}
+			p[1].Lyrics = closeBody(10300, edit)
+		}, false},
+		"胜者末尾多一行": {func(p pair) { p[1].Lyrics += "[02:10.00]And then the lights went out\n" }, false},
+		"胜者多三行": {func(p pair) {
+			p[1].Lyrics = "[00:01.00]Ladies and gentlemen here we go again tonight\n[00:03.00]Put your hands together for the band\n[00:05.00]One two three and everybody sing it loud\n" + p[1].Lyrics
+		}, false},
+		"胜者有逐字": {func(p pair) { p[1].LyricsYRC = closeWords(10300, 20) }, false},
+		"都有逐字":  {func(p pair) { p[0].LyricsYRC, p[1].LyricsYRC = closeWords(10000, 20), closeWords(10300, 20) }, true},
+		"胜者有译文": {func(p pair) { p[1].LyricsTr, p[1].LyricsTrLang = closeAux(10300, 20, "译文"), "zh" }, false},
+		"胜者的译文更全": {func(p pair) {
+			p[0].LyricsTr, p[0].LyricsTrLang = closeAux(10000, 17, "译文"), "zh"
+			p[1].LyricsTr, p[1].LyricsTrLang = closeAux(10300, 20, "译文"), "zh"
+		}, false},
+		"译文差一行": {func(p pair) {
+			p[0].LyricsTr, p[0].LyricsTrLang = closeAux(10000, 19, "译文"), "zh"
+			p[1].LyricsTr, p[1].LyricsTrLang = closeAux(10300, 20, "译文"), "zh-Hans"
+		}, true},
+		"译文是别的语言": {func(p pair) {
+			p[0].LyricsTr, p[0].LyricsTrLang = closeAux(10000, 20, "traducción"), "es"
+			p[1].LyricsTr, p[1].LyricsTrLang = closeAux(10300, 20, "译文"), "zh"
+		}, false},
+		"只有屏上那份有译文": {func(p pair) { p[0].LyricsTr, p[0].LyricsTrLang = closeAux(10000, 20, "译文"), "zh" }, true},
+		"胜者有罗马音":    {func(p pair) { p[1].LyricsRoma = closeAux(10300, 20, "roma") }, false},
+		"胜者有背景人声":   {func(p pair) { p[1].LyricsBG = closeWords(11000, 2) }, false},
+	} {
+		shown, winner := closePair()
+		c.edit(pair{&shown, &winner})
+		if got := closeShownLyrics(shown, winner); got != c.want {
+			t.Errorf("%s:得到 %v,想要 %v", name, got, c.want)
+		}
+	}
+	shown, winner := closePair()
+	setFeatures(featureFlags{LyricsSourceMode: lyricsModePriority})
+	if closeShownLyrics(shown, winner) {
+		t.Error("「顺序优先」不比分,不按这条留")
+	}
+	setFeatures(featureFlags{LyricsSourceMode: lyricsModeSmart, PreferLocalFileLyrics: true})
+	if !closeShownLyrics(shown, winner) {
+		t.Error("两份都不是文件自带的,照常留")
+	}
+	winner.Source = localFileLyricsSource
+	if closeShownLyrics(shown, winner) {
+		t.Error("优先用文件自带的歌词时,文件那份要换上来")
+	}
+}
+
+// 补提交与最终定案同一套判据:收齐后分数接近的另一个源不换掉屏上那份,屏上那份这一轮借到了译文就补提交一次,还是原来的源。
+func TestProvisionalKeepsCloseShownLyrics(t *testing.T) {
+	setFeatureForTest(t, func(f *featureFlags) {
+		f.LyricsSourceMode, f.PreferLocalFileLyrics = lyricsModeSmart, false
+		f.LyricsSources = map[string]bool{"qq": true, "kugou": true}
+	})
+	shown, winner := closePair()
+	run := func(final []scoredLyricCandidateResult) (sources []string) {
+		var onScreen *scoredLyricCandidateResult
+		ctx := withProvisionalLyrics(context.Background(), func(ne neteaseInfo, r []scoredLyricCandidateResult) {
+			if _, p := lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "a", "t", "", 0, ne, r, nil, nil, true, "", onScreen); p != nil {
+				sources = append(sources, p.Source)
+				s := *p
+				onScreen = &s
+			}
+		})
+		h := ctx.Value(provisionalLyricsKey{}).(*provisionalLyricsHook)
+		if !h.showEarly(ctx, neteaseInfo{}, []scoredLyricCandidateResult{shown}, &shown) {
+			t.Fatal("用例前提:先上屏")
+		}
+		notifyProvisionalLyrics(ctx, neteaseInfo{}, final)
+		_, p := lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "a", "t", "", 0, neteaseInfo{}, final, nil, nil, false, "kugou", onScreen)
+		return append(sources, p.Source)
+	}
+	if got := strings.Join(run([]scoredLyricCandidateResult{winner, shown}), " "); got != "kugou kugou" {
+		t.Errorf("分不出高下:不补提交、定案留着 kugou,得到 %s", got)
+	}
+	lent := shown
+	lent.LyricsTr, lent.LyricsTrLang, lent.LyricsTrFrom = closeAux(10000, 20, "译文"), "zh", "netease"
+	if got := strings.Join(run([]scoredLyricCandidateResult{winner, lent}), " "); got != "kugou kugou kugou" {
+		t.Errorf("屏上那份多了译文:补提交一次,源不变,得到 %s", got)
+	}
+	changed := shown
+	changed.Lyrics = strings.Replace(shown.Lyrics, "candle", "candles", 1)
+	if got := strings.Join(run([]scoredLyricCandidateResult{winner, changed}), " "); got != "kugou qq qq" {
+		t.Errorf("屏上那个源这一轮给的正文变了,怎么都要换:用胜者,得到 %s", got)
+	}
+	better := winner
+	better.Score++
+	if got := strings.Join(run([]scoredLyricCandidateResult{better, shown}), " "); got != "kugou qq qq" {
+		t.Errorf("高出 %d 分照换,得到 %s", lyricsUpgradeMinGain, got)
 	}
 }

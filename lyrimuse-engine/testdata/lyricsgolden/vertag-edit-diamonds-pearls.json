@@ -164,7 +164,9 @@
             "kind": "consensus",
             "points": 250
           }
-        ]
+        ],
+        "has_translation": true,
+        "translation_lang": "zh"
       },
       {
         "source": "kugou",
@@ -199,7 +201,9 @@
             "points": -400
           }
         ],
-        "has_word_timing": true
+        "has_word_timing": true,
+        "has_translation": true,
+        "translation_lang": "zh"
       }
     ],
     "winner_fingerprint": "e9abe12266556d38"

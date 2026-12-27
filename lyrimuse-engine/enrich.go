@@ -1976,7 +1976,7 @@ func lyricsUpgradeBaseline(e enrichEntry, scored []scoredLyricCandidateResult) (
 const lyricsUpgradeMinGain = 30
 
 // lyricsUpgradeApplies 升级重试这一轮的胜者够不够格换掉现存那份(没歌词时分数严格更高就填;有歌词时要高出
-// lyricsUpgradeMinGain;换上去屏上看不出差别的不换,见 keepsShownLyricsOver)。锁内正式判一次、锁外按快照预判一次
+// lyricsUpgradeMinGain;换上去没有好处的不换,见 keepsShownLyricsOver)。锁内正式判一次、锁外按快照预判一次
 // (prepareSwapTranslation),两处必须调这一个函数。
 func lyricsUpgradeApplies(e enrichEntry, scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult, durationSecs float64) bool {
 	baseline, comparable := lyricsUpgradeBaseline(e, scored)
@@ -2009,7 +2009,7 @@ func lyricsUpgradeApplies(e enrichEntry, scored []scoredLyricCandidateResult, pi
 	if e.Lyrics.IsZero() {
 		return picked.Score > baseline
 	}
-	return picked.Score >= baseline+lyricsUpgradeMinGain && !keepsShownLyricsOver(e, picked)
+	return picked.Score >= baseline+lyricsUpgradeMinGain && !keepsShownLyricsOver(e, scored, picked)
 }
 
 // priorityUpgradeVerdict:「顺序优先」下升级重试换不换按名次定,不比分数(decided 为 false 时照分数门槛判):
@@ -2018,7 +2018,7 @@ func lyricsUpgradeApplies(e enrichEntry, scored []scoredLyricCandidateResult, pi
 //     (lyricsFitAnotherCut),才换;它这一轮没回话就不动 —— 不然排第一的源一次超时,词就被排后面的换走;
 //   - 同一个来源、来源关掉了或认不出:不归这里管。
 //
-// 换上去屏上看不出差别的照样不换(keepsShownLyricsOver)。见 09 章决策 296。
+// 换上去屏上看不出差别的照样不换(keepsShownLyricsOver;分不出高下那一条只在智能算法下算)。见 09 章决策 296。
 func priorityUpgradeVerdict(e enrichEntry, scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult, durationSecs float64) (applies, decided bool) {
 	cur, next := priorityRank(e.LyricsSource), priorityRank(picked.Source)
 	if cur < 0 || next < 0 || cur == next {
@@ -2027,7 +2027,7 @@ func priorityUpgradeVerdict(e enrichEntry, scored []scoredLyricCandidateResult, 
 	if next > cur && !containsString(lyricSourcesResponded(scored), e.LyricsSource) && !lyricsFitAnotherCut(e, durationSecs) {
 		return false, true
 	}
-	return !keepsShownLyricsOver(e, picked), true
+	return !keepsShownLyricsOver(e, scored, picked), true
 }
 
 // preferLocalFileUpgradeVerdict:智能算法下开着「优先用歌曲文件自带的歌词」时换不换(decided 为 false 时照原来的规则判):
@@ -2041,7 +2041,7 @@ func preferLocalFileUpgradeVerdict(e enrichEntry, picked *scoredLyricCandidateRe
 	pickedFile, currentFile := lyricSourceIsFileLyrics(picked.Source), lyricSourceIsFileLyrics(e.LyricsSource)
 	switch {
 	case pickedFile && !currentFile:
-		return !keepsShownLyricsOver(e, picked), true
+		return !keepsShownLyricsOver(e, nil, picked), true
 	case currentFile && !pickedFile:
 		if manual || lyricsFitAnotherCut(e, durationSecs) {
 			return false, false
@@ -2555,9 +2555,9 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 			e.Instrumental, e.InstrumentalOneSource, e.InstrumentalRecheckCount = false, false, 0
 			log.Printf("lyrics: %s  instrumental mark that rested on lrclib alone dropped, %s has lyrics", key, picked.Source)
 		}
-	} else if durationSecs > 0 && keepsShownLyricsOver(e, picked) {
-		// 冠军跟现存这份上屏看不出差别时不换词(见 keepsShownLyricsOver),时长照记成这一轮的。
-		log.Printf("lyrics upgrade: %s  keeping %s(%d), %s(%d) shows the same lyrics",
+	} else if durationSecs > 0 && keepsShownLyricsOver(e, scored, picked) {
+		// 冠军换上去没有好处时不换词(见 keepsShownLyricsOver),时长照记成这一轮的。
+		log.Printf("lyrics upgrade: %s  keeping %s(%d), %s(%d) would show nothing better",
 			key, e.LyricsSource, e.LyricsScore, picked.Source, picked.Score)
 		e.ResolvedDurationSecs = durationSecs
 	}
@@ -3007,7 +3007,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 			log.Printf("lyrics rescore: %s  keeping %s(%d), current lyrics not among candidates and %s(%d) is no better",
 				key, e.LyricsSource, e.LyricsScore, picked.Source, picked.Score)
 		default:
-			log.Printf("lyrics rescore: %s  keeping %s(%d), %s(%d) shows the same lyrics",
+			log.Printf("lyrics rescore: %s  keeping %s(%d), %s(%d) would show nothing better",
 				key, e.LyricsSource, e.LyricsScore, picked.Source, picked.Score)
 		}
 	default:
@@ -3214,7 +3214,7 @@ func rescoreKeeps(e enrichEntry, scored []scoredLyricCandidateResult, picked *sc
 	return rescoreKeepsCurrent(e, scored, picked) || rescoreWouldLoseWordTiming(e, scored, picked)
 }
 
-// rescoreKeepsLyrics:重评可判、有冠军时当前这份留不留 —— rescoreKeeps,外加冠军换上去屏上看不出差别(keepsShownLyricsOver,
+// rescoreKeepsLyrics:重评可判、有冠军时当前这份留不留 —— rescoreKeeps,外加冠军换上去没有好处(keepsShownLyricsOver,
 // 手动重新匹配不算)。只有署名的当前这份一律不留(09 章决策 209),跟这一轮哪份都对不上的(contradicted,见
 // rescoreCurrentContradicted)也不留。锁内正式判一次、锁外按快照预判一次(prepareSwapTranslation),两处必须调这一个函数。
 func rescoreKeepsLyrics(e enrichEntry, scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult, manual, contradicted bool) bool {
@@ -3226,7 +3226,7 @@ func rescoreKeepsLyrics(e enrichEntry, scored []scoredLyricCandidateResult, pick
 			return !applies
 		}
 	}
-	return rescoreKeeps(e, scored, picked) || (!manual && keepsShownLyricsOver(e, picked))
+	return rescoreKeeps(e, scored, picked) || (!manual && keepsShownLyricsOver(e, scored, picked))
 }
 
 // rescoreContradictedMaxSim:当前这份跟这一轮的候选正文 3-gram 相似度都低于它,才算对不上。另一首歌的词在 0.05 以下;
@@ -4027,15 +4027,18 @@ func resolveTrackEnrichment(ctx context.Context, artist, title, album string, du
 	// 首轮先上屏(见 provisionallyrics.go):首轮挑得出歌词、还要接着跑补查轮时,先把首轮的结果提交一份;正在播的这首
 	// 还可能在首轮中途就先上屏(见 earlylyrics.go),回调最多来两次。
 	// shownFirst:最早上屏的那一份用的是哪个源,给最终定案那行决策日志用;onScreen:最近一次上屏的那一份,
-	// 最终定案跟它看不出差别时留着它(见 lyricsEntryFromScored)。
+	// 后面的补提交和最终定案换过去没有好处时留着它(见 lyricsEntryFromScored)。
 	var shownMu sync.Mutex
 	var shownFirst string
 	var onScreen *scoredLyricCandidateResult
 	if onLyrics != nil {
 		roundCtx = withProvisionalLyrics(roundCtx, func(ne neteaseInfo, scored []scoredLyricCandidateResult) {
 			timer := newStepTimer()
+			shownMu.Lock()
+			shownNow := onScreen
+			shownMu.Unlock()
 			if p, picked := lyricsEntryFromScored(decisionPath, artist, title, searchAlbum, durationSecs, ne, scored,
-				round.skippedSources(), queries.queries(), true, "", nil); picked != nil {
+				round.skippedSources(), queries.queries(), true, "", shownNow); picked != nil {
 				p.LyricsListedAlbum = listedAlbum
 				p.LyricsNativeVideoID = kasetNativeLyricsVideoID(ctx, round, scored)
 				timer.mark("build")

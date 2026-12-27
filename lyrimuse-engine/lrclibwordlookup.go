@@ -212,7 +212,7 @@ func lrclibWordTimedCandidate(artist, title, album string, durationSecs float64,
 
 // lrclibWordSwapRoma:换上 c 之后用的罗马音:现有那份按行搬过去,搬不成用 c 自带的,都没有再生成。要起子进程,别持 enrichMu 调。
 func lrclibWordSwapRoma(e enrichEntry, c scoredLyricCandidateResult) string {
-	if moved, ok := borrowedTranslation(c.Lyrics, e.Lyrics.String(), e.LyricsRoma.String()); ok {
+	if moved, ok := borrowedRoma(c.Lyrics, e.Lyrics.String(), e.LyricsRoma.String()); ok {
 		return moved
 	}
 	return generatedRomaFor(c.Lyrics, c.LyricsRoma, e.SongLanguage, nextLyricsKana(e.LyricsKana, c.Lyrics, c.LyricsYRC, nil))
