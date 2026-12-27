@@ -50,10 +50,16 @@ extension NotchLyricsView {
                 isPlayingNow: playback.isPlayingNow,
                 seekable: PlaybackCoordinator.shared.acceptsSeek,
                 tint: accentOrWhite,
-                // 广告期间不画「− 歌词 0.0s +」:广告没有歌词,校准无物可校。
-                showsLyricsOffsetControls: playback.showsLyricsOffsetControls && !playback.isCurrentTrackAdBreak,
+                // 没有歌词可调时(广告、口白、纯音乐、暂无歌词、仅有纯文本)不画「− 歌词 0.0s +」,两边的时间和这一行的高度不动。
+                showsLyricsOffsetControls: playback.showsLyricsOffsetControls && playback.offersLyricsTimeline,
                 trackLyricsOffsetMs: playback.trackLyricsOffsetMs,
-                lyricsOffsetStepMs: playback.lyricsOffsetStepMs)
+                lyricsOffsetStepMs: playback.lyricsOffsetStepMs,
+                hoveredHint: $hoveredQuickAction)
+                // 那一组三处的说明往上弹,盖在进度条和歌词上。挂在整行上:气泡要按内容区的宽度收在卡片里。
+                .modifier(QuickActionTooltipOverlay(hovered: hoveredQuickAction,
+                                                    shown: $shownQuickActionTooltip,
+                                                    tint: accentOrWhite, edge: .top,
+                                                    coversLyrics: true))
 
             // 完整三键:岛是 hover 展开的,真正的点击全发生在展开态,控制就该在展开卡里、进度条下方居中,跟菜单栏面板卡片同一套
             // 设计语言(进度条 + 居中三键),目标也大得多(22pt vs 耳朵里 15pt)。
@@ -227,7 +233,8 @@ extension NotchLyricsView {
     /// 头部右侧的「快捷操作」:一行或两行格子,哪一格放什么是用户在设置「展开时」浮层里拖进去的(`controller.quickSlots`,
     /// Core `NotchQuickSlots`),默认第一行 喜欢 · 搜索歌词 · 显示歌词 │ Last.fm · 设置 · 关闭。格子从右边数、靠右对齐,空着的
     /// 格子照样占位(用户留的空);看得见几格按头部留给它的宽度算(`NotchQuickAction.capacity` / `slotsThatFit`,歌名歌手那一列
-    /// 至少留 `minTextWidth`),卡片窄了少的是最左边那几格。画不出的键(没有「喜欢」、没连 Last.fm)也当空格,别的键不挪位置。
+    /// 至少留 `minTextWidth`),卡片窄了少的是最左边那几格。画不出的键(没有「喜欢」、没连 Last.fm)也当空格,别的键不挪位置;
+    /// 没自己排过按钮时不留这种空(`closesQuickActionGaps`)。
     /// 每格 22pt(跟下面播放控制三键同一档,
     /// `NotchExpandedMetrics.trackInfoActionsHeight`),字形 11pt,颜色走 `accentOrWhite`、压到七成五。
     ///
@@ -314,14 +321,15 @@ extension NotchLyricsView {
         }
     }
 
-    /// 平时那一两行格子(不在编辑):画不出的键当空格,左边起头的空格不画。`idle`:空闲卡片那排,每格按 `idleQuickActionCell` 画。
+    /// 平时那一两行格子(不在编辑):画不出的键当空格(没自己排过按钮时不留空,`closesQuickActionGaps`),左边起头的空格不画。`idle`:空闲卡片那排,每格按 `idleQuickActionCell` 画。
     private func quickActionRows(slots: NotchQuickSlots, visibleSlots: Int, favorited: Bool?, idle: Bool,
                                  available: @escaping (NotchQuickAction) -> Bool) -> some View {
         VStack(alignment: .trailing, spacing: NotchExpandedMetrics.trackInfoActionRowSpacing) {
             ForEach(0..<slots.usedRowCount(visibleSlots: visibleSlots), id: \.self) { row in
                 HStack(spacing: CGFloat(NotchQuickAction.cellSpacing)) {
                     // 身份是格号(从右数),不是从左数第几格,见 `NotchQuickSlots.visibleCells`。
-                    ForEach(slots.visibleCells(row, visibleSlots: visibleSlots, available: available), id: \.slot) { visible in
+                    ForEach(slots.visibleCells(row, visibleSlots: visibleSlots, closesGaps: controller.closesQuickActionGaps,
+                                               available: available), id: \.slot) { visible in
                         if let cell = visible.action, idle {
                             idleQuickActionCell(cell)
                         } else if let cell = visible.action {
@@ -727,6 +735,6 @@ extension NotchLyricsView {
             }
         }
         .accessibilityLabel(Text(Self.controlAccessibilityName(systemName)))
-        .modifier(WithheldControlHint(key: hintKey, reason: withheldReason, hovered: $hoveredQuickAction))
+        .modifier(NotchControlHint(key: hintKey, text: withheldReason, hovered: $hoveredQuickAction))
     }
 }

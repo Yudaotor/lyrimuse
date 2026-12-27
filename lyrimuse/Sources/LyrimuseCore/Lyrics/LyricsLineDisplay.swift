@@ -78,4 +78,12 @@ public enum LyricsLineDisplay: Equatable, Sendable {
         default: return true
         }
     }
+
+    /// 同一条规则,只拿决定它的那四项算:灵动岛时间行中间那组、悬浮歌词 ⚙ 菜单和菜单栏右键菜单的「歌词偏移」用。这四种状态下没有句子,
+    /// 别的状态都算有,所以不用把整条判定链的入参凑齐。
+    public static func offersTimelineControls(isAdBreak: Bool, isRadioTalk: Bool, isInstrumental: Bool, hasNoLyrics: Bool) -> Bool {
+        resolve(hasWordTiming: false, hasCurrentLine: false, isAdBreak: isAdBreak, isRadioTalk: isRadioTalk,
+                isInstrumental: isInstrumental, hasNoLyrics: hasNoLyrics, engineNotRunning: false, networkDown: false,
+                hasLyricsContent: false, isPlaying: true).offersTimelineControls
+    }
 }

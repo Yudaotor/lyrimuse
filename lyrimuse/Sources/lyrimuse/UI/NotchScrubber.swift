@@ -33,6 +33,8 @@ struct NotchScrubber: View {
     let showsLyricsOffsetControls: Bool
     let trackLyricsOffsetMs: Int
     let lyricsOffsetStepMs: Int
+    /// 那一组三处的悬停说明往外报(`NotchControlHint`),气泡由父视图画。系统的 `.help` 在这扇窗上弹不出来,别用(05 章决策 35)。
+    @Binding var hoveredHint: QuickActionHint?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 所在的展开区此刻是不是可见的(NotchLyricsView.cardBodyLayer):展开区常驻、稳态下藏着,藏着时停表。
     @Environment(\.notchCardLayerActive) private var cardLayerActive
@@ -154,6 +156,10 @@ struct NotchScrubber: View {
 
     // MARK: - 歌词时间轴微调(菜单栏面板 `MenuBarPanel.offsetControls` 同款功能)
 
+    private static let laterHintKey = QuickActionHint.transportKeyPrefix + "lyricsLater"
+    private static let earlierHintKey = QuickActionHint.transportKeyPrefix + "lyricsEarlier"
+    private static let resetHintKey = QuickActionHint.transportKeyPrefix + "lyricsReset"
+
     /// 「− 歌词±0.5s +」。 按钮尺寸刻意收窄到跟这一行本身的高度(9pt 字号撑出来的行高,
     /// `NotchExpandedMetrics.scrubberBlock` 里"时间行 11"那个常量)齐平,**不能**照抄菜单栏
     /// 面板那份 16×14——那边的行高本来就是被 14pt 的按钮撑出来的(见
@@ -164,11 +170,11 @@ struct NotchScrubber: View {
     /// 长高这一行,不是"大概率不会",尺寸因此比菜单栏那份小一档。
     private var lyricsOffsetControls: some View {
         HStack(spacing: 3) {
-            lyricsOffsetButton("minus", help: nudgeHelp(L10n.t("延后"))) {
+            lyricsOffsetButton("minus", key: Self.laterHintKey, help: nudgeHelp(L10n.t("延后"))) {
                 _ = PlaybackCoordinator.shared.nudgeLyricsOffset(by: -lyricsOffsetStepMs)
             }
             offsetReadout
-            lyricsOffsetButton("plus", help: nudgeHelp(L10n.t("提前"))) {
+            lyricsOffsetButton("plus", key: Self.earlierHintKey, help: nudgeHelp(L10n.t("提前"))) {
                 _ = PlaybackCoordinator.shared.nudgeLyricsOffset(by: lyricsOffsetStepMs)
             }
         }
@@ -219,7 +225,7 @@ struct NotchScrubber: View {
                     guard canReset else { return }
                     PlaybackCoordinator.shared.resetLyricsOffset()
                 }
-                .modifier(OptionalHelp(text: canReset ? L10n.t("点按归零") : nil))
+                .modifier(NotchControlHint(key: Self.resetHintKey, text: canReset ? L10n.t("点按归零") : nil, hovered: $hoveredHint))
         }
     }
 
@@ -248,7 +254,7 @@ struct NotchScrubber: View {
     /// 负 padding 刻意留在 `HoverReveal` **外面**:壳把 `.onHover` 挂在它收到的那份内容上,而
     /// 那份内容到 `.contentShape(Rectangle())` 为止是**扩过的 20×21**。这样"能按到的范围"和
     /// "会亮的范围"是同一块;把负 padding 挪进去,hover 就缩回 10×11、按得到却不亮。
-    private func lyricsOffsetButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
+    private func lyricsOffsetButton(_ symbol: String, key: String, help: String, action: @escaping () -> Void) -> some View {
         HoverReveal { hovering in
             Button(action: action) {
                 Image(systemName: symbol)
@@ -263,7 +269,8 @@ struct NotchScrubber: View {
             .contentShape(Rectangle())
         }
         .padding(-5)
-        .modifier(OptionalHelp(text: help))
+        .modifier(NotchControlHint(key: key, text: help, hovered: $hoveredHint))
+        .accessibilityLabel(help)
     }
 
     /// 进度条轨道的粗细:悬停变粗一点、真按住再粗一点。

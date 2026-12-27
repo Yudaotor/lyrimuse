@@ -126,6 +126,14 @@ final class PlaybackCoordinator: ObservableObject {
     /// 电台口白:当前这首歌已经放完、台里在说话。语义与 `isCurrentTrackAdBreak`
     /// 平行 —— 都是"这一刻在放的不是歌",三个展示面据此把歌词那一格换成「口白」。
     @Published private(set) var isRadioTalkBreak: Bool = false
+    /// 这一刻有没有歌词时间轴可调:广告、口白、纯音乐、暂无歌词(含仅有纯文本)没有,别的时候有
+    /// (`LyricsLineDisplay.offersTimelineControls`)。灵动岛时间行中间那组、两处菜单的「歌词偏移」订它。
+    var offersLyricsTimeline: AnyPublisher<Bool, Never> {
+        Publishers.CombineLatest4($isCurrentTrackAdBreak, $isRadioTalkBreak, $isCurrentTrackInstrumental, $currentTrackHasNoLyrics)
+            .map { LyricsLineDisplay.offersTimelineControls(isAdBreak: $0, isRadioTalk: $1, isInstrumental: $2, hasNoLyrics: $3) }
+            .removeDuplicates()
+            .eraseToAnyPublisher()
+    }
     /// 口白期间顶上去的台名与台标。抓不到台卡时是 nil,界面退回原样(还显示上一首),
     /// 判据与实测见 `RadioStationCard`。
     @Published private(set) var radioStationName: String?

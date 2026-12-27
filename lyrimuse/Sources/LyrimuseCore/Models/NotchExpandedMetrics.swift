@@ -188,6 +188,63 @@ public enum NotchExpandedMetrics {
                                   gapRowHeight: rowHeight)
     }
 
+    /// 列表里的一行字(折行后的每一行各算一行)在视口里的上下沿。
+    public struct LyricListTextLine: Equatable, Sendable {
+        public let top: CGFloat
+        public let bottom: CGFloat
+        /// 是不是当前句的:它再长也不藏。
+        public let isCurrent: Bool
+
+        public init(top: CGFloat, bottom: CGFloat, isCurrent: Bool) {
+            self.top = top
+            self.bottom = bottom
+            self.isCurrent = isCurrent
+        }
+    }
+
+    /// 上下边渐隐的四个停靠点,比例按视口高度。
+    public struct LyricListFade: Equatable, Sendable {
+        public let topClear: CGFloat
+        public let topOpaque: CGFloat
+        public let bottomOpaque: CGFloat
+        public let bottomClear: CGFloat
+
+        public init(topClear: CGFloat, topOpaque: CGFloat, bottomOpaque: CGFloat, bottomClear: CGFloat) {
+            self.topClear = topClear
+            self.topOpaque = topOpaque
+            self.bottomOpaque = bottomOpaque
+            self.bottomClear = bottomClear
+        }
+    }
+
+    /// 一行字被边切掉不到这么多不算露不全:行框上下本来就有这点空,字形碰不到。
+    static let lyricListClipTolerance: CGFloat = 2
+
+    /// 有句子折行时按每句一行算的摆法对不齐,边上会露出半行字:把渐隐挪到露不全的那一行外面,那一行整行看不见。
+    /// 当前句不藏;没有露不全的、或者一整行都放不下时原样返回 `base`。
+    public static func lyricListFade(_ base: LyricListFade, height: CGFloat, lines: [LyricListTextLine]) -> LyricListFade {
+        guard height > 0 else { return base }
+        let seen = lines.filter { $0.bottom > lyricListClipTolerance && $0.top < height - lyricListClipTolerance }
+        let cutTop = seen.filter { !$0.isCurrent && $0.top < -lyricListClipTolerance }.map(\.bottom).max()
+        let cutBottom = seen.filter { !$0.isCurrent && $0.bottom > height + lyricListClipTolerance }.map(\.top).min()
+        guard cutTop != nil || cutBottom != nil,
+              seen.contains(where: { $0.top >= (cutTop ?? -.infinity) && $0.bottom <= (cutBottom ?? .infinity) }) else { return base }
+        var fade = base
+        if let y = cutTop, y / height > base.topClear {
+            // 紧挨着的下一行从 `next` 起:渐隐只占两行之间那道缝,不吃进它的字。
+            let next = seen.map(\.top).filter { $0 >= y }.min() ?? y + lyricListEdgeFade
+            fade = LyricListFade(topClear: y / height, topOpaque: min(1, max(y + 1, min(next, y + lyricListEdgeFade)) / height),
+                                 bottomOpaque: fade.bottomOpaque, bottomClear: fade.bottomClear)
+        }
+        if let y = cutBottom, y / height < base.bottomClear {
+            let previous = seen.map(\.bottom).filter { $0 <= y }.max() ?? y - lyricListEdgeFade
+            fade = LyricListFade(topClear: fade.topClear, topOpaque: fade.topOpaque,
+                                 bottomOpaque: max(0, min(y - 1, max(previous, y - lyricListEdgeFade)) / height),
+                                 bottomClear: y / height)
+        }
+        return fade
+    }
+
     // MARK: - 没有曲目时的空闲面板
 
     /// 空闲面板离卡片**底边**的间距。它是展开态最下面(也是唯一)的一块,跟播放控制三键那块的

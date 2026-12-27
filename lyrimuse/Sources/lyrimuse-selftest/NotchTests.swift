@@ -2841,8 +2841,8 @@ func runNotchTests() {
                     "广告态契约: 头部文字渲染读同一个判据")
         expectEqual(sourceHas(view, "if playback.isCurrentTrackAdBreak {\n                    adStatusColumn"), true,
                     "广告态契约: 歌词行在 lyricRowContent 这一层分流到 adStatusColumn")
-        expectEqual(view.contains("showsLyricsOffsetControls: playback.showsLyricsOffsetControls && !playback.isCurrentTrackAdBreak"),
-                    true, "广告态契约: 广告期间不画歌词校准控件")
+        expectEqual(view.contains("showsLyricsOffsetControls: playback.showsLyricsOffsetControls && playback.offersLyricsTimeline"),
+                    true, "广告态契约: 广告期间不画歌词校准控件(没有歌词可调的几种状态同一条规则,见 notch-card-state 组)")
         expectEqual(view.contains("YouTubeMusicAdSkipper.isYouTubeMusicAd(artist: artist, title: title)"), true,
                     "广告态契约: canSkipAd 读的是 YT Music 探针的强信号判定")
         expectEqual(view.contains("&& adSkipAvailable"), true,
@@ -3541,7 +3541,7 @@ func runNotchTests() {
         expectEqual(sourceHas(view, "quickActionButton(favorited ? \"heart.fill\" : \"heart\", key: \"favorite\","), true,
                     "快捷操作契约: 喜欢键的气泡认固定的 key")
         expectEqual(NotchQuickSlots.default.rows[0].first ?? nil, .close, "快捷操作契约: 默认格子最右是关闭")
-        expectEqual(sourceHas(view, "ForEach(slots.visibleCells(row, visibleSlots: visibleSlots, available: available), id: \\.slot) { visible in")
+        expectEqual(sourceHas(view, "ForEach(slots.visibleCells(row, visibleSlots: visibleSlots, closesGaps: controller.closesQuickActionGaps,\n available: available), id: \\.slot) { visible in")
                     && !view.contains("id: \\.offset) { _, cell in"), true,
                     "快捷操作契约: 灵动岛按格子画,看得见几格按宽度算,画不出的键当空格;每格的身份是格号,不是从左数第几格(05 章决策 186)")
         expectEqual(sourceHas(view, "Color.clear.frame(width: CGFloat(NotchQuickAction.cellWidth),"), true,
@@ -4481,7 +4481,7 @@ func runNotchTests() {
                     && sourceHas(src("LyricsLayerList.swift"), "var y = max(minimumEdgePadding, viewport * 0.395)"), true,
                     "多行歌词: 列表留白不套歌词窗口那条 88pt 下限,没有当前句时第一句不掉到视口下沿")
         let layerList = src("LyricsLayerList.swift")
-        expectEqual(sourceHas(list, "introAnchor: p.activeAnchor, anchorsIntroWithoutMarker: true,\n gapRowHeight: p.gapRowHeight)")
+        expectEqual(sourceHas(list, "introAnchor: p.activeAnchor, anchorsIntroWithoutMarker: true,\n gapRowHeight: p.gapRowHeight, hidesCutLines: true)")
                     && sourceHas(layerList, "let gapHeight = placement.gapHeight(fontSize: fontSize)")
                     && sourceHas(layerList, "return aligned(gapY, placement.gapHeight(fontSize: s.style.fontSize), placement.activeAnchor)")
                     && sourceHas(layerList, "y: gapY + (placement.gapHeight(fontSize: s.style.fontSize) - dot) / 2")

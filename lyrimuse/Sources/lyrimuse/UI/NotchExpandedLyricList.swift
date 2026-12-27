@@ -83,7 +83,7 @@ struct NotchExpandedLyricList: View {
         return LyricsLayerListPlacement(activeAnchor: p.activeAnchor, topClear: p.topClear, topOpaque: p.topOpaque,
                                         bottomOpaque: p.bottomOpaque, bottomClear: p.bottomClear,
                                         introAnchor: p.activeAnchor, anchorsIntroWithoutMarker: true,
-                                        gapRowHeight: p.gapRowHeight)
+                                        gapRowHeight: p.gapRowHeight, hidesCutLines: true)
     }
 
     private func spec(width: CGFloat) -> LyricsLayerList.Spec {

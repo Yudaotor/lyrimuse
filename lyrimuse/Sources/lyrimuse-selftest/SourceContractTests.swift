@@ -2050,7 +2050,7 @@ func runSourceContractSurfaceTests() {
                         && notchPlayback.components(separatedBy: "s.$notchSecondaryLine").count - 1 == 2, true,
                     "副行回退: 灵动岛主行取句、副行文字、展开区预览都认这首实际用的那一档(设置本身只喂 shown 和快捷操作)")
         let notchCard = notchCardSourceIfReadable({ rel in Optional(read("UI/" + rel)) }) ?? ""
-        expectEqual(notchCard.contains("if playback.shownSecondaryLine.showsSecondaryRow {")
+        expectEqual(notchCard.contains("if playback.shownSecondaryLine.showsSecondaryRow, !showsStatusTextOnly {")
                         && notchCard.contains("playback.shownSecondaryLine.gapDotsWindow(")
                         && notchCard.contains("translation: playback.shownSecondaryLine == .translation")
                         && notchCard.contains("switch playback.shownSecondaryLine {")

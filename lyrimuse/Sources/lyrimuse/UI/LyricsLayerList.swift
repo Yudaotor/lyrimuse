@@ -98,6 +98,8 @@ struct LyricsLayerListPlacement: Equatable {
     var anchorsIntroWithoutMarker = false
     /// 间奏「•••」那一排占的高度(点在里面竖直居中);nil = 半个字号。
     var gapRowHeight: CGFloat? = nil
+    /// 视口只有几行高、有句子折行时,上下边露不全的那一行字整行淡掉(`NotchExpandedMetrics.lyricListFade`),不露半截字。
+    var hidesCutLines = false
 
     /// 间奏「•••」那一排此刻占多高。
     func gapHeight(fontSize: CGFloat) -> CGFloat { gapRowHeight ?? fontSize * 0.5 }
@@ -145,6 +147,8 @@ final class LyricsLayerListView: NSView {
     /// 下标同 `spec.lines`。长内容只建视口附近的(`rowWindow`),没建的是 nil;高度每一行都量好了。
     private var rows: [LyricsLayerRow?] = []
     private var rowHeights: [CGFloat] = []
+    /// 每一行里各行字的上下沿(行坐标,`LyricsLayerRowPlan.textLines`)。
+    private var rowTextLines: [[ClosedRange<CGFloat>]] = []
     private var rowWindow = LyricsLayerRowWindow(rows: 0)
     /// 建成眼下这张表用的输入,滚到哪、换到哪一句时照着它补建别的行。跟 `builtKey` 分开:外观变了、新的一张还在画时
     /// `builtKey` 已经清掉,旧的这张照样能滚。
@@ -223,6 +227,7 @@ final class LyricsLayerListView: NSView {
     /// 重装填色动画的漂移门:动画此刻推到的位置跟播放时钟差过它才重装(同悬浮歌词 `resyncToleranceMs`)。
     private static let resyncToleranceMs = 250
     private static let staggerKey = "lyrimuse.layer-list.shift"
+    private static let fadeKey = "lyrimuse.layer-list.edge-fade"
     /// 整张重建一次各花了多久(debug 级,`log stream --level debug` 才看得到)。
     private static let log = Logger(subsystem: "me.yudaotor.lyrimuse", category: "lyrics-layer-list")
 
@@ -254,7 +259,7 @@ final class LyricsLayerListView: NSView {
         applyFadeLocations()
         fadeMask.startPoint = CGPoint(x: 0.5, y: 0)
         fadeMask.endPoint = CGPoint(x: 0.5, y: 1)
-        fadeMask.actions = ["position": NSNull(), "bounds": NSNull()]
+        fadeMask.actions = ["position": NSNull(), "bounds": NSNull(), "locations": NSNull()]
         clip.layer?.mask = fadeMask
         for l in [track, thumb] {
             l.actions = ["position": NSNull(), "bounds": NSNull(), "backgroundColor": NSNull()]
@@ -276,7 +281,37 @@ final class LyricsLayerListView: NSView {
 
     private func applyFadeLocations() {
         let p = placement
-        fadeMask.locations = [0, p.topClear, p.topOpaque, p.bottomOpaque, p.bottomClear].map { NSNumber(value: Double($0)) }
+        setFade(.init(topClear: p.topClear, topOpaque: p.topOpaque, bottomOpaque: p.bottomOpaque, bottomClear: p.bottomClear),
+                animated: false)
+    }
+
+    private func setFade(_ f: NotchExpandedMetrics.LyricListFade, animated: Bool) {
+        let next = [0, f.topClear, f.topOpaque, f.bottomOpaque, f.bottomClear].map { NSNumber(value: Double($0)) }
+        guard next != fadeMask.locations else { return }
+        let from = fadeMask.presentation()?.locations ?? fadeMask.locations
+        fadeMask.locations = next
+        fadeMask.removeAnimation(forKey: Self.fadeKey)
+        guard animated, let from else { return }
+        let move = CABasicAnimation(keyPath: "locations")
+        move.fromValue = from
+        move.duration = LyricsDepthMotion.lineResponse
+        move.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        fadeMask.add(move, forKey: Self.fadeKey)
+    }
+
+    /// 滚到位之后按各行字此刻的位置定上下边渐隐(`placement.hidesCutLines`),跟这一次换句一起过渡。
+    private func fitFadeToLines(_ s: LyricsLayerList.Spec, viewport: CGFloat, animated: Bool) {
+        guard placement.hidesCutLines, viewport > 0, rowTextLines.count == rowY.count else { return }
+        let p = placement, scroll = scrollY
+        var current = s.overlapping
+        if let i = s.scrollLineIndex ?? s.currentLineIndex { current.insert(i) }
+        let lines = rowY.indices.flatMap { i in
+            rowTextLines[i].map { NotchExpandedMetrics.LyricListTextLine(
+                top: rowY[i] + $0.lowerBound - scroll, bottom: rowY[i] + $0.upperBound - scroll, isCurrent: current.contains(i)) }
+        }
+        setFade(NotchExpandedMetrics.lyricListFade(
+            .init(topClear: p.topClear, topOpaque: p.topOpaque, bottomOpaque: p.bottomOpaque, bottomClear: p.bottomClear),
+            height: viewport, lines: lines), animated: animated)
     }
 
     override func layout() {
@@ -483,6 +518,7 @@ final class LyricsLayerListView: NSView {
         for f in footers { f.row.layer.removeFromSuperlayer() }
         rowWindow = LyricsLayerRowWindow(rows: plans.count)
         rowHeights = plans.map(\.size.height)
+        rowTextLines = plans.map(\.textLines)
         rows = plans.map { rowWindow.isPartial ? nil : LyricsLayerRow($0, scale: key.style.scale) }
         footers = footerPlans.map { (LyricsLayerRow($0, scale: key.style.scale), $0.link) }
         footerY = []
@@ -613,6 +649,7 @@ final class LyricsLayerListView: NSView {
         if let g = gapView?.view { g.frame = gapFrame(s) }
         if let target { scrollTo(target) }
         CATransaction.commit()
+        fitFadeToLines(s, viewport: viewport, animated: transition != .none)
         guard transition != .none, !oldRowY.isEmpty else {
             if transition == .none { landedScroll = target }
             return

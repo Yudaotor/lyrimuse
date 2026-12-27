@@ -769,7 +769,7 @@ private func wiringContracts() {
                 "拦下置灰: 协调器把拦下的播放器换成说明")
     for (file, needles) in [
         ("lyrimuse/UI/LyricsWindowView.swift", ["self?.controlsWithheldReason = $0", ".help(playback.controlsWithheldReason ?? L10n.t(\"上一首\"))"]),
-        ("lyrimuse/UI/NotchLyricsView.swift", ["self?.controlsWithheldReason = $0", "WithheldControlHint(key: hintKey", "hintKey: \"transport.next\""]),
+        ("lyrimuse/UI/NotchLyricsView.swift", ["self?.controlsWithheldReason = $0", "NotchControlHint(key: hintKey, text: withheldReason", "hintKey: \"transport.next\""]),
         ("lyrimuse/UI/LyricsOverlayView.swift", ["self?.controlsWithheldReason = $0", "case .next: return playback.controlsWithheldReason ?? L10n.t(\"下一首\")"]),
         ("lyrimuse/MenuBar/MenuBarPanel.swift", ["self?.controlsWithheldReason = $0", ".help(playback.controlsWithheldReason ?? \"\")"]),
         ("lyrimuse/MenuBar/MenuBarStatusItem.swift", ["self?.hoverControls.setWithheld(on)"]),

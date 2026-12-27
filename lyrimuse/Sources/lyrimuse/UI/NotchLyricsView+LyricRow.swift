@@ -261,9 +261,12 @@ extension NotchLyricsView {
     /// 仍在 44 里、上下各余 ≥ 4pt —— 字号范围就是按这条倒推的,Core 有 selftest 钉着。
     /// 排一行还是两行看这首实际用的那一档(`shownSecondaryLine`):整首没有译文 / 读音、选了只显示歌词时只排主行,
     /// 行高仍按设置,主行在里面竖直居中。副行是读音、「注音位置」选上方时两行对调,读音在上(同悬浮歌词的整行读音)。
+    ///
+    /// 整首只有一行状态文字(暂无歌词、搜索歌词中、纯音乐……)时没有第二行可放,同样按单行居中。判据是「此刻画的是状态文字」,
+    /// 不是「副行是空的」:最后一句没有下一句时仍按两行排,主行不跳。
     @ViewBuilder
     private var lyricTextColumn: some View {
-        if playback.shownSecondaryLine.showsSecondaryRow {
+        if playback.shownSecondaryLine.showsSecondaryRow, !showsStatusTextOnly {
             let readingOnTop = playback.shownSecondaryLine.readingSitsAboveMain(readingAbove: playback.readingAbove)
             VStack(alignment: .leading, spacing: NotchLyricRowMetrics.lineSpacing) {
                 if readingOnTop {
@@ -281,6 +284,10 @@ extension NotchLyricsView {
             mainLyricLine(restingAlignment: playback.mainLyricAlignment)
                 .offset(y: -NotchMetrics.singleLineOpticalLift)
         }
+    }
+
+    private var showsStatusTextOnly: Bool {
+        playback.displayLine == nil && topRowStatusText != nil
     }
 
     /// 单行歌词:当前句(逐字填色 / 跑马灯、各种状态占位,同歌词行的主行)。宽度由调用方给,字体跟歌词行主行同一份。

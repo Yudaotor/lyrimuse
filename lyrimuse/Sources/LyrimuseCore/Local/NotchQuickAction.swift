@@ -237,14 +237,17 @@ public struct NotchQuickSlots: Equatable, Sendable {
 
     /// 同 `visibleRow`,每格带上格号。左边起头那颗键时有时无(「拷贝当前歌词」进出间奏)时从左数的序号整排错位,
     /// 格号不变:画法拿它当这一格的身份,各键自己的悬停状态不会落到别的键上(05 章决策 186)。
-    public func visibleCells(_ row: Int, visibleSlots: Int, available: (NotchQuickAction) -> Bool) -> [VisibleCell] {
+    ///
+    /// `closesGaps`:没自己排过按钮时,画不出的键不留空,左边的键往右补上。自己排过的不补:空格是用户留的,画不出的键保住别的键的位置。
+    public func visibleCells(_ row: Int, visibleSlots: Int, closesGaps: Bool = false,
+                             available: (NotchQuickAction) -> Bool) -> [VisibleCell] {
         guard rows.indices.contains(row) else { return [] }
         let count = min(max(visibleSlots, 0), Self.slotsPerRow)
         let cells = rows[row].prefix(count).enumerated().map { slot, action -> VisibleCell in
             guard let action, action.isDivider || available(action) else { return VisibleCell(slot: slot, action: nil) }
             return VisibleCell(slot: slot, action: action)
         }
-        return Array(cells.reversed().drop { $0.action == nil })
+        return Array(cells.reversed().drop { $0.action == nil }).filter { !closesGaps || $0.action != nil }
     }
 }
 

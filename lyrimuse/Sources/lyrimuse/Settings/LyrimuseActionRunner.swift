@@ -292,10 +292,9 @@ enum LyrimuseActionRunner {
         showOffsetBanner(p.nudgeLyricsOffset(by: ms - p.trackLyricsOffsetMs))
     }
 
-    /// 把毫秒偏移显示成 "+0.50s" / "-0.25s"。正号要显式带上 —— 只有减号的话,按了「提前」却看到一个没有符号的数字,
-    /// 分不清方向。
+    /// 把毫秒偏移显示成 "+0.5s" / "-0.25s",跟各处读数同一份写法(`AppSettings.signedSeconds`,留到百分之一秒,步长最小 0.05
+    /// 秒也不丢)。正号要显式带上 —— 只有减号的话,按了「提前」却看到一个没有符号的数字,分不清方向。
     private static func showOffsetBanner(_ offsetMs: Int) {
-        let seconds = Double(offsetMs) / 1000
-        GlobalHotkeys.flashHint(icon: "timer", text: String(format: "%@ %+.2fs", L10n.t("歌词偏移"), seconds))
+        GlobalHotkeys.flashHint(icon: "timer", text: "\(L10n.t("歌词偏移")) \(AppSettings.signedSeconds(ms: offsetMs))s")
     }
 }

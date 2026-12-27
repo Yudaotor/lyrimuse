@@ -1020,7 +1020,7 @@ func runLyricsWindowTests() {
                               "if let rowSpec {\n fillRows(rowSpec, areas: [.init(tops: rowY, scroll: scrollY)]"), true,
                     "图层列表(契约): 滚动时在同一拍里补建,不留白;换歌途中照旧表自己的那份状态补")
         expectEqual(sourceHas(sourceBody("static func paragraph(", in: text), "guard draws else { return Paragraph(height: height, image: nil, frame: .zero) }")
-                        && sourceHas(row, "guard let silhouettes else { return ([], height) }"), true,
+                        && sourceHas(row, "guard let silhouettes else { return ([], height, lines) }"), true,
                     "图层列表(契约): 只量高度走的是画字那同一条排版,量出来的高跟画出来的一样")
         expectEqual(sourceBytes(list, contain: "guard rowsCurrent else { return }"), true,
                     "图层列表(契约): 新歌词那张还在后台画时,不拿新下标去动旧的那张")

@@ -278,6 +278,8 @@ final class NotchPlayback: ObservableObject, PlayerCommandDimming {
     /// `NotchScrubber` 内部时间行怎么排,不影响卡片高度,理由见
     /// `AppSettings.notchExpandedShowsLyricsOffset` 的注释。
     @Published private(set) var showsLyricsOffsetControls: Bool = false
+    /// 这一刻有没有歌词时间轴可调(`PlaybackCoordinator.offersLyricsTimeline`):没有时那一组不画,跟菜单栏面板同一条规则。
+    @Published private(set) var offersLyricsTimeline = true
     /// 这首歌的歌词时间轴校正值(毫秒)+ 每次点击的步长——菜单栏面板那颗微调控件读的是
     /// 同一对值(`PlaybackCoordinator.trackLyricsOffsetMs`/`AppSettings.lyricsOffsetStepMs`),
     /// 这里镜像一份是因为 `NotchScrubber` 是 `private struct`、靠参数传值(不直接订阅
@@ -382,6 +384,7 @@ final class NotchPlayback: ObservableObject, PlayerCommandDimming {
                 .removeDuplicates(by: { $0 === $1 })
                 .sink { [weak self] in self?.refreshVividAccent($0) },
             p.$trackLyricsOffsetMs.removeDuplicates().sink { [weak self] in self?.trackLyricsOffsetMs = $0 },
+            p.offersLyricsTimeline.sink { [weak self] in self?.offersLyricsTimeline = $0 },
             p.$currentLyricsOffsetMs.removeDuplicates().sink { [weak self] in self?.lyricsOffsetMs = $0 },
         ]
     }
