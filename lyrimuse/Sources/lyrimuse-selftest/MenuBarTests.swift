@@ -2955,6 +2955,33 @@ func runMenuBarTests() {
         switches.clear()
         expectEqual([switches.take(.launchEarly), switches.take(.launchLate)], [nil, nil], "占用读取(排期): 停下时排着的全撤")
 
+        // 前台菜单读回来全是零宽(还没排版)不当成「左边没有菜单」(06 章决策 142)。
+        let zero = Array(repeating: CGRect.zero, count: 6), laidOut = [CGRect(x: 0, y: 0, width: 34, height: 33), CGRect(x: 34, y: 0, width: 80, height: 33)]
+        expectEqual([zero, laidOut, [.zero, laidOut[1]], []].map(MenuBarOccupancyReads.menusNotLaidOut), [true, false, false, false],
+                    "前台菜单: 有项、没有一项有宽度才算没排版,真没有菜单照旧算空")
+        var unlaid = MenuBarOccupancyReads.MenuRetries()
+        var seen: [MenuBarOccupancyReads.MenuRetries.Outcome] = []
+        for _ in 0..<5 {
+            seen.append(unlaid.note(zero, of: 7, screensHidden: false))
+            _ = unlaid.due(for: 7, screensHidden: false)
+        }
+        expectEqual(seen, [.keep(retryAfter: 0.3), .keep(retryAfter: 1), .keep(retryAfter: 3), .keep(retryAfter: nil), .keep(retryAfter: nil)],
+                    "前台菜单: 全零沿用上一次的读数,隔 0.3、1、3 秒重读,用完就停")
+        expectEqual([unlaid.note(zero, of: 8, screensHidden: false), unlaid.note(laidOut, of: 8, screensHidden: false), unlaid.note(zero, of: 8, screensHidden: false)],
+                    [.keep(retryAfter: 0.3), .adopt, .keep(retryAfter: 0.3)], "前台菜单: 换了一家、读成过一次都重新数")
+        var waiting = MenuBarOccupancyReads.MenuRetries()
+        _ = waiting.note(zero, of: 7, screensHidden: false)
+        expectEqual([waiting.note(zero, of: 7, screensHidden: false), waiting.note([], of: 7, screensHidden: false)], [.keep(retryAfter: nil), .adopt],
+                    "前台菜单: 已经排着一次重读时不叠;空表照旧采用")
+        expectEqual(waiting.due(for: 7, screensHidden: false), false, "前台菜单: 读成了,排着的重读作废")
+        _ = waiting.note(zero, of: 7, screensHidden: false)
+        expectEqual([waiting.due(for: 9, screensHidden: false), waiting.due(for: 7, screensHidden: true), waiting.due(for: 7, screensHidden: false)],
+                    [false, false, false], "前台菜单: 到点时换了一家、屏幕看不见都不读,作废后不再补")
+        expectEqual([waiting.note(zero, of: 5, screensHidden: true), waiting.note(zero, of: 5, screensHidden: false)], [.keep(retryAfter: nil), .keep(retryAfter: 0.3)],
+                    "前台菜单: 锁屏、熄屏时不排重读,也不占次数")
+        waiting.clear()
+        expectEqual([waiting.due(for: 5, screensHidden: false), waiting.used == 0], [false, true], "前台菜单: 停下、切前台时排着的作废,次数清零")
+
         let menuBar = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/MenuBar")
         func src(_ name: String) -> String {
@@ -2968,7 +2995,7 @@ func runMenuBarTests() {
         let stop = sourceBody("private func stop()", in: occupancy)
         expectEqual(sourceHas(stop, "updateTimer()") && sourceHas(stop, "removeObserver($0)") && sourceHas(stop, "pendingRounds.values.forEach { $0.cancel() }")
                     && sourceHas(stop, "schedule.clear()"), true, "占用读取(契约): 停下时计时、监听、排着的几轮全撤")
-        expectEqual(sourceHas(sourceBody("private func readFrontMenus()", in: occupancy), "guard need?.frontMenus == true, Self.mayReadEveryApp"), true,
+        expectEqual(sourceHas(sourceBody("private func readFrontMenus(retryOf: pid_t? = nil)", in: occupancy), "guard need?.frontMenus == true, Self.mayReadEveryApp"), true,
                     "占用读取(契约): 没有一方要前台菜单时不读")
         expectEqual(sourceHas(sourceBody("private func appQuit(_ pid: pid_t) {", in: occupancy), "note(.quit)")
                     && sourceCount(occupancy, "self?.appQuit(pid)") == 1 && sourceHas(occupancy, "self?.note(.launched(pid))")
@@ -3019,15 +3046,24 @@ func runMenuBarTests() {
                     && sourceHas(center, "guard let frames = Self.menuBarFrames(pid: pid) else { return }")
                     && sourceHas(center, "if error == .attributeUnsupported || error == .noValue { return [] }"), true,
                     "菜单栏正中: 读两侧超时、出错沿用上一次的读数,不当成没有图标;没有那一栏才是空")
-        let frontMenus = sourceBody("private func readFrontMenus()", in: center)
+        let frontMenus = sourceBody("private func readFrontMenus(retryOf: pid_t? = nil)", in: center)
         expectEqual(sourceHas(sourceBody("queue.async", in: frontMenus), "let pid = app.processIdentifier")
                     && sourceCount(frontMenus, ".processIdentifier") == 1, true,
                     "菜单栏正中: 前台 App 的进程号在后台队列上读,主线程只拿对象")
         expectEqual(sourceHas(sourceBody("queue.async", in: frontMenus),
-                              "if pid == getpid() {\nDispatchQueue.main.async { MainActor.assumeIsolated { self?.readOwnMenus(generation: generation) } }\nreturn\n}\n// 读失败沿用上一次的读数,同上。\nguard let frames = Self.menuBarFrames(pid: pid)"), true,
+                              "if pid == getpid() {\nDispatchQueue.main.async { MainActor.assumeIsolated { self?.readOwnMenus(generation: generation) } }\nreturn\n}\n")
+                    && sourceHas(sourceBody("queue.async", in: frontMenus), "// 读失败沿用上一次的读数,同上。\nguard let frames = Self.menuBarFrames(pid: pid)"), true,
                     "菜单栏正中: 前台是自己时菜单回主线程读,后台队列上不碰自己(06 章决策 141)")
         expectEqual(sourceHas(sourceBody("private func readOwnMenus(generation: Int)", in: center), "NSApp.activationPolicy() == .regular else { return }"), true,
                     "菜单栏正中: 自己不在 Dock 里显示时菜单栏上没有自己的菜单,沿用上一个 App 的读数")
+        expectEqual(sourceHas(sourceBody("queue.async", in: frontMenus),
+                              "guard ControlStripProcess.executablePath(of: pid)?.hasSuffix(\"/loginwindow\") != true else { return }"), true,
+                    "菜单栏正中: 锁屏时前台是 loginwindow,它没有菜单栏,不当成左边没有菜单(06 章决策 142)")
+        let setMenus = sourceBody("private func setFrontMenus(_ frames: [CGRect], of pid: pid_t, generation: Int)", in: center)
+        expectEqual(sourceHas(setMenus, "case .keep(let delay):\nif let delay { scheduleMenuRetry(of: pid, after: delay) }\nreturn\ncase .adopt:")
+                    && sourceHas(sourceBody("private func stop()", in: center), "cancelMenuRetry()")
+                    && sourceHas(sourceBody("private func note(_ event: MenuBarOccupancyReads.Event)", in: center), "if event == .activated { cancelMenuRetry() }"), true,
+                    "菜单栏正中: 没排版的读数不采用、不通知,按次数重读;停下、切前台时排着的作废")
         let scanFull = sourceBody("private func scan(full: Bool, resolvePIDs: @escaping @Sendable () -> [pid_t])", in: center)
         expectEqual(sourceHas(sourceBody("private func scanAll()", in: center),
                               "let apps = NSWorkspace.shared.runningApplications\n scan(full: true) { apps.filter { $0.activationPolicy != .prohibited }.map(\\.processIdentifier) }")
