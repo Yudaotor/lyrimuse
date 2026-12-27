@@ -151784,309 +151784,6 @@
         }
       }
     },
-    "请开启此权限，以便直接使用本机已有的歌词，并预先准备下一首歌曲" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere dies, um Liedtexte von diesem Mac zu nutzen und den nächsten Titel vorzubereiten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn this on to use lyrics already on this Mac and prepare the next song in advance"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para usar la letra que ya hay en este Mac y preparar la siguiente canción con antelación"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez cette autorisation pour utiliser les paroles déjà sur ce Mac et préparer le morceau suivant à l’avance"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इस Mac पर पहले से मौजूद बोल इस्तेमाल करने और अगला गीत पहले से तैयार करने के लिए इसे चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva questo permesso per usare i testi già presenti su questo Mac e preparare in anticipo il brano successivo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この権限をオンにすると、このMacにある歌詞をそのまま使用でき、次の曲も事前に準備できます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 권한을 켜면 이 Mac에 이미 있는 가사를 바로 사용하고 다음 노래를 미리 준비할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative para usar letras que já estão neste Mac e preparar a próxima música com antecedência"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите это разрешение, чтобы использовать тексты, которые уже есть на этом Mac, и заранее готовить следующую песню"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปิดสิทธิ์นี้เพื่อใช้เนื้อเพลงที่มีอยู่แล้วใน Mac เครื่องนี้ และเตรียมเพลงถัดไปไว้ล่วงหน้า"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu Mac’teki şarkı sözlerini kullanmak ve sonraki parçayı önceden hazırlamak için bu izni açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть цей дозвіл, щоб використовувати тексти, які вже є на цьому Mac, і заздалегідь готувати наступну пісню"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật quyền này để dùng lời bài hát có sẵn trên máy Mac này và chuẩn bị trước bài tiếp theo"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请开启此权限，以便直接使用本机已有的歌词，并预先准备下一首歌曲"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以便直接使用本機已有的歌詞，並預先準備下一首歌曲"
-          }
-        }
-      }
-    },
-    "请开启此权限，以提高播放进度的准确性，并可在歌词上直接控制播放" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere dies für genaueren Wiedergabefortschritt und Steuerung direkt auf dem Liedtext"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn this on for more accurate playback progress and playback controls right on the lyrics"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para un progreso de reproducción más exacto y controles de reproducción en la propia letra"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez cette autorisation pour une progression plus précise et des commandes de lecture sur les paroles"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "प्लेबैक की प्रगति ज़्यादा सटीक रखने और बोल पर ही प्लेबैक कंट्रोल के लिए इसे चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva questo permesso per un avanzamento più preciso e i controlli di riproduzione direttamente sul testo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この権限をオンにすると、再生位置の精度が上がり、歌詞上で直接再生を操作できます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 권한을 켜면 재생 진행이 더 정확해지고 가사에서 바로 재생을 제어할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative para ter um progresso de reprodução mais preciso e controles de reprodução na própria letra"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите это разрешение для более точного прогресса воспроизведения и управления воспроизведением прямо на тексте"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปิดสิทธิ์นี้เพื่อให้ตำแหน่งการเล่นแม่นยำขึ้น และควบคุมการเล่นได้จากเนื้อเพลงโดยตรง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daha doğru çalma ilerlemesi ve doğrudan şarkı sözleri üzerinde oynatma denetimleri için bu izni açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть цей дозвіл для точнішої позиції відтворення й керування відтворенням просто на тексті"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật quyền này để tiến độ phát chính xác hơn và điều khiển phát ngay trên lời bài hát"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请开启此权限，以提高播放进度的准确性，并可在歌词上直接控制播放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以提高播放進度的準確性，並可在歌詞上直接控制播放"
-          }
-        }
-      }
-    },
-    "请开启此权限，以便准确识别正在播放的歌曲，并可在歌词上直接控制播放" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere dies, damit der laufende Titel richtig erkannt wird, mit Steuerung direkt auf dem Liedtext"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn this on so the playing song is recognized correctly, with playback controls right on the lyrics"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para que la canción que suena se reconozca bien, con controles de reproducción en la propia letra"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez cette autorisation pour bien reconnaître le morceau lu, avec des commandes de lecture sur les paroles"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "चल रहा गीत सही पहचानने और बोल पर ही प्लेबैक कंट्रोल के लिए इसे चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva questo permesso per riconoscere correttamente il brano in riproduzione, con i controlli di riproduzione direttamente sul testo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この権限をオンにすると、再生中の曲を正確に識別でき、歌詞上で直接再生を操作できます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 권한을 켜면 재생 중인 노래를 정확히 인식하고 가사에서 바로 재생을 제어할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative para que a música tocando seja reconhecida corretamente, com controles de reprodução na própria letra"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите это разрешение, чтобы точно распознавать текущую песню и управлять воспроизведением прямо на тексте"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปิดสิทธิ์นี้เพื่อให้ระบุเพลงที่กำลังเล่นได้ถูกต้อง และควบคุมการเล่นได้จากเนื้อเพลงโดยตรง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çalan parçanın doğru tanınması ve şarkı sözleri üzerinde oynatma denetimleri için bu izni açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть цей дозвіл, щоб правильно розпізнавати пісню, що грає, і керувати відтворенням просто на тексті"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật quyền này để nhận diện đúng bài hát đang phát và điều khiển phát ngay trên lời bài hát"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请开启此权限，以便准确识别正在播放的歌曲，并可在歌词上直接控制播放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以便準確識別正在播放的歌曲，並可在歌詞上直接控制播放"
-          }
-        }
-      }
-    },
     "正在应用到歌词引擎…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -192400,107 +192097,6 @@
         }
       }
     },
-    "请开启此权限，以提高%@自动连播时播放进度的准确性，并显示随机、循环按钮" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere dies, damit die Wiedergabeposition von %@ bei Autoplay genau bleibt und die Tasten für Zufall und Wiederholen erscheinen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn this on to keep %@’s playback position accurate during autoplay and show its shuffle and repeat buttons"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para mantener precisa la posición de reproducción de %@ en la reproducción automática y mostrar sus botones de aleatorio y repetir"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez-la pour maintenir la précision de la position de lecture de %@ en lecture automatique et afficher ses boutons Aléatoire et Répéter"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऑटोप्ले के दौरान %@ प्लेयर की प्लेबैक स्थिति सटीक रखने और उसके शफ़ल और रिपीट बटन दिखाने के लिए इसे चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva questo permesso per rendere precisa la posizione di riproduzione di %@ durante la riproduzione automatica e mostrare i pulsanti Casuale e Ripeti"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この権限をオンにすると、自動再生時の%@の再生位置がより正確になり、シャッフルとリピートのボタンも表示されます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@의 자동 연속 재생 시 재생 위치를 더 정확하게 하고 임의 재생, 반복 버튼을 표시하려면 이 권한을 켜십시오"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative para que a posição de reprodução de %@ fique precisa na reprodução automática e os botões de aleatório e repetir apareçam"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите это разрешение, чтобы точнее отслеживать позицию воспроизведения в %@ при автовоспроизведении и показывать кнопки перемешивания и повтора"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปิดสิทธิ์นี้เพื่อให้ตำแหน่งการเล่นของ %@ แม่นยำขึ้นเมื่อเล่นต่อเนื่องอัตโนมัติ และแสดงปุ่มสุ่มและเล่นซ้ำ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ uygulamasında otomatik geçişlerde çalma konumunun daha doğru olması ve karıştırma ile yineleme düğmelerinin gösterilmesi için bu izni açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть цей дозвіл, щоб позиція відтворення під час автовідтворення була точнішою (%@) і щоб показувати кнопки тасування й повтору"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật quyền này để vị trí phát của %@ chính xác hơn khi tự động phát tiếp và hiện nút Xáo trộn, Lặp lại"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请开启此权限，以提高%@自动连播时播放进度的准确性，并显示随机、循环按钮"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以提高%@自動連播時播放進度的準確性，並顯示隨機、循環按鈕"
-          }
-        }
-      }
-    },
     "Lyrimuse 无法写入以下位置，歌词引擎因此无法启动：" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -194796,208 +194392,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 未提供腳本介面。授權後，Lyrimuse 將讀取並操作其選單，以控制隨機、循環與喜歡；系統媒體焦點被其他 App 佔用時，也可暫停、恢復和切換上一首或下一首。未授權時仍可使用，但不提供這些按鈕，失去焦點時也無法控制播放。失去焦點時暫不支援跳轉進度"
-          }
-        }
-      }
-    },
-    "请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制播放" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere dies, um die Tasten für Zufall, Wiederholen und Favorit von %@ anzuzeigen und die Wiedergabe ohne System-Medienfokus zu steuern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn this on to show the shuffle, repeat and Favorite buttons for %@ and control playback when it loses the system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para mostrar los botones de aleatorio, repetir y favorito de %@ y controlar la reproducción cuando pierde el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez-la pour afficher les boutons Aléatoire, Répéter et Favori de %@ et contrôler la lecture quand il perd le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ प्लेयर के शफ़ल, रिपीट और पसंदीदा बटन दिखाने और सिस्टम मीडिया फ़ोकस न होने पर प्लेबैक कंट्रोल करने के लिए इसे चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva questo permesso per mostrare i pulsanti Casuale, Ripeti e Preferito di %@ e controllare la riproduzione quando perde il focus multimediale del sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この権限をオンにすると、%@のシャッフル、リピート、お気に入りボタンが表示され、システムのメディアフォーカスを失ったときも再生を制御できます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@의 임의 재생, 반복 및 즐겨찾기 버튼을 표시하고 시스템 미디어 포커스를 잃었을 때 재생을 제어하려면 이 권한을 켜십시오"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative para mostrar os botões de aleatório, repetir e favorito de %@ e controlar a reprodução quando ele perder o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите это разрешение, чтобы показать кнопки перемешивания, повтора и избранного для %@ и управлять воспроизведением при потере системного медиафокуса"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปิดสิทธิ์นี้เพื่อแสดงปุ่มสุ่ม เล่นซ้ำ และรายการโปรดของ %@ และควบคุมการเล่นเมื่อไม่มีโฟกัสสื่อของระบบ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ için karıştırma, yineleme ve favori düğmelerini göstermek ve sistem medya odağı kaybedildiğinde çalmayı denetlemek için bu izni açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть цей дозвіл, щоб показувати кнопки тасування, повтору й «До Улюблених» для %@ і керувати відтворенням без системного медіафокуса"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật quyền này để hiện nút Xáo trộn, Lặp lại và Ưa thích cho %@ và điều khiển phát khi mất tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制播放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以顯示%@的隨機、循環與喜歡按鈕，並在失去系統媒體焦點時控制播放"
-          }
-        }
-      }
-    },
-    "请开启此权限，以提高%@自动连播时播放进度的准确性，并显示%@的随机、循环与喜欢按钮及失去焦点时的播放控制" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere dies, damit die Wiedergabeposition von %@ bei Autoplay genau bleibt und die Tasten für Zufall, Wiederholen und Favorit von %@ sowie die Steuerung ohne Medienfokus verfügbar sind"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn this on to keep %@’s playback position accurate during autoplay, and to show the shuffle, repeat and Favorite buttons for %@ and control playback without the system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para mantener precisa la posición de reproducción de %@ en la reproducción automática, mostrar los botones de aleatorio, repetir y favorito de %@ y controlar la reproducción sin el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez-la pour maintenir la précision de la position de lecture de %@ en lecture automatique, afficher les boutons Aléatoire, Répéter et Favori de %@ et contrôler la lecture sans le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऑटोप्ले के दौरान %@ प्लेयर की प्लेबैक स्थिति सटीक रखने, %@ प्लेयर के शफ़ल, रिपीट और पसंदीदा बटन दिखाने और सिस्टम मीडिया फ़ोकस न होने पर प्लेबैक कंट्रोल करने के लिए इसे चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva questo permesso per mantenere precisa la posizione di riproduzione di %@ durante la riproduzione automatica, mostrare i pulsanti Casuale, Ripeti e Preferito di %@ e controllare la riproduzione senza il focus multimediale del sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この権限をオンにすると、自動再生時の%@の再生位置がより正確になり、%@のシャッフル、リピート、お気に入りボタンと、フォーカスを失ったときの再生コントロールも表示されます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "자동 연속 재생 시 %@의 재생 위치를 더 정확하게 하고, %@의 임의 재생, 반복 및 즐겨찾기 버튼과 포커스를 잃었을 때의 재생 제어를 표시하려면 이 권한을 켜십시오"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative para manter precisa a posição de reprodução de %@ na reprodução automática, mostrar os botões de aleatório, repetir e favorito de %@ e controlar a reprodução sem o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите это разрешение, чтобы точнее отслеживать позицию воспроизведения в %@ при автовоспроизведении, показать кнопки перемешивания, повтора и избранного для %@ и управлять воспроизведением без системного медиафокуса"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปิดสิทธิ์นี้เพื่อให้ตำแหน่งการเล่นของ %@ แม่นยำขึ้นเมื่อเล่นต่อเนื่องอัตโนมัติ และแสดงปุ่มสุ่ม เล่นซ้ำ และรายการโปรดของ %@ รวมถึงควบคุมการเล่นเมื่อไม่มีโฟกัส"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ uygulamasında otomatik geçişlerde çalma konumunun daha doğru olması, %@ için karıştırma, yineleme ve favori düğmelerinin ve odak kaybedildiğinde çalma denetiminin gösterilmesi için bu izni açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть цей дозвіл, щоб позиція відтворення під час автовідтворення була точнішою (%@), а також щоб показувати кнопки тасування, повтору й «До Улюблених» для %@ і керувати відтворенням без медіафокуса"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật quyền này để vị trí phát của %@ chính xác hơn khi tự động phát tiếp, đồng thời hiện nút Xáo trộn, Lặp lại và Ưa thích cho %@ và điều khiển phát khi mất tiêu điểm"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请开启此权限，以提高%@自动连播时播放进度的准确性，并显示%@的随机、循环与喜欢按钮及失去焦点时的播放控制"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以提高%@自動連播時播放進度的準確性，並顯示%@的隨機、循環與喜歡按鈕及失去焦點時的播放控制"
           }
         }
       }
@@ -220742,101 +220136,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "授權後，Lyrimuse 將讀取並操作%@的介面，以顯示和切換喜歡狀態；系統媒體焦點被其他 App 佔用時，也可暫停、恢復和切換上一首或下一首。未授權時仍可顯示歌詞，但不提供喜歡按鈕，失去焦點時也無法控制播放，且暫不支援跳轉進度"
-          }
-        }
-      }
-    },
-    "请开启此权限，以显示%@的喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere diese Berechtigung, um die Favoritentaste für %@ anzuzeigen und ohne System-Medienfokus zu pausieren, fortzusetzen und Titel zu wechseln"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable this permission to show the Favorite button for %@ and to pause, resume and skip tracks when it loses system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activa este permiso para mostrar el botón de favorito de %@ y pausar, reanudar y saltar canciones cuando pierde el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez cette autorisation pour afficher le bouton Favori de %@ et mettre en pause, reprendre et changer de morceau quand il perd le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ प्लेयर के लिए पसंदीदा बटन दिखाने और सिस्टम मीडिया फ़ोकस न होने पर प्लेबैक रोकने, फिर से चलाने और पिछले या अगले गीत पर जाने के लिए यह अनुमति चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva questo permesso per mostrare il pulsante dei preferiti di %@ e per mettere in pausa, riprendere e saltare brani quando perde il focus multimediale del sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この権限をオンにすると、%@のお気に入りボタンが表示され、システムのメディアフォーカスを失ったときも一時停止、再開、前後の曲への移動ができます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@의 즐겨찾기 버튼을 표시하고 시스템 미디어 포커스를 잃었을 때 일시 정지, 재개, 이전 곡 또는 다음 곡으로 넘기기를 제어하려면 이 권한을 켜십시오"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative esta permissão para mostrar o botão de favorito de %@ e pausar, retomar e pular músicas quando ele perder o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите это разрешение, чтобы показывать кнопку «Избранное» для приложения %@ и ставить на паузу, возобновлять и переключать треки без системного медиафокуса"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "โปรดเปิดสิทธิ์นี้เพื่อแสดงปุ่มรายการโปรดของ %@ และควบคุมการหยุดพัก เล่นต่อ และข้ามไปเพลงก่อนหน้าหรือถัดไปได้ เมื่อเสียโฟกัสสื่อของระบบ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ için Favori düğmesini göstermek ve sistem medya odağı kaybedildiğinde duraklatmak, sürdürmek, önceki veya sonraki parçaya geçmek için bu izni açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть цей дозвіл, щоб показувати кнопку «До Улюблених» для програми %@ і призупиняти, поновлювати й перемикати треки, коли вона втрачає системний медіафокус"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật quyền này để hiện nút Ưa thích cho %@ và tạm dừng, tiếp tục, chuyển bài trước hoặc bài tiếp theo khi mất tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以顯示%@的喜歡按鈕，並在失去系統媒體焦點時控制暫停、恢復和切換上一首或下一首"
           }
         }
       }
@@ -261653,107 +260952,6 @@
         }
       }
     },
-    "请开启此权限，以校准%@拖动进度后的播放位置、显示循环按钮和音量调节，并在失去系统媒体焦点时控制播放" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere dies, um die Position in %@ nach dem Spulen zu kalibrieren, Wiederholen und Lautstärke anzuzeigen und die Wiedergabe ohne Medienfokus des Systems zu steuern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn this on to calibrate the position for %@ after seeking, show its repeat button and volume control, and control playback when it loses the system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para calibrar la posición de %@ tras saltar a otro punto, mostrar su botón de repetición y su control de volumen, y controlar la reproducción cuando pierda el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez-la pour recaler la position de %@ après un déplacement, afficher son bouton de répétition et le réglage du volume, et contrôler la lecture quand il perd le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ प्लेयर में आगे-पीछे जाने के बाद स्थिति कैलिब्रेट करने, दोहराएँ बटन और वॉल्यूम कंट्रोल दिखाने और सिस्टम मीडिया फ़ोकस न होने पर प्लेबैक कंट्रोल करने के लिए यह अनुमति चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva questo permesso per calibrare la posizione di %@ dopo un salto nel brano, mostrare il pulsante Ripeti e il controllo del volume e controllare la riproduzione quando perde il focus multimediale di sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この権限をオンにすると、%@で再生位置を移動したあとの位置を補正し、リピートボタンと音量調整を表示して、システムのメディアフォーカスがないときも再生を操作できます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 권한을 켜면 %@에서 재생 위치를 이동한 후의 위치를 보정하고, 반복 버튼과 음량 조절을 표시하며, 시스템 미디어 포커스를 잃었을 때도 재생을 제어할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative para calibrar o tempo de %@ após mudar a posição, mostrar os botões de repetição e de volume e controlar a reprodução quando ele perder o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите, чтобы уточнять позицию в плеере %@ после перемотки, показывать кнопку повтора и громкость и управлять воспроизведением без системного медиафокуса"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "โปรดเปิดสิทธิ์นี้เพื่อปรับตำแหน่งเล่นของ %@ ให้ตรงหลังเลื่อนตำแหน่ง แสดงปุ่มเล่นซ้ำและการปรับระดับเสียง และควบคุมการเล่นเมื่อเสียโฟกัสสื่อของระบบ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ uygulamasında ileri veya geri sardıktan sonra konumu düzeltmek, yineleme düğmesini ve ses yüksekliği denetimini göstermek ve sistem medya odağı kaybolduğunda çalmayı denetlemek için bu izni açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть цей дозвіл, щоб у програмі %@ уточнювати позицію після перемотування, показувати кнопки повтору й гучності та керувати відтворенням, коли вона втрачає системний медіафокус"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật quyền này để hiệu chỉnh vị trí phát của %@ sau khi tua, hiện nút lặp lại và chỉnh âm lượng, và điều khiển phát khi mất tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请开启此权限，以校准%@拖动进度后的播放位置、显示循环按钮和音量调节，并在失去系统媒体焦点时控制播放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以校正%@拖移進度後的播放位置、顯示循環按鈕和音量調整，並在失去系統媒體焦點時控制播放"
-          }
-        }
-      }
-    },
     "%@ 报告的播放进度只精确到秒。授权后，Lyrimuse 将读取其界面上的进度条校准位置、读取播放列表以预先解析即将播放的歌曲，操作其菜单以控制循环，并读取和调节其音量；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可使用，但拖动进度后歌词可能差半秒左右，不提供循环按钮和音量调节，失去焦点时也无法控制播放" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -263366,107 +262564,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未取得輔助使用權限，%@ 不顯示隨機、循環按鈕和音量調整，失去系統媒體焦點時也無法控制暫停、恢復和切換上一首或下一首"
-          }
-        }
-      }
-    },
-    "请开启此权限，以显示%@的随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere diese Berechtigung, um Zufall, Wiederholen und Lautstärke für %@ anzuzeigen und ohne Medienfokus des Systems pausieren, fortsetzen und Titel wechseln zu können"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable this permission to show the shuffle, repeat and volume controls for %@ and to pause, resume and skip tracks when it loses system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para mostrar los controles de aleatorio, repetición y volumen de %@, y para pausar, reanudar y cambiar de canción cuando pierda el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez cette autorisation pour afficher les commandes Aléatoire, Répéter et Volume de %@, et pour mettre en pause, reprendre et changer de morceau quand il perd le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ प्लेयर के लिए शफ़ल, दोहराएँ बटन और वॉल्यूम कंट्रोल दिखाने और सिस्टम मीडिया फ़ोकस न होने पर प्लेबैक रोकने, फिर से चलाने और पिछले या अगले गीत पर जाने के लिए यह अनुमति चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva questo permesso per mostrare i controlli Casuale, Ripeti e volume di %@ e per mettere in pausa, riprendere e cambiare brano quando perde il focus multimediale di sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この権限をオンにすると、%@のシャッフル、リピートボタン、音量調整を表示し、システムのメディアフォーカスがないときも一時停止、再開、前後の曲への切り替えができます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 권한을 켜면 %@의 임의 재생, 반복 버튼과 음량 조절을 표시하고, 시스템 미디어 포커스를 잃었을 때도 일시 정지, 재개, 이전 또는 다음 노래로 이동할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative para mostrar os controles de aleatório, repetição e volume de %@ e para pausar, retomar e trocar de música quando ele perder o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите, чтобы показывать кнопки перемешивания, повтора и громкости для плеера %@ и управлять воспроизведением без системного медиафокуса"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "โปรดเปิดสิทธิ์นี้เพื่อแสดงปุ่มสุ่ม ปุ่มเล่นซ้ำ และการปรับระดับเสียงของ %@ และหยุดพัก เล่นต่อ หรือข้ามไปเพลงก่อนหน้าหรือถัดไปได้เมื่อเสียโฟกัสสื่อของระบบ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ uygulamasında karıştırma, yineleme ve ses yüksekliği denetimlerini göstermek ve sistem medya odağı kaybolduğunda duraklatmak, sürdürmek ve önceki ya da sonraki parçaya geçmek için bu izni açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть цей дозвіл, щоб показувати кнопки тасування, повтору й гучності для програми %@ і призупиняти, поновлювати й перемикати треки, коли вона втрачає системний медіафокус"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật quyền này để hiện nút xáo trộn, lặp lại và chỉnh âm lượng của %@, và để tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau khi mất tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请开启此权限，以显示%@的随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以顯示%@的隨機、循環按鈕和音量調整，並在失去系統媒體焦點時控制暫停、恢復和切換上一首或下一首"
           }
         }
       }
@@ -295969,107 +295066,6 @@
         }
       }
     },
-    "请开启此权限，以在失去系统媒体焦点时控制%@暂停、恢复和切换上一首或下一首" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere diese Berechtigung, um %@ ohne System-Medienfokus zu pausieren, fortzusetzen und Titel zu wechseln"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable this permission to pause, resume and skip tracks in %@ when it loses system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activa este permiso para pausar, reanudar y saltar canciones en %@ cuando pierde el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez cette autorisation pour mettre en pause, reprendre et changer de morceau dans %@ quand il perd le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सिस्टम मीडिया फ़ोकस न होने पर %@ प्लेयर में प्लेबैक रोकने, फिर से चलाने और पिछले या अगले गीत पर जाने के लिए यह अनुमति चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva questo permesso per mettere in pausa, riprendere e saltare brani in %@ quando perde il focus multimediale del sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この権限をオンにすると、システムのメディアフォーカスを失ったときも%@の一時停止、再開、前後の曲への移動ができます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "시스템 미디어 포커스를 잃었을 때 %@의 일시 정지, 재개, 이전 곡 또는 다음 곡으로 넘기기를 제어하려면 이 권한을 켜십시오"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative esta permissão para pausar, retomar e pular músicas no %@ quando ele perder o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите это разрешение, чтобы ставить %@ на паузу, возобновлять и переключать треки без системного медиафокуса"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "โปรดเปิดสิทธิ์นี้เพื่อควบคุมการหยุดพัก เล่นต่อ และข้ามไปเพลงก่อนหน้าหรือถัดไปใน %@ ได้ เมื่อเสียโฟกัสสื่อของระบบ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sistem medya odağı kaybolduğunda %@ uygulamasında duraklatmak, sürdürmek ve önceki ya da sonraki parçaya geçmek için bu izni açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть цей дозвіл, щоб призупиняти, поновлювати й перемикати треки в програмі %@, коли вона втрачає системний медіафокус"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật quyền này để tạm dừng, tiếp tục, chuyển bài trước hoặc bài tiếp theo trong %@ khi mất tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请开启此权限，以在失去系统媒体焦点时控制%@暂停、恢复和切换上一首或下一首"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以在失去系統媒體焦點時控制%@暫停、恢復和切換上一首或下一首"
-          }
-        }
-      }
-    },
     "控件大小" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -296672,107 +295668,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未取得輔助使用權限，%@ 不顯示隨機、循環按鈕和音量調整"
-          }
-        }
-      }
-    },
-    "请开启此权限，以显示%@的随机、循环按钮和音量调节" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere diese Berechtigung, um Zufall, Wiederholen und Lautstärke für %@ anzuzeigen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable this permission to show the shuffle, repeat and volume controls for %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para mostrar los controles de aleatorio, repetición y volumen de %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez cette autorisation pour afficher les commandes Aléatoire, Répéter et Volume de %@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ प्लेयर के लिए शफ़ल, दोहराएँ बटन और वॉल्यूम कंट्रोल दिखाने के लिए यह अनुमति चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva questo permesso per mostrare i controlli Casuale, Ripeti e volume di %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この権限をオンにすると、%@のシャッフル、リピートボタン、音量調整を表示できます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 권한을 켜면 %@의 임의 재생, 반복 버튼과 음량 조절을 표시합니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative para mostrar os controles de aleatório, repetição e volume de %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите, чтобы показывать кнопки перемешивания, повтора и громкости для плеера %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "โปรดเปิดสิทธิ์นี้เพื่อแสดงปุ่มสุ่ม ปุ่มเล่นซ้ำ และการปรับระดับเสียงของ %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ uygulamasında karıştırma, yineleme ve ses yüksekliği denetimlerini göstermek için bu izni açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть цей дозвіл, щоб показувати кнопки тасування, повтору й гучності для програми %@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật quyền này để hiện nút xáo trộn, lặp lại và chỉnh âm lượng của %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请开启此权限，以显示%@的随机、循环按钮和音量调节"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以顯示%@的隨機、循環按鈕和音量調整"
           }
         }
       }
@@ -303241,107 +302136,6 @@
         }
       }
     },
-    "请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere diese Berechtigung, um Zufall, Wiederholen und Favorit für %@ anzuzeigen und ohne Medienfokus des Systems pausieren, fortsetzen und Titel wechseln zu können"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable this permission to show the shuffle, repeat and Favorite buttons for %@ and to pause, resume and skip tracks when it loses system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para mostrar los botones de aleatorio, repetición y favorito de %@, y para pausar, reanudar y cambiar de canción cuando pierda el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez cette autorisation pour afficher les boutons Aléatoire, Répéter et Favori de %@, et pour mettre en pause, reprendre et changer de morceau quand il perd le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ प्लेयर के लिए शफ़ल, दोहराएँ और पसंदीदा बटन दिखाने और सिस्टम मीडिया फ़ोकस न होने पर प्लेबैक रोकने, फिर से चलाने और पिछले या अगले गीत पर जाने के लिए यह अनुमति चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva questo permesso per mostrare i pulsanti Casuale, Ripeti e Preferito di %@ e per mettere in pausa, riprendere e cambiare brano quando perde il focus multimediale di sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この権限をオンにすると、%@のシャッフル、リピート、お気に入りボタンを表示し、システムのメディアフォーカスがないときも一時停止、再開、前後の曲への切り替えができます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 권한을 켜면 %@의 임의 재생, 반복 및 즐겨찾기 버튼을 표시하고, 시스템 미디어 포커스를 잃었을 때도 일시 정지, 재개, 이전 또는 다음 노래로 이동할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative para mostrar os botões de aleatório, repetição e favorito de %@ e para pausar, retomar e trocar de música quando ele perder o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите, чтобы показывать кнопки перемешивания, повтора и избранного для плеера %@ и управлять воспроизведением без системного медиафокуса"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "โปรดเปิดสิทธิ์นี้เพื่อแสดงปุ่มสุ่ม ปุ่มเล่นซ้ำ และปุ่มรายการโปรดของ %@ และหยุดพัก เล่นต่อ หรือข้ามไปเพลงก่อนหน้าหรือถัดไปได้เมื่อเสียโฟกัสสื่อของระบบ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ uygulamasında karıştırma, yineleme ve favori düğmelerini göstermek ve sistem medya odağı kaybolduğunda duraklatmak, sürdürmek ve önceki ya da sonraki parçaya geçmek için bu izni açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть цей дозвіл, щоб показувати кнопки тасування, повтору й «До Улюблених» для програми %@ і призупиняти, поновлювати й перемикати треки, коли вона втрачає системний медіафокус"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật quyền này để hiện nút xáo trộn, lặp lại và Ưa thích của %@, và để tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau khi mất tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以顯示%@的隨機、循環與喜歡按鈕，並在失去系統媒體焦點時控制暫停、恢復和切換上一首或下一首"
-          }
-        }
-      }
-    },
     "歌词引擎未运行" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -305692,107 +304486,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未取得輔助使用權限，%@ 開播後歌詞可能差零點幾秒，不顯示隨機、循環按鈕和音量調整，失去系統媒體焦點時也無法控制暫停、恢復和切換上一首或下一首"
-          }
-        }
-      }
-    },
-    "请开启此权限，以校准%@开播后的播放位置，显示随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere diese Berechtigung, um die Wiedergabeposition von %@ nach Wiedergabestart zu korrigieren, Zufall, Wiederholen und Lautstärke anzuzeigen und ohne Medienfokus des Systems pausieren, fortsetzen und Titel wechseln zu können"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable this permission to correct the playback position of %@ after playback starts, show the shuffle, repeat and volume controls, and pause, resume and skip tracks when it loses system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para corregir la posición de reproducción de %@ al empezar a reproducir, mostrar los controles de aleatorio, repetición y volumen, y pausar, reanudar y cambiar de canción cuando pierda el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez cette autorisation pour corriger la position de lecture de %@ après le début de la lecture, afficher les commandes Aléatoire, Répéter et Volume, et mettre en pause, reprendre et changer de morceau quand il perd le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ प्लेयर में प्लेबैक शुरू होने के बाद की जगह ठीक करने, शफ़ल, दोहराएँ बटन और वॉल्यूम कंट्रोल दिखाने और सिस्टम मीडिया फ़ोकस न होने पर प्लेबैक रोकने, फिर से चलाने और पिछले या अगले गीत पर जाने के लिए यह अनुमति चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva questo permesso per correggere la posizione di riproduzione di %@ all’avvio, mostrare i controlli Casuale, Ripeti e volume e mettere in pausa, riprendere e cambiare brano quando perde il focus multimediale di sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この権限をオンにすると、%@の再生開始後の再生位置を補正し、シャッフル、リピートボタン、音量調整を表示し、システムのメディアフォーカスがないときも一時停止、再開、前後の曲への切り替えができます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 권한을 켜면 %@에서 재생을 시작한 뒤의 재생 위치를 보정하고, 임의 재생, 반복 버튼과 음량 조절을 표시하며, 시스템 미디어 포커스를 잃었을 때도 일시 정지, 재개, 이전 또는 다음 노래로 이동할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative para corrigir a posição de reprodução do %@ depois que a reprodução começa, mostrar os controles de aleatório, repetição e volume e pausar, retomar e trocar de música quando ele perder o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите, чтобы уточнять позицию воспроизведения в плеере %@ после начала воспроизведения, показывать кнопки перемешивания, повтора и громкости и управлять воспроизведением без системного медиафокуса"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "โปรดเปิดสิทธิ์นี้เพื่อปรับตำแหน่งการเล่นของ %@ ให้แม่นยำหลังเริ่มเล่น แสดงปุ่มสุ่ม ปุ่มเล่นซ้ำ และการปรับระดับเสียง และหยุดพัก เล่นต่อ หรือข้ามไปเพลงก่อนหน้าหรือถัดไปได้เมื่อเสียโฟกัสสื่อของระบบ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ uygulamasında çalma başladıktan sonra konumu düzeltmek, karıştırma, yineleme ve ses yüksekliği denetimlerini göstermek ve sistem medya odağı kaybolduğunda duraklatmak, sürdürmek ve önceki ya da sonraki parçaya geçmek için bu izni açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть цей дозвіл, щоб уточнювати позицію відтворення в програмі %@ після початку відтворення, показувати кнопки тасування, повтору й гучності і призупиняти, поновлювати й перемикати треки, коли вона втрачає системний медіафокус"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật quyền này để hiệu chỉnh vị trí phát của %@ sau khi bắt đầu phát, hiện nút xáo trộn, lặp lại và chỉnh âm lượng, và để tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau khi mất tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请开启此权限，以校准%@开播后的播放位置，显示随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以校正%@開播後的播放位置，顯示隨機、循環按鈕和音量調整，並在失去系統媒體焦點時控制暫停、恢復和切換上一首或下一首"
           }
         }
       }
@@ -337681,107 +336374,6 @@
         }
       }
     },
-    "请开启此权限，以校准%@开播后的播放位置，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere diese Berechtigung, um die Wiedergabeposition von %@ nach Wiedergabestart zu korrigieren und bei offenem Musikmodus-Fenster die Wiederholen-Taste zu zeigen und die Wiedergabe ohne Medienfokus des Systems zu steuern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable this permission to correct the playback position of %@ after playback starts, and while its music mode window is open, to show the repeat button and control playback without system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activa este permiso para corregir la posición de %@ al empezar la reproducción y, con su ventana de modo música abierta, mostrar el botón de repetición y controlar la reproducción sin el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez cette autorisation pour corriger la position de lecture de %@ après le début de la lecture et, quand sa fenêtre du mode musique est ouverte, afficher le bouton Répéter et contrôler la lecture sans le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ में प्लेबैक शुरू होने के बाद की जगह ठीक करने, और उसकी म्यूज़िक मोड विंडो खुली होने पर दोहराएँ बटन दिखाने और सिस्टम मीडिया फ़ोकस के बिना प्लेबैक नियंत्रित करने के लिए यह अनुमति चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva questo permesso per correggere la posizione di %@ all’avvio della riproduzione e, con la finestra della modalità musica aperta, mostrare il pulsante Ripeti e controllare la riproduzione senza il focus multimediale di sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この権限をオンにすると、%@の再生開始後の再生位置を補正し、ミュージックモードのウインドウが開いているときはリピートボタンを表示し、システムのメディアフォーカスがなくても再生を操作できます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 권한을 켜면 %@에서 재생을 시작한 뒤의 재생 위치를 보정하고, 음악 모드 윈도우가 열려 있을 때 반복 버튼을 표시하며 시스템 미디어 포커스를 잃어도 재생을 제어할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative esta permissão para corrigir a posição de reprodução do %@ depois que ela começa e, com a janela do modo música aberta, mostrar o botão de repetição e controlar a reprodução sem o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите, чтобы уточнять позицию воспроизведения в плеере %@ после начала воспроизведения, а при открытом окне музыкального режима показывать кнопку повтора и управлять воспроизведением без системного медиафокуса"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปิดสิทธิ์นี้เพื่อปรับตำแหน่งการเล่นของ %@ หลังเริ่มเล่น และเมื่อหน้าต่างโหมดเพลงเปิดอยู่ ให้แสดงปุ่มเล่นซ้ำและควบคุมการเล่นได้แม้เสียโฟกัสสื่อของระบบ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ uygulamasında çalma başladıktan sonraki konumu düzeltmek, müzik modu penceresi açıkken yineleme düğmesini göstermek ve sistem medya odağı olmadan çalmayı denetlemek için bu izni açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть, щоб уточнювати позицію відтворення в програмі %@ після початку відтворення, а коли відкрито вікно музичного режиму, показувати кнопку повтору й керувати відтворенням без системного медіафокуса"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hãy bật quyền này để hiệu chỉnh vị trí phát của %@ sau khi bắt đầu phát, và khi cửa sổ chế độ nhạc đang mở thì hiển thị nút lặp lại và điều khiển phát khi mất tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请开启此权限，以校准%@开播后的播放位置，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以校正%@開播後的播放位置，並在其音樂模式視窗開著時顯示循環按鈕、失去系統媒體焦點時控制播放"
-          }
-        }
-      }
-    },
     "授权后，Lyrimuse 将读取%@窗口里的进度条，校准开播后的播放位置；其音乐模式窗口开着时，还可切换循环，并在系统媒体焦点被其他 App 占用时暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但开播后歌词可能慢零点几秒，不提供循环按钮，失去焦点时也无法控制播放" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -345314,107 +343906,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VideoLAN 出品的開源全能播放器"
-          }
-        }
-      }
-    },
-    "请开启此权限，以便在歌词上直接控制播放和音量" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere dies, um Wiedergabe und Lautstärke direkt auf dem Liedtext zu steuern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn this on to control playback and volume right from the lyrics"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para controlar la reproducción y el volumen desde la letra"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez-la pour contrôler la lecture et le volume depuis les paroles"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "बोल पर ही प्लेबैक और वॉल्यूम कंट्रोल करने के लिए इसे चालू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attivalo per controllare riproduzione e volume dal testo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "歌詞上で再生と音量を直接操作するには、この権限をオンにしてください"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "가사에서 바로 재생과 음량을 제어하려면 이 권한을 켜십시오"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative para controlar a reprodução e o volume na própria letra"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите, чтобы управлять воспроизведением и громкостью прямо на тексте"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปิดสิทธิ์นี้เพื่อควบคุมการเล่นและระดับเสียงจากเนื้อเพลงโดยตรง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çalmayı ve ses düzeyini doğrudan şarkı sözlerinden denetlemek için bunu açın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть, щоб керувати відтворенням і гучністю просто з тексту"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật quyền này để điều khiển phát và âm lượng ngay trên lời bài hát"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请开启此权限，以便在歌词上直接控制播放和音量"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請開啟此權限，以便在歌詞上直接控制播放和音量"
           }
         }
       }
@@ -392498,6 +390989,309 @@
         }
       }
     },
+    "不影响歌词显示，开启后进度更准、控制更全" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liedtexte erscheinen trotzdem; aktiviert gibt es mehr Genauigkeit und Steuerung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrics still show without them; turning them on adds accuracy and more controls"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La letra se muestra igual; al activarlos hay más precisión y más controles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les paroles s’affichent quand même ; les activer apporte précision et commandes"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोल फिर भी दिखते हैं। चालू करने पर प्रगति ज़्यादा सटीक होती है और ज़्यादा कंट्रोल मिलते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I testi si vedono comunque; attivandoli hai più precisione e più controlli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞の表示には影響しません。オンにすると再生位置がより正確になり、操作できることも増えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가사 표시에는 영향이 없으며, 켜면 재생 위치가 더 정확해지고 제어 기능이 늘어납니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As letras aparecem mesmo assim; ao ativar, há mais precisão e controles"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тексты видны и без них; с ними точнее позиция и больше управления"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เนื้อเพลงยังแสดงตามปกติ เปิดแล้วตำแหน่งจะแม่นยำขึ้นและควบคุมได้มากขึ้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şarkı sözleri yine görünür; açınca ilerleme daha doğru, denetimler daha geniş olur"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тексти видно й без них; з ними точніша позиція та більше керування"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lời bài hát vẫn hiện bình thường; bật lên thì tiến độ chính xác hơn, điều khiển được nhiều hơn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不影响歌词显示，开启后进度更准、控制更全"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不影響歌詞顯示，開啟後進度更準、控制更全"
+          }
+        }
+      }
+    },
+    "不影响歌词显示，开启后功能更完整" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liedtexte erscheinen trotzdem; aktiviert gibt es mehr Funktionen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrics still show without it; turning it on adds more features"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La letra se muestra igual; al activarlo hay más funciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les paroles s’affichent quand même ; l’activer apporte plus de fonctions"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोल फिर भी दिखते हैं। चालू करने पर ज़्यादा फ़ीचर मिलते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I testi si vedono comunque; attivandolo hai più funzioni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞の表示には影響しません。オンにすると使える機能が増えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가사 표시에는 영향이 없으며, 켜면 더 많은 기능을 사용할 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As letras aparecem mesmo assim; ao ativar, há mais recursos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тексты видны и без него; с ним доступно больше функций"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เนื้อเพลงยังแสดงตามปกติ เปิดแล้วจะใช้คุณสมบัติได้มากขึ้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şarkı sözleri yine görünür; açınca daha fazla özellik kullanılır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тексти видно й без нього; з ним доступно більше функцій"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lời bài hát vẫn hiện bình thường; bật lên thì có thêm tính năng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不影响歌词显示，开启后功能更完整"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不影響歌詞顯示，開啟後功能更完整"
+          }
+        }
+      }
+    },
+    "未开启时，%@可能无法正常显示歌词" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne sie werden Liedtexte für %@ eventuell nicht richtig angezeigt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrics may not show properly for %@ while this is off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin esto, puede que la letra de %@ no se muestre bien"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans cela, les paroles de %@ risquent de mal s’afficher"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बंद रहने पर %@ के बोल शायद ठीक से न दिखें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senza, i testi di %@ potrebbero non essere mostrati correttamente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフの間は、%@の歌詞が正しく表示されないことがあります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "꺼져 있으면 %@의 가사가 제대로 표시되지 않을 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem isso, as letras de %@ podem não aparecer corretamente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без этого тексты для %@ могут отображаться неправильно"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากไม่เปิด เนื้อเพลงของ %@ อาจแสดงไม่ถูกต้อง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalıyken %@ için şarkı sözleri düzgün görünmeyebilir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без цього тексти для %@ можуть показуватися неправильно"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi chưa bật, lời bài hát của %@ có thể không hiện đúng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未开启时，%@可能无法正常显示歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未開啟時，%@可能無法正常顯示歌詞"
+          }
+        }
+      }
+    },
     "已开启自动识别，无需逐个勾选，可直接点按「下一步」" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -392595,6 +391389,239 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已開啟自動識別，無需逐個勾選，可直接按一下「下一步」"
+          }
+        }
+      }
+    },
+    "%d 项权限未开启" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d Berechtigung ist aus"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d Berechtigungen sind aus"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d permission is off"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d permissions are off"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d permiso sin activar"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d permisos sin activar"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d autorisation désactivée"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d autorisations désactivées"
+                }
+              }
+            }
+          }
+        },
+        "hi" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d अनुमति बंद है"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d अनुमतियाँ बंद हैं"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d permesso non attivo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d permessi non attivi"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d件の権限がオフです"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "권한 %d개가 꺼져 있음"
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d permissão desativada"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d permissões desativadas"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d разрешение выключено"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d разрешения выключены"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d разрешений выключено"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d разрешения выключено"
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ได้เปิด %d สิทธิ์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d izin kapalı"
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d дозвіл не ввімкнено"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d дозволи не ввімкнено"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d дозволів не ввімкнено"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d дозволу не ввімкнено"
+                }
+              }
+            }
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d quyền chưa bật"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 项权限未开启"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 項權限未開啟"
           }
         }
       }

@@ -61,4 +61,25 @@ public extension OnboardingFlow {
         let groups = Dictionary(grouping: players, by: purpose)
         return P.allCases.compactMap { p in groups[p].map { (p, $0) } }
     }
+
+    // MARK: - 收尾页合并那一行
+
+    /// 合并那一行的小字说什么。
+    enum OptionalImpact: Equatable {
+        /// 不影响歌词,开了进度更准、控制更全。
+        case playback
+        /// 只差完全磁盘访问:不影响歌词,跟进度、控制也无关。
+        case extras
+        /// 这几家靠自动化权限读曲目(`automationUse == .readsTrack`),没开时歌词可能不对或不出现,不能说「不影响」。
+        case lyrics([PlaybackPlayer])
+    }
+
+    static func optionalImpact(_ optional: [ReadinessItem]) -> OptionalImpact {
+        let trackReaders = optional.compactMap { item -> PlaybackPlayer? in
+            guard case .automation(let player) = item.kind, player.automationUse == .readsTrack else { return nil }
+            return player
+        }
+        if !trackReaders.isEmpty { return .lyrics(trackReaders) }
+        return optional.allSatisfy { $0.kind == .fullDiskAccess } ? .extras : .playback
+    }
 }

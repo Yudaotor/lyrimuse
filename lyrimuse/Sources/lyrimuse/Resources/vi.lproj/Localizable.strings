@@ -136,6 +136,7 @@
 "%d 秒后清除" = "Xóa sau %d giây";
 "%d 项" = "%d mục";
 "%d 项存在差异（以红色标示）" = "%d chỗ khác biệt (tô màu đỏ)";
+"%d 项权限未开启" = "%d quyền chưa bật";
 "+ 译文" = "+ bản dịch";
 "+ 读音" = "+ phát âm";
 "/ %@ 页" = "/ %@";
@@ -447,6 +448,8 @@
 "不含播放时实时生成的读音" = "Không gồm phát âm tạo ra khi phát";
 "不含时间戳" = "Không có dấu thời gian";
 "不在 ListenBrainz 上的收听" = "Lượt phát chưa có trên ListenBrainz";
+"不影响歌词显示，开启后功能更完整" = "Lời bài hát vẫn hiện bình thường; bật lên thì có thêm tính năng";
+"不影响歌词显示，开启后进度更准、控制更全" = "Lời bài hát vẫn hiện bình thường; bật lên thì tiến độ chính xác hơn, điều khiển được nhiều hơn";
 "不往下伸，歌词在刘海两侧轮流显示" = "Không kéo xuống, lời lần lượt hiện ở hai bên notch";
 "不提交任何播放器" = "Không gửi trình phát nào";
 "不支持喜欢、播放模式和音量" = "Không hỗ trợ ưa thích, chế độ phát và âm lượng";
@@ -2255,6 +2258,7 @@
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Chưa bật · Bật để tiến trình chính xác hơn và chỉnh được âm lượng LX Music";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Chưa bật · Bật để nhận ra MV và podcast, và chuẩn bị sẵn lời cho mấy bài tiếp theo";
 "未开启任何翻译来源" = "Chưa bật nguồn dịch nào";
+"未开启时，%@可能无法正常显示歌词" = "Khi chưa bật, lời bài hát của %@ có thể không hiện đúng";
 "未开通 Pro" = "Chưa có Pro";
 "未找到匹配的设置" = "Không tìm thấy cài đặt phù hợp";
 "未找到可打开文本文件的应用" = "Không tìm thấy ứng dụng nào mở được tệp văn bản";
@@ -3281,21 +3285,6 @@
 "请在系统设置的「自动化」中允许 Lyrimuse 控制%@" = "Trong Cài đặt hệ thống, mục “Tự động hóa”, hãy cho phép Lyrimuse điều khiển %@";
 "请将 YouTube Music 标签页切换到前台后重试" = "Hãy chuyển thẻ YouTube Music ra trước rồi thử lại";
 "请尝试其他筛选条件或关键词" = "Hãy thử bộ lọc hoặc từ khóa khác";
-"请开启此权限，以便准确识别正在播放的歌曲，并可在歌词上直接控制播放" = "Bật quyền này để nhận diện đúng bài hát đang phát và điều khiển phát ngay trên lời bài hát";
-"请开启此权限，以便在歌词上直接控制播放和音量" = "Bật quyền này để điều khiển phát và âm lượng ngay trên lời bài hát";
-"请开启此权限，以便直接使用本机已有的歌词，并预先准备下一首歌曲" = "Bật quyền này để dùng lời bài hát có sẵn trên máy Mac này và chuẩn bị trước bài tiếp theo";
-"请开启此权限，以在失去系统媒体焦点时控制%@暂停、恢复和切换上一首或下一首" = "Bật quyền này để tạm dừng, tiếp tục, chuyển bài trước hoặc bài tiếp theo trong %@ khi mất tiêu điểm phương tiện của hệ thống";
-"请开启此权限，以提高%@自动连播时播放进度的准确性，并显示%@的随机、循环与喜欢按钮及失去焦点时的播放控制" = "Bật quyền này để vị trí phát của %@ chính xác hơn khi tự động phát tiếp, đồng thời hiện nút Xáo trộn, Lặp lại và Ưa thích cho %@ và điều khiển phát khi mất tiêu điểm";
-"请开启此权限，以提高%@自动连播时播放进度的准确性，并显示随机、循环按钮" = "Bật quyền này để vị trí phát của %@ chính xác hơn khi tự động phát tiếp và hiện nút Xáo trộn, Lặp lại";
-"请开启此权限，以提高播放进度的准确性，并可在歌词上直接控制播放" = "Bật quyền này để tiến độ phát chính xác hơn và điều khiển phát ngay trên lời bài hát";
-"请开启此权限，以显示%@的喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Bật quyền này để hiện nút Ưa thích cho %@ và tạm dừng, tiếp tục, chuyển bài trước hoặc bài tiếp theo khi mất tiêu điểm phương tiện của hệ thống";
-"请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制播放" = "Bật quyền này để hiện nút Xáo trộn, Lặp lại và Ưa thích cho %@ và điều khiển phát khi mất tiêu điểm phương tiện của hệ thống";
-"请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Bật quyền này để hiện nút xáo trộn, lặp lại và Ưa thích của %@, và để tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau khi mất tiêu điểm phương tiện của hệ thống";
-"请开启此权限，以显示%@的随机、循环按钮和音量调节" = "Bật quyền này để hiện nút xáo trộn, lặp lại và chỉnh âm lượng của %@";
-"请开启此权限，以显示%@的随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Bật quyền này để hiện nút xáo trộn, lặp lại và chỉnh âm lượng của %@, và để tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau khi mất tiêu điểm phương tiện của hệ thống";
-"请开启此权限，以校准%@开播后的播放位置，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放" = "Hãy bật quyền này để hiệu chỉnh vị trí phát của %@ sau khi bắt đầu phát, và khi cửa sổ chế độ nhạc đang mở thì hiển thị nút lặp lại và điều khiển phát khi mất tiêu điểm phương tiện của hệ thống";
-"请开启此权限，以校准%@开播后的播放位置，显示随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Bật quyền này để hiệu chỉnh vị trí phát của %@ sau khi bắt đầu phát, hiện nút xáo trộn, lặp lại và chỉnh âm lượng, và để tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau khi mất tiêu điểm phương tiện của hệ thống";
-"请开启此权限，以校准%@拖动进度后的播放位置、显示循环按钮和音量调节，并在失去系统媒体焦点时控制播放" = "Bật quyền này để hiệu chỉnh vị trí phát của %@ sau khi tua, hiện nút lặp lại và chỉnh âm lượng, và điều khiển phát khi mất tiêu điểm phương tiện của hệ thống";
 "请打开 Discord" = "Hãy mở Discord";
 "请按下快捷键…" = "Nhấn phím tắt…";
 "请按脚本说明填写地址或令牌" = "Bổ sung địa chỉ hoặc token theo hướng dẫn của tập lệnh";

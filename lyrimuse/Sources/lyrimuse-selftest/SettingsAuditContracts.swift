@@ -219,8 +219,9 @@ func runSettingsAuditContracts() {
     let onboarding = app("OnboardingView.swift")
     expectEqual(["private func fullDiskAccessPurpose(", "private func accessibilityPurpose("].map {
         sourceHas(sourceBody($0, in: onboarding), "return L10n.formatNames(template, ")
-    } + [sourceHas(onboarding, "L10n.formatNames(L10n.t(\"请在系统设置的「自动化」中允许 Lyrimuse 控制%@\")")],
-                [true, true, true], "中英文间距: 引导页权限说明里贴着汉字的播放器名都走 formatNames")
+    } + [sourceHas(onboarding, "L10n.formatNames(L10n.t(\"请在系统设置的「自动化」中允许 Lyrimuse 控制%@\")"),
+         sourceHas(onboarding, "L10n.formatNames(L10n.t(\"未开启时，%@可能无法正常显示歌词\")")],
+                [true, true, true, true], "中英文间距: 引导页权限说明里贴着汉字的播放器名都走 formatNames")
     let channels = app("Settings/NotificationChannelsSection.swift")
     expectEqual(sourceHas(channels, "return L10n.formatNames(L10n.t(\"%1$@拒收：%2$@\"), name, head)")
                 && sourceHas(channels, "L10n.formatNames(L10n.t(\"这个地址看起来是%@的。要换平台，请删除这个渠道后重新添加\"), mismatch.displayName)")

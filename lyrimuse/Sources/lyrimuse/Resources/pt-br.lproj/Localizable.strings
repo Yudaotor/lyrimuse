@@ -186,6 +186,8 @@
 "%d 项" = "%d itens";
 "%d 项#one" = "%d item";
 "%d 项存在差异（以红色标示）" = "Diferenças: %d (destacadas em vermelho)";
+"%d 项权限未开启" = "%d permissões desativadas";
+"%d 项权限未开启#one" = "%d permissão desativada";
 "+ 译文" = "+ tradução";
 "+ 读音" = "+ pronúncia";
 "/ %@ 页" = "de %@";
@@ -499,6 +501,8 @@
 "不含播放时实时生成的读音" = "Sem a pronúncia gerada durante a reprodução";
 "不含时间戳" = "Sem marcas de tempo";
 "不在 ListenBrainz 上的收听" = "Audições que não estão no ListenBrainz";
+"不影响歌词显示，开启后功能更完整" = "As letras aparecem mesmo assim; ao ativar, há mais recursos";
+"不影响歌词显示，开启后进度更准、控制更全" = "As letras aparecem mesmo assim; ao ativar, há mais precisão e controles";
 "不往下伸，歌词在刘海两侧轮流显示" = "Fica na barra de menus, a letra alterna dos dois lados do notch";
 "不提交任何播放器" = "Nenhum player é enviado";
 "不支持喜欢、播放模式和音量" = "Sem favoritar, modo de reprodução e volume";
@@ -2376,6 +2380,7 @@
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Desativada · Ative para um tempo mais preciso e controle de volume do LX Music";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Desativada · Ative para reconhecer clipes e podcasts e deixar pronta a letra das próximas músicas";
 "未开启任何翻译来源" = "Nenhuma fonte de tradução está ativada";
+"未开启时，%@可能无法正常显示歌词" = "Sem isso, as letras de %@ podem não aparecer corretamente";
 "未开通 Pro" = "Sem Pro";
 "未找到匹配的设置" = "Nenhum ajuste encontrado";
 "未找到可打开文本文件的应用" = "Nenhum app que abra arquivos de texto foi encontrado";
@@ -3416,21 +3421,6 @@
 "请在系统设置的「自动化」中允许 Lyrimuse 控制%@" = "Nos Ajustes do Sistema, em “Automação”, permita que o Lyrimuse controle %@";
 "请将 YouTube Music 标签页切换到前台后重试" = "Traga a aba do YouTube Music para a frente e tente de novo";
 "请尝试其他筛选条件或关键词" = "Tente outros filtros ou termos de busca";
-"请开启此权限，以便准确识别正在播放的歌曲，并可在歌词上直接控制播放" = "Ative para que a música tocando seja reconhecida corretamente, com controles de reprodução na própria letra";
-"请开启此权限，以便在歌词上直接控制播放和音量" = "Ative para controlar a reprodução e o volume na própria letra";
-"请开启此权限，以便直接使用本机已有的歌词，并预先准备下一首歌曲" = "Ative para usar letras que já estão neste Mac e preparar a próxima música com antecedência";
-"请开启此权限，以在失去系统媒体焦点时控制%@暂停、恢复和切换上一首或下一首" = "Ative esta permissão para pausar, retomar e pular músicas no %@ quando ele perder o foco de mídia do sistema";
-"请开启此权限，以提高%@自动连播时播放进度的准确性，并显示%@的随机、循环与喜欢按钮及失去焦点时的播放控制" = "Ative para manter precisa a posição de reprodução de %@ na reprodução automática, mostrar os botões de aleatório, repetir e favorito de %@ e controlar a reprodução sem o foco de mídia do sistema";
-"请开启此权限，以提高%@自动连播时播放进度的准确性，并显示随机、循环按钮" = "Ative para que a posição de reprodução de %@ fique precisa na reprodução automática e os botões de aleatório e repetir apareçam";
-"请开启此权限，以提高播放进度的准确性，并可在歌词上直接控制播放" = "Ative para ter um progresso de reprodução mais preciso e controles de reprodução na própria letra";
-"请开启此权限，以显示%@的喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Ative esta permissão para mostrar o botão de favorito de %@ e pausar, retomar e pular músicas quando ele perder o foco de mídia do sistema";
-"请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制播放" = "Ative para mostrar os botões de aleatório, repetir e favorito de %@ e controlar a reprodução quando ele perder o foco de mídia do sistema";
-"请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Ative para mostrar os botões de aleatório, repetição e favorito de %@ e para pausar, retomar e trocar de música quando ele perder o foco de mídia do sistema";
-"请开启此权限，以显示%@的随机、循环按钮和音量调节" = "Ative para mostrar os controles de aleatório, repetição e volume de %@";
-"请开启此权限，以显示%@的随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Ative para mostrar os controles de aleatório, repetição e volume de %@ e para pausar, retomar e trocar de música quando ele perder o foco de mídia do sistema";
-"请开启此权限，以校准%@开播后的播放位置，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放" = "Ative esta permissão para corrigir a posição de reprodução do %@ depois que ela começa e, com a janela do modo música aberta, mostrar o botão de repetição e controlar a reprodução sem o foco de mídia do sistema";
-"请开启此权限，以校准%@开播后的播放位置，显示随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Ative para corrigir a posição de reprodução do %@ depois que a reprodução começa, mostrar os controles de aleatório, repetição e volume e pausar, retomar e trocar de música quando ele perder o foco de mídia do sistema";
-"请开启此权限，以校准%@拖动进度后的播放位置、显示循环按钮和音量调节，并在失去系统媒体焦点时控制播放" = "Ative para calibrar o tempo de %@ após mudar a posição, mostrar os botões de repetição e de volume e controlar a reprodução quando ele perder o foco de mídia do sistema";
 "请打开 Discord" = "O Discord precisa estar aberto";
 "请按下快捷键…" = "Pressione o atalho…";
 "请按脚本说明填写地址或令牌" = "Adicione o endereço ou o token conforme as instruções do script";

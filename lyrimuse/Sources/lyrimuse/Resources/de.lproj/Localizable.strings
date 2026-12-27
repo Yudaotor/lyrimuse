@@ -186,6 +186,8 @@
 "%d 项" = "%d Punkte";
 "%d 项#one" = "%d Punkt";
 "%d 项存在差异（以红色标示）" = "%d Unterschiede (rot markiert)";
+"%d 项权限未开启" = "%d Berechtigungen sind aus";
+"%d 项权限未开启#one" = "%d Berechtigung ist aus";
 "+ 译文" = "+ Übersetzung";
 "+ 读音" = "+ Umschrift";
 "/ %@ 页" = "von %@";
@@ -499,6 +501,8 @@
 "不含播放时实时生成的读音" = "Ohne bei der Wiedergabe erzeugte Umschrift";
 "不含时间戳" = "Ohne Zeitstempel";
 "不在 ListenBrainz 上的收听" = "Wiedergaben, die auf ListenBrainz fehlen";
+"不影响歌词显示，开启后功能更完整" = "Liedtexte erscheinen trotzdem; aktiviert gibt es mehr Funktionen";
+"不影响歌词显示，开启后进度更准、控制更全" = "Liedtexte erscheinen trotzdem; aktiviert gibt es mehr Genauigkeit und Steuerung";
 "不往下伸，歌词在刘海两侧轮流显示" = "Bleibt in der Menüleiste, der Liedtext wechselt zwischen links und rechts der Notch";
 "不提交任何播放器" = "Es wird nichts gesendet";
 "不支持喜欢、播放模式和音量" = "Kein Favorit, Wiedergabemodus oder Lautstärke";
@@ -2376,6 +2380,7 @@
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Aus · Aktiviere sie für genaueres Timing und Lautstärkeregelung in LX Music";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Aus · Aktiviere sie, um Musikvideos und Podcasts zu erkennen und den Liedtext der nächsten Titel vorzubereiten";
 "未开启任何翻译来源" = "Keine Übersetzungsquelle ist aktiviert";
+"未开启时，%@可能无法正常显示歌词" = "Ohne sie werden Liedtexte für %@ eventuell nicht richtig angezeigt";
 "未开通 Pro" = "Ohne Pro";
 "未找到匹配的设置" = "Keine passenden Einstellungen";
 "未找到可打开文本文件的应用" = "Keine App gefunden, die Textdateien öffnen kann";
@@ -3416,21 +3421,6 @@
 "请在系统设置的「自动化」中允许 Lyrimuse 控制%@" = "Erlaube Lyrimuse in den Systemeinstellungen unter „Automation“, %@ zu steuern";
 "请将 YouTube Music 标签页切换到前台后重试" = "Bring den Tab von YouTube Music nach vorn und versuch es erneut";
 "请尝试其他筛选条件或关键词" = "Versuche andere Filter oder Suchbegriffe";
-"请开启此权限，以便准确识别正在播放的歌曲，并可在歌词上直接控制播放" = "Aktiviere dies, damit der laufende Titel richtig erkannt wird, mit Steuerung direkt auf dem Liedtext";
-"请开启此权限，以便在歌词上直接控制播放和音量" = "Aktiviere dies, um Wiedergabe und Lautstärke direkt auf dem Liedtext zu steuern";
-"请开启此权限，以便直接使用本机已有的歌词，并预先准备下一首歌曲" = "Aktiviere dies, um Liedtexte von diesem Mac zu nutzen und den nächsten Titel vorzubereiten";
-"请开启此权限，以在失去系统媒体焦点时控制%@暂停、恢复和切换上一首或下一首" = "Aktiviere diese Berechtigung, um %@ ohne System-Medienfokus zu pausieren, fortzusetzen und Titel zu wechseln";
-"请开启此权限，以提高%@自动连播时播放进度的准确性，并显示%@的随机、循环与喜欢按钮及失去焦点时的播放控制" = "Aktiviere dies, damit die Wiedergabeposition von %@ bei Autoplay genau bleibt und die Tasten für Zufall, Wiederholen und Favorit von %@ sowie die Steuerung ohne Medienfokus verfügbar sind";
-"请开启此权限，以提高%@自动连播时播放进度的准确性，并显示随机、循环按钮" = "Aktiviere dies, damit die Wiedergabeposition von %@ bei Autoplay genau bleibt und die Tasten für Zufall und Wiederholen erscheinen";
-"请开启此权限，以提高播放进度的准确性，并可在歌词上直接控制播放" = "Aktiviere dies für genaueren Wiedergabefortschritt und Steuerung direkt auf dem Liedtext";
-"请开启此权限，以显示%@的喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Aktiviere diese Berechtigung, um die Favoritentaste für %@ anzuzeigen und ohne System-Medienfokus zu pausieren, fortzusetzen und Titel zu wechseln";
-"请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制播放" = "Aktiviere dies, um die Tasten für Zufall, Wiederholen und Favorit von %@ anzuzeigen und die Wiedergabe ohne System-Medienfokus zu steuern";
-"请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Aktiviere diese Berechtigung, um Zufall, Wiederholen und Favorit für %@ anzuzeigen und ohne Medienfokus des Systems pausieren, fortsetzen und Titel wechseln zu können";
-"请开启此权限，以显示%@的随机、循环按钮和音量调节" = "Aktiviere diese Berechtigung, um Zufall, Wiederholen und Lautstärke für %@ anzuzeigen";
-"请开启此权限，以显示%@的随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Aktiviere diese Berechtigung, um Zufall, Wiederholen und Lautstärke für %@ anzuzeigen und ohne Medienfokus des Systems pausieren, fortsetzen und Titel wechseln zu können";
-"请开启此权限，以校准%@开播后的播放位置，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放" = "Aktiviere diese Berechtigung, um die Wiedergabeposition von %@ nach Wiedergabestart zu korrigieren und bei offenem Musikmodus-Fenster die Wiederholen-Taste zu zeigen und die Wiedergabe ohne Medienfokus des Systems zu steuern";
-"请开启此权限，以校准%@开播后的播放位置，显示随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Aktiviere diese Berechtigung, um die Wiedergabeposition von %@ nach Wiedergabestart zu korrigieren, Zufall, Wiederholen und Lautstärke anzuzeigen und ohne Medienfokus des Systems pausieren, fortsetzen und Titel wechseln zu können";
-"请开启此权限，以校准%@拖动进度后的播放位置、显示循环按钮和音量调节，并在失去系统媒体焦点时控制播放" = "Aktiviere dies, um die Position in %@ nach dem Spulen zu kalibrieren, Wiederholen und Lautstärke anzuzeigen und die Wiedergabe ohne Medienfokus des Systems zu steuern";
 "请打开 Discord" = "Discord muss geöffnet sein";
 "请按下快捷键…" = "Kurzbefehl drücken …";
 "请按脚本说明填写地址或令牌" = "Ergänze Adresse oder Token laut Anleitung des Skripts";

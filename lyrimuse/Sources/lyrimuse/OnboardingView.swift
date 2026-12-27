@@ -76,9 +76,15 @@ struct OnboardingView: View {
     /// 跟 `step` / `furthestStep` 同一档**不持久化**:引导本身是一次性流程,存下来只会多一个
     /// 跟"这次走到哪"对不上的字段。
     @State private var confettiBurst = 0
+    /// 这一次走到收尾页已经撒过了;翻页清掉。
+    @State private var celebrated = false
+    /// 走到收尾页后重新查过歌词引擎在不在跑了;翻页清掉。没查过之前手上的 `engineRunning` 可能是上一页留下的,不据此撒花。
+    @State private var engineCheckedOnDone = false
     /// 在引导里点过「打开系统设置」去开完全磁盘访问。这项权限没有「请求过」的状态可查,只能自己记;
     /// 翻页不清,回到这一页还看得到步骤。
     @State private var openedFullDiskSettings = false
+    /// 收尾页「请播放一首歌曲」下面给哪几家打开按钮。装没装要问系统,走到那一页、改了播放器时算一次,不在每次重画时问。
+    @State private var launchers: [PlaybackPlayer] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 第一页的开场在放:放的那一刻起算;nil = 没在放(放完、跳过、减弱动态效果)。见 14 章决策 109。
     @State private var introStart: Date?
@@ -339,7 +345,7 @@ struct OnboardingView: View {
         // 给了权限、或者从别处把服务装上了,清单必须反映此刻的事实而不是进门时的快照。
         // 只在这两步做,不是每步都做:`EngineServiceManager.isRunning` 要起一次
         // `launchctl print` 子进程,没必要在每次翻页都付这个钱。
-        .onChange(of: step) { _, _ in
+        .onChange(of: currentStep) { _, _ in
             guard currentStep == .done || currentStep == .background else { return }
             automation.refresh(automationTargets)
             accessibility.refresh()
@@ -348,6 +354,10 @@ struct OnboardingView: View {
                 await refreshEngineRunning()
                 // 查状态的这一会儿又翻走了:别在别的页面上起安装。
                 guard currentStep == arrivedAt else { return }
+                if arrivedAt == .done {
+                    engineCheckedOnDone = true
+                    celebrateIfReady()
+                }
                 // 走到这一步就开始装,页面照样显示安装过程和结果(不在 App 启动时静默装)。
                 if OnboardingFlow.autoStartsBackgroundService(
                     at: currentStep, engineRunning: engineRunning,
@@ -356,19 +366,21 @@ struct OnboardingView: View {
                 }
             }
         }
-        // 走到最后一页就撒一阵花。判据挂 `currentStep` 而不是 `step`:最后一页的
-        // **下标**会因为设置窗口同时改播放器集合而变(见 `currentStep` 头注),而"到了 .done
-        // 这一步"才是要庆祝的那件事。`onChange` 只在值真变了时触发,所以停在这一页不会反复
-        // 重放;退回去再翻回来会再撒一阵(那是用户主动重新走到终点)。
+        // 翻页时的收拾。判据挂 `currentStep` 而不是 `step`:最后一页的**下标**会因为设置窗口同时改播放器集合而变
+        // (见 `currentStep` 头注)。撒花由 `celebrateIfReady` 决定:必需项都好了才撒,退回去再翻回来会再撒一阵。
         .onChange(of: currentStep) { _, new in
             TelemetryFirstDay.shared.noteStep(new)
             reportFirstDayPermissions()
             // 开场还在放就翻走了(回车键按的是「开始」):直接收掉。
             if new != .welcome, introStart != nil { skipIntro() }
             askedForPermissionOnThisPage = false
-            if new == .done { confettiBurst += 1 }
+            celebrated = false
+            engineCheckedOnDone = false
+            if new == .done { refreshLaunchers() }
             if new == .done || new == .background { fullDiskAccess.refresh() }
         }
+        .onChange(of: allRequiredReady) { _, _ in celebrateIfReady() }
+        .onChange(of: features.players) { _, _ in if currentStep == .done { refreshLaunchers() } }
         // 「完全磁盘访问」的状态文件由引擎写,不会推通知过来;只在用得到它的两步轮询
         // (按 mtime 读,很便宜)。拍子跟着窗口走,别换回视图里内联的计时器(见 `WindowBoundTicker`)。
         .background(WindowBoundTickerAnchor(ticker: pollTicker))
@@ -1447,6 +1459,22 @@ struct OnboardingView: View {
             accessibilityGranted: axTargets.isEmpty ? nil : accessibility.missing(axTargets).isEmpty))
     }
 
+    private var allRequiredReady: Bool { OnboardingFlow.requiredReady(readinessItems) }
+
+    private func celebrateIfReady() {
+        guard OnboardingFlow.celebrates(at: currentStep, requiredReady: allRequiredReady,
+                                        engineChecked: engineCheckedOnDone, alreadyCelebrated: celebrated) else { return }
+        celebrated = true
+        confettiBurst += 1
+    }
+
+    /// 装没装的判据跟 `IdlePlaybackActions.openPlayerApp` 取 App 的那一句一致,给出来的按钮点了一定打得开。
+    private func refreshLaunchers() {
+        launchers = OnboardingFlow.launchers(players: features.players, displayOrder: PlaybackPlayer.displayOrder) {
+            PlayerBundleAliases.applicationURL(forBundleID: $0.bundleIdentifier, launching: true) != nil
+        }
+    }
+
     private func readinessTitle(_ kind: OnboardingFlow.ReadinessKind) -> String {
         switch kind {
         case .engine: return L10n.t("歌词引擎")
@@ -1463,14 +1491,15 @@ struct OnboardingView: View {
     ///
     /// 「要处理的」那张是 automation 从「下一步」那道锁里移出去之后**唯一如实报告缺什么**的地方
     /// (见 `nextIsLocked`):误点「不允许」还能一路走完,这一页不能无条件说「一切就绪」。
-    /// 全绿时整张不出现。必需项在前(「去处理」),推荐项在后(「去开启」,写明开了能多得到什么)。
+    /// 全绿时整张不出现。必需项在前、逐条列(「前往处理」);没开的推荐权限合成最后一行,只说还有几项(「前往开启」):
+    /// 逐项的用处上一页刚写过,再列一遍会把下面的菜单栏图标挤出可见区(14 章决策 385)。
     ///
     /// 这是个**没有 Dock 图标的菜单栏 App**:点完「开始使用」窗口一关,屏幕上什么都不会发生,
     /// 所以图标在哪、长什么样,这一页必须自己讲(首启那个 ⌘+拖拽气泡等引导走完才弹)。
     private var doneStep: some View {
         let items = readinessItems
         let allOK = OnboardingFlow.requiredReady(items)
-        let pending = items.filter { !$0.ok && !$0.isOptional } + items.filter { !$0.ok && $0.isOptional }
+        let pending = OnboardingFlow.pending(items)
         return VStack(alignment: .leading, spacing: 14) {
             doneHeader(allOK: allOK)
                 .onboardingReveal(0)
@@ -1478,9 +1507,13 @@ struct OnboardingView: View {
                 .onboardingReveal(1)
             if !pending.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(pending.enumerated()), id: \.element.id) { index, item in
+                    ForEach(Array(pending.required.enumerated()), id: \.element.id) { index, item in
                         if index > 0 { setupDivider }
-                        pendingRow(item)
+                        requiredRow(item)
+                    }
+                    if let first = pending.optional.first {
+                        if !pending.required.isEmpty { setupDivider }
+                        optionalRow(pending.optional, target: first.target)
                     }
                 }
                 .onboardingCard()
@@ -1586,7 +1619,7 @@ struct OnboardingView: View {
     }
 
     /// 实时状态横幅(「放一首歌试试」):判定在 `OnboardingFlow.liveCheck`,这里只管排版。
-    /// 歌词已跟上是绿底,找不到 / 断网是橙底,其余中性。
+    /// 歌词已跟上是绿底,找不到 / 断网是橙底,其余中性。还没在放时多一排打开播放器的按钮,只打开、不替人播放。
     private var liveBanner: some View {
         let state = OnboardingFlow.liveCheck(liveInput)
         let song = liveInput.title
@@ -1628,6 +1661,11 @@ struct OnboardingView: View {
                     }
                 }
                 .font(.system(size: 11))
+                // 歌词引擎没在跑时放了歌也不会有歌词,先让人去处理引擎。
+                if state == .notPlaying, engineRunning, !launchers.isEmpty {
+                    launcherButtons
+                        .padding(.top, 6)
+                }
             }
             Spacer(minLength: 0)
         }
@@ -1636,6 +1674,30 @@ struct OnboardingView: View {
         .onboardingCardBackground(cornerRadius: 12, tint: tint,
                                   fallbackFill: (tint ?? Color.primary).opacity(tint == nil ? 0.035 : 0.08),
                                   fallbackStroke: (tint ?? Color.primary).opacity(tint == nil ? 0.08 : 0.2))
+    }
+
+    /// 名字长的语言一行放不下两颗时上下排。
+    private var launcherButtons: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { ForEach(launchers, id: \.self, content: launcherButton) }
+            VStack(alignment: .leading, spacing: 6) { ForEach(launchers, id: \.self, content: launcherButton) }
+        }
+    }
+
+    private func launcherButton(_ player: PlaybackPlayer) -> some View {
+        Button {
+            IdlePlaybackActions.openPlayerApp(player)
+        } label: {
+            HStack(spacing: 5) {
+                PlayerIconView(player: player, size: 16)
+                    .accessibilityHidden(true)
+                Text(String(format: L10n.t("打开 %@"), player.displayName))
+                    .lineLimit(1)
+            }
+        }
+        .settingsGlassButtons()
+        .buttonBorderShape(.capsule)
+        .fixedSize()
     }
 
     private func liveHeadline(_ state: OnboardingFlow.LiveCheck) -> String {
@@ -1797,94 +1859,36 @@ struct OnboardingView: View {
                                   fallbackStroke: Color.primary.opacity(0.07))
     }
 
-    /// 「要处理的」卡片里的一行:必需项橙色感叹号 +「去处理」;推荐项灰色 + 写明开了能多得到什么 +「去开启」。
-    private func pendingRow(_ item: OnboardingFlow.ReadinessItem) -> some View {
-        cardRow(title: readinessTitle(item.kind),
-                subtitle: item.isOptional ? recommendedBenefit(item.kind) : nil) {
-            if item.isOptional {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 15))
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            } else {
-                // 图标是这一行唯一表达"没好"的东西,旁白必须读得出来。
-                Image(systemName: "exclamationmark.circle.fill")
-                    .font(.system(size: 15))
-                    .foregroundStyle(.orange)
-                    .accessibilityLabel(L10n.t("未完成"))
-            }
+    /// 「要处理的」卡片里没好的一个必需项:橙色感叹号 +「前往处理」。
+    private func requiredRow(_ item: OnboardingFlow.ReadinessItem) -> some View {
+        cardRow(title: readinessTitle(item.kind), subtitle: nil) {
+            // 图标是这一行唯一表达"没好"的东西,旁白必须读得出来。
+            Image(systemName: "exclamationmark.circle.fill")
+                .font(.system(size: 15))
+                .foregroundStyle(.orange)
+                .accessibilityLabel(L10n.t("未完成"))
         } trailing: {
-            Button(item.isOptional ? L10n.t("前往开启") : L10n.t("前往处理")) { jump(to: item.target) }
+            Button(L10n.t("前往处理")) { jump(to: item.target) }
                 .buttonStyle(.link)
         }
     }
 
-    /// 辅助功能、自动化两项按用途说(`accessibilityUse` / `automationUse`),跟上一页那几句对得上。
-    private func recommendedBenefit(_ kind: OnboardingFlow.ReadinessKind) -> String {
-        switch kind {
-        case .fullDiskAccess:
-            return L10n.t("请开启此权限，以便直接使用本机已有的歌词，并预先准备下一首歌曲")
-        case .accessibility:
-            let targets = accessibility.missing(accessibilityTargets)
-            let progress = targets.filter { $0.accessibilityUse == .calibratesProgress }
-            let playMode = targets.filter { $0.accessibilityUse == .switchesPlayMode }
-            let playback = targets.filter { $0.accessibilityUse == .controlsPlayback }
-            let transport = targets.filter { $0.accessibilityUse == .controlsTransport }
-            let modeOnly = targets.filter { $0.accessibilityUse == .pressesPlayMode }
-            let refines = targets.filter { $0.accessibilityUse == .refinesProgress }
-            let windowControls = targets.filter { $0.accessibilityUse == .adjustsModeAndVolume }
-            let modeKey = targets.filter { [.switchesModeAndTransport, .pressesPlayBar].contains($0.accessibilityUse) }
-            let calibrated = targets.filter { $0.accessibilityUse == .calibratesAndPressesPlayMode }
-            let startOnly = targets.filter { $0.accessibilityUse == .calibratesAndPressesRepeat }
-            var lines: [String] = []
-            if !progress.isEmpty && !playMode.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以提高%@自动连播时播放进度的准确性，并显示%@的随机、循环与喜欢按钮及失去焦点时的播放控制"),
-                                    accessibility.playerNames(progress), accessibility.playerNames(playMode)))
-            } else if !progress.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以提高%@自动连播时播放进度的准确性，并显示随机、循环按钮"),
-                                    accessibility.playerNames(progress)))
-            } else if !playMode.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制播放"),
-                                    accessibility.playerNames(playMode)))
-            }
-            if !playback.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以显示%@的喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首"),
-                                    accessibility.playerNames(playback)))
-            }
-            if !transport.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以在失去系统媒体焦点时控制%@暂停、恢复和切换上一首或下一首"),
-                                    accessibility.playerNames(transport)))
-            }
-            if !modeOnly.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以显示%@的随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首"),
-                                    accessibility.playerNames(modeOnly)))
-            }
-            if !refines.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以校准%@拖动进度后的播放位置、显示循环按钮和音量调节，并在失去系统媒体焦点时控制播放"),
-                                    accessibility.playerNames(refines)))
-            }
-            if !windowControls.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以显示%@的随机、循环按钮和音量调节"),
-                                    accessibility.playerNames(windowControls)))
-            }
-            if !modeKey.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首"),
-                                    accessibility.playerNames(modeKey)))
-            }
-            if !calibrated.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以校准%@开播后的播放位置，显示随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首"),
-                                    accessibility.playerNames(calibrated)))
-            }
-            if !startOnly.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以校准%@开播后的播放位置，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放"), accessibility.playerNames(startOnly)))
-            }
-            return lines.joined(separator: "\n")
-        case .automation(let player) where player.automationUse == .readsTrack:
-            return L10n.t("请开启此权限，以便准确识别正在播放的歌曲，并可在歌词上直接控制播放")
-        case .automation(let player) where player.automationUse == .controlsPlayback:
-            return L10n.t("请开启此权限，以便在歌词上直接控制播放和音量")
-        default:
-            return L10n.t("请开启此权限，以提高播放进度的准确性，并可在歌词上直接控制播放")
+    /// 没开的推荐权限合成的一行:还有几项 + 影响什么 +「前往开启」(回到「启用歌词引擎与权限」那一步,逐项的用处在那里)。
+    private func optionalRow(_ items: [OnboardingFlow.ReadinessItem], target: Step) -> some View {
+        let detail = switch OnboardingFlow.optionalImpact(items) {
+        case .playback: L10n.t("不影响歌词显示，开启后进度更准、控制更全")
+        case .extras: L10n.t("不影响歌词显示，开启后功能更完整")
+        case .lyrics(let players):
+            L10n.formatNames(L10n.t("未开启时，%@可能无法正常显示歌词"), automation.playerNames(players))
+        }
+        return cardRow(title: String(format: L10n.plural("%d 项权限未开启", count: items.count), items.count), subtitle: detail) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 15))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        } trailing: {
+            Button(L10n.t("前往开启")) { jump(to: target) }
+                .buttonStyle(.link)
         }
     }
 

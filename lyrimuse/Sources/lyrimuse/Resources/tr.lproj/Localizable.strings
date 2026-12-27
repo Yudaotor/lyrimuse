@@ -136,6 +136,7 @@
 "%d 秒后清除" = "%d Saniye Sonra Temizle";
 "%d 项" = "%d öğe";
 "%d 项存在差异（以红色标示）" = "%d fark (kırmızıyla gösterilir)";
+"%d 项权限未开启" = "%d izin kapalı";
 "+ 译文" = "+ Çeviri";
 "+ 读音" = "+ Telaffuz";
 "/ %@ 页" = "/ %@";
@@ -447,6 +448,8 @@
 "不含播放时实时生成的读音" = "Çalma sırasında anlık oluşturulan telaffuz dahil değildir";
 "不含时间戳" = "Zaman damgası yok";
 "不在 ListenBrainz 上的收听" = "ListenBrainz’de olmayan dinlemeler";
+"不影响歌词显示，开启后功能更完整" = "Şarkı sözleri yine görünür; açınca daha fazla özellik kullanılır";
+"不影响歌词显示，开启后进度更准、控制更全" = "Şarkı sözleri yine görünür; açınca ilerleme daha doğru, denetimler daha geniş olur";
 "不往下伸，歌词在刘海两侧轮流显示" = "Aşağı uzanmaz, sözler çentiğin iki yanında sırayla görünür";
 "不提交任何播放器" = "Hiçbir şey gönderilmez";
 "不支持喜欢、播放模式和音量" = "Favori, çalma modu ve ses düzeyi desteklenmez";
@@ -2255,6 +2258,7 @@
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Kapalı · Daha doğru zamanlama ve LX Music ses denetimi için açın";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Kapalı · Açarsanız müzik videoları ve podcast’ler tanınır, sonraki parçaların sözleri önceden hazırlanır";
 "未开启任何翻译来源" = "Açık çeviri kaynağı yok";
+"未开启时，%@可能无法正常显示歌词" = "Kapalıyken %@ için şarkı sözleri düzgün görünmeyebilir";
 "未开通 Pro" = "Pro yok";
 "未找到匹配的设置" = "Eşleşen ayar yok";
 "未找到可打开文本文件的应用" = "Metin dosyalarını açabilen bir uygulama bulunamadı";
@@ -3281,21 +3285,6 @@
 "请在系统设置的「自动化」中允许 Lyrimuse 控制%@" = "Sistem Ayarları’nda “Otomasyon” altında Lyrimuse’un %@ uygulamasını denetlemesine izin verin";
 "请将 YouTube Music 标签页切换到前台后重试" = "YouTube Music sekmesini öne getirip yeniden deneyin";
 "请尝试其他筛选条件或关键词" = "Başka filtreler veya arama terimleri deneyin";
-"请开启此权限，以便准确识别正在播放的歌曲，并可在歌词上直接控制播放" = "Çalan parçanın doğru tanınması ve şarkı sözleri üzerinde oynatma denetimleri için bu izni açın";
-"请开启此权限，以便在歌词上直接控制播放和音量" = "Çalmayı ve ses düzeyini doğrudan şarkı sözlerinden denetlemek için bunu açın";
-"请开启此权限，以便直接使用本机已有的歌词，并预先准备下一首歌曲" = "Bu Mac’teki şarkı sözlerini kullanmak ve sonraki parçayı önceden hazırlamak için bu izni açın";
-"请开启此权限，以在失去系统媒体焦点时控制%@暂停、恢复和切换上一首或下一首" = "Sistem medya odağı kaybolduğunda %@ uygulamasında duraklatmak, sürdürmek ve önceki ya da sonraki parçaya geçmek için bu izni açın";
-"请开启此权限，以提高%@自动连播时播放进度的准确性，并显示%@的随机、循环与喜欢按钮及失去焦点时的播放控制" = "%@ uygulamasında otomatik geçişlerde çalma konumunun daha doğru olması, %@ için karıştırma, yineleme ve favori düğmelerinin ve odak kaybedildiğinde çalma denetiminin gösterilmesi için bu izni açın";
-"请开启此权限，以提高%@自动连播时播放进度的准确性，并显示随机、循环按钮" = "%@ uygulamasında otomatik geçişlerde çalma konumunun daha doğru olması ve karıştırma ile yineleme düğmelerinin gösterilmesi için bu izni açın";
-"请开启此权限，以提高播放进度的准确性，并可在歌词上直接控制播放" = "Daha doğru çalma ilerlemesi ve doğrudan şarkı sözleri üzerinde oynatma denetimleri için bu izni açın";
-"请开启此权限，以显示%@的喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "%@ için Favori düğmesini göstermek ve sistem medya odağı kaybedildiğinde duraklatmak, sürdürmek, önceki veya sonraki parçaya geçmek için bu izni açın";
-"请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制播放" = "%@ için karıştırma, yineleme ve favori düğmelerini göstermek ve sistem medya odağı kaybedildiğinde çalmayı denetlemek için bu izni açın";
-"请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "%@ uygulamasında karıştırma, yineleme ve favori düğmelerini göstermek ve sistem medya odağı kaybolduğunda duraklatmak, sürdürmek ve önceki ya da sonraki parçaya geçmek için bu izni açın";
-"请开启此权限，以显示%@的随机、循环按钮和音量调节" = "%@ uygulamasında karıştırma, yineleme ve ses yüksekliği denetimlerini göstermek için bu izni açın";
-"请开启此权限，以显示%@的随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "%@ uygulamasında karıştırma, yineleme ve ses yüksekliği denetimlerini göstermek ve sistem medya odağı kaybolduğunda duraklatmak, sürdürmek ve önceki ya da sonraki parçaya geçmek için bu izni açın";
-"请开启此权限，以校准%@开播后的播放位置，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放" = "%@ uygulamasında çalma başladıktan sonraki konumu düzeltmek, müzik modu penceresi açıkken yineleme düğmesini göstermek ve sistem medya odağı olmadan çalmayı denetlemek için bu izni açın";
-"请开启此权限，以校准%@开播后的播放位置，显示随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "%@ uygulamasında çalma başladıktan sonra konumu düzeltmek, karıştırma, yineleme ve ses yüksekliği denetimlerini göstermek ve sistem medya odağı kaybolduğunda duraklatmak, sürdürmek ve önceki ya da sonraki parçaya geçmek için bu izni açın";
-"请开启此权限，以校准%@拖动进度后的播放位置、显示循环按钮和音量调节，并在失去系统媒体焦点时控制播放" = "%@ uygulamasında ileri veya geri sardıktan sonra konumu düzeltmek, yineleme düğmesini ve ses yüksekliği denetimini göstermek ve sistem medya odağı kaybolduğunda çalmayı denetlemek için bu izni açın";
 "请打开 Discord" = "Discord açık olmalı";
 "请按下快捷键…" = "Kestirmeye basın…";
 "请按脚本说明填写地址或令牌" = "Betiğin yönergelerine göre adresi veya jetonu ekleyin";

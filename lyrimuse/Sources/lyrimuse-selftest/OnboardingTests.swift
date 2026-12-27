@@ -336,9 +336,58 @@ private func checkOnboardingFlow() {
                     "权限行: 要完全磁盘访问的每家都有用处")
         expectEqual(Set(F.accessibilityPurposes(all).flatMap(\.players)), Set(all.filter(\.needsAccessibilityPermission)),
                     "权限行: 要辅助功能的每家都有用处")
+    }
+
+    // ---- 收尾页「要处理的」、撒花、打开播放器 ----
+    do {
+        print("\n== 引导流程:收尾页 ==")
+        let items = F.readinessItems(.init(engineRunning: false, automationTargets: [.appleMusic, .spotify], authorized: [.spotify],
+                                           fullDiskAccessGranted: false, browserPaired: false, displayModeEnabled: true,
+                                           accessibilityGranted: false))
+        let pending = F.pending(items)
+        expectEqual(pending.required.map(\.kind), [.engine, .browser], "收尾页: 没好的必需项逐条列,一条不并")
+        expectEqual(pending.optional.map(\.kind), [.automation(.appleMusic), .fullDiskAccess, .accessibility],
+                    "收尾页: 没开的推荐权限单独一组,已授权的不算进项数")
+        expectEqual(Set(pending.optional.map(\.target)), [.background], "收尾页: 合并那一行的「前往开启」回到启用歌词引擎与权限")
+        let ready = F.pending(F.readinessItems(.init(engineRunning: true, automationTargets: [.appleMusic], authorized: [.appleMusic],
+                                                     fullDiskAccessGranted: true, browserPaired: nil, displayModeEnabled: true)))
+        expectEqual(ready.isEmpty, true, "收尾页: 都好了整张卡不出现")
+        func missing(_ kinds: F.ReadinessKind...) -> [F.ReadinessItem] { kinds.map { .init(kind: $0, ok: false, target: .background) } }
+        expectEqual([F.optionalImpact(missing(.automation(.appleMusic), .fullDiskAccess)), F.optionalImpact(missing(.accessibility)),
+                     F.optionalImpact(missing(.fullDiskAccess)), F.optionalImpact(missing(.automation(.spotify), .automation(.kaset)))],
+                    [.playback, .playback, .extras, .lyrics([.kaset])],
+                    "收尾页: 靠自动化权限读曲目的播放器没授权时,不说「不影响歌词显示」")
+
+        func bursts(_ step: OnboardingStep = .done, ready: Bool = true, checked: Bool = true, already: Bool = false) -> Bool {
+            F.celebrates(at: step, requiredReady: ready, engineChecked: checked, alreadyCelebrated: already)
+        }
+        expectEqual(bursts(), true, "撒花: 走到收尾页、必需项都好就撒")
+        expectEqual(bursts(ready: false), false, "撒花: 还有必须处理的项目时不撒")
+        expectEqual(bursts(checked: false), false, "撒花: 歌词引擎还没重新查过时不撒")
+        expectEqual(bursts(already: true), false, "撒花: 这一次已经撒过,状态来回变不重撒")
+        expectEqual(bursts(.displayMode), false, "撒花: 不在收尾页不撒")
+
+        let order: [PlaybackPlayer] = [.appleMusic, .applePodcasts, .qqMusic, .netease, .spotify, .vlc, .auto]
+        let everything: (PlaybackPlayer) -> Bool = { _ in true }
+        expectEqual(F.launchers(players: [.spotify, .netease], displayOrder: order, isInstalled: everything), [.netease, .spotify],
+                    "打开播放器: 只给选了的,按展示顺序")
+        expectEqual(F.launchers(players: [.spotify, .netease], displayOrder: order) { $0 == .spotify }, [.spotify],
+                    "打开播放器: 选了但没装的不给")
+        expectEqual(F.launchers(players: [.auto], displayOrder: order) { $0 != .appleMusic }, [.qqMusic, .netease],
+                    "打开播放器: 自动识别时给装了的前两家,跳过播客")
+        expectEqual(F.launchers(players: [.auto], displayOrder: order) { $0 == .vlc || $0 == .applePodcasts }, [],
+                    "打开播放器: 自动识别时不拿放视频、播客的凑数")
+        expectEqual(F.launchers(players: [.applePodcasts], displayOrder: order, isInstalled: everything), [.applePodcasts],
+                    "打开播放器: 自己选了播客就给")
+        expectEqual(F.launchers(players: [.auto], displayOrder: order) { _ in false }, [], "打开播放器: 一家都没装就没有按钮")
 
         let view = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/OnboardingView.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(sourceBody("private func launcherButton(", in: view), "IdlePlaybackActions.openPlayerApp(player)")
+                    && !view.contains("IdlePlaybackActions.resume("), true, "打开播放器(契约): 按钮只打开,不替人开始播放")
+        expectEqual(view.components(separatedBy: "confettiBurst += 1").count - 1 == 1
+                    && sourceHas(sourceBody("private func celebrateIfReady()", in: view), "guard OnboardingFlow.celebrates("), true,
+                    "撒花(契约): 只有 celebrateIfReady 一处触发")
         let background = [view.range(of: "private var backgroundStep"), view.range(of: "private static let setupRowIndent")]
         let rows = background.compactMap { $0 }.count == 2 ? String(view[background[0]!.lowerBound..<background[1]!.lowerBound]) : ""
         expectEqual(!rows.isEmpty && !rows.contains(".iconName(") && !rows.contains(".iconColor("), true,
