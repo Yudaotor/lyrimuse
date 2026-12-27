@@ -21,9 +21,10 @@ public enum LyricsManagerStatus: String, CaseIterable, Sendable {
 
     /// 算不算低可信:分数是底分、带时间轴(逐字或逐行;另一段录音的 1 分冠军引擎只给纯文本,不在这里),没改过歌词,
     /// 也不是在搜索候选里手动采纳的(`hasManualPick` = 条目带 `manual_pick_sha`)。采纳不改 `lyrics_score`,分数还是
-    /// 采纳前那份冠军的,不能拿来判采纳的这一份。见 11 章决策 192。
-    public static func isLowConfidence(score: Int, kind: LyricsKind, isManual: Bool, hasManualPick: Bool) -> Bool {
-        score == lowConfidenceScore && (kind == .wordByWord || kind == .lineByLine) && !isManual && !hasManualPick
+    /// 采纳前那份冠军的,不能拿来判采纳的这一份。见 11 章决策 192。用户点过「歌词正确」的(`isConfirmed` = 条目带
+    /// `lyrics_confirmed_sha`)也不算;正文换了引擎就不再写这个字段,这里不用再比正文。
+    public static func isLowConfidence(score: Int, kind: LyricsKind, isManual: Bool, hasManualPick: Bool, isConfirmed: Bool) -> Bool {
+        score == lowConfidenceScore && (kind == .wordByWord || kind == .lineByLine) && !isManual && !hasManualPick && !isConfirmed
     }
 
     /// 一条记录在胶囊判定里用到的几样事实。
@@ -61,6 +62,14 @@ public enum LyricsManagerStatus: String, CaseIterable, Sendable {
         }
         return out
     }
+}
+
+/// 「歌词正确」跟引擎之间的约定(lyricsconfirm.go)。
+public enum LyricsConfirmation {
+    /// 缓存条目上的字段:用户认可的那份正文的指纹(算法同 `ManualPickLock.fingerprint`)。
+    public static let entryKey = "lyrics_confirmed_sha"
+    /// 用户看着的那份已经被换掉、引擎没记时的错误码:不是写入失败。
+    public static let changedCode = "lyrics_changed"
 }
 
 /// 列表上面那一行写什么。在搜时写「找到 N 首」;「筛选」里选着东西时写「筛选结果」,不写成「全部歌曲」;只选了状态胶囊时写那

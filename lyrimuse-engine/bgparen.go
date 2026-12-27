@@ -728,6 +728,7 @@ func migrateParenBackground() {
 		changed := false
 		stamps := map[int]bool{}
 		if sp, ok := splitParenBackground(lrc, yrc); ok {
+			e.rebindLyricsConfirmation(sp.lrc)
 			if e.ManualPickSHA != "" && e.ManualPickSHA == manualPickFingerprint(lrc) {
 				e.ManualPickSHA = manualPickFingerprint(sp.lrc)
 			}

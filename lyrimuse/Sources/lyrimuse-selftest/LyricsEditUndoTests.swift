@@ -40,7 +40,7 @@ func checkLyricsEditUndo() {
                 + [LyricsEditUndo.isRefusal(code: nil), LyricsEditUndo.isRefusal(code: "io")], [true, true, false, false],
                 "采纳撤销: 只有引擎的两个拒绝码算「按规矩拒了」")
     expectEqual(sourceHas(sourceBody("private func commit(_ op: String, _ fields: [String: Any] = [:]) async -> EnrichEditChannel.Result", in: store),
-                          "} else if LyricsEditUndo.isRefusal(code: result.errorCode) {"), true,
+                          "} else if LyricsEditUndo.isRefusal(code: result.errorCode) || result.errorCode == LyricsConfirmation.changedCode {"), true,
                 "采纳撤销: 撤销被拒(过时限、又被改过)时歌词管理不挂「写入本地记录文件失败」,原因只由回声说")
     expectEqual(sourceHas(edit, "Undoable bool   `json:\"undoable,omitempty\"`")
                 && sourceHas(edit, "UndoID   string `json:\"undo_id,omitempty\"`")
@@ -208,7 +208,7 @@ func checkLyricsEditUndo() {
                              "if let undo = detailUndo, undo.key == key, editMode == .preview {"), true,
                 "详情页撤销: 换歌、关窗、进编辑、新的结论都作废,编辑时不占 ⌘Z")
     let detailUndo = sourceBody("private func undoDetailEdit() async {", in: manager)
-    expectEqual(sourceHas(detailUndo, "let result = await store.undoEdit(undoID: pending.id)")
+    expectEqual(sourceHas(detailUndo, "let result = pending.confirmed ? await store.setConfirmed(key: pending.key, false, lyrics: \"\")\n : await store.undoEdit(undoID: pending.id)")
                 && sourceHas(detailUndo, "LyricsOffsetStore.shared.carryOffset(from: carried.to, to: carried.from, pinKey: pending.key,")
                 && sourceHas(detailUndo, "guard detailUndo?.id == pending.id else { return }")
                 && sourceHas(detailUndo, "showDetailEcho(key: pending.key, text: LyricsEditUndo.failureText(result), ok: false)")

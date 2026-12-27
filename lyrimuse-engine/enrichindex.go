@@ -292,6 +292,7 @@ func enrichBodyFields(e enrichEntry) uint8 {
 // leanForIndex 索引里的那一条:去掉主歌词和几块大正文(逐字 / 译文 / 罗马音 / 纯文本 / 背景人声),记上校验值和位图。
 // 没有正文(crc 0)的不记位图,也不去主歌词(crc 0 时主歌词本来就是空的)。
 func leanForIndex(e enrichEntry, crc uint32) enrichEntry {
+	e.dropStaleLyricsConfirmation()
 	if crc != 0 {
 		e.BodyFields = enrichBodyFields(e)
 	}

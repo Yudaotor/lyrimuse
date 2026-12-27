@@ -422,7 +422,7 @@ func TestMigrateKuwoSharedStampTranslation(t *testing.T) {
 		LyricsTrLang: "zh-CN", TranslationRetryCount: 1}
 	enrichCache["a|manual|b"] = enrichEntry{LyricsSource: "kuwo", Lyrics: bt(baked), ManualLyrics: true}
 	enrichCache["a|qq|b"] = enrichEntry{LyricsSource: "qq", Lyrics: bt(baked)}
-	enrichCache["a|pick|b"] = enrichEntry{LyricsSource: "kuwo", Lyrics: bt(baked), ManualPickSHA: manualPickFingerprint(baked)}
+	enrichCache["a|pick|b"] = enrichEntry{LyricsSource: "kuwo", Lyrics: bt(baked), ManualPickSHA: manualPickFingerprint(baked), LyricsConfirmedSHA: manualPickFingerprint(baked)}
 	enrichDirty = false
 	enrichMu.Unlock()
 	migrateKuwoSharedStampTranslation()
@@ -456,7 +456,7 @@ func TestMigrateKuwoSharedStampTranslation(t *testing.T) {
 	if !enrichCache["a|manual|b"].Lyrics.EqualString(baked) || !enrichCache["a|qq|b"].Lyrics.EqualString(baked) {
 		t.Fatal("手动锁定的、别的源的不动")
 	}
-	if p := enrichCache["a|pick|b"]; !p.Lyrics.EqualString(wantClean) || p.ManualPickSHA != manualPickFingerprint(wantClean) {
+	if p := enrichCache["a|pick|b"]; !p.Lyrics.EqualString(wantClean) || p.ManualPickSHA != manualPickFingerprint(wantClean) || p.LyricsConfirmedSHA != p.ManualPickSHA {
 		t.Fatalf("选定留痕跟着新正文: %+v", p)
 	}
 	if !enrichDirty {

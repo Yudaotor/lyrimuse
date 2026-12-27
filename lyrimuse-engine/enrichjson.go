@@ -124,6 +124,10 @@ func sameDecisionSlots(d, a *lyricsDecision) bool {
 }
 
 func (e enrichEntry) MarshalJSON() ([]byte, error) {
+	// 精简条目(带 BodyCRC)正文已经摘掉、比不了,它在 leanForIndex 摘正文之前比过。
+	if e.BodyCRC == 0 {
+		e.dropStaleLyricsConfirmation()
+	}
 	if sameDecisionSlots(e.LyricsDecision, e.LyricsDecisionApplied) {
 		e.LyricsDecisionApplied = nil
 		e.LyricsDecisionAppliedSame = true

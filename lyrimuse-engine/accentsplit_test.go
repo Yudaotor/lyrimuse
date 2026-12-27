@@ -273,7 +273,7 @@ func TestMigrateAccentSplits(t *testing.T) {
 		"h|partial|":  {Lyrics: bt("[00:01.00]C'est la dernière danse\n[00:05.00]C'est la derni ère fois")},
 		"i|clean-yrc|": {Lyrics: bt("[00:07.26]Und ein mä rchen voll musik"),
 			LyricsYRC: bt("[7260,1200](7260,200,0)Und (7460,200,0)ein (7660,200,0)mä(7860,200,0)rchen (8060,200,0)voll (8260,200,0)musik")},
-		"j|picked|":       {Lyrics: bt(damaged), ManualPickSHA: manualPickFingerprint(damaged)},
+		"j|picked|":       {Lyrics: bt(damaged), ManualPickSHA: manualPickFingerprint(damaged), LyricsConfirmedSHA: manualPickFingerprint(damaged)},
 		"k|picked-stale|": {Lyrics: bt(damaged), ManualPickSHA: "stale"},
 	})
 	enrichMu.Lock()
@@ -307,7 +307,7 @@ func TestMigrateAccentSplits(t *testing.T) {
 	if e := enrichCache["i|clean-yrc|"]; !e.Lyrics.EqualString("[00:07.26]Und ein märchen voll musik") {
 		t.Errorf("整行坏、逐字好的,拿自己的逐字修整行: %q", e.Lyrics)
 	}
-	if e := enrichCache["j|picked|"]; !strings.Contains(e.Lyrics.String(), "großen") || e.ManualPickSHA != manualPickFingerprint(e.Lyrics.String()) {
+	if e := enrichCache["j|picked|"]; !strings.Contains(e.Lyrics.String(), "großen") || e.ManualPickSHA != manualPickFingerprint(e.Lyrics.String()) || e.LyricsConfirmedSHA != e.ManualPickSHA {
 		t.Errorf("原样采纳的候选修完空格还算原样采纳,手动选定的指纹跟着换: %+v", e)
 	}
 	if e := enrichCache["k|picked-stale|"]; !strings.Contains(e.Lyrics.String(), "großen") || e.ManualPickSHA != "stale" {

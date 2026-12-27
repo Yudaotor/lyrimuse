@@ -458,6 +458,10 @@ type enrichEntry struct {
 	// 内容:App 侧「采纳候选」时写下的正文指纹,用来回答"这首歌是用户手动选的、而且当前
 	// 这份内容还就是他选的那一份吗"。语义见 Swift 侧 LyrimuseCore/ManualPickLock.swift。
 	ManualPickSHA string `json:"manual_pick_sha,omitempty"`
+	// LyricsConfirmedSHA:用户在歌词管理里说过「歌词正确」的那份正文的指纹(manualPickFingerprint)。只用来把这首移出
+	// 「低可信」,别的地方都不看它:不算手动选定、不锁定、不影响重选、同步和统计。写盘时跟正文对不上就不写
+	// (dropStaleLyricsConfirmation),所以盘上有值就是「认可的正是现在这一份」。见 09 章决策 557。
+	LyricsConfirmedSHA string `json:"lyrics_confirmed_sha,omitempty"`
 	// Instrumental 标记"查过了,至少一个来源(lrclib 的 instrumental、网易云的
 	// pureMusic / 纯音乐占位正文,或汽水客户端本地队列缓存里的 vocal==2 兜底 ——
 	// 见 instrumentalFromScored)明确说这首歌是纯音乐"——

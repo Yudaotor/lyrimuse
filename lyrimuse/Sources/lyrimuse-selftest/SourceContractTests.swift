@@ -5808,8 +5808,22 @@ func runSourceContractSettingsTests() {
                     "歌词管理: 状态胶囊全都在侧栏那一行,每一档都在")
         expectEqual(sourceBytes(storeSource, contain: "lyricsScore: entry[\"lyrics_score\"] as? Int ?? 0")
                     && sourceBytes(manager, contain: "isLowConfidence: LyricsManagerStatus.isLowConfidence(score: s.lyricsScore, kind: kind,")
-                    && sourceBytes(manager, contain: "hasManualPick: !s.manualPickSHA.isEmpty"),
-                    true, "歌词管理: 「低可信」胶囊读条目的 lyrics_score,按 isLowConfidence 认,手动采纳的不算")
+                    && sourceBytes(manager, contain: "hasManualPick: !s.manualPickSHA.isEmpty")
+                    && sourceBytes(manager, contain: "isConfirmed: s.isConfirmed")
+                    && sourceHas(storeSource, "isConfirmed: !((entry[LyricsConfirmation.entryKey] as? String) ?? \"\").isEmpty"),
+                    true, "歌词管理: 「低可信」胶囊读条目的 lyrics_score,按 isLowConfidence 认,手动采纳的、认可过的不算")
+        // 「歌词正确」只记认可:走 confirm_lyrics,带上看着的那份正文的指纹,不走 save_edit;字段名、错误码跟引擎一致。
+        let confirmBody = sourceBody("func setConfirmed(key: String, _ value: Bool, lyrics: String)", in: storeSource)
+        let engineDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lyrimuse-engine")
+        let confirmGo = (try? String(contentsOf: engineDir.appendingPathComponent("lyricsconfirm.go"), encoding: .utf8)) ?? ""
+        let entryGo = (try? String(contentsOf: engineDir.appendingPathComponent("enrich.go"), encoding: .utf8)) ?? ""
+        expectEqual(confirmBody.contains("commit(\"confirm_lyrics\"") && confirmBody.contains("ManualPickLock.fingerprint(lyrics: lyrics)")
+                    && !confirmBody.contains("save_edit")
+                    && sourceHas(sourceBody("private func setConfirmed(_ key: String)", in: manager), "store.setConfirmed(key: key, true, lyrics: loadedLyrics)")
+                    && confirmGo.contains("lyricsConfirmErrChanged = \"\(LyricsConfirmation.changedCode)\"")
+                    && entryGo.contains("`json:\"\(LyricsConfirmation.entryKey),omitempty\"`"),
+                    true, "歌词管理: 「歌词正确」走 confirm_lyrics,字段名和错误码跟引擎一致")
         // 列表空着就出那一页说明:占位行也过筛选,不能因为有占位行就留一片空白。
         expectEqual(sourceHas(manager, "} else if sortedFiltered.isEmpty {") && !sourceHas(manager, "placeholderSummary == nil {\nemptyListState"),
                     true, "歌词管理: 列表空着就说明原因,不看有没有占位行")

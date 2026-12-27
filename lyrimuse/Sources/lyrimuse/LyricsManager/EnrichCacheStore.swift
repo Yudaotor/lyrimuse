@@ -65,6 +65,8 @@ public final class EnrichCacheStore: ObservableObject {
         public let sourceChoice: String
         /// 手动采纳留下的正文指纹(`manual_pick_sha`),空 = 没有。跟正文比对才知道还是不是那一份(ManualPickLock.mark)。
         public let manualPickSHA: String
+        /// 用户点过「歌词正确」,认可的正是现在这一份(`LyricsConfirmation.entryKey` 非空;正文换了引擎就不写它)。
+        public let isConfirmed: Bool
         // 译文是机翻补的(见引擎的 translate.go)还是歌词源自带的社区翻译。
         // 空 = 社区翻译(老条目没有这个字段,读成空正是事实)。
         public let lyricsTrSource: String
@@ -183,6 +185,7 @@ public final class EnrichCacheStore: ObservableObject {
             manualOrigin: String = "",
             sourceChoice: String,
             manualPickSHA: String = "",
+            isConfirmed: Bool = false,
             lyricsTrSource: String,
             hasTranslation: Bool,
             hasRomanization: Bool,
@@ -225,6 +228,7 @@ public final class EnrichCacheStore: ObservableObject {
             self.manualOrigin = manualOrigin
             self.sourceChoice = sourceChoice
             self.manualPickSHA = manualPickSHA
+            self.isConfirmed = isConfirmed
             self.lyricsTrSource = lyricsTrSource
             self.hasTranslation = hasTranslation
             self.hasRomanization = hasRomanization
@@ -1252,6 +1256,7 @@ public final class EnrichCacheStore: ObservableObject {
             manualOrigin: entry["lyrics_entity_origin"] as? String ?? "",
             sourceChoice: entry["lyrics_source_choice"] as? String ?? "",
             manualPickSHA: entry["manual_pick_sha"] as? String ?? "",
+            isConfirmed: !((entry[LyricsConfirmation.entryKey] as? String) ?? "").isEmpty,
             lyricsTrSource: entry["lyrics_tr_source"] as? String ?? "",
             hasTranslation: bodyFields.contains(.tr),
             hasRomanization: bodyFields.contains(.roma),
@@ -1732,6 +1737,12 @@ public final class EnrichCacheStore: ObservableObject {
         return await commit("set_instrumental", fields)
     }
 
+    /// 「歌词正确」:让引擎记下用户认可了 `lyrics` 这一份(为假时去掉),正文和别的字段都不动。引擎那边的正文已经不是这一份时
+    /// 不记,结果的 errorCode 是 `LyricsConfirmation.changedCode`。
+    func setConfirmed(key: String, _ value: Bool, lyrics: String) async -> EnrichEditChannel.Result {
+        await commit("confirm_lyrics", ["key": key, "value": value, "lyrics_sha": ManualPickLock.fingerprint(lyrics: lyrics)])
+    }
+
     /// 「写入歌曲文件」写之前:引擎查这个文件能不能写、里面原本有没有歌词,不写东西(11 章决策 162)。
     func probeFileLyrics(path: String) async -> EnrichEditChannel.Result {
         await EnrichEditChannel.send("probe_file_lyrics", ["file_path": path])
@@ -1923,8 +1934,8 @@ public final class EnrichCacheStore: ObservableObject {
         if !isReleased { await reloadAfterEdit() }
         if result.ok {
             if editError != nil { editError = nil }
-        } else if LyricsEditUndo.isRefusal(code: result.errorCode) {
-            // 撤销被引擎按规矩拒了(过了时限、这首又被改过):什么都没写,原因由撤销按钮的回声说,不挂写盘失败(见 11 章决策 181)。
+        } else if LyricsEditUndo.isRefusal(code: result.errorCode) || result.errorCode == LyricsConfirmation.changedCode {
+            // 撤销被引擎按规矩拒了(过了时限、这首又被改过):什么都没写,原因由撤销按钮的回声说,不挂写盘失败(见 11 章决策 181)。「歌词正确」时那份词已经被换掉也一样。
         } else if let error = result.error, result.errorIsLocalized {
             editError = String(format: L10n.t("写入本地记录文件失败：%@"), error)
         } else {

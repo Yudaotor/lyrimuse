@@ -182,6 +182,7 @@ func migrateWideWordGaps() {
 		if !lrcChanged && !yrcChanged {
 			continue
 		}
+		e.rebindLyricsConfirmation(lrc)
 		if lrcChanged && e.ManualPickSHA != "" && e.ManualPickSHA == manualPickFingerprint(e.Lyrics.String()) {
 			e.ManualPickSHA = manualPickFingerprint(lrc)
 		}

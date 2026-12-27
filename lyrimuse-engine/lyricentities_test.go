@@ -111,9 +111,9 @@ func TestMigrateLyricEntities(t *testing.T) {
 		"kugou-matching-sha": {
 			Lyrics: bt(dirtyLyrics), LyricsYRC: bt("[32640,1000](32640,1000,0)Don&apos;t"), LyricsTr: bt("[00:32.64]译&amp;文"),
 			LyricsRoma: bt("[00:32.64]don&apos;t"), PlainLyrics: bt("Don&apos;t"),
-			ManualPickSHA: manualPickFingerprint(dirtyLyrics), ManualLyrics: true,
+			ManualPickSHA: manualPickFingerprint(dirtyLyrics), ManualLyrics: true, LyricsConfirmedSHA: manualPickFingerprint(dirtyLyrics),
 		},
-		"kugou-stale-sha": {Lyrics: bt(dirtyLyrics), ManualPickSHA: "000000000000"},
+		"kugou-stale-sha": {Lyrics: bt(dirtyLyrics), ManualPickSHA: "000000000000", LyricsConfirmedSHA: "000000000000"},
 		"clean":           {Lyrics: bt("[00:01.00]rock & roll"), LyricsYRC: bt("[1000,500](1000,500,0)rock & roll"), ManualPickSHA: "abcdefabcdef"},
 	}
 	enrichMu.Unlock()
@@ -131,6 +131,9 @@ func TestMigrateLyricEntities(t *testing.T) {
 	}
 	if e.ManualPickSHA != manualPickFingerprint(cleanLyrics) {
 		t.Errorf("manual_pick_sha must be recomputed on the decoded text: got %q want %q", e.ManualPickSHA, manualPickFingerprint(cleanLyrics))
+	}
+	if e.LyricsConfirmedSHA != manualPickFingerprint(cleanLyrics) || enrichCache["kugou-stale-sha"].LyricsConfirmedSHA != "000000000000" {
+		t.Errorf("认可对得上的跟着新正文换,对不上的不动: %q / %q", e.LyricsConfirmedSHA, enrichCache["kugou-stale-sha"].LyricsConfirmedSHA)
 	}
 	if s := enrichCache["kugou-stale-sha"]; !s.Lyrics.EqualString(cleanLyrics) || s.ManualPickSHA != "000000000000" {
 		t.Errorf("stale sha must be left alone while text is still decoded: %+v", s)

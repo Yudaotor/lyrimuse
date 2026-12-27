@@ -267,7 +267,7 @@ func TestMigrateParenBackground(t *testing.T) {
 		"c|apple|":  {LyricsSource: "applemusic", Lyrics: bt(lrc), LyricsYRC: bt(yrc)},
 		"d|has-bg|": {LyricsSource: "netease", Lyrics: bt(lrc), LyricsYRC: bt(yrc), LyricsBG: bt("[5000,600](5400,200,0)here\n")},
 		"e|no-yrc|": {LyricsSource: "netease", Lyrics: bt(lrc)},
-		"g|picked|": {LyricsSource: "qq", Lyrics: bt(lrc), LyricsYRC: bt(yrc), ManualPickSHA: manualPickFingerprint(lrc)},
+		"g|picked|": {LyricsSource: "qq", Lyrics: bt(lrc), LyricsYRC: bt(yrc), ManualPickSHA: manualPickFingerprint(lrc), LyricsConfirmedSHA: manualPickFingerprint(lrc)},
 		"h|instr|":  {LyricsSource: "qq", Lyrics: bt(lrc), LyricsYRC: bt(yrc), Instrumental: true},
 		"i|local|":  {LyricsSource: localFileLyricsSource, Lyrics: bt(lrc), LyricsYRC: bt(yrc)},
 		"j|old-split|": {LyricsSource: "deezer", Lyrics: bt("[00:01.00]Kills me slowly\n[00:05.00]No parens here"),
@@ -301,8 +301,8 @@ func TestMigrateParenBackground(t *testing.T) {
 	if e := enrichCache["j|old-split|"]; !e.LyricsTr.EqualString("[00:01.02]慢慢杀死我\n[00:05.00]这里（没有）") {
 		t.Errorf("以前拆过的条目:挂着背景人声的那行译文去掉括号段,别的行不动: %q", e.LyricsTr)
 	}
-	if e := enrichCache["g|picked|"]; e.ManualPickSHA != manualPickFingerprint(e.Lyrics.String()) || e.Lyrics.EqualString(lrc) {
-		t.Errorf("原样采纳的指纹要跟着换: %+v", e)
+	if e := enrichCache["g|picked|"]; e.ManualPickSHA != manualPickFingerprint(e.Lyrics.String()) || e.LyricsConfirmedSHA != e.ManualPickSHA || e.Lyrics.EqualString(lrc) {
+		t.Errorf("原样采纳、认可的指纹要跟着换: %+v", e)
 	}
 }
 

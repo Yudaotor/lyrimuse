@@ -55,6 +55,7 @@ enum LyricsFeatureTint {
     static let pinned = Color.teal
     static let plainTextOnly = Color.orange
     static let noLyrics = Color.red
+    static let lowConfidence = Color.orange
 }
 
 /// 「当前使用」那份是用户手动选定的时挂的标签:搜索候选歌词面板和歌词管理详情页共用文字、图标和悬停说明。

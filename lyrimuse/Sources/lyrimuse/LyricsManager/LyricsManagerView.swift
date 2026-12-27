@@ -869,6 +869,8 @@ struct LyricsManagerView: View {
     @State private var detailEcho: DetailEcho?
     @State private var detailUndo: DetailUndo?
     @State private var detailUndoing = false
+    /// 「歌词正确」正在等引擎记下。
+    @State private var settingConfirmed = false
     @State private var libraryMatches: LibraryMatches?
     /// 单调换代:回声到点收起时 guard 它,后来的回声不被前一条的计时收掉。
     @State private var detailEchoGeneration = 0
@@ -884,6 +886,8 @@ struct LyricsManagerView: View {
         let key: String
         /// 保存修改时这首的单曲偏移从旧正文的指纹搬到了新正文下(两个偏移键);撤销成功后搬回去。没搬时 nil。
         let carried: (from: String, to: String)?
+        /// 撤的是「歌词正确」:不走引擎的撤销记录,直接去掉认可。
+        var confirmed = false
     }
 
     // MARK: - 多选面板按钮行下面的回声与「撤销」
@@ -1192,7 +1196,12 @@ struct LyricsManagerView: View {
         LyricsManagerStatus.Facts(kind: kind, isManual: s.isManualOriginal, isPinned: pins.isPinned(s.key),
                                   isLowConfidence: LyricsManagerStatus.isLowConfidence(score: s.lyricsScore, kind: kind,
                                                                                        isManual: s.isManual,
-                                                                                       hasManualPick: !s.manualPickSHA.isEmpty))
+                                                                                       hasManualPick: !s.manualPickSHA.isEmpty,
+                                                                                       isConfirmed: s.isConfirmed))
+    }
+
+    private func isLowConfidence(_ s: EnrichCacheStore.Summary) -> Bool {
+        statusFacts(s, kind: Self.kind(s)).isLowConfidence
     }
 
     /// 每个状态胶囊上的数,全库口径(跟设置页「歌词库」一样,不随搜索和别的筛选变)。
@@ -4190,6 +4199,9 @@ struct LyricsManagerView: View {
                     .help(String(format: L10n.t("这份歌词沿用同曲条目「%@」的人工修正，该条目修改时此处同步更新；直接编辑此条目将使其成为独立的修正"),
                                  writingDisplayName(summary.manualOrigin)))
             }
+            if isLowConfidence(summary) {
+                LyricsManagerTag(icon: "questionmark.circle", text: L10n.t("低可信"), tint: LyricsFeatureTint.lowConfidence)
+            }
             // 「来源已选定」:这个字段已经没有写入方,引擎每次启动都会把存量转成 manual_pick_sha;读取侧整套跟引擎一起删,
             // 在那之前照常显示。
             if !summary.sourceChoice.isEmpty {
@@ -4375,6 +4387,24 @@ struct LyricsManagerView: View {
     /// 控制行下面几句要紧的话:已校准的后果、正文读不回来、写入失败、刚保存时逐字时间按字数分配了几句。
     @ViewBuilder
     private func notices(_ summary: EnrichCacheStore.Summary) -> some View {
+        // 低可信的说清为什么、给一个划掉它的出口;歌词不对就用右上角的「搜索候选歌词」换。
+        if isLowConfidence(summary), editMode == .preview, !detailIncomplete {
+            SettingsFlowRow(spacing: 12, centersRowItems: true) {
+                Text(L10n.t("自动匹配只得 1 分，歌词可能不属于这首歌"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                Button {
+                    Task { await setConfirmed(summary.key) }
+                } label: {
+                    Label(L10n.t("歌词正确"), systemImage: "checkmark")
+                }
+                .settingsGlassButtons()
+                .fixedSize()
+                .disabled(settingConfirmed || rematchRunningKey != nil)
+                .help(L10n.t("从「低可信」中移走，歌词不变；歌词以后换了会重新判断"))
+            }
+            .padding(.top, 10)
+        }
         // 校准过之后行为会变,就在动手的地方说清楚 —— 别让用户事后去猜。
         if pins.isPinned(summary.key) {
             Text(L10n.t("已校准的歌曲不再自动更换歌词源，以免歌词变化后校准失效。将偏移设回 0 即可解除"))
@@ -5036,14 +5066,28 @@ struct LyricsManagerView: View {
         showDetailEcho(key: key, text: value ? L10n.t("已标为纯音乐") : L10n.t("已取消纯音乐标记"), undoID: id)
     }
 
+    /// 「歌词正确」:引擎只记下认可了现在这一份,这首从「低可信」里移走(正看着「低可信」时列表里也没了,详情留着),
+    /// 详情页那一行说一句、带「撤销」。看着的这份刚好被引擎换掉了就不记,请用户看新的那份。
+    private func setConfirmed(_ key: String) async {
+        guard !settingConfirmed, editingKey == key else { return }
+        settingConfirmed = true
+        let result = await store.setConfirmed(key: key, true, lyrics: loadedLyrics)
+        settingConfirmed = false
+        if result.ok {
+            showDetailEcho(key: key, text: L10n.t("已标记为歌词正确"), undoID: "confirm-" + UUID().uuidString, confirmed: true)
+        } else if result.errorCode == LyricsConfirmation.changedCode {
+            showDetailEcho(key: key, text: L10n.t("这首歌的歌词刚刚更换过，请重新核对"), ok: false)
+        }
+    }
+
     /// 详情页那一行说一句;给了 `undoID` 就带「撤销」、停 offerSeconds,不带的停 2.5 秒。重新匹配的结论、上一条回声和它的
     /// 「撤销」都收掉。
     private func showDetailEcho(key: String, text: String, ok: Bool = true, undoID: String? = nil,
-                                carried: (from: String, to: String)? = nil) {
+                                carried: (from: String, to: String)? = nil, confirmed: Bool = false) {
         detailEchoGeneration += 1
         let generation = detailEchoGeneration
         rematchResult = nil
-        detailUndo = undoID.map { DetailUndo(id: $0, key: key, carried: carried) }
+        detailUndo = undoID.map { DetailUndo(id: $0, key: key, carried: carried, confirmed: confirmed) }
         withAnimation { detailEcho = DetailEcho(key: key, text: text, ok: ok) }
         Task {
             try? await Task.sleep(for: .seconds(undoID != nil ? LyricsEditUndo.offerSeconds : 2.5))
@@ -5086,7 +5130,8 @@ struct LyricsManagerView: View {
     private func undoDetailEdit() async {
         guard let pending = detailUndo, !detailUndoing else { return }
         detailUndoing = true
-        let result = await store.undoEdit(undoID: pending.id)
+        let result = pending.confirmed ? await store.setConfirmed(key: pending.key, false, lyrics: "")
+            : await store.undoEdit(undoID: pending.id)
         detailUndoing = false
         if result.ok, let carried = pending.carried {
             LyricsOffsetStore.shared.carryOffset(from: carried.to, to: carried.from, pinKey: pending.key,

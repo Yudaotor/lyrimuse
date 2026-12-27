@@ -330,13 +330,14 @@ func runLyricsManagerTests() {
                     [5, 2, 1, 2, 1], "状态胶囊: 计数一遍扫完,各档互不干扰")
         expectEqual(LyricsManagerStatus.lowConfidence.matches(facts(.lineByLine, low: true)) && !LyricsManagerStatus.lowConfidence.matches(facts(.lineByLine)), true,
                     "状态胶囊: 低可信按 isLowConfidence 认")
-        func low(_ score: Int, _ kind: LyricsKind, manual: Bool = false, pick: Bool = false) -> Bool {
-            LyricsManagerStatus.isLowConfidence(score: score, kind: kind, isManual: manual, hasManualPick: pick)
+        func low(_ score: Int, _ kind: LyricsKind, manual: Bool = false, pick: Bool = false, confirmed: Bool = false) -> Bool {
+            LyricsManagerStatus.isLowConfidence(score: score, kind: kind, isManual: manual, hasManualPick: pick, isConfirmed: confirmed)
         }
         expectEqual([low(1, .lineByLine), low(1, .wordByWord), low(2, .lineByLine), low(0, .lineByLine), low(1, .plainText),
-                     low(1, .instrumental), low(1, .lineByLine, manual: true), low(1, .lineByLine, pick: true)],
-                    [true, true, false, false, false, false, false, false],
-                    "状态胶囊: 低可信 = 自动选的、带时间轴、只得 1 分;手动采纳的(带 manual_pick_sha)的不算")
+                     low(1, .instrumental), low(1, .lineByLine, manual: true), low(1, .lineByLine, pick: true),
+                     low(1, .lineByLine, confirmed: true)],
+                    [true, true, false, false, false, false, false, false, false],
+                    "状态胶囊: 低可信 = 自动选的、带时间轴、只得 1 分;手动采纳的(带 manual_pick_sha)、点过「歌词正确」的不算")
 
         // 列表上面那一行的标题:筛选弹层里选着东西就不说「全部歌曲」,也不说成某一类;只选状态胶囊写那一类;在搜优先。
         expectEqual([LyricsManagerListHeading.of(searching: false, popoverFilters: false, status: .all),

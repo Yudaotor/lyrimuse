@@ -656,6 +656,7 @@
 "从 ListenBrainz 同步" = "Sincronizar do ListenBrainz";
 "从 Windows 移植来的老牌本地音乐播放器" = "O clássico player de música local do Windows, adaptado para Mac";
 "从「%@」导出的备份" = "Backup exportado de “%@”";
+"从「低可信」中移走，歌词不变；歌词以后换了会重新判断" = "Tira a música de “Pouco confiável” sem mudar a letra. Se a letra for trocada depois, ela é avaliada de novo";
 "从「应用程序」中选择，无需等待其开始播放" = "Escolha um em Aplicativos, sem esperar que comece a tocar";
 "从上到下" = "De cima para baixo";
 "从上到下依次尝试" = "Tentadas em ordem, de cima para baixo";
@@ -1580,6 +1581,7 @@
 "已标为纯音乐 %@ 首" = "%@ músicas marcadas como instrumentais";
 "已标为纯音乐 %@ 首#one" = "%@ música marcada como instrumental";
 "已标为纯音乐：不显示歌词，也不自动搜索。采用任一候选将取消标记" = "Marcada como instrumental: a letra fica oculta e não é buscada automaticamente. Usar um resultado remove a marca";
+"已标记为歌词正确" = "Marcada como certa";
 "已校准" = "Calibrado";
 "已校准 %d 首歌在电台上的时间轴" = "%d músicas com tempos de rádio calibrados";
 "已校准 %d 首歌在电台上的时间轴#one" = "%d música com tempos de rádio calibrados";
@@ -2672,6 +2674,7 @@
 "歌词更新于 %@" = "Letra atualizada em %@";
 "歌词来源" = "Fontes de letras";
 "歌词格式" = "Formato da letra";
+"歌词正确" = "A letra está certa";
 "歌词源可用情况" = "Status das fontes de letras";
 "歌词源已收录这首歌曲，但暂无歌词" = "Na fonte, mas ainda sem letra";
 "歌词源标注的曲目时长" = "Duração informada pela fonte de letras";
@@ -3256,6 +3259,7 @@
 "自动匹配不会更改这份歌词" = "A busca automática não vai alterar esta letra";
 "自动匹配中 %1$@/%2$@" = "Buscando automaticamente %1$@/%2$@";
 "自动匹配只得 1 分的歌词" = "Letras associadas automaticamente com apenas 1 ponto";
+"自动匹配只得 1 分，歌词可能不属于这首歌" = "A associação automática fez só 1 ponto; a letra pode ser de outra música";
 "自动匹配完成" = "Busca automática concluída";
 "自动匹配完成，找到 %@ 首" = "Busca automática concluída. Encontradas: %@";
 "自动匹配已停止" = "Busca automática interrompida";
@@ -3606,6 +3610,7 @@
 "这首歌曲的语言未在设置的「标注读音的语言」中开启" = "O idioma desta música está desativado em Ajustes › Idiomas de pronúncia";
 "这首歌曲调整过歌词时间轴（%@），更换歌词后该校准可能失效" = "Você ajustou a sincronia da letra desta música (%@); com uma nova letra, esse ajuste pode não servir mais";
 "这首歌没有可写入的歌词" = "Esta música não tem letra para gravar";
+"这首歌的歌词刚刚更换过，请重新核对" = "A letra acabou de ser trocada, confira de novo";
 "进入全屏" = "Entrar em tela cheia";
 "进入迷你尺寸" = "Mudar para Mini";
 "进度条" = "Barra de progresso";

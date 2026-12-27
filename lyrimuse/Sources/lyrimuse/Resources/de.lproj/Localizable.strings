@@ -656,6 +656,7 @@
 "从 ListenBrainz 同步" = "Von ListenBrainz synchronisieren";
 "从 Windows 移植来的老牌本地音乐播放器" = "Der klassische lokale Musikplayer von Windows, auf den Mac portiert";
 "从「%@」导出的备份" = "Backup aus „%@“";
+"从「低可信」中移走，歌词不变；歌词以后换了会重新判断" = "Nimmt den Titel aus „Unsicher“ heraus, ohne den Liedtext zu ändern. Wird der Liedtext später ersetzt, wird neu bewertet";
 "从「应用程序」中选择，无需等待其开始播放" = "Wähle eine App im Ordner „Programme“, ohne zu warten, bis sie etwas abspielt";
 "从上到下" = "Von oben nach unten";
 "从上到下依次尝试" = "Werden der Reihe nach von oben nach unten versucht";
@@ -1580,6 +1581,7 @@
 "已标为纯音乐 %@ 首" = "%@ Titel als instrumental markiert";
 "已标为纯音乐 %@ 首#one" = "%@ Titel als instrumental markiert";
 "已标为纯音乐：不显示歌词，也不自动搜索。采用任一候选将取消标记" = "Als instrumental markiert: Liedtexte werden ausgeblendet und nicht automatisch gesucht. Wenn du einen Treffer verwendest, wird die Markierung entfernt";
+"已标记为歌词正确" = "Als richtig markiert";
 "已校准" = "Kalibriert";
 "已校准 %d 首歌在电台上的时间轴" = "%d Titel mit kalibriertem Radio-Timing";
 "已校准 %d 首歌在电台上的时间轴#one" = "%d Titel mit kalibriertem Radio-Timing";
@@ -2672,6 +2674,7 @@
 "歌词更新于 %@" = "Liedtext aktualisiert: %@";
 "歌词来源" = "Liedtextquellen";
 "歌词格式" = "Textformat";
+"歌词正确" = "Liedtext stimmt";
 "歌词源可用情况" = "Status der Liedtextquellen";
 "歌词源已收录这首歌曲，但暂无歌词" = "Gelistet, aber noch ohne Text";
 "歌词源标注的曲目时长" = "Von der Liedtextquelle angegebene Länge";
@@ -3256,6 +3259,7 @@
 "自动匹配不会更改这份歌词" = "Die automatische Zuordnung ändert diesen Liedtext nicht";
 "自动匹配中 %1$@/%2$@" = "Zuordnung läuft %1$@/%2$@";
 "自动匹配只得 1 分的歌词" = "Automatisch zugeordnete Liedtexte mit nur 1 Punkt";
+"自动匹配只得 1 分，歌词可能不属于这首歌" = "Die automatische Zuordnung ergab nur 1 Punkt, der Liedtext gehört vielleicht zu einem anderen Titel";
 "自动匹配完成" = "Automatische Zuordnung abgeschlossen";
 "自动匹配完成，找到 %@ 首" = "Automatische Zuordnung abgeschlossen: %@ gefunden";
 "自动匹配已停止" = "Automatische Zuordnung gestoppt";
@@ -3606,6 +3610,7 @@
 "这首歌曲的语言未在设置的「标注读音的语言」中开启" = "Die Sprache dieses Titels ist in „Einstellungen › Sprachen für Umschrift“ deaktiviert";
 "这首歌曲调整过歌词时间轴（%@），更换歌词后该校准可能失效" = "Du hast das Timing dieses Titels angepasst (%@); mit neuem Liedtext passt diese Anpassung eventuell nicht mehr";
 "这首歌没有可写入的歌词" = "Für diesen Song gibt es keinen Liedtext zum Schreiben";
+"这首歌的歌词刚刚更换过，请重新核对" = "Der Liedtext wurde gerade ersetzt, bitte prüfe ihn erneut";
 "进入全屏" = "Vollbildmodus aktivieren";
 "进入迷你尺寸" = "Zu Mini wechseln";
 "进度条" = "Fortschrittsbalken";

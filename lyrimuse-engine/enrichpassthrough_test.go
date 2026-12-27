@@ -23,6 +23,8 @@ func TestEnrichEntryPreservesAppOwnedFields(t *testing.T) {
 	probes := map[string]string{
 		"manual_pick_sha":      "deadbeef1234",
 		"lyrics_source_choice": "netease",
+		// 跟正文对得上的指纹才写得出去,这里用真的。
+		"lyrics_confirmed_sha": manualPickFingerprint("[00:01.00]x\n"),
 	}
 	entry := map[string]any{"lyrics": "[00:01.00]x\n"}
 	for k, v := range probes {
