@@ -324,7 +324,14 @@ func sourceColor(_ source: String) -> Color {
     // Zing MP3(见 lyrimuse-engine/zing.go 头注)。品牌是紫色一系,.purple(LRCLIB)被占了,取更淡、偏蓝的薰衣草紫。
     case "zing": return Color(hue: 0.72, saturation: 0.45, brightness: 0.9)
     // Megalobiz(见 lyrimuse-engine/megalobiz.go 头注)。系统色都被占了,取 .blue(Apple Music)和 .purple(LRCLIB)之间、偏蓝的靛青。
-    case "megalobiz": return Color(hue: 0.68, saturation: 0.65, brightness: 0.85)
+    // 固定靛青在深色底上相对亮度只到 0.12、对比约 1.6:1,看不清;深色换更亮、更淡的同一色相过 WCAG 对 UI 部件的 3:1,
+    // 浅色维持原样(见 18 章决策 90)。
+    case "megalobiz":
+        return Color(nsColor: NSColor(name: "MegalobizSourceIndigo") { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                ? NSColor(hue: 0.68, saturation: 0.48, brightness: 1.0, alpha: 1)
+                : NSColor(hue: 0.68, saturation: 0.65, brightness: 0.85, alpha: 1)
+        })
     // Better Lyrics(见 lyrimuse-engine/betterlyrics.go 头注)。系统色都被占了,取比 .pink(LyricFind)暗、比梅紫(VIBE)偏红的暗玫红。
     case "betterlyrics": return Color(hue: 0.95, saturation: 0.65, brightness: 0.6)
     // Unison(见 lyrimuse-engine/unison.go 头注)。系统色都被占了,取比 .teal(Deezer)、.cyan(酷狗)暗得多的深石油蓝。

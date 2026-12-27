@@ -1620,7 +1620,7 @@ public final class EnrichCacheStore: ObservableObject {
     }
 
     /// 采纳一条"仅纯文本"候选(LyricsSearchService.Candidate.isPlainTextOnly,「搜索候选
-    /// 歌词」弹窗里点"采纳为静态文本"),刻意**不走** saveEdit:
+    /// 歌词」弹窗里点"采用为静态文本"),刻意**不走** saveEdit:
     ///
     /// - 不写 lyrics/lyrics_tr/lyrics_roma/lyrics_yrc 这几个"带时间戳"专用字段,改写
     ///   独立的 plain_lyrics(引擎侧 enrichEntry.PlainLyrics 头注解释了为什么必须

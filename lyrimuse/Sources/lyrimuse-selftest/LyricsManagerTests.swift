@@ -2648,7 +2648,7 @@ func runLyricsManagerTests() {
                          && rowDiffWorker.contains("LyricsCandidateComparison.align(")
                          && sourceBody("private func comparison(_ c: LyricsSearchService.Candidate", in: sheet)
                              .contains("comparisonMemo.pairs("),
-                     sourceCount(sheet, "LyricsCandidateComparison.rowDigest(") == 1 && rowDiffWorker.contains("rowDigest(")
+                     sourceCount(sheet, "LyricsCandidateComparison.rowDigest(") == 2 && rowDiffWorker.contains("rowDigest(")
                          && rowDiffWorker.contains("Self.lines(input)") && rowDiffWorker.contains("Self.lines(cur)"),
                      sourceHas(rowDiffStore, "nonisolated private static func lines(_ input: Input)"),
                      sourceHas(sheet, "@State private var rowDiffs = CandidateRowDiffStore()")

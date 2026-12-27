@@ -464,14 +464,21 @@ struct LyricsSearchSheet: View {
         let reason = responded ? nil : sourceFailureReasonCodes[source].map {
             LyricSourceFailureReason.text(forCode: $0, resumeAt: sourceResumeAt[source].map { Date(timeIntervalSince1970: $0) })
         }
+        // 搜索还在进行、这个源既没回候选也没报失败:它还在查,别打叉说「未返回候选」。搜完
+        // (isSearching==false)或已报失败原因才算定论(见 09 章决策 558)。
+        let stillSearching = !responded && reason == nil && isSearching
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
-                Image(systemName: responded ? "checkmark.circle.fill" : "xmark.circle")
-                    .foregroundStyle(responded ? .green : .secondary)
+                if stillSearching {
+                    ProgressView().controlSize(.small).frame(width: 16, height: 16)
+                } else {
+                    Image(systemName: responded ? "checkmark.circle.fill" : "xmark.circle")
+                        .foregroundStyle(responded ? .green : .secondary)
+                }
                 Text(sourceDisplayName(source))
                 if sourceIsCustom(source) { LyricPluginCustomBadge() }
                 Spacer()
-                Text(responded ? L10n.t("已返回候选") : L10n.t("未返回候选"))
+                Text(responded ? L10n.t("已返回候选") : (stillSearching ? L10n.t("搜索中…") : L10n.t("未返回候选")))
                     .foregroundStyle(.secondary)
             }
             .font(.callout)
@@ -1367,7 +1374,7 @@ struct LyricsSearchSheet: View {
                 ContentUnavailableView {
                     Label(L10n.t("无法连接任何歌词源"), systemImage: "wifi.slash")
                 } description: {
-                    Text(L10n.t("所有已启用的歌词源请求均失败，可能是网络连接问题，并不代表这首歌曲无歌词。请检查网络后点按下方的「重试」"))
+                    Text(L10n.t("可能是网络问题，并不代表这首歌曲无歌词"))
                 } actions: {
                     Button(L10n.t("重试")) { Task { await load() } }
                         .settingsGlassButtons()
@@ -1466,8 +1473,18 @@ struct LyricsSearchSheet: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ContentUnavailableView(L10n.t("已启用的歌词源均未找到可用的候选"), systemImage: "text.badge.xmark")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ContentUnavailableView {
+                    Label(L10n.t("已启用的歌词源均未找到可用的候选"), systemImage: "text.badge.xmark")
+                } description: {
+                    Text(L10n.t("可重新搜索，或从本地文件导入歌词"))
+                } actions: {
+                    HStack {
+                        Button(L10n.t("重新搜索")) { Task { await load() } }
+                        Button(L10n.t("导入文件…")) { chooseImportFiles() }
+                    }
+                    .settingsGlassButtons()
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         } else if let c = previewedCandidate {
             previewPane(c)
@@ -1648,7 +1665,7 @@ struct LyricsSearchSheet: View {
     private func applyButtonTitle(for c: LyricsSearchService.Candidate) -> String {
         if applyingSource == c.source { return L10n.t("正在采用…") }
         // 纯文本那条采纳后不会跟播放逐字 / 逐行同步,按钮文案说清楚。
-        return c.isPlainTextOnly ? L10n.t("采纳为静态文本") : L10n.t("采用此候选")
+        return c.isPlainTextOnly ? L10n.t("采用为静态文本") : L10n.t("采用此候选")
     }
 
     /// 「采用此候选」的整条流程(等调用方写完再收尾,而不是 `onApply(c); dismiss`
@@ -2103,7 +2120,7 @@ struct LyricsSearchSheet: View {
                 .padding(.top, 12)
             if c.isPlainTextOnly {
                 Label(
-                    L10n.t("这份歌词无时间戳，采纳后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮"),
+                    L10n.t("这份歌词无时间戳，采用后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮"),
                     systemImage: "info.circle"
                 )
                 .font(.caption)
@@ -2115,7 +2132,7 @@ struct LyricsSearchSheet: View {
                                         reading: LocalPlaybackSource.shared.japaneseReading)
             let comparison = comparison(c, rows: rows)
             if let comparison {
-                comparisonSummary(comparison.pairs)
+                comparisonSummary(comparison)
                     .padding(.horizontal, 24)
                     .padding(.top, 8)
             }
@@ -2154,6 +2171,9 @@ struct LyricsSearchSheet: View {
         let current: LyricsSearchService.Candidate
         let currentRows: PreviewRows
         let pairs: [LyricsCandidateComparison.Pair]
+        // 对照小结算整体时间差要用到两边逐句(rowDigest),跟 align 吃的是同一份。
+        let candidateLines: [LyricsCandidateComparison.Line]
+        let currentLines: [LyricsCandidateComparison.Line]
     }
 
     private func comparison(_ c: LyricsSearchService.Candidate, rows: PreviewRows) -> Comparison? {
@@ -2161,6 +2181,8 @@ struct LyricsSearchSheet: View {
         let currentRows = currentPreviewMemo.rows(current, scripts: LocalPlaybackSource.shared.romanizationScripts,
                                                   reading: LocalPlaybackSource.shared.japaneseReading)
         guard currentRows.timed else { return nil }
+        let candidateLines = LyricsCandidateComparison.lines(rows.plain, embeddedOffsetMs: rows.embeddedOffsetMs)
+        let currentLines = LyricsCandidateComparison.lines(currentRows.plain, embeddedOffsetMs: currentRows.embeddedOffsetMs)
         let pairs = comparisonMemo.pairs(
             // 指纹只看词不看时间:词和行数不变、只是时间轴变了(引擎重挂时间轴、同一个源换了一条录音)时,
             // 两份正文的哈希也要并进来,不然「时间相差」的计数和对齐还是旧的。
@@ -2169,11 +2191,10 @@ struct LyricsSearchSheet: View {
                   String(rows.embeddedOffsetMs), String(currentRows.embeddedOffsetMs),
                   String(rows.plain.count), String(currentRows.plain.count)].joined(separator: "|")
         ) {
-            LyricsCandidateComparison.align(
-                candidate: LyricsCandidateComparison.lines(rows.plain, embeddedOffsetMs: rows.embeddedOffsetMs),
-                current: LyricsCandidateComparison.lines(currentRows.plain, embeddedOffsetMs: currentRows.embeddedOffsetMs))
+            LyricsCandidateComparison.align(candidate: candidateLines, current: currentLines)
         }
-        return Comparison(current: current, currentRows: currentRows, pairs: pairs)
+        return Comparison(current: current, currentRows: currentRows, pairs: pairs,
+                          candidateLines: candidateLines, currentLines: currentLines)
     }
 
     /// 并排对照时交给预览的行、对照格、对照栏时间。两边的行和对齐结果都没变时交回同一份数组:搜索小窗哪个状态一变整个
@@ -2329,17 +2350,26 @@ struct LyricsSearchSheet: View {
         }
     }
 
-    /// 「与当前使用相比：3 处文字不同、多 2 句和 1 处时间相差超过 0.5 秒」;词和时间都一样时说一致,只是分行不同时
+    /// 「与当前使用相比：3 处文字不同、多 2 句和整体晚 0.42 秒」;词和时间都一样时说一致,只是分行不同时
     /// 也说一致、补一句分行不同。分行不同不算差别,有别的差别时不提。繁简写法不同也不算差别(不标字),但采用后
-    /// 显示的字会变,一律提一句。
-    private func comparisonSummary(_ pairs: [LyricsCandidateComparison.Pair]) -> some View {
-        let s = LyricsCandidateComparison.summary(pairs)
+    /// 显示的字会变,一律提一句。时间轴整体错开时(rowDigest.overallShiftMs)只说一次「整体晚/早 X 秒」,
+    /// 不把错开的每一块各算一处时间差;扣掉整体差后仍对不上的块(residualRetimed)才另算「N 处时间相差超过 0.5 秒」
+    /// ——跟候选卡片上的逐句标注(CandidateRowDiffNote.text)同一口径(见 11 章决策 211)。
+    private func comparisonSummary(_ comparison: Comparison) -> some View {
+        let d = LyricsCandidateComparison.rowDigest(comparison.pairs,
+                                                    candidate: comparison.candidateLines,
+                                                    current: comparison.currentLines)
+        let s = d.summary
         var parts: [String] = []
         if s.changed > 0 { parts.append(String(format: L10n.plural("%@ 处文字不同", count: s.changed), "\(s.changed)")) }
         if s.onlyCandidate > 0 { parts.append(String(format: L10n.plural("多 %@ 句", count: s.onlyCandidate), "\(s.onlyCandidate)")) }
         if s.onlyCurrent > 0 { parts.append(String(format: L10n.plural("少 %@ 句", count: s.onlyCurrent), "\(s.onlyCurrent)")) }
-        if s.retimed > 0 {
-            parts.append(String(format: L10n.plural("%@ 处时间相差超过 0.5 秒", count: s.retimed), "\(s.retimed)"))
+        if let shift = d.overallShiftMs {
+            parts.append(String(format: shift < 0 ? L10n.t("整体早 %@ 秒") : L10n.t("整体晚 %@ 秒"),
+                                LyricsCompareLayout.secondsText(shift)))
+        }
+        if d.residualRetimed > 0 {
+            parts.append(String(format: L10n.plural("%@ 处时间相差超过 0.5 秒", count: d.residualRetimed), "\(d.residualRetimed)"))
         }
         let text: String
         if parts.isEmpty {

@@ -457,9 +457,11 @@ final class LyricsSearchService {
         var isImported = false
 
         static func countLines(of lyrics: String) -> Int {
+            // 纯空白的行(段落之间的空行)不是一句歌词,不计入「N 行」。
             lyrics.replacingOccurrences(of: "\r\n", with: "\n")
                 .replacingOccurrences(of: "\r", with: "\n")
-                .split(separator: "\n", omittingEmptySubsequences: false).count
+                .split(separator: "\n", omittingEmptySubsequences: false)
+                .reduce(0) { $0 + ($1.trimmingCharacters(in: .whitespaces).isEmpty ? 0 : 1) }
         }
     }
 

@@ -981,7 +981,9 @@
 "可能是 QQ 音乐 iPad 版设置里开了「允许多应用同时播放」" = "QQ Music iPad sürümünün ayarlarında “允许多应用同时播放” (diğer uygulamalarla birlikte çal) açık olabilir";
 "可能是 QQ 音乐设置里没勾选「启用媒体键/远程控制事件」" = "QQ Music ayarlarında “启用媒体键/远程控制事件” (medya tuşları ve uzaktan denetim) kapalı olabilir";
 "可能是网易云音乐 iPad 版设置里开了「允许与其他应用同时播放」" = "NetEase Cloud Music iPad sürümünün ayarlarında “允许与其他应用同时播放” (diğer uygulamalarla birlikte çal) açık olabilir";
+"可能是网络问题，并不代表这首歌曲无歌词" = "Bu bir ağ sorunu olabilir; şarkının sözü olmadığı anlamına gelmez";
 "可跳过的广告出现时自动跳过" = "Atlanabilir reklamlar göründüğü anda atlanır";
+"可重新搜索，或从本地文件导入歌词" = "Yeniden arayın ya da şarkı sözlerini bir dosyadan içe aktarın";
 "可重新获取的封面与查询结果" = "Yeniden alınabilen kapaklar ve sorgu sonuçları";
 "台湾、香港常用的流媒体音乐 App" = "Tayvan ve Hong Kong’da popüler müzik akışı uygulaması";
 "台罗（Tâi-lô），如 阮 → guán" = "Tâi-lô, örneğin 阮 → guán";
@@ -1699,7 +1701,6 @@
 "截屏时隐藏" = "Ekran Resimlerinde Gizle";
 "所在屏幕有 App 全屏时隐藏" = "Ekranında bir uygulama tam ekrandayken gizlenir";
 "所有候选都相同的项：%@" = "Tüm adaylarda aynı olan ölçütler: %@";
-"所有已启用的歌词源请求均失败，可能是网络连接问题，并不代表这首歌曲无歌词。请检查网络后点按下方的「重试」" = "Etkin şarkı sözü kaynaklarının hiçbiri yanıt vermedi. Bu genellikle parçanın sözsüz olduğunu değil, bir ağ sorununu gösterir. Bağlantınızı denetleyip aşağıdaki “Yeniden Dene” düğmesini tıklayın";
 "所有报告共用" = "Tüm Raporlar İçin Ortak";
 "所有报告共用。点下面的占位符插到光标处；一行里的占位符都没有数据时，这一行不发送" = "Tüm raporlar için ortak. Aşağıdaki bir yer tutucuyu tıklayarak imlecin olduğu yere ekleyin; bir satırdaki yer tutucuların hiçbirinde veri yoksa o satır gönderilmez";
 "所有歌词源均无法连接" = "Şarkı sözü kaynaklarının hiçbirine ulaşılamadı";
@@ -1869,6 +1870,7 @@
 "提高限额：%@" = "Yükseltilen sınırlar: %@";
 "搜索" = "Ara";
 "搜索 %@ 次" = "%@ arama";
+"搜索中…" = "Aranıyor…";
 "搜索候选歌词" = "Şarkı Sözü Ara";
 "搜索失败：%@" = "Şarkı sözü aranamadı: %@";
 "搜索字体" = "Font ara";
@@ -3450,7 +3452,7 @@
 "这份只有逐行时间轴，另一份逐字歌词与它整首对齐、结尾完整，改用逐字版" = "Bunda yalnızca satır zamanlaması var; kelime zamanlamalı başka bir sürüm şarkı boyunca onunla örtüşüyor ve sonu eksiksiz, bu yüzden o kullanılıyor";
 "这份报告推到哪些渠道" = "Bu raporun gönderileceği kanallar";
 "这份报告的数据来源" = "Bu Raporun Veri Kaynağı";
-"这份歌词无时间戳，采纳后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮" = "Bu şarkı sözlerinde zamanlama yok. Kullanılırsa yalnızca “Şarkı Sözü Penceresi” içinde durağan metin olarak görünür; çalma sırasında kelime kelime / satır satır vurgulanmaz";
+"这份歌词无时间戳，采用后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮" = "Bu şarkı sözlerinde zamanlama yok. Kullanılırsa yalnızca “Şarkı Sözü Penceresi” içinde durağan metin olarak görünür; çalma sırasında kelime kelime / satır satır vurgulanmaz";
 "这份歌词沿用同曲条目「%@」的人工修正，该条目修改时此处同步更新；直接编辑此条目将使其成为独立的修正" = "Bu şarkı sözleri, aynı parçanın “%@” kaydındaki elle düzeltmeyi kullanır ve o kayıt değiştiğinde burada da güncellenir; bu kaydı doğrudan düzenlerseniz düzeltme bağımsız olur";
 "这台 Mac 上未安装此播放器" = "Bu çalar bu Mac’te yüklü değil";
 "这台 Mac 上未安装的播放器" = "Bu Mac’te yüklü olmayan çalarlar";
@@ -3605,9 +3607,9 @@
 "酷狗音乐的加密格式，可带译文" = "Kugou Music’in şifreli biçimi; çeviri içerebilir";
 "采用 Last.fm 上收听人数最多的写法" = "Last.fm’de en çok dinleyicisi olan yazımı kullanır";
 "采用 Last.fm 收录的写法，未收录时按原样发送" = "Last.fm’deki yazımı kullanır, yoksa olduğu gibi gönderir";
+"采用为静态文本" = "Durağan Metin Olarak Kullan";
 "采用此候选" = "Bu Adayı Kullan";
 "采用的并非得分最高的候选" = "Uygulanan aday en yüksek puanlı aday değil";
-"采纳为静态文本" = "Durağan Metin Olarak Kullan";
 "重发" = "Yeniden Gönder";
 "重发失败：%@" = "Yeniden gönderilemedi: %@";
 "重听这句" = "Satırı Yeniden Çal";

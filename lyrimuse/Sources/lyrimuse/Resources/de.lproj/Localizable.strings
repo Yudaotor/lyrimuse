@@ -1064,7 +1064,9 @@
 "可能是 QQ 音乐 iPad 版设置里开了「允许多应用同时播放」" = "„允许多应用同时播放“ (gleichzeitig mit anderen Apps abspielen) ist in den Einstellungen von QQ Music für iPad eventuell an";
 "可能是 QQ 音乐设置里没勾选「启用媒体键/远程控制事件」" = "„启用媒体键/远程控制事件“ (Medientasten und Fernsteuerung) ist in den Einstellungen von QQ Music eventuell aus";
 "可能是网易云音乐 iPad 版设置里开了「允许与其他应用同时播放」" = "„允许与其他应用同时播放“ (gleichzeitig mit anderen Apps abspielen) ist in den Einstellungen von NetEase Cloud Music für iPad eventuell an";
+"可能是网络问题，并不代表这首歌曲无歌词" = "Das kann an der Netzwerkverbindung liegen, nicht daran, dass der Titel keinen Text hat";
 "可跳过的广告出现时自动跳过" = "Überspringbare Werbung wird sofort übersprungen";
+"可重新搜索，或从本地文件导入歌词" = "Erneut suchen oder Liedtext aus einer Datei importieren";
 "可重新获取的封面与查询结果" = "Cover und Abfragen, die erneut geladen werden können";
 "台湾、香港常用的流媒体音乐 App" = "Eine in Taiwan und Hongkong beliebte Streaming-App";
 "台罗（Tâi-lô），如 阮 → guán" = "Tâi-lô, z. B. 阮 → guán";
@@ -1813,7 +1815,6 @@
 "截屏时隐藏" = "In Bildschirmfotos ausblenden";
 "所在屏幕有 App 全屏时隐藏" = "Ausgeblendet, solange eine App auf diesem Display im Vollbild ist";
 "所有候选都相同的项：%@" = "Bei allen Treffern gleiche Kriterien: %@";
-"所有已启用的歌词源请求均失败，可能是网络连接问题，并不代表这首歌曲无歌词。请检查网络后点按下方的「重试」" = "Keine der aktivierten Liedtextquellen hat geantwortet. Meist ist das ein Netzwerkproblem, kein Titel ohne Text. Prüfe deine Verbindung und klicke dann unten auf „Erneut versuchen“";
 "所有报告共用" = "Gilt für alle Berichte";
 "所有报告共用。点下面的占位符插到光标处；一行里的占位符都没有数据时，这一行不发送" = "Gilt für alle Berichte. Klicke unten auf einen Platzhalter, um ihn an der Cursorposition einzufügen; eine Zeile entfällt, wenn keiner ihrer Platzhalter Daten hat";
 "所有歌词源均无法连接" = "Keine Liedtextquelle erreichbar";
@@ -1986,6 +1987,7 @@
 "搜索" = "Suchen";
 "搜索 %@ 次" = "%@ Suchen";
 "搜索 %@ 次#one" = "%@ Suche";
+"搜索中…" = "Suche läuft…";
 "搜索候选歌词" = "Liedtext suchen";
 "搜索失败：%@" = "Suche fehlgeschlagen: %@";
 "搜索字体" = "Schriften suchen";
@@ -3590,7 +3592,7 @@
 "这份只有逐行时间轴，另一份逐字歌词与它整首对齐、结尾完整，改用逐字版" = "Diese hat nur Zeilen-Timing; eine Version mit Wort-Timing passt durchgehend dazu und enthält das ganze Ende, daher wird sie verwendet";
 "这份报告推到哪些渠道" = "Kanäle für diesen Bericht";
 "这份报告的数据来源" = "Datenquelle für diesen Bericht";
-"这份歌词无时间戳，采纳后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮" = "Dieser Liedtext hat kein Timing. Übernommen erscheint er nur als statischer Text im Liedtextfenster und wird bei der Wiedergabe nicht Wort für Wort oder Zeile für Zeile hervorgehoben";
+"这份歌词无时间戳，采用后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮" = "Dieser Liedtext hat kein Timing. Übernommen erscheint er nur als statischer Text im Liedtextfenster und wird bei der Wiedergabe nicht Wort für Wort oder Zeile für Zeile hervorgehoben";
 "这份歌词沿用同曲条目「%@」的人工修正，该条目修改时此处同步更新；直接编辑此条目将使其成为独立的修正" = "Dieser Liedtext übernimmt die manuelle Korrektur von „%@“, einem anderen Eintrag dieses Titels, und wird mit ihm aktualisiert. Bearbeitest du diesen Eintrag, wird die Korrektur eigenständig";
 "这台 Mac 上未安装此播放器" = "Dieser Player ist nicht auf diesem Mac installiert";
 "这台 Mac 上未安装的播放器" = "Nicht auf diesem Mac installierte Player";
@@ -3747,9 +3749,9 @@
 "酷狗音乐的加密格式，可带译文" = "Verschlüsseltes Format von Kugou Music, kann Übersetzungen enthalten";
 "采用 Last.fm 上收听人数最多的写法" = "Nutzt die Schreibweise mit den meisten Hörern auf Last.fm";
 "采用 Last.fm 收录的写法，未收录时按原样发送" = "Nutzt die Schreibweise von Last.fm, sonst unverändert";
+"采用为静态文本" = "Als statischen Text übernehmen";
 "采用此候选" = "Diesen Treffer verwenden";
 "采用的并非得分最高的候选" = "Der verwendete Treffer ist nicht der mit der höchsten Punktzahl";
-"采纳为静态文本" = "Als statischen Text übernehmen";
 "重发" = "Erneut senden";
 "重发失败：%@" = "Erneutes Senden fehlgeschlagen: %@";
 "重听这句" = "Zeile wiederholen";

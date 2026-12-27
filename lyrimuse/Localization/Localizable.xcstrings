@@ -96858,7 +96858,7 @@
         }
       }
     },
-    "这份歌词无时间戳，采纳后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮" : {
+    "这份歌词无时间戳，采用后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -96948,13 +96948,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这份歌词无时间戳，采纳后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮"
+            "value" : "这份歌词无时间戳，采用后仅在「歌词窗口」中作为静态文字显示，不会随播放逐字 / 逐行高亮"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這份歌詞無時間戳記，採納後僅在「歌詞視窗」中作為靜態文字顯示，不會隨播放逐字 / 逐行高亮"
+            "value" : "這份歌詞無時間戳記，採用後僅在「歌詞視窗」中作為靜態文字顯示，不會隨播放逐字 / 逐行高亮"
           }
         }
       }
@@ -102247,7 +102247,7 @@
         }
       }
     },
-    "采纳为静态文本" : {
+    "采用为静态文本" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -102259,7 +102259,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adopt as Static Text"
+            "value" : "Use as Static Text"
           }
         },
         "es" : {
@@ -102337,13 +102337,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "采纳为静态文本"
+            "value" : "采用为静态文本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "採納為靜態文字"
+            "value" : "採用為靜態文字"
           }
         }
       }
@@ -161170,97 +161170,97 @@
         }
       }
     },
-    "所有已启用的歌词源请求均失败，可能是网络连接问题，并不代表这首歌曲无歌词。请检查网络后点按下方的「重试」" : {
+    "可能是网络问题，并不代表这首歌曲无歌词" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine der aktivierten Liedtextquellen hat geantwortet. Meist ist das ein Netzwerkproblem, kein Titel ohne Text. Prüfe deine Verbindung und klicke dann unten auf „Erneut versuchen“"
+            "value" : "Das kann an der Netzwerkverbindung liegen, nicht daran, dass der Titel keinen Text hat"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "None of the enabled lyrics sources responded. That usually means a network problem rather than a song with no lyrics. Check your connection, then click Retry below"
+            "value" : "This may be a network issue, not that the song has no lyrics"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ninguna de las fuentes de letras activadas respondió. Suele indicar un problema de red, no que la canción no tenga letra. Comprueba la conexión y haz clic en «Reintentar»"
+            "value" : "Puede ser un problema de red, no que la canción no tenga letra"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucune des sources de paroles activées n’a répondu. C’est en général un problème réseau, pas un morceau sans paroles. Vérifiez votre connexion, puis cliquez sur « Réessayer » ci-dessous"
+            "value" : "C’est peut-être un problème de réseau, pas une absence de paroles"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "चालू किए गए किसी भी बोल के स्रोत ने जवाब नहीं दिया। आम तौर पर इसका मतलब नेटवर्क की समस्या है, यह नहीं कि गीत के बोल हैं ही नहीं। कनेक्शन जाँचें, फिर नीचे “फिर कोशिश करें” पर क्लिक करें"
+            "value" : "यह नेटवर्क की समस्या हो सकती है, इसका मतलब यह नहीं कि गाने के बोल नहीं हैं"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nessuna delle fonti dei testi attive ha risposto. Di solito è un problema di rete, non un brano senza testo. Controlla la connessione, poi fai clic su “Riprova” qui sotto"
+            "value" : "Potrebbe essere un problema di rete, non che il brano non abbia testo"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有効なすべての歌詞ソースへのリクエストが失敗しました。ネットワーク接続の問題の可能性があり、この曲に歌詞がないという意味ではありません。ネットワークを確認してから、下の「再試行」をクリックしてください"
+            "value" : "ネットワークの問題かもしれません。この曲に歌詞がないとは限りません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "활성화된 모든 가사 소스 요청이 실패했습니다. 네트워크 연결 문제일 수 있으며 이 노래에 가사가 없다는 뜻은 아닙니다. 네트워크를 확인한 후 아래의 ‘다시 시도’를 클릭하십시오"
+            "value" : "네트워크 문제일 수 있으며, 이 곡에 가사가 없다는 뜻은 아닙니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhuma das fontes de letras ativadas respondeu. Isso costuma indicar um problema de rede, não uma música sem letra. Verifique a conexão e clique em “Tentar novamente” abaixo"
+            "value" : "Pode ser um problema de rede, não que a música não tenha letra"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ни один из включенных источников текстов не ответил. Скорее всего, проблема в сети, а не в отсутствии текста у песни. Проверьте подключение и нажмите «Повторить» ниже"
+            "value" : "Возможно, это проблема с сетью, а не отсутствие текста у песни"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คำขอไปยังแหล่งเนื้อเพลงที่เปิดใช้ล้มเหลวทั้งหมด อาจเป็นปัญหาการเชื่อมต่อเครือข่าย ไม่ได้หมายความว่าเพลงนี้ไม่มีเนื้อเพลง โปรดตรวจสอบเครือข่ายแล้วคลิก “ลองอีกครั้ง” ด้านล่าง"
+            "value" : "อาจเป็นปัญหาเครือข่าย ไม่ได้แปลว่าเพลงนี้ไม่มีเนื้อเพลง"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Etkin şarkı sözü kaynaklarının hiçbiri yanıt vermedi. Bu genellikle parçanın sözsüz olduğunu değil, bir ağ sorununu gösterir. Bağlantınızı denetleyip aşağıdaki “Yeniden Dene” düğmesini tıklayın"
+            "value" : "Bu bir ağ sorunu olabilir; şarkının sözü olmadığı anlamına gelmez"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Жодне з увімкнених джерел текстів не відповіло. Зазвичай це проблема з мережею, а не відсутність тексту в пісні. Перевірте зʼєднання й натисніть «Повторити» нижче"
+            "value" : "Можливо, це проблема з мережею, а не відсутність тексту в пісні"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mọi yêu cầu tới các nguồn lời bài hát đã bật đều không thành công, có thể do lỗi kết nối mạng, không có nghĩa là bài hát này không có lời. Hãy kiểm tra mạng rồi bấm “Thử lại” bên dưới"
+            "value" : "Có thể do mạng, không phải bài hát không có lời"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所有已啟用的歌詞來源請求均失敗，可能是網路連線問題，並不代表這首歌曲無歌詞。請檢查網路後按一下下方的「重試」"
+            "value" : "可能是網路問題，並不代表這首歌曲無歌詞"
           }
         }
       }
@@ -395528,6 +395528,208 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這裡顯示本機記錄的播放，連結帳號即可同步"
+          }
+        }
+      }
+    },
+    "搜索中…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche läuft…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खोज रहे हैं…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검색 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังค้นหา…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aranıyor…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пошук…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang tìm…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索中…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋中…"
+          }
+        }
+      }
+    },
+    "可重新搜索，或从本地文件导入歌词" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut suchen oder Liedtext aus einer Datei importieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search again, or import lyrics from a file"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca de nuevo o importa la letra desde un archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relance une recherche ou importe les paroles depuis un fichier"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फिर से खोजें, या किसी फ़ाइल से बोल इम्पोर्ट करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca di nuovo o importa il testo da un file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再検索するか、ローカルファイルから歌詞を読み込めます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 검색하거나 로컬 파일에서 가사를 가져올 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busque de novo ou importe a letra de um arquivo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторите поиск или импортируйте текст из файла"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้นหาอีกครั้ง หรือนำเข้าเนื้อเพลงจากไฟล์ในเครื่อง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden arayın ya da şarkı sözlerini bir dosyadan içe aktarın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторіть пошук або імпортуйте текст із файлу"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tìm lại hoặc nhập lời từ tệp cục bộ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可重新搜索，或从本地文件导入歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可重新搜尋，或從本機檔案匯入歌詞"
           }
         }
       }
