@@ -48,6 +48,7 @@ struct NotchTransientRow: View {
     let banner: NotchTransientCenter.Banner
     let tint: Color
     let inset: CGFloat
+    var compact = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -56,10 +57,8 @@ struct NotchTransientRow: View {
                 // 图标宽度随符号变化(speaker.slash 比 speaker.wave.2 窄),不钉死宽度的话
                 // 音量从 0 拖到 100 的过程中文字会左右挪。
                 .frame(width: 16)
-            Text(banner.text)
-                .font(.system(size: 12, weight: .semibold))
+            message
                 .foregroundStyle(tint.opacity(0.9))
-                .lineLimit(1)
             if let progress = banner.progress {
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
@@ -74,5 +73,21 @@ struct NotchTransientRow: View {
             }
         }
         .padding(.horizontal, inset)
+    }
+
+    @ViewBuilder
+    private var message: some View {
+        let line = Text(banner.text).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+        if compact {
+            ViewThatFits(in: .horizontal) {
+                line
+                Text(banner.text)
+                    .font(.system(size: 10, weight: .semibold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
+        } else {
+            line
+        }
     }
 }

@@ -414,9 +414,9 @@ struct NotchLyricsView: View {
             lyricRow(reportsWidth: reportsLineLayout && !controller.showsLyrics, expanded: true)
                 .frame(width: controller.expandedCardWidth, height: controller.lyricRowHeight)
                 .padding(.top, top + headerHeight)
-                .modifier(NotchCardLayerActive(active: expanded && !showsList, staggered: staggered))
+                .modifier(NotchCardLayerActive(active: expanded && !showsList && !controller.adStatusInHeader, staggered: staggered))
             // 列表那一格同样是横幅的宿主:展开那份歌词行这时藏着,横幅盖在列表上。`showsTransientBanner` 认定展开态显示得了
-            // 横幅,展开态里每一种歌词那一格都得接得住。
+            // 横幅,展开态里每一种形态都得接得住(广告状态进了头部时由 `adHeaderStatus` 接)。
             if showsList {
                 NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: true)) {
                     NotchExpandedLyricList(tint: lyricListTint, settings: controller.lookSettingsChanges)
@@ -429,8 +429,7 @@ struct NotchLyricsView: View {
             // 而且用户主动指向展开这个动作本身就说明他现在想看更多 —— 连里面那行下一句预览也照常画。
             expandedContent
                 .frame(width: controller.expandedCardWidth)
-                .padding(.top, top + headerHeight
-                         + (showsList ? controller.expandedLyricListHeight : controller.lyricRowHeight))
+                .padding(.top, top + headerHeight + controller.expandedLyricCellHeight)
                 .modifier(NotchCardLayerActive(active: expanded, staggered: staggered))
         }
     }
@@ -509,11 +508,14 @@ struct NotchTransientHost<Fallback: View>: View {
     let tint: Color
     /// 横幅左右内边距,跟它盖住的那一格同一份(`NotchMetrics.lyricRowInset`)。
     let inset: CGFloat
+    /// 只有半行宽(广告期间的头部左边):放不下的那句缩小、折成两行。
+    let compact: Bool
     @ViewBuilder let fallback: () -> Fallback
 
-    init(tint: Color, inset: CGFloat, @ViewBuilder fallback: @escaping () -> Fallback) {
+    init(tint: Color, inset: CGFloat, compact: Bool = false, @ViewBuilder fallback: @escaping () -> Fallback) {
         self.tint = tint
         self.inset = inset
+        self.compact = compact
         self.fallback = fallback
     }
 
@@ -523,7 +525,7 @@ struct NotchTransientHost<Fallback: View>: View {
                 .modifier(NotchCardLayerActive(active: transients.banner == nil))
             ZStack {
                 if let banner = transients.banner {
-                    NotchTransientRow(banner: banner, tint: tint, inset: inset)
+                    NotchTransientRow(banner: banner, tint: tint, inset: inset, compact: compact)
                         .transition(.opacity)
                 }
             }

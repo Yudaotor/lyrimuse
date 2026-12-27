@@ -137,9 +137,9 @@ protocol NotchChromeSource: ObservableObject {
     /// 按同一个判据留白了),留着 44pt 纯白只是白占空间。
     /// 刻意不看"在不在播":暂停中仍然有曲目,歌名/歌词/封面都该照常显示。
     var hasTrack: Bool { get }
-    /// 此刻在放的是不是广告。决定展开态头部**只剩快捷操作那排键**(见 `trackInfoShowsTrackFields`):
-    /// 广告期间歌名位只会写「广告中」、歌手/专辑一律留空(`metadataText` 的既有规矩),封面位是广告物料,
-    /// 这四项一律不画;广告态的状态文字与倒计时由歌词行接管(`adStatusColumn`)。
+    /// 此刻在放的是不是广告。决定展开态头部换成广告状态加快捷操作那排键(`adStatusInHeader`,`adHeaderStatus`):
+    /// 歌名、歌手、专辑、封面四项一律不画(`trackInfoShowsTrackFields`),歌词那一格不留;没展开时状态文字与倒计时在歌词行上
+    /// (`adStatusColumn`)。
     /// 真窗口 = 控制器镜像的 `isAdBreakNow`(它同时也是 `isCollapsed` 的第三个输入);预览同源(`PlaybackCoordinator`
     /// 的 `isCurrentTrackAdBreak`),但不替门槛轮询登记需求(`NotchLyricsView.drivesAdSkipGate`)。
     var isAdBreakNow: Bool { get }
@@ -352,6 +352,8 @@ extension NotchChromeSource {
     var showsExpandedLyricList: Bool { cardLayout.showsExpandedLyricList }
     var trackInfoShowsTrackFields: Bool { cardLayout.trackInfoShowsTrackFields }
     var showsExpandedTrackInfo: Bool { cardLayout.showsExpandedTrackInfo }
+    var adStatusInHeader: Bool { cardLayout.adStatusInHeader }
+    var expandedLyricCellHeight: CGFloat { cardLayout.expandedLyricCellHeight }
     /// 画不出的快捷操作键(没连 Last.fm / ListenBrainz、没有「喜欢」)要不要补上:没自己排过按钮时补,排过的原样留空。
     /// 编辑台预览按真的那份设置判,悬停预设时不跟着副本变。
     var closesQuickActionGaps: Bool { !AppSettings.shared.notchQuickSlotsArranged }

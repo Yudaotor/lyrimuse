@@ -207,6 +207,16 @@ public struct NotchCardLayout: Equatable, Sendable {
     /// 展开头部的四项曲目字段(封面 / 歌名 / 歌手 / 专辑)此刻能不能画:广告期间一律不画,头部只剩快捷操作。
     public var trackInfoShowsTrackFields: Bool { !isAdBreak }
 
+    /// 广告期间展开卡把状态文字(「广告中」、第几条、「跳过广告」)写在头部左边,歌词那一格整个不留。头部要靠快捷操作那排键撑着:
+    /// 关着快捷操作时没有头部,状态文字留在歌词那一格。
+    public var adStatusInHeader: Bool { hasTrack && isAdBreak && expandedShowsQuickActions }
+
+    /// 展开时歌词那一格多高:多行列表、一行歌词,或者状态文字进了头部时不留。卡片高度、展开区的位置、编辑台热区都读它。
+    public var expandedLyricCellHeight: CGFloat {
+        if adStatusInHeader { return 0 }
+        return showsExpandedLyricList ? expandedLyricListHeight : lyricRowHeight
+    }
+
     /// 展开头部画不画:有曲目,且五项(四项曲目字段 + 快捷操作)里至少一项此刻画得出来。
     public var showsExpandedTrackInfo: Bool {
         hasTrack
@@ -328,7 +338,7 @@ public struct NotchCardLayout: Equatable, Sendable {
     /// 没展开 / 展开某一种形态下的卡片高度(不看收起态)。
     ///
     /// 没有曲目时展开只长出「空闲面板」那一块:那时歌词行和展开区的内容整个被 `hasTrack` 挡掉,照通式留「三键 + 进度条」
-    /// 就是一大块空黑。有曲目时 = 顶行 + 歌词那一格(稳态按「显示歌词」、展开总留;展开且开着多行歌词时换成列表高度;
+    /// 就是一大块空黑。有曲目时 = 顶行 + 歌词那一格(稳态按「显示歌词」、展开见 `expandedLyricCellHeight`;
     /// 关着歌词行时只给掉出来的歌名 / 横幅留一截)+ 关着歌词行时底边进度线那一截 + 展开区;就地编辑时至少放得下那句说明。
     public func cardHeight(expanded: Bool) -> CGFloat {
         if !hasTrack {
@@ -336,7 +346,7 @@ public struct NotchCardLayout: Equatable, Sendable {
         }
         let lyricCell: CGFloat
         if showsLyrics || expanded {
-            lyricCell = expanded && showsExpandedLyricList ? expandedLyricListHeight : lyricRowHeight
+            lyricCell = expanded ? expandedLyricCellHeight : lyricRowHeight
         } else {
             lyricCell = hasTrackDrop || transientBannerActive ? metrics.trackDropHeight : 0
         }

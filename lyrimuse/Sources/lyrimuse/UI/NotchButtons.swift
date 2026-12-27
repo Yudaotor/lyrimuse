@@ -167,6 +167,17 @@ struct NotchArtworkButtonStyle: ButtonStyle {
     }
 }
 
+/// 「跳过广告」正在跑(点 + 复核)时压淡、不接第二下,理由见 `NotchPlayback.skipAdInFlight`。
+struct AdSkipBusy: ViewModifier {
+    let busy: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(busy ? 0.45 : 1)
+            .disabled(busy)
+    }
+}
+
 /// 带文字的胶囊键(首个用途是广告态那颗「跳过广告」)。悬停 / 按下反馈跟 `NotchIconButton`
 /// 同一份 `NotchIconButtonStyle`,只多一层 12% 的静止底(理由见 `restingLevel`);高度跟快捷操作 / 三键
 /// 同档 22pt,文字 11pt semibold —— 它跟那些图标键排在同一张卡上,不该比它们重。

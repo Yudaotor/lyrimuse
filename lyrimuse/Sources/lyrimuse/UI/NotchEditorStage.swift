@@ -965,16 +965,14 @@ struct NotchEditorStage: View {
             expandedRects.append(CGRect(x: 0, y: y, width: width, height: height))
             y += height
         }
-        if chrome.showsLyricRow {
-            var lyricHeight = chrome.lyricRowHeight
+        // 展开着、广告状态写在头部时没有歌词那一格。
+        if chrome.showsLyricRow, !(chrome.isExpanded && chrome.adStatusInHeader) {
+            // 展开且换成多行歌词时,这一块框的是整段列表;它的对齐、副行、填色都归「歌词行」浮层管。
+            var lyricHeight = chrome.isExpanded ? chrome.expandedLyricCellHeight : chrome.lyricRowHeight
             // 展开时紧跟在歌词行下面的「下一句预览」并进同一个矩形(理由见类型注释)。
             // 它是 expandedContent 的第一个子视图,跟歌词行在布局上是连着的,所以能合成一块。
             if chrome.isExpanded, chrome.showsExpandedLyricPreview {
                 lyricHeight += NotchExpandedMetrics.lyricPreviewBlock
-            }
-            // 展开且换成多行歌词时,这一块框的是整段列表(同 `cardHeight(expanded:)` 里那一格);它的对齐、副行、填色都归「歌词行」浮层管。
-            if chrome.isExpanded, chrome.showsExpandedLyricList {
-                lyricHeight = chrome.expandedLyricListHeight
             }
             spots.append(CardHotspot(kind: .lyricRow,
                                      rects: [CGRect(x: 0, y: y, width: width, height: lyricHeight)],

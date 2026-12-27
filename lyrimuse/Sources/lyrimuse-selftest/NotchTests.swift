@@ -811,14 +811,14 @@ func runNotchTests() {
                     [true, true, true, false],
                     "两耳档间距(契约): 歌词模块挨音浪 10(同「中间」那一句跟耳朵的空),别的模块和广告喇叭 5;渲染、宽度下限、debug/state 读同一份")
         expectEqual([sourceHas(chromeSource, "static func lyricRowInset(expanded: Bool) -> CGFloat { expanded ? expandedContentInset : cardHorizontalPadding }"),
-                     sourceHas(gapRowSrc, "NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: expanded)) {\n lyricRowContent(reportsWidth: reportsWidth, inset: NotchMetrics.lyricRowInset(expanded: expanded))")
-                        && sourceHas(gapRowSrc, "if playback.lyricRowArtworkPosition == .right { lyricRowArtwork }\n }\n .padding(.horizontal, inset)"),
+                     sourceHas(gapRowSrc, "NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: expanded)) {\n lyricRowContent(reportsWidth: reportsWidth, expanded: expanded)")
+                        && sourceHas(gapRowSrc, "if playback.lyricRowArtworkPosition == .right { lyricRowArtwork }\n }\n .padding(.horizontal, NotchMetrics.lyricRowInset(expanded: expanded))"),
                      gapRowSrc.contains("expandedContentInset"),
                      sourceHas(cardView, "lyricRow(reportsWidth: reportsLineLayout, expanded: false)\n .frame(width: controller.steadyCardWidth, height: controller.lyricRowHeight)")
                         && sourceHas(cardView, "lyricRow(reportsWidth: reportsLineLayout && !controller.showsLyrics, expanded: true)\n .frame(width: controller.expandedCardWidth, height: controller.lyricRowHeight)"),
                      sourceHas(cardView, "NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: false)) { Color.clear }\n .frame(width: controller.steadyCardWidth"),
                      sourceHas(cardView, "|| NotchMetrics.lyricRowInset(expanded: false) != NotchMetrics.lyricRowInset(expanded: true)"),
-                     sourceHas(app("UI/NotchTransientCenter.swift"), ".padding(.horizontal, inset)\n }\n}")],
+                     sourceHas(app("UI/NotchTransientCenter.swift"), ".padding(.horizontal, inset)\n }\n")],
                     [true, true, false, true, true, true, true],
                     "下方档歌词行(契约): 稳态那份左右 10 跟两耳外沿对齐、展开那份 16 跟展开那一列对齐,横幅跟它盖住的那一格同一份;两份落点不同,收放时错开淡入淡出")
         let glyphSrc = sourceBody("struct NotchEarAdIconGlyphs: View {", in: topRowView)
@@ -2839,7 +2839,7 @@ func runNotchTests() {
                     "广告态契约: 头部封面渲染读同一个判据")
         expectEqual(view.contains("if fields && controller.expandedTrackInfoShowsTitle"), true,
                     "广告态契约: 头部文字渲染读同一个判据")
-        expectEqual(sourceHas(view, "if playback.isCurrentTrackAdBreak {\n                    adStatusColumn"), true,
+        expectEqual(sourceHas(view, "if playback.isCurrentTrackAdBreak {\n adStatusColumn(showsRemaining: !expanded || !scrubberShowsAdRemaining)"), true,
                     "广告态契约: 歌词行在 lyricRowContent 这一层分流到 adStatusColumn")
         expectEqual(view.contains("showsLyricsOffsetControls: playback.showsLyricsOffsetControls && playback.offersLyricsTimeline"),
                     true, "广告态契约: 广告期间不画歌词校准控件(没有歌词可调的几种状态同一条规则,见 notch-card-state 组)")
@@ -2926,7 +2926,7 @@ func runNotchTests() {
         expectEqual(center.contains("case .needsAccessibility?:") && center.contains("AccessibilitySkipPress.promptForTrust(AccessibilityPermission.adSkipApps)"), true,
                     "广告态契约: 没有辅助功能权限时弹系统授权对话框")
         expectEqual(center.contains("case .tabNotFrontmost?:"), true, "广告态契约: 标签页不在前面有专门的提示")
-        expectEqual(view.contains(".disabled(playback.skipAdInFlight)"), true, "广告态契约: 跑着的时候键不接第二下")
+        expectEqual(sourceCount(view, ".modifier(AdSkipBusy(busy: playback.skipAdInFlight))"), 2, "广告态契约: 跑着的时候键不接第二下(文字键、图标键两种都是)")
         expectEqual(!stage.contains("var isAdBreakNow: Bool { false }")
                     && stage.contains("if self.isAdBreakNow != isAd { self.isAdBreakNow = isAd }"), true,
                     "广告态契约: 预览 chrome 的 isAdBreakNow 跟真窗口同源(预览也画广告态)")
@@ -2947,7 +2947,7 @@ func runNotchTests() {
                     "广告态契约: 左耳与封面替代方块共用同一枚 megaphone.fill")
         // 状态行不画喇叭(左耳已经有一枚)。钉住它:
         // 左耳那枚是恒显示的,状态行再画一枚就是同一件事说两遍 —— 别当成"图标掉了"改回去。
-        if let colStart = view.range(of: "private var adStatusColumn"),
+        if let colStart = view.range(of: "private func adStatusColumn"),
            let colEnd = view.range(of: "private var adCountdown") {
             let col = String(view[colStart.lowerBound ..< colEnd.lowerBound])
             expectEqual(col.contains("Image(systemName: \"megaphone"), false,
@@ -2978,7 +2978,7 @@ func runNotchTests() {
                     true, "广告态契约: 菜单栏面板那枚封面在广告期间换成同一枚喇叭")
         // 广告计数「· 1/2」。
         // 钉两件:它排在「广告中」和倒计时**之间**(三段连起来才是一句话),以及拿不到时整段不画。
-        expectEqual(sourceHas(view, "adSlotText\n                    .font(playback.mainDetailFont)\n                adCountdown"), true,
+        expectEqual(sourceHas(view, "if showsSlot {\n adSlotText\n .font(playback.mainDetailFont)\n }\n if showsRemaining {\n adCountdown"), true,
                     "广告态契约: 计数排在「广告中」与倒计时之间")
         expectEqual(view.contains("if let slot = playback.currentAdSlot {"), true,
                     "广告态契约: 拿不到广告计数就整段不画,不编数字")
@@ -4464,9 +4464,9 @@ func runNotchTests() {
                     && sourceHas(v, "var showsExpandedLyricPreview: Bool { cardLayout.showsExpandedLyricPreview }"), true,
                     "多行歌词: 这首有歌词、不在广告时才换成列表,开着时不画下一句预览")
         expectEqual(sourceHas(v, "func cardHeight(expanded: Bool) -> CGFloat { cardLayout.cardHeight(expanded: expanded) }")
-                    && sourceHas(v, "+ (showsList ? controller.expandedLyricListHeight : controller.lyricRowHeight))"), true,
+                    && sourceHas(v, ".padding(.top, top + headerHeight + controller.expandedLyricCellHeight)"), true,
                     "多行歌词: 卡片高度和展开区落点读同一个判据")
-        expectEqual(sourceHas(v, ".modifier(NotchCardLayerActive(active: expanded && !showsList, staggered: staggered))"), true,
+        expectEqual(sourceHas(v, ".modifier(NotchCardLayerActive(active: expanded && !showsList && !controller.adStatusInHeader, staggered: staggered))"), true,
                     "多行歌词: 展开那份歌词行让给列表时藏着停表")
         expectEqual(sourceHas(ctrl, "height: max(geo.notchHeight + max(lyricRowHeight, expandedLyricListHeight) + expandedExtraHeightMax,")
                     && sourceHas(v, "var expandedExtraHeightMax: CGFloat { cardLayout.expandedExtraHeightMax }"), true,
@@ -4475,7 +4475,7 @@ func runNotchTests() {
                     && sourceHas(stage, "settings.notchExpandedLyricList = AppSettings.defaultNotchExpandedLyricList")
                     && sourceHas(stage, "settings.notchExpandedLyricListLines = AppSettings.defaultNotchExpandedLyricListLines"), true,
                     "多行歌词: 编辑台舞台按列表留高度,两项进「恢复默认」")
-        expectEqual(sourceHas(stage, "if chrome.isExpanded, chrome.showsExpandedLyricList {\n lyricHeight = chrome.expandedLyricListHeight"),
+        expectEqual(sourceHas(stage, "var lyricHeight = chrome.isExpanded ? chrome.expandedLyricCellHeight : chrome.lyricRowHeight"),
                     true, "多行歌词: 编辑台预览卡上「歌词行」那块可点区域框整段列表,「展开态」那块从列表下面开始")
         expectEqual(sourceHas(list, "interactive: false,\n minimumEdgePadding: 0,\n placement: placement(height: proxy.size.height),\n handle: listHandle)")
                     && sourceHas(src("LyricsLayerList.swift"), "var y = max(minimumEdgePadding, viewport * 0.395)"), true,

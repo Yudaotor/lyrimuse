@@ -141,8 +141,12 @@ extension NotchLyricsView {
     var trackInfoHeader: some View {
         if controller.showsExpandedTrackInfo {
             HStack(spacing: 8) {
-                trackInfoArtwork
-                trackInfoTextStack
+                if controller.adStatusInHeader {
+                    adHeaderStatus
+                } else {
+                    trackInfoArtwork
+                    trackInfoTextStack
+                }
                 trackInfoQuickActions
             }
                 // 悬浮提示挂在**整行**上、不挂在那排按钮上:气泡要收敛在卡片里,而"卡片内容区有多宽"
@@ -197,8 +201,7 @@ extension NotchLyricsView {
     /// `.frame(maxWidth: .infinity, alignment: .leading)` 是必须的:没有它,`.lineLimit(1)`
     /// 的 `Text` 在 VStack 里只会按内容天然宽度收缩,压根不会触发截断——这一块需要一个
     /// 明确的宽度提议才截得断长歌名/长专辑名。
-    /// 广告期间三行都不画(`trackInfoShowsTrackFields`),留下的空 VStack 仍按 `maxWidth: .infinity` 吃掉
-    /// 剩余宽度,把快捷操作那排键推到右端 —— 跟四项全关、只开快捷操作时同一个形态。
+    /// 广告期间整块换成 `adHeaderStatus`(`trackInfoShowsTrackFields` 为假、`adStatusInHeader` 为真)。
     /// 头部的专辑名。当前这首有专辑简介时可点(开 / 关浮框),没有就只是文字 —— 判据与悬停态在
     /// `NotchEditorialLine` 里,它自己订阅 `EditorialNotesStore`,简介到货只重画这一行。
     private var trackInfoAlbumLine: some View {

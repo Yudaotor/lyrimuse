@@ -84,11 +84,11 @@ extension NotchLyricsView {
         // NotchTransientCenter 的订阅下沉在 NotchTransientHost 子视图里 —— 横幅出现/
         // 消失(音量连调时每档一次)只失效歌词行,不打醒整卡 body。
         NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: expanded)) {
-            lyricRowContent(reportsWidth: reportsWidth, inset: NotchMetrics.lyricRowInset(expanded: expanded))
+            lyricRowContent(reportsWidth: reportsWidth, expanded: expanded)
         }
     }
 
-    private func lyricRowContent(reportsWidth: Bool, inset: CGFloat) -> some View {
+    private func lyricRowContent(reportsWidth: Bool, expanded: Bool) -> some View {
         HStack(spacing: NotchMetrics.artworkLyricSpacing) {
             // 封面贴左还是贴右可配(`notchLyricRowShowsArtwork` / `notchLyricRowArtworkPosition`,见 NotchPlayback 的注释),默认贴右、
             // 默认开:升级上来的人不能发现封面凭空挪位或消失。
@@ -108,7 +108,7 @@ extension NotchLyricsView {
             // 「广告中」分支里,因为倒计时和跳过键要占满这一格的宽度,而那个分支只是一段文字。
             Group {
                 if playback.isCurrentTrackAdBreak {
-                    adStatusColumn
+                    adStatusColumn(showsRemaining: !expanded || !scrubberShowsAdRemaining)
                 } else {
                     lyricTextColumn
                 }
@@ -122,7 +122,7 @@ extension NotchLyricsView {
             }
             if playback.lyricRowArtworkPosition == .right { lyricRowArtwork }
         }
-        .padding(.horizontal, inset)
+        .padding(.horizontal, NotchMetrics.lyricRowInset(expanded: expanded))
         // 封面在场性的变化必须是瞬时的,不能落进任何补间,否则歌词会被封面挡住一截。
         //
         // 机制:封面是这个 HStack 的**条件兄弟**。它从不在场变在场时,SwiftUI 把它当结构性
@@ -164,37 +164,84 @@ extension NotchLyricsView {
     /// * 右边那颗「跳过广告」只在 `playback.canSkipAd` 时出现:广告中且这是 YT Music 网页广告(`YouTubeMusicAdSkipper.isYouTubeMusicAd`,
     ///   探针强信号)且页面此刻真的放出了跳过键(`adSkipAvailable`,不可跳过的广告上不挂键)。Spotify 的广告没有可点的东西,不给键。
     ///   点了去点页面自己的跳过按钮(`NotchPlayback.skipAd`,不做拖到结尾那种绕过),结果用瞬态横幅回报。
-    /// * 头部在广告期间只剩快捷操作那排键(`trackInfoShowsTrackFields`),状态文字只在这一行出现。广告期间全 App 四个封面位都让位
-    ///   给同一枚 `megaphone.fill`(`adBreakArtworkTile` 等,清单见 05 章「广告态」⑦);这一列自己不画封面。
-    private var adStatusColumn: some View {
+    /// * 展开时这些写在头部左边(`adHeaderStatus`),这一行不画;只有关着快捷操作、没有头部时展开卡才用这一行。广告期间全 App 四个
+    ///   封面位都让位给同一枚 `megaphone.fill`(`adBreakArtworkTile` 等,清单见 05 章「广告态」⑦);这一列自己不画封面。
+    private func adStatusColumn(showsRemaining: Bool) -> some View {
         HStack(spacing: 10) {
-            HStack(spacing: 6) {
-                // 这一格**不画喇叭**:广告期间左耳那枚(`adBreakEarIcon`)是无条件画的
-                // (`isAdBreakNow` 那条分支不看配置、不看原本有没有内容),两枚并排在同一张卡上
-                // 就是把同一件事说了两遍。留文字这一路 —— 它带着计数和倒计时,是这一态唯一有信息量的东西。
-                //
-                // 字体跟歌词主行同一份派生值:这一格就是歌词那一格换了内容,用户换了字体后它不该
-                // 突然变回系统字体。倒计时那截同字号、细一档(`mainDetailFont`),保住 semibold / medium 的主次。
-                Text(L10n.t("广告中"))
-                    .font(playback.mainFont)
+            adStatusText(showsSlot: true, showsRemaining: showsRemaining)
+            Spacer(minLength: 0)
+            if playback.canSkipAd { adSkipButton }
+        }
+    }
+
+    /// 展开卡进度条右边的「−0:21」就是这条广告的剩余时间,状态文字里不再写一遍。广告跟下一首歌共用身份的播放器
+    /// (`AdCountdown.own`)不算:它的进度条是那首歌的。
+    private var scrubberShowsAdRemaining: Bool {
+        controller.expandedShowsScrubber && playback.adCountdown == .track
+    }
+
+    /// 广告期间展开卡头部左边那块:「广告中 · 1/2   [跳过广告]」,右边是快捷操作那排键。放不下时先去掉第几条,再把「跳过广告」
+    /// 收成图标。横幅(跳过的结果、音量、快捷键回声)也盖在这一块上:这时没有歌词那一格接它,盖住整个头部又会挡掉右边的键。
+    var adHeaderStatus: some View {
+        let showsRemaining = !scrubberShowsAdRemaining
+        return NotchTransientHost(tint: accentOrWhite, inset: 0, compact: true) {
+            ViewThatFits(in: .horizontal) {
+                adHeaderRow(showsSlot: true, showsRemaining: showsRemaining, iconOnly: false)
+                adHeaderRow(showsSlot: false, showsRemaining: showsRemaining, iconOnly: false)
+                adHeaderRow(showsSlot: false, showsRemaining: showsRemaining, iconOnly: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: NotchExpandedMetrics.trackInfoActionsHeight)
+    }
+
+    private func adHeaderRow(showsSlot: Bool, showsRemaining: Bool, iconOnly: Bool) -> some View {
+        HStack(spacing: 10) {
+            adStatusText(showsSlot: showsSlot, showsRemaining: showsRemaining)
+            if playback.canSkipAd {
+                if iconOnly {
+                    NotchIconButton(systemName: "forward.end.fill", glyphSize: 11, hitSize: NotchExpandedMetrics.trackInfoActionsHeight,
+                                    tint: accentOrWhite, glyphOpacity: 0.85, restingLevel: 0.12) { playback.skipAd() }
+                        .accessibilityLabel(L10n.t("跳过广告"))
+                        .modifier(AdSkipBusy(busy: playback.skipAdInFlight))
+                } else {
+                    adSkipButton
+                }
+            }
+        }
+    }
+
+    /// 「广告中 · 1/2 · 还剩 0:21」。
+    private func adStatusText(showsSlot: Bool, showsRemaining: Bool) -> some View {
+        HStack(spacing: 6) {
+            // 这一格**不画喇叭**:广告期间左耳那枚(`adBreakEarIcon`)是无条件画的
+            // (`isAdBreakNow` 那条分支不看配置、不看原本有没有内容),两枚并排在同一张卡上
+            // 就是把同一件事说了两遍。留文字这一路 —— 它带着计数和倒计时,是这一态唯一有信息量的东西。
+            //
+            // 字体跟歌词主行同一份派生值:这一格就是歌词那一格换了内容,用户换了字体后它不该
+            // 突然变回系统字体。倒计时那截同字号、细一档(`mainDetailFont`),保住 semibold / medium 的主次。
+            Text(L10n.t("广告中"))
+                .font(playback.mainFont)
+            if showsSlot {
                 adSlotText
                     .font(playback.mainDetailFont)
+            }
+            if showsRemaining {
                 adCountdown
                     .font(playback.mainDetailFont)
             }
-            .foregroundStyle(accentOrWhite.opacity(0.7))
-            .notchTextShadow()
-            .lineLimit(1)
-            Spacer(minLength: 0)
-            if playback.canSkipAd {
-                NotchPillButton(systemName: "forward.end.fill", title: L10n.t("跳过广告"), tint: accentOrWhite) {
-                    playback.skipAd()
-                }
-                // 正在跑(点 + 复核)时压淡、不接第二下,理由见 `NotchPlayback.skipAdInFlight`。
-                .opacity(playback.skipAdInFlight ? 0.45 : 1)
-                .disabled(playback.skipAdInFlight)
-            }
         }
+        .foregroundStyle(accentOrWhite.opacity(0.7))
+        .notchTextShadow()
+        .lineLimit(1)
+    }
+
+    private var adSkipButton: some View {
+        NotchPillButton(systemName: "forward.end.fill", title: L10n.t("跳过广告"), tint: accentOrWhite) {
+            playback.skipAd()
+        }
+        .modifier(AdSkipBusy(busy: playback.skipAdInFlight))
     }
 
     /// 「· 还剩 0:21」。来源见 `playback.adCountdown`:广告本身就是一首曲目的(Spotify、YouTube Music 网页版)按曲目算,
