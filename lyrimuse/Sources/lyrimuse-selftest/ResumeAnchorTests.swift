@@ -71,6 +71,9 @@ func runResumeAnchorTests() {
         Resume(name: "iPad 版 foobar2000", bundleID: "com.foobar2000.mobile", elapsed: 7.143699, pausedAt: 1_798_357_012_840_831, resumedAt: 1_798_357_015_079_805, duration: 60),
         Resume(name: "Spotube 5.x", bundleID: "oss.krtirtho.spotube", elapsed: 20.17, pausedAt: 1_798_176_853_548_575, resumedAt: 1_798_176_862_784_951, duration: 29.023),
     ]
+    // 停得短的:翻成在放那一下离暂停还不到 1 秒,只能靠读到过的暂停帧认。
+    let short = Resume(name: "汽水音乐短停", bundleID: "com.soda.music", elapsed: 26.949048, pausedAt: 1_798_261_131_224_987, resumedAt: 1_798_261_131_978_557, duration: 240)
+    expectEqual(near(errors(short).first ?? nil, 0), true, "恢复锚点(汽水音乐短停): 停 0.75 秒也不算进位置")
     for r in recorded {
         let off = errors(r)
         expectEqual(near(off[0], 0), true, "恢复锚点(\(r.name)): 读到过「在放、还是暂停那份」,新锚点照收,停着的 \(String(format: "%.1f", Double(r.resumedAt - r.pausedAt) / 1e6)) 秒不算进位置")
@@ -79,12 +82,48 @@ func runResumeAnchorTests() {
         expectEqual([near(off[1], 0), near(off[2], 0)], [true, true], "恢复锚点(\(r.name)): 恢复之后同值又补报一份,还按恢复那一刻起算")
     }
 
+    // ---- 停下时焦点在别家手里,暂停帧一次都没读到过 ----
+    // 汽水真机撞上的一次:停在 8.251 时别家占着焦点,恢复那一下焦点交回,头一份就是「在放、速率 0、还是暂停那份」。
+    // 概念版不在这里:它那一份常不带速率,没读到过暂停帧就认不出。
+    let unseen = [Resume(name: "汽水音乐真机", bundleID: "com.soda.music", elapsed: 8.251, pausedAt: 1_798_366_804_255_833, resumedAt: 1_798_366_809_655_896, duration: 200)]
+        + recorded.filter { $0.bundleID != "com.kugou.kgyouth" }.map {
+            Resume(name: $0.name, bundleID: $0.bundleID, elapsed: $0.elapsed, pausedAt: $0.pausedAt + 7_000_000_000, resumedAt: $0.resumedAt + 7_000_000_000, duration: $0.duration)
+        }
+    for r in unseen {
+        let feed = Feed(), resumed = Double(r.resumedAt) / 1e6
+        _ = feed.line(["bundleIdentifier": r.bundleID, "title": "没读到暂停 " + r.name, "artist": "Lyrimuse测试", "album": "恢复", "playing": true,
+                       "playbackRate": 0, "durationMicros": micros(r.duration), "elapsedTimeMicros": micros(r.elapsed),
+                       "timestampEpochMicros": r.pausedAt], diff: false, at: resumed + 0.01)
+        let fresh = feed.line(["timestampEpochMicros": r.resumedAt, "playbackRate": 1], diff: true, at: resumed + 0.28)
+        expectEqual(near(fresh, r.elapsed + 0.28), true, "恢复锚点(\(r.name)): 没读到过暂停帧,头一份就是「在放、还是暂停那份」,停着的时长也不算进位置")
+    }
+
     // ---- 没登记的照旧 ----
     // ytm-rs 短停 0.55 秒:恢复那一刻不报,补来的这份晚半秒,留着的暂停那份才对(下一次暂停核过)。
     let ytm = Resume(name: "ytm-rs", bundleID: "io.github.grapedjuice.ytm-rs", elapsed: 76.389, pausedAt: 1_798_206_572_624_347, resumedAt: 1_798_206_573_171_504, duration: 225)
     expectEqual(near(errors(ytm).first ?? nil, Double(ytm.resumedAt - ytm.pausedAt) / 1e6), true, "恢复锚点(ytm-rs): 没登记,照旧留暂停那份")
     expectEqual(["io.github.grapedjuice.ytm-rs", "com.tencent.QQMusicMac", "com.spotify.client", "com.apple.WebKit.GPU", "com.google.Chrome"]
         .filter(MC.resumesFromPausedElapsed.contains), [], "恢复锚点: 没核出新时刻才对的不登记")
+
+    // 头一次读到时锚点就是 30 秒前的(Lyrimuse 在歌放到一半时打开),随后同值补报:在走的(速率 1)、没登记的播放器都照旧留第一份。
+    for (name, id, rate) in [("在走的网易云", "com.netease.163music", 1.0), ("没登记的 QQ 音乐 Mac 版", "com.tencent.QQMusicMac", 0.0)] {
+        let feed = Feed(), anchor = 1_798_400_000.5, again = anchor + 31
+        _ = feed.line(["bundleIdentifier": id, "title": "放到一半 " + name, "artist": "Lyrimuse测试", "album": "恢复", "playing": true, "playbackRate": rate,
+                       "durationMicros": micros(240), "elapsedTimeMicros": micros(88), "timestampEpochMicros": micros(anchor)], diff: false, at: anchor + 30)
+        let after = feed.line(["timestampEpochMicros": micros(again), "playbackRate": 1], diff: true, at: again + 0.28)
+        expectEqual(near(after, 88 + 31.28), true, "恢复锚点(\(name)): 头一次读到就是旧锚点,同值补报照旧不收")
+    }
+    // Apple Music 播放中跳转:先报一份刚打的、速率 0,1.73 秒后同值换时刻。哪份对没核清,照旧留第一份。
+    do {
+        let feed = Feed(), first = 1_798_138_979.064427, second = 1_798_138_980.794373
+        func jump(_ ts: Double, rate: Double, diff: Bool) -> Double? {
+            feed.line(["bundleIdentifier": "com.apple.Music", "title": "播放中跳转", "artist": "Lyrimuse测试", "album": "恢复", "playing": true, "playbackRate": rate,
+                       "durationMicros": micros(269), "elapsedTimeMicros": micros(56.622), "timestampEpochMicros": micros(ts)], diff: diff, at: ts + 0.28)
+        }
+        _ = jump(first, rate: 0, diff: false)
+        _ = feed.read(at: first + 1.5)
+        expectEqual(near(jump(second, rate: 1, diff: true), 56.622 + second - first + 0.28), true, "恢复锚点(Apple Music): 播放中跳转先报的那份是刚打的,不当暂停帧")
+    }
 
     // ---- Spotube 三个版本:同一首从头再放,进度逐毫秒相同也是新的一次 ----
     for (name, id) in [("正式版", "org.spotube.spotube"), ("每夜构建", "org.spotube.spotube.nightly"), ("5.x", "oss.krtirtho.spotube")] {
@@ -105,11 +144,12 @@ func runResumeAnchorTests() {
     expectEqual(PlayerBundleAliases.anchorRulePlayer(nil), nil, "判重发按谁算: 没报标识的原样")
 
     // ---- 纯判据:留着的那份不是暂停帧就不放行 ----
-    func stale(_ pausedAt: Double?, elapsed: Double = 10) -> Bool {
-        let last = MC.PlayingAnchor(track: "a|b", elapsed: elapsed, timestamp: "@1000000000", instant: Date(timeIntervalSince1970: 1000))
+    func stale(_ pausedAt: Double?, elapsed: Double = 10, stopped: Bool = false) -> Bool {
+        let last = MC.PlayingAnchor(track: "a|b", elapsed: elapsed, timestamp: "@1000000000", instant: Date(timeIntervalSince1970: 1000), stopped: stopped)
         return MC.isStaleAnchorRepublish(last: last, track: "a|b", elapsed: elapsed, timestamp: "@1004000000", duration: 200, bundleID: "com.netease.163music",
                                          now: Date(timeIntervalSince1970: 1004.3), pausedAt: pausedAt.map(Date.init(timeIntervalSince1970:)))
     }
     expectEqual([stale(1000), stale(990), stale(nil), stale(1000, elapsed: 0)], [false, true, true, true],
                 "恢复锚点: 留着的正是暂停帧才放行;在放那份、没有暂停帧、0 秒的开播连发照旧当重发")
+    expectEqual([stale(nil, stopped: true), stale(nil, elapsed: 0, stopped: true)], [false, true], "恢复锚点: 留着的那份速率报 0 也放行;0 秒的照旧当重发")
 }

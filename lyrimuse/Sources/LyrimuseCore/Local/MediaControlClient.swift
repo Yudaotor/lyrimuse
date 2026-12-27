@@ -4627,11 +4627,15 @@ public enum MediaControlClient {
         public let elapsed: Double
         public let timestamp: String
         public let instant: Date
-        public init(track: String, elapsed: Double, timestamp: String, instant: Date) {
+        /// 头一次读到时速率报 0、时刻已经过了 `stoppedAnchorMinAgeSecs`:其实是暂停帧,只是已经翻成在放(只对
+        /// `resumesFromPausedElapsed` 的播放器记)。
+        public let stopped: Bool
+        public init(track: String, elapsed: Double, timestamp: String, instant: Date, stopped: Bool = false) {
             self.track = track
             self.elapsed = elapsed
             self.timestamp = timestamp
             self.instant = instant
+            self.stopped = stopped
         }
     }
 
@@ -4659,6 +4663,8 @@ public enum MediaControlClient {
         guard last.elapsed == elapsed else { return false }
         if let ownSeek, isOwnSeekAnchor(ownSeek, elapsed: elapsed, timestamp: timestamp, previous: last.timestamp) { return false }
         // 留着的那份就是暂停帧(恢复时先翻成在放、锚点还没换,读到了那一下):这一份才是恢复的起点(见 02 章决策 438)。
+        // 停下时焦点在别家手里的,暂停帧一次都没读到过,只能靠那一份速率报 0 认(`stopped`);酷狗概念版那一份常不带速率,靠时刻认(`pausedAt`)。
+        if elapsed > 0, last.stopped { return false }
         if elapsed > 0, let pausedAt, let kept = parseTimestamp(last.timestamp), MediaControlMicros.sameInstant(kept, pausedAt) { return false }
         // 酷我同 elapsed 换时间戳是如实报「还没走」(跳转后缓冲、长暂停恢复第一下),按重发判会从旧时刻外推、超前一个暂停长度(见 02 章决策 272)。
         if elapsed > 0, bundleID == PlaybackPlayer.kuwo.bundleIdentifier { return false }
@@ -4700,6 +4706,10 @@ public enum MediaControlClient {
         PlaybackPlayer.foobar2000.bundleIdentifier, PlaybackPlayer.appleMusic.bundleIdentifier,
         PlaybackPlayer.pearDesktop.bundleIdentifier, PlaybackPlayer.lxMusic.bundleIdentifier, "com.operasoftware.OperaGX",
     ]
+
+    /// 见 `PlayingAnchor.stopped`。别去掉:Apple Music 播放中跳转也先报一份刚打的速率 0、再同值换时刻,
+    /// 那两份哪份对没核清,照旧留第一份。
+    public nonisolated static let stoppedAnchorMinAgeSecs: TimeInterval = 1
 
     /// 停在 `elapsed` 的那份暂停帧的时刻,给 `isStaleAnchorRepublish` 的 `pausedAt`;不在 `resumesFromPausedElapsed` 里的、
     /// 最近记下的暂停帧不是它的为 nil。
@@ -4838,7 +4848,7 @@ public enum MediaControlClient {
     /// 外推);否 → 记下这次的锚点,返回 nil。日志只在每个被忽略的新时间戳第一次出现时打一行。
     private nonisolated static func trackPlayingAnchor(
         track: String, elapsed: Double, timestamp: String, candidateInstant: Date, duration: Double?,
-        reportedBundleID: String?, now: Date
+        rate: Double?, reportedBundleID: String?, now: Date
     ) -> Date? {
         let bundleID = PlayerBundleAliases.anchorRulePlayer(reportedBundleID)
         let pausedAt = resumedPausedAnchorAt(reportedBundleID: reportedBundleID, elapsed: elapsed)
@@ -4857,7 +4867,11 @@ public enum MediaControlClient {
             }
             return last.instant
         }
-        lastPlayingAnchor = PlayingAnchor(track: track, elapsed: elapsed, timestamp: timestamp, instant: candidateInstant)
+        // 同一份锚点每拍都会再读到,停没停着只看头一次。
+        let seen = lastPlayingAnchor.flatMap { $0.track == track && $0.elapsed == elapsed && $0.timestamp == timestamp ? $0 : nil }
+        let stopped = seen?.stopped ?? (rate == 0 && reportedBundleID.map(resumesFromPausedElapsed.contains) == true
+            && parseTimestamp(timestamp).map { now.timeIntervalSince($0) > stoppedAnchorMinAgeSecs } == true)
+        lastPlayingAnchor = PlayingAnchor(track: track, elapsed: elapsed, timestamp: timestamp, instant: candidateInstant, stopped: stopped)
         lastIgnoredRepublishTimestamp = nil
         return nil
     }
@@ -5013,7 +5027,7 @@ public enum MediaControlClient {
             republishedAnchorInstant = Self.trackPlayingAnchor(
                 track: trackKey, elapsed: elapsedRaw, timestamp: timestampString,
                 candidateInstant: candidate, duration: raw.duration,
-                reportedBundleID: raw.bundleIdentifier, now: sampledAt)
+                rate: raw.playbackRate, reportedBundleID: raw.bundleIdentifier, now: sampledAt)
         }
         let anchorElapsed = webStall ?? Self.livePositionSeconds(
             playing: playing, elapsedTime: raw.elapsedTime, elapsedTimeNow: raw.elapsedTimeNow,
