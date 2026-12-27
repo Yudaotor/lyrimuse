@@ -80,8 +80,7 @@ struct EngineApplyStatusBar: View {
 
     private var dismissButton: some View {
         Button {
-            features.clearApplyStatus()
-            config.clearApplyStatus()
+            Self.dismiss()
             clearFailedPreview()
         } label: {
             Image(systemName: "xmark")
@@ -116,14 +115,25 @@ struct EngineApplyStatusBar: View {
         clearFailedPreview()
         retrying = true
         Task {
-            // 哪个 Store 报的错就重走哪个 save():再落一次盘(幂等,顺带把途中改的开关带上)+ 再踢一次重启。
-            // 两个同时失败时并发发起,让 EngineRestartCoordinator 把两次请求合并成一次重启。
-            let featuresFailed = features.lastError != nil
-            let configFailed = config.lastError != nil
-            async let f: Bool = featuresFailed ? features.save() : true
-            async let c: Bool = configFailed ? config.save() : true
-            _ = await (f, c)
+            await Self.retryFailed()
             retrying = false
         }
+    }
+
+    /// 哪个 Store 报的错就重走哪个 save():再落一次盘(幂等,顺带把途中改的开关带上)+ 再踢一次重启。
+    /// 两个同时失败时并发发起,让 EngineRestartCoordinator 把两次请求合并成一次重启。
+    static func retryFailed() async {
+        let features = FeatureSettingsStore.shared, config = ConfigStore.shared
+        let featuresFailed = features.lastError != nil
+        let configFailed = config.lastError != nil
+        async let f: Bool = featuresFailed ? features.save() : true
+        async let c: Bool = configFailed ? config.save() : true
+        _ = await (f, c)
+    }
+
+    /// 收掉提示,不改任何数据。
+    static func dismiss() {
+        FeatureSettingsStore.shared.clearApplyStatus()
+        ConfigStore.shared.clearApplyStatus()
     }
 }

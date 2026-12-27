@@ -87,8 +87,17 @@ public enum ReampSessionAnchor {
         return unsignalledStartSecs - anchor.elapsed
     }
 
+    /// 翻「在放」之后来的这份锚点是准时的:它之后不会再有补报(98 段录制里 18 份,后面都没有第二份),再来的是跳转,起播记录用不着了。
+    /// 跟着停住位置走,或者从 0 起跟着翻「在放」那一刻走(暂停着换歌,2.1.0),都算准时。1.7.0 暂停着换歌时先报的那份「从 0 起」位置
+    /// 正好是 0,后面还有一份,不算。纯函数,selftest 覆盖。
+    static func settlesStart(_ anchor: Anchor, state: State) -> Bool {
+        guard let startedAt = state.startedAt, anchor.at >= startedAt else { return false }
+        if anchor.elapsed >= (state.base ?? 0) - baseToleranceSecs { return true }
+        return anchor.elapsed > 0 && abs(anchor.at - startedAt - anchor.elapsed) < lateMinSecs
+    }
+
     /// Lyrimuse 自己发了跳转:清掉起播记录,之后那份位置不再当没跟上的补报。
-    public static func noteOwnSeek() {
+    static func noteOwnSeek() {
         lock.lock()
         defer { lock.unlock() }
         state.startedAt = nil
@@ -119,9 +128,7 @@ public enum ReampSessionAnchor {
             if let anchor = line.anchor, missing > 0 {
                 out.late = anchor
                 out.lead = missing
-            } else if let anchor = line.anchor, let startedAt = state.startedAt, anchor.at >= startedAt,
-                      anchor.elapsed >= (state.base ?? 0) - baseToleranceSecs {
-                // 翻「在放」之后来过一份准时锚点:之后位置比它小的是跳转,不再拿起点当补报比。
+            } else if let anchor = line.anchor, settlesStart(anchor, state: state) {
                 out.startedAt = nil
                 out.base = nil
             }

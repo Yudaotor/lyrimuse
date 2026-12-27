@@ -83,6 +83,13 @@ func runReampSessionAnchorTests() {
     expectEqual([lead(resumedTimely + [Row("C", 0.05, 10.6, true, 10.61)]), lead(resumedTimely + [Row("C", 0, 10.6, true, 10.61)]),
                  lead(resumedTimely + [Row("C", 64.2, 10.6, true, 10.61)]), lead(resumedTimely + [Row("C", 30, 10.6, true, 10.61)])],
                 [0, 0, 0, 0], "reAMP 锚点: 恢复后来过准时锚点、再跳转的都不动")
+    // 2.1.0 暂停着按下一首、准时报的那份从 0 走起(比停住位置小):之后往回拖同样是跳转。
+    let nextTimely = [Row("1", 0, 1.4, true, 1.44), Row("1", 0, 1.4, false, 5.5), Row("1", 4.025, 6.9, false, 6.91), Row("1", 4.025, 6.9, true, 8.0),
+                      Row("2", 0.085, 8.096, true, 8.11)]
+    expectEqual([lead(nextTimely + [Row("2", 0, 8.6, true, 8.61)]), lead(nextTimely)], [0, 0], "reAMP 锚点: 暂停着换歌来过准时锚点、再跳回开头的不动")
+    // 1.7.0 暂停着换歌先报一份「从 0 起」,补报那份仍按停住位置核。
+    expectEqual(lead(Array(nextTimely.dropLast()) + [Row("2", 0, 8.002, true, 8.01), Row("2", 4.378, 8.513, true, 8.52)]), 160,
+                "reAMP 锚点: 先报的那份从 0 起不算准时,后面没跟上的补报照挪")
     expectEqual(lead(reopened + [Row("C", 0.02, 7.6, true, 7.61)]), 0, "reAMP 锚点: 离翻在放太近的不算补报")
     expectEqual(lead(reopened + [Row("C", 0.08, 7.985, false, 8.003)]), 0, "reAMP 锚点: 停着时的不动")
 

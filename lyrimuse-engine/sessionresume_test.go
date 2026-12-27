@@ -210,6 +210,53 @@ func TestSessionResumeKeepsScrobbleHold(t *testing.T) {
 	}
 }
 
+// 重启前后换了播放器(App 的 play_seq 没加,照样认得出是同一次起播):挡不挡跟退出时一样的照常续接,不一样的不续,
+// 免得挡着的时长算进真收听、或者真收听接着被挡。退出时记下的是当时那个播放器。
+func TestSessionResumeSplitsOnHeldPlayerSwitch(t *testing.T) {
+	const tested, real = "com.coolapk.Muso", "com.apple.Music"
+	at := handleClock()
+	song := func(bundle string, pos float64, s int) snapshot {
+		out := handleSong("浮夸", pos, at(s))
+		out.Bundle = bundle
+		return out
+	}
+	for _, c := range []struct {
+		name, from, to, hold string
+		resumed, held        bool
+	}{
+		{"挡着的换到真的", tested, real, "test mode until 2026-11-19T00:00:00Z", false, false},
+		{"真的换到挡着的", real, tested, "", false, true},
+		{"没换,挡着", tested, tested, "test mode until 2026-11-19T00:00:00Z", true, true},
+		{"都不挡的两家", real, "com.spotify.client", "", true, false},
+		{"旧版本没记播放器", "", real, "", true, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			withScrobbleHold(t, scopedLease("s", tested, at(0), at(0).Add(time.Hour)))
+			withParkedTestTracks(t)
+			p := resumePoller(t, song(c.to, 0, 0))
+			r := resumeRecord(song(c.to, 0, 0), at, 70, 60, 60, false)
+			r.ScrobbleHold, r.Player = c.hold, c.from
+			p.resume = r
+			handleTick(p, at(0), song(c.to, 65, 0))
+			if resumed := p.sess.playedSecs != 0; resumed != c.resumed || (p.sess.scrobbleHold != "") != c.held {
+				t.Fatalf("resumed=%v(played=%v) hold=%q", resumed, p.sess.playedSecs, p.sess.scrobbleHold)
+			}
+		})
+	}
+
+	saved := sessionResumePath
+	sessionResumePath = filepath.Join(t.TempDir(), "session-resume.json")
+	t.Cleanup(func() { sessionResumePath = saved })
+	withScrobbleHold(t)
+	p := resumePoller(t, song(real, 0, 0))
+	handleTick(p, at(0), song(real, 0, 0))
+	handleTick(p, at(10), song("com.spotify.client", 10, 10))
+	p.saveSessionResume(at(11))
+	if r := takeSessionResume(sessionResumePath); r == nil || r.Player != "com.spotify.client" {
+		t.Fatalf("记下退出时那个播放器: %+v", r)
+	}
+}
+
 // 退出时 LB 那一条还挂着、续接没接上(换了歌):记一行 "bn",补交不交它;接上了的不记。
 func TestSessionResumeDroppedMarksLBNotDue(t *testing.T) {
 	at := handleClock()

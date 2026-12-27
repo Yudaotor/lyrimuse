@@ -735,14 +735,13 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         func rule(for url: String) -> (platformID: String, urlContains: String)? {
             rules.first { url.localizedCaseInsensitiveContains($0.urlContains) }
         }
-        let _: Never? = try BrowserCopies.first(copies) { browser in
+        return try BrowserCopies.first(copies, orHeld: { out.isEmpty ? nil : out }) { browser -> String? in
             try BrowserTabScan.first(browser, activeFirst: false, where: { rule(for: $0) != nil }) { window, tab, url in
                 let title = try browser.execute(mediaSessionTitleScript, in: tab, of: window, timeout: TimeInterval(probeEventTimeoutSeconds))
                 out += (rule(for: url)?.platformID ?? "") + ":" + title + "\n"
                 return nil
             }
-        }
-        return out
+        } ?? ""
     }
 
     /// 用户拖了进度条:丢掉拖动之前抓到的读数,在飞的那次回来也不采信(见 seekBarrier)。缓存的读数最长认 6 秒、按

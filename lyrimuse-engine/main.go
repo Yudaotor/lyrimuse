@@ -305,6 +305,7 @@ func main() {
 	// 下面这一串辅助缓存载入完合成一行日志,见 cacheload.go。
 	beginCacheLoadBatch(filepath.Dir(*cfgPath))
 	loadArtistAliasCache(cacheFilePath(clientName + "-artist-alias-cache.json"))
+	artistAliasRecheckPath = cacheFilePath(clientName + "-artist-alias-recheck.json")
 	// 用户校准过歌词时间轴的曲目名单(App 侧写、这边只读),见 lyricspins.go。刻意不在
 	// 这里读一次就完 —— lyricsPinned 每次按 mtime 自己判断要不要重读。
 	lyricsPinsPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lyrics-pins.json")

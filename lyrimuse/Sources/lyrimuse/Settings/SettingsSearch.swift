@@ -290,13 +290,14 @@ final class SettingsSearchRouter: ObservableObject {
         case "lyricsWindow.miniLayoutNotList": return s.lyricsWindowMiniLyricsLayout != .list
         case "web.lan": return s.webLyricsAllowLAN
         case "obs.lan": return s.obsLyricsAllowLAN
-        // 局域网链接那几行的显隐跟 WebLyricsSettingsRows.showsRemoteAccess 同步:开着、起得来、允许局域网三者齐了才在页面上。
-        case "web.lanLinks":
+        case "web.running":
             return WebLyricsSettingsRows(enabled: s.webLyricsEnabled, failed: WebLyricsServer.screen.failedToStart,
-                                         allowsLAN: s.webLyricsAllowLAN).showsRemoteAccess
-        case "obs.lanLinks":
+                                         allowsLAN: s.webLyricsAllowLAN).offersCopy
+        case "obs.running":
             return WebLyricsSettingsRows(enabled: s.obsLyricsEnabled, failed: WebLyricsServer.obs.failedToStart,
-                                         allowsLAN: s.obsLyricsAllowLAN).showsRemoteAccess
+                                         allowsLAN: s.obsLyricsAllowLAN).offersCopy
+        case "web.ipLink": return WebLyricsLANLinks(WebLyricsServer.screen).ip != nil
+        case "obs.ipLink": return WebLyricsLANLinks(WebLyricsServer.obs).ip != nil
         case "translation.machine": return features.lyricsMachineTranslation
         case "lastfm.mirror": return features.lastfmMirrorScrobble
         case "lastfm.matchCustom": return features.lastfmMatchMode == .custom

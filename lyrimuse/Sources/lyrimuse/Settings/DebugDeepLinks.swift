@@ -1109,6 +1109,11 @@ enum DebugDeepLinks {
             logger.notice("debug screen-visible seconds=\(seconds, privacy: .public)")
         case let .notchLockScreen(state, session):
             NotchLockScreenPresenter.setDebug(state: state, session: session)
+        case .engineRestart:
+            Task {
+                let ok = await EngineRestartCoordinator.shared.requestRestart()
+                logger.notice("debug engine restart ok=\(ok, privacy: .public)")
+            }
         case let .engineAlive(override):
             LocalPlaybackSource.shared.setEngineDaemonPresenceOverride(override)
         case let .discordDesktop(waiting, delayMs, presence):
@@ -1146,6 +1151,9 @@ enum DebugDeepLinks {
         case let .accountSave(preview):
             AutosaveBarPreviewStore.shared.set(preview)
             logger.notice("debug account save preview=\(preview?.rawValue ?? "off", privacy: .public)")
+        case let .applyStatus(retry):
+            if retry { Task { await EngineApplyStatusBar.retryFailed() } } else { EngineApplyStatusBar.dismiss() }
+            logger.notice("debug apply status \(retry ? "retry" : "dismiss", privacy: .public)")
         case let .translationService(preview):
             TranslationServiceModel.shared.setDebugPreview(preview)
             logger.notice("debug translation service preview=\(preview.map { "\($0.service.rawValue)/\($0.state.rawValue)" } ?? "off", privacy: .public)")
@@ -1778,6 +1786,11 @@ enum DebugDeepLinks {
                            "menuBarDark": MenuBarAppearanceStore.shared.isDark],
             "checkpoint": checkpointSaved != nil,
             "fullDiskAccess": FullDiskAccessPermission.shared.debugState,
+            // 设置窗口侧栏那条健康检查此刻的结论(没开着设置窗口为 null)和有没有引擎重启在走。
+            "playerHealth": PlayerHealthMonitor.visible?.debugState as Any? ?? NSNull(),
+            "engineRestarting": EngineRestartCoordinator.shared.isRestarting,
+            // 账号配置有没有没存进去的改动,和底部那条失败提示此刻写的什么(null = 没有提示)。
+            "configSave": ["dirty": ConfigStore.shared.isDirty, "error": ConfigStore.shared.lastError as Any? ?? NSNull()],
             "touchBarAvailability": TouchBarAvailability.shared.debugState,
             "touchBar": TouchBarLyricsController.shared.debugState,
             "liveActivity": LiveActivityController.shared.debugState,

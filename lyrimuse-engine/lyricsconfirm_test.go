@@ -183,6 +183,25 @@ func TestConfirmLyricsSurvivesConcurrentResolveRound(t *testing.T) {
 	if got := diskConfirmed(t, editKey); got != want {
 		t.Errorf("盘上认可也该留着: %q", got)
 	}
+	// 这一轮的正文退回在小文件里、一时读不回来:不当成换了词。
+	unreadable := confirmEntry()
+	unreadable.Lyrics = bt("[00:01.00]读不回来的那份\n")
+	locateBody(unreadable.Lyrics, filepath.Join(t.TempDir(), "gone.json"), bodyFieldLyrics)
+	unreadable.Lyrics.b.text.Store(nil)
+	commitEnrichEntrySince(editKey, unreadable, enrichEditNoStamp)
+	if e, _ := cacheEntry(t, editKey); e.LyricsConfirmedSHA != want {
+		t.Errorf("正文读不回来时认可要留着: %q", e.LyricsConfirmedSHA)
+	}
+	// 这一轮还在跑,用户又撤掉了认可:不能照捕获那一刻的写回来。
+	stale := confirmEntry()
+	stale.LyricsConfirmedSHA = want
+	commitEnrichEntrySince(editKey, confirmEntry(), enrichEditNoStamp)
+	confirm(t, false, "")
+	commitEnrichEntrySince(editKey, stale, enrichEditNoStamp)
+	if e, _ := cacheEntry(t, editKey); e.LyricsConfirmedSHA != "" {
+		t.Errorf("撤掉的认可又回来了: %q", e.LyricsConfirmedSHA)
+	}
+	confirm(t, true, confirmLRC)
 	// 这一轮真换了正文:认可随之失效。
 	changed := confirmEntry()
 	changed.Lyrics = bt("[00:01.00]换了一份\n")

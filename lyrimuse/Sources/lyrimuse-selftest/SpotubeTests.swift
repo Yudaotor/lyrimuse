@@ -1,5 +1,5 @@
 import Foundation
-import LyrimuseCore
+@testable import LyrimuseCore
 
 private typealias A = SpotubeSessionAnchor
 private typealias P = SpotubePlayerInfo
@@ -258,28 +258,20 @@ func runSpotubeTests() {
                      PlayerOpenFile.isPlayerCache("/Volumes/D/Music/a.m4a", fileExists: index),
                      PlayerOpenFile.isPlayerCache("/private/var/folders/x/T/spotube_downloads/9f_staged.m4a", fileExists: index)],
                     [true, false, true], "Spotube 缓存: 换过的缓存目录按里面的索引认,正在下载的暂存文件也不算本机文件")
-        // 决策 433:每个目录看一次。有的记住不再查盘,没有的只短时间记、过后再查一次。
+        // 每拍都会问:有索引的只查一次盘,没有的 60 秒内不重查,各目录各记各的。
         do {
-            let t0 = Date(timeIntervalSince1970: 1000)
-            var memo: [String: (exists: Bool, checkedAt: Date)] = [:]
-            var probes = 0
-            func has(_ dir: String, _ at: Double, _ exists: Bool) -> Bool {
-                PlayerOpenFile.cachedDirHasIndex(dir: dir, memo: &memo, now: t0.addingTimeInterval(at), negativeTTL: 60) {
-                    _ in probes += 1; return exists
-                }
+            let memo = PlayerOpenFile.CacheIndexMemo()
+            var probes: [String] = []
+            func ask(_ index: String, _ at: Double, _ exists: Bool) -> Bool {
+                memo.has(index, now: Date(timeIntervalSince1970: 1000 + at)) { probes.append("\(index)@\(Int(at))"); return exists }
             }
-            let hit = [has("/cache", 0, true), has("/cache", 5, true), has("/cache", 999, true)]
-            let hitProbes = probes
-            probes = 0
-            let miss = [has("/music", 0, false), has("/music", 30, false), has("/music", 61, false)]
-            expectEqual(hit, [true, true, true], "Spotube 缓存: 有索引的目录三次都报有")
-            expectEqual(miss, [false, false, false], "Spotube 缓存: 没索引的目录三次都报没有")
-            expectEqual([hitProbes, probes], [1, 2], "Spotube 缓存: 有索引的目录只查一次盘,没有的 60 秒后才再查")
-            expectEqual([PlayerOpenFile.cacheIndexNeedsProbe(cached: nil, now: t0),
-                         PlayerOpenFile.cacheIndexNeedsProbe(cached: (true, t0), now: t0.addingTimeInterval(999)),
-                         PlayerOpenFile.cacheIndexNeedsProbe(cached: (false, t0), now: t0.addingTimeInterval(30), negativeTTL: 60),
-                         PlayerOpenFile.cacheIndexNeedsProbe(cached: (false, t0), now: t0.addingTimeInterval(60), negativeTTL: 60)],
-                        [true, false, false, true], "Spotube 缓存: 查盘判据")
+            let answers = [ask("/cache", 0, true), ask("/music", 0, false), ask("/cache", 2, false), ask("/music", 59, true), ask("/music", 60, true),
+                           ask("/cache", 9999, false)]
+            expectEqual(answers, [true, false, true, false, true, true], "Spotube 缓存: 记住有没有索引")
+            expectEqual(probes, ["/cache@0", "/music@0", "/music@60"], "Spotube 缓存: 有索引的只查一次盘,没有的 60 秒后才再查")
+            let file = sourceBody("public static func isPlayerCache(_ path: String) -> Bool {", in: (try? String(contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/PlayerOpenFile.swift"), encoding: .utf8)) ?? "")
+            expectEqual(file.contains("cacheIndexes.has(index, now: Date())"), true, "Spotube 缓存(接线): 每拍走的那条用记住的结果")
         }
         let tags = P.identity(path: "/m/b.flac", tags: LocalAudioFileTags(title: "Two", artist: "A; B", album: "LP", duration: 27))
         let bare = P.identity(path: "/m/02 Song.flac", tags: nil)

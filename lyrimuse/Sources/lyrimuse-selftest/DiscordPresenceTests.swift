@@ -133,6 +133,16 @@ private func scopedHoldGateTests(t0: Date) {
                 "带播放器的开关: 认上被挡的播放器")
     expectEqual(switched.isHeld(track: "浮夸", bundle: "com.other.player", artist: "陈奕迅", title: "浮夸", playing: true, leases: scoped, now: t0), false,
                 "带播放器的开关: 同一首换到没被挡的播放器照常显示(按 bundle 重判)")
+    // 写宿主浏览器:报会话的媒体进程挡得住;认上之后同一个播放器换了报法不重判,开关收掉也照旧;放掉请求写宿主同样放得掉。
+    let safari = [ScrobbleHold.Lease(id: "w", since: Int64(t0.timeIntervalSince1970), until: Int64(t0.timeIntervalSince1970) + 600, bundle: "com.apple.Safari")]
+    var web = ScrobbleHold.TrackGate()
+    func webHeld(_ bundle: String, _ leases: [ScrobbleHold.Lease]) -> Bool {
+        web.isHeld(track: "浮夸", bundle: bundle, artist: "陈奕迅", title: "浮夸", playing: true, leases: leases, now: t0)
+    }
+    expectEqual([webHeld("com.apple.WebKit.GPU", safari), webHeld("com.apple.Safari", []), webHeld("com.apple.WebKit.GPU", [])], [true, true, true],
+                "带播放器的开关: 写 Safari 挡得住它的媒体进程,换报法不重判")
+    expectEqual([web.dropParked(bundle: "com.google.Chrome"), web.dropParked(bundle: "com.apple.Safari"), webHeld("com.apple.WebKit.GPU", [])], [false, true, false],
+                "放掉请求: 写宿主放得掉媒体进程停着的那首,别家的不动")
     expectEqual(ScrobbleHold.activeUntil(scoped, bundle: "com.test.player", now: t0.addingTimeInterval(3600)) != nil, true,
                 "带播放器的开关: 封顶两小时,一小时后还开着")
     // 不带播放器(挡所有)的租约写得再久也只到十分钟。

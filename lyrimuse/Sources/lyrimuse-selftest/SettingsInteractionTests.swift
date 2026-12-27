@@ -481,26 +481,53 @@ func runSettingsInteractionTests() {
         expectEqual(engine, all, "通知平台排列: 引擎 notify.go 的平台常量跟 App 一致")
     }
 
-    // ---- 账号页保存失败不自动重存(14 章决策 394)----
-    //
-    // 账号卡文本字段自动保存走 config.objectWillChange 的 1.2s 去抖。save() 失败时 lastError 是 @Published,置它又发一次
-    // objectWillChange、1.2s 后又触发 performAutoSave——内容没变、再存又失败,成了死循环。修法:save() 失败记下当时的快照,
-    // performAutoSave 用 autoSaveHasFreshChanges(有改动且跟上次失败那份不同)判要不要再跑;成功或 commitSnapshot 清掉。
-    // ConfigStore 是单例、固定路径、改真 config.json / 钥匙串不安全,这里按源码钉接线,真机在隔离数据目录验循环真的断了。
+    // ---- 账号页没存成之后什么时候再存(14 章决策 394)----
     do {
+        // 照账号页那一套走:输入停下来就自动保存;没存成时报错那一下又算一次「有变化」。
+        var gate = FailedSaveGate<String>()
+        var typed = "token", stored = "", broken = true, saves = 0
+        func save(_ now: TimeInterval) {
+            saves += 1
+            if broken { gate.saveFailed(typed, message: "只读", now: now) } else { gate.saved(); stored = typed }
+        }
+        func settle(_ now: TimeInterval) { if gate.allowsAutosave(typed, dirty: typed != stored) { save(now) } }
+        func turnPage(_ now: TimeInterval) { if gate.allowsRetry(dirty: typed != stored, now: now) { save(now) } }
+        expectEqual([gate.allowsAutosave("", dirty: false), gate.allowsRetry(dirty: true, now: 0)], [false, false],
+                    "没存成再存: 没改动不存;没失败过,翻页不多存一次")
+        for now in stride(from: 10.0, to: 40, by: 1.2) { settle(now) }
+        expectEqual([saves, gate.failedMessage == "只读" ? 1 : 0], [1, 1], "没存成再存: 内容没变,后台不重存")
+        turnPage(12)
+        expectEqual(saves, 1, "没存成再存: 刚失败过,翻页那两下(旧页收起、新页打开)不连着试")
+        turnPage(20)
+        settle(21)
+        expectEqual(saves, 2, "没存成再存: 翻页、关窗、回到 App 再试一次,又没成也不循环")
+        broken = false
+        settle(30)
+        expectEqual([saves, stored == typed ? 1 : 0], [2, 0], "没存成再存: 外面修好了,光等着不会存")
+        turnPage(31)
+        expectEqual([saves, stored == typed ? 1 : 0, gate.failedMessage == nil ? 1 : 0], [3, 1, 1], "没存成再存: 修好之后翻页就存上了")
+        broken = true
+        typed = "token2"
+        settle(40)
+        typed = "token3"
+        settle(42)
+        expectEqual(saves, 5, "没存成再存: 失败之后用户又改了内容,照常自动保存")
+
         let base = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        let configStore = (try? String(contentsOf: base.appendingPathComponent("lyrimuse/Settings/ConfigStore.swift"), encoding: .utf8)) ?? ""
-        let accountTab = (try? String(contentsOf: base.appendingPathComponent("lyrimuse/AccountLinkingTab.swift"), encoding: .utf8)) ?? ""
-        expectEqual(sourceHas(configStore, "public var autoSaveHasFreshChanges: Bool { isDirty && currentSnapshot != lastFailedSnapshot }"), true,
-                    "保存失败不重存: ConfigStore 有 autoSaveHasFreshChanges 门控")
-        expectEqual(sourceHas(configStore, "private var lastFailedSnapshot: Snapshot?"), true,
-                    "保存失败不重存: ConfigStore 记下上次失败的快照")
-        expectEqual(sourceCount(sourceBody("public func save() async -> Bool {", in: configStore), "lastFailedSnapshot = currentSnapshot") >= 4, true,
-                    "保存失败不重存: save() 每条失败分支都记下失败快照")
-        expectEqual(sourceHas(sourceBody("public func commitSnapshot() {", in: configStore), "lastFailedSnapshot = nil"), true,
-                    "保存失败不重存: 保存成功清掉失败快照")
-        expectEqual(sourceHas(sourceBody("private func performAutoSave() async {", in: accountTab), "guard config.autoSaveHasFreshChanges, !isSaving else { return }"), true,
-                    "保存失败不重存: 自动保存用 autoSaveHasFreshChanges 不是 isDirty")
+        let store = (try? String(contentsOf: base.appendingPathComponent("lyrimuse/Settings/ConfigStore.swift"), encoding: .utf8)) ?? ""
+        let tab = (try? String(contentsOf: base.appendingPathComponent("lyrimuse/AccountLinkingTab.swift"), encoding: .utf8)) ?? ""
+        let saveBody = sourceBody("public func save() async -> Bool {", in: store)
+        expectEqual([saveBody.contains("lastError = ConfigFileSaveError") || saveBody.contains("lastError = String"),
+                     sourceCount(saveBody, "return saveFailed(") == 4, sourceCount(saveBody, "return false") == 0,
+                     sourceHas(sourceBody("public func commitSnapshot() {", in: store), "saveGate.saved()"),
+                     sourceHas(sourceBody("private func performAutoSave() async {", in: tab), "guard config.autoSaveHasFreshChanges, !isSaving else { return }"),
+                     sourceHas(tab, "await performAutoSave()\nawait config.retryFailedSave()"),
+                     sourceHas(tab, "config.reloadIfVaultWasUnreadable()\nTask { await config.retryFailedSave() }"),
+                     sourceHas(store, "forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in\nTask { @MainActor in await ConfigStore.shared.retryFailedSave() }"),
+                     sourceHas(sourceBody("public func reloadIfVaultWasUnreadable() {", in: store), "Task { await retryFailedSave(force: true) }"),
+                     sourceHas(sourceBody("public func retryFailedSave(force: Bool = false) async {", in: store), "} else if dismissed, lastError == before {\nlastError = nil\n}")],
+                    [false, true, true, true, true, true, true, true, true, true],
+                    "没存成再存(接线): 四种失败都记下,输入停下、翻页、关窗、回到 App、钥匙串解锁各走各的判据,关掉的提示同样的原因不再弹")
     }
 
     // ---- 保存时的键差分(EngineRestartPolicy.changedKeys,只给日志用)----

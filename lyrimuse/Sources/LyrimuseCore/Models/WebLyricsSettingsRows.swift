@@ -5,7 +5,7 @@ import Foundation
 public struct WebLyricsSettingsRows: Equatable, Sendable {
     /// 地址那一行写真地址、带打开按钮;false 时写「开启后可用」。
     public let showsAddress: Bool
-    /// 地址旁的拷贝。
+    /// 地址旁的拷贝:服务开着、没有起不来。
     public let offersCopy: Bool
     /// 局域网链接、二维码、防火墙提示、重置密钥。
     public let showsRemoteAccess: Bool
@@ -14,6 +14,6 @@ public struct WebLyricsSettingsRows: Equatable, Sendable {
     public init(enabled: Bool, failed: Bool, allowsLAN: Bool) {
         showsAddress = enabled
         offersCopy = enabled && !failed
-        showsRemoteAccess = enabled && !failed && allowsLAN
+        showsRemoteAccess = offersCopy && allowsLAN
     }
 }

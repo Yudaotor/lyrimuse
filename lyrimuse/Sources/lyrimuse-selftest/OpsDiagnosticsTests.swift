@@ -666,21 +666,43 @@ func runOpsDiagnosticsTests() {
                     "引擎存活: 中间看到过一次进程,不在的起点从那之后算")
     }
 
-    // ---- 引擎重启期间不算「需要处理」(权限卡与侧栏红点不闪) ----
-    //
-    // EngineRestartCoordinator 重启引擎时它短暂下线:权限页那张「需要处理」卡会把引擎行跳上去再跳回,
-    // 侧栏「权限与服务」那一行的红点也会闪一下。两处都靠 isRestarting 挡掉,这里钉住接线没被删。
+    // ---- App 自己重启引擎时「没在跑」不算要处理(权限卡、侧栏红点不闪) ----
     do {
         print("\n== 引擎重启不算待处理 ==")
+        // 一次重启按真实的先后走:请求、收工(`end`)、引擎真的起来(`up`)。设置页每 2 秒读一次,读数晚 `lag` 秒才回来。
+        // 返回读到「没在跑」而且没放过的时刻。
+        func alarms(begin: Double, end: Double, up: Double, until: Double, lag: Double = 0.3) -> [Double] {
+            var grace = EngineRestartGrace(), out: [Double] = []
+            var events: [(at: Double, run: () -> Void)] = [
+                (begin, { grace.restartChanged(active: true, now: begin) }), (end, { grace.restartChanged(active: false, now: end) }),
+            ]
+            for asked in stride(from: 0.0, through: until, by: 2) {
+                let running = asked < begin || asked >= up
+                events.append((asked + lag, { if !running, !grace.excuses(running: running, askedAt: asked) { out.append(asked) } else if running { _ = grace.excuses(running: true, askedAt: asked) } }))
+            }
+            for event in events.sorted(by: { $0.at < $1.at }) { event.run() }
+            return out
+        }
+        expectEqual(alarms(begin: 3, end: 4.2, up: 4.1, until: 20), [], "重启不待处理: 收工前读的那次晚回来,不闪一下")
+        expectEqual(alarms(begin: 3, end: 6.5, up: 13.5, until: 30), [], "重启不待处理: launchd 节流、收工之后 7 秒才起来,也不报")
+        expectEqual(alarms(begin: 3, end: 6.5, up: 1000, until: 32), [28, 30, 32], "重启不待处理: 一直没起来,20 秒之后照报")
+        var idle = EngineRestartGrace()
+        expectEqual(idle.excuses(running: false, askedAt: 5), false, "重启不待处理: 没人重启它,没在跑当场报")
+        idle.restartChanged(active: false, now: 6)
+        expectEqual(idle.excuses(running: false, askedAt: 7), false, "重启不待处理: 没开始过的收工不算")
+        idle.restartChanged(active: true, now: 10)
+        idle.restartChanged(active: false, now: 12)
+        _ = idle.excuses(running: true, askedAt: 13)
+        expectEqual(idle.excuses(running: false, askedAt: 15), false, "重启不待处理: 起来过又没了,是另一回事,当场报")
+
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        let settings = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/SettingsView.swift"), encoding: .utf8)) ?? ""
-        let monitor = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/Settings/PlayerHealthMonitor.swift"), encoding: .utf8)) ?? ""
-        expectEqual(sourceHas(settings, "let engineNeedsAttention = engineStateLoaded && !shownEngineState.isRunning && !engineRestarting"), true,
-                    "重启不待处理: 权限卡 engineNeedsAttention 带 !engineRestarting")
-        expectEqual(sourceHas(settings, ".onReceive(EngineRestartCoordinator.shared.$isRestarting) { restarting in"), true,
-                    "重启不待处理: 设置页订阅 EngineRestartCoordinator.isRestarting")
-        expectEqual(sourceHas(monitor, "let engineRunning = engine.isRunning || EngineRestartCoordinator.shared.isRestarting"), true,
-                    "重启不待处理: 健康检查在重启期间不发「引擎未运行」告警")
+        func text(_ path: String) -> String { (try? String(contentsOf: sources.appendingPathComponent(path), encoding: .utf8)) ?? "" }
+        let settings = text("lyrimuse/SettingsView.swift"), monitor = text("lyrimuse/Settings/PlayerHealthMonitor.swift")
+        expectEqual([sourceHas(settings, "let engineNeedsAttention = engineStateLoaded && !shownEngineState.isRunning && !playerHealth.engineExcused"),
+                     sourceHas(monitor, "self.engineExcused = EngineRestartCoordinator.shared.excusesDowntime(running: engine.isRunning, askedAt: askedAt)\nif engine != self.engineState { self.engineState = engine }"),
+                     sourceHas(monitor, "engineRunning: engine.isRunning || self.engineExcused,"),
+                     sourceHas(text("lyrimuse/Settings/EngineRestartCoordinator.swift"), "didSet { grace.restartChanged(active: isRestarting, now: ProcessInfo.processInfo.systemUptime) }")],
+                    [true, true, true, true], "重启不待处理(接线): 权限卡和侧栏红点用同一次读数的结论,先于引擎状态更新")
     }
 
     // ---- BlockingCallGate(可能永久阻塞的同步调用) ----

@@ -4431,33 +4431,36 @@ private func menuControlDispatchTests() {
                     "按主程序认 App 进程: 知道主程序时同目录的 crashpad_handler 不算,不知道时退回整个目录")
         expectEqual(sourceBytes(read("PlayerProcess.swift"), contain: "if let pid = appPIDs(bundleURL: url, in: table).first(where: { $0 != gone })"), true,
                     "播放器进程(契约): 按内核进程表兜底时只认主程序")
-        expectEqual(sourceBytes(read("PlayerProcess.swift"),
-                                contain: "let root = wrappedBundleURL(bundleURL.resolvingSymlinksInPath())"), true,
-                    "播放器进程(契约): appPIDs 先解析 iPad 版的 Wrapper 里层包")
-        iPadWrappedBundleResolves()
+        expectEqual(sourceBytes(read("PlayerProcess.swift"), contain: "in isAppExecutable(installedPath(path), mainExecutable: main,"), true,
+                    "播放器进程(契约): 进程路径先换回装着的那份再比主程序")
+        iPadAppPaths()
         expectEqual(PlayerProcess.pid(bundleID: "me.yudaotor.lyrimuse.no-such-player"), nil, "没装的 bundle id 找不到进程")
     }
 }
 
-/// iPad 版(iOS App 跑在 Mac 上)真正的包在 Wrapper/里层.app、外层没有 Contents/Info.plist:appPIDs 要换成里层那个包才认得出主程序。
-private func iPadWrappedBundleResolves() {
+/// iPad 版(iOS App 跑在 Mac 上)跑起来时进程在只读挂载点下面,路径形状照 iPad 版 foobar2000 在跑时读到的写。
+private func iPadAppPaths() {
+    let folders = "/private/var/folders/7t/2fdb1x2x7s1d05b7ff5tg1kr0000gp/"
+    let point = folders + "X/3EE2DC97-CD71-57A9-B333-EFEF222E993D", source = "/Applications/foobar2000 2.app/Wrapper"
+    let running = point + "/d/Wrapper/foobar2000.app/foobar2000", installed = source + "/foobar2000.app/foobar2000"
+    func path(_ raw: String, _ source: String, _ point: String) -> String { PlayerProcess.installedPath(raw) { _ in (source, point) } }
+    expectEqual([path(running, source, point), path(folders + "T/AppTranslocation/U/d/Foo.app/Contents/MacOS/Foo", "/Users/a/Downloads/Foo.app", folders + "T/AppTranslocation/U"),
+                 path(point + "/d/Other/x", source, point), PlayerProcess.installedPath("/bin/ls"), PlayerProcess.installedPath(folders + "没有这个文件")],
+                [installed, "/Users/a/Downloads/Foo.app/Contents/MacOS/Foo", point + "/d/Other/x", "/bin/ls", folders + "没有这个文件"],
+                "进程路径: 挂载点下面的换回装着的那份,别的原样")
+
+    // 三种包:Mac App、iPad 版外层、在跑时系统给的里层。
     let fm = FileManager.default
     let base = fm.temporaryDirectory.appendingPathComponent("lyri-ipad-\(UUID().uuidString)")
     defer { try? fm.removeItem(at: base) }
-    let ipad = base.appendingPathComponent("Foo.app")
+    let mac = base.appendingPathComponent("Bar.app"), ipad = base.appendingPathComponent("Foo.app"), bare = base.appendingPathComponent("Bare.app")
     let inner = ipad.appendingPathComponent("Wrapper/Payload.app")
-    let mac = base.appendingPathComponent("Bar.app")
-    let macContents = mac.appendingPathComponent("Contents")
-    for dir in [inner, macContents] { try? fm.createDirectory(at: dir, withIntermediateDirectories: true) }
-    try? Data().write(to: macContents.appendingPathComponent("Info.plist"))
-    let bare = base.appendingPathComponent("Bare.app")
-    try? fm.createDirectory(at: bare, withIntermediateDirectories: true)
-    func resolved(_ url: URL) -> String { PlayerProcess.wrappedBundleURL(url).resolvingSymlinksInPath().path }
-    expectEqual([resolved(ipad) == inner.resolvingSymlinksInPath().path,
-                 resolved(mac) == mac.resolvingSymlinksInPath().path,
-                 resolved(bare) == bare.resolvingSymlinksInPath().path],
-                [true, true, true],
-                "iPad 包解析: 外层缺 Info.plist 换成 Wrapper 里层,普通 App 和没有 Wrapper 的原样返回")
+    for dir in [mac.appendingPathComponent("Contents"), inner, bare] { try? fm.createDirectory(at: dir, withIntermediateDirectories: true) }
+    for dir in [mac.appendingPathComponent("Contents"), inner] { try? Data().write(to: dir.appendingPathComponent("Info.plist")) }
+    let innerPlist = inner.appendingPathComponent("Info.plist").resolvingSymlinksInPath().path
+    expectEqual([mac, ipad, inner, bare].map { PlayerProcess.infoPlistURL(ofAppAt: $0)?.resolvingSymlinksInPath().path },
+                [mac.appendingPathComponent("Contents/Info.plist").resolvingSymlinksInPath().path, innerPlist, innerPlist, nil],
+                "App 包的 Info.plist: Mac App、iPad 版外层、在跑时给的里层都找得到")
 }
 
 /// 写「喜欢」之前核对点的是不是在放的这首(07 章决策 244)。

@@ -115,7 +115,7 @@ final class PlayerInstalledVersions: ObservableObject {
         }
     }
 
-    /// `debug/player-version` 深链直接调(页面没开过也生效:老做法靠通知,没人注册就丢了)。
+    /// `debug/player-version` 深链直接调,页面没开过也生效。
     func applyOverride(id: String?, version: String?) {
         guard let id else { overrides = [:]; return }
         if let version, !version.isEmpty {
@@ -134,18 +134,9 @@ final class PlayerInstalledVersions: ObservableObject {
             ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
     }
 
-    /// 读 App 包的短版本号。App Store 装的 iPad 版(iOS App)真正的包在 `Wrapper/<里层>.app` 里,外层没有 Info.plist。
+    /// 读 App 包的短版本号(`PlayerProcess.infoPlistURL` 认 iPad 版的两种包)。
     nonisolated static func shortVersion(ofAppAt url: URL) -> String? {
-        let fm = FileManager.default
-        var plistURL = url.appendingPathComponent("Contents/Info.plist")
-        if !fm.fileExists(atPath: plistURL.path) {
-            let wrapper = url.appendingPathComponent("Wrapper")
-            if let inner = (try? fm.contentsOfDirectory(at: wrapper, includingPropertiesForKeys: nil))?
-                .first(where: { $0.pathExtension == "app" }) {
-                plistURL = inner.appendingPathComponent("Info.plist")
-            }
-        }
-        guard let data = FileIO.read(plistURL),
+        guard let plistURL = PlayerProcess.infoPlistURL(ofAppAt: url), let data = FileIO.read(plistURL),
               let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
               let version = plist["CFBundleShortVersionString"] as? String, !version.isEmpty else { return nil }
         return version

@@ -42,51 +42,43 @@ public enum PlayerOpenFile {
         PlaybackPlayer.foobar2000.bundleIdentifier, PlaybackPlayer.spotube.bundleIdentifier,
     ]
 
-    /// 播放器放在线音源时开着的缓存文件:MyGo 插件音源下到 `~/Library/Caches/MyGo Music/songs/`,文件带完整标签、按标签对得上,
-    /// 不算本机文件(不交引擎读 .lrc、不拿正在下的文件估时长)。Spotube 的在线音源同样先下到 `~/Library/Caches/Spotube/`(5.x 是 `oss.krtirtho.spotube/`);
-    /// 缓存目录能在它的设置里换,换到哪儿里面都有一份 `cache_index.json`;下载时先写进临时目录的 `spotube_downloads/`。
     /// 前缀直接认的缓存目录,不用查盘。
     private static func hasKnownCachePrefix(_ path: String) -> Bool {
         path.contains("/Library/Caches/MyGo Music/") || path.contains("/Library/Caches/Spotube/")
             || path.contains("/Library/Caches/\(SpotubePlayerInfo.legacyBundleID)/") || path.contains("/spotube_downloads/")
     }
 
-    /// 生产用:前缀之外靠所在目录有没有 `cache_index.json` 判,按目录记住、不每拍查盘(决策 433:每个目录看一次)。
+    /// 播放器放在线音源时开着的缓存文件:MyGo 插件音源下到 `~/Library/Caches/MyGo Music/songs/`,文件带完整标签、按标签对得上,
+    /// 不算本机文件(不交引擎读 .lrc、不拿正在下的文件估时长)。Spotube 的在线音源同样先下到 `~/Library/Caches/Spotube/`(5.x 是 `oss.krtirtho.spotube/`);
+    /// 缓存目录能在它的设置里换,换到哪儿里面都有一份 `cache_index.json`;下载时先写进临时目录的 `spotube_downloads/`。
+    /// 那份索引在不在按目录记住,不每拍查盘。
     public static func isPlayerCache(_ path: String) -> Bool {
-        if hasKnownCachePrefix(path) { return true }
-        let dir = URL(fileURLWithPath: path).deletingLastPathComponent().path
-        return cacheIndexMemo.withLock { memo in
-            cachedDirHasIndex(dir: dir, memo: &memo, now: Date()) {
-                FileManager.default.fileExists(atPath: URL(fileURLWithPath: $0).appendingPathComponent("cache_index.json").path)
-            }
+        isPlayerCache(path) { index in
+            cacheIndexes.has(index, now: Date()) { FileManager.default.fileExists(atPath: index) }
         }
     }
 
-    /// `fileExists` 注入那份索引在不在(selftest 用),不走目录 memo。
+    /// `fileExists` 只问那份索引在不在。selftest 覆盖。
     public static func isPlayerCache(_ path: String, fileExists: (String) -> Bool) -> Bool {
         hasKnownCachePrefix(path)
             || fileExists(URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent("cache_index.json").path)
     }
 
-    /// 目录里有没有索引:标着「有」就不再查盘(缓存目录不会丢索引);标着「没有」且还在短时窗口内也不查;否则查。纯函数,selftest 覆盖。
-    public static func cacheIndexNeedsProbe(cached: (exists: Bool, checkedAt: Date)?, now: Date,
-                                            negativeTTL: TimeInterval = cacheIndexNegativeTTL) -> Bool {
-        guard let cached else { return true }
-        if cached.exists { return false }
-        return now.timeIntervalSince(cached.checkedAt) >= negativeTTL
+    /// 查过的索引文件:有的一直记着(缓存目录不会丢索引),没有的过 `missingTTL` 再查一次。selftest 覆盖。
+    final class CacheIndexMemo: @unchecked Sendable {
+        static let missingTTL: TimeInterval = 60
+        private let known = OSAllocatedUnfairLock<[String: (exists: Bool, checkedAt: Date)]>(initialState: [:])
+
+        /// `probe` 读盘,在锁外调:网络盘没响应时别把别的线程一起堵住。
+        func has(_ index: String, now: Date, probe: () -> Bool) -> Bool {
+            if let hit = known.withLock({ $0[index] }), hit.exists || now.timeIntervalSince(hit.checkedAt) < Self.missingTTL { return hit.exists }
+            let exists = probe()
+            known.withLock { $0[index] = (exists, now) }
+            return exists
+        }
     }
 
-    /// 按 memo 省查盘地判一个目录有没有索引,`probe` 真正读盘。纯函数,selftest 覆盖。
-    public static func cachedDirHasIndex(dir: String, memo: inout [String: (exists: Bool, checkedAt: Date)], now: Date,
-                                         negativeTTL: TimeInterval = cacheIndexNegativeTTL, probe: (String) -> Bool) -> Bool {
-        if let cached = memo[dir], !cacheIndexNeedsProbe(cached: cached, now: now, negativeTTL: negativeTTL) { return cached.exists }
-        let exists = probe(dir)
-        memo[dir] = (exists, now)
-        return exists
-    }
-
-    public static let cacheIndexNegativeTTL: TimeInterval = 60
-    private static let cacheIndexMemo = OSAllocatedUnfairLock<[String: (exists: Bool, checkedAt: Date)]>(initialState: [:])
+    private static let cacheIndexes = CacheIndexMemo()
 
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "player-file")
 

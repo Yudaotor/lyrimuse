@@ -630,18 +630,38 @@ func runSettingsSearchTests() {
                     true, "搜索门(契约): 账号页、歌词窗口页这几个门跟那几行自己的显隐同一个判据")
         let window = ["歌词显示", "歌词窗口"]
         let overlay = ["歌词显示", "悬浮歌词"]
-        for title in ["访问链接", "备用链接（IP 地址）", "重置访问密钥"] {
-            // 这三行跟 showsRemoteAccess 走:服务没起来(web.lanLinks 假)时即便允许局域网开着(web.lan 真)也要落到
-            // 「允许局域网访问」,否则跳过去是空的。只设 web.lan 真、web.lanLinks 假正是那个脱节场景(19 章决策 52)。
-            expectEqual(gate(window, title, false: ["web.lanLinks"]), "允许局域网访问", "搜索门: 网页歌词「\(title)」落到「允许局域网访问」")
-            expectEqual(gate(overlay, title, false: ["obs.lanLinks"]), "允许局域网访问", "搜索门: OBS「\(title)」落到「允许局域网访问」")
+        // 八种状态逐个过:行在页面上就不改落点;不在就落到此刻在页面上的那一行,服务没开、没起来时是服务自己那一行。
+        for (path, name, service) in [(window, "web", "网页歌词"), (overlay, "obs", "OBS 输出")] {
+            for state in 0..<8 {
+                let enabled = state & 1 != 0, failed = state & 2 != 0, lan = state & 4 != 0
+                let rows = WebLyricsSettingsRows(enabled: enabled, failed: failed, allowsLAN: lan)
+                let off = Set((rows.offersCopy ? [] : [name + ".running"]) + (lan ? [] : [name + ".lan"]))
+                let landing: String? = rows.showsRemoteAccess ? nil : enabled && !failed ? "允许局域网访问" : service
+                expectEqual(["访问链接", "备用链接（IP 地址）", "重置访问密钥"].map { gate(path, $0, false: off) }, [landing, landing, landing],
+                            "搜索门: \(service) 开 \(enabled) 没起来 \(failed) 局域网 \(lan) 时局域网链接几行的落点")
+                expectEqual(gate(path, "备用链接（IP 地址）", false: off.union([name + ".ipLink"])), landing ?? "访问链接",
+                            "搜索门: \(service) 只有一个地址时备用链接落到「访问链接」")
+            }
+            expectEqual(["端口", "允许局域网访问", service].map { gate(path, $0, false: [name + ".running", name + ".lan"]) }, [nil, nil, nil],
+                        "搜索门: \(service) 一直在页面上的几行不改落点")
         }
-        // 「允许远程控制」只看允许局域网开关(showsRemoteAccess 不管它),门仍是 web.lan 不是 web.lanLinks。
-        expectEqual(gate(window, "允许远程控制", false: ["web.lan"]), "允许局域网访问", "搜索门: 「允许远程控制」落到「允许局域网访问」")
-        expectEqual(gate(window, "允许远程控制", false: ["web.lanLinks"]), nil, "搜索门: 服务没起来但允许局域网开着时「允许远程控制」仍在页面上")
-        expectEqual(sourceHas(searchGates, "case \"web.lanLinks\":\n            return WebLyricsSettingsRows(enabled: s.webLyricsEnabled, failed: WebLyricsServer.screen.failedToStart,\n                                         allowsLAN: s.webLyricsAllowLAN).showsRemoteAccess")
-                    && sourceHas(searchGates, "case \"obs.lanLinks\":\n            return WebLyricsSettingsRows(enabled: s.obsLyricsEnabled, failed: WebLyricsServer.obs.failedToStart,\n                                         allowsLAN: s.obsLyricsAllowLAN).showsRemoteAccess"),
-                    true, "搜索门(契约): 局域网链接那几行的门跟 WebLyricsSettingsRows.showsRemoteAccess 同一判据")
+        expectEqual([gate(window, "本机地址", false: ["web.running", "web.lan"]), gate(overlay, "浏览器源地址", false: ["obs.running", "obs.lan"]),
+                     gate(overlay, "歌名卡", false: ["obs.running", "obs.lan"])], [nil, nil, nil], "搜索门: 地址、歌名卡没开服务也在页面上")
+        // 「允许远程控制」只看允许局域网访问。
+        expectEqual([gate(window, "允许远程控制", false: ["web.lan"]), gate(window, "允许远程控制", false: ["web.running"])], ["允许局域网访问", nil],
+                    "搜索门: 「允许远程控制」只跟着「允许局域网访问」")
+        expectEqual([sourceHas(searchGates, "case \"web.running\":\nreturn WebLyricsSettingsRows(enabled: s.webLyricsEnabled, failed: WebLyricsServer.screen.failedToStart,\nallowsLAN: s.webLyricsAllowLAN).offersCopy"),
+                     sourceHas(searchGates, "case \"obs.running\":\nreturn WebLyricsSettingsRows(enabled: s.obsLyricsEnabled, failed: WebLyricsServer.obs.failedToStart,\nallowsLAN: s.obsLyricsAllowLAN).offersCopy"),
+                     sourceHas(searchGates, "case \"web.ipLink\": return WebLyricsLANLinks(WebLyricsServer.screen).ip != nil"),
+                     sourceHas(searchGates, "case \"obs.ipLink\": return WebLyricsLANLinks(WebLyricsServer.obs).ip != nil")],
+                    [true, true, true, true], "搜索门(契约): 局域网链接那几行的门跟卡片里那几行同一判据")
+        // 卡片里跟着条件走的行就这几处;多一处、少一处都要回来核上面的门。
+        let webCard = source("Settings/WebLyricsSettingsCard.swift")
+        expectEqual([sourceCount(sourceBody("struct LyricsWindowWebSettingsRows: View {", in: webCard), "if rows.showsRemoteAccess {"),
+                     sourceCount(sourceBody("struct LyricsWindowWebSettingsRows: View {", in: webCard), "if settings.webLyricsAllowLAN {"),
+                     sourceCount(sourceBody("struct OverlayObsSettingsRows: View {", in: webCard), "if rows.showsRemoteAccess {"),
+                     sourceCount(sourceBody("private struct WebLyricsLANLinkRows: View {", in: webCard), "if let ip = links.ip {")],
+                    [4, 1, 3, 2], "搜索门(守卫): 网页歌词、OBS 两组里跟着条件出现的行没有增减")
         expectEqual(gate(["歌词", "语言"], "翻译语言包", false: ["translation.machine"]), "无译文时自动翻译",
                     "搜索门: 语言包落到「无译文时自动翻译」")
         expectEqual([gate(["歌词", "语言"], "翻译来源", false: ["translation.machine"]),

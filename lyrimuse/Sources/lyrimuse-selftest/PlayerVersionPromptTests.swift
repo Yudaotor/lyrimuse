@@ -25,6 +25,25 @@ private func newer(_ bundleID: String, by step: Int = 1) -> String {
 /// 没在识别的播放器和关掉的版本不提示,登记表无本机路径且覆盖 players.json,邮件正文,界面接线契约。见 02 章决策 443、14 章决策 386。
 @MainActor
 func runPlayerVersionPromptTests() {
+    // ---- 最高实测版本只算真放过歌的 ----
+    do {
+        let root = (0..<4).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
+        let json = (try? Data(contentsOf: root.appendingPathComponent("shared/player-versions.json"))).flatMap {
+            try? JSONSerialization.jsonObject(with: $0) as? [String: Any]
+        }
+        let rows = json?["versions"] as? [[String: Any]] ?? []
+        var wrong: [String] = []
+        for row in rows {
+            let tested = row["tested"] as? [[String: Any]] ?? []
+            let played = Set(tested.filter { $0["how"] as? String == "played" }.compactMap { $0["version"] as? String })
+            let highest = PlayerTestedVersions.byBundleID[row["bundleID"] as? String ?? ""]?.testedHighest ?? "没有这一行"
+            if played.isEmpty ? !highest.isEmpty : !played.contains(highest) { wrong.append("\(row["bundleID"] ?? "") \(highest)") }
+        }
+        expectEqual([rows.isEmpty, rows.contains { ($0["tested"] as? [[String: Any]] ?? []).contains { $0["how"] as? String != "played" } }], [false, true],
+                    "登记表: 读得到,里面有只核对过文件、没放过歌的版本")
+        expectEqual(wrong, [], "登记表: 最高实测版本不拿没放过歌的版本充数,一次都没放过的为空")
+    }
+
     // ---- 只比主版本号 ----
     do {
         expectEqual(C.numericSegments("1.3.14.3042"), [1, 3, 14, 3042], "比较: 取出全部数字段")

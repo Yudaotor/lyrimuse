@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -199,12 +200,9 @@ func relayKeyAfterPush(t *testing.T, p *poller, now time.Time) string {
 func TestPushRelayStateSkipsHeldTrack(t *testing.T) {
 	t0 := time.Now()
 	relayPoller := func(cur snapshot, held string) *poller {
-		sess := &playSession{key: cur.key(), meta: cur, startedAt: t0.Add(-time.Minute), scrobbleHold: held}
-		if held != "" {
-			sess.scrobbleHoldBundle = cur.Bundle
-		}
 		return &poller{ctx: context.Background(), cfg: &config{StateRelayURL: "http://127.0.0.1:9"},
-			relayDoneCh: make(chan relayPushResult, 1), cur: cur, sess: sess}
+			relayDoneCh: make(chan relayPushResult, 1), cur: cur,
+			sess: &playSession{key: cur.key(), meta: cur, startedAt: t0.Add(-time.Minute), scrobbleHold: held}}
 	}
 	withScrobbleHold(t)
 	// 推送要带这一首的补全信息,没缓存时会在后台起整轮联网解析,用例结束后还在跑。先标成解析在途。
@@ -314,24 +312,155 @@ func TestHandleScrobbleHoldSwitch(t *testing.T) {
 	}
 }
 
-// 认上带播放器的开关之后,同一首歌(会话 key 不含 bundle、照旧是同一个 session)换到没被挡的播放器:重判,不把那个播放器的真实收听也漏挡。
-func TestScrobbleHoldRejudgesOnBundleSwitch(t *testing.T) {
-	now := time.Now()
-	withScrobbleHold(t, scopedLease("s", "com.test.player", now, now.Add(time.Hour)))
-	onA := heldSong("陈奕迅", "浮夸", 20, now)
-	onA.Bundle = "com.test.player"
-	p := &poller{ctx: context.Background(), cfg: &config{}, lb: &lbClient{}}
-	p.sess = &playSession{key: onA.key(), meta: onA, startedAt: now.Add(-time.Minute)}
-	p.cur = onA
-	if !p.heldForTest(p.sess, "陈奕迅", "浮夸", now) || p.sess.scrobbleHold == "" {
-		t.Fatalf("带播放器的开关: 被挡的播放器认上, held=%v hold=%q", p.sess.scrobbleHold != "", p.sess.scrobbleHold)
+// songOn:heldSong 换成 bundle 这个播放器在放。
+func songOn(bundle string, pos float64, at time.Time) snapshot {
+	s := heldSong("陈奕迅", "浮夸", pos, at)
+	s.Bundle = bundle
+	return s
+}
+
+// 同一首歌中途换播放器(会话 key 不含 bundle,位置接着走,App 不加 play_seq),两边挡不挡不一样:前后算两次收听。
+// 60 秒的歌门槛 30 秒。只喂 handle 真实会收到的那几拍,不改会话字段。
+func TestScrobbleHoldSplitsListenOnPlayerSwitch(t *testing.T) {
+	const tested, real, other = "com.coolapk.Muso", "com.apple.Music", "com.spotify.client"
+	play := func(p *poller, at func(int) time.Time, bundle string, from, to int) {
+		for s := from; s <= to; s += 5 {
+			handleTick(p, at(s), songOn(bundle, float64(s), at(s)))
+		}
 	}
-	onB := onA
-	onB.Bundle = "com.other.player"
-	p.sess.meta = onB
-	p.cur = onB
-	if p.heldForTest(p.sess, "陈奕迅", "浮夸", now) || p.sess.scrobbleHold != "" {
-		t.Fatalf("换到没被挡的播放器照常记: held=%v hold=%q", p.sess.scrobbleHold != "", p.sess.scrobbleHold)
+	submitted := func(p *poller) (n int, bundles string) {
+		for _, r := range p.submitsInflight {
+			n++
+			bundles += r.meta.Bundle
+		}
+		return n, bundles
+	}
+	setup := func(t *testing.T) (*poller, func(int) time.Time) {
+		at := handleClock()
+		withScrobbleHold(t, scopedLease("s", tested, at(0), at(0).Add(time.Hour)))
+		withParkedTestTracks(t)
+		return handleTestPoller(t, songOn(tested, 0, at(0))), at
+	}
+
+	t.Run("先挡后真:挡着的时长不算进真收听", func(t *testing.T) {
+		p, at := setup(t)
+		play(p, at, tested, 0, 25)
+		if p.sess.scrobbleHold == "" || p.sess.announcing {
+			t.Fatalf("被挡的播放器认上: hold=%q announcing=%v", p.sess.scrobbleHold, p.sess.announcing)
+		}
+		play(p, at, real, 30, 50)
+		if n, _ := submitted(p); n != 0 || p.sess.playedSecs != 20 || p.sess.scrobbleHold != "" || !p.sess.announcing {
+			t.Fatalf("真收听从零计、照常宣布: n=%d played=%v hold=%q announcing=%v", n, p.sess.playedSecs, p.sess.scrobbleHold, p.sess.announcing)
+		}
+		play(p, at, real, 55, 60)
+		if n, b := submitted(p); n != 1 || b != real {
+			t.Fatalf("真收听自己过了门槛照常提交: n=%d bundle=%s", n, b)
+		}
+	})
+	t.Run("先挡后真:开关已经收掉也认得出前半段", func(t *testing.T) {
+		p, at := setup(t)
+		play(p, at, tested, 0, 20)
+		writeScrobbleHold(t)
+		play(p, at, real, 25, 45)
+		if n, _ := submitted(p); n != 0 || p.sess.playedSecs != 20 {
+			t.Fatalf("前半段照旧不算: n=%d played=%v", n, p.sess.playedSecs)
+		}
+	})
+	t.Run("先真后挡:已够格的收听照常提交,后半段不提交", func(t *testing.T) {
+		p, at := setup(t)
+		play(p, at, real, 0, 30)
+		sent, ok := p.submitsInflight[p.sess]
+		if !ok {
+			t.Fatal("过门槛该提交")
+		}
+		// 第一次没发成,等着重试的时候换走了。
+		sent.err, sent.doneAt = errors.New("503"), at(30)
+		p.applySubmitOutcome(sent)
+		play(p, at, real, 35, 35)
+		if n, _ := submitted(p); n != 0 || p.sess.listenSent {
+			t.Fatalf("还在等重试: n=%d sent=%v", n, p.sess.listenSent)
+		}
+		play(p, at, tested, 40, 60)
+		if n, b := submitted(p); n != 1 || b != real {
+			t.Fatalf("前一段够格的提交一次: n=%d bundle=%s", n, b)
+		}
+		if p.sess.scrobbleHold == "" || p.sess.meta.Bundle != tested {
+			t.Fatalf("后一段照挡: hold=%q bundle=%s", p.sess.scrobbleHold, p.sess.meta.Bundle)
+		}
+	})
+	t.Run("真收听被测试播放打断一下又回来:接着原来那次计时,只提交一次", func(t *testing.T) {
+		p, at := setup(t)
+		play(p, at, real, 0, 20)
+		mine := p.sess
+		play(p, at, tested, 25, 30)
+		if p.sess == mine || p.sess.scrobbleHold == "" {
+			t.Fatal("测试播放另开会话、照挡")
+		}
+		play(p, at, real, 35, 60)
+		if n, b := submitted(p); p.sess != mine || n != 1 || b != real {
+			t.Fatalf("接回原来那次: same=%v n=%d bundle=%s", p.sess == mine, n, b)
+		}
+	})
+	t.Run("没有位置可核时,被打断的那段不算进原来那次", func(t *testing.T) {
+		p, at := setup(t)
+		blind := func(bundle string, s int) { handleTick(p, at(s), songOn(bundle, 0, time.Time{})) }
+		blind(real, 0)
+		blind(real, 10)
+		mine := p.sess
+		blind(tested, 15)
+		blind(tested, 25)
+		blind(real, 30)
+		blind(real, 35)
+		blind(real, 40)
+		if p.sess != mine || p.sess.playedSecs != 15 {
+			t.Fatalf("10 秒加回来之后的 5 秒: same=%v played=%v", p.sess == mine, p.sess.playedSecs)
+		}
+	})
+	t.Run("读空之后换了播放器回来不接上挡着的那次", func(t *testing.T) {
+		p, at := setup(t)
+		play(p, at, tested, 0, 25)
+		handleTick(p, at(28), snapshot{})
+		play(p, at, real, 30, 50)
+		if n, _ := submitted(p); n != 0 || p.sess.scrobbleHold != "" || p.sess.playedSecs != 20 {
+			t.Fatalf("该另开会话: n=%d hold=%q played=%v", n, p.sess.scrobbleHold, p.sess.playedSecs)
+		}
+	})
+	t.Run("都不挡的播放器之间换:照旧一次收听", func(t *testing.T) {
+		p, at := setup(t)
+		play(p, at, real, 0, 20)
+		mine := p.sess
+		play(p, at, other, 25, 40)
+		if n, _ := submitted(p); p.sess != mine || n != 1 {
+			t.Fatalf("不该拆开: same=%v n=%d", p.sess == mine, n)
+		}
+		// 再换到被挡的:比的是此刻这个播放器,不是开会话那个。
+		play(p, at, tested, 45, 50)
+		if p.sess == mine || p.sess.scrobbleHold == "" {
+			t.Fatalf("换到被挡的照挡: same=%v hold=%q", p.sess == mine, p.sess.scrobbleHold)
+		}
+	})
+}
+
+// 放掉请求写宿主浏览器,报会话的是它的媒体进程:停着的和会话上的都放掉;别的播放器不动。
+func TestUnparkRequestMatchesHostBundle(t *testing.T) {
+	at := handleClock()
+	withScrobbleHold(t, scopedLease("s", "com.apple.Safari", at(0), at(0).Add(time.Hour)))
+	withParkedTestTracks(t)
+	saved := scrobbleHoldUnparkPath
+	scrobbleHoldUnparkPath = filepath.Join(t.TempDir(), "unpark.json")
+	t.Cleanup(func() { scrobbleHoldUnparkPath = saved })
+	p := handleTestPoller(t, songOn("com.apple.WebKit.GPU", 0, at(0)))
+	p.parked.park("com.apple.Music", "陈奕迅", "十年", at(0))
+	handleTick(p, at(0), songOn("com.apple.WebKit.GPU", 0, at(0)))
+	if p.sess.scrobbleHold == "" || !p.parked.holds("com.apple.WebKit.GPU", "陈奕迅", "浮夸") {
+		t.Fatalf("写 Safari 挡得住它的媒体进程: hold=%q", p.sess.scrobbleHold)
+	}
+	if err := os.WriteFile(scrobbleHoldUnparkPath, []byte(`{"bundles":["com.apple.Safari"]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p.takeUnparkRequest()
+	if p.sess.scrobbleHold != "" || p.parked.holds("com.apple.WebKit.GPU", "陈奕迅", "浮夸") || !p.parked.holds("com.apple.Music", "陈奕迅", "十年") {
+		t.Fatalf("按宿主放掉: hold=%q", p.sess.scrobbleHold)
 	}
 }
 

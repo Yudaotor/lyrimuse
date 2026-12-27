@@ -651,13 +651,19 @@ struct AccountLinkingTab: View {
         .onReceive(config.objectWillChange.debounce(for: .milliseconds(1200), scheduler: DispatchQueue.main)) {
             Task { await performAutoSave() }
         }
-        // 启动那一下钥匙串没读出来时账号全显示成未连接:进这一页再读一次。
-        .onAppear { config.reloadIfVaultWasUnreadable() }
+        // 启动那一下钥匙串没读出来时账号全显示成未连接:进这一页再读一次。上次没存成的也再存一次。
+        .onAppear {
+            config.reloadIfVaultWasUnreadable()
+            Task { await config.retryFailedSave() }
+        }
         // 兜底:防抖计时器还没到 1.2 秒、用户就切换到别的账号卡片(这个 View 会被销毁
         // 重建)或者关掉设置窗口,不能让这最后一段编辑内容悄悄丢掉不生效。
         .onDisappear {
             if config.isDirty {
-                Task { await performAutoSave() }
+                Task {
+                    await performAutoSave()
+                    await config.retryFailedSave()
+                }
             }
         }
         .alert(
@@ -3529,8 +3535,7 @@ struct AccountLinkingTab: View {
     }
 
     private func performAutoSave() async {
-        // 用 autoSaveHasFreshChanges 不是 isDirty:上次保存失败后内容没再变时不自动重存,否则 save() 把 lastError 再发一次
-        // objectWillChange、1.2s 去抖又触发,成了死循环(14 章决策 394)。用户改点什么、或点状态条「重试」才再存。
+        // 不能只看 isDirty:没存成时 lastError 一变又会走到这里,同一份内容反复存、反复报(14 章决策 394)。
         guard config.autoSaveHasFreshChanges, !isSaving else { return }
         isSaving = true
         defer { isSaving = false }

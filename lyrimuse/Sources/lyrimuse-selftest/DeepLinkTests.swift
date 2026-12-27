@@ -1451,6 +1451,9 @@ func runDeepLinkTests() {
                     && link("lyrimuse://debug/discord-desktop?as=not-running&delay-ms=10001") == nil
                     && link("lyrimuse://debug/discord-desktop?as=not-running&presence=maybe") == nil
                     && link("lyrimuse://debug/discord-desktop") == nil, true, "debug: Discord 桌面版认不出的档、延迟越界、开关认不出、什么都没带都不认")
+        expectEqual(link("lyrimuse://debug/engine-restart"), .debug(.engineRestart), "debug: 重启歌词引擎")
+        expectEqual([link("lyrimuse://debug/apply-status?do=retry"), link("lyrimuse://debug/apply-status?do=Dismiss"), link("lyrimuse://debug/apply-status")],
+                    [.debug(.applyStatus(retry: true)), .debug(.applyStatus(retry: false)), nil], "debug: 保存失败提示的重试 / 关闭,没带动作不认")
         expectEqual(link("lyrimuse://debug/engine-alive?state=down") == nil
                     && link("lyrimuse://debug/engine-alive") == nil, true, "debug: 引擎在不在认不出的、没带都不认")
         expectEqual([link("lyrimuse://debug/controls-withheld?state=on"), link("lyrimuse://debug/controls-withheld?state=OFF"),
@@ -2711,7 +2714,7 @@ func runDeepLinkTests() {
             .debug(.screenVisible(seconds: 300)), .debug(.transcriptFollowReveal),
             .debug(.notchLockScreen(state: .locked, session: .locked)), .debug(.notchLockScreen(state: nil, session: .unlocked)),
             .debug(.notchLockScreen(state: .system, session: .system)), .debug(.notchLockScreen(state: .unlocked, session: nil)),
-            .debug(.engineAlive(override: true)), .debug(.engineAlive(override: false)), .debug(.engineAlive(override: nil)),
+            .debug(.engineAlive(override: true)), .debug(.engineAlive(override: false)), .debug(.engineAlive(override: nil)), .debug(.engineRestart),
             .debug(.discordDesktop(as: .notInstalled, delayMs: 3000, presence: true)), .debug(.discordDesktop(as: .notRunning)),
             .debug(.discordDesktop(as: nil, presence: false)), .debug(.discordDesktop(as: nil)),
             .debug(.controlsWithheld(override: true)), .debug(.controlsWithheld(override: false)),
@@ -2732,7 +2735,7 @@ func runDeepLinkTests() {
             .debug(.listenBrainzLink(.invalid)), .debug(.listenBrainzLink(.unreachable)), .debug(.listenBrainzLink(.rejected)),
             .debug(.listenBrainzLink(.validated)), .debug(.listenBrainzLink(.savedInvalid)), .debug(.listenBrainzLink(.savedUnreachable)),
             .debug(.listenBrainzLink(.change)),
-            .debug(.accountSave(nil)), .debug(.accountSave(.saving)), .debug(.accountSave(.failed)), .debug(.accountSave(.saved)),
+            .debug(.applyStatus(retry: true)), .debug(.applyStatus(retry: false)), .debug(.accountSave(nil)), .debug(.accountSave(.saving)), .debug(.accountSave(.failed)), .debug(.accountSave(.saved)),
             .debug(.translationService(nil)), .debug(.translationService(.init(service: .deepl, state: .empty))),
             .debug(.translationService(.init(service: .microsoft, state: .failed(.auth)))),
             .debug(.translationService(.init(service: .niutrans, state: .failed(.authOrQuota), endpoint: "http://127.0.0.1:8899/x"))),

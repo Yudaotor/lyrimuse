@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import LyrimuseCore
 import os
 
 private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "engine-restart")
@@ -39,7 +40,15 @@ public final class EngineRestartCoordinator: ObservableObject {
 
     /// 有一次重启在排队(去抖等待中)或正在执行。设置窗口底部的状态条(EngineApplyStatusBar)据此显示
     /// 「正在应用到后台服务…」。只是可见性信号,不参与去抖逻辑。
-    @Published public private(set) var isRestarting = false
+    @Published public private(set) var isRestarting = false {
+        didSet { grace.restartChanged(active: isRestarting, now: ProcessInfo.processInfo.systemUptime) }
+    }
+    private var grace = EngineRestartGrace()
+
+    /// 设置页读到一次引擎状态时问:没在跑是不是这次重启造成的、先别当问题报(见 `EngineRestartGrace`)。
+    func excusesDowntime(running: Bool, askedAt: TimeInterval) -> Bool {
+        grace.excuses(running: running, askedAt: askedAt)
+    }
 
     private init() {}
 

@@ -152,7 +152,7 @@ public final class SafariStallWatch: @unchecked Sendable {
         let wanted = pages.filter { platformIDs.contains($0.platformID) }
         func js(for url: String) -> String? { wanted.first { url.contains($0.host) }?.js }
         var fallback: Sample?
-        let playing: Sample? = try BrowserCopies.first(copies) { browser in
+        return try BrowserCopies.first(copies, orHeld: { fallback }) { browser in
             try BrowserTabScan.first(browser, activeFirst: false, where: { js(for: $0) != nil }) { window, tab, url in
                 guard let sample = parseSample(try browser.execute(js(for: url) ?? "", in: tab, of: window, timeout: readTimeout)) else { return nil }
                 if !sample.paused { return sample }
@@ -160,7 +160,6 @@ public final class SafariStallWatch: @unchecked Sendable {
                 return nil
             }
         }
-        return playing ?? fallback
     }
 
     // MARK: - 状态

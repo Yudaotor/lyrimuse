@@ -344,9 +344,7 @@ public final class EnrichCacheStore: ObservableObject {
 
     /// 歌词目录跟主目录(废纸篓所在)不在同一个卷上:引擎把歌词文件挪进废纸篓会失败、改成直接删
     /// (lyrimuse-engine/enrichedit.go `trashFile`)。读不出卷信息时按同一个卷算。
-    /// 查卷会走文件系统,歌词目录在网络盘上会卡住调用线程;真删(delete(keys:))这条路径不在渲染热路径上,直接读。
-    private static var lyricsDirMissesTrash: Bool { missesTrash(lyricsDir: lyricsDir) }
-
+    /// 要问文件系统,歌词目录在没响应的网络盘上时会卡住,别在主线程上调。
     nonisolated private static func missesTrash(lyricsDir: URL) -> Bool {
         let keys: Set<URLResourceKey> = [.volumeIdentifierKey]
         guard let dirVolume = try? lyricsDir.resourceValues(forKeys: keys).volumeIdentifier,
@@ -355,22 +353,26 @@ public final class EnrichCacheStore: ObservableObject {
         return !dirVolume.isEqual(homeVolume)
     }
 
-    /// lyricsDirMissesTrash 的后台预算结果,给界面文案(多选面板、删除确认框)读:渲染时读它、不当场查卷,免得歌词目录
-    /// 在网络盘上时每次渲染都卡主线程。开窗、换歌词文件夹时后台刷新(scheduleTrashVolumeRefresh);真删仍当场查新鲜值。
-    private static let cachedMissesTrash = OSAllocatedUnfairLock(initialState: false)
+    /// 最近一次在后台查到的:哪个歌词目录、挪不挪得进废纸篓。界面文案读它,画界面时不查卷。
+    @Published private var trashVolume: (lyricsDir: URL, misses: Bool)?
 
-    /// 后台线程重算歌词目录跟废纸篓是否同卷,结果缓存给界面文案读。在主线程取一次目录 URL(不查卷),查卷挪到后台。
-    static func scheduleTrashVolumeRefresh() {
-        let dir = lyricsDir
-        Task.detached(priority: .utility) {
-            let v = missesTrash(lyricsDir: dir)
-            cachedMissesTrash.withLock { $0 = v }
+    /// 在后台查一次此刻的歌词目录。开窗、换歌词文件夹时调。
+    func refreshTrashVolume() {
+        let dir = Self.lyricsDir
+        Task {
+            let misses = await Task.detached(priority: .userInitiated) { Self.missesTrash(lyricsDir: dir) }.value
+            // 查的这会儿又换了文件夹:那次自己会查。
+            guard dir == Self.lyricsDir else { return }
+            trashVolume = (dir, misses)
         }
     }
 
-    /// 界面文案用(删这么多条会不会先自动备份):读后台缓存的卷信息,不在渲染时查卷。真删请用 deletionTakesSnapshot。
-    static func deletionTakesSnapshotForDisplay(count: Int) -> Bool {
-        count >= autoSnapshotDeleteThreshold || cachedMissesTrash.withLock { $0 }
+    /// 删这么多条之前会不会先自动备份,给确认框和多选面板写文案用。还没查到(刚开窗、刚换文件夹、网络盘没响应)时说会备份,
+    /// 调用方把这句话交给 `delete(keys:snapshot:)`,那里照着备份。
+    func deletionTakesSnapshot(count: Int) -> Bool {
+        if count >= Self.autoSnapshotDeleteThreshold { return true }
+        guard let trashVolume, trashVolume.lyricsDir == Self.lyricsDir else { return true }
+        return trashVolume.misses
     }
 
     private var raw = EnrichRawSnapshot()
@@ -1787,7 +1789,8 @@ public final class EnrichCacheStore: ObservableObject {
         await delete(keys: [key])
     }
 
-    public func delete(keys: Set<String>) async {
+    /// `snapshot`:确认框已经答应会先备份。没答应的照样当场再查一次卷。
+    public func delete(keys: Set<String>, snapshot promised: Bool = false) async {
         // 只删真的还在缓存里的 key —— 选中集合里可能残留已失效的 key(筛选变了 / 点过刷新 / 别处删过),
         // 混进来不会删错东西(引擎那边也只删在的),但会让"删了 N 条"和要不要打快照的判断虚高。
         let victims = isReleased
@@ -1796,7 +1799,10 @@ public final class EnrichCacheStore: ObservableObject {
         guard !victims.isEmpty else { return }
         // 阈值以上才先打快照:打一份要读几千个小文件、压缩十几 MB,删一条付不起;删一条也够不上"手滑毁一片",
         // 它的兜底是引擎把文件挪进废纸篓。歌词目录跟废纸篓不在一个卷上时这个兜底没有(引擎挪不过去就直接删),删一条也打。
-        if Self.deletionTakesSnapshot(count: victims.count) {
+        let lyricsDir = Self.lyricsDir
+        var snapshot = promised || victims.count >= Self.autoSnapshotDeleteThreshold
+        if !snapshot { snapshot = await Task.detached(priority: .userInitiated) { Self.missesTrash(lyricsDir: lyricsDir) }.value }
+        if snapshot {
             guard await takeAutoSnapshot(reason: "delete") else { return }
         } else {
             lastAutoSnapshotURL = nil // 这次没打快照,下面那行日志别写成上一次的
@@ -1874,11 +1880,6 @@ public final class EnrichCacheStore: ObservableObject {
 
     /// 批量删除到几条起,值得先打一份自动快照。见 delete(keys:) 里那段注释。
     static let autoSnapshotDeleteThreshold = 5
-
-    /// 删这么多条之前会不会先打自动快照。确认框、多选面板写「会自动备份」还是「无法撤销」也按它,跟 delete(keys:) 不分叉。
-    static func deletionTakesSnapshot(count: Int) -> Bool {
-        count >= autoSnapshotDeleteThreshold || lyricsDirMissesTrash
-    }
 
     /// 破坏性操作前打自动快照。返回 false = 有歌词文件却没备份成(打包失败、盘满),调用方就此停手:
     /// 确认框承诺了「会先自动备份」,备份没成还照删,出了事就没有可恢复层。歌词文件夹里本来就没有

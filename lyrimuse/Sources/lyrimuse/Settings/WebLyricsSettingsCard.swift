@@ -206,6 +206,11 @@ struct WebLyricsLANLinks {
     var host: URL?
     var ip: URL?
 
+    init() {}
+
+    @MainActor
+    init(_ server: WebLyricsServer) { refresh(server) }
+
     @MainActor
     mutating func refresh(_ server: WebLyricsServer) {
         guard let ipURL = server.lanIPURL else {

@@ -5779,8 +5779,6 @@ private struct PlayerSettingsTab: View {
     @State private var engineState: LaunchdJobState = .notRegistered
     /// 上面那份读到过没有。
     @State private var engineStateLoaded = false
-    /// 引擎正被协调器重启(去抖等待或执行中)。重启期间引擎短暂下线不算「需要处理」,否则那张卡会跳上去又跳回。
-    @State private var engineRestarting = false
     /// 「权限与服务」里收起的两组。不记住,每次打开设置都是收着的。
     @State private var grantedExpanded = false
     @State private var idleExpanded = false
@@ -7239,9 +7237,9 @@ private struct PlayerSettingsTab: View {
         let showsYtmRsRemote = (stores.players.contains(.ytmRs) || stores.players.contains(.auto))
             && InstalledPlayersCache.current().contains(.ytmRs)
         let layout = permissionLayout(automation: automationTargets, disk: diskTargets, accessibility: accessibilityTargets)
-        // 引擎状态还没读到时不算没在跑,不然进页时这张卡会闪一下;协调器正在重启(引擎短暂下线)时也不算,
-        // 不然那张卡会跳进「需要处理」再跳回(14 章决策 390)。
-        let engineNeedsAttention = engineStateLoaded && !shownEngineState.isRunning && !engineRestarting
+        // 引擎状态还没读到时不算没在跑,不然进页时这张卡会闪一下;App 自己重启引擎造成的也不算,不然那一行会跳进
+        // 「需要处理」再跳回(14 章决策 390)。
+        let engineNeedsAttention = engineStateLoaded && !shownEngineState.isRunning && !playerHealth.engineExcused
         let attention: [PermissionCardRow] = (engineNeedsAttention ? [.engine] : []) + layout.attention.map { .permission($0) }
         var rest: [PermissionCardRow] = engineNeedsAttention ? [] : [.engine]
         rest += PermissionBoard.Layout.collapses(layout.granted) ? [.granted] : layout.granted.map { .permission($0) }
@@ -7322,9 +7320,7 @@ private struct PlayerSettingsTab: View {
             refreshEngineFolderFindings()
             refreshEngineBackgroundItem()
         }
-        .onReceive(EngineRestartCoordinator.shared.$isRestarting) { restarting in
-            if restarting != engineRestarting { engineRestarting = restarting }
-        }
+        .onChange(of: engineNeedsAttention, initial: true) { _, shown in playerHealth.engineShownAsProblem = shown }
     }
 
     /// 两张卡里的一行。

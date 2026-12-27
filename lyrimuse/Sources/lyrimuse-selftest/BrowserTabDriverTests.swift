@@ -243,8 +243,8 @@ private func browserCopies() {
     }
     expectEqual([outcome([.failure(.outOfTime), .success(nil)]), outcome([.failure(.timedOut), .failure(.gone)]), outcome([.failure(.gone), .success(nil)]),
                  outcome([.failure(.gone)]), outcome([])],
-                [.success(nil), .failure(.timedOut), .success(nil), .failure(.gone), .success(nil)],
-                "几份浏览器: 一份都没问成才往外抛;有一份问成了(哪怕是 nil)就交回 nil,不因另一份超时整个作废")
+                [.failure(.outOfTime), .failure(.timedOut), .success(nil), .failure(.gone), .success(nil)],
+                "几份浏览器: 有一份没回就往外抛,不当成没有")
     let rules = [(platformID: "youtubeMusic", urlContains: "music.youtube.com")]
     expectEqual(try? BrowserPositionProbe.identify([one(ytm, .success("甲")), one(ytm, .success("乙"))], rules: rules), "youtubeMusic:甲\nyoutubeMusic:乙\n",
                 "几份浏览器: 标题每份都读")
@@ -252,8 +252,22 @@ private func browserCopies() {
                 "几份浏览器: 进度取在放的那份")
     expectEqual((try? SafariStallWatch.readClock([one(ytm, .success("CLOCK:1|1|0|1000")), one(ytm, .success("CLOCK:2|0|0|1000"))], platformIDs: ["youtubeMusic"]))??.clock,
                 2, "几份浏览器: 页面的钟取在放的那份")
-    expectEqual((try? SafariStallWatch.readClock([one(ytm, .success("CLOCK:5|1|0|1000")), one(ytm, .failure(.outOfTime))], platformIDs: ["youtubeMusic"]))??.clock,
-                5, "几份浏览器: 前一份读到暂停的钟、后一份超时,交回前一份的兜底,不整个作废")
+    // 一份已经拿到结果、另一份用完时限:交回拿到的,哪份在前都一样。一份没有、另一份没回:照旧抛出,不说没有。
+    func raises(_ body: () throws -> some Any) -> F? {
+        do { _ = try body(); return nil } catch { return error as? F }
+    }
+    let silent = { one(ytm, .failure(.outOfTime)) }
+    for (order, both) in [("后一份没回", { (hit: FakeBrowser) in [hit, silent()] }), ("前一份没回", { (hit: FakeBrowser) in [silent(), hit] })] {
+        expectEqual((try? SafariStallWatch.readClock(both(one(ytm, .success("CLOCK:5|1|0|1000"))), platformIDs: ["youtubeMusic"]))??.clock,
+                    5, "几份浏览器: \(order),页面的钟交回读到的暂停那份")
+        expectEqual(scan(both(one(ytm, .success("PAUSED:旧")))), .found("旧"), "几份浏览器: \(order),网页脚本交回暂停的那页")
+        expectEqual(try? BrowserPositionProbe.identify(both(one(ytm, .success("甲"))), rules: rules), "youtubeMusic:甲\n", "几份浏览器: \(order),标题交回读到的")
+        expectEqual([raises { try SafariStallWatch.readClock(both(one(other)), platformIDs: ["youtubeMusic"]) },
+                     raises { try BrowserTabProbeScript.scan(both(one(ytm)), hostMarker: "music.youtube.com", js: "1", eventTimeoutSeconds: 1) },
+                     raises { try BrowserPositionProbe.identify(both(one(other)), rules: rules) },
+                     raises { try BrowserPositionProbe.read(both(one(ytm)), urlContains: "music.youtube.com", js: "1") }],
+                    [.outOfTime, .outOfTime, .outOfTime, .outOfTime], "几份浏览器: \(order),别的份都没有时往外抛,不当成没有")
+    }
     let front = one(other), back = one(ytm)
     expectEqual(try? BrowserPositionProbe.reveal([(front, 5), (back, 7)], urlContains: "music.youtube.com"), 7, "几份浏览器: 交回有标签页的那份的进程号")
     expectEqual([front.events.contains("activate"), back.events.contains("activate")], [false, true], "几份浏览器: 只把有标签页的那份翻到台前")

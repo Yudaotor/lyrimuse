@@ -2763,7 +2763,11 @@ struct LyricsManagerView: View {
             guard closedContent.windowAppeared() else { return }
             AuxiliaryWindowActivation.windowDidAppear("lyrics-manager")
             store.holdSnapshot("lyrics-manager")
-            EnrichCacheStore.scheduleTrashVolumeRefresh()
+            store.refreshTrashVolume()
+        }
+        // 窗口开着时在设置里换了歌词文件夹。这里收到时属性还没换上,下一轮主线程再查。
+        .onReceive(FeatureSettingsStore.shared.$lyricsDir.dropFirst().removeDuplicates().receive(on: DispatchQueue.main)) { _ in
+            store.refreshTrashVolume()
         }
         // 切回 App 时重新读一次盘。
         //
@@ -2896,7 +2900,7 @@ struct LyricsManagerView: View {
         }
         let pending = Set(pendingDeleteKeys)
         let manual = store.summaries.filter { pending.contains($0.key) && $0.isManualOriginal }.count
-        if EnrichCacheStore.deletionTakesSnapshotForDisplay(count: pendingDeleteKeys.count) {
+        if store.deletionTakesSnapshot(count: pendingDeleteKeys.count) {
             guard manual > 0 else {
                 return L10n.t("已导出的歌词文件将一并删除。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同")
             }
@@ -2911,8 +2915,10 @@ struct LyricsManagerView: View {
     private func performPendingDelete() {
         let victims = Set(pendingDeleteKeys)
         guard !victims.isEmpty else { return }
+        // 单条的确认框不提备份,不算答应过。
+        let promised = victims.count > 1 && store.deletionTakesSnapshot(count: victims.count)
         Task {
-            await store.delete(keys: victims)
+            await store.delete(keys: victims, snapshot: promised)
             // 已删的 key 必须自己从选中集合里拿掉,别指望 SwiftUI 替你收拾。
             selectedKeys.subtract(victims)
             dropEditorIfEntryGone()
@@ -2986,7 +2992,7 @@ struct LyricsManagerView: View {
                         }
                     }
                     if manual > 0 {
-                        Text(EnrichCacheStore.deletionTakesSnapshotForDisplay(count: picked.count)
+                        Text(store.deletionTakesSnapshot(count: picked.count)
                              ? L10n.t("删除前会自动备份，可在「⋯」菜单中恢复") : L10n.t("人工修正过的歌词删除后无法恢复"))
                             .font(.callout)
                             .foregroundStyle(.secondary)

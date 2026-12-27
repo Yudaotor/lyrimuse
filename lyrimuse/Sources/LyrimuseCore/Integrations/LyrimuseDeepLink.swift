@@ -41,9 +41,11 @@ import LyrimuseCoreLyrics
 ///     debug/accessibility-access?scope=partial&allowed=<bundle id,…>   当作辅助功能权限放行到这一步(`none` / `partial` / `full`,
 ///                                   `off=1` 收掉):只改 Lyrimuse 自己的判断,不动系统授权
 ///     debug/account-save?state=saved   账号类页面底部那条保存状态当作正在保存 / 失败 / 刚保存完(`off` 交还):不写配置和钥匙串
+///     debug/apply-status?do=retry   同设置窗口底部保存失败提示上的「重试」(`dismiss` = 「关闭」)
 ///     debug/live-activity?offer=on   实时活动:假装给用 / 不给用、开关、当作手动关掉、重新显示、固定一条提示(见 `LiveActivityDebug`)
 ///     debug/dock-progress?on=1      Dock 图标上的播放进度:拨开关、拨「在 Dock 中显示」(都写真设置)、当作低电量模式、
 ///                                   把交给 Dock 的那张画成 PNG(见 `DockProgressDebug`)
+///     debug/engine-restart          重启歌词引擎,同设置里的「重启歌词引擎」
 ///     debug/open-player             把正在放的播放器带到台前,同点来源角标(网页平台翻到正在放歌的标签页)
 ///     debug/push-hold?minutes=60&id=<名字>   推送暂停:这段时间引擎不推听歌报告等消息,关掉后漏的那期照常补推(`off=1` 收掉)
 ///     debug/volume?percent=50&expect=vlc   对当前播放器发控制的几条(favorite、seek、volume)带 `expect` 时,当前播放器不是这家就不发;
@@ -682,6 +684,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 歌词引擎常驻进程当作在 / 不在,不看真的进程(`debug/engine-alive?state=present|absent|auto`,`auto` = 交还给它)。
         /// 宽限照算,不停用户的引擎就能验展示面的「歌词引擎未运行」。nil = auto。
         case engineAlive(override: Bool?)
+        /// 重启歌词引擎(`debug/engine-restart`),跟设置里的「重启歌词引擎」同一条路(去抖、等新进程起来)。
+        case engineRestart
         /// Discord「正在听」把桌面版当作没装 / 没开(`debug/discord-desktop?as=not-installed|not-running`):后台照常问 LaunchServices,
         /// 问之前先等 `delay-ms` 毫秒(0…`maxDiscordDesktopDelayMs`),答案换成这一档;期间不连 Discord 的套接字,不往用户的 Discord 发状态。
         /// `presence=1|0` 顺带开 / 关「在 Discord 上显示」(同设置页那个开关)。`off=1` 交还给真的(as 为 nil),带 `presence=0` 时先关开关再交还。
@@ -727,6 +731,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 账号类页面底部当作正在保存 / 保存失败(带「重试」的浮条)/ 刚保存完(`debug/account-save?state=saving|failed|saved`,`off` = 交还,nil)。
         /// 不写配置和钥匙串;要 Last.fm、ListenBrainz、推送提醒、网页推送之一开着。见 `AutosaveBarPreview`。
         case accountSave(AutosaveBarPreview?)
+        /// 设置窗口底部那条保存失败提示上的两颗按钮(`debug/apply-status?do=retry|dismiss`):重试真的再存一次,关闭只收掉提示。
+        case applyStatus(retry: Bool)
         /// 设置「翻译来源」里展开这一家的密钥那几行,当作处在这种状态
         /// (`debug/translation-service?service=microsoft|deepl|niutrans|google|llm&state=empty|saved|testing|ok|auth|quota|auth_quota|rate|language|unreachable|service|model|format|region|live`,
         /// `off=1` = 交还,nil)。带 `endpoint=http://127.0.0.1:<端口>` 时拿一把假密钥对那台假服务器真跑一次「测试」,只认回环地址;
@@ -2434,6 +2440,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.engineAlive(override: nil))
             default: return nil
             }
+        case ("debug", "/engine-restart"): self = .debug(.engineRestart)
         case ("debug", "/discord-desktop"):
             let presenceText = value("presence")
             let presence = presenceText.flatMap(Self.parseBool)
@@ -2537,6 +2544,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 self = .debug(.accountSave(preview))
             } else {
                 return nil
+            }
+        case ("debug", "/apply-status"):
+            switch value("do")?.lowercased() {
+            case "retry": self = .debug(.applyStatus(retry: true))
+            case "dismiss": self = .debug(.applyStatus(retry: false))
+            default: return nil
             }
         case ("debug", "/translation-service"):
             if value("off") == "1" {
@@ -3850,6 +3863,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                     value.map { [URLQueryItem(name: name, value: $0.locked.map { $0 ? "locked" : "unlocked" } ?? system)] } ?? []
                 }
                 components.queryItems = item("state", state, system: "auto") + item("session", session, system: "real")
+            case .engineRestart:
+                components.path = "/engine-restart"
             case let .engineAlive(override):
                 components.path = "/engine-alive"
                 components.queryItems = [URLQueryItem(name: "state", value: override.map { $0 ? "present" : "absent" } ?? "auto")]
@@ -3909,6 +3924,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .accountSave(preview):
                 components.path = "/account-save"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "off")]
+            case let .applyStatus(retry):
+                components.path = "/apply-status"
+                components.queryItems = [URLQueryItem(name: "do", value: retry ? "retry" : "dismiss")]
             case let .translationService(preview):
                 components.path = "/translation-service"
                 if let preview {

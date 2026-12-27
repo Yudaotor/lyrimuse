@@ -92,6 +92,9 @@ final class ReportingSwitchNotifier {
         guard let url = running ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
-        NSWorkspace.shared.openApplication(at: url, configuration: configuration)
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in
+            guard let error else { return }
+            shared.log.notice("opening \(bundleID, privacy: .public) from the reporting switch hint failed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 }

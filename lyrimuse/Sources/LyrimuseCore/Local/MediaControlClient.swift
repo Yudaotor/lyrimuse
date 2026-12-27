@@ -481,11 +481,7 @@ public enum MediaControlClient {
     /// NSRunningApplication 在后台线程上偶尔返回空,保持期间别照它判(会提前放手)。
     private static var gapHoldPID: (bundleID: String, pid: pid_t)?
 
-    private static func processAlive(_ pid: pid_t) -> Bool {
-        // `kill(≤0, 0)` 会打到整组进程、返回成功,误判成「在跑」。
-        guard pid > 0 else { return false }
-        return kill(pid, 0) == 0 || errno == EPERM
-    }
+    private static func processAlive(_ pid: pid_t) -> Bool { PlayerProcess.isAlive(pid) }
 
     /// `NSRunningApplication` 偶尔给出 -1 / 0 这种无效进程号,记下来会被 `processAlive` 当成一直在跑,只认大于 0 的。纯函数。
     public static func validPID(_ raw: pid_t?) -> pid_t? {

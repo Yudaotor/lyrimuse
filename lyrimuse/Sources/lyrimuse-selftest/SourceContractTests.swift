@@ -5847,18 +5847,20 @@ func runSourceContractSettingsTests() {
                     && sourceBody("private var artistChip", in: manager).contains("dropAlbumOfOtherArtist()")
                     && sourceBody("private func dropAlbumOfOtherArtist()", in: manager).contains("albumOptions.contains(where: { $0.key == album })"),
                     true, "歌词管理: 专辑跟着选的歌手收窄,换歌手时去掉不是他的专辑")
-        // 「会自动备份」跟真正打快照用同一个判断:真打快照(delete)当场查新鲜卷信息;渲染路径(删除确认文案、多选面板)
-        // 改读后台预算好的缓存(deletionTakesSnapshotForDisplay),不在主线程查卷——歌词目录在网络盘上会卡住。
-        // 预算在开窗时后台刷新(scheduleTrashVolumeRefresh 走 Task.detached)。见 11 章决策 212。
-        expectEqual(sourceBody("public func delete(keys: Set<String>) async", in: storeSource).contains("if Self.deletionTakesSnapshot(count: victims.count) {")
-                    && sourceBody("private var batchDeleteMessage", in: manager).contains("EnrichCacheStore.deletionTakesSnapshotForDisplay(count: pendingDeleteKeys.count)")
-                    && sourceBody("private var batchSelectionPanel", in: manager).contains("EnrichCacheStore.deletionTakesSnapshotForDisplay(count: picked.count)")
-                    && sourceBody("static func deletionTakesSnapshot(count: Int)", in: storeSource).contains("count >= autoSnapshotDeleteThreshold || lyricsDirMissesTrash")
-                    && sourceBody("static func deletionTakesSnapshotForDisplay(count: Int)", in: storeSource).contains("cachedMissesTrash.withLock")
-                    && !sourceBody("static func deletionTakesSnapshotForDisplay(count: Int)", in: storeSource).contains("missesTrash(lyricsDir")
-                    && sourceBody("static func scheduleTrashVolumeRefresh()", in: storeSource).contains("Task.detached")
-                    && sourceHas(manager, "EnrichCacheStore.scheduleTrashVolumeRefresh()"),
-                    true, "歌词管理: 删除文案读后台预算的卷信息、不在渲染时查卷,真打快照仍当场查")
+        // 「会自动备份」:画界面只读后台查好的那份,没查到(刚开窗、刚换文件夹)时说会备份,答应过的照着备份;没答应的删之前在后台再查一次卷。
+        let deleteBody = sourceBody("public func delete(keys: Set<String>, snapshot promised: Bool = false) async", in: storeSource)
+        let wording = sourceBody("func deletionTakesSnapshot(count: Int) -> Bool {", in: storeSource)
+        expectEqual([sourceHas(deleteBody, "var snapshot = promised || victims.count >= Self.autoSnapshotDeleteThreshold\nif !snapshot { snapshot = await Task.detached(priority: .userInitiated) { Self.missesTrash(lyricsDir: lyricsDir) }.value }\nif snapshot {"),
+                     sourceBody("private var batchDeleteMessage", in: manager).contains("store.deletionTakesSnapshot(count: pendingDeleteKeys.count)"),
+                     sourceBody("private var batchSelectionPanel", in: manager).contains("store.deletionTakesSnapshot(count: picked.count)"),
+                     sourceHas(wording, "guard let trashVolume, trashVolume.lyricsDir == Self.lyricsDir else { return true }"),
+                     wording.contains("missesTrash("),
+                     sourceHas(sourceBody("func refreshTrashVolume()", in: storeSource), "guard dir == Self.lyricsDir else { return }"),
+                     sourceHas(sourceBody("private func performPendingDelete()", in: manager), "let promised = victims.count > 1 && store.deletionTakesSnapshot(count: victims.count)\nTask {\nawait store.delete(keys: victims, snapshot: promised)"),
+                     sourceCount(manager, "store.refreshTrashVolume()") == 2,
+                     sourceHas(manager, ".onReceive(FeatureSettingsStore.shared.$lyricsDir.dropFirst().removeDuplicates().receive(on: DispatchQueue.main))")],
+                    [true, true, true, true, false, true, true, true, true],
+                    "歌词管理: 删除文案不在画界面时查卷,没查到不说错,换了歌词文件夹重查")
         // 弹确认框的菜单项带「…」。
         expectEqual(["清空全部缓存…", "清空全部时间轴校准…", "清空全部电台校准…"].allSatisfy { sourceBytes(manager, contain: "Label(L10n.t(\"\($0)\")") }
                     && sourceBody("private func multiItemMenu", in: manager).contains("删除选中的 %@ 条…"),

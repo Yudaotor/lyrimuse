@@ -33,6 +33,17 @@ final class PlayerHealthMonitor: ObservableObject {
     @Published private(set) var accessibilityMissingPlayers: [PlaybackPlayer] = []
     /// 最近一次读到的引擎服务状态;nil = 还没读过。播放器页那张卡片直接用它。
     @Published private(set) var engineState: LaunchdJobState?
+    /// 最近一次读到的「没在跑」是 App 自己重启引擎造成的,不算要处理。跟 `engineState` 同一次读数,先于它更新。
+    private(set) var engineExcused = false
+    /// 权限卡此刻把引擎那一行放在「需要处理」里没有(页面没开过为 nil)。只给 `debug/state` 看。
+    var engineShownAsProblem: Bool?
+    /// 正在显示的设置窗口那一个。只给 `debug/state` 看。
+    private(set) static weak var visible: PlayerHealthMonitor?
+
+    var debugState: [String: Any] {
+        ["engineState": engineState.map { String(describing: $0) as Any } ?? NSNull(), "engineExcused": engineExcused,
+         "engineShownAsProblem": engineShownAsProblem.map { $0 as Any } ?? NSNull(), "warnings": warnings.map { String(describing: $0) }]
+    }
 
     /// 徽标的悬停说明;没有警告时为 nil(侧栏据此决定画不画徽标)。
     var warningText: String? {
@@ -50,6 +61,7 @@ final class PlayerHealthMonitor: ObservableObject {
     static let launchdRecheckSeconds: TimeInterval = 60
 
     func start() {
+        Self.visible = self
         guard timer == nil else { return }
         refresh()
         timer = Timer.publish(every: 2, tolerance: 0.5, on: .main, in: .common).autoconnect()
@@ -132,6 +144,7 @@ final class PlayerHealthMonitor: ObservableObject {
         let lastState = engineState
         let lastQueryAt = lastLaunchdQueryAt
         let maxAge = Self.launchdRecheckSeconds
+        let askedAt = ProcessInfo.processInfo.systemUptime
         Task { [weak self] in
             let (engine, queriedAt) = await Task.detached(priority: .utility) { () -> (LaunchdJobState, TimeInterval?) in
                 let now = ProcessInfo.processInfo.systemUptime
@@ -149,16 +162,15 @@ final class PlayerHealthMonitor: ObservableObject {
             guard let self else { return }
             self.refreshInFlight = false
             if let queriedAt { self.lastLaunchdQueryAt = queriedAt }
+            self.engineExcused = EngineRestartCoordinator.shared.excusesDowntime(running: engine.isRunning, askedAt: askedAt)
             if engine != self.engineState { self.engineState = engine }
             let missingPlayers = targets.filter { missing.contains($0) }
             if missingPlayers != self.automationMissingPlayers { self.automationMissingPlayers = missingPlayers }
             if fullDiskDenied != self.fullDiskAccessDeniedPlayers { self.fullDiskAccessDeniedPlayers = fullDiskDenied }
             if accessibilityMissing != self.accessibilityMissingPlayers { self.accessibilityMissingPlayers = accessibilityMissing }
-            // 协调器正在重启引擎时它短暂下线,不报「歌词引擎未运行」,否则侧栏「权限与服务」那一行的红点会在重启期间闪一下(14 章决策 390)。
-            let engineRunning = engine.isRunning || EngineRestartCoordinator.shared.isRestarting
             let latest = PlayerHealth.warnings(.init(
                 automationMissingPlayers: missingPlayers,
-                engineServiceEnabled: engineEnabled, engineRunning: engineRunning,
+                engineServiceEnabled: engineEnabled, engineRunning: engine.isRunning || self.engineExcused,
                 fullDiskAccessDeniedPlayers: fullDiskDenied, accessibilityMissingPlayers: accessibilityMissing))
             if latest != self.warnings { self.warnings = latest }
         }

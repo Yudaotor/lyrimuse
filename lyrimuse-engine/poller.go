@@ -83,9 +83,8 @@ type playSession struct {
 	// scrobbleHold:这一首被认成测试播放的原因(测试期开关 / 测试曲名单),空串 = 照常记。认上之后不回落,
 	// 挡正在播放、收听提交和退出兜底,见 heldForTest(scrobblehold.go)。
 	scrobbleHold string
-	// scrobbleHoldBundle:认上 scrobbleHold 那一刻的播放器。会话 key 不含 bundle,同一首歌中途换到没被挡的播放器时
-	// 还是同一个 session;据此重判,免得测试期开关把那个播放器的真实收听也漏挡。测试曲名单的挡不看它(按歌手歌名认)。
-	scrobbleHoldBundle string
+	// player:这首歌中途换了播放器、会话照旧时,此刻放它的那个;没换过为空。读它用 holdPlayer()。
+	player string
 	// lastfmPending / lastfmSettled(Last.fm scrobble 时点):这次收听过了官方阈值
 	// (ListenBrainz / 网页中继那一刻已经提交)之后,Last.fm 那一路按用户选的更严时点
 	// (features().LastfmScrobblePoint)挂起、到点再发。pending 非 nil = 挂着;settled = 已经发过
@@ -1457,6 +1456,19 @@ func (p *poller) announce(now time.Time, why string) {
 func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 	key := p.cur.key()
 	isMusic := p.isTracked()
+	last, lastAt := p.recentFinalized, p.recentFinalizedAt
+	// 同一首歌换了播放器、测试期开关对两边的结论不一样:前一段收尾(够格的照常提交),后一段在下面另开会话从零计时。
+	// 要在补会话 meta 之前:那几步会把新播放器报的内容写进前一段。
+	split := isMusic && p.sess != nil && p.sess.key == key && !loopRestart && p.holdChangesWithPlayer(p.sess, now)
+	if split {
+		log.Printf("scrobble hold: %s - %s moved from %s to %s, counting them as separate listens",
+			p.cur.Artist, p.cur.Title, p.sess.holdPlayer(), p.cur.Bundle)
+		if !p.sess.lastSeenHasPos {
+			p.sess.lastSeen = time.Time{}
+		}
+		p.dropUndecidedEpisode()
+		p.finalize(now)
+	}
 	// 专辑回填通常比换歌晚一拍到(见 albumHintFor):同一首歌的会话元数据跟着补上,这样到点提交的
 	// Last.fm scrobble / 本地收听日志(它们用的是会话开始时那份 meta)也带上专辑。
 	if p.sess != nil && p.sess.key == key && p.sess.meta.AlbumHint == "" && p.cur.AlbumHint != "" {
@@ -1517,11 +1529,11 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 		p.finalize(now)
 		// 这个播放器换成了别的歌:它停着的测试曲放掉(见 parkedTestTracks)。
 		p.parked.moveOn(p.cur.Bundle, p.cur.Artist, p.cur.Title)
-		if p.recentFinalized != nil && p.recentFinalized.key == key && now.Sub(p.recentFinalizedAt) < nullResumeGraceWindow {
+		if last != nil && last.key == key && now.Sub(lastAt) < nullResumeGraceWindow && !p.holdChangesWithPlayer(last, now) {
 			// 短暂读空(比如 App 重启、更新那几秒)误判停播后同一首歌很快复现:续接旧
 			// session(播放进度/是否已提交过 listen 都带过去),不清零重开——否则这次
 			// 收听会被切成两段,各自达到阈值时向 LB 提交两条重复的 listen。
-			p.sess = p.recentFinalized
+			p.sess = last
 			p.sess.sodaPreviewPending = p.cur.SodaPreviewPending
 			p.sess.pnPending = false // 即将重新走一遍"是否需要挂起等歌词"的判定
 			p.sess.ended = false     // 会话还没完;挂着的 Last.fm 收听(lastfmPending)继续跟着它等到点
@@ -1536,7 +1548,11 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 			p.noteListeningTick(now)
 			p.sess.isAd = p.detectAdAtSessionStart()
 		}
-		p.recentFinalized = nil
+		// 测试播放抢了焦点又还回来时,真收听那一段还要接上(上面的 last);别的情况换过歌就不续。
+		if !split {
+			p.recentFinalized = nil
+		}
+		p.holdFollowsPlayer(now)
 		if p.cur.Spoken {
 			p.sess.isSpoken = true
 		} else if playerMarksSpoken(p.cur) {
@@ -1588,6 +1604,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 	if loopRestart {
 		held := p.sess.enrichHold
 		p.finalize(now)
+		p.parked.moveOn(p.cur.Bundle, p.cur.Artist, p.cur.Title)
 		p.recentFinalized = nil
 		p.sess = &playSession{key: key, meta: p.cur, startedAt: now, lastPlaying: p.cur.Playing,
 			sodaPreviewPending: p.cur.SodaPreviewPending, enrichHold: held}
@@ -1596,6 +1613,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 		p.sess.isSpoken = p.cur.Spoken || playerMarksSpoken(p.cur)
 		p.sess.lastfmExcluded = lastfmExcluded(p.cur.Bundle)
 		p.sess.lbExcluded = lbExcluded(p.cur.Bundle)
+		p.holdFollowsPlayer(now)
 		log.Printf("loop restart: %s - %s", p.cur.Artist, p.cur.Title)
 		if len(enrichPlaying(p.cur, true)) > 0 {
 			p.announce(now, "loop restart")
@@ -1605,6 +1623,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 		return
 	}
 
+	p.holdFollowsPlayer(now)
 	// 广告标记棘轮:同曲期间任一拍 App 判成广告就永久置位(字段会闪变,App 的结论跟着闪,见 playSession.isAd)。
 	if !p.sess.isAd && isAdBreak(p.cur.Bundle, p.cur.Artist, p.cur.Title, p.cur.Album) {
 		p.sess.isAd = true

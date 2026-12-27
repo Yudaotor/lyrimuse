@@ -99,15 +99,20 @@ public enum ScrobbleHold {
         return latest.map { Date(timeIntervalSince1970: TimeInterval($0)) }
     }
 
-    /// 租约写的 `a` 和正在查的播放器 `b` 是不是同一个。开关(`debug/scrobble-hold` 的 `player=`)可能写成报上来的壳
-    /// (Safari 媒体进程 `com.apple.WebKit.GPU`、网页应用壳),也可能写成宿主(`com.apple.Safari`);查的那边同理。
-    /// 按本体 / 别名 / 网页宿主对齐,免得精确比对把 Safari 网页版的测试播放漏放进真实收听。跟引擎 `heldBundleMatches`
+    /// 写着 `wanted` 的租约(或放掉请求)管不管 `bundle` 这个播放器:`wanted` 是它自己、它的本体、它的宿主都算,所以写
+    /// `com.apple.Safari` 管得到报会话的 `com.apple.WebKit.GPU`,写浏览器管得到它的网页应用。反过来只有媒体进程当宿主看;
+    /// 写一个网页应用的只管它自己,别放宽成「宿主相同就算」,那会连同一个浏览器里别的页面一起挡。跟引擎 `heldBundleMatches`
     /// 同一套。纯函数,selftest 覆盖。
-    public static func heldBundleMatches(_ a: String, _ b: String) -> Bool {
-        PlayerBundleAliases.canonical(a) == PlayerBundleAliases.canonical(b) || hostBundle(a) == hostBundle(b)
+    public static func heldBundleMatches(_ wanted: String, _ bundle: String) -> Bool {
+        guard !wanted.isEmpty, !bundle.isEmpty else { return false }
+        let target = PlayerBundleAliases.canonical(TrustedPlayers.mediaProxyOwners[wanted] ?? wanted)
+        return target == PlayerBundleAliases.canonical(bundle) || target == TrustedPlayers.mediaProxyOwner(of: bundle)
     }
 
-    private static func hostBundle(_ bundle: String) -> String { TrustedPlayers.mediaProxyOwner(of: bundle) ?? bundle }
+    /// `a`、`b` 是同一个播放器的两种报法(Safari 与它的媒体进程、浏览器与它的网页应用、同一家的几个版本)。跟引擎 `sameHeldPlayer` 同一套。
+    static func sameHeldPlayer(_ a: String, _ b: String) -> Bool {
+        a == b || heldBundleMatches(a, b) || heldBundleMatches(b, a)
+    }
 
     /// 歌手是合成测试曲专用的写法(名单 `testArtistPrefixes` / `testArtists`,生成自 `shared/test-tracks.json`),
     /// 或者歌手为空、歌名整串等于没写歌手标签的测试素材(`testUntaggedTitles`)。
@@ -181,10 +186,12 @@ public enum ScrobbleHold {
             byBundle[bundle] = nil
         }
 
-        /// 放掉 `bundle` 那个播放器停着的测试曲;原来没记返回 false。
+        /// 放掉 `bundle` 管得到的播放器(`heldBundleMatches`)停着的测试曲;一首都没有返回 false。
         @discardableResult
         public mutating func drop(bundle: String) -> Bool {
-            byBundle.removeValue(forKey: bundle) != nil
+            let dropped = byBundle.keys.filter { ScrobbleHold.heldBundleMatches(bundle, $0) }
+            for key in dropped { byBundle[key] = nil }
+            return !dropped.isEmpty
         }
     }
 
@@ -197,8 +204,7 @@ public enum ScrobbleHold {
         public private(set) var parked: ParkedTracks
         /// `heldTrack` 是因为这个播放器停着的测试曲认上的:`dropParked` 放掉它时一起放掉。
         private var heldViaParkedBundle: String?
-        /// 认上 `heldTrack` 那一刻的播放器。曲目键不含 bundle,同一首歌换到没被挡的播放器时据此重判,
-        /// 免得带播放器的开关把那个播放器也一起漏挡。测试曲名单的挡不看它(按歌手歌名认、换播放器照旧挡)。
+        /// 认上 `heldTrack` 那一刻的播放器。曲目键不含 bundle,同一首歌换到别的播放器时据此重判。
         private var heldBundle: String?
 
         public init(parked: ParkedTracks = ParkedTracks()) {
@@ -207,7 +213,7 @@ public enum ScrobbleHold {
 
         public mutating func isHeld(track: String, bundle: String, artist: String, title: String, playing: Bool,
                                     leases: [Lease], now: Date) -> Bool {
-            if heldTrack == track, heldBundle == bundle { return true }
+            if heldTrack == track, let heldBundle, ScrobbleHold.sameHeldPlayer(heldBundle, bundle) { return true }
             heldTrack = nil
             heldBundle = nil
             heldViaParkedBundle = nil
@@ -232,7 +238,7 @@ public enum ScrobbleHold {
         /// 放掉 `bundle` 停着的测试曲;此刻正因为它挡着的那一首一起放掉。原来没记返回 false。
         @discardableResult
         public mutating func dropParked(bundle: String) -> Bool {
-            if heldViaParkedBundle == bundle {
+            if let held = heldViaParkedBundle, ScrobbleHold.heldBundleMatches(bundle, held) {
                 heldTrack = nil
                 heldBundle = nil
                 heldViaParkedBundle = nil

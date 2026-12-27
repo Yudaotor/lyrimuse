@@ -220,6 +220,15 @@ public enum SettingsSearchCatalog {
         // Last.fm 页头的「Scrobble 到 Last.fm」和待补交只在连着账号时出现,没连时那里是欢迎卡。
         gates.append(RowGate(["Last.fm"], "Scrobble 到 Last.fm", "lastfm.linked", "账号信息"))
         gates.append(RowGate(["Last.fm"], "待补交的收听", "lastfm.linked", "账号信息"))
+        // 网页歌词、OBS 的局域网链接那几行(`WebLyricsSettingsRows.showsRemoteAccess`):服务没开、没起来时落到服务自己那一行,
+        // 开着但没允许局域网访问时落到「允许局域网访问」。备用链接另要这台 Mac 有 `.local` 名字和 IP 两个地址,只有一个时落到「访问链接」。
+        for (path, name, service) in [(window, "web", "网页歌词"), (overlay, "obs", "OBS 输出")] {
+            for title in ["访问链接", "备用链接（IP 地址）", "重置访问密钥"] {
+                gates.append(RowGate(path, title, name + ".running", service))
+                gates.append(RowGate(path, title, name + ".lan", "允许局域网访问"))
+            }
+            gates.append(RowGate(path, "备用链接（IP 地址）", name + ".ipLink", "访问链接"))
+        }
         // 抽屉「内容」组里的「统计来源」只在两个账号都连着时出现,否则落到同组的「读音」。
         gates.append(RowGate(window, "统计来源", "listening.bothConnected", "读音"))
         gates += [
@@ -249,14 +258,6 @@ public enum SettingsSearchCatalog {
             RowGate(window, "淡化时点按穿透", "lyricsWindow.miniFade", "悬停时淡化"),
             RowGate(window, "长句处理", "lyricsWindow.miniLayoutNotList", "歌词布局"),
             RowGate(window, "允许远程控制", "web.lan", "允许局域网访问"),
-            // 访问链接、备用链接、重置访问密钥跟着服务走:开关开着还要服务起得来才在页面上(showsRemoteAccess)。
-            // 只看「允许局域网访问」会在没开网页歌词、或端口被占没起来时把这几行当作在页面上,跳过去落空(19 章决策 52)。
-            RowGate(window, "访问链接", "web.lanLinks", "允许局域网访问"),
-            RowGate(window, "备用链接（IP 地址）", "web.lanLinks", "允许局域网访问"),
-            RowGate(window, "重置访问密钥", "web.lanLinks", "允许局域网访问"),
-            RowGate(overlay, "访问链接", "obs.lanLinks", "允许局域网访问"),
-            RowGate(overlay, "备用链接（IP 地址）", "obs.lanLinks", "允许局域网访问"),
-            RowGate(overlay, "重置访问密钥", "obs.lanLinks", "允许局域网访问"),
             RowGate(["歌词", "语言"], "翻译语言包", "translation.machine", "无译文时自动翻译"),
             RowGate(["歌词", "语言"], "Bergamot 翻译模型", "translation.machine", "无译文时自动翻译"),
             RowGate(["歌词", "语言"], "翻译来源", "translation.machine", "无译文时自动翻译"),

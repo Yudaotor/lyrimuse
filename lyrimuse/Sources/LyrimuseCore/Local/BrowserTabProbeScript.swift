@@ -133,7 +133,7 @@ public enum BrowserTabProbeScript {
     public static func scan(_ copies: [any BrowserTabDriving], hostMarker: String, js: String, eventTimeoutSeconds: Int) throws -> Answer {
         var fallback: String?
         var timedOut = false
-        let hit: String? = try BrowserCopies.first(copies) { browser in
+        let hit: String? = try BrowserCopies.first(copies, orHeld: { fallback }) { browser in
             try BrowserTabScan.first(browser, urlContains: hostMarker, onTimeout: { timedOut = true }) { window, tab in
                 let r = try browser.execute(js, in: tab, of: window, timeout: TimeInterval(eventTimeoutSeconds))
                 if r.contains("NOTFOUND") { return nil }
@@ -148,7 +148,7 @@ public enum BrowserTabProbeScript {
                 return r
             }
         }
-        return (hit ?? fallback).map(Answer.found) ?? (timedOut ? .unanswered : .notFound)
+        return hit.map(Answer.found) ?? (timedOut ? .unanswered : .notFound)
     }
 
     /// 跑一次,返回 JS 交回的字符串(Arc 的 JSON 编码已解开,见 `decodedOutput`)。浏览器没在跑、中途退出、没有授权、超过

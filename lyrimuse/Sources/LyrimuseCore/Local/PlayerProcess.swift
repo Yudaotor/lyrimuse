@@ -65,9 +65,9 @@ public enum PlayerProcess {
         return out
     }
 
-    /// 内核看这个进程还在(没权限发信号也算在)。
+    /// 内核看这个进程还在(没权限发信号也算在)。小于等于 0 的不是进程号:`kill` 会发给一整组进程、照样返回成功。
     public static func isAlive(_ pid: pid_t) -> Bool {
-        kill(pid, 0) == 0 || errno == EPERM
+        pid > 0 && (kill(pid, 0) == 0 || errno == EPERM)
     }
 
     /// `NSRunningApplication` 报上来的候选里第一个能用的:没结束、不是刚退出的那个、内核里还在。纯函数(存活判断由调用方给),
@@ -151,25 +151,43 @@ public enum PlayerProcess {
     /// 底下的任何一个。同目录里的别的程序不算:Serato DJ 带着 `crashpad_handler`,主程序退出后它还活着,算进来就一直当播放器没退。
     /// 见 02 章决策 299。`table`:在这份进程表里找,nil 为当场翻一遍。
     public static func appPIDs(bundleURL: URL, in table: ProcessTable? = nil) -> [pid_t] {
-        let root = wrappedBundleURL(bundleURL.resolvingSymlinksInPath())
+        let root = bundleURL.resolvingSymlinksInPath()
         let main = Bundle(url: root)?.executableURL?.resolvingSymlinksInPath().path
         let prefix = root.path + "/Contents/MacOS/"
-        let matches = { (path: String) in isAppExecutable(path, mainExecutable: main, macOSDirectory: prefix) }
+        let matches = { (path: String) in isAppExecutable(installedPath(path), mainExecutable: main, macOSDirectory: prefix) }
         return table?.pids(where: matches) ?? pids(where: matches)
     }
 
-    /// App Store 装的 iPad 版(iOS App 跑在 Apple 芯片 Mac 上)真正的包在 `Wrapper/<里层>.app` 里,外层没有 `Contents/Info.plist`,
-    /// `Bundle(url:)` 认外层读不出主程序、`Contents/MacOS/` 也不存在,于是找不到它的进程。外层缺 `Contents/Info.plist` 时换成
-    /// 里层那个 .app。普通 Mac App 原样返回。跟 PlayerVersionPrompt.shortVersion 同一套里层解析。
-    public static func wrappedBundleURL(_ url: URL) -> URL {
-        let fm = FileManager.default
-        guard !fm.fileExists(atPath: url.appendingPathComponent("Contents/Info.plist").path) else { return url }
-        if let inner = (try? fm.contentsOfDirectory(at: url.appendingPathComponent("Wrapper"),
-                                                    includingPropertiesForKeys: nil))?
-            .first(where: { $0.pathExtension == "app" }) {
-            return inner
+    /// 进程的可执行文件路径换成装着的那份 App 里的路径。iPad 版(iOS App 跑在 Apple 芯片 Mac 上)跑起来时,系统把
+    /// `<App>.app/Wrapper` 只读挂到 `/private/var/folders/…/X/<UUID>`,进程报的是挂载点下的 `d/Wrapper/<里层>.app/…`;
+    /// 从下载目录直接打开、被隔离的 Mac App 挂法相同。不是这种路径的原样返回。`mount`:这个路径所在文件系统的来源和挂载点,
+    /// 默认问内核。selftest 覆盖。见 02 章决策 450。
+    public static func installedPath(_ path: String, mount: ((String) -> (source: String, point: String)?)? = nil) -> String {
+        guard path.hasPrefix("/private/var/folders/"), let (source, point) = (mount ?? nullMount(of:))(path), path.hasPrefix(point + "/d/") else { return path }
+        let inside = path.dropFirst(point.count + "/d/".count)
+        let name = (source as NSString).lastPathComponent
+        guard inside == name || inside.hasPrefix(name + "/") else { return path }
+        return source + inside.dropFirst(name.count)
+    }
+
+    private static func nullMount(of path: String) -> (source: String, point: String)? {
+        var info = statfs()
+        guard statfs(path, &info) == 0 else { return nil }
+        func text<T>(_ field: T) -> String {
+            withUnsafeBytes(of: field) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
         }
-        return url
+        guard text(info.f_fstypename) == "nullfs" else { return nil }
+        return (text(info.f_mntfromname), text(info.f_mntonname))
+    }
+
+    /// App 包的 Info.plist:Mac App 在 `Contents/` 里;App Store 装的 iPad 版外层没有,在 `Wrapper/<里层>.app` 里;iPad 版在跑时
+    /// `NSRunningApplication.bundleURL` 直接给里层那个包,就在包的最外层。selftest 覆盖。
+    public static func infoPlistURL(ofAppAt url: URL) -> URL? {
+        let fm = FileManager.default
+        let inner = (try? fm.contentsOfDirectory(at: url.appendingPathComponent("Wrapper"), includingPropertiesForKeys: nil))?
+            .first { $0.pathExtension == "app" }
+        return [url.appendingPathComponent("Contents"), url, inner].compactMap { $0?.appendingPathComponent("Info.plist") }
+            .first { fm.fileExists(atPath: $0.path) }
     }
 
     /// 一轮查询共用的进程表:第一次用到时翻一遍(每个进程读一次可执行文件路径),之后都查这一份;没用到就不翻。
