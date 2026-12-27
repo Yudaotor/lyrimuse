@@ -2380,6 +2380,7 @@ struct AccountLinkingTab: View {
             Text(lastfmSponsorBody(builtinRejected: builtinRejected).keepingLastfmTermsTogether)
             Button(L10n.t("赞助")) { openLyrimuseSponsorPage() }
                 .buttonStyle(.link)
+                .foregroundStyle(Color(nsColor: .linkColor))
         }
         .font(.system(size: 11))
         .foregroundStyle(.secondary)

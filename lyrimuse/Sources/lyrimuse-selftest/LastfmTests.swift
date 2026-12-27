@@ -3552,6 +3552,10 @@ func runLastfmTests() {
         expectEqual(sourceHas(sourceBody("private func lastfmProNote(", in: tab), ".keepingLastfmTermsTogether")
                     && sourceHas(sourceBody("private func lastfmStatusDot(", in: tab), "Text(text.keepingLastfmTermsTogether)"), true,
                     "Last.fm 说明文字: API Key / Last.fm Pro 折行时不拆开")
+        // 说明整段是次要色,链接要自己写回链接色,不然跟着变灰。
+        expectEqual(sourceHas(sourceBody("private func lastfmProNote(", in: tab),
+                              #"Button(L10n.t("赞助")) { openLyrimuseSponsorPage() } .buttonStyle(.link) .foregroundStyle(Color(nsColor: .linkColor))"#), true,
+                    "Last.fm 说明文字: 「赞助」是链接色,不被整段的次要色盖灰")
         let notifier = sourceText("lyrimuse/Settings/LastfmMirrorNotifier.swift")
         expectEqual(sourceHas(notifier, "info.keyRejected ? .keyRejected : .authRevoked") && sourceHas(notifier, #"L10n.t("Last.fm 拒绝了 API Key")"#), true,
                     "key 被拒: 系统通知分文案")
