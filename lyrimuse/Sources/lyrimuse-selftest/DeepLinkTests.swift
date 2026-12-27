@@ -364,9 +364,19 @@ func runDeepLinkTests() {
                     "debug: 接回一条来源,名字大小写不敏感")
         expectEqual(link("lyrimuse://debug/knockout?leg=nope&on=0") == nil && link("lyrimuse://debug/knockout?leg=vox-script") == nil,
                     true, "debug: 认不出的来源、没带 on 都不认")
-        expectEqual(link("lyrimuse://debug/scrobble-hold?minutes=45&id=pe-1"), .debug(.scrobbleHold(minutes: 45, id: "pe-1")),
-                    "debug: 测试期开关开 45 分钟")
-        expectEqual(link("lyrimuse://debug/scrobble-hold"), .debug(.scrobbleHold(minutes: 30, id: nil)), "debug: 测试期开关不带分钟按默认")
+        expectEqual([link("lyrimuse://debug/scrobble-hold?minutes=45&id=pe-1&player=com.apple.Music"),
+                     link("lyrimuse://debug/scrobble-hold?minutes=120&player=com.apple.Music"),
+                     link("lyrimuse://debug/scrobble-hold?minutes=121&player=com.apple.Music"),
+                     link("lyrimuse://debug/scrobble-hold?player=com.apple.Music")],
+                    [.debug(.scrobbleHold(minutes: 45, id: "pe-1", player: "com.apple.Music")),
+                     .debug(.scrobbleHold(minutes: 120, id: nil, player: "com.apple.Music")), nil,
+                     .debug(.scrobbleHold(minutes: 30, id: nil, player: "com.apple.Music"))],
+                    "debug: 带播放器的测试期开关封顶 120 分钟,不带分钟按默认 30")
+        expectEqual([link("lyrimuse://debug/scrobble-hold?minutes=10&id=pe-1"), link("lyrimuse://debug/scrobble-hold?minutes=11"),
+                     link("lyrimuse://debug/scrobble-hold")],
+                    [.debug(.scrobbleHold(minutes: 10, id: "pe-1", player: nil)), nil,
+                     .debug(.scrobbleHold(minutes: 10, id: nil, player: nil))],
+                    "debug: 不带播放器的测试期开关封顶 10 分钟,超了不认,不带分钟按默认收到 10")
         expectEqual([link("lyrimuse://debug/scrobble-hold-parked"), link("lyrimuse://debug/scrobble-hold-parked?drop=com.apple.Music"),
                      link("lyrimuse://debug/scrobble-hold-parked?drop=")],
                     [.debug(.scrobbleHoldParked(drop: nil)), .debug(.scrobbleHoldParked(drop: "com.apple.Music")),
@@ -427,9 +437,12 @@ func runDeepLinkTests() {
                     [.debug(.fullScreenHide(overlay: true, notch: false, mini: true)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: false)),
                      nil, nil],
                     "debug: 三处全屏时隐藏一起设或只设一处,一个都没带、取值认不出都不认")
-        expectEqual(link("lyrimuse://debug/scrobble-hold?off=1&id=pe-1"), .debug(.scrobbleHold(minutes: 0, id: "pe-1")),
-                    "debug: 收掉一条测试期开关")
-        expectEqual(link("lyrimuse://debug/scrobble-hold?off=1"), .debug(.scrobbleHold(minutes: 0, id: nil)), "debug: 收掉全部测试期开关")
+        expectEqual([link("lyrimuse://debug/scrobble-hold?off=1&id=pe-1"), link("lyrimuse://debug/scrobble-hold?off=1&id=pe-1&player=com.apple.Music"),
+                     link("lyrimuse://debug/scrobble-hold?off=1")],
+                    [.debug(.scrobbleHold(minutes: 0, id: "pe-1", player: nil)),
+                     .debug(.scrobbleHold(minutes: 0, id: "pe-1", player: "com.apple.Music")),
+                     .debug(.scrobbleHold(minutes: 0, id: nil, player: nil))],
+                    "debug: 收掉一条 / 带播放器那条 / 全部测试期开关")
         expectEqual(link("lyrimuse://debug/update-autoinstall?simulate=wake"), .debug(.updateAutoInstall(.simulate(.wake))),
                     "debug: 已下好的更新模拟刚唤醒")
         expectEqual(link("lyrimuse://debug/update-autoinstall?simulate=OFF"), .debug(.updateAutoInstall(.simulate(nil))),
@@ -2825,8 +2838,8 @@ func runDeepLinkTests() {
             .debug(.notifyPreview(id: "", kind: .daily)), .debug(.notifyPreview(id: "Legacy-1", kind: .weekly)),
             .debug(.notifyPreview(id: nil, kind: nil)),
             .debug(.notifyTestResult(id: "t 1")), .debug(.notifyTestResult(id: nil)),
-            .debug(.scrobbleHold(minutes: 45, id: "pe 1")), .debug(.scrobbleHold(minutes: 30, id: nil)),
-            .debug(.scrobbleHold(minutes: 0, id: "pe-1")), .debug(.scrobbleHold(minutes: 0, id: nil)),
+            .debug(.scrobbleHold(minutes: 45, id: "pe 1", player: "com.apple.Music")), .debug(.scrobbleHold(minutes: 9, id: nil, player: nil)),
+            .debug(.scrobbleHold(minutes: 0, id: "pe-1", player: "com.apple.Music")), .debug(.scrobbleHold(minutes: 0, id: nil, player: nil)),
             .debug(.pushHold(minutes: 60, id: "b1")), .debug(.pushHold(minutes: 0, id: nil)),
             .debug(.scrobbleHoldParked(drop: nil)), .debug(.scrobbleHoldParked(drop: "io.github.grapedjuice.ytm-rs")),
             .debug(.updateAutoInstall(.simulate(.locked))), .debug(.updateAutoInstall(.simulate(.idle))),

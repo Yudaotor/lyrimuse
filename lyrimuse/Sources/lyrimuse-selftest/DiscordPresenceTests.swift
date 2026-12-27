@@ -53,6 +53,7 @@ private struct Spec: Decodable {
 private struct Case: Decodable {
     let name: String
     let now: Int64
+    let match: String
     let holds: [ScrobbleHold.Lease]
     let until: Int64
 }
@@ -90,7 +91,7 @@ private func checkDiscordTestHold() {
         .flatMap { try? JSONDecoder().decode(Cases.self, from: $0) }?.cases ?? []
     expectEqual(cases.isEmpty, false, "测试期开关: 共用样例读得到")
     for c in cases {
-        let got = ScrobbleHold.activeUntil(c.holds, now: Date(timeIntervalSince1970: TimeInterval(c.now)))
+        let got = ScrobbleHold.activeUntil(c.holds, bundle: c.match, now: Date(timeIntervalSince1970: TimeInterval(c.now)))
         expectEqual(got.map { Int64($0.timeIntervalSince1970) } ?? 0, c.until, "测试期开关(共用样例): \(c.name)")
     }
 
@@ -112,6 +113,39 @@ private func checkDiscordTestHold() {
                 "Discord 测试播放: 没写歌手标签的测试素材不显示")
     parkedTestTrackGateTests(t0: t0, open: open)
     pausedUnderHoldGateTests(t0: t0, open: open)
+    scopedHoldGateTests(t0: t0)
+}
+
+/// 带播放器的开关(只挡那个播放器、封顶两小时)、不带播放器的开关(挡所有、封顶十分钟),以及开关还开着时放掉正挡着的那一首。
+private func scopedHoldGateTests(t0: Date) {
+    let later = t0.addingTimeInterval(900)
+    // 只挡 com.test.player 的租约,写得再久也能到两小时。
+    let scoped = [ScrobbleHold.Lease(id: "s", since: 1_800_000_000, until: 1_800_018_000, bundle: "com.test.player")]
+    var onTarget = ScrobbleHold.TrackGate()
+    expectEqual(onTarget.isHeld(track: "浮夸", bundle: "com.test.player", artist: "陈奕迅", title: "浮夸", playing: true, leases: scoped, now: t0), true,
+                "带播放器的开关: 挡那个播放器")
+    var offTarget = ScrobbleHold.TrackGate()
+    expectEqual(offTarget.isHeld(track: "浮夸", bundle: "com.other.player", artist: "陈奕迅", title: "浮夸", playing: true, leases: scoped, now: t0), false,
+                "带播放器的开关: 别的播放器照常显示")
+    expectEqual(ScrobbleHold.activeUntil(scoped, bundle: "com.test.player", now: t0.addingTimeInterval(3600)) != nil, true,
+                "带播放器的开关: 封顶两小时,一小时后还开着")
+    // 不带播放器(挡所有)的租约写得再久也只到十分钟。
+    let longGlobal = [ScrobbleHold.Lease(id: "g", since: 1_800_000_000, until: 1_800_018_000)]
+    expectEqual(ScrobbleHold.activeUntil(longGlobal, bundle: "com.anyone", now: t0.addingTimeInterval(540)) != nil, true,
+                "不带播放器的开关: 九分钟还开着")
+    expectEqual(ScrobbleHold.activeUntil(longGlobal, bundle: "com.anyone", now: t0.addingTimeInterval(601)) == nil, true,
+                "不带播放器的开关: 从 since 起封顶十分钟")
+
+    // 开关还开着、正挡着的那一首,放掉请求当场放掉(dropParked);之后开关收掉就不再认上。
+    let open10 = [ScrobbleHold.Lease(id: "t", since: 1_800_000_000, until: 1_800_000_600)]
+    var live = ScrobbleHold.TrackGate()
+    expectEqual(live.isHeld(track: "浮夸|U", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: true, leases: open10, now: t0), true,
+                "开关期放掉: 开关开着认上")
+    expectEqual(live.isHeld(track: "浮夸|U", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: true, leases: [], now: later), true,
+                "开关期放掉: 开关收掉后棘轮照旧不显示")
+    expectEqual(live.dropParked(bundle: "x"), true, "开关期放掉: 放掉返回 true")
+    expectEqual(live.isHeld(track: "浮夸|U", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: true, leases: [], now: later), false,
+                "开关期放掉: 放掉之后开关已收,照常显示")
 }
 
 /// 开关打开时已经停着、开关期间一直没放的歌(12 章决策 175):开关开着那段照挡,但不棘轮、不记成停着的测试曲;

@@ -454,18 +454,21 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         public static let maxMainThreadStallSeconds: Double = 12
         /// 关掉 / 接回一条来源(`debug/knockout?leg=<名字>&on=0|1`,`on=0` 关掉):验证退路撑不撑得住,见 `SourceKnockout`。
         case knockout(leg: SourceKnockout.Leg, on: Bool)
-        /// 测试期开关(`debug/scrobble-hold?minutes=<分钟>&id=<名字>`,不带 minutes 是 `defaultScrobbleHoldMinutes`;`off=1` 收掉
-        /// 这个 id 那一条,不带 id 全部收掉,`minutes` 记成 0):开着时测试播放不发 Last.fm / ListenBrainz、不记本地收听日志,
-        /// 每条最多 `maxScrobbleHoldMinutes` 分钟、到点自己失效。租约表见 `ScrobbleHold`,12 章决策 98。
-        case scrobbleHold(minutes: Int, id: String?)
-        /// 推送暂停(`debug/push-hold?minutes=<分钟>&id=<名字>`,取值、默认、上限、`off=1` 同 `scrobbleHold`):开着时引擎除
-        /// 「发送测试」外不推,听歌报告不记水位,关掉或到期后照常推。租约表 `ScrobbleHold.pushHoldFileName`,15 章决策 163。
+        /// 测试期开关(`debug/scrobble-hold?minutes=<分钟>&id=<名字>&player=<bundle id>`,不带 minutes 是 `defaultScrobbleHoldMinutes`;
+        /// `off=1` 收掉这个 id 那一条,不带 id 全部收掉,`minutes` 记成 0):开着时测试播放不发 Last.fm / ListenBrainz、不记本地收听日志。
+        /// 带 `player` 只挡那个播放器、最多 `maxScrobbleHoldMinutes` 分钟;不带 `player` 挡所有播放器、最多 `maxGlobalScrobbleHoldMinutes`
+        /// 分钟(会连用户自己在听的真歌一起吞,封得短)。到点自己失效。租约表见 `ScrobbleHold`,12 章决策 98、226。
+        case scrobbleHold(minutes: Int, id: String?, player: String?)
+        /// 推送暂停(`debug/push-hold?minutes=<分钟>&id=<名字>`,取值、默认、`off=1` 同 `scrobbleHold`,上限 `maxScrobbleHoldMinutes`、不分播放器):
+        /// 开着时引擎除「发送测试」外不推,听歌报告不记水位,关掉或到期后照常推。租约表 `ScrobbleHold.pushHoldFileName`,15 章决策 163。
         case pushHold(minutes: Int, id: String?)
         /// 停着的测试曲(`debug/scrobble-hold-parked`,12 章决策 164):不带参数只把 App 两份和引擎那份写进回执
         /// `scrobble-hold-parked.json`;`drop=<bundle id>` 放掉那个播放器停着的那一首(App 两份当场改,引擎下一拍改)。
         case scrobbleHoldParked(drop: String?)
-        /// 跟引擎 scrobblehold.go 的 scrobbleHoldMax 相同,两处一起改。
+        /// 跟引擎 scrobblehold.go 的 scrobbleHoldMax 相同,两处一起改:带了播放器(只挡那个)的测试期租约和推送暂停的上限。
         public static let maxScrobbleHoldMinutes = 120
+        /// 不带播放器(挡所有)的测试期租约上限,跟引擎 scrobbleHoldGlobalMax 相同,两处一起改。
+        public static let maxGlobalScrobbleHoldMinutes = 10
         public static let defaultScrobbleHoldMinutes = 30
         /// 当作这个播放器已经在出声却没报 Now Playing 满了提示的时长,发一次跟轮询同一条的提示信号
         /// (`debug/reporting-switch-hint?bundle=<bundle id>`,见 `PlayerReportingDiagnostics.reportingSwitchHintNotification`)。
@@ -1600,15 +1603,26 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 guard let id = value("id"), !id.isEmpty else { return nil }
                 self = .debug(.notifyTestResult(id: id))
             }
-        case ("debug", "/scrobble-hold"), ("debug", "/push-hold"):
+        case ("debug", "/scrobble-hold"):
             let id = value("id").flatMap { $0.isEmpty ? nil : $0 }
-            let make: (Int, String?) -> DebugCommand = path == "/push-hold" ? DebugCommand.pushHold : DebugCommand.scrobbleHold
+            let player = value("player").flatMap { $0.isEmpty ? nil : $0 }
             if value("off").flatMap(Self.parseBool) == true {
-                self = .debug(make(0, id))
+                self = .debug(.scrobbleHold(minutes: 0, id: id, player: player))
+            } else {
+                // 挡所有播放器(没带 player)的上限收得短;带了 player 的只挡那个、照旧封顶两小时。
+                let cap = player == nil ? DebugCommand.maxGlobalScrobbleHoldMinutes : DebugCommand.maxScrobbleHoldMinutes
+                let minutes = value("minutes").map { Int($0) } ?? min(DebugCommand.defaultScrobbleHoldMinutes, cap)
+                guard let minutes, (1...cap).contains(minutes) else { return nil }
+                self = .debug(.scrobbleHold(minutes: minutes, id: id, player: player))
+            }
+        case ("debug", "/push-hold"):
+            let id = value("id").flatMap { $0.isEmpty ? nil : $0 }
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.pushHold(minutes: 0, id: id))
             } else {
                 let minutes = value("minutes").map { Int($0) } ?? DebugCommand.defaultScrobbleHoldMinutes
                 guard let minutes, (1...DebugCommand.maxScrobbleHoldMinutes).contains(minutes) else { return nil }
-                self = .debug(make(minutes, id))
+                self = .debug(.pushHold(minutes: minutes, id: id))
             }
         case ("debug", "/scrobble-hold-parked"):
             self = .debug(.scrobbleHoldParked(drop: value("drop").flatMap { $0.isEmpty ? nil : $0 }))
@@ -3020,8 +3034,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .forceHover(style):
                 components.path = "/force-hover"
                 components.queryItems = [style.map { URLQueryItem(name: "style", value: $0.rawValue) } ?? URLQueryItem(name: "off", value: "1")]
-            case let .scrobbleHold(minutes, id), let .pushHold(minutes, id):
-                if case .pushHold = command { components.path = "/push-hold" } else { components.path = "/scrobble-hold" }
+            case let .scrobbleHold(minutes, id, player):
+                components.path = "/scrobble-hold"
+                components.queryItems = [minutes > 0 ? URLQueryItem(name: "minutes", value: String(minutes)) : URLQueryItem(name: "off", value: "1")]
+                if let id { components.queryItems?.append(URLQueryItem(name: "id", value: id)) }
+                if let player { components.queryItems?.append(URLQueryItem(name: "player", value: player)) }
+            case let .pushHold(minutes, id):
+                components.path = "/push-hold"
                 components.queryItems = [minutes > 0 ? URLQueryItem(name: "minutes", value: String(minutes)) : URLQueryItem(name: "off", value: "1")]
                 if let id { components.queryItems?.append(URLQueryItem(name: "id", value: id)) }
             case let .scrobbleHoldParked(drop):

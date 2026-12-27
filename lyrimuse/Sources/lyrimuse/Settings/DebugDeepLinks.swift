@@ -786,8 +786,8 @@ enum DebugDeepLinks {
             let url = SoftwareUpdatePage.changelogURL(version: version, language: language ?? L10n.current)
             SoftwareUpdateNotesDebug.lastChangelogURL = url.absoluteString
             logger.notice("debug update notes changelog \(language ?? L10n.current, privacy: .public) \(url.absoluteString, privacy: .public)")
-        case let .scrobbleHold(minutes, id):
-            applyScrobbleHold(minutes: minutes, id: id)
+        case let .scrobbleHold(minutes, id, player):
+            applyScrobbleHold(minutes: minutes, id: id, player: player)
         case let .pushHold(minutes, id):
             applyPushHold(minutes: minutes, id: id)
         case let .scrobbleHoldParked(drop):
@@ -1843,9 +1843,9 @@ enum DebugDeepLinks {
 
     /// `debug/scrobble-hold`:改数据目录里的租约表(空了就删文件),再把改完的样子写进 debug 输出目录的 `scrobble-hold.json`,
     /// 脚本按它确认开关真的开上了。
-    private static func applyScrobbleHold(minutes: Int, id: String?) {
+    private static func applyScrobbleHold(minutes: Int, id: String?, player: String?) {
         let url = LyrimusePaths.configFile(ScrobbleHold.fileName)
-        let leases = ScrobbleHold.updated(ScrobbleHold.leases(from: FileIO.read(url)), minutes: minutes, id: id, now: Date())
+        let leases = ScrobbleHold.updated(ScrobbleHold.leases(from: FileIO.read(url)), minutes: minutes, id: id, player: player, now: Date())
         let saved: Bool
         if leases.isEmpty {
             saved = !FileManager.default.fileExists(atPath: url.path) || FileIO.remove(url)
@@ -1860,7 +1860,7 @@ enum DebugDeepLinks {
         if FileIO.createDirectory(outputDir) {
             _ = FileIO.write(report, to: outputDir.appendingPathComponent("scrobble-hold.json"))
         }
-        logger.notice("debug scrobble hold minutes=\(minutes, privacy: .public) id=\(id ?? "-", privacy: .public) saved=\(saved, privacy: .public) holds=\(leases.count, privacy: .public)")
+        logger.notice("debug scrobble hold minutes=\(minutes, privacy: .public) id=\(id ?? "-", privacy: .public) player=\(player ?? "-", privacy: .public) saved=\(saved, privacy: .public) holds=\(leases.count, privacy: .public)")
     }
 
     /// `debug/scrobble-hold-parked`:带 `drop` 时 App 两份(Discord、「上次在听」)当场放掉那个播放器停着的测试曲,引擎那份

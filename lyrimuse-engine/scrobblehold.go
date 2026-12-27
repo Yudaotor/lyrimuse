@@ -25,8 +25,14 @@ import (
 // 已有条目的后台任务分派(trackEnrichment 那条链)少了正在播放、到点提交、中继推送带来的那几次调用,测试播放里
 // 只在开播那一次和取设备封面让出的那一次过(见 09 章决策 486)。
 
-// scrobbleHoldMax:一条租约最长多久。App 侧深链的上限(`LyrimuseDeepLink.maxScrobbleHoldMinutes`)跟它相同,两处一起改。
+// scrobbleHoldMax:带了 bundle(只挡那个播放器)的租约最长多久,推送暂停的租约也用它。App 侧的上限
+// (`LyrimuseDeepLink.maxScrobbleHoldMinutes`)跟它相同,两处一起改。
 const scrobbleHoldMax = 2 * time.Hour
+
+// scrobbleHoldGlobalMax:没写 bundle(挡所有播放器)的测试期租约最长多久。挡所有播放器会连用户自己在听的真歌一起吞掉,
+// 封得比带 bundle 的短;忘了关最多吞掉这么久。App 侧的上限(`LyrimuseDeepLink.maxGlobalScrobbleHoldMinutes`)跟它相同,两处一起改。
+// 测试期开关开着时放过、已经记成停着的测试曲不随这个上限放掉(parkedTestTracks),这个上限只收窄还能认上新歌的那段窗口。
+const scrobbleHoldGlobalMax = 10 * time.Minute
 
 // scrobbleHoldPath 由 main() 设定;为空(单测、一次性子命令)时开关一律当关着。
 var scrobbleHoldPath string
@@ -35,21 +41,32 @@ type scrobbleHoldLease struct {
 	ID    string `json:"id"`
 	Since int64  `json:"since"`
 	Until int64  `json:"until"`
+	// Bundle 为空挡所有播放器(封顶 scrobbleHoldGlobalMax),写了就只挡这个播放器(封顶 scrobbleHoldMax);推送暂停的租约不写。
+	Bundle string `json:"bundle,omitempty"`
 }
 
 type scrobbleHoldFile struct {
 	Holds []scrobbleHoldLease `json:"holds"`
 }
 
-// scrobbleHoldUntil:此刻开着的租约里最晚的到期时刻;没开着返回零值。文件不在、读不了、解析不了都当关着
+// holdLeaseQuery:holdLeasesUntil 的口径。matchBundle 非空时只认挡所有播放器(Bundle 为空)或正好挡这个播放器的租约;
+// 空(推送暂停)时所有租约都认。Bundle 为空的租约封顶 globalMax,写了 Bundle 的封顶 scopedMax。
+type holdLeaseQuery struct {
+	matchBundle string
+	globalMax   time.Duration
+	scopedMax   time.Duration
+}
+
+// scrobbleHoldUntil:bundle 这个播放器此刻被测试期开关挡到什么时候;没挡返回零值。文件不在、读不了、解析不了都当关着
 // (这道闸只拦测试,坏文件不该吞掉真实收听)。
-func scrobbleHoldUntil(now time.Time) time.Time {
-	return holdLeasesUntil(scrobbleHoldPath, "scrobble hold", now)
+func scrobbleHoldUntil(bundle string, now time.Time) time.Time {
+	return holdLeasesUntil(scrobbleHoldPath, "scrobble hold", now,
+		holdLeaseQuery{matchBundle: bundle, globalMax: scrobbleHoldGlobalMax, scopedMax: scrobbleHoldMax})
 }
 
 // holdLeasesUntil:path 那份租约表(scrobbleHoldFile 的格式)此刻开着的租约里最晚的到期时刻。path 为空、文件不在、
-// 读不了、解析不了都当关着。测试期开关和推送暂停(pushhold.go)共用。
-func holdLeasesUntil(path, label string, now time.Time) time.Time {
+// 读不了、解析不了都当关着。测试期开关和推送暂停(pushhold.go)共用,口径由 q 给。
+func holdLeasesUntil(path, label string, now time.Time, q holdLeaseQuery) time.Time {
 	if path == "" {
 		return time.Time{}
 	}
@@ -70,8 +87,16 @@ func holdLeasesUntil(path, label string, now time.Time) time.Time {
 		if h.Since <= 0 || since.After(now.Add(time.Minute)) {
 			continue
 		}
+		// 查某个播放器时,只认挡所有播放器的和正好挡它的。
+		if q.matchBundle != "" && h.Bundle != "" && h.Bundle != q.matchBundle {
+			continue
+		}
+		maxSpan := q.scopedMax
+		if h.Bundle == "" {
+			maxSpan = q.globalMax
+		}
 		until := time.Unix(h.Until, 0)
-		if limit := since.Add(scrobbleHoldMax); until.After(limit) {
+		if limit := since.Add(maxSpan); until.After(limit) {
 			until = limit
 		}
 		if now.Before(until) && until.After(latest) {
@@ -126,20 +151,24 @@ const testTrackHoldReason = "test track"
 // parkedTestTrackHoldReason:开关已经收掉、播放器还停在开关开着时认上的那一首。
 const parkedTestTrackHoldReason = "parked test track"
 
-// scrobbleHoldReason:这一首此刻该不该挡、因为什么;空串 = 照常记。名单优先,命中名单的不用看开关。
-func scrobbleHoldReason(artist, title string, now time.Time) string {
+// testModeHoldReasonPrefix:测试期开关挡住时的挡因前缀。放掉请求(takeUnparkRequest)靠它跟测试曲名单的挡因分开:
+// 开关挡的能放掉,名单挡的不放。
+const testModeHoldReasonPrefix = "test mode until "
+
+// scrobbleHoldReason:bundle 这个播放器的这一首此刻该不该挡、因为什么;空串 = 照常记。名单优先,命中名单的不用看开关。
+func scrobbleHoldReason(bundle, artist, title string, now time.Time) string {
 	if isTestTrack(artist, title) {
 		return testTrackHoldReason
 	}
-	if until := scrobbleHoldUntil(now); !until.IsZero() {
-		return "test mode until " + until.UTC().Format(time.RFC3339)
+	if until := scrobbleHoldUntil(bundle, now); !until.IsZero() {
+		return testModeHoldReasonPrefix + until.UTC().Format(time.RFC3339)
 	}
 	return ""
 }
 
 // testHoldReason:scrobbleHoldReason 之外再看播放器 bundle 是不是还停在开关期间认上的那一首。
 func (p *poller) testHoldReason(bundle, artist, title string, now time.Time) string {
-	if reason := scrobbleHoldReason(artist, title, now); reason != "" {
+	if reason := scrobbleHoldReason(bundle, artist, title, now); reason != "" {
 		return reason
 	}
 	if p.parked.holds(bundle, artist, title) {
@@ -338,8 +367,15 @@ func (p *poller) takeUnparkRequest() {
 	}
 	for _, bundle := range req.Bundles {
 		p.parked.drop(bundle)
-		if p.sess != nil && p.sess.meta.Bundle == bundle && p.sess.scrobbleHold == parkedTestTrackHoldReason {
+		// 此刻的会话正因为这个播放器挡着的,一起放掉:开关挡的(test mode until …)和已经记成停着的都放,
+		// 名单挡的(test track)不放 —— 名单不随放掉请求走。
+		if p.sess != nil && p.sess.meta.Bundle == bundle && droppableHoldReason(p.sess.scrobbleHold) {
 			p.sess.scrobbleHold = ""
 		}
 	}
+}
+
+// droppableHoldReason:放掉请求能不能放掉这个挡因。测试期开关挡的、已经记成停着的能放,测试曲名单挡的不放。
+func droppableHoldReason(reason string) bool {
+	return reason == parkedTestTrackHoldReason || strings.HasPrefix(reason, testModeHoldReasonPrefix)
 }

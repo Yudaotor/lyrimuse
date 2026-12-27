@@ -41,48 +41,58 @@ func lease(id string, since, until time.Time) scrobbleHoldLease {
 	return scrobbleHoldLease{ID: id, Since: since.Unix(), Until: until.Unix()}
 }
 
-// 开关:没文件、坏文件、到期的都当关着;每条租约从 since 起最长 scrobbleHoldMax;几条里取最晚的。
+func scopedLease(id, bundle string, since, until time.Time) scrobbleHoldLease {
+	l := lease(id, since, until)
+	l.Bundle = bundle
+	return l
+}
+
+// 开关:没文件、坏文件、到期的都当关着;挡所有的那条从 since 起最长 scrobbleHoldGlobalMax,只挡一个播放器的最长
+// scrobbleHoldMax、且只挡那个播放器;几条里取最晚的。
 func TestScrobbleHoldUntil(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0)
 	saved := scrobbleHoldPath
 	scrobbleHoldPath = ""
-	if !scrobbleHoldUntil(now).IsZero() {
+	if !scrobbleHoldUntil("", now).IsZero() {
 		t.Fatal("没登记路径 = 关着")
 	}
 	scrobbleHoldPath = saved
 
 	withScrobbleHold(t)
-	if !scrobbleHoldUntil(now).IsZero() {
+	if !scrobbleHoldUntil("", now).IsZero() {
 		t.Fatal("文件不存在 = 关着")
 	}
-	writeScrobbleHold(t, lease("a", now.Add(-time.Minute), now.Add(30*time.Minute)))
-	if got := scrobbleHoldUntil(now); !got.Equal(now.Add(30 * time.Minute)) {
-		t.Fatalf("开着到 until: %v", got)
-	}
-	if got := scrobbleHoldUntil(now.Add(30 * time.Minute)); !got.IsZero() {
-		t.Fatalf("到点就关: %v", got)
-	}
+	// 挡所有:从 since 起封顶十分钟,写得再远也只到十分钟。
 	writeScrobbleHold(t, lease("a", now, now.Add(5*time.Hour)))
-	if got := scrobbleHoldUntil(now.Add(time.Hour)); !got.Equal(now.Add(scrobbleHoldMax)) {
-		t.Fatalf("until 写得再远也从 since 起封顶: %v", got)
+	if got := scrobbleHoldUntil("com.apple.Music", now.Add(time.Minute)); !got.Equal(now.Add(scrobbleHoldGlobalMax)) {
+		t.Fatalf("挡所有从 since 起封顶十分钟: %v", got)
 	}
-	if got := scrobbleHoldUntil(now.Add(scrobbleHoldMax)); !got.IsZero() {
+	if got := scrobbleHoldUntil("com.apple.Music", now.Add(scrobbleHoldGlobalMax)); !got.IsZero() {
 		t.Fatalf("封顶到了就关: %v", got)
+	}
+	// 只挡一个播放器:从 since 起封顶两小时,且只挡那个播放器。
+	writeScrobbleHold(t, scopedLease("a", "com.coolapk.Muso", now, now.Add(5*time.Hour)))
+	if got := scrobbleHoldUntil("com.coolapk.Muso", now.Add(time.Hour)); !got.Equal(now.Add(scrobbleHoldMax)) {
+		t.Fatalf("只挡一个从 since 起封顶两小时: %v", got)
+	}
+	if got := scrobbleHoldUntil("com.apple.Music", now.Add(time.Hour)); !got.IsZero() {
+		t.Fatalf("只挡一个:别的播放器不挡: %v", got)
 	}
 	writeScrobbleHold(t, scrobbleHoldLease{ID: "no-since", Until: now.Add(time.Hour).Unix()},
 		lease("future", now.Add(time.Hour), now.Add(90*time.Minute)))
-	if got := scrobbleHoldUntil(now); !got.IsZero() {
+	if got := scrobbleHoldUntil("", now); !got.IsZero() {
 		t.Fatalf("没有 since、since 在将来的不认: %v", got)
 	}
-	writeScrobbleHold(t, lease("a", now.Add(-time.Hour), now.Add(-time.Minute)), lease("c", now, now.Add(10*time.Minute)),
-		lease("b", now, now.Add(20*time.Minute)))
-	if got := scrobbleHoldUntil(now); !got.Equal(now.Add(20 * time.Minute)) {
+	// 几条:挡所有与只挡本机混着,取没到期里最晚的。
+	writeScrobbleHold(t, lease("a", now.Add(-time.Hour), now.Add(-time.Minute)), lease("c", now, now.Add(5*time.Minute)),
+		scopedLease("b", "com.coolapk.Muso", now, now.Add(20*time.Minute)))
+	if got := scrobbleHoldUntil("com.coolapk.Muso", now); !got.Equal(now.Add(20 * time.Minute)) {
 		t.Fatalf("几条取没到期里最晚的: %v", got)
 	}
 	if err := os.WriteFile(scrobbleHoldPath, []byte("{not json"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := scrobbleHoldUntil(now); !got.IsZero() {
+	if got := scrobbleHoldUntil("", now); !got.IsZero() {
 		t.Fatalf("坏文件当关着: %v", got)
 	}
 }
@@ -152,6 +162,7 @@ func TestScrobbleHoldSharedCases(t *testing.T) {
 		Cases []struct {
 			Name  string              `json:"name"`
 			Now   int64               `json:"now"`
+			Match string              `json:"match"`
 			Holds []scrobbleHoldLease `json:"holds"`
 			Until int64               `json:"until"`
 		} `json:"cases"`
@@ -162,7 +173,7 @@ func TestScrobbleHoldSharedCases(t *testing.T) {
 	withScrobbleHold(t)
 	for _, c := range spec.Cases {
 		writeScrobbleHold(t, c.Holds...)
-		got := scrobbleHoldUntil(time.Unix(c.Now, 0))
+		got := scrobbleHoldUntil(c.Match, time.Unix(c.Now, 0))
 		var gotUnix int64
 		if !got.IsZero() {
 			gotUnix = got.Unix()
@@ -379,13 +390,17 @@ func TestScrobbleHoldMatchesSwift(t *testing.T) {
 	if !containsCode(string(link), wantMax) {
 		t.Errorf("深链上限跟 scrobbleHoldMax 不一致,要有 %s", wantMax)
 	}
+	wantGlobalMax := fmt.Sprintf("public static let maxGlobalScrobbleHoldMinutes = %d", int(scrobbleHoldGlobalMax/time.Minute))
+	if !containsCode(string(link), wantGlobalMax) {
+		t.Errorf("深链挡所有的上限跟 scrobbleHoldGlobalMax 不一致,要有 %s", wantGlobalMax)
+	}
 	withScrobbleHold(t)
 	now := time.Now()
 	body := fmt.Sprintf(`{"holds":[{"id":"a","since":%d,"until":%d}]}`, now.Unix(), now.Add(10*time.Minute).Unix())
 	if err := os.WriteFile(scrobbleHoldPath, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if scrobbleHoldUntil(now).IsZero() {
+	if scrobbleHoldUntil("", now).IsZero() {
 		t.Fatal("App 写出的租约表引擎要读得懂")
 	}
 }
@@ -736,7 +751,7 @@ func TestUnparkRequestDropsParkedTrack(t *testing.T) {
 		t.Fatal("已经放掉的再放返回 false")
 	}
 
-	// 开关期间正在放、因开关认上的会话不跟着放掉:放掉的只是停着的测试曲那份记录。
+	// 开关还开着、挡因是测试期开关(test mode until …)的会话也放得掉:放掉那一拍起照常,收掉开关之后不再认上。
 	writeScrobbleHold(t, lease("t", at(100), at(100).Add(time.Hour)))
 	q := handleTestPoller(t, user)
 	for s := 100; s <= 110; s += 5 {
@@ -744,14 +759,31 @@ func TestUnparkRequestDropsParkedTrack(t *testing.T) {
 	}
 	relayKeyNow(t, q, at(110).Add(relayStartupWait))
 	held := q.sess.scrobbleHold
-	if held == "" || held == parkedTestTrackHoldReason {
+	if !strings.HasPrefix(held, testModeHoldReasonPrefix) {
 		t.Fatalf("开关期间放的由开关认上: hold=%q", held)
 	}
 	if err := os.WriteFile(scrobbleHoldUnparkPath, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	q.takeUnparkRequest()
-	if q.sess.scrobbleHold != held {
-		t.Fatalf("开关认上的会话不放: hold=%q", q.sess.scrobbleHold)
+	if q.sess.scrobbleHold != "" || q.parked.holds(user.Bundle, "方大同", "春风吹") {
+		t.Fatalf("开关挡的会话也放掉: hold=%q", q.sess.scrobbleHold)
+	}
+
+	// 名单挡的(test track)不随放掉请求走。
+	n := handleTestPoller(t, heldSong("Lyrimuse测试", "对时测试", 0, at(200)))
+	for s := 200; s <= 240; s += 5 {
+		handleTick(n, at(s), heldSong("Lyrimuse测试", "对时测试", float64(s-200), at(s)))
+	}
+	if n.sess.scrobbleHold != testTrackHoldReason {
+		t.Fatalf("名单曲按名单挡: hold=%q", n.sess.scrobbleHold)
+	}
+	nbody := fmt.Sprintf(`{"bundles":[%q]}`, n.sess.meta.Bundle)
+	if err := os.WriteFile(scrobbleHoldUnparkPath, []byte(nbody), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	n.takeUnparkRequest()
+	if n.sess.scrobbleHold != testTrackHoldReason {
+		t.Fatalf("名单挡的不放: hold=%q", n.sess.scrobbleHold)
 	}
 }
