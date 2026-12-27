@@ -46,9 +46,9 @@ struct PanelLyricsManagerRows: View {
         let song = song
         let confirm = rematchConfirm.flatMap { $0.key == song?.stored?.key ? $0 : nil }
         VStack(alignment: .leading, spacing: 4) {
-            caption(song?.title ?? L10n.t("未在播放"))
+            caption(song?.title)
             VStack(spacing: 1) {
-                PanelQuickRow(L10n.t("搜索歌词…")) {
+                PanelQuickRow(L10n.t("搜索歌词…"), dimmed: song == nil) {
                     iconButton("magnifyingglass", label: L10n.t("搜索歌词…")) {
                         close()
                         AppActions.shared.openLyricsQuickSearch?()
@@ -84,7 +84,9 @@ struct PanelLyricsManagerRows: View {
 
     private func rematchRow(_ song: Song?) -> some View {
         let round = rematch.round
-        return PanelQuickRow(round == nil ? L10n.t("重新自动匹配") : L10n.t("停止重新匹配")) {
+        // 上一首的那一轮还在跑时这一行是「停止重新匹配」,切到广告、停播了照样能按,不变淡。
+        return PanelQuickRow(round == nil ? L10n.t("重新自动匹配") : L10n.t("停止重新匹配"),
+                             dimmed: song == nil && round == nil) {
             HStack(spacing: 6) {
                 if let round, round.total > 0 {
                     Text("\(round.done)/\(round.total)")
@@ -113,7 +115,7 @@ struct PanelLyricsManagerRows: View {
         let key = song?.stored?.key
         let stored = song?.stored?.instrumental ?? false
         let shown = instrumentalOverride.flatMap { $0.key == key ? $0.value : nil } ?? stored
-        return PanelQuickRow(L10n.t("标为纯音乐")) {
+        return PanelQuickRow(L10n.t("标为纯音乐"), dimmed: song == nil) {
             Toggle("", isOn: Binding(
                 get: { shown },
                 set: { value in
@@ -140,17 +142,18 @@ struct PanelLyricsManagerRows: View {
 
     // MARK: 组件
 
-    private func caption(_ detail: String) -> some View {
+    /// 「正在播放 + 歌名」;没有歌(停播、广告、口白、播客)时只有一句「未在播放」。
+    private func caption(_ title: String?) -> some View {
         HStack(spacing: 6) {
-            Text(L10n.t("正在播放"))
-                .foregroundStyle(.secondary)
-            Text(detail)
-                .foregroundStyle(.tertiary)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            PanelQuickCaption(text: title == nil ? L10n.t("未在播放") : L10n.t("正在播放"))
+            if let title {
+                Text(title)
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
         }
-        .font(.system(size: 10.5, weight: .medium))
-        .padding(.leading, 4)
     }
 
     private func iconButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {

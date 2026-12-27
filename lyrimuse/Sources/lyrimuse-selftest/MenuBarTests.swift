@@ -3471,6 +3471,7 @@ func runMenuBarTests() {
                     "面板布局: 原位被占了就不放回去")
         expectEqual(MenuBarPanelLayout(placements: []).addable { $0 != .touchBar }.contains(.touchBar), false, "面板布局: 没有触控栏时不进可添加")
         checkMenuBarPanelLayoutEditing()
+        checkMenuBarPanelCard()
 
         // 源码契约:编辑时格子不接点按(拖动和角标归编辑那一层);「编辑」那一颗不受底栏显隐管;深链 quick=edit 进编辑;
         // 开面板回读一次喜欢 / 随机 / 循环。漏了不报错,只表现成拖不动、改完藏没了入口、或心的状态是旧的。

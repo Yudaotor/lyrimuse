@@ -1422,6 +1422,7 @@ private struct MenuBarPanelView: View {
                 EditorialLinkText(text: displayTitle, available: titleOpensSongNotes,
                                   restColor: .primary, hoverColor: .primary,
                                   hint: EditorialCard.Kind.song.openHint) { toggleEditorial(.song) }
+                    .modifier(TruncatedTextHelp(text: displayTitle))
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
                 // 这一行只有歌手一个 Text,没有额外包装的空壳容器。
@@ -1432,6 +1433,7 @@ private struct MenuBarPanelView: View {
                 EditorialLinkText(text: displayArtist, available: !displayArtist.isEmpty && editorial.artist != nil,
                                   restColor: .secondary, hoverColor: .primary,
                                   hint: EditorialCard.Kind.artist.openHint) { toggleEditorial(.artist) }
+                    .modifier(TruncatedTextHelp(text: displayArtist))
                     .font(.system(size: 10.5))
                     .lineLimit(1)
                 // 专辑行。只在真有专辑名时才渲染 —— Spotify 常常
@@ -1443,6 +1445,7 @@ private struct MenuBarPanelView: View {
                     EditorialLinkText(text: displayAlbum, available: editorial.album != nil,
                                       restColor: Color(nsColor: .tertiaryLabelColor), hoverColor: .primary,
                                       hint: EditorialCard.Kind.album.openHint) { toggleEditorial(.album) }
+                        .modifier(TruncatedTextHelp(text: displayAlbum))
                         .font(.system(size: 10.5))
                         .lineLimit(1)
                 }
@@ -1543,9 +1546,11 @@ private struct MenuBarPanelView: View {
             }
             Spacer(minLength: 4)
             Text(displayTitle)
+                .modifier(TruncatedTextHelp(text: displayTitle))
                 .font(.system(size: 13, weight: .semibold))
                 .lineLimit(1)
             Text(displayArtist)
+                .modifier(TruncatedTextHelp(text: displayArtist))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -1608,6 +1613,7 @@ private struct MenuBarPanelView: View {
                     pausedPositionMs: playback.pausedPositionMs,
                     durationMs: playback.currentDurationMs,
                     seekable: PlaybackCoordinator.shared.acceptsSeek,
+                    showsOffsetControls: lyricDisplay.offersTimelineControls,
                     trackLyricsOffsetMs: playback.trackLyricsOffsetMs,
                     lyricsOffsetStepMs: playback.lyricsOffsetStepMs)
                 transportRow
@@ -1758,6 +1764,8 @@ private struct MenuBarPanelView: View {
         Group {
             if let credit = playback.lineCredit {
                 LyricsCreditView(credit: credit, alignment: .center).lineLimit(1)
+            } else if lyricDisplay.offersSearch(usesTranscript: playback.currentTrackUsesTranscript) {
+                lyricStatusWithSearch
             } else if lyricDisplay == .words {
                 layerKaraokeLine(playback.compactLine?.words ?? [])
             } else {
@@ -1770,6 +1778,25 @@ private struct MenuBarPanelView: View {
         .font(.system(size: 11.5, weight: .medium))
         // MarqueeText 内层是 GeometryReader,没有固有高度,必须由这里给死。
         .frame(height: 16)
+    }
+
+    /// 「暂无歌词」「网络连接失败」后面接「搜索歌词…」:收面板、开悬浮歌词 ⚙ 那扇搜索小窗。摆在跑马灯外面,滚动的内容里点不准。
+    private var lyricStatusWithSearch: some View {
+        HStack(spacing: 2) {
+            lyricContent
+            ChipButton(tint: .accentColor) {
+                close()
+                AppActions.shared.openLyricsQuickSearch?()
+            } label: {
+                Text(L10n.t("搜索歌词…"))
+                    .foregroundStyle(Color.accentColor)
+                    .lineLimit(1)
+                    .padding(.horizontal, 4)
+                    .frame(height: 16)
+            }
+            .fixedSize()
+            Spacer(minLength: 0)
+        }
     }
 
     /// 判定链(以及那三处"必须排在谁前面"的坑)在 LyrimuseCore.LyricsLineDisplay 里,selftest 钉着;这里只负责把结果画出来。
@@ -2458,6 +2485,7 @@ private struct MenuBarPanelView: View {
                     .keyboardShortcut(.defaultAction)
             }
             .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
             .controlSize(.small)
             .padding(.horizontal, 4)
             .padding(.top, 2)
@@ -2931,6 +2959,8 @@ private struct PanelProgressSection: View {
     let durationMs: Int?
     /// 能不能拖(`PlaybackCoordinator.acceptsSeek`)。由父视图算好传进来,广告开始、结束那一拍这里跟着重算。
     let seekable: Bool
+    /// 中间那组「− 歌词 0.0s +」画不画(`LyricsLineDisplay.offersTimelineControls`)。只管画:快捷键、↑ ↓、面板格子照旧能调。
+    let showsOffsetControls: Bool
     let trackLyricsOffsetMs: Int
     let lyricsOffsetStepMs: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -3006,7 +3036,8 @@ private struct PanelProgressSection: View {
             HStack {
                 Text(Self.mmss(currentMs))
                 Spacer()
-                offsetControls
+                // 不画时照样占着原来那么大:这一行的行高是它撑起来的,拿掉卡片会变矮。
+                if showsOffsetControls { offsetControls } else { offsetControls.hidden() }
                 Spacer()
                 Text("-" + Self.mmss(max(0, durationMs - currentMs)))
             }
@@ -3046,7 +3077,10 @@ private struct PanelProgressSection: View {
             // 定宽 64pt:实测最宽的形态是英文两位数负值 "Lyrics -12.5s" = 60.9pt(9.5pt
             // 等宽数字)。不定宽的话两颗按钮会随数值长短左右跳。
             // 调过就换强调色:这首被单独调过,一眼看得出来。
+            // 「歌词」这个词在有的语言里长(印地语、越南语),放不下时缩字,别截掉后面的数值。
             Text(offsetText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(trackLyricsOffsetMs != 0 ? AnyShapeStyle(Color.accentColor)
                                                           : AnyShapeStyle(HierarchicalShapeStyle.secondary))
                 .frame(width: 64)
