@@ -1485,6 +1485,10 @@ public final class LocalPlaybackSource: ObservableObject {
     ///
     /// Spotube 不开:两首之间有 0.1~0.3 秒空当,新歌锚点本身是准的(`SpotubeSessionAnchor`),按连续性估出来的是那段空当。
     ///
+    /// reAMP 不开:自然连播、单曲循环回绕时新锚点本来就准(晚的那种由 `ReampSessionAnchor` 挪回来)。它从暂停换到下一份内容时
+    /// 先翻「在放」、约 0.5 秒后才换歌名,停在歌尾的旧钟会在这半秒里走过头,被当成自然连播;开着交叉淡入时新歌从淡入那一刻
+    /// 就在出声,按旧歌的剩余时长估会整首慢掉淡入那一截。见 02 章决策 445。
+    ///
     /// Plexamp 开:精确档,但自然连播、单曲循环回绕时新曲的「进度 0」锚点比声音早约 0.5 秒,之后不再重发。见 02 章决策 242。
     public nonisolated static func carriesGaplessLead(tier: PositionSourceTier, bundleID: String?) -> Bool {
         if PlayerSubtitles.carriesSubtitles(bundleID: bundleID) { return false }
@@ -1496,6 +1500,7 @@ public final class LocalPlaybackSource: ObservableObject {
         if bundleID == PlaybackPlayer.anyListen.bundleIdentifier { return false }
         if bundleID == PlaybackPlayer.ytmRs.bundleIdentifier { return false }
         if bundleID == PlaybackPlayer.spotube.bundleIdentifier { return false }
+        if bundleID == PlaybackPlayer.reamp.bundleIdentifier { return false }
         return tier == .cleanExtrapolated || bundleID == PlaybackPlayer.spotify.bundleIdentifier
     }
 

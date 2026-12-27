@@ -833,6 +833,12 @@ func runPlaybackPositionTests() {
         expectEqual(LocalPlaybackSource.positionSourceTier(forBundleID: PlaybackPlayer.anyListen.bundleIdentifier) == .cleanExtrapolated
                     && !LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.anyListen.bundleIdentifier), true,
                     "gapless 领先: any-listen 在 cleanExtrapolated 档但换歌先撤会话,不估")
+        // reAMP 换歌前先翻「在放」,停在歌尾的旧钟会走过头:下面这组数是实测的,估出来会让新歌慢 0.395 秒。
+        expectEqual(LocalPlaybackSource.naturalAdvanceCorrection(reported: 0.388, overrun: -0.007) != nil, true,
+                    "gapless 领先: 前提 —— 停在歌尾再点别的歌,数值上跟自然连播分不开")
+        expectEqual(LocalPlaybackSource.positionSourceTier(forBundleID: PlaybackPlayer.reamp.bundleIdentifier) == .cleanExtrapolated
+                    && !LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.reamp.bundleIdentifier), true,
+                    "gapless 领先: reAMP 在 cleanExtrapolated 档但新锚点本来就准,不估")
         expectEqual(LocalPlaybackSource.carriesGaplessLead(tier: .noisyFloored, bundleID: PlaybackPlayer.qqMusic.bundleIdentifier), false,
                     "gapless 领先: 整秒地板源不校正")
         // 锚点滞后:酷狗晚打时有时无,不学平均值;汽水照旧。
