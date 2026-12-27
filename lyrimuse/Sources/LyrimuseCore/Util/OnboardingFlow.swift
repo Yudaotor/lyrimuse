@@ -150,6 +150,28 @@ public enum OnboardingFlow {
         overlay || notch || menuBar || (touchBar && touchBarPresent)
     }
 
+    // MARK: - 权限行
+
+    /// 引导里一行权限画成什么样。「没开过」和「被拒绝」分开:没开过的只是还没轮到,画成中性的,不当成出错。
+    public enum PermissionLook: Equatable, Sendable {
+        case granted, notAsked, refused
+    }
+
+    /// `refused` 只在确实知道被拒时为真:系统框点了不允许、授权过又失效、重启引擎后仍读不到。
+    public static func permissionLook(granted: Bool, refused: Bool) -> PermissionLook {
+        if granted { return .granted }
+        return refused ? .refused : .notAsked
+    }
+
+    /// 那一行下面要不要写操作步骤。没开过的等用户点了「请求权限」/「打开系统设置」再写,被拒绝的直接写。
+    public static func showsPermissionSteps(_ look: PermissionLook, asked: Bool) -> Bool {
+        switch look {
+        case .granted: return false
+        case .refused: return true
+        case .notAsked: return asked
+        }
+    }
+
     // MARK: - 收尾页体检清单
 
     /// 清单里的一项是什么。标题文案由视图层按它取。

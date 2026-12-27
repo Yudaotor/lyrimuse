@@ -854,6 +854,7 @@
 "冷却" = "attesa";
 "冷却中，剩余 %@ 秒" = "In attesa, ancora %@ s";
 "准备密钥" = "Ottieni le chiavi API";
+"准确识别正在播放的歌曲，可在歌词上直接控制播放" = "Riconosce bene il brano in riproduzione, con i controlli sul testo";
 "减少推荐" = "Meno suggerimenti";
 "凭据" = "Credenziale";
 "凭据保存在钥匙串中，仅发送至此脚本访问的主机，不交给脚本" = "Le credenziali vengono salvate in Portachiavi e inviate solo agli host a cui accede questo script; Lyrimuse non le consegna allo script";
@@ -1197,6 +1198,7 @@
 "在播放器中播放任意歌曲，歌词将自动显示" = "Riproduci qualcosa nel player e il testo comparirà qui";
 "在支持 HDR 的屏幕上提亮已唱部分，开启后更耗电" = "Illumina la parte cantata sugli schermi HDR. Consuma più energia se attiva";
 "在歌手前添加「演唱：」，在专辑前添加「专辑：」。歌名和歌手位于同一行时不添加" = "Aggiunge “di” prima dell’artista e “da” prima dell’album. Non viene aggiunto se titolo e artista sono sulla stessa riga";
+"在歌词上直接控制播放和音量" = "Controlla riproduzione e volume direttamente dal testo";
 "在歌词下方增加一行；开启后两行字号固定，「字号」不生效" = "Aggiunge una riga sotto il testo. Se attiva, entrambe le righe hanno dimensione fissa e “Corpo” non ha effetto";
 "在洛雪音乐的设置中开启开放 API 后可调节音量" = "Attiva Open API nelle impostazioni di LX Music per regolarne il volume";
 "在浏览器中打开" = "Apri nel browser";
@@ -1284,11 +1286,6 @@
 "完全一致" = "Identica";
 "完全同名 120 · 仅括号差异 60 · 中英双语同名 30" = "Titolo identico 120 · solo parentesi diverse 60 · stesso nome bilingue 30";
 "完全磁盘访问权限" = "Accesso completo al disco";
-"完全磁盘访问权限可让%@直接使用本机已有的歌词和封面、显示喜欢按钮，仅读取其歌词缓存、播放队列、喜欢列表和封面" = "L’accesso completo al disco consente di usare i testi e le illustrazioni di %@ già presenti su questo Mac e di mostrare il pulsante Preferito; vengono letti solo la cache dei testi, la coda di riproduzione, i preferiti e le illustrazioni";
-"完全磁盘访问权限可让%@直接使用本机已有的歌词，仅读取其歌词缓存和播放队列" = "L’accesso completo al disco consente di usare i testi di %@ già presenti su questo Mac; vengono letti solo la cache dei testi e la coda di riproduzione";
-"完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" = "L’accesso completo al disco permette di mostrare parola per parola le trascrizioni degli episodi di %@; legge solo la cache delle trascrizioni";
-"完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列" = "L’accesso completo al disco permette di preparare in anticipo i brani in arrivo in %@; legge solo la sua coda di riproduzione";
-"完全磁盘访问权限可读取%@的歌曲时长、歌词和歌曲页，仅读取其歌曲缓存" = "L’accesso completo al disco permette di leggere la durata, il testo e la pagina dei brani di %@; legge solo la sua cache dei brani";
 "完成" = "Fine";
 "完成后 ListenBrainz 会发一封导出邮件，无需处理" = "Al termine ListenBrainz ti invierà un’email sull’esportazione; non serve fare nulla";
 "完成调整宽度" = "Fine regolazione";
@@ -1516,6 +1513,7 @@
 "已开启 · 暂时连不上，请确认 Pear Desktop 正在运行" = "Attivata · Al momento non si collega, verifica che Pear Desktop sia aperto";
 "已开启「隐藏歌曲信息」" = "“Nascondi dettagli brano” è attivo";
 "已开启「隐藏歌曲信息」，与歌曲相关的选项暂不生效" = "“Nascondi dettagli brano” è attivo, quindi le opzioni relative al brano per ora non hanno effetto";
+"已开启自动识别，无需逐个勾选，可直接点按「下一步」" = "Il rilevamento auto è attivo: non serve selezionarli uno a uno, fai clic su “Avanti”";
 "已恢复 %d 个歌词文件（新增 %d、覆盖 %d）" = "%d file di testo ripristinati (aggiunti: %d, sovrascritti: %d)";
 "已恢复 %d 个歌词文件（新增 %d、覆盖 %d）#one" = "%d file di testo ripristinato (aggiunti: %d, sovrascritti: %d)";
 "已恢复歌词显示" = "Testi ripristinati";
@@ -2202,6 +2200,9 @@
 "昨天" = "Ieri";
 "显示" = "Mostra";
 "显示 10 首" = "Mostra 10 brani";
+"显示%@的喜欢等按钮，可随时控制播放" = "Aggiunge Preferito e altri pulsanti per %@, con controllo della riproduzione in ogni momento";
+"显示%@的循环等按钮，可随时控制播放" = "Aggiunge Ripeti e altri pulsanti per %@, con controllo della riproduzione in ogni momento";
+"显示%@的随机、循环按钮和音量调节" = "Aggiunge Casuale, Ripeti e volume per %@";
 "显示/隐藏悬浮歌词" = "Mostra/nascondi testo fluttuante";
 "显示/隐藏灵动岛歌词" = "Mostra/nascondi testo nel notch";
 "显示/隐藏菜单栏歌词" = "Alterna testo nella barra dei menu";
@@ -2984,6 +2985,7 @@
 "监视文件夹与歌词文件夹重叠，已暂停自动导入" = "La cartella monitorata si sovrappone alla cartella dei testi, quindi l’importazione automatica è in pausa";
 "监视的文件夹已不存在" = "La cartella monitorata non esiste più";
 "直接从 GitHub 获取更新" = "Scarica gli aggiornamenti direttamente da GitHub";
+"直接使用%@在本机已有的歌词" = "Usa i testi di %@ già presenti su questo Mac";
 "直连失败时，经下方代理服务器重试" = "Se la connessione diretta non riesce, riprova tramite il server proxy qui sotto";
 "直连失败时，经系统代理或本机检测到的代理重试" = "Se la connessione diretta non riesce, riprova tramite il proxy di sistema o uno rilevato su questo Mac";
 "相邻短句可容纳于一行时合并显示" = "Le righe brevi vicine vengono unite se stanno su una riga";
@@ -3229,9 +3231,6 @@
 "自动写入歌曲文件" = "Scrivi automaticamente nei file dei brani";
 "自动切换更新源" = "Cambia automaticamente l’origine degli aggiornamenti";
 "自动化权限" = "Permesso Automazione";
-"自动化权限可在歌词上直接控制%@的播放和音量" = "Il permesso Automazione ti consente di controllare riproduzione e volume di %@ dal testo";
-"自动化权限可提高%@播放进度的准确性，并可在歌词上直接控制播放" = "Il permesso Automazione rende più preciso l’avanzamento di %@ e ti consente di controllare la riproduzione dal testo";
-"自动化权限可让 Lyrimuse 准确识别%@正在播放的歌曲，并可在歌词上直接控制播放" = "Il permesso Automazione consente a Lyrimuse di sapere quale brano riproduce %@ e di controllare la riproduzione dal testo";
 "自动匹配 %@ 首缺失的歌词" = "Associa %@ brani senza testo";
 "自动匹配 %@ 首缺失的歌词#one" = "Associa %@ brano senza testo";
 "自动匹配不会更改这份歌词" = "L’associazione automatica non modificherà questo testo";
@@ -3338,6 +3337,8 @@
 "触控栏歌词" = "Testo Touch Bar";
 "触控栏歌词仅适用于配备触控栏的 MacBook Pro" = "“Testo Touch Bar” funziona solo sui MacBook Pro con Touch Bar";
 "认不出的占位符会原样发送：%@" = "I segnaposto non riconosciuti vengono inviati così come sono: %@";
+"让%@的播放进度更准，并显示随机、循环按钮" = "Avanzamento più preciso per %@, con i pulsanti Casuale e Ripeti";
+"让播放进度更准，可在歌词上直接控制播放" = "Avanzamento più preciso e controlli di riproduzione sul testo";
 "记为手动调整，不再被自动更换" = "Segnato come modificato a mano e non più cambiato automaticamente";
 "设为默认" = "Canale predefinito";
 "设置" = "Impostazioni";
@@ -3412,6 +3413,7 @@
 "请在机器人安全设置中关闭 IP 白名单，或改用签名校验" = "Disattiva la lista di IP consentiti nelle impostazioni di sicurezza del bot o usa invece la verifica con firma";
 "请在机器人安全设置中添加关键词「%@」，或改用签名校验" = "Aggiungi la parola chiave “%@” nelle impostazioni di sicurezza del bot o usa invece la verifica con firma";
 "请在系统设置中开启 Lyrimuse，然后点按「重启歌词引擎」。若已开启但仍未生效，请通过「−」移除 Lyrimuse，再通过「+」重新添加" = "Attiva Lyrimuse in Impostazioni di Sistema, poi fai clic su “Riavvia motore dei testi”. Se è già attivo ma non ha effetto, rimuovi Lyrimuse con “−” e aggiungilo di nuovo con “+”";
+"请在系统设置的「自动化」中允许 Lyrimuse 控制%@" = "In Impostazioni di Sistema, in “Automazione”, consenti a Lyrimuse di controllare %@";
 "请将 YouTube Music 标签页切换到前台后重试" = "Porta in primo piano il pannello di YouTube Music e riprova";
 "请尝试其他筛选条件或关键词" = "Prova con altri filtri o termini di ricerca";
 "请开启此权限，以便准确识别正在播放的歌曲，并可在歌词上直接控制播放" = "Attiva questo permesso per riconoscere correttamente il brano in riproduzione, con i controlli di riproduzione direttamente sul testo";
@@ -3455,6 +3457,7 @@
 "读不到网易云音乐的播放信息" = "Impossibile leggere cosa riproduce NetEase Cloud Music";
 "读取 Last.fm 收听记录需要 Last.fm Pro" = "Per leggere gli ascolti di Last.fm serve Last.fm Pro";
 "读取 Last.fm 数据需要 Pro，先用测试数据示意" = "Per leggere i dati di Last.fm serve Pro, quindi vengono mostrati dati di esempio";
+"读取%@的歌曲时长和歌词" = "Legge durata e testo dei brani di %@";
 "读取失败，请重试" = "Impossibile leggere la cartella. Riprova";
 "读取所选文件夹中的歌词文件" = "Legge i file dei testi nella cartella scelta";
 "读取播放状态，获取歌词和封面" = "Legge lo stato di riproduzione e recupera testi e illustrazioni";
@@ -3511,16 +3514,6 @@
 "较上周 %@" = "%@ vs settimana scorsa";
 "较粗" = "Semigrassetto";
 "辅助功能权限" = "Accessibilità";
-"辅助功能权限可在系统媒体焦点被其他 App 占用时控制%@暂停、恢复和切换上一首或下一首" = "Il permesso Accessibilità consente a Lyrimuse di mettere in pausa, riprendere e saltare brani in %@ quando un’altra app ha il focus multimediale del sistema";
-"辅助功能权限可提高%@播放进度的准确性，并显示随机、循环按钮" = "Il permesso Accessibilità rende precisa la posizione di riproduzione di %@ e mostra i pulsanti Casuale e Ripeti";
-"辅助功能权限可显示%@的喜欢按钮，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首" = "Il permesso Accessibilità attiva i preferiti per %@ e consente a Lyrimuse di mettere in pausa, riprendere e saltare brani quando un’altra app ha il focus multimediale del sistema";
-"辅助功能权限可显示%@的随机、循环与喜欢按钮，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首" = "Il permesso Accessibilità attiva Casuale, Ripeti e Preferito per %@ e permette a Lyrimuse di mettere in pausa, riprendere e cambiare brano quando un’altra app ha il focus multimediale di sistema";
-"辅助功能权限可显示%@的随机、循环与喜欢按钮，也可在系统媒体焦点被其他 App 占用时，通过菜单暂停、恢复和切换上一首或下一首" = "Il permesso Accessibilità attiva i pulsanti Casuale, Ripeti e Preferito per %@ e consente a Lyrimuse di mettere in pausa, riprendere e saltare brani dai suoi menu mentre un’altra app ha il focus multimediale del sistema";
-"辅助功能权限可显示%@的随机、循环按钮和音量调节" = "Il permesso Accessibilità attiva Casuale, Ripeti e volume per %@";
-"辅助功能权限可显示%@的随机、循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首" = "Il permesso Accessibilità attiva Casuale, Ripeti e volume per %@ e permette a Lyrimuse di mettere in pausa, riprendere e cambiare brano quando un’altra app ha il focus multimediale di sistema";
-"辅助功能权限可让%@开播后的歌词更准，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放" = "Il permesso Accessibilità mantiene precisi i testi di %@ all’avvio della riproduzione e, con la finestra della modalità musica aperta, mostra il pulsante Ripeti e controlla la riproduzione senza il focus multimediale di sistema";
-"辅助功能权限可让%@开播后的歌词更准，显示随机、循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首" = "Il permesso Accessibilità mantiene precisi i testi di %@ all’avvio della riproduzione, attiva Casuale, Ripeti e volume e permette a Lyrimuse di mettere in pausa, riprendere e cambiare brano quando un’altra app ha il focus multimediale di sistema";
-"辅助功能权限可让%@拖动进度后的歌词更准、显示循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时，通过菜单暂停、恢复和切换上一首或下一首" = "Il permesso Accessibilità mantiene preciso il testo di %@ dopo un salto nel brano, attiva il pulsante Ripeti e il controllo del volume e permette a Lyrimuse di mettere in pausa, riprendere e cambiare brano dai menu quando un’altra app ha il focus multimediale di sistema";
 "输入收起" = "Comprimi digitando";
 "输入时收起" = "Comprimi durante la digitazione";
 "输出设备" = "Dispositivo di uscita";
@@ -3689,6 +3682,7 @@
 "逐行歌词" = "Riga per riga";
 "逐行歌词对比" = "Confronto riga per riga";
 "逐词和整行显示的读音都按这里放" = "Vale per la pronuncia parola per parola e a riga intera";
+"逐词显示%@的单集文字稿" = "Mostra parola per parola le trascrizioni di %@";
 "逐首联网搜索，每首间隔约 5 秒；跳过纯音乐和人工修正过的歌曲" = "Cerca un brano alla volta, a circa 5 secondi di distanza. Gli strumentali e i brani modificati a mano vengono saltati";
 "通义千问" = "Qwen";
 "通常为暂时性问题，请稍后重试" = "Di solito è temporaneo. Riprova più tardi";
@@ -3797,6 +3791,7 @@
 "限额" = "Limiti";
 "除 %@ 外" = "Tutti tranne %@";
 "随当前窗口切换屏幕，相对位置不变" = "Si sposta sullo schermo della finestra che stai usando, mantenendo la posizione relativa";
+"随时控制%@的播放" = "Controlla la riproduzione di %@ in ogni momento";
 "随机播放" = "Casuale";
 "随演唱进度为已唱部分着色，仅在歌曲有逐字时间轴时生效" = "Colora la parte cantata man mano che procede il canto. Funziona solo se il brano ha il timing parola per parola";
 "隐私" = "Privacy";
@@ -3850,6 +3845,7 @@
 "顶部居中" = "In alto al centro";
 "顶部颜色" = "Colore in alto";
 "顺序优先" = "Ordine di priorità";
+"预先解析%@即将播放的歌曲" = "Prepara in anticipo i brani in arrivo in %@";
 "预发布版本，可能不稳定" = "Versioni preliminari; possono essere instabili";
 "预览" = "Anteprima";
 "预览 %@" = "Anteprima %@";

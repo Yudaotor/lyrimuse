@@ -783,6 +783,7 @@
 "冷却" = "thời gian chờ";
 "冷却中，剩余 %@ 秒" = "Đang chờ, còn %@ giây";
 "准备密钥" = "Chuẩn bị khóa API";
+"准确识别正在播放的歌曲，可在歌词上直接控制播放" = "Nhận diện đúng bài hát đang phát, điều khiển phát ngay trên lời bài hát";
 "减少推荐" = "Ẩn bớt gợi ý";
 "凭据" = "Thông tin đăng nhập";
 "凭据保存在钥匙串中，仅发送至此脚本访问的主机，不交给脚本" = "Lyrimuse lưu thông tin đăng nhập trong Chuỗi khóa và chỉ gửi đến các máy chủ mà tập lệnh này truy cập, không giao cho tập lệnh";
@@ -1116,6 +1117,7 @@
 "在播放器中播放任意歌曲，歌词将自动显示" = "Phát một bài bất kỳ trong trình phát, lời bài hát sẽ tự động hiển thị";
 "在支持 HDR 的屏幕上提亮已唱部分，开启后更耗电" = "Làm sáng phần đã hát trên màn hình hỗ trợ HDR, tốn pin hơn khi bật";
 "在歌手前添加「演唱：」，在专辑前添加「专辑：」。歌名和歌手位于同一行时不添加" = "Thêm “Trình bày:” trước nghệ sĩ và “Album:” trước album. Không thêm khi tên bài hát và nghệ sĩ ở cùng một dòng";
+"在歌词上直接控制播放和音量" = "Điều khiển phát và âm lượng ngay trên lời bài hát";
 "在歌词下方增加一行；开启后两行字号固定，「字号」不生效" = "Thêm một dòng bên dưới lời; khi bật, cỡ chữ của hai dòng là cố định, “Cỡ” không có tác dụng";
 "在洛雪音乐的设置中开启开放 API 后可调节音量" = "Bật Open API trong cài đặt LX Music để chỉnh âm lượng";
 "在浏览器中打开" = "Mở trong trình duyệt";
@@ -1202,11 +1204,6 @@
 "完全一致" = "Giống hệt";
 "完全同名 120 · 仅括号差异 60 · 中英双语同名 30" = "Trùng tên hoàn toàn 120 · chỉ khác phần ngoặc 60 · trùng tên song ngữ 30";
 "完全磁盘访问权限" = "Quyền truy cập đầy đủ vào ổ đĩa";
-"完全磁盘访问权限可让%@直接使用本机已有的歌词和封面、显示喜欢按钮，仅读取其歌词缓存、播放队列、喜欢列表和封面" = "Quyền truy cập đầy đủ vào ổ đĩa giúp dùng ngay lời bài hát và ảnh bìa có sẵn của %@ trên máy Mac này và hiện nút Ưa thích; chỉ đọc bộ nhớ đệm lời bài hát, hàng đợi phát, danh sách ưa thích và ảnh bìa";
-"完全磁盘访问权限可让%@直接使用本机已有的歌词，仅读取其歌词缓存和播放队列" = "Quyền truy cập đầy đủ vào ổ đĩa giúp dùng ngay lời bài hát có sẵn của %@ trên máy Mac này; chỉ đọc bộ nhớ đệm lời bài hát và hàng đợi phát";
-"完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" = "Quyền truy cập đầy đủ vào ổ đĩa cho phép hiện bản chép lại của các tập trong %@ theo từng từ, chỉ đọc bộ nhớ đệm bản chép lại";
-"完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列" = "Quyền truy cập đầy đủ vào ổ đĩa cho phép xử lý trước các bài sắp phát trong %@, chỉ đọc hàng đợi phát của nó";
-"完全磁盘访问权限可读取%@的歌曲时长、歌词和歌曲页，仅读取其歌曲缓存" = "Quyền truy cập đầy đủ vào ổ đĩa cho phép đọc thời lượng, lời và trang bài hát của %@, chỉ đọc bộ nhớ đệm bài hát của nó";
 "完成" = "Xong";
 "完成后 ListenBrainz 会发一封导出邮件，无需处理" = "Khi xong, ListenBrainz sẽ gửi một email về bản xuất; bạn không cần làm gì";
 "完成调整宽度" = "Xong chỉnh độ rộng";
@@ -1418,6 +1415,7 @@
 "已开启 · 暂时连不上，请确认 Pear Desktop 正在运行" = "Đã bật · Tạm thời không kết nối được, hãy kiểm tra Pear Desktop có đang chạy không";
 "已开启「隐藏歌曲信息」" = "Đã bật “Ẩn thông tin bài hát”";
 "已开启「隐藏歌曲信息」，与歌曲相关的选项暂不生效" = "Đã bật “Ẩn thông tin bài hát”, các tùy chọn liên quan đến bài hát tạm thời không có tác dụng";
+"已开启自动识别，无需逐个勾选，可直接点按「下一步」" = "Tự động nhận diện đang bật, không cần chọn từng mục, chỉ cần bấm “Tiếp”";
 "已恢复 %d 个歌词文件（新增 %d、覆盖 %d）" = "Đã khôi phục %d tệp lời (thêm mới %d, ghi đè %d)";
 "已恢复歌词显示" = "Đã khôi phục hiển thị lời";
 "已手动停止" = "Đã dừng thủ công";
@@ -2085,6 +2083,9 @@
 "昨天" = "Hôm qua";
 "显示" = "Hiện";
 "显示 10 首" = "Hiện 10 bài";
+"显示%@的喜欢等按钮，可随时控制播放" = "Hiện nút Ưa thích và các nút khác cho %@, điều khiển phát bất cứ lúc nào";
+"显示%@的循环等按钮，可随时控制播放" = "Hiện nút Lặp lại và các nút khác cho %@, điều khiển phát bất cứ lúc nào";
+"显示%@的随机、循环按钮和音量调节" = "Hiện nút Xáo trộn, Lặp lại và chỉnh âm lượng cho %@";
 "显示/隐藏悬浮歌词" = "Hiện/ẩn Lời nổi";
 "显示/隐藏灵动岛歌词" = "Hiện/ẩn lời trên Notch";
 "显示/隐藏菜单栏歌词" = "Hiện/ẩn lời trên thanh menu";
@@ -2857,6 +2858,7 @@
 "监视文件夹与歌词文件夹重叠，已暂停自动导入" = "Thư mục theo dõi trùng với thư mục lời, đã tạm dừng tự động nhập";
 "监视的文件夹已不存在" = "Thư mục theo dõi không còn tồn tại";
 "直接从 GitHub 获取更新" = "Nhận bản cập nhật trực tiếp từ GitHub";
+"直接使用%@在本机已有的歌词" = "Dùng ngay lời bài hát có sẵn của %@ trên máy Mac này";
 "直连失败时，经下方代理服务器重试" = "Khi kết nối trực tiếp thất bại, thử lại qua máy chủ proxy bên dưới";
 "直连失败时，经系统代理或本机检测到的代理重试" = "Khi kết nối trực tiếp thất bại, thử lại qua proxy hệ thống hoặc proxy phát hiện trên máy Mac này";
 "相邻短句可容纳于一行时合并显示" = "Gộp các dòng ngắn liền kề khi vừa một dòng";
@@ -3097,9 +3099,6 @@
 "自动写入歌曲文件" = "Tự động ghi vào tệp bài hát";
 "自动切换更新源" = "Tự động chuyển nguồn cập nhật";
 "自动化权限" = "Quyền Tự động hóa";
-"自动化权限可在歌词上直接控制%@的播放和音量" = "Quyền Tự động hóa cho phép điều khiển phát và âm lượng của %@ ngay trên lời bài hát";
-"自动化权限可提高%@播放进度的准确性，并可在歌词上直接控制播放" = "Quyền Tự động hóa giúp tiến độ phát của %@ chính xác hơn và cho phép điều khiển phát ngay trên lời bài hát";
-"自动化权限可让 Lyrimuse 准确识别%@正在播放的歌曲，并可在歌词上直接控制播放" = "Quyền Tự động hóa giúp Lyrimuse nhận diện chính xác bài hát %@ đang phát và cho phép điều khiển phát ngay trên lời bài hát";
 "自动匹配 %@ 首缺失的歌词" = "Tự động tìm lời cho %@ bài còn thiếu";
 "自动匹配不会更改这份歌词" = "Tự động khớp sẽ không thay đổi lời này";
 "自动匹配中 %1$@/%2$@" = "Đang tự động tìm %1$@/%2$@";
@@ -3203,6 +3202,8 @@
 "触控栏歌词" = "Lời trên Touch Bar";
 "触控栏歌词仅适用于配备触控栏的 MacBook Pro" = "Lời trên Touch Bar chỉ dùng được trên MacBook Pro có Touch Bar";
 "认不出的占位符会原样发送：%@" = "Trình giữ chỗ không nhận ra sẽ được gửi nguyên văn: %@";
+"让%@的播放进度更准，并显示随机、循环按钮" = "Tiến độ phát của %@ chính xác hơn, có thêm nút Xáo trộn và Lặp lại";
+"让播放进度更准，可在歌词上直接控制播放" = "Tiến độ phát chính xác hơn, điều khiển phát ngay trên lời bài hát";
 "记为手动调整，不再被自动更换" = "Ghi là chỉnh thủ công, không còn bị tự động thay";
 "设为默认" = "Kênh mặc định";
 "设置" = "Cài đặt";
@@ -3277,6 +3278,7 @@
 "请在机器人安全设置中关闭 IP 白名单，或改用签名校验" = "Tắt danh sách IP cho phép trong cài đặt bảo mật của bot, hoặc chuyển sang xác minh chữ ký";
 "请在机器人安全设置中添加关键词「%@」，或改用签名校验" = "Thêm từ khóa “%@” trong cài đặt bảo mật của bot, hoặc chuyển sang xác minh chữ ký";
 "请在系统设置中开启 Lyrimuse，然后点按「重启歌词引擎」。若已开启但仍未生效，请通过「−」移除 Lyrimuse，再通过「+」重新添加" = "Bật Lyrimuse trong Cài đặt hệ thống, rồi bấm vào “Khởi động lại công cụ lời bài hát”. Nếu đã bật mà vẫn không có tác dụng, xóa Lyrimuse bằng “−” rồi thêm lại bằng “+”";
+"请在系统设置的「自动化」中允许 Lyrimuse 控制%@" = "Trong Cài đặt hệ thống, mục “Tự động hóa”, hãy cho phép Lyrimuse điều khiển %@";
 "请将 YouTube Music 标签页切换到前台后重试" = "Hãy chuyển thẻ YouTube Music ra trước rồi thử lại";
 "请尝试其他筛选条件或关键词" = "Hãy thử bộ lọc hoặc từ khóa khác";
 "请开启此权限，以便准确识别正在播放的歌曲，并可在歌词上直接控制播放" = "Bật quyền này để nhận diện đúng bài hát đang phát và điều khiển phát ngay trên lời bài hát";
@@ -3320,6 +3322,7 @@
 "读不到网易云音乐的播放信息" = "Không đọc được thông tin phát của NetEase Cloud Music";
 "读取 Last.fm 收听记录需要 Last.fm Pro" = "Cần Last.fm Pro để đọc lượt phát trên Last.fm";
 "读取 Last.fm 数据需要 Pro，先用测试数据示意" = "Cần Pro để đọc dữ liệu Last.fm, tạm dùng dữ liệu mẫu";
+"读取%@的歌曲时长和歌词" = "Đọc thời lượng và lời bài hát của %@";
 "读取失败，请重试" = "Không đọc được thư mục, hãy thử lại";
 "读取所选文件夹中的歌词文件" = "Đọc tệp lời trong thư mục bạn chọn";
 "读取播放状态，获取歌词和封面" = "Đọc trạng thái phát, lấy lời bài hát và ảnh bìa";
@@ -3376,16 +3379,6 @@
 "较上周 %@" = "%@ so với tuần trước";
 "较粗" = "Hơi đậm";
 "辅助功能权限" = "Quyền Trợ năng";
-"辅助功能权限可在系统媒体焦点被其他 App 占用时控制%@暂停、恢复和切换上一首或下一首" = "Quyền Trợ năng cho phép tạm dừng, tiếp tục và chuyển bài trước hoặc bài tiếp theo trong %@ khi một ứng dụng khác giữ tiêu điểm phương tiện của hệ thống";
-"辅助功能权限可提高%@播放进度的准确性，并显示随机、循环按钮" = "Quyền Trợ năng giúp vị trí phát của %@ chính xác hơn và hiện nút Xáo trộn, Lặp lại";
-"辅助功能权限可显示%@的喜欢按钮，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首" = "Quyền Trợ năng giúp hiện nút Ưa thích cho %@, đồng thời cho phép tạm dừng, tiếp tục và chuyển bài trước hoặc bài tiếp theo khi một ứng dụng khác giữ tiêu điểm phương tiện của hệ thống";
-"辅助功能权限可显示%@的随机、循环与喜欢按钮，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首" = "Quyền Trợ năng giúp hiện nút xáo trộn, lặp lại và Ưa thích của %@, đồng thời cho phép tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau khi ứng dụng khác đang giữ tiêu điểm phương tiện của hệ thống";
-"辅助功能权限可显示%@的随机、循环与喜欢按钮，也可在系统媒体焦点被其他 App 占用时，通过菜单暂停、恢复和切换上一首或下一首" = "Quyền Trợ năng giúp hiện nút Xáo trộn, Lặp lại và Ưa thích cho %@, đồng thời cho phép tạm dừng, tiếp tục và chuyển bài trước hoặc bài tiếp theo qua menu khi một ứng dụng khác giữ tiêu điểm phương tiện của hệ thống";
-"辅助功能权限可显示%@的随机、循环按钮和音量调节" = "Quyền Trợ năng giúp hiện nút xáo trộn, lặp lại và chỉnh âm lượng của %@";
-"辅助功能权限可显示%@的随机、循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首" = "Quyền Trợ năng giúp hiện nút xáo trộn, lặp lại và chỉnh âm lượng của %@, đồng thời cho phép tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau khi ứng dụng khác đang giữ tiêu điểm phương tiện của hệ thống";
-"辅助功能权限可让%@开播后的歌词更准，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放" = "Quyền Trợ năng giúp lời bài hát của %@ chính xác hơn sau khi bắt đầu phát, và khi cửa sổ chế độ nhạc đang mở thì hiển thị nút lặp lại và điều khiển phát khi mất tiêu điểm phương tiện của hệ thống";
-"辅助功能权限可让%@开播后的歌词更准，显示随机、循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首" = "Quyền Trợ năng giúp lời bài hát của %@ chính xác hơn sau khi bắt đầu phát, hiện nút xáo trộn, lặp lại và chỉnh âm lượng, đồng thời cho phép tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau khi ứng dụng khác đang giữ tiêu điểm phương tiện của hệ thống";
-"辅助功能权限可让%@拖动进度后的歌词更准、显示循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时，通过菜单暂停、恢复和切换上一首或下一首" = "Quyền Trợ năng giúp lời của %@ chính xác hơn sau khi tua, hiện nút lặp lại và chỉnh âm lượng, đồng thời cho phép tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau qua menu khi ứng dụng khác đang giữ tiêu điểm phương tiện của hệ thống";
 "输入收起" = "Thu gọn khi nhập";
 "输入时收起" = "Thu gọn khi nhập";
 "输出设备" = "Thiết bị đầu ra";
@@ -3552,6 +3545,7 @@
 "逐行歌词" = "Lời theo từng dòng";
 "逐行歌词对比" = "So sánh lời từng dòng";
 "逐词和整行显示的读音都按这里放" = "Áp dụng cho phiên âm theo từng từ và cả dòng";
+"逐词显示%@的单集文字稿" = "Hiện bản chép lại của %@ theo từng từ";
 "逐首联网搜索，每首间隔约 5 秒；跳过纯音乐和人工修正过的歌曲" = "Tìm trực tuyến từng bài, cách nhau khoảng 5 giây; bỏ qua nhạc không lời và bài đã chỉnh thủ công";
 "通义千问" = "Qwen";
 "通常为暂时性问题，请稍后重试" = "Thường chỉ là sự cố tạm thời, hãy thử lại sau";
@@ -3658,6 +3652,7 @@
 "限额" = "Giới hạn";
 "除 %@ 外" = "Tất cả trừ %@";
 "随当前窗口切换屏幕，相对位置不变" = "Chuyển màn hình theo cửa sổ đang dùng, giữ nguyên vị trí tương đối";
+"随时控制%@的播放" = "Điều khiển phát %@ bất cứ lúc nào";
 "随机播放" = "Xáo trộn";
 "随演唱进度为已唱部分着色，仅在歌曲有逐字时间轴时生效" = "Tô màu phần đã hát theo tiến độ, chỉ có hiệu lực khi bài hát có mốc thời gian theo từng chữ";
 "隐私" = "Quyền riêng tư";
@@ -3711,6 +3706,7 @@
 "顶部居中" = "Giữa phía trên";
 "顶部颜色" = "Màu phía trên";
 "顺序优先" = "Theo thứ tự ưu tiên";
+"预先解析%@即将播放的歌曲" = "Xử lý trước các bài sắp phát trong %@";
 "预发布版本，可能不稳定" = "Bản phát hành trước, có thể không ổn định";
 "预览" = "Xem trước";
 "预览 %@" = "Xem trước %@";

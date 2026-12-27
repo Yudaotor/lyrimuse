@@ -312,6 +312,44 @@ private func checkOnboardingFlow() {
         expectEqual(unreachable, [], "体检清单: 每条「去处理」的目标都在本轮步骤里")
     }
 
+    // ---- 权限行:没开过 / 开好了 / 被拒绝 ----
+    do {
+        print("\n== 引导流程:权限行 ==")
+        expectEqual([F.permissionLook(granted: false, refused: false), F.permissionLook(granted: false, refused: true),
+                     F.permissionLook(granted: true, refused: false), F.permissionLook(granted: true, refused: true)],
+                    [.notAsked, .refused, .granted, .granted], "权限行: 没开过是中性的,只有确实被拒才算被拒;开好了盖过先前的被拒")
+        expectEqual([F.showsPermissionSteps(.notAsked, asked: false), F.showsPermissionSteps(.notAsked, asked: true),
+                     F.showsPermissionSteps(.refused, asked: false), F.showsPermissionSteps(.granted, asked: true)],
+                    [false, true, true, false], "权限行: 操作步骤点过按钮才写,被拒绝的直接写,开好了不写")
+
+        let disk = F.fullDiskAccessPurposes([.applePodcasts, .netease, .qqMusic, .soda, .spotify])
+        expectEqual(disk.map(\.purpose), [.lyrics, .queue, .transcripts], "权限行: 完全磁盘访问按用处归组,一种一句")
+        expectEqual(disk.map(\.players), [[.netease, .qqMusic], [.soda], [.applePodcasts]],
+                    "权限行: 组内保持传入的顺序,不要这项权限的播放器不出现")
+        let access = F.accessibilityPurposes([.qqMusic, .amazonMusic, .reamp, .netease, .mygoMusic, .audirvana])
+        expectEqual(access.map(\.purpose), [.favorites, .playMode, .progress, .modeAndVolume, .transport],
+                    "权限行: 辅助功能按用处归组")
+        expectEqual(access.first?.players, [.qqMusic, .netease], "权限行: 有喜欢按钮的几家合成一句")
+        // 每家要权限的播放器都得有一句用处,漏掉的那家行里只剩按钮、不说为什么要。
+        let all = PlaybackPlayer.allCases.filter { $0 != .auto }
+        expectEqual(Set(F.fullDiskAccessPurposes(all).flatMap(\.players)), Set(all.filter(\.needsFullDiskAccess)),
+                    "权限行: 要完全磁盘访问的每家都有用处")
+        expectEqual(Set(F.accessibilityPurposes(all).flatMap(\.players)), Set(all.filter(\.needsAccessibilityPermission)),
+                    "权限行: 要辅助功能的每家都有用处")
+
+        let view = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/OnboardingView.swift"), encoding: .utf8)) ?? ""
+        let background = [view.range(of: "private var backgroundStep"), view.range(of: "private static let setupRowIndent")]
+        let rows = background.compactMap { $0 }.count == 2 ? String(view[background[0]!.lowerBound..<background[1]!.lowerBound]) : ""
+        expectEqual(!rows.isEmpty && !rows.contains(".iconName(") && !rows.contains(".iconColor("), true,
+                    "权限行(契约): 引导不用设置页共用的图标和颜色(没开过的在那边是橙色问号)")
+        let thumbnail = sourceBody("private struct DisplayModeThumbnail: View", in: view)
+        expectEqual(sourceHas(thumbnail, "private static let hardware = Color.black")
+                    && sourceCount(thumbnail, ".fill(Self.hardware)") == 2, true, "示意图(契约): 刘海和触控栏固定黑色,不跟着外观变")
+        expectEqual(view.components(separatedBy: ".font(.title2.bold())").count - 1, 2,
+                    "标题(契约): 各步的标题都走 stepHeading(另一处是收尾页居中的头部),说明间距只定一次")
+    }
+
     // ---- 收尾页「你选的播放器」----
     do {
         print("\n== 引导流程:收尾页顺序 ==")

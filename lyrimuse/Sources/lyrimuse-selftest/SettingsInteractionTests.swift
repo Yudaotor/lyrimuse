@@ -1762,7 +1762,7 @@ private func runPermissionGuideContracts() {
                 && !ax.contains("showsReason") && !fda.contains("showsReason"), true,
                 "权限说明(契约): 设置页那段只讲怎么补,用途在「?」里不重复")
     expectEqual(onboarding.contains("Text(accessibility.steps(.players(missing)))")
-                && onboarding.contains("accessibility.prompted || accessibility.everGranted")
+                && onboarding.contains("showsPermissionSteps(look, asked: accessibility.prompted)")
                 && onboarding.contains("Text(fullDiskAccess.steps(targets))")
                 && onboarding.contains("Text(fullDiskAccess.stillDeniedNote)")
                 && lockHelp.contains("Text(fullDiskAccess.steps(denied: true))")

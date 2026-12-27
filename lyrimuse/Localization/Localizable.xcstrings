@@ -154000,309 +154000,6 @@
         }
       }
     },
-    "自动化权限可提高%@播放进度的准确性，并可在歌词上直接控制播放" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automation macht den Wiedergabefortschritt von %@ genauer und erlaubt die Steuerung direkt auf dem Liedtext"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automation access keeps %@’s playback progress accurate and lets you control playback right from the lyrics"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El acceso de automatización mantiene exacto el progreso de reproducción de %@ y te permite controlar la reproducción desde la letra"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’automatisation rend la progression de %@ plus précise et permet de contrôler la lecture depuis les paroles"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऑटोमेशन ऐक्सेस से %@ में प्लेबैक की प्रगति सटीक रहती है और बोल पर ही प्लेबैक कंट्रोल किया जा सकता है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il permesso Automazione rende più preciso l’avanzamento di %@ e ti consente di controllare la riproduzione dal testo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オートメーション権限があると、%@の再生位置がより正確になり、歌詞上で直接再生を操作できます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "자동화 권한을 허용하면 %@의 재생 진행이 더 정확해지고 가사에서 바로 재생을 제어할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Com o acesso de automação, o progresso de reprodução de %@ fica preciso e você pode controlar a reprodução na própria letra"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Доступ к автоматизации повышает точность прогресса воспроизведения в %@ и позволяет управлять воспроизведением прямо на тексте"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์การทำงานอัตโนมัติช่วยให้ตำแหน่งการเล่นของ %@ แม่นยำขึ้น และควบคุมการเล่นได้จากเนื้อเพลงโดยตรง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otomasyon izni, %@ uygulamasındaki çalma ilerlemesini daha doğru hâle getirir ve çalmayı doğrudan şarkı sözlerinden denetlemenizi sağlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Доступ до автоматизації робить позицію відтворення точнішою (%@) і дає змогу керувати відтворенням просто з тексту"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền Tự động hóa giúp tiến độ phát của %@ chính xác hơn và cho phép điều khiển phát ngay trên lời bài hát"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动化权限可提高%@播放进度的准确性，并可在歌词上直接控制播放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自動化權限可提高%@播放進度的準確性，並可在歌詞上直接控制播放"
-          }
-        }
-      }
-    },
-    "自动化权限可让 Lyrimuse 准确识别%@正在播放的歌曲，并可在歌词上直接控制播放" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit Automation erkennt Lyrimuse, welchen Titel %@ abspielt, und du kannst die Wiedergabe direkt auf dem Liedtext steuern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automation access lets Lyrimuse tell which song %@ is playing and lets you control playback right from the lyrics"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El acceso de automatización permite a Lyrimuse saber qué canción reproduce %@ y te permite controlar la reproducción desde la letra"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’automatisation permet à Lyrimuse de savoir quel morceau %@ lit et de contrôler la lecture depuis les paroles"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऑटोमेशन ऐक्सेस से Lyrimuse पहचान पाता है कि %@ में कौन-सा गीत चल रहा है, और बोल पर ही प्लेबैक कंट्रोल किया जा सकता है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il permesso Automazione consente a Lyrimuse di sapere quale brano riproduce %@ e di controllare la riproduzione dal testo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オートメーション権限があると、Lyrimuseは%@で再生中の曲を正確に識別でき、歌詞上で直接再生を操作できます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "자동화 권한을 허용하면 Lyrimuse가 %@에서 재생 중인 노래를 정확히 인식하고 가사에서 바로 재생을 제어할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O acesso de automação permite que o Lyrimuse saiba qual música está tocando em %@ e que você controle a reprodução na própria letra"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Доступ к автоматизации позволяет Lyrimuse точно определять, какая песня играет в %@, и управлять воспроизведением прямо на тексте"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์การทำงานอัตโนมัติช่วยให้ Lyrimuse ระบุเพลงที่ %@ กำลังเล่นได้ถูกต้อง และควบคุมการเล่นได้จากเนื้อเพลงโดยตรง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otomasyon izni, Lyrimuse’un %@ uygulamasında çalan parçayı doğru tanımasını ve çalmayı doğrudan şarkı sözlerinden denetlemenizi sağlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Доступ до автоматизації дає Lyrimuse змогу точно визначати пісню, що грає (%@), і керувати відтворенням просто з тексту"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền Tự động hóa giúp Lyrimuse nhận diện chính xác bài hát %@ đang phát và cho phép điều khiển phát ngay trên lời bài hát"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动化权限可让 Lyrimuse 准确识别%@正在播放的歌曲，并可在歌词上直接控制播放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自動化權限可讓 Lyrimuse 準確識別%@正在播放的歌曲，並可在歌詞上直接控制播放"
-          }
-        }
-      }
-    },
-    "完全磁盘访问权限可让%@直接使用本机已有的歌词，仅读取其歌词缓存和播放队列" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit Festplattenvollzugriff kann %@ Liedtexte auf diesem Mac nutzen; gelesen werden nur der Liedtext-Cache und die Warteschlange"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full Disk Access lets %@ use lyrics already on this Mac; it only reads their lyrics cache and play queue"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El acceso total al disco permite a %@ usar la letra que ya hay en este Mac; solo lee las cachés de letras y las colas de reproducción"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accès complet au disque permet à %@ d’utiliser les paroles déjà sur ce Mac ; seuls le cache de paroles et la file d’attente sont lus"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "पूर्ण डिस्क ऐक्सेस से इस Mac पर %@ के पहले से मौजूद बोल सीधे इस्तेमाल होते हैं। सिर्फ़ उनका बोल कैश और प्ले क़तार पढ़ी जाती है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accesso completo al disco consente di usare i testi di %@ già presenti su questo Mac; vengono letti solo la cache dei testi e la coda di riproduzione"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フルディスクアクセスがあると、%@はこのMacにある歌詞をそのまま使用できます。読み取るのは歌詞キャッシュと再生キューのみです"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "전체 디스크 접근 권한을 허용하면 %@에서 이 Mac에 이미 있는 가사를 바로 사용할 수 있으며 가사 캐시와 재생 대기열만 읽습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Acesso Total ao Disco permite que %@ use letras que já estão neste Mac; só lê o cache de letras e a fila de reprodução"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Доступ к диску позволяет сразу использовать тексты, уже сохраненные на этом Mac в %@; читаются только кэш текстов и очередь воспроизведения"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การเข้าถึงดิสก์ทั้งหมดช่วยให้ %@ ใช้เนื้อเพลงที่มีอยู่แล้วใน Mac เครื่องนี้ได้ โดยอ่านเฉพาะแคชเนื้อเพลงและคิวการเล่นเท่านั้น"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tam Disk Erişimi, %@ uygulamasının bu Mac’teki şarkı sözlerinin doğrudan kullanılmasını sağlar; yalnızca uygulamanın şarkı sözü önbelleği ve çalma sırası okunur"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повний доступ до диска дає змогу брати тексти, що вже є на цьому Mac, із програми %@; читаються лише її кеш текстів і черга відтворення"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền truy cập đầy đủ vào ổ đĩa giúp dùng ngay lời bài hát có sẵn của %@ trên máy Mac này; chỉ đọc bộ nhớ đệm lời bài hát và hàng đợi phát"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完全磁盘访问权限可让%@直接使用本机已有的歌词，仅读取其歌词缓存和播放队列"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完整磁碟取用權限可讓%@直接使用本機已有的歌詞，僅讀取其歌詞快取和播放佇列"
-          }
-        }
-      }
-    },
     "前往连接" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -192703,107 +192400,6 @@
         }
       }
     },
-    "辅助功能权限可提高%@播放进度的准确性，并显示随机、循环按钮" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Bedienungshilfen“ hält die Wiedergabeposition von %@ genau und zeigt die Tasten für Zufall und Wiederholen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility keeps %@’s playback position accurate and shows its shuffle and repeat buttons"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El permiso de accesibilidad mantiene precisa la posición de reproducción de %@ y muestra sus botones de aleatorio y repetir"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’autorisation Accessibilité maintient la précision de la position de lecture de %@ et affiche ses boutons Aléatoire et Répéter"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी अनुमति से %@ प्लेयर की प्लेबैक स्थिति सटीक रहती है और उसके शफ़ल और रिपीट बटन दिखते हैं"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il permesso Accessibilità rende precisa la posizione di riproduzione di %@ e mostra i pulsanti Casuale e Ripeti"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティの権限があると、%@の再生位置がより正確になり、シャッフルとリピートのボタンも表示されます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "손쉬운 사용 권한이 있으면 %@의 재생 위치가 더 정확해지고 임의 재생, 반복 버튼이 표시됩니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Com a permissão de Acessibilidade, a posição de reprodução de %@ fica precisa e os botões de aleatório e repetir aparecem"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Универсальный доступ повышает точность позиции воспроизведения в %@ и показывает кнопки перемешивания и повтора"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์การช่วยการเข้าถึงช่วยให้ตำแหน่งการเล่นของ %@ แม่นยำขึ้น และแสดงปุ่มสุ่มและเล่นซ้ำ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erişilebilirlik izni, %@ uygulamasındaki çalma konumunu daha doğru hâle getirir ve karıştırma ile yineleme düğmelerini gösterir"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дозвіл «Доступність» робить позицію відтворення точнішою (%@) і показує кнопки тасування й повтору"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền Trợ năng giúp vị trí phát của %@ chính xác hơn và hiện nút Xáo trộn, Lặp lại"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能权限可提高%@播放进度的准确性，并显示随机、循环按钮"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用權限可提高%@播放進度的準確性，並顯示隨機、循環按鈕"
-          }
-        }
-      }
-    },
     "请开启此权限，以提高%@自动连播时播放进度的准确性，并显示随机、循环按钮" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -195200,107 +194796,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 未提供腳本介面。授權後，Lyrimuse 將讀取並操作其選單，以控制隨機、循環與喜歡；系統媒體焦點被其他 App 佔用時，也可暫停、恢復和切換上一首或下一首。未授權時仍可使用，但不提供這些按鈕，失去焦點時也無法控制播放。失去焦點時暫不支援跳轉進度"
-          }
-        }
-      }
-    },
-    "辅助功能权限可显示%@的随机、循环与喜欢按钮，也可在系统媒体焦点被其他 App 占用时，通过菜单暂停、恢复和切换上一首或下一首" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Bedienungshilfen“ aktiviert die Tasten für Zufall, Wiederholen und Favorit von %@ und lässt Lyrimuse über die Menüs pausieren, fortsetzen und Titel wechseln, während eine andere App den System-Medienfokus hat"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility permission enables the shuffle, repeat and Favorite buttons for %@, and lets Lyrimuse pause, resume and skip tracks through its menus while another app holds the system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El permiso de accesibilidad activa los botones de aleatorio, repetir y favorito para %@, y permite a Lyrimuse pausar, reanudar y saltar canciones desde sus menús mientras otra app tiene el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’autorisation Accessibilité active les boutons Aléatoire, Répéter et Favori pour %@, et permet à Lyrimuse de mettre en pause, reprendre et changer de morceau via ses menus quand une autre app détient le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी अनुमति से %@ प्लेयर के शफ़ल, रिपीट और पसंदीदा बटन दिखते हैं, और सिस्टम मीडिया फ़ोकस किसी दूसरे ऐप के पास होने पर भी Lyrimuse उसके मेन्यू से रोक, फिर से चला और पिछले या अगले गीत पर जा सकता है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il permesso Accessibilità attiva i pulsanti Casuale, Ripeti e Preferito per %@ e consente a Lyrimuse di mettere in pausa, riprendere e saltare brani dai suoi menu mentre un’altra app ha il focus multimediale del sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティの権限があると、%@のシャッフル、リピート、お気に入りボタンが表示され、システムのメディアフォーカスがほかのAppにある場合もメニューから一時停止、再開、前後の曲への移動ができます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "손쉬운 사용 권한이 있으면 %@의 임의 재생, 반복 및 즐겨찾기 버튼이 표시되며, 다른 앱이 시스템 미디어 포커스를 사용 중일 때도 메뉴를 통해 일시 정지, 재개, 이전 곡 또는 다음 곡으로 넘기기를 할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A permissão de Acessibilidade ativa os botões de aleatório, repetir e favorito de %@ e permite que o Lyrimuse pause, retome e pule músicas pelos menus dele enquanto outro app tem o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Универсальный доступ включает кнопки перемешивания, повтора и избранного для %@ и позволяет через меню ставить на паузу, продолжать и переключать треки, когда системный медиафокус у другого приложения"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์การช่วยการเข้าถึงช่วยแสดงปุ่มสุ่ม เล่นซ้ำ และรายการโปรดของ %@ และหยุดพัก เล่นต่อ หรือข้ามเพลงผ่านเมนูได้ขณะที่แอปอื่นครองโฟกัสสื่อของระบบอยู่"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erişilebilirlik izni, %@ için karıştırma, yineleme ve favori düğmelerini etkinleştirir; sistem medya odağı başka bir uygulamadayken Lyrimuse’un menüler üzerinden duraklatmasını, sürdürmesini ve önceki veya sonraki parçaya geçmesini sağlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дозвіл «Доступність» вмикає кнопки тасування, повтору й «До Улюблених» для %@, а також дає Lyrimuse змогу через меню призупиняти, відновлювати й перемикати треки, коли системний медіафокус має інша програма"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền Trợ năng giúp hiện nút Xáo trộn, Lặp lại và Ưa thích cho %@, đồng thời cho phép tạm dừng, tiếp tục và chuyển bài trước hoặc bài tiếp theo qua menu khi một ứng dụng khác giữ tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能权限可显示%@的随机、循环与喜欢按钮，也可在系统媒体焦点被其他 App 占用时，通过菜单暂停、恢复和切换上一首或下一首"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用權限可顯示%@的隨機、循環與喜歡按鈕，也可在系統媒體焦點被其他 App 佔用時，透過選單暫停、恢復和切換上一首或下一首"
           }
         }
       }
@@ -221247,101 +220742,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "授權後，Lyrimuse 將讀取並操作%@的介面，以顯示和切換喜歡狀態；系統媒體焦點被其他 App 佔用時，也可暫停、恢復和切換上一首或下一首。未授權時仍可顯示歌詞，但不提供喜歡按鈕，失去焦點時也無法控制播放，且暫不支援跳轉進度"
-          }
-        }
-      }
-    },
-    "辅助功能权限可显示%@的喜欢按钮，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Bedienungshilfen“ ermöglicht Favoriten für %@ und lässt Lyrimuse pausieren, fortsetzen und Titel wechseln, wenn eine andere App den System-Medienfokus hat"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility permission enables liking songs for %@, and lets Lyrimuse pause, resume and skip tracks when another app holds system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El permiso de accesibilidad activa el botón de favorito para %@ y permite a Lyrimuse pausar, reanudar y saltar canciones cuando otra app tiene el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’autorisation Accessibilité active le bouton Favori pour %@ et permet à Lyrimuse de mettre en pause, reprendre et changer de morceau quand une autre app détient le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी अनुमति से %@ प्लेयर के लिए पसंदीदा बटन दिखता है, और सिस्टम मीडिया फ़ोकस किसी दूसरे ऐप के पास होने पर भी Lyrimuse प्लेबैक रोक सकता है, फिर से चला सकता है और पिछले या अगले गीत पर जा सकता है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il permesso Accessibilità attiva i preferiti per %@ e consente a Lyrimuse di mettere in pausa, riprendere e saltare brani quando un’altra app ha il focus multimediale del sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティの権限があると、%@のお気に入りボタンが表示され、システムのメディアフォーカスがほかのAppにある場合も一時停止、再開、前後の曲への移動ができます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "손쉬운 사용 권한이 있으면 %@의 즐겨찾기 버튼이 표시되며, 다른 앱이 시스템 미디어 포커스를 사용 중일 때도 일시 정지, 재개, 이전 곡 또는 다음 곡으로 넘기기를 제어할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A permissão de Acessibilidade ativa o botão de favorito de %@ e permite que o Lyrimuse pause, retome e pule músicas quando outro app tem o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Универсальный доступ включает кнопку «Избранное» для приложения %@ и позволяет ставить на паузу, возобновлять и переключать треки, когда системный медиафокус занят другим приложением"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์การช่วยการเข้าถึงทำให้แสดงปุ่มรายการโปรดของ %@ ได้ และควบคุมการหยุดพัก เล่นต่อ และข้ามไปเพลงก่อนหน้าหรือถัดไปได้ เมื่อแอปอื่นครองโฟกัสสื่อของระบบอยู่"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erişilebilirlik izni, %@ için Favori düğmesini gösterir ve sistem medya odağı başka bir uygulamadayken duraklatmayı, sürdürmeyi, önceki veya sonraki parçaya geçmeyi sağlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дозвіл «Доступність» показує кнопку «До Улюблених» для програми %@ і дає змогу призупиняти, поновлювати й перемикати треки, коли системний медіафокус займає інша програма"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền Trợ năng giúp hiện nút Ưa thích cho %@, đồng thời cho phép tạm dừng, tiếp tục và chuyển bài trước hoặc bài tiếp theo khi một ứng dụng khác giữ tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用權限可顯示%@的喜歡按鈕，也可在系統媒體焦點被其他 App 佔用時控制暫停、恢復和切換上一首或下一首"
           }
         }
       }
@@ -255890,107 +255290,6 @@
         }
       }
     },
-    "完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit Festplattenvollzugriff werden kommende Titel in %@ vorab vorbereitet; gelesen wird nur die Warteschlange"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full Disk Access lets upcoming tracks in %@ be resolved in advance; it only reads their play queue"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El acceso total al disco permite preparar por adelantado la letra de las próximas canciones de %@; solo se lee su cola de reproducción"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accès complet au disque permet de préparer à l’avance les morceaux à venir dans %@ ; seule sa file d’attente est lue"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "पूर्ण डिस्क ऐक्सेस से %@ प्लेयर के आने वाले गीत पहले से तैयार किए जाते हैं। सिर्फ़ उसकी प्ले क़तार पढ़ी जाती है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accesso completo al disco permette di preparare in anticipo i brani in arrivo in %@; legge solo la sua coda di riproduzione"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フルディスクアクセス権限があると、%@でこれから再生される曲を事前に解析できます。読み取るのは再生キューのみです"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "전체 디스크 접근 권한이 있으면 %@에서 다음에 재생할 노래를 미리 분석할 수 있으며, 재생 대기열만 읽습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Acesso Total ao Disco permite preparar com antecedência a letra das próximas músicas de %@; só a fila de reprodução é lida"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Доступ к диску позволяет заранее подготавливать следующие треки в плеере %@; читается только его очередь воспроизведения"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์ “การเข้าถึงดิสก์ทั้งหมด” ช่วยให้เตรียมเนื้อเพลงของรายการถัดไปใน %@ ล่วงหน้าได้ โดยอ่านเฉพาะคิวการเล่น"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tam Disk Erişimi, %@ uygulamasında sıradaki parçaların önceden hazırlanmasını sağlar; yalnızca çalma sırası okunur"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повний доступ до диска дає змогу заздалегідь обробляти наступні треки в програмі %@; читається лише її черга відтворення"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền truy cập đầy đủ vào ổ đĩa cho phép xử lý trước các bài sắp phát trong %@, chỉ đọc hàng đợi phát của nó"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完整磁碟取用權限可讓%@預先解析即將播放的歌曲，僅讀取其播放佇列"
-          }
-        }
-      }
-    },
     "未获得完全磁盘访问权限，无法读取 %@ 的播放队列" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -262354,107 +261653,6 @@
         }
       }
     },
-    "辅助功能权限可让%@拖动进度后的歌词更准、显示循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时，通过菜单暂停、恢复和切换上一首或下一首" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit der Bedienungshilfen-Berechtigung bleibt der Liedtext für %@ nach dem Spulen genau, Wiederholen und Lautstärke werden verfügbar, und Lyrimuse kann über die Menüs pausieren, fortsetzen und Titel wechseln, während eine andere App den Medienfokus des Systems hat"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility permission keeps lyrics for %@ accurate after seeking, enables its repeat button and volume control, and lets Lyrimuse pause, resume and skip tracks through its menus while another app holds the system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El permiso de Accesibilidad mantiene precisa la letra de %@ tras saltar a otro punto, activa su botón de repetición y su control de volumen, y permite a Lyrimuse pausar, reanudar y cambiar de canción desde sus menús cuando otra app tiene el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’autorisation Accessibilité garde les paroles de %@ précises après un déplacement, active son bouton de répétition et le réglage du volume, et permet à Lyrimuse de mettre en pause, reprendre et changer de morceau via ses menus quand une autre app détient le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी अनुमति से %@ प्लेयर में आगे-पीछे जाने के बाद भी बोल सटीक रहते हैं, दोहराएँ बटन और वॉल्यूम कंट्रोल दिखते हैं, और सिस्टम मीडिया फ़ोकस किसी दूसरे ऐप के पास होने पर भी Lyrimuse उसके मेन्यू से प्लेबैक रोक सकता है, फिर से चला सकता है और पिछले या अगले गीत पर जा सकता है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il permesso Accessibilità mantiene preciso il testo di %@ dopo un salto nel brano, attiva il pulsante Ripeti e il controllo del volume e permette a Lyrimuse di mettere in pausa, riprendere e cambiare brano dai menu quando un’altra app ha il focus multimediale di sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティ権限があると、%@で再生位置を移動したあとの歌詞がより正確になり、リピートボタンと音量調整が表示されます。また、システムのメディアフォーカスがほかのAppにあるときも、メニューから一時停止、再開、前後の曲への切り替えができます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‘손쉬운 사용’ 권한이 있으면 %@에서 재생 위치를 이동한 후에도 가사가 정확하고, 반복 버튼과 음량 조절이 표시되며, 다른 앱이 시스템 미디어 포커스를 사용 중일 때도 메뉴로 일시 정지, 재개, 이전 또는 다음 노래로 이동할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A permissão de Acessibilidade mantém a letra de %@ precisa após mudar a posição, ativa os botões de repetição e de volume e permite que o Lyrimuse pause, retome e troque de música pelos menus dele quando outro app está com o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "С разрешением «Универсальный доступ» текст в плеере %@ точнее синхронизируется после перемотки, появляются кнопка повтора и громкость, а когда системный медиафокус у другого приложения, через меню можно приостанавливать, возобновлять и переключать треки"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์ “การช่วยการเข้าถึง” ช่วยให้เนื้อเพลงของ %@ แม่นยำหลังเลื่อนตำแหน่งเล่น แสดงปุ่มเล่นซ้ำและการปรับระดับเสียง และเมื่อแอปอื่นครองโฟกัสสื่อของระบบ ยังหยุดพัก เล่นต่อ หรือข้ามไปเพลงก่อนหน้าหรือถัดไปผ่านเมนูได้"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erişilebilirlik izni, %@ uygulamasında ileri veya geri sardıktan sonra şarkı sözlerini doğru tutar, yineleme düğmesini ve ses yüksekliği denetimini gösterir; sistem medya odağı başka bir uygulamadayken Lyrimuse menüler üzerinden duraklatabilir, sürdürebilir ve önceki ya da sonraki parçaya geçebilir"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дозвіл «Доступність» робить текст у програмі %@ точнішим після перемотування, показує кнопки повтору й гучності, а також дає змогу через меню призупиняти, поновлювати й перемикати треки, коли системний медіафокус займає інша програма"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền Trợ năng giúp lời của %@ chính xác hơn sau khi tua, hiện nút lặp lại và chỉnh âm lượng, đồng thời cho phép tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau qua menu khi ứng dụng khác đang giữ tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能权限可让%@拖动进度后的歌词更准、显示循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时，通过菜单暂停、恢复和切换上一首或下一首"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用權限可讓%@拖移進度後的歌詞更準、顯示循環按鈕和音量調整，也可在系統媒體焦點被其他 App 佔用時，透過選單暫停、恢復和切換上一首或下一首"
-          }
-        }
-      }
-    },
     "请开启此权限，以校准%@拖动进度后的播放位置、显示循环按钮和音量调节，并在失去系统媒体焦点时控制播放" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -264168,107 +263366,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未取得輔助使用權限，%@ 不顯示隨機、循環按鈕和音量調整，失去系統媒體焦點時也無法控制暫停、恢復和切換上一首或下一首"
-          }
-        }
-      }
-    },
-    "辅助功能权限可显示%@的随机、循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Bedienungshilfen-Berechtigung aktiviert Zufall, Wiederholen und Lautstärke für %@ und lässt Lyrimuse pausieren, fortsetzen und Titel wechseln, wenn eine andere App den Medienfokus des Systems hat"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility permission enables shuffle, repeat and volume for %@, and lets Lyrimuse pause, resume and skip tracks when another app holds system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El permiso de Accesibilidad activa aleatorio, repetición y volumen en %@, y permite a Lyrimuse pausar, reanudar y cambiar de canción cuando otra app tiene el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’autorisation Accessibilité affiche les commandes Aléatoire, Répéter et Volume de %@, et permet à Lyrimuse de mettre en pause, reprendre et changer de morceau quand une autre app détient le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी अनुमति से %@ प्लेयर के लिए शफ़ल, दोहराएँ बटन और वॉल्यूम कंट्रोल दिखते हैं, और सिस्टम मीडिया फ़ोकस किसी दूसरे ऐप के पास होने पर भी Lyrimuse प्लेबैक रोक सकता है, फिर से चला सकता है और पिछले या अगले गीत पर जा सकता है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il permesso Accessibilità attiva Casuale, Ripeti e volume per %@ e permette a Lyrimuse di mettere in pausa, riprendere e cambiare brano quando un’altra app ha il focus multimediale di sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティ権限があると、%@のシャッフル、リピートボタン、音量調整が表示され、システムのメディアフォーカスがほかのAppにあるときも一時停止、再開、前後の曲への切り替えができます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‘손쉬운 사용’ 권한이 있으면 %@의 임의 재생, 반복 버튼과 음량 조절이 표시되며, 다른 앱이 시스템 미디어 포커스를 사용 중일 때도 일시 정지, 재개, 이전 또는 다음 노래로 이동할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A permissão de Acessibilidade ativa aleatório, repetição e volume em %@ e permite que o Lyrimuse pause, retome e troque de música quando outro app está com o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Разрешение «Универсальный доступ» показывает кнопки перемешивания, повтора и громкости для плеера %@ и позволяет приостанавливать, возобновлять и переключать треки, когда системный медиафокус у другого приложения"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์ “การช่วยการเข้าถึง” ช่วยแสดงปุ่มสุ่ม ปุ่มเล่นซ้ำ และการปรับระดับเสียงของ %@ และหยุดพัก เล่นต่อ หรือข้ามไปเพลงก่อนหน้าหรือถัดไปได้เมื่อแอปอื่นครองโฟกัสสื่อของระบบ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erişilebilirlik izni, %@ uygulamasında karıştırma, yineleme ve ses yüksekliği denetimlerini gösterir; sistem medya odağı başka bir uygulamadayken duraklatmayı, sürdürmeyi ve önceki ya da sonraki parçaya geçmeyi sağlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дозвіл «Доступність» показує кнопки тасування, повтору й гучності для програми %@ і дає змогу призупиняти, поновлювати й перемикати треки, коли системний медіафокус займає інша програма"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền Trợ năng giúp hiện nút xáo trộn, lặp lại và chỉnh âm lượng của %@, đồng thời cho phép tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau khi ứng dụng khác đang giữ tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能权限可显示%@的随机、循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用權限可顯示%@的隨機、循環按鈕和音量調整，也可在系統媒體焦點被其他 App 佔用時控制暫停、恢復和切換上一首或下一首"
           }
         }
       }
@@ -296872,107 +295969,6 @@
         }
       }
     },
-    "辅助功能权限可在系统媒体焦点被其他 App 占用时控制%@暂停、恢复和切换上一首或下一首" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Bedienungshilfen“ lässt Lyrimuse %@ pausieren, fortsetzen und Titel wechseln, wenn eine andere App den System-Medienfokus hat"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility permission lets Lyrimuse pause, resume and skip tracks in %@ when another app holds system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El permiso de accesibilidad permite a Lyrimuse pausar, reanudar y saltar canciones en %@ cuando otra app tiene el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’autorisation Accessibilité permet à Lyrimuse de mettre en pause, reprendre et changer de morceau dans %@ quand une autre app détient le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी अनुमति से, सिस्टम मीडिया फ़ोकस किसी दूसरे ऐप के पास होने पर भी Lyrimuse %@ प्लेयर में प्लेबैक रोक सकता है, फिर से चला सकता है और पिछले या अगले गीत पर जा सकता है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il permesso Accessibilità consente a Lyrimuse di mettere in pausa, riprendere e saltare brani in %@ quando un’altra app ha il focus multimediale del sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティの権限があると、システムのメディアフォーカスがほかのAppにある場合も%@の一時停止、再開、前後の曲への移動ができます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "손쉬운 사용 권한이 있으면 다른 앱이 시스템 미디어 포커스를 사용 중일 때도 %@의 일시 정지, 재개, 이전 곡 또는 다음 곡으로 넘기기를 제어할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A permissão de Acessibilidade permite que o Lyrimuse pause, retome e pule músicas no %@ quando outro app tem o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Универсальный доступ позволяет ставить %@ на паузу, возобновлять и переключать треки, когда системный медиафокус занят другим приложением"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์การช่วยการเข้าถึงทำให้ควบคุมการหยุดพัก เล่นต่อ และข้ามไปเพลงก่อนหน้าหรือถัดไปใน %@ ได้ เมื่อแอปอื่นครองโฟกัสสื่อของระบบอยู่"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erişilebilirlik izni, sistem medya odağı başka bir uygulamadayken Lyrimuse’un %@ uygulamasında duraklatmasını, sürdürmesini ve önceki ya da sonraki parçaya geçmesini sağlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дозвіл «Доступність» дає змогу призупиняти, поновлювати й перемикати треки в програмі %@, коли системний медіафокус займає інша програма"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền Trợ năng cho phép tạm dừng, tiếp tục và chuyển bài trước hoặc bài tiếp theo trong %@ khi một ứng dụng khác giữ tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能权限可在系统媒体焦点被其他 App 占用时控制%@暂停、恢复和切换上一首或下一首"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用權限可在系統媒體焦點被其他 App 佔用時控制%@暫停、恢復和切換上一首或下一首"
-          }
-        }
-      }
-    },
     "请开启此权限，以在失去系统媒体焦点时控制%@暂停、恢复和切换上一首或下一首" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -297676,107 +296672,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未取得輔助使用權限，%@ 不顯示隨機、循環按鈕和音量調整"
-          }
-        }
-      }
-    },
-    "辅助功能权限可显示%@的随机、循环按钮和音量调节" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Bedienungshilfen-Berechtigung aktiviert Zufall, Wiederholen und Lautstärke für %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility permission enables shuffle, repeat and volume for %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El permiso de Accesibilidad activa aleatorio, repetición y volumen en %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’autorisation Accessibilité affiche les commandes Aléatoire, Répéter et Volume de %@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी अनुमति से %@ प्लेयर के लिए शफ़ल, दोहराएँ बटन और वॉल्यूम कंट्रोल दिखते हैं"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il permesso Accessibilità attiva Casuale, Ripeti e volume per %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティ権限があると、%@のシャッフル、リピートボタン、音量調整が表示されます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‘손쉬운 사용’ 권한이 있으면 %@의 임의 재생, 반복 버튼과 음량 조절이 표시됩니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A permissão de Acessibilidade ativa aleatório, repetição e volume em %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Разрешение «Универсальный доступ» показывает кнопки перемешивания, повтора и громкости для плеера %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์ “การช่วยการเข้าถึง” ช่วยแสดงปุ่มสุ่ม ปุ่มเล่นซ้ำ และการปรับระดับเสียงของ %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erişilebilirlik izni, %@ uygulamasında karıştırma, yineleme ve ses yüksekliği denetimlerini gösterir"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дозвіл «Доступність» показує кнопки тасування, повтору й гучності для програми %@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền Trợ năng giúp hiện nút xáo trộn, lặp lại và chỉnh âm lượng của %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能权限可显示%@的随机、循环按钮和音量调节"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用權限可顯示%@的隨機、循環按鈕和音量調整"
           }
         }
       }
@@ -304346,107 +303241,6 @@
         }
       }
     },
-    "辅助功能权限可显示%@的随机、循环与喜欢按钮，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Bedienungshilfen-Berechtigung aktiviert Zufall, Wiederholen und Favorit für %@ und lässt Lyrimuse pausieren, fortsetzen und Titel wechseln, wenn eine andere App den Medienfokus des Systems hat"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility permission enables shuffle, repeat and Favorite for %@, and lets Lyrimuse pause, resume and skip tracks when another app holds system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El permiso de Accesibilidad activa aleatorio, repetición y favorito en %@, y permite a Lyrimuse pausar, reanudar y cambiar de canción cuando otra app tiene el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’autorisation Accessibilité affiche les boutons Aléatoire, Répéter et Favori de %@, et permet à Lyrimuse de mettre en pause, reprendre et changer de morceau quand une autre app détient le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी अनुमति से %@ प्लेयर के लिए शफ़ल, दोहराएँ और पसंदीदा बटन दिखते हैं, और सिस्टम मीडिया फ़ोकस किसी दूसरे ऐप के पास होने पर भी Lyrimuse प्लेबैक रोक सकता है, फिर से चला सकता है और पिछले या अगले गीत पर जा सकता है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il permesso Accessibilità attiva Casuale, Ripeti e Preferito per %@ e permette a Lyrimuse di mettere in pausa, riprendere e cambiare brano quando un’altra app ha il focus multimediale di sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティ権限があると、%@のシャッフル、リピート、お気に入りボタンが表示され、システムのメディアフォーカスがほかのAppにあるときも一時停止、再開、前後の曲への切り替えができます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‘손쉬운 사용’ 권한이 있으면 %@의 임의 재생, 반복 및 즐겨찾기 버튼이 표시되며, 다른 앱이 시스템 미디어 포커스를 사용 중일 때도 일시 정지, 재개, 이전 또는 다음 노래로 이동할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A permissão de Acessibilidade ativa aleatório, repetição e favorito em %@ e permite que o Lyrimuse pause, retome e troque de música quando outro app está com o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Разрешение «Универсальный доступ» показывает кнопки перемешивания, повтора и избранного для плеера %@ и позволяет приостанавливать, возобновлять и переключать треки, когда системный медиафокус у другого приложения"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์ “การช่วยการเข้าถึง” ช่วยแสดงปุ่มสุ่ม ปุ่มเล่นซ้ำ และปุ่มรายการโปรดของ %@ และหยุดพัก เล่นต่อ หรือข้ามไปเพลงก่อนหน้าหรือถัดไปได้เมื่อแอปอื่นครองโฟกัสสื่อของระบบ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erişilebilirlik izni, %@ uygulamasında karıştırma, yineleme ve favori düğmelerini gösterir; sistem medya odağı başka bir uygulamadayken duraklatmayı, sürdürmeyi ve önceki ya da sonraki parçaya geçmeyi sağlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дозвіл «Доступність» показує кнопки тасування, повтору й «До Улюблених» для програми %@ і дає змогу призупиняти, поновлювати й перемикати треки, коли системний медіафокус займає інша програма"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền Trợ năng giúp hiện nút xáo trộn, lặp lại và Ưa thích của %@, đồng thời cho phép tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau khi ứng dụng khác đang giữ tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能权限可显示%@的随机、循环与喜欢按钮，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用權限可顯示%@的隨機、循環與喜歡按鈕，也可在系統媒體焦點被其他 App 佔用時控制暫停、恢復和切換上一首或下一首"
-          }
-        }
-      }
-    },
     "请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -306195,107 +304989,6 @@
         }
       }
     },
-    "完全磁盘访问权限可让%@直接使用本机已有的歌词和封面、显示喜欢按钮，仅读取其歌词缓存、播放队列、喜欢列表和封面" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit Festplattenvollzugriff kann %@ Liedtexte und Cover auf diesem Mac nutzen und die Favoritentaste anzeigen; gelesen werden nur Liedtext-Cache, Warteschlange, Favoriten und Cover"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full Disk Access lets %@ use lyrics and artwork already on this Mac and show the Favorite button; it only reads their lyrics cache, play queue, favorites and artwork"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El acceso total al disco permite a %@ usar la letra y las ilustraciones que ya hay en este Mac y mostrar el botón de favorito; solo lee las cachés de letras, las colas de reproducción, los favoritos y las ilustraciones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accès complet au disque permet à %@ d’utiliser les paroles et illustrations déjà sur ce Mac et d’afficher le bouton Favori ; seuls le cache de paroles, la file d’attente, les favoris et les illustrations sont lus"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "पूर्ण डिस्क ऐक्सेस से इस Mac पर %@ प्लेयर के पहले से मौजूद बोल और कवर सीधे इस्तेमाल होते हैं और पसंदीदा बटन दिखता है। सिर्फ़ उसका बोल कैश, प्ले क़तार, पसंदीदा सूची और कवर पढ़े जाते हैं"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accesso completo al disco consente di usare i testi e le illustrazioni di %@ già presenti su questo Mac e di mostrare il pulsante Preferito; vengono letti solo la cache dei testi, la coda di riproduzione, i preferiti e le illustrazioni"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フルディスクアクセスがあると、%@はこのMacにある歌詞とアートワークをそのまま使用し、お気に入りボタンを表示できます。読み取るのは歌詞キャッシュ、再生キュー、お気に入りリスト、アートワークのみです"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "전체 디스크 접근 권한을 허용하면 %@에서 이 Mac에 이미 있는 가사와 아트워크를 바로 사용하고 즐겨찾기 버튼을 표시할 수 있으며 가사 캐시, 재생 대기열, 즐겨찾기 목록과 아트워크만 읽습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Acesso Total ao Disco permite que %@ use letras e capas que já estão neste Mac e mostre o botão de favorito; só lê o cache de letras, a fila de reprodução, os favoritos e as capas"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Доступ к диску позволяет сразу использовать тексты и обложки, уже сохраненные на этом Mac в %@, и показывать кнопку избранного; читаются только кэш текстов, очередь воспроизведения, избранное и обложки"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การเข้าถึงดิสก์ทั้งหมดช่วยให้ %@ ใช้เนื้อเพลงและภาพหน้าปกที่มีอยู่แล้วใน Mac เครื่องนี้ได้และแสดงปุ่มรายการโปรด โดยอ่านเฉพาะแคชเนื้อเพลง คิวการเล่น รายการโปรด และภาพหน้าปกเท่านั้น"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tam Disk Erişimi, %@ uygulamasının bu Mac’teki şarkı sözleri ve kapaklarının doğrudan kullanılmasını ve favori düğmesinin gösterilmesini sağlar; yalnızca uygulamanın şarkı sözü önbelleği, çalma sırası, favorileri ve kapakları okunur"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повний доступ до диска дає змогу брати тексти й обкладинки, що вже є на цьому Mac, із програми %@ і показувати кнопку «До Улюблених»; читаються лише її кеш текстів, черга відтворення, улюблене й обкладинки"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền truy cập đầy đủ vào ổ đĩa giúp dùng ngay lời bài hát và ảnh bìa có sẵn của %@ trên máy Mac này và hiện nút Ưa thích; chỉ đọc bộ nhớ đệm lời bài hát, hàng đợi phát, danh sách ưa thích và ảnh bìa"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完全磁盘访问权限可让%@直接使用本机已有的歌词和封面、显示喜欢按钮，仅读取其歌词缓存、播放队列、喜欢列表和封面"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完整磁碟取用權限可讓%@直接使用本機已有的歌詞和封面、顯示喜歡按鈕，僅讀取其歌詞快取、播放佇列、喜歡列表和封面"
-          }
-        }
-      }
-    },
     "+ 译文" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -306999,107 +305692,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未取得輔助使用權限，%@ 開播後歌詞可能差零點幾秒，不顯示隨機、循環按鈕和音量調整，失去系統媒體焦點時也無法控制暫停、恢復和切換上一首或下一首"
-          }
-        }
-      }
-    },
-    "辅助功能权限可让%@开播后的歌词更准，显示随机、循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Bedienungshilfen-Berechtigung hält die Liedtexte von %@ nach Wiedergabestart genau, aktiviert Zufall, Wiederholen und Lautstärke und lässt Lyrimuse pausieren, fortsetzen und Titel wechseln, wenn eine andere App den Medienfokus des Systems hat"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility permission keeps lyrics for %@ accurate after playback starts, enables shuffle, repeat and volume, and lets Lyrimuse pause, resume and skip tracks when another app holds system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El permiso de Accesibilidad mantiene sincronizada la letra de %@ al empezar la reproducción, activa aleatorio, repetición y volumen, y permite a Lyrimuse pausar, reanudar y cambiar de canción cuando otra app tiene el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’autorisation Accessibilité garde les paroles de %@ synchronisées après le début de la lecture, affiche les commandes Aléatoire, Répéter et Volume, et permet à Lyrimuse de mettre en pause, reprendre et changer de morceau quand une autre app détient le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी अनुमति से %@ प्लेयर में प्लेबैक शुरू होने के बाद बोल ज़्यादा सटीक रहते हैं, शफ़ल, दोहराएँ बटन और वॉल्यूम कंट्रोल दिखते हैं, और सिस्टम मीडिया फ़ोकस किसी दूसरे ऐप के पास होने पर भी Lyrimuse प्लेबैक रोक सकता है, फिर से चला सकता है और पिछले या अगले गीत पर जा सकता है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il permesso Accessibilità mantiene precisi i testi di %@ all’avvio della riproduzione, attiva Casuale, Ripeti e volume e permette a Lyrimuse di mettere in pausa, riprendere e cambiare brano quando un’altra app ha il focus multimediale di sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティ権限があると、%@の再生開始後の歌詞がより正確になり、シャッフル、リピートボタン、音量調整が表示され、システムのメディアフォーカスがほかのAppにあるときも一時停止、再開、前後の曲への切り替えができます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‘손쉬운 사용’ 권한이 있으면 %@에서 재생을 시작한 뒤의 가사가 더 정확해지고, 임의 재생, 반복 버튼과 음량 조절이 표시되며, 다른 앱이 시스템 미디어 포커스를 사용 중일 때도 일시 정지, 재개, 이전 또는 다음 노래로 이동할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A permissão de Acessibilidade mantém a letra de %@ sincronizada depois que a reprodução começa, ativa aleatório, repetição e volume e permite que o Lyrimuse pause, retome e troque de música quando outro app está com o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Разрешение «Универсальный доступ» уточняет текст в плеере %@ после начала воспроизведения, показывает кнопки перемешивания, повтора и громкости и позволяет приостанавливать, возобновлять и переключать треки, когда системный медиафокус у другого приложения"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์ “การช่วยการเข้าถึง” ช่วยให้เนื้อเพลงของ %@ แม่นยำขึ้นหลังเริ่มเล่น แสดงปุ่มสุ่ม ปุ่มเล่นซ้ำ และการปรับระดับเสียง และหยุดพัก เล่นต่อ หรือข้ามไปเพลงก่อนหน้าหรือถัดไปได้เมื่อแอปอื่นครองโฟกัสสื่อของระบบ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erişilebilirlik izni, %@ uygulamasında çalma başladıktan sonra sözleri doğru tutar, karıştırma, yineleme ve ses yüksekliği denetimlerini gösterir; sistem medya odağı başka bir uygulamadayken duraklatmayı, sürdürmeyi ve önceki ya da sonraki parçaya geçmeyi sağlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дозвіл «Доступність» уточнює текст у програмі %@ після початку відтворення, показує кнопки тасування, повтору й гучності і дає змогу призупиняти, поновлювати й перемикати треки, коли системний медіафокус займає інша програма"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền Trợ năng giúp lời bài hát của %@ chính xác hơn sau khi bắt đầu phát, hiện nút xáo trộn, lặp lại và chỉnh âm lượng, đồng thời cho phép tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau khi ứng dụng khác đang giữ tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能权限可让%@开播后的歌词更准，显示随机、循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用權限可讓%@開播後的歌詞更準，顯示隨機、循環按鈕和音量調整，也可在系統媒體焦點被其他 App 佔用時控制暫停、恢復和切換上一首或下一首"
           }
         }
       }
@@ -339089,107 +337681,6 @@
         }
       }
     },
-    "辅助功能权限可让%@开播后的歌词更准，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Bedienungshilfen-Berechtigung hält die Liedtexte von %@ nach Wiedergabestart genau und zeigt bei offenem Musikmodus-Fenster die Wiederholen-Taste und steuert die Wiedergabe auch ohne Medienfokus des Systems"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility permission keeps lyrics for %@ accurate after playback starts, and while its music mode window is open, shows the repeat button and controls playback without system media focus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El permiso de Accesibilidad mantiene precisa la letra de %@ al empezar la reproducción y, con su ventana de modo música abierta, muestra el botón de repetición y controla la reproducción sin el foco multimedia del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’autorisation Accessibilité garde les paroles de %@ précises après le début de la lecture et, quand sa fenêtre du mode musique est ouverte, affiche le bouton Répéter et contrôle la lecture sans le focus multimédia du système"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी अनुमति से %@ में प्लेबैक शुरू होने के बाद बोल ज़्यादा सटीक रहते हैं, और उसकी म्यूज़िक मोड विंडो खुली होने पर दोहराएँ बटन दिखता है और सिस्टम मीडिया फ़ोकस के बिना भी प्लेबैक नियंत्रित होता है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il permesso Accessibilità mantiene precisi i testi di %@ all’avvio della riproduzione e, con la finestra della modalità musica aperta, mostra il pulsante Ripeti e controlla la riproduzione senza il focus multimediale di sistema"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティ権限があると、%@の再生開始後の歌詞がより正確になり、ミュージックモードのウインドウが開いているときはリピートボタンを表示し、システムのメディアフォーカスがなくても再生を操作できます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‘손쉬운 사용’ 권한이 있으면 %@에서 재생을 시작한 뒤의 가사가 더 정확해지고, 음악 모드 윈도우가 열려 있을 때 반복 버튼을 표시하며 시스템 미디어 포커스를 잃어도 재생을 제어할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A permissão de Acessibilidade mantém a letra de %@ precisa depois que a reprodução começa e, com a janela do modo música aberta, mostra o botão de repetição e controla a reprodução sem o foco de mídia do sistema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Разрешение «Универсальный доступ» уточняет текст в плеере %@ после начала воспроизведения, а при открытом окне музыкального режима показывает кнопку повтора и позволяет управлять воспроизведением без системного медиафокуса"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์ “การช่วยการเข้าถึง” ทำให้เนื้อเพลงของ %@ แม่นยำขึ้นหลังเริ่มเล่น และเมื่อหน้าต่างโหมดเพลงเปิดอยู่ จะแสดงปุ่มเล่นซ้ำและควบคุมการเล่นได้แม้เสียโฟกัสสื่อของระบบ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erişilebilirlik izni, %@ uygulamasında çalma başladıktan sonra sözleri daha doğru tutar; müzik modu penceresi açıkken yineleme düğmesini gösterir ve sistem medya odağı olmadan da çalmayı denetler"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дозвіл «Доступність» уточнює текст у програмі %@ після початку відтворення, а коли відкрито вікно музичного режиму, показує кнопку повтору й дає змогу керувати відтворенням без системного медіафокуса"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền Trợ năng giúp lời bài hát của %@ chính xác hơn sau khi bắt đầu phát, và khi cửa sổ chế độ nhạc đang mở thì hiển thị nút lặp lại và điều khiển phát khi mất tiêu điểm phương tiện của hệ thống"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能权限可让%@开播后的歌词更准，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助使用權限可讓%@開播後的歌詞更準，並在其音樂模式視窗開著時顯示循環按鈕、失去系統媒體焦點時控制播放"
-          }
-        }
-      }
-    },
     "请开启此权限，以校准%@开播后的播放位置，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -346823,107 +345314,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VideoLAN 出品的開源全能播放器"
-          }
-        }
-      }
-    },
-    "自动化权限可在歌词上直接控制%@的播放和音量" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automation erlaubt die Steuerung von Wiedergabe und Lautstärke von %@ direkt auf dem Liedtext"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automation access lets you control %@’s playback and volume right from the lyrics"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El acceso de automatización te permite controlar la reproducción y el volumen de %@ desde la letra"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’automatisation permet de contrôler la lecture et le volume de %@ depuis les paroles"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऑटोमेशन ऐक्सेस से बोल पर ही %@ का प्लेबैक और वॉल्यूम कंट्रोल किया जा सकता है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il permesso Automazione ti consente di controllare riproduzione e volume di %@ dal testo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オートメーション権限があると、歌詞上で%@の再生と音量を直接操作できます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "자동화 권한을 허용하면 가사에서 바로 %@의 재생과 음량을 제어할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Com o acesso de automação, você controla a reprodução e o volume de %@ na própria letra"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Доступ к автоматизации позволяет управлять воспроизведением и громкостью %@ прямо на тексте"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์การทำงานอัตโนมัติช่วยให้ควบคุมการเล่นและระดับเสียงของ %@ ได้จากเนื้อเพลงโดยตรง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otomasyon izni, %@ uygulamasında çalmayı ve ses düzeyini doğrudan şarkı sözlerinden denetlemenizi sağlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Доступ до автоматизації дає змогу керувати відтворенням і гучністю %@ просто з тексту"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền Tự động hóa cho phép điều khiển phát và âm lượng của %@ ngay trên lời bài hát"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动化权限可在歌词上直接控制%@的播放和音量"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自動化權限可在歌詞上直接控制%@的播放和音量"
           }
         }
       }
@@ -356130,107 +354520,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未取得完整磁碟取用權限，無法讀取 %@ 的單集逐字稿"
-          }
-        }
-      }
-    },
-    "完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit Festplattenvollzugriff werden Episodentranskripte aus %@ Wort für Wort angezeigt; gelesen wird nur der Transkript-Cache"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full Disk Access lets %@ episode transcripts show word by word; it only reads their transcript cache"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El acceso total al disco permite mostrar palabra por palabra las transcripciones de episodios de %@; solo se lee su caché de transcripciones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accès complet au disque permet d’afficher mot à mot les transcriptions d’épisodes de %@ ; seul leur cache de transcriptions est lu"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "पूर्ण डिस्क ऐक्सेस से %@ के एपिसोड ट्रांसक्रिप्ट शब्द-दर-शब्द दिखाए जाते हैं। सिर्फ़ ट्रांसक्रिप्ट कैश पढ़ा जाता है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accesso completo al disco permette di mostrare parola per parola le trascrizioni degli episodi di %@; legge solo la cache delle trascrizioni"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フルディスクアクセス権限があると、%@のエピソードの文字起こしを単語ごとに表示できます。読み取るのは文字起こしのキャッシュのみです"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "전체 디스크 접근 권한이 있으면 %@의 에피소드 전사문을 단어별로 표시할 수 있으며, 전사문 캐시만 읽습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Acesso Total ao Disco permite mostrar palavra por palavra as transcrições de episódios de %@; só o cache de transcrições é lido"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Доступ к диску позволяет показывать расшифровки выпусков из приложения %@ по словам; читается только кэш расшифровок"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์ “การเข้าถึงดิสก์ทั้งหมด” ช่วยให้แสดงบทถอดความของตอนใน %@ ทีละคำได้ โดยอ่านเฉพาะแคชบทถอดความ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tam Disk Erişimi, %@ uygulamasındaki bölüm dökümlerinin kelime kelime gösterilmesini sağlar; yalnızca döküm önbelleği okunur"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повний доступ до диска дає змогу показувати розшифровки випусків програми %@ по словах; читається лише кеш розшифровок"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền truy cập đầy đủ vào ổ đĩa cho phép hiện bản chép lại của các tập trong %@ theo từng từ, chỉ đọc bộ nhớ đệm bản chép lại"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完整磁碟取用權限可讓%@逐字顯示單集逐字稿，僅讀取其逐字稿快取"
           }
         }
       }
@@ -380932,107 +379221,6 @@
         }
       }
     },
-    "完全磁盘访问权限可读取%@的歌曲时长、歌词和歌曲页，仅读取其歌曲缓存" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit Festplattenvollzugriff werden Titeldauer, Liedtext und Songseite aus %@ gelesen; gelesen wird nur der Titel-Cache"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full Disk Access lets song lengths, lyrics, and song pages be read from %@; it only reads its song cache"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El acceso total al disco permite leer la duración, la letra y la página de las canciones de %@; solo se lee su caché de canciones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accès complet au disque permet de lire la durée, les paroles et la page des morceaux de %@ ; seul son cache de morceaux est lu"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "पूर्ण डिस्क ऐक्सेस से %@ प्लेयर के गीत की अवधि, बोल और गीत पेज पढ़े जाते हैं। सिर्फ़ उसका गीत कैश पढ़ा जाता है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accesso completo al disco permette di leggere la durata, il testo e la pagina dei brani di %@; legge solo la sua cache dei brani"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フルディスクアクセス権限があると、%@の曲の長さ、歌詞、曲ページを読み取れます。読み取るのは曲キャッシュのみです"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "전체 디스크 접근 권한이 있으면 %@의 노래 길이, 가사, 노래 페이지를 읽을 수 있으며, 노래 캐시만 읽습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Acesso Total ao Disco permite ler a duração, a letra e a página das músicas de %@; só o cache de músicas é lido"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Доступ к диску позволяет читать длительность, текст и страницу трека в плеере %@; читается только его кэш треков"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สิทธิ์ “การเข้าถึงดิสก์ทั้งหมด” ช่วยให้อ่านความยาวเพลง เนื้อเพลง และหน้าเพลงของ %@ ได้ โดยอ่านเฉพาะแคชเพลง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tam Disk Erişimi, %@ uygulamasındaki parça süresinin, şarkı sözlerinin ve parça sayfasının okunmasını sağlar; yalnızca parça önbelleği okunur"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повний доступ до диска дає змогу читати тривалість, текст і сторінку пісні в програмі %@; читається лише її кеш пісень"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quyền truy cập đầy đủ vào ổ đĩa cho phép đọc thời lượng, lời và trang bài hát của %@, chỉ đọc bộ nhớ đệm bài hát của nó"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完全磁盘访问权限可读取%@的歌曲时长、歌词和歌曲页，仅读取其歌曲缓存"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完整磁碟取用權限可讀取%@的歌曲時長、歌詞和歌曲頁，僅讀取其歌曲快取"
-          }
-        }
-      }
-    },
     "街声歌曲页" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -392993,6 +391181,1420 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ 次聆聽不在 ListenBrainz 上（%2$@）"
+          }
+        }
+      }
+    },
+    "让播放进度更准，可在歌词上直接控制播放" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genauerer Fortschritt und Steuerung direkt auf dem Liedtext"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More accurate progress, with playback controls right on the lyrics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progreso más exacto y controles de reproducción en la propia letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progression plus précise et commandes de lecture sur les paroles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्लेबैक की प्रगति ज़्यादा सटीक रहती है और बोल पर ही प्लेबैक कंट्रोल मिलता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanzamento più preciso e controlli di riproduzione sul testo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生位置がより正確になり、歌詞上で直接再生を操作できます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생 위치가 더 정확해지고 가사에서 바로 재생을 제어할 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progresso mais preciso e controles de reprodução na própria letra"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Точнее позиция воспроизведения, управление прямо на тексте"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตำแหน่งการเล่นแม่นยำขึ้น และควบคุมการเล่นได้จากเนื้อเพลงโดยตรง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha doğru çalma ilerlemesi ve şarkı sözleri üzerinde denetimler"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Точніша позиція відтворення й керування просто на тексті"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiến độ phát chính xác hơn, điều khiển phát ngay trên lời bài hát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让播放进度更准，可在歌词上直接控制播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓播放進度更準，可在歌詞上直接控制播放"
+          }
+        }
+      }
+    },
+    "准确识别正在播放的歌曲，可在歌词上直接控制播放" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erkennt den laufenden Titel richtig, mit Steuerung direkt auf dem Liedtext"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recognizes the playing song correctly, with playback controls right on the lyrics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconoce bien la canción que suena y pone controles en la propia letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnaît bien le morceau lu, avec des commandes de lecture sur les paroles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चल रहा गीत सही पहचाना जाता है और बोल पर ही प्लेबैक कंट्रोल मिलता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riconosce bene il brano in riproduzione, con i controlli sul testo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生中の曲を正確に識別し、歌詞上で直接再生を操作できます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생 중인 노래를 정확히 인식하고 가사에서 바로 재생을 제어할 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconhece corretamente a música tocando, com controles na própria letra"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Точно распознает текущую песню, управление прямо на тексте"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระบุเพลงที่กำลังเล่นได้ถูกต้อง และควบคุมการเล่นได้จากเนื้อเพลงโดยตรง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çalan parçayı doğru tanır, şarkı sözleri üzerinde denetimler sunar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правильно розпізнає пісню, що грає; керування просто на тексті"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhận diện đúng bài hát đang phát, điều khiển phát ngay trên lời bài hát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准确识别正在播放的歌曲，可在歌词上直接控制播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "準確識別正在播放的歌曲，可在歌詞上直接控制播放"
+          }
+        }
+      }
+    },
+    "在歌词上直接控制播放和音量" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe und Lautstärke direkt auf dem Liedtext steuern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control playback and volume right on the lyrics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controla la reproducción y el volumen en la propia letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrôle la lecture et le volume depuis les paroles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोल पर ही प्लेबैक और वॉल्यूम कंट्रोल करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla riproduzione e volume direttamente dal testo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞上で再生と音量を直接操作できます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가사에서 바로 재생과 음량을 제어할 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controle a reprodução e o volume na própria letra"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Управление воспроизведением и громкостью прямо на тексте"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ควบคุมการเล่นและระดับเสียงได้จากเนื้อเพลงโดยตรง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çalmayı ve ses düzeyini doğrudan şarkı sözlerinden denetleyin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Керування відтворенням і гучністю просто на тексті"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điều khiển phát và âm lượng ngay trên lời bài hát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在歌词上直接控制播放和音量"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在歌詞上直接控制播放和音量"
+          }
+        }
+      }
+    },
+    "直接使用%@在本机已有的歌词" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzt Liedtexte, die %@ schon auf diesem Mac hat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses the lyrics %@ already has on this Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa la letra que %@ ya tiene en este Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilise les paroles que %@ a déjà sur ce Mac"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस Mac पर %@ के पहले से मौजूद बोल सीधे इस्तेमाल होते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa i testi di %@ già presenti su questo Mac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@がこのMacに保存している歌詞をそのまま使用します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 이 Mac에 이미 저장한 가사를 바로 사용합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa as letras que %@ já tem neste Mac"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готовые тексты с этого Mac: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้เนื้อเพลงของ %@ ที่มีอยู่แล้วใน Mac เครื่องนี้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ uygulamasının bu Mac’teki şarkı sözlerini doğrudan kullanır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одразу бере тексти, які %@ вже має на цьому Mac"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng ngay lời bài hát có sẵn của %@ trên máy Mac này"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接使用%@在本机已有的歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接使用%@在本機已有的歌詞"
+          }
+        }
+      }
+    },
+    "预先解析%@即将播放的歌曲" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereitet kommende Titel in %@ vorab vor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepares upcoming songs in %@ ahead of time"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepara por adelantado las próximas canciones de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prépare à l’avance les morceaux à venir dans %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ के आने वाले गीत पहले से तैयार किए जाते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepara in anticipo i brani in arrivo in %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@でこれから再生される曲を事前に解析します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 다음에 재생할 노래를 미리 분석합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepara com antecedência as próximas músicas de %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заранее подготавливает следующие песни в %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตรียมเพลงถัดไปใน %@ ล่วงหน้า"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ uygulamasında sıradaki parçaları önceden hazırlar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заздалегідь обробляє наступні пісні в %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xử lý trước các bài sắp phát trong %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预先解析%@即将播放的歌曲"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預先解析%@即將播放的歌曲"
+          }
+        }
+      }
+    },
+    "逐词显示%@的单集文字稿" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt Episodentranskripte aus %@ Wort für Wort"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows %@ episode transcripts word by word"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra palabra por palabra las transcripciones de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche mot à mot les transcriptions de %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ के एपिसोड ट्रांसक्रिप्ट शब्द-दर-शब्द दिखते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra parola per parola le trascrizioni di %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のエピソードの文字起こしを単語ごとに表示します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 에피소드 전사문을 단어별로 표시합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra palavra por palavra as transcrições de %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывает расшифровки выпусков из %@ по словам"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงบทถอดความของตอนใน %@ ทีละคำ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bölüm dökümlerini kelime kelime gösterir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показує розшифровки випусків із %@ по словах"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện bản chép lại của %@ theo từng từ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐词显示%@的单集文字稿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字顯示%@的單集逐字稿"
+          }
+        }
+      }
+    },
+    "读取%@的歌曲时长和歌词" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liest Titeldauer und Liedtext aus %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reads song lengths and lyrics from %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee la duración y la letra de las canciones de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lit la durée et les paroles des morceaux de %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ के गीत की अवधि और बोल पढ़े जाते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legge durata e testo dei brani di %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の曲の長さと歌詞を読み取ります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 노래 길이와 가사를 읽습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lê a duração e a letra das músicas de %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Считывает длительность и тексты песен из %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อ่านความยาวเพลงและเนื้อเพลงของ %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ uygulamasındaki parça süresini ve sözlerini okur"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зчитує тривалість і тексти пісень із %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đọc thời lượng và lời bài hát của %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取%@的歌曲时长和歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀取%@的歌曲時長和歌詞"
+          }
+        }
+      }
+    },
+    "显示%@的喜欢等按钮，可随时控制播放" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorit und weitere Tasten für %@, Wiedergabe jederzeit steuerbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds Favorite and other buttons for %@, with playback control at any time"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade Favorito y otros botones para %@ y controla la reproducción en todo momento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche Favori et d’autres boutons pour %@, avec contrôle de la lecture à tout moment"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ के लिए पसंदीदा और दूसरे बटन दिखते हैं और प्लेबैक कभी भी कंट्रोल किया जा सकता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiunge Preferito e altri pulsanti per %@, con controllo della riproduzione in ogni momento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のお気に入りなどのボタンを表示し、いつでも再生を操作できます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 즐겨찾기 등 버튼을 표시하고 언제든지 재생을 제어할 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adiciona Favorito e outros botões para %@, com controle da reprodução a qualquer momento"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Избранное, другие кнопки и управление в любой момент: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงปุ่มรายการโปรดและปุ่มอื่นของ %@ และควบคุมการเล่นได้ทุกเมื่อ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ için Favori ve diğer düğmeleri gösterir, çalmayı her an denetlemenizi sağlar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кнопка «До Улюблених» та інші для %@, керування відтворенням будь-коли"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện nút Ưa thích và các nút khác cho %@, điều khiển phát bất cứ lúc nào"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示%@的喜欢等按钮，可随时控制播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示%@的喜歡等按鈕，可隨時控制播放"
+          }
+        }
+      }
+    },
+    "显示%@的循环等按钮，可随时控制播放" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholen und weitere Tasten für %@, Wiedergabe jederzeit steuerbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds repeat and other buttons for %@, with playback control at any time"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade repetir y otros botones para %@ y controla la reproducción en todo momento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche Répéter et d’autres boutons pour %@, avec contrôle de la lecture à tout moment"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ के लिए रिपीट और दूसरे बटन दिखते हैं और प्लेबैक कभी भी कंट्रोल किया जा सकता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiunge Ripeti e altri pulsanti per %@, con controllo della riproduzione in ogni momento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のリピートなどのボタンを表示し、いつでも再生を操作できます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 반복 등 버튼을 표시하고 언제든지 재생을 제어할 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adiciona repetir e outros botões para %@, com controle da reprodução a qualquer momento"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повтор, другие кнопки и управление в любой момент: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงปุ่มเล่นซ้ำและปุ่มอื่นของ %@ และควบคุมการเล่นได้ทุกเมื่อ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ için yineleme ve diğer düğmeleri gösterir, çalmayı her an denetlemenizi sağlar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кнопка повтору та інші для %@, керування відтворенням будь-коли"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện nút Lặp lại và các nút khác cho %@, điều khiển phát bất cứ lúc nào"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示%@的循环等按钮，可随时控制播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示%@的循環等按鈕，可隨時控制播放"
+          }
+        }
+      }
+    },
+    "让%@的播放进度更准，并显示随机、循环按钮" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genauerer Fortschritt für %@, dazu Tasten für Zufall und Wiederholen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More accurate progress for %@, plus shuffle and repeat buttons"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progreso más exacto en %@, con botones de aleatorio y repetir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progression plus précise pour %@, avec les boutons Aléatoire et Répéter"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ की प्लेबैक प्रगति ज़्यादा सटीक रहती है और शफ़ल, रिपीट बटन दिखते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanzamento più preciso per %@, con i pulsanti Casuale e Ripeti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の再生位置がより正確になり、シャッフルとリピートのボタンも表示されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 재생 위치가 더 정확해지고 임의 재생, 반복 버튼이 표시됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progresso mais preciso em %@, com botões de aleatório e repetir"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Точнее позиция воспроизведения в %@, кнопки перемешивания и повтора"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตำแหน่งการเล่นของ %@ แม่นยำขึ้น พร้อมปุ่มสุ่มและเล่นซ้ำ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ için daha doğru çalma ilerlemesi, karıştırma ve yineleme düğmeleri"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Точніша позиція відтворення в %@, кнопки тасування й повтору"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiến độ phát của %@ chính xác hơn, có thêm nút Xáo trộn và Lặp lại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让%@的播放进度更准，并显示随机、循环按钮"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓%@的播放進度更準，並顯示隨機、循環按鈕"
+          }
+        }
+      }
+    },
+    "显示%@的随机、循环按钮和音量调节" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufall, Wiederholen und Lautstärke für %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds shuffle, repeat and volume for %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade aleatorio, repetir y volumen para %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche Aléatoire, Répéter et le volume pour %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ के लिए शफ़ल, रिपीट बटन और वॉल्यूम कंट्रोल दिखते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiunge Casuale, Ripeti e volume per %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のシャッフル、リピートボタンと音量調整を表示します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 임의 재생, 반복 버튼과 음량 조절을 표시합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adiciona aleatório, repetir e volume para %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кнопки перемешивания, повтора и громкость для %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงปุ่มสุ่ม ปุ่มเล่นซ้ำ และการปรับระดับเสียงของ %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ için karıştırma, yineleme ve ses düzeyi denetimlerini gösterir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кнопки тасування, повтору й гучність для %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện nút Xáo trộn, Lặp lại và chỉnh âm lượng cho %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示%@的随机、循环按钮和音量调节"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示%@的隨機、循環按鈕和音量調整"
+          }
+        }
+      }
+    },
+    "随时控制%@的播放" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe von %@ jederzeit steuern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control playback in %@ at any time"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controla la reproducción de %@ en todo momento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrôle la lecture de %@ à tout moment"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ का प्लेबैक कभी भी कंट्रोल करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla la riproduzione di %@ in ogni momento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の再生をいつでも操作できます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "언제든지 %@의 재생을 제어할 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controle a reprodução de %@ a qualquer momento"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Управление воспроизведением в %@ в любой момент"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ควบคุมการเล่นของ %@ ได้ทุกเมื่อ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ uygulamasında çalmayı her an denetleyin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Керування відтворенням у %@ будь-коли"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điều khiển phát %@ bất cứ lúc nào"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随时控制%@的播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隨時控制%@的播放"
+          }
+        }
+      }
+    },
+    "请在系统设置的「自动化」中允许 Lyrimuse 控制%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube Lyrimuse in den Systemeinstellungen unter „Automation“, %@ zu steuern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In System Settings, under Automation, allow Lyrimuse to control %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Ajustes del Sistema, en «Automatización», permite que Lyrimuse controle %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Réglages Système, sous « Automatisation », autorisez Lyrimuse à contrôler %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिस्टम सेटिंग में “ऑटोमेशन” के अंतर्गत Lyrimuse को %@ कंट्रोल करने की अनुमति दें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Impostazioni di Sistema, in “Automazione”, consenti a Lyrimuse di controllare %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定の「オートメーション」で、Lyrimuseに%@の制御を許可してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 설정의 ‘자동화’에서 Lyrimuse가 %@을(를) 제어하도록 허용하십시오"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nos Ajustes do Sistema, em “Automação”, permita que o Lyrimuse controle %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В Системных настройках, в разделе «Автоматизация», разрешите Lyrimuse управлять %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในการตั้งค่าระบบ ที่ “การทำงานอัตโนมัติ” ให้อนุญาต Lyrimuse ควบคุม %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları’nda “Otomasyon” altında Lyrimuse’un %@ uygulamasını denetlemesine izin verin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У Системних параметрах, у розділі «Автоматизація», дозвольте Lyrimuse керувати %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong Cài đặt hệ thống, mục “Tự động hóa”, hãy cho phép Lyrimuse điều khiển %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在系统设置的「自动化」中允许 Lyrimuse 控制%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在系統設定的「自動化」中允許 Lyrimuse 控制%@"
+          }
+        }
+      }
+    },
+    "已开启自动识别，无需逐个勾选，可直接点按「下一步」" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Automatisch erkennen“ ist an. Du musst nichts einzeln auswählen, klicke einfach auf „Weiter“"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-detect is on, so there’s no need to pick players one by one. Just click “Next”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La detección automática está activada: no hace falta elegir uno a uno, haz clic en «Siguiente»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La détection auto est activée : inutile de tout cocher, cliquez sur « Suivant »"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऑटोमैटिक पहचान चालू है। एक-एक करके चुनने की ज़रूरत नहीं, सीधे “आगे” पर क्लिक करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il rilevamento auto è attivo: non serve selezionarli uno a uno, fai clic su “Avanti”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動検出がオンです。1つずつ選ばずに、そのまま「次へ」をクリックできます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동 감지가 켜져 있어 하나씩 선택할 필요 없이 바로 ‘다음’을 클릭하면 됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A detecção automática está ativada: não é preciso escolher um a um, clique em “Seguinte”"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоопределение включено: отмечать плееры не нужно, просто нажмите «Далее»"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตรวจหาอัตโนมัติเปิดอยู่ ไม่ต้องเลือกทีละรายการ คลิก “ถัดไป” ได้เลย"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatik algılama açık; tek tek seçmeniz gerekmez, “İleri” düğmesini tıklayın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автовизначення ввімкнено: позначати програвачі не потрібно, просто натисніть «Далі»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tự động nhận diện đang bật, không cần chọn từng mục, chỉ cần bấm “Tiếp”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已开启自动识别，无需逐个勾选，可直接点按「下一步」"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已開啟自動識別，無需逐個勾選，可直接按一下「下一步」"
           }
         }
       }
