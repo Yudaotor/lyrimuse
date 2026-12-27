@@ -360,6 +360,16 @@ func runLyricsWindowTests() {
         expectEqual(SettingsSearchCatalog.lyricsWindowFullOnlyTitles.isSuperset(of: ["字号缩放", "读音大小", "译文大小", "行间距", "读音间距",
                                                                                       "译文间距", "未唱变暗", "已唱变暗", "模糊"]),
                     true, "排版景深: 九项设置搜索只在完整尺寸")
+
+        // 1227 界面评审 W1：「…」按钮锚点只在一个常驻搬运工里清零，拆成 if/else 两支会让停播后再播的
+        // onAppear 晚到、把锚点清成 .zero、四块面板打不开（07 章决策 251）。清零只许出现在 syncMoreAnchor 里。
+        expectEqual(window.components(separatedBy: "moreAnchorRect = .zero").count == 2
+                    && sourceHas(window, ".onChange(of: rect) { _, v in syncMoreAnchor(v) }"),
+                    true, "「…」锚点(契约): moreAnchorRect 全文只清零一次,经 onChange 跟 anchor 走")
+        // W2：时间轴数值固定宽度、等宽数字，右侧 ± 两颗钮不被挤走（07 章决策 252）。
+        expectEqual(sourceBytes(window, contain: "static let lyricsOffsetValueWidth: CGFloat = 52")
+                    && sourceBytes(window, contain: ".frame(width: Self.lyricsOffsetValueWidth"),
+                    true, "时间轴 ±(契约): 数值固定宽度 52")
     }
 
     // MARK: - 完整尺寸读音行、译文行各自的字体、粗细、颜色(LyricsWindowSubLineStyle,07 章决策 217)
@@ -1418,8 +1428,8 @@ func runLyricsWindowTests() {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let window = (try? String(contentsOf: root.appendingPathComponent("lyrimuse/UI/LyricsWindowView.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(window, "current: slot.map { lyricLines[$0.index] },\n                currentIsUpcoming: slot?.upcoming ?? false,\n"
-                                + "                next: lyricsOnHold ? nil : miniReelNextLine(after: slot),"),
-                    true, "迷你当前那一格接线: reel 的当前那一格走 miniReelSlot、带上是不是还没开唱,下一行跟着它走")
+                                + "                next: (showsNext && !lyricsOnHold) ? miniReelNextLine(after: slot) : nil,"),
+                    true, "迷你当前那一格接线: reel 的当前那一格走 miniReelSlot、带上是不是还没开唱,下一行只在放得下(showsNext)时跟着它走")
         expectEqual(sourceHas(window, "return MiniLyricsSelection.slot(currentLineIndex: playback.currentLineIndex,\n"
                                 + "                                        scrollLineIndex: playback.scrollLineIndex,"),
                     true, "迷你当前那一格接线: 单行 / 双行都按 Core 的 slot 选,带上滚动锚")
