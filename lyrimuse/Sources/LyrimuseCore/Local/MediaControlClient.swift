@@ -1305,13 +1305,26 @@ public enum MediaControlClient {
         return lx ?? found
     }
 
-    /// 别的来源这一拍没给出在放的歌、Audirvana 又开着,就用它的脚本读一次合成一份(`AudirvanaPlayerInfo`)。它从不往系统
-    /// Now Playing 报,不这样问就一直认不出来。取舍同 Kaset(`kasetWins`):别的来源什么都没有时它暂停着的那首也报;别的来源有一首
-    /// 暂停着的,只在它在放时才换过去。只在它开着时才发 Apple Event,不用它的人不会凭空多弹「自动化」权限框。见 02 章决策 254。
+    /// 别的来源这一拍没给出在放的歌、Audirvana 又开着,就用它的脚本读一次合成一份(`AudirvanaPlayerInfo`),不这样问旧版就一直
+    /// 认不出来。取舍同 Kaset(`kasetWins`):别的来源什么都没有时它暂停着的那首也报;别的来源有一首暂停着的,只在它在放时才换过去。
+    /// 只在它开着时才发 Apple Event,不用它的人不会凭空多弹「自动化」权限框。
+    ///
+    /// Studio 3.5.0 / Origin 3.2.0 起它也往系统 Now Playing 报(旧版、3.5 不报)。系统这一拍报的就是它(别名换过,在放或暂停)时,
+    /// 无条件问脚本一次、脚本那份顶替系统会话:脚本位置带小数、按精确读数走、能认出网络电台(决策 254),系统会话那份没有这些。
+    /// 脚本读不出来(关了这条腿、超时)才留系统那份。见 02 章决策 254、446。
     private static func preferringAudirvana(_ found: MediaControlSnapshot?, wanted: Bool) -> MediaControlSnapshot? {
         var picked: MediaControlSnapshot?
         var radio = false
-        if wanted, found?.playing != true, found?.bundleIdentifier != AudirvanaPlayerInfo.bundleID {
+        if wanted, AudirvanaPlayerInfo.isAudirvanaBundle(found?.bundleIdentifier) {
+            // 系统报的就是 Audirvana(新版往系统报):问脚本一次,脚本那份顶替,读不出才退回系统那份。
+            kasetLock.lock()
+            let asked = audirvanaAskedThisRound
+            kasetLock.unlock()
+            if !asked, AudirvanaPlayerInfo.runningBundleID() != nil, let reading = readAudirvanaSnapshot() {
+                if reading.isRadio { radio = true } else { picked = reading.snapshot }
+            }
+        } else if wanted, found?.playing != true {
+            // 系统这一拍没报在放的歌、也没报 Audirvana(旧版从不报):问它一次,它暂停着的那首按 kasetWins 决定换不换过去。
             kasetLock.lock()
             let asked = audirvanaAskedThisRound
             let alreadyPreferred = audirvanaPreferredOver != nil

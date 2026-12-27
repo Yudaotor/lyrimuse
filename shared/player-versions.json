@@ -1,7 +1,7 @@
 {
   "$comment": "内置播放器每个版本（按 bundle id）实测过哪些版本号、最新版从哪查。tested.how：played 是真机放过歌，static 只核对过文件或脚本、不算测过。compareWith 是跟用户装着的哪个版本号比：shortVersion = CFBundleShortVersionString，macOS = 系统版本，none = 比不了。监控脚本和通知规则见 watch.py 头注；测完新版用 watch.py tested 补一条。",
   "schemaVersion": 1,
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "versions": [
     {
       "bundleID": "com.apple.Music",
@@ -488,7 +488,8 @@
       "variant": "Studio",
       "name": "Audirvana Studio",
       "tested": [
-        {"version": "3.4.1", "date": "2026-11-10", "how": "played", "evidence": "docs/features/16-player-integration.md 第 29 节"}
+        {"version": "3.4.1", "date": "2026-11-10", "how": "played", "evidence": "docs/features/16-player-integration.md 第 29 节"},
+        {"version": "3.5.0", "date": "2026-12-28", "how": "static", "evidence": "docs/features/decisions/02-playback-source.md 决策 446（新版往系统报媒体键，静态核二进制+签名，本机卡授权框没放歌）"}
       ],
       "untestedReason": null,
       "scheme": "semver",
@@ -504,7 +505,8 @@
       "variant": "Origin",
       "name": "Audirvana Origin",
       "tested": [
-        {"version": "3.1.1", "date": "2026-11-10", "how": "played", "evidence": "docs/features/16-player-integration.md 第 29 节"}
+        {"version": "3.1.1", "date": "2026-11-10", "how": "played", "evidence": "docs/features/16-player-integration.md 第 29 节"},
+        {"version": "3.2.0", "date": "2026-12-28", "how": "static", "evidence": "docs/features/decisions/02-playback-source.md 决策 446（新版往系统报媒体键，静态核二进制+签名，本机卡授权框没放歌）"}
       ],
       "untestedReason": null,
       "scheme": "semver",

@@ -4,8 +4,10 @@ import os
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// Audirvana(订阅版 Studio、买断版 Origin、旧版 3.5)的 AppleScript 读数。它不往系统 Now Playing 报,曲目、播放状态、位置都只能从它的脚本字典
-/// (`Audirvana.sdef`)读:系统那边没人在放时 `MediaControlClient.preferringPlayingAudirvana` 直接问它一次,读数合成一份快照。
+/// Audirvana(订阅版 Studio、买断版 Origin、旧版 3.5)的 AppleScript 读数。曲目、播放状态、位置都从它的脚本字典(`Audirvana.sdef`)读,
+/// 合成一份快照。Studio 3.4.1 及更旧、Origin 3.1.1 及更旧、3.5 从不往系统 Now Playing 报,只在系统那边没人在放时问它一次;
+/// Studio 3.5.0 / Origin 3.2.0 起它也往系统报(走系统媒体键),系统报的就是它(别名换过)时照样改用脚本那份,系统会话那份没有精确位置和
+/// 电台识别(`MediaControlClient.preferringAudirvana`)。
 ///
 /// 实测(放本地文件,只录它自己的声音对真值):
 /// - `player position` 带小数,比真实出声早 0.01~0.03 秒,开播、暂停恢复、跳转、自动连播都一样,按精确读数用。
@@ -27,8 +29,15 @@ public enum AudirvanaPlayerInfo {
     /// 各版本的 bundle id,Studio 在前(别的版本登记在 `PlayerBundleAliases`,找进程、判装没装、启动它时也都认)。
     public static let editionBundleIDs = PlayerBundleAliases.all(for: PlaybackPlayer.audirvana.bundleIdentifier)
 
+    /// 系统/脚本报的这个 bundle id 是不是某个 Audirvana 版本(别名换过,Studio、Origin、3.5 都认)。纯函数,selftest 覆盖。
+    public static func isAudirvanaBundle(_ id: String?) -> Bool {
+        guard let id else { return false }
+        return PlayerBundleAliases.canonical(id) == bundleID
+    }
+
     /// 此刻认的那个版本:上次读到曲目的还在跑就是它,其次在跑的里排最前的;版本浮层里关掉的(`PlayerVariants.excluded`)不算。
-    /// 都没在跑为 nil。它不进系统会话,`MediaControlClient.isTurnedOffVariant` 那道门挡不到它,关掉的版本在这里跳过。
+    /// 都没在跑为 nil。旧版、3.5 不进系统会话,`MediaControlClient.isTurnedOffVariant` 那道门挡不到它们,关掉的版本要在这里自己跳过
+    /// (新版进系统会话的那份已在 `isTurnedOffVariant` 挡下)。
     public static func runningBundleID() -> String? {
         probeOrder(enabled: PlayerBundleAliases.enabled(editionBundleIDs), lastRead: lastReadEdition.withLock { $0 })
             .first { MediaControlClient.runningPID($0) != nil }

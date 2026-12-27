@@ -123,6 +123,10 @@ func runAudirvanaTests() {
                     "Audirvana 版本: 3.5 登记成别名")
         expectEqual(PlayerBundleAliases.canonical("com.audirvana.Audirvana-Origin"), "com.audirvana.Audirvana-Studio",
                     "Audirvana 版本: Origin 登记成别名,找进程、判装没装、启动时也认它")
+        expectEqual([I.isAudirvanaBundle("com.audirvana.Audirvana-Studio"), I.isAudirvanaBundle("com.audirvana.Audirvana-Origin"),
+                     I.isAudirvanaBundle("com.audirvana.Audirvana"), I.isAudirvanaBundle("com.apple.Music"), I.isAudirvanaBundle(nil)],
+                    [true, true, true, false, false],
+                    "Audirvana 版本: 系统报的三个版本(别名换过)都认成 Audirvana,别家、空的不认")
         expectEqual(audirvanaServerAskedPID(request: "audirvana 4321"), "4321", "Audirvana 版本: 常驻脚本读请求里那个进程号")
         expectEqual(audirvanaServerAskedPID(request: "audirvana"), "none", "Audirvana 版本: 请求没带进程号就不找、不发")
         expectEqual([I.controlScript("seek", arguments: []), I.controlScript("seek", arguments: ["-1"]),
@@ -189,8 +193,10 @@ func runAudirvanaTests() {
         expectEqual(sourceHas(sourceBody("private static func readAudirvanaSnapshot(", in: client),
                               "if reading.isRadio {"),
                     true, "Audirvana 契约: 电台不记成当前这首(封面、当前文件不跟着它走)")
-        expectEqual(sourceHas(body, "if wanted, found?.playing != true, found?.bundleIdentifier != AudirvanaPlayerInfo.bundleID {"),
-                    true, "Audirvana 契约: 系统那边有别家在放就不问它")
+        expectEqual(sourceHas(body, "if wanted, AudirvanaPlayerInfo.isAudirvanaBundle(found?.bundleIdentifier) {"),
+                    true, "Audirvana 契约: 系统报的就是它(新版往系统报)就问脚本一次、脚本那份顶替")
+        expectEqual(sourceHas(body, "} else if wanted, found?.playing != true {"),
+                    true, "Audirvana 契约: 系统没报它、也没报别家在放时(旧版从不报)问它一次")
         expectEqual(sourceHas(client, "let withAudirvana = preferringAudirvana(withKaset, wanted: audirvanaWanted)")
                         && sourceHas(client, "if !audirvanaWanted { forgetAudirvanaPreference() }"),
                     true, "Audirvana 契约: 多选勾了它也问,设置不认它时清掉顶替记录")
