@@ -515,6 +515,9 @@ func runLyricsFillSweep(parent context.Context, req lyricsFillRequest) {
 		}
 		return
 	}
+	if req.manual {
+		ctx = withMBAttended(ctx)
+	}
 	status = runLyricsFillSweepKeys(ctx, keys, req.full, lyricsFillSweepPace(req.manual), status)
 	if req.full && !status.Cancelled && !status.Offline {
 		status = runLyricsFullScanDeferredKeys(ctx, lyricsFillSweepPace(req.manual), status)

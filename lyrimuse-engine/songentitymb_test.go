@@ -30,14 +30,12 @@ func TestFetchMBRecordings(t *testing.T) {
 	for i := range 450 {
 		codes = append(codes, "C"+time.Duration(i).String())
 	}
-	asked := 0
+	asked, last := 0, map[string]int{}
 	busy := &mbStatusError{status: http.StatusServiceUnavailable, retryAfter: time.Second}
 	lookup := func(_ context.Context, code string) (mbISRCRecord, error) {
 		asked++
-		switch {
-		case asked == 100 || asked == 101:
-			return mbISRCRecord{}, busy
-		case asked >= 420:
+		last[code] = asked
+		if asked >= 100 && asked < 120 {
 			return mbISRCRecord{}, busy
 		}
 		return mbISRCRecord{Recording: "r-" + code, Recordings: 1}, nil
@@ -46,14 +44,13 @@ func TestFetchMBRecordings(t *testing.T) {
 	have := map[string]mbISRCRecord{}
 	now := time.Unix(2_000_000_000, 0)
 	settled := fetchMBRecordings(context.Background(), codes, have, now, 0, lookup, map[string]bool{}, func() { saves++ })
-	if settled != 417 || asked != 419+mbRecordingsMaxFailures || len(have) != 417 {
-		t.Errorf("问不成退避后重问同一个号,连续 %d 次问不成才停:settled=%d asked=%d have=%d",
-			mbRecordingsMaxFailures, settled, asked, len(have))
+	if settled != 450 || asked != 470 || len(have) != 450 {
+		t.Errorf("连着 20 次被限流也不停、每个都问成:settled=%d asked=%d have=%d", settled, asked, len(have))
 	}
-	if _, ok := have[codes[99]]; !ok {
-		t.Error("中间被限速的那个号重问之后要记下")
+	if last[codes[99]] != 451 || last[codes[119]] != 120 {
+		t.Errorf("被限流的号放回队尾、先问后面的:第 100 个号最后在第 %d 次问,第 120 个在第 %d 次", last[codes[99]], last[codes[119]])
 	}
-	if want := 417 / mbRecordingsSaveEvery; saves != want {
+	if want := 450 / mbRecordingsSaveEvery; saves != want {
 		t.Errorf("每问成 %d 个落一次盘,应为 %d 次,得到 %d", mbRecordingsSaveEvery, want, saves)
 	}
 	if rec := have[codes[0]]; rec.Recording != "r-"+codes[0] || rec.Checked != now.Unix() {
@@ -93,13 +90,31 @@ func TestFetchMBRecordingsMovesSlowCodeLast(t *testing.T) {
 	if n, got := run(); n != 0 || len(got) != mbRecordingsMaxFailures {
 		t.Errorf("断网: %d 个、问了 %s", n, got)
 	}
-	// 被限流、被本机停手窗口挡下:一直问同一个号,不挪。
+	// 被限流、被本机停手窗口挡下:让给后面的,不记成问着总不成的号。
 	clear(slow)
 	for _, err := range []error{&mbStatusError{status: http.StatusServiceUnavailable}, errHostGuarded} {
 		fail = map[string]error{"A": err}
-		if n, got := run(); n != 0 || got != "AAAAA" || len(slow) != 0 {
-			t.Errorf("%v: %d 个 %s slow=%v, want AAAAA", err, n, got, slow)
+		held := lookup
+		lookup = func(ctx context.Context, code string) (mbISRCRecord, error) {
+			if len(asked) == 6 {
+				clear(fail)
+			}
+			return held(ctx, code)
 		}
+		if n, got := run(); n != 4 || got != "ABCDAAA" || len(slow) != 0 {
+			t.Errorf("%v: %d 个 %s slow=%v, want 4 个 ABCDAAA", err, n, got, slow)
+		}
+		lookup = held
+	}
+	// 断断续续的超时中间夹着限流应答:连得上,重新数,不当成断网。
+	seq := []error{timeout, timeout, timeout, timeout, mbBusyErr(), timeout, timeout, timeout, timeout, nil}
+	i := 0
+	if n := fetchMBRecordings(context.Background(), []string{"A", "B", "C", "D", "E", "F"}, map[string]mbISRCRecord{}, time.Unix(1, 0), 0,
+		func(context.Context, string) (mbISRCRecord, error) {
+			i++
+			return mbISRCRecord{}, seq[min(i, len(seq))-1]
+		}, map[string]bool{}, func() {}); n == 0 {
+		t.Error("中间收到过限流应答,不该当成断网停下")
 	}
 }
 

@@ -86,6 +86,20 @@ func TestMBGetBodyRetriesBriefOverload(t *testing.T) {
 	}
 }
 
+// 没人在等的后台请求被挡下不当场重问;待播队列在后台档里,但有人在等,照旧重问。
+func TestMBGetBodyBackgroundDoesNotRetry(t *testing.T) {
+	bg := withBackgroundOutbound(context.Background())
+	for name, c := range map[string]struct {
+		ctx  context.Context
+		sent int
+	}{"后台": {bg, 1}, "待播": {withPlayerQueueTrack(bg), 2}} {
+		sent, _ := withFakeMBServer(t, "503/1", "200")
+		if _, err := mbGetBody(c.ctx, mbFakeURL); *sent != c.sent || mbBrieflyOverloaded(err) != (c.sent == 1) {
+			t.Errorf("%s: 发了 %d 次 err=%v, want %d 次", name, *sent, err, c.sent)
+		}
+	}
+}
+
 // 请求自己的截止时间在等完之前就不等;重新排队时发现所有进程都被停手的也不再问。
 func TestMBGetBodyRetryRespectsDeadlineAndSharedPause(t *testing.T) {
 	sent, waited := withFakeMBServer(t, "503/2", "200")

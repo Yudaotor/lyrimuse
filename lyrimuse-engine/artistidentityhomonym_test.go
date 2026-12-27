@@ -93,7 +93,7 @@ func TestResolveArtistIdentityHomonym(t *testing.T) {
 	t.Run("没有旁证", func(t *testing.T) {
 		withArtistIdentityCache(t, map[string]mbArtistIdentity{})
 		davidTaoMB(t)
-		got := resolveArtistIdentityMB("David Tao", "")
+		got := resolveArtistIdentityMB(context.Background(), "David Tao", "")
 		if got.Mbid != "" || !got.Checked || got.CheckedAt == 0 {
 			t.Fatalf("同名四位、没有旁证不该认: %+v", got)
 		}
@@ -102,7 +102,7 @@ func TestResolveArtistIdentityHomonym(t *testing.T) {
 		withArtistIdentityCache(t, map[string]mbArtistIdentity{"陶喆": {Mbid: "mb-tao", Checked: true, Rev: artistIdentityRev}})
 		withCachedQQArtistNames(t, map[string]string{"David Tao": "陶喆"})
 		calls := davidTaoMB(t)
-		got := resolveArtistIdentityMB("David Tao", "")
+		got := resolveArtistIdentityMB(context.Background(), "David Tao", "")
 		if got.Mbid != "mb-tao" || got.BySearch || got.Zh != "陶喆" || countQueries(*calls) != 0 {
 			t.Fatalf("应经 QQ 歌手名连到陶喆、不按名字搜: %+v calls=%v", got, *calls)
 		}
@@ -111,7 +111,7 @@ func TestResolveArtistIdentityHomonym(t *testing.T) {
 		withArtistIdentityCache(t, map[string]mbArtistIdentity{})
 		withCachedQQArtistNames(t, map[string]string{"David Tao": "陶喆"})
 		davidTaoMB(t)
-		got := resolveArtistIdentityMB("David Tao", "")
+		got := resolveArtistIdentityMB(context.Background(), "David Tao", "")
 		if got.Mbid != "mb-tao" || !got.BySearch || got.Rev != artistIdentityRev {
 			t.Fatalf("同名四位里只有陶喆登记了「陶喆」,应挑他: %+v", got)
 		}

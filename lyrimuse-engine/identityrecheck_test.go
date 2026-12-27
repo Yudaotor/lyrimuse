@@ -213,10 +213,10 @@ func TestResolveArtistIdentityMBMarksChecked(t *testing.T) {
 		}
 		return []byte(`{"name":"Test Artist","aliases":[]}`), nil
 	})
-	resolveArtistIdentityMB("Test Artist", "")
-	resolveArtistIdentityMB("Nobody Here", "")
-	resolveArtistIdentityMB("Pei-Yu Hung", "")
-	resolveArtistIdentityMB("Known", "mbid-known")
+	resolveArtistIdentityMB(context.Background(), "Test Artist", "")
+	resolveArtistIdentityMB(context.Background(), "Nobody Here", "")
+	resolveArtistIdentityMB(context.Background(), "Pei-Yu Hung", "")
+	resolveArtistIdentityMB(context.Background(), "Known", "mbid-known")
 	for name, id := range identityCacheSnapshot() {
 		if !id.Checked {
 			t.Errorf("%s: 现行判据写下的条目要带 Checked: %+v", name, id)

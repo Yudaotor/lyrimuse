@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	neturl "net/url"
 	"os"
@@ -19,20 +20,22 @@ const (
 	mbRecordingsFileVersion = 1
 	mbRecordingsDelay       = 8 * time.Minute
 	mbRecordingsInterval    = 24 * time.Hour
-	// mbRecordingsRetry:这一轮没问完(连续被限速)时,隔这么久再接着问,不等到第二天。
+	// mbRecordingsRetry:这一轮没问完(断网)时,隔这么久再接着问,不等到第二天。
 	mbRecordingsRetry   = time.Hour
 	mbRecordingsRecheck = 365 * 24 * time.Hour
 	// mbRecordingsSaveEvery:每问成这么多个号落一次盘,被重启时最多丢这么多。退出那一刻的落盘常赶不上进程结束,不能指望它;
 	// 见 18 章决策 14。
 	mbRecordingsSaveEvery = 20
-	// 被限速(503)或请求失败时退避这么久再问,连续失败 mbRecordingsMaxFailures 次才停:MusicBrainz 忙的时候三四成请求回
-	// 503,碰一次就停的话第一轮要拖好多天。
+	// 请求失败(超时、断线、5xx)时退避这么久再问,连续失败 mbRecordingsMaxFailures 次才停。被限流(503)的不算失败,
+	// 放回队尾,间隔由 mbpace.go 拉长。
 	mbRecordingsBackoff     = 30 * time.Second
 	mbRecordingsMaxFailures = 5
 	// mbRecordingsCodeTries:同一个号问不成(超时、断线、5xx,不含被限流挡下)这么多次就挪到队尾,先问后面的。
 	// 小于 mbRecordingsMaxFailures:有的号每次都超时,一直重问它会把整轮耗完。见 18 章决策 89。
 	mbRecordingsCodeTries = 2
-	songIDMBRecording     = "mb_recording"
+	// mbRecordingsProgressEvery:一轮里隔多久记一行进度。
+	mbRecordingsProgressEvery = time.Hour
+	songIDMBRecording         = "mb_recording"
 )
 
 // mbISRCRecord:一个号在 MusicBrainz 上对应的录音。Recordings 是命中几条(0 = 没有这个号);只有唯一命中时才有 Recording。
@@ -163,48 +166,53 @@ func askMBRecording(ctx context.Context, code string) (mbISRCRecord, error) {
 	return rec, nil
 }
 
-// fetchMBRecordings 逐个问,结果并进 have,返回问成了几个。问不成就等 backoff 再问:被限流挡下的(mbHeldBack)一直问同一个
-// 号;别的失败满 mbRecordingsCodeTries 次就挪到队尾并记进 slow,已经在 slow 里的这一轮不再问;slow 里的号一开始就排在最后。连续
-// mbRecordingsMaxFailures 次问不成就停(断网、一直被限速),下次再来;每问成 mbRecordingsSaveEvery 个调一次 save。
+// fetchMBRecordings 逐个问,结果并进 have,返回问成了几个。两次之间隔多久由 lookup 里的 mbIdle 管。被限流挡下的(mbHeldBack)
+// 放回队尾、接着问后面的,不管连着几次都不停这一轮。别的失败等 backoff 再问,同一个号满 mbRecordingsCodeTries 次就挪到队尾并记进
+// slow,已经在 slow 里的这一轮不再问;slow 里的号一开始就排在最后。连续 mbRecordingsMaxFailures 次失败(断网)就停,下次再来,
+// 中间收到过限流应答说明连得上,重新数。每问成 mbRecordingsSaveEvery 个调一次 save。
 func fetchMBRecordings(ctx context.Context, codes []string, have map[string]mbISRCRecord, now time.Time, backoff time.Duration,
 	lookup func(ctx context.Context, code string) (mbISRCRecord, error), slow map[string]bool, save func()) int {
-	codes = slowMBCodesLast(codes, slow)
+	queue := slowMBCodesLast(codes, slow)
 	settled, failures, tries := 0, 0, 0
-	for i := 0; i < len(codes); {
+	for len(queue) > 0 {
 		if !waitLowPowerOff(ctx) {
 			break
 		}
-		code := codes[i]
+		code := queue[0]
 		rec, err := lookup(ctx, code)
-		if err != nil {
-			if !mbHeldBack(err) && ctx.Err() == nil {
-				if tries++; tries >= mbRecordingsCodeTries {
-					tries = 0
-					if !slow[code] {
-						codes = append(codes, code)
-					}
-					slow[code] = true
-					i++
-				}
-			}
-			if failures++; failures >= mbRecordingsMaxFailures {
-				break
-			}
-			select {
-			case <-ctx.Done():
-				return settled
-			case <-time.After(backoff):
+		if err == nil {
+			failures, tries = 0, 0
+			queue = queue[1:]
+			delete(slow, code)
+			rec.Checked = now.Unix()
+			have[code] = rec
+			settled++
+			if settled%mbRecordingsSaveEvery == 0 {
+				save()
 			}
 			continue
 		}
-		failures, tries = 0, 0
-		i++
-		delete(slow, code)
-		rec.Checked = now.Unix()
-		have[code] = rec
-		settled++
-		if settled%mbRecordingsSaveEvery == 0 {
-			save()
+		if ctx.Err() != nil {
+			break
+		}
+		if mbHeldBack(err) {
+			if !errors.Is(err, errHostGuarded) {
+				failures = 0
+			}
+			tries = 0
+			queue = append(queue[1:], code)
+			continue
+		}
+		if tries++; tries >= mbRecordingsCodeTries {
+			tries = 0
+			queue = queue[1:]
+			if !slow[code] {
+				queue = append(queue, code)
+			}
+			slow[code] = true
+		}
+		if failures++; failures >= mbRecordingsMaxFailures || !sleepCtx(ctx, backoff) {
+			break
 		}
 	}
 	return settled
@@ -271,11 +279,18 @@ func sweepMBRecordings(ctx context.Context, path string, now time.Time) (int, bo
 	if len(due) == 0 {
 		return 0, true
 	}
+	reported := time.Now()
 	save := func() {
 		if err := saveMBRecordingsMerged(path, have); err != nil {
 			slog.Error("song entities: write mb recordings", "err", err)
 		}
+		// 一轮能跑几天,跑到一半也要看得出进度。
+		if time.Since(reported) >= mbRecordingsProgressEvery {
+			reported = time.Now()
+			slog.Info("song entities: mb recordings progress", "due", len(due), "known", len(have))
+		}
 	}
+	ctx = withMBPatient(ctx)
 	settled := fetchMBRecordings(withBackgroundOutbound(ctx), due, have, now, mbRecordingsBackoff, askMBRecording, mbRecordingsSlow, save)
 	save()
 	slog.Info("song entities: mb recordings swept", "due", len(due), "settled", settled, "known", len(have))

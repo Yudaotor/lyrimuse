@@ -66,7 +66,7 @@ func TestResolveArtistIdentityDoesNotCacheWhenNotAsked(t *testing.T) {
 		delete(artistIdentityCache, name)
 		artistIdentityMu.Unlock()
 	})
-	resolveArtistIdentityMB(name, "")
+	resolveArtistIdentityMB(context.Background(), name, "")
 	if _, ok := cachedArtistIdentity(name); ok {
 		t.Fatal("没问成的歌手不该写进身份缓存")
 	}

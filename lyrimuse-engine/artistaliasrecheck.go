@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"slices"
 	"sort"
 	"time"
 )
@@ -20,7 +21,7 @@ func startArtistAliasRecheck(ctx context.Context) {
 		if !waitBackgroundStart(ctx, artistAliasRecheckDelay) {
 			return
 		}
-		if _, complete := recheckArtistAliases(ctx, scope); complete {
+		if _, complete := recheckArtistAliases(withMBPatient(withBackgroundOutbound(ctx)), scope); complete {
 			scope.markDone(migrationArtistAliasJudge, migrationArtistAliasJudgeVersion)
 		}
 	}()
@@ -34,7 +35,8 @@ func startArtistAliasRecheck(ctx context.Context) {
 //
 // 重查结果不同:改缓存(查空的记进 artistAliasRemoved,存盘时从盘上删掉),同一位歌手、canonical_artist 还是旧值的条目
 // 一起改成新值(查空就清掉,下次解析再补)。全部查完才落改动:作废的超过一半(至少 recheckMaxRemovedFloor 条)时整批
-// 不改 —— 那更像 MusicBrainz 的应答变了形状,不是这么多条都认错了人。有一条没问成就不算完成,下次启动再来。
+// 不改 —— 那更像 MusicBrainz 的应答变了形状,不是这么多条都认错了人。被限流挡下的放回队尾
+// 再问(两次之间隔多久见 mbpace.go);别的原因没问成一条就不算完成,下次启动再来。
 func recheckArtistAliases(ctx context.Context, scope migrationScope) (changed int, complete bool) {
 	var wanted map[string]bool // 补扫时:这几条歌的歌手段(缓存键里那一段)
 	if !scope.all {
@@ -67,14 +69,20 @@ func recheckArtistAliases(ctx context.Context, scope migrationScope) (changed in
 	fresh := map[string]string{}
 	complete = true
 	removed := 0
-	for _, raw := range raws {
+	for queue := slices.Clone(raws); len(queue) > 0; {
 		if !waitLowPowerOff(ctx) {
 			return 0, false
 		}
+		raw := queue[0]
+		queue = queue[1:]
 		v, err := lookupMusicBrainzChineseAlias(ctx, raw)
 		if err != nil {
 			if ctx.Err() != nil {
 				return 0, false
+			}
+			if mbHeldBack(err) {
+				queue = append(queue, raw)
+				continue
 			}
 			complete = false
 			continue

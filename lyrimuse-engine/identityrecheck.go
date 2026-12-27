@@ -15,7 +15,7 @@ import (
 // (歌手地区、歌手页跳转、按 mbid 的合并都读它),这里按现行判据(resolveArtistIdentityMB)补核。见 12 章决策 25、143。
 
 const (
-	// artistIdentityRecheckBatch:每轮至多核几条(每条 1~4 个请求,MusicBrainz 全局 1.1 s 限速)。
+	// artistIdentityRecheckBatch:每轮至多核几条(每条 1~4 个请求,没人在等,节奏见 mbpace.go)。
 	artistIdentityRecheckBatch = 20
 	// artistIdentityRecheckInterval:两轮之间隔多久。都核完之后每轮只扫一遍内存里的缓存。
 	artistIdentityRecheckInterval = 5 * time.Minute
@@ -38,7 +38,8 @@ func (p *poller) artistIdentityRecheckDigest(now time.Time, env digestEnv) {
 	if key := env.cfg.lastfmBridgeAPIKey(); key != "" {
 		lastfm = func(ctx context.Context, name string) (string, error) { return lastfmArtistMbid(ctx, key, name) }
 	}
-	recheckArtistIdentities(env.ctx, artistIdentityRecheckBatch, lastfm)
+	// 不套 withMBPatient:这里占着听歌报告那几项定时任务的 goroutine,排不上就下一轮再核。
+	recheckArtistIdentities(withBackgroundOutbound(env.ctx), artistIdentityRecheckBatch, lastfm)
 }
 
 // recheckArtistIdentities 按名字顺序试核至多 limit 条没有 Checked 的条目,有改动就存盘,返回还剩几条没核。
@@ -98,7 +99,7 @@ func recheckArtistIdentity(ctx context.Context, name string, lastfm lastfmMbidFn
 	}
 	if knownArtistAlias(name) == "" {
 		if b := artistIdentityBridgeMbid(name); b != "" {
-			resolveArtistIdentityMB(name, b)
+			resolveArtistIdentityMB(ctx, name, b)
 			got, _ := cachedArtistIdentity(name)
 			return !artistIdentityNeedsRecheck(got)
 		}
@@ -151,7 +152,7 @@ func recheckArtistIdentity(ctx context.Context, name string, lastfm lastfmMbidFn
 		}
 		known = m
 	}
-	resolveArtistIdentityMB(name, known)
+	resolveArtistIdentityMB(ctx, name, known)
 	got, _ := cachedArtistIdentity(name)
 	return !artistIdentityNeedsRecheck(got)
 }
