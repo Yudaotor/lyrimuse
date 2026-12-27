@@ -634,7 +634,9 @@ struct AccountLinkingTab: View {
             } content: {
                 fields
             }
-            // Discord 卡的设置当场写进偏好,没有要保存的东西。
+        }
+        // 浮在底部、不占布局:它出现和到点收起时,滚到底的内容不跟着挪。Discord 卡的设置当场写进偏好,没有要保存的东西。
+        .overlay(alignment: .bottom) {
             if destination != .discord {
                 autosaveStatusBar
             }
@@ -3483,12 +3485,10 @@ struct AccountLinkingTab: View {
 
     // MARK: - 底部状态栏
 
-    // 文本字段已经自动保存(见 body 的 .onReceive),这里只保留状态展示:正在自动保存 / 刚保存完 / 报错,别的时候整条不画
-    // (Core `AutosaveBar`,12 章决策 222)。外层 VStack 一直在:计时和动画挂在它上面,里面空着时高度是 0。
+    // 文本字段已经自动保存(见 body 的 .onReceive),这里只保留状态展示:正在自动保存 / 刚保存完,别的时候整条不画
+    // (Core `AutosaveBar`,12 章决策 222);保存失败由窗口底部的 `EngineApplyStatusBar` 报,那边有「重试」。外层 VStack 一直在:计时和动画挂在它上面,里面空着时高度是 0。
     private var autosaveStatusBar: some View {
-        let error = savePreview.state == .failed ? ConfigFileSaveError.keychainWriteFailed.errorDescription : config.lastError
-        let bar = AutosaveBar.resolve(isSaving: isSaving || savePreview.state == .saving, hasError: error != nil,
-                                      justSaved: lastSavedAt != nil)
+        let bar = AutosaveBar.resolve(isSaving: isSaving || savePreview.state == .saving, justSaved: lastSavedAt != nil)
         return VStack(spacing: 0) {
             if let bar {
                 VStack(spacing: 0) {
@@ -3499,9 +3499,6 @@ struct AccountLinkingTab: View {
                             ProgressView().controlSize(.small)
                             Text(L10n.t("正在自动保存…"))
                                 .foregroundStyle(.secondary)
-                        case .failed:
-                            Label(error ?? "", systemImage: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.red)
                         case .saved:
                             if let lastSavedAt {
                                 Text(String(format: L10n.t("上次保存：%@"), lastSavedAt.formatted(date: .omitted, time: .shortened)))
@@ -3511,10 +3508,11 @@ struct AccountLinkingTab: View {
                         Spacer()
                     }
                     .font(.caption)
-                    // 三种状态同高(小号转圈是最高的那个),从「正在保存」换到「上次保存」时下沿不跳。
+                    // 两种状态同高(小号转圈是最高的那个),从「正在保存」换到「上次保存」时下沿不跳。
                     .frame(minHeight: 16)
                     .padding()
                 }
+                .background(.bar)
                 .transition(.opacity)
             }
         }

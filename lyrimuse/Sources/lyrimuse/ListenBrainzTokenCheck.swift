@@ -118,7 +118,7 @@ final class ListenBrainzTokenCheck: ObservableObject {
     }
 }
 
-/// `debug/account-save?state=…` 要账号类页面底部那条保存状态当作的一步;nil = 照真的画。只在内存里,App 重启即撤。
+/// `debug/account-save?state=…` 要账号类页面底部当作的那一步(保存中、刚保存完是页面自己那条,失败是 `EngineApplyStatusBar`);nil = 照真的画。只在内存里,App 重启即撤。
 @MainActor
 final class AutosaveBarPreviewStore: ObservableObject {
     static let shared = AutosaveBarPreviewStore()

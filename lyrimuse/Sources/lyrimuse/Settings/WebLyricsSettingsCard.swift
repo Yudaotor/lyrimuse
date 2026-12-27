@@ -95,6 +95,7 @@ struct OverlayObsSettingsRows: View {
                     Toggle("", isOn: $settings.obsLyricsEnabled)
                 }
                 CardDivider()
+                // 起不来的原因紧跟着地址:排到歌名卡后面时,工具栏浮层矮一点就折进「更多」里看不到。
                 SettingsRow(icon: "link", title: L10n.t("浏览器源地址"),
                             subtitle: rows.showsAddress ? server.localURL.absoluteString : L10n.t("开启后可用")) {
                     if rows.showsAddress {
@@ -104,6 +105,7 @@ struct OverlayObsSettingsRows: View {
                         }
                     }
                 }
+                WebLyricsProblemRow(server: server)
                 CardDivider()
                 SettingsRow(icon: "music.note", title: L10n.t("歌名卡"), subtitle: ObsSongCardLabel.subtitle(for: settings.obsSongCard)) {
                     SettingsGlassMenuPicker(
@@ -117,7 +119,6 @@ struct OverlayObsSettingsRows: View {
                         label: ObsSongCardLabel.text(for:),
                         compact: true)
                 }
-                WebLyricsProblemRow(server: server)
             }
             SettingsRowGroup(title: L10n.t("局域网")) {
                 SettingsRow(icon: "wifi", title: L10n.t("允许局域网访问"),

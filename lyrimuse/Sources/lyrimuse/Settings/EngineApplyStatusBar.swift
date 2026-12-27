@@ -16,6 +16,7 @@ struct EngineApplyStatusBar: View {
     @ObservedObject private var config = ConfigStore.shared
     @ObservedObject private var coordinator = EngineRestartCoordinator.shared
     @ObservedObject private var settings = AppSettings.shared
+    @ObservedObject private var savePreview = AutosaveBarPreviewStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var retrying = false
 
@@ -27,6 +28,7 @@ struct EngineApplyStatusBar: View {
 
     private var phase: Phase? {
         if let error = features.lastError ?? config.lastError { return .failed(error) }
+        if savePreview.state == .failed, let error = ConfigFileSaveError.keychainWriteFailed.errorDescription { return .failed(error) }
         if coordinator.isRestarting { return .applying }
         if (features.pendingUntilServiceEnabled || config.pendingUntilServiceEnabled) && !settings.engineServiceEnabled {
             return .pendingServiceEnable
@@ -80,6 +82,7 @@ struct EngineApplyStatusBar: View {
         Button {
             features.clearApplyStatus()
             config.clearApplyStatus()
+            clearFailedPreview()
         } label: {
             Image(systemName: "xmark")
         }
@@ -104,7 +107,13 @@ struct EngineApplyStatusBar: View {
         .transition(.opacity)
     }
 
+    /// `debug/account-save?state=failed` 造的那条:没有真的失败,「重试」「关闭」都只是收掉它。
+    private func clearFailedPreview() {
+        if savePreview.state == .failed { savePreview.set(nil) }
+    }
+
     private func retry() {
+        clearFailedPreview()
         retrying = true
         Task {
             // 哪个 Store 报的错就重走哪个 save():再落一次盘(幂等,顺带把途中改的开关带上)+ 再踢一次重启。

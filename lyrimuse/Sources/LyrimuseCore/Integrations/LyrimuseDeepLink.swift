@@ -703,7 +703,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 不写引擎状态文件、不弹通知;`rejected` 只盖状态观察器内存里那份,`validated` 走一遍真的收尾(撤红标、收起输入框)。
         /// 除 `rejected` 外要 ListenBrainz 页开着(`settings/account/listenbrainz?invisible=1`)。见 `ListenBrainzLinkPreview`。
         case listenBrainzLink(ListenBrainzLinkPreview?)
-        /// 账号类页面底部那条保存状态当作正在保存 / 保存失败 / 刚保存完(`debug/account-save?state=saving|failed|saved`,`off` = 交还,nil)。
+        /// 账号类页面底部当作正在保存 / 保存失败(带「重试」的浮条)/ 刚保存完(`debug/account-save?state=saving|failed|saved`,`off` = 交还,nil)。
         /// 不写配置和钥匙串;要 Last.fm、ListenBrainz、推送提醒、网页推送之一开着。见 `AutosaveBarPreview`。
         case accountSave(AutosaveBarPreview?)
         /// 设置「翻译来源」里展开这一家的密钥那几行,当作处在这种状态

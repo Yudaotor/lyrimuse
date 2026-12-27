@@ -157,30 +157,33 @@ func runSettingsLayoutTests() {
                         "网页歌词设置(契约): \(name) 看自己的开关和自己的服务")
             expectEqual(sourceHas(body, "subtitle: rows.showsAddress ? server.localURL.absoluteString : L10n.t(\"开启后可用\"))"), true,
                         "网页歌词设置(契约): \(name) 没开时地址写「开启后可用」")
-            expectEqual(sourceHas(body, "} } } WebLyricsProblemRow(server: server) }") || sourceHas(body, "} } WebLyricsProblemRow(server: server) }")
-                            || sourceHas(body, ") } WebLyricsProblemRow(server: server) }"), true,
-                        "网页歌词设置(契约): \(name) 错误那一行不套在条件里")
+            expectEqual(sourceHas(body, "} } WebLyricsProblemRow(server: server)"), true, "网页歌词设置(契约): \(name) 错误那一行不套在条件里")
             expectEqual(sourceHas(body, "Toggle(\"\", isOn: $settings.\(lan)) }"), true, "网页歌词设置(契约): \(name) 局域网开关一直在")
         }
         expectEqual(sourceHas(sourceBody("struct OverlayObsSettingsRows: View {", in: card), "if rows.offersCopy { CopyLinkButton(url: server.localURL) }"), true,
                     "网页歌词设置(契约): OBS 地址的拷贝看 offersCopy")
+        expectEqual(sourceHas(sourceBody("struct OverlayObsSettingsRows: View {", in: card), "WebLyricsProblemRow(server: server) CardDivider() SettingsRow(icon: \"music.note\""), true,
+                    "网页歌词设置(契约): OBS 错误那一行紧跟着地址,不排到歌名卡后面")
         expectEqual(sourceCount(card, "if rows.showsRemoteAccess { WebLyricsFirewallStatus.shared.refresh() }"), 4, "网页歌词设置(契约): 防火墙只在那几行摆着时查")
     }
 
     do {
         print("\n== 设置排法: 账号页底部保存状态、掉线时的按钮 ==")
         let account = src("lyrimuse/AccountLinkingTab.swift")
-        func bar(_ saving: Bool, _ error: Bool, _ saved: Bool) -> AutosaveBar? { AutosaveBar.resolve(isSaving: saving, hasError: error, justSaved: saved) }
-        expectEqual(bar(false, false, false), nil, "保存状态: 没在保存、没出错、没有刚保存的,整条不画")
-        expectEqual([bar(true, false, false), bar(true, true, true)], [.saving, .saving], "保存状态: 正在保存时先报这个")
-        expectEqual([bar(false, true, false), bar(false, true, true)], [.failed, .failed], "保存状态: 出错盖过上一次的「上次保存」")
-        expectEqual(bar(false, false, true), .saved, "保存状态: 刚保存完报「上次保存」")
+        func bar(_ saving: Bool, _ saved: Bool) -> AutosaveBar? { AutosaveBar.resolve(isSaving: saving, justSaved: saved) }
+        expectEqual(bar(false, false), nil, "保存状态: 没在保存、没有刚保存的,整条不画")
+        expectEqual([bar(true, false), bar(true, true)], [.saving, .saving], "保存状态: 正在保存时先报这个")
+        expectEqual(bar(false, true), .saved, "保存状态: 刚保存完报「上次保存」")
         expectEqual(AutosaveBar.savedHold >= .seconds(2) && AutosaveBar.savedHold <= .seconds(10), true, "保存状态: 「上次保存」够看清、不常驻")
         let view = sourceBody("private var autosaveStatusBar: some View {", in: account)
         expectEqual(sourceHas(view, "if let bar { VStack(spacing: 0) { Divider()"), true, "保存状态(契约): 分隔线跟着整条一起不画")
         expectEqual(sourceHas(view, ".task(id: lastSavedAt) { guard lastSavedAt != nil else { return } try? await Task.sleep(for: AutosaveBar.savedHold) if !Task.isCancelled { lastSavedAt = nil } }"),
-                    true, "保存状态(契约): 只有「上次保存」到点收起,错误不动")
-        expectEqual(sourceHas(account, "if destination != .discord { autosaveStatusBar }"), true, "保存状态(契约): 外面不另画分隔线")
+                    true, "保存状态(契约): 「上次保存」到点收起")
+        expectEqual(sourceHas(account, ".overlay(alignment: .bottom) { if destination != .discord { autosaveStatusBar } }"), true,
+                    "保存状态(契约): 浮在底部不占布局,收起时内容不跳")
+        expectEqual(view.contains("lastError"), false, "保存状态(契约): 保存失败只由窗口底部带「重试」的浮条报,这里不再画一遍")
+        expectEqual(sourceHas(src("lyrimuse/Settings/EngineApplyStatusBar.swift"), "if let error = features.lastError ?? config.lastError { return .failed(error) }"), true,
+                    "保存状态(契约): 浮条报账号凭据的保存失败")
 
         let discord = sourceBody("private var discordFields: some View {", in: account)
         let setup = discord.range(of: "discordSetupRow")?.lowerBound, preview = discord.range(of: "DiscordPresencePreview()")?.lowerBound
