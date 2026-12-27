@@ -1946,18 +1946,17 @@ func runLyricsManagerTests() {
                     "源里有歌: QQ 搜索页兜底不算(本地拼的,不是证据)")
         expectEqual(P.knownOnSources(neteaseURL: nil, qqMusicURL: nil), false, "源里有歌: 两个都没有就是没有")
 
-        // 「最近一轮没有源应答」。
-        // 判据是「决策存档在不在」而不是「顶层 lyrics_sources_responded 空不空」——
-        // 那个字段带 omitempty,空数组根本不会序列化出来,「老条目没这个字段」和「真的零应答」
-        // 在顶层字段上完全不可区分。下面两条把这个区分本身钉住。
-        expectEqual(P.lastRoundHadNoResponder(hasDecisionRecord: true, respondedCount: 0), true,
-                    "零应答: 有存档 + 存档里一个应答源都没有 = 那一轮确实没人应答")
-        expectEqual(P.lastRoundHadNoResponder(hasDecisionRecord: false, respondedCount: 0), false,
-                    "零应答: **没有存档**不算零应答 —— 那是老条目/从没解析过,不该被标成可疑")
-        expectEqual(P.lastRoundHadNoResponder(hasDecisionRecord: true, respondedCount: 1), false,
-                    "零应答: 有一个源应答过就不算")
-        expectEqual(P.lastRoundHadNoResponder(hasDecisionRecord: true, respondedCount: 9), false,
-                    "零应答: 九源全应答自然不算")
+        // 没词的原因,从 JSONSerialization 解出来的条目取(歌词管理建列表那条路;遥测那条在 telemetry 组)。
+        func miss(_ json: String) -> TelemetryLyricsMiss? {
+            P.missReason(entry: (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:])
+        }
+        let listedURL = #""netease_url":"https://music.163.com/song?id=1""#
+        expectEqual(miss(#"{"lyrics_decision":{"sources_reached":true}}"#), .notFound, "没词的原因: 各源都答了没有这首,是没找到,不是没应答")
+        expectEqual(miss("{\(listedURL),\"lyrics_decision\":{\"sources_reached\":false}}"), .noReply, "没词的原因: 一个源都没应答,排在收录前面")
+        expectEqual([miss(#"{"lyrics_decision":{}}"#), miss("{\(listedURL),\"lyrics_decision\":{\"sources_responded\":[]}}"), miss("{\(listedURL)}")],
+                    [nil, nil, nil], "没词的原因: 老判决没记有没有应答、也没候选的,和没有判决的,判不出就不猜")
+        expectEqual([miss(#"{"lyrics_decision":{"sources_responded":["soda"]}}"#), miss("{\(listedURL),\"lyrics_decision\":{\"sources_responded\":[\"qq\"]}}")],
+                    [.notFound, .listed], "没词的原因: 老判决里有源给过候选就是应答过,再按收录没收录分")
     }
 
     // ---- 最近一次解析时刻(EnrichLookupTime)----

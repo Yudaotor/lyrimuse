@@ -626,7 +626,7 @@ struct LyricsManagerAlbumHeader: View {
     }
 }
 
-/// 列表行、多选清单右边那一位。有词:来源。没词(或标了纯音乐):五档原因,判定顺序见 `Summary.lastRoundHadNoResponder` 的注释。
+/// 列表行、多选清单右边那一位。有词:来源。没词(或标了纯音乐):五档原因,没词的原因见 `Summary.missReason`。
 struct LyricsManagerSongStatus: View {
     let summary: EnrichCacheStore.Summary
     /// 见 LyricsManagerSongRow.isEmphasized。
@@ -641,10 +641,10 @@ struct LyricsManagerSongStatus: View {
                 Text(L10n.t("纯音乐")).foregroundStyle(.secondary)
             } else if summary.hasPlainTextFallback {
                 Text(L10n.t("仅纯文本")).foregroundStyle(emphasized ? Color.primary : LyricsFeatureTint.plainTextOnly)
-            } else if summary.lastRoundHadNoResponder {
+            } else if summary.missReason == .noReply {
                 Text(L10n.t("无源应答")).foregroundStyle(.secondary)
                     .help(L10n.t("最近一次解析时无任何歌词源应答，可能是当时网络不可用，并不代表这首歌曲无歌词。稍后将自动重试，也可立即重新自动匹配"))
-            } else if summary.knownOnSources {
+            } else if summary.missReason == .listed {
                 Text(L10n.t("已收录、无歌词")).foregroundStyle(.secondary)
             } else {
                 Text(L10n.t("无歌词")).foregroundStyle(emphasized ? Color.primary : LyricsFeatureTint.noLyrics)

@@ -1354,7 +1354,7 @@ struct LyricsManagerView: View {
         let generation = store.summariesGeneration
         if filteredCache.noResponderGeneration != generation {
             filteredCache.noResponderRetryable = store.summaries
-                .filter { $0.lastRoundHadNoResponder && EnrichCacheStore.isFillSweepRetryable($0) }.map(\.key)
+                .filter { $0.missReason == .noReply && EnrichCacheStore.isFillSweepRetryable($0) }.map(\.key)
             filteredCache.noResponderGeneration = generation
         }
         return filteredCache.noResponderRetryable
@@ -2942,8 +2942,8 @@ struct LyricsManagerView: View {
         let noLyrics = picked.filter { !$0.hasLyrics && !$0.isInstrumental && !$0.hasPlainTextFallback }
         // 「最近一轮零应答」再切一档,顺序必须跟行徽章的判定链一致
         // (零应答 → 源里有歌无词 → 真的没有),否则面板上的数字跟行上的徽章又会互相矛盾。
-        let noResponder = noLyrics.filter(\.lastRoundHadNoResponder).count
-        let indexed = noLyrics.filter { !$0.lastRoundHadNoResponder && $0.knownOnSources }.count
+        let noResponder = noLyrics.filter { $0.missReason == .noReply }.count
+        let indexed = noLyrics.filter { $0.missReason == .listed }.count
         let missing = noLyrics.count - indexed - noResponder
         // 「重新自动匹配选中的…」喂给引擎的 key,口径见 EnrichCacheStore.isFillSweepRetryable。
         let retryable = picked.filter(EnrichCacheStore.isFillSweepRetryable).map(\.key)
@@ -3379,10 +3379,9 @@ struct LyricsManagerView: View {
             hasLyrics: false,
             isInstrumental: false,
             hasPlainTextFallback: false,
-            knownOnSources: false,
-            // 占位行还没有任何一轮解析,谈不上"几个源应答过",也谈不上"这一轮没人应答"
+            // 占位行还没有任何一轮解析,谈不上没找到的原因,也谈不上"几个源应答过"
             // (它正在搜,isSearching 那一档会先接住它)。
-            lastRoundHadNoResponder: false,
+            missReason: nil,
             sourcesRespondedCount: 0,
             isSearching: true,
             hasDecision: false,
@@ -4226,9 +4225,9 @@ struct LyricsManagerView: View {
                     LyricsManagerTag(icon: "waveform", text: L10n.t("纯音乐"))
                 } else if summary.hasPlainTextFallback {
                     LyricsManagerTag(icon: "text.quote", text: L10n.t("仅纯文本"), tint: LyricsFeatureTint.plainTextOnly)
-                } else if summary.lastRoundHadNoResponder {
+                } else if summary.missReason == .noReply {
                     LyricsManagerTag(icon: "antenna.radiowaves.left.and.right.slash", text: L10n.t("本轮无歌词源应答"))
-                } else if summary.knownOnSources {
+                } else if summary.missReason == .listed {
                     LyricsManagerTag(icon: "music.note", text: L10n.t("已收录、无歌词"))
                 } else {
                     LyricsManagerTag(icon: "text.badge.xmark", text: L10n.t("无歌词"), tint: LyricsFeatureTint.noLyrics)
@@ -5202,7 +5201,7 @@ struct LyricsManagerView: View {
             }
             .controlSize(.large)
             .padding(.top, 6)
-            if summary.lastRoundHadNoResponder {
+            if summary.missReason == .noReply {
                 noResponderBatchLine(summary)
             }
         }
@@ -5210,19 +5209,17 @@ struct LyricsManagerView: View {
         .padding(.top, 56)
     }
 
-    /// 没词的三种原因(纯音乐、只有纯文本的另有一页),判定顺序跟列表行的标签一致。
+    /// 没词的三种原因(纯音乐、只有纯文本的另有一页),跟列表行的标签一致;判不出原因的归「未找到歌词」。
     private enum MissingReason {
         case noResponder
         case indexed
         case none
 
         init(_ summary: EnrichCacheStore.Summary) {
-            if summary.lastRoundHadNoResponder {
-                self = .noResponder
-            } else if summary.knownOnSources {
-                self = .indexed
-            } else {
-                self = .none
+            switch summary.missReason {
+            case .noReply: self = .noResponder
+            case .listed: self = .indexed
+            case .notFound, nil: self = .none
             }
         }
 

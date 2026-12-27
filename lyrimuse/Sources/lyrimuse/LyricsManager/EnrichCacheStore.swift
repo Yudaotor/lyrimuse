@@ -88,19 +88,9 @@ public final class EnrichCacheStore: ObservableObject {
         public let hasPlainTextFallback: Bool
         /// 引擎给现在这份歌词打的分(`lyrics_score`),没有为 0。「低可信」胶囊按它认(`LyricsManagerStatus.isLowConfidence`)。
         public let lyricsScore: Int
-        /// 歌词源(网易云 / QQ 音乐)的曲库里**有这首歌**——netease_url 带 song id、或 qq_music_url
-        /// 是 songDetail 页而不是搜索兜底页——但没拿到词。这类多是新发的独立作品:平台收录了歌,只是发行方
-        /// 没挂歌词、社区也没人写,跟"九个源一条都没搜到、可能是我们匹配失败"是两种不同的"无歌词",前者不是
-        /// 该修的,只能等。列表/详情据此把红色「无歌词」换成中性的「源里有歌、无词」—— 判据是引擎解析时确实
-        /// 定位到了那首歌(拿到了平台 id),不是猜的。
-        public let knownOnSources: Bool
-        /// 最近一轮解析**一个源都没应答**。判据本体在
-        /// `LyrimuseCore.EnrichSourcePresence.lastRoundHadNoResponder`(selftest 覆盖),
-        /// 那里写清了为什么不能拿顶层 `lyrics_sources_responded` 是不是空来判。
-        ///
-        /// 消费方判定链里它要**排在 `knownOnSources` 之前**:两者常常同时为真,而给用户的行动建议相反 ——
-        /// 前者说"词还不存在、只能等",后者说"那一刻网络全挂、重搜也许就有"。
-        public let lastRoundHadNoResponder: Bool
+        /// 没有歌词时最近一轮没找到的原因,判不出为 nil(界面按普通的「无歌词」显示)。判据在 `EnrichSourcePresence.missReason`,跟遥测同一份。
+        /// 有歌词、纯音乐、只有纯文本的条目不看它。
+        public let missReason: TelemetryLyricsMiss?
         /// 这份歌词**当初是在几个源应答的情况下**定下来的。
         /// 0 = 老条目没有 `lyrics_sources_responded` 这个字段(不是"零个源应答")——
         /// 两者在界面上必须区分,所以消费方一律判 `> 0` 再显示。
@@ -192,8 +182,7 @@ public final class EnrichCacheStore: ObservableObject {
             hasLyrics: Bool,
             isInstrumental: Bool,
             hasPlainTextFallback: Bool,
-            knownOnSources: Bool,
-            lastRoundHadNoResponder: Bool,
+            missReason: TelemetryLyricsMiss?,
             sourcesRespondedCount: Int,
             isSearching: Bool,
             hasDecision: Bool,
@@ -235,8 +224,7 @@ public final class EnrichCacheStore: ObservableObject {
             self.hasLyrics = hasLyrics
             self.isInstrumental = isInstrumental
             self.hasPlainTextFallback = hasPlainTextFallback
-            self.knownOnSources = knownOnSources
-            self.lastRoundHadNoResponder = lastRoundHadNoResponder
+            self.missReason = missReason
             self.sourcesRespondedCount = sourcesRespondedCount
             self.isSearching = isSearching
             self.hasDecision = hasDecision
@@ -1263,8 +1251,7 @@ public final class EnrichCacheStore: ObservableObject {
             hasLyrics: EnrichCacheSlim.hasMainLyrics(entry),
             isInstrumental: entry["instrumental"] as? Bool ?? false,
             hasPlainTextFallback: bodyFields.contains(.plain),
-            knownOnSources: Self.knownOnSources(entry),
-            lastRoundHadNoResponder: Self.lastRoundHadNoResponder(entry),
+            missReason: EnrichSourcePresence.missReason(entry: entry),
             sourcesRespondedCount: (entry["lyrics_sources_responded"] as? [Any])?.count ?? 0,
             isSearching: false, // 这一条来自 raw,真实存在;占位行的构造点在 LyricsManagerView
             hasDecision: entry["lyrics_decision"] != nil || entry["lyrics_decision_applied"] != nil,
@@ -1771,27 +1758,6 @@ public final class EnrichCacheStore: ObservableObject {
     /// 「歌词库」面板三处按钮上的数字都从这里来,按钮上的数就是真会被搜的条数。
     nonisolated static func isFillSweepRetryable(_ s: Summary) -> Bool {
         !s.hasLyrics && !s.isInstrumental && !s.isManual && !s.isSearching
-    }
-
-    /// 见 Summary.knownOnSources;判据本体在 LyrimuseCore.EnrichSourcePresence(selftest 覆盖)。
-    /// nonisolated:buildSummaries 在后台跑(这个类是 @MainActor 的)。
-    nonisolated static func knownOnSources(_ entry: [String: Any]) -> Bool {
-        EnrichSourcePresence.knownOnSources(
-            neteaseURL: entry["netease_url"] as? String,
-            qqMusicURL: entry["qq_music_url"] as? String)
-    }
-
-    /// 见 Summary.lastRoundHadNoResponder;判据本体在 LyrimuseCore.EnrichSourcePresence。
-    ///
-    /// 这里**只做两次字典查找**,不走 `decodedDecision(for:)` 那条强类型解码路径 ——
-    /// `entry` 本身已经是 JSONSerialization 解出来的 `[String: Any]`,取一个子字典的一个键
-    /// 是 O(1);而那条路径要把子字典重新序列化成 Data 再 Decodable 解一遍(「JSON 双重编解码」),
-    /// 正是从 rebuild 里优化掉的东西,不能因为这个字段又请回来。
-    nonisolated static func lastRoundHadNoResponder(_ entry: [String: Any]) -> Bool {
-        let last = entry["lyrics_decision"] as? [String: Any]
-        return EnrichSourcePresence.lastRoundHadNoResponder(
-            hasDecisionRecord: last != nil,
-            respondedCount: (last?["sources_responded"] as? [Any])?.count ?? 0)
     }
 
     /// 「歌词管理」里删除(单条 / 多选批量)。删缓存条目的同时,引擎把这几首导出过的歌词文件挪进废纸篓、
