@@ -217,7 +217,7 @@ func checkMenuBarPanelLayoutEditing() {
     expectEqual(sourceHas(panel, "playback.panelLayout.splittingUnavailable(available: tileAvailable).layout")
                 && sourceHas(panel, "let layout = MenuBarPanelLayout.edited(stored, hiddenFrom: hiddenFrom, available: tileAvailable, change)")
                 && sourceHas(panel, "let rows = MenuBarPanelLayout.editingRows(shown: layout, base: dragBase ?? editLayout)")
-                && sourceHas(panel, "let cell = Self.grid.dragCell(base: base, size: dragSize, origin: origin, pointer: dragPointer)")
+                && sourceHas(panel, "let cell = Self.grid.dragCell(base: base, size: dragSize, page: dragPointer, grab: dragGrab, viewport: editScroll.viewport)")
                 && sourceHas(panel, "let preview = base.dragPreview(of: tile, size: dragSize, at: cell, swap: swap)")
                 && sourceHas(panel, "Self.grid.resizeHandleTile(at: point, in: editLayout, side: PanelResizeCorner.side)")
                 && !panel.contains("withoutUnavailable"), true,

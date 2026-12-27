@@ -570,6 +570,8 @@ private final class MenuBarPanelWindow: NSPanel {
     override func sendEvent(_ event: NSEvent) {
         if event.type == .keyDown, onKeyDown?(event) == true { return }
         if event.type == .scrollWheel, PanelVolumeScrollAnchor.route(event, in: self) { return }
+        // 失去 key 之后的第一下:网格滚动区里的视图不认 `acceptsFirstMouse`,交给系统的话那一下只用来当回 key、按不到东西也拖不动。
+        if event.type == .leftMouseDown, canBecomeKey, !isKeyWindow { makeKey() }
         super.sendEvent(event)
     }
 
@@ -612,7 +614,8 @@ private final class MenuBarPanelWindow: NSPanel {
     }
 }
 
-/// 面板内容的外壳:按理想尺寸排(窗口多大由宿主视图报给控制器,见 FirstMouseHostingView);旧系统的材质底再描一圈发丝边,
+/// 面板内容的外壳:按理想尺寸排(窗口多大由宿主视图报给控制器,见 FirstMouseHostingView),比屏幕可用区还高时照窗口的高度排
+/// (`PanelHeightFit`);旧系统的材质底再描一圈发丝边,
 /// macOS 26 起的玻璃底自带亮边,不描。
 ///
 /// 内容贴着窗口顶边摆:内容跟窗口一时对不上高度时,宿主视图默认把它上下居中,翻面那一下整块先往上 / 往下挪半个高度差、
@@ -622,8 +625,8 @@ private struct MenuBarPanelRoot<Content: View>: View {
     let content: Content
 
     var body: some View {
-        content
-            .fixedSize()
+        PanelHeightFit { content }
+            .fixedSize(horizontal: true, vertical: false)
             .overlay {
                 if #unavailable(macOS 26.0) {
                     RoundedRectangle(cornerRadius: MenuBarPanelWindow.cornerRadius, style: .continuous)
@@ -871,7 +874,7 @@ private struct MenuBarPanelView: View {
 
     /// 在编辑格子布局(底栏最右那颗进、「完成」出):钮块网格和底栏换成编辑版,见 `editingSection`。
     @State private var editing: Bool
-    /// 编辑时正拖着的格子(网格里的,或从「可添加」拖出来的)、它多大、指针位置(编辑页坐标)、按下点离格子左上角多远。
+    /// 编辑时正拖着的格子(网格里的,或从「可添加」拖出来的)、它多大、指针位置(页面坐标)、按下点离格子左上角多远。
     @State private var draggingTile: MenuBarPanelLayout.Tile?
     @State private var dragSize = MenuBarPanelLayout.Size.small
     @State private var dragPointer: CGPoint = .zero
@@ -893,8 +896,10 @@ private struct MenuBarPanelView: View {
 
     /// 这一份是编辑时旁边那块「可添加」面板(只画 `galleryBody`)。
     let gallery: Bool
-    /// 主面板编辑页里网格左上角在窗口里的位置(把左边拖过来的屏幕坐标换成网格坐标用)。
-    @State private var gridOrigin: CGPoint = .zero
+    /// 主面板编辑页左上角在窗口里的位置(把左边拖过来的屏幕坐标换成页面坐标用)。
+    @State private var editOrigin: CGPoint = .zero
+    /// 编辑页那块滚动区露出多高、滚到哪。指针和 `dragPointer` 都是页面坐标,算坑位前经它换成网格坐标。
+    @State private var editScroll = PanelGridScroll()
 
     init(close: @escaping () -> Void, initialQuickTarget: PanelQuickTarget? = nil, initialEditing: Bool = false,
          gallery: Bool = false) {
@@ -963,7 +968,7 @@ private struct MenuBarPanelView: View {
             } else if editing {
                 editingSection
             } else {
-                if hasVisibleTiles { knobGrid }
+                if hasVisibleTiles { scrollingKnobGrid }
                 footer
             }
         }
@@ -1165,6 +1170,16 @@ private struct MenuBarPanelView: View {
         .frame(width: Self.grid.width, height: Self.grid.height(rows: layout.rowCount(including: tileAvailable)),
                alignment: .topLeading)
         .panelTileTitlesAligned()
+    }
+
+    /// 平时那一页的网格:放得下就原样摆,比屏幕可用区还高时进滚动区,底栏留在下面。
+    private var scrollingKnobGrid: some View {
+        ViewThatFits(in: .vertical) {
+            knobGrid
+            PanelGridScrollArea(contentHeight: Self.grid.height(rows: playback.panelLayout.rowCount(including: tileAvailable))) {
+                knobGrid
+            }
+        }
     }
 
     /// 网格的几何:宽 316 对的是面板 336 减两边各 10 的内边距(`body` 里那两处),行高让大号是正方形,见 `PanelGridGeometry.menuBarPanel`。
@@ -2157,38 +2172,52 @@ private struct MenuBarPanelView: View {
         let layout = dragPreview ?? editLayout
         let rows = MenuBarPanelLayout.editingRows(shown: layout, base: dragBase ?? editLayout)
         return VStack(spacing: 9) {
-            ZStack(alignment: .topLeading) {
-                ForEach(layout.emptySlots(rows: rows).map { $0.row * MenuBarPanelLayout.columns + $0.column }, id: \.self) { key in
-                    // 一个空着的单格一块(一排 6 块):小号盖住 2 块、中号 3 块,看得出格子能落在哪。
-                    let frame = CGRect(x: CGFloat(key % MenuBarPanelLayout.columns) * Self.grid.columnStride,
-                                       y: CGFloat(key / MenuBarPanelLayout.columns) * Self.grid.rowStride,
-                                       width: Self.grid.column, height: Self.grid.rowHeight)
-                    PanelEmptyCell()
-                        .frame(width: frame.width, height: frame.height)
-                        .offset(x: frame.minX, y: frame.minY)
+            // 编辑时一直在滚动区里,放得下时也是:拖动中多出一排才变成放不下,那时再换结构的话手上的拖动会被中途丢掉。
+            PanelGridScrollArea(contentHeight: Self.grid.height(rows: rows), scroll: editScroll) {
+                ZStack(alignment: .topLeading) {
+                    ForEach(layout.emptySlots(rows: rows).map { $0.row * MenuBarPanelLayout.columns + $0.column }, id: \.self) { key in
+                        // 一个空着的单格一块(一排 6 块):小号盖住 2 块、中号 3 块,看得出格子能落在哪。
+                        let frame = CGRect(x: CGFloat(key % MenuBarPanelLayout.columns) * Self.grid.columnStride,
+                                           y: CGFloat(key / MenuBarPanelLayout.columns) * Self.grid.rowStride,
+                                           width: Self.grid.column, height: Self.grid.rowHeight)
+                        PanelEmptyCell()
+                            .frame(width: frame.width, height: frame.height)
+                            .offset(x: frame.minX, y: frame.minY)
+                    }
+                    ForEach(layout.placements, id: \.tile) { p in
+                        editableTile(p)
+                    }
                 }
-                ForEach(layout.placements, id: \.tile) { p in
-                    editableTile(p)
-                }
-            }
-            .frame(width: Self.grid.width, height: Self.grid.height(rows: rows), alignment: .topLeading)
-            .simultaneousGesture(gridResizeGesture)
-            .background {
-                GeometryReader { proxy in
-                    let origin = proxy.frame(in: .global).origin
-                    Color.clear
-                        .onAppear { gridOrigin = origin }
-                        .onChange(of: origin) { _, now in gridOrigin = now }
-                }
+                .frame(width: Self.grid.width, height: Self.grid.height(rows: rows), alignment: .topLeading)
+                .simultaneousGesture(gridResizeGesture)
             }
             footerEditor
         }
-        // 网格是这一列的第一块,编辑页坐标就是网格坐标。
-        .coordinateSpace(name: Self.editGridSpace)
+        .background {
+            GeometryReader { proxy in
+                let origin = proxy.frame(in: .global).origin
+                Color.clear
+                    .onAppear { editOrigin = origin }
+                    .onChange(of: origin) { _, now in editOrigin = now }
+            }
+        }
+        // 网格是这一列的第一块:没滚时页面坐标就是网格坐标,滚过之后差滚过去的那一段(`editScroll.viewport.gridPoint`)。
+        .coordinateSpace(name: Self.editPageSpace)
         .overlay(alignment: .topLeading) { draggedTileCopy }
         .panelTileTitlesAligned()
+        // 点「可添加」加的格子可能落在露出来那一段的下面,滚过去让人看见。等布局按新的排数排完再滚。
+        .onChange(of: playback.panelLayout) { old, new in
+            guard draggingTile == nil, resizingTile == nil,
+                  let added = new.placements.first(where: { !old.contains($0.tile) }) else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                editScroll.reveal(Self.grid.frame(added), animated: !reduceMotion)
+            }
+        }
         .onAppear { PanelEditBridge.shared.galleryDrag = { tile, screen in handleGalleryDrag(tile, screen) } }
-        .onDisappear { PanelEditBridge.shared.galleryDrag = nil }
+        .onDisappear {
+            PanelEditBridge.shared.galleryDrag = nil
+            editScroll.stop()
+        }
     }
 
     /// 编辑用的布局:此刻用不了的格子(`tileAvailable`:没有触控栏时的「触控栏歌词」、没连 Last.fm 时的「今日收听」)拿掉,
@@ -2197,20 +2226,19 @@ private struct MenuBarPanelView: View {
         playback.panelLayout.splittingUnavailable(available: tileAvailable).layout
     }
 
-    /// 旁边「可添加」那块拖着一格:屏幕坐标换成网格坐标,跟本面板里拖格子走同一套挤位;nil = 松手。
+    /// 旁边「可添加」那块拖着一格:屏幕坐标换成页面坐标,跟本面板里拖格子走同一套挤位;nil = 松手。
     private func handleGalleryDrag(_ tile: MenuBarPanelLayout.Tile, _ screen: CGPoint?) {
         guard let screen, let window = PanelEditBridge.shared.mainWindow else {
             endDrag()
             return
         }
-        let point = CGPoint(x: screen.x - window.frame.minX - gridOrigin.x, y: window.frame.maxY - screen.y - gridOrigin.y)
+        let point = CGPoint(x: screen.x - window.frame.minX - editOrigin.x, y: window.frame.maxY - screen.y - editOrigin.y)
         if draggingTile != tile {
             let size = tile.fitting(.small)
             let frame = Self.grid.size(size)
             beginDrag(tile, size: size, grab: CGSize(width: frame.width / 2, height: frame.height / 2))
         }
-        dragPointer = point
-        updateDragPreview(swap: false)
+        moveDrag(to: point, swap: false)
     }
 
     /// 编辑时旁边那块「可添加」面板:按显示方式分组(`MenuBarPanelLayout.TileGroup`),点一格放进第一个放得下的空位,
@@ -2296,7 +2324,7 @@ private struct MenuBarPanelView: View {
         }
     }
 
-    private static let editGridSpace = "panel-edit-grid"
+    private static let editPageSpace = "panel-edit-page"
 
     private func editableTile(_ p: MenuBarPanelLayout.Placement) -> some View {
         let frame = Self.grid.frame(p)
@@ -2328,16 +2356,15 @@ private struct MenuBarPanelView: View {
 
     /// 拖网格里的格子:跟着指针的是一份拷贝;对准的坑位压到别的格子就让它们当场让开(同尺寸对齐的两格互换),松手落定。
     private func tileDragGesture(_ p: MenuBarPanelLayout.Placement) -> some Gesture {
-        DragGesture(minimumDistance: 3, coordinateSpace: .named(Self.editGridSpace))
+        DragGesture(minimumDistance: 3, coordinateSpace: .named(Self.editPageSpace))
             .onChanged { value in
                 guard resizingTile == nil else { return }
                 if draggingTile != p.tile {
                     let frame = Self.grid.frame(p)
-                    beginDrag(p.tile, size: p.size,
-                              grab: CGSize(width: value.startLocation.x - frame.minX, height: value.startLocation.y - frame.minY))
+                    let start = editScroll.viewport.gridPoint(value.startLocation)
+                    beginDrag(p.tile, size: p.size, grab: CGSize(width: start.x - frame.minX, height: start.y - frame.minY))
                 }
-                dragPointer = value.location
-                updateDragPreview(swap: true)
+                moveDrag(to: value.location, swap: true)
             }
             .onEnded { _ in endDrag() }
     }
@@ -2367,12 +2394,19 @@ private struct MenuBarPanelView: View {
         dragCell = []
     }
 
+    /// 指针到了 `page`(页面坐标):重排,停在滚动区上下边时接着滚,滚一步重排一次。
+    private func moveDrag(to page: CGPoint, swap: Bool) {
+        dragPointer = page
+        updateDragPreview(swap: swap)
+        let limit = Self.grid.height(rows: MenuBarPanelLayout.editingRows(shown: dragBase ?? editLayout, base: dragBase ?? editLayout))
+        editScroll.follow(pointer: page, limit: limit) { updateDragPreview(swap: swap) }
+    }
+
     /// 指针对准的坑位变了才重算一遍挤好的样子(同一格里晃不重排)。拖到网格下面去了:网格里的格子弹回原位,新格子不加。
     private func updateDragPreview(swap: Bool) {
         guard let tile = draggingTile, let base = dragBase else { return }
-        let origin = CGPoint(x: dragPointer.x - dragGrab.width, y: dragPointer.y - dragGrab.height)
-        // 指针出了网格左右(还在旁边「可添加」那块上)、或拖到下面去了,都算在网格外面(nil)。
-        let cell = Self.grid.dragCell(base: base, size: dragSize, origin: origin, pointer: dragPointer)
+        // 指针出了网格左右(还在旁边「可添加」那块上)、或拖到下面去了(滚得动时是底栏上),都算在网格外面(nil)。
+        let cell = Self.grid.dragCell(base: base, size: dragSize, page: dragPointer, grab: dragGrab, viewport: editScroll.viewport)
         let key = cell.map { [$0.column, $0.row] } ?? [-1]
         guard key != dragCell else { return }
         dragCell = key
@@ -2383,6 +2417,7 @@ private struct MenuBarPanelView: View {
     }
 
     private func endDrag() {
+        editScroll.stop()
         if let preview = dragPreview, preview != editLayout {
             updateLayout { $0 = preview }
         }
@@ -2397,10 +2432,10 @@ private struct MenuBarPanelView: View {
     /// 挂在整块网格上、按按下的位置认是哪一格的拉手,别挂回拉手自己身上:格子换档时里面换了一种画法(小中号 ↔ 大号、
     /// 加宽卡片 ↔ 大号卡片),拉手上的拖动手势会被中途丢掉、连「结束」都不报,一次只能换一档。见 06 章决策 86。
     private var gridResizeGesture: some Gesture {
-        DragGesture(minimumDistance: 1, coordinateSpace: .named(Self.editGridSpace))
+        DragGesture(minimumDistance: 1, coordinateSpace: .named(Self.editPageSpace))
             .onChanged { value in
                 if resizingTile == nil {
-                    guard !resizeMissed, let hit = resizeHandleTile(at: value.startLocation) else {
+                    guard !resizeMissed, let hit = resizeHandleTile(at: editScroll.viewport.gridPoint(value.startLocation)) else {
                         resizeMissed = true
                         return
                     }
@@ -2409,7 +2444,8 @@ private struct MenuBarPanelView: View {
                     resizeStored = AppSettings.shared.menuBarPanelLayout
                 }
                 guard let tile = resizingTile, let base = resizeBase, let start = base.placement(of: tile) else { return }
-                let target = Self.grid.resizedSize(origin: Self.grid.frame(start).origin, pointer: value.location,
+                let target = Self.grid.resizedSize(origin: Self.grid.frame(start).origin,
+                                                   pointer: editScroll.viewport.gridPoint(value.location),
                                                    allowed: tile.sizes)
                 var resized = base
                 resized.resize(tile, to: target)
@@ -2425,7 +2461,7 @@ private struct MenuBarPanelView: View {
             }
     }
 
-    /// 按在哪一格的拉手上(格子右下角 `PanelResizeCorner.side` 见方那一块),没有返回 nil。
+    /// 按在哪一格的拉手上(格子右下角 `PanelResizeCorner.side` 见方那一块,`point` 是网格坐标),没有返回 nil。
     private func resizeHandleTile(at point: CGPoint) -> MenuBarPanelLayout.Tile? {
         Self.grid.resizeHandleTile(at: point, in: editLayout, side: PanelResizeCorner.side)
     }
@@ -2593,6 +2629,7 @@ private struct MenuBarPanelView: View {
     private func setEditing(_ on: Bool) {
         if on { setQuickTarget(nil) }
         editing = on
+        editScroll.stop()
         // 视图被移走时 SwiftUI 不报拖动结束(按着拉手时按回车「完成」),拖动、换尺寸的中间状态都在这里清掉。
         draggingTile = nil
         dragBase = nil

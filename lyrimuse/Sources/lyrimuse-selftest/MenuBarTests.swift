@@ -3471,6 +3471,7 @@ func runMenuBarTests() {
                     "面板布局: 原位被占了就不放回去")
         expectEqual(MenuBarPanelLayout(placements: []).addable { $0 != .touchBar }.contains(.touchBar), false, "面板布局: 没有触控栏时不进可添加")
         checkMenuBarPanelLayoutEditing()
+        checkMenuBarPanelScroll()
         checkMenuBarPanelCard()
 
         // 源码契约:编辑时格子不接点按(拖动和角标归编辑那一层);「编辑」那一颗不受底栏显隐管;深链 quick=edit 进编辑;
@@ -3533,7 +3534,7 @@ func runMenuBarTests() {
         expectEqual(sourceHas(source("lyrimuse/MenuBar/MenuBarPanelVolume.swift"), ".accessibilityAdjustableAction { direction in"), true,
                     "面板音量: 只在按着时写音量,辅助功能的增减单独接")
         let volumeTile = source("lyrimuse/MenuBar/MenuBarPanelVolume.swift")
-        expectEqual(sourceHas(panel, "if event.type == .scrollWheel, PanelVolumeScrollAnchor.route(event, in: self) { return }\nsuper.sendEvent(event)")
+        expectEqual(sourceHas(panel, "if event.type == .scrollWheel, PanelVolumeScrollAnchor.route(event, in: self) { return }")
                     && sourceHas(panel, ".background(PanelVolumeScrollAnchor(enabled: !editing && volume.volume != nil))"), true,
                     "面板音量滚动: 面板窗口先把滚动交给声音格,四档都垫锚;编辑时、设备调不了音量时不接")
         let handle = sourceBody("fileprivate func handle(_ event: NSEvent, at screenPoint: CGPoint) -> Bool {", in: volumeTile)
