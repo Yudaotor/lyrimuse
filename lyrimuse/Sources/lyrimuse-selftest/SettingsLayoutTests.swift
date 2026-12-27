@@ -166,4 +166,36 @@ func runSettingsLayoutTests() {
                     "网页歌词设置(契约): OBS 地址的拷贝看 offersCopy")
         expectEqual(sourceCount(card, "if rows.showsRemoteAccess { WebLyricsFirewallStatus.shared.refresh() }"), 4, "网页歌词设置(契约): 防火墙只在那几行摆着时查")
     }
+
+    do {
+        print("\n== 设置排法: 账号页底部保存状态、掉线时的按钮 ==")
+        let account = src("lyrimuse/AccountLinkingTab.swift")
+        func bar(_ saving: Bool, _ error: Bool, _ saved: Bool) -> AutosaveBar? { AutosaveBar.resolve(isSaving: saving, hasError: error, justSaved: saved) }
+        expectEqual(bar(false, false, false), nil, "保存状态: 没在保存、没出错、没有刚保存的,整条不画")
+        expectEqual([bar(true, false, false), bar(true, true, true)], [.saving, .saving], "保存状态: 正在保存时先报这个")
+        expectEqual([bar(false, true, false), bar(false, true, true)], [.failed, .failed], "保存状态: 出错盖过上一次的「上次保存」")
+        expectEqual(bar(false, false, true), .saved, "保存状态: 刚保存完报「上次保存」")
+        expectEqual(AutosaveBar.savedHold >= .seconds(2) && AutosaveBar.savedHold <= .seconds(10), true, "保存状态: 「上次保存」够看清、不常驻")
+        let view = sourceBody("private var autosaveStatusBar: some View {", in: account)
+        expectEqual(sourceHas(view, "if let bar { VStack(spacing: 0) { Divider()"), true, "保存状态(契约): 分隔线跟着整条一起不画")
+        expectEqual(sourceHas(view, ".task(id: lastSavedAt) { guard lastSavedAt != nil else { return } try? await Task.sleep(for: AutosaveBar.savedHold) if !Task.isCancelled { lastSavedAt = nil } }"),
+                    true, "保存状态(契约): 只有「上次保存」到点收起,错误不动")
+        expectEqual(sourceHas(account, "if destination != .discord { autosaveStatusBar }"), true, "保存状态(契约): 外面不另画分隔线")
+
+        let discord = sourceBody("private var discordFields: some View {", in: account)
+        let setup = discord.range(of: "discordSetupRow")?.lowerBound, preview = discord.range(of: "DiscordPresencePreview()")?.lowerBound
+        expectEqual(setup != nil && preview != nil && setup! < preview!, true, "Discord(契约): 没连上时要做的那一步在预览上面")
+
+        // 掉线时点了就能恢复的那一颗是主按钮,一处只有一颗。
+        let lastfm = sourceBody("private var lastfmProfileActions: some View {", in: account)
+        expectEqual(["重新登录", "使用自己的 API Key", "重新连接…"].filter { title in
+            guard let at = lastfm.range(of: "L10n.t(\"\(title)\")") else { return true }
+            let next = lastfm[at.upperBound...].split(separator: "\n").dropFirst().first ?? ""
+            return !next.contains("settingsProminentGlassButton(tint: .accentColor)")
+        }, [], "账号页头(契约): Last.fm 能修好它的按钮是主按钮")
+        expectEqual(sourceCount(lastfm, "settingsProminentGlassButton("), 3, "账号页头(契约): Last.fm 每种出错状态只有一颗主按钮")
+        expectEqual(sourceHas(account, "if listenBrainzTokenNeedsChange { Button(L10n.t(\"更改 Token…\")) { beginListenBrainzTokenChange() } .settingsProminentGlassButton(tint: .accentColor) } else {")
+                        && sourceHas(account, "lbStatus.info != nil || listenBrainzSavedState == .invalid"), true,
+                    "账号页头(契约): ListenBrainz 只在 Token 用不了时标主按钮,连不上不标")
+    }
 }

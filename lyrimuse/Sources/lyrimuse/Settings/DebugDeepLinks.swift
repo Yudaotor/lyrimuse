@@ -1132,6 +1132,9 @@ enum DebugDeepLinks {
         case let .listenBrainzLink(preview):
             ListenBrainzLinkPreviewStore.shared.set(preview)
             logger.notice("debug listenbrainz link preview=\(preview?.rawValue ?? "off", privacy: .public)")
+        case let .accountSave(preview):
+            AutosaveBarPreviewStore.shared.set(preview)
+            logger.notice("debug account save preview=\(preview?.rawValue ?? "off", privacy: .public)")
         case let .translationService(preview):
             TranslationServiceModel.shared.setDebugPreview(preview)
             logger.notice("debug translation service preview=\(preview.map { "\($0.service.rawValue)/\($0.state.rawValue)" } ?? "off", privacy: .public)")

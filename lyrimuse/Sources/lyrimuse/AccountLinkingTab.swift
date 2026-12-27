@@ -566,7 +566,10 @@ struct AccountLinkingTab: View {
     @ObservedObject private var discord = DiscordPresenceController.shared
 
     @State private var isSaving = false
+    /// 刚保存成功的时刻,过了 `AutosaveBar.savedHold` 清成 nil。
     @State private var lastSavedAt: Date?
+    @ObservedObject private var savePreview = AutosaveBarPreviewStore.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // 开关校验采用"打开时才校验,没满足就弹窗"(而不是预先灰置+旁边常驻小字提示)。
     // missingPrereqAlert 非 nil 就弹一次;body 上只挂一个 .alert,所有开关共用同一套。
@@ -596,8 +599,8 @@ struct AccountLinkingTab: View {
     @State private var lastfmWizardBuiltin = false
 
     var body: some View {
-        // 用跟其余设置分类同一套卡片组件(见 SettingsDesignSystem.swift);底部那条自动保存状态栏留在
-        // 滚动区之外 —— 它是常驻状态,不该跟着内容滚走。
+        // 用跟其余设置分类同一套卡片组件(见 SettingsDesignSystem.swift);底部那条自动保存状态放在滚动区之外,
+        // 出现时不跟着内容滚走,平时不占地方(autosaveStatusBar)。
         //
         // Last.fm 连接向导和 SecretFieldRow 没有拆成 SettingsRow:它们各自带着真实逻辑(密钥的展开/收起、
         // 三步授权状态机),硬塞进"图标+标题+尾部控件"这个模子要重写控件本身,而这是全 App 最不该冒风险
@@ -633,7 +636,6 @@ struct AccountLinkingTab: View {
             }
             // Discord 卡的设置当场写进偏好,没有要保存的东西。
             if destination != .discord {
-                Divider()
                 autosaveStatusBar
             }
         }
@@ -1377,10 +1379,20 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 连着账号、没在改 Token 时页头胶囊旁的动作:「更改 Token…」展开卡里的输入框,「断开…」走确认框。
+    /// 已存的 Token 用不了了(引擎提交被拒,或这一次校验判了无效):只有换一把才能恢复。连不上 ListenBrainz 不算。
+    private var listenBrainzTokenNeedsChange: Bool {
+        lbStatus.info != nil || listenBrainzSavedState == .invalid
+    }
+
+    /// 连着账号、没在改 Token 时页头胶囊旁的动作:「更改 Token…」展开卡里的输入框(Token 用不了时是主按钮),「断开…」走确认框。
     private var listenBrainzHeaderActions: some View {
         HStack(spacing: 8) {
-            Button(L10n.t("更改 Token…")) { beginListenBrainzTokenChange() }
+            if listenBrainzTokenNeedsChange {
+                Button(L10n.t("更改 Token…")) { beginListenBrainzTokenChange() }
+                    .settingsProminentGlassButton(tint: .accentColor)
+            } else {
+                Button(L10n.t("更改 Token…")) { beginListenBrainzTokenChange() }
+            }
             Button(L10n.t("断开…")) { showListenBrainzDisconnectConfirm = true }
         }
         .lineLimit(1)
@@ -2505,6 +2517,7 @@ struct AccountLinkingTab: View {
     ///    用的还是同一个账号申请的 key,一样被拒(12 章决策 100、113);
     ///  - 授权失效(引擎落了 lyrimuse-lastfm-status.json):「重新连接…」;
     ///  - 其余:「断开…」(断开走确认框,理由见 showLastfmDisconnectConfirm)。
+    /// 点了就能恢复的那一颗(重新登录、使用自己的 API Key、重新连接)是主按钮;「了解 Last.fm Pro」只是打开介绍页,不标。
     @ViewBuilder
     private var lastfmProfileActions: some View {
         Group {
@@ -2517,6 +2530,7 @@ struct AccountLinkingTab: View {
             } else if mirrorStatus.info?.builtinKeyRejected == true {
                 lastfmActionsWrapping {
                     Button(L10n.t("使用自己的 API Key")) { openLastfmWizard(builtin: false) }
+                        .settingsProminentGlassButton(tint: .accentColor)
                     Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
                 }
             } else if mirrorStatus.info?.keyRejected == true {
@@ -2526,6 +2540,7 @@ struct AccountLinkingTab: View {
                 }
             } else if mirrorStatus.info != nil {
                 Button(L10n.t("重新连接…")) { openLastfmWizard(builtin: lastfmPrefersBuiltin) }
+                    .settingsProminentGlassButton(tint: .accentColor)
             } else {
                 Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
             }
@@ -3126,7 +3141,7 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 没装、没打开 Discord,或者开着却一直连不上时,预览下面多一张卡:说清楚要什么,带一颗按钮直接去做。
+    /// 没装、没打开 Discord,或者开着却一直连不上时,预览上面多一张卡:说清楚要什么,带一颗按钮直接去做。
     private var discordNeedsSetup: Bool {
         switch discord.status {
         case .waiting(.notInstalled), .waiting(.notRunning): return true
@@ -3200,15 +3215,15 @@ struct AccountLinkingTab: View {
     @AppStorage(SettingsSearchCatalog.discordSectionKey) private var discordSectionRaw = SettingsSearchCatalog.discordSectionDefault
     private var discordSection: DiscordSection { DiscordSection(rawValue: discordSectionRaw) ?? .display }
 
-    /// 预览排在最前面,跟着页面一起滚,不钉住:钉住的预览很高,下面的设置项一滚就钻到它底下被挡住(见 12 章决策 65)。
+    /// 没连上时要做的那一步排在最前面,预览很高,放它后面矮窗口里要滚才看得到。预览跟着页面一起滚,不钉住:钉住的预览很高,下面的设置项一滚就钻到它底下被挡住(见 12 章决策 65)。
     /// 总开关关着时 tab 和卡一起变灰。
     private var discordFields: some View {
         VStack(spacing: 14) {
-            DiscordPresencePreview()
-                .padding(.bottom, 6)
             if appSettings.discordPresenceEnabled, discordNeedsSetup {
                 SettingsCard(cornerRadius: 18) { discordSetupRow }
             }
+            DiscordPresencePreview()
+                .padding(.bottom, 6)
             VStack(spacing: 14) {
                 SettingsGlassTabPicker(
                     selection: Binding(get: { discordSection }, set: { discordSectionRaw = $0.rawValue }),
@@ -3473,30 +3488,49 @@ struct AccountLinkingTab: View {
 
     // MARK: - 底部状态栏
 
-    // 文本字段已经自动保存(见 body 的 .onReceive),这里只保留状态展示:正在自动保存/
-    // 上次保存时间/报错。
+    // 文本字段已经自动保存(见 body 的 .onReceive),这里只保留状态展示:正在自动保存 / 刚保存完 / 报错,别的时候整条不画
+    // (Core `AutosaveBar`,12 章决策 222)。外层 VStack 一直在:计时和动画挂在它上面,里面空着时高度是 0。
     private var autosaveStatusBar: some View {
-        HStack(spacing: 8) {
-            if isSaving {
-                ProgressView().controlSize(.small)
-                Text(L10n.t("正在自动保存…"))
-                    .font(.caption).foregroundStyle(.secondary)
-            } else {
-                saveStatusText
+        let error = savePreview.state == .failed ? ConfigFileSaveError.keychainWriteFailed.errorDescription : config.lastError
+        let bar = AutosaveBar.resolve(isSaving: isSaving || savePreview.state == .saving, hasError: error != nil,
+                                      justSaved: lastSavedAt != nil)
+        return VStack(spacing: 0) {
+            if let bar {
+                VStack(spacing: 0) {
+                    Divider()
+                    HStack(spacing: 8) {
+                        switch bar {
+                        case .saving:
+                            ProgressView().controlSize(.small)
+                            Text(L10n.t("正在自动保存…"))
+                                .foregroundStyle(.secondary)
+                        case .failed:
+                            Label(error ?? "", systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.red)
+                        case .saved:
+                            if let lastSavedAt {
+                                Text(String(format: L10n.t("上次保存：%@"), lastSavedAt.formatted(date: .omitted, time: .shortened)))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer()
+                    }
+                    .font(.caption)
+                    // 三种状态同高(小号转圈是最高的那个),从「正在保存」换到「上次保存」时下沿不跳。
+                    .frame(minHeight: 16)
+                    .padding()
+                }
+                .transition(.opacity)
             }
-            Spacer()
         }
-        .padding()
-    }
-
-    @ViewBuilder
-    private var saveStatusText: some View {
-        if let error = config.lastError {
-            Label(error, systemImage: "exclamationmark.triangle.fill")
-                .font(.caption).foregroundStyle(.red)
-        } else if let lastSavedAt {
-            Text(String(format: L10n.t("上次保存：%@"), lastSavedAt.formatted(date: .omitted, time: .shortened)))
-                .font(.caption).foregroundStyle(.secondary)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: bar)
+        .task(id: lastSavedAt) {
+            guard lastSavedAt != nil else { return }
+            try? await Task.sleep(for: AutosaveBar.savedHold)
+            if !Task.isCancelled { lastSavedAt = nil }
+        }
+        .onChange(of: savePreview.revision) { _, _ in
+            if savePreview.state == .saved { lastSavedAt = Date() }
         }
     }
 

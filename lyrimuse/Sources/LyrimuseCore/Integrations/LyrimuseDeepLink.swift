@@ -40,6 +40,7 @@ import LyrimuseCoreLyrics
 ///                                   不碰引擎和状态文件
 ///     debug/accessibility-access?scope=partial&allowed=<bundle id,…>   当作辅助功能权限放行到这一步(`none` / `partial` / `full`,
 ///                                   `off=1` 收掉):只改 Lyrimuse 自己的判断,不动系统授权
+///     debug/account-save?state=saved   账号类页面底部那条保存状态当作正在保存 / 失败 / 刚保存完(`off` 交还):不写配置和钥匙串
 ///     debug/live-activity?offer=on   实时活动:假装给用 / 不给用、开关、当作手动关掉、重新显示、固定一条提示(见 `LiveActivityDebug`)
 ///     debug/dock-progress?on=1      Dock 图标上的播放进度:拨开关、拨「在 Dock 中显示」(都写真设置)、当作低电量模式、
 ///                                   把交给 Dock 的那张画成 PNG(见 `DockProgressDebug`)
@@ -702,6 +703,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 不写引擎状态文件、不弹通知;`rejected` 只盖状态观察器内存里那份,`validated` 走一遍真的收尾(撤红标、收起输入框)。
         /// 除 `rejected` 外要 ListenBrainz 页开着(`settings/account/listenbrainz?invisible=1`)。见 `ListenBrainzLinkPreview`。
         case listenBrainzLink(ListenBrainzLinkPreview?)
+        /// 账号类页面底部那条保存状态当作正在保存 / 保存失败 / 刚保存完(`debug/account-save?state=saving|failed|saved`,`off` = 交还,nil)。
+        /// 不写配置和钥匙串;要 Last.fm、ListenBrainz、推送提醒、网页推送之一开着。见 `AutosaveBarPreview`。
+        case accountSave(AutosaveBarPreview?)
         /// 设置「翻译来源」里展开这一家的密钥那几行,当作处在这种状态
         /// (`debug/translation-service?service=microsoft|deepl|niutrans|google|llm&state=empty|saved|testing|ok|auth|quota|auth_quota|rate|language|unreachable|service|model|format|region|live`,
         /// `off=1` = 交还,nil)。带 `endpoint=http://127.0.0.1:<端口>` 时拿一把假密钥对那台假服务器真跑一次「测试」,只认回环地址;
@@ -2469,6 +2473,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             } else {
                 return nil
             }
+        case ("debug", "/account-save"):
+            guard let state = value("state")?.lowercased() else { return nil }
+            if state == "off" {
+                self = .debug(.accountSave(nil))
+            } else if let preview = AutosaveBarPreview(rawValue: state) {
+                self = .debug(.accountSave(preview))
+            } else {
+                return nil
+            }
         case ("debug", "/translation-service"):
             if value("off") == "1" {
                 self = .debug(.translationService(nil))
@@ -3818,6 +3831,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = [URLQueryItem(name: "list", value: on ? "1" : "0")]
             case let .listenBrainzLink(preview):
                 components.path = "/listenbrainz-link"
+                components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "off")]
+            case let .accountSave(preview):
+                components.path = "/account-save"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "off")]
             case let .translationService(preview):
                 components.path = "/translation-service"

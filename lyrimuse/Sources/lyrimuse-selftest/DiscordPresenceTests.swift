@@ -1563,8 +1563,8 @@ private func checkDiscordWiring() {
     let accountTab = code("lyrimuse/AccountLinkingTab.swift")
     expectEqual(sourceBytes(accountTab, contain: "pinnedViews"), false,
                 "Discord(接线): 预览不用 LazyVStack 的组头钉住(玻璃卡片、胶囊会压到组头上)")
-    expectEqual(sourceHas(accountTab, "VStack(spacing: 14) {\n            DiscordPresencePreview()\n                .padding(.bottom, 6)\n            if appSettings.discordPresenceEnabled"), true,
-                "Discord(接线): 预览排在最前面、跟着页面一起滚,不钉住(钉住会挡住下面的设置项)")
+    expectEqual(sourceHas(accountTab, "SettingsCard(cornerRadius: 18) { discordSetupRow }\n            }\n            DiscordPresencePreview()\n                .padding(.bottom, 6)\n            VStack(spacing: 14) {"), true,
+                "Discord(接线): 预览在设置项前面、没连上时那一步的后面,跟着页面一起滚,不钉住(钉住会挡住下面的设置项)")
     for toggle in ["discordCustomButtonEnabled", "discordButtonListen", "discordButtonGetLyrimuse"] {
         expectEqual(sourceBytes(accountTab, contain: "Toggle(\"\", isOn: $appSettings.\(toggle))"), true,
                     "Discord(接线): \(toggle) 随便开,不拦第三个(多出来的按顺序让位)")

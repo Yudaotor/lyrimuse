@@ -1485,6 +1485,12 @@ func runDeepLinkTests() {
                     "debug: ListenBrainz 页当作已存的 Token 判无效 / 连不上 / 点了「更改 Token…」")
         expectEqual(link("lyrimuse://debug/listenbrainz-link?state=connected") == nil
                     && link("lyrimuse://debug/listenbrainz-link") == nil, true, "debug: ListenBrainz 页状态认不出的、没带都不认")
+        expectEqual([link("lyrimuse://debug/account-save?state=saving"), link("lyrimuse://debug/account-save?state=Failed"),
+                     link("lyrimuse://debug/account-save?state=saved"), link("lyrimuse://debug/account-save?state=off")],
+                    [.debug(.accountSave(.saving)), .debug(.accountSave(.failed)), .debug(.accountSave(.saved)), .debug(.accountSave(nil))],
+                    "debug: 账号页底部保存状态当作正在保存 / 失败 / 刚保存完 / 交还")
+        expectEqual(link("lyrimuse://debug/account-save") == nil && link("lyrimuse://debug/account-save?state=done") == nil, true,
+                    "debug: 保存状态没带、认不出的都不认")
         expectEqual([link("lyrimuse://debug/listenbrainz-stats?state=empty"), link("lyrimuse://debug/listenbrainz-stats?state=Stale"),
                      link("lyrimuse://debug/listenbrainz-stats?state=failed"), link("lyrimuse://debug/listenbrainz-stats?state=ratelimited"),
                      link("lyrimuse://debug/listenbrainz-stats?state=computing"), link("lyrimuse://debug/listenbrainz-stats?state=auto")],
@@ -2679,6 +2685,7 @@ func runDeepLinkTests() {
             .debug(.listenBrainzLink(.invalid)), .debug(.listenBrainzLink(.unreachable)), .debug(.listenBrainzLink(.rejected)),
             .debug(.listenBrainzLink(.validated)), .debug(.listenBrainzLink(.savedInvalid)), .debug(.listenBrainzLink(.savedUnreachable)),
             .debug(.listenBrainzLink(.change)),
+            .debug(.accountSave(nil)), .debug(.accountSave(.saving)), .debug(.accountSave(.failed)), .debug(.accountSave(.saved)),
             .debug(.translationService(nil)), .debug(.translationService(.init(service: .deepl, state: .empty))),
             .debug(.translationService(.init(service: .microsoft, state: .failed(.auth)))),
             .debug(.translationService(.init(service: .niutrans, state: .failed(.authOrQuota), endpoint: "http://127.0.0.1:8899/x"))),
