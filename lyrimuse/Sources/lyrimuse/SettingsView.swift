@@ -482,7 +482,7 @@ struct SettingsView: View {
         SettingsSearchIndex.shared.search(settingsSearchText)
     }
 
-    /// 搜索时侧栏 List 的内容:结果行(标题 + 面包屑),或一句"没找到"。
+    /// 搜索时侧栏 List 的内容:结果行(那一页的图标、标题、面包屑),或一句"没找到"。
     @ViewBuilder private var settingsSearchResultsSection: some View {
         let hits = settingsSearchHits
         if hits.isEmpty {

@@ -11,7 +11,7 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "settin
 //
 // 三块拼起来:
 //   - `SettingsSearchIndex`:把目录条目本地化成能搜的字段(当前语言标题 + 简体键 + 其它语言包的译文 +
-//     关键词 + 面包屑),按 `SettingsSearchMatcher` 排序。各语言一起索引是为了「英文界面打中文、中文界面
+//     关键词 + 面包屑),按 `SettingsSearchMatcher.rankedByPage` 排序,同一页的排在一起。各语言一起索引是为了「英文界面打中文、中文界面
 //     打英文」都能搜到——译文表从 bundle 里的 .lproj/Localizable.strings 读,跟 L10n.t 同一份文件。
 //     这十几份表由 `SettingsSearchTranslations` 在后台读,主线程不读(见 14 章决策 217)。
 //   - `SettingsSearchRouter`:命中后的"信号":高亮哪些标题、哪个抽屉该展开。SettingsView 根部把它
@@ -35,6 +35,8 @@ struct SettingsSearchHit: Identifiable, Hashable {
     let alternateTitles: [String]
     let subtitle: String?
     let breadcrumb: String
+    /// 面包屑各段,当前语言和简体键各一份:打的词在里面的排在只有关键词沾边的前面。
+    let path: [String]
     /// 除标题外还能命中的全部文本。
     let secondary: [String]
 
@@ -75,9 +77,9 @@ final class SettingsSearchIndex {
                 && (showsFollowsAudio || $0.entry.titleKey != SettingsSearchCatalog.notchFollowsAudioTitleKey)
                 && (showsTranscriptFollow || $0.entry.titleKey != SettingsSearchCatalog.transcriptFollowTitleKey)
         }
-        return SettingsSearchMatcher.ranked(all, query: query, title: { $0.title }, secondary: { hit in
+        return SettingsSearchMatcher.rankedByPage(all, query: query, title: { $0.title }, path: { $0.path }, secondary: { hit in
             showsNiuTrans ? hit.secondary : hit.secondary.filter { $0 != SettingsSearchCatalog.niuTransKeyword }
-        })
+        }, page: { $0.entry.destination })
     }
 
     /// 目录里标题键为 `titleKey` 的那一条(本地化好的);不止一条时取第一条。给了 `sectionValue` 只认落在那一段的。
@@ -115,7 +117,7 @@ final class SettingsSearchIndex {
             }
         }
         return SettingsSearchHit(entry: entry, title: title, alternateTitles: alternates, subtitle: subtitle,
-                                 breadcrumb: path.joined(separator: " › "), secondary: secondary)
+                                 breadcrumb: path.joined(separator: " › "), path: path + entry.pathKeys, secondary: secondary)
     }
 
 }
@@ -460,23 +462,50 @@ struct SettingsSearchField: View {
     }
 }
 
-/// 侧栏里的一条搜索结果:标题 + 面包屑。整行可点。
+/// 搜索结果前面那一页的图标,跟侧栏、实验室总览里那一行是同一个。「软件更新」平时没有自己的侧栏行,用它的上一级「关于」。
+private struct SettingsSearchPageIcon: View {
+    let destination: SettingsSearchEntry.Destination
+
+    var body: some View {
+        switch destination {
+        case .tab(let raw): tabIcon(SettingsTab(rawValue: raw))
+        case .softwareUpdate: tabIcon(.about)
+        case .labs: labsIconBadge()
+        case .lyricPlugins: lyricPluginFeatureIcon(size: 20)
+        case .account(let name):
+            if let account = AccountDestination.allCases.first(where: { String(describing: $0) == name }) {
+                accountIconBadge(account)
+            }
+        }
+    }
+
+    @ViewBuilder private func tabIcon(_ tab: SettingsTab?) -> some View {
+        if let tab { iconBadge(tab.icon, tint: tab.tint, top: tab.tintTop) }
+    }
+}
+
+/// 侧栏里的一条搜索结果:那一页的图标、标题、面包屑。整行可点。侧栏窄,长标题先折成两行,再放不下才截断。
 struct SettingsSearchResultRow: View {
     let hit: SettingsSearchHit
     let onOpen: () -> Void
 
     var body: some View {
         Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(hit.title)
-                    .font(.system(size: 13))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Text(hit.breadcrumb)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+            HStack(spacing: 7) {
+                SettingsSearchPageIcon(destination: hit.entry.destination)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(hit.title)
+                        .font(.system(size: 13))
+                        .lineLimit(2)
+                        .truncationMode(.tail)
+                    Text(hit.breadcrumb)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())

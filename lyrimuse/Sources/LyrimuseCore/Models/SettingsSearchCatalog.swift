@@ -1021,4 +1021,34 @@ public enum SettingsSearchMatcher {
         }
         return scored.sorted { a, b in a.0 != b.0 ? a.0 < b.0 : a.1 < b.1 }.map { $0.2 }
     }
+
+    /// 侧栏结果列表的排法:同一页的排在一起,页与页按各自最靠前的那一条排,一样靠前时页名(`path`
+    /// 的第一段)对得上的先排,搜「Last.fm」时 Last.fm 页不落在「从 Last.fm 同步」那一页后面;页内按等级,同级保持目录顺序。
+    /// 等级比 `rank` 细一档:标题没命中时,所在的页、分段、组名对得上的排在只有关键词、副标题、别的语言译文沾边的前面。
+    public static func rankedByPage<T, Page: Hashable>(_ items: [T], query: String, title: (T) -> String, path: (T) -> [String],
+                                                       secondary: (T) -> [String], page: (T) -> Page) -> [T] {
+        var pages: [Page: Int] = [:]
+        var groups: [[(level: Int, index: Int, item: T)]] = []
+        for (index, item) in items.enumerated() {
+            guard var level = rank(query: query, title: title(item), secondary: secondary(item)) else { continue }
+            if level == 2, rank(query: query, title: title(item), secondary: path(item)) == nil { level = 3 }
+            let key = page(item)
+            if pages[key] == nil {
+                pages[key] = groups.count
+                groups.append([])
+            }
+            groups[pages[key]!].append((level, index, item))
+        }
+        func before(_ a: (level: Int, index: Int, item: T), _ b: (level: Int, index: Int, item: T)) -> Bool {
+            a.level != b.level ? a.level < b.level : a.index < b.index
+        }
+        let ordered = groups.map { group -> (best: (level: Int, index: Int, item: T), named: Bool, items: [T]) in
+            let sorted = group.sorted(by: before)
+            return (sorted[0], rank(query: query, title: path(sorted[0].item).first ?? "", secondary: []) != nil, sorted.map(\.item))
+        }
+        return ordered.sorted { a, b in
+            if a.best.level != b.best.level { return a.best.level < b.best.level }
+            return a.named != b.named ? a.named : a.best.index < b.best.index
+        }.flatMap(\.items)
+    }
 }
