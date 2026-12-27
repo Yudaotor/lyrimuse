@@ -398,28 +398,34 @@ struct PanelQuickSettings: View {
     @State private var menuBarFontSizeThrottle = SliderCommitThrottle()
     @State private var miniFontSizeThrottle = SliderCommitThrottle()
     @State private var fullFontScaleThrottle = SliderCommitThrottle()
+    @State private var lyricsManagerPending = PanelLyricsManagerRows.Pending()
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            VStack(alignment: .leading, spacing: 6) {
-                // 各行装进一个圆角分组框(同设置页弹窗里的分组)。行与行之间留 1pt 缝,透出底下的卡片,读起来就是分隔线:
-                // 行视图里有条件行,没法在两行之间自动插分隔线。
-                if case .lyricsManager = target {
-                    PanelLyricsManagerRows(close: close)
-                } else {
-                    VStack(spacing: 1) { rows }
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                }
-                displayedOnGroup
-                footnote
-            }
-            .padding(.horizontal, 10)
-            .padding(.bottom, 9)
+            PanelPageScroll { content }
+                .padding(.bottom, 9)
             if target.hasSettingsPage { footer }
         }
         // 玻璃卡,同正在播放卡和钮块。
         .menuBarPanelCardBackground(cornerRadius: 18)
+    }
+
+    /// 标题行和「全部设置…」之间的那一段,比屏幕还高时在里面滚。
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // 各行装进一个圆角分组框(同设置页弹窗里的分组)。行与行之间留 1pt 缝,透出底下的卡片,读起来就是分隔线:
+            // 行视图里有条件行,没法在两行之间自动插分隔线。
+            if case .lyricsManager = target {
+                PanelLyricsManagerRows(close: close, pending: $lyricsManagerPending)
+            } else {
+                VStack(spacing: 1) { rows }
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            displayedOnGroup
+            footnote
+        }
+        .padding(.horizontal, 10)
     }
 
     // MARK: 头部(返回 + 身份 + 这个形态的总开关)

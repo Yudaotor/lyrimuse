@@ -2198,7 +2198,7 @@ func runMenuBarTests() {
                     && panel.contains("case .lyricsManager: return openLyricsManagerAction"), true,
                     "歌词管理背面: 格子接上快捷设置,短按和头部「打开」是同一条闭包")
         expectEqual(quick.contains("case \"lyrics-manager\": self = .lyricsManager")
-                    && quick.contains("PanelLyricsManagerRows(close: close)")
+                    && quick.contains("PanelLyricsManagerRows(close: close, pending: $lyricsManagerPending)")
                     && quick.contains("case .lyricsManager: return SettingsSearchCatalog.lyricsManageSectionValue")
                     && quick.contains("UserDefaults.standard.set(section, forKey: SettingsSearchCatalog.lyricsSectionKey)"), true,
                     "歌词管理背面: 深链取值、两组行、「全部设置…」翻到「歌词 › 歌词库」")

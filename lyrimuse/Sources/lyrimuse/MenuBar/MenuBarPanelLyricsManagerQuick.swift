@@ -12,17 +12,22 @@ import LyrimuseCore
 /// 标纯音乐写回同搜索面板(`setInstrumental`)。
 struct PanelLyricsManagerRows: View {
     let close: () -> Void
+    @Binding var pending: Pending
 
     @ObservedObject private var rematch = LyricsWindowRematch.shared
     @ObservedObject private var notes = LyricsWindowActionNotes.shared
 
-    /// 重新匹配要先确认的那一轮。
-    @State private var rematchConfirm: LyricsWindowRematch.Confirm?
-    /// 这一首刚标 / 撤过纯音乐时先按点下去的值画,不等缓存读取器跟上;换了歌(key 对不上)就作废。
-    @State private var instrumentalOverride: InstrumentalOverride?
-    @State private var settingInstrumental = false
+    /// 点到一半的事。存在 `PanelQuickSettings` 上,别挪回这里当 `@State`:多出确认那一行后放不下、换进滚动区时,这几行是新的一份
+    /// (`PanelPageScroll`),确认会当场消失。
+    struct Pending {
+        /// 重新匹配要先确认的那一轮。
+        var rematchConfirm: LyricsWindowRematch.Confirm?
+        /// 这一首刚标 / 撤过纯音乐时先按点下去的值画,不等缓存读取器跟上;换了歌(key 对不上)就作废。
+        var instrumentalOverride: InstrumentalOverride?
+        var settingInstrumental = false
+    }
 
-    private struct InstrumentalOverride: Equatable {
+    struct InstrumentalOverride: Equatable {
         let key: String
         let value: Bool
     }
@@ -44,7 +49,7 @@ struct PanelLyricsManagerRows: View {
 
     var body: some View {
         let song = song
-        let confirm = rematchConfirm.flatMap { $0.key == song?.stored?.key ? $0 : nil }
+        let confirm = pending.rematchConfirm.flatMap { $0.key == song?.stored?.key ? $0 : nil }
         VStack(alignment: .leading, spacing: 4) {
             caption(song?.title)
             VStack(spacing: 1) {
@@ -61,7 +66,7 @@ struct PanelLyricsManagerRows: View {
                     confirmRow(title: String(format: L10n.t("重新匹配《%@》的歌词？"), confirm.title),
                                message: confirm.reasons.joined(separator: "\n"),
                                onConfirm: {
-                                   rematchConfirm = nil
+                                   pending.rematchConfirm = nil
                                    rematch.start(key: confirm.key, title: confirm.title)
                                })
                 }
@@ -101,7 +106,7 @@ struct PanelLyricsManagerRows: View {
                         if target.reasons.isEmpty {
                             rematch.start(key: target.key, title: target.title)
                         } else {
-                            rematchConfirm = target
+                            pending.rematchConfirm = target
                         }
                     }
                     .disabled(song == nil)
@@ -114,18 +119,18 @@ struct PanelLyricsManagerRows: View {
     private func instrumentalRow(_ song: Song?) -> some View {
         let key = song?.stored?.key
         let stored = song?.stored?.instrumental ?? false
-        let shown = instrumentalOverride.flatMap { $0.key == key ? $0.value : nil } ?? stored
+        let shown = pending.instrumentalOverride.flatMap { $0.key == key ? $0.value : nil } ?? stored
         return PanelQuickRow(L10n.t("标为纯音乐"), dimmed: song == nil) {
             Toggle("", isOn: Binding(
                 get: { shown },
                 set: { value in
                     guard let key, let title = song?.title else { return }
-                    settingInstrumental = true
+                    pending.settingInstrumental = true
                     Task {
                         let saved = await EnrichCacheStore.shared.setInstrumental(key: key, value)
-                        settingInstrumental = false
+                        pending.settingInstrumental = false
                         if saved {
-                            instrumentalOverride = InstrumentalOverride(key: key, value: value)
+                            pending.instrumentalOverride = InstrumentalOverride(key: key, value: value)
                             PlaybackCoordinator.shared.refreshLyricsForCurrentTrack()
                         } else {
                             notes.post(.failure, title: title, text: L10n.t("保存失败，请重试"))
@@ -136,7 +141,7 @@ struct PanelLyricsManagerRows: View {
             .toggleStyle(.switch)
             .controlSize(.mini)
             // 没有条目(还没解析过)时没地方记;自动匹配在飞时改了条目,引擎那一轮就作废(同搜索面板)。
-            .disabled(key == nil || settingInstrumental || rematch.round != nil)
+            .disabled(key == nil || pending.settingInstrumental || rematch.round != nil)
         }
     }
 
@@ -180,7 +185,7 @@ struct PanelLyricsManagerRows: View {
             HStack(spacing: 6) {
                 Spacer(minLength: 0)
                 Button {
-                    rematchConfirm = nil
+                    pending.rematchConfirm = nil
                 } label: {
                     Text(L10n.t("取消")).font(.system(size: 11))
                 }

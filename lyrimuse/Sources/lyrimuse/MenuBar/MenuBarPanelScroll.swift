@@ -67,6 +67,32 @@ struct PanelGridScrollArea<Content: View>: View {
     }
 }
 
+/// 快捷设置、简介页卡片里夹在标题行和底部按钮之间的那一段:放得下时原样摆 `fitted`,比分到的高度还高时换成 `scrolled` 在里面滚。
+/// 两份是两棵视图树,换过去时里面的 `@State` 重新开始:要留住的状态放在外面、用绑定传进来。
+/// 滚动条、底边细线同 `PanelGridScrollArea`。滚动区贴着卡片底边时(下面没有按钮),卡片底部的留白写在外面:写在里面的话正文和细线
+/// 会画到卡片圆角外。见 06 章决策 145。
+struct PanelPageScroll<Fitted: View, Scrolled: View>: View {
+    @ViewBuilder let fitted: () -> Fitted
+    @ViewBuilder let scrolled: () -> Scrolled
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            fitted()
+            ScrollView(.vertical) { scrolled() }
+                .scrollIndicators(.never)
+                .scrollBounceBehavior(.basedOnSize)
+                .overlay(alignment: .bottom) { Divider().padding(.horizontal, 10).allowsHitTesting(false) }
+        }
+    }
+}
+
+extension PanelPageScroll where Fitted == Scrolled {
+    /// 滚不滚都是同一份内容。
+    init(@ViewBuilder content: @escaping () -> Fitted) {
+        self.init(fitted: content, scrolled: content)
+    }
+}
+
 /// 编辑页那块滚动区此刻的位置,和拖着格子停在上下边时的自动滚。不发布变化:滚一下不该让整块面板重算,要用的地方现取。
 @MainActor
 final class PanelGridScroll {

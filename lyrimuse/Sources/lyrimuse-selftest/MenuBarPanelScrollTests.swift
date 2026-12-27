@@ -139,4 +139,29 @@ func checkMenuBarPanelScroll() {
                 true, "面板滚动区接线: 网格能滚时先定归属,再交给「声音」格")
     expectEqual(volume.contains("bounds.intersection(visibleRect).contains("), true,
                 "面板滚动区接线: 认「声音」格按它自己露出来的那块,visibleRect 单独用会比格子大")
+
+    // ---- 7. 快捷设置、简介页(06 章决策 145) ----
+    let quick = source("lyrimuse/MenuBar/MenuBarPanelQuickSettings.swift")
+    let manager = source("lyrimuse/MenuBar/MenuBarPanelLyricsManagerQuick.swift")
+    let editorial = source("lyrimuse/MenuBar/MenuBarPanelEditorial.swift")
+    let notes = source("lyrimuse/UI/EditorialNotes.swift")
+    let pageScroll = sourceBody("struct PanelPageScroll<Fitted: View, Scrolled: View>: View {", in: area)
+    expectEqual(sourceHas(pageScroll, "ViewThatFits(in: .vertical) {\nfitted()\nScrollView(.vertical) { scrolled() }\n.scrollIndicators(.never)")
+                    && sourceHas(pageScroll, "Divider().padding(.horizontal, 10).allowsHitTesting(false)"), true,
+                "面板子页滚动: 放得下原样摆、放不下才滚,不留滚动条的位置,底边那道细线不接点击")
+    expectEqual(sourceHas(sourceBody("struct PanelQuickSettings: View {", in: quick),
+                          "header\nPanelPageScroll { content }\n.padding(.bottom, 9)\nif target.hasSettingsPage { footer }"), true,
+                "面板子页滚动: 快捷设置只有中间几行滚,标题行和「全部设置…」固定,底部留白在滚动区外面(「声音」那页没有按钮,写在里面会画出圆角)")
+    let editorialBody = sourceBody("struct PanelEditorialPage: View {", in: editorial)
+    let editorialScroll = editorialBody.range(of: "PanelPageScroll {")?.lowerBound
+    let backButton = editorialBody.range(of: "Button(action: back)")?.lowerBound
+    expectEqual(backButton != nil && editorialScroll != nil && backButton! < editorialScroll!
+                    && sourceHas(editorialBody, "PanelPageScroll {\nnotes(maxTextHeight: 260)\n} scrolled: {\nnotes(maxTextHeight: nil)\n}\n.id(card.kind)\n.padding(.bottom, 12)"), true,
+                "面板子页滚动: 简介页返回键固定;整页滚时正文整段铺开、不套第二层滚动;换一类简介从头看起")
+    expectEqual(sourceHas(notes, "if let maxTextHeight, card.text.count > Self.scrollThreshold {"), true,
+                "面板子页滚动: 简介正文不给高度时整段铺开")
+    // 滚不滚是两份视图,各有各的 @State:点「重新自动匹配」多出确认那一行、正好放不下时,确认不能跟着没了。
+    expectEqual([manager.contains("@State private var"), manager.contains("@Binding var pending: Pending"),
+                 quick.contains("@State private var lyricsManagerPending = PanelLyricsManagerRows.Pending()")], [false, true, true],
+                "面板子页滚动: 歌词管理那几行点到一半的状态存在滚动区外面")
 }

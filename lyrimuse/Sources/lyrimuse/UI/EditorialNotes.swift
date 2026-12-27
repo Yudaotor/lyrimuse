@@ -1200,7 +1200,8 @@ struct EditorialNotesContent: View {
     let card: EditorialCard
     let primary: Color
     let secondary: Color
-    var maxTextHeight: CGFloat = 220
+    /// 长正文那块滚动区多高;nil = 整段铺开,由宿主自己滚。
+    var maxTextHeight: CGFloat? = 220
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -1232,7 +1233,7 @@ struct EditorialNotesContent: View {
             }
             // 高度要确定:灵动岛浮框按 fittingSize 量高,`ScrollView` + `maxHeight` 在那里量出来会被压扁。
             // 所以不长就整段排,长了才放进固定高度的滚动区。
-            if card.text.count > Self.scrollThreshold {
+            if let maxTextHeight, card.text.count > Self.scrollThreshold {
                 ScrollView(.vertical, showsIndicators: false) { paragraph(card.text) }
                     .frame(height: maxTextHeight)
             } else {

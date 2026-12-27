@@ -26,13 +26,23 @@ struct PanelEditorialPage: View {
             .padding(.leading, 8)
             .padding(.trailing, 10)
             .padding(.vertical, 8)
-            EditorialNotesContent(card: card, primary: .primary, secondary: .secondary, maxTextHeight: 260)
-                .padding(.horizontal, 14)
-                .padding(.bottom, 12)
+            // 整页要滚时长正文不再套自己那块定高滚动区:两层滚动叠着,指针在正文上时滚不到底下的出处。
+            PanelPageScroll {
+                notes(maxTextHeight: 260)
+            } scrolled: {
+                notes(maxTextHeight: nil)
+            }
+            .id(card.kind)
+            .padding(.bottom, 12)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         // 玻璃卡,同正在播放卡和快捷设置。
         .menuBarPanelCardBackground(cornerRadius: 18)
+    }
+
+    private func notes(maxTextHeight: CGFloat?) -> some View {
+        EditorialNotesContent(card: card, primary: .primary, secondary: .secondary, maxTextHeight: maxTextHeight)
+            .padding(.horizontal, 14)
     }
 }
 
