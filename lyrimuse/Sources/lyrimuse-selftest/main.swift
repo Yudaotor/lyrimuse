@@ -54,6 +54,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "playback-position", summary: "播放位置:外推伺服 / 锚点 / seek / 浏览器探针", run: runPlaybackPositionTests),
     TestGroup(name: "playback-source", summary: "播放源加固:轮询单飞 / 停播清理 / 焦点宽限归类 / 最近记录计次与拼页 / 广告探针与跳过复核 / 资料库删除 / 缓存读取与退避", run: runPlaybackSourceHardeningTests),
     TestGroup(name: "position-replay", summary: "位置状态机回放:一串快照 + 暂停 / 恢复通知 → 屏上位置 / 暂停残差 / 偏置 / 学习表", run: runPositionReplayTests),
+    TestGroup(name: "resume-anchor", summary: "恢复播放的锚点:录到的事件流从原始标识走完整条路,暂停的时长不算进位置 / 没登记的照旧 / Spotube 三版从头再放", run: runResumeAnchorTests),
     TestGroup(name: "players", summary: "播放器身份 / 信任列表 / 播放模式 / 多选 / 广告判据 / 健康徽标", run: runPlayerIdentityTests),
     TestGroup(name: "player-commands", summary: "播放器把上一首 / 下一首 / 跳转标成不可用:解析 / 只管内置表以外 / 没登记当能用 / 换歌防抖与过期 / 内置播放器不变 / 各展示面接线", run: runPlayerCommandTests),
     TestGroup(name: "browser-extension", summary: "Firefox 系浏览器扩展通道:消息解析 / 源判定 / 挑标签页 / 报告当探针读数 / 存取 / 扩展源码契约", run: runBrowserExtensionTests),

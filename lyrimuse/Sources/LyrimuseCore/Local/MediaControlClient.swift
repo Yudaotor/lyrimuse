@@ -4643,9 +4643,11 @@ public enum MediaControlClient {
     /// (`lateResumeFrame`,见 `KugouIPadNowPlaying.isLateResumeFrame`;这里拿到的 bundle id 可能已换成 Mac 版)。
     /// `startFrame`:进度从 0(或没报)补成固定提前量的开播那一份,同一首从头再放也逐 ms 相等:按 0 那条的窗口算,过了窗口就是真的
     /// 又开播一次。iPad 版网易云见 `NetEaseIPadNowPlaying.isStartFrame`(02 章决策 407),VOX 见 `VoxPlayerInfo.isStartFrame`(02 章决策 408)。
+    /// `pausedAt`:停在这个进度的那份暂停帧的时刻,只有 `resumesFromPausedElapsed` 的播放器给(`resumedPausedAnchorAt`)。
     public nonisolated static func isStaleAnchorRepublish(
         last: PlayingAnchor?, track: String, elapsed: Double?, timestamp: String?, duration: Double?,
-        bundleID: String?, now: Date, startFrame: Bool = false, lateResumeFrame: Bool = false, ownSeek: OwnSeek? = nil
+        bundleID: String?, now: Date, startFrame: Bool = false, lateResumeFrame: Bool = false, ownSeek: OwnSeek? = nil,
+        pausedAt: Date? = nil
     ) -> Bool {
         guard let last, let elapsed, let timestamp, last.track == track, last.timestamp != timestamp else { return false }
         if isFoobarArtworkRepublish(last: last, elapsed: elapsed, timestamp: timestamp, bundleID: bundleID) { return true }
@@ -4653,6 +4655,8 @@ public enum MediaControlClient {
                                        gap: republishGapSeconds(last: last, timestamp: timestamp, now: now)) { return true }
         guard last.elapsed == elapsed else { return false }
         if let ownSeek, isOwnSeekAnchor(ownSeek, elapsed: elapsed, timestamp: timestamp, previous: last.timestamp) { return false }
+        // 留着的那份就是暂停帧(恢复时先翻成在放、锚点还没换,读到了那一下):这一份才是恢复的起点(见 02 章决策 438)。
+        if elapsed > 0, let pausedAt, let kept = parseTimestamp(last.timestamp), MediaControlMicros.sameInstant(kept, pausedAt) { return false }
         // 酷我同 elapsed 换时间戳是如实报「还没走」(跳转后缓冲、长暂停恢复第一下),按重发判会从旧时刻外推、超前一个暂停长度(见 02 章决策 272)。
         if elapsed > 0, bundleID == PlaybackPlayer.kuwo.bundleIdentifier { return false }
         // iPad 版 foobar2000 恢复时先报「在放、锚点还是暂停那份」,几十毫秒后才换上新时刻、进度逐毫秒不变;在放时不重发(见 02 章决策 437)。
@@ -4681,6 +4685,24 @@ public enum MediaControlClient {
             return false
         }
         return true
+    }
+
+    /// 恢复播放时锚点进度跟暂停帧逐毫秒相同、只换时刻的播放器,按报会话的那个 bundle id 记。它们先翻成在放、锚点还是暂停帧,
+    /// 隔几毫秒到几十毫秒才换上新时刻;中间读到一次,暂停帧就被记成在放的锚点。只登记录制里核过新时刻才对的:ytm-rs 短停后补来的
+    /// 那份反而晚半秒(暂停帧才对),别加。见 02 章决策 438。
+    public nonisolated static let resumesFromPausedElapsed: Set<String> = [
+        PlaybackPlayer.netease.bundleIdentifier, NetEaseIPadNowPlaying.bundleID, QQIPadNowPlaying.bundleID,
+        KugouIPadNowPlaying.bundleID, KugouLiteNowPlaying.bundleID, PlaybackPlayer.soda.bundleIdentifier,
+        PlaybackPlayer.streetVoiceCN.bundleIdentifier, PlaybackPlayer.applePodcasts.bundleIdentifier,
+        PlaybackPlayer.foobar2000.bundleIdentifier, PlaybackPlayer.appleMusic.bundleIdentifier,
+        PlaybackPlayer.pearDesktop.bundleIdentifier, PlaybackPlayer.lxMusic.bundleIdentifier, "com.operasoftware.OperaGX",
+    ]
+
+    /// 停在 `elapsed` 的那份暂停帧的时刻,给 `isStaleAnchorRepublish` 的 `pausedAt`;不在 `resumesFromPausedElapsed` 里的、
+    /// 最近记下的暂停帧不是它的为 nil。
+    private nonisolated static func resumedPausedAnchorAt(reportedBundleID: String?, elapsed: Double) -> Date? {
+        guard let reportedBundleID, resumesFromPausedElapsed.contains(reportedBundleID) else { return nil }
+        return pausedFrameInstant(bundleID: PlayerBundleAliases.canonical(reportedBundleID), elapsed: elapsed)
     }
 
     /// 单曲循环绕回开头时不发新锚点的播放器(`loopsWithoutNewAnchor`)按旧锚点外推一直越过曲长,屏上停在曲尾。它们的循环是
@@ -4813,8 +4835,10 @@ public enum MediaControlClient {
     /// 外推);否 → 记下这次的锚点,返回 nil。日志只在每个被忽略的新时间戳第一次出现时打一行。
     private nonisolated static func trackPlayingAnchor(
         track: String, elapsed: Double, timestamp: String, candidateInstant: Date, duration: Double?,
-        bundleID: String?, now: Date
+        reportedBundleID: String?, now: Date
     ) -> Date? {
+        let bundleID = PlayerBundleAliases.anchorRulePlayer(reportedBundleID)
+        let pausedAt = resumedPausedAnchorAt(reportedBundleID: reportedBundleID, elapsed: elapsed)
         playingAnchorLock.lock()
         defer { playingAnchorLock.unlock() }
         if let last = lastPlayingAnchor,
@@ -4823,7 +4847,7 @@ public enum MediaControlClient {
                                   startFrame: VoxPlayerInfo.isStartFrame(bundleID: bundleID, elapsed: elapsed)
                                       || NetEaseIPadNowPlaying.isStartFrame(timestamp),
                                   lateResumeFrame: KugouIPadNowPlaying.isLateResumeFrame(parseTimestamp(timestamp)),
-                                  ownSeek: lastOwnSeek) {
+                                  ownSeek: lastOwnSeek, pausedAt: pausedAt) {
             if lastIgnoredRepublishTimestamp != timestamp {
                 lastIgnoredRepublishTimestamp = timestamp
                 logger.notice("stale anchor republish ignored: elapsed=\(elapsed, format: .fixed(precision: 3)) newTs=\(timestamp, privacy: .public) keepingAnchorTs=\(last.timestamp, privacy: .public) track=\(track, privacy: .public)")
@@ -4901,7 +4925,11 @@ public enum MediaControlClient {
             return nil
         }
         noteChannelExec(succeeded: true)
-        let data = r.stdout
+        return rawSnapshot(fromPayload: r.stdout)
+    }
+
+    /// `media-control get` 的一份回答读成快照:解码、认是谁报的、挑锚点、算位置。`now` 是读到它的时刻。
+    public static func rawSnapshot(fromPayload data: Data, now sampledAt: Date = Date()) -> (MediaControlSnapshot, String)? {
         // 没有任何 App 在报告 Now Playing 时,media-control 输出字面量 "null",
         // 退出码仍是 0——JSONDecoder 对着 "null" 解码 RawPayload 会失败,走
         // `try?` 落到下面的 guard raw != nil,行为跟"没有可报告的正在播放"一致。
@@ -4958,7 +4986,6 @@ public enum MediaControlClient {
         // 见 pausedPositionSeconds。按曲目记,换歌自动作废 —— 不然上一首的位置会漏到
         // 下一首头上。
         let trackKey = MediaControlSnapshot.trackKey(artist: raw.artist, title: raw.title)
-        let sampledAt = Date()
         // 锚点身份三段拼:曲目 + 原始 elapsedTime + 原始时间戳字符串。任一变化 = 新锚点。
         // 跟 MediaControlStreamWatcher 共用 anchorKey(...) 这一个构造(它记的 tight 目击要靠
         // 同一把 key 才查得到)。
@@ -4983,7 +5010,7 @@ public enum MediaControlClient {
             republishedAnchorInstant = Self.trackPlayingAnchor(
                 track: trackKey, elapsed: elapsedRaw, timestamp: timestampString,
                 candidateInstant: candidate, duration: raw.duration,
-                bundleID: FoobarMobileNowPlaying.anchorPlayer(raw.bundleIdentifier), now: sampledAt)
+                reportedBundleID: raw.bundleIdentifier, now: sampledAt)
         }
         let anchorElapsed = webStall ?? Self.livePositionSeconds(
             playing: playing, elapsedTime: raw.elapsedTime, elapsedTimeNow: raw.elapsedTimeNow,

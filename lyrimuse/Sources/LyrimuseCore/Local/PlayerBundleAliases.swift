@@ -35,6 +35,18 @@ public enum PlayerBundleAliases {
         aliases[bundleID]?.bundleIdentifier ?? bundleID
     }
 
+    /// 判锚点是不是重发(`MediaControlClient.isStaleAnchorRepublish`)时按谁算:原始读数带的是报会话的那个 bundle id,判据按本体写。
+    /// iPad 版 foobar2000、Spotube 5.x 和每夜构建换成本体的。别换成整张 `aliases`:iPad 版网易云的开播 0 秒锚点另有一套
+    /// (`NetEaseIPadNowPlaying`),不能走本体「0 秒重发留第一份」那条。纯函数,selftest 覆盖。见 02 章决策 438、437。
+    public static func anchorRulePlayer(_ reported: String?) -> String? {
+        guard let reported, anchorRuleAliases.contains(reported) else { return reported }
+        return canonical(reported)
+    }
+
+    static let anchorRuleAliases: Set<String> = [
+        FoobarMobileNowPlaying.bundleID, SpotubePlayerInfo.nightlyBundleID, SpotubePlayerInfo.legacyBundleID,
+    ]
+
     /// `otherClients` 里引擎照样读它容器的那几个(iPad 版酷狗:歌词缓存、播放队列、动态封面;酷狗概念版:歌词缓存、播放队列、播放模式;跟 Mac 版
     /// 同一道完全磁盘访问)。见 02 章决策 293、361。
     public static let containerReadClients: Set<String> = [KugouIPadNowPlaying.bundleID, KugouLiteNowPlaying.bundleID]

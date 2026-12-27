@@ -1046,7 +1046,7 @@ func runPlaybackPositionTests() {
             let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             let client = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift").path,
                                       encoding: .utf8)) ?? ""
-            let body = sourceBody("private static func fetchRawMediaControlSnapshot(", in: client)
+            let body = sourceBody("public static func rawSnapshot(fromPayload", in: client)
             expectEqual(sourceHas(body, "let webStall = Self.webStallPosition(bundleID: raw.bundleIdentifier, playbackRate: raw.playbackRate, elapsedTime: raw.elapsedTime)"),
                         true, "网页卡住接线: 按系统报的 bundle id 判(网页应用的会话记在它自己名下)")
             expectEqual(sourceHas(body, "let anchorElapsed = webStall ?? Self.livePositionSeconds("), true,

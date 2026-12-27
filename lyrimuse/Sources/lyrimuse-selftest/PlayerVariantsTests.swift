@@ -203,7 +203,7 @@ func runPlayerVariantsTests() {
         expectEqual(sourceBody("public func setPlayerVariant(", in: store).contains("PlayerVariants.note("), true,
                     "契约: 拨完当场同步给 Core 的门控")
         let client = source("LyrimuseCore/Local/MediaControlClient.swift")
-        let raw = sourceBody("private static func fetchRawMediaControlSnapshot()", in: client)
+        let raw = sourceBody("public static func rawSnapshot(fromPayload", in: client)
         let gate = raw.range(of: "isTurnedOffVariant(reportedBundleID")
         let noted = raw.range(of: "noteReportingClient(reportedBundleID")
         let ungated = raw.range(of: "recordUngatedNowPlaying(")
