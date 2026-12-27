@@ -80,6 +80,31 @@ func runReampSessionAnchorTests() {
     expectEqual(lead(reopened + [Row("C", 0.02, 7.6, true, 7.61)]), 0, "reAMP 锚点: 离翻在放太近的不算补报")
     expectEqual(lead(reopened + [Row("C", 0.08, 7.985, false, 8.003)]), 0, "reAMP 锚点: 停着时的不动")
 
+    // ---- 事件流漏了一行,轮询读到的那份照样判 ----
+    do {
+        /// 先走完 `rows`,再由轮询读到一份,挪了多少(毫秒)。
+        func polledLead(_ rows: [Row], _ elapsed: Double?, _ at: Double) -> Int {
+            var state = A.State()
+            var was: Bool?
+            for row in rows {
+                state = A.next(state, line: .init(title: row.title ?? "", anchor: row.elapsed.map { .init(elapsed: $0, at: row.at) },
+                                                  playing: row.playing, started: row.playing && was == false, arrivedAt: row.arrived))
+                was = row.playing
+            }
+            state = A.polled(state, elapsed: elapsed, at: at)
+            return Int(((at - A.moved(elapsed: elapsed, at: at, state: state)) * 1000).rounded())
+        }
+        let resumed = [Row("3", 0, 16.108, true, 16.116), Row("3", 0, 16.108, false, 21.117), Row("3", 5.005, 22.136, false, 22.148),
+                       Row("3", 5.005, 22.136, true, 23.125)]
+        expectEqual([polledLead(resumed, 0.084, 23.652), polledLead(resumed, 0.5, 23.652), polledLead(resumed, 5.005, 22.136),
+                     polledLead(resumed, 0.084, 25.2), polledLead(resumed, nil, 23.652), polledLead(Array(resumed.dropLast()), 0.084, 23.652),
+                     polledLead([Row("3", 0.483, 1.781, true, 1.805)], 0.092, 7.701)],
+                    [443, 0, 0, 0, 0, 0, 0], "reAMP 锚点: 事件流没收到换歌那行时按轮询读到的那份判,准的、太晚的、停着的不动")
+        let reopenedLate = reopened + [Row("C", 0.08, 7.985, true, 8.003)]
+        expectEqual([polledLead(reopenedLate, 0.08, 7.985), polledLead(reopenedLate, 0.485, 7.87)], [524, 0],
+                    "reAMP 锚点: 事件流判过的轮询再读到,结果一样")
+    }
+
     // ---- 流监听记下,解码与单问换掉;焦点让给别家再还回来还认得 ----
     do {
         let ours = PlaybackPlayer.reamp.bundleIdentifier
@@ -100,7 +125,27 @@ func runReampSessionAnchorTests() {
         note(nil, 3, 20, playing: false, was: true, arrived: 21)
         let returned = A.shifted(bundleID: ours, elapsed: 0.08, timestamp: stamp(7.985))
         let later = A.shifted(bundleID: ours, elapsed: 12, timestamp: stamp(30))
-        expectEqual([seen, foreign, returned, later], [moved, stamp(7.985), moved, stamp(30)], "reAMP 锚点: 只换认出来的那一份,别家占过焦点还认得")
+        let again = A.shifted(bundleID: ours, elapsed: 0.08, timestamp: stamp(7.985))
+        expectEqual([seen, foreign, returned, later, again], [moved, stamp(7.985), moved, stamp(30), moved],
+                    "reAMP 锚点: 只换认出来的那一份,别家占过焦点、读过别的锚点还认得")
+
+        // 事件流只看到翻「在放」,补报那份一次由解码先读到,一次由单问先读到。
+        func restart(_ at: Double) {
+            note(ours, 12, 30, playing: true, was: true, arrived: at - 2)
+            note(ours, 12, 30, playing: false, was: true, arrived: at - 1)
+            note(ours, 12, 30, playing: true, was: false, arrived: at)
+        }
+        restart(41)
+        let decoded = A.shifted(bundleID: ours, elapsed: 0.08, timestamp: stamp(41.58)).flatMap(MyGoSessionAnchor.seconds) ?? 0
+        restart(51)
+        let payload = SafeSerialization.jsonData(["bundleIdentifier": ours, "anchorElapsedTime": 0.08, "timestamp": 1051.58] as [String: Any]) ?? Data()
+        let asked = ((try? JSONSerialization.jsonObject(with: A.shiftedPayload(payload))) as? [String: Any])?["timestamp"] as? NSNumber
+        expectEqual([decoded, asked?.doubleValue ?? 0].map { Int(($0 * 1000).rounded()) }, [1_041_080, 1_051_080],
+                    "reAMP 锚点: 事件流漏掉的那份,解码和单问哪个先读到都挪")
+        note(ours, 0, 1.314, playing: true, was: false, arrived: 1.365)
+        note(ours, 0, 1.314, playing: false, was: true, arrived: 7.37)
+        note(ours, 0, 1.314, playing: true, was: false, arrived: 7.4)
+        note(ours, 0.08, 7.985, playing: true, was: true, arrived: 8.003)
 
         // 轮询先读到没挪的那份、再读到挪过的:不当重发,别的播放器和时刻更晚的照旧算。
         func republished(_ bundleID: String, _ at: Double) -> Bool {

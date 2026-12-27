@@ -139,11 +139,38 @@ public enum ReampSessionAnchor {
         if let at, let elapsed { anchor = Anchor(elapsed: elapsed, at: at) }
         let line = Line(title: merged["title"] as? String ?? "", anchor: anchor, playing: playing == true,
                         started: playing == true && wasPlaying == false, arrivedAt: arrived)
+        adopt(next(state, line: line))
+    }
+
+    /// 换上新状态,新认出一份没跟上的就记一行。拿着 `lock` 时调。
+    private static func adopt(_ new: State) {
         let before = state.late
-        state = next(state, line: line)
-        if let late = state.late, late != before {
-            logger.notice("reamp anchor: position \(late.elapsed, format: .fixed(precision: 3)) lagging, moved \(state.lead, format: .fixed(precision: 3))s earlier")
+        state = new
+        if let late = new.late, late != before {
+            logger.notice("reamp anchor: position \(late.elapsed, format: .fixed(precision: 3)) lagging, moved \(new.lead, format: .fixed(precision: 3))s earlier")
         }
+    }
+
+    /// 轮询或单问读到一份事件流没报过的锚点(流偶尔漏一行)之后的状态:翻过「在放」的按同一套算法判,认出来就记下;
+    /// 读到的那份没带歌名,没翻「在放」就换歌的认不出。纯函数,selftest 覆盖。
+    public static func polled(_ state: State, elapsed: Double?, at: Double) -> State {
+        guard let elapsed else { return state }
+        let anchor = Anchor(elapsed: elapsed, at: at)
+        let line = Line(title: state.title ?? "", anchor: anchor, playing: true, started: false, arrivedAt: at)
+        let missing = shortfall(line, state: state)
+        guard missing > 0 else { return state }
+        var out = state
+        out.late = anchor
+        out.lead = missing
+        return out
+    }
+
+    /// 读到的这份锚点该用的时刻(见 `polled`、`moved`)。
+    private static func settled(elapsed: Double?, at: Double) -> Double {
+        lock.lock()
+        defer { lock.unlock() }
+        adopt(polled(state, elapsed: elapsed, at: at))
+        return moved(elapsed: elapsed, at: at, state: state)
     }
 
     /// 解码到的这份锚点该用的时刻:认出没跟上的那一份往前挪,别的原样。纯函数,selftest 覆盖。
@@ -162,9 +189,7 @@ public enum ReampSessionAnchor {
     /// 解码系统会话时调:不是 reAMP 的原样交回。
     public static func shifted(bundleID: String?, elapsed: Double?, timestamp: String?) -> String? {
         guard bundleID == PlaybackPlayer.reamp.bundleIdentifier, let at = timestamp.flatMap(MyGoSessionAnchor.seconds) else { return timestamp }
-        lock.lock()
-        let out = moved(elapsed: elapsed, at: at, state: state)
-        lock.unlock()
+        let out = settled(elapsed: elapsed, at: at)
         return out == at ? timestamp : MediaControlMicros.timestampString((out * 1_000_000).rounded()) ?? timestamp
     }
 
@@ -174,9 +199,7 @@ public enum ReampSessionAnchor {
               var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               object["bundleIdentifier"] as? String == PlaybackPlayer.reamp.bundleIdentifier,
               let at = (object["timestamp"] as? NSNumber)?.doubleValue else { return data }
-        lock.lock()
-        let out = moved(elapsed: (object["anchorElapsedTime"] as? NSNumber)?.doubleValue, at: at, state: state)
-        lock.unlock()
+        let out = settled(elapsed: (object["anchorElapsedTime"] as? NSNumber)?.doubleValue, at: at)
         guard out != at else { return data }
         object["timestamp"] = out
         if object["playing"] as? Bool == true, let now = (object["elapsedTime"] as? NSNumber)?.doubleValue {
