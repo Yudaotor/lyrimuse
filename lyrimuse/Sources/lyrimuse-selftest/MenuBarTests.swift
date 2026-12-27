@@ -2570,6 +2570,13 @@ func runMenuBarTests() {
                     "状态栏放回来: 胶囊让出 16 以上才放行,第二次失败后至少隔 2 分钟")
         expectEqual([1, 2, 3, 5, 6, 99].map { MenuBarStatusItemFit.roomBackoff(failures: $0) }, [60, 120, 240, 960, 1800, 1800],
                     "状态栏放回来: 胶囊来去时隔多久放宽,1 分钟起加倍、半小时封顶")
+        func waits(_ pills: CGFloat, room: CGFloat?, cap: CGFloat? = nil, iconOnly: Bool = true) -> Bool {
+            MenuBarStatusItemFit.waitsForLiveActivities(pills, room: room, cap: cap, iconOnly: iconOnly, fullLength: 274, minimumLength: 105)
+        }
+        expectEqual([waits(65, room: 58), waits(65, room: 39), waits(65, room: 105), waits(0, room: 58), waits(65, room: nil),
+                     waits(65, room: 162, cap: 162, iconOnly: false), waits(15, room: 162, cap: 162, iconOnly: false)],
+                    [true, false, false, false, false, true, false],
+                    "状态栏放回来: 只有胶囊走了就放得宽时才隔一会儿再看;现在就放得下、没有胶囊、走了也不够的都不看")
         // 放宽了几次、每次在第几秒:`rooms` 是一串(时刻, 估长, 胶囊宽度),`fits` 说排这么长放不放得下。
         func attempts(_ rooms: [(Double, CGFloat, CGFloat)], fits: (CGFloat, CGFloat) -> Bool) -> [Double] {
             var failure: MenuBarStatusItemFit.WidenFailure?
@@ -2696,6 +2703,10 @@ func runMenuBarTests() {
                     && sourceHas(widen, "lastWiden = (fitCap, fitIconOnly, length, room, neighbors, neighborOwners, content.maxX, screen)")
                     && sourceHas(widen, "fitIconOnly = false\nrefresh()\n}"), true,
                     "状态栏放回来(契约): 收窄过或只留图标时停稳在菜单栏上就按此刻的位置放宽,记下放宽前的样子")
+        expectEqual(sourceHas(widen, "if widenRetry == nil, MenuBarStatusItemFit.waitsForLiveActivities(")
+                    && sourceHas(widen, "liveActivityChecks += 1\nscheduleWidenRetry(after: MenuBarStatusItemFit.roomBackoff(failures: liveActivityChecks))\n}\nreturn\n}\nliveActivityChecks = 0")
+                    && sourceHas(sourceBody("private func clearFitFailure()", in: item), "liveActivityChecks = 0"), true,
+                    "状态栏放回来(契约): 到点时胶囊还占着就接着排下一次,间隔加倍")
         let revert = sourceBody("private func revertWiden(length: CGFloat, hiddenContent: CGRect) -> Bool", in: item)
         expectEqual(sourceHas(revert, "guard let widen = lastWiden else { return false }\nlastWiden = nil\nguard length > (widen.iconOnly ? iconSlotLength : widen.cap ?? .infinity) else { return false }")
                     && sourceHas(revert, "if hiddenOn == nil || hiddenOn == widen.screen {")

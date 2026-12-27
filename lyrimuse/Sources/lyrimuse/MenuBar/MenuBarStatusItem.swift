@@ -1759,6 +1759,8 @@ final class MenuBarStatusItem: NSObject {
     private var widenBlock: (failure: MenuBarStatusItemFit.WidenFailure, screen: CGRect)?
     /// 记过放不下之后,到了能再试的时刻补一次判定(`scheduleWidenRetry`)。
     private var widenRetry: DispatchWorkItem?
+    /// 胶囊占着放不宽时连着补看了几次,决定下一次隔多久;放得宽或放不下的记录清掉时归零。
+    private var liveActivityChecks = 0
     /// 上次看到「显示隐藏菜单栏项目」按钮时,按钮右边、自己左边那几家(进程号)和在哪块屏。没有按钮时估长只扣它们。
     private var keptNeighbors: (owners: Set<Int32>, screen: CGRect)?
     /// 最近一次估长扣掉的别家宽度(含胶囊),和其中胶囊占的,给失败记录、日志和 `debug/state`。
@@ -2098,6 +2100,7 @@ final class MenuBarStatusItem: NSObject {
         widenBlock = nil
         widenRetry?.cancel()
         widenRetry = nil
+        liveActivityChecks = 0
     }
 
     /// 此刻读得到有状态栏图标的别家。
@@ -2116,11 +2119,17 @@ final class MenuBarStatusItem: NSObject {
         let neighbors = neighborWidth(content: content, screens: screens)
         let room = fittingLength(content: content, screens: screens, neighbors: neighbors)
         let full = fullSlotLength
-        guard let widening = MenuBarStatusItemFit.widening(
-            room: room, cap: fitCap, iconOnly: fitIconOnly, fullLength: full,
-            minimumLength: MenuBarStatusItemFit.minimumLyricsWidth + reservedSlotWidth),
-            let room
-        else { return }
+        let minimum = MenuBarStatusItemFit.minimumLyricsWidth + reservedSlotWidth
+        guard let widening = MenuBarStatusItemFit.widening(room: room, cap: fitCap, iconOnly: fitIconOnly, fullLength: full,
+                                                           minimumLength: minimum), let room else {
+            if widenRetry == nil, MenuBarStatusItemFit.waitsForLiveActivities(
+                lastLiveActivityWidth, room: room, cap: fitCap, iconOnly: fitIconOnly, fullLength: full, minimumLength: minimum) {
+                liveActivityChecks += 1
+                scheduleWidenRetry(after: MenuBarStatusItemFit.roomBackoff(failures: liveActivityChecks))
+            }
+            return
+        }
+        liveActivityChecks = 0
         let length = MenuBarStatusItemFit.attemptLength(widening, fullLength: full)
         if let block = widenBlock, block.screen == screen {
             if block.failure.isStale(exited: Self.hasExited) {

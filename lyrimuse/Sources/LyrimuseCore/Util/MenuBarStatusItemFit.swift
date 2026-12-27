@@ -223,6 +223,15 @@ public enum MenuBarStatusItemFit {
         return .cap(room)
     }
 
+    /// 现在放不宽,胶囊(占 `liveActivities`)全走了就放得宽。胶囊走时系统不发通知,调用方得自己隔一会儿再看。
+    public static func waitsForLiveActivities(_ liveActivities: CGFloat, room: CGFloat?, cap: CGFloat?, iconOnly: Bool,
+                                              fullLength: CGFloat, minimumLength: CGFloat) -> Bool {
+        func fits(_ room: CGFloat?) -> Bool {
+            widening(room: room, cap: cap, iconOnly: iconOnly, fullLength: fullLength, minimumLength: minimumLength) != nil
+        }
+        return liveActivities > 0 && !fits(room) && fits(room.map { $0 + liveActivities })
+    }
+
     /// 放宽这一下要排的整格长度:撤掉上限是整格,放宽到估长就是估长。
     public static func attemptLength(_ widening: Widening, fullLength: CGFloat) -> CGFloat {
         switch widening {
