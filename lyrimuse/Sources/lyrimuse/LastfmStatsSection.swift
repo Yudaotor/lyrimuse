@@ -2061,8 +2061,9 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
                         .frame(maxHeight: .infinity, alignment: .center)
                 }
                 .frame(height: 4)
-                Text(String(format: L10n.t("%d 次"), t.playCount))
+                Text(String(format: L10n.t("%@ 次"), t.playCount.formatted()))
                     .font(.system(size: 10.5)).monospacedDigit().foregroundStyle(.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.8)
                     .frame(width: 54, alignment: .trailing)
             }
             .padding(.leading, indent + 10)
@@ -2118,9 +2119,11 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
                             .frame(maxHeight: .infinity, alignment: .center)
                     }
                     .frame(height: 6)
-                    Text(String(format: L10n.t("%d 次"), e.playcount))
+                    Text(String(format: L10n.t("%@ 次"), e.playcount.formatted()))
                         .font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit()
                         .foregroundStyle(.secondary)
+                        // 越南语、泰语的量词长,上万次时比列宽多两三点。
+                        .lineLimit(1).minimumScaleFactor(0.8)
                         .frame(width: 64, alignment: .trailing)
                     if kind == .artists {
                         Image(systemName: "chevron.right")

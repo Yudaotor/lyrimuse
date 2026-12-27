@@ -136,13 +136,20 @@ struct ListenSyncRow: View {
         case let .grouped(_, _, tooOld):
             return joined([L10n.t("无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源")] + tooOldText(tooOld))
         case let .pending(count, oldest, newest, tooOld, servicesUnknown):
-            let style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale)
-            let from = Date(timeIntervalSince1970: TimeInterval(oldest)).formatted(style)
-            let to = Date(timeIntervalSince1970: TimeInterval(newest)).formatted(style)
-            let format = direction == .lastfmToListenBrainz
-                ? L10n.plural("%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）", count: count)
-                : L10n.plural("%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）", count: count)
-            var parts = [String(format: format, count.formatted(), from, to)] + tooOldText(tooOld)
+            let range = ListenDateRange(oldest: oldest, newest: newest, locale: L10n.locale)
+            let summary: String
+            if let to = range.to {
+                let format = direction == .lastfmToListenBrainz
+                    ? L10n.plural("%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）", count: count)
+                    : L10n.plural("%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）", count: count)
+                summary = String(format: format, count.formatted(), range.from, to)
+            } else {
+                let format = direction == .lastfmToListenBrainz
+                    ? L10n.plural("%1$@ 次收听仅在 Last.fm 上（%2$@）", count: count)
+                    : L10n.plural("%1$@ 次收听仅在 ListenBrainz 上（%2$@）", count: count)
+                summary = String(format: format, count.formatted(), range.from)
+            }
+            var parts = [summary] + tooOldText(tooOld)
             if servicesUnknown { parts.append(L10n.t("未能确认 ListenBrainz 网站的 Last.fm 导入状态")) }
             return joined(parts)
         }

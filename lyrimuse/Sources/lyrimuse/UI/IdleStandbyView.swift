@@ -685,9 +685,7 @@ private struct IdleOverviewCard: View {
     }
 
     private static func grouped(_ n: Int) -> String {
-        let f = NumberFormatter()
-        f.numberStyle = .decimal
-        return f.string(from: NSNumber(value: n)) ?? "\(n)"
+        n.formatted()
     }
 
     // MARK: 走势
@@ -967,7 +965,7 @@ private struct IdleWeekArtistsRow: View {
                     .font(.system(size: 12.5, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.tail)
-                Text(String(format: L10n.t("%@ 次"), "\(entry.playcount)"))
+                Text(String(format: L10n.t("%@ 次"), entry.playcount.formatted()))
                     .font(.system(size: 11).monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

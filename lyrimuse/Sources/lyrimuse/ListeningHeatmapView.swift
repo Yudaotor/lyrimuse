@@ -63,16 +63,13 @@ struct ListeningHeatmapView<Stats: ListeningStatsSource & ObservableObject>: Vie
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Self.horizontalPadding)
         .padding(.vertical, 12)
-        // 量的是**卡身给出来的**宽度,不是内容自己撑开的宽度 —— 所以 GeometryReader 挂在
-        // `.frame(minWidth: 0, maxWidth: .infinity)` 之后的 background 里。挂在里层会绕成一个环:格子边长
+        // 量的是**卡身给出来的**宽度,不是内容自己撑开的宽度 —— 所以挂在
+        // `.frame(minWidth: 0, maxWidth: .infinity)` 之后。挂在里层会绕成一个环:格子边长
         // 由宽度算、宽度又由格子撑出来,量到多少就锁死在多少。`minWidth: 0` 也不能省:不写时这层框的下限是内容的宽,
         // 格子比卡身宽时框跟着变宽,量到的又是撑开的宽度,同一个环。
-        .background(
-            GeometryReader { proxy in
-                Color.clear.preference(key: HeatmapWidthKey.self, value: proxy.size.width)
-            }
-        )
-        .onPreferenceChange(HeatmapWidthKey.self) { width = $0 }
+        // 别换成 PreferenceKey 往上报:里面一格格的内容也会各报一份默认值 0,合并时把量到的宽度盖掉,格子就一直是
+        // `fallbackCell`(12 章决策 224)。
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onAppear { stats.refreshDailyCounts() }
     }
 
@@ -273,11 +270,6 @@ struct ListeningHeatmapView<Stats: ListeningStatsSource & ObservableObject>: Vie
     }
 }
 
-private struct HeatmapWidthKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
-}
-
 /// 热力图上点开的那一天:那天听得最多的几首,每行封面、歌名、歌手、当天次数,点一行打开它在服务上的页面。
 /// 取数中 / 取到 / 服务那天没给记录 / 失败(带重试)四种样子都要有,不能留空白。
 private struct HeatmapDayPopover<Stats: ListeningStatsSource & ObservableObject>: View {
@@ -338,7 +330,7 @@ private struct HeatmapDayPopover<Stats: ListeningStatsSource & ObservableObject>
                     Text(t.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 6)
-                Text(String(format: L10n.t("%@ 次"), "\(entry.count)"))
+                Text(String(format: L10n.t("%@ 次"), entry.count.formatted()))
                     .font(.caption).foregroundStyle(.secondary).monospacedDigit()
             }
             .contentShape(Rectangle())

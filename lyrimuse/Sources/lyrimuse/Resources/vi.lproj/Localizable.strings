@@ -17,9 +17,13 @@
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲" = "Tuần này %1$@ năm trước: %2$@ lượt phát, nghe lặp lại nhiều nhất là các bài sau";
 "%1$@ 年同期 %2$@ 次" = "%2$@ lượt cùng kỳ năm %1$@";
 "%1$@ 次收听不在 ListenBrainz 上（%2$@ 至 %3$@）" = "%1$@ lượt phát chưa có trên ListenBrainz (%2$@ – %3$@)";
+"%1$@ 次收听不在 ListenBrainz 上（%2$@）" = "%1$@ lượt phát chưa có trên ListenBrainz (%2$@)";
 "%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）" = "%1$@ lượt phát chỉ có trên Last.fm (%2$@ – %3$@)";
+"%1$@ 次收听仅在 Last.fm 上（%2$@）" = "%1$@ lượt phát chỉ có trên Last.fm (%2$@)";
 "%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）" = "%1$@ lượt phát chỉ có trên ListenBrainz (%2$@ – %3$@)";
+"%1$@ 次收听仅在 ListenBrainz 上（%2$@）" = "%1$@ lượt phát chỉ có trên ListenBrainz (%2$@)";
 "%1$@ 次收听待补交（%2$@ 至 %3$@）" = "%1$@ lượt phát cần gửi bù (%2$@ – %3$@)";
+"%1$@ 次收听待补交（%2$@）" = "%1$@ lượt phát cần gửi bù (%2$@)";
 "%1$@ 等 %2$d 个" = "%1$@… (%2$d kênh)";
 "%1$@ 首 · %2$@" = "%1$@ bài · %2$@";
 "%1$@ 首来自歌词源，%2$@ 首为机器翻译" = "%1$@ bài từ nguồn lời, %2$@ bài dịch máy";
@@ -129,7 +133,6 @@
 "%d 个版本：%@" = "%d phiên bản: %@";
 "%d 个独立匹配" = "%d khớp riêng";
 "%d 天前" = "%d ngày trước";
-"%d 次" = "%d lượt";
 "%d 秒后清除" = "Xóa sau %d giây";
 "%d 项" = "%d mục";
 "%d 项存在差异（以红色标示）" = "%d chỗ khác biệt (tô màu đỏ)";

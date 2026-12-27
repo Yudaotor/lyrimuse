@@ -284,14 +284,14 @@ struct PanelTodayListeningTile: View {
     /// 「近 7 天」同设置页统计(`lastSevenDaysCount`)。Last.fm 那份别读 `overview.week`:它只在统计页的基线刷新时更新,
     /// 引擎那份最近记录一直新鲜时一直不动。数到上限没数完时带「+」。
     private var weekText: String {
-        stats.lastSevenDaysCount.map { $0.formatted(.number) + (stats.lastSevenDaysIsLowerBound ? "+" : "") } ?? "—"
+        stats.lastSevenDaysCount.map { $0.formatted() + (stats.lastSevenDaysIsLowerBound ? "+" : "") } ?? "—"
     }
 
     /// 总数那一格的标签:Last.fm 说「总 Scrobble」,ListenBrainz 不用 Scrobble 这个词。
     private var totalTitle: String { stats.service == .lastfm ? L10n.t("总 Scrobble") : L10n.t("累计") }
 
     private func number(_ value: Int?) -> String {
-        value.map { $0.formatted(.number) } ?? "—"
+        value.map { $0.formatted() } ?? "—"
     }
 
     @ViewBuilder private var content: some View {

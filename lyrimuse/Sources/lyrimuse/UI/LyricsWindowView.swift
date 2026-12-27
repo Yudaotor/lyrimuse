@@ -8235,7 +8235,7 @@ private struct NowPlayingCountBadge: View {
                     NSApp.activate(ignoringOtherApps: true)
                     AppActions.shared.openSettings?()
                 } label: {
-                    Text(String(format: L10n.t("收听次数：%@"), "\(n)"))
+                    Text(String(format: L10n.t("收听次数：%@"), n.formatted()))
                         .font(.system(size: 11, weight: .medium).monospacedDigit())
                         .foregroundStyle(textColor)
                 }
@@ -8269,7 +8269,7 @@ private struct InfoPanelListeningRows: View {
             if let stats = hub.nowPlayingSource {
                 if let n = stats.nowPlayingCount {
                     InfoPanelRow(label: L10n.t("累计"),
-                                 value: String(format: L10n.t("第 %@ 次收听"), "\(n)"), onArtwork: onArtwork)
+                                 value: String(format: L10n.t("第 %@ 次收听"), n.formatted()), onArtwork: onArtwork)
                 }
                 if let span = stats.nowPlayingSpanDates {
                     if let first = span.first {
@@ -8322,7 +8322,7 @@ private struct IdleLastfmSection: View {
                 if let o = stats.overview, let week = stats.lastSevenDaysCount {
                     HStack(spacing: 5) {
                         Text(String(format: L10n.plural("今天收听 %1$@ 次 · 本周 %2$@ 次", count: o.today),
-                                    "\(o.today)", "\(week)" + (stats.lastSevenDaysIsLowerBound ? "+" : "")))
+                                    o.today.formatted(), week.formatted() + (stats.lastSevenDaysIsLowerBound ? "+" : "")))
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                         if hub.bothConnected { ListeningSourceBadge(service: stats.service, picksSource: true) }
@@ -8332,13 +8332,13 @@ private struct IdleLastfmSection: View {
                     VStack(spacing: 3) {
                         // 一年前单独一句:英文「1 years ago」不通,同 LastfmStatsSection 的那年今日副标题。
                         Text(day.yearsAgo == 1
-                             ? String(format: L10n.plural("那年今日 · 去年收听 %@ 次", count: day.total), "\(day.total)")
+                             ? String(format: L10n.plural("那年今日 · 去年收听 %@ 次", count: day.total), day.total.formatted())
                              : String(format: L10n.plural("那年今日 · %1$@ 年前收听 %2$@ 次", count: day.total),
-                                      "\(day.yearsAgo)", "\(day.total)"))
+                                      "\(day.yearsAgo)", day.total.formatted()))
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(.secondary)
                         Text(String(format: L10n.plural("循环最多：《%1$@》— %2$@（%3$@ 次）", count: top.count),
-                                    TrackNameDisplay.cleaned(top.track.title), TrackNameDisplay.cleaned(top.track.artist), "\(top.count)"))
+                                    TrackNameDisplay.cleaned(top.track.title), TrackNameDisplay.cleaned(top.track.artist), top.count.formatted()))
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -8594,7 +8594,7 @@ private struct ChartsPanelView: View {
                     }
                 }
                 Spacer(minLength: 8)
-                Text(String(format: L10n.t("%@ 次"), "\(entry.playcount)"))
+                Text(String(format: L10n.t("%@ 次"), entry.playcount.formatted()))
                     .font(.system(size: 11).monospacedDigit())
                     .foregroundStyle(.secondary)
             }

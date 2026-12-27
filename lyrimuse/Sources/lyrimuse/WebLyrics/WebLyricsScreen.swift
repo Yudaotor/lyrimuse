@@ -1235,7 +1235,7 @@ final class WebLyricsScreenRenderer {
         }
         if let stats = ListeningStatsHub.shared.nowPlayingSource {
             if let n = stats.nowPlayingCount {
-                rows.append(.init(label: L10n.t("累计"), value: String(format: L10n.t("第 %@ 次收听"), "\(n)")))
+                rows.append(.init(label: L10n.t("累计"), value: String(format: L10n.t("第 %@ 次收听"), n.formatted())))
             }
             if let span = stats.nowPlayingSpanDates {
                 if let first = span.first {
@@ -1335,7 +1335,7 @@ final class WebLyricsScreenRenderer {
     /// 时间行正中的「收听次数」(统计来源那一边有数时才有),同歌词窗口 `NowPlayingCountBadge`;换歌、换了数据源时请它取一次数。
     private var countText: String? {
         guard !playback.title.isEmpty, let n = ListeningStatsHub.shared.nowPlayingSource?.nowPlayingCount else { return nil }
-        return String(format: L10n.t("收听次数：%@"), "\(n)")
+        return String(format: L10n.t("收听次数：%@"), n.formatted())
     }
 
     private func refreshCount() {

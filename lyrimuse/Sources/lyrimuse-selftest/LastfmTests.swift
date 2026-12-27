@@ -3966,7 +3966,7 @@ func runLastfmTests() {
                      #"case .keyRejected: return L10n.t("需要 Last.fm Pro，Scrobble 已暂停")"#,
                      #"case .relogin: return L10n.t("需重新登录，Scrobble 已暂停")"#,
                      #"case .builtinKeyRejected: return L10n.t("内置 API Key 未开通 Pro，Scrobble 已暂停")"#,
-                     #"return String(format: L10n.plural("Scrobble 发送失败，%@ 首待重发", count: count), "\(count)")"#,
+                     #"return String(format: L10n.plural("Scrobble 发送失败，%@ 首待重发", count: count), count.formatted())"#,
                      #"case .readsNeedPro: return L10n.t("统计类功能已暂停，Scrobble 照常")"#].allSatisfy { sourceHas(message, $0) }, true,
                     "侧栏提示(契约): 每种一句,先说是哪种问题,再说 Scrobble 怎样了")
         let store = sourceBody("final class LastfmAccountAlertStore: ObservableObject {", in: suggestions)

@@ -962,9 +962,9 @@ private struct LyricsWordFormatRow: View {
             case let .phase(.converting(done, total)):
                 statusText(removed.map {
                     String(format: L10n.t("正在删除 %1$@ 副本… %2$@ / %3$@ 首"), $0,
-                           done.formatted(.number), total.formatted(.number))
+                           done.formatted(), total.formatted())
                 } ?? String(format: L10n.t("正在改存为 %1$@… %2$@ / %3$@ 首"), name,
-                            done.formatted(.number), total.formatted(.number)))
+                            done.formatted(), total.formatted()))
                 bar(ProgressView(value: Double(done), total: Double(total)))
             case let .phase(.finished(total)):
                 HStack(spacing: 4) {
@@ -972,7 +972,7 @@ private struct LyricsWordFormatRow: View {
                         .font(.system(size: 11))
                         .foregroundStyle(.green)
                     statusText(removed.map { String(format: L10n.t("已删除 %@ 副本"), $0) }
-                               ?? (total > 0 ? String(format: L10n.t("已改存为 %1$@，共 %2$@ 首"), name, total.formatted(.number))
+                               ?? (total > 0 ? String(format: L10n.t("已改存为 %1$@，共 %2$@ 首"), name, total.formatted())
                                              : String(format: L10n.t("已改存为 %@"), name)))
                 }
             case .phase(.queued):

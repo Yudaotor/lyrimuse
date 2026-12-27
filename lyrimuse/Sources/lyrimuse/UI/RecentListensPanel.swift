@@ -278,7 +278,7 @@ struct RecentListensPanel: View {
             titleArtist(ScrobbleRewriteDisplay.display(artist: track.artist, title: track.title))
             Spacer(minLength: 12)
             if let count {
-                Text(String(format: L10n.t("第 %@ 次"), "\(count)"))
+                Text(String(format: L10n.t("第 %@ 次"), count.formatted()))
                     .font(.system(size: 11).monospacedDigit())
                     .foregroundStyle(secondaryTextColor)
             }
@@ -456,7 +456,7 @@ struct RecentListensPanel: View {
                     + " · " + time(tile.earliest) + "–" + time(tile.latest)
         } else {
             detail = TrackNameDisplay.cleaned(shown.artist) + " · "
-                + (tile.plays == 1 ? time(tile.latest) : String(format: L10n.t("%@ 次"), "\(tile.plays)"))
+                + (tile.plays == 1 ? time(tile.latest) : String(format: L10n.t("%@ 次"), tile.plays.formatted()))
         }
         return VStack(alignment: .leading, spacing: 0) {
             Color.clear

@@ -118,6 +118,9 @@ enum L10n {
         return t(key)
     }
 
+    /// 次数、条数按界面语言写千位分隔(Core `UILanguage.groupedNumber`)。`Int.formatted()` 走的也是它。
+    static func number(_ value: Int) -> String { UILanguage.groupedNumber(value, pack: current) }
+
     /// 把播放器名、平台名填进句子:名字以拉丁字母或数字开头 / 结尾、挨着汉字时补半角空格(Core `MixedScriptSpacing`)。
     /// 只用在模板里 `%@` 直接贴着汉字的那几处;参数按位置取,同 `String(format:)`。
     static func formatNames(_ template: String, _ names: String...) -> String {
@@ -137,4 +140,9 @@ enum L10n {
     }
 
     private static let missingValue = "\u{0}"
+}
+
+extension Int {
+    /// 盖住 Foundation 的同名方法:那个按系统语言写,界面语言单独选过时会混进另一种写法(德语界面里写「1,835」)。
+    func formatted() -> String { L10n.number(self) }
 }

@@ -17,9 +17,13 @@
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲" = "%1$@ yıl önce bu hafta: %2$@ dinleme, en çok tekrarlananlar";
 "%1$@ 年同期 %2$@ 次" = "%1$@ yılında aynı dönem: %2$@";
 "%1$@ 次收听不在 ListenBrainz 上（%2$@ 至 %3$@）" = "ListenBrainz’de olmayan %1$@ dinleme (%2$@ – %3$@)";
+"%1$@ 次收听不在 ListenBrainz 上（%2$@）" = "ListenBrainz’de olmayan %1$@ dinleme (%2$@)";
 "%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）" = "Yalnızca Last.fm’de olan %1$@ dinleme (%2$@ – %3$@)";
+"%1$@ 次收听仅在 Last.fm 上（%2$@）" = "Yalnızca Last.fm’de olan %1$@ dinleme (%2$@)";
 "%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）" = "Yalnızca ListenBrainz’de olan %1$@ dinleme (%2$@ – %3$@)";
+"%1$@ 次收听仅在 ListenBrainz 上（%2$@）" = "Yalnızca ListenBrainz’de olan %1$@ dinleme (%2$@)";
 "%1$@ 次收听待补交（%2$@ 至 %3$@）" = "Sonradan gönderilecek %1$@ dinleme (%2$@ – %3$@)";
+"%1$@ 次收听待补交（%2$@）" = "Sonradan gönderilecek %1$@ dinleme (%2$@)";
 "%1$@ 等 %2$d 个" = "%1$@ ve %2$d tane daha";
 "%1$@ 首 · %2$@" = "%1$@ parça · %2$@";
 "%1$@ 首来自歌词源，%2$@ 首为机器翻译" = "%1$@ parça kaynaktan, %2$@ parça makine çevirisi";
@@ -129,7 +133,6 @@
 "%d 个版本：%@" = "%d sürüm: %@";
 "%d 个独立匹配" = "%d ayrı eşleşti";
 "%d 天前" = "%d gün önce";
-"%d 次" = "×%d";
 "%d 秒后清除" = "%d Saniye Sonra Temizle";
 "%d 项" = "%d öğe";
 "%d 项存在差异（以红色标示）" = "%d fark (kırmızıyla gösterilir)";

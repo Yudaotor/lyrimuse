@@ -658,7 +658,7 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
                 HStack(spacing: 4) {
                     Text(t.artist).lineLimit(1)
                     Spacer(minLength: 2)
-                    Text(String(format: L10n.t("%@ 次"), "\(entry.count)")).monospacedDigit()
+                    Text(String(format: L10n.t("%@ 次"), entry.count.formatted())).monospacedDigit()
                 }
                 .font(.caption2).foregroundStyle(.secondary)
             }
@@ -674,14 +674,14 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
     private static func onThisDaySubtitle(_ o: ListeningOnThisDay) -> String {
         if o.isWeek {
             return o.yearsAgo == 1
-                ? String(format: L10n.plural("去年这一周收听 %@ 次，循环最多的是以下歌曲", count: o.total), "\(o.total)")
+                ? String(format: L10n.plural("去年这一周收听 %@ 次，循环最多的是以下歌曲", count: o.total), o.total.formatted())
                 : String(format: L10n.plural("%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲", count: o.total),
-                         "\(o.yearsAgo)", "\(o.total)")
+                         "\(o.yearsAgo)", o.total.formatted())
         }
         return o.yearsAgo == 1
-            ? String(format: L10n.plural("去年今日收听 %@ 次，以下为循环最多的歌曲", count: o.total), "\(o.total)")
+            ? String(format: L10n.plural("去年今日收听 %@ 次，以下为循环最多的歌曲", count: o.total), o.total.formatted())
             : String(format: L10n.plural("%1$@ 年前的今天收听 %2$@ 次，循环最多的是以下歌曲", count: o.total),
-                     "\(o.yearsAgo)", "\(o.total)")
+                     "\(o.yearsAgo)", o.total.formatted())
     }
 
     // MARK: - 小件

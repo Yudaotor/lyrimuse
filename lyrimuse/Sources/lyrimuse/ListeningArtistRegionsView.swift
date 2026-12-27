@@ -40,11 +40,12 @@ struct ListeningArtistRegionsView<Stats: ListeningStatsSource & ObservableObject
                         }
                         if !row.artists.isEmpty {
                             GridRow {
-                                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                                // 占位格钉死零宽、歌手名只占横条那一列。`gridCellUnsizedAxes` 的弹性占位会分走一份行宽,跨列的文字
+                                // 会把横条列卡在文字宽度,两样有一样网格就撑不满卡片(12 章决策 224)。
+                                Color.clear.frame(width: 0, height: 0)
                                 Text(row.artists.joined(separator: L10n.t("、")))
                                     .font(.caption).foregroundStyle(.tertiary)
                                     .lineLimit(1).truncationMode(.tail)
-                                    .gridCellColumns(3)
                             }
                             .padding(.bottom, 5)
                         }

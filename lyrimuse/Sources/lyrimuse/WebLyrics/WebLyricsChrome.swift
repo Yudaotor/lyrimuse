@@ -780,7 +780,7 @@ final class WebLyricsChromeLayer: CALayer {
                     detail: (image: CGImage, size: CGSize)?, count: (image: CGImage, size: CGSize)?, height: CGFloat)] = []
         let entries = Array((charts.entries ?? []).prefix(10))
         for entry in entries {
-            let count = WebLyricsDraw.text(String(format: L10n.t("%@ 次"), "\(entry.playcount)"),
+            let count = WebLyricsDraw.text(String(format: L10n.t("%@ 次"), entry.playcount.formatted()),
                                            font: .monospacedDigitSystemFont(ofSize: 11, weight: .regular), color: secondaryInk,
                                            scale: s.scale)
             let textWidth = max(40, inner - 12 - 18 - 8 - 8 - (count?.size.width ?? 0))

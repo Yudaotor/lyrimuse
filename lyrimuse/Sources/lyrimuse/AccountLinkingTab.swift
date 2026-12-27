@@ -1221,13 +1221,12 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 两页待补交浮层标题下那句:几次收听待补交、最早到最晚哪天;时间戳缺了(为 0)只写次数。
+    /// 两页待补交浮层标题下那句:几次收听待补交、最早到最晚哪天(同一天只写一个);时间戳缺了(为 0)只写次数。
     static func pendingSummaryText(count: Int, oldest: Int64, newest: Int64) -> String {
         guard oldest > 0, newest > 0 else { return String(format: L10n.plural("%@ 次收听待补交", count: count), count.formatted()) }
-        let style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale)
-        let from = Date(timeIntervalSince1970: TimeInterval(oldest)).formatted(style)
-        let to = Date(timeIntervalSince1970: TimeInterval(newest)).formatted(style)
-        return String(format: L10n.plural("%1$@ 次收听待补交（%2$@ 至 %3$@）", count: count), count.formatted(), from, to)
+        let range = ListenDateRange(oldest: oldest, newest: newest, locale: L10n.locale)
+        guard let to = range.to else { return String(format: L10n.plural("%1$@ 次收听待补交（%2$@）", count: count), count.formatted(), range.from) }
+        return String(format: L10n.plural("%1$@ 次收听待补交（%2$@ 至 %3$@）", count: count), count.formatted(), range.from, to)
     }
 
     private func checkListenBrainzToken() {
@@ -1968,7 +1967,7 @@ struct AccountLinkingTab: View {
         let count = backfill.pending?.unverifiable ?? 0
         return VStack(spacing: 4) {
             HStack(spacing: 6) {
-                Label(String(format: L10n.plural("%@ 条收听状态未知", count: count), "\(count)"), systemImage: "questionmark.circle")
+                Label(String(format: L10n.plural("%@ 条收听状态未知", count: count), count.formatted()), systemImage: "questionmark.circle")
                     .font(.system(size: 12))
                 Button(L10n.t("仍然补交")) { backfill.runBackfill(unverifiable: true) }
                     .disabled(backfill.busy)

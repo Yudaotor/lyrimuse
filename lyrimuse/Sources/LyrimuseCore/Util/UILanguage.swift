@@ -71,6 +71,11 @@ public enum UILanguage {
         pack == "th" && !systemCalendar.isEmpty ? "th@calendar=" + systemCalendar : localeIdentifier(for: pack)
     }
 
+    /// 次数、条数按这种界面语言写千位分隔:「1,835」「1.835」「1 835」。
+    public static func groupedNumber(_ value: Int, pack: String) -> String {
+        value.formatted(.number.locale(Locale(identifier: localeIdentifier(for: pack))))
+    }
+
     /// 泰语列表:系统 `ListFormatter` 用空格分隔各项(「A B และ C」),项里有空格或拉丁字母(播放器名、服务名)时分不清
     /// 哪几个词是一项,这时照 Apple 泰语并列拉丁名的写法用「, 」分隔、最后一项前加「และ」;纯泰文的项返回 nil,交给系统拼。
     public static func thaiList(_ items: [String]) -> String? {

@@ -182,14 +182,8 @@ struct LyricsLibraryStatsPanel: View {
     /// 进度圆环点开的详情(`FillSweepProgressDetail`)。两行一次只有一行在跑,共用这一个。
     @State private var progressDetailShown = false
 
-    private static let numberFormatter: NumberFormatter = {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        return formatter
-    }()
-
     private static func format(_ value: Int) -> String {
-        numberFormatter.string(from: NSNumber(value: value)) ?? "\(value)"
+        value.formatted()
     }
 
     var body: some View {

@@ -198,4 +198,41 @@ func runSettingsLayoutTests() {
                         && sourceHas(account, "lbStatus.info != nil || listenBrainzSavedState == .invalid"), true,
                     "账号页头(契约): ListenBrainz 只在 Token 用不了时标主按钮,连不上不标")
     }
+
+    do {
+        print("\n== 设置排法: 歌手地区、热力图、次数和日期 ==")
+        // 弹性占位格会分走行宽,跨列的文字会把横条列卡住,两样都会让网格撑不满卡片。
+        let regions = strippingCommentLines(src("lyrimuse/ListeningArtistRegionsView.swift"))
+        expectEqual(["gridCellColumns(", "gridCellUnsizedAxes("].filter { regions.contains($0) } + (regions.contains("Grid(") ? [] : ["没有 Grid"]), [],
+                    "歌手地区(契约): 网格里没有跨列的格、没有弹性占位格")
+
+        func plain(_ text: String) -> String { String(text.map { $0.isWhitespace ? " " : $0 }) }
+        expectEqual(["zh-hans", "zh-hant", "en", "ja", "ko", "de", "th", "hi"].map { plain(UILanguage.groupedNumber(1835, pack: $0)) },
+                    ["1,835", "1,835", "1,835", "1,835", "1,835", "1.835", "1,835", "1,835"], "次数: 上千的按界面语言分隔")
+        expectEqual(["fr", "ru", "uk", "pt-br", "vi", "tr", "es", "it"].map { plain(UILanguage.groupedNumber(12_345, pack: $0)) },
+                    ["12 345", "12 345", "12 345", "12.345", "12.345", "12.345", "12.345", "12.345"], "次数: 空格、句点分隔的语言")
+        expectEqual(UILanguage.packs.filter { UILanguage.groupedNumber(925, pack: $0) != "925" }, [], "次数: 不到一千不分隔")
+        expectEqual(sourceHas(src("lyrimuse/L10n.swift"), "func formatted() -> String { L10n.number(self) }"), true, "次数(契约): Int.formatted() 走界面语言")
+        expectEqual(appCodeOccurrences(of: "次\"), \"\\(") + appCodeOccurrences(of: "次收听\"), \"\\(") + appCodeOccurrences(of: "L10n.t(\"%d 次\")"),
+                    ["lyrimuse/ListeningFootprintView.swift"], "次数(契约): 「%@ 次」不直接插数字,都过 formatted();唯一一处插的是「%1$@ 年同期」的年份")
+
+        // 格子一层层都会往上报默认值 0,取最后一个的 PreferenceKey 量不到宽度。
+        let heatmap = strippingCommentLines(src("lyrimuse/ListeningHeatmapView.swift"))
+        expectEqual(sourceHas(heatmap, ".padding(.vertical, 12) .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }")
+                        && !heatmap.contains("PreferenceKey"), true, "热力图(契约): 宽度直接量卡身,不走会被 0 盖掉的 PreferenceKey")
+
+        let shanghai = TimeZone(identifier: "Asia/Shanghai")!, zh = Locale(identifier: "zh-Hans")
+        let morning: Int64 = 1_798_329_600 // 北京时间早上 8 点
+        let sameDay = ListenDateRange(oldest: morning, newest: morning + 10 * 3600, locale: zh, timeZone: shanghai)
+        expectEqual([sameDay.from, sameDay.to ?? "-"], ["2026年12月27日", "-"], "日期范围: 头尾同一天只给一个日期")
+        let nextDay = ListenDateRange(oldest: morning, newest: morning + 17 * 3600, locale: zh, timeZone: shanghai)
+        expectEqual([nextDay.from, nextDay.to ?? "-"], ["2026年12月27日", "2026年12月28日"], "日期范围: 跨了午夜就写两个,不按相差几小时算")
+        expectEqual(ListenDateRange(oldest: morning, newest: morning + 10 * 3600, locale: zh, timeZone: TimeZone(identifier: "America/New_York")!).to != nil, true,
+                    "日期范围: 哪天按本机时区算")
+        for path in ["AccountLinkingTab.swift", "Settings/ListenSyncRow.swift", "Settings/ListenImportRow.swift"] {
+            let text = strippingCommentLines(src("lyrimuse/" + path))
+            expectEqual(text.contains("ListenDateRange(oldest: oldest, newest: newest, locale: L10n.locale)")
+                            && sourceCount(text, "（%2$@ 至 %3$@）") == sourceCount(text, "（%2$@）"), true, "日期范围(契约): \(path) 每句「至」都有只写一天的那一句")
+        }
+    }
 }
