@@ -791,6 +791,15 @@ func (r *lyricSourceRound) reachedAny() bool {
 	return len(r.reached) > 0
 }
 
+// reachedRecord:reachedAny 的结论,给判决记录(lyricsDecision.SourcesReached)用;没有 round 时是 nil(不知道)。
+func (r *lyricSourceRound) reachedRecord() *bool {
+	if r == nil {
+		return nil
+	}
+	reached := r.reachedAny()
+	return &reached
+}
+
 // reachedSource:这一轮 source 拿到过正常应答(口径同 reached)。
 func (r *lyricSourceRound) reachedSource(source string) bool {
 	if r == nil {

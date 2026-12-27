@@ -116,7 +116,7 @@ private func songCountChecks(key: String) {
         for k in [activityKey, stateKey, stateKey + ".quit"] { UserDefaults.standard.removeObject(forKey: k) }
     }
     func note(_ track: String, _ result: TelemetryLyricsResult, _ into: F) {
-        guard let counts = activity.noteLyricsResult(track: track, result: result, source: "qq", language: nil, now: clock.now) else { return }
+        guard let counts = activity.noteLyricsResult(track: track, result: result, source: "qq", miss: .notFound, language: nil, now: clock.now) else { return }
         into.noteSongs(day: Telemetry.day(clock.now), lyrics: counts)
     }
     func songs(_ t: F) -> [String?] {
@@ -135,7 +135,7 @@ private func songCountChecks(key: String) {
     note("b", .line, tracker)
     expectEqual([tracker.state?.songsPlayed, tracker.state?.songsNotFound], [5, 1], "首数: 后来补到歌词的从没找到里挪出去,总数不变")
     let today = activity.completedDays(before: "9999-12-31").first { $0.day == day }?.lyrics ?? [:]
-    expectEqual([today.values.reduce(0, +), today["none"] ?? 0], [tracker.state?.songsPlayed ?? -1, tracker.state?.songsNotFound ?? -1],
+    expectEqual([TelemetryLyricsResult.songCount(today), today["none"] ?? 0], [tracker.state?.songsPlayed ?? -1, tracker.state?.songsNotFound ?? -1],
                 "首数: 跟当天活动 lyrics 各档之和、none 那一档相等")
 
     // 没满就退出:按退出那一刻冻结,没发出去的第二天发的还是那份。

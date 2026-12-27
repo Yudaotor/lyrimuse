@@ -87,6 +87,8 @@ public final class TelemetryActivity: @unchecked Sendable {
         var sourceKey: String?
         /// 同一首另记的本机 / 联网那个键(`TelemetryLyricSource.originKey`);不知道从哪来为 nil。
         var originKey: String?
+        /// 没找到时另记的原因那个键(`TelemetryLyricsMiss.key`);找到了、判不出原因为 nil。
+        var missKey: String?
     }
 
     /// 今天见过的带时间轴歌词的歌(播放器标签 + 曲目键 → 这首的偏移)和各播放器记下的基准那一档。只在内存里,不写盘、不上报;换天清空。
@@ -180,16 +182,18 @@ public final class TelemetryActivity: @unchecked Sendable {
 
     /// 一首歌的歌词落定了。`source` 是显示的那份的来源(条目的 `lyrics_source` 这类原值,`TelemetryLyricSource.tag` 归一),
     /// `origin` 是那份正文从哪来(`TelemetryLyricSource.origins`,别的值和 nil 都当不知道)。
-    /// 同一首一天只算一次;结果或来源变了(补出了逐字、手动换了一份)就把这首那一笔挪到新的那一档。
+    /// `miss` 是没找到的原因,只在 `result` 为没找到时记。
+    /// 同一首一天只算一次;结果、来源或原因变了(补出了逐字、手动换了一份)就把这首那一笔挪到新的那一档。
     /// App 重启后内存里的记录没了,同一天再放到会再算一次。
     /// 返回记完之后那天各档的首数(`lyrics`),装机当天小结拿它算首数;遥测关着、那天不再记时为 nil。
     @discardableResult
     public func noteLyricsResult(track: String, result: TelemetryLyricsResult, source: String?, origin: String? = nil,
-                                 language: TelemetrySongLanguage?, now: Date = Date()) -> [String: Int]? {
+                                 miss: TelemetryLyricsMiss? = nil, language: TelemetrySongLanguage?, now: Date = Date()) -> [String: Int]? {
         let day = Telemetry.day(now)
         let note = LyricsNote(result: result, language: language,
                               sourceKey: TelemetryLyricSource.key(source: source, result: result),
-                              originKey: TelemetryLyricSource.originKey(source: source, result: result, origin: origin))
+                              originKey: TelemetryLyricSource.originKey(source: source, result: result, origin: origin),
+                              missKey: result == .none ? miss?.key : nil)
         return lock.withLock {
             guard recording == .on else { return nil }
             func counts() -> [String: Int]? { load().first { $0.day == day }?.lyrics }
@@ -203,11 +207,13 @@ public final class TelemetryActivity: @unchecked Sendable {
                     if let old = previous.language { Self.decrement(&d.languages, old.rawValue) }
                     if let old = previous.sourceKey { Self.decrement(&d.lyricSources, old) }
                     if let old = previous.originKey { Self.decrement(&d.lyricSources, old) }
+                    if let old = previous.missKey { Self.decrement(&d.lyrics, old) }
                 }
                 Self.increment(&d.lyrics, result.rawValue)
                 if let language { Self.increment(&d.languages, language.rawValue) }
                 if let key = note.sourceKey { Self.increment(&d.lyricSources, key) }
                 if let key = note.originKey { Self.increment(&d.lyricSources, key) }
+                if let key = note.missKey { Self.increment(&d.lyrics, key) }
             }
             return counts()
         }

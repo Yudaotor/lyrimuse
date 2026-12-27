@@ -116926,103 +116926,103 @@
         }
       }
     },
-    "按下方顺序采用第一个合适的结果" : {
+    "按下方顺序采用第一个合适的结果，不比较是否有逐字歌词" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimmt das erste passende Ergebnis in der Reihenfolge unten"
+            "value" : "Nimmt das erste passende Ergebnis in der Reihenfolge unten, ob Wort für Wort oder nicht"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Takes the first suitable result in the order below"
+            "value" : "Takes the first suitable result in the order below, word-by-word or not"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa el primer resultado adecuado en el orden de abajo"
+            "value" : "Usa el primer resultado adecuado en el orden de abajo, sea o no palabra por palabra"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prend le premier résultat adapté dans l’ordre ci-dessous"
+            "value" : "Prend le premier résultat adapté dans l’ordre ci-dessous, qu’il soit mot à mot ou non"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "नीचे दिए क्रम में पहला उपयुक्त नतीजा लेता है"
+            "value" : "नीचे दिए क्रम में पहला उपयुक्त नतीजा लेता है, चाहे वह शब्द-दर-शब्द हो या नहीं"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa il primo risultato adatto nell’ordine qui sotto"
+            "value" : "Usa il primo risultato adatto nell’ordine qui sotto, che sia parola per parola o no"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下の順序で最初に適した結果を使用します"
+            "value" : "下の順序で最初に適した結果を使用し、単語ごとの歌詞かどうかは比較しません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "아래 순서대로 처음 나오는 적합한 결과를 사용합니다"
+            "value" : "아래 순서대로 처음 나오는 적합한 결과를 사용하며, 단어별 가사인지는 비교하지 않습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa o primeiro resultado adequado na ordem abaixo"
+            "value" : "Usa o primeiro resultado adequado na ordem abaixo, seja ou não palavra por palavra"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выбирает первый подходящий результат по порядку из списка ниже"
+            "value" : "Выбирает первый подходящий результат по порядку из списка ниже, даже если он не по словам"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ใช้ผลลัพธ์แรกที่เหมาะสมตามลำดับด้านล่าง"
+            "value" : "ใช้ผลลัพธ์แรกที่เหมาะสมตามลำดับด้านล่าง ไม่ว่าจะเป็นแบบคำต่อคำหรือไม่"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aşağıdaki sırayla ilk uygun sonucu kullanır"
+            "value" : "Kelime kelime olup olmadığına bakmadan aşağıdaki sırayla ilk uygun sonucu kullanır"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Бере перший придатний результат у порядку нижче"
+            "value" : "Бере перший придатний результат у порядку нижче, навіть якщо він не пословний"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dùng kết quả phù hợp đầu tiên theo thứ tự bên dưới"
+            "value" : "Dùng kết quả phù hợp đầu tiên theo thứ tự bên dưới, dù có theo từng chữ hay không"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按下方顺序采用第一个合适的结果"
+            "value" : "按下方顺序采用第一个合适的结果，不比较是否有逐字歌词"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按下方順序採用第一個合適的結果"
+            "value" : "按下方順序採用第一個合適的結果，不比較是否有逐字歌詞"
           }
         }
       }

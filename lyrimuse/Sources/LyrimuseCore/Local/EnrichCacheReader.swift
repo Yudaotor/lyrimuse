@@ -5,10 +5,23 @@ import LyrimuseCoreLyrics
 // 读引擎自己维护的那份磁盘缓存(lyrimuse-engine/enrich.go 的 enrichEntry,路径由 lyrimuse-engine/main.go 拼出来)。
 // key 是"歌手|歌名|专辑"(跟引擎 enrichKey 的拼法一致),value 里已经有解析好的歌词 —— 本地数据源靠这个拿歌词,
 // 不用在 Swift 里重新实现一遍各歌词源的匹配逻辑。
-/// 条目里 `lyrics_decision` 只解这一个字段,见 `EnrichCacheEntry.decisionSongDurationSecs`。
-private struct EnrichDecisionDuration: Decodable {
+/// 条目里 `lyrics_decision` 只解这几个字段,见 `EnrichCacheEntry.decisionSongDurationSecs`、`missReason`。
+private struct EnrichDecisionFields: Decodable {
     let songDurationSecs: Double?
-    enum CodingKeys: String, CodingKey { case songDurationSecs = "song_duration_secs" }
+    let sourcesReached: Bool?
+    /// `sources_responded` 里有没有源。只看空不空,不把源名解出来:几万条条目每条都要过一遍。
+    let anyResponded: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case songDurationSecs = "song_duration_secs", sourcesReached = "sources_reached", sourcesResponded = "sources_responded"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        songDurationSecs = try c.decodeIfPresent(Double.self, forKey: .songDurationSecs)
+        sourcesReached = try? c.decodeIfPresent(Bool.self, forKey: .sourcesReached)
+        anyResponded = (try? c.nestedUnkeyedContainer(forKey: .sourcesResponded))?.isAtEnd == false
+    }
 }
 
 /// 是类不是结构体:字典槽位里只放指针,不按每条近 800 字节给空槽占位(见 15 章决策 24)。
@@ -174,6 +187,8 @@ public final class EnrichCacheEntry: Decodable, Sendable {
     // 歌词判决记下的歌曲时长(引擎 lyrics_decision.song_duration_secs,胜出那份歌词在来源上对应的那首歌)。只给没有任何
     // 时长的电台流当进度条分母的退路(trackDurationSecs 的 `allowsLyricsMatch`)。
     let decisionSongDurationSecs: Double?
+    // 没有主歌词时,最近一轮没找到的原因(EnrichSourcePresence.missReason);有歌词、判不出为 nil。只喂遥测。
+    let missReason: TelemetryLyricsMiss?
     // 这一轮解析里因为源级熔断被跳过的歌词源(引擎的 LyricsSourcesSkipped),以及
     // "一条歌词都没有"这条自愈路径已经补搜过几次(LyricsFillCount)。解码,
     // 只服务 EnrichCacheLyrics.searchIncomplete 一件事,见那个字段的头注。
@@ -356,7 +371,15 @@ public final class EnrichCacheEntry: Decodable, Sendable {
         plainLyricsSource = try c.decodeIfPresent(String.self, forKey: .plainLyricsSource)
         durationSecs = try c.decodeIfPresent(Double.self, forKey: .durationSecs)
         resolvedDurationSecs = try c.decodeIfPresent(Double.self, forKey: .resolvedDurationSecs)
-        decisionSongDurationSecs = (try? c.decodeIfPresent(EnrichDecisionDuration.self, forKey: .lyricsDecision))?.songDurationSecs
+        let decision = try? c.decodeIfPresent(EnrichDecisionFields.self, forKey: .lyricsDecision)
+        decisionSongDurationSecs = decision?.songDurationSecs
+        if !hasLyrics, let decision {
+            missReason = EnrichSourcePresence.missReason(
+                sourcesReached: decision.sourcesReached, anyResponded: decision.anyResponded,
+                knownOnSources: EnrichSourcePresence.knownOnSources(neteaseURL: neteaseURL, qqMusicURL: qqMusicURL))
+        } else {
+            missReason = nil
+        }
         lyricsSourcesSkipped = try c.decodeIfPresent([String].self, forKey: .lyricsSourcesSkipped)
         lyricsFillCount = try c.decodeIfPresent(Int.self, forKey: .lyricsFillCount)
         manualLyrics = try c.decodeIfPresent(Bool.self, forKey: .manualLyrics)
@@ -471,6 +494,8 @@ public struct EnrichCacheLyrics {
     /// 主歌词、纯文本兜底各自要跟着显示的出处,没有为 nil。
     public var lyricsCredit: LyricsCredit? = nil
     public var plainLyricsCredit: LyricsCredit? = nil
+    /// 没找到歌词的原因(见 EnrichCacheEntry.missReason),只喂遥测;有歌词、判不出为 nil。
+    public var missReason: TelemetryLyricsMiss? = nil
 }
 
 @MainActor
@@ -1041,7 +1066,8 @@ public enum EnrichCacheReader {
             lyricsOrigin: entry.lyricsOrigin ?? "",
             plainLyricsSource: entry.plainLyricsSource ?? "",
             lyricsCredit: entry.lyricsCredit,
-            plainLyricsCredit: entry.plainLyricsCredit
+            plainLyricsCredit: entry.plainLyricsCredit,
+            missReason: entry.missReason
         )
     }
 

@@ -101,6 +101,10 @@ npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE hang_
 npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE hang_events ADD COLUMN watchdog_late_ms INTEGER"
 ```
 
+Songs that got no lyrics (`none` in `activity.lyrics`) are also counted by reason in the same JSON: `none:no_reply` (no lyric source gave a normal response), `none:listed` (a source lists the song but has no lyrics) and `none:not_found` (sources responded, none has the song). `none` stays the total; songs whose reason can't be told, and older app versions, only report `none`, so never add the `none:*` keys to a song total. `/v1/stats` returns them as `lyrics_misses`, limited to the machine-days that reported a reason. No table change.
+
+`features.lyrics_sources_off` lists the built-in lyric sources a machine has turned off (fixed names only, in list order; `[]` when none is off). `/v1/stats` returns it as `lyrics_sources_off`. It replaces `lyrics_sources_enabled` (a count), which only older app versions still send and the Worker still accepts.
+
 `activity.lyric_sources` counts, per day, which lyric source the shown lyrics came from for each word-synced, line-synced or plain-text song (keys like `netease:line`, sources and tiers from a fixed list). `/v1/stats` returns it as `lyric_sources`. Added once before deploying:
 
 ```sh

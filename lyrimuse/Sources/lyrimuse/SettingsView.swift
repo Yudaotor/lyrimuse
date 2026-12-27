@@ -1528,7 +1528,7 @@ private struct LyricsSettingsTab: View {
         switch features.lyricsSourceMode {
         // 「推荐」写在智能那一档的说明开头:分段控件每一格只放档名,别往格子上叠星标之类的装饰。
         case .smart: return L10n.t("推荐。为每个歌词源评分，选用最高分的结果")
-        case .priority: return L10n.t("按下方顺序采用第一个合适的结果")
+        case .priority: return L10n.t("按下方顺序采用第一个合适的结果，不比较是否有逐字歌词")
         }
     }
 

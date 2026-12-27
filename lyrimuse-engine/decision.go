@@ -53,6 +53,10 @@ type lyricsDecision struct {
 	// 可用候选的)的区别正是排查的第一问:酷狗是超时没露面,还是回了份烂候选?
 	// 两回事,两种修法(对比审阅 C3:trace 把 no response / found-but-REJECT 分开报,同一个理由)。
 	SourcesResponded []string `json:"sources_responded,omitempty"`
+	// SourcesReached:这一轮有没有哪个歌词源正常应答过(口径同 lyricSourceRound.reached,查过没有这首也算应答)。false = 一个都没
+	// 连上(断网、全被熔断),nil = 不知道(老记录、不是从一轮现查里来的)。用指针而不是 bool:false 要落盘,跟「不知道」分开。
+	// 首次解析和补空在 buildLyricsDecision 之后填;重评只对有词的条目跑,不填。App 的遥测按它拆「没找到歌词」的原因(EnrichSourcePresence.missReason)。
+	SourcesReached *bool `json:"sources_reached,omitempty"`
 	// 这一轮因源级熔断被**跳过**(压根没发请求)的源,见 sourcebreaker.go——跟"超时没露面"
 	// 又是另一回事:这是我们主动不问它。由三处写缓存点在 buildLyricsDecision 之后填。
 	SourcesSkipped []string `json:"sources_skipped,omitempty"`

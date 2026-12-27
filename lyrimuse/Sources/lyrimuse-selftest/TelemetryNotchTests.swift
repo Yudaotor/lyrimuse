@@ -125,7 +125,7 @@ func telemetryNotchChecks() {
                     "进程名: proc_pidpath 读得到本进程的可执行文件")
 
         let env = TelemetryEnvironment(appVersion: "1", build: "1", osVersion: "27.0", arch: "arm64", uiLanguage: "en", systemLanguage: "en")
-        let features = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesEnabled: 1,
+        let features = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesOff: [],
                                          translation: false, romanization: false, machineTranslation: false, accounts: [],
                                          trustedPlayers: [], webPlatforms: [], showInDock: false, launchAtLogin: false, betaUpdates: false)
         func keys(_ beat: TelemetryHeartbeat) -> [String] {

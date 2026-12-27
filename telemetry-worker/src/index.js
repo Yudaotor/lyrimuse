@@ -29,12 +29,17 @@ const MAX_BODY = 64 * 1024;
 const ACTIONS = ["lyrics_window", "lyrics_picked", "offset_adjusted", "share_card", "lyrics_writeback"];
 // 每日活动里放过的歌各拿到哪档歌词、是什么语言,跟 Core TelemetryLyricsResult、TelemetrySongLanguage 的 rawValue 一致。
 const LYRICS_RESULTS = ["word", "line", "plain", "instrumental", "none"];
+// lyrics 里没找到的另按原因记的一笔,跟 Core TelemetryLyricsMiss 的键逐字一致:没有任何源应答 / 有源收录但没有歌词 / 源应答了但没有这首。
+// none 仍是全部没找到的首数;判不出原因的只有 none,旧版 App 不发这三个键。见 14 章决策 391。
+const LYRICS_MISSES = ["none:no_reply", "none:listed", "none:not_found"];
 // 歌词文件夹里逐字歌词存成的格式,跟 Core LyricsWordFormat 的 rawValue 一致;心跳里第一个是主格式。
 const LYRICS_WORD_FORMATS = ["yrc", "ttml", "qrc", "krc", "enhanced-lrc"];
 // 每日活动里逐字 / 逐行 / 纯文本的歌显示的那份各来自哪个源,键是「源:档」(如 netease:line)。源名单跟 Core TelemetryLyricSource.tags
 // 逐字一致(引擎的歌词源、本机来源、用户添加的歌词源 plugin、字幕,加 unknown / other),档跟 TelemetryLyricSource.results 一致,selftest telemetry 组核对。
 // 见 14 章决策 208。
 const LYRIC_SOURCES = ["netease", "qq", "kugou", "lrclib", "amll", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz", "betterlyrics", "unison", "kkbox", "spotify", "amazon", "localfile", "lxmusic", "anylisten", "ytmrs", "streetvoice", "import", "plugin", "subtitles", "unknown", "other"];
+// 内置的联网歌词源,lyrics_sources_off(关掉了哪几个)只收这里面的名字,跟 Core TelemetryLyricSource.builtin 逐字一致。
+const BUILTIN_LYRIC_SOURCES = ["netease", "qq", "kugou", "lrclib", "amll", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz", "betterlyrics", "unison"];
 const LYRIC_SOURCE_RESULTS = ["word", "line", "plain"];
 // 「源:档」之外另收「源:档:local|net」:显示那份的正文读自本机 / 联网取的那部分首数,跟 Core TelemetryLyricSource.origins 一致。
 // 不带尾巴的键仍是全部首数,旧版 App 只发两段键。见 14 章决策 246。
@@ -484,7 +489,10 @@ function cleanFeatures(f) {
   f = f && typeof f === "object" ? f : {};
   return {
     surfaces: tags(f.surfaces), players_selected: tags(f.players_selected, 40),
+    // 启用的歌词源个数:只有旧版 App 发。
     lyrics_source_mode: tag(f.lyrics_source_mode), lyrics_sources_enabled: int(f.lyrics_sources_enabled, 0, 100),
+    // 关掉的内置歌词源,按名单顺序。旧版 App 不发时不带这个键,跟「一个都没关」的 [] 分开。
+    ...(Array.isArray(f.lyrics_sources_off) ? { lyrics_sources_off: BUILTIN_LYRIC_SOURCES.filter((s) => f.lyrics_sources_off.includes(s)) } : {}),
     translation: bool(f.translation), romanization: bool(f.romanization), machine_translation: bool(f.machine_translation),
     accounts: tags(f.accounts), trusted_players: ids(f.trusted_players), web_platforms: tags(f.web_platforms),
     show_in_dock: bool(f.show_in_dock), launch_at_login: bool(f.launch_at_login),
@@ -565,7 +573,7 @@ async function heartbeat(request, env) {
                                                    performance = excluded.performance, lyrics_offsets = excluded.lyrics_offsets,
                                                    writeback = excluded.writeback`
     ).bind(a.day, installID, JSON.stringify(ids(a.players_played)), hangs,
-           JSON.stringify(counts(a.actions, ACTIONS)), JSON.stringify(counts(a.lyrics, LYRICS_RESULTS)),
+           JSON.stringify(counts(a.actions, ACTIONS)), JSON.stringify(counts(a.lyrics, [...LYRICS_RESULTS, ...LYRICS_MISSES])),
            JSON.stringify(counts(a.languages, SONG_LANGUAGES)), JSON.stringify(cleanLayoutLimits(a.layout_limits)),
            throttledHangs == null ? null : Math.min(throttledHangs, hangs),
            // 旧版 App 不发 lyric_sources,存空,统计里跟「报了但一首都没有」分得开。
@@ -1060,6 +1068,28 @@ function distinct(rows, size) {
   return n;
 }
 
+// 没找到歌词的原因(窗口内首数之和)。只数报了原因的那些机器日:songs 是它们全部没找到的首数,三种之和可以小于它(判不出原因的)。
+// 旧版 App 不报原因,那些机器日的 none 不进来;一首都没有判出原因的机器日同样不进来。
+function lyricsMissStats(activity) {
+  const totals = Object.fromEntries(LYRICS_MISSES.map((k) => [k, 0]));
+  let reports = 0, songs = 0;
+  for (const { lyrics } of activity) {
+    if (!LYRICS_MISSES.some((k) => lyrics[k])) continue;
+    reports += 1;
+    songs += lyrics.none || 0;
+    for (const k of LYRICS_MISSES) totals[k] += lyrics[k] || 0;
+  }
+  return { reports, songs, reasons: LYRICS_MISSES.map((k) => ({ reason: k.slice("none:".length), songs: totals[k] })) };
+}
+
+function lyricSourcesOffStats(rows) {
+  const reported = rows.map((r) => r.features.lyrics_sources_off).filter(Array.isArray);
+  return {
+    reports: reported.length, installs: reported.filter((off) => off.length > 0).length,
+    sources: countBy(reported, (off) => off),
+  };
+}
+
 function computeStats(raw, { days, now, includeExcluded }) {
   const since = windowSince(now, days);
   const since7 = windowSince(now, 7);
@@ -1191,6 +1221,10 @@ function computeStats(raw, { days, now, includeExcluded }) {
     actions: ACTIONS.map((k) => ({ action: k, total: actionTotals[k] || 0, installs: actionInstalls[k] ? actionInstalls[k].size : 0 })),
     // 放过的歌各拿到哪档歌词、各是什么语言(窗口内首数之和;同一首一台机器一天只算一次)。lyrics_daily 每天一行,installs 是报了的机器数。
     lyrics: LYRICS_RESULTS.map((k) => ({ result: k, songs: lyricsTotals[k] || 0 })),
+    // 没找到歌词的原因,口径见 lyricsMissStats。
+    lyrics_misses: lyricsMissStats(activity.results),
+    // 关掉了哪些内置歌词源:按每台窗口内最近那条心跳算;reports 是报了这一项的台数(旧版 App 不报),sources 每个源几台关着。
+    lyrics_sources_off: lyricSourcesOffStats(rows),
     languages: SONG_LANGUAGES.map((k) => ({ language: k, songs: languageTotals[k] || 0 })),
     lyrics_daily: Object.values(lyricsByDay).sort((a, b) => (a.day < b.day ? -1 : 1)),
     // 逐字 / 逐行 / 纯文本的歌显示的那份各来自哪个源(窗口内首数之和,同一首一台机器一天只算一次),songs 是三档之和,
@@ -1739,6 +1773,7 @@ const LABELS = { app_version: "版本", os_version: "macOS 大版本", arch: "�
 const ACTION_LABELS = { lyrics_window: "打开歌词窗口", lyrics_picked: "手动采用歌词", offset_adjusted: "调时间偏移", share_card: "分享歌词卡",
   lyrics_writeback: "写入歌曲文件" };
 const LYRICS_LABELS = { word: "逐字", line: "逐行", plain: "纯文本", instrumental: "纯音乐", none: "没找到" };
+const MISS_LABELS = { no_reply: "没有任何源应答", listed: "有源收录但没有歌词", not_found: "源应答了,没有这首" };
 const LANGUAGE_LABELS = { zh: "中文", yue: "粤语", ja: "日语", ko: "韩语", ru: "俄语", uk: "乌克兰语", bg: "保加利亚语",
   be: "白俄罗斯语", sr: "塞尔维亚语", mk: "马其顿语", kk: "哈萨克语", el: "希腊语", th: "泰语", ar: "阿拉伯字母", hi: "印地语等",
   bn: "孟加拉语", pa: "旁遮普语", gu: "古吉拉特语", ta: "泰米尔语", te: "泰卢固语", kn: "卡纳达语", ml: "马拉雅拉姆语",
@@ -1771,6 +1806,9 @@ function render(s) {
       [ACTION_LABELS[a.action] || a.action, a.total + " 次 · " + a.installs + " 台"])) + "</div>" +
     '<div class="card"><h2>歌词结果(首)</h2>' + table((s.lyrics || []).map((r) => [LYRICS_LABELS[r.result] || r.result, r.songs]),
       (s.lyrics || []).reduce((n, r) => n + r.songs, 0)) + "</div>" +
+    '<div class="card"><h2>没找到歌词的原因(首,报了原因的那些天)</h2>' + table(((s.lyrics_misses || {}).reasons || []).map((r) =>
+      [MISS_LABELS[r.reason] || r.reason, r.songs]), (s.lyrics_misses || {}).songs || 0) + "</div>" +
+    '<div class="card"><h2>关掉的歌词源(台)</h2>' + table((s.lyrics_sources_off || {}).sources || [], (s.lyrics_sources_off || {}).reports || 0) + "</div>" +
     '<div class="card"><h2>歌曲语言(首)</h2>' + table((s.languages || []).filter((r) => r.songs > 0).map((r) => [LANGUAGE_LABELS[r.language] || r.language, r.songs]),
       (s.languages || []).reduce((n, r) => n + r.songs, 0)) + "</div>" +
     '<div class="card"><h2>歌词来源(首,逐字 / 逐行 / 纯文本)</h2>' + table(((s.lyric_sources || {}).sources || []).map((r) =>

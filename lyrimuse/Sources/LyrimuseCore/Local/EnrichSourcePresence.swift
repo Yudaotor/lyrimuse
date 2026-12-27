@@ -40,4 +40,16 @@ public enum EnrichSourcePresence {
     public static func lastRoundHadNoResponder(hasDecisionRecord: Bool, respondedCount: Int) -> Bool {
         hasDecisionRecord && respondedCount == 0
     }
+
+    /// 没找到歌词的原因(遥测 `lyrics` 里 `none` 的三种,见 `TelemetryLyricsMiss`)。
+    ///
+    /// 「没有源应答」只认引擎判决里的 `sources_reached`(这一轮有没有哪个源正常应答过),不能用上面的 `lastRoundHadNoResponder`:
+    /// `sources_responded` 只算给出过候选的源,各源都答了「没有这首」时它一样是空的。
+    ///
+    /// 老判决没有 `sources_reached`:给出过候选就是应答过,其余是不知道,返回 nil、不猜。
+    public static func missReason(sourcesReached: Bool?, anyResponded: Bool, knownOnSources: Bool) -> TelemetryLyricsMiss? {
+        guard let reached = anyResponded ? true : sourcesReached else { return nil }
+        guard reached else { return .noReply }
+        return knownOnSources ? .listed : .notFound
+    }
 }

@@ -1900,7 +1900,7 @@
 "按 MusicBrainz 登记的所属国家或地区统计，而非出生地" = "Según el país o la región asociados a cada artista en MusicBrainz, no su lugar de nacimiento";
 "按 UTC 时间的自然周、月、年统计" = "Se cuenta por semana, mes y año naturales en UTC";
 "按「署名 - 歌名」拆分" = "Separar como «artista - título»";
-"按下方顺序采用第一个合适的结果" = "Usa el primer resultado adecuado en el orden de abajo";
+"按下方顺序采用第一个合适的结果，不比较是否有逐字歌词" = "Usa el primer resultado adecuado en el orden de abajo, sea o no palabra por palabra";
 "按专辑分组" = "Agrupar por álbum";
 "按住 ⌘ 拖动可调整菜单栏图标的顺序" = "Mantén ⌘ y arrastra para reordenar los iconos de la barra de menús";
 "按住 ⌘ 拖动可调整菜单栏图标的顺序，或在系统设置中隐藏部分图标" = "Mantén ⌘ y arrastra para reordenar los iconos de la barra de menús, u oculta algunos en Ajustes del Sistema";

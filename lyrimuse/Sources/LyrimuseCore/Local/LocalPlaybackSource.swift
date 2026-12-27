@@ -7061,7 +7061,8 @@ public final class LocalPlaybackSource: ObservableObject {
         noteLyricsTelemetry(trackKey: reloadSnapshot.trackKey, hasContent: newHasContent, instrumental: newInstrumental,
                             noLyrics: newNoLyrics, plain: newPlainLyrics, isCantonese: found?.isCantonese ?? false,
                             source: playerVersion?.source ?? found?.lyricsSource,
-                            origin: playerVersion?.origin ?? found?.lyricsOrigin, plainSource: found?.plainLyricsSource)
+                            origin: playerVersion?.origin ?? found?.lyricsOrigin, plainSource: found?.plainLyricsSource,
+                            miss: found?.missReason)
         logger.debug("lyrics reloaded: hasContent=\(self.syncEngine.hasContent) found=\(found != nil)")
     }
 
@@ -7072,11 +7073,12 @@ public final class LocalPlaybackSource: ObservableObject {
     }
 
     /// 这首歌的歌词落定了(有词、纯音乐、或搜完确实没有)就给遥测记一笔;还在搜、广告、没有文字稿的单集不记。`source` 是显示的那份主歌词的来源
-    /// (换用了播放器自家那份时是那份的),`origin` 是那份正文从哪来,`plainSource` 是纯文本兜底的来源(纯文本档不分本机 / 联网)。
+    /// (换用了播放器自家那份时是那份的),`origin` 是那份正文从哪来,`plainSource` 是纯文本兜底的来源(纯文本档不分本机 / 联网),`miss` 是没找到的原因。
     /// 判语言和记账在 `telemetryQueue` 上按交来的顺序做:拉丁字母这类要系统认语言(`NLLanguageRecognizer`),每次都现装一遍
     /// 语言识别模型、读模型文件,不能放在主线程上。见 14 章决策 237。
     private func noteLyricsTelemetry(trackKey: String, hasContent: Bool, instrumental: Bool, noLyrics: Bool,
-                                     plain: String, isCantonese: Bool, source: String?, origin: String?, plainSource: String?) {
+                                     plain: String, isCantonese: Bool, source: String?, origin: String?, plainSource: String?,
+                                     miss: TelemetryLyricsMiss?) {
         guard TelemetryActivity.shared.isRecording, !isCurrentTrackAdBreak, trackKey != "||",
               hasContent || instrumental || noLyrics,
               Self.countsLyricsResult(hasContent: hasContent, usesTranscript: currentTrackUsesTranscript) else { return }
@@ -7104,7 +7106,7 @@ public final class LocalPlaybackSource: ObservableObject {
                 language = sample.map { TelemetrySongLanguage(script: $0.script, text: $0.text) }
             }
             let counts = TelemetryActivity.shared.noteLyricsResult(track: trackKey, result: result, source: shown, origin: shownOrigin,
-                                                                   language: language, now: now)
+                                                                   miss: miss, language: language, now: now)
             if let counts { TelemetryFirstDay.shared.noteSongs(day: Telemetry.day(now), lyrics: counts) }
             if TelemetryLyricSource.results.contains(result) { TelemetryFirstDay.shared.noteLyricsShown() }
         }
