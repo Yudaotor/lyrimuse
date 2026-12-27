@@ -4637,9 +4637,9 @@ public enum MediaControlClient {
     /// 两簇中间很宽的空档里,不是一个需要精调的数。
     public static let zeroAnchorRepublishWindowSecs: TimeInterval = 5
 
-    /// 这次读到的播放锚点是不是上一个播放锚点的陈旧重发。纯函数,selftest 直接覆盖。
+    /// 这次读到的播放锚点是不是上一个播放锚点的陈旧重发。除了问 foobar2000 的会话由哪个版本报,是纯函数,selftest 直接覆盖。
     /// `bundleID` 只用于 elapsed == 0 那条分支的准入(见上面那段);elapsed > 0 的签名是通用的
-    /// MediaRemote 行为,只排除酷我(它同 elapsed 换时间戳是如实报「还没走」)、波点音乐(整秒读数每秒报两份)和 iPad 版酷狗挪过的恢复晚锚点
+    /// MediaRemote 行为,只排除酷我(它同 elapsed 换时间戳是如实报「还没走」)、波点音乐(整秒读数每秒报两份)、iPad 版 foobar2000(恢复锚点跟暂停那份同值)和 iPad 版酷狗挪过的恢复晚锚点
     /// (`lateResumeFrame`,见 `KugouIPadNowPlaying.isLateResumeFrame`;这里拿到的 bundle id 可能已换成 Mac 版)。
     /// `startFrame`:进度从 0(或没报)补成固定提前量的开播那一份,同一首从头再放也逐 ms 相等:按 0 那条的窗口算,过了窗口就是真的
     /// 又开播一次。iPad 版网易云见 `NetEaseIPadNowPlaying.isStartFrame`(02 章决策 407),VOX 见 `VoxPlayerInfo.isStartFrame`(02 章决策 408)。
@@ -4655,6 +4655,8 @@ public enum MediaControlClient {
         if let ownSeek, isOwnSeekAnchor(ownSeek, elapsed: elapsed, timestamp: timestamp, previous: last.timestamp) { return false }
         // 酷我同 elapsed 换时间戳是如实报「还没走」(跳转后缓冲、长暂停恢复第一下),按重发判会从旧时刻外推、超前一个暂停长度(见 02 章决策 272)。
         if elapsed > 0, bundleID == PlaybackPlayer.kuwo.bundleIdentifier { return false }
+        // iPad 版 foobar2000 恢复时先报「在放、锚点还是暂停那份」,几十毫秒后才换上新时刻、进度逐毫秒不变;在放时不重发(见 02 章决策 437)。
+        if elapsed > 0, FoobarMobileNowPlaying.isReporting(bundleID) { return false }
         // 波点音乐每半秒报一份整秒读数,同一秒会报两份,每份都是真的(见 BodianPlayhead)。
         if bundleID == BodianPlayhead.bundleID { return false }
         // Spotube 从不重发锚点;开播那份的进度总在 0.24~0.26 秒,同一首从头再放常常逐毫秒相同(见 SpotubeSessionAnchor)。

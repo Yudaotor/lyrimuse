@@ -107,6 +107,29 @@ func runFoobarMobileTests() {
         try? again?.close()
     }
 
+    // ---- 恢复播放的锚点 ----
+    // 真机录到的数:暂停在 7.143699 秒,2.2 秒后恢复,先报在放、锚点还是暂停那份,94 毫秒后换上新时刻。中间读到一次就会把暂停那份记成在放的锚点。
+    do {
+        func micros(_ seconds: Double) -> String { MediaControlMicros.timestampPrefix + String(Int64((seconds * 1_000_000).rounded())) }
+        let paused = 1_798_357_012.840831, resumed = 1_798_357_015.079805
+        func stale(_ client: String, elapsed: Double, at ts: Double, lastElapsed: Double, lastAt: Double) -> Bool {
+            reporting(client)
+            let last = MediaControlClient.PlayingAnchor(track: "Lyrimuse测试 两版本|Variant Click B", elapsed: lastElapsed, timestamp: micros(lastAt),
+                                                        instant: Date(timeIntervalSince1970: lastAt))
+            return MediaControlClient.isStaleAnchorRepublish(last: last, track: last.track, elapsed: elapsed, timestamp: micros(ts), duration: 60,
+                                                             bundleID: mac, now: Date(timeIntervalSince1970: ts + 0.28))
+        }
+        expectEqual(stale(M.bundleID, elapsed: 7.143699, at: resumed, lastElapsed: 7.143699, lastAt: paused), false,
+                    "iPad foobar 恢复: 补来的锚点跟暂停那份同值,照收,暂停的 2.2 秒不算进位置(真机样本)")
+        expectEqual(stale(mac, elapsed: 7.143699, at: resumed, lastElapsed: 7.143699, lastAt: paused), true,
+                    "iPad foobar 恢复: Mac 版的判法不变")
+        expectEqual(stale(M.bundleID, elapsed: 0, at: paused + 0.5, lastElapsed: 0, lastAt: paused), true,
+                    "iPad foobar 恢复: 开播后随封面重报的 0 秒锚点照旧不收")
+        expectEqual(stale(M.bundleID, elapsed: 0.05, at: paused + 0.55, lastElapsed: 0, lastAt: paused), true,
+                    "iPad foobar 恢复: 随封面重报、位置零点几秒的那种照旧不收")
+        reporting(mac)
+    }
+
     // ---- 占位图 ----
     do {
         expectEqual(KnownPlaceholderArtwork.entries.filter { $0.player == M.bundleID }.map { [String($0.byteCount), $0.sha256Hex] },

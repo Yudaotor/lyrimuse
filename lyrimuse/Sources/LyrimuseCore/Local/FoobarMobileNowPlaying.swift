@@ -6,6 +6,7 @@ import LyrimuseCoreLyrics
 /// foobar2000 的 iPhone / iPad 版(iOS 应用跑在 Apple 芯片 Mac 上)。报给系统的会话字段、锚点跟 Mac 版一样,按 Mac 版认
 /// (`PlayerBundleAliases`);它是另一个程序,Mac 版的菜单、窗口滑块、播放列表文件都跟它无关。跟 Mac 版不一样的几处:
 /// - 出声前不用等输出设备转起来(`LocalPlaybackSource.waitsForOutputDeviceOnColdStart`),没有 DSP 变速(`FoobarStretch`);
+/// - 恢复播放的锚点跟暂停那份进度逐毫秒相同、只换时刻,不能当成重发丢掉(`MediaControlClient.isStaleAnchorRepublish`);
 /// - 放的文件在它自己的容器里,读内容会以 Lyrimuse 的名义弹「想访问其他 App 的数据」,所以只用进程开着的文件名,不读文件、
 ///   不把路径交给引擎(`PlayerOpenFile`)。没写标签的文件它报的歌名是不带扩展名的文件名,按那个文件名拆歌手和歌名。
 ///
