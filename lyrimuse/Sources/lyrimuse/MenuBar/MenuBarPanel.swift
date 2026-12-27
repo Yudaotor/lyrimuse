@@ -2996,7 +2996,7 @@ private struct PanelProgressSection: View {
     let durationMs: Int?
     /// 能不能拖(`PlaybackCoordinator.acceptsSeek`)。由父视图算好传进来,广告开始、结束那一拍这里跟着重算。
     let seekable: Bool
-    /// 中间那组「− 歌词 0.0s +」画不画(`LyricsLineDisplay.offersTimelineControls`)。只管画:快捷键、↑ ↓、面板格子照旧能调。
+    /// 中间那组「− 歌词 0.0s +」画不画(`LyricsLineDisplay.offersTimelineControls`)。只管画,快捷键、↑ ↓、面板格子不归它管(没有歌词时那几个入口按了本来就不起作用)。
     let showsOffsetControls: Bool
     let trackLyricsOffsetMs: Int
     let lyricsOffsetStepMs: Int
