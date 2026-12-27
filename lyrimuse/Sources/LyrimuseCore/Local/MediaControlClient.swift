@@ -1494,7 +1494,16 @@ public enum MediaControlClient {
     }
 
     private static func kasetToPrefer(over found: MediaControlSnapshot?) -> MediaControlSnapshot? {
-        if let found, found.playing == true || found.bundleIdentifier == PlaybackPlayer.kaset.bundleIdentifier {
+        if let found, found.bundleIdentifier == PlaybackPlayer.kaset.bundleIdentifier {
+            // 0.16 起 Kaset 用原生音频往系统报,系统那份缺 videoId、专辑封面、广告标记:问脚本一次,脚本那份顶替,读不出才退回系统那份。见 02 章决策 448。
+            kasetLock.lock()
+            let asked = kasetAskedThisRound
+            kasetLock.unlock()
+            guard !asked, runningPID(PlaybackPlayer.kaset.bundleIdentifier) != nil, let kaset = readKasetSnapshot()
+            else { return nil }
+            return kaset
+        }
+        if let found, found.playing == true {
             return nil
         }
         kasetLock.lock()

@@ -276,7 +276,8 @@
       "variant": "mac",
       "name": "Kaset",
       "tested": [
-        {"version": "0.14.1", "date": "2026-12-03", "how": "played", "evidence": "docs/features/16-player-integration.md 第 12 节；docs/features/decisions/02-playback-source.md 决策 329"}
+        {"version": "0.14.1", "date": "2026-12-03", "how": "played", "evidence": "docs/features/16-player-integration.md 第 12 节；docs/features/decisions/02-playback-source.md 决策 329"},
+        {"version": "0.16.1", "date": "2026-12-28", "how": "played", "evidence": "0.16 改用原生音频自报系统会话，kasetToPrefer 加前置分支读脚本顶替（A/B 日志坐实）；docs/features/decisions/02-playback-source.md 决策 448"}
       ],
       "untestedReason": null,
       "scheme": "semver",

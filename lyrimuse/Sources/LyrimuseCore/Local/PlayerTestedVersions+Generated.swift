@@ -46,7 +46,7 @@ public enum PlayerTestedVersions {
         .init(bundleID: "com.netease.163music", player: "netease_music", name: "网易云音乐", testedHighest: "3.1.15", majorParts: 1, promptable: true),
         .init(bundleID: "com.netease.cloudmusic", player: "netease_music", name: "网易云音乐 iPad 版", testedHighest: "9.6.43", majorParts: 1, promptable: true),
         .init(bundleID: "com.serato.seratodj", player: "serato_dj", name: "Serato DJ", testedHighest: "5.1.0", majorParts: 1, promptable: true),
-        .init(bundleID: "com.sertacozercan.Kaset", player: "kaset", name: "Kaset", testedHighest: "0.14.1", majorParts: 1, promptable: true),
+        .init(bundleID: "com.sertacozercan.Kaset", player: "kaset", name: "Kaset", testedHighest: "0.16.1", majorParts: 1, promptable: true),
         .init(bundleID: "com.soda.music", player: "soda_music", name: "汽水音乐", testedHighest: "3.9.0", majorParts: 1, promptable: true),
         .init(bundleID: "com.spotify.client", player: "spotify", name: "Spotify", testedHighest: "1.3.14.3042", majorParts: 2, promptable: true),
         .init(bundleID: "com.swinsian.Swinsian", player: "swinsian", name: "Swinsian", testedHighest: "3.0.8", majorParts: 1, promptable: true),
