@@ -60,7 +60,12 @@ func runSettingsLayoutTests() {
         expectEqual([automation.granted, automation.idle], [true, false], "权限分处: 只有一项的那组本来就摆着,不用展开")
         let twoIdle = PermissionBoard.Layout([(spotify, .idle), (music, .idle), (.accessibility, .granted)]).groupsToReveal(where: \.isAutomation)
         expectEqual([twoIdle.granted, twoIdle.idle], [false, true], "权限分处: 点名的在没打开那组里就展开那组")
+        expectEqual([[], ["甲"], ["甲", "乙"]].map { PermissionBoard.subtitle(status: "未获授权", reasons: $0) }, ["未获授权", "甲", "未获授权"],
+                    "权限分处: 后果只有一段才写进副标题,好几段时只写状态")
         let settings = src("lyrimuse/SettingsView.swift")
+        expectEqual(["PlayerHealthMonitor.fullDiskAccessReasons(targets)", "PlayerHealthMonitor.accessibilityReasons(missing)"].allSatisfy { sourceHas(settings, $0) }
+                    && !sourceHas(settings, "PlayerHealthMonitor.accessibilityText(") && !sourceHas(settings, "PlayerHealthMonitor.fullDiskAccessText("), true,
+                    "权限分处(契约): 几家共用的两行都不把好几段后果整串写进副标题")
         expectEqual(sourceHas(settings, ".onAppear { revealPermissions(layout) }")
                     && sourceHas(settings, ".onChange(of: highlightedTitles) { _, _ in revealPermissions(layout) }"), true,
                     "权限分处(契约): 设置搜索落进来时展开收起的那几行")

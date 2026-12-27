@@ -7430,7 +7430,7 @@ private struct PlayerSettingsTab: View {
     ///
     /// 列表来自 `Set<PlaybackPlayer>.playersNeedingFullDiskAccess`(含 auto 时按超集算)再按装没装过滤,
     /// 结论只认引擎发布的状态,见 `FullDiskAccessPermission`。授权是整个 App 一份、几家共用,
-    /// 所以只有一行,行标题就是这项权限本身(也是它在设置搜索里的锚点);替哪几家要写在「?」里,被拒时副标题直接说读不到什么。
+    /// 所以只有一行,行标题就是这项权限本身(也是它在设置搜索里的锚点);替哪几家要写在「?」里,被拒时副标题说读不到什么(`PermissionBoard.subtitle`)。
     @ViewBuilder
     private func fullDiskAccessRow(_ targets: [PlaybackPlayer], needsAttention: Bool) -> some View {
         let denied = fullDiskAccess.grant(targets) == .denied
@@ -7438,7 +7438,8 @@ private struct PlayerSettingsTab: View {
             icon: needsAttention ? Self.attentionIcon : fullDiskAccess.iconName(targets),
             iconTint: needsAttention ? .orange : fullDiskAccess.grant(targets) == .unknown ? .secondary : fullDiskAccess.iconColor(targets),
             title: L10n.t("完全磁盘访问权限"),
-            subtitle: denied ? PlayerHealthMonitor.fullDiskAccessText(targets) : fullDiskAccess.caption(targets),
+            subtitle: PermissionBoard.subtitle(status: fullDiskAccess.caption(targets),
+                                               reasons: denied ? PlayerHealthMonitor.fullDiskAccessReasons(targets) : []),
             help: FullDiskAccessGuide.reason(targets)
         ) {
             EmptyView()
@@ -7461,7 +7462,8 @@ private struct PlayerSettingsTab: View {
             icon: needsAttention ? Self.attentionIcon : accessibility.iconName(targets),
             iconTint: needsAttention ? .orange : accessibility.iconColor(targets),
             title: L10n.t("辅助功能权限"),
-            subtitle: missing.isEmpty ? accessibility.caption(targets) : PlayerHealthMonitor.accessibilityText(missing),
+            subtitle: PermissionBoard.subtitle(status: accessibility.caption(targets),
+                                               reasons: PlayerHealthMonitor.accessibilityReasons(missing)),
             help: AccessibilityPermissionGuide.reason(targets)
         ) {
             EmptyView()

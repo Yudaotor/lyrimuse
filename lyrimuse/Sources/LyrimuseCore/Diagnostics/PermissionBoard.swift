@@ -48,6 +48,11 @@ public enum PermissionBoard {
         }
     }
 
+    /// 几家共用一项权限的那一行,副标题写什么:后果只有一段就写它;各家用途不同、拼起来有好几段时只写状态,全文在「?」里。
+    public static func subtitle(status: String, reasons: [String]) -> String {
+        reasons.count == 1 ? reasons[0] : status
+    }
+
     public struct Layout: Equatable, Sendable {
         public private(set) var attention: [Item] = []
         public private(set) var granted: [Item] = []
