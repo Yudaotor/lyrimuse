@@ -51,6 +51,9 @@ import LyrimuseCoreLyrics
 ///     debug/player-variants?open=kugou_music   设置「音乐 App」里这款播放器的版本浮层(`off=1` 收起),设置窗口要开在「播放器」页
 ///     debug/player-variant?id=com.kugou.kgyouth&on=0   拨版本浮层里一个版本的开关(写真设置,规则同点开关,拨不了不动)
 ///     debug/player-version?id=ru.alexfreud.ReAmp&version=2.1.0   给「播放器」页版本落后判断塞个假版本(`off=1` 清空),不碰真播放器
+///     debug/player-version-popover?id=ru.alexfreud.ReAmp   打开这个版本所在格子的标记浮层(多版本的是版本浮层,`off=1` 收起),设置窗口要开在
+///                                   「播放器」页;再带 `do=feedback` 把开着的浮层翻到反馈页,`do=ignore|email|github` 同点那颗按钮(写真的忽略记录,
+///                                   后两个要先开 `debug/hold-opens`),`do=unignore` 撤掉忽略记录(验证收尾用)
 ///     debug/browser-pair?id=org.mozilla.firefox&platform=youtubeMusic   设置「网页版」里给这个平台配对浏览器(写真设置,同点「+」菜单,
 ///                                   一并信任);`off=1` 取消配对(信任不动),再带 `untrust=1` 连信任一起撤(验证收尾用)
 ///     debug/browser-popover?id=com.apple.Safari&platform=youtubeMusic   打开设置「网页版」里这个浏览器头像的气泡;不带 `platform` 打开
@@ -159,6 +162,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case glassRow = "glass-row"
         case glassListRow = "glass-list-row"
         case glassIcon = "glass-icon"
+    }
+
+    /// `debug/player-version-popover` 的 `do=`:打开浮层、翻到反馈页,或同点浮层里的那颗按钮;`unignore` 撤掉这个版本的忽略记录。
+    public enum PlayerVersionPopoverAction: String, CaseIterable, Equatable, Sendable {
+        case open, feedback, ignore, email, github, unignore
     }
 
     /// `debug/overlay-controls` 的几项,nil / false = 这次不动。
@@ -498,6 +506,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 给设置「播放器」页的版本落后判断塞一个假装装好的版本:`debug/player-version?id=<bundle id>&version=<版本号>`,
         /// `off=1` 清空全部(`id` 为 nil)。只覆盖这台机器读到的版本,不碰真播放器;验「装的大版本超过实测」用。
         case playerVersionOverride(id: String?, version: String?)
+        /// 版本落后标记的浮层:`debug/player-version-popover?id=<bundle id>`,`do=` 是 `PlayerVersionPopoverAction`(不带 = open),
+        /// `off=1` 收起(`id` 为 nil)。这个 bundle id 有没有标记由 App 判,没有的不动。
+        case playerVersionPopover(id: String?, action: PlayerVersionPopoverAction)
         /// 「网页版」里给一个平台配对浏览器:`debug/browser-pair?id=<bundle id>&platform=<平台 id>`,`off=1` 取消,
         /// 取消时再带 `untrust=1` 连信任一起撤。写的是真设置,同点「+」菜单(`BrowserPairing.trustAndPair` / `unpair`)。
         case browserPair(bundleID: String, platformID: String, on: Bool, untrust: Bool = false)
@@ -1669,6 +1680,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             } else {
                 guard let id = value("id"), !id.isEmpty, let version = value("version"), !version.isEmpty else { return nil }
                 self = .debug(.playerVersionOverride(id: id, version: version))
+            }
+        case ("debug", "/player-version-popover"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.playerVersionPopover(id: nil, action: .open))
+            } else {
+                guard let id = value("id"), !id.isEmpty else { return nil }
+                guard let action = PlayerVersionPopoverAction(rawValue: value("do") ?? "open") else { return nil }
+                self = .debug(.playerVersionPopover(id: id, action: action))
             }
         case ("debug", "/browser-ext-command"):
             guard let id = value("id"), !id.isEmpty, let host = value("host"), !host.isEmpty,
@@ -3242,6 +3261,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/player-version"
                 components.queryItems = id.map { [URLQueryItem(name: "id", value: $0), URLQueryItem(name: "version", value: version ?? "")] }
                     ?? [URLQueryItem(name: "off", value: "1")]
+            case let .playerVersionPopover(id, action):
+                components.path = "/player-version-popover"
+                components.queryItems = id.map { id in
+                    [URLQueryItem(name: "id", value: id)] + (action == .open ? [] : [URLQueryItem(name: "do", value: action.rawValue)])
+                } ?? [URLQueryItem(name: "off", value: "1")]
             case let .browserExtensionCommand(bundleID, host, action, args):
                 components.path = "/browser-ext-command"
                 components.queryItems = [URLQueryItem(name: "id", value: bundleID), URLQueryItem(name: "host", value: host),

@@ -144,6 +144,13 @@ public enum FeedbackLinks {
         ])
     }
 
+    /// 同一浮层的「发送邮件」。标题由 App 按界面语言给;正文那一行各语言写法一样,只用半角标点。
+    public static func playerVersionEmailURL(subject: String, player: String, testedTo: String, appVersion: String,
+                                             macOSVersion: String) -> URL {
+        emailURL(subject: subject, environment: Environment(appVersion: appVersion, macOSVersion: macOSVersion,
+                                                            player: "\(player) (tested \(testedTo))"))
+    }
+
     /// 写给 `feedbackEmail` 的邮件,正文末尾带一行版本、系统和播放器。
     public static func emailURL(subject: String, environment: Environment) -> URL {
         var footer = "Lyrimuse \(environment.appVersion) · macOS \(environment.macOSVersion)"

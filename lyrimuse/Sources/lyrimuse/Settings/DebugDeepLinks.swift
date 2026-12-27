@@ -37,6 +37,9 @@ enum DebugDeepLinks {
     /// `debug/player-version`:object 是 bundle id(String,nil = 清空全部覆盖),userInfo 的 `version` 是要塞的版本号。
     /// 只覆盖「播放器」页读到的安装版本,验版本落后标记用,不碰真播放器。
     static let playerVersionOverrideNotification = Notification.Name("lyrimuse.debug.playerVersionOverride")
+    /// `debug/player-version-popover` 的开合和翻页:object 是 bundle id(String,nil = 收起),userInfo 的 `action` 是 `open`(网格收)
+    /// 或 `feedback`(开着的浮层收)。
+    static let playerVersionPopoverNotification = Notification.Name("lyrimuse.debug.playerVersionPopover")
     /// `debug/browser-popover`:object 是 bundle id(String,nil = 收起),userInfo 的 `platform` 是平台 id;带平台的由「网页版」卡接,
     /// 不带的由「其他 App」卡接。
     static let browserPopoverNotification = Notification.Name("lyrimuse.debug.browserPopover")
@@ -864,6 +867,8 @@ enum DebugDeepLinks {
             NotificationCenter.default.post(name: playerVersionOverrideNotification, object: id,
                                             userInfo: version.map { ["version": $0] })
             logger.notice("debug player version override id=\(id ?? "off", privacy: .public) version=\(version ?? "-", privacy: .public)")
+        case let .playerVersionPopover(id, action):
+            playerVersionPopover(id: id, action: action)
         case let .menuBarSlot(minWidth, room, reset, taller, raise):
             MenuBarStatusItem.shared.debugSlot(minWidth: minWidth, room: room, reset: reset, taller: taller, raise: raise)
             logger.notice("debug menubar slot minWidth=\(String(describing: minWidth), privacy: .public) room=\(String(describing: room), privacy: .public) reset=\(reset, privacy: .public) taller=\(String(describing: taller), privacy: .public) raise=\(String(describing: raise), privacy: .public)")
@@ -1704,6 +1709,16 @@ enum DebugDeepLinks {
                 } ?? NSNull(),
                 "snapshotFailure": MediaControlClient.lastSnapshotFailure?.rawValue ?? NSNull(),
             ] as [String: Any],
+            // 设置「播放器」页的版本落后判断:从各播放器 App 包真读到的版本和那份包的位置、`debug/player-version` 塞的假版本、
+            // 忽略到哪个大版本、此刻在提示的 bundle id(见 14 章决策 386)。那一页开过之后才有读数。
+            "playerVersions": [
+                "readAt": PlayerInstalledVersions.shared.readAt.map { ISO8601DateFormatter().string(from: $0) } ?? NSNull(),
+                "read": PlayerInstalledVersions.shared.versions,
+                "paths": PlayerInstalledVersions.shared.paths,
+                "overrides": PlayerInstalledVersions.shared.overrides,
+                "ignored": PlayerVersionIgnoreStore.shared.ignored,
+                "stale": PlayerVersionPrompt.staleByPlayer(features: .shared).values.flatMap { $0.map(\.bundleID) }.sorted(),
+            ] as [String: Any],
             // Firefox 系浏览器扩展通道:监听状态、连着的浏览器、各浏览器最近一次连上的时刻、各标签页最近一份报告(见 02 章决策 365)。
             "browserExtension": [
                 "server": String(describing: BrowserExtensionServer.shared.state),
@@ -2225,6 +2240,26 @@ enum DebugDeepLinks {
         NSApp.windows.first {
             $0.isVisible && !($0 is LyricsMiniPanel) && $0.identifier?.rawValue.hasPrefix("lyrics-window") == true
         }
+    }
+
+    /// 按钮那几个动作只对此刻在提示的版本做;会打开外部链接的两个要 `debug/hold-opens` 开着,免得真弹出邮件和浏览器。
+    private static func playerVersionPopover(id: String?, action: LyrimuseDeepLink.PlayerVersionPopoverAction) {
+        let variant = PlayerVersionPrompt.staleByPlayer(features: .shared).values.joined().first { $0.bundleID == id }
+        switch action {
+        case .open, .feedback:
+            NotificationCenter.default.post(name: playerVersionPopoverNotification, object: id, userInfo: ["action": action.rawValue])
+        case .ignore:
+            variant.map(PlayerVersionPrompt.ignore)
+        case .email where ExternalOpener.holding:
+            variant.map(PlayerVersionPrompt.sendEmail)
+        case .github where ExternalOpener.holding:
+            variant.map(PlayerVersionPrompt.openIssue)
+        case .email, .github:
+            logger.notice("debug player version popover \(action.rawValue, privacy: .public) refused: hold-opens is off")
+        case .unignore:
+            if let id { PlayerVersionIgnoreStore.shared.clear(bundleID: id) }
+        }
+        logger.notice("debug player version popover id=\(id ?? "off", privacy: .public) do=\(action.rawValue, privacy: .public) prompting=\(variant != nil, privacy: .public)")
     }
 
     /// 歌词窗口回到记下时的形态。切回 / 开回走「切换迷你」那条动作:开着就两扇交接,「开着」(`np:lyricsWindowOpen`)照旧记着;

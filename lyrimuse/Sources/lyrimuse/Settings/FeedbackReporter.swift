@@ -32,11 +32,10 @@ enum FeedbackReporter {
 
     /// 同一浮层的「发送邮件」:标题「反馈 <名字> <版本> 的问题」,正文附上播放器(含已测试到)、Lyrimuse、系统。
     static func openPlayerVersionEmail(name: String, installed: String, testedTo: String) {
-        let subject = String(format: L10n.t("反馈 %1$@ %2$@ 的问题"), name, installed)
-        let player = "\(name) \(installed)（\(L10n.t("已测试到")) \(testedTo)）"
-        ExternalOpener.open(FeedbackLinks.emailURL(
-            subject: subject,
-            environment: FeedbackLinks.Environment(appVersion: appVersion(), macOSVersion: macOSVersion(), player: player)))
+        ExternalOpener.open(FeedbackLinks.playerVersionEmailURL(
+            subject: String(format: L10n.t("反馈 %1$@ %2$@ 的问题"), name, installed),
+            player: "\(name) \(installed)", testedTo: testedTo,
+            appVersion: appVersion(), macOSVersion: macOSVersion()))
     }
 
     /// 「X.Y.Z」这样的系统版本串。
