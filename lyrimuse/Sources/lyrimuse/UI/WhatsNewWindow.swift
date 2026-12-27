@@ -5,7 +5,7 @@ import SwiftUI
 /// 「本次更新」卡片(`Window(id: "whats-new")`,见 App.swift):菜单栏面板顶部的「已更新到 X」、右键菜单「查看本次更新…」
 /// 和深链 `whats-new` 开它。内容是包里 CHANGELOG 里这次升级跨过的各节(补丁版连带它的 x.y.0),按界面语言取译文
 /// (`WhatsNewCenter.currentNotes`),分小节列条目;跨了几版时每版一段、新的在前,每段顶上一个版本号小标题,只有一版时不画。
-/// 底下一行「去 GitHub 点个 star」,细线隔开,再下面是去 GitHub 发布页的链接和「好」。见 14 章决策 155、305、368。
+/// 底下一行「去 GitHub 点个 star」,细线隔开,再下面是去落地页的「更新日志」和「好」。见 14 章决策 155、305、368。
 struct WhatsNewWindow: View {
     static let sceneID = "whats-new"
 
@@ -146,10 +146,7 @@ struct WhatsNewWindow: View {
 
     private var footer: some View {
         HStack {
-            Button(L10n.t("在 GitHub 查看这一版的发布说明")) {
-                ExternalOpener.open(UpdateChannel.releasePageURL(displayVersion: version))
-            }
-            .buttonStyle(.link)
+            ChangelogLink(version: version, size: 12.5)
             Spacer(minLength: 12)
             Button(L10n.t("好")) { dismissWindow(id: Self.sceneID) }
                 .keyboardShortcut(.defaultAction)

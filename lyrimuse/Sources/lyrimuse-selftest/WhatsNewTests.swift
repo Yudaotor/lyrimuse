@@ -423,6 +423,9 @@ func runWhatsNewTests() {
         expectEqual(sourceHas(notes, "if notesByVersion.count > 1 {") && sourceHas(notes, "Text(verbatim: group.version)")
                     && sourceHas(window, ".task(id: L10n.current) { notesByVersion = WhatsNewCenter.currentNotes() }"), true,
                     "卡片: 跨了几版时每段顶上画版本号小标题,只有一版时不画(14 章决策 305)")
+        expectEqual(sourceHas(sourceBody("private var footer: some View", in: window), "ChangelogLink(version: version")
+                    && !window.contains("releasePageURL"), true,
+                    "卡片: 底部跟软件更新页用同一个「更新日志」链接,去落地页不去 GitHub")
         let portability = sourceText("lyrimuse/Settings/ConfigPortability.swift")
         let machineLocal = portability.range(of: "private static let machineLocalDefaultsKeys").flatMap { a in
             portability.range(of: "\n    ]", range: a.upperBound..<portability.endIndex).map { portability[a.upperBound..<$0.lowerBound] }

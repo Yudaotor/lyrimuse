@@ -147,7 +147,7 @@ func runUpdateChannelTests() {
                     && page.contains("private static func parse(html: String) -> AttributedString?"), true,
                     "发版说明(契约): 同一份 HTML 只在主线程上解一次")
         expectEqual(!page.contains("notesCollapsedHeight") && !page.contains("LinearGradient")
-                    && page.contains("ScrollView(.vertical)") && page.contains("changelogLink(version: item.version)"), true,
+                    && page.contains("ScrollView(.vertical)") && page.contains("ChangelogLink(version: item.version)"), true,
                     "发版说明(契约): 不截断不渐隐、在卡里滚动看全,卡头右侧是「更新日志」")
     }
 
