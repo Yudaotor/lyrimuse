@@ -82,6 +82,8 @@ let groups: [TestGroup] = [
     TestGroup(name: "audirvana", summary: "Audirvana:脚本读数(斜杠也编码的地址、没写标签的文件、精确位置、文件时长)/ 封面归属 / 播放控制脚本与通路 / 接线契约", run: runAudirvanaTests),
     TestGroup(name: "serato", summary: "Serato DJ:历史库读法(真机表结构)/ 文件路径 / 上台时刻 / 挑哪一台 / 合成快照 / 控制不发 / Lite 与 Pro 一律用 Pro 图标、名字不带版本 / 接线契约", run: runSeratoTests),
     TestGroup(name: "serato-remote", summary: "Serato DJ 遥控协议:OSC 编解码与切帧 / 认证摘要 / 真机报文回放(放停、曲尾、重新载入、心跳、只在转折处报变化)/ Pro 与 Lite 同开的真机回放(按连接各存台面、推子选台)/ 断开撑 5 秒退回历史库、重连切回 / 两台怎么挑 / 接线契约", run: runSeratoRemoteTests),
+    TestGroup(name: "reamp-anchor", summary: "reAMP:补报时位置没跟上的锚点往前挪(翻在放那一刻 / 停住位置 / 没翻在放的固定值)/ 准的、拖动的不动 / 解码与单问接线契约", run: runReampSessionAnchorTests),
+    TestGroup(name: "reamp-stream", summary: "reAMP 2.x 放网络电台:挂着的上一首时长去掉、换标题不归零的进度按标题起算 / 没看见连接那一拍的怎么认 / 本地歌不误判 / 单问那条路到屏上 / 接线契约", run: runReampStreamSessionTests),
     TestGroup(name: "ytm-rs", summary: "ytm-rs:换歌、循环回到开头晚到的开播锚点挪回换会话那一帧 / 原样重发的 0 秒锚点沿用 / MV 换歌曲版带过来的旧钟不当位置 / 遥控接口的帧解析、开播时刻、加载中、倍速(按进格的节奏量速度、调慢时下一格逾期落到最慢一档、回到 1 倍重夹)、模式命令 / 接线契约", run: runYtmRsTests),
     TestGroup(name: "aeri-name", summary: "Aeri(旧名 ytm-rs)写哪个名字:按装着的那份的 CFBundleName / 没装写 Aeri / 原地升级后跟着变 / 设置搜索两个名字都认 / 接线契约", run: runYtmRsEditionTests),
     TestGroup(name: "mygo", summary: "MyGo Music:开播锚点按混音缓冲和设备延迟后挪 / 封面锚点沿用开播那份 / 接线契约", run: runMyGoTests),

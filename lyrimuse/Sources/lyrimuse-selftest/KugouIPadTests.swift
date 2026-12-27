@@ -912,7 +912,7 @@ func runKugouIPadTests() {
                               "KugouIPadNowPlaying.noteCommandSent(command, arguments: arguments)"),
                     true, "iPad 酷狗接线: 发出的 media-control 指令记下来(认跳转帧是不是自己发的)")
         let probe = sourceText("LyrimuseCore/Local/NowPlayingClientsProbe.swift")
-        expectEqual(sourceHas(probe, "let data = KugouIPadTitleRepair.repairedPayload(KugouIPadNowPlaying.normalizedPayload("), true, "iPad 酷狗接线: 单问那一份整理")
+        expectEqual(sourceHas(probe, "KugouIPadTitleRepair.repairedPayload(KugouIPadNowPlaying.normalizedPayload("), true, "iPad 酷狗接线: 单问那一份整理")
         expectEqual([sourceHas(client, "let kugouNames = KugouIPadTitleRepair.repaired("), sourceHas(client, "title = liteNames?.title ?? kugouNames.title"),
                      sourceHas(client, "artist = liteNames?.artist ?? kugouNames.artist"), sourceHas(client, "album = kugouNames.album")],
                     [true, true, true, true], "iPad 酷狗接线: 轮询解码认出没报的新歌名")

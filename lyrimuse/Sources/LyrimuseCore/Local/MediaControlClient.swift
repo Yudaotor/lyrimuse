@@ -2119,7 +2119,11 @@ public enum MediaControlClient {
             title = liteNames?.title ?? kugouNames.title
             artist = liteNames?.artist ?? kugouNames.artist
             album = kugouNames.album
-            duration = names.duration
+            // reAMP 2.x 放电台时挂着的上一首时长去掉,换标题不归零的进度改从标题出现时起算(见 ReampStreamSession)。
+            let reampStream = ReampStreamSession.adapted(
+                bundleID: bundleIdentifier, title: title, duration: names.duration, elapsed: names.elapsed, playing: playing,
+                pid: processIdentifier)
+            duration = reampStream.duration
             var lead = 0.0
             if let normalized = names.elapsed, let reported = times.elapsedTime { lead = normalized - reported }
             // iPad 版酷狗按「播放」恢复时只换时间戳、速率还报 0,补成在放;紧跟着补来的晚锚点往前挪;两个版本单曲循环回到开头那一帧
@@ -2145,10 +2149,13 @@ public enum MediaControlClient {
             let ytmRs = YtmRsSessionAnchor.filled(
                 bundleID: bundleIdentifier, identity: [title ?? "", artist ?? "", album ?? ""].joined(separator: "|"),
                 playing: playing, elapsed: mygo.elapsed, timestamp: mygo.timestamp, rate: plexamp.rate, duration: names.duration)
+            // reAMP 补报时位置没跟上的那份往前挪(见 ReampSessionAnchor)。
+            let reampTimestamp = ReampSessionAnchor.shifted(
+                bundleID: bundleIdentifier, elapsed: ytmRs.elapsed, timestamp: ytmRs.timestamp)
             // Spotube 加载中、恢复时的旧锚点从开始在放那一刻起算,换歌带过来的旧进度去掉,在走的按放音内核往前挪(见 SpotubeSessionAnchor)。
             let spotube = SpotubeSessionAnchor.filled(
                 bundleID: bundleIdentifier, identity: [title ?? "", artist ?? ""].joined(separator: "|"),
-                playing: playing, elapsed: ytmRs.elapsed, timestamp: ytmRs.timestamp, rate: plexamp.rate,
+                playing: playing, elapsed: ytmRs.elapsed.map { $0 - reampStream.offset }, timestamp: reampTimestamp, rate: plexamp.rate,
                 duration: names.duration, engine: SpotubePlayerInfo.audioEngine(pid: processIdentifier, bundleID: bundleIdentifier),
                 pausedAt: MediaControlClient.lastPauseObservedAt())
             // 酷我在放时报的进度比出声早一截,时刻往后挪,外推值同扣(见 KuwoSessionAnchor)。
@@ -4676,6 +4683,8 @@ public enum MediaControlClient {
         if bundleID == SpotubePlayerInfo.bundleID { return false }
         // ytm-rs 重发的开播锚点在解码时已经换成同一份时刻(见 YtmRsSessionAnchor),到这里时刻不同的是真的又开播一次。
         if bundleID == PlaybackPlayer.ytmRs.bundleIdentifier, elapsed <= YtmRsSessionAnchor.startMaxElapsedSecs { return false }
+        // reAMP 没跟上的那份挪过之后时刻更早(见 ReampSessionAnchor);轮询可能先读到没挪的,重发的只会更晚。
+        if ReampSessionAnchor.isMoved(bundleID: bundleID, from: last.timestamp, to: timestamp) { return false }
         // iPad 版酷狗恢复那一帧早、晚锚点挪过之后才是真起点:比保留的那份晚、在补来的窗口之内就采信(见 02 章决策 292)。
         if elapsed > 0, lateResumeFrame, let newTS = parseTimestamp(timestamp), let oldTS = parseTimestamp(last.timestamp),
            newTS > oldTS, newTS.timeIntervalSince(oldTS) <= KugouIPadNowPlaying.lateResumeFrameWindowSecs {
@@ -4704,7 +4713,8 @@ public enum MediaControlClient {
         KugouIPadNowPlaying.bundleID, KugouLiteNowPlaying.bundleID, PlaybackPlayer.soda.bundleIdentifier,
         PlaybackPlayer.streetVoiceCN.bundleIdentifier, PlaybackPlayer.applePodcasts.bundleIdentifier,
         PlaybackPlayer.foobar2000.bundleIdentifier, PlaybackPlayer.appleMusic.bundleIdentifier,
-        PlaybackPlayer.pearDesktop.bundleIdentifier, PlaybackPlayer.lxMusic.bundleIdentifier, "com.operasoftware.OperaGX",
+        PlaybackPlayer.pearDesktop.bundleIdentifier, PlaybackPlayer.lxMusic.bundleIdentifier, PlaybackPlayer.reamp.bundleIdentifier,
+        "com.operasoftware.OperaGX",
     ]
 
     /// 见 `PlayingAnchor.stopped`。别去掉:Apple Music 播放中跳转也先报一份刚打的速率 0、再同值换时刻,
