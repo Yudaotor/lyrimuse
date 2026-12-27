@@ -226,6 +226,11 @@ func runAudirvanaTests() {
         expectEqual(script.contains("A.eventTypesReported = \"TrackChanged\"")
                         && script.contains("JSON.stringify(null)") && script.contains("runningApplicationWithProcessIdentifier"),
                     true, "Audirvana 契约: 脚本先判在不在跑,每个进程第一次读时打开换歌通知")
+        // 「设过了」按进程号各记各的:两个版本同开时不会每拍互相顶掉、反复重设。
+        expectEqual(script.contains("globalThis.lyrimuseAudirvanaEvents[pid]")
+                        && !script.contains("lyrimuseAudirvanaEvents !== pid")
+                        && !script.contains("lyrimuseAudirvanaEvents = pid"),
+                    true, "Audirvana 契约: 「问过了」按进程号记一个集合")
         let source = code("LyrimuseCore/Local/LocalPlaybackSource.swift")
         expectEqual(sourceHas(source, "forName: NSNotification.Name(AudirvanaPlayerInfo.noticeName),")
                         && sourceHas(source, "guard !SourceKnockout.isOut(.audirvanaNotice) else { return }\nMainActor.assumeIsolated { self?.handlePlayerInfoChanged(freezeExtrapolation: false, stateSignal: false) }"),

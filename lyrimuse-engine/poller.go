@@ -83,6 +83,9 @@ type playSession struct {
 	// scrobbleHold:这一首被认成测试播放的原因(测试期开关 / 测试曲名单),空串 = 照常记。认上之后不回落,
 	// 挡正在播放、收听提交和退出兜底,见 heldForTest(scrobblehold.go)。
 	scrobbleHold string
+	// scrobbleHoldBundle:认上 scrobbleHold 那一刻的播放器。会话 key 不含 bundle,同一首歌中途换到没被挡的播放器时
+	// 还是同一个 session;据此重判,免得测试期开关把那个播放器的真实收听也漏挡。测试曲名单的挡不看它(按歌手歌名认)。
+	scrobbleHoldBundle string
 	// lastfmPending / lastfmSettled(Last.fm scrobble 时点):这次收听过了官方阈值
 	// (ListenBrainz / 网页中继那一刻已经提交)之后,Last.fm 那一路按用户选的更严时点
 	// (features().LastfmScrobblePoint)挂起、到点再发。pending 非 nil = 挂着;settled = 已经发过

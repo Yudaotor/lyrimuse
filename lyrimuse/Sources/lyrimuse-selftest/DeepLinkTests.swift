@@ -1341,6 +1341,9 @@ func runDeepLinkTests() {
                     && sourceHas(sourceBody("static var debugState: [String: Any] {", in: presenterSource),
                                  "[\"presenting\": isPresenting, \"shownScreenID\": shownScreenID ?? NSNull(), \"unlockPolling\": unlockPoll != nil,\n \"readInFlight\": sessionReads.isInFlight,"),
                     true, "debug: 灵动岛锁屏模拟交给 presenter、restore 交还;debug/state 带 notchLockScreen(露没露、轮询、后台读在不在飞)")
+        expectEqual(sourceHas(debugLinks, "PlayerInstalledVersions.shared.applyOverride(id: id, version: version)")
+                    && !debugLinks.contains("playerVersionOverrideNotification"), true,
+                    "debug: player-version 直接调单例,页面没开过也生效(不再靠通知)")
         expectEqual(link("lyrimuse://debug/manager-instrumental?key=a%7Cb%7Cc&on=1"), .debug(.managerInstrumental(key: "a|b|c", on: true)),
                     "debug: 歌词管理把一条标成纯音乐")
         expectEqual(link("lyrimuse://debug/manager-instrumental?on=1") == nil && link("lyrimuse://debug/manager-instrumental?key=a%7Cb%7Cc") == nil,

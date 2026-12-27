@@ -18,5 +18,5 @@ var errPushHeld = errors.New("notify: push hold is on")
 func pushHoldUntil(now time.Time) time.Time {
 	// 推送暂停不按播放器分,所有租约都认、都封顶 scrobbleHoldMax。
 	return holdLeasesUntil(pushHoldPath, "push hold", now,
-		holdLeaseQuery{matchBundle: "", globalMax: scrobbleHoldMax, scopedMax: scrobbleHoldMax})
+		holdLeaseQuery{acceptAllBundles: true, globalMax: scrobbleHoldMax, scopedMax: scrobbleHoldMax})
 }

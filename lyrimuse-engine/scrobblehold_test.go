@@ -199,9 +199,12 @@ func relayKeyAfterPush(t *testing.T, p *poller, now time.Time) string {
 func TestPushRelayStateSkipsHeldTrack(t *testing.T) {
 	t0 := time.Now()
 	relayPoller := func(cur snapshot, held string) *poller {
+		sess := &playSession{key: cur.key(), meta: cur, startedAt: t0.Add(-time.Minute), scrobbleHold: held}
+		if held != "" {
+			sess.scrobbleHoldBundle = cur.Bundle
+		}
 		return &poller{ctx: context.Background(), cfg: &config{StateRelayURL: "http://127.0.0.1:9"},
-			relayDoneCh: make(chan relayPushResult, 1), cur: cur,
-			sess: &playSession{key: cur.key(), meta: cur, startedAt: t0.Add(-time.Minute), scrobbleHold: held}}
+			relayDoneCh: make(chan relayPushResult, 1), cur: cur, sess: sess}
 	}
 	withScrobbleHold(t)
 	// 推送要带这一首的补全信息,没缓存时会在后台起整轮联网解析,用例结束后还在跑。先标成解析在途。
@@ -308,6 +311,27 @@ func TestHandleScrobbleHoldSwitch(t *testing.T) {
 	}
 	if p.sess.scrobbleHold != "" || len(p.submitsInflight) != 1 {
 		t.Fatalf("开关关了之后的下一首照常: hold=%q inflight=%d", p.sess.scrobbleHold, len(p.submitsInflight))
+	}
+}
+
+// 认上带播放器的开关之后,同一首歌(会话 key 不含 bundle、照旧是同一个 session)换到没被挡的播放器:重判,不把那个播放器的真实收听也漏挡。
+func TestScrobbleHoldRejudgesOnBundleSwitch(t *testing.T) {
+	now := time.Now()
+	withScrobbleHold(t, scopedLease("s", "com.test.player", now, now.Add(time.Hour)))
+	onA := heldSong("陈奕迅", "浮夸", 20, now)
+	onA.Bundle = "com.test.player"
+	p := &poller{ctx: context.Background(), cfg: &config{}, lb: &lbClient{}}
+	p.sess = &playSession{key: onA.key(), meta: onA, startedAt: now.Add(-time.Minute)}
+	p.cur = onA
+	if !p.heldForTest(p.sess, "陈奕迅", "浮夸", now) || p.sess.scrobbleHold == "" {
+		t.Fatalf("带播放器的开关: 被挡的播放器认上, held=%v hold=%q", p.sess.scrobbleHold != "", p.sess.scrobbleHold)
+	}
+	onB := onA
+	onB.Bundle = "com.other.player"
+	p.sess.meta = onB
+	p.cur = onB
+	if p.heldForTest(p.sess, "陈奕迅", "浮夸", now) || p.sess.scrobbleHold != "" {
+		t.Fatalf("换到没被挡的播放器照常记: held=%v hold=%q", p.sess.scrobbleHold != "", p.sess.scrobbleHold)
 	}
 }
 

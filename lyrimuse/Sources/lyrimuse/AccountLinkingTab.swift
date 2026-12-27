@@ -3529,7 +3529,9 @@ struct AccountLinkingTab: View {
     }
 
     private func performAutoSave() async {
-        guard config.isDirty, !isSaving else { return }
+        // 用 autoSaveHasFreshChanges 不是 isDirty:上次保存失败后内容没再变时不自动重存,否则 save() 把 lastError 再发一次
+        // objectWillChange、1.2s 去抖又触发,成了死循环(14 章决策 394)。用户改点什么、或点状态条「重试」才再存。
+        guard config.autoSaveHasFreshChanges, !isSaving else { return }
         isSaving = true
         defer { isSaving = false }
         if await config.save() {

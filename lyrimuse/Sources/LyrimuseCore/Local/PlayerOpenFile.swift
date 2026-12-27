@@ -45,12 +45,48 @@ public enum PlayerOpenFile {
     /// 播放器放在线音源时开着的缓存文件:MyGo 插件音源下到 `~/Library/Caches/MyGo Music/songs/`,文件带完整标签、按标签对得上,
     /// 不算本机文件(不交引擎读 .lrc、不拿正在下的文件估时长)。Spotube 的在线音源同样先下到 `~/Library/Caches/Spotube/`(5.x 是 `oss.krtirtho.spotube/`);
     /// 缓存目录能在它的设置里换,换到哪儿里面都有一份 `cache_index.json`;下载时先写进临时目录的 `spotube_downloads/`。
-    /// `fileExists` 只问那份索引在不在,默认读盘。selftest 覆盖。
-    public static func isPlayerCache(_ path: String, fileExists: (String) -> Bool = FileManager.default.fileExists(atPath:)) -> Bool {
+    /// 前缀直接认的缓存目录,不用查盘。
+    private static func hasKnownCachePrefix(_ path: String) -> Bool {
         path.contains("/Library/Caches/MyGo Music/") || path.contains("/Library/Caches/Spotube/")
             || path.contains("/Library/Caches/\(SpotubePlayerInfo.legacyBundleID)/") || path.contains("/spotube_downloads/")
+    }
+
+    /// 生产用:前缀之外靠所在目录有没有 `cache_index.json` 判,按目录记住、不每拍查盘(决策 433:每个目录看一次)。
+    public static func isPlayerCache(_ path: String) -> Bool {
+        if hasKnownCachePrefix(path) { return true }
+        let dir = URL(fileURLWithPath: path).deletingLastPathComponent().path
+        return cacheIndexMemo.withLock { memo in
+            cachedDirHasIndex(dir: dir, memo: &memo, now: Date()) {
+                FileManager.default.fileExists(atPath: URL(fileURLWithPath: $0).appendingPathComponent("cache_index.json").path)
+            }
+        }
+    }
+
+    /// `fileExists` 注入那份索引在不在(selftest 用),不走目录 memo。
+    public static func isPlayerCache(_ path: String, fileExists: (String) -> Bool) -> Bool {
+        hasKnownCachePrefix(path)
             || fileExists(URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent("cache_index.json").path)
     }
+
+    /// 目录里有没有索引:标着「有」就不再查盘(缓存目录不会丢索引);标着「没有」且还在短时窗口内也不查;否则查。纯函数,selftest 覆盖。
+    public static func cacheIndexNeedsProbe(cached: (exists: Bool, checkedAt: Date)?, now: Date,
+                                            negativeTTL: TimeInterval = cacheIndexNegativeTTL) -> Bool {
+        guard let cached else { return true }
+        if cached.exists { return false }
+        return now.timeIntervalSince(cached.checkedAt) >= negativeTTL
+    }
+
+    /// 按 memo 省查盘地判一个目录有没有索引,`probe` 真正读盘。纯函数,selftest 覆盖。
+    public static func cachedDirHasIndex(dir: String, memo: inout [String: (exists: Bool, checkedAt: Date)], now: Date,
+                                         negativeTTL: TimeInterval = cacheIndexNegativeTTL, probe: (String) -> Bool) -> Bool {
+        if let cached = memo[dir], !cacheIndexNeedsProbe(cached: cached, now: now, negativeTTL: negativeTTL) { return cached.exists }
+        let exists = probe(dir)
+        memo[dir] = (exists, now)
+        return exists
+    }
+
+    public static let cacheIndexNegativeTTL: TimeInterval = 60
+    private static let cacheIndexMemo = OSAllocatedUnfairLock<[String: (exists: Bool, checkedAt: Date)]>(initialState: [:])
 
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "player-file")
 

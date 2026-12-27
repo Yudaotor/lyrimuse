@@ -344,12 +344,33 @@ public final class EnrichCacheStore: ObservableObject {
 
     /// 歌词目录跟主目录(废纸篓所在)不在同一个卷上:引擎把歌词文件挪进废纸篓会失败、改成直接删
     /// (lyrimuse-engine/enrichedit.go `trashFile`)。读不出卷信息时按同一个卷算。
-    private static var lyricsDirMissesTrash: Bool {
+    /// 查卷会走文件系统,歌词目录在网络盘上会卡住调用线程;真删(delete(keys:))这条路径不在渲染热路径上,直接读。
+    private static var lyricsDirMissesTrash: Bool { missesTrash(lyricsDir: lyricsDir) }
+
+    nonisolated private static func missesTrash(lyricsDir: URL) -> Bool {
         let keys: Set<URLResourceKey> = [.volumeIdentifierKey]
         guard let dirVolume = try? lyricsDir.resourceValues(forKeys: keys).volumeIdentifier,
               let homeVolume = try? FileManager.default.homeDirectoryForCurrentUser.resourceValues(forKeys: keys).volumeIdentifier
         else { return false }
         return !dirVolume.isEqual(homeVolume)
+    }
+
+    /// lyricsDirMissesTrash 的后台预算结果,给界面文案(多选面板、删除确认框)读:渲染时读它、不当场查卷,免得歌词目录
+    /// 在网络盘上时每次渲染都卡主线程。开窗、换歌词文件夹时后台刷新(scheduleTrashVolumeRefresh);真删仍当场查新鲜值。
+    private static let cachedMissesTrash = OSAllocatedUnfairLock(initialState: false)
+
+    /// 后台线程重算歌词目录跟废纸篓是否同卷,结果缓存给界面文案读。在主线程取一次目录 URL(不查卷),查卷挪到后台。
+    static func scheduleTrashVolumeRefresh() {
+        let dir = lyricsDir
+        Task.detached(priority: .utility) {
+            let v = missesTrash(lyricsDir: dir)
+            cachedMissesTrash.withLock { $0 = v }
+        }
+    }
+
+    /// 界面文案用(删这么多条会不会先自动备份):读后台缓存的卷信息,不在渲染时查卷。真删请用 deletionTakesSnapshot。
+    static func deletionTakesSnapshotForDisplay(count: Int) -> Bool {
+        count >= autoSnapshotDeleteThreshold || cachedMissesTrash.withLock { $0 }
     }
 
     private var raw = EnrichRawSnapshot()

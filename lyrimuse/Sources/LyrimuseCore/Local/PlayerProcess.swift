@@ -151,11 +151,25 @@ public enum PlayerProcess {
     /// 底下的任何一个。同目录里的别的程序不算:Serato DJ 带着 `crashpad_handler`,主程序退出后它还活着,算进来就一直当播放器没退。
     /// 见 02 章决策 299。`table`:在这份进程表里找,nil 为当场翻一遍。
     public static func appPIDs(bundleURL: URL, in table: ProcessTable? = nil) -> [pid_t] {
-        let root = bundleURL.resolvingSymlinksInPath()
+        let root = wrappedBundleURL(bundleURL.resolvingSymlinksInPath())
         let main = Bundle(url: root)?.executableURL?.resolvingSymlinksInPath().path
         let prefix = root.path + "/Contents/MacOS/"
         let matches = { (path: String) in isAppExecutable(path, mainExecutable: main, macOSDirectory: prefix) }
         return table?.pids(where: matches) ?? pids(where: matches)
+    }
+
+    /// App Store 装的 iPad 版(iOS App 跑在 Apple 芯片 Mac 上)真正的包在 `Wrapper/<里层>.app` 里,外层没有 `Contents/Info.plist`,
+    /// `Bundle(url:)` 认外层读不出主程序、`Contents/MacOS/` 也不存在,于是找不到它的进程。外层缺 `Contents/Info.plist` 时换成
+    /// 里层那个 .app。普通 Mac App 原样返回。跟 PlayerVersionPrompt.shortVersion 同一套里层解析。
+    public static func wrappedBundleURL(_ url: URL) -> URL {
+        let fm = FileManager.default
+        guard !fm.fileExists(atPath: url.appendingPathComponent("Contents/Info.plist").path) else { return url }
+        if let inner = (try? fm.contentsOfDirectory(at: url.appendingPathComponent("Wrapper"),
+                                                    includingPropertiesForKeys: nil))?
+            .first(where: { $0.pathExtension == "app" }) {
+            return inner
+        }
+        return url
     }
 
     /// 一轮查询共用的进程表:第一次用到时翻一遍(每个进程读一次可执行文件路径),之后都查这一份;没用到就不翻。

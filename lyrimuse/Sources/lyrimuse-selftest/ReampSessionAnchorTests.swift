@@ -77,6 +77,12 @@ func runReampSessionAnchorTests() {
                       Row("C", 60.1, 10.6, true, 10.61)]), 0, "reAMP 锚点: 恢复后跟着拖到别处的不动")
     expectEqual(lead([Row("C", 17.32, 1, true, 1), Row("C", 17.32, 1, false, 5), Row("C", 22.1, 6, false, 6), Row("C", 22.1, 6, true, 10),
                       Row("C", 5, 10.6, true, 10.61)]), 0, "reAMP 锚点: 恢复后跟着拖回前面的不动")
+    // 恢复后先来一份准时锚点(+20ms),之后同一首往回拖或往前小拖都是跳转,不当补报。
+    let resumedTimely = [Row("C", 17.32, 1, true, 1), Row("C", 17.32, 1, false, 5), Row("C", 64, 6, false, 6), Row("C", 64, 6, true, 10),
+                         Row("C", 64.02, 10.02, true, 10.03)]
+    expectEqual([lead(resumedTimely + [Row("C", 0.05, 10.6, true, 10.61)]), lead(resumedTimely + [Row("C", 0, 10.6, true, 10.61)]),
+                 lead(resumedTimely + [Row("C", 64.2, 10.6, true, 10.61)]), lead(resumedTimely + [Row("C", 30, 10.6, true, 10.61)])],
+                [0, 0, 0, 0], "reAMP 锚点: 恢复后来过准时锚点、再跳转的都不动")
     expectEqual(lead(reopened + [Row("C", 0.02, 7.6, true, 7.61)]), 0, "reAMP 锚点: 离翻在放太近的不算补报")
     expectEqual(lead(reopened + [Row("C", 0.08, 7.985, false, 8.003)]), 0, "reAMP 锚点: 停着时的不动")
 
@@ -176,4 +182,5 @@ func runReampSessionAnchorTests() {
                  sourceHas(client, "playing: playing, elapsed: ytmRs.elapsed.map { $0 - reampStream.offset }, timestamp: reampTimestamp, rate: plexamp.rate,"),
                  sourceHas(source("NowPlayingClientsProbe.swift"), "let data = ReampStreamSession.adaptedPayload(ReampSessionAnchor.shiftedPayload(")],
                 [true, true, true, true], "reAMP 锚点接线: 流监听、主路解码、单问")
+    expectEqual(sourceHas(client, "ReampSessionAnchor.noteOwnSeek()"), true, "reAMP 锚点接线: 自己发跳转时清起播记录")
 }

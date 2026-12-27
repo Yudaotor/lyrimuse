@@ -631,9 +631,17 @@ func runSettingsSearchTests() {
         let window = ["歌词显示", "歌词窗口"]
         let overlay = ["歌词显示", "悬浮歌词"]
         for title in ["访问链接", "备用链接（IP 地址）", "重置访问密钥"] {
-            expectEqual(gate(window, title, false: ["web.lan"]), "允许局域网访问", "搜索门: 网页歌词「\(title)」落到「允许局域网访问」")
-            expectEqual(gate(overlay, title, false: ["obs.lan"]), "允许局域网访问", "搜索门: OBS「\(title)」落到「允许局域网访问」")
+            // 这三行跟 showsRemoteAccess 走:服务没起来(web.lanLinks 假)时即便允许局域网开着(web.lan 真)也要落到
+            // 「允许局域网访问」,否则跳过去是空的。只设 web.lan 真、web.lanLinks 假正是那个脱节场景(19 章决策 52)。
+            expectEqual(gate(window, title, false: ["web.lanLinks"]), "允许局域网访问", "搜索门: 网页歌词「\(title)」落到「允许局域网访问」")
+            expectEqual(gate(overlay, title, false: ["obs.lanLinks"]), "允许局域网访问", "搜索门: OBS「\(title)」落到「允许局域网访问」")
         }
+        // 「允许远程控制」只看允许局域网开关(showsRemoteAccess 不管它),门仍是 web.lan 不是 web.lanLinks。
+        expectEqual(gate(window, "允许远程控制", false: ["web.lan"]), "允许局域网访问", "搜索门: 「允许远程控制」落到「允许局域网访问」")
+        expectEqual(gate(window, "允许远程控制", false: ["web.lanLinks"]), nil, "搜索门: 服务没起来但允许局域网开着时「允许远程控制」仍在页面上")
+        expectEqual(sourceHas(searchGates, "case \"web.lanLinks\":\n            return WebLyricsSettingsRows(enabled: s.webLyricsEnabled, failed: WebLyricsServer.screen.failedToStart,\n                                         allowsLAN: s.webLyricsAllowLAN).showsRemoteAccess")
+                    && sourceHas(searchGates, "case \"obs.lanLinks\":\n            return WebLyricsSettingsRows(enabled: s.obsLyricsEnabled, failed: WebLyricsServer.obs.failedToStart,\n                                         allowsLAN: s.obsLyricsAllowLAN).showsRemoteAccess"),
+                    true, "搜索门(契约): 局域网链接那几行的门跟 WebLyricsSettingsRows.showsRemoteAccess 同一判据")
         expectEqual(gate(["歌词", "语言"], "翻译语言包", false: ["translation.machine"]), "无译文时自动翻译",
                     "搜索门: 语言包落到「无译文时自动翻译」")
         expectEqual([gate(["歌词", "语言"], "翻译来源", false: ["translation.machine"]),

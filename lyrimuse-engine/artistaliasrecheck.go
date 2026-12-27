@@ -34,8 +34,9 @@ func startArtistAliasRecheck(ctx context.Context) {
 // 范围照迁移水位:全库时重查缓存里每一位;只补扫 lyrics/ 文件夹改过的那几条时,只重查那几首歌的歌手。
 //
 // 重查结果不同:改缓存(查空的记进 artistAliasRemoved,存盘时从盘上删掉),同一位歌手、canonical_artist 还是旧值的条目
-// 一起改成新值(查空就清掉,下次解析再补)。全部查完才落改动:作废的超过一半(至少 recheckMaxRemovedFloor 条)时整批
-// 不改 —— 那更像 MusicBrainz 的应答变了形状,不是这么多条都认错了人。被限流挡下的放回队尾
+// 一起改成新值(查空就清掉,下次解析再补)。改成非空别名的那种一查到就当场落盘,进程中途退出(低功耗、关机)不丢这一条的进度;
+// 查空(作废)的先攒着,整批查完过了「过半作废」这道闸再删:作废的超过一半(至少 recheckMaxRemovedFloor 条)时这批作废一条都不删
+// —— 那更像 MusicBrainz 的应答变了形状,不是这么多条都认错了人(同一批里查到的合法更正照旧落盘)。被限流挡下的放回队尾
 // 再问(两次之间隔多久见 mbpace.go);别的原因没问成一条就不算完成,下次启动再来。
 func recheckArtistAliases(ctx context.Context, scope migrationScope) (changed int, complete bool) {
 	var wanted map[string]bool // 补扫时:这几条歌的歌手段(缓存键里那一段)
@@ -66,19 +67,19 @@ func recheckArtistAliases(ctx context.Context, scope migrationScope) (changed in
 	}
 	sort.Strings(raws)
 
-	fresh := map[string]string{}
 	complete = true
 	removed := 0
+	var pendingRemovals []string // 作废的先攒着,整批查完过了「过半作废」闸再删
 	for queue := slices.Clone(raws); len(queue) > 0; {
 		if !waitLowPowerOff(ctx) {
-			return 0, false
+			return changed, false
 		}
 		raw := queue[0]
 		queue = queue[1:]
 		v, err := lookupMusicBrainzChineseAlias(ctx, raw)
 		if err != nil {
 			if ctx.Err() != nil {
-				return 0, false
+				return changed, false
 			}
 			if mbHeldBack(err) {
 				queue = append(queue, raw)
@@ -87,45 +88,51 @@ func recheckArtistAliases(ctx context.Context, scope migrationScope) (changed in
 			complete = false
 			continue
 		}
-		if v != olds[raw] {
-			fresh[raw] = v
-			if v == "" {
-				removed++
-			}
+		if v == olds[raw] {
+			continue
+		}
+		if v == "" {
+			removed++
+			pendingRemovals = append(pendingRemovals, raw)
+			continue
+		}
+		// 改成非空别名:当场落盘,进程中途退出不丢。
+		if commitArtistAliasRecheck(raw, olds[raw], v) {
+			changed++
 		}
 	}
 	if removed >= recheckMaxRemovedFloor && removed*2 > len(raws) {
 		log.Printf("artist alias recheck: %d of %d would be dropped, looks like a MusicBrainz response change; kept them all", removed, len(raws))
-		return 0, false
+		return changed, false
 	}
-
-	for _, raw := range raws {
-		v, ok := fresh[raw]
-		if !ok {
-			continue
+	for _, raw := range pendingRemovals {
+		if commitArtistAliasRecheck(raw, olds[raw], "") {
+			changed++
 		}
-		old := olds[raw]
-		artistAliasMu.Lock()
-		if artistAliasCache[raw] != old {
-			artistAliasMu.Unlock()
-			continue
-		}
-		artistAliasCache[raw] = v
-		if v == "" {
-			artistAliasRemoved[raw] = true
-		} else {
-			delete(artistAliasRemoved, raw)
-		}
-		artistAliasDirty = true
-		artistAliasMu.Unlock()
-		n := replaceCanonicalArtist(raw, old, v)
-		log.Printf("artist alias recheck: %q %q -> %q (canonical_artist on %d entries)", raw, old, v, n)
-		changed++
-	}
-	if changed > 0 {
-		saveArtistAliasCache()
 	}
 	return changed, complete
+}
+
+// commitArtistAliasRecheck:把这一条重核结果落盘(改缓存值、同步 canonical_artist、存盘),改了返回 true。当场存盘,
+// 别攒到整批查完才写:进程中途退出(低功耗、关机)也不丢已经查好的这一条。raw 已被别的路径改过值就跳过。
+func commitArtistAliasRecheck(raw, old, v string) bool {
+	artistAliasMu.Lock()
+	if artistAliasCache[raw] != old {
+		artistAliasMu.Unlock()
+		return false
+	}
+	artistAliasCache[raw] = v
+	if v == "" {
+		artistAliasRemoved[raw] = true
+	} else {
+		delete(artistAliasRemoved, raw)
+	}
+	artistAliasDirty = true
+	artistAliasMu.Unlock()
+	n := replaceCanonicalArtist(raw, old, v)
+	log.Printf("artist alias recheck: %q %q -> %q (canonical_artist on %d entries)", raw, old, v, n)
+	saveArtistAliasCache()
+	return true
 }
 
 // recheckMaxRemovedFloor:重核作废的条数到这么多、又超过一半时整批不改,见 recheckArtistAliases。

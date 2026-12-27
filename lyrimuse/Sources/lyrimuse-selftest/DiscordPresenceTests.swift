@@ -127,6 +127,12 @@ private func scopedHoldGateTests(t0: Date) {
     var offTarget = ScrobbleHold.TrackGate()
     expectEqual(offTarget.isHeld(track: "浮夸", bundle: "com.other.player", artist: "陈奕迅", title: "浮夸", playing: true, leases: scoped, now: t0), false,
                 "带播放器的开关: 别的播放器照常显示")
+    // 同一首歌(曲目键不含 bundle)认上之后换到没被挡的播放器:重判、不漏挡那个播放器的真实收听。
+    var switched = ScrobbleHold.TrackGate()
+    expectEqual(switched.isHeld(track: "浮夸", bundle: "com.test.player", artist: "陈奕迅", title: "浮夸", playing: true, leases: scoped, now: t0), true,
+                "带播放器的开关: 认上被挡的播放器")
+    expectEqual(switched.isHeld(track: "浮夸", bundle: "com.other.player", artist: "陈奕迅", title: "浮夸", playing: true, leases: scoped, now: t0), false,
+                "带播放器的开关: 同一首换到没被挡的播放器照常显示(按 bundle 重判)")
     expectEqual(ScrobbleHold.activeUntil(scoped, bundle: "com.test.player", now: t0.addingTimeInterval(3600)) != nil, true,
                 "带播放器的开关: 封顶两小时,一小时后还开着")
     // 不带播放器(挡所有)的租约写得再久也只到十分钟。

@@ -89,8 +89,9 @@ public enum AudirvanaPlayerInfo {
         const pid = Number(\(pid));
         if (!(pid > 0) || $.NSRunningApplication.runningApplicationWithProcessIdentifier(pid).isNil()) return JSON.stringify(null);
         const A = Application(pid);
-        if (globalThis.lyrimuseAudirvanaEvents !== pid) {
-            try { A.eventTypesReported = "TrackChanged"; globalThis.lyrimuseAudirvanaEvents = pid; } catch (e) {}
+        if (!globalThis.lyrimuseAudirvanaEvents) globalThis.lyrimuseAudirvanaEvents = {};
+        if (!globalThis.lyrimuseAudirvanaEvents[pid]) {
+            try { A.eventTypesReported = "TrackChanged"; globalThis.lyrimuseAudirvanaEvents[pid] = true; } catch (e) {}
         }
         try {
             const state = A.playerState();

@@ -481,7 +481,17 @@ public enum MediaControlClient {
     /// NSRunningApplication 在后台线程上偶尔返回空,保持期间别照它判(会提前放手)。
     private static var gapHoldPID: (bundleID: String, pid: pid_t)?
 
-    private static func processAlive(_ pid: pid_t) -> Bool { kill(pid, 0) == 0 || errno == EPERM }
+    private static func processAlive(_ pid: pid_t) -> Bool {
+        // `kill(≤0, 0)` 会打到整组进程、返回成功,误判成「在跑」。
+        guard pid > 0 else { return false }
+        return kill(pid, 0) == 0 || errno == EPERM
+    }
+
+    /// `NSRunningApplication` 偶尔给出 -1 / 0 这种无效进程号,记下来会被 `processAlive` 当成一直在跑,只认大于 0 的。纯函数。
+    public static func validPID(_ raw: pid_t?) -> pid_t? {
+        guard let raw, raw > 0 else { return nil }
+        return raw
+    }
 
     private static let runningPIDLock = NSLock()
     private static var runningPIDs: [String: pid_t] = [:]
@@ -493,7 +503,7 @@ public enum MediaControlClient {
         let cached = runningPIDs[bundleID]
         runningPIDLock.unlock()
         if let cached, processAlive(cached) { return cached }
-        let pid = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first?.processIdentifier
+        let pid = validPID(NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first?.processIdentifier)
         runningPIDLock.lock()
         runningPIDs[bundleID] = pid
         runningPIDLock.unlock()
@@ -502,8 +512,8 @@ public enum MediaControlClient {
 
     private static func noteGapHoldPID(_ bundleID: String) {
         if let cur = gapHoldPID, cur.bundleID == bundleID, processAlive(cur.pid) { return }
-        if let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first {
-            gapHoldPID = (bundleID, app.processIdentifier)
+        if let pid = validPID(NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first?.processIdentifier) {
+            gapHoldPID = (bundleID, pid)
         }
     }
 
@@ -4866,6 +4876,7 @@ public enum MediaControlClient {
     /// 记下自己发出的跳转,见 `isOwnSeekAnchor`。
     public nonisolated static func noteOwnSeek(to target: Double, at: Date) {
         YtmRsSessionAnchor.noteOwnSeek()
+        ReampSessionAnchor.noteOwnSeek()
         playingAnchorLock.lock()
         defer { playingAnchorLock.unlock() }
         lastOwnSeek = OwnSeek(target: target, at: at)

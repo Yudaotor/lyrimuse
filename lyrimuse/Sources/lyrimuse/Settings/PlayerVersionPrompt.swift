@@ -53,15 +53,7 @@ final class PlayerInstalledVersions: ObservableObject {
 
     private var refreshTask: Task<Void, Never>?
 
-    private init() {
-        NotificationCenter.default.addObserver(
-            forName: DebugDeepLinks.playerVersionOverrideNotification, object: nil, queue: .main
-        ) { [weak self] note in
-            MainActor.assumeIsolated {
-                self?.applyOverride(id: note.object as? String, version: note.userInfo?["version"] as? String)
-            }
-        }
-    }
+    private init() {}
 
     /// 真读到的加上调试覆盖,覆盖优先。`PlayerVersionStatus` 用这一份。
     var effective: [String: String] {
@@ -123,7 +115,8 @@ final class PlayerInstalledVersions: ObservableObject {
         }
     }
 
-    private func applyOverride(id: String?, version: String?) {
+    /// `debug/player-version` 深链直接调(页面没开过也生效:老做法靠通知,没人注册就丢了)。
+    func applyOverride(id: String?, version: String?) {
         guard let id else { overrides = [:]; return }
         if let version, !version.isEmpty {
             overrides[id] = version

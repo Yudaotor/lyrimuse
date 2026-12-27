@@ -91,13 +91,23 @@ public enum ScrobbleHold {
         let scopedMax = Int64(LyrimuseDeepLink.DebugCommand.maxScrobbleHoldMinutes) * 60
         var latest: Int64?
         for lease in leases where lease.since > 0 && Double(lease.since) <= nowSecs + 60 {
-            if !lease.bundle.isEmpty && lease.bundle != bundle { continue }
+            if !lease.bundle.isEmpty && !heldBundleMatches(lease.bundle, bundle) { continue }
             let maxSecs = lease.bundle.isEmpty ? globalMax : scopedMax
             let until = min(lease.until, lease.since + maxSecs)
             if nowSecs < Double(until), until > (latest ?? .min) { latest = until }
         }
         return latest.map { Date(timeIntervalSince1970: TimeInterval($0)) }
     }
+
+    /// 租约写的 `a` 和正在查的播放器 `b` 是不是同一个。开关(`debug/scrobble-hold` 的 `player=`)可能写成报上来的壳
+    /// (Safari 媒体进程 `com.apple.WebKit.GPU`、网页应用壳),也可能写成宿主(`com.apple.Safari`);查的那边同理。
+    /// 按本体 / 别名 / 网页宿主对齐,免得精确比对把 Safari 网页版的测试播放漏放进真实收听。跟引擎 `heldBundleMatches`
+    /// 同一套。纯函数,selftest 覆盖。
+    public static func heldBundleMatches(_ a: String, _ b: String) -> Bool {
+        PlayerBundleAliases.canonical(a) == PlayerBundleAliases.canonical(b) || hostBundle(a) == hostBundle(b)
+    }
+
+    private static func hostBundle(_ bundle: String) -> String { TrustedPlayers.mediaProxyOwner(of: bundle) ?? bundle }
 
     /// 歌手是合成测试曲专用的写法(名单 `testArtistPrefixes` / `testArtists`,生成自 `shared/test-tracks.json`),
     /// 或者歌手为空、歌名整串等于没写歌手标签的测试素材(`testUntaggedTitles`)。
@@ -187,6 +197,9 @@ public enum ScrobbleHold {
         public private(set) var parked: ParkedTracks
         /// `heldTrack` 是因为这个播放器停着的测试曲认上的:`dropParked` 放掉它时一起放掉。
         private var heldViaParkedBundle: String?
+        /// 认上 `heldTrack` 那一刻的播放器。曲目键不含 bundle,同一首歌换到没被挡的播放器时据此重判,
+        /// 免得带播放器的开关把那个播放器也一起漏挡。测试曲名单的挡不看它(按歌手歌名认、换播放器照旧挡)。
+        private var heldBundle: String?
 
         public init(parked: ParkedTracks = ParkedTracks()) {
             self.parked = parked
@@ -194,8 +207,9 @@ public enum ScrobbleHold {
 
         public mutating func isHeld(track: String, bundle: String, artist: String, title: String, playing: Bool,
                                     leases: [Lease], now: Date) -> Bool {
-            if heldTrack == track { return true }
+            if heldTrack == track, heldBundle == bundle { return true }
             heldTrack = nil
+            heldBundle = nil
             heldViaParkedBundle = nil
             parked.moveOn(bundle: bundle, artist: artist, title: title)
             if !ScrobbleHold.isTestTrack(artist: artist, title: title) {
@@ -211,6 +225,7 @@ public enum ScrobbleHold {
                 }
             }
             heldTrack = track
+            heldBundle = bundle
             return true
         }
 
@@ -219,6 +234,7 @@ public enum ScrobbleHold {
         public mutating func dropParked(bundle: String) -> Bool {
             if heldViaParkedBundle == bundle {
                 heldTrack = nil
+                heldBundle = nil
                 heldViaParkedBundle = nil
             }
             return parked.drop(bundle: bundle)

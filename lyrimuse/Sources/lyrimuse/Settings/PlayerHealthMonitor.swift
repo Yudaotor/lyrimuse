@@ -154,9 +154,11 @@ final class PlayerHealthMonitor: ObservableObject {
             if missingPlayers != self.automationMissingPlayers { self.automationMissingPlayers = missingPlayers }
             if fullDiskDenied != self.fullDiskAccessDeniedPlayers { self.fullDiskAccessDeniedPlayers = fullDiskDenied }
             if accessibilityMissing != self.accessibilityMissingPlayers { self.accessibilityMissingPlayers = accessibilityMissing }
+            // 协调器正在重启引擎时它短暂下线,不报「歌词引擎未运行」,否则侧栏「权限与服务」那一行的红点会在重启期间闪一下(14 章决策 390)。
+            let engineRunning = engine.isRunning || EngineRestartCoordinator.shared.isRestarting
             let latest = PlayerHealth.warnings(.init(
                 automationMissingPlayers: missingPlayers,
-                engineServiceEnabled: engineEnabled, engineRunning: engine.isRunning,
+                engineServiceEnabled: engineEnabled, engineRunning: engineRunning,
                 fullDiskAccessDeniedPlayers: fullDiskDenied, accessibilityMissingPlayers: accessibilityMissing))
             if latest != self.warnings { self.warnings = latest }
         }

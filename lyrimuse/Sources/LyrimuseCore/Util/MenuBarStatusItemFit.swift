@@ -297,6 +297,13 @@ public enum MenuBarStatusItemFit {
         min(1800, widenRetrySecs * pow(2, Double(min(max(failures, 1), 10) - 1)))
     }
 
+    /// 补判多久之后再试。胶囊在场(`liveActivities > 0`)时别排在一小时后:胶囊走时系统不发通知,得自己隔 roomBackoff
+    /// 再重读一次(到点只重读,地方不够照旧不放宽、不藏歌词),不然胶囊走了歌词最多还窄一小时。纯函数,selftest 覆盖。
+    public static func retryWait(base: TimeInterval, liveActivities: CGFloat, failures: Int) -> TimeInterval {
+        guard liveActivities > 0 else { return base }
+        return min(base, roomBackoff(failures: failures))
+    }
+
     /// 两次失败隔了这么久就不算连着的。要比 `roomBackoff` 的封顶长,不然等满一次就从头记、又从 1 分钟试起。
     /// 什么都没让出时,失败过两次之后也隔这么久放行一次。
     public static let widenForgetSecs: TimeInterval = 3600

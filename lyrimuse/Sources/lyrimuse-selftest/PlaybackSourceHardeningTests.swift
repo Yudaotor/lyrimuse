@@ -211,6 +211,10 @@ private func playbackStateTests() {
                 "焦点宽限: 回退已确认目标播放器不在 → 之后几拍记成问不到,不停在焦点被占那一档")
     expectEqual(MediaControlClient.failureWithoutFallbackTarget(targetConfirmedGone: false), nil,
                 "焦点宽限: 从没有过回退目标时不改失败原因")
+    expectEqual([MediaControlClient.validPID(1234), MediaControlClient.validPID(1), MediaControlClient.validPID(0),
+                 MediaControlClient.validPID(-1), MediaControlClient.validPID(nil)],
+                [1234, 1, nil, nil, nil],
+                "进程号卫生: NSRunningApplication 给的 -1 / 0 不记,免得 kill(≤0,0) 打到整组误判成在跑")
 
     expectEqual(LocalPlaybackSource.lyricsLookupDuration(isRadio: false, isMusicVideo: true, bundleID: nil, duration: 245), nil,
                 "查歌词时长: MV 当未知(引擎只用基条目,不建时长变体)")

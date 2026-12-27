@@ -78,8 +78,9 @@ public enum BrowserTabScan {
 
 /// 同一个浏览器此刻开着的几份(各是一个进程,标签页互不相通),按问的次序。见 02 章决策 429。
 public enum BrowserCopies {
-    /// 逐份问,交回非 nil 就停。某一份中途退出、用完自己那段时限,接着问下一份。都没有时:有一份没回,或者没有一份问成,
-    /// 就把那次失败抛出去,别当成「没有」;否则 nil。
+    /// 逐份问,交回非 nil 就停。某一份中途退出、用完自己那段时限,接着问下一份。只有一份都没问成(每一份都抛了)才把那次失败
+    /// 抛出去、别当成「没有」;只要有一份问成了(哪怕交回 nil),调用方就已经拿到确定答复(连同它自己攒下的兜底),交回 nil,
+    /// 别因为另一份后来超时就把先前那份的结果整个作废。
     public static func first<B, T>(_ copies: [B], ask: (B) throws -> T?) throws -> T? {
         var failure: AppleEventTarget.Failure?
         var reached = false
@@ -91,7 +92,7 @@ public enum BrowserCopies {
                 if failure == nil || noReply(error) { failure = error }
             }
         }
-        if let failure, !reached || noReply(failure) { throw failure }
+        if let failure, !reached { throw failure }
         return nil
     }
 

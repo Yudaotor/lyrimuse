@@ -1,5 +1,5 @@
 {
-  "$doc": "测试期开关租约表(lyrimuse-scrobble-hold.json)此刻对某个播放器开到什么时候:引擎 scrobbleHoldUntil 与 App ScrobbleHold.activeUntil 跑同一批样例。match 是正在查的那个播放器 bundle;每条租约可带 bundle,不带就是挡所有播放器。挡所有的那条从 since 起封顶十分钟,只挡一个播放器的封顶两小时。until 为 0 = 关着。时刻都是 Unix 秒。",
+  "$doc": "测试期开关租约表(lyrimuse-scrobble-hold.json)此刻对某个播放器开到什么时候:引擎 scrobbleHoldUntil 与 App ScrobbleHold.activeUntil 跑同一批样例。match 是正在查的那个播放器 bundle;每条租约可带 bundle,不带就是挡所有播放器。挡所有的那条从 since 起封顶十分钟,只挡一个播放器的封顶两小时。until 为 0 = 关着。时刻都是 Unix 秒。租约 bundle 与 match 按本体 / 别名 / 网页宿主对齐(heldBundleMatches):Safari 网页版开关写 com.apple.WebKit.GPU 或 com.apple.Safari 都认同一个。",
   "cases": [
     {"name": "没有租约", "now": 1800000000, "match": "com.apple.Music", "holds": [], "until": 0},
     {"name": "挡所有的开着", "now": 1800000000, "match": "com.apple.Music", "holds": [{"id": "a", "since": 1799999940, "until": 1800000540}], "until": 1800000540},
@@ -17,6 +17,18 @@
                {"id": "b", "since": 1800000000, "until": 1800007200, "bundle": "com.coolapk.Muso"}], "until": 1800007200},
     {"name": "混着:本机那条给别的播放器就只剩全局", "now": 1800000000, "match": "com.apple.Music",
      "holds": [{"id": "c", "since": 1800000000, "until": 1800000600},
-               {"id": "b", "since": 1800000000, "until": 1800007200, "bundle": "com.coolapk.Muso"}], "until": 1800000600}
+               {"id": "b", "since": 1800000000, "until": 1800007200, "bundle": "com.coolapk.Muso"}], "until": 1800000600},
+    {"name": "Safari 网页版:开关写媒体进程壳、查的是宿主也算同一个", "now": 1800003600, "match": "com.apple.Safari",
+     "holds": [{"id": "a", "since": 1800000000, "until": 1800018000, "bundle": "com.apple.WebKit.GPU"}], "until": 1800007200},
+    {"name": "Safari 网页版:开关写宿主、查的是媒体进程壳也算同一个", "now": 1800003600, "match": "com.apple.WebKit.GPU",
+     "holds": [{"id": "a", "since": 1800000000, "until": 1800018000, "bundle": "com.apple.Safari"}], "until": 1800007200},
+    {"name": "别名播放器:开关写别名、查的是本体算同一个", "now": 1800003600, "match": "com.audirvana.Audirvana-Studio",
+     "holds": [{"id": "a", "since": 1800000000, "until": 1800018000, "bundle": "com.audirvana.Audirvana"}], "until": 1800007200},
+    {"name": "对齐不越界:Safari 的开关不挡原生播放器", "now": 1800003600, "match": "com.apple.Music",
+     "holds": [{"id": "a", "since": 1800000000, "until": 1800018000, "bundle": "com.apple.Safari"}], "until": 0},
+    {"name": "查的播放器认不出来(match 空):只挡一个的那条不认它", "now": 1800003600, "match": "",
+     "holds": [{"id": "a", "since": 1800000000, "until": 1800018000, "bundle": "com.coolapk.Muso"}], "until": 0},
+    {"name": "查的播放器认不出来(match 空):挡所有的那条照旧认", "now": 1800000300, "match": "",
+     "holds": [{"id": "a", "since": 1800000000, "until": 1800000540}], "until": 1800000540}
   ]
 }

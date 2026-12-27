@@ -46,6 +46,17 @@ func TestPushHoldBlocksAllButTestPushes(t *testing.T) {
 	}
 }
 
+// 推送暂停不按播放器分:带 bundle 的租约(测试期开关 player= 写的)照样挡推送。
+// scrobbleHoldUntil 查认不出的播放器时会跳过带 bundle 的租约,pushHold 走 acceptAllBundles 不跳,两者口径不同。
+func TestPushHoldHonorsBundleScopedLeases(t *testing.T) {
+	now := time.Now()
+	usePushHold(t, []scrobbleHoldLease{{ID: "scoped", Since: now.Unix(),
+		Until: now.Add(time.Hour).Unix(), Bundle: "com.coolapk.Muso"}})
+	if pushHoldUntil(now).IsZero() {
+		t.Fatal("推送暂停应认带 bundle 的租约、挡住推送")
+	}
+}
+
 func TestPushHoldOffOrExpiredSends(t *testing.T) {
 	now := time.Now()
 	for name, holds := range map[string][]scrobbleHoldLease{

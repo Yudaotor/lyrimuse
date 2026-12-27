@@ -34,9 +34,6 @@ enum DebugDeepLinks {
     static let menuBarPopoverNotification = Notification.Name("lyrimuse.debug.menuBarPopover")
     /// `debug/player-variants`:object 是播放器 rawValue(String,nil = 收起),设置「音乐 App」网格收到后打开那一格的版本浮层。
     static let playerVariantsNotification = Notification.Name("lyrimuse.debug.playerVariants")
-    /// `debug/player-version`:object 是 bundle id(String,nil = 清空全部覆盖),userInfo 的 `version` 是要塞的版本号。
-    /// 只覆盖「播放器」页读到的安装版本,验版本落后标记用,不碰真播放器。
-    static let playerVersionOverrideNotification = Notification.Name("lyrimuse.debug.playerVersionOverride")
     /// `debug/player-version-popover` 的开合和翻页:object 是 bundle id(String,nil = 收起),userInfo 的 `action` 是 `open`(网格收)
     /// 或 `feedback`(开着的浮层收)。
     static let playerVersionPopoverNotification = Notification.Name("lyrimuse.debug.playerVersionPopover")
@@ -864,8 +861,7 @@ enum DebugDeepLinks {
             FeatureSettingsStore.shared.setPlayerVariant(bundleID, on: on)
             logger.notice("debug player variant \(bundleID, privacy: .public) on=\(on, privacy: .public) off now=\(FeatureSettingsStore.shared.playerVariantsOff.sorted().joined(separator: ","), privacy: .public)")
         case let .playerVersionOverride(id, version):
-            NotificationCenter.default.post(name: playerVersionOverrideNotification, object: id,
-                                            userInfo: version.map { ["version": $0] })
+            PlayerInstalledVersions.shared.applyOverride(id: id, version: version)
             logger.notice("debug player version override id=\(id ?? "off", privacy: .public) version=\(version ?? "-", privacy: .public)")
         case let .playerVersionPopover(id, action):
             playerVersionPopover(id: id, action: action)

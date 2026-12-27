@@ -2763,6 +2763,7 @@ struct LyricsManagerView: View {
             guard closedContent.windowAppeared() else { return }
             AuxiliaryWindowActivation.windowDidAppear("lyrics-manager")
             store.holdSnapshot("lyrics-manager")
+            EnrichCacheStore.scheduleTrashVolumeRefresh()
         }
         // 切回 App 时重新读一次盘。
         //
@@ -2895,7 +2896,7 @@ struct LyricsManagerView: View {
         }
         let pending = Set(pendingDeleteKeys)
         let manual = store.summaries.filter { pending.contains($0.key) && $0.isManualOriginal }.count
-        if EnrichCacheStore.deletionTakesSnapshot(count: pendingDeleteKeys.count) {
+        if EnrichCacheStore.deletionTakesSnapshotForDisplay(count: pendingDeleteKeys.count) {
             guard manual > 0 else {
                 return L10n.t("已导出的歌词文件将一并删除。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同")
             }
@@ -2985,7 +2986,7 @@ struct LyricsManagerView: View {
                         }
                     }
                     if manual > 0 {
-                        Text(EnrichCacheStore.deletionTakesSnapshot(count: picked.count)
+                        Text(EnrichCacheStore.deletionTakesSnapshotForDisplay(count: picked.count)
                              ? L10n.t("删除前会自动备份，可在「⋯」菜单中恢复") : L10n.t("人工修正过的歌词删除后无法恢复"))
                             .font(.callout)
                             .foregroundStyle(.secondary)

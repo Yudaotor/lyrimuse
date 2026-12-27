@@ -176,7 +176,7 @@ public enum YtmRsSessionAnchor {
     }
 
     /// Lyrimuse 自己发了跳转:之后那份位置可能正好是目标,不再当旧位置。
-    static func noteOwnSeek() {
+    public static func noteOwnSeek() {
         lock.lock()
         defer { lock.unlock() }
         resume = nil

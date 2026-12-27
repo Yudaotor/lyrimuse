@@ -258,6 +258,29 @@ func runSpotubeTests() {
                      PlayerOpenFile.isPlayerCache("/Volumes/D/Music/a.m4a", fileExists: index),
                      PlayerOpenFile.isPlayerCache("/private/var/folders/x/T/spotube_downloads/9f_staged.m4a", fileExists: index)],
                     [true, false, true], "Spotube 缓存: 换过的缓存目录按里面的索引认,正在下载的暂存文件也不算本机文件")
+        // 决策 433:每个目录看一次。有的记住不再查盘,没有的只短时间记、过后再查一次。
+        do {
+            let t0 = Date(timeIntervalSince1970: 1000)
+            var memo: [String: (exists: Bool, checkedAt: Date)] = [:]
+            var probes = 0
+            func has(_ dir: String, _ at: Double, _ exists: Bool) -> Bool {
+                PlayerOpenFile.cachedDirHasIndex(dir: dir, memo: &memo, now: t0.addingTimeInterval(at), negativeTTL: 60) {
+                    _ in probes += 1; return exists
+                }
+            }
+            let hit = [has("/cache", 0, true), has("/cache", 5, true), has("/cache", 999, true)]
+            let hitProbes = probes
+            probes = 0
+            let miss = [has("/music", 0, false), has("/music", 30, false), has("/music", 61, false)]
+            expectEqual(hit, [true, true, true], "Spotube 缓存: 有索引的目录三次都报有")
+            expectEqual(miss, [false, false, false], "Spotube 缓存: 没索引的目录三次都报没有")
+            expectEqual([hitProbes, probes], [1, 2], "Spotube 缓存: 有索引的目录只查一次盘,没有的 60 秒后才再查")
+            expectEqual([PlayerOpenFile.cacheIndexNeedsProbe(cached: nil, now: t0),
+                         PlayerOpenFile.cacheIndexNeedsProbe(cached: (true, t0), now: t0.addingTimeInterval(999)),
+                         PlayerOpenFile.cacheIndexNeedsProbe(cached: (false, t0), now: t0.addingTimeInterval(30), negativeTTL: 60),
+                         PlayerOpenFile.cacheIndexNeedsProbe(cached: (false, t0), now: t0.addingTimeInterval(60), negativeTTL: 60)],
+                        [true, false, false, true], "Spotube 缓存: 查盘判据")
+        }
         let tags = P.identity(path: "/m/b.flac", tags: LocalAudioFileTags(title: "Two", artist: "A; B", album: "LP", duration: 27))
         let bare = P.identity(path: "/m/02 Song.flac", tags: nil)
         expectEqual([tags.artist, tags.title, tags.album, bare.artist, bare.title], ["A, B", "Two", "LP", "", "02 Song"],

@@ -139,6 +139,30 @@ func TestRecheckArtistAliasesKeepsAllOnMassDrop(t *testing.T) {
 	}
 }
 
+// 过半作废这批整批不删,但同一批里查到的合法更正照旧当场落盘(整队写回时这条会被一起丢掉,下次启动才补)。
+func TestRecheckArtistAliasesCommitsFixWhenMassDrop(t *testing.T) {
+	withFakeMBFetch(t, fakeMBArtists(map[string][2]string{
+		"Jay Chou": {"周杰伦", "Jay Chou"}, // 查到更正,且别名里有 raw、认定是这位
+	}, nil)) // 其余谁都搜不到 -> 作废
+	old := map[string]string{"A1": "甲", "A2": "乙", "A3": "丙", "A4": "丁", "A5": "戊", "Jay Chou": "周董"}
+	withArtistAliasCache(t, old)
+	withEnrichCache(t, nil)
+	changed, complete := recheckArtistAliases(context.Background(), migrationScope{all: true})
+	if changed != 1 || complete {
+		t.Errorf("过半作废不删,但合法更正落盘,got changed=%d complete=%v", changed, complete)
+	}
+	artistAliasMu.Lock()
+	defer artistAliasMu.Unlock()
+	if artistAliasCache["Jay Chou"] != "周杰伦" {
+		t.Errorf("合法更正要当场落盘: %q", artistAliasCache["Jay Chou"])
+	}
+	for _, k := range []string{"A1", "A2", "A3", "A4", "A5"} {
+		if artistAliasCache[k] != old[k] {
+			t.Errorf("过半作废这批不删: %s=%q", k, artistAliasCache[k])
+		}
+	}
+}
+
 // 排序名原样、倒成「名 姓」都认;排序名对不上的照旧不认。
 func TestMBNameBelongsToArtistBySortName(t *testing.T) {
 	zh := []mbAlias{{Name: "蕭煌奇", Locale: "zh", Type: "Artist name"}}

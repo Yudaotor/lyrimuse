@@ -4431,8 +4431,33 @@ private func menuControlDispatchTests() {
                     "按主程序认 App 进程: 知道主程序时同目录的 crashpad_handler 不算,不知道时退回整个目录")
         expectEqual(sourceBytes(read("PlayerProcess.swift"), contain: "if let pid = appPIDs(bundleURL: url, in: table).first(where: { $0 != gone })"), true,
                     "播放器进程(契约): 按内核进程表兜底时只认主程序")
+        expectEqual(sourceBytes(read("PlayerProcess.swift"),
+                                contain: "let root = wrappedBundleURL(bundleURL.resolvingSymlinksInPath())"), true,
+                    "播放器进程(契约): appPIDs 先解析 iPad 版的 Wrapper 里层包")
+        iPadWrappedBundleResolves()
         expectEqual(PlayerProcess.pid(bundleID: "me.yudaotor.lyrimuse.no-such-player"), nil, "没装的 bundle id 找不到进程")
     }
+}
+
+/// iPad 版(iOS App 跑在 Mac 上)真正的包在 Wrapper/里层.app、外层没有 Contents/Info.plist:appPIDs 要换成里层那个包才认得出主程序。
+private func iPadWrappedBundleResolves() {
+    let fm = FileManager.default
+    let base = fm.temporaryDirectory.appendingPathComponent("lyri-ipad-\(UUID().uuidString)")
+    defer { try? fm.removeItem(at: base) }
+    let ipad = base.appendingPathComponent("Foo.app")
+    let inner = ipad.appendingPathComponent("Wrapper/Payload.app")
+    let mac = base.appendingPathComponent("Bar.app")
+    let macContents = mac.appendingPathComponent("Contents")
+    for dir in [inner, macContents] { try? fm.createDirectory(at: dir, withIntermediateDirectories: true) }
+    try? Data().write(to: macContents.appendingPathComponent("Info.plist"))
+    let bare = base.appendingPathComponent("Bare.app")
+    try? fm.createDirectory(at: bare, withIntermediateDirectories: true)
+    func resolved(_ url: URL) -> String { PlayerProcess.wrappedBundleURL(url).resolvingSymlinksInPath().path }
+    expectEqual([resolved(ipad) == inner.resolvingSymlinksInPath().path,
+                 resolved(mac) == mac.resolvingSymlinksInPath().path,
+                 resolved(bare) == bare.resolvingSymlinksInPath().path],
+                [true, true, true],
+                "iPad 包解析: 外层缺 Info.plist 换成 Wrapper 里层,普通 App 和没有 Wrapper 的原样返回")
 }
 
 /// 写「喜欢」之前核对点的是不是在放的这首(07 章决策 244)。

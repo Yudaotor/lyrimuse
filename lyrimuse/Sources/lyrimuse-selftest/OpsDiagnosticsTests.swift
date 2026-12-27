@@ -666,6 +666,23 @@ func runOpsDiagnosticsTests() {
                     "引擎存活: 中间看到过一次进程,不在的起点从那之后算")
     }
 
+    // ---- 引擎重启期间不算「需要处理」(权限卡与侧栏红点不闪) ----
+    //
+    // EngineRestartCoordinator 重启引擎时它短暂下线:权限页那张「需要处理」卡会把引擎行跳上去再跳回,
+    // 侧栏「权限与服务」那一行的红点也会闪一下。两处都靠 isRestarting 挡掉,这里钉住接线没被删。
+    do {
+        print("\n== 引擎重启不算待处理 ==")
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let settings = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/SettingsView.swift"), encoding: .utf8)) ?? ""
+        let monitor = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/Settings/PlayerHealthMonitor.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(settings, "let engineNeedsAttention = engineStateLoaded && !shownEngineState.isRunning && !engineRestarting"), true,
+                    "重启不待处理: 权限卡 engineNeedsAttention 带 !engineRestarting")
+        expectEqual(sourceHas(settings, ".onReceive(EngineRestartCoordinator.shared.$isRestarting) { restarting in"), true,
+                    "重启不待处理: 设置页订阅 EngineRestartCoordinator.isRestarting")
+        expectEqual(sourceHas(monitor, "let engineRunning = engine.isRunning || EngineRestartCoordinator.shared.isRestarting"), true,
+                    "重启不待处理: 健康检查在重启期间不发「引擎未运行」告警")
+    }
+
     // ---- BlockingCallGate(可能永久阻塞的同步调用) ----
     //
     // 自动化权限查询(AEDeterminePermissionToAutomateTarget)会无限期不返回,见 02 章决策 8。

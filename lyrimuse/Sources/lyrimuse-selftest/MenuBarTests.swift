@@ -2570,6 +2570,17 @@ func runMenuBarTests() {
                     "状态栏放回来: 胶囊让出 16 以上才放行,第二次失败后至少隔 2 分钟")
         expectEqual([1, 2, 3, 5, 6, 99].map { MenuBarStatusItemFit.roomBackoff(failures: $0) }, [60, 120, 240, 960, 1800, 1800],
                     "状态栏放回来: 胶囊来去时隔多久放宽,1 分钟起加倍、半小时封顶")
+        // 补判排在一小时后、这期间又有胶囊在场:取 min(一小时, roomBackoff),胶囊走了不用等满一小时才放宽。
+        expectEqual([MenuBarStatusItemFit.retryWait(base: 3540, liveActivities: 0, failures: 2),
+                     MenuBarStatusItemFit.retryWait(base: 3540, liveActivities: 65, failures: 2),
+                     MenuBarStatusItemFit.retryWait(base: 3540, liveActivities: 65, failures: 4),
+                     MenuBarStatusItemFit.retryWait(base: 40, liveActivities: 65, failures: 2)],
+                    [3540, 120, 480, 40], "状态栏放回来: 胶囊在场时补判不排一小时后,取 min(wait, roomBackoff)")
+        let statusWiden = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/MenuBar/MenuBarStatusItem.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(statusWiden, "MenuBarStatusItemFit.retryWait(base: wait, liveActivities: lastLiveActivityWidth, failures: failure.failures)")
+                    && sourceHas(statusWiden, "base: wait, liveActivities: lastLiveActivityWidth, failures: block.failure.failures)"), true,
+                    "状态栏放回来(接线): 两处补判都走 retryWait 封顶")
         func waits(_ pills: CGFloat, room: CGFloat?, cap: CGFloat? = nil, iconOnly: Bool = true) -> Bool {
             MenuBarStatusItemFit.waitsForLiveActivities(pills, room: room, cap: cap, iconOnly: iconOnly, fullLength: 274, minimumLength: 105)
         }
@@ -2699,7 +2710,7 @@ func runMenuBarTests() {
         let widen = sourceBody("private func widenIfRoom(content: CGRect)", in: item)
         expectEqual(sourceHas(widen, "guard neighborNeed != nil, fitCap != nil || fitIconOnly,\nMenuBarOccupancy.shared.hasReadings(since: neighborResumeMark) else { return }")
                     && sourceHas(widen, "let neighbors = neighborWidth(content: content, screens: screens)\nlet room = fittingLength(content: content, screens: screens, neighbors: neighbors)\nlet full = fullSlotLength")
-                    && sourceHas(widen, "let length = MenuBarStatusItemFit.attemptLength(widening, fullLength: full)\nif let block = widenBlock, block.screen == screen {\nif block.failure.isStale(exited: Self.hasExited) {\nclearFitFailure()\n} else {\nlet wait = block.failure.wait(attempt: length, liveActivities: lastLiveActivityWidth, rightEdge: content.maxX, at: Date())\nguard wait <= 0 else { return scheduleWidenRetry(after: wait) }\n}\n}")
+                    && sourceHas(widen, "let length = MenuBarStatusItemFit.attemptLength(widening, fullLength: full)\nif let block = widenBlock, block.screen == screen {\nif block.failure.isStale(exited: Self.hasExited) {\nclearFitFailure()\n} else {\nlet wait = block.failure.wait(attempt: length, liveActivities: lastLiveActivityWidth, rightEdge: content.maxX, at: Date())\nguard wait <= 0 else {\nreturn scheduleWidenRetry(after: MenuBarStatusItemFit.retryWait(\nbase: wait, liveActivities: lastLiveActivityWidth, failures: block.failure.failures))\n}\n}\n}")
                     && sourceHas(widen, "lastWiden = (fitCap, fitIconOnly, length, room, neighbors, neighborOwners, content.maxX, screen)")
                     && sourceHas(widen, "fitIconOnly = false\nrefresh()\n}"), true,
                     "状态栏放回来(契约): 收窄过或只留图标时停稳在菜单栏上就按此刻的位置放宽,记下放宽前的样子")
@@ -2717,7 +2728,7 @@ func runMenuBarTests() {
         let failure = sourceBody("private func recordFitFailure(length: CGFloat, owners: Set<pid_t> = [], rightEdge: CGFloat, screen: CGRect)", in: item)
         expectEqual(sourceHas(failure, "liveActivities: lastLiveActivityWidth,\nowners: owners.union(neighborOwners), rightEdge: rightEdge, at: Date())")
                     && sourceHas(failure, "let failure = widenBlock.flatMap { $0.screen == screen ? $0.failure.adding(next) : nil } ?? next")
-                    && sourceHas(failure, "scheduleWidenRetry(after: failure.wait(attempt: length, liveActivities: lastLiveActivityWidth, rightEdge: rightEdge, at: Date()))")
+                    && sourceHas(failure, "let wait = failure.wait(attempt: length, liveActivities: lastLiveActivityWidth, rightEdge: rightEdge, at: Date())\nscheduleWidenRetry(after: MenuBarStatusItemFit.retryWait(base: wait, liveActivities: lastLiveActivityWidth, failures: failure.failures))")
                     && sourceHas(sourceBody("private func scheduleWidenRetry(after secs: TimeInterval)", in: item),
                                  "widenRetry?.cancel()\nlet work = DispatchWorkItem { [weak self] in\nself?.widenRetry = nil\nself?.schedulePlacementCheck()\n}\nwidenRetry = work\nDispatchQueue.main.asyncAfter(deadline: .now() + secs + 0.1, execute: work)"), true,
                     "状态栏放回来(契约): 同一块屏上放不下就累加,不看估长和别家宽度变没变;到了能再试的时刻补一次判定,同时只排一个")

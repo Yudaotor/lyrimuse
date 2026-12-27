@@ -87,6 +87,14 @@ public enum ReampSessionAnchor {
         return unsignalledStartSecs - anchor.elapsed
     }
 
+    /// Lyrimuse 自己发了跳转:清掉起播记录,之后那份位置不再当没跟上的补报。
+    public static func noteOwnSeek() {
+        lock.lock()
+        defer { lock.unlock() }
+        state.startedAt = nil
+        state.base = nil
+    }
+
     /// 会话换成别家(`emptiedAt` 为 nil)或空了之后的状态:认出的那份留着(焦点还回来、单问那份还会读到它),别的重来;空了的,
     /// 之后来的第一份按那一刻起算(自己刚接手)。纯函数,selftest 覆盖。
     public static func left(_ state: State, emptiedAt: Double?) -> State {
@@ -111,6 +119,11 @@ public enum ReampSessionAnchor {
             if let anchor = line.anchor, missing > 0 {
                 out.late = anchor
                 out.lead = missing
+            } else if let anchor = line.anchor, let startedAt = state.startedAt, anchor.at >= startedAt,
+                      anchor.elapsed >= (state.base ?? 0) - baseToleranceSecs {
+                // 翻「在放」之后来过一份准时锚点:之后位置比它小的是跳转,不再拿起点当补报比。
+                out.startedAt = nil
+                out.base = nil
             }
             out.parked = nil
         }

@@ -481,6 +481,28 @@ func runSettingsInteractionTests() {
         expectEqual(engine, all, "通知平台排列: 引擎 notify.go 的平台常量跟 App 一致")
     }
 
+    // ---- 账号页保存失败不自动重存(14 章决策 394)----
+    //
+    // 账号卡文本字段自动保存走 config.objectWillChange 的 1.2s 去抖。save() 失败时 lastError 是 @Published,置它又发一次
+    // objectWillChange、1.2s 后又触发 performAutoSave——内容没变、再存又失败,成了死循环。修法:save() 失败记下当时的快照,
+    // performAutoSave 用 autoSaveHasFreshChanges(有改动且跟上次失败那份不同)判要不要再跑;成功或 commitSnapshot 清掉。
+    // ConfigStore 是单例、固定路径、改真 config.json / 钥匙串不安全,这里按源码钉接线,真机在隔离数据目录验循环真的断了。
+    do {
+        let base = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let configStore = (try? String(contentsOf: base.appendingPathComponent("lyrimuse/Settings/ConfigStore.swift"), encoding: .utf8)) ?? ""
+        let accountTab = (try? String(contentsOf: base.appendingPathComponent("lyrimuse/AccountLinkingTab.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(configStore, "public var autoSaveHasFreshChanges: Bool { isDirty && currentSnapshot != lastFailedSnapshot }"), true,
+                    "保存失败不重存: ConfigStore 有 autoSaveHasFreshChanges 门控")
+        expectEqual(sourceHas(configStore, "private var lastFailedSnapshot: Snapshot?"), true,
+                    "保存失败不重存: ConfigStore 记下上次失败的快照")
+        expectEqual(sourceCount(sourceBody("public func save() async -> Bool {", in: configStore), "lastFailedSnapshot = currentSnapshot") >= 4, true,
+                    "保存失败不重存: save() 每条失败分支都记下失败快照")
+        expectEqual(sourceHas(sourceBody("public func commitSnapshot() {", in: configStore), "lastFailedSnapshot = nil"), true,
+                    "保存失败不重存: 保存成功清掉失败快照")
+        expectEqual(sourceHas(sourceBody("private func performAutoSave() async {", in: accountTab), "guard config.autoSaveHasFreshChanges, !isSaving else { return }"), true,
+                    "保存失败不重存: 自动保存用 autoSaveHasFreshChanges 不是 isDirty")
+    }
+
     // ---- 保存时的键差分(EngineRestartPolicy.changedKeys,只给日志用)----
     do {
         // 键差分:值变了 / 键被删 / 键新增都算变,值没变不算。

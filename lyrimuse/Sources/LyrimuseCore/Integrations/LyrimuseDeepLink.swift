@@ -32,7 +32,7 @@ import LyrimuseCoreLyrics
 ///     confetti                      彩蛋:灵动岛开着时在它下沿撒一把金色碎屑,3 秒内只认一次(不对外,`easterEggHosts`)
 ///     debug/<命令>                  本机验证用(见 `DebugCommand`),只在本机偏好 `debug:deepLinks` 打开时才执行
 ///     debug/screen-geometry         各块屏的几何读数、灵动岛几何与窗口层级、屏幕顶边附近别的进程的窗口写成 JSON(只读)
-///     debug/scrobble-hold?minutes=60&id=<名字>   测试期开关:这段时间放的歌不记收听(`off=1` 收掉)
+///     debug/scrobble-hold?minutes=10&id=<名字>[&player=<bundle id>]   测试期开关:这段时间放的歌不记收听;不带 player 挡所有播放器、最多 10 分钟,带 player 只挡那个、最多 120(`off=1` 收掉)
 ///     debug/scrobble-hold-parked[?drop=<bundle id>]   各播放器停着的测试曲:写回执;带 drop 放掉那个播放器的那一首
 ///     debug/force-hover?style=glass-row   这一种玻璃按钮样式的淡底一律画成悬停态,不看指针(`off=1` 收掉)
 ///     debug/star-prompt?state=due   菜单栏面板顶部「点个 star」当作该出(`with-update` 连「已更新到 X」一起,`auto` 收掉):不写记录

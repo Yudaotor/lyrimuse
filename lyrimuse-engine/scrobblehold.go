@@ -49,12 +49,22 @@ type scrobbleHoldFile struct {
 	Holds []scrobbleHoldLease `json:"holds"`
 }
 
-// holdLeaseQuery:holdLeasesUntil 的口径。matchBundle 非空时只认挡所有播放器(Bundle 为空)或正好挡这个播放器的租约;
-// 空(推送暂停)时所有租约都认。Bundle 为空的租约封顶 globalMax,写了 Bundle 的封顶 scopedMax。
+// holdLeaseQuery:holdLeasesUntil 的口径。只认挡所有播放器(Bundle 为空)或正好挡这个播放器(matchBundle)的租约;
+// matchBundle 为空(播放器认不出来)时只剩挡所有的那条,跟 App ScrobbleHold.activeUntil 口径一致。acceptAllBundles
+// (推送暂停)时所有租约一律都认、不按 matchBundle 收窄。Bundle 为空的租约封顶 globalMax,写了 Bundle 的封顶 scopedMax。
 type holdLeaseQuery struct {
-	matchBundle string
-	globalMax   time.Duration
-	scopedMax   time.Duration
+	matchBundle      string
+	acceptAllBundles bool
+	globalMax        time.Duration
+	scopedMax        time.Duration
+}
+
+// heldBundleMatches:测试期开关租约写的 bundle 和正在查的播放器是不是同一个。开关(debug/scrobble-hold 的 player=)可能
+// 写成报上来的壳(Safari 的媒体进程 com.apple.WebKit.GPU、网页应用壳),也可能写成宿主(com.apple.Safari);查的那边同理。
+// 按本体 / 别名 / 网页宿主对齐,跟 Last.fm 排除名单的 bundleInExclusion 同一套,免得精确比对把 Safari 网页版的测试播放漏放进真实收听。
+// Swift 侧 ScrobbleHold.heldBundleMatches 同一套。
+func heldBundleMatches(a, b string) bool {
+	return canonicalPlayerBundleID(a) == canonicalPlayerBundleID(b) || playerHostBundleID(a) == playerHostBundleID(b)
 }
 
 // scrobbleHoldUntil:bundle 这个播放器此刻被测试期开关挡到什么时候;没挡返回零值。文件不在、读不了、解析不了都当关着
@@ -87,8 +97,9 @@ func holdLeasesUntil(path, label string, now time.Time, q holdLeaseQuery) time.T
 		if h.Since <= 0 || since.After(now.Add(time.Minute)) {
 			continue
 		}
-		// 查某个播放器时,只认挡所有播放器的和正好挡它的。
-		if q.matchBundle != "" && h.Bundle != "" && h.Bundle != q.matchBundle {
+		// 查某个播放器时,只认挡所有播放器的和正好挡它的(本体 / 别名 / 网页宿主对齐);matchBundle 为空(认不出播放器)时
+		// 只剩挡所有的那条。acceptAllBundles(推送暂停)不按播放器收窄,所有租约都认。
+		if !q.acceptAllBundles && h.Bundle != "" && !heldBundleMatches(h.Bundle, q.matchBundle) {
 			continue
 		}
 		maxSpan := q.scopedMax
@@ -181,17 +192,22 @@ func (p *poller) testHoldReason(bundle, artist, title string, now time.Time) str
 // 不是因为名单挡的,记成这个播放器停着的测试曲(开关收掉之后、重启之后照旧认)。因为开关挡、这一拍会话没在放的
 // 只挡这一拍,不记进会话、不记成停着的测试曲。
 func (p *poller) heldForTest(s *playSession, artist, title string, now time.Time) bool {
-	if s.scrobbleHold != "" {
+	// 认上那一刻的播放器还是这一拍的播放器才直接返回;换到别的播放器(会话 key 不含 bundle,同一首歌照旧是这个 session)就重判。
+	if s.scrobbleHold != "" && s.scrobbleHoldBundle == s.meta.Bundle {
 		return true
 	}
 	reason := p.testHoldReason(s.meta.Bundle, artist, title, now)
 	if reason == "" {
+		// 认上之后换了播放器、新的这个没被挡:撤掉记录,照常记收听。
+		s.scrobbleHold = ""
+		s.scrobbleHoldBundle = ""
 		return false
 	}
 	if reason != testTrackHoldReason && reason != parkedTestTrackHoldReason && !p.sessionPlaying(s) {
 		return true
 	}
 	s.scrobbleHold = reason
+	s.scrobbleHoldBundle = s.meta.Bundle
 	if reason != testTrackHoldReason {
 		p.parked.park(s.meta.Bundle, artist, title, now)
 	}

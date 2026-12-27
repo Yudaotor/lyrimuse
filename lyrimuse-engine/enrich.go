@@ -3515,6 +3515,15 @@ func commitEnrichEntrySince(key string, e enrichEntry, stamp uint64) {
 	// 升级重试、重评在各自的写回处调同一个函数(见 retryLyricsUpgrade / rescoreLyrics 末尾)。
 	// 写歌词的路径少挂一处就会又长出一条分歧。
 	adoptCrossAlbumSiblingLyrics(key, &e)
+	// 整条写回前重新认定「歌词正确」:认可不记改动序号(见 applyConfirmLyrics),没改正文的后台一轮也会走到这里整条写回。
+	// e 自己(整理路径 rebindLyricsConfirmation 带过来的)、或缓存现值(用户此刻点的),指纹对得上即将写的这份正文才算,
+	// 对不上就清掉(别把捕获那一刻的旧认可当真)。
+	if fp := manualPickFingerprint(e.Lyrics.String()); e.LyricsConfirmedSHA != fp {
+		e.LyricsConfirmedSHA = ""
+		if cur, ok := enrichCache[key]; ok && fp != "" && cur.LyricsConfirmedSHA == fp {
+			e.LyricsConfirmedSHA = fp
+		}
+	}
 	if _, existed := enrichCache[key]; !existed {
 		enrichPendingHasNew = true
 	}

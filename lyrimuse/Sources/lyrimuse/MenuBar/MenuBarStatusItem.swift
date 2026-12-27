@@ -2082,7 +2082,8 @@ final class MenuBarStatusItem: NSObject {
         let failure = widenBlock.flatMap { $0.screen == screen ? $0.failure.adding(next) : nil } ?? next
         clearFitFailure()
         widenBlock = (failure, screen)
-        scheduleWidenRetry(after: failure.wait(attempt: length, liveActivities: lastLiveActivityWidth, rightEdge: rightEdge, at: Date()))
+        let wait = failure.wait(attempt: length, liveActivities: lastLiveActivityWidth, rightEdge: rightEdge, at: Date())
+        scheduleWidenRetry(after: MenuBarStatusItemFit.retryWait(base: wait, liveActivities: lastLiveActivityWidth, failures: failure.failures))
     }
 
     /// `secs` 之后补一次判定,同一时刻只排一个。到点时在暂停、锁屏,由 `widenIfRoom`、`schedulePlacementCheck` 自己挡住。
@@ -2136,7 +2137,10 @@ final class MenuBarStatusItem: NSObject {
                 clearFitFailure()
             } else {
                 let wait = block.failure.wait(attempt: length, liveActivities: lastLiveActivityWidth, rightEdge: content.maxX, at: Date())
-                guard wait <= 0 else { return scheduleWidenRetry(after: wait) }
+                guard wait <= 0 else {
+                    return scheduleWidenRetry(after: MenuBarStatusItemFit.retryWait(
+                        base: wait, liveActivities: lastLiveActivityWidth, failures: block.failure.failures))
+                }
             }
         }
         lastWiden = (fitCap, fitIconOnly, length, room, neighbors, neighborOwners, content.maxX, screen)

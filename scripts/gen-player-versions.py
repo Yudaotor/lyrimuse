@@ -37,6 +37,8 @@ def tested_highest(row):
     best = ""
     best_key = ()
     for t in row.get("tested", []) or []:
+        if t.get("how") != "played":
+            continue
         v = t.get("version", "")
         if not v:
             continue

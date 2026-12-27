@@ -292,6 +292,14 @@ public final class ConfigStore: ObservableObject {
     }
     public var isDirty: Bool { currentSnapshot != savedSnapshot }
 
+    /// 上次保存失败时那份内容的快照;保存成功清空。自动保存(1.2s 去抖)据此判断要不要再跑:原样再存一次只会
+    /// 再失败一次、`lastError` 再发一次 objectWillChange、1.2s 后又触发——成了把界面一直压在「正在自动保存」的死循环。
+    private var lastFailedSnapshot: Snapshot?
+
+    /// 自动保存该不该再跑:有未保存改动,且这份内容跟上次失败的那份不一样。相等就跳过,等用户改点什么、或在状态条点「重试」
+    /// (「重试」直接走 `save()`,不经这里)。没失败过时 `lastFailedSnapshot` 为 nil,与当前必不相等,照常按 `isDirty` 存。
+    public var autoSaveHasFreshChanges: Bool { isDirty && currentSnapshot != lastFailedSnapshot }
+
     /// 给诊断导出**脱敏**用:字段名 → 该字段当前的值。
     ///
     /// 这批值只有一个正当用途:交给 `LogRedactor` 去把它们从日志正文里**抹掉**。
@@ -709,6 +717,7 @@ public final class ConfigStore: ObservableObject {
     // 才会认为这些字段已经生效。
     public func commitSnapshot() {
         savedSnapshot = currentSnapshot
+        lastFailedSnapshot = nil
     }
 
     /// 设置窗口底部状态条的「关闭」:清掉上一次保存的失败原因 / 「服务已停用」提示。不改任何数据。
@@ -732,18 +741,22 @@ public final class ConfigStore: ObservableObject {
             // 不是「写失败」,是刻意不写:文案直说原因,横幅里有出口。
             lastError = ConfigFileSaveError.refusedCorruptFile.errorDescription
             logger.notice("save refused: config.json on disk is corrupt")
+            lastFailedSnapshot = currentSnapshot
             return false
         } catch ConfigFileSaveError.keychainUnavailable {
             lastError = ConfigFileSaveError.keychainUnavailable.errorDescription
             logger.notice("save refused: clearing a credential while the keychain is unreadable")
+            lastFailedSnapshot = currentSnapshot
             return false
         } catch ConfigFileSaveError.keychainWriteFailed {
             lastError = ConfigFileSaveError.keychainWriteFailed.errorDescription
             logger.notice("save refused: a keychain-only credential could not be stored")
+            lastFailedSnapshot = currentSnapshot
             return false
         } catch {
             lastError = String(format: L10n.t("写入 config.json 失败：%@"), error.localizedDescription)
             logger.error("write failed: \(String(describing: error), privacy: .public)")
+            lastFailedSnapshot = currentSnapshot
             return false
         }
         // 不重启引擎:它按 mtime 自己热重读 config.json(configreload.go)。见 EngineRestartPolicy 头注。

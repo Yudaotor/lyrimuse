@@ -169,3 +169,25 @@ func TestConfirmLyricsKeptWhenBodyUnreadable(t *testing.T) {
 		t.Error("读不回来时不该丢掉认可")
 	}
 }
+
+// 认可不记改动序号:认可之后,一轮没改正文的后台解析整条写回,不能把刚点的「歌词正确」抹掉;真换了正文才失效。
+func TestConfirmLyricsSurvivesConcurrentResolveRound(t *testing.T) {
+	setUpEnrichUndoTest(t, map[string]enrichEntry{editKey: confirmEntry()}, false)
+	confirm(t, true, confirmLRC)
+	want := manualPickFingerprint(confirmLRC)
+	// 这一轮在 confirm 之前就捕获了条目(没带认可),正文没改:认可要留着。
+	commitEnrichEntrySince(editKey, confirmEntry(), enrichEditNoStamp)
+	if e, _ := cacheEntry(t, editKey); e.LyricsConfirmedSHA != want {
+		t.Fatalf("没改正文的后台一轮把认可抹掉了: %q", e.LyricsConfirmedSHA)
+	}
+	if got := diskConfirmed(t, editKey); got != want {
+		t.Errorf("盘上认可也该留着: %q", got)
+	}
+	// 这一轮真换了正文:认可随之失效。
+	changed := confirmEntry()
+	changed.Lyrics = bt("[00:01.00]换了一份\n")
+	commitEnrichEntrySince(editKey, changed, enrichEditNoStamp)
+	if e, _ := cacheEntry(t, editKey); e.LyricsConfirmedSHA != "" {
+		t.Errorf("换了正文认可该失效: %q", e.LyricsConfirmedSHA)
+	}
+}
