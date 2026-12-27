@@ -19,6 +19,12 @@ public enum FoobarMobileNowPlaying {
         player == PlaybackPlayer.foobar2000.bundleIdentifier && player.map(PlayerProcess.sessionIsOtherClient(bundleID:)) == true
     }
 
+    /// 判锚点是不是重发时按谁算:原始读数带的是报会话的那个 bundle id,iPad 版换成 Mac 版的,不然 foobar2000 的几条判据
+    /// (开播锚点随封面重报、恢复同值)都对不上;别的原样。纯函数,selftest 覆盖。
+    public static func anchorPlayer(_ reported: String?) -> String? {
+        reported == bundleID ? PlaybackPlayer.foobar2000.bundleIdentifier : reported
+    }
+
     /// 没报歌手、歌名正好是开着的某个音频文件去掉扩展名的名字时,按文件名拆出的歌手和歌名;报了歌手、对不上的为 nil。纯函数,selftest 覆盖。
     public static func identity(artist: String?, title: String, openFileNames: [String]) -> PlayerTitleSplit.FileIdentity? {
         guard (artist ?? "").trimmingCharacters(in: .whitespaces).isEmpty else { return nil }

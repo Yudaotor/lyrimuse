@@ -4983,7 +4983,7 @@ public enum MediaControlClient {
             republishedAnchorInstant = Self.trackPlayingAnchor(
                 track: trackKey, elapsed: elapsedRaw, timestamp: timestampString,
                 candidateInstant: candidate, duration: raw.duration,
-                bundleID: raw.bundleIdentifier, now: sampledAt)
+                bundleID: FoobarMobileNowPlaying.anchorPlayer(raw.bundleIdentifier), now: sampledAt)
         }
         let anchorElapsed = webStall ?? Self.livePositionSeconds(
             playing: playing, elapsedTime: raw.elapsedTime, elapsedTimeNow: raw.elapsedTimeNow,
