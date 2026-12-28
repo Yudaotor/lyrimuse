@@ -34,6 +34,9 @@ func runSyncEngineTests() {
                     "分享卡片: 句子越多字越小")
         expectEqual(LyricShareCard.toggled(picked, order[1], order: order), [order[0], order[2], order[4]],
                     "分享卡片: 再点一次取消")
+        let actions = [(0, true), (0, false), (1, false), (2, true)].map { LyricShareCard.Actions(selectionCount: $0.0, imageIsCurrent: $0.1) }
+        expectEqual(actions.map { [$0.canExport, $0.canShare] }, [[false, false], [false, false], [true, false], [true, true]],
+                    "分享卡片: 一句没选时三颗按钮都变灰;分享另要图跟当前选择对得上")
         expectEqual(LyricShareCard.fileName(title: "AC/DC: Live", artist: "宇多田ヒカル"), "AC DC  Live - 宇多田ヒカル.png",
                     "分享卡片: 文件名去掉不能用的字符")
         let roma = LyricsSyncEngine()

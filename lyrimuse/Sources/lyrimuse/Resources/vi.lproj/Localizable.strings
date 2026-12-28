@@ -1137,6 +1137,7 @@
 "在外部编辑器中编辑歌词" = "Sửa lời trong trình soạn thảo ngoài";
 "在导出网站导出后导入，不会重复记录" = "Xuất trên trang xuất dữ liệu rồi nhập; không bị ghi trùng";
 "在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV" = "Nhập tên người dùng Last.fm trên trang xuất dữ liệu rồi xuất JSON hoặc CSV";
+"在左侧选择句子后，图片会显示在这里" = "Chọn dòng ở bên trái, hình ảnh sẽ hiển thị ở đây";
 "在快捷指令中通过「打开 X-Callback URL」打开，歌名、歌手、专辑和当前歌词将作为参数返回" = "Mở bằng tác vụ “Mở URL X-Callback” trong Phím tắt; tên bài hát, nghệ sĩ, album và lời hiện tại sẽ được trả về dưới dạng tham số";
 "在手机或电脑上安装 ntfy，订阅一个他人难以猜到的主题名，然后将主题地址（如 https://ntfy.sh/你的主题）填入此处。使用自建服务器时填写其地址" = "Cài ntfy trên điện thoại hoặc máy tính, đăng ký một tên chủ đề khó đoán, rồi điền URL chủ đề vào đây (ví dụ https://ntfy.sh/chu-de-cua-ban). Nếu dùng máy chủ tự dựng, điền địa chỉ của máy chủ đó";
 "在播放器中播放任意歌曲，歌词将自动显示" = "Phát một bài bất kỳ trong trình phát, lời bài hát sẽ tự động hiển thị";

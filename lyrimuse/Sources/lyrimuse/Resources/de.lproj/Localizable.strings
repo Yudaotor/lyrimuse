@@ -1222,6 +1222,7 @@
 "在外部编辑器中编辑歌词" = "Liedtext in externem Editor bearbeiten";
 "在导出网站导出后导入，不会重复记录" = "Auf einer Export-Website exportieren, dann importieren; nichts wird doppelt erfasst";
 "在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV" = "Gib auf einer Export-Website deinen Last.fm-Benutzernamen ein und exportiere JSON oder CSV";
+"在左侧选择句子后，图片会显示在这里" = "Wähle links Zeilen aus, dann erscheint hier das Bild";
 "在快捷指令中通过「打开 X-Callback URL」打开，歌名、歌手、专辑和当前歌词将作为参数返回" = "Öffne ihn in „Kurzbefehle“ mit „X-Callback-URL öffnen“. Titel, Künstler, Album und aktuelle Zeile kommen als Parameter zurück";
 "在手机或电脑上安装 ntfy，订阅一个他人难以猜到的主题名，然后将主题地址（如 https://ntfy.sh/你的主题）填入此处。使用自建服务器时填写其地址" = "Installiere ntfy auf deinem Handy oder Computer, abonniere ein schwer zu erratendes Thema und gib hier die Themen-URL ein (z. B. https://ntfy.sh/dein-thema). Gib bei einem eigenen Server dessen URL ein";
 "在播放器中播放任意歌曲，歌词将自动显示" = "Spiel etwas in deinem Player ab, dann erscheint hier der Liedtext";

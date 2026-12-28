@@ -1137,6 +1137,7 @@
 "在外部编辑器中编辑歌词" = "Şarkı Sözlerini Harici Düzenleyicide Düzenle";
 "在导出网站导出后导入，不会重复记录" = "Bir dışa aktarma sitesinde dışa aktarıp içe aktarın; hiçbir şey iki kez kaydedilmez";
 "在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV" = "Bir dışa aktarma sitesinde Last.fm kullanıcı adınızı girip JSON veya CSV olarak dışa aktarın";
+"在左侧选择句子后，图片会显示在这里" = "Soldan satır seçin, görüntü burada görünür";
 "在快捷指令中通过「打开 X-Callback URL」打开，歌名、歌手、专辑和当前歌词将作为参数返回" = "Kestirmeler’de “X-Callback URL’sini Aç” ile açın; parça adı, sanatçı, albüm ve şu anki söz parametre olarak döndürülür";
 "在手机或电脑上安装 ntfy，订阅一个他人难以猜到的主题名，然后将主题地址（如 https://ntfy.sh/你的主题）填入此处。使用自建服务器时填写其地址" = "Telefonunuza veya bilgisayarınıza ntfy’yi yükleyin, başkalarının kolayca tahmin edemeyeceği bir konuya abone olun ve konu URL’sini (ör. https://ntfy.sh/konunuz) buraya girin. Kendi sunucunuzu kullanıyorsanız onun adresini girin";
 "在播放器中播放任意歌曲，歌词将自动显示" = "Çalarınızda herhangi bir parça çalın, şarkı sözleri burada otomatik görünür";

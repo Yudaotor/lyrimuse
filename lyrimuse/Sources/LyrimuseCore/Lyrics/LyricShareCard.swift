@@ -84,6 +84,18 @@ public enum LyricShareCard {
         return (cleaned.isEmpty ? "Lyrimuse" : cleaned) + ".png"
     }
 
+    /// 窗口底下三颗按钮哪颗能点。三颗一直都在原位,点不了的变灰。
+    public struct Actions: Equatable, Sendable {
+        public let canExport: Bool
+        /// 分享另要那张图跟当前选择对得上,别把上一张旧图分出去。
+        public let canShare: Bool
+
+        public init(selectionCount: Int, imageIsCurrent: Bool) {
+            canExport = selectionCount > 0
+            canShare = canExport && imageIsCurrent
+        }
+    }
+
     private static func trimmed(_ s: String?) -> String? {
         guard let s = s?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { return nil }
         return s

@@ -252268,7 +252268,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скопировать изображение"
+            "value" : "Скопировать"
           }
         },
         "th" : {
@@ -252286,7 +252286,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скопіювати зображення"
+            "value" : "Скопіювати"
           }
         },
         "vi" : {
@@ -252369,7 +252369,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сохранить изображение…"
+            "value" : "Сохранить…"
           }
         },
         "th" : {
@@ -252387,7 +252387,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Зберегти зображення…"
+            "value" : "Зберегти…"
           }
         },
         "vi" : {
@@ -396070,6 +396070,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可在完整視窗中檢視"
+          }
+        }
+      }
+    },
+    "在左侧选择句子后，图片会显示在这里" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle links Zeilen aus, dann erscheint hier das Bild"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick lines on the left and the image appears here"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige líneas a la izquierda y la imagen aparecerá aquí"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez des lignes à gauche et l’image s’affichera ici"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बाईं ओर पंक्तियाँ चुनें, इमेज यहाँ दिखाई देगी"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli le righe a sinistra e l’immagine apparirà qui"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左側で行を選択すると、ここにイメージが表示されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "왼쪽에서 줄을 선택하면 이미지가 여기에 표시됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha linhas à esquerda e a imagem aparecerá aqui"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите строки слева, и здесь появится изображение"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกบรรทัดทางซ้าย แล้วภาพจะแสดงที่นี่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soldan satır seçin, görüntü burada görünür"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виберіть рядки ліворуч, і тут зʼявиться зображення"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn dòng ở bên trái, hình ảnh sẽ hiển thị ở đây"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在左侧选择句子后，图片会显示在这里"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在左側選擇句子後，圖片會顯示在這裡"
           }
         }
       }
