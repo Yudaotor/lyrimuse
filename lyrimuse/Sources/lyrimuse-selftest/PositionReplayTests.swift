@@ -102,6 +102,8 @@ private func spotify(_ title: String, artist: String = "陶喆", raw: Double, du
                capturedAt: capturedAt)
 }
 
+private typealias PlexampStart = PlexampStartCalibration
+
 private let safariMediaID = "com.apple.WebKit.GPU"
 
 /// media-control 那份读数:`elapsed` 是按锚点外推到读数那一刻的值,`anchor` 是原始锚点 elapsed。
@@ -188,6 +190,7 @@ func runPositionReplayTests() {
     }
 
     replaySpotubeWithoutDuration()
+    replayPlexampStartCalibrated()
     replaySpotifyManualStart()
     replayPearHeldAnchorLag()
     replayAnyListenSeedDroppedAtPause()
@@ -284,6 +287,66 @@ private func replayQQUnseenPauseWhileFocusLost() {
                         "回放·网易云 同样序列(反例): 照旧按读数停(\(fmt(atPause)) → \(fmt(handedBack)))")
         }
     }
+}
+
+/// Plexamp 5.0.2 点播另一首(咔哒文件对出声录到的):先来一份没位置的,0.53 秒后那份报 0.25,出声其实已经走到 0.512,之后不再重发。
+/// 从会话原样的 JSON、它的 bundle id 起走到屏上位置:校准到了马上对齐,差在伺服门槛以下的也对齐;之后跳转照新锚点;进程号认不出的
+/// (校准不起)照旧慢 0.262。见 02 章决策 458。
+@MainActor
+private func replayPlexampStartCalibrated() {
+    let measurement = PlexampStart.measurement
+    defer { PlexampStart.measurement = measurement; PlexampStart.onCalibrated = nil }
+    func run(_ name: String, pid: Int?, heard: Double, elapsed: Double) -> [Double?] {
+        let rig = ReplayRig("plexamp-\(name)")
+        // 校准只认刚发生的开播,时刻用此刻。
+        let zero = Date().timeIntervalSince1970
+        let gate = DispatchSemaphore(value: 0), done = DispatchSemaphore(value: 0)
+        PlexampStart.measurement = { _ in gate.wait(); return zero }
+        PlexampStart.onCalibrated = { done.signal() }
+        func tick(_ title: String, _ el: Double?, _ ts: Double, _ t: Double) {
+            var payload: [String: Any] = ["bundleIdentifier": PlaybackPlayer.plexamp.bundleIdentifier, "title": title + name, "artist": "Lyrimuse测试",
+                                          "album": "校准", "playing": true, "playbackRate": 1, "durationMicros": 46_000_000,
+                                          "timestampEpochMicros": Int64((zero + ts) * 1_000_000)]
+            if let pid { payload["processIdentifier"] = pid }
+            if let el {
+                payload["elapsedTimeMicros"] = Int64(el * 1_000_000)
+                payload["elapsedTimeNowMicros"] = Int64((el + t - ts) * 1_000_000)
+            }
+            guard let data = try? JSONSerialization.data(withJSONObject: payload),
+                  let snapshot = MediaControlClient.rawSnapshot(fromPayload: data, now: Date(timeIntervalSince1970: zero + t))?.0 else { return }
+            rig.tick(snapshot, at: Date(timeIntervalSince1970: zero + t))
+        }
+        func off(_ t: Double, from start: Double = 0) -> Double? { rig.shown(at: Date(timeIntervalSince1970: zero + t)).map { $0 - (t - start) } }
+        tick("上一首", 9.8, -20, -10)
+        tick("这一首", nil, -0.018, 0.25)
+        tick("这一首", elapsed, heard, heard + 0.27)
+        tick("这一首", elapsed, heard, 1.6)
+        let before = off(1.7)
+        gate.signal()
+        _ = done.wait(timeout: .now() + (pid == nil ? 0.05 : 2))
+        tick("这一首", elapsed, heard, 2.1)
+        let after = off(2.2)
+        tick("这一首", elapsed, heard, 4.1)
+        let steady = off(4.2)
+        // 跳到 20 秒:新锚点本来就准,不再挪。
+        tick("这一首", 20, 8, 8.25)
+        return [before, after, steady, off(8.5, from: -12)]
+    }
+    func text(_ v: [Double?]) -> String { v.map { $0.map { String(format: "%+.3f", $0) } ?? "nil" }.joined(separator: " ") }
+    let stale = run("旧进度", pid: Int(getpid()), heard: 0.512, elapsed: 0.25)
+    expectEqual([near(stale[0], -0.262), near(stale[1], 0), near(stale[2], 0), near(stale[3], 0)], [true, true, true, true],
+                "回放·Plexamp 新起一首: 开播锚点带着旧进度,校准到了当场对齐,跳转照新锚点(\(text(stale)))")
+    let slight = run("差一点", pid: Int(getpid()), heard: 0.512, elapsed: 0.42)
+    // 差 0.092,伺服不动,校准之前还停在头一份从 0 起算的钟上。
+    expectEqual([near(slight[0], 0.018), near(slight[1], 0, 0.005), near(slight[2], 0, 0.005)], [true, true, true],
+                "回放·Plexamp 新起一首: 差在伺服门槛以下也对齐(\(text(slight)))")
+    // 冷启动缓冲:「进度 0」比出声早 0.6 秒,校准前快 0.6。
+    let early = run("缓冲", pid: Int(getpid()), heard: -0.6, elapsed: 0)
+    expectEqual([near(early[1], 0), near(early[2], 0), near(early[3], 0)], [true, true, true],
+                "回放·Plexamp 新起一首: 锚点比出声早的也对齐(\(text(early)))")
+    let unknown = run("认不出进程", pid: nil, heard: 0.512, elapsed: 0.25)
+    expectEqual([near(unknown[1], -0.262), near(unknown[3], 0)], [true, true],
+                "回放·Plexamp 新起一首(反例): 没起校准的照会话那份走(\(text(unknown)))")
 }
 
 /// 一帧 media-control 读数:锚点 `el` 打在 `ts`,读到时已外推到 `t`。

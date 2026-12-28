@@ -2168,7 +2168,7 @@ public enum MediaControlClient {
                 : times.timestamp
             // Plexamp 4.50 起那份锚点后面紧跟一份清空位置的,补回上一份锚点(见 PlexampSessionAnchor)。
             let plexamp = PlexampSessionAnchor.filled(
-                bundleID: bundleIdentifier, identity: [title ?? "", artist ?? "", album ?? ""].joined(separator: "|"),
+                bundleID: bundleIdentifier, pid: processIdentifier, identity: [title ?? "", artist ?? "", album ?? ""].joined(separator: "|"),
                 playing: playing, elapsed: names.elapsed, timestamp: reportedTimestamp, rate: kugou.rate)
             // MyGo 开始出声那一刻报的锚点按它的混音缓冲和设备延迟往后挪(见 MyGoSessionAnchor)。
             let mygo = MyGoSessionAnchor.filled(

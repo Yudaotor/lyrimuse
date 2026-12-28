@@ -2404,6 +2404,8 @@ public final class LocalPlaybackSource: ObservableObject {
     private var posKugouLateResumeAdopted: Date?
     /// 已经对齐过的那份 iPad 版酷狗跳转帧(挪过之后的时刻),见 `KugouIPadNowPlaying.seekAnchor`。
     private var posKugouSeekAdopted: Date?
+    /// 已经对齐过的那份 Plexamp 开播校准,见 `PlexampSessionAnchor.calibratedStart`。
+    private var posPlexampStartAdopted: PlexampSessionAnchor.Calibration?
     /// Lyrimuse 自己发的、还在等跳转帧的那次跳转(见 ownSeekFrame)。读到、超时、换歌、暂停、再跳转都清掉。
     private var posOwnSeekWatch: (target: Double, sentAt: Date, preSeekAnchor: Double?, frame: OwnSeekFrame)?
 
@@ -3598,6 +3600,17 @@ public final class LocalPlaybackSource: ObservableObject {
             logger.notice("late anchor suspected: reported=\(reported, format: .fixed(precision: 3)) predicted=\(predicted, format: .fixed(precision: 3)) behind=\(predicted - reported, format: .fixed(precision: 3)) anchorElapsed=\(anchorElapsedTime ?? -1, format: .fixed(precision: 3))")
             env.spotifyProbeRequestConfirmation(key)
         }
+        // Plexamp 开播锚点按时间线校准过(见 PlexampStartCalibration):差常在伺服门槛以下、播放中又不重发锚点,读到新的一份就对齐一次。
+        // 校准过的是对着出声量的,自然连播按连续性估的偏置作废。
+        if lastSnapshot?.bundleIdentifier == PlaybackPlayer.plexamp.bundleIdentifier,
+           let start = PlexampSessionAnchor.calibratedStart(), start != posPlexampStartAdopted {
+            posPlexampStartAdopted = start
+            logger.notice("plexamp start calibrated: raw=\(rawReported, format: .fixed(precision: 3)) predicted=\(predicted, format: .fixed(precision: 3)) bias=\(self.posReportedBiasSecs, format: .fixed(precision: 3)) anchorElapsed=\(anchorElapsedTime ?? -1, format: .fixed(precision: 3))")
+            setReportedBias(0, anchorElapsed: nil)
+            trackPosSeconds = rawReported
+            posErrEMA = 0
+            return (trackPosSeconds, true)
+        }
         // iPad 版酷狗恢复后补来的晚锚点挪过之后才是真起点,恢复那一拍按更早的那一帧播的种,差在伺服门槛以下,读到它就对齐一次。
         let kugouLateResume = KugouIPadNowPlaying.lateResumeAnchor(elapsed: anchorElapsedTime, now: now)
         if Self.adoptsKugouLateResume(
@@ -4049,6 +4062,7 @@ public final class LocalPlaybackSource: ObservableObject {
         kasetWebWatcher?.watch(bundleID: nil)
         kasetWebWatcher = nil
         AmazonMusicLogWatcher.onPlaybackEvent = nil
+        PlexampStartCalibration.onCalibrated = nil
         pendingNotificationPoll?.cancel()
         pendingNotificationPoll = nil
         pendingRepublishCheck?.cancel()
@@ -4272,6 +4286,14 @@ public final class LocalPlaybackSource: ObservableObject {
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     self?.handlePlayerInfoChanged(freezeExtrapolation: pause, stateSignal: true)
+                }
+            }
+        }
+        // Plexamp 新起一首的开播锚点校准好了(见 PlexampStartCalibration):播放状态没变,只补查一次。
+        PlexampStartCalibration.onCalibrated = { [weak self] in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    self?.handlePlayerInfoChanged(freezeExtrapolation: false, stateSignal: false)
                 }
             }
         }

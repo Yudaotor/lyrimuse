@@ -63,7 +63,7 @@ public enum PlayerTestedVersions {
         .init(bundleID: "oss.krtirtho.spotube", player: "spotube", name: "Spotube 5.x", testedHighest: "5.1.2", majorParts: 1, promptable: true),
         .init(bundleID: "ru.alexfreud.ReAmp", player: "reamp", name: "reAMP", testedHighest: "2.1.0", majorParts: 1, promptable: true),
         .init(bundleID: "streetvoice.streetvoice.streetvoicecn", player: "streetvoice_cn", name: "街声", testedHighest: "5.14.1", majorParts: 1, promptable: true),
-        .init(bundleID: "tv.plex.plexamp", player: "plexamp", name: "Plexamp", testedHighest: "4.50.20", majorParts: 1, promptable: true),
+        .init(bundleID: "tv.plex.plexamp", player: "plexamp", name: "Plexamp", testedHighest: "5.0.2", majorParts: 1, promptable: true),
     ]
 
     public static let byBundleID: [String: PlayerTestedVersion] =

@@ -4,7 +4,7 @@ import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
 /// Plexamp 在本机开着的 Plex 播放器接口(优先 32500,被占时换端口;不要令牌):读它的时间线(状态、曲目、循环、随机、音量),
-/// 发播放 / 暂停、上下首、循环档、音量。随机读得到、写不进(它报的可控项里没有 shuffle)。
+/// 发播放 / 暂停、上下首、循环档、音量。随机只读,没接写。
 /// 时间线里的进度约每秒才更新一次,不拿来当位置。见 02 章决策 242。
 public final class PlexampPlayerAPI: @unchecked Sendable {
     public static let shared = PlexampPlayerAPI()
@@ -24,13 +24,16 @@ public final class PlexampPlayerAPI: @unchecked Sendable {
         public var volume: Int?
         public var shuffle: Bool?
         public var repeatMode: Int?
+        /// 进度(秒)。隔半秒到一秒才刷新一次,只给 `PlexampStartCalibration` 按刷新的那一刻用,不直接当位置。
+        public var position: Double?
 
-        public init(state: String, ratingKey: String?, volume: Int?, shuffle: Bool?, repeatMode: Int?) {
+        public init(state: String, ratingKey: String?, volume: Int?, shuffle: Bool?, repeatMode: Int?, position: Double? = nil) {
             self.state = state
             self.ratingKey = ratingKey
             self.volume = volume
             self.shuffle = shuffle
             self.repeatMode = repeatMode
+            self.position = position
         }
     }
 
@@ -61,10 +64,11 @@ public final class PlexampPlayerAPI: @unchecked Sendable {
         }
         guard let state = attribute("state") else { return nil }
         return Timeline(state: state, ratingKey: attribute("ratingKey"), volume: attribute("volume").flatMap { Int($0) },
-                        shuffle: attribute("shuffle").map { $0 == "1" }, repeatMode: attribute("repeat").flatMap { Int($0) })
+                        shuffle: attribute("shuffle").map { $0 == "1" }, repeatMode: attribute("repeat").flatMap { Int($0) },
+                        position: attribute("time").flatMap { Double($0) }.map { $0 / 1000 })
     }
 
-    /// 循环档:Plex 的约定 0 关、1 单曲、2 列表。随机不进档位(写不进,开着也只影响下一首是谁)。纯函数,selftest 覆盖。
+    /// 循环档:Plex 的约定 0 关、1 单曲、2 列表。随机不进档位(没接写,开着也只影响下一首是谁)。纯函数,selftest 覆盖。
     public static func playbackMode(repeatMode: Int?) -> MusicPlaybackController.MusicPlaybackMode? {
         switch repeatMode {
         case 0?: return .list
@@ -74,7 +78,7 @@ public final class PlexampPlayerAPI: @unchecked Sendable {
         }
     }
 
-    /// 切到某一档要写的 `repeat` 值;随机写不进,为 nil。纯函数,selftest 覆盖。
+    /// 切到某一档要写的 `repeat` 值;随机没接,为 nil。纯函数,selftest 覆盖。
     public static func repeatValue(for mode: MusicPlaybackController.MusicPlaybackMode) -> Int? {
         switch mode {
         case .list: return 0
@@ -295,14 +299,70 @@ public enum PlexampSessionAnchor {
         return (elapsed, timestamp, rate, last)
     }
 
-    /// 解码系统会话时调:不是 Plexamp 的原样交回。
-    static func filled(bundleID: String?, identity: String, playing: Bool?, elapsed: Double?, timestamp: String?, rate: Double?)
-        -> (elapsed: Double?, timestamp: String?, rate: Double?) {
-        guard bundleID == PlaybackPlayer.plexamp.bundleIdentifier else { return (elapsed, timestamp, rate) }
+    /// 按量到的第 0 秒改过进度的那份锚点:认的是它原来的时刻,之后跳转、暂停、恢复各有新锚点,不受影响。改进度、不改时刻:
+    /// 进度一样只换了时刻的会被 `MediaControlClient.isStaleAnchorRepublish` 当成重发,照旧按原来的时刻走。
+    public struct Calibration: Equatable, Sendable {
+        public var identity: String
+        public var anchorTimestamp: String
+        public var elapsed: Double
+        public var timestamp: String
+    }
+
+    /// 改动超过这么多就不信:量到的不是这份锚点那一段。
+    public static let maxCalibrationShiftSecs: Double = 1
+
+    /// 这一份是不是新起了一首:在放,换了歌,或同一首又从头起了一份没位置的。`previous` 是读到它之前记着的锚点,`remember` 是
+    /// 读完记下的。刚打开 Lyrimuse 时歌已经放了一阵的(锚点时刻早于 `echoWindowSecs`)不算。纯函数,selftest 覆盖。
+    public static func isTrackStart(identity: String, playing: Bool?, elapsed: Double?, previous: Anchor?, remember: Anchor?,
+                                    now: Double) -> Bool {
+        guard playing == true, let remember, remember.identity == identity, let at = seconds(remember.timestamp),
+              now - at <= echoWindowSecs else { return false }
+        return previous?.identity != identity || (elapsed == nil && previous?.timestamp != remember.timestamp)
+    }
+
+    /// 第 0 秒是 `zero` 那一刻时,这份锚点该是多少。锚点比出声还早(在缓冲)时进度是负的,往后一秒取。换了一首、停着、差得太多为 nil。
+    /// 纯函数,selftest 覆盖。
+    public static func calibration(anchor: Anchor?, identity: String, zero: Double) -> Calibration? {
+        guard let anchor, anchor.identity == identity, anchor.rate == 1, let at = seconds(anchor.timestamp),
+              abs(zero + anchor.elapsed - at) <= maxCalibrationShiftSecs else { return nil }
+        if at >= zero {
+            return Calibration(identity: identity, anchorTimestamp: anchor.timestamp, elapsed: at - zero, timestamp: anchor.timestamp)
+        }
+        guard let later = MediaControlMicros.timestampString(((at + 1) * 1_000_000).rounded()) else { return nil }
+        return Calibration(identity: identity, anchorTimestamp: anchor.timestamp, elapsed: at + 1 - zero, timestamp: later)
+    }
+
+    nonisolated(unsafe) private static var calibrated: Calibration?
+
+    /// 正在用的开播校准;没校准过、锚点已经换了为 nil。位置那一侧读到新的就对齐一次。
+    public static func calibratedStart() -> Calibration? {
         lock.lock()
         defer { lock.unlock() }
-        let out = fill(identity: identity, playing: playing, elapsed: elapsed, timestamp: timestamp, rate: rate, last: last)
+        guard let calibrated, calibrated.identity == last?.identity, calibrated.anchorTimestamp == last?.timestamp else { return nil }
+        return calibrated
+    }
+
+    /// 解码系统会话时调:不是 Plexamp 的原样交回。Tauri 那一代新起一首时顺带起一次校准(见 `PlexampStartCalibration`)。
+    static func filled(bundleID: String?, pid: Int?, identity: String, playing: Bool?, elapsed: Double?, timestamp: String?,
+                       rate: Double?) -> (elapsed: Double?, timestamp: String?, rate: Double?) {
+        guard bundleID == PlaybackPlayer.plexamp.bundleIdentifier else { return (elapsed, timestamp, rate) }
+        lock.lock()
+        let previous = last
+        let out = fill(identity: identity, playing: playing, elapsed: elapsed, timestamp: timestamp, rate: rate, last: previous)
         last = out.remember
-        return (out.elapsed, out.timestamp, out.rate)
+        let start = calibrated.flatMap { $0.identity == identity && $0.anchorTimestamp == out.timestamp ? $0 : nil }
+        lock.unlock()
+        if let pid, pid > 0,
+           isTrackStart(identity: identity, playing: playing, elapsed: elapsed, previous: previous, remember: out.remember,
+                        now: Date().timeIntervalSince1970),
+           !PlexampPlayerAPI.isElectronBuild(pid: pid) {
+            PlexampStartCalibration.begin { zero in
+                lock.lock()
+                defer { lock.unlock() }
+                calibrated = calibration(anchor: last, identity: identity, zero: zero)
+                return calibrated != nil
+            }
+        }
+        return (start?.elapsed ?? out.elapsed, start?.timestamp ?? out.timestamp, out.rate)
     }
 }
