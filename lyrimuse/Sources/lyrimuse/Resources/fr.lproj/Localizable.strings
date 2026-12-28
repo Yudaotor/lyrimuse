@@ -1184,7 +1184,6 @@
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Dans la barre des menus d’Edge : Affichage › Développeur › Autoriser JavaScript à partir des événements Apple";
 "在 GitHub 提交请求" = "Le demander sur GitHub";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "Ouvre un ticket GitHub avec votre version, macOS et lecteur déjà renseignés";
-"在 GitHub 查看这一版的发布说明" = "Notes de cette version sur GitHub";
 "在 GitHub 讨论区的问答分类中提问" = "Posez votre question dans la catégorie Q&A de GitHub Discussions";
 "在 KKBOX 中显示专辑" = "Afficher l’album dans KKBOX";
 "在 KKBOX 中显示歌手" = "Afficher l’artiste dans KKBOX";
@@ -2197,6 +2196,7 @@
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "Impossible de lire le cache de paroles de %@ : cliquez pour savoir quoi faire";
 "无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "Impossible de lire les écoutes Last.fm. Choisissez les sources absentes de Last.fm";
 "无法读取所选文件" = "Impossible de lire le fichier sélectionné";
+"无法读取更新信息" = "Impossible de lire les informations de mise à jour";
 "无法读取歌词记录" = "Impossible de lire les enregistrements de paroles";
 "无法读取此备份：可能未开启 iCloud Drive，或该文件夹尚未同步" = "Impossible de lire cette sauvegarde. iCloud Drive est peut-être désactivé ou le dossier pas encore synchronisé";
 "无法读取此文件" = "Impossible de lire ce fichier";
@@ -2217,6 +2217,7 @@
 "无法连接到此地址" = "URL injoignable";
 "无法连接同步服务，网页上的状态未更新" = "Serveur de synchronisation injoignable : la page web n’est pas mise à jour";
 "无法连接所依赖的上游源（网易云音乐 / QQ 音乐），本轮未能查询" = "Ses sources en amont (NetEase / QQ Music) sont injoignables : recherche impossible cette fois";
+"无法连接更新服务器" = "Connexion au serveur de mises à jour impossible";
 "无源应答" = "Aucune source n’a répondu";
 "无源应答 %@ 首" = "%@ sans réponse des sources";
 "无符合条件的歌曲" = "Aucun morceau correspondant";
@@ -2345,6 +2346,7 @@
 "更新…" = "Mettre à jour…";
 "更新「%@」" = "Mettre à jour « %@ »";
 "更新与帮助" = "Mises à jour et aide";
+"更新包无法解压" = "Impossible de décompresser la mise à jour";
 "更新后原有授权已失效。请在系统设置中通过「−」移除 Lyrimuse，再通过「+」重新添加，然后点按「重启歌词引擎」" = "Après la mise à jour, l’autorisation précédente n’est plus valide. Dans Réglages Système, supprimez Lyrimuse avec « − », ajoutez-le à nouveau avec « + », puis cliquez sur « Redémarrer le moteur de paroles »";
 "更新地址" = "URL de mise à jour";
 "更新地址上的脚本属于其他来源" = "Le script à l’URL de mise à jour appartient à une autre source";
@@ -2571,6 +2573,7 @@
 "查看歌曲简介" = "Voir les notes du morceau";
 "查看识别为同一首歌的其他条目，可拆分误识别的条目" = "Voir les autres entrées identifiées comme le même morceau et séparer celles mal identifiées";
 "查看详情 ›" = "Voir les détails ›";
+"查看这一版改了什么" = "Voir les changements de cette version";
 "查看进度详情" = "Voir le détail de la progression";
 "查看选用这份歌词的依据：当时的候选、得分与淘汰原因" = "Pourquoi ces paroles ont été choisies : résultats, scores et rejets au moment du choix";
 "查询 %d 组" = "%d jeux de requêtes";
@@ -2888,6 +2891,7 @@
 "没听出来，歌词未调整" = "Écoute non concluante. Paroles inchangées";
 "没有写入这个文件的权限" = "Aucune autorisation d’écriture sur ce fichier";
 "没有可翻译为当前译文语言的模型" = "Aucun modèle ne peut traduire vers votre langue de traduction";
+"没有安装更新的权限" = "Aucune autorisation d’installer la mise à jour";
 "没有封面时显示「%@」" = "Affiche « %@ » en l’absence d’illustration";
 "没有封面时显示所选图标" = "Affiche l’icône choisie en l’absence d’illustration";
 "没有要补交的收听" = "Aucune écoute à rattraper";
@@ -3075,6 +3079,7 @@
 "确定要清空全部电台校准吗？" = "Effacer tous les calibrages radio ?";
 "确认无歌词后才收起，找到歌词后自动展开；搜索期间照常显示" = "Se réduit seulement une fois l’absence de paroles confirmée, et se développe dès que des paroles sont trouvées. Reste affiché pendant la recherche";
 "确认重置" = "Oui, réinitialiser";
+"磁盘空间不足" = "Espace disque insuffisant";
 "磁盘空间不足，需要 %@" = "Espace disque insuffisant. %@ nécessaires";
 "示例" = "Exemple";
 "示例歌曲" = "Morceau d’exemple";
@@ -3478,6 +3483,7 @@
 "请先在此卡片中填写：%@" = "Renseignez d’abord %@";
 "请先填写 API Key" = "Clé API requise";
 "请先填写 Secret" = "Secret requis";
+"请先将 Lyrimuse 移到「应用程序」文件夹" = "Déplacez d’abord Lyrimuse dans Applications";
 "请先播放一首歌曲，再选择「搜索歌词…」" = "Lancez un morceau, puis choisissez à nouveau « Chercher les paroles… »";
 "请启用歌词引擎，并开启以下权限；未开启的权限仅影响对应功能" = "Activez le moteur de paroles et les autorisations ci-dessous ; une autorisation désactivée n’affecte que sa propre fonction";
 "请在 @BotFather 中核对 Token" = "Vérifiez le jeton auprès de @BotFather";

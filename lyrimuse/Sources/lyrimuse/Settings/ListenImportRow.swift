@@ -48,6 +48,9 @@ struct ListenImportRow: View {
                 if Self.showsExportPage(state) {
                     LastfmExportSiteMenu(title: L10n.t("打开导出页…"))
                 }
+                if case .loadFailed = state {
+                    Button(L10n.t("重试")) { service.retryPreview() }
+                }
                 Button(L10n.t("选择文件…")) { service.chooseFile() }
                 if ListenImportRules.canResume(state) {
                     Button(L10n.t("继续")) { service.startImport() }
@@ -173,6 +176,6 @@ private struct ListenImportListView: View {
             }
         }
         .padding(14)
-        .frame(width: 380)
+        .frame(width: 380, alignment: .leading)
     }
 }

@@ -484,6 +484,48 @@ public enum MenuBarMarquee {
         karaokeFillKeyframes(path: path, nowMs: nowMs, rate: rate)
     }
 
+    // MARK: - 滚动时两头淡出
+
+    /// 滚到 `offset` 时两头各淡出几成(0 = 不淡,1 = 边缘全透明)。那一端外面还藏着多少字就淡多少,
+    /// 藏满 `fade` 点到顶:停在句首时左端不淡、停在句尾时右端不淡,头一个字和最后一个字都看得清。
+    public static func edgeFade(offset: CGFloat, maxOffset: CGFloat, fade: CGFloat) -> (leading: Double, trailing: Double) {
+        guard fade > 0, maxOffset > 0 else { return (0, 0) }
+        func share(_ hidden: CGFloat) -> Double { Double(min(1, max(0, hidden / fade))) }
+        return (share(offset), share(maxOffset - offset))
+    }
+
+    /// 跟一条滚动动画同起同止的两头淡出关键帧。
+    public struct EdgeFadeFrames: Equatable, Sendable {
+        public let keyTimes: [Double]
+        public let leading: [Double]
+        public let trailing: [Double]
+    }
+
+    /// 由滚动关键帧(偏移、时刻)算出两头淡出的关键帧。淡出只在贴着两端的那 `fade` 点里变,
+    /// 所以一段滚动穿过那两处时各补一个折点,两条动画之间的线性插值才逐刻对得上。
+    public static func edgeFadeKeyframes(
+        offsets: [CGFloat], keyTimes: [Double], maxOffset: CGFloat, fade: CGFloat
+    ) -> EdgeFadeFrames {
+        var times: [Double] = [], leading: [Double] = [], trailing: [Double] = []
+        func add(_ time: Double, _ offset: CGFloat) {
+            let share = edgeFade(offset: offset, maxOffset: maxOffset, fade: fade)
+            times.append(time)
+            leading.append(share.leading)
+            trailing.append(share.trailing)
+        }
+        let count = min(offsets.count, keyTimes.count)
+        for i in 0 ..< count {
+            add(keyTimes[i], offsets[i])
+            guard i + 1 < count else { break }
+            let from = offsets[i], to = offsets[i + 1]
+            let bends = [fade, maxOffset - fade].filter { min(from, to) < $0 && $0 < max(from, to) }
+            for bend in Set(bends).sorted(by: { from < to ? $0 < $1 : $0 > $1 }) {
+                add(keyTimes[i] + Double((bend - from) / (to - from)) * (keyTimes[i + 1] - keyTimes[i]), bend)
+            }
+        }
+        return EdgeFadeFrames(keyTimes: times, leading: leading, trailing: trailing)
+    }
+
     // MARK: - 整首歌的播放进度(菜单栏歌词旁那枚图标的染色)
 
     // "仿照酷狗菜单栏歌词:可以选择在最左侧或者最右侧展示软件图标,

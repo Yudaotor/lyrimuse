@@ -224,19 +224,19 @@ final class MenuBarHoverControlsView: NSView {
         // MenuBarScrollingLabel.rebuildImage。
         effectiveAppearance.performAsCurrentDrawingAppearance {
             let tint = highlighted ? NSColor.selectedMenuItemTextColor : NSColor.labelColor
-            // 三个字形各自染色。染色用 `.sourceAtop`(只碰字形覆盖到的像素,边缘的半透明
-            // 像素保持原样,不会长出一圈硬边)—— 手法照抄 MenuBarProgressIcon.tinted。
+            // 三个字形各自染色。染色用 `.sourceIn`(只借字形的形状和画淡的程度,不透出原图的黑)——
+            // 手法照抄 MenuBarProgressIcon.tinted。
             for control in MenuBarTransportControl.allCases {
                 guard let hit = rects[control],
                       let glyph = Self.glyph(for: control, playing: isPlaying) else { continue }
                 glyph.image.draw(in: glyph.box(centeredIn: hit), from: .zero, operation: .sourceOver,
                                  fraction: isDimmed(control) ? PlaybackCoordinator.withheldControlOpacity : 1)
                 tint.set()
-                glyph.box(centeredIn: hit).fill(using: .sourceAtop)
+                glyph.box(centeredIn: hit).fill(using: .sourceIn)
             }
             // 准星那层浅底**最后**画,而且用 `.destinationOver` 垫到字形**下面**。
-            // 顺序不是随便定的:上面那一步的 `.sourceAtop` 会把这一层视图里已经画过的
-            // 任何有 alpha 的像素一起染上 tint 色 —— 先画浅底的话,浅底会被染成字形色。
+            // 顺序不是随便定的:上面那一步的 `.sourceIn` 会把这一格里已经画过的
+            // 任何有 alpha 的像素一起换成 tint 色 —— 先画浅底的话,浅底会被染成字形色。
             if let hovered = hoveredControl, let hit = rects[hovered] {
                 let base = highlighted ? NSColor.selectedMenuItemTextColor : NSColor.labelColor
                 base.withAlphaComponent(0.15).set()

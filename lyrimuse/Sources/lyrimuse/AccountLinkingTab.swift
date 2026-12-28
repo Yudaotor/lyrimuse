@@ -3748,6 +3748,8 @@ private struct PendingListenPopover<Content: View>: View {
             }
             content
         }
+        // 浮层继承它挂着的那颗胶囊的环境,胶囊写了只排一行(`accountHeaderPendingStyle`),这里放开,不然长句被截。
+        .lineLimit(nil)
         .padding(14)
         .frame(width: 380, alignment: .leading)
     }
@@ -3795,7 +3797,8 @@ private struct LastfmPendingList: View {
             // (backfill.go 的 backfillMaxAge = 13 天,留了一天余量)。
             Text(L10n.t("Last.fm 仅接受两周内的收听记录"))
                 .font(.system(size: 10.5))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
         }
     }
@@ -3881,7 +3884,7 @@ private struct ListenBrainzBackfillListRow: View {
             Spacer(minLength: 8)
             Text(AccountLinkingTab.listenTimeText(item.uts))
                 .font(.system(size: 10.5))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .monospacedDigit()
             PendingListenDeleteButton(rowHovered: isHovered, busy: busy, help: L10n.t("不再补交到 ListenBrainz"), action: onDelete)
         }
@@ -3989,7 +3992,7 @@ private struct PendingListenRow: View {
             Spacer(minLength: 8)
             Text(AccountLinkingTab.listenTimeText(item.uts))
                 .font(.system(size: 10.5))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .monospacedDigit()
             PendingListenDeleteButton(rowHovered: isHovered, busy: busy, help: L10n.t("不再补交到 Last.fm"), action: onDelete)
         }

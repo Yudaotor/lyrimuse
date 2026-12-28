@@ -2038,7 +2038,7 @@ private struct LyricPluginTestResultView: View {
                     LyricPluginCodeBox(code: nil, detail: preview.joined(separator: "\n"))
                     Text(L10n.t("仅显示前几行"))
                         .font(.system(size: 10.5))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
             }
             if !text.limits.isEmpty {
@@ -2077,7 +2077,7 @@ private struct LyricPluginTestResultView: View {
                         }
                         Text(L10n.t("请求地址可能包含令牌，分享截图前请注意遮盖"))
                             .font(.system(size: 10.5))
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                     }
                     .textSelection(.enabled)
                     .padding(.top, 4)

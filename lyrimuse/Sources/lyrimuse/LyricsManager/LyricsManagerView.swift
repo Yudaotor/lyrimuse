@@ -3015,6 +3015,7 @@ struct LyricsManagerView: View {
                     }
                 }
                 .settingsGlassButtons()
+                .buttonBorderShape(.capsule)
             }
             .controlSize(.large)
             .padding(.top, 22)
@@ -4921,6 +4922,7 @@ struct LyricsManagerView: View {
             Button(isEditorDirty ? L10n.t("放弃修改") : L10n.t("完成")) { requestDiscardEdits() }
                 .keyboardShortcut(.cancelAction)
                 .settingsGlassButtons()
+                .buttonBorderShape(.capsule)
                 .fixedSize()
             Button {
                 Task {
@@ -5195,6 +5197,7 @@ struct LyricsManagerView: View {
                     }
                 }
                 .settingsGlassButtons()
+                .buttonBorderShape(.capsule)
             }
             .controlSize(.large)
             .padding(.top, 6)

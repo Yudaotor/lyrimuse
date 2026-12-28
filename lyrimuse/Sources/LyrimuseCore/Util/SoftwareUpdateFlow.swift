@@ -9,7 +9,7 @@ public enum SoftwareUpdateFlow: Equatable, Sendable {
     case extracting(progress: Double)
     case readyToInstall
     case installing(applicationTerminated: Bool)
-    case failed(message: String)
+    case failed(SoftwareUpdateFailure)
 
     /// 窗口关掉也该继续跑的阶段(下载 / 解包 / 安装),关窗时不动它。
     public var isBusyInBackground: Bool {
@@ -17,6 +17,78 @@ public enum SoftwareUpdateFlow: Equatable, Sendable {
         case .downloading, .extracting, .installing: return true
         case .idle, .checking, .readyToInstall, .failed: return false
         }
+    }
+}
+
+/// 这一轮为什么没成。阶段定标题(没查成 / 没更新成),原因认得出的由页面写界面语言的句子,认不出的才照抄系统给的那句
+/// (那句跟系统语言走)。
+public struct SoftwareUpdateFailure: Equatable, Sendable {
+    public enum Stage: Equatable, Sendable { case check, update }
+
+    public enum Reason: Equatable, Sendable {
+        case offline
+        /// 连不上更新服务器:超时、解析不到、连接被断、证书不对。
+        case serverUnreachable
+        /// 服务器答了,更新信息读不出来(404、格式不对)。
+        case feedUnreadable
+        case signature
+        case diskFull
+        /// 从磁盘映像里跑,或被系统隔离转移,装不了更新。
+        case notInApplications
+        case notPermitted
+        case downloadFailed
+        case archiveDamaged
+        case system(String)
+    }
+
+    public let stage: Stage
+    public let reason: Reason
+
+    public init(stage: Stage, reason: Reason) {
+        self.stage = stage
+        self.reason = reason
+    }
+
+    /// Sparkle 错误码见 SUErrors.h。`appcastLoaded` = 这一轮读到过更新信息:2001(下载错误)在这之前是取更新信息没成,
+    /// 不在 Sparkle 错误域里的错误也按它分阶段。
+    public static func classify(_ error: NSError, sparkleDomain: String, appcastLoaded: Bool) -> SoftwareUpdateFailure {
+        let sparkleCode = error.domain == sparkleDomain ? error.code : nil
+        let stage: Stage
+        switch sparkleCode {
+        case .some(1004), .some(2000), .some(3000..<5000): stage = .update
+        case .some(1...1007): stage = .check
+        default: stage = appcastLoaded ? .update : .check
+        }
+        return SoftwareUpdateFailure(stage: stage, reason: reason(error, sparkleCode: sparkleCode, stage: stage))
+    }
+
+    /// 下层原因先看:磁盘满、断网会被 Sparkle 包成下载 / 解包 / 安装错误。
+    private static func reason(_ error: NSError, sparkleCode: Int?, stage: Stage) -> Reason {
+        var current: NSError? = error
+        for _ in 0..<8 {
+            guard let e = current else { break }
+            if isDiskFull(e) { return .diskFull }
+            if e.domain == NSURLErrorDomain, e.code != NSURLErrorCancelled { return offlineCodes.contains(e.code) ? .offline : .serverUnreachable }
+            current = e.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        switch sparkleCode {
+        case .some(1), .some(2), .some(3001), .some(3002): return .signature
+        case .some(1003), .some(1005): return .notInApplications
+        case .some(1000), .some(1002): return .feedUnreadable
+        case .some(2001): return stage == .check ? .feedUnreadable : .downloadFailed
+        case .some(3000): return .archiveDamaged
+        case .some(4001), .some(4012): return .notPermitted
+        default: return .system(error.localizedDescription)
+        }
+    }
+
+    private static let offlineCodes: Set<Int> = [NSURLErrorNotConnectedToInternet, NSURLErrorDataNotAllowed,
+                                                 NSURLErrorInternationalRoamingOff]
+
+    private static func isDiskFull(_ e: NSError) -> Bool {
+        (e.domain == NSCocoaErrorDomain && e.code == NSFileWriteOutOfSpaceError)
+            || (e.domain == NSPOSIXErrorDomain && (e.code == Int(ENOSPC) || e.code == Int(EDQUOT)))
+            || (e.domain == NSOSStatusErrorDomain && e.code == -34)
     }
 }
 

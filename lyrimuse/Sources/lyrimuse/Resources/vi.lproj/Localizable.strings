@@ -1098,7 +1098,6 @@
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Trên thanh menu của Edge: Xem › Nhà phát triển › Cho phép JavaScript từ Sự kiện của Apple";
 "在 GitHub 提交请求" = "Gửi yêu cầu trên GitHub";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "Tạo issue mới trên GitHub, tự động kèm phiên bản, hệ thống và thông tin trình phát";
-"在 GitHub 查看这一版的发布说明" = "Ghi chú phát hành của phiên bản này trên GitHub";
 "在 GitHub 讨论区的问答分类中提问" = "Đặt câu hỏi trong mục Q&A của GitHub Discussions";
 "在 KKBOX 中显示专辑" = "Hiển thị album trong KKBOX";
 "在 KKBOX 中显示歌手" = "Hiển thị nghệ sĩ trong KKBOX";
@@ -2074,6 +2073,7 @@
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "Không đọc được bộ nhớ đệm lời của %@, bấm để xem cách xử lý";
 "无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "Không đọc được lượt phát trên Last.fm. Hãy chọn các nguồn chưa có trên Last.fm";
 "无法读取所选文件" = "Không đọc được tệp đã chọn";
+"无法读取更新信息" = "Không đọc được thông tin cập nhật";
 "无法读取歌词记录" = "Không đọc được bản ghi lời bài hát";
 "无法读取此备份：可能未开启 iCloud Drive，或该文件夹尚未同步" = "Không đọc được bản sao lưu này: có thể iCloud Drive chưa bật, hoặc thư mục chưa đồng bộ xong";
 "无法读取此文件" = "Không đọc được tệp này";
@@ -2094,6 +2094,7 @@
 "无法连接到此地址" = "Không kết nối được URL này";
 "无法连接同步服务，网页上的状态未更新" = "Không thể kết nối máy chủ đồng bộ, trạng thái trên trang web không được cập nhật";
 "无法连接所依赖的上游源（网易云音乐 / QQ 音乐），本轮未能查询" = "Không kết nối được nguồn dữ liệu gốc mà nguồn này dựa vào (NetEase Cloud Music / QQ Music), vòng này không truy vấn được";
+"无法连接更新服务器" = "Không thể kết nối máy chủ cập nhật";
 "无源应答" = "Không nguồn nào phản hồi";
 "无源应答 %@ 首" = "%@ bài không có nguồn phản hồi";
 "无符合条件的歌曲" = "Không có bài hát phù hợp";
@@ -2220,6 +2221,7 @@
 "更新…" = "Cập nhật…";
 "更新「%@」" = "Cập nhật “%@”";
 "更新与帮助" = "Cập nhật & trợ giúp";
+"更新包无法解压" = "Không thể giải nén bản cập nhật";
 "更新后原有授权已失效。请在系统设置中通过「−」移除 Lyrimuse，再通过「+」重新添加，然后点按「重启歌词引擎」" = "Sau khi cập nhật, quyền cũ không còn hiệu lực. Trong Cài đặt hệ thống, xóa Lyrimuse bằng “−”, thêm lại bằng “+”, rồi bấm vào “Khởi động lại công cụ lời bài hát”";
 "更新地址" = "URL cập nhật";
 "更新地址上的脚本属于其他来源" = "Tập lệnh tại URL cập nhật thuộc về một nguồn khác";
@@ -2441,6 +2443,7 @@
 "查看歌曲简介" = "Xem giới thiệu bài hát";
 "查看识别为同一首歌的其他条目，可拆分误识别的条目" = "Xem các mục khác được nhận diện là cùng bài hát và tách các mục bị nhận nhầm";
 "查看详情 ›" = "Xem chi tiết ›";
+"查看这一版改了什么" = "Xem thay đổi trong phiên bản này";
 "查看进度详情" = "Xem chi tiết tiến độ";
 "查看选用这份歌词的依据：当时的候选、得分与淘汰原因" = "Xem căn cứ chọn lời này: các kết quả lúc đó, điểm số và lý do loại";
 "查询 %d 组" = "Truy vấn %d nhóm";
@@ -2755,6 +2758,7 @@
 "没听出来，歌词未调整" = "Không nhận ra được. Lời giữ nguyên";
 "没有写入这个文件的权限" = "Không có quyền ghi vào tệp này";
 "没有可翻译为当前译文语言的模型" = "Không có mô hình nào dịch được sang ngôn ngữ dịch hiện tại";
+"没有安装更新的权限" = "Không có quyền cài đặt bản cập nhật";
 "没有封面时显示「%@」" = "Hiện “%@” khi không có ảnh bìa";
 "没有封面时显示所选图标" = "Hiện biểu tượng đã chọn khi không có ảnh bìa";
 "没有要补交的收听" = "Không có lượt phát cần gửi bù";
@@ -2939,6 +2943,7 @@
 "确定要清空全部电台校准吗？" = "Xóa mọi hiệu chỉnh radio?";
 "确认无歌词后才收起，找到歌词后自动展开；搜索期间照常显示" = "Chỉ thu gọn khi đã xác nhận không có lời, tự mở rộng lại khi tìm thấy lời. Vẫn hiện bình thường trong lúc tìm";
 "确认重置" = "Xác nhận đặt lại";
+"磁盘空间不足" = "Không đủ dung lượng ổ đĩa";
 "磁盘空间不足，需要 %@" = "Không đủ dung lượng ổ đĩa, cần %@";
 "示例" = "Ví dụ";
 "示例歌曲" = "Bài hát mẫu";
@@ -3336,6 +3341,7 @@
 "请先在此卡片中填写：%@" = "Hãy điền vào thẻ này trước: %@";
 "请先填写 API Key" = "Cần điền API Key";
 "请先填写 Secret" = "Cần điền Secret";
+"请先将 Lyrimuse 移到「应用程序」文件夹" = "Trước tiên, hãy di chuyển Lyrimuse vào “Ứng dụng”";
 "请先播放一首歌曲，再选择「搜索歌词…」" = "Hãy phát một bài hát trước, rồi chọn “Tìm lời bài hát…”";
 "请启用歌词引擎，并开启以下权限；未开启的权限仅影响对应功能" = "Bật công cụ lời bài hát và các quyền dưới đây; quyền nào chưa bật chỉ ảnh hưởng đến tính năng tương ứng";
 "请在 @BotFather 中核对 Token" = "Kiểm tra lại token với @BotFather";

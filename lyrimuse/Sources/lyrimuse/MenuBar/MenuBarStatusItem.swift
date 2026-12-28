@@ -265,6 +265,8 @@ final class MenuBarStatusItem: NSObject {
             .sink { [weak self] _ in
                 self?.evaluateHoverEngagement()
                 self?.evaluateCenterHoverEngagement()
+                // 「菜单栏正中」的格宽要给三个键留位置(`MenuBarSlotPolicy.centerWidth`)。
+                self?.scheduleRefresh()
             }.store(in: &cancellables)
         // ② 中间那个键画 ⏸ 还是 ▶。用**观感层** isPlayingSmoothed 而不是 isPlayingNow:
         // 这三个键最典型的用法就是"点一下暂停",而真实链路(命令→播放器切状态→分布式通知→
@@ -1634,11 +1636,19 @@ final class MenuBarStatusItem: NSObject {
             // 换歌重置那一刻的目标同样"还不作数" —— 理由见 MenuBarSlotFloor.didResetOnLastCall。
             let provisional = placeholderNow || slotFloor.didResetOnLastCall
             let fillPath = visible == text ? karaokeFillPath(for: text) : nil
-            // 歌词格宽按地板撑开后的槽宽反推,别用 textW:地板撑着时多出来的那截要算进歌词格,
-            // 「对齐方式」才是在整格里落位,否则靠右也会在右边空出一截(06 章决策 75)。
-            let slotTextW = max(textW, w - reserved - Self.lyricsSlotPadding)
+            // 歌词格宽按槽宽反推,别用 textW:地板撑着时多出来的那截要算进歌词格,「对齐方式」才是在整格里落位,
+            // 否则靠右也会在右边空出一截(06 章决策 75);槽比这段文字窄时(换歌后先保持旧槽)按槽里真有的宽排,
+            // 装不下就滚,别按文字全宽画、被槽边切掉半个字(06 章决策 148)。
+            let slotRoom = w - reserved - Self.lyricsSlotPadding
+            let slotTextW = slotRoom > 0 ? slotRoom : textW
+            var slotPacing: MenuBarMarquee.ScrollPacing?
+            if case .fixed(_, _, let pacing) = MenuBarMarqueeRenderer.presentation(
+                for: text, windowWidth: slotTextW, dwellSeconds: dwell, leadInSeconds: leadIn,
+                widthMode: .fixed, font: rowState.mainFont) {
+                slotPacing = pacing
+            }
             // 判据跟设置页预览共用(`MenuBarSlotPolicy.adaptiveDrawsWithLayers`)。
-            if MenuBarSlotPolicy.adaptiveDrawsWithLayers(
+            if slotPacing != nil || MenuBarSlotPolicy.adaptiveDrawsWithLayers(
                 hasFillPath: fillPath != nil, hasIcon: icon != nil, twoRows: rowState.twoRows,
                 windowWidth: slotTextW, textWidth: mainW,
                 inlineTranslation: rowState.inlineTranslationStart != nil, rainbow: settings.menuBarLyricsRainbow) {
@@ -1653,8 +1663,10 @@ final class MenuBarStatusItem: NSObject {
                         dwellSeconds: dwell, targetIsProvisional: provisional,
                         interim: { [weak self] in self?.renderInterimLyrics($0, text: text) }) {
                     showFixedWidth($0, text: text, windowWidth: slotTextW,
-                                   pacing: nil, fillPath: fillPath, icon: icon,
-                                   gapWindow: gapWindow(for: text))
+                                   pacing: slotPacing, fillPath: fillPath,
+                                   followPath: slotPacing == nil ? nil : followReadingPath(for: text),
+                                   clockPaced: slotPacing != nil && dwell != nil, icon: icon,
+                                   gapWindow: gapWindow(for: text), holdsStill: lyricHoldsStill)
                 }
             } else {
                 present(class: "text", length: w, collapseDelay: 0,
@@ -1708,21 +1720,23 @@ final class MenuBarStatusItem: NSObject {
         let gap = gapWindow(for: text)
         // 没有逐字时间轴的长句按播放时钟配速(暂停就停、倍速跟着变);快捷键回声、「♪ 歌名」兜底没有显示时长,照旧循环。
         let clockPaced = karaoke && dwell != nil
+        let spoken = spokenText(for: text)
         var placed: [NSScreen] = []
         for screen in screens {
             guard let span = centerLyrics.span(on: screen) else { continue }
             let cap = min(MenuBarMarqueeRenderer.lyricsMaxWidth(AppSettings.shared),
                           span.upperBound - span.lowerBound - reserved - Self.lyricsSlotPadding)
             guard cap > 0 else { continue }
-            let naturalW = MenuBarSlotPolicy.naturalWidth(
+            let centerW = MenuBarSlotPolicy.centerWidth(
                 mainWidth: mainW, secondaryWidth: secondaryW, twoRows: rowState.twoRows,
-                secondaryKind: rowState.kind, maxWidth: cap)
+                fitsHoverControls: AppSettings.shared.menuBarHoverShowsControls, maxWidth: cap)
             guard case .fixed(let lineText, let win, let pacing) = MenuBarMarqueeRenderer.presentation(
-                for: text, windowWidth: min(cap, naturalW.rounded(.up)), dwellSeconds: dwell,
+                for: text, windowWidth: centerW, dwellSeconds: dwell,
                 leadInSeconds: leadIn, widthMode: .fixed, font: rowState.mainFont)
             else { continue }
             placed.append(screen)
-            let label = centerLyrics.show(on: screen, span: span, contentWidth: win + reserved + Self.lyricsSlotPadding)
+            let label = centerLyrics.show(on: screen, span: span, contentWidth: win + reserved + Self.lyricsSlotPadding,
+                                          spoken: spoken)
             label.present(text: lineText, windowWidth: win, pacing: pacing,
                           fillPath: fillPath, followPath: followPath, clockPaced: clockPaced,
                           lineIndex: rowState.lineIndex, icon: icon,
@@ -2547,8 +2561,17 @@ final class MenuBarStatusItem: NSObject {
                 [.font: MenuBarMarqueeRenderer.font(for: visible), .foregroundColor: color], for: visible))
         }
         // tooltip 始终给完整这一行:"想看全文就悬停"这条出路在三种模式下都在。
-        button.toolTip = full
-        button.setAccessibilityLabel(full)
+        let spoken = spokenText(for: full)
+        button.toolTip = spoken
+        button.setAccessibilityLabel(spoken)
+    }
+
+    /// 悬停提示和读屏念的整段文字:双排时两行都给(副行同样是图层上的字,读屏读不到)。间奏那三点是记号串,
+    /// 不念,换成副行;没有副行就给歌名。状态栏那一格和「菜单栏正中」共用。
+    private func spokenText(for text: String) -> String {
+        let main = text == MenuBarMarqueeRenderer.gapDotsToken ? nil : text
+        let rows = [main, rowState.secondaryText].compactMap { $0 }.filter { !$0.isEmpty }
+        return rows.isEmpty ? PlaybackCoordinator.shared.displayTitle : rows.joined(separator: "\n")
     }
 
     /// 暂停时保留的那句歌词不装墙钟循环(「♪ 歌名」兜底照旧)。
@@ -2583,8 +2606,7 @@ final class MenuBarStatusItem: NSObject {
         button.imagePosition = .imageOnly
         button.title = ""
         buttonTextKind = nil
-        // 双排时 tooltip / 读屏都给两行(副行同样是图层上的字,读屏读不到)。
-        let spoken = [text, rowState.secondaryText].compactMap { $0 }.joined(separator: "\n")
+        let spoken = spokenText(for: text)
         button.toolTip = spoken
         // 图层上的文字读屏软件读不到,这里显式补上这一行歌词。
         button.setAccessibilityLabel(spoken)

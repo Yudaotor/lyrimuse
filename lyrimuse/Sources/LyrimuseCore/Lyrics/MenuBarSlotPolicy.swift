@@ -153,6 +153,18 @@ public enum MenuBarSlotPolicy {
         return min(maxWidth, secondaryKind != .nextLine ? max(mainWidth, secondaryWidth) : mainWidth)
     }
 
+    /// 「菜单栏正中」那一格要多宽(不含图标与边距)。菜单栏本体和设置页预览共用。
+    ///
+    /// 双排时两行取宽,副行是「下一句」也算:那几扇窗口只盖住菜单栏中间的空地、不挪邻居,省宽度换不来什么,
+    /// 短句却会把下一句切掉一半。`fitsHoverControls`(「悬停显示播放控制」开着):至少放得下那三个键,
+    /// 不然短句上悬停没有反应。都不超过 `maxWidth`。见 06 章决策 148。
+    public static func centerWidth(
+        mainWidth: CGFloat, secondaryWidth: CGFloat, twoRows: Bool, fitsHoverControls: Bool, maxWidth: CGFloat
+    ) -> CGFloat {
+        let content = twoRows ? max(mainWidth, secondaryWidth) : mainWidth
+        return min(maxWidth, max(content, fitsHoverControls ? MenuBarHoverControls.minimumWidth : 0).rounded(.up))
+    }
+
     /// 自适应槽位从整首的起步宽度起:`max(这一句, min(最大宽度, 起步宽度))`,比起步宽度宽的句子照旧撑宽。
     /// 起步宽度是 `LyricsSyncEngine` 量出来的 `menuBarSongRowWidth`(没开按宽度断句时取第九成那一行,开了取整首最宽,
     /// 见 06 章决策 34);取不到(nil)就是这一句自己的宽。菜单栏本体和设置页预览共用这一个算式(06 章决策 4)。

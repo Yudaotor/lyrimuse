@@ -295,11 +295,12 @@ struct MenuBarPreviewBar<Lane: View>: View {
                 MenuBarMarqueeRenderer.width(of: $0, font: MenuBarMarqueeRenderer.doubleRowSecondaryFont,
                                              translation: secondaryKind == .translation)
             } ?? 0) : 0
-            let naturalW = MenuBarSlotPolicy.naturalWidth(
+            let centerW = MenuBarSlotPolicy.centerWidth(
                 mainWidth: mainW, secondaryWidth: secondaryW, twoRows: twoRows,
-                secondaryKind: secondaryKind, maxWidth: MenuBarMarqueeRenderer.lyricsMaxWidth(settings))
+                fitsHoverControls: settings.menuBarHoverShowsControls,
+                maxWidth: MenuBarMarqueeRenderer.lyricsMaxWidth(settings))
             return MenuBarMarqueeRenderer.presentation(
-                for: fullText, windowWidth: min(MenuBarMarqueeRenderer.lyricsMaxWidth(settings), naturalW.rounded(.up)),
+                for: fullText, windowWidth: centerW,
                 dwellSeconds: line == nil ? nil : PlaybackCoordinator.shared.currentLineDwellSeconds,
                 leadInSeconds: 0, widthMode: .fixed, font: mainFont)
         }

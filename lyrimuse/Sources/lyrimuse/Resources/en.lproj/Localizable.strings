@@ -1184,7 +1184,6 @@
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "In Edge’s menu bar: View › Developer › Allow JavaScript from Apple Events";
 "在 GitHub 提交请求" = "Request it on GitHub";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "Opens a new GitHub issue with your version, macOS and player filled in";
-"在 GitHub 查看这一版的发布说明" = "Release notes for this version on GitHub";
 "在 GitHub 讨论区的问答分类中提问" = "Ask in the Q&A category of GitHub Discussions";
 "在 KKBOX 中显示专辑" = "Show Album in KKBOX";
 "在 KKBOX 中显示歌手" = "Show Artist in KKBOX";
@@ -2197,6 +2196,7 @@
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "Can’t read %@’s lyrics cache — click to see what to do";
 "无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "Last.fm listens can’t be read. Choose the sources that aren’t on Last.fm";
 "无法读取所选文件" = "Couldn’t read the selected file";
+"无法读取更新信息" = "Couldn’t read the update information";
 "无法读取歌词记录" = "Couldn’t Read the Lyrics Records";
 "无法读取此备份：可能未开启 iCloud Drive，或该文件夹尚未同步" = "Can’t read this backup. iCloud Drive may be off, or the folder hasn’t synced yet";
 "无法读取此文件" = "Couldn’t read this file";
@@ -2217,6 +2217,7 @@
 "无法连接到此地址" = "Couldn’t reach this URL";
 "无法连接同步服务，网页上的状态未更新" = "Can’t reach the sync server, so the web page isn’t updating";
 "无法连接所依赖的上游源（网易云音乐 / QQ 音乐），本轮未能查询" = "Its upstream sources (NetEase / QQ Music) could not be reached, so it could not be searched this round";
+"无法连接更新服务器" = "Couldn’t connect to the update server";
 "无源应答" = "No source responded";
 "无源应答 %@ 首" = "%@ with no source response";
 "无符合条件的歌曲" = "No Matching Songs";
@@ -2345,6 +2346,7 @@
 "更新…" = "Update…";
 "更新「%@」" = "Update “%@”";
 "更新与帮助" = "Updates & Help";
+"更新包无法解压" = "Couldn’t unpack the update";
 "更新后原有授权已失效。请在系统设置中通过「−」移除 Lyrimuse，再通过「+」重新添加，然后点按「重启歌词引擎」" = "After the update, the previous permission is no longer valid. In System Settings, remove Lyrimuse with “−”, add it again with “+”, then click Restart Lyrics Engine";
 "更新地址" = "Update URL";
 "更新地址上的脚本属于其他来源" = "The script at the update URL belongs to a different source";
@@ -2571,6 +2573,7 @@
 "查看歌曲简介" = "View Song Notes";
 "查看识别为同一首歌的其他条目，可拆分误识别的条目" = "View other entries identified as the same song and split any that were misidentified";
 "查看详情 ›" = "View Details ›";
+"查看这一版改了什么" = "See what changed in this version";
 "查看进度详情" = "Show progress details";
 "查看选用这份歌词的依据：当时的候选、得分与淘汰原因" = "Why these lyrics were chosen: the candidates, scores and rejections at decision time";
 "查询 %d 组" = "%d query sets";
@@ -2888,6 +2891,7 @@
 "没听出来，歌词未调整" = "Couldn’t match the audio. Lyrics unchanged";
 "没有写入这个文件的权限" = "No permission to write to this file";
 "没有可翻译为当前译文语言的模型" = "No models can translate into your translation language";
+"没有安装更新的权限" = "No permission to install the update";
 "没有封面时显示「%@」" = "Shows “%@” when there’s no artwork";
 "没有封面时显示所选图标" = "Shows the chosen icon when there is no artwork";
 "没有要补交的收听" = "No listens to backfill";
@@ -3075,6 +3079,7 @@
 "确定要清空全部电台校准吗？" = "Clear all radio calibrations?";
 "确认无歌词后才收起，找到歌词后自动展开；搜索期间照常显示" = "Collapses only after confirming there are no lyrics, and expands again once lyrics are found. Stays shown while searching";
 "确认重置" = "Confirm Reset";
+"磁盘空间不足" = "Not enough disk space";
 "磁盘空间不足，需要 %@" = "Not enough disk space. %@ needed";
 "示例" = "Example";
 "示例歌曲" = "Sample Song";
@@ -3478,6 +3483,7 @@
 "请先在此卡片中填写：%@" = "Fill in %@ first";
 "请先填写 API Key" = "API Key is required";
 "请先填写 Secret" = "Secret is required";
+"请先将 Lyrimuse 移到「应用程序」文件夹" = "Move Lyrimuse to Applications first";
 "请先播放一首歌曲，再选择「搜索歌词…」" = "Start playing a song, then choose “Search Lyrics…” again";
 "请启用歌词引擎，并开启以下权限；未开启的权限仅影响对应功能" = "Turn on the lyrics engine and the permissions below; a permission left off only affects its own feature";
 "请在 @BotFather 中核对 Token" = "Check the token with @BotFather";

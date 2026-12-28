@@ -52,12 +52,12 @@ struct ListeningHeatmapView<Stats: ListeningStatsSource & ObservableObject>: Vie
                         .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }
                 Spacer()
-                Text(L10n.t("少")).font(.caption2).foregroundStyle(.tertiary)
+                Text(L10n.t("少")).font(.caption2).foregroundStyle(.secondary)
                 HStack(spacing: 3) {
                     cellShape(fill: emptyColor)
                     ForEach(levelColors, id: \.self) { c in cellShape(fill: c) }
                 }
-                Text(L10n.t("多")).font(.caption2).foregroundStyle(.tertiary)
+                Text(L10n.t("多")).font(.caption2).foregroundStyle(.secondary)
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -129,7 +129,7 @@ struct ListeningHeatmapView<Stats: ListeningStatsSource & ObservableObject>: Vie
                     ForEach(0..<7, id: \.self) { row in
                         Text(row == 0 ? L10n.t("一") : row == 2 ? L10n.t("三") : row == 4 ? L10n.t("五") : " ")
                             .font(.system(size: 8))
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                             .frame(width: Self.weekdayLabelWidth, height: cell)
                     }
                 }

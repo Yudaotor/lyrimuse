@@ -82,7 +82,7 @@ struct ListeningHoursView<Stats: ListeningStatsSource & ObservableObject>: View 
                 ForEach(0..<ListeningHours.hoursPerDay, id: \.self) { h in
                     Text(verbatim: h % 3 == 0 ? "\(h)" : "")
                         .font(.caption2).monospacedDigit()
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .fixedSize()
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -114,7 +114,7 @@ struct ListeningHoursView<Stats: ListeningStatsSource & ObservableObject>: View 
             ForEach(0..<7, id: \.self) { d in
                 HStack(spacing: 8) {
                     Text(names[d])
-                        .font(.caption).foregroundStyle(.tertiary)
+                        .font(.caption).foregroundStyle(.secondary)
                         .frame(width: 36, alignment: .leading)
                     GeometryReader { geo in
                         UnevenRoundedRectangle(bottomTrailingRadius: 3, topTrailingRadius: 3, style: .continuous)

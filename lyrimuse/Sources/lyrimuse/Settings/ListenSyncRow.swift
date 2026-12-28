@@ -282,7 +282,7 @@ private struct ListenSyncListView: View {
             }
         }
         .padding(14)
-        .frame(width: 380)
+        .frame(width: 380, alignment: .leading)
     }
 
     private func sourceName(_ item: ListenSyncService.Outcome.Item) -> String? {
@@ -325,7 +325,7 @@ struct ListenSyncListRow: View {
             Spacer(minLength: 8)
             Text(AccountLinkingTab.listenTimeText(item.uts))
                 .font(.system(size: 10.5))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .monospacedDigit()
         }
         .padding(.vertical, 5)

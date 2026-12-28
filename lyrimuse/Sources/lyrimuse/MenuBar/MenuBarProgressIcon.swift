@@ -63,8 +63,8 @@ enum MenuBarProgressIcon {
     /// NSImageView 用的,系统会按明暗/悬停/反白自动上色;而这里要把它塞进裸 CALayer 的
     /// contents,那一层享受不到模板着色(跟 `MenuBarLiveIconView.tintedContents` 同一个
     /// 处境),所以自己染。染法也照抄那边:先原样画一遍拿到字形的 alpha,再用
-    /// `.sourceAtop` 把颜色压上去 —— 只在字形覆盖到的地方上色,边缘的半透明像素保持原样,
-    /// 不会长出一圈硬边。
+    /// `.sourceIn` 整个换成要的颜色 —— 只在字形覆盖到的地方有色,边缘的半透明照旧,
+    /// 不会长出一圈硬边。别用 `.sourceAtop`:labelColor 本身半透明,黑色的原图会从底下透出来(06 章决策 148)。
     ///
     /// 调用方负责在正确的 appearance 下解析动态颜色(labelColor / controlAccentColor
     /// 都是动态色,深色菜单栏上解析错就是画出一枚几乎看不见的图标)。做法见
@@ -102,13 +102,13 @@ enum MenuBarProgressIcon {
         // 动态色在这里解析成定值,理由同 `MenuBarMarqueeRenderer.prepare`。
         let resolved = NSColor(cgColor: color.cgColor) ?? color
         let paint = MenuBarPainting { ctx in
-            // 图层的上下文里还有别的内容时 .sourceAtop 会连它一起染;先开一层透明层,只染这枚图标。
+            // 图层的上下文里还有别的内容时 .sourceIn 会连它一起换掉;先开一层透明层,只染这枚图标。
             ctx.beginTransparencyLayer(auxiliaryInfo: nil)
             NSGraphicsContext.saveGraphicsState()
             NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
             image.draw(in: glyphRect)
             resolved.set()
-            NSRect(origin: .zero, size: size).fill(using: .sourceAtop)
+            NSRect(origin: .zero, size: size).fill(using: .sourceIn)
             NSGraphicsContext.restoreGraphicsState()
             ctx.endTransparencyLayer()
         }

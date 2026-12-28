@@ -87,6 +87,12 @@ final class ListenImportService: ObservableObject {
         startPreview()
     }
 
+    /// 预览没读出来时用同一个文件再读一次。
+    func retryPreview() {
+        guard let url = fileURL, case .loadFailed = state else { return }
+        open(url)
+    }
+
     /// 回到没选文件。
     func reset() {
         guard !busy else { return }

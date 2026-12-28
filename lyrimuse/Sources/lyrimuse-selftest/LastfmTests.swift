@@ -3046,7 +3046,7 @@ func runLastfmTests() {
                     && section.contains("relSamples = RecentRelativeTimeSamples.samples(locale: L10n.locale)"), true,
                     "最近记录尾格: 行上的相对时间和取样用同一种格式")
         expectEqual(sourceHas(section, "RecentLiveStatusLabel(confirmed: true)\n            RecentLiveStatusLabel(confirmed: false)\n            ForEach(times, id: \\.self) { Text($0).font(.caption).monospacedDigit() }")
-                    && sourceHas(section, "Text(Self.relative(date))\n                        .font(.caption).foregroundStyle(.tertiary).monospacedDigit()"), true,
+                    && sourceHas(section, "Text(Self.relative(date))\n                        .font(.caption).foregroundStyle(.secondary).monospacedDigit()"), true,
                     "最近记录尾格: 量宽视图里放两个状态标签和每一种相对时间,字体跟行上一样")
         expectEqual(section.contains("RecentTrailingWidthProbe(times: Self.relativeSamples())")
                     && section.contains(".onPreferenceChange(RecentTrailingWidthKey.self) { recentTrailingWidth = max(recentRowTrailingMinWidth, $0) }")

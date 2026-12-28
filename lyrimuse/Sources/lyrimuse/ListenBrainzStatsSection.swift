@@ -172,7 +172,7 @@ struct ListenBrainzStatsSection: View {
                 Text(Self.agoText(updated))
             }
             .font(.caption)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.secondary)
             .opacity(stats.baselineFailed ? 0.6 : 1)
             .lineLimit(1)
             .help(stats.baselineFailed
@@ -428,7 +428,7 @@ private struct ListenBrainzRecentRow: View {
             if let date = track.date {
                 RecentRowTrailingCell {
                     Text(LastfmStatsSection.relative(date))
-                        .font(.caption).foregroundStyle(.tertiary).monospacedDigit()
+                        .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                         .help(LastfmStatsSection.absolute(date))
                 }
             }

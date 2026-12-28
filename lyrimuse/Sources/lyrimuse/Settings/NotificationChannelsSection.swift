@@ -875,7 +875,7 @@ struct NotificationChannelEditor: View {
                         Text(advice).foregroundStyle(.secondary).padding(.leading, 20)
                     }
                     if let detail = failure.detail {
-                        Text(detail).foregroundStyle(.tertiary).padding(.leading, 20).textSelection(.enabled)
+                        Text(detail).foregroundStyle(.secondary).padding(.leading, 20).textSelection(.enabled)
                     }
                 }
                 .font(.system(size: 12))

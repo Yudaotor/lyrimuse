@@ -37,15 +37,18 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
             sectionTitle(L10n.t("收听足迹"))
             milestoneTiles
             heatmapTile
-            HStack(alignment: .center, spacing: 8) {
-                sectionTitle(L10n.t("收听时段与歌手"))
-                Spacer(minLength: 8)
-                SettingsGlassTabPicker(
-                    selection: Binding(get: { span }, set: { spanRaw = $0.rawValue }),
-                    options: ListeningHours.Span.allCases,
-                    label: { spanLabel($0) },
-                    compact: true
-                )
+            // 标题和三段选择一行放不下时上下两行,标题不截断。
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 8) {
+                    sectionTitle(L10n.t("收听时段与歌手")).fixedSize()
+                    Spacer(minLength: 8)
+                    spanPicker
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    sectionTitle(L10n.t("收听时段与歌手"))
+                    spanPicker
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.top, 10)
             whenWhoTiles
@@ -53,6 +56,15 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
         }
         // 玻璃的样子取决于背后有什么:窗口底色是一整片纯色,方块压在上面只是一层浅灰。垫几团很淡的色光给它折射。
         .background { LastfmGlassGlow() }
+    }
+
+    private var spanPicker: some View {
+        SettingsGlassTabPicker(
+            selection: Binding(get: { span }, set: { spanRaw = $0.rawValue }),
+            options: ListeningHours.Span.allCases,
+            label: { spanLabel($0) },
+            compact: true
+        )
     }
 
     private func sectionTitle(_ text: String) -> some View {
@@ -497,35 +509,41 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
     }
 
     private func regionLegend(_ segments: [RegionSegment], covered: Int) -> some View {
-        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
-            ForEach(Array(stride(from: 0, to: segments.count, by: 2)), id: \.self) { start in
-                GridRow {
-                    legendCell(start, segments: segments, covered: covered)
-                    legendCell(start + 1, segments: segments, covered: covered)
+        // 两列里有名字放不下就改一列,不截断:截断后几个地区会分不清。
+        ViewThatFits(in: .horizontal) {
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
+                ForEach(Array(stride(from: 0, to: segments.count, by: 2)), id: \.self) { start in
+                    GridRow {
+                        legendCell(start, segments: segments, covered: covered, wholeName: true)
+                        legendCell(start + 1, segments: segments, covered: covered, wholeName: true)
+                    }
                 }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(segments.indices, id: \.self) { legendCell($0, segments: segments, covered: covered) }
             }
         }
         .font(.caption)
     }
 
     @ViewBuilder
-    private func legendCell(_ i: Int, segments: [RegionSegment], covered: Int) -> some View {
+    private func legendCell(_ i: Int, segments: [RegionSegment], covered: Int, wholeName: Bool = false) -> some View {
         if i < segments.count {
             let s = segments[i]
             legendItem(color: s.color, name: s.name,
-                       share: ListeningFootprintText.percent(s.plays, of: covered), muted: s.muted)
+                       share: ListeningFootprintText.percent(s.plays, of: covered), muted: s.muted, wholeName: wholeName)
                 .help(s.help)
         } else {
             Color.clear.frame(height: 1)
         }
     }
 
-    private func legendItem(color: Color, name: String, share: String, muted: Bool) -> some View {
+    private func legendItem(color: Color, name: String, share: String, muted: Bool, wholeName: Bool) -> some View {
         HStack(spacing: 5) {
             RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(color).frame(width: 9, height: 9)
-            Text(name).lineLimit(1).foregroundStyle(muted ? .secondary : .primary)
+            Text(name).lineLimit(1).fixedSize(horizontal: wholeName, vertical: false).foregroundStyle(muted ? .secondary : .primary)
             Spacer(minLength: 4)
-            Text(share).fontWeight(.semibold).monospacedDigit().foregroundStyle(muted ? .secondary : .primary)
+            Text(share).fixedSize().fontWeight(.semibold).monospacedDigit().foregroundStyle(muted ? .secondary : .primary)
         }
         .frame(maxWidth: .infinity)
         // 整格都能悬停,不只是文字那一小块。
@@ -565,14 +583,14 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
                 case .regions:
                     ListeningArtistRegionsView(stats: stats, span: span)
                     Text(L10n.t("按 MusicBrainz 登记的所属国家或地区统计，而非出生地"))
-                        .font(.caption).foregroundStyle(.tertiary)
+                        .font(.caption).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 14)
                     .padding(.bottom, stats.regionsUpdatedAt(span) == nil ? 12 : 2)
                     .padding(.top, -4)
                     if let updated = stats.regionsUpdatedAt(span) {
                         Text(String(format: L10n.t("统计更新于 %@"), LastfmStatsSection.coarseRelative(updated)))
-                            .font(.caption).foregroundStyle(.tertiary)
+                            .font(.caption).foregroundStyle(.secondary)
                             .help(LastfmStatsSection.absolute(updated))
                             .padding(.horizontal, 14)
                             .padding(.bottom, 12)
@@ -594,7 +612,7 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
                     Spacer(minLength: 8)
                     if stats.onThisDay != nil, let at = stats.onThisDayUpdatedAt {
                         Text(String(format: L10n.t("%@更新"), LastfmStatsSection.coarseRelative(at)))
-                            .font(.caption).foregroundStyle(.tertiary)
+                            .font(.caption).foregroundStyle(.secondary)
                             .help(String(format: L10n.t("上次刷新：%@"), LastfmStatsSection.absolute(at)))
                     }
                 }

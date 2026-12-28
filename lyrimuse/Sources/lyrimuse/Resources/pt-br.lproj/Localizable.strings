@@ -1184,7 +1184,6 @@
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Na barra de menus do Edge: Exibir › Desenvolvedor › Permitir JavaScript de Eventos da Apple";
 "在 GitHub 提交请求" = "Peça no GitHub";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "Abre uma nova issue no GitHub já com sua versão, macOS e player preenchidos";
-"在 GitHub 查看这一版的发布说明" = "Notas desta versão no GitHub";
 "在 GitHub 讨论区的问答分类中提问" = "Pergunte na categoria Q&A do GitHub Discussions";
 "在 KKBOX 中显示专辑" = "Mostrar álbum no KKBOX";
 "在 KKBOX 中显示歌手" = "Mostrar artista no KKBOX";
@@ -2197,6 +2196,7 @@
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "Não é possível ler o cache de letras de %@. Clique para ver o que fazer";
 "无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "Não é possível ler as audições do Last.fm. Escolha as fontes que não estão no Last.fm";
 "无法读取所选文件" = "Não foi possível ler o arquivo selecionado";
+"无法读取更新信息" = "Não foi possível ler as informações de atualização";
 "无法读取歌词记录" = "Não foi possível ler os registros de letras";
 "无法读取此备份：可能未开启 iCloud Drive，或该文件夹尚未同步" = "Não é possível ler este backup. O iCloud Drive pode estar desativado ou a pasta ainda não foi sincronizada";
 "无法读取此文件" = "Não foi possível ler este arquivo";
@@ -2217,6 +2217,7 @@
 "无法连接到此地址" = "Não foi possível acessar esta URL";
 "无法连接同步服务，网页上的状态未更新" = "Não é possível acessar o servidor de sincronização, então a página web não está sendo atualizada";
 "无法连接所依赖的上游源（网易云音乐 / QQ 音乐），本轮未能查询" = "Não foi possível acessar as fontes de origem (NetEase / QQ Music), então a busca não foi feita nesta rodada";
+"无法连接更新服务器" = "Não foi possível conectar ao servidor de atualizações";
 "无源应答" = "Nenhuma fonte respondeu";
 "无源应答 %@ 首" = "%@ sem resposta das fontes";
 "无符合条件的歌曲" = "Nenhuma música corresponde";
@@ -2345,6 +2346,7 @@
 "更新…" = "Atualizar…";
 "更新「%@」" = "Atualizar “%@”";
 "更新与帮助" = "Atualizações e ajuda";
+"更新包无法解压" = "Não foi possível descompactar a atualização";
 "更新后原有授权已失效。请在系统设置中通过「−」移除 Lyrimuse，再通过「+」重新添加，然后点按「重启歌词引擎」" = "Após a atualização, a permissão anterior deixou de valer. Em Ajustes do Sistema, remova o Lyrimuse com “−”, adicione-o de novo com “+” e clique em “Reiniciar motor de letras”";
 "更新地址" = "URL de atualização";
 "更新地址上的脚本属于其他来源" = "O script da URL de atualização pertence a outra fonte";
@@ -2571,6 +2573,7 @@
 "查看歌曲简介" = "Ver notas da música";
 "查看识别为同一首歌的其他条目，可拆分误识别的条目" = "Ver outras entradas identificadas como a mesma música e separar as que foram identificadas por engano";
 "查看详情 ›" = "Ver detalhes ›";
+"查看这一版改了什么" = "Ver o que mudou nesta versão";
 "查看进度详情" = "Ver detalhes do progresso";
 "查看选用这份歌词的依据：当时的候选、得分与淘汰原因" = "Por que esta letra foi escolhida: os resultados, as pontuações e os motivos de descarte no momento da decisão";
 "查询 %d 组" = "%d grupos de consultas";
@@ -2888,6 +2891,7 @@
 "没听出来，歌词未调整" = "Não foi possível reconhecer. A letra não mudou";
 "没有写入这个文件的权限" = "Sem permissão para gravar neste arquivo";
 "没有可翻译为当前译文语言的模型" = "Nenhum modelo pode traduzir para o seu idioma de tradução";
+"没有安装更新的权限" = "Sem permissão para instalar a atualização";
 "没有封面时显示「%@」" = "Mostra “%@” quando não há capa";
 "没有封面时显示所选图标" = "Mostra o ícone escolhido quando não há capa";
 "没有要补交的收听" = "Nenhuma audição pendente";
@@ -3075,6 +3079,7 @@
 "确定要清空全部电台校准吗？" = "Limpar todas as calibrações de rádio?";
 "确认无歌词后才收起，找到歌词后自动展开；搜索期间照常显示" = "Só recolhe depois de confirmar que não há letra e expande de novo quando ela é encontrada. Continua visível durante a busca";
 "确认重置" = "Sim, redefinir";
+"磁盘空间不足" = "Espaço em disco insuficiente";
 "磁盘空间不足，需要 %@" = "Espaço em disco insuficiente. São necessários %@";
 "示例" = "Exemplo";
 "示例歌曲" = "Música de exemplo";
@@ -3478,6 +3483,7 @@
 "请先在此卡片中填写：%@" = "Preencha %@ primeiro";
 "请先填写 API Key" = "A API Key é obrigatória";
 "请先填写 Secret" = "O Secret é obrigatório";
+"请先将 Lyrimuse 移到「应用程序」文件夹" = "Mova primeiro o Lyrimuse para Aplicativos";
 "请先播放一首歌曲，再选择「搜索歌词…」" = "Toque uma música e escolha “Buscar letra…” de novo";
 "请启用歌词引擎，并开启以下权限；未开启的权限仅影响对应功能" = "Ative o motor de letras e as permissões abaixo; uma permissão desativada só afeta o próprio recurso";
 "请在 @BotFather 中核对 Token" = "Confira o token com o @BotFather";

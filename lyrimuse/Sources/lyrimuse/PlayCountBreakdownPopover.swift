@@ -46,7 +46,7 @@ struct PlayCountBadge: View {
             } label: {
                 Text(String(format: L10n.t("第 %@ 次收听"), count.formatted()))
                     .font(.caption)
-                    .foregroundStyle(hovered || showing ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
+                    .foregroundStyle(hovered || showing ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                     .monospacedDigit()
                     .underline(hovered || showing, color: .secondary.opacity(0.5))
                     .contentShape(Rectangle())

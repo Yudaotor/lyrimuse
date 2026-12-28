@@ -465,12 +465,9 @@ private struct SettingsProminentGlassButton: ViewModifier {
             // 两样缺一不可:.glassProminent 配这个环境值是更深的灰,.borderedProminent 不配它照样是灰的。
             content.buttonStyle(.borderedProminent).tint(tint).environment(\.controlActiveState, .key)
         } else if #available(macOS 26.0, *), !glassDisabled {
-            // 只在玻璃这一支换胶囊:旧系统上 sheet 里的取消键也是系统默认样子,保持同形。
-            if inSheet {
-                content.buttonStyle(.glassProminent).tint(tint).buttonBorderShape(.capsule)
-            } else {
-                content.buttonStyle(.glassProminent).tint(tint)
-            }
+            // 主按钮一律胶囊;同一排的 `settingsGlassButtons()` 也要写 `.buttonBorderShape(.capsule)`,不写是圆角方形。
+            // 只在玻璃这一支换:旧系统上取消键也是系统默认样子,保持同形。
+            content.buttonStyle(.glassProminent).tint(tint).buttonBorderShape(.capsule)
         } else {
             content.buttonStyle(.borderedProminent).tint(tint)
         }

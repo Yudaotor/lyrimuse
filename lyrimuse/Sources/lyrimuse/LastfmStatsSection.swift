@@ -526,7 +526,7 @@ struct LastfmStatsSection: View {
                         Text(String(format: L10n.t("%@更新"), Self.coarseRelative(at)))
                     }
                     .font(.caption)
-                    .foregroundStyle(stats.baselineFailed ? .quaternary : .tertiary)
+                    .foregroundStyle(stats.baselineFailed ? .tertiary : .secondary)
                     .help(stats.baselineFailed
                           ? String(format: L10n.t("上次刷新失败，当前显示 %@ 的内容"), Self.absolute(at))
                           : String(format: L10n.t("上次刷新：%@"), Self.absolute(at)))
@@ -659,7 +659,7 @@ struct LastfmStatsSection: View {
             Self.collapsibleHeader(icon: "clock", title: L10n.t("最近记录"), collapsed: $recentCollapsed, fixedTitle: true) {
                 Text(L10n.t("本机上传的收听"))
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             if !recentCollapsed {
@@ -727,7 +727,7 @@ struct LastfmStatsSection: View {
             }
             RecentRowTrailingCell {
                 Text(Self.relative(row.date))
-                    .font(.caption).foregroundStyle(.tertiary).monospacedDigit()
+                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                     .help(Self.absolute(row.date))
             }
         }
@@ -845,7 +845,7 @@ struct LastfmStatsSection: View {
                 // 跟实时行的状态格是同一种尾格,「第 N 次听」那一列才在两种行之间对齐(见 RecentRowTrailingCell)。
                 RecentRowTrailingCell {
                     Text(Self.relative(date))
-                        .font(.caption).foregroundStyle(.tertiary).monospacedDigit()
+                        .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                         // 相对时间悬停给精确时刻 —— "1 小时前"想核对到分钟时不用去网站查
                         .help(Self.absolute(date))
                 }
@@ -2046,7 +2046,7 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
         } label: {
             HStack(spacing: 10) {
                 Text("\(index)")
-                    .font(.system(size: 10.5)).monospacedDigit().foregroundStyle(.tertiary)
+                    .font(.system(size: 10.5)).monospacedDigit().foregroundStyle(.secondary)
                     .frame(width: 14, alignment: .trailing)
                 HStack(spacing: 4) {
                     Text(t.name).font(.system(size: 12)).lineLimit(1)

@@ -145,4 +145,47 @@ func runSettingsSurfaceTests() {
     let refreshLook = "Image(systemName: \"arrow.clockwise\").font(.system(size: 11)) } .buttonStyle(.glassIcon()) .foregroundStyle(.secondary)"
     expectEqual(["LastfmStatsSection.swift", "ListenBrainzStatsSection.swift"].filter { !sourceHas(surfaceSource("lyrimuse/\($0)"), refreshLook) }, [],
                 "统计: 两页的刷新按钮同一个样子")
+
+    // ---- 浮层对齐、主按钮形状、淡字 ----
+    let appRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lyrimuse")
+    var centered: [String] = []
+    for case let rel as String in FileManager.default.enumerator(atPath: appRoot.path) ?? .init() where rel.hasSuffix(".swift") {
+        if sourceBytes(surfaceSource("lyrimuse/\(rel)"), contain: ".frame(width: 380)") { centered.append(rel) }
+    }
+    expectEqual(centered, [], "清单浮层: 定宽要写 alignment: .leading,不写时短清单会居中")
+    expectEqual(sourceHas(sourceBody("private struct PendingListenPopover<Content: View>: View", in: surfaceSource("lyrimuse/AccountLinkingTab.swift")),
+                          ".lineLimit(nil) .padding(14) .frame(width: 380, alignment: .leading)"), true,
+                "待补交浮层: 放开从胶囊继承来的只排一行,长句折行不截断")
+    let design = surfaceSource("lyrimuse/Settings/SettingsDesignSystem.swift")
+    expectEqual(sourceHas(sourceBody("private struct SettingsProminentGlassButton: ViewModifier", in: design),
+                          "content.buttonStyle(.glassProminent).tint(tint).buttonBorderShape(.capsule)"), true, "主按钮: 玻璃那一支一律胶囊")
+    let manager = surfaceSource("lyrimuse/LyricsManager/LyricsManagerView.swift")
+    expectEqual(sourceCount(manager, ".settingsGlassButtons() .buttonBorderShape(.capsule)") >= 3
+                && sourceHas(settingsView, "Label(L10n.t(\"官网\"), systemImage: \"globe\") } .settingsGlassButtons() .buttonBorderShape(.capsule)"), true,
+                "主按钮: 同一排的玻璃按钮也写胶囊,不混两种形状")
+    var faint: [String] = []
+    for rel in ["LastfmStatsSection", "ListenBrainzStatsSection", "PlayCountBreakdownPopover", "AccountLinkingTab", "ListeningFootprintView",
+                "ListeningArtistRegionsView", "ListeningHoursView", "ListeningHeatmapView", "Settings/ListenSyncRow", "Settings/ListenImportRow"] {
+        let lines = surfaceSource("lyrimuse/\(rel).swift").components(separatedBy: "\n")
+        for (i, line) in lines.enumerated() where line.contains(".foregroundStyle(.tertiary)") {
+            // 往上找到这个颜色落在哪个视图上:图标、分隔点和「–」占位可以淡,别的文字不行。
+            guard let owner = (0...6).lazy.compactMap({ i - $0 >= 0 ? lines[i - $0] : nil }).first(where: { $0.contains("Text(") || $0.contains("Image(") }) else {
+                faint.append("\(rel):\(i + 1)")
+                continue
+            }
+            if owner.contains("Text("), !owner.contains("\"·\""), !owner.contains("\"–\"") { faint.append("\(rel):\(i + 1)") }
+        }
+    }
+    expectEqual(faint, [], "账号与统计: 有内容的字不用 .tertiary(对比度约 2:1),最淡用 .secondary")
+
+    // ---- 足迹、导入行 ----
+    expectEqual(sourceHas(footprint, "ViewThatFits(in: .horizontal) { HStack(alignment: .center, spacing: 8) { sectionTitle(L10n.t(\"收听时段与歌手\")).fixedSize()"), true,
+                "足迹: 标题和三段选择一行放不下就上下两行,标题不截断")
+    expectEqual(sourceHas(footprint, "legendCell(start + 1, segments: segments, covered: covered, wholeName: true)")
+                && sourceHas(footprint, "VStack(alignment: .leading, spacing: 4) { ForEach(segments.indices, id: \\.self) { legendCell($0, segments: segments, covered: covered) } }"), true,
+                "足迹: 地区图例两列放不下全名就改一列")
+    expectEqual(sourceHas(surfaceSource("lyrimuse/Settings/ListenImportRow.swift"), "if case .loadFailed = state { Button(L10n.t(\"重试\")) { service.retryPreview() } }"), true,
+                "收听文件: 预览没读出来时能用同一个文件重试")
+    expectEqual(sourceHas(sourceBody("func retryPreview()", in: surfaceSource("lyrimuse/Settings/ListenImportService.swift")), "open(url)"), true,
+                "收听文件: 重试走选文件那条路")
 }

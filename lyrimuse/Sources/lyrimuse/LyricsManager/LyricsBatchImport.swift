@@ -434,7 +434,7 @@ struct LyricsBatchImportSheet: View {
     private func rowNote(_ text: String) -> some View {
         Text(text)
             .font(.caption)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.secondary)
     }
 
     /// 「歌名 · 歌手 · 专辑 · 4:31」。

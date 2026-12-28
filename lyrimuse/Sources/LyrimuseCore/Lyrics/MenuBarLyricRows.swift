@@ -25,7 +25,7 @@ public enum MenuBarLyricRows {
     public static let mainPointSize: CGFloat = 10
     /// 副行字号(B 方案)。
     public static let secondaryPointSize: CGFloat = 9
-    /// 副行装不下时右端渐隐的宽度。副行**不滚**:两行各滚各的会乱,而副行本来就是辅助信息,
+    /// 装不下的那一行渐隐多宽:主行滚动时两头(`MenuBarMarquee.edgeFade`),副行只在右端。副行**不滚**:两行各滚各的会乱,而副行本来就是辅助信息,
     /// 尾部看不全可以接受(跟灵动岛副行同一条规则)。
     public static let tailFadeWidth: CGFloat = 14
     /// 读音排在上面时,两格各往按钮外让多少。

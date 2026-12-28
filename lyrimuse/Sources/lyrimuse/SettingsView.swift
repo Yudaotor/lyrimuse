@@ -2360,7 +2360,7 @@ private struct LyricsSettingsTab: View {
                     if let note = group.note {
                         Text(note)
                             .font(.system(size: 11))
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 8)
                     if group.languages.count > 1 {
@@ -7713,7 +7713,7 @@ private struct PlayerSettingsTab: View {
                             MediaControlClient.channelFallbackCandidates(selected: [.auto]).map(\.displayName).joined(separator: L10n.t("、"))))
                 Text(message)
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .textSelection(.enabled)
             }
         }
@@ -7730,7 +7730,7 @@ private struct PlayerSettingsTab: View {
                 Text(L10n.t("此版本打包时未同步歌词引擎的版本号。功能不受影响，歌词引擎的代码与 App 为同一版本，无需任何操作"))
                 Text("App \(mismatch.appVersion) · \(L10n.t("歌词引擎")) \(mismatch.engineVersion)")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .textSelection(.enabled)
             }
         }
@@ -9259,6 +9259,7 @@ private struct AboutSettingsTab: View {
                     Label(L10n.t("官网"), systemImage: "globe")
                 }
                 .settingsGlassButtons()
+                .buttonBorderShape(.capsule)
                 .settingsSearchHighlight(title: L10n.t("官网"))
                 // Discord、Telegram、QQ 群三颗只放标志、不带字,去向写在悬停提示和读屏标签里。品牌图本身铺满整颗圆,
                 // 别套玻璃圆框(框里再放一块圆角方图是两层形状)。见 14 章决策 80、110、111、151。
@@ -9456,7 +9457,7 @@ private struct AboutSettingsTab: View {
                 legalLink(L10n.t("开源许可证")) { LegalNotices.openLicense() }
             }
             Text("© 2026 Yudaotor · GPL-3.0")
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
         .font(.system(size: 11.5))
         .padding(.top, 2)

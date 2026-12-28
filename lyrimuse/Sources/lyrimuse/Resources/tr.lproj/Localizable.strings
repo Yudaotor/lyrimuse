@@ -1098,7 +1098,6 @@
 "在 Edge 菜单栏中依次选择「查看 › 开发人员 › 允许 Apple 事件中的 JavaScript」" = "Edge menü çubuğunda sırayla “Görüntüle › Geliştirici › Apple Etkinlikleri’nden JavaScript’e izin ver” seçeneğini seçin";
 "在 GitHub 提交请求" = "GitHub’da İste";
 "在 GitHub 新建 issue，自动附带版本、系统与播放器信息" = "GitHub’da sürüm, macOS ve çalar bilgileri doldurulmuş yeni bir issue açar";
-"在 GitHub 查看这一版的发布说明" = "Bu sürümün GitHub’daki sürüm notları";
 "在 GitHub 讨论区的问答分类中提问" = "GitHub Discussions’ın Q&A kategorisinde soru sorun";
 "在 KKBOX 中显示专辑" = "Albümü KKBOX’ta Göster";
 "在 KKBOX 中显示歌手" = "Sanatçıyı KKBOX’ta Göster";
@@ -2074,6 +2073,7 @@
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "%@ uygulamasının şarkı sözü önbelleği okunamıyor, ne yapılacağını görmek için tıklayın";
 "无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "Last.fm dinlemeleri okunamıyor. Last.fm’de olmayan kaynakları seçin";
 "无法读取所选文件" = "Seçilen dosya okunamadı";
+"无法读取更新信息" = "Güncelleme bilgileri okunamadı";
 "无法读取歌词记录" = "Şarkı Sözü Kayıtları Okunamadı";
 "无法读取此备份：可能未开启 iCloud Drive，或该文件夹尚未同步" = "Bu yedek okunamıyor. iCloud Drive kapalı olabilir veya klasör henüz eşzamanlanmadı";
 "无法读取此文件" = "Bu dosya okunamadı";
@@ -2094,6 +2094,7 @@
 "无法连接到此地址" = "Bu URL’ye ulaşılamadı";
 "无法连接同步服务，网页上的状态未更新" = "Eşzamanlama sunucusuna ulaşılamıyor, web sayfası güncellenmiyor";
 "无法连接所依赖的上游源（网易云音乐 / QQ 音乐），本轮未能查询" = "Bağlı olduğu üst kaynaklara (NetEase Cloud Music / QQ Music) ulaşılamadı, bu turda aranamadı";
+"无法连接更新服务器" = "Güncelleme sunucusuna bağlanılamadı";
 "无源应答" = "Hiçbir kaynak yanıt vermedi";
 "无源应答 %@ 首" = "Hiçbir kaynak yanıt vermedi: %@ parça";
 "无符合条件的歌曲" = "Eşleşen Parça Yok";
@@ -2220,6 +2221,7 @@
 "更新…" = "Güncelle…";
 "更新「%@」" = "“%@” Kaynağını Güncelle";
 "更新与帮助" = "Güncellemeler ve Yardım";
+"更新包无法解压" = "Güncelleme paketi açılamadı";
 "更新后原有授权已失效。请在系统设置中通过「−」移除 Lyrimuse，再通过「+」重新添加，然后点按「重启歌词引擎」" = "Güncellemeden sonra önceki izin artık geçerli değil. Sistem Ayarları’nda Lyrimuse’u “−” ile kaldırın, “+” ile yeniden ekleyin, sonra “Şarkı Sözü Motorunu Yeniden Başlat” düğmesini tıklayın";
 "更新地址" = "Güncelleme URL’si";
 "更新地址上的脚本属于其他来源" = "Güncelleme URL’sindeki betik başka bir kaynağa ait";
@@ -2441,6 +2443,7 @@
 "查看歌曲简介" = "Parça Notlarını Görüntüle";
 "查看识别为同一首歌的其他条目，可拆分误识别的条目" = "Aynı parça olarak tanınan diğer kayıtları görüntüleyin ve yanlış tanınanları ayırın";
 "查看详情 ›" = "Ayrıntıları Görüntüle ›";
+"查看这一版改了什么" = "Bu sürümdeki değişiklikleri görüntüle";
 "查看进度详情" = "İlerleme ayrıntılarını göster";
 "查看选用这份歌词的依据：当时的候选、得分与淘汰原因" = "Bu şarkı sözlerinin neden seçildiği: karar anındaki adaylar, puanlar ve elenme nedenleri";
 "查询 %d 组" = "%d sorgu grubu";
@@ -2755,6 +2758,7 @@
 "没听出来，歌词未调整" = "Anlaşılamadı. Şarkı sözleri değişmedi";
 "没有写入这个文件的权限" = "Bu dosyaya yazma izni yok";
 "没有可翻译为当前译文语言的模型" = "Çeviri dilinize çevirebilen bir model yok";
+"没有安装更新的权限" = "Güncellemeyi yükleme izni yok";
 "没有封面时显示「%@」" = "Kapak yoksa “%@” gösterilir";
 "没有封面时显示所选图标" = "Kapak yoksa seçilen simgeyi gösterir";
 "没有要补交的收听" = "Sonradan gönderilecek dinleme yok";
@@ -2939,6 +2943,7 @@
 "确定要清空全部电台校准吗？" = "Tüm radyo kalibrasyonları temizlensin mi?";
 "确认无歌词后才收起，找到歌词后自动展开；搜索期间照常显示" = "Yalnızca şarkı sözü olmadığı doğrulandıktan sonra daralır, sözler bulununca yeniden genişler. Arama sırasında gösterilmeye devam eder";
 "确认重置" = "Sıfırlamayı Onayla";
+"磁盘空间不足" = "Yeterli disk alanı yok";
 "磁盘空间不足，需要 %@" = "Yeterli disk alanı yok. %@ gerekli";
 "示例" = "Örnek";
 "示例歌曲" = "Örnek Parça";
@@ -3336,6 +3341,7 @@
 "请先在此卡片中填写：%@" = "Önce bu kartta şunu doldurun: %@";
 "请先填写 API Key" = "API Key gerekli";
 "请先填写 Secret" = "Secret gerekli";
+"请先将 Lyrimuse 移到「应用程序」文件夹" = "Önce Lyrimuse’u “Uygulamalar” klasörüne taşıyın";
 "请先播放一首歌曲，再选择「搜索歌词…」" = "Önce bir parça çalın, sonra “Şarkı Sözü Ara…” seçeneğini seçin";
 "请启用歌词引擎，并开启以下权限；未开启的权限仅影响对应功能" = "Şarkı sözü motorunu ve aşağıdaki izinleri açın; kapalı bırakılan bir izin yalnızca ilgili özelliği etkiler";
 "请在 @BotFather 中核对 Token" = "Jetonu @BotFather üzerinden denetleyin";

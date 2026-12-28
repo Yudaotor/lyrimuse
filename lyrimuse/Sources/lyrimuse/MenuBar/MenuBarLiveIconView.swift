@@ -700,7 +700,8 @@ final class MenuBarLiveIconView: NSView {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             image.draw(in: NSRect(origin: .zero, size: image.size))
             self.tintColor.set()
-            NSRect(origin: .zero, size: image.size).fill(using: .sourceAtop)
+            // `.sourceIn` 只借原图的形状。别用 `.sourceAtop`:labelColor 本身半透明,黑色的原图会透出来。
+            NSRect(origin: .zero, size: image.size).fill(using: .sourceIn)
         }
         NSGraphicsContext.restoreGraphicsState()
         return rep.cgImage

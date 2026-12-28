@@ -159,7 +159,7 @@ func runUpdateChannelTests() {
         expectEqual(R.startsCheck(flow: .readyToInstall, holdingReply: true, canCheck: true), false,
                     "发起检查: 下完待装时不再发")
         expectEqual(R.startsCheck(flow: .idle, holdingReply: false, canCheck: true), true, "发起检查: 没有会话照常发")
-        expectEqual(R.startsCheck(flow: .failed(message: "x"), holdingReply: false, canCheck: true), true, "发起检查: 失败后重试照常发")
+        expectEqual(R.startsCheck(flow: .failed(SoftwareUpdateFailure(stage: .update, reason: .system("x"))), holdingReply: false, canCheck: true), true, "发起检查: 失败后重试照常发")
         expectEqual(R.startsCheck(flow: .idle, holdingReply: false, canCheck: false), false, "发起检查: Sparkle 不接受时不发")
         for busy: F in [.checking, .downloading(received: 1, expected: 2), .extracting(progress: 0.5),
                         .installing(applicationTerminated: false)] {
@@ -169,9 +169,9 @@ func runUpdateChannelTests() {
         expectEqual([R.flowAfterFailedInstall(current: .installing(applicationTerminated: false), holdingReply: false),
                      R.flowAfterFailedInstall(current: .readyToInstall, holdingReply: false),
                      R.flowAfterFailedInstall(current: .readyToInstall, holdingReply: true),
-                     R.flowAfterFailedInstall(current: .failed(message: "x"), holdingReply: false),
+                     R.flowAfterFailedInstall(current: .failed(SoftwareUpdateFailure(stage: .update, reason: .system("x"))), holdingReply: false),
                      R.flowAfterFailedInstall(current: .downloading(received: 1, expected: 2), holdingReply: false)],
-                    [.idle, .idle, .readyToInstall, .failed(message: "x"), .downloading(received: 1, expected: 2)],
+                    [.idle, .idle, .readyToInstall, .failed(SoftwareUpdateFailure(stage: .update, reason: .system("x"))), .downloading(received: 1, expected: 2)],
                     "装了没成: 正在安装、答过 install 后停在「下完待装」而手里没有答复的回空闲;还攥着答复、失败、下载中的不动")
         let stuck = R.flowAfterFailedInstall(current: .readyToInstall, holdingReply: false)
         expectEqual(R.startsCheck(flow: stuck, holdingReply: false, canCheck: true), true,
@@ -228,7 +228,7 @@ func runUpdateChannelTests() {
                     "软件更新页(契约): 发起检查时记下之前的进行态")
 
         print("\n== 软件更新页:后台检查查成了,页面上的「更新失败」让位 ==")
-        let failed = F.failed(message: "x")
+        let failed = F.failed(SoftwareUpdateFailure(stage: .update, reason: .system("x")))
         let ok = [TelemetryUpdateStatus.upToDate, TelemetryUpdateStatus.osTooOld, TelemetryUpdateStatus.available]
         expectEqual(ok.map { R.flowAfterCheckResult(current: failed, result: $0) }, [.idle, .idle, .idle],
                     "失败让位: 已是最新、系统太旧、找到新版都把「更新失败」换成空闲(页面按待装项 / 上次检查时间显示)")
@@ -514,7 +514,7 @@ func runUpdateChannelTests() {
                     true, "回调之外发的检查(契约): 补查只在装好重启、自动检查开着、延后 start 时调")
         let pageDrop = sourceBody("private func dropCheck(_ request: UpdateCheckSender.Request, pageLive: Bool, failure: NSError?)", in: sparkleSource)
         expectEqual(sourceHas(pageDrop, "guard pageLive else { return }")
-                        && sourceHas(pageDrop, "flow = failure.map { .failed(message: $0.localizedDescription) } ?? .idle")
+                        && sourceHas(pageDrop, "flow = failure.map { .failed(self.failure(for: $0)) } ?? .idle")
                         && !sourceBytes(pageDrop, contain: "resetSourceForNextCheck"),
                     true, "换源(契约): 等不到会话清掉时还在等的页面退出「正在检查」,不 reset 源(会话还在跑,它那一轮结束时 reset)")
         let preferenceChanged = sourceBody("func updateSourcePreferenceChanged()", in: sparkleSource)

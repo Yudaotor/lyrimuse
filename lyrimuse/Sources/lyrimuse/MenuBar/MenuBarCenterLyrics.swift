@@ -503,6 +503,28 @@ final class MenuBarOccupancy {
 @MainActor
 final class MenuBarCenterContentView: NSView {
     var onMouseDown: ((MenuBarCenterContentView, NSEvent) -> Void)?
+    /// 读屏软件按下这一扇:当左键点在三个键之外,弹面板。
+    var onAccessibilityPress: ((MenuBarCenterContentView) -> Void)?
+    /// 装提示那一刻的尺寸。
+    private var toolTipSize: CGSize?
+
+    /// 这一扇此刻的整段文字:悬停提示,也是读屏软件念的名字(图层上的字它读不到);nil = 收起了。
+    /// `NSView.toolTip` 按设置那一刻的尺寸圈触发范围,格宽逐句变,所以尺寸变了也要先清掉再设一遍。
+    func setSpokenText(_ text: String?) {
+        guard toolTip != text || toolTipSize != bounds.size else { return }
+        toolTip = nil
+        toolTip = text
+        toolTipSize = bounds.size
+        setAccessibilityElement(text != nil)
+        setAccessibilityRole(.button)
+        setAccessibilityLabel(text)
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        guard let onAccessibilityPress else { return false }
+        onAccessibilityPress(self)
+        return true
+    }
 
     // 不激活的面板当不了 key,第一下点击就要算数。
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -568,6 +590,7 @@ final class MenuBarCenterLyrics {
     var debugSlots: [[String: Any]] {
         slots.map { id, slot in
             var out: [String: Any] = ["screenID": id, "visible": slot.panel.isVisible,
+                                      "spoken": slot.content.toolTip.map { $0 as Any } ?? NSNull(),
                                       "frame": [slot.panel.frame.minX, slot.panel.frame.minY,
                                                 slot.panel.frame.width, slot.panel.frame.height]]
             if let reading = readings[id] {
@@ -672,7 +695,8 @@ final class MenuBarCenterLyrics {
 
     /// 把 `screen` 上那一扇摆到菜单栏的 `span` 里、宽 `contentWidth`(以屏幕中线居中)并显示,返回它的标签。
     /// 标签的高按状态栏按钮算、在菜单栏里竖直居中 —— 跟状态栏那一格同一套行高与双排落位。
-    func show(on screen: NSScreen, span: ClosedRange<CGFloat>, contentWidth: CGFloat) -> MenuBarScrollingLabel {
+    /// `spoken`:悬停提示和读屏念的整段文字。
+    func show(on screen: NSScreen, span: ClosedRange<CGFloat>, contentWidth: CGFloat, spoken: String) -> MenuBarScrollingLabel {
         pendingHide?.cancel()
         pendingHide = nil
         let key = Self.key(of: screen)
@@ -687,6 +711,7 @@ final class MenuBarCenterLyrics {
         if slot.label.frame != labelFrame { slot.label.frame = labelFrame }
         let controlsFrame = NSRect(x: 0, y: 0, width: width, height: barHeight)
         if slot.hoverControls.frame != controlsFrame { slot.hoverControls.frame = controlsFrame }
+        slot.content.setSpokenText(spoken)
         if !slot.panel.isVisible {
             slot.panel.orderFrontRegardless()
             logger.notice("center lyrics shown screen=\(key, privacy: .public) x=\(frame.minX, privacy: .public) w=\(frame.width, privacy: .public)")
@@ -728,6 +753,7 @@ final class MenuBarCenterLyrics {
         for (id, slot) in slots where slot.panel.isVisible && isAnchoringPanel?(slot.content) != true {
             slot.panel.orderOut(nil)
             slot.label.clear()
+            slot.content.setSpokenText(nil)
             forgetPointer(on: id)
             hidden = true
         }
@@ -745,6 +771,8 @@ final class MenuBarCenterLyrics {
         panel.hasShadow = false
         // 明说 false:不设时全透明的像素照样把点击漏给底下,字缝里点不中。
         panel.ignoresMouseEvents = false
+        // App 不在前台时窗口默认不弹提示,而菜单栏上的字恰恰总是在别的 App 里看。
+        panel.allowsToolTipsWhenApplicationIsInactive = true
         panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         panel.hidesOnDeactivate = false
@@ -765,6 +793,9 @@ final class MenuBarCenterLyrics {
             let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
             let menu = event.type == .rightMouseDown || flags.contains(.control)
             self?.onClick?(menu ? .menu : .primary, view, view.convert(event.locationInWindow, from: nil))
+        }
+        content.onAccessibilityPress = { [weak self] view in
+            self?.onClick?(.primary, view, NSPoint(x: -1, y: -1))
         }
         slots[key] = slot
         return slot

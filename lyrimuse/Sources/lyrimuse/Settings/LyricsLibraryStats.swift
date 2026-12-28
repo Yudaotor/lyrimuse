@@ -423,7 +423,7 @@ struct LyricsLibraryStatsPanel: View {
             }
             Text(caption)
                 .font(.system(size: 10.5))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
         .lineLimit(1)
         .fixedSize()

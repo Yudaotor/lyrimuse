@@ -854,7 +854,7 @@ final class SparkleUpdaterManager: ObservableObject {
             installTriggerWhenReady = nil
             pageIntent = .none
             if isInstallingUpdate { installDidNotHappen() }
-            flow = .failed(message: error.localizedDescription)
+            flow = .failed(failure(for: error as NSError))
             acknowledge()
         case .downloadStarted(let cancel):
             cancelDownload = cancel
@@ -1136,7 +1136,11 @@ final class SparkleUpdaterManager: ObservableObject {
         guard pageLive else { return }
         pageIntent = .none
         flowBeforeCheck = nil
-        flow = failure.map { .failed(message: $0.localizedDescription) } ?? .idle
+        flow = failure.map { .failed(self.failure(for: $0)) } ?? .idle
+    }
+
+    private func failure(for error: NSError) -> SoftwareUpdateFailure {
+        SoftwareUpdateFailure.classify(error, sparkleDomain: SUSparkleErrorDomain, appcastLoaded: sourceState.appcastLoaded)
     }
 
     /// Sparkle 开始下载更新包时问一次(`willDownloadUpdate`):这次从哪个源下(Core `UpdateSource.downloadSource`),记给遥测。

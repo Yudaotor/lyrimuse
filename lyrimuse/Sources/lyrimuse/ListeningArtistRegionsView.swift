@@ -44,7 +44,7 @@ struct ListeningArtistRegionsView<Stats: ListeningStatsSource & ObservableObject
                                 // 会把横条列卡在文字宽度,两样有一样网格就撑不满卡片(12 章决策 224)。
                                 Color.clear.frame(width: 0, height: 0)
                                 Text(row.artists.joined(separator: L10n.t("、")))
-                                    .font(.caption).foregroundStyle(.tertiary)
+                                    .font(.caption).foregroundStyle(.secondary)
                                     .lineLimit(1).truncationMode(.tail)
                             }
                             .padding(.bottom, 5)
