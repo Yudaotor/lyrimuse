@@ -483,6 +483,9 @@ private func wiringContracts() {
                 && sourceHas(seekSender, "if route == .mediaControl, let pausedBundleID, startsPlayingAfterPausedSeek(bundleID: pausedBundleID) {")
                 && sourceHas(seekSender, "guard NowPlayingClientsProbe.snapshot(forBundleID: bundleID)?.playing == true else {"), true,
                 "自己跳转接线: 暂停中跳转之后核一次放没放起来,只核、只停发跳转的那一家")
+    expectEqual([sourceCount(seekSender, "mediaControlCall("), sourceCount(seekSender, "ProcessRunner.run(binaryPath, [command]")
+                 + sourceCount(seekSender, "ProcessRunner.run(binaryPath, [fallbackCommand]")], [3, 0],
+                "自己跳转接线: 发给 media-control 的两处都经过 mediaControlCall")
     expectEqual([PlaybackPlayer.qqMusic, .pinePlayer, .soda, .cog, .netease, .vlc].map {
                     MusicPlaybackController.startsPlayingAfterPausedSeek(bundleID: $0.bundleIdentifier) }
                 + [MusicPlaybackController.startsPlayingAfterPausedSeek(bundleID: QQIPadNowPlaying.bundleID),

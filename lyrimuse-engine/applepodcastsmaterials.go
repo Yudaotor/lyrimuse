@@ -98,8 +98,18 @@ func (f *podcastMaterialsFinder) find(have podcastMaterials, withAudio bool) pod
 		if !f.lookedUp {
 			f.media, f.lookedUp = lookUpPodcastMedia(applePodcastsLibraryDir(), f.episode), true
 		}
-		if src, exact := f.media.file(cache); src != "" {
-			have.audio, have.audioBytes = clonePodcastMaterial(src, f.episode+strings.ToLower(filepath.Ext(src)))
+		src, exact := f.media.file(cache)
+		// 猜的那份让给手里开着的:这一集的音频被「播客」删掉了,目录里最近的一份是别的单集。
+		var name string
+		var size int64
+		held := false
+		if !exact {
+			name, size, held = podcastStream.audio(f.episode)
+		}
+		if held {
+			have.audio, have.audioBytes, have.audioExact = name, size, name != ""
+		} else if src != "" {
+			have.audio, have.audioBytes = clonePodcastMaterial(src, f.episode+podcastAudioExt(src))
 			have.audioExact = exact && have.audio != ""
 		}
 	}
@@ -225,13 +235,19 @@ func findPodcastFile(dir string, match func(name string) bool) string {
 
 // clonePodcastMaterial 把一份材料克隆进 podcastAlignDir,返回文件名和大小;失败为 ""。先写临时名再改名,App 看不到半份。
 func clonePodcastMaterial(src, name string) (string, int64) {
+	return storePodcastMaterial(name, func(tmp string) error { return clonePodcastFile(src, tmp) })
+}
+
+func podcastAudioExt(path string) string { return strings.ToLower(filepath.Ext(path)) }
+
+func storePodcastMaterial(name string, clone func(tmp string) error) (string, int64) {
 	if err := os.MkdirAll(podcastAlignDir, 0o700); err != nil {
 		noteFileErr("write", podcastAlignDir, err)
 		return "", 0
 	}
 	tmp, dst := filepath.Join(podcastAlignDir, name+".part"), filepath.Join(podcastAlignDir, name)
 	defer os.Remove(tmp)
-	if clonePodcastFile(src, tmp) != nil {
+	if clone(tmp) != nil {
 		return "", 0
 	}
 	info, err := os.Stat(tmp)

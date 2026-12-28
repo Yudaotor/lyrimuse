@@ -2047,6 +2047,12 @@ func runPlaybackPositionTests() {
         // 这条不是在防一个现存 bug,而是防以后有人顺手把 locale 改成 .current —— 那样在逗号
         // 小数点的区域会拼出 "2,200",AppleScript 直接语法错误。
         expectEqual(arg(2.2).contains(","), false, "seek: 小数点固定用点(拼进 AppleScript 不能是逗号)")
+
+        let call = MusicPlaybackController.mediaControlCall(_:arguments:)
+        expectEqual(call("seek", [arg(0)]), ["seek", "--micros", "0"], "seek: 跳到开头,交给 media-control 的是单个 0")
+        expectEqual(call("seek", [arg(0.2)]), ["seek", "--micros", "200000"], "seek: 第一秒以内不带前导零")
+        expectEqual(call("seek", [arg(4047.39)]), ["seek", "--micros", "4047390000"], "seek: 换成微秒不丢毫秒")
+        expectEqual([call("pause", []), call("send", ["4"])], [["pause"], ["send", "4"]], "seek: 别的命令原样")
     }
 
     // ── 逐字数据退化时必须退回整行模式 ──

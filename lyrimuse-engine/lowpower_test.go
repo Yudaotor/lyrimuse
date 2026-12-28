@@ -673,7 +673,7 @@ func TestLongRunningJobsAreClassifiedForLowPower(t *testing.T) {
 		"startCompanionLaunchWatcher": "跟着播放器启动", "startEnrichCancelWatcher": "用户的请求", "startEnrichEditWatcher": "用户的请求",
 		"startNotifyTestWatcher": "用户的请求", "startLyricsRematchWatcher": "用户的请求", "startPluginCoverWatcher": "界面在等",
 		"startNeteaseEpisodesWatcher": "认正在放的", "startNeteaseIPadEpisodesWatcher": "认正在放的", "startKugouIPadQueueWatcher": "认正在放的",
-		"startPodcastTranscriptWatcher": "正在放的单集", "startLyricPlugins": "来源加载", "startDirWatch": "事件叫醒",
+		"startPodcastTranscriptWatcher": "正在放的单集", "startPodcastStreamWatcher": "正在放的单集", "startLyricPlugins": "来源加载", "startDirWatch": "事件叫醒",
 	}
 	call := regexp.MustCompile(`\b(start[A-Z]\w+)\(ctx\b`)
 	files, err := filepath.Glob("*.go")

@@ -1532,6 +1532,13 @@ public enum MusicPlaybackController {
         return String(format: "%.3f", locale: Locale(identifier: "en_US_POSIX"), clamped)
     }
 
+    /// 交给 media-control 的整条参数。跳转换成整数微秒:它先去掉数字开头的零再校验,`0.200` 成了 `.200`、不当数字拒收,
+    /// 按秒给的话跳到第一秒以内一律发不出去。纯函数,selftest 覆盖。见 02 章决策 457。
+    public nonisolated static func mediaControlCall(_ command: String, arguments: [String]) -> [String] {
+        guard command == "seek", let first = arguments.first, let seconds = Double(first), seconds.isFinite else { return [command] + arguments }
+        return [command, "--micros", String(Int((max(0, seconds) * 1_000_000).rounded()))]
+    }
+
     /// 播放控制发给谁。
     public enum ControlRoute: Equatable, Sendable {
         case appleMusicScript
@@ -1815,7 +1822,7 @@ public enum MusicPlaybackController {
             // 自己发的跳转(见 KugouIPadNowPlaying.seekLead)。
             KugouLiteNowPlaying.noteCommandSent(command, arguments: arguments)
             KugouIPadNowPlaying.noteCommandSent(command, arguments: arguments)
-            _ = ProcessRunner.run(binaryPath, [command] + arguments, timeout: appleScriptTimeout)
+            _ = ProcessRunner.run(binaryPath, mediaControlCall(command, arguments: arguments), timeout: appleScriptTimeout)
         }
     }
 
@@ -1828,7 +1835,7 @@ public enum MusicPlaybackController {
             guard NowPlayingClientsProbe.sendSeek(toBundleID: PlaybackPlayer.kaset.bundleIdentifier, seconds: seek.seconds) else {
                 logger.notice("seek: direct send to Kaset failed, sending through media-control")
                 if let binaryPath = MediaControlClient.binaryPath() {
-                    _ = ProcessRunner.run(binaryPath, [fallbackCommand] + fallbackArguments, timeout: appleScriptTimeout)
+                    _ = ProcessRunner.run(binaryPath, mediaControlCall(fallbackCommand, arguments: fallbackArguments), timeout: appleScriptTimeout)
                 }
                 return
             }

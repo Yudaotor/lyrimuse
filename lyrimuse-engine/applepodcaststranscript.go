@@ -178,6 +178,9 @@ type podcastTranscriptJob struct {
 // next 是收到新请求后的那一次。「播客」的同一集再来要材料时沿用找到过的文字稿:原件这时可能已经被系统清掉了。
 func (j podcastTranscriptJob) next(req podcastTranscriptRequest) podcastTranscriptJob {
 	clearPodcastMaterials(req.Episode)
+	if podcastEpisodeIDPattern.MatchString(req.Episode) {
+		podcastStream.claim(req.Episode)
+	}
 	n := podcastTranscriptJob{align: req.Align, finder: podcastMaterialsFinder{episode: req.Episode}}
 	if j.reply.Found && j.reply.Episode == req.Episode && podcastEpisodeIDPattern.MatchString(req.Episode) {
 		n.reply = j.reply
