@@ -129,9 +129,21 @@ jobs:
           fi
           echo "没有新增死代码。"
 
-      # 带 devtools 标签跑：正式版的测试一条不少，维护子命令的测试也在里面。
+      # 带 devtools 标签跑：正式版的测试一条不少，维护子命令的测试也在里面。-short 只跳过真连外部接口的那几条，它们在下一步。
       - name: go test
-        run: cd lyrimuse-engine && GOTOOLCHAIN="go${{ env.GO_VERSION }}" go test -tags devtools ./...
+        run: cd lyrimuse-engine && GOTOOLCHAIN="go${{ env.GO_VERSION }}" go test -tags devtools -short ./...
+
+      # 真去问 iTunes、MusicBrainz 的几条（名字以 RealNetwork 结尾，realnetguard_test.go 守着）。对方限流、改了数据就会红，跟这次改了
+      # 什么无关：没过只标一条警告，不让检查变红，也不拦发版。
+      - name: 连网测试（只提醒）
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          cd lyrimuse-engine
+          GOTOOLCHAIN="go${{ env.GO_VERSION }}" go test -tags devtools -count=1 -run 'RealNetwork$' . || {
+            echo "::warning title=连网测试没过::真连 iTunes / MusicBrainz 的测试没过，不影响这次检查的结论。多半是对方限流或数据变了，连着几次都这样再看这一步的日志。"
+            exit 1
+          }
 
       - name: Localizable.strings 一致性
         # 两份手写 .strings 漏改一边不会编译报错,只会在运行时静默 fallback 到 key 本身

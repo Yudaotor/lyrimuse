@@ -204,8 +204,8 @@ func skipUnlessStorefrontsAnswered(t *testing.T, complete bool) {
 	}
 }
 
-// skipLiveInShort:按设计打真实网络的测试在 -short 下跳过。提交校验(go-test-shards.py)带 -short,不等第三方、
-// 不因对方限流时红时绿;CI 整套跑不带 -short,这几条照样打真实服务。
+// skipLiveInShort:按设计打真实网络的测试在 -short 下跳过。提交校验(go-test-shards.py)和 CI 必过的那一步都带 -short,不等
+// 第三方、不因对方限流时红时绿;CI 另有一步按名字(RealNetwork 结尾)单跑这几条,没过只标警告、不让检查变红。
 func skipLiveInShort(t *testing.T) {
 	t.Helper()
 	if testing.Short() {
@@ -214,12 +214,12 @@ func skipLiveInShort(t *testing.T) {
 	allowRealNetwork(t)
 }
 
-// TestAppleStorefrontArtistIdentitiesLive 是真实网络集成测试(加,方大同
+// TestAppleStorefrontArtistIdentitiesRealNetwork 是真实网络集成测试(加,方大同
 // 《Lovers Policy》案,见 appleStorefrontArtistIdentities 头注)——直接打真实 iTunes
-// Search API,不 mock。跟同包内 TestRetryArtistIdentitiesGenericMusicBrainzReverseDirection
+// Search API,不 mock。跟同包内 TestRetryArtistIdentitiesGenericMusicBrainzReverseDirectionRealNetwork
 // 同一个前提:这类"通用查询是否真的通用"的验证,意义就在于打真实的第三方服务,mock 掉
 // 就只是在验证自己写的 mock 数据,证明不了任何事。iTunes 这一刻没答全时跳过,见 skipUnlessStorefrontsAnswered。
-func TestAppleStorefrontArtistIdentitiesLive(t *testing.T) {
+func TestAppleStorefrontArtistIdentitiesRealNetwork(t *testing.T) {
 	skipLiveInShort(t)
 	withEmptyAppleStorefrontCaches(t)
 	// US 商店里这首叫「情勝策略」(243.3s):曲名跨文字系统 + 时长对上才放行,见 appleStorefrontTrackMatches。
@@ -239,7 +239,7 @@ func TestAppleStorefrontArtistIdentitiesLive(t *testing.T) {
 	}
 }
 
-// TestAppleStorefrontCanonicalTitleLive 钉住这个案例的**确切形状**
+// TestAppleStorefrontCanonicalTitleRealNetwork 钉住这个案例的**确切形状**
 // (Mrs. GREEN APPLE《クスシキ》):Apple Music 国际区把
 // 这首日文歌的标签写成罗马字「KUSUSHIKI」,而 JP 商店里它叫「クスシキ」——三家中文源收录的
 // 都是后者,拿罗马字问九个源只有 LRCLIB 答得上来。
@@ -249,8 +249,8 @@ func TestAppleStorefrontArtistIdentitiesLive(t *testing.T) {
 // 两条断言要一起看:拿不到任何新署名,却**必须**拿得到曲名。只断言曲名的话,一旦有人把取
 // 曲名那几行挪回署名去重之后,这个测试照样绿。
 //
-// 跟上面 TestAppleStorefrontArtistIdentitiesLive 同一个前提:真打 iTunes,不 mock;这一刻没答全时跳过。
-func TestAppleStorefrontCanonicalTitleLive(t *testing.T) {
+// 跟上面 TestAppleStorefrontArtistIdentitiesRealNetwork 同一个前提:真打 iTunes,不 mock;这一刻没答全时跳过。
+func TestAppleStorefrontCanonicalTitleRealNetwork(t *testing.T) {
 	skipLiveInShort(t)
 	withEmptyAppleStorefrontCaches(t)
 

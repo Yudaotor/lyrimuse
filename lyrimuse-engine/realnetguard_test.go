@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -26,7 +27,7 @@ import (
 // 拦下的错误同时是 context.Canceled:熔断、出站统计、网络轮次都不把取消记成失败,漏网的请求不会让后面的用例
 // 看到某个源被熔断。系统 DNS 那一步答一个不可路由的地址(192.0.2.1)、不报错,免得给这台主机记上 DNS 负缓存。
 //
-// 按设计打真实网络的用例在 skipLiveInShort 之后放行(allowRealNetwork)。管不到的:各文件自己 new 的 Transport
+// 按设计打真实网络的用例名字以 RealNetwork 结尾,在 skipLiveInShort 之后放行(allowRealNetwork)。管不到的:各文件自己 new 的 Transport
 // (推送、中转、代理探测、lxmusic 本机接口)。整套跑完打一行拦了几次;LYRIMUSE_NET_AUDIT=1 时每拦一次当场打出
 // 主机,配合 -v 看是哪个用例前后发的。
 var errRealNetworkInTest = errors.New("单测不许连真实网络")
@@ -36,6 +37,35 @@ var (
 	realNetworkMu      sync.Mutex
 	realNetworkHits    = map[string]int{}
 )
+
+// CI 靠名字(-run 'RealNetwork$')单跑连网的几条:调了 skipLiveInShort 却不叫 …RealNetwork 的哪一步都跑不到,叫 …RealNetwork 却不连网的会漏出必过那一步。
+func TestNetworkTestsAreNamedForCI(t *testing.T) {
+	files, err := filepath.Glob("*_test.go")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("读不到测试源码: %v", err)
+	}
+	live := 0
+	for _, f := range files {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, body := range strings.Split(string(src), "\nfunc Test")[1:] {
+			name, _, _ := strings.Cut(body, "(")
+			body, _, _ = strings.Cut(body, "\n}")
+			calls := strings.Contains(body, "\n\tskipLiveInShort(t)\n")
+			if calls != strings.HasSuffix(name, "RealNetwork") {
+				t.Errorf("%s 的 Test%s:按设计连网的测试要开头调 skipLiveInShort(t)、名字以 RealNetwork 结尾,两样缺一不可", f, name)
+			}
+			if calls {
+				live++
+			}
+		}
+	}
+	if live == 0 {
+		t.Error("一条连网测试都没认出来:写法变了,这条守卫要跟着改")
+	}
+}
 
 func isLoopbackHost(host string) bool {
 	host = strings.TrimSuffix(strings.ToLower(host), ".")
