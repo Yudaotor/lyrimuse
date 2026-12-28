@@ -283,84 +283,12 @@ func toSimplified(_ s: String) -> String {
     return result
 }
 
-// 每个歌词源一个固定色,列表/详情页共用,方便肉眼快速扫源(不是随手配的——网易云红、
-// QQ音乐绿、酷狗蓝、LRCLIB紫,分别贴近各自品牌主色,"无来源"用中性灰)。
-//
-// internal 而非 private——"歌词"设置分类里的来源启用/优先级排序 UI(FeatureSettingsStore.swift
-// 的 LyricsSource 枚举)复用同一套名字/颜色,避免两处各维护一份 switch 导致漂移。
-func sourceColor(_ source: String) -> Color {
-    switch source {
-    case "netease": return .red
-    case "qq": return .green
-    case "kugou": return .cyan
-    case "lrclib": return .purple
-    case "amll": return .orange
-    // LyricFind(加,检索走 YouTube Music 但只在数据真是 LyricFind 时才
-    // 接受候选,见 lyrimuse-engine/ytmusic.go 头注)。红色已经被网易云占了,选粉色作为下一个
-    // 未占用色。
-    case "lyricfind": return .pink
-    // 酷我音乐(加,见 lyrimuse-engine/kuwo.go 头注)。红/绿/蓝/紫/橙/粉都被占了,
-    // 选棕色作为下一个未占用色。
-    case "kuwo": return .brown
-    // 咪咕音乐(加,见 lyrimuse-engine/migu.go 头注)。红/绿/青/紫/橙/粉/棕都被占了,
-    // 选薄荷绿作为下一个未占用色。
-    case "migu": return .mint
-    // Deezer(加,见 lyrimuse-engine/deezer.go 头注)。红/绿/青/紫/橙/粉/棕/薄荷
-    // 都被占了,选蓝绿(teal)作为下一个未占用色。
-    case "deezer": return .teal
-    // Apple Music(加,见 lyrimuse-engine/applemusic.go 头注)。红/绿/青/紫/橙/粉/
-    // 棕/薄荷/蓝绿都被占了,选蓝色作为下一个未占用色(品牌色那系的红/粉早被网易云和
-    // LyricFind 占了,不硬凑)。
-    case "applemusic": return .blue
-    // 汽水音乐(见 lyrimuse-engine/soda.go 头注)。品牌色是青绿一系,可 .teal / .cyan / .mint 都被占了(.cyan 是酷狗),
-    // 系统色里没有空位,取黄绿之间那段没人用的色相。
-    case "soda": return Color(hue: 0.25, saturation: 0.7, brightness: 0.72)
-    // Naver VIBE(见 lyrimuse-engine/vibe.go 头注)。系统色都被占了,取比 .purple(LRCLIB)更暗、比 .pink(LyricFind)更紫的梅紫。
-    case "vibe": return Color(hue: 0.88, saturation: 0.6, brightness: 0.65)
-    // Genie(见 lyrimuse-engine/genie.go 头注)。系统色都被占了,取 .yellow(KKBOX)和 .orange(AMLL)之间、压暗的暗金。
-    case "genie": return Color(hue: 0.13, saturation: 0.75, brightness: 0.62)
-    // PetitLyrics(见 lyrimuse-engine/petitlyrics.go 头注)。系统色都被占了,取比 .red(网易云)淡、比 .orange(AMLL)偏粉的鲑鱼粉。
-    case "petitlyrics": return Color(hue: 0.02, saturation: 0.45, brightness: 0.9)
-    // Zing MP3(见 lyrimuse-engine/zing.go 头注)。品牌是紫色一系,.purple(LRCLIB)被占了,取更淡、偏蓝的薰衣草紫。
-    case "zing": return Color(hue: 0.72, saturation: 0.45, brightness: 0.9)
-    // Megalobiz(见 lyrimuse-engine/megalobiz.go 头注)。系统色都被占了,取 .blue(Apple Music)和 .purple(LRCLIB)之间、偏蓝的靛青。
-    case "megalobiz":
-        return Color(nsColor: NSColor(name: "MegalobizSourceIndigo") { appearance in
-            let c = LyricsSourceTint.megalobiz(dark: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
-            return NSColor(hue: c.hue, saturation: c.saturation, brightness: c.brightness, alpha: 1)
-        })
-    // Better Lyrics(见 lyrimuse-engine/betterlyrics.go 头注)。系统色都被占了,取比 .pink(LyricFind)暗、比梅紫(VIBE)偏红的暗玫红。
-    case "betterlyrics": return Color(hue: 0.95, saturation: 0.65, brightness: 0.6)
-    // Unison(见 lyrimuse-engine/unison.go 头注)。系统色都被占了,取比 .teal(Deezer)、.cyan(酷狗)暗得多的深石油蓝。
-    case "unison": return Color(hue: 0.53, saturation: 0.75, brightness: 0.5)
-    // KKBOX 本地歌词(不是歌词源:用 KKBOX 放歌时读它自己缓存里的那份,见 lyrimuse-engine/kkboxlyrics.go 头注)。
-    // 品牌色是青蓝一系,.cyan / .teal / .blue 都被占了,取最后一个未占用色 .yellow。
-    case "kkbox": return .yellow
-    // Spotify 本地歌词(不是歌词源:Spotify 自己拉过的那份,见 lyrimuse-engine/spotifylyrics.go)。
-    // 系统色都被占了,品牌绿跟 QQ 音乐的 .green 分不开,用 .gray。
-    case "spotify": return .gray
-    // Amazon Music 本地歌词(不是歌词源:用它放歌时读它自己缓存里的那份,见 lyrimuse-engine/amazonlibrary.go)。
-    // 品牌青色跟酷狗的 .cyan 分不开,系统色也没有空位,取偏蓝的浅天蓝。
-    case "amazon": return Color(hue: 0.56, saturation: 0.55, brightness: 0.95)
-    // 本地歌词文件(不是歌词源:reAMP、VOX 正在放的文件同目录同名的 .lrc 或内嵌歌词,见 lyrimuse-engine/localfilelyrics.go)。系统色都被占了,
-    // 取偏紫的灰,跟「无来源」的 .secondary 分得开。
-    case "localfile": return Color(hue: 0.75, saturation: 0.25, brightness: 0.7)
-    // 洛雪本地歌词(不是歌词源:用洛雪放歌时读它存下的那份原版,见 lyrimuse-engine/lxmusic.go)。品牌绿跟 QQ 音乐的 .green
-    // 分不开,系统色也没有空位,取偏青的海绿。
-    case "lxmusic": return Color(hue: 0.42, saturation: 0.55, brightness: 0.72)
-    // any-listen 本地歌词(不是歌词源:用它放歌时读它存下的那份,见 lyrimuse-engine/anylistenlyrics.go)。品牌靛蓝跟
-    // Megalobiz 的靛青挨得近,取更暗、更灰的靛蓝。
-    case "anylisten": return Color(hue: 0.64, saturation: 0.45, brightness: 0.62)
-    // ytm-rs 本地歌词(不是歌词源:用它放歌时读它给下载过的歌存下的那份,见 lyrimuse-engine/ytmrslyrics.go)。品牌红跟网易云的
-    // .red 分不开,取比暗玫红(Better Lyrics)偏黄、比 .brown(酷我)更红更暗的栗色。
-    case "ytmrs": return Color(hue: 0.0, saturation: 0.8, brightness: 0.48)
-    // 街声本地歌词(不是歌词源:读它歌曲缓存库里上传者登的那份,见 lyrimuse-engine/streetvoicelyrics.go)。品牌珊瑚红跟网易云的
-    // .red 分不开,取更浅的鲑鱼色。
-    case "streetvoice": return Color(hue: 0.02, saturation: 0.45, brightness: 0.98)
-    // 用户导入的歌词文件(不是歌词源,见 lyrimuse-engine/importlyrics.go)。系统色都被占了,取偏蓝的石板灰,跟 localfile 的紫灰分得开。
-    case "import": return Color(hue: 0.6, saturation: 0.3, brightness: 0.62)
-    default: return .secondary
-    }
+// 每个歌词源一个固定色,列表 / 详情页 / 搜索候选 / 设置页「歌词来源」共用。底色表和「深浅外观下都看得清」的规则在
+// Core `LyricsSourceTint`。认不出的来源(没有来源、自定义来源)用中性灰。
+func sourceColor(_ source: String) -> Color { sourceColors[source] ?? .secondary }
+
+private let sourceColors: [String: Color] = LyricsSourceTint.bases.keys.reduce(into: [:]) { out, source in
+    out[source] = LyricsSourceTint.color(source).map { Color(nsColor: $0) }
 }
 
 // 歌词来源展示名——网易云音乐/QQ音乐/酷狗音乐是国内用户认得出的中文写法;LRCLIB 这类

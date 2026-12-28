@@ -44,17 +44,7 @@ func runLyricsSearchReviewTests() {
         expectEqual(source("lyrimuse/LyricsManager/LyricsSearchService.swift")
             .contains("static func countLines(of lyrics: String) -> Int { LyricsPreviewText.lineCount(lyrics) }"), true, "候选行数(契约): 列表上的行数走它")
 
-        func luminance(_ c: LyricsSourceTint.HSB) -> Double {
-            let rgb = NSColor(colorSpace: .sRGB, hue: c.hue, saturation: c.saturation, brightness: c.brightness, alpha: 1)
-            return CoverAccentMath.relativeLuminance(r: rgb.redComponent, g: rgb.greenComponent, b: rgb.blueComponent)
-        }
-        func contrast(_ a: Double, _ b: Double) -> Double { (max(a, b) + 0.05) / (min(a, b) + 0.05) }
-        // 深色窗口底 #1E1E1E、浅色 #FFFFFF。
-        let dark = CoverAccentMath.relativeLuminance(r: 30 / 255, g: 30 / 255, b: 30 / 255)
-        expectEqual(contrast(luminance(LyricsSourceTint.megalobiz(dark: true)), dark) >= 4, true, "Megalobiz 配色: 深色底上对比够 4:1")
-        expectEqual(contrast(luminance(LyricsSourceTint.megalobiz(dark: false)), 1) >= 4, true, "Megalobiz 配色: 浅色底上对比够 4:1")
-        expectEqual(source("lyrimuse/LyricsManager/LyricsManagerView.swift")
-            .contains("LyricsSourceTint.megalobiz(dark: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)"), true, "Megalobiz 配色(契约): 跟外观换")
+        checkSourceTints(source)
 
         expectEqual(sourceHas(sheet, """
                     Text(L10n.t("可重新搜索，或从本地文件导入歌词"))
@@ -82,4 +72,44 @@ func runLyricsSearchReviewTests() {
         let shipped = (try? FileManager.default.contentsOfDirectory(atPath: sources.appendingPathComponent("lyrimuse/Resources").path)) ?? []
         expectEqual(Set(shipped.filter { $0.hasSuffix(".lproj") }.map { $0.dropLast(6).lowercased() }), Set(verbs.keys), "采用按钮: 每种界面语言都查到")
     }
+}
+
+/// 来源名配色:每个来源在深浅外观的窗口底和选中行灰底上都够对比度。读的是真正拿去画的那个颜色。
+@MainActor
+private func checkSourceTints(_ source: (String) -> String) {
+    typealias T = LyricsSourceTint
+    func shown(_ color: NSColor, dark: Bool) -> T.RGB? {
+        var out: T.RGB?
+        NSAppearance(named: dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
+            out = color.usingColorSpace(.sRGB).map { T.RGB(red: $0.redComponent, green: $0.greenComponent, blue: $0.blueComponent) }
+        }
+        return out
+    }
+    for dark in [true, false] {
+        let tag = dark ? "深色" : "浅色"
+        // 门槛写死一份:规则那边改松了这里会红。灰底读系统当下给的,跟规则里写的差不超过一级灰。
+        let floors: [(level: Double, minimum: Double)] = dark ? [(30 / 255, 4), (70 / 255, 3)] : [(1, 4), (220 / 255, 3)]
+        let row = shown(.unemphasizedSelectedContentBackgroundColor, dark: dark)
+        expectEqual(row.map { abs($0.red - floors[1].level) <= 1.0 / 255 + 0.0001 }, true, "来源配色: \(tag)选中行的灰底还是规则里那一级")
+        let dim = T.bases.keys.sorted().filter { name in
+            guard let color = T.color(name).flatMap({ shown($0, dark: dark) }) else { return true }
+            return !floors.allSatisfy { T.contrast(color, onGray: $0.level) >= $0.minimum }
+        }
+        expectEqual(dim, [], "来源配色: \(tag)下每个来源在窗口底上够 4:1、在选中行上够 3:1")
+    }
+    let bright = T.RGB(red: 0.9, green: 0.9, blue: 0.9)
+    expectEqual([T.legible(bright, dark: true) == bright, T.legible(bright, dark: false) == bright], [true, false],
+                "来源配色: 本来就够的不动,不够的才调")
+
+    // 新加的来源漏了配色会落到中性灰。
+    let features = source("lyrimuse/Settings/FeatureSettingsStore.swift")
+    let names = features.components(separatedBy: "\n").drop { !$0.hasPrefix("public enum LyricsSource: String") }
+        .first { $0.hasPrefix("    case ") }
+        .map { $0.dropFirst(9).components(separatedBy: ", ").map { $0.trimmingCharacters(in: .whitespaces) } } ?? []
+    expectEqual(names.count >= 18, true, "来源配色: 读到 LyricsSource 的 case(守卫自身没跑空)")
+    expectEqual(names.filter { T.bases[$0] == nil }, [], "来源配色: 每个歌词源都有底色")
+    let view = source("lyrimuse/LyricsManager/LyricsManagerView.swift")
+    expectEqual(sourceHas(view, "func sourceColor(_ source: String) -> Color { sourceColors[source] ?? .secondary }")
+                && sourceHas(view, "out[source] = LyricsSourceTint.color(source).map { Color(nsColor: $0) }"), true,
+                "来源配色(契约): 界面上的来源色都从那份规则取")
 }
