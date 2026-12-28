@@ -5,6 +5,7 @@ import LyrimuseCore
 // 「搜索歌词…」小窗:逐句时间差和小结、候选行数、来源配色、空状态的提示和按钮、「采用」的说法。
 
 private typealias C = LyricsCandidateComparison
+private typealias T = LyricsSourceTint
 
 @MainActor
 func runLyricsSearchReviewTests() {
@@ -77,7 +78,6 @@ func runLyricsSearchReviewTests() {
 /// 来源名配色:每个来源在深浅外观的窗口底和选中行灰底上都够对比度。读的是真正拿去画的那个颜色。
 @MainActor
 private func checkSourceTints(_ source: (String) -> String) {
-    typealias T = LyricsSourceTint
     func shown(_ color: NSColor, dark: Bool) -> T.RGB? {
         var out: T.RGB?
         NSAppearance(named: dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
