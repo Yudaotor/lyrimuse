@@ -440,7 +440,8 @@
       "variant": "mac",
       "name": "Swinsian",
       "tested": [
-        {"version": "3.0.8", "date": "2026-11-07", "how": "played", "evidence": "docs/features/16-player-integration.md 第 26 节"}
+        {"version": "3.0.8", "date": "2026-11-07", "how": "played", "evidence": "docs/features/16-player-integration.md 第 26 节"},
+        {"version": "3.1.0", "date": "2026-12-28", "how": "static", "evidence": "docs/features/16-player-integration.md 第 26 节（静态核二进制+签名+脚本字典，本机试用到期没放歌；新增的变速读不到倍率）"}
       ],
       "untestedReason": null,
       "scheme": "semver",
