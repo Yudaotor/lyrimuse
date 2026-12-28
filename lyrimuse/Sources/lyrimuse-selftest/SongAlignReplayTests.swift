@@ -19,7 +19,7 @@ func checkSongAlignRound() {
     let now = Date(timeIntervalSince1970: 1_800_000_000)
     func began(_ button: Bool) -> Round {
         var r = Round()
-        if button { r.request(at: now) }
+        if button { r.request(at: now, declines: 3) }
         r.begin(wordTimed: true, introSecs: 0, declines: 3)
         return r
     }
@@ -44,6 +44,23 @@ func checkSongAlignRound() {
         expectEqual([r.stopIfDeclined(3), r.stopIfDeclined(4), r.stopIfDeclined(4)], [false, true, false], "一轮(\(button ? "按钮" : "自动")): 用户调掉就停,只说一次")
         expectEqual([r.requestedAt == nil, r.followsRequest, r.session?.phase == .done], [true, false, true], "一轮(\(button ? "按钮" : "自动")): 停了以后不再听")
     }
+    // 还没有结论、按钮那条连歌都没备好时调了,一样停,备好了也不再从头听。
+    for button in [true, false] {
+        var r = began(button)
+        _ = r.note(vote(5), from: 40, span: 12, shown: 0)
+        expectEqual([r.stopIfDeclined(3), r.stopIfDeclined(4), r.session?.phase == .done], [false, true, true], "一轮(\(button ? "按钮" : "自动")): 还没结论时用户调了也停")
+        expectEqual(r.note(vote(5), from: 50, span: 12, shown: 0).step, .more, "一轮(\(button ? "按钮" : "自动")): 停了以后晚到的一窗不下结论")
+    }
+    var early = Round()
+    early.request(at: now, declines: 3)
+    expectEqual([early.stopIfDeclined(3), early.stopIfDeclined(4), early.requestedAt == nil, early.session?.phase == .done], [false, true, true, true],
+                "一轮: 按了按钮、歌还没备好就调了,也停")
+    var between = Round()
+    between.request(at: now, declines: 3)
+    between.begin(wordTimed: true, introSecs: 0, declines: 4)
+    expectEqual(between.stopIfDeclined(4), true, "一轮: 按钮从按下去那一刻算起,备歌的这会儿调的也算")
+    var idle = Round()
+    expectEqual([idle.stopIfDeclined(4), idle.session == nil], [false, true], "一轮: 没在听、没人按,调了不算一轮")
     // 识别连着失败三次收手,中间成功一次重新数。
     var broken = began(false)
     let first = [broken.recognitionFailed(), broken.recognitionFailed()]
@@ -62,7 +79,7 @@ func checkSongAlignRound() {
 // MARK: - 接起播放侧
 
 func runSongAlignScenarios() {
-    for scenario in ["segments", "seek", "declined", "jitter", "rebuild"] {
+    for scenario in ["segments", "seek", "declined", "searching", "interlude", "ending", "jitter", "rebuild"] {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-song-align-\(getpid())-\(UUID().uuidString)")
         let data = StorageLayout.roots(home: home).data
         try? FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
@@ -93,9 +110,13 @@ private final class Rig {
     var round = SongAlignRound()
     var truth: (Double) -> Double
     let title: String
+    let lyrics: String?
+    /// 听过的各窗开头。
+    var heard: [Double] = []
 
     init(_ title: String, duration: Double = 260, lyrics: String? = sungText, truth: @escaping (Double) -> Double) {
         self.title = title
+        self.lyrics = lyrics
         self.truth = truth
         let defaults = InMemoryUserDefaults.make()!
         source = .makeForPositionReplay(environment: PlaybackPositionEnvironment(
@@ -103,10 +124,10 @@ private final class Rig {
             browserProbeTrackChanged: { _, _ in }, browserProbeKick: { _, _, _ in }, browserProbeConsume: { _, _, _ in nil },
             browserProbeReopenAfterResume: { _ in }, spotifyProbeTrackChanged: { _, _ in }, spotifyProbeConsume: { _, _, _ in nil },
             spotifyProbeRequestConfirmation: { _ in }, latestAnchorPublishedWhilePaused: { false }))
-        play(duration: duration, at: 0, lyrics: lyrics)
+        play(duration: duration, at: 0)
     }
 
-    func play(duration: Double, at position: Double, lyrics: String? = sungText) {
+    func play(duration: Double, at position: Double) {
         PlaybackSimulation.begin(.init(title: title, artist: "Lyrimuse测试", album: "对齐", duration: duration, position: position, playing: true,
                                        artwork: Data([0]), lyrics: lyrics))
         tick()
@@ -127,7 +148,7 @@ private final class Rig {
 
     func begin(button: Bool) {
         round.reset()
-        if button { round.request(at: Date()) }
+        if button { round.request(at: Date(), declines: source.heardAlignmentDeclines) }
         round.begin(wordTimed: false, introSecs: 0, declines: source.heardAlignmentDeclines)
     }
 
@@ -137,10 +158,13 @@ private final class Rig {
         PlaybackSimulation.seek(toSeconds: position)
         tick()
         _ = round.stopIfDeclined(source.heardAlignmentDeclines)
-        round.resume(at: position)
-        guard round.session?.isListening == true, let key = source.alignableSong?.key else { return false }
-        let shown = source.shownLyricsDelaySecs(atRawMs: Int(position * 1000))
-        let (step, first) = round.note(vote(truth(position)), from: position, span: 12, shown: shown)
+        guard mode(at: position) == .listening, let key = source.alignableSong?.key else { return false }
+        let shown = source.shownLyricsDelaySecs(atRawMs: Int(position * 1000)), index = index
+        heard.append(position)
+        // 声音里唱没唱,按这首真正的时间算。
+        let sings = index.nextSung(at: position, delay: truth(position), span: 12) == position
+        let (step, first) = round.note(sings ? vote(truth(position)) : nil, from: position, span: 12, shown: shown,
+                                       nextSung: { index.nextSung(at: $0, delay: shown, span: 12) })
         switch step {
         case .move(let diff, let from): source.adoptHeardAlignment(forKey: key, diff: diff, fromSecs: from, atSecs: position, isFirst: first)
         case .fine: source.noteHeardAlignmentFine(forKey: key, atSecs: position)
@@ -148,6 +172,31 @@ private final class Rig {
         }
         if step != .more { round.endRequest() }
         return true
+    }
+
+    private var index: SongSpeechMatch.Index {
+        let lyrics = source.alignmentLyrics
+        return SongSpeechMatch.Index(lines: lyrics.lines, words: lyrics.words, language: .english)
+    }
+
+    /// 放到 `position` 时该干什么,做法跟 `SongLyricsAligner.evaluate` 一样。
+    func mode(at position: Double) -> SongAlignPolicy.Mode {
+        let shown = source.shownLyricsDelaySecs(atRawMs: Int(position * 1000)), index = index
+        let sung: SongAlignSession.NextSung = { index.nextSung(at: $0, delay: shown, span: 12) }
+        round.resume(at: position, nextSung: sung)
+        guard let session = round.session else { return .off }
+        var s = SongAlignPolicy.Situation()
+        (s.requested, s.autoEnabled, s.suspicion, s.recognizerReady) = (round.followsRequest, true, .duration, true)
+        (s.isPlaying, s.hasTimedSong, s.hasAudience) = (true, true, true)
+        (s.position, s.firstLine, s.lastLine, s.delay) = (position, index.firstLine, index.lastLine, shown)
+        return SongAlignPolicy.mode(s, phase: session.phase, checked: session.checked, nextSung: sung)
+    }
+
+    /// 在歌词管理里给这首敲一个值(毫秒)。
+    func type(_ ms: Int) {
+        let key = LyricsOffsetStore.trackKey(artist: "Lyrimuse测试", title: title, lyrics: lyrics ?? "", lyricsYRC: "")
+        LyricsOffsetStore.shared.setOffset(ms, forKey: key, pinKey: "", siblings: .none)
+        source.refreshOffsetFromStore()
     }
 
     /// 一路放过去,每 10 秒看一眼。
@@ -180,6 +229,9 @@ func runSongAlignScenario(_ scenario: String) {
     case "segments": segmentsScenario()
     case "seek": seekScenario()
     case "declined": declinedScenario()
+    case "searching": searchingScenario()
+    case "interlude": interludeScenario()
+    case "ending": endingScenario()
     case "jitter": jitterScenario()
     case "rebuild": rebuildScenario()
     default: break
@@ -304,6 +356,161 @@ private func declinedScenario() {
     again.begin(button: true)
     again.playThrough(40...250)
     expectEqual(again.shown([45, 120, 240]), [0, 6, 6], "撤回过再按: 前半首本来就对,后半首照样换")
+}
+
+/// 听了一窗、还没下结论时用户自己动了这首的偏移:这一轮马上停,晚到的结论不盖;再按按钮照听。
+@MainActor
+private func searchingScenario() {
+    let acts: [(name: String, act: (Rig) -> Void, shown: Double)] = [
+        ("提前", { $0.source.nudgeLyricsOffset(by: 500) }, -0.5), ("归零", { $0.source.resetLyricsOffset() }, 0), ("另敲了值", { $0.type(300) }, -0.3)]
+    for button in [true, false] {
+        for record in ["没有记录", "归零过", "挪过"] {
+            for (name, act, shown) in acts {
+                let tag = "没结论就\(name)(\(button ? "按钮" : "自动"),\(record))"
+                // 歌名里的括号会被归一化掉,几个场景就成了同一首。
+                let rig = Rig("没结论\(name)\(button ? "按钮" : "自动")\(record)", truth: { _ in 5 })
+                if record != "没有记录" {
+                    rig.begin(button: true)
+                    rig.playThrough(20...30)
+                    if record == "归零过" { rig.source.resetLyricsOffset() }
+                    rig.truth = { _ in 9 }
+                }
+                let wanted: LyricsAutoAlignment.State? = record == "没有记录" ? nil : record == "归零过" ? .declined : .aligned
+                rig.begin(button: button)
+                rig.hear(at: 100)
+                expectEqual([rig.layer?.state == wanted, rig.round.session?.phase == .searching, rig.heard.last == 100], [true, true, true], "\(tag): 先听了一窗,没有结论")
+                // 挪过的接着调,是从屏上那个数起。
+                let base = record == "挪过" && name == "提前" ? 5.0 : 0
+                act(rig)
+                expectEqual([rig.round.stopIfDeclined(rig.source.heardAlignmentDeclines), rig.round.session?.phase == .done, rig.round.requestedAt == nil],
+                            [true, true, true], "\(tag): 马上停")
+                rig.playThrough(110...240)
+                expectEqual([rig.heard.last == 100, rig.shown([105, 235]) == [base + shown, base + shown]], [true, true], "\(tag): 不再听,停在用户调好的地方(\(rig.shown([105, 235])))")
+                expectEqual(rig.layer?.state, record == "没有记录" ? nil : .declined, "\(tag): 没有听出来过就不记「别再自动听」")
+                rig.begin(button: true)
+                rig.playThrough(150...160)
+                expectEqual(rig.shown([155]), [rig.truth(155)], "\(tag): 再按按钮照听")
+            }
+        }
+    }
+    // 归零时本来就是 0,没有别的数会变,也要当场叫起听的那一头。
+    let quiet = Rig("归零没变化", truth: { _ in 5 })
+    var told = 0
+    let watching = quiet.source.$heardAlignmentDeclines.dropFirst().sink { _ in told += 1 }
+    quiet.source.resetLyricsOffset()
+    watching.cancel()
+    expectEqual(told, 1, "归零: 偏移没变也通知听的那一头")
+    // 动的不是这首的偏移:照听。
+    let others: [(String, (Rig) -> Void)] = [
+        ("全部播放器", { $0.source.setGlobalLyricsOffset(200) }),
+        ("这个播放器", { $0.source.setPlayerLyricsOffset(0, forBundleID: $0.source.alignableSong?.bundleID ?? "") }),
+        ("别的歌", { rig in
+            LyricsOffsetStore.shared.setOffset(700, forKey: LyricsOffsetStore.trackKey(artist: "别人", title: "别的", lyrics: sungText, lyricsYRC: ""), pinKey: "", siblings: .none)
+            rig.source.refreshOffsetFromStore()
+        })]
+    for (name, act) in others {
+        for button in [true, false] {
+            let rig = Rig("调\(name) \(button)", truth: { _ in 5 })
+            rig.begin(button: button)
+            rig.hear(at: 20)
+            act(rig)
+            rig.hear(at: 30)
+            expectEqual([rig.layer?.state == .aligned, rig.shown([35]) == [5]], [true, true], "调的是\(name)的偏移(\(button ? "按钮" : "自动")): 不停,照样听出来")
+        }
+    }
+}
+
+/// 第 60～180 秒是间奏,其余每 4 秒一句六个词。
+private let gappedText: String = {
+    let starts: [Int] = (0..<75).map { 10 + $0 * 4 }.filter { $0 < 60 || $0 >= 180 }
+    let lines: [String] = starts.map { at in
+        let words: [String] = (0..<6).map { "w\(at * 6 + $0)" }
+        return String(format: "[%02d:%02d.00]", at / 60, at % 60) + words.joined(separator: " ")
+    }
+    return lines.joined(separator: "\n")
+}()
+
+/// 复核时碰上长间奏:不取声、不占「听不出来」的名额,唱起来接着核。
+@MainActor
+private func interludeScenario() {
+    let rig = Rig("间奏", duration: 330, lyrics: gappedText, truth: { $0 < 120 ? 3 : 7 })
+    rig.begin(button: false)
+    rig.playThrough(20...30)
+    expectEqual(rig.shown([40]), [3], "间奏: 先挪好")
+    // 差 3 秒,唱到第 58 秒的那句在第 61 秒;第 180 秒那句在屏上是第 185 秒(歌词 182 秒起)。
+    var waits: [Double] = [], opened: [Double] = []
+    for at in stride(from: 45.0, through: 176, by: 1) {
+        switch rig.mode(at: at) {
+        case .waiting(let secs): waits.append((at + secs).rounded())
+        case .listening: opened.append(at)
+        default: break
+        }
+    }
+    expectEqual([opened, Array(Set(waits.suffix(100)))], [[], [184]], "间奏: 整段不取声,只等到下一句前一秒")
+    rig.playThrough(180...320)
+    expectEqual(rig.shown([40, 300]), [3, 7], "间奏: 间奏后面差的不一样,照样跟得上(听了 \(rig.heard))")
+
+    // 间奏正好落在复核中间:已经听不出来的几窗还算数,间奏里的不算。
+    let index = SongSpeechMatch.Index(lines: [30, 34, 38, 42, 46, 150, 154, 158, 162, 166, 170, 174, 178, 182, 186, 190].map { at in
+        LyricLine(timeMs: at * 1000, text: (0..<6).map { "v\(at * 6 + $0)" }.joined(separator: " "))
+    }, words: [], language: .english)
+    let sung: SongAlignSession.NextSung = { index.nextSung(at: $0, delay: 0, span: 12) }
+    var s = SongAlignSession(trigger: .auto, wordTimed: true)
+    _ = s.note(vote(0), from: -20, shown: 0, nextSung: sung)
+    _ = s.note(vote(0), from: -10, shown: 0, nextSung: sung)
+    s.resume(at: 30, nextSung: sung)
+    expectEqual([s.phase == .checking, s.note(nil, from: 30, shown: 0, nextSung: sung) == .more, s.phase == .checking], [true, true, true], "间奏: 有字听不出来,接着听")
+    expectEqual([s.note(nil, from: 40, shown: 0, nextSung: sung) == .more, s.phase == .resting(after: -10)], [true, true], "间奏: 下一窗没有字,先歇着")
+    s.resume(at: 100, nextSung: sung)
+    expectEqual(s.isListening, false, "间奏: 间奏里不接着听")
+    s.resume(at: 149, nextSung: sung)
+    var steps: [SongAlignSession.Step] = []
+    for at in [149.0, 159, 169] { steps.append(s.note(nil, from: at, shown: 0, nextSung: sung)) }
+    expectEqual(steps, [.more, .more, .finished], "间奏: 有字但听不出来,前后一共五窗照旧收手")
+    var blank = SongAlignSession(trigger: .auto, wordTimed: true)
+    _ = blank.note(vote(0), from: -20, shown: 0, nextSung: sung)
+    _ = blank.note(vote(0), from: -10, shown: 0, nextSung: sung)
+    blank.resume(at: 30, nextSung: sung)
+    // 第 139 秒那一窗只够着下一句的头三个词,再下一窗就唱起来了:接着听,但不算一窗。
+    for _ in 0..<6 { _ = blank.note(nil, from: 139, shown: 0, nextSung: sung) }
+    expectEqual(blank.phase, .checking, "间奏: 交进来的窗没几个字,不占名额")
+    expectEqual([index.nextSung(at: 100, delay: 0, span: 12), index.nextSung(at: 100, delay: 5, span: 12), index.nextSung(at: 150, delay: 0, span: 12),
+                 index.nextSung(at: 185, delay: 0, span: 12), index.nextSung(at: 195, delay: 0, span: 12)], [149, 154, 150, 185, nil],
+                "间奏: 下一处够字的地方按差值算,提前一秒;后面没有了就是没有")
+    // 逐行歌词要两行行首才下得了结论,只有一行的窗也算字不够。
+    let long = [LyricLine(timeMs: 10000, text: "a b c d e f g h i j k l"), LyricLine(timeMs: 40000, text: "m n o p q r s t"), LyricLine(timeMs: 44000, text: "u v w x y z")]
+    let words = long.map { line in
+        LyricLineWords(timeMs: line.timeMs, words: line.text.split(separator: " ").enumerated().map { LyricWord(startMs: line.timeMs + $0.offset * 400, durationMs: 400, text: $0.element + " ") })
+    }
+    expectEqual([SongSpeechMatch.Index(lines: long, words: [], language: .english), SongSpeechMatch.Index(lines: long, words: words, language: .english)]
+        .map { $0.nextSung(at: 9, delay: 0, span: 12) }, [39, 9], "间奏: 逐行的要有两行行首")
+    let timed = SongSpeechMatch.Index(lines: long, words: words, language: .english)
+    expectEqual([timed.nextSung(at: 20, delay: 10, span: 12), timed.nextSung(at: 9, delay: -10, span: 12)], [20, 29], "间奏: 逐字的也按差值算")
+}
+
+/// 曲头、曲尾按屏上差的秒数算:声音晚 7 秒,最后一句也晚 7 秒才唱。
+@MainActor
+private func endingScenario() {
+    // 最后一句在第 246 秒。
+    for late in [7.0, -7] {
+        let rig = Rig("曲尾 \(late)", duration: 300, truth: { _ in late })
+        rig.begin(button: false)
+        rig.playThrough(20...30)
+        expectEqual(rig.shown([200]), [late], "曲尾: 先挪好")
+        // 最后几句字够的那一窗,最晚从倒数第二句(第 242 秒)前面开始。
+        rig.round.resume(at: 100)
+        let last = Array(stride(from: 200.0, through: 280, by: 1)).last { rig.mode(at: $0) == .listening }
+        expectEqual(last, 246 + late + 10, "曲尾(\(late)): 复核中一直听到真正唱完最后一句之后 10 秒")
+    }
+    var s = SongAlignPolicy.Situation()
+    (s.autoEnabled, s.recognizerReady, s.isPlaying, s.hasTimedSong, s.hasAudience, s.suspicion) = (true, true, true, true, true, .duration)
+    (s.firstLine, s.lastLine) = (100, 200)
+    func mode(_ position: Double, _ delay: Double, _ phase: SongAlignSession.Phase = .searching) -> SongAlignPolicy.Mode {
+        (s.position, s.delay) = (position, delay)
+        return SongAlignPolicy.mode(s, phase: phase)
+    }
+    expectEqual([mode(216, 7), mode(218, 7), mode(204, -7), mode(80, 7), mode(80, -7)], [.listening, .off, .off, .waiting(secs: 12), .listening], "曲头曲尾: 搜索时用屏上此刻的差值")
+    expectEqual([mode(205, 7, .resting(after: 170)), mode(208, 7, .resting(after: 170)), mode(195, -7, .resting(after: 160))], [.listening, .off, .off], "曲尾: 歇着的时候也按差值算")
 }
 
 /// 播放器报的时长在半秒附近抖:还是同一首,听到一半的接着听。

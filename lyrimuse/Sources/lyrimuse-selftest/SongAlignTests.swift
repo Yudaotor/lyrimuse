@@ -303,9 +303,9 @@ func runSongAlignTests() {
         let apply = sourceBody("private func applyOffsets(", in: source)
         expectEqual([sourceHas(apply, "syncEngine.offsetMs = effective + musicVideoOffsetMs + spatialAudioOffsetMs + heardOffsetMs"),
                      sourceHas(apply, "let effectiveWithLRC = effective + musicVideoOffsetMs + spatialAudioOffsetMs + heardOffsetMs + syncEngine.lrcOffsetMs"),
-                     sourceHas(apply, "if userChanged, let heard = heardAlignment, heard.state == .aligned, heard.manualMs != handOffsetMs { declineHeardAlignment() }")],
-                    [true, true, true],
-                    "接线: 引擎和对外报的偏移都加上这一层,手调一变这一层作废")
+                     sourceHas(apply, "appliedHandOffsetMs = handOffsetMs"), apply.contains("declineHeardAlignment")],
+                    [true, true, true, false],
+                    "接线: 引擎和对外报的偏移都加上这一层;重算不算用户调过")
         expectEqual(sourceHas(sourceBody("private func scheduleNextTick(", in: source),
                               "if let start = heardSteps.first(where: { $0.fromMs > pos })?.fromMs { next = min(next ?? start, start) }"), true,
                     "接线: 换段那一刻排一拍,不等到下一秒")
@@ -329,7 +329,7 @@ func runSongAlignTests() {
         expectEqual([pressed.phase == .deaf, pressed.likelyDenied], [true, false], "接线: 听到过声音之后再按,读到静音是播放器自己没声,不说没授权")
         let request = sourceBody("func request()", in: aligner)
         expectEqual([sourceHas(request, "hearing.restart()"), sourceHas(request, "hearing.forgetDenial()"), request.contains("TranscriptHearing()"),
-                     sourceHas(started, "source.$trackLyricsOffsetMs.removeDuplicates()")], [true, true, false, true],
+                     sourceHas(started, "source.$trackLyricsOffsetMs.removeDuplicates()") && sourceHas(started, "source.$heardAlignmentDeclines.removeDuplicates()")], [true, true, false, true],
                     "接线: 按按钮不忘掉听到过声音,手调一变就重新判断该不该听")
         func playing(video: Bool = false, radio: Bool = false, tuned: Bool = false, secs: Double = 215) -> LocalPlaybackSource.AlignableSong {
             .init(key: "k", trackKey: "t", bundleID: "b", durationSecs: secs, isRadio: radio, isMusicVideo: video, handTuned: tuned)
@@ -354,6 +354,13 @@ func runSongAlignTests() {
                      sourceHas(jump, "round.jumped()"), sourceHas(noted, "isFirst: first"),
                      sourceHas(sourceBody("func request()", in: aligner), "guard canRequest, LyricsAudience.isPresent else { return }")],
                     Array(repeating: true, count: 8), "接线: 用户归零先停、再判该不该听;时长抖动不从头来;识别连着失败收手;没人看时按不动")
+        let stopped = sourceBody("private func stopIfDeclined()", in: aligner), begun = sourceBody("private func beginSession()", in: aligner)
+        expectEqual([sourceHas(stopped, "preparation?.cancel()"), sourceHas(stopped, "needsPreparation = false"),
+                     sourceHas(evaluate, "round.resume(at: here, nextSung: sung)"), sourceHas(evaluate, "checked: $0.checked, nextSung: sung)"),
+                     sourceHas(noted, "nextSung: nextSung(delay: shown, span: span)"),
+                     sourceHas(sourceBody("private func situation(", in: aligner), "s.delay = shownDelay(at: here)"),
+                     sourceHas(begun, "introSecs: index.firstLine + shownDelay(at: here) - here")],
+                    Array(repeating: true, count: 7), "接线: 停的时候备到一半的也放下;间奏、曲头曲尾都按屏上差的秒数算")
         expectEqual(aligner.contains("AVAudioFile") || aligner.contains("URLSession") || aligner.contains("TelemetryActivity"), false, "接线: 声音不写盘、不上传,也不进遥测")
     }
 }

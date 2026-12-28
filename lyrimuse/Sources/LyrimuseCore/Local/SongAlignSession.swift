@@ -42,6 +42,8 @@ public struct SongAlignSession: Equatable, Sendable {
     public static let windowSecs = 12.0
     /// 两窗的开头至少隔开一窗的这么多倍才算各自独立的证据。连着听的两窗隔 0.83 倍;反复拖回同一处听到的是同一段声音。
     static let independence = 0.75
+    /// 接着听的下一窗,开头比这一窗晚一窗的这么多倍。
+    static let stride = 10.0 / 12
     public static let restSecs = 30.0
     /// 差得不到这么多秒算小挪动,另要行首的差值作证:歌手拖长的字、词内估出来的时间会让整窗偏一点,行首的时间不受这个影响。
     static let smallMove = 1.0
@@ -81,11 +83,15 @@ public struct SongAlignSession: Equatable, Sendable {
     /// 屏上差到多少秒才值得挪。逐行歌词行首的时间本来就松一些,自动那条没人盯着,都宽一档。
     public var threshold: Double { trigger == .button && wordTimed ? 0.4 : 0.6 }
 
+    /// 给一个播放位置,从它往后最早从哪开始听一窗字才够(`SongSpeechMatch.Index.nextSung`):现在就够返回原数,后面都不够是 nil。
+    public typealias NextSung = (Double) -> Double?
+
     /// 又听完一窗。`from` 是这一窗开头的播放位置,`span` 是它在歌里占多少秒(倍速下不等于 `windowSecs`);`shown` 是这一窗放的
-    /// 时候屏上按多少差值显示(秒,口径同 `diff`)。
-    public mutating func note(_ vote: SongSpeechMatch.Vote?, from: Double, span: Double = windowSecs, shown: Double) -> Step {
+    /// 时候屏上按多少差值显示(秒,口径同 `diff`)。复核时碰上间奏不算「听不出来」:字不够的窗不占名额,下一窗字不够就先歇着。
+    public mutating func note(_ vote: SongSpeechMatch.Vote?, from: Double, span: Double = windowSecs, shown: Double,
+                              nextSung: NextSung = { $0 }) -> Step {
         guard isListening else { return .more }
-        windows += 1
+        if phase == .searching || nextSung(from) == from { windows += 1 }
         let diff = vote.flatMap { SongSpeechMatch.offset(of: $0, wordTimed: wordTimed) }
         if phase == .checking, let settled, let diff {
             // 比的是屏上这一段现在用的数。认定的数跟它差得不多(不够门槛、没挪的那种)时也算数;拖到了另一段就不算。
@@ -109,7 +115,11 @@ public struct SongAlignSession: Equatable, Sendable {
                 }
             }
         }
-        guard windows >= (phase == .searching ? searchBudget : Self.checkWindows) else { return .more }
+        guard windows >= (phase == .searching ? searchBudget : Self.checkWindows) else {
+            let next = from + Self.stride * span
+            if phase == .checking, nextSung(next) != next { pauseCheck() }
+            return .more
+        }
         let found = phase == .checking
         phase = .done
         return found ? .finished : .unclear
@@ -147,22 +157,28 @@ public struct SongAlignSession: Equatable, Sendable {
     /// 已经下过结论。下一个结论只管从它那里起的一段,头一个管整首。
     public var hasConclusion: Bool { settled != nil }
 
-    /// 从 `position` 往后还要放多少秒才到没核过的地方,0 = 现在就该听。
-    public static func rest(at position: Double, checked: [Double]) -> Double {
+    /// 从 `position` 往后还要放多少秒才到没核过、字又够的地方,0 = 现在就该听,nil = 后面没有了。
+    public static func rest(at position: Double, checked: [Double], nextSung: NextSung = { $0 }) -> Double? {
+        let checked = checked.sorted()
         var next = position
-        for at in checked.sorted() where abs(next - at) < restSecs { next = at + restSecs }
-        return next - position
+        while true {
+            for at in checked where abs(next - at) < restSecs { next = at + restSecs }
+            guard let sung = nextSung(next) else { return nil }
+            if sung <= next { return next - position }
+            next = sung
+        }
     }
 
     /// 放到这里了,该不该接着听。
-    public mutating func resume(at position: Double) {
-        if case .resting = phase, Self.rest(at: position, checked: checked) <= 0 { phase = .checking }
+    public mutating func resume(at position: Double, nextSung: NextSung = { $0 }) {
+        if case .resting = phase, Self.rest(at: position, checked: checked, nextSung: nextSung) == 0 { phase = .checking }
     }
 
-    /// 位置跳了(拖动、单曲循环回到开头):复核中的先歇下,由 `resume` 按新位置重新判。投过的票照样算数。
-    public mutating func jumped() {
-        if phase == .checking { phase = .resting(after: checked.last ?? 0) }
-    }
+    /// 位置跳了(拖动、单曲循环回到开头):复核中的先歇下,由 `resume` 按新位置重新判。
+    public mutating func jumped() { if phase == .checking { pauseCheck() } }
+
+    /// 复核到一半先歇下。投过的票、听过几窗照样算数。
+    private mutating func pauseCheck() { phase = .resting(after: checked.last ?? 0) }
 
     /// 用户停掉、换歌:不再听。
     public mutating func stop() { phase = .done }
@@ -176,7 +192,7 @@ public struct SongAlignRound: Equatable, Sendable {
     /// 用户按了按钮、还在等结果。给了结果就清掉:之后的复核不打扰人,读不到声音、听不出来都不说。
     public private(set) var requestedAt: Date?
     public private(set) var session: SongAlignSession?
-    /// 开始听的时候,用户调掉过几次听出来的那一层(`LocalPlaybackSource.heardAlignmentDeclines`)。
+    /// 按下按钮、自动开始听的那一刻,用户调过几次这首的偏移(`LocalPlaybackSource.heardAlignmentDeclines`)。
     private var declines = 0
     private var failures = 0
     /// 识别连着失败这么多次就不再听这首:多半是系统的识别出了问题,再试只是白耗电。
@@ -184,7 +200,10 @@ public struct SongAlignRound: Equatable, Sendable {
 
     public init() {}
 
-    public mutating func request(at now: Date) { requestedAt = now }
+    public mutating func request(at now: Date, declines: Int) {
+        requestedAt = now
+        self.declines = declines
+    }
 
     /// 按钮那一轮说完了结果,或者不用再等。
     public mutating func endRequest() { requestedAt = nil }
@@ -197,28 +216,31 @@ public struct SongAlignRound: Equatable, Sendable {
 
     public mutating func begin(wordTimed: Bool, introSecs: Double, declines: Int) {
         session = SongAlignSession(trigger: requestedAt != nil ? .button : .auto, wordTimed: wordTimed, introSecs: introSecs)
-        self.declines = declines
+        // 按钮那一轮从按下去算起:备歌的这会儿用户可能已经调过了。
+        if requestedAt == nil { self.declines = declines }
         failures = 0
     }
 
     /// 这一轮是按钮要的,含给了结果之后的复核。
     public var followsRequest: Bool { requestedAt != nil || session.map { $0.trigger == .button && $0.hasConclusion && $0.phase != .done } ?? false }
 
-    /// 用户在这一轮里把听出来的那一层调掉了(归零、接着调、另敲了值):以用户的为准,不再听。返回停没停。
+    /// 用户在这一轮里自己动了这首的偏移(归零、提前延后、另敲了值),不管有没有结论:以用户的为准,不再听。返回停没停。
     public mutating func stopIfDeclined(_ now: Int) -> Bool {
-        guard session != nil, session?.phase != .done, now != declines else { return false }
+        guard now != declines, requestedAt != nil || session.map({ $0.phase != .done }) ?? false else { return false }
+        // 还没备好就停掉的也留一轮「停了的」,不然自动那条会当成没听过、接着从头听。
+        if session == nil { session = SongAlignSession(trigger: .button, wordTimed: false) }
         stop()
         requestedAt = nil
         return true
     }
 
     /// 又听完一窗;`recognized` 为假是识别失败、没有票。`firstConclusion` 是这一轮头一个结论,整首都按它。
-    public mutating func note(_ vote: SongSpeechMatch.Vote?, from: Double, span: Double, shown: Double, recognized: Bool = true)
-        -> (step: SongAlignSession.Step, firstConclusion: Bool) {
+    public mutating func note(_ vote: SongSpeechMatch.Vote?, from: Double, span: Double, shown: Double, recognized: Bool = true,
+                              nextSung: SongAlignSession.NextSung = { $0 }) -> (step: SongAlignSession.Step, firstConclusion: Bool) {
         if recognized { failures = 0 }
         guard var session else { return (.more, false) }
         let had = session.hasConclusion
-        let step = session.note(vote, from: from, span: span, shown: shown)
+        let step = session.note(vote, from: from, span: span, shown: shown, nextSung: nextSung)
         self.session = session
         return (step, !had && session.hasConclusion)
     }
@@ -232,7 +254,9 @@ public struct SongAlignRound: Equatable, Sendable {
     }
 
     public mutating func stop() { session?.stop() }
-    public mutating func resume(at position: Double) { session?.resume(at: position) }
+    public mutating func resume(at position: Double, nextSung: SongAlignSession.NextSung = { $0 }) {
+        session?.resume(at: position, nextSung: nextSung)
+    }
     public mutating func jumped() { session?.jumped() }
 }
 
@@ -272,10 +296,12 @@ public enum SongAlignPolicy {
         public var hasAudience = false
         /// 读得到播放器的声音(`TranscriptHearing`)。
         public var canHear = true
-        /// 播放位置和歌词头尾(秒)。
+        /// 播放位置(秒)。
         public var position = 0.0
+        /// 头一句、最后一句的歌词时间(秒),和屏上此刻按晚多少秒显示:两样加起来才是唱到它们的播放位置。
         public var firstLine = 0.0
         public var lastLine = 0.0
+        public var delay = 0.0
         public init() {}
     }
 
@@ -301,17 +327,19 @@ public enum SongAlignPolicy {
     }
 
     /// 此刻该干什么。`phase` 是这一轮走到哪,`checked` 是它核过的各处(`SongAlignSession.checked`)。
-    public static func mode(_ s: Situation, phase: SongAlignSession.Phase, checked: [Double] = []) -> Mode {
+    public static func mode(_ s: Situation, phase: SongAlignSession.Phase, checked: [Double] = [],
+                            nextSung: SongAlignSession.NextSung = { $0 }) -> Mode {
         guard phase != .done, wants(s) else { return .off }
+        let firstLine = s.firstLine + s.delay, lastLine = s.lastLine + s.delay
         if case .resting(let after) = phase {
-            let left = SongAlignSession.rest(at: s.position, checked: checked + [after])
-            // 下一处要听的已经过了最后一句:不留定时器。
-            if s.position + left > s.lastLine { return .off }
+            // 后面没有要听的,或者已经过了最后一句:不留定时器。
+            guard let left = SongAlignSession.rest(at: s.position, checked: checked + [after], nextSung: nextSung),
+                  s.position + left <= lastLine else { return .off }
             if left > 0 { return .waiting(secs: left) }
         }
         if !s.requested || phase != .searching {
-            if s.position > s.lastLine + tailSecs { return .off }
-            if s.position < s.firstLine - leadSecs { return .waiting(secs: s.firstLine - leadSecs - s.position) }
+            if s.position > lastLine + tailSecs { return .off }
+            if s.position < firstLine - leadSecs { return .waiting(secs: firstLine - leadSecs - s.position) }
         }
         return s.canHear ? .listening : .deaf
     }

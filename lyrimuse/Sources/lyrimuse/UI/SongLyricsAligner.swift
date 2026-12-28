@@ -98,7 +98,8 @@ final class SongLyricsAligner: ObservableObject {
         }.store(in: &subscriptions)
         source.$anchor.map { _ in () }
             .merge(with: source.$isPlayingNow.removeDuplicates().map { _ in () }, source.$isMusicVideo.removeDuplicates().map { _ in () },
-                   source.$trackLyricsOffsetMs.removeDuplicates().map { _ in () }, LyricsAudience.changes)
+                   source.$trackLyricsOffsetMs.removeDuplicates().map { _ in () },
+                   source.$heardAlignmentDeclines.removeDuplicates().map { _ in () }, LyricsAudience.changes)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in
                 guard let self, self.isEngaged else { return }
@@ -118,7 +119,7 @@ final class SongLyricsAligner: ObservableObject {
         // 没有地方在看歌词(深链能走到)时听了也没人看。
         guard canRequest, LyricsAudience.isPresent else { return }
         ear.primeAuthorization()
-        round.request(at: Date())
+        round.request(at: Date(), declines: source.heardAlignmentDeclines)
         // 这次运行里听到过声音那一条要留着:之后读到静音就是播放器自己调没了声,不是没授权。
         hearing.restart()
         hearing.forgetDenial()
@@ -202,16 +203,28 @@ final class SongLyricsAligner: ObservableObject {
         prepareIfNeeded()
         let now = Date(), here = position(at: now) ?? 0
         noteJump(to: here, at: now)
-        round.resume(at: here)
-        let next = round.session.map { SongAlignPolicy.mode(situation(at: here), phase: $0.phase, checked: $0.checked) } ?? .off
+        let sung = nextSung(delay: shownDelay(at: here), span: Self.clipSecs * playbackRate)
+        round.resume(at: here, nextSung: sung)
+        let next = round.session.map { SongAlignPolicy.mode(situation(at: here), phase: $0.phase, checked: $0.checked, nextSung: sung) } ?? .off
         apply(next, at: now)
         let denied = autoEnabled && hearing.likelyDenied
         if likelyDenied != denied { likelyDenied = denied }
     }
 
-    /// 用户归零、接着调了:这一轮听出来的不能再盖上去。
+    /// 用户归零、接着调了:这一轮听出来的不能再盖上去,还在备的也放下。
     private func stopIfDeclined() {
-        if round.stopIfDeclined(source.heardAlignmentDeclines) { finishRequest(.idle) }
+        guard round.stopIfDeclined(source.heardAlignmentDeclines) else { return }
+        preparation?.cancel()
+        preparation = nil
+        needsPreparation = false
+        finishRequest(.idle)
+    }
+
+    /// 播放位置 `position`(秒)处屏上的歌词按晚多少秒显示。
+    private func shownDelay(at position: Double) -> Double { source.shownLyricsDelaySecs(atRawMs: Int(position * 1000)) }
+
+    private func nextSung(delay: Double, span: Double) -> SongAlignSession.NextSung {
+        { [index] position in index.map { $0.nextSung(at: position, delay: delay, span: span) } ?? position }
     }
 
     private func situation(at here: Double) -> SongAlignPolicy.Situation {
@@ -229,6 +242,7 @@ final class SongLyricsAligner: ObservableObject {
         s.position = here
         s.firstLine = index?.firstLine ?? 0
         s.lastLine = index?.lastLine ?? 0
+        s.delay = shownDelay(at: here)
         return s
     }
 
@@ -390,7 +404,8 @@ final class SongLyricsAligner: ObservableObject {
 
     private func beginSession() {
         guard let index else { return }
-        round.begin(wordTimed: index.wordTimed, introSecs: index.firstLine - (position(at: Date()) ?? 0),
+        let here = position(at: Date()) ?? 0
+        round.begin(wordTimed: index.wordTimed, introSecs: index.firstLine + shownDelay(at: here) - here,
                     declines: source.heardAlignmentDeclines)
     }
 
@@ -473,8 +488,8 @@ final class SongLyricsAligner: ObservableObject {
         // 识别的这会儿用户可能刚归零。
         stopIfDeclined()
         guard let song, round.session != nil else { return }
-        let shown = source.shownLyricsDelaySecs(atRawMs: Int(from * 1000))
-        let (step, first) = round.note(vote, from: from, span: span, shown: shown, recognized: recognized)
+        let shown = shownDelay(at: from)
+        let (step, first) = round.note(vote, from: from, span: span, shown: shown, recognized: recognized, nextSung: nextSung(delay: shown, span: span))
         // 只有秒数和个数,不写识别出的字。
         Self.logger.info("song-align: from=\(from, format: .fixed(precision: 1), privacy: .public) heard=\(vote?.heard ?? 0, privacy: .public) hits=\(vote?.hits ?? 0, privacy: .public) offset=\(vote?.offset ?? 0, format: .fixed(precision: 2), privacy: .public) line=\(vote?.lineOffset ?? 0, format: .fixed(precision: 2), privacy: .public) shown=\(shown, format: .fixed(precision: 2), privacy: .public) step=\(String(describing: step), privacy: .public)")
         switch step {
@@ -546,7 +561,7 @@ final class SongLyricsAligner: ObservableObject {
             guard self.locale == locale else { return }
             self.pack = next
             if next == .ready, self.status == .pack, self.round.requestedAt != nil {
-                self.round.request(at: Date())
+                self.round.request(at: Date(), declines: self.source.heardAlignmentDeclines)
                 self.status = .listening
                 self.beginSession()
             }
@@ -563,7 +578,7 @@ final class SongLyricsAligner: ObservableObject {
          "pack": String(describing: pack), "recognitions": recognitions, "hearing": String(describing: hearing.phase),
          "likelyDenied": likelyDenied, "audience": LyricsAudience.isPresent, "tap": ear.isListening, "timer": timer != nil,
          "handTuned": song?.handTuned ?? false, "alignedCount": LyricsAutoAlignStore.shared.alignedCount,
-         "shownDelay": source.shownLyricsDelaySecs(atRawMs: Int((position(at: Date()) ?? 0) * 1000))]
+         "shownDelay": shownDelay(at: position(at: Date()) ?? 0)]
     }
 }
 

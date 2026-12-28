@@ -6867,9 +6867,7 @@ public final class LocalPlaybackSource: ObservableObject {
             let cue = syncEngine.spatialAudioCue
             logger.notice("spatial audio lyrics offset: \(spatial, privacy: .public)ms (playing \(self.playingDuration(self.lastSnapshot) ?? -1, format: .fixed(precision: 3))s, script \(self.lastSnapshot?.duration ?? -1, format: .fixed(precision: 3))s, stereo \(cue?.stereoDurationMs ?? -1, privacy: .public)ms, cue \(cue?.lyricOffsetMs ?? 0, privacy: .public)ms)")
         }
-        // 用户在歌词管理里另敲了一个值、清了校正:听出来的是在原来那个值上算的,作废。别的时候对不上只是先不用(见 heardOffset):
-        // 从同曲别的写法借来的值在歌词缓存重建期间读不到,那不是用户改的。
-        if userChanged, let heard = heardAlignment, heard.state == .aligned, heard.manualMs != handOffsetMs { declineHeardAlignment() }
+        appliedHandOffsetMs = handOffsetMs
         heardOffsetMs = heardOffset(atRawMs: rawMs ?? currentRawPositionMs)
         // MV 偏移只进引擎与 currentLyricsOffsetMs(歌词对齐用),不进 trackLyricsOffsetMs(「你调了多少」)。
         syncEngine.offsetMs = effective + musicVideoOffsetMs + spatialAudioOffsetMs + heardOffsetMs
@@ -6940,15 +6938,20 @@ public final class LocalPlaybackSource: ObservableObject {
 
     private var heardSteps: [LyricsAutoAlignment.Step] { usableHeardAlignment?.steps(companionMs: companionOffset(atRawMs:)) ?? [] }
 
-    /// 用户调掉过几次听出来的那一层。还在听的那一轮据此知道该停(`SongAlignRound.stopIfDeclined`)。
-    public private(set) var heardAlignmentDeclines = 0
+    /// 用户调过几次正在放的这首(提前延后、归零、另敲了值),有没有听出来过都算。还在听的那一轮据此知道该停
+    /// (`SongAlignRound.stopIfDeclined`)。归零时偏移本来就是 0 也要让它知道,所以自己发布。
+    @Published public private(set) var heardAlignmentDeclines = 0
 
-    /// 用户自己接着调、归零、另敲了值:那一层不再用,也别再自动听这首。
+    /// 上一次算进去的用户那一档(`handOffsetMs`),认出歌词管理里改的是不是正在放的这首。
+    private var appliedHandOffsetMs = 0
+
+    /// 用户自己接着调、归零、另敲了值:在听的那一轮停下;听出来过的那一层不再用,也别再自动听这首。
+    /// 没有听出来过就不记「别再自动听」:用户动的是自己调的那一档,不是嫌听出来的不对。
     private func declineHeardAlignment() {
         heardOffsetMs = 0
         heardAlignmentBefore = nil
-        guard let heard = heardAlignment, heard.state != .declined else { return }
         heardAlignmentDeclines += 1
+        guard let heard = heardAlignment, heard.state != .declined else { return }
         LyricsAutoAlignStore.shared.set(LyricsAutoAlignment(state: .declined), forKey: heardAlignmentKey)
     }
 
@@ -7078,6 +7081,9 @@ public final class LocalPlaybackSource: ObservableObject {
     // 空操作。
     public func refreshOffsetFromStore() {
         guard lastSnapshot != nil else { return }
+        // 听出来的是在原来那个值上算的,作废。改的是别的歌时这首的值没变,不动;从同曲别的写法借来的值在歌词缓存重建期间
+        // 读不到,那不是用户改的,也不从这里走。
+        if handOffsetMs != appliedHandOffsetMs { declineHeardAlignment() }
         applyOffsets(userChanged: true)
     }
 
