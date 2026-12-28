@@ -94,25 +94,35 @@ var lyricsRomanizeBin = func() (string, error) {
 	return filepath.Join(filepath.Dir(exe), "lyrics-romanize"), nil
 }
 
-// runLyricsRomanize 起一次 lyrics-romanize,交回解出来的回包。
-func runLyricsRomanize(req romanizeRequest) (romanizeReply, error) {
+// runLyricsRomanizeRaw 起一次 lyrics-romanize,交回它写在 stdout 上的原样。退出码非 0 时 stdout 照样交回,连同错误。
+func runLyricsRomanizeRaw(req any, timeout time.Duration) ([]byte, error) {
 	bin, err := lyricsRomanizeBin()
 	if err != nil {
-		return romanizeReply{}, err
+		return nil, err
 	}
 	if _, err := os.Stat(bin); err != nil {
-		return romanizeReply{}, errRomanizeHelperMissing
+		return nil, errRomanizeHelperMissing
 	}
 	payload, err := json.Marshal(req)
 	if err != nil {
-		return romanizeReply{}, fmt.Errorf("marshal romanize request: %w", err)
+		return nil, fmt.Errorf("marshal romanize request: %w", err)
 	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), romanizeHelperTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin)
 	cmd.Stdin = bytes.NewReader(payload)
-	out, err := cmd.Output()
+	return cmd.Output()
+}
+
+// runLyricsRomanize 起一次 lyrics-romanize,交回解出来的回包。
+func runLyricsRomanize(req romanizeRequest) (romanizeReply, error) {
+	out, err := runLyricsRomanizeRaw(req, romanizeHelperTimeout)
+	if err != nil && len(out) == 0 {
+		if errors.Is(err, errRomanizeHelperMissing) {
+			return romanizeReply{}, err
+		}
+		return romanizeReply{}, fmt.Errorf("run lyrics-romanize: %w", err)
+	}
 	// helper 用退出码非 0 表示"没产出",但原因写在 stdout 的 JSON 里 —— 先解析再判错,
 	// 别把"这首本来就是拉丁字母"报成执行失败。同 onDeviceTranslate 的处理。
 	var reply romanizeReply
