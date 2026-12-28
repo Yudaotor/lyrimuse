@@ -207,12 +207,6 @@ func TestRemoveStaleSaveTemps(t *testing.T) {
 		write(filepath.Join(data, ".config.json."+uuid+".tmp"), true),
 		write(filepath.Join(data, ".lyrimuse-features.json."+uuid+".tmp"), true),
 	}
-	link := filepath.Join(data, "lyrimuse-link.json.tmp.5")
-	if err := os.Symlink(write(filepath.Join(data, "target.json"), true), link); err != nil {
-		t.Fatal(err)
-	}
-	dirNamedTemp := filepath.Join(data, "lyrimuse-dir.json.tmp.6")
-	write(filepath.Join(dirNamedTemp, "a.json"), true)
 	kept := []string{
 		write(enrichPath, true),
 		write(enrichPath+".tmp.222", false),
@@ -228,7 +222,6 @@ func TestRemoveStaleSaveTemps(t *testing.T) {
 		write(filepath.Join(data, "photo.sb-fc3afe98-2lfvOZ"), true),
 		write(filepath.Join(data, ".config.json."+uuid+".bak"), true),
 		write(filepath.Join(data, ".notes."+uuid+".tmp"), true),
-		link, dirNamedTemp, filepath.Join(data, "target.json"),
 	}
 	removeStaleSaveTemps()
 	expectSaveTemps(t, gone, kept)
@@ -253,6 +246,15 @@ func TestRemoveStaleSaveTempsFreshEnrichTemps(t *testing.T) {
 		write(filepath.Join(cache, "lyrimuse-enrich-cache.json.tmp.7"), false),
 	}
 	temps := fresh()
+	// 名字对得上、但不是普通文件:软链接和空目录。
+	link, dir := enrichPath+".tmp.8", enrichPath+".tmp.9"
+	if err := os.Symlink(enrichPath, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	others = append(others, link, dir)
 
 	removeStaleSaveTemps()
 	expectSaveTemps(t, nil, append(temps, others...)) // 没拿到锁:可能有别的进程在写
