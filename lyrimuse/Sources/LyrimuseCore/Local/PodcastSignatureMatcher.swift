@@ -20,7 +20,7 @@ enum PodcastSignatureMatcher {
         case cancelled
     }
 
-    static func run(signature: URL, audio: URL, sessionDuration: Double, isCancelled: () -> Bool) throws -> Result {
+    static func run(signature: URL, audio: URL, sessionDuration: Double, slack: Double, isCancelled: () -> Bool) throws -> Result {
         guard FileIO.fileStat(audio) != nil, let raw = FileIO.read(signature) else { throw Failure.missing }
         guard let reference = (try? NSKeyedUnarchiver.unarchivedObject(ofClass: SHSignature.self, from: raw))
                 ?? (try? SHSignature(dataRepresentation: raw)) else { throw Failure.signature }
@@ -31,7 +31,7 @@ enum PodcastSignatureMatcher {
         guard let file = try? AVAudioFile(forReading: audio), file.length > 0 else { throw Failure.audio }
         let rate = file.processingFormat.sampleRate
         let duration = Double(file.length) / rate
-        guard abs(duration - sessionDuration) <= ApplePodcastAligner.audioSlack else { throw Failure.otherAudio }
+        guard abs(duration - sessionDuration) <= slack else { throw Failure.otherAudio }
 
         let frames = AVAudioFrameCount(window * rate)
         guard let mono = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1),

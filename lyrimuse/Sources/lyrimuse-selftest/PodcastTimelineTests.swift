@@ -58,11 +58,12 @@ private let measuredEpisodes = [
                     truth: "20:-3.84 322:-3.34 1000:-9.66 1480:ad 2300:-25.11 2350:ad"),
 ]
 
-private func podcastReply(_ lrc: String, yrc: String = "", dur: Int? = nil, signature: String? = nil, audio: String? = nil) -> Data {
+private func podcastReply(_ lrc: String, yrc: String = "", dur: Int? = nil, signature: String? = nil, audio: String? = nil, exact: Bool? = nil) -> Data {
     var o: [String: Any] = ["schema": ApplePodcastTranscripts.replySchema, "episode": "9", "found": true, "lrc": lrc, "yrc": yrc]
     o["dur_ms"] = dur
     o["signature"] = signature
     o["audio"] = audio
+    o["audio_exact"] = exact
     return (try? JSONSerialization.data(withJSONObject: o)) ?? Data()
 }
 
@@ -156,6 +157,7 @@ func runPodcastTimelineTests() {
                     "播客换算: 没放出来的那句去掉,广告前和片尾广告前补空行让上一句停下")
         expectEqual(moved.yrc, "[0,4000](0,4000,0)a\n[5000,4000](5000,4000,0)b\n[40000,4000](40000,2000,0)d(42000,2000,0) d\n[50000,4000](50000,4000,0)e\n",
                     "播客换算: 逐字那份丢的是同一句,行和字一起挪")
+        expectEqual([moved.silentUntilMs, plain.moved(source).silentUntilMs], [90_000, nil], "播客换算: 片尾有广告时说清楚到会话结尾为止")
         let early = PodcastTimeline(segments: [.init(start: 0, end: 90, shift: -10)], duration: 90).moved(source)
         expectEqual(early.lrc, "[00:02.00]c\n[00:10.00]d\n[00:20.00]e\n", "播客换算: 比文字稿短的往前挪,前面没放的去掉")
         let straddling = PodcastTimeline(segments: [.init(start: 0, end: 7.5, shift: 0), .init(start: 37.5, end: 90, shift: 30)], duration: 90).moved(source)
@@ -278,13 +280,13 @@ func runPodcastTimelineTests() {
             if let b = pcm(played[...], format), let f = try? AVAudioFile(forWriting: audio, settings: format.settings) { try? f.write(from: b) }
         }
         writeMaterial()
-        let segments = (try? PodcastSignatureMatcher.run(signature: signature, audio: audio, sessionDuration: 80, isCancelled: { false }))?.timeline.segments ?? []
+        let segments = (try? PodcastSignatureMatcher.run(signature: signature, audio: audio, sessionDuration: 80, slack: 2, isCancelled: { false }))?.timeline.segments ?? []
         let ok = segments.count == 2 && segments[0].shift == 0 && abs(segments[0].end - 24) < 1.5
             && abs(segments[1].start - 44) < 1.5 && abs(segments[1].shift - 20) < 0.1
         expectEqual(ok, true, "播客指纹: 合成的一集比得出插在哪、插了多久(\(segments))")
         func failure(_ duration: Double, cancelled: Bool = false, signature s: URL? = nil, audio a: URL? = nil) -> PodcastSignatureMatcher.Failure? {
             do {
-                _ = try PodcastSignatureMatcher.run(signature: s ?? signature, audio: a ?? audio, sessionDuration: duration, isCancelled: { cancelled })
+                _ = try PodcastSignatureMatcher.run(signature: s ?? signature, audio: a ?? audio, sessionDuration: duration, slack: 2, isCancelled: { cancelled })
                 return nil
             } catch { return error as? PodcastSignatureMatcher.Failure }
         }
@@ -305,7 +307,26 @@ func runPodcastTimelineTests() {
         } else {
             expectEqual(false, true, "播客对时: 结果记下来")
         }
-        expectEqual([signature, audio].map { fm.fileExists(atPath: $0.path) }, [false, false], "播客对时: 算完删掉指纹和音频")
+        expectEqual([signature, audio].map { fm.fileExists(atPath: $0.path) }, [true, false], "播客对时: 算完删掉音频,指纹留着给重启后再算")
+
+        writeMaterial()
+        let otherLength = ApplePodcastAligner.Key(episode: "9", duration: 83)
+        _ = aligner.start(otherLength, material: material)
+        aligner.queue.sync {}
+        aligner.setWatched(true)
+        expectEqual(aligner.wantsMaterial(otherLength, playing: true), true, "播客对时: 拿错音频没算成,下次还能再要")
+        writeMaterial()
+        _ = aligner.start(otherLength, material: .init(signature: "9.shazamsignature", audio: "9.caf", exact: true))
+        aligner.queue.sync {}
+        let estimated: Bool = if case .timeline? = aligner.outcome(otherLength) { true } else { false }
+        expectEqual(estimated, true, "播客对时: 确定是这一集的音频,会话报的长度差几秒照样算")
+        writeMaterial()
+        let replaced = ApplePodcastAligner.Key(episode: "9", duration: 95)
+        _ = aligner.start(replaced, material: .init(signature: "9.shazamsignature", audio: "9.caf", exact: true))
+        aligner.queue.sync {}
+        expectEqual(aligner.wantsMaterial(replaced, playing: true), true, "播客对时: 差出一个广告位的是旧文件,不算")
+        expectEqual([true, nil].map { ApplePodcastTranscripts.decodeFullReply(podcastReply("[00:00.00]a\n", signature: "s", audio: "a", exact: $0))?.alignment.material?.exact },
+                    [true, false], "播客对时: 回复里没说确定就当猜的")
 
         writeMaterial()
         let queued = ApplePodcastAligner()
@@ -331,4 +352,6 @@ func runPodcastTimelineTests() {
                 "播客对时 接线: 带上会话长度、按有没有人看、清理缓存带上材料目录")
     expectEqual(sourceHas(text("LyrimuseCore/Local/ApplePodcastTranscripts.swift"), "$0.moved = (source, timeline, result)"), true,
                 "播客对时 接线: 挪好的记下来,不每拍重挪")
+    expectEqual(sourceHas(sourceBody("private func reloadCurrentLyrics(", in: text("LyrimuseCore/Local/LocalPlaybackSource.swift")),
+                          "silentUntilMs: ApplePodcastTranscripts.silentUntilMs("), true, "播客对时 接线: 片尾有广告告诉引擎")
 }

@@ -172,12 +172,16 @@ public struct PodcastTimeline: Equatable, Sendable {
         let starts = lrc.map(Self.lrcHead)
         var out: [String] = []
         var current: (segment: Int, end: Double)?
-        func closeSegment(before next: Int?) {
-            guard let c = current, next != c.segment else { return }
+        /// 补了没有。
+        @discardableResult
+        func closeSegment(before next: Int?) -> Bool {
+            guard let c = current, next != c.segment else { return false }
             let end = max(segments[c.segment].end, c.end)
             let following = next ?? c.segment + 1
             let resumes = following < segments.count ? segments[following].start : duration
-            if resumes - end >= Self.seamSeconds { out.append(Self.lrcTime(end)) }
+            guard resumes - end >= Self.seamSeconds else { return false }
+            out.append(Self.lrcTime(end))
+            return true
         }
         /// 这一行放多久(秒):有逐字的照它,没有的到下一行为止。
         func lineLength(at i: Int, start: Int) -> Double {
@@ -202,7 +206,7 @@ public struct PodcastTimeline: Equatable, Sendable {
         }
         // 末尾的空行留在最后,补的那行放在它前面。
         let tail = out.last == "" ? out.removeLast() : nil
-        closeSegment(before: nil)
+        let silentTail = closeSegment(before: nil)
         if let tail { out.append(tail) }
         let movedYRC = yrc.map { line -> String in
             guard let (start, length) = Self.yrcHead(line),
@@ -210,7 +214,8 @@ public struct PodcastTimeline: Equatable, Sendable {
             return TranscriptShift.yrc(String(line)) { _ in segments[index].shift }
         }
         return .init(episode: t.episode, lrc: out.joined(separator: "\n"), yrc: movedYRC.joined(separator: "\n"),
-                     originalDuration: t.originalDuration, end: t.end)
+                     originalDuration: t.originalDuration, end: t.end,
+                     silentUntilMs: silentTail ? Int((duration * 1000).rounded()) : nil)
     }
 
     private static func lines(_ text: String) -> [Substring] { text.split(separator: "\n", omittingEmptySubsequences: false) }

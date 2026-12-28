@@ -3,7 +3,7 @@ import os
 import LyrimuseCoreBase
 
 /// 给「播客」正在放的这一集算文字稿和播放位置的对应(`PodcastTimeline`)。引擎把指纹和整份音频克隆到缓存目录
-/// (`lyrimuse-engine/applepodcastsmaterials.go`),这里在低优先级后台队列上算一次,算完删掉那两份。
+/// (`lyrimuse-engine/applepodcastsmaterials.go`),这里在低优先级后台队列上算一次,算完删掉音频。
 /// 只在正放着、有地方在看歌词时开始;算过的按单集记在内存里,重放不再算。见 02 章决策 453。
 public final class ApplePodcastAligner: @unchecked Sendable {
     public static let shared = ApplePodcastAligner()
@@ -29,6 +29,8 @@ public final class ApplePodcastAligner: @unchecked Sendable {
     struct Material: Equatable, Sendable {
         let signature: String
         let audio: String
+        /// 引擎确定音频就是这一集的,不是猜的。
+        var exact = false
     }
 
     /// 文字稿这一拍怎么显示。
@@ -38,8 +40,9 @@ public final class ApplePodcastAligner: @unchecked Sendable {
         case moved(PodcastTimeline)
     }
 
-    /// 音频跟会话报的整集长度差在这以内,算是同一份。
-    static let audioSlack = 2.0
+    /// 音频跟会话报的整集长度差在这以内,算是同一份。从中间接着放时会话的总长是按字节估的,能差出几秒:确定是这一集的
+    /// 放宽,只挡换过广告的旧文件(一个广告位一般至少十几秒);猜的那份要严。
+    static func audioSlack(exact: Bool) -> Double { exact ? 10 : 2 }
     /// 会话长度跟文字稿那份原版音频差在这以内,当作没插广告。
     static let sameLength = 1.0
     public static let materialsDirectoryName = "podcast-align"
@@ -111,12 +114,12 @@ public final class ApplePodcastAligner: @unchecked Sendable {
             let began = ProcessInfo.processInfo.systemUptime
             let result = Swift.Result {
                 try PodcastSignatureMatcher.run(signature: signature, audio: audio, sessionDuration: Double(key.tenths) / 10,
+                                                slack: Self.audioSlack(exact: material.exact),
                                                 isCancelled: { self.state.withLock { $0.generation != generation } })
             }
-            // 同一集换了长度重新排上的那一次还要用这两份,留给它删。
+            // 同一集换了长度重新排上的那一次还要用,留给它删。
             if state.withLock({ $0.generation == generation || $0.running?.episode != key.episode }) {
                 FileIO.remove(audio)
-                FileIO.remove(signature)
             }
             finish(key, generation: generation, result: result, seconds: ProcessInfo.processInfo.systemUptime - began)
         }

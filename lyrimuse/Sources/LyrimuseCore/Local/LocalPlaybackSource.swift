@@ -7069,7 +7069,9 @@ public final class LocalPlaybackSource: ObservableObject {
             songIsHokkien: found?.isHokkien ?? false,
             lineBreaks: lineBreaks,
             creditLine: reloadSnapshot.credit?.line ?? "",
-            spokenText: found?.lyricsSource == TelemetryLyricSource.subtitles
+            spokenText: found?.lyricsSource == TelemetryLyricSource.subtitles,
+            silentUntilMs: ApplePodcastTranscripts.silentUntilMs(
+                bundleID: snapshot.bundleIdentifier, title: snapshot.title, artist: snapshot.artist)
         )
         refreshSongWidths()
         // 以前按带 BOM 的正文算过指纹、存下的校正值,先挪到新 key 上(见 LyricsOffsetStore.adoptLegacyKey)。

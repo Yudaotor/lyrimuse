@@ -96,11 +96,12 @@ type podcastTranscriptReply struct {
 	OriginalMs int `json:"original_ms,omitempty"`
 	EndMs      int `json:"end_ms,omitempty"`
 	// 下面几个只有「播客」的单集给。DurMs:文字稿对着的那份原版音频有多长(`<body dur>`),没写的为 0;Signature、Audio:
-	// podcastAlignDir 里的文件名,还没有的为空;AudioBytes:那份音频的大小。
+	// podcastAlignDir 里的文件名,还没有的为空;AudioBytes:那份音频的大小;AudioExact:确实是这一集的,不是猜的。
 	DurMs      int    `json:"dur_ms,omitempty"`
 	Signature  string `json:"signature,omitempty"`
 	Audio      string `json:"audio,omitempty"`
 	AudioBytes int64  `json:"audio_bytes,omitempty"`
+	AudioExact bool   `json:"audio_exact,omitempty"`
 }
 
 // setPodcastTranscriptPaths 在 main() 启动时调一次。上一个进程留下的请求和回复都不删:回复 App 按单集 id 和版本对,
@@ -196,8 +197,8 @@ func (j *podcastTranscriptJob) step() (done bool) {
 	if !podcastEpisodeIDPattern.MatchString(episode) {
 		return true
 	}
-	m := j.finder.find(podcastMaterials{j.reply.Signature, j.reply.Audio, j.reply.AudioBytes}, j.align)
-	j.reply.Signature, j.reply.Audio, j.reply.AudioBytes = m.signature, m.audio, m.audioBytes
+	m := j.finder.find(podcastMaterials{j.reply.Signature, j.reply.Audio, j.reply.AudioBytes, j.reply.AudioExact}, j.align)
+	j.reply.Signature, j.reply.Audio, j.reply.AudioBytes, j.reply.AudioExact = m.signature, m.audio, m.audioBytes, m.audioExact
 	return m.signature != "" && (m.audio != "" || !j.align)
 }
 

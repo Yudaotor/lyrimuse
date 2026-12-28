@@ -226,6 +226,9 @@ public final class LyricsSyncEngine {
     }
     /// 行级歌词里只有时间戳、没有文字的那些行的时间(升序,见 LRCParser.parseEndMarks)。逐字模式不用。
     private var baseEndMarks: [Int] = []
+    /// 最后一句说完之后还有一段没有文字的内容(播客的片尾广告),到这一刻为止:当成虚拟的下一句,那一段跟间奏一样处理。
+    /// 歌曲不给,最后一句照旧亮到曲终。
+    private var silentUntilMs: Int?
     private var usingWords = false
 
     /// 内容匹配用的"歌词原文 → 译文/罗马音"字典。见 load() 里构建它
@@ -1852,6 +1855,7 @@ public final class LyricsSyncEngine {
         let lineBreaks: LineBreakOptions
         let creditLine: String
         let spokenText: Bool
+        let silentUntilMs: Int?
     }
     private var loadedFingerprint: LoadFingerprint?
 
@@ -1869,14 +1873,15 @@ public final class LyricsSyncEngine {
         romanizationScripts: RomanizationScripts = .default, japaneseReading: JapaneseReadingStyle = .romaji,
         songIsCantonese: Bool = false,
         songIsHokkien: Bool = false, lineBreaks: LineBreakOptions = .off, creditLine: String = "",
-        spokenText: Bool = false
+        spokenText: Bool = false, silentUntilMs: Int? = nil
     ) -> Bool {
         let fingerprint = LoadFingerprint(
             lyrics: lyrics, lyricsTr: lyricsTr, lyricsRoma: lyricsRoma, lyricsYRC: lyricsYRC, lyricsBG: lyricsBG,
             kanaDonor: kanaDonor, kanaUser: kanaUser, romaUser: romaUser,
             trackTitle: trackTitle, trackArtist: trackArtist, headerAliases: headerAliases,
             romanizationScripts: romanizationScripts, japaneseReading: japaneseReading, songIsCantonese: songIsCantonese,
-            songIsHokkien: songIsHokkien, lineBreaks: lineBreaks, creditLine: creditLine, spokenText: spokenText)
+            songIsHokkien: songIsHokkien, lineBreaks: lineBreaks, creditLine: creditLine, spokenText: spokenText,
+            silentUntilMs: silentUntilMs)
         if fingerprint == loadedFingerprint { return false }
         loadedFingerprint = fingerprint
         self.romanizationScripts = romanizationScripts
@@ -1884,6 +1889,7 @@ public final class LyricsSyncEngine {
         self.songIsHokkien = songIsHokkien
         self.lineBreaks = lineBreaks
         self.creditLine = creditLine
+        self.silentUntilMs = silentUntilMs
         // 逐字时间轴先过一遍合法性归一化(LyricTimelineNormalizer):字起点早于行首 /
         // 落在下一行开始之后的小偏差夹回来,乱序或偏差太大的行退化成均匀扫过。放在署名过滤之前——
         // 归一化要看相邻行的时间戳,得在完整的行列表上做。每次加载只记一行汇总日志。
@@ -3436,6 +3442,7 @@ public final class LyricsSyncEngine {
     private var gapLineCount: Int { usingWords ? wordLines.count : baseLines.count }
 
     private func gapLineStartMs(at index: Int) -> Int? {
+        if index > 0, index == gapLineCount { return silentUntilMs }
         if usingWords {
             return wordLines.indices.contains(index) ? wordLines[index].timeMs : nil
         }
@@ -3758,8 +3765,11 @@ public final class LyricsSyncEngine {
     }
 
     private func segmentStart(_ surface: LineBreakSurface, _ k: Int) -> Int? {
-        guard let starts = surfaceBreaks[surface]?.starts, starts.indices.contains(k) else { return nil }
-        return starts[k]
+        guard let breaks = surfaceBreaks[surface] else { return nil }
+        if breaks.starts.indices.contains(k) { return breaks.starts[k] }
+        // 断到最后一行了才有虚拟的下一句。
+        guard k > 0, k == breaks.starts.count, let last = breaks.segments.last, last.lastLine == gapLineCount - 1 else { return nil }
+        return silentUntilMs
     }
 
     /// 第 k 段要显示的那一句(按展示面缓存)。
@@ -4111,7 +4121,7 @@ public final class LyricsSyncEngine {
         if let w = gapWindow(after: -1) {
             out.append(LyricsGapMarker(index: -1, startMs: w.start, endMs: w.end))
         }
-        for i in 0 ..< max(0, gapLineCount - 1) {
+        for i in 0 ..< max(0, silentUntilMs == nil ? gapLineCount - 1 : gapLineCount) {
             if let w = gapWindow(after: i) {
                 out.append(LyricsGapMarker(index: i, startMs: w.start, endMs: w.end))
             }

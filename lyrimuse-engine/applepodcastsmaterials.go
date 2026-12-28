@@ -24,7 +24,8 @@ import (
 //   - 音频:在线放的是 `Library/Cache/Assets/StreamedMedia/<媒体地址的 md5>.<扩展名>`,下载过的由资料库的 ZLOCALURL 指到。
 //     App 请求里带 `align` 才拷。
 //
-// 都用 `cp -c` 克隆到缓存目录的 podcastAlignDirName 下,只留当前这一集,App 算完就删。只读「播客」的文件。见 02 章决策 453。
+// 都用 `cp -c` 克隆到缓存目录的 podcastAlignDirName 下,只留当前这一集。音频 App 算完就删;指纹留到换集,
+// 中途重启时「播客」那边多半已经清掉、没处再拷。只读「播客」的文件。见 02 章决策 453。
 
 const (
 	podcastAlignDirName       = "podcast-align"
@@ -58,6 +59,8 @@ type podcastMaterials struct {
 	signature  string
 	audio      string
 	audioBytes int64
+	// audioExact:这份音频确实是这一集的(媒体地址或下载路径对得上);false 是猜的「最近落下的那份」。
+	audioExact bool
 }
 
 // podcastMaterialsFinder 只管一集:查过的音频位置记着,不重复查资料库。
@@ -73,12 +76,15 @@ func (f *podcastMaterialsFinder) find(have podcastMaterials, withAudio bool) pod
 	if cache == "" || podcastAlignDir == "" {
 		return have
 	}
-	// App 算完会删,删掉的重新拷。
+	// 音频 App 算完会删,删掉的重新拷。
 	if !podcastMaterialExists(have.signature) {
 		have.signature = ""
 	}
 	if !podcastMaterialExists(have.audio) {
-		have.audio, have.audioBytes = "", 0
+		have.audio, have.audioBytes, have.audioExact = "", 0, false
+	}
+	if name := f.episode + podcastSignatureExtension; have.signature == "" && podcastMaterialExists(name) {
+		have.signature = name
 	}
 	if have.signature == "" {
 		src := findPodcastFile(filepath.Join(cache, "Assets", "ShazamSignatures"), func(name string) bool {
@@ -92,8 +98,9 @@ func (f *podcastMaterialsFinder) find(have podcastMaterials, withAudio bool) pod
 		if !f.lookedUp {
 			f.media, f.lookedUp = lookUpPodcastMedia(applePodcastsLibraryDir(), f.episode), true
 		}
-		if src := f.media.file(cache); src != "" {
+		if src, exact := f.media.file(cache); src != "" {
 			have.audio, have.audioBytes = clonePodcastMaterial(src, f.episode+strings.ToLower(filepath.Ext(src)))
+			have.audioExact = exact && have.audio != ""
 		}
 	}
 	return have
@@ -120,18 +127,18 @@ type podcastMediaLocation struct {
 	local  string
 }
 
-// file 是这一集此刻在本机的整份音频,没有为 ""。下载过的优先:放的就是它。没有媒体地址时给最近落下的那份,是不是这一集由 App
+// file 是这一集此刻在本机的整份音频,没有为 "";exact 是能不能确定就是这一集的。下载过的优先:放的就是它。没有媒体地址时给最近落下的那份,是不是这一集由 App
 // 按长度核。边下边放时的半份在「播客」自己的临时目录里,下全了才挪进 StreamedMedia,所以这里拿到的都是整份。
-func (m podcastMediaLocation) file(cache string) string {
+func (m podcastMediaLocation) file(cache string) (path string, exact bool) {
 	if u, err := neturl.Parse(m.local); err == nil && u.Scheme == "file" {
 		if info, err := os.Stat(u.Path); err == nil && info.Mode().IsRegular() && containerDataRoot(u.Path) == containerDataRoot(cache) {
-			return u.Path
+			return u.Path, true
 		}
 	}
 	dir := filepath.Join(cache, "Assets", "StreamedMedia")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return ""
+		return "", false
 	}
 	sum := md5.Sum([]byte(m.remote))
 	stem := hex.EncodeToString(sum[:])
@@ -143,7 +150,7 @@ func (m podcastMediaLocation) file(cache string) string {
 		}
 		if m.remote != "" {
 			if strings.TrimSuffix(e.Name(), filepath.Ext(e.Name())) == stem {
-				return filepath.Join(dir, e.Name())
+				return filepath.Join(dir, e.Name()), true
 			}
 			continue
 		}
@@ -151,7 +158,7 @@ func (m podcastMediaLocation) file(cache string) string {
 			newest, newestAt = filepath.Join(dir, e.Name()), info.ModTime()
 		}
 	}
-	return newest
+	return newest, false
 }
 
 // lookUpPodcastMedia 查资料库里这一集的媒体地址。库连同 -wal 克隆到临时目录再查,不在「播客」的目录里开连接。
@@ -246,7 +253,7 @@ func clonePodcastFile(src, dst string) error {
 	return copyPodcastCacheFile(src, dst)
 }
 
-// clearPodcastMaterials 删掉不是这一集的材料;episode 为 "" 时全删(启动时清上一个进程留下的)。
+// clearPodcastMaterials 删掉不是这一集的材料;episode 为 "" 时是启动,只清上一个进程留下的音频。
 func clearPodcastMaterials(episode string) {
 	if podcastAlignDir == "" {
 		return
@@ -257,6 +264,9 @@ func clearPodcastMaterials(episode string) {
 	}
 	for _, e := range entries {
 		id, _, _ := strings.Cut(e.Name(), ".")
+		if episode == "" && filepath.Ext(e.Name()) == podcastSignatureExtension {
+			continue
+		}
 		if !e.Type().IsRegular() || id == episode || !podcastEpisodeIDPattern.MatchString(id) {
 			continue
 		}

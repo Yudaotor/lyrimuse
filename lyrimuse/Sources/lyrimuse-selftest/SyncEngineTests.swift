@@ -95,6 +95,30 @@ func runSyncEngineTests() {
         expectEqual(plain.gapMarkers(), [], "空戳行: 没有它时照旧按 15s 起点差")
     }
 
+    // ---- 最后一句之后还有一段没有文字的内容(播客片尾广告) ----
+    do {
+        let yrc = "[1000,1000](1000,500,0)aa (1500,500,0)bb \n[3000,1000](3000,500,0)cc (3500,500,0)dd \n"
+        func loaded(_ silent: Int?, words: Bool = true) -> LyricsSyncEngine {
+            let e = LyricsSyncEngine()
+            e.setLayoutBudget(LineLayoutBudget(key: "tail", main: .init(maxWidth: 400, measure: { CGFloat($0.count) * 10 })), for: .overlay)
+            e.load(lyrics: "[00:01.00]aa bb\n[00:03.00]cc dd\n[00:04.00]\n", lyricsTr: "", lyricsRoma: "", lyricsYRC: words ? yrc : "",
+                   silentUntilMs: silent)
+            return e
+        }
+        for words in [true, false] {
+            let e = loaded(60_000, words: words), t = e.tickQuery(atMs: 30_000, trackEndMs: 60_000)
+            expectEqual(e.gapMarkers().map(\.index), [1], "片尾空段: 歌词窗口最后一句后面标间奏点(逐字 \(words))")
+            expectEqual([t.gapIndex == 1, t.rawGapWindow != nil, t.compactPlaceholder, e.surfaceTick(.overlay, atMs: 30_000, trackEndMs: 60_000).compactPlaceholder],
+                        [true, true, true, true], "片尾空段: 各展示面都不再亮着最后一句(逐字 \(words))")
+            expectEqual([e.tickQuery(atMs: 3500).gapIndex == nil, e.tickQuery(atMs: 3500).compactLine?.plainText?.hasPrefix("cc dd") == true], [true, true],
+                        "片尾空段: 最后一句说着的时候照常亮(逐字 \(words))")
+        }
+        let song = loaded(nil), t = song.tickQuery(atMs: 30_000, trackEndMs: 60_000)
+        expectEqual([song.gapMarkers().isEmpty, t.gapIndex == nil, !t.compactPlaceholder,
+                     !song.surfaceTick(.overlay, atMs: 30_000, trackEndMs: 60_000).compactPlaceholder], [true, true, true, true],
+                    "片尾空段: 没说有就照旧亮到结尾")
+    }
+
     // ---- 起点相同的几行并成一行 ----
     do {
         let engine = LyricsSyncEngine()

@@ -32,12 +32,16 @@ public enum ApplePodcastTranscripts {
         public let originalDuration: Double?
         /// 文字稿最后一个词或最后一段音乐到哪(秒);「播客」的为 nil。
         public let end: Double?
-        public init(episode: String, lrc: String, yrc: String, originalDuration: Double? = nil, end: Double? = nil) {
+        /// 最后一句之后放的是文字稿里没有的内容时,这段内容到哪一刻(毫秒,就是会话结尾);不是这样为 nil。
+        public let silentUntilMs: Int?
+        public init(episode: String, lrc: String, yrc: String, originalDuration: Double? = nil, end: Double? = nil,
+                    silentUntilMs: Int? = nil) {
             self.episode = episode
             self.lrc = lrc
             self.yrc = yrc
             self.originalDuration = originalDuration
             self.end = end
+            self.silentUntilMs = silentUntilMs
         }
     }
 
@@ -52,6 +56,7 @@ public enum ApplePodcastTranscripts {
         let dur_ms: Int?
         let signature: String?
         let audio: String?
+        let audio_exact: Bool?
     }
 
     private struct Request: Encodable {
@@ -112,7 +117,7 @@ public enum ApplePodcastTranscripts {
         func seconds(_ ms: Int?) -> Double? { ms.flatMap { $0 > 0 ? Double($0) / 1000 : nil } }
         var alignment = Alignment(transcriptDuration: seconds(r.dur_ms))
         if let signature = r.signature, let audio = r.audio, !signature.isEmpty, !audio.isEmpty {
-            alignment.material = .init(signature: signature, audio: audio)
+            alignment.material = .init(signature: signature, audio: audio, exact: r.audio_exact ?? false)
         }
         return (Transcript(episode: r.episode, lrc: lrc, yrc: r.yrc ?? "", originalDuration: seconds(r.original_ms), end: seconds(r.end_ms)),
                 alignment)
@@ -280,6 +285,13 @@ public enum ApplePodcastTranscripts {
             instrumental: false, resolved: true, isCantonese: false, isHokkien: false,
             plainLyrics: "", searchIncomplete: false, storedLyrics: "", lyricsSource: TelemetryLyricSource.subtitles,
             lyricsOrigin: TelemetryLyricSource.local, plainLyricsSource: "")
+    }
+
+    /// 正在放行的那一份片尾有没有文字稿里没有的内容,见 `Transcript.silentUntilMs`。
+    public static func silentUntilMs(bundleID: String?, title: String?, artist: String?) -> Int? {
+        guard bundleID == PlaybackPlayer.applePodcasts.bundleIdentifier, let shown = state.withLock({ $0.shown }),
+              shown.title == (title ?? ""), shown.artist == (artist ?? "") else { return nil }
+        return shown.transcript.silentUntilMs
     }
 
     /// 放行的那一集每换一次加一,轮询收尾比对它决定要不要重载歌词。

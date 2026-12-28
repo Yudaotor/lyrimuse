@@ -109,7 +109,7 @@ INSERT INTO ZMTMEDIAENCLOSURE VALUES (10, 1, 'https://example.com/old.mp3', NULL
 		t.Fatalf("没要对时的不拷音频: %+v", without)
 	}
 	got = finder.find(got, true)
-	if got != (podcastMaterials{signature: "1001.shazamsignature", audio: "1001.mp3", audioBytes: 5}) {
+	if got != (podcastMaterials{signature: "1001.shazamsignature", audio: "1001.mp3", audioBytes: 5, audioExact: true}) {
 		t.Fatalf("音频下完就拷: %+v", got)
 	}
 	if readFile(t, filepath.Join(f.out, "1001.shazamsignature")) != "sig" || readFile(t, filepath.Join(f.out, "1001.mp3")) != "audio" {
@@ -120,9 +120,17 @@ INSERT INTO ZMTMEDIAENCLOSURE VALUES (10, 1, 'https://example.com/old.mp3', NULL
 	os.Remove(filepath.Join(f.out, "1001.shazamsignature"))
 	os.Remove(filepath.Join(f.out, "1001.mp3"))
 	os.Remove(filepath.Join(f.cache, podcastSignaturePath))
-	if again := finder.find(got, true); again != (podcastMaterials{audio: "1001.mp3", audioBytes: 5}) {
+	if again := finder.find(got, true); again != (podcastMaterials{audio: "1001.mp3", audioBytes: 5, audioExact: true}) {
 		t.Fatalf("删掉的应重新拷: %+v", again)
 	}
+	// 换了进程、源文件已经被清掉:用自己留着的那份指纹。
+	f.write(t, podcastSignaturePath, "sig")
+	(&podcastMaterialsFinder{episode: "1001"}).find(podcastMaterials{}, false)
+	os.Remove(filepath.Join(f.cache, podcastSignaturePath))
+	if kept := (&podcastMaterialsFinder{episode: "1001"}).find(podcastMaterials{}, false); kept.signature != "1001.shazamsignature" {
+		t.Fatalf("留着的指纹应接着用: %+v", kept)
+	}
+	os.Remove(filepath.Join(f.out, "1001.shazamsignature"))
 	entries, _ := os.ReadDir(f.out)
 	after, _ := os.ReadDir(f.library)
 	if len(entries) != 1 || len(after) != len(before) {
@@ -144,10 +152,10 @@ func TestPodcastMediaFileDownloadedAndUnknown(t *testing.T) {
 		}
 	}
 	local := "file://" + strings.ReplaceAll(downloaded, " ", "%20")
-	if got := (podcastMediaLocation{local: local}).file(cache); got != downloaded {
+	if got, exact := (podcastMediaLocation{local: local}).file(cache); got != downloaded || !exact {
 		t.Fatalf("下载过的用本机那份: %q", got)
 	}
-	if got := (podcastMediaLocation{local: "file://" + outside}).file(cache); got != "" {
+	if got, _ := (podcastMediaLocation{local: "file://" + outside}).file(cache); got != "" {
 		t.Fatalf("容器外面的不读: %q", got)
 	}
 
@@ -158,10 +166,10 @@ func TestPodcastMediaFileDownloadedAndUnknown(t *testing.T) {
 	if err := os.Chtimes(older, past, past); err != nil {
 		t.Fatal(err)
 	}
-	if got := (podcastMediaLocation{}).file(f.cache); got != newer {
-		t.Fatalf("没有媒体地址时给最近那份: %q", got)
+	if got, exact := (podcastMediaLocation{}).file(f.cache); got != newer || exact {
+		t.Fatalf("没有媒体地址时给最近那份,说清楚是猜的: %q", got)
 	}
-	if got := (podcastMediaLocation{remote: "https://example.com/c.mp3"}).file(f.cache); got != "" {
+	if got, _ := (podcastMediaLocation{remote: "https://example.com/c.mp3"}).file(f.cache); got != "" {
 		t.Fatalf("有媒体地址时只认它: %q", got)
 	}
 }
@@ -198,8 +206,8 @@ func TestClearPodcastMaterials(t *testing.T) {
 		t.Fatalf("只留这一集的: %s", got)
 	}
 	clearPodcastMaterials("")
-	if got := names(); got != "keep.txt" {
-		t.Fatalf("全清只清自己写的: %s", got)
+	if got := names(); got != "1001.shazamsignature keep.txt" {
+		t.Fatalf("启动时只清自己写的音频,指纹留着: %s", got)
 	}
 }
 
