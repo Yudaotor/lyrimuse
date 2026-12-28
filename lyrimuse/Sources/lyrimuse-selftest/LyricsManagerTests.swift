@@ -772,6 +772,22 @@ func runLyricsManagerTests() {
         let karaokeRows = LyricsPreviewText.attachingKaraoke(
             LyricsPreviewText.rows(lyrics: karaokeLRC, translation: ""), lyrics: karaokeLRC, yrc: karaokeYRC)
         expectEqual(karaokeRows.map(\.text), ["Hello world", "你好 世界", "Good night"], "候选逐字: 行和时间仍取自整行歌词")
+        // 歌词管理的预览交逐字轨:行首时间跟播放换句、跟逐句编辑写的是同一份,译文照样挂得上。
+        let played = LyricsPreviewText.rows(lyrics: karaokeLRC, yrc: karaokeYRC, translation: "[00:14.00]Hello, world\n")
+        let playback = LyricsSyncEngine()
+        playback.load(lyrics: karaokeLRC, lyricsTr: "", lyricsRoma: "", lyricsYRC: karaokeYRC)
+        expectEqual(played.map(\.timeMs), [10000, 13650, 18000], "预览行首: 有逐字歌词就用逐字的时间")
+        expectEqual(played.map(\.timeMs), playback.allLines(idPrefix: "").map { Optional($0.timeMs) }, "预览行首: 跟播放时换句的时间一样")
+        expectEqual(played.map(\.timeMs), LyricsEditableLines(body: LyricsWordTimingEdit.editableText(yrc: karaokeYRC)).lines
+            .filter { !$0.isBlank }.map(\.timesMs.first), "预览行首: 跟逐句编辑里写的一样")
+        expectEqual(played.map(\.translation), [nil, "Hello, world", nil], "预览行首: 译文按内容挂到逐字那一句下面")
+        let managerView = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/LyricsManager/LyricsManagerView.swift"), encoding: .utf8)) ?? ""
+        expectEqual([sourceCount(managerView, "LyricsPreviewText.rows(lyrics: lyrics, yrc: yrc, translation: tr,"),
+                     sourceCount(managerView, "LyricsPreviewText.rows("),
+                     sourceCount(managerView, "refreshPreviewRows(key: key, summary: summary, lyrics: loadedLyrics, yrc: loadedYRC,"),
+                     sourceCount(managerView, "refreshPreviewRows(key: key, summary: summary, lyrics: d.lyrics, yrc: loadedYRC,")], [2, 2, 2, 1],
+                    "预览行首(契约): 歌词管理两份预览行都交逐字轨")
         expectEqual(karaokeRows.first?.karaoke?.map(\.startMs), [10000, 10500], "候选逐字: 字对得上的那一句挂上逐字段")
         expectEqual(karaokeRows.dropFirst().first?.karaoke?.map(\.text), ["你", "好 ", "世", "界"],
                     "候选逐字: 逐字句首早零点几秒也挂上,段按预览的正文切")

@@ -261,19 +261,21 @@ extension LyricsPreviewText {
     /// 「时间 | 正文」两栏预览的行。带时间戳的候选走播放引擎同一条路(`LyricsSyncEngine.load` → `allLines`):
     /// 署名过滤、多时间戳展开、对唱标记、译文挂靠都跟歌词窗口一致,预览就是采纳之后看到的那些行。
     ///
-    /// 只交整行 LRC、译文和读音:逐字轨不交,时间列就是这份 LRC 自己的时间戳,也不会为预览打时间轴归一化的
+    /// `yrc` 是这份歌词的逐字轨:交了就跟播放一样按逐字那份出行,行首时间是真正换句的时间(同一首歌的整行和逐字常差零点几
+    /// 秒,网易云尤其多)。搜索候选的预览不交:两份候选逐句对照时间,两边都按整行 LRC 的时间戳比。不打时间轴归一化的
     /// 日志。读音默认不显示(`romanizationScripts` 空集,源自带的也不挂),「歌词管理」的「原文 + 读音」传缓存里那份
     /// 和用户设置里的文字种类,跟歌词窗口显示的一样。一行都解析不出(没有时间戳的纯文本)时退回 `forPreview` 的
     /// 原样文本,不带时间。`title` / `artist` 只用于署名过滤。`kanaDonor`(条目借来的假名标注)、`japaneseReading`
     /// 和这首歌是不是粤语 / 台语(`songLanguage`,引擎记的语种)跟播放时一样传,读音才对得上歌词窗口。
-    public static func rows(lyrics: String, translation: String, romanization: String = "",
+    public static func rows(lyrics: String, yrc: String = "", translation: String, romanization: String = "",
                             romanizationScripts: RomanizationScripts = [],
                             kanaDonor: String = "", kanaUser: String = "", romaUser: String = "",
                             japaneseReading: JapaneseReadingStyle = .romaji,
                             songLanguage: PreviewSongLanguage = .other,
                             title: String = "", artist: String = "") -> [LyricsPreviewRow] {
         let engine = LyricsSyncEngine()
-        engine.load(lyrics: lyrics, lyricsTr: translation, lyricsRoma: romanization, lyricsYRC: "", kanaDonor: kanaDonor,
+        engine.logsTimelineSummary = false
+        engine.load(lyrics: lyrics, lyricsTr: translation, lyricsRoma: romanization, lyricsYRC: yrc, kanaDonor: kanaDonor,
                     kanaUser: kanaUser, romaUser: romaUser,
                     trackTitle: title, trackArtist: artist, romanizationScripts: romanizationScripts,
                     japaneseReading: japaneseReading, songIsCantonese: songLanguage == .cantonese,
@@ -354,7 +356,7 @@ extension LyricsPreviewText {
         return false
     }
 
-    /// 正在唱的是预览里的哪一行。预览的行取自整行歌词,播放那边的当前句常取自逐字歌词,两份的句首差零点几秒很常见
+    /// 正在唱的是预览里的哪一行。搜索候选的预览行取自整行歌词,播放那边的当前句常取自逐字歌词,两份的句首差零点几秒很常见
     /// (网易云同一首逐字比整行早 0.3～0.4 秒),只按时间找会一直落在上一行。所以先在当前句(`lineTimeMs`)前后
     /// `windowMs` 之内找字对得上的那一行(见 `matchKey`),几行都对得上(副歌)取时间最近的;找不到再按时间找。
     /// `times` 按时间先后排,跟 `texts` 一一对应,没有时间的行跳过。

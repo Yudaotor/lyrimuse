@@ -68,7 +68,7 @@ func checkLyricsManagerAudit() {
         expectEqual(parts.contains("onUserScroll: { if isNowPlaying, follow { follow = false } },"), true,
                     "歌词管理: 只有滚动正在播放那首的预览才关跟随播放")
         expectEqual(sourceHas(manager, ".onReceive(LocalPlaybackSource.shared.$romanizationScripts.removeDuplicates().dropFirst()) { scripts in")
-                    && sourceHas(manager, "lyrics: loadedLyrics, tr: loadedTr, roma: loadedRoma,\n scripts: scripts)"), true,
+                    && sourceHas(manager, "lyrics: loadedLyrics, yrc: loadedYRC, tr: loadedTr, roma: loadedRoma,\n scripts: scripts)"), true,
                     "歌词管理: 设置里改读音的文字种类,预览按推送来的新值重算")
         let applied = sourceBody(".onReceive(AppActions.shared.lyricsSearchApplied) { key in", in: manager)
         expectEqual(applied.contains("guard editingKey == key, !isEditorDirty else { return }"), true,

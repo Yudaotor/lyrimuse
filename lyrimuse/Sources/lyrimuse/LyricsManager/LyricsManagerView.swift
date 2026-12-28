@@ -3765,12 +3765,12 @@ struct LyricsManagerView: View {
             // 设置里开关读音的文字种类:预览按盘上内容重算带读音那份。$romanizationScripts 在赋值前推送,新值要传进去。
             .onReceive(LocalPlaybackSource.shared.$romanizationScripts.removeDuplicates().dropFirst()) { scripts in
                 guard editingKey == key else { return }
-                refreshPreviewRows(key: key, summary: summary, lyrics: loadedLyrics, tr: loadedTr, roma: loadedRoma,
+                refreshPreviewRows(key: key, summary: summary, lyrics: loadedLyrics, yrc: loadedYRC, tr: loadedTr, roma: loadedRoma,
                                    scripts: scripts)
             }
             .onReceive(LocalPlaybackSource.shared.$japaneseReading.removeDuplicates().dropFirst()) { reading in
                 guard editingKey == key else { return }
-                refreshPreviewRows(key: key, summary: summary, lyrics: loadedLyrics, tr: loadedTr, roma: loadedRoma,
+                refreshPreviewRows(key: key, summary: summary, lyrics: loadedLyrics, yrc: loadedYRC, tr: loadedTr, roma: loadedRoma,
                                    reading: reading)
             }
             .onChange(of: key) { _, newKey in
@@ -4514,10 +4514,11 @@ struct LyricsManagerView: View {
         return effectiveDisplayMode(summary) == .romanization ? romanizedRows : previewRows
     }
 
-    /// 预览的两份行都走播放引擎(LyricsPreviewText.rows),跟歌词窗口显示的同一批。带读音那份用缓存里存的读音,加上按设置里
+    /// 预览的两份行都走播放引擎(LyricsPreviewText.rows),跟歌词窗口显示的同一批:有逐字歌词就是逐字那份的行和行首时间,跟
+    /// 逐句编辑里写的一致。带读音那份用缓存里存的读音,加上按设置里
     /// 开着的文字种类现算的;「原文 + 读音」能不能点就看它有没有一句读音。输入没变就不重算:列表每重读一次都会走到这里。
-    private func refreshPreviewRows(key: String, summary: EnrichCacheStore.Summary, lyrics: String, tr: String, roma: String,
-                                    scripts pushed: RomanizationScripts? = nil,
+    private func refreshPreviewRows(key: String, summary: EnrichCacheStore.Summary, lyrics: String, yrc: String, tr: String,
+                                    roma: String, scripts pushed: RomanizationScripts? = nil,
                                     reading pushedReading: JapaneseReadingStyle? = nil) {
         let scripts = pushed ?? LocalPlaybackSource.shared.romanizationScripts
         let reading = pushedReading ?? LocalPlaybackSource.shared.japaneseReading
@@ -4525,15 +4526,15 @@ struct LyricsManagerView: View {
         let kanaUser = store.kanaUser(for: key)
         let romaUser = store.romaUser(for: key)
         let language = summary.songLanguage
-        let inputs = [key, lyrics, tr, roma, String(scripts.rawValue), reading.rawValue, kana, kanaUser, romaUser,
+        let inputs = [key, lyrics, yrc, tr, roma, String(scripts.rawValue), reading.rawValue, kana, kanaUser, romaUser,
                       "\(language)"]
         guard inputs != previewInputs else { return }
         previewInputs = inputs
-        previewRows = LyricsPreviewText.rows(lyrics: lyrics, translation: tr, title: summary.title, artist: summary.artist)
+        previewRows = LyricsPreviewText.rows(lyrics: lyrics, yrc: yrc, translation: tr, title: summary.title, artist: summary.artist)
         let mayRomanize = summary.hasRomanization
             || LyricsPreviewText.mayHaveRomanization(lyrics, scripts: scripts, songLanguage: language)
         romanizedRows = mayRomanize
-            ? LyricsPreviewText.rows(lyrics: lyrics, translation: tr, romanization: roma, romanizationScripts: scripts,
+            ? LyricsPreviewText.rows(lyrics: lyrics, yrc: yrc, translation: tr, romanization: roma, romanizationScripts: scripts,
                                      kanaDonor: kana, kanaUser: kanaUser, romaUser: romaUser,
                                      japaneseReading: reading, songLanguage: language,
                                      title: summary.title, artist: summary.artist)
@@ -5436,7 +5437,7 @@ struct LyricsManagerView: View {
         if let summary = store.summary(forKey: key) {
             resetBodyEdits(title: summary.title, artist: summary.artist, split: editMode != .preview)
             refreshOffsetState(key: key, artist: summary.artist, title: summary.title, lyrics: d.lyrics, yrc: d.yrc)
-            refreshPreviewRows(key: key, summary: summary, lyrics: d.lyrics, tr: d.tr, roma: d.roma)
+            refreshPreviewRows(key: key, summary: summary, lyrics: d.lyrics, yrc: loadedYRC, tr: d.tr, roma: d.roma)
             plainLyricsText = !summary.hasLyrics && summary.hasPlainTextFallback ? store.plainLyrics(for: key) : ""
         }
         manualConflictKeys = store.manualConflict(forKey: key)

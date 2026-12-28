@@ -200,6 +200,8 @@ public final class LyricsSyncEngine {
     /// 行头声明的行长盖住了越过下一行的词、归一化照原样保留的那些行的行头时间(见 LyricTimelineNormalizer)。
     /// 只有一行位置的展示面换行时对这些行再套一次规则 3(buildLine)。
     private var keptOverlapLineTimes: Set<Int> = []
+    /// 逐字时间轴归一化了几行要不要记日志。只为画一份预览而载入时关掉。
+    var logsTimelineSummary = true
     /// 跟 wordLines 逐下标对应:这一行跟下一行真重叠时唱到哪一刻,不重叠是 nil(见 overlapHoldEnds)。
     private var overlapHoldEndMs: [Int?] = []
     /// 单行展示面按宽度重新断句(见 surfaceTick):每个展示面的宽度预算与断句进度。
@@ -1890,7 +1892,7 @@ public final class LyricsSyncEngine {
         let normalizedYRC = LyricTimelineNormalizer.normalize(YRCParser.parse(lyricsYRC))
         let yrc = Self.splittingHanWords(LyricWordClusters.mergingLineStarts(LyricWordClusters.merging(normalizedYRC.lines)))
         keptOverlapLineTimes = normalizedYRC.keptOverlapLineTimes
-        LyricTimelineNormalizer.logSummary(normalizedYRC.report, track: trackTitle)
+        if logsTimelineSummary { LyricTimelineNormalizer.logSummary(normalizedYRC.report, track: trackTitle) }
         // 过滤前先把整份的文本取出来判一次(结构化规则是整份粒度的,见
         // shouldApplyStructuralCreditFilter),不能逐行独立 filter。
         //
