@@ -100,6 +100,29 @@ public struct TranscriptRecognitionSlot: Equatable, Sendable {
     }
 }
 
+/// 一集里识别连着失败了几次,到 `SongAlignRound.maximumFailures` 次这一集就不再听。识别成功(哪怕没对上)重新数。
+/// 纯值类型,selftest 覆盖。见 02 章决策 459。
+public struct TranscriptRecognitionFailures: Equatable, Sendable {
+    private var episode: String?
+    public private(set) var inARow = 0
+
+    public init() {}
+
+    public var gaveUp: Bool { inARow >= SongAlignRound.maximumFailures }
+
+    /// 此刻对着哪一集,换了才重新数。nil 是会话暂时读不到单集,不算换。
+    public mutating func follow(episode new: String?) {
+        guard let new, new != episode else { return }
+        episode = new
+        inARow = 0
+    }
+
+    public mutating func note(failed: Bool) { inARow = failed ? inARow + 1 : 0 }
+
+    /// 用户拨了开关:同一集也重新听。
+    public mutating func forget() { inARow = 0 }
+}
+
 /// 识别要用的系统语言包此刻怎样。
 public enum TranscriptSpeechPack: Equatable, Sendable {
     /// 还没碰到插了广告的单集,不知道要哪种语言。

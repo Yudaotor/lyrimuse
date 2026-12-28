@@ -48,6 +48,7 @@ final class PodcastTranscriptAligner: ObservableObject {
     private var lastMoment: TranscriptPlaybackMoment?
     private var generation = 0
     private var slot = TranscriptRecognitionSlot()
+    private var failures = TranscriptRecognitionFailures()
     private var recognition: Task<Void, Never>?
     private var lastRecognizedAt = Date.distantPast
     private var recognitions = 0
@@ -72,6 +73,7 @@ final class PodcastTranscriptAligner: ObservableObject {
             self?.hearing.forgetDenial()
             // 歌词窗口的提示跟着开关当场换。
             self?.source.transcriptTimingChanged()
+            self?.failures.forget()
             // 从关拨到开的那一下就去要授权,别等到下一集插了广告才突然弹框。
             if on, self?.started == true { self?.ear.primeAuthorization() }
             DispatchQueue.main.async { self?.evaluate() }
@@ -123,6 +125,7 @@ final class PodcastTranscriptAligner: ObservableObject {
         situation.insertedSecs = target?.inserted
         situation.hasAudience = LyricsAudience.isPresent
         situation.canHear = hearing.phase != .deaf
+        situation.recognitionGaveUp = failures.gaveUp
         let next = TranscriptListeningPolicy.mode(situation, offset: follower.offset(at: here), heardAhead: follower.map.heardAhead(of: here))
         if next != mode {
             Self.logger.info("transcript-align: mode=\(String(describing: next), privacy: .public) position=\(here, format: .fixed(precision: 1), privacy: .public) recognitions=\(self.recognitions, privacy: .public)")
@@ -179,6 +182,7 @@ final class PodcastTranscriptAligner: ObservableObject {
         let sameEpisode = new?.episodeID == target?.episodeID && new?.transcript == target?.transcript
         if let old = target, shownSegments != nil { ApplePodcastTranscripts.withdraw(title: old.title, artist: old.show); source.transcriptTimingChanged() }
         target = new
+        failures.follow(episode: new?.episodeID)
         follower = TranscriptFollower(inserted: new?.inserted ?? 0)
         shownSegments = nil
         generation += 1
@@ -264,7 +268,12 @@ final class PodcastTranscriptAligner: ObservableObject {
             await MainActor.run { [weak self] in
                 guard let self, self.slot.finish(number) else { return }
                 self.recognition = nil
-                guard let result, turn == self.generation else { return }
+                guard turn == self.generation else { return }
+                self.failures.note(failed: result == nil)
+                guard let result else {
+                    if self.failures.gaveUp { self.evaluate() }
+                    return
+                }
                 self.follower.noteSpeech(result, from: from)
                 Self.logger.info("transcript-align: heard \(Self.describe(result), privacy: .public) from=\(from, format: .fixed(precision: 1), privacy: .public)")
                 self.evaluate()
@@ -370,7 +379,7 @@ final class PodcastTranscriptAligner: ObservableObject {
     var debugState: [String: Any] {
         ["enabled": AppSettings.shared.podcastTranscriptFollowsAudio, "supported": Self.isSupported, "mode": String(describing: mode),
          "episode": target?.episodeID ?? "", "inserted": target?.inserted ?? 0, "locale": locale?.identifier ?? "", "pack": String(describing: pack),
-         "shown": shownSegments != nil, "recognitions": recognitions, "hearing": String(describing: hearing.phase), "likelyDenied": likelyDenied, "audience": LyricsAudience.isPresent,
+         "shown": shownSegments != nil, "recognitions": recognitions, "failuresInARow": failures.inARow, "hearing": String(describing: hearing.phase), "likelyDenied": likelyDenied, "audience": LyricsAudience.isPresent,
          "tap": ear.isListening, "segments": follower.map.segments.map { ["start": $0.start, "end": $0.end, "offset": $0.offset] }]
     }
 }

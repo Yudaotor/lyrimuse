@@ -180,6 +180,41 @@ func runTranscriptAlignTests() {
                     "对时 识别: 放弃的那次后来回了不算,也不腾出别人占着的")
     }
 
+    // ---- 识别连着失败就不再听这一集 ----
+    do {
+        var on = Policy.Situation()
+        on.enabled = true; on.recognizerReady = true; on.isPlaying = true; on.hasTranscript = true; on.hasAudience = true; on.insertedSecs = 180
+        func mode(_ f: TranscriptRecognitionFailures, offset: Double? = nil, heardAhead: Double = 0) -> Policy.Mode {
+            var s = on
+            s.recognitionGaveUp = f.gaveUp
+            return Policy.mode(s, offset: offset, heardAhead: heardAhead)
+        }
+        var f = TranscriptRecognitionFailures()
+        f.follow(episode: "a")
+        let modes = (0..<4).map { _ in f.note(failed: true); return mode(f) }
+        expectEqual(modes, [.searching, .searching, .off, .off], "对时 识别失败: 连着三次就不再听")
+        f.follow(episode: "a")
+        f.follow(episode: nil)
+        f.follow(episode: "a")
+        expectEqual(mode(f), .off, "对时 识别失败: 同一集重新登记、中间读不到单集,不重新听")
+        f.follow(episode: "b")
+        expectEqual([mode(f) == .searching, f.inARow == 0], [true, true], "对时 识别失败: 换了一集重新听")
+        for _ in 0..<3 { f.note(failed: true) }
+        f.forget()
+        expectEqual(mode(f), .searching, "对时 识别失败: 重新打开开关,同一集也重新听")
+        var mixed = TranscriptRecognitionFailures()
+        mixed.follow(episode: "a")
+        let gaveUp = [true, true, false, true, true, true].map { failed in mixed.note(failed: failed); return mixed.gaveUp }
+        expectEqual(gaveUp, [false, false, false, false, false, true], "对时 识别失败: 中间成功一次重新数")
+
+        // 对上过再一直失败:不取声,确认过的那一截放完就收起,然后连定时器也不留。
+        var follower = TranscriptFollower(inserted: 180)
+        follower.noteSpeech(.program(offset: 90, from: 95, to: 102), from: 94)
+        expectEqual([103.0, 140, 148, 200].map { mode(mixed, offset: follower.offset(at: $0), heardAhead: follower.map.heardAhead(of: $0)) },
+                    [.resting, .resting, .off, .off], "对时 识别失败: 文字稿还显示着就看着,收起以后全停")
+        expectEqual(mode(mixed, offset: 179), .off, "对时 识别失败: 后面不再有插播的照旧停听")
+    }
+
     // ---- 语言包的状态跟着语言走,不跟着单集走 ----
     expectEqual([TranscriptSpeechPack.resolve(language: "日文", installed: false, downloading: nil), .resolve(language: "日文", installed: false, downloading: 0.4),
                  .resolve(language: "日文", installed: true, downloading: 0.9)],
@@ -196,6 +231,14 @@ func runTranscriptAlignTests() {
                      sourceHas(schedule, "case .deaf: ear.stop(); startTimer(every: TranscriptHearing.checkEvery)"),
                      sourceHas(tick, "ear.checkOutputting(bundleID: listeningTo)"), sourceHas(tick, "guard hearing.phase == .listening, let clip")],
                     [true, true, true, true, true], "对时 接线: 听不见时不说正在对时、拆 tap、只看播放器有没有出声")
+        let recognize = sourceBody("private func recognize(", in: aligner), adopt = sourceBody("private func adopt(", in: aligner)
+        expectEqual([sourceHas(evaluate, "situation.recognitionGaveUp = failures.gaveUp"),
+                     sourceHas(recognize, "guard turn == self.generation else { return }\nself.failures.note(failed: result == nil)"),
+                     sourceHas(recognize, "if self.failures.gaveUp { self.evaluate() }"),
+                     sourceHas(adopt, "target = new\nfailures.follow(episode: new?.episodeID)"),
+                     sourceHas(sourceBody("func start()", in: aligner), "self?.failures.forget()"),
+                     sourceHas(schedule, "case .resting: ear.stop(); startTimer(every: 5)")],
+                    [true, true, true, true, true, true], "对时 接线: 识别成败都记数,到了次数当场停,换集、拨开关重新数")
         expectEqual([sourceHas(evaluate, "if switched { hearing.restart() }"), sourceHas(evaluate, "} else if switched {\nschedule()"),
                      sourceHas(schedule, "ear.listen(bundleID: listeningTo)")], [true, true, true], "对时 接线: 同一集换了播放器接着放,改听新的那个")
         expectEqual([sourceHas(sourceBody("private func checkPack(", in: aligner), "downloading: self.downloads[choice.identifier])"),

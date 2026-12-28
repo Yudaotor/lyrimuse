@@ -14,13 +14,15 @@ public enum TranscriptListeningPolicy {
         public var hasAudience = false
         /// 读得到播放器的声音(`TranscriptHearing`)。
         public var canHear = true
+        /// 识别连着失败、这一集不再听了(`TranscriptRecognitionFailures`)。
+        public var recognitionGaveUp = false
         public init() {}
     }
 
     public enum Mode: Equatable, Sendable {
         /// 不取声、不识别,也不用定时看。
         case off
-        /// 这一截听过了,先不取声,过一会儿再看走到哪。
+        /// 这一截听过了,或者不再听了但文字稿还显示着:不取声,过一会儿再看走到哪。
         case resting
         /// 知道偏移,但后面还可能有插播:平时只比响静,隔一阵或者不像了才识别。
         case watching
@@ -39,6 +41,8 @@ public enum TranscriptListeningPolicy {
               let inserted = s.insertedSecs, inserted > SpotifyEpisodes.insertedAudioSlackSecs else { return .off }
         if let offset, offset >= inserted - TranscriptOffsetMap.edgeSlack { return .off }
         if offset != nil, heardAhead > restSecs { return .resting }
+        // 还显示着就得有定时器看着,过了确认过的那一截好收起。
+        if s.recognitionGaveUp { return offset == nil ? .off : .resting }
         guard s.canHear else { return .deaf }
         return offset == nil ? .searching : .watching
     }
