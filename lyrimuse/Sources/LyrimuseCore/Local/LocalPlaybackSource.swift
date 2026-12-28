@@ -2804,8 +2804,8 @@ public final class LocalPlaybackSource: ObservableObject {
         noteMusicVideo(videoID: basis.videoID, forKey: key)
     }
 
-    static let musicVideoSongDurationAttempts = 10
-    static let musicVideoSongDurationRetrySecs: Double = 4
+    public static let musicVideoSongDurationAttempts = 10
+    public static let musicVideoSongDurationRetrySecs: Double = 4
 
     /// 这首歌此刻在歌词缓存里的键与歌词来源;已经换歌返回 nil。缓存读取要在主线程。
     private func musicVideoLyricsContext(forKey key: String) -> (cacheKey: String?, lyricsSource: String?)? {
@@ -2832,14 +2832,17 @@ public final class LocalPlaybackSource: ObservableObject {
     }
 
     /// 按此刻的播放位置刷新 MV 偏移,变了才重灌引擎。不是 MV / 时间轴不属于这首歌时归零。
+    /// 听声音对出来的那一层(`LyricsAutoAlignment`)前后段可能不一样,同一拍里跟着刷新。
     private func refreshMusicVideoOffset(atRawMs rawMs: Int) {
-        var next = 0
-        if let mv = musicVideoTimeline, mv.trackKey == lastSnapshot?.trackKey {
-            next = mv.timeline.offsetMs(atVideoMs: rawMs)
-        }
-        guard next != musicVideoOffsetMs else { return }
+        let next = musicVideoOffset(atRawMs: rawMs)
+        guard next != musicVideoOffsetMs || heardOffset(atRawMs: rawMs) != heardOffsetMs else { return }
         musicVideoOffsetMs = next
-        applyOffsets()
+        applyOffsets(atRawMs: rawMs)
+    }
+
+    private func musicVideoOffset(atRawMs rawMs: Int) -> Int {
+        guard let mv = musicVideoTimeline, mv.trackKey == lastSnapshot?.trackKey else { return 0 }
+        return mv.timeline.offsetMs(atVideoMs: rawMs)
     }
 
     /// 认成 MV 的那首歌的 trackKey(见 isMusicVideo)。
@@ -6732,7 +6735,9 @@ public final class LocalPlaybackSource: ObservableObject {
         guard lastSnapshot != nil else { return trackLyricsOffsetMs }
         // 电台上调的是**这个台上这首歌**那一档(「仅适用于这个电台里播放的歌」)。
         // 绝不能落进按曲目那层:实测同一首歌正常播放本来是准的,把电台的 δ 套过去会把对的搞错。
-        let radioKey = currentRadioOffsetKey
+        // 听声音对出来的那部分并进手调:从屏上此刻的样子接着调,那一层作废。
+        let radioKey = currentRadioOffsetKey, deltaMs = deltaMs + heardOffsetMs
+        declineHeardAlignment()
         if !radioKey.isEmpty {
             LyricsOffsetStore.shared.nudgeRadio(by: deltaMs, forKey: radioKey)
         } else {
@@ -6752,6 +6757,7 @@ public final class LocalPlaybackSource: ObservableObject {
         // .globalOffsetMs 的注释)。
         // 电台上「归零」清的也是电台那一档 —— 跟上面 nudge 对称,不然调得进去、清不掉。
         let radioKey = currentRadioOffsetKey
+        declineHeardAlignment()
         if !radioKey.isEmpty {
             LyricsOffsetStore.shared.setRadioOffset(0, forKey: radioKey)
         } else {
@@ -6796,7 +6802,8 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 所有入口(换歌词内容、nudge、reset、改全局基准/从 store 重读)都走这里。
     /// 别让它们各自赋值:分散写迟早漏掉一处,漏掉的表现是"某条路径下全局偏移不生效",只在特定操作顺序下复现,极难归因。
     /// `userChanged`:用户刚调过这首的偏移(菜单、快捷键、歌词管理的输入框),遥测据此分手调和沿用(`noteOffsetTelemetry`)。
-    private func applyOffsets(userChanged: Bool = false) {
+    /// `rawMs`:此刻的播放位置,不给就现算。听声音对出来的那一层按它取哪一段。
+    private func applyOffsets(userChanged: Bool = false, atRawMs rawMs: Int? = nil) {
         // 播放到这首歌时把 pin 状态跟当前校正值重新对一遍(双向,见那个方法的注释)。只看这条写法自己键下的值,
         // 读穿来的不算。幂等,状态已经一致时是纯内存判断。
         LyricsOffsetStore.shared.syncPinToOffset(forKey: currentOffsetKey, pinKey: offsetPinKey)
@@ -6815,8 +6822,11 @@ public final class LocalPlaybackSource: ObservableObject {
             let cue = syncEngine.spatialAudioCue
             logger.notice("spatial audio lyrics offset: \(spatial, privacy: .public)ms (playing \(self.playingDuration(self.lastSnapshot) ?? -1, format: .fixed(precision: 3))s, script \(self.lastSnapshot?.duration ?? -1, format: .fixed(precision: 3))s, stereo \(cue?.stereoDurationMs ?? -1, privacy: .public)ms, cue \(cue?.lyricOffsetMs ?? 0, privacy: .public)ms)")
         }
+        // 用户在歌词管理里另敲了一个值、清了校正:听出来的是在原来那个值上算的,作废。
+        if let heard = heardAlignment, heard.state == .aligned, heard.manualMs != handOffsetMs { declineHeardAlignment() }
+        heardOffsetMs = heardOffset(atRawMs: rawMs ?? currentRawPositionMs)
         // MV 偏移只进引擎与 currentLyricsOffsetMs(歌词对齐用),不进 trackLyricsOffsetMs(「你调了多少」)。
-        syncEngine.offsetMs = effective + musicVideoOffsetMs + spatialAudioOffsetMs
+        syncEngine.offsetMs = effective + musicVideoOffsetMs + spatialAudioOffsetMs + heardOffsetMs
         // 对外报的是**引擎真正在用的那个数**,含这份歌词自己带的 `[offset:]`
         // (`syncEngine.lrcOffsetMs`,见 LRCParser.parseOffsetMs)。
         //
@@ -6824,21 +6834,156 @@ public final class LocalPlaybackSource: ObservableObject {
         // 也按它反算。漏掉 LRC 那一层的话,带非零 offset 的歌点行会跳到隔壁行。
         // 用户可见的那两个数(设置页的基准、菜单里的单曲值)都不含它,那是对的:LRC offset
         // 不是用户调出来的,不该出现在"你调了多少"里。
-        let effectiveWithLRC = effective + musicVideoOffsetMs + spatialAudioOffsetMs + syncEngine.lrcOffsetMs
+        let effectiveWithLRC = effective + musicVideoOffsetMs + spatialAudioOffsetMs + heardOffsetMs + syncEngine.lrcOffsetMs
         // 只在真的变了时才赋值:这两个都是 @Published,每次赋值都会推着订阅者重渲染,
         // 而 reloadCurrentLyrics 在"歌词还没解析出来"时会被反复调用(见那边的注释)。
         if currentLyricsOffsetMs != effectiveWithLRC { currentLyricsOffsetMs = effectiveWithLRC }
         // 对外那个"这首歌调到了多少"在电台上报的是**电台那一档** —— 用户此刻按加减键改的就是它,
-        // 显示另一个数会让人以为没生效。不是电台时逐字同改动前。
+        // 显示另一个数会让人以为没生效。听声音对出来的加在里面:加减键从它接着调。
         let radio = radioKey.isEmpty ? 0 : LyricsOffsetStore.shared.radioOffset(forKey: radioKey)
-        let shown = radioKey.isEmpty ? track : radio
+        let shown = (radioKey.isEmpty ? track : radio) + heardOffsetMs
         if trackLyricsOffsetMs != shown { trackLyricsOffsetMs = shown }
-        lyricsBoundOffsetMs = track + radio
+        lyricsBoundOffsetMs = track + radio + heardOffsetMs
         noteOffsetTelemetry(songMs: radioKey.isEmpty ? track : track + radio, radio: !radioKey.isEmpty, userChanged: userChanged)
         // 前奏那个间奏点的起点跟着总偏移走(见 LyricsSyncEngine.gapWindow),偏移变了要重算。
         let newMarkers = syncEngine.gapMarkers()
         if newMarkers != lyricsGapMarkers { lyricsGapMarkers = newMarkers }
         retickSoon()
+    }
+
+    // MARK: - 听声音对出来的那一层
+
+    /// 此刻叠进去的那部分,引擎口径。见 `LyricsAutoAlignment`、02 章决策 455。
+    private var heardOffsetMs = 0
+
+    private var currentRawPositionMs: Int { anchor?.extrapolatedPositionMs() ?? pausedPositionMs ?? 0 }
+
+    /// 用户自己调的:单曲,加上电台那一档。
+    private var handOffsetMs: Int {
+        LyricsOffsetStore.shared.offset(forKey: currentOffsetKey, siblings: currentOffsetSiblings)
+            + LyricsOffsetStore.shared.radioOffset(forKey: currentRadioOffsetKey)
+    }
+
+    /// 单独给这个播放器设的比「全部播放器」多出来的部分。
+    private var playerOwnOffsetMs: Int {
+        LyricsOffsetStore.shared.baseOffsetMs(forBundleID: lastSnapshot?.bundleIdentifier) - LyricsOffsetStore.shared.globalOffsetMs
+    }
+
+    private var heardAlignmentKey: String {
+        LyricsAutoAlignStore.key(trackKey: currentOffsetKey, stationHash: lastSnapshot?.isRadio == true ? currentStationHash ?? "" : nil,
+                                 durationSecs: currentDurationMs.map { Double($0) / 1000 })
+    }
+
+    private var heardAlignment: LyricsAutoAlignment? { LyricsAutoAlignStore.shared.alignment(forKey: heardAlignmentKey) }
+
+    private func companionOffset(atRawMs rawMs: Int) -> Int {
+        musicVideoOffset(atRawMs: rawMs) + spatialAudioOffsetMs + syncEngine.lrcOffsetMs
+    }
+
+    private func heardOffset(atRawMs rawMs: Int) -> Int {
+        heardAlignment?.offsetMs(atMs: rawMs, companionMs: companionOffset(atRawMs:)) ?? 0
+    }
+
+    /// 用户自己接着调、归零、另敲了值:那一层不再用,也别再自动听这首。
+    private func declineHeardAlignment() {
+        heardOffsetMs = 0
+        heardAlignmentBefore = nil
+        guard let heard = heardAlignment, heard.state != .declined else { return }
+        LyricsAutoAlignStore.shared.set(LyricsAutoAlignment(state: .declined), forKey: heardAlignmentKey)
+    }
+
+    /// 这一轮听之前那一层是什么,撤回时放回去。
+    private var heardAlignmentBefore: (key: String, value: LyricsAutoAlignment?)?
+
+    /// 正在放、能对着声音听的那首歌;播客、有声书、广告、电台口播、纯音乐、没有带时间的歌词时为 nil。
+    public struct AlignableSong: Equatable, Sendable {
+        /// `LyricsAutoAlignStore` 的键:换歌、换歌词、换录音都会变。
+        public let key: String
+        public let trackKey: String
+        public let bundleID: String
+        public let durationSecs: Double?
+        public let isRadio: Bool
+        public let isMusicVideo: Bool
+        public let handTuned: Bool
+
+        public init(key: String, trackKey: String, bundleID: String, durationSecs: Double?, isRadio: Bool, isMusicVideo: Bool, handTuned: Bool) {
+            (self.key, self.trackKey, self.bundleID, self.durationSecs) = (key, trackKey, bundleID, durationSecs)
+            (self.isRadio, self.isMusicVideo, self.handTuned) = (isRadio, isMusicVideo, handTuned)
+        }
+
+        /// 同一份歌词,可「该不该自动听」要重判:网页版是不是 MV 晚于歌词才知道,手调随时会改。
+        public func needsReview(since old: AlignableSong) -> Bool {
+            (isRadio, isMusicVideo, handTuned) != (old.isRadio, old.isMusicVideo, old.handTuned)
+        }
+    }
+
+    public var alignableSong: AlignableSong? {
+        guard let snapshot = lastSnapshot, let bundleID = snapshot.bundleIdentifier, syncEngine.hasContent, !currentTrackUsesTranscript,
+              !isCurrentTrackInstrumental, !lyricLinesSuppressed, !isRadioTalkBreak else { return nil }
+        let key = heardAlignmentKey
+        guard !key.isEmpty else { return nil }
+        return AlignableSong(key: key, trackKey: snapshot.trackKey, bundleID: bundleID, durationSecs: currentDurationMs.map { Double($0) / 1000 },
+                             isRadio: snapshot.isRadio == true, isMusicVideo: isMusicVideo, handTuned: handOffsetMs != 0)
+    }
+
+    public var alignmentLyrics: LyricsSyncEngine.AlignmentLyrics { syncEngine.alignmentLyrics }
+
+    /// 播放位置 `rawMs` 处屏上的歌词按差多少秒显示(`SongSpeechMatch` 的口径,正数是声音比歌词晚)。不含「全部播放器」基准。
+    public func shownLyricsDelaySecs(atRawMs rawMs: Int) -> Double {
+        -Double(handOffsetMs + playerOwnOffsetMs + companionOffset(atRawMs: rawMs) + heardOffset(atRawMs: rawMs)) / 1000
+    }
+
+    /// 听出来从 `fromSecs` 起差 `diff` 秒,在 `atSecs` 附近听的。`isFirst` 是这一轮的头一个结论,整首换成它;后面的接着加一段。
+    public func adoptHeardAlignment(forKey key: String, diff: Double, fromSecs: Double, atSecs: Double, isFirst: Bool) {
+        guard alignableSong?.key == key else { return }
+        let old = heardAlignment, segment = LyricsAutoAlignment.Segment(fromMs: Int(fromSecs * 1000), atMs: Int(atSecs * 1000),
+                                                                        neededMs: -Int((diff * 1000).rounded()))
+        var next = LyricsAutoAlignment(state: .aligned, manualMs: handOffsetMs, playerMs: playerOwnOffsetMs)
+        if isFirst {
+            heardAlignmentBefore = (key, old)
+            next.segments = [segment]
+        } else {
+            // 头一个结论是「本来就对得上」时,前面那段照原样:按此刻屏上的数补一段。
+            let before = old?.state == .aligned ? old?.segments ?? [] : [LyricsAutoAlignment.Segment(
+                fromMs: 0, atMs: 0, neededMs: handOffsetMs + playerOwnOffsetMs + companionOffset(atRawMs: 0))]
+            if old?.state != .aligned { heardAlignmentBefore = (key, old) }
+            next.segments = before.filter { $0.fromMs < segment.fromMs } + [segment]
+        }
+        LyricsAutoAlignStore.shared.set(next, forKey: key)
+        applyOffsets()
+    }
+
+    /// 听过了,本来就对得上:记下来,以后不用再听。
+    public func noteHeardAlignmentFine(forKey key: String) {
+        guard alignableSong?.key == key, heardAlignment == nil else { return }
+        LyricsAutoAlignStore.shared.set(LyricsAutoAlignment(state: .fine), forKey: key)
+    }
+
+    /// 撤回这一轮听出来的:回到听之前的样子,用户手调的那份从头到尾没动过。
+    public func undoHeardAlignment() {
+        let key = heardAlignmentKey
+        guard !key.isEmpty, heardAlignment?.state == .aligned else { return }
+        let before = heardAlignmentBefore.flatMap { $0.key == key ? $0.value : nil }
+        heardAlignmentBefore = nil
+        LyricsAutoAlignStore.shared.set(before?.state == .aligned ? before : LyricsAutoAlignment(state: .declined), forKey: key)
+        applyOffsets()
+    }
+
+    /// 清掉全部听出来的值之后,正在放的这首当场跟上。
+    public func heardAlignmentsCleared() {
+        heardAlignmentBefore = nil
+        guard lastSnapshot != nil else { return }
+        applyOffsets()
+    }
+
+    /// 歌词那一版的时长:显示的这份歌词的来源自报的曲长,还没有判决时为 nil。读盘在后台。
+    public func lyricsVersionDurationSecs() async -> Double? {
+        guard let key = lastSnapshot?.trackKey, let context = musicVideoLyricsContext(forKey: key), let cacheKey = context.cacheKey else { return nil }
+        let lyricsSource = context.lyricsSource
+        return await Task.detached(priority: .utility) {
+            DecisionSidecar.loadRecord(key: cacheKey, directory: LyrimusePaths.configFile(DecisionSidecar.directoryName))
+                .flatMap { MusicVideoTimeline.songDurationSecs(fromDecisionRecord: $0, lyricsSource: lyricsSource) }
+        }.value
     }
 
     /// 显示着带时间轴的歌词时给遥测记这首歌此刻的偏移(单曲 + 电台那一层,和这个播放器用的基准),广告、还没有正文时不记。

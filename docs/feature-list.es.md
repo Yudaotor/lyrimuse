@@ -34,7 +34,8 @@ Estas funciones siguen desactivadas después de instalar. Actívalas primero en 
 | [Bloquear letra elegida a mano](#feature-lock-hand-picked) | Ajustes › Letra › Fuente › Bloquear letra elegida a mano |
 | [Traducir si no hay traducción](#feature-machine-translation) | Ajustes › Letra › Idioma › Traducir si no hay traducción |
 | [Dividir líneas largas, unir líneas cortas](#feature-split-join-lines) | Ajustes › Letra › Tiempos y cortes › Dividir líneas largas |
-| [Transcripciones que siguen el audio cuando un episodio de Spotify lleva anuncios](#feature-transcript-follows-audio) | Ajustes › Letra › Tiempos y cortes › Seguir el audio |
+| [Transcripciones que siguen el audio cuando un episodio de Spotify lleva anuncios](#feature-transcript-follows-audio) | Ajustes › Letra › Tiempos y cortes › Transcripciones de podcasts |
+| [Ajustar la letra escuchando](#feature-lyrics-align-by-listening) | Ajustes › Letra › Tiempos y cortes › Letras de canciones |
 | [Letra del notch](#feature-notch-lyrics) | Ajustes › Mostrar letra › Notch › Letra en el notch |
 | [Actividades en directo](#feature-live-activities) | Ajustes › Mostrar letra › Actividades en directo › Actividades en directo |
 | [Letra en la barra de menús](#feature-menu-bar-lyrics) | Ajustes › Mostrar letra › Barra de menús › Letra en la barra de menús |
@@ -298,7 +299,16 @@ Adelanta o retrasa toda la letra, opcionalmente solo para un reproductor. Cada c
 Spotify inserta anuncios en algunos episodios de podcast y la transcripción deja de coincidir. Con esta opción, Lyrimuse escucha unos segundos del audio del reproductor, reconoce la voz en este Mac y encuentra el punto correspondiente de la transcripción; durante los anuncios la oculta. Ni el audio ni el texto reconocido se guardan ni se suben. Requiere macOS 26 o posterior, y algunos idiomas necesitan antes una descarga del sistema.
 
 - Desactivada por omisión
-- Ajustes: Letra › Tiempos y cortes › Seguir el audio
+- Ajustes: Letra › Tiempos y cortes › Transcripciones de podcasts
+
+<a id="feature-lyrics-align-by-listening"></a>
+
+### Ajustar la letra escuchando
+
+Si la letra va adelantada o atrasada, elige «Ajustar escuchando» en el menú «⋯» de la ventana de letra. Lyrimuse escucha entre unos segundos y un minuto, calcula la diferencia y mueve la letra; se puede deshacer. Si no lo reconoce, no cambia nada. Con el ajuste activado, lo hace solo cuando la letra no coincide con la duración de la canción o suena un videoclip o la radio; las canciones que ajustaste a mano no se tocan. El reconocimiento se hace en este Mac, y ni el audio ni el texto reconocido se guardan ni se suben. Funciona con mandarín, cantonés, inglés y japonés. Requiere macOS 26 o posterior, y algunos idiomas necesitan antes una descarga del sistema.
+
+- Desactivada por omisión
+- Ajustes: Letra › Tiempos y cortes › Letras de canciones
 
 <a id="section-display"></a>
 
@@ -1075,7 +1085,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 406 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 407 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1104,7 +1114,8 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 406 en total. Esc
 - **Dividir líneas largas**: Las líneas demasiado largas se dividen y se muestran por partes
 - **Unir líneas cortas**: Las líneas cortas contiguas se unen si caben en una línea
 - **Desfase de tiempo**: Los valores positivos adelantan la letra y los negativos la retrasan
-- **Seguir el audio**: Cuando un episodio de Spotify lleva anuncios insertados, escucha el audio para ajustar la transcripción
+- **Transcripciones de podcasts**: Cuando un episodio de Spotify lleva anuncios insertados, escucha el audio para ajustar la transcripción
+- **Letras de canciones**: Cuando la letra no coincide con la duración de la canción, o suena un videoclip o la radio, escucha el audio para ajustar la letra
 
 ### Letra › Biblioteca de letras
 

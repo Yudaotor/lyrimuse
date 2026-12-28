@@ -2221,6 +2221,19 @@ public final class LyricsSyncEngine {
     public var hasContent: Bool { usingWords ? !wordLines.isEmpty : !baseLines.isEmpty }
     /// 现在显示的是逐字时间轴。
     public var showsWordTiming: Bool { usingWords && !wordLines.isEmpty }
+    /// 对着声音听要的那几样:显示着的行、逐字时间(没有逐字时空的)、判语言用的文字种类和样本。时间是歌词自己的,没加任何偏移。
+    public struct AlignmentLyrics: Sendable {
+        public let lines: [LyricLine]
+        public let words: [LyricLineWords]
+        public let script: LyricScript
+        public let isHokkien: Bool
+        public let sample: String
+    }
+
+    public var alignmentLyrics: AlignmentLyrics {
+        AlignmentLyrics(lines: baseLines, words: usingWords ? wordLines : [], script: songScript, isHokkien: songIsHokkien, sample: songTextSample)
+    }
+
     /// 这首歌的语言(遥测用),没有能显示的歌词时为 nil。拉丁字母这类要系统认语言,慢,别在主线程上调。
     public var telemetryLanguage: TelemetrySongLanguage? {
         telemetryLanguageSample.map { TelemetrySongLanguage(script: $0.script, text: $0.text) }

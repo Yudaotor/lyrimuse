@@ -315,6 +315,7 @@ final class AppSettings: ObservableObject {
         static let splitLongLyricLines = "np:splitLongLyricLines"
         /// 「文字稿跟随声音」。这台机器的偏好、不随配置搬家(授权和语言包都是每台机器各自的)。
         static let podcastTranscriptFollowsAudio = "np:podcastTranscriptFollowsAudio"
+        static let lyricsAutoAlign = "np:lyricsAutoAlign"
         static let mergeShortLyricLines = "np:mergeShortLyricLines"
         static let romanizationScripts = "np:romanizationScripts"
         static let showTranslation = "np:showTranslation"
@@ -1005,6 +1006,10 @@ final class AppSettings: ObservableObject {
     /// 插了广告的 Spotify 单集听着声音对文字稿的时间(`PodcastTranscriptAligner`)。默认 `false`。
     @Published var podcastTranscriptFollowsAudio: Bool {
         didSet { defaults.set(podcastTranscriptFollowsAudio, forKey: Keys.podcastTranscriptFollowsAudio) }
+    }
+    /// 歌词和歌曲的时长对不上、在放 MV 或电台时,自动听声音校准歌词(`SongLyricsAligner`)。默认 `false`。
+    @Published var lyricsAutoAlign: Bool {
+        didSet { defaults.set(lyricsAutoAlign, forKey: Keys.lyricsAutoAlign) }
     }
     /// 悬浮歌词 / 灵动岛 / 菜单栏按各自的宽度拆开放不下的长句(LocalPlaybackSource.splitsLongLyricLines)。
     /// 歌词窗口不受影响。
@@ -3023,6 +3028,7 @@ final class AppSettings: ObservableObject {
         hasShownMenuBarPositionHint = defaults.bool(forKey: Keys.hasShownMenuBarPositionHint)
         showRomanization = (defaults.object(forKey: Keys.showRomanization) as? Bool) ?? true
         podcastTranscriptFollowsAudio = (defaults.object(forKey: Keys.podcastTranscriptFollowsAudio) as? Bool) ?? false
+        lyricsAutoAlign = (defaults.object(forKey: Keys.lyricsAutoAlign) as? Bool) ?? false
         splitLongLyricLines = (defaults.object(forKey: Keys.splitLongLyricLines) as? Bool) ?? false
         mergeShortLyricLines = (defaults.object(forKey: Keys.mergeShortLyricLines) as? Bool) ?? false
         // 没存过时按界面语言取默认值,以 `RomanizationScripts.defaultScripts(chineseUI:)` 为准,

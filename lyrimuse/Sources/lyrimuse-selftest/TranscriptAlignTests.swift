@@ -315,7 +315,7 @@ func runTranscriptAlignTests() {
                      sourceHas(window, "canFollow: PodcastTranscriptAligner.isSupported")
                         && sourceHas(sourceBody("private func button(", in: window), "case .followAudio: return (L10n.t(\"打开设置\"), \"gearshape\", { TranscriptFollowCard.reveal() })"),
                      SettingsSearchCatalog.entries.filter { $0.titleKey == SettingsSearchCatalog.transcriptFollowTitleKey }.count == 1],
-                    [true, true, true], "没有文字稿 提示: 按钮翻到设置里「跟随声音」那一行")
+                    [true, true, true], "没有文字稿 提示: 按钮翻到设置里「播客文字稿」那一行")
         expectEqual(sourceHas(sourceBody("private func refreshPlayerSubtitles()", in: code("LyrimuseCore/Local/LocalPlaybackSource.swift")),
                               "SpotifyEpisodes.episode(lastSnapshot)?.insertedAds(follows: TranscriptAlignment.isEnabled)")
                         && sourceHas(code("lyrimuse/UI/PodcastTranscriptAligner.swift"), "TranscriptAlignment.setEnabled(on)\nself?.hearing.forgetDenial()\nself?.source.transcriptTimingChanged()"), true,

@@ -34,7 +34,8 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | [Manuell gewählte Texte sperren](#feature-lock-hand-picked) | Einstellungen › Liedtext › Quelle › Manuell gewählte Texte sperren |
 | [Übersetzen, wenn keine Übersetzung vorliegt](#feature-machine-translation) | Einstellungen › Liedtext › Sprache › Übersetzen, wenn keine vorhanden |
 | [Lange Zeilen teilen, kurze zusammenfassen](#feature-split-join-lines) | Einstellungen › Liedtext › Timing und Umbrüche › Lange Zeilen teilen |
-| [Transkripte folgen dem Ton, wenn eine Spotify-Episode Werbung enthält](#feature-transcript-follows-audio) | Einstellungen › Liedtext › Timing und Umbrüche › Dem Ton folgen |
+| [Transkripte folgen dem Ton, wenn eine Spotify-Episode Werbung enthält](#feature-transcript-follows-audio) | Einstellungen › Liedtext › Timing und Umbrüche › Podcast-Transkripte |
+| [Liedtext nach Gehör ausrichten](#feature-lyrics-align-by-listening) | Einstellungen › Liedtext › Timing und Umbrüche › Liedtexte |
 | [Liedtext an der Notch](#feature-notch-lyrics) | Einstellungen › Liedtext-Anzeige › Notch › Notch-Text |
 | [Live-Aktivitäten](#feature-live-activities) | Einstellungen › Liedtext-Anzeige › Live-Aktivitäten › Live-Aktivitäten |
 | [Liedtext in der Menüleiste](#feature-menu-bar-lyrics) | Einstellungen › Liedtext-Anzeige › Menüleiste › Menüleisten-Text |
@@ -298,7 +299,16 @@ Verschiebe alle Liedtexte nach vorn oder hinten, auf Wunsch nur für einen Playe
 Spotify fügt in manche Podcast-Episoden Werbung ein, wodurch das Transkript zeitlich nicht mehr passt. Ist die Option aktiviert, hört Lyrimuse einige Sekunden des Player-Tons, erkennt die Sprache auf diesem Mac und findet die passende Stelle im Transkript; während der Werbung wird es ausgeblendet. Weder Ton noch erkannter Text werden gespeichert oder hochgeladen. Erfordert macOS 26 oder neuer; manche Sprachen müssen zuerst vom System geladen werden.
 
 - Standardmäßig aus
-- Einstellungen: Liedtext › Timing und Umbrüche › Dem Ton folgen
+- Einstellungen: Liedtext › Timing und Umbrüche › Podcast-Transkripte
+
+<a id="feature-lyrics-align-by-listening"></a>
+
+### Liedtext nach Gehör ausrichten
+
+Läuft der Liedtext zu früh oder zu spät, wähle im Menü „⋯“ des Liedtextfensters „Nach Gehör ausrichten“. Lyrimuse hört einige Sekunden bis eine Minute zu, berechnet die Abweichung und verschiebt den Liedtext; das lässt sich widerrufen. Wird nichts erkannt, bleibt alles unverändert. Ist die Einstellung aktiviert, geschieht das automatisch, wenn der Liedtext nicht zur Titellänge passt oder ein Musikvideo oder Radio läuft; von Hand angepasste Titel bleiben unberührt. Die Erkennung läuft auf diesem Mac, weder Ton noch erkannter Text werden gespeichert oder hochgeladen. Unterstützt Mandarin, Kantonesisch, Englisch und Japanisch. Erfordert macOS 26 oder neuer; manche Sprachen müssen zuerst vom System geladen werden.
+
+- Standardmäßig aus
+- Einstellungen: Liedtext › Timing und Umbrüche › Liedtexte
 
 <a id="section-display"></a>
 
@@ -1075,7 +1085,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 406. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 407. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1104,7 +1114,8 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 406. Gib einen N
 - **Lange Zeilen teilen**: Zu lange Zeilen werden geteilt und nacheinander angezeigt
 - **Kurze Zeilen zusammenfassen**: Benachbarte kurze Zeilen werden zusammengefasst, wenn sie in eine Zeile passen
 - **Timing-Versatz**: Positive Werte zeigen den Liedtext früher, negative später
-- **Dem Ton folgen**: Bei Spotify-Episoden mit eingefügter Werbung wird das Transkript anhand des Tons ausgerichtet
+- **Podcast-Transkripte**: Bei Spotify-Episoden mit eingefügter Werbung wird das Transkript anhand des Tons ausgerichtet
+- **Liedtexte**: Passt der Liedtext nicht zur Titellänge oder läuft ein Musikvideo oder Radio, wird er anhand des Tons ausgerichtet
 
 ### Liedtext › Liedtext-Bibliothek
 

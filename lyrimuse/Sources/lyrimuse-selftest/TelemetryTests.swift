@@ -2088,7 +2088,7 @@ func runTelemetryTests() {
         expectEqual([sourceHas(sourceBody("public func nudgeLyricsOffset(by deltaMs: Int) -> Int {", in: playback), "applyOffsets(userChanged: true)"),
                      sourceHas(sourceBody("public func resetLyricsOffset() {", in: playback), "applyOffsets(userChanged: true)"),
                      sourceHas(sourceBody("public func refreshOffsetFromStore() {", in: playback), "applyOffsets(userChanged: true)"),
-                     sourceHas(sourceBody("private func applyOffsets(userChanged: Bool = false) {", in: playback),
+                     sourceHas(sourceBody("private func applyOffsets(userChanged: Bool = false, atRawMs rawMs: Int? = nil) {", in: playback),
                                "noteOffsetTelemetry(songMs: radioKey.isEmpty ? track : track + radio, radio: !radioKey.isEmpty, userChanged: userChanged)")],
                     [true, true, true, true], "接线: 调偏移、归零、歌词管理改值算手调,偏移每次重算都交给遥测")
         func wbList(_ name: String, _ values: [String]) -> String {

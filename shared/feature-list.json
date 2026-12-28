@@ -1291,7 +1291,57 @@
             [
               "歌词",
               "时间与断句",
-              "跟随声音"
+              "播客文字稿"
+            ]
+          ]
+        },
+        {
+          "id": "lyrics-align-by-listening",
+          "title": {
+            "en": "Align lyrics by listening",
+            "zh-Hans": "听声音对齐歌词",
+            "zh-Hant": "聽聲音對齊歌詞",
+            "ja": "音声を聞いて歌詞を合わせる",
+            "ko": "소리를 듣고 가사 맞추기",
+            "es": "Ajustar la letra escuchando",
+            "fr": "Caler les paroles à l’écoute",
+            "de": "Liedtext nach Gehör ausrichten",
+            "it": "Sincronizzare il testo ascoltando",
+            "pt-BR": "Ajustar a letra pelo áudio",
+            "vi": "Căn lời bằng cách nghe",
+            "ru": "Подстройка текста по звуку",
+            "uk": "Підлаштування тексту за звуком",
+            "th": "ฟังเสียงเพื่อปรับเนื้อเพลงให้ตรง",
+            "tr": "Şarkı sözlerini dinleyerek hizalama",
+            "hi": "आवाज़ सुनकर बोल मिलाना"
+          },
+          "desc": {
+            "en": "When lyrics run early or late, choose “Align by Listening” in the “⋯” menu of the Lyrics Window. Lyrimuse listens for a few seconds to a minute, works out the difference and moves the lyrics; you can undo it. When it can’t tell, nothing changes. Turn on the setting to do this automatically when lyrics don’t match the song’s length, or a music video or radio is playing; songs you adjusted by hand are left alone. Speech is recognized on this Mac, and neither the audio nor the recognized text is saved or uploaded. Works with Mandarin, Cantonese, English and Japanese. Requires macOS 26 or later, and some languages need a system language download first.",
+            "zh-Hans": "歌词快了或慢了，在歌词窗口的「⋯」菜单里点「听声音对齐」，Lyrimuse 听几秒到一分钟，算出差多少并调好，可以撤销；听不出来就不动。打开设置里的开关后，歌词与歌曲时长不符，或播放 MV、电台时会自动进行；手动调过的歌曲不受影响。只在本机识别，声音和识别结果不保存、不上传。支持普通话、粤语、英语和日语。需要 macOS 26 或更高版本，部分语言需先下载系统语言包。",
+            "zh-Hant": "歌詞快了或慢了，在歌詞視窗的「⋯」選單裡點「聽聲音對齊」，Lyrimuse 聽幾秒到一分鐘，算出差多少並調好，可以復原；聽不出來就不動。開啟設定裡的開關後，歌詞與歌曲時長不符，或播放 MV、電台時會自動進行；手動調過的歌曲不受影響。只在本機辨識，聲音和辨識結果不儲存、不上傳。支援普通話、粵語、英語和日語。需要 macOS 26 或以上版本，部分語言需先下載系統語言包。",
+            "ja": "歌詞が早い、または遅いときは、歌詞ウインドウの「⋯」メニューで「音声で合わせる」を選びます。Lyrimuseが数秒から1分ほど音声を聞いてずれを求め、歌詞を合わせます。取り消すこともでき、聞き取れないときは何も変えません。設定をオンにすると、歌詞と曲の長さが合わないときや、MV、ラジオの再生中に自動で行います。手動で調整した曲はそのままです。認識はこのMac上でのみ行い、音声も認識結果も保存やアップロードはしません。標準中国語、広東語、英語、日本語に対応しています。macOS 26以降が必要で、言語によっては先にシステムの言語パックをダウンロードする必要があります。",
+            "ko": "가사가 빠르거나 느리면 가사 윈도우의 ‘⋯’ 메뉴에서 ‘소리로 맞추기’를 선택하십시오. Lyrimuse가 몇 초에서 1분 정도 소리를 듣고 차이를 계산해 가사를 맞추며, 실행 취소할 수 있습니다. 알아내지 못하면 아무것도 바꾸지 않습니다. 설정을 켜면 가사와 노래 길이가 다르거나 뮤직비디오, 라디오를 재생할 때 자동으로 맞춥니다. 직접 조정한 노래는 그대로 둡니다. 인식은 이 Mac에서만 하며 소리와 인식 결과는 저장하거나 업로드하지 않습니다. 표준 중국어, 광둥어, 영어, 일본어를 지원합니다. macOS 26 이상이 필요하며, 일부 언어는 먼저 시스템 언어 팩을 다운로드해야 합니다.",
+            "es": "Si la letra va adelantada o atrasada, elige «Ajustar escuchando» en el menú «⋯» de la ventana de letra. Lyrimuse escucha entre unos segundos y un minuto, calcula la diferencia y mueve la letra; se puede deshacer. Si no lo reconoce, no cambia nada. Con el ajuste activado, lo hace solo cuando la letra no coincide con la duración de la canción o suena un videoclip o la radio; las canciones que ajustaste a mano no se tocan. El reconocimiento se hace en este Mac, y ni el audio ni el texto reconocido se guardan ni se suben. Funciona con mandarín, cantonés, inglés y japonés. Requiere macOS 26 o posterior, y algunos idiomas necesitan antes una descarga del sistema.",
+            "fr": "Si les paroles sont en avance ou en retard, choisissez « Caler à l’écoute » dans le menu « ⋯ » de la fenêtre des paroles. Lyrimuse écoute de quelques secondes à une minute, calcule l’écart et déplace les paroles ; vous pouvez annuler. Si l’écoute n’est pas concluante, rien ne change. Une fois le réglage activé, cela se fait automatiquement quand les paroles ne correspondent pas à la durée du morceau, ou pendant un clip ou la radio ; les morceaux réglés à la main ne sont pas touchés. La reconnaissance se fait sur ce Mac, et ni le son ni le texte reconnu ne sont enregistrés ou envoyés. Fonctionne en mandarin, cantonais, anglais et japonais. Nécessite macOS 26 ou une version ultérieure, et certaines langues demandent d’abord un téléchargement du système.",
+            "de": "Läuft der Liedtext zu früh oder zu spät, wähle im Menü „⋯“ des Liedtextfensters „Nach Gehör ausrichten“. Lyrimuse hört einige Sekunden bis eine Minute zu, berechnet die Abweichung und verschiebt den Liedtext; das lässt sich widerrufen. Wird nichts erkannt, bleibt alles unverändert. Ist die Einstellung aktiviert, geschieht das automatisch, wenn der Liedtext nicht zur Titellänge passt oder ein Musikvideo oder Radio läuft; von Hand angepasste Titel bleiben unberührt. Die Erkennung läuft auf diesem Mac, weder Ton noch erkannter Text werden gespeichert oder hochgeladen. Unterstützt Mandarin, Kantonesisch, Englisch und Japanisch. Erfordert macOS 26 oder neuer; manche Sprachen müssen zuerst vom System geladen werden.",
+            "it": "Se il testo è in anticipo o in ritardo, scegli “Sincronizza ascoltando” nel menu “⋯” della Finestra testo. Lyrimuse ascolta da qualche secondo a un minuto, calcola la differenza e sposta il testo; puoi annullare. Se non riconosce nulla, non cambia niente. Con l’impostazione attiva, lo fa da solo quando il testo non corrisponde alla durata del brano, o con un video musicale o la radio; i brani regolati a mano non vengono toccati. Il riconoscimento avviene su questo Mac, e né l’audio né il testo riconosciuto vengono salvati o caricati. Funziona con mandarino, cantonese, inglese e giapponese. Richiede macOS 26 o versioni successive e per alcune lingue serve prima un download di sistema.",
+            "pt-BR": "Se a letra estiver adiantada ou atrasada, escolha “Ajustar pelo áudio” no menu “⋯” da Janela da letra. O Lyrimuse ouve de alguns segundos a um minuto, calcula a diferença e move a letra; dá para desfazer. Se não reconhecer, nada muda. Com o ajuste ativado, isso acontece automaticamente quando a letra não corresponde à duração da música, ou em videoclipes e rádio; as músicas que você ajustou à mão não são alteradas. O reconhecimento é feito neste Mac, e nem o áudio nem o texto reconhecido são salvos ou enviados. Funciona com mandarim, cantonês, inglês e japonês. Requer o macOS 26 ou posterior, e alguns idiomas precisam antes de um download do sistema.",
+            "vi": "Khi lời chạy sớm hoặc muộn, chọn “Căn theo âm thanh” trong menu “⋯” của Cửa sổ lời. Lyrimuse nghe từ vài giây đến một phút, tính độ lệch rồi dời lời cho khớp; bạn có thể hoàn tác. Nếu không nhận ra được thì giữ nguyên. Khi bật cài đặt, việc này tự diễn ra lúc lời không khớp thời lượng bài hát, hoặc khi phát video nhạc hay radio; bài hát bạn đã chỉnh tay không bị thay đổi. Việc nhận dạng chỉ thực hiện trên máy Mac này; âm thanh và kết quả nhận dạng không được lưu hay tải lên. Hỗ trợ tiếng Quan Thoại, tiếng Quảng Đông, tiếng Anh và tiếng Nhật. Cần macOS 26 trở lên; một số ngôn ngữ cần tải gói ngôn ngữ của hệ thống trước.",
+            "ru": "Если текст опережает звук или отстает, выберите «Подстроить по звуку» в меню «⋯» окна текста. Lyrimuse слушает от нескольких секунд до минуты, вычисляет разницу и сдвигает текст; это можно отменить. Если распознать не удалось, ничего не меняется. С включенным параметром это происходит автоматически, когда текст не совпадает с длительностью песни или играет видеоклип либо радио; песни, настроенные вручную, не затрагиваются. Речь распознается на этом Mac, ни звук, ни распознанный текст не сохраняются и не отправляются. Поддерживаются путунхуа, кантонский, английский и японский. Требуется macOS 26 или новее; для некоторых языков сначала нужно загрузить системный языковой пакет.",
+            "uk": "Якщо текст випереджає звук або відстає, виберіть «Підлаштувати за звуком» у меню «⋯» вікна тексту. Lyrimuse слухає від кількох секунд до хвилини, обчислює різницю й зсуває текст; це можна скасувати. Якщо розпізнати не вдалося, нічого не змінюється. З увімкненим параметром це відбувається автоматично, коли текст не збігається з тривалістю пісні або грає кліп чи радіо; пісні, налаштовані вручну, не змінюються. Мовлення розпізнається на цьому Mac, ні звук, ні розпізнаний текст не зберігаються й не надсилаються. Підтримуються путунхуа, кантонська, англійська та японська. Потрібна macOS 26 або новіша; для деяких мов спершу треба викачати системний мовний пакет.",
+            "th": "เมื่อเนื้อเพลงเร็วหรือช้ากว่าเสียง ให้เลือก “ปรับตามเสียง” ในเมนู “⋯” ของหน้าต่างเนื้อเพลง Lyrimuse จะฟังเสียงไม่กี่วินาทีถึงหนึ่งนาที คำนวณว่าคลาดเคลื่อนเท่าใดแล้วเลื่อนเนื้อเพลงให้ตรง และเลิกทำได้ หากฟังไม่ออกจะไม่เปลี่ยนอะไร เมื่อเปิดการตั้งค่านี้ จะทำให้อัตโนมัติเมื่อเนื้อเพลงไม่ตรงกับความยาวเพลง หรือกำลังเล่นมิวสิควิดีโอหรือวิทยุ เพลงที่คุณปรับเองจะไม่ถูกเปลี่ยน จดจำเสียงบน Mac เครื่องนี้เท่านั้น ไม่บันทึกหรืออัปโหลดทั้งเสียงและข้อความที่จดจำได้ รองรับภาษาจีนกลาง กวางตุ้ง อังกฤษ และญี่ปุ่น ต้องใช้ macOS 26 ขึ้นไป และบางภาษาต้องดาวน์โหลดภาษาของระบบก่อน",
+            "tr": "Şarkı sözleri erken ya da geç kalıyorsa Şarkı Sözü Penceresi’ndeki “⋯” menüsünden “Dinleyerek Hizala”yı seçin. Lyrimuse birkaç saniye ile bir dakika arasında dinler, farkı hesaplar ve sözleri kaydırır; bunu geri alabilirsiniz. Anlayamazsa hiçbir şey değişmez. Ayar açıkken bu, sözler parça süresiyle uyuşmadığında ya da video klip veya radyo çalarken otomatik yapılır; elle ayarladığınız parçalara dokunulmaz. Konuşma bu Mac’te tanınır; ses de tanınan metin de kaydedilmez veya yüklenmez. Mandarin, Kantonca, İngilizce ve Japonca desteklenir. macOS 26 veya sonrası gerekir; bazı dillerde önce sistem dil paketinin indirilmesi gerekir.",
+            "hi": "बोल आगे या पीछे चल रहे हों, तो बोल विंडो के “⋯” मेन्यू में “आवाज़ सुनकर मिलाएँ” चुनें। Lyrimuse कुछ सेकंड से एक मिनट तक सुनता है, अंतर निकालता है और बोल खिसका देता है; इसे वापस लिया जा सकता है। पहचान न हो, तो कुछ नहीं बदलता। सेटिंग चालू करने पर यह अपने आप होता है, जब बोल गीत की अवधि से मेल न खाएँ या संगीत वीडियो या रेडियो चल रहा हो; हाथ से ठीक किए गए गीत नहीं छुए जाते। पहचान इसी Mac पर होती है, न आवाज़ सहेजी या अपलोड की जाती है, न पहचाना गया टेक्स्ट। मंदारिन, कैंटोनीज़, अंग्रेज़ी और जापानी के लिए काम करता है। macOS 26 या बाद का संस्करण चाहिए, और कुछ भाषाओं के लिए पहले सिस्टम की भाषा डाउनलोड करनी होगी।"
+          },
+          "default": "off",
+          "check": {
+            "appSetting": "lyricsAutoAlign"
+          },
+          "settings": [
+            [
+              "歌词",
+              "时间与断句",
+              "歌曲歌词"
             ]
           ]
         }

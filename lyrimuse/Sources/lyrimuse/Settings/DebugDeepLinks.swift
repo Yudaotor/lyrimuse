@@ -1098,6 +1098,16 @@ enum DebugDeepLinks {
         case .transcriptFollowReveal:
             TranscriptFollowCard.reveal()
             logger.notice("debug transcript-follow reveal")
+        case let .songAlign(act):
+            switch act {
+            case .auto(let on): AppSettings.shared.lyricsAutoAlign = on
+            case .listen: SongLyricsAligner.shared.request()
+            case .cancel: SongLyricsAligner.shared.cancel()
+            case .undo: SongLyricsAligner.shared.undo()
+            case .clear: SongLyricsAligner.shared.clearAll()
+            case .download: SongLyricsAligner.shared.downloadPack()
+            }
+            logger.notice("debug song-align \(act.queryValue, privacy: .public)")
         case let .lockVeil(state, seconds):
             ScreenLockVeil.shared.setDebug(locked: state.locked, seconds: seconds ?? 30)
             logger.notice("debug lock-veil state=\(String(describing: state), privacy: .public) veiled=\(ScreenLockVeil.shared.isVeiled, privacy: .public)")
@@ -1609,6 +1619,7 @@ enum DebugDeepLinks {
                             "restorable": UnsavedNotchPresetSnapshot.restorable(AppSettings.shared) != nil] as [String: Any],
             "realAudio": RealAudioMeter.shared.debugState,
             "transcriptAlign": PodcastTranscriptAligner.shared.debugState,
+            "songAlign": SongLyricsAligner.shared.debugState,
             // 辅助功能权限放行到哪一步、盯着的 App 里放行了哪些;`simulated` 是 `debug/accessibility-access` 注入的。
             "accessibility": ["scope": AccessibilityPermission.shared.snapshot.scope.rawValue,
                               "allowed": AccessibilityPermission.shared.snapshot.allowed.sorted(),

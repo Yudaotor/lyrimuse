@@ -2981,6 +2981,10 @@ struct LyricsWindowView: View {
             miniNudge("plus", help: L10n.t("提前") + " " + stepHelp) {
                 PlaybackCoordinator.shared.nudgeLyricsOffset(by: stepMs)
             }
+            if SongLyricsAligner.isSupported {
+                Button { SongLyricsAligner.shared.toggle() } label: { SongAlignMiniIcon(color: miniPrimaryColor) }
+                    .buttonStyle(WindowActionButtonStyle(onArtwork: hasArtworkBackground, inset: 0, cornerRadius: 6))
+            }
         }
         .frame(height: 22)
         .padding(.horizontal, 12)
@@ -4210,6 +4214,7 @@ struct LyricsWindowView: View {
             // 没有词可调(广告、口白、纯音乐、暂无歌词、断网)收起这一行。
             if timelineSlot == .timeline {
                 lyricsOffsetRow
+                SongAlignMenuRow { closeMoreMenu() }
             }
         }
         .padding(6)
@@ -5502,8 +5507,8 @@ struct LyricsWindowView: View {
         switch advice {
         case .none, .adsInserted: return nil
         case .openInSpotify: return L10n.t("如果单集页有「转录」，点一下即可显示")
-        case .followAudio(transcriptFound: true): return L10n.t("打开「跟随声音」可显示文字稿")
-        case .followAudio(transcriptFound: false): return L10n.t("如有文字稿，打开「跟随声音」可显示")
+        case .followAudio(transcriptFound: true): return L10n.t("打开「播客文字稿」即可显示")
+        case .followAudio(transcriptFound: false): return L10n.t("如有文字稿，打开「播客文字稿」即可显示")
         case .cannotFollow: return L10n.t("无法显示文字稿")
         }
     }

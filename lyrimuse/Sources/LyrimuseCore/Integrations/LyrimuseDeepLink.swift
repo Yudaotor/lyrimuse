@@ -275,6 +275,30 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         }
     }
 
+    /// `debug/song-align` 的 `act`。
+    public enum SongAlignAct: Equatable, Sendable, CaseIterable {
+        case auto(Bool)
+        case listen, cancel, undo, clear, download
+
+        public static let allCases: [SongAlignAct] = [.auto(true), .auto(false), .listen, .cancel, .undo, .clear, .download]
+
+        public init?(queryValue: String) {
+            guard let act = Self.allCases.first(where: { $0.queryValue == queryValue.lowercased() }) else { return nil }
+            self = act
+        }
+
+        public var queryValue: String {
+            switch self {
+            case .auto(let on): on ? "auto-on" : "auto-off"
+            case .listen: "listen"
+            case .cancel: "cancel"
+            case .undo: "undo"
+            case .clear: "clear"
+            case .download: "download"
+            }
+        }
+    }
+
     /// `debug/notch-lock-screen` 一项的取值:当作锁着 / 没锁,或交还给系统(`state=auto`、`session=real`)。
     public enum LockOverride: Equatable, Sendable {
         case locked, unlocked, system
@@ -666,8 +690,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case screenLock(locked: Bool)
         /// 「文字稿跟随声音」开 / 关(`debug/transcript-follow?on=1|0`),`download=1` 等于按那一行的「下载」。状态看 `debug/state` 的 `transcriptAlign`。
         case transcriptFollow(on: Bool?, download: Bool)
-        /// 等于按歌词窗口里插了广告那条提示的「打开设置」(`debug/transcript-follow?reveal=1`):设置翻到「跟随声音」那一行。可带 `invisible=1`。
+        /// 等于按歌词窗口里插了广告那条提示的「打开设置」(`debug/transcript-follow?reveal=1`):设置翻到「播客文字稿」那一行。可带 `invisible=1`。
         case transcriptFollowReveal
+        /// 听声音对齐歌词(`debug/song-align?act=listen|cancel|undo|clear|download|auto-on|auto-off`):等于按那颗按钮、撤回、
+        /// 清除全部、下载语言包、拨「自动对齐」开关。状态看 `debug/state` 的 `songAlign`。
+        case songAlign(SongAlignAct)
         /// 悬浮歌词和平时那份灵动岛当作屏幕锁上 / 解锁(`debug/lock-veil?state=locked&seconds=30|unlocked|auto`):停发换句、整窗透明,
         /// 掀开时补当前句。秒数 1~120、不带是 30,只跟 `locked` 用,到点自己交还;歌词那一拍和 `ScreenVisibility` 不动。
         case lockVeil(LockOverride, seconds: Int?)
@@ -2413,6 +2440,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let on = value("on").flatMap(Self.parseBool), download = value("download").flatMap(Self.parseBool) ?? false
             guard on != nil || download else { return nil }
             self = .debug(.transcriptFollow(on: on, download: download))
+        case ("debug", "/song-align"):
+            guard let act = value("act").flatMap(SongAlignAct.init(queryValue:)) else { return nil }
+            self = .debug(.songAlign(act))
         case ("debug", "/lock-veil"):
             let seconds = value("seconds").map(Int.init)
             if let seconds, seconds.map({ (1...120).contains($0) }) != true { return nil }
@@ -3849,6 +3879,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/transcript-follow"
                 components.queryItems = (on.map { [URLQueryItem(name: "on", value: $0 ? "1" : "0")] } ?? [])
                     + (download ? [URLQueryItem(name: "download", value: "1")] : [])
+            case let .songAlign(act):
+                components.path = "/song-align"
+                components.queryItems = [URLQueryItem(name: "act", value: act.queryValue)]
             case .transcriptFollowReveal:
                 components.path = "/transcript-follow"
                 components.queryItems = [URLQueryItem(name: "reveal", value: "1")]

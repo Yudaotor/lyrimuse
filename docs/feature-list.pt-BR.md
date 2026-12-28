@@ -34,7 +34,8 @@ Estes recursos vêm desativados depois da instalação. Ative-os antes nos ajust
 | [Bloquear letra escolhida à mão](#feature-lock-hand-picked) | Ajustes › Letra › Origem › Bloquear letra escolhida à mão |
 | [Traduzir quando não houver tradução](#feature-machine-translation) | Ajustes › Letra › Idioma › Traduzir quando não houver tradução |
 | [Dividir linhas longas, juntar as curtas](#feature-split-join-lines) | Ajustes › Letra › Tempo e divisão › Dividir linhas longas |
-| [Transcrições que acompanham o áudio quando um episódio do Spotify tem anúncios](#feature-transcript-follows-audio) | Ajustes › Letra › Tempo e divisão › Acompanhar o áudio |
+| [Transcrições que acompanham o áudio quando um episódio do Spotify tem anúncios](#feature-transcript-follows-audio) | Ajustes › Letra › Tempo e divisão › Transcrições de podcasts |
+| [Ajustar a letra pelo áudio](#feature-lyrics-align-by-listening) | Ajustes › Letra › Tempo e divisão › Letras de músicas |
 | [Letra no notch](#feature-notch-lyrics) | Ajustes › Exibição da letra › Notch › Letra no notch |
 | [Atividades ao Vivo](#feature-live-activities) | Ajustes › Exibição da letra › Atividades ao Vivo › Atividades ao Vivo |
 | [Letra na barra de menus](#feature-menu-bar-lyrics) | Ajustes › Exibição da letra › Barra de menus › Letra na barra de menus |
@@ -298,7 +299,16 @@ Adiante ou atrase toda a letra, se quiser só para um player. Cada música pode 
 O Spotify insere anúncios em alguns episódios de podcast, e a transcrição sai do tempo. Com a opção ativada, o Lyrimuse ouve alguns segundos do áudio do player, reconhece a fala neste Mac e encontra o ponto correspondente na transcrição; durante os anúncios, ela fica oculta. Nem o áudio nem o texto reconhecido são salvos ou enviados. Requer o macOS 26 ou posterior, e alguns idiomas precisam antes de um download do sistema.
 
 - Desativado por padrão
-- Ajustes: Letra › Tempo e divisão › Acompanhar o áudio
+- Ajustes: Letra › Tempo e divisão › Transcrições de podcasts
+
+<a id="feature-lyrics-align-by-listening"></a>
+
+### Ajustar a letra pelo áudio
+
+Se a letra estiver adiantada ou atrasada, escolha “Ajustar pelo áudio” no menu “⋯” da Janela da letra. O Lyrimuse ouve de alguns segundos a um minuto, calcula a diferença e move a letra; dá para desfazer. Se não reconhecer, nada muda. Com o ajuste ativado, isso acontece automaticamente quando a letra não corresponde à duração da música, ou em videoclipes e rádio; as músicas que você ajustou à mão não são alteradas. O reconhecimento é feito neste Mac, e nem o áudio nem o texto reconhecido são salvos ou enviados. Funciona com mandarim, cantonês, inglês e japonês. Requer o macOS 26 ou posterior, e alguns idiomas precisam antes de um download do sistema.
+
+- Desativado por padrão
+- Ajustes: Letra › Tempo e divisão › Letras de músicas
 
 <a id="section-display"></a>
 
@@ -1075,7 +1085,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 406 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 407 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1104,7 +1114,8 @@ Todos os ajustes da janela Ajustes, por local: 406 no total. Digite um nome no c
 - **Dividir linhas longas**: Linhas longas demais são divididas e mostradas em partes
 - **Juntar linhas curtas**: Linhas curtas vizinhas são unidas quando cabem em uma linha
 - **Deslocamento do tempo**: Valores positivos adiantam a letra e negativos a atrasam
-- **Acompanhar o áudio**: Quando um episódio do Spotify tem anúncios inseridos, ouve o áudio para ajustar a transcrição
+- **Transcrições de podcasts**: Quando um episódio do Spotify tem anúncios inseridos, ouve o áudio para ajustar a transcrição
+- **Letras de músicas**: Quando a letra não corresponde à duração da música, ou em videoclipes e rádio, ouve o áudio para ajustar a letra
 
 ### Letra › Biblioteca de letras
 

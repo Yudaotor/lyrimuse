@@ -1296,6 +1296,9 @@ func runDeepLinkTests() {
         expectEqual(["on=1", "on=0", "download=1", "reveal=1", "", "on=x", "reveal=0"].map { link("lyrimuse://debug/transcript-follow?" + $0) },
                     [.debug(.transcriptFollow(on: true, download: false)), .debug(.transcriptFollow(on: false, download: false)),
                      .debug(.transcriptFollow(on: nil, download: true)), .debug(.transcriptFollowReveal), nil, nil, nil], "debug: 文字稿跟随声音")
+        expectEqual(["act=listen", "act=Undo", "act=auto-on", "act=auto-off", "act=auto", ""].map { link("lyrimuse://debug/song-align?" + $0) },
+                    [.debug(.songAlign(.listen)), .debug(.songAlign(.undo)), .debug(.songAlign(.auto(true))), .debug(.songAlign(.auto(false))), nil, nil],
+                    "debug: 听声音对齐歌词")
         expectEqual(["state=locked", "state=Locked&seconds=5", "state=unlocked", "state=auto"].map { link("lyrimuse://debug/lock-veil?" + $0) },
                     [.debug(.lockVeil(.locked, seconds: nil)), .debug(.lockVeil(.locked, seconds: 5)), .debug(.lockVeil(.unlocked, seconds: nil)),
                      .debug(.lockVeil(.system, seconds: nil))], "debug: 悬浮歌词、灵动岛当作锁屏盖住 / 掀开、交还")
@@ -2714,6 +2717,8 @@ func runDeepLinkTests() {
             .debug(.lockVeil(.system, seconds: nil)),
             .debug(.screenHidden(seconds: 60)), .debug(.screenHidden(seconds: 1)), .debug(.screenHidden(seconds: nil)),
             .debug(.screenVisible(seconds: 300)), .debug(.transcriptFollowReveal),
+            .debug(.songAlign(.auto(true))), .debug(.songAlign(.auto(false))), .debug(.songAlign(.listen)), .debug(.songAlign(.cancel)),
+            .debug(.songAlign(.undo)), .debug(.songAlign(.clear)), .debug(.songAlign(.download)),
             .debug(.notchLockScreen(state: .locked, session: .locked)), .debug(.notchLockScreen(state: nil, session: .unlocked)),
             .debug(.notchLockScreen(state: .system, session: .system)), .debug(.notchLockScreen(state: .unlocked, session: nil)),
             .debug(.engineAlive(override: true)), .debug(.engineAlive(override: false)), .debug(.engineAlive(override: nil)), .debug(.engineRestart),

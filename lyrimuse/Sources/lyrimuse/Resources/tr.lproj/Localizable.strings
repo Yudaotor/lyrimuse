@@ -256,7 +256,7 @@
 "Lyrimuse 正在从临时位置运行" = "Lyrimuse geçici bir konumdan çalışıyor";
 "Lyrimuse 正在从磁盘映像运行" = "Lyrimuse bir disk görüntüsünden çalışıyor";
 "Lyrimuse 现已支持简体中文" = "Lyrimuse artık Türkçe olarak kullanılabilir";
-"Lyrimuse 读取播放器的声音，用于灵动岛音浪和播客文字稿对时，不保存声音" = "Lyrimuse, çentikteki ses dalgası ve podcast dökümlerinin zamanlaması için çaların sesini okur. Ses kaydedilmez";
+"Lyrimuse 读取播放器的声音，用于灵动岛音浪、歌词和播客文字稿对时，不保存声音" = "Lyrimuse, çentikteki ses dalgası ile şarkı sözlerinin ve podcast dökümlerinin zamanlaması için çaların sesini okur. Ses kaydedilmez";
 "Lyrimuse 通过此接口读取 %@ 的播放状态，并控制随机、循环、喜欢和音量" = "Lyrimuse, %@ uygulamasının çalma durumunu bu API üzerinden okur; karıştırma, yineleme, beğenme ve ses yüksekliğini denetler";
 "Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列" = "Lyrimuse bu API üzerinden Pear Desktop’tan geçerli parçanın kimliğini, türünü ve çalma sırasını okur";
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse, LX Music’in çalma konumunu bu API üzerinden okur ve ses yüksekliğini ayarlar";
@@ -682,6 +682,7 @@
 "偏粗" = "Kalın";
 "偏细" = "İnce";
 "停止" = "Durdur";
+"停止听声音" = "Dinlemeyi Durdur";
 "停止搜索" = "Aramayı Durdur";
 "停止监视" = "İzlemeyi Durdur";
 "停止自动匹配" = "Otomatik Eşleştirmeyi Durdur";
@@ -1038,6 +1039,7 @@
 "向指定地址 POST 一段 JSON，适用于对接 Home Assistant、n8n 或自建服务" = "Seçtiğiniz bir URL’ye JSON gönderir (POST); Home Assistant, n8n veya kendi hizmetinizle bağlantı için uygundur";
 "含明文凭证；导出为设置与歌词库两个文件，导入将覆盖全部设置" = "Düz metin kimlik bilgileri içerir. Ayarlar ve şarkı sözü arşivi iki dosya olarak dışa aktarılır; içe aktarma tüm ayarları değiştirir";
 "听了多久，如「17 小时 52 分」" = "Dinleme süresi, ör. “17 sa 52 dk”";
+"听声音对齐" = "Dinleyerek Hizala";
 "听歌报告" = "Dinleme Raporları";
 "听歌报告会推到所有启用的渠道；有多个渠道时，可在下方「听歌报告」里为每份报告单独选择。点一行可编辑或发送测试，右键可删除" = "Dinleme raporları etkin tüm kanallara gönderilir. Birden çok kanal varsa aşağıdaki “Dinleme Raporları” bölümünde her rapor için ayrı seçebilirsiniz. Düzenlemek veya test göndermek için bir satırı tıklayın; silmek için sağ tıklayın";
 "启动与通知" = "Başlangıç ve Bildirimler";
@@ -1211,7 +1213,7 @@
 "大小写/空格" = "Büyük-küçük harf/boşluk";
 "大模型" = "Yapay Zekâ Modeli";
 "好" = "Tamam";
-"如有文字稿，打开「跟随声音」可显示" = "Döküm varsa göstermek için “Sesi Takip Et”i açın";
+"如有文字稿，打开「播客文字稿」即可显示" = "Döküm varsa göstermek için “Podcast Dökümleri”ni açın";
 "如果单集页有「转录」，点一下即可显示" = "Bölüm sayfasında “Transkript” varsa burada göstermek için tıklayın";
 "如需使用新版本，请删除此来源后重新添加" = "Yeni sürümü kullanmak için bu kaynağı silip yeniden ekleyin";
 "始终停留在所放置的屏幕" = "Her zaman yerleştirildiği ekranda kalır";
@@ -1505,6 +1507,7 @@
 "已标为纯音乐：不显示歌词，也不自动搜索。采用任一候选将取消标记" = "Enstrümantal olarak işaretlendi: şarkı sözleri gösterilmez ve otomatik olarak aranmaz. Bir aday kullanılırsa işaret kaldırılır";
 "已标记为歌词正确" = "Doğru olarak işaretlendi";
 "已校准" = "Kalibre edildi";
+"已校准 %d 首歌" = "%d parça kalibre edildi";
 "已校准 %d 首歌在电台上的时间轴" = "Radyo zamanlaması kalibre edilmiş %d parça";
 "已校准 %d 首歌的歌词时间轴" = "Zamanlaması kalibre edilen %d parça";
 "已校准的歌曲不再自动更换歌词源，以免歌词变化后校准失效。将偏移设回 0 即可解除" = "Kalibre edilen parçalar, kalibrasyon geçerli kalsın diye şarkı sözü kaynağını artık otomatik değiştirmez. Kaldırmak için kaydırmayı 0’a geri alın";
@@ -1734,7 +1737,7 @@
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "sct.ftqq.com adresine gidin ve WeChat ile QR kodu tarayarak giriş yapın; SendKey ana sayfada görünür. Tam URL https://sctapi.ftqq.com/SendKey’iniz.send biçimindedir; bu tam adresi yukarıya yapıştırın";
 "打开/收起菜单栏面板" = "Menü Çubuğu Panelini Aç/Kapat";
 "打开「%@」设置" = "“%@” ayarlarını aç";
-"打开「跟随声音」可显示文字稿" = "Dökümü göstermek için “Sesi Takip Et”i açın";
+"打开「播客文字稿」即可显示" = "Göstermek için “Podcast Dökümleri”ni açın";
 "打开备份文件夹" = "Yedek Klasörünü Aç";
 "打开导出页…" = "Dışa Aktarma Sayfasını Aç…";
 "打开并登录后将自动连接" = "Açılıp oturum açtığınızda otomatik olarak bağlanır";
@@ -2164,6 +2167,7 @@
 "智能" = "Akıllı";
 "智能算法" = "Akıllı Eşleştirme";
 "智谱" = "Zhipu GLM";
+"暂不支持这首歌的语言" = "Bu parçanın dili henüz desteklenmiyor";
 "暂停后" = "Duraklatınca";
 "暂停多久后收起" = "Daraltma Gecikmesi";
 "暂停提交到 ListenBrainz" = "ListenBrainz’e Göndermeyi Duraklat";
@@ -2353,6 +2357,7 @@
 "未记录" = "Kaydedilmedi";
 "未设置" = "Ayarlanmamış";
 "未读到声音，请在系统设置中允许 Lyrimuse 录制系统音频" = "Ses algılanmadı. Sistem Ayarları’nda Lyrimuse’un sistem sesini kaydetmesine izin verin";
+"未读到播放器的声音" = "Çalardan ses algılanmadı";
 "未运行" = "Çalışmıyor";
 "未返回候选" = "Aday döndürülmedi";
 "未连接" = "Bağlı değil";
@@ -2516,9 +2521,11 @@
 "歌曲无歌词或仍在搜索时，在歌词位置显示歌名" = "Parçanın şarkı sözü yokken veya sözler hâlâ aranırken şarkı sözlerinin yerinde parça adını gösterir";
 "歌曲榜" = "Parça listesi";
 "歌曲榜，按「每类列出」的条数，一行一首" = "Parça listesi; “Liste Başına Öğe” sayısı kadar, her satırda bir parça";
+"歌曲歌词" = "Şarkı Sözleri";
 "歌曲简介" = "Parça Notları";
 "歌词" = "Şarkı Sözleri";
 "歌词一致性" = "Şarkı Sözü Tutarlılığı";
+"歌词与歌曲时长不符，或播放 MV、电台时，听声音校准歌词" = "Şarkı sözleri parça süresiyle uyuşmadığında ya da video klip veya radyo çalarken sözleri sesi dinleyerek zamanlar";
 "歌词会发给联网翻译" = "Şarkı sözleri çevrimiçi çevirmenlere gönderilir";
 "歌词位置" = "Söz Konumu";
 "歌词使用封面主色；无法获取时为白色" = "Şarkı sözleri kapağın ana rengini kullanır; alınamazsa beyaz olur";
@@ -2537,6 +2544,9 @@
 "歌词导入" = "Şarkı Sözü İçe Aktarma";
 "歌词左端不显示收起键，可在「更多」页左端或用快捷键收起" = "Sözlerin solunda Daralt düğmesi gösterilmez. “Daha Fazla” sayfasının sol ucundan veya kestirmeyle daraltabilirsiniz";
 "歌词已同步显示" = "Şarkı sözleri gösteriliyor";
+"歌词已对齐，无需调整" = "Şarkı sözleri zaten uyumlu";
+"歌词已延后 %@ 秒" = "Şarkı sözleri %@ sn geciktirildi";
+"歌词已提前 %@ 秒" = "Şarkı sözleri %@ sn öne alındı";
 "歌词布局" = "Şarkı Sözü Yerleşimi";
 "歌词库" = "Şarkı Sözü Arşivi";
 "歌词库中尚无这首歌曲的记录，可先通过「搜索歌词」查找" = "Bu parça henüz şarkı sözü arşivinde yok. Önce “Şarkı Sözü Ara” ile şarkı sözü bulun";
@@ -2622,6 +2632,7 @@
 "正在同步历史" = "Geçmiş eşzamanlanıyor";
 "正在同步历史（%1$@/%2$@ 页）" = "Geçmiş eşzamanlanıyor (sayfa %1$@/%2$@)";
 "正在同步（%1$@/%2$@）" = "Eşitleniyor (%1$@/%2$@)";
+"正在听声音…" = "Dinleniyor…";
 "正在启用…" = "Başlatılıyor…";
 "正在备份歌词库…" = "Şarkı Sözü Arşivi Yedekleniyor…";
 "正在安装…" = "Yükleniyor…";
@@ -2741,6 +2752,7 @@
 "汽水音乐歌曲 ID 一致" = "Soda Music parça kimliği aynı";
 "汽水音乐歌曲页" = "Soda Music parça sayfası";
 "汽水音乐的歌词接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Soda Music’in şarkı sözü API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir";
+"没听出来，歌词未调整" = "Anlaşılamadı. Şarkı sözleri değişmedi";
 "没有写入这个文件的权限" = "Bu dosyaya yazma izni yok";
 "没有可翻译为当前译文语言的模型" = "Çeviri dilinize çevirebilen bir model yok";
 "没有封面时显示「%@」" = "Kapak yoksa “%@” gösterilir";
@@ -3319,6 +3331,7 @@
 "语言不符" = "Dil uyuşmuyor";
 "语言不符 %@" = "Dil uyuşmuyor: %@";
 "请作者喝杯咖啡" = "Geliştiriciye Bir Kahve Ismarla";
+"请允许 Lyrimuse 录制系统音频" = "Lyrimuse’un sistem sesini kaydetmesine izin verin";
 "请先向机器人发送一条消息（群组需先将机器人添加到群中），再核对 Chat ID" = "Önce bota bir ileti gönderin (grup için önce botu gruba ekleyin), sonra Chat ID’yi denetleyin";
 "请先在此卡片中填写：%@" = "Önce bu kartta şunu doldurun: %@";
 "请先填写 API Key" = "API Key gerekli";

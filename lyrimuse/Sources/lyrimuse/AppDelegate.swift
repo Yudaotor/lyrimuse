@@ -388,6 +388,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         PositionAudience.start()
         LyricsAudience.start()
         PodcastTranscriptAligner.shared.start()
+        SongLyricsAligner.shared.start()
         installScrollForwardMonitor()
         startObservingVolumeBannerPreference()
         // 只 start(),不在这里判断开关 —— 判断在管理器内部,因为"关着"这条路径必须

@@ -460,7 +460,7 @@ private struct LyricsWindowMotionCoverSlot: View {
     }
 }
 
-/// 胶囊上方那句:重新匹配跑着时是进度,跑完是结论;外部编辑器的回执。点一下收掉。
+/// 胶囊上方那句:重新匹配跑着时是进度,跑完是结论;「听声音对齐」的进度和结论;外部编辑器的回执。点一下收掉。
 struct LyricsWindowActionCaption: View {
     /// 窗口此刻在放的那首;说明说的是别的歌(换了歌)时前面带《歌名》。
     let currentTitle: String
@@ -468,6 +468,7 @@ struct LyricsWindowActionCaption: View {
     @ObservedObject private var rematch = LyricsWindowRematch.shared
     @ObservedObject private var notes = LyricsWindowActionNotes.shared
     @ObservedObject private var menu = LyricsWindowActionMenu.shared
+    @ObservedObject private var aligner = SongLyricsAligner.shared
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -478,6 +479,13 @@ struct LyricsWindowActionCaption: View {
                                  : L10n.t("正在重新匹配…"))) {
                     ProgressView().controlSize(.small)
                 }
+            } else if let text = SongAlignText.caption(aligner.status, pack: aligner.pack) {
+                row(text: text) {
+                    SongAlignCaptionIcon(status: aligner.status)
+                } trailing: {
+                    SongAlignCaptionButton(aligner: aligner)
+                }
+                .onTapGesture { aligner.dismissResult() }
             } else if let note = notes.note {
                 row(text: titled(note.title, note.text)) {
                     Image(systemName: note.symbol).foregroundStyle(note.tint)
@@ -495,6 +503,7 @@ struct LyricsWindowActionCaption: View {
         .onChange(of: currentTitle) { _, _ in notes.dropUndo() }
         .animation(.easeOut(duration: 0.15), value: rematch.round == nil)
         .animation(.easeOut(duration: 0.15), value: notes.note?.id)
+        .animation(.easeOut(duration: 0.15), value: aligner.status)
         // 箭头弹出的小菜单开着时让到它上面去。
         .padding(.bottom, menu.captionLift)
         .animation(.easeOut(duration: 0.15), value: menu.isOpen)
@@ -516,7 +525,8 @@ struct LyricsWindowActionCaption: View {
                 .font(.system(size: 12))
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
-            trailing()
+            // 迷你面板从不是 key,玻璃按钮跟着窗口走就一直画成没激活的淡字。
+            trailing().environment(\.controlActiveState, .key)
         }
         .padding(.horizontal, 11)
         .padding(.vertical, 8)

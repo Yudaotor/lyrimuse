@@ -173,7 +173,16 @@
         "时间与断句"
       ],
       "subtitle" : "Spotify 单集插入广告时，听声音校准文字稿",
-      "title" : "跟随声音"
+      "title" : "播客文字稿"
+    },
+    {
+      "dest" : "tab:lyrics",
+      "path" : [
+        "歌词",
+        "时间与断句"
+      ],
+      "subtitle" : "歌词与歌曲时长不符，或播放 MV、电台时，听声音校准歌词",
+      "title" : "歌曲歌词"
     },
     {
       "dest" : "tab:lyrics",

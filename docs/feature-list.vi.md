@@ -34,7 +34,8 @@ Các tính năng này tắt sau khi cài. Hãy bật chúng trong cài đặt tr
 | [Khóa lời đã chọn thủ công](#feature-lock-hand-picked) | Cài đặt › Lời bài hát › Nguồn › Khóa lời đã chọn thủ công |
 | [Tự dịch khi không có bản dịch](#feature-machine-translation) | Cài đặt › Lời bài hát › Ngôn ngữ › Tự dịch khi không có bản dịch |
 | [Tách dòng dài, gộp dòng ngắn](#feature-split-join-lines) | Cài đặt › Lời bài hát › Thời gian & ngắt câu › Tách dòng dài |
-| [Bản chép lại theo âm thanh khi tập Spotify có quảng cáo](#feature-transcript-follows-audio) | Cài đặt › Lời bài hát › Thời gian & ngắt câu › Theo âm thanh |
+| [Bản chép lại theo âm thanh khi tập Spotify có quảng cáo](#feature-transcript-follows-audio) | Cài đặt › Lời bài hát › Thời gian & ngắt câu › Bản chép lại podcast |
+| [Căn lời bằng cách nghe](#feature-lyrics-align-by-listening) | Cài đặt › Lời bài hát › Thời gian & ngắt câu › Lời bài hát |
 | [Lời trên Notch](#feature-notch-lyrics) | Cài đặt › Hiển thị lời › Notch › Lời trên Notch |
 | [Hoạt động trực tiếp](#feature-live-activities) | Cài đặt › Hiển thị lời › Hoạt động trực tiếp › Hoạt động trực tiếp |
 | [Lời trên thanh menu](#feature-menu-bar-lyrics) | Cài đặt › Hiển thị lời › Thanh menu › Lời trên thanh menu |
@@ -298,7 +299,16 @@ Lời nổi, Notch, thanh menu và Touch Bar tách các dòng quá dài so với
 Spotify chèn quảng cáo vào một số tập podcast khiến bản chép lại bị lệch thời gian. Khi bật, Lyrimuse nghe vài giây âm thanh của trình phát, nhận dạng lời nói ngay trên máy Mac này và tìm đúng chỗ trong bản chép lại; khi phát quảng cáo thì ẩn bản chép lại. Âm thanh và kết quả nhận dạng không được lưu hay tải lên. Cần macOS 26 trở lên; một số ngôn ngữ cần tải gói ngôn ngữ của hệ thống trước.
 
 - Tắt theo mặc định
-- Cài đặt: Lời bài hát › Thời gian & ngắt câu › Theo âm thanh
+- Cài đặt: Lời bài hát › Thời gian & ngắt câu › Bản chép lại podcast
+
+<a id="feature-lyrics-align-by-listening"></a>
+
+### Căn lời bằng cách nghe
+
+Khi lời chạy sớm hoặc muộn, chọn “Căn theo âm thanh” trong menu “⋯” của Cửa sổ lời. Lyrimuse nghe từ vài giây đến một phút, tính độ lệch rồi dời lời cho khớp; bạn có thể hoàn tác. Nếu không nhận ra được thì giữ nguyên. Khi bật cài đặt, việc này tự diễn ra lúc lời không khớp thời lượng bài hát, hoặc khi phát video nhạc hay radio; bài hát bạn đã chỉnh tay không bị thay đổi. Việc nhận dạng chỉ thực hiện trên máy Mac này; âm thanh và kết quả nhận dạng không được lưu hay tải lên. Hỗ trợ tiếng Quan Thoại, tiếng Quảng Đông, tiếng Anh và tiếng Nhật. Cần macOS 26 trở lên; một số ngôn ngữ cần tải gói ngôn ngữ của hệ thống trước.
+
+- Tắt theo mặc định
+- Cài đặt: Lời bài hát › Thời gian & ngắt câu › Lời bài hát
 
 <a id="section-display"></a>
 
@@ -1075,7 +1085,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 406 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 407 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1104,7 +1114,8 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 406
 - **Tách dòng dài**: Khi một dòng không hiển thị hết, tách thành nhiều đoạn và hiện lần lượt
 - **Gộp dòng ngắn**: Gộp các dòng ngắn liền kề khi vừa một dòng
 - **Độ lệch thời gian**: Giá trị dương làm lời hiện sớm hơn, giá trị âm làm lời hiện muộn hơn
-- **Theo âm thanh**: Khi tập Spotify có chèn quảng cáo, nghe âm thanh để căn thời gian bản chép lại
+- **Bản chép lại podcast**: Khi tập Spotify có chèn quảng cáo, nghe âm thanh để căn thời gian bản chép lại
+- **Lời bài hát**: Khi lời không khớp thời lượng bài hát, hoặc khi phát video nhạc hay radio, nghe âm thanh để căn thời gian lời
 
 ### Lời bài hát › Thư viện lời
 

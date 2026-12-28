@@ -256,7 +256,7 @@
 "Lyrimuse 正在从临时位置运行" = "Lyrimuse đang chạy từ một vị trí tạm thời";
 "Lyrimuse 正在从磁盘映像运行" = "Lyrimuse đang chạy từ ảnh đĩa";
 "Lyrimuse 现已支持简体中文" = "Lyrimuse đã có giao diện tiếng Việt";
-"Lyrimuse 读取播放器的声音，用于灵动岛音浪和播客文字稿对时，不保存声音" = "Lyrimuse đọc âm thanh của trình phát cho sóng âm trên Notch và để căn thời gian bản chép lại podcast. Không lưu âm thanh";
+"Lyrimuse 读取播放器的声音，用于灵动岛音浪、歌词和播客文字稿对时，不保存声音" = "Lyrimuse đọc âm thanh của trình phát cho sóng âm trên Notch và để căn thời gian lời bài hát, bản chép lại podcast. Không lưu âm thanh";
 "Lyrimuse 通过此接口读取 %@ 的播放状态，并控制随机、循环、喜欢和音量" = "Lyrimuse đọc trạng thái phát của %@ và điều khiển xáo trộn, lặp lại, ưa thích và âm lượng qua API này";
 "Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列" = "Lyrimuse đọc ID, loại của bài đang phát và hàng chờ phát từ Pear Desktop qua API này";
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse đọc vị trí phát của LX Music và chỉnh âm lượng qua API này";
@@ -682,6 +682,7 @@
 "偏粗" = "Dày";
 "偏细" = "Mảnh";
 "停止" = "Dừng";
+"停止听声音" = "Dừng nghe";
 "停止搜索" = "Dừng tìm";
 "停止监视" = "Ngừng theo dõi";
 "停止自动匹配" = "Dừng tự động tìm";
@@ -1038,6 +1039,7 @@
 "向指定地址 POST 一段 JSON，适用于对接 Home Assistant、n8n 或自建服务" = "POST JSON tới địa chỉ chỉ định, phù hợp để kết nối Home Assistant, n8n hoặc dịch vụ tự dựng";
 "含明文凭证；导出为设置与歌词库两个文件，导入将覆盖全部设置" = "Chứa thông tin xác thực dạng văn bản thuần; xuất thành hai tệp cài đặt và thư viện lời, nhập sẽ ghi đè toàn bộ cài đặt";
 "听了多久，如「17 小时 52 分」" = "Thời lượng nghe, như “17 小时 52 分”";
+"听声音对齐" = "Căn theo âm thanh";
 "听歌报告" = "Báo cáo nghe nhạc";
 "听歌报告会推到所有启用的渠道；有多个渠道时，可在下方「听歌报告」里为每份报告单独选择。点一行可编辑或发送测试，右键可删除" = "Báo cáo nghe nhạc được gửi đến mọi kênh đang bật; khi có nhiều kênh, có thể chọn riêng cho từng báo cáo ở “Báo cáo nghe nhạc” bên dưới. Bấm vào một hàng để sửa hoặc gửi thử, bấm chuột phải để xóa";
 "启动与通知" = "Khởi động & thông báo";
@@ -1211,7 +1213,7 @@
 "大小写/空格" = "Chữ hoa/khoảng trắng";
 "大模型" = "Mô hình AI";
 "好" = "OK";
-"如有文字稿，打开「跟随声音」可显示" = "Nếu có bản chép lại, hãy bật “Theo âm thanh” để hiển thị";
+"如有文字稿，打开「播客文字稿」即可显示" = "Nếu có bản chép lại, bật “Bản chép lại podcast” để hiển thị";
 "如果单集页有「转录」，点一下即可显示" = "Nếu trang của tập có “Bản chép lời”, hãy bấm vào để hiển thị tại đây";
 "如需使用新版本，请删除此来源后重新添加" = "Để dùng phiên bản mới, hãy xóa nguồn này rồi thêm lại";
 "始终停留在所放置的屏幕" = "Luôn ở màn hình bạn đã đặt";
@@ -1505,6 +1507,7 @@
 "已标为纯音乐：不显示歌词，也不自动搜索。采用任一候选将取消标记" = "Đã đánh dấu là nhạc không lời: không hiện lời và không tự động tìm lời. Dùng bất kỳ kết quả nào sẽ bỏ đánh dấu";
 "已标记为歌词正确" = "Đã đánh dấu là lời đúng";
 "已校准" = "Đã hiệu chỉnh";
+"已校准 %d 首歌" = "Đã hiệu chỉnh %d bài hát";
 "已校准 %d 首歌在电台上的时间轴" = "Đã hiệu chỉnh thời gian radio cho %d bài hát";
 "已校准 %d 首歌的歌词时间轴" = "%d bài đã hiệu chỉnh thời gian lời";
 "已校准的歌曲不再自动更换歌词源，以免歌词变化后校准失效。将偏移设回 0 即可解除" = "Bài đã hiệu chỉnh sẽ không tự đổi nguồn lời nữa, tránh để hiệu chỉnh mất tác dụng khi lời thay đổi. Đặt độ lệch về 0 để bỏ";
@@ -1734,7 +1737,7 @@
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Truy cập sct.ftqq.com, quét mã QR bằng WeChat để đăng nhập, SendKey sẽ hiện ở trang chủ. Địa chỉ đầy đủ là https://sctapi.ftqq.com/SendKeyCủaBạn.send, hãy dán toàn bộ địa chỉ đó vào ô phía trên";
 "打开/收起菜单栏面板" = "Mở/đóng bảng trên thanh menu";
 "打开「%@」设置" = "Mở cài đặt “%@”";
-"打开「跟随声音」可显示文字稿" = "Bật “Theo âm thanh” để hiển thị bản chép lại";
+"打开「播客文字稿」即可显示" = "Bật “Bản chép lại podcast” để hiển thị";
 "打开备份文件夹" = "Mở thư mục sao lưu";
 "打开导出页…" = "Mở trang xuất…";
 "打开并登录后将自动连接" = "Sẽ tự động kết nối sau khi mở và đăng nhập";
@@ -2164,6 +2167,7 @@
 "智能" = "Thông minh";
 "智能算法" = "Khớp thông minh";
 "智谱" = "Zhipu GLM";
+"暂不支持这首歌的语言" = "Chưa hỗ trợ ngôn ngữ của bài hát này";
 "暂停后" = "Khi tạm dừng";
 "暂停多久后收起" = "Thời gian chờ trước khi thu gọn";
 "暂停提交到 ListenBrainz" = "Tạm dừng gửi lên ListenBrainz";
@@ -2353,6 +2357,7 @@
 "未记录" = "Chưa ghi";
 "未设置" = "Chưa đặt";
 "未读到声音，请在系统设置中允许 Lyrimuse 录制系统音频" = "Không đọc được âm thanh. Hãy cho phép Lyrimuse ghi âm thanh hệ thống trong Cài đặt hệ thống";
+"未读到播放器的声音" = "Không đọc được âm thanh của trình phát";
 "未运行" = "Không chạy";
 "未返回候选" = "Không trả về kết quả";
 "未连接" = "Chưa kết nối";
@@ -2516,9 +2521,11 @@
 "歌曲无歌词或仍在搜索时，在歌词位置显示歌名" = "Hiện tên bài ở vị trí lời khi bài hát không có lời hoặc đang tìm lời";
 "歌曲榜" = "Bài hát hàng đầu";
 "歌曲榜，按「每类列出」的条数，一行一首" = "Bài hát hàng đầu, số lượng theo “Số mục mỗi loại”, mỗi dòng một bài";
+"歌曲歌词" = "Lời bài hát";
 "歌曲简介" = "Giới thiệu bài hát";
 "歌词" = "Lời bài hát";
 "歌词一致性" = "Độ nhất quán của lời";
+"歌词与歌曲时长不符，或播放 MV、电台时，听声音校准歌词" = "Khi lời không khớp thời lượng bài hát, hoặc khi phát video nhạc hay radio, nghe âm thanh để căn thời gian lời";
 "歌词会发给联网翻译" = "Lời được gửi tới dịch vụ dịch trực tuyến";
 "歌词位置" = "Vị trí";
 "歌词使用封面主色；无法获取时为白色" = "Lời dùng màu chính của ảnh bìa; nếu không lấy được thì dùng màu trắng";
@@ -2537,6 +2544,9 @@
 "歌词导入" = "Nhập lời";
 "歌词左端不显示收起键，可在「更多」页左端或用快捷键收起" = "Không hiện nút thu gọn ở đầu trái lời bài hát. Có thể thu gọn ở đầu trái trang “Thêm” hoặc bằng phím tắt";
 "歌词已同步显示" = "Lời bài hát đang hiển thị đồng bộ";
+"歌词已对齐，无需调整" = "Lời đã khớp sẵn";
+"歌词已延后 %@ 秒" = "Đã đưa lời muộn hơn %@ giây";
+"歌词已提前 %@ 秒" = "Đã đưa lời sớm hơn %@ giây";
 "歌词布局" = "Bố cục lời";
 "歌词库" = "Thư viện lời";
 "歌词库中尚无这首歌曲的记录，可先通过「搜索歌词」查找" = "Thư viện lời chưa có bài hát này, hãy dùng “Tìm lời bài hát” để tìm trước";
@@ -2622,6 +2632,7 @@
 "正在同步历史" = "Đang đồng bộ hóa lịch sử";
 "正在同步历史（%1$@/%2$@ 页）" = "Đang đồng bộ hóa lịch sử (trang %1$@/%2$@)";
 "正在同步（%1$@/%2$@）" = "Đang đồng bộ (%1$@/%2$@)";
+"正在听声音…" = "Đang nghe…";
 "正在启用…" = "Đang bật…";
 "正在备份歌词库…" = "Đang sao lưu thư viện lời…";
 "正在安装…" = "Đang cài đặt…";
@@ -2741,6 +2752,7 @@
 "汽水音乐歌曲 ID 一致" = "Cùng ID bài hát Soda Music";
 "汽水音乐歌曲页" = "Trang bài hát Soda Music";
 "汽水音乐的歌词接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "API lời của Soda Music trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau";
+"没听出来，歌词未调整" = "Không nhận ra được. Lời giữ nguyên";
 "没有写入这个文件的权限" = "Không có quyền ghi vào tệp này";
 "没有可翻译为当前译文语言的模型" = "Không có mô hình nào dịch được sang ngôn ngữ dịch hiện tại";
 "没有封面时显示「%@」" = "Hiện “%@” khi không có ảnh bìa";
@@ -3319,6 +3331,7 @@
 "语言不符" = "Ngôn ngữ không khớp";
 "语言不符 %@" = "Ngôn ngữ không khớp: %@";
 "请作者喝杯咖啡" = "Mời tác giả một ly cà phê";
+"请允许 Lyrimuse 录制系统音频" = "Hãy cho phép Lyrimuse ghi âm thanh hệ thống";
 "请先向机器人发送一条消息（群组需先将机器人添加到群中），再核对 Chat ID" = "Gửi cho bot một tin nhắn trước (với nhóm, hãy thêm bot vào nhóm trước), rồi kiểm tra lại Chat ID";
 "请先在此卡片中填写：%@" = "Hãy điền vào thẻ này trước: %@";
 "请先填写 API Key" = "Cần điền API Key";

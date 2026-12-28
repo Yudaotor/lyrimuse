@@ -309,7 +309,7 @@
 "Lyrimuse 正在从临时位置运行" = "Lyrimuse läuft von einem temporären Ort";
 "Lyrimuse 正在从磁盘映像运行" = "Lyrimuse läuft von einem Disk-Image";
 "Lyrimuse 现已支持简体中文" = "Lyrimuse gibt es jetzt auf Deutsch";
-"Lyrimuse 读取播放器的声音，用于灵动岛音浪和播客文字稿对时，不保存声音" = "Lyrimuse liest den Ton des Players für die Audiowelle in der Notch und zum Ausrichten von Podcast-Transkripten. Es wird kein Ton gespeichert";
+"Lyrimuse 读取播放器的声音，用于灵动岛音浪、歌词和播客文字稿对时，不保存声音" = "Lyrimuse liest den Ton des Players für die Audiowelle in der Notch und zum Ausrichten von Liedtexten und Podcast-Transkripten. Es wird kein Ton gespeichert";
 "Lyrimuse 通过此接口读取 %@ 的播放状态，并控制随机、循环、喜欢和音量" = "Lyrimuse liest über diese API den Wiedergabestatus von %@ und steuert Zufallswiedergabe, Wiederholen, Favorit und Lautstärke";
 "Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列" = "Lyrimuse liest über diese API ID und Typ des aktuellen Titels sowie die Warteschlange aus Pear Desktop";
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse liest über diese API die Wiedergabeposition von LX Music und regelt seine Lautstärke";
@@ -743,6 +743,7 @@
 "偏粗" = "Dick";
 "偏细" = "Dünn";
 "停止" = "Stoppen";
+"停止听声音" = "Zuhören stoppen";
 "停止搜索" = "Suche stoppen";
 "停止监视" = "Überwachung beenden";
 "停止自动匹配" = "Automatische Zuordnung stoppen";
@@ -1124,6 +1125,7 @@
 "向指定地址 POST 一段 JSON，适用于对接 Home Assistant、n8n 或自建服务" = "Sendet JSON per POST an eine URL deiner Wahl. Geeignet für Home Assistant, n8n oder deinen eigenen Dienst";
 "含明文凭证；导出为设置与歌词库两个文件，导入将覆盖全部设置" = "Enthält Zugangsdaten im Klartext. Exportiert Einstellungen und Liedtext-Bibliothek als zwei Dateien; der Import ersetzt alle Einstellungen";
 "听了多久，如「17 小时 52 分」" = "Hördauer, z. B. „17 小时 52 分“";
+"听声音对齐" = "Nach Gehör ausrichten";
 "听歌报告" = "Hörberichte";
 "听歌报告会推到所有启用的渠道；有多个渠道时，可在下方「听歌报告」里为每份报告单独选择。点一行可编辑或发送测试，右键可删除" = "Hörberichte gehen an alle aktiven Kanäle. Bei mehreren Kanälen wählst du sie für jeden Bericht unten unter „Hörberichte“. Klicke auf eine Zeile, um sie zu bearbeiten oder einen Test zu senden; Rechtsklick zum Löschen";
 "启动与通知" = "Start & Mitteilungen";
@@ -1298,7 +1300,7 @@
 "大小写/空格" = "Großschreibung/Abstand";
 "大模型" = "KI-Modell";
 "好" = "OK";
-"如有文字稿，打开「跟随声音」可显示" = "Falls es ein Transkript gibt, aktiviere „Dem Ton folgen“, um es anzuzeigen";
+"如有文字稿，打开「播客文字稿」即可显示" = "Falls ein Transkript vorhanden ist, aktiviere „Podcast-Transkripte“, um es anzuzeigen";
 "如果单集页有「转录」，点一下即可显示" = "Falls die Episodenseite „Transkript“ anbietet, klicke darauf, um es hier anzuzeigen";
 "如需使用新版本，请删除此来源后重新添加" = "Um die neue Version zu verwenden, lösche diese Quelle und füge sie erneut hinzu";
 "始终停留在所放置的屏幕" = "Bleibt auf dem Display, auf dem du es platziert hast";
@@ -1612,6 +1614,8 @@
 "已标为纯音乐：不显示歌词，也不自动搜索。采用任一候选将取消标记" = "Als instrumental markiert: Liedtexte werden ausgeblendet und nicht automatisch gesucht. Wenn du einen Treffer verwendest, wird die Markierung entfernt";
 "已标记为歌词正确" = "Als richtig markiert";
 "已校准" = "Kalibriert";
+"已校准 %d 首歌" = "%d Titel kalibriert";
+"已校准 %d 首歌#one" = "%d Titel kalibriert";
 "已校准 %d 首歌在电台上的时间轴" = "%d Titel mit kalibriertem Radio-Timing";
 "已校准 %d 首歌在电台上的时间轴#one" = "%d Titel mit kalibriertem Radio-Timing";
 "已校准 %d 首歌的歌词时间轴" = "%d Titel mit kalibriertem Timing";
@@ -1851,7 +1855,7 @@
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Öffne sct.ftqq.com und melde dich an, indem du den QR-Code mit WeChat scannst – dein SendKey erscheint auf der Startseite. Die vollständige URL lautet https://sctapi.ftqq.com/DeinSendKey.send; füge diese ganze Adresse oben ein";
 "打开/收起菜单栏面板" = "Menüleisten-Panel öffnen/schließen";
 "打开「%@」设置" = "Einstellungen für „%@“ öffnen";
-"打开「跟随声音」可显示文字稿" = "Aktiviere „Dem Ton folgen“, um das Transkript anzuzeigen";
+"打开「播客文字稿」即可显示" = "Aktiviere „Podcast-Transkripte“, um es anzuzeigen";
 "打开备份文件夹" = "Backup-Ordner öffnen";
 "打开导出页…" = "Exportseite öffnen …";
 "打开并登录后将自动连接" = "Verbindet sich automatisch, sobald es geöffnet ist und du angemeldet bist";
@@ -2287,6 +2291,7 @@
 "智能" = "Smart";
 "智能算法" = "Smarte Zuordnung";
 "智谱" = "Zhipu GLM";
+"暂不支持这首歌的语言" = "Die Sprache dieses Titels wird noch nicht unterstützt";
 "暂停后" = "Bei Pause";
 "暂停多久后收起" = "Verzögerung vor dem Einklappen";
 "暂停提交到 ListenBrainz" = "Senden an ListenBrainz pausieren";
@@ -2480,6 +2485,7 @@
 "未记录" = "Nicht erfasst";
 "未设置" = "Nicht festgelegt";
 "未读到声音，请在系统设置中允许 Lyrimuse 录制系统音频" = "Kein Ton erkannt. Erlaube Lyrimuse in den Systemeinstellungen, Systemaudio aufzunehmen";
+"未读到播放器的声音" = "Kein Ton vom Player erkannt";
 "未运行" = "Läuft nicht";
 "未返回候选" = "Kein Treffer geliefert";
 "未连接" = "Nicht verbunden";
@@ -2646,9 +2652,11 @@
 "歌曲无歌词或仍在搜索时，在歌词位置显示歌名" = "Zeigt den Titelnamen anstelle des Liedtexts, solange keiner da ist oder noch gesucht wird";
 "歌曲榜" = "Top-Titel";
 "歌曲榜，按「每类列出」的条数，一行一首" = "Top-Titel, so viele wie „Einträge je Liste“, einer pro Zeile";
+"歌曲歌词" = "Liedtexte";
 "歌曲简介" = "Infos zum Titel";
 "歌词" = "Liedtext";
 "歌词一致性" = "Liedtext-Übereinstimmung";
+"歌词与歌曲时长不符，或播放 MV、电台时，听声音校准歌词" = "Passt der Liedtext nicht zur Titellänge oder läuft ein Musikvideo oder Radio, wird er anhand des Tons ausgerichtet";
 "歌词会发给联网翻译" = "Liedtexte werden an Online-Übersetzer gesendet";
 "歌词位置" = "Liedtext-Position";
 "歌词使用封面主色；无法获取时为白色" = "Der Liedtext nutzt die Hauptfarbe des Covers oder Weiß, wenn keine verfügbar ist";
@@ -2667,6 +2675,9 @@
 "歌词导入" = "Liedtext-Import";
 "歌词左端不显示收起键，可在「更多」页左端或用快捷键收起" = "Links neben dem Liedtext erscheint keine Einklapptaste. Klappe über den linken Rand der Seite „Mehr“ oder per Tastaturkurzbefehl ein";
 "歌词已同步显示" = "Liedtext wird angezeigt";
+"歌词已对齐，无需调整" = "Liedtext ist bereits synchron";
+"歌词已延后 %@ 秒" = "Liedtext um %@ s verzögert";
+"歌词已提前 %@ 秒" = "Liedtext um %@ s vorgezogen";
 "歌词布局" = "Liedtext-Layout";
 "歌词库" = "Liedtext-Bibliothek";
 "歌词库中尚无这首歌曲的记录，可先通过「搜索歌词」查找" = "Dieser Titel ist noch nicht in der Liedtext-Bibliothek. Suche zuerst mit „Liedtext suchen“";
@@ -2752,6 +2763,7 @@
 "正在同步历史" = "Verlauf wird synchronisiert";
 "正在同步历史（%1$@/%2$@ 页）" = "Verlauf wird synchronisiert (Seite %1$@ von %2$@)";
 "正在同步（%1$@/%2$@）" = "Wird synchronisiert (%1$@/%2$@)";
+"正在听声音…" = "Hört zu …";
 "正在启用…" = "Wird gestartet …";
 "正在备份歌词库…" = "Bibliothek wird gesichert …";
 "正在安装…" = "Wird installiert …";
@@ -2873,6 +2885,7 @@
 "汽水音乐歌曲 ID 一致" = "Gleiche Soda Music-Song-ID";
 "汽水音乐歌曲页" = "Songseite in Soda Music";
 "汽水音乐的歌词接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Die Liedtext-API von Soda Music hat unbekannte Daten geliefert (die API hat sich vielleicht geändert). Das heißt nicht, dass der Titel keinen Text hat; ein späteres Update behebt das meist";
+"没听出来，歌词未调整" = "Nicht erkannt. Liedtext unverändert";
 "没有写入这个文件的权限" = "Keine Berechtigung, in diese Datei zu schreiben";
 "没有可翻译为当前译文语言的模型" = "Kein Modell kann in deine Übersetzungssprache übersetzen";
 "没有封面时显示「%@」" = "Zeigt „%@“, wenn kein Cover vorhanden ist";
@@ -3460,6 +3473,7 @@
 "语言不符" = "Sprache passt nicht";
 "语言不符 %@" = "Sprache passt nicht: %@";
 "请作者喝杯咖啡" = "Spendier dem Autor einen Kaffee";
+"请允许 Lyrimuse 录制系统音频" = "Erlaube Lyrimuse, Systemaudio aufzunehmen";
 "请先向机器人发送一条消息（群组需先将机器人添加到群中），再核对 Chat ID" = "Sende dem Bot zuerst eine Nachricht (füge ihn bei einer Gruppe zuerst hinzu) und prüfe dann die Chat-ID";
 "请先在此卡片中填写：%@" = "Fülle zuerst %@ aus";
 "请先填写 API Key" = "API Key erforderlich";

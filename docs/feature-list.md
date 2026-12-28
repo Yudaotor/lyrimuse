@@ -34,7 +34,8 @@ These features stay off after you install. Turn them on in Settings first (some 
 | [Lock hand-picked lyrics](#feature-lock-hand-picked) | Settings › Lyrics › Source › Lock Hand-Picked Lyrics |
 | [Translate when none is provided](#feature-machine-translation) | Settings › Lyrics › Language › Translate When None Is Provided |
 | [Split long lines, join short ones](#feature-split-join-lines) | Settings › Lyrics › Timing & Breaks › Split Long Lines |
-| [Transcripts that follow the audio when a Spotify episode has ads](#feature-transcript-follows-audio) | Settings › Lyrics › Timing & Breaks › Follow the Audio |
+| [Transcripts that follow the audio when a Spotify episode has ads](#feature-transcript-follows-audio) | Settings › Lyrics › Timing & Breaks › Podcast Transcripts |
+| [Align lyrics by listening](#feature-lyrics-align-by-listening) | Settings › Lyrics › Timing & Breaks › Song Lyrics |
 | [Notch lyrics](#feature-notch-lyrics) | Settings › Lyrics Display › Notch › Notch Lyrics |
 | [Live Activities](#feature-live-activities) | Settings › Lyrics Display › Live Activities › Live Activities |
 | [Menu bar lyrics](#feature-menu-bar-lyrics) | Settings › Lyrics Display › Menu Bar › Menu Bar Lyrics |
@@ -298,7 +299,16 @@ Move all lyrics earlier or later, optionally for one player only. Single songs g
 Spotify inserts ads into some podcast episodes, which throws the transcript’s timing off. When this is on, Lyrimuse listens to a few seconds of the player’s audio, recognizes the speech on this Mac and finds the matching place in the transcript; during ads the transcript is hidden. Neither the audio nor the recognized text is saved or uploaded. Requires macOS 26 or later, and some languages need a system language download first.
 
 - Off by default
-- Settings: Lyrics › Timing & Breaks › Follow the Audio
+- Settings: Lyrics › Timing & Breaks › Podcast Transcripts
+
+<a id="feature-lyrics-align-by-listening"></a>
+
+### Align lyrics by listening
+
+When lyrics run early or late, choose “Align by Listening” in the “⋯” menu of the Lyrics Window. Lyrimuse listens for a few seconds to a minute, works out the difference and moves the lyrics; you can undo it. When it can’t tell, nothing changes. Turn on the setting to do this automatically when lyrics don’t match the song’s length, or a music video or radio is playing; songs you adjusted by hand are left alone. Speech is recognized on this Mac, and neither the audio nor the recognized text is saved or uploaded. Works with Mandarin, Cantonese, English and Japanese. Requires macOS 26 or later, and some languages need a system language download first.
+
+- Off by default
+- Settings: Lyrics › Timing & Breaks › Song Lyrics
 
 <a id="section-display"></a>
 
@@ -1075,7 +1085,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 406 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 407 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1104,7 +1114,8 @@ Every setting in the Settings window, by where it lives: 406 in all. Type a name
 - **Split Long Lines**: Lines too long to fit are split and shown in parts
 - **Join Short Lines**: Adjacent short lines are merged when they fit on one line
 - **Timing Offset**: Positive values show lyrics earlier, negative values later
-- **Follow the Audio**: When a Spotify episode has ads inserted, listen to the audio to time the transcript
+- **Podcast Transcripts**: When a Spotify episode has ads inserted, listen to the audio to time the transcript
+- **Song Lyrics**: When lyrics don’t match the song’s length, or a music video or radio is playing, listen to the audio to time the lyrics
 
 ### Lyrics › Lyrics Library
 
