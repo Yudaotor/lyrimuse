@@ -13,8 +13,8 @@ import (
 //
 // App 优先显示 lyrics_roma,导出的 .roma.lrc 也是它;预生成的那份不重算,就一直停在生成那天的算法上。
 // 只换我们自己生成的:手改过的(manual_lyrics)、粤语歌(读音只认粤拼)、台语歌(不标读音)整条跳过;其余交给 helper 判
-// (stale_roma:逐行跟现算比,八成以上一字不差才算,见 LyricsRomanization.refreshedGeneratedRomanization),歌词源给的
-// 对不上、原样不动。helper 判过才在回包里带 stale_checked,比引擎旧的 helper 不认这个入参,不带就不换。其余流程同
+// (stale_roma:逐行跟现算、跟旧读法各比一次,有一份八成以上一字不差才算,见 LyricsRomanization.refreshedGeneratedRomanization),
+// 歌词源给的对不上、原样不动。helper 判过才在回包里带 stale_checked,比引擎旧的 helper 不认这个入参,不带就不换。其余流程同
 // koreanroma.go(后台、锁外调 helper,写回时正文和读音都还是当初那份才换,没跑完不记水位)。见 10 章决策 43。
 
 // staleRomaDelay:启动后等这么久再开始,排在韩文那道迁移后面,不跟启动后第一轮解析抢资源。
@@ -114,22 +114,28 @@ type storedRomaRegeneration struct {
 	unsupported, cleared error
 }
 
+// regenerateRest:两条之间歇多久(= 上一条用了多久)。返回 false = ctx 取消了。单测换成记录的。
+var regenerateRest = sleepCtx
+
 // kana 是条目借来的假名标注;写回时它也得还是当初那份。
 type storedRomaItem struct{ key, lyrics, roma, kana string }
 
 // regenerateStoredRoma 把候选逐条交给 helper,该换的换掉,返回换了几条、是不是全部问成也存成了(调用方据此记水位)。
 // helper 是子进程,锁外调;写回时正文和读音都还是当初读到的那份才换(期间被重评分、手改过的不动)。找不到 helper、
-// 调用出错、中途收到退出信号、换完没存成都算没跑完。
+// 调用出错、中途收到退出信号、换完没存成都算没跑完。每问完一条歇一段跟它一样长的时间,全库几千条时 CPU 最多占半个核。
 func regenerateStoredRoma(ctx context.Context, items []storedRomaItem, m storedRomaRegeneration) (int, bool) {
 	fresh := make(map[string]string)
 	complete := true
 	failed := 0
+	var busy time.Duration
 	for _, it := range items {
-		if !waitLowPowerOff(ctx) {
+		if !regenerateRest(ctx, busy) || !waitLowPowerOff(ctx) {
 			complete = false
 			break
 		}
+		started := time.Now()
 		roma, err := m.regenerate(it)
+		busy = time.Since(started)
 		if m.cleared != nil && errors.Is(err, m.cleared) {
 			fresh[it.key] = ""
 			continue

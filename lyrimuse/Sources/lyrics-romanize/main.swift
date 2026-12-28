@@ -3,7 +3,7 @@ import LyrimuseCore
 
 // 歌词罗马音预生成小助手。引擎(Go)算不了这一步 —— 日文**必须**走 CFStringTokenizer
 // 形态分析(不能用 ICU 通用音译:汉字是中日共用的,Any-Latin 会一律按普通话读,
-// 「火曜日の朝は」→"huǒ yào rìno cháoha"),中文走 ICU `applyingTransform(.toLatin)`,这两样是 Apple 的
+// 「火曜日の朝は」→"huǒ yào rìno cháoha"),中文走 ICU `.toLatin` 加系统中文分词器(`MandarinReading`),这两样是 Apple 的
 // 系统能力,Go 里没有对应物;韩文按读音规则(`KoreanRomanization`),跟 App 现算共用同一份 Swift 实现,
 // 也不在 Go 里另写一份。所以拆成一个独立的 Swift 可执行文件打包进
 // Contents/Resources/,由引擎按相对路径调用 —— 跟 lyrics-translate / media-control

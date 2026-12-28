@@ -28,7 +28,7 @@ import (
 // 粤拼是纯查表(rime-cantonese 词典 go:embed 进本二进制,见 jyutping.go),Go 自己就算得出。
 // 而日文读音**必须**走 CFStringTokenizer 形态分析(不能用 ICU 通用音译:汉字是中日共用的,
 // Any-Latin 会一律按普通话读,「火曜日の朝は」→"huǒ yào rìno cháoha"),中文走 ICU
-// applyingTransform(.toLatin) —— 这两样是 Apple 的系统能力,Go 里没有对应物;韩文按读音规则
+// `.toLatin` 加系统中文分词器(MandarinReading)—— 这两样是 Apple 的系统能力,Go 里没有对应物;韩文按读音规则
 // (KoreanRomanization),跟 App 现算共用同一份 Swift 实现,不在这里另写一份。所以拆成
 // lyrics-romanize 这个 Swift 子进程,跟 lyrics-translate 同一个形态。
 //

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestIsStaleRomaCandidate(t *testing.T) {
@@ -122,6 +123,35 @@ func TestMigrateStaleGeneratedRomaStopsOnOldHelper(t *testing.T) {
 	}
 	if migrationDone(migrationStaleGeneratedRoma, migrationStaleGeneratedRomaVersion) {
 		t.Error("没问成不该记水位")
+	}
+}
+
+// 每问完一条歇一段跟它一样长的时间;歇着的时候收到退出信号就停,不记水位。
+func TestRegenerateStoredRomaRestsBetweenItems(t *testing.T) {
+	saved := regenerateRest
+	t.Cleanup(func() { regenerateRest = saved })
+	const work = 3 * time.Millisecond
+	entries := map[string]enrichEntry{}
+	for _, k := range []string{"A|one|X", "A|two|X", "A|three|X"} {
+		entries[k] = enrichEntry{Lyrics: bt("[00:01.00]我爱你"), LyricsRoma: bt("[00:01.00]wo ai ni")}
+	}
+	asked := 0
+	withStaleRomaFixture(t, entries, func(string, string, string) (string, error) {
+		asked++
+		time.Sleep(work)
+		return "", nil
+	})
+	var rests []time.Duration
+	regenerateRest = func(_ context.Context, d time.Duration) bool {
+		rests = append(rests, d)
+		return len(rests) < 3
+	}
+	runStaleRomaMigration()
+	if len(rests) != 3 || rests[0] != 0 || rests[1] < work || rests[2] < work {
+		t.Errorf("第一条之前不歇、之后每条歇满上一条的用时,实得 %v", rests)
+	}
+	if asked != 2 || migrationDone(migrationStaleGeneratedRoma, migrationStaleGeneratedRomaVersion) {
+		t.Errorf("歇着时收到退出信号应停下、不记水位,实问 %d", asked)
 	}
 }
 
