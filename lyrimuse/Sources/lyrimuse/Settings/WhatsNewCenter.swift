@@ -2,7 +2,7 @@ import Foundation
 import LyrimuseCore
 
 /// 更新之后的提示(判据在 Core `WhatsNew`):主版本或次版本升级后,第一次打开菜单栏面板时顶部出一条「已更新到 X」,
-/// 摆出来一次就记下、之后不再出;点它开「本次更新」卡片(`WhatsNewWindow`)。菜单栏右键菜单「查看本次更新…」和深链
+/// 出过一次(`BannerSeenGate`)就记下、之后不再出;点它开「本次更新」卡片(`WhatsNewWindow`)。菜单栏右键菜单「查看本次更新…」和深链
 /// `whats-new` 随时开同一张卡片。
 ///
 /// 启动时 `start()` 定这次的基准版本并记下当前版本。几个键都是机器专属的(ConfigPortability.machineLocalDefaultsKeys)。
@@ -83,8 +83,11 @@ final class WhatsNewCenter {
         }
     }
 
-    /// 面板把横条摆出来了:这一版不再出。正开着的面板自己留着那一条到收起。
-    func bannerShown() {
+    /// 面板摆出、换下、点了横条时报给它;算出过时记下(`bannerShown`)。
+    private(set) lazy var bannerGate = BannerSeenGate { [weak self] in self?.bannerShown() }
+
+    /// 横条出过了:这一版不再出。正开着的面板自己留着那一条到收起。
+    private func bannerShown() {
         guard let bannerVersion else { return }
         if debugBanner {
             setDebugBanner(false)

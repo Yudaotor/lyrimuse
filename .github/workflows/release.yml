@@ -498,7 +498,8 @@ jobs:
 
       # build.sh compiles the Bergamot translation helper from pinned upstream sources (~10 min per arch) unless
       # these caches already hold it. Restore only, never save: a tag reads caches of main and of the tag itself,
-      # and only bergamot-cache.yml, running on main, writes them. Path and key must be spelled exactly as there.
+      # a prebuild on dev reads caches of dev and of main, and only bergamot-cache.yml, running on main, writes them.
+      # Path and key must be spelled exactly as there.
       # x86_64 is for the case where this job has to compile that half itself.
       - name: Bergamot helper cache key
         id: bergamot

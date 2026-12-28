@@ -282,10 +282,11 @@ struct LyricsBatchImportSheet: View {
 
     private func target(_ item: LyricsBatchImport.Item) -> LyricsBatchImport.Option? { selection.target(item) }
 
-    private func bucketTitle(_ b: Bucket, items: [LyricsBatchImport.Item]) -> String {
+    /// 「将导入」那一段数的是真会导入的,跟按钮同一份;别的段数这一段有几组。
+    private func bucketTitle(_ b: Bucket, items: [LyricsBatchImport.Item], importing: LyricsBatchImportPlan.Importing) -> String {
         let n = "\(items.count)"
         switch b {
-        case .ready: return String(format: L10n.t("将导入 %@"), n)
+        case .ready: return String(format: L10n.t("将导入 %@"), "\(importing.songCount(among: items))")
         case .choose:
             return String(format: LyricsBatchImportPlan.asksToConfirm(items) ? L10n.t("请确认对应的歌曲 %@")
                                                                              : L10n.t("对应多首歌曲，请选择 %@"), n)
@@ -300,14 +301,14 @@ struct LyricsBatchImportSheet: View {
     private func planList(_ plan: LyricsBatchImport.Plan) -> some View {
         let selection = selection
         let grouped = Dictionary(grouping: plan.items, by: selection.bucket)
-        let superseded = selection.importing(plan.items).superseded
+        let importing = selection.importing(plan.items)
         return List {
             ForEach(Bucket.allCases, id: \.self) { b in
                 if let items = grouped[b], !items.isEmpty {
                     Section {
-                        ForEach(items) { item in row(item, bucket: b, superseded: superseded.contains(item.id)) }
+                        ForEach(items) { item in row(item, bucket: b, superseded: importing.superseded.contains(item.id)) }
                     } header: {
-                        bucketHeader(b, items: items)
+                        bucketHeader(b, items: items, importing: importing)
                     }
                 }
             }
@@ -317,8 +318,9 @@ struct LyricsBatchImportSheet: View {
 
     /// 段标题;没有对应歌曲的那一段旁边说明勾着的会去哪,放不下就换到标题下面一行。
     @ViewBuilder
-    private func bucketHeader(_ b: Bucket, items: [LyricsBatchImport.Item]) -> some View {
-        let title = Text(bucketTitle(b, items: items))
+    private func bucketHeader(_ b: Bucket, items: [LyricsBatchImport.Item],
+                              importing: LyricsBatchImportPlan.Importing) -> some View {
+        let title = Text(bucketTitle(b, items: items, importing: importing))
         if b == .unmatched, items.contains(where: { $0.canStore == true }) {
             let note = Text(L10n.t("勾选的文件存入导入库，播放到对应歌曲时使用"))
                 .font(.caption)
@@ -458,32 +460,36 @@ struct LyricsBatchImportSheet: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if importedCount == nil, prepared != nil {
-                // 说明单独一行、能折行:跟下拉、按钮挤在一行时长语言被截掉半句。
-                Text(mode.explanation)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            if importedCount == nil, prepared != nil { modeRow }
             footerControls
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
     }
 
+    /// 导入方式和它的说明单独一行,别跟按钮挤:长语言下拉、「导入失败」、两颗按钮合起来超过面板最窄的宽度。说明能折行。
+    private var modeRow: some View {
+        HStack(spacing: 12) {
+            Text(L10n.t("导入方式"))
+                .foregroundStyle(.secondary)
+                .fixedSize()
+            SettingsGlassMenuPicker(selection: $mode, options: LyricsBatchImport.Mode.allCases, label: \.title, compact: true)
+                .fixedSize()
+                .disabled(importPhase != nil)
+            Text(mode.explanation)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private var footerControls: some View {
         HStack(spacing: 12) {
-            if importedCount == nil, prepared != nil {
-                Text(L10n.t("导入方式"))
-                    .foregroundStyle(.secondary)
-                SettingsGlassMenuPicker(selection: $mode, options: LyricsBatchImport.Mode.allCases, label: \.title, compact: true)
-                    .fixedSize()
-                    .disabled(importPhase != nil)
-            }
             if importFailed {
                 Label(L10n.t("导入失败，请重试"), systemImage: "exclamationmark.triangle.fill")
                     .font(.callout)
                     .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             if importedCount != nil || prepared == nil {
@@ -494,6 +500,7 @@ struct LyricsBatchImportSheet: View {
                 Button(L10n.t("取消")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                     .settingsGlassButtons(inSheet: true)
+                    .fixedSize()
                     .disabled(importPhase != nil)
                 let importing = importing
                 Button(importButtonTitle(songs: importing.songs.count, stored: importing.stored.count)) {
@@ -501,6 +508,7 @@ struct LyricsBatchImportSheet: View {
                 }
                 .keyboardShortcut(.defaultAction)
                 .settingsProminentGlassButton(tint: .accentColor, inSheet: true)
+                .fixedSize()
                 .disabled(importing.isEmpty || importPhase != nil)
             }
         }

@@ -2172,7 +2172,7 @@ struct LyricsWindowView: View {
                 if isIdle {
                     miniIdleView
                 } else {
-                    MiniWindowScaffold(deckReserve: miniDeckReserve, deckBottomInset: Self.miniDeckBottomInset,
+                    MiniWindowScaffold(deckReserve: miniDeckReserve, deckBottomInset: Self.miniDeckBottomInset, barHeight: Self.miniBarHeight,
                                        minLyricsHeight: Self.miniSmallestFontSize(fontSize) * 2.5) {
                         miniTopInfo(windowSize: geo.size)
                     } lyrics: {
@@ -2720,14 +2720,14 @@ struct LyricsWindowView: View {
 
     /// 控制条的高度(玻璃胶囊 22 内容 + 上下 6 内衬 = 34)。
     private static let miniDeckHeight: CGFloat = 34
-    /// 底边进度条**占的布局高度**。静止和悬停一律是它,变粗只是往上溢出地画,见 miniProgressBar。
+    /// 底边进度条自己的高度,静止和悬停一律是它,变粗只是往上溢出地画(见 miniProgressBar)。歌词下面至少留这么高。
     private static let miniBarHeight: CGFloat = 3
     /// 悬停时进度条画多粗。
     private static let miniBarHoverHeight: CGFloat = 7
     /// 歌词区下面给控制条常驻预留的高度:从窗底量到控制条上沿,再留 4pt 空。进度条钉在窗底、
-    /// 不参与布局,所以这里不扣它的高度(见 07 章决策 253)。
+    /// 就在这一格里,不另加它的高度(见 07 章决策 253)。
     ///
-    /// 控制条被整个关掉(`miniShowsControls` 为 false)时不留 —— 那格就是白白吃掉的歌词高度。
+    /// 控制条被整个关掉(`miniShowsControls` 为 false)时不留 —— 那格就是白白吃掉的歌词高度;骨架仍会给进度条留它那一条。
     /// 预览里照样留:预览要画的是"没悬停时这扇窗的样子",少了这一格歌词位置就对不上。
     private var miniDeckReserve: CGFloat {
         guard playback.miniShowsControls else { return 0 }
@@ -2753,10 +2753,8 @@ struct LyricsWindowView: View {
     /// (拖到一半这首播完、进度条所在分支整块被摘掉)不会调 onEnded,用 `@State` 的话会永久
     /// 冻在最后一次 onChanged 的值。
     ///
-    /// **悬停变粗不许改这一条占的布局高度。** 它是那个 VStack 的最后一格,长高 4pt 就等于
-    /// 把上面整块歌词往上顶 4pt —— 表现是"鼠标一放上去,歌词整块跳一下"。
-    /// 现在布局恒占 `miniBarHeight`,变粗是**底对齐地往上溢出着画**(SwiftUI 默认不裁剪),
-    /// 溢出的那 4pt 落在歌词区底部的 Spacer 上,盖不到任何字。
+    /// 它叠在窗底(`MiniWindowScaffold` 的 `bar`),不在歌词那一列里。自己的高度恒为 `miniBarHeight`,悬停变粗是**底对齐地
+    /// 往上溢出着画**(SwiftUI 默认不裁剪):溢出的那 4pt 落在歌词下面给控制条留的那一格里,盖不到字。
     private var miniProgressBar: some View {
         let total = playback.currentDurationMs ?? 0
         let thick = miniControlsVisible ? Self.miniBarHoverHeight : Self.miniBarHeight

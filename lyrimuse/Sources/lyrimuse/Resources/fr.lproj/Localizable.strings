@@ -1392,8 +1392,8 @@
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Copie « Lyrimuse » pour le coller comme nom de l’app";
 "将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加" = "Ajoute à Last.fm les écoutes présentes uniquement sur ListenBrainz ; celles présentes des deux côtés ne sont pas ajoutées à nouveau";
 "将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "Cette écoute de « %@ » sera supprimée de ListenBrainz à la prochaine heure pile";
-"将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Supprime les %d enregistrements locaux, y compris les paroles modifiées ou choisies parmi les résultats, ainsi que leurs fichiers de paroles exportés. Une sauvegarde est faite automatiquement avant, restaurable via « Restaurer depuis la sauvegarde auto » dans ce menu. Les morceaux seront réassociés à leur prochaine lecture";
-"将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词#one" = "Supprime %d enregistrement local, y compris les paroles modifiées ou choisies parmi les résultats, ainsi que son fichier de paroles exporté. Une sauvegarde est faite automatiquement avant, restaurable via « Restaurer depuis la sauvegarde auto » dans ce menu. Les morceaux seront réassociés à leur prochaine lecture";
+"将删除全部 %d 条本地记录，包括手动编辑和从候选中采用的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Supprime les %d enregistrements locaux, y compris les paroles modifiées ou choisies parmi les résultats, ainsi que leurs fichiers de paroles exportés. Une sauvegarde est faite automatiquement avant, restaurable via « Restaurer depuis la sauvegarde auto » dans ce menu. Les morceaux seront réassociés à leur prochaine lecture";
+"将删除全部 %d 条本地记录，包括手动编辑和从候选中采用的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词#one" = "Supprime %d enregistrement local, y compris les paroles modifiées ou choisies parmi les résultats, ainsi que son fichier de paroles exporté. Une sauvegarde est faite automatiquement avant, restaurable via « Restaurer depuis la sauvegarde auto » dans ce menu. Les morceaux seront réassociés à leur prochaine lecture";
 "将删除动态封面和联网查询的缓存并立即重启，用到时会重新获取；设置、歌词与播放记录不受影响" = "Les illustrations animées et les recherches en cache seront supprimées et Lyrimuse redémarrera aussitôt, puis les récupérera au besoin. Réglages, paroles et historique d’écoute sont conservés";
 "将删除本机的全部账号凭证、密钥与设置，下次启动时重新显示设置引导。备份与导出的文件不受影响，没有备份时请先备份" = "Efface tous les identifiants de compte, clés et réglages de ce Mac. L’assistant de configuration se relancera au prochain démarrage. Sauvegardes et fichiers exportés sont conservés. Sans sauvegarde, faites-en une d’abord";
 "将听歌报告推送到手机、群聊或自建服务" = "Envoie les bilans d’écoute sur votre téléphone, dans des groupes ou sur votre propre service";
@@ -1761,7 +1761,7 @@
 "当前条目" = "Entrée actuelle";
 "当前条目无歌词" = "L’entrée actuelle n’a pas de paroles";
 "当前歌词" = "Ligne actuelle";
-"当前歌词为手动修改或手动采纳，并非下方自动决策的结果" = "Les paroles actuelles ont été modifiées ou choisies par vous, pas par la décision automatique ci-dessous";
+"当前歌词为手动修改或手动采用，并非下方自动决策的结果" = "Les paroles actuelles ont été modifiées ou choisies par vous, pas par la décision automatique ci-dessous";
 "当前歌词的出处" = "Origine des paroles actuelles";
 "当前演唱的歌词" = "Ligne chantée en ce moment";
 "当前版本的 Lyrimuse 无法识别此脚本的清单，未加载" = "Cette version de Lyrimuse ne reconnaît pas le manifeste de ce script : non chargé";
@@ -2205,7 +2205,7 @@
 "无法读取该文件（需保存为 UTF-8 文本），未保存" = "Impossible de lire le fichier (enregistrez-le en texte UTF-8) ; non enregistré";
 "无法读取这个文件" = "Impossible de lire ce fichier";
 "无法读取这份备份" = "Impossible de lire cette sauvegarde";
-"无法读取这首歌曲的歌词内容（歌词文件缺失或损坏）。为避免覆盖磁盘上的内容，暂时无法保存修改。可通过「搜索候选歌词」重新采纳" = "Impossible de lire les paroles de ce morceau (fichier manquant ou endommagé) : l’enregistrement est désactivé pour ne pas écraser le contenu du disque. Utilisez « Rechercher des paroles » pour en adopter une nouvelle copie";
+"无法读取这首歌曲的歌词内容（歌词文件缺失或损坏）。为避免覆盖磁盘上的内容，暂时无法保存修改。可通过「搜索候选歌词」重新采用" = "Impossible de lire les paroles de ce morceau (fichier manquant ou endommagé) : l’enregistrement est désactivé pour ne pas écraser le contenu du disque. Utilisez « Rechercher des paroles » pour en adopter une nouvelle copie";
 "无法读取这首歌曲的解析记录" = "Impossible de lire la décision de paroles de ce morceau";
 "无法读取部分播放器的播放状态，其歌词无法随播放同步" = "L’état de lecture de certains lecteurs est illisible, leurs paroles ne restent donc pas synchronisées";
 "无法运行测试" = "Le test n’a pas pu s’exécuter";
@@ -3510,6 +3510,7 @@
 "请检查令牌或账号" = "Vérifiez le jeton ou le compte";
 "请检查网络和地址" = "Vérifiez votre réseau et l’URL";
 "请检查网络；在部分网络环境下，Telegram 需开启系统代理才能连接" = "Vérifiez votre réseau. Sur certains réseaux, Telegram n’est joignable que via le proxy du système";
+"请检查记录文件的读取权限" = "Vérifiez que Lyrimuse a le droit de lire le fichier d’enregistrements";
 "请求地址可能包含令牌，分享截图前请注意遮盖" = "Les URL des requêtes peuvent contenir des jetons ; masquez-les avant de partager une capture";
 "请求权限" = "Demander l’accès";
 "请求系统授权" = "Demander l’accès";
@@ -3650,7 +3651,7 @@
 "这里是更后面的歌词" = "Et le reste des paroles suit";
 "这里是译文示例" = "Voici la traduction";
 "这里是读音示例" = "Voici la romanisation";
-"这里显示本机记录的播放，连接账号可同步" = "Affiche les lectures enregistrées sur ce Mac ; connecte un compte pour synchroniser";
+"这里显示本机记录的播放，连接账号可同步" = "Affiche les lectures enregistrées sur ce Mac ; connectez un compte pour synchroniser";
 "这首歌" = "Ce morceau";
 "这首歌曲为纯音乐" = "Ce morceau est instrumental";
 "这首歌曲仅有纯文本歌词，无时间轴。可搜索带时间轴的歌词" = "Ce morceau n’a que des paroles en texte brut, sans minutage. Vous pouvez rechercher des paroles synchronisées";

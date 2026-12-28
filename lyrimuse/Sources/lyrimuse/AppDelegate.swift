@@ -774,7 +774,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// 掀开锁屏时盖住的显示面(`ScreenLockVeil`)。`shieldWindowLowered` 比 `screenIsUnlocked` 早到最多零点几秒,也早于桌面露出来,
-    /// 先按它掀。两个通知都没收到时,解锁后换前台 App 那一下在后台问一次会话锁没锁。
+    /// 先按它掀。两个通知都没收到时,解锁后换前台 App、切回这个用户那一下在后台问一次会话锁没锁。
     private func startLiftingLockVeil() {
         let veil = ScreenLockVeil.shared
         veil.willLift = { LocalPlaybackSource.shared.catchUpLines() }
@@ -785,16 +785,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
-        ) { note in
+        ) { [weak self] note in
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-            let isLoginWindow = app?.bundleIdentifier == "com.apple.loginwindow"
-            MainActor.assumeIsolated {
-                guard ScreenLockVeil.shared.isVeiled, !isLoginWindow else { return }
-                Task {
-                    let locked = await Task.detached(priority: .userInitiated) { MainThreadThrottle.screenIsLocked() }.value
-                    if !locked { ScreenLockVeil.shared.lift() }
-                }
-            }
+            guard app?.bundleIdentifier != "com.apple.loginwindow" else { return }
+            MainActor.assumeIsolated { self?.liftLockVeilIfUnlocked() }
+        }
+    }
+
+    /// 盖着的时候在后台问一次会话锁没锁,没锁就掀开。
+    private func liftLockVeilIfUnlocked() {
+        guard ScreenLockVeil.shared.isVeiled else { return }
+        Task {
+            let locked = await Task.detached(priority: .userInitiated) { MainThreadThrottle.screenIsLocked() }.value
+            if !locked { ScreenLockVeil.shared.lift() }
         }
     }
 
@@ -839,7 +842,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             (NSWorkspace.willSleepNotification, { $0.systemIsAsleep = true }),
             (NSWorkspace.didWakeNotification, { $0.systemIsAsleep = false; $0.rereadDisplayAfterWake() }),
             (NSWorkspace.sessionDidResignActiveNotification, { $0.sessionIsInactive = true }),
-            (NSWorkspace.sessionDidBecomeActiveNotification, { $0.sessionIsInactive = false; $0.rereadDisplayAfterWake() }),
+            (NSWorkspace.sessionDidBecomeActiveNotification, {
+                $0.sessionIsInactive = false
+                $0.rereadDisplayAfterWake()
+                $0.liftLockVeilIfUnlocked()
+            }),
         ]
         for (name, update) in workspaceEvents {
             workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in

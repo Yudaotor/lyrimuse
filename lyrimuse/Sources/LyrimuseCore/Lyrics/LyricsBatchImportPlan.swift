@@ -99,6 +99,12 @@ public enum LyricsBatchImportPlan {
         /// 勾着、但跟另一组是同一首而不用的。
         public let superseded: Set<Int>
         public var isEmpty: Bool { songs.isEmpty && stored.isEmpty }
+
+        /// 这几组里真会写进歌曲的有几组:取消勾选的、被另一个文件顶掉的不算。
+        public func songCount(among items: [Item]) -> Int {
+            let ids = Set(songs.map(\.id))
+            return items.count { ids.contains($0.id) }
+        }
     }
 
     /// 用户在面板上选的。
@@ -162,7 +168,8 @@ public enum LyricsBatchImportPlan {
         }
 
         /// 同一首歌只导一组:挑歌之后几组对到同一首(「01. 晴天」挑了《晴天》、又有「周杰伦 - 晴天」),或几个子文件夹里有同一首
-        /// 库里没有的歌,各发一组的话后写的盖掉先写的、结果页也多算。留带逐字的、再是行数多的那组。
+        /// 库里没有的歌,各发一组的话后写的盖掉先写的、结果页也多算。留带逐字的、再是
+        /// 不是纯文本的、再是行数多的那组,跟引擎 `importBetter` 同一套。
         private func dedupe(_ items: [Item]) -> [Item] {
             func groupKey(_ item: Item) -> String? {
                 if item.status == .unmatched {
@@ -174,6 +181,8 @@ public enum LyricsBatchImportPlan {
             func better(_ a: Item, _ b: Item) -> Bool {
                 let wa = a.hasWordTiming == true, wb = b.hasWordTiming == true
                 if wa != wb { return wa }
+                let pa = a.plainText == true, pb = b.plainText == true
+                if pa != pb { return pb }
                 return (a.lines ?? 0) > (b.lines ?? 0)
             }
             var best: [String: Item] = [:]

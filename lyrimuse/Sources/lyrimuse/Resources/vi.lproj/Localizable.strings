@@ -1302,7 +1302,7 @@
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Sao chép “Lyrimuse” để dán làm tên ứng dụng";
 "将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加" = "Thêm vào Last.fm các lượt phát chỉ có trên ListenBrainz; lượt phát đã có ở cả hai bên sẽ không được thêm lại";
 "将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "Lượt phát “%@” này sẽ bị xóa khỏi ListenBrainz vào đầu giờ tới";
-"将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Thao tác này xóa toàn bộ %d bản ghi cục bộ, gồm lời bạn đã sửa thủ công hoặc chọn từ kết quả, cùng tệp lời đã xuất. Bản sao lưu được tạo tự động trước khi xóa, có thể khôi phục bằng “Khôi phục từ bản sao lưu tự động” trong menu này. Lời của các bài hát sẽ được tìm lại khi phát";
+"将删除全部 %d 条本地记录，包括手动编辑和从候选中采用的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Thao tác này xóa toàn bộ %d bản ghi cục bộ, gồm lời bạn đã sửa thủ công hoặc chọn từ kết quả, cùng tệp lời đã xuất. Bản sao lưu được tạo tự động trước khi xóa, có thể khôi phục bằng “Khôi phục từ bản sao lưu tự động” trong menu này. Lời của các bài hát sẽ được tìm lại khi phát";
 "将删除动态封面和联网查询的缓存并立即重启，用到时会重新获取；设置、歌词与播放记录不受影响" = "Ảnh bìa động và bộ nhớ đệm tra cứu trực tuyến sẽ bị xóa, Lyrimuse khởi động lại ngay và lấy lại khi cần; cài đặt, lời và lịch sử nghe không bị ảnh hưởng";
 "将删除本机的全部账号凭证、密钥与设置，下次启动时重新显示设置引导。备份与导出的文件不受影响，没有备份时请先备份" = "Xóa mọi thông tin đăng nhập tài khoản, khóa và cài đặt trên máy Mac này; hướng dẫn thiết lập sẽ hiện lại ở lần mở tiếp theo. Bản sao lưu và tệp đã xuất không bị ảnh hưởng. Nếu chưa có bản sao lưu, hãy sao lưu trước";
 "将听歌报告推送到手机、群聊或自建服务" = "Gửi báo cáo nghe nhạc đến điện thoại, nhóm chat hoặc dịch vụ riêng của bạn";
@@ -1645,7 +1645,7 @@
 "当前条目" = "Mục hiện tại";
 "当前条目无歌词" = "Mục hiện tại không có lời";
 "当前歌词" = "Lời hiện tại";
-"当前歌词为手动修改或手动采纳，并非下方自动决策的结果" = "Lời hiện tại do bạn sửa hoặc chọn thủ công, không phải kết quả của quyết định tự động bên dưới";
+"当前歌词为手动修改或手动采用，并非下方自动决策的结果" = "Lời hiện tại do bạn sửa hoặc chọn thủ công, không phải kết quả của quyết định tự động bên dưới";
 "当前歌词的出处" = "Nguồn gốc của lời hiện tại";
 "当前演唱的歌词" = "Câu đang hát";
 "当前版本的 Lyrimuse 无法识别此脚本的清单，未加载" = "Phiên bản Lyrimuse này không nhận manifest của tập lệnh nên không tải";
@@ -2082,7 +2082,7 @@
 "无法读取该文件（需保存为 UTF-8 文本），未保存" = "Không thể đọc tệp (cần lưu dưới dạng văn bản UTF-8), chưa lưu";
 "无法读取这个文件" = "Không thể đọc tệp này";
 "无法读取这份备份" = "Không đọc được bản sao lưu này";
-"无法读取这首歌曲的歌词内容（歌词文件缺失或损坏）。为避免覆盖磁盘上的内容，暂时无法保存修改。可通过「搜索候选歌词」重新采纳" = "Không thể đọc nội dung lời của bài hát này (tệp lời bị thiếu hoặc hỏng). Để tránh ghi đè nội dung trên ổ đĩa, tạm thời không thể lưu thay đổi. Có thể dùng “Tìm lời bài hát” để chọn lại";
+"无法读取这首歌曲的歌词内容（歌词文件缺失或损坏）。为避免覆盖磁盘上的内容，暂时无法保存修改。可通过「搜索候选歌词」重新采用" = "Không thể đọc nội dung lời của bài hát này (tệp lời bị thiếu hoặc hỏng). Để tránh ghi đè nội dung trên ổ đĩa, tạm thời không thể lưu thay đổi. Có thể dùng “Tìm lời bài hát” để chọn lại";
 "无法读取这首歌曲的解析记录" = "Không đọc được bản ghi phân tích lời của bài hát này";
 "无法读取部分播放器的播放状态，其歌词无法随播放同步" = "Không đọc được trạng thái phát của một số trình phát, nên lời bài hát của chúng không đồng bộ theo nhạc";
 "无法运行测试" = "Không chạy được bài kiểm tra";
@@ -3368,6 +3368,7 @@
 "请检查令牌或账号" = "Kiểm tra token hoặc tài khoản";
 "请检查网络和地址" = "Kiểm tra mạng và địa chỉ";
 "请检查网络；在部分网络环境下，Telegram 需开启系统代理才能连接" = "Kiểm tra mạng; ở một số mạng, Telegram cần bật proxy hệ thống mới kết nối được";
+"请检查记录文件的读取权限" = "Hãy kiểm tra quyền đọc tệp bản ghi";
 "请求地址可能包含令牌，分享截图前请注意遮盖" = "URL yêu cầu có thể chứa token, hãy che đi trước khi chia sẻ ảnh chụp màn hình";
 "请求权限" = "Yêu cầu quyền";
 "请求系统授权" = "Yêu cầu quyền";

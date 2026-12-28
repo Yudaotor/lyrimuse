@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Foundation
 import LyrimuseCore
 
@@ -7,6 +8,39 @@ private typealias S = StarPrompt
 private typealias T = ReleaseNotes.Translation
 private typealias W = WhatsNew
 
+/// 「已更新」横条算不算出过:用手拨的钟走一遍真实的几种开合。
+@MainActor
+private func checkBannerSeenGate() {
+    var seen = 0
+    var clock: [(delay: TimeInterval, live: () -> Bool, body: @MainActor () -> Void)] = []
+    let gate = BannerSeenGate(schedule: { delay, body in
+        let token = BannerTestToken()
+        clock.append((delay, { !token.cancelled }, body))
+        return AnyCancellable { token.cancelled = true }
+    }, seen: { seen += 1 })
+    func dwell() {
+        let due = clock
+        clock = []
+        for item in due where item.live() { item.body() }
+    }
+    gate.appeared()
+    expectEqual([seen, clock.count], [0, 1], "横条算出过: 刚摆出来不算")
+    expectEqual(clock.first?.delay, 2, "横条算出过: 要连着摆两秒")
+    gate.gone()
+    dwell()
+    expectEqual(seen, 0, "横条算出过: 被权限横条换下去、面板关掉,到点也不算")
+    gate.appeared()
+    dwell()
+    expectEqual(seen, 1, "横条算出过: 摆满两秒算")
+    gate.appeared()
+    gate.handled()
+    dwell()
+    expectEqual(seen, 2, "横条算出过: 点了它、点了关闭当场算,到点不重复算")
+}
+
+private final class BannerTestToken { var cancelled = false }
+
+@MainActor
 func runWhatsNewTests() {
     checkStarPrompt()
     do {
@@ -394,9 +428,16 @@ func runWhatsNewTests() {
         expectEqual(sourceHas(panel, "@State private var whatsNewVersion = WhatsNewCenter.shared.bannerVersion")
                     && sourceHas(panel, "AppActions.shared.openWhatsNew?()"), true,
                     "接线: 面板顶部「已更新」开面板那一刻取一次,点进去开卡片")
-        expectEqual(sourceHas(sourceBody("private struct WhatsNewBanner: View", in: panel),
-                              ".onAppear { WhatsNewCenter.shared.bannerShown() }"), true,
-                    "接线: 横条摆出来就记下,只出一次")
+        checkBannerSeenGate()
+        let gateOwner = sourceText("lyrimuse/Settings/WhatsNewCenter.swift"), notice = sourceBody("private var topNotice: some View", in: panel)
+        expectEqual([sourceHas(sourceBody("private struct WhatsNewBanner: View", in: panel),
+                               ".onAppear { WhatsNewCenter.shared.bannerGate.appeared() } .onDisappear { WhatsNewCenter.shared.bannerGate.gone() }"),
+                     sourceHas(notice, "WhatsNewBanner(version: version, open: { WhatsNewCenter.shared.bannerGate.handled()"),
+                     sourceHas(notice, "dismiss: { WhatsNewCenter.shared.bannerGate.handled() whatsNewVersion = nil })"),
+                     sourceBody("func close()", in: panel).contains("WhatsNewCenter.shared.bannerGate.gone()"),
+                     sourceHas(gateOwner, "BannerSeenGate { [weak self] in self?.bannerShown() }"),
+                     sourceHas(gateOwner, "private func bannerShown()")], Array(repeating: true, count: 6),
+                    "接线: 横条摆满两秒或点过才记下,被换下去、收面板时不算")
         expectEqual(sourceHas(sourceText("lyrimuse/MenuBar/MenuBarStatusMenu.swift"), "L10n.t(\"查看本次更新…\")"), true,
                     "接线: 右键菜单有「查看本次更新…」")
         expectEqual(sourceHas(sourceText("lyrimuse/MenuBar/MenuBarSceneActions.swift"),

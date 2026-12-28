@@ -71,7 +71,7 @@ import LyrimuseCoreLyrics
 ///                                   带 `invisible=1` 压在墙纸后面
 ///     debug/lyrics-mini?on=1        不动歌词窗口另开一扇迷你面板(`on=0` 收掉),验面板自己的行为;带 `invisible=1` 压在墙纸后面
 ///     debug/idle-preview?on=1&w=1288&h=740&appearance=dark&recent=list&artists=0   另开一扇宽窗停播页预览(`on=0` 收掉),
-///                                   尺寸、深浅色、「最近播放」样式、「你的常听」空着都在这扇窗里定,不写偏好;带 `invisible=1` 压在墙纸后面;
+///                                   尺寸、深浅色、「播放记录」样式、「你的常听」空着都在这扇窗里定,不写偏好;带 `invisible=1` 压在墙纸后面;
 ///                                   `title=&artist=&album=&played=<Unix 秒>` 把唱片卡换成别的歌(歌词、封面照常查缓存)
 ///     debug/seasonal?ornament=click   设置侧栏底部的节日摆件当作被点了一下(`reduced` 按减弱动态效果点、`hover` / `leave` 指针移上去 / 移开、
 ///                                   `compact` / `hidden` / `auto` 强制缩小版 / 强制不画 / 交还给余高);
@@ -313,7 +313,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         }
     }
 
-    /// `debug/idle-preview` 的取值。各项 nil = 照这扇预览窗的默认(宽 1288、高 740、跟系统深浅色、「最近播放」样式跟偏好)。
+    /// `debug/idle-preview` 的取值。各项 nil = 照这扇预览窗的默认(宽 1288、高 740、跟系统深浅色、「播放记录」样式跟偏好)。
     public struct IdlePreview: Equatable, Sendable {
         public static let sizeRange = 300...4000
         public var width: Int?
@@ -457,7 +457,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 弹出首次启动那条「⌘ 拖移图标」提示气泡(`debug/position-hint`,`off=1` 收起),8 秒自己收。不读也不写「已经看过」的记录;
         /// 带 `invisible=1` 压在墙纸后面。见 06 章决策 139。
         case positionHint(on: Bool)
-        /// 不动歌词窗口,另开一扇宽窗停播页预览(`debug/idle-preview?on=1`,`on=0` 收掉)。尺寸、深浅色、「最近播放」样式、
+        /// 不动歌词窗口,另开一扇宽窗停播页预览(`debug/idle-preview?on=1`,`on=0` 收掉)。尺寸、深浅色、「播放记录」样式、
         /// 「你的常听」空着都只作用在这扇窗里,不写偏好;带 `invisible=1` 压在墙纸后面。nil = 收掉。
         case idlePreview(IdlePreview?)
         /// 当作有一方要读菜单栏两侧占用(`debug/menubar-occupancy?on=1|0[&front=self]`):打开就补读前台菜单、全量扫一轮状态栏图标,之后照常轮询,

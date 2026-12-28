@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import LyrimuseCore
 
@@ -74,6 +75,30 @@ private func menusWithOuterHelp() -> [String] {
     return hits.sorted()
 }
 
+/// 导入面板的底栏在最窄的面板(760)里每种语言都放得下:导入方式一行、按钮一行。失败提示能折行,其余按真实字宽算。
+private func checkImportFooter(_ sheet: String, languages: [ReviewLanguage]) {
+    let row = sourceBody("private var modeRow: some View", in: sheet), controls = sourceBody("private var footerControls: some View", in: sheet)
+    expectEqual(sourceHas(row, "Text(mode.explanation) .font(.caption) .foregroundStyle(.secondary) .fixedSize(horizontal: false, vertical: true)")
+                && !controls.contains("SettingsGlassMenuPicker(")
+                && sourceHas(controls, "L10n.t(\"导入失败，请重试\"), systemImage: \"exclamationmark.triangle.fill\") .font(.callout) .foregroundStyle(.orange) .fixedSize(horizontal: false, vertical: true)"), true,
+                "导入底栏(契约): 导入方式和按钮分两行,说明和失败提示能折行")
+    func width(_ text: String, _ size: CGFloat) -> CGFloat {
+        (text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: size, weight: .medium)]).width.rounded(.up)
+    }
+    var tight: [String] = []
+    for language in languages {
+        let imports = String(format: language.text("导入 %@ 首"), "1234")
+        let buttons = width(language.text("取消"), 13) + 32 + 12 + width(String(format: language.text("%1$@，存入 %2$@ 份"), imports, "1234"), 13) + 32
+        let failed = language.text("导入失败，请重试")
+        let word = failed.split(separator: " ").map { width(String($0), 12) }.max() ?? 0
+        // 图标 20、三处间距和中间留白共 44;失败提示至少留得下最长的一个词。
+        if buttons + 20 + 44 + max(word, 90) > 760 - 36 { tight.append(language.name) }
+        let picker = ["替换现有歌词", "替换并锁定", "只补没有歌词的歌曲"].map { width(language.text($0), 13) }.max() ?? 0
+        if width(language.text("导入方式"), 13) + picker + 40 + 24 + 140 > 760 - 36 { tight.append(language.name + " 导入方式") }
+    }
+    expectEqual(tight, [], "导入底栏: 最窄的面板里每种语言都放得下")
+}
+
 @MainActor
 func runLyricsManagerReviewTests() {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -96,6 +121,29 @@ func runLyricsManagerReviewTests() {
         expectEqual(sourceHas(strippingCommentLines(sourceBody("private var storageMenuSections: some View", in: manager)),
                               "Label(L10n.t(\"清空全部缓存…\"), systemImage: \"trash\") } .disabled(store.unreadable != nil)"), true,
                     "读不出来(契约): 「清空全部缓存…」置灰")
+        // 读不了的恢复不了:引擎启动时同样读不了,这一场什么都不写,恢复请求当场被拒。
+        expectEqual([LyricsLibraryReadOutcome.resolve(exists: true, read: false, parses: false), .resolve(exists: true, read: true, parses: false)]
+                        .map { [$0.isRestorable, $0.needsEngineRestartOnceReadable] }, [[false, true], [true, false]],
+                    "记录文件: 只有内容坏了的给恢复;读不了的等读得到之后重启引擎接回来")
+        let unreadableView = sourceBody("private var unreadableState: some View", in: manager)
+        expectEqual(sourceHas(unreadableView, "if store.unreadable?.outcome == .unreadable { Text(L10n.t(\"请检查记录文件的读取权限\")) }")
+                    && sourceHas(sourceBody("private var unreadableActions: some View", in: manager), "if store.unreadable?.offersRestore == true { SettingsGlassActionMenu(")
+                    && sourceHas(sourceBody("private var storageMenuSections: some View", in: manager), "if !snapshots.isEmpty, store.allowsRestore { Section {"), true,
+                    "读不出来(契约): 读不了时请用户检查权限,列表中间和「⋯」里都不给恢复")
+        expectEqual(sourceHas(store, "UnreadableLibrary(outcome: snapshot.parseFailed ? .damaged : .unreadable,")
+                    && sourceHas(sourceBody("private func clearUnreadable()", in: store), "guard was.outcome.needsEngineRestartOnceReadable else { return }")
+                    && sourceBody("private func clearUnreadable()", in: store).contains("EngineRestartCoordinator.shared.requestRestart()")
+                    && sourceCount(store, "unreadable = nil") == 1 && sourceCount(store, "clearUnreadable()") == 3, true,
+                    "读不出来(契约): 坏了和读不了分开记,读得到了就重启引擎")
+        let refresh = sourceBody("private func refreshWithFeedback()", in: manager)
+        if let check = refresh.range(of: "guard store.unreadable == nil else { return }"), let tick = refresh.range(of: "showRefreshedFeedback = true") {
+            expectEqual(check.upperBound < tick.lowerBound, true, "读不出来(契约): 重新读取还是读不出来就不打勾")
+        } else {
+            expectEqual(false, true, "读不出来(契约): 刷新打勾之前要看读没读出来")
+        }
+        expectEqual(sourceHas(strippingCommentLines(sourceBody("private var storageMenuSections: some View", in: manager)),
+                              "if store.unreadable == nil { let cleanup = cleanupKeys Button {"), true,
+                    "读不出来(契约): 不说「未发现无效记录」")
         let state = sourceBody("private var unreadableActions: some View", in: manager)
         expectEqual(sourceHas(state, "Button(L10n.t(\"重新读取\"), action: refreshWithFeedback)") && state.contains("L10n.t(\"从自动备份恢复…\")")
                     && state.contains("requestRestore(snapshot)"), true, "读不出来(契约): 给「重新读取」和「从自动备份恢复…」")
@@ -133,6 +181,21 @@ func runLyricsManagerReviewTests() {
         expectEqual(ids(.init(mode: .prefer, excluded: [1], notStored: [6])), [[2], [5, 7], []], "导入计数: 取消勾选的不算,没被顶掉的那份补上")
         expectEqual(ids(.init(mode: .prefer, forced: [4])), [[1, 2, 4], [6, 7], [5]], "导入计数: 勾上手改过的才算")
         expectEqual(ids(.init(mode: .fill, forced: [4])), [[2], [6, 7], [5]], "导入计数: 「只补」时手改过、已有歌词的勾了引擎也不写,不算")
+        // 带时间轴的 3 行和纯文本的 90 行(引擎数的是非空行)对到同一首:跟引擎一样留带时间轴的,次序反过来也一样。
+        let timed = song(1, nil, lines: 3, status: "ambiguous", options: [option("p"), option("q")])
+        let plain = song(2, "p", lines: 90, plainText: true, options: [option("p")])
+        for (tag, json) in [("带时间轴的在前", [timed, plain]), ("纯文本在前", [plain, timed])] {
+            let r = Plan.Selection(mode: .prefer, choices: [1: "p"]).importing(importItems(json.joined(separator: ",")))
+            expectEqual([r.songs.map(\.id), r.superseded.sorted()], [[1], [2]], "导入去重: 行数再多,纯文本也不顶掉带时间轴的(\(tag))")
+        }
+        // 段标题数的是真会导入的:取消勾选的、被另一个文件顶掉的不算。
+        func readyCount(_ s: Plan.Selection) -> [Int] {
+            let ready = items.filter { s.bucket($0) == .ready }, r = s.importing(items)
+            return [ready.count, r.songCount(among: ready), r.songs.count]
+        }
+        expectEqual([readyCount(.init(mode: .prefer)), readyCount(.init(mode: .prefer, excluded: [1])), readyCount(.init(mode: .prefer, choices: [3: "b"])),
+                     readyCount(.init(mode: .prefer, forced: [4]))], [[2, 2, 2], [2, 1, 1], [3, 2, 2], [2, 2, 3]],
+                    "导入计数: 「将导入」那一段跟按钮一致(勾上的手改过的在另一段)")
         let fill = Plan.Selection(mode: .fill), prefer = Plan.Selection(mode: .prefer)
         expectEqual([prefer.bucket(items[0]), fill.bucket(items[0]), prefer.bucket(items[2]), prefer.bucket(items[3]), fill.bucket(items[3])],
                     [.ready, .hasLyrics, .choose, .manual, .hasLyrics], "导入归段: 按导入方式分")
@@ -146,13 +209,16 @@ func runLyricsManagerReviewTests() {
                     && sourceHas(sourceBody("private func runImport() async", in: sheet), "(importing.songs + importing.stored).compactMap")
                     && sourceBody("private func runImport() async", in: sheet).contains("storedCount = importing.stored.count"), true,
                     "导入计数(契约): 按钮、交给引擎的、结果页用同一份")
-        expectEqual(sourceHas(sourceBody("private func planList(", in: sheet), "} header: { bucketHeader(b, items: items) }")
+        expectEqual(sourceHas(sourceBody("private func planList(", in: sheet), "} header: { bucketHeader(b, items: items, importing: importing) }")
                     && !sourceBody("private func planList(", in: sheet).contains("footer:")
                     && sourceBody("private func bucketHeader(", in: sheet).contains("L10n.t(\"勾选的文件存入导入库，播放到对应歌曲时使用\")"), true,
                     "导入说明(契约): 勾着的会去哪写在段标题旁边")
         expectEqual(sourceHas(sourceBody("private func bucketTitle(", in: sheet),
                               "LyricsBatchImportPlan.asksToConfirm(items) ? L10n.t(\"请确认对应的歌曲 %@\") : L10n.t(\"对应多首歌曲，请选择 %@\")"), true,
                     "请选择(契约): 标题按能选几首换")
+        expectEqual(sourceHas(sourceBody("private func bucketTitle(", in: sheet), "case .ready: return String(format: L10n.t(\"将导入 %@\"), \"\\(importing.songCount(among: items))\")"), true,
+                    "导入计数(契约): 段标题数真会导入的")
+        checkImportFooter(sheet, languages: reviewLanguages(root))
         expectEqual(sourceHas(sheet, "case .plainText: rowNote(L10n.t(\"纯文本歌词不存入导入库\"))"), true, "不存入的原因(契约): 纯文本照实写")
     }
 

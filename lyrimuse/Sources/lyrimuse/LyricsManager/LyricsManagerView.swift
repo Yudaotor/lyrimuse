@@ -1444,13 +1444,18 @@ struct LyricsManagerView: View {
         }
     }
 
-    /// 记录文件读不出来:照实说,给重读和从自动备份恢复(没有备份时不给)。
+    /// 记录文件读不出来:照实说,给重读。内容坏了的再给从自动备份恢复(没有备份时不给);读不了的恢复也没用,请用户检查权限。
     private var unreadableState: some View {
         ContentUnavailableView {
             Label(L10n.t("无法读取歌词记录"), systemImage: "exclamationmark.triangle")
         } description: {
-            if store.unreadable?.keepsLyricsFiles == true {
-                Text(L10n.t("歌词文件夹中的文件仍在"))
+            VStack(spacing: 4) {
+                if store.unreadable?.outcome == .unreadable {
+                    Text(L10n.t("请检查记录文件的读取权限"))
+                }
+                if store.unreadable?.keepsLyricsFiles == true {
+                    Text(L10n.t("歌词文件夹中的文件仍在"))
+                }
             }
         } actions: {
             ViewThatFits(in: .horizontal) {
@@ -1466,12 +1471,22 @@ struct LyricsManagerView: View {
             .settingsGlassButtons()
             .buttonBorderShape(.capsule)
             .fixedSize()
-        if store.unreadable?.hasBackups == true {
+        if store.unreadable?.outcome == .unreadable {
+            Button(L10n.t("在访达中显示"), action: revealCacheFile)
+                .settingsGlassButtons()
+                .buttonBorderShape(.capsule)
+                .fixedSize()
+        }
+        if store.unreadable?.offersRestore == true {
             SettingsGlassActionMenu(title: L10n.t("从自动备份恢复…"), height: 24,
                                     entries: LyricsBackupStore.autoSnapshots().map { snapshot in
                 .action(Self.snapshotTitle(snapshot)) { requestRestore(snapshot) }
             })
         }
+    }
+
+    private func revealCacheFile() {
+        NSWorkspace.shared.activateFileViewerSelecting([EnrichCacheStore.cacheURL])
     }
 
     private func requestRestore(_ snapshot: LyricsBackupStore.Snapshot) {
@@ -1606,7 +1621,7 @@ struct LyricsManagerView: View {
             Button(L10n.t("取消"), role: .cancel) {}
         } message: {
             // 不能写成"随时可以恢复"——快照只保留最近 3 份、库本来是空的时候压根打不出来,承诺过头比不承诺更危险。
-            Text(String(format: L10n.plural("将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词", count: store.summaries.count), store.summaries.count))
+            Text(String(format: L10n.plural("将删除全部 %d 条本地记录，包括手动编辑和从候选中采用的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词", count: store.summaries.count), store.summaries.count))
         }
     }
 
@@ -2844,6 +2859,8 @@ struct LyricsManagerView: View {
             var valid = Set(store.summaries.map(\.key))
             if let placeholder = placeholderSummary { valid.insert(placeholder.key) }
             selectedKeys.formIntersection(valid)
+            // 还是读不出来就不打勾:列表中间照旧写着读不出来。
+            guard store.unreadable == nil else { return }
             withAnimation { showRefreshedFeedback = true }
             try? await Task.sleep(for: .seconds(1))
             withAnimation { showRefreshedFeedback = false }
@@ -3218,16 +3235,19 @@ struct LyricsManagerView: View {
     private var storageMenuSections: some View {
         // 「共 N 条，占用 X」紧贴着「清空全部缓存」这个不可撤销的操作,让人在点下去之前先看清自己要删掉多少东西。
         Section {
-            let cleanup = cleanupKeys
-            Button {
-                pendingCleanupKeys = cleanup
-                showCleanupConfirm = true
-            } label: {
-                Label(cleanup.isEmpty ? L10n.t("未发现无效记录")
-                                      : String(format: L10n.plural("清理 %@ 条无效记录…", count: cleanup.count), cleanup.count.formatted()),
-                      systemImage: "sparkles")
+            // 读不出来时不知道有没有无效记录,这一项不摆。
+            if store.unreadable == nil {
+                let cleanup = cleanupKeys
+                Button {
+                    pendingCleanupKeys = cleanup
+                    showCleanupConfirm = true
+                } label: {
+                    Label(cleanup.isEmpty ? L10n.t("未发现无效记录")
+                                          : String(format: L10n.plural("清理 %@ 条无效记录…", count: cleanup.count), cleanup.count.formatted()),
+                          systemImage: "sparkles")
+                }
+                .disabled(cleanup.isEmpty)
             }
-            .disabled(cleanup.isEmpty)
             Button(role: .destructive) {
                 showClearAllConfirm = true
             } label: {
@@ -3269,7 +3289,7 @@ struct LyricsManagerView: View {
         // 清空/批量删除之前自动打的快照,就地给一个恢复入口:必须在**同一个菜单**里,这两个不可撤销的按钮就在
         // 上面两段,手滑之后第一反应是回到刚才点错的地方找后悔药。列表现读、不缓存:刚打的那份必须立刻出现在这里。
         let snapshots = LyricsBackupStore.autoSnapshots()
-        if !snapshots.isEmpty {
+        if !snapshots.isEmpty, store.allowsRestore {
             Section {
                 ForEach(snapshots) { snapshot in
                     Button {
@@ -4416,7 +4436,7 @@ struct LyricsManagerView: View {
                 .padding(.top, 8)
         }
         if detailIncomplete {
-            Label(L10n.t("无法读取这首歌曲的歌词内容（歌词文件缺失或损坏）。为避免覆盖磁盘上的内容，暂时无法保存修改。可通过「搜索候选歌词」重新采纳"),
+            Label(L10n.t("无法读取这首歌曲的歌词内容（歌词文件缺失或损坏）。为避免覆盖磁盘上的内容，暂时无法保存修改。可通过「搜索候选歌词」重新采用"),
                   systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
                 .font(.caption)

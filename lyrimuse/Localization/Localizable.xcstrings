@@ -96757,7 +96757,7 @@
         }
       }
     },
-    "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" : {
+    "将删除全部 %d 条本地记录，包括手动编辑和从候选中采用的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -96979,13 +96979,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词"
+            "value" : "将删除全部 %d 条本地记录，包括手动编辑和从候选中采用的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將刪除全部 %d 筆本機記錄，包括手動編輯和從候選中採納的歌詞，已匯出的歌詞檔案也會一併刪除。清空前會自動備份，可透過此選單中的「從自動備份回復」找回。之後播放的歌曲會重新比對歌詞"
+            "value" : "將刪除全部 %d 筆本機記錄，包括手動編輯和從候選中採用的歌詞，已匯出的歌詞檔案也會一併刪除。清空前會自動備份，可透過此選單中的「從自動備份回復」找回。之後播放的歌曲會重新比對歌詞"
           }
         }
       }
@@ -160101,7 +160101,7 @@
         }
       }
     },
-    "无法读取这首歌曲的歌词内容（歌词文件缺失或损坏）。为避免覆盖磁盘上的内容，暂时无法保存修改。可通过「搜索候选歌词」重新采纳" : {
+    "无法读取这首歌曲的歌词内容（歌词文件缺失或损坏）。为避免覆盖磁盘上的内容，暂时无法保存修改。可通过「搜索候选歌词」重新采用" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -160191,7 +160191,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法讀取這首歌曲的歌詞內容（歌詞檔案缺失或損壞）。為避免覆蓋磁碟上的內容，暫時無法儲存修改。可透過「搜尋候選歌詞」重新採納"
+            "value" : "無法讀取這首歌曲的歌詞內容（歌詞檔案缺失或損壞）。為避免覆蓋磁碟上的內容，暫時無法儲存修改。可透過「搜尋候選歌詞」重新採用"
           }
         }
       }
@@ -160576,7 +160576,7 @@
         }
       }
     },
-    "当前歌词为手动修改或手动采纳，并非下方自动决策的结果" : {
+    "当前歌词为手动修改或手动采用，并非下方自动决策的结果" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -160666,7 +160666,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目前歌詞為手動修改或手動採納，並非下方自動決策的結果"
+            "value" : "目前歌詞為手動修改或手動採用，並非下方自動決策的結果"
           }
         }
       }
@@ -282494,7 +282494,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu şarkı sözü elle düzenlendi. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsin"
+            "value" : "Bu şarkı sözü elle düzenlendi. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsiniz"
           }
         },
         "uk" : {
@@ -392945,7 +392945,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsin"
+            "value" : "Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsiniz"
           }
         },
         "uk" : {
@@ -393046,7 +393046,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dışa aktarılan şarkı sözü dosyaları da silinir. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsin. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir"
+            "value" : "Dışa aktarılan şarkı sözü dosyaları da silinir. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsiniz. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir"
           }
         },
         "uk" : {
@@ -393147,7 +393147,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dışa aktarılan şarkı sözü dosyaları da silinir; bunlardan %@ tanesi elle düzenlendi. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsin. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir"
+            "value" : "Dışa aktarılan şarkı sözü dosyaları da silinir; bunlardan %@ tanesi elle düzenlendi. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsiniz. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir"
           }
         },
         "uk" : {
@@ -396160,7 +396160,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Affiche les lectures enregistrées sur ce Mac ; connecte un compte pour synchroniser"
+            "value" : "Affiche les lectures enregistrées sur ce Mac ; connectez un compte pour synchroniser"
           }
         },
         "hi" : {
@@ -400001,6 +400001,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 Mac 上打開 Lyrimuse「設定 › 歌詞顯示 › 歌詞視窗 › 網頁歌詞」，重新掃描 QR Code"
+          }
+        }
+      }
+    },
+    "请检查记录文件的读取权限" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe, ob Lyrimuse die Datei mit den Datensätzen lesen darf"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check that Lyrimuse is allowed to read the records file"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprueba que Lyrimuse tenga permiso para leer el archivo de registros"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez que Lyrimuse a le droit de lire le fichier d’enregistrements"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रिकॉर्ड फ़ाइल को पढ़ने की अनुमति जाँचें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifica che Lyrimuse possa leggere il file dei record"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録ファイルの読み込み権限を確認してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기록 파일의 읽기 권한 확인 필요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifique se o Lyrimuse tem permissão para ler o arquivo de registros"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте права на чтение файла записей"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบสิทธิ์การอ่านไฟล์บันทึก"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kayıt dosyasının okuma iznini denetleyin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірте права на читання файлу записів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy kiểm tra quyền đọc tệp bản ghi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查记录文件的读取权限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請檢查記錄檔案的讀取權限"
           }
         }
       }

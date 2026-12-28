@@ -58,6 +58,25 @@ private func checkQuickActionGaps() {
                 "补格: 没少键时用户摆的分隔线原样画")
     expectEqual(row(NotchQuickSlots.fromStored([["close", "copy-line", "settings"]], legacy: nil), { $0 != .copyLine }), [.settings, nil, .close],
                 "补格: 「拷贝当前歌词」逐句有无,画不出时仍占一格,旁边的键不来回挪")
+    // 空格不算「那一头没有键」:从左往右 设置 · 喜欢 · 空 │ 关闭,喜欢用不了时分隔线左边还有「设置」。
+    expectEqual(row(NotchQuickSlots.fromStored([["close", "divider", "", "favorite", "settings"]], legacy: nil), noAccount), [.settings, nil, .divider, .close],
+                "补格: 隔着空格左边还有键,分隔线留着")
+    expectEqual(row(NotchQuickSlots.fromStored([["close", "divider", "", "favorite", "divider", "settings"]], legacy: nil), noAccount),
+                [.settings, .divider, nil, .close], "补格: 两条分隔线之间只剩空格,收掉一条")
+    expectEqual(row(NotchQuickSlots.fromStored([["favorite", "", "divider", "settings"]], legacy: nil), noAccount), [.settings, nil],
+                "补格: 右端只剩空格,落单的分隔线也收掉")
+    // 进出间奏(「拷贝当前歌词」有字、没字)时,别的键和分隔线都在原来的格子里。
+    for stored in [["close", "divider", "favorite", "copy-line", "settings"], ["close", "divider", "favorite", "copy-line", "divider", "settings"],
+                   ["close", "divider", "copy-line", "favorite", "divider", "settings"], ["favorite", "copy-line", "divider", "settings"]] {
+        let slots = NotchQuickSlots.fromStored([stored], legacy: nil)
+        func cells(_ gap: Bool) -> [Int: NotchQuickAction] {
+            var out: [Int: NotchQuickAction] = [:]
+            let drawn = slots.visibleCells(0, visibleSlots: 16) { noAccount($0) && !(gap && $0 == .copyLine) }
+            for (i, cell) in drawn.reversed().enumerated() { if let action = cell.action, action != .copyLine { out[i] = action } }
+            return out
+        }
+        expectEqual(cells(true), cells(false), "补格: 进出间奏别的键不挪(\(stored.joined(separator: " ")))")
+    }
 }
 
 private func checkLyricListEdges() {

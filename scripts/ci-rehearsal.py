@@ -33,6 +33,8 @@ CI = os.path.join(ROOT, ".github", "workflows", "ci.yml")
 JOB = "test"
 # 彩排不了的作业,和原因。ci.yml 里多出别的作业要在这里或 JOB 表态,不然自测就红。
 SKIPPED_JOBS = {"live-activity": "要 macOS 27.3 的 SDK(Xcode 27.3)"}
+# ci.yml 顶层认得的键:多出别的(env、defaults……会作用到每一步)彩排照不出来,抛 Unsupported。
+TOP_KEYS = {"name", "on", "concurrency", "permissions", "jobs"}
 KNOWN_KEYS = {"name", "id", "run", "uses", "with", "env", "continue-on-error", "timeout-minutes"}
 CORES = 3
 ROUNDS = 2
@@ -57,6 +59,20 @@ def blocks(text, indent):
         elif out:
             out[-1][1].append(line)
     return out
+
+
+def bare_keys(lines, indent):
+    """缩进正好是 indent 的键。这一层有不是 `键:` 的行(键带引号、列表写在这一层)就抛:blocks 会把它当成上一段的内容漏掉。"""
+    keys = []
+    for line in lines:
+        m = re.match(r"^ {%d}([^\s#].*)$" % indent, line)
+        if not m:
+            continue
+        key = re.match(r"([\w-]+):(?:\s|$)", m.group(1))
+        if not key:
+            raise Unsupported("不认识的写法:%s" % line.strip()[:60])
+        keys.append(key.group(1))
+    return keys
 
 
 def scalar(value):
@@ -89,14 +105,19 @@ def field(lines, key):
 
 def parse(text):
     """测试作业的步骤:[{name, run 或 uses, optional}]。有不认识的作业、字段就抛 Unsupported。"""
+    top = bare_keys(text.splitlines(), 0)
+    if set(top) - TOP_KEYS:
+        raise Unsupported("ci.yml 顶层多了:%s" % "、".join(sorted(set(top) - TOP_KEYS)))
     if "\njobs:\n" not in text:
         raise Unsupported("ci.yml 里没有 jobs")
-    jobs = dict(blocks(text[text.index("\njobs:\n") + 7:], 2))
+    inside = re.split(r"(?m)^(?=[^\s#])", text[text.index("\njobs:\n") + 7:], maxsplit=1)[0]  # jobs 后面再有顶层键时不算进来
+    bare_keys(inside.splitlines(), 2)
+    jobs = dict(blocks(inside, 2))
     unknown = [x for x in jobs if x != JOB and x not in SKIPPED_JOBS]
     if JOB not in jobs or unknown:
         raise Unsupported("ci.yml 的作业变了(%s):在 ci-rehearsal.py 里说明彩不彩排" % "、".join(jobs))
     body = jobs[JOB]
-    fields = [k for k, _ in blocks("\n".join(body), 4)]
+    fields = bare_keys(body, 4)
     if set(fields) - {"name", "runs-on", "steps", "timeout-minutes"}:
         raise Unsupported("测试作业多了字段:%s" % "、".join(fields))
     at = next(i for i, x in enumerate(body) if re.match(r"^ {4}steps:\s*$", x))
@@ -110,7 +131,7 @@ def parse(text):
             steps[-1].append(line)
     out = []
     for lines in steps:
-        keys = [m.group(1) for m in (re.match(r"^ {8}([\w-]+):", x) for x in lines) if m]
+        keys = bare_keys(lines, 8)
         if set(keys) - KNOWN_KEYS:
             raise Unsupported("步骤里有不认识的字段:%s" % "、".join(sorted(set(keys) - KNOWN_KEYS)))
         step = {"name": field(lines, "name") or field(lines, "uses") or "(没有名字)", "optional": field(lines, "continue-on-error") == "true"}
@@ -311,6 +332,13 @@ def self_test():
     refuses(head + "  other:\n    runs-on: x\n  test:\n    runs-on: x\n    steps:\n      - run: a\n", "不认识的作业")
     refuses(head + "  test:\n    runs-on: x\n    steps:\n      - name: a\n        if: always()\n        run: a\n", "带 if 的步骤")
     refuses(head + "  test:\n    runs-on: x\n    env:\n      A: 1\n    steps:\n      - run: a\n", "作业级的 env")
+    plain = head + "  test:\n    runs-on: x\n    steps:\n      - run: a\n"
+    assert [s["run"] for s in parse(plain)] == ["a"]
+    for extra in ("env:\n  A: 1\n", "defaults:\n  run:\n    shell: zsh\n", '"env":\n  A: 1\n', "env: {A: 1}\n"):
+        refuses(plain.replace("\njobs:\n", "\n" + extra + "\njobs:\n"), "jobs 前面的顶层 " + extra)
+        refuses(plain + "\n" + extra, "jobs 后面的顶层 " + extra)
+    refuses(plain.replace("    runs-on: x\n    steps:\n      - run: a", '    runs-on: x\n    "env": {A: 1}\n    steps:\n      - run: a'), "带引号的作业级 env")
+    refuses(plain.replace("      - run: a", '      - run: a\n        "if": always()'), "带引号的步骤级 if")
     refuses(head + "  test:\n    runs-on: x\n    steps:\n      - name: a\n        run: echo ${{ github.sha }}\n", "别的表达式")
     assert adapt("cd lyrimuse\n%s\n" % SELFTEST) == "cd lyrimuse\n%s%s\n" % (SELFTEST, SELFTEST_ARGS)
 

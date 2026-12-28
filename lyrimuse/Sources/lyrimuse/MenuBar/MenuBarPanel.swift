@@ -334,6 +334,8 @@ final class MenuBarPanelController {
         guard let window = panel else { return }
         MenuBarPanelDebugState.quickTarget = nil
         MenuBarPanelDebugState.editing = false
+        // 收面板只是把窗口撤下屏,内容视图的 onDisappear 不一定当场来。
+        WhatsNewCenter.shared.bannerGate.gone()
         teardownDismissWatchers()
         observeAnchorWindow(nil)
         setGalleryVisible(false)
@@ -753,7 +755,7 @@ private struct AutomationAlertBanner: View {
 // MARK: - 「已更新」横条
 
 /// 升级后第一次打开面板时顶部那一条(`WhatsNewCenter.bannerVersion`):点它开「本次更新」卡片,点 ✕ 收起。
-/// 摆出来就记下这一版出过了,下次打开面板不再出。
+/// 摆满两秒、或者点过,才记下这一版出过了、下次打开面板不再出(`BannerSeenGate`)。
 private struct WhatsNewBanner: View {
     let version: String
     let open: () -> Void
@@ -777,7 +779,8 @@ private struct WhatsNewBanner: View {
         .padding(.trailing, 8)
         .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.accentColor.opacity(0.14)))
-        .onAppear { WhatsNewCenter.shared.bannerShown() }
+        .onAppear { WhatsNewCenter.shared.bannerGate.appeared() }
+        .onDisappear { WhatsNewCenter.shared.bannerGate.gone() }
     }
 
     private var label: some View {
@@ -1068,9 +1071,13 @@ private struct MenuBarPanelView: View {
             }
         } else if notice == .whatsNew, let version = whatsNewVersion {
             WhatsNewBanner(version: version, open: {
+                WhatsNewCenter.shared.bannerGate.handled()
                 close()
                 AppActions.shared.openWhatsNew?()
-            }, dismiss: { whatsNewVersion = nil })
+            }, dismiss: {
+                WhatsNewCenter.shared.bannerGate.handled()
+                whatsNewVersion = nil
+            })
         } else if notice == .starPrompt {
             StarPromptBanner(open: {
                 close()

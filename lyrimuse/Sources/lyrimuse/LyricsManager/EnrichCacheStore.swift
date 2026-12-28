@@ -310,13 +310,18 @@ public final class EnrichCacheStore: ObservableObject {
 
     /// 整份记录文件读不出来(内容坏了、没有读的权限)。跟「真的没有记录」分开:那时列表也是空的,但歌词文件多半还在。
     struct UnreadableLibrary: Equatable {
+        /// `.damaged`(内容坏了)或 `.unreadable`(读不了,多半是没有权限)。
+        var outcome: LyricsLibraryReadOutcome
         /// 歌词文件夹里还有歌词文件。
         var keepsLyricsFiles: Bool
         /// 有自动备份可以恢复。
         var hasBackups: Bool
+        var offersRestore: Bool { outcome.isRestorable && hasBackups }
     }
     /// 上一次整份读盘失败时的情形,读成功就清(11 章决策 218)。
     @Published private(set) var unreadable: UnreadableLibrary?
+    /// 「⋯」里能不能从自动备份恢复:读得出来时随时可以,读不了时恢复不了(`LyricsLibraryReadOutcome.isRestorable`)。
+    var allowsRestore: Bool { unreadable?.outcome.isRestorable ?? true }
     /// 列表中间已经在说读不出来时,底下的红字只留写入失败。
     var footerError: String? { unreadable == nil ? lastError : editError }
     /// 解不开的那一版记录文件:没换过就不用每次轮询都整份再解一遍。
@@ -349,7 +354,7 @@ public final class EnrichCacheStore: ObservableObject {
     /// 有备份 —— 那比没有备份更危险。
     @Published private(set) var lastAutoSnapshotURL: URL?
 
-    private static let cacheURL = LyrimusePaths.configFile("lyrimuse-enrich-cache.json")
+    static let cacheURL = LyrimusePaths.configFile("lyrimuse-enrich-cache.json")
     // 读 FeatureSettingsStore 的计算属性,而不是编译期定死的 static let——用户可在
     // "歌词"设置分类里自定义文件夹位置,这里必须跟引擎那边(main.go 读
     // features.LyricsDir)认的是同一个位置,否则列歌词文件的修改时间、找导出的文件、
@@ -580,7 +585,8 @@ public final class EnrichCacheStore: ObservableObject {
             box.bytes = snapshot.bytes
             guard var obj = snapshot.obj else {
                 box.parseFailed = snapshot.parseFailed
-                box.unreadable = UnreadableLibrary(keepsLyricsFiles: !LyricsBackupStore.hasNoLyricsFiles(in: lyricsDir),
+                box.unreadable = UnreadableLibrary(outcome: snapshot.parseFailed ? .damaged : .unreadable,
+                                                   keepsLyricsFiles: !LyricsBackupStore.hasNoLyricsFiles(in: lyricsDir),
                                                    hasBackups: !LyricsBackupStore.autoSnapshots().isEmpty)
                 return
             }
@@ -625,7 +631,7 @@ public final class EnrichCacheStore: ObservableObject {
             loadedOverlayFingerprints = (box.pendingFingerprint, box.playingFingerprint)
             isReleased = false
             if loadError != nil { loadError = nil }
-            if unreadable != nil { unreadable = nil }
+            clearUnreadable()
             damagedFingerprint = nil
             applySummaries(bundle)
             setLibraryDigest(box.digest)
@@ -648,6 +654,15 @@ public final class EnrichCacheStore: ObservableObject {
             applySummaries(SummariesBundle(summaries: [], albumDisplayMap: [:], distinctArtists: [], distinctAlbums: []))
             setLibraryDigest(nil)
         }
+    }
+
+    /// 读成功了。原来是读不了的,顺带重启引擎(见 `needsEngineRestartOnceReadable`),不然列表回来了、改动却一直存不进去。
+    private func clearUnreadable() {
+        guard let was = unreadable else { return }
+        unreadable = nil
+        guard was.outcome.needsEngineRestartOnceReadable else { return }
+        logger.notice("library readable again, restarting the engine so it loads the cache")
+        Task { _ = await EngineRestartCoordinator.shared.requestRestart() }
     }
 
     /// 增量补读一次的结果,在后台算好、回主线程一次换上。
@@ -686,7 +701,7 @@ public final class EnrichCacheStore: ObservableObject {
         loadedOverlayFingerprints = (result.pendingFingerprint, result.playingFingerprint)
         isReleased = false
         if loadError != nil { loadError = nil }
-        if unreadable != nil { unreadable = nil }
+        clearUnreadable()
         damagedFingerprint = nil
         if let bundle = result.bundle {
             applySummaries(bundle)

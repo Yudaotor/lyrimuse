@@ -3448,7 +3448,10 @@ func runNotchTests() {
                      sourceHas(lockDelegate, "startLiftingLockVeil()\n startObservingScreenLock()"),
                      sourceHas(lifting, "veil.willLift = { LocalPlaybackSource.shared.catchUpLines() }"),
                      sourceHas(lifting, "forName: Notification.Name(\"com.apple.shieldWindowLowered\")"),
-                     sourceHas(lifting, "guard ScreenLockVeil.shared.isVeiled, !isLoginWindow else { return }"),
+                     sourceHas(lifting, "guard app?.bundleIdentifier != \"com.apple.loginwindow\" else { return } MainActor.assumeIsolated { self?.liftLockVeilIfUnlocked() }"),
+                     sourceHas(sourceBody("private func liftLockVeilIfUnlocked()", in: lockDelegate), "guard ScreenLockVeil.shared.isVeiled else { return }"),
+                     sourceHas(sourceBody("private func startObservingScreenLock()", in: lockDelegate),
+                               "(NSWorkspace.sessionDidBecomeActiveNotification, { $0.sessionIsInactive = false $0.rereadDisplayAfterWake() $0.liftLockVeilIfUnlocked() })"),
                      sourceHas(overlayWindowSource, "screenLockVeil = ScreenLockVeil.shared.cover(surfaceFeed) { [weak self] in self?.window }"),
                      sourceHas(overlayWindowSource, "if !ScreenLockVeil.shared.isVeiled { window?.alphaValue = 1 }"),
                      sourceHas(controller, "if !presentsOnLockScreen {\n ScreenLockVeil.shared.cover(surfaceFeed) { [weak self] in self?.window }.store(in: &subscriptions)"),
@@ -3456,8 +3459,8 @@ func runNotchTests() {
                      sourceHas(changeStage, "let animates = (window?.alphaValue ?? 1) > 0"),
                      sourceHas(changeStage, "if let old = main, !animates {"),
                      sourceHas(changeStage, "pendingLateIn = !firstUpdate && animates")],
-                    Array(repeating: true, count: 12),
-                    "锁屏盖住(接线): 锁屏界面收走就掀、解锁通知和换前台兜底;两种窗口都接、锁屏上那份不接;透明着换句不走动画")
+                    Array(repeating: true, count: 14),
+                    "锁屏盖住(接线): 锁屏界面收走就掀、解锁通知、换前台、切回这个用户兜底;两种窗口都接、锁屏上那份不接;透明着换句不走动画")
         let notchFeed = read("NotchPlayback.swift")
         expectEqual([sourceHas(notchFeed, "init(gate: SurfaceFeedGate? = nil, settings: AnyPublisher<AppSettings, Never>? = nil) {\n if let gate { gateSub = gate.$isLive.sink { [live] in live.send($0) } }"),
                      notchFeed.contains("gated(by: live, assign: \\.currentLine, on: self)"),

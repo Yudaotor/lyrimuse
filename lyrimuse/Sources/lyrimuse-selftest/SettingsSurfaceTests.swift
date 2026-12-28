@@ -48,7 +48,12 @@ func runSettingsSurfaceTests() {
                 "撤销重置: 恢复默认什么都没改时不出「撤销」")
     expectEqual(sourceHas(undoBody, "guard record.after.allSatisfy({ $0.isCurrent(settings) }) else { return }"), true,
                 "撤销重置: 撤销前再核一次,之后又改过就不盖")
-    expectEqual(sourceHas(undoBody, "if let value { UserDefaults.standard.set(value, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }"), true,
+    expectEqual(sourceHas(undoBody, "for (key, value) in record.stored where Self.same(storedNow[key], value.after) {")
+                && (undoBody.range(of: "let storedNow = Self.storedPreferences()")?.lowerBound ?? undoBody.endIndex)
+                    < (undoBody.range(of: "form.writing {")?.lowerBound ?? undoBody.startIndex)
+                && sourceHas(restoreBody, "stored[key] = (storedBefore[key], storedAfter[key])"), true,
+                "撤销重置: 恢复之后又被别处写过的键不带回去")
+    expectEqual(sourceHas(undoBody, "if let value = value.before { UserDefaults.standard.set(value, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }"), true,
                 "撤销重置: 原来没存过的键撤销后也不留下")
     expectEqual(sourceHas(sourceBody("private func dropChanged()", in: undo), "records.filter { !$0.value.after.allSatisfy { $0.isCurrent(settings) } }")
                 && sourceHas(undo, "AppSettings.shared.objectWillChange .receive(on: DispatchQueue.main) .sink"), true,

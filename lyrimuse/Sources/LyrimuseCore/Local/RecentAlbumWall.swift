@@ -2,7 +2,7 @@ import Foundation
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// 停播页「最近播放」的唱片墙:手上从最新起连续的收听按天分组(`RelativeDay.groups`)后,同一天里同一张专辑的收听并成一格;
+/// 停播页「播放记录」的唱片墙:手上从最新起连续的收听按天分组(`RelativeDay.groups`)后,同一天里同一张专辑的收听并成一格;
 /// 没写专辑名的收听按同一首歌并成一格,格子标题是歌名。格子按各自最近一次收听排,从新到旧。一页按卡片大小摆满,按格子翻页
 /// (`page`)。见 07 章决策 232;铺满与翻页见 07 章决策 234。
 public enum RecentAlbumWall {

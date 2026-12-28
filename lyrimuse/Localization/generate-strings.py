@@ -379,6 +379,10 @@ def _typo_fr(t):
         bad.append("« 后缺不换行空格 U+00A0")
     if re.search(r"[A-Za-zÀ-ÿ%@\])»]:(\s|$)", t):
         bad.append("冒号前缺不换行空格 U+00A0")
+    # 分号后面的 -e / -s 结尾是 tu 的命令式。句首的「Ajoute …」这类是第三人称说明,不算
+    m = re.search(r"; (?:connecte|choisis|ouvre|clique|appuie|essaie|va|fais)\b", t.replace(NBSP, " "))
+    if m or re.search(r"\b(?:tu|toi|tes)\b", t, re.I):
+        bad.append("称呼用 vous(connectez、choisissez),不用 tu 的变位")
     return bad
 
 
@@ -500,6 +504,8 @@ def _typo_tr(t):
     for w in re.findall(r"\bI[a-zçğıöşü]+", t):
         if not w.startswith(TR_DOTLESS_I_WORDS):
             bad.append(f"{w}:这里多半该是带点的 İ")
+    for w in re.findall(r"\w+[ae]bilirsin\b", t):
+        bad.append(f"{w}:称呼用 siz,写 {w}iz")
     return bad
 
 
@@ -878,6 +884,10 @@ def selftest() -> int:
                                      "tr": localization("%lld’den fazla"), "ko": localization("%lld곡이에요")}},
         "灵动岛样式": {"localizations": {"tr": localization("Dynamic Island tarzı")}},
         "导出…": {"localizations": {"de": localization("Exportieren…"), "fr": localization("Exporter…")}},
+        "可同步": {"localizations": {"fr": localization(f"Affiche les lectures{nb}; connecte un compte"),
+                                  "tr": localization("Menüden geri yükleyebilirsin")}},
+        "可恢复": {"localizations": {"fr": localization(f"Affiche les lectures{nb}; connectez un compte"),
+                                  "tr": localization("Menüden geri yükleyebilirsiniz")}},
         "加载中…": {"localizations": {"de": localization("Wird geladen …")}},
         "选择…": {"localizations": {"de": localization(f"Auswählen{nb}…")}},
         "形如 123:AAH…": {"localizations": {"de": localization("z. B. 123:AAH…")}},
@@ -897,11 +907,11 @@ def selftest() -> int:
                                           [(" " + f, unit_value(u)) for f, u in loc["variations"]["plural"].items()])
                       if typography_issues(lang, value, key)})
     check("排版规则:各语言违规的拒绝,URL、代码、键里原样出现的词、拼接的前半句放行",
-          flagged == [("%@ 上没有记录", "tr"), ("%lld 首", "fr other"), ("%lld 首", "ko"), ("%lld 首", "tr"), ("加载中…", "de"), ("外框为示意。", "ko"),
+          flagged == [("%@ 上没有记录", "tr"), ("%lld 首", "fr other"), ("%lld 首", "ko"), ("%lld 首", "tr"), ("加载中…", "de"), ("可同步", "fr"), ("可同步", "tr"), ("外框为示意。", "ko"),
                       ("导出…", "de"), ("已暂停", "hi"), ("已暂停", "it"), ("已暂停", "ko"), ("已暂停", "ru"), ("已暂停", "uk"), ("暂停：%@", "fr")],
           repr(typo_found))
     check("排版规则:catalog 检查每条写明键、语言和 plural 类别",
-          len(typo_found) == 13 and any(p.startswith("%lld 首:fr other ") for p in typo_found), repr(typo_found))
+          len(typo_found) == 15 and any(p.startswith("%lld 首:fr other ") for p in typo_found), repr(typo_found))
     check("排版规则:韩语语尾报错写明改法",
           any(p.startswith("已暂停:ko ") and "십시오" in p for p in typo_found)
           and any(p.startswith("外框为示意。:ko ") and "겠습니까?" in p for p in typo_found), repr(typo_found))

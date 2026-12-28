@@ -243,7 +243,7 @@ private func runPollerWiring() {
                     && sourceHas(adopting, "guard screen.isHidden else { return }\nscreenIsLocked = screen.locked\nscreensAreAsleep = screen.displayAsleep\napplyScreenHidden()"), true,
                 "启动时的屏幕状态: 登记完通知再问,跟通知走同一处落地")
     expectEqual(sourceHas(observing, "if !locked { self?.rereadDisplayAfterWake() }")
-                    && sourceHas(observing, "{ $0.sessionIsInactive = false; $0.rereadDisplayAfterWake() }"), true,
+                    && sourceHas(observing, "{ $0.sessionIsInactive = false\n$0.rereadDisplayAfterWake()"), true,
                 "启动时的屏幕状态: 熄着屏启动后没收到亮屏通知,解锁、切回这个用户时重读一次")
     let visibility = sourceText("lyrimuse/UI/ScreenVisibility.swift")
     expectEqual(sourceHas(sourceBody("private func apply()", in: visibility), "debugOverride?.hidden ?? real.hidden")

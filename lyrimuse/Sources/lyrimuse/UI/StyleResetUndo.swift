@@ -62,7 +62,7 @@ private struct StyleResetValue {
 /// 恢复默认之后能撤销的那一次,每套各记一份,只在内存里。
 ///
 /// 这一套里任何一项又被改过(不管从哪改的)、离开这一段、关掉设置窗口,就作废;恢复默认什么都没改时不记。撤销把这次改掉的
-/// 每一项、连同恢复时另外写的键(两份「之前的自定义」草稿)放回去,原来没存过的键删掉。见 14 章决策 397。
+/// 每一项、连同恢复时另外写的键(两份「之前的自定义」草稿)放回去,原来没存过的键删掉;恢复之后又被别处写过的键不碰。见 14 章决策 397。
 @MainActor
 final class StyleResetUndo: ObservableObject {
     static let shared = StyleResetUndo()
@@ -70,8 +70,8 @@ final class StyleResetUndo: ObservableObject {
     private struct Record {
         let before: [StyleResetValue]
         let after: [StyleResetValue]
-        /// 恢复默认动过的偏好键 → 之前存着的值(nil = 之前没有这个键)。
-        let stored: [String: Any?]
+        /// 恢复默认动过的偏好键 → 之前和之后存着的值(nil = 没有这个键)。
+        let stored: [String: (before: Any?, after: Any?)]
     }
 
     @Published private var records: [StyleResetForm: Record] = [:]
@@ -92,10 +92,10 @@ final class StyleResetUndo: ObservableObject {
             records[form] = nil
         } else {
             let storedAfter = Self.storedPreferences()
-            var stored: [String: Any?] = [:]
+            var stored: [String: (before: Any?, after: Any?)] = [:]
             for key in Set(storedBefore.keys).union(storedAfter.keys)
             where !Self.same(storedBefore[key], storedAfter[key]) {
-                stored.updateValue(storedBefore[key], forKey: key)
+                stored[key] = (storedBefore[key], storedAfter[key])
             }
             records[form] = Record(before: before, after: form.fields.map { $0.capture(settings) }, stored: stored)
         }
@@ -108,9 +108,10 @@ final class StyleResetUndo: ObservableObject {
         let settings = AppSettings.shared
         // 作废的检查晚一拍,这里当场再核一次。
         guard record.after.allSatisfy({ $0.isCurrent(settings) }) else { return }
+        let storedNow = Self.storedPreferences()
         form.writing { for value in record.before { value.write(settings) } }
-        for (key, value) in record.stored {
-            if let value { UserDefaults.standard.set(value, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+        for (key, value) in record.stored where Self.same(storedNow[key], value.after) {
+            if let value = value.before { UserDefaults.standard.set(value, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
         }
     }
 

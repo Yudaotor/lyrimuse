@@ -843,7 +843,7 @@
 "删除中…" = "Siliniyor…";
 "删除其他译文语言的模型（%@）" = "Diğer Çeviri Dillerinin Modellerini Sil (%@)";
 "删除前会先自动备份" = "Silmeden önce otomatik olarak yedeklenir";
-"删除前会自动备份，可在「⋯」菜单中恢复" = "Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsin";
+"删除前会自动备份，可在「⋯」菜单中恢复" = "Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsiniz";
 "删除前先备份歌词…" = "Silmeden önce şarkı sözleri yedekleniyor…";
 "删除副本" = "Kopyaları Sil";
 "删除副本…" = "Kopyaları Sil…";
@@ -1302,7 +1302,7 @@
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Başvuru sayfasına uygulama adı olarak yapıştırabilmeniz için “Lyrimuse” adını kopyalar";
 "将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加" = "Yalnızca ListenBrainz’de olan dinlemeleri Last.fm’e ekler; iki tarafta da olan dinlemeler yeniden eklenmez";
 "将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "“%@” şarkısının bu dinlemesi bir sonraki saat başında ListenBrainz’den silinecek";
-"将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Yerel %d kaydın tümü silinir; elle düzenlediğiniz veya adaylardan seçtiğiniz şarkı sözleri ve dışa aktarılmış şarkı sözü dosyaları da silinir. Temizlemeden önce otomatik olarak yedek alınır; bu menüdeki “Otomatik Yedekten Geri Yükle” ile geri getirilebilir. Bundan sonra çalınan parçalar için şarkı sözleri yeniden eşleştirilir";
+"将删除全部 %d 条本地记录，包括手动编辑和从候选中采用的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Yerel %d kaydın tümü silinir; elle düzenlediğiniz veya adaylardan seçtiğiniz şarkı sözleri ve dışa aktarılmış şarkı sözü dosyaları da silinir. Temizlemeden önce otomatik olarak yedek alınır; bu menüdeki “Otomatik Yedekten Geri Yükle” ile geri getirilebilir. Bundan sonra çalınan parçalar için şarkı sözleri yeniden eşleştirilir";
 "将删除动态封面和联网查询的缓存并立即重启，用到时会重新获取；设置、歌词与播放记录不受影响" = "Hareketli kapaklar ve çevrimiçi sorgu önbelleği silinir, Lyrimuse hemen yeniden başlar; bunlar gerektiğinde yeniden alınır. Ayarlar, şarkı sözleri ve dinleme geçmişi etkilenmez";
 "将删除本机的全部账号凭证、密钥与设置，下次启动时重新显示设置引导。备份与导出的文件不受影响，没有备份时请先备份" = "Bu Mac’teki tüm hesap kimlik bilgileri, anahtarlar ve ayarlar silinir; sonraki açılışta kurulum kılavuzu yeniden gösterilir. Yedekler ve dışa aktarılan dosyalar etkilenmez. Yedeğiniz yoksa önce yedek alın";
 "将听歌报告推送到手机、群聊或自建服务" = "Dinleme raporlarını telefonunuza, grup sohbetlerine veya kendi hizmetinize gönderir";
@@ -1439,8 +1439,8 @@
 "已导入 %@ 首歌曲的歌词" = "%@ parçanın şarkı sözleri içe aktarıldı";
 "已导入，另有 %@ 个文件未使用" = "İçe aktarıldı. %@ dosya daha kullanılmadı";
 "已导出的歌词文件将一并删除。再次播放这首歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyası da silinir. Parça bir sonraki çalınışta yeniden eşleştirilir ve sonuç farklı olabilir";
-"已导出的歌词文件将一并删除。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyaları da silinir. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsin. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir";
-"已导出的歌词文件将一并删除，其中 %@ 条经过人工修正。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyaları da silinir; bunlardan %@ tanesi elle düzenlendi. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsin. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir";
+"已导出的歌词文件将一并删除。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyaları da silinir. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsiniz. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir";
+"已导出的歌词文件将一并删除，其中 %@ 条经过人工修正。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyaları da silinir; bunlardan %@ tanesi elle düzenlendi. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsiniz. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir";
 "已导出的歌词文件将一并删除，此操作无法撤销。再次播放这些歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyaları da silinir ve bu işlem geri alınamaz. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir";
 "已导出的歌词文件将一并删除，此操作无法撤销；其中 %@ 条经过人工修正。再次播放这些歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyaları da silinir ve bu işlem geri alınamaz; bunlardan %@ tanesi elle düzenlendi. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir";
 "已导出设置" = "Ayarlar dışa aktarıldı";
@@ -1645,7 +1645,7 @@
 "当前条目" = "Geçerli Kayıt";
 "当前条目无歌词" = "Geçerli kaydın şarkı sözü yok";
 "当前歌词" = "Şu Anki Söz";
-"当前歌词为手动修改或手动采纳，并非下方自动决策的结果" = "Geçerli şarkı sözleri sizin tarafınızdan düzenlendi veya seçildi; aşağıdaki otomatik kararın sonucu değil";
+"当前歌词为手动修改或手动采用，并非下方自动决策的结果" = "Geçerli şarkı sözleri sizin tarafınızdan düzenlendi veya seçildi; aşağıdaki otomatik kararın sonucu değil";
 "当前歌词的出处" = "Geçerli şarkı sözlerinin kaynağı";
 "当前演唱的歌词" = "Şu an söylenen satır";
 "当前版本的 Lyrimuse 无法识别此脚本的清单，未加载" = "Bu Lyrimuse sürümü betiğin manifestini tanımıyor; yüklenmedi";
@@ -2082,7 +2082,7 @@
 "无法读取该文件（需保存为 UTF-8 文本），未保存" = "Dosya okunamadı (UTF-8 metin olarak kaydedin); kaydedilmedi";
 "无法读取这个文件" = "Bu dosya okunamadı";
 "无法读取这份备份" = "Bu yedek okunamadı";
-"无法读取这首歌曲的歌词内容（歌词文件缺失或损坏）。为避免覆盖磁盘上的内容，暂时无法保存修改。可通过「搜索候选歌词」重新采纳" = "Bu parçanın şarkı sözleri okunamıyor (şarkı sözü dosyası eksik veya hasarlı); diskteki içeriğin üzerine yazılmaması için kaydetme şimdilik kapalı. Yeni bir kopya seçmek için “Şarkı Sözü Ara” özelliğini kullanın";
+"无法读取这首歌曲的歌词内容（歌词文件缺失或损坏）。为避免覆盖磁盘上的内容，暂时无法保存修改。可通过「搜索候选歌词」重新采用" = "Bu parçanın şarkı sözleri okunamıyor (şarkı sözü dosyası eksik veya hasarlı); diskteki içeriğin üzerine yazılmaması için kaydetme şimdilik kapalı. Yeni bir kopya seçmek için “Şarkı Sözü Ara” özelliğini kullanın";
 "无法读取这首歌曲的解析记录" = "Bu parçanın şarkı sözü karar kaydı okunamıyor";
 "无法读取部分播放器的播放状态，其歌词无法随播放同步" = "Bazı çalarların oynatma durumu okunamıyor; bu çalarların şarkı sözleri çalmayla eşzamanlı kalmaz";
 "无法运行测试" = "Test çalıştırılamadı";
@@ -2709,7 +2709,7 @@
 "此次请求耗时较长。如已出现系统对话框，请先处理；如未找到对话框，可直接在系统设置中手动开启" = "Bu istek normalden uzun sürüyor. Bir sistem sorgu kutusu göründüyse önce onu yanıtlayın; görmüyorsanız bunu Sistem Ayarları’nda elle açabilirsiniz";
 "此歌曲被标记为纯音乐" = "Bu parça enstrümantal olarak işaretlenmiş";
 "此歌词无时间戳，无法随播放高亮或自动滚动" = "Bu şarkı sözlerinde zamanlama yok; çalmayla birlikte vurgulanamaz veya otomatik kaydırılamaz";
-"此歌词经过人工修正，删除前会自动备份，可在「⋯」菜单中恢复" = "Bu şarkı sözü elle düzenlendi. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsin";
+"此歌词经过人工修正，删除前会自动备份，可在「⋯」菜单中恢复" = "Bu şarkı sözü elle düzenlendi. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsiniz";
 "此歌词经过人工修正，删除后无法恢复" = "Bu şarkı sözü elle düzenlendi, silindikten sonra geri getirilemez";
 "此浏览器中安装的网页 App 已自动识别，无需配对" = "Bu tarayıcıdan yüklenen web uygulamaları otomatik olarak tanınır, eşlemeye gerek yoktur";
 "此浏览器未运行，或未打开任何标签页。请打开浏览器并载入任意网页后再次检测" = "Bu tarayıcı çalışmıyor veya açık sekmesi yok. Tarayıcıyı açıp herhangi bir sayfa yükleyin, sonra yeniden denetleyin";
@@ -3368,6 +3368,7 @@
 "请检查令牌或账号" = "Jetonu veya hesabı denetleyin";
 "请检查网络和地址" = "Ağınızı ve URL’yi denetleyin";
 "请检查网络；在部分网络环境下，Telegram 需开启系统代理才能连接" = "Ağınızı denetleyin; bazı ağlarda Telegram’a yalnızca sistem vekil sunucusu üzerinden ulaşılabilir";
+"请检查记录文件的读取权限" = "Kayıt dosyasının okuma iznini denetleyin";
 "请求地址可能包含令牌，分享截图前请注意遮盖" = "İstek URL’leri jeton içerebilir; ekran görüntüsü paylaşmadan önce gizleyin";
 "请求权限" = "Erişim İste";
 "请求系统授权" = "Erişim İste";

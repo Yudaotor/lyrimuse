@@ -54,8 +54,9 @@ private func miniContent(_ window: CGSize) -> CGSize { CGSize(width: window.widt
 
 /// 迷你窗照真实尺寸搭一份:控制条四块的宽是装机版量出来的(走带 97、音量 108、时间轴 140 含「歌词」26、设置 34),顶部信息高 42。
 @MainActor
-private func miniFrames(_ size: CGSize, lyricsHeight: CGFloat, volume: Bool, middle: CGFloat = 114, label: CGFloat = 26) -> [String: CGRect] {
-    slabFrames(size, MiniWindowScaffold(deckReserve: 56, deckBottomInset: 18, minLyricsHeight: 34) {
+private func miniFrames(_ size: CGSize, lyricsHeight: CGFloat, volume: Bool, middle: CGFloat = 114, label: CGFloat = 26,
+                        deckReserve: CGFloat = 56) -> [String: CGRect] {
+    slabFrames(size, MiniWindowScaffold(deckReserve: deckReserve, deckBottomInset: 18, barHeight: 3, minLyricsHeight: 34) {
         Slab("slab-header", 120, 42)
     } lyrics: {
         Slab("slab-lyrics", 200, lyricsHeight)
@@ -180,6 +181,13 @@ func runLyricsWindowReviewTests() {
         let long = miniFrames(miniContent(CGSize(width: 300, height: 200)), lyricsHeight: 20, volume: true, label: 52)
         expectEqual([long["middle"]?.width, long["volume"]?.width], [114, nil], "迷你窗: 300 宽时音量和「歌词」两个字都收")
         expectEqual(long["transport"].map { $0.minX >= 6 }, true, "迷你窗: 收完控制条两端仍在窗内")
+        // 控制条关着时不给它留位置,歌词一直用到进度条上沿;正好占满时最后一行也不能压在进度条底下。
+        for height in [CGFloat(200), 142] {
+            let size = miniContent(CGSize(width: 300, height: height)), header: CGFloat = 42
+            let full = miniFrames(size, lyricsHeight: size.height - header - 3, volume: false, deckReserve: 0)
+            expectEqual([full["lyrics"]?.minY, full["lyrics"]?.maxY, full["bar"]?.minY], [header, size.height - 3, size.height - 3],
+                        "迷你窗: 关掉控制条,歌词底边止于进度条上沿(高 \(Int(height)))")
+        }
         // 默认大小下每种界面语言都看得到音量键:「歌词」译文长的先收那两个字。
         var noVolume: [String] = [], labelled: [String] = [], noVolumeSearching: [String] = []
         for language in reviewLanguages(sources) {
@@ -198,7 +206,7 @@ func runLyricsWindowReviewTests() {
                     "迷你窗: 420 宽放得下就写「歌词」,放不下先收这两个字")
 
         let mini = sourceBody("private var miniBody: some View", in: window)
-        expectEqual(sourceHas(mini, "MiniWindowScaffold(deckReserve: miniDeckReserve, deckBottomInset: Self.miniDeckBottomInset, minLyricsHeight: Self.miniSmallestFontSize(fontSize) * 2.5) {"), true,
+        expectEqual(sourceHas(mini, "MiniWindowScaffold(deckReserve: miniDeckReserve, deckBottomInset: Self.miniDeckBottomInset, barHeight: Self.miniBarHeight, minLyricsHeight: Self.miniSmallestFontSize(fontSize) * 2.5) {"), true,
                     "迷你窗(契约): 用钉住窗底的骨架")
         let two = sourceBody("private func miniTwoLineLyrics(baseFontSize: CGFloat) -> some View", in: window)
         expectEqual(sourceHas(two, ".frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity) .clipped()"), true,

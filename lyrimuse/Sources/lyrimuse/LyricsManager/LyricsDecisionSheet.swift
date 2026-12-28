@@ -219,7 +219,7 @@ struct LyricsDecisionSheet: View {
                         )
                     }
                     if currentLyricsNotFromDecision {
-                        Label(L10n.t("当前歌词为手动修改或手动采纳，并非下方自动决策的结果"),
+                        Label(L10n.t("当前歌词为手动修改或手动采用，并非下方自动决策的结果"),
                               systemImage: "info.circle")
                             .font(.callout)
                             .foregroundStyle(.secondary)

@@ -34,6 +34,13 @@ public enum LyricsLibraryReadOutcome: Equatable, Sendable {
     }
 
     public var isFailure: Bool { self == .unreadable || self == .damaged }
+
+    /// 从自动备份恢复修得好:内容坏了的,引擎会挪开原文件、重新写一份。读不了的恢复不了——引擎启动时同样读不了,这一场什么都
+    /// 不写(`refuseEnrichSavesThisRun`),铺回去的歌词文件也收不进去。
+    public var isRestorable: Bool { self == .damaged }
+
+    /// 之后又读得到了,要重启引擎才接得回来:它这一场是从空库跑的,不会自己再读一遍。
+    public var needsEngineRestartOnceReadable: Bool { self == .unreadable }
 }
 
 /// 删除确认框要说哪几件事(11 章决策 220)。`manual` 是这批里人工修正过的条数,`backup` 是删之前会不会自动备份。

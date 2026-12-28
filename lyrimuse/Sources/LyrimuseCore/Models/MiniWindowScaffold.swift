@@ -11,17 +11,20 @@ public struct MiniWindowScaffold<Header: View, Lyrics: View, Bar: View, Deck: Vi
 
     let deckReserve: CGFloat
     let deckBottomInset: CGFloat
+    let barHeight: CGFloat
     let minLyricsHeight: CGFloat
     let header: Header
     let lyrics: Lyrics
     let bar: Bar
     let deck: Deck
 
-    /// `deckReserve` 是歌词下面给控制条常驻留的那一格高,`deckBottomInset` 是控制条离窗底多远。
-    public init(deckReserve: CGFloat, deckBottomInset: CGFloat, minLyricsHeight: CGFloat, @ViewBuilder header: () -> Header,
+    /// `deckReserve` 是歌词下面给控制条常驻留的那一格高(控制条关着是 0),`deckBottomInset` 是控制条离窗底多远,`barHeight` 是
+    /// 窗底那条进度条多高:歌词下面至少留它那么高,不管它此刻画不画,开关它歌词不跳。
+    public init(deckReserve: CGFloat, deckBottomInset: CGFloat, barHeight: CGFloat, minLyricsHeight: CGFloat, @ViewBuilder header: () -> Header,
                 @ViewBuilder lyrics: () -> Lyrics, @ViewBuilder bar: () -> Bar, @ViewBuilder deck: () -> Deck) {
         self.deckReserve = deckReserve
         self.deckBottomInset = deckBottomInset
+        self.barHeight = barHeight
         self.minLyricsHeight = minLyricsHeight
         self.header = header()
         self.lyrics = lyrics()
@@ -34,12 +37,12 @@ public struct MiniWindowScaffold<Header: View, Lyrics: View, Bar: View, Deck: Vi
             VStack(spacing: 0) {
                 header
                 lyrics.frame(maxWidth: .infinity, minHeight: minLyricsHeight, idealHeight: minLyricsHeight, maxHeight: .infinity)
-                Color.clear.frame(height: deckReserve)
+                Color.clear.frame(height: max(deckReserve, barHeight))
             }
             VStack(spacing: 0) {
                 Color.clear.frame(height: Self.headerlessTopInset)
                 lyrics.frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-                Color.clear.frame(height: deckReserve)
+                Color.clear.frame(height: max(deckReserve, barHeight))
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
