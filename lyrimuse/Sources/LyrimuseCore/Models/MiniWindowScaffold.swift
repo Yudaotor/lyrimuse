@@ -48,12 +48,12 @@ public struct MiniWindowScaffold<Header: View, Lyrics: View, Bar: View, Deck: Vi
     }
 }
 
-/// 迷你窗控制条按窗宽收几档,从宽到窄;键一颗不少,先收音量,再收时间轴那颗胶囊里的「歌词」两个字。
+/// 迷你窗控制条按窗宽收几档,从宽到窄;先收时间轴那颗胶囊里的「歌词」两个字,再收音量,别的键一颗不少。
 public enum MiniDeckDensity: CaseIterable, Sendable {
-    case full, withoutVolume, tight
+    case full, withoutOffsetLabel, tight
 
-    public var showsVolume: Bool { self == .full }
-    public var showsOffsetLabel: Bool { self != .tight }
+    public var showsVolume: Bool { self != .tight }
+    public var showsOffsetLabel: Bool { self == .full }
 }
 
 /// 迷你窗控制条:挑放得进窗宽的最宽一档。两端至少留 `edge`,胶囊的描边不贴窗边。
@@ -66,7 +66,7 @@ public struct MiniDeckRow<Content: View>: View {
     public var body: some View {
         ViewThatFits(in: .horizontal) {
             content(.full)
-            content(.withoutVolume)
+            content(.withoutOffsetLabel)
             content(.tight)
         }
         .padding(.horizontal, Self.edge)

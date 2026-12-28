@@ -74,6 +74,25 @@ private func miniFrames(_ size: CGSize, lyricsHeight: CGFloat, volume: Bool, mid
     })
 }
 
+/// 一种界面语言的字符串表。
+struct ReviewLanguage {
+    let name: String
+    let table: [String: String]
+    func text(_ key: String) -> String { table[key] ?? key }
+}
+
+/// 装进包的全部界面语言。`sources` 是 `lyrimuse/Sources`。
+func reviewLanguages(_ sources: URL) -> [ReviewLanguage] {
+    let root = sources.appendingPathComponent("lyrimuse/Resources")
+    let packs = ((try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []).filter { $0.hasSuffix(".lproj") }.sorted()
+    let out = packs.compactMap { pack -> ReviewLanguage? in
+        guard let table = NSDictionary(contentsOf: root.appendingPathComponent("\(pack)/Localizable.strings")) as? [String: String] else { return nil }
+        return ReviewLanguage(name: String(pack.dropLast(6)), table: table)
+    }
+    expectEqual(out.count >= 16, true, "界面语言的字符串表读得到(现 \(out.count) 种)")
+    return out
+}
+
 @MainActor
 func runLyricsWindowReviewTests() {
     let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -159,8 +178,19 @@ func runLyricsWindowReviewTests() {
         let short = miniFrames(miniContent(CGSize(width: 300, height: 142)), lyricsHeight: 40, volume: false)
         expectEqual(short["lyrics"].map { $0.minY >= 12 && $0.maxY <= 110 - 56 }, true, "迷你窗: 顶部信息让位后,歌词不压右上角的窗口键,也不进控制条那一格")
         let long = miniFrames(miniContent(CGSize(width: 300, height: 200)), lyricsHeight: 20, volume: true, label: 52)
-        expectEqual(long["middle"]?.width, 114, "迷你窗: 收了音量还放不下(「歌词」译文长),再收那两个字")
+        expectEqual([long["middle"]?.width, long["volume"]?.width], [114, nil], "迷你窗: 300 宽时音量和「歌词」两个字都收")
         expectEqual(long["transport"].map { $0.minX >= 6 }, true, "迷你窗: 收完控制条两端仍在窗内")
+        // 默认大小下每种界面语言都看得到音量键:「歌词」译文长的先收那两个字。
+        var noVolume: [String] = [], labelled: [String] = []
+        for language in reviewLanguages(sources) {
+            let label = ceil((language.text("歌词") as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11)]).width) + 4
+            let f = miniFrames(miniContent(CGSize(width: 420, height: 320)), lyricsHeight: 20, volume: true, label: label)
+            if f["volume"] == nil || !f.values.allSatisfy({ $0.minX >= 0 && $0.maxX <= 420 }) { noVolume.append(language.name) }
+            if f["middle"].map({ $0.width > 114 }) ?? false { labelled.append(language.name) }
+        }
+        expectEqual(noVolume, [], "迷你窗: 420 宽、有歌词,每种语言都有音量键")
+        expectEqual([labelled.contains("zh-hans"), labelled.contains("de")], [true, false],
+                    "迷你窗: 420 宽放得下就写「歌词」,放不下先收这两个字")
 
         let mini = sourceBody("private var miniBody: some View", in: window)
         expectEqual(sourceHas(mini, "MiniWindowScaffold(deckReserve: miniDeckReserve, deckBottomInset: Self.miniDeckBottomInset, minLyricsHeight: Self.miniSmallestFontSize(fontSize) * 2.5) {"), true,
@@ -171,7 +201,7 @@ func runLyricsWindowReviewTests() {
         let deck = sourceBody("private var miniDeck: some View", in: window)
         expectEqual(sourceHas(deck, "MiniDeckRow { density in") && sourceHas(deck, "if density.showsVolume { WindowVolumeCapsule(")
                     && deck.contains("miniOffsetPill(showsLabel: density.showsOffsetLabel)"), true,
-                    "迷你窗(契约): 控制条按窗宽收音量、收「歌词」两个字")
+                    "迷你窗(契约): 控制条按窗宽收「歌词」两个字、收音量")
     }
 
     // MARK: 滚动指示条(07 章决策 254)
