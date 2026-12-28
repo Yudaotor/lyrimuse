@@ -1445,7 +1445,7 @@
 "展开宽度" = "Largeur déployée";
 "展开宽度不够，放不下" = "Ne tient pas dans la largeur déployée";
 "展开时" = "Développé";
-"展开时在曲目信息右侧显示喜欢、搜索歌词、设置等按钮" = "Une fois développé, affiche des boutons comme Favori, Rechercher les paroles et Réglages à droite des infos du morceau";
+"展开时在曲目信息右侧显示喜欢、搜索歌词、设置等按钮" = "Une fois développé, affiche des boutons comme Favori, Chercher les paroles et Réglages à droite des infos du morceau";
 "展开时在进度条上方显示下一句要唱的歌词" = "Une fois développé, affiche la prochaine ligne au-dessus de la barre de progression";
 "展开时显示在歌词行上方；全部关闭时不占空间" = "Affiché au-dessus des paroles une fois développé ; ne prend aucune place si tout est désactivé";
 "展开时显示多行歌词，当前句逐字高亮" = "Affiche plusieurs lignes une fois développé, la ligne en cours s’éclairant mot à mot";
@@ -1998,8 +1998,8 @@
 "搜索模型" = "Rechercher un modèle";
 "搜索歌名或歌手" = "Rechercher un titre ou un artiste";
 "搜索歌手/歌名/专辑" = "Rechercher artiste/titre/album";
-"搜索歌词" = "Rechercher les paroles";
-"搜索歌词…" = "Rechercher les paroles…";
+"搜索歌词" = "Chercher les paroles";
+"搜索歌词…" = "Chercher les paroles…";
 "搜索歌词中…" = "Recherche des paroles…";
 "搜索确认无歌词后才收起，仅保留顶部窄条，悬停时仍可展开；搜索期间照常显示歌词行" = "Se réduit seulement quand la recherche confirme l’absence de paroles, en ne laissant que la bande du haut ; le survol la développe toujours. La ligne de paroles reste visible pendant la recherche";
 "搜索确认无歌词后才隐藏，搜索期间照常显示" = "Se masque seulement quand la recherche confirme l’absence de paroles ; reste visible pendant la recherche";
@@ -2659,7 +2659,7 @@
 "歌词已同步显示" = "Paroles affichées";
 "歌词布局" = "Disposition des paroles";
 "歌词库" = "Bibliothèque de paroles";
-"歌词库中尚无这首歌曲的记录，可先通过「搜索歌词」查找" = "Ce morceau n’est pas encore dans la bibliothèque de paroles. Utilisez d’abord « Rechercher les paroles »";
+"歌词库中尚无这首歌曲的记录，可先通过「搜索歌词」查找" = "Ce morceau n’est pas encore dans la bibliothèque de paroles. Utilisez d’abord « Chercher les paroles »";
 "歌词库中没有对应的歌曲 %@" = "Aucun morceau correspondant dans la bibliothèque %@";
 "歌词库正在刷新，请稍后重试" = "La bibliothèque de paroles s’actualise. Réessayez dans un instant";
 "歌词延后" = "Retarder les paroles";
@@ -3449,7 +3449,7 @@
 "请先在此卡片中填写：%@" = "Renseignez d’abord %@";
 "请先填写 API Key" = "Clé API requise";
 "请先填写 Secret" = "Secret requis";
-"请先播放一首歌曲，再选择「搜索歌词…」" = "Lancez un morceau, puis choisissez à nouveau « Rechercher les paroles… »";
+"请先播放一首歌曲，再选择「搜索歌词…」" = "Lancez un morceau, puis choisissez à nouveau « Chercher les paroles… »";
 "请启用歌词引擎，并开启以下权限；未开启的权限仅影响对应功能" = "Activez le moteur de paroles et les autorisations ci-dessous ; une autorisation désactivée n’affecte que sa propre fonction";
 "请在 @BotFather 中核对 Token" = "Vérifiez le jeton auprès de @BotFather";
 "请在 Any Listen 中调节音量" = "Réglez le volume dans Any Listen";

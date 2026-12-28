@@ -201,7 +201,7 @@ Le même morceau lu dans différents lecteurs ou issu de différentes éditions 
 
 Depuis le menu ⋯ de la fenêtre des paroles, cherchez d’autres paroles, relancez l’association ou modifiez-les dans votre propre éditeur de texte. Modifier des paroles mot à mot ne change que les mots, jamais leur minutage.
 
-- Réglages : Raccourcis clavier › Rechercher les paroles
+- Réglages : Raccourcis clavier › Chercher les paroles
 
 <a id="feature-import-lyrics"></a>
 
@@ -1512,7 +1512,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 406 au 
 - **Ouvrir le gestionnaire de paroles**
 - **Ouvrir la fenêtre des paroles**
 - **Alterner taille Mini/complète**
-- **Rechercher les paroles**
+- **Chercher les paroles**
 - **Ouvrir les réglages**
 - **Basculer vers le lecteur**
 - **Ouvrir/fermer le panneau de la barre des menus**

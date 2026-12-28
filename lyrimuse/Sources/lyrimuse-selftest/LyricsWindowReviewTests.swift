@@ -181,14 +181,19 @@ func runLyricsWindowReviewTests() {
         expectEqual([long["middle"]?.width, long["volume"]?.width], [114, nil], "迷你窗: 300 宽时音量和「歌词」两个字都收")
         expectEqual(long["transport"].map { $0.minX >= 6 }, true, "迷你窗: 收完控制条两端仍在窗内")
         // 默认大小下每种界面语言都看得到音量键:「歌词」译文长的先收那两个字。
-        var noVolume: [String] = [], labelled: [String] = []
+        var noVolume: [String] = [], labelled: [String] = [], noVolumeSearching: [String] = []
         for language in reviewLanguages(sources) {
             let label = ceil((language.text("歌词") as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11)]).width) + 4
             let f = miniFrames(miniContent(CGSize(width: 420, height: 320)), lyricsHeight: 20, volume: true, label: label)
             if f["volume"] == nil || !f.values.allSatisfy({ $0.minX >= 0 && $0.maxX <= 420 }) { noVolume.append(language.name) }
             if f["middle"].map({ $0.width > 114 }) ?? false { labelled.append(language.name) }
+            // 没歌词时中间那格是「搜索歌词…」,文字两边各留 12。
+            let search = ceil((language.text("搜索歌词…") as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11)]).width) + 24
+            let empty = miniFrames(miniContent(CGSize(width: 420, height: 320)), lyricsHeight: 20, volume: true, middle: search, label: 0)
+            if empty["volume"] == nil || !empty.values.allSatisfy({ $0.minX >= 0 && $0.maxX <= 420 }) { noVolumeSearching.append(language.name) }
         }
         expectEqual(noVolume, [], "迷你窗: 420 宽、有歌词,每种语言都有音量键")
+        expectEqual(noVolumeSearching, [], "迷你窗: 420 宽、没歌词,每种语言的「搜索歌词…」和音量键都放得下")
         expectEqual([labelled.contains("zh-hans"), labelled.contains("de")], [true, false],
                     "迷你窗: 420 宽放得下就写「歌词」,放不下先收这两个字")
 

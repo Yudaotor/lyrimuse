@@ -6920,7 +6920,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une fois développé, affiche des boutons comme Favori, Rechercher les paroles et Réglages à droite des infos du morceau"
+            "value" : "Une fois développé, affiche des boutons comme Favori, Chercher les paroles et Réglages à droite des infos du morceau"
           }
         },
         "hi" : {
@@ -55679,7 +55679,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rechercher les paroles"
+            "value" : "Chercher les paroles"
           }
         },
         "hi" : {
@@ -55774,7 +55774,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rechercher les paroles…"
+            "value" : "Chercher les paroles…"
           }
         },
         "hi" : {
@@ -161182,7 +161182,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lancez un morceau, puis choisissez à nouveau « Rechercher les paroles… »"
+            "value" : "Lancez un morceau, puis choisissez à nouveau « Chercher les paroles… »"
           }
         },
         "hi" : {
@@ -176098,7 +176098,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce morceau n’est pas encore dans la bibliothèque de paroles. Utilisez d’abord « Rechercher les paroles »"
+            "value" : "Ce morceau n’est pas encore dans la bibliothèque de paroles. Utilisez d’abord « Chercher les paroles »"
           }
         },
         "hi" : {
