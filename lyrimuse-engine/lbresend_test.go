@@ -128,9 +128,16 @@ func taoTrack() snapshot {
 	return snapshot{Title: "那个女孩", Artist: "陶喆, 卢广仲", Album: "专辑乙", Bundle: "com.apple.Music", Duration: 267}
 }
 
+// taoTrackDeluxe:同一首,播放器隔一阵把专辑和时长补全之后的样子。
+func taoTrackDeluxe() snapshot {
+	s := taoTrack()
+	s.Album, s.Duration = "专辑乙 (豪华版)", 267.4
+	return s
+}
+
 func newLBResendEnv(t *testing.T, failures ...lbFailure) (*lbRulesEnv, *msidLBServer, *atomic.Bool) {
 	t.Helper()
-	env := newLBRulesEnv(t, false, taoTrack())
+	env := newLBRulesEnv(t, false, taoTrack(), taoTrackDeluxe()) // 两种写法都不起后台解析,免得请求漏到后面的用例里
 	resetLBLookupForTest(t)
 	withLBWriteMode(t, lastfmMatchSmart)
 	down := flakyCatalog(t)
@@ -199,7 +206,7 @@ func TestLBResendAfterLostReceiptKeepsOneListen(t *testing.T) {
 				t.Fatal("没收到回执,该排下一次重试")
 			}
 			down.Store(false)
-			s.meta.Album, s.meta.Duration = "专辑乙 (豪华版)", 267.4          // 播放器隔一阵补全了标签
+			s.meta = taoTrackDeluxe()
 			prefetchLBCatalog(context.Background(), lbMeta(taoTrack())) // 「正在播放」那一路先查成了编目
 			env.submitListen(t, s)
 			if !s.listenSent {
