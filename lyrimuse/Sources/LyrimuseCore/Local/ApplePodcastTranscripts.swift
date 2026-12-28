@@ -7,6 +7,8 @@ import LyrimuseCoreLyrics
 /// (`lyrimuse-engine/applepodcaststranscript.go`,要「完全磁盘访问」);这里按单集商店 id(系统会话的 `uniqueIdentifier`)
 /// 发请求、读回复。有文字稿的单集当有声内容显示(`MediaControlClient.applePodcastsContent` 放行,
 /// `LocalPlaybackSource.reloadCurrentLyrics` 拿它当歌词),没有的整个不报。见 02 章决策 350。
+/// 插了动态广告的单集,文字稿的时间跟放出来的声音对不上:按 `ApplePodcastAligner` 算出来的对应挪好再给,没算出来的不给。
+/// 见 02 章决策 453。
 ///
 /// Spotify 播客单集的文字稿走同一对文件:请求里的 id 是 Spotify 的 22 位单集 id,引擎改读 Spotify 落在本机的那份
 /// (`lyrimuse-engine/spotifytranscript.go`)。它没有文字稿时照样显示这一集,只是没有歌词。见 `SpotifyEpisodes`、02 章决策 379。
@@ -20,7 +22,7 @@ public enum ApplePodcastTranscripts {
     /// 引擎就会一直每 3 秒找一遍。
     public static let rerequestInterval: TimeInterval = 60
     /// 引擎只认这个版本的回复。
-    public static let replySchema = 2
+    public static let replySchema = 3
 
     public struct Transcript: Equatable, Sendable {
         public let episode: String
@@ -47,6 +49,23 @@ public enum ApplePodcastTranscripts {
         let yrc: String?
         let original_ms: Int?
         let end_ms: Int?
+        let dur_ms: Int?
+        let signature: String?
+        let audio: String?
+    }
+
+    private struct Request: Encodable {
+        let episode: String
+        /// 连同对时用的指纹和音频一起要。
+        let align: Bool?
+    }
+
+    /// 回复里只给「播客」单集的那几项。
+    struct Alignment: Equatable, Sendable {
+        /// 文字稿对着的那份原版音频有多长(秒),没写的为 nil。
+        var transcriptDuration: Double?
+        /// 两份材料都到了才有。
+        var material: ApplePodcastAligner.Material?
     }
 
     private struct State {
@@ -55,6 +74,11 @@ public enum ApplePodcastTranscripts {
         var requestedAt = Date.distantPast
         var replyStamp: (Date, Int)?
         var reply: Transcript?
+        var alignment = Alignment()
+        /// 对时材料请求过没有、为这一集请求了几次。
+        var alignRequests = 0
+        /// 按对应挪好的那一份,同一集每拍不重挪。
+        var moved: (source: Transcript, timeline: PodcastTimeline, result: Transcript)?
         /// 放行的那一集:按会话的单集名 + 节目名对上,重载歌词时取它。
         var shown: (title: String, artist: String, transcript: Transcript)?
         var revision = 0
@@ -70,19 +94,28 @@ public enum ApplePodcastTranscripts {
 
     /// 发出请求后引擎写来这一集的文字稿时调一次(在后台队列上),轮询据此马上补一拍,不等下一拍(没在放音乐时一拍 10 秒)。
     /// 盯配置目录的目录事件,只在发出请求后的 `rerequestInterval` 多一点里盯,找到就停。见 02 章决策 351。
+    /// 对时算好了也调。
     public static func setReplySink(_ sink: (@Sendable () -> Void)?) {
         ApplePodcastTranscriptReplyWatch.shared.setSink(sink)
+        ApplePodcastAligner.shared.setSink(sink)
     }
 
     /// 正在盯回复文件(单测用)。
     public static var isWatchingReply: Bool { ApplePodcastTranscriptReplyWatch.shared.isWatching }
 
     /// 回复文件解出来的文字稿;版本不对、没找到、正文空的为 nil(纯函数)。
-    public static func decodeReply(_ data: Data) -> Transcript? {
+    public static func decodeReply(_ data: Data) -> Transcript? { decodeFullReply(data)?.transcript }
+
+    static func decodeFullReply(_ data: Data) -> (transcript: Transcript, alignment: Alignment)? {
         guard let r = try? JSONDecoder().decode(Reply.self, from: data), r.schema == replySchema, r.found,
               let lrc = r.lrc, !lrc.isEmpty else { return nil }
         func seconds(_ ms: Int?) -> Double? { ms.flatMap { $0 > 0 ? Double($0) / 1000 : nil } }
-        return Transcript(episode: r.episode, lrc: lrc, yrc: r.yrc ?? "", originalDuration: seconds(r.original_ms), end: seconds(r.end_ms))
+        var alignment = Alignment(transcriptDuration: seconds(r.dur_ms))
+        if let signature = r.signature, let audio = r.audio, !signature.isEmpty, !audio.isEmpty {
+            alignment.material = .init(signature: signature, audio: audio)
+        }
+        return (Transcript(episode: r.episode, lrc: lrc, yrc: r.yrc ?? "", originalDuration: seconds(r.original_ms), end: seconds(r.end_ms)),
+                alignment)
     }
 
     /// 这一集要不要(再)发请求(纯函数):换了一集就发,暂停着也发一次;同一集没找到的,在放时隔 `rerequestInterval` 再发。
@@ -91,13 +124,54 @@ public enum ApplePodcastTranscripts {
         return !found && playing && now.timeIntervalSince(lastAt) >= rerequestInterval
     }
 
-    /// 「播客」这一集的文字稿;还没有就按需发请求、返回 nil。在轮询的后台线程上调,每拍一次。
-    public static func transcript(episode: Int64?, title: String?, artist: String?, playing: Bool, now: Date = Date()) -> Transcript? {
-        guard let episode, episode > 0 else { return nil }
-        return transcript(episodeID: String(episode), title: title, artist: artist, playing: playing, now: now)
+    /// 「播客」这一集的文字稿,时间已经对着放出来的声音;还没有、或者还对不上就按需发请求、返回 nil。`duration` 是系统会话报的整集长度。
+    /// 在轮询的后台线程上调,每拍一次。
+    public static func transcript(episode: Int64?, title: String?, artist: String?, playing: Bool, duration: Double?,
+                                  now: Date = Date()) -> Transcript? {
+        transcript(episode: episode, title: title, artist: artist, playing: playing, duration: duration, now: now, aligner: .shared)
     }
 
-    /// 同上,单集 id 直接给字符串(Spotify 的单集)。
+    static func transcript(episode: Int64?, title: String?, artist: String?, playing: Bool, duration: Double?, now: Date,
+                           aligner: ApplePodcastAligner) -> Transcript? {
+        guard let episode, episode > 0 else { return nil }
+        let id = String(episode)
+        let key = duration.flatMap { $0 > 0 ? ApplePodcastAligner.Key(episode: id, duration: $0) : nil }
+        let wantsMaterial = key.map { aligner.wantsMaterial($0, playing: playing) } ?? false
+        let (source, alignment, cached) = state.withLock { s in
+            (fetch(&s, id: id, playing: playing, now: now, align: wantsMaterial), s.alignment, s.moved)
+        }
+        guard let source else {
+            withdraw(title: title, artist: artist)
+            return nil
+        }
+        if wantsMaterial, let key, let material = alignment.material { aligner.start(key, material: material) }
+        switch ApplePodcastAligner.display(outcome: key.flatMap { aligner.outcome($0) }, sessionDuration: duration,
+                                           transcriptDuration: alignment.transcriptDuration) {
+        case .hidden:
+            withdraw(title: title, artist: artist)
+            return nil
+        case .original:
+            return show(source, title: title, artist: artist)
+        case .moved(let timeline):
+            if let cached, cached.timeline == timeline, cached.source == source { return show(cached.result, title: title, artist: artist) }
+            // 几 MB 的正文在锁外挪:主线程取歌词要拿这把锁。
+            let result = timeline.moved(source)
+            state.withLock { $0.moved = (source, timeline, result) }
+            return show(result, title: title, artist: artist)
+        }
+    }
+
+    private static func show(_ transcript: Transcript, title: String?, artist: String?) -> Transcript {
+        state.withLock { s in
+            if s.shown?.title != (title ?? "") || s.shown?.artist != (artist ?? "") || s.shown?.transcript != transcript {
+                s.shown = (title ?? "", artist ?? "", transcript)
+                s.revision &+= 1
+            }
+            return transcript
+        }
+    }
+
+    /// Spotify 单集的文字稿,时间照原样;还没有就按需发请求、返回 nil。单集 id 是字符串。
     public static func transcript(episodeID id: String, title: String?, artist: String?, playing: Bool, now: Date = Date()) -> Transcript? {
         state.withLock { s in
             guard let found = fetch(&s, id: id, playing: playing, now: now) else { return nil }
@@ -123,16 +197,24 @@ public enum ApplePodcastTranscripts {
         }
     }
 
-    /// 读回复,没有就按需发请求。
-    private static func fetch(_ s: inout State, id: String, playing: Bool, now: Date) -> Transcript? {
+    /// 对时材料没到时(音频还没下完)隔 `rerequestInterval` 再要,一集最多要这么多次。
+    static let alignRequestLimit = 10
+
+    /// 读回复,没有就按需发请求。`align`:连对时材料一起要。
+    private static func fetch(_ s: inout State, id: String, playing: Bool, now: Date, align: Bool = false) -> Transcript? {
         let dir = s.directory ?? LyrimusePaths.configDir
         refreshReply(&s, dir: dir)
         let found = s.reply?.episode == id ? s.reply : nil
-        if shouldRequest(episode: id, found: found != nil, playing: playing, lastRequested: s.requested, lastAt: s.requestedAt, now: now) {
+        if s.requested != id { s.alignRequests = 0 }
+        let materialDue = align && s.alignRequests < alignRequestLimit
+            && (s.alignRequests == 0 || now.timeIntervalSince(s.requestedAt) >= rerequestInterval)
+        if materialDue || shouldRequest(episode: id, found: found != nil, playing: playing, lastRequested: s.requested,
+                                        lastAt: s.requestedAt, now: now) {
             s.requested = id
             s.requestedAt = now
-            writeRequest(episode: id, dir: dir)
-            ApplePodcastTranscriptReplyWatch.shared.watch(directory: dir, episode: id,
+            if align { s.alignRequests += 1 }
+            writeRequest(episode: id, align: align, dir: dir)
+            ApplePodcastTranscriptReplyWatch.shared.watch(directory: dir, episode: id, align: align,
                                                           until: now.addingTimeInterval(rerequestInterval + 10))
         }
         return found
@@ -208,11 +290,14 @@ public enum ApplePodcastTranscripts {
         guard let stamp = replyStamp(dir: dir) else {
             s.replyStamp = nil
             s.reply = nil
+            s.alignment = Alignment()
             return
         }
         if let old = s.replyStamp, old == stamp { return }
         s.replyStamp = stamp
-        s.reply = FileIO.read(dir.appendingPathComponent(replyFileName)).flatMap(decodeReply)
+        let full = FileIO.read(dir.appendingPathComponent(replyFileName)).flatMap(decodeFullReply)
+        s.reply = full?.transcript
+        s.alignment = full?.alignment ?? Alignment()
     }
 
     /// 回复文件的修改时间和大小;不在为 nil。
@@ -221,13 +306,14 @@ public enum ApplePodcastTranscripts {
         return (info.modified, info.size)
     }
 
-    private static func writeRequest(episode: String, dir: URL) {
-        guard let data = try? JSONEncoder().encode(["episode": episode]) else { return }
+    private static func writeRequest(episode: String, align: Bool, dir: URL) {
+        guard let data = try? JSONEncoder().encode(Request(episode: episode, align: align ? true : nil)) else { return }
         _ = FileIO.write(data, to: dir.appendingPathComponent(requestFileName))
     }
 }
 
 /// 发出请求后盯配置目录(引擎原子写会改名,目录项一变就叫醒),回复文件变了、解出来是请求的那一集就调一次 sink 并停下;
+/// 要了对时材料的,文字稿到了调一次,材料到了再调一次才停。
 /// 到 `until` 还没等到也停,之后靠轮询每拍自己读。目录盯不了就不盯,同样靠轮询。状态只在 `queue` 上读写。
 final class ApplePodcastTranscriptReplyWatch: @unchecked Sendable {
     static let shared = ApplePodcastTranscriptReplyWatch()
@@ -236,6 +322,7 @@ final class ApplePodcastTranscriptReplyWatch: @unchecked Sendable {
     private var watcher: DirectoryChangeWatcher?
     private var directory: URL?
     private var episode = ""
+    private var align = false
     private var until = Date.distantPast
     private var lastStamp: (Date, Int)?
     private var generation = 0
@@ -247,11 +334,12 @@ final class ApplePodcastTranscriptReplyWatch: @unchecked Sendable {
 
     var isWatching: Bool { queue.sync { watcher != nil } }
 
-    func watch(directory: URL, episode: String, until: Date) {
+    func watch(directory: URL, episode: String, align: Bool = false, until: Date) {
         queue.async { [self] in
             if self.directory != directory { cancelWatcher() }
             self.directory = directory
             self.episode = episode
+            self.align = align
             self.until = until
             if watcher == nil {
                 watcher = DirectoryChangeWatcher(directory: directory, queue: queue,
@@ -284,8 +372,8 @@ final class ApplePodcastTranscriptReplyWatch: @unchecked Sendable {
         if stamp == nil, lastStamp == nil { return }
         lastStamp = stamp
         guard let data = FileIO.read(directory.appendingPathComponent(ApplePodcastTranscripts.replyFileName)),
-              ApplePodcastTranscripts.decodeReply(data)?.episode == episode else { return }
-        cancelWatcher()
+              let reply = ApplePodcastTranscripts.decodeFullReply(data), reply.transcript.episode == episode else { return }
+        if !align || reply.alignment.material != nil { cancelWatcher() }
         sink?()
     }
 

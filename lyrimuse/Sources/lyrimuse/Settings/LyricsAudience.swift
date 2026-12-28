@@ -22,12 +22,15 @@ enum LyricsAudience {
             .eraseToAnyPublisher()
     }
 
-    /// 没人看时不替用户加载网页版的文字稿(`SpotifyWebTranscriptLoader`)。
+    /// 没人看时不替用户加载网页版的文字稿(`SpotifyWebTranscriptLoader`),也不给「播客」的文字稿对时(`ApplePodcastAligner`)。
     static func start() {
         guard sub == nil else { return }
         // 设置项的 `$` 在赋值前发,推到下一拍再读。
         sub = changes.receive(on: DispatchQueue.main).map { _ in MainActor.assumeIsolated { isPresent } }.prepend(isPresent).removeDuplicates()
-            .sink { SpotifyWebTranscriptLoader.shared.setWatched($0) }
+            .sink {
+                SpotifyWebTranscriptLoader.shared.setWatched($0)
+                ApplePodcastAligner.shared.setWatched($0)
+            }
     }
 }
 

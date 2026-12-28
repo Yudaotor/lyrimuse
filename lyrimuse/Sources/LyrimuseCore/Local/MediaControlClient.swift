@@ -225,13 +225,14 @@ public enum MediaControlClient {
     }
 
     /// macOS 自带的「播客」放的全是播客单集(换单集那一帧「正在加载…」占位也一样),不当歌:本机有文字稿的单集放行,
-    /// 当有声内容显示文字稿(`ApplePodcastTranscripts`);其余整个当没在放音乐,不显示、不搜歌词、不记收听、不推 Discord。
+    /// 当有声内容显示文字稿(`ApplePodcastTranscripts`;插了广告、时间还没对上的也算没有);其余整个当没在放音乐,不显示、不搜歌词、不记收听、不推 Discord。
     /// 按 bundle id 认,不看媒体类型(占位那帧不带)。同一条只打一条日志。见 02 章决策 349、350。
     public static func applePodcastsContent(bundleID: String, snapshot: MediaControlSnapshot) -> Bool {
         guard bundleID == PlaybackPlayer.applePodcasts.bundleIdentifier else { return false }
         let transcript = (snapshot.artist ?? "").isEmpty ? nil
             : ApplePodcastTranscripts.transcript(episode: applePodcastsEpisode(bundleID: bundleID, snapshot: snapshot),
-                                                 title: snapshot.title, artist: snapshot.artist, playing: snapshot.playing == true)
+                                                 title: snapshot.title, artist: snapshot.artist, playing: snapshot.playing == true,
+                                                 duration: snapshot.duration)
         let logKey = (transcript == nil ? "-|" : "t|") + (snapshot.title ?? "")
         neteasePodcastLogLock.lock()
         let log = applePodcastsLoggedTitle != logKey

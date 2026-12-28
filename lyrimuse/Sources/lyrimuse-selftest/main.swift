@@ -112,6 +112,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "cover-art", summary: "封面取图 / 取色 / 专辑简介", run: runCoverArtTests),
     TestGroup(name: "spotify-native", summary: "Spotify 原生客户端本机数据:图床换档 / 通知广告分类 / 位置探针输出解析", run: runSpotifyNativeTests),
     TestGroup(name: "transcript-align", summary: "播客文字稿按声音对时:词流匹配 / 响静节奏 / 偏移分段 / 开听停听 / 录音环", run: runTranscriptAlignTests),
+    TestGroup(name: "podcast-timeline", summary: "「播客」文字稿跟插了广告的声音对时:分段 / 去假匹配 / 换算 / 怎么显示 / 要材料的节奏 / 指纹比对", run: runPodcastTimelineTests),
     TestGroup(name: "spotify-web-probe", summary: "网页版 Spotify:浏览器位置探针输出的封面地址段", run: runSpotifyWebProbeReadingTests),
     TestGroup(name: "browser-tabs", summary: "给浏览器发事件:中途退出就停、按进程号发不启动对方 / 找标签页的次序 / 切标签页 / 三本脚本字典 / 不许用 osascript 的守卫", run: runBrowserTabDriverTests),
     TestGroup(name: "menu-bar", summary: "菜单栏跑马灯 / 逐字染色 / 进度图标", run: runMenuBarTests),
