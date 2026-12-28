@@ -130,7 +130,7 @@ Legge la coda del player e cerca in anticipo i testi dei prossimi brani; quando 
 
 ### Testi per album in un solo file
 
-Quando un file lungo contiene in realtà un intero album o una raccolta, identifica i brani e i loro punti di inizio e passa al testo di ciascuno man mano che la riproduzione avanza. Controlla prima il catalogo Apple e invia i dati di base del brano (artista, titolo, album e durata) al tuo LLM configurato solo se il catalogo non riesce a identificarlo. Disattivato per impostazione predefinita.
+Quando un file audio contiene un intero album o una raccolta, controlla prima il catalogo Apple e poi MusicBrainz per identificare brani e durate e passare al testo di ciascun brano man mano che la riproduzione avanza; se nessuno corrisponde, mantiene il brano originale. Disattivato per impostazione predefinita.
 
 - Disattivata di default
 - Impostazioni: Testo › Fonte › Testi per album in un solo file
@@ -1064,7 +1064,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 402 in tutto. 
 - **Condividi testo tra voci dello stesso brano**: Una copia per la stessa registrazione tra player e versioni dell’album; anche le modifiche si sincronizzano
 - **Blocca testi scelti a mano**: Il testo scelto manualmente non viene mai sostituito dall’associazione automatica
 - **Prepara brani successivi**: Recupera in anticipo il testo dei brani in arrivo
-- **Testi per album in un solo file**: Controlla prima il catalogo Apple, poi usa il tuo LLM configurato se necessario per identificare i brani di un file lungo e cambiare il testo
+- **Testi per album in un solo file**: Controlla prima il catalogo Apple e poi MusicBrainz per identificare brani e durate di un album o una raccolta in un solo file e cambiare il testo; se nessuno dei due corrisponde, mantiene il brano originale
 
 ### Testo › Lingua
 

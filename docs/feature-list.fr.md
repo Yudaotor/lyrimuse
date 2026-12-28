@@ -130,7 +130,7 @@ Lit la file d’attente de votre lecteur et cherche à l’avance les paroles de
 
 ### Paroles pour albums en fichier unique
 
-Quand un fichier long contient en réalité un album ou une compilation complète, identifie les pistes et leurs points de départ, puis passe aux paroles de chaque titre au fil de la lecture. Consulte d’abord le catalogue Apple et n’envoie les métadonnées de base (artiste, titre, album et durée) à votre LLM configuré que si le catalogue ne suffit pas. Désactivé par défaut.
+Quand un fichier audio réunit un album ou une compilation complet, consulte d’abord le catalogue Apple, puis MusicBrainz pour identifier les pistes et leur durée et passer aux paroles de chaque titre au fil de la lecture ; s’ils ne correspondent pas, conserve le titre d’origine. Désactivé par défaut.
 
 - Désactivée par défaut
 - Réglages : Paroles › Source › Paroles pour albums en fichier unique
@@ -1064,7 +1064,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 402 au 
 - **Partager les paroles entre entrées d’un morceau** : Une seule copie par enregistrement, quels que soient le lecteur et l’édition de l’album ; les modifications suivent
 - **Verrouiller les paroles choisies** : Les paroles choisies manuellement ne sont jamais remplacées par l’association automatique
 - **Préparer les morceaux suivants** : Récupère à l’avance les paroles des morceaux à venir
-- **Paroles pour albums en fichier unique** : Consulte d’abord le catalogue Apple, puis utilise votre LLM configuré si nécessaire pour identifier les pistes d’un long fichier et changer les paroles
+- **Paroles pour albums en fichier unique** : Consulte d’abord le catalogue Apple, puis MusicBrainz pour identifier les pistes et leur durée d’un album ou d’une compilation en fichier unique et changer les paroles, puis conserve la piste d’origine si aucun ne correspond
 
 ### Paroles › Langue
 

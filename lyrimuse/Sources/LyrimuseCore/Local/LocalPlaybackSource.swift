@@ -461,6 +461,24 @@ public final class LocalPlaybackSource: ObservableObject {
     private var lastSnapshot: MediaControlSnapshot? {
         didSet { lastSnapshotAppliedAt = Date() }
     }
+    public var singleFileAlbumEnabled = false {
+        didSet {
+            guard singleFileAlbumEnabled != oldValue else { return }
+            resetSingleFileAlbum()
+            poll()
+        }
+    }
+    private let singleFileAlbumResolver = SingleFileAlbumResolver(
+        apple: AppleCatalogProvider(), musicBrainz: MusicBrainzProvider(), cache: SingleFileAlbumCache())
+    private var singleFileAlbumTask: Task<Void, Never>?
+    private var singleFileAlbumParentKey: String?
+    private var singleFileAlbumParentSnapshot: MediaControlSnapshot?
+    private var singleFileAlbumToken: SingleFileAlbumResolutionToken?
+    private var singleFileAlbumPlan: SingleFileAlbumPlan?
+    private var currentSingleFileAlbumPosition: SingleFileAlbumPosition?
+    private var singleFileAlbumPendingSeek: (parentKey: String, previousMs: Int64, targetMs: Int64, sentAt: Date)?
+    private var singleFileAlbumSequence = 0
+    private var singleFileAlbumResolverGeneration: UInt64 = 0
     /// `lastSnapshot` 最近一次被换上的时刻。跳转之后核「播放器到没到」时,靠它认读数是不是跳转之后才拿到的。
     private var lastSnapshotAppliedAt: Date?
     /// `lastSnapshot` 是不是网络流,按播放器原始报的时长判(`PlaybackStateFile.reportsStream`)。`apply` 会给流换上缓存曲长,
@@ -470,7 +488,8 @@ public final class LocalPlaybackSource: ObservableObject {
     private var lastProvenance: MediaControlClient.SnapshotProvenance?
     /// 屏上这一首播放器原样报的标签(套用引擎纠正之前)。写「喜欢」时交给播放器那边核对点的是不是还在放的这首。
     public var shownRawTags: PlaybackStateFile.Tags? {
-        lastProvenance.flatMap { $0.bundleID == lastSnapshot?.bundleIdentifier ? $0.raw : nil }
+        guard currentSingleFileAlbumPosition == nil else { return nil }
+        return lastProvenance.flatMap { $0.bundleID == lastSnapshot?.bundleIdentifier ? $0.raw : nil }
     }
     private var tornHold = TornTrackHold()
     /// 这一拍系统推的是不是电台的台名卡片(见 RadioStationCard),写播放状态文件用。
@@ -532,6 +551,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 当前这首在 Apple Music 曲库里的曲目 ID(系统会话报的);在放的不是 Apple Music、或系统没报为 nil。
     public var appleCatalogTrackID: Int64? {
         guard lastResolvedBundleID == PlaybackPlayer.appleMusic.bundleIdentifier else { return nil }
+        guard currentSingleFileAlbumPosition == nil else { return nil }
         return lastProvenance?.identifiers?.catalogTrackID
     }
 
@@ -3925,6 +3945,7 @@ public final class LocalPlaybackSource: ObservableObject {
     }
 
     public func stop() {
+        resetSingleFileAlbum()
         pollTimer?.invalidate(); pollTimer = nil
         for observer in [playerInfoObserver, spotifyInfoObserver, voxTrackObserver, audirvanaObserver].compactMap({ $0 })
             + swinsianObservers {
@@ -4706,6 +4727,8 @@ public final class LocalPlaybackSource: ObservableObject {
         let clean = EnrichCacheKeys.cleanTag
         let bundleID = snapshot.bundleIdentifier ?? ""
         let provenance = lastProvenance.flatMap { $0.bundleID == bundleID ? $0 : nil }
+        let projectedPosition = currentSingleFileAlbumPosition
+        let projected = projectedPosition != nil
         let positionSecs: Double? = isPlayingNow
             ? anchor.map { Double($0.extrapolatedPositionMs(now: now)) / 1000 }
             : pausedPositionMs.map { Double($0) / 1000 }
@@ -4729,29 +4752,30 @@ public final class LocalPlaybackSource: ObservableObject {
         // Spotify 网页版这一条是歌还是播客单集还没认出来:照常立刻写给引擎,只标上「还没认出来」。拿到曲目 ID 就一定是歌。
         let spokenPending = !spotifyEpisode && spotifyTrackID == nil
             && SpotifyWebEpisodeProbe.shared.undecided(bundleID: snapshot.bundleIdentifier, now: now)
-        let appleLibraryTrack = bundleID == PlaybackPlayer.appleMusic.bundleIdentifier
+        let appleLibraryTrack = !projected && bundleID == PlaybackPlayer.appleMusic.bundleIdentifier
             ? AppleMusicLocalFile.current(artist: snapshot.artist ?? "", title: snapshot.title ?? "",
                                           catalogTrackID: provenance?.identifiers?.catalogTrackID)
             : nil
         var input = PlaybackStateFile.Input(
             player: bundleID, title: tags.title, artist: tags.artist, album: tags.album,
-            raw: provenance?.raw ?? tags, appliedFixRev: provenance?.appliedFixRev ?? 0,
+            raw: projected ? tags : provenance?.raw ?? tags,
+            appliedFixRev: projected ? 0 : provenance?.appliedFixRev ?? 0,
             playing: isPlayingNow, durationSecs: snapshot.duration,
-            catalogTrackID: provenance?.identifiers?.catalogTrackID
+            catalogTrackID: projected ? nil : (provenance?.identifiers?.catalogTrackID
                 ?? (bundleID == SeratoPlayerInfo.bundleID
                     ? SeratoPlayerInfo.currentAppleMusicCatalogID(artist: snapshot.artist ?? "", title: snapshot.title ?? "")
-                    : nil),
-            trackNumber: provenance?.identifiers?.trackNumber,
+                    : nil)),
+            trackNumber: projectedPosition?.track.track ?? provenance?.identifiers?.trackNumber,
             mediaType: provenance?.identifiers?.mediaType,
             musicVideo: isMusicVideo, radio: radio,
             ad: isCurrentTrackAdBreak && !Self.adSharesTrackIdentity(bundleID: bundleID), positionSecs: positionSecs,
-            spotifyTrackID: spotifyTrackID,
-            amazonTrackID: bundleID == PlaybackPlayer.amazonMusic.bundleIdentifier
+            spotifyTrackID: projected ? nil : spotifyTrackID,
+            amazonTrackID: !projected && bundleID == PlaybackPlayer.amazonMusic.bundleIdentifier
                 ? AmazonMusicLogWatcher.shared.logTrackID(
                     forTrackKey: MediaControlSnapshot.trackKey(artist: snapshot.artist, title: snapshot.title))
                 : nil,
-            youtubeMusicVideoID: Self.youtubeMusicVideoID(bundleID: bundleID, trackKey: snapshot.trackKey),
-            localFile: bundleID == VoxPlayerInfo.bundleID
+            youtubeMusicVideoID: projected ? nil : Self.youtubeMusicVideoID(bundleID: bundleID, trackKey: snapshot.trackKey),
+            localFile: projected ? nil : bundleID == VoxPlayerInfo.bundleID
                 ? VoxPlayerInfo.currentFilePath(artist: snapshot.artist ?? "", title: snapshot.title ?? "")
                 : bundleID == AudirvanaPlayerInfo.bundleID
                 ? AudirvanaPlayerInfo.currentFilePath(artist: snapshot.artist ?? "", title: snapshot.title ?? "")
@@ -4769,10 +4793,10 @@ public final class LocalPlaybackSource: ObservableObject {
                                                       title: snapshot.title ?? "")
                     ?? (bundleID == SwinsianPlayerInfo.bundleID
                         ? SwinsianPlayerInfo.currentFilePath(rawTitle: snapshot.title) : nil),
-            spoken: spotifyEpisode
+            spoken: projected ? nil : spotifyEpisode
                 ? true : Self.spokenAudioPlayers.contains(bundleID) && spokenAudioKey == snapshot.identityKey
                 ? spokenAudioVerdict : nil,
-            spokenPending: spokenPending ? true : nil,
+            spokenPending: !projected && spokenPending ? true : nil,
             appleCatalogStream: appleLibraryTrack?.catalogStream == true ? true : nil,
             stream: lastSnapshotReportsStream ? true : nil,
             rate: PlaybackStateFile.playbackRate(bundleID: bundleID, anchorRate: anchor?.rate, spotifyEpisode: spotifyEpisode))
@@ -4798,6 +4822,7 @@ public final class LocalPlaybackSource: ObservableObject {
     // 整段什么都不做,播放器都关了,悬浮窗、灵动岛、歌词窗口还一直挂着那首暂停的歌。条件是「还有这首歌的任何残留」;清完这几样
     // 都空了,之后每拍再进来什么都不做。
     private func clearIfWasPlaying() {
+        resetSingleFileAlbum()
         if Self.hasTrackStateToClear(isPlaying: isPlayingNow, title: title, lastKey: lastKey,
                                      pausedPositionMs: pausedPositionMs, hasAnchor: anchor != nil) {
             isPlayingNow = false
@@ -5228,7 +5253,8 @@ public final class LocalPlaybackSource: ObservableObject {
                 return
             }
             // 撕裂快照按住:这一拍整份不采纳,屏上、发布状态都停在上一首(见 TornTrackHold)。
-            let tornCurrent = self.title.isEmpty ? nil : self.lastSnapshot.map(TornTrackHold.Fields.init)
+            let tornCurrent = self.title.isEmpty ? nil
+                : (self.singleFileAlbumParentSnapshot ?? self.lastSnapshot).map(TornTrackHold.Fields.init)
             switch self.tornHold.decide(current: tornCurrent, next: TornTrackHold.Fields(snapshot), now: Date()) {
             case .holdStarted:
                 logger.notice("now playing: holding \(snapshot.title ?? "", privacy: .public) — torn snapshot (the title changed, the rest or the duration is still the previous track's)")
@@ -5283,7 +5309,90 @@ public final class LocalPlaybackSource: ObservableObject {
         logger.notice("engine liveness: presence override \(present.map { $0 ? "present" : "absent" } ?? "auto", privacy: .public)")
     }
 
-    private func apply(_ rawSnapshot: MediaControlSnapshot) {
+    private func resetSingleFileAlbum() {
+        singleFileAlbumTask?.cancel()
+        singleFileAlbumTask = nil
+        if singleFileAlbumToken != nil {
+            singleFileAlbumResolverGeneration += 1
+            let generation = singleFileAlbumResolverGeneration
+            Task { await singleFileAlbumResolver.advanceCurrentToken(nil, generation: generation) }
+        }
+        singleFileAlbumParentKey = nil
+        singleFileAlbumParentSnapshot = nil
+        singleFileAlbumToken = nil
+        singleFileAlbumPlan = nil
+        currentSingleFileAlbumPosition = nil
+        singleFileAlbumPendingSeek = nil
+    }
+
+    private func singleFileAlbumSnapshot(from parent: MediaControlSnapshot) -> MediaControlSnapshot {
+        guard singleFileAlbumEnabled, !PlaybackSimulation.isActive,
+              parent.isRadio != true, parent.isMusicVideo != true,
+              let fingerprint = SingleFileAlbumFingerprint(snapshot: parent),
+              fingerprint.durationMs >= 600_000,
+              !fingerprint.bundleIdentifier.isEmpty else {
+            resetSingleFileAlbum()
+            return parent
+        }
+        let parentKey = "\(parent.processIdentifier ?? 0):\(fingerprint.cacheKey)"
+        if parentKey != singleFileAlbumParentKey {
+            resetSingleFileAlbum()
+            singleFileAlbumSequence += 1
+            singleFileAlbumParentKey = parentKey
+            let token = SingleFileAlbumResolutionToken(
+                appPID: Int32(clamping: parent.processIdentifier ?? 0),
+                playSequence: singleFileAlbumSequence, fingerprint: fingerprint)
+            singleFileAlbumToken = token
+            singleFileAlbumResolverGeneration += 1
+            let generation = singleFileAlbumResolverGeneration
+            singleFileAlbumTask = Task { [weak self] in
+                guard let self else { return }
+                guard !Task.isCancelled, singleFileAlbumToken == token else { return }
+                await singleFileAlbumResolver.advanceCurrentToken(token, generation: generation)
+                guard !Task.isCancelled, singleFileAlbumEnabled, singleFileAlbumToken == token else { return }
+                let outcome = await singleFileAlbumResolver.resolve(token: token)
+                guard !Task.isCancelled, singleFileAlbumEnabled, singleFileAlbumToken == token else { return }
+                if case .resolved(let plan) = outcome {
+                    singleFileAlbumPlan = plan
+                    poll()
+                }
+            }
+        }
+        var effectiveParent = parent
+        if let pending = singleFileAlbumPendingSeek {
+            if pending.parentKey != parentKey {
+                singleFileAlbumPendingSeek = nil
+            } else if let elapsed = parent.elapsedTime, elapsed.isFinite {
+                let reportedMs = Int64(max(0, elapsed * 1000).rounded())
+                let elapsedSinceSeek = Date().timeIntervalSince(pending.sentAt)
+                if Self.shouldRejectStalePositionAfterSeek(
+                    reported: Double(reportedMs), target: Double(pending.targetMs),
+                    previous: Double(pending.previousMs), elapsedSinceSeek: elapsedSinceSeek
+                ) {
+                    effectiveParent = parent.withSingleFileAlbumParentElapsed(
+                        Double(pending.targetMs) / 1000, capturedAt: Date())
+                } else {
+                    singleFileAlbumPendingSeek = nil
+                }
+            }
+        }
+        singleFileAlbumParentSnapshot = effectiveParent
+        guard let plan = singleFileAlbumPlan,
+              let elapsed = effectiveParent.elapsedTime,
+              elapsed.isFinite,
+              let position = SingleFileAlbumTimeline(plan: plan).locate(
+                parentMs: Int64(max(0, elapsed * 1000).rounded())) else {
+            currentSingleFileAlbumPosition = nil
+            return effectiveParent
+        }
+        currentSingleFileAlbumPosition = position
+        return effectiveParent.withSingleFileAlbumTrack(
+            title: position.track.title, artist: plan.artist, album: plan.album,
+            durationMs: position.track.durationMs, startMs: position.track.startMs)
+    }
+
+    private func apply(_ parentSnapshot: MediaControlSnapshot) {
+        let rawSnapshot = singleFileAlbumSnapshot(from: parentSnapshot)
         // 电台的分母:系统报的 `duration` 是**整档节目**的(实测 3390.122s = 56 分半),
         // 而位置已经在 MediaControlClient 里换成了单曲口径(见 RadioTrackClock)。分母不跟着换,
         // 灵动岛和歌词窗口就会显示成「2:29 / 56:30」—— 这是明显的自相矛盾。
@@ -6332,17 +6441,40 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 返回发没发出去。
     @discardableResult
     public func seek(toMs targetMs: Int) -> Bool {
+        performSeek(toMs: targetMs, singleFileAlbumTarget: nil) != nil
+    }
+
+    private enum SeekResult {
+        case simulated
+        case sent(MusicPlaybackController.ControlRoute)
+    }
+
+    private func performSeek(toMs targetMs: Int, singleFileAlbumTarget: SingleFileAlbumPosition?) -> SeekResult? {
         guard acceptsSeek else {
             logger.notice("seek ignored: \(self.isCurrentTrackAdBreak ? "an ad is playing" : self.blockedCommands.contains(.seek) ? "the player marks seeking as unavailable" : "the current player does not accept seek commands", privacy: .public)")
-            return false
+            return nil
         }
-        let clampedMs = max(0, min(targetMs, currentDurationMs ?? targetMs))
+        let clampedMs = max(0, min(targetMs, singleFileAlbumTarget.map { Int(clamping: $0.track.durationMs) } ?? currentDurationMs ?? targetMs))
         let seconds = Double(clampedMs) / 1000
+        let parentSeconds: Double
+        if let singleFileAlbumTarget {
+            parentSeconds = Double(singleFileAlbumTarget.parentMs) / 1000
+        } else if let plan = singleFileAlbumPlan,
+           let parent = singleFileAlbumParentSnapshot,
+           let elapsed = parent.elapsedTime,
+           let position = SingleFileAlbumTimeline(plan: plan).locate(
+            parentMs: Int64(max(0, elapsed * 1000).rounded())),
+           let parentMs = SingleFileAlbumTimeline(plan: plan).parentMs(
+            forTrackIndex: position.trackIndex, childMs: Int64(clampedMs)) {
+            parentSeconds = Double(parentMs) / 1000
+        } else {
+            parentSeconds = seconds
+        }
         // 模拟播放跳的是模拟那一份,不发给真实播放器。
         if PlaybackSimulation.seek(toSeconds: seconds) {
             recentSeek = RecentSeek(trackKey: lastKey, targetMs: clampedMs, at: Date())
             simulationChanged()
-            return true
+            return .simulated
         }
         // .auto/多选模式下要按"这一刻实际在播的是谁"选后端,不能只看设置值——只要不是排他地
         // 选了 Apple Music 一个(PlaybackPlayerPreference.isExclusivelyAppleMusic 为 false),
@@ -6355,17 +6487,23 @@ public final class LocalPlaybackSource: ObservableObject {
         // 有几家暂停中收到跳转会自己放起来,跳完要停回去(见 MusicPlaybackController.seek)。
         let pausedBundleID = lastSnapshot?.playing == true ? nil : lastSnapshot?.bundleIdentifier
         // 没发出去(焦点被别的 App 占着)就别把屏上位置挪到目标:播放器没动,挪了要等下一拍才被拽回来。
-        guard let route = MusicPlaybackController.seek(toSeconds: seconds, preferAppleScript: resolvedIsAppleMusic,
-                                                       kasetWasPlaying: kasetWasPlaying, pausedBundleID: pausedBundleID) else { return false }
+        guard let route = MusicPlaybackController.seek(toSeconds: parentSeconds, preferAppleScript: resolvedIsAppleMusic,
+                                                       kasetWasPlaying: kasetWasPlaying, pausedBundleID: pausedBundleID) else { return nil }
 
         let now = Date()
+        let previousSeconds = trackPosSeconds
+        let previousParentMs = singleFileAlbumParentSnapshot?.elapsedTime.map { Int64(max(0, $0 * 1000).rounded()) }
+        if let parent = singleFileAlbumParentSnapshot, singleFileAlbumPlan != nil {
+            singleFileAlbumPendingSeek = nil
+            apply(parent.withSingleFileAlbumParentElapsed(parentSeconds, capturedAt: now))
+        }
         appleSeekTrail = resolvedIsAppleMusic
-            ? AppleSeekTrail(after: appleSeekTrail, trackKey: lastKey, from: trackPosSeconds, to: seconds, at: now) : nil
+            ? AppleSeekTrail(after: appleSeekTrail, trackKey: lastKey, from: previousSeconds, to: seconds, at: now) : nil
         recentSeek = RecentSeek(trackKey: lastKey, targetMs: clampedMs, at: now)
         lineSelectionHeldMs = nil
-        noteSeekSent(target: seconds, previous: trackPosSeconds, route: route, at: now)
+        noteSeekSent(target: seconds, previous: previousSeconds, route: route, at: now)
         env.browserProbeSeeked(now)
-        MediaControlClient.noteOwnSeek(to: seconds, at: now)
+        MediaControlClient.noteOwnSeek(to: parentSeconds, at: now)
         // 作废所有在飞的 poll:它们的快照是 seek **之前**抓的(子进程往返几十到几百毫秒),
         // 落地后会被 resolvePositionSeconds 当成"真实 seek 跳变"硬重锚回旧位置,表现成
         // 松手跳过去、一瞬间又弹回来。这一行只治"已经在飞"的那次;seek 本身还有 ~300ms
@@ -6376,11 +6514,37 @@ public final class LocalPlaybackSource: ObservableObject {
         // 在飞的那一轮作废了,回来后补跑一轮拿拖动之后的状态(单飞,见 PollSingleFlight)。
         pollFlight.invalidateInFlight()
         applySentSeek(seconds: seconds, clampedMs: clampedMs, now: now)
+        if let parentKey = singleFileAlbumParentKey, let previousParentMs {
+            singleFileAlbumPendingSeek = (
+                parentKey, previousParentMs, Int64((parentSeconds * 1000).rounded()), now)
+        }
         // 歌词高亮跟着立刻走到新位置,不等下一拍(排好的下一拍按旧位置算,那一拍之前
         // 屏幕上仍是旧的一句,拖动时看着像没反应)。
         fastTick()
         publishPlaybackState(now: now)
-        return true
+        return .sent(route)
+    }
+
+    public func singleFileAlbumControlDecision(_ action: SingleFileAlbumControlAction) -> SingleFileAlbumControlDecision? {
+        guard singleFileAlbumEnabled, currentSingleFileAlbumPosition != nil,
+              let plan = singleFileAlbumPlan,
+              let snapshot = singleFileAlbumParentSnapshot,
+              let elapsed = snapshot.elapsedTime,
+              elapsed.isFinite else { return nil }
+        return SingleFileAlbumTimeline(plan: plan).control(
+            action, parentMs: Int64(max(0, elapsed * 1000).rounded()))
+    }
+
+    public func seekSingleFileAlbumParent(toMs parentMs: Int64) -> MusicPlaybackController.ControlRoute? {
+        guard singleFileAlbumEnabled,
+              let plan = singleFileAlbumPlan,
+              singleFileAlbumParentSnapshot != nil,
+              let position = SingleFileAlbumTimeline(plan: plan).locate(parentMs: parentMs),
+              position.childMs <= Int64(Int.max) else { return nil }
+        if case .sent(let route) = performSeek(toMs: Int(position.childMs), singleFileAlbumTarget: position) {
+            return route
+        }
+        return nil
     }
 
     /// 暂停中发给 `MusicPlaybackController.startsPlayingAfterPausedSeek` 那几家的跳转:它会自己放起来,`checkAfterPausedSeek` 随后把它停回去。

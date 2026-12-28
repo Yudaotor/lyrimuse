@@ -130,7 +130,7 @@ Lyrimuse đọc hàng đợi của trình phát và tìm trước lời cho vài
 
 ### Lời cho album trong một tệp
 
-Khi một tệp dài thực chất chứa cả album hoặc tuyển tập, Lyrimuse nhận dạng các bài và thời điểm bắt đầu rồi chuyển sang lời của từng bài theo tiến độ phát. Tra cứu danh mục Apple trước; chỉ khi không nhận dạng được mới gửi thông tin cơ bản (nghệ sĩ, tên bài, album, thời lượng) tới LLM đã cấu hình. Mặc định tắt.
+Khi một tệp âm thanh chứa cả album hoặc tuyển tập, Lyrimuse tra cứu danh mục Apple trước, rồi MusicBrainz để nhận dạng các bài và thời lượng rồi chuyển sang lời của từng bài theo tiến độ phát; nếu cả hai đều không khớp thì giữ nguyên bài gốc. Mặc định tắt.
 
 - Tắt theo mặc định
 - Cài đặt: Lời bài hát › Nguồn › Nhận dạng lời cho album trong một tệp
@@ -1064,7 +1064,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 402
 - **Dùng chung lời cho các mục cùng bài**: Cùng một bản thu dùng chung một bản lời trên mọi trình phát và phiên bản album, chỉnh sửa thủ công cũng đồng bộ
 - **Khóa lời đã chọn thủ công**: Lời chọn thủ công không bao giờ bị thay khi tự động khớp
 - **Xử lý trước bài sắp phát**: Lấy trước lời cho các bài sắp phát
-- **Nhận dạng lời cho album trong một tệp**: Tra cứu danh mục Apple trước, sau đó dùng LLM đã cấu hình nếu cần để nhận dạng các bài trong tệp dài và chuyển lời
+- **Nhận dạng lời cho album trong một tệp**: Tra cứu danh mục Apple trước, rồi MusicBrainz để nhận dạng các bài và thời lượng trong album hoặc tuyển tập dạng một tệp rồi chuyển lời; nếu cả hai đều không khớp thì giữ nguyên bài gốc
 
 ### Lời bài hát › Ngôn ngữ
 

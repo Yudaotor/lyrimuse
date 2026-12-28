@@ -130,7 +130,7 @@ Lê a fila do seu player e busca com antecedência a letra das próximas música
 
 ### Letras para álbuns em arquivo único
 
-Quando um arquivo longo contém, na verdade, um álbum ou uma coletânea inteira, identifica as faixas e seus tempos de início e troca para a letra de cada uma conforme a reprodução avança. Consulta primeiro o catálogo da Apple e só envia dados básicos da música (artista, título, álbum e duração) ao LLM configurado se o catálogo não conseguir identificar o arquivo. Desativado por padrão.
+Quando um arquivo de áudio reúne um álbum ou coletânea inteira, consulta primeiro o catálogo da Apple e depois o MusicBrainz para identificar as faixas e durações e trocar para a letra de cada faixa conforme a reprodução avança; se nenhum corresponder, mantém a faixa original. Desativado por padrão.
 
 - Desativado por padrão
 - Ajustes: Letra › Origem › Letras para álbuns em arquivo único
@@ -1064,7 +1064,7 @@ Todos os ajustes da janela Ajustes, por local: 402 no total. Digite um nome no c
 - **Compartilhar letra entre entradas da música**: Uma cópia por gravação em todos os players e versões de álbum; edições também são sincronizadas
 - **Bloquear letra escolhida à mão**: A letra escolhida manualmente nunca é substituída pela busca automática
 - **Pré-carregar próximas músicas**: Obtém com antecedência a letra das próximas músicas
-- **Letras para álbuns em arquivo único**: Consulta primeiro o catálogo da Apple e, se necessário, usa o LLM configurado para identificar as faixas de um arquivo longo e trocar a letra
+- **Letras para álbuns em arquivo único**: Consulta primeiro o catálogo da Apple e depois o MusicBrainz para identificar as faixas e durações de um álbum ou coletânea em arquivo único e trocar a letra; se nenhum corresponder, mantém a faixa original
 
 ### Letra › Idioma
 

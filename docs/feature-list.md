@@ -130,7 +130,7 @@ Reads your player's queue and finds lyrics for the next few songs ahead of time;
 
 ### Lyrics for single-file albums
 
-When a long file is actually a whole album or compilation, identifies its tracks and their start times, then switches to each track's lyrics as playback reaches it. Checks Apple's catalog first and only sends basic song metadata (artist, title, album and duration) to your configured LLM when the catalog can't identify the file. Off by default.
+When an audio file contains a whole album or compilation, checks Apple’s catalog first and then MusicBrainz to identify its tracks and durations, then switches to each track’s lyrics as playback advances; if neither matches, keeps the original track. Off by default.
 
 - Off by default
 - Settings: Lyrics › Source › Lyrics for single-file albums
@@ -1064,7 +1064,7 @@ Every setting in the Settings window, by where it lives: 402 in all. Type a name
 - **Share Lyrics Across Entries of a Song**: One copy for the same recording across players and album versions; edits sync too
 - **Lock Hand-Picked Lyrics**: Lyrics you pick manually are never replaced by auto-matching
 - **Pre-Resolve Upcoming Tracks**: Fetches lyrics for upcoming songs in advance
-- **Lyrics for single-file albums**: Checks Apple’s catalog first, then uses your configured LLM if needed to identify the tracks in a long file and switch lyrics as it plays
+- **Lyrics for single-file albums**: Checks Apple’s catalog, then MusicBrainz, to identify the tracks and durations in a single-file album or compilation and switch lyrics; keeps the original track if neither matches
 
 ### Lyrics › Language
 

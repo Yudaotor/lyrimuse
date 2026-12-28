@@ -1484,7 +1484,7 @@ func runSourceContractTests() {
                     }
                 }
                 if let lps = text("lyrimuse/Sources/LyrimuseCore/Local/LocalPlaybackSource.swift") {
-                    expectEqual(sourceBody("private func apply(_ rawSnapshot: MediaControlSnapshot)", in: lps)
+                    expectEqual(sourceBody("private func apply(_ parentSnapshot: MediaControlSnapshot)", in: lps)
                                     .contains("refreshEngineHealth()")
                                 && sourceHas(sourceBody("private func refreshEngineHealth()", in: lps),
                                              "let present = EngineDaemonProbe.daemonPID() != nil")
@@ -5213,7 +5213,7 @@ func runSourceContractSettingsTests() {
             expectEqual(appOnlyLegacy.subtracting(keys), [], "features 键镜像: 四个遗留键还在 CodingKeys 里(读老文件要用)")
             // 以 _lyrics 结尾、却是两侧都认的开关(不是迁移标记)。
             let sharedLyricsSwitches: Set<String> = ["song_entity_share_lyrics", "prefer_local_file_lyrics"]
-            let appGate: Set<String> = ["player_variants_off"]
+            let appGate: Set<String> = ["player_variants_off", "lyrics_single_file_album"]
             expectEqual(appGate.subtracting(keys), [], "features 键镜像: App 侧门控键还在 CodingKeys 里")
             let appOnly = keys.filter { appOnlyLegacy.contains($0) || appGate.contains($0)
                 || ($0.hasSuffix("_lyrics") && !sharedLyricsSwitches.contains($0)) }

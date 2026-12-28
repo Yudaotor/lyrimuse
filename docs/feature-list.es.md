@@ -130,7 +130,7 @@ Lee la cola de reproducción del reproductor y obtiene por adelantado la letra d
 
 ### Letras para álbumes en un solo archivo
 
-Cuando un archivo largo contiene en realidad un álbum o recopilatorio completo, identifica las pistas y sus tiempos de inicio y cambia a la letra de cada una al avanzar la reproducción. Consulta primero el catálogo de Apple y solo envía datos básicos de la canción (artista, título, álbum y duración) a tu LLM configurado si el catálogo no logra identificarlo. Desactivado de forma predeterminada.
+Cuando un archivo de audio reúne un álbum o recopilatorio completo, consulta primero el catálogo de Apple y luego MusicBrainz para identificar las pistas y duraciones y cambiar a la letra de cada pista al avanzar la reproducción; si ninguno coincide, mantiene la pista original. Desactivado de forma predeterminada.
 
 - Desactivada por omisión
 - Ajustes: Letra › Fuente › Letras para álbumes en un solo archivo
@@ -1064,7 +1064,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 402 en total. Esc
 - **Compartir letra entre entradas de una canción**: Una copia por grabación en todos los reproductores y versiones de álbum; las ediciones también se sincronizan
 - **Bloquear letra elegida a mano**: La letra que eliges a mano nunca se sustituye automáticamente
 - **Preparar próximas canciones**: Obtiene por adelantado la letra de las próximas canciones
-- **Letras para álbumes en un solo archivo**: Consulta primero el catálogo de Apple y, si hace falta, usa tu LLM configurado para identificar las pistas de un archivo largo y cambiar la letra
+- **Letras para álbumes en un solo archivo**: Consulta primero el catálogo de Apple y luego MusicBrainz para identificar las pistas y duraciones de un álbum o recopilatorio en un solo archivo y cambiar la letra; si ninguno coincide, mantiene la pista original
 
 ### Letra › Idioma
 

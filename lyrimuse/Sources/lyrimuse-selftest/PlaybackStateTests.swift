@@ -362,7 +362,7 @@ func runPlaybackStateTests() {
                     || F.reportsStream(bundleID: nil, duration: 0), false, "放流标记: 别的播放器不标")
         let localSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift"), encoding: .utf8)) ?? ""
-        let applyBody = sourceBody("private func apply(_ rawSnapshot: MediaControlSnapshot)", in: localSource)
+        let applyBody = sourceBody("private func apply(_ parentSnapshot: MediaControlSnapshot)", in: localSource)
         expectEqual(sourceHas(applyBody, "lastSnapshotReportsStream = PlaybackStateFile.reportsStream(bundleID: rawSnapshot.bundleIdentifier, duration: rawSnapshot.duration)")
                     && sourceHas(sourceBody("private func publishPlaybackState(", in: localSource),
                                  "stream: lastSnapshotReportsStream ? true : nil"), true,

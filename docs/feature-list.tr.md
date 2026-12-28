@@ -130,7 +130,7 @@ Yeni bir sürüm eşleştirmeyi veya puanlamayı iyileştirdiğinde, mevcut şar
 
 ### Tek dosyalı albümler için şarkı sözleri
 
-Uzun bir dosya aslında koca bir albüm veya derleme içeriyorsa parçaları ve başlangıç sürelerini tanımlar, oynatma ilerledikçe her parçanın sözlerine geçer. Önce Apple kataloğuna bakılır; yalnızca katalog dosyayı tanıyamazsa sanatçı, başlık, albüm ve süre gibi temel bilgiler yapılandırdığınız LLM’e gönderilir. Varsayılan olarak kapalıdır.
+Bir ses dosyası koca bir albüm veya derleme içerdiğinde Lyrimuse önce Apple kataloğuna, ardından MusicBrainz’e bakar; parçaları ve sürelerini belirleyip oynatma ilerledikçe her parçanın sözlerine geçer. İkisi de eşleşmezse özgün parçayı korur. Varsayılan olarak kapalıdır.
 
 - Saptanmış olarak kapalı
 - Ayarlar: Şarkı Sözleri › Kaynak › Tek dosyalı albümler için şarkı sözü tanıma
@@ -1064,7 +1064,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 402. Bir ayara 
 - **Aynı Parçada Sözleri Paylaş**: Aynı ses kaydı için çalarlar ve albüm sürümleri arasında tek kopya kullanılır; elle yapılan değişiklikler de eşzamanlanır
 - **Elle Seçilen Sözleri Kilitle**: Elle seçtiğiniz şarkı sözleri otomatik eşleştirmeyle asla değiştirilmez
 - **Sıradaki Parçaları Önceden Çözümle**: Sıradaki parçaların şarkı sözlerini önceden alır
-- **Tek dosyalı albümler için şarkı sözü tanıma**: Önce Apple kataloğuna bakar, gerekirse uzun bir dosyadaki parçaları tanımlamak ve sözleri değiştirmek için yapılandırdığınız LLM’i kullanır
+- **Tek dosyalı albümler için şarkı sözü tanıma**: Önce Apple kataloğuna, ardından MusicBrainz’e bakar; tek dosyalı bir albüm veya derlemedeki parçaları ve sürelerini belirleyip sözleri değiştirir, ikisi de eşleşmezse özgün parçayı korur
 
 ### Şarkı Sözleri › Dil
 

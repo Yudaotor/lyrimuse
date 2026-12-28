@@ -92,7 +92,7 @@ private func lastTrackTestHoldTests() {
         return strippingCommentLines(text)
     }
     let source = code("LyrimuseCore/Local/LocalPlaybackSource.swift")
-    let apply = sourceBody("private func apply(_ rawSnapshot: MediaControlSnapshot) {", in: source)
+    let apply = sourceBody("private func apply(_ parentSnapshot: MediaControlSnapshot) {", in: source)
     let gateLine = "let recordsLastTrack = !newTitle.isEmpty\n&& lastTrackRecordGate.allows(track: snapshot.trackKey, bundle: bid, artist: newArtist, title: newTitle,\nplaying: newIsPlayingNow, now: Date())"
     let titleWriteHead = "if !newTitle.isEmpty, !adByFields, !spotifyNoticeSaysAd, !knownAdThisTrack, recordsLastTrack,\n"
     let titleWrite = titleWriteHead
@@ -436,7 +436,7 @@ private func wiringContracts() {
     do {
         let source = code("LyrimuseCore/Local/LocalPlaybackSource.swift")
         let refresh = sourceBody("private func refreshEngineHealth()", in: source)
-        let apply = sourceBody("private func apply(_ rawSnapshot: MediaControlSnapshot)", in: source)
+        let apply = sourceBody("private func apply(_ parentSnapshot: MediaControlSnapshot)", in: source)
         expectEqual((appCodeOccurrences(of: "EngineStatus.networkLooksDown") + appCodeOccurrences(of: "EngineStatus.current"))
                         == ["LyrimuseCore/Local/LocalPlaybackSource.swift"]
                     && sourceHas(refresh, "guard !engineStatusReadInFlight else { return }")
@@ -474,10 +474,10 @@ private func wiringContracts() {
                 "在出声却没报: 有开关的播放器持续满时长发提示信号")
     expectEqual(sourceBody("private func finishPoll() {", in: source).contains("if pollFlight.finish() { poll() }"), true,
                 "单飞接线: 收尾时期间有人要过就补跑")
-    let seek = sourceBody("public func seek(toMs targetMs: Int) -> Bool {", in: source)
+    let seek = sourceBody("private func performSeek(toMs targetMs: Int, singleFileAlbumTarget: SingleFileAlbumPosition?) -> SeekResult? {", in: source)
     expectEqual(seek.contains("pollFlight.invalidateInFlight()"), true, "单飞接线: 拖动作废在飞那一轮、回来后补跑")
     expectEqual(seek.contains("env.browserProbeSeeked(now)"), true, "拖动作废读数: 拖动时通知浏览器探针")
-    expectEqual(seek.contains("MediaControlClient.noteOwnSeek(to: seconds, at: now)")
+    expectEqual(seek.contains("MediaControlClient.noteOwnSeek(to: parentSeconds, at: now)")
                 && sourceHas(source, "self.apply(self.holdingPausedSeek(snapshot, now: Date())) self.pollAfterPausedSeekHold(snapshot)")
                 && sourceHas(source, "guard let delay = pausedSeekRecheckDelay(reported) else { return } Task { @MainActor [weak self] in try? await Task.sleep(for: .seconds(delay)) self?.poll() }")
                 && appCodeOccurrences(of: "ownSeek: lastOwnSeek) {").count == 1, true,
@@ -629,6 +629,24 @@ private func wiringContracts() {
                     "网页探针配对: 配对一改(含启动那一次)就镜像进 features.json")
     } else {
         expectEqual(true, false, "网页探针配对(契约): AppDelegate 里读不到对 browserPlatformPairs 的订阅")
+    }
+    expectEqual(before("LocalPlaybackSource.shared.singleFileAlbumEnabled = features.lyricsSingleFileAlbum",
+                       "PlaybackCoordinator.shared.start()", in: delegate)
+                && before("let features = FeatureSettingsStore.shared",
+                          "LocalPlaybackSource.shared.singleFileAlbumEnabled = features.lyricsSingleFileAlbum", in: delegate), true,
+                "单文件专辑歌词门控: 启动时先把已保存的开关推给播放源,再启动协调器")
+    if let r = delegate.range(of: "features.$lyricsSingleFileAlbum") {
+        let subscription = String(delegate[r.lowerBound...].prefix(420))
+        expectEqual(subscription.contains(".dropFirst()")
+                    && subscription.contains(".removeDuplicates()")
+                    && subscription.contains(".sink { [weak self] enabled in")
+                    && subscription.contains("MainActor.assumeIsolated")
+                    && subscription.contains("guard self != nil else { return }")
+                    && subscription.contains("LocalPlaybackSource.shared.singleFileAlbumEnabled = enabled")
+                    && subscription.contains(".store(in: &cancellables)"), true,
+                    "单文件专辑歌词门控: 后续开关变化在主 actor 上弱引用订阅并即时镜像到播放源")
+    } else {
+        expectEqual(true, false, "单文件专辑歌词门控(契约): AppDelegate 里读不到对 lyricsSingleFileAlbum 的订阅")
     }
     let goPairs = code("../../lyrimuse-engine/browserpairs.go")
     for (goName, id) in [("browserPlatformYouTubeMusic", "youtubeMusic"), ("browserPlatformSpotifyWeb", "spotifyWeb")] {

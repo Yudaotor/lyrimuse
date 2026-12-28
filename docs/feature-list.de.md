@@ -130,7 +130,7 @@ Liest die Warteschlange deines Players und sucht die Liedtexte der nächsten Tit
 
 ### Liedtexte für Alben in einer Datei
 
-Wenn eine lange Datei in Wirklichkeit ein ganzes Album oder eine Sammlung ist, erkennt Lyrimuse die Titel und ihre Startzeiten und wechselt beim Abspielen zum jeweiligen Liedtext. Zuerst wird der Apple-Katalog geprüft; erst wenn er die Datei nicht erkennt, werden einfache Angaben zum Titel (Künstler, Titel, Album und Dauer) an dein konfiguriertes LLM geschickt. Standardmäßig deaktiviert.
+Wenn eine Datei ein ganzes Album oder eine Sammlung enthält, prüft Lyrimuse zuerst den Apple-Katalog und dann MusicBrainz, um Titel und Dauer zu erkennen und beim Abspielen zum jeweiligen Liedtext zu wechseln; passt keiner, bleibt der ursprüngliche Titel. Standardmäßig deaktiviert.
 
 - Standardmäßig aus
 - Einstellungen: Liedtext › Quelle › Songtexte für Alben in einer Datei
@@ -1064,7 +1064,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 402. Gib einen N
 - **Liedtext für gleiche Titel teilen**: Eine Kopie pro Aufnahme über Player und Albumversionen hinweg; Änderungen gelten überall
 - **Manuell gewählte Texte sperren**: Manuell gewählte Liedtexte werden nie durch die automatische Zuordnung ersetzt
 - **Nächste Titel vorbereiten**: Lädt Liedtexte für kommende Titel vorab
-- **Songtexte für Alben in einer Datei**: Prüft zuerst den Apple-Katalog und nutzt bei Bedarf dein konfiguriertes LLM, um die Titel in einer langen Datei zu erkennen und den Liedtext zu wechseln
+- **Songtexte für Alben in einer Datei**: Prüft zuerst den Apple-Katalog und dann MusicBrainz, um Titel und Dauer eines ganzen Albums oder einer Sammlung in einer Datei zu erkennen und den Liedtext zu wechseln; bleibt beim ursprünglichen Titel, wenn keiner passt
 
 ### Liedtext › Sprache
 
