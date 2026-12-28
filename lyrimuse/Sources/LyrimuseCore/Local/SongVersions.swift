@@ -219,8 +219,8 @@ extension SongVersions {
             self.words = words
         }
 
-        /// 参与比对的那一份:整行的,整行一句都没有时用逐字的。
-        public var text: [LyricLine] { lines.isEmpty ? words : lines }
+        /// 参与比对的那一份:播放时显示的,有逐字的用逐字的(见 18 章决策 91)。
+        public var text: [LyricLine] { words.isEmpty ? lines : words }
     }
 
     public static func displayed(lyrics: String, yrc: String, title: String, artist: String,
@@ -244,7 +244,7 @@ extension SongVersions {
 
     /// 所选条目的歌词跟当前条目比的结论(18 章决策 73)。
     public enum LyricsMatch: Equatable, Sendable {
-        /// 显示出来的字和行时间都一样(整行、逐字两份都比;逐字里每个字的时间不比)。
+        /// 播放时显示的字和行时间都一样(`Shown.text`),而且都有或都没有逐字;逐字里每个字的时间不比。
         case identical
         /// 词一样:按字对齐没有对不上的字、也没有只一边有的句子(`LyricsCandidateComparison`)。标点、空格、大小写、繁简
         /// 写法、分行不同都算词一样;时间差不算进来,在对比小结和那一行的时间上另说。
@@ -324,7 +324,7 @@ extension SongVersions {
         let match: LyricsMatch
         if a.isEmpty || b.isEmpty {
             match = .different
-        } else if current == other {
+        } else if a == b, current.words.isEmpty == other.words.isEmpty {
             match = .identical
         } else {
             match = summary.changed == 0 && summary.onlyCandidate == 0 && summary.onlyCurrent == 0 ? .sameText : .different

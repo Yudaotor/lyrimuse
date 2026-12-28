@@ -221,13 +221,13 @@ struct LyricsSearchSheet: View {
                 LyricsPreviewText.attachingKaraoke(rows, lyrics: c.lyrics, yrc: c.lyricsYRC, title: c.title, artist: c.artist)
             }
             let plain = withKaraoke(
-                LyricsPreviewText.rows(lyrics: c.lyrics, translation: c.lyricsTr, title: c.title, artist: c.artist))
+                LyricsPreviewText.rows(lyrics: c.lyrics, yrc: c.lyricsYRC, translation: c.lyricsTr, title: c.title, artist: c.artist))
             // 台语候选没有歌词源的读音时用引擎标的台罗,跟采纳后条目里存的一样。
             let roma = c.lyricsRoma.isEmpty ? c.lyricsRomaGenerated : c.lyricsRoma
             let mayRomanize = !roma.isEmpty
                 || LyricsPreviewText.mayHaveRomanization(c.lyrics, scripts: scripts, songLanguage: c.songLanguage)
             let romanized = mayRomanize
-                ? withKaraoke(LyricsPreviewText.rows(lyrics: c.lyrics, translation: c.lyricsTr, romanization: roma,
+                ? withKaraoke(LyricsPreviewText.rows(lyrics: c.lyrics, yrc: c.lyricsYRC, translation: c.lyricsTr, romanization: roma,
                                                      romanizationScripts: scripts, kanaDonor: c.lyricsKana,
                                                      japaneseReading: reading, songLanguage: c.songLanguage,
                                                      title: c.title, artist: c.artist))
@@ -1646,7 +1646,7 @@ struct LyricsSearchSheet: View {
 
         private func signature(_ c: LyricsSearchService.Candidate, key: String) -> (fingerprint: String, timeline: [[Int]]) {
             if let hit = cache[key] { return hit }
-            let rows = LyricsPreviewText.rows(lyrics: c.lyrics, translation: "", title: c.title, artist: c.artist)
+            let rows = LyricsPreviewText.rows(lyrics: c.lyrics, yrc: c.lyricsYRC, translation: "", title: c.title, artist: c.artist)
             let embedded = LRCParser.parseOffsetMs(c.lyrics)
             let signature = LyricsCandidateDuplicates.displaySignature(
                 rows, embeddedOffsetMs: embedded != 0 ? embedded : LRCParser.parseOffsetMs(c.lyricsYRC))
@@ -2184,9 +2184,10 @@ struct LyricsSearchSheet: View {
         let currentLines = LyricsCandidateComparison.lines(currentRows.plain, embeddedOffsetMs: currentRows.embeddedOffsetMs)
         let aligned = comparisonMemo.aligned(
             // 指纹只看词不看时间:词和行数不变、只是时间轴变了(引擎重挂时间轴、同一个源换了一条录音)时,
-            // 两份正文的哈希也要并进来,不然「时间相差」的计数和对齐还是旧的。
+            // 两份正文和逐字轨的哈希也要并进来(行首时间取自播放用的那份),不然「时间相差」的计数和对齐还是旧的。
             key: [c.id, c.fingerprint, current.id, current.fingerprint,
                   String(Self.byteHash(c.lyrics)), String(Self.byteHash(current.lyrics)),
+                  String(Self.byteHash(c.lyricsYRC)), String(Self.byteHash(current.lyricsYRC)),
                   String(rows.embeddedOffsetMs), String(currentRows.embeddedOffsetMs),
                   String(rows.plain.count), String(currentRows.plain.count)].joined(separator: "|")
         ) {
@@ -2260,7 +2261,7 @@ struct LyricsSearchSheet: View {
             case unavailable
         }
 
-        /// 参与对照的一份歌词。`key` 只由决定对照结果的内容拼成(正文、译文影响挂靠、逐字轨影响自带偏移、歌名歌手影响署名过滤)。
+        /// 参与对照的一份歌词。`key` 只由决定对照结果的内容拼成(正文、译文影响挂靠、逐字轨影响行首时间和自带偏移、歌名歌手影响署名过滤)。
         struct Input: Sendable {
             let key: String
             let lyrics: String
@@ -2351,7 +2352,7 @@ struct LyricsSearchSheet: View {
 
         /// 同预览的 `PreviewRowsMemo`:走播放引擎取显示出来的行,自带偏移先看整行歌词、为 0 再看逐字。
         nonisolated private static func lines(_ input: Input) -> [LyricsCandidateComparison.Line] {
-            let rows = LyricsPreviewText.rows(lyrics: input.lyrics, translation: input.translation,
+            let rows = LyricsPreviewText.rows(lyrics: input.lyrics, yrc: input.yrc, translation: input.translation,
                                               title: input.title, artist: input.artist)
             guard rows.contains(where: { $0.timeMs != nil }) else { return [] }
             let embedded = LRCParser.parseOffsetMs(input.lyrics)
@@ -2439,8 +2440,8 @@ struct LyricsSearchSheet: View {
     }
 
     /// 预览正文:左边一列时间、右边正文,开着译文 / 读音时排在那一句下面。行取自 `LyricsPreviewText.rows`,
-    /// 跟歌词窗口实际显示的是同一批行(署名过滤、多时间戳展开、译文挂靠都走播放引擎);行取自整行 LRC,
-    /// 时间列就是这份 LRC 自己的时间戳,逐字轨只用来给当前句逐字染色。没有时间戳的纯文本候选不画时间列。采纳落盘的仍是
+    /// 跟歌词窗口实际显示的是同一批行(署名过滤、多时间戳展开、译文挂靠都走播放引擎):有逐字歌词就是逐字那份的行,
+    /// 时间列是采用之后真正换句的时间,对照两边都是这一份(见 11 章决策 221)。没有时间戳的纯文本候选不画时间列。采纳落盘的仍是
     /// 候选原始文本,这里只管看(边界见 LyricsPreviewText 头注)。
     ///
     /// 正在放的就是这首时,按这条候选自己的时间轴标出此刻唱到哪一句(`.ownTimeline`),不按在用那份歌词的当前句找字:

@@ -79,7 +79,7 @@ public enum LyricsCandidateComparison {
         public var isIdentical: Bool { changed == 0 && onlyCandidate == 0 && onlyCurrent == 0 && retimed == 0 }
     }
 
-    /// 参与对照的一句:时间是这份歌词实际生效的时间(LRC 时间戳减去它自带的 `[offset:]`),没有时间戳为 nil。
+    /// 参与对照的一句:时间是这份歌词播放时换到这一句的时间(有逐字歌词就是逐字的句首,减去自带的 `[offset:]`),没有时间戳为 nil。
     public struct Line: Equatable, Sendable {
         public let timeMs: Int?
         public let text: String

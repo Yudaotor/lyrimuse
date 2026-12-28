@@ -6,6 +6,7 @@ import LyrimuseCore
 
 private typealias C = LyricsCandidateComparison
 private typealias T = LyricsSourceTint
+private typealias TimedLyrics = (lrc: String, yrc: String)
 
 @MainActor
 func runLyricsSearchReviewTests() {
@@ -37,6 +38,8 @@ func runLyricsSearchReviewTests() {
         expectEqual(sourceHas(sheet, "guard d.overallShiftMs != nil, d.residualRetimed > 0 else { return text }")
                     && sourceCount(sheet, "withResidual(") == 6, true, "时间差小结(契约): 个别句子接在后面说「另有 N 处」")
     }
+
+    checkPlaybackTimes(sheet)
 
     // MARK: 搜索小窗的几处
     do {
@@ -73,6 +76,61 @@ func runLyricsSearchReviewTests() {
         let shipped = (try? FileManager.default.contentsOfDirectory(atPath: sources.appendingPathComponent("lyrimuse/Resources").path)) ?? []
         expectEqual(Set(shipped.filter { $0.hasSuffix(".lproj") }.map { $0.dropLast(6).lowercased() }), Set(verbs.keys), "采用按钮: 每种界面语言都查到")
     }
+}
+
+/// 预览行首、对照的整体差和逐句标注都按播放时换句的时间算(11 章决策 221)。期望值直接从播放引擎取,不照着实现再写一遍。
+@MainActor
+private func checkPlaybackTimes(_ sheet: String) {
+    let words = ["第一句歌词", "第二行句子", "第三段唱腔", "第四处转折", "第五回重唱", "第六声收尾", "第七次回头", "第八盏路灯"]
+    func stamp(_ ms: Int) -> String { String(format: "[%02d:%02d.%02d]", ms / 60000, ms / 1000 % 60, ms % 1000 / 10) }
+    func start(_ i: Int) -> Int { 10_000 + i * 5000 }
+    func lrc(_ shift: Int, offset: Int = 0) -> String {
+        (offset == 0 ? "" : "[offset:\(offset)]\n") + words.enumerated().map { stamp(start($0.offset) + shift) + $0.element + "\n" }.joined()
+    }
+    func yrc(_ shift: Int, only: Int = 8, late: [Int: Int] = [:]) -> String {
+        words.enumerated().prefix(only).map { i, text in
+            let t = start(i) + shift + (late[i] ?? 0)
+            return "[\(t),2000]" + text.enumerated().map { "(\(t + $0.offset * 400),400,0)\($0.element)" }.joined() + "\n"
+        }.joined()
+    }
+    func played(_ l: TimedLyrics) -> [Int] {
+        let engine = LyricsSyncEngine()
+        engine.load(lyrics: l.lrc, lyricsTr: "", lyricsRoma: "", lyricsYRC: l.yrc)
+        return engine.allLines(idPrefix: "").map { $0.timeMs - engine.lrcOffsetMs }
+    }
+    func compared(_ l: TimedLyrics) -> [C.Line] {
+        let embedded = LRCParser.parseOffsetMs(l.lrc)
+        return C.lines(LyricsPreviewText.rows(lyrics: l.lrc, yrc: l.yrc, translation: ""),
+                       embeddedOffsetMs: embedded != 0 ? embedded : LRCParser.parseOffsetMs(l.yrc))
+    }
+    func check(_ name: String, _ candidate: TimedLyrics, _ current: TimedLyrics, shift: Int?, marks: [Int: Int] = [:]) {
+        let a = compared(candidate), b = compared(current)
+        expectEqual([a.map(\.timeMs), b.map(\.timeMs)], [played(candidate).map(Optional.some), played(current).map(Optional.some)], "播放时间(\(name)): 行首就是播放换句的时间")
+        let real = zip(played(candidate), played(current)).map { $0 - $1 }
+        let pairs = C.align(candidate: a, current: b)
+        let digest = C.rowDigest(pairs, candidate: a, current: b)
+        expectEqual(digest.overallShiftMs, shift, "播放时间(\(name)): 整体差")
+        expectEqual(real.sorted()[real.count / 2], shift ?? 0, "播放时间(\(name)): 整体差等于播放引擎换句时间的差")
+        let deltas = C.lineDeltas(pairs, candidate: a, current: b, overallShiftMs: digest.overallShiftMs)
+        expectEqual(deltas, words.indices.map { marks[$0] }, "播放时间(\(name)): 逐句标注")
+        for (i, delta) in deltas.enumerated() where delta != nil { expectEqual(delta, real[i], "播放时间(\(name)): 第 \(i + 1) 句标的就是播放时的差") }
+    }
+    check("两边都有逐字", (lrc(0), yrc(-600)), (lrc(0), yrc(0)), shift: -600)
+    check("只有候选有逐字", (lrc(0), yrc(700)), (lrc(0), ""), shift: 700)
+    check("只有当前有逐字", (lrc(0), ""), (lrc(0), yrc(-400)), shift: 400)
+    check("都没有逐字", (lrc(900), ""), (lrc(0), ""), shift: 900)
+    check("整行错开、逐字对得上", (lrc(500), yrc(0)), (lrc(0), yrc(0)), shift: nil)
+    check("个别句子另有差别", (lrc(0), yrc(600, late: [2: 1200])), (lrc(0), yrc(0)), shift: 600, marks: [2: 1800])
+    check("逐字行太少退回整行", (lrc(500), yrc(3000, only: 3)), (lrc(0), ""), shift: 500)
+    check("自带偏移", (lrc(0, offset: 500), yrc(0)), (lrc(0), yrc(0)), shift: -500)
+
+    expectEqual([sourceCount(sheet, "LyricsPreviewText.rows("), sourceCount(sheet, "LyricsPreviewText.rows(lyrics: c.lyrics, yrc: c.lyricsYRC,"),
+                 sourceCount(sheet, "LyricsPreviewText.rows(lyrics: input.lyrics, yrc: input.yrc,")], [4, 3, 1],
+                "播放时间(契约): 预览两份、内容相同的签名、候选行的对照都交逐字轨")
+    expectEqual(sourceHas(sheet, "String(Self.byteHash(c.lyricsYRC)), String(Self.byteHash(current.lyricsYRC)),"), true,
+                "播放时间(契约): 只有逐字轨变了也重新对照")
+    expectEqual(sourceHas(sheet, "onSeek: { ms in PlaybackCoordinator.shared.seek(toLyricsMs: ms, totalOffsetMs: highlight.offsetMs) },"), true,
+                "播放时间(契约): 点一句跳到那一行自己的时间")
 }
 
 /// 来源名配色:每个来源在深浅外观的窗口底和选中行灰底上都够对比度。读的是真正拿去画的那个颜色。

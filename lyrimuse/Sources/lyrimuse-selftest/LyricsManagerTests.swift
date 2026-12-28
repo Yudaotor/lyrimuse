@@ -771,7 +771,10 @@ func runLyricsManagerTests() {
             + "[18000,3000](18000,500,0)Good (18500,500,0)evening\n"
         let karaokeRows = LyricsPreviewText.attachingKaraoke(
             LyricsPreviewText.rows(lyrics: karaokeLRC, translation: ""), lyrics: karaokeLRC, yrc: karaokeYRC)
-        expectEqual(karaokeRows.map(\.text), ["Hello world", "你好 世界", "Good night"], "候选逐字: 行和时间仍取自整行歌词")
+        expectEqual(karaokeRows.map(\.text), ["Hello world", "你好 世界", "Good night"], "候选逐字: 挂逐字段不改行")
+        let wordRows = LyricsPreviewText.rows(lyrics: karaokeLRC, yrc: karaokeYRC, translation: "")
+        let wordKaraoke = LyricsPreviewText.attachingKaraoke(wordRows, lyrics: karaokeLRC, yrc: karaokeYRC)
+        expectEqual(wordKaraoke.map { $0.karaoke?.first?.startMs }, wordRows.map(\.timeMs), "候选逐字: 行取自逐字那份时每行都挂上,从行首染起")
         // 歌词管理的预览交逐字轨:行首时间跟播放换句、跟逐句编辑写的是同一份,译文照样挂得上。
         let played = LyricsPreviewText.rows(lyrics: karaokeLRC, yrc: karaokeYRC, translation: "[00:14.00]Hello, world\n")
         let playback = LyricsSyncEngine()
