@@ -86,7 +86,7 @@ func runSourceContractTests() {
                          ".help(love.failed ? ListeningLoveCoordinator.failureNote(service) : \"\")",
                          ".help(L10n.t(\"近 12 周的收听热力", ".help(L10n.t(\"在 Apple Music 中打开\"))",
                          // 简介面板带链接的那几行(「网页」、Megalobiz 和 AMLL 的「来源」),读的是「平台名 ↗」。
-                         ".help(help ?? \"\")"]
+                         ".help(link.help ?? \"\")"]
         let lines = window.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         var unlabeled: [String] = []
         for (i, line) in lines.enumerated() where line.hasPrefix(".help(")

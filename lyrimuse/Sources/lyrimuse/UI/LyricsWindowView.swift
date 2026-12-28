@@ -4583,59 +4583,42 @@ struct LyricsWindowView: View {
             let s = ms / 1000
             return String(format: "%d:%02d", s / 60, s % 60)
         }
-        return VStack(alignment: .leading, spacing: 6) {
-            // 跟左栏同一个歌名口径:广告期间不把广告词当歌名。
-            InfoPanelRow(label: L10n.t("歌名"), value: displayTitle, onArtwork: hasArtworkBackground)
-            if !playback.displayArtist.isEmpty {
-                InfoPanelRow(label: L10n.t("歌手"), value: playback.displayArtist, onArtwork: hasArtworkBackground)
-            }
-            if !playback.displayAlbum.isEmpty {
-                InfoPanelRow(label: L10n.t("专辑"), value: playback.displayAlbum, onArtwork: hasArtworkBackground)
-            }
-            if let durationText {
-                InfoPanelRow(label: L10n.t("时长"), value: durationText, onArtwork: hasArtworkBackground)
-            }
-            if let player = PlaybackCoordinator.shared.resolvedPlayerDisplayName {
-                InfoPanelRow(label: L10n.t("播放器"), value: player, onArtwork: hasArtworkBackground)
-            }
-            InfoPanelRow(label: L10n.t("歌词"), value: lyricsKind, onArtwork: hasArtworkBackground)
-            if let source = infoLyricsSource, !source.isEmpty {
-                // 要链回的源(`LyricsSourceLink.pageHosts`)存了歌词页时,值写成「平台名 ↗」,同下面「网页」行;别的源照旧是字。
-                if let link = infoLyricsSourceLink {
-                    InfoPanelLinksRow(label: L10n.t("来源"), name: sourceDisplayName(source), url: link,
-                                      help: LyricsSourceLinkOpener.help(source: source), onArtwork: hasArtworkBackground) {
-                        LyricsSourceLinkOpener.open(link)
-                    }
-                } else {
-                    InfoPanelRow(label: L10n.t("来源"), value: sourceDisplayName(source), onArtwork: hasArtworkBackground)
-                }
-                if let credit = playback.lyricsCredit, !credit.submitter.isEmpty {
-                    if let page = credit.submitterURL {
-                        InfoPanelLinksRow(label: L10n.t("提交者"), name: credit.submitter, url: page, onArtwork: hasArtworkBackground) {
-                            LyricsSourceLinkOpener.open(page)
-                        }
-                    } else {
-                        InfoPanelRow(label: L10n.t("提交者"), value: credit.submitter, onArtwork: hasArtworkBackground)
-                    }
-                }
-            }
-            // 「网页」行:**只显示当前播放器自己那个平台**的歌曲页。三个平台全铺(QQ / 网易云 /
-            // Apple Music)的话,酷狗播放时面板上会摆着 QQ 音乐和 Apple Music 两个别家的链接,
-            // 看不出这行想说什么。跟「⋯」菜单的平台入口同一口径;该平台没链接(酷狗 / YouTube
-            // Music 没存链接、网易云版权下架的周杰伦、QQ 只有搜索兜底)整行不出现,不拿别的平台
-            // 顶上。判定是纯函数 PlatformLinks.songLink(forPlayerBundleID:webPlatformID:),
-            // selftest 钉住。
-            if let links = infoPlatformLinks,
-               let link = links.songLink(forPlayerBundleID: PlaybackCoordinator.shared.resolvedPlayerBundleID,
-                                         webPlatformID: PlaybackCoordinator.shared.resolvedWebPlatformID) {
-                InfoPanelLinksRow(name: Self.platformDisplayName(link.platform), url: link.url,
-                                  onArtwork: hasArtworkBackground)
-            }
-            // 收听档案(Last.fm 系列):累计次数 + 首次/上次听。连着账号才有;首次/上次是面板
-            // 打开那一刻才发的两个请求(user.getTrackScrobbles),到货前这几行整体缺席,面板高度
-            // 随之长一截 —— 面板是按天然高度摆的浮层,长高不顶别人。
-            InfoPanelListeningRows(title: playback.title, artist: playback.artist, onArtwork: hasArtworkBackground)
+        // 跟左栏同一个歌名口径:广告期间不把广告词当歌名。
+        var rows = [InfoPanelItem(label: L10n.t("歌名"), value: displayTitle)]
+        if !playback.displayArtist.isEmpty { rows.append(.init(label: L10n.t("歌手"), value: playback.displayArtist)) }
+        if !playback.displayAlbum.isEmpty { rows.append(.init(label: L10n.t("专辑"), value: playback.displayAlbum)) }
+        if let durationText { rows.append(.init(label: L10n.t("时长"), value: durationText)) }
+        if let player = PlaybackCoordinator.shared.resolvedPlayerDisplayName {
+            rows.append(.init(label: L10n.t("播放器"), value: player))
         }
+        rows.append(.init(label: L10n.t("歌词"), value: lyricsKind))
+        if let source = infoLyricsSource, !source.isEmpty {
+            // 要链回的源(`LyricsSourceLink.pageHosts`)存了歌词页时,值写成「平台名 ↗」,同下面「网页」行;别的源照旧是字。
+            rows.append(.init(label: L10n.t("来源"), value: sourceDisplayName(source), link: infoLyricsSourceLink.map { link in
+                .init(url: link, help: LyricsSourceLinkOpener.help(source: source)) { LyricsSourceLinkOpener.open(link) }
+            }))
+            if let credit = playback.lyricsCredit, !credit.submitter.isEmpty {
+                rows.append(.init(label: L10n.t("提交者"), value: credit.submitter, link: credit.submitterURL.map { page in
+                    .init(url: page) { LyricsSourceLinkOpener.open(page) }
+                }))
+            }
+        }
+        // 「网页」行:**只显示当前播放器自己那个平台**的歌曲页。三个平台全铺(QQ / 网易云 /
+        // Apple Music)的话,酷狗播放时面板上会摆着 QQ 音乐和 Apple Music 两个别家的链接,
+        // 看不出这行想说什么。跟「⋯」菜单的平台入口同一口径;该平台没链接(酷狗 / YouTube
+        // Music 没存链接、网易云版权下架的周杰伦、QQ 只有搜索兜底)整行不出现,不拿别的平台
+        // 顶上。判定是纯函数 PlatformLinks.songLink(forPlayerBundleID:webPlatformID:),
+        // selftest 钉住。
+        //
+        // 标签写「网页」而不是「打开」:这里面只有 Apple Music 那个会**进 App**(music://),
+        // QQ 音乐 / 网易云 / Spotify 都落到**浏览器**(理由见 PlatformLinks 头注)。与其在一行里
+        // 解释两种落点,不如统一说"网页"、把唯一的例外(AM 进 App)当成惊喜。
+        if let links = infoPlatformLinks,
+           let link = links.songLink(forPlayerBundleID: PlaybackCoordinator.shared.resolvedPlayerBundleID,
+                                     webPlatformID: PlaybackCoordinator.shared.resolvedWebPlatformID) {
+            rows.append(.init(label: L10n.t("网页"), value: Self.platformDisplayName(link.platform), link: .init(url: link.url)))
+        }
+        return InfoPanelRows(items: rows, title: playback.title, artist: playback.artist, onArtwork: hasArtworkBackground)
         .padding(12)
         .frame(minWidth: 240, maxWidth: 360, alignment: .leading)
         .lyricsWindowFloatingPanelBackground()
@@ -7942,7 +7925,24 @@ private struct OffsetNudgeButton: View {
     }
 }
 
-/// 「显示简介」面板的一行:次级色标签 + 主色值,值可换行(长歌名/长专辑名)。
+/// 「显示简介」面板一行的内容。`link` 有值时写成「值 ↗」、可点。
+private struct InfoPanelItem: Identifiable {
+    struct Link {
+        let url: URL
+        /// 悬停提示,nil = 没有。
+        var help: String? = nil
+        /// 点了做什么,nil = 用默认浏览器 / 对应的 App 打开 url。
+        var open: (() -> Void)? = nil
+    }
+
+    let label: String
+    let value: String
+    var link: Link? = nil
+
+    var id: String { label }
+}
+
+/// 「显示简介」面板的一行:次级色标签 + 主色值,值可换行(长歌名/长专辑名)。标签列宽由 `InfoPanelRows` 按整块面板的标签定。
 ///
 /// 标签**不能**固定用 `.secondary`:这块面板是半透明的浮层底(`lyricsWindowFloatingPanelBackground`),故意让封面
 /// 底色透上来(跟「…」菜单同一个设计意图,见 trackInfoPanel 注释),而 `.secondary` 那点
@@ -7951,61 +7951,36 @@ private struct OffsetNudgeButton: View {
 /// 时固定用不透明度收着点的白 + 一圈深色阴影(阴影是让白字在任意亮度背景上都读得出来
 /// 的标准手法,悬浮歌词的文字阴影设置同一个道理),没有封面背景时原样退回 `.secondary`。
 private struct InfoPanelRow: View {
-    let label: String
-    let value: String
-    var onArtwork: Bool = false
+    let item: InfoPanelItem
+    let labelWidth: CGFloat
+    let onArtwork: Bool
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(label)
-                .font(.system(size: 12))
+        HStack(alignment: .firstTextBaseline, spacing: InfoPanelLabelColumn.spacing) {
+            Text(item.label)
+                .font(.system(size: InfoPanelLabelColumn.fontSize))
                 .foregroundStyle(onArtwork ? Color.white.opacity(0.75) : Color.secondary)
                 .shadow(color: onArtwork ? .black.opacity(0.5) : .clear, radius: 1.5)
-                .frame(width: 52, alignment: .leading)
-            Text(value)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
-/// 简介面板的「网页」行:当前播放器自己那个平台上这首歌的歌曲页,一个可点的短标签。
-///
-/// 只显示对应播放器那一项(不是把三个平台全铺成一排 chips)—— 选哪一项在调用方
-/// (`PlatformLinks.songLink`),这里只管画。
-///
-/// 标签写「网页」而不是「打开」:这里面只有 Apple Music 那个会**进 App**(music://),
-/// QQ 音乐 / 网易云 / Spotify 都落到**浏览器**(理由见 PlatformLinks 头注)。与其在一行里
-/// 解释两种落点,不如统一说"网页"、把唯一的例外(AM 进 App)当成惊喜。
-private struct InfoPanelLinksRow: View {
-    var label = L10n.t("网页")
-    let name: String
-    let url: URL
-    /// 悬停提示,nil = 没有。
-    var help: String? = nil
-    var onArtwork: Bool = false
-    /// 点了做什么,nil = 用默认浏览器 / 对应的 App 打开 url。
-    var open: (() -> Void)? = nil
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(label)
-                .font(.system(size: 12))
-                .foregroundStyle(onArtwork ? Color.white.opacity(0.75) : Color.secondary)
-                .shadow(color: onArtwork ? .black.opacity(0.5) : .clear, radius: 1.5)
-                .frame(width: 52, alignment: .leading)
-            Button {
-                if let open { open() } else { ExternalOpener.open(url) }
-            } label: {
-                Text(name + " ↗")
+                .frame(width: labelWidth, alignment: .leading)
+            if let link = item.link {
+                Button {
+                    if let open = link.open { open() } else { ExternalOpener.open(link.url) }
+                } label: {
+                    Text(item.value + " ↗")
+                        .font(.system(size: 13, weight: .medium))
+                        // 封面底上系统蓝看不清:跟同面板的值一样用前景色,加下划线标明能点。
+                        .underline(onArtwork)
+                }
+                .buttonStyle(.glassIcon())
+                .foregroundStyle(onArtwork ? Color.white : Color.accentColor)
+                .help(link.help ?? "")
+            } else {
+                Text(item.value)
                     .font(.system(size: 13, weight: .medium))
-                    // 封面底上系统蓝看不清:跟同面板的值一样用前景色,加下划线标明能点。
-                    .underline(onArtwork)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .buttonStyle(.glassIcon())
-            .foregroundStyle(onArtwork ? Color.white : Color.accentColor)
-            .help(help ?? "")
         }
     }
 }
@@ -8351,34 +8326,40 @@ private struct NowPlayingCountBadge: View {
     }
 }
 
-/// 「显示简介」里的收听档案三行(系列 #5):累计次数 + 首次/上次听,读统计来源那一边(`ListeningStatsHub`)。Last.fm 的首次/上次
+/// 「显示简介」的各行,末尾接收听档案三行(系列 #5):累计次数 + 首次/上次听,读统计来源那一边(`ListeningStatsHub`)。Last.fm 的首次/上次
 /// 两个请求(user.getTrackScrobbles)只在面板打开那一刻发,见服务侧 refreshNowPlayingSpan;ListenBrainz 的取自收听历史汇总。
-private struct InfoPanelListeningRows: View {
+/// 到货前这三行整体缺席,面板高度随之长一截:面板是按天然高度摆的浮层,长高不顶别人。
+private struct InfoPanelRows: View {
+    let items: [InfoPanelItem]
     let title: String
     let artist: String
     var onArtwork: Bool = false
     @ObservedObject private var hub = ListeningStatsHub.shared
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let stats = hub.nowPlayingSource {
-                if let n = stats.nowPlayingCount {
-                    InfoPanelRow(label: L10n.t("累计"),
-                                 value: String(format: L10n.t("第 %@ 次收听"), n.formatted()), onArtwork: onArtwork)
-                }
-                if let span = stats.nowPlayingSpanDates {
-                    if let first = span.first {
-                        InfoPanelRow(label: L10n.t("首次收听"),
-                                     value: first.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale)),
-                                     onArtwork: onArtwork)
-                    }
-                    if let last = span.last {
-                        InfoPanelRow(label: L10n.t("上次收听"),
-                                     value: last.formatted(Date.RelativeFormatStyle(presentation: .named, locale: L10n.locale)),
-                                     onArtwork: onArtwork)
-                    }
-                }
+    private var listeningItems: [InfoPanelItem] {
+        guard let stats = hub.nowPlayingSource else { return [] }
+        var rows: [InfoPanelItem] = []
+        if let n = stats.nowPlayingCount {
+            rows.append(.init(label: L10n.t("累计"), value: String(format: L10n.t("第 %@ 次收听"), n.formatted())))
+        }
+        if let span = stats.nowPlayingSpanDates {
+            if let first = span.first {
+                rows.append(.init(label: L10n.t("首次收听"),
+                                  value: first.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale))))
             }
+            if let last = span.last {
+                rows.append(.init(label: L10n.t("上次收听"),
+                                  value: last.formatted(Date.RelativeFormatStyle(presentation: .named, locale: L10n.locale))))
+            }
+        }
+        return rows
+    }
+
+    var body: some View {
+        let rows = items + listeningItems
+        let labelWidth = InfoPanelLabelColumn.width(labels: rows.map(\.label))
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(rows) { InfoPanelRow(item: $0, labelWidth: labelWidth, onArtwork: onArtwork) }
         }
         .onAppear { refresh() }
         // 面板开着跨曲(自然播完切歌)时也要重取:参数跟着 playback 变了、onAppear 却不再

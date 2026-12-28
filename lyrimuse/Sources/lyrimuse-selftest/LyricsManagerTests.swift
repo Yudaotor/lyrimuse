@@ -135,7 +135,7 @@ func runLyricsManagerTests() {
         func read(_ rel: String) -> String { (try? String(contentsOf: src.appendingPathComponent(rel), encoding: .utf8)) ?? "" }
         let window = read("lyrimuse/UI/LyricsWindowView.swift")
         expectEqual(sourceHas(window, "infoLyricsSourceLink = sourceInfo?.lyricsSourceLink")
-                    && sourceHas(window, "if let link = infoLyricsSourceLink { InfoPanelLinksRow(label: L10n.t(\"来源\"), name: sourceDisplayName(source), url: link, help: LyricsSourceLinkOpener.help(source: source)")
+                    && sourceHas(window, "rows.append(.init(label: L10n.t(\"来源\"), value: sourceDisplayName(source), link: infoLyricsSourceLink.map { link in .init(url: link, help: LyricsSourceLinkOpener.help(source: source))")
                     && sourceHas(window, "LyricsSourceLinkOpener.open(link)"), true,
                     "来源链接: 歌词窗口简介的「来源」行有链接时写成「平台名 ↗」,点了经 LyricsSourceLinkOpener 打开")
         let web = read("lyrimuse/WebLyrics/WebLyricsScreen.swift")
