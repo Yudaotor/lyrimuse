@@ -383,6 +383,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // media-control 私有通道的一次性自检。只做归因、不做降级 —— 见 MediaControlHealth。
         MediaControlHealth.shared.checkInBackground()
         startObservingScreenLock()
+        PositionAudience.start()
         installScrollForwardMonitor()
         startObservingVolumeBannerPreference()
         // 只 start(),不在这里判断开关 —— 判断在管理器内部,因为"关着"这条路径必须

@@ -4392,6 +4392,13 @@ public final class LocalPlaybackSource: ObservableObject {
         }
     }
 
+    /// 又有界面在用播放位置了(解锁、亮屏、副屏连上):停着的滑块复查当场补一次,不等下一拍轮询。别的播放器的位置不靠滑块,不动。
+    public func recheckSliderPosition() {
+        guard isPlayingNow, let bundleID = lastSnapshot?.bundleIdentifier,
+              bundleID == CogPlayhead.bundleID || bundleID == IINAPlayhead.bundleID else { return }
+        poll()
+    }
+
     /// 一拍最长隔多久:漏算了某个时刻,那一样最多晚这么久变。
     private static let maximumTickInterval: TimeInterval = 1
     /// MV 插段里一拍隔多久:歌曲时间停着、偏移每一刻都在变。

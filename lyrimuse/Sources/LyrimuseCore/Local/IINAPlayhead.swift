@@ -20,7 +20,7 @@ import LyrimuseCoreLyrics
 /// 所以开播、改速之后在后台读它窗口里的进度滑块(值是百分比,音乐模式下界面定时器每 0.1 秒刷一次):每 20 毫秒读一次,读到值往前跳了一格,
 /// 那一刻(前后两次读的中点)的位置 = 值 × 时长 / 100 + `sliderLagSecs`。滑块只会比出声晚、不会早(它显示的是定时器读到的 mpv 位置,
 /// 刚换文件时主线程忙,界面晚零点几秒才刷新),所以同一段里校准过之后只往前纠,每段开头隔 `followUpSecs` 连读 `quickCalibrations` 次,
-/// 之后每过 `recheckSecs` 再读一次。滑块读不到(没授辅助功能、
+/// 之后每过 `recheckSecs` 再读一次(没有界面在用位置时不读,`PlayheadSliderAudience`)。滑块读不到(没授辅助功能、
 /// `SourceKnockout` 关了 `iina-slider`、不在音乐模式时界面定时器停着、滑块不动)时,开播锚点补 `startLagSecs`,别的照锚点走。
 /// 见 02 章决策 315。
 public enum IINAPlayhead {
@@ -245,10 +245,11 @@ public enum IINAPlayhead {
         return max(0, clock.base + now.timeIntervalSince(clock.baseAt) * clock.rate)
     }
 
-    /// 这一拍该不该去读滑块。纯函数,selftest 覆盖。
-    public static func wantsSlider(_ clock: Clock, now: Date) -> Bool {
-        guard clock.anchor.playing, let at = clock.sampleAt else { return false }
-        return now >= at
+    /// 这一拍该不该去读滑块。`away`:没有界面在用位置,只做一段开头那 `quickCalibrations` 次校准、不复查;排着的时刻留着,
+    /// 一有人用就读。纯函数,selftest 覆盖。
+    public static func wantsSlider(_ clock: Clock, now: Date, away: Bool = false) -> Bool {
+        guard clock.anchor.playing, let at = clock.sampleAt, now >= at else { return false }
+        return !away || !(clock.calibrations >= quickCalibrations || now.timeIntervalSince(clock.arrivedAt) >= PlayheadSliderAudience.settleSecs)
     }
 
     /// 滑块在 `tick.at` 跳到 `tick.value` 之后的表。离这块表推的位置太远的不采信,只排下一次读;这一段已经校准过的只往前纠
@@ -357,7 +358,7 @@ public enum IINAPlayhead {
         if changed {
             logger.notice("iina clock: \(clock.kind.rawValue, privacy: .public) anchor \(anchorElapsed, format: .fixed(precision: 3)) → \(position(clock, now: now), format: .fixed(precision: 3)), rate \(clock.rate, format: .fixed(precision: 2)), precise \(clock.precise, privacy: .public)")
         }
-        if wantsSlider(clock, now: now) {
+        if wantsSlider(clock, now: now, away: PlayheadSliderAudience.isAway) {
             if let pid, let duration, duration > 0, duration < MediaControlSnapshot.endlessDurationSecs,
                startSampling(track: clock.anchor.track, segmentAt: clock.segmentAt, pid: pid_t(pid), duration: duration) {
                 calibrationDue.withLock { due in
@@ -387,6 +388,7 @@ public enum IINAPlayhead {
             return true
         }) else { return true }
         queue.async {
+            PlayheadSliderAudience.noteRead("iina")
             let read = PositionSlider.nextTick(pid: pid, duration: duration)
             defer { sampling.withLock { $0 = false } }
             let result = state.withLock { s -> (before: Clock, after: Clock)? in

@@ -750,7 +750,7 @@ func runNotchTests() {
                     && sourceHas(controller, "let newExpanded = NotchWidthBounds.expandedWidth(\nsteady: steadyWidth,"), true,
                     "顶行歌词(契约): 真窗口稳态宽按设定、只抬到放得下歌词,展开宽在稳态宽上取")
         expectEqual(sourceHas(occupancy, "let occupied = Self.occupiedSpan(on: screen, notch: Self.notchRange(of: screen))")
-                    && sourceHas(occupancy, "setActive(on, client: ObjectIdentifier(MenuBarCenterLyrics.self))"), true,
+                    && sourceHas(occupancy, "func setNeed(_ next: MenuBarOccupancyReads.Need?, client: ObjectIdentifier) {"), true,
                     "菜单栏正中歌词(契约): 两侧占用照旧自己登记、自己读")
         // 灵动岛宽度不按菜单栏占用收窄(05 章决策 162):灵动岛这一侧的源码一处都不登记、不读菜单栏占用。
         let notchDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

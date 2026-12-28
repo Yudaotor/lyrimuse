@@ -110,6 +110,20 @@ func runCogTests() {
         expectEqual(H.wantsSlider(c, now: at(9)), false, "Cog 读滑块: 没排就不读")
         let paused = H.Clock(anchor: anchor(10, 0, playing: false), kind: .paused, base: 10, baseAt: at(0), sampleAt: at(0))
         expectEqual(H.wantsSlider(paused, now: at(9)), false, "Cog 读滑块: 暂停中不读")
+        // 锁屏、没有界面在用位置(02 章决策 416):一段开头照样校准,校准过、或满 10 秒还没校准上就不再读;解锁那一刻就该读。
+        let start = H.advance(nil, anchor: anchor(0, 0), now: at(0))
+        let calibrated = H.calibrated(start, tick: H.Tick(value: 1, at: at(1.2)))
+        let missing = H.missed(start, found: false, now: at(6))
+        expectEqual([H.wantsSlider(start, now: at(0), away: true), H.wantsSlider(calibrated, now: at(6.3), away: true),
+                     H.wantsSlider(calibrated, now: at(3_600), away: true), H.wantsSlider(missing, now: at(11.1), away: true)],
+                    [true, false, false, false], "Cog 锁屏: 新的一段照样校准一次,之后不复查")
+        expectEqual([H.wantsSlider(calibrated, now: at(3_600)), H.wantsSlider(missing, now: at(3_600)), H.wantsSlider(calibrated, now: at(6.1))],
+                    [true, true, false], "Cog 解锁: 停着的复查当场补,没到 5 秒的照旧等")
+        expectEqual(near(H.position(calibrated, now: at(120)), 1.04 + 118.8), true, "Cog 锁屏: 不复查时位置接着按时间推")
+        let back = H.calibrated(calibrated, tick: H.Tick(value: 119.9, at: at(120)))
+        expectEqual([near(back.base, 119.94), back.rate == 1, back.precise], [true, true, true], "Cog 解锁: 补的那一次接着原来的表纠,速率不变")
+        expectEqual([H.wantsSlider(paused, now: at(9), away: true), H.wantsSlider(paused, now: at(9), away: false)], [false, false],
+                    "Cog 锁屏: 暂停着锁屏、解锁都不读")
     }
 
     // ---- 量速率 ----

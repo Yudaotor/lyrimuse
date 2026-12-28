@@ -1553,6 +1553,7 @@ enum DebugDeepLinks {
             // 跟着窗口走的轮询拍子(`WindowBoundTicker`):此刻在不在走、一共发过几拍,按名字。
             "windowTickers": WindowBoundTicker.debugState,
             "hiddenPollers": HiddenAwarePoller.debugState,
+            "playheadSliders": PlayheadSliderAudience.debugState,
             "windowCoverage": WindowCoverageMonitor.debugState,
             "screenVisibility": ScreenVisibility.shared.debugState,
             // `debug/hold-opens` 开着时点了没打开、只记下的外部链接,按点的先后。
