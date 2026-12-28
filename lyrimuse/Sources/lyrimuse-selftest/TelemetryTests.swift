@@ -594,21 +594,43 @@ func runTelemetryTests() {
         expectEqual(W.keys.count, W.outcomes.count + W.reasonOutcomes.count * W.reasons.count, "写回: 键名单 = 结论 + (跳过 / 失败) × 原因")
         expectEqual([W.key("skipped", reason: "cloud_location"), W.key("failed", reason: "made_up"), W.key("failed", reason: nil)],
                     ["skipped:cloud_location", "failed:unknown", "failed:unknown"], "写回: 名单外的原因记 unknown")
-        expectEqual([W.manualKeys(probeError: "not_writable"), W.manualKeys(writeError: "audio_mismatch"), W.manualKeys(),
-                     W.manualKeys(replacedForeign: true, plainText: true)],
+        expectEqual([W.manualKeys(path: "/a.mp3", probeError: "not_writable"), W.manualKeys(path: "/a.mp3", writeError: "audio_mismatch"),
+                     W.manualKeys(path: "/a.mp3"), W.manualKeys(path: "/a.mp3", replacedForeign: true, plainText: true)],
                     [["skipped:not_writable"], ["failed:audio_mismatch"], ["written"], ["overwritten", "plain_text"]],
                     "写回: 手动时点了之后查文件没过记跳过、写的时候失败记失败、换掉别的软件写的记覆盖,Apple Music 另记只写文字")
+        expectEqual([W.manualKeys(path: "/a.M4P", probeError: "unsupported_format"), W.manualKeys(path: "/a.flac", probeError: "unsupported_tag"),
+                     W.manualKeys(path: "/a.flac", writeError: "unsupported_tag"), W.manualKeys(path: "/歌.秘密", probeError: "unsupported_format"),
+                     W.manualKeys(path: "/没有后缀", probeError: "unsupported_format"), W.manualKeys(path: "/a.movpkg/", probeError: "unsupported_format")],
+                    [["skipped:unsupported_format", "skipped:unsupported_format:m4p"], ["skipped:unsupported_tag", "skipped:unsupported_tag:flac"],
+                     ["failed:unsupported_tag", "failed:unsupported_tag:flac"], ["skipped:unsupported_format", "skipped:unsupported_format:other"],
+                     ["skipped:unsupported_format", "skipped:unsupported_format:none"], ["skipped:unsupported_format", "skipped:unsupported_format:movpkg"]],
+                    "写回: 格式不支持、标签写不了另记一笔后缀,名单外记 other、没有后缀记 none")
+        let linkDir = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-wb-format-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: linkDir, withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: linkDir.appendingPathComponent("real.m4p").path, contents: Data())
+        try? FileManager.default.createSymbolicLink(at: linkDir.appendingPathComponent("alias.mp3"),
+                                                    withDestinationURL: linkDir.appendingPathComponent("real.m4p"))
+        expectEqual(W.manualKeys(path: linkDir.appendingPathComponent("alias.mp3").path, probeError: "unsupported_format").last,
+                    "skipped:unsupported_format:m4p", "写回: 软链接按它指向的文件的后缀记")
+        try? FileManager.default.removeItem(at: linkDir)
+        expectEqual([Set(W.formats).count == W.formats.count, LyricsWriteback.supportedExtensions.isSubset(of: W.formats),
+                     PlayerTitleSplit.audioExtensions.isSubset(of: W.formats), VLCPlayerInfo.videoExtensions.isSubset(of: W.formats),
+                     VLCPlayerInfo.mp4FamilyExtensions.isSubset(of: W.formats), PinePlayerInfo.videoExtensions.isSubset(of: W.formats),
+                     ReampStreamSession.otherMediaExtensions.isSubset(of: W.formats)],
+                    Array(repeating: true, count: 7), "写回: 后缀名单不重复,盖住写回支持的和各播放器认文件时用的扩展名")
         activity.isRecording = false
-        activity.noteManualWriteback(W.manualKeys(), now: day1)
+        activity.noteManualWriteback(W.manualKeys(path: "/a.mp3"), now: day1)
         expectEqual(activity.completedDays(before: "9999-12-31"), [], "写回: 关着时不记")
         activity.isRecording = true
-        activity.noteManualWriteback(W.manualKeys(), now: day1)
-        activity.noteManualWriteback(W.manualKeys(replacedForeign: true, plainText: true), now: day1)
-        activity.noteManualWriteback(W.manualKeys(writeError: "io"), now: day1)
-        activity.noteManualWriteback(["made_up"], now: day1)
-        activity.noteManualWriteback(W.manualKeys(), now: day2)
+        activity.noteManualWriteback(W.manualKeys(path: "/a.mp3"), now: day1)
+        activity.noteManualWriteback(W.manualKeys(path: "/a.mp3", replacedForeign: true, plainText: true), now: day1)
+        activity.noteManualWriteback(W.manualKeys(path: "/a.mp3", writeError: "io"), now: day1)
+        activity.noteManualWriteback(W.manualKeys(path: "/a.wav", probeError: "unsupported_tag"), now: day1)
+        activity.noteManualWriteback(["made_up", "skipped:unsupported_format:made_up"], now: day1)
+        activity.noteManualWriteback(W.manualKeys(path: "/a.mp3"), now: day2)
         let wbDays = activity.completedDays(before: "9999-12-31")
-        expectEqual(wbDays.map(\.writeback), [["manual": ["written": 1, "overwritten": 1, "plain_text": 1, "failed:io": 1]],
+        expectEqual(wbDays.map(\.writeback), [["manual": ["written": 1, "overwritten": 1, "plain_text": 1, "failed:io": 1,
+                                                           "skipped:unsupported_tag": 1, "skipped:unsupported_tag:wav": 1]],
                                                ["manual": ["written": 1]]], "写回: 手动的按天记进 manual,名单外的键不记")
         let wbJSON = (try? JSONEncoder().encode(wbDays.last)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
         expectEqual(wbJSON.contains(#""writeback":{"manual":{"written":1}}"#), true, "写回: 负载键名 writeback")
@@ -616,9 +638,9 @@ func runTelemetryTests() {
         let sampleURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("../../../shared/testdata/lyrics-writeback-stats/sample.json")
         let sample = W.engineDays(from: try? Data(contentsOf: sampleURL))
-        expectEqual(sample, ["2026-12-07": ["written": 1, "plain_text": 1, "skipped:foreign": 1], "2026-12-08": ["failed:io": 1]],
+        expectEqual(sample, ["2026-12-07": ["written": 1, "plain_text": 1, "skipped:foreign": 1], "2026-12-08": ["failed:io": 1, "skipped:unsupported_format": 1, "skipped:unsupported_format:m4p": 1]],
                     "写回: 读得出引擎状态文件的样例(引擎 TestAutoWritebackStatsFileShape 写出同一份)")
-        let messy = #"{"days":{"2026-12-05":{"written":2,"bogus":3,"failed:io":-1,"skipped:foreign":"1"},"12-05":{"written":1},"2026-12-06":{}}}"#
+        let messy = #"{"days":{"2026-12-05":{"written":2,"bogus":3,"failed:io":-1,"skipped:foreign":"1","skipped:unsupported_format:secret":1},"12-05":{"written":1},"2026-12-06":{}}}"#
         expectEqual([W.engineDays(from: Data(messy.utf8)), W.engineDays(from: Data("not json".utf8)), W.engineDays(from: nil)],
                     [["2026-12-05": ["written": 2]], [:], [:]], "写回: 引擎文件里名单外的键、非正整数、不像日期的天丢掉,坏文件为空")
         let engineCounts = ["2026-12-04": ["written": 4], "2026-12-05": ["written": 5], "2026-12-06": ["skipped:foreign": 6],
@@ -2096,8 +2118,10 @@ func runTelemetryTests() {
         }
         expectEqual([wbList("WRITEBACK_MODES", TelemetryLyricsWriteback.modes), wbList("WRITEBACK_OUTCOMES", TelemetryLyricsWriteback.outcomes),
                      wbList("WRITEBACK_REASON_OUTCOMES", TelemetryLyricsWriteback.reasonOutcomes),
-                     wbList("WRITEBACK_REASONS", TelemetryLyricsWriteback.reasons)].filter { !worker.contains($0) }, [],
-                    "Worker: 歌词写回的方式、结论、原因名单跟 Core TelemetryLyricsWriteback 逐字一致(含顺序)")
+                     wbList("WRITEBACK_REASONS", TelemetryLyricsWriteback.reasons),
+                     wbList("WRITEBACK_FORMAT_REASONS", TelemetryLyricsWriteback.formatReasons),
+                     wbList("WRITEBACK_FORMATS", TelemetryLyricsWriteback.formats)].filter { !worker.contains($0) }, [],
+                    "Worker: 歌词写回的方式、结论、原因、后缀名单跟 Core TelemetryLyricsWriteback 逐字一致(含顺序)")
         let wbStatsGo = (try? String(contentsOfFile: root.appendingPathComponent("../../lyrimuse-engine/lyricswritebackstats.go").path,
                                      encoding: .utf8)) ?? ""
         let wbAutoGo = (try? String(contentsOfFile: root.appendingPathComponent("../../lyrimuse-engine/lyricsautowriteback.go").path,
@@ -2109,14 +2133,20 @@ func runTelemetryTests() {
                      sourceHas(wbStatsGo, "wbStatPlainText   = \"plain_text\""), sourceHas(wbStatsGo, "wbStatSkipped     = \"skipped\""),
                      sourceHas(wbStatsGo, "wbStatFailed      = \"failed\""), sourceHas(wbAutoGo, "noteAutoWritebackStat(")],
                     Array(repeating: true, count: 10), "引擎: 自动写入的状态文件名和结论、原因的写法跟 Core TelemetryLyricsWriteback 一致")
+        let wbGoFormats = wbStatsGo.components(separatedBy: "var lyricsWritebackStatFormats = []string{").dropFirst().first?
+            .components(separatedBy: "}").first ?? ""
+        expectEqual(wbGoFormats.components(separatedBy: "\"").enumerated().compactMap { $0.offset % 2 == 1 ? $0.element : nil },
+                    TelemetryLyricsWriteback.formats, "引擎: 按后缀分的名单跟 Core TelemetryLyricsWriteback.formats 逐字一致(含顺序)")
+        expectEqual(sourceHas(wbStatsGo, "lyricsWritebackStatFormatReasons = []string{wbErrUnsupportedFormat, wbErrUnsupportedTag}"), true,
+                    "引擎: 按后缀分的两种原因跟 Core TelemetryLyricsWriteback.formatReasons 一致")
         let wbController = (try? String(contentsOfFile: root.appendingPathComponent("lyrimuse/LyricsManager/LyricsWritebackController.swift").path,
                                         encoding: .utf8)) ?? ""
         let telemetryService = (try? String(contentsOfFile: root.appendingPathComponent("lyrimuse/Settings/TelemetryService.swift").path,
                                             encoding: .utf8)) ?? ""
         expectEqual([sourceHas(sourceBody("func begin(key: String, file: NowPlayingLocalFile?) async {", in: wbController),
-                               "TelemetryLyricsWriteback.manualKeys(probeError:"),
+                               "manualKeys( path: file.path, probeError:"),
                      sourceHas(sourceBody("func confirm(_ confirmed: Plan? = nil) async {", in: wbController),
-                               "TelemetryLyricsWriteback.manualKeys(writeError:"),
+                               "manualKeys( path: plan.path, writeError:"),
                      sourceHas(sourceBody("func confirm(_ confirmed: Plan? = nil) async {", in: wbController), "replacedForeign: result.replacedForeign"),
                      sourceHas(sourceBody("func checkNow() async {", in: telemetryService), "activityForHeartbeat(today: today)"),
                      sourceHas(sourceBody("func previewHeartbeat(includingToday: Bool = false) async throws -> Data {", in: telemetryService),

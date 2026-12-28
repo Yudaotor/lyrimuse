@@ -74,3 +74,33 @@ test("歌词写回:/v1/stats 按方式汇总次数、台数、每个键几台", 
   assert.deepEqual([w.modes.manual.days, w.modes.manual.installs], [2, 2]);
   assert.deepEqual(w.modes.manual.counts, { "failed:io": 1, written: 1, plain_text: 1 });
 });
+
+test("歌词写回:格式不支持、标签写不了按后缀分的那一层照收,名单外的丢掉,原来的次数不变", async () => {
+  const id = randomUUID();
+  const auto = { "skipped:unsupported_format": 4, "skipped:unsupported_format:m4p": 2, "skipped:unsupported_format:other": 1,
+                 "skipped:unsupported_format:none": 1, "failed:unsupported_tag": 1, "failed:unsupported_tag:mp3": 1 };
+  const res = await beat(id, today, [{ day: yesterday, hangs: 0, writeback: {
+    auto: { ...auto, "skipped:unsupported_format:我的歌": 3, "skipped:unsupported_format:/Users/me/a.m4p": 1,
+            "skipped:foreign:mp3": 2, "skipped:unsupported_format:M4P": 5, "written:mp3": 1 } } }]);
+  assert.equal(res.status, 200);
+  assert.deepEqual(JSON.parse(stored(id)), { auto });
+});
+
+test("歌词写回:/v1/stats 的 formats 按后缀给次数和台数,不混进 counts;没报后缀的旧版只有总数", async () => {
+  db.exec("DELETE FROM activity; DELETE FROM heartbeats");
+  const a = randomUUID(), b = randomUUID(), old = randomUUID();
+  const wb = (auto) => [{ day: yesterday, hangs: 0, writeback: { auto } }];
+  await beat(a, today, [...wb({ "skipped:unsupported_format": 3, "skipped:unsupported_format:m4p": 3, written: 1 }),
+                        { day: dayAgo(2), hangs: 0, writeback: { auto: { "skipped:unsupported_format": 1, "skipped:unsupported_format:m4p": 1 } } }]);
+  await beat(b, today, wb({ "skipped:unsupported_format": 2, "skipped:unsupported_format:m4p": 1, "skipped:unsupported_format:ape": 1,
+                            "skipped:unsupported_tag": 1, "skipped:unsupported_tag:mp3": 1 }));
+  await beat(old, today, wb({ "skipped:unsupported_format": 72 }));
+  const { auto, manual } = (await stats()).writeback.modes;
+  assert.deepEqual(auto.counts, { "skipped:unsupported_format": 78, written: 1, "skipped:unsupported_tag": 1 });
+  assert.deepEqual(auto.installs_by_key, { "skipped:unsupported_format": 3, written: 1, "skipped:unsupported_tag": 1 });
+  assert.deepEqual(auto.formats, {
+    "skipped:unsupported_format": { m4p: { count: 5, installs: 2 }, ape: { count: 1, installs: 1 } },
+    "skipped:unsupported_tag": { mp3: { count: 1, installs: 1 } },
+  });
+  assert.deepEqual(manual.formats, {});
+});

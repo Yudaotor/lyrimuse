@@ -62,7 +62,8 @@ final class LyricsWritebackController: ObservableObject {
         probedPath = file.path
         probeError = result.ok ? nil : (result.errorCode ?? "io")
         guard result.ok else {
-            TelemetryActivity.shared.noteManualWriteback(TelemetryLyricsWriteback.manualKeys(probeError: result.errorCode ?? "unknown"))
+            TelemetryActivity.shared.noteManualWriteback(TelemetryLyricsWriteback.manualKeys(
+                path: file.path, probeError: result.errorCode ?? "unknown"))
             failure = Self.failureText(result)
             return
         }
@@ -79,13 +80,14 @@ final class LyricsWritebackController: ObservableObject {
         let result = await EnrichCacheStore.shared.writeFileLyrics(key: plan.key, path: plan.path, player: plan.player,
                                                                    overwrite: plan.hasLyrics)
         guard result.ok else {
-            TelemetryActivity.shared.noteManualWriteback(TelemetryLyricsWriteback.manualKeys(writeError: result.errorCode ?? "unknown"))
+            TelemetryActivity.shared.noteManualWriteback(TelemetryLyricsWriteback.manualKeys(
+                path: plan.path, writeError: result.errorCode ?? "unknown"))
             failure = Self.failureText(result)
             return
         }
         TelemetryActivity.shared.noteAction(.lyricsWriteback)
         TelemetryActivity.shared.noteManualWriteback(TelemetryLyricsWriteback.manualKeys(
-            replacedForeign: result.replacedForeign, plainText: LyricsWriteback.wantsPlainText(player: plan.player)))
+            path: plan.path, replacedForeign: result.replacedForeign, plainText: LyricsWriteback.wantsPlainText(player: plan.player)))
         let shown = Note(path: result.filePath ?? plan.path)
         withAnimation { note = shown }
         Task {

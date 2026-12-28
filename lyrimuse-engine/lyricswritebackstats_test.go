@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 )
@@ -101,7 +102,7 @@ func TestAutoWritebackStats(t *testing.T) {
 
 	want := map[string]map[string]int{"2026-12-08": {
 		"written": 2, "plain_text": 1, "overwritten": 1,
-		"skipped:up_to_date": 1, "skipped:unsupported_format": 1, "skipped:no_lyrics": 1, "skipped:foreign": 1,
+		"skipped:up_to_date": 1, "skipped:unsupported_format": 1, "skipped:unsupported_format:wma": 1, "skipped:no_lyrics": 1, "skipped:foreign": 1,
 		"skipped:not_writable": 1, "failed:audio_mismatch": 1, "failed:backup_failed": 1,
 	}}
 	if got := readWritebackStats(t); !reflect.DeepEqual(got, want) {
@@ -135,10 +136,62 @@ func TestAutoWritebackStatsDaysAndOff(t *testing.T) {
 		t.Fatalf("同一份已试过不记、同一天同一结论只记一次、换天另记:得到 %v", got)
 	}
 	fixWritebackStatsClock("2026-12-08")
-	noteAutoWritebackStat("/x.mp3", "", "skipped:unsupported_format")
-	want = map[string]map[string]int{"2026-12-02": {"skipped:up_to_date": 1}, "2026-12-08": {"skipped:unsupported_format": 1}}
+	noteAutoWritebackStat("/x.wma", "", "skipped:unsupported_format")
+	want = map[string]map[string]int{"2026-12-02": {"skipped:up_to_date": 1}, "2026-12-08": {"skipped:unsupported_format": 1, "skipped:unsupported_format:wma": 1}}
 	if got := readWritebackStats(t); !reflect.DeepEqual(got, want) {
 		t.Errorf("只留最近 7 天:得到 %v", got)
+	}
+}
+
+// 「格式不支持」「标签写不了」另按后缀记一笔:名单外的记 other、没有后缀的记 none;去重跟结论一致,各后缀之和等于结论的次数;
+// 别的原因不分后缀。
+func TestAutoWritebackStatsByFormat(t *testing.T) {
+	setUpAutoWriteback(t, nil)
+	fixWritebackStatsClock("2026-12-08")
+	dir := t.TempDir()
+	alias := filepath.Join(dir, "alias.mp3")
+	if err := os.WriteFile(filepath.Join(dir, "real.M4P"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(dir, "real.M4P"), alias); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 3; i++ {
+		for _, p := range []string{"/a.M4P", "/b.m4p", "/c.movpkg/", "/我的歌.秘密", "/没有后缀", "/点结尾.", alias} {
+			noteAutoWritebackStat(p, "", writebackStatKey(wbStatSkipped, wbErrUnsupportedFormat))
+		}
+		noteAutoWritebackStat("/t.mp3", "s", writebackStatKey(wbStatSkipped, wbErrUnsupportedTag))
+		noteAutoWritebackStat("/t.mp3", "s", writebackStatKey(wbStatFailed, wbErrUnsupportedTag))
+		noteAutoWritebackStat("/u.mp3", "s", writebackStatKey(wbStatSkipped, wbErrNotWritable))
+	}
+	want := map[string]map[string]int{"2026-12-08": {
+		"skipped:unsupported_format": 7, "skipped:unsupported_format:m4p": 3, "skipped:unsupported_format:movpkg": 1,
+		"skipped:unsupported_format:other": 1, "skipped:unsupported_format:none": 2,
+		"skipped:unsupported_tag": 1, "skipped:unsupported_tag:mp3": 1, "failed:unsupported_tag": 1, "failed:unsupported_tag:mp3": 1,
+		"skipped:not_writable": 1,
+	}}
+	if got := readWritebackStats(t); !reflect.DeepEqual(got, want) {
+		t.Errorf("按后缀:\n得到 %v\n想要 %v", got, want)
+	}
+	for ext := range lyricsWritebackFormats {
+		if !slices.Contains(lyricsWritebackStatFormats, ext) {
+			t.Errorf("写回支持的后缀 %s 不在 lyricsWritebackStatFormats 里", ext)
+		}
+	}
+}
+
+// 标签写不了的文件走一遍真的判定,后缀跟着记上。
+func TestAutoWritebackStatsUnsupportedTagFormat(t *testing.T) {
+	const artist, title = "A", "bad"
+	setUpAutoWriteback(t, map[string]enrichEntry{enrichKey(artist, title, ""): {Lyrics: bt(writebackLRC), TS: 1}})
+	fixWritebackStatsClock("2026-12-08")
+	playLocalFile(reampBundleID, artist, title, "", writeTemp(t, "bad.flac", []byte("not a flac file")))
+	if got := autoWritebackLyricsOnce(); got != autoWBSkipped {
+		t.Fatalf("标签写不了:%s", got)
+	}
+	want := map[string]map[string]int{"2026-12-08": {"skipped:unsupported_tag": 1, "skipped:unsupported_tag:flac": 1}}
+	if got := readWritebackStats(t); !reflect.DeepEqual(got, want) {
+		t.Errorf("得到 %v,想要 %v", got, want)
 	}
 }
 
@@ -150,6 +203,7 @@ func TestAutoWritebackStatsFileShape(t *testing.T) {
 	noteAutoWritebackStat("/b.flac", "s2", writebackStatKey(wbStatSkipped, wbReasonForeign))
 	fixWritebackStatsClock("2026-12-08")
 	noteAutoWritebackStat("/c.mp3", "s3", writebackStatKey(wbStatFailed, wbErrIO))
+	noteAutoWritebackStat("/d.m4p", "", writebackStatKey(wbStatSkipped, wbErrUnsupportedFormat))
 	got, err := os.ReadFile(lyricsWritebackStatsPath())
 	if err != nil {
 		t.Fatal(err)

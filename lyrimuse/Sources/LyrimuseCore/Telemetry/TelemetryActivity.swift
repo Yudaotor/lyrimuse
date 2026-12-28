@@ -167,7 +167,7 @@ public final class TelemetryActivity: @unchecked Sendable {
     /// 歌词管理里手动写一次歌曲文件的结论(`TelemetryLyricsWriteback.manualKeys`),记进当天 `writeback["manual"]`;名单外的键不记。
     /// 自动写入由引擎记,发心跳时并进来(`TelemetryLyricsWriteback.merging`)。
     public func noteManualWriteback(_ keys: [String], now: Date = Date()) {
-        let known = keys.filter(TelemetryLyricsWriteback.keys.contains)
+        let known = keys.filter(TelemetryLyricsWriteback.knownKeys.contains)
         guard !known.isEmpty else { return }
         let day = Telemetry.day(now)
         lock.withLock {

@@ -59,6 +59,12 @@ const WRITEBACK_MODES = ["auto", "manual"];
 const WRITEBACK_OUTCOMES = ["written", "overwritten", "plain_text"];
 const WRITEBACK_REASON_OUTCOMES = ["skipped", "failed"];
 const WRITEBACK_REASONS = ["unsupported_format", "unsupported_tag", "not_found", "not_regular", "hard_linked", "not_writable", "read_only_volume", "cloud_location", "network_location", "file_has_lyrics", "no_lyrics", "no_file", "file_changed", "audio_mismatch", "readback_mismatch", "tags_not_preserved", "backup_failed", "io", "foreign", "up_to_date", "unknown"];
+// 这两种原因另按文件后缀分一层,键「结论:原因:后缀」,如 skipped:unsupported_format:m4p:原来的键照报,各后缀之和等于它;旧版 App
+// 不报这一层。后缀是固定名单,名单外的 App 记 other、没有后缀的记 none。见 14 章决策 403。
+const WRITEBACK_FORMAT_REASONS = ["unsupported_format", "unsupported_tag"];
+const WRITEBACK_FORMATS = ["mp3", "flac", "m4a", "ogg", "oga", "opus", "wav", "wave", "aif", "aiff", "aifc", "m4p", "movpkg", "mp4", "m4b", "m4r", "m4v", "mov", "qt", "3gp", "3g2", "f4a", "f4b", "f4v", "aac", "alac", "caf", "mp1", "mp2", "ac3", "eac3", "ec3", "dts", "amr", "wma", "asf", "ra", "rm", "spx", "ape", "wv", "tta", "tak", "mpc", "ofr", "shn", "dsf", "dff", "au", "snd", "w64", "sd2", "pcm", "aa", "aax", "mka", "mkv", "webm", "ogv", "ogm", "avi", "wmv", "flv", "ts", "m2ts", "mts", "mpg", "mpeg", "m2v", "vob", "rmvb", "divx", "mxf", "dv", "cue", "iso", "m3u", "m3u8", "mid", "midi", "mod", "xm", "s3m", "it", "mo3", "mtm", "umx", "vgm", "vgz", "nsf", "nsfe", "spc", "sap", "gbs", "gym", "hes", "kss", "ay", "other", "none"];
+const WRITEBACK_FORMAT_KEYS = new Set(WRITEBACK_REASON_OUTCOMES.flatMap((o) => WRITEBACK_FORMAT_REASONS.flatMap((r) =>
+  WRITEBACK_FORMATS.map((f) => o + ":" + r + ":" + f))));
 const WRITEBACK_KEYS = [...WRITEBACK_OUTCOMES, ...WRITEBACK_REASON_OUTCOMES.flatMap((o) => WRITEBACK_REASONS.map((r) => o + ":" + r))];
 // 多选一设置此刻的取值(心跳功能快照的 setting_values,属性名 → 取值):只收名单里的设置、名单里的取值。名单跟 Core
 // TelemetrySettingChoices.values 逐字一致(同样的顺序:先 App 的设置,再引擎读的功能设置),selftest telemetry 组核对。
@@ -391,12 +397,12 @@ function lyricsOffsetCounts(v) {
   return out;
 }
 
-// writeback:只收 WRITEBACK_MODES 里的方式,每种只收 WRITEBACK_KEYS 里的键、次数 1～10000,一个键都不剩的方式丢掉。
+// writeback:只收 WRITEBACK_MODES 里的方式,每种只收 WRITEBACK_KEYS、WRITEBACK_FORMAT_KEYS 里的键、次数 1～10000,一个键都不剩的方式丢掉。
 function writebackCounts(v) {
   const out = {};
   if (!v || typeof v !== "object" || Array.isArray(v)) return out;
   for (const mode of WRITEBACK_MODES) {
-    const c = counts(v[mode], WRITEBACK_KEYS);
+    const c = counts(v[mode], [...WRITEBACK_KEYS, ...WRITEBACK_FORMAT_KEYS]);
     if (Object.keys(c).length) out[mode] = c;
   }
   return out;
@@ -1477,9 +1483,11 @@ function lyricsOffsetStats(activity) {
 
 // 歌词写回(14 章决策 319):窗口内报了 writeback 的机器日(reports,旧版 App 不报、不算进来),按方式(auto / manual)各一份:days 是
 // 有这种写回计数的机器日数,installs 台数,counts 是各键之和,installs_by_key 是每个键有几台记到过(键同 WRITEBACK_KEYS,只列非 0 的)。
+// formats 是按文件后缀分的那一层:「结论:原因」→ 后缀 → { count, installs },只列非 0 的;不进 counts、installs_by_key。旧版 App 不报
+// 后缀,一个原因的次数减去它各后缀之和就是没报后缀的。
 function writebackStats(activity) {
   let reports = 0;
-  const modes = new Map(WRITEBACK_MODES.map((m) => [m, { days: 0, installs: new Set(), counts: {}, byKey: new Map() }]));
+  const modes = new Map(WRITEBACK_MODES.map((m) => [m, { days: 0, installs: new Set(), counts: {}, byKey: new Map(), formats: new Map() }]));
   for (const a of activity) {
     const w = a.writeback;
     if (!w || typeof w !== "object") continue;
@@ -1489,7 +1497,15 @@ function writebackStats(activity) {
       if (!c || typeof c !== "object") continue;
       let any = false;
       for (const [k, n] of Object.entries(c)) {
-        if (!WRITEBACK_KEYS.includes(k) || typeof n !== "number" || n <= 0) continue;
+        if (typeof n !== "number" || n <= 0) continue;
+        if (WRITEBACK_FORMAT_KEYS.has(k)) {
+          const f = m.formats.get(k) || { count: 0, installs: new Set() };
+          f.count += n;
+          f.installs.add(a.ix);
+          m.formats.set(k, f);
+          continue;
+        }
+        if (!WRITEBACK_KEYS.includes(k)) continue;
         any = true;
         m.counts[k] = (m.counts[k] || 0) + n;
         if (!m.byKey.has(k)) m.byKey.set(k, new Set());
@@ -1505,8 +1521,18 @@ function writebackStats(activity) {
     modes: Object.fromEntries([...modes].map(([mode, m]) => [mode, {
       days: m.days, installs: m.installs.size, counts: m.counts,
       installs_by_key: Object.fromEntries([...m.byKey].map(([k, s]) => [k, s.size])),
+      formats: writebackFormats(m.formats),
     }])),
   };
+}
+
+function writebackFormats(byKey) {
+  const out = {};
+  for (const [k, f] of byKey) {
+    const at = k.lastIndexOf(":");
+    (out[k.slice(0, at)] ??= {})[k.slice(at + 1)] = { count: f.count, installs: f.installs.size };
+  }
+  return out;
 }
 
 // 装机当天小结(14 章决策 310):窗口内(按装机那天)收到的,分三组:returned = 后来又来过心跳(installs.last_day 晚于装机那天),

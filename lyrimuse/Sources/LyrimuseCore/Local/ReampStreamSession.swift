@@ -46,7 +46,7 @@ public enum ReampStreamSession {
     /// 进度超过时长这么多才算对不上。
     static let overrunSecs: Double = 2
     /// `PlayerTitleSplit.audioExtensions` 之外 reAMP 也能放的本地文件:视频和少见的音频。
-    static let otherMediaExtensions: Set<String> = [
+    public static let otherMediaExtensions: Set<String> = [
         "mkv", "avi", "mov", "m4v", "webm", "wmv", "flv", "ts", "mpg", "mpeg", "ogv", "3gp",
         "caf", "m4r", "ac3", "eac3", "dts", "aa", "aax", "au", "snd", "w64", "tak", "ofr", "shn", "spx", "mid", "midi",
     ]
