@@ -910,7 +910,7 @@ func runNotchPresetTests() {
                  sourceHas(listSrc, "settingsSource = settings.sink { [weak self] in self?.bindSettings($0) }"),
                  !listSrc.contains("AppSettings.shared.$"),
                  sourceHas(app("UI/NotchLyricsView.swift"), "NotchPlayback(gate: controller.feedGate, settings: controller.lookSettingsChanges)"),
-                 sourceHas(app("UI/NotchLyricsView.swift"), "NotchExpandedLyricList(tint: lyricListTint, settings: controller.lookSettingsChanges)"),
+                 sourceHas(app("UI/NotchLyricsView.swift"), "NotchExpandedLyricList(tint: lyricListTint, bannerTint: accentOrWhite, settings: controller.lookSettingsChanges)"),
                  sourceHas(app("UI/NotchCornerLive.swift"), "NotchOutline.cornerProfile(collapsedSetting: cornerOverride?.collapsed ?? live.collapsed,"),
                  sourceHas(app("UI/NotchChromeSource.swift"), "notchOffset: cardOffset, cornerOverride: cornerOverride, floating: island.floats)")],
                 Array(repeating: true, count: 11), "悬停预览: 换一份设置时卡片各块(chrome、NotchPlayback、多行歌词、圆角)一起换,清掉回到当前设置")

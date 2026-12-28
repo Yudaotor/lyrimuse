@@ -245,6 +245,42 @@ public enum NotchExpandedMetrics {
         return fade
     }
 
+    /// 瞬态横幅在多行歌词里占的那一条:最下面一整句(连同它的译文 / 读音),别的行照画。`rowHeight` 是横幅自己那一行的高,
+    /// `bottomInset` 是它离列表底边多远,跟最下面那句歌词离底边一样;`cover` 是从底边往上盖住多高。
+    public struct LyricListBannerRow: Equatable, Sendable {
+        public let rowHeight: CGFloat
+        public let bottomInset: CGFloat
+        public var cover: CGFloat { rowHeight + bottomInset }
+    }
+
+    /// 读音逐字标在字下面时一句实际占的高(系统字体实测),比 `lyricListPitch` 按译文留的 37 矮。横幅按矮的占,不然会多藏上面一句;
+    /// 译文那种高的靠 `lyricListFade(_:height:lines:cover:)` 整行藏干净。
+    static let lyricListRubyRowHeight: CGFloat = 29
+
+    /// `secondaryRow` 是这首歌实际有没有小字,同 `lyricListPlacement`。见 05 章决策 235。
+    public static func lyricListBannerRow(height: CGFloat, secondaryRow: Bool) -> LyricListBannerRow {
+        let pitch = lyricListPitch(secondaryRow: secondaryRow)
+        guard height >= pitch else { return LyricListBannerRow(rowHeight: max(0, height), bottomInset: 0) }
+        let count = CGFloat(Int(height / pitch + 1e-6))
+        let margin = max(0, (height - count * pitch) / 2)
+        return LyricListBannerRow(rowHeight: min(pitch - lyricListLineSpacing, lyricListRubyRowHeight), bottomInset: margin + lyricListLineSpacing)
+    }
+
+    /// 底下 `cover` 那么高让给横幅时的渐隐:碰到那一条的每一行字整行看不见(折行的长句只藏碰到的那几行),当前句也一样。
+    /// 上边不动。`cover` 是 0 时原样返回 `base`。
+    public static func lyricListFade(_ base: LyricListFade, height: CGFloat, lines: [LyricListTextLine],
+                                     cover: CGFloat) -> LyricListFade {
+        guard cover > 0, height > 0 else { return base }
+        let top = max(0, height - cover)
+        let hidden = lines.filter { $0.bottom > top + lyricListClipTolerance && $0.top < height }.map(\.top).min()
+        let edge = min(top, max(0, hidden ?? top))
+        guard edge / height < base.bottomClear else { return base }
+        let previous = lines.map(\.bottom).filter { $0 <= edge }.max() ?? edge - lyricListEdgeFade
+        let opaque = max(0, min(edge - 1, max(previous, edge - lyricListEdgeFade)) / height)
+        return LyricListFade(topClear: min(base.topClear, opaque), topOpaque: min(base.topOpaque, opaque),
+                             bottomOpaque: opaque, bottomClear: edge / height)
+    }
+
     // MARK: - 没有曲目时的空闲面板
 
     /// 空闲面板离卡片**底边**的间距。它是展开态最下面(也是唯一)的一块,跟播放控制三键那块的

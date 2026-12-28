@@ -29421,103 +29421,103 @@
         }
       }
     },
-    "加入信任列表" : {
+    "添加为播放器" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieser App vertrauen"
+            "value" : "Als Player hinzufügen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trust This App"
+            "value" : "Add as Player"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Confiar en esta app"
+            "value" : "Añadir como reproductor"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faire confiance à cette app"
+            "value" : "Ajouter comme lecteur"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इस ऐप पर भरोसा करें"
+            "value" : "प्लेयर के तौर पर जोड़ें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorizza questa app"
+            "value" : "Aggiungi come player"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "信頼リストに追加"
+            "value" : "プレーヤーとして追加"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "신뢰 목록에 추가"
+            "value" : "플레이어로 추가"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Confiar neste app"
+            "value" : "Adicionar como player"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавить в доверенные"
+            "value" : "Добавить как плеер"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เพิ่มในรายการที่เชื่อถือ"
+            "value" : "เพิ่มเป็นเครื่องเล่น"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu Uygulamaya Güven"
+            "value" : "Çalar Olarak Ekle"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Додати до довірених"
+            "value" : "Додати як програвач"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tin cậy ứng dụng này"
+            "value" : "Thêm làm trình phát"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "加入信任列表"
+            "value" : "添加为播放器"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "加入信任列表"
+            "value" : "新增為播放器"
           }
         }
       }

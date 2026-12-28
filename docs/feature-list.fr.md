@@ -727,7 +727,7 @@ Les pubs de YouTube Music dans votre navigateur ou dans Pear Desktop sont passé
 
 ### Ajouter d’autres lecteurs
 
-Les lecteurs absents de la liste peuvent être ajoutés à vos lecteurs de confiance depuis Applications, et Lyrimuse vous demande quand il remarque un lecteur inconnu en train de jouer de la musique.
+Les lecteurs absents de la liste peuvent être ajoutés depuis Applications, et Lyrimuse vous demande quand il remarque un lecteur inconnu en train de jouer de la musique.
 
 - Réglages : Lecteur › Autres apps
 - Réglages : Lecteur › Ajouter…

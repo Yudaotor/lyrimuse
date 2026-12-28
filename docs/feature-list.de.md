@@ -727,7 +727,7 @@ Bei YouTube Music im Browser oder in Pear Desktop wird Werbung übersprungen, so
 
 ### Weitere Player hinzufügen
 
-Player, die nicht in der Liste stehen, lassen sich aus dem Ordner „Programme“ zu deinen vertrauenswürdigen Playern hinzufügen, und Lyrimuse fragt nach, wenn es einen unbekannten Player bemerkt, der Musik abspielt.
+Player, die nicht in der Liste stehen, lassen sich aus dem Ordner „Programme“ hinzufügen, und Lyrimuse fragt nach, wenn es einen unbekannten Player bemerkt, der Musik abspielt.
 
 - Einstellungen: Player › Andere Apps
 - Einstellungen: Player › App hinzufügen …

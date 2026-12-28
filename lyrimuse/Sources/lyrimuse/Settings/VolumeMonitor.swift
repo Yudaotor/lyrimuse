@@ -420,7 +420,8 @@ extension VolumeMonitor {
             // 回调时现读设置(不是 Combine sink,读到的就是当前值)。
             guard NotchVolumeBannerPolicy.shows(
                 forVolumeKeys: AppSettings.shared.notchVolumeBannerForVolumeKeys,
-                sinceOwnAdjust: SystemVolumeIO.lastOwnAdjustAt.map { Date().timeIntervalSince($0) }) else { return }
+                sinceOwnAdjust: SystemVolumeIO.lastOwnAdjustAt.map { Date().timeIntervalSince($0) },
+                soundPanelOpen: NotchSoundPanelWindow.shared.isOpen) else { return }
             let percent = Int((volume * 100).rounded())
             let icon: String
             if muted || percent == 0 {

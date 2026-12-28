@@ -6,11 +6,13 @@ import LyrimuseCore
 
 private typealias Fade = NotchExpandedMetrics.LyricListFade
 private typealias TextLine = NotchExpandedMetrics.LyricListTextLine
+private typealias M = NotchExpandedMetrics
 
 func runNotchCardStateTests() {
     checkTimelineControlsRule()
     checkQuickActionGaps()
     checkLyricListEdges()
+    checkLyricListBanner()
     checkNotchCardStateWiring()
 }
 
@@ -84,6 +86,59 @@ private func checkLyricListEdges() {
     expectEqual(NotchExpandedMetrics.lyricListFade(base, height: 0, lines: []), base, "列表边缘: 还没量到高度时不算")
 }
 
+/// 展开着多行歌词时,瞬态横幅只占最下面一行。
+private func checkLyricListBanner() {
+    let tolerance: CGFloat = 2
+    var wrong: [String] = []
+    // 行数 × 格子按不按带小字留高 × 这首歌有没有小字(格子没留而歌里有的组合不存在)。
+    for count in M.lyricListLineCounts {
+        for (cell, song) in [(false, false), (true, true), (true, false)] {
+            let height = M.lyricListHeight(lineCount: count, secondaryRow: cell)
+            let pitch = M.lyricListPitch(secondaryRow: song), rowHeight = pitch - M.lyricListLineSpacing
+            let place = M.lyricListPlacement(height: height, secondaryRow: song)
+            let base = Fade(topClear: place.topClear, topOpaque: place.topOpaque, bottomOpaque: place.bottomOpaque, bottomClear: place.bottomClear)
+            let banner = M.lyricListBannerRow(height: height, secondaryRow: song)
+            let rows = Int(height / pitch + 1e-6), margin = (height - CGFloat(rows) * pitch) / 2
+            // 每句的正文、小字各算一行字。
+            func lines(_ i: Int) -> [TextLine] {
+                let top = margin + CGFloat(i) * pitch, current = i == (rows - 1) / 2
+                let main = TextLine(top: top, bottom: top + 16, isCurrent: current)
+                return song ? [main, TextLine(top: top + rowHeight - 13, bottom: top + rowHeight, isCurrent: current)] : [main]
+            }
+            let fade = M.lyricListFade(base, height: height, lines: (-1...rows).flatMap(lines), cover: banner.cover)
+            let clear = fade.bottomClear * height, opaque = fade.bottomOpaque * height
+            let lastTop = margin + CGFloat(rows - 1) * pitch
+            let tag = "\(count) 行 小字 \(cell)/\(song)"
+            if lines(rows - 1).contains(where: { $0.top < clear - 0.01 }) { wrong.append(tag + ": 最下面那句没让干净") }
+            if (0..<(rows - 1)).flatMap(lines).contains(where: { $0.bottom > opaque + 0.01 }) { wrong.append(tag + ": 上面的行被淡到") }
+            if height - banner.cover < lastTop - 0.01 || banner.bottomInset < M.lyricListLineSpacing || banner.rowHeight < 16 { wrong.append(tag + ": 横幅没落在最下面那一行") }
+            if fade.topClear != base.topClear || fade.topOpaque != base.topOpaque { wrong.append(tag + ": 上边跟着动了") }
+            if banner.cover > height - (margin + CGFloat((rows - 1) / 2) * pitch + rowHeight) + tolerance { wrong.append(tag + ": 盖到当前句") }
+        }
+    }
+    expectEqual(wrong, [], "多行歌词横幅: 3 / 5 / 7 行、有没有小字都只让出最下面一句,别的行和上边一点不动")
+
+    let p = M.lyricListPlacement(height: 115, secondaryRow: false)
+    let base = Fade(topClear: p.topClear, topOpaque: p.topOpaque, bottomOpaque: p.bottomOpaque, bottomClear: p.bottomClear)
+    func covered(_ lines: [(CGFloat, CGFloat, Bool)], _ cover: CGFloat) -> [CGFloat] {
+        let f = M.lyricListFade(base, height: 115, lines: lines.map { TextLine(top: $0.0, bottom: $0.1, isCurrent: $0.2) }, cover: cover)
+        return [f.bottomOpaque, f.bottomClear].map { ($0 * 115 * 10).rounded() / 10 }
+    }
+    // 折行的句子对不齐:跨在边上的那一行字整行藏,不露半截;当前句折下来的也一样。
+    // 读音逐字标在字下面:一句 29 高、隔 7,比按译文留的 44 矮,格子里多放得下一句。只藏最下面那一句。
+    let tall = M.lyricListHeight(lineCount: 7, secondaryRow: true), ruby = M.lyricListBannerRow(height: tall, secondaryRow: true)
+    let rubyLines = (0..<8).flatMap { (i: Int) -> [TextLine] in
+        let top = tall - 7 - 29 - CGFloat(7 - i) * 36
+        return [TextLine(top: top, bottom: top + 16, isCurrent: i == 3), TextLine(top: top + 16, bottom: top + 29, isCurrent: i == 3)]
+    }
+    let rubyFade = M.lyricListFade(Fade(topClear: 0, topOpaque: 0.01, bottomOpaque: 0.99, bottomClear: 1), height: tall, lines: rubyLines, cover: ruby.cover)
+    expectEqual(rubyLines.filter { $0.bottom > rubyFade.bottomOpaque * tall + 0.01 }.count, 2, "多行歌词横幅: 读音贴着字排、行矮时也只藏一句")
+    expectEqual(covered([(46, 62, true), (69, 85, false), (87, 103, false)], 23), [85, 87], "多行歌词横幅: 跨在边上的那行字整行藏")
+    expectEqual(covered([(46, 62, true), (64, 80, true), (82, 98, true)], 23), [80, 82], "多行歌词横幅: 当前句折下来压到横幅的那一行也藏")
+    expectEqual(M.lyricListFade(base, height: 115, lines: [], cover: 0), base, "多行歌词横幅: 没有横幅时逐值不变")
+    expectEqual(M.lyricListBannerRow(height: 0, secondaryRow: true).cover, 0, "多行歌词横幅: 还没量到高度时不让")
+}
+
 private func checkNotchCardStateWiring() {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func app(_ rel: String) -> String { (try? String(contentsOf: root.appendingPathComponent("lyrimuse/" + rel), encoding: .utf8)) ?? "" }
@@ -119,6 +174,16 @@ private func checkNotchCardStateWiring() {
                     && sourceHas(list, "guard placement.hidesCutLines, viewport > 0")
                     && list.contains("var hidesCutLines = false") && !list.contains("hidesCutLines: true"), true,
                 "列表边缘: 滚到位之后按各行字的位置定渐隐,只有灵动岛这样摆,歌词窗口不变")
+    // ---- 多行歌词的横幅 ----
+    let expandedList = app("UI/NotchExpandedLyricList.swift")
+    let coverHook = sourceBody("var bottomCover: CGFloat = 0 {", in: list)
+    expectEqual([sourceHas(expandedList, "bottomCover: feed.bannerShowing ? bannerRow(height: proxy.size.height).cover : 0,"),
+                 sourceHas(expandedList, "NotchTransientCenter.shared.$banner.map { $0 != nil }.removeDuplicates()"),
+                 sourceHas(expandedList, "NotchTransientBannerLayer(tint: bannerTint,") && sourceHas(expandedList, ".allowsHitTesting(false)"),
+                 sourceHas(coverHook, "fitFadeToLines(rowSpec,") && !coverHook.contains("relayout("),
+                 sourceCount(list, "bounds.contains(point), !isCovered(point)") == 2],
+                [true, true, true, true, true],
+                "多行歌词横幅: 列表照画、只重定渐隐不重排,横幅画在最下面一行、不吃点击,盖住的那一行点不到")
     // ---- 偏移提示 ----
     let banner = sourceBody("private static func showOffsetBanner(", in: app("Settings/LyrimuseActionRunner.swift"))
     expectEqual(banner.contains("AppSettings.signedSeconds(ms: offsetMs)") && !banner.contains("String(format:"), true,

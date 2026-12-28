@@ -727,7 +727,7 @@ No YouTube Music do navegador ou no Pear Desktop, os anúncios são pulados assi
 
 ### Adicionar outros players
 
-Players que não estão na lista podem ser adicionados aos seus players confiáveis a partir da pasta Aplicativos, e o Lyrimuse pergunta quando nota um player desconhecido tocando música.
+Players que não estão na lista podem ser adicionados a partir da pasta Aplicativos, e o Lyrimuse pergunta quando nota um player desconhecido tocando música.
 
 - Ajustes: Player › Outros apps
 - Ajustes: Player › Adicionar app…

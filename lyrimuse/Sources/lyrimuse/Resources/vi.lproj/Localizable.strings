@@ -881,7 +881,6 @@
 "副行" = "Dòng phụ";
 "副行：%@" = "Dòng phụ: %@";
 "功能清单" = "Danh sách tính năng";
-"加入信任列表" = "Tin cậy ứng dụng này";
 "加宽" = "Rộng";
 "加拿大的歌词版权公司，经由 YouTube Music 检索" = "Công ty bản quyền lời bài hát của Canada, tra qua YouTube Music";
 "加签密钥（可选）" = "Khóa ký (tùy chọn)";
@@ -2774,6 +2773,7 @@
 "添加…" = "Thêm…";
 "添加一个渠道，听歌报告就会推到你的手机、群聊或自建服务" = "Thêm một kênh để gửi báo cáo nghe nhạc đến điện thoại, nhóm chat hoặc dịch vụ riêng của bạn";
 "添加中…" = "Đang thêm…";
+"添加为播放器" = "Thêm làm trình phát";
 "添加到 %@ 的稍后播放" = "Phát sau trong %@";
 "添加到 Last.fm 的收听无法删除" = "Không thể xóa lượt phát đã thêm vào Last.fm";
 "添加到其他 App" = "Thêm vào ứng dụng khác";

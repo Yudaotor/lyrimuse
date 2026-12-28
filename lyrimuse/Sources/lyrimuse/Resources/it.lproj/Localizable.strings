@@ -960,7 +960,6 @@
 "副行" = "Seconda riga";
 "副行：%@" = "Seconda riga: %@";
 "功能清单" = "Elenco funzioni";
-"加入信任列表" = "Autorizza questa app";
 "加宽" = "Largo";
 "加拿大的歌词版权公司，经由 YouTube Music 检索" = "Società canadese di licenze per testi, consultata tramite YouTube Music";
 "加签密钥（可选）" = "Chiave di firma (facoltativa)";
@@ -2904,6 +2903,7 @@
 "添加…" = "Aggiungi…";
 "添加一个渠道，听歌报告就会推到你的手机、群聊或自建服务" = "Aggiungi un canale e i report di ascolto arriveranno al telefono, a una chat di gruppo o al tuo servizio";
 "添加中…" = "Aggiungo…";
+"添加为播放器" = "Aggiungi come player";
 "添加到 %@ 的稍后播放" = "Aggiungi alla coda di %@";
 "添加到 Last.fm 的收听无法删除" = "Gli ascolti aggiunti a Last.fm non si possono eliminare";
 "添加到其他 App" = "Aggiungi ad altre app";

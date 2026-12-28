@@ -960,7 +960,6 @@
 "副行" = "Second Line";
 "副行：%@" = "Second Line: %@";
 "功能清单" = "Feature List";
-"加入信任列表" = "Trust This App";
 "加宽" = "Wide";
 "加拿大的歌词版权公司，经由 YouTube Music 检索" = "A Canadian lyrics licensing company, searched via YouTube Music";
 "加签密钥（可选）" = "Signing Secret (Optional)";
@@ -2904,6 +2903,7 @@
 "添加…" = "Add…";
 "添加一个渠道，听歌报告就会推到你的手机、群聊或自建服务" = "Add a channel and your listening reports will be pushed to your phone, a group chat or your own service";
 "添加中…" = "Adding…";
+"添加为播放器" = "Add as Player";
 "添加到 %@ 的稍后播放" = "Play Later in %@";
 "添加到 Last.fm 的收听无法删除" = "Listens added to Last.fm can’t be deleted";
 "添加到其他 App" = "Add to Other Apps";

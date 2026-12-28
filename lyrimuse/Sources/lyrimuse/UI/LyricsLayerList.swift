@@ -67,6 +67,8 @@ struct LyricsLayerList: NSViewRepresentable {
     var minimumEdgePadding: CGFloat = 88
     /// 当前句滚到视口的哪个比例、上下边渐隐多宽。默认是歌词窗口那套;视口只有几行高的(灵动岛)另给。
     var placement: LyricsLayerListPlacement = .window
+    /// 底下这么高一条让给宿主盖别的东西(灵动岛的瞬态横幅):碰到它的字整行淡掉、点不到,别的行一点不动。0 = 不让。
+    var bottomCover: CGFloat = 0
     /// 宿主自己接鼠标时拿它找到列表视图(`interactive` 那条)。
     var handle: LyricsLayerListHandle? = nil
 
@@ -79,6 +81,7 @@ struct LyricsLayerList: NSViewRepresentable {
         handle?.view = view
         view.minimumEdgePadding = minimumEdgePadding
         view.placement = placement
+        view.bottomCover = bottomCover
         view.bindChromeFade(chromeFade)
         view.apply(spec)
     }
@@ -128,6 +131,16 @@ final class LyricsLayerListView: NSView {
             if let spec { relayout(spec, transition: .none) }
         }
     }
+    /// 见 `LyricsLayerList.bottomCover`。只重定渐隐,不重排、不滚。
+    var bottomCover: CGFloat = 0 {
+        didSet {
+            guard bottomCover != oldValue, let rowSpec else { return }
+            fitFadeToLines(rowSpec, viewport: scrollView.contentView.bounds.height, animated: rowSpec.surfaceVisible,
+                           duration: Self.coverFadeDuration)
+        }
+    }
+    /// 跟横幅自己淡入淡出的时长一样(`NotchTransientFade.duration`)。
+    private static let coverFadeDuration = NotchTransientFade.duration
     /// 见 `LyricsLayerList.interactive`。关着时 `hitTest` 返回 nil、不挂跟踪区。
     var interactive = true {
         didSet {
@@ -287,7 +300,8 @@ final class LyricsLayerListView: NSView {
                 animated: false)
     }
 
-    private func setFade(_ f: NotchExpandedMetrics.LyricListFade, animated: Bool) {
+    private func setFade(_ f: NotchExpandedMetrics.LyricListFade, animated: Bool,
+                         duration: CFTimeInterval = LyricsDepthMotion.lineResponse) {
         let next = [0, f.topClear, f.topOpaque, f.bottomOpaque, f.bottomClear].map { NSNumber(value: Double($0)) }
         guard next != fadeMask.locations else { return }
         let from = fadeMask.presentation()?.locations ?? fadeMask.locations
@@ -296,13 +310,15 @@ final class LyricsLayerListView: NSView {
         guard animated, let from else { return }
         let move = CABasicAnimation(keyPath: "locations")
         move.fromValue = from
-        move.duration = LyricsDepthMotion.lineResponse
+        move.duration = duration
         move.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         fadeMask.add(move, forKey: Self.fadeKey)
     }
 
-    /// 滚到位之后按各行字此刻的位置定上下边渐隐(`placement.hidesCutLines`),跟这一次换句一起过渡。
-    private func fitFadeToLines(_ s: LyricsLayerList.Spec, viewport: CGFloat, animated: Bool) {
+    /// 滚到位之后按各行字此刻的位置定上下边渐隐(`placement.hidesCutLines`),跟这一次换句一起过渡;底下让出来的那一条
+    /// (`bottomCover`)接在后面算。
+    private func fitFadeToLines(_ s: LyricsLayerList.Spec, viewport: CGFloat, animated: Bool,
+                                duration: CFTimeInterval = LyricsDepthMotion.lineResponse) {
         guard placement.hidesCutLines, viewport > 0, rowTextLines.count == rowY.count else { return }
         let p = placement, scroll = scrollY
         var current = s.overlapping
@@ -311,9 +327,11 @@ final class LyricsLayerListView: NSView {
             rowTextLines[i].map { NotchExpandedMetrics.LyricListTextLine(
                 top: rowY[i] + $0.lowerBound - scroll, bottom: rowY[i] + $0.upperBound - scroll, isCurrent: current.contains(i)) }
         }
-        setFade(NotchExpandedMetrics.lyricListFade(
+        let fitted = NotchExpandedMetrics.lyricListFade(
             .init(topClear: p.topClear, topOpaque: p.topOpaque, bottomOpaque: p.bottomOpaque, bottomClear: p.bottomClear),
-            height: viewport, lines: lines), animated: animated)
+            height: viewport, lines: lines)
+        setFade(NotchExpandedMetrics.lyricListFade(fitted, height: viewport, lines: lines, cover: bottomCover),
+                animated: animated, duration: duration)
     }
 
     override func layout() {
@@ -1131,11 +1149,14 @@ final class LyricsLayerListView: NSView {
 
     /// 行的命中区是整行宽的一块不动的矩形(按排版位置算,不跟着错开的位移走,07 章决策 98)。
     private func line(at point: NSPoint) -> Int? {
-        guard rowsCurrent, let s = spec, bounds.contains(point) else { return nil }
+        guard rowsCurrent, let s = spec, bounds.contains(point), !isCovered(point) else { return nil }
         let doc = document.convert(point, from: self)
         guard doc.x >= s.leading, doc.x <= bounds.width - s.trailing else { return nil }
         return LyricsLayerRowWindow.row(at: doc.y, tops: rowY, heights: rowHeights)
     }
+
+    /// 点在让出来的那一条上(`bottomCover`):那里的字看不见,不认。
+    private func isCovered(_ point: NSPoint) -> Bool { bottomCover > 0 && point.y >= bounds.height - bottomCover }
 
     /// 点中的是哪一行署名的链接(按字所在的范围,不是整行宽);不在链接上为 nil。坐标是列表自己的。
     func creditLink(at point: NSPoint) -> URL? {
@@ -1143,7 +1164,7 @@ final class LyricsLayerListView: NSView {
     }
 
     private func footerIndex(at point: NSPoint) -> Int? {
-        guard rowsCurrent, bounds.contains(point) else { return nil }
+        guard rowsCurrent, bounds.contains(point), !isCovered(point) else { return nil }
         let doc = document.convert(point, from: self)
         return footers.indices.first { footers[$0].url != nil && footerHitFrame($0).contains(doc) }
     }

@@ -727,7 +727,7 @@ YouTube Music in your browser or Pear Desktop has its ads skipped the moment the
 
 ### Add other players
 
-Players not on the list can be added to your trusted players from Applications, and Lyrimuse asks when it notices an unfamiliar player making music.
+Players not on the list can be added from Applications, and Lyrimuse asks when it notices an unfamiliar player making music.
 
 - Settings: Player › Other Apps
 - Settings: Player › Add App…

@@ -9,7 +9,7 @@ import OSLog
 ///  - **被动提示**(`offer`):判据 = `UnknownPlayerAlert.qualifiesForAnnounce` —— 跟系统通知**同一套**门槛
 ///    (静音名单 / 反查得到 App 名 / 稳定 6 秒 3 次),只不看次数 / 冷却;由 `UnknownPlayerNotifier.tick` 每
 ///    5 秒喂一次。挂着时收起态左耳那枚 Lyrimuse 图标换成**那个播放器**的图标 + 一粒小圆点,hover 展开的
-///    空闲面板变成「检测到新的播放器 · 正在放:… [加入信任列表] ×」。播放器停了(观察陈旧)/ 被信任了 /
+///    空闲面板变成「检测到新的播放器 · 正在放:… [添加为播放器] ×」。播放器停了(观察陈旧)/ 被信任了 /
 ///    点了 × 就撤。
 ///  - **主动提醒**(`isAlerting`):跟系统通知**同一拍**触发(`UnknownPlayerNotifier.announce`,共用同一份
 ///    3 次 / 24h 提醒记录),控制器据此把卡片自己撑开 `UnknownPlayerAlert.notchAlertDuration` 秒 —— 对齐 iPhone
@@ -49,7 +49,7 @@ final class NotchUnknownPlayerPrompt: ObservableObject {
     private let log = Logger(subsystem: "me.yudaotor.lyrimuse", category: "notify")
     private var alertTask: Task<Void, Never>?
     /// 点了 × 的那个播放器:同一段连续播放里不再挂它;换了播放器、或它停了(notifier 传 nil)就清掉 ——
-    /// 下次再放照旧提议。不落盘:× 的语义是"这次别烦我",不是"永远别提"(那是「加入信任列表」的反面,
+    /// 下次再放照旧提议。不落盘:× 的语义是"这次别烦我",不是"永远别提"(那是「添加为播放器」的反面,
     /// 没有这个动作)。
     private var dismissedBundleID: String?
 
@@ -94,7 +94,7 @@ final class NotchUnknownPlayerPrompt: ObservableObject {
         endAlert()
     }
 
-    /// 「加入信任列表」:立刻撤掉提示(不等下一拍 notifier 发现它已被接受),再走通知那颗按钮同一条写入路
+    /// 「添加为播放器」:立刻撤掉提示(不等下一拍 notifier 发现它已被接受),再走通知那颗按钮同一条写入路
     /// (`UnknownPlayerNotifier.trust`,它会顺手撤掉通知中心里那条)。
     func trust() {
         guard let current = offer else { return }

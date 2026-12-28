@@ -727,7 +727,7 @@ Cuando aparece el botón «Omitir» en YouTube Music en el navegador o en Pear D
 
 ### Añadir otros reproductores
 
-Los reproductores que no están en la lista se pueden elegir en «Aplicaciones» y añadir a los de confianza; si detecta un reproductor desconocido sonando, Lyrimuse también pregunta si quieres añadirlo.
+Los reproductores que no están en la lista se pueden elegir en «Aplicaciones» y añadir; si detecta un reproductor desconocido sonando, Lyrimuse también pregunta si quieres añadirlo.
 
 - Ajustes: Reproductor › Otras apps
 - Ajustes: Reproductor › Añadir app…

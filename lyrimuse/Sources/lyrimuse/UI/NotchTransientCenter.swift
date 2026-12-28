@@ -40,6 +40,11 @@ final class NotchTransientCenter: ObservableObject {
     }
 }
 
+/// 横幅淡入淡出多久。多行歌词让出最下面那一行用同一份,两边一起变。
+enum NotchTransientFade {
+    static let duration: TimeInterval = 0.18
+}
+
 /// 提示条本身。刻意跟歌词行同高、同一套排版重量,这样它盖上来/退下去时卡片不会变形。
 ///
 /// 图标、文字、进度条全部走 tint(= 调用方传进来的 accentOrWhite),不留写死的白 ——

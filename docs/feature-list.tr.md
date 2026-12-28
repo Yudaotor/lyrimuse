@@ -727,7 +727,7 @@ Tarayıcınızdaki YouTube Music’te veya Pear Desktop’ta reklamlar, Atla dü
 
 ### Başka çalarlar ekleme
 
-Listede olmayan çalarlar Uygulamalar klasöründen güvenilen çalarlarınıza eklenebilir; Lyrimuse tanımadığı bir çaların müzik çaldığını fark edince de sorar.
+Listede olmayan çalarlar Uygulamalar klasöründen eklenebilir; Lyrimuse tanımadığı bir çaların müzik çaldığını fark edince de sorar.
 
 - Ayarlar: Çalar › Diğer Uygulamalar
 - Ayarlar: Çalar › Uygulama Ekle…

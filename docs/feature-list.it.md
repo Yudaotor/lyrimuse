@@ -727,7 +727,7 @@ Su YouTube Music nel browser o in Pear Desktop la pubblicità viene saltata appe
 
 ### Aggiungi altri player
 
-I player che non sono in elenco si possono aggiungere ai tuoi player affidabili dalla cartella Applicazioni, e Lyrimuse te lo chiede quando nota un player sconosciuto che riproduce musica.
+I player che non sono in elenco si possono aggiungere dalla cartella Applicazioni, e Lyrimuse te lo chiede quando nota un player sconosciuto che riproduce musica.
 
 - Impostazioni: Player › Altre app
 - Impostazioni: Player › Aggiungi app…

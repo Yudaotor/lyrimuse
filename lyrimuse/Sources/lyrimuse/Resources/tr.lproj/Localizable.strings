@@ -881,7 +881,6 @@
 "副行" = "İkinci Satır";
 "副行：%@" = "İkinci Satır: %@";
 "功能清单" = "Özellik Listesi";
-"加入信任列表" = "Bu Uygulamaya Güven";
 "加宽" = "Geniş";
 "加拿大的歌词版权公司，经由 YouTube Music 检索" = "Kanadalı bir şarkı sözü lisanslama şirketi; YouTube Music üzerinden aranır";
 "加签密钥（可选）" = "İmzalama Anahtarı (İsteğe Bağlı)";
@@ -2774,6 +2773,7 @@
 "添加…" = "Ekle…";
 "添加一个渠道，听歌报告就会推到你的手机、群聊或自建服务" = "Bir kanal ekleyin, dinleme raporlarınız telefonunuza, grup sohbetine veya kendi hizmetinize gönderilsin";
 "添加中…" = "Ekleniyor…";
+"添加为播放器" = "Çalar Olarak Ekle";
 "添加到 %@ 的稍后播放" = "%@ ile Sonra Çal";
 "添加到 Last.fm 的收听无法删除" = "Last.fm’e eklenen dinlemeler silinemez";
 "添加到其他 App" = "Diğer Uygulamalara Ekle";

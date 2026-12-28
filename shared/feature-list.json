@@ -3753,22 +3753,22 @@
             "hi": "दूसरे प्लेयर जोड़ें"
           },
           "desc": {
-            "en": "Players not on the list can be added to your trusted players from Applications, and Lyrimuse asks when it notices an unfamiliar player making music.",
-            "zh-Hans": "未列出的播放器可从「应用程序」中选择并加入信任列表；检测到未知播放器正在播放时，也会提示是否添加。",
-            "zh-Hant": "未列出的播放器可從「應用程式」中選擇並加入信任列表；偵測到未知播放器正在播放時，也會提示是否新增。",
-            "ja": "一覧にないプレーヤーは「アプリケーション」から選択して信頼リストに追加できます。未知のプレーヤーが再生しているのを検出したときにも、追加するかどうかを確認します。",
-            "ko": "목록에 없는 플레이어는 ‘응용 프로그램’에서 선택해 신뢰 목록에 추가할 수 있습니다. 알 수 없는 플레이어가 재생 중인 것을 감지하면 추가할지 묻기도 합니다.",
-            "es": "Los reproductores que no están en la lista se pueden elegir en «Aplicaciones» y añadir a los de confianza; si detecta un reproductor desconocido sonando, Lyrimuse también pregunta si quieres añadirlo.",
-            "fr": "Les lecteurs absents de la liste peuvent être ajoutés à vos lecteurs de confiance depuis Applications, et Lyrimuse vous demande quand il remarque un lecteur inconnu en train de jouer de la musique.",
-            "de": "Player, die nicht in der Liste stehen, lassen sich aus dem Ordner „Programme“ zu deinen vertrauenswürdigen Playern hinzufügen, und Lyrimuse fragt nach, wenn es einen unbekannten Player bemerkt, der Musik abspielt.",
-            "it": "I player che non sono in elenco si possono aggiungere ai tuoi player affidabili dalla cartella Applicazioni, e Lyrimuse te lo chiede quando nota un player sconosciuto che riproduce musica.",
-            "pt-BR": "Players que não estão na lista podem ser adicionados aos seus players confiáveis a partir da pasta Aplicativos, e o Lyrimuse pergunta quando nota um player desconhecido tocando música.",
-            "vi": "Trình phát không có trong danh sách có thể được thêm vào trình phát đã tin cậy từ thư mục Ứng dụng, và Lyrimuse sẽ hỏi khi phát hiện một trình phát lạ đang phát nhạc.",
-            "ru": "Плееры, которых нет в списке, можно добавить в доверенные из папки «Программы», а если Lyrimuse заметит, что музыку играет незнакомый плеер, то спросит вас.",
-            "uk": "Програвачі, яких немає в списку, можна додати до довірених програвачів із папки «Програми», а Lyrimuse запитає, коли помітить, що музику відтворює незнайомий програвач.",
-            "th": "เครื่องเล่นที่ไม่อยู่ในรายการเพิ่มลงใน “เครื่องเล่นที่เชื่อถือ” ได้จากโฟลเดอร์ “แอปพลิเคชัน” และ Lyrimuse จะถามเมื่อพบเครื่องเล่นที่ไม่รู้จักกำลังเล่นเพลง",
-            "tr": "Listede olmayan çalarlar Uygulamalar klasöründen güvenilen çalarlarınıza eklenebilir; Lyrimuse tanımadığı bir çaların müzik çaldığını fark edince de sorar.",
-            "hi": "जो प्लेयर सूची में नहीं हैं, उन्हें “ऐप्लिकेशन” से “भरोसेमंद प्लेयर” में जोड़ा जा सकता है, और जब Lyrimuse किसी अनजान प्लेयर को संगीत चलाते देखता है, तो पूछ लेता है।"
+            "en": "Players not on the list can be added from Applications, and Lyrimuse asks when it notices an unfamiliar player making music.",
+            "zh-Hans": "未列出的播放器可从「应用程序」中选择并添加；检测到未知播放器正在播放时，也会提示是否添加。",
+            "zh-Hant": "未列出的播放器可從「應用程式」中選擇並新增；偵測到未知播放器正在播放時，也會提示是否新增。",
+            "ja": "一覧にないプレーヤーは「アプリケーション」から選択して追加できます。未知のプレーヤーが再生しているのを検出したときにも、追加するかどうかを確認します。",
+            "ko": "목록에 없는 플레이어는 ‘응용 프로그램’에서 선택해 추가할 수 있습니다. 알 수 없는 플레이어가 재생 중인 것을 감지하면 추가할지 묻기도 합니다.",
+            "es": "Los reproductores que no están en la lista se pueden elegir en «Aplicaciones» y añadir; si detecta un reproductor desconocido sonando, Lyrimuse también pregunta si quieres añadirlo.",
+            "fr": "Les lecteurs absents de la liste peuvent être ajoutés depuis Applications, et Lyrimuse vous demande quand il remarque un lecteur inconnu en train de jouer de la musique.",
+            "de": "Player, die nicht in der Liste stehen, lassen sich aus dem Ordner „Programme“ hinzufügen, und Lyrimuse fragt nach, wenn es einen unbekannten Player bemerkt, der Musik abspielt.",
+            "it": "I player che non sono in elenco si possono aggiungere dalla cartella Applicazioni, e Lyrimuse te lo chiede quando nota un player sconosciuto che riproduce musica.",
+            "pt-BR": "Players que não estão na lista podem ser adicionados a partir da pasta Aplicativos, e o Lyrimuse pergunta quando nota um player desconhecido tocando música.",
+            "vi": "Trình phát không có trong danh sách có thể được thêm từ thư mục Ứng dụng, và Lyrimuse sẽ hỏi khi phát hiện một trình phát lạ đang phát nhạc.",
+            "ru": "Плееры, которых нет в списке, можно добавить из папки «Программы», а если Lyrimuse заметит, что музыку играет незнакомый плеер, то спросит вас.",
+            "uk": "Програвачі, яких немає в списку, можна додати з папки «Програми», а Lyrimuse запитає, коли помітить, що музику відтворює незнайомий програвач.",
+            "th": "เครื่องเล่นที่ไม่อยู่ในรายการเพิ่มได้จากโฟลเดอร์ “แอปพลิเคชัน” และ Lyrimuse จะถามเมื่อพบเครื่องเล่นที่ไม่รู้จักกำลังเล่นเพลง",
+            "tr": "Listede olmayan çalarlar Uygulamalar klasöründen eklenebilir; Lyrimuse tanımadığı bir çaların müzik çaldığını fark edince de sorar.",
+            "hi": "जो प्लेयर सूची में नहीं हैं, उन्हें “ऐप्लिकेशन” से जोड़ा जा सकता है, और जब Lyrimuse किसी अनजान प्लेयर को संगीत चलाते देखता है, तो पूछ लेता है।"
           },
           "settings": [
             [

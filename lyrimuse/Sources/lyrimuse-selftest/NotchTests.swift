@@ -4154,17 +4154,18 @@ func runNotchTests() {
 
     // ---- 按音量键时提示:关着时音量横幅只弹灵动岛自己调的(NotchVolumeBannerPolicy) ----
     do {
-        expectEqual([NotchVolumeBannerPolicy.shows(forVolumeKeys: true, sinceOwnAdjust: nil),
-                     NotchVolumeBannerPolicy.shows(forVolumeKeys: true, sinceOwnAdjust: 30)], [true, true],
+        expectEqual([NotchVolumeBannerPolicy.shows(forVolumeKeys: true, sinceOwnAdjust: nil, soundPanelOpen: false),
+                     NotchVolumeBannerPolicy.shows(forVolumeKeys: true, sinceOwnAdjust: 30, soundPanelOpen: false)], [true, true],
                     "音量键提示: 开着时音量怎么变的都弹")
-        expectEqual([NotchVolumeBannerPolicy.shows(forVolumeKeys: false, sinceOwnAdjust: nil),
-                     NotchVolumeBannerPolicy.shows(forVolumeKeys: false, sinceOwnAdjust: 0.05),
-                     NotchVolumeBannerPolicy.shows(forVolumeKeys: false, sinceOwnAdjust: NotchVolumeBannerPolicy.ownAdjustWindow - 0.01),
-                     NotchVolumeBannerPolicy.shows(forVolumeKeys: false, sinceOwnAdjust: NotchVolumeBannerPolicy.ownAdjustWindow),
-                     NotchVolumeBannerPolicy.shows(forVolumeKeys: false, sinceOwnAdjust: 5),
-                     NotchVolumeBannerPolicy.shows(forVolumeKeys: false, sinceOwnAdjust: -1)],
+        let window = NotchVolumeBannerPolicy.ownAdjustWindow
+        expectEqual([nil, 0.05, window - 0.01, window, 5, -1].map {
+            NotchVolumeBannerPolicy.shows(forVolumeKeys: false, sinceOwnAdjust: $0, soundPanelOpen: false)
+        },
                     [false, true, true, false, false, false],
                     "音量键提示: 关着时只认灵动岛刚写过音量的那一下,没写过、隔久了、时钟倒退都不弹")
+        expectEqual([NotchVolumeBannerPolicy.shows(forVolumeKeys: true, sinceOwnAdjust: 0.05, soundPanelOpen: true),
+                     NotchVolumeBannerPolicy.shows(forVolumeKeys: false, sinceOwnAdjust: 0.05, soundPanelOpen: true)], [false, false],
+                    "音量键提示: 声音面板开着时一律不弹,滑杆已经跟着变")
         let appDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse")
         func app(_ n: String) -> String {
@@ -4174,7 +4175,7 @@ func runNotchTests() {
         let adjust = sourceBody("static func adjust(by delta: Float, at now: Date)", in: volume)
         expectEqual([sourceHas(adjust, "var off = UInt32(0)\nnoteOwnAdjust()\nAudioObjectSetPropertyData(device, &mute"),
                      sourceHas(adjust, "guard next != value else { return }\nnoteOwnAdjust()\nlet status = AudioObjectSetPropertyData("),
-                     sourceHas(volume, "shared.start { volume, muted in\n// 回调时现读设置(不是 Combine sink,读到的就是当前值)。\nguard NotchVolumeBannerPolicy.shows(\nforVolumeKeys: AppSettings.shared.notchVolumeBannerForVolumeKeys,\nsinceOwnAdjust: SystemVolumeIO.lastOwnAdjustAt.map { Date().timeIntervalSince($0) }) else { return }")],
+                     sourceHas(volume, "shared.start { volume, muted in\n// 回调时现读设置(不是 Combine sink,读到的就是当前值)。\nguard NotchVolumeBannerPolicy.shows(\nforVolumeKeys: AppSettings.shared.notchVolumeBannerForVolumeKeys,\nsinceOwnAdjust: SystemVolumeIO.lastOwnAdjustAt.map { Date().timeIntervalSince($0) },\nsoundPanelOpen: NotchSoundPanelWindow.shared.isOpen) else { return }")],
                     [true, true, true],
                     "音量键提示: 写音量和解除静音之前都记下时刻,横幅弹之前按设置和这个时刻判")
         let rows = app("UI/NotchSettingsRows.swift")
@@ -4395,7 +4396,7 @@ func runNotchTests() {
                     && v.components(separatedBy: "tint: progressLineTint,").count == 3
                     && sourceHas(v, "private var progressLineTint: Color {\n playback.vividDeepAccent ?? accentOrWhite\n }"), true,
                     "进度线: 底边和耳朵两档都用封面大片那种色相的深色版,没有时退回前景色")
-        expectEqual(sourceHas(v, "NotchExpandedLyricList(tint: lyricListTint, settings: controller.lookSettingsChanges)")
+        expectEqual(sourceHas(v, "NotchExpandedLyricList(tint: lyricListTint, bannerTint: accentOrWhite, settings: controller.lookSettingsChanges)")
                     && sourceHas(v, ".modifier(NotchCardLayerActive(active: expanded, staggered: staggered, waitsForResize: true))")
                     && sourceHas(v, "if waitsForResize { return curve.delay(Self.resizeSettleDelay) }")
                     && sourceHas(v, ".transformEnvironment(\\.notchCardLayerActive) { $0 = $0 && active }\n // 曲线只套在透明度上")
@@ -4564,7 +4565,7 @@ func runNotchTests() {
                     "多行歌词: 编辑台舞台按列表留高度,两项进「恢复默认」")
         expectEqual(sourceHas(stage, "var lyricHeight = chrome.isExpanded ? chrome.expandedLyricCellHeight : chrome.lyricRowHeight"),
                     true, "多行歌词: 编辑台预览卡上「歌词行」那块可点区域框整段列表,「展开态」那块从列表下面开始")
-        expectEqual(sourceHas(list, "interactive: false,\n minimumEdgePadding: 0,\n placement: placement(height: proxy.size.height),\n handle: listHandle)")
+        expectEqual(sourceHas(list, "interactive: false,\n minimumEdgePadding: 0,\n placement: placement(height: proxy.size.height),")
                     && sourceHas(src("LyricsLayerList.swift"), "var y = max(minimumEdgePadding, viewport * 0.395)"), true,
                     "多行歌词: 列表留白不套歌词窗口那条 88pt 下限,没有当前句时第一句不掉到视口下沿")
         let layerList = src("LyricsLayerList.swift")
@@ -4582,8 +4583,8 @@ func runNotchTests() {
                     && sourceHas(list, "secondary.showsLyricListSecondary(in: MiniLyricsSelection.lines(all, karaoke: karaoke).lazy.map(\\.line))")
                     && !list.contains("feed.secondaryLine.showsLyricListSecondary"), true,
                     "多行歌词: 摆法按这首歌实际有没有小字算行距,不按设置里的副行")
-        expectEqual(sourceHas(v, "if showsList {\n NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: true)) {\n NotchExpandedLyricList(tint: lyricListTint, settings: controller.lookSettingsChanges)\n }"), true,
-                    "多行歌词: 列表那一格也是横幅的宿主,展开且显示列表时横幅照样看得见")
+        expectEqual(sourceHas(v, "if showsList {\n NotchExpandedLyricList(tint: lyricListTint, bannerTint: accentOrWhite, settings: controller.lookSettingsChanges)\n .frame("), true,
+                    "多行歌词: 列表自己接横幅,展开且显示列表时横幅照样看得见")
         let layerActiveBody = sourceBody("struct NotchCardLayerActive: ViewModifier", in: src("NotchCardModifiers.swift"))
         expectEqual(sourceHas(layerActiveBody, ".allowsHitTesting(active)")
                     && sourceHas(layerActiveBody, ".accessibilityHidden(!active)"), true,
@@ -4732,7 +4733,7 @@ func runNotchTests() {
         expectEqual(sourceHas(view, "case .custom: return playback.lyricsCustomColor")
                         && sourceHas(view, "case .rainbow: return .white")
                         && sourceHas(view, "case .accent: return accentOrWhite")
-                        && sourceHas(view, "NotchExpandedLyricList(tint: lyricListTint, settings: controller.lookSettingsChanges)")
+                        && sourceHas(view, "NotchExpandedLyricList(tint: lyricListTint, bannerTint: accentOrWhite, settings: controller.lookSettingsChanges)")
                         && sourceHas(view, "playback.lyricsColor.tintsExpandedLyricList ? lyricInk : accentOrWhite"), true,
                     "歌词颜色: 歌词字按三档取色,多行列表只在自定义时跟歌词字")
         let row = sourceBody("private struct NotchLyricsColorRow: View", in: app("SettingsView.swift"))

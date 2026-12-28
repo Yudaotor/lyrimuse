@@ -415,12 +415,10 @@ struct NotchLyricsView: View {
                 .frame(width: controller.expandedCardWidth, height: controller.lyricRowHeight)
                 .padding(.top, top + headerHeight)
                 .modifier(NotchCardLayerActive(active: expanded && !showsList && !controller.adStatusInHeader, staggered: staggered))
-            // 列表那一格同样是横幅的宿主:展开那份歌词行这时藏着,横幅盖在列表上。`showsTransientBanner` 认定展开态显示得了
+            // 列表自己接横幅(占最下面一行):展开那份歌词行这时藏着。`showsTransientBanner` 认定展开态显示得了
             // 横幅,展开态里每一种形态都得接得住(广告状态进了头部时由 `adHeaderStatus` 接)。
             if showsList {
-                NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: true)) {
-                    NotchExpandedLyricList(tint: lyricListTint, settings: controller.lookSettingsChanges)
-                }
+                NotchExpandedLyricList(tint: lyricListTint, bannerTint: accentOrWhite, settings: controller.lookSettingsChanges)
                     .frame(width: controller.expandedCardWidth, height: controller.expandedLyricListHeight)
                     .padding(.top, top + headerHeight)
                     .modifier(NotchCardLayerActive(active: expanded, staggered: staggered, waitsForResize: true))
@@ -496,7 +494,7 @@ extension View {
     }
 }
 
-/// 歌词行 / 多行歌词那一格上「瞬态横幅盖歌词」这层壳,单独订阅 NotchTransientCenter:banner 只被这一格消费,订阅挂在
+/// 歌词行那一格上「瞬态横幅盖歌词」这层壳(多行歌词的横幅只占一行,由 `NotchExpandedLyricList` 自己接),单独订阅 NotchTransientCenter:banner 只被这一格消费,订阅挂在
 /// NotchLyricsView 根上的话,音量连调时每档一次的 @Published 变化会打醒整卡 body(含封面背景/跑马灯/音浪)。下沉之后横幅
 /// 出现/消失只失效这一格。
 ///
@@ -523,14 +521,32 @@ struct NotchTransientHost<Fallback: View>: View {
         ZStack {
             fallback()
                 .modifier(NotchCardLayerActive(active: transients.banner == nil))
-            ZStack {
-                if let banner = transients.banner {
-                    NotchTransientRow(banner: banner, tint: tint, inset: inset, compact: compact)
-                        .transition(.opacity)
-                }
-            }
-            .animation(.easeInOut(duration: 0.18), value: transients.banner)
+            NotchTransientBannerLayer(tint: tint, inset: inset, compact: compact)
         }
+    }
+}
+
+/// 横幅本身和它的淡入淡出。
+struct NotchTransientBannerLayer: View {
+    @ObservedObject private var transients = NotchTransientCenter.shared
+    let tint: Color
+    let inset: CGFloat
+    var compact = false
+
+    init(tint: Color, inset: CGFloat, compact: Bool = false) {
+        self.tint = tint
+        self.inset = inset
+        self.compact = compact
+    }
+
+    var body: some View {
+        ZStack {
+            if let banner = transients.banner {
+                NotchTransientRow(banner: banner, tint: tint, inset: inset, compact: compact)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: NotchTransientFade.duration), value: transients.banner)
     }
 }
 
@@ -597,7 +613,7 @@ struct NotchIdleEarIconHost<Fallback: View>: View {
 /// 没有曲目时 hover 展开出来那一块的宿主:平时是 fallback(`idleExpandedPanel`,上次播放或「未在播放」+ 一排图标键);
 /// `NotchUnknownPlayerPrompt` 挂着信任提议时换成:
 ///
-///     检测到新的播放器                                [✓ 加入信任列表] [×]
+///     检测到新的播放器                                [+ 添加为播放器] [×]
 ///     Podcasts · 正在放:热可可 - 28. …
 ///
 /// 排法、字号、行距、按钮档位**逐项照抄** `idleExpandedPanel`(左边两行字按头部歌名 / 歌手两档行高,右边一排
@@ -606,7 +622,7 @@ struct NotchIdleEarIconHost<Fallback: View>: View {
 /// 通知那条现成的标题键,播放器名挪到第二行行首(`名字 · 正在放:…`),不新造带占位符的词条 —— 本地化表是四份
 /// 手写文件 + 一份 xcstrings 真源,加一条键要动五个文件、且 xcstrings 多会话并发改会丢更新(11 章有记录)。
 ///
-/// 「加入信任列表」是文字胶囊键(`NotchPillButton`,跟广告态那颗「跳过广告」同款):这颗键要是做成纯图标,用户
+/// 「添加为播放器」是文字胶囊键(`NotchPillButton`,跟广告态那颗「跳过广告」同款):这颗键要是做成纯图标,用户
 /// 得先猜它是什么才敢点 —— 提议信任是个有后果的动作(信任之后这个 App 的播放会进 Last.fm / ListenBrainz),
 /// 文案必须摆在明面上。× 是"这次别烦我"(`NotchUnknownPlayerPrompt.dismiss`,同一段播放里不再挂),纯图标 +
 /// 自绘悬浮提示(`QuickActionTooltipOverlay`,`.help()` 在这扇窗上永远不弹,理由见那个类型的头注)。
@@ -658,7 +674,7 @@ private struct NotchIdlePanelHost<Fallback: View>: View {
             .truncationMode(.tail)
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 2) {
-                NotchPillButton(systemName: "checkmark.shield.fill", title: L10n.t("加入信任列表"), tint: tint) {
+                NotchPillButton(systemName: "plus", title: L10n.t("添加为播放器"), tint: tint) {
                     prompt.trust()
                 }
                 NotchIconButton(systemName: Self.dismissKey, glyphSize: 11, hitSize: NotchExpandedMetrics.trackInfoActionsHeight,

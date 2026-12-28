@@ -85,7 +85,7 @@ final class UnknownPlayerNotifier: NSObject {
         // 一样能关掉 —— 去掉它零功能损失,换来按钮直接可见。
         // 想再加第二个动作之前先想清楚:那会把这个按钮重新折进「选项」里。
         let trust = UNNotificationAction(
-            identifier: Self.trustActionID, title: L10n.t("加入信任列表"),
+            identifier: Self.trustActionID, title: L10n.t("添加为播放器"),
             options: [.authenticationRequired])
         let category = UNNotificationCategory(
             identifier: Self.categoryID, actions: [trust],
@@ -446,7 +446,7 @@ extension UnknownPlayerNotifier: UNUserNotificationCenterDelegate {
         }
     }
 
-    /// 通知上那颗「加入信任列表」、灵动岛上那颗(`NotchUnknownPlayerPrompt.trust`)和设置页「其他 App」发现卡共用的写入路。
+    /// 通知上那颗「添加为播放器」、灵动岛上那颗(`NotchUnknownPlayerPrompt.trust`)和设置页「其他 App」发现卡共用的写入路。
     static func trust(_ bundleID: String) async {
         // 已经信任了,通知中心里那条也该撤:撤在查重之前。
         await MainActor.run { UnknownPlayerNotifier.shared.dismissDelivered(bundleID: bundleID) }

@@ -727,7 +727,7 @@ Lyrimuse bỏ qua quảng cáo của YouTube Music trong trình duyệt hoặc P
 
 ### Thêm trình phát khác
 
-Trình phát không có trong danh sách có thể được thêm vào trình phát đã tin cậy từ thư mục Ứng dụng, và Lyrimuse sẽ hỏi khi phát hiện một trình phát lạ đang phát nhạc.
+Trình phát không có trong danh sách có thể được thêm từ thư mục Ứng dụng, và Lyrimuse sẽ hỏi khi phát hiện một trình phát lạ đang phát nhạc.
 
 - Cài đặt: Trình phát › Ứng dụng khác
 - Cài đặt: Trình phát › Thêm ứng dụng…
