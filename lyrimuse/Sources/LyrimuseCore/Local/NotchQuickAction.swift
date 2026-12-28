@@ -44,7 +44,7 @@ public enum NotchQuickAction: String, CaseIterable, Codable, Sendable {
 
     public var isDivider: Bool { self == .divider }
 
-    /// 画不出时仍占着那一格:「拷贝当前歌词」逐句有无(间奏没有字),跟着收放的话旁边的键一首歌里要来回挪好几次。
+    /// 画不出时仍占着那一格:「拷贝当前歌词」在前奏里(第一句之前)没有字,跟着收放的话第一句一出来旁边的键就要挪一格。
     public var keepsPlaceWhenUnavailable: Bool { self == .copyLine }
 
     /// 设置里「可添加」那一栏分几组。
@@ -239,11 +239,11 @@ public struct NotchQuickSlots: Equatable, Sendable {
         public let action: NotchQuickAction?
     }
 
-    /// 同 `visibleRow`,每格带上格号。左边起头那颗键时有时无(「拷贝当前歌词」进出间奏)时从左数的序号整排错位,
+    /// 同 `visibleRow`,每格带上格号。左边起头那颗键时有时无(「拷贝当前歌词」在第一句出来前后)时从左数的序号整排错位,
     /// 格号不变:画法拿它当这一格的身份,各键自己的悬停状态不会落到别的键上(05 章决策 186)。
     ///
     /// 少了键之后落单的分隔线(两条之间没有键了,或者那一头没有键了)跟着收掉,中间隔着空格也算;键都在时用户怎么摆就怎么画。
-    /// 占着格子的「拷贝当前歌词」按有键算:进出间奏时分隔线不跟着收放,别的键就不会来回挪。
+    /// 占着格子的「拷贝当前歌词」按有键算:第一句出来前后分隔线不跟着收放,别的键就不会来回挪。
     public func visibleCells(_ row: Int, visibleSlots: Int, available: (NotchQuickAction) -> Bool) -> [VisibleCell] {
         guard rows.indices.contains(row) else { return [] }
         let count = min(max(visibleSlots, 0), Self.slotsPerRow)
