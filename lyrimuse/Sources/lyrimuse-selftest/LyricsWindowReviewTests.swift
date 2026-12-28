@@ -7,7 +7,7 @@ import SwiftUI
 // 排版那几项离屏排一遍量位置,不看源码怎么写。
 
 /// 离屏排版里的一块占位:固定尺寸,排完按名字找得到它落在哪。
-private struct Slab: NSViewRepresentable {
+struct Slab: NSViewRepresentable {
     let name: String
     let width: CGFloat?
     let height: CGFloat
@@ -33,7 +33,7 @@ private struct Slab: NSViewRepresentable {
 
 /// 把一个视图按给定窗口大小离屏排一遍,交回各块占位的位置(左上原点)。
 @MainActor
-private func slabFrames<V: View>(_ size: CGSize, _ view: V) -> [String: CGRect] {
+func slabFrames<V: View>(_ size: CGSize, _ view: V) -> [String: CGRect] {
     let host = NSHostingView(rootView: GeometryReader { _ in view.frame(maxWidth: .infinity, maxHeight: .infinity) })
     host.frame = CGRect(origin: .zero, size: size)
     host.layoutSubtreeIfNeeded()

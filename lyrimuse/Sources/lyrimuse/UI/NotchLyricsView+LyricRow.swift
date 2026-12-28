@@ -166,11 +166,23 @@ extension NotchLyricsView {
     ///   点了去点页面自己的跳过按钮(`NotchPlayback.skipAd`,不做拖到结尾那种绕过),结果用瞬态横幅回报。
     /// * 展开时这些写在头部左边(`adHeaderStatus`),这一行不画;只有关着快捷操作、没有头部时展开卡才用这一行。广告期间全 App 四个
     ///   封面位都让位给同一枚 `megaphone.fill`(`adBreakArtworkTile` 等,清单见 05 章「广告态」⑦);这一列自己不画封面。
+    /// * 放不下时按 `NotchAdStatusDensity` 一档一档收,剩余时间不折成省略号。
     private func adStatusColumn(showsRemaining: Bool) -> some View {
-        HStack(spacing: 10) {
-            adStatusText(showsSlot: true, showsRemaining: showsRemaining)
-            Spacer(minLength: 0)
-            if playback.canSkipAd { adSkipButton }
+        let hasRemaining = showsRemaining && adRemainingKnown
+        return NotchAdStatusRow(hasRemaining: hasRemaining, canSkip: playback.canSkipAd) { density in
+            adStatusText(showsTitle: density.showsTitle(hasRemaining: hasRemaining), showsSlot: density.showsSlot,
+                         showsRemaining: hasRemaining, showsRemainingWord: density.showsRemainingWord)
+        } skip: { density in
+            if density.skipIsIcon { adSkipIconButton } else { adSkipButton }
+        }
+    }
+
+    /// `adCountdown` 此刻画不画得出数。
+    private var adRemainingKnown: Bool {
+        switch playback.adCountdown {
+        case .own: return true
+        case .unknown: return false
+        case .track: return (playback.currentDurationMs ?? 0) > 0 && (playback.anchor != nil || playback.pausedPositionMs != nil)
         }
     }
 
@@ -200,20 +212,14 @@ extension NotchLyricsView {
         HStack(spacing: 10) {
             adStatusText(showsSlot: showsSlot, showsRemaining: showsRemaining)
             if playback.canSkipAd {
-                if iconOnly {
-                    NotchIconButton(systemName: "forward.end.fill", glyphSize: 11, hitSize: NotchExpandedMetrics.trackInfoActionsHeight,
-                                    tint: accentOrWhite, glyphOpacity: 0.85, restingLevel: 0.12) { playback.skipAd() }
-                        .accessibilityLabel(L10n.t("跳过广告"))
-                        .modifier(AdSkipBusy(busy: playback.skipAdInFlight))
-                } else {
-                    adSkipButton
-                }
+                if iconOnly { adSkipIconButton } else { adSkipButton }
             }
         }
     }
 
-    /// 「广告中 · 1/2 · 还剩 0:21」。
-    private func adStatusText(showsSlot: Bool, showsRemaining: Bool) -> some View {
+    /// 「广告中 · 1/2 · 还剩 0:21」。不写「广告中」时剩余时间打头,前面不带「·」。
+    /// 倒计时数字等宽:宽度跟着每秒的数变的话,卡在边上时会在两档之间来回跳。
+    private func adStatusText(showsTitle: Bool = true, showsSlot: Bool, showsRemaining: Bool, showsRemainingWord: Bool = true) -> some View {
         HStack(spacing: 6) {
             // 这一格**不画喇叭**:广告期间左耳那枚(`adBreakEarIcon`)是无条件画的
             // (`isAdBreakNow` 那条分支不看配置、不看原本有没有内容),两枚并排在同一张卡上
@@ -221,20 +227,30 @@ extension NotchLyricsView {
             //
             // 字体跟歌词主行同一份派生值:这一格就是歌词那一格换了内容,用户换了字体后它不该
             // 突然变回系统字体。倒计时那截同字号、细一档(`mainDetailFont`),保住 semibold / medium 的主次。
-            Text(L10n.t("广告中"))
-                .font(playback.mainFont)
+            if showsTitle {
+                Text(L10n.t("广告中"))
+                    .font(playback.mainFont)
+            }
             if showsSlot {
                 adSlotText
                     .font(playback.mainDetailFont)
             }
             if showsRemaining {
-                adCountdown
+                adCountdown(leadingDot: showsTitle, word: showsRemainingWord)
                     .font(playback.mainDetailFont)
+                    .monospacedDigit()
             }
         }
         .foregroundStyle(accentOrWhite.opacity(0.7))
         .notchTextShadow()
         .lineLimit(1)
+    }
+
+    private var adSkipIconButton: some View {
+        NotchIconButton(systemName: "forward.end.fill", glyphSize: 11, hitSize: NotchExpandedMetrics.trackInfoActionsHeight,
+                        tint: accentOrWhite, glyphOpacity: 0.85, restingLevel: 0.12) { playback.skipAd() }
+            .accessibilityLabel(L10n.t("跳过广告"))
+            .modifier(AdSkipBusy(busy: playback.skipAdInFlight))
     }
 
     private var adSkipButton: some View {
@@ -249,8 +265,12 @@ extension NotchLyricsView {
     /// 自己的那只表(`AdBreakClock`,内嵌网页报的时长与进度)算;拿不到时长就整个不画(不为拿不到的数据编占位)。
     /// TimelineView 只在这一层可见(层内读的 `notchCardLayerActive`)时才排表 —— 收起态 / 编辑台预览都不该有一张每秒空转的表
     /// (理由同 `earContent` 时间模块那条)。采样用 `Date()` 而不是 `context.date`,理由见 `earContent` 头注第 ③ 条。
-    private var adCountdown: some View {
-        NotchLayerActiveReader { active in
+    private func adCountdown(leadingDot: Bool, word: Bool) -> some View {
+        func adRemainingText(total: Int, position: Int) -> String {
+            let clock = NotchTimeFormat.mmss(ms: max(0, total - position))
+            return (leadingDot ? "· " : "") + (word ? String(format: L10n.t("还剩 %@"), clock) : clock)
+        }
+        return NotchLayerActiveReader { active in
             switch playback.adCountdown {
             case .own(let clock):
                 // 暂停时停在取样那一刻:这只表纯按墙钟外推、每次轮询重建,暂停着照推的话每秒减 1、每次轮询又跳回去。
@@ -278,10 +298,6 @@ extension NotchLyricsView {
                 }
             }
         }
-    }
-
-    private func adRemainingText(total: Int, position: Int) -> String {
-        "· " + String(format: L10n.t("还剩 %@"), NotchTimeFormat.mmss(ms: max(0, total - position)))
     }
 
     /// 「这是插播里的第几条」,排在「广告中」和倒计时之间,连起来读是「广告中 · 1/2 · 还剩 0:20」。

@@ -2949,7 +2949,7 @@ func runNotchTests() {
         // 状态行不画喇叭(左耳已经有一枚)。钉住它:
         // 左耳那枚是恒显示的,状态行再画一枚就是同一件事说两遍 —— 别当成"图标掉了"改回去。
         if let colStart = view.range(of: "private func adStatusColumn"),
-           let colEnd = view.range(of: "private var adCountdown") {
+           let colEnd = view.range(of: "private func adCountdown(") {
             let col = String(view[colStart.lowerBound ..< colEnd.lowerBound])
             expectEqual(col.contains("Image(systemName: \"megaphone"), false,
                         "广告态契约: 状态行不画喇叭(左耳那枚恒显示,这里再来一枚是重复)")
