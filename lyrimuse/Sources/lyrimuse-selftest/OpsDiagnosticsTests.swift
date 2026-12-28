@@ -1663,11 +1663,11 @@ func runOpsDiagnosticsTests() {
             expectEqual([sourceHas(wf, "live_activity: ${{ env.LYRIMUSE_LIVE_ACTIVITY }}"),
                          sourceHas(wf, "with:\nlive-activity: ${{ needs.tag.outputs.live_activity }}"),
                          sourceHas(wf, "needs: tag\nif: needs.tag.outputs.live_activity != 'off' && needs.tag.outputs.prebuilt == ''"),
-                         sourceHas(wf, "!cancelled() && needs.tag.result == 'success' && needs.tag.outputs.prebuilt == '' &&\n(needs.live-activity.result == 'success' ||\n"
-                                   + "(needs.live-activity.result == 'skipped' && needs.tag.outputs.live_activity == 'off'))"),
+                         sourceHas(wf, "if: env.LYRIMUSE_LIVE_ACTIVITY != 'off'\nid: live-activity\nenv:"),
                          sourceHas(wf, "needs: build\nif: ${{ !cancelled() && needs.build.result == 'success' }}"),
                          sourceHas(wf, "(needs.tag.outputs.prebuilt != '' ||\n(needs.checks.result == 'success' && needs.build.result == 'success' && "
-                                   + "needs.intel-launch.result == 'success'))"),
+                                   + "needs.intel-launch.result == 'success' &&\n"
+                                   + "(needs.live-activity.result == 'success' || needs.tag.outputs.live_activity == 'off')))"),
                          sourceHas(ci, "if: inputs.live-activity != 'off'\nruns-on: xcode-27")], Array(repeating: true, count: 7),
                         "发布: 不带实时活动附加件时编译作业跳过、后面照常走;要求带时没编成、被取消都不发布")
         } else {

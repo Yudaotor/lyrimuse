@@ -6452,10 +6452,11 @@ func runSourceContractSettingsTests() {
                         && read(".github/workflows/ci.yml").contains("runner-gpu_test.sh"), true,
                         "三个安装包: 显卡判断的自测在提交校验和 CI 里跑")
             expectEqual(publishJobAt < generateDeltasAt
-                        && sourceHas(String(yml[publishJobAt...].prefix(500)), "needs: [tag, checks, build, intel-launch]\nif: >-\n"
+                        && sourceHas(String(yml[publishJobAt...].prefix(900)), "needs: [tag, checks, live-activity, build, intel-launch]\nif: >-\n"
                                      + "!cancelled() && startsWith(github.ref, 'refs/tags/') && needs.tag.result == 'success' &&\n"
                                      + "(needs.tag.outputs.prebuilt != '' ||\n"
-                                     + "(needs.checks.result == 'success' && needs.build.result == 'success' && needs.intel-launch.result == 'success'))\n"), true,
+                                     + "(needs.checks.result == 'success' && needs.build.result == 'success' && needs.intel-launch.result == 'success' &&\n"
+                                     + "(needs.live-activity.result == 'success' || needs.tag.outputs.live_activity == 'off')))\n"), true,
                         "三个安装包: 发布作业等整套 CI 检查和 Intel 启动自检都过了才跑(这次跑的,或同一提交的预编跑过的),只在打 tag 时跑")
         } else {
             expectEqual(false, true, "三个安装包: release.yml 有 intel-launch 和 publish 两个作业")
@@ -6539,7 +6540,7 @@ func runSourceContractSettingsTests() {
                     true, "补丁版说明: tag 校验调同一份合并脚本并校验拆得开,CI 跑它的自测")
         // 发版流水线的几道关卡:对被发布的 commit 整套跑 CI、appcast 签名用包内公钥验过、先草稿后公开、
         // 证书私钥不可导出、dmgbuild 按哈希装。
-        expectEqual(yml.contains("uses: ./.github/workflows/ci.yml") && yml.contains("needs: [tag, checks, build, intel-launch]"), true,
+        expectEqual(yml.contains("uses: ./.github/workflows/ci.yml") && yml.contains("needs: [tag, checks, live-activity, build, intel-launch]"), true,
                     "发版关卡: 发布依赖 tag 校验与整套 CI 检查(构建跟检查同时跑)")
         expectEqual(read(".github/workflows/ci.yml").contains("workflow_call:"), true, "发版关卡: ci.yml 可被发版流程复用")
         expectEqual(yml.contains("swift .github/scripts/verify_sparkle_signature.swift"), true,

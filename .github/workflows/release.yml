@@ -246,6 +246,8 @@ jobs:
 
   # The Live Activity extension and its bridge need the macOS 27.3 SDK; the app itself stays on the macOS 26 SDK
   # of the build job. The image selects an older Xcode 27 by default, so DEVELOPER_DIR pins 27.3.
+  # The build job does not list it in `needs`: it compiles meanwhile and waits for the artifact before it assembles
+  # (wait_for_live_activity.py). When this job is lost the build job fails, so nothing is published without the components.
   live-activity:
     name: Build Live Activity components
     needs: tag
@@ -270,7 +272,8 @@ jobs:
           retention-days: 14
 
   # Lets the optional job below queue for a macos-26 machine only after the jobs a release needs have theirs. On Linux,
-  # which does not queue. Only slice-x86_64 may list this in `needs`. It fails only when the build job was lost, and must
+  # which does not queue. Only slice-x86_64 may list this in `needs`. It fails only when the build job was lost or is going
+  # to fail for want of the Live Activity components, and must
   # not carry continue-on-error: "Re-run failed jobs" has to pick it up. The names are the ones the API shows; a job of
   # the called workflow is "<name here> / <name there>". See docs/features chapter 15, decision 212.
   machines:
@@ -294,7 +297,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: python3 .github/scripts/wait_for_machines.py --build "Build, sign, package" --also "CI checks / 测试"
+        run: python3 .github/scripts/wait_for_machines.py --build "Build, sign, package" --component "Build Live Activity components" --also "CI checks / 测试"
 
   # The x86_64 half of the packages, compiled on a second machine while the build job compiles the arm64 half.
   # Only a head start: the build job compiles this half itself when no machine was free, this job failed, or the two
@@ -356,13 +359,9 @@ jobs:
 
   build:
     name: Build, sign, package
-    needs: [tag, live-activity]
-    # A skipped job skips every job after it, direct or not, unless they carry their own condition (here, intel-launch
-    # and publish). Skipped is accepted only when the switch says off; failed or cancelled never is.
-    if: >-
-      !cancelled() && needs.tag.result == 'success' && needs.tag.outputs.prebuilt == '' &&
-      (needs.live-activity.result == 'success' ||
-      (needs.live-activity.result == 'skipped' && needs.tag.outputs.live_activity == 'off'))
+    # Not live-activity: see there.
+    needs: tag
+    if: needs.tag.outputs.prebuilt == ''
     outputs:
       asset_base: ${{ needs.tag.outputs.asset_base }}
       # The name carries run_attempt: the launch and publish jobs must get the files of the build they follow,
@@ -376,7 +375,7 @@ jobs:
     runs-on: macos-26
     permissions:
       contents: write
-      # Reads the state of the slice job (wait_for_slice.py).
+      # Reads the state of the live-activity and slice jobs (wait_for_live_activity.py, wait_for_slice.py).
       actions: read
     env:
       # Read by package.sh and written into the description of a prebuild. Anything but a dry run insists.
@@ -522,6 +521,22 @@ jobs:
           LYRIMUSE_VERSION: ${{ needs.tag.outputs.bundle_version }}
         run: lyrimuse/build.sh --slices arm64 "$RUNNER_TEMP/slices/arm64"
 
+      # Before the slice: if the components are not coming, the job stops here instead of compiling the other half first.
+      - name: Wait for the Live Activity components
+        if: env.LYRIMUSE_LIVE_ACTIVITY != 'off'
+        id: live-activity
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 .github/scripts/wait_for_live_activity.py --job "Build Live Activity components" --artifact-prefix live-activity-attempt
+
+      - name: Fetch the Live Activity components
+        if: env.LYRIMUSE_LIVE_ACTIVITY != 'off'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ steps.live-activity.outputs.artifact }}
+          path: ${{ runner.temp }}/live-activity
+
       # Prints the artifact name, or nothing when the other machine has no usable slice; never fails the job.
       # Waiting instead of a third job that merges: every extra macos-26 job queues again, often 5 to 15 minutes.
       - name: Wait for the x86_64 slice
@@ -544,14 +559,6 @@ jobs:
         if: steps.slice.outputs.artifact != ''
         continue-on-error: true
         run: tar -xf "$RUNNER_TEMP/slice-x86_64/slice-x86_64.tar" -C "$RUNNER_TEMP/slices"
-
-      - name: Fetch the Live Activity components
-        if: env.LYRIMUSE_LIVE_ACTIVITY != 'off'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: live-activity-attempt*
-          merge-multiple: true
-          path: ${{ runner.temp }}/live-activity
 
       - name: Build + package release assets
         env:
@@ -662,11 +669,13 @@ jobs:
   publish:
     name: Publish
     # Either the tag job found a prebuild that passed all three, or all three passed here. `prebuilt` is set by nothing else.
-    needs: [tag, checks, build, intel-launch]
+    # live-activity: a build without the components already fails; asked for once more, except when they are switched off.
+    needs: [tag, checks, live-activity, build, intel-launch]
     if: >-
       !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.tag.result == 'success' &&
       (needs.tag.outputs.prebuilt != '' ||
-      (needs.checks.result == 'success' && needs.build.result == 'success' && needs.intel-launch.result == 'success'))
+      (needs.checks.result == 'success' && needs.build.result == 'success' && needs.intel-launch.result == 'success' &&
+      (needs.live-activity.result == 'success' || needs.tag.outputs.live_activity == 'off')))
     # macOS for BinaryDelta, sign_update, codesign and the swift signature check.
     runs-on: macos-26
     steps:

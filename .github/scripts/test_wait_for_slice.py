@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""wait_for_slice.py、wait_for_machines.py 的自测,和 release.yml / bergamot-cache.yml 里几处两头必须写得一样的约定。不连网,不到一秒。
+"""wait_for_slice.py、wait_for_live_activity.py、wait_for_machines.py 的自测,和 release.yml / bergamot-cache.yml 里几处两头必须写得一样的约定。不连网,不到一秒。
 
-约定错了都不会报错:作业名、产物名对不上时每次发版都悄悄在一台机器上编两半,缓存的路径或键对不上时每次都从头编 Bergamot。
+约定错了多半不会报错:作业名、产物名对不上时每次发版都悄悄在一台机器上编两半,缓存的路径或键对不上时每次都从头编 Bergamot。
 """
 import contextlib
 import io
@@ -15,6 +15,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+import wait_for_live_activity as la  # noqa: E402
 import wait_for_machines as m  # noqa: E402
 import wait_for_slice as w  # noqa: E402
 
@@ -22,6 +23,8 @@ JOB = "Compile the x86_64 slice"
 PREFIX = "slice-x86_64-attempt"
 BUILD = "Build, sign, package"
 TESTS = "CI checks / 测试"
+COMPONENT = "Build Live Activity components"
+COMPONENT_PREFIX = "live-activity-attempt"
 
 
 def read(*path):
@@ -104,8 +107,69 @@ QUEUED, RUNNING, LOST, FAILED, SKIPPED, DONE = (
     ("completed", "success"))
 
 
+class LiveActivity(unittest.TestCase):
+    """必需的组件:还在排队也等,除了编成一律不往下走。每一步是那个作业的状态、None 或一个异常;停在最后一步。"""
+
+    def ask(self, *steps, artifacts=ONE, max_wait=1500):
+        steps, self.now, self.asked = list(steps), 0.0, 0
+
+        def api(path):
+            if path == "repos/o/r/actions/runs/1/artifacts?per_page=100":
+                return {"artifacts": artifacts}
+            self.assertEqual(path, "repos/o/r/actions/runs/1/attempts/2/jobs?per_page=100")
+            self.asked += 1
+            step = steps.pop(0) if len(steps) > 1 else steps[0]
+            if isinstance(step, Exception):
+                raise step
+            return {"jobs": [{"name": BUILD, "status": "in_progress", "conclusion": None}]
+                    + ([{"name": COMPONENT, "status": step[0], "conclusion": step[1]}] if step else [])}
+
+        def sleep(seconds):
+            self.now += seconds
+
+        with contextlib.redirect_stderr(io.StringIO()):
+            return la.wait("repos/o/r/actions/runs/1", "2", COMPONENT, COMPONENT_PREFIX, max_wait, 15, api=api, sleep=sleep,
+                           clock=lambda: self.now)[0]
+
+    def test_ready(self):
+        self.assertEqual((self.ask(DONE), self.now), (COMPONENT_PREFIX + "1", 0))
+
+    def test_queued_is_waited_for(self):
+        for state in (QUEUED, RUNNING, None, ("waiting", None), ("pending", None), ("requested", None)):
+            self.assertEqual((self.ask(state, state, DONE), self.now), (COMPONENT_PREFIX + "1", 30), state)
+
+    def test_anything_but_success_stops_the_build(self):
+        for end in (LOST, FAILED, SKIPPED, ("completed", "timed_out")):
+            self.assertEqual((self.ask(QUEUED, end), self.now), ("", 15), end)
+
+    def test_newest_artifact_that_is_still_there(self):
+        two = ONE + [artifact(7, COMPONENT_PREFIX + "2")]
+        self.assertEqual(self.ask(DONE, artifacts=two), COMPONENT_PREFIX + "2")
+        for gone in ([], [artifact(1, COMPONENT_PREFIX + "1", True)], [artifact(2, PREFIX + "1")]):
+            self.assertEqual((self.ask(DONE, artifacts=gone), self.now), ("", 0))
+
+    def test_limits(self):
+        self.assertEqual(self.ask(QUEUED, max_wait=1500), "")
+        self.assertLessEqual(self.now, 1515)
+        self.assertEqual(self.ask(*[OSError("502")] * 19, DONE), COMPONENT_PREFIX + "1")
+        self.assertEqual((self.ask(OSError("502")), self.asked), ("", 20))
+
+    def test_exit_code_and_output(self):
+        env = {"GH_REPO": "o/r", "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "2"}
+        for name, code, written in ((COMPONENT_PREFIX + "1", 0, f"artifact={COMPONENT_PREFIX}1\n"), ("", 1, "")):
+            with tempfile.NamedTemporaryFile("r", encoding="utf-8") as out, \
+                    mock.patch.dict(os.environ, {**env, "GITHUB_OUTPUT": out.name}), \
+                    mock.patch.object(sys, "argv", ["wait_for_live_activity.py", "--job", COMPONENT, "--artifact-prefix", COMPONENT_PREFIX]), \
+                    mock.patch.object(la, "wait", return_value=(name, "why")) as asked, \
+                    contextlib.redirect_stdout(io.StringIO()) as log:
+                self.assertEqual((la.main(), out.read()), (code, written))
+                self.assertEqual("::error" in log.getvalue(), code == 1)
+                self.assertEqual(asked.call_args.args[:4], ("repos/o/r/actions/runs/1", "2", COMPONENT, COMPONENT_PREFIX))
+
+
 class Machines(unittest.TestCase):
-    """必需的作业都拿到机器才放行。每一步是 (build 的状态, 测试的状态),None = 还没出现,或一个异常;停在最后一步。"""
+    """必需的作业都拿到机器才放行。每一步是 (build 的状态, 测试的状态[, 实时活动作业的状态,不写 = 已编成]),None = 还没出现,或一个
+    异常;停在最后一步。"""
 
     def ask(self, *steps, max_wait=600):
         steps, self.now, self.asked = list(steps), 0.0, 0
@@ -116,13 +180,14 @@ class Machines(unittest.TestCase):
             step = steps.pop(0) if len(steps) > 1 else steps[0]
             if isinstance(step, Exception):
                 raise step
-            return {"jobs": [{"name": n, "status": s[0], "conclusion": s[1]} for n, s in zip((BUILD, TESTS), step) if s]}
+            step = (*step, DONE)[:3]
+            return {"jobs": [{"name": n, "status": s[0], "conclusion": s[1]} for n, s in zip((BUILD, TESTS, COMPONENT), step) if s]}
 
         def sleep(seconds):
             self.now += seconds
 
         with contextlib.redirect_stderr(io.StringIO()):
-            return m.wait("repos/o/r/actions/runs/1/attempts/2", BUILD, [TESTS], max_wait, 15, api=api, sleep=sleep,
+            return m.wait("repos/o/r/actions/runs/1/attempts/2", BUILD, COMPONENT, [TESTS], max_wait, 15, api=api, sleep=sleep,
                           clock=lambda: self.now)[0]
 
     def test_starts_only_when_both_have_machines(self):
@@ -153,6 +218,18 @@ class Machines(unittest.TestCase):
             for tests in (QUEUED, RUNNING, LOST, None):
                 self.assertEqual((self.ask((build, tests)), self.now), ("lost", 0))
 
+    def test_components_need_a_machine_first(self):
+        self.assertEqual(self.ask((RUNNING, RUNNING, None), (RUNNING, RUNNING, QUEUED), (RUNNING, RUNNING, RUNNING)), "start")
+        self.assertEqual(self.now, 30)
+        self.assertEqual((self.ask((RUNNING, RUNNING, SKIPPED)), self.now), ("start", 0))
+
+    def test_components_lost_starts_nothing(self):
+        """build 还在编,但等不到组件一定会停:这时放切片去编,只会拖住重跑。"""
+        for end in (LOST, FAILED):
+            for build in (RUNNING, QUEUED, None):
+                self.assertEqual((self.ask((build, RUNNING, end)), self.now), ("lost", 0))
+            self.assertEqual(self.ask((DONE, RUNNING, end)), "skip")
+
     def test_build_already_done_needs_no_slice(self):
         self.assertEqual((self.ask((DONE, QUEUED)), self.now), ("skip", 0))
 
@@ -171,11 +248,11 @@ class Machines(unittest.TestCase):
         for answer, code, written in (("start", 0, "attempt=2\n"), ("skip", 0, ""), ("lost", 1, ""), ("", 0, "")):
             with tempfile.NamedTemporaryFile("r", encoding="utf-8") as out, \
                     mock.patch.dict(os.environ, {**env, "GITHUB_OUTPUT": out.name}), \
-                    mock.patch.object(sys, "argv", ["wait_for_machines.py", "--build", BUILD, "--also", TESTS]), \
+                    mock.patch.object(sys, "argv", ["wait_for_machines.py", "--build", BUILD, "--component", COMPONENT, "--also", TESTS]), \
                     mock.patch.object(m, "wait", return_value=(answer, "why")) as asked, \
                     contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual((m.main(), out.read()), (code, written), answer)
-                self.assertEqual(asked.call_args.args[:3], ("repos/o/r/actions/runs/1/attempts/2", BUILD, [TESTS]))
+                self.assertEqual(asked.call_args.args[:4], ("repos/o/r/actions/runs/1/attempts/2", BUILD, COMPONENT, [TESTS]))
 
 
 def job_block(workflow, job):
@@ -230,6 +307,24 @@ class Workflows(unittest.TestCase):
             block = build[build.index(f"- name: {step}\n"):].split("\n\n")[0]
             self.assertIn("continue-on-error: true\n", block + "\n", step)
 
+    def test_build_compiles_meanwhile_and_stops_without_the_components(self):
+        job, build = job_block(self.release, "live-activity"), job_block(self.release, "build")
+        self.assertIn(f"    name: {COMPONENT}\n", job)
+        self.assertIn(f"name: {COMPONENT_PREFIX}${{{{ github.run_attempt }}}}\n", job)
+        self.assertEqual(self.needs()["build"], ["tag"])
+        steps = [build[build.index(f"- name: {name}\n"):].split("\n\n")[0] + "\n" for name in (
+            "Compile the arm64 slice", "Wait for the Live Activity components", "Fetch the Live Activity components",
+            "Wait for the x86_64 slice", "Build + package release assets")]
+        self.assertEqual([build.index(s) for s in steps], sorted(build.index(s) for s in steps))
+        for step in steps[1:3]:
+            self.assertIn("        if: env.LYRIMUSE_LIVE_ACTIVITY != 'off'\n", step)
+        for step in (*steps[:3], steps[4]):
+            self.assertNotIn("continue-on-error", step)
+        self.assertIn("        id: live-activity\n", steps[1])
+        self.assertIn(f'wait_for_live_activity.py --job "{COMPONENT}" --artifact-prefix {COMPONENT_PREFIX}\n', steps[1])
+        self.assertIn("          name: ${{ steps.live-activity.outputs.artifact }}\n          path: ${{ runner.temp }}/live-activity\n", steps[2])
+        self.assertIn("LYRIMUSE_LIVE_ACTIVITY_DIR: ${{ runner.temp }}/live-activity\n", steps[4])
+
     def needs(self):
         """每个作业 needs 里写的名字。"""
         out = {}
@@ -247,7 +342,7 @@ class Workflows(unittest.TestCase):
         self.assertIn("    runs-on: ubuntu-latest\n", gate)
         self.assertIn("      actions: read\n", gate)
         self.assertNotRegex(gate, r"(?m)^ +continue-on-error:")
-        self.assertIn(f'wait_for_machines.py --build "{BUILD}" --also "{TESTS}"\n', gate)
+        self.assertIn(f'wait_for_machines.py --build "{BUILD}" --component "{COMPONENT}" --also "{TESTS}"\n', gate)
 
         # 接口里的名字:本文件的作业就是它的 name,被调用的工作流里的是「调用方 name / 它的 name」。
         image = re.search(r"(?m)^    runs-on: (\S+)$", slice_job).group(1)

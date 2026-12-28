@@ -485,17 +485,28 @@ class Jobs(unittest.TestCase):
         """没有预编时,任何一道闸没过、被取消都不公开;补跑成功了才公开。"""
         for gate in ("tag", "checks", "live-activity", "build", "intel-launch"):
             for end in ("failure", "cancelled"):
-                run = Run(TAG, ends={gate: end})
+                # 组件没编成时 build 自己停下(wait_for_live_activity.py)。
+                ends = {gate: end, **({"build": "failure"} if gate == "live-activity" else {})}
+                run = Run(TAG, ends=ends)
                 self.assertNotIn("publish", run.ran, (gate, end))
-                self.assertNotIn("publish", run.rerun_failed({gate: end}).ran, (gate, end))
+                self.assertNotIn("publish", run.rerun_failed(ends).ran, (gate, end))
                 self.assertIn("publish", run.rerun_failed().ran, (gate, end))
+
+    def test_live_activity_lost_is_made_up_by_one_rerun(self):
+        run = Run(TAG, ends={"live-activity": "cancelled", "build": "failure", "machines": "failure"})
+        self.assertEqual(run.ran, ["tag", "checks", "live-activity", "machines", "build"])
+        self.assertEqual(run.rerun_failed().ran, ["live-activity", "machines", "slice-x86_64", "build", "intel-launch", "publish"])
+
+    def test_build_lost_keeps_the_components(self):
+        run = Run(TAG, ends={"build": "cancelled", "machines": "failure"})
+        self.assertEqual(run.rerun_failed().ran, ["machines", "slice-x86_64", "build", "intel-launch", "publish"])
 
     def test_publish_asks_for_each_gate_by_itself(self):
         """不靠「上游没过,下游自然跳过」:单独把一个结果换掉,publish 自己的条件就得不成立。"""
         run = Run(TAG)
         ask = lambda: Expression(run.table["publish"][1], run.look, {"cancelled": lambda: False, "startsWith": str.startswith}).value()  # noqa: E731
         self.assertTrue(ask())
-        for gate in ("tag", "checks", "build", "intel-launch"):
+        for gate in ("tag", "checks", "live-activity", "build", "intel-launch"):
             for result in ("failure", "cancelled", "skipped"):
                 with mock.patch.dict(run.results, {gate: result}):
                     self.assertFalse(ask(), (gate, result))
