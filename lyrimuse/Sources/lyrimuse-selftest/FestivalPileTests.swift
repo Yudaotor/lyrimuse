@@ -6,9 +6,9 @@ import QuartzCore
 // 设置卡片边上的节日堆积:八张表都读得懂、画出来不超过卡片间距也不压到卡片里的字、成堆而不是等距一排、越堆越多且先来的不挪位;
 // 慢钟长满自停,减弱动态效果只剩静止一层,窗口看不见时停,不吃点击,别的窗口里不堆,离得远的不画;接线。见 14 章第 12 节。
 
-/// 等到 `done`,最多 3 秒。
+/// 等到 `done`,最多 10 秒。
 @MainActor private func wait(_ done: () -> Bool) {
-    let deadline = Date(timeIntervalSinceNow: 3)
+    let deadline = Date(timeIntervalSinceNow: 10)
     while !done(), Date() < deadline { RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.005)) }
 }
 
@@ -171,6 +171,7 @@ func runFestivalPileTests() {
     // 减弱动态效果:静止一层,不长、不落、不抖。
     views.forEach { $0.update(reduceMotion: true, windowVisible: true) }
     settle()
+    rest()
     let still = views[0].picture, stillTicks = keeper.ticks
     views[0].shake(at: 300)
     keeper.perform(.auto)
@@ -185,6 +186,7 @@ func runFestivalPileTests() {
     wait { views[0].picture !== still }
     views.forEach { $0.update(reduceMotion: false, windowVisible: false) }
     settle()
+    rest()
     let hiddenTicks = keeper.ticks, hiddenAmount = keeper.amount, hidden = views[0].picture
     settle()
     expectEqual([keeper.growing, views[0].falling, keeper.ticks == hiddenTicks, hidden != nil && views[0].picture === hidden], [false, false, true, true],
@@ -195,6 +197,7 @@ func runFestivalPileTests() {
     // 调试深链。
     keeper.perform(.thickness(60))
     settle()
+    rest()
     expectEqual([keeper.amount == 0.6, keeper.growing, views[0].amount == 0.6, views[0].falling], [true, false, true, false], "卡片堆积: 定死厚度就不再长")
     keeper.perform(.thickness(100))
 

@@ -880,25 +880,25 @@ func runMainThreadIOTests() {
 
     do {
         print("\n== 嵌套事件循环:模态框不起在主队列块和主 actor 的 Task 里 ==")
-        /// 就地转一段嵌套 run loop(同 `runModal` 的模态循环),返回这期间主队列上另投的块有没有跑到。
-        func nestedLoopDrainsMainQueue() -> Bool {
+        /// 就地转一段嵌套 run loop(同 `runModal` 的模态循环),返回这期间主队列上另投的块有没有跑到。跑到就返回,跑不到才等满。
+        func nestedLoopDrainsMainQueue(within seconds: TimeInterval) -> Bool {
             var ran = false
             DispatchQueue.main.async { ran = true }
-            let end = Date().addingTimeInterval(0.1)
+            let end = Date().addingTimeInterval(seconds)
             while !ran, Date() < end { _ = RunLoop.main.run(mode: .default, before: end) }
             return ran
         }
         let box = NestedLoopBox()
         DispatchQueue.main.async {
-            box.direct = nestedLoopDrainsMainQueue()
-            NestedLoopLaunch.nextTurn { box.viaNextTurn = nestedLoopDrainsMainQueue() }
+            box.direct = nestedLoopDrainsMainQueue(within: 0.1)
+            NestedLoopLaunch.nextTurn { box.viaNextTurn = nestedLoopDrainsMainQueue(within: 5) }
         }
         spin(until: { box.viaNextTurn != nil })
         expectEqual(box.direct, false, "嵌套循环(对照): 直接起在主队列块里,开着期间主队列停摆")
         expectEqual(box.viaNextTurn, true, "嵌套循环: 主队列块里交给 NestedLoopLaunch.nextTurn,起的时候主队列照常执行")
         Task { @MainActor in
             box.result = await NestedLoopLaunch.run { () -> Int in
-                box.viaRun = nestedLoopDrainsMainQueue()
+                box.viaRun = nestedLoopDrainsMainQueue(within: 5)
                 return 7
             }
         }

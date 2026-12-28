@@ -135,21 +135,28 @@ func TestMBOverloadPublishesSharedPause(t *testing.T) {
 // 等的期间别的进程抢先发了一个、把窗口往后推:接着等,不跟它挤在同一刻。
 func TestMusicbrainzThrottleRechecksSharedWindow(t *testing.T) {
 	withoutMBThrottle(t)
-	useTempSharedCooldown(t)
-	start := time.Now()
-	publishSharedCooldown("musicbrainz.org", sharedCooldownMusicBrainz, start.Add(100*time.Millisecond))
-	pushed := make(chan struct{})
-	go func() {
-		defer close(pushed)
-		time.Sleep(20 * time.Millisecond)
-		publishSharedCooldown("musicbrainz.org", sharedCooldownMusicBrainz, start.Add(250*time.Millisecond))
-	}()
-	err := musicbrainzThrottle(context.Background())
-	waited := time.Since(start)
-	<-pushed
-	if err != nil || waited < 240*time.Millisecond {
-		t.Errorf("err=%v 等了 %v, want 等到新的窗口", err, waited)
+	// 机器忙到第一个窗口都过了才推上去的那次没有结论,拿更宽的窗口重来。新窗口最长 2.5 秒,在 musicbrainzSharedMaxWait 以内。
+	for _, window := range []time.Duration{100 * time.Millisecond, 300 * time.Millisecond, time.Second} {
+		useTempSharedCooldown(t)
+		start := time.Now()
+		publishSharedCooldown("musicbrainz.org", sharedCooldownMusicBrainz, start.Add(window))
+		pushedAfter := make(chan time.Duration, 1)
+		go func() {
+			time.Sleep(window / 5)
+			publishSharedCooldown("musicbrainz.org", sharedCooldownMusicBrainz, start.Add(window*5/2))
+			pushedAfter <- time.Since(start)
+		}()
+		err := musicbrainzThrottle(context.Background())
+		waited := time.Since(start)
+		if <-pushedAfter >= window {
+			continue
+		}
+		if err != nil || waited < window*12/5 {
+			t.Errorf("err=%v 等了 %v, want 等到新的窗口(%v)", err, waited, window*5/2)
+		}
+		return
 	}
+	t.Skip("机器太忙:三次都没赶在第一个窗口到点之前推上去,没有结论")
 }
 
 // 带短 Retry-After 的 503 / 429 既不让接口跳闸,也不清掉已经攒下的失败;没带的、更长的、500 照旧跳。

@@ -1324,9 +1324,10 @@ func runOpsDiagnosticsTests() {
         bgThread.start()
         bgReady.wait()
         // bgReady 只说明线程开跑,不保证它已经 park 到 bgDone.wait();重活一起跑时 BG 档线程会卡在 signal 和 wait 之间、
-        // 被读成「在跑」。循环读到「在等」(线程此刻必然会 park,收敛可靠),1 秒超时兜底真 bug。
+        // 被读成「在跑」。循环读到「在等」(线程此刻必然会 park,收敛可靠);上限只有真 bug 时才等得满,别往短里调:忙的时候后台档线程
+        // 可能好几秒排不上 CPU。
         var bgReading = T.read(thread: bgPort)
-        let bgParkDeadline = Date().addingTimeInterval(1)
+        let bgParkDeadline = Date().addingTimeInterval(15)
         while bgReading.runState != .waiting, Date() < bgParkDeadline {
             Thread.sleep(forTimeInterval: 0.005)
             bgReading = T.read(thread: bgPort)

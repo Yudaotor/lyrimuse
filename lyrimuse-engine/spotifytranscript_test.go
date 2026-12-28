@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -281,9 +282,10 @@ func TestSpotifyLocalEpisodeMsPrefersLiveAccount(t *testing.T) {
 func TestSpotifyLocalEpisodeMsReadsAgain(t *testing.T) {
 	root := useSpotifyUsersDir(t)
 	writeEpisodeLength(t, root, "a-user", testOtherEpisodeID, 5000, time.Unix(1_700_000_000, 0))
-	spotifyEpisodeReread = []time.Duration{40 * time.Millisecond, 400 * time.Millisecond}
+	// 读到就停;间隔给得多,后台那份文件什么时候放好都赶得上,不赌它在第几毫秒。
+	spotifyEpisodeReread = slices.Repeat([]time.Duration{10 * time.Millisecond}, 1000)
 	go func() {
-		time.Sleep(80 * time.Millisecond)
+		time.Sleep(20 * time.Millisecond)
 		staged := t.TempDir()
 		writeEpisodeLength(t, staged, "x", testEpisodeID, 762383, time.Unix(1_700_000_000, 0))
 		_ = os.Rename(filepath.Join(staged, "x", "primary.ldb", "000001.ldb"), filepath.Join(root, "a-user", "primary.ldb", "000002.ldb"))

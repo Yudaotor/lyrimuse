@@ -1349,12 +1349,13 @@ func runTelemetryTests() {
             landed.signal()
         }
         // 主线程在这里等着,不跑主队列:观察者要是排进主队列同步等,写盘就落不了地。
-        let landedWhileMainBusy = landed.wait(timeout: .now() + 1) == .success
+        let landedWhileMainBusy = landed.wait(timeout: .now() + 5) == .success
         let drainUntil = Date().addingTimeInterval(5)
         while !landedWhileMainBusy, landed.wait(timeout: .now()) != .success, Date() < drainUntil {
             RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         }
-        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        let relayUntil = Date().addingTimeInterval(5)
+        while hits.value == 0, Date() < relayUntil { _ = RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01)) }
         NotificationCenter.default.removeObserver(relay)
         let busyStored = UserDefaults.standard.data(forKey: relayKey)
             .flatMap { try? JSONDecoder().decode([TelemetryActivityDay].self, from: $0) }?.first?.hangs

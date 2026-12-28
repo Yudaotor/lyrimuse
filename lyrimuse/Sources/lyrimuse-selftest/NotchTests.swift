@@ -3360,9 +3360,12 @@ func runNotchTests() {
             var lifts = 0
             veil.willLift = { lifts += 1; source.send(latest) }
             let cover = veil.cover(gate) { window }
-            func spin() {
-                let end = Date().addingTimeInterval(0.05)
-                while Date() < end { _ = RunLoop.main.run(mode: .default, before: end) }
+            /// 主队列里此刻排着的都跑完为止:自己这一块排在它们后面,它跑到了前面的就都跑过了。
+            func drainMainQueue() {
+                var drained = false
+                DispatchQueue.main.async { drained = true }
+                let deadline = Date().addingTimeInterval(10)
+                while !drained, Date() < deadline { _ = RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01)) }
             }
 
             veil.setLocked(true)
@@ -3373,7 +3376,7 @@ func runNotchTests() {
             veil.lift()
             expectEqual([sink.line, "\(sink.writes)", "\(window.alphaValue)"], ["d", "2", "0.0"],
                         "锁屏盖住: 掀开先算到当前句、只补这一次,这时窗口还透明着")
-            spin()
+            drainMainQueue()
             expectEqual(window.alphaValue, 1, "锁屏盖住: 补完下一圈才恢复不透明")
             veil.setLocked(true)
             source.send("e")
@@ -3392,7 +3395,7 @@ func runNotchTests() {
             gate.set(false)
             latest = "h"
             veil.setLocked(false)
-            spin()
+            drainMainQueue()
             expectEqual([sink.line ?? "", "\(gate.isLive)", "\(window.alphaValue)"], ["e", "false", "1.0"],
                         "锁屏盖住: 解锁时窗口收着,不发、但不再透明")
             gate.set(true)
@@ -3407,7 +3410,7 @@ func runNotchTests() {
             veil.lift()
             veil.setLocked(false)
             veil.setLocked(true)
-            spin()
+            drainMainQueue()
             expectEqual(window.alphaValue, 0, "锁屏盖住: 掀开后马上又锁上,排着的恢复不作数")
             veil.setDebug(locked: false)
             veil.setDebug(locked: nil)
