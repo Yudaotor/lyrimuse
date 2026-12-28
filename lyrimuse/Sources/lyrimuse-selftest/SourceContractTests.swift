@@ -6407,7 +6407,7 @@ func runSourceContractSettingsTests() {
                     && yml.contains("releases/download/${TAG}/${INTEL_UPDATE_NAME}"), true, "发布链路: 两个 enclosure 都指 tag 自己的目录")
         // 更新包是 tar.xz,zip 只给 Homebrew cask 和手动下载(15 章决策 34):release.yml 签的、appcast 指的是 tar.xz,
         // package.sh 产出它,check_appcast.py 按它判。
-        expectEqual(yml.contains("UPDATE_NAME=\"${{ needs.tag.outputs.asset_base }}.tar.xz\"")
+        expectEqual(yml.contains("UPDATE_NAME=\"${{ needs.tag.outputs.asset_base }}-apple-silicon.tar.xz\"")
                     && yml.contains("INTEL_UPDATE_NAME=\"${{ needs.tag.outputs.asset_base }}-intel.tar.xz\""), true,
                     "发布链路: appcast 的更新包是 tar.xz")
         expectEqual(read(".github/scripts/check_appcast.py").contains("UPDATE_SUFFIX = \".tar.xz\""), true,
@@ -6463,7 +6463,7 @@ func runSourceContractSettingsTests() {
             expectEqual(false, true, "R2 独有: release.yml 有传增量包、传符号包两步")
         }
         // 三个安装包(15 章决策 190):一批切片组装,两个单架构包从兼容包切;Intel 包先在 Intel 机器上真启动过才许发布。
-        expectEqual(["\"|arm64|zip tar.xz dmg|Lyrimuse\"", "\"-intel|x86_64|zip tar.xz dmg|Lyrimuse (Intel)\"",
+        expectEqual(["\"-apple-silicon|arm64|zip tar.xz dmg|Lyrimuse\"", "\"-intel|x86_64|zip tar.xz dmg|Lyrimuse (Intel)\"",
                      "\"-universal|arm64 x86_64|dmg|Lyrimuse (Universal)\""].allSatisfy { packageSh.contains($0) }, true,
                     "三个安装包: 各自的架构集和格式,兼容包只出 dmg")
         expectEqual(sourceHas(packageSh, "build_args=(--universal --dest \"$built\")")

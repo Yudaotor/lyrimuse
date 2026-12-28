@@ -141,7 +141,7 @@ Please install Lyrimuse — an open-source macOS menu-bar lyrics app
    versions don't need it.
 2. If Homebrew is not installed, do NOT install Homebrew. Instead: check the CPU
    with `uname -m`, download the latest release asset from
-   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos.zip`
+   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos-apple-silicon.zip`
    for arm64, `Lyrimuse-v<version>-macos-intel.zip` for x86_64 — verify it against
    its `.sha256` file (`shasum -c`), unzip, move `Lyrimuse.app` into
    /Applications, then clear the Gatekeeper quarantine flag on that one app only:
@@ -175,7 +175,7 @@ brew install --cask lyrimuse
 
    | お使いのMac | ダウンロード |
    | --- | --- |
-   | Apple Silicon（M1以降） | `Lyrimuse-*-macos.dmg`または`.zip` |
+   | Apple Silicon（M1以降） | `Lyrimuse-*-macos-apple-silicon.dmg`または`.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg`または`.zip` |
    | 両方（1つのファイルを複数のMacで使う場合） | `Lyrimuse-*-macos-universal.dmg` |
 
@@ -183,7 +183,7 @@ brew install --cask lyrimuse
 
    上の2つにはそのチップ用のコードだけが入っているので、お使いのMacに合うほうを選んでください。`-universal`には両方が入っています。ほとんどの方には必要ありません。チップの異なる複数のMacに同じファイルからインストールするためのものです。サイズは約2倍で、Apple SiliconのmacOS 27以降ではIntelコードを含むためにアプリが「アップデートが必要」と警告されることがあります（AppleはmacOS 28でRosettaを廃止します。アプリ自体に問題があるわけではありません）。
 
-   **どちらのアーキテクチャでもアプリ内の自動アップデートに対応しています**。配信フィードには同じバージョンのエントリがアーキテクチャごとに1つずつあり、Apple Siliconには接尾辞なしのビルドが、Intelには`-intel`のビルドが配信され、Sparkleがマシンごとに自動で選びます。`-universal`をインストールした場合は、次のアップデートでそのMacのチップ用のビルドに切り替わります。（v1.4.0以前はApple Silicon向けにしか配信しておらず、Intelのユーザーは手動でここに戻ってくる必要がありました。）
+   **どちらのアーキテクチャでもアプリ内の自動アップデートに対応しています**。配信フィードには同じバージョンのエントリがアーキテクチャごとに1つずつあり、Apple Siliconには`-apple-silicon`のビルドが、Intelには`-intel`のビルドが配信され、Sparkleがマシンごとに自動で選びます。`-universal`をインストールした場合は、次のアップデートでそのMacのチップ用のビルドに切り替わります。（v1.4.0以前はApple Silicon向けにしか配信しておらず、Intelのユーザーは手動でここに戻ってくる必要がありました。）
 2. 初回起動時、macOSは「“Lyrimuse”は、悪質なソフトウェアかどうかをAppleでは確認できないため、開けません」や「開発元が未確認」と表示して、開くのを拒否します。次のうち使いやすい方法で、一度だけ解除してください：
 
    - **ターミナル（推奨、確実に効きます）**：

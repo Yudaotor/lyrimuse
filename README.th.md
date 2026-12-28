@@ -141,7 +141,7 @@ Please install Lyrimuse — an open-source macOS menu-bar lyrics app
    versions don't need it.
 2. If Homebrew is not installed, do NOT install Homebrew. Instead: check the CPU
    with `uname -m`, download the latest release asset from
-   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos.zip`
+   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos-apple-silicon.zip`
    for arm64, `Lyrimuse-v<version>-macos-intel.zip` for x86_64 — verify it against
    its `.sha256` file (`shasum -c`), unzip, move `Lyrimuse.app` into
    /Applications, then clear the Gatekeeper quarantine flag on that one app only:
@@ -175,7 +175,7 @@ brew install --cask lyrimuse
 
    | Mac ของคุณ | ดาวน์โหลด |
    | --- | --- |
-   | Apple Silicon (M1 ขึ้นไป) | `Lyrimuse-*-macos.dmg` หรือ `.zip` |
+   | Apple Silicon (M1 ขึ้นไป) | `Lyrimuse-*-macos-apple-silicon.dmg` หรือ `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` หรือ `.zip` |
    | ทั้งสองแบบในไฟล์เดียว (ใช้กับ Mac หลายเครื่อง) | `Lyrimuse-*-macos-universal.dmg` |
 
@@ -183,7 +183,7 @@ brew install --cask lyrimuse
 
    สองไฟล์แรกมีเฉพาะโค้ดของชิปนั้น จึงควรเลือกไฟล์ที่ตรงกับ Mac ของคุณ ส่วน `-universal` มีทั้งสองแบบ คนส่วนใหญ่ไม่จำเป็นต้องใช้: มีไว้สำหรับติดตั้งไฟล์เดียวกันบน Mac หลายเครื่องที่ใช้ชิปต่างกัน ขนาดใหญ่ประมาณสองเท่า และบน Apple Silicon macOS 27 ขึ้นไปอาจเตือนว่าแอป “ต้องอัปเดต” เพราะมีโค้ด Intel อยู่ (Apple จะเลิกใช้ Rosetta ใน macOS 28 ตัวแอปไม่ได้มีปัญหาอะไรจริงๆ)
 
-   **ทั้งสองสถาปัตยกรรมได้รับการอัปเดตอัตโนมัติในแอป** ฟีดมีสองรายการสำหรับเวอร์ชั่นเดียวกัน แยกตามสถาปัตยกรรม: Apple Silicon ได้รุ่นที่ไม่มีส่วนต่อท้าย Intel ได้รุ่น `-intel` และ Sparkle เลือกให้ตามเครื่องเอง ถ้าติดตั้ง `-universal` ไว้ การอัปเดตครั้งถัดไปจะเปลี่ยนเป็นรุ่นที่ตรงกับชิปของเครื่องนั้น (v1.4.0 และก่อนหน้ามีให้เฉพาะ Apple Silicon ผู้ใช้ Intel ต้องกลับมาดาวน์โหลดที่นี่เอง)
+   **ทั้งสองสถาปัตยกรรมได้รับการอัปเดตอัตโนมัติในแอป** ฟีดมีสองรายการสำหรับเวอร์ชั่นเดียวกัน แยกตามสถาปัตยกรรม: Apple Silicon ได้รุ่น `-apple-silicon` Intel ได้รุ่น `-intel` และ Sparkle เลือกให้ตามเครื่องเอง ถ้าติดตั้ง `-universal` ไว้ การอัปเดตครั้งถัดไปจะเปลี่ยนเป็นรุ่นที่ตรงกับชิปของเครื่องนั้น (v1.4.0 และก่อนหน้ามีให้เฉพาะ Apple Silicon ผู้ใช้ Intel ต้องกลับมาดาวน์โหลดที่นี่เอง)
 2. เมื่อเปิดครั้งแรก macOS จะไม่ยอมเปิดแอป โดยแจ้งว่า “ไม่สามารถเปิด Lyrimuse ได้เนื่องจาก Apple ไม่สามารถตรวจสอบหาซอฟต์แวร์ที่ประสงค์ร้ายได้” หรือ “มาจากนักพัฒนาที่ไม่ได้ระบุ” ปลดล็อคครั้งเดียวด้วยวิธีใดก็ได้ที่สะดวก:
 
    - **เทอร์มินัล (แนะนำ ใช้ได้เสมอ):**

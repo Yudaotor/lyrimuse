@@ -39,7 +39,7 @@ matching one" —— 这就是顺序必须 arm64 在前的原因。
 
   --tag             enclosure 必须落在 releases/download/<tag>/ 目录下(--source mirror 时是 R2 的 <tag>/),**不许**再指
                     releases/latest/:预发布不是 latest,latest 链接在它的 appcast 里会解析到最新正式版的目录、404。
-  --display-version sparkle:shortVersionString 与更新包文件名里的版本(Lyrimuse-v<版本>-macos[-intel].tar.xz)。
+  --display-version sparkle:shortVersionString 与更新包文件名里的版本(Lyrimuse-v<版本>-macos-apple-silicon|-intel.tar.xz)。
   --build-version   sparkle:version(元素与 enclosure 属性)必须等于它,且是四段纯数字 —— Sparkle 的比较器
                     实测把 "-" 之后全忽略,展示版本不能直接当比较用的版本(见 lyrimuse/scripts/build-version.sh)。
   --prerelease      true 时每个 item 必须带 <sparkle:channel>beta</sparkle:channel>,false 时一个都不许带:
@@ -179,7 +179,7 @@ def check(path: str, tag: str | None = None, display_version: str | None = None,
         elif tag and f"/releases/download/{tag}/" not in url:
             problems.append(f"{where} enclosure url 不在 releases/download/{tag}/ 目录下: {url!r}")
         if display_version:
-            expected_name = f"Lyrimuse-v{display_version}-macos{'-intel' if i == 1 else ''}{UPDATE_SUFFIX}"
+            expected_name = f"Lyrimuse-v{display_version}-macos{'-intel' if i == 1 else '-apple-silicon'}{UPDATE_SUFFIX}"
             if not url.endswith("/" + expected_name):
                 problems.append(f"{where} 更新包文件名应为 {expected_name},实际 {url.rsplit('/', 1)[-1]!r}")
             short = (item.findtext(f"{{{SPARKLE_NS}}}shortVersionString") or "").strip()

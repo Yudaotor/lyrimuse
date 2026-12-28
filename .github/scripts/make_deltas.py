@@ -48,6 +48,7 @@ REPO = "Yudaotor/lyrimuse"
 # 增量包的根,跟 App 的 UpdateSource.mirrorBase、mirror_to_r2.py 的 PUBLIC_BASE 是同一个地址。
 MIRROR_BASE = "https://dl.yudaotor.me/lyrimuse"
 TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.(\d+))?$")
+# 每种架构和增量包文件名里的后缀;整包的文件名见 archive_names。
 ARCHES = (("arm64", ""), ("intel", "-intel"))
 # BinaryDelta create 一份 universal 包峰值约 1.7 GB 内存;CI 的 macOS 机器 7 GB,两种架构各一条线,同时最多两份。
 # 增量不小于整包的这个比例就不发。
@@ -68,6 +69,12 @@ def tag_version(tag: str) -> tuple[int, ...]:
         return (-1,)
     rank = {"alpha": 0, "beta": 1, "rc": 2, None: 3}[m.group(4)]
     return (int(m.group(1)), int(m.group(2)), int(m.group(3)), rank, int(m.group(5) or 0))
+
+
+def archive_names(tag: str, suffix: str) -> list[str]:
+    """一个版本一种架构的整包可能叫什么,现在的写法在前。1.16.0 及更早的 Apple 芯片整包不带 -apple-silicon。"""
+    suffixes = [suffix] if suffix else ["-apple-silicon", ""]
+    return [f"Lyrimuse-{tag}-macos{s}.tar.xz" for s in suffixes]
 
 
 def warn(message: str) -> None:
@@ -219,23 +226,23 @@ def main() -> int:
         print(f"新版 {args.tag},从这些旧版做增量: {', '.join(olds) or '(无)'}", flush=True)
         jobs = []
         for arch, suffix in ARCHES:
-            new_archive = os.path.join(args.dist, f"Lyrimuse-v{version}-macos{suffix}.tar.xz")
+            new_archive = os.path.join(args.dist, archive_names(args.tag, suffix)[0])
             new_app = extract(new_archive, os.path.join(work, f"new-{arch}"))
             for old in olds:
-                name = f"Lyrimuse-{old}-macos{suffix}.tar.xz"
-                old_dir = os.path.join(work, f"dl-{old}")
-                if args.old_archives:
-                    old_archive = os.path.join(args.old_archives, name)
-                else:
+                names = archive_names(old, suffix)
+                old_dir = args.old_archives or os.path.join(work, f"dl-{old}")
+                if not args.old_archives:
                     os.makedirs(old_dir, exist_ok=True)
-                    old_archive = os.path.join(old_dir, name)
-                    got = subprocess.run(["gh", "release", "download", old, "--repo", REPO, "--pattern", name, "--dir", old_dir],
+                    # 给几个 --pattern 时,gh 下对得上的那个;一个都对不上才失败。
+                    patterns = [a for name in names for a in ("--pattern", name)]
+                    got = subprocess.run(["gh", "release", "download", old, "--repo", REPO, *patterns, "--dir", old_dir],
                                          capture_output=True, text=True)
                     if got.returncode != 0:
-                        warn(f"{old} 没有 {name},跳过这一份增量: {got.stderr.strip()[-200:]}")
+                        warn(f"{old} 没有 {' / '.join(names)},跳过这一份增量: {got.stderr.strip()[-200:]}")
                         continue
-                if not os.path.isfile(old_archive):
-                    warn(f"找不到 {old_archive},跳过这一份增量")
+                old_archive = next((p for p in (os.path.join(old_dir, n) for n in names) if os.path.isfile(p)), None)
+                if old_archive is None:
+                    warn(f"{old_dir} 里找不到 {' / '.join(names)},跳过这一份增量")
                     continue
                 old_app = extract(old_archive, os.path.join(work, f"old-{old}-{arch}"))
                 exe_size, locales, sparkle_version = sparkle_facts(old_app)

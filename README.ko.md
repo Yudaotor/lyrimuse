@@ -141,7 +141,7 @@ Please install Lyrimuse — an open-source macOS menu-bar lyrics app
    versions don't need it.
 2. If Homebrew is not installed, do NOT install Homebrew. Instead: check the CPU
    with `uname -m`, download the latest release asset from
-   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos.zip`
+   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos-apple-silicon.zip`
    for arm64, `Lyrimuse-v<version>-macos-intel.zip` for x86_64 — verify it against
    its `.sha256` file (`shasum -c`), unzip, move `Lyrimuse.app` into
    /Applications, then clear the Gatekeeper quarantine flag on that one app only:
@@ -175,7 +175,7 @@ brew install --cask lyrimuse
 
    | 사용 중인 Mac | 다운로드 |
    | --- | --- |
-   | Apple Silicon(M1 이후) | `Lyrimuse-*-macos.dmg` 또는 `.zip` |
+   | Apple Silicon(M1 이후) | `Lyrimuse-*-macos-apple-silicon.dmg` 또는 `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` 또는 `.zip` |
    | 둘 다(파일 하나로 여러 Mac에 설치) | `Lyrimuse-*-macos-universal.dmg` |
 
@@ -183,7 +183,7 @@ brew install --cask lyrimuse
 
    위의 두 파일에는 해당 칩용 코드만 들어 있으므로 사용 중인 Mac에 맞는 것을 받으십시오. `-universal`에는 둘 다 들어 있습니다. 대부분은 필요 없으며, 칩이 서로 다른 여러 Mac에 같은 파일로 설치할 때를 위한 것입니다. 크기가 약 두 배이고, Apple Silicon의 macOS 27 이후에서는 Intel 코드가 들어 있다는 이유로 앱을 ‘업데이트해야 한다’고 경고할 수 있습니다(Apple은 macOS 28에서 Rosetta를 제거할 예정이며, 앱 자체에는 아무 문제가 없습니다).
 
-   **두 아키텍처 모두 앱 내 자동 업데이트를 받습니다.** 업데이트 피드에는 같은 버전에 대해 아키텍처별로 두 항목이 있습니다. Apple Silicon에는 접미사 없는 빌드가, Intel에는 `-intel` 빌드가 제공되며, Sparkle이 기기에 맞는 것을 알아서 고릅니다. `-universal`을 설치했다면 다음 업데이트 때 그 Mac의 칩에 맞는 빌드로 바뀝니다. (v1.4.0 이전에는 Apple Silicon에만 제공되어 Intel 사용자는 여기로 직접 와서 받아야 했습니다.)
+   **두 아키텍처 모두 앱 내 자동 업데이트를 받습니다.** 업데이트 피드에는 같은 버전에 대해 아키텍처별로 두 항목이 있습니다. Apple Silicon에는 `-apple-silicon` 빌드가, Intel에는 `-intel` 빌드가 제공되며, Sparkle이 기기에 맞는 것을 알아서 고릅니다. `-universal`을 설치했다면 다음 업데이트 때 그 Mac의 칩에 맞는 빌드로 바뀝니다. (v1.4.0 이전에는 Apple Silicon에만 제공되어 Intel 사용자는 여기로 직접 와서 받아야 했습니다.)
 2. 처음 실행하면 macOS가 ‘Apple은 Lyrimuse에 악성 소프트웨어가 없는지 확인할 수 없기 때문에 열 수 없습니다’ 또는 ‘확인되지 않은 개발자가 배포했습니다’라며 열기를 거부합니다. 아래 중 편한 방법으로 한 번만 해제하십시오:
 
    - **터미널(권장, 항상 작동):**

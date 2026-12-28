@@ -315,6 +315,23 @@ class MirrorTests(unittest.TestCase):
             self.assertIn("--dmg", self.refused("--tag", "v1.16.0", "--unpublished", "--dmg", self.file(name, b"x")))
         self.assertEqual(self.s3.puts, [])
 
+    def test_apple_silicon_names_after_old_ones(self):
+        """1.16.0 是旧名,下一版是新名:传上去的是新名,旧版本的目录照旧清理,latest 指着的那版不动。"""
+        self.publish("v1.16.0", None, *self.dmgs("v1.16.0"))
+        self.s3.seed("lyrimuse/v1.15.1/Lyrimuse-v1.15.1-macos.dmg", b"x")
+        new = "Lyrimuse-v1.17.0-macos-apple-silicon"
+        cast = appcast("v1.17.0").replace("-v1.17.0-macos.tar.xz", "-v1.17.0-macos-apple-silicon.tar.xz")
+        self.assertIn(f"/{new}.tar.xz", cast)
+        self.run_mirror("--tag", "v1.17.0", "--appcast", self.file("appcast-new.xml", cast.encode()),
+                        "--archive", self.file(f"{new}.tar.xz", b"full"),
+                        "--archive", self.file("Lyrimuse-v1.17.0-macos-intel.tar.xz", b"full intel"),
+                        "--dmg", self.file(f"{new}.dmg", b"dmg"), "--keep", "2")
+        for name in (f"{new}.tar.xz", f"{new}.dmg"):
+            self.assertIn(f"lyrimuse/v1.17.0/{name}", self.s3.puts)
+        self.assertIn(f"https://dl.yudaotor.me/lyrimuse/v1.17.0/{new}.tar.xz", self.s3.get("lyrimuse/latest/appcast.xml").decode())
+        self.assertIn("lyrimuse/v1.15.1/Lyrimuse-v1.15.1-macos.dmg", self.s3.deletes)
+        self.assertIn("lyrimuse/v1.16.0/Lyrimuse-v1.16.0-macos.dmg", self.s3.objects)
+
     def test_keep_prunes_dmgs_with_their_directory(self):
         self.s3.seed("lyrimuse/v1.14.0/Lyrimuse-v1.14.0-macos.tar.xz", b"x")
         self.s3.seed("lyrimuse/v1.14.0/Lyrimuse-v1.14.0-macos.dmg", b"x")

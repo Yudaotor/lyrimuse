@@ -138,6 +138,12 @@ if [ -f .github/scripts/test_prebuilt.py ]; then
   /usr/bin/python3 -B .github/scripts/test_prebuilt.py
 fi
 
+# 校验的树早于这个脚本时跳过。
+if [ -f .github/scripts/test_asset_names.py ]; then
+  step "安装包文件名:打包、发版、增量包对得上,上一版的旧名认得出"
+  /usr/bin/python3 -B .github/scripts/test_asset_names.py
+fi
+
 if [ -f lyrimuse/scripts/runner-gpu_test.sh ]; then
   step "Intel 启动自检的显卡判断自测"
   bash lyrimuse/scripts/runner-gpu_test.sh

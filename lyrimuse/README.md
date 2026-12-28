@@ -81,7 +81,7 @@ swift run lyrimuse-selftest   # 跑歌词解析器的合成字符串测试
 LYRIMUSE_VERSION=1.2.1 ./package.sh
 ```
 
-出三个安装包:主包只含 arm64(`Lyrimuse-v*-macos.*`)、Intel 包只含 x86_64(`Lyrimuse-v*-macos-intel.*`),
+出三个安装包:主包只含 arm64(`Lyrimuse-v*-macos-apple-silicon.*`)、Intel 包只含 x86_64(`Lyrimuse-v*-macos-intel.*`),
 各有 zip + sha256 + tar.xz + dmg;兼容包两种都有,只有一个 dmg(`Lyrimuse-v*-macos-universal.dmg`),只给手动下载。
 两个单架构包由 `scripts/thin-app.sh` 从兼容包切出来再重签,三个包是同一批机器码。为什么主包
 必须彻底不含 x86_64(含了 macOS 27 就会对多数用户弹"需要更新 App"),见 `build.sh` 顶部注释。

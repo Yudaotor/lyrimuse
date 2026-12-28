@@ -17,12 +17,13 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_appcast as c  # noqa: E402
 
-TAG, DISPLAY, BUILD = "v1.16.0", "1.16.0", "1.16.0.1000"
+TAG, DISPLAY, BUILD = "v1.17.0", "1.17.0", "1.17.0.1000"
 GH = f"https://github.com/Yudaotor/lyrimuse/releases/download/{TAG}"
 HW = "      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>\n"
 
 
-def delta(suffix: str, old: str = "1.15.1") -> str:
+def delta(suffix: str, old: str = "1.16.0") -> str:
+    """增量包只在 R2,Apple 芯片那份的文件名不带后缀。"""
     return (f'        <enclosure url="{c.MIRROR_BASE}/{TAG}/Lyrimuse-{TAG}-macos{suffix}-from-v{old}.delta" '
             f'sparkle:version="{BUILD}" sparkle:shortVersionString="{DISPLAY}" sparkle:deltaFrom="{old}.1000" '
             'sparkle:deltaFromSparkleExecutableSize="123" sparkle:deltaFromSparkleLocales="en" '
@@ -40,7 +41,8 @@ def item(suffix: str, hw: str, deltas: str = "", ext: str = ".tar.xz") -> str:
             f"{block}    </item>\n")
 
 
-ARM, INTEL = item("", HW, delta("")), item("-intel", "", delta("-intel"))
+APPLE = "-apple-silicon"
+ARM, INTEL = item(APPLE, HW, delta("")), item("-intel", "", delta("-intel"))
 
 
 class AppcastTests(unittest.TestCase):
@@ -59,6 +61,10 @@ class AppcastTests(unittest.TestCase):
         self.assertEqual(self.check(ARM, INTEL), "")
         self.assertEqual(self.check(ARM, INTEL, bare=True), "")
 
+    def test_the_apple_silicon_archive_carries_its_chip_in_the_name(self):
+        """不带后缀的是 1.16.0 及更早的名字,Release 上没有这个文件,Apple 芯片用户会更新不了。"""
+        self.assertIn(f"更新包文件名应为 Lyrimuse-{TAG}-macos-apple-silicon.tar.xz", self.check(item("", HW), INTEL))
+
     def test_swapped_items_are_refused(self):
         self.assertIn("两个 item 顺序反了", self.check(INTEL, ARM))
 
@@ -70,18 +76,18 @@ class AppcastTests(unittest.TestCase):
         for bare in (False, True):
             self.assertIn("只给手动下载", self.check(ARM, item("-universal", ""), bare=bare), "顶替 Intel 那条")
             self.assertIn("只给手动下载", self.check(item("-universal", HW), INTEL, bare=bare), "顶替 Apple 芯片那条")
-        self.assertIn("兼容包不进 appcast", self.check(item("", HW, delta("-universal")), INTEL))
+        self.assertIn("兼容包不进 appcast", self.check(item(APPLE, HW, delta("-universal")), INTEL))
 
     def test_the_intel_item_must_not_require_arm64(self):
         self.assertIn("不该带 hardwareRequirements", self.check(ARM, item("-intel", HW)))
 
     def test_the_arm64_item_must_require_arm64_as_a_child_element(self):
-        self.assertIn("必须且只能带一个 hardwareRequirements=arm64", self.check(item("", ""), INTEL))
-        as_attribute = item("", "").replace("<enclosure ", '<enclosure sparkle:hardwareRequirements="arm64" ')
+        self.assertIn("必须且只能带一个 hardwareRequirements=arm64", self.check(item(APPLE, ""), INTEL))
+        as_attribute = item(APPLE, "").replace("<enclosure ", '<enclosure sparkle:hardwareRequirements="arm64" ')
         self.assertIn("写成了 <enclosure> 的属性", self.check(as_attribute, INTEL))
 
     def test_deltas_of_the_other_architecture_are_refused(self):
-        self.assertIn("架构跟所在 item 不一致", self.check(item("", HW, delta("-intel")), INTEL))
+        self.assertIn("架构跟所在 item 不一致", self.check(item(APPLE, HW, delta("-intel")), INTEL))
         self.assertIn("架构跟所在 item 不一致", self.check(ARM, item("-intel", "", delta(""))))
 
     def test_a_dmg_or_zip_enclosure_is_refused(self):

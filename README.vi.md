@@ -141,7 +141,7 @@ Please install Lyrimuse — an open-source macOS menu-bar lyrics app
    versions don't need it.
 2. If Homebrew is not installed, do NOT install Homebrew. Instead: check the CPU
    with `uname -m`, download the latest release asset from
-   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos.zip`
+   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos-apple-silicon.zip`
    for arm64, `Lyrimuse-v<version>-macos-intel.zip` for x86_64 — verify it against
    its `.sha256` file (`shasum -c`), unzip, move `Lyrimuse.app` into
    /Applications, then clear the Gatekeeper quarantine flag on that one app only:
@@ -175,7 +175,7 @@ Quá trình cài đặt tự động gỡ cờ cách ly Gatekeeper một lần, 
 
    | Máy Mac của bạn | Tải về |
    | --- | --- |
-   | Apple Silicon (M1 trở lên) | `Lyrimuse-*-macos.dmg` hoặc `.zip` |
+   | Apple Silicon (M1 trở lên) | `Lyrimuse-*-macos-apple-silicon.dmg` hoặc `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` hoặc `.zip` |
    | Cả hai loại, chỉ một lần tải (nhiều máy Mac) | `Lyrimuse-*-macos-universal.dmg` |
 
@@ -183,7 +183,7 @@ Quá trình cài đặt tự động gỡ cờ cách ly Gatekeeper một lần, 
 
    Hai bản đầu chỉ chứa mã cho đúng loại chip đó, nên hãy chọn bản khớp với máy Mac của bạn. `-universal` chứa cả hai. Đa số mọi người không cần đến: bản này dành cho việc cài cùng một tệp lên nhiều máy Mac có chip khác nhau. Dung lượng gấp khoảng hai lần, và trên Apple Silicon, từ macOS 27 trở đi hệ thống có thể cảnh báo ứng dụng “cần được cập nhật” vì chứa mã Intel (Apple sẽ loại bỏ Rosetta trong macOS 28; ứng dụng thực ra không có vấn đề gì).
 
-   **Cả hai kiến trúc đều được tự động cập nhật trong ứng dụng.** Nguồn cập nhật liệt kê hai mục cho cùng một phiên bản, mỗi mục cho một kiến trúc: Apple Silicon nhận bản không hậu tố, Intel nhận bản `-intel`, và Sparkle tự chọn theo từng máy. Nếu bạn đã cài `-universal`, lần cập nhật tiếp theo sẽ chuyển máy Mac đó sang bản dành cho chip của nó. (Từ v1.4.0 trở về trước chỉ phục vụ Apple Silicon; người dùng Intel phải tự quay lại đây tải.)
+   **Cả hai kiến trúc đều được tự động cập nhật trong ứng dụng.** Nguồn cập nhật liệt kê hai mục cho cùng một phiên bản, mỗi mục cho một kiến trúc: Apple Silicon nhận bản `-apple-silicon`, Intel nhận bản `-intel`, và Sparkle tự chọn theo từng máy. Nếu bạn đã cài `-universal`, lần cập nhật tiếp theo sẽ chuyển máy Mac đó sang bản dành cho chip của nó. (Từ v1.4.0 trở về trước chỉ phục vụ Apple Silicon; người dùng Intel phải tự quay lại đây tải.)
 2. Ở lần mở đầu tiên, macOS sẽ từ chối mở ứng dụng, với thông báo “Apple không thể xác minh rằng ‘Lyrimuse’ không chứa phần mềm độc hại…” hoặc “…đến từ một nhà phát triển chưa được xác định”. Hãy gỡ chặn một lần, bằng cách nào bạn thấy thoải mái nhất:
 
    - **Terminal (khuyên dùng, luôn hiệu quả):**

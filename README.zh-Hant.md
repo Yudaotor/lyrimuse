@@ -140,7 +140,7 @@ Lyrimuse 的發布包用的是專案自己的簽章憑證，不是 Apple 開發�
    如果這台機器的 Homebrew 沒有 trust 子指令，跳過那一行——舊版本不需要。
 2. 沒裝 Homebrew 的話，不要替我安裝 Homebrew。改走手動路徑：先用 `uname -m`
    確認晶片架構，去 https://github.com/Yudaotor/lyrimuse/releases 下載最新版本
-   對應的檔案——arm64 下載 `Lyrimuse-v<版本>-macos.zip`，x86_64 下載
+   對應的檔案——arm64 下載 `Lyrimuse-v<版本>-macos-apple-silicon.zip`，x86_64 下載
    `Lyrimuse-v<版本>-macos-intel.zip`——用同處提供的 `.sha256` 檔案驗證
    （`shasum -c`），解壓後把 `Lyrimuse.app` 移進 /Applications，然後只對這
    一個 App 清除 Gatekeeper 隔離標記：
@@ -172,7 +172,7 @@ brew install --cask lyrimuse
 
    | 你的 Mac | 下載這份 |
    | --- | --- |
-   | Apple Silicon（M1 及以後） | `Lyrimuse-*-macos.dmg` 或 `.zip` |
+   | Apple Silicon（M1 及以後） | `Lyrimuse-*-macos-apple-silicon.dmg` 或 `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` 或 `.zip` |
    | 兩種都有，想用同一份安裝 | `Lyrimuse-*-macos-universal.dmg` |
 
@@ -180,7 +180,7 @@ brew install --cask lyrimuse
 
    前兩份各自只含對應晶片的程式碼，按自己的 Mac 選一份就行。`-universal` 兩種都有，一般不需要，適合給多台不同晶片的 Mac 統一安裝。它的體積大約是前兩份的兩倍，在 Apple Silicon 的 macOS 27 及以後還可能因為含 Intel 程式碼而提示「需要更新 App」（Apple 要在 macOS 28 移除 Rosetta；App 本身沒問題）。
 
-   **兩種架構都有 App 內自動更新。** 更新來源裡為同一個版本登記了兩條，各自對應一種架構：Apple Silicon 收到不帶字尾的那份，Intel 收到 `-intel` 那份，Sparkle 按機器自己挑，你不用管。裝了 `-universal` 的，下次自動更新會換成這台 Mac 對應晶片的那份。（v1.4.0 及更早只服務 Apple Silicon，Intel 使用者當時得回這個頁面手動下載。）
+   **兩種架構都有 App 內自動更新。** 更新來源裡為同一個版本登記了兩條，各自對應一種架構：Apple Silicon 收到 `-apple-silicon` 那份，Intel 收到 `-intel` 那份，Sparkle 按機器自己挑，你不用管。裝了 `-universal` 的，下次自動更新會換成這台 Mac 對應晶片的那份。（v1.4.0 及更早只服務 Apple Silicon，Intel 使用者當時得回這個頁面手動下載。）
 2. 第一次打開時 macOS 會拒絕執行，提示「Lyrimuse 已損毀，無法打開」或「來自身分不明的開發者」。用下面任何一種方式解鎖一次即可：
 
    - **終端機指令（推薦，永遠有效）：**

@@ -141,7 +141,7 @@ Please install Lyrimuse — an open-source macOS menu-bar lyrics app
    versions don't need it.
 2. If Homebrew is not installed, do NOT install Homebrew. Instead: check the CPU
    with `uname -m`, download the latest release asset from
-   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos.zip`
+   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos-apple-silicon.zip`
    for arm64, `Lyrimuse-v<version>-macos-intel.zip` for x86_64 — verify it against
    its `.sha256` file (`shasum -c`), unzip, move `Lyrimuse.app` into
    /Applications, then clear the Gatekeeper quarantine flag on that one app only:
@@ -175,7 +175,7 @@ Bu, kurulumun bir parçası olarak tek seferlik Gatekeeper karantinasını otoma
 
    | Mac’iniz | İndirilecek dosya |
    | --- | --- |
-   | Apple Silicon (M1 ve sonrası) | `Lyrimuse-*-macos.dmg` veya `.zip` |
+   | Apple Silicon (M1 ve sonrası) | `Lyrimuse-*-macos-apple-silicon.dmg` veya `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` veya `.zip` |
    | İkisi birden, tek indirmeyle (birden çok Mac) | `Lyrimuse-*-macos-universal.dmg` |
 
@@ -183,7 +183,7 @@ Bu, kurulumun bir parçası olarak tek seferlik Gatekeeper karantinasını otoma
 
    İlk ikisi yalnızca o çipin kodunu taşır; Mac’inize uyanı alın. `-universal` ikisini de taşır. Çoğu kişinin buna ihtiyacı yok: aynı kopyayı farklı çipli birden çok Mac’e kurmak içindir. Boyutu yaklaşık iki katıdır ve Apple Silicon’da macOS 27 ve sonrası, Intel kodu içerdiği için uygulamanın “güncellenmesi gerektiği” uyarısını verebilir (Apple, Rosetta’yı macOS 28’de kaldırıyor; uygulamada aslında bir sorun yoktur).
 
-   **İki mimari de uygulama içi otomatik güncelleme alır.** Akış aynı sürüm için mimari başına bir tane olmak üzere iki kayıt listeler: Apple Silicon’a soneksiz derleme, Intel’e `-intel` olanı sunulur ve Sparkle her makine için kendiliğinden seçer. `-universal` kurduysanız sonraki güncelleme o Mac’i kendi çipinin derlemesine geçirir. (v1.4.0 ve öncesi yalnızca Apple Silicon’a sunuluyordu; Intel kullanıcılarının elle buraya dönmesi gerekiyordu.)
+   **İki mimari de uygulama içi otomatik güncelleme alır.** Akış aynı sürüm için mimari başına bir tane olmak üzere iki kayıt listeler: Apple Silicon’a `-apple-silicon` derlemesi, Intel’e `-intel` olanı sunulur ve Sparkle her makine için kendiliğinden seçer. `-universal` kurduysanız sonraki güncelleme o Mac’i kendi çipinin derlemesine geçirir. (v1.4.0 ve öncesi yalnızca Apple Silicon’a sunuluyordu; Intel kullanıcılarının elle buraya dönmesi gerekiyordu.)
 2. İlk açılışta macOS, “Lyrimuse açılamıyor çünkü Apple kötü amaçlı yazılım içerip içermediğini denetleyemiyor” ya da “kimliği belirsiz bir geliştiriciden geliyor” diyerek açmayı reddeder. Bunu bir kez, aşağıdakilerden hangisi size daha rahat geliyorsa onunla aşın:
 
    - **Terminal (önerilir, her zaman çalışır):**

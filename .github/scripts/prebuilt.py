@@ -39,6 +39,7 @@ class Unusable(Exception):
 
 
 def asset_base(version):
+    """How the packages and the workflow artifacts of a version begin; the packages add -apple-silicon, -intel or -universal."""
     return f"Lyrimuse-v{version}-macos"
 
 
@@ -46,7 +47,7 @@ def asset_names(version):
     """Everything package.sh leaves in dist/ for a release."""
     base, symbols = asset_base(version), f"symbols-for-crash-reports-v{version}"
     kinds = ("tar.xz", "zip", "zip.sha256", "dmg")
-    return {*(f"{base}.{k}" for k in kinds), *(f"{base}-intel.{k}" for k in kinds), f"{base}-universal.dmg",
+    return {*(f"{base}-{chip}.{k}" for chip in ("apple-silicon", "intel") for k in kinds), f"{base}-universal.dmg",
             f"{symbols}-arm64.zip", f"{symbols}-intel.zip"}
 
 

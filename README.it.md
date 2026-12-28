@@ -141,7 +141,7 @@ Please install Lyrimuse — an open-source macOS menu-bar lyrics app
    versions don't need it.
 2. If Homebrew is not installed, do NOT install Homebrew. Instead: check the CPU
    with `uname -m`, download the latest release asset from
-   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos.zip`
+   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos-apple-silicon.zip`
    for arm64, `Lyrimuse-v<version>-macos-intel.zip` for x86_64 — verify it against
    its `.sha256` file (`shasum -c`), unzip, move `Lyrimuse.app` into
    /Applications, then clear the Gatekeeper quarantine flag on that one app only:
@@ -175,7 +175,7 @@ L’installazione toglie in automatico la quarantena di Gatekeeper (serve una vo
 
    | Il tuo Mac | Download |
    | --- | --- |
-   | Apple Silicon (M1 e successivi) | `Lyrimuse-*-macos.dmg` o `.zip` |
+   | Apple Silicon (M1 e successivi) | `Lyrimuse-*-macos-apple-silicon.dmg` o `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` o `.zip` |
    | Entrambi, con un solo download (più Mac) | `Lyrimuse-*-macos-universal.dmg` |
 
@@ -183,7 +183,7 @@ L’installazione toglie in automatico la quarantena di Gatekeeper (serve una vo
 
    I primi due contengono solo il codice per quel chip: prendi quello adatto al tuo Mac. `-universal` li contiene entrambi. Alla maggior parte delle persone non serve: è pensato per installare la stessa copia su più Mac con chip diversi. Pesa circa il doppio e, su Apple Silicon, macOS 27 e successivi possono avvisare che l’app “deve essere aggiornata” perché contiene codice Intel (Apple rimuoverà Rosetta in macOS 28; l’app in realtà non ha nessun problema).
 
-   **Entrambe le architetture ricevono gli aggiornamenti automatici dall’app.** Il feed elenca due voci per la stessa versione, una per architettura: ai Mac Apple Silicon arriva la build senza suffisso, ai Mac Intel quella `-intel`, e Sparkle sceglie da solo per ogni computer. Se hai installato `-universal`, con l’aggiornamento successivo quel Mac passa alla build per il suo chip. (Fino alla v1.4.0 compresa veniva servito solo Apple Silicon; chi aveva un Mac Intel doveva tornare qui a mano.)
+   **Entrambe le architetture ricevono gli aggiornamenti automatici dall’app.** Il feed elenca due voci per la stessa versione, una per architettura: ai Mac Apple Silicon arriva la build `-apple-silicon`, ai Mac Intel quella `-intel`, e Sparkle sceglie da solo per ogni computer. Se hai installato `-universal`, con l’aggiornamento successivo quel Mac passa alla build per il suo chip. (Fino alla v1.4.0 compresa veniva servito solo Apple Silicon; chi aveva un Mac Intel doveva tornare qui a mano.)
 2. Al primo avvio macOS si rifiuterà di aprirla, con “Apple non è in grado di verificare che Lyrimuse non contenga malware che potrebbero danneggiare il Mac o compromettere la tua privacy” o “proviene da un’azienda di sviluppo non identificata”. Sbloccala una volta, nel modo che ti è più comodo tra questi:
 
    - **Terminale (consigliato, funziona sempre):**

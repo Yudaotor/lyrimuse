@@ -141,7 +141,7 @@ Please install Lyrimuse — an open-source macOS menu-bar lyrics app
    versions don't need it.
 2. If Homebrew is not installed, do NOT install Homebrew. Instead: check the CPU
    with `uname -m`, download the latest release asset from
-   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos.zip`
+   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos-apple-silicon.zip`
    for arm64, `Lyrimuse-v<version>-macos-intel.zip` for x86_64 — verify it against
    its `.sha256` file (`shasum -c`), unzip, move `Lyrimuse.app` into
    /Applications, then clear the Gatekeeper quarantine flag on that one app only:
@@ -175,7 +175,7 @@ Cara ini otomatis menghapus karantina Gatekeeper sebagai bagian dari instalasi, 
 
    | Mac kamu | Unduhan |
    | --- | --- |
-   | Apple Silicon (M1 dan yang lebih baru) | `Lyrimuse-*-macos.dmg` atau `.zip` |
+   | Apple Silicon (M1 dan yang lebih baru) | `Lyrimuse-*-macos-apple-silicon.dmg` atau `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` atau `.zip` |
    | Keduanya dari satu unduhan (untuk beberapa Mac) | `Lyrimuse-*-macos-universal.dmg` |
 
@@ -183,7 +183,7 @@ Cara ini otomatis menghapus karantina Gatekeeper sebagai bagian dari instalasi, 
 
    Dua yang pertama hanya berisi kode untuk chip tersebut, jadi pilih yang sesuai dengan Mac kamu. `-universal` berisi keduanya. Kebanyakan orang tidak membutuhkannya: versi ini untuk memasang salinan yang sama di beberapa Mac dengan chip berbeda. Ukurannya sekitar dua kali lipat, dan di Apple Silicon, macOS 27 ke atas bisa memperingatkan bahwa aplikasinya "needs to be updated" (perlu diperbarui) karena berisi kode Intel (Apple menghapus Rosetta di macOS 28; aplikasinya sendiri tidak bermasalah).
 
-   **Kedua arsitektur mendapat pembaruan otomatis di dalam aplikasi.** Feed pembaruannya mencantumkan dua entri untuk versi yang sama, satu per arsitektur: Apple Silicon mendapat build tanpa akhiran, Intel mendapat build `-intel`, dan Sparkle memilih sendiri sesuai mesinnya. Kalau kamu memasang `-universal`, pembaruan berikutnya mengganti aplikasi di Mac itu dengan build untuk chipnya. (v1.4.0 dan sebelumnya hanya melayani Apple Silicon; pengguna Intel harus kembali ke sini dan mengunduh sendiri.)
+   **Kedua arsitektur mendapat pembaruan otomatis di dalam aplikasi.** Feed pembaruannya mencantumkan dua entri untuk versi yang sama, satu per arsitektur: Apple Silicon mendapat build `-apple-silicon`, Intel mendapat build `-intel`, dan Sparkle memilih sendiri sesuai mesinnya. Kalau kamu memasang `-universal`, pembaruan berikutnya mengganti aplikasi di Mac itu dengan build untuk chipnya. (v1.4.0 dan sebelumnya hanya melayani Apple Silicon; pengguna Intel harus kembali ke sini dan mengunduh sendiri.)
 2. Saat pertama kali dibuka, macOS akan menolak dengan pesan "Lyrimuse can't be opened because Apple cannot check it for malicious software" atau "is from an unidentified developer." Lewati sekali saja dengan salah satu cara berikut, pilih yang paling nyaman buatmu:
 
    - **Terminal (disarankan, selalu berhasil):**

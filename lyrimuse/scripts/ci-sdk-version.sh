@@ -46,9 +46,11 @@ fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-asset="Lyrimuse-$tag-macos.zip"
-echo "==> 下载 $asset 读 sdk 字段" >&2
-gh release download "$tag" -p "$asset" -D "$work" >/dev/null 2>&1 || from_cache "下载 $asset 失败"
+# 1.16.0 及更早的主包不带 -apple-silicon;给两个 -p 时 gh 下对得上的那个。
+echo "==> 下载 $tag 的主包读 sdk 字段" >&2
+gh release download "$tag" -p "Lyrimuse-$tag-macos-apple-silicon.zip" -p "Lyrimuse-$tag-macos.zip" -D "$work" >/dev/null 2>&1 \
+  || from_cache "下载 $tag 的主包失败"
+asset="$(cd "$work" && ls Lyrimuse-*.zip)"
 unzip -p "$work/$asset" "Lyrimuse.app/Contents/MacOS/lyrimuse" > "$work/lyrimuse" || from_cache "$asset 里没有 Contents/MacOS/lyrimuse"
 sdk="$(vtool -show-build "$work/lyrimuse" | awk '/^ *sdk /{print $2; exit}')"
 [[ "$sdk" =~ $ver_re ]] || from_cache "$asset 的 sdk 字段读不出(得到 '${sdk}')"

@@ -6,7 +6,7 @@ import Foundation
 /// 镜像是 Cloudflare R2 上的一份拷贝,release.yml 在 GitHub Release 发布之后上传:
 ///   - `latest/appcast.xml`:最新正式版,跟 GitHub `releases/latest/download/appcast.xml` 同一份内容,只把 enclosure 换成镜像地址;
 ///   - `beta/appcast.xml`:版本最高的那一版(含预发布),跟测试版开关在 GitHub 上挑的那一份(`UpdateChannel.betaFeedURL`)对应;
-///   - `v<版本>/Lyrimuse-v<版本>-macos[-intel].tar.xz`:更新包,字节跟 GitHub 上的一样,EdDSA 签名和长度原样沿用。
+///   - `v<版本>/Lyrimuse-v<版本>-macos-apple-silicon|-intel.tar.xz`:更新包,字节跟 GitHub 上的一样,EdDSA 签名和长度原样沿用。
 /// 换源只换下载地址,验签用的仍是 App 里嵌的公钥,镜像被人换了包也装不上。见 15 章决策 167。
 public enum UpdateSource {
     /// 设置里的三档。原始值落盘(`np:updateSource`),别改。

@@ -137,7 +137,7 @@ class Find(unittest.TestCase):
         dist = os.path.join(self.out, "100", "dist")
         self.assertEqual(set(os.listdir(dist)), p.asset_names(VERSION))
         self.assertEqual(os.listdir(os.path.join(self.out, "100", "tools")), [p.TOOLS])
-        name = f"{p.asset_base(VERSION)}.dmg"
+        name = f"{p.asset_base(VERSION)}-apple-silicon.dmg"
         with open(os.path.join(dist, name), "rb") as f:
             self.assertEqual(f.read(), f"{name} of 100".encode())
 
@@ -205,12 +205,21 @@ class Find(unittest.TestCase):
         self.refused(prebuild(tweak=lambda files, m: m.pop("tools")), "KeyError")
 
     def test_missing_or_different_files(self):
-        dmg = f"{p.asset_base(VERSION)}.dmg"
+        dmg = f"{p.asset_base(VERSION)}-apple-silicon.dmg"
         self.refused(prebuild(tweak=lambda files, m: files.pop(dmg)), "holds")
         self.refused(prebuild(tweak=lambda files, m: files.update({"extra": b""})), "holds")
         self.refused(prebuild(tweak=lambda files, m: (files.pop(dmg), m["files"].pop(dmg))), "its file list")
         self.refused(prebuild(tweak=lambda files, m: files.update({dmg: b"x" * len(files[dmg])})), f"{dmg} is not the file")
         self.refused(prebuild(tweak=lambda files, m: m["tools"].update(sha256="0" * 64)), f"{p.TOOLS} is not the file")
+
+    def test_the_old_apple_silicon_name_is_not_a_release_package(self):
+        """package.sh 还在用 1.16.0 的名字时,这次预编不能公开:publish 找不到它要传的文件。"""
+        new, old = f"{p.asset_base(VERSION)}-apple-silicon.dmg", f"{p.asset_base(VERSION)}.dmg"
+
+        def rename(files, manifest):
+            files[old], manifest["files"][old] = files.pop(new), manifest["files"].pop(new)
+
+        self.refused(prebuild(tweak=rename), "its file list")
 
     def test_artifacts_missing_expired_or_damaged(self):
         for i, part in enumerate(("attempt1", "sparkle-tools-attempt1", "prebuilt-attempt1")):

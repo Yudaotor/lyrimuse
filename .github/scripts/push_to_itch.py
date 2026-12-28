@@ -30,7 +30,8 @@ import zipfile
 REPO = "Yudaotor/lyrimuse"
 TARGET = "yudaotor/lyrimuse"
 # 频道名是 itch.io 页面上已有的两个,改名会在页面上多出一个下载项,旧的停在旧版。
-CHANNELS = (("mac-apple-silicon", "macos"), ("mac-intel", "macos-intel"))
+# 后面是 zip 文件名的结尾,取 Release 上有的第一个:1.16.0 及更早的 Apple 芯片 zip 只到 -macos,补推旧版要认。
+CHANNELS = (("mac-apple-silicon", ("macos-apple-silicon", "macos")), ("mac-intel", ("macos-intel",)))
 
 # 升级时版本和校验值一起换:下载 BUTLER_URL,shasum -a 256。
 BUTLER_VERSION = "15.32.0"
@@ -140,7 +141,7 @@ def fetch_asset(tag: str, name: str, work: str, clock: Clock) -> str:
 
 def push(tag: str, key: str) -> int:
     clock = Clock()
-    release = retry(f"reading release {tag}", clock, lambda: gh_json(clock, tag, "--json", "isDraft,isPrerelease"))
+    release = retry(f"reading release {tag}", clock, lambda: gh_json(clock, tag, "--json", "isDraft,isPrerelease,assets"))
     if release["isDraft"]:
         raise Failure(f"{tag} is still a draft; only a public release is pushed")
     if release["isPrerelease"]:
@@ -154,8 +155,10 @@ def push(tag: str, key: str) -> int:
     failed = []
     with tempfile.TemporaryDirectory(prefix="push-to-itch-") as work:
         butler = retry("downloading butler", clock, lambda: fetch_butler(work, clock))
-        for channel, suffix in CHANNELS:
-            name = f"Lyrimuse-{tag}-{suffix}.zip"
+        attached = {a["name"] for a in release["assets"]}
+        for channel, endings in CHANNELS:
+            names = [f"Lyrimuse-{tag}-{ending}.zip" for ending in endings]
+            name = next((n for n in names if n in attached), names[0])
             target = f"{TARGET}:{channel}"
             try:
                 path = retry(f"downloading {name}", clock, lambda: fetch_asset(tag, name, work, clock))

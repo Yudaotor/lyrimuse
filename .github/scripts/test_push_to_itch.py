@@ -88,14 +88,17 @@ class StepRun(unittest.TestCase):
             f.write(text)
         os.chmod(path, mode)
 
-    def go(self, tag="v1.17.0", key=KEY, latest=None, draft=False, prerelease=False, butler_fails="<never>", corrupt=""):
-        for suffix in ("macos", "macos-intel"):
+    def go(self, tag="v1.17.0", key=KEY, latest=None, draft=False, prerelease=False, butler_fails="<never>", corrupt="",
+           arm="macos-apple-silicon"):
+        assets = []
+        for suffix in (arm, "macos-intel"):
             name = f"Lyrimuse-{tag}-{suffix}.zip"
+            assets.append({"name": name})
             body = f"zip {suffix}"
             digest = hashlib.sha256(body.encode()).hexdigest()
             self.write(f"{self.dir}/assets/{name}", "damaged" if suffix == corrupt else body)
             self.write(f"{self.dir}/assets/{name}.sha256", f"{digest}  {name}\n")
-        self.write(f"{self.dir}/release.json", json.dumps({"isDraft": draft, "isPrerelease": prerelease}))
+        self.write(f"{self.dir}/release.json", json.dumps({"isDraft": draft, "isPrerelease": prerelease, "assets": assets}))
         script = run_block(step_text(workflow(), STEP)).replace("${{ needs.tag.outputs.version }}", tag)
         self.assertNotIn("${{", script)
         self.write(f"{self.dir}/step.sh", script)
@@ -121,13 +124,20 @@ class StepRun(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout)
         self.assertNotIn("::warning", done.stdout)
         self.assertEqual(len(self.pushes), 2, self.pushes)
-        for call, (name, channel) in zip(self.pushes, (("Lyrimuse-v1.17.0-macos.zip", "mac-apple-silicon"),
+        for call, (name, channel) in zip(self.pushes, (("Lyrimuse-v1.17.0-macos-apple-silicon.zip", "mac-apple-silicon"),
                                                        ("Lyrimuse-v1.17.0-macos-intel.zip", "mac-intel"))):
             self.assertRegex(call, rf"--userversion 1\.17\.0 \S+/{re.escape(name)} yudaotor/lyrimuse:{channel}$")
             self.assertIn(f"key={KEY} gh=none ", call)
         for call in self.calls:
             if call.startswith("gh "):
                 self.assertIn("key=none", call)
+
+    def test_a_release_with_the_old_name_can_still_be_pushed(self):
+        """1.16.0 及更早的 Apple 芯片 zip 只到 -macos,手工补推旧版走同一条命令,频道不变。"""
+        done = self.go(tag="v1.16.0", arm="macos")
+        self.assertNotIn("::warning", done.stdout)
+        self.assertRegex(self.pushes[0], r"/Lyrimuse-v1\.16\.0-macos\.zip yudaotor/lyrimuse:mac-apple-silicon$")
+        self.assertEqual(len(self.pushes), 2, self.pushes)
 
     def test_push_failure_is_only_a_warning(self):
         done = self.go(butler_fails="mac-")
@@ -167,7 +177,7 @@ class StepRun(unittest.TestCase):
         self.assertNotIn("::warning", done.stdout)
 
     def test_checksum_mismatch_is_not_pushed(self):
-        done = self.go(corrupt="macos")
+        done = self.go(corrupt="macos-apple-silicon")
         self.assertEqual(done.returncode, 0, done.stdout)
         self.assertEqual([c.rsplit(":", 1)[1] for c in self.pushes], ["mac-intel"])
         self.assertIn("::warning", done.stdout)

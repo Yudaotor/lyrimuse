@@ -141,7 +141,7 @@ Please install Lyrimuse — an open-source macOS menu-bar lyrics app
    versions don't need it.
 2. If Homebrew is not installed, do NOT install Homebrew. Instead: check the CPU
    with `uname -m`, download the latest release asset from
-   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos.zip`
+   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos-apple-silicon.zip`
    for arm64, `Lyrimuse-v<version>-macos-intel.zip` for x86_64 — verify it against
    its `.sha256` file (`shasum -c`), unzip, move `Lyrimuse.app` into
    /Applications, then clear the Gatekeeper quarantine flag on that one app only:
@@ -175,7 +175,7 @@ brew install --cask lyrimuse
 
    | आपका Mac | डाउनलोड |
    | --- | --- |
-   | Apple Silicon (M1 और बाद के) | `Lyrimuse-*-macos.dmg` या `.zip` |
+   | Apple Silicon (M1 और बाद के) | `Lyrimuse-*-macos-apple-silicon.dmg` या `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` या `.zip` |
    | दोनों, एक ही डाउनलोड से (कई Mac के लिए) | `Lyrimuse-*-macos-universal.dmg` |
 
@@ -183,7 +183,7 @@ brew install --cask lyrimuse
 
    पहले दोनों में सिर्फ़ उसी चिप का कोड है, इसलिए अपने Mac से मेल खाने वाला चुनें। `-universal` में दोनों का कोड है। ज़्यादातर लोगों को इसकी ज़रूरत नहीं : यह अलग-अलग चिप वाले कई Mac पर एक ही कॉपी इंस्टॉल करने के लिए है। इसका आकार लगभग दोगुना है, और Apple Silicon पर macOS 27 और उसके बाद के संस्करण चेतावनी दे सकते हैं कि ऐप को “अपडेट करने की ज़रूरत है”, क्योंकि उसमें Intel कोड है (Apple macOS 28 में Rosetta हटा रहा है; ऐप में असल में कोई ख़राबी नहीं है)।
 
-   **दोनों आर्किटेक्चर को ऐप के अंदर से अपने-आप अपडेट मिलते हैं।** फ़ीड में एक ही संस्करण की दो एंट्री होती हैं, हर आर्किटेक्चर के लिए एक : Apple Silicon को बिना सफ़िक्स वाला बिल्ड मिलता है, Intel को `-intel` वाला, और Sparkle हर मशीन के लिए ख़ुद सही वाला चुन लेता है। अगर आपने `-universal` इंस्टॉल किया है, तो अगला अपडेट उस Mac पर उसकी चिप वाला बिल्ड लगा देता है। (v1.4.0 और उससे पहले के संस्करण सिर्फ़ Apple Silicon को अपडेट देते थे; Intel उपयोगकर्ताओं को हाथ से यहाँ वापस आना पड़ता था।)
+   **दोनों आर्किटेक्चर को ऐप के अंदर से अपने-आप अपडेट मिलते हैं।** फ़ीड में एक ही संस्करण की दो एंट्री होती हैं, हर आर्किटेक्चर के लिए एक : Apple Silicon को `-apple-silicon` वाला बिल्ड मिलता है, Intel को `-intel` वाला, और Sparkle हर मशीन के लिए ख़ुद सही वाला चुन लेता है। अगर आपने `-universal` इंस्टॉल किया है, तो अगला अपडेट उस Mac पर उसकी चिप वाला बिल्ड लगा देता है। (v1.4.0 और उससे पहले के संस्करण सिर्फ़ Apple Silicon को अपडेट देते थे; Intel उपयोगकर्ताओं को हाथ से यहाँ वापस आना पड़ता था।)
 2. पहली बार खोलने पर macOS इसे खोलने से मना कर देगा और “Apple द्वारा यह सत्यापित नहीं किया जा सका कि ‘Lyrimuse’ में ऐसा मालवेयर नहीं है जो आपके Mac को नुक़सान पहुँचा सकता है या आपकी गोपनीयता प्रभावित कर सकता है” या “अनजान डेवलपर से है” जैसा संदेश दिखाएगा। इसे एक बार हटाएँ, नीचे के तरीक़ों में से जो आपको ज़्यादा सहज लगे :
 
    - **टर्मिनल (सुझाया गया, हमेशा काम करता है) :**

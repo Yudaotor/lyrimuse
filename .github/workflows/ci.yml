@@ -175,6 +175,10 @@ jobs:
         # 标签运行复用预编那次的包时不再跑检查,所以哪次能用必须卡死:提交、版本、签名、每个检查作业、每个文件(假接口,不连网)。
         run: python3 -B .github/scripts/test_prebuilt.py
 
+      - name: 安装包文件名的自测
+        # 打包、发版、增量包各自拼文件名,对不上时发版走到一半才失败;1.16.0 及更早的旧名也要认得出(假 gh,不连网)。
+        run: python3 -B .github/scripts/test_asset_names.py
+
       - name: 推送前彩排的脚本自测
         # 彩排(scripts/ci-rehearsal.py)从这份文件里读步骤:加了它不认识的写法、新作业,在这里就红。
         run: python3 -B scripts/ci-rehearsal.py --self-test

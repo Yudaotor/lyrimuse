@@ -141,7 +141,7 @@ Please install Lyrimuse — an open-source macOS menu-bar lyrics app
    versions don't need it.
 2. If Homebrew is not installed, do NOT install Homebrew. Instead: check the CPU
    with `uname -m`, download the latest release asset from
-   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos.zip`
+   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos-apple-silicon.zip`
    for arm64, `Lyrimuse-v<version>-macos-intel.zip` for x86_64 — verify it against
    its `.sha256` file (`shasum -c`), unzip, move `Lyrimuse.app` into
    /Applications, then clear the Gatekeeper quarantine flag on that one app only:
@@ -175,7 +175,7 @@ brew install --cask lyrimuse
 
    | Ваш Mac | Що викачати |
    | --- | --- |
-   | Apple Silicon (M1 і новіші) | `Lyrimuse-*-macos.dmg` або `.zip` |
+   | Apple Silicon (M1 і новіші) | `Lyrimuse-*-macos-apple-silicon.dmg` або `.zip` |
    | Intel | `Lyrimuse-*-macos-intel.dmg` або `.zip` |
    | Обидва варіанти одним файлом (для кількох Mac) | `Lyrimuse-*-macos-universal.dmg` |
 
@@ -183,7 +183,7 @@ brew install --cask lyrimuse
 
    Перші два містять лише код для свого процесора, тож беріть той, що підходить вашому Mac. `-universal` містить обидва. Більшості він не потрібен: він для встановлення тієї самої копії на кілька Mac із різними процесорами. Він приблизно вдвічі більший, а на Apple Silicon macOS 27 і новіші можуть попереджати, що програму «потрібно оновити», бо вона містить код для Intel (Apple прибирає Rosetta в macOS 28; насправді з програмою все гаразд).
 
-   **Обидві архітектури отримують автооновлення в програмі.** У стрічці оновлень для однієї версії є два записи, по одному на архітектуру: Apple Silicon отримує збірку без суфікса, Intel — збірку `-intel`, а Sparkle сам вибирає потрібну для кожного компʼютера. Якщо встановлено `-universal`, з наступним оновленням цей Mac отримає збірку для свого процесора. (Версії v1.4.0 і раніші роздавали тільки збірку для Apple Silicon; користувачам Intel доводилося повертатися сюди вручну.)
+   **Обидві архітектури отримують автооновлення в програмі.** У стрічці оновлень для однієї версії є два записи, по одному на архітектуру: Apple Silicon отримує збірку `-apple-silicon`, Intel — збірку `-intel`, а Sparkle сам вибирає потрібну для кожного компʼютера. Якщо встановлено `-universal`, з наступним оновленням цей Mac отримає збірку для свого процесора. (Версії v1.4.0 і раніші роздавали тільки збірку для Apple Silicon; користувачам Intel доводилося повертатися сюди вручну.)
 2. Під час першого запуску macOS відмовиться її відкривати з повідомленням «Apple не може підтвердити, що „Lyrimuse“ не містить зловмисного програмного забезпечення…» або «Програма „Lyrimuse“ походить від невідомого розробника». Зніміть це один раз будь-яким зручнішим для вас способом:
 
    - **Термінал (рекомендовано, працює завжди):**
