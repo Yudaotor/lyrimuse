@@ -610,12 +610,13 @@ class Workflow(unittest.TestCase):
 
 
 class Version(unittest.TestCase):
-    """「Determine version string」那步的脚本原文真跑一遍。"""
+    """「Determine version string」那步的脚本原文真跑一遍。git 换成桩:提交校验在没有 .git 的目录里跑。"""
 
     def run_step(self, ref, typed):
         script = step(job_blocks(RELEASE)["tag"], "Determine version string").split("        run: |\n")[1]
         with tempfile.NamedTemporaryFile("r") as out:
-            done = p.subprocess.run(["bash", "-e", "-c", "\n".join(line[10:] for line in script.splitlines())], cwd=ROOT, capture_output=True, text=True,
+            text = "git() { echo abc1234; }\n" + "\n".join(line[10:] for line in script.splitlines())
+            done = p.subprocess.run(["bash", "-e", "-c", text], cwd=ROOT, capture_output=True, text=True,
                                     env={**os.environ, "GITHUB_REF": ref, "PREBUILD_VERSION": typed, "GITHUB_OUTPUT": out.name})
             return done.returncode, dict(line.split("=", 1) for line in out.read().splitlines())
 
@@ -631,7 +632,7 @@ class Version(unittest.TestCase):
     def test_dry_run_is_unchanged(self):
         code, out = self.run_step(BRANCH, "")
         self.assertEqual((code, out["kind"], out["bundle_version"], out["build_version"]), (0, "dry-run", "1.0.0", "1.0.0.1000"))
-        self.assertRegex(out["version"], r"^dev-[0-9a-f]+$")
+        self.assertEqual(out["version"], "dev-abc1234")
 
     def test_refused(self):
         for typed in ("1.17", "1.17.0-dev", " ", "1.17.0 ", "vv1.17.0", '1.17.0"; echo x', "$(echo 1.17.0)", "1.17.0\nx=y"):

@@ -132,6 +132,12 @@ if [ -f .github/scripts/test_wait_for_slice.py ]; then
   /usr/bin/python3 -B .github/scripts/test_wait_for_slice.py
 fi
 
+# 校验的树早于这个脚本时跳过。
+if [ -f .github/scripts/test_prebuilt.py ]; then
+  step "选用预编安装包的自测、发版流水线各作业跑不跑"
+  /usr/bin/python3 -B .github/scripts/test_prebuilt.py
+fi
+
 if [ -f lyrimuse/scripts/runner-gpu_test.sh ]; then
   step "Intel 启动自检的显卡判断自测"
   bash lyrimuse/scripts/runner-gpu_test.sh
