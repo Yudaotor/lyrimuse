@@ -18,7 +18,9 @@ on:
 concurrency:
   # 跟 release 相反，这里**要**取消进行中的旧运行：连续推几次时只有最后一次的结论有意义，
   # 而 macOS runner 是排队最紧张的一种。
-  group: ci-${{ github.ref }}
+  # 名字里带工作流:被 release.yml 调用时 github.workflow 是 Release。不带的话,在 main 上手动跑 Release 会跟 main 自己的
+  # CI 互相取消,预编那次的检查没跑完就用不上了。
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -156,6 +158,10 @@ jobs:
       - name: 等 x86_64 切片的脚本自测、发版与缓存两份工作流的约定
         # 作业名、产物名、缓存的路径和键两头写得不一样时不会报错,只会每次发版都悄悄多编一遍(假接口,不连网)。
         run: python3 -B .github/scripts/test_wait_for_slice.py
+
+      - name: 选用预编安装包的自测、发版流水线各作业跑不跑
+        # 标签运行复用预编那次的包时不再跑检查,所以哪次能用必须卡死:提交、版本、签名、每个检查作业、每个文件(假接口,不连网)。
+        run: python3 -B .github/scripts/test_prebuilt.py
 
       - name: 单架构切片交接的自测
         # 源码、版本号、Xcode 有一样不同,或者文件坏了、缺了,都不许用另一台机器编的那份。

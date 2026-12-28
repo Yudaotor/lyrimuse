@@ -96,7 +96,7 @@ class StepRun(unittest.TestCase):
             self.write(f"{self.dir}/assets/{name}", "damaged" if suffix == corrupt else body)
             self.write(f"{self.dir}/assets/{name}.sha256", f"{digest}  {name}\n")
         self.write(f"{self.dir}/release.json", json.dumps({"isDraft": draft, "isPrerelease": prerelease}))
-        script = run_block(step_text(workflow(), STEP)).replace("${{ needs.build.outputs.version }}", tag)
+        script = run_block(step_text(workflow(), STEP)).replace("${{ needs.tag.outputs.version }}", tag)
         self.assertNotIn("${{", script)
         self.write(f"{self.dir}/step.sh", script)
         env = {"PATH": f"{self.dir}/bin:/usr/bin:/bin", "HOME": self.dir, "FAKE": self.dir, "GH_TOKEN": "gh-token",
@@ -183,7 +183,7 @@ class WorkflowShape(unittest.TestCase):
         self.assertEqual(names[-1], STEP, "排在 R2 镜像和 Discord 之后,它再慢也不耽误那两步")
         cond = re.search(r"^        if: (.+)$", self.step, re.M).group(1)
         for part in ("!cancelled()", "startsWith(github.ref, 'refs/tags/')", "steps.publish.outcome == 'success'",
-                     "needs.build.outputs.is_prerelease != 'true'"):
+                     "needs.tag.outputs.is_prerelease != 'true'"):
             self.assertIn(part, cond)
         self.assertNotIn("||", cond)
 

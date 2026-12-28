@@ -1654,20 +1654,20 @@ func runOpsDiagnosticsTests() {
                         "发布签名: release.yml 把导入的证书交给 build.sh")
             expectEqual(wf.contains("set-key-partition-list"), true,
                         "发布签名: release.yml 设了 partition list(不设 codesign 会卡在弹窗上)")
-            expectEqual(wf.contains("LYRIMUSE_REQUIRE_STABLE_SIGNATURE: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '' }}"), true,
-                        "发布签名: 打 tag 的构建强制过闸")
+            expectEqual(wf.contains("LYRIMUSE_REQUIRE_STABLE_SIGNATURE: ${{ needs.tag.outputs.kind != 'dry-run' && '1' || '' }}"), true,
+                        "发布签名: 除了空跑(打 tag、预编)都强制过闸")
             expectEqual(wf.contains("security delete-keychain"), true,
                         "发布签名: 临时钥匙串用完删掉")
             // 实时活动附加件的开关:off 时两份工作流的编译作业都跳过,后面的作业认「被跳过」但只在开关是 off 时认。
             let ci = (try? String(contentsOf: workflow.deletingLastPathComponent().appendingPathComponent("ci.yml"), encoding: .utf8)) ?? ""
             expectEqual([sourceHas(wf, "live_activity: ${{ env.LYRIMUSE_LIVE_ACTIVITY }}"),
                          sourceHas(wf, "with:\nlive-activity: ${{ needs.tag.outputs.live_activity }}"),
-                         sourceHas(wf, "needs: tag\nif: needs.tag.outputs.live_activity != 'off'"),
-                         sourceHas(wf, "!cancelled() && needs.tag.result == 'success' &&\n(needs.live-activity.result == 'success' ||\n"
+                         sourceHas(wf, "needs: tag\nif: needs.tag.outputs.live_activity != 'off' && needs.tag.outputs.prebuilt == ''"),
+                         sourceHas(wf, "!cancelled() && needs.tag.result == 'success' && needs.tag.outputs.prebuilt == '' &&\n(needs.live-activity.result == 'success' ||\n"
                                    + "(needs.live-activity.result == 'skipped' && needs.tag.outputs.live_activity == 'off'))"),
                          sourceHas(wf, "needs: build\nif: ${{ !cancelled() && needs.build.result == 'success' }}"),
-                         sourceHas(wf, "!cancelled() && startsWith(github.ref, 'refs/tags/') &&\nneeds.tag.result == 'success' && needs.checks.result == 'success' &&\n"
-                                   + "needs.build.result == 'success' && needs.intel-launch.result == 'success'"),
+                         sourceHas(wf, "(needs.tag.outputs.prebuilt != '' ||\n(needs.checks.result == 'success' && needs.build.result == 'success' && "
+                                   + "needs.intel-launch.result == 'success'))"),
                          sourceHas(ci, "if: inputs.live-activity != 'off'\nruns-on: xcode-27")], Array(repeating: true, count: 7),
                         "发布: 不带实时活动附加件时编译作业跳过、后面照常走;要求带时没编成、被取消都不发布")
         } else {

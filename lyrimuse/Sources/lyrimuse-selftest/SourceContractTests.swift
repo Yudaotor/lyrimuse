@@ -6359,15 +6359,15 @@ func runSourceContractSettingsTests() {
         }
         let yml = read(".github/workflows/release.yml")
         expectEqual(yml.isEmpty, false, "发布链路: 读得到 release.yml")
-        expectEqual(yml.contains("prerelease: ${{ needs.build.outputs.is_prerelease == 'true' }}"), true,
+        expectEqual(yml.contains("prerelease: ${{ needs.tag.outputs.is_prerelease == 'true' }}"), true,
                     "发布链路: 含 - 的 tag 标 prerelease(GitHub 的 latest 不含它,正式用户看不见)")
         expectEqual(yml.contains("releases/latest/download/${"), false, "发布链路: enclosure 不指 latest(预发布下会 404)")
         expectEqual(yml.contains("releases/download/${TAG}/${UPDATE_NAME}")
                     && yml.contains("releases/download/${TAG}/${INTEL_UPDATE_NAME}"), true, "发布链路: 两个 enclosure 都指 tag 自己的目录")
         // 更新包是 tar.xz,zip 只给 Homebrew cask 和手动下载(15 章决策 34):release.yml 签的、appcast 指的是 tar.xz,
         // package.sh 产出它,check_appcast.py 按它判。
-        expectEqual(yml.contains("UPDATE_NAME=\"${{ needs.build.outputs.asset_base }}.tar.xz\"")
-                    && yml.contains("INTEL_UPDATE_NAME=\"${{ needs.build.outputs.asset_base }}-intel.tar.xz\""), true,
+        expectEqual(yml.contains("UPDATE_NAME=\"${{ needs.tag.outputs.asset_base }}.tar.xz\"")
+                    && yml.contains("INTEL_UPDATE_NAME=\"${{ needs.tag.outputs.asset_base }}-intel.tar.xz\""), true,
                     "发布链路: appcast 的更新包是 tar.xz")
         expectEqual(read(".github/scripts/check_appcast.py").contains("UPDATE_SUFFIX = \".tar.xz\""), true,
                     "发布链路: appcast 自检按 tar.xz 判 enclosure")
@@ -6410,7 +6410,7 @@ func runSourceContractSettingsTests() {
             let draftStep = String(yml[draftAt..<verifyDraftAt])
             expectEqual(draftStep.contains(".delta") || draftStep.contains("symbols_base"), false,
                         "R2 独有: 增量包和符号包不挂 GitHub Release")
-            expectEqual(draftStep.components(separatedBy: "lyrimuse/dist/${{ needs.build.outputs.asset_base }}").count - 1 == 9
+            expectEqual(draftStep.components(separatedBy: "lyrimuse/dist/${{ needs.tag.outputs.asset_base }}").count - 1 == 9
                         && draftStep.contains("appcast.xml"), true, "R2 独有: Release 只挂 9 个包加 appcast.xml")
             expectEqual(draftStep.components(separatedBy: "-universal.").count - 1 == 1 && draftStep.contains("-universal.dmg"), true,
                         "三个安装包: 兼容包只挂一个 dmg")
@@ -6453,10 +6453,10 @@ func runSourceContractSettingsTests() {
                         "三个安装包: 显卡判断的自测在提交校验和 CI 里跑")
             expectEqual(publishJobAt < generateDeltasAt
                         && sourceHas(String(yml[publishJobAt...].prefix(500)), "needs: [tag, checks, build, intel-launch]\nif: >-\n"
-                                     + "!cancelled() && startsWith(github.ref, 'refs/tags/') &&\n"
-                                     + "needs.tag.result == 'success' && needs.checks.result == 'success' &&\n"
-                                     + "needs.build.result == 'success' && needs.intel-launch.result == 'success'\n"), true,
-                        "三个安装包: 发布作业等整套 CI 检查和 Intel 启动自检都过了才跑,只在打 tag 时跑")
+                                     + "!cancelled() && startsWith(github.ref, 'refs/tags/') && needs.tag.result == 'success' &&\n"
+                                     + "(needs.tag.outputs.prebuilt != '' ||\n"
+                                     + "(needs.checks.result == 'success' && needs.build.result == 'success' && needs.intel-launch.result == 'success'))\n"), true,
+                        "三个安装包: 发布作业等整套 CI 检查和 Intel 启动自检都过了才跑(这次跑的,或同一提交的预编跑过的),只在打 tag 时跑")
         } else {
             expectEqual(false, true, "三个安装包: release.yml 有 intel-launch 和 publish 两个作业")
         }
