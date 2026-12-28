@@ -711,6 +711,45 @@ enum PanelPlaybackKeys {
     }
 }
 
+// MARK: - 「自动化权限未开启」横条
+
+/// 正在放的这家播放器自动化权限被拒或作废时面板顶上那一条,数据和点下去做什么跟右键菜单那一行同一份(`AutomationAlertMonitor`)。
+/// 权限开了自己消失,不给 ✕。名字长的语言折成两行。见 06 章决策 147。
+private struct AutomationAlertBanner: View {
+    let player: PlaybackPlayer
+    let open: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// 浅色底上系统橙的对比不到 2:1,字读着费劲,压深到 5:1。
+    private var actionColor: Color { colorScheme == .dark ? .orange : Color(red: 0.57, green: 0.27, blue: 0) }
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.orange)
+                    .accessibilityHidden(true)
+                Text(String(format: L10n.t("%@ 的自动化权限未开启"), player.displayName))
+                    .font(.system(size: 12.5, weight: .medium))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(L10n.t("前往开启"))
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(actionColor)
+                    .fixedSize()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.orange.opacity(0.16)))
+        .help(L10n.t("未授权时，播放进度可能不准确，歌词上的播放控制也无法使用"))
+    }
+}
+
 // MARK: - 「已更新」横条
 
 /// 升级后第一次打开面板时顶部那一条(`WhatsNewCenter.bannerVersion`):点它开「本次更新」卡片,点 ✕ 收起。
@@ -747,13 +786,17 @@ private struct WhatsNewBanner: View {
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Color.accentColor)
                 .accessibilityHidden(true)
+            // 德语两句合起来放不下一行:一起缩字,别截掉版本号、别折行。
             Text(String(format: L10n.t("已更新到 %@"), version))
                 .font(.system(size: 12.5, weight: .medium))
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
             Spacer(minLength: 4)
             Text(L10n.t("看看新功能"))
                 .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(Color.accentColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .contentShape(Rectangle())
     }
@@ -865,11 +908,13 @@ private struct MenuBarPanelView: View {
     /// 点了歌名 / 歌手名 / 专辑名之后,面板下半部分换成那一类简介(`PanelEditorialPage`);nil = 没翻到简介。
     @State private var editorialKind: EditorialCard.Kind?
     @ObservedObject private var editorial = EditorialNotesStore.shared
+    /// 正在放的这家自动化权限没开(见 AutomationAlertBanner):开着面板时开了权限,那一条当场消失。
+    @ObservedObject private var automationAlert = AutomationAlertMonitor.shared
     /// 面板顶部「已更新到 X」(见 WhatsNewBanner):开面板那一刻取一次,这次开着期间一直在,✕ 收起。
     @State private var whatsNewVersion = WhatsNewCenter.shared.bannerVersion
     /// 面板顶部「改用这种语言」(见 LanguageOfferBanner):开面板那一刻取一次。
     @State private var languageOffer = WhatsNewCenter.shared.languageOffer
-    /// 面板顶部「点个 star」(见 StarPromptBanner):开面板那一刻定一次,上面两条有一条在就不出。
+    /// 面板顶部「点个 star」(见 StarPromptBanner):开面板那一刻定一次,「已更新」「改用这种语言」有一条在就不出。
     @State private var showsStarPrompt = StarPromptCenter.shared.showsInPanel
 
     /// 在编辑格子布局(底栏最右那颗进、「完成」出):钮块网格和底栏换成编辑版,见 `editingSection`。
@@ -932,27 +977,7 @@ private struct MenuBarPanelView: View {
 
     private var mainBody: some View {
         VStack(spacing: 9) {
-            if let pack = languageOffer {
-                LanguageOfferBanner(pack: pack) { switchTo in
-                    WhatsNewCenter.shared.languageOfferHandled(switchTo: switchTo)
-                    languageOffer = nil
-                }
-            }
-            if let version = whatsNewVersion {
-                WhatsNewBanner(version: version, open: {
-                    close()
-                    AppActions.shared.openWhatsNew?()
-                }, dismiss: { whatsNewVersion = nil })
-            }
-            if showsStarPrompt {
-                StarPromptBanner(open: {
-                    close()
-                    StarPromptCenter.shared.openRepository()
-                }, dismiss: {
-                    StarPromptCenter.shared.dismiss()
-                    showsStarPrompt = false
-                })
-            }
+            topNotice
             // 正在播放卡平时是网格里的一格(`MenuBarPanelLayout.Tile.nowPlaying`,见 06 章决策 87);翻到简介或快捷设置时
             // 网格整块换掉,卡片单独留在上面 —— 它是这张面板的身份,连它一起换掉就像换了一扇窗(网格里移除了卡片就不摆)。
             if let card = shownEditorialCard {
@@ -999,6 +1024,8 @@ private struct MenuBarPanelView: View {
             // 走带两侧的喜欢、随机、循环平时只在换歌、歌词窗口出现这几个时机回读(见 PlaybackCoordinator.isFavorited);
             // 开面板也读一次,用户在播放器里自己改过的才对得上。
             PlaybackCoordinator.shared.refreshExtendedControls()
+            // 权限那一条同右键菜单:先按缓存摆,顺手查一次,结果变了当场跟着变。
+            AutomationAlertMonitor.shared.refresh()
             pendingUpdate = SparkleUpdaterManager.shared.availableUpdate
             PanelEditBridge.shared.playbackKeysEnabled = playbackKeysOn
             // 深链 quick=edit 打开就在编辑:等控制器把主面板摆好再开旁边那块。
@@ -1016,6 +1043,42 @@ private struct MenuBarPanelView: View {
                                                    lbInfo: ListenBrainzSubmitStatusWatcher.shared.info,
                                                    lbBacklog: ListenBrainzSubmitStatusWatcher.shared.backlog,
                                                    lbSubmitting: FeatureSettingsStore.shared.listenBrainzSubmit)
+        }
+    }
+
+    /// 顶上那一条。几条都该出时按 `MenuBarPanelNotice` 的顺序只摆一条,前面的没了后面的当场补上。
+    @ViewBuilder private var topNotice: some View {
+        let notice = MenuBarPanelNotice.shown { notice in
+            switch notice {
+            case .automation: automationAlert.alert != nil
+            case .languageOffer: languageOffer != nil
+            case .whatsNew: whatsNewVersion != nil
+            case .starPrompt: showsStarPrompt
+            }
+        }
+        if notice == .automation, let alert = automationAlert.alert {
+            AutomationAlertBanner(player: alert.player) {
+                close()
+                AutomationAlertMonitor.shared.resolve()
+            }
+        } else if notice == .languageOffer, let pack = languageOffer {
+            LanguageOfferBanner(pack: pack) { switchTo in
+                WhatsNewCenter.shared.languageOfferHandled(switchTo: switchTo)
+                languageOffer = nil
+            }
+        } else if notice == .whatsNew, let version = whatsNewVersion {
+            WhatsNewBanner(version: version, open: {
+                close()
+                AppActions.shared.openWhatsNew?()
+            }, dismiss: { whatsNewVersion = nil })
+        } else if notice == .starPrompt {
+            StarPromptBanner(open: {
+                close()
+                StarPromptCenter.shared.openRepository()
+            }, dismiss: {
+                StarPromptCenter.shared.dismiss()
+                showsStarPrompt = false
+            })
         }
     }
 
@@ -1780,7 +1843,12 @@ private struct MenuBarPanelView: View {
             if let credit = playback.lineCredit {
                 LyricsCreditView(credit: credit, alignment: .center).lineLimit(1)
             } else if lyricDisplay.offersSearch(usesTranscript: playback.currentTrackUsesTranscript) {
-                lyricStatusWithSearch
+                lyricStatus(actionTitle: L10n.t("搜索歌词…")) { AppActions.shared.openLyricsQuickSearch?() }
+            } else if lyricDisplay == .engineNotRunning {
+                // 歌词引擎那一行(没在跑时有「启用」)在「权限与服务」。同歌词窗口空状态那颗「打开设置」。
+                lyricStatus(actionTitle: L10n.t("打开设置…")) {
+                    AppActions.shared.openSettings(path: SettingsDeepLink.engineServicePath)
+                }
             } else if lyricDisplay == .words {
                 layerKaraokeLine(playback.compactLine?.words ?? [])
             } else {
@@ -1795,15 +1863,17 @@ private struct MenuBarPanelView: View {
         .frame(height: 16)
     }
 
-    /// 「暂无歌词」「网络连接失败」后面接「搜索歌词…」:收面板、开悬浮歌词 ⚙ 那扇搜索小窗。摆在跑马灯外面,滚动的内容里点不准。
-    private var lyricStatusWithSearch: some View {
+    /// 灰字状态后面接一颗蓝字按钮,点了先收面板:「暂无歌词」「网络连接失败」接「搜索歌词…」(悬浮歌词 ⚙ 那扇搜索小窗),
+    /// 「歌词引擎未运行」接「打开设置…」。摆在跑马灯外面,滚动的内容里点不准。
+    private func lyricStatus(actionTitle: String, action: @escaping () -> Void) -> some View {
         HStack(spacing: 2) {
-            lyricContent
+            // 俄语、西语这类长的先缩字,各语言缩到八成都放得下(selftest 按译文量)。
+            lyricContent.minimumScaleFactor(0.8)
             ChipButton(tint: .accentColor) {
                 close()
-                AppActions.shared.openLyricsQuickSearch?()
+                action()
             } label: {
-                Text(L10n.t("搜索歌词…"))
+                Text(actionTitle)
                     .foregroundStyle(Color.accentColor)
                     .lineLimit(1)
                     .padding(.horizontal, 4)
@@ -1848,15 +1918,7 @@ private struct MenuBarPanelView: View {
         case .noLyrics:
             statusText(NoLyricsStatusText.text(usesTranscript: playback.currentTrackUsesTranscript, aligning: playback.isAligningTranscript))
         case .engineNotRunning:
-            // 点一下收面板、翻到设置的播放器页(歌词引擎那一行有「启用」),同歌词窗口空状态那颗「打开设置」。
-            Button {
-                close()
-                AppActions.shared.requestSettings(.tab(.player))
-                AppActions.shared.openSettings?()
-            } label: {
-                statusText(L10n.t("歌词引擎未运行"))
-            }
-            .buttonStyle(.plain)
+            statusText(L10n.t("歌词引擎未运行"))
         case .networkDown:
             statusText(L10n.t("网络连接失败"))
         case .searching:
@@ -2097,8 +2159,9 @@ private struct MenuBarPanelView: View {
         @ViewBuilder private var content: some View {
             switch size {
             case .small, .medium, .bar:
+                let diameter = PanelTileIcon.diameter(titleHeight: titleHeight)
                 VStack(spacing: 5) {
-                    iconCircle(36, glyph: 16)
+                    iconCircle(diameter, glyph: PanelTileIcon.glyph(16, diameter: diameter))
                     // 报自己排出来的高、按同一片里最高的那个留高(`panelTileTitlesAligned`),名字贴上沿。
                     titleText(size: 11, lines: 2)
                         .background {

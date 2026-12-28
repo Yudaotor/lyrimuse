@@ -3586,7 +3586,7 @@ func runMenuBarTests() {
         expectEqual(sourceHas(panel, "if pendingUpdate != nil, !items.contains(.version) { items.append(.version) }"), true,
                     "面板编辑: 底栏里没有版本号,有新版本时升级提示照样出现")
         expectEqual(sourceHas(router, "editing: quick == \"edit\")"), true, "面板编辑: 深链 quick=edit 打开就进编辑")
-        expectEqual(sourceHas(panel, "PlaybackCoordinator.shared.refreshExtendedControls()\npendingUpdate = SparkleUpdaterManager.shared.availableUpdate"), true,
+        expectEqual(sourceHas(sourceBody("private var mainBody: some View {", in: panel), "PlaybackCoordinator.shared.refreshExtendedControls()\n"), true,
                     "面板走带: 开面板回读一次喜欢 / 随机 / 循环")
         expectEqual(sourceHas(panel, "if let favorited = playback.isFavorited, !playback.isCurrentTrackAdBreak {")
                     && sourceHas(panel, "if let mode = playback.playbackMode, playback.playbackModeOptions.contains(.shuffle) {")

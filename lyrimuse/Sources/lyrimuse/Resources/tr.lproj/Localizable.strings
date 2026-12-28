@@ -84,6 +84,7 @@
 "%@ 的歌词缓存、播放队列、喜欢列表和封面位于受保护的目录中。授权后可直接使用本机已有的歌词和封面、预先解析即将播放的歌曲并显示喜欢按钮；未授权时仍可联网查找歌词和封面" = "%@ uygulaması şarkı sözü önbelleğini, çalma sırasını, favorilerini ve kapaklarını korunan klasörlerde tutar. İzin verirseniz bu Mac’teki şarkı sözleri ve kapaklar doğrudan kullanılır, sıradaki parçalar önceden çözümlenir ve favori düğmesi gösterilir; izin vermezseniz şarkı sözleri ve kapaklar yine internette aranır";
 "%@ 的歌词缓存位于受系统保护的目录中。授予「完全磁盘访问权限」后，可直接使用本机已有的逐字歌词，无需每次联网搜索" = "%@ uygulaması şarkı sözü önbelleğini sistem korumalı bir klasörde tutar. Tam Disk Erişimi izni verirseniz bu Mac’teki kelime kelime şarkı sözleri her seferinde çevrimiçi aranmadan doğrudan kullanılabilir";
 "%@ 的歌词缓存和播放队列位于受保护的目录中。授权后可直接使用本机已有的歌词，并预先解析即将播放的歌曲；未授权时仍可联网查找歌词" = "%@ uygulaması şarkı sözü önbelleğini ve çalma sırasını korunan klasörlerde tutar. İzin verirseniz bu Mac’teki şarkı sözleri doğrudan kullanılır ve sıradaki parçalar önceden çözümlenir; izin vermezseniz şarkı sözleri yine internette aranır";
+"%@ 的自动化权限未开启" = "%@ otomasyon izni kapalı";
 "%@ 的自动化权限未开启…" = "%@ Otomasyon İzni Kapalı…";
 "%@ 的自动化权限未开启，播放状态可能不准确" = "%@ için Otomasyon izni kapalı; oynatma durumu yanlış olabilir";
 "%@ 种写法" = "%@ yazım";
@@ -1741,6 +1742,7 @@
 "打开系统设置" = "Sistem Ayarları’nı Aç";
 "打开菜单栏面板" = "Menü Çubuğu Panelini Aç";
 "打开设置" = "Ayarları Aç";
+"打开设置…" = "Ayarları Aç…";
 "打开该浏览器" = "Tarayıcıyı Aç";
 "打开软件更新" = "Yazılım Güncelleme’yi Aç";
 "打开这首歌曲在当前播放器网站上的页面，与点按歌名效果相同。无对应页面时不显示" = "Bu parçanın geçerli çaların web sitesindeki sayfasını açar; parça adını tıklamakla aynıdır. Sayfa yoksa gizlenir";

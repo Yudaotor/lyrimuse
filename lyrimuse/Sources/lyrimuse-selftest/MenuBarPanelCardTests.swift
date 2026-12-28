@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import LyrimuseCore
 
@@ -44,10 +45,16 @@ func checkMenuBarPanelCard() {
     let quick = source("lyrimuse/MenuBar/MenuBarPanelQuickSettings.swift")
     let rows = source("lyrimuse/MenuBar/MenuBarPanelLyricsManagerQuick.swift")
     let lyricLine = sourceBody("private var lyricLine: some View {", in: panel)
-    let search = sourceBody("private var lyricStatusWithSearch: some View {", in: panel)
-    expectEqual(sourceHas(lyricLine, "} else if lyricDisplay.offersSearch(usesTranscript: playback.currentTrackUsesTranscript) {\nlyricStatusWithSearch\n}")
-                    && sourceHas(search, "close()\nAppActions.shared.openLyricsQuickSearch?()"), true,
+    let status = sourceBody("private func lyricStatus(actionTitle: String", in: panel)
+    expectEqual(sourceHas(lyricLine, "} else if lyricDisplay.offersSearch(usesTranscript: playback.currentTrackUsesTranscript) {\nlyricStatus(actionTitle: L10n.t(\"搜索歌词…\")) { AppActions.shared.openLyricsQuickSearch?() }")
+                    && sourceHas(status, "close()\naction()"), true,
                 "面板搜索入口: 判据走 Core,点了先收面板再开搜索小窗")
+    expectEqual(sourceHas(lyricLine, "} else if lyricDisplay == .engineNotRunning {")
+                    && sourceHas(lyricLine, "lyricStatus(actionTitle: L10n.t(\"打开设置…\")) {\nAppActions.shared.openSettings(path: SettingsDeepLink.engineServicePath)"), true,
+                "面板引擎未运行: 灰字后面接「打开设置…」,落到看得到歌词引擎那一行的分段")
+    checkPanelStatusWidths(root: root)
+    checkPanelNotices(panel: panel)
+    checkPanelTileIcon(panel: panel)
     expectEqual(sourceHas(panel, "showsOffsetControls: lyricDisplay.offersTimelineControls,")
                     && sourceHas(panel, "if showsOffsetControls { offsetControls } else { offsetControls.hidden() }"), true,
                 "面板时间轴微调: 不画时照样占着原来那么大,两边的时间和卡片高度不动")
@@ -97,4 +104,70 @@ func checkMenuBarPanelCard() {
                     && panel.components(separatedBy: "TruncatedTextHelp(text: display").count - 1 == 5
                     && source("lyrimuse/MenuBar/MenuBarPanelIdleCard.swift").components(separatedBy: "TruncatedTextHelp(text: ").count - 1 == 5, true,
                 "正在播放卡: 歌名、歌手、专辑被截断时才挂悬停提示,播放中和停播两种卡、两档大小都有")
+}
+
+/// 歌词行「灰字状态 + 蓝字按钮」每种语言都放得进卡片(296pt 宽),灰字最多缩到八成。
+private func checkPanelStatusWidths(root: URL) {
+    let url = root.deletingLastPathComponent().appendingPathComponent("Localization/Localizable.xcstrings")
+    let catalog = (try? Data(contentsOf: url)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    let strings = catalog?["strings"] as? [String: Any] ?? [:]
+    func values(_ key: String) -> [String: String] {
+        let localizations = (strings[key] as? [String: Any])?["localizations"] as? [String: Any] ?? [:]
+        var out = localizations.compactMapValues { (($0 as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String }
+        out["zh-Hans"] = key
+        return out
+    }
+    func width(_ text: String) -> CGFloat {
+        (text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11.5, weight: .medium)]).width
+    }
+    let panel = (try? String(contentsOf: root.appendingPathComponent("lyrimuse/MenuBar/MenuBarPanel.swift"), encoding: .utf8)) ?? ""
+    expectEqual(sourceHas(sourceBody("private func lyricStatus(actionTitle: String", in: panel), "lyricContent.minimumScaleFactor(0.8)"), true,
+                "面板状态行: 灰字放不下时缩到八成")
+    let pairs: [(String, String)] = [("歌词引擎未运行", "打开设置…"), ("网络连接失败", "搜索歌词…"), ("暂无歌词", "搜索歌词…")]
+    for (status, action) in pairs {
+        let actions = values(action), statuses = values(status)
+        var tight: [String] = []
+        for (language, text) in statuses {
+            let needed: CGFloat = width(text) * 0.8 + width(actions[language] ?? "") + 10
+            if needed > 296 { tight.append(language) }
+        }
+        expectEqual(statuses.count >= 16 && actions.count == statuses.count, true, "面板状态行: 「\(status)」「\(action)」各语言都取得到")
+        expectEqual(tight.sorted(), [], "面板状态行: 「\(status)」接「\(action)」各语言都放得下")
+    }
+}
+
+/// 面板顶上几条横条只摆一条,权限最先。
+private func checkPanelNotices(panel: String) {
+    func shown(_ wants: Set<MenuBarPanelNotice>) -> MenuBarPanelNotice? { MenuBarPanelNotice.shown(wants.contains) }
+    expectEqual([shown([]), shown([.automation]), shown([.starPrompt, .whatsNew, .automation, .languageOffer]),
+                 shown([.whatsNew, .starPrompt]), shown([.starPrompt])],
+                [nil, .automation, .automation, .whatsNew, .starPrompt],
+                "面板横条: 权限最先,一次只出一条,它没了轮到下一条")
+    let notice = sourceBody("@ViewBuilder private var topNotice: some View {", in: panel)
+    let body = sourceBody("private var mainBody: some View {", in: panel)
+    expectEqual([sourceHas(notice, "case .automation: automationAlert.alert != nil"),
+                 sourceHas(notice, "AutomationAlertBanner(player: alert.player) {\nclose()\nAutomationAlertMonitor.shared.resolve()"),
+                 sourceHas(panel, "@ObservedObject private var automationAlert = AutomationAlertMonitor.shared"),
+                 sourceHas(body, "topNotice\n") && !body.contains("Banner("),
+                 sourceHas(body, "AutomationAlertMonitor.shared.refresh()")],
+                [true, true, true, true, true],
+                "面板权限横条: 数据和动作跟右键菜单同一份,开面板时查一次,横条都从同一处出")
+}
+
+/// 有名字折成两行时图标缩一圈,只有一行时一点不变。
+private func checkPanelTileIcon(panel: String) {
+    // 名字 11pt 半粗:一行约 14,两行约 27;还没量到是 0。
+    let heights: [CGFloat] = [0, 13, 14, 26, 27], sizes: [CGFloat] = [36, 36, 36, 30, 30]
+    expectEqual(heights.map { PanelTileIcon.diameter(titleHeight: $0) }, sizes,
+                "面板格子图标: 有一格名字折成两行时整片从 36 缩到 30")
+    let glyphs: [CGFloat] = [PanelTileIcon.glyph(16, diameter: 36), PanelTileIcon.glyph(16, diameter: 30)], expected: [CGFloat] = [16, 13]
+    expectEqual(glyphs, expected, "面板格子图标: 符号跟着圆底缩")
+    // 两行名字:圆底 + 间距 5 + 两行,上下各留得出 4pt。
+    let room: CGFloat = PanelGridGeometry.menuBarPanel.rowHeight - 5 - 27
+    expectEqual([PanelTileIcon.compactDiameter, PanelTileIcon.diameter].map { (d: CGFloat) -> Bool in room - d >= 8 }, [true, false],
+                "面板格子图标: 缩小之后上下留得出空")
+    let knob = sourceBody("private struct KnobTile: View {", in: panel)
+    expectEqual(sourceHas(knob, "let diameter = PanelTileIcon.diameter(titleHeight: titleHeight)")
+                    && sourceHas(knob, "iconCircle(diameter, glyph: PanelTileIcon.glyph(16, diameter: diameter))"), true,
+                "面板格子图标: 按同一片里最高的名字定大小")
 }

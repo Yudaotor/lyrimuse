@@ -122,6 +122,7 @@
 "%@ 的歌词缓存、播放队列、喜欢列表和封面位于受保护的目录中。授权后可直接使用本机已有的歌词和封面、预先解析即将播放的歌曲并显示喜欢按钮；未授权时仍可联网查找歌词和封面" = "%@ speichert Liedtext-Cache, Warteschlange, Favoriten und Cover in geschützten Ordnern. Mit Zugriff werden Liedtexte und Cover auf diesem Mac direkt genutzt, kommende Titel vorab aufgelöst und die Favoritentaste angezeigt; ohne ihn werden Liedtexte und Cover weiterhin online gesucht";
 "%@ 的歌词缓存位于受系统保护的目录中。授予「完全磁盘访问权限」后，可直接使用本机已有的逐字歌词，无需每次联网搜索" = "%@ speichert seinen Liedtext-Cache in einem vom System geschützten Ordner. Erteile „Festplattenvollzugriff“, damit die Wort-für-Wort-Texte auf diesem Mac direkt genutzt werden – ohne Onlinesuche";
 "%@ 的歌词缓存和播放队列位于受保护的目录中。授权后可直接使用本机已有的歌词，并预先解析即将播放的歌曲；未授权时仍可联网查找歌词" = "%@ speichert Liedtext-Cache und Warteschlange in geschützten Ordnern. Mit Zugriff werden Liedtexte auf diesem Mac direkt genutzt und kommende Titel vorab aufgelöst; ohne ihn werden Liedtexte weiterhin online gesucht";
+"%@ 的自动化权限未开启" = "Automation für %@ ist aus";
 "%@ 的自动化权限未开启…" = "Automation für %@ ist aus …";
 "%@ 的自动化权限未开启，播放状态可能不准确" = "Automation für %@ ist aus; der Wiedergabestatus kann ungenau sein";
 "%@ 种写法" = "%@ Schreibweisen";
@@ -1856,6 +1857,7 @@
 "打开系统设置" = "Systemeinstellungen öffnen";
 "打开菜单栏面板" = "Menüleisten-Panel öffnen";
 "打开设置" = "Einstellungen öffnen";
+"打开设置…" = "Einstellungen öffnen …";
 "打开该浏览器" = "Browser öffnen";
 "打开软件更新" = "Softwareupdate öffnen";
 "打开这首歌曲在当前播放器网站上的页面，与点按歌名效果相同。无对应页面时不显示" = "Öffnet die Seite dieses Titels auf der Website des aktuellen Players, wie ein Klick auf den Titel. Ausgeblendet, wenn keine Seite vorhanden ist";

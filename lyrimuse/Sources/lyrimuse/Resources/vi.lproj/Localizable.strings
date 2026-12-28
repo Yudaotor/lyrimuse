@@ -84,6 +84,7 @@
 "%@ 的歌词缓存、播放队列、喜欢列表和封面位于受保护的目录中。授权后可直接使用本机已有的歌词和封面、预先解析即将播放的歌曲并显示喜欢按钮；未授权时仍可联网查找歌词和封面" = "%@ lưu bộ nhớ đệm lời bài hát, hàng đợi phát, danh sách ưa thích và ảnh bìa trong thư mục được bảo vệ. Khi có quyền, Lyrimuse dùng ngay lời và ảnh bìa có sẵn trên máy, xử lý trước các bài sắp phát và hiện nút Ưa thích; khi chưa có quyền, lời bài hát và ảnh bìa vẫn được tìm trực tuyến";
 "%@ 的歌词缓存位于受系统保护的目录中。授予「完全磁盘访问权限」后，可直接使用本机已有的逐字歌词，无需每次联网搜索" = "Bộ nhớ đệm lời của %@ nằm trong thư mục được hệ thống bảo vệ. Sau khi cấp “Quyền truy cập đầy đủ vào ổ đĩa”, có thể dùng ngay lời theo từng chữ có sẵn trên máy Mac này, không cần tìm trực tuyến mỗi lần";
 "%@ 的歌词缓存和播放队列位于受保护的目录中。授权后可直接使用本机已有的歌词，并预先解析即将播放的歌曲；未授权时仍可联网查找歌词" = "%@ lưu bộ nhớ đệm lời bài hát và hàng đợi phát trong thư mục được bảo vệ. Khi có quyền, Lyrimuse dùng ngay lời có sẵn trên máy và xử lý trước các bài sắp phát; khi chưa có quyền, lời bài hát vẫn được tìm trực tuyến";
+"%@ 的自动化权限未开启" = "Quyền Tự động hóa cho %@ đang tắt";
 "%@ 的自动化权限未开启…" = "Quyền Tự động hóa cho %@ đang tắt…";
 "%@ 的自动化权限未开启，播放状态可能不准确" = "Quyền tự động hóa cho %@ chưa bật, trạng thái phát có thể không chính xác";
 "%@ 种写法" = "%@ cách viết";
@@ -1741,6 +1742,7 @@
 "打开系统设置" = "Mở Cài đặt hệ thống";
 "打开菜单栏面板" = "Mở bảng thanh menu";
 "打开设置" = "Mở Cài đặt";
+"打开设置…" = "Mở Cài đặt…";
 "打开该浏览器" = "Mở trình duyệt";
 "打开软件更新" = "Mở Cập nhật phần mềm";
 "打开这首歌曲在当前播放器网站上的页面，与点按歌名效果相同。无对应页面时不显示" = "Mở trang của bài hát này trên trang web của trình phát hiện tại, giống như bấm vào tên bài hát. Ẩn khi không có trang tương ứng";

@@ -1,11 +1,11 @@
 import AppKit
 import LyrimuseCore
 
-/// 菜单栏菜单顶部那一行「自动化权限未开启」的数据源。要不要提示由 `AutomationAlert`
+/// 菜单栏右键菜单顶部那一行、菜单栏面板顶上那一条「自动化权限未开启」共用的数据源。要不要提示由 `AutomationAlert`
 /// (LyrimuseCore)决定,这里只负责读运行期事实。
 ///
 /// 菜单每次弹出时同步重建,而权限查询是跨进程调用(`MusicAutomationPermission.status`,
-/// 专用线程 + 超时),所以查询在后台定期做,菜单只读 `alert` 这份缓存。
+/// 专用线程 + 超时),所以查询在后台定期做,菜单和面板只读 `alert` 这份缓存。
 @MainActor
 final class AutomationAlertMonitor: ObservableObject {
     static let shared = AutomationAlertMonitor()
@@ -17,7 +17,7 @@ final class AutomationAlertMonitor: ObservableObject {
 
     @Published private(set) var alert: Alert?
 
-    /// 30 秒一拍;结果只给菜单看,屏幕看不见时停着。
+    /// 30 秒一拍;结果只给菜单和面板看,屏幕看不见时停着。
     private lazy var poller = HiddenAwarePoller(.automationAlert, tolerance: 3) { [weak self] in self?.refresh() }
     private var activationObserver: NSObjectProtocol?
     private var inFlight = false
@@ -35,7 +35,7 @@ final class AutomationAlertMonitor: ObservableObject {
         refresh()
     }
 
-    /// 立刻查一次。菜单弹出时也调:这一次显示的仍是上一次的结果,结果回来后下一次弹出就是新的。
+    /// 立刻查一次。菜单弹出、面板打开时也调:先按上一次的结果画,结果回来变了再跟着变。
     /// 没在播、或在播的这家不需要这份权限时直接清掉,不发查询。
     func refresh() {
         guard !inFlight else { return }
@@ -66,7 +66,7 @@ final class AutomationAlertMonitor: ObservableObject {
         }
     }
 
-    /// 菜单那一行点下去:被拒只能去系统设置改;未决(授权作废)可以直接再要一次系统弹窗。
+    /// 菜单那一行、面板那一条点下去:被拒只能去系统设置改;未决(授权作废)可以直接再要一次系统弹窗。
     func resolve() {
         guard let alert else { return }
         switch alert.grant {

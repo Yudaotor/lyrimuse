@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import LyrimuseCore
 
 // `openSettings()`/`openWindow(id:)` 是 SwiftUI 的 @Environment action,只能在 View
 // 的 body/修饰符链里访问——全局快捷键的回调(GlobalHotkeys.swift)不在任何 View
@@ -140,6 +141,23 @@ final class AppActions {
     func requestSettings(_ item: SettingsSidebarItem) {
         pendingSettingsSelection = item
         selectionRequests.send(item)
+    }
+
+    /// 按 `lyrimuse://settings/<路径>` 的路径请求设置窗口停在哪一页、哪一个分段(`/player/permissions`)。带分段的先写分段键、
+    /// 再翻页:反过来会先画一帧那一页上次停的分段。只写 `.tab(…)` 会停在上次的分段,要用户看某一行时用这个。
+    func requestSettings(path: String) {
+        if let section = SettingsDeepLink.section(in: path) {
+            UserDefaults.standard.set(section.value, forKey: section.storageKey)
+        }
+        if let item = SettingsDeepLink(path: SettingsDeepLink.pagePath(of: path)).flatMap(SettingsSidebarItem.init(deepLink:)) {
+            requestSettings(item)
+        }
+    }
+
+    /// 同上,并把设置窗口叫出来。
+    func openSettings(path: String) {
+        requestSettings(path: path)
+        openSettings?()
     }
 
     /// 「Last.fm 账号建议」里点「重新连接…」:要 Last.fm 页把连接向导打开(向导是那一页的 sheet)。同 requestSettings 两条路

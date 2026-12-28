@@ -175,8 +175,8 @@ enum DeepLinkRouter {
         ExternalOpener.open(url)
     }
 
-    /// 软件更新页另认 `?check=1`(支持回复里「点这个链接检查更新」)。带分段的先写分段键、再翻页:反过来会先画一帧
-    /// 那一页上次停的分段(同设置窗口 `navigate(to:)` 的顺序)。认不出的路径只把设置窗口叫出来。
+    /// 软件更新页另认 `?check=1`(支持回复里「点这个链接检查更新」)。带分段的先写分段键、再翻页
+    /// (`AppActions.requestSettings(path:)`)。认不出的路径只把设置窗口叫出来。
     private static func openSettings(path: String, checkForUpdates: Bool) {
         if path == "/software-update" {
             if checkForUpdates {
@@ -186,13 +186,7 @@ enum DeepLinkRouter {
             }
             return
         }
-        if let section = SettingsDeepLink.section(in: path) {
-            UserDefaults.standard.set(section.value, forKey: section.storageKey)
-        }
-        if let item = SettingsDeepLink(path: SettingsDeepLink.pagePath(of: path)).flatMap(SettingsSidebarItem.init(deepLink:)) {
-            AppActions.shared.requestSettings(item)
-        }
-        AppActions.shared.openSettings?()
+        AppActions.shared.openSettings(path: path)
         if case .lyricPlugins(let target) = SettingsDeepLink(path: SettingsDeepLink.pagePath(of: path)) {
             LyricPluginStore.shared.open(target)
         }
