@@ -2570,6 +2570,9 @@ func runLyricsManagerTests() {
         let batchSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("lyrimuse/LyricsManager/LyricsBatchImport.swift"),
             encoding: .utf8)) ?? ""
+        let planSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Lyrics/LyricsBatchImportPlan.swift"),
+            encoding: .utf8)) ?? ""
         let snapshotThenCommit = storeSource.range(of: "guard await takeAutoSnapshot(reason: \"import\"").flatMap { snap in
             storeSource.range(of: "commit(\"import_lyrics_batch\"").map { snap.lowerBound < $0.lowerBound }
         } ?? false
@@ -2577,8 +2580,8 @@ func runLyricsManagerTests() {
                     && view.contains("LyricsBatchImportSheet(folder: request.folder)") && view.contains("chooseBatchImportFolder()")
                     && batchSource.contains("[\"plan-lyrics-import\", staging.path]")
                     && batchSource.contains("environment: LyrimusePaths.engineProcessEnvironment()")
-                    && batchSource.contains("case prefer, manual, fill")
-                    && batchSource.contains("case .unmatched: item.canStore == true && !notStored.contains(item.id)")
+                    && planSource.contains("case prefer, manual, fill")
+                    && planSource.contains("case .unmatched: return item.canStore == true && !notStored.contains(item.id)")
                     && batchSource.contains("[\"id\": item.id, \"key\": \"\", \"store\": true]"), true,
                     "导入歌词文件夹: 歌词管理「⋯」里的入口弹预览面板,预览走引擎 plan-lyrics-import,写入前先打自动快照")
         let librarySource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -2598,9 +2601,9 @@ func runLyricsManagerTests() {
                     "导入库: 启动时开始监视并清掉残留暂存,监视按 library 方式写入、不打快照,删除走引擎改动请求")
         expectEqual(batchSource.contains(".interactiveDismissDisabled(importPhase != nil)")
                     && batchSource.contains("if Task.isCancelled || closed {")
-                    && batchSource.contains("let chosen = Self.dedupe(selectedItems)")
+                    && batchSource.contains("(importing.songs + importing.stored).compactMap")
                     && batchSource.contains("tooLarge: true")
-                    && batchSource.contains("if mode == .fill, item.plainText == true, t.hasPlain == true { return .hasLyrics }"), true,
+                    && planSource.contains("if mode == .fill, item.plainText == true, t.hasPlain == true { return .hasLyrics }"), true,
                     "导入歌词文件夹: 导入中关不了面板、读取中关了面板删暂存、同一首只发一组、超限文件只交文件名、只补不换已有纯文本")
         let backupSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("lyrimuse/Settings/LyricsBackupStore.swift"), encoding: .utf8)) ?? ""

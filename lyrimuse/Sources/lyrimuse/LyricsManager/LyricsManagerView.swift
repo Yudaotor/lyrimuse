@@ -1403,14 +1403,19 @@ struct LyricsManagerView: View {
     @ViewBuilder
     private var emptyListState: some View {
         let searching = !committedSearchText.isEmpty
-        if let found = libraryMatches, found.token == libraryMatchesToken, found.count > 0 {
+        let found = libraryMatches.flatMap { $0.token == libraryMatchesToken && $0.count > 0 ? $0 : nil }
+        switch LyricsManagerEmptyState.resolve(unreadable: store.unreadable != nil, foundElsewhere: found != nil,
+                                               filtering: hasActiveFilters || searching) {
+        case .unreadable:
+            unreadableState
+        case .foundElsewhere:
             ContentUnavailableView {
                 // 只选了一样时点名是哪一类。
                 Label(activeFilters.count == 1 ? String(format: L10n.t("「%@」中无匹配的歌曲"), activeFilters[0].name)
                                                : L10n.t("无符合条件的歌曲"),
                       systemImage: "line.3.horizontal.decrease.circle")
             } description: {
-                Text(String(format: L10n.plural("全部歌曲中找到 %@ 首", count: found.count), found.count.formatted()))
+                Text(String(format: L10n.plural("全部歌曲中找到 %@ 首", count: found?.count ?? 0), (found?.count ?? 0).formatted()))
             } actions: {
                 HStack(spacing: 8) {
                     Button(L10n.t("在全部歌曲中查找"), action: resetFilters)
@@ -1418,7 +1423,7 @@ struct LyricsManagerView: View {
                 }
                 .settingsGlassButtons()
             }
-        } else if hasActiveFilters || searching {
+        case .filtered:
             ContentUnavailableView {
                 Label(L10n.t("无符合条件的歌曲"), systemImage: "line.3.horizontal.decrease.circle")
             } description: {
@@ -1433,10 +1438,45 @@ struct LyricsManagerView: View {
                         .settingsGlassButtons()
                 }
             }
-        } else {
+        case .noRecords:
             ContentUnavailableView(L10n.t("暂无歌词记录"), systemImage: "music.note.list",
                                    description: Text(L10n.t("播放过的歌曲将显示在这里")))
         }
+    }
+
+    /// 记录文件读不出来:照实说,给重读和从自动备份恢复(没有备份时不给)。
+    private var unreadableState: some View {
+        ContentUnavailableView {
+            Label(L10n.t("无法读取歌词记录"), systemImage: "exclamationmark.triangle")
+        } description: {
+            if store.unreadable?.keepsLyricsFiles == true {
+                Text(L10n.t("歌词文件夹中的文件仍在"))
+            }
+        } actions: {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { unreadableActions }
+                VStack(spacing: 8) { unreadableActions }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var unreadableActions: some View {
+        Button(L10n.t("重新读取"), action: refreshWithFeedback)
+            .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
+            .fixedSize()
+        if store.unreadable?.hasBackups == true {
+            SettingsGlassActionMenu(title: L10n.t("从自动备份恢复…"), height: 24,
+                                    entries: LyricsBackupStore.autoSnapshots().map { snapshot in
+                .action(Self.snapshotTitle(snapshot)) { requestRestore(snapshot) }
+            })
+        }
+    }
+
+    private func requestRestore(_ snapshot: LyricsBackupStore.Snapshot) {
+        pendingRestoreSnapshot = snapshot
+        showRestoreSnapshotConfirm = true
     }
 
     /// 生效中的一样筛选。`name` 是选的那一项本身,`title` 是胶囊上写的(来源、歌手、专辑带上是哪一样)。
@@ -1599,9 +1639,8 @@ struct LyricsManagerView: View {
                 Text(Image(systemName: "ellipsis"))
             }
             .menuIndicator(.hidden)
-            .settingsGlassMenu()
+            .settingsGlassMenu(help: L10n.t("更多"))
             .accessibilityLabel(L10n.t("更多"))
-            .help(L10n.t("更多"))
         }
         .font(.system(size: 14, weight: .medium))
         .frame(height: 32)
@@ -1630,15 +1669,22 @@ struct LyricsManagerView: View {
         if pendingCleanupKeys.count > shown.count {
             lines.append(String(format: L10n.t("还有 %@ 条"), (pendingCleanupKeys.count - shown.count).formatted()))
         }
+        if cleanupTakesBackup { lines += ["", L10n.t("删除前会自动备份，可在「⋯」菜单中恢复")] }
         return lines.joined(separator: "\n")
+    }
+
+    /// 清理这几条之前会不会先自动备份。
+    private var cleanupTakesBackup: Bool {
+        !pendingCleanupKeys.isEmpty && store.deletionTakesSnapshot(count: pendingCleanupKeys.count)
     }
 
     private func performCleanup() {
         // 确认框开着期间可能有一条刚补到歌词、或者成了正在放的那首:按此刻的判据再筛一遍,只删仍然无效的。
         let victims = Set(pendingCleanupKeys).intersection(cleanupKeys)
         guard !victims.isEmpty else { return }
+        let promised = cleanupTakesBackup
         Task {
-            await store.delete(keys: victims)
+            await store.delete(keys: victims, snapshot: promised)
             selectedKeys.subtract(victims)
             dropEditorIfEntryGone()
         }
@@ -2109,7 +2155,7 @@ struct LyricsManagerView: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
-            } else if sortedFiltered.isEmpty {
+            } else if store.unreadable != nil || sortedFiltered.isEmpty {
                 // 「正在搜索」占位行也过同一套筛选,被挡住时列表照样是空的,别因为有占位行就不出这一页。
                 emptyListState
                     .task(id: libraryMatchesToken) { await countLibraryMatches() }
@@ -2456,7 +2502,7 @@ struct LyricsManagerView: View {
             }
             // store.lastError 跟选中状态无关、永远有地方显示:批量删完选中清空、右侧变回空占位时,
             // 「写入本地记录文件失败」这类错误没有别的宿主。
-            if let error = store.lastError {
+            if let error = store.footerError {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.red)
@@ -2820,12 +2866,20 @@ struct LyricsManagerView: View {
     // "其中 N 条是人工修正过的" 单独成一条:那是这批里唯一删了真找不回来的东西(其余条目
     // 下次播放会重新解析),属于决策信息,值得在确认这一刻单独点出来。
     private var batchDeleteMessage: String {
-        if pendingDeleteKeys.count == 1 {
-            return L10n.t("已导出的歌词文件将一并删除。再次播放这首歌曲时会重新匹配，结果可能不同")
+        let notice = deletionNotice
+        let manual: Int
+        switch notice.manual {
+        case _ where pendingDeleteKeys.count == 1:
+            var lines = [L10n.t("已导出的歌词文件将一并删除。再次播放这首歌曲时会重新匹配，结果可能不同")]
+            if case .thisOne(let recoverable) = notice.manual {
+                lines.append(recoverable ? L10n.t("此歌词经过人工修正，删除前会自动备份，可在「⋯」菜单中恢复")
+                                         : L10n.t("此歌词经过人工修正，删除后无法恢复"))
+            }
+            return lines.joined(separator: "\n")
+        case .some(let n): manual = n
+        case .none, .thisOne: manual = 0
         }
-        let pending = Set(pendingDeleteKeys)
-        let manual = store.summaries.filter { pending.contains($0.key) && $0.isManualOriginal }.count
-        if store.deletionTakesSnapshot(count: pendingDeleteKeys.count) {
+        if notice.promisesBackup {
             guard manual > 0 else {
                 return L10n.t("已导出的歌词文件将一并删除。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同")
             }
@@ -2837,11 +2891,18 @@ struct LyricsManagerView: View {
         return L10n.t("已导出的歌词文件将一并删除，此操作无法撤销。再次播放这些歌曲时会重新匹配，结果可能不同")
     }
 
+    /// 确认框该说哪几件事,删的时候也按它答应过的来。
+    private var deletionNotice: LyricsDeletionNotice {
+        let pending = Set(pendingDeleteKeys)
+        return .resolve(count: pendingDeleteKeys.count,
+                        manual: store.summaries.filter { pending.contains($0.key) && $0.isManualOriginal }.count,
+                        backup: store.deletionTakesSnapshot(count: pendingDeleteKeys.count))
+    }
+
     private func performPendingDelete() {
         let victims = Set(pendingDeleteKeys)
         guard !victims.isEmpty else { return }
-        // 单条的确认框不提备份,不算答应过。
-        let promised = victims.count > 1 && store.deletionTakesSnapshot(count: victims.count)
+        let promised = deletionNotice.promisesBackup
         Task {
             await store.delete(keys: victims, snapshot: promised)
             // 已删的 key 必须自己从选中集合里拿掉,别指望 SwiftUI 替你收拾。
@@ -3171,9 +3232,11 @@ struct LyricsManagerView: View {
             } label: {
                 Label(L10n.t("清空全部缓存…"), systemImage: "trash")
             }
+            // 读不出来时不知道有多少条,也备份不了里面的内容。
+            .disabled(store.unreadable != nil)
         } header: {
-            Text(String(format: L10n.t("共 %d 条，占用 %@"),
-                        store.summaries.count, cacheSizeText))
+            Text(store.unreadable != nil ? L10n.t("无法读取歌词记录")
+                                         : String(format: L10n.t("共 %d 条，占用 %@"), store.summaries.count, cacheSizeText))
         }
         // 时间轴校正值单独一段、单独一个清空入口:它跟歌词内容存在两个完全不同的地方
         // (UserDefaults vs 缓存 JSON + lyrics/ 文件夹),清哪一个都不该连带另一个。
@@ -3209,12 +3272,9 @@ struct LyricsManagerView: View {
             Section {
                 ForEach(snapshots) { snapshot in
                     Button {
-                        pendingRestoreSnapshot = snapshot
-                        showRestoreSnapshotConfirm = true
+                        requestRestore(snapshot)
                     } label: {
-                        // 纯排版,不进 L10n —— 两侧都是已本地化好的片段(DateFormatter / ByteCountFormatter)。
-                        Label("\(Self.snapshotDateText(snapshot.date))（\(Self.byteText(snapshot.bytes))）…",
-                              systemImage: "clock.arrow.circlepath")
+                        Label(Self.snapshotTitle(snapshot), systemImage: "clock.arrow.circlepath")
                     }
                 }
             } header: {
@@ -3239,6 +3299,11 @@ struct LyricsManagerView: View {
     // 字节数的地方,再各自 new 一个 ByteCountFormatter 迟早分叉(见那边的头注)。
     private var cacheSizeText: String {
         EnrichCacheStore.byteText(store.totalSizeBytes)
+    }
+
+    /// 一份自动备份在菜单里写的。纯排版,不进 L10n:两侧都是已本地化好的片段(DateFormatter / ByteCountFormatter)。
+    private static func snapshotTitle(_ snapshot: LyricsBackupStore.Snapshot) -> String {
+        "\(snapshotDateText(snapshot.date))（\(byteText(snapshot.bytes))）…"
     }
 
     // 自动备份那一行的两段文字。static 是因为它们在 Menu 的 ForEach 里被调,不碰任何
@@ -3274,7 +3339,8 @@ struct LyricsManagerView: View {
     private func refreshPlaceholder() {
         let playback = PlaybackCoordinator.shared
         // 只要歌名:引擎有歌名就解析,播放器不报歌手的(网易云云盘)也照样建条目。
-        guard !playback.title.isEmpty else {
+        // 记录文件读不出来时不知道这首有没有,不摆「正在搜索」。
+        guard !playback.title.isEmpty, store.unreadable == nil else {
             placeholderSummary = nil
             return
         }
@@ -3912,9 +3978,8 @@ struct LyricsManagerView: View {
             Text(Image(systemName: "ellipsis"))
         }
         .menuIndicator(.hidden)
-        .settingsGlassMenu()
+        .settingsGlassMenu(help: L10n.t("更多"))
         .accessibilityLabel(L10n.t("更多"))
-        .help(L10n.t("更多"))
         .modifier(writebackHooks(summary))
     }
 

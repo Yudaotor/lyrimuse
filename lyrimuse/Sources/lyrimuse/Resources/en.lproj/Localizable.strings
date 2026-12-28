@@ -47,6 +47,8 @@
 "%1$@（%2$@）" = "%1$@ (%2$@)";
 "%1$@，另有 %2$@ 处时间相差超过 0.5 秒" = "%1$@, plus %2$@ spots off by over 0.5 s beyond that";
 "%1$@，另有 %2$@ 处时间相差超过 0.5 秒#one" = "%1$@, plus %2$@ spot off by over 0.5 s beyond that";
+"%1$@，存入 %2$@ 份" = "%1$@, Save %2$@ Files";
+"%1$@，存入 %2$@ 份#one" = "%1$@, Save %2$@ File";
 "%1$@：%2$@" = "%1$@: %2$@";
 "%1$@；%2$@" = "%1$@. %2$@";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致" = "Only %2$d of %1$d candidates were corroborated; their lyrics may differ";
@@ -523,6 +525,7 @@
 "与 %@ 正文相同" = "Same lyrics as %@";
 "与 Apple Music 目录中的曲名吻合" = "Matches a title in the Apple Music catalog";
 "与 Spotify 的连接已过期，Spotify 上播放的歌曲未记录到 Last.fm" = "The connection to Spotify has expired, so songs played on Spotify aren’t being scrobbled";
+"与其他文件对应同一首歌曲，未使用" = "Same song as another file, not used";
 "与其他文件对应同一首歌曲，未使用 %@" = "Same song as another file, not used %@";
 "与其他用户交流，也可在此提问或提出建议" = "Chat with other users, ask questions or suggest features";
 "与同曲条目共用" = "Shared with other entries of the same song";
@@ -681,6 +684,7 @@
 "从歌词文件夹导入的歌词优先使用（+300），其他来源提供带逐字时间轴等明显更好的版本时仍可胜出" = "Lyrics imported from a folder are preferred (+300); another source can still win with a clearly better version, such as one with word timing";
 "从此句开始播放" = "Play from this line";
 "从自动备份恢复" = "Restore from Auto Backup";
+"从自动备份恢复…" = "Restore from Auto Backup…";
 "从资料库删除" = "Delete from Library";
 "代理" = "Proxy";
 "代理服务器" = "Proxy Server";
@@ -1308,6 +1312,8 @@
 "字节跳动旗下的音乐平台" = "ByteDance’s music service";
 "存储" = "Storage";
 "存储空间" = "storage space";
+"存入导入库 %@ 份" = "Save %@ Files to the Import Library";
+"存入导入库 %@ 份#one" = "Save %@ File to the Import Library";
 "存在差异" = "Different";
 "存在标题更吻合的候选，撤销逐字加分" = "A candidate matches the title better, so the word-timing bonus is withdrawn";
 "孟加拉语" = "Bangla";
@@ -2186,6 +2192,7 @@
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "Can’t read %@’s lyrics cache — click to see what to do";
 "无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "Last.fm listens can’t be read. Choose the sources that aren’t on Last.fm";
 "无法读取所选文件" = "Couldn’t read the selected file";
+"无法读取歌词记录" = "Couldn’t Read the Lyrics Records";
 "无法读取此备份：可能未开启 iCloud Drive，或该文件夹尚未同步" = "Can’t read this backup. iCloud Drive may be off, or the folder hasn’t synced yet";
 "无法读取此文件" = "Couldn’t read this file";
 "无法读取该应用的标识，请选择其他应用" = "Couldn’t read this app’s identifier. Try another one";
@@ -2685,6 +2692,7 @@
 "歌词放在菜单栏那一行正中，有刘海时跨过刘海接着显示" = "Lyrics sit in the middle of the menu bar row and continue across the notch on screens that have one";
 "歌词文件夹" = "Lyrics Folder";
 "歌词文件夹与本地记录文件占用的磁盘空间" = "Disk space used by the lyrics folder and the local records file";
+"歌词文件夹中的文件仍在" = "The files in the lyrics folder are still there";
 "歌词文字与 %@ 相同" = "Same lyrics text as %@";
 "歌词文字和每行时间均与列表中的某条候选相同，且未额外提供逐字时间轴、译文或读音" = "Same words and line times as another candidate in the list, with no extra word timing, translation or romanization";
 "歌词文字和每行时间均相同（未比较逐字时间和译文）；该候选仍可能包含其他来源没有的逐字时间轴或译文" = "Same words and line times (word timing and translations aren’t compared). This candidate may still carry word timing or a translation the other source lacks";
@@ -2815,6 +2823,8 @@
 "此次请求耗时较长。如已出现系统对话框，请先处理；如未找到对话框，可直接在系统设置中手动开启" = "This is taking longer than usual. If a system dialog appeared, respond to it there. If you don’t see one, you can turn this on in System Settings instead";
 "此歌曲被标记为纯音乐" = "This song is marked as instrumental";
 "此歌词无时间戳，无法随播放高亮或自动滚动" = "These lyrics have no timing, so they can’t highlight or auto-scroll along with playback";
+"此歌词经过人工修正，删除前会自动备份，可在「⋯」菜单中恢复" = "These lyrics were edited manually. A backup is made first, and you can restore it from the “⋯” menu";
+"此歌词经过人工修正，删除后无法恢复" = "These lyrics were edited manually and can’t be recovered once deleted";
 "此浏览器中安装的网页 App 已自动识别，无需配对" = "Web apps installed from this browser are recognized automatically, no pairing needed";
 "此浏览器未运行，或未打开任何标签页。请打开浏览器并载入任意网页后再次检测" = "This browser isn’t running or has no open tabs. Open it with any page loaded, then check again";
 "此版本打包时未同步歌词引擎的版本号。功能不受影响，歌词引擎的代码与 App 为同一版本，无需任何操作" = "This build shipped with a stale version number for the lyrics engine. Nothing is broken — the lyrics engine runs the same code as the app, and there’s nothing you need to do";
@@ -3142,6 +3152,7 @@
 "约 %@ 小时#one" = "about %@ hour";
 "纯文本" = "Plain text";
 "纯文本格式，不含账号凭证、外观与快捷键；完整迁移请使用「备份与迁移」" = "Plain text. Account credentials, appearance and shortcuts aren’t included; to migrate everything, use Backup & Migration";
+"纯文本歌词不存入导入库" = "Plain-text lyrics aren’t saved to the import library";
 "纯文本（无时间戳）" = "Plain text (no timing)";
 "纯色" = "Solid";
 "纯音乐" = "Instrumental";
@@ -3485,6 +3496,7 @@
 "请求过多，稍后将自动重试" = "Too many requests — will retry";
 "请求频率" = "request rate";
 "请确认你有权使用此脚本及其访问的服务" = "Make sure you have the right to use this script and the services it accesses";
+"请确认对应的歌曲 %@" = "Confirm the matching song %@";
 "请确认已登录 Discord；如仍无法连接，请退出 Discord 后重新打开" = "Make sure you’re signed in to Discord. If it still won’t connect, quit Discord and open it again";
 "请稍后重试" = "Try again later";
 "读不到 QQ 音乐的播放信息" = "Can’t read what QQ Music is playing";
@@ -3782,6 +3794,7 @@
 "重新自动匹配" = "Auto re-match";
 "重新自动匹配选中的 %@ 首" = "Auto Re-Match %@ Selected";
 "重新请求" = "Ask Again";
+"重新读取" = "Read Again";
 "重新读取全部收听历史" = "Reload Full Listening History";
 "重新运行引导…" = "Run Setup Guide Again…";
 "重新连接" = "Reconnect";

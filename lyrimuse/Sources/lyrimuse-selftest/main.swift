@@ -51,6 +51,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "lyrics-credit", summary: "社区歌词的署名:地址只认核过的 / 收尾那一行的显示时段 / 存取一字段不少 / 各显示处接线", run: runLyricsCreditTests),
     TestGroup(name: "lyrics-search-review", summary: "搜索小窗:逐句时间差和小结 / 候选行数 / 来源配色 / 空状态按钮 / 「采用」的说法", run: runLyricsSearchReviewTests),
     TestGroup(name: "lyrics-manager", summary: "歌词管理:列宽 / 写回合并 / 备份归档 / 重匹配 / 锁定 / 排序", run: runLyricsManagerTests),
+    TestGroup(name: "lyrics-manager-review", summary: "歌词管理:读不出来和真没有记录 / 导入文件夹的计数、去重和说法 / 删除清理确认框 / 菜单项说明", run: runLyricsManagerReviewTests),
     TestGroup(name: "lyrics-edit", summary: "逐字歌词只改字 / 歌词窗口外部编辑器:摊开的文本 / 套回逐字 / 整行歌词跟着改 / 工作副本与存回来的判定", run: runLyricsEditTests),
     TestGroup(name: "playback-position", summary: "播放位置:外推伺服 / 锚点 / seek / 浏览器探针", run: runPlaybackPositionTests),
     TestGroup(name: "playback-source", summary: "播放源加固:轮询单飞 / 停播清理 / 焦点宽限归类 / 最近记录计次与拼页 / 广告探针与跳过复核 / 资料库删除 / 缓存读取与退避", run: runPlaybackSourceHardeningTests),

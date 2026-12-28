@@ -308,6 +308,20 @@ public final class EnrichCacheStore: ObservableObject {
     /// 界面上那条红字:写入失败优先(那是用户刚做的事没做成)。
     public var lastError: String? { editError ?? loadError }
 
+    /// 整份记录文件读不出来(内容坏了、没有读的权限)。跟「真的没有记录」分开:那时列表也是空的,但歌词文件多半还在。
+    struct UnreadableLibrary: Equatable {
+        /// 歌词文件夹里还有歌词文件。
+        var keepsLyricsFiles: Bool
+        /// 有自动备份可以恢复。
+        var hasBackups: Bool
+    }
+    /// 上一次整份读盘失败时的情形,读成功就清(11 章决策 218)。
+    @Published private(set) var unreadable: UnreadableLibrary?
+    /// 列表中间已经在说读不出来时,底下的红字只留写入失败。
+    var footerError: String? { unreadable == nil ? lastError : editError }
+    /// 解不开的那一版记录文件:没换过就不用每次轮询都整份再解一遍。
+    private var damagedFingerprint: FileFingerprint?
+
     /// 换了一首歌之类:上一首的写入失败不该挂在这一首的详情页上。
     public func dismissEditError() { editError = nil }
     // 缓存 JSON 文件本身 + lyrics/ 权威源文件夹里所有文件的总大小——"歌词管理"侧栏「⋯」菜单
@@ -523,6 +537,7 @@ public final class EnrichCacheStore: ObservableObject {
            !(await overlayChanged(cacheFingerprint: fp)) {
             return
         }
+        if onlyIfChanged, unreadable != nil, let damagedFingerprint, damagedFingerprint == Self.fileFingerprint(cacheURL) { return }
         // "缓存占用"这个数字只是侧栏「⋯」里一个菜单段头,不是 List 要渲染的内容,别跟 JSON 解析捆在同一个
         // detached task 里让 summaries 多等一轮 lyrics/ 目录扫描:用 refreshSizeBytes()(delete 完刷新占用数字
         // 用的同一条路径)独立算、独立更新。
@@ -533,7 +548,8 @@ public final class EnrichCacheStore: ObservableObject {
             return
         }
         // @Published 同值赋值也会发变更通知,观察这个 store 的整个窗口跟着重算一遍 body:只在真的变了时赋值。
-        if summaries.isEmpty, !isLoading { isLoading = true }
+        // 读不出来的时候列表中间摆着按钮,轮询补读不换成「正在加载」;点「重新读取」才换。
+        if summaries.isEmpty, !isLoading, !(onlyIfChanged && unreadable != nil) { isLoading = true }
         defer { if isLoading { isLoading = false } }
         final class ResultBox: @unchecked Sendable {
             var raw: EnrichRawSnapshot?
@@ -544,6 +560,7 @@ public final class EnrichCacheStore: ObservableObject {
             var digest: LibraryDigest?
             var base: ReloadBase?
             var parseFailed = false
+            var unreadable: UnreadableLibrary?
             // 基线埋点(临时,见 LyricsManagerBaseline)——分段耗时在 detached 闭包里量,
             // 借这个盒子捎回 MainActor 一起打一条日志。
             var bytes = 0
@@ -563,6 +580,8 @@ public final class EnrichCacheStore: ObservableObject {
             box.bytes = snapshot.bytes
             guard var obj = snapshot.obj else {
                 box.parseFailed = snapshot.parseFailed
+                box.unreadable = UnreadableLibrary(keepsLyricsFiles: !LyricsBackupStore.hasNoLyricsFiles(in: lyricsDir),
+                                                   hasBackups: !LyricsBackupStore.autoSnapshots().isEmpty)
                 return
             }
             snapshot.obj = nil
@@ -606,6 +625,8 @@ public final class EnrichCacheStore: ObservableObject {
             loadedOverlayFingerprints = (box.pendingFingerprint, box.playingFingerprint)
             isReleased = false
             if loadError != nil { loadError = nil }
+            if unreadable != nil { unreadable = nil }
+            damagedFingerprint = nil
             applySummaries(bundle)
             setLibraryDigest(box.digest)
             scheduleReleaseIfUnheld()
@@ -619,7 +640,10 @@ public final class EnrichCacheStore: ObservableObject {
             lastLoadedFingerprint = nil
             // 内存里没有可用快照(见 isReleased 的注释):删除按传入的 key 交给引擎,不按空的 raw 算成「没有可删的」。
             isReleased = true
-            loadError = box.parseFailed ? L10n.t("解析本地记录文件失败") : L10n.t("读取本地记录文件失败")
+            let message = box.parseFailed ? L10n.t("解析本地记录文件失败") : L10n.t("读取本地记录文件失败")
+            if loadError != message { loadError = message }
+            if unreadable != box.unreadable { unreadable = box.unreadable }
+            damagedFingerprint = box.parseFailed ? box.fingerprint : nil
             // raw 是空的,不用为了建一份空列表去列举整个歌词目录。
             applySummaries(SummariesBundle(summaries: [], albumDisplayMap: [:], distinctArtists: [], distinctAlbums: []))
             setLibraryDigest(nil)
@@ -662,6 +686,8 @@ public final class EnrichCacheStore: ObservableObject {
         loadedOverlayFingerprints = (result.pendingFingerprint, result.playingFingerprint)
         isReleased = false
         if loadError != nil { loadError = nil }
+        if unreadable != nil { unreadable = nil }
+        damagedFingerprint = nil
         if let bundle = result.bundle {
             applySummaries(bundle)
             setLibraryDigest(result.digest)
@@ -1037,22 +1063,26 @@ public final class EnrichCacheStore: ObservableObject {
             Thread.sleep(forTimeInterval: 0.4)
         }
         // 全新安装、引擎还没写过缓存:库是空的,不是读失败,别亮红字。
-        guard FileManager.default.fileExists(atPath: cacheURL.path) else {
+        let exists = FileManager.default.fileExists(atPath: cacheURL.path)
+        let tRead = CFAbsoluteTimeGetCurrent()
+        let data = exists ? FileIO.read(cacheURL) : nil
+        out.readMS = LyricsManagerBaseline.ms(since: tRead)
+        out.bytes = data?.count ?? 0
+        let tParse = CFAbsoluteTimeGetCurrent()
+        let obj = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: [String: Any]] }
+        switch LyricsLibraryReadOutcome.resolve(exists: exists, read: data != nil, parses: obj != nil) {
+        case .absent:
             out.obj = [:]
             return out
-        }
-        let tRead = CFAbsoluteTimeGetCurrent()
-        guard let data = FileIO.read(cacheURL) else {
+        case .unreadable:
             return out
-        }
-        out.readMS = LyricsManagerBaseline.ms(since: tRead)
-        out.bytes = data.count
-        let tParse = CFAbsoluteTimeGetCurrent()
-        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: [String: Any]] else {
+        case .damaged:
             out.parseFailed = true
             return out
+        case .loaded:
+            break
         }
-        out.obj = obj.mapValues(EnrichCacheSlim.slim)
+        out.obj = obj?.mapValues(EnrichCacheSlim.slim)
         out.parseMS = LyricsManagerBaseline.ms(since: tParse)
         return out
     }
@@ -1896,7 +1926,8 @@ public final class EnrichCacheStore: ObservableObject {
     /// 再由它交给引擎收进缓存(adopt_restore),最后刷新列表。返回给用户看的一句结果;nil = 读不出这份快照。
     func restoreFromAutoSnapshot(_ snapshot: LyricsBackupStore.Snapshot) async -> String? {
         guard let result = await LyricsBackupStore.restoreAutoSnapshot(snapshot) else { return nil }
-        if !isReleased { await reloadAfterEdit() }
+        // 读不出来时也要重读:引擎收进这份备份时会把记录文件重新写一份。
+        if !isReleased || unreadable != nil { await reloadAfterEdit() }
         refreshSizeBytes()
         var lines = [String(format: L10n.plural("已恢复 %d 个歌词文件（新增 %d、覆盖 %d）", count: result.total),
                             result.total, result.added, result.overwritten)]

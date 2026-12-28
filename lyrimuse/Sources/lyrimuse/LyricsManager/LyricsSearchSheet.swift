@@ -1847,10 +1847,9 @@ struct LyricsSearchSheet: View {
             Text(Image(systemName: "ellipsis"))
         }
         .menuIndicator(.hidden)
-        .settingsGlassMenu()
+        .settingsGlassMenu(help: L10n.t("更多"))
         .fixedSize()
         .accessibilityLabel(L10n.t("更多"))
-        .help(L10n.t("更多"))
     }
 
     /// 标题行按钮的标签:`iconOnly` 时只留图标(标题仍是无障碍标签)。

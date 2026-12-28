@@ -10,27 +10,10 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "lyrics
 /// 交引擎 `import_lyrics_batch` 写入(`EnrichCacheStore.importLyricsBatch`,写之前打自动快照)。歌词库里没有对应歌曲、认得出歌手
 /// 歌名的文件默认按身份存进导入库,以后放到这首时用(11 章决策 151)。
 enum LyricsBatchImport {
-    /// 导入方式,rawValue 跟引擎 importModeManual / importModePrefer / importModeFill 一致。
-    enum Mode: String, CaseIterable, Identifiable {
-        case prefer, manual, fill
-        var id: String { rawValue }
-
-        var title: String {
-            switch self {
-            case .prefer: L10n.t("替换现有歌词")
-            case .manual: L10n.t("替换并锁定")
-            case .fill: L10n.t("只补没有歌词的歌曲")
-            }
-        }
-
-        var explanation: String {
-            switch self {
-            case .prefer: L10n.t("以后找到明显更好的版本（如带逐字时间轴）时仍会自动更换")
-            case .manual: L10n.t("记为手动调整，不再被自动更换")
-            case .fill: L10n.t("已有歌词的歌曲保持不变")
-            }
-        }
-    }
+    typealias Mode = LyricsBatchImportPlan.Mode
+    typealias Plan = LyricsBatchImportPlan.Plan
+    typealias Option = LyricsBatchImportPlan.Option
+    typealias Item = LyricsBatchImportPlan.Item
 
     /// 导入方式记在本机偏好里,下次打开照旧。
     static let modeDefaultsKey = "np:lyricsBatchImportMode"
@@ -39,65 +22,6 @@ enum LyricsBatchImport {
     static let maxTotalBytes = 200 << 20
     /// 暂存请求放这里,跟引擎 importStagingDir 是同一个目录。
     static let stagingDirectoryName = "lyrimuse-import-staging"
-
-    struct Plan: Decodable {
-        let items: [Item]
-    }
-
-    struct Option: Decodable, Hashable, Identifiable {
-        let key: String
-        let artist: String
-        let title: String
-        let album: String
-        let durationSecs: Double?
-        let hasLyrics: Bool
-        /// 有纯文本歌词(「只补」时导入纯文本不换掉它)。
-        let hasPlain: Bool?
-        let manual: Bool
-        let source: String?
-        var id: String { key }
-
-        enum CodingKeys: String, CodingKey {
-            case key, artist, title, album, manual, source
-            case durationSecs = "duration_secs"
-            case hasLyrics = "has_lyrics"
-            case hasPlain = "has_plain"
-        }
-    }
-
-    enum Status: String, Decodable {
-        case matched, ambiguous, unmatched, unrecognized, duplicate
-    }
-
-    struct Item: Decodable, Identifiable {
-        let id: Int
-        let files: [String]
-        let format: String?
-        let lines: Int?
-        let hasWordTiming: Bool?
-        let hasTranslation: Bool?
-        let hasRomanization: Bool?
-        let plainText: Bool?
-        let artist: String?
-        let title: String?
-        let album: String?
-        let status: Status
-        let key: String?
-        let options: [Option]?
-        /// 歌词库里没有对应歌曲、认得出歌手和歌名,可以存进导入库。
-        let canStore: Bool?
-
-        enum CodingKeys: String, CodingKey {
-            case id, files, format, lines, artist, title, album, status, key, options
-            case canStore = "can_store"
-            case hasWordTiming = "has_word_timing"
-            case hasTranslation = "has_translation"
-            case hasRomanization = "has_romanization"
-            case plainText = "plain_text"
-        }
-
-        var choices: [Option] { options ?? [] }
-    }
 
     struct Prepared {
         let folder: URL
@@ -223,6 +147,24 @@ enum LyricsBatchImport {
     }
 }
 
+extension LyricsBatchImportPlan.Mode {
+    var title: String {
+        switch self {
+        case .prefer: L10n.t("替换现有歌词")
+        case .manual: L10n.t("替换并锁定")
+        case .fill: L10n.t("只补没有歌词的歌曲")
+        }
+    }
+
+    var explanation: String {
+        switch self {
+        case .prefer: L10n.t("以后找到明显更好的版本（如带逐字时间轴）时仍会自动更换")
+        case .manual: L10n.t("记为手动调整，不再被自动更换")
+        case .fill: L10n.t("已有歌词的歌曲保持不变")
+        }
+    }
+}
+
 /// 打开歌词管理的「导入歌词文件夹」面板的请求(调试深链也走这里,见 AppActions.requestLyricsFolderImport)。
 struct LyricsBatchImportRequest: Identifiable {
     let id = UUID()
@@ -332,37 +274,21 @@ struct LyricsBatchImportSheet: View {
 
     // MARK: - 预览表
 
-    /// 一组最后对到哪首:用户挑过的,否则引擎认出的。
-    private func target(_ item: LyricsBatchImport.Item) -> LyricsBatchImport.Option? {
-        let key = choices[item.id] ?? item.key
-        return item.choices.first { $0.key == key }
+    private typealias Bucket = LyricsBatchImportPlan.Bucket
+
+    private var selection: LyricsBatchImportPlan.Selection {
+        .init(mode: mode, excluded: excluded, forced: forced, notStored: notStored, choices: choices)
     }
 
-    private enum Bucket: CaseIterable {
-        case ready, choose, manual, hasLyrics, unmatched, unrecognized, duplicate
-    }
+    private func target(_ item: LyricsBatchImport.Item) -> LyricsBatchImport.Option? { selection.target(item) }
 
-    private func bucket(_ item: LyricsBatchImport.Item) -> Bucket {
-        switch item.status {
-        case .unmatched: return .unmatched
-        case .unrecognized: return .unrecognized
-        case .duplicate: return .duplicate
-        case .matched, .ambiguous:
-            guard let t = target(item) else { return .choose }
-            if t.manual { return .manual }
-            // 纯文本盖不住已有的逐行歌词,引擎不写(applyImportBatchLocked)。
-            if mode == .fill || item.plainText == true, t.hasLyrics { return .hasLyrics }
-            // 「只补」时纯文本也不换掉已有的纯文本(引擎同一条规则)。
-            if mode == .fill, item.plainText == true, t.hasPlain == true { return .hasLyrics }
-            return .ready
-        }
-    }
-
-    private func bucketTitle(_ b: Bucket, count: Int) -> String {
-        let n = "\(count)"
+    private func bucketTitle(_ b: Bucket, items: [LyricsBatchImport.Item]) -> String {
+        let n = "\(items.count)"
         switch b {
         case .ready: return String(format: L10n.t("将导入 %@"), n)
-        case .choose: return String(format: L10n.t("对应多首歌曲，请选择 %@"), n)
+        case .choose:
+            return String(format: LyricsBatchImportPlan.asksToConfirm(items) ? L10n.t("请确认对应的歌曲 %@")
+                                                                             : L10n.t("对应多首歌曲，请选择 %@"), n)
         case .manual: return String(format: L10n.t("已人工修正，默认不导入 %@"), n)
         case .hasLyrics: return String(format: L10n.t("已有歌词，将跳过 %@"), n)
         case .unmatched: return String(format: L10n.t("歌词库中没有对应的歌曲 %@"), n)
@@ -371,30 +297,17 @@ struct LyricsBatchImportSheet: View {
         }
     }
 
-    private func isIncluded(_ item: LyricsBatchImport.Item) -> Bool {
-        switch bucket(item) {
-        case .ready: !excluded.contains(item.id)
-        case .manual: forced.contains(item.id)
-        case .unmatched: item.canStore == true && !notStored.contains(item.id)
-        default: false
-        }
-    }
-
     private func planList(_ plan: LyricsBatchImport.Plan) -> some View {
-        let grouped = Dictionary(grouping: plan.items, by: bucket)
+        let selection = selection
+        let grouped = Dictionary(grouping: plan.items, by: selection.bucket)
+        let superseded = selection.importing(plan.items).superseded
         return List {
             ForEach(Bucket.allCases, id: \.self) { b in
                 if let items = grouped[b], !items.isEmpty {
                     Section {
-                        ForEach(items) { item in row(item, bucket: b) }
+                        ForEach(items) { item in row(item, bucket: b, superseded: superseded.contains(item.id)) }
                     } header: {
-                        Text(bucketTitle(b, count: items.count))
-                    } footer: {
-                        if b == .unmatched, items.contains(where: { $0.canStore == true }) {
-                            Text(L10n.t("勾选的文件存入导入库，播放到对应歌曲时使用"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                        bucketHeader(b, items: items)
                     }
                 }
             }
@@ -402,11 +315,35 @@ struct LyricsBatchImportSheet: View {
         .listStyle(.inset)
     }
 
-    private func row(_ item: LyricsBatchImport.Item, bucket b: Bucket) -> some View {
+    /// 段标题;没有对应歌曲的那一段旁边说明勾着的会去哪,放不下就换到标题下面一行。
+    @ViewBuilder
+    private func bucketHeader(_ b: Bucket, items: [LyricsBatchImport.Item]) -> some View {
+        let title = Text(bucketTitle(b, items: items))
+        if b == .unmatched, items.contains(where: { $0.canStore == true }) {
+            let note = Text(L10n.t("勾选的文件存入导入库，播放到对应歌曲时使用"))
+                .font(.caption)
+                .fontWeight(.regular)
+                .foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    title.fixedSize()
+                    note.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    title
+                    note.fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } else {
+            title
+        }
+    }
+
+    private func row(_ item: LyricsBatchImport.Item, bucket b: Bucket, superseded: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             if b == .ready || b == .manual || (b == .unmatched && item.canStore == true) {
                 Toggle("", isOn: Binding(
-                    get: { isIncluded(item) },
+                    get: { selection.isIncluded(item) },
                     set: { on in
                         if b == .manual {
                             if on { forced.insert(item.id) } else { forced.remove(item.id) }
@@ -431,8 +368,12 @@ struct LyricsBatchImportSheet: View {
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            targetView(item, bucket: b)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                targetView(item)
+                // 勾着却没算进按钮上的数,说清楚为什么。
+                if superseded { rowNote(L10n.t("与其他文件对应同一首歌曲，未使用")) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 2)
     }
@@ -453,7 +394,7 @@ struct LyricsBatchImportSheet: View {
     }
 
     @ViewBuilder
-    private func targetView(_ item: LyricsBatchImport.Item, bucket b: Bucket) -> some View {
+    private func targetView(_ item: LyricsBatchImport.Item) -> some View {
         if item.status == .ambiguous {
             SettingsGlassMenuPicker(
                 selection: Binding(
@@ -481,13 +422,19 @@ struct LyricsBatchImportSheet: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                if b == .unmatched, item.canStore != true {
-                    Text(L10n.t("无法确定歌手，不存入"))
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
+                switch LyricsBatchImportPlan.storeRefusal(item) {
+                case .plainText: rowNote(L10n.t("纯文本歌词不存入导入库"))
+                case .unknownArtist: rowNote(L10n.t("无法确定歌手，不存入"))
+                case nil: EmptyView()
                 }
             }
         }
+    }
+
+    private func rowNote(_ text: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.tertiary)
     }
 
     /// 「歌名 · 歌手 · 专辑 · 4:31」。
@@ -504,8 +451,9 @@ struct LyricsBatchImportSheet: View {
 
     // MARK: - 底栏
 
-    private var selectedItems: [LyricsBatchImport.Item] {
-        (prepared?.plan.items ?? []).filter(isIncluded)
+    /// 真会导入的那几组。按钮上的数字、交给引擎的、结果页说的都是它。
+    private var importing: LyricsBatchImportPlan.Importing {
+        selection.importing(prepared?.plan.items ?? [])
     }
 
     private var footer: some View {
@@ -547,23 +495,30 @@ struct LyricsBatchImportSheet: View {
                     .keyboardShortcut(.cancelAction)
                     .settingsGlassButtons(inSheet: true)
                     .disabled(importPhase != nil)
-                let count = selectedItems.count
-                Button(importButtonTitle(count: count)) {
+                let importing = importing
+                Button(importButtonTitle(songs: importing.songs.count, stored: importing.stored.count)) {
                     Task { await runImport() }
                 }
                 .keyboardShortcut(.defaultAction)
                 .settingsProminentGlassButton(tint: .accentColor, inSheet: true)
-                .disabled(count == 0 || importPhase != nil)
+                .disabled(importing.isEmpty || importPhase != nil)
             }
         }
     }
 
-    private func importButtonTitle(count: Int) -> String {
+    /// 「导入 2 首，存入 4 份」:写进已有歌曲的和存进导入库的分开数,只有一样时只说那一样。
+    private func importButtonTitle(songs: Int, stored: Int) -> String {
         switch importPhase {
-        case .backingUp: L10n.t("正在备份歌词库…")
-        case .writing: L10n.t("正在导入…")
-        case nil: String(format: L10n.plural("导入 %@ 首", count: count), "\(count)")
+        case .backingUp: return L10n.t("正在备份歌词库…")
+        case .writing: return L10n.t("正在导入…")
+        case nil: break
         }
+        if songs == 0, stored > 0 {
+            return String(format: L10n.plural("存入导入库 %@ 份", count: stored), "\(stored)")
+        }
+        let imports = String(format: L10n.plural("导入 %@ 首", count: songs), "\(songs)")
+        guard stored > 0 else { return imports }
+        return String(format: L10n.plural("%1$@，存入 %2$@ 份", count: stored), imports, "\(stored)")
     }
 
     // MARK: - 动作
@@ -584,54 +539,26 @@ struct LyricsBatchImportSheet: View {
 
     private func runImport() async {
         guard let prepared, importPhase == nil else { return }
-        let chosen = Self.dedupe(selectedItems) { target($0)?.key }
-        let items: [[String: Any]] = chosen.compactMap { item in
+        let importing = importing
+        let items: [[String: Any]] = (importing.songs + importing.stored).compactMap { item in
             if item.status == .unmatched { return ["id": item.id, "key": "", "store": true] }
             guard let key = target(item)?.key else { return nil }
             var entry: [String: Any] = ["id": item.id, "key": key]
             if forced.contains(item.id) { entry["force"] = true }
             return entry
         }
-        let storing = chosen.filter { $0.status == .unmatched }.count
         importPhase = .backingUp
         importFailed = false
         let changed = await EnrichCacheStore.shared.importLyricsBatch(
             staging: prepared.staging, mode: mode.rawValue, items: items) { importPhase = $0 }
         importPhase = nil
         if let changed {
-            storedCount = storing
+            storedCount = importing.stored.count
             importedCount = changed
             LyricsBatchImport.discard(prepared.staging)
         } else {
             importFailed = true
             if closed { LyricsBatchImport.discard(prepared.staging) }
-        }
-    }
-
-    /// 同一首歌只导一组:挑歌之后几组对到同一首(「01. 晴天」挑了《晴天》、又有「周杰伦 - 晴天」),或几个子文件夹里有同一首
-    /// 库里没有的歌,各发一组的话后写的盖掉先写的、结果页也多算。留带逐字的、再是行数多的那组。
-    static func dedupe(_ items: [LyricsBatchImport.Item], target: (LyricsBatchImport.Item) -> String?) -> [LyricsBatchImport.Item] {
-        func groupKey(_ item: LyricsBatchImport.Item) -> String? {
-            if item.status == .unmatched {
-                guard let title = item.title, !title.isEmpty else { return nil }
-                return "id:" + (item.artist ?? "").lowercased() + "|" + title.lowercased()
-            }
-            return target(item).map { "key:" + $0 }
-        }
-        func better(_ a: LyricsBatchImport.Item, _ b: LyricsBatchImport.Item) -> Bool {
-            let wa = a.hasWordTiming == true, wb = b.hasWordTiming == true
-            if wa != wb { return wa }
-            return (a.lines ?? 0) > (b.lines ?? 0)
-        }
-        var best: [String: LyricsBatchImport.Item] = [:]
-        for item in items {
-            guard let k = groupKey(item) else { continue }
-            if let cur = best[k], !better(item, cur) { continue }
-            best[k] = item
-        }
-        return items.filter { item in
-            guard let k = groupKey(item) else { return true }
-            return best[k]?.id == item.id
         }
     }
 }

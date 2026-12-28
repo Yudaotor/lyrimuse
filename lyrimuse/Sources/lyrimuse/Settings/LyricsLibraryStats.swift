@@ -208,6 +208,12 @@ struct LyricsLibraryStatsPanel: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+                } else if store.unreadable != nil {
+                    SettingsRawRow(insetToText: true, icon: "exclamationmark.triangle") {
+                        Text(L10n.t("无法读取歌词记录"))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
                 } else if counts.total == 0 {
                     // 空库不是错误,是新装的常态 —— 说清楚下一步会发生什么,别摆一排 0、也别画一条空比例条。
                     SettingsRawRow(insetToText: true, icon: "music.note.list") {

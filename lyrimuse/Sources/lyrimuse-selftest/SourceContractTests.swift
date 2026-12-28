@@ -5826,7 +5826,7 @@ func runSourceContractSettingsTests() {
                     && entryGo.contains("`json:\"\(LyricsConfirmation.entryKey),omitempty\"`"),
                     true, "歌词管理: 「歌词正确」走 confirm_lyrics,字段名和错误码跟引擎一致")
         // 列表空着就出那一页说明:占位行也过筛选,不能因为有占位行就留一片空白。
-        expectEqual(sourceHas(manager, "} else if sortedFiltered.isEmpty {") && !sourceHas(manager, "placeholderSummary == nil {\nemptyListState"),
+        expectEqual(sourceHas(manager, "} else if store.unreadable != nil || sortedFiltered.isEmpty {") && !sourceHas(manager, "placeholderSummary == nil {\nemptyListState"),
                     true, "歌词管理: 列表空着就说明原因,不看有没有占位行")
         // 在某一类里搜不到时整库按同一个词数一遍,放在后台;跟列表筛选用同一个谓词。
         let countBody = sourceBody("private func countLibraryMatches()", in: manager)
@@ -5844,12 +5844,12 @@ func runSourceContractSettingsTests() {
         let deleteBody = sourceBody("public func delete(keys: Set<String>, snapshot promised: Bool = false) async", in: storeSource)
         let wording = sourceBody("func deletionTakesSnapshot(count: Int) -> Bool {", in: storeSource)
         expectEqual([sourceHas(deleteBody, "var snapshot = promised || victims.count >= Self.autoSnapshotDeleteThreshold\nif !snapshot { snapshot = await Task.detached(priority: .userInitiated) { Self.missesTrash(lyricsDir: lyricsDir) }.value }\nif snapshot {"),
-                     sourceBody("private var batchDeleteMessage", in: manager).contains("store.deletionTakesSnapshot(count: pendingDeleteKeys.count)"),
+                     sourceBody("private var deletionNotice", in: manager).contains("store.deletionTakesSnapshot(count: pendingDeleteKeys.count)"),
                      sourceBody("private var batchSelectionPanel", in: manager).contains("store.deletionTakesSnapshot(count: picked.count)"),
                      sourceHas(wording, "guard let trashVolume, trashVolume.lyricsDir == Self.lyricsDir else { return true }"),
                      wording.contains("missesTrash("),
                      sourceHas(sourceBody("func refreshTrashVolume()", in: storeSource), "guard dir == Self.lyricsDir else { return }"),
-                     sourceHas(sourceBody("private func performPendingDelete()", in: manager), "let promised = victims.count > 1 && store.deletionTakesSnapshot(count: victims.count)\nTask {\nawait store.delete(keys: victims, snapshot: promised)"),
+                     sourceHas(sourceBody("private func performPendingDelete()", in: manager), "let promised = deletionNotice.promisesBackup\nTask {\nawait store.delete(keys: victims, snapshot: promised)"),
                      sourceCount(manager, "store.refreshTrashVolume()") == 2,
                      sourceHas(manager, ".onReceive(FeatureSettingsStore.shared.$lyricsDir.dropFirst().removeDuplicates().receive(on: DispatchQueue.main))")],
                     [true, true, true, true, false, true, true, true, true],

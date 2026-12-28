@@ -47,6 +47,8 @@
 "%1$@（%2$@）" = "%1$@ (%2$@)";
 "%1$@，另有 %2$@ 处时间相差超过 0.5 秒" = "%1$@, außerdem %2$@ Stellen über 0,5 s versetzt";
 "%1$@，另有 %2$@ 处时间相差超过 0.5 秒#one" = "%1$@, außerdem %2$@ Stelle über 0,5 s versetzt";
+"%1$@，存入 %2$@ 份" = "%1$@, %2$@ Dateien speichern";
+"%1$@，存入 %2$@ 份#one" = "%1$@, %2$@ Datei speichern";
 "%1$@：%2$@" = "%1$@: %2$@";
 "%1$@；%2$@" = "%1$@. %2$@";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致" = "Nur %2$d von %1$d Treffern wurden bestätigt; die Texte können abweichen";
@@ -523,6 +525,7 @@
 "与 %@ 正文相同" = "Gleicher Liedtext wie %@";
 "与 Apple Music 目录中的曲名吻合" = "Passt zu einem Titel im Apple Music-Katalog";
 "与 Spotify 的连接已过期，Spotify 上播放的歌曲未记录到 Last.fm" = "Die Verbindung zu Spotify ist abgelaufen, daher werden auf Spotify gespielte Titel nicht gescrobbelt";
+"与其他文件对应同一首歌曲，未使用" = "Gleicher Titel wie eine andere Datei, nicht verwendet";
 "与其他文件对应同一首歌曲，未使用 %@" = "Gleicher Titel wie eine andere Datei, nicht verwendet %@";
 "与其他用户交流，也可在此提问或提出建议" = "Tausche dich mit anderen aus, stelle Fragen oder schlage Funktionen vor";
 "与同曲条目共用" = "Mit anderen Einträgen desselben Titels geteilt";
@@ -681,6 +684,7 @@
 "从歌词文件夹导入的歌词优先使用（+300），其他来源提供带逐字时间轴等明显更好的版本时仍可胜出" = "Aus einem Ordner importierte Liedtexte werden bevorzugt (+300). Eine andere Quelle kann mit einer deutlich besseren Version, etwa mit Wort-Timing, trotzdem gewinnen";
 "从此句开始播放" = "Ab dieser Zeile abspielen";
 "从自动备份恢复" = "Aus Auto-Backup wiederherstellen";
+"从自动备份恢复…" = "Aus Auto-Backup wiederherstellen …";
 "从资料库删除" = "Aus Mediathek löschen";
 "代理" = "Proxy";
 "代理服务器" = "Proxyserver";
@@ -1308,6 +1312,8 @@
 "字节跳动旗下的音乐平台" = "Musikdienst von ByteDance";
 "存储" = "Speicher";
 "存储空间" = "Speicherplatz";
+"存入导入库 %@ 份" = "%@ Dateien in der Import-Bibliothek speichern";
+"存入导入库 %@ 份#one" = "%@ Datei in der Import-Bibliothek speichern";
 "存在差异" = "Abweichend";
 "存在标题更吻合的候选，撤销逐字加分" = "Ein Treffer passt besser zum Titel, daher entfällt der Wort-Timing-Bonus";
 "孟加拉语" = "Bengalisch";
@@ -2186,6 +2192,7 @@
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "Liedtext-Cache von %@ nicht lesbar – klicke für Hilfe";
 "无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "Last.fm-Wiedergaben können nicht gelesen werden. Wähle die Quellen, die nicht auf Last.fm sind";
 "无法读取所选文件" = "Die ausgewählte Datei kann nicht gelesen werden";
+"无法读取歌词记录" = "Liedtext-Datensätze nicht lesbar";
 "无法读取此备份：可能未开启 iCloud Drive，或该文件夹尚未同步" = "Backup nicht lesbar. iCloud Drive ist eventuell aus oder der Ordner ist noch nicht synchronisiert";
 "无法读取此文件" = "Diese Datei kann nicht gelesen werden";
 "无法读取该应用的标识，请选择其他应用" = "Kennung dieser App nicht lesbar. Wähle eine andere";
@@ -2685,6 +2692,7 @@
 "歌词放在菜单栏那一行正中，有刘海时跨过刘海接着显示" = "Der Liedtext steht mittig in der Menüleiste und läuft bei einer Notch auf der anderen Seite weiter";
 "歌词文件夹" = "Liedtext-Ordner";
 "歌词文件夹与本地记录文件占用的磁盘空间" = "Speicherplatz für den Liedtextordner und die lokale Eintragsdatei";
+"歌词文件夹中的文件仍在" = "Die Dateien im Liedtext-Ordner sind noch vorhanden";
 "歌词文字与 %@ 相同" = "Gleicher Liedtext wie %@";
 "歌词文字和每行时间均与列表中的某条候选相同，且未额外提供逐字时间轴、译文或读音" = "Gleicher Text und gleiche Zeilenzeiten wie ein anderer Treffer in der Liste, ohne zusätzliches Wort-Timing, Übersetzung oder Umschrift";
 "歌词文字和每行时间均相同（未比较逐字时间和译文）；该候选仍可能包含其他来源没有的逐字时间轴或译文" = "Gleicher Text und gleiche Zeilenzeiten (Wort-Timing und Übersetzungen nicht verglichen). Dieser Treffer kann trotzdem Wort-Timing oder eine Übersetzung haben, die der anderen Quelle fehlt";
@@ -2815,6 +2823,8 @@
 "此次请求耗时较长。如已出现系统对话框，请先处理；如未找到对话框，可直接在系统设置中手动开启" = "Das dauert länger als üblich. Falls ein Systemdialog erschienen ist, reagiere dort darauf. Siehst du keinen, kannst du die Option auch in den Systemeinstellungen aktivieren";
 "此歌曲被标记为纯音乐" = "Dieser Titel ist als Instrumental markiert";
 "此歌词无时间戳，无法随播放高亮或自动滚动" = "Dieser Liedtext hat kein Timing und kann bei der Wiedergabe weder hervorgehoben noch automatisch gescrollt werden";
+"此歌词经过人工修正，删除前会自动备份，可在「⋯」菜单中恢复" = "Dieser Liedtext wurde manuell bearbeitet. Vorher wird automatisch ein Backup erstellt, das du im Menü „⋯“ wiederherstellen kannst";
+"此歌词经过人工修正，删除后无法恢复" = "Dieser Liedtext wurde manuell bearbeitet und ist nach dem Löschen nicht wiederherstellbar";
 "此浏览器中安装的网页 App 已自动识别，无需配对" = "Aus diesem Browser installierte Web-Apps werden automatisch erkannt, Koppeln ist nicht nötig";
 "此浏览器未运行，或未打开任何标签页。请打开浏览器并载入任意网页后再次检测" = "Dieser Browser läuft nicht oder hat keine offenen Tabs. Öffne ihn mit einer beliebigen Seite und prüfe dann erneut";
 "此版本打包时未同步歌词引擎的版本号。功能不受影响，歌词引擎的代码与 App 为同一版本，无需任何操作" = "Dieser Build enthält eine veraltete Versionsnummer der Liedtext-Engine. Nichts ist kaputt – die Engine führt denselben Code wie die App aus und du musst nichts tun";
@@ -3142,6 +3152,7 @@
 "约 %@ 小时#one" = "ca. %@ Std.";
 "纯文本" = "Reiner Text";
 "纯文本格式，不含账号凭证、外观与快捷键；完整迁移请使用「备份与迁移」" = "Reiner Text. Accountdaten, Erscheinungsbild und Kurzbefehle sind nicht enthalten; für eine vollständige Migration nutze „Backup & Migration“";
+"纯文本歌词不存入导入库" = "Reiner Liedtext wird nicht in der Import-Bibliothek gespeichert";
 "纯文本（无时间戳）" = "Reiner Text (kein Timing)";
 "纯色" = "Einfarbig";
 "纯音乐" = "Instrumental";
@@ -3485,6 +3496,7 @@
 "请求过多，稍后将自动重试" = "Zu viele Anfragen – neuer Versuch folgt";
 "请求频率" = "Anfragerate";
 "请确认你有权使用此脚本及其访问的服务" = "Stelle sicher, dass du dieses Skript und die Dienste, auf die es zugreift, nutzen darfst";
+"请确认对应的歌曲 %@" = "Passenden Titel bestätigen %@";
 "请确认已登录 Discord；如仍无法连接，请退出 Discord 后重新打开" = "Stelle sicher, dass du bei Discord angemeldet bist. Klappt es dann noch nicht, beende Discord und öffne es erneut";
 "请稍后重试" = "Versuche es später erneut";
 "读不到 QQ 音乐的播放信息" = "Wiedergabe von QQ Music nicht lesbar";
@@ -3782,6 +3794,7 @@
 "重新自动匹配" = "Automatisch neu zuordnen";
 "重新自动匹配选中的 %@ 首" = "Auswahl neu zuordnen (%@)";
 "重新请求" = "Erneut anfragen";
+"重新读取" = "Erneut lesen";
 "重新读取全部收听历史" = "Gesamten Hörverlauf neu laden";
 "重新运行引导…" = "Einrichtung erneut ausführen …";
 "重新连接" = "Neu verbinden";

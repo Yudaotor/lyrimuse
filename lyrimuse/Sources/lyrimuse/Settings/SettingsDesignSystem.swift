@@ -165,8 +165,21 @@ extension View {
     /// 画成无边框菜单,外面套同一种可交互玻璃,宽高跟玻璃文字按钮一致(24pt 高);更早的系统用按钮样式的菜单。
     /// 标签写成文字里嵌符号(`Text(Image(systemName:))`):单独一个 Image 时旧系统按符号本身的高度画,ellipsis 很扁。
     /// 鼠标事件被菜单自己接走,外面那层可交互玻璃收不到,悬停、按下的反馈由 `GlassMenuFeedback` 补(见 11 章决策 135)。
+    ///
+    /// 菜单自己的悬停说明传 `help`,别在 `Menu` 外面挂 `.help`:那样里面每一项自己的说明都会丢(见 11 章决策 217)。
+    func settingsGlassMenu(help: String? = nil) -> some View {
+        settingsGlassMenuShape().background {
+            if let help {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .help(help)
+                    .overlay { MenuButtonToolTip(text: help) }
+            }
+        }
+    }
+
     @ViewBuilder
-    func settingsGlassMenu() -> some View {
+    private func settingsGlassMenuShape() -> some View {
         if #available(macOS 26.0, *) {
             menuStyle(.borderlessButton)
                 .frame(width: 38, height: 24)
@@ -3438,6 +3451,62 @@ struct OnboardingWindowBackground: NSViewRepresentable {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             window?.titleVisibility = .visible
+        }
+    }
+}
+
+/// 把悬停说明设到系统菜单按钮(`NSPopUpButton`)自己身上。挂在 `Menu` 上的 `.help` 会清掉各项的说明,挂在标签上的不显示,
+/// 垫在底下的 `.help` 又只在按钮以外露出来的那一圈起作用。自己不画东西、不接鼠标,摆在菜单底下、跟它一样大。
+private struct MenuButtonToolTip: NSViewRepresentable {
+    let text: String
+
+    func makeNSView(context: Context) -> Finder { Finder() }
+
+    func updateNSView(_ view: Finder, context: Context) {
+        view.text = text
+        view.applySoon()
+    }
+
+    final class Finder: NSView {
+        var text = ""
+        /// 热区按设的那一刻按钮多大定,尺寸变了要重设。
+        private var appliedSize = NSSize.zero
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            applySoon()
+        }
+
+        override func setFrameSize(_ newSize: NSSize) {
+            super.setFrameSize(newSize)
+            applySoon()
+        }
+
+        /// 等这一轮布局排完,按钮有了位置和大小再找。
+        func applySoon() { DispatchQueue.main.async { [weak self] in self?.apply() } }
+
+        private func apply() {
+            guard window != nil, let button = menuButton() else { return }
+            if button.toolTip == text, button.bounds.size == appliedSize { return }
+            appliedSize = button.bounds.size
+            button.toolTip = nil
+            button.toolTip = text
+        }
+
+        /// 往上一层层找,第一个跟自己叠着的菜单按钮。
+        private func menuButton() -> NSPopUpButton? {
+            var node = superview
+            while let current = node {
+                if let hit = Self.buttons(in: current).first(where: { convert($0.bounds, from: $0).intersects(bounds) }) { return hit }
+                node = current.superview
+            }
+            return nil
+        }
+
+        private static func buttons(in view: NSView) -> [NSPopUpButton] {
+            view.subviews.flatMap { ($0 as? NSPopUpButton).map { [$0] } ?? buttons(in: $0) }
         }
     }
 }

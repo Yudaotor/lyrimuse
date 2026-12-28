@@ -31,6 +31,7 @@
 "%1$@拒收：%2$@" = "%1$@ reddetti: %2$@";
 "%1$@（%2$@）" = "%1$@ (%2$@)";
 "%1$@，另有 %2$@ 处时间相差超过 0.5 秒" = "%1$@, ayrıca %2$@ yerde zaman farkı 0,5 saniyeden fazla";
+"%1$@，存入 %2$@ 份" = "%1$@, %2$@ Dosyayı Kaydet";
 "%1$@：%2$@" = "%1$@: %2$@";
 "%1$@；%2$@" = "%1$@. %2$@";
 "%1$d 条候选中仅 %2$d 条获得内容印证，正文未必一致" = "%1$d adaydan yalnızca %2$d tanesi doğrulandı; şarkı sözleri farklı olabilir";
@@ -469,6 +470,7 @@
 "与 %@ 正文相同" = "Şarkı sözleri %@ ile aynı";
 "与 Apple Music 目录中的曲名吻合" = "Apple Music kataloğundaki bir parça adıyla eşleşiyor";
 "与 Spotify 的连接已过期，Spotify 上播放的歌曲未记录到 Last.fm" = "Spotify bağlantısının süresi doldu; Spotify’da çalınan parçalar Last.fm’e skroplanmıyor";
+"与其他文件对应同一首歌曲，未使用" = "Başka bir dosyayla aynı parça, kullanılmaz";
 "与其他文件对应同一首歌曲，未使用 %@" = "Başka bir dosyayla aynı parça, kullanılmadı %@";
 "与其他用户交流，也可在此提问或提出建议" = "Diğer kullanıcılarla sohbet edin, soru sorun veya öneride bulunun";
 "与同曲条目共用" = "Aynı parçanın diğer kayıtlarıyla paylaşılıyor";
@@ -621,6 +623,7 @@
 "从歌词文件夹导入的歌词优先使用（+300），其他来源提供带逐字时间轴等明显更好的版本时仍可胜出" = "Bir klasörden içe aktarılan şarkı sözleri öncelik alır (+300); başka bir kaynak, kelime zamanlaması gibi belirgin biçimde daha iyi bir sürümle yine öne geçebilir";
 "从此句开始播放" = "Bu satırdan çal";
 "从自动备份恢复" = "Otomatik Yedekten Geri Yükle";
+"从自动备份恢复…" = "Otomatik Yedekten Geri Yükle…";
 "从资料库删除" = "Arşiv’den Sil";
 "代理" = "Vekil Sunucu";
 "代理服务器" = "Vekil Sunucu";
@@ -1222,6 +1225,7 @@
 "字节跳动旗下的音乐平台" = "ByteDance’e ait müzik hizmeti";
 "存储" = "Saklama Alanı";
 "存储空间" = "depolama alanı";
+"存入导入库 %@ 份" = "%@ Dosyayı İçe Aktarma Arşivine Kaydet";
 "存在差异" = "Farklı";
 "存在标题更吻合的候选，撤销逐字加分" = "Başlığa daha iyi uyan bir aday var, kelime zamanlaması bonusu geri alındı";
 "孟加拉语" = "Bengalce";
@@ -2066,6 +2070,7 @@
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "%@ uygulamasının şarkı sözü önbelleği okunamıyor, ne yapılacağını görmek için tıklayın";
 "无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "Last.fm dinlemeleri okunamıyor. Last.fm’de olmayan kaynakları seçin";
 "无法读取所选文件" = "Seçilen dosya okunamadı";
+"无法读取歌词记录" = "Şarkı Sözü Kayıtları Okunamadı";
 "无法读取此备份：可能未开启 iCloud Drive，或该文件夹尚未同步" = "Bu yedek okunamıyor. iCloud Drive kapalı olabilir veya klasör henüz eşzamanlanmadı";
 "无法读取此文件" = "Bu dosya okunamadı";
 "无法读取该应用的标识，请选择其他应用" = "Bu uygulamanın kimliği okunamadı. Başka bir uygulama seçin";
@@ -2557,6 +2562,7 @@
 "歌词放在菜单栏那一行正中，有刘海时跨过刘海接着显示" = "Sözler menü çubuğunun ortasında görünür, çentik varsa çentiğin öbür yanında devam eder";
 "歌词文件夹" = "Şarkı Sözü Klasörü";
 "歌词文件夹与本地记录文件占用的磁盘空间" = "Şarkı sözü klasörünün ve yerel kayıt dosyasının kullandığı disk alanı";
+"歌词文件夹中的文件仍在" = "Şarkı sözü klasöründeki dosyalar duruyor";
 "歌词文字与 %@ 相同" = "Şarkı sözü metni %@ ile aynı";
 "歌词文字和每行时间均与列表中的某条候选相同，且未额外提供逐字时间轴、译文或读音" = "Listedeki bir adayla kelimeleri ve satır zamanları aynı; ek kelime zamanlaması, çeviri veya telaffuz da sunmuyor";
 "歌词文字和每行时间均相同（未比较逐字时间和译文）；该候选仍可能包含其他来源没有的逐字时间轴或译文" = "Sözler ve satır zamanlamaları aynı (kelime zamanlaması ve çeviriler karşılaştırılmadı). Bu aday, diğer kaynakta olmayan kelime zamanlaması veya çeviri içerebilir";
@@ -2687,6 +2693,8 @@
 "此次请求耗时较长。如已出现系统对话框，请先处理；如未找到对话框，可直接在系统设置中手动开启" = "Bu istek normalden uzun sürüyor. Bir sistem sorgu kutusu göründüyse önce onu yanıtlayın; görmüyorsanız bunu Sistem Ayarları’nda elle açabilirsiniz";
 "此歌曲被标记为纯音乐" = "Bu parça enstrümantal olarak işaretlenmiş";
 "此歌词无时间戳，无法随播放高亮或自动滚动" = "Bu şarkı sözlerinde zamanlama yok; çalmayla birlikte vurgulanamaz veya otomatik kaydırılamaz";
+"此歌词经过人工修正，删除前会自动备份，可在「⋯」菜单中恢复" = "Bu şarkı sözü elle düzenlendi. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsin";
+"此歌词经过人工修正，删除后无法恢复" = "Bu şarkı sözü elle düzenlendi, silindikten sonra geri getirilemez";
 "此浏览器中安装的网页 App 已自动识别，无需配对" = "Bu tarayıcıdan yüklenen web uygulamaları otomatik olarak tanınır, eşlemeye gerek yoktur";
 "此浏览器未运行，或未打开任何标签页。请打开浏览器并载入任意网页后再次检测" = "Bu tarayıcı çalışmıyor veya açık sekmesi yok. Tarayıcıyı açıp herhangi bir sayfa yükleyin, sonra yeniden denetleyin";
 "此版本打包时未同步歌词引擎的版本号。功能不受影响，歌词引擎的代码与 App 为同一版本，无需任何操作" = "Bu derleme, şarkı sözü motorunun sürüm numarası güncellenmeden paketlendi. Hiçbir işlev etkilenmez: şarkı sözü motoru uygulamayla aynı kodu çalıştırır, sizin bir şey yapmanız gerekmez";
@@ -3007,6 +3015,7 @@
 "约 %@ 小时" = "yaklaşık %@ saat";
 "纯文本" = "Düz metin";
 "纯文本格式，不含账号凭证、外观与快捷键；完整迁移请使用「备份与迁移」" = "Düz metin. Hesap kimlik bilgileri, görünüş ve kestirmeler dahil değildir; her şeyi taşımak için “Yedekleme ve Taşıma” bölümünü kullanın";
+"纯文本歌词不存入导入库" = "Düz metin şarkı sözleri içe aktarma arşivine kaydedilmez";
 "纯文本（无时间戳）" = "Düz metin (zamanlama yok)";
 "纯色" = "Düz Renk";
 "纯音乐" = "Enstrümantal";
@@ -3346,6 +3355,7 @@
 "请求过多，稍后将自动重试" = "Çok fazla istek; otomatik olarak yeniden denenecek";
 "请求频率" = "istek hızı";
 "请确认你有权使用此脚本及其访问的服务" = "Bu betiği ve eriştiği servisleri kullanma hakkınız olduğundan emin olun";
+"请确认对应的歌曲 %@" = "Eşleşen parçayı onaylayın %@";
 "请确认已登录 Discord；如仍无法连接，请退出 Discord 后重新打开" = "Discord’da oturum açtığınızdan emin olun. Yine bağlanamazsa Discord’dan çıkıp yeniden açın";
 "请稍后重试" = "Daha sonra yeniden deneyin";
 "读不到 QQ 音乐的播放信息" = "QQ Music’te neyin çaldığı okunamıyor";
@@ -3639,6 +3649,7 @@
 "重新自动匹配" = "Otomatik yeniden eşleştir";
 "重新自动匹配选中的 %@ 首" = "Seçili %@ Parçayı Otomatik Yeniden Eşleştir";
 "重新请求" = "Yeniden İste";
+"重新读取" = "Yeniden Oku";
 "重新读取全部收听历史" = "Tüm Dinleme Geçmişini Yeniden Yükle";
 "重新运行引导…" = "Kurulum Kılavuzunu Yeniden Çalıştır…";
 "重新连接" = "Yeniden Bağlan";
