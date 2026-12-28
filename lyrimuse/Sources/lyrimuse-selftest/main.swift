@@ -196,6 +196,9 @@ let childFlag = "--child-group"
 let childCountsPrefix = "@@selftest-counts"
 var childGroup: String?
 var badArgument: String?
+/// 系统认的语言 / 地区参数(`-AppleLanguages '(en-US)' -AppleLocale en_US`):Foundation 自己从命令行读,这里只放行、转给各组的
+/// 子进程。scripts/ci-rehearsal.py 靠它在中文系统上照英文 runner 跑。
+var localeArguments: [String] = []
 var argIterator = CommandLine.arguments.dropFirst().makeIterator()
 while let arg = argIterator.next() {
     switch arg {
@@ -208,6 +211,12 @@ while let arg = argIterator.next() {
     case childFlag:
         if let value = argIterator.next(), !value.isEmpty {
             childGroup = value
+        } else {
+            badArgument = arg
+        }
+    case "-AppleLanguages", "-AppleLocale":
+        if let value = argIterator.next(), !value.isEmpty {
+            localeArguments += [arg, value]
         } else {
             badArgument = arg
         }
@@ -317,16 +326,18 @@ func runGroup(_ group: TestGroup) {
     print("## \(group.name): \(assertions - assertionsBefore) 条断言\(failed == 0 ? "" : ", \(failed) 条 FAIL"), \(elapsedMs) ms")
 }
 
-/// 每组起一个子进程(本程序 + `--child-group <组名>`),同时跑的不超过 CPU 核数。各组的输出收齐之后按表里的
+/// 每组起一个子进程(本程序 + `--child-group <组名>`),同时跑的不超过 CPU 核数(环境变量 LYRIMUSE_SELFTEST_JOBS 可以改少)。各组的输出收齐之后按表里的
 /// 顺序原样打出,计数从子进程最后一行读出来加进总数。子进程起不来、超时、或没报计数,都记一条 FAIL 并打出它的输出。
 ///
 /// 起子进程的顺序按上一次各组的用时从长到短(记在本程序旁边的 `lyrimuse-selftest-durations.tsv`,每次跑完更新;
 /// 没记过的组当最长、排最前,一样长的按表序)。别按表序起:表尾的长组会最后才开跑,拖长整套。15 章决策 142。
 func runInParallel(_ batch: [TestGroup]) {
     let executable = Bundle.main.executablePath ?? CommandLine.arguments[0]
-    let passThrough = quietOutput ? ["-q"] : []
+    let passThrough = (quietOutput ? ["-q"] : []) + localeArguments
     let outputs = ParallelGroupOutputs(count: batch.count)
-    let slots = DispatchSemaphore(value: max(2, ProcessInfo.processInfo.activeProcessorCount))
+    let cores = ProcessInfo.processInfo.activeProcessorCount
+    let jobs = ProcessInfo.processInfo.environment["LYRIMUSE_SELFTEST_JOBS"].flatMap(Int.init) ?? cores
+    let slots = DispatchSemaphore(value: max(2, min(jobs, cores)))
     let done = DispatchGroup()
     let durationsFile = URL(fileURLWithPath: executable).deletingLastPathComponent()
         .appendingPathComponent("lyrimuse-selftest-durations.tsv")

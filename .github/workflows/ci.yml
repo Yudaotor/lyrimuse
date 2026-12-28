@@ -175,6 +175,10 @@ jobs:
         # 标签运行复用预编那次的包时不再跑检查,所以哪次能用必须卡死:提交、版本、签名、每个检查作业、每个文件(假接口,不连网)。
         run: python3 -B .github/scripts/test_prebuilt.py
 
+      - name: 推送前彩排的脚本自测
+        # 彩排(scripts/ci-rehearsal.py)从这份文件里读步骤:加了它不认识的写法、新作业,在这里就红。
+        run: python3 -B scripts/ci-rehearsal.py --self-test
+
       - name: 单架构切片交接的自测
         # 源码、版本号、Xcode 有一样不同,或者文件坏了、缺了,都不许用另一台机器编的那份。
         run: bash lyrimuse/scripts/slices_test.sh
