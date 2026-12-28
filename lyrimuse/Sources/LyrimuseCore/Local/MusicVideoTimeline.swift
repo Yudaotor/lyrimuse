@@ -164,24 +164,44 @@ public struct MusicVideoTimeline: Equatable, Sendable {
     }
 }
 
-/// 播放位置和歌词时间轴互换。MV 夹着插段时扣掉的长度随位置变,不能只加减此刻那一个总偏移。见 08 章决策 81。
+/// 播放位置和歌词时间轴互换。MV 夹着插段时扣掉的长度随位置变,听声音对出来的那一层前后段也可能不一样,不能只加减此刻那一个
+/// 总偏移。见 08 章决策 81。
 public struct LyricsPlaybackClock: Equatable {
     /// 不随位置变的那部分偏移(基准、单曲微调、歌词自带的)。
     private let steadyOffsetMs: Int
     private let timeline: MusicVideoTimeline?
+    /// 听声音对出来的那一层,按起点升序;头一段管到歌头。没有这一层时为空。
+    private let heard: [LyricsAutoAlignment.Step]
+    /// 此刻在 `heard` 的第几段。
+    private let current: Int
 
-    /// `totalOffsetMs` 是此刻的总偏移,里面已经含了 MV 在此刻位置扣掉的 `musicVideoOffsetMs`。
-    public init(totalOffsetMs: Int, musicVideoOffsetMs: Int, timeline: MusicVideoTimeline?) {
-        steadyOffsetMs = totalOffsetMs - musicVideoOffsetMs
+    /// `totalOffsetMs` 是此刻的总偏移,里面已经含了 MV 在此刻位置扣掉的 `musicVideoOffsetMs` 和听声音对出来的 `heardOffsetMs`;
+    /// `nowMs` 是此刻的播放位置。
+    public init(totalOffsetMs: Int, musicVideoOffsetMs: Int, timeline: MusicVideoTimeline?,
+                heardOffsetMs: Int = 0, heard: [LyricsAutoAlignment.Step] = [], nowMs: Int = 0) {
+        steadyOffsetMs = totalOffsetMs - musicVideoOffsetMs - heardOffsetMs
         self.timeline = timeline
+        self.heard = heard
+        current = heard.lastIndex { $0.fromMs <= nowMs } ?? 0
     }
 
     public func lyricsMs(atPlaybackMs ms: Int) -> Int {
-        ms + steadyOffsetMs + (timeline?.offsetMs(atVideoMs: ms) ?? 0)
+        let step = heard.isEmpty ? nil : heard[heard.lastIndex { $0.fromMs <= ms } ?? 0]
+        return ms + steadyOffsetMs + (step?.offsetMs ?? 0) + (timeline?.offsetMs(atVideoMs: ms) ?? 0)
     }
 
+    /// 换段处前后两段都有这一句时取此刻所在的那段,都不在就取先放到的;两段都没有(换段时跳过去了)就取换段那一刻。
     public func playbackMs(atLyricsMs ms: Int) -> Int {
-        let songMs = ms - steadyOffsetMs
+        guard !heard.isEmpty else { return playbackMs(atLyricsMs: ms, heardOffsetMs: 0) }
+        func at(_ i: Int) -> Int { playbackMs(atLyricsMs: ms, heardOffsetMs: heard[i].offsetMs) }
+        func end(_ i: Int) -> Int { i + 1 < heard.count ? heard[i + 1].fromMs : .max }
+        if (current == 0 || at(current) >= heard[current].fromMs), at(current) < end(current) { return at(current) }
+        let i = heard.indices.first { at($0) < end($0) } ?? heard.count - 1
+        return i == 0 ? at(0) : max(at(i), heard[i].fromMs)
+    }
+
+    private func playbackMs(atLyricsMs ms: Int, heardOffsetMs: Int) -> Int {
+        let songMs = ms - steadyOffsetMs - heardOffsetMs
         return timeline?.videoMs(atSongMs: songMs) ?? songMs
     }
 }

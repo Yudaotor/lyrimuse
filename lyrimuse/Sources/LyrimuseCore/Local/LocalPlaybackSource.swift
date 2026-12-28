@@ -962,16 +962,24 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 上一个进程给这份锚点补过的 `lateStartAnchorLead` 量,这个进程接着用:同一个播放器、锚点身份逐字一致、量在
     /// `lateStartAnchorGapRange` 之内才接。锚点身份走 `MediaControlClient.anchorKey`、时间戳位置传 nil(这条路取不到原始
     /// 时间戳),实为「歌手|歌名|原始锚点位置|-」,靠原始锚点位置认这份开播锚点。暂停、拖动、换歌都会让播放器重发锚点、
-    /// 原始锚点位置随之变,对不上就不接;名单外的播放器不接。跟酷狗共用同一份文件,靠 `bundleID` 隔开。纯函数,selftest 直接覆盖。见 02 章决策 451。
+    /// 原始锚点位置随之变,对不上就不接;同一首从头再放一遍身份一样,靠记下的时刻分开:`playedSecs` 是读数从锚点走出来的秒数,
+    /// 跟记录写下至今的时间差出 `restorableLateStartSlackSecs` 就是另一次开播。名单外的播放器不接。跟酷狗共用同一份文件,
+    /// 靠 `bundleID` 隔开。纯函数,selftest 直接覆盖。见 02 章决策 451。
     public nonisolated static func restorableLateStartLead(
-        record: AnchorStartCorrectionRecord?, bundleID: String?, anchorKey: String
+        record: AnchorStartCorrectionRecord?, bundleID: String?, anchorKey: String, playedSecs: Double, rate: Double, now: Date
     ) -> Double? {
         guard let record, let bundleID, restoresLateStartLead.contains(bundleID),
               record.bundleID == bundleID, record.anchorKey == anchorKey,
               lateStartAnchorGapRange.contains(record.correctionSecs)
         else { return nil }
+        let sinceWritten = now.timeIntervalSince1970 - Double(record.writtenAtMs) / 1000
+        guard restorableLateStartSlackSecs.contains(playedSecs / (rate > 0 ? rate : 1) - sinceWritten) else { return nil }
         return record.correctionSecs
     }
+
+    /// 读数从锚点走出来的秒数减去记录写下至今的秒数,同一次开播落在这里面:写的时候最多已经放了 `resumeSignalMaxAgeSecs`,
+    /// 重启后头一拍读数会晚零点几秒,两头各留一点余量。
+    public nonisolated static let restorableLateStartSlackSecs: ClosedRange<Double> = -1.5...(resumeSignalMaxAgeSecs + 1)
 
     /// 洛雪自然连播:上一首放到头、会话撤掉之后,新歌「在放、进度 0」一拍报齐,没有提前到的在放信号,声音却比这个锚点早
     /// `lxMusicNaturalStartLeadSecs` 左右。在放信号比锚点早到过(手动换歌)的交给 `lateStartAnchorLead`,这里不补;
@@ -2618,8 +2626,8 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 这一拍 `lateStartAnchorLead` 当场算出的开播补正要落盘:在放信号那一刻起算的量,连同锚点身份记下,
     /// App 重启后接着补(见 restorableLateStartLead)。在 resolvePositionSeconds 里记,这一拍处理完统一写。
     private var pendingLateStartWrite: (bundle: String, key: String, secs: Double)?
-    /// 已经给哪份锚点身份落过盘:同一份只写一次(见 pendingLateStartWrite)。
-    private var lastWrittenLateStartAnchorKey: String?
+    /// 盘上那份记录是哪份锚点身份的;作废过或没有就是 nil。同一首又准点开播时据此作废它(补量写 0)。
+    private var recordedLateStartAnchorKey: String?
     /// 暂停期间上一轮的原始冻结读数——暂停中用户在播放器里拖进度条时,冻结值会跳变
     /// (Spotify 同时重打对齐真声的锚点),旧偏置必须作废;不检测的话恢复播放后整曲
     /// 反向偏慢一个旧偏置。播放态清 nil。
@@ -3060,6 +3068,13 @@ public final class LocalPlaybackSource: ObservableObject {
         }
     }
 
+    /// 一次开播(换歌、单曲循环回到开头)补了多少:补了就记下来给重启后用,没补就作废盘上同一份锚点身份的旧记录。
+    private func noteLateStartLead(_ lead: Double, anchorKey: String?) {
+        guard let anchorKey, let bundle = lastSnapshot?.bundleIdentifier, Self.restoresLateStartLead.contains(bundle),
+              lead > 0 || anchorKey == recordedLateStartAnchorKey else { return }
+        pendingLateStartWrite = (bundle, anchorKey, lead)
+    }
+
     // 调用方(apply())只在"这一轮确实在播放"时才会调用这个函数——暂停态不需要外推,
     // apply() 的 else 分支直接把 anchor 置 nil,不经过这里。
     //
@@ -3206,10 +3221,7 @@ public final class LocalPlaybackSource: ObservableObject {
                     lateLeadFromRestore = true
                 } else {
                     lateLead = liveLateLead
-                    if liveLateLead > 0, let key = lateStartAnchorKey,
-                       let bundle = lastSnapshot?.bundleIdentifier, Self.restoresLateStartLead.contains(bundle) {
-                        pendingLateStartWrite = (bundle, key, liveLateLead)
-                    }
+                    noteLateStartLead(liveLateLead, anchorKey: lateStartAnchorKey)
                 }
                 let startLead = Self.qqLateZeroAnchorLead(
                     bundleID: qqMacQuirkBundleID, anchorElapsed: anchorElapsedTime, rawReported: rawReported,
@@ -3479,6 +3491,7 @@ public final class LocalPlaybackSource: ObservableObject {
             logger.notice("repeat-one wrap: start at the playing signal, lead \(lead, format: .fixed(precision: 3))s (raw \(rawReported, format: .fixed(precision: 3)), anchorElapsed \(anchorElapsedTime ?? -1, format: .fixed(precision: 3)), predicted \(predicted, format: .fixed(precision: 3)))")
             setReportedBias(0, anchorElapsed: nil)
             trackPosSeconds = rawReported + lead
+            noteLateStartLead(lead, anchorKey: lateStartAnchorKey)
             posErrEMA = 0
             noteTickAnchorSettle(anchorElapsed: anchorElapsedTime, now: now)
             return (trackPosSeconds, true)
@@ -3813,6 +3826,9 @@ public final class LocalPlaybackSource: ObservableObject {
                       isSpotifyNative: snapshot.bundleIdentifier == PlaybackPlayer.spotify.bundleIdentifier,
                       isAdBreak: isAdBreak, now: now)
     }
+
+    /// 回放:一拍快照走线上那条 `apply`(歌词从缓存或模拟播放那一份读)。只在数据目录指到临时目录的测试里用。
+    public func replayApply(_ snapshot: MediaControlSnapshot) { apply(snapshot) }
 
     /// 回放:一条播放器状态通知到达(线上是 handlePlayerInfoChanged:记下时刻;暂停类通知同时冻住外推)。
     public func replayPlayerStateEvent(at date: Date, freeze: Bool) {
@@ -4542,7 +4558,8 @@ public final class LocalPlaybackSource: ObservableObject {
     private static let minimumTickInterval: TimeInterval = 0.005
 
     /// 歌词那一拍不按固定频率走:每拍结束时取引擎给的「下一个会变的时刻」(`LyricsSyncEngine.nextChangeMs`)、
-    /// 这一行填完的时刻、下一段 MV 插段开始的时刻里最早的一个,按播放速率换成墙钟,排一次性定时器(见 08 章决策 47)。
+    /// 这一行填完的时刻、下一段 MV 插段开始的时刻、听声音对出来的那一层换段的时刻里最早的一个,按播放速率换成墙钟,排一次性定时器
+    /// (见 08 章决策 47)。
     /// 锁屏、没有歌词内容时不排。
     private func scheduleNextTick(atRawMs pos: Int, anchor: ProgressAnchor) {
         guard !screenLocked, syncEngine.hasContent else {
@@ -4562,6 +4579,8 @@ public final class LocalPlaybackSource: ObservableObject {
                 next = min(next ?? start, start)
             }
         }
+        // 听声音对出来的那一层换段时偏移跟着变。
+        if let start = heardSteps.first(where: { $0.fromMs > pos })?.fromMs { next = min(next ?? start, start) }
         if let next {
             let rate = anchor.rate > 0 ? anchor.rate : 1
             interval = min(interval, Double(next - pos) / 1000 / rate + Self.tickSlack)
@@ -6194,8 +6213,11 @@ public final class LocalPlaybackSource: ObservableObject {
                     elapsedTime: snapshot.anchorElapsedTime, timestamp: nil)
                 lateStartAnchorKey = anchorKey
                 if isFirstObservationSinceLaunch {
+                    let record = env.readAnchorStartCorrection()
+                    if record?.bundleID == bundle, record?.correctionSecs != 0 { recordedLateStartAnchorKey = record?.anchorKey }
                     restoredLateStartLead = Self.restorableLateStartLead(
-                        record: env.readAnchorStartCorrection(), bundleID: bundle, anchorKey: anchorKey)
+                        record: record, bundleID: bundle, anchorKey: anchorKey,
+                        playedSecs: rawReportedForResolve - (snapshot.anchorElapsedTime ?? 0), rate: rate, now: now)
                 }
             }
             var clockAction = SpotifyClockAction.accept
@@ -6397,15 +6419,13 @@ public final class LocalPlaybackSource: ObservableObject {
         posPrevWall = now
         posPrevWasAdBreak = isAdBreak
         publishPositionBiasIfChanged(snapshot: snapshot, isSpotifyNative: isSpotifyNative, now: now)
-        // 这一拍当场算出的开播补量落盘:同一份锚点身份只写一次,重启后接着补(见 restorableLateStartLead)。
+        // 这一拍当场算出的开播补量落盘:每次开播写一次,重启后接着补(见 restorableLateStartLead)。
         if let pending = pendingLateStartWrite {
             pendingLateStartWrite = nil
-            if lastWrittenLateStartAnchorKey != pending.key {
-                lastWrittenLateStartAnchorKey = pending.key
-                env.writeAnchorStartCorrection(AnchorStartCorrectionRecord(
-                    bundleID: pending.bundle, anchorKey: pending.key, correctionSecs: pending.secs,
-                    writtenAtMs: Int64(now.timeIntervalSince1970 * 1000)))
-            }
+            recordedLateStartAnchorKey = pending.secs > 0 ? pending.key : nil
+            env.writeAnchorStartCorrection(AnchorStartCorrectionRecord(
+                bundleID: pending.bundle, anchorKey: pending.key, correctionSecs: pending.secs,
+                writtenAtMs: Int64(now.timeIntervalSince1970 * 1000)))
         }
         // 自然切歌判定要用"旧曲"的时长/来源——resolve 被调用时 snapshot 已是新曲,所以
         // 这里每轮把本轮的存下来,下一轮它们就是"上一首的"。
@@ -6670,15 +6690,18 @@ public final class LocalPlaybackSource: ObservableObject {
     }
 
     /// 从歌词时间轴上的这一刻开始放(各处点一句歌词都走这里,进度条用的是播放位置,走 `seek(toMs:)`)。
-    /// `totalOffsetMs` 是这份歌词此刻叠在播放位置上的总偏移,nil = 正在用的那份(`currentLyricsOffsetMs`)。
+    /// `totalOffsetMs` 是别的歌词(搜索候选)此刻叠在播放位置上的总偏移,nil = 正在用的那份(`currentLyricsOffsetMs`)。
     @discardableResult
     public func seek(toLyricsMs ms: Int, totalOffsetMs: Int? = nil) -> Bool {
         seek(toMs: lyricsClock(totalOffsetMs: totalOffsetMs).playbackMs(atLyricsMs: ms))
     }
 
     private func lyricsClock(totalOffsetMs: Int? = nil) -> LyricsPlaybackClock {
-        LyricsPlaybackClock(totalOffsetMs: totalOffsetMs ?? currentLyricsOffsetMs, musicVideoOffsetMs: musicVideoOffsetMs,
-                            timeline: activeMusicVideoTimeline)
+        // 别的歌词(搜索候选)的总偏移里没有听声音对出来的那一层,那一层只属于在用的这份。
+        let heard = totalOffsetMs == nil ? heardSteps : []
+        return LyricsPlaybackClock(totalOffsetMs: totalOffsetMs ?? currentLyricsOffsetMs, musicVideoOffsetMs: musicVideoOffsetMs,
+                                   timeline: activeMusicVideoTimeline, heardOffsetMs: heard.isEmpty ? 0 : heardOffsetMs, heard: heard,
+                                   nowMs: currentRawPositionMs)
     }
 
     private var activeMusicVideoTimeline: MusicVideoTimeline? {
@@ -6844,8 +6867,9 @@ public final class LocalPlaybackSource: ObservableObject {
             let cue = syncEngine.spatialAudioCue
             logger.notice("spatial audio lyrics offset: \(spatial, privacy: .public)ms (playing \(self.playingDuration(self.lastSnapshot) ?? -1, format: .fixed(precision: 3))s, script \(self.lastSnapshot?.duration ?? -1, format: .fixed(precision: 3))s, stereo \(cue?.stereoDurationMs ?? -1, privacy: .public)ms, cue \(cue?.lyricOffsetMs ?? 0, privacy: .public)ms)")
         }
-        // 用户在歌词管理里另敲了一个值、清了校正:听出来的是在原来那个值上算的,作废。
-        if let heard = heardAlignment, heard.state == .aligned, heard.manualMs != handOffsetMs { declineHeardAlignment() }
+        // 用户在歌词管理里另敲了一个值、清了校正:听出来的是在原来那个值上算的,作废。别的时候对不上只是先不用(见 heardOffset):
+        // 从同曲别的写法借来的值在歌词缓存重建期间读不到,那不是用户改的。
+        if userChanged, let heard = heardAlignment, heard.state == .aligned, heard.manualMs != handOffsetMs { declineHeardAlignment() }
         heardOffsetMs = heardOffset(atRawMs: rawMs ?? currentRawPositionMs)
         // MV 偏移只进引擎与 currentLyricsOffsetMs(歌词对齐用),不进 trackLyricsOffsetMs(「你调了多少」)。
         syncEngine.offsetMs = effective + musicVideoOffsetMs + spatialAudioOffsetMs + heardOffsetMs
@@ -6896,21 +6920,35 @@ public final class LocalPlaybackSource: ObservableObject {
                                  durationSecs: currentDurationMs.map { Double($0) / 1000 })
     }
 
-    private var heardAlignment: LyricsAutoAlignment? { LyricsAutoAlignStore.shared.alignment(forKey: heardAlignmentKey) }
+    /// 歌词每一拍都要问,一首都没听过时不拼键。
+    private var heardAlignment: LyricsAutoAlignment? {
+        LyricsAutoAlignStore.shared.isEmpty ? nil : LyricsAutoAlignStore.shared.alignment(forKey: heardAlignmentKey)
+    }
 
     private func companionOffset(atRawMs rawMs: Int) -> Int {
         musicVideoOffset(atRawMs: rawMs) + spatialAudioOffsetMs + syncEngine.lrcOffsetMs
     }
 
-    private func heardOffset(atRawMs rawMs: Int) -> Int {
-        heardAlignment?.offsetMs(atMs: rawMs, companionMs: companionOffset(atRawMs:)) ?? 0
+    /// 此刻能叠上去的那一层。用户那一档跟听的时候不一样就不叠:加起来不是当初听出来的数。
+    private var usableHeardAlignment: LyricsAutoAlignment? {
+        heardAlignment.flatMap { $0.state == .aligned && $0.manualMs == handOffsetMs ? $0 : nil }
     }
+
+    private func heardOffset(atRawMs rawMs: Int) -> Int {
+        usableHeardAlignment?.offsetMs(atMs: rawMs, companionMs: companionOffset(atRawMs:)) ?? 0
+    }
+
+    private var heardSteps: [LyricsAutoAlignment.Step] { usableHeardAlignment?.steps(companionMs: companionOffset(atRawMs:)) ?? [] }
+
+    /// 用户调掉过几次听出来的那一层。还在听的那一轮据此知道该停(`SongAlignRound.stopIfDeclined`)。
+    public private(set) var heardAlignmentDeclines = 0
 
     /// 用户自己接着调、归零、另敲了值:那一层不再用,也别再自动听这首。
     private func declineHeardAlignment() {
         heardOffsetMs = 0
         heardAlignmentBefore = nil
         guard let heard = heardAlignment, heard.state != .declined else { return }
+        heardAlignmentDeclines += 1
         LyricsAutoAlignStore.shared.set(LyricsAutoAlignment(state: .declined), forKey: heardAlignmentKey)
     }
 
@@ -6937,6 +6975,11 @@ public final class LocalPlaybackSource: ObservableObject {
         public func needsReview(since old: AlignableSong) -> Bool {
             (isRadio, isMusicVideo, handTuned) != (old.isRadio, old.isMusicVideo, old.handTuned)
         }
+
+        /// 还是那首歌、那份歌词、那份录音,听到一半的接着听。
+        public func continues(_ old: AlignableSong) -> Bool {
+            bundleID == old.bundleID && LyricsAutoAlignStore.isSameRecording(key, old.key)
+        }
     }
 
     public var alignableSong: AlignableSong? {
@@ -6957,7 +7000,7 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// 听出来从 `fromSecs` 起差 `diff` 秒,在 `atSecs` 附近听的。`isFirst` 是这一轮的头一个结论,整首换成它;后面的接着加一段。
     public func adoptHeardAlignment(forKey key: String, diff: Double, fromSecs: Double, atSecs: Double, isFirst: Bool) {
-        guard alignableSong?.key == key else { return }
+        guard isAlignable(key) else { return }
         let old = heardAlignment, segment = LyricsAutoAlignment.Segment(fromMs: Int(fromSecs * 1000), atMs: Int(atSecs * 1000),
                                                                         neededMs: -Int((diff * 1000).rounded()))
         var next = LyricsAutoAlignment(state: .aligned, manualMs: handOffsetMs, playerMs: playerOwnOffsetMs)
@@ -6965,27 +7008,35 @@ public final class LocalPlaybackSource: ObservableObject {
             heardAlignmentBefore = (key, old)
             next.segments = [segment]
         } else {
-            // 头一个结论是「本来就对得上」时,前面那段照原样:按此刻屏上的数补一段。
+            // 这一轮听到一半,用户归零、撤回了:以用户的为准。
+            guard old?.state != .declined else { return }
+            // 头一个结论是「本来就对得上」时,听过的那一处照原样:按此刻屏上的数补一段。
+            let fineAt = old?.segments.first?.atMs ?? 0
             let before = old?.state == .aligned ? old?.segments ?? [] : [LyricsAutoAlignment.Segment(
-                fromMs: 0, atMs: 0, neededMs: handOffsetMs + playerOwnOffsetMs + companionOffset(atRawMs: 0))]
+                fromMs: 0, atMs: fineAt, neededMs: handOffsetMs + playerOwnOffsetMs + companionOffset(atRawMs: fineAt))]
             if old?.state != .aligned { heardAlignmentBefore = (key, old) }
-            next.segments = before.filter { $0.fromMs < segment.fromMs } + [segment]
+            next.segments = LyricsAutoAlignment.inserting(segment, into: before)
         }
         LyricsAutoAlignStore.shared.set(next, forKey: key)
         applyOffsets()
     }
 
-    /// 听过了,本来就对得上:记下来,以后不用再听。
-    public func noteHeardAlignmentFine(forKey key: String) {
-        guard alignableSong?.key == key, heardAlignment == nil else { return }
-        LyricsAutoAlignStore.shared.set(LyricsAutoAlignment(state: .fine), forKey: key)
+    /// 在 `atSecs` 听过了,本来就对得上:记下来,以后不用再听。用户撤回过、又按按钮重新听的,原来那个「别再听」的记号也换掉,
+    /// 后面的段才接得上。
+    public func noteHeardAlignmentFine(forKey key: String, atSecs: Double) {
+        guard isAlignable(key), heardAlignment == nil || heardAlignment?.state == .declined else { return }
+        let at = Int(atSecs * 1000)
+        LyricsAutoAlignStore.shared.set(LyricsAutoAlignment(state: .fine, segments: [.init(
+            fromMs: 0, atMs: at, neededMs: handOffsetMs + playerOwnOffsetMs + companionOffset(atRawMs: at))]), forKey: key)
     }
+
+    private func isAlignable(_ key: String) -> Bool { alignableSong.map { LyricsAutoAlignStore.isSameRecording($0.key, key) } ?? false }
 
     /// 撤回这一轮听出来的:回到听之前的样子,用户手调的那份从头到尾没动过。
     public func undoHeardAlignment() {
         let key = heardAlignmentKey
         guard !key.isEmpty, heardAlignment?.state == .aligned else { return }
-        let before = heardAlignmentBefore.flatMap { $0.key == key ? $0.value : nil }
+        let before = heardAlignmentBefore.flatMap { LyricsAutoAlignStore.isSameRecording($0.key, key) ? $0.value : nil }
         heardAlignmentBefore = nil
         LyricsAutoAlignStore.shared.set(before?.state == .aligned ? before : LyricsAutoAlignment(state: .declined), forKey: key)
         applyOffsets()

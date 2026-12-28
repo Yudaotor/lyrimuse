@@ -200,7 +200,7 @@ func runLyricLineSeekTests() {
         .appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift"), encoding: .utf8)) ?? ""
     expectEqual(sourceHas(sourceBody("public func seek(toLyricsMs ms: Int, totalOffsetMs: Int? = nil) -> Bool {", in: playbackSource),
                           "seek(toMs: lyricsClock(totalOffsetMs: totalOffsetMs).playbackMs(atLyricsMs: ms))")
-                && sourceHas(playbackSource, "LyricsPlaybackClock(totalOffsetMs: totalOffsetMs ?? currentLyricsOffsetMs, musicVideoOffsetMs: musicVideoOffsetMs,\n timeline: activeMusicVideoTimeline)")
+                && sourceHas(playbackSource, "LyricsPlaybackClock(totalOffsetMs: totalOffsetMs ?? currentLyricsOffsetMs, musicVideoOffsetMs: musicVideoOffsetMs,\n timeline: activeMusicVideoTimeline, heardOffsetMs: heard.isEmpty ? 0 : heardOffsetMs, heard: heard,")
                 && sourceHas(playbackSource, "seekMs: clock.playbackMs(atLyricsMs:)),"), true,
                 "点歌词接线: 点歌词和按句跳用同一份换算,带上 MV 时间轴")
 }

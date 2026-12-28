@@ -153,6 +153,12 @@ enum LyricsPreviewHighlight: Equatable {
                 candidateEmbeddedMs: embeddedOffsetMs, isCurrent: isCurrent)
         }
     }
+
+    /// 点时间跳转时交的总偏移:在用的那份交 nil,由播放侧按目标位置换算(听声音对出来的偏移前后段可能不一样)。
+    @MainActor
+    var seekOffsetMs: Int? {
+        if case .ownTimeline(_, isCurrent: false) = self { offsetMs } else { nil }
+    }
 }
 
 /// `.ownTimeline` 那种当前句:每 0.1 秒按播放位置(锚点外推,暂停时取冻结位置)加偏移在行的时间里找一次,行号变了才发布,

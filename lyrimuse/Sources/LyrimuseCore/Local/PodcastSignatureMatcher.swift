@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import ShazamKit
+import os
 
 /// 拿 Apple 给原版音频做的指纹,在本机比出这一次放的音频每一段差多少秒。不听声音、不联网、不要权限。
 /// 每窗解码几秒音频做一次比对,在调用方的后台线程上同步跑。见 02 章决策 453。
@@ -18,7 +19,12 @@ enum PodcastSignatureMatcher {
         /// 拿到的音频跟正在放的不一样长:不是同一份,或者还没下全。
         case otherAudio
         case cancelled
+        /// 系统的比对一直没回来。
+        case stuck
     }
+
+    /// 一窗的比对平时几十毫秒,机器很忙时零点几秒;这么久没回来就当它不会回来了。
+    static let matchTimeout = 15.0
 
     static func run(signature: URL, audio: URL, sessionDuration: Double, slack: Double, isCancelled: () -> Bool) throws -> Result {
         guard FileIO.fileStat(audio) != nil, let raw = FileIO.read(signature) else { throw Failure.missing }
@@ -42,13 +48,13 @@ enum PodcastSignatureMatcher {
         let timeline = try PodcastTimeline.solve(duration: duration, window: window) { time in
             if isCancelled() { throw Failure.cancelled }
             windows += 1
-            return autoreleasepool { () -> Double? in
+            return try autoreleasepool { () throws -> Double? in
                 file.framePosition = AVAudioFramePosition(time * rate)
                 guard (try? file.read(into: read, frameCount: frames)) != nil, read.frameLength > 0 else { return nil }
                 mix(read, into: mixed)
                 let generator = SHSignatureGenerator()
                 guard (try? generator.append(mixed, at: nil)) != nil else { return nil }
-                return matchOffset(session, generator.signature()).map { time - $0 }
+                return try matchOffset(session, generator.signature()).map { time - $0 }
             }
         }
         return Result(timeline: timeline, windows: windows)
@@ -65,18 +71,27 @@ enum PodcastSignatureMatcher {
         }
     }
 
-    private final class Box: @unchecked Sendable { var value: Double? }
-
     /// 这一窗落在文字稿那份音频的第几秒。比对只有异步接口;这里在自己的后台队列上等,不占协程线程池。
-    private static func matchOffset(_ session: SHSession, _ signature: SHSignature) -> Double? {
-        let box = Box(), done = DispatchSemaphore(value: 0)
+    private static func matchOffset(_ session: SHSession, _ signature: SHSignature) throws -> Double? {
         nonisolated(unsafe) let session = session
         nonisolated(unsafe) let signature = signature
-        Task.detached(priority: .utility) {
-            if case .match(let match) = await session.result(from: signature) { box.value = match.mediaItems.first?.matchOffset }
+        return try waiting(seconds: matchTimeout) {
+            if case .match(let match) = await session.result(from: signature) { match.mediaItems.first?.matchOffset } else { nil }
+        }
+    }
+
+    /// 同步等一个异步结果,`seconds` 秒没回来就扔 `stuck`,晚到的结果不要。
+    static func waiting(seconds: Double, for operation: @escaping @Sendable () async -> Double?) throws -> Double? {
+        let result = OSAllocatedUnfairLock<Double?>(initialState: nil), done = DispatchSemaphore(value: 0)
+        let task = Task.detached(priority: .utility) {
+            let value = await operation()
+            result.withLock { $0 = value }
             done.signal()
         }
-        done.wait()
-        return box.value
+        guard done.wait(timeout: .now() + seconds) == .success else {
+            task.cancel()
+            throw Failure.stuck
+        }
+        return result.withLock { $0 }
     }
 }

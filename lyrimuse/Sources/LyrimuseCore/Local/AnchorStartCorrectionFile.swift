@@ -51,6 +51,13 @@ public enum AnchorStartCorrectionFile {
         return decode(data)
     }
 
+    private static let writeQueue = DispatchQueue(label: "me.yudaotor.lyrimuse.anchor-start-correction", qos: .utility)
+
+    /// 排到串行队列上写就返回。播放轮询在主线程上落盘走这个(14 章决策 251)。
+    public static func writeInBackground(_ record: AnchorStartCorrectionRecord) {
+        writeQueue.async { write(record) }
+    }
+
     /// 原子写(临时文件 + rename)。失败只记日志:接不回只是重启后那一首偏一点。
     public static func write(_ record: AnchorStartCorrectionRecord) {
         do {

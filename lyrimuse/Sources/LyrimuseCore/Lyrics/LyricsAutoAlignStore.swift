@@ -44,13 +44,47 @@ public struct LyricsAutoAlignment: Codable, Equatable, Sendable {
         guard state == .aligned, let segment = segments.last(where: { $0.fromMs <= positionMs }) ?? segments.first else { return 0 }
         return segment.neededMs - manualMs - playerMs - companionMs(segment.atMs)
     }
+
+    /// 从播放位置 `fromMs` 起这一层加多少。
+    public struct Step: Equatable, Sendable {
+        public let fromMs: Int
+        public let offsetMs: Int
+        public init(fromMs: Int, offsetMs: Int) {
+            self.fromMs = fromMs
+            self.offsetMs = offsetMs
+        }
+    }
+
+    /// 每一段各加多少,跟 `offsetMs(atMs:companionMs:)` 同一个算法。
+    public func steps(companionMs: (Int) -> Int) -> [Step] {
+        guard state == .aligned else { return [] }
+        return segments.map { Step(fromMs: $0.fromMs, offsetMs: $0.neededMs - manualMs - playerMs - companionMs($0.atMs)) }
+    }
+
+    /// 在 `new.atMs` 处听出 `new.neededMs`,从 `new.fromMs` 起换成它,给出新的分段(按起点升序)。
+    /// 在它后面听出来过的段是证实过的,不动:它管到下一段为止,那一段原来连它这一处也管着的,改从当初听出来的地方起。
+    /// 它是最早的一段时管到歌头。
+    public static func inserting(_ new: Segment, into old: [Segment]) -> [Segment] {
+        let later = old.filter { $0.atMs > new.atMs }.map { segment -> Segment in
+            var kept = segment
+            if kept.fromMs <= new.atMs { kept.fromMs = kept.atMs }
+            return kept
+        }
+        let earlier = old.filter { $0.atMs <= new.atMs && $0.fromMs < new.fromMs }
+        var middle = new
+        if earlier.isEmpty, !old.isEmpty { middle.fromMs = 0 }
+        return earlier + [middle] + later
+    }
 }
 
 /// 键是 `LyricsOffsetStore.trackKey`(带歌词内容指纹,换一份歌词就不再套用)加录音:同一份歌词配 MV、配歌曲版差多少不一样,
 /// 按时长分开存;电台按台。
 @MainActor
 public final class LyricsAutoAlignStore: ObservableObject {
-    public static let shared = LyricsAutoAlignStore()
+    public static let shared = LyricsAutoAlignStore(defaults: storage)
+    private static var storage = UserDefaults.standard
+    /// **只给 selftest 用**:`shared` 换到一份内存里的偏好,要在头一次用它之前调。
+    public static func redirectForTesting(to defaults: UserDefaults) { storage = defaults }
     public static let defaultsKey = "np:lyricsAutoAlignJSON"
 
     private let defaults: UserDefaults
@@ -77,12 +111,22 @@ public final class LyricsAutoAlignStore: ObservableObject {
     }
 
     /// 时长各处报的差一秒以内算同一份录音。
-    private func storedKey(_ key: String) -> String? {
-        if entries[key] != nil { return key }
-        guard let bar = key.lastIndex(of: "|"), let secs = Int(key[key.index(after: bar)...]) else { return nil }
+    private nonisolated static func nearbyKeys(_ key: String) -> [String] {
+        guard let bar = key.lastIndex(of: "|"), let secs = Int(key[key.index(after: bar)...]) else { return [] }
         let stem = key[...bar]
-        return [secs - 1, secs + 1].map { stem + String($0) }.first { entries[$0] != nil }
+        return [secs - 1, secs + 1].map { stem + String($0) }
     }
+
+    /// 两个键是不是同一份歌词配同一份录音。播放器报的时长在半秒附近抖动时,按整秒取的键会来回变。
+    public nonisolated static func isSameRecording(_ a: String, _ b: String) -> Bool {
+        a == b || nearbyKeys(a).contains(b)
+    }
+
+    private func storedKey(_ key: String) -> String? {
+        entries[key] != nil ? key : Self.nearbyKeys(key).first { entries[$0] != nil }
+    }
+
+    public var isEmpty: Bool { entries.isEmpty }
 
     public func alignment(forKey key: String) -> LyricsAutoAlignment? {
         guard !key.isEmpty, !entries.isEmpty else { return nil }
@@ -101,7 +145,7 @@ public final class LyricsAutoAlignStore: ObservableObject {
 
     /// 自动听那条不用再听这首了。
     public func isSettled(forKey key: String) -> Bool {
-        alignment(forKey: key) != nil || misses[key, default: 0] >= Self.maximumMisses
+        alignment(forKey: key) != nil || ([key] + Self.nearbyKeys(key)).reduce(0) { $0 + misses[$1, default: 0] } >= Self.maximumMisses
     }
 
     /// 清掉全部听出来的值,撤回过的记号也一起清。

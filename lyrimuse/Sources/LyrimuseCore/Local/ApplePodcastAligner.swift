@@ -139,8 +139,8 @@ public final class ApplePodcastAligner: @unchecked Sendable {
             let shifts = r.timeline.segments.map { String(format: "%.0f-%.0f:%+.2f", $0.start, $0.end, $0.shift) }.joined(separator: " ")
             logger.notice("podcast align: episode=\(key.episode, privacy: .public) usable=\(usable, privacy: .public) windows=\(r.windows, privacy: .public) seconds=\(seconds, format: .fixed(precision: 1), privacy: .public) segments=\(shifts, privacy: .public)")
         case .failure(let error):
-            // 拿错了音频、文件已经不在、被换集打断的,下次还能再算。
-            let retryable: [PodcastSignatureMatcher.Failure] = [.otherAudio, .missing, .cancelled]
+            // 拿错了音频、文件已经不在、被换集打断、比对没回来的,下次还能再算。
+            let retryable: [PodcastSignatureMatcher.Failure] = [.otherAudio, .missing, .cancelled, .stuck]
             outcome = (error as? PodcastSignatureMatcher.Failure).map(retryable.contains) == true ? nil : .failed
             logger.notice("podcast align: episode=\(key.episode, privacy: .public) not computed: \(String(describing: error), privacy: .public)")
         }

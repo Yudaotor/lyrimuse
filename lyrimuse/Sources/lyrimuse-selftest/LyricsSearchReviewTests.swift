@@ -129,7 +129,7 @@ private func checkPlaybackTimes(_ sheet: String) {
                 "播放时间(契约): 预览两份、内容相同的签名、候选行的对照都交逐字轨")
     expectEqual(sourceHas(sheet, "String(Self.byteHash(c.lyricsYRC)), String(Self.byteHash(current.lyricsYRC)),"), true,
                 "播放时间(契约): 只有逐字轨变了也重新对照")
-    expectEqual(sourceHas(sheet, "onSeek: { ms in PlaybackCoordinator.shared.seek(toLyricsMs: ms, totalOffsetMs: highlight.offsetMs) },"), true,
+    expectEqual(sourceHas(sheet, "onSeek: { ms in PlaybackCoordinator.shared.seek(toLyricsMs: ms, totalOffsetMs: highlight.seekOffsetMs) },"), true,
                 "播放时间(契约): 点一句跳到那一行自己的时间")
 }
 

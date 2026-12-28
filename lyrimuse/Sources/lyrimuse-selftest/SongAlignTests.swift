@@ -28,6 +28,9 @@ private func vote(_ diff: Double, line: Double? = nil, heard: Int = 20, hits: In
 
 @MainActor
 func runSongAlignTests() {
+    if let scenario = ProcessInfo.processInfo.environment[songAlignScenarioKey] { return runSongAlignScenario(scenario) }
+    runSongAlignScenarios()
+    checkSongAlignRound()
     // ---- 匹配 ----
     do {
         let index = Speech.Index(lines: sungLines, words: sungWords, language: .english)
@@ -134,9 +137,42 @@ func runSongAlignTests() {
         s.resume(at: 30)
         expectEqual(s.isListening, false, "复核: 不到三十秒不听")
         s.resume(at: 41)
-        expectEqual([s.phase == .checking, s.note(vote(5.3), from: 41, shown: 5) == .finished, s.phase == .done], [true, true, true], "复核: 还是一样就停")
-        s.resume(at: 200)
-        expectEqual(s.isListening, false, "复核: 停了以后不再听")
+        expectEqual([s.phase == .checking, s.note(vote(5.3), from: 41, shown: 5) == .more, s.phase == .resting(after: 41)], [true, true, true],
+                    "复核: 还是一样就再歇着,不停")
+        // 真值前 90 秒差 5、之后差 9,十秒一窗一路放到底:每 30 秒听一窗,后半段变了照样跟上。
+        do {
+            var song = Session(trigger: .auto, wordTimed: true), at = 0.0, shown = 0.0, moves: [Session.Step] = [], windows = 0
+            while at < 240 {
+                song.resume(at: at)
+                guard song.isListening else { at += 1; continue }
+                windows += 1
+                if case .move(let diff, let from) = song.note(vote(at < 90 ? 5 : 9), from: at, shown: shown) { shown = diff; moves.append(.move(diff: diff, from: from)) }
+                at += song.isListening ? 10 : 13
+            }
+            expectEqual(moves, [.move(diff: 5, from: 0), .move(diff: 9, from: 100)], "复核: 听过一次一样之后,更后面变了也跟得上")
+            expectEqual(windows, 10, "复核: 四分钟的歌一共听 10 窗")
+        }
+        // 核过的地方不再听:拖回来、单曲循环再放一遍都一样;没核过的地方照听。
+        do {
+            var song = settled(0)
+            for at in [40.0, 70, 100] { song.resume(at: at); _ = song.note(vote(0), from: at, shown: 0) }
+            func listens(at position: Double) -> Bool { var s = song; s.jumped(); s.resume(at: position); return s.isListening }
+            expectEqual([0, 25, 60, 129, 131].map(listens), [false, false, false, false, true], "复核: 核过的各处 30 秒以内不再听")
+            expectEqual([0, 60, 131].map { Session.rest(at: $0, checked: song.checked) }, [130, 70, 0], "复核: 离下一处没核过的还有多久")
+            song.resume(at: 131)
+            song.jumped()
+            song.resume(at: 20)
+            expectEqual(song.isListening, false, "复核: 正听着被拖回核过的地方就停下")
+        }
+        // 拖到了显示成 9 秒的那一段:听出来是 5,跟头一个结论一样,跟屏上不一样,要换。
+        var elsewhere = settled(5)
+        elsewhere.resume(at: 50)
+        expectEqual([elsewhere.note(vote(5), from: 50, shown: 9), elsewhere.note(vote(5), from: 60, shown: 9)], [.more, .move(diff: 5, from: 50)],
+                    "复核: 比的是屏上这一段用的数,不是最早那个结论")
+        var ended = settled(5)
+        ended.stop()
+        ended.resume(at: 200)
+        expectEqual(ended.isListening, false, "复核: 停了以后不再听")
         var turn = settled(5)
         turn.resume(at: 50)
         expectEqual([turn.note(vote(9), from: 50, shown: 5), turn.note(vote(9), from: 60, shown: 5)], [.more, .move(diff: 9, from: 50)], "复核: 后半段变了,两窗一致才换,从那里起算")
@@ -156,8 +192,15 @@ func runSongAlignTests() {
         _ = slight.note(vote(0.3), from: 0, shown: 0)
         _ = slight.note(vote(0.3), from: 10, shown: 0)
         slight.resume(at: 60)
-        _ = slight.note(vote(-0.5, line: -0.5), from: 60, shown: 0)
-        expectEqual(slight.note(vote(-0.5, line: -0.5), from: 70, shown: 0), .fine, "复核: 后面要差到 0.6 秒才换")
+        expectEqual([slight.note(vote(-0.5, line: -0.5), from: 60, shown: 0) == .more, slight.phase == .resting(after: 60)], [true, true], "复核: 后面要差到 0.6 秒才换")
+        // 反复拖回同一小段,听到的是同一段声音,不算两份证据;半速放时一窗只占 6 秒,隔 5 秒就是另一窗。
+        func again(_ step: Double, span: Double = 12) -> Session.Step {
+            var s = Session(trigger: .button, wordTimed: true)
+            _ = s.note(vote(3), from: 50, span: span, shown: 0)
+            return s.note(vote(3), from: 50 + step, span: span, shown: 0)
+        }
+        expectEqual([again(0), again(-0.6), again(8), again(10), again(-10), again(5, span: 6)],
+                    [.more, .more, .more, .move(diff: 3, from: 0), .move(diff: 3, from: 0), .move(diff: 3, from: 0)], "两窗: 同一段声音听两遍不算两窗一致")
         // 来回变也只换这么多次。
         var flip = settled(5), moves = 1, at = 10.0
         for turn in 0..<10 {
@@ -192,12 +235,18 @@ func runSongAlignTests() {
         expectEqual([with(auto) { $0.position = 211 }, with(auto) { $0.firstLine = 100 }, with(auto) { $0.canHear = false }], [.off, .waiting(secs: 25), .deaf],
                     "该不该听: 唱完了不听,前奏里先等着,读不到声音另算")
         var asked = auto
-        asked.autoEnabled = false; asked.requested = true; asked.suspicion = nil; asked.handTuned = true; asked.settled = true; asked.hasAudience = false
-        expectEqual([with(asked) { _ in }, with(asked) { $0.isPlaying = false }, with(asked) { $0.hasTimedSong = false }], [.listening, .off, .off],
-                    "该不该听: 点了按钮,手调过、听过了也听;暂停、没有歌词照样不听")
-        expectEqual([Policy.mode(asked, phase: .checking), Policy.mode(auto, phase: .checking), Policy.mode(auto, phase: .done)], [.off, .listening, .off],
-                    "该不该听: 复核只给还在看的人做,完了就停")
-        expectEqual([Policy.mode(auto, phase: .resting(after: 50)), Policy.mode(auto, phase: .resting(after: 20))], [.waiting(secs: 20), .listening], "该不该听: 歇着的时候只等")
+        asked.autoEnabled = false; asked.requested = true; asked.suspicion = nil; asked.handTuned = true; asked.settled = true
+        expectEqual([with(asked) { _ in }, with(asked) { $0.isPlaying = false }, with(asked) { $0.hasTimedSong = false }, with(asked) { $0.hasAudience = false }],
+                    [.listening, .off, .off, .off], "该不该听: 点了按钮,手调过、听过了也听;暂停、没有歌词、锁屏没人看照样不听")
+        expectEqual([Policy.mode(asked, phase: .checking), Policy.mode(auto, phase: .checking), Policy.mode(auto, phase: .done)], [.listening, .listening, .off],
+                    "该不该听: 复核照听,完了就停")
+        expectEqual([Policy.mode(auto, phase: .resting(after: 50)), Policy.mode(auto, phase: .resting(after: 20)),
+                     Policy.mode(auto, phase: .resting(after: 50), checked: [50, 70, 95])], [.waiting(secs: 20), .listening, .waiting(secs: 65)],
+                    "该不该听: 歇着的时候只等,等到没核过的地方")
+        var ending = auto
+        ending.position = 185
+        expectEqual([Policy.mode(ending, phase: .resting(after: 180)), Policy.mode(ending, phase: .resting(after: 150))], [.off, .listening],
+                    "该不该听: 下一处要听的已经过了最后一句,连定时器都不留")
         func suspicion(radio: Bool = false, mv: Bool = false, _ lyrics: Double?, _ playing: Double?) -> Policy.Suspicion? {
             Policy.suspicion(isRadio: radio, isMusicVideo: mv, lyricsSecs: lyrics, playingSecs: playing)
         }
@@ -254,8 +303,12 @@ func runSongAlignTests() {
         let apply = sourceBody("private func applyOffsets(", in: source)
         expectEqual([sourceHas(apply, "syncEngine.offsetMs = effective + musicVideoOffsetMs + spatialAudioOffsetMs + heardOffsetMs"),
                      sourceHas(apply, "let effectiveWithLRC = effective + musicVideoOffsetMs + spatialAudioOffsetMs + heardOffsetMs + syncEngine.lrcOffsetMs"),
-                     sourceHas(apply, "heard.manualMs != handOffsetMs { declineHeardAlignment() }")], [true, true, true],
+                     sourceHas(apply, "if userChanged, let heard = heardAlignment, heard.state == .aligned, heard.manualMs != handOffsetMs { declineHeardAlignment() }")],
+                    [true, true, true],
                     "接线: 引擎和对外报的偏移都加上这一层,手调一变这一层作废")
+        expectEqual(sourceHas(sourceBody("private func scheduleNextTick(", in: source),
+                              "if let start = heardSteps.first(where: { $0.fromMs > pos })?.fromMs { next = min(next ?? start, start) }"), true,
+                    "接线: 换段那一刻排一拍,不等到下一秒")
         let adopt = sourceBody("public func adoptHeardAlignment(", in: source), undo = sourceBody("public func undoHeardAlignment()", in: source)
         expectEqual([adopt, undo].map { $0.isEmpty || $0.contains("LyricsOffsetStore") }, [false, false], "接线: 听出来的、撤回都不写手调那份")
         expectEqual([sourceHas(adopt, "neededMs: -Int((diff * 1000).rounded())"),
@@ -283,10 +336,24 @@ func runSongAlignTests() {
         }
         expectEqual([playing(video: true), playing(radio: true), playing(tuned: true), playing(secs: 215.2), playing()].map { $0.needsReview(since: playing()) },
                     [true, true, true, false, false], "接线: 后来才认出是 MV、手调改了要重判,时长的零头不算")
-        expectEqual([sourceHas(sourceBody("private func evaluate()", in: aligner), "session == nil, current.needsReview(since: song)"),
+        let evaluate = sourceBody("private func evaluate()", in: aligner), noted = sourceBody("private func note(", in: aligner)
+        expectEqual([sourceHas(evaluate, "round.session == nil, current.needsReview(since: song)"),
                      sourceHas(sourceBody("private func adopt(", in: aligner), "preparation?.cancel()"),
-                     sourceHas(sourceBody("private func lyricsVersionSecs()", in: aligner), "0..<LocalPlaybackSource.musicVideoSongDurationAttempts")],
+                     sourceHas(sourceBody("private func lyricsVersionSecs()", in: aligner), "while durationReads < LocalPlaybackSource.musicVideoSongDurationAttempts")],
                     [true, true, true], "接线: 还没开始听就重新备一遍,换歌停掉上一遍,歌曲版时长晚到会再读几次")
+        let ready = sourceBody("private func prepareIfNeeded()", in: aligner)
+        expectEqual([sourceHas(aligner, "private var isWatched: Bool { source.isPlayingNow && LyricsAudience.isPresent }"),
+                     sourceHas(ready, "if !isWatched { guard preparation != nil, round.session == nil else { return } preparation?.cancel()"),
+                     sourceCount(aligner, "prepare(") == 2, sourceHas(evaluate, "prepareIfNeeded()")],
+                    [true, true, true, true], "接线: 暂停、没人看时不读盘不备歌,备到一半也放下")
+        expectEqual([evaluate.range(of: "stopIfDeclined()").map { stop in evaluate.range(of: "round.resume(").map { stop.lowerBound < $0.lowerBound } ?? false } ?? false,
+                     noted.range(of: "stopIfDeclined()").map { stop in noted.range(of: "round.note(").map { stop.lowerBound < $0.lowerBound } ?? false } ?? false,
+                     sourceHas(sourceBody("private func beginSession()", in: aligner), "declines: source.heardAlignmentDeclines"),
+                     sourceHas(evaluate, "let current, let song, current.continues(song)"),
+                     sourceHas(aligner, "if broken, self.round.recognitionFailed() { return self.giveUpUnclear() }"),
+                     sourceHas(jump, "round.jumped()"), sourceHas(noted, "isFirst: first"),
+                     sourceHas(sourceBody("func request()", in: aligner), "guard canRequest, LyricsAudience.isPresent else { return }")],
+                    Array(repeating: true, count: 8), "接线: 用户归零先停、再判该不该听;时长抖动不从头来;识别连着失败收手;没人看时按不动")
         expectEqual(aligner.contains("AVAudioFile") || aligner.contains("URLSession") || aligner.contains("TelemetryActivity"), false, "接线: 声音不写盘、不上传,也不进遥测")
     }
 }

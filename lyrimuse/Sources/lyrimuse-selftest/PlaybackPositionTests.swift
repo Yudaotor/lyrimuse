@@ -997,24 +997,33 @@ func runPlaybackPositionTests() {
             // 这条路取不到原始时间戳,anchorKey 的时间戳位置传 nil(实为「歌手|歌名|原始锚点位置|-」),靠原始锚点位置认开播锚点。
             let key = MC.anchorKey(artist: "周杰倫", title: "七里香", elapsedTime: 0.0, timestamp: nil)
             let kept = AnchorStartCorrectionRecord(bundleID: neID, anchorKey: key, correctionSecs: 0.42, writtenAtMs: 1_791_302_096_400)
-            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: kept, bundleID: neID, anchorKey: key), 0.42,
+            /// 记录写下 50 秒后读回,读数从锚点走了 `played` 秒。
+            func restorable(_ record: AnchorStartCorrectionRecord?, _ bundleID: String, _ anchorKey: String, played: Double = 51, rate: Double = 1) -> Double? {
+                LocalPlaybackSource.restorableLateStartLead(record: record, bundleID: bundleID, anchorKey: anchorKey, playedSecs: played, rate: rate,
+                                                            now: Date(timeIntervalSince1970: 1_791_302_146.4))
+            }
+            expectEqual(restorable(kept, neID, key), 0.42,
                         "重启接回(lateStart): 同一个锚点接着补")
             let moved = MC.anchorKey(artist: "周杰倫", title: "七里香", elapsedTime: 12.3, timestamp: nil)
-            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: kept, bundleID: neID, anchorKey: moved), nil,
+            expectEqual(restorable(kept, neID, moved), nil,
                         "重启接回(lateStart): 锚点变了(暂停 / 拖动重发锚点,原始锚点位置变了)不接")
-            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: kept, bundleID: PlaybackPlayer.kugou.bundleIdentifier, anchorKey: key), nil,
+            expectEqual(restorable(kept, PlaybackPlayer.kugou.bundleIdentifier, key), nil,
                         "重启接回(lateStart): bundleID 对不上记录不接")
-            let notListed = AnchorStartCorrectionRecord(bundleID: PlaybackPlayer.lxMusic.bundleIdentifier, anchorKey: key, correctionSecs: 0.42, writtenAtMs: 1)
-            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: notListed, bundleID: PlaybackPlayer.lxMusic.bundleIdentifier, anchorKey: key), nil,
+            let notListed = AnchorStartCorrectionRecord(bundleID: PlaybackPlayer.lxMusic.bundleIdentifier, anchorKey: key, correctionSecs: 0.42, writtenAtMs: 1_791_302_096_400)
+            expectEqual(restorable(notListed, PlaybackPlayer.lxMusic.bundleIdentifier, key), nil,
                         "重启接回(lateStart): 名单外的播放器(洛雪暂未登记)不接")
-            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: nil, bundleID: neID, anchorKey: key), nil,
+            expectEqual(restorable(nil, neID, key), nil,
                         "重启接回(lateStart): 没有记录不接")
-            let tooBig = AnchorStartCorrectionRecord(bundleID: neID, anchorKey: key, correctionSecs: 1.2, writtenAtMs: 1)
-            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: tooBig, bundleID: neID, anchorKey: key), nil,
+            let tooBig = AnchorStartCorrectionRecord(bundleID: neID, anchorKey: key, correctionSecs: 1.2, writtenAtMs: 1_791_302_096_400)
+            expectEqual(restorable(tooBig, neID, key), nil,
                         "重启接回(lateStart): 量超出 lateStartAnchorGapRange 上沿不接(1.2 在酷狗 0.05~1.5 内、却超出网易云 0.15~0.8)")
-            let tooSmall = AnchorStartCorrectionRecord(bundleID: neID, anchorKey: key, correctionSecs: 0.1, writtenAtMs: 1)
-            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: tooSmall, bundleID: neID, anchorKey: key), nil,
+            let tooSmall = AnchorStartCorrectionRecord(bundleID: neID, anchorKey: key, correctionSecs: 0.1, writtenAtMs: 1_791_302_096_400)
+            expectEqual(restorable(tooSmall, neID, key), nil,
                         "重启接回(lateStart): 量小于下沿不接")
+            expectEqual([49, 53.9, 47, 60, 12, 260].map { restorable(kept, neID, key, played: $0) }, [0.42, 0.42, nil, nil, nil, nil],
+                        "重启接回(lateStart): 读数走出来的跟写下至今的对不上,是又从头放了一遍,不接")
+            expectEqual([restorable(kept, neID, key, played: 76.5, rate: 1.5), restorable(kept, neID, key, played: 51, rate: 1.5)], [0.42, nil],
+                        "重启接回(lateStart): 倍速按倍速换算")
         }
 
         // ---- KKBOX 重发断档 = 卡在加载 ----

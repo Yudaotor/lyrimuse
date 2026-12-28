@@ -284,6 +284,12 @@ func runPodcastTimelineTests() {
         let ok = segments.count == 2 && segments[0].shift == 0 && abs(segments[0].end - 24) < 1.5
             && abs(segments[1].start - 44) < 1.5 && abs(segments[1].shift - 20) < 0.1
         expectEqual(ok, true, "播客指纹: 合成的一集比得出插在哪、插了多久(\(segments))")
+        // 系统的比对一直不回来:到点就放手,不把后台队列占住。
+        func waited(_ seconds: Double, _ operation: @escaping @Sendable () async -> Double?) -> String {
+            do { return try PodcastSignatureMatcher.waiting(seconds: seconds, for: operation).map { "\($0)" } ?? "没对上" } catch { return "\(error)" }
+        }
+        expectEqual([waited(20) { 7 }, waited(20) { nil }, waited(0.05) { try? await Task.sleep(for: .seconds(60)); return 7 }], ["7.0", "没对上", "stuck"],
+                    "播客指纹: 比对卡住时到点放手")
         func failure(_ duration: Double, cancelled: Bool = false, signature s: URL? = nil, audio a: URL? = nil) -> PodcastSignatureMatcher.Failure? {
             do {
                 _ = try PodcastSignatureMatcher.run(signature: s ?? signature, audio: a ?? audio, sessionDuration: duration, slack: 2, isCancelled: { cancelled })

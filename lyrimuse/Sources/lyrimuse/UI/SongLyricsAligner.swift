@@ -51,15 +51,17 @@ final class SongLyricsAligner: ObservableObject {
 
     /// 此刻对着的那首歌,换歌、换歌词、换录音就从头来。
     private var song: LocalPlaybackSource.AlignableSong?
-    private var session: SongAlignSession?
-    private var requestedAt: Date?
+    private var round = SongAlignRound()
     private var index: SongSpeechMatch.Index?
     private var suspicion: SongAlignPolicy.Suspicion?
     /// 正在备的那一遍。
     private var preparation: Task<Void, Never>?
+    /// 这首还没备好。暂停、没人看时不备(要读盘、算读音),放起来、有人看了再备。
+    private var needsPreparation = false
+    /// 这首读过几次歌曲版时长。
+    private var durationReads = 0
     private var locale: Locale?
     private var downloading: [String: Double] = [:]
-    private var hasMoved = false
     private var lastMoment: TranscriptPlaybackMoment?
     private var generation = 0
     private var slot = TranscriptRecognitionSlot()
@@ -79,7 +81,8 @@ final class SongLyricsAligner: ObservableObject {
     private static let deafLimit = 180.0
 
     private var autoEnabled: Bool { AppSettings.shared.lyricsAutoAlign }
-    private var isEngaged: Bool { autoEnabled || requestedAt != nil || status != .idle || session != nil }
+    private var isEngaged: Bool { autoEnabled || round.requestedAt != nil || status != .idle || round.session != nil }
+    private var isWatched: Bool { source.isPlayingNow && LyricsAudience.isPresent }
 
     func start() {
         guard subscriptions.isEmpty, Self.isSupported else { return }
@@ -89,7 +92,7 @@ final class SongLyricsAligner: ObservableObject {
             DispatchQueue.main.async {
                 self?.hearing.forgetDenial()
                 // 打开时正在放的这首也重新看一遍;关掉时按钮那一轮照旧。
-                if self?.requestedAt == nil { self?.adopt(nil) }
+                if self?.round.followsRequest == false { self?.adopt(nil) }
                 self?.evaluate()
             }
         }.store(in: &subscriptions)
@@ -112,9 +115,10 @@ final class SongLyricsAligner: ObservableObject {
     func toggle() { status == .listening ? cancel() : request() }
 
     func request() {
-        guard canRequest else { return }
+        // 没有地方在看歌词(深链能走到)时听了也没人看。
+        guard canRequest, LyricsAudience.isPresent else { return }
         ear.primeAuthorization()
-        requestedAt = Date()
+        round.request(at: Date())
         // 这次运行里听到过声音那一条要留着:之后读到静音就是播放器自己调没了声,不是没授权。
         hearing.restart()
         hearing.forgetDenial()
@@ -124,9 +128,9 @@ final class SongLyricsAligner: ObservableObject {
     }
 
     func cancel() {
-        guard requestedAt != nil || status != .idle else { return }
+        guard round.requestedAt != nil || status != .idle else { return }
         finishRequest(.idle)
-        session?.stop()
+        round.stop()
         evaluate()
     }
 
@@ -152,7 +156,7 @@ final class SongLyricsAligner: ObservableObject {
     /// 撤回这一轮调的。
     func undo() {
         source.undoHeardAlignment()
-        session?.stop()
+        round.stop()
         finishRequest(.idle)
         evaluate()
     }
@@ -161,13 +165,13 @@ final class SongLyricsAligner: ObservableObject {
     func clearAll() {
         LyricsAutoAlignStore.shared.removeAll()
         source.heardAlignmentsCleared()
-        session?.stop()
+        round.stop()
         finishRequest(.idle)
         evaluate()
     }
 
     private func finishRequest(_ next: Status) {
-        requestedAt = nil
+        round.endRequest()
         if status != next { status = next }
     }
 
@@ -186,27 +190,33 @@ final class SongLyricsAligner: ObservableObject {
 
     /// 重新判一遍该不该听。没在听的时候只由事件叫起来,不定时。
     private func evaluate() {
+        stopIfDeclined()
         let current = source.alignableSong
-        if current?.key != song?.key || current?.bundleID != song?.bundleID {
+        if let current, let song, current.continues(song) {
+            if round.session == nil, current.needsReview(since: song), autoEnabled || round.requestedAt != nil { needsPreparation = true }
+            self.song = current
+        } else if current != nil || song != nil {
             if current == nil { finishRequest(.idle) }
             adopt(current)
-        } else if let current, let song, session == nil, current.needsReview(since: song) {
-            self.song = current
-            if autoEnabled || requestedAt != nil { prepare(current) }
         }
-        song = current
+        prepareIfNeeded()
         let now = Date(), here = position(at: now) ?? 0
         noteJump(to: here, at: now)
-        session?.resume(at: here)
-        let next = session.map { SongAlignPolicy.mode(situation(at: here), phase: $0.phase) } ?? .off
+        round.resume(at: here)
+        let next = round.session.map { SongAlignPolicy.mode(situation(at: here), phase: $0.phase, checked: $0.checked) } ?? .off
         apply(next, at: now)
         let denied = autoEnabled && hearing.likelyDenied
         if likelyDenied != denied { likelyDenied = denied }
     }
 
+    /// 用户归零、接着调了:这一轮听出来的不能再盖上去。
+    private func stopIfDeclined() {
+        if round.stopIfDeclined(source.heardAlignmentDeclines) { finishRequest(.idle) }
+    }
+
     private func situation(at here: Double) -> SongAlignPolicy.Situation {
         var s = SongAlignPolicy.Situation()
-        s.requested = requestedAt != nil
+        s.requested = round.followsRequest
         s.autoEnabled = autoEnabled
         s.recognizerReady = pack == .ready && locale != nil
         s.isPlaying = source.isPlayingNow && source.anchor != nil
@@ -225,14 +235,14 @@ final class SongLyricsAligner: ObservableObject {
     /// 自动那条这首不用再听。这一轮自己刚下的结论不算,还要复核;电台每次播的位置起点不一样,只认撤回过的。
     private var isSettled: Bool {
         guard let song else { return true }
-        if let session, session.phase != .searching { return false }
+        if let session = round.session, session.phase != .searching { return false }
         if song.isRadio { return LyricsAutoAlignStore.shared.alignment(forKey: song.key)?.state == .declined }
         return LyricsAutoAlignStore.shared.isSettled(forKey: song.key)
     }
 
     private func apply(_ next: SongAlignPolicy.Mode, at now: Date) {
         if next != mode, !(next.isWaiting && mode.isWaiting) {
-            Self.logger.info("song-align: mode=\(next.name, privacy: .public) phase=\(String(describing: self.session?.phase), privacy: .public) recognitions=\(self.recognitions, privacy: .public)")
+            Self.logger.info("song-align: mode=\(next.name, privacy: .public) phase=\(String(describing: self.round.session?.phase), privacy: .public) recognitions=\(self.recognitions, privacy: .public)")
         }
         let was = mode
         mode = next
@@ -252,7 +262,7 @@ final class SongLyricsAligner: ObservableObject {
             if was != .deaf {
                 ear.stop()
                 if deafSince == nil { deafSince = now }
-                startTimer(after: requestedAt != nil ? Self.requestRetryEvery : TranscriptHearing.checkEvery, repeats: true)
+                startTimer(after: round.requestedAt != nil ? Self.requestRetryEvery : TranscriptHearing.checkEvery, repeats: true)
             }
         case .listening:
             if was != .listening, let song {
@@ -285,6 +295,7 @@ final class SongLyricsAligner: ObservableObject {
         defer { lastMoment = moment }
         guard let lastMoment, !moment.continues(lastMoment, playing: source.isPlayingNow) else { return }
         dropSound()
+        round.jumped()
     }
 
     private func dropSound() {
@@ -296,63 +307,82 @@ final class SongLyricsAligner: ObservableObject {
     private func adopt(_ new: LocalPlaybackSource.AlignableSong?) {
         // 换了歌,按钮那一轮和它的结果都不再有意义;同一首只是换了歌词、时长才读到,接着听。
         if let new, let song, new.trackKey != song.trackKey || new.bundleID != song.bundleID { finishRequest(.idle) }
-        if new == nil, song != nil, requestedAt == nil { finishRequest(.idle) }
+        if new == nil, song != nil, round.requestedAt == nil { finishRequest(.idle) }
         song = new
-        session = nil
+        round.reset()
         index = nil
         suspicion = nil
         locale = nil
-        hasMoved = false
         lastMoment = nil
         deafSince = nil
         if pack != .unknown { pack = .unknown }
         hearing.restart()
         dropSound()
         preparation?.cancel()
-        guard let new, autoEnabled || requestedAt != nil else { return }
-        prepare(new)
+        preparation = nil
+        durationReads = 0
+        needsPreparation = new != nil && (autoEnabled || round.requestedAt != nil)
+    }
+
+    /// 该备就备;备到一半暂停了、没人看了就先放下。
+    private func prepareIfNeeded() {
+        if !isWatched {
+            guard preparation != nil, round.session == nil else { return }
+            preparation?.cancel()
+            preparation = nil
+            needsPreparation = true
+        } else if needsPreparation, let song {
+            needsPreparation = false
+            prepare(song)
+        }
     }
 
     /// 备好这首歌的读音、语言包和「可不可疑」。
     private func prepare(_ target: LocalPlaybackSource.AlignableSong) {
         preparation?.cancel()
-        let requested = requestedAt != nil
+        let requested = round.requestedAt != nil
         // 自动那条不碰的(手调过、听过了、撤回过)连读音都不用算。
         guard requested || (!target.handTuned && !isSettled) else { return }
         let lyrics = source.alignmentLyrics
         preparation = Task { [weak self] in
-            guard let self else { return }
-            if !requested {
-                let secs = target.isRadio || target.isMusicVideo ? nil : await self.lyricsVersionSecs()
-                guard !Task.isCancelled, self.song?.key == target.key else { return }
-                self.suspicion = SongAlignPolicy.suspicion(isRadio: target.isRadio, isMusicVideo: target.isMusicVideo, lyricsSecs: secs,
-                                                           playingSecs: target.durationSecs)
-                guard self.suspicion != nil else { return }
-            }
-            let index = await Task.detached(priority: .utility) { () -> SongSpeechMatch.Index? in
-                guard let language = SongSpeechMatch.Language.of(script: lyrics.script, isHokkien: lyrics.isHokkien, isEnglish: {
-                    let recognizer = NLLanguageRecognizer()
-                    recognizer.processString(lyrics.sample)
-                    return recognizer.dominantLanguage == .english
-                }) else { return nil }
-                return SongSpeechMatch.Index(lines: lyrics.lines, words: lyrics.words, language: language)
-            }.value
-            guard !Task.isCancelled, self.song?.key == target.key else { return }
-            guard let index else {
-                if self.requestedAt != nil { self.finishRequest(.unsupportedLanguage) }
-                return
-            }
-            self.index = index
-            self.beginSession()
-            await self.checkPack(for: index.language, song: target)
+            await self?.finishPreparing(target, lyrics: lyrics, requested: requested)
+            // 被取消的那次,这里已经是别的一遍了。
+            if !Task.isCancelled { self?.preparation = nil }
         }
+    }
+
+    private func finishPreparing(_ target: LocalPlaybackSource.AlignableSong, lyrics: LyricsSyncEngine.AlignmentLyrics, requested: Bool) async {
+        if !requested {
+            let secs = target.isRadio || target.isMusicVideo ? nil : await lyricsVersionSecs()
+            guard !Task.isCancelled, song?.continues(target) == true else { return }
+            suspicion = SongAlignPolicy.suspicion(isRadio: target.isRadio, isMusicVideo: target.isMusicVideo, lyricsSecs: secs,
+                                                  playingSecs: target.durationSecs)
+            guard suspicion != nil else { return }
+        }
+        let index = await Task.detached(priority: .utility) { () -> SongSpeechMatch.Index? in
+            guard let language = SongSpeechMatch.Language.of(script: lyrics.script, isHokkien: lyrics.isHokkien, isEnglish: {
+                let recognizer = NLLanguageRecognizer()
+                recognizer.processString(lyrics.sample)
+                return recognizer.dominantLanguage == .english
+            }) else { return nil }
+            return SongSpeechMatch.Index(lines: lyrics.lines, words: lyrics.words, language: language)
+        }.value
+        guard !Task.isCancelled, song?.continues(target) == true else { return }
+        guard let index else {
+            if round.requestedAt != nil { finishRequest(.unsupportedLanguage) }
+            return
+        }
+        self.index = index
+        beginSession()
+        await checkPack(for: index.language, song: target)
     }
 
     /// 第一次放的歌要等全部歌词源应答才有歌曲版时长,读不到就隔一阵再读,次数有上限,换歌即停。
     private func lyricsVersionSecs() async -> Double? {
-        for attempt in 0..<LocalPlaybackSource.musicVideoSongDurationAttempts {
-            if attempt > 0 { try? await Task.sleep(for: .seconds(LocalPlaybackSource.musicVideoSongDurationRetrySecs)) }
+        while durationReads < LocalPlaybackSource.musicVideoSongDurationAttempts {
+            if durationReads > 0 { try? await Task.sleep(for: .seconds(LocalPlaybackSource.musicVideoSongDurationRetrySecs)) }
             if Task.isCancelled { return nil }
+            durationReads += 1
             if let secs = await source.lyricsVersionDurationSecs() { return secs }
         }
         return nil
@@ -360,9 +390,8 @@ final class SongLyricsAligner: ObservableObject {
 
     private func beginSession() {
         guard let index else { return }
-        session = SongAlignSession(trigger: requestedAt != nil ? .button : .auto, wordTimed: index.wordTimed,
-                                   introSecs: index.firstLine - (position(at: Date()) ?? 0))
-        hasMoved = false
+        round.begin(wordTimed: index.wordTimed, introSecs: index.firstLine - (position(at: Date()) ?? 0),
+                    declines: source.heardAlignmentDeclines)
     }
 
     // MARK: - 听
@@ -371,7 +400,7 @@ final class SongLyricsAligner: ObservableObject {
         evaluate()
         if mode == .deaf, let song {
             // 用户在等,别让他一直等:给够点授权框的时间就说清楚。
-            if let requestedAt {
+            if let requestedAt = round.requestedAt {
                 if Date().timeIntervalSince(requestedAt) >= Self.authorizationSecs || !hearing.likelyDenied { return giveUpHearing() }
                 hearing.restart()
                 return evaluate()
@@ -383,7 +412,7 @@ final class SongLyricsAligner: ObservableObject {
                 self.evaluate()
             }
         }
-        guard mode == .listening, session?.isListening == true, let index, let locale else { return }
+        guard mode == .listening, round.session?.isListening == true, let index, let locale else { return }
         ear.retarget()
         let now = Date(), before = hearing.phase
         let sound = ear.clip(last: 1, minimum: 0.1).map { $0.isSilent ? TranscriptHearing.Sound.silent : .audible }
@@ -400,8 +429,8 @@ final class SongLyricsAligner: ObservableObject {
 
     private func giveUpHearing() {
         let denied = hearing.likelyDenied
-        session?.stop()
-        if requestedAt != nil { finishRequest(.silent(denied: denied)) }
+        round.stop()
+        if round.requestedAt != nil { finishRequest(.silent(denied: denied)) }
         evaluate()
     }
 
@@ -425,33 +454,40 @@ final class SongLyricsAligner: ObservableObject {
             await MainActor.run { [weak self] in
                 guard let self, self.slot.finish(number) else { return }
                 self.recognition = nil
-                guard turn == self.generation, !broken || self.requestedAt != nil else { return }
-                self.note(result, from: from)
+                guard turn == self.generation else { return }
+                if broken, self.round.recognitionFailed() { return self.giveUpUnclear() }
+                guard !broken || self.round.requestedAt != nil else { return }
+                self.note(result, from: from, span: clip.duration * rate, recognized: !broken)
             }
         }
     }
 
-    private func note(_ vote: SongSpeechMatch.Vote?, from: Double) {
-        guard let song, var session else { return }
+    /// 听够了还是看不出,或者系统的识别一直失败。
+    private func giveUpUnclear() {
+        if let song, round.session?.hasConclusion == false { LyricsAutoAlignStore.shared.noteMiss(forKey: song.key) }
+        if round.requestedAt != nil { finishRequest(.unclear) }
+        evaluate()
+    }
+
+    private func note(_ vote: SongSpeechMatch.Vote?, from: Double, span: Double, recognized: Bool) {
+        // 识别的这会儿用户可能刚归零。
+        stopIfDeclined()
+        guard let song, round.session != nil else { return }
         let shown = source.shownLyricsDelaySecs(atRawMs: Int(from * 1000))
-        let step = session.note(vote, from: from, shown: shown)
-        self.session = session
+        let (step, first) = round.note(vote, from: from, span: span, shown: shown, recognized: recognized)
         // 只有秒数和个数,不写识别出的字。
         Self.logger.info("song-align: from=\(from, format: .fixed(precision: 1), privacy: .public) heard=\(vote?.heard ?? 0, privacy: .public) hits=\(vote?.hits ?? 0, privacy: .public) offset=\(vote?.offset ?? 0, format: .fixed(precision: 2), privacy: .public) line=\(vote?.lineOffset ?? 0, format: .fixed(precision: 2), privacy: .public) shown=\(shown, format: .fixed(precision: 2), privacy: .public) step=\(String(describing: step), privacy: .public)")
         switch step {
         case .more, .finished: break
         case .move(let diff, let start):
-            source.adoptHeardAlignment(forKey: song.key, diff: diff, fromSecs: start, atSecs: from, isFirst: !hasMoved && start == 0)
-            hasMoved = true
-            if requestedAt != nil, status == .listening { status = .aligned(ms: -Int(((diff - shown) * 1000).rounded())) }
+            source.adoptHeardAlignment(forKey: song.key, diff: diff, fromSecs: start, atSecs: from, isFirst: first)
+            if round.requestedAt != nil { finishRequest(.aligned(ms: -Int(((diff - shown) * 1000).rounded()))) }
         case .fine:
-            source.noteHeardAlignmentFine(forKey: song.key)
-            if requestedAt != nil, status == .listening { status = .alreadyFine }
+            source.noteHeardAlignmentFine(forKey: song.key, atSecs: from)
+            if round.requestedAt != nil { finishRequest(.alreadyFine) }
         case .unclear:
-            LyricsAutoAlignStore.shared.noteMiss(forKey: song.key)
-            if requestedAt != nil { finishRequest(.unclear) }
+            return giveUpUnclear()
         }
-        if session.phase == .done { requestedAt = nil }
         evaluate()
     }
 
@@ -466,16 +502,16 @@ final class SongLyricsAligner: ObservableObject {
         let wanted = Locale.Language(identifier: language == .mandarin ? "zh-Hans" : language.rawValue)
         let choice = await SpeechClipRecognizer.locale(for: wanted)
         let state = if let choice { await SpeechClipRecognizer.status(of: choice) } else { AssetInventory.Status.unsupported }
-        guard song?.key == target.key else { return }
+        guard song?.continues(target) == true else { return }
         guard let choice else {
             pack = .unsupported(language: Self.name(Locale(identifier: language.rawValue)))
-            if requestedAt != nil { finishRequest(.unsupportedLanguage) }
+            if round.requestedAt != nil { finishRequest(.unsupportedLanguage) }
             return
         }
         locale = choice
         pack = .resolve(language: Self.name(choice), installed: state == .installed, downloading: downloading[choice.identifier])
         Self.logger.info("song-align: locale=\(choice.identifier, privacy: .public) installed=\(state == .installed, privacy: .public)")
-        if pack != .ready, requestedAt != nil { status = .pack }
+        if pack != .ready, round.requestedAt != nil { status = .pack }
         if state == .downloading { downloadPack() }
         evaluate()
     }
@@ -509,8 +545,8 @@ final class SongLyricsAligner: ObservableObject {
             self.downloading[id] = nil
             guard self.locale == locale else { return }
             self.pack = next
-            if next == .ready, self.status == .pack, self.requestedAt != nil {
-                self.requestedAt = Date()
+            if next == .ready, self.status == .pack, self.round.requestedAt != nil {
+                self.round.request(at: Date())
                 self.status = .listening
                 self.beginSession()
             }
@@ -520,8 +556,9 @@ final class SongLyricsAligner: ObservableObject {
 
     /// `debug/state` 里的那一段。
     var debugState: [String: Any] {
-        ["auto": autoEnabled, "supported": Self.isSupported, "mode": mode.name, "phase": session.map { String(describing: $0.phase) } ?? "",
-         "status": String(describing: status), "song": song?.key ?? "", "suspicion": suspicion?.rawValue ?? "", "requested": requestedAt != nil,
+        ["auto": autoEnabled, "supported": Self.isSupported, "mode": mode.name, "phase": round.session.map { String(describing: $0.phase) } ?? "",
+         "checked": round.session?.checked ?? [], "following": round.followsRequest,
+         "status": String(describing: status), "song": song?.key ?? "", "suspicion": suspicion?.rawValue ?? "", "requested": round.requestedAt != nil,
          "language": index?.language.rawValue ?? "", "wordTimed": index?.wordTimed ?? false, "locale": locale?.identifier ?? "",
          "pack": String(describing: pack), "recognitions": recognitions, "hearing": String(describing: hearing.phase),
          "likelyDenied": likelyDenied, "audience": LyricsAudience.isPresent, "tap": ear.isListening, "timer": timer != nil,

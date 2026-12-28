@@ -30,6 +30,13 @@ private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: 
 public final class LyricsOffsetStore: ObservableObject {
     public static let shared = LyricsOffsetStore()
 
+    /// 存在哪。线上永远是标准域。
+    private static var storage = UserDefaults.standard
+
+    /// **只给 selftest 用**:换到一份内存里的偏好。要在头一次用 `shared` 之前调;自测的标准域几个组共用、跨次留着,
+    /// 往里写真歌的键会让别的组数出来的条数不对。
+    public static func redirectForTesting(to defaults: UserDefaults) { storage = defaults }
+
     private static let defaultsKey = "np:lyricsOffsetsByTrackJSON"
     private static let globalDefaultsKey = "np:lyricsGlobalOffsetMs"
     // 「按播放器」那层的键。**故意不复用** 那个 np:lyricsPlayerOffsetsJSON:
@@ -51,7 +58,7 @@ public final class LyricsOffsetStore: ObservableObject {
         let didMigrateKeys = offsets != loaded
         trackOffsetCount = Self.nonZeroCount(offsets)
         // 没存过就是 0(integer(forKey:) 对缺失键返回 0),正好是"不偏移"。
-        globalOffsetMs = UserDefaults.standard.integer(forKey: Self.globalDefaultsKey)
+        globalOffsetMs = Self.storage.integer(forKey: Self.globalDefaultsKey)
         playerOffsets = Self.loadPlayerOffsets()
         radioOffsets = Self.loadRadioOffsets()
         radioOffsetCount = radioOffsets.count
@@ -59,7 +66,7 @@ public final class LyricsOffsetStore: ObservableObject {
         // 它是内部补偿、界面上看不见也重置不了,而它要补的偏差已经被根修(见
         // LocalPlaybackSource.naturalAdvanceCorrection);重新引入的这一层是**用户
         // 显式配置**、在设置页看得见改得动,换了新键,跟那些旧值互不相干。
-        UserDefaults.standard.removeObject(forKey: "np:lyricsPlayerOffsetsJSON")
+        Self.storage.removeObject(forKey: "np:lyricsPlayerOffsetsJSON")
         // persist() 是实例方法,得等所有存储属性都初始化完才能调 —— 所以搬迁结果在这里
         // 才落盘,而不是紧跟上面那次搬迁。
         if didMigrateKeys { persist() }
@@ -85,7 +92,7 @@ public final class LyricsOffsetStore: ObservableObject {
     public func setGlobalOffset(_ ms: Int) {
         guard ms != globalOffsetMs else { return }
         globalOffsetMs = ms
-        UserDefaults.standard.set(ms, forKey: Self.globalDefaultsKey)
+        Self.storage.set(ms, forKey: Self.globalDefaultsKey)
     }
 
     // MARK: - 按播放器偏移
@@ -261,12 +268,12 @@ public final class LyricsOffsetStore: ObservableObject {
             let data = try? JSONEncoder().encode(radioOffsets),
             let json = String(data: data, encoding: .utf8)
         else { return }
-        UserDefaults.standard.set(json, forKey: Self.radioDefaultsKey)
+        Self.storage.set(json, forKey: Self.radioDefaultsKey)
     }
 
     private static func loadRadioOffsets() -> [String: Int] {
         guard
-            let json = UserDefaults.standard.string(forKey: radioDefaultsKey),
+            let json = Self.storage.string(forKey: radioDefaultsKey),
             let data = json.data(using: .utf8),
             let decoded = try? JSONDecoder().decode([String: Int].self, from: data)
         else { return [:] }
@@ -570,11 +577,11 @@ public final class LyricsOffsetStore: ObservableObject {
             let data = try? JSONEncoder().encode(playerOffsets),
             let json = String(data: data, encoding: .utf8)
         else { return }
-        UserDefaults.standard.set(json, forKey: Self.playerDefaultsKey)
+        Self.storage.set(json, forKey: Self.playerDefaultsKey)
     }
 
     private static func loadPlayerOffsets() -> [String: Int] {
-        decodedPlayerOffsets(UserDefaults.standard.string(forKey: playerDefaultsKey))
+        decodedPlayerOffsets(Self.storage.string(forKey: playerDefaultsKey))
     }
 
     /// 落盘那份 JSON(bundle id → 毫秒)读回字典。值为 0 的是单独配成不偏移,照样留着;读不懂就是空。
@@ -595,12 +602,12 @@ public final class LyricsOffsetStore: ObservableObject {
             let data = try? JSONEncoder().encode(offsets),
             let json = String(data: data, encoding: .utf8)
         else { return }
-        UserDefaults.standard.set(json, forKey: Self.defaultsKey)
+        Self.storage.set(json, forKey: Self.defaultsKey)
     }
 
     private static func load() -> [String: Int] {
         guard
-            let json = UserDefaults.standard.string(forKey: defaultsKey),
+            let json = Self.storage.string(forKey: defaultsKey),
             let data = json.data(using: .utf8),
             let decoded = try? JSONDecoder().decode([String: Int].self, from: data)
         else {
