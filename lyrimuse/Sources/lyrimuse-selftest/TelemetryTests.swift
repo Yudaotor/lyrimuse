@@ -2412,7 +2412,7 @@ func runTelemetryTests() {
         expectEqual(sourceHas(sourceText("LyrimuseCore/Telemetry/TelemetryActivity.swift"),
                               "public static let shared = TelemetryActivity(defaults: .standard, recording: .undecided)"), true,
                     "接线: App 的记账启动时开关未定,看门狗先报的卡顿等 TelemetryService 定下来再写")
-        expectEqual(sourceHas(sourceText("lyrimuse/SettingsView.swift"), "Toggle(\"\", isOn: $settings.telemetryEnabled)"), true,
+        expectEqual(sourceHas(sourceText("lyrimuse/SettingsView.swift"), "SettingsSwitch(isOn: $settings.telemetryEnabled)"), true,
                     "接线: 设置页开关")
         expectEqual(sourceHas(sourceText("lyrimuse/OnboardingView.swift"), "isOn: $settings.telemetryEnabled"), true,
                     "接线: 引导欢迎页开关")

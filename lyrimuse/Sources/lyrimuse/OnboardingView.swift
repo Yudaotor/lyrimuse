@@ -1161,7 +1161,7 @@ struct OnboardingView: View {
                 .contentTransition(.symbolEffect(.replace))
                 .symbolEffect(.bounce, value: icon)
                 .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7), value: icon)
-            if let iconLabel { image.accessibilityLabel(iconLabel) } else { image }
+            if let iconLabel { image.accessibilityLabel(iconLabel) } else { image.accessibilityHidden(true) }
         } trailing: {
             // 说明文字能折行,按钮不能:不固定宽度时两边平分剩余空间,长语言的按钮文字会被截断
             trailing()
@@ -1382,6 +1382,7 @@ struct OnboardingView: View {
                 // 符号带 CJK 本地化变体,中文界面下会被渲染成汉字。图标位置要的永远是图形
                 // 而不是本地化文字,统一钉住。
                 .environment(\.locale, Locale(identifier: "en"))
+                .accessibilityHidden(true)
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)
         }

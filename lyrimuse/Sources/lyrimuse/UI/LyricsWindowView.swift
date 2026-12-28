@@ -3925,6 +3925,7 @@ struct LyricsWindowView: View {
                         Image(nsImage: nsImage)
                             .resizable()
                             .scaledToFill()
+                            .accessibilityHidden(true)
                         // 动态封面(Apple Music 的 motion artwork)。
                         //
                         // `isPlaying` 跟着 `isPlayingSmoothed`:暂停时封面就该停住(它描述的是"这首歌在放"),

@@ -84,7 +84,7 @@ struct LabsPage: View {
                         title: L10n.t("自动写入歌曲文件"),
                         subtitle: L10n.t("播放本地歌曲时，把确定的歌词写进文件")
                     ) {
-                        Toggle("", isOn: Binding(
+                        SettingsSwitch(isOn: Binding(
                             get: { features.lyricsAutoWriteback },
                             set: { newValue in
                                 withAnimation(.settingsCardReveal) { features.lyricsAutoWriteback = newValue }
@@ -96,7 +96,7 @@ struct LabsPage: View {
                     if features.lyricsAutoWriteback {
                         CardDivider()
                         SettingsSubRow(title: L10n.t("覆盖其他软件写入的歌词"), subtitle: L10n.t("替换前先备份原有歌词")) {
-                            Toggle("", isOn: Binding(
+                            SettingsSwitch(isOn: Binding(
                                 get: { features.lyricsAutoWritebackOverwrite },
                                 set: { features.lyricsAutoWritebackOverwrite = $0; Task { await features.save() } }
                             ))
@@ -178,6 +178,7 @@ struct LabsEntryRow<Icon: View, Status: View>: View {
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.12), value: hovering)
         .onTapGesture(perform: action)
+        .keyboardPressable(action: action)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { action() }

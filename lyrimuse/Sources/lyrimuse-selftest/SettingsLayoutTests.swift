@@ -197,7 +197,7 @@ func runSettingsLayoutTests() {
             expectEqual(sourceHas(body, "subtitle: rows.showsAddress ? server.localURL.absoluteString : L10n.t(\"开启后可用\"))"), true,
                         "网页歌词设置(契约): \(name) 没开时地址写「开启后可用」")
             expectEqual(sourceHas(body, "} } WebLyricsProblemRow(server: server)"), true, "网页歌词设置(契约): \(name) 错误那一行不套在条件里")
-            expectEqual(sourceHas(body, "Toggle(\"\", isOn: $settings.\(lan)) }"), true, "网页歌词设置(契约): \(name) 局域网开关一直在")
+            expectEqual(sourceHas(body, "SettingsSwitch(isOn: $settings.\(lan)) }"), true, "网页歌词设置(契约): \(name) 局域网开关一直在")
         }
         expectEqual(sourceHas(sourceBody("struct OverlayObsSettingsRows: View {", in: card), "if rows.offersCopy { CopyLinkButton(url: server.localURL) }"), true,
                     "网页歌词设置(契约): OBS 地址的拷贝看 offersCopy")

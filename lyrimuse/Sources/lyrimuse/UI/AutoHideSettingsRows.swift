@@ -173,7 +173,7 @@ struct AutoHideSettingsRows: View {
                     subtitle: item.subtitle,
                     help: item.help(for: surface)
                 ) {
-                    Toggle("", isOn: item.binding(for: surface))
+                    SettingsSwitch(isOn: item.binding(for: surface))
                 }
             }
         }

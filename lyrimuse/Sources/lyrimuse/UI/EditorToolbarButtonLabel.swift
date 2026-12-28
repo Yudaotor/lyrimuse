@@ -51,6 +51,7 @@ struct EditorToolbarButtonLabel: View {
                 // 图标锁死拉丁语区,理由同 SettingsRow:部分"字母造型"的 SF Symbol 带
                 // CJK 变体,中文界面下会被渲染成汉字。
                 .environment(\.locale, Locale(identifier: "en"))
+                .accessibilityHidden(true)
                 .frame(width: Self.iconWidth)
             Text(title)
                 .lineLimit(1)
@@ -60,6 +61,8 @@ struct EditorToolbarButtonLabel: View {
                 .layoutPriority(-1)
         }
         // 悬停给出整句:摘要被压短或只报了数量时,不用点开浮层也知道是什么。
+        // 先合成一个元素再挂:挂在一排子视图上时,图标、标题、摘要会各带一遍。
+        .accessibilityElement(children: .combine)
         .help(title + " · " + (detail ?? summary))
     }
 

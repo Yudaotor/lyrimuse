@@ -341,7 +341,7 @@ private struct ImportedFontRow: View {
             .font(.caption)
             .opacity(isHovered ? 1 : 0)
             .allowsHitTesting(isHovered)
-            .help(L10n.t("删除此导入的字体（不可恢复）"))
+            .iconButtonName(L10n.t("删除此导入的字体（不可恢复）"))
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)

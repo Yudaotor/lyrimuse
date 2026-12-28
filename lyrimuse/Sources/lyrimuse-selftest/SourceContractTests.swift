@@ -4789,12 +4789,40 @@ func runSourceContractSettingsTests() {
         let appSources = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse")
-        let result = GlassControlGate.scan(appSources: appSources)
+        let files = GlassControlGate.load(appSources: appSources)
+        let result = GlassControlGate.scan(files: files)
         expectEqual(result.scanned > 50, true, "玻璃控件闸: 扫到了 App target 的源文件(守卫自身没跑空)")
         expectEqual(result.glassModifiers.contains("SettingsGlassButtons") && !result.slots.isEmpty, true,
                     "玻璃控件闸: 认得出玻璃修饰和自带玻璃的插槽(认不出时整套判断都会偏)")
         expectEqual(result.offenders, [],
                     "玻璃控件闸: 这些控件没有任何样式,按钮挂 settingsGlassButtons()(sheet 里传 inSheet: true,提交动作用 settingsProminentGlassButton)、下拉用 SettingsGlassMenuPicker;确要系统样子的进 GlassControlGate.exceptions 并写明理由")
+
+        // ---- 控件名字闸(14 章决策 401)----
+        // 判法和例外表见 ControlNameGate.swift 头注。用同一份读好的源码。
+        let named = ControlNameGate.offenders(in: files)
+        expectEqual(named.checked > 200, true, "控件名字闸: 扫到了开关、滑杆和按钮(守卫自身没跑空)")
+        expectEqual(named.offenders, [],
+                    "控件名字闸: 这些控件读屏念不出名字,开关用 SettingsSwitch、滑杆用 SteppedSlider(名字取所在那一行的标题),只有图标的按钮挂 iconButtonName(_:)")
+        for exception in ControlNameGate.exceptions {
+            expectEqual(files.contains { $0.rel == exception.file && String(decoding: $0.raw, as: UTF8.self).contains(exception.lineContains) },
+                        true, "控件名字闸: 例外还在用(\(exception.file)),不在了就从表里删掉")
+        }
+        func offendersOf(_ code: String) -> Int {
+            ControlNameGate.offenders(in: [GlassControlGate.SourceFile(rel: "x.swift", raw: [UInt8](code.utf8))]).offenders.count
+        }
+        let icon = "Button { go() } label: { Image(systemName: \"plus\") }"
+        for (code, count, what) in [
+            ("Toggle(\"\", isOn: $on).labelsHidden()", 1, "空标题的开关没名字"),
+            ("Toggle(\"\", isOn: $on).labelsHidden().accessibilityLabel(title)", 0, "空标题的开关自己给了名字"),
+            ("Toggle(L10n.t(\"自动\"), isOn: $on)", 0, "带标题的开关"),
+            ("Slider(value: $v, in: 0...1) { _ in }.controlSize(.small)", 1, "原生滑杆没名字"),
+            (icon + ".buttonStyle(.plain).help(tip)", 1, "图标按钮只有提示"),
+            (icon + ".buttonStyle(.plain).iconButtonName(tip)", 0, "图标按钮有名字"),
+            ("Button(action: go) { HStack { Image(systemName: \"plus\"); Text(name) } }", 0, "按钮里有文字"),
+            ("Menu { " + icon + " } label: { Text(name) }", 0, "菜单项由系统画"),
+        ] {
+            expectEqual(offendersOf(code), count, "控件名字闸(判法): \(what)")
+        }
     }
 
     // ---- sheet 里强调玻璃按钮的形状(14 章决策 331)----

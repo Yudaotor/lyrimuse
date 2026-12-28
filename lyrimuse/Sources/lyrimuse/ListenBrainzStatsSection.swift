@@ -280,6 +280,7 @@ struct ListenBrainzStatsSection: View {
         .padding(.vertical, 6)
         .contentShape(Rectangle())
         .onTapGesture { open?() }
+        .keyboardPressable(open != nil) { open?() }
         .rowHoverHighlight()
         .trackAppLinksMenu(stats.trackAppLinks(artist: t.artist, title: t.title), title: t.title, artist: t.artist, album: t.album,
                            hasExtra: stats.canDelete(t)) {
@@ -316,6 +317,7 @@ struct ListenBrainzStatsSection: View {
             HStack(spacing: 5) {
                 Text(L10n.t("第")).font(.caption).foregroundStyle(.secondary)
                 TextField("", text: $pageInput)
+                    .accessibilityLabel(L10n.t("第"))
                     .font(.caption)
                     .monospacedDigit()
                     .multilineTextAlignment(.center)
@@ -505,6 +507,9 @@ private struct ListenBrainzPlayingRow: View {
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
                 .onTapGesture {
+                    if let url = stats.trackPageURL(track) { ExternalOpener.open(url) }
+                }
+                .keyboardPressable {
                     if let url = stats.trackPageURL(track) { ExternalOpener.open(url) }
                 }
                 .rowHoverHighlight()

@@ -70,6 +70,8 @@ final class ShortcutRecorderButton: NSButton {
     /// 已设时胶囊右端留给清除「×」的位置(「×」是容器里另一颗按钮,叠在这里)。
     static let clearSlot: CGFloat = 20
 
+    override func accessibilityValue() -> Any? { title }
+
     override var intrinsicContentSize: CGSize {
         var width = Self.minimumWidth
         if !isRecording, let shortcut = KeyboardShortcuts.getShortcut(for: shortcutName) {
@@ -388,6 +390,13 @@ private final class ShortcutRecorderContainerView: NSView {
         recordButton.refreshTitle()
     }
 
+    /// 名字是这个快捷键管的动作,录的组合(或「点按录制」)当值念:一页几十颗录制框,只念标题分不出是哪一个。
+    func setAccessibilityNames(action: String?) {
+        guard let action, recordButton.accessibilityLabel() != action else { return }
+        recordButton.setAccessibilityLabel(action)
+        recordButton.clearButton?.setAccessibilityLabel(action + ", " + L10n.t("清除快捷键"))
+    }
+
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
@@ -400,6 +409,7 @@ private struct ShortcutRecorderRepresentable: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: ShortcutRecorderContainerView, context: Context) {
+        nsView.setAccessibilityNames(action: context.environment.settingsControlName)
         nsView.recordButton.refreshTitle()
     }
 }

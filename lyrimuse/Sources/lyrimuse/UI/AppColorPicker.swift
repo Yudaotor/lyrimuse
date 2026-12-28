@@ -67,6 +67,7 @@ struct AppColorPicker: View {
     /// 拖色盘、色相条、不透明度时上一次真写设置的时刻(`commitWhileDragging`)。
     @State private var lastDragCommit: CFTimeInterval = 0
     @State private var draggingOpacity = false
+    @Environment(\.settingsControlName) private var rowName
 
     var body: some View {
         Button {
@@ -84,6 +85,8 @@ struct AppColorPicker: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.glassIcon(isOpen: isPresented))
+        .namedForAccessibility(rowName ?? L10n.t("颜色"))
+        .accessibilityValue(selection.wrappedValue.hexStringWithAlpha)
         .popover(isPresented: $isPresented, arrowEdge: .bottom) { picker }
     }
 
@@ -198,7 +201,7 @@ struct AppColorPicker: View {
         }
         .buttonStyle(.glassIcon())
         .foregroundStyle(.secondary)
-        .help(L10n.t("从屏幕取色"))
+        .iconButtonName(L10n.t("从屏幕取色"))
     }
 
     private func pickFromScreen() {
@@ -227,6 +230,7 @@ struct AppColorPicker: View {
                 draggingOpacity = editing
                 if !editing { commit() }
             })
+            .accessibilityLabel(L10n.t("不透明度"))
             StableReadout(text: "\(Int(opacity * 100))%", widest: StableReadout.percent(100),
                           font: .system(size: 11), minWidth: 34)
                 .foregroundStyle(.secondary)
@@ -360,6 +364,7 @@ private struct AppColorPickerHexField: View {
                 .font(.system(size: 12, design: .monospaced))
                 .focused($focused)
                 .onSubmit(onSubmit)
+                .namedForAccessibility()
         }
         .controlSize(.small)
         .settingsGlassTextField(focused: focused)

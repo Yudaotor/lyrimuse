@@ -289,7 +289,7 @@ struct SoftwareUpdatePage: View {
             // 「每天」是 Sparkle 默认的检查间隔(Info.plist 没设 SUScheduledCheckInterval);改了间隔要同步改这句。
             SettingsRow(icon: "arrow.triangle.2.circlepath", title: L10n.t("自动检查"),
                         subtitle: L10n.t("每天检查一次新版本")) {
-                Toggle("", isOn: Binding(
+                SettingsSwitch(isOn: Binding(
                     get: { updater.automaticallyChecksForUpdates },
                     set: { updater.automaticallyChecksForUpdates = $0 }
                 ))
@@ -298,7 +298,7 @@ struct SoftwareUpdatePage: View {
             // 自动下好的包由 SparkleUpdaterManager 挑空闲时装好重启,退出时 Sparkle 也会装(见那边「自己挑时机装」)。
             SettingsRow(icon: "arrow.down.circle", title: L10n.t("自动下载并安装"),
                         subtitle: L10n.t("在后台下载，空闲时自动安装")) {
-                Toggle("", isOn: Binding(
+                SettingsSwitch(isOn: Binding(
                     get: { updater.automaticallyDownloadsUpdates },
                     set: { updater.automaticallyDownloadsUpdates = $0 }
                 ))
@@ -309,7 +309,7 @@ struct SoftwareUpdatePage: View {
             CardDivider()
             // 语义与落盘见 SparkleUpdaterManager 头注与 15 章决策 11(机器专属键 np:receiveBetaUpdates)。
             SettingsRow(icon: "flask", title: L10n.t("测试版更新"), subtitle: L10n.t("预发布版本，可能不稳定")) {
-                Toggle("", isOn: Binding(
+                SettingsSwitch(isOn: Binding(
                     get: { settings.receiveBetaUpdates },
                     set: { settings.receiveBetaUpdates = $0 }
                 ))

@@ -620,15 +620,31 @@ final class LyricsPreviewNSScrollView: NSScrollView {
             self.eventMonitor = nil
         } else if window != nil, eventMonitor == nil {
             eventMonitor = NSEvent.addLocalMonitorForEvents(matching: Self.redirectedEvents) { [weak self] event in
-                self?.redirect(event) ?? event
+                guard let self else { return event }
+                return event.type == .keyDown ? self.leaveOnTab(event) : self.redirect(event)
             }
         }
     }
 
     private static let redirectedEvents: NSEvent.EventTypeMask = [
         .leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .rightMouseDragged, .rightMouseUp,
-        .otherMouseDown, .otherMouseDragged, .otherMouseUp, .mouseMoved,
+        .otherMouseDown, .otherMouseDragged, .otherMouseUp, .mouseMoved, .keyDown,
     ]
+
+    /// 点选过歌词文字之后焦点停在那块可选文字上,它自己没有下一站、Tab 又不往外冒,一按就卡住:从整块预览的外面接着走。
+    /// 整块预览本身不进 Tab 顺序(`.focusable(false)`),理由见 11 章决策 222。
+    private func leaveOnTab(_ event: NSEvent) -> NSEvent? {
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option])
+        guard event.keyCode == 48, modifiers.isEmpty, event.window === window, let window,
+              let focused = window.firstResponder as? NSView, focused.isDescendant(of: self),
+              focused.nextValidKeyView == nil else { return event }
+        if event.modifierFlags.contains(.shift) {
+            window.selectKeyView(preceding: self)
+        } else {
+            window.selectKeyView(following: self)
+        }
+        return window.firstResponder === focused ? event : nil
+    }
 
     /// 换句滑动那 0.45 秒里 clip view 已在目标位置、图层还在从旧位置滑过来,点击和悬停按落点判会落到相邻那句。落在可视区里的
     /// 鼠标事件在本地事件监听里(窗口分发之前)改写成画面上那一点,滑动本身不动。别改成在 `hitTest` 或视图的 `mouseDown` 里挪点:

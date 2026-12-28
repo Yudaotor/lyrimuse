@@ -1089,7 +1089,7 @@ struct MenuBarColorRows: View {
             title: L10n.t("卡拉OK效果"),
             help: L10n.t("随演唱进度为已唱部分着色，仅在歌曲有逐字时间轴时生效")
         ) {
-            Toggle("", isOn: $settings.menuBarLyricsKaraoke)
+            SettingsSwitch(isOn: $settings.menuBarLyricsKaraoke)
         }
         CardDivider()
         SettingsRow(
@@ -1097,7 +1097,7 @@ struct MenuBarColorRows: View {
             title: L10n.t("彩虹"),
             help: L10n.t("歌词换成从左往右流动的彩虹，浅色菜单栏上自动压暗；打开菜单反白期间恢复系统颜色")
         ) {
-            Toggle("", isOn: $settings.menuBarLyricsRainbow)
+            SettingsSwitch(isOn: $settings.menuBarLyricsRainbow)
         }
     }
 

@@ -491,7 +491,7 @@ struct OverlayRowSliderTile: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
-            SteppedSlider(value: $value, in: range, step: step, onEditingChanged: onEditingChanged)
+            SteppedSlider(title, value: $value, in: range, step: step, onEditingChanged: onEditingChanged)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)

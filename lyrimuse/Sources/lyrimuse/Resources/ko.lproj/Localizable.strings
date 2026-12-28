@@ -1109,6 +1109,7 @@
 "在 ListenBrainz 上打开" = "ListenBrainz에서 열기";
 "在 ListenBrainz 上查看" = "ListenBrainz에서 보기";
 "在 Lyrimuse 中提交 Spotify" = "Lyrimuse에서 Spotify 전송";
+"在 Mac 上打开 Lyrimuse「设置 › 歌词显示 › 歌词窗口 › 网页歌词」，重新扫描二维码" = "Mac의 Lyrimuse에서 ‘설정 › 가사 표시 › 가사 윈도우 › 웹 가사’를 열고 QR 코드를 다시 스캔하십시오";
 "在 MusicBrainz 上搜索" = "MusicBrainz에서 검색";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Telegram에서 @BotFather에게 /newbot을 보내 봇을 만들고 받은 토큰을 ‘봇 토큰’에 입력합니다. 그런 다음 봇에게 아무 메시지나 보내고 브라우저에서 https://api.telegram.org/bot<토큰>/getUpdates를 열면 chat 아래의 id가 Chat ID입니다";
 "在 Whale 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Whale 的这些菜单项在中文系统下也显示为英文" = "Whale 메뉴 막대에서 ‘View › Developer › Allow JavaScript from Apple Events’를 차례로 선택하십시오. Whale의 이 메뉴 항목은 한국어 시스템에서도 영어로 표시됩니다";

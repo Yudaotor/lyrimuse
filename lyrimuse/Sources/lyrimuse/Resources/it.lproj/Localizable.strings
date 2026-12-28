@@ -1195,6 +1195,7 @@
 "在 ListenBrainz 上打开" = "Apri su ListenBrainz";
 "在 ListenBrainz 上查看" = "Vedi su ListenBrainz";
 "在 Lyrimuse 中提交 Spotify" = "Invia Spotify da Lyrimuse";
+"在 Mac 上打开 Lyrimuse「设置 › 歌词显示 › 歌词窗口 › 网页歌词」，重新扫描二维码" = "Sul Mac, apri Impostazioni › Visualizzazione testo › Finestra testo › Testo web in Lyrimuse e scansiona di nuovo il codice QR";
 "在 MusicBrainz 上搜索" = "Cerca su MusicBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "In Telegram, invia /newbot a @BotFather per creare un bot e incolla il token ricevuto in “Token del bot”. Poi invia un messaggio al bot e apri https://api.telegram.org/bot<il tuo token>/getUpdates in un browser. L’id sotto chat è il tuo Chat ID";
 "在 Whale 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Whale 的这些菜单项在中文系统下也显示为英文" = "Nella barra dei menu di Whale: View › Developer › Allow JavaScript from Apple Events";

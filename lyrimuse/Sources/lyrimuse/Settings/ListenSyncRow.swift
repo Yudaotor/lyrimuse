@@ -40,7 +40,7 @@ struct ListenSyncRow: View {
                 CardDivider()
                 SettingsSubRow(title: Self.sourceName(source),
                                subtitle: String(format: L10n.plural("%@ 次收听", count: source.count), source.count.formatted())) {
-                    Toggle("", isOn: Binding(get: { service.selectedSources.contains(source.key) },
+                    SettingsSwitch(isOn: Binding(get: { service.selectedSources.contains(source.key) },
                                              set: { service.setSource(source.key, on: $0) }))
                         .toggleStyle(.checkbox)
                         .labelsHidden()
@@ -207,7 +207,7 @@ struct ListenSyncAutoRow: View {
         let state = service.autoState(lastfmReadsBlocked: lastfmReadsBlocked)
         let isOn = features.listenSyncAutoSince(direction) > 0
         SettingsSubRow(title: L10n.t("自动同步"), subtitle: Self.subtitle(state)) {
-            Toggle("", isOn: Binding(get: { isOn }, set: { service.requestAuto($0) }))
+            SettingsSwitch(isOn: Binding(get: { isOn }, set: { service.requestAuto($0) }))
                 .labelsHidden()
                 .disabled(!ListenSyncRules.autoToggleEnabled(direction, isOn: isOn,
                                                              lastfmReadsBlocked: lastfmReadsBlocked && ListenSyncService.debugLastfm == nil))

@@ -1532,6 +1532,8 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         }
     }
 
+    func pressControl(_ id: OverlayControlID) { performControlAction(id) }
+
     /// 播放控制三个动作共用的"点了才校验权限"守卫:没问过就顺手弹一次系统授权对话框,已经拒绝过就
     /// NSSound.beep() 给一个"没有生效"的听觉反馈。必须用 checkForCurrentPlayerSafely(异步版),
     /// 同步版的坑见该方法定义处的注释。

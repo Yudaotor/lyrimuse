@@ -154,7 +154,7 @@ struct PanelIdleNowPlaying<Transport: View, Action: View>: View {
                     .frame(width: 18, height: 18)
             }
             .buttonStyle(.glassIcon())
-            .help(String(format: L10n.t("打开 %@"), player.displayName))
+            .iconButtonName(String(format: L10n.t("打开 %@"), player.displayName))
         }
     }
 

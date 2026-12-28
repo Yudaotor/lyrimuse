@@ -909,6 +909,7 @@ struct LyricsManagerTag: View {
             Image(systemName: icon)
                 .environment(\.locale, latinIcon ? Locale(identifier: "en") : .current)
                 .font(.system(size: 9.5, weight: .semibold))
+                .accessibilityHidden(true)
             Text(text).lineLimit(1)
         }
         .font(.system(size: 11, weight: .medium))
@@ -1068,8 +1069,9 @@ struct LyricsManagerOffsetControl: View {
             Button { onStep(-1) } label: {
                 Image(systemName: "minus").frame(width: 18, height: 18).contentShape(Rectangle())
             }
-            .help(String(format: L10n.t("延后 %@ 秒显示"), stepText))
+            .iconButtonName(String(format: L10n.t("延后 %@ 秒显示"), stepText))
             TextField("0.0", text: $text)
+                .accessibilityLabel(L10n.t("时间轴"))
                 .textFieldStyle(.plain)
                 .multilineTextAlignment(.center)
                 .monospacedDigit()
@@ -1085,7 +1087,7 @@ struct LyricsManagerOffsetControl: View {
             Button { onStep(1) } label: {
                 Image(systemName: "plus").frame(width: 18, height: 18).contentShape(Rectangle())
             }
-            .help(String(format: L10n.t("提前 %@ 秒显示"), stepText))
+            .iconButtonName(String(format: L10n.t("提前 %@ 秒显示"), stepText))
             if isNonZero {
                 Button(L10n.t("重置"), action: onReset)
                     .foregroundStyle(Color.accentColor)
@@ -1189,6 +1191,8 @@ struct LyricsManagerPreviewList: View {
                                     language: AppLanguageObserver.shared.appLanguage,
                                     playback: playback, position: position, comparePosition: comparePosition,
                                     seek: seekBox.with(onSeek), frameClock: frameClock, karaokeLease: karaokeLease))
+            // 系统「键盘导航」开着时,行里可选的文字会把 Tab 卡在第一句:整块不进 Tab 顺序,点选拷贝照旧(11 章决策 222)。
+            .focusable(false)
             .background(FrameClockHost(clock: frameClock, pausesWhenOccluded: true).frame(width: 0, height: 0))
             .onChange(of: current) { _, _ in
                 scrollToCurrent(animated: true)
@@ -2279,6 +2283,7 @@ struct LyricsManagerLineEditor: View {
                     .textFieldStyle(.plain)
                     .focused(focus, equals: field)
                     .onKeyPress(phases: [.down, .repeat]) { handleKey($0, at: field) }
+                    .accessibilityLabel(L10n.t("歌词"))
             } else {
                 // 行高钉成输入框的行高:中文回落字体的行高比系统字体高 1pt,不钉住的话点进去那一句会跳一下。
                 Text(text.isEmpty ? " " : text)
@@ -2406,6 +2411,7 @@ struct LyricsManagerLineEditor: View {
         } else if editingStamps == index {
             // 回车:合法才改上、收起;不合法响一声,留在框里接着改。Esc 放弃。焦点离开见 body 里那条 onChange。
             TextField("", text: $stampDraft)
+                .accessibilityLabel(L10n.t("时间"))
                 .textFieldStyle(.roundedBorder)
                 .font(.system(size: 12).monospacedDigit())
                 .focused($stampFieldFocused)

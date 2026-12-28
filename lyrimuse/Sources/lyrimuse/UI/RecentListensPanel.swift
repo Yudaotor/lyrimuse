@@ -209,7 +209,7 @@ struct RecentListensPanel: View {
             .buttonStyle(.glassIcon())
             .foregroundStyle(secondaryTextColor)
             .disabled(!showsLocal && stats.recentPaging)
-            .help(L10n.t("刷新"))
+            .iconButtonName(L10n.t("刷新"))
         }
         .padding(.bottom, 10)
         .contentShape(Rectangle())
@@ -299,6 +299,7 @@ struct RecentListensPanel: View {
         // 就是原生跳页、不动播放队列,它不会起播(要真起播只能走资料库 AppleScript,
         // 纯流媒体曲目查不到)。
         .onTapGesture { onOpenTrack(track.title, track.artist) }
+        .keyboardPressable { onOpenTrack(track.title, track.artist) }
         .help(L10n.t("在 Apple Music 中打开"))
         // 只挂 onTapGesture 的话键盘和读屏都点不到这一行:并成一个元素、标成按钮,动作跟点击同一个。
         .accessibilityElement(children: .combine)
@@ -494,6 +495,7 @@ struct RecentListensPanel: View {
         .contentShape(Rectangle())
         .onHover { hoveredID = $0 ? id : (hoveredID == id ? nil : hoveredID) }
         .onTapGesture { onOpenTrack(latest.title, latest.artist) }
+        .keyboardPressable { onOpenTrack(latest.title, latest.artist) }
         .help(L10n.t("在 Apple Music 中打开"))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
@@ -669,6 +671,7 @@ struct RecentListensPanel: View {
         .contentShape(Rectangle())
         .onHover { hoveredID = $0 ? id : (hoveredID == id ? nil : hoveredID) }
         .onTapGesture { onOpenTrack(row.title, row.artist) }
+        .keyboardPressable { onOpenTrack(row.title, row.artist) }
         .help(L10n.t("在 Apple Music 中打开"))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
@@ -983,6 +986,7 @@ struct PendingListensPanel: View {
         .onHover { hoveredID = $0 ? "r:\(item.uts)" : (hoveredID == "r:\(item.uts)" ? nil : hoveredID) }
         // 跟 RecentListensPanel 同一个语义:music:// 原生跳页,不动播放队列、不算起播。
         .onTapGesture { onOpenTrack(item.title, item.artist) }
+        .keyboardPressable { onOpenTrack(item.title, item.artist) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(Text(L10n.t("在 Apple Music 中打开")))

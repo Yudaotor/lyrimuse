@@ -66,7 +66,7 @@ struct NotchCollapsesWhenPausedRow: View {
             icon: "arrow.down.right.and.arrow.up.left",
             title: L10n.t("暂停时收起")
         ) {
-            Toggle("", isOn: $settings.notchCollapsesWhenPaused)
+            SettingsSwitch(isOn: $settings.notchCollapsesWhenPaused)
         }
     }
 }
@@ -465,7 +465,7 @@ struct NotchEarSettingsRows: View {
         SettingsRow(icon: "waveform", title: L10n.t("音浪"), help: L10n.t("同一时间只能显示在一侧")) {
             HStack(spacing: 8) {
                 followsAudioButton
-                Toggle("", isOn: Binding(
+                SettingsSwitch(isOn: Binding(
                     get: { showsEqualizerHere },
                     set: { on in
                         if on {
@@ -584,7 +584,7 @@ struct NotchFollowsAudioPopover: View {
     private var rows: some View {
         SettingsRow(icon: "speaker.wave.2", title: L10n.t("跟随音乐跳动"),
                     subtitle: L10n.t("按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音")) {
-            Toggle("", isOn: $settings.notchEqualizerFollowsAudio)
+            SettingsSwitch(isOn: $settings.notchEqualizerFollowsAudio)
         }
         if settings.notchEqualizerFollowsAudio && realAudio.likelyDenied {
             CardDivider()

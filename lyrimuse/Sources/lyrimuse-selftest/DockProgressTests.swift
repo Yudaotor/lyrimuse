@@ -142,7 +142,7 @@ func runDockProgressTests() {
         expectEqual(Set(appCodeOccurrences(of: "dockTile.contentView =")), ["lyrimuse/Settings/FestivalDockIconController.swift"],
                     "Dock 播放进度: 图块内容只在一处设,不跟节日图标互相冲掉")
         expectEqual(sourceHas(code("SettingsView.swift"),
-                              "if settings.showInDock {\nCardDivider()\nSettingsRow(icon: \"slider.horizontal.below.rectangle\", title: L10n.t(\"在图标上显示播放进度\")) {\nToggle(\"\", isOn: $settings.showsDockProgress)"), true,
+                              "if settings.showInDock {\nCardDivider()\nSettingsRow(icon: \"slider.horizontal.below.rectangle\", title: L10n.t(\"在图标上显示播放进度\")) {\nSettingsSwitch(isOn: $settings.showsDockProgress)"), true,
                     "Dock 播放进度: 「在 Dock 中显示」开着才有这一行")
         expectEqual(sourceHas(code("Settings/SettingsSearch.swift"),
                               "(showsDockProgressRow || $0.entry.titleKey != SettingsSearchCatalog.dockProgressTitleKey)"), true,

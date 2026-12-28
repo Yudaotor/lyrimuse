@@ -236,7 +236,7 @@ private func runListenSyncAutoTests(row: String, service: String, app: (String) 
     // ---- 接线契约 ----
     let autoRow = sourceBody("struct ListenSyncAutoRow: View {", in: row)
     expectEqual(sourceHas(sourceBody("var body: some View", in: row), "CardDivider()\nListenSyncAutoRow(direction: direction, service: service, lastfmReadsBlocked: lastfmReadsBlocked)")
-                && sourceHas(autoRow, "Toggle(\"\", isOn: Binding(get: { isOn }, set: { service.requestAuto($0) }))")
+                && sourceHas(autoRow, "SettingsSwitch(isOn: Binding(get: { isOn }, set: { service.requestAuto($0) }))")
                 && sourceHas(autoRow, ".disabled(!ListenSyncRules.autoToggleEnabled(direction, isOn: isOn,"), true,
                 "自动同步: 每个方向那一行下面一个开关,拨它走 requestAuto,读不了 Last.fm 时按规则置灰")
     expectEqual(sourceHas(autoRow, ".alert(L10n.t(\"自动同步到 Last.fm？\"), isPresented: $service.autoConfirmPresented) {\nButton(L10n.t(\"开启\")) { service.applyAuto(true) }")

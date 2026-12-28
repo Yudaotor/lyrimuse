@@ -13,6 +13,7 @@ struct HelpButton: View {
     var docURL: URL? = nil
 
     @State private var isPresented = false
+    @Environment(\.settingsControlName) private var rowName
 
     var body: some View {
         Button {
@@ -22,6 +23,7 @@ struct HelpButton: View {
                 .foregroundStyle(.secondary)
         }
         .buttonStyle(.glassIcon(isOpen: isPresented))
+        .accessibilityLabel([rowName, L10n.t("帮助")].compactMap { $0 }.joined(separator: ", "))
         .popover(isPresented: $isPresented, arrowEdge: .trailing) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(text).font(.callout).lineLimit(nil)
@@ -89,6 +91,10 @@ struct QuickHelpLabel<Content: View>: View {
                     pinnedByClick = true
                     isPresented = true
                 }
+                .accessibilityLabel(L10n.t("帮助"))
+                .accessibilityHint(text)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { pinnedByClick = true; isPresented = true }
         }
         // 悬停区是**整组**(数字 + 问号),跟改造前 .help() 挂的范围一致,不缩水;
         // 点击区只有问号 —— 这一组在候选列表的 List 行里,整组吃掉点击的话就点不动

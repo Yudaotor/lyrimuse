@@ -549,7 +549,7 @@ struct LastfmStatsSection: View {
                     }
                     .buttonStyle(.glassIcon())
                     .foregroundStyle(.secondary)
-                    .help(L10n.t("立即刷新"))
+                    .iconButtonName(L10n.t("立即刷新"))
                 }
             }
             if !recentCollapsed {
@@ -609,6 +609,7 @@ struct LastfmStatsSection: View {
                                 // 跟两边 26pt 的玻璃小圆钮同高。宽度按总页数的位数,4 位以内 30pt:5 位页码(20 万条以上)
                                 // 在 30pt 里放不下(见 12 章决策 125)。
                                 TextField("", text: $pageInput)
+                                    .accessibilityLabel(L10n.t("第"))
                                     .font(.caption)
                                     .monospacedDigit()
                                     .multilineTextAlignment(.center)
@@ -737,6 +738,9 @@ struct LastfmStatsSection: View {
         .onTapGesture {
             if let url = Self.trackURL(artist: row.artist, title: row.title) { ExternalOpener.open(url) }
         }
+        .keyboardPressable {
+            if let url = Self.trackURL(artist: row.artist, title: row.title) { ExternalOpener.open(url) }
+        }
         .rowHoverHighlight()
     }
 
@@ -857,6 +861,9 @@ struct LastfmStatsSection: View {
         .padding(.vertical, Self.recentRowVerticalPadding)
         .contentShape(Rectangle())
         .onTapGesture {
+            if let url = Self.trackURL(artist: t.artist, title: t.title) { ExternalOpener.open(url) }
+        }
+        .keyboardPressable {
             if let url = Self.trackURL(artist: t.artist, title: t.title) { ExternalOpener.open(url) }
         }
         .rowHoverHighlight()
@@ -1419,6 +1426,11 @@ private struct LiveScrobbleRow: View {
                         ExternalOpener.open(url)
                     }
                 }
+                .keyboardPressable {
+                    if let url = LastfmStatsSection.trackURL(artist: live.artist, title: live.title) {
+                        ExternalOpener.open(url)
+                    }
+                }
                 .environment(\.recentRowHovered, hovered)
                 .onHover { hovered = $0 }
                 .trackAppLinksMenu(stats.trackAppLinks(artist: live.artist, title: live.title), title: live.title, artist: live.artist)
@@ -1906,6 +1918,7 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
                           playcount: 0, imageURL: nil)
                 }, interactive: false)
                 .redacted(reason: .placeholder)
+                .accessibilityHidden(true)
             }
             }
         }
@@ -2003,6 +2016,7 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
                     }
                 }
                 .redacted(reason: .placeholder)
+                .accessibilityHidden(true)
                 .padding(.leading, indent + 24).padding(.vertical, 4)
             } else if stats.artistTracksDidFail(period) {
                 HStack(spacing: 8) {

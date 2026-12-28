@@ -978,6 +978,7 @@ private struct IdleWeekArtistsRow: View {
             if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
         }
         .onTapGesture { onOpen(entry) }
+        .keyboardPressable { onOpen(entry) }
         .help(help(entry))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)

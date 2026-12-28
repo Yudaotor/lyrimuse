@@ -697,22 +697,8 @@ extension NotchLyricsView {
         NotchIconButton(systemName: systemName, glyphSize: 10.5, hitSize: 22,
                         tint: accentOrWhite, glyphOpacity: active ? 1 : 0.45,
                         restingLevel: active ? 0.16 : 0, action: action)
-            .accessibilityLabel(Text(Self.controlAccessibilityName(systemName)))
+            .accessibilityLabel(Text(TransportControlName.text(systemName)))
             .accessibilityAddTraits(active ? .isSelected : [])
-    }
-
-    /// 播控键的读屏名。键只有图标,不给的话 VoiceOver 读的是符号自带的英文描述(「backward fill」),
-    /// 也不跟界面语言走。按图标名给,调用处不用各传一遍。
-    private static func controlAccessibilityName(_ systemName: String) -> String {
-        switch systemName {
-        case "backward.fill": return L10n.t("上一首")
-        case "forward.fill": return L10n.t("下一首")
-        case "play.fill", "pause.fill": return L10n.t("播放/暂停")
-        case "shuffle": return L10n.t("随机播放")
-        case "repeat.1": return L10n.t("单曲循环")
-        case "repeat": return L10n.t("循环播放")
-        default: return ""
-        }
     }
 
     /// glyphSize/hitSize 显式给时优先(展开卡里的三键要比耳朵里的大一号),
@@ -736,7 +722,7 @@ extension NotchLyricsView {
                 action()
             }
         }
-        .accessibilityLabel(Text(Self.controlAccessibilityName(systemName)))
+        .accessibilityLabel(Text(TransportControlName.text(systemName)))
         .modifier(NotchControlHint(key: hintKey, text: withheldReason, hovered: $hoveredQuickAction))
     }
 }

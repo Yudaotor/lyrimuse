@@ -74,7 +74,7 @@ extension NotchLyricsView {
         }
         .buttonStyle(NotchArtworkButtonStyle(cornerRadius: NotchMetrics.artworkCornerRadius,
                                              hovering: hovering))
-        .help(L10n.t("打开歌词窗口"))
+        .iconButtonName(L10n.t("打开歌词窗口"))
     }
 
     /// 歌词行,外面包一层瞬态横幅:有瞬态提示(改歌词偏移/调音量)时这一行让位给提示条,提示到期再换回歌词。只盖歌词行、

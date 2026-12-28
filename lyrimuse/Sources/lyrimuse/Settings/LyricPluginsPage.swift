@@ -829,6 +829,7 @@ struct LyricPluginAddSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             TextField(text: $address, prompt: Text(verbatim: "https://example.com/source.js")) { Text(L10n.t("脚本地址")) }
                 .labelsHidden()
+                .namedForAccessibility(L10n.t("脚本地址"))
                 .disabled(busy)
                 .focused($addressFocused)
                 .settingsGlassTextField(inSheet: true, focused: addressFocused)

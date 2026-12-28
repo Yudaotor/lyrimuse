@@ -313,7 +313,7 @@ struct NotificationChannelsCard: View {
                     NotificationPreviewCard(platform: platform ?? .bark, senderName: channel.displayName,
                                             signed: !channel.secret.isEmpty, style: digest.style, template: digest.template)
                 }
-            Toggle("", isOn: Binding(
+            SettingsSwitch(channel.displayName, isOn: Binding(
                 get: { channel.enabled },
                 set: { on in
                     guard let i = config.notificationChannels.firstIndex(where: { $0.id == channel.id }) else { return }
@@ -329,6 +329,7 @@ struct NotificationChannelsCard: View {
         .settingsHoverRow()
         .contentShape(Rectangle())
         .onTapGesture { editing = channel }
+        .keyboardPressable { editing = channel }
         .contextMenu {
             Button(L10n.t("编辑…")) { editing = channel }
             Button(L10n.t("删除…"), role: .destructive) { pendingDelete = channel }
@@ -519,6 +520,7 @@ struct NotificationRoutePicker: View {
 struct DigestTopNStepper: View {
     @Binding var value: Int
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.settingsControlName) private var rowName
 
     var body: some View {
         HStack(spacing: 0) {
@@ -532,6 +534,14 @@ struct DigestTopNStepper: View {
         .buttonStyle(SettingsGlassHoverButtonStyle(pressScale: 0.9))
         .settingsCardBackground(cornerRadius: 14)
         .fixedSize()
+        // 读屏当成一个可增减的数值,不念「减号」「加号」两颗没名字的按钮。
+        .accessibilityElement()
+        .accessibilityLabel(rowName ?? "")
+        .accessibilityValue("\(value)")
+        .accessibilityAdjustableAction { direction in
+            let next = direction == .increment ? value + 1 : value - 1
+            if isEnabled, DigestTopN.range.contains(next) { value = next }
+        }
     }
 
     private func step(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
@@ -701,6 +711,7 @@ struct NotificationChannelEditor: View {
                 Text(L10n.t("名称")).gridColumnAlignment(.trailing)
                 TextField(L10n.t("名称"), text: $draft.name, prompt: Text(platform.displayName))
                     .labelsHidden()
+                    .namedForAccessibility(L10n.t("名称"))
                     .settingsGlassTextField(inSheet: true)
             }
             GridRow {
@@ -716,6 +727,7 @@ struct NotificationChannelEditor: View {
                             }
                         }
                         .labelsHidden()
+                        .namedForAccessibility(platform.fieldLabel)
                         .settingsGlassTextField(inSheet: true)
                         if !isNew {
                             Button {
@@ -725,7 +737,7 @@ struct NotificationChannelEditor: View {
                                     .foregroundStyle(.secondary)
                             }
                             .buttonStyle(.glassIcon())
-                            .help(revealURL ? L10n.t("隐藏") : L10n.t("显示"))
+                            .iconButtonName(revealURL ? L10n.t("隐藏") : L10n.t("显示"))
                         }
                     }
                     if let mismatch {
@@ -749,6 +761,7 @@ struct NotificationChannelEditor: View {
                     Text(L10n.t("Chat ID"))
                     TextField(L10n.t("Chat ID"), text: $draft.chatID, prompt: Text(L10n.t("个人是一串数字，群组以 -100 开头")))
                         .labelsHidden()
+                        .namedForAccessibility(L10n.t("Chat ID"))
                         .settingsGlassTextField(inSheet: true)
                 }
             }
@@ -1063,12 +1076,8 @@ struct NotificationLogCard: View {
         }
         .settingsHoverRow(cornerRadius: 6, inset: -3)
         .contentShape(Rectangle())
-        .onTapGesture {
-            withAnimation(.easeOut(duration: 0.15)) {
-                if isOpen { expanded.remove(entry.id) } else { expanded.insert(entry.id) }
-            }
-            if !isOpen { revealing = entry.id }
-        }
+        .onTapGesture { toggleDetails(entry, isOpen: isOpen) }
+        .keyboardPressable { toggleDetails(entry, isOpen: isOpen) }
         if isOpen {
             details(entry, platform: platform, channelName: channelName)
                 .padding(.leading, 102)
@@ -1076,6 +1085,13 @@ struct NotificationLogCard: View {
         }
         .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
         .padding(.vertical, 7)
+    }
+
+    private func toggleDetails(_ entry: NotificationDeliveryLog.Entry, isOpen: Bool) {
+        withAnimation(.easeOut(duration: 0.15)) {
+            if isOpen { expanded.remove(entry.id) } else { expanded.insert(entry.id) }
+        }
+        if !isOpen { revealing = entry.id }
     }
 
     /// 展开后的完整信息:推出去的正文,渠道、结果、耗时,没推成的再加该怎么改和平台的原话。

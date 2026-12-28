@@ -1423,15 +1423,18 @@ enum WebLyricsPages {
         """
     }
 
-    /// 链接不对时的那一页。
-    static func messagePage(_ text: String) -> String {
-        """
+    /// 链接不对时的那一页;`detail` 写去哪儿拿新链接,没有就只有标题那一行。
+    static func messagePage(_ title: String, detail: String? = nil) -> String {
+        let detailHTML = detail.map { "<span>\(escapeHTML($0))</span>" } ?? ""
+        return """
         <!doctype html>
         <html lang="\(htmlLanguage)">
         <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lyrimuse</title>
         <style>html,body{margin:0;height:100%;background:#000;color:rgba(255,255,255,.7);display:flex;align-items:center;
-        justify-content:center;font:16px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;text-align:center;padding:0 24px}</style>
-        </head><body>\(escapeHTML(text))</body></html>
+        justify-content:center;font:16px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;text-align:center}
+        body{flex-direction:column;gap:8px;padding:0 24px;box-sizing:border-box;overflow-wrap:anywhere}
+        b{color:#fff;font-size:18px;font-weight:600}</style>
+        </head><body><b>\(escapeHTML(title))</b>\(detailHTML)</body></html>
         """
     }
 

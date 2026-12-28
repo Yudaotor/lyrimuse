@@ -144,6 +144,7 @@ private struct SecretFieldRow: View {
                     }
                 }
                 .labelsHidden()
+                .namedForAccessibility(label)
                 .settingsGlassTextField()
                 if !value.isEmpty {
                     Button(L10n.t("完成")) { isEditing = false }
@@ -612,6 +613,7 @@ struct AccountLinkingTab: View {
                 // 账号名、主页、账号动作、提交开关和待补交也在胶囊这一块(accountHeaderStatus)。见 12 章决策 156、159、169。
                 VStack(spacing: 6) {
                     accountIconBadge(destination, size: 52, cornerRadius: 12)
+                        .accessibilityHidden(true)
                         .padding(.bottom, 2)
                     Text(destination.title)
                         .font(.system(size: 22, weight: .bold))
@@ -1100,7 +1102,7 @@ struct AccountLinkingTab: View {
             title: L10n.t("提交短于 30 秒的曲目"),
             subtitle: L10n.t("开启后播放过半即记录")
         ) {
-            Toggle("", isOn: Binding(
+            SettingsSwitch(isOn: Binding(
                 get: { features.listenBrainzShortTracks },
                 set: { features.listenBrainzShortTracks = $0; Task { await features.save() } }
             ))
@@ -1478,6 +1480,7 @@ struct AccountLinkingTab: View {
                     TextField(L10n.t("同步服务地址"), text: $config.stateRelayURL,
                               prompt: Text(L10n.t("例如 https://yourdomain.com/api/state")))
                         .labelsHidden()
+                        .namedForAccessibility(L10n.t("同步服务地址"))
                         .settingsGlassTextField()
                 }
             }
@@ -2247,7 +2250,7 @@ struct AccountLinkingTab: View {
                     title: L10n.t("Scrobble 短于 30 秒的曲目"),
                     subtitle: L10n.t("开启后播放过半即记录")
                 ) {
-                    Toggle("", isOn: Binding(
+                    SettingsSwitch(isOn: Binding(
                         get: { features.scrobbleShortTracks },
                         set: { features.scrobbleShortTracks = $0; Task { await features.save() } }
                     ))
@@ -2732,7 +2735,7 @@ struct AccountLinkingTab: View {
                 .buttonStyle(SettingsGlassHoverButtonStyle(pressScale: 0.9))
                 .settingsCardBackground(cornerRadius: 12)
                 .keyboardShortcut(.cancelAction)
-                .help(L10n.t("取消"))
+                .iconButtonName(L10n.t("取消"))
             }
             .padding(.bottom, 4)
             if !lastfmWizardBuiltin {
@@ -2885,6 +2888,7 @@ struct AccountLinkingTab: View {
                 .frame(width: 56, alignment: .leading)
             SecureField(label, text: text, prompt: Text(prompt))
                 .labelsHidden()
+                .namedForAccessibility(label)
                 .settingsGlassTextField()
         }
     }
@@ -3272,7 +3276,7 @@ struct AccountLinkingTab: View {
                 CardDivider()
                 SettingsRow(icon: "character.textbox", title: L10n.t("为歌手和专辑添加前缀"),
                             help: L10n.t("在歌手前添加「演唱：」，在专辑前添加「专辑：」。歌名和歌手位于同一行时不添加")) {
-                    Toggle("", isOn: $appSettings.discordLabelArtistAlbum)
+                    SettingsSwitch(isOn: $appSettings.discordLabelArtistAlbum)
                         .labelsHidden()
                         .toggleStyle(.switch)
                 }
@@ -3353,7 +3357,7 @@ struct AccountLinkingTab: View {
                 CardDivider()
                 SettingsRow(icon: "slider.horizontal.below.rectangle", title: L10n.t("显示进度条"),
                             help: L10n.t("关闭后不显示进度条，Discord 将改为显示已播放时长，该计时无法关闭")) {
-                    Toggle("", isOn: $appSettings.discordShowProgress)
+                    SettingsSwitch(isOn: $appSettings.discordShowProgress)
                         .labelsHidden()
                         .toggleStyle(.switch)
                 }
@@ -3378,7 +3382,7 @@ struct AccountLinkingTab: View {
     private var discordButtonsCard: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsRow(icon: "hand.tap", title: L10n.t("自定义按钮")) {
-                Toggle("", isOn: $appSettings.discordCustomButtonEnabled)
+                SettingsSwitch(isOn: $appSettings.discordCustomButtonEnabled)
                     .labelsHidden()
                     .toggleStyle(.switch)
             }
@@ -3393,6 +3397,7 @@ struct AccountLinkingTab: View {
                                 TextField(L10n.t("按钮文字"), text: $appSettings.discordCustomButtonLabel,
                                           prompt: Text(L10n.t("最多 32 个字")))
                                     .labelsHidden()
+                                    .namedForAccessibility(L10n.t("按钮文字"))
                                     .settingsGlassTextField()
                             }
                             GridRow {
@@ -3400,6 +3405,7 @@ struct AccountLinkingTab: View {
                                 TextField(L10n.t("链接"), text: $appSettings.discordCustomButtonURL,
                                           prompt: Text(verbatim: "https://"))
                                     .labelsHidden()
+                                    .namedForAccessibility(L10n.t("链接"))
                                     .settingsGlassTextField()
                             }
                         }
@@ -3416,7 +3422,7 @@ struct AccountLinkingTab: View {
             SettingsRow(icon: "play.circle", title: L10n.t("「在播放器上收听」"),
                         subtitle: appSettings.discordHideSongInfo ? L10n.t("已开启「隐藏歌曲信息」") : nil,
                         help: L10n.t("打开这首歌曲在当前播放器网站上的页面，与点按歌名效果相同。无对应页面时不显示")) {
-                Toggle("", isOn: $appSettings.discordButtonListen)
+                SettingsSwitch(isOn: $appSettings.discordButtonListen)
                     .labelsHidden()
                     .toggleStyle(.switch)
             }
@@ -3424,7 +3430,7 @@ struct AccountLinkingTab: View {
             CardDivider()
             SettingsRow(icon: "arrow.down.app", title: L10n.t("「获取 Lyrimuse」"),
                         subtitle: L10n.t("另外两项均开启时不显示")) {
-                Toggle("", isOn: $appSettings.discordButtonGetLyrimuse)
+                SettingsSwitch(isOn: $appSettings.discordButtonGetLyrimuse)
                     .labelsHidden()
                     .toggleStyle(.switch)
             }
@@ -3436,7 +3442,7 @@ struct AccountLinkingTab: View {
         SettingsCard(cornerRadius: 18) {
             SettingsRow(icon: "theatermasks", title: L10n.t("隐藏歌曲信息"),
                         help: L10n.t("仅显示所用播放器和播放进度，不发送歌名、歌手、专辑、歌词、链接和「在播放器上收听」按钮")) {
-                Toggle("", isOn: $appSettings.discordHideSongInfo)
+                SettingsSwitch(isOn: $appSettings.discordHideSongInfo)
                     .labelsHidden()
                     .toggleStyle(.switch)
             }
@@ -3918,7 +3924,7 @@ private struct PendingListenDeleteButton: View {
         // 藏起来的时候必须同时不接受点击 —— 否则清单右侧会有一条看不见却挡手
         // 的区域。
         .allowsHitTesting(shown && !busy)
-        .help(help)
+        .iconButtonName(help)
     }
 }
 

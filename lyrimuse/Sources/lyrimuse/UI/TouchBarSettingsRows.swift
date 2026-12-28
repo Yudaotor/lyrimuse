@@ -131,7 +131,7 @@ struct TouchBarColorRows: View {
                     subtitle: reduceMotion ? L10n.t("系统已开启「减弱动态效果」，触控栏歌词不滚动、不逐字高亮") : nil,
                     help: L10n.t("逐字歌词随演唱逐字高亮；无逐字数据的歌曲整行高亮")
                 ) {
-                    Toggle("", isOn: $settings.touchBarLyricsKaraoke)
+                    SettingsSwitch(isOn: $settings.touchBarLyricsKaraoke)
                 }
                 CardDivider()
                 SettingsRow(icon: "paintpalette", title: L10n.t("文字颜色"),

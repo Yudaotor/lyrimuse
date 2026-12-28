@@ -19,7 +19,7 @@ struct PanelEditorialPage: View {
                 .settingsGlassButtons()
                 .buttonBorderShape(.circle)
                 .controlSize(.small)
-                .help(L10n.t("返回"))
+                .iconButtonName(L10n.t("返回"))
                 Text(card.kind.panelTitle).font(.system(size: 12, weight: .semibold))
                 Spacer(minLength: 0)
             }

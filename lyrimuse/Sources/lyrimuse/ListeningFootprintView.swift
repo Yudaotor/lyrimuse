@@ -576,7 +576,7 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
                 .buttonStyle(.glassRow)
                 // 标签下边距只给 `.glassRow` 的淡底留位置(上下对称),不占布局:下面的内容自带 12pt 上边距。
                 .padding(.bottom, -12)
-                .help(L10n.t("收起"))
+                .iconButtonName(L10n.t("收起"))
                 switch d {
                 case .hours:
                     ListeningHoursView(stats: stats, span: span)

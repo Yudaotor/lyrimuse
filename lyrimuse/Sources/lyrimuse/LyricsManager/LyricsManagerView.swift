@@ -1714,7 +1714,7 @@ struct LyricsManagerView: View {
                 }
                 .buttonStyle(.glassIcon())
                 .foregroundStyle(.tertiary)
-                .help(L10n.t("清空搜索"))
+                .iconButtonName(L10n.t("清空搜索"))
             } else if !searchFieldFocused {
                 Text(verbatim: "⌘F")
                     .font(.system(size: 11, weight: .medium))

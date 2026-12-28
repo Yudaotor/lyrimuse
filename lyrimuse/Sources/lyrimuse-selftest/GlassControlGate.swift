@@ -49,7 +49,7 @@ enum GlassControlGate {
         var slots: [String] = []
     }
 
-    static func scan(appSources: URL) -> Result {
+    static func load(appSources: URL) -> [SourceFile] {
         var files: [SourceFile] = []
         if let e = FileManager.default.enumerator(at: appSources, includingPropertiesForKeys: nil) {
             for case let url as URL in e where url.pathExtension == "swift" {
@@ -59,6 +59,10 @@ enum GlassControlGate {
             }
         }
         files.sort { $0.rel < $1.rel }
+        return files
+    }
+
+    static func scan(files: [SourceFile]) -> Result {
         let scanner = Walker(files: files)
         var result = Result()
         result.scanned = files.count

@@ -1494,7 +1494,7 @@ private struct MenuBarPanelView: View {
                 coverView
             }
             .buttonStyle(.plain)
-            .help(L10n.t("打开歌词窗口"))
+            .iconButtonName(L10n.t("打开歌词窗口"))
             VStack(alignment: .leading, spacing: 2) {
                 // 三行各自在有简介时可点(下划线 + 提亮),点了面板下半部分翻到那一类简介。
                 EditorialLinkText(text: displayTitle, available: titleOpensSongNotes,
@@ -1551,6 +1551,7 @@ private struct MenuBarPanelView: View {
                     }
                     .buttonStyle(.glassIcon())
                     .modifier(OptionalHelp(text: PlaybackCoordinator.shared.resolvedPlayerDisplayName))
+                    .accessibilityLabel(String(format: L10n.t("打开 %@"), PlaybackCoordinator.shared.resolvedPlayerDisplayName ?? ""))
                 }
                 Spacer(minLength: 0)
                 favoriteControl
@@ -1606,7 +1607,7 @@ private struct MenuBarPanelView: View {
                     coverView(side: 48)
                 }
                 .buttonStyle(.plain)
-                .help(L10n.t("打开歌词窗口"))
+                .iconButtonName(L10n.t("打开歌词窗口"))
                 Spacer(minLength: 0)
                 if let icon = PlaybackCoordinator.shared.resolvedPlayerIcon {
                     Button {
@@ -1620,6 +1621,7 @@ private struct MenuBarPanelView: View {
                     }
                     .buttonStyle(.glassIcon())
                     .modifier(OptionalHelp(text: PlaybackCoordinator.shared.resolvedPlayerDisplayName))
+                    .accessibilityLabel(String(format: L10n.t("打开 %@"), PlaybackCoordinator.shared.resolvedPlayerDisplayName ?? ""))
                 }
             }
             Spacer(minLength: 4)
@@ -2040,6 +2042,7 @@ private struct MenuBarPanelView: View {
         }
         // 播放控制被拦下时说明原因;没拦下时不弹(空串不出提示)。
         .help(playback.controlsWithheldReason ?? "")
+        .accessibilityLabel(TransportControlName.text(symbol))
     }
 
 
@@ -2117,7 +2120,8 @@ private struct MenuBarPanelView: View {
                 .animation(.easeOut(duration: 0.06), value: pressing)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(title)
-                .accessibilityAddTraits(.isButton)
+                // 开着的格子报「已选中」,跟画面上点亮的那枚图标一致。
+                .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
                 // 点击全走盖在上面的 AppKit 视图(TileMouseRouter)的鼠标事件,VoiceOver 的「按下」到不了那里:
                 // 把主动作和「长按 / 右键」那一下各挂成一个无障碍动作。
                 .accessibilityAction { if enabled && !editing { action() } }
@@ -2190,6 +2194,7 @@ private struct MenuBarPanelView: View {
         private func iconCircle(_ diameter: CGFloat, glyph: CGFloat) -> some View {
             SymbolImage(name: symbol, size: glyph, weight: .semibold)
                 .environment(\.locale, Locale(identifier: "en"))
+                .accessibilityHidden(true)
                 .foregroundStyle(enabled ? AnyShapeStyle(on ? Color.white : Color.secondary)
                                  : AnyShapeStyle((on ? Color.white : Color.secondary).opacity(layerOpacity)))
                 .frame(width: diameter, height: diameter)
@@ -3133,6 +3138,10 @@ private struct PanelProgressSection: View {
                 .allowsHitTesting(seekable)
             }
             .frame(height: 14)
+            .overlay {
+                PlaybackProgressAccessibility(durationMs: durationMs, seekable: seekable) { currentMs }
+                    .allowsHitTesting(false)
+            }
             HStack {
                 Text(Self.mmss(currentMs))
                 Spacer()
@@ -3222,7 +3231,7 @@ private struct PanelProgressSection: View {
                 .foregroundStyle(Color.primary.opacity(0.7))
                 .frame(width: 16, height: 14)
         }
-        .help(help)
+        .iconButtonName(help)
     }
 
     /// 「够条件时才变成可点的归零按钮」。写成 modifier 是因为 SwiftUI 里 if/else 两个分支
@@ -3242,6 +3251,9 @@ private struct PanelProgressSection: View {
                 .contentShape(Rectangle())
                 .onTapGesture { if enabled { action() } }
                 .modifier(OptionalHelp(text: enabled ? L10n.t("点按归零") : nil))
+                .keyboardPressable(enabled, action: action)
+                .accessibilityAddTraits(enabled ? .isButton : [])
+                .accessibilityAction { if enabled { action() } }
         }
     }
 

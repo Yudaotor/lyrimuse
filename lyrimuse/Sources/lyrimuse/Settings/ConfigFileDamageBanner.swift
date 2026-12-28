@@ -48,6 +48,7 @@ struct ConfigFileDamageBanner: View {
                     .foregroundStyle(.orange)
                     // 锁拉丁语区,理由同 SettingsRow 里那处注释(SF Symbols 的部分符号有 CJK 变体)。
                     .environment(\.locale, Locale(identifier: "en"))
+                    .accessibilityHidden(true)
             }
             Text(L10n.t("修复文件后重新打开 Lyrimuse；或舍弃此文件，用当前界面上的值重建（原文件将重命名保留，不会删除）"))
                 .font(.system(size: 11))

@@ -223,7 +223,7 @@ func runRealAudioTests() {
     let rows = app("UI/NotchSettingsRows.swift")
     let equalizerRow = sourceBody("private var equalizerRow: some View", in: rows)
     expectEqual([sourceHas(rows, "private var showsFollowsAudioButton: Bool { showsEqualizerHere && RealAudioMeter.isSupported }"),
-                 sourceHas(equalizerRow, "HStack(spacing: 8) {\nfollowsAudioButton\nToggle(\"\", isOn: Binding("),
+                 sourceHas(equalizerRow, "HStack(spacing: 8) {\nfollowsAudioButton\nSettingsSwitch(isOn: Binding("),
                  sourceHas(sourceBody("private var followsAudioButton: some View", in: rows),
                            "if showsFollowsAudioButton {\nSettingsGlassPopoverButton(label: L10n.t(\"跟随音乐跳动\")"),
                  sourceHas(sourceBody("var body: some View", in: sourceBody("struct NotchEarSettingsRows: View", in: rows)),
@@ -231,7 +231,7 @@ func runRealAudioTests() {
                     && sourceHas(sourceBody("private var moduleRows: some View", in: rows),
                                  "SettingsRow(icon: \"rectangle.lefthalf.inset.filled\""),
                  sourceHas(sourceBody("struct NotchFollowsAudioPopover: View", in: rows),
-                           "Toggle(\"\", isOn: $settings.notchEqualizerFollowsAudio)")],
+                           "SettingsSwitch(isOn: $settings.notchEqualizerFollowsAudio)")],
                 [true, true, true, true, true],
                 "真实音浪: 开关在音浪那一行开关左边的按钮浮层里,不单独占一行;按钮只在音浪贴这一侧、系统支持时出现")
     let tap = core("Local/ProcessAudioTap.swift")

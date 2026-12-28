@@ -341,11 +341,13 @@ struct NotchQuickActionsEditor: View {
         .background(Capsule().fill(Color.primary.opacity(0.07)))
         .contentShape(Capsule())
         .onTapGesture { settings.notchQuickSlots = slots.addingToFirstEmpty(action, visibleSlots: visibleSlots) }
+        .keyboardPressable { settings.notchQuickSlots = slots.addingToFirstEmpty(action, visibleSlots: visibleSlots) }
         .help(action.conditionNote ?? action.displayName)
         .modifier(SlotDragSource(payload: "palette:\(action.rawValue)"))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(action.displayName)
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction { settings.notchQuickSlots = slots.addingToFirstEmpty(action, visibleSlots: visibleSlots) }
     }
 }
 

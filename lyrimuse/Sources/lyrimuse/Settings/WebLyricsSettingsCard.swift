@@ -26,7 +26,7 @@ struct LyricsWindowWebSettingsRows: View {
                 // 行上不挂 Beta:两个宿主(工具栏浮层、抽屉组卡)的标题上已经标了。
                 SettingsRow(icon: "globe", title: L10n.t("网页歌词"),
                             subtitle: L10n.t("在浏览器中显示歌词窗口")) {
-                    Toggle("", isOn: $settings.webLyricsEnabled)
+                    SettingsSwitch(isOn: $settings.webLyricsEnabled)
                 }
                 CardDivider()
                 SettingsRow(icon: "safari", title: L10n.t("本机地址"),
@@ -40,14 +40,14 @@ struct LyricsWindowWebSettingsRows: View {
             SettingsRowGroup(title: L10n.t("局域网")) {
                 SettingsRow(icon: "wifi", title: L10n.t("允许局域网访问"),
                             subtitle: L10n.t("同一网络中的设备可通过带密钥的链接访问")) {
-                    Toggle("", isOn: $settings.webLyricsAllowLAN)
+                    SettingsSwitch(isOn: $settings.webLyricsAllowLAN)
                 }
                 if rows.showsRemoteAccess { WebLyricsFirewallRow() }
                 if settings.webLyricsAllowLAN {
                     CardDivider()
                     SettingsRow(icon: "playpause", title: L10n.t("允许远程控制"),
                                 subtitle: L10n.t("可在其他设备上控制播放、跳转歌词")) {
-                        Toggle("", isOn: $settings.webLyricsAllowLANControl)
+                        SettingsSwitch(isOn: $settings.webLyricsAllowLANControl)
                     }
                 }
                 if rows.showsRemoteAccess {
@@ -99,7 +99,7 @@ struct OverlayObsSettingsRows: View {
             SettingsRowGroup {
                 SettingsRow(icon: "video", title: L10n.t("OBS 输出"),
                             subtitle: L10n.t("作为浏览器源叠加到直播画面，宽高设为 OBS 画布尺寸")) {
-                    Toggle("", isOn: $settings.obsLyricsEnabled)
+                    SettingsSwitch(isOn: $settings.obsLyricsEnabled)
                 }
                 CardDivider()
                 // 起不来的原因紧跟着地址:排到歌名卡后面时,工具栏浮层矮一点就折进「更多」里看不到。
@@ -130,7 +130,7 @@ struct OverlayObsSettingsRows: View {
             SettingsRowGroup(title: L10n.t("局域网")) {
                 SettingsRow(icon: "wifi", title: L10n.t("允许局域网访问"),
                             subtitle: L10n.t("同一网络中的设备可通过带密钥的链接访问")) {
-                    Toggle("", isOn: $settings.obsLyricsAllowLAN)
+                    SettingsSwitch(isOn: $settings.obsLyricsAllowLAN)
                 }
                 if rows.showsRemoteAccess {
                     WebLyricsFirewallRow()

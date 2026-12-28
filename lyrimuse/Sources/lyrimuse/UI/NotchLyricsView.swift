@@ -788,5 +788,6 @@ private struct NotchCrossfadeBackdrop: View {
             .scaledToFill()
             .frame(width: size.width, height: size.height)
             .overlay(Color.black.opacity(overlayOpacity))
+            .accessibilityHidden(true)
     }
 }

@@ -20,13 +20,13 @@ struct TranscriptFollowCard: View {
             SettingsCardHeader(title: L10n.t("跟随声音"), subtitle: L10n.t("仅在本机识别，不保存声音"))
             SettingsRow(icon: "mic", title: L10n.t("播客文字稿"),
                         subtitle: L10n.t("Spotify 单集插入广告时，听声音校准文字稿")) {
-                Toggle("", isOn: $settings.podcastTranscriptFollowsAudio)
+                SettingsSwitch(isOn: $settings.podcastTranscriptFollowsAudio)
             }
             if settings.podcastTranscriptFollowsAudio { packRow(podcast.pack) { podcast.downloadPack() } }
             CardDivider()
             SettingsRow(icon: "music.note", title: L10n.t("歌曲歌词"),
                         subtitle: L10n.t("歌词与歌曲时长不符，或播放 MV、电台时，听声音校准歌词")) {
-                Toggle("", isOn: $settings.lyricsAutoAlign)
+                SettingsSwitch(isOn: $settings.lyricsAutoAlign)
             }
             if settings.lyricsAutoAlign { packRow(song.pack) { song.downloadPack() } }
             if heard.alignedCount > 0 {

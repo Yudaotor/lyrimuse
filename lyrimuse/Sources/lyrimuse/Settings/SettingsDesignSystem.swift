@@ -1080,6 +1080,7 @@ struct SettingsControlCell<Control: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .modifier(SettingsTileBackground())
         .settingsSearchHighlight(title: searchTitle ?? title)
+        .settingsControlName(title)
     }
 
     /// `fits`:排一行那一档按名字的完整宽度量(`fixedSize`),量不下才换到两行;两行那一档名字仍是单行、放不下照旧截断。
@@ -1089,6 +1090,7 @@ struct SettingsControlCell<Control: View>: View {
                 SymbolImage(name: icon, size: 12)
                     .foregroundStyle(isEnabled ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
                     .environment(\.locale, Locale(identifier: "en"))
+                    .accessibilityHidden(true)
                     .frame(width: 16)
             }
             Group {
@@ -1152,7 +1154,7 @@ struct SettingsToggleTile<Accessory: View>: View {
                         .buttonBorderShape(.capsule)
                 }
             }
-            Toggle("", isOn: isOn)
+            SettingsSwitch(isOn: isOn)
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.small)
@@ -1162,6 +1164,7 @@ struct SettingsToggleTile<Accessory: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .modifier(SettingsTileBackground())
         .settingsSearchHighlight(title: searchTitle ?? title)
+        .settingsControlName(title)
     }
 
     @ViewBuilder private var iconView: some View {
@@ -1169,6 +1172,7 @@ struct SettingsToggleTile<Accessory: View>: View {
             SymbolImage(name: icon, size: 12)
                 .foregroundStyle(isEnabled ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
                 .environment(\.locale, Locale(identifier: "en"))
+                .accessibilityHidden(true)
                 .frame(width: 16)
         }
     }
@@ -1520,6 +1524,7 @@ struct SettingsCardHeader<Trailing: View>: View {
         .padding(.bottom, 7)
         // 目录里以「卡」为单位登记的条目(歌词来源 / 播放器 / 风格…)命中时亮的是卡头。
         .settingsSearchHighlight(title: title)
+        .settingsControlName(title)
     }
 }
 
@@ -1628,6 +1633,7 @@ struct SettingsRow<Trailing: View>: View {
         // 设置搜索命中时高亮 + 滚进视野(Settings/SettingsSearch.swift)。只读 Environment,
         // 设置窗口之外用到这个组件的地方拿到的是空集,这一句等于没有。
         .settingsSearchHighlight(title: title)
+        .settingsControlName(title)
     }
 
     private func inlineRow(measuringTitleOnly: Bool) -> some View {
@@ -1679,6 +1685,7 @@ struct SettingsRow<Trailing: View>: View {
                     // 图标列要的是图形而不是本地化文字,这里显式钉住拉丁变体(其余不带
                     // 变体的符号不受任何影响)。
                     .environment(\.locale, Locale(identifier: "en"))
+                    .accessibilityHidden(true)
             }
         }
         .frame(width: SettingsRowMetrics.iconWidth, alignment: .center)
@@ -1786,6 +1793,7 @@ struct SettingsLinkRow<Accessory: View>: View {
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .onTapGesture(perform: action)
+        .keyboardPressable(action: action)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { action() }
@@ -1897,6 +1905,7 @@ struct SettingsSubRow<Trailing: View>: View {
         .padding(.trailing, SettingsRowMetrics.horizontalPadding)
         .modifier(SettingsRowVerticalPadding())
         .settingsSearchHighlight(title: title)
+        .settingsControlName(title)
     }
 }
 
@@ -1930,6 +1939,7 @@ struct SettingsRawRow<Content: View>: View {
                     // 锁拉丁语区,理由同 SettingsRow 里那处注释(SF Symbols 的部分
                     // 符号有 CJK 变体,中文界面下会被渲染成汉字)。
                     .environment(\.locale, Locale(identifier: "en"))
+                    .accessibilityHidden(true)
                     .frame(width: SettingsRowMetrics.iconWidth, alignment: .center)
                     .padding(.top, centersIconOnFirstLine ? 0 : 1)
             }
@@ -2054,6 +2064,8 @@ struct SettingsPopoverShell<Content: View>: View {
                         Color.clear.frame(height: 0).id(Self.bottomID)
                     }
                     .environment(\.settingsInPopover, true)
+                    // 浮层继承挂它那个视图的环境,别让里面的控件都叫外面那一行的名字。
+                    .environment(\.settingsControlName, nil)
                     .background(
                         GeometryReader { proxy in
                             Color.clear
@@ -2485,9 +2497,12 @@ struct SteppedSlider: View {
     private let step: Double
     /// 原样转给 `Slider`:按下 true、松手 false(VoiceOver 的一次增减也是完整的一对,见 `OverlayEditorStage.widthBinding`)。
     private let onEditingChanged: (Bool) -> Void
+    /// 读屏念的名字,不在带标题的行里时才给(`SettingsSwitch` 同)。
+    private let name: String?
 
-    init(value: Binding<Double>, in range: ClosedRange<Double>, step: Double,
+    init(_ name: String? = nil, value: Binding<Double>, in range: ClosedRange<Double>, step: Double,
          onEditingChanged: @escaping (Bool) -> Void = { _ in }) {
+        self.name = name
         self.value = value
         self.range = range
         self.step = step
@@ -2506,6 +2521,7 @@ struct SteppedSlider: View {
             get: { value.wrappedValue },
             set: { value.wrappedValue = Self.snap($0, in: range, step: step) }
         ), in: range, onEditingChanged: onEditingChanged)
+            .namedForAccessibility(name)
     }
 
     /// 夹进区间并量化到锚在下界的栅格。
@@ -2531,13 +2547,13 @@ struct SettingsChipToggle: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Toggle("", isOn: $isOn)
+            SettingsSwitch(isOn: $isOn)
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .labelsHidden()
-                .accessibilityLabel(title)
             HelpButton(text: help)
         }
+        .settingsControlName(title)
     }
 }
 
@@ -2748,6 +2764,7 @@ struct SettingsGlassPopoverMenu<Item: Hashable>: View {
     let onPick: (Item) -> Void
     @State private var shown = false
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.settingsControlName) private var rowName
 
     var body: some View {
         Button { shown.toggle() } label: {
@@ -2765,6 +2782,9 @@ struct SettingsGlassPopoverMenu<Item: Hashable>: View {
             .contentShape(Capsule())
         }
         .buttonStyle(SettingsGlassHoverButtonStyle(isOpen: shown))
+        // 在带标题的行里:名字是那一行的标题,当前选项当值念。不在行里就只念当前选项。
+        .accessibilityLabel(rowName ?? title)
+        .accessibilityValue(rowName == nil ? "" : title)
         .settingsCardBackground(cornerRadius: height / 2)
         .fixedSize(horizontal: !truncatesTitle, vertical: true)
         .popover(isPresented: $shown, arrowEdge: .bottom) {
@@ -3321,17 +3341,10 @@ extension View {
     /// 首启引导里的卡片。macOS 26+ 是浮在整窗玻璃上的一块透明玻璃(`.clear`,更通透、边缘带高光;整窗那块是
     /// 常规那一档,两档叠着卡片才浮得起来),外加一条白色发丝亮边 —— 背后发白时玻璃边界很淡,理由同
     /// `settingsCardBackground`。`tint` 给收尾页的状态条着色。旧系统退回调用方给的淡底和描边。
-    @ViewBuilder
     func onboardingCardBackground(cornerRadius: CGFloat, tint: Color? = nil,
                                   fallbackFill: Color, fallbackStroke: Color) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        if #available(macOS 26.0, *) {
-            glassEffect(tint.map { Glass.clear.tint($0.opacity(0.2)) } ?? Glass.clear, in: shape)
-                .overlay(shape.strokeBorder(Color.white.opacity(0.3), lineWidth: 0.5))
-        } else {
-            background(shape.fill(fallbackFill))
-                .overlay(shape.strokeBorder(fallbackStroke))
-        }
+        modifier(OnboardingCardBackground(cornerRadius: cornerRadius, tint: tint,
+                                          fallbackFill: fallbackFill, fallbackStroke: fallbackStroke))
     }
 
     /// 首启引导开场里灵动岛的底:内容(放大模糊的封面)裁成灵动岛的形状,macOS 26+ 叠一层带色调的常规液态玻璃,
@@ -3343,6 +3356,36 @@ extension View {
         } else {
             background(.ultraThinMaterial).clipShape(shape)
         }
+    }
+}
+
+private struct OnboardingCardBackground: ViewModifier {
+    let cornerRadius: CGFloat
+    let tint: Color?
+    let fallbackFill: Color
+    let fallbackStroke: Color
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if #available(macOS 26.0, *) {
+            let glass = Glass.card(reduceTransparency: reduceTransparency, contrast: contrast)
+            content.glassEffect(tint.map { glass.tint($0.opacity(0.2)) } ?? glass, in: shape)
+                .overlay(shape.strokeBorder(Color.white.opacity(0.3), lineWidth: 0.5))
+        } else {
+            content.background(shape.fill(fallbackFill))
+                .overlay(shape.strokeBorder(fallbackStroke))
+        }
+    }
+}
+
+@available(macOS 26.0, *)
+private extension Glass {
+    /// 浮在常规玻璃底上的卡片用哪一档。系统开着「降低透明度」或「增强对比度」时不能用 `.clear`:系统把它画成不透明的深灰,
+    /// 卡片上的字是按外观取的黑字,看不清;`.regular` 在两种外观下都画成跟外观一致的底。见 06 章决策 149。
+    static func card(reduceTransparency: Bool, contrast: ColorSchemeContrast) -> Glass {
+        reduceTransparency || contrast == .increased ? .regular : .clear
     }
 }
 
@@ -3394,11 +3437,13 @@ private struct MenuBarPanelCardBackground: ViewModifier {
     let cornerRadius: CGFloat
     @Environment(\.settingsGlassDisabled) private var glassDisabled
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if #available(macOS 26.0, *), !glassDisabled {
-            content.glassEffect(.clear, in: shape)
+            content.glassEffect(.card(reduceTransparency: reduceTransparency, contrast: contrast), in: shape)
                 .overlay(shape.strokeBorder(colorScheme == .dark ? Color.white.opacity(0.3) : Color.black.opacity(0.08),
                                             lineWidth: 0.5))
         } else {

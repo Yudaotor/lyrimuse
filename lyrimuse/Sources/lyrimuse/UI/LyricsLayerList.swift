@@ -531,6 +531,7 @@ final class LyricsLayerListView: NSView {
     private func install(_ plans: [LyricsLayerRowPlan], footers footerPlans: [LyricsLayerRowPlan], key: BuildKey, ink: LyricsLayerRowInk) {
         builtKey = key
         rowSource = (key, ink)
+        accessibilityRows = nil
         rowSpec = nil
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -1234,36 +1235,71 @@ final class LyricsLayerListView: NSView {
         LyricsAccessibilityFrame.inParentSpace(topDown: convert(rect, from: document), parentHeight: bounds.height)
     }
 
+    /// 读屏拿到的歌词行和署名。元素由列表自己留着:辅助功能只弱引用它们,每问一次现造一份的话,读屏还没读就已经释放了
+    /// (07 章决策 266)。换歌重建,见 `install`。
+    private var accessibilityRows: [LyricsLayerAccessibilityElement]?
+
     override func accessibilityChildren() -> [Any]? {
-        let lines = rowSource?.key.lines ?? [], width = rowSource?.key.columnWidth ?? 0
+        if let accessibilityRows { return accessibilityRows }
         // 每一行都给,不管图层建没建:读屏照样能从头读到尾。
-        return lines.indices.map { i in
-            let e = NSAccessibilityElement()
-            e.setAccessibilityRole(.staticText)
-            e.setAccessibilityLabel(LyricsLayerRowPlan.accessibilityText(lines[i].line))
-            e.setAccessibilityParent(self)
-            if rowY.indices.contains(i), rowHeights.indices.contains(i) {
-                e.setAccessibilityFrameInParentSpace(accessibilityFrame(
-                    document: CGRect(x: spec?.leading ?? 0, y: rowY[i], width: width, height: rowHeights[i])))
-            }
-            return e
-        } + zip(footers, footerY).compactMap { f, y -> NSAccessibilityElement? in
-            guard f.row.isCredit else { return nil }
-            let e = CreditAccessibilityElement()
-            e.url = f.url
-            e.setAccessibilityRole(f.url == nil ? .staticText : .link)
-            e.setAccessibilityLabel(f.row.accessibilityText)
-            e.setAccessibilityParent(self)
-            e.setAccessibilityFrameInParentSpace(accessibilityFrame(
-                document: CGRect(x: spec?.leading ?? 0, y: y, width: f.row.size.width, height: f.row.size.height)))
-            return e
+        let lines = rowSource?.key.lines ?? []
+        let rows = lines.indices.map { i in
+            accessibilityRow(.line(i), label: LyricsLayerRowPlan.accessibilityText(lines[i].line), url: nil)
+        } + footers.indices.compactMap { i in
+            footers[i].row.isCredit
+                ? accessibilityRow(.footer(i), label: footers[i].row.accessibilityText, url: footers[i].url) : nil
+        }
+        accessibilityRows = rows
+        return rows
+    }
+
+    private func accessibilityRow(_ row: LyricsLayerAccessibilityElement.Row, label: String, url: URL?) -> LyricsLayerAccessibilityElement {
+        let e = LyricsLayerAccessibilityElement(row: row, url: url, list: self)
+        e.setAccessibilityRole(url == nil ? .staticText : .link)
+        e.setAccessibilityLabel(label)
+        e.setAccessibilityParent(self)
+        return e
+    }
+
+    /// 这一行此刻的焦点框(`accessibilityFrameInParentSpace` 的坐标)。排版还没落下来时为 nil。
+    fileprivate func accessibilityFrame(of row: LyricsLayerAccessibilityElement.Row) -> CGRect? {
+        let leading = spec?.leading ?? 0
+        switch row {
+        case .line(let i):
+            guard rowY.indices.contains(i), rowHeights.indices.contains(i) else { return nil }
+            return accessibilityFrame(document: CGRect(x: leading, y: rowY[i], width: rowSource?.key.columnWidth ?? 0, height: rowHeights[i]))
+        case .footer(let i):
+            guard footers.indices.contains(i), footerY.indices.contains(i) else { return nil }
+            let size = footers[i].row.size
+            return accessibilityFrame(document: CGRect(x: leading, y: footerY[i], width: size.width, height: size.height))
         }
     }
 }
 
-/// 署名那一行的读屏元素,按下时打开链接。
-private final class CreditAccessibilityElement: NSAccessibilityElement {
-    var url: URL?
+/// 一行歌词或署名的读屏元素。框每次现问列表:读屏拿着同一个元素读,列表在底下照样换句、滚动。带链接的署名按下时打开链接。
+private final class LyricsLayerAccessibilityElement: NSAccessibilityElement {
+    enum Row {
+        case line(Int)
+        case footer(Int)
+    }
+
+    private let row: Row
+    private let url: URL?
+    private weak var list: LyricsLayerListView?
+
+    init(row: Row, url: URL?, list: LyricsLayerListView) {
+        self.row = row
+        self.url = url
+        self.list = list
+        super.init()
+    }
+
+    override func accessibilityFrame() -> NSRect {
+        let frame = MainActor.assumeIsolated { list?.accessibilityFrame(of: row) }
+        guard let frame else { return .zero }
+        setAccessibilityFrameInParentSpace(frame)
+        return super.accessibilityFrame()
+    }
 
     override func accessibilityPerformPress() -> Bool {
         guard let url else { return false }

@@ -342,7 +342,7 @@ struct LyricsBatchImportSheet: View {
     private func row(_ item: LyricsBatchImport.Item, bucket b: Bucket, superseded: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             if b == .ready || b == .manual || (b == .unmatched && item.canStore == true) {
-                Toggle("", isOn: Binding(
+                SettingsSwitch(item.files.first ?? "", isOn: Binding(
                     get: { selection.isIncluded(item) },
                     set: { on in
                         if b == .manual {

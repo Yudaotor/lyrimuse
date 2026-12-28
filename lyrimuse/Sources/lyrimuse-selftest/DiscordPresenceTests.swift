@@ -1616,7 +1616,7 @@ private func checkDiscordWiring() {
     expectEqual(sourceHas(accountTab, "SettingsCard(cornerRadius: 18) { discordSetupRow }\n            }\n            DiscordPresencePreview()\n                .padding(.bottom, 6)\n            VStack(spacing: 14) {"), true,
                 "Discord(接线): 预览在设置项前面、没连上时那一步的后面,跟着页面一起滚,不钉住(钉住会挡住下面的设置项)")
     for toggle in ["discordCustomButtonEnabled", "discordButtonListen", "discordButtonGetLyrimuse"] {
-        expectEqual(sourceBytes(accountTab, contain: "Toggle(\"\", isOn: $appSettings.\(toggle))"), true,
+        expectEqual(sourceBytes(accountTab, contain: "SettingsSwitch(isOn: $appSettings.\(toggle))"), true,
                     "Discord(接线): \(toggle) 随便开,不拦第三个(多出来的按顺序让位)")
     }
     expectEqual(sourceBytes(code("lyrimuse/Settings/AppSettings.swift"),

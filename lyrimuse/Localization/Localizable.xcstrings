@@ -399903,6 +399903,107 @@
           }
         }
       }
+    },
+    "在 Mac 上打开 Lyrimuse「设置 › 歌词显示 › 歌词窗口 › 网页歌词」，重新扫描二维码" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne auf dem Mac in Lyrimuse „Einstellungen › Liedtext-Anzeige › Liedtextfenster › Web-Liedtext“ und scanne den QR-Code erneut"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On your Mac, open Settings › Lyrics Display › Lyrics Window › Web Lyrics in Lyrimuse and scan the QR code again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el Mac, abre Ajustes › Mostrar letra › Ventana de letra › Letra web en Lyrimuse y vuelve a escanear el código QR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur le Mac, ouvrez Réglages › Affichage des paroles › Fenêtre des paroles › Paroles web dans Lyrimuse, puis scannez à nouveau le code QR"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac पर Lyrimuse में “सेटिंग › बोल का डिस्प्ले › बोल विंडो › ब्राउज़र में बोल” खोलें और QR कोड दोबारा स्कैन करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sul Mac, apri Impostazioni › Visualizzazione testo › Finestra testo › Testo web in Lyrimuse e scansiona di nuovo il codice QR"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacのLyrimuseで「設定 › 歌詞の表示 › 歌詞ウインドウ › Web歌詞」を開き、QRコードをスキャンし直してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac의 Lyrimuse에서 ‘설정 › 가사 표시 › 가사 윈도우 › 웹 가사’를 열고 QR 코드를 다시 스캔하십시오"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Mac, abra Ajustes › Exibição da letra › Janela da letra › Letra na web no Lyrimuse e escaneie o código QR de novo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На Mac откройте в Lyrimuse «Настройки › Показ текста › Окно текста › Текст в браузере» и отсканируйте QR-код снова"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บน Mac ให้เปิด “การตั้งค่า › การแสดงเนื้อเพลง › หน้าต่างเนื้อเพลง › เนื้อเพลงในเบราว์เซอร์” ใน Lyrimuse แล้วสแกนคิวอาร์โค้ดอีกครั้ง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac’te Lyrimuse’u açıp “Ayarlar › Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Tarayıcıda Şarkı Sözleri” bölümünde QR kodunu tekrar tarayın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На Mac відкрийте в Lyrimuse «Параметри › Показ тексту › Вікно тексту › Текст у браузері» і відскануйте QR-код знову"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trên máy Mac, mở Cài đặt › Hiển thị lời › Cửa sổ lời › Lời trên web trong Lyrimuse rồi quét lại mã QR"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Mac 上打开 Lyrimuse「设置 › 歌词显示 › 歌词窗口 › 网页歌词」，重新扫描二维码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Mac 上打開 Lyrimuse「設定 › 歌詞顯示 › 歌詞視窗 › 網頁歌詞」，重新掃描 QR Code"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

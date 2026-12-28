@@ -77,6 +77,9 @@ final class OverlayPreviewChrome: ObservableObject, OverlayChromeSource {
     /// 拨「播放控制跟随主题」露出控制排时会调到它。
     func controlsDidBecomeVisible() {}
 
+    /// 编辑台里的控制排只给人看颜色,按下没有动作。
+    func pressControl(_ id: OverlayControlID) {}
+
     /// 「排版」里三项间距拖动中的临时值,从 `OverlayRowSpacingDraft` 转发过来:拖动中只有编辑台预览跟着变,
     /// 真窗口等松手提交。
     @Published private(set) var rowSpacingDraft: OverlayRowSpacing.Values?

@@ -254,7 +254,7 @@ struct PanelVolumeSlider: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(model.muted ? L10n.t("取消静音") : L10n.t("静音"))
+                .iconButtonName(model.muted ? L10n.t("取消静音") : L10n.t("静音"))
                 Slider(value: Binding(get: { Double(model.muted ? 0 : (model.volume ?? 0)) },
                                       set: { value in if dragging { model.set(Float(value)) } }),
                        in: 0...1,

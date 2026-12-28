@@ -133,6 +133,10 @@ struct NotchScrubber: View {
             )
             // 播放器不吃外部跳转指令(Amazon Music)、或者在放广告时只显示、不能拖,见 `PlaybackCoordinator.acceptsSeek`。
             .allowsHitTesting(seekable)
+            .overlay {
+                PlaybackProgressAccessibility(durationMs: durationMs, seekable: seekable) { positionMs(Date()) }
+                    .allowsHitTesting(false)
+            }
             HStack {
                 FrameTimeline(minimumInterval: WordKaraokeGradient.refreshInterval, paused: !ticking) { now in
                     Text(Self.timeString(ms: positionMs(now)))
@@ -226,6 +230,9 @@ struct NotchScrubber: View {
                     PlaybackCoordinator.shared.resetLyricsOffset()
                 }
                 .modifier(NotchControlHint(key: Self.resetHintKey, text: canReset ? L10n.t("点按归零") : nil, hovered: $hoveredHint))
+                .accessibilityAddTraits(canReset ? .isButton : [])
+                .accessibilityHint(canReset ? L10n.t("点按归零") : "")
+                .accessibilityAction { if canReset { PlaybackCoordinator.shared.resetLyricsOffset() } }
         }
     }
 

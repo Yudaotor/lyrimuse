@@ -67,6 +67,8 @@ enum WebLyricsDraw {
         return (made, symbol.size)
     }
 
+    static func lineHeight(_ font: NSFont) -> CGFloat { ceil(font.ascender - font.descender + font.leading) }
+
     /// 一行字。`width` 不给就按字的固有宽度画;给了放不下时末尾截成「…」。
     static func text(_ string: String, font: NSFont, color: NSColor, width: CGFloat? = nil,
                      scale: CGFloat) -> (image: CGImage, size: CGSize)? {
@@ -75,7 +77,7 @@ enum WebLyricsDraw {
         let attributed = NSAttributedString(string: string, attributes: [.font: font, .foregroundColor: color,
                                                                          .paragraphStyle: style])
         let size = CGSize(width: max(1, ceil(width ?? attributed.size().width)),
-                          height: ceil(font.ascender - font.descender + font.leading))
+                          height: lineHeight(font))
         guard let made = draw(size: size, scale: scale, { rect, _ in
             attributed.draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
         }) else { return nil }
@@ -769,17 +771,26 @@ final class WebLyricsChromeLayer: CALayer {
         if let attribution { item(attribution, CGPoint(x: 14, y: top + 8)) }
     }
 
-    /// 「你的常听」(`ChartsPanelView`):宽 300、内边距 10、段间 8;小标题 11pt 半粗;两排分段(`SettingsPillSegmentedControl`:
-    /// 12pt,选中那格强调色底白字半粗,每格最少 52 宽、左右 6 上下 4,格间 2,外圈 2 的淡底);下面最多 10 行
-    /// (名次 11pt 半粗右对齐 18 宽,名字 12.5pt、副行 10.5pt,右边「N 次」11pt,左右 6 上下 4),点一行在 Mac 上的
-    /// Apple Music 里打开;没取到时是加载中 / 重试 / 暂无数据。
+    /// 「你的常听」(`ChartsPanelView`):宽 300 起、放不下分段时加宽,内边距 10、段间 8;小标题 11pt 半粗;两排分段
+    /// (`SettingsPillSegmentedControl`:12pt,选中那格强调色底白字半粗,每格最少 52 宽、左右 6 上下 4,格间 2,外圈 2 的淡底;
+    /// 画面比分段还窄时按 `WebLyricsSegments` 收进面板);下面最多 10 行(名次 11pt 半粗右对齐 18 宽,名字 12.5pt、副行 10.5pt,
+    /// 右边「N 次」11pt,左右 6 上下 4),点一行在 Mac 上的 Apple Music 里打开;没取到时是加载中 / 重试 / 暂无数据。
+    /// 列表那一块总留 10 行的高:面板底边对着「…」,高度跟着行数变的话分段会移走,原位再点就点到别处或关掉面板。
     private func layoutChartsPanel(_ s: State, anchor: CGRect, ink: NSColor, secondaryInk: NSColor,
                                    place item: ((image: CGImage, size: CGSize)?, CGPoint) -> Void) {
         guard let charts = s.charts else {
             panel.isHidden = true
             return
         }
-        let width: CGFloat = 300, inner = width - 20
+        let kinds = ListeningChartKind.allCases.map { ($0.displayName, WebLyricsControl.chartKind($0), $0 == charts.kind) }
+        let periods = ListeningChartPeriod.allCases.enumerated().map { i, p in
+            (charts.periodNames.indices.contains(i) ? charts.periodNames[i] : p.displayName, WebLyricsControl.chartPeriod(p), p == charts.period)
+        }
+        let kindWidths = kinds.map { Self.segmentTextWidth($0.0) }, periodWidths = periods.map { Self.segmentTextWidth($0.0) }
+        let room = s.size.width - 16 - CGFloat(s.safeArea.left) - CGFloat(s.safeArea.right)
+        let width = min(max(300, 20 + max(WebLyricsSegments.naturalWidth(kindWidths), WebLyricsSegments.naturalWidth(periodWidths))),
+                        max(200, room))
+        let inner = width - 20
         var rows: [(rank: (image: CGImage, size: CGSize)?, name: (image: CGImage, size: CGSize)?,
                     detail: (image: CGImage, size: CGSize)?, count: (image: CGImage, size: CGSize)?, height: CGFloat)] = []
         let entries = Array((charts.entries ?? []).prefix(10))
@@ -800,26 +811,23 @@ final class WebLyricsChromeLayer: CALayer {
         let title = WebLyricsDraw.text(L10n.t("你的常听"), font: .systemFont(ofSize: 11, weight: .semibold), color: secondaryInk,
                                        scale: s.scale)
         let pillHeight: CGFloat = 2 + 4 + ceil(NSFont.systemFont(ofSize: 12).ascender - NSFont.systemFont(ofSize: 12).descender) + 4 + 2
-        let contentHeight: CGFloat = rows.isEmpty ? 48 : rows.map(\.height).reduce(0, +)
+        let contentHeight = max(10 * (9 + WebLyricsDraw.lineHeight(.systemFont(ofSize: 12.5)) + WebLyricsDraw.lineHeight(.systemFont(ofSize: 10.5))),
+                                rows.map(\.height).reduce(0, +))
         let height = 10 + (title?.size.height ?? 0) + 8 + pillHeight + 8 + pillHeight + 8 + contentHeight + 10
         panel.frame = panelFrame(width: width, height: height, anchor: anchor, in: s)
         var top: CGFloat = 10
         item(title, CGPoint(x: 14, y: top))
         top += (title?.size.height ?? 0) + 8
-        segmented(ListeningChartKind.allCases.map { ($0.displayName, WebLyricsControl.chartKind($0), $0 == charts.kind) },
-                  at: CGPoint(x: 10, y: top), height: pillHeight, s: s, ink: ink)
+        segmented(kinds, texts: kindWidths, available: inner, at: CGPoint(x: 10, y: top), height: pillHeight, s: s, ink: ink)
         top += pillHeight + 8
-        segmented(ListeningChartPeriod.allCases.enumerated().map { i, p in
-            (charts.periodNames.indices.contains(i) ? charts.periodNames[i] : p.displayName, WebLyricsControl.chartPeriod(p), p == charts.period)
-        },
-                  at: CGPoint(x: 10, y: top), height: pillHeight, s: s, ink: ink)
+        segmented(periods, texts: periodWidths, available: inner, at: CGPoint(x: 10, y: top), height: pillHeight, s: s, ink: ink)
         top += pillHeight + 8
         if rows.isEmpty {
             if charts.loading {
                 // 小号转圈(同 `ProgressView().controlSize(.small)`),Core Animation 按时间转,离屏也画得出来。
                 let spinner = CAShapeLayer()
                 WebLyricsDraw.noActions([spinner])
-                spinner.frame = CGRect(x: (width - 16) / 2, y: top + 16, width: 16, height: 16)
+                spinner.frame = CGRect(x: (width - 16) / 2, y: (top + (contentHeight - 16) / 2).rounded(), width: 16, height: 16)
                 spinner.path = CGPath(ellipseIn: spinner.bounds.insetBy(dx: 1.5, dy: 1.5), transform: nil)
                 spinner.fillColor = nil
                 spinner.strokeColor = secondaryInk.cgColor
@@ -840,7 +848,7 @@ final class WebLyricsChromeLayer: CALayer {
             let made = WebLyricsDraw.text(message, font: .systemFont(ofSize: 12),
                                           color: charts.failed ? s.accent : secondaryInk, scale: s.scale)
             let size = made?.size ?? .zero
-            let origin = CGPoint(x: ((width - size.width) / 2).rounded(), y: (top + (48 - size.height) / 2).rounded())
+            let origin = CGPoint(x: ((width - size.width) / 2).rounded(), y: (top + (contentHeight - size.height) / 2).rounded())
             item(made, origin)
             if charts.failed {
                 hits.append((.chartRetry, CGRect(origin: origin, size: size).insetBy(dx: -16, dy: -10)
@@ -865,12 +873,24 @@ final class WebLyricsChromeLayer: CALayer {
         }
     }
 
-    private func segmented(_ options: [(String, WebLyricsControl, Bool)], at origin: CGPoint, height: CGFloat, s: State,
-                           ink: NSColor) {
-        let cells = options.map { option -> (made: (image: CGImage, size: CGSize)?, width: CGFloat) in
-            let made = WebLyricsDraw.text(option.0, font: .systemFont(ofSize: 12, weight: option.2 ? .semibold : .regular),
-                                          color: option.2 ? .white : ink, scale: s.scale)
-            return (made, max(52, made?.size.width ?? 0) + 12)
+    /// 一格的字占多宽:选中时是半粗,取两种字重里宽的,换档时各格不挪位置。
+    private static func segmentTextWidth(_ string: String) -> CGFloat {
+        [NSFont.Weight.regular, .semibold].map {
+            ceil(NSAttributedString(string: string, attributes: [.font: NSFont.systemFont(ofSize: 12, weight: $0)]).size().width)
+        }.max() ?? 0
+    }
+
+    private func segmented(_ options: [(String, WebLyricsControl, Bool)], texts: [CGFloat], available: CGFloat, at origin: CGPoint,
+                           height: CGFloat, s: State, ink: NSColor) {
+        let row = WebLyricsSegments.row(texts, available: available)
+        let cells = options.enumerated().map { i, option -> (made: (image: CGImage, size: CGSize)?, width: CGFloat) in
+            let font = NSFont.systemFont(ofSize: 12 * row.textScale, weight: option.2 ? .semibold : .regular)
+            let natural = ceil(NSAttributedString(string: option.0, attributes: [.font: font]).size().width)
+            // 缩过字的那一档里字宽不严格按比例走,多出不到 2 点的不截。
+            let limit = row.textWidths[i] + 2
+            let made = WebLyricsDraw.text(option.0, font: font, color: option.2 ? .white : ink,
+                                          width: natural > limit ? limit : nil, scale: s.scale)
+            return (made, row.cells[i])
         }
         let total = 2 + cells.map(\.width).reduce(0, +) + CGFloat(max(0, cells.count - 1)) * 2 + 2
         let track = CALayer()

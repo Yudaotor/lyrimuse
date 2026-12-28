@@ -452,6 +452,8 @@ protocol OverlayChromeSource: ObservableObject {
     /// 子进程,所以做成回调而不是让视图直接打 `PlaybackCoordinator`:设置页预览必须能把
     /// 这条副作用空实现掉(同 `NotchChromeSource.setExpanded` 的处理)。
     func controlsDidBecomeVisible()
+    /// 读屏按下控制排里的一颗键。真窗口走跟点击同一个分发;预览外壳没有动作可做。
+    func pressControl(_ id: OverlayControlID)
     /// 「排版」里三项间距拖动中的临时值(nil = 没在拖,用设置里的)。只有编辑台预览那份转发它;真窗口走默认的
     /// nil,松手提交之后才跟上 —— 拖动中不写设置、不碰真窗口,见 `OverlayRowSpacingDraft`。
     var rowSpacingDraft: OverlayRowSpacing.Values? { get }
@@ -806,6 +808,8 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         .padding(controlsSlotBelow ? .top : .bottom, 4)
         // 整格高度钉在 OverlayPlacement.controlsSlotHeight:「自由」模式翻面时窗口按这个数反向挪,卡片才不动。
         .frame(height: OverlayPlacement.controlsSlotHeight)
+        // 设置页预览里这排键按不动,不给读屏。
+        .accessibilityHidden(previewLine != nil)
         // 横向跟着歌词块走 —— 这一格若只吃外层 `VStack(spacing: 0)` 默认的 `.center` 对齐,
         // 而歌词卡片自己是 `.frame(maxWidth:.infinity, alignment: duetFrameAlignment)`,
         // 对唱歌把歌词甩到右半边时,按钮排还会钉在整扇窗正中,差出大半个窗宽。普通歌看
@@ -2299,10 +2303,23 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     }
 
     private func controlTooltipText(_ id: OverlayControlID) -> String {
+        controlWithheldReason(id) ?? controlName(id)
+    }
+
+    /// 播放控制被拦下时那三颗键的原因,别的键没有。
+    private func controlWithheldReason(_ id: OverlayControlID) -> String? {
         switch id {
-        case .previous: return playback.controlsWithheldReason ?? L10n.t("上一首")
-        case .playPause: return playback.controlsWithheldReason ?? L10n.t("播放/暂停")
-        case .next: return playback.controlsWithheldReason ?? L10n.t("下一首")
+        case .previous, .playPause, .next: return playback.controlsWithheldReason
+        default: return nil
+        }
+    }
+
+    /// 一颗键的名字,提示气泡和读屏共用。
+    private func controlName(_ id: OverlayControlID) -> String {
+        switch id {
+        case .previous: return L10n.t("上一首")
+        case .playPause: return L10n.t("播放/暂停")
+        case .next: return L10n.t("下一首")
         case .favorite: return playback.isFavorited == true ? L10n.t("取消喜欢") : L10n.t("喜欢")
         case .expandToLyricsWindow: return L10n.t("打开歌词窗口")
         case .adjustWidth: return overlayController.isAdjustingWidth ? L10n.t("完成调整宽度") : L10n.t("调整宽度")
@@ -2401,6 +2418,12 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                         value: [id: proxy.frame(in: .named(overlayCoordSpaceName))])
                 }
             )
+            // 画的是图标、点击由控制器按矩形分发,读屏看不出是按钮:名字、按钮特征和按下都要自己给(04 章决策 147)。
+            .accessibilityElement()
+            .accessibilityLabel(controlName(id))
+            .accessibilityHint(controlWithheldReason(id) ?? "")
+            .accessibilityAddTraits(active ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { overlayController.pressControl(id) }
     }
 
     // "没在播放"要不要隐藏,完全交给 hideWhenNotPlaying 那个开关(见

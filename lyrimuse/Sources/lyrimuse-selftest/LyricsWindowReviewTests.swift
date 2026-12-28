@@ -262,8 +262,13 @@ func runLyricsWindowReviewTests() {
         expectEqual(first, CGRect(x: 40, y: 360, width: 300, height: 40), "旁白焦点框: 换成左下原点")
         expectEqual(first.minY > second.maxY, true, "旁白焦点框: 第一句在第二句上方")
         expectEqual(sourceHas(layer, "LyricsAccessibilityFrame.inParentSpace(topDown: convert(rect, from: document), parentHeight: bounds.height)")
-                    && sourceCount(layer, "e.setAccessibilityFrameInParentSpace(accessibilityFrame(") == 2
-                    && sourceCount(layer, "setAccessibilityFrameInParentSpace(") == 2, true, "旁白焦点框(契约): 歌词行和署名都经它换算")
+                    && sourceCount(layer, "return accessibilityFrame(document: ") == 2
+                    && sourceCount(layer, "setAccessibilityFrameInParentSpace(") == 1, true, "旁白焦点框(契约): 歌词行和署名都经它换算")
+        let children = sourceBody("override func accessibilityChildren() -> [Any]?", in: layer)
+        expectEqual(sourceHas(children, "if let accessibilityRows { return accessibilityRows }")
+                    && sourceHas(children, "accessibilityRows = rows")
+                    && sourceHas(sourceBody("private func install(", in: layer), "accessibilityRows = nil"), true,
+                    "旁白读歌词(契约): 元素由列表留着,换歌重建")
     }
 
     // MARK: 纯文本歌词的渐隐(07 章决策 194)

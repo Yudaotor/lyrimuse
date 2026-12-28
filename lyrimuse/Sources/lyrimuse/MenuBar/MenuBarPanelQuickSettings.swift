@@ -439,10 +439,11 @@ struct PanelQuickSettings: View {
             .settingsGlassButtons()
             .buttonBorderShape(.circle)
             .controlSize(.small)
-            .help(L10n.t("返回"))
+            .iconButtonName(L10n.t("返回"))
             // 拉丁字形,理由同格子上那枚(`KnobTile.iconCircle`):`textformat.size` 在中文界面里画成「大小」两个字。
             SymbolImage(name: target.symbolName, size: 12, weight: .semibold)
                 .environment(\.locale, Locale(identifier: "en"))
+                .accessibilityHidden(true)
                 .foregroundStyle(target.isEnabled ? Color.accentColor : Color.secondary)
                 .frame(width: 18)
             Text(target.panelTitle).font(.system(size: 12, weight: .semibold))
@@ -462,7 +463,7 @@ struct PanelQuickSettings: View {
         case .surface, .touchBar:
             // 开关的真值只从 AppSettings 读,set 一律转给 action() —— 那条闭包里才有资格
             // 碰窗口控制器。
-            Toggle("", isOn: Binding(get: { target.isEnabled }, set: { _ in action() }))
+            SettingsSwitch(target.panelTitle, isOn: Binding(get: { target.isEnabled }, set: { _ in action() }))
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.mini)
@@ -485,7 +486,7 @@ struct PanelQuickSettings: View {
         // 后加的几格:正面是开关的,头部这颗就是同一个开关(set 一律转给 action(),同上);字号、歌词偏移正面是一下一下的
         // 动作,没有开关可摆。
         case .translation, .romanization, .lockPosition, .miniWindow:
-            Toggle("", isOn: Binding(get: { target.isEnabled }, set: { _ in action() }))
+            SettingsSwitch(target.panelTitle, isOn: Binding(get: { target.isEnabled }, set: { _ in action() }))
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.mini)
@@ -778,6 +779,7 @@ struct PanelQuickSettings: View {
                         get: { Double(settings.lyricsOffsetStepMs) / 1000 },
                         set: { settings.lyricsOffsetStepMs = Int(($0 * 1000).rounded()) }
                     ), in: 0.05...2.0, step: 0.05)
+                    .namedForAccessibility()
                     .labelsHidden()
                     .controlSize(.mini)
                 }
@@ -968,7 +970,7 @@ struct PanelQuickSettings: View {
     private func toggleRow(_ title: String, help: String? = nil,
                            isOn: Binding<Bool>) -> some View {
         row(title, help: help) {
-            Toggle("", isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.mini)
+            SettingsSwitch(isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.mini)
         }
     }
 
@@ -1212,6 +1214,7 @@ struct PanelQuickRow<Control: View>: View {
         .frame(minHeight: 32)
         .background(Color.primary.opacity(0.05))
         .modifier(OptionalHelp(text: help))
+        .settingsControlName(title)
     }
 
     /// 变淡写在字色里、不写成视图的 `.opacity`,深浅跟用不了的格子同一档:玻璃里 `.primary` 字压不淡(06 章决策 116)。

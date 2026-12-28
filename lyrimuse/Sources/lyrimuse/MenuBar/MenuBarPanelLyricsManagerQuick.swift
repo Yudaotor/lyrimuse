@@ -121,7 +121,7 @@ struct PanelLyricsManagerRows: View {
         let stored = song?.stored?.instrumental ?? false
         let shown = pending.instrumentalOverride.flatMap { $0.key == key ? $0.value : nil } ?? stored
         return PanelQuickRow(L10n.t("标为纯音乐"), dimmed: song == nil) {
-            Toggle("", isOn: Binding(
+            SettingsSwitch(isOn: Binding(
                 get: { shown },
                 set: { value in
                     guard let key, let title = song?.title else { return }
