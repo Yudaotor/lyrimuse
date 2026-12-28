@@ -11,6 +11,9 @@ import LyrimuseCore
 private final class ReplayRig {
     let defaults: UserDefaults
     var biasWrites: [PositionBiasRecord] = []
+    /// 开播晚到锚点补量的持久化(跟酷狗共用的那份文件):重启后把上一个 rig 的 store 搬过来模拟文件还在。
+    var anchorCorrectionStore: AnchorStartCorrectionRecord?
+    var anchorCorrectionWrites: [AnchorStartCorrectionRecord] = []
     /// 网页探针下一次交出的读数:从 `readyAt` 起可消费一次,值按消费时刻算。
     var browserCorrection: (key: String, readyAt: Date, isPrecise: Bool, value: (Date) -> Double)?
     var browserReopened: [String] = []
@@ -44,6 +47,8 @@ private final class ReplayRig {
             defaults: defaults,
             readPositionBias: { nil },
             writePositionBias: { [unowned self] in self.biasWrites.append($0) },
+            readAnchorStartCorrection: { [unowned self] in self.anchorCorrectionStore },
+            writeAnchorStartCorrection: { [unowned self] in self.anchorCorrectionStore = $0; self.anchorCorrectionWrites.append($0) },
             outputRoute: { [unowned self] in self.route },
             browserProbeTrackChanged: { [unowned self] _, to in self.browserTrackChanges.append(to) },
             browserProbeKick: { _, _, _ in },
@@ -220,6 +225,7 @@ func runPositionReplayTests() {
     replayQQResumeToOtherTrack()
     replayQQLateZeroAnchor()
     replayNeteaseLateStartAnchor()
+    replayNeteaseLateStartRestore()
     replayKugouLateStartAnchor()
     replayLXMusicLateStartLeadHolds()
     replayLXMusicColdResume()
@@ -1163,6 +1169,99 @@ private func replayNeteaseLateStartAnchor() {
         expectEqual(near(rig.shown(at: at(44.4)), 0.025 + lead, 0.02), true,
                     "回放·\(lead > 0 ? "网易云" : "汽水") 开播锚点晚到: 起点补 \(lead)(\(fmt(rig.shown(at: at(44.4)))))")
     }
+}
+
+/// 开播晚到的补量跨重启:当场补过的量连同锚点身份落盘(跟酷狗共用那份文件,靠 bundleID 隔开),App 重启后在放信号到达
+/// 时刻没了、当场算 0,读回上一个进程记的那份接着补。同一份锚点只写一次;锚点位置变了不补;名单外的播放器(洛雪在
+/// lateStartAnchorPlayers、不在 restoresLateStartLead)当场照补、一律不落盘。见 02 章决策 451。
+@MainActor
+private func replayNeteaseLateStartRestore() {
+    func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
+    let neID = PlaybackPlayer.netease.bundleIdentifier
+    let anchorKey = MediaControlClient.anchorKey(artist: "Fujii Kaze", title: "Pretty Eyes", elapsedTime: 0, timestamp: nil)
+
+    // 换歌开播、锚点晚到 0.425(同 replayNeteaseLateStartAnchor):当场补上,并把这份锚点身份与量落盘。
+    func playNeteaseLateStart(_ rig: ReplayRig) {
+        rig.tick(mediaControl(neID, "u got me", anchor: 40, elapsed: 40, duration: 212), at: at(30))
+        rig.tick(mediaControl(neID, "u got me", anchor: 40, elapsed: 52, duration: 212), at: at(42))
+        rig.source.replayPlayerStateEvent(at: at(43.79), freeze: true)
+        rig.source.replayResumeSignal(at: at(43.95))
+        rig.source.replayResumeSignal(at: at(44.375))
+        rig.tick(mediaControl(neID, "Pretty Eyes", anchor: 0, elapsed: 0.025, duration: 209), at: at(44.4))
+    }
+
+    let first = ReplayRig("netease-late-start-persist")
+    playNeteaseLateStart(first)
+    expectEqual(first.anchorCorrectionWrites.count, 1, "回放·网易云重启接回: 当场补过落盘一条(\(first.anchorCorrectionWrites.count))")
+    if let rec = first.anchorCorrectionWrites.first {
+        expectEqual(rec.bundleID, neID, "回放·网易云重启接回: 落盘记的是网易云")
+        expectEqual(rec.anchorKey, anchorKey, "回放·网易云重启接回: 锚点身份是歌手|歌名|原始锚点位置|-(\(rec.anchorKey))")
+        expectEqual(near(rec.correctionSecs, 0.425, 0.02), true, "回放·网易云重启接回: 落盘的量是补过的 0.425(\(fmt(rec.correctionSecs)))")
+    }
+
+    // 只写一次:同一首继续走几拍,不再落盘。
+    for t in stride(from: 46.4, through: 54.4, by: 2) {
+        first.tick(mediaControl(neID, "Pretty Eyes", anchor: 0, elapsed: t - 44.375, duration: 209), at: at(t))
+    }
+    expectEqual(first.anchorCorrectionWrites.count, 1, "回放·网易云重启接回: 同一份锚点只写一次(\(first.anchorCorrectionWrites.count))")
+
+    // 重启:新进程第一拍,在放信号到达时刻没了(没有 replayResumeSignal),当场算 0;文件里那份接着补。
+    // 重启后头一拍读数常比锚点外推晚 0.1~0.5 秒(这里晚 0.5),下一拍才追平;歌已放到 ~50 秒,起点补回 0.425。
+    let relaunch = ReplayRig("netease-late-start-relaunch")
+    relaunch.anchorCorrectionStore = first.anchorCorrectionStore
+    relaunch.tick(mediaControl(neID, "Pretty Eyes", anchor: 0, elapsed: 49.5, duration: 209), at: at(100))
+    expectEqual(near(relaunch.shown(at: at(100)), 49.925, 0.03), true,
+                "回放·网易云重启接回: 重启第一拍读数晚 0.5 秒、读回 0.425 接着补(\(fmt(relaunch.shown(at: at(100)))))")
+    expectEqual(relaunch.anchorCorrectionWrites.isEmpty, true, "回放·网易云重启接回: 读回不是当场补、不再落盘")
+
+    // 第二拍读数追平锚点外推(头一拍晚、下一拍对齐):补量已折进偏置,这一跳不把它拉回,逐拍保持 +0.425。
+    // 修前只加进位置、没折进偏置,追平这一拍就把补量拉回(晚 0.5 秒时整个丢光、掉回 raw);这条能被变异打红。
+    relaunch.tick(mediaControl(neID, "Pretty Eyes", anchor: 0, elapsed: 52, duration: 209), at: at(102))
+    expectEqual(near(relaunch.shown(at: at(102)), 52.425, 0.03), true,
+                "回放·网易云重启接回: 第二拍追平锚点,补量折进偏置不掉回(\(fmt(relaunch.shown(at: at(102)))))")
+    relaunch.tick(mediaControl(neID, "Pretty Eyes", anchor: 0, elapsed: 54, duration: 209), at: at(104))
+    expectEqual(near(relaunch.shown(at: at(104)), 54.425, 0.03), true,
+                "回放·网易云重启接回: 对齐后再几拍仍保持补量(\(fmt(relaunch.shown(at: at(104)))))")
+
+    // 补上后跳转到新位置(原始锚点位置从 0 变 30)→ held 偏置作废,回到 raw。跟洛雪 / plexamp 折进偏置后同一套释放。
+    relaunch.tick(mediaControl(neID, "Pretty Eyes", anchor: 30, elapsed: 30, duration: 209), at: at(110))
+    expectEqual(near(relaunch.shown(at: at(110)), 30, 0.05), true,
+                "回放·网易云重启接回: 补上后跳转换了锚点,held 偏置作废回 raw(\(fmt(relaunch.shown(at: at(110)))))")
+
+    // 补上后暂停→恢复:恢复那份锚点身份变了(原始锚点位置不再是 0),held 偏置作废,按恢复读数走。
+    let pr = ReplayRig("netease-late-start-restore-then-pause")
+    pr.anchorCorrectionStore = first.anchorCorrectionStore
+    pr.tick(mediaControl(neID, "Pretty Eyes", anchor: 0, elapsed: 50, duration: 209), at: at(100))
+    expectEqual(near(pr.shown(at: at(100)), 50.425, 0.03), true, "回放·网易云重启接回: 暂停前读回补上(\(fmt(pr.shown(at: at(100)))))")
+    pr.tick(mediaControl(neID, "Pretty Eyes", anchor: 0, elapsed: 52, duration: 209, playing: false), at: at(102))
+    pr.tick(mediaControl(neID, "Pretty Eyes", anchor: 52, elapsed: 52, duration: 209), at: at(110))
+    expectEqual(near(pr.shown(at: at(110)), 52, 0.08), true,
+                "回放·网易云重启接回: 暂停恢复后锚点换了,held 偏置作废按读数走(\(fmt(pr.shown(at: at(110)))))")
+
+    // 当场补的那一支(live)逐拍不折进偏置:换歌开播补上后,同一锚点第二拍回到 raw(跟修前一致,只有读回那支才 held)。
+    let live = ReplayRig("netease-late-start-live-not-held")
+    playNeteaseLateStart(live)
+    live.tick(mediaControl(neID, "Pretty Eyes", anchor: 0, elapsed: 10, duration: 209), at: at(54))
+    expectEqual(near(live.shown(at: at(54)), 10, 0.05), true,
+                "回放·网易云重启接回: 当场补那支第二拍不 held、回到 raw(\(fmt(live.shown(at: at(54)))))")
+
+    // 锚点对不上不补:重启后原始锚点位置变了(暂停 / 拖动重发过),文件那份用不上。
+    let moved = ReplayRig("netease-late-start-moved")
+    moved.anchorCorrectionStore = first.anchorCorrectionStore
+    moved.tick(mediaControl(neID, "Pretty Eyes", anchor: 12, elapsed: 50, duration: 209), at: at(100))
+    expectEqual(near(moved.shown(at: at(100)), 50, 0.05), true,
+                "回放·网易云重启接回: 锚点位置变了不补(\(fmt(moved.shown(at: at(100)))))")
+
+    // 名单外:洛雪在 lateStartAnchorPlayers、当场照补,但不在 restoresLateStartLead,一律不落盘。
+    let lx = ReplayRig("lx-late-start-no-persist")
+    let lxID = PlaybackPlayer.lxMusic.bundleIdentifier
+    lx.tick(mediaControl(lxID, "u got me", anchor: 40, elapsed: 40, duration: 212), at: at(30))
+    lx.tick(mediaControl(lxID, "u got me", anchor: 40, elapsed: 52, duration: 212), at: at(42))
+    lx.source.replayPlayerStateEvent(at: at(43.79), freeze: true)
+    lx.source.replayResumeSignal(at: at(43.95))
+    lx.tick(mediaControl(lxID, "Pretty Eyes", anchor: 0, elapsed: 0.025, duration: 209), at: at(44.5))
+    expectEqual(lx.anchorCorrectionWrites.isEmpty, true,
+                "回放·网易云重启接回: 名单外(洛雪当场补、不落盘)不写(\(lx.anchorCorrectionWrites.count))")
 }
 
 /// 酷狗拖出试听片段的结尾、跳到下一首的试听片段(从 54.86 放起):10.959 停、11.047 报在放、声音同时响起,

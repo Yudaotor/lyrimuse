@@ -985,6 +985,32 @@ func runPlaybackPositionTests() {
                         "重启接回: 文件名不变(App 重启后要读回上一个进程写的那份)")
         }
 
+        // App 重启后接回:lateStartAnchorLead 补过的量(网易云等,独立名单,走 lateStartAnchorGapRange)
+        do {
+            let neID = PlaybackPlayer.netease.bundleIdentifier
+            // 这条路取不到原始时间戳,anchorKey 的时间戳位置传 nil(实为「歌手|歌名|原始锚点位置|-」),靠原始锚点位置认开播锚点。
+            let key = MC.anchorKey(artist: "周杰倫", title: "七里香", elapsedTime: 0.0, timestamp: nil)
+            let kept = AnchorStartCorrectionRecord(bundleID: neID, anchorKey: key, correctionSecs: 0.42, writtenAtMs: 1_791_302_096_400)
+            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: kept, bundleID: neID, anchorKey: key), 0.42,
+                        "重启接回(lateStart): 同一个锚点接着补")
+            let moved = MC.anchorKey(artist: "周杰倫", title: "七里香", elapsedTime: 12.3, timestamp: nil)
+            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: kept, bundleID: neID, anchorKey: moved), nil,
+                        "重启接回(lateStart): 锚点变了(暂停 / 拖动重发锚点,原始锚点位置变了)不接")
+            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: kept, bundleID: PlaybackPlayer.kugou.bundleIdentifier, anchorKey: key), nil,
+                        "重启接回(lateStart): bundleID 对不上记录不接")
+            let notListed = AnchorStartCorrectionRecord(bundleID: PlaybackPlayer.lxMusic.bundleIdentifier, anchorKey: key, correctionSecs: 0.42, writtenAtMs: 1)
+            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: notListed, bundleID: PlaybackPlayer.lxMusic.bundleIdentifier, anchorKey: key), nil,
+                        "重启接回(lateStart): 名单外的播放器(洛雪暂未登记)不接")
+            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: nil, bundleID: neID, anchorKey: key), nil,
+                        "重启接回(lateStart): 没有记录不接")
+            let tooBig = AnchorStartCorrectionRecord(bundleID: neID, anchorKey: key, correctionSecs: 1.2, writtenAtMs: 1)
+            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: tooBig, bundleID: neID, anchorKey: key), nil,
+                        "重启接回(lateStart): 量超出 lateStartAnchorGapRange 上沿不接(1.2 在酷狗 0.05~1.5 内、却超出网易云 0.15~0.8)")
+            let tooSmall = AnchorStartCorrectionRecord(bundleID: neID, anchorKey: key, correctionSecs: 0.1, writtenAtMs: 1)
+            expectEqual(LocalPlaybackSource.restorableLateStartLead(record: tooSmall, bundleID: neID, anchorKey: key), nil,
+                        "重启接回(lateStart): 量小于下沿不接")
+        }
+
         // ---- KKBOX 重发断档 = 卡在加载 ----
         // 真机(《自由的你》):4.700 那份锚点之后 7.44s 才来下一份 5.141,中间声音卡住;正常重发间隔 1.062s。
         do {

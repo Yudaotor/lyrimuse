@@ -13,6 +13,10 @@ public struct PlaybackPositionEnvironment {
     public var defaults: UserDefaults
     public var readPositionBias: () -> PositionBiasRecord?
     public var writePositionBias: (PositionBiasRecord) -> Void
+    /// 开播晚到锚点补过的那份记录,App 重启后接着补(见 `LocalPlaybackSource.restorableLateStartLead`)。跟酷狗共用
+    /// 同一份文件、按 `bundleID` 隔开:同一时刻只一家在放,文件只留当前这首(见 02 章决策 451)。
+    public var readAnchorStartCorrection: () -> AnchorStartCorrectionRecord?
+    public var writeAnchorStartCorrection: (AnchorStartCorrectionRecord) -> Void
     /// 此刻默认输出设备(探针领先量按它查表)。
     public var outputRoute: () -> AudioOutputRoute.Current?
 
@@ -50,6 +54,8 @@ public struct PlaybackPositionEnvironment {
         defaults: UserDefaults,
         readPositionBias: @escaping () -> PositionBiasRecord?,
         writePositionBias: @escaping (PositionBiasRecord) -> Void,
+        readAnchorStartCorrection: @escaping () -> AnchorStartCorrectionRecord? = { nil },
+        writeAnchorStartCorrection: @escaping (AnchorStartCorrectionRecord) -> Void = { _ in },
         outputRoute: @escaping () -> AudioOutputRoute.Current?,
         browserProbeTrackChanged: @escaping (String, String) -> Void,
         browserProbeKick: @escaping (String?, String, Double) -> Void,
@@ -81,6 +87,8 @@ public struct PlaybackPositionEnvironment {
         self.defaults = defaults
         self.readPositionBias = readPositionBias
         self.writePositionBias = writePositionBias
+        self.readAnchorStartCorrection = readAnchorStartCorrection
+        self.writeAnchorStartCorrection = writeAnchorStartCorrection
         self.outputRoute = outputRoute
         self.browserProbeTrackChanged = browserProbeTrackChanged
         self.browserProbeKick = browserProbeKick
@@ -97,6 +105,8 @@ public struct PlaybackPositionEnvironment {
             defaults: .standard,
             readPositionBias: { PositionBiasFile.read() },
             writePositionBias: { PositionBiasFile.writeInBackground($0) },
+            readAnchorStartCorrection: { AnchorStartCorrectionFile.read() },
+            writeAnchorStartCorrection: { AnchorStartCorrectionFile.write($0) },
             outputRoute: { AudioOutputRoute.current() },
             browserProbeTrackChanged: { BrowserPositionProbe.shared.trackChanged(from: $0, to: $1) },
             browserProbeKick: { BrowserPositionProbe.shared.kickIfNeeded(bundleIdentifier: $0, key: $1, expectedDuration: $2) },

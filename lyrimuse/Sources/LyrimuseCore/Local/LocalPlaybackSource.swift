@@ -951,6 +951,28 @@ public final class LocalPlaybackSource: ObservableObject {
         PlaybackPlayer.netease.bundleIdentifier, PlaybackPlayer.kugou.bundleIdentifier, PlaybackPlayer.lxMusic.bundleIdentifier,
     ]
 
+    /// `lateStartAnchorLead` 补过的那截,App 重启后同一份锚点接着补的播放器。重启后内存里没有这一段的在放信号到达
+    /// 时刻(`playingSince`),lateStartAnchorLead 当场返回 0,拿上一个进程记下的量补回来。跟酷狗的
+    /// `MediaControlClient.correctsFromResetAnchor` 分开:那条在 media-control 侧当场补、记候选锚点、盖时刻,这条只管
+    /// 重启后接着补。逐家登记实测过「补过的量下一进程仍成立」的。见 02 章决策 451。
+    public nonisolated static let restoresLateStartLead: Set<String> = [
+        PlaybackPlayer.netease.bundleIdentifier,
+    ]
+
+    /// 上一个进程给这份锚点补过的 `lateStartAnchorLead` 量,这个进程接着用:同一个播放器、锚点身份逐字一致、量在
+    /// `lateStartAnchorGapRange` 之内才接。锚点身份走 `MediaControlClient.anchorKey`、时间戳位置传 nil(这条路取不到原始
+    /// 时间戳),实为「歌手|歌名|原始锚点位置|-」,靠原始锚点位置认这份开播锚点。暂停、拖动、换歌都会让播放器重发锚点、
+    /// 原始锚点位置随之变,对不上就不接;名单外的播放器不接。跟酷狗共用同一份文件,靠 `bundleID` 隔开。纯函数,selftest 直接覆盖。见 02 章决策 451。
+    public nonisolated static func restorableLateStartLead(
+        record: AnchorStartCorrectionRecord?, bundleID: String?, anchorKey: String
+    ) -> Double? {
+        guard let record, let bundleID, restoresLateStartLead.contains(bundleID),
+              record.bundleID == bundleID, record.anchorKey == anchorKey,
+              lateStartAnchorGapRange.contains(record.correctionSecs)
+        else { return nil }
+        return record.correctionSecs
+    }
+
     /// 洛雪自然连播:上一首放到头、会话撤掉之后,新歌「在放、进度 0」一拍报齐,没有提前到的在放信号,声音却比这个锚点早
     /// `lxMusicNaturalStartLeadSecs` 左右。在放信号比锚点早到过(手动换歌)的交给 `lateStartAnchorLead`,这里不补;
     /// 比的是两者相差多少(跟 `lateStartAnchorLead` 同一个算法),不是这一段在放了多久 —— 轮询晚几百毫秒才看到这一拍、
@@ -2586,6 +2608,11 @@ public final class LocalPlaybackSource: ObservableObject {
     private var posSpotifyForeignClockSince: Date?
     /// 进程启动后第一份带曲目的快照是否已经处理过 —— 接回上一个进程的偏置只在那一拍做。
     private var posBiasRestoreChecked = false
+    /// 这一拍 `lateStartAnchorLead` 当场算出的开播补正要落盘:在放信号那一刻起算的量,连同锚点身份记下,
+    /// App 重启后接着补(见 restorableLateStartLead)。在 resolvePositionSeconds 里记,这一拍处理完统一写。
+    private var pendingLateStartWrite: (bundle: String, key: String, secs: Double)?
+    /// 已经给哪份锚点身份落过盘:同一份只写一次(见 pendingLateStartWrite)。
+    private var lastWrittenLateStartAnchorKey: String?
     /// 暂停期间上一轮的原始冻结读数——暂停中用户在播放器里拖进度条时,冻结值会跳变
     /// (Spotify 同时重打对齐真声的锚点),旧偏置必须作废;不检测的话恢复播放后整曲
     /// 反向偏慢一个旧偏置。播放态清 nil。
@@ -3038,7 +3065,7 @@ public final class LocalPlaybackSource: ObservableObject {
     ///   repeat-one 回绕重估与偏置的存续都只看它,不看 `tier`。
     /// - clockAction: Spotify 同曲换钟的处置(见 spotifyClockAction),只在同曲稳定播放那条路上生效。
     /// - restoredBias: App 重启后第一拍可接着用的偏置(见 restorablePlayerClockBias),只在换歌分支生效。
-    private func resolvePositionSeconds(reported rawReported: Double, rate: Double, key: String, now: Date, tier: PositionSourceTier, gaplessLeadBundleID: String?, clockAction: SpotifyClockAction = .accept, restoredBias: Double? = nil, isGroundTruthSeed: Bool = false, groundTruthFromBrowser: Bool = false, anchorElapsedTime: Double? = nil, streamRaw: Double? = nil, anchorLagSeed: Double = 0) -> (seconds: Double, didReanchor: Bool) {
+    private func resolvePositionSeconds(reported rawReported: Double, rate: Double, key: String, now: Date, tier: PositionSourceTier, gaplessLeadBundleID: String?, clockAction: SpotifyClockAction = .accept, restoredBias: Double? = nil, isGroundTruthSeed: Bool = false, groundTruthFromBrowser: Bool = false, anchorElapsedTime: Double? = nil, streamRaw: Double? = nil, anchorLagSeed: Double = 0, lateStartAnchorKey: String? = nil, restoredLateStartLead: Double? = nil) -> (seconds: Double, didReanchor: Bool) {
         // 锚点偏置(见 naturalAdvanceCorrection 一带的注释):同曲期间每笔读数相对真声恒定偏
         // bias(正=超前,负=落后),先扣掉再进入后续所有判断。raw 值只在三处直接用:换歌时的偏置
         // 估计、冻结检测的逐笔差分(常量偏置在差分里天然消掉,但语义上按原始值记)、
@@ -3156,13 +3183,28 @@ public final class LocalPlaybackSource: ObservableObject {
                                     && Self.holdsAnchorLagSeed(bundleID: lastSnapshot?.bundleIdentifier))
                 trackPosSeconds = natural?.seed ?? (rawReported + seedLag)
                 let playingSince = posResumeEpisodeAt.map { now.timeIntervalSince($0) }
+                // 开播晚到锚点的补量:当场从在放信号那一刻算得出就用它,并记下这份锚点身份待落盘;重启后在放信号到达
+                // 时刻丢了、当场算 0 时,接上一个进程记的那份(见 restorableLateStartLead)。
+                let liveLateLead = Self.lateStartAnchorLead(
+                    bundleID: lastSnapshot?.bundleIdentifier,
+                    client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier),
+                    anchorElapsed: anchorElapsedTime, rawReported: rawReported, playingSince: playingSince)
+                let lateLead: Double
+                var lateLeadFromRestore = false
+                if liveLateLead == 0, let restoredLateStartLead {
+                    lateLead = restoredLateStartLead
+                    lateLeadFromRestore = true
+                } else {
+                    lateLead = liveLateLead
+                    if liveLateLead > 0, let key = lateStartAnchorKey,
+                       let bundle = lastSnapshot?.bundleIdentifier, Self.restoresLateStartLead.contains(bundle) {
+                        pendingLateStartWrite = (bundle, key, liveLateLead)
+                    }
+                }
                 let startLead = Self.qqLateZeroAnchorLead(
                     bundleID: qqMacQuirkBundleID, anchorElapsed: anchorElapsedTime, rawReported: rawReported,
                     resumeSignalAge: playingSince)
-                    + Self.lateStartAnchorLead(
-                        bundleID: lastSnapshot?.bundleIdentifier,
-                        client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier),
-                        anchorElapsed: anchorElapsedTime, rawReported: rawReported, playingSince: playingSince)
+                    + lateLead
                     + Self.lxMusicNaturalStartLead(
                         bundleID: lastSnapshot?.bundleIdentifier, anchorElapsed: anchorElapsedTime, rawReported: rawReported,
                         playingSince: playingSince, previousPlayedToEnd: previousPlayedToEnd)
@@ -3180,6 +3222,11 @@ public final class LocalPlaybackSource: ObservableObject {
                 if startLead != 0, lastSnapshot?.bundleIdentifier == PlaybackPlayer.lxMusic.bundleIdentifier
                     || lastSnapshot?.bundleIdentifier == PlaybackPlayer.plexamp.bundleIdentifier {
                     // 补上的这一截折进偏置,伺服不拿锚点外推把它拉回去。见 02 章决策 129。
+                    setReportedBias(posReportedBiasSecs - startLead, anchorElapsed: anchorElapsedTime, heldToAnchor: true)
+                } else if startLead != 0, lateLeadFromRestore,
+                          let bundle = lastSnapshot?.bundleIdentifier, Self.restoresLateStartLead.contains(bundle) {
+                    // 重启后用读回那份补量:同样折进偏置,扛过重启后播放器再次重发的同一份滞后锚点,
+                    // 伺服不把它拉回去。当场从在放信号算得的那一支(live)不走这里。见 02 章决策 451。
                     setReportedBias(posReportedBiasSecs - startLead, anchorElapsed: anchorElapsedTime, heldToAnchor: true)
                 }
                 if natural == nil, seedLag == 0, let restoredBias {
@@ -6106,6 +6153,21 @@ public final class LocalPlaybackSource: ObservableObject {
                 // 连续性签名还要对着偏置量出来那一刻。
                 if restoredBias != nil { lastPublishedBias = record }
             }
+            // 开播晚到锚点的补量:这份锚点身份(歌手|歌名|原始锚点位置)每拍算一次,当场补得出就连这身份一起落盘;
+            // 重启后的第一拍读上一个进程记的那份接着补(见 restorableLateStartLead)。只对登记过的播放器算,别家不碰。
+            var lateStartAnchorKey: String?
+            var restoredLateStartLead: Double?
+            if let bundle = snapshot.bundleIdentifier, Self.restoresLateStartLead.contains(bundle),
+               snapshot.anchorElapsedTime != nil {
+                let anchorKey = MediaControlClient.anchorKey(
+                    artist: snapshot.artist, title: snapshot.title,
+                    elapsedTime: snapshot.anchorElapsedTime, timestamp: nil)
+                lateStartAnchorKey = anchorKey
+                if isFirstObservationSinceLaunch {
+                    restoredLateStartLead = Self.restorableLateStartLead(
+                        record: env.readAnchorStartCorrection(), bundleID: bundle, anchorKey: anchorKey)
+                }
+            }
             var clockAction = SpotifyClockAction.accept
             if isSpotifyNative, !usedBrowserProbe {
                 clockAction = Self.spotifyClockAction(
@@ -6134,7 +6196,8 @@ public final class LocalPlaybackSource: ObservableObject {
                 groundTruthFromBrowser: browserProbePrecise,
                 anchorElapsedTime: snapshot.anchorElapsedTime, streamRaw: snapshot.elapsedTime,
                 anchorLagSeed: usedBrowserProbe ? 0 : Self.anchorLagSeedSecs(lag: anchorLag(forBundleID: snapshot.bundleIdentifier),
-                                                                             rate: rate, bundleID: snapshot.bundleIdentifier))
+                                                                             rate: rate, bundleID: snapshot.bundleIdentifier),
+                lateStartAnchorKey: lateStartAnchorKey, restoredLateStartLead: restoredLateStartLead)
             if let cold = lxColdStart, coldStartWaitsForOutputDevice(bundleID: snapshot.bundleIdentifier),
                let started = Self.lxMusicColdStartPosition(anchorElapsed: snapshot.anchorElapsedTime, signalAnchor: cold.signalAnchor,
                                                            audioAt: cold.audioAt, rate: rate, now: now) {
@@ -6304,6 +6367,16 @@ public final class LocalPlaybackSource: ObservableObject {
         posPrevWall = now
         posPrevWasAdBreak = isAdBreak
         publishPositionBiasIfChanged(snapshot: snapshot, isSpotifyNative: isSpotifyNative, now: now)
+        // 这一拍当场算出的开播补量落盘:同一份锚点身份只写一次,重启后接着补(见 restorableLateStartLead)。
+        if let pending = pendingLateStartWrite {
+            pendingLateStartWrite = nil
+            if lastWrittenLateStartAnchorKey != pending.key {
+                lastWrittenLateStartAnchorKey = pending.key
+                env.writeAnchorStartCorrection(AnchorStartCorrectionRecord(
+                    bundleID: pending.bundle, anchorKey: pending.key, correctionSecs: pending.secs,
+                    writtenAtMs: Int64(now.timeIntervalSince1970 * 1000)))
+            }
+        }
         // 自然切歌判定要用"旧曲"的时长/来源——resolve 被调用时 snapshot 已是新曲,所以
         // 这里每轮把本轮的存下来,下一轮它们就是"上一首的"。
         posPrevDurationSecs = snapshot.duration ?? 0
