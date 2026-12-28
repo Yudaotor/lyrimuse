@@ -689,7 +689,7 @@ func runSettingsSearchTests() {
                     && sourceHas(stage, "CardDivider()\nMenuBarAlignmentRow()")
                     && !stage.contains("if settings.menuBarLyricsWidthMode == .fixed")
                     && sourceHas(stage, "if settings.menuBarLyricsKaraoke || settings.menuBarLyricsIconPosition != .off {")
-                    && sourceHas(stage, "if settings.menuBarLyricsContent == .lyrics {\nMenuBarSecondaryLineRow()")
+                    && sourceHas(stage, "if settings.menuBarLyricsContent == .lyrics {\nCardDivider()\nMenuBarSecondaryLineRow()")
                     && sourceHas(search, "case \"menuBar.showsLyrics\": return s.menuBarLyricsContent == .lyrics")
                     && sourceHas(search, "case \"menuBar.centerSelected\": return s.menuBarLyricsPlacement == .screenCenter")
                     && sourceHas(search, "case \"menuBar.centerIdle\": return !MenuBarPlacementRow.centerInUse(s)")

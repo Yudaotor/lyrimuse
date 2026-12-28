@@ -746,6 +746,7 @@
 "关闭后，仅在悬停显示播放控制时出现" = "Kapalıyken yalnızca imleç üzerindeyken çalma denetimleriyle birlikte görünür";
 "关闭悬浮歌词" = "Yüzen Sözleri Kapat";
 "关闭灵动岛歌词" = "Çentik Sözlerini Kapat";
+"关闭窗口" = "Pencereyi Kapat";
 "关（默认）：仅替换本次歌词，之后的自动搜索或评分变化仍可能再次替换\n开：锁定这首歌曲的歌词，自动匹配不再更改\n开启后，此前手动选定的歌曲一并锁定（已被自动替换的除外）" = "Kapalı (saptanmış): şarkı sözleri yalnızca bu sefer değiştirilir; sonraki otomatik aramalar veya puanlama değişiklikleri onları yeniden değiştirebilir\nAçık: bu parçanın şarkı sözlerini kilitler, otomatik eşleştirme artık değiştirmez\nAçınca daha önce elle seçilen parçalar da kilitlenir (otomatik olarak değiştirilmiş olanlar hariç)";
 "其中 %1$@ 天有记录，日均 %2$@ 次" = "%1$@ günde dinleme var, günde ortalama %2$@";
 "其中包含 %@ 个歌词文件，将一并恢复" = "İçindeki %@ şarkı sözü dosyası da geri yüklenir";
@@ -2848,7 +2849,7 @@
 "点按后切换到播放进度、歌词校准、喜欢、随机/循环和音量；当前播放器不支持的项不显示" = "Dokununca çalma konumu, şarkı sözü kalibrasyonu, Favori, Karıştır/Yinele ve Ses Yüksekliği arasında geçiş yapar. Geçerli çaların desteklemediği öğeler gizlenir";
 "点按图标可打开设置和歌词窗口" = "Ayarları ve şarkı sözü penceresini açmak için simgeyi tıklayın";
 "点按归零" = "Sıfırlamak için tıklayın";
-"点按录制" = "Kestirme Kaydet";
+"点按录制" = "Tuşları Kaydet";
 "点按拷贝版本信息，便于反馈问题" = "Sürüm bilgisini kopyalamak için tıklayın, sorun bildirirken işe yarar";
 "点按时间可修改此句的时间戳" = "Satırın zaman damgasını değiştirmek için zamanı tıklayın";
 "点按查看当天收听最多的歌曲" = "O gün en çok dinlenen parçaları görmek için tıklayın";
@@ -3336,7 +3337,7 @@
 "请将 YouTube Music 标签页切换到前台后重试" = "YouTube Music sekmesini öne getirip yeniden deneyin";
 "请尝试其他筛选条件或关键词" = "Başka filtreler veya arama terimleri deneyin";
 "请打开 Discord" = "Discord açık olmalı";
-"请按下快捷键…" = "Kestirmeye basın…";
+"请按下快捷键…" = "Tuşlara basın…";
 "请按脚本说明填写地址或令牌" = "Betiğin yönergelerine göre adresi veya jetonu ekleyin";
 "请播放一首歌曲" = "Denemek için bir parça çalın";
 "请更换组合。系统占用的组合无法注册，录制后也不会生效；如需使用，请先在「系统设置 → 键盘 → 键盘快捷键」中关闭系统的对应项" = "Farklı bir tuş birleşimi seçin. Sistemin ayırdığı birleşimler kaydedilemez, kaydedilse de çalışmaz; kullanmak için önce “Sistem Ayarları → Klavye → Klavye Kestirmeleri” bölümünde sistemdeki ilgili kestirmeyi kapatın";

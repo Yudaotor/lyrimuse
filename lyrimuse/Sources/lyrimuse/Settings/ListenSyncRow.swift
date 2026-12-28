@@ -113,6 +113,10 @@ struct ListenSyncRow: View {
                 }
                 .settingsGlassButtons()
                 .buttonBorderShape(.capsule)
+            } else if ListenSyncRules.offersRetry(state, hasList: hasList) {
+                Button(L10n.t("重试")) { service.refreshPending() }
+                    .settingsGlassButtons()
+                    .buttonBorderShape(.capsule)
             }
         }
     }
@@ -272,7 +276,7 @@ private struct ListenSyncListView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
             } else if service.listFailed {
-                Text(L10n.t("加载失败")).font(.system(size: 12)).foregroundStyle(.secondary)
+                ListenListRetryRow { service.loadList() }
             } else {
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity)
             }
@@ -325,5 +329,18 @@ struct ListenSyncListRow: View {
                 .monospacedDigit()
         }
         .padding(.vertical, 5)
+    }
+}
+
+/// 收听清单浮层(同步、从文件导入、待补交)没读出来时的那一行。
+struct ListenListRetryRow: View {
+    let retry: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(L10n.t("加载失败")).foregroundStyle(.secondary)
+            Button(L10n.t("重试"), action: retry).buttonStyle(.link)
+        }
+        .font(.system(size: 12))
     }
 }

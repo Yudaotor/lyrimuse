@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import LyrimuseCore
 import SwiftUI
 import KeyboardShortcuts
 
@@ -63,10 +64,9 @@ final class ShortcutRecorderButton: NSButton {
     }
 
     // 宽度有下限——不同状态下的文案(「未设置」/「请按下快捷键…」/一串键帽)长度差异很大,
-    // 不给下限的话一列录制框会随录制状态跳来跳去。下限只要放得下最长的那句「Type Shortcut…」(11.5pt 约 86pt);
-    // 快捷键页是两列排,再大名字列就放不下「显示/隐藏灵动岛歌词」,折成两行。
-    static let minimumWidth: CGFloat = 96
-    static let height: CGFloat = 24
+    // 不给下限的话一列录制框会随录制状态跳来跳去。数值和能放多长的字见 `ShortcutRecorderMetrics`。
+    static let minimumWidth = CGFloat(ShortcutRecorderMetrics.minimumWidth)
+    static let height = CGFloat(ShortcutRecorderMetrics.height)
     /// 已设时胶囊右端留给清除「×」的位置(「×」是容器里另一颗按钮,叠在这里)。
     static let clearSlot: CGFloat = 20
 
@@ -124,7 +124,7 @@ final class ShortcutRecorderButton: NSButton {
             accent.setStroke()
             capsule.lineWidth = 1.5
             capsule.stroke()
-            drawCentered(L10n.t("请按下快捷键…"), color: accent, in: bounds)
+            drawCentered(L10n.t(ShortcutRecorderMetrics.recordingKey), color: accent, in: bounds)
         } else if let shortcut = KeyboardShortcuts.getShortcut(for: shortcutName) {
             NSColor.labelColor.withAlphaComponent(0.06).setFill()
             capsule.fill()
@@ -140,17 +140,17 @@ final class ShortcutRecorderButton: NSButton {
             accent.withAlphaComponent(0.55).setStroke()
             capsule.lineWidth = 1
             capsule.stroke()
-            drawCentered(L10n.t("点按录制"), color: accent, in: bounds)
+            drawCentered(L10n.t(ShortcutRecorderMetrics.hoverKey), color: accent, in: bounds)
         } else {
             NSColor.separatorColor.setStroke()
             capsule.lineWidth = 1
             capsule.stroke()
-            drawCentered(L10n.t("未设置"), color: .tertiaryLabelColor, in: bounds)
+            drawCentered(L10n.t(ShortcutRecorderMetrics.emptyKey), color: .tertiaryLabelColor, in: bounds)
         }
     }
 
     private func drawCentered(_ text: String, color: NSColor, in area: NSRect) {
-        let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11.5), .foregroundColor: color]
+        let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: CGFloat(ShortcutRecorderMetrics.textSize)), .foregroundColor: color]
         let size = (text as NSString).size(withAttributes: attrs)
         (text as NSString).draw(at: NSPoint(x: area.midX - size.width / 2, y: area.midY - size.height / 2),
                                 withAttributes: attrs)
@@ -316,13 +316,13 @@ final class ShortcutRecorderButton: NSButton {
         let next: String
         let hidesClear: Bool
         if isRecording {
-            next = L10n.t("请按下快捷键…")
+            next = L10n.t(ShortcutRecorderMetrics.recordingKey)
             hidesClear = true
         } else if let shortcut = KeyboardShortcuts.getShortcut(for: shortcutName) {
             next = "\(shortcut)"
             hidesClear = false
         } else {
-            next = L10n.t("点按录制")
+            next = L10n.t(ShortcutRecorderMetrics.hoverKey)
             hidesClear = true
         }
         if let clearButton, clearButton.isHidden != hidesClear { clearButton.isHidden = hidesClear }
@@ -375,8 +375,10 @@ private final class ShortcutRecorderContainerView: NSView {
         NSLayoutConstraint.activate([
             recordButton.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor),
             recordButton.trailingAnchor.constraint(equalTo: trailingAnchor),
-            recordButton.topAnchor.constraint(equalTo: topAnchor),
-            recordButton.bottomAnchor.constraint(equalTo: bottomAnchor),
+            // 行被折成两行的名字撑高时胶囊不跟着变高:定高、居中。
+            recordButton.heightAnchor.constraint(equalToConstant: ShortcutRecorderButton.height),
+            recordButton.centerYAnchor.constraint(equalTo: centerYAnchor),
+            recordButton.topAnchor.constraint(greaterThanOrEqualTo: topAnchor),
             clearButton.trailingAnchor.constraint(equalTo: recordButton.trailingAnchor, constant: -5),
             clearButton.centerYAnchor.constraint(equalTo: recordButton.centerYAnchor),
             clearButton.widthAnchor.constraint(equalToConstant: 14),

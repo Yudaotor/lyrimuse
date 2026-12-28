@@ -813,6 +813,7 @@
 "关闭后，仅在悬停显示播放控制时出现" = "Si désactivée, n’apparaît qu’avec les commandes de lecture au survol";
 "关闭悬浮歌词" = "Fermer les paroles flottantes";
 "关闭灵动岛歌词" = "Désactiver les paroles dans l’encoche";
+"关闭窗口" = "Fermer la fenêtre";
 "关（默认）：仅替换本次歌词，之后的自动搜索或评分变化仍可能再次替换\n开：锁定这首歌曲的歌词，自动匹配不再更改\n开启后，此前手动选定的歌曲一并锁定（已被自动替换的除外）" = "Désactivé (par défaut) : remplace les paroles cette fois seulement ; des recherches automatiques ou changements de score ultérieurs peuvent à nouveau les remplacer\nActivé : verrouille les paroles de ce morceau, la correspondance automatique ne les modifie plus\nL’activer verrouille aussi les morceaux choisis manuellement auparavant (sauf ceux déjà remplacés automatiquement)";
 "其中 %1$@ 天有记录，日均 %2$@ 次" = "%1$@ jours avec écoutes, %2$@ par jour";
 "其中 %1$@ 天有记录，日均 %2$@ 次#one" = "%1$@ jour avec écoutes, %2$@ par jour";
@@ -2981,7 +2982,7 @@
 "点按后切换到播放进度、歌词校准、喜欢、随机/循环和音量；当前播放器不支持的项不显示" = "Touchez-le pour passer à la position de lecture, au calibrage des paroles, Favori, Aléatoire/Répéter et Volume. Les éléments non pris en charge par le lecteur actuel sont masqués";
 "点按图标可打开设置和歌词窗口" = "Cliquez sur l’icône pour ouvrir Réglages et la fenêtre des paroles";
 "点按归零" = "Cliquez pour réinitialiser";
-"点按录制" = "Enregistrer un raccourci";
+"点按录制" = "Enregistrer";
 "点按拷贝版本信息，便于反馈问题" = "Cliquez pour copier les infos de version, pratique pour signaler un problème";
 "点按时间可修改此句的时间戳" = "Cliquez sur un horodatage pour le modifier";
 "点按查看当天收听最多的歌曲" = "Cliquez pour voir les morceaux les plus écoutés ce jour-là";
@@ -3477,7 +3478,7 @@
 "请将 YouTube Music 标签页切换到前台后重试" = "Placez l’onglet YouTube Music au premier plan et réessayez";
 "请尝试其他筛选条件或关键词" = "Essayez d’autres filtres ou mots-clés";
 "请打开 Discord" = "Discord doit être ouvert";
-"请按下快捷键…" = "Tapez le raccourci…";
+"请按下快捷键…" = "Tapez…";
 "请按脚本说明填写地址或令牌" = "Ajoutez l’adresse ou le jeton selon les instructions du script";
 "请播放一首歌曲" = "Lancez un morceau pour essayer";
 "请更换组合。系统占用的组合无法注册，录制后也不会生效；如需使用，请先在「系统设置 → 键盘 → 键盘快捷键」中关闭系统的对应项" = "Choisissez une autre combinaison. Celles réservées par le système ne peuvent pas être enregistrées, les saisir n’a donc aucun effet ; pour en utiliser une, désactivez d’abord le raccourci système dans Réglages Système → Clavier → Raccourcis clavier";

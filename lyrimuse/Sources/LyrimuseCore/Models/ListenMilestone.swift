@@ -53,6 +53,21 @@ public enum ListenMilestoneRules {
         return nil
     }
 
+    /// 到点那一刻能不能判。
+    public enum Readiness: Equatable, Sendable {
+        /// 不判:关了,或已经换歌。
+        case drop
+        /// 先留着,等接着放、广告放完、灵动岛回到屏上再判。单曲只认恰好等于一档,这一次放弃就再也碰不上。
+        case hold
+        case ready
+    }
+
+    public static func readiness(enabled: Bool, sameTrack: Bool, isPlaying: Bool, isAdBreak: Bool,
+                                 surfaceVisible: Bool) -> Readiness {
+        guard enabled, sameTrack else { return .drop }
+        return isPlaying && !isAdBreak && surfaceVisible ? .ready : .hold
+    }
+
     /// 累计那一档跨过超过这么多次就不报了:灵动岛关着、或没连账号那段时间跨过的档,事后不补一个过期的喜。
     public static let staleTotalSlack = 50
 }

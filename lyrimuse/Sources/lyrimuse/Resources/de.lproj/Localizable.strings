@@ -292,7 +292,7 @@
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz hat diese Wiedergabe bestätigt";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz ist mit Spotify verbunden und importiert dessen Wiedergaben; schließe Spotify hier aus";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz importiert aus Last.fm, daher wird jeder Titel doppelt erfasst";
-"ListenBrainz 网站导入…" = "Import über die ListenBrainz-Website…";
+"ListenBrainz 网站导入…" = "Import über die ListenBrainz-Website …";
 "ListenBrainz 网站导入：第 %@ 步，共 5 步" = "Import über die ListenBrainz-Website: Schritt %@ von 5";
 "ListenBrainz 网站正从 Last.fm 导入" = "ListenBrainz importiert aus Last.fm";
 "ListenBrainz 网站正从 Last.fm 导入，同步已暂停" = "ListenBrainz importiert aus Last.fm, daher ist die Synchronisierung pausiert";
@@ -633,7 +633,7 @@
 "仅用于悬浮歌词、灵动岛、菜单栏和触控栏" = "Nur für schwebenden Text, Notch, Menüleiste und Touch Bar";
 "仅用首位歌手" = "Nur erstgenannter Künstler";
 "仅由 Last.fm 记录" = "Last.fm behalten";
-"仅由 Lyrimuse 提交…" = "Lyrimuse behalten …";
+"仅由 Lyrimuse 提交…" = "Lyrimuse behalten …";
 "仅由 Lyrimuse 记录…" = "Lyrimuse behalten …";
 "仅第一位" = "Nur erster";
 "仅纯文本" = "Nur reiner Text";
@@ -813,6 +813,7 @@
 "关闭后，仅在悬停显示播放控制时出现" = "Wenn aus, nur mit der Wiedergabesteuerung beim Darüberfahren sichtbar";
 "关闭悬浮歌词" = "Schwebenden Text schließen";
 "关闭灵动岛歌词" = "Notch-Text ausschalten";
+"关闭窗口" = "Fenster schließen";
 "关（默认）：仅替换本次歌词，之后的自动搜索或评分变化仍可能再次替换\n开：锁定这首歌曲的歌词，自动匹配不再更改\n开启后，此前手动选定的歌曲一并锁定（已被自动替换的除外）" = "Aus (Standard): ersetzt den Liedtext nur dieses Mal; spätere automatische Suchen oder geänderte Wertungen können ihn wieder ersetzen\nEin: sperrt den Liedtext dieses Titels, die automatische Zuordnung ändert ihn nicht mehr\nBeim Einschalten werden auch früher manuell gewählte Titel gesperrt (außer bereits automatisch ersetzte)";
 "其中 %1$@ 天有记录，日均 %2$@ 次" = "%1$@ Tage mit Wiedergaben, %2$@ pro Tag";
 "其中 %1$@ 天有记录，日均 %2$@ 次#one" = "%1$@ Tag mit Wiedergaben, %2$@ pro Tag";
@@ -868,7 +869,7 @@
 "写入时文件被其他程序改动" = "Eine andere App hat die Datei während des Schreibens geändert";
 "写入本地记录文件失败，歌词引擎未能执行此次修改" = "Die lokale Datensatzdatei konnte nicht geschrieben werden; die Liedtext-Engine konnte die Änderung nicht anwenden";
 "写入本地记录文件失败：%@" = "Lokale Datensätze konnten nicht geschrieben werden: %@";
-"写入歌曲文件…" = "In Songdatei schreiben …";
+"写入歌曲文件…" = "In Songdatei schreiben …";
 "决定性差异：「%@」" = "Entscheidender Unterschied: „%@“";
 "冷却" = "Wartezeit";
 "冷却中，剩余 %@ 秒" = "Wartezeit läuft, noch %@ s";
@@ -929,7 +930,7 @@
 "删除本地记录…" = "Gesicherten Liedtext löschen …";
 "删除此导入的字体（不可恢复）" = "Diese importierte Schrift entfernen (kann nicht widerrufen werden)";
 "删除语言包：系统设置 › 通用 › 语言与地区 › 翻译语言" = "Sprachpakete löschen: Systemeinstellungen › Allgemein › Sprache & Region › Übersetzungssprachen";
-"删除这条收听…" = "Diese Wiedergabe löschen …";
+"删除这条收听…" = "Diese Wiedergabe löschen …";
 "删除这条收听？" = "Diese Wiedergabe löschen?";
 "删除选中的 %@ 条" = "%@ Titel löschen";
 "删除选中的 %@ 条#one" = "%@ Titel löschen";
@@ -949,7 +950,7 @@
 "前往 GitHub" = "GitHub öffnen";
 "前往 Last.fm 申请" = "Bei Last.fm beantragen";
 "前往 Last.fm 重新连接…" = "Auf Last.fm erneut verbinden …";
-"前往 ListenBrainz…" = "ListenBrainz öffnen …";
+"前往 ListenBrainz…" = "ListenBrainz öffnen …";
 "前往专辑" = "Zum Album";
 "前往处理" = "Beheben";
 "前往开启" = "Aktivieren";
@@ -1243,7 +1244,7 @@
 "在网站关联 Last.fm，「Start import from」留空" = "Last.fm auf der Website verbinden und „Start import from“ leer lassen";
 "在网站断开 Last.fm" = "Last.fm auf der Website trennen";
 "在网站断开 Last.fm，不断开会一直重复记录" = "Last.fm auf der Website trennen, sonst wird jede Wiedergabe weiter doppelt erfasst";
-"在菜单栏里编辑…" = "In der Menüleiste bearbeiten…";
+"在菜单栏里编辑…" = "In der Menüleiste bearbeiten …";
 "在设置中查看 Last.fm" = "Last.fm in Einstellungen zeigen";
 "在设置中查看 ListenBrainz" = "ListenBrainz in Einstellungen zeigen";
 "在访达中显示" = "Im Finder zeigen";
@@ -1852,7 +1853,7 @@
 "打开「%@」设置" = "Einstellungen für „%@“ öffnen";
 "打开「跟随声音」可显示文字稿" = "Aktiviere „Dem Ton folgen“, um das Transkript anzuzeigen";
 "打开备份文件夹" = "Backup-Ordner öffnen";
-"打开导出页…" = "Exportseite öffnen…";
+"打开导出页…" = "Exportseite öffnen …";
 "打开并登录后将自动连接" = "Verbindet sich automatisch, sobald es geöffnet ist und du angemeldet bist";
 "打开引导" = "Einrichtung öffnen";
 "打开悬浮歌词或灵动岛后可用" = "Verfügbar, sobald „Schwebender Text“ oder „Notch-Text“ aktiviert ist";
@@ -1998,7 +1999,7 @@
 "搜索" = "Suchen";
 "搜索 %@ 次" = "%@ Suchen";
 "搜索 %@ 次#one" = "%@ Suche";
-"搜索中…" = "Suche läuft…";
+"搜索中…" = "Suche läuft …";
 "搜索候选歌词" = "Liedtext suchen";
 "搜索失败：%@" = "Suche fehlgeschlagen: %@";
 "搜索字体" = "Schriften suchen";
@@ -2111,7 +2112,7 @@
 "文字一致 · 繁简写法不同" = "Gleicher Wortlaut · andere chinesische Schrift";
 "文字不透明度" = "Textdeckkraft";
 "文字描边" = "Textkontur";
-"文字稿对时中…" = "Transkript wird ausgerichtet …";
+"文字稿对时中…" = "Transkript wird ausgerichtet …";
 "文字颜色" = "Textfarbe";
 "文本与行时间一致，仅逐字时间轴不同" = "Text und Zeilenzeiten stimmen überein; nur das Wort-Timing weicht ab";
 "断句" = "Zeilenumbrüche";
@@ -2779,18 +2780,18 @@
 "正在玩 %@" = "Spielt %@";
 "正在生效" = "Aktiv";
 "正在确认授权，即将完成…" = "Autorisierung wird bestätigt, fast fertig …";
-"正在统计…" = "Wird gezählt …";
+"正在统计…" = "Wird gezählt …";
 "正在统计歌词库…" = "Liedtext-Bibliothek wird gezählt …";
 "正在自动保存…" = "Wird automatisch gesichert …";
 "正在获取授权令牌…" = "Autorisierungstoken wird angefordert …";
-"正在获取模型列表…" = "Modelle werden abgerufen …";
-"正在补交…" = "Wird nachgetragen …";
+"正在获取模型列表…" = "Modelle werden abgerufen …";
+"正在补交…" = "Wird nachgetragen …";
 "正在补交（%1$@/%2$@）" = "Wird nachgetragen (%1$@/%2$@)";
 "正在补入 ListenBrainz 上新增的收听" = "Neue Wiedergaben von ListenBrainz werden übernommen";
 "正在解析收听次数" = "Wiedergabezahl wird noch ermittelt";
 "正在记录" = "Wird gescrobbelt";
 "正在读取 ListenBrainz 上的收听（%@）" = "Wiedergaben auf ListenBrainz werden gelesen (%@)";
-"正在读取…" = "Wird gelesen …";
+"正在读取…" = "Wird gelesen …";
 "正在读取其余歌曲…" = "Rest wird geladen …";
 "正在读取并匹配歌词文件…" = "Liedtextdateien werden gelesen und zugeordnet …";
 "正在连接 Discord…" = "Verbinden mit Discord …";
@@ -2912,7 +2913,7 @@
 "深色渐变" = "Dunkler Verlauf";
 "添加" = "Hinzufügen";
 "添加 App…" = "App hinzufügen …";
-"添加…" = "Hinzufügen …";
+"添加…" = "Hinzufügen …";
 "添加一个渠道，听歌报告就会推到你的手机、群聊或自建服务" = "Füge einen Kanal hinzu, und deine Hörberichte kommen auf dein Handy, in einen Gruppenchat oder an deinen eigenen Dienst";
 "添加中…" = "Wird hinzugefügt …";
 "添加为播放器" = "Als Player hinzufügen";
@@ -2981,7 +2982,7 @@
 "点按后切换到播放进度、歌词校准、喜欢、随机/循环和音量；当前播放器不支持的项不显示" = "Tippe darauf, um zu Wiedergabeposition, Kalibrierung, Favorit, Zufall/Wiederholen und Lautstärke zu wechseln. Was der Player nicht unterstützt, wird ausgeblendet";
 "点按图标可打开设置和歌词窗口" = "Klicke auf das Symbol, um die Einstellungen und das Liedtextfenster zu öffnen";
 "点按归零" = "Zum Zurücksetzen klicken";
-"点按录制" = "Kurzbefehl aufnehmen";
+"点按录制" = "Aufnehmen";
 "点按拷贝版本信息，便于反馈问题" = "Klicke, um die Versionsinfo zu kopieren – praktisch für Fehlerberichte";
 "点按时间可修改此句的时间戳" = "Klicke auf eine Zeit, um den Zeitstempel der Zeile zu ändern";
 "点按查看当天收听最多的歌曲" = "Klicke, um die meistgespielten Titel dieses Tages zu sehen";
@@ -3116,7 +3117,7 @@
 "粘贴" = "Einsetzen";
 "粘贴 API Key" = "API Key einfügen";
 "粘贴 Shared Secret" = "Shared Secret einfügen";
-"粘贴地址…" = "URL einsetzen…";
+"粘贴地址…" = "URL einsetzen …";
 "粤拼" = "Jyutping";
 "粤拼（Jyutping），如 你好 → nei5 hou2" = "Jyutping, z. B. 你好 → nei5 hou2";
 "粤语" = "Kantonesisch";
@@ -3345,7 +3346,7 @@
 "获取 API Key" = "API Key holen";
 "获取 Lyrimuse" = "Lyrimuse laden";
 "获取 Token →" = "Token holen →";
-"获取扩展…" = "Erweiterung laden…";
+"获取扩展…" = "Erweiterung laden …";
 "获取正在播放" = "Aktuelle Wiedergabe abrufen";
 "菜单栏" = "Menüleiste";
 "菜单栏右侧放不下歌词" = "Rechts in der Menüleiste ist kein Platz für den Text";
@@ -3477,7 +3478,7 @@
 "请将 YouTube Music 标签页切换到前台后重试" = "Bring den Tab von YouTube Music nach vorn und versuch es erneut";
 "请尝试其他筛选条件或关键词" = "Versuche andere Filter oder Suchbegriffe";
 "请打开 Discord" = "Discord muss geöffnet sein";
-"请按下快捷键…" = "Kurzbefehl drücken …";
+"请按下快捷键…" = "Kürzel tippen …";
 "请按脚本说明填写地址或令牌" = "Ergänze Adresse oder Token laut Anleitung des Skripts";
 "请播放一首歌曲" = "Spiele einen Titel ab, um es auszuprobieren";
 "请更换组合。系统占用的组合无法注册，录制后也不会生效；如需使用，请先在「系统设置 → 键盘 → 键盘快捷键」中关闭系统的对应项" = "Wähle eine andere Kombination. Vom System reservierte Kombinationen lassen sich nicht registrieren, eine Aufnahme hat also keine Wirkung. Um sie zu nutzen, deaktiviere zuerst den Systemkurzbefehl unter „Systemeinstellungen → Tastatur → Tastaturkurzbefehle“";
@@ -3660,7 +3661,7 @@
 "连接 Last.fm 或 ListenBrainz 后才显示" = "Nur sichtbar, wenn Last.fm oder ListenBrainz verbunden ist";
 "连接 Last.fm 账号" = "Last.fm-Account verbinden";
 "连接 Last.fm…" = "Last.fm verbinden …";
-"连接 ListenBrainz…" = "ListenBrainz verbinden …";
+"连接 ListenBrainz…" = "ListenBrainz verbinden …";
 "连接信息" = "Verbindungsinfo";
 "连接后可获取 Apple Music 官方歌词，需要 Apple Music 订阅" = "Verbinde dich, um offizielle Liedtexte von Apple Music zu erhalten. Erfordert ein Apple Music-Abo";
 "连接失败或超时，未收到任何响应" = "Verbindung fehlgeschlagen oder Zeitüberschreitung, keine Antwort";
@@ -3668,7 +3669,7 @@
 "连接已断开，正在重连…" = "Getrennt. Wird neu verbunden …";
 "连接正常" = "Verbindung funktioniert";
 "连接账号" = "Verbinden";
-"连接账号…" = "Account verbinden …";
+"连接账号…" = "Account verbinden …";
 "连续收听 %d 次，点按展开每一次" = "%d-mal hintereinander gehört – klicke, um jede Wiedergabe zu zeigen";
 "连续混音版，与原版编排不同" = "Durchgehender Mix, anders arrangiert als das Original";
 "迷你尺寸" = "Mini";
@@ -3701,7 +3702,7 @@
 "选择左侧或表格中的其他条目，可与当前条目逐项对比" = "Wähle links oder in der Tabelle einen anderen Eintrag, um ihn mit dem aktuellen zu vergleichen";
 "选择左侧的设置分类" = "Links eine Kategorie auswählen";
 "选择播放器" = "Player auswählen";
-"选择文件…" = "Datei auswählen…";
+"选择文件…" = "Datei auswählen …";
 "选择本机的歌词文件，预览后再决定是否采用" = "Wähle eine Liedtextdatei auf diesem Mac und sieh sie dir vor dem Übernehmen an";
 "选择模型" = "Modell auswählen";
 "选择歌曲" = "Titel auswählen";
@@ -3789,7 +3790,7 @@
 "重新检测" = "Erneut prüfen";
 "重新登录" = "Erneut anmelden";
 "重新登录 Last.fm 以继续 Scrobble" = "Melde dich erneut bei Last.fm an, um weiter zu scrobbeln";
-"重新确认…" = "Erneut bestätigen …";
+"重新确认…" = "Erneut bestätigen …";
 "重新联网匹配，直接采用算法选出的结果，依据设置中的「匹配算法」" = "Online neu zuordnen und das Ergebnis des Algorithmus übernehmen, gemäß der Einstellung „Zuordnungsalgorithmus“";
 "重新自动匹配" = "Automatisch neu zuordnen";
 "重新自动匹配选中的 %@ 首" = "Auswahl neu zuordnen (%@)";
@@ -3800,7 +3801,7 @@
 "重新连接" = "Neu verbinden";
 "重新连接…" = "Erneut verbinden …";
 "重新连接需要再次在浏览器中授权" = "Zum Neuverbinden ist eine weitere Autorisierung im Browser nötig";
-"重新选择…" = "Erneut wählen …";
+"重新选择…" = "Erneut wählen …";
 "重置" = "Zurücksetzen";
 "重置访问密钥" = "Zugriffsschlüssel zurücksetzen";
 "重试" = "Erneut versuchen";

@@ -813,6 +813,7 @@
 "关闭后，仅在悬停显示播放控制时出现" = "Si se desactiva, solo aparece cuando se muestran los controles al pasar el puntero";
 "关闭悬浮歌词" = "Cerrar letra flotante";
 "关闭灵动岛歌词" = "Desactivar letra en el notch";
+"关闭窗口" = "Cerrar ventana";
 "关（默认）：仅替换本次歌词，之后的自动搜索或评分变化仍可能再次替换\n开：锁定这首歌曲的歌词，自动匹配不再更改\n开启后，此前手动选定的歌曲一并锁定（已被自动替换的除外）" = "Desactivado (predeterminado): sustituye la letra solo esta vez; búsquedas automáticas o cambios de puntuación posteriores pueden volver a sustituirla\nActivado: bloquea la letra de esta canción para que la búsqueda automática ya no la cambie\nAl activarlo también se bloquean las canciones que elegiste manualmente antes (salvo las ya sustituidas automáticamente)";
 "其中 %1$@ 天有记录，日均 %2$@ 次" = "%1$@ días con reproducciones, %2$@ al día";
 "其中 %1$@ 天有记录，日均 %2$@ 次#one" = "%1$@ día con reproducciones, %2$@ al día";

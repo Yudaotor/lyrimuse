@@ -813,6 +813,7 @@
 "关闭后，仅在悬停显示播放控制时出现" = "Se disattivata, appare solo quando compaiono i controlli di riproduzione al passaggio del mouse";
 "关闭悬浮歌词" = "Chiudi testo fluttuante";
 "关闭灵动岛歌词" = "Disattiva testo nel notch";
+"关闭窗口" = "Chiudi finestra";
 "关（默认）：仅替换本次歌词，之后的自动搜索或评分变化仍可能再次替换\n开：锁定这首歌曲的歌词，自动匹配不再更改\n开启后，此前手动选定的歌曲一并锁定（已被自动替换的除外）" = "No (default): sostituisce il testo solo questa volta; ricerche automatiche o cambi di punteggio successivi potrebbero sostituirlo di nuovo\nSì: blocca il testo di questo brano, così l’associazione automatica non lo cambia più\nAttivandolo si bloccano anche i brani scelti manualmente in precedenza (tranne quelli già sostituiti automaticamente)";
 "其中 %1$@ 天有记录，日均 %2$@ 次" = "%1$@ giorni con ascolti, %2$@ al giorno";
 "其中 %1$@ 天有记录，日均 %2$@ 次#one" = "%1$@ giorno con ascolti, %2$@ al giorno";
@@ -2981,7 +2982,7 @@
 "点按后切换到播放进度、歌词校准、喜欢、随机/循环和音量；当前播放器不支持的项不显示" = "Toccalo per passare a posizione di riproduzione, calibrazione del testo, Preferito, Casuale/Ripeti e volume. Le voci non supportate dal player attuale sono nascoste";
 "点按图标可打开设置和歌词窗口" = "Fai clic sull’icona per aprire Impostazioni e la Finestra testo";
 "点按归零" = "Fai clic per azzerare";
-"点按录制" = "Registra scorciatoia";
+"点按录制" = "Registra";
 "点按拷贝版本信息，便于反馈问题" = "Fai clic per copiare le info sulla versione, utili per segnalare un problema";
 "点按时间可修改此句的时间戳" = "Fai clic su un tempo per modificare il timestamp di quella riga";
 "点按查看当天收听最多的歌曲" = "Fai clic per vedere i brani più ascoltati quel giorno";
@@ -3477,7 +3478,7 @@
 "请将 YouTube Music 标签页切换到前台后重试" = "Porta in primo piano il pannello di YouTube Music e riprova";
 "请尝试其他筛选条件或关键词" = "Prova con altri filtri o termini di ricerca";
 "请打开 Discord" = "Discord deve essere aperto";
-"请按下快捷键…" = "Digita la scorciatoia…";
+"请按下快捷键…" = "Premi i tasti…";
 "请按脚本说明填写地址或令牌" = "Aggiungi l’indirizzo o il token seguendo le istruzioni dello script";
 "请播放一首歌曲" = "Riproduci un brano per provare";
 "请更换组合。系统占用的组合无法注册，录制后也不会生效；如需使用，请先在「系统设置 → 键盘 → 键盘快捷键」中关闭系统的对应项" = "Scegli un’altra combinazione. Le combinazioni riservate al sistema non possono essere registrate, quindi registrarne una non ha effetto; per usarla, disattiva prima la scorciatoia di sistema in “Impostazioni di Sistema → Tastiera → Scorciatoie da tastiera”";

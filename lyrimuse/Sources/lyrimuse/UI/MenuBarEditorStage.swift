@@ -84,7 +84,7 @@ struct MenuBarEditorStage: View {
             )
             Spacer(minLength: 8)
             // 范围文案同灵动岛那颗「重置 ▾」:两边排除的都是宽度和这一形态的开关。动作标题不列范围,范围只写在说明项里。
-            EditorToolbarResetMenu(scope: L10n.t("不含宽度和「菜单栏歌词」开关")) { MenuBarStyleDefaults.restoreDefaults() }
+            EditorToolbarResetMenu(form: .menuBar, scope: L10n.t("不含宽度和「菜单栏歌词」开关"))
         }
         .font(.system(size: 12))
         .padding(.horizontal, 2)
@@ -461,6 +461,17 @@ struct MenuBarKeepLyricsWhenPausedTile: View {
 /// 和这里读的是同一份常量。
 @MainActor
 enum MenuBarStyleDefaults {
+    /// `StyleResetUndo` 撤销时放回的各项,跟下面恢复的逐项对上。
+    static let resetFields: [StyleResetField] = [
+        .init(\.menuBarLyricsWidthMode), .init(\.menuBarLyricsAlignment), .init(\.menuBarLyricsPlacement),
+        .init(\.menuBarCenterScreen), .init(\.menuBarLyricsContent), .init(\.menuBarSecondaryLine),
+        .init(\.menuBarTranslationInline), .init(\.menuBarSecondaryFallback), .init(\.menuBarLyricsIconPosition),
+        .init(\.menuBarLyricsKaraoke), .init(\.menuBarLyricsTextColorHex), .init(\.menuBarLyricsFillColorHex),
+        .init(\.menuBarLyricsRainbow), .init(\.menuBarLyricsFontFamily), .init(\.menuBarLyricsFontWeight),
+        .init(\.menuBarLyricsFontSize), .init(\.menuBarHoverShowsControls), .init(\.menuBarShowsTitleWhenNoLyrics),
+        .init(\.menuBarKeepsLyricsWhenPaused),
+    ]
+
     static func restoreDefaults() {
         let settings = AppSettings.shared
         // 「布局」浮层
@@ -533,25 +544,38 @@ struct MenuBarLayoutRows: View {
 /// 也让「字号」失效,这件事由「字号」那一行自己说(`MenuBarFontSizeRow`)。
 struct MenuBarContentRows: View {
     @ObservedObject private var settings = AppSettings.shared
+    @Environment(\.settingsInPopover) private var inPopover
 
+    // 浮层里歌词那几行一框、图标一框,一列放不下时可以排到不同列(同 `MenuBarLayoutRows`);抽屉里一框。
     var body: some View {
-        SettingsRowGroup {
-            VStack(spacing: 0) {
-                MenuBarContentRow()
-                CardDivider()
-                // 显示歌名时没有歌词句,副行无从谈起。
-                if settings.menuBarLyricsContent == .lyrics {
-                    MenuBarSecondaryLineRow()
-                    CardDivider()
-                }
-                // 两行的译文 / 读音才会整首没有;同一行译文没有译文时本来就只显示原文(06 章决策 105)。
-                if settings.menuBarShowsSecondaryFallback {
-                    LyricSecondaryFallbackRow(secondary: settings.menuBarSecondaryLine,
-                                              selection: $settings.menuBarSecondaryFallback)
-                    CardDivider()
-                }
-                MenuBarLyricsIconRow()
+        if inPopover {
+            SettingsRowGroupStack {
+                SettingsRowGroup { VStack(spacing: 0) { lineRows } }
+                SettingsRowGroup { MenuBarLyricsIconRow() }
             }
+        } else {
+            SettingsRowGroup {
+                VStack(spacing: 0) {
+                    lineRows
+                    CardDivider()
+                    MenuBarLyricsIconRow()
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var lineRows: some View {
+        MenuBarContentRow()
+        // 显示歌名时没有歌词句,副行无从谈起。
+        if settings.menuBarLyricsContent == .lyrics {
+            CardDivider()
+            MenuBarSecondaryLineRow()
+        }
+        // 两行的译文 / 读音才会整首没有;同一行译文没有译文时本来就只显示原文(06 章决策 105)。
+        if settings.menuBarShowsSecondaryFallback {
+            CardDivider()
+            LyricSecondaryFallbackRow(secondary: settings.menuBarSecondaryLine,
+                                      selection: $settings.menuBarSecondaryFallback)
         }
     }
 }
@@ -1207,8 +1231,7 @@ struct MenuBarAllSettingsDrawer: View {
                 title: L10n.t("恢复默认"),
                 subtitle: L10n.t("不含宽度和「菜单栏歌词」开关")
             ) {
-                Button(L10n.t("恢复")) { MenuBarStyleDefaults.restoreDefaults() }
-                    .buttonBorderShape(.capsule)
+                StyleResetRowButton(form: .menuBar)
             }
         }
     }

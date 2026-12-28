@@ -472,9 +472,7 @@ struct OverlayEditorStage: View {
             .layoutPriority(1)
             Spacer(minLength: 8)
             // 作用范围那句跟抽屉里那份(`OverlayAllSettingsDrawer.resetRow` 头注)**两个入口必须一字不差**。
-            EditorToolbarResetMenu(scope: L10n.t("仅恢复主题、字体、颜色和悬停时不透明度")) {
-                OverlayStyleDefaults.restoreTextAndColors()
-            }
+            EditorToolbarResetMenu(form: .overlay, scope: L10n.t("仅恢复主题、字体、颜色和悬停时不透明度"))
         }
         .font(.system(size: 12))
         .padding(.horizontal, 2)

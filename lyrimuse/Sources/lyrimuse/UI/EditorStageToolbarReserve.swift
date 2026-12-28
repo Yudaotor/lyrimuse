@@ -3,27 +3,66 @@ import SwiftUI
 /// 编辑台工具栏第一行右端那颗「重置 ▾」,五段编辑台(悬浮歌词 / 灵动岛 / 菜单栏 / 触控栏 / 歌词窗口)共用:
 /// 跟左边入口同一种玻璃按钮(`editorToolbarButtonStyle`)、同高,点开是一条「恢复默认」加一条不可点的作用范围说明。
 /// 范围说明必须在界面上写出来(各编辑台排除的东西不一样,不能只写在动作本体的注释里)。
+/// 恢复之后原地换成「撤销」,点一下放回去,什么时候换回「重置」见 `StyleResetUndo`。
 struct EditorToolbarResetMenu: View {
+    let form: StyleResetForm
     let scope: String
-    let restore: () -> Void
+    @ObservedObject private var undo = StyleResetUndo.shared
     @State private var shown = false
 
     var body: some View {
-        Button { shown.toggle() } label: {
+        let canUndo = undo.canUndo(form)
+        Button {
+            if canUndo { undo.undo(form) } else { shown.toggle() }
+        } label: {
+            EditorToolbarResetLabel(showsUndo: canUndo)
+        }
+        .editorToolbarButtonStyle()
+        .fixedSize()
+        .accessibilityLabel(canUndo ? L10n.t("撤销") : L10n.t("重置"))
+        .popover(isPresented: $shown, arrowEdge: .bottom) {
+            SettingsGlassMenuEntries(entries: [.action(L10n.t("恢复默认"), { undo.restoreDefaults(form) }), .divider, .note(scope)]) {
+                shown = false
+            }
+        }
+        // 换到别的段、别的页。关掉设置窗口由 `StyleResetUndo` 自己认。
+        .onDisappear { undo.forgetAll() }
+    }
+}
+
+/// 「重置 ▾」和「撤销」叠着排,宽度恒取两者里大的那个:换过去时左边的按钮不跟着挪,第二行的占位也照样同宽。
+private struct EditorToolbarResetLabel: View {
+    var showsUndo = false
+
+    var body: some View {
+        ZStack {
             HStack(spacing: 4) {
                 Label(L10n.t("重置"), systemImage: "arrow.uturn.backward")
                 Image(systemName: "chevron.down")
                     .font(.system(size: 8, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
+            .opacity(showsUndo ? 0 : 1)
+            Label(L10n.t("撤销"), systemImage: "arrow.uturn.backward")
+                .opacity(showsUndo ? 1 : 0)
         }
-        .editorToolbarButtonStyle()
-        .fixedSize()
-        .popover(isPresented: $shown, arrowEdge: .bottom) {
-            SettingsGlassMenuEntries(entries: [.action(L10n.t("恢复默认"), restore), .divider, .note(scope)]) {
-                shown = false
+    }
+}
+
+/// 「全部设置」抽屉里「恢复默认」那一行的按钮,跟工具栏那颗同一个动作、同一份撤销。
+struct StyleResetRowButton: View {
+    let form: StyleResetForm
+    @ObservedObject private var undo = StyleResetUndo.shared
+
+    var body: some View {
+        Group {
+            if undo.canUndo(form) {
+                Button(L10n.t("撤销")) { undo.undo(form) }
+            } else {
+                Button(L10n.t("恢复")) { undo.restoreDefaults(form) }
             }
         }
+        .buttonBorderShape(.capsule)
     }
 }
 
@@ -50,9 +89,10 @@ struct EditorToolbarResetMenu: View {
 /// 加入口或把标题改长之前,按各自 `toolbar` 头注那笔账重新离屏量一遍。
 struct EditorToolbarResetReserve: View {
     var body: some View {
-        // 占位必须是**同一个控件**(`EditorToolbarResetMenu`):拿一个 Label 或定宽矩形来凑会差掉玻璃按钮的内边距。
-        // 浮层内容不影响按钮宽度,范围说明传空串。
-        EditorToolbarResetMenu(scope: "", restore: {})
+        // 占位必须是**同一种玻璃按钮、同一份标签**:拿一个 Label 或定宽矩形来凑会差掉玻璃按钮的内边距。
+        Button {} label: { EditorToolbarResetLabel() }
+            .editorToolbarButtonStyle()
+            .fixedSize()
             .hidden()
             .accessibilityHidden(true)
     }

@@ -813,6 +813,7 @@
 "关闭后，仅在悬停显示播放控制时出现" = "Quando desativada, só aparece junto com os controles de reprodução ao passar o ponteiro";
 "关闭悬浮歌词" = "Fechar letra flutuante";
 "关闭灵动岛歌词" = "Desativar letra no notch";
+"关闭窗口" = "Fechar janela";
 "关（默认）：仅替换本次歌词，之后的自动搜索或评分变化仍可能再次替换\n开：锁定这首歌曲的歌词，自动匹配不再更改\n开启后，此前手动选定的歌曲一并锁定（已被自动替换的除外）" = "Desativado (padrão): substitui a letra só desta vez; buscas automáticas ou mudanças de pontuação podem substituí-la de novo\nAtivado: bloqueia a letra desta música para que a busca automática não a mude mais\nAo ativar, as músicas escolhidas manualmente antes também são bloqueadas (exceto as já substituídas automaticamente)";
 "其中 %1$@ 天有记录，日均 %2$@ 次" = "%1$@ dias com reproduções, %2$@ por dia";
 "其中 %1$@ 天有记录，日均 %2$@ 次#one" = "%1$@ dia com reproduções, %2$@ por dia";
@@ -3477,7 +3478,7 @@
 "请将 YouTube Music 标签页切换到前台后重试" = "Traga a aba do YouTube Music para a frente e tente de novo";
 "请尝试其他筛选条件或关键词" = "Tente outros filtros ou termos de busca";
 "请打开 Discord" = "O Discord precisa estar aberto";
-"请按下快捷键…" = "Pressione o atalho…";
+"请按下快捷键…" = "Tecle o atalho…";
 "请按脚本说明填写地址或令牌" = "Adicione o endereço ou o token conforme as instruções do script";
 "请播放一首歌曲" = "Toque uma música para testar";
 "请更换组合。系统占用的组合无法注册，录制后也不会生效；如需使用，请先在「系统设置 → 键盘 → 键盘快捷键」中关闭系统的对应项" = "Escolha outra combinação. Combinações reservadas pelo sistema não podem ser registradas, então gravar uma não tem efeito; para usá-la, desative antes o atalho do sistema em Ajustes do Sistema → Teclado → Atalhos de Teclado";

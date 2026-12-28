@@ -347,7 +347,7 @@ struct NotchEditorStage: View {
             .layoutPriority(1)
             Spacer(minLength: 8)
             // 作用范围是安全边界,必须写在界面上(见 EditorToolbarResetMenu);跟抽屉 `resetRow` 一字不差。
-            EditorToolbarResetMenu(scope: L10n.t("不含宽度和「灵动岛歌词」开关")) { NotchStyleDefaults.restoreDefaults() }
+            EditorToolbarResetMenu(form: .notch, scope: L10n.t("不含宽度和「灵动岛歌词」开关"))
         }
         .font(.system(size: 12))
         .padding(.horizontal, 2)

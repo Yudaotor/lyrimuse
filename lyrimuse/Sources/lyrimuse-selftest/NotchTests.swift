@@ -2402,6 +2402,13 @@ func runNotchTests() {
         expectEqual(MR.totalMilestoneCrossed(from: 900, to: 1_000), 1_000, "里程碑: 1,000 档")
         expectEqual(MR.totalMilestoneCrossed(from: 0, to: 25_000), 20_000, "里程碑: 一次跨好几档只报最大的")
         expectEqual(MR.totalMilestoneCrossed(from: 30_001, to: 30_000), nil, "里程碑: 累计数变小不报")
+        func ready(_ enabled: Bool = true, same: Bool = true, playing: Bool = true, ad: Bool = false, visible: Bool = true) -> MR.Readiness {
+            MR.readiness(enabled: enabled, sameTrack: same, isPlaying: playing, isAdBreak: ad, surfaceVisible: visible)
+        }
+        expectEqual([ready(), ready(playing: false), ready(ad: true), ready(visible: false)], [.ready, .hold, .hold, .hold],
+                    "里程碑: 到点时没在放、在放广告、灵动岛不在屏都先留着,接着放了再判")
+        expectEqual([ready(false), ready(same: false), ready(false, playing: false), ready(same: false, visible: false)], [.drop, .drop, .drop, .drop],
+                    "里程碑: 关了、换歌了就不再等")
         var totals = ListenMilestoneLedger()
         expectEqual(totals.takeTotalMilestone(ordinal: 29_118), nil, "里程碑: 第一次看到累计数只记下,不补报之前的档")
         expectEqual(totals.lastSeenTotal, 29_118, "里程碑: 第一次看到就记下基线")
@@ -2600,17 +2607,33 @@ func runNotchTests() {
                         "里程碑契约: 报喜状态交给 NotchCardLayout,卡片高度换成报喜面板那一档(数值见「卡片布局」)")
             expectEqual(stageSrc.contains("var milestone: ListenMilestone? { nil }"), true, "里程碑契约: 预览不报里程碑")
             expectEqual(centerSrc.contains("settings.notchOverlayEnabled && settings.notchListenMilestones")
-                        && centerSrc.contains("!playback.isCurrentTrackAdBreak")
+                        && centerSrc.contains("isAdBreak: playback.isCurrentTrackAdBreak,")
                         && centerSrc.contains("guard let stats = ListeningStatsHub.shared.nowPlayingSource else { return }")
                         && !centerSrc.contains("ListeningStatsHub.shared.source")
                         && centerSrc.contains("CombineLatest3(playback.$title, playback.$artist, ListeningStatsHub.shared.$nowPlayingIsSpoken)"), true,
                         "里程碑契约: 灵动岛开着、开关开着、有统计来源(Last.fm 或 ListenBrainz 连着)、不在广告里、放的不是有声内容才报")
             expectEqual(centerSrc.contains("NotchLyricsWindowController.shared"), false,
                         "里程碑契约: 里程碑中心不碰灵动岛控制器的 .shared(碰一下就会建窗口)")
-            expectEqual(centerSrc.contains("guard surfaces.values.contains(where: { $0() }) else { return }")
+            expectEqual(centerSrc.contains("surfaceVisible: surfaces.values.contains(where: { $0() })) {")
                         && ctrlSrc.contains("ListenMilestoneCenter.shared.registerSurface(self) { [weak self] in self?.canShowMilestone ?? false }")
                         && ctrlSrc.contains("ListenMilestoneCenter.shared.unregisterSurface(self)"), true,
                         "里程碑契约: 哪个实例都不在屏(全屏时隐藏、锁屏、熄屏)时不判、不记账,这一档留着以后报")
+            let holdBody = sourceBody("private func hold(title: String, artist: String, rechecks: Int)", in: centerSrc)
+            expectEqual(sourceHas(holdBody, "guard heldObserver == nil else { return }")
+                        && sourceHas(holdBody, "playback.$isPlayingSmoothed.dropFirst().filter { $0 }")
+                        && sourceHas(holdBody, "playback.$isCurrentTrackAdBreak.dropFirst().filter { !$0 }")
+                        && !centerSrc.contains("Timer"), true,
+                        "里程碑契约: 到点时没在放 / 在放广告 / 不在屏就留着,等通知再判,不轮询、不反复重订")
+            expectEqual(sourceHas(sourceBody("private func trackChanged(title: String, artist: String)", in: centerSrc), "checkTask?.cancel() dropHeld()"), true,
+                        "里程碑契约: 换歌就不再等")
+            expectEqual(sourceCount(ctrlSrc, "ListenMilestoneCenter.shared.surfaceDidReturn()"), 3,
+                        "里程碑契约: 窗口上屏 / 从刘海里长回来、重新看得见、隐藏中途作废,三处都叫一声")
+            let evaluateBody = sourceBody("private func evaluate(title: String, artist: String, rechecks: Int)", in: centerSrc)
+            if let shown = evaluateBody.range(of: "show(ListenMilestone(kind: .track"), let recorded = evaluateBody.range(of: "ledger.recordTrack(") {
+                expectEqual(shown.lowerBound < recorded.lowerBound, true, "里程碑契约: 先显示再记账")
+            } else {
+                expectEqual(true, false, "里程碑契约: evaluate 里找不到显示 / 记账")
+            }
             // 05 章审计修复的接线(04 章悬浮歌词同类问题的对照修法)。
             let notchView = notchCardSource(src)
             expectEqual(notchView.contains("var lyricsClockRunning: Bool { isPlayingNow && !(anchor?.isFrozen ?? false) }")

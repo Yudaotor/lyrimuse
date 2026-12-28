@@ -3838,7 +3838,7 @@ private struct ListenBrainzPendingList: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         } else if service.listFailed {
-            Text(L10n.t("加载失败")).font(.system(size: 12)).foregroundStyle(.secondary)
+            ListenListRetryRow { service.loadList() }
         } else {
             ProgressView().controlSize(.small).frame(maxWidth: .infinity)
         }

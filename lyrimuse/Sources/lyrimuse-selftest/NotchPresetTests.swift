@@ -822,11 +822,12 @@ func runNotchPresetTests() {
                 "套用: 判等再写、清记忆")
     expectEqual(sourceCount(writeBody, "set(\\.notch"), 36, "套用: 36 个键都写到")
     // 「之前的自定义」:套用之后连同前后宽度记一份;恢复按草稿的宽度规则写回,卡片和深链同一条路。
-    let keepBody = sourceBody("func applyKeepingUnsaved(to s: AppSettings) {", in: presetApp)
-    let applyAt = keepBody.range(of: "apply(to: s)")
-    let saveAt = keepBody.range(of: "UnsavedNotchPresetSnapshot.save(.remembering(unsaved, widthsBefore: widthsBefore,")
+    let keepBody = sourceBody("static func keeping(_ s: AppSettings, _ body: () -> Void) {", in: presetApp)
+    let applyAt = keepBody.range(of: "        body()\n")
+    let saveAt = keepBody.range(of: "save(.remembering(unsaved, widthsBefore: widthsBefore,")
     expectEqual(applyAt != nil && saveAt != nil && applyAt!.lowerBound < saveAt!.lowerBound
-                && sourceHas(keepBody, "let widthsBefore = UnsavedNotchPresetSnapshot.widths(s)"), true,
+                && sourceHas(keepBody, "let widthsBefore = widths(s)")
+                && sourceHas(sourceBody("func applyKeepingUnsaved(to s: AppSettings) {", in: presetApp), "UnsavedNotchPresetSnapshot.keeping(s) { apply(to: s) }"), true,
                 "之前的自定义: 套用前记下宽度、套用后连同抬上去的宽度一起存")
     let restoreBody = sourceBody("static func restore(_ s: AppSettings) {", in: presetApp)
     expectEqual(sourceHas(restoreBody, "draft.preset.commit(draft.restoreOutcome(current: NotchStylePreset.current(s), widths: widths(s),")

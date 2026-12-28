@@ -813,6 +813,7 @@
 "关闭后，仅在悬停显示播放控制时出现" = "When off, appears only while the playback controls show on hover";
 "关闭悬浮歌词" = "Close Floating Lyrics";
 "关闭灵动岛歌词" = "Turn Off Notch Lyrics";
+"关闭窗口" = "Close Window";
 "关（默认）：仅替换本次歌词，之后的自动搜索或评分变化仍可能再次替换\n开：锁定这首歌曲的歌词，自动匹配不再更改\n开启后，此前手动选定的歌曲一并锁定（已被自动替换的除外）" = "Off (default): replaces the lyrics this time only; later automatic searches or scoring changes may replace them again\nOn: locks this song’s lyrics so automatic matching no longer changes them\nTurning it on also locks songs you chose manually before (except those already replaced automatically)";
 "其中 %1$@ 天有记录，日均 %2$@ 次" = "%1$@ days with plays, %2$@ per day";
 "其中 %1$@ 天有记录，日均 %2$@ 次#one" = "%1$@ day with plays, %2$@ per day";

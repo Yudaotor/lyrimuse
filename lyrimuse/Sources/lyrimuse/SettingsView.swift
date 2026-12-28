@@ -3386,6 +3386,9 @@ private struct AppearanceSettingsTab: View {
             : L10n.t("背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响")
     }
 
+    /// 「重置」只管当前预览的那个尺寸,工具栏那颗和抽屉那一行共用。
+    private var lyricsWindowResetForm: StyleResetForm { lyricsWindowPreviewShowsMini ? .lyricsWindowMini : .lyricsWindow }
+
     /// 「全部设置」抽屉折起来时列的组名,顺序同抽屉里各卡(迷你、完整两种尺寸的组不同)。
     private var lyricsWindowDrawerGroupNames: [String] {
         lyricsWindowPreviewShowsMini
@@ -3402,10 +3405,7 @@ private struct AppearanceSettingsTab: View {
             title: L10n.t("恢复默认"),
             subtitle: lyricsWindowResetScope
         ) {
-            Button(L10n.t("恢复")) {
-                LyricsWindowStyleDefaults.restoreDefaults(mini: lyricsWindowPreviewShowsMini)
-            }
-            .buttonBorderShape(.capsule)
+            StyleResetRowButton(form: lyricsWindowResetForm)
         }
     }
 
@@ -3414,7 +3414,7 @@ private struct AppearanceSettingsTab: View {
     /// 都跟着预览停在哪个尺寸走。
     ///
     /// 右边那格是「重置 ▾」,同另外三段:只恢复**当前预览的那个尺寸**(另一套不动,工具栏本来就
-    /// 只管当前尺寸),动作本体是 `LyricsWindowStyleDefaults.restoreDefaults(mini:)`,作用范围那句
+    /// 只管当前尺寸),管哪一套见 `lyricsWindowResetForm`,作用范围那句
     /// 见 `lyricsWindowResetScope`。
     ///
     /// 按钮按抽屉的顺序从上往下、从左往右排满,中间不留空:第一行两种尺寸都是「背景 · 字体 · 颜色」(管长什么样,同悬浮歌词
@@ -3432,9 +3432,7 @@ private struct AppearanceSettingsTab: View {
                 }
                 .layoutPriority(1)
                 Spacer(minLength: 8)
-                EditorToolbarResetMenu(scope: lyricsWindowResetScope) {
-                    LyricsWindowStyleDefaults.restoreDefaults(mini: lyricsWindowPreviewShowsMini)
-                }
+                EditorToolbarResetMenu(form: lyricsWindowResetForm, scope: lyricsWindowResetScope)
             }
             .overlay(alignment: .top) { lyricsWindowProbeAnchor(lyricsWindowRow1Probe) }
             // 第二行按内容分宽(同灵动岛第二行):「网页歌词」带 Beta 角标,等分时它那颗的摘要先被截成「…」。
@@ -3645,7 +3643,7 @@ private struct AppearanceSettingsTab: View {
                 VStack(spacing: 0) { lyricsWindowAppearanceRows(.color) }
             }
         case .behavior:
-            SettingsPopoverShell(title: L10n.t("行为"), width: 480) {
+            SettingsPopoverShell(title: L10n.t("行为"), width: 840) {
                 VStack(spacing: 0) { lyricsWindowBehaviorRows }
             }
         case .layout:
@@ -3684,10 +3682,10 @@ private struct AppearanceSettingsTab: View {
     /// 「悬停时显示播放控制」跟迷你窗右上角那颗开关是同一个值,标题跟那颗按钮的悬停提示、悬浮歌词和菜单栏那两条同一个键,
     /// 图标同悬浮歌词 `OverlayBehaviorItem.showHoverControls`
     /// (07 章决策 26、14 章决策 239)。
-    /// 两列小块:往上弹的浮层只有按钮上方约 200pt,一行一个开关放不下。
+    /// 浮层里三列(同悬浮歌词、灵动岛的「行为」):往上弹的浮层只有按钮上方约 200pt,两列时最后一排要滚才看得到。抽屉里照旧两列。
     @ViewBuilder
     private var lyricsWindowBehaviorRows: some View {
-        SettingsTileGrid {
+        SettingsTileGrid(columns: 3) {
             SettingsToggleTile(icon: "playpause.circle", title: L10n.t("悬停时显示播放控制"),
                                isOn: $settings.lyricsWindowMiniShowsControls)
             SettingsToggleTile(icon: "cursorarrow.motionlines", title: L10n.t("悬停时淡化"),
@@ -5229,8 +5227,35 @@ enum LyricsWindowMiniLyricsLayoutLabel {
 /// 「歌词窗口」工具栏「重置 ▾」的动作。按尺寸各恢复各的,默认值跟 `AppSettings` 读盘时的兜底值一致。
 /// 两种尺寸共用的读音 / 译文、网页歌词、动态封面的「来源」和窗口大小不在这里。恢复范围变了,
 /// `lyricsWindowResetScope` 那两句列的组跟着改。
+@MainActor
 enum LyricsWindowStyleDefaults {
-    @MainActor
+    /// `StyleResetUndo` 撤销时放回的各项,跟下面恢复的逐项对上。
+    static let resetFields: [StyleResetField] = [
+        .init(\.lyricsWindowBackgroundMode), .init(\.lyricsWindowBackgroundColorHex),
+        .init(\.lyricsWindowBackgroundColorEndHex), .init(\.lyricsWindowGradientDirection), .init(\.lyricsWindowGlassIntensity),
+        .init(\.lyricsWindowTextColorMode), .init(\.lyricsWindowTextColorHex), .init(\.lyricsWindowFontFamily),
+        .init(\.lyricsWindowLyricsKaraoke), .init(\.lyricsWindowFontWeight), .init(\.lyricsWindowKaraokeFill),
+        .init(\.lyricsWindowKaraokeFillColorHex), .init(\.lyricsWindowLyricsAlignment),
+        .init(\.lyricsWindowControlScalePercent), .init(\.lyricsWindowTitleScalePercent), .init(\.lyricsWindowHDRHighlight),
+        .init(\.lyricsWindowListTuning), .init(\.lyricsWindowSubLines), .init(\.motionCoverEnabled),
+        .init(\.spotifyCanvasEnabled),
+    ]
+    /// 同上,迷你尺寸那一套。
+    static let miniResetFields: [StyleResetField] = [
+        .init(\.lyricsWindowMiniBackgroundMode), .init(\.lyricsWindowMiniBackgroundColorHex),
+        .init(\.lyricsWindowMiniBackgroundColorEndHex), .init(\.lyricsWindowMiniGradientDirection),
+        .init(\.lyricsWindowMiniGlassIntensity), .init(\.lyricsWindowMiniTextColorMode), .init(\.lyricsWindowMiniTextColorHex),
+        .init(\.lyricsWindowMiniFontFamily), .init(\.lyricsWindowMiniFontSize), .init(\.lyricsWindowMiniLineOverflow),
+        .init(\.lyricsWindowMiniLyricsLayout), .init(\.lyricsWindowMiniShowsControls), .init(\.lyricsWindowMiniFadeOnHover),
+        .init(\.lyricsWindowMiniFadeClickThrough), .init(\.lyricsWindowMiniHideWhenNotPlaying),
+        .init(\.lyricsWindowMiniHideInFullScreen), .init(\.lyricsWindowMiniHideWhenNoLyrics),
+        .init(\.lyricsWindowMiniHideDuringScreenCapture), .init(\.lyricsWindowMiniHideDuringAds),
+        .init(\.lyricsWindowMiniLyricsKaraoke), .init(\.lyricsWindowMiniFontWeight), .init(\.lyricsWindowMiniKaraokeFill),
+        .init(\.lyricsWindowMiniKaraokeFillColorHex), .init(\.lyricsWindowMiniHeaderFields),
+        .init(\.lyricsWindowMiniShowsCover), .init(\.lyricsWindowMiniShowsProgress), .init(\.lyricsWindowMiniShowsTime),
+        .init(\.lyricsWindowMiniHeaderWidthPercent), .init(\.lyricsWindowMiniHeaderHeightPercent),
+    ]
+
     static func restoreDefaults(mini: Bool) {
         let s = AppSettings.shared
         if mini {
@@ -5471,8 +5496,7 @@ private struct NotchAllSettingsDrawer: View {
                 title: L10n.t("恢复默认"),
                 subtitle: L10n.t("不含宽度和「灵动岛歌词」开关")
             ) {
-                Button(L10n.t("恢复")) { NotchStyleDefaults.restoreDefaults() }
-                    .buttonBorderShape(.capsule)
+                StyleResetRowButton(form: .notch)
             }
         }
     }

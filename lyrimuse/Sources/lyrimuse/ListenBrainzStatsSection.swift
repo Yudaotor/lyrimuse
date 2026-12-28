@@ -138,9 +138,10 @@ struct ListenBrainzStatsSection: View {
                     stats.refreshBaseline(force: true)
                     love.reloadRows([stats.recentPage == 1 ? stats.nowPlaying : nil].compactMap { $0 } + stats.recent)
                 } label: {
-                    Image(systemName: "arrow.clockwise").font(.system(size: 11, weight: .semibold))
+                    Image(systemName: "arrow.clockwise").font(.system(size: 11))
                 }
                 .buttonStyle(.glassIcon())
+                .foregroundStyle(.secondary)
                 .disabled(stats.refreshing || stats.debugPreview != nil)
                 .help(L10n.t("刷新"))
                 .accessibilityLabel(L10n.t("刷新"))

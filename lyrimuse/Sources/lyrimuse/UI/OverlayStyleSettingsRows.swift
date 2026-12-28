@@ -740,6 +740,17 @@ struct OverlayThemeSettingsRows: View {
 /// 扩大的话还得连带调 setWidth/setLocked,漏调就会变成"点了按钮但窗口纹丝不动"。
 @MainActor
 enum OverlayStyleDefaults {
+    /// `StyleResetUndo` 撤销时放回的各项,跟下面恢复的逐项对上。
+    static let resetFields: [StyleResetField] = [
+        .init(\.overlayLyricsKaraoke), .init(\.followsCoverArt), .init(\.fontFamilyName), .init(\.fontSize),
+        .init(\.overlayFontWeight), .init(\.overlayRomanizationScale), .init(\.overlayTranslationScale),
+        .init(\.overlayNextLineScale), .init(\.foregroundColorHex), .init(\.overlayTranslationColorHex),
+        .init(\.backgroundColorHex), .init(\.overlayBackgroundGlass), .init(\.overlayGlassIntensity),
+        .init(\.overlayTextOpacity), .init(\.overlayToolbarFollowsTheme), .init(\.overlayHoverOpacity), .init(\.overlayRainbow),
+        .init(\.textStrokeEnabled), .init(\.textStrokeColorHex), .init(\.textStrokeWidth),
+        .init(\.karaokeUnsungFollowsCoverArt), .init(\.karaokeUnsungColorHex),
+    ]
+
     static func restoreTextAndColors() {
         let settings = AppSettings.shared
         // 配色要被整套覆盖:手调过、没存成主题的那套先记一份,同点「默认」主题卡(ColorTheme.applyKeepingUnsaved)。

@@ -11,7 +11,7 @@ struct LastfmDebugServer: Equatable, Sendable {
 }
 
 /// 两页「规则」段「从 Last.fm 同步」「从 ListenBrainz 同步」那一行的状态机,驱动引擎的 `sync-listens` 子命令(listensync.go):
-/// 空跑数「N 次收听只在对面」(要联网读两边,打开「规则」段时超过 10 分钟没数过才数),点「同步」才真交;往 Last.fm 写之前确认。
+/// 空跑数「N 次收听只在对面」(要联网读两边,打开「规则」段时超过 10 分钟没数过、或上次没数出来才数),点「同步」才真交;往 Last.fm 写之前确认。
 /// Last.fm 读不了时 ListenBrainz → Last.fm 按来源分组,勾选记在 `np:listenSyncLastfmSources`,默认一组都不勾。
 /// `debug/listenbrainz-server` 和 `debug/lastfm-server` 换上了本机假服务器时子命令也发往那里;只换了一个时不真跑。见 12 章决策 160。
 ///
@@ -295,7 +295,7 @@ final class ListenSyncService: ObservableObject {
                                 newest: p.newest, sourceGrouped: p.sourceGrouped, servicesUnknown: p.servicesUnknown)
     }
 
-    /// 打开「规则」段时:超过 10 分钟没数过才数。
+    /// 打开「规则」段时:超过 10 分钟没数过、或上一次没数出来才数。
     func refreshIfStale() {
         guard ListenSyncRules.recountDue(lastCounted: countedAt, now: Date()) else { return }
         refreshPending()
@@ -313,10 +313,16 @@ final class ListenSyncService: ObservableObject {
         countedAt = Date()
         Task { @MainActor in
             let out = await run(dryRun: true, list: false)
-            pending = out
-            countFailed = (out == nil)
+            applyCount(out)
             finishBusy()
         }
+    }
+
+    /// 没数出来的不占 10 分钟的间隔:下次打开「规则」段、点「重试」都重新数;自己不接着重试。
+    private func applyCount(_ out: Outcome?) {
+        pending = out
+        countFailed = (out == nil)
+        if out == nil { countedAt = nil }
     }
 
     /// 清单那一趟的代数:又点了一次「查看…」时,还没回来的上一趟作废,晚到的旧清单不盖新的。
@@ -391,8 +397,7 @@ final class ListenSyncService: ObservableObject {
             refreshQueued = false
             countedAt = Date()
             let recount = await run(dryRun: true, list: false)
-            pending = recount
-            countFailed = (recount == nil)
+            applyCount(recount)
             finishBusy()
             logger.notice("""
                 listen sync finished dir=\(self.direction.rawValue, privacy: .public) accepted=\(out?.accepted ?? -1, privacy: .public) \

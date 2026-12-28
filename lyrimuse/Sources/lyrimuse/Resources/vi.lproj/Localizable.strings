@@ -746,6 +746,7 @@
 "关闭后，仅在悬停显示播放控制时出现" = "Khi tắt, chỉ hiện cùng điều khiển phát lúc di chuột lên";
 "关闭悬浮歌词" = "Đóng Lời nổi";
 "关闭灵动岛歌词" = "Tắt lời trên Notch";
+"关闭窗口" = "Đóng cửa sổ";
 "关（默认）：仅替换本次歌词，之后的自动搜索或评分变化仍可能再次替换\n开：锁定这首歌曲的歌词，自动匹配不再更改\n开启后，此前手动选定的歌曲一并锁定（已被自动替换的除外）" = "Tắt (mặc định): chỉ thay lời lần này, các lần tự động tìm hoặc thay đổi cách chấm điểm sau này vẫn có thể thay lại\nBật: khóa lời của bài này, tự động khớp sẽ không thay đổi nữa\nKhi bật, các bài đã chọn thủ công trước đó cũng được khóa (trừ những bài đã bị tự động thay)";
 "其中 %1$@ 天有记录，日均 %2$@ 次" = "%1$@ ngày có lượt phát, trung bình %2$@ lượt/ngày";
 "其中包含 %@ 个歌词文件，将一并恢复" = "Trong đó có %@ tệp lời, cũng sẽ được khôi phục";

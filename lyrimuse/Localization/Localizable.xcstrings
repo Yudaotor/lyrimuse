@@ -75448,7 +75448,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kurzbefehl aufnehmen"
+            "value" : "Aufnehmen"
           }
         },
         "en" : {
@@ -75466,7 +75466,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enregistrer un raccourci"
+            "value" : "Enregistrer"
           }
         },
         "hi" : {
@@ -75478,13 +75478,13 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Registra scorciatoia"
+            "value" : "Registra"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ショートカットを記録"
+            "value" : "クリックで記録"
           }
         },
         "ko" : {
@@ -75502,7 +75502,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Записать сочетание"
+            "value" : "Записать"
           }
         },
         "th" : {
@@ -75514,13 +75514,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kestirme Kaydet"
+            "value" : "Tuşları Kaydet"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Записати скорочення"
+            "value" : "Записати"
           }
         },
         "vi" : {
@@ -89755,7 +89755,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kurzbefehl drücken …"
+            "value" : "Kürzel tippen …"
           }
         },
         "en" : {
@@ -89773,7 +89773,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tapez le raccourci…"
+            "value" : "Tapez…"
           }
         },
         "hi" : {
@@ -89785,13 +89785,13 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digita la scorciatoia…"
+            "value" : "Premi i tasti…"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ショートカットを入力…"
+            "value" : "キーを入力…"
           }
         },
         "ko" : {
@@ -89803,13 +89803,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pressione o atalho…"
+            "value" : "Tecle o atalho…"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нажмите сочетание…"
+            "value" : "Нажмите…"
           }
         },
         "th" : {
@@ -89821,13 +89821,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kestirmeye basın…"
+            "value" : "Tuşlara basın…"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Натисніть скорочення…"
+            "value" : "Натисніть…"
           }
         },
         "vi" : {
@@ -297601,7 +297601,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Songdatei schreiben …"
+            "value" : "In Songdatei schreiben …"
           }
         },
         "en" : {
@@ -310218,7 +310218,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In der Menüleiste bearbeiten…"
+            "value" : "In der Menüleiste bearbeiten …"
           }
         },
         "en" : {
@@ -315431,7 +315431,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hinzufügen …"
+            "value" : "Hinzufügen …"
           }
         },
         "en" : {
@@ -316371,7 +316371,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erneut bestätigen …"
+            "value" : "Erneut bestätigen …"
           }
         },
         "en" : {
@@ -320807,7 +320807,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erneut wählen …"
+            "value" : "Erneut wählen …"
           }
         },
         "en" : {
@@ -332950,7 +332950,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Datei auswählen…"
+            "value" : "Datei auswählen …"
           }
         },
         "en" : {
@@ -333051,7 +333051,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "URL einsetzen…"
+            "value" : "URL einsetzen …"
           }
         },
         "en" : {
@@ -350780,7 +350780,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz öffnen …"
+            "value" : "ListenBrainz öffnen …"
           }
         },
         "en" : {
@@ -350982,7 +350982,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wird nachgetragen …"
+            "value" : "Wird nachgetragen …"
           }
         },
         "en" : {
@@ -351751,7 +351751,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wird gezählt …"
+            "value" : "Wird gezählt …"
           }
         },
         "en" : {
@@ -353328,7 +353328,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse behalten …"
+            "value" : "Lyrimuse behalten …"
           }
         },
         "en" : {
@@ -353732,7 +353732,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz verbinden …"
+            "value" : "ListenBrainz verbinden …"
           }
         },
         "en" : {
@@ -353833,7 +353833,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Account verbinden …"
+            "value" : "Account verbinden …"
           }
         },
         "en" : {
@@ -354843,7 +354843,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Wiedergabe löschen …"
+            "value" : "Diese Wiedergabe löschen …"
           }
         },
         "en" : {
@@ -362534,7 +362534,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wird gelesen …"
+            "value" : "Wird gelesen …"
           }
         },
         "en" : {
@@ -365152,7 +365152,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exportseite öffnen…"
+            "value" : "Exportseite öffnen …"
           }
         },
         "en" : {
@@ -365758,7 +365758,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Import über die ListenBrainz-Website…"
+            "value" : "Import über die ListenBrainz-Website …"
           }
         },
         "en" : {
@@ -375104,7 +375104,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modelle werden abgerufen …"
+            "value" : "Modelle werden abgerufen …"
           }
         },
         "en" : {
@@ -378227,7 +378227,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erweiterung laden…"
+            "value" : "Erweiterung laden …"
           }
         },
         "en" : {
@@ -386641,7 +386641,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Transkript wird ausgerichtet …"
+            "value" : "Transkript wird ausgerichtet …"
           }
         },
         "en" : {
@@ -396546,7 +396546,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suche läuft…"
+            "value" : "Suche läuft …"
           }
         },
         "en" : {
@@ -397748,6 +397748,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已匯出設定"
+          }
+        }
+      }
+    },
+    "关闭窗口" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster schließen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Window"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar ventana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer la fenêtre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विंडो बंद करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi finestra"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウを閉じる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "윈도우 닫기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechar janela"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыть окно"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดหน้าต่าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencereyi Kapat"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрити вікно"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đóng cửa sổ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭窗口"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉視窗"
           }
         }
       }

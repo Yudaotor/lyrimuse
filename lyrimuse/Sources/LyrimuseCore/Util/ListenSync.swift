@@ -228,6 +228,14 @@ public enum ListenSyncRules {
         return now.timeIntervalSince(lastCounted) >= recountAfter
     }
 
+    /// 那一行只写着「加载失败」「无法完成同步」、手里又没有清单时放「重试」。
+    public static func offersRetry(_ state: ListenSyncRowState, hasList: Bool) -> Bool {
+        switch state {
+        case .countFailed, .runFailed: return !hasList
+        default: return false
+        }
+    }
+
     /// 点「同步」时要不要先弹确认框:往 Last.fm 写一律要,往 ListenBrainz 写不要(那边能删)。
     public static func needsConfirmation(_ direction: ListenSyncDirection) -> Bool {
         direction.writesLastfm

@@ -3424,11 +3424,11 @@ func runSourceContractSurfaceTests() {
             expectEqual(settings.contains("Button(lyricsWindowOpen ? L10n.t(\"显示\") : L10n.t(\"打开\")) {")
                         && sourceHas(settings, "if !LyricsWindowSession.requestForm(mini: lyricsWindowPreviewShowsMini) { AppActions.shared.openLyricsWindow?() }"), true,
                         "歌词窗口设置: 预览下面那张卡里有打开窗口的按钮,走 AppActions 那个统一入口(先按预览的形态发请求)")
-            expectEqual(settings.contains("LyricsWindowStyleDefaults.restoreDefaults(mini: lyricsWindowPreviewShowsMini)"), true,
+            expectEqual(settings.contains("private var lyricsWindowResetForm: StyleResetForm { lyricsWindowPreviewShowsMini ? .lyricsWindowMini : .lyricsWindow }"), true,
                         "歌词窗口设置: 工具栏「重置 ▾」只恢复当前预览的那个尺寸")
             // 作用范围那句:工具栏那颗和抽屉那一行同一份,点名迷你 / 完整,别回到「当前预览的尺寸」
             // (读起来像"把窗口大小恢复默认")。
-            expectEqual(settings.contains("EditorToolbarResetMenu(scope: lyricsWindowResetScope)")
+            expectEqual(settings.contains("EditorToolbarResetMenu(form: lyricsWindowResetForm, scope: lyricsWindowResetScope)")
                         && settings.contains("subtitle: lyricsWindowResetScope"), true,
                         "歌词窗口设置: 「重置」的作用范围工具栏和抽屉共用 lyricsWindowResetScope")
             expectEqual(settings.contains("只恢复当前预览的尺寸"), false,

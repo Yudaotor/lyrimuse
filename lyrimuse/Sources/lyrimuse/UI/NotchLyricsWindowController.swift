@@ -1166,6 +1166,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         } else {
             resetHoverAfterHide()
         }
+        if visible { ListenMilestoneCenter.shared.surfaceDidReturn() }
     }
 
     /// `debug/notch-occlusion`:主实例当作被挡住(false)/ 露出来(true),nil = 看真的遮挡状态。不锁屏就能验
@@ -2184,7 +2185,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     }
 
     /// 收听里程碑此刻有没有地方报:窗口在屏、没缩进刘海、没被挡(全屏时隐藏、锁屏、熄屏都不算)。init 里登记给
-    /// `ListenMilestoneCenter`,哪个实例都不在屏时它不判、不记账,不然这一档白白记掉、以后再也不报。
+    /// `ListenMilestoneCenter`,哪个实例都不在屏时它先不判、不记账,不然这一档白白记掉、以后再也不报;回到屏上时叫它一声(`surfaceDidReturn`)。
     var canShowMilestone: Bool {
         lastAppliedShouldShow == true && !isVanished && isSurfaceVisible
     }
@@ -2418,6 +2419,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 if isSurfaceVisible { passThrough?.resume() }
             }
             // 先 orderFront 再翻回 false:卡片在已经可见的窗口里从刘海撑开。顺序反了动画会在看不见的窗口里播完。
+            if orderFront || isVanished { ListenMilestoneCenter.shared.surfaceDidReturn() }
             if isVanished { isVanished = false }
             if vanishesFromCollapsed { vanishesFromCollapsed = false }
             return
@@ -2459,6 +2461,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 if stillShow {
                     // 兜底:没人作废却又该显示了——别让一张缩成一点的卡片留在可见窗口里。
                     if self.isVanished { self.isVanished = false }
+                    ListenMilestoneCenter.shared.surfaceDidReturn()
                     return
                 }
                 self.lastAppliedShouldShow = false
