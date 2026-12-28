@@ -38,31 +38,44 @@ def gh_api(path):
     return json.loads(done.stdout)
 
 
-def wait(run_path, job_name, prefix, max_wait, poll, api=gh_api, sleep=time.sleep, clock=time.monotonic, max_errors=5):
-    """(artifact name or "", why)."""
+def job_named(jobs, name):
+    return next((j for j in jobs if j["name"] == name), None)
+
+
+def poll_until(ask, max_wait, poll, max_errors, sleep=time.sleep, clock=time.monotonic):
+    """(the first answer of ask() that is not None, ""), or (None, why it gave up). Also used by wait_for_machines.py."""
     began, errors = clock(), 0
     while True:
         try:
-            jobs = api(f"{run_path}/jobs?filter=latest&per_page=100")["jobs"]
-            job = next((j for j in jobs if j["name"] == job_name), None)
-            answer = verdict(job)
-            if answer == "take":
-                name = newest_artifact(api(f"{run_path}/artifacts?per_page=100")["artifacts"], prefix)
-                return name, "it is ready" if name else "the job succeeded but its artifact is gone"
+            answer = ask()
+            if answer is not None:
+                return answer, ""
             errors = 0
         except (OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
             errors += 1
             print(f"asking GitHub failed ({errors}/{max_errors}): {e}", file=sys.stderr)
             if errors >= max_errors:
-                return "", "GitHub did not answer"
-            answer = "wait"
-            job = None
+                return None, "GitHub did not answer"
+        if clock() - began >= max_wait:
+            return None, f"still not done after {max_wait} s"
+        sleep(poll)
+
+
+def wait(run_path, job_name, prefix, max_wait, poll, api=gh_api, sleep=time.sleep, clock=time.monotonic, max_errors=5):
+    """(artifact name or "", why)."""
+    def ask():
+        job = job_named(api(f"{run_path}/jobs?filter=latest&per_page=100")["jobs"], job_name)
+        answer = verdict(job)
+        if answer == "take":
+            name = newest_artifact(api(f"{run_path}/artifacts?per_page=100")["artifacts"], prefix)
+            return name, "it is ready" if name else "the job succeeded but its artifact is gone"
         if answer == "compile":
             state = "not in this run" if job is None else f"{job.get('status')} / {job.get('conclusion')}"
             return "", f"the other job is {state}"
-        if clock() - began >= max_wait:
-            return "", f"still not done after {max_wait} s"
-        sleep(poll)
+        return None
+
+    answer, gave_up = poll_until(ask, max_wait, poll, max_errors, sleep, clock)
+    return answer or ("", gave_up)
 
 
 def main():

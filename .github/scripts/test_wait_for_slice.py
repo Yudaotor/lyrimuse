@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
-"""wait_for_slice.py 的自测,和 release.yml / bergamot-cache.yml 里几处两头必须写得一样的约定。不连网,不到一秒。
+"""wait_for_slice.py、wait_for_machines.py 的自测,和 release.yml / bergamot-cache.yml 里几处两头必须写得一样的约定。不连网,不到一秒。
 
 约定错了都不会报错:作业名、产物名对不上时每次发版都悄悄在一台机器上编两半,缓存的路径或键对不上时每次都从头编 Bergamot。
 """
+import contextlib
+import io
 import os
 import re
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+import wait_for_machines as m  # noqa: E402
 import wait_for_slice as w  # noqa: E402
 
 JOB = "Compile the x86_64 slice"
 PREFIX = "slice-x86_64-attempt"
+BUILD = "Build, sign, package"
+TESTS = "CI checks / 测试"
 
 
 def read(*path):
@@ -92,6 +99,85 @@ class Wait(unittest.TestCase):
         self.assertEqual(FakeRun([("completed", "success")], ONE[:1]).wait(), "")
 
 
+QUEUED, RUNNING, LOST, FAILED, SKIPPED, DONE = (
+    ("queued", None), ("in_progress", None), ("completed", "cancelled"), ("completed", "failure"), ("completed", "skipped"),
+    ("completed", "success"))
+
+
+class Machines(unittest.TestCase):
+    """必需的作业都拿到机器才放行。每一步是 (build 的状态, 测试的状态),None = 还没出现,或一个异常;停在最后一步。"""
+
+    def ask(self, *steps, max_wait=600):
+        steps, self.now, self.asked = list(steps), 0.0, 0
+
+        def api(path):
+            self.assertEqual(path, "repos/o/r/actions/runs/1/attempts/2/jobs?per_page=100")
+            self.asked += 1
+            step = steps.pop(0) if len(steps) > 1 else steps[0]
+            if isinstance(step, Exception):
+                raise step
+            return {"jobs": [{"name": n, "status": s[0], "conclusion": s[1]} for n, s in zip((BUILD, TESTS), step) if s]}
+
+        def sleep(seconds):
+            self.now += seconds
+
+        with contextlib.redirect_stderr(io.StringIO()):
+            return m.wait("repos/o/r/actions/runs/1/attempts/2", BUILD, [TESTS], max_wait, 15, api=api, sleep=sleep,
+                          clock=lambda: self.now)[0]
+
+    def test_starts_only_when_both_have_machines(self):
+        self.assertEqual(self.ask((RUNNING, RUNNING)), "start")
+        self.assertEqual(self.now, 0)
+        self.assertEqual(self.ask((QUEUED, QUEUED), (QUEUED, RUNNING), (RUNNING, RUNNING)), "start")
+        self.assertEqual(self.now, 30)
+        self.assertEqual(self.ask((QUEUED, QUEUED), (RUNNING, QUEUED), (RUNNING, DONE)), "start")
+        self.assertEqual(self.now, 30)
+
+    def test_not_listed_yet_is_not_a_machine(self):
+        self.assertEqual(self.ask((None, None), (None, RUNNING), (None, DONE), (QUEUED, DONE), (RUNNING, DONE)), "start")
+        self.assertEqual(self.now, 60)
+        self.assertEqual(self.ask((RUNNING, None), (RUNNING, QUEUED), (RUNNING, RUNNING)), "start")
+        self.assertEqual(self.now, 30)
+
+    def test_other_waiting_states_are_not_a_machine(self):
+        for state in ("waiting", "pending", "requested"):
+            self.assertEqual(self.ask((RUNNING, (state, None))), "", state)
+            self.assertEqual(self.ask(((state, None), RUNNING)), "", state)
+
+    def test_tests_lost_while_the_build_runs(self):
+        for tests in (LOST, FAILED):
+            self.assertEqual(self.ask((RUNNING, QUEUED), (RUNNING, tests)), "start")
+
+    def test_build_lost_starts_nothing(self):
+        for build in (LOST, FAILED, SKIPPED):
+            for tests in (QUEUED, RUNNING, LOST, None):
+                self.assertEqual((self.ask((build, tests)), self.now), ("lost", 0))
+
+    def test_build_already_done_needs_no_slice(self):
+        self.assertEqual((self.ask((DONE, QUEUED)), self.now), ("skip", 0))
+
+    def test_timeout(self):
+        self.assertEqual(self.ask((QUEUED, QUEUED), max_wait=600), "")
+        self.assertLessEqual(self.now, 615)
+
+    def test_api_errors(self):
+        self.assertEqual(self.ask(*[OSError("502")] * 19, (RUNNING, RUNNING)), "start")
+        self.assertEqual(self.ask(OSError("502"), max_wait=3600), "")
+        self.assertEqual(self.asked, 20)
+
+    def test_exit_code_and_output(self):
+        """只有 build 没了才退出 1,只有放行才写输出。"""
+        env = {"GH_REPO": "o/r", "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "2"}
+        for answer, code, written in (("start", 0, "attempt=2\n"), ("skip", 0, ""), ("lost", 1, ""), ("", 0, "")):
+            with tempfile.NamedTemporaryFile("r", encoding="utf-8") as out, \
+                    mock.patch.dict(os.environ, {**env, "GITHUB_OUTPUT": out.name}), \
+                    mock.patch.object(sys, "argv", ["wait_for_machines.py", "--build", BUILD, "--also", TESTS]), \
+                    mock.patch.object(m, "wait", return_value=(answer, "why")) as asked, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual((m.main(), out.read()), (code, written), answer)
+                self.assertEqual(asked.call_args.args[:3], ("repos/o/r/actions/runs/1/attempts/2", BUILD, [TESTS]))
+
+
 def job_block(workflow, job):
     """一个作业从它的键到下一个同级键(或文件末尾)的文本。"""
     m = re.search(rf"(?ms)^  {re.escape(job)}:\n.*?(?=^  \S|\Z)", workflow)
@@ -111,6 +197,7 @@ def cache_pairs(text):
 class Workflows(unittest.TestCase):
     release = read(".github", "workflows", "release.yml")
     cache = read(".github", "workflows", "bergamot-cache.yml")
+    ci = read(".github", "workflows", "ci.yml")
 
     def test_slice_job_and_waiter_agree(self):
         slice_job, build = job_block(self.release, "slice-x86_64"), job_block(self.release, "build")
@@ -136,12 +223,46 @@ class Workflows(unittest.TestCase):
         slice_job = job_block(self.release, "slice-x86_64")
         self.assertIn("    continue-on-error: true\n", slice_job)
         self.assertNotIn("secrets.", slice_job)
-        for needs in re.findall(r"(?m)^    needs: (.+)$", self.release):
-            self.assertNotIn("slice", needs)
+        for job, needs in self.needs().items():
+            self.assertNotIn("slice-x86_64", needs, job)
         build = job_block(self.release, "build")
         for step in ("Wait for the x86_64 slice", "Download the x86_64 slice", "Unpack the x86_64 slice"):
             block = build[build.index(f"- name: {step}\n"):].split("\n\n")[0]
             self.assertIn("continue-on-error: true\n", block + "\n", step)
+
+    def needs(self):
+        """每个作业 needs 里写的名字。"""
+        out = {}
+        for job in re.findall(r"(?m)^  ([\w-]+):$", self.release[self.release.index("\njobs:\n"):]):
+            found = re.search(r"(?m)^    needs: (.+)$", job_block(self.release, job))
+            out[job] = re.findall(r"[\w-]+", found.group(1)) if found else []
+        return out
+
+    def test_slice_job_queues_after_every_required_job_on_the_same_machines(self):
+        needs, gate, slice_job = self.needs(), job_block(self.release, "machines"), job_block(self.release, "slice-x86_64")
+        self.assertEqual([job for job, names in needs.items() if "machines" in names], ["slice-x86_64"])
+        self.assertIn("    if: needs.machines.outputs.attempt == github.run_attempt\n", slice_job)
+        self.assertIn("      attempt: ${{ steps.wait.outputs.attempt }}\n", gate)
+        self.assertIn("        id: wait\n", gate)
+        self.assertIn("    runs-on: ubuntu-latest\n", gate)
+        self.assertIn("      actions: read\n", gate)
+        self.assertNotRegex(gate, r"(?m)^ +continue-on-error:")
+        self.assertIn(f'wait_for_machines.py --build "{BUILD}" --also "{TESTS}"\n', gate)
+
+        # 接口里的名字:本文件的作业就是它的 name,被调用的工作流里的是「调用方 name / 它的 name」。
+        image = re.search(r"(?m)^    runs-on: (\S+)$", slice_job).group(1)
+        name = lambda block: re.search(r"(?m)^    name: (.+)$", block).group(1)  # noqa: E731
+        same = []
+        for job in needs:
+            block = job_block(self.release, job)
+            if "    uses: ./.github/workflows/ci.yml\n" in block:
+                for inner in re.findall(r"(?m)^  ([\w-]+):$", self.ci[self.ci.index("\njobs:\n"):]):
+                    if f"    runs-on: {image}\n" in job_block(self.ci, inner):
+                        same.append(f"{name(block)} / {name(job_block(self.ci, inner))}")
+            elif f"    runs-on: {image}\n" in block and job not in ("slice-x86_64", "publish"):
+                same.append(name(block))
+        self.assertEqual(sorted(same), sorted([BUILD, TESTS]))
+        self.assertIn("build", needs["publish"])
 
     def test_build_script_makes_and_takes_the_same_programs(self):
         build, slices = read("lyrimuse", "build.sh"), read("lyrimuse", "scripts", "slices.sh")

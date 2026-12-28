@@ -138,13 +138,40 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # Lets the optional job below queue for a macos-26 machine only after the jobs a release needs have theirs. On Linux,
+  # which does not queue. Only slice-x86_64 may list this in `needs`. It fails only when the build job was lost, and must
+  # not carry continue-on-error: "Re-run failed jobs" has to pick it up. The names are the ones the API shows; a job of
+  # the called workflow is "<name here> / <name there>". See docs/features chapter 15, decision 212.
+  machines:
+    name: Wait until the required jobs have machines
+    needs: tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      attempt: ${{ steps.wait.outputs.attempt }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Wait
+        id: wait
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 .github/scripts/wait_for_machines.py --build "Build, sign, package" --also "CI checks / 测试"
+
   # The x86_64 half of the packages, compiled on a second machine while the build job compiles the arm64 half.
   # Only a head start: the build job compiles this half itself when no machine was free, this job failed, or the two
   # machines do not carry the same Xcode (lyrimuse/scripts/slices.sh compares). Nothing may list it in `needs`.
   # No secrets here; signing happens in the build job only. See docs/features chapter 15, decision 212.
   slice-x86_64:
     name: Compile the x86_64 slice
-    needs: tag
+    needs: [tag, machines]
+    # A rerun that leaves `machines` out keeps its old output; the go-ahead counts only for the attempt that gave it.
+    if: needs.machines.outputs.attempt == github.run_attempt
     continue-on-error: true
     # Same image as the build job, cross-compiled exactly the way the build job would.
     runs-on: macos-26
