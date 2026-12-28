@@ -1879,7 +1879,7 @@ struct LyricsWindowView: View {
     /// 先进资料库)同样会失效,不是电台专属、范围比想象中宽得多,且没有已知的可靠
     /// 替代路径(见 MusicPlaybackController.upNextQueue 被删前的注释,git 历史可查)。
     /// 用户决定干脆把这个位置换成一个不依赖这个能力边界的功能:Last.fm 播放记录 ——
-    /// 连了账号就是"最近播放"(与停播页共用 RecentListensPanel),没连就是本地静默
+    /// 连了账号列账号里的记录(与停播页共用 RecentListensPanel),没连就是本地静默
     /// 记的、还没提交的收听("待补提交",与设置页的 pendingListensRow 共用数据源
     /// ScrobbleBackfillService)。跟 showsLyricsPane 是**同一块地皮**上的两种内容,
     /// 不是弹出面板——见 body 里 `if showsListenHistory` 那处切换。
@@ -2666,14 +2666,21 @@ struct LyricsWindowView: View {
                 // 结论报出去了。
                 // 只有纯文本的歌照实说:完整窗口里读得到,这里放不下整篇(07 章决策 255)。
                 let plainOnly = showsPlainLyrics
+                let offersSettings = !plainOnly && emptyStateSpec.offersEngineSettings
                 VStack(spacing: fontSize * 0.2) {
+                    // 带按钮那一档在最矮的窗口里字号缩到底,别小过 11。
                     Text(plainOnly ? L10n.t("仅有纯文本歌词") : emptyStateSpec.text)
                         .font(.overlayFont(familyName: activeFontFamily,
-                                           size: fontSize * 0.62, weight: .medium))
+                                           size: max(offersSettings ? 11 : 0, fontSize * 0.62), weight: .medium))
                     if plainOnly, showsSubLines {
                         Text(L10n.t("可在完整窗口中查看"))
                             .font(.overlayFont(familyName: activeFontFamily,
                                                size: max(10, fontSize * 0.46), weight: .regular))
+                    }
+                    if offersSettings {
+                        miniEngineSettingsButton
+                            .fixedSize()
+                            .padding(.top, 2)
                     }
                 }
                 .multilineTextAlignment(.center)
@@ -3273,19 +3280,6 @@ struct LyricsWindowView: View {
                             .onChange(of: rect) { _, r in windowController.setVolumeCapsuleRect(r) }
                     }
                 }
-                // 「…」菜单和从它点出来的三块面板:锚在按钮上方,贴按钮右缘向右长(向左会盖住封面和曲目信息)。
-                .overlayPreferenceValue(MoreMenuButtonBoundsKey.self) { anchor in
-                    ZStack {
-                        if let rect = moreAnchor.rect(buttonShown: moreButtonShown, live: anchor.map { geo[$0].integral }) {
-                            moreMenuPanels(anchor: rect, topInset: geo.safeAreaInsets.top)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                // 按钮没了(停播、窗口拖窄成单列)就收掉挂在它上面的面板,不收的话按钮回来会自己弹出来。
-                .onChange(of: moreButtonShown) { _, shown in
-                    if !shown { closeMorePanels() }
-                }
                 // 右下角「翻译与发音」按钮(AM 歌词页同位;外观严格对拍:AM 该钮
                 // 71×71px@2x=35.5pt——与顶部胶囊同高度档,贴角 右10/底11pt;译文正在显示时是**激活态**
                 // =近白填充圆+深色字形(填充亮度 220 vs 背景 70),未激活=与顶部胶囊同款 clearGlass
@@ -3331,6 +3325,20 @@ struct LyricsWindowView: View {
                             .padding(.trailing, 10)
                             .padding(.bottom, 11 + 36 * controlFactor + 8)
                     }
+                }
+                // 「…」菜单和从它点出来的三块面板:锚在按钮上方,贴按钮右缘向右长(向左会盖住封面和曲目信息)。
+                // 摆在右下角那排按钮和说明条之后:窗口小的时候面板会伸到那里,别挪回它们前面(07 章决策 261)。
+                .overlayPreferenceValue(MoreMenuButtonBoundsKey.self) { anchor in
+                    ZStack {
+                        if let rect = moreAnchor.rect(buttonShown: moreButtonShown, live: anchor.map { geo[$0].integral }) {
+                            moreMenuPanels(anchor: rect, topInset: geo.safeAreaInsets.top)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                // 按钮没了(停播、窗口拖窄成单列)就收掉挂在它上面的面板,不收的话按钮回来会自己弹出来。
+                .onChange(of: moreButtonShown) { _, shown in
+                    if !shown { closeMorePanels() }
                 }
                 // 「翻译与发音」菜单:同「⋯」菜单的窗级自绘玻璃面板机制,悬在按钮上方、
                 // 右缘对齐(AM 同款)。
@@ -5382,7 +5390,7 @@ struct LyricsWindowView: View {
     /// 只有「暂无歌词」「网络连接失败」为 true —— 前者是自动解析的明确结论,用户不服就手动搜;
     /// 后者是此刻查不了,网好了想立刻再查也在这里。**「纯音乐」刻意不给**;「没有在播放」
     /// 「广告中」没有可搜的对象,「搜索歌词中…」正在搜,兜底那档理论上到不了。词只来自字幕 / 文字稿的那一类哪一档都不给:搜到了也不显示。
-    /// 第四个字段 `offersEngineSettings`:「歌词引擎未运行」给一颗「打开设置」,翻到播放器页(歌词引擎那一行有「启用」)。
+    /// 第四个字段 `offersEngineSettings`:「歌词引擎未运行」给一颗「打开设置」,翻到「权限与服务」(歌词引擎那一行有「启用」)。
     private var emptyStateSpec: (icon: String, text: String, offersSearch: Bool, offersEngineSettings: Bool) {
         // 判定与优先级在 Core(`LyricsWindowEmptyState.resolve`,各档为什么排在那里见那边的注释,
         // selftest 钉着顺序),这里只配文案。
@@ -5610,10 +5618,31 @@ struct LyricsWindowView: View {
         }
     }
 
-    /// 「歌词引擎未运行」那颗「打开设置」:翻到播放器页,歌词引擎那一行有「启用」。
+    /// 「歌词引擎未运行」那颗「打开设置」:翻到播放器页的「权限与服务」,歌词引擎那一行有「启用」。
     private func openEngineSettings() {
-        AppActions.shared.requestSettings(.tab(.player))
-        AppActions.shared.openSettings?()
+        AppActions.shared.openSettings(path: SettingsDeepLink.engineServicePath)
+    }
+
+    /// 迷你窗口里的同一颗,小一号:最矮的窗口也要跟上面那句一起放得下。
+    @ViewBuilder
+    private var miniEngineSettingsButton: some View {
+        let label = Label(L10n.t("打开设置"), systemImage: "gearshape")
+            .font(.system(size: 11, weight: .medium))
+        if hasArtworkBackground {
+            Button { openEngineSettings() } label: {
+                label
+                    .foregroundStyle(.white.opacity(0.92))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+            }
+            .buttonStyle(SettingsGlassHoverButtonStyle())
+            .environment(\.colorScheme, .dark)
+            .clearGlassCapsule(rim: Color.white.opacity(0.28))
+        } else {
+            Button { openEngineSettings() } label: { label }
+                .settingsGlassButtons()
+                .controlSize(.small)
+        }
     }
 
     /// 这一行是不是把读音逐词标进正文了(标了就别再单独渲染一整行罗马音)。
@@ -7826,6 +7855,9 @@ private struct FloatingPanelLayout: Layout {
             if size.width > maxWidth {
                 size = panel.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
                 size.width = min(size.width, maxWidth)
+            } else {
+                let needed = panel.sizeThatFits(ProposedViewSize(width: size.width, height: nil)).width
+                size.width = FloatingPanelPlacement.width(ideal: size.width, needed: needed, container: bounds.width)
             }
             let preferred = CGPoint(x: x, y: grows == .bottom ? y : y - size.height)
             let window = CGRect(x: 0, y: -topInset, width: bounds.width, height: bounds.height + topInset)

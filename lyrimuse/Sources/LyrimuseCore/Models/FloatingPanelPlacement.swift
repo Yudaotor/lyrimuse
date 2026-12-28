@@ -13,6 +13,12 @@ public enum FloatingPanelPlacement {
         max(0, container - 2 * margin)
     }
 
+    /// 浮层该摆多宽:`ideal` 是问它理想尺寸报的,`needed` 是按 `ideal` 给它宽时实际占的。定了理想宽的浮层不管里面放不放得下
+    /// 都报那个宽(俄语「你的常听」两排分段比 300 宽),照它摆会伸出窗外,所以取宽的那个,再按窗口收。
+    public static func width(ideal: CGFloat, needed: CGFloat, container: CGFloat, margin: CGFloat = margin) -> CGFloat {
+        min(max(ideal, needed), maxLength(container: container, margin: margin))
+    }
+
     /// 一个方向上的起点:首选起点夹进 [lower + margin, upper - margin - length]。浮层比可用长度还长时贴 `lower + margin`。
     public static func origin(preferred: CGFloat, length: CGFloat, lower: CGFloat = 0, upper: CGFloat,
                               margin: CGFloat = margin) -> CGFloat {

@@ -2336,6 +2336,10 @@ func runLyricsWindowTests() {
         expectEqual(view.contains(".padding(.leading, anchor.maxX)") || view.contains(".padding(.leading, max(8, r.minX - 16))"), false,
                     "浮层落点(契约): 这几块面板不再按锚点直接 padding(那样不夹进窗口)")
         let layoutBody = sourceBody("private struct FloatingPanelLayout: Layout", in: view)
+        expectEqual([P.width(ideal: 300, needed: 300, container: 641), P.width(ideal: 300, needed: 425, container: 641), P.width(ideal: 300, needed: 900, container: 641)],
+                    [300, 425, 625], "浮层落点: 里面比理想宽放得宽时按实际的宽摆,再宽也不超过窗口")
+        expectEqual(layoutBody.contains("FloatingPanelPlacement.width(ideal: size.width, needed: needed, container: bounds.width)"), true,
+                    "浮层落点(契约): 摆之前按理想宽再量一次实际多宽")
         expectEqual(layoutBody.contains("FloatingPanelPlacement.frame(") && layoutBody.contains("FloatingPanelPlacement.maxLength("), true,
                     "浮层落点(契约): FloatingPanelLayout 收宽、夹位置都走 FloatingPanelPlacement")
         expectEqual(view.contains("moreMenuPanels(anchor: rect, topInset: geo.safeAreaInsets.top)"), true,

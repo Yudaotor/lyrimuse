@@ -210,8 +210,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSSound.beep()
             if reason == .accessibilityPermissionRequired {
                 AccessibilityPermission.shared.refresh()
-                AppActions.shared.requestSettings(.tab(.player))
-                AppActions.shared.openSettings?()
+                AppActions.shared.openSettings(path: SettingsDeepLink.permissionsPath)
             }
         }
         // 两项授权在生效时就记下「授权成功过」(PermissionGrantMemory),之后失效才说得出「授权已失效」;

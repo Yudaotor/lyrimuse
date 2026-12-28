@@ -203,7 +203,6 @@
 "2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key" = "Dal 1° dicembre 2026 lo scrobbling continua a funzionare, ma le funzioni di statistica richiedono una API Key di un membro Pro";
 "2026 年 12 月 1 日起，申请 API Key 和使用统计类功能需要订阅 Last.fm Pro，Scrobble 不受影响" = "Dal 1° dicembre 2026, per richiedere una API Key e usare le funzioni di statistica serve un abbonamento a Last.fm Pro. Lo scrobbling non è interessato";
 "3. 无需勾选「允许来自局域网的访问」" = "3. Lascia deselezionato “Allow access from LAN”";
-"30 天日均 %@" = "Media 30 giorni %@";
 "AMLL 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "AMLL ha rifiutato la richiesta (forse la tua rete o la tua regione è bloccata). Non significa che il brano sia senza testo";
 "API Key 或区域有误" = "La API Key o l’area non è corretta";
 "API Key 无效" = "La API Key non è valida";
@@ -2363,7 +2362,6 @@
 "最近一次解析时无任何歌词源应答，可能是当时网络不可用，并不代表这首歌曲无歌词。稍后将自动重试，也可立即重新自动匹配" = "Nessuna fonte dei testi ha risposto durante l’ultima ricerca, forse perché la rete non era disponibile; non significa che il brano non abbia un testo. Verrà fatto un nuovo tentativo automatico, oppure puoi riassociare ora";
 "最近一次评估" = "Ultima valutazione";
 "最近完成" = "Completati di recente";
-"最近播放" = "Riprodotte di recente";
 "最近收听" = "Ascolti recenti";
 "最近记录" = "Scrobble recenti";
 "最长 %@ 天" = "Più lunga: %@ giorni";
@@ -3556,7 +3554,7 @@
 "过去三年的今天及前后一周均无收听记录" = "Nessun ascolto in questo giorno, né nella settimana attorno, negli ultimi tre anni";
 "运行中" = "Attivo";
 "运行日志" = "Log attività";
-"近 %1$@ 天 · 最高 %2$@（%3$@）" = "Ultimi %1$@ giorni · picco %2$@ (%3$@)";
+"近 %1$@ 天 · 日均 %2$@ · 最高 %3$@（%4$@）" = "Ultimi %1$@ giorni · %2$@/giorno · picco %3$@ (%4$@)";
 "近 12 周的收听热力图（完整年历见设置中的统计页）" = "Mappa di calore ascolti delle ultime 12 settimane (l’anno intero è nella pagina Statistiche delle Impostazioni)";
 "近 30 天" = "Ultimi 30 giorni";
 "近 7 天" = "Ultimi 7 giorni";

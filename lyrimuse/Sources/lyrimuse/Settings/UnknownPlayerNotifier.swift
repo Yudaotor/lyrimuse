@@ -387,7 +387,7 @@ extension UnknownPlayerNotifier: UNUserNotificationCenterDelegate {
         if category == MediaChannelNotifier.categoryID {
             if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
                 await MainActor.run {
-                    AppActions.shared.requestSettings(.tab(.player))
+                    AppActions.shared.requestSettings(path: SettingsDeepLink.playersPath)
                     NSApp.activate(ignoringOtherApps: true)
                     AppActions.shared.openSettings?()
                 }
@@ -437,7 +437,7 @@ extension UnknownPlayerNotifier: UNUserNotificationCenterDelegate {
             // NSApp.activate 也要:通知点击时 App 可能还不是活跃状态,而 .accessory 策略下
             // (用户关了「在 Dock 中显示」)不先激活就"点了没反应"。
             await MainActor.run {
-                AppActions.shared.requestSettings(.tab(.player))
+                AppActions.shared.requestSettings(path: SettingsDeepLink.playersPath)
                 NSApp.activate(ignoringOtherApps: true)
                 AppActions.shared.openSettings?()
             }

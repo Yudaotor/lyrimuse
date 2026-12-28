@@ -297,6 +297,69 @@ func runLyricsWindowReviewTests() {
                     "选中按钮(契约): 译文键和歌词 / 播放记录键两处都用它")
     }
 
+    // MARK: 浮层的上下次序(07 章决策 261)
+    do {
+        let body = sourceBody("private var fullBody: some View", in: window)
+        func at(_ needle: String) -> Int? { body.range(of: needle).map { body.utf8.distance(from: body.startIndex, to: $0.lowerBound) } }
+        let corner = [at("LyricsWindowActionsCapsule(onArtwork:"), at("lyricsQueuePill(showPlayerPane:"), at("LyricsWindowActionCaption(currentTitle:"),
+                      at("WindowVolumeCapsule(onArtwork:"), at("windowActionsCapsule()")]
+        let panels = [at(".overlayPreferenceValue(MoreMenuButtonBoundsKey.self)"), at(".overlayPreferenceValue(TranslationMenuButtonBoundsKey.self)"),
+                      at(".overlayPreferenceValue(OutputMenuButtonBoundsKey.self)")]
+        expectEqual(corner.allSatisfy { $0 != nil } && panels.allSatisfy { $0 != nil }, true, "浮层次序: 认得出常驻按钮和三处弹出面板")
+        expectEqual((corner.compactMap { $0 }.max() ?? .max) < (panels.compactMap { $0 }.min() ?? 0), true,
+                    "浮层次序(契约): 弹出的面板都画在常驻按钮和说明条之后,小窗口里不被盖住")
+    }
+
+    // MARK: 「歌词引擎未运行」的「打开设置」(07 章决策 262)
+    do {
+        let engineRow = SettingsSearchCatalog.entries.first { $0.titleKey == "歌词引擎" }
+        let section = SettingsDeepLink.section(in: SettingsDeepLink.engineServicePath)
+        expectEqual([section?.storageKey, section?.value], [engineRow?.sectionKey, engineRow?.sectionValue],
+                    "打开引擎设置: 落到「歌词引擎」那一行所在的分段")
+        expectEqual(SettingsDeepLink(path: SettingsDeepLink.pagePath(of: SettingsDeepLink.engineServicePath)), .tab("player"),
+                    "打开引擎设置: 翻到播放器页")
+        expectEqual([SettingsDeepLink.permissionsPath, SettingsDeepLink.playersPath].map { SettingsDeepLink.section(in: $0)?.value },
+                    ["permissions", "players"], "打开设置: 权限、播放器两个分段的路径都认得")
+        expectEqual(sourceHas(sourceBody("private func openEngineSettings()", in: window), "AppActions.shared.openSettings(path: SettingsDeepLink.engineServicePath)"), true,
+                    "打开引擎设置(契约): 歌词窗口按路径翻过去")
+        let actions = sourceBody("func requestSettings(path: String)", in: source("lyrimuse/Settings/AppActions.swift"))
+        let writes = actions.range(of: "UserDefaults.standard.set(section.value, forKey: section.storageKey)")?.lowerBound
+        let turns = actions.range(of: "requestSettings(item)")?.lowerBound
+        expectEqual(writes != nil && turns != nil && writes! < turns!, true, "打开设置(契约): 先写分段、再翻页")
+        // 只写 `.tab(.player)` 会停在上次的分段。
+        expectEqual(appCodeOccurrences(of: "requestSettings(.tab(.player))"), [], "打开设置(契约): 去播放器页的都带分段")
+        let mini = sourceBody("private func miniLyrics(fontSize:", in: window)
+        expectEqual(sourceHas(mini, "let offersSettings = !plainOnly && emptyStateSpec.offersEngineSettings") && sourceHas(mini, "if offersSettings { miniEngineSettingsButton"), true,
+                    "打开引擎设置(契约): 迷你窗口也有这颗按钮")
+    }
+
+    // MARK: 长简介底边淡出(07 章决策 263)
+    do {
+        func shown(_ content: CGFloat, _ offset: CGFloat) -> [CGFloat]? { EditorialNotesScroll.thumb(viewport: 200, content: content, offset: offset).map { [$0.y, $0.height] } }
+        expectEqual([shown(150, 0), shown(200, 0)], [nil, nil], "长简介: 放得下就不画滚动条")
+        expectEqual([shown(400, 0), shown(400, 100), shown(400, 200)], [[0, 100], [50, 100], [100, 100]], "长简介: 滚动条从顶走到底,滚到底时贴着底边")
+        expectEqual([shown(400, -30), shown(400, 260)], [[0, 100], [100, 100]], "长简介: 回弹时滚动条不出界")
+        expectEqual(shown(100_000, 0)?.last, 24, "长简介: 再长也留得下能看见的一截")
+        let file = source("lyrimuse/UI/EditorialNotes.swift")
+        let notes = sourceBody("struct EditorialNotesContent: View {", in: file)
+        let scrolling = sourceBody("private struct EditorialScrollingText<Content: View>: View {", in: file)
+        expectEqual(sourceHas(notes, "EditorialScrollingText(height: maxTextHeight, ink: primary) { paragraph(card.text) }")
+                    && sourceHas(scrolling, "content .padding(.bottom, EditorialNotesScroll.fade)") && sourceHas(scrolling, ".frame(height: height) .mask {")
+                    && sourceHas(scrolling, "LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom) .frame(height: EditorialNotesScroll.fade)")
+                    && scrolling.contains("EditorialNotesScroll.thumb(viewport: height, content: frame.height, offset: -frame.minY)"), true,
+                    "长简介(契约): 底边淡出、有滚动条,末尾留出淡出那么高,高度仍是定的")
+        expectEqual(sourceHas(notes, "} else { paragraph(card.text) }"), true, "长简介(契约): 短的整段铺开,不加淡出")
+    }
+
+    // MARK: 停播页走势图的日均(07 章决策 264)
+    do {
+        let idle = source("lyrimuse/UI/IdleStandbyView.swift")
+        expectEqual(sourceBody("private func plot(size:", in: idle).contains("日均"), false, "停播页走势图(契约): 日均不写在曲线上")
+        expectEqual(sourceHas(sourceBody("private var trendCaption: String", in: idle),
+                              "String(format: L10n.t(\"近 %1$@ 天 · 日均 %2$@ · 最高 %3$@（%4$@）\"), \"\\(Self.sparkDays)\", Self.grouped(average), Self.grouped(peak),"), true,
+                    "停播页走势图(契约): 日均写在图下面那行说明里")
+    }
+
     // MARK: 取 App 名不带「.app」
     for (path, variable) in [("lyrimuse/LyricsManager/LyricsExternalEditor.swift", "app"), ("lyrimuse/Settings/AccessibilityPermission.swift", "$0"),
                              ("lyrimuse/Settings/BrowserPairing.swift", "url"), ("lyrimuse/SettingsView.swift", "url")] {
@@ -308,7 +371,9 @@ func runLyricsWindowReviewTests() {
     // MARK: 没连账号的播放记录
     do {
         let panel = source("lyrimuse/UI/RecentListensPanel.swift")
-        expectEqual(panel.contains("Text(L10n.t(\"播放记录\"))") && panel.contains("Text(L10n.t(\"暂无播放记录\"))")
+        expectEqual(sourceCount(panel, "Text(L10n.t(\"播放记录\"))") == 2 && !panel.contains("L10n.t(\"最近播放\")"), true,
+                    "播放记录(契约): 连没连账号标题都叫播放记录")
+        expectEqual(panel.contains("Text(L10n.t(\"暂无播放记录\"))")
                     && panel.contains("Text(L10n.t(\"这里显示本机记录的播放，连接账号可同步\"))") && !panel.contains("L10n.t(\"待补交的收听\")"), true,
                     "没连账号的播放记录(契约): 标题叫播放记录,空着时说这里是什么")
     }

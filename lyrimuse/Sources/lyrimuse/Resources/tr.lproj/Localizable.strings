@@ -151,7 +151,6 @@
 "2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key" = "1 Aralık 2026’dan itibaren skroplama her zamanki gibi çalışır, ancak istatistik özellikleri için Pro üyenin API Key’i gerekir";
 "2026 年 12 月 1 日起，申请 API Key 和使用统计类功能需要订阅 Last.fm Pro，Scrobble 不受影响" = "1 Aralık 2026’dan itibaren API Key almak ve istatistik özelliklerini kullanmak için Last.fm Pro aboneliği gerekiyor. Skroplama bundan etkilenmez";
 "3. 无需勾选「允许来自局域网的访问」" = "3. “Allow access from LAN” seçeneğini işaretlemeniz gerekmez";
-"30 天日均 %@" = "30 günlük ort. %@";
 "AMLL 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "AMLL isteği reddetti (ağınız veya bölgeniz engellenmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez";
 "API Key 或区域有误" = "API Key veya bölge hatalı";
 "API Key 无效" = "API Key geçersiz";
@@ -2240,7 +2239,6 @@
 "最近一次解析时无任何歌词源应答，可能是当时网络不可用，并不代表这首歌曲无歌词。稍后将自动重试，也可立即重新自动匹配" = "Son aramada hiçbir şarkı sözü kaynağı yanıt vermedi; büyük olasılıkla ağ kullanılamıyordu. Bu, parçanın sözsüz olduğu anlamına gelmez. Otomatik olarak yeniden denenecek; isterseniz şimdi otomatik yeniden eşleştirebilirsiniz";
 "最近一次评估" = "Son değerlendirme";
 "最近完成" = "Son Tamamlananlar";
-"最近播放" = "Son Çalınanlar";
 "最近收听" = "Son Dinlemeler";
 "最近记录" = "Son Skroplamalar";
 "最长 %@ 天" = "En uzun: %@ gün";
@@ -3417,7 +3415,7 @@
 "过去三年的今天及前后一周均无收听记录" = "Son üç yılda bu gün ve çevresindeki hafta içinde dinleme yok";
 "运行中" = "Çalışıyor";
 "运行日志" = "Etkinlik Günlüğü";
-"近 %1$@ 天 · 最高 %2$@（%3$@）" = "Son %1$@ gün · en yüksek %2$@ (%3$@)";
+"近 %1$@ 天 · 日均 %2$@ · 最高 %3$@（%4$@）" = "Son %1$@ gün · günde %2$@ · en yüksek %3$@ (%4$@)";
 "近 12 周的收听热力图（完整年历见设置中的统计页）" = "Son 12 haftanın dinleme ısı haritası (tüm yıl Ayarlar’daki İstatistikler sayfasında)";
 "近 30 天" = "Son 30 gün";
 "近 7 天" = "Son 7 gün";

@@ -132,6 +132,20 @@ public enum LyricsWindowScrollIndicator {
     public static func lyricsTrailing(windowWidth: CGFloat) -> CGFloat { max(32, windowWidth * 0.06) }
 }
 
+/// 长简介(歌曲、歌手、专辑)那块定高滚动区:底边淡出多高、右边那根滚动条画在哪(07 章决策 263)。
+public enum EditorialNotesScroll {
+    /// 底边淡出多高,约一行半。正文末尾留同样高的空,滚到底时最后一行是清楚的。
+    public static let fade: CGFloat = 28
+
+    /// 滚动条离滚动区顶多远、多长;正文放得下、不用滚时为 nil。`content` 含末尾那段空,`offset` 是滚过去多少(回弹时会出界,夹住)。
+    public static func thumb(viewport: CGFloat, content: CGFloat, offset: CGFloat) -> (y: CGFloat, height: CGFloat)? {
+        guard viewport > 0, content > viewport + 1 else { return nil }
+        let height = min(viewport, max(24, viewport * viewport / content))
+        let progress = min(1, max(0, offset / (content - viewport)))
+        return ((viewport - height) * progress, height)
+    }
+}
+
 /// 歌词窗口上下边缘那段渐隐:顶上先全透明(右上玻璃胶囊占着那一截),再爬到全显;底边淡出。位置按视口高的比例。
 public enum LyricsWindowEdgeFade {
     public static let topClear: CGFloat = 0.075

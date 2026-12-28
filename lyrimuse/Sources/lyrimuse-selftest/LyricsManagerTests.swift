@@ -262,7 +262,7 @@ func runLyricsManagerTests() {
         let detail = sourceBody("private func placeholderDetailView(", in: view)
         let downBranch = sourceBody("if nowPlaying.engineNotRunning {", in: detail)
         expectEqual(sourceHas(downBranch, #"Label(L10n.t("歌词引擎未运行"), systemImage: "exclamationmark.triangle")"#)
-                    && sourceHas(downBranch, "AppActions.shared.requestSettings(.tab(.player))")
+                    && sourceHas(downBranch, "AppActions.shared.openSettings(path: SettingsDeepLink.engineServicePath)")
                     && !sourceHas(downBranch, "cancelPlaceholderSearch()")
                     && !sourceHas(downBranch, #"L10n.t("正在搜索歌词…")"#),
                     true, "引擎未运行占位行: 详情页说「歌词引擎未运行」、给「打开设置」、不给「停止搜索」")

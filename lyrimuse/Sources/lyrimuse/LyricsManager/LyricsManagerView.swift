@@ -3538,14 +3538,13 @@ struct LyricsManagerView: View {
                 }
             }
             if nowPlaying.engineNotRunning {
-                // 引擎不在就没人在搜,也没人读「停止搜索」的取消信号:只说状态,给一颗翻到播放器页的「打开设置」
+                // 引擎不在就没人在搜,也没人读「停止搜索」的取消信号:只说状态,给一颗翻到「权限与服务」的「打开设置」
                 // (歌词引擎那一行有「启用」),同歌词窗口空状态。见 15 章决策 115。
                 ContentUnavailableView {
                     Label(L10n.t("歌词引擎未运行"), systemImage: "exclamationmark.triangle")
                 } actions: {
                     Button(L10n.t("打开设置")) {
-                        AppActions.shared.requestSettings(.tab(.player))
-                        AppActions.shared.openSettings?()
+                        AppActions.shared.openSettings(path: SettingsDeepLink.engineServicePath)
                     }
                     .settingsGlassButtons()
                 }

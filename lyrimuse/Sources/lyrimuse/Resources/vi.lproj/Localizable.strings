@@ -151,7 +151,6 @@
 "2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key" = "Từ ngày 1/12/2026, Scrobble vẫn hoạt động bình thường, nhưng các tính năng thống kê cần API Key của thành viên Pro";
 "2026 年 12 月 1 日起，申请 API Key 和使用统计类功能需要订阅 Last.fm Pro，Scrobble 不受影响" = "Từ ngày 1/12/2026, đăng ký API Key và dùng các tính năng thống kê cần gói Last.fm Pro. Scrobble không bị ảnh hưởng";
 "3. 无需勾选「允许来自局域网的访问」" = "3. Không cần chọn “Allow access from LAN”";
-"30 天日均 %@" = "TB 30 ngày %@";
 "AMLL 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "AMLL từ chối yêu cầu (có thể mạng hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời";
 "API Key 或区域有误" = "API Key hoặc khu vực không đúng";
 "API Key 无效" = "API Key không hợp lệ";
@@ -2240,7 +2239,6 @@
 "最近一次解析时无任何歌词源应答，可能是当时网络不可用，并不代表这首歌曲无歌词。稍后将自动重试，也可立即重新自动匹配" = "Lần tra cứu gần nhất không có nguồn lời nào phản hồi, có thể do mạng không khả dụng lúc đó, không có nghĩa là bài hát này không có lời. Lyrimuse sẽ tự động thử lại sau, hoặc bạn có thể tự động tìm lại ngay";
 "最近一次评估" = "Lần đánh giá gần nhất";
 "最近完成" = "Hoàn tất gần đây";
-"最近播放" = "Đã phát gần đây";
 "最近收听" = "Lượt phát gần đây";
 "最近记录" = "Scrobble gần đây";
 "最长 %@ 天" = "Dài nhất: %@ ngày";
@@ -3417,7 +3415,7 @@
 "过去三年的今天及前后一周均无收听记录" = "Ba năm qua không có lượt phát nào vào ngày này hay tuần xung quanh";
 "运行中" = "Đang chạy";
 "运行日志" = "Nhật ký hoạt động";
-"近 %1$@ 天 · 最高 %2$@（%3$@）" = "%1$@ ngày qua · cao nhất %2$@ (%3$@)";
+"近 %1$@ 天 · 日均 %2$@ · 最高 %3$@（%4$@）" = "%1$@ ngày qua · %2$@/ngày · cao nhất %3$@ (%4$@)";
 "近 12 周的收听热力图（完整年历见设置中的统计页）" = "Bản đồ nhiệt nghe nhạc 12 tuần qua (cả năm xem ở trang Thống kê trong Cài đặt)";
 "近 30 天" = "30 ngày qua";
 "近 7 天" = "7 ngày qua";

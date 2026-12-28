@@ -174,7 +174,7 @@ struct RecentListensPanel: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 8) {
-            Text(L10n.t("最近播放"))
+            Text(L10n.t("播放记录"))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(secondaryTextColor)
                 .fixedSize()
@@ -696,7 +696,7 @@ struct RecentListensPanel: View {
     }
 }
 
-/// 停播页「最近播放」的两种摆法,存在 `np:idleRecentStyle`。见 07 章决策 232。
+/// 停播页「播放记录」的两种摆法,存在 `np:idleRecentStyle`。见 07 章决策 232。
 enum RecentListStyle: String, CaseIterable {
     case albums, list
 

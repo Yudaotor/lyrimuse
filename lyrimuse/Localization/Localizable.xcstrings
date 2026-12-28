@@ -62709,107 +62709,6 @@
         }
       }
     },
-    "最近播放" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zuletzt gespielt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recently Played"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reproducido recientemente"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écoutés récemment"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "हाल ही में चलाए गए"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riprodotte di recente"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近再生した項目"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "최근 재생"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reproduções recentes"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Недавно прослушанные"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เล่นล่าสุด"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Son Çalınanlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Недавно відтворені"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã phát gần đây"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近播放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近播放"
-          }
-        }
-      }
-    },
     "最近记录" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -92456,103 +92355,103 @@
         }
       }
     },
-    "近 %1$@ 天 · 最高 %2$@（%3$@）" : {
+    "近 %1$@ 天 · 日均 %2$@ · 最高 %3$@（%4$@）" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Letzte %1$@ Tage · Spitze %2$@ (%3$@)"
+            "value" : "Letzte %1$@ Tage · %2$@/Tag · Spitze %3$@ (%4$@)"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last %1$@ days · peak %2$@ (%3$@)"
+            "value" : "Last %1$@ days · %2$@/day · peak %3$@ (%4$@)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Últimos %1$@ días · máx. %2$@ (%3$@)"
+            "value" : "Últimos %1$@ días · %2$@/día · máx. %3$@ (%4$@)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ derniers jours · pic %2$@ (%3$@)"
+            "value" : "%1$@ derniers jours · %2$@/jour · pic %3$@ (%4$@)"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पिछले %1$@ दिन · अधिकतम %2$@ (%3$@)"
+            "value" : "पिछले %1$@ दिन · दैनिक औसत %2$@ · अधिकतम %3$@ (%4$@)"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ultimi %1$@ giorni · picco %2$@ (%3$@)"
+            "value" : "Ultimi %1$@ giorni · %2$@/giorno · picco %3$@ (%4$@)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "過去%1$@日・最高%2$@（%3$@）"
+            "value" : "過去%1$@日・1日平均%2$@・最高%3$@（%4$@）"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "최근 %1$@일 · 최고 %2$@(%3$@)"
+            "value" : "최근 %1$@일 · 하루 평균 %2$@ · 최고 %3$@(%4$@)"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Últimos %1$@ dias · pico %2$@ (%3$@)"
+            "value" : "Últimos %1$@ dias · %2$@/dia · pico %3$@ (%4$@)"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дней: %1$@ · пик %2$@ (%3$@)"
+            "value" : "Дней: %1$@ · %2$@ в день · пик %3$@ (%4$@)"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ วันที่ผ่านมา · สูงสุด %2$@ (%3$@)"
+            "value" : "%1$@ วันที่ผ่านมา · เฉลี่ย %2$@/วัน · สูงสุด %3$@ (%4$@)"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Son %1$@ gün · en yüksek %2$@ (%3$@)"
+            "value" : "Son %1$@ gün · günde %2$@ · en yüksek %3$@ (%4$@)"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Днів: %1$@ · максимум %2$@ (%3$@)"
+            "value" : "Днів: %1$@ · %2$@ на день · максимум %3$@ (%4$@)"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ngày qua · cao nhất %2$@ (%3$@)"
+            "value" : "%1$@ ngày qua · %2$@/ngày · cao nhất %3$@ (%4$@)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "近 %1$@ 天 · 最高 %2$@（%3$@）"
+            "value" : "近 %1$@ 天 · 日均 %2$@ · 最高 %3$@（%4$@）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "近 %1$@ 天 · 最高 %2$@（%3$@）"
+            "value" : "近 %1$@ 天 · 日均 %2$@ · 最高 %3$@（%4$@）"
           }
         }
       }
@@ -368366,107 +368265,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 張專輯"
-          }
-        }
-      }
-    },
-    "30 天日均 %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30-Tage-Schnitt %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30-day avg %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Media de 30 días %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moy. sur 30 jours %@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30 दिन का औसत %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Media 30 giorni %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30日平均 %@"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30일 평균 %@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Média de 30 dias %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В среднем за 30 дней %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เฉลี่ย 30 วัน %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30 günlük ort. %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "У середньому за 30 днів %@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TB 30 ngày %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30 天日均 %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30 天日均 %@"
           }
         }
       }
