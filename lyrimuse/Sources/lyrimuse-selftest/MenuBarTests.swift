@@ -3197,6 +3197,13 @@ func runMenuBarTests() {
         expectEqual(menu.contains("if !coordinator.title.isEmpty, !coordinator.isCurrentTrackAdBreak, !coordinator.isRadioTalkBreak {"), true,
                     "右键菜单: 广告、电台串场不给偏移和搜索歌词")
         let quick = src("MenuBarPanelQuickSettings.swift")
+        // `textformat.abc`、`character.book.closed` 会按界面语言换字形,菜单跟面板格子用同一枚不变字的(06 章决策 88)。
+        expectEqual(sourceHas(menu, "L10n.t(\"显示译文\"), symbol: PanelQuickTarget.translation.symbolName,")
+                    && sourceHas(menu, "L10n.t(\"显示读音\"), symbol: PanelQuickTarget.romanization.symbolName,")
+                    && !menu.contains("\"textformat") && !menu.contains("\"character."), true,
+                    "右键菜单: 显示译文、显示读音跟菜单栏面板同一枚符号")
+        expectEqual(quick.contains("case .translation: return \"translate\"") && quick.contains("case .romanization: return \"character.phonetic\""), true,
+                    "右键菜单: 那两枚符号不随界面语言变字")
         expectEqual(quick.components(separatedBy: "= SliderCommitThrottle()").count - 1, 9,
                     "面板快捷设置: 字号 / 宽度 / 高度 / 歌词窗口字号缩放 / 两耳不等宽时的灵动岛展开宽九根滑杆拖动中节流提交")
         expectEqual(sourceHas(sourceBody("override func mouseDown(with event: NSEvent)", in: quick),

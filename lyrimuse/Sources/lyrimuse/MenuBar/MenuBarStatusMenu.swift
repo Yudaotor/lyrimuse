@@ -149,10 +149,10 @@ final class MenuBarStatusMenu: NSObject, NSMenuDelegate {
         }
         quick.addItem(.separator())
         // 译文 / 读音跟同名快捷键一个口径:悬浮歌词、歌词窗口两份一起切,有一处开着就打勾。
-        quick.addItem(toggle(L10n.t("显示译文"), symbol: "character.book.closed",
+        quick.addItem(toggle(L10n.t("显示译文"), symbol: PanelQuickTarget.translation.symbolName,
                              on: settings.overlayShowTranslation || settings.showTranslation,
                              action: #selector(toggleTranslation), shortcut: .toggleTranslationHotkey))
-        quick.addItem(toggle(L10n.t("显示读音"), symbol: "textformat.abc",
+        quick.addItem(toggle(L10n.t("显示读音"), symbol: PanelQuickTarget.romanization.symbolName,
                              on: settings.overlayShowRomanization || settings.showRomanization,
                              action: #selector(toggleRomanization), shortcut: .toggleRomanizationHotkey))
         quick.addItem(.separator())
