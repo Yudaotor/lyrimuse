@@ -843,6 +843,12 @@ func runPlaybackPositionTests() {
         expectEqual(LocalPlaybackSource.positionSourceTier(forBundleID: PlaybackPlayer.kuwo.bundleIdentifier) == .cleanExtrapolated
                     && !LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.kuwo.bundleIdentifier), true,
                     "gapless 领先: 酷我不估")
+        // MyGo 插件流换歌时系统那份的时长晚约 2 秒才到,这段里旧钟走过头,reported(新曲首读)与 overrun 都偏大、数值上落进自然连播窗口会触发;但它的开播锚点已由 MyGoSessionAnchor 按真实出声挪准,再估就白慢,carriesGaplessLead 挡掉。本地曲有时长、当场处理不触发。见 02 章决策 452。
+        expectEqual(LocalPlaybackSource.naturalAdvanceCorrection(reported: 1.774, overrun: 1.465) != nil, true,
+                    "gapless 领先: 前提 —— MyGo 插件流换歌(时长晚约 2 秒)数值上落进自然连播窗口")
+        expectEqual(LocalPlaybackSource.positionSourceTier(forBundleID: PlaybackPlayer.mygoMusic.bundleIdentifier) == .cleanExtrapolated
+                    && !LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.mygoMusic.bundleIdentifier), true,
+                    "gapless 领先: MyGo 在 cleanExtrapolated 档但开播锚点已挪准,不估")
         expectEqual(LocalPlaybackSource.carriesGaplessLead(tier: .noisyFloored, bundleID: PlaybackPlayer.qqMusic.bundleIdentifier), false,
                     "gapless 领先: 整秒地板源不校正")
         // 锚点滞后:酷狗晚打时有时无,不学平均值;汽水照旧。

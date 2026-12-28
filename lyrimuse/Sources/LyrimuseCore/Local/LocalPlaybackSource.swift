@@ -1516,6 +1516,10 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 酷我 不开:换歌时先翻「在放」再换歌名,停在歌尾的旧钟会在这半秒里走过头,被当成自然连播,旧歌的剩余时长被当成超前量
     /// 扣掉,离曲尾越远慢得越多;它播放中每 0.5~1 秒重发准锚点(`followsRepublishedAnchors`),这道校正的偏置却不随新锚点作废,
     /// 整首纠不回来。见 02 章决策 449。
+    ///
+    /// MyGo 不开:开播锚点已由 `MyGoSessionAnchor` 按真实出声挪准,换歌时旧钟走过头、旧歌剩余时长被当成超前量扣掉,准锚点再扣
+    /// 就白慢;系统那份对它的插件流没有时长,要等从 MyGo 界面读到时长才按换歌处理,这段延迟里旧钟走过头,本地曲有时长、当场处理不触发。
+    /// 见 02 章决策 452。
     public nonisolated static func carriesGaplessLead(tier: PositionSourceTier, bundleID: String?) -> Bool {
         if PlayerSubtitles.carriesSubtitles(bundleID: bundleID) { return false }
         if bundleID == PlaybackPlayer.plexamp.bundleIdentifier { return true }
@@ -1528,6 +1532,7 @@ public final class LocalPlaybackSource: ObservableObject {
         if bundleID == PlaybackPlayer.spotube.bundleIdentifier { return false }
         if bundleID == PlaybackPlayer.reamp.bundleIdentifier { return false }
         if bundleID == PlaybackPlayer.kuwo.bundleIdentifier { return false }
+        if bundleID == PlaybackPlayer.mygoMusic.bundleIdentifier { return false }
         return tier == .cleanExtrapolated || bundleID == PlaybackPlayer.spotify.bundleIdentifier
     }
 

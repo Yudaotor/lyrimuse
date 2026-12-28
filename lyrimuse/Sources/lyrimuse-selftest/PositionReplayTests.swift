@@ -206,6 +206,7 @@ func runPositionReplayTests() {
     replayWebEpisodeRateChange()
     replaySafariFloorReadingIgnored()
     replaySafariPreciseReadingOverNaturalBias()
+    replayMyGoGaplessLeadOff()
     replayCaptureLag()
     replaySodaAnchorLag()
     replaySodaAnchorLagSampleAge()
@@ -2178,6 +2179,32 @@ private func replaySafariPreciseReadingOverNaturalBias() {
     rig.tick(mediaControl(safariMediaID, "Miree", anchor: 0, elapsed: stream(32.4), duration: 242.61, capturedAt: at(32.4)), at: at(32.4))
     expectEqual(near(rig.shown(at: at(32.4)), page(32.4)), true,
                 "回放·Safari 精确读数叠自然切歌: 与页面的钟一致就不动(扣了旧偏置会被拉回 0.5s)")
+}
+
+/// MyGo 插件流换歌时系统那份的时长晚约 2 秒才到,这段延迟里旧钟外推走过头、旧歌剩余时长被当成超前量,数值上落进
+/// 自然连播窗口。开播锚点已由 MyGoSessionAnchor 按真实出声挪准,再估这道超前量就白慢,carriesGaplessLead 对它
+/// 返回 false 挡掉;同档(cleanExtrapolated)的别家(汽水)照常估。删掉那条 return false,MyGo 会和汽水一样
+/// 估出偏置,这里「偏置为 0」打红。见 02 章决策 452。
+@MainActor
+private func replayMyGoGaplessLeadOff() {
+    // 旧歌放到接近曲尾(时长 100、anchor 0、每 2 秒一拍到 98);换歌那一拍 now 已到 101.465,旧钟外推越过时长
+    // 1.465(= overrun),新曲首个带时长的读数 raw 1.774 → bias 0.309 落进自然连播窗口(naturalAdvanceCorrection 会估)。
+    func changeTrack(_ rig: ReplayRig, _ bundle: String) {
+        for t in stride(from: 0.0, through: 98, by: 2) {
+            rig.tick(mediaControl(bundle, "倒影", anchor: 0, elapsed: t, duration: 100, capturedAt: at(t)), at: at(t))
+        }
+        rig.tick(mediaControl(bundle, "再见", anchor: 0, elapsed: 1.774, duration: 180, capturedAt: at(101.465)), at: at(101.465))
+    }
+    let mgRig = ReplayRig("mygo-gapless-off")
+    changeTrack(mgRig, PlaybackPlayer.mygoMusic.bundleIdentifier)
+    expectEqual(near(mgRig.source.replayReportedBiasSecs, 0, 0.01), true,
+                "回放·MyGo 换歌时长晚到: 不估自然连播超前量,偏置为 0(实际 \(String(format: "%.3f", mgRig.source.replayReportedBiasSecs)))")
+    expectEqual(near(mgRig.shown(at: at(101.465)), 1.774, 0.03), true,
+                "回放·MyGo 换歌时长晚到: 屏上没被扣掉自然连播那段超前量")
+    let sdRig = ReplayRig("mygo-gapless-off-soda")
+    changeTrack(sdRig, PlaybackPlayer.soda.bundleIdentifier)
+    expectEqual(near(sdRig.source.replayReportedBiasSecs, 0.309, 0.03), true,
+                "回放·MyGo 换歌(对照汽水): 同档别家照常估出自然连播偏置 0.309(实际 \(String(format: "%.3f", sdRig.source.replayReportedBiasSecs)))")
 }
 
 /// helper 的暂停状态是权威值:元数据速率仍为 1 时,App 消费结果后也不能继续推进位置。

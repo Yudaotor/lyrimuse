@@ -1848,7 +1848,7 @@ func runPlayerIdentityTests() {
             .weread: (nil, []),
             .swinsian: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .plexamp: (nil, [.extendedControls, .repeatOne, .gaplessLead, .learnsAnchorLag, .arrivesWhole]),
-            .mygoMusic: (nil, [.favorite, .gaplessLead, .lateAnchorProbe]),
+            .mygoMusic: (nil, [.favorite, .lateAnchorProbe]),
             .audirvana: (nil, [.extendedControls, .repeatOne, .arrivesWhole]),
             .cog: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .seratoDJ: (nil, [.arrivesWhole]),
