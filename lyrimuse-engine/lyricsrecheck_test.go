@@ -153,7 +153,7 @@ func TestLyricsRecheckWiring(t *testing.T) {
 		"} else if recheck.due() && !enrichInflight[key] {",
 		"\t\t\trecheck.consumeLocked(key)\n",
 		"lyricsRescoreOpts{reasons: recheck.String()})",
-		"path, artist, title, searchAlbum, durationSecs, scored, picked, upgraded, opts.logAttrs()...)",
+		"path, key, artist, title, searchAlbum, durationSecs, scored, picked, upgraded, opts.logAttrs()...)",
 	} {
 		if !containsCode(s, want) {
 			t.Errorf("enrich.go 里要有: %q", want)

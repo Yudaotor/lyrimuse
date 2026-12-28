@@ -28,7 +28,7 @@ func TestDecisionSplitsEmptyFromUnanswered(t *testing.T) {
 	}
 	paths := map[string]func() *lyricsDecision{
 		"首次解析": func() *lyricsDecision {
-			return resolveTrackEnrichment(context.Background(), rescoreTestArtist, title, album, 180, "", nil, lyricsDecisionPathFirstResolve).LyricsDecision
+			return resolveTrackEnrichment(context.Background(), "", rescoreTestArtist, title, album, 180, "", nil, lyricsDecisionPathFirstResolve).LyricsDecision
 		},
 		"补空": func() *lyricsDecision {
 			put(enrichEntry{TS: 1})

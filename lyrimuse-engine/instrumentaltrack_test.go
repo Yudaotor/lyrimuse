@@ -78,7 +78,7 @@ func TestResolveInstrumentalVersionSkipsLyricSearch(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	var shown []enrichEntry
-	e := resolveTrackEnrichment(ctx, "某测试歌手不存在", "占位曲 (Instrumental)", "", 99, "",
+	e := resolveTrackEnrichment(ctx, "", "某测试歌手不存在", "占位曲 (Instrumental)", "", 99, "",
 		func(p enrichEntry) { shown = append(shown, p) }, lyricsDecisionPathFirstResolve)
 	if len(shown) != 1 || !shown[0].Instrumental || !shown[0].Lyrics.IsZero() {
 		t.Fatalf("开搜前先上屏一份纯音乐: %+v", shown)

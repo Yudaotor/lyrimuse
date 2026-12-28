@@ -105,7 +105,7 @@ func neteasePeripheralFields(ne neteaseInfo, durationSecs float64) enrichEntry {
 //
 // onScreen 是最近一次提交上屏的那一份(nil = 没有)。挑出来的是别的源、换过去却没有好处时,留在屏上那个源
 // (keepShownLyrics),日志带 kept_on_screen_over。首轮收齐后的补提交和最终定案都这样判。
-func lyricsEntryFromScored(decisionPath, artist, title, album string, durationSecs float64, ne neteaseInfo,
+func lyricsEntryFromScored(decisionPath, key, artist, title, album string, durationSecs float64, ne neteaseInfo,
 	scored []scoredLyricCandidateResult, skipped []string, queries []lyricQueryRecord,
 	provisional bool, shownFirst string, onScreen *scoredLyricCandidateResult) (enrichEntry, *scoredLyricCandidateResult) {
 	e := neteasePeripheralFields(ne, durationSecs)
@@ -122,7 +122,7 @@ func lyricsEntryFromScored(decisionPath, artist, title, album string, durationSe
 		picked = kept
 	}
 	e.LyricsDecision = newLyricsDecision(
-		decisionPath, artist, title, album, durationSecs, scored, picked, picked != nil)
+		decisionPath, key, artist, title, album, durationSecs, scored, picked, picked != nil)
 	if !provisional && shownFirst != "" && (picked == nil || picked.Source != shownFirst) {
 		extra = append(extra, "provisional_winner", shownFirst)
 	}

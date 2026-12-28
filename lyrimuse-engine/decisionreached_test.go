@@ -37,7 +37,7 @@ func TestDecisionRecordsWhetherAnySourceAnswered(t *testing.T) {
 			}
 		}
 		resetSourceCachesForTest(t)
-		check("首次解析", resolveTrackEnrichment(context.Background(), rescoreTestArtist, title, album, 180, "", nil, lyricsDecisionPathFirstResolve).LyricsDecision)
+		check("首次解析", resolveTrackEnrichment(context.Background(), "", rescoreTestArtist, title, album, 180, "", nil, lyricsDecisionPathFirstResolve).LyricsDecision)
 
 		resetSourceCachesForTest(t)
 		enrichMu.Lock()

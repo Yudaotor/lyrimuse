@@ -663,7 +663,7 @@ func applyShareRound(keys []string, own []*songPlanLyrics, snap []enrichEntry, s
 			roma = generatedRomaFor(top.Lyrics, "", entrySongLanguage(top.Source, top.Lyrics, top.LyricsRoma, round.Scored),
 				nextLyricsKana("", top.Lyrics, top.LyricsYRC, round.Scored))
 		}
-		d = buildLyricsDecision(lyricsDecisionPathSongEntityShare, round.Artist, round.Title, round.Album, round.Duration, round.Scored, top, true)
+		d = buildLyricsDecision(lyricsDecisionPathSongEntityShare, round.Key, round.Artist, round.Title, round.Album, round.Duration, round.Scored, top, true)
 		d.SourcesSkipped, d.statsSkips, d.statsAsked, d.QueriesTried = round.skipped, round.statsSkips, round.statsAsked, round.queries
 		d.SourcesEmpty, d.SourcesUnanswered = round.empty, round.unanswered
 		d.BorrowsOff = round.borrowsOff

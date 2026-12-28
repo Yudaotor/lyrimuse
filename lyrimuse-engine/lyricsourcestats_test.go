@@ -230,7 +230,7 @@ func TestLyricSourceStatsSkipsBackgroundRefill(t *testing.T) {
 	key := enrichKey("Prince", "Kiss", "")
 	enrichPlayingKey.Store(&key)
 	refill := func(title string) {
-		noteLyricSourceDecision(&lyricsDecision{Path: lyricsDecisionPathRefill, QueryArtist: "Prince", QueryTitle: title,
+		noteLyricSourceDecision(&lyricsDecision{Path: lyricsDecisionPathRefill, entryKey: enrichKey("Prince", title, ""), QueryArtist: "Prince", QueryTitle: title,
 			statsAsked: []string{"qq", "kugou", "kuwo", "migu"}, SourcesResponded: []string{"qq", "kugou", "kuwo"},
 			Candidates: []lyricsDecisionCandidate{{Source: "qq", Score: 900}, {Source: "kugou", Score: 800}, {Source: "kuwo", Score: 700}}})
 	}

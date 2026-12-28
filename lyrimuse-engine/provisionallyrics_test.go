@@ -45,7 +45,7 @@ func TestLyricsEntryFromScored(t *testing.T) {
 	}
 	ne := neteaseInfo{Cover: "https://example.invalid/c.jpg", Album: "A", SongURL: "https://example.invalid/s"}
 	q := []lyricQueryRecord{{Artist: "x", Title: "y"}}
-	e, picked := lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "x", "y", "A", 200, ne, scored, []string{"lrclib"}, q, false, "", nil)
+	e, picked := lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "", "x", "y", "A", 200, ne, scored, []string{"lrclib"}, q, false, "", nil)
 	if picked == nil || picked.Source != "kugou" {
 		t.Fatalf("picked=%+v", picked)
 	}
@@ -61,7 +61,7 @@ func TestLyricsEntryFromScored(t *testing.T) {
 		t.Fatalf("决策存档: %+v", e.LyricsDecision)
 	}
 
-	e, picked = lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "x", "y", "A", 200, ne, scored[1:], nil, nil, false, "", nil)
+	e, picked = lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "", "x", "y", "A", 200, ne, scored[1:], nil, nil, false, "", nil)
 	if picked != nil || !e.Lyrics.IsZero() || e.LyricsDecisionApplied != nil || e.LyricsDecision == nil {
 		t.Fatalf("选不出歌词:只留决策存档,不写出处 %+v", e)
 	}
@@ -77,7 +77,7 @@ func TestProvisionalLyricsIsWired(t *testing.T) {
 	src := string(data)
 	for _, needle := range []string{
 		"roundCtx = withProvisionalLyrics(roundCtx, func(ne neteaseInfo, scored []scoredLyricCandidateResult) {",
-		"e, picked := lyricsEntryFromScored(decisionPath, artist, title, searchAlbum, durationSecs, ne, scored,",
+		"e, picked := lyricsEntryFromScored(decisionPath, key, artist, title, searchAlbum, durationSecs, ne, scored,",
 		"round.skippedSources(), queries.queries(), false, provisionalSource, lastShown)",
 		"shown := *picked\n\t\t\t\tonScreen = &shown\n",
 		"\tif rescue || romaRetry || len(missing) > 0 {\n\t\tnotifyProvisionalLyrics(ctx, ne, results)\n",
@@ -153,7 +153,7 @@ func TestKeepShownLyrics(t *testing.T) {
 	prev := log.Writer()
 	log.SetOutput(&buf)
 	defer log.SetOutput(prev)
-	e, picked := lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "a", "t", "", 0, neteaseInfo{}, scored, nil, nil, false, "kugou", &onScreen)
+	e, picked := lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "", "a", "t", "", 0, neteaseInfo{}, scored, nil, nil, false, "kugou", &onScreen)
 	if picked == nil || picked.Source != "kugou" || e.LyricsSource != "kugou" || e.LyricsDecision.Winner != "kugou" {
 		t.Fatalf("看不出差别该留在屏上那个源: picked=%+v source=%q", picked, e.LyricsSource)
 	}
@@ -294,7 +294,7 @@ func TestProvisionalKeepsCloseShownLyrics(t *testing.T) {
 	run := func(final []scoredLyricCandidateResult) (sources []string) {
 		var onScreen *scoredLyricCandidateResult
 		ctx := withProvisionalLyrics(context.Background(), func(ne neteaseInfo, r []scoredLyricCandidateResult) {
-			if _, p := lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "a", "t", "", 0, ne, r, nil, nil, true, "", onScreen); p != nil {
+			if _, p := lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "", "a", "t", "", 0, ne, r, nil, nil, true, "", onScreen); p != nil {
 				sources = append(sources, p.Source)
 				s := *p
 				onScreen = &s
@@ -305,7 +305,7 @@ func TestProvisionalKeepsCloseShownLyrics(t *testing.T) {
 			t.Fatal("用例前提:先上屏")
 		}
 		notifyProvisionalLyrics(ctx, neteaseInfo{}, final)
-		_, p := lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "a", "t", "", 0, neteaseInfo{}, final, nil, nil, false, "kugou", onScreen)
+		_, p := lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "", "a", "t", "", 0, neteaseInfo{}, final, nil, nil, false, "kugou", onScreen)
 		return append(sources, p.Source)
 	}
 	if got := strings.Join(run([]scoredLyricCandidateResult{winner, shown}), " "); got != "kugou kugou" {

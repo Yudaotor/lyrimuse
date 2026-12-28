@@ -23,7 +23,7 @@ func TestBuildLyricsDecisionCopiesDisplayFields(t *testing.T) {
 		ScoreTerms:                 []scoreTerm{{Kind: "duration", Points: 252}},
 	}}
 	d := buildLyricsDecision(
-		lyricsDecisionPathFirstResolve, "陈奕迅", "Shall We Dance (Live)", "专辑",
+		lyricsDecisionPathFirstResolve, "", "陈奕迅", "Shall We Dance (Live)", "专辑",
 		222, scored, &scored[0], true)
 
 	if len(d.Candidates) != 1 {

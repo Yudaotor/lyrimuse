@@ -18,7 +18,7 @@ func TestBuildLyricsDecisionOmitsLyricsText(t *testing.T) {
 			Title:      "悟空", Artist: "戴荃", Album: "悟空"},
 		{Source: "lrclib", Lyrics: "ANOTHER_BODY", Score: 83},
 	}
-	d := buildLyricsDecision("first-resolve", "戴荃", "悟空", "悟空", 289.5, scored, &scored[0], true)
+	d := buildLyricsDecision("first-resolve", "", "戴荃", "悟空", "悟空", 289.5, scored, &scored[0], true)
 	blob, err := json.Marshal(d)
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
@@ -42,7 +42,7 @@ func TestBuildLyricsDecisionKeepsRejectedCandidates(t *testing.T) {
 		{Source: "kugou", Score: -1,
 			ScoreTerms: []scoreTerm{{Kind: "rejectNotTimed", Points: 0}}},
 	}
-	d := buildLyricsDecision("upgrade", "a", "t", "", 200, scored, &scored[0], false)
+	d := buildLyricsDecision("upgrade", "", "a", "t", "", 200, scored, &scored[0], false)
 	if len(d.SourcesResponded) != 2 {
 		t.Fatalf("负分候选的源没算进应答清单: %v", d.SourcesResponded)
 	}
@@ -64,7 +64,7 @@ func TestBuildLyricsDecisionNoWinner(t *testing.T) {
 	scored := []scoredLyricCandidateResult{
 		{Source: "lrclib", Score: -1, Instrumental: true},
 	}
-	d := buildLyricsDecision("first-resolve", "a", "t", "", 0, scored, nil, false)
+	d := buildLyricsDecision("first-resolve", "", "a", "t", "", 0, scored, nil, false)
 	if d.Winner != "" || d.Applied {
 		t.Fatalf("无胜者时 winner/applied 应为空/false: %+v", d)
 	}
@@ -93,7 +93,7 @@ func TestLogLyricsDecisionLine(t *testing.T) {
 			{Source: "qq", Lyrics: "SECRET_BODY_C", Score: 402},
 		}
 		out := capture(func() {
-			buildLyricsDecision(lyricsDecisionPathFirstResolve, "戴荃", "悟空", "悟空", 289.5, scored, &scored[1], true)
+			buildLyricsDecision(lyricsDecisionPathFirstResolve, "", "戴荃", "悟空", "悟空", 289.5, scored, &scored[1], true)
 		})
 
 		for _, want := range []string{
@@ -117,7 +117,7 @@ func TestLogLyricsDecisionLine(t *testing.T) {
 
 	t.Run("一个候选都没选出", func(t *testing.T) {
 		out := capture(func() {
-			buildLyricsDecision(lyricsDecisionPathRefill, "a", "t", "", 0, nil, nil, false)
+			buildLyricsDecision(lyricsDecisionPathRefill, "", "a", "t", "", 0, nil, nil, false)
 		})
 		// 没胜者时要明确写出来,不能留空 —— 空值在 key=value 里读起来像是字段丢了。
 		if !strings.Contains(out, "winner=(none)") || !strings.Contains(out, "applied=false") {
@@ -130,7 +130,7 @@ func TestLogLyricsDecisionLine(t *testing.T) {
 			{Source: "netease", Score: 500, RetryMethod: "title-reverse", RetriedTitle: "春雷"},
 		}
 		out := capture(func() {
-			buildLyricsDecision(lyricsDecisionPathUpgrade, "DAOKO", "打上花火", "", 0, scored, &scored[0], true)
+			buildLyricsDecision(lyricsDecisionPathUpgrade, "", "DAOKO", "打上花火", "", 0, scored, &scored[0], true)
 		})
 		// 歌词张冠李戴多半出在反查轮,来路必须带上。
 		if !strings.Contains(out, "retry_method=title-reverse") || !strings.Contains(out, "corrected_title=春雷") {
@@ -144,7 +144,7 @@ func TestLogLyricsDecisionLine(t *testing.T) {
 			scored = append(scored, scoredLyricCandidateResult{Source: "kugou", Score: 100 - i})
 		}
 		out := capture(func() {
-			buildLyricsDecision(lyricsDecisionPathUpgrade, "a", "t", "", 0, scored, &scored[0], true)
+			buildLyricsDecision(lyricsDecisionPathUpgrade, "", "a", "t", "", 0, scored, &scored[0], true)
 		})
 		// 别名轮会给同一个源带回好几条,不封顶单行能冲到几百字节。
 		if !strings.Contains(out, "+5") {
@@ -156,17 +156,17 @@ func TestLogLyricsDecisionLine(t *testing.T) {
 	t.Run("先上屏与最终定案合成一行", func(t *testing.T) {
 		scored := []scoredLyricCandidateResult{{Source: "qq", Lyrics: "[00:01.00]a", Score: 900}}
 		if out := capture(func() {
-			lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "a", "t", "", 0, neteaseInfo{}, scored, nil, nil, true, "", nil)
+			lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "", "a", "t", "", 0, neteaseInfo{}, scored, nil, nil, true, "", nil)
 		}); strings.Contains(out, "lyrics decision") {
 			t.Errorf("先上屏那一份不该落 Info: %q", out)
 		}
 		if out := capture(func() {
-			lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "a", "t", "", 0, neteaseInfo{}, scored, nil, nil, false, "qq", nil)
+			lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "", "a", "t", "", 0, neteaseInfo{}, scored, nil, nil, false, "qq", nil)
 		}); !strings.Contains(out, "lyrics decision") || strings.Contains(out, "provisional_winner") {
 			t.Errorf("最终定案要落 Info;胜者跟先上屏的一样时不带 provisional_winner: %q", out)
 		}
 		if out := capture(func() {
-			lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "a", "t", "", 0, neteaseInfo{}, scored, nil, nil, false, "kugou", nil)
+			lyricsEntryFromScored(lyricsDecisionPathFirstResolve, "", "a", "t", "", 0, neteaseInfo{}, scored, nil, nil, false, "kugou", nil)
 		}); !strings.Contains(out, "provisional_winner=kugou") {
 			t.Errorf("先上屏的是另一个源时要带上 provisional_winner: %q", out)
 		}
@@ -179,13 +179,13 @@ func TestLogLyricsDecisionLine(t *testing.T) {
 		scored := []scoredLyricCandidateResult{{Source: "qq", Score: 900}}
 		noteEnrichPlayingKey(enrichKey("Other", "Song", ""))
 		if out := capture(func() {
-			buildLyricsDecision(lyricsDecisionPathRescore, "a", "t", "", 0, scored, &scored[0], false)
+			buildLyricsDecision(lyricsDecisionPathRescore, enrichKey("a", "t", ""), "a", "t", "", 0, scored, &scored[0], false)
 		}); strings.Contains(out, "lyrics decision") {
 			t.Errorf("没在播的重新打分不该落 Info: %q", out)
 		}
 		noteEnrichPlayingKey(enrichKey("a", "t", ""))
 		if out := capture(func() {
-			buildLyricsDecision(lyricsDecisionPathRescore, "a", "t", "", 0, scored, &scored[0], false)
+			buildLyricsDecision(lyricsDecisionPathRescore, enrichKey("a", "t", ""), "a", "t", "", 0, scored, &scored[0], false)
 		}); !strings.Contains(out, "path=rescore playing=true") {
 			t.Errorf("在播那首的重新打分要落 Info 并标 playing=true: %q", out)
 		}
@@ -198,7 +198,7 @@ func TestBuildLyricsDecisionKeepsTrackFoundNoLyrics(t *testing.T) {
 		{Source: "netease", Score: -1, TrackFoundNoLyrics: true},
 		{Source: "lrclib", Score: 83},
 	}
-	d := buildLyricsDecision("first-resolve", "a", "t", "", 0, scored, &scored[1], true)
+	d := buildLyricsDecision("first-resolve", "", "a", "t", "", 0, scored, &scored[1], true)
 	if len(d.Candidates) != 2 || !d.Candidates[0].TrackFoundNoLyrics || d.Candidates[1].TrackFoundNoLyrics {
 		t.Fatalf("存档里没带上「有歌无词」标记: %+v", d.Candidates)
 	}

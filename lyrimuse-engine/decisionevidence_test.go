@@ -56,7 +56,7 @@ func TestConsensusPeersReachDecisionJSON(t *testing.T) {
 	// 一路到 JSON。App 侧 LyricsResolutionDecision.Candidate.consensusPeers 走
 	// .convertFromSnakeCase,对应的键名必须是 consensus_peers。
 	win := bySource["qq"]
-	d := buildLyricsDecision(lyricsDecisionPathFirstResolve, "someone", "song", "", 0, scored, &win, true)
+	d := buildLyricsDecision(lyricsDecisionPathFirstResolve, "", "someone", "song", "", 0, scored, &win, true)
 	blob, err := json.Marshal(d)
 	if err != nil {
 		t.Fatal(err)
@@ -96,7 +96,7 @@ func TestQueriesTriedReachDecisionJSON(t *testing.T) {
 			got[2].Sources, want)
 	}
 
-	d := buildLyricsDecision(lyricsDecisionPathFirstResolve, "音樂頑童", "Musiq Soulchild - Buddy", "", 0, nil, nil, false)
+	d := buildLyricsDecision(lyricsDecisionPathFirstResolve, "", "音樂頑童", "Musiq Soulchild - Buddy", "", 0, nil, nil, false)
 	d.QueriesTried = got
 	blob, err := json.Marshal(d)
 	if err != nil {

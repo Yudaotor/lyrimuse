@@ -175,7 +175,7 @@ func TestLowConfidenceOtherRecordingResolvePaths(t *testing.T) {
 	}{{180, false}, {400, true}} {
 		report = c.report
 		resetDeezerCacheForTest(t)
-		e := resolveTrackEnrichment(context.Background(), rescoreTestArtist, "Cut Song", "Some Album", 400, "", nil, lyricsDecisionPathFirstResolve)
+		e := resolveTrackEnrichment(context.Background(), "", rescoreTestArtist, "Cut Song", "Some Album", 400, "", nil, lyricsDecisionPathFirstResolve)
 		check("首次解析", e, c.wantTimed)
 		if !c.wantTimed {
 			if d := e.LyricsDecision; d == nil || d.Winner != "" || len(d.Candidates) == 0 || d.Candidates[0].Score != lyricScoreFloor {

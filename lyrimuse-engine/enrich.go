@@ -2514,7 +2514,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	// 不算完整评估,留着上一次全源那轮的记录。
 	if len(opts.onlySources) == 0 || picked != nil {
 		e.LyricsDecision = buildLyricsDecision(
-			path, artist, title, searchAlbum, durationSecs, scored, picked, upgraded, opts.logAttrs()...)
+			path, key, artist, title, searchAlbum, durationSecs, scored, picked, upgraded, opts.logAttrs()...)
 		e.LyricsDecision.SourcesSkipped = roundSkipped
 		e.LyricsDecision.SourcesReached = round.reachedRecord()
 		e.LyricsDecision.SourcesEmpty, e.LyricsDecision.SourcesUnanswered = round.replies(e.LyricsDecision.SourcesResponded)
@@ -2958,7 +2958,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 	keep := decidable && picked != nil && rescoreKeepsLyrics(compared, scored, picked, opts.manual, contradicted)
 	if decidable {
 		e.LyricsDecision = buildLyricsDecision(
-			opts.decisionPath(lyricsDecisionPathRescore), artist, title, searchAlbum, durationSecs, scored, picked,
+			opts.decisionPath(lyricsDecisionPathRescore), key, artist, title, searchAlbum, durationSecs, scored, picked,
 			picked != nil && !keep && (!e.Lyrics.EqualString(picked.Lyrics) || gainsWordTiming(e, picked)))
 		e.LyricsDecision.SourcesSkipped = skipped
 		e.LyricsDecision.SourcesEmpty, e.LyricsDecision.SourcesUnanswered = empty, unanswered
@@ -3451,7 +3451,7 @@ func resolveEnrichAsync(ctx context.Context, key, artist, title, album, bundleID
 	}
 	// 放的是空间音频版、报的时长比目录里这一首长出几秒:按目录时长搜,记下的时长也是它(见 firstResolveCatalogDuration)。
 	durationSecs = firstResolveCatalogDuration(ctx, key, durationSecs)
-	e := resolveTrackEnrichment(ctx, artist, title, album, durationSecs, deviceCoverURL, early, lyricsDecisionPathFirstResolve)
+	e := resolveTrackEnrichment(ctx, key, artist, title, album, durationSecs, deviceCoverURL, early, lyricsDecisionPathFirstResolve)
 	if deviceCoverURL == "" && isNewTrack && e.CoverSource == "device" {
 		// 收尾那次才取到的设备封面同样可能是占位图,照开头取到时一样再核几档。
 		go settleDeviceCover(context.WithoutCancel(ctx), key, artist, title, album, bundleID)
@@ -3861,7 +3861,7 @@ func backfillPeripheralFields(ctx context.Context, key, artist, title, album str
 	// deviceCoverURL 传空串,理由见 resolveTrackEnrichment 参数注释:补的是已存在条目的
 	// 外围字段,补的这一刻播的多半已经是别的歌,不能假装这是"正在播的这首"。设备封面的
 	// 升级另有专门路径(applyDeviceCoverUpgrade),不走这里。
-	fresh := resolveTrackEnrichment(ctx, artist, title, album, durationSecs, "", nil, lyricsDecisionPathPeripheral)
+	fresh := resolveTrackEnrichment(ctx, key, artist, title, album, durationSecs, "", nil, lyricsDecisionPathPeripheral)
 	// 换封面判定用的专辑名:播放器没报时是 Apple 目录回填的那个(刚才 resolveTrackEnrichment 里已经同步查过,
 	// 这里只读缓存)。必须在取 enrichMu 之前算,理由见 trackEnrichment 里同一行的注释。
 	coverAlbum := coverAlbumForTrack(ctx, artist, title, album, durationSecs)
@@ -4027,8 +4027,9 @@ func backfillPeripheralFields(ctx context.Context, key, artist, title, album str
 // 调用点)会传非空值;backfillPeripheralFields(补的是已有条目,补的时候播的多半已经
 // 是别的歌)、covercli.go(手动 CLI,没有实时播放上下文)都传空串,走原有级联。
 //
-// decisionPath 是这一轮决策存档与 trace 标的来路(lyricsDecisionPath*),由调用方按自己是哪条路径给。
-func resolveTrackEnrichment(ctx context.Context, artist, title, album string, durationSecs float64, deviceCoverURL string, onLyrics func(enrichEntry), decisionPath string) enrichEntry {
+// decisionPath 是这一轮决策存档与 trace 标的来路(lyricsDecisionPath*),由调用方按自己是哪条路径给。key 是这一轮写进哪条条目,
+// 只用来给决策和 trace 标是哪首,不参与检索。
+func resolveTrackEnrichment(ctx context.Context, key, artist, title, album string, durationSecs float64, deviceCoverURL string, onLyrics func(enrichEntry), decisionPath string) enrichEntry {
 	// 播放器没报专辑时歌词拿 YouTube Music 登记的专辑去搜、去打分(见 lyricsSearchAlbum)。只进歌词这一段:封面那段照旧
 	// 按真实入参 album,登记专辑由 finishTrackEnrichment 自己取来挑封面,不写成 cover_album。
 	searchAlbum, listedAlbum := lyricsSearchAlbum(ctx, album, "", durationSecs, artist, title)
@@ -4084,7 +4085,7 @@ func resolveTrackEnrichment(ctx context.Context, artist, title, album string, du
 			shownMu.Lock()
 			shownNow := onScreen
 			shownMu.Unlock()
-			if p, picked := lyricsEntryFromScored(decisionPath, artist, title, searchAlbum, durationSecs, ne, scored,
+			if p, picked := lyricsEntryFromScored(decisionPath, key, artist, title, searchAlbum, durationSecs, ne, scored,
 				round.skippedSources(), queries.queries(), true, "", shownNow); picked != nil {
 				p.LyricsListedAlbum = listedAlbum
 				p.LyricsNativeVideoID = kasetNativeLyricsVideoID(ctx, round, scored)
@@ -4122,7 +4123,7 @@ func resolveTrackEnrichment(ctx context.Context, artist, title, album string, du
 	shownMu.Lock()
 	provisionalSource, lastShown := shownFirst, onScreen
 	shownMu.Unlock()
-	e, picked := lyricsEntryFromScored(decisionPath, artist, title, searchAlbum, durationSecs, ne, scored,
+	e, picked := lyricsEntryFromScored(decisionPath, key, artist, title, searchAlbum, durationSecs, ne, scored,
 		round.skippedSources(), queries.queries(), false, provisionalSource, lastShown)
 	if e.LyricsDecision != nil {
 		// 跟重试、重评那几条路径同一个口径(statsSkips):排队、额度、后台暂停跳过的不算这个源的这一轮,原名那一轮问到过的
@@ -4139,9 +4140,7 @@ func resolveTrackEnrichment(ctx context.Context, artist, title, album string, du
 	e.LyricsPluginMajors = round.pluginMajorVersions()
 	recordISRCs(&e, recordingISRCsFromScored(lyricSourceISRC(ctx, artist, title, searchAlbum), scored, durationSecs, title, album))
 	e.LyricsNativeVideoID = kasetNativeLyricsVideoID(ctx, round, scored)
-	// 首次解析这里拿不到 key(它由上层 trackEnrichment 用**未转简体**的原始标签拼),
-	// 用查询词拼一个等价形状 —— trace 是流水账,要的是"能对上是哪首歌",不参与任何查找。
-	traceLyricsDecision(artist+"|"+title+"|"+album, e.LyricsDecision)
+	traceLyricsDecision(key, e.LyricsDecision)
 	if picked == nil {
 		// 没有任何源给出可用歌词——查一下有没有依据说这是纯音乐(scored 里搭车带着的
 		// 联网标记,或汽水客户端的本地队列缓存;见 instrumentalFromScored 与

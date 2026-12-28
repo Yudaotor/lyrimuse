@@ -44,7 +44,10 @@ type lyricsDecision struct {
 	// 没有意义,先看它。
 	ScoringVersion  int `json:"scoring_version"`
 	ScoringRevision int `json:"scoring_revision,omitempty"`
-	// 实际发给各源的查询词(已 toSimplified)和校验用的曲长 —— 决策的完整输入。
+	// entryKey:这一轮评估的是哪条条目(缓存 key),不落盘。认在不在播只看它(lyricsDecisionIsPlaying)。
+	entryKey string
+	// 这一轮的查询词和校验用的曲长 —— 决策的完整输入。首次解析、resync-lyrics 记的是 searchQueryFields 改写过的,别的路径记播放器
+	// 报的(歌名剥过括号);都不能拿来跟缓存 key 比。
 	QueryArtist  string  `json:"query_artist,omitempty"`
 	QueryTitle   string  `json:"query_title,omitempty"`
 	QueryAlbum   string  `json:"query_album,omitempty"`
@@ -211,11 +214,12 @@ func lyricsDecisionPaths() []string {
 
 // buildLyricsDecision 把一轮完整评估固化成决策记录。picked 传 nil 表示没选出;
 // applied 表示这次评估的胜者有没有真的写进缓存(见 lyricsDecision.Applied);extra 追加进决策日志那一行。
+// key 是评估的那条条目的缓存 key(没有条目的一次性命令传空串),别传拿查询词拼的。
 func buildLyricsDecision(
-	path, artist, title, album string, durationSecs float64,
+	path, key, artist, title, album string, durationSecs float64,
 	scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult, applied bool, extra ...any,
 ) *lyricsDecision {
-	d := newLyricsDecision(path, artist, title, album, durationSecs, scored, picked, applied)
+	d := newLyricsDecision(path, key, artist, title, album, durationSecs, scored, picked, applied)
 	logLyricsDecision(d, picked, false, extra...)
 	return d
 }
@@ -223,11 +227,12 @@ func buildLyricsDecision(
 // newLyricsDecision 同 buildLyricsDecision,只是不记决策日志:调用方自己按场合记(首次解析的先上屏
 // 那一份,见 lyricsEntryFromScored)。
 func newLyricsDecision(
-	path, artist, title, album string, durationSecs float64,
+	path, key, artist, title, album string, durationSecs float64,
 	scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult, applied bool,
 ) *lyricsDecision {
 	d := &lyricsDecision{
 		Path:             path,
+		entryKey:         key,
 		DecidedAt:        time.Now().Unix(),
 		ScoringVersion:   lyricsScoringVersion,
 		ScoringRevision:  lyricsScoringRevision,
@@ -317,13 +322,10 @@ func decisionSongDurationSecs(d *lyricsDecision) float64 {
 // 源本身有十一个,别名轮还会给同一个源带回好几条,不封顶单行能冲到几百字节。
 const lyricsDecisionLogMaxCandidates = 12
 
-// lyricsDecisionIsPlaying:这条决策评估的是不是在播那首(playingKey 是 poller 记下的那条)。决策记的是流水线里剥过括号的歌名,
-// 在播那首的 key 可能是完整歌名,按旧规则比(legacyOfEnrichKey);播放器没报专辑、这一轮拿登记专辑搜的(lyricsSearchAlbum)
-// 时在播那首的 key 里没有专辑。纯函数。
+// lyricsDecisionIsPlaying:这条决策评估的是不是在播那首(playingKey 是 poller 记下的那条)。只比条目的 key,别拿 QueryArtist /
+// QueryTitle / QueryAlbum 比:它们改写过,繁体标签对不上,括号里不同的两首又会混成一首。见 09 章决策 563。
 func lyricsDecisionIsPlaying(d *lyricsDecision, playingKey string) bool {
-	pk := legacyOfEnrichKey(playingKey)
-	return pk == legacyEnrichKey(d.QueryArtist, d.QueryTitle, d.QueryAlbum) ||
-		d.QueryAlbum != "" && pk == legacyEnrichKey(d.QueryArtist, d.QueryTitle, "")
+	return d.entryKey != "" && d.entryKey == playingKey
 }
 
 // lyricsDecisionPlayingNow:这条决策评估的是不是此刻在播那首。

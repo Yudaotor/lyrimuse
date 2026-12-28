@@ -361,18 +361,18 @@ func TestPlayerTrackIDsReachDeclaredSourcesOnlyWhileResolvingThePlayingTrack(t *
 
 	t.Run("首次解析在放的那首", func(t *testing.T) {
 		seed("First Song", enrichEntry{})
-		resolveTrackEnrichment(live, artist, "First Song", album, 180, "", nil, lyricsDecisionPathFirstResolve)
+		resolveTrackEnrichment(live, "", artist, "First Song", album, 180, "", nil, lyricsDecisionPathFirstResolve)
 		expect(t, []string{both}, twoStageRoundPlaying)
 	})
 	t.Run("待播队列", func(t *testing.T) {
 		seed("Queued Song", enrichEntry{})
-		resolveTrackEnrichment(withPlayerQueueTrack(withBackgroundOutbound(live)), artist, "Queued Song", album, 180, "", nil, lyricsDecisionPathFirstResolve)
+		resolveTrackEnrichment(withPlayerQueueTrack(withBackgroundOutbound(live)), "", artist, "Queued Song", album, 180, "", nil, lyricsDecisionPathFirstResolve)
 		expect(t, []string{both}, twoStageRoundQueue)
 	})
 	t.Run("别名轮", func(t *testing.T) {
 		withCachedAliases(t, map[string]string{artist: "Somebody Else"})
 		seed("Alias Song", enrichEntry{})
-		resolveTrackEnrichment(live, artist, "Alias Song", album, 180, "", nil, lyricsDecisionPathFirstResolve)
+		resolveTrackEnrichment(live, "", artist, "Alias Song", album, 180, "", nil, lyricsDecisionPathFirstResolve)
 		declared.backend.mu.Lock()
 		defer declared.backend.mu.Unlock()
 		rewritten := 0
