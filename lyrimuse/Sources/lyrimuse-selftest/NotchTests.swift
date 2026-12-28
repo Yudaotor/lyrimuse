@@ -3628,9 +3628,9 @@ func runNotchTests() {
         expectEqual(sourceHas(view, "quickActionButton(favorited ? \"heart.fill\" : \"heart\", key: \"favorite\","), true,
                     "快捷操作契约: 喜欢键的气泡认固定的 key")
         expectEqual(NotchQuickSlots.default.rows[0].first ?? nil, .close, "快捷操作契约: 默认格子最右是关闭")
-        expectEqual(sourceHas(view, "ForEach(slots.visibleCells(row, visibleSlots: visibleSlots, closesGaps: controller.closesQuickActionGaps,\n available: available), id: \\.slot) { visible in")
+        expectEqual(sourceHas(view, "ForEach(slots.visibleCells(row, visibleSlots: visibleSlots, available: available), id: \\.slot) { visible in")
                     && !view.contains("id: \\.offset) { _, cell in"), true,
-                    "快捷操作契约: 灵动岛按格子画,看得见几格按宽度算,画不出的键当空格;每格的身份是格号,不是从左数第几格(05 章决策 186)")
+                    "快捷操作契约: 灵动岛按格子画,看得见几格按宽度算;每格的身份是格号,不是从左数第几格(05 章决策 186)")
         expectEqual(sourceHas(view, "Color.clear.frame(width: CGFloat(NotchQuickAction.cellWidth),"), true,
                     "快捷操作契约: 空格子照样占一格的宽")
         let chrome = read("NotchChromeSource.swift")
@@ -3794,10 +3794,10 @@ func runNotchTests() {
                         "画法: 从左往右,中间空格保留,左边起头的空格不画")
             expectEqual(gappy.visibleRow(0, visibleSlots: 3, available: all), [.settings, nil, .close],
                         "画法: 窄了少的是最左边那几格,右边位置不挪")
-            expectEqual(gappy.visibleRow(0, visibleSlots: 10, available: { $0 != .favorite }), [.divider, .settings, nil, .close],
-                        "画法: 画不出的键当空格,落到最左的不占宽")
+            expectEqual(gappy.visibleRow(0, visibleSlots: 10, available: { $0 != .favorite }), [.settings, nil, .close],
+                        "画法: 画不出的键不占位置,它旁边落单的分隔线一起收掉")
             expectEqual(NotchQuickSlots(rows: [[.close, .favorite, .settings]]).visibleRow(0, visibleSlots: 10, available: { $0 != .favorite }),
-                        [.settings, nil, .close], "画法: 中间画不出的键留空,别的键不挪位置")
+                        [.settings, .close], "画法: 中间画不出的键不占位置,旁边的键补上")
             expectEqual(gappy.visibleRow(1, visibleSlots: 10, available: all), [], "画法: 空行什么都不画")
             expectEqual(gappy.visibleRow(0, visibleSlots: 0, available: all), [], "画法: 一格都放不下就不画")
             // 宽度

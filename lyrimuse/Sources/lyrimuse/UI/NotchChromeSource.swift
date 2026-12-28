@@ -354,9 +354,6 @@ extension NotchChromeSource {
     var showsExpandedTrackInfo: Bool { cardLayout.showsExpandedTrackInfo }
     var adStatusInHeader: Bool { cardLayout.adStatusInHeader }
     var expandedLyricCellHeight: CGFloat { cardLayout.expandedLyricCellHeight }
-    /// 画不出的快捷操作键(没连 Last.fm / ListenBrainz、没有「喜欢」)要不要补上:没自己排过按钮时补,排过的原样留空。
-    /// 编辑台预览按真的那份设置判,悬停预设时不跟着副本变。
-    var closesQuickActionGaps: Bool { !AppSettings.shared.notchQuickSlotsArranged }
     var expandedTrackInfoHeight: CGFloat { cardLayout.expandedTrackInfoHeight }
     var expandedTrackInfoHeaderHeight: CGFloat { cardLayout.expandedTrackInfoHeaderHeight }
     var expandedExtraHeightMax: CGFloat { cardLayout.expandedExtraHeightMax }

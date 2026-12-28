@@ -236,8 +236,8 @@ extension NotchLyricsView {
     /// 头部右侧的「快捷操作」:一行或两行格子,哪一格放什么是用户在设置「展开时」浮层里拖进去的(`controller.quickSlots`,
     /// Core `NotchQuickSlots`),默认第一行 喜欢 · 搜索歌词 · 显示歌词 │ Last.fm · 设置 · 关闭。格子从右边数、靠右对齐,空着的
     /// 格子照样占位(用户留的空);看得见几格按头部留给它的宽度算(`NotchQuickAction.capacity` / `slotsThatFit`,歌名歌手那一列
-    /// 至少留 `minTextWidth`),卡片窄了少的是最左边那几格。画不出的键(没有「喜欢」、没连 Last.fm)也当空格,别的键不挪位置;
-    /// 没自己排过按钮时不留这种空(`closesQuickActionGaps`)。
+    /// 至少留 `minTextWidth`),卡片窄了少的是最左边那几格。画不出的键(没有「喜欢」、没连 Last.fm)不占位置,旁边的键补上;
+    /// 就地编辑时调淡照画、还在原来那一格(`NotchQuickEditGrid`)。
     /// 每格 22pt(跟下面播放控制三键同一档,
     /// `NotchExpandedMetrics.trackInfoActionsHeight`),字形 11pt,颜色走 `accentOrWhite`、压到七成五。
     ///
@@ -305,7 +305,7 @@ extension NotchLyricsView {
         if hoveredQuickAction == QuickActionHint(key: key, text: text) { hoveredQuickAction = nil }
     }
 
-    /// 一颗键此刻画不画得出(画不出的当空格,别的键不挪)。头部那排和空闲卡片那排共用;空闲卡片上只对正在放的那首起作用的键
+    /// 一颗键此刻画不画得出(画不出的不占位置)。头部那排和空闲卡片那排共用;空闲卡片上只对正在放的那首起作用的键
     /// 不走这里,调灰照画(`NotchQuickIdle.role`)。
     private func quickActionAvailable(_ action: NotchQuickAction, favorited: Bool?) -> Bool {
         switch action {
@@ -324,15 +324,14 @@ extension NotchLyricsView {
         }
     }
 
-    /// 平时那一两行格子(不在编辑):画不出的键当空格(没自己排过按钮时不留空,`closesQuickActionGaps`),左边起头的空格不画。`idle`:空闲卡片那排,每格按 `idleQuickActionCell` 画。
+    /// 平时那一两行格子(不在编辑):画不出的键不占位置,用户留的空格照样占一格,左边起头的空格不画。`idle`:空闲卡片那排,每格按 `idleQuickActionCell` 画。
     private func quickActionRows(slots: NotchQuickSlots, visibleSlots: Int, favorited: Bool?, idle: Bool,
                                  available: @escaping (NotchQuickAction) -> Bool) -> some View {
         VStack(alignment: .trailing, spacing: NotchExpandedMetrics.trackInfoActionRowSpacing) {
             ForEach(0..<slots.usedRowCount(visibleSlots: visibleSlots), id: \.self) { row in
                 HStack(spacing: CGFloat(NotchQuickAction.cellSpacing)) {
                     // 身份是格号(从右数),不是从左数第几格,见 `NotchQuickSlots.visibleCells`。
-                    ForEach(slots.visibleCells(row, visibleSlots: visibleSlots, closesGaps: controller.closesQuickActionGaps,
-                                               available: available), id: \.slot) { visible in
+                    ForEach(slots.visibleCells(row, visibleSlots: visibleSlots, available: available), id: \.slot) { visible in
                         if let cell = visible.action, idle {
                             idleQuickActionCell(cell)
                         } else if let cell = visible.action {

@@ -2559,10 +2559,6 @@ final class AppSettings: ObservableObject {
     @Published var notchQuickSlots: NotchQuickSlots {
         didSet { defaults.set(notchQuickSlots.stored, forKey: Keys.notchQuickActionSlots) }
     }
-    /// 自己排过那排按钮没有(格子或旧的一串排法存过)。没排过时画不出的键不留空格。
-    var notchQuickSlotsArranged: Bool {
-        defaults.object(forKey: Keys.notchQuickActionSlots) != nil || defaults.object(forKey: Keys.notchQuickActionsLegacy) != nil
-    }
 
     /// 歌词行(`NotchLyricsView.lyricRowContent`)末尾那枚封面缩略图要不要显示。默认值见
     /// `defaultNotchLyricRowShowsArtwork`。稳态/展开两种形态都受这个开关影响(它本来就是稳态歌词行的

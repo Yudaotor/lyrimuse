@@ -33,17 +33,29 @@ private func checkTimelineControlsRule() {
 }
 
 private func checkQuickActionGaps() {
+    let all: (NotchQuickAction) -> Bool = { _ in true }
     let noAccount: (NotchQuickAction) -> Bool = { $0 != .lastfm && $0 != .favorite }
-    let d = NotchQuickSlots.default
-    func row(_ closes: Bool, _ slots: NotchQuickSlots = d) -> [NotchQuickAction?] {
-        slots.visibleCells(0, visibleSlots: 16, closesGaps: closes, available: noAccount).map(\.action)
+    func row(_ slots: NotchQuickSlots, _ available: (NotchQuickAction) -> Bool) -> [NotchQuickAction?] {
+        slots.visibleRow(0, visibleSlots: 16, available: available)
     }
-    expectEqual(row(false), [.searchLyrics, .toggleLyrics, .divider, nil, .settings, .close], "补格: 自己排过的照旧留空")
-    expectEqual(row(true), [.searchLyrics, .toggleLyrics, .divider, .settings, .close], "补格: 没自己排过、没连统计账号时中间不留空")
-    expectEqual(d.visibleCells(0, visibleSlots: 16, closesGaps: true, available: { _ in true }),
-                d.visibleCells(0, visibleSlots: 16, available: { _ in true }), "补格: 键都画得出时两种一样")
-    expectEqual(d.visibleCells(0, visibleSlots: 16, closesGaps: true, available: noAccount).map(\.slot), [5, 4, 3, 1, 0],
+    // 从没改过、点过「恢复默认」(存了一份跟默认一样的)、自己排过(中间留了一格空)。
+    let restored = NotchQuickSlots.fromStored(NotchQuickSlots.default.stored, legacy: nil)
+    for (tag, slots) in [("从没改过", NotchQuickSlots.fromStored(nil, legacy: nil)), ("点过恢复默认", restored)] {
+        expectEqual(row(slots, noAccount), [.searchLyrics, .toggleLyrics, .divider, .settings, .close], "补格: \(tag)、没连统计账号时中间不留空")
+        expectEqual(row(slots, all), [.favorite, .searchLyrics, .toggleLyrics, .divider, .lastfm, .settings, .close], "补格: \(tag)、连上账号后照旧在原位")
+    }
+    let own = NotchQuickSlots.fromStored([["close", "", "lastfm", "settings", "favorite", "play-pause"]], legacy: nil)
+    expectEqual(row(own, noAccount), [.playPause, .settings, nil, .close], "补格: 自己排过的,用户留的空格照样占一格,用不了的键不占")
+    expectEqual(row(own, all), [.playPause, .favorite, .settings, .lastfm, nil, .close], "补格: 自己排过的,键能用了还在原来那一格")
+    expectEqual(own.visibleCells(0, visibleSlots: 16, available: noAccount).map(\.slot), [5, 3, 1, 0],
                 "补格: 每格仍带原来的格号,悬停状态不落到别的键上")
+    let lines = NotchQuickSlots.fromStored([["close", "divider", "lastfm", "divider", "settings", "divider", "favorite"]], legacy: nil)
+    expectEqual(row(lines, noAccount), [.settings, .divider, .close], "补格: 少了键之后落单的分隔线一起收掉")
+    expectEqual(row(NotchQuickSlots.fromStored([["lastfm", "divider", "settings"]], legacy: nil), noAccount), [.settings], "补格: 右端落单的分隔线也收掉")
+    expectEqual(row(NotchQuickSlots.fromStored([["close", "divider", "divider", "settings"]], legacy: nil), noAccount), [.settings, .divider, .divider, .close],
+                "补格: 没少键时用户摆的分隔线原样画")
+    expectEqual(row(NotchQuickSlots.fromStored([["close", "copy-line", "settings"]], legacy: nil), { $0 != .copyLine }), [.settings, nil, .close],
+                "补格: 「拷贝当前歌词」逐句有无,画不出时仍占一格,旁边的键不来回挪")
 }
 
 private func checkLyricListEdges() {
@@ -97,10 +109,10 @@ private func checkNotchCardStateWiring() {
                 "微调说明: 气泡往上弹、压在歌词上用实一档的底,跟关没关播放控制无关")
     expectEqual(sourceCount(scrubber, "QuickActionHint.transportKeyPrefix + \"lyrics"), 3, "微调说明: 三处的名字带展开区那个开头,不把头部抬到歌词上面")
     // ---- 补格 ----
-    expectEqual(sourceHas(card, "var closesQuickActionGaps: Bool { !AppSettings.shared.notchQuickSlotsArranged }")
-                    && sourceHas(sourceBody("var notchQuickSlotsArranged: Bool {", in: settings),
-                                 "defaults.object(forKey: Keys.notchQuickActionSlots) != nil || defaults.object(forKey: Keys.notchQuickActionsLegacy) != nil"), true,
-                "补格: 存过格子(或旧的一串排法)就算自己排过")
+    let editGrid = app("UI/NotchQuickEdit.swift")
+    expectEqual(sourceHas(card, "ForEach(slots.visibleCells(row, visibleSlots: visibleSlots, available: available), id: \\.slot) { visible in")
+                    && sourceHas(editGrid, ".foregroundStyle(tint.opacity(available(action) ? 0.9 : 0.35))"), true,
+                "补格: 平时按能不能用收,就地编辑里照画、调淡")
     // ---- 多行歌词边缘 ----
     let list = app("UI/LyricsLayerList.swift")
     expectEqual(sourceHas(list, "if let target { scrollTo(target) }\nCATransaction.commit()\nfitFadeToLines(s, viewport: viewport, animated: transition != .none)")
