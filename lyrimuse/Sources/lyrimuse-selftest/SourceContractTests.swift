@@ -6054,7 +6054,8 @@ func runSourceContractSettingsTests() {
         // 长内容只建视口附近的行:一次建满几千行,打开要停好几秒、内存涨几个 GB(11 章决策 204)。
         let previewColumn = read("LyricsManager/LyricsPreviewRowColumn.swift") ?? ""
         let previewColumnBody = sourceBody("struct LyricsPreviewRowColumn<Row: View>: View", in: previewColumn)
-        expectEqual([sourceHas(previewList, "guard LyricsLayerRowWindow.isPartial(rows: rows.count) else { return nil }"),
+        expectEqual([sourceHas(previewList, "guard rows.count >= LyricsLayerRowWindow.previewPartialRows(isIntel: Self.isIntel) else { return nil }")
+                        && sourceHas(previewList, "private static var isIntel: Bool {\n #if arch(x86_64)\n return true\n #else\n return false\n #endif\n }"),
                      sourceHas(previewList, "rowsID: rowsID, rowPlan: rowPlan(rowsID), rowBox: rowBox,"),
                      sourceHas(previewColumnBody, "if let built {\n LyricsPreviewRowsLayout(box: built.box, generation: built.generation) {\n ForEach(built.rows.filter { $0 < count }, id: \\.self) { index in"),
                      sourceHas(previewColumnBody, "VStack(alignment: .leading, spacing: spacing) {\n ForEach(0..<count, id: \\.self) { index in row(index) }"),
@@ -6095,6 +6096,17 @@ func runSourceContractSettingsTests() {
         expectEqual(sourceHas(storeSource, "            return Summary(\n                key: Self.nativeKey(key),\n")
                     && storeSource.contains("native.makeContiguousUTF8()"), true,
                     "歌词管理: 条目的 key 转成原生字符串再存")
+        // 正文是桥接字符串时,详情页拆行、比较、算指纹每一遍都慢几十倍;控制行每次重画都要偏移键(11 章决策 204)。
+        let detailBody = sourceBody("public func detail(for key: String,", in: storeSource)
+        expectEqual(["lyrics", "lyrics_tr", "lyrics_roma", "lyrics_yrc"].map { detailBody.contains("Self.nativeText(entry[\"\($0)\"])") }
+                        + [detailBody.contains("as? String"),
+                           sourceBody("public func plainLyrics(for key: String)", in: storeSource).contains("Self.nativeText(raw[key]?[\"plain_lyrics\"])"),
+                           sourceHas(sourceBody("private nonisolated static func nativeText(", in: storeSource), "nativeKey(value as? String ?? \"\")")],
+                    [true, true, true, true, false, true, true], "歌词管理: 详情的四份正文和纯文本都转成原生字符串再交出去")
+        let offsetKeyBody = sourceBody("private func currentOffsetKey(", in: manager)
+        expectEqual([offsetKeyBody.contains("offsetContent.key(artist: summary.artist, title: summary.title)"), offsetKeyBody.contains("trackKey("),
+                     sourceBody("private func controlsRow(", in: manager).contains("trackKey("), sourceCount(manager, "offsetContent = content") == 1 && sourceCount(manager, "offsetContent = ") == 2],
+                    [true, false, false, true], "歌词管理: 控制行用换正文时算好的偏移键,不在重画时现算指纹")
         // 缓存里已经有正在放的那首时占位行不并进列表:同一个键两行,表格的选中会多出一行、落到下一组的组头上(11 章决策 118)。
         expectEqual(sourceHas(manager, "let placeholder = placeholderSummary.flatMap { store.hasEntry(forKey: $0.key) ? nil : $0 }\n        let base = placeholder.map { store.summaries + [$0] } ?? store.summaries"), true,
                     "歌词管理: 真条目到了之后占位行不再并进列表")

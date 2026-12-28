@@ -747,14 +747,13 @@ struct LyricsManagerView: View {
             """)
         loadDetail(key: key)
     }
-    // 单曲歌词时间轴偏移——输入框显示/编辑的秒数字符串。跟下面两个"persisted"字段
+    // 单曲歌词时间轴偏移——输入框显示/编辑的秒数字符串。跟下面的 `offsetContent`
     // 分开存,是因为算 LyricsOffsetStore 的 key 必须用磁盘上实际持久化的歌词内容,不能
     // 用 editedLyrics(编辑中还没保存的文本还没生效到播放端,拿它算出来的 key 会跟真正播放时用的 key 对不上)。
     @State private var editedOffsetSeconds = ""
     /// 输入框上一次按存储回填的值(`showStoredOffset`)。
     @State private var shownStoredOffsetMs: Int?
-    @State private var persistedLyricsForOffset = ""
-    @State private var persistedYRCForOffset = ""
+    @State private var offsetContent = LyricsOffsetContent.none
     /// 同一首歌的其它写法:这首自己没调过时,输入框显示、加减、重置都按读穿来的值(见 LyricsOffsetSiblings)。
     @State private var offsetSiblings = LyricsOffsetSiblings.none
     // 输入框里的值是借同一首歌另一种写法的时,借的那条写法给人看的名字(见 refreshOffsetState)。
@@ -5037,7 +5036,7 @@ struct LyricsManagerView: View {
             lyrics = result.lrc
             word = result
         }
-        let before = (lyrics: persistedLyricsForOffset, yrc: persistedYRCForOffset)
+        let before = (lyrics: offsetContent.lyrics, yrc: offsetContent.lyricsYRC)
         // 没存上就到此为止:红字横幅已经在说,编辑缓冲里用户敲的内容原样留着,别闪「已保存」。
         // undoable:引擎留下这首改之前的完整状态,详情页那一行给「撤销」(见 11 章决策 178)。
         // 手改译文不换语言:引擎见译文变了会清掉语言标记,这里把盘上那份的语言交回去,换目标语言时才认得出它是旧语言的
@@ -5524,10 +5523,10 @@ struct LyricsManagerView: View {
     // "新内容对应的偏移值"(通常是 0,内容变了旧的校正值自然对不上、查不到),而不是
     // 继续显示改之前那份内容的偏移值。
     private func refreshOffsetState(key: String, artist: String, title: String, lyrics: String, yrc: String) {
-        persistedLyricsForOffset = lyrics
-        persistedYRCForOffset = yrc
+        let content = LyricsOffsetContent(artist: artist, title: title, lyrics: lyrics, lyricsYRC: yrc)
+        offsetContent = content
         offsetSiblings = EnrichCacheReader.offsetSiblings(forKey: key)
-        let offsetKey = LyricsOffsetStore.trackKey(artist: artist, title: title, lyrics: lyrics, lyricsYRC: yrc)
+        let offsetKey = content.key
         offsetBorrowedFrom = LyricsOffsetStore.shared.borrowedOffsetSource(forKey: offsetKey, siblings: offsetSiblings)
             .map { borrowedOffsetDisplayName($0, ownKey: key) }
         showStoredOffset(LyricsOffsetStore.shared.offset(forKey: offsetKey, siblings: offsetSiblings))
@@ -5541,8 +5540,9 @@ struct LyricsManagerView: View {
         LyricsOffsetStore.shared.carryOffset(from: oldKey, to: newKey, pinKey: summary.key, siblings: offsetSiblings)
     }
 
+    /// 控制行每次重画都要它,所以用换正文时算好的那份,别在这里现算指纹(要把整份正文过一遍 SHA-256)。
     private func currentOffsetKey(_ summary: EnrichCacheStore.Summary) -> String {
-        LyricsOffsetStore.trackKey(artist: summary.artist, title: summary.title, lyrics: persistedLyricsForOffset, lyricsYRC: persistedYRCForOffset)
+        offsetContent.key(artist: summary.artist, title: summary.title)
     }
 
     private func applyOffsetEdit(_ summary: EnrichCacheStore.Summary) {

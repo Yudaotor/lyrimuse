@@ -952,6 +952,11 @@ public final class EnrichCacheStore: ObservableObject {
         return native
     }
 
+    /// 条目里的一段正文,同样转成原生的:详情页拿到之后要拆行、比较、算指纹,桥接的那份每一遍都慢几十倍。没有时为空。
+    private nonisolated static func nativeText(_ value: Any?) -> String {
+        nativeKey(value as? String ?? "")
+    }
+
     /// summaries 及其派生物(归并字典/筛选下拉候选)的一次性构建结果。
     private struct SummariesBundle {
         var summaries: [Summary]
@@ -1468,10 +1473,10 @@ public final class EnrichCacheStore: ObservableObject {
         let complete = hydrate(key, fallbackToMainCache: fallbackToMainCache)
         let entry = raw[key] ?? [:]
         let result = (
-            entry["lyrics"] as? String ?? "",
-            entry["lyrics_tr"] as? String ?? "",
-            entry["lyrics_roma"] as? String ?? "",
-            entry["lyrics_yrc"] as? String ?? "",
+            Self.nativeText(entry["lyrics"]),
+            Self.nativeText(entry["lyrics_tr"]),
+            Self.nativeText(entry["lyrics_roma"]),
+            Self.nativeText(entry["lyrics_yrc"]),
             complete
         )
         // 基线埋点(见 LyricsManagerBaseline):记录直接从内存里拿这份数据要多久。
@@ -1527,7 +1532,7 @@ public final class EnrichCacheStore: ObservableObject {
     /// 这一条的纯文本兜底(`plain_lyrics`,没有时间戳),没有时为空。正文要先补回来,同 `detail(for:)`。
     public func plainLyrics(for key: String) -> String {
         _ = hydrate(key)
-        return raw[key]?["plain_lyrics"] as? String ?? ""
+        return Self.nativeText(raw[key]?["plain_lyrics"])
     }
 
     /// 这一条导出到歌词文件夹里的文件,`.lrc` 优先;磁盘上一个都没有为 nil。文件名有普通名和带哈希的消歧名两种

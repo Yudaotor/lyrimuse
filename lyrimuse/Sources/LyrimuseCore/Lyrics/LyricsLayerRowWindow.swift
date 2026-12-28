@@ -3,12 +3,16 @@ import Foundation
 /// 图层版歌词列表此刻建着图层的是哪几行。普通歌曲整首都建;行数到 `minimumPartialRows` 的长内容(播客、听书的转录)
 /// 只建视口附近的:行数几千时一次建满,主线程要停好几秒、位图占一两个 GB(07 章决策 246)。
 ///
-/// 歌词管理 / 搜索候选的预览也按它建(`LyricsPreviewRowStack`)。
+/// 歌词管理 / 搜索候选的预览也按它建(`LyricsPreviewRowStack`),从多少行起另算(`previewPartialRows`)。
 ///
 /// 只管行号,不碰图层:列表按 `update` 给出的 `build` / `drop` 建和拆。
 public struct LyricsLayerRowWindow: Sendable {
     /// 到这个行数才只建一部分。歌词行数绝大多数在 200 行以内,普通歌曲碰不到。
     public static let minimumPartialRows = 300
+
+    /// 歌词管理 / 搜索候选的预览从多少行起只建一部分。预览的行是 SwiftUI 视图,Intel 机器上建一行慢得多,普通歌曲整份建就要
+    /// 停几秒,所以从 80 行起(11 章决策 204)。
+    public static func previewPartialRows(isIntel: Bool) -> Int { isIntel ? 80 : minimumPartialRows }
     /// 视口上下各多建几屏。换句位移给离视口一屏以内的行装动画(`LyricsLayerListView.relayout`),不能比那个小。
     public static let buildMargin: CGFloat = 1
     /// 离视口超过几屏的才拆:比 `buildMargin` 宽,来回滚一点时不反复建拆。
@@ -37,9 +41,10 @@ public struct LyricsLayerRowWindow: Sendable {
     /// 建着的行号,升序。
     public private(set) var built: [Int]
 
-    public init(rows: Int) {
+    /// `partialFrom`:到这个行数才只建一部分。
+    public init(rows: Int, partialFrom: Int = minimumPartialRows) {
         count = rows
-        isPartial = Self.isPartial(rows: rows)
+        isPartial = rows >= partialFrom
         built = isPartial ? [] : Array(0..<rows)
     }
 

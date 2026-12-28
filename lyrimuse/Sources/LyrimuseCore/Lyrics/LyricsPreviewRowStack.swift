@@ -1,7 +1,7 @@
 import Foundation
 
-/// 歌词管理 / 搜索候选预览里长内容各行的位置:行数到 `LyricsLayerRowWindow.minimumPartialRows` 时只建视口附近的行
-/// (见 11 章决策 204)。没建过的行按估算的高度占位,建出来量到真高就换上;换的时候用 `anchor(at:)` / `y(of:)` 让视口
+/// 歌词管理 / 搜索候选预览里长内容各行的位置:行数到 `LyricsLayerRowWindow.previewPartialRows` 时只建视口附近的行
+/// (见 11 章决策 204);到没到由用它的一方判,建了这份就一律只建一部分。没建过的行按估算的高度占位,建出来量到真高就换上;换的时候用 `anchor(at:)` / `y(of:)` 让视口
 /// 顶上那一行留在原处,看着的内容不挪。
 ///
 /// 只管数,不碰视图:坐标是预览内容的(从上往下),第一行上面空 `top`,最后一行下面空 `bottom`。
@@ -30,7 +30,7 @@ public struct LyricsPreviewRowStack: Sendable {
         self.top = top
         self.bottom = bottom
         measured = Array(repeating: false, count: estimates.count)
-        window = LyricsLayerRowWindow(rows: estimates.count)
+        window = LyricsLayerRowWindow(rows: estimates.count, partialFrom: 0)
         restack()
     }
 

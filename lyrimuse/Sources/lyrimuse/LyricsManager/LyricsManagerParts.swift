@@ -1238,9 +1238,18 @@ struct LyricsManagerPreviewList: View {
             .onDisappear { LyricsPreviewDebugState.remove(debugID) }
     }
 
-    /// 几百行以上的内容(播客、听书的转录)只建视口附近的行;普通歌曲给 nil,整份常驻。见 11 章决策 204。
+    private static var isIntel: Bool {
+        #if arch(x86_64)
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    /// 几百行以上的内容(播客、听书的转录)只建视口附近的行;普通歌曲给 nil,整份常驻(Intel 机器从 80 行起就只建附近的)。
+    /// 见 11 章决策 204。
     private func rowPlan(_ id: LyricsPreviewRowsID) -> LyricsPreviewRowPlan? {
-        guard LyricsLayerRowWindow.isPartial(rows: rows.count) else { return nil }
+        guard rows.count >= LyricsLayerRowWindow.previewPartialRows(isIntel: Self.isIntel) else { return nil }
         let rows = rows, compare = compare, mode = mode, showsTimeColumn = showsTimeColumn
         return LyricsPreviewRowPlan(
             id: id,

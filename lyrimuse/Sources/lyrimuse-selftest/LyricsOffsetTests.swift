@@ -16,6 +16,13 @@ func runLyricsOffsetTests() {
     do {
         let keyA = LyricsOffsetStore.trackKey(artist: "陈奕迅", title: "富士山下", lyrics: "[00:10.00]第一句\n", lyricsYRC: "")
         let keyASame = LyricsOffsetStore.trackKey(artist: "陈奕迅", title: "富士山下", lyrics: "[00:10.00]第一句\n", lyricsYRC: "")
+        let shown = LyricsOffsetContent(artist: "陈奕迅", title: "富士山下", lyrics: "[00:10.00]第一句\n", lyricsYRC: "")
+        expectEqual([shown.key, shown.key(artist: "陈奕迅", title: "富士山下")], [keyA, keyA], "偏移键: 详情页记着的那份跟现算的一样")
+        expectEqual(LyricsOffsetContent(artist: "陈奕迅", title: "富士山下", lyrics: "[00:10.00]第一句改\n", lyricsYRC: "").key == keyA, false,
+                    "偏移键: 正文变了键跟着变")
+        expectEqual(shown.key(artist: "陈奕迅", title: "富士山下 (Live)"),
+                    LyricsOffsetStore.trackKey(artist: "陈奕迅", title: "富士山下 (Live)", lyrics: "[00:10.00]第一句\n", lyricsYRC: ""),
+                    "偏移键: 歌名对不上时按那首现算")
         let keyBDifferentLyrics = LyricsOffsetStore.trackKey(artist: "陈奕迅", title: "富士山下", lyrics: "[00:12.00]第一句(重新匹配的另一份歌词)\n", lyricsYRC: "")
         expectEqual(keyA, keyASame, "LyricsOffsetStore.trackKey: 同一首歌+同一份歌词内容,key 应该完全一致")
         expectEqual(keyA == keyBDifferentLyrics, false, "LyricsOffsetStore.trackKey: 同一首歌换了一份不同的歌词内容,key 应该不同")

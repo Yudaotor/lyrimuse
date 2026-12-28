@@ -909,6 +909,15 @@ func runLyricsWindowTests() {
         expectEqual(stack.built.first == 0 && stack.built.count < 40, true, "预览长内容: 6000 行不会一次建满(建了 \(stack.built.count))")
         expectEqual(stack.show(scrolls: [0], viewport: viewport, trims: true), false, "预览长内容: 没滚动不重复建")
 
+        // 门槛由用它的一方判(Intel 从 80 行起),给了它就只建视口附近的,行数不到 300 也一样。
+        for rows in [80, 120, 299] {
+            var short = LyricsPreviewRowStack(estimates: Array(repeating: 40, count: rows), spacing: 10, top: 24, bottom: 60)
+            _ = short.show(scrolls: [0], viewport: viewport, trims: true)
+            expectEqual(short.built.first == 0 && short.built.count < 30, true, "预览长内容: \(rows) 行也只建视口附近的(建了 \(short.built.count))")
+        }
+        expectEqual([LyricsLayerRowWindow.previewPartialRows(isIntel: true), LyricsLayerRowWindow.previewPartialRows(isIntel: false)], [80, 300],
+                    "预览长内容: Intel 从 80 行起只建一部分,Apple 芯片仍是 300 行")
+
         // 视口顶上那一行上面的行换上真高,那一行在屏上的位置不变。
         let scroll: CGFloat = 100_013
         _ = stack.show(scrolls: [scroll], viewport: viewport, trims: true)
