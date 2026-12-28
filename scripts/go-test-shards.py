@@ -18,7 +18,8 @@ LYRIMUSE_GO_TEST_SHARDS(默认 4)份 → 同时跑。耗时记在 <树根>/.buil
 被测代码的问题,要修的是测试的隔离。单跑过了时把第一次没过的那段输出打到 stderr(shard-N.out 下次运行就被覆盖,
 不打出来就再也看不到为什么没过);某份因 panic / 超时提前退出、后面的测试没跑到的,打那份输出的末尾。
 
-带 -test.short 跑:按设计打真实网络的测试(skipLiveInShort)在这里跳过,CI 整套跑不带 -short,它们留在那里验。
+带 -test.short 跑:按设计打真实网络的测试(skipLiveInShort,名字以 RealNetwork 结尾)在这里跳过,CI 整套跑也带 -short,
+它们在 CI 单独一步跑、没过只提醒(15 章决策 216)。
 
 模块里主包之外的包(cmd/、internal/ 下的,plugin-host 那一侧)测试少、可以并行,不用分片:整套跑时另起一个
 go test 进程跟那几份同时跑(同样带 -tags devtools、-short、-count=1)。它没过时等那几份跑完再单独跑一次,
