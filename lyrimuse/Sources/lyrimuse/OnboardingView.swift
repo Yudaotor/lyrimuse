@@ -433,10 +433,8 @@ struct OnboardingView: View {
         // 用户点"请求权限"之后可能会切到系统设置面板手动处理(尤其是等超时了、
         // 走"打开系统设置"这条备选路径的时候),切回来时重新读一次最新状态——不然
         // 界面会一直卡在切出去之前的旧状态,像是"我明明点了允许,这里怎么还没变"。
-        // `clearRequestUI` 顺带把"正在等待"那套收掉:已经确定不再是 notDetermined 时还
-        // 留着转圈/超时提示,就是状态文字说已授权、下面却还在等,两处互相矛盾。
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            automation.refresh(automationTargets, clearRequestUI: true)
+            automation.refresh(automationTargets)
             accessibility.refresh()
             Task { await refreshEngineRunning() }
         }
@@ -1647,9 +1645,6 @@ struct OnboardingView: View {
                     case .notPlaying:
                         Button(L10n.t("已在播放但未显示歌词？请检查所选的播放器")) { jump(to: .playerChoice) }
                             .buttonStyle(.link)
-                    case .noLyrics:
-                        Button(L10n.t("前往歌词管理手动查找")) { AppActions.shared.openLyricsManager?() }
-                            .buttonStyle(.link)
                     case .adBreak:
                         Text(L10n.t("歌曲开始播放后将显示歌词"))
                             .foregroundStyle(.secondary)
@@ -1668,6 +1663,13 @@ struct OnboardingView: View {
                 }
             }
             Spacer(minLength: 0)
+            // 同菜单栏面板「暂无歌词」后面那颗:开搜索小窗,已经填好这首歌。
+            if state == .noLyrics {
+                Button(L10n.t("搜索歌词…")) { AppActions.shared.openLyricsQuickSearch?() }
+                    .settingsGlassButtons()
+                    .buttonBorderShape(.capsule)
+                    .fixedSize()
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)

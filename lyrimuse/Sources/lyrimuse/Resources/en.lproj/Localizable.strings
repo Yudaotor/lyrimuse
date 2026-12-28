@@ -951,7 +951,6 @@
 "前往处理" = "Fix It";
 "前往开启" = "Turn On";
 "前往歌手" = "Go to Artist";
-"前往歌词管理手动查找" = "Search manually in Lyrics Manager";
 "前往连接" = "Connect";
 "前往配置「%@」" = "Configure “%@”";
 "前进" = "Forward";
@@ -1204,7 +1203,9 @@
 "在「%1$@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加%2$@" = "In %1$@, use “+” to add the Lyrimuse.app you’re running, then choose Override System Protections, or choose Choose Apps and add %2$@";
 "在「%@」中将 Lyrimuse 改为「覆盖系统保护」。若无法更改，请移除 Lyrimuse 后重新添加" = "In %@, change Lyrimuse to Override System Protections. If you can’t change it, remove Lyrimuse and add it again";
 "在「%@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "Turn on Lyrimuse in %@. If it isn’t listed, use “+” to add the Lyrimuse.app you’re running. If it’s already on but still has no effect, remove the old entry, add it again, then restart Lyrimuse";
+"在「%@」中选择 Lyrimuse，添加上面这些播放器，或改为「覆盖系统保护」" = "In %@, select Lyrimuse and add the players listed above, or change it to Override System Protections";
 "在「%@」中通过「+」添加当前运行的 Lyrimuse.app，并选择「覆盖系统保护」" = "In %@, use “+” to add the Lyrimuse.app you’re running, then choose Override System Protections";
+"在「%@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加上面这些播放器" = "In %@, use “+” to add the Lyrimuse.app you’re running, then choose Override System Protections, or choose Choose Apps and add the players listed above";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "Unchecks Spotify in Players to Scrobble. Spotify plays on your other devices are still recorded";
 "在「提交收听的播放器」中取消勾选 Spotify；Spotify 的收听仍由 ListenBrainz 自行导入" = "Unchecks Spotify in Players to Submit. ListenBrainz keeps importing Spotify listens on its own";
 "在「歌词 › 来源」中启用或停用" = "Turn sources on or off in Lyrics › Source";
@@ -1538,6 +1539,7 @@
 "已导出的歌词文件将一并删除，其中 %@ 条经过人工修正。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Their exported lyrics files are deleted too; %@ of these were edited manually. A backup is made first, and you can restore it from the “⋯” menu. These songs are matched again the next time they play, and the results may differ";
 "已导出的歌词文件将一并删除，此操作无法撤销。再次播放这些歌曲时会重新匹配，结果可能不同" = "Their exported lyrics files are deleted too, and this can’t be undone. These songs are matched again the next time they play, and the results may differ";
 "已导出的歌词文件将一并删除，此操作无法撤销；其中 %@ 条经过人工修正。再次播放这些歌曲时会重新匹配，结果可能不同" = "Their exported lyrics files are deleted too, and this can’t be undone; %@ of these were edited manually. These songs are matched again the next time they play, and the results may differ";
+"已导出设置" = "Settings exported";
 "已导出设置与歌词库两个文件（%@），迁移时请一并拷贝" = "Exported two files, settings and lyrics library (%@). Copy both when moving to a new Mac";
 "已就绪" = "Ready";
 "已展开" = "Expanded";

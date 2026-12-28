@@ -856,7 +856,7 @@ func runMainThreadIOTests() {
                     "设置侧栏健康(契约): 每拍的自动化查询(挑版本、判在跑)不在主线程上跑")
         let missingBody = sourceBody("nonisolated static func automationMissing(", in: app("Settings/PlayerHealthMonitor.swift"))
         let browser = sourceBody("private func refreshBrowserLiveStatus()", in: app("SettingsView.swift"))
-        let permissionRefresh = sourceBody("func refresh(_ players: [PlaybackPlayer], clearRequestUI: Bool = false)",
+        let permissionRefresh = sourceBody("func refresh(_ players: [PlaybackPlayer])",
                                            in: app("Settings/PlayerAutomationPermissions.swift"))
         let discordWaiting = sourceBody("nonisolated private static func desktopWaiting()", in: discordController)
         func sharesTable(_ body: String, loop: String, _ use: String) -> Bool {

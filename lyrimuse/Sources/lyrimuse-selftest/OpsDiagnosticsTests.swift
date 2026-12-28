@@ -751,8 +751,13 @@ func runOpsDiagnosticsTests() {
         expectEqual(other.value, 7, "闸门: 一个 key 卡住不挡别的 key")
 
         let late = ask("a", timeout: 5, stuck)
+        let joined = Slot()
+        expectEqual(gate.join(key: "a") { joined.value = $0; joined.done.signal() }, true, "闸门: 在飞时能接着等,不设超时")
         release.signal()
         _ = late.done.wait(timeout: .now() + 3)
+        _ = joined.done.wait(timeout: .now() + 3)
+        expectEqual(joined.value, 42, "闸门: 超时之后接着等的人拿到迟到的结果")
+        expectEqual(gate.join(key: "a") { _ in }, false, "闸门: 已经返回了就不接,也不另起一次调用")
         expectEqual(late.value, 42, "闸门: 卡住的调用返回时,还在等的人拿到它的结果")
         expectEqual(calls.value, 1, "闸门: 挂在在飞调用后面的请求不会自己再调一次")
 

@@ -1345,12 +1345,16 @@ private struct LyricsSettingsTab: View {
     }
 
     private func sourceTileContent(_ source: LyricsSource) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 0) {
             sourceCheckbox(source)
             Spacer(minLength: 0)
-            localCacheAccessory(source)
-            appleMusicConnectionAccessory(source)
-            sourceTestAccessory(source)
+            // 名字右边自带 2pt 内边距、小图标在自己那 16pt 里居中,两者之间不再另加间距:窗口最窄时「Apple Music」要这点宽度才不截断。
+            HStack(spacing: 4) {
+                localCacheAccessory(source)
+                appleMusicConnectionAccessory(source)
+                // Apple Music 没连账号时没有测试入口,位置也不留。
+                if source != .applemusic || appleMusic.isConnected { sourceTestAccessory(source) }
+            }
         }
         // 在整行(复选框+空白+图标)上补一层独立的悬停追踪,专门喂给 hoveredRow:sourceCheckbox 自己的悬停范围
         // 紧贴内容,跟测试小图标之间隔着 Spacer 撑出来的一段空白,指针走在那段空白里时两边的悬停信号都不成立。
@@ -1423,21 +1427,19 @@ private struct LyricsSettingsTab: View {
         if source == .applemusic {
             let needsAttention = !appleMusic.isConnected || appleMusic.needsRenewal
             let isVisible = needsAttention || hoveredRow == source || showAppleMusicConnection
-            Group {
-                if isVisible {
-                    Button { showAppleMusicConnection = true } label: {
-                        Image(systemName: needsAttention ? "exclamationmark.circle.fill" : "person.crop.circle")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(needsAttention ? Color.orange : Color.secondary)
-                    }
-                    .buttonStyle(.glassIcon())
-                    .help(L10n.t("Apple Music 账号连接"))
+            // 藏着时不占位置:整格的悬停由外层那一行接(`hoveredRow`),指针一进来它就出现。
+            if isVisible {
+                Button { showAppleMusicConnection = true } label: {
+                    Image(systemName: needsAttention ? "exclamationmark.circle.fill" : "person.crop.circle")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(needsAttention ? Color.orange : Color.secondary)
                 }
-            }
-            // 固定命中区,理由同 sourceTestAccessory:图标还没出现的那一帧也要能接住悬停。
-            .frame(width: 16, height: 16)
-            .popover(isPresented: $showAppleMusicConnection, arrowEdge: .bottom) {
-                appleMusicConnectionPopover
+                .buttonStyle(.glassIcon())
+                .help(L10n.t("Apple Music 账号连接"))
+                .frame(width: 16, height: 16)
+                .popover(isPresented: $showAppleMusicConnection, arrowEdge: .bottom) {
+                    appleMusicConnectionPopover
+                }
             }
         }
     }
@@ -2975,13 +2977,14 @@ struct LyricSourceCheckLabel: View {
                 .font(.system(size: 12.5))
                 .foregroundStyle(on ? Color.primary : Color.secondary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .minimumScaleFactor(0.8)
                 .truncationMode(.tail)
         }
         // 别加 `.frame(maxWidth: .infinity)`:按内容天然宽度来,"占满整格"交给外层 HStack,不然把尾部的小图标挤没。
         // 尾部小图标是 HStack 里的平级兄弟、不是叠上来的 overlay(叠加时点击互相抢占)。
         .padding(.vertical, 6)
-        .padding(.horizontal, 6)
+        .padding(.leading, 6)
+        .padding(.trailing, 2)
         // 整块(含内边距)都算命中区。
         .contentShape(RoundedRectangle(cornerRadius: 6))
     }
@@ -7289,10 +7292,9 @@ private struct PlayerSettingsTab: View {
             refreshEngineFolderFindings()
             refreshEngineBackgroundItem()
         }
-        // 用户可能切去系统设置手动处理自动化授权,切回来要重读一次,并在已经不是 notDetermined 时
-        // 清掉"正在等待"那套 UI,不然状态文字变了,下面却还卡在转圈/超时提示。
+        // 用户可能切去系统设置手动处理自动化授权,切回来要重读一次。
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            if !automationTargets.isEmpty { automation.refresh(automationTargets, clearRequestUI: true) }
+            if !automationTargets.isEmpty { automation.refresh(automationTargets) }
         }
         // 完全磁盘访问的状态文件由引擎写、不推通知,按 mtime 读很便宜;辅助功能的授权系统也不推送。
         // 两样都跟这一页的主轮询同频。
@@ -7499,12 +7501,15 @@ private struct PlayerSettingsTab: View {
     @ViewBuilder
     private func accessibilityRow(_ targets: [PlaybackPlayer], needsAttention: Bool) -> some View {
         let missing = accessibility.missing(targets)
+        let reasons = PlayerHealthMonitor.accessibilityReasons(missing)
+        let listedAbove = PermissionBoard.stepsPointAtListAbove(
+            missing: missing.count, trusted: accessibility.trusted, reasons: reasons.count)
         SettingsRow(
             icon: needsAttention ? Self.attentionIcon : accessibility.iconName(targets),
             iconTint: needsAttention ? .orange : accessibility.iconColor(targets),
             title: L10n.t("辅助功能权限"),
             subtitle: PermissionBoard.subtitle(status: accessibility.caption(targets),
-                                               reasons: PlayerHealthMonitor.accessibilityReasons(missing)),
+                                               reasons: reasons),
             help: AccessibilityPermissionGuide.reason(targets)
         ) {
             EmptyView()
@@ -7512,7 +7517,7 @@ private struct PlayerSettingsTab: View {
         if !missing.isEmpty {
             CardDivider()
             SettingsNote {
-                AccessibilityPermissionGuide(need: .players(targets))
+                AccessibilityPermissionGuide(need: .players(targets), listedAbove: listedAbove)
             }
         }
     }
@@ -8377,10 +8382,10 @@ private struct GeneralSettingsTab: View {
                     // 找到它的(NSSavePanel 只能给一个落点,所以是"兄弟文件"而不是两次面板)。
                     Task { @MainActor in
                         guard let archive = await LyricsBackupStore.buildArchive() else {
-                            // 歌词库本来就是空的(新用户)不算失败,不提示。
-                            if !LyricsBackupStore.hasNoLyricsFiles() {
-                                configMessage = withCredentialNote(L10n.t("设置已导出；歌词库打包失败，仅导出了设置文件"))
-                            }
+                            // 歌词库本来就是空的(新用户)不算失败,同样要说一句导出成功了。
+                            configMessage = withCredentialNote(
+                                ConfigExportReceipt.withoutLibrary(libraryIsEmpty: LyricsBackupStore.hasNoLyricsFiles()) == .settingsOnly
+                                    ? L10n.t("已导出设置") : L10n.t("设置已导出；歌词库打包失败，仅导出了设置文件"))
                             return
                         }
                         let sidecarName = LyricsBackupArchive.sidecarName(forConfigName: url.lastPathComponent)

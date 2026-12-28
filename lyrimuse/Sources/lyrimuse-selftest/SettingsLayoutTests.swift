@@ -77,7 +77,31 @@ func runSettingsLayoutTests() {
         expectEqual([twoIdle.granted, twoIdle.idle], [false, true], "权限分处: 点名的在没打开那组里就展开那组")
         expectEqual([[], ["甲"], ["甲", "乙"]].map { PermissionBoard.subtitle(status: "未获授权", reasons: $0) }, ["未获授权", "甲", "未获授权"],
                     "权限分处: 后果只有一段才写进副标题,好几段时只写状态")
+        // (缺几家, 授没授权, 几段后果)
+        expectEqual([(15, true, 4), (2, true, 1), (2, false, 1), (2, false, 3), (1, true, 1), (0, true, 0)].map {
+            PermissionBoard.stepsPointAtListAbove(missing: $0.0, trusted: $0.1, reasons: $0.2)
+        }, [true, true, true, false, false, false], "权限分处: 上面列过名字的步骤里不再列;上面只写「未获授权」、或只缺一家时照旧写名字")
         let settings = src("lyrimuse/SettingsView.swift")
+        let guide = src("lyrimuse/Settings/AccessibilityPermission.swift")
+        expectEqual([sourceHas(settings, "AccessibilityPermissionGuide(need: .players(targets), listedAbove: listedAbove)"),
+                     sourceHas(guide, "func steps(_ need: Need, listedAbove: Bool = false) -> String"),
+                     sourceHas(settings, "permission.steps(need)")], [true, true, true],
+                    "权限分处(契约): 只有设置页那一行指上面的列表,跳广告那处上面没有列表、照旧点名")
+        expectEqual([ConfigExportReceipt.withoutLibrary(libraryIsEmpty: true), ConfigExportReceipt.withoutLibrary(libraryIsEmpty: false)],
+                    [.settingsOnly, .libraryNotPacked], "导出回执: 歌词库是空的也说导出成功,有歌词没打成包说只导出了设置")
+        let export = sourceBody("guard let archive = await LyricsBackupStore.buildArchive() else {", in: settings)
+        expectEqual(sourceHas(export, "configMessage = withCredentialNote(") && !export.contains("if !"), true, "导出回执(契约): 每条路都写回执")
+        let proxy = src("lyrimuse/Settings/NetworkProxyServerRow.swift"), port = src("lyrimuse/Settings/WebLyricsSettingsCard.swift")
+        expectEqual([proxy, port].map { sourceHas($0, "subtitleTint: problem == nil ? nil : .red)") && sourceHas($0, ".settingsGlassTextField(focused: focused, invalid: problem != nil)")
+                        && sourceHas($0, ".onChange(of: text) { _, _ in problem = nil }") }, [true, true],
+                    "填错提示(契约): 代理服务器跟网页歌词端口同一套,红字加红边,一改字就恢复")
+        let design = src("lyrimuse/Settings/SettingsDesignSystem.swift"), tile = src("lyrimuse/Settings/PlayerChoiceCard.swift")
+        let popover = sourceBody("struct SettingsGlassPopoverMenu<Item: Hashable>: View {", in: design)
+        expectEqual([sourceHas(popover, "widestRow\n.padding(.trailing, Self.scrollerWidth)"),
+                     sourceHas(sourceBody("private struct GlassPopoverMenuRow: View {", in: design), "Text(title).font(.system(size: 13)).lineLimit(1)"),
+                     sourceHas(sourceBody("struct CompactTileLabel<Icon: View>: View {", in: tile), ".padding(.horizontal, -CompactTileSubline.overhang)"),
+                     sourceHas(sourceBody("private func sourceTileContent(", in: settings), "if source != .applemusic || appleMusic.isConnected { sourceTestAccessory(source) }")],
+                    [true, true, true, true], "窄处放得下(契约): 长菜单按最长一项加滚动条定宽,格子名字可伸进内边距,Apple Music 没连账号时不空出测试图标的位置")
         expectEqual(["PlayerHealthMonitor.fullDiskAccessReasons(targets)", "PlayerHealthMonitor.accessibilityReasons(missing)"].allSatisfy { sourceHas(settings, $0) }
                     && !sourceHas(settings, "PlayerHealthMonitor.accessibilityText(") && !sourceHas(settings, "PlayerHealthMonitor.fullDiskAccessText("), true,
                     "权限分处(契约): 几家共用的两行都不把好几段后果整串写进副标题")

@@ -11,6 +11,7 @@ private typealias I = OnboardingIntro
 
 func runOnboardingTests() {
     checkOnboardingFlow()
+    checkAutomationRequestNotes()
     checkOnboardingIntro()
     // ---- 撒花:同一个 seed 同一场雪 ----
     //
@@ -504,6 +505,40 @@ private func checkOnboardingFlow() {
 }
 
 // 第一页开场(14 章决策 109):时间轴的先后、光点可复现、光球落在图标上、月桂冠不压图标。
+/// 请求自动化权限的两种提示(引导页、设置页共用):有结论就收。
+private func checkAutomationRequestNotes() {
+    func run(_ steps: (inout AutomationRequestNotes) -> Void) -> [Bool] {
+        var n = AutomationRequestNotes()
+        steps(&n)
+        return [n.requesting.contains(.spotify), n.timedOut.contains(.spotify)]
+    }
+    expectEqual([run { $0.began(.spotify) }, run { $0.began(.spotify); $0.gaveUp(.spotify) },
+                 run { $0.began(.spotify); $0.answered(.spotify) }],
+                [[true, false], [false, true], [false, false]], "请求权限提示: 等着、超时、请求自己回来")
+    for grant in [AutomationAlert.Grant.authorized, .denied] {
+        expectEqual(run { $0.began(.spotify); $0.gaveUp(.spotify); $0.observed(.spotify, grant) }, [false, false],
+                    "请求权限提示: 超时之后查到 \(grant) 就收掉「耗时较长」")
+        expectEqual(run { $0.began(.spotify); $0.observed(.spotify, grant); $0.gaveUp(.spotify) }, [false, false],
+                    "请求权限提示: 还没到点就查到 \(grant),到点不再冒出超时提示")
+    }
+    expectEqual(run { $0.began(.spotify); $0.gaveUp(.spotify); $0.observed(.spotify, .undetermined) }, [false, true],
+                "请求权限提示: 还没点对话框时超时提示留着")
+    expectEqual(run { $0.began(.spotify); $0.gaveUp(.spotify); $0.observed(.appleMusic, .authorized) }, [false, true],
+                "请求权限提示: 别家有结论不影响这一家")
+    expectEqual(run { $0.began(.spotify); $0.gaveUp(.spotify); $0.began(.spotify) }, [true, false], "请求权限提示: 再点一次重新等")
+
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    func app(_ rel: String) -> String { (try? String(contentsOf: root.appendingPathComponent("lyrimuse/" + rel), encoding: .utf8)) ?? "" }
+    let store = app("Settings/PlayerAutomationPermissions.swift")
+    expectEqual([sourceHas(sourceBody("private func apply(", in: store), "updated.observed(player, latest.grant)"),
+                 sourceHas(sourceBody("func request(_ player: PlaybackPlayer, launchIfNeeded: Bool = true)", in: store),
+                           "self.notes.gaveUp(player)\nif let late = await MusicAutomationPermission.lateAnswer(bundleID: bundleID) {")],
+                [true, true], "请求权限提示(契约): 每次查到状态都过一遍,超时之后接着等那次请求")
+    let banner = sourceBody("private var liveBanner: some View {", in: app("OnboardingView.swift"))
+    expectEqual(sourceHas(banner, "if state == .noLyrics {\nButton(L10n.t(\"搜索歌词…\")) { AppActions.shared.openLyricsQuickSearch?() }")
+                    && !banner.contains("openLyricsManager"), true, "收尾页没找到歌词(契约): 写歌名,按钮开搜索小窗")
+}
+
 private func checkOnboardingIntro() {
 
     // ---- 缓动曲线 ----

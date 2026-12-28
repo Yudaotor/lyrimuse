@@ -53,6 +53,13 @@ public enum PermissionBoard {
         reasons.count == 1 ? reasons[0] : status
     }
 
+    /// 那一行下面的步骤里,要不要用「上面这些播放器」代替再列一遍名字。副标题里有名字才行:只有一段后果时后果里点了名,授权了但
+    /// 放行得不够时状态里列着;一个都没放行、后果又不止一段时副标题只有「未获授权」,名字要留在步骤里。只缺一家时直接写它的名字。
+    /// 见 14 章决策 396。
+    public static func stepsPointAtListAbove(missing: Int, trusted: Bool, reasons: Int) -> Bool {
+        missing > 1 && (trusted || reasons == 1)
+    }
+
     public struct Layout: Equatable, Sendable {
         public private(set) var attention: [Item] = []
         public private(set) var granted: [Item] = []

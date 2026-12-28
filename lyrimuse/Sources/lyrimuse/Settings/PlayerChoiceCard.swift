@@ -470,6 +470,8 @@ struct CompactTileLabel<Icon: View>: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                     .truncationMode(.tail)
+                    // 窗口最窄时一格只剩 71pt 给名字,「YouTube Music」「Apple Podcasts」缩了字也放不下:名字同版本行一样可伸进内边距。
+                    .padding(.horizontal, -CompactTileSubline.overhang)
                     .foregroundStyle(faint ? AnyShapeStyle(.tertiary) : AnyShapeStyle(dimmed ? Color.secondary : Color.primary))
                 if reservesSubline {
                     Text(verbatim: " ")

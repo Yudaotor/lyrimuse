@@ -151190,107 +151190,6 @@
         }
       }
     },
-    "前往歌词管理手动查找" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manuell in der Liedtext-Verwaltung suchen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search manually in Lyrics Manager"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar manualmente en el Gestor de letras"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rechercher manuellement dans le Gestionnaire de paroles"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "बोल मैनेजर में ख़ुद खोजें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cerca manualmente in Gestione testi"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "歌詞マネージャで手動で検索"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "가사 관리자에서 직접 찾기"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar manualmente no Gerenciador de letras"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Найти вручную в менеджере текстов"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ค้นหาเองในตัวจัดการเนื้อเพลง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Şarkı Sözü Yöneticisi’nde elle arayın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Знайти вручну в Менеджері текстів"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tìm thủ công trong Quản lý lời"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前往歌词管理手动查找"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前往歌詞管理手動尋找"
-          }
-        }
-      }
-    },
     "前往开启" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -396373,6 +396272,309 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 的自動化權限未開啟"
+          }
+        }
+      }
+    },
+    "在「%@」中选择 Lyrimuse，添加上面这些播放器，或改为「覆盖系统保护」" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle in „%@“ Lyrimuse aus und füge die oben genannten Player hinzu, oder stelle es auf „Schutzfunktionen des Systems umgehen“ um"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@, select Lyrimuse and add the players listed above, or change it to Override System Protections"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %@, selecciona Lyrimuse y añade los reproductores indicados arriba, o cámbialo a «Anular protecciones del sistema»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans %@, sélectionnez Lyrimuse et ajoutez les lecteurs indiqués ci-dessus, ou choisissez « Ignorer les protections système »"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” में Lyrimuse चुनकर ऊपर दिए गए प्लेयर जोड़ें, या उसे “सिस्टम सुरक्षाएँ ओवरराइड करें” पर सेट करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@, seleziona Lyrimuse e aggiungi i player elencati sopra, oppure passa a “Ignora protezioni di sistema”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」でLyrimuseを選択して上記のプレーヤーを追加するか、「システム保護を上書き」に変更してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’에서 Lyrimuse를 선택하고 위에 나열된 플레이어를 추가하거나 ‘시스템 보호 기능 오버라이드’로 변경하십시오"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em %@, selecione o Lyrimuse e adicione os players listados acima, ou altere para “Ignorar Proteções do Sistema”"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе «%@» выберите Lyrimuse и добавьте перечисленные выше плееры либо переключите на «Обойти защиту системы»"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน “%@” ให้เลือก Lyrimuse แล้วเพิ่มเครื่องเล่นที่แสดงไว้ด้านบน หรือเปลี่ยนเป็น “แทนที่การปกป้องของระบบ”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” bölümünde Lyrimuse’u seçip yukarıda listelenen çalarları ekleyin ya da “Sistem Korumalarını Geçersiz Kıl” olarak değiştirin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрийте %@, виберіть Lyrimuse і додайте перелічені вище програвачі або змініть варіант на «Обхід системних захистів»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong “%@”, chọn Lyrimuse rồi thêm các trình phát nêu trên, hoặc đổi thành “Ghi đè biện pháp bảo vệ hệ thống”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「%@」中选择 Lyrimuse，添加上面这些播放器，或改为「覆盖系统保护」"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「%@」中選擇 Lyrimuse，加入上面這些播放器，或改為「覆蓋系統防護」"
+          }
+        }
+      }
+    },
+    "在「%@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加上面这些播放器" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge in „%@“ mit „+“ die laufende Lyrimuse.app hinzu und wähle „Schutzfunktionen des Systems umgehen“, oder wähle „Apps“ und füge die oben genannten Player hinzu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@, use “+” to add the Lyrimuse.app you’re running, then choose Override System Protections, or choose Choose Apps and add the players listed above"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %@, usa «+» para añadir el Lyrimuse.app que estás usando y elige «Anular protecciones del sistema», o bien «Seleccionar apps» y añade los reproductores indicados arriba"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans %@, utilisez « + » pour ajouter le Lyrimuse.app que vous exécutez, puis choisissez « Ignorer les protections système », ou « Choisir des apps » et ajoutez les lecteurs indiqués ci-dessus"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” में “+” से अभी चल रहा Lyrimuse.app जोड़ें और “सिस्टम सुरक्षाएँ ओवरराइड करें” चुनें, या “ऐप्स चुनें” चुनकर ऊपर दिए गए प्लेयर जोड़ें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@, usa “+” per aggiungere la Lyrimuse.app in esecuzione, poi scegli “Ignora protezioni di sistema”, oppure “Scegli app” e aggiungi i player elencati sopra"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」で「+」を使って実行中のLyrimuse.appを追加し、「システム保護を上書き」を選択するか、「アプリを選択」で上記のプレーヤーを追加してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’에서 ‘+’로 현재 실행 중인 Lyrimuse.app을 추가하고 ‘시스템 보호 기능 오버라이드’를 선택하거나, ‘앱 선택’에서 위에 나열된 플레이어를 추가하십시오"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em %@, use “+” para adicionar o Lyrimuse.app em execução e escolha “Ignorar Proteções do Sistema”, ou “Escolher Apps” e adicione os players listados acima"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе «%@» добавьте запущенное приложение Lyrimuse.app кнопкой «+» и выберите «Обойти защиту системы» либо «Выбор приложений» и добавьте перечисленные выше плееры"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน “%@” ให้ใช้ “+” เพิ่ม Lyrimuse.app ที่กำลังทำงานอยู่ แล้วเลือก “แทนที่การปกป้องของระบบ” หรือเลือก “เลือกแอป” แล้วเพิ่มเครื่องเล่นที่แสดงไว้ด้านบน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” bölümünde çalışan Lyrimuse.app uygulamasını “+” ile ekleyin ve “Sistem Korumalarını Geçersiz Kıl” seçeneğini belirleyin ya da “Uygulama Seç” ile yukarıda listelenen çalarları ekleyin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрийте %@, додайте запущену Lyrimuse.app кнопкою «+» і виберіть «Обхід системних захистів» або «Оберіть програми» й додайте перелічені вище програвачі"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong “%@”, bấm vào “+” để thêm Lyrimuse.app đang chạy, rồi chọn “Ghi đè biện pháp bảo vệ hệ thống”, hoặc chọn “Chọn ứng dụng” và thêm các trình phát nêu trên"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「%@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加上面这些播放器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「%@」中透過「+」新增目前執行的 Lyrimuse.app，選擇「覆蓋系統防護」，或選擇「選擇App」並加入上面這些播放器"
+          }
+        }
+      }
+    },
+    "已导出设置" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen exportiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings exported"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes exportados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages exportés"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सेटिंग एक्सपोर्ट की गई"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni esportate"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定を書き出しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정을 내보냄"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes exportados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки экспортированы"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งออกการตั้งค่าแล้ว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar dışa aktarıldı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Параметри експортовано"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xuất cài đặt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已导出设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已匯出設定"
           }
         }
       }

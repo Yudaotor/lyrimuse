@@ -951,7 +951,6 @@
 "前往处理" = "Resolver";
 "前往开启" = "Activar";
 "前往歌手" = "Ir al artista";
-"前往歌词管理手动查找" = "Buscar manualmente en el Gestor de letras";
 "前往连接" = "Conectar";
 "前往配置「%@」" = "Configurar «%@»";
 "前进" = "Adelante";
@@ -1204,7 +1203,9 @@
 "在「%1$@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加%2$@" = "En %1$@, usa «+» para añadir el Lyrimuse.app que estás usando y elige «Anular protecciones del sistema», o bien «Seleccionar apps» y añade %2$@";
 "在「%@」中将 Lyrimuse 改为「覆盖系统保护」。若无法更改，请移除 Lyrimuse 后重新添加" = "En %@, cambia Lyrimuse a «Anular protecciones del sistema». Si no puedes cambiarlo, elimina Lyrimuse y añádelo de nuevo";
 "在「%@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "Activa Lyrimuse en %@. Si no aparece, usa «+» para añadir el Lyrimuse.app que estás usando. Si ya está activado y no funciona, elimina la entrada antigua, añádela de nuevo y reinicia Lyrimuse";
+"在「%@」中选择 Lyrimuse，添加上面这些播放器，或改为「覆盖系统保护」" = "En %@, selecciona Lyrimuse y añade los reproductores indicados arriba, o cámbialo a «Anular protecciones del sistema»";
 "在「%@」中通过「+」添加当前运行的 Lyrimuse.app，并选择「覆盖系统保护」" = "En %@, usa «+» para añadir el Lyrimuse.app que estás usando y elige «Anular protecciones del sistema»";
+"在「%@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加上面这些播放器" = "En %@, usa «+» para añadir el Lyrimuse.app que estás usando y elige «Anular protecciones del sistema», o bien «Seleccionar apps» y añade los reproductores indicados arriba";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "Desmarca Spotify en «Reproductores para scrobble». Lo que escuches en Spotify en otros dispositivos se sigue registrando";
 "在「提交收听的播放器」中取消勾选 Spotify；Spotify 的收听仍由 ListenBrainz 自行导入" = "Desmarca Spotify en «Reproductores que envían». ListenBrainz sigue importando las escuchas de Spotify por su cuenta";
 "在「歌词 › 来源」中启用或停用" = "Actívalas o desactívalas en Letra › Fuente";
@@ -1538,6 +1539,7 @@
 "已导出的歌词文件将一并删除，其中 %@ 条经过人工修正。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "También se eliminan sus archivos de letra exportados; %@ de ellas se editaron manualmente. Antes se hace una copia automática que puedes restaurar desde el menú «⋯». Estas canciones se volverán a buscar la próxima vez que suenen y el resultado puede variar";
 "已导出的歌词文件将一并删除，此操作无法撤销。再次播放这些歌曲时会重新匹配，结果可能不同" = "También se eliminan sus archivos de letra exportados y no se puede deshacer. Estas canciones se volverán a buscar la próxima vez que suenen y el resultado puede variar";
 "已导出的歌词文件将一并删除，此操作无法撤销；其中 %@ 条经过人工修正。再次播放这些歌曲时会重新匹配，结果可能不同" = "También se eliminan sus archivos de letra exportados y no se puede deshacer; %@ de ellas se editaron manualmente. Estas canciones se volverán a buscar la próxima vez que suenen y el resultado puede variar";
+"已导出设置" = "Ajustes exportados";
 "已导出设置与歌词库两个文件（%@），迁移时请一并拷贝" = "Se exportaron dos archivos, ajustes y biblioteca de letras (%@). Copia ambos al pasar a un Mac nuevo";
 "已就绪" = "Listo";
 "已展开" = "Expandido";

@@ -2761,8 +2761,11 @@ struct SettingsGlassPopoverMenu<Item: Hashable>: View {
             if scrolls {
                 // 选项多(「推送时间」半小时一档,48 个)时浮层封顶、自己滚,打开时把当前项滚到中间。
                 ScrollViewReader { reader in
-                    ScrollView { list }
+                    // 宽度按最长那一项再加滚动条:滚动条设成一直显示时占着宽,不加的话最长那一项会折成两行。
+                    widestRow
+                        .padding(.trailing, Self.scrollerWidth)
                         .frame(height: capHeight)
+                        .overlay { ScrollView { list } }
                         .onAppear {
                             guard let hit = items.first(where: isChecked) else { return }
                             reader.scrollTo(hit, anchor: .center)
@@ -2782,6 +2785,24 @@ struct SettingsGlassPopoverMenu<Item: Hashable>: View {
     private var capHeight: CGFloat { showsAllItems ? screenCap : Self.scrollHeight }
     private var scrolls: Bool {
         showsAllItems ? CGFloat(items.count) * Self.rowHeight + 10 > screenCap : items.count > Self.scrollThreshold
+    }
+
+    /// 只用来量宽,看不见。
+    private var widestRow: some View {
+        ZStack {
+            ForEach(items, id: \.self) { item in
+                GlassPopoverMenuRow(title: itemLabel(item), checked: false) {}
+            }
+        }
+        .padding(5)
+        .frame(minWidth: 140)
+        .fixedSize()
+        .hidden()
+        .accessibilityHidden(true)
+    }
+
+    private static var scrollerWidth: CGFloat {
+        NSScroller.preferredScrollerStyle == .legacy ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
     }
 
     private var list: some View {
@@ -3193,7 +3214,7 @@ private struct GlassPopoverMenuRow: View {
                         .font(.system(size: 10, weight: .semibold))
                         .opacity(checked ? 1 : 0)
                 }
-                Text(title).font(.system(size: 13))
+                Text(title).font(.system(size: 13)).lineLimit(1)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(hovered ? Color.white : destructive ? Color.red : Color.primary)

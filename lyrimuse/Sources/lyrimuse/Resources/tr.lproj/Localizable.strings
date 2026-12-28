@@ -873,7 +873,6 @@
 "前往处理" = "Düzelt";
 "前往开启" = "Aç";
 "前往歌手" = "Sanatçıya Git";
-"前往歌词管理手动查找" = "Şarkı Sözü Yöneticisi’nde elle arayın";
 "前往连接" = "Bağlan";
 "前往配置「%@」" = "“%@” Ayarlarını Aç";
 "前进" = "İleri";
@@ -1119,7 +1118,9 @@
 "在「%1$@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加%2$@" = "“%1$@” bölümünde çalışan Lyrimuse.app uygulamasını “+” ile ekleyin ve “Sistem Korumalarını Geçersiz Kıl” seçeneğini belirleyin ya da “Uygulama Seç” ile şunları ekleyin: %2$@";
 "在「%@」中将 Lyrimuse 改为「覆盖系统保护」。若无法更改，请移除 Lyrimuse 后重新添加" = "“%@” bölümünde Lyrimuse’u “Sistem Korumalarını Geçersiz Kıl” olarak değiştirin. Değiştiremiyorsanız Lyrimuse’u kaldırıp yeniden ekleyin";
 "在「%@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "“%@” bölümünde Lyrimuse’u açın. Listede yoksa çalışan Lyrimuse.app uygulamasını “+” ile ekleyin. Zaten açık olduğu hâlde etkisi yoksa eski kaydı silip yeniden ekleyin, ardından Lyrimuse’u yeniden başlatın";
+"在「%@」中选择 Lyrimuse，添加上面这些播放器，或改为「覆盖系统保护」" = "“%@” bölümünde Lyrimuse’u seçip yukarıda listelenen çalarları ekleyin ya da “Sistem Korumalarını Geçersiz Kıl” olarak değiştirin";
 "在「%@」中通过「+」添加当前运行的 Lyrimuse.app，并选择「覆盖系统保护」" = "“%@” bölümünde çalışan Lyrimuse.app uygulamasını “+” ile ekleyin ve “Sistem Korumalarını Geçersiz Kıl” seçeneğini belirleyin";
+"在「%@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加上面这些播放器" = "“%@” bölümünde çalışan Lyrimuse.app uygulamasını “+” ile ekleyin ve “Sistem Korumalarını Geçersiz Kıl” seçeneğini belirleyin ya da “Uygulama Seç” ile yukarıda listelenen çalarları ekleyin";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "“Skroplanacak Çalarlar” listesinde Spotify’ın işaretini kaldırır. Telefon gibi diğer aygıtlarda dinlenen Spotify parçaları yine kaydedilir";
 "在「提交收听的播放器」中取消勾选 Spotify；Spotify 的收听仍由 ListenBrainz 自行导入" = "“Gönderilecek Çalarlar” listesinde Spotify’ın işaretini kaldırır. ListenBrainz, Spotify dinlemelerini kendisi içe aktarmaya devam eder";
 "在「歌词 › 来源」中启用或停用" = "Şarkı Sözleri › Kaynak bölümünden açıp kapatın";
@@ -1436,6 +1437,7 @@
 "已导出的歌词文件将一并删除，其中 %@ 条经过人工修正。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyaları da silinir; bunlardan %@ tanesi elle düzenlendi. Silmeden önce otomatik yedek alınır, “⋯” menüsünden geri yükleyebilirsin. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir";
 "已导出的歌词文件将一并删除，此操作无法撤销。再次播放这些歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyaları da silinir ve bu işlem geri alınamaz. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir";
 "已导出的歌词文件将一并删除，此操作无法撤销；其中 %@ 条经过人工修正。再次播放这些歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyaları da silinir ve bu işlem geri alınamaz; bunlardan %@ tanesi elle düzenlendi. Bu parçalar bir sonraki çalınışta yeniden eşleştirilir ve sonuçlar farklı olabilir";
+"已导出设置" = "Ayarlar dışa aktarıldı";
 "已导出设置与歌词库两个文件（%@），迁移时请一并拷贝" = "Ayarlar ve şarkı sözü arşivi olmak üzere iki dosya dışa aktarıldı (%@). Yeni bir Mac’e taşırken ikisini de kopyalayın";
 "已就绪" = "Hazır";
 "已展开" = "Genişletildi";

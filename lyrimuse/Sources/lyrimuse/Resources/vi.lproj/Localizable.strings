@@ -873,7 +873,6 @@
 "前往处理" = "Xử lý";
 "前往开启" = "Bật";
 "前往歌手" = "Đi tới nghệ sĩ";
-"前往歌词管理手动查找" = "Tìm thủ công trong Quản lý lời";
 "前往连接" = "Kết nối";
 "前往配置「%@」" = "Thiết lập “%@”";
 "前进" = "Chuyển tiếp";
@@ -1119,7 +1118,9 @@
 "在「%1$@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加%2$@" = "Trong “%1$@”, bấm vào “+” để thêm Lyrimuse.app đang chạy, rồi chọn “Ghi đè biện pháp bảo vệ hệ thống”, hoặc chọn “Chọn ứng dụng” và thêm %2$@";
 "在「%@」中将 Lyrimuse 改为「覆盖系统保护」。若无法更改，请移除 Lyrimuse 后重新添加" = "Trong “%@”, đổi Lyrimuse thành “Ghi đè biện pháp bảo vệ hệ thống”. Nếu không đổi được, hãy xóa Lyrimuse rồi thêm lại";
 "在「%@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "Bật Lyrimuse trong “%@”. Nếu không có trong danh sách, bấm vào “+” để thêm Lyrimuse.app đang chạy. Nếu đã bật mà vẫn không có tác dụng, hãy xóa mục cũ, thêm lại rồi khởi động lại Lyrimuse";
+"在「%@」中选择 Lyrimuse，添加上面这些播放器，或改为「覆盖系统保护」" = "Trong “%@”, chọn Lyrimuse rồi thêm các trình phát nêu trên, hoặc đổi thành “Ghi đè biện pháp bảo vệ hệ thống”";
 "在「%@」中通过「+」添加当前运行的 Lyrimuse.app，并选择「覆盖系统保护」" = "Trong “%@”, bấm vào “+” để thêm Lyrimuse.app đang chạy, rồi chọn “Ghi đè biện pháp bảo vệ hệ thống”";
+"在「%@」中通过「+」添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，或选择「选取App」并添加上面这些播放器" = "Trong “%@”, bấm vào “+” để thêm Lyrimuse.app đang chạy, rồi chọn “Ghi đè biện pháp bảo vệ hệ thống”, hoặc chọn “Chọn ứng dụng” và thêm các trình phát nêu trên";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "Bỏ chọn Spotify trong “Trình phát được Scrobble”; Spotify nghe trên điện thoại hay thiết bị khác vẫn được ghi như thường";
 "在「提交收听的播放器」中取消勾选 Spotify；Spotify 的收听仍由 ListenBrainz 自行导入" = "Bỏ chọn Spotify trong “Trình phát được gửi”; ListenBrainz vẫn tự nhập lượt phát Spotify";
 "在「歌词 › 来源」中启用或停用" = "Bật hoặc tắt trong Lời bài hát › Nguồn";
@@ -1436,6 +1437,7 @@
 "已导出的歌词文件将一并删除，其中 %@ 条经过人工修正。删除前会自动备份，可在「⋯」菜单中恢复。再次播放这些歌曲时会重新匹配，结果可能不同" = "Các tệp lời đã xuất cũng sẽ bị xóa; trong đó có %@ mục đã chỉnh sửa thủ công. Trước khi xóa sẽ tự động sao lưu, có thể khôi phục trong menu “⋯”. Khi phát lại các bài này, lời sẽ được tìm lại và kết quả có thể khác";
 "已导出的歌词文件将一并删除，此操作无法撤销。再次播放这些歌曲时会重新匹配，结果可能不同" = "Các tệp lời đã xuất cũng sẽ bị xóa, không thể hoàn tác. Khi phát lại các bài này, lời sẽ được tìm lại và kết quả có thể khác";
 "已导出的歌词文件将一并删除，此操作无法撤销；其中 %@ 条经过人工修正。再次播放这些歌曲时会重新匹配，结果可能不同" = "Các tệp lời đã xuất cũng sẽ bị xóa, không thể hoàn tác; trong đó có %@ mục đã chỉnh sửa thủ công. Khi phát lại các bài này, lời sẽ được tìm lại và kết quả có thể khác";
+"已导出设置" = "Đã xuất cài đặt";
 "已导出设置与歌词库两个文件（%@），迁移时请一并拷贝" = "Đã xuất hai tệp cài đặt và thư viện lời (%@), khi chuyển máy hãy sao chép cả hai";
 "已就绪" = "Sẵn sàng";
 "已展开" = "Đã mở rộng";
