@@ -126,6 +126,12 @@ if [ -f .github/scripts/test_push_to_itch.py ]; then
   /usr/bin/python3 -B .github/scripts/test_push_to_itch.py
 fi
 
+# 校验的树早于这个脚本时跳过。
+if [ -f .github/scripts/test_wait_for_slice.py ]; then
+  step "等 x86_64 切片的脚本自测、发版与缓存两份工作流的约定"
+  /usr/bin/python3 -B .github/scripts/test_wait_for_slice.py
+fi
+
 if [ -f lyrimuse/scripts/runner-gpu_test.sh ]; then
   step "Intel 启动自检的显卡判断自测"
   bash lyrimuse/scripts/runner-gpu_test.sh
@@ -216,6 +222,13 @@ if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \
     && /usr/bin/grep -qxE 'lyrimuse/scripts/macho-files(\.py|_test\.sh)' "$PRIVATE_COMMIT_CHANGED"; then
   step "Mach-O 清单自测"
   bash lyrimuse/scripts/macho-files_test.sh
+fi
+
+# 改到单架构切片的交接(build.sh --slices)时跑一遍自测:几秒、只用临时目录(15 章决策 212)。
+if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \
+    && /usr/bin/grep -qxE 'lyrimuse/(build|scripts/slices(_test)?)\.sh' "$PRIVATE_COMMIT_CHANGED"; then
+  step "单架构切片交接的自测"
+  bash lyrimuse/scripts/slices_test.sh
 fi
 
 step "等全机重活闸"

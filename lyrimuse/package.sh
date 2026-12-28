@@ -13,6 +13,9 @@
 # 用法:
 #   LYRIMUSE_VERSION=1.2.1 ./package.sh
 #
+# 发版时 x86_64 那一半由另一台机器先编好,release.yml 设 LYRIMUSE_SLICES_DIR 交给 build.sh;没有或对不上时 build.sh 照旧
+# 在这里编(scripts/slices.sh)。
+#
 # 三个包来自同一批切片:build.sh 装配出两种架构都有的那份(就是兼容包),scripts/thin-app.sh 从它切出另外两份再重签。
 # 所以崩溃符号两份就够三个包用,也不用为每个包各编一遍。
 #
@@ -183,6 +186,8 @@ fi
 ./build.sh "${build_args[@]}" > "$STAGE/build.log" 2>&1 || {
   echo "!! build.sh 失败,日志尾部:" >&2; tail -20 "$STAGE/build.log" >&2; exit 1
 }
+# 切片是拿来的还是现编的、各段编了多久;完整日志随暂存目录删掉。
+/usr/bin/grep -E '^    (切片|用时|  [<>]) ' "$STAGE/build.log" || true
 
 echo "==> checking variants"
 VERSION=""

@@ -153,6 +153,14 @@ jobs:
         # 只推正式版,没有密钥就跳过,推不上去只打 warning、不让发版变红(假 gh 和 butler,不连网)。
         run: python3 -B .github/scripts/test_push_to_itch.py
 
+      - name: 等 x86_64 切片的脚本自测、发版与缓存两份工作流的约定
+        # 作业名、产物名、缓存的路径和键两头写得不一样时不会报错,只会每次发版都悄悄多编一遍(假接口,不连网)。
+        run: python3 -B .github/scripts/test_wait_for_slice.py
+
+      - name: 单架构切片交接的自测
+        # 源码、版本号、Xcode 有一样不同,或者文件坏了、缺了,都不许用另一台机器编的那份。
+        run: bash lyrimuse/scripts/slices_test.sh
+
       - name: Intel 启动自检的显卡判断自测
         # 只有 macOS 15 Intel 测试机的虚拟显卡才许把 Metal 断言改成只记日志,别的断言照样判失败。
         run: bash lyrimuse/scripts/runner-gpu_test.sh

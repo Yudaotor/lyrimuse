@@ -1,8 +1,8 @@
 name: Release
 
-# Real tag push (v*) -> validate the tag, then side by side the full CI checks and build, sign, package,
-# launch the app on real Intel machines; when all of it passed, publish a GitHub Release (draft first,
-# asset check, then public).
+# Real tag push (v*) -> validate the tag, then side by side the full CI checks and build (the x86_64 half on a
+# second machine), sign, package, launch the app on real Intel machines; when all of it passed, publish a GitHub
+# Release (draft first, asset check, then public).
 # Manual dispatch (Actions tab, no tag needed) -> the same checks, build and Intel launch, uploaded as
 # a workflow artifact only. Every publishing step is gated on the ref being a tag, not on which
 # event triggered the run, so workflow_dispatch is a safe dry run against any branch.
@@ -33,6 +33,12 @@ jobs:
     outputs:
       display: ${{ steps.tag.outputs.display }}
       live_activity: ${{ env.LYRIMUSE_LIVE_ACTIVITY }}
+      version: ${{ steps.version.outputs.version }}
+      bundle_version: ${{ steps.version.outputs.bundle_version }}
+      build_version: ${{ steps.version.outputs.build_version }}
+      is_prerelease: ${{ steps.version.outputs.is_prerelease }}
+      asset_base: ${{ steps.version.outputs.asset_base }}
+      symbols_base: ${{ steps.version.outputs.symbols_base }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,6 +66,42 @@ jobs:
             cat "$RUNNER_TEMP/tag-display.md"
             echo "CHANGELOG_EOF"
           } >> "$GITHUB_OUTPUT"
+
+      # Decided once here: both build machines stamp the same version.
+      - name: Determine version string
+        id: version
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/}"
+            # Display version = tag minus "v". build-version.sh is the single definition of a
+            # valid version and of the numeric CFBundleVersion Sparkle compares (its comparator
+            # ignores everything after "-").
+            BUNDLE_VERSION="${VERSION#v}"
+            if ! BUILD_VERSION="$(bash lyrimuse/scripts/build-version.sh "$BUNDLE_VERSION")"; then
+              echo "::error::tag '${VERSION}' is not vX.Y.Z or vX.Y.Z-(alpha|beta|rc).N -- refusing to build" >&2
+              exit 1
+            fi
+            # A "-" marks a pre-release: GitHub's releases/latest (and so every regular user's
+            # appcast) skips it; only users who opted into beta updates see it.
+            if [[ "$VERSION" == *-* ]]; then IS_PRERELEASE=true; else IS_PRERELEASE=false; fi
+          else
+            # Dry run: placeholder versions, never published.
+            VERSION="dev-$(git rev-parse --short HEAD)"
+            BUNDLE_VERSION="1.0.0"
+            BUILD_VERSION="1.0.0.1000"
+            IS_PRERELEASE=false
+          fi
+          # package.sh names its output from the built app's Info.plist, so asset_base follows the
+          # bundle version, not the tag.
+          {
+            echo "version=${VERSION}"
+            echo "bundle_version=${BUNDLE_VERSION}"
+            echo "build_version=${BUILD_VERSION}"
+            echo "is_prerelease=${IS_PRERELEASE}"
+            echo "asset_base=Lyrimuse-v${BUNDLE_VERSION}-macos"
+            echo "symbols_base=symbols-for-crash-reports-v${BUNDLE_VERSION}"
+          } >> "$GITHUB_OUTPUT"
+          echo "Building ${VERSION} (display ${BUNDLE_VERSION}, CFBundleVersion ${BUILD_VERSION}, prerelease=${IS_PRERELEASE})"
 
   # The whole CI workflow (gofmt, vet, dead code, go test, strings parity, third-party licenses,
   # Swift selftest) runs against the tagged commit, so a release never depends on someone having
@@ -96,6 +138,62 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # The x86_64 half of the packages, compiled on a second machine while the build job compiles the arm64 half.
+  # Only a head start: the build job compiles this half itself when no machine was free, this job failed, or the two
+  # machines do not carry the same Xcode (lyrimuse/scripts/slices.sh compares). Nothing may list it in `needs`.
+  # No secrets here; signing happens in the build job only. See docs/features chapter 15, decision 212.
+  slice-x86_64:
+    name: Compile the x86_64 slice
+    needs: tag
+    continue-on-error: true
+    # Same image as the build job, cross-compiled exactly the way the build job would.
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read the Go version pinned in the engine's go.mod
+        run: |
+          v="$(sed -n 's/^toolchain go//p' lyrimuse-engine/go.mod)"
+          if [ -z "$v" ]; then echo "::error::lyrimuse-engine/go.mod has no toolchain line" >&2; exit 1; fi
+          echo "GO_VERSION=$v" >> "$GITHUB_ENV"
+
+      - name: Set up Go ${{ env.GO_VERSION }}
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: lyrimuse-engine/go.sum
+
+      - name: Bergamot helper cache key
+        id: bergamot
+        run: echo "key=$(lyrimuse/native/bergamot/build-helper.sh --key)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the x86_64 Bergamot helper
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/lyrimuse-bergamot/${{ steps.bergamot.outputs.key }}-x86_64
+          key: bergamot-helper-macOS-x86_64-${{ steps.bergamot.outputs.key }}
+
+      - name: Compile
+        env:
+          LYRIMUSE_VERSION: ${{ needs.tag.outputs.bundle_version }}
+        run: lyrimuse/build.sh --slices x86_64 "$RUNNER_TEMP/slices/x86_64"
+
+      # As a tar: artifacts drop the executable bit.
+      - name: Pack
+        run: tar -cf "$RUNNER_TEMP/slice-x86_64.tar" -C "$RUNNER_TEMP/slices" x86_64
+
+      - name: Hand the slice to the build job
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: slice-x86_64-attempt${{ github.run_attempt }}
+          path: ${{ runner.temp }}/slice-x86_64.tar
+          if-no-files-found: error
+          retention-days: 14
+
   build:
     name: Build, sign, package
     needs: [tag, live-activity]
@@ -106,21 +204,25 @@ jobs:
       (needs.live-activity.result == 'success' ||
       (needs.live-activity.result == 'skipped' && needs.tag.outputs.live_activity == 'off'))
     outputs:
-      version: ${{ steps.version.outputs.version }}
-      bundle_version: ${{ steps.version.outputs.bundle_version }}
-      build_version: ${{ steps.version.outputs.build_version }}
-      is_prerelease: ${{ steps.version.outputs.is_prerelease }}
-      asset_base: ${{ steps.version.outputs.asset_base }}
-      symbols_base: ${{ steps.version.outputs.symbols_base }}
+      version: ${{ needs.tag.outputs.version }}
+      bundle_version: ${{ needs.tag.outputs.bundle_version }}
+      build_version: ${{ needs.tag.outputs.build_version }}
+      is_prerelease: ${{ needs.tag.outputs.is_prerelease }}
+      asset_base: ${{ needs.tag.outputs.asset_base }}
+      symbols_base: ${{ needs.tag.outputs.symbols_base }}
       # The name carries run_attempt: the launch and publish jobs must get the files of the build they follow,
       # also when only those jobs are rerun.
-      dist_artifact: ${{ steps.version.outputs.asset_base }}-attempt${{ github.run_attempt }}
-      sparkle_artifact: ${{ steps.version.outputs.asset_base }}-sparkle-tools-attempt${{ github.run_attempt }}
+      dist_artifact: ${{ needs.tag.outputs.asset_base }}-attempt${{ github.run_attempt }}
+      sparkle_artifact: ${{ needs.tag.outputs.asset_base }}-sparkle-tools-attempt${{ github.run_attempt }}
     # Pinned image, bumped deliberately: the app needs the macOS 26 SDK to compile (Liquid Glass
     # symbols, all behind #available at runtime), and the label resolves to Apple Silicon. package.sh runs
     # the -intel package's engine under Rosetta there (the runner image ships it); the real Intel launch is
     # the intel-launch job.
     runs-on: macos-26
+    permissions:
+      contents: write
+      # Reads the state of the slice job (wait_for_slice.py).
+      actions: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -175,41 +277,6 @@ jobs:
           echo "LYRIMUSE_MEDIA_CONTROL_PREFIX=$prefix" >> "$GITHUB_ENV"
           echo "==> media-control (arm64_sonoma, ghcr blob) -> $prefix"
 
-      - name: Determine version string
-        id: version
-        run: |
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            VERSION="${GITHUB_REF#refs/tags/}"
-            # Display version = tag minus "v". build-version.sh is the single definition of a
-            # valid version and of the numeric CFBundleVersion Sparkle compares (its comparator
-            # ignores everything after "-").
-            BUNDLE_VERSION="${VERSION#v}"
-            if ! BUILD_VERSION="$(bash lyrimuse/scripts/build-version.sh "$BUNDLE_VERSION")"; then
-              echo "::error::tag '${VERSION}' is not vX.Y.Z or vX.Y.Z-(alpha|beta|rc).N -- refusing to build" >&2
-              exit 1
-            fi
-            # A "-" marks a pre-release: GitHub's releases/latest (and so every regular user's
-            # appcast) skips it; only users who opted into beta updates see it.
-            if [[ "$VERSION" == *-* ]]; then IS_PRERELEASE=true; else IS_PRERELEASE=false; fi
-          else
-            # Dry run: placeholder versions, never published.
-            VERSION="dev-$(git rev-parse --short HEAD)"
-            BUNDLE_VERSION="1.0.0"
-            BUILD_VERSION="1.0.0.1000"
-            IS_PRERELEASE=false
-          fi
-          # package.sh names its output from the built app's Info.plist, so asset_base follows the
-          # bundle version, not the tag.
-          {
-            echo "version=${VERSION}"
-            echo "bundle_version=${BUNDLE_VERSION}"
-            echo "build_version=${BUILD_VERSION}"
-            echo "is_prerelease=${IS_PRERELEASE}"
-            echo "asset_base=Lyrimuse-v${BUNDLE_VERSION}-macos"
-            echo "symbols_base=symbols-for-crash-reports-v${BUNDLE_VERSION}"
-          } >> "$GITHUB_OUTPUT"
-          echo "Building ${VERSION} (display ${BUNDLE_VERSION}, CFBundleVersion ${BUILD_VERSION}, prerelease=${IS_PRERELEASE})"
-
       # dmgbuild writes the DMG's .DS_Store itself (background image, icon positions) instead of
       # driving Finder. It runs while the signing keychain is unlocked, so only the exact bytes in
       # dmgbuild-requirements.txt may be installed. If this fails package.sh falls back to plain
@@ -262,7 +329,7 @@ jobs:
           echo "RELEASE_SIGNING_KEYCHAIN=$KC" >> "$GITHUB_ENV"
           echo "Signing identity: $SHA"
 
-      # package.sh is the single definition of a release asset: it compiles each architecture once and
+      # package.sh is the single definition of a release asset: it takes one slice per architecture and
       # assembles three packages from those slices -- the arm64-only primary, the x86_64-only -intel and
       # the -universal dmg (manual download only) -- and refuses to package unless every Mach-O has exactly
       # the expected architectures, the SDK field is >= 26, `codesign -v --deep --strict` passes and
@@ -272,17 +339,53 @@ jobs:
       - name: Install xz
         run: command -v xz || brew install xz
 
-      # build.sh compiles the Bergamot translation helper from pinned upstream sources (~10 min per arch)
-      # unless this cache already holds it. The key hashes everything in lyrimuse/native/bergamot.
+      # build.sh compiles the Bergamot translation helper from pinned upstream sources (~10 min per arch) unless
+      # these caches already hold it. Restore only, never save: a tag reads caches of main and of the tag itself,
+      # and only bergamot-cache.yml, running on main, writes them. Path and key must be spelled exactly as there.
+      # x86_64 is for the case where this job has to compile that half itself.
       - name: Bergamot helper cache key
         id: bergamot
         run: echo "key=$(lyrimuse/native/bergamot/build-helper.sh --key)" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Bergamot helper
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore the arm64 Bergamot helper
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/Library/Caches/lyrimuse-bergamot
-          key: bergamot-helper-${{ runner.os }}-${{ steps.bergamot.outputs.key }}
+          path: ~/Library/Caches/lyrimuse-bergamot/${{ steps.bergamot.outputs.key }}-arm64
+          key: bergamot-helper-macOS-arm64-${{ steps.bergamot.outputs.key }}
+
+      - name: Restore the x86_64 Bergamot helper
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/lyrimuse-bergamot/${{ steps.bergamot.outputs.key }}-x86_64
+          key: bergamot-helper-macOS-x86_64-${{ steps.bergamot.outputs.key }}
+
+      - name: Compile the arm64 slice
+        env:
+          LYRIMUSE_VERSION: ${{ needs.tag.outputs.bundle_version }}
+        run: lyrimuse/build.sh --slices arm64 "$RUNNER_TEMP/slices/arm64"
+
+      # Prints the artifact name, or nothing when the other machine has no usable slice; never fails the job.
+      # Waiting instead of a third job that merges: every extra macos-26 job queues again, often 5 to 15 minutes.
+      - name: Wait for the x86_64 slice
+        id: slice
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 .github/scripts/wait_for_slice.py --job "Compile the x86_64 slice" --artifact-prefix slice-x86_64-attempt
+
+      - name: Download the x86_64 slice
+        if: steps.slice.outputs.artifact != ''
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ steps.slice.outputs.artifact }}
+          path: ${{ runner.temp }}/slice-x86_64
+
+      - name: Unpack the x86_64 slice
+        if: steps.slice.outputs.artifact != ''
+        continue-on-error: true
+        run: tar -xf "$RUNNER_TEMP/slice-x86_64/slice-x86_64.tar" -C "$RUNNER_TEMP/slices"
 
       - name: Fetch the Live Activity components
         if: env.LYRIMUSE_LIVE_ACTIVITY != 'off'
@@ -295,12 +398,14 @@ jobs:
       - name: Build + package release assets
         env:
           LYRIMUSE_LIVE_ACTIVITY_DIR: ${{ runner.temp }}/live-activity
+          # A half that is missing or was compiled from something else is compiled here.
+          LYRIMUSE_SLICES_DIR: ${{ runner.temp }}/slices
           LYRIMUSE_REQUIRE_STABLE_SIGNATURE: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '' }}
           # The built-in Last.fm API key new users log in with; build.sh masks it into Contents/Resources/lastfm-app.dat.
           LYRIMUSE_LASTFM_API_KEY: ${{ secrets.LYRIMUSE_LASTFM_API_KEY }}
           LYRIMUSE_LASTFM_SHARED_SECRET: ${{ secrets.LYRIMUSE_LASTFM_SHARED_SECRET }}
         run: |
-          LYRIMUSE_VERSION="${{ steps.version.outputs.bundle_version }}" ./lyrimuse/package.sh
+          LYRIMUSE_VERSION="${{ needs.tag.outputs.bundle_version }}" ./lyrimuse/package.sh
           ls -la lyrimuse/dist
 
       - name: Remove release signing keychain
@@ -314,7 +419,7 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ${{ steps.version.outputs.asset_base }}-attempt${{ github.run_attempt }}
+          name: ${{ needs.tag.outputs.asset_base }}-attempt${{ github.run_attempt }}
           path: lyrimuse/dist/*
           if-no-files-found: error
           retention-days: 14
@@ -338,7 +443,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ${{ steps.version.outputs.asset_base }}-sparkle-tools-attempt${{ github.run_attempt }}
+          name: ${{ needs.tag.outputs.asset_base }}-sparkle-tools-attempt${{ github.run_attempt }}
           path: ${{ runner.temp }}/sparkle-tools.tar
           if-no-files-found: error
           retention-days: 14

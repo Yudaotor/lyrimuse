@@ -1,0 +1,109 @@
+name: Bergamot cache
+
+# Keeps the compiled Bergamot translation helper (lyrimuse/native/bergamot, ~10 min per architecture) in the caches of
+# main, so that release.yml finds it. A tag can only read caches of main and of the tag itself, and GitHub drops a cache
+# nobody read for 7 days, so it is read again every other day and compiled again when it is gone.
+# Only main may write what a release ships: runs on any other branch do nothing.
+# A release does not depend on this; without the cache it compiles the helper itself.
+# See docs/features chapter 15, decision 212.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lyrimuse/native/bergamot/**"
+      - ".github/workflows/bergamot-cache.yml"
+  schedule:
+    - cron: "17 19 */2 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: bergamot-cache-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # On Linux, which never queues: most runs end here. Restoring is what counts as reading the cache.
+  refresh:
+    name: Read the cached helpers
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      missing: ${{ steps.missing.outputs.archs }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Bergamot helper cache key
+        id: bergamot
+        run: echo "key=$(lyrimuse/native/bergamot/build-helper.sh --key)" >> "$GITHUB_OUTPUT"
+
+      # The path is part of what identifies a cache, compared as the text written here, before ~ is expanded.
+      # Path and key must be spelled the same in release.yml.
+      - name: Restore arm64
+        id: arm64
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/lyrimuse-bergamot/${{ steps.bergamot.outputs.key }}-arm64
+          key: bergamot-helper-macOS-arm64-${{ steps.bergamot.outputs.key }}
+
+      - name: Restore x86_64
+        id: x86_64
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/lyrimuse-bergamot/${{ steps.bergamot.outputs.key }}-x86_64
+          key: bergamot-helper-macOS-x86_64-${{ steps.bergamot.outputs.key }}
+
+      - name: List what is missing
+        id: missing
+        env:
+          ARM64: ${{ steps.arm64.outputs.cache-hit }}
+          X86_64: ${{ steps.x86_64.outputs.cache-hit }}
+        run: |
+          archs=()
+          if [ "$ARM64" != true ]; then archs+=('"arm64"'); fi
+          if [ "$X86_64" != true ]; then archs+=('"x86_64"'); fi
+          list="$(IFS=,; echo "${archs[*]}")"
+          echo "missing: [$list]"
+          echo "archs=[$list]" >> "$GITHUB_OUTPUT"
+
+  compile:
+    name: Compile the helper (${{ matrix.arch }})
+    needs: refresh
+    if: github.ref == 'refs/heads/main' && needs.refresh.outputs.missing != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.refresh.outputs.missing) }}
+    # Same image as the release build.
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Bergamot helper cache key
+        id: bergamot
+        run: echo "key=$(lyrimuse/native/bergamot/build-helper.sh --key)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore
+        id: restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/lyrimuse-bergamot/${{ steps.bergamot.outputs.key }}-${{ matrix.arch }}
+          key: bergamot-helper-macOS-${{ matrix.arch }}-${{ steps.bergamot.outputs.key }}
+
+      - name: Compile
+        if: steps.restore.outputs.cache-hit != 'true'
+        run: |
+          lyrimuse/native/bergamot/build-helper.sh "${{ matrix.arch }}" "$RUNNER_TEMP/helper"
+          test "$(lipo -archs "$RUNNER_TEMP/helper")" = "${{ matrix.arch }}"
+
+      - name: Save
+        if: steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/lyrimuse-bergamot/${{ steps.bergamot.outputs.key }}-${{ matrix.arch }}
+          key: bergamot-helper-macOS-${{ matrix.arch }}-${{ steps.bergamot.outputs.key }}
