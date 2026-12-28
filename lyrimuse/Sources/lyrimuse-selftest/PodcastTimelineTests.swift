@@ -309,6 +309,12 @@ func runPodcastTimelineTests() {
         }
         expectEqual([signature, audio].map { fm.fileExists(atPath: $0.path) }, [true, false], "播客对时: 算完删掉音频,指纹留着给重启后再算")
 
+        aligner.setWatched(true)
+        let again = ApplePodcastAligner.Key(episode: "9", duration: 80.4)
+        expectEqual([aligner.outcome(again) == aligner.outcome(key), !aligner.wantsMaterial(again, playing: true),
+                     aligner.wantsMaterial(.init(episode: "9", duration: 81), playing: true), aligner.wantsMaterial(.init(episode: "7", duration: 80), playing: true)],
+                    [true, true, true, true], "播客对时: 重放时会话长度差零点几秒,还用算过的那份")
+
         writeMaterial()
         let otherLength = ApplePodcastAligner.Key(episode: "9", duration: 83)
         _ = aligner.start(otherLength, material: material)
@@ -337,7 +343,7 @@ func runPodcastTimelineTests() {
         _ = queued.start(older, material: material)
         _ = queued.start(key, material: material)
         queued.finish(older, generation: 1, result: .failure(PodcastSignatureMatcher.Failure.cancelled), seconds: 0)
-        let stillRunning = !queued.wantsMaterial(key, playing: true)
+        let stillRunning = !queued.wantsMaterial(key, playing: true) && !queued.wantsMaterial(again, playing: true)
         queued.queue.resume()
         queued.queue.sync {}
         expectEqual(stillRunning, true, "播客对时: 换了集,前一集收尾不算新那集停了")

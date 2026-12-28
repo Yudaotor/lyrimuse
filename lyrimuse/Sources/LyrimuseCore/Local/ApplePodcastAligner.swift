@@ -17,6 +17,9 @@ public final class ApplePodcastAligner: @unchecked Sendable {
             self.episode = episode
             tenths = Int((duration * 10).rounded())
         }
+
+        /// 是不是同一次播放。会话每次报的长度会差零点几秒,差出一个广告位至少几秒。
+        func isSamePlay(as other: Key) -> Bool { episode == other.episode && abs(tenths - other.tenths) <= 5 }
     }
 
     enum Outcome: Equatable, Sendable {
@@ -81,12 +84,12 @@ public final class ApplePodcastAligner: @unchecked Sendable {
     func useDirectory(_ url: URL?) { state.withLock { $0.directory = url } }
 
     func outcome(_ key: Key) -> Outcome? {
-        state.withLock { s in s.outcomes.first { $0.key == key }?.outcome }
+        state.withLock { s in s.outcomes.last { $0.key.isSamePlay(as: key) }?.outcome }
     }
 
     /// 该不该向引擎要这一集的材料。
     func wantsMaterial(_ key: Key, playing: Bool) -> Bool {
-        state.withLock { s in playing && s.watched && s.running != key && !s.outcomes.contains { $0.key == key } }
+        state.withLock { s in playing && s.watched && s.running?.isSamePlay(as: key) != true && !s.outcomes.contains { $0.key.isSamePlay(as: key) } }
     }
 
     /// 怎么显示(纯函数)。算出来的按对应挪;还没算、算不出来时,会话长度跟文字稿那份原版音频一样长才照原样显示,
@@ -104,7 +107,7 @@ public final class ApplePodcastAligner: @unchecked Sendable {
         let signature = directory.appendingPathComponent(material.signature), audio = directory.appendingPathComponent(material.audio)
         guard FileIO.fileStat(signature) != nil, FileIO.fileStat(audio) != nil else { return false }
         let generation = state.withLock { s -> Int? in
-            guard s.running != key else { return nil }
+            guard s.running?.isSamePlay(as: key) != true else { return nil }
             s.running = key
             s.generation += 1
             return s.generation
@@ -152,7 +155,7 @@ public final class ApplePodcastAligner: @unchecked Sendable {
 
     func record(_ outcome: Outcome, for key: Key) {
         state.withLock { s in
-            s.outcomes.removeAll { $0.key == key }
+            s.outcomes.removeAll { $0.key.isSamePlay(as: key) }
             s.outcomes.append((key, outcome))
             if s.outcomes.count > Self.remembered { s.outcomes.removeFirst() }
         }
