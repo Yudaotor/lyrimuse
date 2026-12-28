@@ -106,6 +106,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "listen-sync", summary: "Last.fm 与 ListenBrainz 收听同步:那一行的状态 / 能不能点 / 确认框 / 按来源勾选 / 规则卡接线 / 只在假服务器上真跑", run: runListenSyncTests),
     TestGroup(name: "listenbrainz-history", summary: "ListenBrainz 喜欢与收听历史:喜欢降级链 / 打哪边 / 导出包 / 翻页断点 / 尾段定账 / 写法族 / 第 N 次 / 热力图", run: runListenBrainzHistoryTests),
     TestGroup(name: "web-lyrics", summary: "网页歌词:HTTP / WebSocket / 谁能打开 / 副屏尺寸 / OBS 消息 / 离屏拼图层树 / 接线", run: runWebLyricsTests),
+    TestGroup(name: "web-lyrics-ui", summary: "网页歌词界面:停播底色 / 断线提示 / OBS 竖版比例 / 端口填错 / 二维码单独一组", run: runWebLyricsUITests),
     TestGroup(name: "discord", summary: "Discord「正在听」:帧编解码 / activity 组装 / 暂停宽限 / 节流去重 / 假 Discord 走一遍握手、发送、断线重连", run: runDiscordPresenceTests),
     TestGroup(name: "cover-art", summary: "封面取图 / 取色 / 专辑简介", run: runCoverArtTests),
     TestGroup(name: "spotify-native", summary: "Spotify 原生客户端本机数据:图床换档 / 通知广告分类 / 位置探针输出解析", run: runSpotifyNativeTests),

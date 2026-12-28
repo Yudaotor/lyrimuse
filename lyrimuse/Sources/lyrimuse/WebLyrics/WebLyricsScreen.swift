@@ -942,8 +942,13 @@ final class WebLyricsScreenRenderer {
         NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
     }
 
+    private var backdropFill: WebLyricsBackdropFill {
+        .resolve(followsArtwork: effectiveBackgroundMode == .artwork, isIdle: isIdle, hasLayers: playback.windowBackgroundLayers != nil)
+    }
+
     /// 同歌词窗口的 `hasArtworkBackground`:这一刻背景是不是暗的。纯色 / 渐变背后没有桌面,按黑底算。
     private var hasArtworkBackground: Bool {
+        if backdropFill == .idleDark { return true }
         switch effectiveBackgroundMode {
         case .artwork, .glass:
             return playback.artworkData != nil || playback.highResArtworkImage != nil || playback.windowBackgroundLayers != nil
@@ -1350,8 +1355,8 @@ final class WebLyricsScreenRenderer {
 
     private func applyBackground(onArtwork: Bool) {
         let mode = effectiveBackgroundMode
-        let usesArtwork = mode == .artwork
-        if usesArtwork, let layers = playback.windowBackgroundLayers {
+        let fill = backdropFill
+        if fill == .artwork, let layers = playback.windowBackgroundLayers {
             backdrop.apply(layers: layers, animating: playback.isPlayingNow)
             backdrop.layer?.isHidden = false
             fillLayer.isHidden = true
@@ -1369,9 +1374,11 @@ final class WebLyricsScreenRenderer {
                 fillLayer.startPoint = vertical ? CGPoint(x: 0.5, y: 1) : CGPoint(x: 0, y: 0.5)
                 fillLayer.endPoint = vertical ? CGPoint(x: 0.5, y: 0) : CGPoint(x: 1, y: 0.5)
             case .artwork, .glass:
-                // 跟随封面却还没有封面(或背景还没烘焙好):歌词窗口这时什么都不画,露出的是窗口底色,文字走系统前景色;
-                // 这里照画窗口底色。别填黑:浅色外观下前景色是黑的,整幅变成黑字压黑底。
-                let c = resolved(Color(nsColor: .windowBackgroundColor)).cgColor
+                // 停播固定深色;在放歌却还没有封面(或背景还没烘焙好)照歌词窗口画窗口底色,见 `WebLyricsBackdropFill`。
+                let c = fill == .idleDark
+                    ? NSColor(srgbRed: WebLyricsBackdropFill.idleGray, green: WebLyricsBackdropFill.idleGray,
+                              blue: WebLyricsBackdropFill.idleGray, alpha: 1).cgColor
+                    : resolved(Color(nsColor: .windowBackgroundColor)).cgColor
                 fillLayer.colors = [c, c]
             }
         }

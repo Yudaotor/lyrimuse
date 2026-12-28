@@ -75,8 +75,9 @@ extension View {
     /// 密码框(`SecureField`)同样挂这个。放在 sheet 里传 `inSheet: true`,画 sheet 里的替身(sheet 里的玻璃一直是失焦那一档)。
     /// 小号(`.controlSize(.small)`)跟小号玻璃按钮一样高。
     /// macOS 26 之前退回 quaternary 底加描边,同 `settingsSearchFieldBackground`。见 14 章决策 289。
-    func settingsGlassTextField(inSheet: Bool = false, focused: Bool? = nil) -> some View {
-        modifier(SettingsGlassTextField(inSheet: inSheet, focused: focused))
+    /// `invalid`:填的内容不能用,描边换成红的(焦点在不在里面都一样)。
+    func settingsGlassTextField(inSheet: Bool = false, focused: Bool? = nil, invalid: Bool = false) -> some View {
+        modifier(SettingsGlassTextField(inSheet: inSheet, focused: focused, invalid: invalid))
     }
 
     /// 歌词窗口播放时弹出的那组浮层的底(「⋯」菜单、你的常听、翻译与发音、输出设备、简介、操作提示)。
@@ -401,6 +402,7 @@ private struct SettingsCardBackground: ViewModifier {
 private struct SettingsGlassTextField: ViewModifier {
     let inSheet: Bool
     let focused: Bool?
+    let invalid: Bool
     @FocusState private var ownFocus: Bool
     @Environment(\.controlSize) private var controlSize
     @Environment(\.colorScheme) private var colorScheme
@@ -422,8 +424,9 @@ private struct SettingsGlassTextField: ViewModifier {
             .padding(.horizontal, small ? 9 : 11)
             .padding(.vertical, small ? 3 : 5)
             .opacity(isEnabled ? 1 : 0.55)
-        let edge = shape.strokeBorder(isFocused ? Color.accentColor.opacity(0.75) : Color.primary.opacity(0.1),
-                                      lineWidth: isFocused ? 1.5 : 0.5)
+        let edge = shape.strokeBorder(invalid ? Color.red.opacity(0.85)
+                                          : isFocused ? Color.accentColor.opacity(0.75) : Color.primary.opacity(0.1),
+                                      lineWidth: invalid || isFocused ? 1.5 : 0.5)
             .allowsHitTesting(false)
         if #available(macOS 26.0, *), !glassDisabled {
             if inSheet {

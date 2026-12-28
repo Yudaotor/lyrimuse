@@ -865,7 +865,7 @@ func runWebLyricsTests() {
                     "网页歌词: 只有副屏连接的文本帧当点按 / 可见性")
         expectEqual(sourceBytes(pagesSource, contain: "document.addEventListener('visibilitychange', sendVisibility);"), true,
                     "网页歌词: 副屏网页可见性一变就报给 App")
-        expectEqual(sourceBytes(pagesSource, contain: "socket.onopen = () => { retry = 1000; sendVisibility(); if (statsOn) sendStatsToggle(); };"), true,
+        expectEqual(sourceBytes(pagesSource, contain: "socket.onopen = () => { sendVisibility(); if (statsOn) sendStatsToggle(); };"), true,
                     "网页歌词: 副屏网页连上时先报一次可见性(后台标签页重连上来也算数)")
         expectEqual(sourceBytes(app("WebLyrics/WebLyricsScreen.swift"),
                                 contain: "let active = viewersVisible && (playback.isPlayingNow || now < fastUntil)"), true,
@@ -908,7 +908,7 @@ func runWebLyricsTests() {
         expectEqual(sourceHas(pagesSource, "let statsOn = new URLSearchParams(location.search).get('stats') === '1';")
                         && sourceHas(pagesSource, "if (e.metaKey || e.ctrlKey || e.altKey || (e.key !== 'd' && e.key !== 'D')) return;")
                         && sourceHas(pagesSource, "else if (m.type === 'stats') statsServer = m;")
-                        && sourceHas(pagesSource, "socket.onopen = () => { retry = 1000; sendVisibility(); if (statsOn) sendStatsToggle(); };"), true,
+                        && sourceHas(pagesSource, "socket.onopen = () => { sendVisibility(); if (statsOn) sendStatsToggle(); };"), true,
                     "网页歌词诊断: 按 D 或网址带 stats=1 开关浮层,重连后照旧要统计")
         expectEqual(sourceHas(pagesSource, "if (delay() < TOUCH_DOT_DELAY) return;")
                         && sourceHas(pagesSource, "sendPointer('d', e);\n showTouchDot(e);")
@@ -945,8 +945,8 @@ func runWebLyricsTests() {
                         && sourceHas(app("SettingsView.swift"), "SettingsPopoverShell(title: L10n.t(\"网页歌词\"), beta: true, width: 460) {"), true,
                     "网页歌词: 全部设置的分组、编辑台工具栏按钮、浮层标题三处入口标 Beta,组里那一行不重复标")
         let webCard = app("Settings/WebLyricsSettingsCard.swift")
-        expectEqual(sourceHas(webCard, "qrTile(host, label: links.ip == nil ? nil : L10n.t(\"iPhone、iPad\"))")
-                        && sourceHas(webCard, "if let ip = links.ip { qrTile(ip, label: L10n.t(\"Android\")) }")
+        expectEqual(sourceHas(webCard, "tile(host, label: links.ip == nil ? nil : L10n.t(\"iPhone、iPad\"))")
+                        && sourceHas(webCard, "if let ip = links.ip { tile(ip, label: L10n.t(\"Android\")) }")
                         && sourceHas(webCard, "private static var cache: [String: NSImage] = [:]"), true,
                     "网页歌词: 有 IP 链接时二维码并排两个(主机名给 iPhone、IP 给安卓),按链接各缓存一张")
         expectEqual(sourceHas(pagesSource, "<canvas id=\"gl\" width=\"0\" height=\"0\" style=\"display: none; pointer-events: none\"></canvas>")

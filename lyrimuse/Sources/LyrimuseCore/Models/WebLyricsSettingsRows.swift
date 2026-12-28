@@ -16,4 +16,9 @@ public struct WebLyricsSettingsRows: Equatable, Sendable {
         offersCopy = enabled && !failed
         showsRemoteAccess = offersCopy && allowsLAN
     }
+
+    /// 二维码单独成一组(编辑台浮层里,有链接可扫时);别处夹在链接那几行中间。
+    public func separatesQRCode(inPopover: Bool, hasLink: Bool) -> Bool {
+        showsRemoteAccess && inPopover && hasLink
+    }
 }

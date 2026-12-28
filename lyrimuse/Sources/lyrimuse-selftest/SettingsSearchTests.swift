@@ -661,7 +661,7 @@ func runSettingsSearchTests() {
                      sourceCount(sourceBody("struct LyricsWindowWebSettingsRows: View {", in: webCard), "if settings.webLyricsAllowLAN {"),
                      sourceCount(sourceBody("struct OverlayObsSettingsRows: View {", in: webCard), "if rows.showsRemoteAccess {"),
                      sourceCount(sourceBody("private struct WebLyricsLANLinkRows: View {", in: webCard), "if let ip = links.ip {")],
-                    [4, 1, 3, 2], "搜索门(守卫): 网页歌词、OBS 两组里跟着条件出现的行没有增减")
+                    [4, 1, 3, 1], "搜索门(守卫): 网页歌词、OBS 两组里跟着条件出现的行没有增减")
         expectEqual(gate(["歌词", "语言"], "翻译语言包", false: ["translation.machine"]), "无译文时自动翻译",
                     "搜索门: 语言包落到「无译文时自动翻译」")
         expectEqual([gate(["歌词", "语言"], "翻译来源", false: ["translation.machine"]),

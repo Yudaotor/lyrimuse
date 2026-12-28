@@ -4942,7 +4942,7 @@ func runSourceContractSettingsTests() {
         expectEqual(sourceHas(text("LyricsManager/LyricsImportLibrary.swift"), ".settingsGlassTextField(inSheet: true)"), true,
                     "玻璃输入框: 导入库在 sheet 里,画替身")
         for rel in ["Settings/WebLyricsSettingsCard.swift", "Settings/NetworkProxyServerRow.swift"] {
-            expectEqual(sourceHas(text(rel), ".focused($focused) .controlSize(.small) .settingsGlassTextField(focused: focused)")
+            expectEqual(sourceHas(text(rel), ".focused($focused) .controlSize(.small) .settingsGlassTextField(focused: focused")
                             && !text(rel).contains("settingsSearchFieldBackground"), true,
                         "玻璃输入框: \(rel) 换成小号玻璃输入框,焦点描边跟自己的焦点状态走")
         }

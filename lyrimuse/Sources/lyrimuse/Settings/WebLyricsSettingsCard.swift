@@ -10,6 +10,7 @@ struct LyricsWindowWebSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var server = WebLyricsServer.screen
     @State private var links = WebLyricsLANLinks()
+    @Environment(\.settingsInPopover) private var inPopover
 
     private var rows: WebLyricsSettingsRows {
         WebLyricsSettingsRows(enabled: settings.webLyricsEnabled, failed: server.failedToStart, allowsLAN: settings.webLyricsAllowLAN)
@@ -17,6 +18,9 @@ struct LyricsWindowWebSettingsRows: View {
 
     var body: some View {
         let rows = self.rows
+        // 浮层里二维码单独一组、紧接在「局域网」后面,分列时排在最后一列最上面,不用滚就看得到(14 章决策 395)。
+        // 「全部设置」抽屉里照旧夹在访问链接和备用链接之间。
+        let qrGroup = rows.separatesQRCode(inPopover: inPopover, hasLink: links.host != nil)
         SettingsRowGroupStack {
             SettingsRowGroup {
                 // 行上不挂 Beta:两个宿主(工具栏浮层、抽屉组卡)的标题上已经标了。
@@ -47,10 +51,13 @@ struct LyricsWindowWebSettingsRows: View {
                     }
                 }
                 if rows.showsRemoteAccess {
-                    WebLyricsLANLinkRows(links: links, remoteViewers: server.remoteViewerCount, qrCaption: L10n.t("使用相机扫描二维码"))
+                    WebLyricsLANLinkRows(links: links, remoteViewers: server.remoteViewerCount, showsQRCode: !qrGroup)
                     CardDivider()
                     WebLyricsRegenerateRow { settings.regenerateWebLyricsToken() }
                 }
+            }
+            if qrGroup {
+                SettingsRowGroup { WebLyricsQRCodes(links: links, compact: true) }
             }
             SettingsRowGroup(title: L10n.t("高级")) {
                 WebLyricsPortRow(value: $settings.webLyricsPort, otherPort: settings.obsLyricsPort,
@@ -127,7 +134,7 @@ struct OverlayObsSettingsRows: View {
                 }
                 if rows.showsRemoteAccess {
                     WebLyricsFirewallRow()
-                    WebLyricsLANLinkRows(links: links, remoteViewers: server.remoteViewerCount, qrCaption: nil)
+                    WebLyricsLANLinkRows(links: links, remoteViewers: server.remoteViewerCount, showsQRCode: false)
                     CardDivider()
                     WebLyricsRegenerateRow { settings.regenerateObsLyricsToken() }
                 }
@@ -230,13 +237,10 @@ struct WebLyricsLANLinks {
 
 /// 局域网链接那几行:访问链接(可带二维码)和备用链接(IP 地址)。行上只显示地址不带密钥(OBS 那一组在「全部设置」里
 /// 常驻显示,直播、录屏时会拍进画面),访问链接那一行后面带上别的设备连进来几个页面。
-///
-/// 两个链接都有时二维码并排两个:主机名那个地址不随网络变,但不少安卓浏览器解析不了 `.local`,扫了打不开;IP 那个安卓也能开。
-/// 按设备标(iPhone、iPad / 安卓),扫的人不用懂两种链接的区别。只有 IP 时就一个、不标。
 private struct WebLyricsLANLinkRows: View {
     let links: WebLyricsLANLinks
     let remoteViewers: Int
-    let qrCaption: String?
+    let showsQRCode: Bool
 
     var body: some View {
         CardDivider()
@@ -245,19 +249,7 @@ private struct WebLyricsLANLinkRows: View {
                         ?? L10n.t("未连接局域网")) {
             if let host = links.host { CopyLinkButton(url: host) }
         }
-        if let qrCaption, let host = links.host {
-            VStack(spacing: 6) {
-                HStack(alignment: .top, spacing: 24) {
-                    qrTile(host, label: links.ip == nil ? nil : L10n.t("iPhone、iPad"))
-                    if let ip = links.ip { qrTile(ip, label: L10n.t("Android")) }
-                }
-                Text(qrCaption)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.bottom, 12)
-        }
+        if showsQRCode { WebLyricsQRCodes(links: links, compact: false) }
         if let ip = links.ip {
             CardDivider()
             SettingsRow(icon: "network", title: L10n.t("备用链接（IP 地址）"), subtitle: WebLyricsLANSummary.address(ip)) {
@@ -267,23 +259,72 @@ private struct WebLyricsLANLinkRows: View {
     }
 }
 
-extension WebLyricsLANLinkRows {
-    @ViewBuilder
-    private func qrTile(_ url: URL, label: String?) -> some View {
+/// 局域网链接的二维码。两个链接都有时并排两个:主机名那个地址不随网络变,但不少安卓浏览器解析不了 `.local`,扫了打不开;IP 那个安卓
+/// 也能开。按设备标(iPhone、iPad / 安卓),扫的人不用懂两种链接的区别。只有 IP 时就一个、不标。
+///
+/// `compact` 给浮层用:码小一号,说明放到右边、设备名放到码上面。浮层露出来的高度只有一百来点、底下还有一截渐隐,
+/// 说明和设备名排在码下面的话正好落在渐隐里。
+private struct WebLyricsQRCodes: View {
+    let links: WebLyricsLANLinks
+    let compact: Bool
+
+    var body: some View {
+        if let host = links.host {
+            if compact {
+                HStack(alignment: .bottom, spacing: 12) {
+                    tiles(host)
+                    caption
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(height: side + 2 * quietZone)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+            } else {
+                VStack(spacing: 6) {
+                    HStack(alignment: .top, spacing: 24) { tiles(host) }
+                    caption
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 12)
+            }
+        }
+    }
+
+    private var side: CGFloat { compact ? 90 : 120 }
+    private var quietZone: CGFloat { compact ? 7 : 8 }
+
+    private var caption: some View {
+        Text(L10n.t("使用相机扫描二维码"))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
+
+    @ViewBuilder private func tiles(_ host: URL) -> some View {
+        tile(host, label: links.ip == nil ? nil : L10n.t("iPhone、iPad"))
+        if let ip = links.ip { tile(ip, label: L10n.t("Android")) }
+    }
+
+    @ViewBuilder private func tile(_ url: URL, label: String?) -> some View {
         if let qr = WebLyricsQRCode.image(for: url.absoluteString) {
             VStack(spacing: 4) {
+                if compact { name(label) }
                 Image(nsImage: qr)
                     .interpolation(.none)
                     .resizable()
-                    .frame(width: 120, height: 120)
-                    .padding(8)
+                    .frame(width: side, height: side)
+                    .padding(quietZone)
                     .background(Color.white, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                if let label {
-                    Text(label)
-                        .font(.caption)
-                        .fontWeight(.medium)
-                }
+                    .accessibilityLabel(label ?? L10n.t("访问链接"))
+                if !compact { name(label) }
             }
+        }
+    }
+
+    @ViewBuilder private func name(_ label: String?) -> some View {
+        if let label {
+            Text(label)
+                .font(.caption)
+                .fontWeight(.medium)
         }
     }
 }
@@ -326,18 +367,19 @@ private struct WebLyricsPortRow: View {
     let duplicateMessage: String
     let note: String
     @State private var text = ""
-    @State private var problem: String?
+    @State private var problem: WebLyricsPort.EntryProblem?
     @FocusState private var focused: Bool
 
     var body: some View {
-        SettingsRow(icon: "number", title: L10n.t("端口"), subtitle: problem ?? note) {
+        SettingsRow(icon: "number", title: L10n.t("端口"), subtitle: problem.map(message) ?? note,
+                    subtitleTint: problem == nil ? nil : .red) {
             TextField("", text: $text)
                 .multilineTextAlignment(.center)
                 .font(.system(size: 12, design: .monospaced))
                 .frame(width: 50)
                 .focused($focused)
                 .controlSize(.small)
-                .settingsGlassTextField(focused: focused)
+                .settingsGlassTextField(focused: focused, invalid: problem != nil)
                 .onSubmit(commit)
                 .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
                 .onChange(of: text) { _, _ in problem = nil }
@@ -352,17 +394,23 @@ private struct WebLyricsPortRow: View {
     }
 
     private func commit() {
-        guard let port = WebLyricsPort.parse(text) else {
-            problem = String(format: L10n.t("端口须介于 %lld 至 %lld 之间"),
-                             WebLyricsPort.range.lowerBound, WebLyricsPort.range.upperBound)
-            return
+        switch WebLyricsPort.check(text, otherPort: otherPort) {
+        case .success(let port):
+            problem = nil
+            if port != value { value = port }
+        case .failure(let reason):
+            problem = reason
         }
-        guard port != otherPort else {
-            problem = duplicateMessage
-            return
+    }
+
+    private func message(_ reason: WebLyricsPort.EntryProblem) -> String {
+        switch reason {
+        case .invalid:
+            return String(format: L10n.t("端口须介于 %lld 至 %lld 之间"),
+                          WebLyricsPort.range.lowerBound, WebLyricsPort.range.upperBound)
+        case .duplicate:
+            return duplicateMessage
         }
-        problem = nil
-        if port != value { value = port }
     }
 }
 
