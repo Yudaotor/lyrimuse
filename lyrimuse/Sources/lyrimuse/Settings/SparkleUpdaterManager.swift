@@ -854,7 +854,7 @@ final class SparkleUpdaterManager: ObservableObject {
             installTriggerWhenReady = nil
             pageIntent = .none
             if isInstallingUpdate { installDidNotHappen() }
-            flow = .failed(failure(for: error as NSError))
+            flow = .failed(sourceState.failure(for: error as NSError, sparkleDomain: SUSparkleErrorDomain))
             acknowledge()
         case .downloadStarted(let cancel):
             cancelDownload = cancel
@@ -1091,7 +1091,8 @@ final class SparkleUpdaterManager: ObservableObject {
         fallbackRetry = nil
         fallbackRetryReason = .appcast
         let failed = sourceState.active
-        sourceState.prepare(reason)
+        // 归类要看这一轮读没读到更新信息,`prepare` 会清掉它。
+        let failure = sourceState.prepare(reason, after: error, sparkleDomain: SUSparkleErrorDomain)
         switch reason {
         case .appcast:
             logger.notice("appcast from \(failed.rawValue, privacy: .public) failed (\(error?.code ?? 0, privacy: .public)), checking \(self.sourceState.active.rawValue, privacy: .public) instead")
@@ -1099,14 +1100,14 @@ final class SparkleUpdaterManager: ObservableObject {
             let failed = lastFailedDownloadSource?.rawValue ?? "-"
             logger.notice("update download from \(failed, privacy: .public) failed, checking again to download from the other source")
         }
-        sendCheck(intent, failure: error)
+        sendCheck(intent, failure: failure)
     }
 
     /// 发一次检查:`intent` 为 `.none` 是后台检查,否则是页面发起的(找到时按它答)。在 Sparkle 回调之外发的检查都走这里
     /// (Core `UpdateCheckSender`:要读 GitHub 上的测试版地址就先刷一遍,再等 Sparkle 的会话清掉才发,同一时刻只留一份)。
     /// `refreshBeta: false` = 调用方已经刷过。页面发起的,等的这段时间点了「取消」就不发,源回到首选;等满还没清掉,
     /// 页面退出「正在检查」(换源重查的带上一个源的错误报「更新失败」),源留给正在跑的那一轮结束时 reset。
-    private func sendCheck(_ intent: PageIntent, failure: NSError? = nil, refreshBeta: Bool = true) {
+    private func sendCheck(_ intent: PageIntent, failure: SoftwareUpdateFailure? = nil, refreshBeta: Bool = true) {
         startUpdaterIfNeeded(reason: "check")
         guard intent != .none else {
             checkSender.send(.background, failure: failure, refreshBeta: refreshBeta)
@@ -1131,16 +1132,12 @@ final class SparkleUpdaterManager: ObservableObject {
         }
     }
 
-    private func dropCheck(_ request: UpdateCheckSender.Request, pageLive: Bool, failure: NSError?) {
+    private func dropCheck(_ request: UpdateCheckSender.Request, pageLive: Bool, failure: SoftwareUpdateFailure?) {
         logger.error("update session still in progress, dropping the \(self.sourceState.active.rawValue, privacy: .public) check")
         guard pageLive else { return }
         pageIntent = .none
         flowBeforeCheck = nil
-        flow = failure.map { .failed(self.failure(for: $0)) } ?? .idle
-    }
-
-    private func failure(for error: NSError) -> SoftwareUpdateFailure {
-        SoftwareUpdateFailure.classify(error, sparkleDomain: SUSparkleErrorDomain, appcastLoaded: sourceState.appcastLoaded)
+        flow = failure.map { .failed($0) } ?? .idle
     }
 
     /// Sparkle 开始下载更新包时问一次(`willDownloadUpdate`):这次从哪个源下(Core `UpdateSource.downloadSource`),记给遥测。

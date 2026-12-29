@@ -22,7 +22,8 @@ enum LyricsAudience {
             .eraseToAnyPublisher()
     }
 
-    /// 没人看时不替用户加载网页版的文字稿(`SpotifyWebTranscriptLoader`),也不给「播客」的文字稿对时(`ApplePodcastAligner`)。
+    /// 没人看时不替用户加载网页版的文字稿(`SpotifyWebTranscriptLoader`),也不给「播客」的文字稿对时(`ApplePodcastAligner`)、
+    /// 不给 Plexamp 新起的歌校准开播(`PlexampStartCalibration`)。
     static func start() {
         guard sub == nil else { return }
         // 设置项的 `$` 在赋值前发,推到下一拍再读。
@@ -30,6 +31,7 @@ enum LyricsAudience {
             .sink {
                 SpotifyWebTranscriptLoader.shared.setWatched($0)
                 ApplePodcastAligner.shared.setWatched($0)
+                PlexampStartCalibration.setWatched($0)
             }
     }
 }

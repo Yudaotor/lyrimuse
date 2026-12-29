@@ -15,7 +15,7 @@ import LyrimuseCoreLyrics
 ///     lyrics-window/search          歌词窗口 + 「搜索歌词…」窗口(同 lyrics-search 那扇)
 ///     lyrics-search                 「搜索歌词…」小窗(当前这首)
 ///     lyrics-share                  「分享歌词」窗口(当前这首)
-///     whats-new                     「本次更新」卡片(当前版本的更新内容)
+///     whats-new                     「本次更新」卡片(当前版本的更新内容);测试版开它的 GitHub Release 页
 ///     menubar-panel[?quick=<格子>]   开 / 关菜单栏左键面板,带 quick 时翻到那一格的快捷设置,quick=edit 进编辑
 ///     menubar-menu                  弹出菜单栏右键菜单(同右键点状态栏图标)
 ///     onboarding                    欢迎引导
@@ -386,7 +386,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 回到最近一次 `checkpoint`:关掉之后开出来的窗口,开关设回原值。`invisible=1` 开、压在墙纸后面的场景窗
         /// 没有记点也关(14 章决策 227)。
         case restore
-        /// 模拟播放(`PlaybackSimulation`):不读播放器,按这首驱动界面。时长、位置以秒计,`playing=0` 停在 `position`,
+        /// 模拟播放(`PlaybackSimulation`):不读播放器,按这首驱动界面。时长、位置以秒计(最多 `maxPlaybackSeconds`),`playing=0` 停在 `position`,
         /// `ad=1` 这一首按广告报;`artwork=<本机图片的绝对路径>` 给这一首一张封面(验跟随封面的背景、配色);
         /// `file=<本机音频文件的绝对路径>` 当成这一首正在放的本地文件(歌词管理「写入歌曲文件」认它,`NowPlayingLocalFile`),
         /// `file_player=<bundle id>` 是放它的播放器,缺省是模拟播放器自己;`volume=<0…100>` 当成能调音量的播放器,
@@ -408,7 +408,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 停播页此刻指的不是 `expect` 那家(或没带 `expect`)就不发:它指的是「上次播放」那家,测试曲不写这个键,
         /// 不核对会把用户自己暂停着的播放器放起来。
         case idleResume(expect: String?)
-        /// 跳到这一首的第几秒,跟拖进度条走同一条路(`debug/seek?seconds=[&expect=<播放器 id>]`,0 及以上)。`expect` 见 `expectAllows`。
+        /// 跳到这一首的第几秒,跟拖进度条走同一条路(`debug/seek?seconds=[&expect=<播放器 id>]`,0…`maxPlaybackSeconds`)。`expect` 见 `expectAllows`。
         case seek(seconds: Double, expect: String? = nil)
         /// 把播放器音量设成 0…100,跟拖歌词窗口的音量条走同一条路(`debug/volume?percent=[&expect=<播放器 id>]`)。`expect` 见 `expectAllows`。
         case volume(percent: Int, expect: String? = nil)
@@ -1289,6 +1289,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     ]
     /// 歌词时间轴绝对值的上限(毫秒)。再大就不是校准了,链接里写错一位数会把整首歌词错开很远。
     public static let maxLyricsOffsetMs = 10_000
+    /// 深链里的播放位置、时长最多多少秒(一天)。
+    public static let maxPlaybackSeconds: Double = 86_400
 
     public init?(url: URL, scheme: String) {
         guard url.scheme?.lowercased() == scheme.lowercased(), let host = url.host?.lowercased() else { return nil }
@@ -1400,7 +1402,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .debug(.restore)
         case ("debug", "/simulate"):
             func seconds(_ name: String) -> Double? {
-                value(name).flatMap(Double.init).flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
+                value(name).flatMap(Double.init).flatMap { (0...Self.maxPlaybackSeconds).contains($0) ? $0 : nil }
             }
             if value("off").flatMap(Self.parseBool) == true {
                 self = .debug(.simulateOff)
@@ -1427,7 +1429,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/idle-resume"):
             self = .debug(.idleResume(expect: value("expect").flatMap { $0.isEmpty ? nil : $0 }))
         case ("debug", "/seek"):
-            guard let seconds = value("seconds").flatMap(Double.init), seconds.isFinite, seconds >= 0 else { return nil }
+            guard let seconds = value("seconds").flatMap(Double.init), (0...Self.maxPlaybackSeconds).contains(seconds) else { return nil }
             self = .debug(.seek(seconds: seconds, expect: value("expect").flatMap { $0.isEmpty ? nil : $0 }))
         case ("debug", "/volume"):
             guard let percent = value("percent").flatMap(Int.init), (0...100).contains(percent) else { return nil }

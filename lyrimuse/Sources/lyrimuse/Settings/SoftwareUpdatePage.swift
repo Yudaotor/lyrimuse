@@ -269,13 +269,14 @@ struct SoftwareUpdatePage: View {
         }
     }
 
-    /// 没有新版本时的一行:打开「本次更新」窗口,装完新版后回头看改了什么。
+    /// 没有新版本时的一行:打开「本次更新」窗口,装完新版后回头看改了什么。测试版开它的 GitHub Release 页。
     private var currentReleaseCard: some View {
-        SettingsCard(cornerRadius: 18) {
+        let onGitHub = WhatsNew.releasePage(version: currentVersion) != nil
+        return SettingsCard(cornerRadius: 18) {
             SettingsLinkRow(icon: "sparkles",
                             title: String(format: L10n.t("%@ 更新内容"), currentVersion),
-                            subtitle: L10n.t("查看这一版改了什么"),
-                            opensExternally: false) {
+                            subtitle: onGitHub ? L10n.t("前往 GitHub") : L10n.t("查看这一版改了什么"),
+                            opensExternally: onGitHub) {
                 AppActions.shared.openWhatsNew?()
             }
         }

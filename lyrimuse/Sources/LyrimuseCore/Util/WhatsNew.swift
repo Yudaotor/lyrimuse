@@ -39,6 +39,11 @@ public enum WhatsNew {
     /// `1.13.0-beta.2` 这类带预发布后缀的。
     public static func isPrerelease(_ version: String) -> Bool { version.contains("-") }
 
+    /// 「更新内容」开哪里:正式版是 App 自己的窗口(nil);测试版在 CHANGELOG 里没有自己那一节,开它的 GitHub Release 页。
+    public static func releasePage(version: String) -> URL? {
+        isPrerelease(version) ? UpdateChannel.releasePageURL(displayVersion: version) : nil
+    }
+
     /// `1.12.3` → `1.12`(预发布后缀不算)。
     public static func featureVersion(_ version: String) -> String {
         release(version).split(separator: ".").prefix(2).joined(separator: ".")

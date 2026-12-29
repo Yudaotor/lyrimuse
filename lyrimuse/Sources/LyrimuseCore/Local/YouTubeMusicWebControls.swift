@@ -256,7 +256,7 @@ public enum YouTubeMusicWebControls {
         let shuffling: Bool? = parts[3] == "1" ? true : (parts[3] == "0" ? false : nil)
         let repeatMode = mode(fromAttribute: parts[0]) == nil ? nil : parts[0].trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         return State(mode: mode(shuffling: shuffling, repeatAttribute: repeatMode), liked: liked(fromStatus: parts[1]),
-                     volume: Double(parts[2]).map { Int($0.rounded()) }, shuffling: shuffling, repeatMode: repeatMode)
+                     volume: Double(parts[2]).flatMap { Int(exactly: $0.rounded()) }, shuffling: shuffling, repeatMode: repeatMode)
     }
 
     public enum SetOutcome: Equatable, Sendable {

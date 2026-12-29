@@ -47,13 +47,13 @@ public final class UpdateCheckSender {
         public var refreshBeta: (@escaping () -> Void) -> Void
         public var page: () -> PageState
         public var fire: (Dispatch) -> Void
-        /// 等满还没清掉,这份不发了。pageLive = 它是页面检查、页面还在等它;failure = 换源重查带来的上一个源的错误。
-        public var drop: (_ request: Request, _ pageLive: Bool, _ failure: NSError?) -> Void
+        /// 等满还没清掉,这份不发了。pageLive = 它是页面检查、页面还在等它;failure = 换源重查带来的上一个源的失败。
+        public var drop: (_ request: Request, _ pageLive: Bool, _ failure: SoftwareUpdateFailure?) -> Void
 
         public init(busy: @escaping (Request) -> Bool, after: @escaping (TimeInterval, @escaping () -> Void) -> Void,
                     readsGitHubBeta: @escaping (Request) -> Bool, refreshBeta: @escaping (@escaping () -> Void) -> Void,
                     page: @escaping () -> PageState, fire: @escaping (Dispatch) -> Void,
-                    drop: @escaping (_ request: Request, _ pageLive: Bool, _ failure: NSError?) -> Void) {
+                    drop: @escaping (_ request: Request, _ pageLive: Bool, _ failure: SoftwareUpdateFailure?) -> Void) {
             self.busy = busy
             self.after = after
             self.readsGitHubBeta = readsGitHubBeta
@@ -67,7 +67,7 @@ public final class UpdateCheckSender {
     private let hooks: Hooks
     /// 排着、还没发的那一份。
     public private(set) var pending: Request?
-    private var pendingFailure: NSError?
+    private var pendingFailure: SoftwareUpdateFailure?
     /// 正在等会话清掉(轮询开着)。
     public private(set) var waiting = false
 
@@ -76,7 +76,7 @@ public final class UpdateCheckSender {
     }
 
     /// `refreshBeta: false` = 调用方已经刷过测试版地址。
-    public func send(_ request: Request, failure: NSError? = nil, refreshBeta: Bool = true) {
+    public func send(_ request: Request, failure: SoftwareUpdateFailure? = nil, refreshBeta: Bool = true) {
         guard refreshBeta, hooks.readsGitHubBeta(request) else {
             enqueue(request, failure: failure)
             return
@@ -84,7 +84,7 @@ public final class UpdateCheckSender {
         hooks.refreshBeta { [self] in enqueue(request, failure: failure) }
     }
 
-    private func enqueue(_ request: Request, failure: NSError?) {
+    private func enqueue(_ request: Request, failure: SoftwareUpdateFailure?) {
         if !Self.keepsPending(pending, over: request, page: hooks.page()) {
             pending = request
             pendingFailure = failure

@@ -649,7 +649,7 @@ public enum MusicPlaybackController {
             """#) else { return nil }
         let parts = out.trimmingCharacters(in: .whitespacesAndNewlines).components(separatedBy: "|")
         guard parts.count == 2, let repeatState = Int(parts[0]) else { return nil }
-        return (repeatState, Double(parts[1].replacingOccurrences(of: ",", with: ".")).map { Int($0.rounded()) })
+        return (repeatState, Double(parts[1].replacingOccurrences(of: ",", with: ".")).flatMap { Int(exactly: $0.rounded()) })
     }
 
     /// Swinsian 的随机、单曲循环、列表循环、音量一次读回。没在跑、读不出为 nil。
@@ -671,7 +671,7 @@ public enum MusicPlaybackController {
            ["none", "track shuffle", "album shuffle"].contains(shuffle) {
             mode = single == "true" ? .repeatOne : shuffle != "none" ? .shuffle : queue == "true" ? .repeatAll : .list
         }
-        let volume = Double(parts[3].replacingOccurrences(of: ",", with: ".")).map { Int($0.rounded()) }
+        let volume = Double(parts[3].replacingOccurrences(of: ",", with: ".")).flatMap { Int(exactly: $0.rounded()) }
         return (mode, volume)
     }
 
@@ -1536,7 +1536,7 @@ public enum MusicPlaybackController {
     /// 按秒给的话跳到第一秒以内一律发不出去。纯函数,selftest 覆盖。见 02 章决策 457。
     public nonisolated static func mediaControlCall(_ command: String, arguments: [String]) -> [String] {
         guard command == "seek", let first = arguments.first, let seconds = Double(first), seconds.isFinite else { return [command] + arguments }
-        return [command, "--micros", String(Int((max(0, seconds) * 1_000_000).rounded()))]
+        return [command, "--micros", String(Int(saturating: max(0, seconds) * 1_000_000))]
     }
 
     /// 播放控制发给谁。

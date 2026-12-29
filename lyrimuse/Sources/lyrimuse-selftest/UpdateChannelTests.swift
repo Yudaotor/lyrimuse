@@ -483,10 +483,10 @@ func runUpdateChannelTests() {
                         && sourceHas(sparkleSource, "case .appcastLoaded: sourceState.appcastLoaded = true")
                         && sourceHas(sourceBody("private func resetSourceForNextCheck()", in: sparkleSource),
                                      "sourceState.reset(preference: AppSettings.shared.updateSource, regionCode: regionCode)")
-                        && sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: sparkleSource), "sourceState.prepare(reason)"),
+                        && sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: sparkleSource), "let failure = sourceState.prepare(reason, after: error, sparkleDomain: SUSparkleErrorDomain)"),
                     true, "换源(契约): 读到 appcast 时记下,新一轮检查和换源重查前清掉(行为见下面 CheckState 几条)")
-        let sendCheck = sourceBody("private func sendCheck(_ intent: PageIntent, failure: NSError? = nil, refreshBeta: Bool = true)", in: sparkleSource)
-        expectEqual(sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: sparkleSource), "sendCheck(intent, failure: error)")
+        let sendCheck = sourceBody("private func sendCheck(_ intent: PageIntent, failure: SoftwareUpdateFailure? = nil, refreshBeta: Bool = true)", in: sparkleSource)
+        expectEqual(sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: sparkleSource), "sendCheck(intent, failure: failure)")
                         && sourceHas(sendCheck, "checkSender.send(.background, failure: failure, refreshBeta: refreshBeta)")
                         && sourceHas(sendCheck, "pendingPageIntent = intent checkSender.send(.page(generation: checkGeneration), failure: failure, refreshBeta: refreshBeta)")
                         && sourceHas(sourceBody("private func beginPageCheck(_ intent: PageIntent)", in: sparkleSource), "sendCheck(intent)")
@@ -512,9 +512,9 @@ func runUpdateChannelTests() {
         expectEqual(sourceHas(startBody, "guard recheckAfterStart else { return } recheckAfterStart = false")
                         && sourceHas(startBody, "guard reason == \"deferred\", automaticallyChecksForUpdates else { return }"),
                     true, "回调之外发的检查(契约): 补查只在装好重启、自动检查开着、延后 start 时调")
-        let pageDrop = sourceBody("private func dropCheck(_ request: UpdateCheckSender.Request, pageLive: Bool, failure: NSError?)", in: sparkleSource)
+        let pageDrop = sourceBody("private func dropCheck(_ request: UpdateCheckSender.Request, pageLive: Bool, failure: SoftwareUpdateFailure?)", in: sparkleSource)
         expectEqual(sourceHas(pageDrop, "guard pageLive else { return }")
-                        && sourceHas(pageDrop, "flow = failure.map { .failed(self.failure(for: $0)) } ?? .idle")
+                        && sourceHas(pageDrop, "flow = failure.map { .failed($0) } ?? .idle")
                         && !sourceBytes(pageDrop, contain: "resetSourceForNextCheck"),
                     true, "换源(契约): 等不到会话清掉时还在等的页面退出「正在检查」,不 reset 源(会话还在跑,它那一轮结束时 reset)")
         let preferenceChanged = sourceBody("func updateSourcePreferenceChanged()", in: sparkleSource)
@@ -859,7 +859,7 @@ func runUpdateChannelTests() {
 
         let stuckPage = SenderRig()
         stuckPage.busyFor = 1000
-        stuckPage.sender.send(.page(generation: 1), failure: NSError(domain: "d", code: 2001))
+        stuckPage.sender.send(.page(generation: 1), failure: SoftwareUpdateFailure(stage: .update, reason: .downloadFailed))
         stuckPage.drain()
         let stuckStale = SenderRig()
         stuckStale.busyFor = 1000
@@ -871,7 +871,7 @@ func runUpdateChannelTests() {
         stuckBg.sender.send(.background)
         stuckBg.drain()
         expectEqual([stuckPage.dropped, stuckStale.dropped, stuckBg.dropped, stuckPage.fired.map { "\($0)" }],
-                    [["page live=true err=2001"], ["page live=false err=0"], ["bg live=false err=0"], []],
+                    [["page live=true err=update"], ["page live=false err=-"], ["bg live=false err=-"], []],
                     "回调之外: 等满还没清掉就不发;只有代次没变、还在等的页面检查算还作数(带上换源重查的错误)")
 
         expectEqual([S.busy(.background, sessionInProgress: false, canCheck: false), S.busy(.page(generation: 0), sessionInProgress: false, canCheck: false),
@@ -1006,7 +1006,7 @@ private final class SenderRig {
         refreshBeta: { [unowned self] done in self.refreshes.append(done) },
         page: { [unowned self] in self.page },
         fire: { [unowned self] in self.fired.append($0) },
-        drop: { [unowned self] request, live, failure in self.dropped.append("\(request.isPage ? "page" : "bg") live=\(live) err=\(failure?.code ?? 0)") }))
+        drop: { [unowned self] request, live, failure in self.dropped.append("\(request.isPage ? "page" : "bg") live=\(live) err=\(failure.map { "\($0.stage)" } ?? "-")") }))
     func drain() { while !queue.isEmpty { queue.removeFirst()() } }
 }
 

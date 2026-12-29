@@ -229,8 +229,16 @@ public enum UpdateSource {
             return nil
         }
 
+        /// 这个错误在这一轮里算哪种失败。
+        public func failure(for error: NSError, sparkleDomain: String) -> SoftwareUpdateFailure {
+            SoftwareUpdateFailure.classify(error, sparkleDomain: sparkleDomain, appcastLoaded: appcastLoaded)
+        }
+
         /// 换源重查前:取 appcast 失败换到另一个源;下载失败 appcast 照旧、记下换过下载源。重查是新的一轮,这一轮的记录清掉。
-        public mutating func prepare(_ retry: Retry) {
+        /// 交回这一轮的错误归好的类,重查没发出去时页面用它:清掉之后就分不出是没查成还是没下成。
+        @discardableResult
+        public mutating func prepare(_ retry: Retry, after error: NSError? = nil, sparkleDomain: String = "") -> SoftwareUpdateFailure? {
+            let failure = error.map { self.failure(for: $0, sparkleDomain: sparkleDomain) }
             switch retry {
             case .appcast:
                 active = active.other
@@ -241,6 +249,7 @@ public enum UpdateSource {
             appcastLoaded = false
             found = false
             downloadFailed = false
+            return failure
         }
 
         /// 一轮结束时记下的结果(`TelemetryUpdateStatus.checkResult`),这一轮读没读到 appcast、找没找到新版一起带上。

@@ -155,7 +155,7 @@ public enum NetEaseIPadNowPlaying {
         }
         func write(_ key: String, _ value: Double) {
             if object[key + "Micros"] != nil {
-                object[key + "Micros"] = Int64((value * 1_000_000).rounded())
+                object[key + "Micros"] = Int64(saturating: value * 1_000_000)
             } else {
                 object[key] = value
             }

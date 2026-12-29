@@ -1925,8 +1925,12 @@ func runDeepLinkTests() {
                      sourceHas(idleResumeHandler, "\"playerID\": p.currentPlayerID ?? \"\",")],
                     [true, true, true, true, true], "debug 控制 expect: 喜欢、跳转、音量发之前先核当前播放器,debug/state 报同一个 id")
         expectEqual(link("lyrimuse://debug/seek?seconds=99.7"), .debug(.seek(seconds: 99.7)), "debug: 跳转")
-        expectEqual([link("lyrimuse://debug/seek?seconds=-1"), link("lyrimuse://debug/seek"), link("lyrimuse://debug/seek?seconds=nan")]
-                        .allSatisfy { $0 == nil }, true, "debug: 跳转负数、没带、不是数都认不出")
+        expectEqual([link("lyrimuse://debug/seek?seconds=-1"), link("lyrimuse://debug/seek"), link("lyrimuse://debug/seek?seconds=nan"),
+                     link("lyrimuse://debug/seek?seconds=1e20"), link("lyrimuse://debug/seek?seconds=86401")]
+                        .allSatisfy { $0 == nil }, true, "debug: 跳转负数、没带、不是数、超过一天都认不出")
+        expectEqual(link("lyrimuse://debug/seek?seconds=86400"), .debug(.seek(seconds: 86_400)), "debug: 跳转最多一天")
+        expectEqual(link("lyrimuse://debug/simulate?title=T&duration=1e20&position=1e20&playing-duration=1e20"),
+                    link("lyrimuse://debug/simulate?title=T"), "debug: 模拟的时长、位置离谱的当没带,不进换算")
         for leg in ["apple-music-script", "spotify-script", "kaset-script", "player-file", "foobar-slider", "cog-slider", "cog-playlist"] {
             expectEqual(link("lyrimuse://debug/knockout?leg=\(leg)&on=0").map { "\($0)" }?.contains("knockout") ?? false, true,
                         "debug: 拔腿开关认得 \(leg)")

@@ -216,7 +216,7 @@ public final class LXMusicOpenAPI: NSObject, URLSessionDataDelegate, @unchecked 
     /// 推送里的音量(0~100 的整数:洛雪把设置里 0~1 的音量乘 100 取整推过来)。
     public static func volumePercent(_ s: State) -> Int? {
         guard let v = s.volume, v >= 0 else { return nil }
-        return min(100, Int(v.rounded()))
+        return min(100, Int(saturating: v))
     }
 
     /// 推来的这一首自己的封面(`picUrl` 换成 https,见 `httpsCover`)。占位专辑名(`PlaceholderAlbum`)下给的是歌手照片,不当封面。

@@ -503,9 +503,9 @@ public enum ListenBrainzHistory {
         guard let title = text(meta["track_name"]), let artist = text(meta["artist_name"]) else { return nil }
         let ts: Int64?
         if let n = raw["listened_at"] as? NSNumber {
-            ts = Int64(n.doubleValue.rounded(.down))
+            ts = Int64(exactly: n.doubleValue.rounded(.down))
         } else if let s = raw["listened_at"] as? String, let d = Double(s) {
-            ts = Int64(d.rounded(.down))
+            ts = Int64(exactly: d.rounded(.down))
         } else {
             ts = nil
         }

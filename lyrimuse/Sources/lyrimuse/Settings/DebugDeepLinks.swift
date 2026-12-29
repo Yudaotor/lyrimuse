@@ -203,7 +203,7 @@ enum DebugDeepLinks {
             logger.notice("debug favorite toggle")
         case let .seek(seconds, expect):
             guard controlAllowed("seek", expect: expect) else { return }
-            PlaybackCoordinator.shared.seek(toMs: Int((seconds * 1000).rounded()))
+            PlaybackCoordinator.shared.seek(toMs: Int(saturating: seconds * 1000))
             logger.notice("debug seek \(seconds, privacy: .public)")
         case let .idleResume(expect):
             let player = IdlePlaybackActions.player

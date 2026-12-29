@@ -1,5 +1,6 @@
 import Foundation
-import LyrimuseCore
+@testable import LyrimuseCore
+import os
 
 private typealias A = PlexampPlayerAPI
 private typealias C = MusicPlaybackController
@@ -176,6 +177,20 @@ func runPlexampTests() {
         let replaced = measured({ line("playing", "1", fresh($0)) }, current: { $0 < 0.5 })
         expectEqual([replaced.0 == nil, replaced.1 < 0.6], [true, true], "Plexamp 开播校准: 又换了一首,马上停")
         expectEqual(measured { _ in nil }.0 == nil, true, "Plexamp 开播校准: 接口连不上不量")
+        // 迟量:放到两分钟才有人看,一样推得出第 0 秒;停着的头一笔就停,不等缓冲;中间拖动、暂停的作废。
+        func lateMeasured(_ timeline: @escaping (Double) -> A.Timeline?) -> (Double?, Double) {
+            var clock = 220.0
+            let zero = P.measure(late: true, read: { timeline(clock - 220) }, now: { clock }, sleep: { clock += $0 }, isCurrent: { true })
+            return (zero, clock - 220)
+        }
+        func middle(_ t: Double) -> Double { [(0.0, 120.1), (0.3, 120.82), (1.1, 121.62), (1.9, 122.42)].last { $0.0 <= t }!.1 }
+        let late = lateMeasured { line("playing", "1", middle($0)) }
+        expectEqual([near(late.0, 100), late.1 < P.sampleSecs + 0.1], [true, true], "Plexamp 迟量: 从中间开始读,推的还是第 0 秒")
+        let paused = lateMeasured { _ in line("paused", "1", 120) }
+        expectEqual([paused.0 == nil, paused.1 < 0.01], [true, true], "Plexamp 迟量: 停着的只读一笔")
+        expectEqual([lateMeasured { line("playing", "1", middle($0) + ($0 > 1 ? 30 : 0)) }.0 == nil,
+                     lateMeasured { line($0 < 1 ? "playing" : "paused", "1", middle($0)) }.0 == nil], [true, true],
+                    "Plexamp 迟量: 量的中间拖动、暂停的作废")
 
         // 挪哪份锚点、什么算新起一首
         func ts(_ x: Double) -> String { MediaControlMicros.timestampString(1_794_080_000_000_000 + x * 1_000_000)! }
@@ -189,6 +204,13 @@ func runPlexampTests() {
                      S.calibration(anchor: anchor, identity: "a", zero: zero - 1.5) == nil,
                      S.calibration(anchor: .init(identity: "a", elapsed: 0.25, timestamp: ts(0.512), rate: 0), identity: "a", zero: zero) == nil],
                     [true, true, true], "Plexamp 开播校准: 换了歌、差得太多、停着的不挪")
+        func at(_ elapsed: Double, _ t: Double, _ identity: String = "a") -> S.Anchor { .init(identity: identity, elapsed: elapsed, timestamp: ts(t), rate: 1) }
+        expectEqual([S.leftStart(previous: at(0, 0), remember: at(0.25, 0.5)), S.leftStart(previous: at(0, 0), remember: at(0.2, 6)),
+                     S.leftStart(previous: at(30, 0), remember: at(30, 0)), S.leftStart(previous: at(30, 0), remember: at(9, 9, "b")),
+                     S.leftStart(previous: nil, remember: at(30, 0))], [false, false, false, false, false],
+                    "Plexamp 开播校准: 开播跟来的那份、缓冲久了才来的、同一份再读到、换了歌,都不算离开开头")
+        expectEqual([S.leftStart(previous: at(0.25, 0.5), remember: at(30, 30.5)), S.leftStart(previous: at(0.25, 0.5), remember: at(90, 31))], [true, true],
+                    "Plexamp 开播校准: 暂停恢复、跳转之后那份是准的")
         let old = S.Anchor(identity: "o", elapsed: 9, timestamp: ts(-20), rate: 0)
         func starts(_ previous: S.Anchor?, elapsed: Double?, playing: Bool = true, now: Double = 1) -> Bool {
             S.isTrackStart(identity: "a", playing: playing, elapsed: elapsed, previous: previous, remember: anchor, now: zero + now)
@@ -202,6 +224,57 @@ func runPlexampTests() {
             .appendingPathComponent("LyrimuseCore/Local/PlexampPlayerAPI.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(api, "!PlexampPlayerAPI.isElectronBuild(pid: pid) {\nPlexampStartCalibration.begin"), true,
                     "Plexamp 开播校准: 只给 Tauri 那一代,Electron 照旧补固定值")
+
+        // 没人看时不量
+        let measurement = P.measurement
+        defer { P.measurement = measurement; P.onCalibrated = nil; P.setWatched(false) }
+        let log = OSAllocatedUnfairLock(initialState: [String]())
+        let entered = DispatchSemaphore(value: 0), resume = DispatchSemaphore(value: 0), done = DispatchSemaphore(value: 0)
+        P.measurement = { late, isCurrent in
+            log.withLock { $0.append(late ? "迟" : "即") }
+            entered.signal()
+            resume.wait()
+            return isCurrent() ? 1 : nil
+        }
+        P.onCalibrated = { done.signal() }
+        func begin(_ name: String) { P.begin { _ in log.withLock { $0.append(name) }; return true } }
+        func taken() -> [String] { log.withLock { let out = $0; $0 = []; return out } }
+        func settle(_ wait: Bool = true) { resume.signal(); if wait { _ = done.wait(timeout: .now() + 2) } }
+        P.setWatched(false)
+        begin("甲")
+        begin("乙")
+        expectEqual(taken(), [], "Plexamp 没人看: 换了两首都不量")
+        P.setWatched(true)
+        _ = entered.wait(timeout: .now() + 2)
+        settle()
+        expectEqual(taken(), ["迟", "乙"], "Plexamp 没人看: 有人看了只量还在放的那一首")
+        P.setWatched(false)
+        P.setWatched(true)
+        begin("丙")
+        _ = entered.wait(timeout: .now() + 2)
+        expectEqual(taken(), ["即"], "Plexamp 没人看: 量过的不再量;有人看时换歌当场量")
+        // 量到一半没人看了:停下、留着,回来重新量。
+        P.setWatched(false)
+        P.setWatched(true)
+        settle(false)
+        _ = entered.wait(timeout: .now() + 2)
+        settle()
+        expectEqual(taken(), ["迟", "丙"], "Plexamp 没人看: 量到一半没人看了就停,回来接着量这一首、只交一次")
+        P.setWatched(false)
+        begin("丁")
+        P.dropDeferred()
+        P.setWatched(true)
+        expectEqual(taken(), [], "Plexamp 没人看: 记下之后暂停、跳转过的不再量")
+        begin("戊")
+        _ = entered.wait(timeout: .now() + 2)
+        P.dropDeferred()
+        settle()
+        expectEqual(taken(), ["即", "戊"], "Plexamp 有人看: 正在量的照旧量完")
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let audience = (try? String(contentsOf: root.appendingPathComponent("lyrimuse/Settings/LyricsAudience.swift"), encoding: .utf8)) ?? ""
+        expectEqual([sourceHas(audience, "PlexampStartCalibration.setWatched($0)"),
+                     sourceHas(api, "if leftStart(previous: previous, remember: out.remember) { PlexampStartCalibration.dropDeferred() }")], [true, true],
+                    "Plexamp 没人看(契约): 有没有人看由 LyricsAudience 告知,暂停、跳转过的放掉")
     }
 
     // ---- 本机接口的端口:优先 32500,被占时换端口,按进程找正在监听的 ----

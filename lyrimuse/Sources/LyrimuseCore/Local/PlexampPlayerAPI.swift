@@ -320,6 +320,12 @@ public enum PlexampSessionAnchor {
         return previous?.identity != identity || (elapsed == nil && previous?.timestamp != remember.timestamp)
     }
 
+    /// 换了锚点、新的已经过了开头:中间暂停、跳转过。新起一首后面跟来的那份也换时刻,进度还在开头。纯函数,selftest 覆盖。
+    static func leftStart(previous: Anchor?, remember: Anchor?) -> Bool {
+        guard let previous, let remember, remember.identity == previous.identity, remember.timestamp != previous.timestamp else { return false }
+        return remember.elapsed > naturalStartMaxElapsedSecs
+    }
+
     /// 第 0 秒是 `zero` 那一刻时,这份锚点该是多少。锚点比出声还早(在缓冲)时进度是负的,往后一秒取。换了一首、停着、差得太多为 nil。
     /// 纯函数,selftest 覆盖。
     public static func calibration(anchor: Anchor?, identity: String, zero: Double) -> Calibration? {
@@ -352,6 +358,7 @@ public enum PlexampSessionAnchor {
         last = out.remember
         let start = calibrated.flatMap { $0.identity == identity && $0.anchorTimestamp == out.timestamp ? $0 : nil }
         lock.unlock()
+        if leftStart(previous: previous, remember: out.remember) { PlexampStartCalibration.dropDeferred() }
         if let pid, pid > 0,
            isTrackStart(identity: identity, playing: playing, elapsed: elapsed, previous: previous, remember: out.remember,
                         now: Date().timeIntervalSince1970),

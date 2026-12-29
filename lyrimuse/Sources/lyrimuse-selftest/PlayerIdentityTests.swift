@@ -2293,6 +2293,8 @@ func runPlayerIdentityTests() {
                     [true, false, false, nil], "网页版: 赞了才算喜欢,踩过算没赞")
         expectEqual(Y.parseRead("STATE:ALL|LIKE|37.6|0\n"), Y.State(mode: .repeatAll, liked: true, volume: 38, shuffling: false, repeatMode: "ALL"),
                     "网页版: 一次读回循环档、赞、音量条、随机")
+        expectEqual([Y.parseRead("STATE:ALL|LIKE|NaN|0")?.volume, Y.parseRead("STATE:ALL|LIKE|1e300|0")?.volume], [nil, nil],
+                    "网页版: 音量条报的不是数、大到装不下时当读不到,不崩")
         expectEqual(Y.parseRead("STATE:NONE|||0"), Y.State(mode: .list, liked: nil, volume: nil, shuffling: false, repeatMode: "NONE"),
                     "网页版: 读不到的那样为 nil")
         expectEqual(Y.parseRead("STATE:NONE|LIKE|40|1")?.mode, .shuffle, "网页版: shuffle-on 在就是随机")

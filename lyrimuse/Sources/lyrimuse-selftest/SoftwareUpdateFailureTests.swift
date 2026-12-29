@@ -40,13 +40,27 @@ func runSoftwareUpdateFailureTests() {
     let manager = source("Settings/SparkleUpdaterManager.swift")
     expectEqual(sourceHas(page, "Text(Self.failureText(failure.reason))") && sourceHas(page, "Text(Self.failureTitle(failure.stage))"), true,
                 "更新失败(契约): 页面的标题和原因都经分类")
-    expectEqual(sourceCount(manager, "SoftwareUpdateFailure.classify(") == 1 && sourceCount(manager, "flow = .failed(failure(for: error as NSError))") == 1, true,
-                "更新失败(契约): 两处失败共用一次分类")
+    expectEqual([sourceCount(manager, "SoftwareUpdateFailure.classify("), sourceCount(manager, "flow = .failed(sourceState.failure(for: error as NSError, sparkleDomain: SUSparkleErrorDomain))")],
+                [0, 1], "更新失败(契约): 当场失败的按这一轮的记录分类")
     let card = sourceBody("private var statusCard: some View", in: page)
     expectEqual(sourceHas(card, "if case .readyToInstall = updater.flow {") && sourceHas(card, "ViewThatFits(in: .horizontal)")
                 && sourceCount(card, "actions.fixedSize()") == 3, true, "更新页(契约): 两颗按钮放不下就换行,按钮不截字")
     expectEqual(sourceHas(page, "HStack(alignment: .firstTextBaseline, spacing: 6) { Circle()"), true, "更新页(契约): 状态圆点对齐第一行")
     let release = sourceBody("private var currentReleaseCard: some View", in: page)
-    expectEqual(sourceHas(release, "AppActions.shared.openWhatsNew?()") && sourceHas(release, "opensExternally: false") && !release.contains("ExternalOpener"), true,
-                "更新页(契约): 看这一版改了什么走 App 自己的窗口")
+    expectEqual(sourceHas(release, "AppActions.shared.openWhatsNew?()") && sourceHas(release, "opensExternally: onGitHub") && !release.contains("ExternalOpener"), true,
+                "更新页(契约): 看这一版改了什么跟别的入口走同一个动作")
+    expectEqual(["1.16.0-beta.1", "1.16.0-rc.2", "1.16.0"].map { WhatsNew.releasePage(version: $0)?.absoluteString },
+                ["https://github.com/Yudaotor/lyrimuse/releases/tag/v1.16.0-beta.1", "https://github.com/Yudaotor/lyrimuse/releases/tag/v1.16.0-rc.2", nil],
+                "更新内容: 测试版开 GitHub Release 页,正式版开 App 里的窗口")
+    let open = sourceBody("AppActions.shared.openWhatsNew = {", in: source("MenuBar/MenuBarSceneActions.swift"))
+    expectEqual(sourceHas(open, "if let page = WhatsNew.releasePage(version: SparkleUpdaterManager.appVersionString) {\nExternalOpener.open(page)\nreturn\n}\nWindowActivation.openScene("), true,
+                "更新内容(契约): 判断放在开窗口那一处,更新页、右键菜单、面板底栏、深链都经过它")
+
+    // 换源重查没发出去,页面写回上一个源的错误:阶段按上一轮读没读到更新信息算,不能等记录清掉之后再算
+    var state = UpdateSource.CheckState(preference: .auto, regionCode: "CN")
+    state.appcastLoaded = true
+    state.downloadFailed = true
+    expectEqual(state.prepare(.download, after: error(sparkle, 2001), sparkleDomain: sparkle), f(.update, .downloadFailed), "更新失败: 下载失败后换源,记下的仍是没更新成")
+    expectEqual(state.appcastLoaded, false, "更新失败: 归好类之后才清掉这一轮的记录")
+    expectEqual(state.prepare(.appcast, after: error(sparkle, 2001, offline), sparkleDomain: sparkle), f(.check, .offline), "更新失败: 取更新信息失败后换源,记下的是没查成")
 }

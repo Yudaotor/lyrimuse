@@ -195,6 +195,8 @@ func runListenBrainzHistoryTests() {
                     1_700_000_000, "导出行: 带小数的时刻向下取整")
         expectEqual(H.parseExportLine(Data(#"{"listened_at":"1700000000","track_metadata":{"artist_name":"A","track_name":"T"}}"#.utf8))?.listenedAt,
                     1_700_000_000, "导出行: 字符串时刻也认")
+        expectEqual(["1e300", "\"1e300\"", "\"nan\""].map { H.parseExportLine(Data("{\"listened_at\":\($0),\"track_metadata\":{\"artist_name\":\"A\",\"track_name\":\"T\"}}".utf8)) == nil },
+                    [true, true, true], "导出行: 时刻大到装不下、不是数的不要,不崩")
         var threw = false
         do { _ = try H.aggregateExport(Data("not a zip".utf8), cutoff: cutoff, calendar: shanghai()) } catch { threw = true }
         expectEqual(threw, true, "导出包: 不是 ZIP 抛错(调用方改逐页读取)")

@@ -2061,6 +2061,10 @@ func runPlaybackPositionTests() {
         expectEqual(call("seek", [arg(0)]), ["seek", "--micros", "0"], "seek: 跳到开头,交给 media-control 的是单个 0")
         expectEqual(call("seek", [arg(0.2)]), ["seek", "--micros", "200000"], "seek: 第一秒以内不带前导零")
         expectEqual(call("seek", [arg(4047.39)]), ["seek", "--micros", "4047390000"], "seek: 换成微秒不丢毫秒")
+        expectEqual([call("seek", [arg(1e20)]), call("seek", [arg(1e300)]), call("seek", ["inf"])],
+                    [["seek", "--micros", String(Int.max)], ["seek", "--micros", String(Int.max)], ["seek", "inf"]], "seek: 大到装不进整数的不崩")
+        expectEqual([Int(saturating: 1.5), Int(saturating: -1.5), Int(saturating: .nan), Int(saturating: .infinity), Int(saturating: -1e300),
+                     Int(saturating: 9_223_372_036_854_775_807)], [2, -2, 0, .max, .min, .max], "取整: 四舍五入,装不下停在边上,不是数为 0")
         expectEqual([call("pause", []), call("send", ["4"])], [["pause"], ["send", "4"]], "seek: 别的命令原样")
     }
 

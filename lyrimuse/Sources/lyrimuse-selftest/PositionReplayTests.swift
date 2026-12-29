@@ -1,5 +1,6 @@
 import Foundation
-import LyrimuseCore
+@testable import LyrimuseCore
+import os
 
 // ---- 位置状态机回放 ----
 // 把一串快照(外加暂停 / 恢复通知)按时间喂给一个独立的 LocalPlaybackSource,断言屏上位置、
@@ -295,13 +296,20 @@ private func replayQQUnseenPauseWhileFocusLost() {
 @MainActor
 private func replayPlexampStartCalibrated() {
     let measurement = PlexampStart.measurement
-    defer { PlexampStart.measurement = measurement; PlexampStart.onCalibrated = nil }
-    func run(_ name: String, pid: Int?, heard: Double, elapsed: Double) -> [Double?] {
+    defer { PlexampStart.measurement = measurement; PlexampStart.onCalibrated = nil; PlexampStart.setWatched(false) }
+    /// `away`:换歌时没人看,放到 17 秒才有人看;`resumed`:这中间暂停、恢复过。
+    func run(_ name: String, pid: Int?, heard: Double, elapsed: Double, away: Bool = false, resumed: Bool = false) -> [Double?] {
+        PlexampStart.setWatched(!away)
         let rig = ReplayRig("plexamp-\(name)")
         // 校准只认刚发生的开播,时刻用此刻。
         let zero = Date().timeIntervalSince1970
         let gate = DispatchSemaphore(value: 0), done = DispatchSemaphore(value: 0)
-        PlexampStart.measurement = { _ in gate.wait(); return zero }
+        let measured = OSAllocatedUnfairLock(initialState: 0)
+        PlexampStart.measurement = { late, _ in
+            measured.withLock { $0 += 1 }
+            gate.wait()
+            return late == away ? zero : nil
+        }
         PlexampStart.onCalibrated = { done.signal() }
         func tick(_ title: String, _ el: Double?, _ ts: Double, _ t: Double) {
             var payload: [String: Any] = ["bundleIdentifier": PlaybackPlayer.plexamp.bundleIdentifier, "title": title + name, "artist": "Lyrimuse测试",
@@ -323,6 +331,16 @@ private func replayPlexampStartCalibrated() {
         tick("这一首", elapsed, heard, 1.6)
         let before = off(1.7)
         gate.signal()
+        if away {
+            tick("这一首", elapsed, heard, 5)
+            // 暂停 10 秒再恢复:之后从头算的第 0 秒晚了 10 秒,照原来那个改就错了。
+            if resumed { tick("这一首", 6, 16, 16.1) }
+            let still = off(17, from: resumed ? 10 : 0), quiet = measured.withLock { $0 } == 0
+            PlexampStart.setWatched(true)
+            _ = done.wait(timeout: .now() + (resumed ? 0.05 : 2))
+            if resumed { tick("这一首", 6, 16, 18) } else { tick("这一首", elapsed, heard, 18) }
+            return [before, still, off(18.1, from: resumed ? 10 : 0), quiet ? 1 : 0, Double(measured.withLock { $0 })]
+        }
         _ = done.wait(timeout: .now() + (pid == nil ? 0.05 : 2))
         tick("这一首", elapsed, heard, 2.1)
         let after = off(2.2)
@@ -344,6 +362,12 @@ private func replayPlexampStartCalibrated() {
     let early = run("缓冲", pid: Int(getpid()), heard: -0.6, elapsed: 0)
     expectEqual([near(early[1], 0), near(early[2], 0), near(early[3], 0)], [true, true, true],
                 "回放·Plexamp 新起一首: 锚点比出声早的也对齐(\(text(early)))")
+    let away = run("没人看", pid: Int(getpid()), heard: 0.512, elapsed: 0.25, away: true)
+    expectEqual([near(away[1], -0.262), away[3] == 1, near(away[2], 0, 0.005), away[4] == 1], [true, true, true, true],
+                "回放·Plexamp 新起一首: 没人看时不量,有人看了、还在放这首,量一次当场对齐(\(text(away)))")
+    let resumed = run("没人看又暂停过", pid: Int(getpid()), heard: 0.512, elapsed: 0.25, away: true, resumed: true)
+    expectEqual([near(resumed[1], 0), near(resumed[2], 0), resumed[4] == 0], [true, true, true],
+                "回放·Plexamp 新起一首: 没人看时暂停、恢复过,照恢复那份走,不再量(\(text(resumed)))")
     let unknown = run("认不出进程", pid: nil, heard: 0.512, elapsed: 0.25)
     expectEqual([near(unknown[1], -0.262), near(unknown[3], 0)], [true, true],
                 "回放·Plexamp 新起一首(反例): 没起校准的照会话那份走(\(text(unknown)))")

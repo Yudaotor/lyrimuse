@@ -144,6 +144,10 @@ private struct SceneActionRegistrar: View {
                     AppActions.shared.lyricShareRefreshRequests.send()
                 }
                 AppActions.shared.openWhatsNew = {
+                    if let page = WhatsNew.releasePage(version: SparkleUpdaterManager.appVersionString) {
+                        ExternalOpener.open(page)
+                        return
+                    }
                     WindowActivation.openScene(WhatsNewWindow.sceneID) { openWindowAction(id: WhatsNewWindow.sceneID) }
                 }
                 AppActions.shared.openOnboarding = {
