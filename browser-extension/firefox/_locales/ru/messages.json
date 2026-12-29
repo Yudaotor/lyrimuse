@@ -15,7 +15,7 @@
     "message": "Подключение к Lyrimuse…"
   },
   "permissionMissing": {
-    "message": "Не удаётся читать YouTube Music и Spotify. Разрешите расширению доступ к этим сайтам"
+    "message": "Не удается читать YouTube Music и Spotify. Разрешите расширению доступ к этим сайтам"
   },
   "permissionGrant": {
     "message": "Разрешить доступ"

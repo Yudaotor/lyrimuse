@@ -106,7 +106,7 @@ enum EnrichEditChannel {
             try FileManager.default.moveItem(at: tmp, to: request)
         } catch {
             logger.error("enrich edit: writing the request failed: \(error.localizedDescription, privacy: .public)")
-            return Result(ok: false, changed: 0, error: error.localizedDescription, errorIsLocalized: true)
+            return Result(ok: false, changed: 0, error: ErrorText.describe(error), errorIsLocalized: true)
         }
         if let answer = await waitForResult(result, timeout: resultTimeout) { return answer }
         // 超时:撤回还没被取走的请求,免得它过后被执行。撤不回说明引擎已经取走、正在执行,那就等它做完 ——
@@ -139,7 +139,7 @@ enum EnrichEditChannel {
         do {
             try data.write(to: tmp, options: .atomic)
         } catch {
-            return Result(ok: false, changed: 0, error: error.localizedDescription, errorIsLocalized: true)
+            return Result(ok: false, changed: 0, error: ErrorText.describe(error), errorIsLocalized: true)
         }
         // 超时跟请求目录那条路的总上限一样:清空、恢复要搬几千个文件,但卡住的子进程不能让 send 永远不返回
         // (editsInFlight 归不了零,快照也就一直不释放)。

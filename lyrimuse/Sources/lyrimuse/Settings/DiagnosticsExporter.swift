@@ -19,6 +19,7 @@ import SwiftUI
 enum DiagnosticsExporter {
     static func suggestedFilename() -> String {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd-HHmmss"
         return "Lyrimuse-Diagnostics-\(formatter.string(from: Date())).zip"
     }
@@ -57,8 +58,7 @@ enum DiagnosticsExporter {
             // 不要照样打开访达、让人对着一个空文件夹或上一次的旧文件。
             let modified = FileIO.modificationDate(url)
             guard let modified, modified >= startedAt.addingTimeInterval(-1) else {
-                let alert = NSAlert()
-                alert.messageText = L10n.t("诊断信息导出失败，请选择其他位置后重试")
+                let alert = NSAlert.notice(L10n.t("诊断信息导出失败，请选择其他位置后重试"))
                 _ = await NestedLoopLaunch.run { alert.runModal() }
                 return
             }

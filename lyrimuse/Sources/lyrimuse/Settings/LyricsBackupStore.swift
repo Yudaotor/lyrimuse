@@ -260,6 +260,7 @@ enum LyricsBackupStore {
         let dir = autoSnapshotDir
         FileIO.createDirectory(dir)
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd-HHmmss"
         let url = dir.appendingPathComponent("auto-\(reason)-\(formatter.string(from: Date())).lyrimusebak")
         do {

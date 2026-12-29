@@ -57,6 +57,11 @@ struct BergamotModelSection: View {
                 store.remove(Array(BergamotModelCatalog.route(from: source, to: target).prefix(1)))
             }
             Button(L10n.t("取消"), role: .cancel) {}
+        } message: { source in
+            let lost = BergamotModelCatalog.sourcesLost(removing: source, to: target, installed: store.installed)
+            if !lost.isEmpty {
+                Text(String(format: L10n.t("删除后，以下语言也无法翻译：%@"), L10n.list(sources.filter(lost.contains).map(Self.name))))
+            }
         }
     }
 

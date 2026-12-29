@@ -2741,7 +2741,7 @@ struct LyricsManagerView: View {
             get: { restoreSnapshotResult != nil },
             set: { if !$0 { restoreSnapshotResult = nil } }
         )) {
-            Button(L10n.t("好")) { restoreSnapshotResult = nil }
+            Button(L10n.t("好"), role: .cancel) { restoreSnapshotResult = nil }
         } message: {
             Text(restoreSnapshotResult ?? "")
         }
@@ -5649,7 +5649,7 @@ private struct LyricsWritebackHooks: ViewModifier {
             }
             .alert(L10n.t("没能写入歌曲文件"), isPresented: Binding(
                 get: { controller.failure != nil }, set: { if !$0 { controller.failure = nil } })) {
-                Button(L10n.t("好")) { controller.failure = nil }
+                Button(L10n.t("好"), role: .cancel) { controller.failure = nil }
             } message: {
                 Text(controller.failure ?? "")
             }

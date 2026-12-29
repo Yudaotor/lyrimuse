@@ -156,6 +156,7 @@
 "API Key 或区域有误" = "API Key veya bölge hatalı";
 "API Key 无效" = "API Key geçersiz";
 "API Key 无效或额度已用完" = "API Key geçersiz veya kota doldu";
+"API Key 无效，请核对后重试" = "API Key geçersiz. Kontrol edip yeniden deneyin";
 "Aeri 接口" = "Aeri API";
 "Amazon Music 专辑页" = "Amazon Music albüm sayfası";
 "Amazon Music 曲目 ID 一致" = "Amazon Music parça kimliği aynı";
@@ -216,6 +217,11 @@
 "ISO 15919，如 ನಮಸ್ಕಾರ → namaskāra" = "ISO 15919, ör. ನಮಸ್ಕಾರ → namaskāra";
 "ISO 15919，如 നമസ്കാരം → namaskāraṁ" = "ISO 15919, ör. നമസ്കാരം → namaskāraṁ";
 "ISRC 一致" = "ISRC aynı";
+"JavaScript 开关：上次检测通过（%@）" = "JavaScript seçeneği: çalıştığı doğrulandı (%@)";
+"JavaScript 开关：已关闭。当前仍可使用是因为浏览器尚未重启，重启后将失效" = "JavaScript seçeneği: kapalı. Tarayıcı henüz yeniden başlatılmadığı için şimdilik çalışıyor; yeniden başlatıldıktan sonra çalışmaz";
+"JavaScript 开关：已开启" = "JavaScript seçeneği: açık";
+"JavaScript 开关：无法确认（无法读取该浏览器的配置文件）" = "JavaScript seçeneği: bilinmiyor (bu tarayıcının tercihler dosyası okunamıyor)";
+"JavaScript 开关：未开启" = "JavaScript seçeneği: kapalı";
 "KKBOX 歌曲 ID 一致" = "KKBOX parça kimliği aynı";
 "KKBOX、Spotify、Amazon Music、洛雪音乐自己缓存的歌词" = "KKBOX, Spotify, Amazon Music ve LX Music’in kendi önbelleğe aldığı şarkı sözleri";
 "LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "LRCLIB isteği reddetti (ağınız veya bölgeniz engellenmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez";
@@ -231,6 +237,7 @@
 "Last.fm 或 ListenBrainz" = "Last.fm veya ListenBrainz";
 "Last.fm 拒绝了 API Key" = "Last.fm API Key’i reddetti";
 "Last.fm 拒绝写入，Scrobble 已暂停，授权可能已在网站上被撤销" = "Last.fm skroplamaları reddediyor, skroplama duraklatıldı. Yetki Last.fm web sitesinde iptal edilmiş olabilir";
+"Last.fm 暂时不可用，请稍后重试" = "Last.fm geçici olarak kullanılamıyor. Daha sonra yeniden deneyin";
 "Last.fm 统计可用时使用 Last.fm，否则使用 ListenBrainz" = "İstatistikleri kullanılabilirken Last.fm, değilse ListenBrainz kullanılır";
 "Last.fm 账号" = "Last.fm Hesabı";
 "Last.fm 账号建议" = "Last.fm Hesap Önerileri";
@@ -296,6 +303,7 @@
 "Scrobble 的播放器" = "Skroplanacak Çalarlar";
 "Scrobble 短于 30 秒的曲目" = "30 Saniyeden Kısa Parçaları Skropla";
 "Scrobble 规则" = "Skroplama Kuralları";
+"Secret 有误，请核对后重试" = "Secret hatalı. Kontrol edip yeniden deneyin";
 "SendKey 无效" = "Geçersiz SendKey";
 "Server酱" = "ServerChan";
 "Slack Incoming Webhook：报告将发送到工作区中的指定频道" = "Slack Incoming Webhook: raporlar çalışma alanınızdaki belirli bir kanala gönderilir";
@@ -416,7 +424,6 @@
 "上次收听" = "Son dinleme";
 "上次检查" = "Son Denetim";
 "上次检查：%@" = "Son denetleme: %@";
-"上次检测通过（%@）" = "Çalıştığı doğrulandı (%@)";
 "上次自动匹配 %1$@ 首，找到 %2$@ 首" = "Son çalıştırma: %1$@ parça arandı, %2$@ parça bulundu";
 "上次自动导入：%1$@，共 %2$@ 份" = "Son otomatik içe aktarma: %1$@, %2$@ dosya";
 "上次解析于 %@" = "Son arama: %@";
@@ -779,6 +786,7 @@
 "内建屏幕" = "Yerleşik Ekran";
 "内建屏幕上会与灵动岛歌词重叠" = "Yerleşik Ekranda Çentik Sözleriyle Çakışır";
 "内置 API Key" = "Yerleşik API Key";
+"内置 API Key 已失效，可改用个人 API Key" = "Yerleşik API Key artık çalışmıyor. Kişisel API Key kullanabilirsiniz";
 "内置 API Key 未开通 Pro" = "Yerleşik API Key için Pro gerekli";
 "内置 API Key 未开通 Pro，Scrobble 已暂停" = "Yerleşik API Key için Pro gerekli, skroplama duraklatıldı";
 "内置 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据" = "Yerleşik API Key Pro değil, bu yüzden dinleme raporları Last.fm verilerini okuyamıyor";
@@ -850,6 +858,7 @@
 "删除副本…" = "Kopyaları Sil…";
 "删除原文件" = "Eski Dosyaları Sil";
 "删除后不再推送到这个渠道，推送记录会保留" = "Silindikten sonra bu kanala gönderim yapılmaz; gönderim geçmişi korunur";
+"删除后，以下语言也无法翻译：%@" = "Silinirse şu diller de çevrilemez: %@";
 "删除失败" = "Silinemedi";
 "删除失败，请重试" = "Silinemedi. Yeniden deneyin";
 "删除本地记录…" = "Kayıtlı Sözleri Sil…";
@@ -1338,6 +1347,7 @@
 "尚未修改" = "Henüz değişiklik yok";
 "尚未加载" = "Henüz yüklenmedi";
 "尚未在 %@ 上测试" = "%@ üzerinde test edilmedi";
+"尚未在浏览器中允许访问，请重试" = "Tarayıcıda erişime izin verilmedi. Yeniden deneyin";
 "尚未手动选定过歌词；此后选定的歌词将直接锁定" = "Henüz elle şarkı sözü seçmediniz; bundan sonra seçtikleriniz hemen kilitlenir";
 "尚未检查更新" = "Güncellemeler henüz denetlenmedi";
 "尚未添加" = "Henüz eklenmedi";
@@ -1843,6 +1853,7 @@
 "授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse" = "İzin artık geçerli değil. “%@” bölümünde eski kaydı silin, çalışan Lyrimuse.app uygulamasını ekleyin, ardından Lyrimuse’u yeniden başlatın";
 "授权已失效。请在「%@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，选择「覆盖系统保护」，然后重启 Lyrimuse" = "İzin artık geçerli değil. “%@” bölümünde eski kaydı silin, çalışan Lyrimuse.app uygulamasını ekleyin, “Sistem Korumalarını Geçersiz Kıl” seçeneğini belirleyin, ardından Lyrimuse’u yeniden başlatın";
 "授权已失效，Scrobble 已暂停" = "Yetki iptal edildi, skroplama duraklatıldı";
+"授权已过期，请重试" = "Yetkilendirmenin süresi doldu. Yeniden deneyin";
 "排名升降对比的是上一期（%@ – %@）" = "Sıra değişimleri önceki dönemle (%@ – %@) karşılaştırılır";
 "排序" = "Sırala";
 "排版" = "Yerleşim";
@@ -2047,6 +2058,8 @@
 "无法在沙箱中运行，出于安全考虑未加载" = "Korumalı alanda çalıştırılamadı; güvenlik nedeniyle yüklenmedi";
 "无法完成同步" = "Eşitleme tamamlanamadı";
 "无法完成补交" = "Sonradan gönderme tamamlanamadı";
+"无法建立安全连接" = "Güvenli bağlantı kurulamadı";
+"无法打开 Apple Music 登录页" = "Apple Music giriş sayfası açılamadı";
 "无法打开「%1$@」：%2$@" = "“%1$@” açılamadı: %2$@";
 "无法打开此文件夹：%@" = "Bu klasör açılamadı: %@";
 "无法撤销，请重试" = "Geri alınamadı. Yeniden deneyin";
@@ -2060,7 +2073,6 @@
 "无法注册此来源" = "Bu kaynak kaydedilemedi";
 "无法添加" = "Eklenemedi";
 "无法确定歌手，不存入" = "Sanatçı belirlenemedi, kaydedilmez";
-"无法确认状态（无法读取该浏览器的配置文件）" = "Durum bilinmiyor (bu tarayıcının tercihler dosyası okunamıyor)";
 "无法移动损坏的配置文件：%@" = "Hasarlı yapılandırma dosyası kenara taşınamadı: %@";
 "无法获取 Apple Music 接口的公共访问令牌（无法连接 music.apple.com），可能是网络问题，稍后重试通常可恢复" = "Apple Music API’si için genel erişim jetonu alınamadı (music.apple.com’a ulaşılamıyor). Genellikle bir ağ sorunudur; daha sonra yeniden denemek çoğunlukla işe yarar";
 "无法获取「那年今日」：%@ 未响应" = "“Geçmişte Bugün” yüklenemedi: %@ yanıt vermedi";
@@ -2097,6 +2109,7 @@
 "无法连接同步服务，网页上的状态未更新" = "Eşzamanlama sunucusuna ulaşılamıyor, web sayfası güncellenmiyor";
 "无法连接所依赖的上游源（网易云音乐 / QQ 音乐），本轮未能查询" = "Bağlı olduğu üst kaynaklara (NetEase Cloud Music / QQ Music) ulaşılamadı, bu turda aranamadı";
 "无法连接更新服务器" = "Güncelleme sunucusuna bağlanılamadı";
+"无法连接服务器" = "Sunucuya bağlanılamadı";
 "无源应答" = "Hiçbir kaynak yanıt vermedi";
 "无源应答 %@ 首" = "Hiçbir kaynak yanıt vermedi: %@ parça";
 "无符合条件的歌曲" = "Eşleşen Parça Yok";
@@ -2645,6 +2658,7 @@
 "正在导入监视文件夹中的新文件…" = "İzlenen klasördeki yeni dosyalar içe aktarılıyor…";
 "正在导出收听历史" = "Dinleme geçmişi dışa aktarılıyor";
 "正在应用到歌词引擎…" = "Şarkı sözü motoruna uygulanıyor…";
+"正在打开登录页…" = "Giriş sayfası açılıyor…";
 "正在搜索歌词…" = "Şarkı sözü aranıyor…";
 "正在搜索：%@" = "Aranıyor: %@";
 "正在播放" = "Çalıyor";
@@ -2764,6 +2778,7 @@
 "没有封面时显示「%@」" = "Kapak yoksa “%@” gösterilir";
 "没有封面时显示所选图标" = "Kapak yoksa seçilen simgeyi gösterir";
 "没有要补交的收听" = "Sonradan gönderilecek dinleme yok";
+"没有访问权限" = "Erişim izni yok";
 "没能写入歌曲文件" = "Parça Dosyasına Yazılamadı";
 "没能取到真实数据（网络或后台服务未响应），先用测试数据示意" = "Gerçek veriler alınamadı (ağ veya arka plan hizmeti yanıt vermiyor), örnek veri gösteriliyor";
 "没能移到「应用程序」文件夹" = "Lyrimuse “Uygulamalar” klasörüne taşınamadı";
@@ -3332,7 +3347,6 @@
 "该组合已分配给「%@」" = "Bu tuş birleşimi zaten şuna atanmış: “%@”";
 "该组合已被 macOS 占用" = "Bu tuş birleşimi macOS tarafından ayrılmış";
 "该组合是本 App 菜单中「%@」的快捷键" = "Bu tuş birleşimi, bu uygulamanın menüsündeki “%@” öğesinin klavye kestirmesi";
-"该选项已关闭。当前仍可使用是因为浏览器尚未重启，重启后将失效" = "Bu seçenek kapatıldı. Tarayıcı henüz yeniden başlatılmadığı için şimdilik çalışıyor; yeniden başlatıldıktan sonra çalışmaz";
 "详情…" = "Ayrıntılar…";
 "语言" = "Dil";
 "语言不符" = "Dil uyuşmuyor";
@@ -3480,6 +3494,7 @@
 "这一期的第一天" = "Bu dönemin ilk günü";
 "这一期还没有收听记录，先用测试数据示意" = "Bu dönemde henüz dinleme yok, örnek veri gösteriliyor";
 "这不是普通的音频文件" = "Bu, normal bir ses dosyası değil";
+"这个 API Key 已被 Last.fm 停用" = "Last.fm bu API Key’i askıya aldı";
 "这个地址看起来是%@的。要换平台，请删除这个渠道后重新添加" = "Bu URL bir %@ adresi gibi görünüyor. Platformu değiştirmek için bu kanalı silip yeniden ekleyin";
 "这个播放器放的是另一个母版，换用它自家平台的歌词才对得上" = "Bu çalar farklı bir master yayınlıyor; onunla ancak kendi platformunun şarkı sözleri uyuşur";
 "这个文件有多个硬链接，写入会把它们拆开" = "Bu dosyanın birden çok sabit bağlantısı var; yazmak bunları birbirinden ayırır";
@@ -3549,6 +3564,7 @@
 "连接正常" = "Bağlantı çalışıyor";
 "连接账号" = "Bağlan";
 "连接账号…" = "Hesap Bağla…";
+"连接超时，请稍后重试" = "Bağlantı zaman aşımına uğradı. Daha sonra yeniden deneyin";
 "连续收听 %d 次，点按展开每一次" = "Art arda %d kez çalındı, her birini görmek için tıklayın";
 "连续混音版，与原版编排不同" = "Kesintisiz miks, düzenlemesi orijinalden farklı";
 "迷你尺寸" = "Mini";

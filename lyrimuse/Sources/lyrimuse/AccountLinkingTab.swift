@@ -2921,14 +2921,18 @@ struct AccountLinkingTab: View {
             Text(L10n.t("已在浏览器中打开 Last.fm 授权页面。请点按「Yes, allow access」完成授权，完成后将自动返回 Lyrimuse；如浏览器未自动跳转，也可返回此处点按下方按钮"))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 12) {
+            // 三颗排不下一行时后面的整颗换行,不压折按钮里的字。
+            SettingsFlowRow(spacing: 12, centersRowItems: true) {
                 Button(L10n.t("我已完成授权，继续")) { lastfmConnect.confirmBrowserAuth() }
                     .settingsProminentGlassButton(tint: .accentColor)
                     .buttonBorderShape(.capsule)
+                    .fixedSize()
                 Button(L10n.t("重新打开授权页面")) { lastfmConnect.reopenBrowserAuth() }
                     .buttonStyle(.link)
+                    .fixedSize()
                 Button(L10n.t("取消")) { lastfmConnect.reset() }
                     .buttonStyle(.link).foregroundStyle(.secondary)
+                    .fixedSize()
             }
         case .failed(let message):
             Label(message, systemImage: "exclamationmark.triangle.fill")
@@ -3521,7 +3525,7 @@ struct AccountLinkingTab: View {
                                 .foregroundStyle(.secondary)
                         case .saved:
                             if let lastSavedAt {
-                                Text(String(format: L10n.t("上次保存：%@"), lastSavedAt.formatted(date: .omitted, time: .shortened)))
+                                Text(String(format: L10n.t("上次保存：%@"), lastSavedAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: L10n.locale))))
                                     .foregroundStyle(.secondary)
                             }
                         }

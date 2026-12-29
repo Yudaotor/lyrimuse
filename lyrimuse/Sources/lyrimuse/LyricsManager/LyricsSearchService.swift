@@ -807,7 +807,7 @@ final class LyricsSearchService {
                 // 让读取立刻读到 EOF 退出。
                 stdoutPipe.fileHandleForWriting.closeFile()
                 stderrPipe.fileHandleForWriting.closeFile()
-                continuation.resume(throwing: SearchError.processFailed(error.localizedDescription))
+                continuation.resume(throwing: SearchError.processFailed(ErrorText.describe(error)))
             }
         }
     }

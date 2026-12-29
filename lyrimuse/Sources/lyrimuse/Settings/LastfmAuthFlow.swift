@@ -22,30 +22,46 @@ enum LastfmConnectState: Equatable {
 }
 
 enum LastfmAuthError: Error, LocalizedError {
-    case api(String)
-    case parse
+    case api(LastfmLoginFailure)
     /// Last.fm 拒绝了这把 API Key(判据见 `LastfmErrorClassifier`)。登录用的 auth.getToken / getSession 免 Pro,撞上就是这把 key 不能用。
-    case keyRejected
+    case keyRejected(LastfmLoginFailure)
 
-    var errorDescription: String? {
+    init(_ failure: LastfmLoginFailure) {
+        self = failure.keyRejected ? .keyRejected(failure) : .api(failure)
+    }
+
+    var failure: LastfmLoginFailure {
         switch self {
-        case .api(let msg): return String(format: L10n.t("Last.fm 返回错误：%@"), msg)
-        case .parse: return L10n.t("解析 Last.fm 响应失败")
-        case .keyRejected: return L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复")
+        case .api(let failure), .keyRejected(let failure): return failure
         }
     }
 
-    /// 向导里显示的失败原因。key 被拒时按这次用的是哪把说:内置 key 是还没开通 Pro、开通后自动恢复,个人 key 是要订阅 Pro。
+    var errorDescription: String? {
+        switch failure {
+        case .keyInvalid: return L10n.t("API Key 无效，请核对后重试")
+        case .keySuspended: return L10n.t("这个 API Key 已被 Last.fm 停用")
+        case .needsPro: return L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复")
+        case .badSignature: return L10n.t("Secret 有误，请核对后重试")
+        case .notAuthorized: return L10n.t("尚未在浏览器中允许访问，请重试")
+        case .tokenExpired: return L10n.t("授权已过期，请重试")
+        case .rateLimited: return L10n.t("请求过于频繁，请稍后重试")
+        case .server: return L10n.t("Last.fm 暂时不可用，请稍后重试")
+        case .unreadable: return L10n.t("解析 Last.fm 响应失败")
+        case .other(let message): return String(format: L10n.t("Last.fm 返回错误：%@"), message)
+        }
+    }
+
+    /// 向导里显示的失败原因。用内置 key 登录时没有可核对的 key 和 Secret:没开通 Pro 说开通后自动恢复,其余 key 本身的问题
+    /// 指到个人 API Key 那条路。
     static func message(for error: Error, builtin: Bool) -> String {
+        if builtin, let failure = (error as? LastfmAuthError)?.failure,
+           [.keyInvalid, .keySuspended, .badSignature].contains(failure) {
+            return L10n.t("内置 API Key 已失效，可改用个人 API Key")
+        }
         if builtin, case .keyRejected? = error as? LastfmAuthError {
             return L10n.t("内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key")
         }
-        return (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-    }
-
-    /// 应答被归成 key 被拒时抛 `.keyRejected`,其余照旧。
-    static func throwIfKeyRejected(status: Int, data: Data) throws {
-        if LastfmErrorClassifier.classify(httpStatus: status, body: data).0 == .keyRejected { throw LastfmAuthError.keyRejected }
+        return ErrorText.describe(error)
     }
 }
 
@@ -83,16 +99,14 @@ enum LastfmAuthFlow {
     }
 
     // Last.fm 的错误有时是 HTTP 200、body 里带 message 字段,有时是 4xx 带同样的 body —— 成败只看 body 能不能解析出
-    // 预期字段;HTTP 状态只用来认 key 被拒(403 等,见 LastfmErrorClassifier),认出来就报要订阅 Pro,不原样转述英文 message。
+    // 预期字段;没成时的原因按 LastfmLoginFailure 归类,认不出的才转述英文 message。
     static func requestToken(apiKey: String) async throws -> String {
         let url = buildURL(["method": "auth.gettoken", "api_key": apiKey, "format": "json"])
         let (data, status) = try await auditedGet(url, operation: "auth.gettoken")
-        struct Resp: Decodable { let token: String?; let message: String? }
+        struct Resp: Decodable { let token: String? }
         let decoded = try? JSONDecoder().decode(Resp.self, from: data)
         if let token = decoded?.token, !token.isEmpty { return token }
-        try LastfmAuthError.throwIfKeyRejected(status: status, data: data)
-        guard let decoded else { throw LastfmAuthError.parse }
-        throw LastfmAuthError.api(decoded.message ?? L10n.t("未知错误"))
+        throw LastfmAuthError(LastfmLoginFailure.classify(httpStatus: status, body: data))
     }
 
     // cb 参数是 Last.fm 授权页文档里的回调机制:用户点完"Yes, allow access"之后,
@@ -121,13 +135,10 @@ enum LastfmAuthFlow {
         struct Resp: Decodable {
             struct Session: Decodable { let name: String; let key: String }
             let session: Session?
-            let message: String?
         }
         let decoded = try? JSONDecoder().decode(Resp.self, from: data)
         if let session = decoded?.session { return (session.key, session.name) }
-        try LastfmAuthError.throwIfKeyRejected(status: status, data: data)
-        guard let decoded else { throw LastfmAuthError.parse }
-        throw LastfmAuthError.api(decoded.message ?? L10n.t("未知错误"))
+        throw LastfmAuthError(LastfmLoginFailure.classify(httpStatus: status, body: data))
     }
 }
 

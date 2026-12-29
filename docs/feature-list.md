@@ -318,7 +318,7 @@ When lyrics run early or late, choose “Align by Listening” in the “⋯” 
 
 ### Desktop floating lyrics
 
-Lyrics floating above every window, always on top, lit up word by word. Leave them wherever you drag them, or pin them to the top centre of the screen or just above the Dock. With several displays they can stay on one screen or follow the screen of the window you are using. Romanization, translation and the next line can show alongside.
+Lyrics floating above every window, always on top, lit up word by word. Leave them wherever you drag them, or pin them to the top center of the screen or just above the Dock. With several displays they can stay on one screen or follow the screen of the window you are using. Romanization, translation and the next line can show alongside.
 
 - On by default
 - Settings: Lyrics Display › Floating Lyrics › Floating Lyrics
@@ -816,7 +816,7 @@ Connect Last.fm in one click, no token to copy. See today's, last-7-days and all
 
 ### Custom scrobble rules
 
-Count a play at 50%, 75%, 90% or only at the end; decide on tracks under 30 seconds; by default featured artists, Chinese script variants and suffixes like “- Single” are matched to Last.fm's catalogue entry, or send everything as is; leave any player out of Last.fm entirely.
+Count a play at 50%, 75%, 90% or only at the end; decide on tracks under 30 seconds; by default featured artists, Chinese script variants and suffixes like “- Single” are matched to Last.fm's catalog entry, or send everything as is; leave any player out of Last.fm entirely.
 
 - Settings: Last.fm › Rules › Scrobble At
 - Settings: Last.fm › Rules › Scrobble Tracks Under 30 Seconds

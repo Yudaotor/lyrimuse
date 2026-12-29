@@ -31,7 +31,9 @@ struct ConfigFileDamageBanner: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // 必须有最小宽度:窗口算自己最小多高时拿 0 宽来问横幅,说明按一字一行折,几千点高的结果会把整列内容顶出窗口。
+            // 540 是内容区在所有界面语言下都到得了的宽度。
+            .frame(minWidth: SettingsSidebarWidth.minDetailWidth, maxWidth: .infinity, alignment: .leading)
             .background(Color.orange.opacity(0.12))
             .overlay(alignment: .bottom) { Divider() }
         }

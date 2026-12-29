@@ -182,7 +182,7 @@ brew install --cask lyrimuse
 
    **两种架构都有 App 内自动更新。** 更新源里为同一个版本登记了两条，各自对应一种架构：Apple Silicon 收到 `-apple-silicon` 那份，Intel 收到 `-intel` 那份，Sparkle 按机器自己挑，你不用管。装了 `-universal` 的，下次自动更新会换成这台 Mac 对应芯片的那份。（v1.4.0 及更早只服务 Apple Silicon，Intel 用户当时得回这个页面手动下。）
 
-   **中国大陆下载加速：** GitHub 直连慢或超时的话，给下载地址加一个公共加速前缀即可，例如把 Releases 页复制出来的链接改成 `https://ghfast.top/https://github.com/Yudaotor/lyrimuse/releases/download/…`。镜像域名可能会失效，失效了就换一个可用的 gh-proxy 类前缀（用法相同，都是原链接前面加前缀），下载后照常用 `.sha256` 校验。
+   **中国大陆下载：** GitHub 直连慢或超时的话，从[官网中文页](https://yudaotor.github.io/lyrimuse/zh/)下载，那里的 dmg 走我自己的镜像 `dl.yudaotor.me`，跟 GitHub 上的是同一份文件。也可以把下载地址里的 `https://github.com/Yudaotor/lyrimuse/releases/download/` 换成 `https://dl.yudaotor.me/lyrimuse/`，后面的版本号和 dmg 文件名不变；镜像上只有 dmg 和最近几个版本，zip 与 `.sha256` 仍在 GitHub。
 2. 第一次打开时 macOS 会拒绝运行，提示"Lyrimuse 已损坏，无法打开"或"来自身份不明的开发者"。用下面任意一种方式解锁一次即可：
 
    - **终端命令（推荐，永远有效）：**

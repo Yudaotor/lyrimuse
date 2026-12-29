@@ -98,6 +98,14 @@ struct DigestTemplateEditor: View {
     }
 
     private static let editorHeight: CGFloat = 230
+    private static let previewWidth: CGFloat = 340
+    private static let columnSpacing: CGFloat = 18
+    private static let padding: CGFloat = 20
+    /// 整张面板不宽过设置窗能缩到的最窄宽度(两边各留 5):中文窗口能缩到 780,编辑那栏跟着窄;德语、俄语这类窗口本来就宽,用满 460。
+    private static var editorWidth: CGFloat {
+        let window = SettingsSidebarWidth.windowMinWidth(SettingsSidebarWidth.designMaxWidth, language: L10n.current)
+        return min(460, window - 10 - 2 * padding - columnSpacing - previewWidth)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -107,10 +115,12 @@ struct DigestTemplateEditor: View {
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    // 整张面板是 fixedSize,不给宽度这句就排成一行,把面板撑得比设置窗还宽。
+                    .frame(width: Self.editorWidth + Self.columnSpacing + Self.previewWidth, alignment: .leading)
             }
-            HStack(alignment: .top, spacing: 18) {
-                editorColumn.frame(width: 460)
-                previewColumn.frame(width: 340)
+            HStack(alignment: .top, spacing: Self.columnSpacing) {
+                editorColumn.frame(width: Self.editorWidth)
+                previewColumn.frame(width: Self.previewWidth)
             }
             Divider()
             HStack {
@@ -123,7 +133,7 @@ struct DigestTemplateEditor: View {
                     .settingsProminentGlassButton(tint: .accentColor, inSheet: true)
             }
         }
-        .padding(20)
+        .padding(Self.padding)
         .fixedSize()
         .task(id: kind) { await load(kind) }
     }

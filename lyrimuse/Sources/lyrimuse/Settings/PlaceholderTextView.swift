@@ -108,8 +108,17 @@ struct PlaceholderTextView: NSViewRepresentable {
         }
 
         func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+            // Tab 走到下一个控件,不往推送内容里插制表符。
+            if selector == #selector(NSResponder.insertTab(_:)) {
+                textView.window?.selectNextKeyView(textView)
+                return true
+            }
+            if selector == #selector(NSResponder.insertBacktab(_:)) {
+                textView.window?.selectPreviousKeyView(textView)
+                return true
+            }
             // 标题只有一行:回车不换行,交给 sheet 的默认按钮也不对(会直接保存),只吞掉。
-            parent.singleLine && (selector == #selector(NSResponder.insertNewline(_:))
+            return parent.singleLine && (selector == #selector(NSResponder.insertNewline(_:))
                 || selector == #selector(NSResponder.insertLineBreak(_:)))
         }
 

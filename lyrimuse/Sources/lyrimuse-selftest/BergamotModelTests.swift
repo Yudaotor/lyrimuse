@@ -42,6 +42,12 @@ func runBergamotModelTests() {
         let sources = BergamotModelCatalog.sources(for: "zh-Hans")
         expectEqual([sources.contains("en"), sources.contains("ja"), sources.contains("zh-Hans"), sources.contains("zh-Hant")],
                     [true, true, false, false], "源语言: 列得出英日,不列中文自己")
+        let onDisk: Set<String> = ["en-zh-Hans", "ja-en", "ko-en", "en-ja"]
+        expectEqual([BergamotModelCatalog.sourcesLost(removing: "en", to: "zh-Hans", installed: onDisk),
+                     BergamotModelCatalog.sourcesLost(removing: "ja", to: "zh-Hans", installed: onDisk),
+                     BergamotModelCatalog.sourcesLost(removing: "en", to: "zh-Hans", installed: ["en-zh-Hans"]),
+                     BergamotModelCatalog.sourcesLost(removing: "xx", to: "zh-Hans", installed: onDisk)],
+                    [["ja", "ko"], [], [], []], "删除: 英 → 中没了,下载好的日、韩跟着翻不了;没下载的不算,删日语不影响别的")
         // 设置里能选的每种译文语言都有模型。取值名单跟设置枚举的逐字对账在 telemetry 组。
         let choices = TelemetrySettingChoices.values.first { $0.setting == "lyricsTranslationLanguage" }?.values ?? []
         let targets = choices.filter { $0 != "auto" }

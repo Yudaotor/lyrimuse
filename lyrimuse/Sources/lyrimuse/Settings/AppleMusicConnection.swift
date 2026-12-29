@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import LyrimuseCore
 import os
+import SwiftUI
 import WebKit
 
 private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "apple-music-connection")
@@ -174,6 +175,8 @@ final class AppleMusicLoginWindowController: NSWindowController, WKNavigationDel
     private var finished = false
     /// 先看到 media-user-token、但 itua 还没写上的时刻。用来给 itua 一段宽限期。
     private var tokenFirstSeenAt: Date?
+    private let status = AppleMusicLoginPageStatus()
+    private static let loginURL = URL(string: "https://music.apple.com/login")!
 
     /// 看到令牌后,最多再等这么久让 itua cookie 落地。等不到就留空交给引擎去问。
     /// 轮询 1 秒一次,8 秒给足 Apple 登录流程收尾的余量,又不至于让用户盯着已经登录成功的窗口干等。
@@ -195,7 +198,10 @@ final class AppleMusicLoginWindowController: NSWindowController, WKNavigationDel
         )
         window.title = L10n.t("连接 Apple Music")
         window.identifier = NSUserInterfaceItemIdentifier("apple-music-login")
-        window.contentView = web
+        let container = NSView(frame: web.frame)
+        web.autoresizingMask = [.width, .height]
+        container.addSubview(web)
+        window.contentView = container
         window.center()
         window.isReleasedWhenClosed = false
 
@@ -204,7 +210,15 @@ final class AppleMusicLoginWindowController: NSWindowController, WKNavigationDel
         web.navigationDelegate = self
         window.delegate = self
 
-        web.load(URLRequest(url: URL(string: "https://music.apple.com/login")!))
+        let overlay = NSHostingView(rootView: AppleMusicLoginOverlay(status: status) { [weak self] in self?.loadLoginPage() })
+        overlay.sizingOptions = []
+        overlay.frame = container.bounds
+        overlay.autoresizingMask = [.width, .height]
+        container.addSubview(overlay)
+        // 藏掉而不只是画成空的:盖在网页上的视图留着会把点击接走。
+        status.onChange = { [weak overlay] phase in overlay?.isHidden = phase == .shown }
+
+        loadLoginPage()
         pollTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.pollForToken() }
         }
@@ -212,6 +226,36 @@ final class AppleMusicLoginWindowController: NSWindowController, WKNavigationDel
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    private func loadLoginPage() {
+        status.phase = .loading
+        webView.load(URLRequest(url: Self.loginURL))
+    }
+
+    /// 页面开始有内容了就把转圈撤掉。登录途中每次跳转也会走到这里,不重新盖上。
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        status.phase = .shown
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        loadFailed(error)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        loadFailed(error)
+    }
+
+    private func loadFailed(_ error: Error) {
+        guard !finished, !Self.isInterruption(error) else { return }
+        logger.error("apple music: login page failed to load: \(String(describing: error), privacy: .public)")
+        status.phase = .failed(ErrorText.describe(error))
+    }
+
+    /// 跳转途中旧的那次加载被新的顶掉也会报错,不是失败:取消,或 WebKit 的「帧加载被中断」(102)。
+    private static func isInterruption(_ error: Error) -> Bool {
+        let e = error as NSError
+        return (e.domain == NSURLErrorDomain && e.code == NSURLErrorCancelled) || (e.domain == "WebKitErrorDomain" && e.code == 102)
+    }
 
     private func pollForToken() {
         guard !finished else { return }
@@ -291,5 +335,57 @@ extension AppleMusicLoginWindowController: NSWindowDelegate {
         guard !finished else { return }
         finished = true
         completion(false)
+    }
+}
+
+/// 登录窗里网页的状态:加载中、已经显示、没打开(带原因)。
+@MainActor
+private final class AppleMusicLoginPageStatus: ObservableObject {
+    enum Phase: Equatable {
+        case loading, shown
+        case failed(String)
+    }
+
+    @Published var phase: Phase = .loading {
+        didSet { if phase != oldValue { onChange?(phase) } }
+    }
+    var onChange: ((Phase) -> Void)?
+}
+
+/// 登录页出来之前盖在网页上的一层:转圈,或没打开的原因加「重试」。
+private struct AppleMusicLoginOverlay: View {
+    @ObservedObject var status: AppleMusicLoginPageStatus
+    let retry: () -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            switch status.phase {
+            case .shown:
+                EmptyView()
+            case .loading:
+                ProgressView().controlSize(.regular)
+                Text(L10n.t("正在打开登录页…"))
+                    .foregroundStyle(.secondary)
+            case .failed(let reason):
+                Image(systemName: "exclamationmark.triangle")
+                    .font(.system(size: 28))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                VStack(spacing: 4) {
+                    Text(L10n.t("无法打开 Apple Music 登录页"))
+                        .font(.system(size: 15, weight: .semibold))
+                    Text(reason)
+                        .foregroundStyle(.secondary)
+                }
+                .multilineTextAlignment(.center)
+                Button(L10n.t("重试"), action: retry)
+                    .keyboardShortcut(.defaultAction)
+                    .settingsProminentGlassButton(tint: .accentColor, inSheet: true)
+            }
+        }
+        .font(.system(size: 13))
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 }

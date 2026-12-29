@@ -485,9 +485,8 @@ struct LyricPluginsPage: View {
         alert.alertStyle = .warning
         alert.messageText = String(format: L10n.t("删除「%@」？"), request.name)
         alert.informativeText = L10n.t("脚本及其存储的数据将从这台 Mac 上删除")
-        let delete = alert.addButton(withTitle: L10n.t("删除"))
-        delete.hasDestructiveAction = true
-        alert.addButton(withTitle: L10n.t("取消")).keyEquivalent = "\u{1b}"
+        alert.addDestructiveButton(L10n.t("删除"))
+        alert.addCancelButton()
         if let count = request.count, count > 0 {
             alert.showsSuppressionButton = true
             alert.suppressionButton?.title = String(format: L10n.plural("同时清除该来源获取的歌词（%@ 首）", count: count), count.formatted())
@@ -858,6 +857,7 @@ struct LyricPluginAddSheet: View {
             Button(L10n.t("继续")) { startDownload() }
                 .keyboardShortcut(.defaultAction)
                 .disabled(busy || address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .settingsProminentGlassButton(tint: .accentColor, inSheet: true)
         }
         .settingsGlassButtons(inSheet: true)
     }
@@ -1055,12 +1055,28 @@ struct LyricPluginAddSheet: View {
                 Button(primary, action: action)
                     .keyboardShortcut(.defaultAction)
                     .disabled(!enabled)
+                    .settingsProminentGlassButton(tint: .accentColor, inSheet: true)
+            } else if isBusy {
+                Button(L10n.t("取消")) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
             } else {
-                Button(isBusy ? L10n.t("取消") : L10n.t("好")) { dismiss() }
+                Button(L10n.t("好")) { dismiss() }
                     .keyboardShortcut(.defaultAction)
+                    .settingsProminentGlassButton(tint: .accentColor, inSheet: true)
+                    .background { escapeDismiss }
             }
         }
         .settingsGlassButtons(inSheet: true)
+    }
+
+    /// 「好」已经占了回车,一颗按钮只认一个快捷键:Esc 由这颗看不见的接。
+    private var escapeDismiss: some View {
+        Button("") { dismiss() }
+            .keyboardShortcut(.cancelAction)
+            .buttonStyle(.plain)
+            .opacity(0)
+            .focusable(false)
+            .accessibilityHidden(true)
     }
 
     // MARK: 流程
@@ -1675,7 +1691,7 @@ struct LyricPluginDetailSheet: View {
             rows.append(.init(label: L10n.t("签名"), value: L10n.t("未签名")))
         }
         if let date = plugin.meta?.installedDate {
-            rows.append(.init(label: L10n.t("添加时间"), value: date.formatted(date: .numeric, time: .omitted)))
+            rows.append(.init(label: L10n.t("添加时间"), value: date.formatted(Date.FormatStyle(date: .numeric, time: .omitted, locale: L10n.locale))))
         }
         rows += sourceRows(plugin)
         if let row = lastCheckRow(plugin) { rows.append(row) }
@@ -1699,7 +1715,7 @@ struct LyricPluginDetailSheet: View {
     /// 现在装着的这一份(之后更新过)时只写时刻。
     private func lastCheckRow(_ plugin: InstalledLyricPlugin) -> LyricPluginFacts.Row? {
         guard store.canCheckForUpdate(plugin), let record = store.updateRecords[plugin.id], let date = record.checkedDate else { return nil }
-        let when = date.formatted(date: .numeric, time: .shortened)
+        let when = date.formatted(Date.FormatStyle(date: .numeric, time: .shortened, locale: L10n.locale))
         guard let finding = record.finding(installedSHA256: plugin.meta?.sha256) else {
             return .init(label: L10n.t("上次检查"), value: when)
         }
@@ -1751,6 +1767,18 @@ struct LyricPluginDetailSheet: View {
     }
 }
 
+private struct LyricPluginScrollKey: EnvironmentKey {
+    static let defaultValue: @MainActor (String) -> Void = { _ in }
+}
+
+private extension EnvironmentValues {
+    /// 把 `LyricPluginFittedScroll` 里带这个 id 的视图滚到顶。
+    var lyricPluginScroll: @MainActor (String) -> Void {
+        get { self[LyricPluginScrollKey.self] }
+        set { self[LyricPluginScrollKey.self] = newValue }
+    }
+}
+
 /// 高度跟着内容走、到 `maxHeight` 为止,再多就滚动。附着式面板按内容定高,里面直接放 ScrollView 会塌成最小高度,
 /// 所以量出内容的高度再定框。
 /// 卡片的投影(`settingsCardBackground(inSheet:)`,半径 16)要落在滚动区里面,不然被滚动区的边界齐刷刷切掉、卡间留下横带:
@@ -1766,11 +1794,17 @@ private struct LyricPluginFittedScroll<Content: View>: View {
     static var inset: EdgeInsets { EdgeInsets(top: 14, leading: 20, bottom: 14, trailing: 20) }
 
     var body: some View {
+        ScrollViewReader { reader in
+            scroller.environment(\.lyricPluginScroll) { id in withAnimation(.easeInOut(duration: 0.25)) { reader.scrollTo(id, anchor: .top) } }
+        }
+    }
+
+    private var scroller: some View {
         let inset = Self.inset
         let limit = maxHeight + inset.top + inset.bottom
         let overflows = contentHeight > limit
         let scroller = overflows && scrollerStyle == .legacy ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
-        ScrollView {
+        return ScrollView {
             content
                 .padding(EdgeInsets(top: inset.top, leading: inset.leading, bottom: inset.bottom, trailing: max(0, inset.trailing - scroller)))
                 .background(GeometryReader { proxy in
@@ -1931,8 +1965,11 @@ private struct LyricPluginTestSection: View {
     @State private var result: Result<LyricPluginTestReport, LyricPluginEngine.Failure>?
     @State private var showRequests = false
     @FocusState private var focus: Field?
+    @Environment(\.lyricPluginScroll) private var scrollTo
 
     private enum Field { case title, artist }
+
+    private static let scrollID = "lyric-plugin-test"
 
     var body: some View {
         LyricPluginPanelCard(title: L10n.t("测试")) {
@@ -1970,6 +2007,13 @@ private struct LyricPluginTestSection: View {
             }
         }
         }
+        // 滚动的落点比卡片高出一截:滚动区顶上那一圈是渐隐的,卡片顶贴着边会被遮淡。
+        .overlay(alignment: .top) {
+            Color.clear.frame(width: 1, height: 16)
+                .id(Self.scrollID)
+                .alignmentGuide(.top) { $0[.bottom] }
+                .allowsHitTesting(false)
+        }
         .onAppear {
             let now = PlaybackCoordinator.shared
             if title.isEmpty { title = now.title }
@@ -1977,7 +2021,17 @@ private struct LyricPluginTestSection: View {
             if let report = store.debugTestReports[id] { result = .success(report) }
         }
         .onChange(of: store.debugTestReports[id]) { _, report in
-            if let report { result = .success(report) }
+            if let report { finish(.success(report)) }
+        }
+    }
+
+    /// 结果排在面板最底下,出来之后滚到测试卡,不用自己往下翻。等面板按新高度排完再滚。
+    private func finish(_ outcome: Result<LyricPluginTestReport, LyricPluginEngine.Failure>) {
+        result = outcome
+        running = false
+        Task {
+            try? await Task.sleep(for: .milliseconds(80))
+            scrollTo(Self.scrollID)
         }
     }
 
@@ -1998,15 +2052,13 @@ private struct LyricPluginTestSection: View {
 
     private func run() {
         if let report = store.debugTestReports[id] {
-            result = .success(report)
+            finish(.success(report))
             return
         }
         running = true
         let title = title.trimmingCharacters(in: .whitespaces), artist = artist.trimmingCharacters(in: .whitespaces)
         Task {
-            let outcome = await LyricPluginEngine.test(id: id, title: title, artist: artist)
-            result = outcome
-            running = false
+            finish(await LyricPluginEngine.test(id: id, title: title, artist: artist))
         }
     }
 }
@@ -2198,7 +2250,7 @@ struct LyricPluginTestText {
         }
         if let count = report.requestCount, count > 0 { parts.append(String(format: L10n.plural("%@ 个请求", count: count), count.formatted())) }
         if let ms = report.elapsedMs {
-            parts.append(String(format: L10n.t("%@ 秒"), (Double(ms) / 1000).formatted(.number.precision(.fractionLength(1)))))
+            parts.append(String(format: L10n.t("%@ 秒"), (Double(ms) / 1000).formatted(.number.precision(.fractionLength(1)).locale(L10n.locale))))
         }
         return parts.joined(separator: " · ")
     }

@@ -181,7 +181,7 @@ final class LyricSourceTestService {
                 // 管道的写端,让阻塞中的读取立刻观察到 EOF、正常退出循环。
                 stdoutPipe.fileHandleForWriting.closeFile()
                 stderrPipe.fileHandleForWriting.closeFile()
-                continuation.resume(throwing: TestError.processFailed(error.localizedDescription))
+                continuation.resume(throwing: TestError.processFailed(ErrorText.describe(error)))
             }
         }
     }

@@ -762,7 +762,7 @@ public final class ConfigStore: ObservableObject {
                 logger.notice("corrupt config.json moved aside as \(moved.lastPathComponent, privacy: .public)")
             }
         } catch {
-            lastError = String(format: L10n.t("无法移动损坏的配置文件：%@"), error.localizedDescription)
+            lastError = String(format: L10n.t("无法移动损坏的配置文件：%@"), ErrorText.describe(error))
             logger.error("quarantine failed: \(String(describing: error), privacy: .public)")
             return false
         }
@@ -806,7 +806,7 @@ public final class ConfigStore: ObservableObject {
             return saveFailed(ConfigFileSaveError.keychainWriteFailed.errorDescription)
         } catch {
             logger.error("write failed: \(String(describing: error), privacy: .public)")
-            return saveFailed(String(format: L10n.t("写入 config.json 失败：%@"), error.localizedDescription))
+            return saveFailed(String(format: L10n.t("写入 config.json 失败：%@"), ErrorText.describe(error)))
         }
         // 不重启引擎:它按 mtime 自己热重读 config.json(configreload.go)。见 EngineRestartPolicy 头注。
         lastError = nil

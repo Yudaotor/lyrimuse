@@ -97,5 +97,17 @@ public enum BergamotModelCatalog {
         Set(packs.values.map(\.source)).filter { !route(from: $0, to: target).isEmpty }.sorted()
     }
 
+    /// 删掉 source 那一格自己的模型(route 的第一个)之后,还有哪些已经下载好的源语言跟着翻不成 target:它们借道的正是这一个,
+    /// 例如删英语格的「英 → 中」,日语、韩语就只剩「→ 英」那半段。`installed` 是已下载的模型 id。
+    public static func sourcesLost(removing source: String, to target: String, installed: Set<String>) -> [String] {
+        guard let removed = route(from: source, to: target).first else { return [] }
+        let own = modelLanguage(source)
+        return sources(for: target).filter { other in
+            guard modelLanguage(other) != own else { return false }
+            let needed = route(from: other, to: target).map(\.id)
+            return needed.contains(removed.id) && installed.isSuperset(of: needed)
+        }
+    }
+
     private static func base(_ code: String) -> Substring { code.prefix { $0 != "-" } }
 }

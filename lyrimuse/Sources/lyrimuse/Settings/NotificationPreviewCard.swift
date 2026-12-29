@@ -131,7 +131,7 @@ struct NotificationPreviewCard: View {
         }
     }
 
-    private var clock: String { now.formatted(date: .omitted, time: .shortened) }
+    private var clock: String { now.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: L10n.locale)) }
 
     // MARK: 各平台外观
 

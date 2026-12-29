@@ -140,7 +140,7 @@ final class LyricsExternalEditor {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
         NSWorkspace.shared.open([url], withApplicationAt: app, configuration: configuration) { running, error in
-            let failure = error?.localizedDescription
+            let failure = error.map(ErrorText.describe)
             let pid = running?.processIdentifier
             Task { @MainActor in
                 let notes = LyricsWindowActionNotes.shared
@@ -350,7 +350,7 @@ final class LyricsExternalEditor {
             return true
         } catch {
             logger.error("working copy write failed: \(error.localizedDescription, privacy: .public)")
-            notes.post(.failure, title: title, text: String(format: L10n.t("无法写入歌词文件：%@"), error.localizedDescription))
+            notes.post(.failure, title: title, text: String(format: L10n.t("无法写入歌词文件：%@"), ErrorText.describe(error)))
             return false
         }
     }
@@ -366,7 +366,7 @@ final class LyricsExternalEditor {
             return name
         } catch {
             logger.error("working copy set-aside failed: \(error.localizedDescription, privacy: .public)")
-            notes.post(.failure, title: title, text: String(format: L10n.t("无法写入歌词文件：%@"), error.localizedDescription))
+            notes.post(.failure, title: title, text: String(format: L10n.t("无法写入歌词文件：%@"), ErrorText.describe(error)))
             return nil
         }
     }

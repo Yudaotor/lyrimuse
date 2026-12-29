@@ -149,11 +149,8 @@ enum ShortcutConflict {
     static func present(_ kind: Kind, over window: NSWindow?) {
         NSSound.beep()
         NestedLoopLaunch.nextTurn {
-            let alert = NSAlert()
+            let alert = NSAlert.notice(kind.message, detail: kind.hint)
             alert.alertStyle = .warning
-            alert.messageText = kind.message
-            alert.informativeText = kind.hint
-            alert.addButton(withTitle: L10n.t("好"))
             if let window {
                 alert.beginSheetModal(for: window, completionHandler: nil)
             } else {

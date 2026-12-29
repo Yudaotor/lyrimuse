@@ -2290,6 +2290,8 @@ struct SettingsFlowRow: Layout {
     var spacing: CGFloat
     /// 一行里矮的那几项竖向贴顶(默认)还是居中。
     var centersRowItems = false
+    /// 向外报第一项的首行文字基线,左边的标签按基线对齐时跟第一行平齐;不报时标签会对到容器下面的文字上。
+    var reportsFirstBaseline = false
 
     private func measure(_ subviews: Subviews, available: CGFloat?) -> [CGSize] {
         subviews.map { subview in
@@ -2327,8 +2329,12 @@ struct SettingsFlowRow: Layout {
 
     func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
                            cache: inout ()) -> CGFloat? {
-        guard guide == .settingsFirstRowCenter else { return nil }
-        return (measure(subviews, available: bounds.width).map(\.height).max() ?? 0) / 2
+        let sizes = measure(subviews, available: bounds.width)
+        let rowHeight = sizes.map(\.height).max() ?? 0
+        if guide == .settingsFirstRowCenter { return rowHeight / 2 }
+        guard reportsFirstBaseline, guide == .firstTextBaseline, let first = subviews.first else { return nil }
+        let dy = centersRowItems ? (rowHeight - sizes[0].height) / 2 : 0
+        return dy + first.dimensions(in: ProposedViewSize(sizes[0]))[.firstTextBaseline]
     }
 }
 

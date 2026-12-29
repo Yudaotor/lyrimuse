@@ -48,10 +48,8 @@ enum ICloudConfigImportPrompt {
             }
             settings.hasOfferedICloudImport = true
 
-            let formatter = DateFormatter()
-            formatter.dateStyle = .medium
-            formatter.timeStyle = .short
-            let when = formatter.string(from: snapshot.exportedAt ?? snapshot.modifiedAt)
+            let when = (snapshot.exportedAt ?? snapshot.modifiedAt)
+                .formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.locale))
             let detail: String
             if let device = snapshot.deviceName, !device.isEmpty {
                 detail = String(format: L10n.t("导出时间 %1$@，来自 %2$@"), when, device)
@@ -73,9 +71,10 @@ enum ICloudConfigImportPrompt {
             let lyricsLine = lyricsCount > 0
                 ? String(format: L10n.plural("其中包含 %@ 个歌词文件，将一并恢复", count: lyricsCount), "\(lyricsCount)")
                 : ""
-            alert.informativeText = detail + L10n.t("导入将包含账号和所有个人设置，完成后重启 Lyrimuse") + lyricsLine
-            alert.addButton(withTitle: L10n.t("导入并重启"))
-            alert.addButton(withTitle: L10n.t("跳过"))
+            alert.informativeText = [detail, L10n.t("导入将包含账号和所有个人设置，完成后重启 Lyrimuse"), lyricsLine]
+                .filter { !$0.isEmpty }.joined(separator: "\n")
+            alert.addDefaultButton(L10n.t("导入并重启"))
+            alert.addCancelButton(L10n.t("跳过"))
             // .accessory 策略的 App 不会自动抢到前台,不激活的话这个弹窗可能压在别的
             // 窗口底下 —— 用户只会觉得"装完什么都没发生"。
             NSApp.activate(ignoringOtherApps: true)
@@ -112,9 +111,7 @@ enum ICloudConfigImportPrompt {
 
     @MainActor
     private static func showNotice(_ text: String) async {
-        let alert = NSAlert()
-        alert.messageText = text
-        alert.addButton(withTitle: L10n.t("好"))
+        let alert = NSAlert.notice(text)
         NSApp.activate(ignoringOtherApps: true)
         _ = await NestedLoopLaunch.run { alert.runModal() }
     }

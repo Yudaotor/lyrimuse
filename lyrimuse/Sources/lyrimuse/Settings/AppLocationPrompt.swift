@@ -147,8 +147,8 @@ enum AppLocationPrompt {
                 alert.messageText = L10n.t("Lyrimuse 正在从临时位置运行")
                 alert.informativeText = L10n.t("移到「应用程序」文件夹后才能自动更新")
             }
-            alert.addButton(withTitle: L10n.t("移到应用程序文件夹并重新打开"))
-            alert.addButton(withTitle: L10n.t("不了"))
+            alert.addDefaultButton(L10n.t("移到应用程序文件夹并重新打开"))
+            alert.addCancelButton(L10n.t("不了"))
             if activate { NSApplication.shared.activate(ignoringOtherApps: true) }
             move = alert.runModal() == .alertFirstButtonReturn
         }
@@ -165,7 +165,7 @@ enum AppLocationPrompt {
                 let result = try AppBundleMover().move(source, into: directory)
                 return .moved(destination: result.destination, replaced: result.replaced)
             } catch {
-                return .failed(error.localizedDescription)
+                return .failed(ErrorText.describe(error))
             }
         }
         let stamp = Int(Date().timeIntervalSince1970)
@@ -187,11 +187,8 @@ enum AppLocationPrompt {
     }
 
     @MainActor private static func showFailure(_ message: String, activate: Bool) {
-        let alert = NSAlert()
+        let alert = NSAlert.notice(L10n.t("没能移到「应用程序」文件夹"), detail: message)
         alert.alertStyle = .warning
-        alert.messageText = L10n.t("没能移到「应用程序」文件夹")
-        alert.informativeText = message
-        alert.addButton(withTitle: L10n.t("好"))
         if activate { NSApplication.shared.activate(ignoringOtherApps: true) }
         alert.runModal()
     }

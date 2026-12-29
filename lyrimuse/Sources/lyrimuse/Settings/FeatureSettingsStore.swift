@@ -1558,7 +1558,7 @@ public final class FeatureSettingsStore: ObservableObject {
                 logger.notice("corrupt features.json moved aside as \(moved.lastPathComponent, privacy: .public)")
             }
         } catch {
-            lastError = String(format: L10n.t("无法移动损坏的配置文件：%@"), error.localizedDescription)
+            lastError = String(format: L10n.t("无法移动损坏的配置文件：%@"), ErrorText.describe(error))
             logger.error("quarantine failed: \(String(describing: error), privacy: .public)")
             return false
         }
@@ -1635,7 +1635,7 @@ public final class FeatureSettingsStore: ObservableObject {
             logger.notice("save refused: features.json on disk is corrupt")
             return false
         } catch {
-            lastError = String(format: L10n.t("写入功能开关文件失败：%@"), error.localizedDescription)
+            lastError = String(format: L10n.t("写入功能开关文件失败：%@"), ErrorText.describe(error))
             logger.error("write failed: \(String(describing: error), privacy: .public)")
             return false
         }

@@ -1389,7 +1389,7 @@
             "hi": "डेस्कटॉप पर फ़्लोटिंग बोल"
           },
           "desc": {
-            "en": "Lyrics floating above every window, always on top, lit up word by word. Leave them wherever you drag them, or pin them to the top centre of the screen or just above the Dock. With several displays they can stay on one screen or follow the screen of the window you are using. Romanization, translation and the next line can show alongside.",
+            "en": "Lyrics floating above every window, always on top, lit up word by word. Leave them wherever you drag them, or pin them to the top center of the screen or just above the Dock. With several displays they can stay on one screen or follow the screen of the window you are using. Romanization, translation and the next line can show alongside.",
             "zh-Hans": "浮于所有窗口之上、始终置顶的歌词，逐字高亮。可拖动到任意位置，也可固定在屏幕顶部居中或 Dock 上方居中。连接多台显示器时，可固定在其中一台，也可跟随当前使用的窗口切换到其所在的显示器。可同时显示读音、译文和下一句。",
             "zh-Hant": "浮於所有視窗之上、始終置頂的歌詞，逐字亮起。可拖移到任意位置，也可固定在螢幕頂部置中或 Dock 上方置中。連接多台顯示器時，可固定在其中一台，也可跟隨目前使用的視窗切換到其所在的顯示器。可同時顯示讀音、譯文和下一句。",
             "ja": "すべてのウインドウの上に常に表示される歌詞で、単語ごとにハイライトされます。好きな場所にドラッグできるほか、画面上部の中央やDockの上の中央に固定することもできます。複数のディスプレイを接続している場合は、1台に固定するか、使用中のウインドウがあるディスプレイに追従させることができます。ローマ字、翻訳、次の行も同時に表示できます。",
@@ -4255,7 +4255,7 @@
             "hi": "स्क्रॉबल के अपने नियम"
           },
           "desc": {
-            "en": "Count a play at 50%, 75%, 90% or only at the end; decide on tracks under 30 seconds; by default featured artists, Chinese script variants and suffixes like “- Single” are matched to Last.fm's catalogue entry, or send everything as is; leave any player out of Last.fm entirely.",
+            "en": "Count a play at 50%, 75%, 90% or only at the end; decide on tracks under 30 seconds; by default featured artists, Chinese script variants and suffixes like “- Single” are matched to Last.fm's catalog entry, or send everything as is; leave any player out of Last.fm entirely.",
             "zh-Hans": "可设置播放到 50%、75%、90% 或完整播放后才计为一次；可设置是否计入短于 30 秒的歌曲；默认将合唱署名、繁简写法和「- Single」等后缀对齐到 Last.fm 的正式条目，也可按原样发送；还可将某个播放器整体排除在 Last.fm 之外。",
             "zh-Hant": "可設定播放到 50%、75%、90% 或完整播放後才計為一次；可設定是否計入短於 30 秒的歌曲；預設將合唱署名、繁簡寫法和「- Single」等後綴對齊到 Last.fm 的正式條目，也可依原樣傳送；還可將某個播放器整體排除在 Last.fm 之外。",
             "ja": "50%、75%、90%まで再生したとき、または最後まで再生したときに1回とカウントするよう設定できます。30秒未満の曲をカウントするかどうかも設定できます。デフォルトでは共演アーティストの表記、簡体字・繁体字の表記、「- Single」などの接尾辞をLast.fmの正式な項目に合わせますが、そのまま送信することもできます。特定のプレーヤーをLast.fmの対象から丸ごと除外することもできます。",

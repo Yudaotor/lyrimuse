@@ -161,7 +161,7 @@ final class WebLyricsServer: ObservableObject {
                 made = try NWListener(using: params)
             }
         } catch {
-            state = .failed(error.localizedDescription)
+            state = .failed(ErrorText.describe(error))
             log.error("listener create failed: \(error.localizedDescription, privacy: .public)")
             return
         }
@@ -179,7 +179,7 @@ final class WebLyricsServer: ObservableObject {
                     if case .posix(let code) = error, code == .EADDRINUSE {
                         self.state = .portInUse
                     } else {
-                        self.state = .failed(error.localizedDescription)
+                        self.state = .failed(ErrorText.describe(error))
                     }
                     self.log.error("listener failed: \(error.localizedDescription, privacy: .public)")
                     self.stopListening()

@@ -166,6 +166,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "contracts-core", summary: "跨文件契约(扫源码文本):歌词窗口 / 本地化 / 滑杆 / 封面口径 / Spotify / Last.fm 播放器排除", run: runSourceContractTests),
     TestGroup(name: "contracts-surfaces", summary: "跨文件契约(扫源码文本):灵动岛 / 菜单栏 / 歌词窗口 / 悬浮歌词 / 引导页 / 反馈 / 许可", run: runSourceContractSurfaceTests),
     TestGroup(name: "contracts-settings", summary: "跨文件契约(扫源码文本):设置页闸 / 玻璃门控 / 两侧镜像 / 歌词源名单 / 采纳候选 / 菜单栏 / 预发布", run: runSourceContractSettingsTests),
+    TestGroup(name: "dialogs", summary: "弹窗:错误归类 / 按钮的键和语言 / 说明只有一段 / 日期跟界面语言走 / 各处接线", run: runDialogTests),
     TestGroup(name: "settings-surfaces", summary: "设置页各处小件:恢复默认之后的撤销 / 快捷键录制框量宽 / 撞键提示次序 / ⌘W / 足迹方块定高 / 浮层分列", run: runSettingsSurfaceTests),
     TestGroup(name: "contracts-identity", summary: "跨文件契约(扫源码文本):身份与路径 / 主题 / 诊断导出 / omitempty / 日志规范 / 设置页判定 / 排字语言", run: runSourceContractIdentityTests),
     TestGroup(name: "docs-local", summary: "只留本地的文档对得上:署名轮次计数 / 项目级 skill / releasing.md、AGENTS.md(CI 与提交校验里没有这些文件,整组跳过)", run: runLocalDocsTests),

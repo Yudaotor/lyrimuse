@@ -1755,7 +1755,7 @@ func runSourceContractTests() {
                         "逐字歌词格式: 备份没写成、又有歌词文件时要在改设置之前返回")
             // 换格式的反馈:备份没写成时撤掉「正在备份」;设置写下之后才开始等引擎(状态文件按这一刻判新旧);进度只重画这一行。
             expectEqual(sourceHas(apply, "monitor.beginBackup(to: formats, removing: deletingCopies)")
-                        && sourceHas(apply, "monitor.cancel() let alert = NSAlert()")
+                        && sourceHas(apply, "monitor.cancel() let alert = NSAlert.notice(")
                         && sourceHas(apply, "await features.save() monitor.requested(formats, removing: deletingCopies)"), true,
                         "逐字歌词格式: 备份 / 撤回 / 写下设置后开始等引擎,三处都接上进度")
             // 「删除副本…」那一趟要把删的格式带给进度那一行,不然显示的是「正在改存为 主格式」。
@@ -5044,7 +5044,7 @@ func runSourceContractSettingsTests() {
         for (rel, count) in expected.sorted(by: { $0.key < $1.key }) {
             expectEqual(sourceCount(text(rel), ".settingsGlassTextField("), count, "玻璃输入框: \(rel) 的输入框都套玻璃")
         }
-        expectEqual(sourceCount(text("Settings/NotificationChannelsSection.swift"), ".settingsGlassTextField(inSheet: true)"), 4,
+        expectEqual(sourceCount(text("Settings/NotificationChannelsSection.swift"), ".settingsGlassTextField(inSheet: true"), 4,
                     "玻璃输入框: 推送渠道面板在 sheet 里,画替身")
         expectEqual(sourceHas(text("LyricsManager/LyricsImportLibrary.swift"), ".settingsGlassTextField(inSheet: true)"), true,
                     "玻璃输入框: 导入库在 sheet 里,画替身")

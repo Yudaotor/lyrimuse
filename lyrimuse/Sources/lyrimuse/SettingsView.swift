@@ -2015,7 +2015,7 @@ private struct LyricsSettingsTab: View {
             } catch {
                 if generation == lyricSourceTestGeneration {
                     sourceTestStates[source] = .result(
-                        status: .fail, detail: error.localizedDescription)
+                        status: .fail, detail: ErrorText.describe(error))
                 }
             }
             if generation == lyricSourceTestGeneration {
@@ -2052,7 +2052,7 @@ private struct LyricsSettingsTab: View {
                 if generation == lyricSourceTestGeneration {
                     for source in LyricsSource.allCases where sourceTestStates[source] == .testing {
                         sourceTestStates[source] = .result(
-                            status: .fail, detail: error.localizedDescription)
+                            status: .fail, detail: ErrorText.describe(error))
                     }
                 }
             }
@@ -2635,10 +2635,8 @@ private struct LyricsSettingsTab: View {
                     // 至少一首歌之后才会建这个目录,这里先兜底建一下。建不成(自选目录在一块没挂载的外置盘上、
                     // 没有写权限)或者打不开时要说一句,不能点了没反应。
                     let failed = { (error: Error) in
-                        let alert = NSAlert()
-                        alert.messageText = String(format: L10n.t("无法打开此文件夹：%@"), url.path)
-                        alert.informativeText = error.localizedDescription
-                        alert.runModal()
+                        NSAlert.notice(String(format: L10n.t("无法打开此文件夹：%@"), url.path),
+                                       detail: ErrorText.describe(error)).runModal()
                     }
                     do {
                         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -2731,9 +2729,9 @@ private struct LyricsSettingsTab: View {
         alert.messageText = String(format: L10n.t("逐字歌词改存为「%@」？"), Self.lyricsWordFormatName(picked))
         alert.informativeText = String(format: L10n.t("原来的 %@ 文件可以留作副本，删除前会先自动备份"),
                                        L10n.list(current.filter { $0 != picked }.map(Self.lyricsWordFormatName)))
-        alert.addButton(withTitle: L10n.t("保留副本"))
-        alert.addButton(withTitle: L10n.t("删除原文件"))
-        alert.addButton(withTitle: L10n.t("取消"))
+        alert.addDefaultButton(L10n.t("保留副本"))
+        alert.addDestructiveButton(L10n.t("删除原文件"))
+        alert.addCancelButton()
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             applyLyricsWordFormats([picked] + current.filter { $0 != picked }, backup: false)
@@ -2751,8 +2749,8 @@ private struct LyricsSettingsTab: View {
         let alert = NSAlert()
         alert.messageText = String(format: L10n.t("删除 %@ 副本？"), L10n.list(copies.map(Self.lyricsWordFormatName)))
         alert.informativeText = L10n.t("删除前会先自动备份")
-        alert.addButton(withTitle: L10n.t("删除副本"))
-        alert.addButton(withTitle: L10n.t("取消"))
+        alert.addDestructiveButton(L10n.t("删除副本"))
+        alert.addCancelButton()
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         applyLyricsWordFormats(Array(features.lyricsWordFormats.prefix(1)), backup: true, deletingCopies: copies)
     }
@@ -2770,9 +2768,8 @@ private struct LyricsSettingsTab: View {
                 if await LyricsBackupStore.writeAutoSnapshot(reason: "word-format") == nil,
                    !LyricsBackupStore.hasNoLyricsFiles() {
                     monitor.cancel()
-                    let alert = NSAlert()
+                    let alert = NSAlert.notice(L10n.t("自动备份失败，为避免数据无法恢复，本次未执行删除。请检查磁盘空间和配置文件夹的写入权限后重试"))
                     alert.alertStyle = .warning
-                    alert.messageText = L10n.t("自动备份失败，为避免数据无法恢复，本次未执行删除。请检查磁盘空间和配置文件夹的写入权限后重试")
                     _ = await NestedLoopLaunch.run { alert.runModal() }
                     return
                 }
@@ -7082,7 +7079,7 @@ private struct PlayerSettingsTab: View {
     /// 这里恒为 `.unknown`。那不是坏了,是查不到,文案要如实说,别显示成"未开启"。
     private func browserJSSwitchCaption(bundleID: String, status: BrowserAutomationPermission.Status) -> String {
         switch status {
-        case .enabled: return L10n.t("已开启")
+        case .enabled: return L10n.t("JavaScript 开关：已开启")
         case .disabled:
             // **文件和实测回答的是两个不同的问题,都对,不存在"以谁为准"**。文件说的是
             // 「**下次启动**会怎样」,实测说的是「**现在**怎样」—— Chromium 那道开关只在浏览器
@@ -7093,17 +7090,17 @@ private struct PlayerSettingsTab: View {
             // 失效 —— 那是一次已经排好队的、必然到来的失效,正是最该提前告诉用户的事。
             // 别改成「以实测为准」,方向是反的。
             if browserJSProvenWorking(bundleID: bundleID) {
-                return L10n.t("该选项已关闭。当前仍可使用是因为浏览器尚未重启，重启后将失效")
+                return L10n.t("JavaScript 开关：已关闭。当前仍可使用是因为浏览器尚未重启，重启后将失效")
             }
-            return L10n.t("未开启")
+            return L10n.t("JavaScript 开关：未开启")
         case .unknown:
             // 读不到文件时,**实测通过过**就是这里能拿到的最强证据,比"无法确认"有用得多。
             // 但措辞必须是"上次检测通过"而不是"已开启" —— 用户后来把开关关掉我们无从得知,
             // 断言当下就又成了一句会过期的谎(见 AppSettings.browserJSVerifiedAt 那段)。
             if let at = stores.browserJSVerifiedAt[bundleID] {
-                return String(format: L10n.t("上次检测通过（%@）"), SettingsDateText.relative(at))
+                return String(format: L10n.t("JavaScript 开关：上次检测通过（%@）"), SettingsDateText.relative(at))
             }
-            return L10n.t("无法确认状态（无法读取该浏览器的配置文件）")
+            return L10n.t("JavaScript 开关：无法确认（无法读取该浏览器的配置文件）")
         case .unsupported: return ""
         }
     }
@@ -8407,7 +8404,7 @@ private struct GeneralSettingsTab: View {
                     do {
                         try data.writeSecurely(to: url)
                     } catch {
-                        configMessage = String(format: L10n.t("导出失败：%@"), error.localizedDescription)
+                        configMessage = String(format: L10n.t("导出失败：%@"), ErrorText.describe(error))
                         return
                     }
                     configMessage = credentialNote
@@ -8494,17 +8491,8 @@ private struct GeneralSettingsTab: View {
             // 没有,是反的。
             //
             // 这一句放在后果**之前**:先说清"你要覆盖成哪一份",再说"会覆盖掉什么"。
-            if let source = pendingImportSourceDescription {
-                Text(String(format: L10n.t("即将导入：%@"), source))
-            }
-            // 歌词那句只在真有 sidecar 时才加 —— 没有的时候提一句"不含歌词"只会让人
-            // 以为哪里出错了。两句都是完整句子,不在运行时拼半句。
-            if pendingImportLyrics != nil {
-                Text(String(format: L10n.plural("将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址，并恢复备份中的 %@ 个歌词文件（同名文件将被覆盖）。完成后 Lyrimuse 将立即重启", count: pendingImportLyricsCount),
-                            "\(pendingImportLyricsCount)"))
-            } else {
-                Text(L10n.t("将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址。完成后 Lyrimuse 将立即重启"))
-            }
+            // 拼成一个 Text:macOS 的确认框只显示说明里的第一个 Text。
+            Text(importWarningMessage)
         }
 
         // 「封面」卡不在这一页:它只有「动态封面」一项,而那一项只管歌词窗口那张封面卡,
@@ -8545,6 +8533,16 @@ private struct GeneralSettingsTab: View {
             // 老版本导出的包里没有这两个字段。此时不编造,返回 nil 让这句整段不出现。
             return nil
         }
+    }
+
+    /// 导入确认框的说明:哪一份、会盖掉什么,一句一行。歌词那句只在备份里真有歌词时才写。
+    private var importWarningMessage: String {
+        let source = pendingImportSourceDescription.map { String(format: L10n.t("即将导入：%@"), $0) }
+        let warning = pendingImportLyrics != nil
+            ? String(format: L10n.plural("将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址，并恢复备份中的 %@ 个歌词文件（同名文件将被覆盖）。完成后 Lyrimuse 将立即重启", count: pendingImportLyricsCount),
+                     "\(pendingImportLyricsCount)")
+            : L10n.t("将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址。完成后 Lyrimuse 将立即重启")
+        return [source, warning].compactMap { $0 }.joined(separator: "\n")
     }
 
     /// 上次备份距今超过这么多天,iCloud 那一行的副标题转成橙色。

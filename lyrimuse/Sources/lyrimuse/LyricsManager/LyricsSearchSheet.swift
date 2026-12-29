@@ -2815,7 +2815,7 @@ struct LyricsSearchSheet: View {
                 autoSelect()
             }
         } catch {
-            if generation == searchGeneration { loadError = error.localizedDescription }
+            if generation == searchGeneration { loadError = ErrorText.describe(error) }
         }
         guard generation == searchGeneration else { return } // 别让旧一轮的收尾把新一轮的"正在搜索"关掉
         isSearching = false
