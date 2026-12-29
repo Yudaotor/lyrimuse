@@ -72,6 +72,20 @@ func spotifyXmetaKeyTrackURI(k []byte) string {
 	return string(k[head+1 : head+1+n])
 }
 
+// spotifyCanvasLedger 建索引时跨次留着的东西:各库文件扫过的结果,和已经查到的 ISRC(曲目 id → ISRC,一首的 ISRC 不会变)。
+// Spotify 开着就隔几秒往库里追加一次,每次重建都算「库变了」;整库重扫一遍要读一两百 MB。见 07 章决策 267。
+type spotifyCanvasLedger struct {
+	scan  *ldbScanner
+	isrcs map[string]string
+}
+
+func newSpotifyCanvasLedger() *spotifyCanvasLedger {
+	return &spotifyCanvasLedger{
+		scan:  newLDBScanner(func(k []byte) bool { return bytes.HasPrefix(k, spotifyCanvasKeyPrefix) }),
+		isrcs: map[string]string{},
+	}
+}
+
 type spotifyCanvasIndex struct {
 	byTrack map[string]string // 曲目 id → 短片地址
 	byISRC  map[string]string // ISRC → 短片地址
@@ -112,11 +126,11 @@ func spotifyCanvasISRCs(e enrichEntry) []string {
 	return out
 }
 
-// buildSpotifyCanvasIndex:扫各账号的库,收齐带短片的 Canvas(多账号时先扫到的算),再一次查出这些曲目的 ISRC。
-func buildSpotifyCanvasIndex(dirs []string) *spotifyCanvasIndex {
+// buildSpotifyCanvasIndex:扫各账号的库,收齐带短片的 Canvas(多账号时先扫到的算),再一次查出还不知道 ISRC 的那些曲目。
+func buildSpotifyCanvasIndex(dirs []string, ledger *spotifyCanvasLedger) *spotifyCanvasIndex {
 	idx := &spotifyCanvasIndex{byTrack: map[string]string{}, byISRC: map[string]string{}}
 	for _, dir := range dirs {
-		for k, v := range ldbScan(dir, func(k []byte) bool { return bytes.HasPrefix(k, spotifyCanvasKeyPrefix) }) {
+		for k, v := range ledger.scan.scan(dir) {
 			uri := spotifyXmetaKeyTrackURI([]byte(k))
 			id := spotifyTrackIDFromURI(uri)
 			if id == "" || idx.byTrack[id] != "" {
@@ -128,13 +142,19 @@ func buildSpotifyCanvasIndex(dirs []string) *spotifyCanvasIndex {
 		}
 	}
 	ids := make([]string, 0, len(idx.byTrack))
+	var unknown []string
 	for id := range idx.byTrack {
 		ids = append(ids, id)
+		if ledger.isrcs[id] == "" {
+			unknown = append(unknown, id)
+		}
 	}
 	sort.Strings(ids)
-	isrcs := spotifyLocalISRCs(ids)
+	for id, code := range spotifyLocalISRCs(unknown) {
+		ledger.isrcs[id] = code
+	}
 	for _, id := range ids {
-		if code := normalizeISRC(isrcs[id]); code != "" && idx.byISRC[code] == "" {
+		if code := normalizeISRC(ledger.isrcs[id]); code != "" && idx.byISRC[code] == "" {
 			idx.byISRC[code] = idx.byTrack[id]
 		}
 	}
@@ -162,11 +182,12 @@ var (
 	spotifyCanvasMu      sync.Mutex
 	spotifyCanvasCached  *spotifyCanvasIndex
 	spotifyCanvasStamp   string
+	spotifyCanvasKept    = newSpotifyCanvasLedger()
 	spotifyCanvasCheckAt time.Time
 )
 
-// spotifyCanvasIndexNow:当前的索引。距上次看库不到 spotifyCanvasRefresh 直接用;库没变也接着用;变了重建(约零点几秒,
-// 只在后台任务里调)。没装 Spotify 为 nil。
+// spotifyCanvasIndexNow:当前的索引。距上次看库不到 spotifyCanvasRefresh 直接用;库没变也接着用;变了重建(头一次读全库,
+// 之后只读变了的文件;只在后台任务里调)。没装 Spotify 为 nil。
 func spotifyCanvasIndexNow(now time.Time) *spotifyCanvasIndex {
 	spotifyCanvasMu.Lock()
 	defer spotifyCanvasMu.Unlock()
@@ -176,7 +197,7 @@ func spotifyCanvasIndexNow(now time.Time) *spotifyCanvasIndex {
 	spotifyCanvasCheckAt = now
 	root := spotifyISRCUsersDir()
 	if root == "" {
-		spotifyCanvasCached, spotifyCanvasStamp = nil, ""
+		spotifyCanvasCached, spotifyCanvasStamp, spotifyCanvasKept = nil, "", newSpotifyCanvasLedger()
 		return nil
 	}
 	dirs := spotifyISRCLedgerDirs(root)
@@ -184,7 +205,7 @@ func spotifyCanvasIndexNow(now time.Time) *spotifyCanvasIndex {
 	if spotifyCanvasCached != nil && stamp == spotifyCanvasStamp {
 		return spotifyCanvasCached
 	}
-	spotifyCanvasCached, spotifyCanvasStamp = buildSpotifyCanvasIndex(dirs), stamp
+	spotifyCanvasCached, spotifyCanvasStamp = buildSpotifyCanvasIndex(dirs, spotifyCanvasKept), stamp
 	return spotifyCanvasCached
 }
 

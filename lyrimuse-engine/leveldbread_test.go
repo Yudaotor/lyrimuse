@@ -5,8 +5,10 @@ import (
 	"encoding/binary"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"testing"
+	"time"
 )
 
 // ---- 测试里现造 LevelDB 文件(只造读取器要认的那部分格式)----
@@ -254,5 +256,76 @@ func TestSnappyDecodeCopies(t *testing.T) {
 		if _, err := snappyDecode(bad); err == nil {
 			t.Errorf("%v 该报错", bad)
 		}
+	}
+}
+
+func fileSize(t *testing.T, path string) int64 {
+	t.Helper()
+	st, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return st.Size()
+}
+
+// ldbScanner 跟每次从头全扫给一样的结果,没变的文件不再读;读不出来的文件不记住,写全了就认。
+func TestLDBScannerMatchesFullScan(t *testing.T) {
+	dir := t.TempDir()
+	match := func(k []byte) bool { return bytes.HasPrefix(k, []byte("a")) }
+	s := newLDBScanner(match)
+	step := func(name string, wantReads int, want map[string]string) {
+		t.Helper()
+		before := s.reads
+		got, full := s.scan(dir), ldbScan(dir, match)
+		if !reflect.DeepEqual(got, full) {
+			t.Errorf("%s: %v, 全扫 %v", name, got, full)
+		}
+		vals := map[string]string{}
+		for k, v := range got {
+			vals[k] = string(v.value)
+		}
+		if !reflect.DeepEqual(vals, want) {
+			t.Errorf("%s: %v, want %v", name, vals, want)
+		}
+		if n := s.reads - before; n != wantReads {
+			t.Errorf("%s: 读了 %d 个文件, want %d", name, n, wantReads)
+		}
+	}
+	table := filepath.Join(dir, "000001.ldb")
+	testWriteTable(t, table, []testLDBEntry{{key: "a1", seq: 1, value: "旧"}, {key: "a2", seq: 2, value: "二"}, {key: "b1", seq: 3, value: "别的"}}, 1, true)
+	step("一个表", 1, map[string]string{"a1": "旧", "a2": "二"})
+	step("没变", 0, map[string]string{"a1": "旧", "a2": "二"})
+	sizeBefore := fileSize(t, table)
+	testWriteTable(t, table, []testLDBEntry{{key: "a1", seq: 1, value: "古"}, {key: "a2", seq: 2, value: "二"}, {key: "b1", seq: 3, value: "别的"}}, 1, true)
+	later := time.Now().Add(time.Minute)
+	if err := os.Chtimes(table, later, later); err != nil || fileSize(t, table) != sizeBefore {
+		t.Fatalf("要造一个大小没变、时间变了的: %v", err)
+	}
+	step("大小没变、时间变了", 1, map[string]string{"a1": "古", "a2": "二"})
+	wal := filepath.Join(dir, "000002.log")
+	testWriteLog(t, wal, [][]testLDBEntry{{{key: "a1", seq: 10, value: "新"}}})
+	step("多了 .log", 1, map[string]string{"a1": "新", "a2": "二"})
+	stale := filepath.Join(dir, "000009.ldb")
+	testWriteTable(t, stale, []testLDBEntry{{key: "a1", seq: 5, value: "文件号靠后的旧版本"}}, 1, true)
+	step("旧版本在后读到的文件里", 1, map[string]string{"a1": "新", "a2": "二"})
+	if err := os.Remove(stale); err != nil {
+		t.Fatal(err)
+	}
+	testWriteLog(t, wal, [][]testLDBEntry{{{key: "a1", seq: 10, value: "新"}}, {{key: "a2", seq: 11, deleted: true}}})
+	step(".log 里删了一条", 1, map[string]string{"a1": "新"})
+	half := filepath.Join(dir, "000003.ldb")
+	if err := os.WriteFile(half, []byte("还没写完"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	step("写到一半的表", 1, map[string]string{"a1": "新"})
+	step("写到一半的不记住", 1, map[string]string{"a1": "新"})
+	testWriteTable(t, half, []testLDBEntry{{key: "a3", seq: 20, value: "三"}}, 1, false)
+	step("写全了", 1, map[string]string{"a1": "新", "a3": "三"})
+	if err := os.Remove(wal); err != nil {
+		t.Fatal(err)
+	}
+	step(".log 没了", 0, map[string]string{"a1": "古", "a2": "二", "a3": "三"})
+	if len(s.files) != 2 {
+		t.Errorf("不在的文件要忘掉: 还记着 %d 个", len(s.files))
 	}
 }

@@ -5,11 +5,13 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 // 只读的 LevelDB 取数:给定一个 LevelDB 目录和一组 key,返回每个 key 当前的值。
@@ -79,7 +81,7 @@ func ldbGet(dir string, keys [][]byte) map[string][]byte {
 		name := e.Name()
 		path := filepath.Join(dir, name)
 		switch {
-		case strings.HasSuffix(name, ".ldb") || strings.HasSuffix(name, ".sst"):
+		case ldbIsTable(name):
 			// 读失败(被合并掉 / 格式不认识)就跳过这个文件
 			_ = ldbSafely(path, func() error { return ldbTableLookup(path, sorted, keep) })
 		case strings.HasSuffix(name, ".log"):
@@ -96,26 +98,47 @@ func ldbGet(dir string, keys [][]byte) map[string][]byte {
 }
 
 // ldbScan 取 dir 里所有 user key 满足 match 的当前版本(带 sequence;已删除的不在结果里)。给 key 事先拼不全的场合用
-// (KKBOX 的 Local Storage key 里带着账号):每个数据块都要解一遍,只适合小库。
+// (KKBOX 的 Local Storage key 里带着账号):每个数据块都要解一遍,只适合小库。同一个库要反复扫就留着 ldbScanner。
 func ldbScan(dir string, match func([]byte) bool) map[string]ldbValue {
+	return newLDBScanner(match).scan(dir)
+}
+
+// ldbScanner 反复扫同一个库时用:记住每个文件里满足 match 的条目,大小和修改时间都没变的文件不再读。.ldb 写完就不改,
+// 正在跑的客户端几秒往 .log 追加一次,所以平时每次只重读 .log 和新合并出来的那几个 .ldb。结果跟每次全扫一样。
+// 不并发安全,调用方自己持锁。
+type ldbScanner struct {
+	match func([]byte) bool
+	files map[string]ldbScannedFile // 完整路径 → 上次扫出来的
+	reads int                       // 累计真读了几个文件,单测用
+}
+
+type ldbScannedFile struct {
+	size    int64
+	mod     time.Time
+	entries map[string]ldbValue // 这个文件里每个 key 最新的那版,删除标记也留着
+}
+
+func newLDBScanner(match func([]byte) bool) *ldbScanner {
+	return &ldbScanner{match: match, files: map[string]ldbScannedFile{}}
+}
+
+func (s *ldbScanner) scan(dir string) map[string]ldbValue {
 	ents, err := os.ReadDir(dir)
 	if err != nil {
 		return nil
 	}
 	best := map[string]ldbValue{}
-	keep := func(k []byte, v ldbValue) {
-		if cur, ok := best[string(k)]; !ok || v.seq > cur.seq {
-			best[string(k)] = v
+	present := make(map[string]bool, len(ents))
+	for _, e := range ents {
+		path := filepath.Join(dir, e.Name())
+		present[path] = true
+		for k, v := range s.file(path, e) {
+			ldbKeepNewest(best, k, v)
 		}
 	}
-	for _, e := range ents {
-		name := e.Name()
-		path := filepath.Join(dir, name)
-		switch {
-		case strings.HasSuffix(name, ".ldb") || strings.HasSuffix(name, ".sst"):
-			_ = ldbSafely(path, func() error { return ldbTableScan(path, match, keep) })
-		case strings.HasSuffix(name, ".log"):
-			_ = ldbSafely(path, func() error { return ldbLogScan(path, match, keep) })
+	for path := range s.files {
+		if filepath.Dir(path) == filepath.Clean(dir) && !present[path] {
+			delete(s.files, path)
 		}
 	}
 	for k, v := range best {
@@ -124,6 +147,46 @@ func ldbScan(dir string, match func([]byte) bool) map[string]ldbValue {
 		}
 	}
 	return best
+}
+
+// file 给一个文件里满足 match 的条目。读失败的(被合并掉、还没写完)不记,下次再读。
+func (s *ldbScanner) file(path string, e os.DirEntry) map[string]ldbValue {
+	table := ldbIsTable(e.Name())
+	if !table && !strings.HasSuffix(e.Name(), ".log") {
+		return nil
+	}
+	// 先取大小和时间再读:读的途中又写进来的,下次比对不上就会重读。
+	info, statErr := e.Info()
+	if statErr == nil {
+		if f, ok := s.files[path]; ok && f.size == info.Size() && f.mod.Equal(info.ModTime()) {
+			return f.entries
+		}
+	}
+	s.reads++
+	entries := map[string]ldbValue{}
+	keep := func(k []byte, v ldbValue) { ldbKeepNewest(entries, string(k), v) }
+	err := ldbSafely(path, func() error {
+		if table {
+			return ldbTableScan(path, s.match, keep)
+		}
+		return ldbLogScan(path, s.match, keep)
+	})
+	if err != nil || statErr != nil {
+		delete(s.files, path)
+		return entries
+	}
+	s.files[path] = ldbScannedFile{size: info.Size(), mod: info.ModTime(), entries: entries}
+	return entries
+}
+
+func ldbKeepNewest(best map[string]ldbValue, k string, v ldbValue) {
+	if cur, ok := best[k]; !ok || v.seq > cur.seq {
+		best[k] = v
+	}
+}
+
+func ldbIsTable(name string) bool {
+	return strings.HasSuffix(name, ".ldb") || strings.HasSuffix(name, ".sst")
 }
 
 // ldbSafely 读一个文件,解析里万一还有没挡住的越界就当这个文件读失败,不让它带走整个进程。
@@ -171,7 +234,7 @@ func ldbBlockHandle(b []byte) (off, size uint64, rest []byte, ok bool) {
 //
 // 用 ReadAt 只读这一块,不把整个文件读进来:一次换歌要查二十来个 2MB 的 .ldb,整份读就是每次
 // 几十 MB 的 I/O,而实际用到的只有每个文件的尾部、索引块和命中的那一个数据块。
-func ldbReadBlock(f *os.File, fileSize int64, off, size uint64) ([]byte, error) {
+func ldbReadBlock(f io.ReaderAt, fileSize int64, off, size uint64) ([]byte, error) {
 	if off+size+5 > uint64(fileSize) || size > ldbMaxFileBytes { // 块后面跟 1 字节压缩类型 + 4 字节 CRC
 		return nil, errors.New("leveldb: block out of range")
 	}
@@ -242,11 +305,6 @@ func ldbSplitInternalKey(ik []byte) (user []byte, seq uint64, typ byte, ok bool)
 	return ik[:len(ik)-8], tag >> 8, byte(tag & 0xff), true
 }
 
-// ldbTableLookup 在一个 SSTable 里查 sorted(已按字节序排好)这些 key。
-//
-// 索引块的每一条是「≥ 该数据块最后一个 key 的分隔 key → 数据块位置」,按序排列。所以一个 key
-// 只可能落在第一个分隔 key ≥ 它的那个块里 —— 同一个 user key 的多个版本恰好跨块时,会接着落进
-// 后面的块,这里继续往后看,直到块的第一个 key 已经比它大为止。
 // ldbTableScan 把一个 SSTable 的数据块逐块解开,user key 满足 match 的都交给 keep(见 ldbScan)。
 func ldbTableScan(path string, match func([]byte) bool, keep func([]byte, ldbValue)) error {
 	f, err := os.Open(path)
@@ -258,12 +316,21 @@ func ldbTableScan(path string, match func([]byte) bool, keep func([]byte, ldbVal
 	if err != nil {
 		return err
 	}
-	handles, err := ldbTableIndex(f, st.Size())
+	// 每个数据块都要读:整份一次读进来,别按块(4KB)逐个发系统调用。
+	var src io.ReaderAt = f
+	if st.Size() <= ldbMaxFileBytes {
+		data := make([]byte, st.Size())
+		if _, err := io.ReadFull(f, data); err != nil {
+			return err
+		}
+		src = bytes.NewReader(data)
+	}
+	handles, err := ldbTableIndex(src, st.Size())
 	if err != nil {
 		return err
 	}
 	for _, h := range handles {
-		blk, err := ldbReadBlock(f, st.Size(), h.off, h.size)
+		blk, err := ldbReadBlock(src, st.Size(), h.off, h.size)
 		if err != nil {
 			continue
 		}
@@ -285,7 +352,7 @@ type ldbIndexHandle struct {
 }
 
 // ldbTableIndex 读 SSTable 的尾部与索引块,交回全部数据块的位置(按 key 升序)。
-func ldbTableIndex(f *os.File, size int64) ([]ldbIndexHandle, error) {
+func ldbTableIndex(f io.ReaderAt, size int64) ([]ldbIndexHandle, error) {
 	if size < 48 {
 		return nil, errors.New("leveldb: short table")
 	}
@@ -322,6 +389,11 @@ func ldbTableIndex(f *os.File, size int64) ([]ldbIndexHandle, error) {
 	return handles, nil
 }
 
+// ldbTableLookup 在一个 SSTable 里查 sorted(已按字节序排好)这些 key。
+//
+// 索引块的每一条是「≥ 该数据块最后一个 key 的分隔 key → 数据块位置」,按序排列。所以一个 key
+// 只可能落在第一个分隔 key ≥ 它的那个块里 —— 同一个 user key 的多个版本恰好跨块时,会接着落进
+// 后面的块,这里继续往后看,直到块的第一个 key 已经比它大为止。
 func ldbTableLookup(path string, sorted [][]byte, keep func([]byte, ldbValue)) error {
 	f, err := os.Open(path)
 	if err != nil {

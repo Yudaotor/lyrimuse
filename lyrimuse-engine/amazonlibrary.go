@@ -141,13 +141,14 @@ type amazonLookupBody struct {
 	} `json:"playlistList"`
 }
 
-// amazonISRCIndexTTL:曲目 ASIN → ISRC 的索引最多隔这么久从目录缓存重建一次(重建要把目录缓存整个读一遍)。
+// amazonISRCIndexTTL:曲目 ASIN → ISRC 的索引隔这么久才看一次目录缓存变没变,变了重建(要把目录缓存整个读一遍)。
 const amazonISRCIndexTTL = 30 * time.Second
 
 var (
 	amazonISRCIndexMu    sync.Mutex
 	amazonISRCIndex      map[string]string
-	amazonISRCIndexBuilt time.Time
+	amazonISRCIndexStamp string
+	amazonISRCIndexAt    time.Time
 )
 
 // amazonISRCForASIN:这首(曲目 ASIN)的 ISRC,取自本机缓存里打开 / 播放过的专辑页、歌单页那份曲目表;没见过返回 ""。
@@ -159,8 +160,13 @@ func amazonISRCForASIN(asin string) string {
 	now := time.Now()
 	amazonISRCIndexMu.Lock()
 	defer amazonISRCIndexMu.Unlock()
-	if amazonISRCIndex == nil || now.Sub(amazonISRCIndexBuilt) >= amazonISRCIndexTTL {
-		amazonISRCIndex, amazonISRCIndexBuilt = buildAmazonISRCIndex(), now
+	if amazonISRCIndex == nil || now.Sub(amazonISRCIndexAt) >= amazonISRCIndexTTL {
+		amazonISRCIndexAt = now
+		// 指纹先取再读:读的途中又写进来的,下次比对不上就会重建。
+		stamp := ldbDirStamp(amazonLocalStorageDir())
+		if amazonISRCIndex == nil || stamp == "" || stamp != amazonISRCIndexStamp {
+			amazonISRCIndex, amazonISRCIndexStamp = buildAmazonISRCIndex(), stamp
+		}
 	}
 	return amazonISRCIndex[asin]
 }

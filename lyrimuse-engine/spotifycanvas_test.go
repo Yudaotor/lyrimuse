@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 )
@@ -56,6 +57,7 @@ func resetSpotifyCanvasIndex(t *testing.T) {
 	reset := func() {
 		spotifyCanvasMu.Lock()
 		spotifyCanvasCached, spotifyCanvasStamp, spotifyCanvasCheckAt = nil, "", time.Time{}
+		spotifyCanvasKept = newSpotifyCanvasLedger()
 		spotifyCanvasMu.Unlock()
 	}
 	reset()
@@ -104,7 +106,7 @@ func TestSpotifyCanvasLookup(t *testing.T) {
 		map[string]testCanvasRec{testSpotifyID1: {testCanvasA, "USRC17607839"}, testSpotifyID3: {"", "GBARL9300135"}},
 		map[string]testCanvasRec{testSpotifyID1: {testCanvasB, "USRC17607839"}, testSpotifyID2: {testCanvasB, "QZES71982312"}})
 	resetSpotifyISRCCache(t, root)
-	idx := buildSpotifyCanvasIndex(spotifyISRCLedgerDirs(root))
+	idx := buildSpotifyCanvasIndex(spotifyISRCLedgerDirs(root), newSpotifyCanvasLedger())
 	levels := func(code, level string) enrichEntry {
 		return enrichEntry{ISRCs: []string{code}, ISRCLevels: map[string]string{code: level}}
 	}
@@ -166,6 +168,48 @@ func TestSpotifyCanvasIndexRefresh(t *testing.T) {
 	spotifyCanvasMu.Unlock()
 	if got := spotifyCanvasIndexNow(now); got == nil || len(got.byTrack) != 0 {
 		t.Errorf("没有缓存目录时是空索引: %+v", got)
+	}
+}
+
+// Spotify 开着就隔几秒往 .log 追加一次:重建只重读变了的文件,结果跟从头扫一遍一样。
+func TestSpotifyCanvasRebuildReadsOnlyChangedFiles(t *testing.T) {
+	resetSpotifyCanvasIndex(t)
+	root := writeTestSpotifyCanvasCache(t, map[string]testCanvasRec{testSpotifyID1: {testCanvasA, "USRC17607839"}, testSpotifyID3: {"", "GBARL9300135"}})
+	resetSpotifyISRCCache(t, root)
+	dir := filepath.Join(root, "accta-user", "primary.ldb")
+	canvas := func(id, url string, seq uint64) testLDBEntry {
+		return testLDBEntry{key: string(spotifyXmetaKey(spotifyCanvasKind, id)), seq: seq, value: string(testCanvasValue(url, 3, "spotify:track:"+id))}
+	}
+	now := time.Unix(1_800_000_000, 0)
+	step := func(name string, wantReads int) *spotifyCanvasIndex {
+		t.Helper()
+		before := spotifyCanvasKept.scan.reads
+		now = now.Add(spotifyCanvasRefresh)
+		got := spotifyCanvasIndexNow(now)
+		if n := spotifyCanvasKept.scan.reads - before; n != wantReads {
+			t.Errorf("%s: 读了 %d 个文件, want %d", name, n, wantReads)
+		}
+		if fresh := buildSpotifyCanvasIndex(spotifyISRCLedgerDirs(root), newSpotifyCanvasLedger()); !reflect.DeepEqual(got, fresh) {
+			t.Errorf("%s: 跟从头扫的不一样\n got %+v\nwant %+v", name, got, fresh)
+		}
+		return got
+	}
+	step("头一次", 1)
+	other := testLDBEntry{key: "别的 key", seq: 50, value: "x"}
+	testWriteLog(t, filepath.Join(dir, "000130.log"), [][]testLDBEntry{{other}})
+	step("追加了不相干的", 1)
+	testWriteLog(t, filepath.Join(dir, "000130.log"), [][]testLDBEntry{{other}, {canvas(testSpotifyID2, testCanvasB, 60)}})
+	if got := step("新加载了一首的 Canvas,ISRC 还没有", 1); got.byTrack[testSpotifyID2] != testCanvasB || len(got.byISRC) != 1 {
+		t.Errorf("新的 Canvas 要收进来: %+v", got)
+	}
+	testWriteLog(t, filepath.Join(dir, "000130.log"), [][]testLDBEntry{{other}, {canvas(testSpotifyID2, testCanvasB, 60)},
+		{{key: string(spotifyXmetaKey(spotifyTrackKind, testSpotifyID2)), seq: 70, value: string(testSpotifyTrackWithISRC("QZES71982312"))}}})
+	if got := step("ISRC 后到", 1); got.byISRC["QZES71982312"] != testCanvasB {
+		t.Errorf("后到的 ISRC 要补上: %+v", got)
+	}
+	testWriteLog(t, filepath.Join(dir, "000131.log"), [][]testLDBEntry{{{key: string(spotifyXmetaKey(spotifyCanvasKind, testSpotifyID1)), seq: 80, deleted: true}}})
+	if got := step("旧文件里的被删了", 1); got.byTrack[testSpotifyID1] != "" {
+		t.Errorf("删掉的不能再给: %+v", got)
 	}
 }
 
