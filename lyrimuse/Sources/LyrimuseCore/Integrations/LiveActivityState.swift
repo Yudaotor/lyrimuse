@@ -61,8 +61,10 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
 
     public var title: String
     public var artist: String
-    /// 点开的卡片上那一句,空串不画。
+    /// 点开的卡片上那一句,空串不画。胶囊是出厂宽度时就是胶囊里的那一段,调窄以后是整句。
     public var line: String
+    /// `line` 的方向,意思同 `Row.rtl`;跟胶囊第一行一样时不带。
+    public var lineRtl: Bool?
     public var rows: [Row]
     /// 正在放时这首歌折算出来的开头时刻(按倍速折算过),进度条由系统自己走;暂停时为 nil,进度条停在 `position`。
     public var songStart: Date?
@@ -102,8 +104,8 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
         self.rate = rate
     }
 
-    /// 卡片上画出来的那一句。跟胶囊里的几行是同一句,方向也一样。
-    public var displayLine: String { Self.directed(line, rtl: rows.first?.rtl) }
+    /// 卡片上画出来的那一句。
+    public var displayLine: String { Self.directed(line, rtl: lineRtl ?? rows.first?.rtl) }
 
     /// `Text` 按头一个有方向的字母定段落方向,跟整句的方向不一定一样;前面加一个不占宽的方向标记(RLM / LRM)定住。
     static func directed(_ text: String, rtl: Bool?) -> String {

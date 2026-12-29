@@ -4009,9 +4009,12 @@ public final class LyricsSyncEngine {
         /// 都按从早到晚排,空行、只有符号的行不算。
         public var before: [String] = []
         public var after: [String] = []
+        /// 胶囊把这一句拆成了哪几段、此刻是第几段;没拆时空。
+        public var parts: [String] = []
+        public var partIndex = 0
 
-        public init(line: SyncedLyricLine? = nil, before: [String] = [], after: [String] = []) {
-            (self.line, self.before, self.after) = (line, before, after)
+        public init(line: SyncedLyricLine? = nil, before: [String] = [], after: [String] = [], parts: [String] = [], partIndex: Int = 0) {
+            (self.line, self.before, self.after, self.parts, self.partIndex) = (line, before, after, parts, partIndex)
         }
     }
 
@@ -4027,6 +4030,10 @@ public final class LyricsSyncEngine {
             below = displayLineCount
         } else if let k = tick.compactLineIndex, segs.indices.contains(k) {
             out.line = segs[k].part == nil ? tick.compactLine : buildLine(segs[k].firstLine)
+            if let part = segs[k].part {
+                out.parts = segs[max(k - part.index, 0)..<min(k - part.index + part.count, segs.count)].compactMap(\.part?.text)
+                out.partIndex = part.index
+            }
             above = segs[k].firstLine - 1
             below = segs[k].lastLine + 1
         } else if let k = tick.lineIndex, segs.indices.contains(k) {

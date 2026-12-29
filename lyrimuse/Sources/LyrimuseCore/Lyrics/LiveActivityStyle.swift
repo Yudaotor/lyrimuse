@@ -98,6 +98,8 @@ public enum LiveActivityCardMetrics {
     /// 歌词列表里前后几句每句占的高。
     public static let listRowHeight: Double = 24
     public static let listLyricSize = 19
+    /// 默认那套的当前句是 `.title3`,在 macOS 上是这么大。
+    public static let classicLyricSize = 15
     public static let listLyricRowHeight: Double = 23
     /// 当前这句上下各留这么多。
     public static let listCurrentPadding: Double = 4

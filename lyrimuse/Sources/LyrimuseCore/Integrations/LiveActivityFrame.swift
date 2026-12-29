@@ -56,10 +56,15 @@ public struct LiveActivityFrame: Equatable, Sendable {
 
         public init() {}
 
-        /// 卡片要引擎给整句前后各几句;默认那套只在副行放下一句时用得着,也由胶囊那一段的下一段给。
+        /// 胶囊比出厂宽度窄,拆出来的段更短。卡片不跟着变短:当前句、副行都改按整句给。
+        var isPillNarrowed: Bool {
+            LiveActivityPillMetrics.clamped(pillWidth, style: pill) < LiveActivityPillMetrics.defaultTextWidth
+        }
+
+        /// 卡片要引擎给整句前后各几句。默认那套在胶囊是出厂宽度时不用:画的是胶囊那一段,副行的下一句也由它的下一段给。
         public var neededCardLines: (before: Int, after: Int)? {
             switch card {
-            case .classic: return nil
+            case .classic: return isPillNarrowed ? (0, 1) : nil
             case .list: return (cardLines >= 7 ? 2 : 1, max(cardLines - 1, 1))
             case .focus: return (0, 1)
             }
@@ -85,11 +90,21 @@ public struct LiveActivityFrame: Equatable, Sendable {
             state.rows = [.init(text: LiveActivityText.interludeText)]
         case .lyric(let line):
             let text = Self.text(line), rowWidth = CGFloat(LiveActivityPillMetrics.clamped(source.pillWidth, style: source.pill))
-            state.line = text.trimmingCharacters(in: .whitespacesAndNewlines)
             state.rows = rows(line, text: text, ranges: LiveActivityText.pillRanges(text, pill: source.pill, rowWidth: rowWidth, measure: measure),
                               source: source, now: now, rate: rate)
             if LiveActivityText.needsSmallFont(state.rows.map(\.text), pill: source.pill, rowWidth: rowWidth, measure: measure) {
                 for k in state.rows.indices { state.rows[k].small = true }
+            }
+            if source.isPillNarrowed, let whole = source.cardText?.line {
+                let full = Self.text(whole), piece = String(Array(full)[cardPart(full, source: source, cardMeasure: cardMeasure)])
+                state.line = piece
+                // 方向按整句判,胶囊那一段判出来的可能不一样。
+                let pillRtl = state.rows.first?.rtl
+                let rtl = LyricTextDirection.isRightToLeft(full) ? true
+                    : pillRtl != nil || LyricTextDirection.startsRightToLeft(piece) ? false : nil
+                state.lineRtl = rtl == pillRtl ? nil : rtl
+            } else {
+                state.line = text.trimmingCharacters(in: .whitespacesAndNewlines)
             }
         }
         addStyle(&state, source: source, now: now, rate: rate, cardMeasure: cardMeasure)
@@ -115,6 +130,11 @@ public struct LiveActivityFrame: Equatable, Sendable {
 
     private static func text(_ line: SyncedLyricLine) -> String {
         line.words.map { $0.map(\.text).joined() } ?? line.plainText ?? ""
+    }
+
+    private static func cardPart(_ whole: String, source: Source, cardMeasure: (String, LiveActivityCardFont) -> CGFloat) -> Range<Int> {
+        LiveActivityText.cardPart(of: whole, parts: source.cardText?.parts ?? [], index: source.cardText?.partIndex ?? 0,
+                                  style: source.card, measure: cardMeasure)
     }
 
     private static func rows(_ line: SyncedLyricLine, text: String, ranges: [Range<Int>],
@@ -153,16 +173,19 @@ public struct LiveActivityFrame: Equatable, Sendable {
         let whole = source.cardText?.line ?? line
         if items.contains(.lyric) {
             if source.card != .classic, let line, let whole {
-                let segment = text(line), full = text(whole)
+                // 整句放不下时画哪一截:出厂宽度是胶囊那一段,调窄以后自己取。
+                let full = text(whole), part = source.isPillNarrowed ? cardPart(full, source: source, cardMeasure: cardMeasure) : nil
+                let segment = part.map { String(Array(full)[$0]) } ?? text(line)
                 if let fit = LiveActivityText.cardRanges(whole: full, segment: segment, style: source.card, measure: cardMeasure) {
-                    state.full = rows(fit.isWhole ? whole : line, text: fit.isWhole ? full : segment, ranges: fit.ranges,
-                                      source: source, now: now, rate: rate)
+                    let shift = fit.isWhole ? 0 : part?.lowerBound ?? 0, inWhole = fit.isWhole || part != nil
+                    state.full = rows(inWhole ? whole : line, text: inWhole ? full : segment,
+                                      ranges: fit.ranges.map { $0.lowerBound + shift..<$0.upperBound + shift }, source: source, now: now, rate: rate)
                     state.fullSize = fit.size
                 }
             }
             if source.cardOptions.secondary != .off {
                 items.insert(.secondary)
-                let next = source.card == .classic ? source.nextText : source.cardText?.after.first
+                let next = source.card == .classic && !source.isPillNarrowed ? source.nextText : source.cardText?.after.first
                 let sub = source.cardOptions.secondary.secondaryText(currentLine: whole, nextLineText: next) ?? ""
                 state.sub = sub.isEmpty ? "" : LyricTextDirection.directed(
                     LiveActivityText.secondaryRows(clipped(sub), style: source.card, measure: cardMeasure), of: sub)

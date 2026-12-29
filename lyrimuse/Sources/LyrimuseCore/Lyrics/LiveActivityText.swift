@@ -131,10 +131,41 @@ public enum LiveActivityText {
         return [text]
     }
 
-    /// 歌词列表、大字歌词的当前这一句按多大的字分几行:整句放得下就用整句,放不下用胶囊里的那一段。都放不下时 nil。
+    /// 胶囊调窄以后卡片放整句里的哪一截(字符范围):整句排得下就是整句;排不下时从头起把胶囊的几段 `parts` 尽量多地接成一截,
+    /// 取此刻那一段(`index`)所在的。只在胶囊换段时才换,卡片不会让更新变多。
+    public static func cardPart(of whole: String, parts: [String], index: Int, style: LiveActivityCardStyle,
+                                measure: (String, LiveActivityCardFont) -> CGFloat) -> Range<Int> {
+        let characters = Array(whole), all = trimmedRange(characters, 0..<characters.count)
+        func fits(_ range: Range<Int>) -> Bool {
+            cardRanges(whole: String(characters[range]), segment: "", style: style, measure: measure) != nil
+        }
+        guard parts.count > 1, parts.indices.contains(index), !fits(all) else { return all }
+        var lower = 0, end = 0, out = all
+        for (k, part) in parts.enumerated() {
+            let last = end
+            while end < characters.count, characters[end].isWhitespace { end += 1 }
+            end = min(end + part.trimmingCharacters(in: .whitespacesAndNewlines).count, characters.count)
+            let joined = trimmedRange(characters, lower..<end)
+            if last > lower, !fits(joined) {
+                if k > index { break }
+                lower = last
+                out = trimmedRange(characters, lower..<end)
+            } else {
+                out = joined
+            }
+        }
+        return out
+    }
+
+    /// 当前这一句按多大的字分几行:整句放得下就用整句,放不下用胶囊里的那一段。都放不下时 nil。
     public static func cardRanges(whole: String, segment: String, style: LiveActivityCardStyle,
                            measure: (String, LiveActivityCardFont) -> CGFloat) -> (isWhole: Bool, size: Int, ranges: [Range<Int>])? {
-        let options: [(size: Int, rows: Int)] = style == .focus ? [(25, 2), (17, 3)] : [(LiveActivityCardMetrics.listLyricSize, 3)]
+        let options: [(size: Int, rows: Int)]
+        switch style {
+        case .classic: options = [(LiveActivityCardMetrics.classicLyricSize, 2)]
+        case .list: options = [(LiveActivityCardMetrics.listLyricSize, 3)]
+        case .focus: options = [(25, 2), (17, 3)]
+        }
         for (isWhole, text) in [(true, whole), (false, segment)] {
             for option in options {
                 let font = LiveActivityCardFont(size: option.size, isBold: true)

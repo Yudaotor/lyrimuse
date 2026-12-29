@@ -11,6 +11,10 @@ private typealias Planner = LiveActivityPlanner
 private typealias Store = LiveActivityCardOptionStore
 private typealias Payload = LiveActivityPayload
 private final class StubImage {}
+/// 某一刻卡片和胶囊各画什么字(去掉空白)。
+private struct ShownCard { var card = "", sub = "", pill = ""; var state = LiveActivityState() }
+/// 旧扩展读得到的那一项。
+private struct EarlierState: Decodable { let line: String }
 
 /// 照控制器一拍的次序走账本和规划器,记下发出去的歌和封面。
 private struct ArtworkRig {
@@ -504,6 +508,102 @@ func runLiveActivityTests() {
                     "实时活动胶囊宽度: 停住 0.4 秒换一次")
         _ = tick(.wide, 90, 2); _ = tick(.wide, 98, 2.1)
         expectEqual([tick(.coverAndLyrics, 80, 2.2) == nil, used == [118, 98, 80]], [true, true], "实时活动胶囊宽度: 拖回原处不发,换样式当场生效")
+    }
+
+    // ---- 胶囊调窄,卡片上的字不跟着变短 ----
+    do {
+        let measure: (String) -> CGFloat = { $0.unicodeScalars.reduce(0) { $0 + ($1.value > 0x2E80 ? 12 : 6.6) } }
+        let cards: (String, LiveActivityCardFont) -> CGFloat = { measure($0) * CGFloat($1.size) / 12 * 1.05 }
+        let sentences = ["任凭月光再皎洁照也照不透", "The harbour lights are turning slowly home tonight", "Hold on", "كلمات الأغنية التي لم تكتمل بعد في هذه الليلة",
+                         "Somewhere a radio is playing our favourite song while every harbour light keeps turning slowly home and nobody counts the windows left open for the rain", "夜"]
+        // 每句按词(没有空格的按字)均分 9.6 秒,每 10 秒一句。
+        let yrc = sentences.enumerated().map { k, text -> String in
+            let words = text.contains(" ") ? text.split(separator: " ").map { $0 + " " } : text.map(String.init), each = 9_600 / words.count
+            return "[\((k + 1) * 10_000),9600]" + words.enumerated().map { "(\((k + 1) * 10_000 + $0 * each),\(each),0)\($1)" }.joined()
+        }.joined(separator: "\n")
+        func bare(_ text: String) -> String { text.filter { !$0.isWhitespace } }
+        /// 每 0.1 秒卡片和胶囊各画什么,以及一共发几次更新。
+        func play(_ pill: LiveActivityPillStyle, _ width: Int, _ card: LiveActivityCardStyle, _ secondary: LyricSecondaryLine) -> (shown: [ShownCard], updates: Int) {
+            let engine = LyricsSyncEngine()
+            engine.load(lyrics: "", lyricsTr: "", lyricsRoma: "", lyricsYRC: yrc, lineBreaks: .off)
+            engine.setLayoutBudget(Text.budget(key: "\(pill)\(width)", pill: pill, rowWidth: CGFloat(width), secondaryMeasure: measure, measure: measure), for: .liveActivity)
+            var shown: [ShownCard] = [], last: Frame?, updates = 0
+            for ms in stride(from: 0, to: 70_000, by: 100) {
+                let tick = engine.surfaceTick(.liveActivity, atMs: ms, trackEndMs: 80_000)
+                var s = source(tick.compactLine.map { .lyric($0) } ?? .interlude, lyricsMs: ms, next: nil)
+                s.card = card; s.cardOptions = .init(items: .factory(card), secondary: secondary); s.pill = pill; s.pillWidth = width
+                s.nextText = tick.compactNextText
+                s.cardText = s.neededCardLines.map { engine.liveActivityCardLines(tick, before: $0.before, after: $0.after) }
+                let f = Frame.make(s, now: at(Double(ms) / 1000), measure: measure, cardMeasure: cards)!
+                if last.map({ $0.change(to: f) != nil }) ?? true { updates += 1; last = f }
+                shown.append(ShownCard(card: bare(f.state.full?.map(\.text).joined() ?? f.state.line), sub: bare(f.state.sub ?? ""), pill: bare(f.state.rows.map(\.text).joined()), state: f.state))
+            }
+            return (shown, updates)
+        }
+        var shorter: [String] = [], more: [String] = [], other: [String] = [], outside: [String] = [], next: [String] = []
+        for pill in LiveActivityPillStyle.allCases { for card in LiveActivityCardStyle.allCases { for secondary in [LyricSecondaryLine.off, .nextLine] {
+            let narrow = LiveActivityPillMetrics.minTextWidth(pill)
+            let base = play(pill, LiveActivityPillMetrics.defaultTextWidth, card, secondary), now = play(pill, narrow, card, secondary)
+            let pillOnly = zip(now.shown, now.shown.dropFirst()).filter { $0.pill != $1.pill }.count + 1
+            if now.updates > pillOnly { more.append("\(pill) \(card) \(secondary) \(now.updates) > \(pillOnly)") }
+            // 副行放下一句时是下一整句;句首句尾留一秒,避开换句提前的那一点。
+            if card == .classic, secondary == .nextLine {
+                for (k, b) in now.shown.enumerated() where (10...80).contains(k % 100) && (100..<600).contains(k) {
+                    if !b.sub.contains(bare(sentences[k / 100])) { next.append("\(pill) \(k) \(b.sub)") }
+                }
+            }
+            for (a, b) in zip(base.shown, now.shown) {
+                // 长到卡片也排不下的那句按截给,两种宽度的截不一定对齐,只要求比胶囊里的多、含着胶囊那一段。
+                let isLong = bare(sentences[4]).contains(b.pill)
+                if !isLong, !b.card.contains(a.card) { shorter.append("\(pill) \(card) \(a.card) → \(b.card)") }
+                if !isLong, a.card == bare(sentences[0]), b.card != a.card { other.append("\(pill) \(card) \(b.card)") }
+                if !b.card.contains(b.pill) { outside.append("\(pill) \(card) \(b.pill) ∉ \(b.card)") }
+            }
+        } } }
+        expectEqual(Array(shorter.prefix(5)), [], "实时活动卡片: 胶囊调到最窄,卡片上的字不比出厂宽度时少")
+        expectEqual(Array(other.prefix(5)), [], "实时活动卡片: 出厂宽度没拆开的句子,调窄以后卡片上一个字不差")
+        expectEqual(Array(outside.prefix(5)), [], "实时活动卡片: 卡片上的字总含着胶囊里正在显示的那一段")
+        expectEqual(Array(next.prefix(5)), [], "实时活动卡片: 胶囊调窄后默认那套的副行放下一整句")
+        expectEqual(more, [], "实时活动卡片: 改放整句不多发更新,只在胶囊换段时换")
+
+        // 整句也排不下:从头起几段一截,每截都排得下,接起来是整句。
+        let long = sentences[4].trimmingCharacters(in: .whitespaces), words = long.split(separator: " ").map(String.init)
+        let parts = stride(from: 0, to: words.count, by: 3).map { words[$0..<min($0 + 3, words.count)].joined(separator: " ") }
+        for card in LiveActivityCardStyle.allCases {
+            let pieces = parts.indices.map { String(Array(long)[Text.cardPart(of: long, parts: parts, index: $0, style: card, measure: { cards($0, $1) * 1.4 })]) }
+            var unique: [String] = []
+            for piece in pieces where unique.last != piece { unique.append(piece) }
+            expectEqual([unique.count > 1, unique.joined(separator: " ") == long, zip(pieces, parts).allSatisfy { $0.contains($1) }, unique.dropLast().allSatisfy { $0.count > parts[0].count * 2 },
+                         unique.allSatisfy { Text.cardRanges(whole: $0, segment: "", style: card, measure: { cards($0, $1) * 1.4 }) != nil }],
+                        Array(repeating: true, count: 5), "实时活动卡片: 整句排不下时几段接成一截,不漏字、排得下(\(card) \(unique.map(\.count)))")
+        }
+        expectEqual([Text.cardPart(of: " 夜 ", parts: [], index: 0, style: .classic, measure: cards), Text.cardPart(of: "夜雨", parts: ["夜", "雨"], index: 5, style: .classic, measure: { _, _ in 9_999 }),
+                     Text.cardPart(of: "", parts: ["夜", "雨"], index: 1, style: .classic, measure: { _, _ in 9_999 })], [1..<2, 0..<2, 0..<0],
+                    "实时活动卡片: 没有分段、段号越界、空句都不出错")
+
+        // 出厂宽度照旧:卡片画胶囊那一段,不多要整句,内容里没有新的一项。
+        let factory = play(.coverAndLyrics, LiveActivityPillMetrics.defaultTextWidth, .classic, .nextLine).shown
+        var plain = source(.interlude); plain.pillWidth = LiveActivityPillMetrics.defaultTextWidth
+        var thin = plain; thin.pillWidth = LiveActivityPillMetrics.defaultTextWidth - 1
+        expectEqual([factory.allSatisfy { $0.card == $0.pill && $0.state.lineRtl == nil }, plain.neededCardLines == nil, thin.neededCardLines?.after == 1], [true, true, true],
+                    "实时活动卡片: 出厂宽度时画的还是胶囊那一段")
+
+        // 方向按整句判;跟胶囊那一段判出来的不一样时才带,旧内容没有这一项就跟胶囊第一行。
+        func mixed(_ whole: String, _ part: String) -> LiveActivityState {
+            func line(_ text: String) -> SyncedLyricLine { SyncedLyricLine(romanization: nil, translation: nil, mainText: text, words: nil, wordGroups: nil, side: nil) }
+            var s = source(.lyric(line(part))); s.pillWidth = 66
+            s.cardText = .init(line: line(whole), parts: [part, "x"], partIndex: 0)
+            return Frame.make(s, now: t0, measure: { _ in 1 }, cardMeasure: { _, _ in 1 })!.state
+        }
+        let arabic = "في هذه الليلة الطويلة I wait", english = "I will wait for you until morning شمس"
+        let states = [mixed(arabic, "I wait"), mixed(english, "شمس"), mixed(english, "I will wait"), mixed(arabic, "في هذه")]
+        expectEqual(states.map(\.lineRtl), [true, false, nil, nil], "实时活动卡片: 整句跟胶囊那一段方向不同时才带方向")
+        expectEqual(states.map(\.displayLine), ["\u{200F}" + arabic, "\u{200E}" + english, english, "\u{200F}" + arabic], "实时活动卡片: 整句按自己的方向画")
+        let old = try? JSONDecoder().decode(LiveActivityState.self, from: Data(#"{"title":"t","artist":"a","line":"شمس","rows":[{"text":"شمس","rtl":true}],"position":1,"duration":2,"look":{"pillWidth":66}}"#.utf8))
+        expectEqual([old?.lineRtl == nil, old?.displayLine == "\u{200F}شمس"], [true, true], "实时活动卡片: 旧内容没有这一项,照以前的画")
+        // 旧扩展读新内容:不认识的那一项跳过,`line` 仍在原处。
+        let earlier = try? JSONDecoder().decode(EarlierState.self, from: JSONEncoder().encode(states[0]))
+        expectEqual(earlier?.line, arabic, "实时活动卡片: 旧扩展照样读得到整句")
     }
 
     // ---- 封面配色 ----
