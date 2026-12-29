@@ -5254,7 +5254,9 @@ func scoredLyricCandidatesStreaming(ctx context.Context, artist, title, album st
 			correctedTitle, retryMethod, titleArtist = titleReverseLookup(ctx, artist, title, album, durationSecs, samples, isrc, chinese)
 		}
 		if correctedTitle != "" && normLoose(correctedTitle) != normLoose(title) {
-			titleUpdate := mergedRoundUpdate(onUpdate, artist, title, album, durationSecs, results)
+			// 只凭时长改写的,搜来的词要跟原名搜到的机器转写对得上,中途推给界面的也先筛,见 titleRewriteReference。
+			ref := newTitleRewriteReference(retryMethod, artist, title, durationSecs, results)
+			titleUpdate := ref.wrap(mergedRoundUpdate(onUpdate, artist, title, album, durationSecs, results))
 			// retryMethod 的两个取值跟 lyricQueryReasonTitleAlbum / lyricQueryReasonTitleSearch
 			// 逐字相同(常量就是照它定的),直接当来路用。
 			titleCtx := withLyricQueryReason(ctx, retryMethod)
@@ -5271,6 +5273,7 @@ func scoredLyricCandidatesStreaming(ctx context.Context, artist, title, album st
 			} else {
 				altNe, altResults = fetchScoredLyricCandidatesStreaming(titleCtx, titleArtist, correctedTitle, album, durationSecs, titleUpdate)
 			}
+			altNe, altResults = ref.adopt(retryMethod, artist, title, correctedTitle, altNe, altResults)
 			// 打上"这一轮是改写标题之后搜的"的标记,好让决策存档事后能认出来(见
 			// scoredLyricCandidateResult.RetryMethod)。必须在 merge **之前**盖:merge 是按源
 			// 挑基础轮/反查轮里更好的那条,盖晚了就分不清最终留下的是哪一轮的了。

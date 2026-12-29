@@ -68,6 +68,10 @@ func titleReverseLookup(ctx context.Context, artist, title, album string, durati
 		log.Printf("lyrics: title-reverse-lookup: artist search picked %q for %q by duration only, but the titles share no word; not using it", searchTitle, title)
 		searchOK = false
 	}
+	if searchOK && titleSearchHanContradicts(artist, title, album, searchTitle) {
+		log.Printf("lyrics: title-reverse-lookup: artist search picked %q for %q by duration only, but the titles share no character; not using it", searchTitle, title)
+		searchOK = false
+	}
 	if searchOK && pinyinTitleContradicts(title, album, searchTitle, chinese) {
 		log.Printf("lyrics: title-reverse-lookup: artist search picked %q for pinyin title %q by duration only, but it does not read that way; not using it", searchTitle, title)
 		searchOK = false

@@ -17,17 +17,18 @@ import (
 // 清掉纯文本。
 //
 // 水位 v2 起拉丁字母对西里尔 / 希腊字母的改写也按读音判;v3 起希伯来、阿拉伯字母的改写也按词判,并清纯文本那一类;v4 起
-// 管按歌词搜改写的那一路,一边去掉虚词后不剩词的曲名也按全部的词判。
-// 见 09 章决策 450、452、462、472。
+// 管按歌词搜改写的那一路,一边去掉虚词后不剩词的曲名也按全部的词判;v5 起歌手泛搜的改写也判两边都是汉字、一个字都不共享的
+// (titleSearchHanContradicts)。
+// 见 09 章决策 450、452、462、472、565。
 
 const (
 	migrationContradictedIdentity        = "contradicted_identity_lyrics"
-	migrationContradictedIdentityVersion = 4
+	migrationContradictedIdentityVersion = 5
 )
 
 // lyricsWinnerIdentityContradicted:产生现在这份歌词的那一槽判决(d,要带明细)里冠军就是现在的来源,而且:
 //   - 冠军来自歌手泛搜、同专辑曲目表、按歌词搜改写曲名之后那一轮(RetryMethod),改写后的曲名跟本地曲名明摆着两首歌
-//     (歌手泛搜按 titleSearchContradicts,同专辑曲目表按 albumPickTitleContradicts,按歌词搜按 lyricSearchTitleContradicts、
+//     (歌手泛搜按 titleSearchContradicts、titleSearchHanContradicts,同专辑曲目表按 albumPickTitleContradicts,按歌词搜按 lyricSearchTitleContradicts、
 //     拼音只认带空格的(判决里没留「这首是中文歌」的线索);同专辑曲目表那一路有近似歌名佐证的,两个曲名本来就共享词);或者
 //   - 冠军是没改写曲名、不是从同一首歌别的写法同步或拿别的写法搜来的(出处不是 song-entity-share)QQ / 酷狗候选,它的歌名过不了本地曲名的歌名闸(lyricTitleAccepted),
 //     又跟本地明摆着两首歌(albumPickTitleContradicts):这样的候选只可能来自两家后备闸里只凭专辑和时长那一档;或者
@@ -42,7 +43,8 @@ func lyricsWinnerIdentityContradicted(key string, e enrichEntry, d *lyricsDecisi
 	artist, title, album := splitEnrichKeyForSearch(key)
 	switch {
 	case d.CorrectedTitle == "":
-	case d.RetryMethod == lyricQueryReasonTitleSearch && titleSearchContradicts(title, album, d.CorrectedTitle):
+	case d.RetryMethod == lyricQueryReasonTitleSearch &&
+		(titleSearchContradicts(title, album, d.CorrectedTitle) || titleSearchHanContradicts(artist, title, album, d.CorrectedTitle)):
 		return true
 	case d.RetryMethod == lyricQueryReasonTitleAlbum && albumPickTitleContradicts(title, album, d.CorrectedTitle):
 		return true
@@ -75,7 +77,7 @@ func plainTextFromContradictedRewrite(key string, e enrichEntry, d *lyricsDecisi
 		e.lyricsFromUser() || e.LyricsSourceChoice != "" || pinned {
 		return false
 	}
-	_, title, album := splitEnrichKeyForSearch(key)
+	artist, title, album := splitEnrichKeyForSearch(key)
 	var plainTitle string
 	for _, c := range d.Candidates {
 		if c.Source == e.PlainLyricsSource && c.Title != "" {
@@ -90,7 +92,7 @@ func plainTextFromContradictedRewrite(key string, e enrichEntry, d *lyricsDecisi
 		var contradicted bool
 		switch q.Reason {
 		case lyricQueryReasonTitleSearch:
-			contradicted = titleSearchContradicts(title, album, q.Title)
+			contradicted = titleSearchContradicts(title, album, q.Title) || titleSearchHanContradicts(artist, title, album, q.Title)
 		case lyricQueryReasonTitleAlbum:
 			contradicted = albumPickTitleContradicts(title, album, q.Title)
 		case lyricQueryReasonTitleLyrics:
