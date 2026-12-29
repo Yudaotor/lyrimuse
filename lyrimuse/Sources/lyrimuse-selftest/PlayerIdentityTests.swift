@@ -1861,7 +1861,7 @@ func runPlayerIdentityTests() {
             .anyListen: (nil, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag, .holdsAnchorLagSeed,
                                 .seedsLagOnLoopRestart, .lagScalesWithRate, .stampsCaptureTime, .arrivesWhole]),
             .pearDesktop: (.youtubeMusic, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag,
-                                           .holdsAnchorLagSeed, .catalogMenuRows]),
+                                           .holdsAnchorLagSeed, .stampsCaptureTime, .catalogMenuRows]),
         ]
         expectEqual(PlaybackPlayer.allCases.count, table.count + 1,
                     "决定表: 新增播放器要在这里补一行,逐项决定它走哪条路(+1 是 .auto)")

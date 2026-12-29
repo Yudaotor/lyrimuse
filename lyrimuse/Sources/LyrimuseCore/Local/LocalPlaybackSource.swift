@@ -2146,11 +2146,11 @@ public final class LocalPlaybackSource: ObservableObject {
         bundleID == PlaybackPlayer.pearDesktop.bundleIdentifier || bundleID == PlaybackPlayer.anyListen.bundleIdentifier
     }
 
-    /// 这份锚点该不该补学到的滞后:any-listen 只有开播写的 0 秒锚点晚,暂停恢复、拖动写的(位置不在开头)是准的。
+    /// 这份锚点该不该补学到的滞后:`holdsAnchorLagSeed` 那几家只有开播写的 0 秒锚点晚,暂停恢复、拖动写的(位置不在开头)是准的。
     /// 换歌都从 0 秒起;位置不在开头的是 Lyrimuse 中途启动时头一次看到的那份。别的播放器照旧都补。
     /// 纯函数,selftest 覆盖。见 02 章决策 464。
     public nonisolated static func anchorLagSeedFitsAnchor(anchorElapsed: Double?, bundleID: String?) -> Bool {
-        guard bundleID == PlaybackPlayer.anyListen.bundleIdentifier, let anchorElapsed else { return true }
+        guard holdsAnchorLagSeed(bundleID: bundleID), let anchorElapsed else { return true }
         return anchorElapsed <= startAnchorMaxElapsedSecs
     }
 

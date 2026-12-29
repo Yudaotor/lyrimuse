@@ -5378,13 +5378,17 @@ public enum MediaControlClient {
     /// 哪些播放器的 media-control 读数带上读到的时刻(见上面那句)。酷狗;Safari 的媒体进程
     /// (它的外推与页面 `currentTime` 逐拍差 0.001s,读数本身就是真值,晚处理多少就差多少);
     /// 跟随重发锚点的播放器(KKBOX、酷我,见 `LocalPlaybackSource.followsRepublishedAnchors`:位置要对齐这份读数,读数得准);
-    /// 汽水(播放中不再重发锚点,换歌那一拍晚处理多少就整首晚多少);
-    /// any-listen(读完系统那份还要查播放队列,晚零点一两秒才处理到,见 02 章决策 464)。
+    /// 汽水(播放中不再重发锚点,换歌那一拍晚处理多少就整首晚多少);`lateHandledReadings` 那几家同理。
     public static func stampsCaptureTime(bundleID: String?) -> Bool {
         correctsFromResetAnchor(bundleID: bundleID) || bundleID == safariMediaProcessBundleID
             || LocalPlaybackSource.followsRepublishedAnchors(bundleID: bundleID) || bundleID == PlaybackPlayer.soda.bundleIdentifier
-            || bundleID == PlaybackPlayer.anyListen.bundleIdentifier
+            || bundleID.map(lateHandledReadings.contains) == true
     }
+    /// 读完系统那份之后还要问播放器自己(播放队列、本机接口、界面),读数隔零点一两秒才处理到,又没有别的机会对齐的几家。
+    /// 见 02 章决策 464。
+    static let lateHandledReadings: Set<String> = [
+        PlaybackPlayer.anyListen.bundleIdentifier, PlaybackPlayer.pearDesktop.bundleIdentifier,
+    ]
     public static let safariMediaProcessBundleID = "com.apple.WebKit.GPU"
 
     /// 系统当选的这份会话记在谁名下。WebKit 的媒体进程每个用到网页的 App 各有一个,bundle id 都是

@@ -2158,7 +2158,7 @@ private func replayAnyListenSeedDroppedAtPause() {
 }
 
 /// 学到的锚点滞后只补开播写的 0 秒锚点:Lyrimuse 中途启动时头一次看到的那份如果是暂停恢复、拖动写的(位置不在开头),它是准的,
-/// 不补。any-listen 没学过时按 0.46 补开播那份。别的播放器(Pear)照旧。见 02 章决策 464。
+/// 不补。any-listen 没学过时按 0.46 补开播那份。别的播放器照旧都补。见 02 章决策 464。
 @MainActor
 private func replayAnchorLagSeedOnlyAtStart() {
     func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
@@ -2172,10 +2172,11 @@ private func replayAnchorLagSeedOnlyAtStart() {
         }
         return rig.shown(at: at(8))
     }
-    let resumed = launch(al, anchor: 40.2, learned: 0.46), started = launch(al, anchor: 0, learned: 0.46), pearResumed = launch(pear, anchor: 40.2, learned: 0.46)
-    expectEqual(near(resumed, 78.2, 0.02), true, "回放·锚点滞后: any-listen 启动时是恢复写的锚点,不补(\(fmt(resumed)))")
-    expectEqual(near(started, 38.46, 0.02), true, "回放·锚点滞后: any-listen 启动时还是开播那份,照补(\(fmt(started)))")
-    expectEqual(near(pearResumed, 78.66, 0.02), true, "回放·锚点滞后: 别的播放器不看锚点位置,照补(\(fmt(pearResumed)))")
+    for bundle in [al, pear] {
+        let resumed = launch(bundle, anchor: 40.2, learned: 0.46), started = launch(bundle, anchor: 0, learned: 0.46)
+        expectEqual(near(resumed, 78.2, 0.02), true, "回放·锚点滞后(\(bundle)): 启动时是恢复写的锚点,不补(\(fmt(resumed)))")
+        expectEqual(near(started, 38.46, 0.02), true, "回放·锚点滞后(\(bundle)): 启动时还是开播那份,照补(\(fmt(started)))")
+    }
     let fresh = launch(al, anchor: 0, learned: nil), freshResumed = launch(al, anchor: 40.2, learned: nil), freshPear = launch(pear, anchor: 0, learned: nil)
     expectEqual(near(fresh, 38.46, 0.02), true, "回放·锚点滞后: any-listen 没学过,开播那份先按 0.46 补(\(fmt(fresh)))")
     expectEqual(near(freshResumed, 78.2, 0.02), true, "回放·锚点滞后: any-listen 没学过,恢复写的锚点不补(\(fmt(freshResumed)))")

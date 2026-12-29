@@ -579,8 +579,8 @@ func runPlaybackPositionTests() {
                         "any-listen 1.5 倍速量到 0.09 的残差: 学进去的是墙钟 0.06")
             expectEqual(LocalPlaybackSource.anchorLagResidualSecs(residual: 0.09, rate: 1.5, bundleID: pear), 0.09, "别的播放器照原样学")
             func fits(_ anchor: Double?, _ bundle: String) -> Bool { LocalPlaybackSource.anchorLagSeedFitsAnchor(anchorElapsed: anchor, bundleID: bundle) }
-            expectEqual([fits(0, al), fits(0.1, al), fits(0.11, al), fits(nil, al), fits(0, pear), fits(48.2, pear)], [true, true, false, true, true, true],
-                        "锚点滞后: 只有 any-listen 只补开头那份锚点")
+            expectEqual([fits(0, al), fits(0.1, al), fits(0.11, al), fits(nil, al), fits(0, pear), fits(48.2, pear)], [true, true, false, true, true, false],
+                        "锚点滞后: any-listen、Pear 只补开头那份锚点")
             expectEqual(fits(48.2, PlaybackPlayer.qqMusic.bundleIdentifier), true, "锚点滞后: 别的播放器不看锚点位置")
             expectEqual([LocalPlaybackSource.anchorLagPrior(bundleID: al), LocalPlaybackSource.anchorLagPrior(bundleID: pear)], [0.46, 0],
                         "锚点滞后: 没学过时只有 any-listen 有起始值")
@@ -2784,14 +2784,14 @@ func runPlaybackPositionTests() {
                     "网页探针整秒读数: Chrome 照旧用")
         expectEqual(BrowserPositionProbe.floorReadingApplies(reportedBundleID: "company.thebrowser.Browser"), true,
                     "网页探针整秒读数: Arc 照旧用")
-        // 读到的时刻只给实测过的播放器盖(决策 41):酷狗、Safari 的媒体进程、汽水、any-listen;别家照旧按处理时刻算。
+        // 读到的时刻只给实测过的播放器盖(决策 41):酷狗、Safari 的媒体进程、汽水,和 `lateHandledReadings` 那两家;别家照旧按处理时刻算。
         expectEqual(MediaControlClient.stampsCaptureTime(bundleID: "com.apple.WebKit.GPU"), true, "读数时刻: Safari 媒体进程盖")
         expectEqual(MediaControlClient.stampsCaptureTime(bundleID: PlaybackPlayer.kugou.bundleIdentifier), true, "读数时刻: 酷狗盖")
         expectEqual(MediaControlClient.stampsCaptureTime(bundleID: "com.google.Chrome"), false, "读数时刻: Chrome 没量过不盖")
         expectEqual(MediaControlClient.stampsCaptureTime(bundleID: PlaybackPlayer.soda.bundleIdentifier), true, "读数时刻: 汽水盖")
         expectEqual([PlaybackPlayer.anyListen, .pearDesktop, .netease, .lxMusic, .qqMusic, .mygoMusic]
                         .map { MediaControlClient.stampsCaptureTime(bundleID: $0.bundleIdentifier) },
-                    [true, false, false, false, false, false], "读数时刻: any-listen 读完还要查播放队列,盖;别家不盖")
+                    [true, true, false, false, false, false], "读数时刻: 读完还要问播放器自己的两家盖,没量过的不盖")
         expectEqual(BrowserPositionProbe.preciseSnapToleranceSecs < LocalPlaybackSource.groundTruthSnapToleranceSecs, true,
                     "探针精确读数: 门槛比整秒读数那档紧")
         // **Safari 的媒体代理进程要被解析成宿主**,否则探针对 Safari 一次都不会出手
