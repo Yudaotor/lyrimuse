@@ -38,6 +38,8 @@ private final class ReplayRig {
     var anyListenMode: MusicPlaybackController.MusicPlaybackMode?
     /// 最近一次撤会话保持结束(线上由 MediaControlClient 记,见 latestGapHoldEnd)。
     var gapHoldEnd: (bundleID: String, at: Date)?
+    /// 事件流报没报过这份锚点(线上由 stream watcher 记,见 MediaControlClient.anchorSeenByStream)。
+    var anchorSeenByStream = true
     private(set) var source: LocalPlaybackSource!
 
     /// `scenario` 只是写给读测试的人看的场景名。
@@ -63,6 +65,7 @@ private final class ReplayRig {
             spotifyProbeConsume: { _, _, _ in nil },
             spotifyProbeRequestConfirmation: { _ in },
             latestAnchorPublishedWhilePaused: { [unowned self] in self.anchorPublishedWhilePaused },
+            anchorSeenByStream: { [unowned self] _, _, _ in self.anchorSeenByStream },
             browserProbeSeeked: { [unowned self] in self.browserSeeked.append($0) },
             browserProbeReread: { [unowned self] _ in self.browserRereads += 1 },
             lxMusicPlaybackRate: { [unowned self] in self.lxRate },
@@ -195,6 +198,8 @@ func runPositionReplayTests() {
     replaySpotifyManualStart()
     replayPearHeldAnchorLag()
     replayAnyListenSeedDroppedAtPause()
+    replayAnchorLagSeedOnlyAtStart()
+    replayMissedStartSignals()
     replayAnyListenLoopRestartSeeded()
     replayAnyListenResumeThenLoopRestart()
     replayAnyListenColdStartZeroRate()
@@ -2150,6 +2155,89 @@ private func replayAnyListenSeedDroppedAtPause() {
     let resumed = rig.shown(at: at(38))
     expectEqual(near(resumed, 27, 0.05), true,
                 "回放·any-listen 锚点滞后: 暂停中跳到 20 秒再恢复,跟新锚点走、不带补的那截(\(resumed.map { String(format: "%.3f", $0) } ?? "nil"))")
+}
+
+/// 学到的锚点滞后只补开播写的 0 秒锚点:Lyrimuse 中途启动时头一次看到的那份如果是暂停恢复、拖动写的(位置不在开头),它是准的,
+/// 不补。any-listen 没学过时按 0.46 补开播那份。别的播放器(Pear)照旧。见 02 章决策 464。
+@MainActor
+private func replayAnchorLagSeedOnlyAtStart() {
+    func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
+    let al = PlaybackPlayer.anyListen.bundleIdentifier, pear = PlaybackPlayer.pearDesktop.bundleIdentifier
+    /// 中途启动后头几拍:锚点位置 `anchor`,启动时已走了 30 秒。
+    func launch(_ bundle: String, anchor: Double, learned: Double?) -> Double? {
+        let rig = ReplayRig("lag-seed-\(bundle)-\(anchor)")
+        if let learned { rig.defaults.set("{\"\(bundle)\":\(learned)}", forKey: "np:anchorLagByPlayer") }
+        for t in stride(from: 0.0, through: 8, by: 2) {
+            rig.tick(mediaControl(bundle, "AL Click E", anchor: anchor, elapsed: anchor + 30 + t, duration: 200), at: at(t))
+        }
+        return rig.shown(at: at(8))
+    }
+    let resumed = launch(al, anchor: 40.2, learned: 0.46), started = launch(al, anchor: 0, learned: 0.46), pearResumed = launch(pear, anchor: 40.2, learned: 0.46)
+    expectEqual(near(resumed, 78.2, 0.02), true, "回放·锚点滞后: any-listen 启动时是恢复写的锚点,不补(\(fmt(resumed)))")
+    expectEqual(near(started, 38.46, 0.02), true, "回放·锚点滞后: any-listen 启动时还是开播那份,照补(\(fmt(started)))")
+    expectEqual(near(pearResumed, 78.66, 0.02), true, "回放·锚点滞后: 别的播放器不看锚点位置,照补(\(fmt(pearResumed)))")
+    let fresh = launch(al, anchor: 0, learned: nil), freshResumed = launch(al, anchor: 40.2, learned: nil), freshPear = launch(pear, anchor: 0, learned: nil)
+    expectEqual(near(fresh, 38.46, 0.02), true, "回放·锚点滞后: any-listen 没学过,开播那份先按 0.46 补(\(fmt(fresh)))")
+    expectEqual(near(freshResumed, 78.2, 0.02), true, "回放·锚点滞后: any-listen 没学过,恢复写的锚点不补(\(fmt(freshResumed)))")
+    expectEqual(near(freshPear, 38, 0.02), true, "回放·锚点滞后: 别的播放器没学过不补(\(fmt(freshPear)))")
+    // 没学过时先补了 0.46、暂停帧量出还差 0.04:学进去的是 0.50,不是从 0 起的 0.04。
+    let rig = ReplayRig("lag-prior-learns")
+    for t in stride(from: 0.0, through: 14, by: 1) {
+        rig.tick(mediaControl(al, "AL Click F", anchor: 0, elapsed: t, duration: 200), at: at(t))
+    }
+    rig.source.replayPlayerStateEvent(at: at(14.5), freeze: true)
+    rig.tick(mediaControl(al, "AL Click F", anchor: 15, elapsed: 15, duration: 200, playing: false, capturedAt: at(14.5)), at: at(14.6))
+    let table = rig.defaults.string(forKey: "np:anchorLagByPlayer") ?? ""
+    expectEqual(near(fmtLag(table, al), 0.5, 0.03), true, "回放·锚点滞后: 头一次学是在 0.46 上接着学(\(table))")
+    // 启动时看到的是 0.5 秒处恢复写的那份:没补过,后面暂停帧差出来的不是开播滞后,不学。
+    let nearStart = ReplayRig("lag-resumed-near-start")
+    nearStart.defaults.set("{\"\(al)\":0.46}", forKey: "np:anchorLagByPlayer")
+    for t in stride(from: 0.0, through: 14, by: 1) {
+        nearStart.tick(mediaControl(al, "AL Click G", anchor: 0.5, elapsed: 0.8 + t, duration: 200), at: at(t))
+    }
+    nearStart.source.replayPlayerStateEvent(at: at(14.5), freeze: true)
+    nearStart.tick(mediaControl(al, "AL Click G", anchor: 15.6, elapsed: 15.6, duration: 200, playing: false, capturedAt: at(14.5)), at: at(14.6))
+    let kept = nearStart.defaults.string(forKey: "np:anchorLagByPlayer") ?? ""
+    expectEqual(near(fmtLag(kept, al), 0.46, 0.001), true, "回放·锚点滞后: 从 0.5 秒处恢复的锚点不当开播样本学(\(kept))")
+}
+
+/// `np:anchorLagByPlayer` 里某一家的值。
+private func fmtLag(_ table: String, _ bundle: String) -> Double? {
+    (try? JSONSerialization.jsonObject(with: Data(table.utf8)) as? [String: Double])?[bundle]
+}
+
+/// 事件流漏了换歌那几行(没有在放信号、也没报过新锚点),只剩轮询读到晚到的 0 秒锚点:网易云按平时晚多少补,之后几拍保持住。
+/// 事件流正常、App 刚启动、别的播放器都不补。洛雪反过来:事件流报过锚点、又一直在放没停过的才补。见 02 章决策 464。
+@MainActor
+private func replayMissedStartSignals() {
+    func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
+    let ne = PlaybackPlayer.netease.bundleIdentifier, lx = PlaybackPlayer.lxMusic.bundleIdentifier
+    func play(_ bundle: String, seen: Bool = false, signalAt: Double? = nil, relaunch: Bool = false,
+              late: Double = 0) -> Double? {
+        let rig = ReplayRig("missed-start-\(bundle)-\(seen)")
+        rig.anchorSeenByStream = seen
+        if !relaunch {
+            for t in stride(from: 0.0, through: 12, by: 2) {
+                rig.tick(mediaControl(bundle, "u got me", anchor: 40, elapsed: 40 + t, duration: 212), at: at(t))
+            }
+        }
+        if let signalAt { rig.source.replayResumeSignal(at: at(signalAt)) }
+        for t in stride(from: 14.0, through: 40, by: 2) {
+            rig.tick(mediaControl(bundle, "Pretty Eyes", anchor: 0, elapsed: t - 13 - (t == 14 ? late : 0), duration: 209), at: at(t))
+        }
+        return rig.shown(at: at(40))
+    }
+    let neLead = LocalPlaybackSource.neteaseMissedSignalLeadSecs, lxLead = LocalPlaybackSource.lxMusicSteadySwitchLeadSecs
+    expectEqual(near(play(ne), 27 + neLead, 0.02), true, "回放·漏了开播信号: 网易云补 \(neLead)、26 秒后还在(\(fmt(play(ne))))")
+    let jitter = play(ne, late: 0.5)
+    expectEqual(near(jitter, 27 + neLead, 0.05), true, "回放·漏了开播信号: 头一拍读数晚 0.5 秒、下一拍追平,补的那截不掉(\(fmt(jitter)))")
+    expectEqual(near(play(ne, seen: true), 27, 0.02), true, "回放·漏了开播信号: 事件流报过这份锚点,不补(\(fmt(play(ne, seen: true))))")
+    expectEqual(near(play(lx, seen: true), 27 + lxLead, 0.02), true, "回放·洛雪直接换歌: 补 \(lxLead)、26 秒后还在(\(fmt(play(lx, seen: true))))")
+    expectEqual(near(play(lx), 27, 0.02), true, "回放·洛雪直接换歌: 事件流没报过锚点,分不出缓冲过没有,不补(\(fmt(play(lx))))")
+    expectEqual(near(play(lx, seen: true, signalAt: 13), 27, 0.02), true, "回放·洛雪直接换歌: 缓冲完出声时才报在放,不补")
+    expectEqual(near(play(lx, seen: true, relaunch: true), 27, 0.02), true, "回放·洛雪直接换歌: App 刚启动不补")
+    expectEqual(near(play(ne, relaunch: true), 27, 0.02), true, "回放·漏了开播信号: App 刚启动说明不了漏没漏,不补(\(fmt(play(ne, relaunch: true))))")
+    expectEqual(near(play(PlaybackPlayer.kkbox.bundleIdentifier), 27, 0.02), true, "回放·漏了开播信号: 别的播放器不补")
 }
 
 /// any-listen 单曲循环:放到曲尾撤会话约 0.5 秒,再从 0 秒报起,这份锚点跟换歌开播那份一样晚。回到开头这一拍按开播补学到的

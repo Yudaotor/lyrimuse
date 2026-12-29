@@ -4288,6 +4288,14 @@ public enum MediaControlClient {
         pruneAnchorSightingsLocked()
     }
 
+    /// 媒体事件流报没报过这一首、位置 `elapsed`、`since` 之后打下的锚点。事件流漏了那一行时只有轮询见过它(目击是 loose 的)。
+    nonisolated static func anchorSeenByStream(trackKey: String, elapsed: Double, since: Date) -> Bool {
+        let head = "\(trackKey)|\(String(format: "%.3f", elapsed))|"
+        anchorSeenLock.lock()
+        defer { anchorSeenLock.unlock() }
+        return anchorSightings.contains { $0.value.tight && $0.value.at >= since && $0.key.hasPrefix(head) }
+    }
+
     /// 这一首记着的位置为 0 的锚点(锚点时刻、最早见到的那一刻),给 IINA 冷启动找轮询没读到的开播那份(`IINAPlayhead.earlierStart`)。
     nonisolated static func zeroAnchorSightings(trackKey: String) -> [IINAPlayhead.Sighting] {
         let head = "\(trackKey)|\(String(format: "%.3f", 0.0))|"
@@ -5370,10 +5378,12 @@ public enum MediaControlClient {
     /// 哪些播放器的 media-control 读数带上读到的时刻(见上面那句)。酷狗;Safari 的媒体进程
     /// (它的外推与页面 `currentTime` 逐拍差 0.001s,读数本身就是真值,晚处理多少就差多少);
     /// 跟随重发锚点的播放器(KKBOX、酷我,见 `LocalPlaybackSource.followsRepublishedAnchors`:位置要对齐这份读数,读数得准);
-    /// 汽水(播放中不再重发锚点,换歌那一拍晚处理多少就整首晚多少)。
+    /// 汽水(播放中不再重发锚点,换歌那一拍晚处理多少就整首晚多少);
+    /// any-listen(读完系统那份还要查播放队列,晚零点一两秒才处理到,见 02 章决策 464)。
     public static func stampsCaptureTime(bundleID: String?) -> Bool {
         correctsFromResetAnchor(bundleID: bundleID) || bundleID == safariMediaProcessBundleID
             || LocalPlaybackSource.followsRepublishedAnchors(bundleID: bundleID) || bundleID == PlaybackPlayer.soda.bundleIdentifier
+            || bundleID == PlaybackPlayer.anyListen.bundleIdentifier
     }
     public static let safariMediaProcessBundleID = "com.apple.WebKit.GPU"
 

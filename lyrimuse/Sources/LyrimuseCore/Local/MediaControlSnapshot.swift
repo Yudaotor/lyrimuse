@@ -49,7 +49,7 @@ public struct MediaControlSnapshot: Decodable {
     /// 电台在这一种配置下完全不生效;现在那条路按曲目探一次 media-control 把判据补回来
     /// (见 `MediaControlClient.radioAwareAppleMusicSnapshot`),见 02 章「电台」一节。
     public let isRadio: Bool?
-    /// 这份读数是什么时候读到的(Spotify 的 AppleScript 那份与酷狗 / Safari 的 media-control 那份填,见 `MediaControlClient.fetchSpotifySnapshot` / `stampsCaptureTime`)。
+    /// 这份读数是什么时候读到的(Spotify 的 AppleScript 那份与 `stampsCaptureTime` 那几家的 media-control 那份填,见 `MediaControlClient.fetchSpotifySnapshot`)。
     /// 读数在后台读到、`LocalPlaybackSource.apply` 在主线程处理,主线程卡半秒多时读数会被记成"半秒前的位置",
     /// 精确档伺服一拍就往回拽。apply 按它把读数补到处理那一刻。nil = 按处理时刻算(其它来源)。
     public var capturedAt: Date? = nil

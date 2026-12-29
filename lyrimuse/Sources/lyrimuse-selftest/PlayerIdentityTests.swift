@@ -1859,7 +1859,7 @@ func runPlayerIdentityTests() {
             .ytmRs: (.youtubeMusic, [.extendedControls, .repeatOne, .favorite, .lateAnchorProbe, .learnsAnchorLag,
                                      .snapsToReportedPosition, .catalogMenuRows]),
             .anyListen: (nil, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag, .holdsAnchorLagSeed,
-                                .seedsLagOnLoopRestart, .lagScalesWithRate, .arrivesWhole]),
+                                .seedsLagOnLoopRestart, .lagScalesWithRate, .stampsCaptureTime, .arrivesWhole]),
             .pearDesktop: (.youtubeMusic, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag,
                                            .holdsAnchorLagSeed, .catalogMenuRows]),
         ]

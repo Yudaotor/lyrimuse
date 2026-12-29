@@ -1595,9 +1595,12 @@ enum DebugDeepLinks {
             ]
         }
         let blockedCommands: [String] = p.blockedCommands.map(\.name).sorted()
-        let position = p.anchor?.extrapolatedPositionMs() ?? p.pausedPositionMs
+        // 位置在这一刻算的:文件落盘要晚几十到几百毫秒,拿它跟外面的时间对时用这一项,别用文件的修改时间。
+        let positionAt = Date()
+        let positionAtMs: Any = Int64((positionAt.timeIntervalSince1970 * 1000).rounded())
+        let position = p.anchor?.extrapolatedPositionMs(now: positionAt) ?? p.pausedPositionMs
         // 界面上的位置和总时长(进度条、剩余时间用的那一对),跟 `positionMs` 的差别是在放那一版比锚点时长长时不在锚点时长处停住。
-        let shownPosition = p.anchor.map { $0.shownPositionMs(playingDurationMs: p.currentDurationMs) } ?? p.pausedPositionMs
+        let shownPosition = p.anchor.map { $0.shownPositionMs(now: positionAt, playingDurationMs: p.currentDurationMs) } ?? p.pausedPositionMs
         let shownDuration = ProgressAnchor.shownDurationMs(anchor: p.anchor, playingDurationMs: p.currentDurationMs)
         return [
             // isActive 在菜单栏面板当 key 时也是真(面板不激活 App);前台是不是本 App 看 isFrontmost。
@@ -1764,6 +1767,7 @@ enum DebugDeepLinks {
                 "playerID": p.currentPlayerID ?? "",
                 "positionMs": position.map { $0 as Any } ?? NSNull(),
                 "shownPositionMs": shownPosition.map { $0 as Any } ?? NSNull(),
+                "positionAtMs": positionAtMs,
                 "shownDurationMs": shownDuration.map { $0 as Any } ?? NSNull(),
                 "anchorDurationMs": p.anchor.map { $0.durationMs as Any } ?? NSNull(),
                 "lineIndex": p.currentLineIndex.map { $0 as Any } ?? NSNull(),

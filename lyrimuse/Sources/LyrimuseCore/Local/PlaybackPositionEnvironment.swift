@@ -34,6 +34,8 @@ public struct PlaybackPositionEnvironment {
     public var spotifyProbeRequestConfirmation: (_ key: String) -> Void
     /// 最近到达的锚点是不是在暂停中发布的(见 `MediaControlClient.latestAnchorPublishedWhilePaused`)。
     public var latestAnchorPublishedWhilePaused: () -> Bool
+    /// 媒体事件流报没报过这一首、这个位置、`since` 之后的锚点(见 `MediaControlClient.anchorSeenByStream`)。
+    public var anchorSeenByStream: (_ trackKey: String, _ elapsed: Double, _ since: Date) -> Bool
     /// 最近一次撤会话保持结束时保持的是哪个播放器、结束在哪一刻(见 `MediaControlClient.latestGapHoldEnd`)。
     public var latestGapHoldEnd: () -> (bundleID: String, at: Date)?
     /// 洛雪配置里的播放速度和改它的时刻(见 `LXMusicPlaybackRate`);只在洛雪在放时问。位置状态机在主线程上,线上只取读快照的
@@ -65,6 +67,7 @@ public struct PlaybackPositionEnvironment {
         spotifyProbeConsume: @escaping (String, Double, Date) -> Double?,
         spotifyProbeRequestConfirmation: @escaping (String) -> Void,
         latestAnchorPublishedWhilePaused: @escaping () -> Bool,
+        anchorSeenByStream: @escaping (String, Double, Date) -> Bool = { _, _, _ in true },
         browserProbeSeeked: @escaping (Date) -> Void = { _ in },
         browserProbeReread: @escaping (String) -> Void = { _ in },
         lxMusicPlaybackRate: @escaping () -> LXMusicPlaybackRate.Setting? = { nil },
@@ -98,6 +101,7 @@ public struct PlaybackPositionEnvironment {
         self.spotifyProbeConsume = spotifyProbeConsume
         self.spotifyProbeRequestConfirmation = spotifyProbeRequestConfirmation
         self.latestAnchorPublishedWhilePaused = latestAnchorPublishedWhilePaused
+        self.anchorSeenByStream = anchorSeenByStream
     }
 
     public static var live: PlaybackPositionEnvironment {
@@ -116,6 +120,7 @@ public struct PlaybackPositionEnvironment {
             spotifyProbeConsume: { SpotifyPositionProbe.shared.consumeCorrection(forKey: $0, rate: $1, now: $2) },
             spotifyProbeRequestConfirmation: { SpotifyPositionProbe.shared.requestConfirmation(forKey: $0) },
             latestAnchorPublishedWhilePaused: { MediaControlClient.latestAnchorPublishedWhilePaused() },
+            anchorSeenByStream: { MediaControlClient.anchorSeenByStream(trackKey: $0, elapsed: $1, since: $2) },
             browserProbeSeeked: { BrowserPositionProbe.shared.discardReadings(before: $0) },
             browserProbeReread: { BrowserPositionProbe.shared.reread(key: $0) },
             lxMusicPlaybackRate: { LXMusicPlaybackRate.shared.cached() },

@@ -578,6 +578,12 @@ func runPlaybackPositionTests() {
             expectEqual(abs(LocalPlaybackSource.anchorLagResidualSecs(residual: 0.09, rate: 1.5, bundleID: al) - 0.06) < 1e-9, true,
                         "any-listen 1.5 倍速量到 0.09 的残差: 学进去的是墙钟 0.06")
             expectEqual(LocalPlaybackSource.anchorLagResidualSecs(residual: 0.09, rate: 1.5, bundleID: pear), 0.09, "别的播放器照原样学")
+            func fits(_ anchor: Double?, _ bundle: String) -> Bool { LocalPlaybackSource.anchorLagSeedFitsAnchor(anchorElapsed: anchor, bundleID: bundle) }
+            expectEqual([fits(0, al), fits(0.1, al), fits(0.11, al), fits(nil, al), fits(0, pear), fits(48.2, pear)], [true, true, false, true, true, true],
+                        "锚点滞后: 只有 any-listen 只补开头那份锚点")
+            expectEqual(fits(48.2, PlaybackPlayer.qqMusic.bundleIdentifier), true, "锚点滞后: 别的播放器不看锚点位置")
+            expectEqual([LocalPlaybackSource.anchorLagPrior(bundleID: al), LocalPlaybackSource.anchorLagPrior(bundleID: pear)], [0.46, 0],
+                        "锚点滞后: 没学过时只有 any-listen 有起始值")
             // 暂停帧晚到(02 章决策 328):真机合盖睡眠,暂停帧时间戳 41.124、屏上位置 41.639 冻在 4.618,冻结值 4.109。
             let frameAt = Date(timeIntervalSince1970: 1_796_258_321.124)
             let frozeAt = Date(timeIntervalSince1970: 1_796_258_321.643)
@@ -2313,6 +2319,35 @@ func runPlaybackPositionTests() {
         let lx = PlaybackPlayer.lxMusic.bundleIdentifier
         expectEqual(near4(neLate(lx, 0, 0.01, 0.55), 0.54), true, "洛雪晚到的开播锚点: 在放早到 0.54 秒就补 0.54")
         expectEqual(neLate(lx, 0, 0.01, 0.02), 0, "洛雪晚到的开播锚点: 在放和锚点同一拍到(《李白》,锚点是准的)不补")
+        // 网易云漏了在放信号:没有信号、或信号是老早的,才按平时晚多少补。
+        func missed(_ bundle: String?, anchor: Double? = 0, rate: Double? = 1, since: TimeInterval? = nil, first: Bool = false,
+                    seen: Bool = false) -> Double {
+            LocalPlaybackSource.missedSignalStartLead(bundleID: bundle, anchorElapsed: anchor, anchorRate: rate, playingSince: since,
+                                                      firstObservation: first, anchorSeenByStream: seen)
+        }
+        let neLead = LocalPlaybackSource.neteaseMissedSignalLeadSecs
+        expectEqual([missed(ne), missed(ne, since: 3.1), missed(ne, since: 2.9), missed(ne, since: 0.4)], [neLead, neLead, 0, 0],
+                    "漏了在放信号: 网易云没信号、信号早过 3 秒才补")
+        expectEqual([missed(ne, anchor: 0.1), missed(ne, anchor: 0.11), missed(ne, anchor: nil)], [neLead, 0, 0],
+                    "漏了在放信号: 只补开头那份锚点")
+        expectEqual([missed(ne, rate: 0), missed(ne, rate: nil)], [0, 0], "漏了在放信号: 速率 0 的第一份是准的,不补")
+        expectEqual([missed(ne, seen: true), missed(ne, first: true)], [0, 0], "漏了在放信号: 事件流报过、头一次看到的不补")
+        expectEqual([missed(lx), missed(qq), missed(kugouID), missed(nil)], [0, 0, 0, 0], "漏了在放信号: 别的播放器不补")
+        // 洛雪手动换歌、不用缓冲:一直在放没停过,0 秒锚点晚约 0.45 秒。
+        func steady(_ bundle: String?, anchor: Double? = 0, raw: Double = 0.3, since: TimeInterval? = 7.9, ended: Bool = false,
+                    first: Bool = false, seen: Bool = true) -> Double {
+            LocalPlaybackSource.lxMusicSteadySwitchLead(bundleID: bundle, anchorElapsed: anchor, rawReported: raw, playingSince: since,
+                                                        previousPlayedToEnd: ended, firstObservation: first, anchorSeenByStream: seen)
+        }
+        let steadyLead = LocalPlaybackSource.lxMusicSteadySwitchLeadSecs
+        expectEqual([steady(lx), steady(lx, since: nil), steady(lx, since: 2)], [steadyLead, steadyLead, steadyLead],
+                    "洛雪直接换歌: 在放早就开始了、没有信号都补")
+        expectEqual([steady(lx, since: 0.3), steady(lx, raw: 4, since: 4.1), steady(lx, raw: 0.01, since: 0.55)], [0, 0, 0],
+                    "洛雪直接换歌: 缓冲过的(在放跟锚点贴着)、归晚到锚点那条的不补")
+        expectEqual([steady(lx, anchor: 5), steady(lx, anchor: nil), steady(lx, ended: true)], [0, 0, 0],
+                    "洛雪直接换歌: 不是开头、自然连播的不补")
+        expectEqual([steady(lx, first: true), steady(lx, seen: false), steady(ne)], [0, 0, 0],
+                    "洛雪直接换歌: 头一次看到、事件流没报过、别的播放器不补")
         // 洛雪自然连播:新歌「在放、进度 0」一拍报齐,声音早约 0.38 秒。
         let lxNatural = { LocalPlaybackSource.lxMusicNaturalStartLead(bundleID: $0, anchorElapsed: $1, rawReported: $2, playingSince: $3,
                                                                        previousPlayedToEnd: $4) }
@@ -2749,11 +2784,14 @@ func runPlaybackPositionTests() {
                     "网页探针整秒读数: Chrome 照旧用")
         expectEqual(BrowserPositionProbe.floorReadingApplies(reportedBundleID: "company.thebrowser.Browser"), true,
                     "网页探针整秒读数: Arc 照旧用")
-        // 读到的时刻只给实测过的播放器盖(决策 41):酷狗、Safari 的媒体进程、汽水;别家照旧按处理时刻算。
+        // 读到的时刻只给实测过的播放器盖(决策 41):酷狗、Safari 的媒体进程、汽水、any-listen;别家照旧按处理时刻算。
         expectEqual(MediaControlClient.stampsCaptureTime(bundleID: "com.apple.WebKit.GPU"), true, "读数时刻: Safari 媒体进程盖")
         expectEqual(MediaControlClient.stampsCaptureTime(bundleID: PlaybackPlayer.kugou.bundleIdentifier), true, "读数时刻: 酷狗盖")
         expectEqual(MediaControlClient.stampsCaptureTime(bundleID: "com.google.Chrome"), false, "读数时刻: Chrome 没量过不盖")
         expectEqual(MediaControlClient.stampsCaptureTime(bundleID: PlaybackPlayer.soda.bundleIdentifier), true, "读数时刻: 汽水盖")
+        expectEqual([PlaybackPlayer.anyListen, .pearDesktop, .netease, .lxMusic, .qqMusic, .mygoMusic]
+                        .map { MediaControlClient.stampsCaptureTime(bundleID: $0.bundleIdentifier) },
+                    [true, false, false, false, false, false], "读数时刻: any-listen 读完还要查播放队列,盖;别家不盖")
         expectEqual(BrowserPositionProbe.preciseSnapToleranceSecs < LocalPlaybackSource.groundTruthSnapToleranceSecs, true,
                     "探针精确读数: 门槛比整秒读数那档紧")
         // **Safari 的媒体代理进程要被解析成宿主**,否则探针对 Safari 一次都不会出手
