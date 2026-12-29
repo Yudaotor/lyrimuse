@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
-	"hash/crc32"
 	"io"
 	"runtime"
 	"slices"
@@ -711,25 +710,45 @@ const lyricsWordFileFormatVersion = 2
 // lyricsWordFileSource:按 in 写格式 f 的逐字文件时用的缓存内容的指纹(恒不为 0;in.yrc 不算,它由别的几项推出)。
 // 括号背景人声接回的写法(parenBGFileFormVersion)也算进来:它变了,接回之后的逐字跟着变。
 func lyricsWordFileSource(f lyricsWordFormat, header string, in lyricsWordFileInput) uint32 {
-	c := crc32.ChecksumIEEE([]byte{lyricsWordFileFormatVersion, parenBGFileFormVersion})
-	parts := []string{string(f), header, in.source, in.lrc, in.nativeYRC, in.bg}
+	return lyricsWordFileSourceOf(f, header, lyricsWordSourceParts{source: in.source, trLang: in.trLang, durationSecs: in.durationSecs,
+		lrc: crcPieceOf(in.lrc), yrc: crcPieceOf(in.nativeYRC), bg: crcPieceOf(in.bg), tr: crcPieceOf(in.tr), roma: crcPieceOf(in.roma)})
+}
+
+// lyricsWordSourceParts:lyricsWordFileInput 里算进指纹的那几项,正文只要校验值和长度。
+type lyricsWordSourceParts struct {
+	source, trLang         string
+	durationSecs           float64
+	lrc, yrc, bg, tr, roma crcPiece
+}
+
+// lyricsWordFileSourceOf 同 lyricsWordFileSource,不用把正文读出来。
+func lyricsWordFileSourceOf(f lyricsWordFormat, header string, in lyricsWordSourceParts) uint32 {
+	var c crcSeq
+	c.byte(lyricsWordFileFormatVersion)
+	c.byte(parenBGFileFormVersion)
+	for _, s := range [...]string{string(f), header, in.source} {
+		c.str(s)
+		c.byte(0)
+	}
+	piece := func(p crcPiece) {
+		c.add(p)
+		c.byte(0)
+	}
+	piece(in.lrc)
+	piece(in.yrc)
+	piece(in.bg)
 	switch f {
 	case lyricsWordTTML:
-		parts = append(parts, in.tr, in.roma, in.trLang)
+		piece(in.tr)
+		piece(in.roma)
+		c.str(in.trLang)
+		c.byte(0)
 	case lyricsWordKRC:
-		parts = append(parts, in.tr)
+		piece(in.tr)
+	case lyricsWordQRC:
+		c.str(strconv.Itoa(int(in.durationSecs + 0.5)))
 	}
-	for _, s := range parts {
-		c = crc32.Update(c, crc32.IEEETable, []byte(s))
-		c = crc32.Update(c, crc32.IEEETable, []byte{0})
-	}
-	if f == lyricsWordQRC {
-		c = crc32.Update(c, crc32.IEEETable, []byte(strconv.Itoa(int(in.durationSecs+0.5))))
-	}
-	if c == 0 {
-		c = 1
-	}
-	return c
+	return max(uint32(c), 1)
 }
 
 // lyricsWordFileEncodes:导出时真的编码了的逐字文件数(没变的文件按指纹跳过,不算)。全量导出结束时有就记一行日志。
@@ -847,6 +866,7 @@ func encodeLyricsWordFile(f lyricsWordFormat, in lyricsWordFileInput) lyricsWord
 type lyricsWordJob struct {
 	base, header string
 	in           lyricsWordFileInput
+	src          lyricsWordSourceParts
 }
 
 // lyricsWordPreEncoded:一条歌词预编好的逐字文件,和顺带算出的括号背景人声接回之后的正文 / 逐字(formed 为 true 时有)。
@@ -878,7 +898,7 @@ func preEncodeLyricsWordFiles(n int, formats []lyricsWordFormat, jobAt func(int)
 				}
 				p := &out[i]
 				for _, f := range formats {
-					src := lyricsWordFileSource(f, job.header, job.in)
+					src := lyricsWordFileSourceOf(f, job.header, job.src)
 					if unchanged(job.base+f.suffix(), src) {
 						continue
 					}

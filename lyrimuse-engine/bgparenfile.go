@@ -1,7 +1,6 @@
 package main
 
 import (
-	"hash/crc32"
 	"slices"
 	"sort"
 	"strconv"
@@ -134,18 +133,23 @@ const parenBGFileFormVersion = 1
 
 // parenBGFileSource:这份缓存原文(文件头、正文、逐字、背景人声)的指纹。不用接回去(没有背景人声、不是拆括号背景人声的源)为 0。
 func parenBGFileSource(header, source, lrc, yrc, bg string) uint32 {
-	if bg == "" || yrc == "" || !lyricSourceSplitsParenBackground(source) {
+	return parenBGFileSourceOf(header, source, crcPieceOf(lrc), crcPieceOf(yrc), crcPieceOf(bg))
+}
+
+// parenBGFileSourceOf 同 parenBGFileSource,正文只要校验值和长度,不用读出来。
+func parenBGFileSourceOf(header, source string, lrc, yrc, bg crcPiece) uint32 {
+	if bg.n == 0 || yrc.n == 0 || !lyricSourceSplitsParenBackground(source) {
 		return 0
 	}
-	c := crc32.ChecksumIEEE([]byte{parenBGFileFormVersion})
-	for _, s := range []string{header, lrc, yrc, bg} {
-		c = crc32.Update(c, crc32.IEEETable, []byte(s))
-		c = crc32.Update(c, crc32.IEEETable, []byte{0})
+	var c crcSeq
+	c.byte(parenBGFileFormVersion)
+	c.str(header)
+	c.byte(0)
+	for _, p := range [...]crcPiece{lrc, yrc, bg} {
+		c.add(p)
+		c.byte(0)
 	}
-	if c == 0 {
-		c = 1
-	}
-	return c
+	return max(uint32(c), 1)
 }
 
 // parenBGSameTrack:两份背景人声轨的行一样(不管先后、空行):存量迁移并进来的按行头排过序,拆分出来的按逐字的行序。

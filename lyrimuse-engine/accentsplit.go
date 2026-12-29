@@ -375,11 +375,23 @@ var (
 
 // refreshAccentCacheWords 按 enrichCache 里全部条目的整行歌词重建第二级证据词表。调用方不能持有 enrichMu。
 // 常驻引擎在 migrateAccentSplits 里建,search-lyrics 在只读加载缓存之后建,运行期不增量更新。
-func refreshAccentCacheWords() {
+func refreshAccentCacheWords() { refreshAccentCacheWordsFrom(nil) }
+
+// refreshAccentCacheWordsFrom:notes 里收过的那几段不再读正文。
+func refreshAccentCacheWordsFrom(notes *accentNotes) {
 	set := accentWordSet{}
 	enrichMu.Lock()
 	for _, e := range enrichCache.all() {
-		set.addText(e.Lyrics.String())
+		if !e.Lyrics.may(bodyFactAccent) {
+			continue
+		}
+		if n, ok := notes.of(e.Lyrics, bodyFieldLyrics); ok {
+			for _, w := range n.words {
+				set[w] = struct{}{}
+			}
+		} else {
+			set.addText(e.Lyrics.String())
+		}
 	}
 	enrichMu.Unlock()
 	accentCacheWordsMu.Lock()
@@ -445,7 +457,8 @@ func currentAccentCacheWords() accentWordSet {
 // migrateYRCWhitespaceTokens 之后 —— 纯空白词条先并进前一个词,repairAccentSplitYRC 才删得到那个空格。
 // 不加水位:真正逐行走一遍的只有带重音字母的条目;词表跟着缓存长,下次启动能证实的更多。
 func migrateAccentSplits() {
-	refreshAccentCacheWords()
+	notes := takeAccentNotes()
+	refreshAccentCacheWordsFrom(notes)
 	cached := currentAccentCacheWords()
 	if configDir() != "" {
 		writeAccentCacheWordsFile(cacheFilePath(accentWordsFileName), cached)
@@ -453,7 +466,8 @@ func migrateAccentSplits() {
 	enrichMu.Lock()
 	fixed := 0
 	for k, e := range enrichCache.all() {
-		if e.ManualLyrics {
+		if e.ManualLyrics || (!e.Lyrics.may(bodyFactLineSplit) && !e.LyricsYRC.may(bodyFactWordSplit)) ||
+			!notes.mayRepair(&e, cached) {
 			continue
 		}
 		yrcText := ""

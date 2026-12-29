@@ -155,18 +155,23 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 		source               string
 		manual               bool
 		credit               lyricsCreditRecord
-		variants             [4]string // 对应 lyricsFileSuffixes,空串表示这个变体没有内容
-		bodies               [4]bodyText
+		bodies               [4]bodyText // 对应 lyricsFileSuffixes
 		bg                   bodyText
-		// cached:缓存里原样的正文 / 逐字,读音是导出用的那份(exportedRomaOf)。背景人声接回去之后跟 variants 不同(parenBGFileForm)。
-		cached       [4]string
-		bgText       string
+		// roma:存着的导出读音(storedExportRoma),.roma.lrc 和 TTML 里的读音都用它;nil = 照原样导出。
+		roma *string
+		// pieces:四种变体内容的校验值和长度,长度 0 表示这个变体没有内容。文件要不要重写只看它,正文没读出来也判得了。
+		pieces       [4]crcPiece
 		durationSecs float64
 		trLang       string
-		// 算导出读音那一格要用的(exportedRomaOf)。
-		kana, songLanguage string
-		romaExport         *string
-		romaExportSrc      uint32
+		header, base string
+		// disambiguated:base 加了哈希后缀(碰撞组)。src:背景人声接回正文那份 .lrc 的指纹(parenBGFileSource),不用接回时为 0。
+		disambiguated bool
+		src           uint32
+		// loaded 为 true 之后 variants / cached / bgText 才有内容。cached 是缓存里原样的正文 / 逐字和导出用的读音,
+		// 背景人声接回去之后跟 variants 不同(parenBGFileForm)。
+		loaded           bool
+		variants, cached [4]string
+		bgText           string
 	}
 	// 只导出几个分组时,不在 onlyFolds 里的条目连拷都不拷:碰撞分组只对要导出的分组有意义,而同一分组的 key 分组键相同、
 	// 必然都在 onlyFolds 里,整组照样算全。只遍历 key,条目约 1.4 KB,按值遍历会把整个缓存拷一遍。见 15 章决策 53。
@@ -191,43 +196,53 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 			// 不导出的话它的歌词(连同手改)只在缓存里,歌词备份和「清空 → 恢复」都带不上(11 章决策 138)。
 			continue
 		}
-		jobs = append(jobs, entryJob{
+		j := entryJob{
 			key: key, artist: artist, title: title, album: album,
 			source: e.LyricsSource, manual: e.ManualLyrics, credit: e.LyricsCredit,
 			bodies: [4]bodyText{e.Lyrics, e.LyricsTr, e.LyricsRoma, e.LyricsYRC}, bg: e.LyricsBG,
-			durationSecs: e.DurationSecs, trLang: e.LyricsTrLang,
-			kana: e.LyricsKana, songLanguage: e.SongLanguage, romaExport: e.LyricsRomaExport, romaExportSrc: e.LyricsRomaExportSrc,
-		})
+			roma: storedExportRoma(key, &e), durationSecs: e.DurationSecs, trLang: e.LyricsTrLang,
+		}
+		for v, t := range j.bodies {
+			j.pieces[v] = t.piece()
+		}
+		if j.roma != nil {
+			j.pieces[2] = crcPieceOf(*j.roma)
+		}
+		jobs = append(jobs, j)
 	}
 	enrichMu.Unlock()
 	if len(jobs) == 0 {
 		return
 	}
-	// 正文可能退回在小文件里:出了锁再读。有一份读不回来就整轮不导出(空串会被当成「这个变体没有」、删掉文件,
-	// 少一条还会改变同名分组的命名),下一次导出再来。
-	for i := range jobs {
-		for v, t := range jobs[i].bodies {
+	// loadJob 把这一条的正文读出来(可能退回在小文件里,不能持着 enrichMu 调)。
+	loadJob := func(j *entryJob) bool {
+		if j.loaded {
+			return true
+		}
+		for v, t := range j.bodies {
+			if v == 2 && j.roma != nil {
+				j.variants[v] = *j.roma
+				continue
+			}
 			s, err := t.load()
 			if err != nil {
-				slog.Error("lyrics export: skipped this round, a lyrics body could not be read back", "key", jobs[i].key)
-				return
+				return false
 			}
-			jobs[i].variants[v] = s
+			j.variants[v] = s
 		}
-		bg, err := jobs[i].bg.load()
+		bg, err := j.bg.load()
 		if err != nil {
-			slog.Error("lyrics export: skipped this round, a lyrics body could not be read back", "key", jobs[i].key)
-			return
+			return false
 		}
-		// 读音那一格写屏上规则算出的那份(指纹对得上时),.roma.lrc 和 TTML 里的读音都用它。
-		j := &jobs[i]
-		j.variants[2] = exportedRomaOf(j.key, j.variants[0], j.variants[2], j.variants[3], bg, j.kana, j.songLanguage,
-			j.manual, j.romaExport, j.romaExportSrc)
-		jobs[i].cached = jobs[i].variants
-		jobs[i].bgText = bg
+		j.cached, j.bgText, j.loaded = j.variants, bg, true
+		return true
+	}
+	wordSourceOf := func(j *entryJob) lyricsWordSourceParts {
+		return lyricsWordSourceParts{source: j.source, trLang: j.trLang, durationSecs: j.durationSecs,
+			lrc: j.pieces[0], tr: j.pieces[1], roma: j.pieces[2], yrc: j.pieces[3], bg: j.bg.piece()}
 	}
 	// wordInputOf:写逐字文件要用的缓存内容(yrc 留空,由调用方填括号背景人声接回之后的那份)。
-	wordInputOf := func(j entryJob) lyricsWordFileInput {
+	wordInputOf := func(j *entryJob) lyricsWordFileInput {
 		return lyricsWordFileInput{artist: j.artist, title: j.title, album: j.album, source: j.source, manual: j.manual, credit: j.credit,
 			nativeYRC: j.cached[3], bg: j.bgText, durationSecs: j.durationSecs,
 			lrc: j.cached[0], tr: j.cached[1], roma: j.cached[2], trLang: j.trLang}
@@ -290,20 +305,57 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 	// (sanitizeLyricsFilename 结果统一转小写)分组,组内 ≥2 个不同 key 撞车的,给
 	// 全部 key(不只是从第二个开始)都加一个确定性哈希后缀——用哈希而非遇到顺序决定,
 	// 不受 Go map 遍历顺序(每次进程重启都随机)影响,同一个 key 每次都落在同一个文件名。
-	byFold := make(map[string][]int, len(jobs))
-	folds := make([]string, len(jobs))
-	for i, j := range jobs {
-		fold := lyricsFileFold(j.key)
-		folds[i] = fold
-		byFold[fold] = append(byFold[fold], i)
+	perFold := make(map[string]int, len(jobs))
+	for i := range jobs {
+		perFold[lyricsFileFold(jobs[i].key)]++
 	}
-	disambiguated := make(map[int]string, len(jobs)) // job 下标 -> 加了哈希后缀的 base
-	for _, idxs := range byFold {
-		if len(idxs) < 2 {
-			continue
+	for i := range jobs {
+		j := &jobs[i]
+		if perFold[lyricsFileFold(j.key)] > 1 {
+			j.base, j.disambiguated = lyricsDisambiguatedBase(j.key), true
+		} else {
+			j.base = sanitizeLyricsFilename(j.key)
 		}
-		for _, idx := range idxs {
-			disambiguated[idx] = lyricsDisambiguatedBase(jobs[idx].key)
+		j.header = lyricsFileHeader(j.artist, j.title, j.album, j.source, j.manual, j.credit)
+		// 括号里拆出来的背景人声接回正文 / 逐字再写(parenBGFileForm)。算一遍要把整首再拆一次核对,只在文件得重新比对时算:
+		// 文件没动过、记录里的缓存原文指纹也一样就跳过。
+		j.src = parenBGFileSourceOf(j.header, j.source, j.pieces[0], j.pieces[3], j.bg.piece())
+	}
+
+	// lineCurrent / wordCurrent:盘上这份文件没动过,而且就是按现在的缓存内容写的。
+	lineCurrent := func(j *entryJob, k int, name string, info fs.FileInfo) bool {
+		if !useState || info == nil {
+			return false
+		}
+		if k == 0 && j.src != 0 {
+			return lyricsFileUnchangedFrom(dir, name, info, j.src)
+		}
+		var sum crcSeq
+		sum.str(j.header)
+		sum.add(j.pieces[k])
+		recorded, unchanged := lyricsFileUnchanged(dir, name, info)
+		return unchanged && recorded == uint32(sum)
+	}
+	wordCurrent := func(name string, info fs.FileInfo, src uint32) bool {
+		return useState && info != nil && lyricsFileUnchangedFrom(dir, name, info, src)
+	}
+	// 只有要重写的条目才读正文。读不回来的有一份就整轮不导出(少写一条会改变同名分组的命名、留下新旧混着的一组),下一次再来。
+	for i := range jobs {
+		j := &jobs[i]
+		current := onlyFolds == nil
+		for k, suffix := range lyricsFileSuffixes[:3] {
+			current = current && (j.pieces[k].n == 0 || lineCurrent(j, k, j.base+suffix, statOf(j.base+suffix)))
+		}
+		if current && j.pieces[3].n > 0 {
+			parts := wordSourceOf(j)
+			for _, f := range wordFormats {
+				name := j.base + f.suffix()
+				current = current && wordCurrent(name, statOf(name), lyricsWordFileSourceOf(f, j.header, parts))
+			}
+		}
+		if !current && !loadJob(j) {
+			slog.Error("lyrics export: skipped this round, a lyrics body could not be read back", "key", j.key)
+			return
 		}
 	}
 
@@ -317,8 +369,8 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 	}
 	if progress != nil {
 		withWords := 0
-		for _, j := range jobs {
-			if j.cached[3] != "" {
+		for i := range jobs {
+			if jobs[i].pieces[3].n > 0 {
 				withWords++
 			}
 		}
@@ -326,36 +378,27 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 	}
 	if onlyFolds == nil {
 		preEncoded = preEncodeLyricsWordFiles(len(jobs), wordFormats, func(i int) (lyricsWordJob, bool) {
-			j := jobs[i]
-			if j.cached[3] == "" {
+			j := &jobs[i]
+			if j.pieces[3].n == 0 {
 				return lyricsWordJob{}, false
 			}
 			if progress != nil {
 				progress.encoded.Add(1)
 			}
-			base, ok := disambiguated[i]
-			if !ok {
-				base = sanitizeLyricsFilename(j.key)
+			if !j.loaded {
+				return lyricsWordJob{}, false
 			}
-			return lyricsWordJob{
-				base: base, header: lyricsFileHeader(j.artist, j.title, j.album, j.source, j.manual, j.credit),
-				in: wordInputOf(j),
-			}, true
-		}, func(name string, src uint32) bool {
-			info := statOf(name)
-			return useState && info != nil && lyricsFileUnchangedFrom(dir, name, info, src)
-		})
+			return lyricsWordJob{base: j.base, header: j.header, in: wordInputOf(j), src: wordSourceOf(j)}, true
+		}, func(name string, src uint32) bool { return wordCurrent(name, statOf(name), src) })
 	}
-	for i, j := range jobs {
-		if onlyFolds != nil && !onlyFolds[folds[i]] {
-			continue
-		}
-		if progress != nil && j.cached[3] != "" {
+nextJob:
+	for i := range jobs {
+		j := &jobs[i]
+		if progress != nil && j.pieces[3].n > 0 {
 			progress.written.Add(1)
 		}
-		base, ok := disambiguated[i]
-		if !ok {
-			base = sanitizeLyricsFilename(j.key)
+		base, header, src := j.base, j.header, j.src
+		if !j.disambiguated {
 			// 碰撞组缩回这一个 key 之后,它当初那份带哈希后缀的文件没人管了:导入按头部认身份,状态记录一失效
 			// 就可能拿这份旧内容把新写的顶掉。名字是按这个 key 算的,确定是它自己的。
 			hashed := lyricsDisambiguatedBase(j.key)
@@ -383,10 +426,6 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 				remove(untruncated + suffix)
 			}
 		}
-		header := lyricsFileHeader(j.artist, j.title, j.album, j.source, j.manual, j.credit)
-		// 括号里拆出来的背景人声接回正文 / 逐字再写(parenBGFileForm)。算一遍要把整首再拆一次核对,只在文件得重新比对时算:
-		// 文件没动过、记录里的缓存原文指纹也一样就跳过。
-		src := parenBGFileSource(header, j.source, j.cached[0], j.cached[3], j.bgText)
 		formed := src == 0
 		if preEncoded != nil && preEncoded[i].formed {
 			j.variants[0], j.variants[3] = preEncoded[i].fileLRC, preEncoded[i].fileYRC
@@ -444,14 +483,18 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 		}
 		for k, suffix := range lyricsFileSuffixes[:3] {
 			name := base + suffix
-			if j.cached[k] == "" {
+			if j.pieces[k].n == 0 {
 				remove(name)
 				continue
 			}
 			info := statOf(name)
 			fileForm := src != 0 && k == 0
-			if fileForm && useState && info != nil && lyricsFileUnchangedFrom(dir, name, info, src) {
+			if lineCurrent(j, k, name, info) {
 				continue
+			}
+			if !loadJob(j) {
+				slog.Error("lyrics export: skipped an entry, a lyrics body could not be read back", "key", j.key)
+				continue nextJob
 			}
 			fileSrc := uint32(0)
 			if fileForm {
@@ -467,7 +510,7 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 		// 逐字按设置写成一种或几种格式(lyricswordformat.go),设置里没有的格式的文件删掉。每份文件记下写它时缓存内容的指纹,
 		// 文件没动过、指纹也一样就不再编码(QRC 那层 3DES 每首都算一遍太慢)。先写后删:写一种格式时,别的格式那份按记录
 		// 还是照同样的缓存内容写的(没动过、指纹对得上),新写的这份修改时间就沿用它的 —— 换格式时整库的更新时间不跳到这一刻。
-		win := wordInputOf(j)
+		parts := wordSourceOf(j)
 		inheritWordTime := func(f lyricsWordFormat) func() time.Time {
 			return func() time.Time {
 				var t time.Time
@@ -477,7 +520,7 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 					if g == f || !useState || sinfo == nil || !sinfo.ModTime().After(t) {
 						continue
 					}
-					if lyricsFileUnchangedFrom(dir, sname, sinfo, lyricsWordFileSource(g, header, win)) {
+					if lyricsFileUnchangedFrom(dir, sname, sinfo, lyricsWordFileSourceOf(g, header, parts)) {
 						t = sinfo.ModTime()
 					}
 				}
@@ -486,13 +529,17 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 		}
 		for _, f := range lyricsWordFormatsAll {
 			name := base + f.suffix()
-			if j.cached[3] == "" || !slices.Contains(wordFormats, f) {
+			if j.pieces[3].n == 0 || !slices.Contains(wordFormats, f) {
 				continue
 			}
 			info := statOf(name)
-			wsrc := lyricsWordFileSource(f, header, win)
-			if useState && info != nil && lyricsFileUnchangedFrom(dir, name, info, wsrc) {
+			wsrc := lyricsWordFileSourceOf(f, header, parts)
+			if wordCurrent(name, info, wsrc) {
 				continue
+			}
+			if !loadJob(j) {
+				slog.Error("lyrics export: skipped an entry, a lyrics body could not be read back", "key", j.key)
+				continue nextJob
 			}
 			var enc lyricsWordEncoded
 			ok := false
@@ -501,7 +548,7 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 			}
 			if !ok {
 				form()
-				in := win
+				in := wordInputOf(j)
 				in.yrc = j.variants[3]
 				enc = encodeLyricsWordFile(f, in)
 			}
@@ -514,7 +561,7 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 				func(b []byte) bool { return lyricsWordFileRecognized(f, b) }, inheritWordTime(f))
 		}
 		for _, f := range lyricsWordFormatsAll {
-			if j.cached[3] == "" || !slices.Contains(wordFormats, f) {
+			if j.pieces[3].n == 0 || !slices.Contains(wordFormats, f) {
 				remove(base + f.suffix())
 			}
 		}

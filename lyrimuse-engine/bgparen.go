@@ -723,6 +723,11 @@ func migrateParenBackground() {
 		if e.ManualLyrics || e.Instrumental || !lyricSourceSplitsParenBackground(e.LyricsSource) || e.LyricsYRC.IsZero() {
 			continue
 		}
+		// 拆正文要正文和逐字都有拆得开的行;清译文 / 罗马音要有背景人声、它们自己也有清得掉的行。
+		if !(e.Lyrics.may(bodyFactParen) && e.LyricsYRC.may(bodyFactWordParen)) &&
+			(e.LyricsBG.IsZero() || !e.LyricsTr.may(bodyFactAuxParen) && !e.LyricsRoma.may(bodyFactAuxParen)) {
+			continue
+		}
 		lrc, yrc := e.Lyrics.String(), e.LyricsYRC.String()
 		changed := false
 		stamps := map[int]bool{}

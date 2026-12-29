@@ -8,8 +8,10 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
+	"unsafe"
 	"weak"
 )
 
@@ -22,7 +24,8 @@ import (
 //   - 零值是空。bodyText 不可比较(== 编不过):比内容用 Equal,取内容用 String(),后者可能读一次小文件。
 //   - 内容相同的正文共用一个 bodyBlob(bt 按摘要去重):reflect.DeepEqual 比条目时碰到同一个指针直接判等,
 //     别改成每次新建 —— 那样内容相同的两份正文在 DeepEqual 里永远不等。
-//   - 只有常驻引擎启动收尾之后才真的退回(enableBodyEviction);一次性命令里的正文一直常驻。
+//   - 只有常驻引擎才真的退回;一次性命令里的正文一直常驻。常驻引擎从加载主缓存起就边补边退(evictBodiesWhileLoading),
+//     启动那串迁移读回来的先留在内存(一份正文最多多读一次小文件),启动收尾时(enableBodyEviction)再全部退回。
 //   - 任何改写 / 挪走 / 删除某一首正文小文件的地方,动手前先 pinBodiesAt(那个路径, 新内容):把退回到这份文件、
 //     新内容里又没有同样一块的正文先读回内存。拷在别处的旧条目(改之前留的快照)因此永远读得回原来的内容。
 type bodyText struct {
@@ -48,6 +51,8 @@ type bodyBlob struct {
 	n    int
 	text atomic.Pointer[string] // nil = 已退回,内容在 loc 指的小文件里
 	loc  atomic.Pointer[bodyLoc]
+	crc  uint32        // 内容的 CRC32(IEEE),落盘的校验值和指纹由它合成,不用读正文(crccombine.go)
+	fact atomic.Uint32 // 内容标记,见 bodyfacts.go
 }
 
 // bodyLoc 一块退回的正文在哪:path 那份小文件的 field 块。
@@ -78,16 +83,52 @@ func bt(s string) bodyText {
 	if s == "" {
 		return bodyText{}
 	}
+	t, _ := internBody(s, func(b *bodyBlob) { b.text.Store(&s) })
+	return t
+}
+
+// btFromSide 刚从 path 那份小文件的 field 块读出来的正文,记成就在那里。退回打开时不常驻:s 只在这次调用里用,
+// 调用方可以复用它指的缓冲区;要常驻时拷一份。
+func btFromSide(s []byte, path string, field bodyField) bodyText {
+	if len(s) == 0 {
+		return bodyText{}
+	}
+	text := unsafe.String(unsafe.SliceData(s), len(s))
+	evict := bodyEvictionOn.Load()
+	t, fresh := internBody(text, func(b *bodyBlob) {
+		if evict {
+			b.loc.Store(&bodyLoc{path: path, field: field}) // 进表之前就有位置:别的协程按内容取到它时读得回来
+		} else {
+			kept := strings.Clone(text)
+			b.text.Store(&kept)
+		}
+	})
+	if evict {
+		t.noteFacts(text, field)
+		if field == bodyFieldLyrics || field == bodyFieldYRC {
+			noteAccents(t, text, field)
+		}
+	}
+	if fresh && evict {
+		registerBodyLocation(t.b, path)
+	} else {
+		locateBody(t, path, field)
+	}
+	return t
+}
+
+// internBody 内容是 s 的那个 bodyBlob;没有就新建一个(fresh=true),fill 填上内容或位置之后才放进去重表。
+func internBody(s string, fill func(*bodyBlob)) (t bodyText, fresh bool) {
 	k := bodyBlobKey{sum: bodySum(s), n: len(s)}
 	bodyInternMu.Lock()
 	defer bodyInternMu.Unlock()
 	if w, ok := bodyIntern[k]; ok {
 		if b := w.Value(); b != nil {
-			return bodyText{b: b}
+			return bodyText{b: b}, false
 		}
 	}
-	b := &bodyBlob{sum: k.sum, n: k.n}
-	b.text.Store(&s)
+	b := &bodyBlob{sum: k.sum, n: k.n, crc: crcPieceOf(s).crc}
+	fill(b)
 	bodyIntern[k] = weak.Make(b)
 	runtime.AddCleanup(b, func(k bodyBlobKey) {
 		bodyInternMu.Lock()
@@ -96,7 +137,15 @@ func bt(s string) bodyText {
 		}
 		bodyInternMu.Unlock()
 	}, k)
-	return bodyText{b: b}
+	return bodyText{b: b}, true
+}
+
+// piece 内容的校验值和字节数,不读文件。
+func (t bodyText) piece() crcPiece {
+	if t.b == nil {
+		return crcPiece{}
+	}
+	return crcPiece{crc: t.b.crc, n: t.b.n}
 }
 
 func (t bodyText) IsZero() bool { return t.b == nil }
@@ -188,9 +237,40 @@ var (
 	bodyRegMu sync.Mutex
 	// bodyLocated 按小文件路径登记定位到它的正文;弱引用,条目和快照都不再拿着时自然消失。
 	bodyLocated = map[string][]weak.Pointer[bodyBlob]{}
-	// bodyEvictionOn 常驻引擎启动收尾后打开:定位的同时就退回。
+	// bodyEvictionOn 只有常驻引擎打开:定位的同时就退回。
 	bodyEvictionOn atomic.Bool
+	// bodyKeepReadBack 启动期间打开:读回来的那份小文件里的正文先留在内存,免得每道迁移都把全库小文件读一遍。
+	bodyKeepReadBack atomic.Bool
 )
+
+// evictBodiesWhileLoading 常驻引擎加载主缓存之前调:补回的正文确认跟小文件一致就不常驻。
+func evictBodiesWhileLoading() {
+	bodyEvictionOn.Store(true)
+	bodyKeepReadBack.Store(true)
+}
+
+func registerBodyLocation(b *bodyBlob, path string) {
+	bodyRegMu.Lock()
+	bodyLocated[path] = append(bodyLocated[path], weak.Make(b))
+	bodyRegMu.Unlock()
+}
+
+// keepReadBack 把 path 那份小文件里登记着的正文都留在内存,到 enableBodyEviction 为止。
+func keepReadBack(path string, body *enrichBody) {
+	bodyRegMu.Lock()
+	defer bodyRegMu.Unlock()
+	for _, w := range bodyLocated[path] {
+		b := w.Value()
+		if b == nil || b.text.Load() != nil {
+			continue
+		}
+		if l := b.loc.Load(); l != nil && l.path == path {
+			if s := body.field(l.field); len(s) == b.n && bodySum(s) == b.sum {
+				b.text.Store(&s)
+			}
+		}
+	}
+}
 
 // locateBody 记下 t 的内容就在 path 的 field 块(调用方已确认逐字节相同)。退回打开时同时丢掉常驻的内容。
 func locateBody(t bodyText, path string, field bodyField) {
@@ -200,9 +280,7 @@ func locateBody(t bodyText, path string, field bodyField) {
 	}
 	if l := b.loc.Load(); l == nil || l.path != path || l.field != field {
 		b.loc.Store(&bodyLoc{path: path, field: field})
-		bodyRegMu.Lock()
-		bodyLocated[path] = append(bodyLocated[path], weak.Make(b))
-		bodyRegMu.Unlock()
+		registerBodyLocation(b, path)
 	}
 	if bodyEvictionOn.Load() {
 		b.text.Store(nil)
@@ -211,6 +289,8 @@ func locateBody(t bodyText, path string, field bodyField) {
 
 // enableBodyEviction 打开退回,把已经定位过的正文全部退回。常驻引擎启动收尾时调一次。
 func enableBodyEviction() {
+	bodyKeepReadBack.Store(false)
+	takeAccentNotes()
 	bodyEvictionOn.Store(true)
 	bodyRegMu.Lock()
 	defer bodyRegMu.Unlock()
@@ -267,10 +347,8 @@ func pinBodiesAt(path string, next *enrichBody) bool {
 			continue
 		}
 		if cur == nil {
-			data, err := os.ReadFile(path)
-			if err == nil {
-				cur = parseEnrichBody(data)
-			} else {
+			var err error
+			if cur, err = readEnrichBodyChecked(path); err != nil {
 				noteFileErr("read", path, err)
 			}
 			if cur == nil {
@@ -330,13 +408,18 @@ func readLocatedBody(b *bodyBlob) (string, bool) {
 		return s, true
 	}
 	bodyFileReads.Add(1)
-	data, err := os.ReadFile(l.path)
+	body, err := readEnrichBodyChecked(l.path)
+	if err == nil && body == nil {
+		_, err = os.Stat(l.path)
+	}
 	if err != nil {
 		noteFileErr("read", l.path, err)
 		return "", false
 	}
-	body := parseEnrichBody(data)
 	rememberBodyFile(l.path, body)
+	if body != nil && bodyKeepReadBack.Load() {
+		keepReadBack(l.path, body)
+	}
 	return match(body)
 }
 
@@ -430,6 +513,11 @@ func (b *enrichBody) field(f bodyField) string {
 // bodyFieldsOf 条目上六块正文,顺序同 bodyField。
 func (e *enrichEntry) bodyFieldsOf() [bodyFieldCount]bodyText {
 	return [bodyFieldCount]bodyText{e.Lyrics, e.LyricsTr, e.LyricsRoma, e.LyricsYRC, e.PlainLyrics, e.LyricsBG}
+}
+
+func (e *enrichEntry) setBodyFields(f *[bodyFieldCount]bodyText) {
+	e.Lyrics, e.LyricsTr, e.LyricsRoma = f[bodyFieldLyrics], f[bodyFieldTr], f[bodyFieldRoma]
+	e.LyricsYRC, e.PlainLyrics, e.LyricsBG = f[bodyFieldYRC], f[bodyFieldPlain], f[bodyFieldBG]
 }
 
 // bodySidePath dir 里 key 那份小文件的路径。

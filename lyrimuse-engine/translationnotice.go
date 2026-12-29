@@ -9,7 +9,7 @@ import (
 // 的行,其余行原样保留;没有这种行时返回 (原文, false)。删完不够 isTimedLRC 的门槛就返回空串,
 // 跟各源出口「不够 3 行带戳当没有」同一口径。
 func stripTranslationNotices(tr string) (string, bool) {
-	if !strings.Contains(tr, "著作权") && !strings.Contains(tr, "歌词翻译由") {
+	if !translationNoticeSuspect(tr) {
 		return tr, false
 	}
 	lines := strings.Split(tr, "\n")
@@ -33,6 +33,11 @@ func stripTranslationNotices(tr string) (string, bool) {
 	return stripped, true
 }
 
+// translationNoticeSuspect 有没有声明行里一定会出现的字样;没有就不用逐行看。
+func translationNoticeSuspect(tr string) bool {
+	return strings.Contains(tr, "著作权") || strings.Contains(tr, "歌词翻译由")
+}
+
 // migrateTranslationNotices 对存量 enrich 缓存的 lyrics_tr 跑一遍
 // stripTranslationNotices。源头(qq.go 两个译文出口、kugou.go krcLanguageTrackToLRC)
 // 已经在剔,这一步只管已经落盘的。
@@ -44,6 +49,9 @@ func migrateTranslationNotices() {
 	enrichMu.Lock()
 	fixed := 0
 	for k, e := range enrichCache.all() {
+		if !e.LyricsTr.may(bodyFactNotice) {
+			continue
+		}
 		tr, ok := stripTranslationNotices(e.LyricsTr.String())
 		if !ok {
 			continue

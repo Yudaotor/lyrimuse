@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"hash/crc32"
 	"io"
 	"log"
 	"log/slog"
@@ -121,39 +120,42 @@ func enrichBodiesDirFor(cachePath string) string {
 // 免得「a|bc」和「ab|c」撞成同一个值。背景人声(LyricsBG)只在非空时接在五个字段后面算进去:没有背景
 // 人声的条目校验值跟加这个字段之前一样,存量正文文件不用重写。App 侧 EnrichCacheSlim.bodyCRC 同一算法。
 //
-// 每次整份落盘都要给全部条目算一遍(几千条、上百 MB 正文),所以正文拷进池里复用的缓冲区再算,
-// 别写成 hash.Write([]byte(s)):经接口调用的转换每次都在堆上复制一整份正文,实测一次落盘因此多分配
-// 一百多 MB。见 09 章决策 112。
+// 每次整份落盘都要给全部条目算一遍,由各块记着的校验值合成,不读正文(crccombine.go)。
 func enrichBodyCRC(e enrichEntry) uint32 {
-	if e.Lyrics.IsZero() && e.LyricsTr.IsZero() && e.LyricsRoma.IsZero() && e.LyricsYRC.IsZero() && e.PlainLyrics.IsZero() &&
-		e.LyricsBG.IsZero() {
-		return 0
+	var pieces [bodyFieldCount]crcPiece
+	for f, t := range e.bodyFieldsOf() {
+		pieces[f] = t.piece()
 	}
-	return bodyCRCOf([bodyFieldCount]string{e.Lyrics.String(), e.LyricsTr.String(), e.LyricsRoma.String(), e.LyricsYRC.String(),
-		e.PlainLyrics.String(), e.LyricsBG.String()})
+	return bodyCRCOfPieces(&pieces)
+}
+
+func bodyCRCOfPieces(pieces *[bodyFieldCount]crcPiece) uint32 {
+	n, any := len(pieces), false
+	if pieces[bodyFieldBG].n == 0 {
+		n--
+	}
+	var c crcSeq
+	for _, p := range pieces[:n] {
+		any = any || p.n > 0
+		c.add(p)
+		c.byte(0)
+	}
+	switch {
+	case !any:
+		return 0
+	case c == 0:
+		return 1 // 极小概率算出 0,跟「没有正文」区分开
+	}
+	return uint32(c)
 }
 
 // bodyCRCOf 六块正文(顺序同 bodyField)的校验值,算法同 enrichBodyCRC;全空为 0。
 func bodyCRCOf(fields [bodyFieldCount]string) uint32 {
-	if fields == [bodyFieldCount]string{} {
-		return 0
+	var pieces [bodyFieldCount]crcPiece
+	for f, s := range fields {
+		pieces[f] = crcPieceOf(s)
 	}
-	bp := enrichBodyCRCBufs.Get().(*[]byte)
-	var c uint32
-	n := len(fields)
-	if fields[bodyFieldBG] == "" {
-		n--
-	}
-	for _, s := range fields[:n] {
-		b := append(append((*bp)[:0], s...), 0)
-		c = crc32.Update(c, crc32.IEEETable, b)
-		*bp = b
-	}
-	enrichBodyCRCBufs.Put(bp)
-	if c != 0 {
-		return c
-	}
-	return 1 // 极小概率算出 0,跟「没有正文」区分开
+	return bodyCRCOfPieces(&pieces)
 }
 
 // sanitizeEnrichBody 把正文里的非法 UTF-8 字节换成 U+FFFD(跟 json 落盘的结果一样),并按换过的内容重算校验值;
@@ -170,43 +172,6 @@ func sanitizeEnrichBody(b enrichBody) (enrichBody, bool) {
 		b.CRC = bodyCRCOf(b.fields())
 	}
 	return b, changed
-}
-
-// enrichBodyCRCBufs:enrichBodyCRC 的拷贝缓冲区。加载时正文小文件是并发校验的,不能共用一块。
-var enrichBodyCRCBufs = sync.Pool{New: func() any { b := make([]byte, 0, 64<<10); return &b }}
-
-// enrichBodyCRCMemo 上次算校验值时每首的六块正文(按 bodyBlob 指针认)和结果。内容相同的正文共用一个 bodyBlob,
-// 指针没变就是内容没变,直接用上次的值,不必把退回的正文读回来再算。调用方持 enrichSaveMu。
-var enrichBodyCRCMemo map[string]bodyCRCMemo
-
-type bodyCRCMemo struct {
-	blobs [bodyFieldCount]*bodyBlob
-	crc   uint32
-}
-
-func bodyBlobsOf(e *enrichEntry) (out [bodyFieldCount]*bodyBlob) {
-	for i, t := range e.bodyFieldsOf() {
-		out[i] = t.b
-	}
-	return out
-}
-
-// noteBodyCRC 记下 e 这六块正文的校验值是 crc(补正文时用文件里记的)。
-func noteBodyCRC(k string, e *enrichEntry, crc uint32) {
-	if enrichBodyCRCMemo == nil {
-		enrichBodyCRCMemo = map[string]bodyCRCMemo{}
-	}
-	enrichBodyCRCMemo[k] = bodyCRCMemo{blobs: bodyBlobsOf(e), crc: crc}
-}
-
-func enrichBodyCRCMemoized(k string, e *enrichEntry) uint32 {
-	blobs := bodyBlobsOf(e)
-	if m, ok := enrichBodyCRCMemo[k]; ok && m.blobs == blobs {
-		return m.crc
-	}
-	crc := enrichBodyCRC(*e)
-	noteBodyCRC(k, e, crc)
-	return crc
 }
 
 // locateEntryBodies 条目上跟 body(path 那份小文件)里同一块逐字节相同的正文,记成就在那里(见 bodytext.go)。
@@ -333,13 +298,8 @@ func seedEnrichBodyCRCs() {
 // writeEnrichBodies 写正文有变化的那几首的小文件,返回全部 key 的校验值(给索引用)。调用方持 enrichSaveMu。
 func writeEnrichBodies(snapshot enrichMap) map[string]uint32 {
 	crcs := make(map[string]uint32, snapshot.size())
-	for k := range enrichBodyCRCMemo {
-		if !snapshot.has(k) {
-			delete(enrichBodyCRCMemo, k)
-		}
-	}
 	for k, e := range snapshot.all() {
-		crc := enrichBodyCRCMemoized(k, &e)
+		crc := enrichBodyCRC(e)
 		if s, ok := enrichBodySanitizedCRCs[k]; ok && s.raw == crc {
 			crc = s.file
 		}
@@ -382,7 +342,7 @@ func writeEnrichBodies(snapshot enrichMap) map[string]uint32 {
 		}
 		body, err := enrichBodyOf(e, crc)
 		if err == nil {
-			// 校验值来自按 blob 指针的备忘,写之前按要写的内容核一遍:对不上就别把一份自相矛盾的小文件写下去。
+			// 校验值由各块记着的合成,写之前按要写的内容核一遍:对不上就别把一份自相矛盾的小文件写下去。
 			want := crc
 			if s, ok := enrichBodySanitizedCRCs[k]; ok && s.file == crc {
 				want = s.raw

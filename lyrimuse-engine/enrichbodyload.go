@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"log"
 	"log/slog"
 	"os"
@@ -28,7 +27,8 @@ import (
 //     (`importLyricsFromFiles`),那里有主歌词 / 译文 / 罗马音 / 逐字这几种文件,能补回来的都会补回来。
 //     这几首记进 enrichBodiesToRewrite,下一次保存不管正文变没变都重写正文小文件。
 //
-// 正文小文件并发读(8000 多个小文件串行读要一秒多,比读一份完整格式的主缓存还慢)。
+// 正文小文件并发读(8000 多个小文件串行读要一秒多,比读一份完整格式的主缓存还慢)。常驻引擎读完一份就只留校验值、
+// 标记和位置(btFromSide),全库正文不在内存里过一遍。
 
 // enrichBodyLoadWorkers 并发读正文小文件的上限。
 const enrichBodyLoadWorkers = 8
@@ -91,8 +91,13 @@ func hydrateEnrichBodies(m enrichMap, dir string) bodyHydrateStats {
 	if len(keys) == 0 {
 		return st
 	}
-	bodies := make([]*enrichBody, len(keys))
-	readErrs := make([]error, len(keys))
+	type loaded struct {
+		ok     bool
+		crc    uint32
+		fields [bodyFieldCount]bodyText
+		err    error
+	}
+	bodies := make([]loaded, len(keys))
 	workers := min(enrichBodyLoadWorkers, runtime.NumCPU(), len(keys))
 	next := make(chan int)
 	var wg sync.WaitGroup
@@ -100,8 +105,17 @@ func hydrateEnrichBodies(m enrichMap, dir string) bodyHydrateStats {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			buf := bodyFileBufs.Get().(*bodyFileBuf)
+			defer buf.release()
 			for i := range next {
-				bodies[i], readErrs[i] = readEnrichBodyChecked(bodySidePath(dir, keys[i]))
+				path, b := bodySidePath(dir, keys[i]), &bodies[i]
+				if b.ok, b.err = buf.load(path); !b.ok {
+					continue
+				}
+				b.crc = buf.crc
+				for f, s := range buf.fields {
+					b.fields[f] = btFromSide(s, path, bodyField(f))
+				}
 			}
 		}()
 	}
@@ -115,9 +129,9 @@ func hydrateEnrichBodies(m enrichMap, dir string) bodyHydrateStats {
 		e := m.at(k)
 		want := e.BodyCRC
 		e.BodyCRC, e.BodyFields = 0, 0
-		switch b := bodies[i]; {
-		case b == nil:
-			if readErrs[i] != nil {
+		switch b := &bodies[i]; {
+		case !b.ok:
+			if b.err != nil {
 				st.unreadable = append(st.unreadable, bodySidePath(dir, k))
 			}
 			st.missing++
@@ -133,11 +147,8 @@ func hydrateEnrichBodies(m enrichMap, dir string) bodyHydrateStats {
 				st.missingKeys = append(st.missingKeys, k)
 			}
 		default:
-			e.Lyrics, e.LyricsTr, e.LyricsRoma, e.LyricsYRC, e.PlainLyrics = bt(b.Lyrics), bt(b.LyricsTr), bt(b.LyricsRoma), bt(b.LyricsYRC), bt(b.PlainLyrics)
-			e.LyricsBG = bt(b.LyricsBG)
-			locateEntryBodies(&e, bodySidePath(dir, k), b)
-			noteBodyCRC(k, &e, b.CRC)
-			if b.CRC == want {
+			e.setBodyFields(&b.fields)
+			if b.crc == want {
 				st.restored++
 			} else {
 				st.newer++
@@ -147,29 +158,4 @@ func hydrateEnrichBodies(m enrichMap, dir string) bodyHydrateStats {
 	}
 	noteEnrichBodiesToRewrite(st.missingSet)
 	return st
-}
-
-// readEnrichBodyChecked 读一份正文小文件,自洽才返回(不存在、解不开、校验值对不上内容都是 nil);
-// 另外交回「文件在、却读不出来」的 I/O 错误(不存在、内容坏了都不算)。
-func readEnrichBodyChecked(path string) (*enrichBody, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, nil
-		}
-		return nil, err
-	}
-	return parseEnrichBody(data), nil
-}
-
-// parseEnrichBody 解一份正文小文件的内容,自洽才返回。
-func parseEnrichBody(data []byte) *enrichBody {
-	var b enrichBody
-	if json.Unmarshal(data, &b) != nil || b.CRC == 0 {
-		return nil
-	}
-	if bodyCRCOf(b.fields()) != b.CRC {
-		return nil
-	}
-	return &b
 }

@@ -12,15 +12,27 @@ import (
 	"weak"
 )
 
+// resetBodyTablesForTest 清空定位登记表和去重表。退回是按登记表整个来的,去重是按内容整个进程共用的:不清的话,别的测试定位在
+// 已经删掉的临时目录里的正文会被一起退回,再有测试用到同一段文字就拿到一份读不回来的。
+func resetBodyTablesForTest() {
+	bodyRegMu.Lock()
+	bodyLocated = map[string][]weak.Pointer[bodyBlob]{}
+	bodyRegMu.Unlock()
+	bodyInternMu.Lock()
+	clear(bodyIntern)
+	bodyInternMu.Unlock()
+}
+
 // withBodyEviction 打开退回,测试结束关掉、清空登记。
 func withBodyEviction(t *testing.T) {
 	t.Helper()
+	resetBodyTablesForTest()
 	enableBodyEviction()
 	t.Cleanup(func() {
 		bodyEvictionOn.Store(false)
-		bodyRegMu.Lock()
-		bodyLocated = map[string][]weak.Pointer[bodyBlob]{}
-		bodyRegMu.Unlock()
+		bodyKeepReadBack.Store(false)
+		takeAccentNotes()
+		resetBodyTablesForTest()
 	})
 }
 
@@ -261,7 +273,7 @@ func TestSaveLocatesResidentDuplicateOfSideFile(t *testing.T) {
 	const lyr = "[00:01.00]听见冬天的离开"
 	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(lyr), LyricsSource: "qq"}}))
 	saveEnrichCache()
-	fresh := &bodyBlob{sum: bodySum(lyr), n: len(lyr)}
+	fresh := &bodyBlob{sum: bodySum(lyr), n: len(lyr), crc: crcPieceOf(lyr).crc}
 	s := lyr
 	fresh.text.Store(&s)
 	enrichMu.Lock()
@@ -282,6 +294,8 @@ func TestSaveLocatesResidentDuplicateOfSideFile(t *testing.T) {
 // 加载时从小文件补回的正文先常驻(启动迁移要用),打开退回之后全部退回、读得回。
 func TestLoadedBodiesEvictWhenEnabled(t *testing.T) {
 	withTempLeanCache(t)
+	withBodyEviction(t)
+	bodyEvictionOn.Store(false)
 	const key = "莫文蔚|阴天|你可以"
 	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]阴天 在不开灯的房间"),
 		LyricsYRC: bt("[1000,500](1000,500,0)阴"), LyricsSource: "qq"}}))
@@ -290,7 +304,6 @@ func TestLoadedBodiesEvictWhenEnabled(t *testing.T) {
 	enrichMu.Lock()
 	enrichCache = newEnrichMap(0)
 	enrichMu.Unlock()
-	enrichBodyCRCMemo = nil
 	runtime.GC()
 	runtime.GC()
 	loadEnrichCache(enrichPath)
@@ -300,7 +313,7 @@ func TestLoadedBodiesEvictWhenEnabled(t *testing.T) {
 	if !e.Lyrics.resident() {
 		t.Fatal("退回打开之前补回的正文常驻")
 	}
-	withBodyEviction(t)
+	enableBodyEviction()
 	if e.Lyrics.resident() || e.LyricsYRC.resident() {
 		t.Fatal("打开退回之后补回的正文都退回")
 	}
@@ -386,10 +399,18 @@ func TestExportSkipsRoundOnUnreadableBody(t *testing.T) {
 	setLyricsDir(lyricsDir)
 	t.Cleanup(func() { lyricsDirValue.Store(saved) })
 	const key = "林忆莲|至少还有你|林忆莲's"
+	const other = "林忆莲|伤痕|伤痕"
 	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]我怕来不及"), LyricsTr: bt("[00:01.00]afraid"),
-		LyricsSource: "qq"}}))
+		LyricsSource: "qq"}, other: {Lyrics: bt("[00:01.00]夜已深"), LyricsSource: "qq"}}))
 	saveEnrichCache()
 	exportLyricsFilesMatching(nil)
+	otherFile := filepath.Join(lyricsDir, sanitizeLyricsFilename(other)+".lrc")
+	otherBefore := mustRead(t, otherFile)
+	enrichMu.Lock()
+	changed := enrichCache.at(other)
+	changed.Lyrics = bt("[00:01.00]还有什么人")
+	enrichCache.set(other, changed)
+	enrichMu.Unlock()
 	names := func() []string {
 		es, _ := os.ReadDir(lyricsDir)
 		var out []string
@@ -408,9 +429,40 @@ func TestExportSkipsRoundOnUnreadableBody(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(path, 0o644) })
+	// 文件都还是最新的话用不着读正文;少了一份才要读。
+	if err := os.Remove(filepath.Join(lyricsDir, sanitizeLyricsFilename(key)+".tr.lrc")); err != nil {
+		t.Fatal(err)
+	}
+	exported = names()
 	exportLyricsFilesMatching(nil)
 	if got := names(); !reflect.DeepEqual(got, exported) {
 		t.Fatalf("读不回来时整轮不导出,文件不该少: %v → %v", exported, got)
+	}
+	if !bytes.Equal(mustRead(t, otherFile), otherBefore) {
+		t.Fatal("读不回来时整轮不导出,别的条目也等下一次")
+	}
+}
+
+// 退回只管这个测试自己定位的正文;测完之后同一段文字拿到的是新的一份。
+func TestBodyEvictionStaysInsideItsTest(t *testing.T) {
+	const lyr = "[00:01.00]两个测试都用的一段"
+	dir := t.TempDir()
+	path := filepath.Join(dir, "b.json")
+	writeBodyFileForTest(t, path, enrichBody{Lyrics: lyr})
+	earlier := bt(lyr)
+	locateBody(earlier, path, bodyFieldLyrics)
+	t.Run("退回", func(t *testing.T) {
+		withBodyEviction(t)
+		if !earlier.resident() {
+			t.Fatal("别的测试定位过的不该被退回")
+		}
+		locateBody(bt(lyr), path, bodyFieldLyrics)
+	})
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if got := bt(lyr).String(); got != lyr {
+		t.Fatalf("测完再用同一段文字,拿到 %q", got)
 	}
 }
 

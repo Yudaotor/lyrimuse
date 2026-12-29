@@ -1,7 +1,6 @@
 package main
 
 import (
-	"hash/crc32"
 	"log"
 	"strings"
 )
@@ -20,7 +19,7 @@ type shelvedTranslation struct {
 	Source     string `json:"source,omitempty"`
 }
 
-func shelfLyricsCRC(lyrics bodyText) uint32 { return crc32.ChecksumIEEE([]byte(lyrics.String())) }
+func shelfLyricsCRC(lyrics bodyText) uint32 { return lyrics.piece().crc }
 
 // setShelf:把 lang 那份换成 s(nil = 去掉)。整份换新 map,别原地改(见 enrichEntry.LyricsTrShelf)。
 func (e *enrichEntry) setShelf(lang string, s *shelvedTranslation) {

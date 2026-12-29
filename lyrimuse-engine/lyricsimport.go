@@ -261,7 +261,7 @@ func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []
 	if dir == "" {
 		return nil, nil
 	}
-	entries, err := os.ReadDir(dir)
+	entries, err := readDirFiles(dir)
 	if err != nil {
 		return nil, nil // 目录还不存在(全新安装,还没导出过任何东西)是正常情况
 	}
@@ -276,11 +276,8 @@ func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []
 		unchanged int
 	}
 	groups := make(map[string]*group)
-	for _, ent := range entries {
-		if ent.IsDir() {
-			continue
-		}
-		name := ent.Name()
+	for _, info := range entries {
+		name := info.Name()
 		// writeLyricsFileAtomic 崩溃/断电时可能留下 `X.lrc.tmp.123456` 这种临时文件,只在
 		// 启动时清一次——导出过程中不能扫(会误删另一轮正在写的临时文件)。不在四个后缀里,
 		// 下面的分组本来也认不出它,清扫只是别让它永远躺在文件夹里。
@@ -302,11 +299,9 @@ func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []
 		}
 		g.files[suffix] = filepath.Join(dir, name)
 		if useState {
-			if info, err := ent.Info(); err == nil {
-				g.infos[suffix] = info
-				if _, same := lyricsFileUnchanged(dir, name, info); same {
-					g.unchanged++
-				}
+			g.infos[suffix] = info
+			if _, same := lyricsFileUnchanged(dir, name, info); same {
+				g.unchanged++
 			}
 		}
 	}

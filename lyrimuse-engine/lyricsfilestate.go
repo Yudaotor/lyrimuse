@@ -181,23 +181,16 @@ func saveLyricsFileState(dir string, present map[string]fs.FileInfo) {
 	lyricsFileStateMu.Unlock()
 }
 
-// listLyricsDir:目录里每个文件的状态(一次 ReadDir + 每项一次 lstat),给全量导出判断「在不在、动没动」。
+// listLyricsDir:目录里每个文件的状态,给全量导出判断「在不在、动没动」。
 func listLyricsDir(dir string) map[string]fs.FileInfo {
-	ents, err := os.ReadDir(dir)
+	files, err := readDirFiles(dir)
 	if err != nil {
 		return nil
 	}
-	out := make(map[string]fs.FileInfo, len(ents))
-	for _, e := range ents {
-		if e.IsDir() {
-			continue
-		}
-		info, err := e.Info()
-		if err != nil {
-			continue
-		}
+	out := make(map[string]fs.FileInfo, len(files))
+	for _, info := range files {
 		// 键按 NFC(见 lyricsStateName)。同一个名字两种写法各有一份时留新的那份。
-		key := lyricsStateName(e.Name())
+		key := lyricsStateName(info.Name())
 		if prev, ok := out[key]; ok && !info.ModTime().After(prev.ModTime()) {
 			continue
 		}

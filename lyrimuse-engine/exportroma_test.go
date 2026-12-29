@@ -361,7 +361,7 @@ func TestExportRomaAliasesMatchHeaderAliases(t *testing.T) {
 func TestExportRomaWiring(t *testing.T) {
 	checks := map[string][]string{
 		"main.go":             {"startExportRomaRefresh(ctx)"},
-		"lyricsexport.go":     {"requestExportRoma(keys...)", "exportedRomaOf(j.key"},
+		"lyricsexport.go":     {"requestExportRoma(keys...)", "storedExportRoma(key, &e)"},
 		"lyricswordformat.go": {"roma: exportedRoma(key, e)", "exportRomaFileForms(e)"},
 		"lyricsimport.go":     {"exportRomaFileForms(e)", "pinExportRoma(key, &e)"},
 		"../lyrimuse/Sources/LyrimuseCore/Local/EnrichCacheReader.swift": {"static let maxHeaderAliases = 12"},

@@ -169,12 +169,12 @@ func collapseCandidateWideWordGaps(candidates []lyricCandidate) {
 // migrateWideWordGaps 把存量条目压一遍;手改过的不碰。手动选定的指纹跟着换成新正文的(同 migrateAccentSplits)。
 //
 // 位置(main.go):migrateYRCWhitespaceTokens 之后(纯空白词条先并进前一个词,这里才看得到词条里连着的空格)、
-// migrateAccentSplits 之前,都夹在 import 与 export 之间。不加水位:没有连着两个空格的条目一个字节都不看。
+// migrateAccentSplits 之前,都夹在 import 与 export 之间。不加水位:正文上的标记(bodyfacts.go)说不用压的,一个字节都不看。
 func migrateWideWordGaps() {
 	enrichMu.Lock()
 	fixed := 0
 	for k, e := range enrichCache.all() {
-		if e.ManualLyrics {
+		if e.ManualLyrics || (!e.Lyrics.may(bodyFactLineWide) && !e.LyricsYRC.may(bodyFactWordWide)) {
 			continue
 		}
 		lrc, lrcChanged := collapseWideWordGapsLRC(e.Lyrics.String())

@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"hash/crc32"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -43,15 +42,24 @@ const (
 // exportRomaSource:算导出读音用到的那组输入的指纹,恒不为 0。同曲其它写法的歌名歌手(抬头)不算进来:只影响认歌词开头那几行
 // 抬头,变了也是下一遍按规则版本或正文变化重算时带上。
 func exportRomaSource(key, lyrics, roma, yrc, bg, kana, songLanguage string) uint32 {
-	c := crc32.ChecksumIEEE([]byte("export-roma"))
-	for _, s := range []string{key, lyrics, roma, yrc, bg, kana, songLanguage} {
-		c = crc32.Update(c, crc32.IEEETable, []byte(s))
-		c = crc32.Update(c, crc32.IEEETable, []byte{0})
+	return exportRomaSourceOf(key, crcPieceOf(lyrics), crcPieceOf(roma), crcPieceOf(yrc), crcPieceOf(bg), kana, songLanguage)
+}
+
+// exportRomaSourceOf 同 exportRomaSource,正文只要校验值和长度,不用读出来。
+func exportRomaSourceOf(key string, lyrics, roma, yrc, bg crcPiece, kana, songLanguage string) uint32 {
+	var c crcSeq
+	c.str("export-roma")
+	c.str(key)
+	c.byte(0)
+	for _, p := range [...]crcPiece{lyrics, roma, yrc, bg} {
+		c.add(p)
+		c.byte(0)
 	}
-	if c == 0 {
-		c = 1
-	}
-	return c
+	c.str(kana)
+	c.byte(0)
+	c.str(songLanguage)
+	c.byte(0)
+	return max(uint32(c), 1)
 }
 
 // exportedRomaOf:这一条导出成 .roma.lrc 的内容。存着的导出读音只在指纹对得上、不是手改条目时用,否则照原样。
@@ -65,10 +73,22 @@ func exportedRomaOf(key, lyrics, roma, yrc, bg, kana, songLanguage string, manua
 	return *export
 }
 
-// exportedRoma:同 exportedRomaOf,按条目取(正文从小文件读)。
+// storedExportRoma:这一条导出时要用存着的那份导出读音就交回它,照原样导出时是 nil。判据同 exportedRomaOf,不读正文。
+func storedExportRoma(key string, e *enrichEntry) *string {
+	if e.LyricsRomaExport == nil || e.LyricsRomaExportSrc == 0 || e.ManualLyrics ||
+		e.LyricsRomaExportSrc != exportRomaSourceOf(key, e.Lyrics.piece(), e.LyricsRoma.piece(), e.LyricsYRC.piece(), e.LyricsBG.piece(),
+			e.LyricsKana, e.SongLanguage) {
+		return nil
+	}
+	return e.LyricsRomaExport
+}
+
+// exportedRoma:同 exportedRomaOf,按条目取。
 func exportedRoma(key string, e enrichEntry) string {
-	return exportedRomaOf(key, e.Lyrics.String(), e.LyricsRoma.String(), e.LyricsYRC.String(), e.LyricsBG.String(),
-		e.LyricsKana, e.SongLanguage, e.ManualLyrics, e.LyricsRomaExport, e.LyricsRomaExportSrc)
+	if s := storedExportRoma(key, &e); s != nil {
+		return *s
+	}
+	return e.LyricsRoma.String()
 }
 
 // exportRomaFileForms:歌词文件夹里这一条的读音文件「是这边写出去的那份」可能长什么样:原样,以及存着的导出读音(不管指纹还对不对
@@ -84,8 +104,8 @@ func exportRomaFileForms(e enrichEntry) []string {
 // pinExportRoma:读音刚从歌词文件夹里的手改读进来,照原样导出、不按屏上规则重算(重算会把用户写的改写掉)。输入一变就作废。
 func pinExportRoma(key string, e *enrichEntry) {
 	e.LyricsRomaExport = nil
-	e.LyricsRomaExportSrc = exportRomaSource(key, e.Lyrics.String(), e.LyricsRoma.String(), e.LyricsYRC.String(),
-		e.LyricsBG.String(), e.LyricsKana, e.SongLanguage)
+	e.LyricsRomaExportSrc = exportRomaSourceOf(key, e.Lyrics.piece(), e.LyricsRoma.piece(), e.LyricsYRC.piece(), e.LyricsBG.piece(),
+		e.LyricsKana, e.SongLanguage)
 	e.LyricsRomaExportRules = exportRomaPinned
 }
 
