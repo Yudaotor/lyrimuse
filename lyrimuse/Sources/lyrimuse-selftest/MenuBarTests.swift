@@ -3530,7 +3530,7 @@ func runMenuBarTests() {
                     && sourceHas(panel, "close()\nLyricsWindowRemote.shared.toggleFullScreen()"), true,
                     "面板格子: 副行读点下去那一刻的档位往后轮;置顶在窗口没开时、全屏一律先收面板(开窗、全屏都会激活 App)")
         let lyricsWindow = source("lyrimuse/UI/LyricsWindowView.swift")
-        expectEqual(sourceHas(lyricsWindow, "func attach(_ window: NSWindow) {\nLyricsWindowRemote.shared.bind(self)")
+        expectEqual(sourceHas(lyricsWindow, "func attach(_ window: NSWindow) {\nguard !ClosedWindowContent.isSettling(window) else { return }\nLyricsWindowRemote.shared.bind(self)")
                     && sourceHas(lyricsWindow, "if !LyricsWindowSession.requestForm(mini: false) { AppActions.shared.openLyricsWindow?() }"), true,
                     "面板格子: 歌词窗口每次 attach 都登记给面板;全屏时迷你先换完整尺寸")
         expectEqual(sourceHas(panel, "if event.isARepeat, [space, left, right].contains(event.keyCode) { return true }"), true,

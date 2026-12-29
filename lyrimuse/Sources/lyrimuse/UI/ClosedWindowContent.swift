@@ -22,6 +22,7 @@ import SwiftUI
 /// 被拆的那棵树很大、重开要重读重建的窗口(歌词管理,三万行拆一次约 0.12 秒、重开要重读列表)用 `releaseLater`:
 /// 关窗时只登记,关满 `deferredReleaseDelay` 或屏幕锁定 / 显示器睡眠(`releaseDeferred`)时再拆,期间重开不用重建;
 /// 拆的那一段告诉卡顿探针是有意的(`MainThreadWatchdog.beginExpectedStall`),不当卡顿上报。见 15 章决策 112、11 章决策 203。
+/// 歌词窗口同样用它(07 章决策 269):窗口控制器自己盯着上屏和关窗,摆回去、关掉那两下要先问 `isSettling` 再当真。
 @MainActor
 final class ClosedWindowContent: ObservableObject {
     /// 窗口关着,内容已换成(或正要换成)占位。
@@ -86,6 +87,13 @@ final class ClosedWindowContent: ObservableObject {
         for content in inReshow.values { content.finishReshow() }
     }
 
+    /// 正为了换占位摆回去、或正被收尾那次 `close()` 关掉的窗口:直接盯着 NSWindow 上屏 / 关窗的代码据此跳过,
+    /// 不当成用户开关了窗。
+    static func isSettling(_ window: NSWindow) -> Bool {
+        window === closing || inReshow.values.contains { $0.reshow?.window === window }
+    }
+    private static weak var closing: NSWindow?
+
     /// 根视图 onAppear 调。false = 这是关窗后摆回去的那一下,不是开窗。
     func windowAppeared() -> Bool {
         guard reshow == nil else { return false }
@@ -93,6 +101,13 @@ final class ClosedWindowContent: ObservableObject {
         pendingSyntheticDisappear = false
         if released { released = false }
         return true
+    }
+
+    /// 马上要开这扇窗:先把内容放回来,开窗后的第一次布局就是真内容,不先露一帧占位。
+    func restoreBeforeOpening() {
+        guard reshow == nil else { return }
+        cancelDeferred()
+        if released { released = false }
     }
 
     /// 根视图 onDisappear 调。false = 这是收尾那次 `close()`,不是用户关窗。
@@ -188,8 +203,8 @@ final class ClosedWindowContent: ObservableObject {
         window.ignoresMouseEvents = true
         placeholderShown = false
         if reshowIsDeferred { beginExpectedStall() }
-        window.orderBack(nil)
         Self.inReshow[ObjectIdentifier(self)] = self
+        window.orderBack(nil)
         fallback = Task { [weak self] in
             try? await Task.sleep(for: Self.reshowTimeout)
             guard !Task.isCancelled else { return }
@@ -203,7 +218,9 @@ final class ClosedWindowContent: ObservableObject {
         guard let r = reshow else { return }
         Self.inReshow[ObjectIdentifier(self)] = nil
         pendingSyntheticDisappear = true
+        Self.closing = r.window
         r.window.close()
+        Self.closing = nil
         r.window.alphaValue = r.alpha
         r.window.ignoresMouseEvents = r.ignoresMouse
         r.window.animationBehavior = r.animation

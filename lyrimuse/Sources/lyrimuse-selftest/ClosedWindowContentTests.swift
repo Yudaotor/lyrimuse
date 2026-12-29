@@ -101,19 +101,42 @@ func runClosedWindowContentContracts() {
          #"AuxiliaryWindowActivation.windowDidAppear("lyrics-manager")"#,
          #"AuxiliaryWindowActivation.windowDidDisappear("lyrics-manager")"#,
          ["closedContent.releaseLater(windowSurface.window) { cache.clear() }"]),
+        ("UI/LyricsWindowView.swift", "struct LyricsWindowView: View {", "lyrics-window",
+         #"AuxiliaryWindowActivation.windowDidAppear("lyrics-window")"#,
+         #"AuxiliaryWindowActivation.windowDidDisappear("lyrics-window")"#,
+         ["guard !hostsMiniPanel else { return }", "closedContent.releaseLater(windowController.window) {}"]),
     ]
     for c in cases {
         let view = sourceBody(c.root, in: read(c.file))
         let appear = hook(".onAppear {", containing: c.appear, in: view)
         let disappear = hook(".onDisappear {", containing: c.disappear, in: view)
         let firstAppear = appear.dropFirst(".onAppear {".count).trimmingCharacters(in: .whitespacesAndNewlines)
-            .hasPrefix("guard closedContent.windowAppeared() else { return }")
+            .hasPrefix(c.who == "lyrics-window" ? "guard !previewMode, closedContent.windowAppeared() else { return }"
+                       : "guard closedContent.windowAppeared() else { return }")
         let firstDisappear = disappear.dropFirst(".onDisappear {".count).trimmingCharacters(in: .whitespacesAndNewlines)
-            .hasPrefix("guard closedContent.windowDisappeared() else { return }")
+            .hasPrefix(c.who == "lyrics-window" ? "guard !previewMode, closedContent.windowDisappeared() else { return }"
+                       : "guard closedContent.windowDisappeared() else { return }")
         expectEqual(firstAppear && firstDisappear, true,
                     "关窗放内容(\(c.who)): 开关窗记账之前先过闸,摆回去 / 收尾那两下不算开关窗")
         let missing = c.extra.filter { !sourceHas(disappear, $0) }
         expectEqual(missing.isEmpty && sourceHas(view, ".releasedWhenWindowClosed(closedContent)"), true,
                     "关窗放内容(\(c.who)): 关窗时内容换成占位(漏了 \(missing))")
     }
+    // 歌词窗口的控制器自己盯着窗口上屏、关窗:摆回去和收尾那次 close() 不能当成用户开关了窗(那会改写「开着」的记忆、置顶)。
+    let lyricsWindow = read("UI/LyricsWindowView.swift")
+    let attach = sourceBody("func attach(_ window: NSWindow) {", in: lyricsWindow)
+    expectEqual(sourceHas(attach, "guard !ClosedWindowContent.isSettling(window) else { return } LyricsWindowRemote.shared.bind(self)")
+                && sourceHas(attach, "guard !ClosedWindowContent.isSettling(win) else { return } self?.occlusionVisible =")
+                && sourceHas(attach, "if let win = note.object as? NSWindow, ClosedWindowContent.isSettling(win) { return } self?.flushPendingPersistFrame()"),
+                true, "关窗放内容(lyrics-window): 控制器的 attach、遮挡、关窗三处都先跳过摆回去 / 收尾那两下")
+    let closingAt = finish.range(of: "Self.closing = r.window"), closeAt = finish.range(of: "r.window.close()")
+    let registerAt = begin.range(of: "Self.inReshow["), orderAt = begin.range(of: "window.orderBack(nil)")
+    expectEqual(closingAt != nil && closeAt != nil && closingAt!.lowerBound < closeAt!.lowerBound
+                && registerAt != nil && orderAt != nil && registerAt!.lowerBound < orderAt!.lowerBound, true,
+                "关窗放内容: 上屏、关窗之前就先登记好,isSettling 在通知到的那一刻已经是真")
+    let openScene = sourceBody("static func openScene(", in: read("Settings/WindowActivation.swift"))
+    let restoreAt = openScene.range(of: "LyricsWindowSession.sceneContent?.restoreBeforeOpening()")
+    let openAt = openScene.range(of: "\n        open()")
+    expectEqual(restoreAt != nil && openAt != nil && restoreAt!.lowerBound < openAt!.lowerBound, true,
+                "关窗放内容(lyrics-window): 开窗之前先把内容放回来,第一帧不是占位")
 }

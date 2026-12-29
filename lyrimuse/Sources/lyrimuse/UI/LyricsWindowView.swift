@@ -502,6 +502,8 @@ enum LyricsWindowSession {
 
     /// 完整尺寸那扇场景窗(控制器 attach 时登记)。SwiftUI 关掉它之后还留着,再开时复用同一扇。
     @MainActor static weak var sceneWindow: NSWindow?
+    /// 完整那扇窗关着时放下的那块内容(`ClosedWindowContent`),开窗入口靠它先把内容放回来。
+    @MainActor static weak var sceneContent: ClosedWindowContent?
 
     @MainActor static func deliverFullWindow(_ window: NSWindow?) {
         guard let waiter = fullWindowWaiter else { return }
@@ -693,7 +695,7 @@ private final class LyricsWindowController: ObservableObject {
     /// 再补一次(见 applyWindowOpacity 的两个调用点)。
     private var wantsTransparentBackground = false
 
-    private weak var window: NSWindow?
+    private(set) weak var window: NSWindow?
     /// 窗口此刻在不在屏幕上 —— App 激活刷新的可见性守卫用(Window 场景关闭后视图树
     /// 保活,onReceive 还会进来)。
     var isWindowVisible: Bool { window?.isVisible ?? false }
@@ -1239,6 +1241,7 @@ private final class LyricsWindowController: ObservableObject {
     // 该保持全屏"这类更复杂的模拟。置顶不受切换焦点影响,但 SwiftUI 关窗后复用同一扇窗,层级会留着,
     // 由 closeObserver 在用户关窗时清掉。
     func attach(_ window: NSWindow) {
+        guard !ClosedWindowContent.isSettling(window) else { return }
         LyricsWindowRemote.shared.bind(self)
         guard self.window !== window else {
             // 同一扇窗关掉再开:关窗时遮挡检测已经停了(closeObserver),这里补回来,其余观察者都还挂着。
@@ -1399,6 +1402,7 @@ private final class LyricsWindowController: ObservableObject {
         ) { [weak self] note in
             guard let win = note.object as? NSWindow else { return }
             MainActor.assumeIsolated {
+                guard !ClosedWindowContent.isSettling(win) else { return }
                 self?.occlusionVisible = WindowSurfaceState.occlusionVisible(win)
                 self?.refreshSurfaceVisible()
                 // 关了再开同一扇窗时 attach 不一定再走一遍,上屏这一下由这里补记「开着」、
@@ -1429,6 +1433,8 @@ private final class LyricsWindowController: ObservableObject {
             forName: NSWindow.willCloseNotification, object: window, queue: .main
         ) { [weak self] note in
             MainActor.assumeIsolated {
+                // 关满一阵后换占位的那次收尾:用户早关过了,迷你面板可能正开着,不能再记一次「关了」。
+                if let win = note.object as? NSWindow, ClosedWindowContent.isSettling(win) { return }
                 self?.flushPendingPersistFrame()
                 if let self {
                     LyricsWindowHintSurface.report(false, from: self)
@@ -1832,6 +1838,8 @@ struct LyricsWindowView: View {
     // 切换界面语言时重算 body(暂停时 playback 不发布,不订阅的话按钮文字停在旧语言)。窗口标题在 LyricsWindowScene 那一层。
     @ObservedObject private var languageSettings = AppLanguageObserver.shared
     @StateObject private var windowController = LyricsWindowController()
+    /// 关窗满一分钟放下整棵内容(见 ClosedWindowContent)。预览和迷你面板不登记,一直是「没放」。
+    @StateObject private var closedContent = ClosedWindowContent()
     /// 逐帧时钟,挂在这一份所在的窗口上(`FrameClockHost`),各处 `FrameTimeline` 从环境里取。
     @State private var frameClock = FrameClock()
     /// 歌词列表走图层版(`LyricsLayerList`,默认)还是 SwiftUI 版(这颗设成 false);SwiftUI 版留着做对照(07 章决策 111)。
@@ -1961,6 +1969,7 @@ struct LyricsWindowView: View {
             transaction.disablesAnimations = true
             transaction.animation = nil
         }
+        .releasedWhenWindowClosed(closedContent)
         // 从竖长阅读面板改成 Apple Music 歌词页同款的横向双列比例。窗口尺寸
         // 由系统状态恢复机制记忆,老用户第一次打开还是旧的竖长尺寸(此时按上面的宽度
         // 判断退化成单列),手动拖宽一次之后就会记住新比例。
@@ -2009,16 +2018,31 @@ struct LyricsWindowView: View {
             windowController.setBackgroundTransparent(transparent)
         }
         // 预览不是"这扇窗打开了",不参与记账(记了会让 Dock 图标跟着设置页开关闪)。
-        .onAppear { if !previewMode, !hostsMiniPanel { AuxiliaryWindowActivation.windowDidAppear("lyrics-window") } }
+        .onAppear {
+            guard !previewMode, closedContent.windowAppeared() else { return }
+            if !hostsMiniPanel { AuxiliaryWindowActivation.windowDidAppear("lyrics-window") }
+            // 专辑简介:这扇窗开着时每次换歌预取,入口才能按「有没有简介」决定可不可点。预览不登记。
+            EditorialNotesStore.shared.retain()
+            // 「喜欢」、播放模式、音量各起一个 osascript 子进程。预览不主动刷:它们是协调器的共享状态,
+            // 换歌时、真窗口和悬浮窗打开时都会刷,预览读现成的值。
+            PlaybackCoordinator.shared.refreshFavorited()
+            PlaybackCoordinator.shared.refreshPlaybackMode()
+            PlaybackCoordinator.shared.refreshVolume()
+        }
         // 预览的 controller 不 attach 窗口,自己的可见性永远是 true;改用设置窗口的可见性,
         // 逐字时钟 / 间奏三点 / 进度条 / 滚动动画就跟真窗口被遮住时一样停下来。
         .onChange(of: previewHostVisible, initial: true) { _, visible in
             if previewMode { windowController.setPreviewHostVisible(visible) }
         }
-        .onDisappear { if !previewMode, !hostsMiniPanel { AuxiliaryWindowActivation.windowDidDisappear("lyrics-window") } }
-        // 专辑简介:这扇窗开着时每次换歌预取,入口才能按「有没有简介」决定可不可点。预览不登记。
-        .onAppear { if !previewMode { EditorialNotesStore.shared.retain() } }
-        .onDisappear { if !previewMode { EditorialNotesStore.shared.release() } }
+        .onDisappear {
+            guard !previewMode, closedContent.windowDisappeared() else { return }
+            EditorialNotesStore.shared.release()
+            // 迷你面板关掉时整棵树跟着面板放掉(`LyricsMiniPanelHost`)。
+            guard !hostsMiniPanel else { return }
+            AuxiliaryWindowActivation.windowDidDisappear("lyrics-window")
+            LyricsWindowSession.sceneContent = closedContent
+            closedContent.releaseLater(windowController.window) {}
+        }
         .onChange(of: editorialPanel.map { editorial.card($0) == nil } ?? false) { _, missing in
             if missing { editorialPanel = nil }
         }
@@ -2031,16 +2055,6 @@ struct LyricsWindowView: View {
         // 露出来"这个动作补刷,而这扇窗口是常显的、没有那个动作,所以换成:打开时刷一次,
         // 以及每次 App 重新变成前台时刷一次 —— 后者正好覆盖"用户刚切去 Music.app 点了
         // 心、再切回来"这条路径。
-        .onAppear {
-            // 下面三个各起一个 osascript 子进程。预览**不主动刷** —— 它们读的是
-            // PlaybackCoordinator 的共享状态,换歌时协调器自己会刷,真窗口/悬浮窗打开时也会刷,
-            // 预览跟着读现成的值就够了。为"用户瞄一眼设置页"白起三个子进程,跟下面那条
-            // 「App 每次激活都在关着的窗口背后白起 3 个 osascript」守卫是同一笔账。
-            guard !previewMode else { return }
-            PlaybackCoordinator.shared.refreshFavorited()
-            PlaybackCoordinator.shared.refreshPlaybackMode()
-            PlaybackCoordinator.shared.refreshVolume()
-        }
         .onReceive(NotificationCenter.default.publisher(
             for: NSApplication.didBecomeActiveNotification)
         ) { _ in
