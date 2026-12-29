@@ -27,11 +27,12 @@ struct LiveActivityPillTrailing: View {
         if isStale {
             CompactText(state: state, isStale: true)
         } else if state.pillStyle == .wide {
-            // 左边放得下时右边不占地方,别的图标也少让一点。
-            if state.rows.count > 1 { WideRows(state: state, isLeading: false).padding(.leading, 3).padding(.trailing, 10) }
+            // 左边放得下时右边也照样占着:整枚一会儿宽一会儿窄,会把菜单栏上别的图标推来推去。
+            WideRows(state: state, isLeading: false).padding(.leading, 3).padding(.trailing, 10)
         } else if state.pillStyle == .lyricsAndSecondary, let sub = state.pillSub, let row = state.rows.first {
             VStack(alignment: .leading, spacing: 0) {
-                LiveActivitySweepRow(row: row).font(.system(size: 12, weight: .semibold))
+                LiveActivitySweepRow(row: row).font(.system(size: row.small == true ? 10.2 : 12, weight: .semibold))
+                    .frame(height: 15)
                 Text(sub.isEmpty ? " " : sub).font(.system(size: 9.5, weight: .medium)).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
             }
             .frame(width: 118, alignment: .leading)
@@ -56,6 +57,8 @@ private struct WideRows: View {
         let rows = isFirst ? state.rows.prefix(split) : state.rows.dropFirst(split).prefix(2)
         VStack(alignment: .leading, spacing: -1) {
             ForEach(Array(rows.enumerated()), id: \.offset) { LiveActivitySweepRow(row: $1) }
+            // 没有字的一侧也要有东西可排,宽度才留得住。
+            if rows.isEmpty { Text(verbatim: " ") }
         }
         .font(.system(size: isSmall ? 10.8 : 12, weight: .semibold))
         .frame(width: 118, alignment: .leading)

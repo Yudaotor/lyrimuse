@@ -86,6 +86,9 @@ public struct LiveActivityFrame: Equatable, Sendable {
             state.line = text.trimmingCharacters(in: .whitespacesAndNewlines)
             state.rows = rows(line, text: text, ranges: LiveActivityText.pillRanges(text, pill: source.pill, measure: measure),
                               source: source, now: now, rate: rate)
+            if source.pill == .lyricsAndSecondary {
+                for k in state.rows.indices where measure(state.rows[k].text) > LiveActivityText.rowWidth { state.rows[k].small = true }
+            }
         }
         addStyle(&state, source: source, now: now, rate: rate, cardMeasure: cardMeasure)
         var staleAt = now.addingTimeInterval(openEndedStale)
@@ -159,17 +162,19 @@ public struct LiveActivityFrame: Equatable, Sendable {
                 items.insert(.secondary)
                 let next = source.card == .classic ? source.nextText : source.cardText?.after.first
                 let sub = source.cardOptions.secondary.secondaryText(currentLine: whole, nextLineText: next) ?? ""
-                state.sub = sub.isEmpty ? "" : LiveActivityText.secondaryRows(clipped(sub), style: source.card, measure: cardMeasure)
+                state.sub = sub.isEmpty ? "" : LyricTextDirection.directed(
+                    LiveActivityText.secondaryRows(clipped(sub), style: source.card, measure: cardMeasure), of: sub)
             }
             if source.card == .list, let near = source.cardText {
-                state.before = near.before.isEmpty ? nil : near.before.map { clipped($0, to: 80) }
-                state.after = near.after.isEmpty ? nil : near.after.map { clipped($0, to: 80) }
+                state.before = near.before.isEmpty ? nil : near.before.map { LyricTextDirection.directed(clipped($0, to: 80), of: $0) }
+                state.after = near.after.isEmpty ? nil : near.after.map { LyricTextDirection.directed(clipped($0, to: 80), of: $0) }
             }
         } else if source.cardOptions.secondary != .off {
             items.insert(.secondary)
         }
         if source.pill == .lyricsAndSecondary {
-            state.pillSub = clipped(source.pillSecondary.secondaryText(currentLine: line, nextLineText: source.nextText) ?? "", to: 60)
+            let sub = source.pillSecondary.secondaryText(currentLine: line, nextLineText: source.nextText) ?? ""
+            state.pillSub = LyricTextDirection.directed(clipped(sub, to: 60), of: sub)
         }
         finishLook(&state, source: source, items: items)
     }

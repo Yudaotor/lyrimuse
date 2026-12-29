@@ -1292,7 +1292,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     /// Text 实际宽度比拿到的提议窄一点,副本在这个宽度上截断的位置不同,轮廓对不上字、在字旁边
     /// 留下一块块描边色。撑满之后正文和副本拿到同一个宽度。放得下时照旧按自然宽度,对齐交给外层。
     private func stillUpcomingText(_ text: String, font: Font, color: Color, translation: Bool = false) -> some View {
-        let base = Text(text)
+        let base = Text(LyricTextDirection.directed(text))
             .font(font)
             .foregroundStyle(color)
             .lineLimit(1)
@@ -1577,7 +1577,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             .frame(maxWidth: .infinity)
             .frame(height: alternateSecondaryRowHeight(translation: translation))
         } else {
-            lyricStroke(Text(text)
+            lyricStroke(Text(LyricTextDirection.directed(text))
                 .font(translation ? playback.translationFont : playback.romanizationFont)
                 .foregroundStyle(color)
                 .lyricTypesetting(text, translation: translation)
@@ -1888,7 +1888,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                                                 translation: true))
         } else if let tr = translationRowText {
             reportingTextRect(
-                lyricStroke(Text(tr)
+                lyricStroke(Text(LyricTextDirection.directed(tr))
                     .font(playback.translationFont)
                     .foregroundStyle(playback.displayTranslationColor)
                     .lyricTypesetting(tr, translation: true)
@@ -2053,7 +2053,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             // 收窄套在描边外面:描边在画布里把内容再排一遍,收窄套在里面的话那一遍又乘一次比例,描边跟字折得不一样、错位。
             ScaledWidthProposal(ratio: nextLineBreakWidthRatio, inset: strokeInset,
                                 unscaledWidth: nextLineMainNaturalWidth.map { $0 + strokeInset * 2 }) {
-                lyricStroke(Text(next)
+                lyricStroke(Text(LyricTextDirection.directed(next))
                     .font(nextLinePreviewFont)
                     .foregroundStyle(color)
                     .lyricTypesetting(next)
@@ -2477,7 +2477,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                           height: playback.scrollRowHeight(playback.overlayNSFonts.main), window: window,
                           sink: wrapContentSink, sinkOwner: overlayLineLayoutKey)
         } else if let text = line?.mainText {
-            lyricStroke(Text(text)
+            lyricStroke(Text(LyricTextDirection.directed(text))
                 .font(playback.mainFont)
                 .foregroundStyle(playback.displayForegroundColor)
                 .lyricTypesetting(text)

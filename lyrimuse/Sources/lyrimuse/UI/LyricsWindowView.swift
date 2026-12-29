@@ -5465,7 +5465,7 @@ struct LyricsWindowView: View {
         let side = lyricForcedSide ?? .leading
         ScrollView {
             VStack(alignment: side.horizontalAlignment, spacing: 28) {
-                Text(playback.currentTrackPlainLyrics)
+                Text(LyricTextDirection.directed(playback.currentTrackPlainLyrics))
                     .font(.overlayFont(familyName: activeFontFamily, size: lyricFontSize * 0.62,
                                        weight: lyricFontWeight.lighter(by: OverlayFontWeight.lyricsWindowPlainLyricsSteps)))
                     .lyricTypesetting(playback.currentTrackPlainLyrics)
@@ -5856,7 +5856,7 @@ private struct LyricsLineRow: View, Equatable {
             // 只在当前行才显示的话,换行时行高一变整列会跳。整行形态(「卡拉OK效果」关着)整句静态画,同正文。
             if let bgWords = backgroundDisplayWords, item.line.words == nil {
                 let bgText = bgWords.map(\.text).joined()
-                Text(bgText)
+                Text(LyricTextDirection.directed(bgText))
                     .font(.overlayFont(familyName: fontFamily, size: fontSize * Self.backgroundVocalsScale, weight: weight))
                     .foregroundStyle(textColor)
                     .lyricTypesetting(bgText)
@@ -5899,7 +5899,7 @@ private struct LyricsLineRow: View, Equatable {
                     .opacity(Self.backgroundVocalsOpacity)
             }
             if showTranslation, let tr = item.line.translation {
-                Text(tr)
+                Text(LyricTextDirection.directed(tr))
                     .font(.overlayFont(familyName: subLines.translation.resolvedFontFamily(main: fontFamily),
                                        size: translationFontSize,
                                        weight: subLines.translation.resolvedWeight(main: weight, line: .translation)))
@@ -5989,7 +5989,7 @@ private struct LyricsLineRow: View, Equatable {
                 romaColor: subLines.romanization.fixedColor?.color
             )
         } else {
-            Text(item.line.plainText ?? "")
+            Text(LyricTextDirection.directed(item.line.plainText ?? ""))
                 .font(.overlayFont(familyName: fontFamily, size: fontSize, weight: weight))
                 .foregroundStyle(base)
                 .lyricTypesetting(item.line.plainText)
@@ -6191,7 +6191,7 @@ private struct MiniLyricsReel: View, Equatable {
     @ViewBuilder
     private func subLine(_ text: String, size: CGFloat, weight: OverlayFontWeight,
                          translation: Bool = false) -> some View {
-        let label = Text(text)
+        let label = Text(LyricTextDirection.directed(text))
             .font(.overlayFont(familyName: fontFamily, size: size, weight: weight))
             .foregroundStyle(secondaryColor)
             .lyricTypesetting(text, translation: translation)
@@ -6289,7 +6289,7 @@ private struct MiniLyricsReel: View, Equatable {
         if row.role == .current, let words = row.line.line.words {
             layerKaraokeLine(row, words: words)
         } else {
-            Text(row.line.line.plainText ?? "")
+            Text(LyricTextDirection.directed(row.line.line.plainText ?? ""))
                 .font(.overlayFont(familyName: fontFamily, size: fontSize, weight: weight))
                 .foregroundStyle(color)
                 .lyricTypesetting(row.line.line.plainText)
@@ -6326,7 +6326,7 @@ private struct MiniLyricsReel: View, Equatable {
             )
             .multilineTextAlignment(.center)
         } else {
-            Text(row.line.line.plainText ?? "")
+            Text(LyricTextDirection.directed(row.line.line.plainText ?? ""))
                 .font(.overlayFont(familyName: fontFamily, size: fontSize, weight: weight))
                 .foregroundStyle(color)
                 .lyricTypesetting(row.line.line.plainText)

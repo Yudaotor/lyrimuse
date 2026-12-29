@@ -344,7 +344,7 @@ private struct IdleLeftColumn: View {
             let lines = passage.lines.prefix(passage.shortCount)
             if !lines.isEmpty {
                 let text = lines.joined(separator: "\n")
-                Text(text)
+                Text(LyricTextDirection.directed(text))
                     .font(Self.quoteFont(text, size: 14))
                     .lineSpacing(2)
                     .lineLimit(3)
@@ -357,14 +357,14 @@ private struct IdleLeftColumn: View {
             let translation = mode == .leadOnly ? nil : passage.translation.map { Array($0.prefix(count)) }
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(text)
+                    Text(LyricTextDirection.directed(text))
                         .font(Self.quoteFont(text, size: 17))
                         .lineSpacing(mode == .leadOnly ? 2 : 4)
                         .lineLimit(8)
                         .foregroundStyle(.primary.opacity(0.82))
                         .fixedSize(horizontal: false, vertical: true)
                     if let translation {
-                        Text(translation.joined(separator: "\n"))
+                        Text(LyricTextDirection.directed(translation.joined(separator: "\n")))
                             .font(.system(size: 13))
                             .lineSpacing(3)
                             .lineLimit(8)

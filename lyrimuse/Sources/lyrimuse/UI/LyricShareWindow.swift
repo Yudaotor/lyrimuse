@@ -185,7 +185,7 @@ struct LyricShareWindow: View {
                     Text(verbatim: LyricTextDirection.paragraphPrefix(line.text) + line.text)
                         .font(.system(size: 13))
                     if let tr = line.translation {
-                        Text(tr).font(.system(size: 11)).foregroundStyle(.secondary)
+                        Text(verbatim: LyricTextDirection.directed(tr)).font(.system(size: 11)).foregroundStyle(.secondary)
                     }
                 }
                 Spacer(minLength: 0)
@@ -362,7 +362,7 @@ struct LyricShareCardView: View {
                         }
                     }
                     if card.showsTranslation, let tr = line.translation {
-                        Text(tr)
+                        Text(verbatim: LyricTextDirection.directed(tr))
                             .font(.system(size: fontSize * 0.55))
                             .foregroundStyle(.white.opacity(0.72))
                     }

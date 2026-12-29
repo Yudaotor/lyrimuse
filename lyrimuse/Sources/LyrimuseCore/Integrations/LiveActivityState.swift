@@ -19,6 +19,8 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
         /// true = 这一句从右往左写(阿拉伯文、希伯来文),从右边开始变亮;false = 整句从左往右、这一行却以从右往左的字母开头;
         /// 别的不带这一项。
         public var rtl: Bool?
+        /// true = 「歌词和副行」胶囊里这一行用大字放不下,换小一号的字。
+        public var small: Bool?
 
         public init(text: String, start: Date? = nil, end: Date? = nil, progress: Double? = nil, rtl: Bool? = nil) {
             self.text = text
@@ -71,7 +73,7 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
     public var full: [Row]?
     /// `full` 按多大的字分的行。
     public var fullSize: Int?
-    /// 卡片上的副行,折成几行就含几行(换行符隔开)。空串 = 这首歌有副行、这一句没有。
+    /// 卡片上的副行,折成几行就含几行(换行符隔开)。副行、前后几句的字都已经带好方向标记。空串 = 这首歌有副行、这一句没有。
     public var sub: String?
     /// 胶囊第二行放的副行,空串的意思同上。
     public var pillSub: String?

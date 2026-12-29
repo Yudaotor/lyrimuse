@@ -1725,7 +1725,7 @@ func runLyricsWindowTests() {
                     && plain.contains("lyricFontWeight.lighter(by: OverlayFontWeight.lyricsWindowPlainLyricsSteps)")
                     && plain.contains("lyricTextColor.opacity(") && plain.contains(".multilineTextAlignment(side.textAlignment)")
                     && plain.contains("let side = lyricForcedSide ?? .leading")
-                    && sourceHas(plain, "Text(playback.currentTrackPlainLyrics)\n                    .font(.overlayFont("),
+                    && sourceHas(plain, "Text(LyricTextDirection.directed(playback.currentTrackPlainLyrics))\n                    .font(.overlayFont("),
                     true, "纯文本歌词: 字体、粗细、文字颜色、对齐跟这一尺寸的设置走")
     }
 

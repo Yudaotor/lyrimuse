@@ -44,9 +44,24 @@ public enum LyricTextDirection {
     /// 整行一次交给 CoreText / SwiftUI 排的字(歌词管理的预览),段落方向要按 `isRightToLeft` 的结论定。`Text` 不认段落样式,
     /// 段落方向按第一个有方向的字母判,跟结论不一致就排反(见 04 章决策 145):从右往左的行返回一个 RLM,加在字的前面;
     /// 从左往右、却以从右往左的字母开头的行返回 LRM;别的行返回空串。两种标记都不占宽。
-    public static func paragraphPrefix(_ text: String) -> String {
-        if isRightToLeft(text) { return rightToLeftMark }
+    public static func paragraphPrefix(_ text: String) -> String { paragraphPrefix(text, of: text) }
+
+    /// 同上,`text` 是整句 `whole` 折出来的一行:方向跟着整句,几行才一致。
+    public static func paragraphPrefix(_ text: String, of whole: String) -> String {
+        if isRightToLeft(whole) { return rightToLeftMark }
         return startsRightToLeft(text) ? leftToRightMark : ""
+    }
+
+    /// 前面加好方向标记的字,直接交给 `Text` 画。含换行时一行是一个段落,各按自己定。
+    public static func directed(_ text: String) -> String {
+        text.split(separator: "\n", omittingEmptySubsequences: false).map { paragraphPrefix(String($0)) + $0 }.joined(separator: "\n")
+    }
+
+    /// 整句 `whole` 折成的几行(换行符隔开),每一行都按整句的方向加标记。空串还是空串。
+    public static func directed(_ text: String, of whole: String) -> String {
+        guard !text.isEmpty else { return text }
+        return text.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { paragraphPrefix(String($0), of: whole) + $0 }.joined(separator: "\n")
     }
 
     /// 第一个有方向的字母是不是从右往左的:不定段落方向时 CoreText、`Text` 就按它排。

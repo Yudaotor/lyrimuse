@@ -2016,7 +2016,7 @@ func runOverlayTests() {
                     [true, true, true, true, true, true, true],
                     "下一句断行: 逐词列和逐字的下一句按开唱后主行的字宽、同一个量法定断点")
         expectEqual([sourceHas(preview, "lyricStroke(upcomingWordRows(words, color: color))"),
-                     sourceHas(preview, "ScaledWidthProposal(ratio: nextLineBreakWidthRatio, inset: strokeInset,\n                                unscaledWidth: nextLineMainNaturalWidth.map { $0 + strokeInset * 2 }) {\n                lyricStroke(Text(next)")],
+                     sourceHas(preview, "ScaledWidthProposal(ratio: nextLineBreakWidthRatio, inset: strokeInset,\n                                unscaledWidth: nextLineMainNaturalWidth.map { $0 + strokeInset * 2 }) {\n                lyricStroke(Text(LyricTextDirection.directed(next))")],
                     [true, true], "下一句断行: 换行模式下逐字的下一句走按主行断点的那一支,整行文字按宽度比收窄,收窄套在描边外面")
         expectEqual(OverlayCardGeometry.previewBreakWidth(width: 404.8, ratio: 0.7, inset: 2.4, unscaledWidth: 380), 404.8,
                     "下一句断行: 主字号一行放得下就不收窄")

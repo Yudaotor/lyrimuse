@@ -49,6 +49,8 @@ public struct LineLayoutBudget {
     public let wordRomanization: WordRomanization?
     /// 「短句合并」开着时,这个面上相邻几句按哪种规则并成一句。
     public let mergeRule: MergeRule
+    /// 实时活动:一句拆成的几段每段至少停多久;nil = `LiveActivityText.minSegmentMs`。
+    public let minSegmentMs: Int?
 
     /// 相邻几句什么时候并成一句。两种都要求同一声部、不跨间奏、都不是真重叠行、合完从第一句开始到最后一句唱完不超过
     /// `LyricsSegmenter.mergeMaxSpanMs`,并且合完每一行都放得下。
@@ -62,7 +64,7 @@ public struct LineLayoutBudget {
 
     public init(key: AnyHashable, main: Row, preview: Row? = nil,
                 translation: Row? = nil, romanization: Row? = nil,
-                wordRomanization: WordRomanization? = nil, mergeRule: MergeRule = .shortLines) {
+                wordRomanization: WordRomanization? = nil, mergeRule: MergeRule = .shortLines, minSegmentMs: Int? = nil) {
         self.key = key
         self.main = main
         self.preview = preview
@@ -70,6 +72,7 @@ public struct LineLayoutBudget {
         self.romanization = romanization
         self.wordRomanization = wordRomanization
         self.mergeRule = mergeRule
+        self.minSegmentMs = minSegmentMs
     }
 
     public init(key: AnyHashable, maxWidth: CGFloat, measure: @escaping (String) -> CGFloat) {
@@ -94,7 +97,7 @@ public struct LineLayoutBudget {
             key: key, main: Row(maxWidth: main.maxWidth, measure: cached(main.measure)),
             preview: cachedRow(preview), translation: cachedRow(translation), romanization: cachedRow(romanization),
             wordRomanization: wordRomanization.map { WordRomanization(measure: cached($0.measure), sidePadding: $0.sidePadding) },
-            mergeRule: mergeRule)
+            mergeRule: mergeRule, minSegmentMs: minSegmentMs)
     }
 }
 

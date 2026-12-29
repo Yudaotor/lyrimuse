@@ -10,6 +10,8 @@ public enum LiveActivityText {
     public static let rowWidth: CGFloat = 118
     /// 拆出来的一段至少显示这么久。
     public static let minSegmentMs = 1_200
+    /// 「歌词和副行」一段只有一行、拆得最碎,每段停久一点,少发几次更新。
+    public static let singleRowMinSegmentMs = 1_400
     /// 间奏、前奏里显示的静止占位。
     public static let interludeText = "•••"
 
@@ -27,8 +29,9 @@ public enum LiveActivityText {
         case .coverAndLyrics:
             return budget(key: key, measure: measure)
         case .lyricsAndSecondary:
-            return LineLayoutBudget(key: key, main: .init(maxWidth: rowWidth, measure: measure),
-                                    translation: .init(maxWidth: rowWidth - 2, measure: secondaryMeasure))
+            return LineLayoutBudget(key: key, main: .init(maxWidth: singleRowWidth, measure: measure),
+                                    translation: .init(maxWidth: rowWidth - 2, measure: secondaryMeasure),
+                                    minSegmentMs: singleRowMinSegmentMs)
         case .wide:
             let limit = wideRowWidth * CGFloat(wideRows)
             return LineLayoutBudget(key: key, maxWidth: limit) { text in
@@ -38,6 +41,11 @@ public enum LiveActivityText {
             }
         }
     }
+
+    /// 「歌词和副行」的主行放不下时换小一号的字,那种字一行放得下多宽,折算成量宽那个字号(12)下的数。小字号的字距稍松,
+    /// 比按比例折算的宽最多出 2.5%。扩展里小字号写死成 `singleRowSmallSize`,两处一起改。
+    public static let singleRowWidth: CGFloat = rowWidth * 12 / CGFloat(singleRowSmallSize) * 0.97
+    public static let singleRowSmallSize = 10.2
 
     /// 「加宽」最多几行。两行以内用跟别的样式一样的字号,左右各一行;再多就换小一号的字,先排满左边两行再排右边。
     public static let wideRows = 4
@@ -219,18 +227,18 @@ public enum LiveActivityText {
         return (start, end)
     }
 
-    /// 一句拆成的几段按 `minSegmentMs` 排开:太短的往旁边挪起点,整句的时间不够每段都显示满就不拆。
+    /// 一句拆成的几段按 `minMs` 排开:太短的往旁边挪起点,整句的时间不够每段都显示满就不拆。
     /// `endMs` 是这一句唱完(不知道时是下一句开始)的时刻。
-    static func paced(_ segments: [LyricsSegmenter.Segment], endMs: Int?) -> [LyricsSegmenter.Segment] {
+    static func paced(_ segments: [LyricsSegmenter.Segment], endMs: Int?, minMs: Int = minSegmentMs) -> [LyricsSegmenter.Segment] {
         var starts = segments.compactMap(\.part?.startMs)
         guard segments.count > 1, starts.count == segments.count, let first = segments.first else { return segments }
-        if let endMs, endMs - starts[0] < segments.count * minSegmentMs {
+        if let endMs, endMs - starts[0] < segments.count * minMs {
             return [LyricsSegmenter.Segment(firstLine: first.firstLine, lastLine: first.lastLine)]
         }
-        for k in 1..<starts.count { starts[k] = max(starts[k], starts[k - 1] + minSegmentMs) }
+        for k in 1..<starts.count { starts[k] = max(starts[k], starts[k - 1] + minMs) }
         var limit = endMs
         for k in stride(from: starts.count - 1, through: 1, by: -1) {
-            if let limit { starts[k] = min(starts[k], limit - minSegmentMs) }
+            if let limit { starts[k] = min(starts[k], limit - minMs) }
             limit = starts[k]
         }
         return segments.indices.map { k in

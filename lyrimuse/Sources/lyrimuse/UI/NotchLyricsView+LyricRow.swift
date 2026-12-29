@@ -535,7 +535,7 @@ extension NotchLyricsView {
     /// 三档透明度沿用悬浮歌词那三行的口径(下一句那边 40%,这里 45% —— 11pt 在深底上再淡就看不清了;
     /// 译文 75%、罗马音 60% 照抄)。
     private var secondaryLyricLine: some View {
-        Text(playback.secondaryText ?? "")
+        Text(LyricTextDirection.directed(playback.secondaryText ?? ""))
             // 固定 11pt、比主行细一档,只跟主行的字体族与粗细(理由见 NotchLyricRowMetrics.secondaryFontSize)。
             .font(playback.secondaryFont)
             .lyricTypesetting(playback.secondaryText, translation: playback.shownSecondaryLine == .translation)
@@ -657,7 +657,7 @@ extension NotchLyricsView {
                 // 但压根没有曲目时它什么都不代表,留白。上面那一长串 else-if 已经把
                 // 广告/纯音乐/无歌词/断网/搜索中都各自接走了,能落到这里的空态只剩"没有曲目"。
                 if let plainText = playback.displayLine?.plainText {
-                    Text(plainText)
+                    Text(LyricTextDirection.directed(plainText))
                         .foregroundStyle(lyricInk)
                         .lyricTypesetting(plainText)
                         .notchLyricPaint(rainbow: lyricsRainbow, flowing: lyricsRainbowFlowing)

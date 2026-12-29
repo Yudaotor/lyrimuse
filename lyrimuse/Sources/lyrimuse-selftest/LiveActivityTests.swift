@@ -382,6 +382,51 @@ func runLiveActivityTests() {
                     "实时活动胶囊副行: 长译文按段拆开,每段都放得下(\(shown))")
     }
 
+    // ---- 「歌词和副行」一段只有一行,更新次数压住不许涨回去 ----
+    do {
+        // 量宽按 12 号字的拉丁字母取。
+        let measure: (String) -> CGFloat = { CGFloat($0.count) * 6.3 }
+        // 长短句混着,每句按词均分时间。
+        let texts = ["Stay with me", "Counting every window tonight", "The harbour lights are turning slowly home", "Oh, wait", "I keep the letters you never wanted to send",
+                     "Under the bridge", "We were only passing through the rain", "Somewhere a radio is playing our song again", "Hold on", "Tell me when the morning comes around"]
+        var clock = 1_000
+        let yrc = (texts + texts).map { text -> String in
+            let words = text.split(separator: " "), each = 620
+            defer { clock += words.count * each + 400 }
+            return "[\(clock),\(words.count * each)]" + words.enumerated().map { "(\(clock + $0 * each),\(each),0)\($1) " }.joined()
+        }.joined(separator: "\n")
+        let end = clock
+        func run(_ budget: LineLayoutBudget) -> (count: Int, shortest: Int, fits: Bool) {
+            let engine = LyricsSyncEngine()
+            engine.load(lyrics: "", lyricsTr: "", lyricsRoma: "", lyricsYRC: yrc, lineBreaks: .off)
+            engine.setLayoutBudget(budget, for: .liveActivity)
+            var shown: [(text: String, ms: Int)] = []
+            for ms in stride(from: 0, to: end, by: 20) {
+                let text = engine.surfaceTick(.liveActivity, atMs: ms, trackEndMs: end).compactLine?.plainText ?? ""
+                if shown.last?.text != text { shown.append((text, ms)) }
+            }
+            let split = zip(shown, shown.dropFirst()).filter { pair in !texts.contains(pair.0.text.trimmingCharacters(in: .whitespaces)) && pair.0.text != "" }
+            return (shown.count, split.map { $1.ms - $0.ms }.min() ?? 0,
+                    split.allSatisfy { measure($0.0.text.trimmingCharacters(in: .whitespaces)) <= Text.singleRowWidth })
+        }
+        let base = run(Text.budget(key: "base", measure: measure))
+        let single = run(Text.budget(key: "single", pill: .lyricsAndSecondary, secondaryMeasure: measure, measure: measure))
+        let plain = run(LineLayoutBudget(key: "plain", maxWidth: Text.rowWidth, measure: measure))
+        expectEqual([Double(single.count) <= Double(base.count) * 1.25, single.count < plain.count], [true, true],
+                    "实时活动更新: 「歌词和副行」长句多的歌也只比默认多两成左右(默认 \(base.count) 次、它 \(single.count) 次、只按大字拆 \(plain.count) 次)")
+        expectEqual([single.shortest >= Text.singleRowMinSegmentMs - 20, single.fits], [true, true],
+                    "实时活动更新: 「歌词和副行」拆出来的每段至少 1.4 秒,小字放得下(\(single.shortest))")
+
+        func small(_ text: String, _ pill: LiveActivityPillStyle) -> [Bool?] {
+            var s = source(.lyric(SyncedLyricLine(romanization: nil, translation: nil, mainText: text, words: nil, wordGroups: nil, side: nil)))
+            s.pill = pill
+            return Frame.make(s, now: t0, measure: measure)?.state.rows.map(\.small) ?? []
+        }
+        let long = String(repeating: "a", count: Int(Text.rowWidth / measure("a")) + 1)
+        expectEqual([small("ok", .lyricsAndSecondary), small(long, .lyricsAndSecondary), small(long, .coverAndLyrics)], [[nil], [true], [nil]],
+                    "实时活动内容: 「歌词和副行」的主行放不下才换小字,别的样式不带")
+    }
+
     // ---- 封面配色 ----
     do {
         func colors(_ rgb: [UInt8]) -> [Int]? {
@@ -659,6 +704,72 @@ func runLiveActivityTests() {
                     ["\u{200F}Hello שלום", "\u{200F}Hello", "Hello שלום", "Hello", ""], "实时活动方向: 从右往左的句子卡片和胶囊都定住方向,别的句子原样")
     }
 
+    // ---- 卡片和胶囊里别的歌词:方向跟各自那一整句走 ----
+    do {
+        let rlm = "\u{200F}", lrm = "\u{200E}"
+        // 拉丁词开头、整句从右往左 / 阿拉伯词开头、整句从左往右 / 普通句子。
+        let right = "Baby حبيبي يا نور العين", left = "حبيبي oh yeah tonight", plain = "Hello there"
+        func made(_ card: LiveActivityCardStyle, translation: String?, near: [String]) -> LiveActivityState {
+            let line = SyncedLyricLine(romanization: nil, translation: translation, mainText: "la", words: nil, wordGroups: nil, side: nil)
+            var s = source(.lyric(line))
+            s.card = card; s.cardOptions = .factory(card); s.pill = .lyricsAndSecondary
+            s.cardOptions.secondary = .translation; s.pillSecondary = .translation
+            s.cardText = .init(line: line, before: near, after: near)
+            return Frame.make(s, now: t0, measure: measure, cardMeasure: { t, _ in measure(t) })!.state
+        }
+        let list = made(.list, translation: right, near: [right, left, plain])
+        let want = [rlm + right, lrm + left, plain]
+        expectEqual([list.before ?? [], list.after ?? []], [want, want], "实时活动方向: 列表前后几句各按自己那一整句")
+        expectEqual([list.pillSub, made(.list, translation: left, near: []).pillSub, made(.list, translation: plain, near: []).pillSub, made(.list, translation: nil, near: []).pillSub],
+                    [rlm + right, lrm + left, plain, ""], "实时活动方向: 胶囊副行")
+        let wrapped = made(.classic, translation: Array(repeating: right, count: 3).joined(separator: " "), near: []).sub ?? ""
+        let rows = wrapped.split(separator: "\n")
+        expectEqual([rows.count == 2, rows.allSatisfy { $0.hasPrefix(rlm) }], [true, true], "实时活动方向: 卡片副行折成两行,每行都带(\(wrapped))")
+        let mixed = LyricTextDirection.directed("Hello there\nحبيبي", of: "Hello there my friend حبيبي")
+        expectEqual([mixed, LyricTextDirection.directed("", of: right), LyricTextDirection.directed(right + "\n" + plain + "\n\n" + left)],
+                    ["Hello there\n" + lrm + "حبيبي", "", rlm + right + "\n" + plain + "\n\n" + lrm + left],
+                    "歌词方向: 一句折成几行跟着整句,几句放在一起各按自己,空行空串原样")
+    }
+
+    // ---- 整行一次画的歌词都带方向 ----
+    do {
+        // 画歌词的 `Text` 都套 `.lyricTypesetting`,从它往上找那个 `Text`。逐词、注音一组一组画的,和设置里的示例不用带。
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lyrimuse")
+        var plain: [String] = [], directed = 0
+        for folder in ["UI", "MenuBar", "LyricsManager"] {
+            for name in (try? FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent(folder).path)) ?? [] where name.hasSuffix(".swift") {
+                guard let text = try? String(contentsOf: root.appendingPathComponent(folder + "/" + name), encoding: .utf8),
+                      sourceBytes(text, contain: ".lyricTypesetting(") else { continue }
+                let lines = text.components(separatedBy: "\n")
+                for (k, line) in lines.enumerated() where line.contains(".lyricTypesetting(") && !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                    guard let drawn = lines[max(0, k - 14)...k].last(where: { $0.contains("Text(") && !$0.contains("func ") && !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") })
+                    else { continue }
+                    if drawn.contains("LyricTextDirection.directed(") { directed += 1 } else { plain.append(name + " " + drawn.trimmingCharacters(in: .whitespaces)) }
+                }
+            }
+        }
+        expectEqual(plain.sorted(), ["LyricsOverlayView.swift Text(Self.droppingTrailingWhitespace(w.text))", "LyricsOverlayView.swift Text(text)",
+                                     "LyricsWindowView.swift Text(shownText)", "LyricsWindowView.swift Text(shownText)", "LyricsWindowView.swift return Text(label + value)"],
+                    "歌词方向: 整行画的歌词都先过 LyricTextDirection.directed(带了的 \(directed) 处)")
+        expectEqual(directed >= 14, true, "歌词方向: 找得到那些整行(\(directed))")
+    }
+
+    // ---- 换版本后结束旧扩展:按启动路径认,退完才算数 ----
+    do {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-selftest-\(UUID().uuidString)").path
+        try? FileManager.default.createDirectory(atPath: folder + "/sub", withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: folder) }
+        try? FileManager.default.createSymbolicLink(atPath: folder + "/sub/old", withDestinationPath: "/bin/sleep")
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: folder + "/sub/old")
+        process.arguments = ["30"]
+        try? process.run()
+        expectEqual([LaunchedProcesses.pids(under: folder + "/sub"), LaunchedProcesses.pids(under: folder + "/su")], [[process.processIdentifier], []],
+                    "结束旧扩展: 按启动路径认得出,目录名要整段对上")
+        expectEqual([LaunchedProcesses.terminate(under: folder), LaunchedProcesses.pids(under: folder).isEmpty, LaunchedProcesses.terminate(under: folder)],
+                    [true, true, true], "结束旧扩展: 返回时已经退完,本来就没有也算成功")
+    }
+
     // ---- 量宽不自己存 ----
     do {
         var asked = 0
@@ -712,6 +823,10 @@ func runLiveActivityTests() {
                      sourceHas(widget, "let range = state.progressInterval {\nProgressView(timerInterval: range,"),
                      sourceHas(widget, "if let rate = state.rate {")], [true, true, true],
                     "实时活动界面: 变亮的方向按句子、进度条按倍速、倍速时不画一秒走一秒的已放时间")
+        expectEqual([sourceHas(pillViews, "WideRows(state: state, isLeading: false).padding(.leading, 3).padding(.trailing, 10)\n} else if"),
+                     pillViews.contains("state.rows.count > 1 { WideRows"), sourceHas(pillViews, "if rows.isEmpty { Text(verbatim: \" \") }"),
+                     sourceHas(pillViews, "row.small == true ? \(Text.singleRowSmallSize) : 12")], [true, false, true, true],
+                    "实时活动界面: 加宽的胶囊右半边一直占着,换句时宽度不变;「歌词和副行」小字的字号跟拆段用的一致")
         let controller = read("lyrimuse/LiveActivity/LiveActivityController.swift"), art = read("lyrimuse/LiveActivity/LiveActivityArtwork.swift")
         let refresh = sourceBody("private func refresh()", in: controller), toggle = sourceBody("private func setEnabled(_ on: Bool)", in: controller)
         expectEqual([sourceHas(refresh, "if planner.needsContent(input) {\nlet content = currentContent("),
@@ -723,6 +838,11 @@ func runLiveActivityTests() {
                      sourceHas(refresh, "wantsArtwork: input.wantsArtwork)\ninput.frame = content.frame\ninput.artworkPending = artwork.isPending(for: trackKey)"),
                      sourceHas(controller, "if wantsArtwork || image == nil {")], Array(repeating: true, count: 8),
                     "实时活动接线: 停着不备内容不断句;盯全屏跟着判断走,关开关、退出注销;正在结束的那条不接管;没有封面当场清")
+        let outdated = sourceBody("private func endOutdatedExtension()", in: controller), load = sourceBody("private func loadBridge()", in: controller)
+        expectEqual([sourceHas(outdated, "guard LaunchedProcesses.terminate(under: path) else {"),
+                     (outdated.range(of: "LaunchedProcesses.terminate(")?.lowerBound).map { $0 < (outdated.range(of: "defaults.set(build")?.lowerBound ?? $0) } ?? false,
+                     sourceHas(load, "endOutdatedExtension()\nlet bridge = type.init()"), controller.contains("pkill")], [true, true, true, false],
+                    "实时活动接线: 旧扩展退完才记构建号、才建桥,没退完下次再试")
         let prepare = sourceBody("func prepare(", in: art)
         expectEqual([sourceHas(art, "qos: .userInitiated)"), art.contains(".utility)"), art.contains("UTType.heic"),
                      (prepare.range(of: "ledger.finish(image, name: written")?.lowerBound).map { $0 < (prepare.range(of: "Self.removeAll(except: keep)")?.lowerBound ?? $0) } ?? false],

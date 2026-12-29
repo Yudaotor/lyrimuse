@@ -1915,7 +1915,7 @@ private struct MenuBarPanelView: View {
         switch lyricDisplay {
         case .plain:
             // 行级 LRC(没有逐字数据)—— 整行一个颜色,不假装有进度。
-            Text(playback.compactLine?.plainText ?? "").foregroundStyle(.primary).lineLimit(1)
+            Text(LyricTextDirection.directed(playback.compactLine?.plainText ?? "")).foregroundStyle(.primary).lineLimit(1)
         case .adBreak:
             // 这一格**故意留空**:广告时卡片标题已经是「广告中」了(见 displayTitle),
             // 正下方再说一遍是同一件事说两遍。另外三个展示面没有标题行,才需要自己说。

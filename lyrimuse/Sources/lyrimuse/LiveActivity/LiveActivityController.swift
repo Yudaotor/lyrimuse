@@ -386,6 +386,7 @@ final class LiveActivityController: ObservableObject {
             bridgeFailed = true
             return nil
         }
+        // 要在发起之前同步做完:晚一步就会把刚起来的新扩展也一起结束。
         endOutdatedExtension()
         let bridge = type.init()
         bridge.onEnablement = { [weak self] _ in
@@ -408,11 +409,12 @@ final class LiveActivityController: ObservableObject {
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
         let defaults = UserDefaults.standard
         guard defaults.string(forKey: Self.buildKey) != build, let path = Self.extensionURL?.path else { return }
+        // 没结束干净就不记构建号,下次加载桥再试。
+        guard LaunchedProcesses.terminate(under: path) else {
+            Self.logger.error("outdated extension still running")
+            return
+        }
         defaults.set(build, forKey: Self.buildKey)
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
-        process.arguments = ["-f", "^" + NSRegularExpression.escapedPattern(for: path) + "/"]
-        try? process.run()
     }
 
     /// 系统只让有窗口在显示的 App 发起。悬浮歌词、灵动岛不一定开着,所以每次都放一扇屏幕外的透明小窗,发完就关。
@@ -449,10 +451,12 @@ final class LiveActivityController: ObservableObject {
         }
     }
 
-    /// 只读:不加载桥、不碰播放状态。
+    /// 只读:不加载桥、不碰播放状态。`active` / `updates` 只说明交给了系统,画没画出来看 `pillShown`(读不到时是 null)。
     var debugState: [String: Any] {
         let state = planner.lastFrame?.state
-        return ["offered": isOffered, "enabled": isEnabled, "active": planner.isActive, "halt": planner.halt?.rawValue ?? "",
+        let pill = planner.isActive ? LiveActivityPillProbe.read() : nil
+        return ["pillShown": pill.map { !$0.isEmpty } ?? NSNull(), "pillWidths": pill?.map { Double($0.width) } ?? [],
+         "offered": isOffered, "enabled": isEnabled, "active": planner.isActive, "halt": planner.halt?.rawValue ?? "",
          "notice": notice?.rawValue ?? "", "bridgeLoaded": bridge != nil, "systemAllows": bridge.map { $0.isEnabled } ?? NSNull(),
          "starts": startCount, "updates": updateCount, "lastChange": planner.lastChange, "timer": wakeTimer.map { $0.fireDate.timeIntervalSinceNow } ?? NSNull(),
          "rows": planner.lastFrame?.state.rows.map(\.text) ?? [], "art": planner.lastFrame?.state.art ?? "",

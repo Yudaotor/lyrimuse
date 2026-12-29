@@ -3741,7 +3741,8 @@ public final class LyricsSyncEngine {
             }, budget: budget, options: breakOptions(for: surface))
             guard let last = segs.last else { return }
             if surface == .liveActivity {
-                segs = LiveActivityText.paced(segs, endMs: gapLineEndMs(at: last.lastLine) ?? gapLineStartMs(at: last.lastLine + 1))
+                segs = LiveActivityText.paced(segs, endMs: gapLineEndMs(at: last.lastLine) ?? gapLineStartMs(at: last.lastLine + 1),
+                                              minMs: budget.minSegmentMs ?? LiveActivityText.minSegmentMs)
             }
             surfaceBreaks[surface]?.segments += segs
             surfaceBreaks[surface]?.starts += segs.map(segmentStartMs)
