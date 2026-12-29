@@ -131,7 +131,7 @@ extension PlaybackPlayer {
 }
 
 /// 「顺序优先」列表里的一行:一个歌词源、「播放器自带歌词」—— KKBOX、Spotify、Amazon Music、洛雪音乐自己缓存的那份,
-/// 不是歌词源、没有开关,只占一个名次(reAMP 歌曲旁边的同名 .lrc 不在这一项里,引擎固定排最前)—— 或一个自定义歌词来源。
+/// 不是歌词源、没有开关,只占一个名次(Reamp 歌曲旁边的同名 .lrc 不在这一项里,引擎固定排最前)—— 或一个自定义歌词来源。
 /// 落盘进 lyrics_source_order:「播放器自带歌词」写成 `playerLocalRawValue`,跟引擎 features.go `lyricsPriorityPlayerLocal`
 /// 逐字相同;自定义歌词来源写成来源名 `plugin:<id>`,引擎照表里的位置取用登记着的那几个(priorityTiers)。
 public enum LyricsPriorityEntry: Hashable, Identifiable {

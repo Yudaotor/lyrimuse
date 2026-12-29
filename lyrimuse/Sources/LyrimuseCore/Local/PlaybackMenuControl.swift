@@ -4,7 +4,7 @@ import Foundation
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// QQ / 网易云 / 酷狗 / 酷我 / Pine Player / reAMP / foobar2000 / MyGo Music / Cog 失去系统媒体焦点时,只按目标进程菜单栏里的播放 / 暂停、上一首、下一首;汽水的菜单栏里没有这几项,
+/// QQ / 网易云 / 酷狗 / 酷我 / Pine Player / Reamp / foobar2000 / MyGo Music / Cog 失去系统媒体焦点时,只按目标进程菜单栏里的播放 / 暂停、上一首、下一首;汽水的菜单栏里没有这几项,
 /// 按它底部播放条上的键(`SodaMusicControl.press`);IINA 的这几项在它不在前台时灰着,按它音乐模式窗口上的键(`IINAControls.press`);
 /// any-listen、波点音乐的菜单栏里没有这几项,按它们播放条上的键(`AnyListenControls.press`、`BodianControls.press`)。不激活 App、不模拟按键,不回落到全局媒体控制,没有跳转。
 public enum PlaybackMenuControl {
@@ -29,7 +29,7 @@ public enum PlaybackMenuControl {
 
     /// 菜单项标题 → 哪个控制。播放 / 暂停是同一项,标题随状态变,按下去都是切换。QQ 只有中文界面(简繁两套),
     /// 网易云只有简体和英文两套,标题取自它自己的语言包;酷狗只有简体,「播放/暂停」标题不随状态变;酷我只有简体,
-    /// 在放时是「暂停」、停着时是「播放」。reAMP(英文、俄文两套)
+    /// 在放时是「暂停」、停着时是「播放」。Reamp(英文、俄文两套)
     /// 的播放和暂停是两项:「暂停」在放着和暂停着时按下去都是切换,播放 / 暂停只按它,不认「播放」;foobar2000(只有英文)同样只按
     /// Pause;Cog(英文、西班牙文两套)菜单「Control」里是标题不随状态变的「Play/Pause」和上一首、下一首。纯函数,selftest 覆盖。
     public static func command(forMenuTitle title: String, player: PlaybackPlayer) -> Command? {

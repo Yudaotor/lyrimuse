@@ -48,7 +48,7 @@ func TestUpcomingLocalFilePrefetchRoundReadsFileLyrics(t *testing.T) {
 	}
 }
 
-// 名单只放实测过、待播带文件路径的播放器;待播带路径但没实测的(Swinsian、reAMP)、不带路径的(洛雪)和在线播放器不交。
+// 名单只放实测过、待播带文件路径的播放器;待播带路径但没实测的(Swinsian、Reamp)、不带路径的(洛雪)和在线播放器不交。
 func TestReadsUpcomingLocalFileLyricsList(t *testing.T) {
 	for _, p := range []string{playerAnyListen, playerVox, playerCog, playerPinePlayer, playerSeratoDJ, playerFoobar2000, playerIINA, playerSpotube} {
 		if !readsUpcomingLocalFileLyrics(p) {
@@ -62,7 +62,7 @@ func TestReadsUpcomingLocalFileLyricsList(t *testing.T) {
 	}
 }
 
-// foobar2000、reAMP、IINA 的待播从 App 交的列表来,每一行的 File 就是完整路径(reAMP 没实测、不在 readsUpcomingLocalFileLyrics 名单里)。
+// foobar2000、Reamp、IINA 的待播从 App 交的列表来,每一行的 File 就是完整路径(Reamp 没实测、不在 readsUpcomingLocalFileLyrics 名单里)。
 func TestPlaylistQueuesCarryUpcomingFilePath(t *testing.T) {
 	tracks := pineTracks("A", "B", "C")
 	for i := range tracks {

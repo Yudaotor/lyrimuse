@@ -14,7 +14,7 @@ import (
 
 // 网易云音乐下载的歌曲文件,注释标签里写着「163 key(Don't modify):」加一段 Base64:AES-128-ECB(固定密钥,PKCS#7 填充)
 // 解开是 `music:` 加一段 JSON,带这首在网易云上的曲目 id、歌名、歌手、专辑、时长(毫秒)和封面地址。放本地文件的播放器
-// (reAMP、VOX、Pine Player)放这种文件时,网易云那条源按这个 id 取,不按名字搜:同名的几版里搜索会挑到别的版本。
+// (Reamp、VOX、Pine Player)放这种文件时,网易云那条源按这个 id 取,不按名字搜:同名的几版里搜索会挑到别的版本。
 // 见 02 章决策 177。
 
 const neteaseFileKeyPrefix = "163 key(Don't modify):"

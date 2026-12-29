@@ -88,7 +88,7 @@ public struct MediaControlSnapshot: Decodable {
     /// Kaset 的快照在用内嵌网页那份会话的时钟时填(`KasetPlayerInfo.snapshot`),洛雪开放 API 推的进度在走时填(`withLXMusicClock`)。哪些 `with…` 副本带它,同 `isWaitingToPlay`。
     public var positionIsPrecise: Bool? = nil
     /// 发布这份会话的进程号(media-control 的 `processIdentifier`)。只有 media-control 那条路在构造时填;哪些 `with…` 副本
-    /// 带它,同 `isWaitingToPlay`。reAMP 按它找正在放的文件读标签(`PlayerTitleSplit`),放本机文件的流媒体客户端按它找开着的文件
+    /// 带它,同 `isWaitingToPlay`。Reamp 按它找正在放的文件读标签(`PlayerTitleSplit`),放本机文件的流媒体客户端按它找开着的文件
     /// (`PlayerOpenFile`,没带时按 bundle id 找主进程)。
     public var processIdentifier: Int? = nil
     /// 系统会话这一条的标识(media-control 的 `contentItemIdentifier`):播放器每发布一次就换一个(MyGo 换歌、暂停、继续、

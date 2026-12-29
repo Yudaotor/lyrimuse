@@ -186,7 +186,7 @@ public enum MediaControlClient {
     // MARK: - 切歌间隙保持(见 PlayerGapHold)
 
     /// 这一拍是「播放器在放、但不是音乐」(KKBOX / Amazon 的播客单集,见 `TrustedPlayers.artistlessContent`;网易云的
-    /// 播客单集,见 `NeteasePodcastQueue`;Spotify 的 DJ 口播、有声书,桌面版见 `spotifyNoticeSaysNotMusic`、网页版见 `SpotifyWebEpisodeProbe`;reAMP 电台流连上、攒缓冲
+    /// 播客单集,见 `NeteasePodcastQueue`;Spotify 的 DJ 口播、有声书,桌面版见 `spotifyNoticeSaysNotMusic`、网页版见 `SpotifyWebEpisodeProbe`;Reamp 电台流连上、攒缓冲
     /// 那几拍,见 `PlayerTitleSplit.streamPlaceholder`;Pine 放网络电台、放视频,见 `PinePlayerInfo.isNetworkRadio` / `isVideo`;
     /// Swinsian 的播客单集,见 `SwinsianPlayerInfo.isPodcastEpisode`;IINA、VLC 放视频(VLC 还有网络电台、播客单集),见 `IINAPlayerInfo`、`VLCPlayerInfo`;
     /// macOS 自带的「播客」放的一切,见 `applePodcastsContent`;ytm-rs 的播客单集,见 `YtmRsRemote.withholds`;
@@ -2148,7 +2148,7 @@ public enum MediaControlClient {
             title = liteNames?.title ?? kugouNames.title
             artist = liteNames?.artist ?? kugouNames.artist
             album = kugouNames.album
-            // reAMP 2.x 放电台时挂着的上一首时长去掉,换标题不归零的进度改从标题出现时起算(见 ReampStreamSession)。
+            // Reamp 2.x 放电台时挂着的上一首时长去掉,换标题不归零的进度改从标题出现时起算(见 ReampStreamSession)。
             let reampStream = ReampStreamSession.adapted(
                 bundleID: bundleIdentifier, title: title, duration: names.duration, elapsed: names.elapsed, playing: playing,
                 pid: processIdentifier)
@@ -2178,7 +2178,7 @@ public enum MediaControlClient {
             let ytmRs = YtmRsSessionAnchor.filled(
                 bundleID: bundleIdentifier, identity: [title ?? "", artist ?? "", album ?? ""].joined(separator: "|"),
                 playing: playing, elapsed: mygo.elapsed, timestamp: mygo.timestamp, rate: plexamp.rate, duration: names.duration)
-            // reAMP 补报时位置没跟上的那份往前挪(见 ReampSessionAnchor)。
+            // Reamp 补报时位置没跟上的那份往前挪(见 ReampSessionAnchor)。
             let reampTimestamp = ReampSessionAnchor.shifted(
                 bundleID: bundleIdentifier, elapsed: ytmRs.elapsed, timestamp: ytmRs.timestamp)
             // Spotube 加载中、恢复时的旧锚点从开始在放那一刻起算,换歌带过来的旧进度去掉,在走的按放音内核往前挪(见 SpotubeSessionAnchor)。
@@ -3474,7 +3474,7 @@ public enum MediaControlClient {
         return (nil, prefix + "any-listen plays \(URL(fileURLWithPath: path).lastPathComponent), which has no cover of its own")
     }
 
-    /// 按开着的文件认出路径的播放器(reAMP 按标题、QQ 音乐 / 网易云 / 酷狗 / Spotify 等按歌手歌名)此刻在放的那个文件;
+    /// 按开着的文件认出路径的播放器(Reamp 按标题、QQ 音乐 / 网易云 / 酷狗 / Spotify 等按歌手歌名)此刻在放的那个文件;
     /// any-listen 按它库里队列认出的那个(它报的歌名歌手就是快照那份,见 AnyListenPlayerInfo)。
     private static func localFilePath(bundleID: String, rawTitle: String?, rawArtist: String?) -> String? {
         if bundleID == AnyListenPlayerInfo.bundleID, let rawTitle {
@@ -4712,7 +4712,7 @@ public enum MediaControlClient {
         if bundleID == SpotubePlayerInfo.bundleID { return false }
         // ytm-rs 重发的开播锚点在解码时已经换成同一份时刻(见 YtmRsSessionAnchor),到这里时刻不同的是真的又开播一次。
         if bundleID == PlaybackPlayer.ytmRs.bundleIdentifier, elapsed <= YtmRsSessionAnchor.startMaxElapsedSecs { return false }
-        // reAMP 没跟上的那份挪过之后时刻更早(见 ReampSessionAnchor);轮询可能先读到没挪的,重发的只会更晚。
+        // Reamp 没跟上的那份挪过之后时刻更早(见 ReampSessionAnchor);轮询可能先读到没挪的,重发的只会更晚。
         if ReampSessionAnchor.isMoved(bundleID: bundleID, from: last.timestamp, to: timestamp) { return false }
         // iPad 版酷狗恢复那一帧早、晚锚点挪过之后才是真起点:比保留的那份晚、在补来的窗口之内就采信(见 02 章决策 292)。
         if elapsed > 0, lateResumeFrame, let newTS = parseTimestamp(timestamp), let oldTS = parseTimestamp(last.timestamp),

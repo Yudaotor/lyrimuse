@@ -48,7 +48,7 @@ func runPlayerQueryTests() {
     expectEqual(S.decide(request("pine_queue"), now: now), .run(.pineQueue), "查询: Pine 播放列表")
     expectEqual(S.decide(request("playback_mode", bundle: PlaybackPlayer.qqMusic.bundleIdentifier), now: now),
                 .run(.playbackMode(.qqMusic)), "查询: 某一家的播放模式")
-    expectEqual(S.decide(request("reamp_queue"), now: now), .run(.reampQueue), "查询: reAMP 播放列表")
+    expectEqual(S.decide(request("reamp_queue"), now: now), .run(.reampQueue), "查询: Reamp 播放列表")
     expectEqual(S.decide(request("foobar_queue"), now: now), .run(.foobarQueue), "查询: foobar2000 播放列表")
     expectEqual(S.decide(request("swinsian_queue"), now: now), .run(.swinsianQueue), "查询: Swinsian 播放队列")
     expectEqual(S.decide(request("iina_queue"), now: now), .run(.iinaQueue), "查询: IINA 播放列表")
@@ -331,23 +331,23 @@ func runPlayerQueryTests() {
                     "VOX 循环档: 交给引擎的 JSON")
         expectEqual(S.encodedReply(PlayerQueryMode(mode: "repeatOne")), "{" + quote + "mode" + quote + ":" + quote + "repeatOne" + quote + "}",
                     "播放模式: 交给引擎的 JSON")
-        // reAMP 播放列表:上次退出时存的 m3u,每个文件按认当前这首那一套换身份。
+        // Reamp 播放列表:上次退出时存的 m3u,每个文件按认当前这首那一套换身份。
         let m3u = ["#EXTM3U", "#EXTINF:60,Lyrimuse Test - Bilingual Lines", "/Users/x/Music/a.mp3", "", "  /Users/x/Music/b c.flac  ",
                    "file:///Users/x/Music/%E6%AD%8C.mp3", "http://radio.example/stream", "# 注释"].joined(separator: "\n")
         expectEqual(R.paths(m3u: m3u), ["/Users/x/Music/a.mp3", "/Users/x/Music/b c.flac", "/Users/x/Music/歌.mp3"],
-                    "reAMP 列表: 绝对路径和 file:// 地址,注释、空行、网络地址跳过")
+                    "Reamp 列表: 绝对路径和 file:// 地址,注释、空行、网络地址跳过")
         expectEqual(R.paths(m3u: Array(repeating: "/a.mp3", count: R.maxTracks + 5).joined(separator: "\n")).count, R.maxTracks,
-                    "reAMP 列表: 最多读 maxTracks 首")
+                    "Reamp 列表: 最多读 maxTracks 首")
         let tagged = LocalAudioFileTags(title: "稻香", artist: "周杰伦", album: "魔杰座", duration: 223.5)
         expectEqual(R.track(path: "/m/x.mp3", tags: tagged),
                     PinePlaylist.Track(title: "稻香", artist: "周杰伦", album: "魔杰座", duration: 223.5, file: "/m/x.mp3"),
-                    "reAMP 列表: 有标签用标签,带精确时长和完整路径")
+                    "Reamp 列表: 有标签用标签,带精确时长和完整路径")
         let untagged = R.track(path: "/m/AJR - Karma.mp3", tags: LocalAudioFileTags(title: "", artist: "", album: "", duration: 200))
         expectEqual([untagged.artist, untagged.title, untagged.file], ["AJR", "Karma", "/m/AJR - Karma.mp3"],
-                    "reAMP 列表: 没写歌名的按文件名拆(同 reAMP 报文件名时的拆法)")
-        expectEqual(R.track(path: "/m/track08.mp3", tags: nil).title, "track08", "reAMP 列表: 读不出标签、拆不出歌手时歌名是去掉扩展名的文件名")
+                    "Reamp 列表: 没写歌名的按文件名拆(同 Reamp 报文件名时的拆法)")
+        expectEqual(R.track(path: "/m/track08.mp3", tags: nil).title, "track08", "Reamp 列表: 读不出标签、拆不出歌手时歌名是去掉扩展名的文件名")
         expectEqual([.shuffle, .repeatAll, .list, .repeatOne, nil].map(R.repeating), ["shuffle", "all", "off", nil, nil],
-                    "reAMP 列表: 菜单的档换成 shuffle / all / off")
+                    "Reamp 列表: 菜单的档换成 shuffle / all / off")
         expectEqual(MusicPlaybackController.MusicPlaybackMode.allCases.map(\.rawValue), ["list", "shuffle", "repeatOne", "repeatAll"],
                     "播放模式: 原值就是交给引擎的写法(引擎 playerModeValues 一起改)")
     }

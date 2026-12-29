@@ -3,7 +3,7 @@ import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
 /// 一个进程此刻打开着的文件路径(libproc,同一用户的进程不需要额外权限,跟 `lsof` 同一来源)。
-/// 用处:放本地文件、又不往系统里报歌手专辑的播放器(reAMP),按它的进程号找到正在放的那个文件读标签(`PlayerTitleSplit`)。
+/// 用处:放本地文件、又不往系统里报歌手专辑的播放器(Reamp),按它的进程号找到正在放的那个文件读标签(`PlayerTitleSplit`)。
 public enum ProcessOpenFiles {
     /// 打开着的普通文件路径,按文件描述符顺序。进程不存在或读不到时为空。
     public static func paths(pid: pid_t) -> [String] {

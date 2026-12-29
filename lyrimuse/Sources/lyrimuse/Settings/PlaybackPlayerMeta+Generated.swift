@@ -25,7 +25,7 @@ extension PlaybackPlayer {
         case .amazonMusic: return "Amazon Music"
         case .kaset: return "Kaset"
         case .pearDesktop: return "Pear Desktop"
-        case .reamp: return "reAMP"
+        case .reamp: return "Reamp"
         case .lxMusic: return L10n.t("洛雪音乐")
         case .vox: return "VOX"
         case .pinePlayer: return "Pine Player"

@@ -129,7 +129,7 @@ func runFoobarTests() {
                     "foobar 音量: 四舍五入、越界夹住")
         expectEqual(MusicPlaybackController.supportsExtendedControls(.foobar2000), true, "foobar 顺序: 歌词窗口出随机、循环、音量")
         expectEqual(MusicPlaybackController.supportsRepeatOne(.foobar2000), true, "foobar 顺序: 有单曲循环")
-        expectEqual(PlaybackPlayer.foobar2000.accessibilityUse == .pressesPlayMode, true, "foobar 权限: 跟 reAMP 同一条说明")
+        expectEqual(PlaybackPlayer.foobar2000.accessibilityUse == .pressesPlayMode, true, "foobar 权限: 跟 Reamp 同一条说明")
         expectEqual(["Pause", "Play", "Next", "Previous", "Stop", "Random"].map { PMC.command(forMenuTitle: $0, player: .foobar2000)?.rawValue ?? "nil" },
                     ["toggle-play-pause", "nil", "next-track", "previous-track", "nil", "nil"],
                     "foobar 菜单: 播放 / 暂停只按 Pause(暂停着按也是接着放),Play 不认")

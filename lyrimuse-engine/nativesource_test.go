@@ -254,7 +254,7 @@ func TestNativeSourcesForAppleMusicIncludeLocalFile(t *testing.T) {
 	}
 	setNativeLyricSourcesForPlayer(reampBundleID)
 	if !isNativeLyricSource(localFileLyricsSource) || isNativeLyricSource(lyricSourceAppleMusic) {
-		t.Error("reAMP 只有本地文件")
+		t.Error("Reamp 只有本地文件")
 	}
 }
 

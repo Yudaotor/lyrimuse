@@ -22,7 +22,7 @@ const embeddedTTML = `<?xml version="1.0" encoding="UTF-8"?>
 
 const embeddedUntimedTTML = `<tt xmlns="http://www.w3.org/ns/ttml" xmlns:itunes="http://music.apple.com/lyric-ttml-internal" itunes:timing="None"><body><div><p>First line</p><p>Second line</p><p>Third line</p></div></body></tt>`
 
-// playEmbedded:当作 reAMP 正在放 audio 这个文件,交回引擎给歌词检索的那份候选。
+// playEmbedded:当作 Reamp 正在放 audio 这个文件,交回引擎给歌词检索的那份候选。
 func playEmbedded(t *testing.T, audio string) (lyricSourceResult, bool) {
 	t.Helper()
 	t.Cleanup(func() { noteLocalFileCurrentTrack("", "", "", ""); setNativeLyricSourcesForPlayer("") })

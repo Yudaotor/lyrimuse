@@ -350,7 +350,7 @@ func runPlaybackStateTests() {
         expectEqual(written.contains(#""apple_catalog_stream":true"#), true, "Apple Music 资料库: 目录音频写进播放状态")
     }
 
-    // ---- Cog、foobar2000、reAMP 放网络流:按播放器原始报的时长标 stream,补了缓存曲长也照标(02 章决策 281)----
+    // ---- Cog、foobar2000、Reamp 放网络流:按播放器原始报的时长标 stream,补了缓存曲长也照标(02 章决策 281)----
     do {
         let cog = PlaybackPlayer.cog.bundleIdentifier
         for bundle in [cog, PlaybackPlayer.foobar2000.bundleIdentifier, PlaybackPlayer.reamp.bundleIdentifier] {

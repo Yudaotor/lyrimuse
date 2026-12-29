@@ -1155,7 +1155,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 见 qqLateZeroAnchorLead。
     public nonisolated static let qqLateZeroAnchorLeadSecs: Double = 0.12
 
-    /// `resumeDropsToTrackStart` 按住时从哪里接着走。reAMP 是真的从暂停处接着放,恢复信号到这一拍处理之间已经走了一截
+    /// `resumeDropsToTrackStart` 按住时从哪里接着走。Reamp 是真的从暂停处接着放,恢复信号到这一拍处理之间已经走了一截
     /// (实测约 0.26 秒),按信号之后的时间补上 —— 停在暂停位置的话整段落后这一截,而它补来的准锚点差得不够多,伺服不纠。
     /// QQ 那种多半是暂停着换了歌,停在暂停位置。纯函数,selftest 直接覆盖。
     public nonisolated static func resumeHoldSeed(bundleID: String?, frozen: Double, sinceSignal: Double) -> Double {
@@ -1166,7 +1166,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// QQ 暂停着开播另一首时先报这一首在放、读数掉回开头,0.3~0.6 秒后才换歌名。恢复那一拍读数回到开头、暂停位置却在后面:
     /// 按暂停位置接着走,最多 `resumeZeroHoldSecs`;这期间换了歌名就是换歌,到点还是这一首(暂停中拖回开头)再采信读数。
     /// 不按住的话界面会先跳回这一首开头再换歌。见 02 章决策 120。
-    /// reAMP 恢复播放那一拍同样先报一份进度 0 的锚点,约 0.6~0.9 秒后才补准确的,按同一条按住。见 02 章决策 126。
+    /// Reamp 恢复播放那一拍同样先报一份进度 0 的锚点,约 0.6~0.9 秒后才补准确的,按同一条按住。见 02 章决策 126。
     /// 只认这两家。纯函数,selftest 直接覆盖。
     public nonisolated static func resumeDropsToTrackStart(bundleID: String?, frozen: Double?, reported: Double) -> Bool {
         guard bundleID == PlaybackPlayer.qqMusic.bundleIdentifier || bundleID == PlaybackPlayer.reamp.bundleIdentifier,
@@ -1174,7 +1174,7 @@ public final class LocalPlaybackSource: ObservableObject {
         return reported <= anchorLagFreshStartMaxSecs && frozen - reported > seekJumpToleranceSecs
     }
 
-    /// `resumeDropsToTrackStart` 最多按住多久。reAMP 暂停着重新打开同一个文件(从头放)也是先报 0,之后不再补:按得越久,
+    /// `resumeDropsToTrackStart` 最多按住多久。Reamp 暂停着重新打开同一个文件(从头放)也是先报 0,之后不再补:按得越久,
     /// 屏上停在旧位置越久,所以按它补准锚点的最晚时刻(实测 0.88 秒)留点余量;到点那一刻补查一次(`resumeZeroHoldDueBy`),
     /// 不等下一次轮询。QQ 照旧 `trackEndZeroHoldSecs`。纯函数,selftest 直接覆盖。
     public nonisolated static func resumeZeroHoldSecs(bundleID: String?) -> TimeInterval {
@@ -1188,9 +1188,9 @@ public final class LocalPlaybackSource: ObservableObject {
         return barSeconds <= 1 && shown - barSeconds > seekJumpToleranceSecs
     }
 
-    /// reAMP 恢复后 `resumeAnchorWindowSecs` 内读数跳回开头(暂停着重新打开同一个文件):它报的那份开头锚点有时比真实出声
+    /// Reamp 恢复后 `resumeAnchorWindowSecs` 内读数跳回开头(暂停着重新打开同一个文件):它报的那份开头锚点有时比真实出声
     /// 晚约 0.5 秒(也有准的),恢复信号的时刻反而准。位置按「恢复信号至今」算,夹在读数和读数 + `restartAnchorLateMaxSecs`
-    /// 之间;读数不在开头(> 3 秒)、不在窗口里、不是 reAMP 为 nil。见 02 章决策 126。纯函数,selftest 直接覆盖。
+    /// 之间;读数不在开头(> 3 秒)、不在窗口里、不是 Reamp 为 nil。见 02 章决策 126。纯函数,selftest 直接覆盖。
     public nonisolated static func restartFromTopPosition(bundleID: String?, reported: Double, sinceResume: Double?,
                                                           sinceWatchStart: Double?) -> Double? {
         guard bundleID == PlaybackPlayer.reamp.bundleIdentifier, let sinceResume, let sinceWatchStart,
@@ -1210,13 +1210,13 @@ public final class LocalPlaybackSource: ObservableObject {
         return min(max(fromSignal, reported), reported + restartAnchorLateMaxSecs)
     }
 
-    /// 正按住的那一段什么时候到点;不在按住、或不是 reAMP 时为 nil(QQ 按住期间会换歌名,不用补查)。纯函数,selftest 直接覆盖。
+    /// 正按住的那一段什么时候到点;不在按住、或不是 Reamp 时为 nil(QQ 按住期间会换歌名,不用补查)。纯函数,selftest 直接覆盖。
     public nonisolated static func resumeZeroHoldDueBy(bundleID: String?, since: Date?) -> Date? {
         guard bundleID == PlaybackPlayer.reamp.bundleIdentifier, let since else { return nil }
         return since.addingTimeInterval(resumeZeroHoldSecs(bundleID: bundleID))
     }
 
-    /// reAMP 恢复播放后盯着的那份锚点,见 `resumeAnchorStep`。
+    /// Reamp 恢复播放后盯着的那份锚点,见 `resumeAnchorStep`。
     public struct ResumeAnchorWatch: Equatable, Sendable {
         /// 恢复那一拍。
         public var resumedAt: Date
@@ -1229,9 +1229,9 @@ public final class LocalPlaybackSource: ObservableObject {
         }
     }
 
-    /// reAMP 恢复播放后补报的锚点常常不准(偏零点几秒、方向不定),按住时接着走的位置(`resumeHoldSeed` / `resumeSeedSeconds`)
+    /// Reamp 恢复播放后补报的锚点常常不准(偏零点几秒、方向不定),按住时接着走的位置(`resumeHoldSeed` / `resumeSeedSeconds`)
     /// 反而准:恢复后 `resumeAnchorWindowSecs` 内见到的锚点记下来,之后读数还是它时不拿它伺服(`skipServo`),照外推走;
-    /// 换了锚点(拖动、换歌)就不再盯,照常伺服。窗口里一律不伺服。只认 reAMP。见 02 章决策 126。纯函数,selftest 直接覆盖。
+    /// 换了锚点(拖动、换歌)就不再盯,照常伺服。窗口里一律不伺服。只认 Reamp。见 02 章决策 126。纯函数,selftest 直接覆盖。
     public nonisolated static func resumeAnchorStep(bundleID: String?, watch: ResumeAnchorWatch?, anchorElapsed: Double?,
                                                     now: Date) -> (watch: ResumeAnchorWatch?, skipServo: Bool) {
         guard bundleID == PlaybackPlayer.reamp.bundleIdentifier, var watch else { return (nil, false) }
@@ -1245,19 +1245,19 @@ public final class LocalPlaybackSource: ObservableObject {
         return (watch, true)
     }
 
-    /// 恢复播放那一拍开始盯;不是 reAMP 为 nil。见 `resumeAnchorStep`。
+    /// 恢复播放那一拍开始盯;不是 Reamp 为 nil。见 `resumeAnchorStep`。
     public nonisolated static func resumeAnchorWatchStart(bundleID: String?, anchorElapsed: Double?, now: Date) -> ResumeAnchorWatch? {
         guard bundleID == PlaybackPlayer.reamp.bundleIdentifier else { return nil }
         return ResumeAnchorWatch(resumedAt: now, distrustedAnchorElapsed: anchorElapsed)
     }
 
-    /// 见 resumeAnchorStep。reAMP 恢复后约 0.6~0.8 秒补报锚点(先报 0 的那种也在这之内)。
+    /// 见 resumeAnchorStep。Reamp 恢复后约 0.6~0.8 秒补报锚点(先报 0 的那种也在这之内)。
     public nonisolated static let resumeAnchorWindowSecs: TimeInterval = 3
 
     /// QQ 暂停时多数不重发锚点;补发的是整秒下取整的值,或者暂停前刚重发过的、时间戳新而值少一秒的旧值,都比暂停那一刻早。
     /// 所以暂停事件冻住了外推时,暂停那一拍按屏上位置停住(见 posHeldPause),之后它再报的值按 `pausedReadingReplacesShown`
     /// 决定换不换。见 02 章决策 118。
-    /// reAMP 暂停那一拍报的是上一份锚点(恢复播放后那份常没被更正,偏零点几秒),约 1 秒后才补准确的停住位置,
+    /// Reamp 暂停那一拍报的是上一份锚点(恢复播放后那份常没被更正,偏零点几秒),约 1 秒后才补准确的停住位置,
     /// 同样按屏上位置停住。见 02 章决策 126。
     /// 洛雪暂停时不报停在哪,系统按上一份锚点外推出一个值;开播锚点晚到时补上的那一截不在里面。见 02 章决策 129。
     /// 只认这三家。纯函数,selftest 直接覆盖。
@@ -1515,7 +1515,7 @@ public final class LocalPlaybackSource: ObservableObject {
     ///
     /// Spotube 不开:两首之间有 0.1~0.3 秒空当,新歌锚点本身是准的(`SpotubeSessionAnchor`),按连续性估出来的是那段空当。
     ///
-    /// reAMP 不开:自然连播、单曲循环回绕时新锚点本来就准(晚的那种由 `ReampSessionAnchor` 挪回来)。它从暂停换到下一份内容时
+    /// Reamp 不开:自然连播、单曲循环回绕时新锚点本来就准(晚的那种由 `ReampSessionAnchor` 挪回来)。它从暂停换到下一份内容时
     /// 先翻「在放」、约 0.5 秒后才换歌名,停在歌尾的旧钟会在这半秒里走过头,被当成自然连播;开着交叉淡入时新歌从淡入那一刻
     /// 就在出声,按旧歌的剩余时长估会整首慢掉淡入那一截。见 02 章决策 445。
     ///
@@ -2314,7 +2314,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 酷狗不走:它的晚打时有时无(同一个歌单连着三首,0.5s / 0 / 0.5s),平均值必然有的歌补过头、有的补不够;
     /// 它晚打的那种由 `MediaControlClient.resetAnchorStartCorrection` 逐首补。
     ///
-    /// reAMP 不走:开播锚点对出声在 0.01 秒以内,它第一次重发是暂停后补报的停住位置,量到的是那份冻结值自己的误差
+    /// Reamp 不走:开播锚点对出声在 0.01 秒以内,它第一次重发是暂停后补报的停住位置,量到的是那份冻结值自己的误差
     /// (±0.1 秒),学进去会给下一首开头白加一截。见 02 章决策 126。
     ///
     /// 洛雪不走:播放中不重发锚点,第一次重发是暂停那一拍系统按上一个锚点外推的冻结值,量不出开播锚点晚了多少;
@@ -2398,11 +2398,11 @@ public final class LocalPlaybackSource: ObservableObject {
     private var posTrackEndZeroSince: Date?
     /// QQ 恢复播放时读数掉回开头、按住暂停位置的那一段从什么时候开始的(见 resumeDropsToTrackStart);不在那一段里为 nil。
     private var posResumeZeroSince: Date?
-    /// reAMP 读过进度条的是哪一次恢复(`ResumeAnchorWatch.resumedAt`),一次只派一回。
+    /// Reamp 读过进度条的是哪一次恢复(`ResumeAnchorWatch.resumedAt`),一次只派一回。
     private var posRestartBarCheckedFor: Date?
     /// 进度条已经说明这次恢复其实是重新打开从头放(`resumeZeroIsRestart`):下一拍按恢复信号至今重锚(`restartFromBarPosition`)。
     private var posRestartFromBar = false
-    /// reAMP 恢复播放后盯着的那份锚点(见 resumeAnchorStep);不在恢复后那一段里为 nil。
+    /// Reamp 恢复播放后盯着的那份锚点(见 resumeAnchorStep);不在恢复后那一段里为 nil。
     private var posResumeAnchorWatch: ResumeAnchorWatch?
     /// 按 tickAnchorError 看过的那个锚点(elapsed),一个锚点只看一次;换歌 / 恢复 / 拖动时记成那一刻的锚点。
     private var posTickCheckedAnchorElapsed: Double?
@@ -3497,7 +3497,7 @@ public final class LocalPlaybackSource: ObservableObject {
             return (trackPosSeconds, true)
         }
         // QQ 恢复播放时读数掉回开头的那一段:接着按暂停位置走,见 resumeDropsToTrackStart。
-        // reAMP 进度条说明这次恢复其实是重新打开从头放:按恢复信号至今重锚,不等它报开头锚点、也不等按住到点。
+        // Reamp 进度条说明这次恢复其实是重新打开从头放:按恢复信号至今重锚,不等它报开头锚点、也不等按住到点。
         if posRestartFromBar {
             posRestartFromBar = false
             posResumeZeroSince = nil
@@ -3667,7 +3667,7 @@ public final class LocalPlaybackSource: ObservableObject {
                 return (trackPosSeconds, true)
             }
         }
-        // reAMP 恢复后补报的锚点不拿来伺服,见 resumeAnchorStep。
+        // Reamp 恢复后补报的锚点不拿来伺服,见 resumeAnchorStep。
         let resumeAnchor = Self.resumeAnchorStep(bundleID: lastSnapshot?.bundleIdentifier, watch: posResumeAnchorWatch,
                                                  anchorElapsed: anchorElapsedTime, now: now)
         if let watch = posResumeAnchorWatch, resumeAnchor.watch == nil {
@@ -3749,7 +3749,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 补查排在到点之后这么久(判据是严格超过)。
     private static let republishCheckMarginSecs: TimeInterval = 0.05
 
-    /// reAMP 每次恢复播放:在后台读进度条(当场一次,没归 0 隔 `resumeZeroBarRecheckSecs` 再读一次),说明其实是重新打开从头放
+    /// Reamp 每次恢复播放:在后台读进度条(当场一次,没归 0 隔 `resumeZeroBarRecheckSecs` 再读一次),说明其实是重新打开从头放
     /// 就马上再轮询一次、按恢复信号至今重锚(`posRestartFromBar`),不等它报开头锚点、也不等按住到点。见 resumeZeroIsRestart。
     private func checkRestartBar() {
         guard let resumedAt = posResumeAnchorWatch?.resumedAt, posRestartBarCheckedFor != resumedAt else { return }
@@ -4484,7 +4484,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 暂停时也按播放档轮询的那一段有多长。
     public nonisolated static let fastPausedPollWindow: TimeInterval = 600
 
-    /// 恢复播放只有 media-control 事件流一条即时信号的播放器:VOX 的通知只在换歌时发,reAMP、Pine、汽水、KKBOX、foobar2000、酷我、
+    /// 恢复播放只有 media-control 事件流一条即时信号的播放器:VOX 的通知只在换歌时发,Reamp、Pine、汽水、KKBOX、foobar2000、酷我、
     /// any-listen、波点音乐、Spotube 不发分布式通知(16 章第 21 节各自的 A4)。见 02 章决策 179、323。
     nonisolated static let singleResumeSignalBundleIDs: Set<String> = [
         PlaybackPlayer.vox, .reamp, .pinePlayer, .soda, .kkbox, .foobar2000, .kuwo, .anyListen, .bodian, .spotube,
@@ -5492,7 +5492,7 @@ public final class LocalPlaybackSource: ObservableObject {
             secs: Self.lyricsLookupDuration(isRadio: rawSnapshot.isRadio == true, isMusicVideo: playingMusicVideo,
                                             bundleID: rawSnapshot.bundleIdentifier, duration: rawSnapshot.duration))
         var snapshot = rawSnapshot
-        // reAMP、VOX 的电台流同样没有曲长,起点推算过(`PlayerTitleSplit.streamClockKnown`)的才拿缓存里的曲长建锚点;
+        // Reamp、VOX 的电台流同样没有曲长,起点推算过(`PlayerTitleSplit.streamClockKnown`)的才拿缓存里的曲长建锚点;
         // 缓存里没有曲长时退到歌词判决记下的那首的时长(引擎不给它回填)。
         let streamClock = PlayerTitleSplit.streamClockKnown(
             bundleID: rawSnapshot.bundleIdentifier, duration: rawSnapshot.duration, elapsed: rawSnapshot.elapsedTime)
@@ -5853,7 +5853,7 @@ public final class LocalPlaybackSource: ObservableObject {
         // 过再用(见该函数注释)。
         applyPosition(snapshot: snapshot, key: key, trackChanged: trackChanged, previousKey: previousKey,
                       isSpotifyNative: isSpotifyNative, isAdBreak: isCurrentTrackAdBreak, now: Date())
-        // reAMP 恢复按住到点时补查一次,跟重发锚点的补查共用一个定时器、取早的那个。要排在位置解算之后:按住是这一拍才设上的。
+        // Reamp 恢复按住到点时补查一次,跟重发锚点的补查共用一个定时器、取早的那个。要排在位置解算之后:按住是这一拍才设上的。
         if let holdDue = Self.resumeZeroHoldDueBy(bundleID: snapshot.bundleIdentifier, since: posResumeZeroSince) {
             scheduleRepublishCheck(dueBy: [snapshot.republishDueBy, holdDue].compactMap { $0 }.min())
         }

@@ -12,7 +12,7 @@ body:
     id: player
     attributes:
       label: "Player and version · 播放器和版本"
-      placeholder: "e.g. reAMP 2.1.0"
+      placeholder: "e.g. Reamp 2.1.0"
     validations:
       required: true
   - type: input

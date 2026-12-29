@@ -9,7 +9,7 @@ public struct PlayerTestedVersion: Sendable, Equatable {
     public let bundleID: String
     /// 这一行属于哪家播放器(`PlaybackPlayer` 的 rawValue)。多版本播放器每个 bundle id 一行,player 相同。
     public let player: String
-    /// 浮层里显示的名字(reAMP、foobar2000 iPad 版 …)。
+    /// 浮层里显示的名字(Reamp、foobar2000 iPad 版 …)。
     public let name: String
     /// 实测过的最高版本号;空表示没有可比对的实测版本。
     public let testedHighest: String
@@ -61,7 +61,7 @@ public enum PlayerTestedVersions {
         .init(bundleID: "org.spotube.spotube.nightly", player: "spotube", name: "Spotube Nightly", testedHighest: "2026-12-23-574", majorParts: 1, promptable: false),
         .init(bundleID: "org.videolan.vlc", player: "vlc", name: "VLC", testedHighest: "3.0.24", majorParts: 1, promptable: true),
         .init(bundleID: "oss.krtirtho.spotube", player: "spotube", name: "Spotube 5.x", testedHighest: "5.1.2", majorParts: 1, promptable: true),
-        .init(bundleID: "ru.alexfreud.ReAmp", player: "reamp", name: "reAMP", testedHighest: "2.1.0", majorParts: 1, promptable: true),
+        .init(bundleID: "ru.alexfreud.ReAmp", player: "reamp", name: "Reamp", testedHighest: "2.1.0", majorParts: 1, promptable: true),
         .init(bundleID: "streetvoice.streetvoice.streetvoicecn", player: "streetvoice_cn", name: "街声", testedHighest: "5.14.1", majorParts: 1, promptable: true),
         .init(bundleID: "tv.plex.plexamp", player: "plexamp", name: "Plexamp", testedHighest: "5.0.2", majorParts: 1, promptable: true),
     ]

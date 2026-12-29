@@ -136,7 +136,7 @@ public enum FeedbackLinks {
     /// 播放器版本落后反馈表单的文件名。
     public static let playerVersionTemplate = "5-player-version.yml"
 
-    /// 直接打开「播放器新版本有问题」表单。`player` 是「名字 + 已安装版本」(如 reAMP 2.1.0),`testedTo` 是实测过的最高版本。
+    /// 直接打开「播放器新版本有问题」表单。`player` 是「名字 + 已安装版本」(如 Reamp 2.1.0),`testedTo` 是实测过的最高版本。
     public static func playerVersionIssueURL(player: String, testedTo: String, appVersion: String, macOSVersion: String) -> URL {
         url(LegalNoticeLinks.repo + "/issues/new", [
             ("template", playerVersionTemplate), ("player", player),

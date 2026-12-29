@@ -47,7 +47,7 @@ func runPlayerVersionPromptTests() {
     // ---- 只比主版本号 ----
     do {
         expectEqual(C.numericSegments("1.3.14.3042"), [1, 3, 14, 3042], "比较: 取出全部数字段")
-        expectEqual(C.majorLabel("2.1.0", parts: 1), "2", "比较: reAMP 只看第一段")
+        expectEqual(C.majorLabel("2.1.0", parts: 1), "2", "比较: Reamp 只看第一段")
         expectEqual(C.majorLabel("1.4.9", parts: 2), "1.4", "比较: Spotify 看前两段")
         expectEqual(C.isStale(installed: "2.1.0", testedHighest: "1.7.0", parts: 1), true, "比较: 2.x 比实测的 1.x 新")
         expectEqual(C.isStale(installed: "1.9.0", testedHighest: "1.7.0", parts: 1), false, "比较: 同主版本只是小版本更高不算")
@@ -145,13 +145,13 @@ func runPlayerVersionPromptTests() {
 
     // ---- 反馈邮件 ----
     do {
-        let url = FeedbackLinks.playerVersionEmailURL(subject: "Report a problem with reAMP 3.0", player: "reAMP 3.0", testedTo: "2.1.0",
+        let url = FeedbackLinks.playerVersionEmailURL(subject: "Report a problem with Reamp 3.0", player: "Reamp 3.0", testedTo: "2.1.0",
                                                       appVersion: "1.16.0 (Apple Silicon)", macOSVersion: "27.3.1")
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let body = items.first { $0.name == "body" }?.value ?? ""
         expectEqual(url.absoluteString.hasPrefix("mailto:\(FeedbackLinks.feedbackEmail)?"), true, "邮件: 写给反馈邮箱")
-        expectEqual(items.first { $0.name == "subject" }?.value, "Report a problem with reAMP 3.0", "邮件: 标题用传进来的")
-        expectEqual(body, "\n\n—\nLyrimuse 1.16.0 (Apple Silicon) · macOS 27.3.1 · reAMP 3.0 (tested 2.1.0)",
+        expectEqual(items.first { $0.name == "subject" }?.value, "Report a problem with Reamp 3.0", "邮件: 标题用传进来的")
+        expectEqual(body, "\n\n—\nLyrimuse 1.16.0 (Apple Silicon) · macOS 27.3.1 · Reamp 3.0 (tested 2.1.0)",
                     "邮件: 正文带 Lyrimuse、系统、播放器和已测试到")
         expectEqual(body.contains { "（），：".contains($0) }, false, "邮件: 正文没有全角标点")
         let reporter = sourceBody("static func openPlayerVersionEmail(", in: sourceFile("lyrimuse/Settings/FeedbackReporter.swift"))

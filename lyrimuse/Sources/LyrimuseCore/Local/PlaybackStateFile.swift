@@ -97,7 +97,7 @@ public enum PlaybackStateFile {
         public var amazonTrackID: String? = nil
         /// Kaset 放这首时它报的 YouTube Music videoId(引擎拼成歌曲页存进缓存);别的播放器为 nil。
         public var youtubeMusicVideoID: String? = nil
-        /// 放本地文件的播放器正在放的文件路径(reAMP 按进程号找,`PlayerTitleSplit`;VOX 由脚本接口给,`VoxPlayerInfo`;
+        /// 放本地文件的播放器正在放的文件路径(Reamp 按进程号找,`PlayerTitleSplit`;VOX 由脚本接口给,`VoxPlayerInfo`;
         /// Pine Player 在它开着的文件里按标签认,`PinePlayerInfo`;QQ 音乐、网易云、酷狗、Spotify 放本机文件时按进程号找,`PlayerOpenFile`),
         /// 引擎读同目录同名的 .lrc 和内嵌歌词;别的播放器、放在线歌时为 nil。
         public var localFile: String? = nil
@@ -110,7 +110,7 @@ public enum PlaybackStateFile {
         /// Apple Music 从资料库放的这首是它目录里的音频(订阅 / 购买,`AppleMusicLocalFile`),引擎据此按锚点认目录 ID。
         /// 别的播放器、带目录 ID、还没问出来、不是目录音频时为 nil(不写这个键)。
         public var appleCatalogStream: Bool? = nil
-        /// Cog、foobar2000、reAMP 在放网络流(`PlaybackStateFile.reportsStream`,按播放器原始报的时长判)。`durationSecs` 可能是
+        /// Cog、foobar2000、Reamp 在放网络流(`PlaybackStateFile.reportsStream`,按播放器原始报的时长判)。`durationSecs` 可能是
         /// 给流补上的缓存曲长,引擎判流看这个键。不是流为 nil(不写这个键)。见 02 章决策 281。
         public var stream: Bool? = nil
 

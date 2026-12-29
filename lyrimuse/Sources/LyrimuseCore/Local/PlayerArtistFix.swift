@@ -191,7 +191,7 @@ public enum PlayerArtistFix {
             return MediaControlSnapshot.trackKey(artist: file.artist.isEmpty ? rawArtist : file.artist, title: file.title)
         }
         // 没对上文件时快照出口收过的那份(`RepeatedTagValues.applied`、IINA 的 `IINAPlayerInfo.collapsingDuplicateValues(in:)`),
-        // 载荷这边同样收;reAMP 拆标题拆出来的那份拆完再收。
+        // 载荷这边同样收;Reamp 拆标题拆出来的那份拆完再收。
         let iina = bundle == IINAPlayerInfo.bundleID
         let repeats = bundle.map(RepeatedTagValues.bundleIDs.contains) ?? false
         func collapsed(_ artist: String?, _ title: String?) -> (artist: String?, title: String?) {

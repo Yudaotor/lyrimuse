@@ -3,7 +3,7 @@ import os
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// 系统会话里不报歌手和专辑、把「歌手 - 歌名」拼在标题里的播放器(reAMP),在快照的公开出口换回歌手、歌名、专辑和时长。
+/// 系统会话里不报歌手和专辑、把「歌手 - 歌名」拼在标题里的播放器(Reamp),在快照的公开出口换回歌手、歌名、专辑和时长。
 /// 见 02 章决策 126。
 ///
 /// 先读正在放的那个文件:按快照里的进程号找到播放器打开着的音频文件(`ProcessOpenFiles`),读它的标签
@@ -12,7 +12,7 @@ import LyrimuseCoreLyrics
 /// 按**第一个** ` - ` 拆(歌名本身带 ` - ` 时这样才对,歌手名里不带空格的 `-` 不受影响);没有标签的文件报的是文件名,
 /// 先去掉音频扩展名再拆。两条路都先还原 GBK / Big5 标签被当成 Latin-1 读出来的乱码(`repairingCJKMojibake`)。
 /// 网络电台流(系统会话里没有时长,`isStream`)的标题是「歌手 - 歌名 (台名和简介)」,拆之前去掉末尾那组括号
-/// (`strippingTrailingParenthetical`),记下来给独立取回的载荷用(`identityParts`)。reAMP 一收到新标题就换、声音要晚几秒,
+/// (`strippingTrailingParenthetical`),记下来给独立取回的载荷用(`identityParts`)。Reamp 一收到新标题就换、声音要晚几秒,
 /// 出口按延迟线(`StreamDelayLine`)晚 `streamLeadSecs` 再换,进度从推算的出声时刻起算。
 ///
 /// 内部的锚点、曲目记忆仍按播放器原样报的字段算;独立取回的载荷(封面)经 `PlayerArtistFix.correctedTrackKey` 换成
@@ -38,7 +38,7 @@ public enum PlayerTitleSplit {
               (artist ?? "").trimmingCharacters(in: .whitespaces).isEmpty,
               let title, !title.isEmpty else { return nil }
         var base = strippingAudioExtension(repairingCJKMojibake(title))
-        // 末尾那组括号是 reAMP 电台标题里的台名简介;VOX 的 ICY 标题没有,去掉会删掉「(Live)」这类版本标记。
+        // 末尾那组括号是 Reamp 电台标题里的台名简介;VOX 的 ICY 标题没有,去掉会删掉「(Live)」这类版本标记。
         if isStream, bundleIDs.contains(bundleID) { base = strippingTrailingParenthetical(base) }
         // 没写标签的文件名常带音轨号(「01 - Intro」「歌手 - 01 - 歌名」),去掉,别当成歌手、别留在歌名里。
         if !isStream { base = strippingTrackNumber(base) }
@@ -100,12 +100,12 @@ public enum PlayerTitleSplit {
 
     // MARK: 电台流延迟线
 
-    /// reAMP 换电台标题比这首真正出声早多少秒:它一收到新标题就换,声音要等缓冲里前面那几秒放完。本机测试台(开头突发
+    /// Reamp 换电台标题比这首真正出声早多少秒:它一收到新标题就换,声音要等缓冲里前面那几秒放完。本机测试台(开头突发
     /// 0 / 16KB / 64KB / 320KB)量到 3.8~5.9 秒,多数在 4.2~4.5 秒;SomaFM 4.3 秒。电台往往在新歌开始之后才发标题、晚多少
     /// 不固定(SomaFM 每 2.8 秒才能插一次),歌词因此总是偏晚:在 4.4 秒上再提前 1.5 秒。见 02 章决策 126「电台逐行歌词」。
     public static let streamLeadSecs: TimeInterval = 2.9
 
-    /// 也按电台流拆标题、排延迟线的播放器:reAMP,和放网络电台时的 VOX(只认 `VoxPlayerInfo.isRadioTitle` 的标题)。
+    /// 也按电台流拆标题、排延迟线的播放器:Reamp,和放网络电台时的 VOX(只认 `VoxPlayerInfo.isRadioTitle` 的标题)。
     public static let streamBundleIDs: Set<String> = bundleIDs.union([PlaybackPlayer.vox.bundleIdentifier])
 
     /// VOX 一收到电台流里的标题就换,播放头比收到的晚「电台开头多推的那几秒」(各台不同,实测 0~16 秒以上,VOX 不给);
@@ -143,7 +143,7 @@ public enum PlayerTitleSplit {
         }
     }
 
-    /// 走一拍。`titleAt`:reAMP 换到这个标题的时刻(它换标题时把进度归 0,所以是「现在 − 进度」)。没在放就清空,恢复后当成
+    /// 走一拍。`titleAt`:Reamp 换到这个标题的时刻(它换标题时把进度归 0,所以是「现在 − 进度」)。没在放就清空,恢复后当成
     /// 刚连上。新标题先挂在 `pending`,到 `titleAt + lead` 才换上去。纯函数,selftest 覆盖。
     public static func advance(_ line: StreamDelayLine, raw: String, artist: String, title: String, titleAt: Date,
                                playing: Bool, now: Date, lead: TimeInterval = streamLeadSecs) -> StreamDelayLine {
@@ -188,7 +188,7 @@ public enum PlayerTitleSplit {
         streamLine.withLock { $0 = StreamDelayLine() }
     }
 
-    /// 这份快照是起点推算过的电台流(reAMP、VOX 的延迟线,Cog 的 `CogStream`)或 Cog 放的网上文件:位置解算可以拿歌词缓存里的
+    /// 这份快照是起点推算过的电台流(Reamp、VOX 的延迟线,Cog 的 `CogStream`)或 Cog 放的网上文件:位置解算可以拿歌词缓存里的
     /// 曲长建锚点。纯函数,selftest 覆盖。
     public static func streamClockKnown(bundleID: String?, duration: Double?, elapsed: Double?) -> Bool {
         guard let bundleID, streamBundleIDs.contains(bundleID) || bundleID == CogStream.bundleID else { return false }
@@ -224,7 +224,7 @@ public enum PlayerTitleSplit {
     /// 电台流里不是歌的那几种,调用方当成没在放音乐(`MediaControlClient.playerContentNotMusic`),不拿去查歌词:
     /// 标题里带网址的(「[connecting to host] 网址」:连接那一拍;没收到第一份标题时在放也一直是它);攒缓冲那几拍
     /// (`isBufferingTitle`,在放时也是它);连上之前单报台名那一拍(没在放、拆不出歌手);台里插播的台标广告(歌手或歌名里
-    /// 带着台名,`mentionsStation`)。只认 reAMP。纯函数,selftest 覆盖。
+    /// 带着台名,`mentionsStation`)。只认 Reamp。纯函数,selftest 覆盖。
     public static func streamPlaceholder(bundleID: String?, title: String?, artist: String?, duration: Double?,
                                          playing: Bool?) -> Bool {
         guard let bundleID, bundleIDs.contains(bundleID), isStream(duration: duration),
@@ -234,7 +234,7 @@ public enum PlayerTitleSplit {
         return (split(bundleID: bundleID, title: title, artist: artist, isStream: true)?.artist ?? "").isEmpty
     }
 
-    /// reAMP 攒缓冲时整串标题是「Buffering 12%」(写死在程序里,不随界面语言变)。纯函数,selftest 覆盖。
+    /// Reamp 攒缓冲时整串标题是「Buffering 12%」(写死在程序里,不随界面语言变)。纯函数,selftest 覆盖。
     public static func isBufferingTitle(_ title: String) -> Bool {
         let prefix = "Buffering "
         guard title.hasPrefix(prefix), title.hasSuffix("%") else { return false }
@@ -292,10 +292,10 @@ public enum PlayerTitleSplit {
         public var duration: Double?
     }
 
-    /// 播放器报的这串标题(连同它报的时长)是不是这个文件:照 reAMP 拼标题的规则(有歌手「歌手 - 歌名」、只有歌名是歌名、
-    /// 没写标签是带扩展名的文件名)拿文件标签原样算一遍,两边连续的空白(含换行)都压成一个空格后逐字比:reAMP 报的是标签原样,
+    /// 播放器报的这串标题(连同它报的时长)是不是这个文件:照 Reamp 拼标题的规则(有歌手「歌手 - 歌名」、只有歌名是歌名、
+    /// 没写标签是带扩展名的文件名)拿文件标签原样算一遍,两边连续的空白(含换行)都压成一个空格后逐字比:Reamp 报的是标签原样,
     /// 读标签这边去过首尾空白,标签里带换行的(电台节目把主持、嘉宾分行写)只差在这儿。它只报整数秒,时长差 1.5 秒以内。
-    /// 标签不还原乱码:reAMP 跟 AudioToolbox 读老 MP3 得到的是同一串乱码。纯函数,selftest 覆盖。
+    /// 标签不还原乱码:Reamp 跟 AudioToolbox 读老 MP3 得到的是同一串乱码。纯函数,selftest 覆盖。
     public static func fileMatches(reportedTitle: String, reportedDuration: Double?, tags: LocalAudioFileTags,
                             fileName: String) -> Bool {
         let expected: String
@@ -352,7 +352,7 @@ public enum PlayerTitleSplit {
         !openAudioPaths.isEmpty && !openAudioPaths.contains(cachedPath)
     }
 
-    /// 这份快照该不该按开着的文件认:只认 reAMP,放电台流(没有正数时长)时不认。按标题记下的本机文件跟电台里
+    /// 这份快照该不该按开着的文件认:只认 Reamp,放电台流(没有正数时长)时不认。按标题记下的本机文件跟电台里
     /// 不带台名的标题同名时,别把文件的标签和时长套到流上(套上就绕过延迟线)。见 02 章决策 276。纯函数,selftest 覆盖。
     public static func readsOpenFile(bundleID: String?, duration: Double?) -> Bool {
         guard let bundleID, bundleIDs.contains(bundleID) else { return false }

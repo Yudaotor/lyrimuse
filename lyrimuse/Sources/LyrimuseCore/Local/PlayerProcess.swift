@@ -213,10 +213,14 @@ public enum PlayerProcess {
         }
     }
 
-    /// 进程的可执行文件 `path` 算不算这个 App 本身:知道主程序时只认它,不知道时 `macOSDirectory` 底下的都算。纯函数,selftest 覆盖。
+    /// 进程的可执行文件 `path` 算不算这个 App 本身:知道主程序时只认它,不知道时 `macOSDirectory` 底下的都算。大小写不同也算同一个:
+    /// LaunchServices 记着的文件名和磁盘上的可能只差大小写(Reamp 1.x 装出来是 reAMP.app,2.x 是 Reamp.app)。纯函数,selftest 覆盖。
     public static func isAppExecutable(_ path: String, mainExecutable: String?, macOSDirectory: String) -> Bool {
-        if let mainExecutable { return path == mainExecutable }
-        return path.hasPrefix(macOSDirectory)
+        if let mainExecutable {
+            return path == mainExecutable
+                || (path.utf8.count == mainExecutable.utf8.count && path.caseInsensitiveCompare(mainExecutable) == .orderedSame)
+        }
+        return path.hasPrefix(macOSDirectory) || path.range(of: macOSDirectory, options: [.anchored, .caseInsensitive]) != nil
     }
 
     /// 可执行文件路径以 `prefix` 开头的进程。

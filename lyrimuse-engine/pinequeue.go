@@ -27,7 +27,7 @@ type pineQueueTrack struct {
 	Artist   string  `json:"artist"`
 	Album    string  `json:"album"`
 	Duration float64 `json:"duration"`
-	// File:Pine 是文件名,reAMP 是完整路径。
+	// File:Pine 是文件名,Reamp 是完整路径。
 	File string `json:"file"`
 	// path:这一行的本地文件(交给待播,见 upcomingTrack.path);App 不交,调用方按 File 补。
 	path string

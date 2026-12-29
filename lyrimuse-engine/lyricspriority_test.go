@@ -112,7 +112,7 @@ func TestPriorityRetryWhenAheadSourceAbsent(t *testing.T) {
 	}
 }
 
-// 「顺序优先」的先后:reAMP 同名 .lrc 排最前;「播放器自带歌词」排在顺序表里它所在的位置,几份播放器本地歌词同一个名次按分数挑;
+// 「顺序优先」的先后:Reamp 同名 .lrc 排最前;「播放器自带歌词」排在顺序表里它所在的位置,几份播放器本地歌词同一个名次按分数挑;
 // 默认(没排过)在全部源之后。
 func TestPriorityTiersPlaceLocalLyrics(t *testing.T) {
 	withPriorityOrder(t, "qq", "netease")

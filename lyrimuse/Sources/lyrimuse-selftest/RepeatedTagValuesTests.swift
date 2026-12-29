@@ -102,7 +102,7 @@ func runRepeatedTagValuesTests() {
     expectEqual(["\(reampOut?.artist ?? "")|\(reampOut?.title ?? "")",
                  PlayerArtistFix.correctedTrackKey(bundle: reamp, artist: "", title: "\(eason) - \(cloudy)", state: nil)],
                 ["陈奕迅|阴天快乐", reampOut?.identityKey ?? ""],
-                "多值标签: reAMP 拆标题拆出来的那份拆完再收,封面载荷跟它对得上")
+                "多值标签: Reamp 拆标题拆出来的那份拆完再收,封面载荷跟它对得上")
 
     // ---- 按开着的文件认:报的不是标签原样(MyGo 用「, 」连歌手,网易云把歌手换成在线曲库那份)----
     let mygoArtist = "\u{B3}\u{C2}\u{DE}\u{C8}\u{D1}\u{B8}, 陈奕迅"

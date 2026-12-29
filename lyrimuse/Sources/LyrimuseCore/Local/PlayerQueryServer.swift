@@ -9,7 +9,7 @@ import LyrimuseCoreLyrics
 /// 引擎写一份带类型的请求(`lyrimuse-player-query-request.json`:种类 + 参数,不带脚本),这里只跑自己内置的
 /// 几段只读脚本和系统待播队列那次查询(`NowPlayingClientsProbe.queue`),把输出整理成结构、以 JSON 写回
 /// `lyrimuse-player-query-reply.json`:一串曲目的那几种是 `PlayerQueryTracks`,Spotify 随机状态是 `PlayerQueryShuffle`,
-/// VOX 循环档是 `PlayerQueryRepeat`,Pine 与 reAMP 的播放列表是 `PinePlaylist.QueueReply`,VLC 的是 `VLCPlaylist.QueueReply`,
+/// VOX 循环档是 `PlayerQueryRepeat`,Pine 与 Reamp 的播放列表是 `PinePlaylist.QueueReply`,VLC 的是 `VLCPlaylist.QueueReply`,
 /// 某一家此刻的播放模式是 `PlayerQueryMode`,
 /// Kaset 的队列是 `KasetPlayerInfo.QueueReply`。引擎只解 JSON(`appquery.go`);契约两边各钉一份:selftest
 /// 「player-query」组、Go `appquery_test.go`(读这个文件对账),样例在 shared/testdata/player-query/。
@@ -134,7 +134,7 @@ public final class PlayerQueryServer: @unchecked Sendable {
         case pineQueue
         /// 某个播放器此刻的播放模式(`MusicPlaybackController.playbackMode(for:)`,跟歌词窗口那两颗键同一个读法)。
         case playbackMode(PlaybackPlayer)
-        /// reAMP 上次退出时存的播放列表连同菜单里的档(`ReampPlaylist`)。
+        /// Reamp 上次退出时存的播放列表连同菜单里的档(`ReampPlaylist`)。
         case reampQueue
         /// foobar2000 落盘的播放列表里含着当前文件的那一份,连同菜单里的档(`FoobarPlaylist`)。
         case foobarQueue

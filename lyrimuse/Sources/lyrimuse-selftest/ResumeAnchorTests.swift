@@ -68,7 +68,7 @@ func runResumeAnchorTests() {
         Resume(name: "Pear Desktop", bundleID: "com.github.th-ch.youtube-music", elapsed: 54.06, pausedAt: 1_793_729_783_120_000, resumedAt: 1_793_729_786_120_000, duration: 234),
         Resume(name: "洛雪", bundleID: "cn.toside.music.desktop", elapsed: 126.908, pausedAt: 1_792_374_135_849_193, resumedAt: 1_792_374_146_872_165, duration: 260),
         Resume(name: "Opera GX", bundleID: "com.operasoftware.OperaGX", elapsed: 77.946481, pausedAt: 1_798_309_415_485_653, resumedAt: 1_798_309_418_833_009, duration: 180),
-        Resume(name: "reAMP", bundleID: "ru.alexfreud.ReAmp", elapsed: 17.03, pausedAt: 1_798_371_949_617_601, resumedAt: 1_798_371_951_971_151, duration: 150),
+        Resume(name: "Reamp", bundleID: "ru.alexfreud.ReAmp", elapsed: 17.03, pausedAt: 1_798_371_949_617_601, resumedAt: 1_798_371_951_971_151, duration: 150),
         Resume(name: "iPad 版 foobar2000", bundleID: "com.foobar2000.mobile", elapsed: 7.143699, pausedAt: 1_798_357_012_840_831, resumedAt: 1_798_357_015_079_805, duration: 60),
         Resume(name: "Spotube 5.x", bundleID: "oss.krtirtho.spotube", elapsed: 20.17, pausedAt: 1_798_176_853_548_575, resumedAt: 1_798_176_862_784_951, duration: 29.023),
     ]
@@ -85,7 +85,7 @@ func runResumeAnchorTests() {
 
     // ---- 停下时焦点在别家手里,暂停帧一次都没读到过 ----
     // 汽水真机撞上的一次:停在 8.251 时别家占着焦点,恢复那一下焦点交回,头一份就是「在放、速率 0、还是暂停那份」。
-    // 概念版、reAMP 不在这里:概念版那一份常不带速率,reAMP 停着也报速率 1,没读到过暂停帧就认不出。
+    // 概念版、Reamp 不在这里:概念版那一份常不带速率,Reamp 停着也报速率 1,没读到过暂停帧就认不出。
     let unseen = [Resume(name: "汽水音乐真机", bundleID: "com.soda.music", elapsed: 8.251, pausedAt: 1_798_366_804_255_833, resumedAt: 1_798_366_809_655_896, duration: 200)]
         + recorded.filter { !["com.kugou.kgyouth", "ru.alexfreud.ReAmp"].contains($0.bundleID) }.map {
             Resume(name: $0.name, bundleID: $0.bundleID, elapsed: $0.elapsed, pausedAt: $0.pausedAt + 7_000_000_000, resumedAt: $0.resumedAt + 7_000_000_000, duration: $0.duration)

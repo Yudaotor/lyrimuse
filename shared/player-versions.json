@@ -307,7 +307,7 @@
       "bundleID": "ru.alexfreud.ReAmp",
       "player": "reamp",
       "variant": "mac",
-      "name": "reAMP",
+      "name": "Reamp",
       "tested": [
         {"version": "1.7.0", "date": "2026-10-26", "how": "played", "evidence": "docs/features/16-player-integration.md 第 17 节、21.10 节"},
         {"version": "2.1.0", "date": "2026-12-27", "how": "played", "evidence": "docs/features/16-player-integration.md 第 17 节"}
@@ -319,7 +319,7 @@
       "sources": [
         {"channel": "官网（经 Homebrew 登记）", "type": "cask", "token": "reamp", "page": "https://update.re-amp.ru/changelog.html"}
       ],
-      "note": "2.1.0 正在另一个会话里测，测完用 watch.py tested 补。官网更新源 https://update.re-amp.ru/appcast.xml 从家里 MBP 连不上（公司 Mac 能连），所以走 Homebrew 登记，看不到更新说明正文"
+      "note": "官网更新源 https://update.re-amp.ru/appcast.xml 从家里 MBP 连不上（公司 Mac 能连），所以走 Homebrew 登记，看不到更新说明正文"
     },
     {
       "bundleID": "cn.toside.music.desktop",

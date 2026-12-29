@@ -108,7 +108,7 @@ def render(spec):
         + "    public let bundleID: String\n"
         + "    /// 这一行属于哪家播放器(`PlaybackPlayer` 的 rawValue)。多版本播放器每个 bundle id 一行,player 相同。\n"
         + "    public let player: String\n"
-        + "    /// 浮层里显示的名字(reAMP、foobar2000 iPad 版 …)。\n"
+        + "    /// 浮层里显示的名字(Reamp、foobar2000 iPad 版 …)。\n"
         + "    public let name: String\n"
         + "    /// 实测过的最高版本号;空表示没有可比对的实测版本。\n"
         + "    public let testedHighest: String\n"

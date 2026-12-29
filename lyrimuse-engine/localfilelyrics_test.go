@@ -119,7 +119,7 @@ func TestPlaysLocalFiles(t *testing.T) {
 func TestLocalFileLyricsWorthRecheck(t *testing.T) {
 	e := enrichEntry{LyricsSource: "qq"}
 	if !localFileLyricsWorthRecheck(e, reampBundleID, false, true, true) {
-		t.Error("正用 reAMP 放、有同名 .lrc、条目没见过这份 → 值得重来一次")
+		t.Error("正用 Reamp 放、有同名 .lrc、条目没见过这份 → 值得重来一次")
 	}
 	if !localFileLyricsWorthRecheck(e, voxBundleID, false, true, true) {
 		t.Error("正用 VOX 放也一样")

@@ -98,6 +98,6 @@ func TestReampQueueContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !containsCode(string(b), "case reampBundleID:\n") || !containsCode(string(b), "return reampUpcoming(artist, title, n)\n") {
-		t.Error("upcomingFromQueue 里 reAMP 没接上读列表")
+		t.Error("upcomingFromQueue 里 Reamp 没接上读列表")
 	}
 }

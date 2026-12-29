@@ -436,7 +436,7 @@ func runPlayerIdentityTests() {
             expectEqual(shown(menuRoute, false, true, false), false, "播放键反馈: 回读先到的是暂停 → 跟真值")
             expectEqual(PlaybackMenuControl.players, [.qqMusic, .netease, .kugou, .kuwo, .soda, .pinePlayer, .reamp, .foobar2000, .mygoMusic, .cog, .iina,
                                                       .anyListen, .bodian],
-                        "失焦按界面控制: QQ 音乐、网易云、酷狗、酷我、Pine Player、reAMP、Cog 按菜单,汽水、波点按播放条,IINA 按音乐模式窗口上的键,any-listen 按网页播放条")
+                        "失焦按界面控制: QQ 音乐、网易云、酷狗、酷我、Pine Player、Reamp、Cog 按菜单,汽水、波点按播放条,IINA 按音乐模式窗口上的键,any-listen 按网页播放条")
             for (t, command) in [("播放", Command.playPause), ("暂停", .playPause), ("播放/暂停", .playPause),
                                  ("下一首", .nextTrack), ("上一首", .previousTrack)] {
                 expectEqual(PlaybackMenuControl.command(forMenuTitle: t, player: .kuwo), command, "酷我菜单: \(t)")
@@ -631,18 +631,18 @@ func runPlayerIdentityTests() {
             for command in [Command.playPause, .nextTrack, .previousTrack] {
                 expectEqual(MusicPlaybackController.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil,
                     focusHeldElsewhere: true, directQueryFallback: .reamp, mediaControlCommand: command.rawValue),
-                    Route.menuAccessibility(.reamp, command), "reAMP 失焦: \(command.rawValue) 按它的 Play 菜单")
+                    Route.menuAccessibility(.reamp, command), "Reamp 失焦: \(command.rawValue) 按它的 Play 菜单")
             }
             expectEqual(MusicPlaybackController.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil,
                 focusHeldElsewhere: true, directQueryFallback: .reamp, mediaControlCommand: "seek"),
-                Route.withheld, "reAMP 失焦: 跳转没有通路")
+                Route.withheld, "Reamp 失焦: 跳转没有通路")
             for (t, command) in [("Pause", Command.playPause), ("Пауза", .playPause), ("Next", .nextTrack),
                                  ("Следующий", .nextTrack), ("Previous", .previousTrack), ("Предыдущий", .previousTrack)] {
-                expectEqual(PlaybackMenuControl.command(forMenuTitle: t, player: .reamp), command, "reAMP 菜单: \(t)(语言包里的标题)")
+                expectEqual(PlaybackMenuControl.command(forMenuTitle: t, player: .reamp), command, "Reamp 菜单: \(t)(语言包里的标题)")
             }
             for t in ["Play", "Воспроизвести", "Stop", "Shuffle", "Repeat"] {
                 expectEqual(PlaybackMenuControl.command(forMenuTitle: t, player: .reamp), nil,
-                            "reAMP 菜单: \(t) 不认(播放 / 暂停只按「暂停」那一项)")
+                            "Reamp 菜单: \(t) 不认(播放 / 暂停只按「暂停」那一项)")
             }
             for command in [Command.playPause, .nextTrack, .previousTrack] {
                 expectEqual(MusicPlaybackController.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil,
@@ -1253,7 +1253,7 @@ func runPlayerIdentityTests() {
     }
 
     // ---- 标题里拼着歌手的播放器(PlayerTitleSplit,02 章决策 126) ----
-    // reAMP 不报歌手和专辑:有歌手标签时标题是「歌手 - 歌名」,没有标签时是带扩展名的文件名。
+    // Reamp 不报歌手和专辑:有歌手标签时标题是「歌手 - 歌名」,没有标签时是带扩展名的文件名。
     do {
         let reamp = PlaybackPlayer.reamp.bundleIdentifier
         func split(_ title: String?, artist: String? = nil, bundle: String? = PlaybackPlayer.reamp.bundleIdentifier) -> String? {
@@ -1319,7 +1319,7 @@ func runPlayerIdentityTests() {
         expectEqual(placeholder("Buffering 50%", 200, true), false, "电台流: 有时长的本地文件叫这个名字也不拦")
         expectEqual(placeholder("track08", 60, false), false, "电台流: 有时长的本地文件不拦")
         expectEqual(PlayerTitleSplit.streamPlaceholder(bundleID: PlaybackPlayer.kkbox.bundleIdentifier, title: "x", artist: nil, duration: nil,
-                                        playing: false), false, "电台流: 只认 reAMP")
+                                        playing: false), false, "电台流: 只认 Reamp")
         let clientSource = (try? String(contentsOfFile: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift").path, encoding: .utf8)) ?? ""
         expectEqual(sourceBytes(clientSource, contain: "|| PlayerTitleSplit.streamPlaceholder(bundleID: bundleID, title: snapshot.title"),
@@ -1418,7 +1418,7 @@ func runPlayerIdentityTests() {
         expectEqual(PlayerArtistFix.correctedTrackKey(bundle: reamp, artist: nil, title: "track08.mp3", state: nil),
                     bare?.identityKey, "拆标题: 只去掉扩展名的也一致")
 
-        // 正在放的文件:照 reAMP 拼标题的规则核对是不是这一首,对上了用文件里的歌手、歌名、专辑、精确时长。
+        // 正在放的文件:照 Reamp 拼标题的规则核对是不是这一首,对上了用文件里的歌手、歌名、专辑、精确时长。
         let soldOut = Tags(title: "Sold Out", artist: "Hawk Nelson", album: "Diamonds", duration: 213.133)
         func fileMatch(_ reported: String, _ duration: Double?, _ tags: Tags, file: String = "x.mp3") -> Bool {
             PlayerTitleSplit.fileMatches(reportedTitle: reported, reportedDuration: duration, tags: tags, fileName: file)
@@ -1439,7 +1439,7 @@ func runPlayerIdentityTests() {
                      PlayerTitleSplit.readsOpenFile(bundleID: reamp, duration: 0), PlayerTitleSplit.readsOpenFile(bundleID: reamp, duration: .infinity),
                      PlayerTitleSplit.readsOpenFile(bundleID: PlaybackPlayer.vox.bundleIdentifier, duration: 114),
                      PlayerTitleSplit.readsOpenFile(bundleID: nil, duration: 114)],
-                    [true, false, false, false, false, false], "文件标签: 只认 reAMP,放电台流(没有正数时长)时不按开着的文件认")
+                    [true, false, false, false, false, false], "文件标签: 只认 Reamp,放电台流(没有正数时长)时不按开着的文件认")
         expectEqual(sourceHas(sourceBody("static func fileIdentity(bundleID: String?", in: (try? String(contentsOfFile: URL(fileURLWithPath: #filePath)
                                   .deletingLastPathComponent().deletingLastPathComponent()
                                   .appendingPathComponent("LyrimuseCore/Local/PlayerTitleSplit.swift").path, encoding: .utf8)) ?? ""),
@@ -1615,29 +1615,29 @@ func runPlayerIdentityTests() {
         // 音量:窗口里取值正好 0~100 的那根滑块(均衡器 0~63,左右声道 −100~100)。
         let eq = PineVolume.Slider(min: 0, max: 63, value: 32), balance = PineVolume.Slider(min: -100, max: 100, value: 0)
         let level = PineVolume.Slider(min: 0, max: 100, value: 50)
-        expectEqual(RV.volumeIndex([eq, eq, level, balance]), 2, "reAMP 音量: 认 0~100 那根")
-        expectEqual(RV.volumeIndex([eq, balance]), nil, "reAMP 音量: 只有均衡器和左右声道认不出")
-        expectEqual(RV.volumeIndex([level, level]), nil, "reAMP 音量: 两根 0~100 不猜")
-        expectEqual([RV.percent(49.6), RV.percent(120), RV.percent(-3)], [50, 100, 0], "reAMP 音量: 四舍五入、越界夹住")
+        expectEqual(RV.volumeIndex([eq, eq, level, balance]), 2, "Reamp 音量: 认 0~100 那根")
+        expectEqual(RV.volumeIndex([eq, balance]), nil, "Reamp 音量: 只有均衡器和左右声道认不出")
+        expectEqual(RV.volumeIndex([level, level]), nil, "Reamp 音量: 两根 0~100 不猜")
+        expectEqual([RV.percent(49.6), RV.percent(120), RV.percent(-3)], [50, 100, 0], "Reamp 音量: 四舍五入、越界夹住")
         let controller = (try? String(contentsOfFile: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("LyrimuseCore/Local/MusicPlaybackController.swift").path, encoding: .utf8)) ?? ""
         expectEqual(sourceBytes(controller, contain: "case .reamp:\n            return ReampVolume.read()")
                     && sourceBytes(controller, contain: "case .reamp:\n            return ReampVolume.set(v)"),
-                    true, "reAMP 音量 接线: 读写都走滑块")
+                    true, "Reamp 音量 接线: 读写都走滑块")
 
         // 随机 / 循环:菜单栏 Play 里两个独立开关,收成一个档位;按完勾要过一两秒才变,刚按过的以按下去的结果为准。
         expectEqual([R.mode(.init(shuffle: false, repeating: false)), R.mode(.init(shuffle: false, repeating: true)),
                      R.mode(.init(shuffle: true, repeating: false)), R.mode(.init(shuffle: true, repeating: true))],
-                    [.list, .repeatAll, .shuffle, .shuffle], "reAMP 随机循环: 两个开关 → 档位,都开算随机")
-        expectEqual(R.toggles(for: .repeatAll), .init(shuffle: false, repeating: true), "reAMP 随机循环: 开循环就关随机(两颗键互斥)")
-        expectEqual(R.toggles(for: .shuffle), .init(shuffle: true, repeating: false), "reAMP 随机循环: 开随机就关循环")
-        expectEqual(R.toggles(for: .repeatOne) == nil && !R.options.contains(.repeatOne), true, "reAMP 随机循环: 没有单曲循环")
+                    [.list, .repeatAll, .shuffle, .shuffle], "Reamp 随机循环: 两个开关 → 档位,都开算随机")
+        expectEqual(R.toggles(for: .repeatAll), .init(shuffle: false, repeating: true), "Reamp 随机循环: 开循环就关随机(两颗键互斥)")
+        expectEqual(R.toggles(for: .shuffle), .init(shuffle: true, repeating: false), "Reamp 随机循环: 开随机就关循环")
+        expectEqual(R.toggles(for: .repeatOne) == nil && !R.options.contains(.repeatOne), true, "Reamp 随机循环: 没有单曲循环")
         let t0 = Date(timeIntervalSince1970: 1_000)
         let stale = R.Toggles(shuffle: false, repeating: false), pressed = R.Toggles(shuffle: true, repeating: false)
         expectEqual(R.effective(read: stale, pending: (pressed, t0), now: t0.addingTimeInterval(0.4)), pressed,
-                    "reAMP 随机循环: 刚按过,勾还是旧的 → 以按下去的结果为准")
+                    "Reamp 随机循环: 刚按过,勾还是旧的 → 以按下去的结果为准")
         expectEqual(R.effective(read: stale, pending: (pressed, t0), now: t0.addingTimeInterval(R.pendingWindow + 0.1)), stale,
-                    "reAMP 随机循环: 过了那一段就信勾")
+                    "Reamp 随机循环: 过了那一段就信勾")
 
         // 同目录的封面:跟歌曲同名的图片优先,其次 cover / folder / front / album / albumart,大小写不敏感。
         let entries = ["Sold Out.mp3", "folder.JPG", "Cover.png", "notes.txt", "Sold Out.jpg", "back.jpg"]
@@ -1649,23 +1649,23 @@ func runPlayerIdentityTests() {
                     "同目录封面: 认不出是封面的图片不拿")
 
         // 文件里没嵌封面时系统那份是空的:改用引擎按歌手 + 歌名匹配到的那张,不整首显示占位音符。
-        expectEqual(CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: reamp), true, "reAMP 封面: 没封面时用匹配到的那张")
+        expectEqual(CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: reamp), true, "Reamp 封面: 没封面时用匹配到的那张")
         expectEqual(CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: PlaybackPlayer.kaset.bundleIdentifier), true,
-                    "reAMP 封面: 从不报封面的 Kaset 照旧")
+                    "Reamp 封面: 从不报封面的 Kaset 照旧")
         expectEqual(CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: PlaybackPlayer.lxMusic.bundleIdentifier), true,
                     "洛雪封面: 系统那份清空后用匹配到的那张")
         expectEqual(CoverArtReplacementGate.systemNeverHasArtwork(bundleID: PlaybackPlayer.lxMusic.bundleIdentifier), false,
                     "洛雪封面: 系统那份有图就用系统那份")
         expectEqual(CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: PlaybackPlayer.appleMusic.bundleIdentifier), false,
-                    "reAMP 封面: 别的播放器没封面照旧显示占位音符(决策 41)")
-        expectEqual(CoverArtReplacementGate.systemNeverHasArtwork(bundleID: reamp), false, "reAMP 封面: 文件里嵌了封面就用系统那份")
+                    "Reamp 封面: 别的播放器没封面照旧显示占位音符(决策 41)")
+        expectEqual(CoverArtReplacementGate.systemNeverHasArtwork(bundleID: reamp), false, "Reamp 封面: 文件里嵌了封面就用系统那份")
         expectEqual(CoverArtReplacementGate.reason(width: 0, height: 0, lowResThreshold: 300,
                              systemNeverHasArtwork: CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: reamp)), .playerHasNoArtwork,
-                    "reAMP 封面: 系统那份是空的 → 按「播放器没有封面」找替代")
+                    "Reamp 封面: 系统那份是空的 → 按「播放器没有封面」找替代")
         let coordinator = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("lyrimuse/PlaybackCoordinator.swift"), encoding: .utf8)) ?? ""
         expectEqual(coordinator.contains("systemNeverHasArtwork: CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: bundleID)"),
-                    true, "reAMP 封面: 高清替代的判据接的是 missingArtworkUsesMatchedCover")
+                    true, "Reamp 封面: 高清替代的判据接的是 missingArtworkUsesMatchedCover")
     }
 
     // ---- macOS 自带的「播客」:没有本机文字稿的单集整个当没在放音乐(02 章决策 349),有的当有声内容显示文字稿(02 章决策 350) ----
@@ -2124,12 +2124,12 @@ func runPlayerIdentityTests() {
         expectEqual(PlaybackPlayer.allCases.filter(\.needsAccessibilityPermission),
                     [.qqMusic, .netease, .kugou, .kuwo, .bodian, .soda, .amazonMusic, .reamp, .pinePlayer, .foobar2000, .mygoMusic, .audirvana, .cog, .iina,
                      .anyListen],
-                    "辅助功能判据: 读界面的 Amazon Music / Pine Player / Cog / IINA、按菜单控制的 QQ 音乐/网易云/酷狗/酷我/reAMP、按播放条控制的汽水、波点、Audirvana 和 any-listen(改 shared/players.json 的 needsAccessibilityPermission)")
+                    "辅助功能判据: 读界面的 Amazon Music / Pine Player / Cog / IINA、按菜单控制的 QQ 音乐/网易云/酷狗/酷我/Reamp、按播放条控制的汽水、波点、Audirvana 和 any-listen(改 shared/players.json 的 needsAccessibilityPermission)")
         expectEqual(PlaybackPlayer.allCases.compactMap(\.accessibilityUse),
                     [.switchesPlayMode, .controlsPlayback, .controlsPlayback, .switchesModeAndTransport, .pressesPlayBar, .controlsPlayback, .calibratesProgress, .pressesPlayMode,
                      .refinesProgress, .pressesPlayMode, .controlsTransport, .adjustsModeAndVolume, .calibratesAndPressesPlayMode, .calibratesAndPressesRepeat,
                      .pressesPlayBar],
-                    "辅助功能判据: QQ 音乐是切模式、网易云/酷狗/汽水是喜欢加失焦播放、波点和 any-listen 是按播放条上的播放顺序、收藏和失焦播放键、Amazon Music 是读进度加随机循环、reAMP 只有随机循环、Pine Player 是读进度条补位置加失焦播放、Cog 是读滑块校准加随机循环和失焦播放、IINA 是读滑块校准开播位置加循环和失焦播放,授权说明和体检提示按这个分开写")
+                    "辅助功能判据: QQ 音乐是切模式、网易云/酷狗/汽水是喜欢加失焦播放、波点和 any-listen 是按播放条上的播放顺序、收藏和失焦播放键、Amazon Music 是读进度加随机循环、Reamp 只有随机循环、Pine Player 是读进度条补位置加失焦播放、Cog 是读滑块校准加随机循环和失焦播放、IINA 是读滑块校准开播位置加循环和失焦播放,授权说明和体检提示按这个分开写")
         expectEqual(PlaybackMenuControl.players.filter { !$0.needsAccessibilityPermission }, [],
                     "辅助功能判据: 失焦时按界面控制播放的每一家都要摆出辅助功能那一行(不然没授权时按播放键会跳到一页没有授权入口的设置)")
         expectEqual(PlaybackPlayerSet([.anyListen]).playersNeedingAccessibility, [.anyListen], "any-listen: 单选也显示 AX 授权入口(收藏、播放顺序、失焦播放控制要它)")
@@ -4399,7 +4399,7 @@ private func menuControlDispatchTests() {
         expectEqual(sourceBytes(read("QQMusicMenuControl.swift"), contain: "return MenuBarAX.press(item.element)")
                     && sourceBytes(reampSource, contain: "MenuBarAX.press(items.shuffle) { applied.shuffle = target.shuffle }")
                     && sourceBytes(reampSource, contain: "if applied != current { pending.withLock { $0 = (applied, now) } }"), true,
-                    "播放器控制(契约): QQ、reAMP 的模式按之前看灰没灰,reAMP 只把真按下去的记成刚按过")
+                    "播放器控制(契约): QQ、Reamp 的模式按之前看灰没灰,Reamp 只把真按下去的记成刚按过")
         expectEqual(sourceBytes(read("PlaybackMenuControl.swift"), contain: "guard let pid = PlayerProcess.pid(bundleID: player.bundleIdentifier)")
                     && sourceBytes(read("AmazonMusicFavoriteControl.swift"), contain: "guard let pid = PlayerProcess.pid(bundleID: bundleID)")
                     && sourceBytes(read("AmazonMusicModeControl.swift"), contain: "let pid = PlayerProcess.pid(bundleID: bundleID)")
@@ -4429,6 +4429,7 @@ private func menuControlDispatchTests() {
                      PlayerProcess.isAppExecutable("/Applications/Other.app/Contents/MacOS/x", mainExecutable: nil, macOSDirectory: macOS)],
                     [true, false, true, false],
                     "按主程序认 App 进程: 知道主程序时同目录的 crashpad_handler 不算,不知道时退回整个目录")
+        reampAppFileNames()
         expectEqual(sourceBytes(read("PlayerProcess.swift"), contain: "if let pid = appPIDs(bundleURL: url, in: table).first(where: { $0 != gone })"), true,
                     "播放器进程(契约): 按内核进程表兜底时只认主程序")
         expectEqual(sourceBytes(read("PlayerProcess.swift"), contain: "in isAppExecutable(installedPath(path), mainExecutable: main,"), true,
@@ -4436,6 +4437,32 @@ private func menuControlDispatchTests() {
         iPadAppPaths()
         expectEqual(PlayerProcess.pid(bundleID: "me.yudaotor.lyrimuse.no-such-player"), nil, "没装的 bundle id 找不到进程")
     }
+}
+
+/// Reamp 1.x 装出来是 reAMP.app、2.x 是 Reamp.app:两种文件名都按 bundle id 和主程序认得出在跑的那份,只差大小写的路径也算。
+private func reampAppFileNames() {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-selftest-reamp-\(getpid())")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let id = PlaybackPlayer.reamp.bundleIdentifier
+    let info = ["CFBundleExecutable": "Reamp", "CFBundleIdentifier": id, "CFBundlePackageType": "APPL"]
+    let apps = [("1", "reAMP.app"), ("2", "Reamp.app")].map { version, file -> (id: String?, executable: String, url: URL) in
+        let url = folder.appendingPathComponent(version).appendingPathComponent(file)
+        let macOS = url.appendingPathComponent("Contents/MacOS")
+        try? FileManager.default.createDirectory(at: macOS, withIntermediateDirectories: true)
+        try? Data().write(to: macOS.appendingPathComponent("Reamp"))
+        try? PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: url.appendingPathComponent("Contents/Info.plist"))
+        return (Bundle(url: url)?.bundleIdentifier, macOS.appendingPathComponent("Reamp").resolvingSymlinksInPath().path, url)
+    }
+    expectEqual(apps.map(\.id), [id, id], "Reamp 文件名: reAMP.app、Reamp.app 都是同一个 bundle id")
+    let table = PlayerProcess.ProcessTable { [(pid_t(501), "/usr/bin/other"), (pid_t(502), apps[0].executable), (pid_t(503), apps[1].executable)] }
+    expectEqual(apps.map { PlayerProcess.appPIDs(bundleURL: $0.url, in: table) }, [[502], [503]], "Reamp 文件名: 两种文件名的进程各认各的")
+    let old = "/Applications/reAMP.app/Contents/MacOS/", new = "/Applications/Reamp.app/Contents/MacOS/"
+    expectEqual([PlayerProcess.isAppExecutable(new + "Reamp", mainExecutable: old + "Reamp", macOSDirectory: old),
+                 PlayerProcess.isAppExecutable(old + "Reamp", mainExecutable: new + "Reamp", macOSDirectory: new),
+                 PlayerProcess.isAppExecutable(new + "Reamp", mainExecutable: nil, macOSDirectory: old),
+                 PlayerProcess.isAppExecutable(new + "Reamp2", mainExecutable: old + "Reamp", macOSDirectory: old)],
+                [true, true, true, false], "Reamp 文件名: 登记的和磁盘上的只差大小写也认,别的程序不认")
 }
 
 /// iPad 版(iOS App 跑在 Mac 上)跑起来时进程在只读挂载点下面,路径形状照 iPad 版 foobar2000 在跑时读到的写。

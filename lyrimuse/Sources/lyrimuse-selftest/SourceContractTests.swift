@@ -3879,9 +3879,9 @@ func runSourceContractSurfaceTests() {
         let playerParams = Set(query(playerRequest).keys).subtracting(["template"])
         expectEqual(playerParams.subtracting(formIDs(FeedbackLinks.playerRequestTemplate)), [],
                     "反馈链接: 播放器请求带的参数都是那张表单的字段 id")
-        let playerVersion = FeedbackLinks.playerVersionIssueURL(player: "reAMP 2.1.0", testedTo: "1.7.0",
+        let playerVersion = FeedbackLinks.playerVersionIssueURL(player: "Reamp 2.1.0", testedTo: "1.7.0",
                                                                 appVersion: env.appVersion, macOSVersion: env.macOSVersion)
-        expectEqual(query(playerVersion), ["template": "5-player-version.yml", "player": "reAMP 2.1.0", "tested": "1.7.0",
+        expectEqual(query(playerVersion), ["template": "5-player-version.yml", "player": "Reamp 2.1.0", "tested": "1.7.0",
                                            "version": "1.9.0 (Apple Silicon)", "macos": "27.0.1"],
                     "反馈链接: 版本落后反馈带上播放器、实测到、版本、系统")
         let playerVersionParams = Set(query(playerVersion).keys).subtracting(["template"])

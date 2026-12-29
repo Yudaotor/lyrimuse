@@ -152,7 +152,7 @@ type appPlaybackTick struct {
 	amazonTrackID string
 	// youtubeMusicVideoID:Kaset 那首的 videoId(拼歌曲页用,见 kasetlink.go)。
 	youtubeMusicVideoID string
-	// localFile:reAMP 正在放的文件(读同名 .lrc 用,见 localfilelyrics.go)。
+	// localFile:Reamp 正在放的文件(读同名 .lrc 用,见 localfilelyrics.go)。
 	localFile string
 	// seratoAppleStream:Serato DJ 放的是 Apple Music 流媒体曲目、目录锚点核对通过(同源加权按 Apple Music 算,见
 	// setNativeLyricSourcesForPlayer)。

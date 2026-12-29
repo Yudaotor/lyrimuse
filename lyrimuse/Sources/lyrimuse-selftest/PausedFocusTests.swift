@@ -5,7 +5,7 @@ private typealias M = MediaControlClient
 private typealias T = MediaControlClient.FocusFallbackTarget
 
 /// 系统焦点停在一家暂停着的播放器上、别家在放:认哪几家、从全部会话里挑谁、多久扫一次、粘性、播放控制发给谁、接线契约。
-/// 会话样例照 nowplaying-clients 列全部会话的输出形状造(reAMP 在放、Pine 暂停着,见 02 章决策 192)。
+/// 会话样例照 nowplaying-clients 列全部会话的输出形状造(Reamp 在放、Pine 暂停着,见 02 章决策 192)。
 @MainActor
 func pausedFocusChecks() {
     let reamp = PlaybackPlayer.reamp.bundleIdentifier
@@ -99,7 +99,7 @@ func pausedFocusChecks() {
         }
         expectEqual(route(nil), .mediaControl, "焦点暂停控制: 没在顶替照常发给系统焦点")
         expectEqual(route(T(bundleID: reamp, player: .reamp)), .menuAccessibility(.reamp, .playPause),
-                    "焦点暂停控制: 顶上来的是 reAMP 时按它的菜单,不落到焦点上暂停着的那家")
+                    "焦点暂停控制: 顶上来的是 Reamp 时按它的菜单,不落到焦点上暂停着的那家")
         expectEqual(route(T(bundleID: PlaybackPlayer.appleMusic.bundleIdentifier, player: .appleMusic)), .appleMusicScript,
                     "焦点暂停控制: 有脚本的发脚本")
         expectEqual(route(T(bundleID: PlaybackPlayer.lxMusic.bundleIdentifier, player: .lxMusic)), .lxMusicDirect,

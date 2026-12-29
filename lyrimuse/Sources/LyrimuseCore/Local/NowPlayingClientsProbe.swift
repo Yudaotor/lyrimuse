@@ -394,7 +394,7 @@ public enum NowPlayingClientsProbe {
     public static func decodeSnapshot(_ raw: Data) -> (snapshot: MediaControlSnapshot, anchor: SessionAnchor)? {
         // iPad 版网易云、QQ 音乐的歌名先还原(见 NetEaseIPadNowPlaying、QQIPadNowPlaying),iPad 版酷狗漏报的恢复补上
         // (见 KugouIPadNowPlaying)、没报的新歌名认出来(见 KugouIPadTitleRepair),快照的字段解出来就不能改了。
-        // reAMP 补报时位置没跟上的那份往前挪(见 ReampSessionAnchor),放电台时换成没有时长、按标题起算(见 ReampStreamSession,
+        // Reamp 补报时位置没跟上的那份往前挪(见 ReampSessionAnchor),放电台时换成没有时长、按标题起算(见 ReampStreamSession,
         // 排在后面:前一步按原样的位置认锚点)。
         let data = ReampStreamSession.adaptedPayload(ReampSessionAnchor.shiftedPayload(KugouIPadTitleRepair.repairedPayload(KugouIPadNowPlaying.normalizedPayload(
             QQIPadNowPlaying.normalizedPayload(NetEaseIPadNowPlaying.normalizedPayload(raw))))))

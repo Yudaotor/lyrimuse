@@ -276,7 +276,7 @@ extension PlaybackPlayer {
         case controlsPlayback
         /// MyGo Music 只按主菜单的播放 / 暂停、上一首、下一首,不读取喜欢或模式状态。
         case controlsTransport
-        /// 读、按菜单栏 Play 里的随机 / 循环(reAMP `ReampMenuControl`),读写音量滑块(`ReampVolume`),失焦时按同一个菜单里的
+        /// 读、按菜单栏 Play 里的随机 / 循环(Reamp `ReampMenuControl`),读写音量滑块(`ReampVolume`),失焦时按同一个菜单里的
         /// 暂停、上一首、下一首(`PlaybackMenuControl`)。foobar2000 同样:菜单「Order」(`FoobarMenuControl`)、音量滑块
         /// (`FoobarVolume`)、失焦时按 Playback 菜单。
         case pressesPlayMode

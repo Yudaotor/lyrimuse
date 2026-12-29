@@ -29,7 +29,7 @@ type snapshot struct {
 	AnchorTS time.Time
 	// Radio:电台 / 直播流。Duration 与位置都已是单曲口径。
 	Radio bool
-	// Stream:App 报 Cog、foobar2000、reAMP 在放网络流(appStateTrack.Stream)。Duration 可能是 App 补上的缓存曲长,
+	// Stream:App 报 Cog、foobar2000、Reamp 在放网络流(appStateTrack.Stream)。Duration 可能是 App 补上的缓存曲长,
 	// 判流要看它,不看 Duration(见 upcomingDurationSecs)。
 	Stream bool
 	// NotAudio:这一首报的不是"音乐音频"(Apple Music 的 MV、YouTube Music 网页里的 MV,App 报 music_video)。

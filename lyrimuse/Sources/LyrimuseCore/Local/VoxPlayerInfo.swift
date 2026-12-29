@@ -15,7 +15,7 @@ import LyrimuseCoreLyrics
 /// 几处读数的写法:
 /// - 没写标签的文件,歌名报成全小写、带扩展名的文件名,歌手是空的:按文件名原样的大小写去掉扩展名,有「 - 」就拆成歌手、歌名
 ///   (`identity`)。
-/// - GBK / Big5 标签被当成 Latin-1 读出来的乱码,两份读数都是,同 reAMP 那套还原(`PlayerTitleSplit.repairingCJKMojibake`)。
+/// - GBK / Big5 标签被当成 Latin-1 读出来的乱码,两份读数都是,同 Reamp 那套还原(`PlayerTitleSplit.repairingCJKMojibake`)。
 /// - 换歌那一拍读数会撕裂:歌名已经是新歌,位置还是上一首接着走的值,约 0.4 秒后才归零(`positionLagsTrackChange`)。
 /// - 停住(列表放完)时 `player state` 是 -1、曲目全空,当没在放。
 /// - 列表最后一首上按「下一首」,VOX 自己会卡住二三十秒,这期间脚本调用也卡住,靠调用超时兜。

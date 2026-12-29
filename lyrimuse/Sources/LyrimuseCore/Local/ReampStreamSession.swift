@@ -5,7 +5,7 @@ import os
 
 private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "reamp-stream")
 
-/// reAMP 2.x 放网络电台时系统会话跟 1.x 差两处:先放过本地歌的,会话里一直挂着那首歌的时长(1.x 放电台不带时长);换标题时进度
+/// Reamp 2.x 放网络电台时系统会话跟 1.x 差两处:先放过本地歌的,会话里一直挂着那首歌的时长(1.x 放电台不带时长);换标题时进度
 /// 不归零,从连上那一刻一直累计。这里在解码时换成 1.x 的样子——时长去掉、进度从这个标题第一次出现时起算,认流(`PlayerTitleSplit.isStream`)、
 /// 拆标题、延迟线照旧用。
 ///
@@ -40,12 +40,12 @@ public enum ReampStreamSession {
         }
     }
 
-    /// 连接那一拍的标题开头(写死在 reAMP 里,不随界面语言变)。只认开头:本地文件的标签里也有带网址的。
+    /// 连接那一拍的标题开头(写死在 Reamp 里,不随界面语言变)。只认开头:本地文件的标签里也有带网址的。
     static let connectingPrefix = "[connecting to host] "
     public static let suspectSecs: TimeInterval = 2
     /// 进度超过时长这么多才算对不上。
     static let overrunSecs: Double = 2
-    /// `PlayerTitleSplit.audioExtensions` 之外 reAMP 也能放的本地文件:视频和少见的音频。
+    /// `PlayerTitleSplit.audioExtensions` 之外 Reamp 也能放的本地文件:视频和少见的音频。
     public static let otherMediaExtensions: Set<String> = [
         "mkv", "avi", "mov", "m4v", "webm", "wmv", "flv", "ts", "mpg", "mpeg", "ogv", "3gp",
         "caf", "m4r", "ac3", "eac3", "dts", "aa", "aax", "au", "snd", "w64", "tak", "ofr", "shn", "spx", "mid", "midi",
@@ -129,7 +129,7 @@ public enum ReampStreamSession {
                  pid: (merged["processIdentifier"] as? NSNumber)?.intValue)
     }
 
-    /// 解码系统会话时调:该用的时长,和进度要减掉多少。不是 reAMP 的原样交回。
+    /// 解码系统会话时调:该用的时长,和进度要减掉多少。不是 Reamp 的原样交回。
     public static func adapted(bundleID: String?, title: String?, duration: Double?, elapsed: Double?, playing: Bool?,
                                pid: Int?) -> (duration: Double?, offset: Double) {
         guard bundleID == PlaybackPlayer.reamp.bundleIdentifier else { return (duration, 0) }
@@ -137,7 +137,7 @@ public enum ReampStreamSession {
         return (state.inStream ? nil : duration, offset(state))
     }
 
-    /// 焦点被别的 App 占着时按 bundle id 单问到的那份(helper 的 JSON):同一套换法。不是 reAMP、不在放流的原样交回。
+    /// 焦点被别的 App 占着时按 bundle id 单问到的那份(helper 的 JSON):同一套换法。不是 Reamp、不在放流的原样交回。
     public static func adaptedPayload(_ data: Data) -> Data {
         guard data.range(of: Data(PlaybackPlayer.reamp.bundleIdentifier.utf8)) != nil,
               var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return data }

@@ -2,7 +2,7 @@ import Foundation
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// reAMP 的播放列表,给引擎预解析(`PlayerQueryServer` 的 `reamp_queue`,引擎侧 `reampqueue.go`)。reAMP 把列表存在
+/// Reamp 的播放列表,给引擎预解析(`PlayerQueryServer` 的 `reamp_queue`,引擎侧 `reampqueue.go`)。Reamp 把列表存在
 /// `~/Library/Application Support/Reamp/playlist.m3u`(不在沙盒容器里,不要权限),1.x 只在退出时写、2.x 放着时
 /// 换过列表也隔一两分钟存一次:文件可能是旧列表,这一轮刚换过就对不上 —— 引擎按当前文件在里面找不到就退回同专辑预取。
 /// 每个文件的歌名歌手按认当前这首那一套换(`PlayerTitleSplit.identity(from:)`,没写歌名的按文件名拆),跟真放到时写进播放状态的是同一份;随机 / 循环读它菜单里的
@@ -32,7 +32,7 @@ public enum ReampPlaylist {
         return out
     }
 
-    /// 一个文件 → 曲目:标签里有歌名的用标签(乱码还原);没有的照 reAMP 报文件名的样子拆。`file` 交完整路径:引擎按它认当前这首,
+    /// 一个文件 → 曲目:标签里有歌名的用标签(乱码还原);没有的照 Reamp 报文件名的样子拆。`file` 交完整路径:引擎按它认当前这首,
     /// 也按它读待播文件的标签(`neteasefilekey.go`)。`tags` 为 nil = 读不出。纯函数,selftest 覆盖。
     public static func track(path: String, tags: LocalAudioFileTags?) -> PinePlaylist.Track {
         let fileName = URL(fileURLWithPath: path).lastPathComponent

@@ -104,7 +104,7 @@ public enum DiscordPresence {
             case .soda: return "汽水音乐"
             case .kkbox: return "KKBOX"
             case .amazonMusic: return "Amazon Music"
-            case .reamp: return "reAMP"
+            case .reamp: return "Reamp"
             case .lxMusic: return "洛雪音乐"
             case .vox: return "VOX"
             case .pinePlayer: return "Pine Player"
@@ -285,7 +285,7 @@ public enum DiscordPresence {
         .soda: "ca220c7a65ab2ce65a782445563a31ad",
         .kkbox: "21886f9232eb20654401a02aba00e9ad",
         .amazonMusic: "f45b2241b0606921b8fb4a1469672393",
-        .reamp: "a3a3e9a014b9c0ee6aebe91b3c02b1bd",
+        .reamp: "98c32d40518fad55266538fb9bde8e3f",
         .lxMusic: "69e80c10def15752471202a9bdc2accb",
         .vox: "fef5b16e8d86f2b79542d19f83c8e675",
         .pinePlayer: "4786bfdf85286b064e03404132f13b80",

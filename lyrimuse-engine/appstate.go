@@ -60,7 +60,7 @@ type appStateTrack struct {
 	AmazonTrackID string `json:"amazon_track_id,omitempty"`
 	// YouTubeMusicVideoID:Kaset 放这首时它报的 YouTube Music videoId;别的播放器为空。
 	YouTubeMusicVideoID string `json:"youtube_music_video_id,omitempty"`
-	// LocalFile:放本地文件的播放器(reAMP)正在放的文件路径,App 按它的进程号找到的;别的播放器、没找到时为空。
+	// LocalFile:放本地文件的播放器(Reamp)正在放的文件路径,App 按它的进程号找到的;别的播放器、没找到时为空。
 	LocalFile string `json:"local_file,omitempty"`
 	// Spoken:QQ 音乐、酷狗这一条是不是有声书 / 有声节目(QQ 是 App 按歌曲详情判的,酷狗是 App 转述引擎记在条目里的
 	// PlayerSpoken);App 还没判出来、或者不是这两家时没有这个键。
@@ -70,7 +70,7 @@ type appStateTrack struct {
 	// AppleCatalogStream:Apple Music 从资料库放的这首是它目录里的音频(订阅 / 购买),App 问过 Music.app;CatalogTrackID 这时是
 	// 资料库 persistent ID,不是目录 ID。别的情形没有这个键。
 	AppleCatalogStream bool `json:"apple_catalog_stream,omitempty"`
-	// Stream:Cog、foobar2000、reAMP 在放网络流(播放器报的时长不是正数)。App 给流补上缓存里的曲长之后 DurationSecs
+	// Stream:Cog、foobar2000、Reamp 在放网络流(播放器报的时长不是正数)。App 给流补上缓存里的曲长之后 DurationSecs
 	// 是正数,这个键照样在;别的情形没有这个键(02 章决策 281)。
 	Stream bool `json:"stream,omitempty"`
 }

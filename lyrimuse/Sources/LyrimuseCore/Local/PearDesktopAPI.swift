@@ -615,7 +615,7 @@ public final class PearDesktopAPI: @unchecked Sendable {
     }
 
     /// 能不能直接经接口让它干活:它开着、接口开着、该有的令牌有了。不发请求,主线程上也能调。停播页据此给不给「继续播放」:
-    /// 它冷启动时自己跳到前台(同 reAMP、VOX),没开着时只给「打开」。
+    /// 它冷启动时自己跳到前台(同 Reamp、VOX),没开着时只给「打开」。
     /// 开没开着记 `runningCheckTTL` 秒:Last.fm 榜单每一行重画都问。在跑的进程由 `PlayerProcess` 记着、只问内核;没在跑时
     /// 那一遍内核进程表约 1 毫秒。见 02 章决策 262。
     public func canControl() -> Bool {

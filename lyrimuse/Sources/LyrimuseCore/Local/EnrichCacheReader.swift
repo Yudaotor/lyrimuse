@@ -880,7 +880,7 @@ public enum EnrichCacheReader {
     /// 226.283)并写进这份缓存,App 在电台下改读它。缓存里还没有这首歌时(刚换曲、歌词还在解析)
     /// 返回 nil,调用方退回快照自己那份 —— **绝不能因此让时长变成 0**:进度锚点按 durationMs
     /// 夹位置(ProgressClock),0 会把位置钉死在开头,表现成整档没有歌词(真踩过)。
-    /// `allowsLyricsMatch`:前面都没有时,退到歌词判决记下的歌曲时长(`decisionSongDurationSecs`)。只给 reAMP 的电台流:
+    /// `allowsLyricsMatch`:前面都没有时,退到歌词判决记下的歌曲时长(`decisionSongDurationSecs`)。只给 Reamp 的电台流:
     /// 它什么时长都不报、引擎也不给它回填,不退到这里就建不起进度;Apple Music 电台照旧不用(理由同 entryDuration)。
     public static func trackDurationSecs(artist: String, title: String, album: String,
                                          allowsLyricsMatch: Bool = false) -> Double? {

@@ -152,7 +152,7 @@ func TestNeteaseFileKeyIsWired(t *testing.T) {
 	}
 }
 
-// 待播带上文件:VOX 是库里的地址,reAMP 是 App 交的完整路径(当前这首也按完整路径认),Pine 按当前文件的目录拼文件名。
+// 待播带上文件:VOX 是库里的地址,Reamp 是 App 交的完整路径(当前这首也按完整路径认),Pine 按当前文件的目录拼文件名。
 func TestUpcomingCarriesLocalFilePaths(t *testing.T) {
 	if tr, ok := voxRowTrack(voxUpcomingRow{URL: voxFileURL("a.mp3"), Name: "A", Artist: "甲"}); !ok || tr.path != "/Users/x/Music/歌/a.mp3" {
 		t.Errorf("VOX: ok=%v %q", ok, tr.path)
@@ -166,7 +166,7 @@ func TestUpcomingCarriesLocalFilePaths(t *testing.T) {
 	noteLocalFileCurrentTrack(reampBundleID, "甲", "A", "/m/2/a.mp3")
 	res, ok := reampUpcoming("甲", "A", 5)
 	if !ok || pineGot(res) != "B" || res[0].path != "/m/2/b.mp3" {
-		t.Errorf("reAMP 按完整路径认出第二份、待播带路径: ok=%v %q %+v", ok, pineGot(res), res)
+		t.Errorf("Reamp 按完整路径认出第二份、待播带路径: ok=%v %q %+v", ok, pineGot(res), res)
 	}
 
 	tracks := []pineQueueTrack{{Title: "A", Artist: "甲", File: "a.mp3"}, {Title: "B", Artist: "乙", File: "b.mp3"}, {Title: "C", Artist: "丙"}}

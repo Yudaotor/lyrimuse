@@ -4,7 +4,7 @@ import os
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// reAMP 的随机 / 循环。系统媒体遥控的随机 / 循环命令它不接,唯一的通道是菜单栏 Play 里的 Shuffle / Repeat 两项:两个互相
+/// Reamp 的随机 / 循环。系统媒体遥控的随机 / 循环命令它不接,唯一的通道是菜单栏 Play 里的 Shuffle / Repeat 两项:两个互相
 /// 独立的开关,开着时那一项打勾,对那一项 `AXPress` 翻转。按标题认(英文、俄文两套界面),不认上级菜单的名字和位置。
 /// 需要「辅助功能」权限,没有就读不到、按钮不显示。见 02 章决策 126。
 ///
@@ -53,7 +53,7 @@ public enum ReampMenuControl {
 
     private static let pending = OSAllocatedUnfairLock<(toggles: Toggles, at: Date)?>(initialState: nil)
 
-    /// 当前档;reAMP 没在跑、没有辅助功能权限、找不到这两项时为 nil。会阻塞一次跨进程查询,别在主线程调。
+    /// 当前档;Reamp 没在跑、没有辅助功能权限、找不到这两项时为 nil。会阻塞一次跨进程查询,别在主线程调。
     public static func readMode(now: Date = Date()) -> MusicPlaybackController.MusicPlaybackMode? {
         guard let items = items() else { return nil }
         return mode(effective(read: marks(items), pending: pending.withLock { $0 }, now: now))
@@ -93,11 +93,11 @@ public enum ReampMenuControl {
     }
 }
 
-/// reAMP 主窗口上的进度条:皮肤自绘,辅助功能树里那扇窗有三个 `AXSlider`(音量、平衡、进度),进度是最后一个,值是整秒。只读。
+/// Reamp 主窗口上的进度条:皮肤自绘,辅助功能树里那扇窗有三个 `AXSlider`(音量、平衡、进度),进度是最后一个,值是整秒。只读。
 /// 它是界面每秒刷一次时取的整,当不了位置真值;只用来分「恢复播放」和「重新打开从头放」:重新打开那一刻它就归 0,
 /// 恢复时停在暂停位置的整秒。见 02 章决策 126。需要「辅助功能」权限,没有就读不到。会阻塞一次跨进程查询,别在主线程调。
 public enum ReampProgressBar {
-    /// 进度条现在的值(秒);reAMP 没在跑、没有权限、找不到那扇窗时为 nil。
+    /// 进度条现在的值(秒);Reamp 没在跑、没有权限、找不到那扇窗时为 nil。
     public static func seconds() -> Double? {
         guard let app = MenuBarAX.application(bundleID: ReampMenuControl.bundleID) else { return nil }
         for window in MenuBarAX.children(app, attribute: kAXWindowsAttribute) {

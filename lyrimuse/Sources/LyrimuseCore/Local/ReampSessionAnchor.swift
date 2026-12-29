@@ -5,7 +5,7 @@ import os
 
 private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "reamp-anchor")
 
-/// reAMP 开播、换歌、从头重放、恢复播放之后约 0.5~0.6 秒给系统会话补一份锚点,这份的位置有时没跟上:停在出声起点后不到 0.1 秒,
+/// Reamp 开播、换歌、从头重放、恢复播放之后约 0.5~0.6 秒给系统会话补一份锚点,这份的位置有时没跟上:停在出声起点后不到 0.1 秒,
 /// 时刻却是补报那一刻的,之后整首不再更正,屏上一直慢 0.4~0.54 秒。补报之前它先翻一次「在放」(那一行还带着旧锚点),那一刻就是出声起点:
 /// 新锚点比它晚 `lateGapRange`、位置又没走够这一截的,时刻往前挪到「起点 + 这一截」对得上。从头放的起点是 0;暂停着换歌时 1.x
 /// 从上一首停下的位置接着放新歌,起点是暂停期间报的那个位置。放着歌按下一首时 1.x 有时连「在放」都不翻,换歌那份位置落在
@@ -114,7 +114,7 @@ public enum ReampSessionAnchor {
         return out
     }
 
-    /// 流里来 reAMP 的一行之后的状态。纯函数,selftest 覆盖。
+    /// 流里来 Reamp 的一行之后的状态。纯函数,selftest 覆盖。
     public static func next(_ state: State, line: Line) -> State {
         var out = state
         let fresh = line.anchor.map { anchor in !(state.last?.same(anchor) ?? false) } ?? false
@@ -206,14 +206,14 @@ public enum ReampSessionAnchor {
         return to < from
     }
 
-    /// 解码系统会话时调:不是 reAMP 的原样交回。
+    /// 解码系统会话时调:不是 Reamp 的原样交回。
     public static func shifted(bundleID: String?, elapsed: Double?, timestamp: String?) -> String? {
         guard bundleID == PlaybackPlayer.reamp.bundleIdentifier, let at = timestamp.flatMap(MyGoSessionAnchor.seconds) else { return timestamp }
         let out = settled(elapsed: elapsed, at: at)
         return out == at ? timestamp : MediaControlMicros.timestampString((out * 1_000_000).rounded()) ?? timestamp
     }
 
-    /// 焦点被别的 App 占着时按 bundle id 单问到的那份(helper 的 JSON):同一套挪法,推到此刻的位置一起补上。不是 reAMP、不用挪的原样交回。
+    /// 焦点被别的 App 占着时按 bundle id 单问到的那份(helper 的 JSON):同一套挪法,推到此刻的位置一起补上。不是 Reamp、不用挪的原样交回。
     public static func shiftedPayload(_ data: Data) -> Data {
         guard data.range(of: Data(PlaybackPlayer.reamp.bundleIdentifier.utf8)) != nil,
               var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],

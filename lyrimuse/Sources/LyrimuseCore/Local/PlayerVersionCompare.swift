@@ -7,12 +7,12 @@ public enum PlayerVersionCompare {
         version.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
     }
 
-    /// 主版本:前 `parts` 段数字。reAMP(parts 1)"2.1.0" → [2];Spotify(parts 2)"1.4.9" → [1,4]。
+    /// 主版本:前 `parts` 段数字。Reamp(parts 1)"2.1.0" → [2];Spotify(parts 2)"1.4.9" → [1,4]。
     public static func major(_ version: String, parts: Int) -> [Int] {
         Array(numericSegments(version).prefix(max(parts, 1)))
     }
 
-    /// 主版本号的展示文字,用「.」连。reAMP → "2";Spotify → "1.4"。读不出数字时为空串。
+    /// 主版本号的展示文字,用「.」连。Reamp → "2";Spotify → "1.4"。读不出数字时为空串。
     public static func majorLabel(_ version: String, parts: Int) -> String {
         major(version, parts: parts).map(String.init).joined(separator: ".")
     }

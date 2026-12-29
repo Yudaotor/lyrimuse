@@ -3,8 +3,8 @@ import Foundation
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// reAMP 的音量:它窗口里那根取值 0~100 的 `AXSlider`(没有描述;均衡器那十一根是 0~63,左右声道那根是 −100~100)。
-/// 读它的值、写它的值都直接改到 reAMP 的音量;窗口被「Hide Reamp」藏起来时照样读写。窗口在辅助功能树里的序号每次启动都不一样,
+/// Reamp 的音量:它窗口里那根取值 0~100 的 `AXSlider`(没有描述;均衡器那十一根是 0~63,左右声道那根是 −100~100)。
+/// 读它的值、写它的值都直接改到 Reamp 的音量;窗口被「Hide Reamp」藏起来时照样读写。窗口在辅助功能树里的序号每次启动都不一样,
 /// 按取值范围认。要辅助功能权限。会阻塞跨进程调用,别在主线程调。见 02 章决策 189。
 public enum ReampVolume {
     /// 几根滑块里哪一根是音量:取值范围正好 0~100 的那一根;没有或不止一根为 nil。纯函数,selftest 覆盖。
@@ -18,7 +18,7 @@ public enum ReampVolume {
         Int(Swift.min(100, Swift.max(0, value)).rounded())
     }
 
-    /// 当前音量 0~100;reAMP 没在跑、没授权、找不到那根滑块为 nil。
+    /// 当前音量 0~100;Reamp 没在跑、没授权、找不到那根滑块为 nil。
     public static func read() -> Int? {
         guard let slider = volumeSlider(),
               let value = (attribute(slider, kAXValueAttribute) as? NSNumber)?.doubleValue else { return nil }

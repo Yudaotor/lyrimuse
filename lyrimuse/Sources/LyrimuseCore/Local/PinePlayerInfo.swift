@@ -11,7 +11,7 @@ import LyrimuseCoreLyrics
 /// - 写了歌名、没写歌手时,歌手一栏填的也是歌名。
 /// - 没写标签时,刚加进它的列表那几遍歌名是带扩展名的文件名、歌手一栏是一个空格;它在后台解析过文件名之后(放到中途就会换)
 ///   改报不带扩展名的文件名、歌手一栏是「 - 」前面那段,跟它界面上一样。两种写法都认成同一首。
-/// - GBK / Big5 标签被当成 Latin-1 读出来的乱码,同 reAMP 那套还原(`PlayerTitleSplit.repairingCJKMojibake`)。
+/// - GBK / Big5 标签被当成 Latin-1 读出来的乱码,同 Reamp 那套还原(`PlayerTitleSplit.repairingCJKMojibake`)。
 /// - 时长只到整秒。
 ///
 /// 它开着的音频文件不止当前这首(放过的文件一直开着),按标签算出系统那份该是什么样(`systemFields`)逐个比,歌名和歌手一栏

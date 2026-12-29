@@ -425,7 +425,7 @@ func runCogTests() {
                      PlayerTitleSplit.streamClockKnown(bundleID: cog, duration: 0, elapsed: nil),
                      PlayerTitleSplit.streamClockKnown(bundleID: cog, duration: 200, elapsed: 5)],
                     [true, false, false], "Cog 放流: 有起点的才拿歌词缓存里的曲长")
-        expectEqual(PlayerTitleSplit.streamBundleIDs.contains(cog), false, "Cog 放流: 不进 reAMP / VOX 的电台拆法和延迟线")
+        expectEqual(PlayerTitleSplit.streamBundleIDs.contains(cog), false, "Cog 放流: 不进 Reamp / VOX 的电台拆法和延迟线")
     }
 
     // ---- 接线契约 ----
