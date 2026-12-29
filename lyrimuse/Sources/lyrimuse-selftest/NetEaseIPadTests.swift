@@ -668,6 +668,11 @@ func runNetEaseIPadTests() {
             (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
         }
         let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
+        expectEqual(sourceHas(sourceText("LyrimuseCore/Local/MediaControlStreamWatcher.swift"),
+                              "NetEaseIPadNowPlaying.noteReported(timestamp: next[\"timestamp\"] as? String)"), true,
+                    "iPad 网易云 漏了开播接线: 事件流每一行都记时间戳")
+        expectEqual(sourceHas(client, "NetEaseIPadNowPlaying.notePolledStart(elapsed: times.elapsedTime, timestamp: times.timestamp, now: Date())"), true,
+                    "iPad 网易云 漏了开播接线: 轮询解码时补记")
         expectEqual([sourceHas(client, "let names = NetEaseIPadNowPlaying.normalized("),
                      sourceHas(client, ".init(title: names.title, artist: names.artist, album: names.album), bundleID: bundleIdentifier)")],
                     [true, true], "iPad 网易云 接线: 轮询那一路解码时整理,专辑也用整理过的")
@@ -702,6 +707,39 @@ func runNetEaseIPadTests() {
                      sourceHas(sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift"),
                                "client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier))")],
                     [true, true, true], "iPad 网易云 接线: 轮询、单问都记下是谁报的,伺服按它决定对不对齐")
+    }
+
+    // ---- 事件流漏了开播那一行:轮询读到没报过的 0 秒锚点,按差量那一档补 ----
+    do {
+        N.resetForTesting()
+        defer { N.resetForTesting() }
+        let stamp = "@1798126633529879"
+        let anchored = MediaControlClient.parseTimestamp(stamp)!
+        func missed(_ elapsed: Double?, _ timestamp: String?, start: String? = nil, reported: String? = nil, after: TimeInterval = 1) -> Bool {
+            N.isMissedStart(elapsed: elapsed, timestamp: timestamp, start: start, reported: reported, now: anchored.addingTimeInterval(after))
+        }
+        expectEqual([missed(0, stamp), missed(0, stamp, start: stamp), missed(0, stamp, reported: stamp), missed(0, stamp, after: 0.2), missed(0.5, stamp), missed(nil, stamp), missed(0, nil)],
+                    [true, false, false, false, false, false, false],
+                    "iPad 网易云 漏了开播: 进度 0、没记过、事件流没报过、已过 0.3 秒才认")
+        func poll() -> Double? {
+            N.normalized(.init(title: "丢了", artist: "甲", album: "乙", duration: 200, elapsed: 0, timestamp: stamp), bundleID: N.bundleID).elapsed
+        }
+        expectEqual(poll(), 0, "iPad 网易云 漏了开播: 没补记之前照原样")
+        N.noteReported(timestamp: stamp)
+        N.notePolledStart(elapsed: 0, timestamp: stamp, now: anchored.addingTimeInterval(1))
+        expectEqual(poll(), 0, "iPad 网易云 漏了开播: 事件流报过、没认成开播的(拖回开头)不补")
+        N.noteReported(timestamp: "@1798126600000000")
+        N.notePolledStart(elapsed: 0, timestamp: stamp, now: anchored.addingTimeInterval(1))
+        expectEqual(poll(), N.bareStartLead, "iPad 网易云 漏了开播: 补记之后按差量那一档补")
+        N.resetForTesting()
+        N.noteBareStart(timestamp: "@1798126600000000", full: true)
+        N.notePolledStart(elapsed: 0, timestamp: stamp, now: anchored.addingTimeInterval(1))
+        expectEqual(poll(), N.bareStartLead, "iPad 网易云 漏了开播: 上一首是自动连播的,漏了的这一首照样按差量那一档补")
+        N.resetForTesting()
+        N.notePolledStart(elapsed: 0, timestamp: stamp, now: anchored.addingTimeInterval(1))
+        N.noteBareStart(timestamp: stamp, full: true)
+        N.notePolledStart(elapsed: 0, timestamp: stamp, now: anchored.addingTimeInterval(3))
+        expectEqual(poll(), N.fullStartLead, "iPad 网易云 漏了开播: 事件流随后补到,以它认的为准")
     }
 
     // ---- 退出后重开、又从头放同一首:开播进度补成固定的提前量,跟上一次开播逐 ms 相等,不当陈旧重发(录到的真实时间戳) ----

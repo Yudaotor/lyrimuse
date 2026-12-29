@@ -397,6 +397,15 @@ public final class MediaControlStreamWatcher {
         // 合并状态里留原样(下一行只带 title 的 diff 才拼得回 iPad 版网易云的歌词模式),判换歌、算锚点身份用整理过的,
         // 跟轮询那一路逐字一致(见 NetEaseIPadNowPlaying、QQIPadNowPlaying、KugouIPadNowPlaying)。开播差量要在整理之前记下,这一行的锚点身份才带上提前量。
         // 上一行要先于这一行再整理一次:整理共用一份状态,反过来的话上一行(撕裂帧)会按这一行刚记下的真名认成新歌,换歌报不出来。
+        if next["bundleIdentifier"] as? String == NetEaseIPadNowPlaying.bundleID {
+            NetEaseIPadNowPlaying.noteReported(timestamp: next["timestamp"] as? String)
+        }
+        if next["bundleIdentifier"] as? String == KugouIPadNowPlaying.bundleID {
+            KugouIPadNowPlaying.noteReported(timestamp: MediaControlClient.parseTimestamp(next["timestamp"] as? String))
+        }
+        if next["bundleIdentifier"] as? String == KugouLiteNowPlaying.bundleID {
+            KugouLiteNowPlaying.noteReported(timestamp: MediaControlClient.parseTimestamp(next["timestamp"] as? String))
+        }
         if NetEaseIPadNowPlaying.isBareStart(payload: payload, merged: next), let timestamp = next["timestamp"] as? String {
             NetEaseIPadNowPlaying.noteBareStart(timestamp: timestamp, full: payload["elapsedTime"] != nil)
         }

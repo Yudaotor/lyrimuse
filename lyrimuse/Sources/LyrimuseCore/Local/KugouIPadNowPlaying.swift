@@ -19,6 +19,12 @@ import LyrimuseCoreLyrics
 /// 0.455 秒(真实从开播整帧之后约 0.12 秒起放):开播整帧之后 `resumeJumpWindowSecs` 之内同一首跳到 1 秒以后的那一帧,时刻往前挪
 /// `lateResumeJumpSecs`(`resumedJump`)。
 ///
+/// 换歌后的开播锚点有三种报法,后两种比真起点晚约 `lateStartSecs`:只报一份,多半是准的;先在旧歌名下报一份,约 0.6 秒后换成新歌名,
+/// 平时由 `LocalPlaybackSource.lateStartAnchorLead` 按在放信号补,事件流漏了这几行就由轮询补记(`notePolledStart`);先报一帧新歌名、
+/// 停着、进度 0,约 0.6 秒后才报在放,在放信号跟锚点同时到、那边补不了,在这里挪(`startsLate`):只挪新歌名那一帧已带时长、或报在放时
+/// 进度已经大于 0 的,两样都不沾的可能在缓冲,有准有晚、分不出,不挪。漏了事件流时分不出是哪一种报法,一律挪。
+/// Mac 版漏了事件流时多半是准的,不挪。见 02 章决策 464。
+///
 /// 放着歌跳转时,跳转那一帧比真实从那个位置放起早:系统跳转指令(Lyrimuse 发的 `seek`)那一帧早 0.12~0.17 秒,在它界面上点进度条
 /// 那一帧早 0.04~0.06 秒。进度跟上一帧对不上的那一帧(不是开播、换歌、续播那几种)当跳转,对得上 Lyrimuse 刚发出的跳转指令
 /// (`noteCommandSent`)的时刻往后挪 `seekFrameLeadSecs`,别的挪 `tappedSeekFrameLeadSecs`(`seekedWhilePlaying`)。
@@ -65,6 +71,15 @@ public enum KugouIPadNowPlaying {
     static let commandSeekEarlySecs: TimeInterval = 0.1
     /// 进度跟按上一帧推出来的差多少以上才算跳转。
     static let seekJumpSecs: Double = 1.0
+    /// 换歌后晚到的开播锚点晚多少:0.386~0.527 秒(8 次,中位 0.476)。
+    public static let lateStartSecs: TimeInterval = 0.45
+    /// 晚到的那份进度最多是多少(实测最大 0.246)。
+    static let lateStartMaxElapsed: Double = 0.3
+    /// 停着的新歌名那一帧之后多久才报在放算晚到的那种(18 次实测 0.553~0.957 秒)。单看隔多久分不开:因为缓冲才晚报的是准的,
+    /// 隔 0.523~4.7 秒不定。
+    static let lateStartGapSecs: ClosedRange<TimeInterval> = 0.5...1.0
+    /// 轮询读到的锚点至少打下这么久,事件流还没报过才算漏了。
+    static let polledStartMinAge: TimeInterval = 0.3
     /// 单曲循环回到开头那一帧早多少:iPad 版 0.107~0.120 秒(7 次,中位 0.115),Mac 版 0.10~0.14 秒(6 次)。
     public static let loopRestartLeadSecs: TimeInterval = 0.115
     /// 上一帧按它的速率推到这一刻,离时长多远以内才算放到了结尾。
@@ -114,6 +129,14 @@ public enum KugouIPadNowPlaying {
         }
     }
 
+    /// 新歌名第一次出现的那一帧:哪一首、什么时刻、是不是停在进度 0、带没带时长(歌已经加载好)。
+    public struct Switch: Equatable, Sendable {
+        var title: String
+        var at: Date
+        var stopped: Bool
+        var loaded: Bool
+    }
+
     /// Lyrimuse 发出的一条跳转指令:目标进度、发出时刻。
     public struct CommandSeek: Equatable, Sendable {
         var target: Double
@@ -161,6 +184,11 @@ public enum KugouIPadNowPlaying {
     nonisolated(unsafe) private static var memory: Memory?
     nonisolated(unsafe) private static var start: Start?
     nonisolated(unsafe) private static var last: Last?
+    nonisolated(unsafe) private static var switched: Switch?
+    /// 最近几份认成晚到的开播锚点,原样报的时刻。
+    nonisolated(unsafe) private static var lateStarts: [Date] = []
+    /// 媒体事件流最近一行合并之后的时刻。
+    nonisolated(unsafe) private static var reportedAt: Date?
     nonisolated(unsafe) private static var macLast: Last?
     /// 最近几份挪过时刻的恢复晚锚点:挪过之后的时刻和它的进度。
     nonisolated(unsafe) private static var lateResumes: [(at: Date, elapsed: Double)] = []
@@ -182,7 +210,12 @@ public enum KugouIPadNowPlaying {
         if let at = late.timestamp, at != frame.timestamp, let elapsed = frame.elapsed, !lateResumes.contains(where: { MediaControlMicros.sameInstant($0.at, at) }) {
             lateResumes = Array((lateResumes + [(at, elapsed)]).suffix(rememberedSeeks))
         }
-        let resumed = resumedJump(late, start: &start)
+        noteSwitch(frame, last: last, switched: &switched)
+        if let at = frame.timestamp, startsLate(frame, switched: switched) { noteLateStart(at) }
+        var resumed = resumedJump(late, start: &start)
+        if let at = frame.timestamp, resumed.timestamp == at, isLateStart(at) {
+            resumed = shifted(resumed, to: at.addingTimeInterval(-lateStartSecs))
+        }
         let out = seekedWhilePlaying(frame, normalized: resumed, last: &last, commandSeeks: commandSeeks)
         if let raw = frame.timestamp, let at = out.timestamp, let elapsed = frame.elapsed,
            last?.seeks.contains(where: { MediaControlMicros.sameInstant($0.at, raw) }) == true,
@@ -190,6 +223,66 @@ public enum KugouIPadNowPlaying {
             seekAnchors = Array((seekAnchors + [(at, elapsed)]).suffix(rememberedSeeks))
         }
         return out
+    }
+
+    /// 记下媒体事件流这一行的时刻(见 `notePolledStart`)。
+    public static func noteReported(timestamp: Date?) {
+        lock.lock()
+        reportedAt = timestamp
+        lock.unlock()
+    }
+
+    /// 轮询读到换歌后一份在放、进度近 0 的锚点,事件流没报到它:记成晚到的那种。要在这一份 `normalized` 之前调。
+    public static func notePolledStart(_ frame: Frame, now: Date) {
+        lock.lock()
+        defer { lock.unlock() }
+        noteSwitch(frame, last: last, switched: &switched)
+        guard let at = frame.timestamp, isMissedStart(frame, switched: switched, reported: reportedAt, now: now) else { return }
+        noteLateStart(at)
+    }
+
+    /// 见 `notePolledStart`。没见过上一首(刚启动)、事件流一行都没来过的不算。纯函数,selftest 覆盖。
+    public static func isMissedStart(_ frame: Frame, switched: Switch?, reported: Date?, now: Date) -> Bool {
+        guard let switched, switched.title == frame.title, !switched.stopped, let at = frame.timestamp,
+              MediaControlMicros.sameInstant(switched.at, at), isStartAnchor(frame), let reported,
+              reported < at, !MediaControlMicros.sameInstant(reported, at) else { return false }
+        return now.timeIntervalSince(at) >= polledStartMinAge
+    }
+
+    /// 停着的开播帧之后约 0.6 秒才报在放的那一份。纯函数,selftest 覆盖。
+    public static func startsLate(_ frame: Frame, switched: Switch?) -> Bool {
+        guard let switched, switched.title == frame.title, switched.stopped, let at = frame.timestamp, isStartAnchor(frame),
+              switched.loaded || (frame.elapsed ?? 0) > 0 else { return false }
+        return lateStartGapSecs.contains(at.timeIntervalSince(switched.at))
+    }
+
+    /// 换了歌名就记下这一帧;比上一帧早的、没见过上一首的不记。纯函数(状态由调用方给)。
+    static func noteSwitch(_ frame: Frame, last: Last?, switched: inout Switch?) {
+        guard let title = frame.title, !title.isEmpty, let elapsed = frame.elapsed, let at = frame.timestamp,
+              let last, last.title != title, at > last.at else { return }
+        switched = Switch(title: title, at: at, stopped: (frame.rate ?? 0) == 0 && frame.playing != true && elapsed == 0,
+                          loaded: (frame.duration ?? 0) > 0)
+    }
+
+    private static func isStartAnchor(_ frame: Frame) -> Bool {
+        guard let elapsed = frame.elapsed, let rate = frame.rate else { return false }
+        return rate > 0 && frame.playing == true && elapsed >= 0 && elapsed <= lateStartMaxElapsed
+    }
+
+    private static func isLateStart(_ at: Date) -> Bool {
+        lateStarts.contains { MediaControlMicros.sameInstant($0, at) }
+    }
+
+    /// 这个时刻是不是认成晚到、挪过的那份开播锚点。
+    public static func isLateStartFrame(_ timestamp: Date?) -> Bool {
+        guard let timestamp else { return false }
+        lock.lock()
+        defer { lock.unlock() }
+        return isLateStart(timestamp.addingTimeInterval(lateStartSecs))
+    }
+
+    private static func noteLateStart(_ at: Date) {
+        if !isLateStart(at) { lateStarts = Array((lateStarts + [at]).suffix(rememberedSeeks)) }
     }
 
     /// Lyrimuse 往系统当前会话发了一条 media-control 指令:跳转的记下目标和时刻,认跳转帧是谁跳的(`seekedWhilePlaying`)。
@@ -402,6 +495,9 @@ public enum KugouIPadNowPlaying {
         start = nil
         last = nil
         macLast = nil
+        switched = nil
+        lateStarts = []
+        reportedAt = nil
         lateResumes = []
         commandSeeks = []
         seekAnchors = []

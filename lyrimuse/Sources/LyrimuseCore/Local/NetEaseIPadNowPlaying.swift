@@ -58,15 +58,18 @@ public enum NetEaseIPadNowPlaying {
         public var bareStartTimestamp: String?
         /// 那一行是整帧带着进度 0 报的(自动连播)。
         public var fullStart: Bool
+        /// 媒体事件流最近一行合并之后的时间戳。
+        public var reportedTimestamp: String?
         /// 这份真名报过的最近一句歌词(歌词帧的 title);不为空 = 「锁屏歌词」开着。
         public var lyricTitle: String?
 
         public init(real: Frame? = nil, last: Frame? = nil, bareStartTimestamp: String? = nil,
-                    fullStart: Bool = false, lyricTitle: String? = nil) {
+                    fullStart: Bool = false, reportedTimestamp: String? = nil, lyricTitle: String? = nil) {
             self.real = real
             self.last = last
             self.bareStartTimestamp = bareStartTimestamp
             self.fullStart = fullStart
+            self.reportedTimestamp = reportedTimestamp
             self.lyricTitle = lyricTitle
         }
     }
@@ -217,6 +220,34 @@ public enum NetEaseIPadNowPlaying {
         shared.fullStart = full
         lock.unlock()
     }
+
+    /// 记下媒体事件流这一行的时间戳(见 `notePolledStart`)。
+    public static func noteReported(timestamp: String?) {
+        lock.lock()
+        shared.reportedTimestamp = timestamp
+        lock.unlock()
+    }
+
+    /// 轮询读到一份在放、进度 0 的锚点,事件流没报过它:漏了开播那一行,由轮询补记,按差量那一档(`bareStartLead`)补。事件流随后补到的话
+    /// 以它认的为准。事件流报过、没认成开播的(拖回开头)不补。锚点还没到 `polledStartMinAge` 的不认:事件流那一行可能正在路上。见 02 章决策 464。
+    public static func notePolledStart(elapsed: Double?, timestamp: String?, now: Date) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard isMissedStart(elapsed: elapsed, timestamp: timestamp, start: shared.bareStartTimestamp,
+                            reported: shared.reportedTimestamp, now: now) else { return }
+        shared.bareStartTimestamp = timestamp
+        shared.fullStart = false
+    }
+
+    /// 见 `notePolledStart`。纯函数,selftest 覆盖。
+    public static func isMissedStart(elapsed: Double?, timestamp: String?, start: String?, reported: String?, now: Date) -> Bool {
+        guard let elapsed, abs(elapsed) < 0.001, !isStartStamp(timestamp, start: start),
+              !isStartStamp(timestamp, start: reported),
+              let at = timestamp.flatMap({ MediaControlClient.parseTimestamp($0) }) else { return false }
+        return now.timeIntervalSince(at) >= polledStartMinAge
+    }
+
+    static let polledStartMinAge: TimeInterval = 0.3
 
     /// 这个时间戳是不是最近一次开播那一份的(进度补过提前量)。
     public static func isStartFrame(_ timestamp: String?) -> Bool {

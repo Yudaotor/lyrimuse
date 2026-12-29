@@ -2132,6 +2132,9 @@ public enum MediaControlClient {
             mediaType = try? c.decodeIfPresent(String.self, forKey: .mediaType)
             contentItemIdentifier = try? c.decodeIfPresent(String.self, forKey: .contentItemIdentifier)
             let times = try MediaControlMicros.TimeFields(from: decoder)
+            if bundleIdentifier == NetEaseIPadNowPlaying.bundleID, playing == true, rate == 1 {
+                NetEaseIPadNowPlaying.notePolledStart(elapsed: times.elapsedTime, timestamp: times.timestamp, now: Date())
+            }
             // iPad 版网易云「锁屏歌词」开着时 title 是歌词、artist 是「歌手/歌名」,先还原成真名;开播晚的那种锚点补上提前量
             // (见 NetEaseIPadNowPlaying)。
             let names = NetEaseIPadNowPlaying.normalized(
@@ -2163,6 +2166,7 @@ public enum MediaControlClient {
             let reportedFrame = KugouIPadNowPlaying.Frame(
                 title: title, elapsed: names.elapsed, timestamp: MediaControlClient.parseTimestamp(times.timestamp),
                 rate: rate, playing: playing, duration: names.duration)
+            if bundleIdentifier == KugouIPadNowPlaying.bundleID { KugouIPadNowPlaying.notePolledStart(reportedFrame, now: Date()) }
             let kugou = KugouIPadNowPlaying.normalized(reportedFrame, bundleID: bundleIdentifier)
             let kugouRewrote = kugou != reportedFrame
             playing = kugou.playing
@@ -4718,11 +4722,12 @@ public enum MediaControlClient {
     /// (`lateResumeFrame`,见 `KugouIPadNowPlaying.isLateResumeFrame`;这里拿到的 bundle id 可能已换成 Mac 版)。
     /// `startFrame`:进度从 0(或没报)补成固定提前量的开播那一份,同一首从头再放也逐 ms 相等:按 0 那条的窗口算,过了窗口就是真的
     /// 又开播一次。iPad 版网易云见 `NetEaseIPadNowPlaying.isStartFrame`(02 章决策 407),VOX 见 `VoxPlayerInfo.isStartFrame`(02 章决策 408)。
+    /// `movedStartFrame`:iPad 版酷狗、酷狗概念版认成晚到、往前挪过的开播锚点(见 02 章决策 464)。
     /// `pausedAt`:停在这个进度的那份暂停帧的时刻,只有 `resumesFromPausedElapsed` 的播放器给(`resumedPausedAnchorAt`)。
     public nonisolated static func isStaleAnchorRepublish(
         last: PlayingAnchor?, track: String, elapsed: Double?, timestamp: String?, duration: Double?,
-        bundleID: String?, now: Date, startFrame: Bool = false, lateResumeFrame: Bool = false, ownSeek: OwnSeek? = nil,
-        pausedAt: Date? = nil
+        bundleID: String?, now: Date, startFrame: Bool = false, lateResumeFrame: Bool = false,
+        movedStartFrame: Bool = false, ownSeek: OwnSeek? = nil, pausedAt: Date? = nil
     ) -> Bool {
         guard let last, let elapsed, let timestamp, last.track == track, last.timestamp != timestamp else { return false }
         if isFoobarArtworkRepublish(last: last, elapsed: elapsed, timestamp: timestamp, bundleID: bundleID) { return true }
@@ -4749,6 +4754,10 @@ public enum MediaControlClient {
         // iPad 版酷狗恢复那一帧早、晚锚点挪过之后才是真起点:比保留的那份晚、在补来的窗口之内就采信(见 02 章决策 292)。
         if elapsed > 0, lateResumeFrame, let newTS = parseTimestamp(timestamp), let oldTS = parseTimestamp(last.timestamp),
            newTS > oldTS, newTS.timeIntervalSince(oldTS) <= KugouIPadNowPlaying.lateResumeFrameWindowSecs {
+            return false
+        }
+        // 头一眼读到时还不能认、下一拍才往前挪的开播锚点:挪过的时刻更早,重发的只会更晚。
+        if elapsed > 0, movedStartFrame, let newTS = parseTimestamp(timestamp), let oldTS = parseTimestamp(last.timestamp), newTS < oldTS {
             return false
         }
         if elapsed > 0, startFrame, republishGapSeconds(last: last, timestamp: timestamp, now: now) > zeroAnchorRepublishWindowSecs {
@@ -4933,6 +4942,8 @@ public enum MediaControlClient {
                                   startFrame: VoxPlayerInfo.isStartFrame(bundleID: bundleID, elapsed: elapsed)
                                       || NetEaseIPadNowPlaying.isStartFrame(timestamp),
                                   lateResumeFrame: KugouIPadNowPlaying.isLateResumeFrame(parseTimestamp(timestamp)),
+                                  movedStartFrame: KugouIPadNowPlaying.isLateStartFrame(parseTimestamp(timestamp))
+                                      || KugouLiteNowPlaying.isMissedStartFrame(parseTimestamp(timestamp)),
                                   ownSeek: lastOwnSeek, pausedAt: pausedAt) {
             if lastIgnoredRepublishTimestamp != timestamp {
                 lastIgnoredRepublishTimestamp = timestamp

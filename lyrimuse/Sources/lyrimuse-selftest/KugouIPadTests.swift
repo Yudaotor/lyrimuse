@@ -38,6 +38,17 @@ func runKugouIPadTests() {
                      L.adoptsKugouLateResume(client: K.bundleID, lateResumeAt: nil, adopted: nil),
                      L.adoptsKugouLateResume(client: mac, lateResumeAt: lateAt, adopted: nil)],
                     [true, false, false, false], "iPad 酷狗位置: 挪过的恢复晚锚点读到就对齐一次,同一份不再对齐,没有或 Mac 版不对齐")
+        func aligns(_ client: String?, _ anchor: Double?, _ reported: Double, _ predicted: Double) -> Bool {
+            L.alignsPolledStart(client: client, anchorElapsed: anchor, reported: reported, predicted: predicted)
+        }
+        expectEqual([K.bundleID, KugouLiteNowPlaying.bundleID, NetEaseIPadNowPlaying.bundleID, mac, nil].map { aligns($0, 0, 2.7, 2.25) },
+                    [true, true, true, false, false], "漏开播位置: 下一拍才补上的起点读到就对齐,只认轮询补记的三个播放器")
+        expectEqual([aligns(K.bundleID, 0.45, 2.7, 2.4), aligns(K.bundleID, 0, 2.7, 2.14),
+                     aligns(K.bundleID, 0, 2.25, 2.7), aligns(K.bundleID, 0, 2.7, 2.6), aligns(K.bundleID, 0, 3.5, 2.5),
+                     aligns(KugouLiteNowPlaying.bundleID, 1.53, 3.7, 3.25), aligns(K.bundleID, 1.53, 3.7, 3.25),
+                     aligns(KugouLiteNowPlaying.bundleID, 2.1, 3.7, 3.25), aligns(K.bundleID, nil, 2.7, 2.25), aligns(K.bundleID, 0, 8.7, 8.25)],
+                    [true, true, false, false, false, true, false, false, false, false],
+                    "漏开播位置: 补 0.3 和 0.56 的都认,概念版随后那份准的也认;往回跳、差得太小或太大、不是开播锚点、过了开播头几秒的不对齐")
         expectEqual(PlayerBundleAliases.isInstalledForContainerReads(.kugou) { $0 == K.bundleID }, true,
                     "iPad 酷狗权限: 只装了 iPad 版时完全磁盘访问那一行也算装了(引擎读它的容器)")
         expectEqual(PlayerBundleAliases.isInstalledForContainerReads(.kugou) { $0 == mac }, true, "iPad 酷狗权限: Mac 版照旧")
@@ -117,6 +128,66 @@ func runKugouIPadTests() {
         _ = K.normalized(pause, bundleID: mac)
         expectEqual(K.normalized(quiet, bundleID: mac), quiet, "iPad 酷狗恢复: Mac 版报的不动")
         K.resetForTesting()
+    }
+
+    // ---- 换歌后晚到的开播锚点:停着的开播帧之后才报在放的、事件流漏了的(录到的真实序列) ----
+    do {
+        defer { K.resetForTesting() }
+        func f(_ title: String, _ elapsed: Double, _ t: Double, rate: Double = 1, playing: Bool = true, duration: Double? = nil) -> Frame {
+            Frame(title: title, elapsed: elapsed, timestamp: at(t), rate: rate, playing: playing, duration: duration)
+        }
+        func moved(_ frame: Frame, _ bundle: String = K.bundleID) -> Int? {
+            ms(K.normalized(frame, bundleID: bundle).timestamp).flatMap { out in ms(frame.timestamp).map { out - $0 } }
+        }
+        let lead = -Int((K.lateStartSecs * 1000).rounded())
+        let song = "金格拉拉吼吼妈妈", old = "超级棒棒糖"
+        func stopped(_ gap: Double, elapsed: Double = 0, before: String = old, bundle: String = K.bundleID, duration: Double? = 153) -> Int? {
+            K.resetForTesting()
+            _ = moved(f(before, 5, -6.44), bundle)
+            _ = moved(f(song, 0, 0.50, rate: 0, playing: false, duration: duration), bundle)
+            _ = moved(f(song, 0, 0.50, rate: 0, playing: true, duration: duration), bundle)
+            return moved(f(song, elapsed, 0.50 + gap), bundle)
+        }
+        expectEqual([stopped(0.60), moved(f(song, 0, 1.10)), stopped(0.553, elapsed: 0.04), stopped(0.71), stopped(0.829, elapsed: 0.03, duration: 0)], [lead, lead, lead, lead, lead],
+                    "iPad 酷狗开播: 停着的开播帧约 0.6 秒后才报在放的往前挪,同一帧再过一次一样")
+        expectEqual([stopped(0.2), stopped(0.45), stopped(1.05), stopped(4.3), stopped(0.60, elapsed: 0.5), stopped(0.60, before: song), stopped(0.60, bundle: mac)],
+                    [0, 0, 0, 0, 0, 0, 0],
+                    "iPad 酷狗开播: 隔得太近、太久,进度不在开头,没换歌,Mac 版的不挪")
+        expectEqual([stopped(0.957, duration: 0), stopped(0.535, duration: 0), stopped(0.734, duration: nil), stopped(0.56, elapsed: 0.025, duration: 0)], [0, 0, 0, lead],
+                    "iPad 酷狗开播: 新歌名那一帧没带时长、进度又是 0 的可能在缓冲,不挪;进度已经大于 0 的照挪")
+        K.resetForTesting()
+        _ = moved(f(old, 5, -6.44))
+        _ = moved(f(song, 0, 0.50))
+        expectEqual(moved(f(song, 0.09, 1.10)), 0, "iPad 酷狗开播: 新歌名那一帧就在放的,约 0.6 秒后再来一份不挪")
+
+        func missed(_ elapsed: Double = 0.151, before: String? = old, reported: Double? = 1.17, age: Double = 1, rate: Double = 1) -> Int? {
+            K.resetForTesting()
+            if let before { _ = moved(f(before, 0, 1.17)) }
+            K.noteReported(timestamp: reported.map(at))
+            let start = f(song, elapsed, 1.88, rate: rate, playing: rate > 0)
+            K.notePolledStart(start, now: at(1.88 + age))
+            return moved(start)
+        }
+        expectEqual([missed(), moved(f(song, 0.151, 1.88)), missed(0), missed(0.246)], [lead, lead, lead, lead],
+                    "iPad 酷狗漏事件: 事件流没报到的开播锚点往前挪,同一帧再过一次一样")
+        expectEqual([K.isLateStartFrame(at(1.88 - K.lateStartSecs)), K.isLateStartFrame(at(1.88)), K.isLateStartFrame(nil)], [true, false, false],
+                    "iPad 酷狗漏事件: 挪过的时刻认得出,原样的不算")
+        expectEqual([missed(reported: 1.88), missed(reported: 3), missed(reported: nil), missed(before: nil), missed(before: song), missed(0.5), missed(age: 0.2), missed(rate: 0)],
+                    [0, 0, 0, 0, 0, 0, 0, 0],
+                    "iPad 酷狗漏事件: 事件流报到过的、一行没来过的、刚启动、没换歌、进度不在开头、刚打下的、停着的不挪")
+        K.resetForTesting()
+        _ = moved(f(old, 0, 1.17))
+        K.noteReported(timestamp: at(1.17))
+        _ = moved(f(song, 0, 1.88, rate: 0, playing: false))
+        K.notePolledStart(f(song, 0, 1.88), now: at(3))
+        expectEqual(moved(f(song, 0, 1.88)), 0, "iPad 酷狗漏事件: 新歌名那一帧停着的,不当漏了的开播锚点")
+        _ = missed(age: 0.2)
+        K.notePolledStart(f(song, 0.251, 1.98), now: at(3))
+        expectEqual(moved(f(song, 0.251, 1.98)), 0, "iPad 酷狗漏事件: 不是换歌那一帧的不挪")
+        _ = missed(age: 0.2)
+        K.notePolledStart(f(song, 0.151, 1.88), now: at(3.9))
+        expectEqual(moved(f(song, 0.151, 1.88)), lead, "iPad 酷狗漏事件: 头一眼太早,下一拍事件流还没报到再认")
+        expectEqual(moved(f(song, 5, 9)), 0 + Int((K.tappedSeekFrameLeadSecs * 1000).rounded()), "iPad 酷狗漏事件: 之后跳转那一帧照旧按跳转挪")
     }
 
     // ---- 换到听过一半的听书单集:开播整帧之后跳到上次位置的那一帧往前挪(录到的真实序列) ----
@@ -303,6 +374,9 @@ func runKugouIPadTests() {
                     && sourceHas(local, "lateResumeAt: kugouSeek, adopted: posKugouSeekAdopted) {\n posKugouSeekAdopted = kugouSeek")
                     && sourceHas(local, "trackPosSeconds = reported\n posErrEMA = 0\n return (trackPosSeconds, true)\n }\n // QQ 发了一个新锚点"),
                     true, "iPad 酷狗跳转接线: 位置那一侧读到挪过的跳转帧就对齐、记下这一份")
+        expectEqual(sourceHas(local, "anchorElapsed: anchorElapsedTime, reported: reported, predicted: predicted) {\n logger.notice(\"polled start aligned:")
+                    && sourceHas(local, "trackPosSeconds = reported\n posErrEMA = 0\n return (trackPosSeconds, true)\n }\n // iPad 版酷狗恢复后补来的晚锚点"),
+                    true, "漏开播位置接线: 下一拍才补上的起点读到就按读数对齐")
     }
 
     // ---- 焦点交回时补来的暂停帧:暂停时刻取暂停帧的时间戳(录到的真实序列) ----
@@ -592,12 +666,21 @@ func runKugouIPadTests() {
         expectEqual(stale("@1795442502876130", late: false), true, "iPad 酷狗长停恢复: 没标记的同形锚点照旧当重发")
         expectEqual(stale("@1795442504049976", late: true), true, "iPad 酷狗长停恢复: 晚过补来窗口的照旧当重发")
         expectEqual(stale("@1795442502649976", late: true), true, "iPad 酷狗长停恢复: 比保留的那份早的照旧当重发")
+        func movedStart(_ ts: String, moved: Bool = true) -> Bool {
+            MC.isStaleAnchorRepublish(last: MC.PlayingAnchor(track: track, elapsed: 0.05, timestamp: "@1795442502749976", instant: us(1_795_442_502_749_976)),
+                                      track: track, elapsed: 0.05, timestamp: ts, duration: 251, bundleID: mac, now: us(1_795_442_504_500_000),
+                                      movedStartFrame: moved)
+        }
+        expectEqual([movedStart("@1795442502299976"), movedStart("@1795442502299976", moved: false), movedStart("@1795442503199976")], [false, true, true],
+                    "漏开播锚点: 下一拍才往前挪的不当陈旧重发,没标记的、时刻更晚的照旧当重发")
 
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let client = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift").path,
                                   encoding: .utf8)) ?? ""
         expectEqual(sourceHas(client, "lateResumeFrame: KugouIPadNowPlaying.isLateResumeFrame(parseTimestamp(timestamp))"), true,
                     "iPad 酷狗长停恢复接线: 判陈旧重发时问这一份是不是挪过的晚锚点")
+        expectEqual(sourceHas(client, "movedStartFrame: KugouIPadNowPlaying.isLateStartFrame(parseTimestamp(timestamp))\n || KugouLiteNowPlaying.isMissedStartFrame(parseTimestamp(timestamp))"), true,
+                    "漏开播锚点接线: 判陈旧重发时问两个播放器这一份是不是挪过的开播锚点")
     }
 
     // ---- 事件流:真实的几行逐行喂,恢复那一行报恢复、暂停那几行报暂停、晚锚点的身份按挪过的时刻算 ----
@@ -925,5 +1008,8 @@ func runKugouIPadTests() {
                      sourceHas(watcher, "let timestamp = identity[\"timestamp\"] as? String"),
                      sourceHas(watcher, "if KugouIPadNowPlaying.normalizes(bundleID: next[\"bundleIdentifier\"] as? String) {")],
                     [true, true, true], "iPad 酷狗接线: 事件流判恢复、算锚点身份用整理过的,两个版本都存速率")
+        expectEqual([sourceHas(client, "if bundleIdentifier == KugouIPadNowPlaying.bundleID { KugouIPadNowPlaying.notePolledStart(reportedFrame, now: Date()) }"),
+                     sourceHas(watcher, "KugouIPadNowPlaying.noteReported(timestamp: MediaControlClient.parseTimestamp(next[\"timestamp\"] as? String))")],
+                    [true, true], "iPad 酷狗接线: 事件流每一行都记时刻,轮询解码时补记漏了的开播")
     }
 }

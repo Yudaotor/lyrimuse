@@ -1456,6 +1456,26 @@ public final class LocalPlaybackSource: ObservableObject {
         return lateResumeAt != adopted
     }
 
+    /// 漏了开播那一行、由轮询补记起点的三个播放器(iPad 版网易云、iPad 版酷狗、酷狗概念版):换歌那一拍读到时锚点刚打下、还不能认,
+    /// 下一拍才认出来往前补,同一份锚点的读数因此往前跳一截,差在伺服门槛附近、要好几拍才追平,读到就对齐一次。只认开播那份锚点
+    /// (进度不超过 `polledStartMaxAnchorElapsed`,酷狗概念版连同随后那份准的)、开播头几秒、往前跳的。见 02 章决策 464。纯函数,selftest 覆盖。
+    public nonisolated static func alignsPolledStart(client: String?, anchorElapsed: Double?, reported: Double, predicted: Double) -> Bool {
+        guard client == NetEaseIPadNowPlaying.bundleID || client == KugouIPadNowPlaying.bundleID
+                || client == KugouLiteNowPlaying.bundleID,
+              let anchorElapsed, reported <= polledStartAlignMaxReported else { return false }
+        let maxAnchorElapsed = client == KugouLiteNowPlaying.bundleID ? polledStartMaxFollowElapsed : polledStartMaxAnchorElapsed
+        return anchorElapsed <= maxAnchorElapsed && polledStartJumpSecs.contains(reported - predicted)
+    }
+
+    /// 开播那份锚点补过之后的进度最多是多少(iPad 版网易云补在进度上,最多 0.45)。
+    nonisolated static let polledStartMaxAnchorElapsed: Double = 0.5
+    /// 酷狗概念版自然连播后约 1 秒还会来一份准的,进度 1.1~1.55。
+    nonisolated static let polledStartMaxFollowElapsed: Double = 2
+    /// 读数到这里为止算开播头几秒(轮询约 2 秒一次,留到第三拍)。
+    nonisolated static let polledStartAlignMaxReported: Double = 6
+    /// 补量让读数往前跳多少(三家补 0.3~0.56 秒,两头各留约 0.1)。
+    nonisolated static let polledStartJumpSecs: ClosedRange<Double> = 0.2...0.7
+
     /// 冻结检测:曲目/广告结尾 Spotify 会把 MediaRemote 锚点冻住 ——
     /// 实测广告结尾 elapsedTimeNow 卡死 6 秒,真声一路走到落后 8 秒。播放中墙钟走了
     /// gap、报告值却几乎没动,这份读数**必然**陈旧(音频在播,诚实的位置不可能不动)。
@@ -3695,6 +3715,14 @@ public final class LocalPlaybackSource: ObservableObject {
             logger.notice("plexamp start calibrated: raw=\(rawReported, format: .fixed(precision: 3)) predicted=\(predicted, format: .fixed(precision: 3)) bias=\(self.posReportedBiasSecs, format: .fixed(precision: 3)) anchorElapsed=\(anchorElapsedTime ?? -1, format: .fixed(precision: 3))")
             setReportedBias(0, anchorElapsed: nil)
             trackPosSeconds = rawReported
+            posErrEMA = 0
+            return (trackPosSeconds, true)
+        }
+        if Self.alignsPolledStart(
+            client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier),
+            anchorElapsed: anchorElapsedTime, reported: reported, predicted: predicted) {
+            logger.notice("polled start aligned: reported=\(reported, format: .fixed(precision: 3)) predicted=\(predicted, format: .fixed(precision: 3))")
+            trackPosSeconds = reported
             posErrEMA = 0
             return (trackPosSeconds, true)
         }

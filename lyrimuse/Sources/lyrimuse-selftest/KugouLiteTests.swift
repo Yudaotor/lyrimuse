@@ -71,6 +71,52 @@ func runKugouLiteTests() {
         expectEqual(rel(K.lateStart(frame(elapsed: 0.05, ts: 276.4, rate: 1, playing: true),
                                     first: .init(title: "郑智化 - 水手", at: at(275.144861), playingStart: true)).timestamp),
                     275_195, "酷狗概念版点歌: 不是跟来的那份、进度近 0 的,按开播帧加进度起算")
+        // 事件流漏了换歌那几行,轮询第一次读到的就是晚的那份。
+        func polled(_ elapsed: Double = 0.044, reported: Double?, _ ages: [Double]) -> [Int?] {
+            var s = K.State()
+            _ = K.normalized(frame(elapsed: 50, ts: 700, rate: 1, playing: true), state: &s, now: at(701))
+            s.reported = reported.map(at)
+            let f = frame("G.E.M.邓紫棋 - 喜欢", elapsed: elapsed, ts: 800, rate: 1, playing: true)
+            return ages.map { rel(K.normalized(f, state: &s, now: at(800 + $0)).timestamp) }
+        }
+        expectEqual(polled(reported: 700, [1.0, 3.0]), [799_544, 799_544], "酷狗概念版换歌漏事件: 晚的那份打下时按已经放了 0.5 秒算,再读不重复挪")
+        expectEqual(polled(reported: 700, [0.5, 2.5]), [800_000, 799_544], "酷狗概念版换歌漏事件: 刚打下的先不挪,下一次读到还没报过再挪")
+        expectEqual([polled(reported: 800, [1.0, 3.0]), polled(reported: 801, [1.0, 3.0]), polled(reported: nil, [1.0, 3.0])],
+                    [[800_000, 800_000], [800_000, 800_000], [800_000, 800_000]], "酷狗概念版换歌: 事件流报过这一份、一行都没来过的不当漏了")
+        expectEqual([polled(0, reported: 700, [1.0]), polled(0.311, reported: 700, [1.0]), polled(0.36, reported: 700, [1.0]), polled(0.311, reported: 800, [1.0])],
+                    [[799_500], [799_811], [800_000], [800_000]], "酷狗概念版换歌漏事件: 进度到 0.35 为止都补,没漏的进度超过 0.1 照旧不挪")
+        // 先读到新歌名那一帧(不带进度),锚点隔很久才来。
+        func polledLate(_ gap: Double, at elapsed: Double = 0.02, played: Double? = nil, _ ages: [Double]) -> [Int?] {
+            var s = K.State()
+            _ = K.normalized(frame(elapsed: 50, ts: 700, rate: 1, playing: true), state: &s, now: at(701))
+            s.reported = at(700)
+            _ = K.normalized(frame("甲 - 乙", elapsed: nil, ts: 798, rate: 1, playing: true), state: &s, now: at(798.1))
+            if let played { _ = K.normalized(frame("甲 - 乙", elapsed: played, ts: 798.5, rate: 1, playing: true), state: &s, now: at(798.6)) }
+            let f = frame("甲 - 乙", elapsed: elapsed, ts: 798 + gap, rate: 1, playing: true)
+            return ages.map { rel(K.normalized(f, state: &s, now: at(798 + gap + $0)).timestamp) }
+        }
+        expectEqual([polledLate(0.6, at: 0.149, [0.4, 2.4]), polledLate(0.6, [0.4, 2.4])], [[798_600, 798_249], [798_040, 798_040]],
+                    "酷狗概念版换歌漏事件: 先见过新歌名那一帧的,进度超过 0.1 的也按进度补,不到的照旧挪 0.56 秒")
+        expectEqual([polledLate(1.8, [0.4, 2.4]), polledLate(1.8, played: 5, [0.4, 2.4])], [[799_800, 799_320], [799_800, 799_800]],
+                    "酷狗概念版换歌漏事件: 新歌名那一帧 1.5 秒之后才来的锚点同样补,这一首已经在放过的不当开播")
+        func polledThen(_ first: Double?, age: Double, _ next: (elapsed: Double, ts: Double)) -> Int? {
+            var s = K.State()
+            _ = K.normalized(frame(elapsed: 50, ts: 700, rate: 1, playing: true), state: &s, now: at(701))
+            s.reported = at(700)
+            _ = K.normalized(frame("甲 - 乙", elapsed: first, ts: 800, rate: 1, playing: true), state: &s, now: at(800 + age))
+            return rel(K.normalized(frame("甲 - 乙", elapsed: next.elapsed, ts: next.ts, rate: 1, playing: true), state: &s, now: at(next.ts + 1.1)).timestamp)
+        }
+        expectEqual(polledThen(0, age: 0.5, (0.05, 801.2)), 800_050, "酷狗概念版换歌漏事件: 开播那份之后又来的,照旧按开播那份起算")
+        expectEqual(polledThen(nil, age: 1.0, (0.02, 800.4)), 800_000, "酷狗概念版换歌漏事件: 先读到的那一帧不带进度,不当漏了的开播锚点")
+        K.resetForTesting()
+        let shared = Date()
+        _ = K.normalized(Frame(title: "甲 - 乙", elapsed: 50, timestamp: shared.addingTimeInterval(-60), rate: 1, playing: true))
+        K.noteReported(timestamp: shared.addingTimeInterval(-60))
+        let raw = shared.addingTimeInterval(-1.2)
+        let movedAt = K.normalized(Frame(title: "丙 - 丁", elapsed: 0.05, timestamp: raw, rate: 1, playing: true)).timestamp
+        expectEqual([K.isMissedStartFrame(movedAt), K.isMissedStartFrame(raw), K.isMissedStartFrame(nil)], [true, false, false],
+                    "酷狗概念版换歌漏事件: 挪过的时刻认得出,原样的不算")
+        K.resetForTesting()
         var mid = K.State()
         _ = K.normalized(frame(elapsed: 50, ts: 700, rate: 1, playing: true), state: &mid)
         expectEqual(rel(K.normalized(frame(elapsed: 0.05, ts: 700.9, rate: 1, playing: true), state: &mid).timestamp), 700_340,
@@ -386,6 +432,9 @@ func runKugouLiteTests() {
                               "if next[\"bundleIdentifier\"] as? String == KugouLiteNowPlaying.bundleID {"),
                     true, "酷狗概念版接线: 事件流判暂停 / 恢复用整理过的")
         let lite = sourceText("LyrimuseCore/Local/KugouLiteNowPlaying.swift")
+        expectEqual(sourceHas(sourceText("LyrimuseCore/Local/MediaControlStreamWatcher.swift"),
+                              "KugouLiteNowPlaying.noteReported(timestamp: MediaControlClient.parseTimestamp(next[\"timestamp\"] as? String))"), true,
+                    "酷狗概念版接线: 事件流每一行都记时刻")
         expectEqual([sourceHas(lite, "if arm { pollOutput() }"),
                      sourceHas(lite, "let outputting = objects.filter { ProcessAudioOutput.isRunningOutput(object: $0) }"),
                      sourceHas(lite, "AudioObjectAddPropertyListener")],
