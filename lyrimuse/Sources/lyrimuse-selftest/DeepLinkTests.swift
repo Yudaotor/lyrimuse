@@ -1203,6 +1203,13 @@ func runDeepLinkTests() {
         expectEqual([link("lyrimuse://debug/overlay-hover"), link("lyrimuse://debug/overlay-hover?at=middle&fade=1"),
                      link("lyrimuse://debug/overlay-hover?opacity=-1"), link("lyrimuse://debug/overlay-hover?opacity=nan")],
                     [nil, nil, nil, nil], "debug: 悬停淡化什么都没带、位置不认、不透明度是负数或不是数的不认")
+        expectEqual([link("lyrimuse://debug/overlay-hover?at=controlsGap&keep=1"), link("lyrimuse://debug/overlay-hover?trigger=controlsonly"),
+                     link("lyrimuse://debug/overlay-hover?at=text&trigger=lyricsAndControls")],
+                    [.debug(.overlayHover(at: .controlsgap, keep: true)), .debug(.overlayHover(at: nil, trigger: .controlsOnly)),
+                     .debug(.overlayHover(at: .text, trigger: .lyricsAndControls))],
+                    "debug: 指针从上一个点移到两颗按钮之间、换播放控制触发区域")
+        expectEqual([link("lyrimuse://debug/overlay-hover?keep=1"), link("lyrimuse://debug/overlay-hover?at=text&trigger=buttons")],
+                    [nil, nil], "debug: 只带 keep、触发区域不认的不认")
         expectEqual([link("lyrimuse://debug/overlay-place?mode=bottomcenter"), link("lyrimuse://debug/overlay-place?screen=Next"),
                      link("lyrimuse://debug/overlay-place?mode=free&screen=next")],
                     [.debug(.overlayPlace(mode: .bottomCenter)), .debug(.overlayPlace(mode: nil, nextScreen: true)),
@@ -2177,7 +2184,7 @@ func runDeepLinkTests() {
                 .components(separatedBy: "if s.").dropFirst().map { String($0.prefix { $0.isLetter }) }
             expectEqual([typed.count >= 15, typed.filter { !keys.contains("Keys.\($0),") } == []], [true, true],
                         "debug/restore: 还原时设回去的每个开关,退出时那份键单里都有")
-            expectEqual((theme + layout + ["overlayFadeOnHover", "overlayHoverOpacity", "classicOverlayEnabled"])
+            expectEqual((theme + layout + ["overlayFadeOnHover", "overlayHoverOpacity", "overlayHoverControlsTrigger", "classicOverlayEnabled"])
                             .filter { !keys.contains("Keys.\($0),") }, [],
                         "debug/restore: 换主题、改排版、开淡化写的每个键都连存没存过一起记下")
             let quit = sourceBody("func applicationShouldTerminate(_ sender: NSApplication)", in: source("lyrimuse/AppDelegate.swift"))
@@ -2853,6 +2860,8 @@ func runDeepLinkTests() {
             .debug(.overlayText(opacity: 0.5, color: "custom", stroke: true, strokeWidth: .standard)),
             .debug(.overlayControls(.init(show: false, adjust: true))),
             .debug(.overlayHover(at: .controls)), .debug(.overlayHover(at: .outside, fade: false, opacity: 0)),
+            .debug(.overlayHover(at: .controlsseam, keep: true)), .debug(.overlayHover(at: nil, trigger: .controlsOnly)),
+            .debug(.overlayHover(at: .controlsedge, fade: true, opacity: 0.2, keep: true, trigger: .lyricsAndControls)),
             .debug(.overlayPlace(mode: .topCenter)), .debug(.overlayPlace(mode: nil, nextScreen: true)),
             .debug(.overlayDrag(.begin)), .debug(.overlayDrag(.move, dx: -3.5, dy: 20)),
             .debug(.overlayDrag(.drop, dx: 1, movesPointer: false)),

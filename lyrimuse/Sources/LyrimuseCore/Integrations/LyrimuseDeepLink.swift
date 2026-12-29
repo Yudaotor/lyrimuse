@@ -199,8 +199,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     }
 
     /// `debug/overlay-hover` 把指针当作停在哪儿(04 章决策 140)。左、右、下是卡片里文字以外的留白。
+    /// `controls…` 几个都相对那排按钮(锁定时是解锁键):`gap` 两颗按钮之间,`left` / `right` 胶囊外 12pt,`edge` 胶囊外 2pt,
+    /// `seam` 胶囊和卡片之间的缝。
     public enum OverlayHoverSpot: String, CaseIterable, Equatable, Sendable {
         case text, left, right, bottom, controls, outside, off
+        case controlsgap, controlsleft, controlsright, controlsedge, controlsseam
     }
 
     /// `debug/overlay-drag` 走到哪一步(04 章决策 141)。
@@ -1113,11 +1116,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `backdrop` 把窗口压到墙纸后面、底色换成纯白 / 纯黑(先发它再开悬浮歌词,用户屏幕上不会闪出来),`off` 交还;
         /// `follow`、`theme`(`builtin-` 后面那截)写真设置:「播放控制跟随主题」和配色。都由 `debug/restore` 还原。
         case overlayControls(OverlayControlsDebug)
-        /// 悬浮歌词「悬停时淡化」:`debug/overlay-hover?at=text|left|right|bottom|controls|outside|off&fade=0|1&opacity=0.15`,
-        /// 至少带一个。`at` 当作指针停在那一点(120 秒后自己收起,这期间不认真鼠标,点击照常穿透),按真鼠标同一条路判定,
-        /// 结果读 `debug/state` 的 `overlay`;`off` 交还。`fade`、`opacity`(0 有效,按设置的区间夹取)写真设置。
+        /// 悬浮歌词的悬停:`debug/overlay-hover?at=<OverlayHoverSpot>&keep=1&fade=0|1&opacity=0.15&trigger=lyricsAndControls|controlsOnly`,
+        /// `at`、`fade`、`opacity`、`trigger` 至少带一个。`at` 当作指针停在那一点(120 秒后自己收起,这期间不认真鼠标,点击照常穿透),按真鼠标同一条路判定,
+        /// 结果读 `debug/state` 的 `overlay`;`off` 交还;`keep=1` 当作从上一个点直接移过来、不先清悬停态。
+        /// `fade`、`opacity`(0 有效,按设置的区间夹取)、`trigger`(「播放控制触发区域」)写真设置。
         /// 都由 `debug/restore` 还原。
-        case overlayHover(at: OverlayHoverSpot?, fade: Bool? = nil, opacity: Double? = nil)
+        case overlayHover(at: OverlayHoverSpot?, fade: Bool? = nil, opacity: Double? = nil, keep: Bool = false,
+                          trigger: OverlayHoverControlsTrigger? = nil)
         /// 悬浮歌词的窗口由程序挪走、指针不动:`debug/overlay-place?mode=free|topCenter|bottomCenter&screen=next`,至少带一个。
         /// `mode` 写真设置「位置」;`screen=next` 搬到另一块屏,走「跟随当前窗口」那条路,只有一块屏时不动。都由 `debug/restore` 还原。
         case overlayPlace(mode: OverlayPlacementMode?, nextScreen: Bool = false)
@@ -1896,8 +1901,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             if value("at") != nil, spot == nil { return nil }
             let fade = value("fade").flatMap(Self.parseBool)
             let opacity = value("opacity").flatMap(Double.init).flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
-            guard spot != nil || fade != nil || opacity != nil else { return nil }
-            self = .debug(.overlayHover(at: spot, fade: fade, opacity: opacity))
+            let trigger = value("trigger").flatMap { raw in
+                OverlayHoverControlsTrigger.allCases.first { $0.rawValue.lowercased() == raw.lowercased() } }
+            if value("trigger") != nil, trigger == nil { return nil }
+            guard spot != nil || fade != nil || opacity != nil || trigger != nil else { return nil }
+            self = .debug(.overlayHover(at: spot, fade: fade, opacity: opacity,
+                                        keep: value("keep").flatMap(Self.parseBool) ?? false, trigger: trigger))
         case ("debug", "/overlay-place"):
             let mode = value("mode").flatMap { raw in OverlayPlacementMode.allCases.first { $0.rawValue.lowercased() == raw.lowercased() } }
             if value("mode") != nil, mode == nil { return nil }
@@ -3451,11 +3460,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let theme = options.theme { items.append(URLQueryItem(name: "theme", value: theme)) }
                 if let backdrop = options.backdrop { items.append(URLQueryItem(name: "backdrop", value: backdrop.rawValue)) }
                 components.queryItems = items
-            case let .overlayHover(spot, fade, opacity):
+            case let .overlayHover(spot, fade, opacity, keep, trigger):
                 components.path = "/overlay-hover"
                 components.queryItems = [spot.map { URLQueryItem(name: "at", value: $0.rawValue) },
                                          fade.map { URLQueryItem(name: "fade", value: $0 ? "1" : "0") },
-                                         opacity.map { URLQueryItem(name: "opacity", value: String($0)) }].compactMap { $0 }
+                                         opacity.map { URLQueryItem(name: "opacity", value: String($0)) },
+                                         keep ? URLQueryItem(name: "keep", value: "1") : nil,
+                                         trigger.map { URLQueryItem(name: "trigger", value: $0.rawValue) }].compactMap { $0 }
             case let .overlayPlace(mode, nextScreen):
                 components.path = "/overlay-place"
                 components.queryItems = [mode.map { URLQueryItem(name: "mode", value: $0.rawValue) },

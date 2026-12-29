@@ -186,6 +186,7 @@ struct OverlayBehaviorSettingsRows: View {
 
     var body: some View {
         let fades = settings.overlayFadeOnHover
+        let showsControls = settings.overlayShowHoverControls
         SettingsRowGroupStack {
             // 「位置」三选一**不在这一组**:它有自己的「位置」入口,抽屉里也单独一组,见
             // `OverlayPlacementSettingsRows.swift`。这一组是 `OverlayBehaviorItem` 的各项开关 + 自动隐藏几项。
@@ -194,15 +195,39 @@ struct OverlayBehaviorSettingsRows: View {
                     OverlayBehaviorToggleTile(item: item)
                     // 从属于「悬停时淡化」,只在它开着时出现。
                     if item == .fadeOnHover, fades { OverlayHoverOpacityCell() }
+                    // 从属于「悬停时显示播放控制」,同上。
+                    if item == .showHoverControls, showsControls { OverlayHoverControlsTriggerCell() }
                 }
             }
             .animation(.default, value: fades)
+            .animation(.default, value: showsControls)
             SettingsTileGrid(title: L10n.t("自动隐藏"), columns: 3) {
                 AutoHideToggleTiles(surface: .desktopOverlay)
                 ForEach(OverlayBehaviorItem.allCases.filter(\.isAutoHide)) { item in
                     OverlayBehaviorToggleTile(item: item)
                 }
             }
+        }
+    }
+}
+
+/// 「播放控制触发区域」那一格。只写设置,控制器自己订阅,不碰 `.shared`。
+@MainActor
+struct OverlayHoverControlsTriggerCell: View {
+    @ObservedObject private var settings = AppSettings.shared
+
+    var body: some View {
+        SettingsControlCell(icon: "cursorarrow.rays", title: L10n.t("播放控制触发区域")) {
+            SettingsCellTabPicker(selection: $settings.overlayHoverControlsTrigger,
+                                  options: OverlayHoverControlsTrigger.allCases,
+                                  label: Self.label)
+        }
+    }
+
+    private static func label(_ trigger: OverlayHoverControlsTrigger) -> String {
+        switch trigger {
+        case .lyricsAndControls: return L10n.t("歌词和按钮")
+        case .controlsOnly: return L10n.t("仅按钮")
         }
     }
 }

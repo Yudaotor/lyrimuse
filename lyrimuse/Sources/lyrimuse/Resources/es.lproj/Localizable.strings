@@ -631,6 +631,7 @@
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Solo hace falta si la seguridad del bot tiene activada la «Firma»; déjalo vacío para tratarlo como sin firma";
 "仅当前条目" = "Solo la entrada actual";
 "仅恢复主题、字体、颜色和悬停时不透明度" = "Solo restablece el tema, la fuente, los colores y la opacidad al pasar el puntero";
+"仅按钮" = "Solo botones";
 "仅搜索无歌词或仅有纯文本歌词的歌曲" = "Solo canciones sin letra o con letra en texto sin formato";
 "仅显示前几行" = "Solo se muestran las primeras líneas";
 "仅显示所用播放器和播放进度，不发送歌名、歌手、专辑、歌词、链接和「在播放器上收听」按钮" = "Solo muestra el reproductor que usas y el progreso. No se envían el título, el artista, el álbum, la letra, los enlaces ni el botón «Escuchar en el reproductor»";
@@ -2053,6 +2054,7 @@
 "播放器音量" = "Volumen del reproductor";
 "播放控制" = "Controles";
 "播放控制位置" = "Posición de los controles";
+"播放控制触发区域" = "Mostrar controles sobre";
 "播放控制跟随主题" = "Controles a juego con el tema";
 "播放时显示动画，暂停时静止" = "Se anima mientras suena la música y se detiene en pausa";
 "播放本地歌曲时，把确定的歌词写进文件" = "Al reproducir una canción local, escribe la letra elegida en el archivo";
@@ -2691,6 +2693,7 @@
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "La letra ocupa toda la Touch Bar. Para acceder al brillo, el volumen y otros botones del sistema, toca primero ✕ a la izquierda para contraer la letra";
 "歌词同步" = "Letra sincronizada";
 "歌词和副行" = "Letra y segunda línea";
+"歌词和按钮" = "Letra y botones";
 "歌词在下方" = "Letra debajo";
 "歌词在两耳" = "Letra a los lados";
 "歌词在中间" = "Letra en el centro";

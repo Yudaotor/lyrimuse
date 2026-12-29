@@ -553,10 +553,11 @@ Lock floating lyrics in place, or require a long press before dragging so they n
 
 ### Controls on hover
 
-Pointing at floating lyrics brings up a row of quick buttons. Menu bar lyrics can show playback controls on hover too. The controls on floating lyrics can match the theme.
+Pointing at floating lyrics brings up a row of quick buttons. Menu bar lyrics can show playback controls on hover too. The controls on floating lyrics can match the theme. On floating lyrics, they can also appear only when you point at the buttons.
 
 - On by default
 - Settings: Lyrics Display › Floating Lyrics › Behavior › Show Controls on Hover
+- Settings: Lyrics Display › Floating Lyrics › Behavior › Controls Hover Area
 - Settings: Lyrics Display › Floating Lyrics › Color › Match Controls to Theme
 - Settings: Lyrics Display › Lyrics Window › Behavior › Show Controls on Hover
 - Settings: Lyrics Display › Menu Bar › Behavior › Show Controls on Hover
@@ -1096,7 +1097,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 418 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 419 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1245,6 +1246,7 @@ Every setting in the Settings window, by where it lives: 418 in all. Type a name
 - **Fade on Hover**
 - **Hover Opacity**
 - **Show Controls on Hover**
+- **Controls Hover Area**
 - **Hide in Screenshots**
 - **Hide When Paused**
 - **Hide When No Lyrics**

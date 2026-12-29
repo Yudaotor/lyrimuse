@@ -553,10 +553,11 @@ Verrouillez les paroles flottantes en place, ou exigez un appui long avant de le
 
 ### Commandes au survol
 
-Pointer les paroles flottantes fait apparaître une rangée de boutons rapides. Les paroles de la barre des menus peuvent aussi afficher les commandes de lecture au survol. Les commandes des paroles flottantes peuvent reprendre les couleurs du thème.
+Pointer les paroles flottantes fait apparaître une rangée de boutons rapides. Les paroles de la barre des menus peuvent aussi afficher les commandes de lecture au survol. Les commandes des paroles flottantes peuvent reprendre les couleurs du thème. Sur les paroles flottantes, elles peuvent aussi n’apparaître que si vous pointez les boutons.
 
 - Activée par défaut
 - Réglages : Affichage des paroles › Paroles flottantes › Comportement › Commandes au survol
+- Réglages : Affichage des paroles › Paroles flottantes › Comportement › Zone de survol
 - Réglages : Affichage des paroles › Paroles flottantes › Couleur › Commandes assorties au thème
 - Réglages : Affichage des paroles › Fenêtre des paroles › Comportement › Commandes au survol
 - Réglages : Affichage des paroles › Barre des menus › Comportement › Commandes au survol
@@ -1096,7 +1097,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 418 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 419 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1245,6 +1246,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 418 au 
 - **Estomper au survol**
 - **Opacité au survol**
 - **Commandes au survol**
+- **Zone de survol**
 - **Masquer dans les captures**
 - **Masquer en pause**
 - **Masquer sans paroles**

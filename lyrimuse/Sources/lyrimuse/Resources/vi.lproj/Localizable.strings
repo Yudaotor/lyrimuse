@@ -574,6 +574,7 @@
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Chỉ cần điền khi cài đặt bảo mật của bot chọn “Chữ ký”; để trống thì xem như không có chữ ký";
 "仅当前条目" = "Chỉ mục hiện tại";
 "仅恢复主题、字体、颜色和悬停时不透明度" = "Chỉ khôi phục chủ đề, phông chữ, màu và độ chắn sáng khi di chuột";
+"仅按钮" = "Chỉ nút";
 "仅搜索无歌词或仅有纯文本歌词的歌曲" = "Chỉ tìm bài hát chưa có lời hoặc chỉ có lời văn bản thuần";
 "仅显示前几行" = "Chỉ hiển thị vài dòng đầu";
 "仅显示所用播放器和播放进度，不发送歌名、歌手、专辑、歌词、链接和「在播放器上收听」按钮" = "Chỉ hiện trình phát đang dùng và tiến trình, không gửi tên bài hát, nghệ sĩ, album, lời, liên kết và nút “Nghe trên trình phát”";
@@ -1932,6 +1933,7 @@
 "播放器音量" = "Âm lượng trình phát";
 "播放控制" = "Điều khiển phát";
 "播放控制位置" = "Vị trí nút điều khiển";
+"播放控制触发区域" = "Vùng hiện điều khiển";
 "播放控制跟随主题" = "Điều khiển hợp với chủ đề";
 "播放时显示动画，暂停时静止" = "Chuyển động khi đang phát nhạc, đứng yên khi tạm dừng";
 "播放本地歌曲时，把确定的歌词写进文件" = "Khi phát bài hát cục bộ, ghi lời đã chọn vào tệp";
@@ -2560,6 +2562,7 @@
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Lời chiếm toàn bộ Touch Bar. Để chỉnh độ sáng, âm lượng và các nút hệ thống khác, hãy chạm vào ✕ ở đầu bên trái để thu gọn lời trước";
 "歌词同步" = "Đồng bộ lời";
 "歌词和副行" = "Lời và dòng phụ";
+"歌词和按钮" = "Lời và nút";
 "歌词在下方" = "Lời bên dưới";
 "歌词在两耳" = "Lời ở hai bên";
 "歌词在中间" = "Lời ở giữa";

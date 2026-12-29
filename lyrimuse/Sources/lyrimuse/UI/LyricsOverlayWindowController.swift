@@ -118,6 +118,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     private var appearanceObserver: AnyCancellable?
     private var placementModeObserver: AnyCancellable?
     private var showHoverControlsObserver: AnyCancellable?
+    private var hoverControlsTriggerObserver: AnyCancellable?
     /// 位置模式。真值在 `AppSettings.overlayPlacementMode`,这里是订阅
     /// 来的镜像 —— 高度增长方向 / 热区换算 / 拖动闸 / 插拔屏对账每次都要读,不能每次去碰单例。
     /// 预设模式下位置由 `OverlayPlacement.presetFrame` 按**窗口所在那块屏**推导:切模式、宽度变、
@@ -141,6 +142,8 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     /// `isHoveringForControls` 的 `didSet` 在悬停结束那一刻取用。
     @Published private(set) var showHoverControls = AppSettings.shared.overlayShowHoverControls
     private var pendingShowHoverControls: Bool?
+    /// 「播放控制触发区域」的镜像,改了当场生效。
+    private var hoverControlsTrigger = AppSettings.shared.overlayHoverControlsTrigger
 
     // MARK: - 点击穿透 + 悬停热区 + 长按拖动
     //
@@ -158,6 +161,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     /// 取包围盒。为什么必须把控制排也并进来(只认歌词的话按钮从此点不到)见
     /// `OverlayControlHitTest.chromeHoverZone`。这块包围盒只用于**退出**判定;还没露出来时的
     /// **进入**判定只认歌词文字矩形,见 `OverlayControlHitTest.chromeHoverHit`。
+    /// 「播放控制触发区域」选「仅按钮」时进入和退出都只认控制排(锁定时是解锁键)那一块,见 `controlsHoverHit`。
     @Published private(set) var isHoveringForControls: Bool = false {
         didSet {
             // 「悬停时显示播放控制」关掉这一下要**滞后**生效,见 `showHoverControls` 声明处注释——
@@ -261,13 +265,14 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     /// 最近一次从监听器收到的鼠标移动:指针在哪、哪个监听器收到的。只在调试深链开着时记,`debug/state` 拿它跟指针真位置比。
     private var lastMouseMove: (location: NSPoint, local: Bool, time: CFTimeInterval)?
 
-    func setDebugPointer(_ spot: LyrimuseDeepLink.OverlayHoverSpot?) {
+    /// `keep`:不先清掉悬停态,当作指针从上一个点直接移过来(要验「已经露着」时怎么判用它)。
+    func setDebugPointer(_ spot: LyrimuseDeepLink.OverlayHoverSpot?, keep: Bool = false) {
         guard spot != nil || debugPointer != nil else { return }
         if debugDragging { finishArmedDrag() }
         debugPointerTimer?.invalidate()
         debugPointerTimer = nil
         debugPointer = nil
-        clearControlsHoverState()
+        if !keep { clearControlsHoverState() }
         guard let spot, let window, let point = debugPoint(spot, in: baseFrame(of: window)) else {
             if spot != nil { overlayLogger.notice("[overlay] debug pointer: that spot has no reported rect") }
             handleMouseEvent(type: .mouseMoved)
@@ -294,6 +299,19 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         case .controls:
             guard let zone = controlsHotZoneLocal ?? controlRectsLocal[.unlockPill] else { return nil }
             return onScreen(zone.midX, zone.midY)
+        case .controlsgap:
+            let row = controlRectsLocal.values.sorted { $0.minX < $1.minX }
+            guard let (a, b) = zip(row, row.dropFirst()).first(where: { $1.minX - $0.maxX >= 1 }) else { return nil }
+            return onScreen((a.maxX + b.minX) / 2, a.midY)
+        case .controlsleft, .controlsright:
+            guard let zone = controlsHotZoneLocal ?? controlRectsLocal[.unlockPill] else { return nil }
+            return onScreen(spot == .controlsleft ? zone.minX - 12 : zone.maxX + 12, zone.midY)
+        case .controlsedge:
+            guard let zone = controlsHotZoneLocal ?? controlRectsLocal[.unlockPill] else { return nil }
+            return onScreen(zone.minX - 2, zone.midY)
+        case .controlsseam:
+            guard let zone = controlsHotZoneLocal ?? controlRectsLocal[.unlockPill], let card = cardZoneLocal else { return nil }
+            return onScreen(zone.midX, zone.midY > card.midY ? (zone.minY + card.maxY) / 2 : (zone.maxY + card.minY) / 2)
         case .outside: return NSPoint(x: frame.minX - 40, y: frame.midY)
         case .off: return nil
         }
@@ -771,6 +789,16 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
                     self.pendingShowHoverControls = nil
                     self.showHoverControls = newValue
                 }
+            }
+
+        // 先换镜像再重判:控制排正露着的,按新的一档看还该不该露。
+        hoverControlsTriggerObserver = AppSettings.shared.$overlayHoverControlsTrigger
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] newValue in
+                guard let self else { return }
+                self.hoverControlsTrigger = newValue
+                self.rejudgeHover()
             }
 
         // 「显示在」。初值这里接上(当场跟一次焦点屏),之后的切换同样走这条。拖着窗口时不搬。
@@ -1328,7 +1356,12 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         awaitingFlippedLayout = false
         flippedLayoutTimeout?.cancel()
         flippedLayoutTimeout = nil
-        DispatchQueue.main.async { [weak self] in self?.refreshFadeAfterMove() }
+        DispatchQueue.main.async { [weak self] in
+            self?.refreshFadeAfterMove()
+            // 「仅按钮」档等布局时维持原样(`controlsHoverHit` 的 layoutPending),露着的到这里再判。没露着的等指针动了再说。
+            guard let self, hoverControlsTrigger == .controlsOnly, isHoveringForControls else { return }
+            rejudgeHover()
+        }
     }
 
     /// 上屏之前调:摆出来时指针已经在卡片里的话,内容会先按不淡的样子露一下、再淡下去,所以先整窗藏住,等淡完再露。
@@ -1568,7 +1601,11 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
                 "backgroundVisible": backgroundVisible, "hoveringFadeZone": isHoveringFadeZone, "fadeOpacity": fadeOpacity,
                 "hasShadow": window?.hasShadow ?? false, "surfaceVisible": isSurfaceVisible,
                 "lyricsCaptured": lyricsCaptured, "clicksPassThrough": window?.ignoresMouseEvents ?? true,
-                "controlsShown": isHoveringForControls, "awaitingFlippedLayout": awaitingFlippedLayout, "debugPointer": debugPointer != nil,
+                "controlsShown": isHoveringForControls, "hoverControlsTrigger": hoverControlsTrigger.rawValue,
+                "showHoverControls": showHoverControls, "controlsBelowCard": controlsBelowCard, "positionLocked": isPositionLocked,
+                "controlsPill": numbers(controlsHotZoneLocal), "unlockPill": numbers(controlRectsLocal[.unlockPill]),
+                "hoveredControl": hoveredControl.map { $0.rawValue as Any } ?? NSNull(), "controlCaptured": controlCaptured,
+                "awaitingFlippedLayout": awaitingFlippedLayout, "debugPointer": debugPointer != nil,
                 "dragging": isDragArmed, "alpha": window?.alphaValue ?? 1, "feedLive": surfaceFeed.isLive, "pointer": debugPointerState,
                 "followsActiveScreen": followsActiveScreen, "activeScreen": activeScreen.debugState]
     }
@@ -1732,11 +1769,13 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             // OverlayControlHitTest.chromeHoverHit;只用包围盒的话,槽位常驻、
             // 矩形无条件上报,包围盒恒被那排按钮撑宽,短歌词下几乎等于没收紧)。
             // 区域还没合成出来时退回整窗判定 —— 同下面 insideLyrics 的兜底,宁可宽一点,也别让
-            // 按钮整个叫不出来。
+            // 按钮整个叫不出来。「仅按钮」档不退:位置没上报就不露。
             let insideChrome = insideWindow
-                && (OverlayControlHitTest.chromeHoverHit(
-                        at: localPoint, lyrics: lyricsHotZoneLocal, chrome: chromeHoverZoneLocal,
-                        alreadyShowing: isHoveringForControls) ?? true)
+                && (OverlayControlHitTest.controlsHoverHit(
+                        trigger: hoverControlsTrigger, at: localPoint, positionLocked: isPositionLocked,
+                        lyrics: lyricsHotZoneLocal, controlsPill: controlsHotZoneLocal,
+                        controlRects: controlRectsLocal, chrome: chromeHoverZoneLocal,
+                        alreadyShowing: isHoveringForControls, layoutPending: awaitingFlippedLayout) ?? true)
             if isHoveringForControls != insideChrome {
                 isHoveringForControls = insideChrome
             }

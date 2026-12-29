@@ -288,6 +288,7 @@ final class AppSettings: ObservableObject {
     /// `debug/checkpoint` 连存没存过一起记下的键:各条调试深链会写的悬浮歌词设置(配色主题那一组整组都在)和各处开关。
     static let debugCheckpointKeys = [
         Keys.classicOverlayEnabled, Keys.overlayFadeOnHover, Keys.overlayHoverOpacity, Keys.overlayToolbarFollowsTheme,
+        Keys.overlayHoverControlsTrigger,
         Keys.foregroundColorHex, Keys.karaokeUnsungColorHex, Keys.overlayTranslationColorHex, Keys.backgroundColorHex,
         Keys.overlayBackgroundGlass, Keys.overlayGlassIntensity, Keys.textStrokeEnabled, Keys.textStrokeColorHex,
         Keys.followsCoverArt, Keys.karaokeUnsungFollowsCoverArt, Keys.overlayRainbow,
@@ -506,6 +507,8 @@ final class AppSettings: ObservableObject {
         static let overlayFollowsActiveScreen = "np:overlayFollowsActiveScreen"
         // 悬停时露不露出那排播放控制按钮。默认 true = 改动前的行为。
         static let overlayShowHoverControls = "np:overlayShowHoverControls"
+        // 「播放控制触发区域」,取值见 OverlayHoverControlsTrigger。
+        static let overlayHoverControlsTrigger = "np:overlayHoverControlsTrigger"
         // 悬浮歌词位置预设,取值见 OverlayPlacementMode。
         static let overlayPlacementMode = "np:overlayPlacementMode"
         // 跟 L10n.swift 里的 languageOverrideKey 必须是同一个字符串——那边只读、这里
@@ -1792,6 +1795,11 @@ final class AppSettings: ObservableObject {
     /// 默认 true。
     @Published var overlayShowHoverControls: Bool {
         didSet { defaults.set(overlayShowHoverControls, forKey: Keys.overlayShowHoverControls) }
+    }
+    /// 「播放控制触发区域」:指针移到歌词上就露出那排按钮,还是移到按钮那一排才露。只负责持久化,
+    /// `LyricsOverlayWindowController` 订阅它。不进 `ColorTheme`。见 04 章决策 149。
+    @Published var overlayHoverControlsTrigger: OverlayHoverControlsTrigger {
+        didSet { defaults.set(overlayHoverControlsTrigger.rawValue, forKey: Keys.overlayHoverControlsTrigger) }
     }
     /// 悬浮歌词「所在屏幕」:false = 固定(待在拖到的那块屏,改动前的行为),true = 跟随当前窗口(有键盘焦点的窗口
     /// 换到另一块屏时跟过去)。只负责持久化,`LyricsOverlayWindowController` 订阅它自己落位。默认 false。
@@ -3328,6 +3336,7 @@ final class AppSettings: ObservableObject {
             (defaults.object(forKey: Keys.overlayDragNeedsLongPress) as? Bool) ?? false
         overlayShowHoverControls =
             (defaults.object(forKey: Keys.overlayShowHoverControls) as? Bool) ?? true
+        overlayHoverControlsTrigger = .stored(defaults.string(forKey: Keys.overlayHoverControlsTrigger))
         overlayFollowsActiveScreen = defaults.bool(forKey: Keys.overlayFollowsActiveScreen)
         // 默认自由拖动:这是改动前唯一的行为,老用户的窗口不能因为升级自己跑去居中。
         overlayPlacementMode = defaults.string(forKey: Keys.overlayPlacementMode)

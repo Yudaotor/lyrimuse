@@ -385,16 +385,17 @@ enum DebugDeepLinks {
                 if options.notice { overlay.showDebugPlacementNotice() }
             }
             logger.notice("debug overlay controls show=\(String(describing: options.show), privacy: .public) hover=\(options.hover?.rawValue ?? "nil", privacy: .public) adjust=\(String(describing: options.adjust), privacy: .public) backdrop=\(options.backdrop?.rawValue ?? "nil", privacy: .public) favorite=\(options.favorite?.rawValue ?? "nil", privacy: .public) follow=\(String(describing: options.follow), privacy: .public) theme=\(options.theme ?? "nil", privacy: .public)")
-        case let .overlayHover(spot, fade, opacity):
+        case let .overlayHover(spot, fade, opacity, keep, trigger):
             let settings = AppSettings.shared
             if let opacity { settings.overlayHoverOpacity = OverlayHoverFade.clamped(opacity) }
+            if let trigger { settings.overlayHoverControlsTrigger = trigger }
             // 跟设置页那颗开关同一条路(`OverlayBehaviorItem.fadeOnHover`)。
             if let fade { OverlayBehaviorItem.fadeOnHover.binding.wrappedValue = fade }
             // 没建出窗口时不碰 `.shared`:一读就会建出来。建过、此刻藏着的照放:验「摆出来时指针已经在卡片里」。
             if let spot, settings.classicOverlayEnabled || LyricsOverlayWindowController.isCreated {
-                LyricsOverlayWindowController.shared.setDebugPointer(spot == .off ? nil : spot)
+                LyricsOverlayWindowController.shared.setDebugPointer(spot == .off ? nil : spot, keep: keep)
             }
-            logger.notice("debug overlay hover at=\(spot?.rawValue ?? "nil", privacy: .public) fade=\(String(describing: fade), privacy: .public) opacity=\(opacity.map { String($0) } ?? "nil", privacy: .public)")
+            logger.notice("debug overlay hover at=\(spot?.rawValue ?? "nil", privacy: .public) fade=\(String(describing: fade), privacy: .public) opacity=\(opacity.map { String($0) } ?? "nil", privacy: .public) keep=\(keep, privacy: .public) trigger=\(trigger?.rawValue ?? "nil", privacy: .public)")
         case let .overlayPlace(mode, nextScreen):
             if AppSettings.shared.classicOverlayEnabled {
                 LyricsOverlayWindowController.shared.debugPlace(mode: mode, nextScreen: nextScreen)
@@ -2110,6 +2111,7 @@ enum DebugDeepLinks {
         let overlayGlassIntensity: OverlayGlassIntensity
         let overlayToolbarFollowsTheme: Bool
         let overlayHoverFade: (on: Bool, opacity: Double)
+        let overlayHoverControlsTrigger: OverlayHoverControlsTrigger
         let overlayLayout: OverlayLayout
         let stored: StoredKeySnapshot
         let lyricsWindow: DebugLyricsWindowForm?
@@ -2252,6 +2254,7 @@ enum DebugDeepLinks {
             overlayTheme: ColorTheme.current(s), overlayGlassIntensity: s.overlayGlassIntensity,
             overlayToolbarFollowsTheme: s.overlayToolbarFollowsTheme,
             overlayHoverFade: (s.overlayFadeOnHover, s.overlayHoverOpacity),
+            overlayHoverControlsTrigger: s.overlayHoverControlsTrigger,
             overlayLayout: OverlayLayout(s),
             stored: storedSettings(),
             lyricsWindow: lyricsWindowForm(),
@@ -2449,6 +2452,9 @@ enum DebugDeepLinks {
             OverlayBehaviorItem.fadeOnHover.binding.wrappedValue = saved.overlayHoverFade.on
         }
         if s.overlayHoverOpacity != saved.overlayHoverFade.opacity { s.overlayHoverOpacity = saved.overlayHoverFade.opacity }
+        if s.overlayHoverControlsTrigger != saved.overlayHoverControlsTrigger {
+            s.overlayHoverControlsTrigger = saved.overlayHoverControlsTrigger
+        }
         let gaps = saved.overlayRowSpacing
         if s.overlayRomanizationSpacing != gaps.romanization { s.overlayRomanizationSpacing = gaps.romanization }
         if s.overlayTranslationSpacing != gaps.translation { s.overlayTranslationSpacing = gaps.translation }

@@ -631,6 +631,7 @@
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Only needed if the bot’s security settings have “Signature” enabled; leave it blank to treat it as unsigned";
 "仅当前条目" = "Current entry only";
 "仅恢复主题、字体、颜色和悬停时不透明度" = "Resets theme, font, colors and hover opacity only";
+"仅按钮" = "Buttons Only";
 "仅搜索无歌词或仅有纯文本歌词的歌曲" = "Only songs with no lyrics or plain-text lyrics";
 "仅显示前几行" = "Only the first few lines are shown";
 "仅显示所用播放器和播放进度，不发送歌名、歌手、专辑、歌词、链接和「在播放器上收听」按钮" = "Shows only the player you’re using and the progress. The title, artist, album, lyrics, links and the “Listen on Player” button aren’t sent";
@@ -2053,6 +2054,7 @@
 "播放器音量" = "Player Volume";
 "播放控制" = "Controls";
 "播放控制位置" = "Controls Position";
+"播放控制触发区域" = "Controls Hover Area";
 "播放控制跟随主题" = "Match Controls to Theme";
 "播放时显示动画，暂停时静止" = "Animates while music plays and stays still when paused";
 "播放本地歌曲时，把确定的歌词写进文件" = "When a local song plays, writes the settled lyrics into its file";
@@ -2691,6 +2693,7 @@
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Lyrics fill the whole Touch Bar. To reach brightness, volume and other system buttons, tap ✕ on the left to collapse the lyrics first";
 "歌词同步" = "Synced Lyrics";
 "歌词和副行" = "Lyrics & Second Line";
+"歌词和按钮" = "Lyrics & Buttons";
 "歌词在下方" = "Lyrics Below";
 "歌词在两耳" = "Lyrics in Ears";
 "歌词在中间" = "Lyrics in Middle";

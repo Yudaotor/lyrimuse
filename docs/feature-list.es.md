@@ -553,10 +553,11 @@ Bloqueada, la letra flotante no se puede arrastrar; o bien exige mantener pulsad
 
 ### Mostrar controles al pasar el puntero
 
-Con el puntero sobre la letra flotante aparece una fila de botones rápidos. La letra de la barra de menús también puede mostrar controles de reproducción al pasar el puntero. Los controles de la letra flotante pueden usar los colores del tema.
+Con el puntero sobre la letra flotante aparece una fila de botones rápidos. La letra de la barra de menús también puede mostrar controles de reproducción al pasar el puntero. Los controles de la letra flotante pueden usar los colores del tema. En la letra flotante también pueden aparecer solo al señalar los botones.
 
 - Activada por omisión
 - Ajustes: Mostrar letra › Letra flotante › Comportamiento › Mostrar controles al pasar el puntero
+- Ajustes: Mostrar letra › Letra flotante › Comportamiento › Mostrar controles sobre
 - Ajustes: Mostrar letra › Letra flotante › Color › Controles a juego con el tema
 - Ajustes: Mostrar letra › Ventana de letra › Comportamiento › Mostrar controles al pasar el puntero
 - Ajustes: Mostrar letra › Barra de menús › Comportamiento › Mostrar controles al pasar el puntero
@@ -1096,7 +1097,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 418 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 419 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1245,6 +1246,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 418 en total. Esc
 - **Atenuar al pasar el puntero**
 - **Opacidad al pasar el puntero**
 - **Mostrar controles al pasar el puntero**
+- **Mostrar controles sobre**
 - **Ocultar en capturas**
 - **Ocultar en pausa**
 - **Ocultar si no hay letra**

@@ -553,10 +553,11 @@ Khóa lời nổi tại chỗ, hoặc yêu cầu nhấn giữ rồi mới kéo �
 
 ### Nút điều khiển khi di chuột
 
-Trỏ vào lời nổi sẽ hiện một hàng nút nhanh. Lời trên thanh menu cũng có thể hiện nút điều khiển phát khi di chuột lên. Nút điều khiển của lời nổi có thể dùng màu của chủ đề.
+Trỏ vào lời nổi sẽ hiện một hàng nút nhanh. Lời trên thanh menu cũng có thể hiện nút điều khiển phát khi di chuột lên. Nút điều khiển của lời nổi có thể dùng màu của chủ đề. Với lời nổi, cũng có thể chỉ hiện khi trỏ vào các nút.
 
 - Bật theo mặc định
 - Cài đặt: Hiển thị lời › Lời nổi › Hành vi › Hiện điều khiển khi di chuột
+- Cài đặt: Hiển thị lời › Lời nổi › Hành vi › Vùng hiện điều khiển
 - Cài đặt: Hiển thị lời › Lời nổi › Màu › Điều khiển hợp với chủ đề
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Hành vi › Hiện điều khiển khi di chuột
 - Cài đặt: Hiển thị lời › Thanh menu › Hành vi › Hiện điều khiển khi di chuột
@@ -1096,7 +1097,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 418 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 419 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1245,6 +1246,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 418
 - **Làm mờ khi di chuột qua**
 - **Độ chắn sáng khi di chuột**
 - **Hiện điều khiển khi di chuột**
+- **Vùng hiện điều khiển**
 - **Ẩn khi chụp màn hình**
 - **Ẩn khi tạm dừng**
 - **Ẩn khi nhạc không lời/không có lời**

@@ -92,7 +92,7 @@ func checkOverlayHoverFade() {
                  sourceBytes(moved, contain: "cardZoneLocal"), sourceBytes(moved, contain: "isHoveringFadeZone = insideLyrics")],
                 [true, false, false], "悬停淡化接线: 接管点击照旧只认歌词文字,卡片范围不进鼠标处理那一段")
     // 声明、调试取点、debug/state、换算(没窗口时清、算)、淡化判定;多出来一处就是有别的判定用上了卡片范围。
-    expectEqual(sourceCount(controller, "cardZoneLocal"), 8, "悬停淡化接线: 卡片范围只给淡化用,不喂给接管点击、调字号、控制排")
+    expectEqual(sourceCount(controller, "cardZoneLocal"), 9, "悬停淡化接线: 卡片范围只给淡化用,不喂给接管点击、调字号、控制排")
     expectEqual(["setLyricsCapture", "setControlCapture", "ignoresMouseEvents"].filter { sourceBytes(refresh, contain: $0) }, [],
                 "悬停淡化接线: 判淡化时不碰点击穿透")
     expectEqual([sourceHas(sourceBody("private func recomputeHitRegions() {", in: controller), "if backgroundVisible { refreshFadeHover() }"),

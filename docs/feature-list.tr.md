@@ -553,10 +553,11 @@ Yüzen sözleri yerine kilitleyin ya da sürüklemeden önce uzun basmayı zorun
 
 ### Üzerine gelince denetimler
 
-Yüzen sözlerin üzerine gelince bir sıra hızlı düğme belirir. Menü çubuğu sözleri de üzerine gelince oynatma denetimlerini gösterebilir. Yüzen sözlerin denetimleri temanın renklerini kullanabilir.
+Yüzen sözlerin üzerine gelince bir sıra hızlı düğme belirir. Menü çubuğu sözleri de üzerine gelince oynatma denetimlerini gösterebilir. Yüzen sözlerin denetimleri temanın renklerini kullanabilir. Yüzen sözlerde yalnızca düğmelerin üzerine gelince de görünebilir.
 
 - Saptanmış olarak açık
 - Ayarlar: Şarkı Sözü Görünümü › Yüzen Sözler › Davranış › Üzerine Gelince Denetimleri Göster
+- Ayarlar: Şarkı Sözü Görünümü › Yüzen Sözler › Davranış › Denetim Tetikleme Alanı
 - Ayarlar: Şarkı Sözü Görünümü › Yüzen Sözler › Renk › Denetimleri Temaya Uydur
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Davranış › Üzerine Gelince Denetimleri Göster
 - Ayarlar: Şarkı Sözü Görünümü › Menü Çubuğu › Davranış › Üzerine Gelince Denetimleri Göster
@@ -1096,7 +1097,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 418. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 419. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1245,6 +1246,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 418. Bir ayara 
 - **Üzerine Gelince Soldur**
 - **Üzerine Gelince Opaklık**
 - **Üzerine Gelince Denetimleri Göster**
+- **Denetim Tetikleme Alanı**
 - **Ekran Resimlerinde Gizle**
 - **Duraklatınca Gizle**
 - **Söz Yoksa Gizle**

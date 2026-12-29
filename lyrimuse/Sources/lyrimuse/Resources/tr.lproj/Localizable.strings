@@ -574,6 +574,7 @@
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Yalnızca botun güvenlik ayarlarında “Signature” seçiliyse gerekir; boş bırakılırsa imzasız kabul edilir";
 "仅当前条目" = "Yalnızca geçerli kayıt";
 "仅恢复主题、字体、颜色和悬停时不透明度" = "Yalnızca temayı, fontu, renkleri ve üzerine gelince opaklığı sıfırlar";
+"仅按钮" = "Yalnızca Düğmeler";
 "仅搜索无歌词或仅有纯文本歌词的歌曲" = "Yalnızca şarkı sözü olmayan veya yalnızca düz metin sözü olan parçalar";
 "仅显示前几行" = "Yalnızca ilk birkaç satır gösterilir";
 "仅显示所用播放器和播放进度，不发送歌名、歌手、专辑、歌词、链接和「在播放器上收听」按钮" = "Yalnızca kullandığınız çalar ve ilerleme gösterilir. Parça adı, sanatçı, albüm, şarkı sözleri, bağlantılar ve “Çalarda Dinle” düğmesi gönderilmez";
@@ -1932,6 +1933,7 @@
 "播放器音量" = "Çalar Ses Yüksekliği";
 "播放控制" = "Denetimler";
 "播放控制位置" = "Denetimlerin Konumu";
+"播放控制触发区域" = "Denetim Tetikleme Alanı";
 "播放控制跟随主题" = "Denetimleri Temaya Uydur";
 "播放时显示动画，暂停时静止" = "Müzik çalarken hareket eder, duraklatıldığında durağan kalır";
 "播放本地歌曲时，把确定的歌词写进文件" = "Yerel bir şarkı çalınırken kesinleşen şarkı sözlerini dosyaya yazar";
@@ -2560,6 +2562,7 @@
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Şarkı sözleri tüm Touch Bar’ı kaplar. Parlaklık, ses ve diğer sistem düğmelerine ulaşmak için önce soldaki ✕ simgesine dokunarak sözleri daraltın";
 "歌词同步" = "Sözler Eşzamanlı";
 "歌词和副行" = "Sözler ve İkinci Satır";
+"歌词和按钮" = "Sözler ve Düğmeler";
 "歌词在下方" = "Altta Sözler";
 "歌词在两耳" = "Yanlarda Sözler";
 "歌词在中间" = "Ortada Sözler";

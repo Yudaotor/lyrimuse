@@ -553,10 +553,11 @@ Sperre den schwebenden Text an seinem Platz oder verlange ein langes Drücken vo
 
 ### Steuerung beim Daraufzeigen
 
-Zeigst du auf den schwebenden Text, erscheint eine Reihe von Schnelltasten. Auch der Liedtext in der Menüleiste kann beim Daraufzeigen die Wiedergabesteuerung einblenden. Die Steuerung des schwebenden Textes kann die Farben des Designs übernehmen.
+Zeigst du auf den schwebenden Text, erscheint eine Reihe von Schnelltasten. Auch der Liedtext in der Menüleiste kann beim Daraufzeigen die Wiedergabesteuerung einblenden. Die Steuerung des schwebenden Textes kann die Farben des Designs übernehmen. Beim schwebenden Text kann sie auch nur erscheinen, wenn du auf die Tasten zeigst.
 
 - Standardmäßig ein
 - Einstellungen: Liedtext-Anzeige › Schwebender Text › Verhalten › Steuerung beim Überfahren zeigen
+- Einstellungen: Liedtext-Anzeige › Schwebender Text › Verhalten › Auslöser für Steuerung
 - Einstellungen: Liedtext-Anzeige › Schwebender Text › Farbe › Steuerung an Design anpassen
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Verhalten › Steuerung beim Überfahren zeigen
 - Einstellungen: Liedtext-Anzeige › Menüleiste › Verhalten › Steuerung beim Überfahren zeigen
@@ -1096,7 +1097,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 418. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 419. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1245,6 +1246,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 418. Gib einen N
 - **Beim Überfahren abblenden**
 - **Deckkraft beim Überfahren**
 - **Steuerung beim Überfahren zeigen**
+- **Auslöser für Steuerung**
 - **In Bildschirmfotos ausblenden**
 - **Bei Pause ausblenden**
 - **Ohne Liedtext ausblenden**
