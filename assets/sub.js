@@ -2,6 +2,7 @@
 // along the nav and the table of contents that follows the section in view.
 (() => {
   'use strict';
+  window.subReady = true;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
   // Menus (download, language): hover on desktop, a tap or click toggles, and a click on a trigger never follows
@@ -43,7 +44,12 @@
     if (!trigger) return;
     const isDownload = d.classList.contains('dl-download');
     let t = 0, viaHover = false;
-    const open = () => { if (isDownload) refreshLatest(); closeAll(d); d.classList.add('open'); trigger.setAttribute('aria-expanded', 'true'); };
+    // a menu with no room below opens above its button, when there is room between the button and the nav
+    const place = () => {
+      const r = trigger.getBoundingClientRect(), need = d.querySelector('.dl-menu').offsetHeight + 20;
+      d.classList.toggle('up', innerHeight - r.bottom < need && r.top - 56 >= need);
+    };
+    const open = () => { if (isDownload) refreshLatest(); closeAll(d); place(); d.classList.add('open'); trigger.setAttribute('aria-expanded', 'true'); };
     const close = () => { d.classList.remove('open'); trigger.setAttribute('aria-expanded', 'false'); viaHover = false; };
     closers.set(d, close);
     d.addEventListener('pointerenter', (e) => {
@@ -63,6 +69,44 @@
     d.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); trigger.focus(); } });
   });
   document.addEventListener('click', (e) => { if (!e.target.closest('.dl')) closeAll(); });
+
+  // Send to my Mac (phones and tablets): the share sheet (AirDrop, Messages, Mail) where there is one, otherwise the
+  // link is copied and the label says so for a moment.
+  document.querySelectorAll('.btn-send').forEach((btn) => {
+    const label = btn.querySelector('.send-label');
+    const orig = label.textContent;
+    btn.addEventListener('click', async () => {
+      const url = location.origin + location.pathname;
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Lyrimuse', url }); } catch {}
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        label.textContent = btn.dataset.copied;
+      } catch {
+        label.textContent = url;
+      }
+      setTimeout(() => { label.textContent = orig; }, 2400);
+    });
+  });
+
+  // Copy the Homebrew commands; labels come from the button's data attributes.
+  const copyBtn = document.getElementById('copyBrew');
+  if (copyBtn) {
+    const label = copyBtn.querySelector('.copy-label');
+    const orig = label.textContent;
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(copyBtn.dataset.copy);
+        copyBtn.classList.add('copied');
+        label.textContent = copyBtn.dataset.copied;
+      } catch {
+        label.textContent = copyBtn.dataset.copy.split('\n').join(' && ');
+      }
+      setTimeout(() => { copyBtn.classList.remove('copied'); label.textContent = orig; }, 2400);
+    });
+  }
 
   // Reading progress along the bottom edge of the nav.
   const nav = document.querySelector('.nav');
@@ -91,6 +135,9 @@
     }, { rootMargin: '-72px 0px -55% 0px' });
     document.querySelectorAll('.doc-sec').forEach((s) => io.observe(s));
   }
+
+  // The folded contents on a narrow screen close before the page moves to the section picked.
+  document.querySelectorAll('.toc-fold a').forEach((a) => a.addEventListener('click', () => { a.closest('details').open = false; }));
 
   // A link to one version (#v1.8.0) opens that version on the changelog page.
   const openFromHash = () => {

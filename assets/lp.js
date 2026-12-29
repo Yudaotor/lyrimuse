@@ -330,8 +330,18 @@
       seg.scrollTo({ left: btn.offsetLeft - (seg.clientWidth - btn.offsetWidth) / 2, behavior: animate && !reduce ? 'smooth' : 'auto' });
     }
   };
+  // A control wider than its stage fades out on each side that has more tabs beyond it (the mask in lp.css).
+  const fadeSeg = (seg) => {
+    const x = seg.scrollLeft, end = seg.scrollWidth - seg.clientWidth;
+    seg.style.setProperty('--fl', x > 1 ? '28px' : '0px');
+    seg.style.setProperty('--fr', end - x > 1 ? '28px' : '0px');
+  };
   shows.forEach((show) => {
     const seg = show.querySelector('.seg');
+    if (seg) {
+      seg.addEventListener('scroll', () => fadeSeg(seg), { passive: true });
+      new ResizeObserver(() => fadeSeg(seg)).observe(seg);
+    }
     const views = [...show.querySelectorAll('.view')];
     const tabs = seg ? [...seg.querySelectorAll('.seg-btn')] : [];
     const ctl = { at: 0, auto: !reduce && tabs.length > 1, timer: 0, visible: false, hover: false, dur: 6500, onSelect: null };
@@ -451,8 +461,14 @@
     const view = lwx.closest('.view'), show = lwx.closest('.show'), ed = lwx.closest('.ed');
     const sizeBtns = ed ? [...ed.querySelectorAll('.ed-size button')] : [];
     let timer = 0;
+    const full = lwx.querySelector('.lw'), small = lwx.querySelector('.mw');
     const set = (mini) => {
+      const held = lwx.contains(document.activeElement);
       lwx.classList.toggle('mini', mini);
+      // the window that is not showing takes no focus; the button in it hands the focus to its counterpart
+      small.inert = !mini; full.inert = mini;
+      const next = held && (mini ? small : full).querySelector('[data-mini]');
+      if (next) next.focus({ preventScroll: true });
       sizeBtns.forEach((b, k) => b.setAttribute('aria-pressed', String(k === (mini ? 1 : 0))));
       measure();
     };
@@ -892,7 +908,12 @@
     const trigger = d.querySelector('.dl-trigger');
     const isDownload = d.classList.contains('dl-download');
     let t = 0, viaHover = false;
-    const open = () => { if (isDownload) refreshLatest(); closeAll(d); d.classList.add('open'); trigger.setAttribute('aria-expanded', 'true'); };
+    // a menu with no room below opens above its button, when there is room between the button and the nav
+    const place = () => {
+      const r = trigger.getBoundingClientRect(), need = d.querySelector('.dl-menu').offsetHeight + 20;
+      d.classList.toggle('up', innerHeight - r.bottom < need && r.top - 56 >= need);
+    };
+    const open = () => { if (isDownload) refreshLatest(); closeAll(d); place(); d.classList.add('open'); trigger.setAttribute('aria-expanded', 'true'); };
     const close = () => { d.classList.remove('open'); trigger.setAttribute('aria-expanded', 'false'); viaHover = false; };
     closers.set(d, close);
     d.addEventListener('pointerenter', (e) => {

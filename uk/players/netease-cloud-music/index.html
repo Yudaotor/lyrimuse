@@ -29,7 +29,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612261421" defer fetchpriority="high"></script>
+<script>document.documentElement.classList.add('js-sub');setTimeout(function(){if(!window.subReady)document.documentElement.classList.remove('js-sub')},2500)</script>
+<script src="../../../assets/sub.js?v=202612291431" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -90,6 +91,7 @@ background: linear-gradient(90deg, var(--g1), var(--g2) 55%, var(--g3)); transfo
 display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 8px;
 border: 0; background: none; color: var(--ink-2); font: 500 14px/1 var(--font); cursor: pointer; border-radius: 8px;
 }
+.lang-btn span { white-space: nowrap; }
 .lang-btn:hover { color: var(--ink); }
 .lang-btn svg { width: 16px; height: 16px; }
 .lang-btn .chev { width: 11px; height: 11px; }
@@ -142,6 +144,8 @@ transition: opacity .2s, transform .3s var(--ease-out), visibility 0s .3s;
 }
 .dl-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }
 .dl.open .dl-menu { opacity: 1; visibility: visible; transform: translate(-50%, 0) scale(1); transition: opacity .2s, transform .3s var(--ease-out), visibility 0s; }
+.dl.up .dl-menu { top: auto; bottom: calc(100% + 10px); transform-origin: bottom center; }
+.dl.up .dl-menu::before { top: auto; bottom: -12px; }
 .dl-end .dl-menu { left: auto; right: 0; transform: translateY(-6px) scale(.97); transform-origin: top right; }
 .dl-end.open .dl-menu { transform: none; }
 .dl-lang .dl-menu { width: 210px; }
@@ -201,15 +205,15 @@ h1 > span { display: inline-block; max-width: 100%; }
 :is(:lang(zh), :lang(ja), :lang(ko)) h1 { letter-spacing: -.015em; line-height: 1.1; }
 :is(:lang(zh), :lang(ja), :lang(ko)) .lede { letter-spacing: 0; }
 .lede { max-width: 760px; margin: 0; font-size: clamp(18px, 2vw, 22px); line-height: 1.45; letter-spacing: -.01em; font-weight: 500; text-wrap: balance; }
-.lede span { display: block; color: var(--ink-3); }
+.lede > span:not(.nw) { display: block; color: var(--ink-3); }
 .lede, .ch-lede { word-break: keep-all; overflow-wrap: anywhere; }
 .nw { white-space: nowrap; }
 .eyebrow .nw { display: contents; }
 .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
 .btn-send { display: none; }
 @media (hover: none) and (pointer: coarse) {
-.js .btn-send { display: inline-flex; }
-.js .cta .dl-download, .js #copyBrew { display: none; }
+:is(.js, .js-sub) .btn-send { display: inline-flex; }
+:is(.js, .js-sub) .cta .dl-download, :is(.js, .js-sub) #copyBrew { display: none; }
 }
 .fine { margin: 18px 0 0; font-size: 13px; color: var(--ink-3); letter-spacing: .01em; }
 @property --fp { syntax: "<percentage>"; inherits: false; initial-value: -12%; }
@@ -449,8 +453,9 @@ mix-blend-mode: overlay; opacity: .85;
 #display { padding-top: 70px; }
 .ch .k {
 width: fit-content; margin: 0 auto 14px; font-size: 15px; font-weight: 600; color: var(--brand-ink); letter-spacing: .01em;
-background: linear-gradient(90deg, #e5486f, #b0479f 60%, #8d4fc7); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+background: linear-gradient(90deg, #c9365c, #a33d92 60%, #7f43ba); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
+#listen .k { background-image: linear-gradient(90deg, #ff7f9d, #dd8fd2 60%, #bf95ee); }
 .ch h2 { margin: 0; font-size: clamp(34px, 5vw, 64px); line-height: 1.06; letter-spacing: -.04em; font-weight: 700; text-wrap: balance; }
 .ch h2 { word-break: keep-all; }
 .ch h2 > span { display: block; }
@@ -766,7 +771,7 @@ font-size: calc(26 * var(--q)); font-weight: 700; color: #fff;
 .dc-list { display: none; }
 }
 .pn-dp { --ar: .894; --dw: 470; }
-.dp { aspect-ratio: 470 / 526; display: flex; flex-direction: column; padding: calc(16 * var(--q)) calc(16 * var(--q)) calc(12 * var(--q)); }
+.dp { min-height: calc(526 * var(--q)); display: flex; flex-direction: column; padding: calc(16 * var(--q)) calc(16 * var(--q)) calc(12 * var(--q)); }
 .dp-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: calc(12 * var(--q)); border-bottom: calc(.6 * var(--q)) solid rgba(0, 0, 0, .08); }
 .dp-head b { font-size: calc(15 * var(--q)); }
 .dp-btns { display: flex; gap: calc(8 * var(--q)); }
@@ -994,6 +999,7 @@ box-shadow: inset 0 0 0 calc(.6 * var(--q)) rgba(255, 255, 255, .7), 0 calc(24 *
 .ed-chip b { font-weight: 500; }
 .ed-ghost { visibility: hidden; }
 .ed-ghost:not(.ed-reset) { display: contents; }
+.ed-tools > div + div .ed-chip em { display: none; }
 .ed-chip em { font-style: normal; color: #8e8e93; overflow: hidden; text-overflow: ellipsis; }
 .ed-chip svg, .ed-reset svg { width: calc(12 * var(--q)); height: calc(12 * var(--q)); }
 .ed-reset { display: inline-flex; align-items: center; gap: calc(4 * var(--q)); margin-left: auto; padding: calc(5 * var(--q)) calc(9 * var(--q)); border-radius: 999px; background: rgba(255, 255, 255, .72); box-shadow: inset 0 0 0 calc(0.7 * var(--q)) rgba(0, 0, 0, .08), 0 calc(1 * var(--q)) calc(3 * var(--q)) rgba(0, 0, 0, .05); font-size: calc(10.5 * var(--q)); font-weight: 500; white-space: nowrap; }
@@ -1103,11 +1109,12 @@ background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 calc(.6 * var(--m)
 .ed-size button[aria-pressed="true"] { background: #0a84ff; color: #fff; }
 .ed-open { flex: none; padding: calc(4 * var(--q)) calc(13 * var(--q)); border-radius: 999px; background: rgba(255, 255, 255, .72); box-shadow: inset 0 0 0 calc(0.7 * var(--q)) rgba(0, 0, 0, .08), 0 calc(1 * var(--q)) calc(3 * var(--q)) rgba(0, 0, 0, .05); font-style: normal; font-size: calc(11.5 * var(--q)); font-weight: 500; }
 .seg { position: absolute; z-index: 3; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; gap: 2px; padding: 5px; border-radius: 999px; }
+.seg.glass { background: rgba(255, 255, 255, .5); }
 .seg-btn {
 position: relative; z-index: 1; border: 0; background: none; cursor: pointer; padding: 10px 18px; border-radius: 999px;
-font: 600 14px/1 var(--font); color: rgba(40, 25, 45, .64); white-space: nowrap; transition: color .3s;
+font: 600 14px/1 var(--font); color: rgba(30, 18, 36, .9); white-space: nowrap; transition: color .3s;
 }
-.seg-btn:hover { color: rgba(40, 25, 45, .92); }
+.seg-btn:hover { color: #1d1d1f; }
 .seg-btn[aria-selected="true"] { color: #1d1d1f; }
 .seg-thumb {
 position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 0; width: 0; border-radius: 999px;
@@ -1180,7 +1187,7 @@ box-shadow: 0 0 0 1px var(--line), 0 30px 60px -44px rgba(60, 20, 60, .35);
 }
 .news-k {
 width: fit-content; margin: 0 0 6px; font-size: 14px; font-weight: 600; letter-spacing: .01em;
-background: linear-gradient(90deg, #e5486f, #b0479f 60%, #8d4fc7); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+background: linear-gradient(90deg, #c9365c, #a33d92 60%, #7f43ba); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
 .news-meta h2 { margin: 0; font-size: 34px; line-height: 1.1; letter-spacing: -.03em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .news-meta h2 a:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
@@ -1287,21 +1294,32 @@ background: var(--card); color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0
 .featured-pop ul { margin: 0; padding: 0; list-style: none; }
 .featured-pop li a { display: block; padding: 6px 10px; margin: 0 -10px; border-radius: 9px; color: var(--ink); text-decoration: none; font-size: 15px; }
 .featured-pop li a:hover { background: var(--wash-2); }
+.qa summary, .qa-item h3, .app-card h3, .sec-h, .doc-body :is(h2, h3), .sub th, .tbl-fl td, .doc-toc a { text-wrap: balance; }
 .foot { border-top: 1px solid var(--line); padding: 36px 24px 48px; }
 .foot-in { max-width: 1120px; margin: 0 auto; }
 .foot-top { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(0, 4fr); gap: 24px 40px; align-items: start; }
 .foot-brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .foot-brand img { border-radius: 5px; }
-.foot-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.foot-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) max-content; gap: 24px 32px; }
 .foot-h { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .foot-col ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; font-size: 14px; }
+.foot-langs ul { grid-auto-flow: column; grid-template-rows: repeat(var(--n2), auto); justify-content: start; column-gap: 28px; }
+.foot-langs a { white-space: nowrap; }
 .foot-col a { color: var(--ink-2); }
 .foot-col a:hover { color: var(--ink); }
 .foot-col a[aria-current] { color: var(--ink); font-weight: 600; }
 .foot-note { margin: 32px 0 0; font-size: 12px; color: var(--ink-3); max-width: 60em; }
 @media (max-width: 820px) {
 .foot-top { grid-template-columns: minmax(0, 1fr); }
-.foot-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
+.foot-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 20px; }
+.foot-langs { grid-column: 1 / -1; }
+.foot-langs ul { grid-template-rows: repeat(var(--n3), auto); justify-content: space-between; column-gap: 12px; }
+}
+@media (max-width: 560px) {
+.foot-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 374px) {
+.foot-langs ul { grid-template-rows: repeat(var(--n2), auto); justify-content: start; column-gap: 28px; }
 }
 .install-guide { display: none; }
 .install-guide:popover-open {
@@ -1444,7 +1462,11 @@ transition: transform .3s var(--ease-out), background .2s, opacity .2s;
 .btn:not(.btn-sm) { height: 46px; padding: 0 20px; }
 .brand span { display: none; }
 .ch-stage { aspect-ratio: 3 / 3.4; --wz: 240% !important; }
-.seg { padding: 4px; max-width: calc(100% - 16px); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.seg {
+padding: 4px; max-width: calc(100% - 16px); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+-webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent);
+mask-image: linear-gradient(90deg, transparent, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent);
+}
 .seg::-webkit-scrollbar { display: none; }
 .seg-thumb { top: 4px; bottom: 4px; }
 .seg-btn { padding: 8px 11px; font-size: 13px; }
@@ -1491,7 +1513,7 @@ box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255,
 .btn-light { box-shadow: inset 0 0 0 1px var(--line), 0 6px 18px -12px rgba(0, 0, 0, .6); }
 .btn-light.copied { background: rgba(48, 209, 88, .16); color: #30d158; }
 .dl-menu { background: rgba(30, 30, 32, .96); box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 24px 60px -18px rgba(0, 0, 0, .75); }
-.ch .k { background-image: linear-gradient(90deg, var(--g1), var(--g2) 60%, var(--g3)); }
+.ch .k { background-image: linear-gradient(90deg, #ff7f9d, #dd8fd2 60%, #bf95ee); }
 .lid {
 box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09), 0 0 0 1px #8e9097, 0 0 0 2px rgba(255, 255, 255, .2),
 0 30px 60px -20px rgba(0, 0, 0, .6), 0 60px 120px -40px rgba(120, 50, 100, .4);
@@ -1525,13 +1547,14 @@ html { scroll-behavior: auto; }
 .sub-head { max-width: 1040px; margin: 0 auto; padding: 96px 24px 8px; text-align: center; }
 .sub .k {
 width: fit-content; margin: 0 auto 14px; font-size: 15px; font-weight: 600; color: var(--brand-ink); letter-spacing: .01em;
-background: linear-gradient(90deg, #e5486f, #b0479f 60%, #8d4fc7); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+background: linear-gradient(90deg, #c9365c, #a33d92 60%, #7f43ba); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
 .sub-h1 { margin: 0; font-size: clamp(32px, 4.6vw, 56px); line-height: 1.06; letter-spacing: -.04em; font-weight: 700; text-wrap: balance; word-break: keep-all; }
 .sub-h1 > span { display: block; }
 .sub-h1 > span + span { color: var(--ink-3); }
 :is(:lang(zh), :lang(ja), :lang(ko)) .sub-h1, :is(:lang(zh), :lang(ja), :lang(ko)) .sec-h2 { letter-spacing: -.015em; line-height: 1.14; }
 .sub-lede { margin: 22px auto 0; max-width: 36em; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.6; color: var(--ink-2); text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
+.sub-head .cta { margin-top: 28px; }
 .sub-meta { margin: 16px 0 0; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .callout {
 width: calc(100% - 48px); max-width: 1072px; margin: 28px auto 0; padding: 14px 18px; border-radius: 16px;
@@ -1613,6 +1636,9 @@ box-shadow: 0 0 0 1px var(--line), 0 40px 80px -50px rgba(60, 20, 60, .55);
 .doc-head { margin: 0 0 28px; }
 .doc-h1 { margin: 0; font-size: clamp(36px, 4.6vw, 56px); line-height: 1.08; letter-spacing: -.035em; font-weight: 700; }
 :is(:lang(zh), :lang(ja), :lang(ko)) .doc-h1 { letter-spacing: -.01em; }
+@media (max-width: 400px) {
+:is(:lang(de), :lang(ru), :lang(uk), :lang(ja)) .doc-h1 { font-size: clamp(26px, 8.2vw, 36px); }
+}
 .doc-head .sub-meta { margin-top: 12px; }
 .doc-toc { position: sticky; top: 84px; padding-top: 14px; font-size: 14px; }
 .doc-toc p { margin: 0 0 10px 10px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--ink-3); }
@@ -1623,6 +1649,15 @@ box-shadow: 0 0 0 1px var(--line), 0 40px 80px -50px rgba(60, 20, 60, .55);
 .doc-toc a:hover { background: var(--wash-2); color: var(--ink); }
 .doc-toc a.on { background: var(--brand-soft); color: var(--brand-ink); }
 .doc-toc a.on::before { color: var(--brand-ink); }
+.toc-fold { display: none; margin: 0 0 20px; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line); font-size: 15px; }
+.toc-fold summary { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; font-weight: 600; cursor: pointer; list-style: none; }
+.toc-fold summary::-webkit-details-marker { display: none; }
+.toc-fold summary::after { content: ""; width: 7px; height: 7px; margin: -4px 3px 0 12px; border: solid var(--ink-3); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
+.toc-fold [open] summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.toc-fold ol { margin: 0; padding: 0 8px 10px; list-style: none; counter-reset: toc; }
+.toc-fold li { counter-increment: toc; }
+.toc-fold a { display: flex; gap: 10px; padding: 9px 10px; border-radius: 10px; line-height: 1.4; color: var(--ink-2); }
+.toc-fold a::before { content: counter(toc); min-width: 1.3em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .doc-body { min-width: 0; max-width: 780px; }
 .doc-body > .callout { width: auto; max-width: none; margin: 0; }
 .doc-sec { padding-top: 44px; scroll-margin-top: 72px; }
@@ -1630,6 +1665,7 @@ box-shadow: 0 0 0 1px var(--line), 0 40px 80px -50px rgba(60, 20, 60, .55);
 .doc-n { font-size: .68em; color: var(--brand-ink); font-variant-numeric: tabular-nums; }
 .doc-sec h3 { margin: 28px 0 12px; font-size: 18px; letter-spacing: -.01em; }
 .doc-sec p, .doc-sec li { font-size: 16px; line-height: 1.78; color: var(--ink-2); }
+.doc-body p, .doc-body li { overflow-wrap: anywhere; }
 .doc-sec p { margin: 0 0 12px; }
 .doc-sec ul { margin: 0 0 12px; padding-left: 1.2em; }
 .doc-sec li + li { margin-top: 8px; }
@@ -1639,6 +1675,7 @@ box-shadow: 0 0 0 1px var(--line), 0 40px 80px -50px rgba(60, 20, 60, .55);
 @media (max-width: 900px) {
 .doc { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 56px; }
 .doc-toc { display: none; }
+.toc-fold { display: block; }
 }
 @media (max-width: 600px) {
 .sub-head { padding-top: 64px; }
@@ -1718,6 +1755,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 .cl-body { padding: 0 18px 18px; }
 }
 @media (prefers-color-scheme: dark) {
+.sub .k { background-image: linear-gradient(90deg, #ff7f9d, #dd8fd2 60%, #bf95ee); }
 .cl-ver { box-shadow: 0 0 0 1px var(--line), 0 24px 50px -38px rgba(0, 0, 0, .9); }
 .cmp-stage { color-scheme: light; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 60px 110px -60px rgba(0, 0, 0, .9); }
 .app-card, .qa-item, .pl-card { box-shadow: 0 0 0 1px var(--line), 0 24px 50px -38px rgba(0, 0, 0, .9); }
@@ -1833,6 +1871,17 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
   <div class="pl-pair" aria-hidden="true"><img src="../../../assets/img/players/Netease.webp" alt="" width="64" height="64" decoding="async"><span class="pl-plus">+</span><img src="../../../assets/img/app-icon.webp" alt="" width="64" height="64"></div>
   <h1 class="sub-h1"><span>Тексти й переклади з NetEase,</span> <span>компактно у вирізі.</span></h1>
   <p class="sub-lede">Сховайте NetEase, а текст разом із перекладом і далі йде у вирізі, на смузі меню чи на робочому столі.</p>
+  <div class="cta"><div class="dl dl-download"><a class="btn btn-dark dl-trigger mag" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9m0 0-3.5-3.5M8 10.5l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Завантажити Lyrimuse<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <div class="dl-menu" role="menu">
+      <p class="dl-head">Остання версія <span class="dl-ver">v1.16.0</span></p>
+      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.16.0/Lyrimuse-v1.16.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon<span class="dl-rec">Рекомендовано</span></b><em>M1 і новіші · DMG · <span class="dl-size">32 MB</span></em></span></a>
+      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.16.0/Lyrimuse-v1.16.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel<span class="dl-rec">Рекомендовано</span></b><em>Mac з Intel · DMG · <span class="dl-size">37 MB</span></em></span></a>
+      <a class="dl-item" role="menuitem" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.16.0/Lyrimuse-v1.16.0-macos-universal.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Для обох чипів<span class="dl-rec">Рекомендовано</span></b><em>Більшості не потрібен. Більший за розміром, а macOS 27 на Apple Silicon може показати попередження · DMG · <span class="dl-size">64 MB</span></em></span></a>
+      <a class="dl-item" role="menuitem" href="https://github.com/Yudaotor/lyrimuse/releases/latest"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.8a8.2 8.2 0 0 0-2.6 16c.4.1.6-.2.6-.4v-1.5c-2.3.5-2.8-1-2.8-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.3.9 1.3.9.7 1.3 2 .9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.7-.9-3.7-4 0-.9.3-1.6.9-2.2-.1-.2-.4-1 .1-2.2 0 0 .7-.2 2.3.9a7.9 7.9 0 0 1 4.1 0c1.6-1.1 2.3-.9 2.3-.9.4 1.2.2 2 .1 2.2.5.6.9 1.3.9 2.2 0 3.2-1.9 3.8-3.7 4 .3.3.6.8.6 1.5v2.3c0 .2.1.5.6.4A8.2 8.2 0 0 0 10 1.8z"/></svg></span><span class="dl-txt"><b>Усі завантаження на GitHub</b><em>Усі версії, ZIP і контрольні суми</em></span></a>
+      <p class="dl-note">Lyrimuse не нотаризовано Apple, тому macOS блокує перший запуск із DMG: відкрийте «Системні параметри» → «Приватність і безпека» й натисніть «Все одно відкрити». Homebrew робить це за вас.</p>
+    </div></div>
+    <button class="btn btn-dark btn-send" type="button" data-copied="Посилання скопійовано. Відкрийте його на Mac."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V1.8m0 0L5 4.8m3-3 3 3M5.5 7H4a1.5 1.5 0 0 0-1.5 1.5v4.5A1.5 1.5 0 0 0 4 14.5h8a1.5 1.5 0 0 0 1.5-1.5V8.5A1.5 1.5 0 0 0 12 7h-1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="send-label">Надіслати на мій Mac</span></button>
+    <button class="btn btn-light" type="button" id="copyBrew" data-copy="brew tap yudaotor/lyrimuse&#10;brew trust --cask yudaotor/lyrimuse/lyrimuse&#10;brew install --cask lyrimuse" data-copied="Скопійовано. Вставте її в програму «Термінал»."><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M11 3.5V3a1.5 1.5 0 0 0-1.5-1.5h-6A1.5 1.5 0 0 0 2 3v6a1.5 1.5 0 0 0 1.5 1.5H4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="copy-label">Скопіювати команду Homebrew</span></button></div>
 </section>
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Спеціально для NetEase Cloud Music</h2>
@@ -1860,7 +1909,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
       <a class="dl-item" role="menuitem" href="https://github.com/Yudaotor/lyrimuse/releases/latest"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.8a8.2 8.2 0 0 0-2.6 16c.4.1.6-.2.6-.4v-1.5c-2.3.5-2.8-1-2.8-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.3.9 1.3.9.7 1.3 2 .9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.7-.9-3.7-4 0-.9.3-1.6.9-2.2-.1-.2-.4-1 .1-2.2 0 0 .7-.2 2.3.9a7.9 7.9 0 0 1 4.1 0c1.6-1.1 2.3-.9 2.3-.9.4 1.2.2 2 .1 2.2.5.6.9 1.3.9 2.2 0 3.2-1.9 3.8-3.7 4 .3.3.6.8.6 1.5v2.3c0 .2.1.5.6.4A8.2 8.2 0 0 0 10 1.8z"/></svg></span><span class="dl-txt"><b>Усі завантаження на GitHub</b><em>Усі версії, ZIP і контрольні суми</em></span></a>
       <p class="dl-note">Lyrimuse не нотаризовано Apple, тому macOS блокує перший запуск із DMG: відкрийте «Системні параметри» → «Приватність і безпека» й натисніть «Все одно відкрити». Homebrew робить це за вас.</p>
     </div></div>
-      
+      <button class="btn btn-white btn-send" type="button" data-copied="Посилання скопійовано. Відкрийте його на Mac."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V1.8m0 0L5 4.8m3-3 3 3M5.5 7H4a1.5 1.5 0 0 0-1.5 1.5v4.5A1.5 1.5 0 0 0 4 14.5h8a1.5 1.5 0 0 0 1.5-1.5V8.5A1.5 1.5 0 0 0 12 7h-1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="send-label">Надіслати на мій Mac</span></button>
       <a class="btn btn-ghost mag" href="https://github.com/Yudaotor/lyrimuse">Переглянути на GitHub</a>
       <a class="btn btn-ghost mag btn-sponsor" href="https://github.com/sponsors/Yudaotor"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s-5.5-3.3-5.5-7.2A3 3 0 0 1 8 4.9a3 3 0 0 1 5.5 1.9C13.5 10.7 8 14 8 14z"/></svg>Підтримати</a>
     </div>
@@ -1879,7 +1928,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
         <div class="foot-col"><p class="foot-h">Продукт</p><ul><li><a href="../../features/">Список функцій</a></li><li><a href="../">Підтримувані програвачі</a></li><li><a href="../../changelog/">Історія змін</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/releases">Releases</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">Довідка</p><ul><li><a href="../../#faq">Питання й відповіді</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/issues/new/choose">Повідомити про проблему</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/discussions/categories/q-a">Поставити запитання</a></li><li><a href="../../privacy/">Приватність</a></li><li><a href="../../terms/">Умови</a></li></ul></div>
         <div class="foot-col"><p class="foot-h">Про програму</p><ul><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/README.uk.md">GitHub</a></li><li><a href="https://youtu.be/0CRK4arrBOc">Відеоогляд</a></li><li><a href="https://github.com/sponsors/Yudaotor">Підтримати</a></li><li><a href="https://github.com/Yudaotor/lyrimuse/blob/main/LICENSE">GPL-3.0</a></li></ul></div>
-        <div class="foot-col"><p class="foot-h">Мова</p><ul><li><a href="../../../players/netease-cloud-music/" lang="en">English</a></li><li><a href="../../../zh/players/netease-cloud-music/" lang="zh-Hans">简体中文</a></li><li><a href="../../../zh-Hant/players/netease-cloud-music/" lang="zh-Hant">繁體中文</a></li><li><a href="../../../ja/players/netease-cloud-music/" lang="ja">日本語</a></li><li><a href="../../../ko/players/netease-cloud-music/" lang="ko">한국어</a></li><li><a href="../../../es/players/netease-cloud-music/" lang="es">Español</a></li><li><a href="../../../fr/players/netease-cloud-music/" lang="fr">Français</a></li><li><a href="../../../de/players/netease-cloud-music/" lang="de">Deutsch</a></li><li><a href="../../../it/players/netease-cloud-music/" lang="it">Italiano</a></li><li><a href="../../../pt-BR/players/netease-cloud-music/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../../../vi/players/netease-cloud-music/" lang="vi">Tiếng Việt</a></li><li><a href="../../../ru/players/netease-cloud-music/" lang="ru">Русский</a></li><li><a href="./" lang="uk" aria-current="page">Українська</a></li><li><a href="../../../th/players/netease-cloud-music/" lang="th">ไทย</a></li><li><a href="../../../tr/players/netease-cloud-music/" lang="tr">Türkçe</a></li><li><a href="../../../hi/players/netease-cloud-music/" lang="hi">हिन्दी</a></li><li><a href="../../../id/players/netease-cloud-music/" lang="id">Bahasa Indonesia</a></li></ul></div>
+        <div class="foot-col foot-langs" style="--n2:9;--n3:6"><p class="foot-h">Мова</p><ul><li><a href="../../../players/netease-cloud-music/" lang="en">English</a></li><li><a href="../../../zh/players/netease-cloud-music/" lang="zh-Hans">简体中文</a></li><li><a href="../../../zh-Hant/players/netease-cloud-music/" lang="zh-Hant">繁體中文</a></li><li><a href="../../../ja/players/netease-cloud-music/" lang="ja">日本語</a></li><li><a href="../../../ko/players/netease-cloud-music/" lang="ko">한국어</a></li><li><a href="../../../es/players/netease-cloud-music/" lang="es">Español</a></li><li><a href="../../../fr/players/netease-cloud-music/" lang="fr">Français</a></li><li><a href="../../../de/players/netease-cloud-music/" lang="de">Deutsch</a></li><li><a href="../../../it/players/netease-cloud-music/" lang="it">Italiano</a></li><li><a href="../../../pt-BR/players/netease-cloud-music/" lang="pt-BR">Português (Brasil)</a></li><li><a href="../../../vi/players/netease-cloud-music/" lang="vi">Tiếng Việt</a></li><li><a href="../../../ru/players/netease-cloud-music/" lang="ru">Русский</a></li><li><a href="./" lang="uk" aria-current="page">Українська</a></li><li><a href="../../../th/players/netease-cloud-music/" lang="th">ไทย</a></li><li><a href="../../../tr/players/netease-cloud-music/" lang="tr">Türkçe</a></li><li><a href="../../../hi/players/netease-cloud-music/" lang="hi">हिन्दी</a></li><li><a href="../../../id/players/netease-cloud-music/" lang="id">Bahasa Indonesia</a></li></ul></div>
       </nav>
     </div>
     <p class="foot-note">Apple Music, Spotify, KKBOX та інші назви й значки належать їхнім власникам. Lyrimuse — незалежний проєкт із відкритим кодом і не повʼязаний з жодним із них.</p>
