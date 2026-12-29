@@ -84,6 +84,7 @@ struct LyricShareWindow: View {
                             .scaledToFit()
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
+                            .accessibilityLabel(L10n.t("预览"))
                     } else {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(Color.secondary.opacity(0.08))

@@ -1646,7 +1646,7 @@ struct LyricsManagerView: View {
             }
             .settingsGlassButtons()
             .buttonBorderShape(.capsule)
-            .help(showRefreshedFeedback ? L10n.t("已刷新") : L10n.t("刷新"))
+            .iconButtonName(showRefreshedFeedback ? L10n.t("已刷新") : L10n.t("刷新"))
             Menu {
                 libraryMenu
             } label: {
@@ -1717,7 +1717,9 @@ struct LyricsManagerView: View {
         return HStack(spacing: 7) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             TextField(L10n.t("搜索歌手/歌名/专辑"), text: $searchText)
+                .namedForAccessibility(L10n.t("搜索歌手/歌名/专辑"))
                 .textFieldStyle(.plain)
                 .focused($searchFieldFocused)
                 .onSubmit(commitSearch)
@@ -3069,10 +3071,12 @@ struct LyricsManagerView: View {
                 Image(systemName: "pencil.circle.fill")
                     .foregroundStyle(.orange)
                     .help(L10n.t("已人工修正"))
+                    .accessibilityLabel(L10n.t("已人工修正"))
             } else if summary.isManual {
                 Image(systemName: "pencil.circle")
                     .foregroundStyle(.orange)
                     .help(L10n.t("沿用同曲条目的人工修正"))
+                    .accessibilityLabel(L10n.t("沿用同曲条目的人工修正"))
             }
             VStack(alignment: .trailing, spacing: 1) {
                 LyricsManagerSongStatus(summary: summary)
@@ -4037,6 +4041,7 @@ struct LyricsManagerView: View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "exclamationmark.bubble")
                 .foregroundStyle(LyricsFeatureTint.manual)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(String(format: L10n.t("这首歌曲有 %d 份内容不同的人工修正歌词；同曲条目暂不与其中任何一份同步"),
                             manualConflictKeys.count))
@@ -4924,6 +4929,7 @@ struct LyricsManagerView: View {
                 Image(systemName: "pencil.circle.fill")
                     .font(.system(size: 18))
                     .foregroundStyle(Color.accentColor)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(changes > 0 ? String(format: L10n.plural("已修改 %@ 处", count: changes), "\(changes)") : L10n.t("尚未修改"))
                         .font(.system(size: 13, weight: .semibold))
@@ -5186,6 +5192,7 @@ struct LyricsManagerView: View {
             Image(systemName: reason.icon)
                 .font(.system(size: 40, weight: .light))
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             Text(reason.title)
                 .font(.system(size: 19, weight: .semibold))
             Text(reason.explanation(resolvedAt: summary.resolvedAt.map(Self.dayText)))
@@ -5299,6 +5306,7 @@ struct LyricsManagerView: View {
             Image(systemName: "waveform")
                 .font(.system(size: 40, weight: .light))
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             Text(L10n.t("已标为纯音乐"))
                 .font(.system(size: 19, weight: .semibold))
             Text(summary.hasLyrics

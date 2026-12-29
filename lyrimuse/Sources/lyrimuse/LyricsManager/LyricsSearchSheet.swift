@@ -419,6 +419,7 @@ struct LyricsSearchSheet: View {
             HStack(spacing: 6) {
                 Image(systemName: "exclamationmark.circle")
                     .foregroundStyle(.blue)
+                    .accessibilityHidden(true)
                 Text(sourceDisplayName(source))
                 if sourceIsCustom(source) { LyricPluginCustomBadge() }
                 Spacer()
@@ -474,6 +475,7 @@ struct LyricsSearchSheet: View {
                 } else {
                     Image(systemName: responded ? "checkmark.circle.fill" : "xmark.circle")
                         .foregroundStyle(responded ? .green : .secondary)
+                        .accessibilityHidden(true)
                 }
                 Text(sourceDisplayName(source))
                 if sourceIsCustom(source) { LyricPluginCustomBadge() }
@@ -500,6 +502,7 @@ struct LyricsSearchSheet: View {
         HStack(spacing: 6) {
             Image(systemName: "minus.circle")
                 .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
             Text(sourceDisplayName(source))
                 .foregroundStyle(.secondary)
             if sourceIsCustom(source) { LyricPluginCustomBadge() }
@@ -1217,6 +1220,7 @@ struct LyricsSearchSheet: View {
                 Image(systemName: "chevron.right")
                     .font(.caption2.weight(.semibold))
                     .rotationEffect(.degrees(expanded.wrappedValue ? 90 : 0))
+                    .accessibilityHidden(true)
             }
             Text(title)
             Text("\(count)")
@@ -1359,6 +1363,7 @@ struct LyricsSearchSheet: View {
                 Image(systemName: "exclamationmark.triangle")
                     .font(.system(size: 32))
                     .foregroundStyle(.orange)
+                    .accessibilityHidden(true)
                 Text(msg).font(.callout).multilineTextAlignment(.center).padding(.horizontal, 40)
                 Button(L10n.t("重试")) { Task { await load() } }
                     .settingsGlassButtons()
@@ -1966,6 +1971,7 @@ struct LyricsSearchSheet: View {
             HStack(spacing: 8) {
                 Image(systemName: "music.note")
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
                 Text(String(format: L10n.t("正在播放：%@"), playing))
                     .lineLimit(1)
                     .truncationMode(.tail)

@@ -148,6 +148,7 @@ final class ImageMemoryCache {
 /// 占位符都不会出现。AsyncImage 做不到这件事 —— 它的加载永远从 nil 开始。
 ///
 /// 默认缩略档(所有列表/头像调用点要的都是小图);要原图的消费方显式传 .original。
+/// 封面、头像是装饰,连占位一起对读屏隐藏;名字由旁边的文字或外面的按钮给。
 struct CachedImage<Placeholder: View>: View {
     private let url: URL?
     private let variant: ImageMemoryCache.Variant
@@ -170,6 +171,7 @@ struct CachedImage<Placeholder: View>: View {
                 placeholder()
             }
         }
+        .accessibilityHidden(true)
         // id: url —— 行被复用到另一首歌时要重新取。取的这段时间先留着旧图(不闪占位),取不到就换回占位:
         // 别在取不到时直接 return,那会把上一首的图一直挂着(见 03 章决策 75)。
         .task(id: url) {

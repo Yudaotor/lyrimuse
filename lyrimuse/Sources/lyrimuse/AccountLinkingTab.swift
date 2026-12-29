@@ -210,6 +210,7 @@ enum AccountDestination: Hashable, CaseIterable, Identifiable {
 // 账号图标徽标:Last.fm、ListenBrainz、Discord 用品牌图,网页推送 / 推送提醒用 iconBadge(SF Symbol 白色
 // 剪影 + 纯色圆角方块背景)。放在这里而不是 SettingsView.swift 的 iconBadge 旁边——只有 AccountDestination
 // 需要"某个 case 换成自定义图片"这个分支,不该让通用的 iconBadge 也认识 AccountDestination。
+// 徽标一律对读屏隐藏:旁边写着平台名;单独当按钮标签的,名字挂在按钮上。
 @ViewBuilder
 func accountIconBadge(_ destination: AccountDestination, size: CGFloat = 20, cornerRadius: CGFloat = 5) -> some View {
     switch destination {
@@ -218,6 +219,7 @@ func accountIconBadge(_ destination: AccountDestination, size: CGFloat = 20, cor
             .resizable()
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+            .accessibilityHidden(true)
     case .lastfm:
         lastfmBadge(size: size, cornerRadius: cornerRadius)
     case .stateRelay:
@@ -229,6 +231,7 @@ func accountIconBadge(_ destination: AccountDestination, size: CGFloat = 20, cor
             .resizable()
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+            .accessibilityHidden(true)
     }
 }
 
@@ -299,6 +302,7 @@ func lastfmBadge(size: CGFloat, cornerRadius: CGFloat? = nil) -> some View {
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius ?? size * 0.22,
                                     style: .continuous))
+        .accessibilityHidden(true)
 }
 
 // 真实的 Last.fm 品牌图标(红底+白色"scrobble"符号)。素材取自 Simple Icons(CC0 授权、专门收录给第三方集成
@@ -1372,6 +1376,7 @@ struct AccountLinkingTab: View {
             SecureField(L10n.t("账号 Token"), text: $lbTokenEdit.draft)
                 .labelsHidden()
                 .background(SecureFieldSelectAll(pending: $lbTokenSelectAllPending, probe: .listenBrainzToken))
+                .namedForAccessibility(L10n.t("账号 Token"))
                 .onSubmit {
                     if lbTokenEdit.draftUnchanged(savedToken: listenBrainzSavedToken) { lbTokenEdit.cancel() }
                 }
@@ -1595,6 +1600,7 @@ struct AccountLinkingTab: View {
             } else {
                 Image(systemName: "tray.and.arrow.up")
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
             Text(text)
                 .monospacedDigit()
@@ -2508,6 +2514,7 @@ struct AccountLinkingTab: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.secondary)
                 .frame(width: 18)
+                .accessibilityHidden(true)
             Text(title)
                 .font(.system(size: 12.5))
                 .lineLimit(1)

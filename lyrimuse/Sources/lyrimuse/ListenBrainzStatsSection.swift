@@ -167,7 +167,7 @@ struct ListenBrainzStatsSection: View {
         } else if let updated = stats.recentUpdatedAt {
             HStack(spacing: 3) {
                 if stats.baselineFailed {
-                    Image(systemName: "exclamationmark.circle").font(.system(size: 10))
+                    Image(systemName: "exclamationmark.circle").font(.system(size: 10)).accessibilityHidden(true)
                 }
                 Text(Self.agoText(updated))
             }
@@ -549,7 +549,7 @@ private struct ListenBrainzRowCover: View {
 private struct ListenBrainzPlayingLabel: View {
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: "waveform").font(.system(size: 10))
+            Image(systemName: "waveform").font(.system(size: 10)).accessibilityHidden(true)
             Text(L10n.t("正在播放"))
         }
         .font(.caption)

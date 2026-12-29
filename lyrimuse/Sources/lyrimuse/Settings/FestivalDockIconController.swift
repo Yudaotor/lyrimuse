@@ -232,5 +232,6 @@ struct LyrimuseFestivalAppIcon: View {
         }
         .frame(width: side, height: side)
         .contentShape(Rectangle())
+        .accessibilityHidden(true)
     }
 }

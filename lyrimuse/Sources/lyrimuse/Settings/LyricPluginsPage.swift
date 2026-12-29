@@ -428,6 +428,7 @@ struct LyricPluginsPage: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 11))
                 .foregroundStyle(.orange)
+                .accessibilityHidden(true)
             Text(banner.text)
                 .font(.system(size: 12))
                 .fixedSize(horizontal: false, vertical: true)
@@ -812,7 +813,7 @@ struct LyricPluginAddSheet: View {
 
     private var upToDateBox: some View {
         HStack(spacing: 8) {
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true)
             Text(L10n.t("已是最新版本"))
             if let version = existing?.meta?.version, !version.isEmpty {
                 Text(verbatim: version).foregroundStyle(.secondary).monospacedDigit()
@@ -1872,9 +1873,9 @@ private struct LyricPluginSettingRow: View {
                 } else {
                     Group {
                         if decl.isSecret {
-                            SecureField(decl.placeholder ?? "", text: $draft)
+                            SecureField(decl.placeholder ?? "", text: $draft).namedForAccessibility(decl.label)
                         } else {
-                            TextField(decl.placeholder ?? "", text: $draft)
+                            TextField(decl.placeholder ?? "", text: $draft).namedForAccessibility(decl.label)
                         }
                     }
                     .focused($fieldFocused)
@@ -1939,11 +1940,13 @@ private struct LyricPluginTestSection: View {
             HStack(alignment: .bottom, spacing: 8) {
                 labeled(L10n.t("歌名")) {
                     TextField(L10n.t("歌名"), text: $title)
+                        .namedForAccessibility(L10n.t("歌名"))
                         .focused($focus, equals: .title)
                         .settingsGlassTextField(inSheet: true, focused: focus == .title)
                 }
                 labeled(L10n.t("歌手（可选）")) {
                     TextField(L10n.t("歌手（可选）"), text: $artist)
+                        .namedForAccessibility(L10n.t("歌手（可选）"))
                         .focused($focus, equals: .artist)
                         .settingsGlassTextField(inSheet: true, focused: focus == .artist)
                 }

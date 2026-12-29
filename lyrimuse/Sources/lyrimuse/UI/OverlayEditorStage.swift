@@ -1158,6 +1158,7 @@ struct OverlayEditorStage: View {
         HStack(spacing: 8) {
             Image(systemName: "arrow.left.and.right")
                 .font(.system(size: 10, weight: .semibold))
+                .accessibilityHidden(true)
             // **不要**给这根 Slider 传 `step:`(「为什么这里灰色条下面还有
             // 一条纯白的?」)。macOS 的 Slider 一旦有 step 就会画刻度线,而这里
             // range 是 300...1400、step 是 2 —— 550 个刻度密到连成一条实线,看着像轨道下面

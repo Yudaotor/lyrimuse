@@ -1156,6 +1156,7 @@ struct NotchEditorStage: View {
         HStack(spacing: 8) {
             Image(systemName: "arrow.left.and.right")
                 .font(.system(size: 10, weight: .semibold))
+                .accessibilityHidden(true)
             // 两只滑块共用同一个可拖区间(下界 = 这台机器当前配置下的耳朵下限);"展开不越过
             // 稳态"由 RangeSlider 内部的 NotchWidthRangeDrag 管,不靠区间。量化 step 2,不画刻度。
             RangeSlider(

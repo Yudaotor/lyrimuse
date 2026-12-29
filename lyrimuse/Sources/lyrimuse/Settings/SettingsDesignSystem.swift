@@ -2904,7 +2904,9 @@ struct SettingsGlassSuggestionMenu: View {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
                     TextField(searchPrompt, text: $query)
+                        .namedForAccessibility(searchPrompt)
                         .textFieldStyle(.plain)
                         .font(.system(size: 12))
                 }
@@ -3053,6 +3055,7 @@ struct SettingsGlassActionMenu: View {
         .settingsCardBackground(cornerRadius: height / 2, inSheet: inSheet)
         .fixedSize()
         .modifier(OptionalHelp(text: help))
+        .namedForAccessibility(title ?? help)
         .popover(isPresented: $shown, arrowEdge: .bottom) {
             SettingsGlassMenuEntries(entries: entries) { shown = false }
         }

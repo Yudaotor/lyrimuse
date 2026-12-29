@@ -410,6 +410,7 @@ struct LyricsManagerOptionList: View {
         VStack(alignment: .leading, spacing: 6) {
             if searchable {
                 TextField(L10n.t("搜索"), text: $query)
+                    .namedForAccessibility(L10n.t("搜索"))
                     .settingsGlassTextField()
             }
             ScrollView {
@@ -894,6 +895,7 @@ struct LyricsManagerFact: View {
             Image(systemName: icon)
                 .font(.system(size: 11))
                 .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
             Text(text).lineLimit(1)
         }
         .font(.system(size: 12.5))
@@ -1070,7 +1072,7 @@ struct LyricsManagerOffsetControl: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "timer").foregroundStyle(.secondary)
+            Image(systemName: "timer").foregroundStyle(.secondary).accessibilityHidden(true)
             Text(L10n.t("时间轴")).foregroundStyle(.secondary)
             Button { onStep(-1) } label: {
                 Image(systemName: "minus").frame(width: 18, height: 18).contentShape(Rectangle())
@@ -2418,7 +2420,7 @@ struct LyricsManagerLineEditor: View {
         let label = line.timeMs.map(LyricsPreviewText.timeLabel) ?? ""
         if timeLocked {
             HStack(spacing: 4) {
-                Image(systemName: "lock.fill").font(.system(size: 8.5))
+                Image(systemName: "lock.fill").font(.system(size: 8.5)).accessibilityHidden(true)
                 Text(label).font(.system(size: 13).monospacedDigit())
             }
             .foregroundStyle(isCurrent ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(HierarchicalShapeStyle.tertiary))

@@ -521,7 +521,7 @@ struct LastfmStatsSection: View {
                     // 说"失败"是吓人;而"这份内容是几分钟前的"才是用户真正需要知道的。
                     HStack(spacing: 3) {
                         if stats.baselineFailed {
-                            Image(systemName: "exclamationmark.circle").font(.system(size: 9))
+                            Image(systemName: "exclamationmark.circle").font(.system(size: 9)).accessibilityHidden(true)
                         }
                         Text(String(format: L10n.t("%@更新"), Self.coarseRelative(at)))
                     }
@@ -1376,7 +1376,7 @@ private struct LiveScrobbleRow: View {
                             if let bitmap = ArtworkThumbnailCache.bitmap(for: img, pixelSide: Int((LastfmStatsSection.recentCoverSize * scale).rounded())) {
                                 Image(decorative: bitmap, scale: scale)
                             } else {
-                                Image(nsImage: img).resizable().aspectRatio(contentMode: .fill)
+                                Image(nsImage: img).resizable().aspectRatio(contentMode: .fill).accessibilityHidden(true)
                             }
                         } else {
                             RoundedRectangle(cornerRadius: LastfmStatsSection.recentCoverRadius).fill(.quaternary)

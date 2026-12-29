@@ -221,7 +221,7 @@ struct RecentListensPanel: View {
     private func updatedLabel(_ updated: Date) -> some View {
         HStack(spacing: 3) {
             if stats.baselineFailed {
-                Image(systemName: "exclamationmark.circle").font(.system(size: 9))
+                Image(systemName: "exclamationmark.circle").font(.system(size: 9)).accessibilityHidden(true)
             }
             Text(Self.agoText(updated))
         }

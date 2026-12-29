@@ -175,6 +175,7 @@ private struct IconBadge: View {
                     y: size * (Self.opticalOffset[systemName]?.height ?? 0))
             .frame(width: size, height: size)
             .background { IconBadgeTile(tint: tint, top: top, size: size, cornerRadius: cornerRadius) }
+            .accessibilityHidden(true)
     }
 }
 
@@ -2846,6 +2847,7 @@ private struct LyricsSettingsTab: View {
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                             .frame(width: 15, height: 15)
+                            .accessibilityHidden(true)
                         Text(L10n.t("播放器自带歌词"))
                             .font(.system(size: 12.5))
                     }
@@ -5732,6 +5734,7 @@ private struct YouTubeMusicAutoSkipRow: View {
                 Image(systemName: "forward.end")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
                 Text(L10n.t("自动跳过 YouTube Music 广告"))
                     .font(.system(size: 12.5))
                     .lineLimit(1)

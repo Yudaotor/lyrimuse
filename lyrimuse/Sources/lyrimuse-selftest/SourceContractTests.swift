@@ -4802,7 +4802,7 @@ func runSourceContractSettingsTests() {
         let named = ControlNameGate.offenders(in: files)
         expectEqual(named.checked > 200, true, "控件名字闸: 扫到了开关、滑杆和按钮(守卫自身没跑空)")
         expectEqual(named.offenders, [],
-                    "控件名字闸: 这些控件读屏念不出名字,开关用 SettingsSwitch、滑杆用 SteppedSlider(名字取所在那一行的标题),只有图标的按钮挂 iconButtonName(_:)")
+                    "控件名字闸: 这些控件读屏念不出名字,开关用 SettingsSwitch、滑杆用 SteppedSlider(名字取所在那一行的标题),只有图标的按钮挂 iconButtonName(_:),输入框挂 namedForAccessibility(_:),文字旁边的装饰图标挂 accessibilityHidden(true)")
         for exception in ControlNameGate.exceptions {
             expectEqual(files.contains { $0.rel == exception.file && String(decoding: $0.raw, as: UTF8.self).contains(exception.lineContains) },
                         true, "控件名字闸: 例外还在用(\(exception.file)),不在了就从表里删掉")
@@ -4820,6 +4820,17 @@ func runSourceContractSettingsTests() {
             (icon + ".buttonStyle(.plain).iconButtonName(tip)", 0, "图标按钮有名字"),
             ("Button(action: go) { HStack { Image(systemName: \"plus\"); Text(name) } }", 0, "按钮里有文字"),
             ("Menu { " + icon + " } label: { Text(name) }", 0, "菜单项由系统画"),
+            ("Button(action: go) { Text(Image(systemName: \"plus\")) }.help(tip)", 1, "图标包在 Text 里的按钮只有提示"),
+            ("TextField(L10n.t(\"搜索\"), text: $q).textFieldStyle(.plain)", 1, "标题当占位的输入框没名字"),
+            ("TextField(L10n.t(\"搜索\"), text: $q).namedForAccessibility(L10n.t(\"搜索\"))", 0, "标题当占位的输入框给了名字"),
+            ("HStack { Image(systemName: \"clock\").font(.body)\nText(name) }", 1, "文字旁边的裸图标"),
+            ("HStack { if on { Image(systemName: \"clock\") }\nText(name) }", 1, "文字旁边、包在 if 里的裸图标"),
+            ("HStack { if let icon { Image(systemName: icon) }\nText(name) }", 1, "包在 if let icon 里的不当成 icon: 闭包"),
+            ("Row(title: name, icon: { Image(systemName: \"clock\") }) { Text(name) }.help(tip)", 0, "icon: 闭包里的图标"),
+            ("HStack { Image(systemName: \"clock\")\nTextField(\"\", text: $q).namedForAccessibility(name) }", 1, "输入框旁边的裸图标"),
+            ("HStack { Image(systemName: \"clock\").accessibilityHidden(true)\nText(name) }", 0, "文字旁边的图标藏好了"),
+            ("HStack { Image(systemName: \"clock\")\nText(name) }.accessibilityElement(children: .combine)", 0, "整行合成一个元素"),
+            ("Button(action: go) { HStack { Image(systemName: \"clock\")\nText(name) } }", 0, "按钮里的图标随按钮"),
         ] {
             expectEqual(offendersOf(code), count, "控件名字闸(判法): \(what)")
         }

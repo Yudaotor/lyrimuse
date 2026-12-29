@@ -450,13 +450,14 @@ private struct LoadedIcon<Value>: @unchecked Sendable {
     let image: Value
 }
 
-/// Lyrimuse 自己的图标,已经 `.resizable()`,外面照旧加 frame。读好之前那一格空着。节日里也是这张;
+/// Lyrimuse 自己的图标,已经 `.resizable()`,外面照旧加 frame。读好之前那一格空着。装饰用,对读屏隐藏。节日里也是这张;
 /// 要跟着节日换的用 `LyrimuseFestivalAppIcon`。
 struct LyrimuseAppIconImage: View {
     @ObservedObject private var cache = AppIconCache.shared
 
     var body: some View {
         Image(nsImage: cache.ownIcon).resizable()
+            .accessibilityHidden(true)
     }
 }
 

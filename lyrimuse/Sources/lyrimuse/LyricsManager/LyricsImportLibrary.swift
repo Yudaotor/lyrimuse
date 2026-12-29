@@ -427,6 +427,7 @@ struct LyricsImportLibrarySheet: View {
             }
             Spacer()
             TextField(L10n.t("搜索歌名或歌手"), text: $query)
+                .namedForAccessibility(L10n.t("搜索歌名或歌手"))
                 .settingsGlassTextField(inSheet: true)
                 .frame(maxWidth: 220)
             Button(L10n.t("完成")) { dismiss() }

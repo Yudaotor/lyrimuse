@@ -128,7 +128,9 @@ struct FontFamilyPicker: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
                 TextField(L10n.t("搜索字体"), text: $query)
+                    .namedForAccessibility(L10n.t("搜索字体"))
                     .textFieldStyle(.plain)
             }
             .padding(.horizontal, 10)

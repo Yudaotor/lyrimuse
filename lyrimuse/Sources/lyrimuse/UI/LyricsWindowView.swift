@@ -5537,7 +5537,7 @@ struct LyricsWindowView: View {
             // 上的浅色外观深色文字基本看不清),换成自绘的白色版本,条件跟系统版共用
             // emptyStateSpec。
             VStack(spacing: 12) {
-                Image(systemName: spec.icon).font(.system(size: 40))
+                Image(systemName: spec.icon).font(.system(size: 40)).accessibilityHidden(true)
                 Text(spec.text).font(.system(size: 16, weight: .semibold))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)

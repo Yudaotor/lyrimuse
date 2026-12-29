@@ -192,6 +192,7 @@ struct PresetLibrarySection<Item: PresetLibraryItem, Card: View>: View {
     private func nameField(placeholder: String, onSubmit: @escaping () -> Void) -> some View {
         // 文字区 160,跟原生描边框那时一样宽:几种语言的「为当前设置命名」刚好放得下。
         TextField(placeholder, text: $draftName)
+            .namedForAccessibility(placeholder)
             .frame(width: 160)
             .focused($nameFieldFocused)
             .settingsGlassTextField(focused: nameFieldFocused)

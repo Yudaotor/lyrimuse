@@ -76,7 +76,7 @@ struct PanelLyricsManagerRows: View {
             // 重新匹配的结论(同歌词窗口胶囊上方那句)。快捷键回声不带歌名,不在这里说。
             if let note = notes.note, !note.title.isEmpty {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Image(systemName: note.symbol).foregroundStyle(note.tint)
+                    Image(systemName: note.symbol).foregroundStyle(note.tint).accessibilityHidden(true)
                     Text(note.text)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

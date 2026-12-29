@@ -65,6 +65,7 @@ struct EngineApplyStatusBar: View {
                 strip {
                     Image(systemName: "pause.circle")
                         .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
                     Text(L10n.t("歌词引擎已停用，更改将在下次启用时生效"))
                         .foregroundStyle(.secondary)
                         .lineLimit(2)

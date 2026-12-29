@@ -137,4 +137,24 @@ func runAccessibilityTests() {
                  sourceHas(sourceBody("struct SteppedSlider: View {", in: design), ".namedForAccessibility(name)"),
                  sourceHas(design, ".environment(\\.settingsControlName, nil)")], [true, true, true, true],
                 "控件名字(契约): 行把标题给里面的控件,滑杆取它,浮层里不沿用外面那一行的")
+    expectEqual(sourceHas(sourceBody("struct SettingsGlassActionMenu: View {", in: design), ".namedForAccessibility(title ?? help)"), true,
+                "控件名字(契约): 只画图标的玻璃菜单按钮,名字取悬停提示那一句")
+    expectEqual(sourceHas(sourceBody("private func footerItem<", in: menuPanel), ".namedForAccessibility(compact ? title : nil)"), true,
+                "控件名字(契约): 面板底栏只画图标时按钮仍报名字")
+    expectEqual(sourceHas(app("UI/LyricShareWindow.swift"), ".accessibilityLabel(L10n.t(\"预览\"))"), true, "控件名字(契约): 分享歌词的预览图报「预览」")
+
+    // MARK: 共用的装饰图对读屏隐藏(14 章决策 404)
+    let accounts = app("AccountLinkingTab.swift")
+    let badge = sourceBody("func accountIconBadge(", in: accounts)
+    expectEqual([sourceHas(sourceBody("struct LyrimuseAppIconImage: View {", in: app("Settings/AppIconResolver.swift")), ".accessibilityHidden(true)"),
+                 sourceHas(sourceBody("struct LyrimuseFestivalAppIcon: View {", in: app("Settings/FestivalDockIconController.swift")), ".accessibilityHidden(true)"),
+                 sourceHas(sourceBody("func lastfmBadge(", in: accounts), ".accessibilityHidden(true)"),
+                 sourceCount(badge, ".accessibilityHidden(true)") == 2,
+                 sourceHas(sourceBody("private struct IconBadge: View {", in: app("SettingsView.swift")), ".accessibilityHidden(true)"),
+                 sourceHas(sourceBody("struct CachedImage<", in: app("UI/CachedImage.swift")), ".accessibilityHidden(true)")],
+                [true, true, true, true, true, true],
+                "装饰图(契约): App 图标、平台徽标、彩色方块图标、封面和头像不单独念")
+    expectEqual([sourceHas(sourceBody("private func footerIcon(", in: menuPanel), "Image(systemName: item.panelSymbol).font(.system(size: 10.5)).accessibilityHidden(true)"),
+                 sourceHas(app("OnboardingView.swift"), ".frame(width: 20) .accessibilityHidden(true) VStack(alignment: .leading, spacing: 1) { Text(liveHeadline(state))")],
+                [true, true], "装饰图(契约): 面板编辑页底栏那几项、引导收尾页歌词状态的图标不单独念")
 }

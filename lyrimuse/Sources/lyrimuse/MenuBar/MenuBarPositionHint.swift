@@ -89,6 +89,7 @@ private struct MenuBarPositionHintView: View {
                 .font(.system(size: 20))
                 .foregroundStyle(.secondary)
                 .frame(width: 22)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
                 Text(L10n.t("按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置"))
                     .font(.system(size: 12))

@@ -711,6 +711,7 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
         HStack(spacing: 5) {
             if let icon {
                 Image(systemName: icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(tint)
+                    .accessibilityHidden(true)
             }
             Text(text).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
         }

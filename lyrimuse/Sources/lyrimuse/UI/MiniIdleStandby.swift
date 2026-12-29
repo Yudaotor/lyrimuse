@@ -105,6 +105,7 @@ struct MiniIdleStandby: View {
                         Image(systemName: "music.note")
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
                         Text(L10n.t("未在播放"))
                             .font(.system(size: 13, weight: .semibold))
                             .lineLimit(1)

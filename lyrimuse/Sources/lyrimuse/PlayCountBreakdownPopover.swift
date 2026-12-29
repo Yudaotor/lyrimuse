@@ -214,7 +214,7 @@ struct PlayCountBreakdownPopover: View {
     private func notice<Accessory: View>(_ text: String, detail: String?,
                                          @ViewBuilder accessory: () -> Accessory) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
+            Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(text).font(.system(size: 13)).monospacedDigit()
                 if let detail {

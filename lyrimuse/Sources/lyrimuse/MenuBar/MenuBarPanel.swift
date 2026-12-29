@@ -2672,7 +2672,7 @@ private struct MenuBarPanelView: View {
         } else if item == .listenBrainz {
             accountIconBadge(.listenBrainz, size: 11, cornerRadius: 3)
         } else {
-            Image(systemName: item.panelSymbol).font(.system(size: 10.5))
+            Image(systemName: item.panelSymbol).font(.system(size: 10.5)).accessibilityHidden(true)
         }
     }
 
@@ -3000,6 +3000,7 @@ private struct MenuBarPanelView: View {
             .padding(.vertical, 4)
         }
         .modifier(OptionalHelp(text: help ?? (compact ? title : nil)))
+        .namedForAccessibility(compact ? title : nil)
     }
 }
 

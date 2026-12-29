@@ -244,6 +244,7 @@ struct MenuBarEditorStage: View {
         HStack(spacing: 8) {
             Image(systemName: "arrow.left.and.right")
                 .font(.system(size: 10, weight: .semibold))
+                .accessibilityHidden(true)
             Slider(value: Binding(
                 get: { widthThrottle.value(or: Double(settings.menuBarLyricsWidth)) },
                 set: { widthThrottle.update($0, commit: settings.setMenuBarLyricsWidth(fromSlider:)) }

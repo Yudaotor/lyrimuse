@@ -584,6 +584,7 @@ struct OnboardingView: View {
                 Image(systemName: "globe")
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
                 Text(L10n.t("界面语言"))
                     .font(.system(size: 13))
                 // 选项和写法同 设置 › 通用 › 语言(语言名一律用该语言自己的写法)。
@@ -606,6 +607,7 @@ struct OnboardingView: View {
                 Image(systemName: "chart.bar")
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
                 Text(L10n.t("发送匿名使用数据"))
                     .font(.system(size: 13))
                 Toggle(L10n.t("发送匿名使用数据"), isOn: $settings.telemetryEnabled)
@@ -1638,6 +1640,7 @@ struct OnboardingView: View {
             }
             .font(.system(size: 16))
             .frame(width: 20)
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(liveHeadline(state))
                     .font(.system(size: 13, weight: .medium))

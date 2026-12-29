@@ -272,6 +272,7 @@ struct NotificationChannelsCard: View {
             Image(systemName: "bell.badge")
                 .font(.system(size: 22))
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             Text(L10n.t("还没有推送渠道"))
                 .font(.system(size: 13, weight: .medium))
             Text(L10n.t("添加一个渠道，听歌报告就会推到你的手机、群聊或自建服务"))
@@ -771,6 +772,7 @@ struct NotificationChannelEditor: View {
                     VStack(alignment: .leading, spacing: 4) {
                         SecureField(secret.label, text: $draft.secret)
                             .labelsHidden()
+                            .namedForAccessibility(secret.label)
                             .settingsGlassTextField(inSheet: true)
                         Text(secret.note)
                             .font(.system(size: 11))
