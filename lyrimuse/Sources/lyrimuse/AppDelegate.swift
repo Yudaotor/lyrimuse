@@ -782,16 +782,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { [weak self] note in
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-            guard app?.bundleIdentifier != "com.apple.loginwindow" else { return }
-            MainActor.assumeIsolated { self?.liftLockVeilIfUnlocked() }
+            MainActor.assumeIsolated { self?.liftLockVeilIfUnlocked(activated: app) }
         }
     }
 
-    /// 盖着的时候在后台问一次会话锁没锁,没锁就掀开。
-    private func liftLockVeilIfUnlocked() {
+    /// 盖着的时候在后台问一次会话锁没锁,没锁就掀开。`app` 是刚到前台的那个,是锁屏界面就不掀。它的 bundle id 要同步等系统服务
+    /// 回话,只在盖着时读、放在后台读,而且先读它、后问锁没锁:等得久时锁屏状态仍是最新的。见 05 章决策 238。
+    private func liftLockVeilIfUnlocked(activated app: NSRunningApplication? = nil) {
         guard ScreenLockVeil.shared.isVeiled else { return }
         Task {
-            let locked = await Task.detached(priority: .userInitiated) { MainThreadThrottle.screenIsLocked() }.value
+            let locked = await Task.detached(priority: .userInitiated) {
+                app?.bundleIdentifier == "com.apple.loginwindow" || MainThreadThrottle.screenIsLocked()
+            }.value
             if !locked { ScreenLockVeil.shared.lift() }
         }
     }

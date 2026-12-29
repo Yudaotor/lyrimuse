@@ -832,6 +832,14 @@ func runMainThreadIOTests() {
                     [false, false, false], "起停通知(契约): 跟随退出、菜单栏居中歌词、Discord 不读通知里 NSRunningApplication 的属性")
         expectEqual(sourceHas(quitWatcher, "WorkspaceAppNote.bundleID(note)") && sourceHas(centerLyrics, "WorkspaceAppNote.pid(note)")
                         && sourceHas(discord, "WorkspaceAppNote.bundleID(notification)"), true, "起停通知(契约): 三处都走 WorkspaceAppNote")
+        // 换前台 App 的通知只带 App 对象,它的进程号要到后台读。
+        let focused = app("TouchBar/FocusedTextInputMonitor.swift")
+        expectEqual([sourceCount(focused, ".processIdentifier"), sourceCount(focused, "worker.watch(pid: app?.processIdentifier) }")], [2, 2],
+                    "换前台 App(契约): 「输入时收起」只在自己的线程上读进程号")
+        let dismiss = sourceBody("private func installDismissWatchers(for window: MenuBarPanelWindow)", in: app("MenuBar/MenuBarPanel.swift"))
+        expectEqual(sourceCount(dismiss, "rocessIdentifier") == 1
+                        && sourceHas(dismiss, "await Task.detached(priority: .userInitiated) { app?.processIdentifier == getpid() }.value\nguard !isSelf, let self, let window, self.panel === window else { return }"), true,
+                    "换前台 App(契约): 菜单栏面板在后台读进程号,读回来时面板换过一扇就不收")
         let discordController = app("Settings/DiscordPresenceController.swift")
         let discordProbe = sourceBody("private func probeDesktopWaiting()", in: discordController)
         expectEqual(sourceHas(discordController, "nonisolated private static func desktopWaiting() -> DiscordPresence.Waiting")

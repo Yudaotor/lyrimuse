@@ -24,12 +24,12 @@ final class FocusedTextInputMonitor {
         activationObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { [worker] note in
+            // 进程号在工作线程上读:读它要同步等系统服务回话(05 章决策 238)。
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-            let pid = app?.processIdentifier
-            worker.perform { worker.watch(pid: pid) }
+            worker.perform { worker.watch(pid: app?.processIdentifier) }
         }
-        let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        worker.perform { [worker] in worker.watch(pid: pid) }
+        let app = NSWorkspace.shared.frontmostApplication
+        worker.perform { [worker] in worker.watch(pid: app?.processIdentifier) }
     }
 
     func stop() {

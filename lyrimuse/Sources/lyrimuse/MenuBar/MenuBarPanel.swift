@@ -493,10 +493,14 @@ final class MenuBarPanelController {
         }
         appActivationObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
-        ) { [weak self] note in
+        ) { [weak self, weak window] note in
+            // 进程号在后台读:读它要同步等系统服务回话(05 章决策 238)。读回来时面板已经关掉重开过,就不收新的那扇。
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-            guard app?.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
-            Task { @MainActor in self?.closeFromWatcher() }
+            Task { @MainActor in
+                let isSelf = await Task.detached(priority: .userInitiated) { app?.processIdentifier == getpid() }.value
+                guard !isSelf, let self, let window, self.panel === window else { return }
+                self.closeFromWatcher()
+            }
         }
     }
 

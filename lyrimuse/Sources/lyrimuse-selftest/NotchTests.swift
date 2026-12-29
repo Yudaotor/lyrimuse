@@ -3442,14 +3442,20 @@ func runNotchTests() {
         }
         let lockDelegate = read("../AppDelegate.swift")
         let lifting = sourceBody("private func startLiftingLockVeil()", in: lockDelegate)
+        let liftIfUnlocked = sourceBody("private func liftLockVeilIfUnlocked(activated app: NSRunningApplication? = nil)", in: lockDelegate)
+        // 前台 App 的 bundle id 要同步等系统服务回话:没盖着时一次都不读,盖着时只在后台读。
+        expectEqual([sourceCount(lifting, "bundleIdentifier"), sourceCount(liftIfUnlocked, "bundleIdentifier")], [0, 1],
+                    "锁屏盖住(接线): 换前台 App 的回调里不读它的 bundle id,只有盖着时那一处读")
+        expectEqual(sourceHas(liftIfUnlocked, "{\nguard ScreenLockVeil.shared.isVeiled else { return }\nTask {\nlet locked = await Task.detached(priority: .userInitiated) {\napp?.bundleIdentifier == \"com.apple.loginwindow\" || MainThreadThrottle.screenIsLocked()\n}.value\nif !locked { ScreenLockVeil.shared.lift() }"), true,
+                    "锁屏盖住(接线): 没盖着直接返回;盖着时在后台先认锁屏界面、再问锁没锁,都不是才掀")
         let overlayWindowSource = read("LyricsOverlayWindowController.swift")
         let changeStage = read("OverlayLineChangeStage.swift")
         expectEqual([sourceHas(lockDelegate, "ScreenLockVeil.shared.setLocked(screenIsLocked)"),
                      sourceHas(lockDelegate, "startLiftingLockVeil()\n startObservingScreenLock()"),
                      sourceHas(lifting, "veil.willLift = { LocalPlaybackSource.shared.catchUpLines() }"),
                      sourceHas(lifting, "forName: Notification.Name(\"com.apple.shieldWindowLowered\")"),
-                     sourceHas(lifting, "guard app?.bundleIdentifier != \"com.apple.loginwindow\" else { return } MainActor.assumeIsolated { self?.liftLockVeilIfUnlocked() }"),
-                     sourceHas(sourceBody("private func liftLockVeilIfUnlocked()", in: lockDelegate), "guard ScreenLockVeil.shared.isVeiled else { return }"),
+                     sourceHas(lifting, "MainActor.assumeIsolated { self?.liftLockVeilIfUnlocked(activated: app) }"),
+                     sourceHas(liftIfUnlocked, "guard ScreenLockVeil.shared.isVeiled else { return }"),
                      sourceHas(sourceBody("private func startObservingScreenLock()", in: lockDelegate),
                                "(NSWorkspace.sessionDidBecomeActiveNotification, { $0.sessionIsInactive = false $0.rereadDisplayAfterWake() $0.liftLockVeilIfUnlocked() })"),
                      sourceHas(overlayWindowSource, "screenLockVeil = ScreenLockVeil.shared.cover(surfaceFeed) { [weak self] in self?.window }"),
