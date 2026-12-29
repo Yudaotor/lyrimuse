@@ -392,11 +392,31 @@ public enum EnrichTitleAliases {
         var count = 0                     // 本机条目数(E2 选代表用)
         var durations: [Double] = []
         var trustedLyrics: [TrustedLyrics] = []  // 可信的歌词(同一写法在几张专辑下的条目都收),正文到比对时才取、才剥
+
+        mutating func note(_ e: Entry, title t: String) {
+            count += 1
+            if t < title { title = t }
+            if let d = e.durationSecs, d > 0 { durations.append(d) }
+            guard EnrichTitleAliases.lyricsTrusted(e) else { return }
+            if let l = e.lyrics { trustedLyrics.append(.text(l)) } else if let r = e.lyricsRef { trustedLyrics.append(.stored(r)) }
+        }
     }
     private enum TrustedLyrics { case text(String), stored(LyricsRef) }
     private struct Bucket { var han: [String: Item] = [:]; var nonHan: [String: Item] = [:] }
-    private struct IDGroup { var han: [String: String] = [:]; var nonHan: [String: String] = [:]
-                             var hanDur: [Double] = []; var nonHanDur: [Double] = [] }
+    private struct IDGroup {
+        var han: [String: String] = [:], nonHan: [String: String] = [:]
+        var hanDur: [Double] = [], nonHanDur: [Double] = []
+
+        mutating func note(_ folded: String, title: String, duration: Double?, han isHan: Bool) {
+            if isHan {
+                han[folded] = min(han[folded] ?? title, title)
+                if let d = duration, d > 0 { hanDur.append(d) }
+            } else {
+                nonHan[folded] = min(nonHan[folded] ?? title, title)
+                if let d = duration, d > 0 { nonHanDur.append(d) }
+            }
+        }
+    }
 
     /// 推别名表。结构同旧静态表:`canonicalArtistKey → foldTitle(英文歌名) → 中文歌名原始写法`。
     /// - Parameter artistKey: 歌手分桶用的键函数。默认走 `PlayCountFold.canonicalArtistKey`(读全局的本机
@@ -427,31 +447,11 @@ public enum EnrichTitleAliases {
             let folded = PlayCountFold.foldTitle(title)
             let isHan = isHanTitled(title)
 
-            var bucket = buckets[artistKey] ?? Bucket()
-            var side = isHan ? bucket.han : bucket.nonHan
-            var item = side[folded] ?? Item(title: title)
-            item.count += 1
-            if title < item.title { item.title = title }
-            if let d = e.durationSecs, d > 0 { item.durations.append(d) }
-            if lyricsTrusted(e) {
-                if let l = e.lyrics { item.trustedLyrics.append(.text(l)) } else if let r = e.lyricsRef { item.trustedLyrics.append(.stored(r)) }
-            }
-            side[folded] = item
-            if isHan { bucket.han = side } else { bucket.nonHan = side }
-            buckets[artistKey] = bucket
-
+            // 两张分组表都原地改:取出来改完再放回去的话,每条都要把这个歌手的整张表拷一份,歌多的歌手越拷越慢。
+            let side: WritableKeyPath<Bucket, [String: Item]> = isHan ? \.han : \.nonHan
+            buckets[artistKey, default: Bucket()][keyPath: side][folded, default: Item(title: title)].note(e, title: title)
             for id in recordingIDs(e) {
-                var byID = idGroups[artistKey] ?? [:]
-                var g = byID[id] ?? IDGroup()
-                if isHan {
-                    if let existing = g.han[folded] { if title < existing { g.han[folded] = title } } else { g.han[folded] = title }
-                    if let d = e.durationSecs, d > 0 { g.hanDur.append(d) }
-                } else {
-                    if let existing = g.nonHan[folded] { if title < existing { g.nonHan[folded] = title } } else { g.nonHan[folded] = title }
-                    if let d = e.durationSecs, d > 0 { g.nonHanDur.append(d) }
-                }
-                byID[id] = g
-                idGroups[artistKey] = byID
+                idGroups[artistKey, default: [:]][id, default: IDGroup()].note(folded, title: title, duration: e.durationSecs, han: isHan)
             }
         }
 

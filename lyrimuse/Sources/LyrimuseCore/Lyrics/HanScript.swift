@@ -453,7 +453,7 @@ public enum PlayCountFold {
 
     /// 不套歌手、歌名两张别名表的族键(只归合唱首位、走 key 的折叠),等于两张表都给空表时的 baseFamilyKey。撤出表的键是它。
     public static func plainFamilyKey(artist: String, title: String) -> String {
-        key(artist: ArtistCredit.mergeArtist(artist), title: title)
+        key(artist: artistFold(artist).primary, title: title)
     }
 
     /// 专辑榜判同一张专辑的键:歌手跟 familyKey 同一把尺子(合唱归首位、罗马字艺名折到中文本名),专辑名走 foldTitle
@@ -509,7 +509,7 @@ public enum PlayCountFold {
     }
 
     /// 歌手写法 → 别名表与歌名别名表外层用的键(`stripSpaces(normalized(写法))`),不查别名表。
-    static func artistKey(_ artist: String) -> String {
+    package static func artistKey(_ artist: String) -> String {
         artistKeyMemo.value(for: artist) { stripSpaces(normalized($0)) }
     }
 
@@ -626,9 +626,9 @@ public enum PlayCountFold {
     }
 
     /// foldTitle 的结果按原串记住:它是纯函数(只看输入,词表和繁简变换都是固定的),一次约 20 微秒,大头是繁简变换;
-    /// 别名表(EnrichTitleAliases.derive)每算一轮要把一万多条歌名折好几遍,收听统计也反复折同一批歌名。全库不到一万种
-    /// 写法,上限两万平时清不到。见 15 章决策 27。
-    public static let foldMemo = BoundedMemo<String>(limit: 20_000)
+    /// 别名表(EnrichTitleAliases.derive)每算一轮要把全库歌名折好几遍,收听统计也反复折同一批歌名。上限要大过全库的歌名
+    /// 写法数(三万首的库约两万八千种):小于它的话每一轮都装满清空,等于没记。见 15 章决策 27、12 章决策 233。
+    public static let foldMemo = BoundedMemo<String>(limit: 60_000)
 
     public static func foldTitle(_ title: String) -> String {
         foldMemo.value(for: title, compute: computeFoldTitle)

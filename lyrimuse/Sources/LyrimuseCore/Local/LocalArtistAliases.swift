@@ -52,19 +52,26 @@ public enum LocalArtistAliases {
     /// 用一份(刚推出来、还没灌进全局的)歌手表算 `canonicalArtistKey`:跟 PlayCountFold.canonicalArtistKey
     /// 完全同一把尺子,只是查的表由参数给。EnrichCacheReader 推歌名表时用。
     public static func canonicalArtistKey(_ name: String, table: [String: String]) -> String {
-        let primary = ArtistCredit.mergeArtist(name)
-        let canon = table[artistKey(primary)] ?? primary
-        return PlayCountFold.stripSpaces(PlayCountFold.normalized(canon))
+        let primary = PlayCountFold.artistFold(name).primary
+        return PlayCountFold.artistKey(table[PlayCountFold.artistFold(primary).key] ?? primary)
     }
 
     public static func derive(caches: MusicBrainzCaches, entries: [EnrichTitleAliases.Entry]) -> [String: String] {
         var uf = UnionFind()
         // 键 → 见过的原始写法(归首位之后)及其本机曲目数
         var spellings: [String: [String: Int]] = [:]
-        func note(_ name: String, weight: Int = 0) -> String? {
+        // 归首位、折键一种写法只算一次。这张表跟着这一轮推断放掉,不用 `PlayCountFold` 那几张常驻的:MusicBrainz 别名只在
+        // 这里用,上万种写法会把常驻表挤满清空,也白占内存。见 12 章决策 233。
+        var folds: [String: (primary: String, key: String)] = [:]
+        func credited(_ name: String) -> (primary: String, key: String) {
+            if let known = folds[name] { return known }
             let primary = ArtistCredit.mergeArtist(name).trimmingCharacters(in: .whitespaces)
-            guard !primary.isEmpty else { return nil }
-            let key = artistKey(primary)
+            let value = (primary, primary.isEmpty ? "" : artistKey(primary))
+            folds[name] = value
+            return value
+        }
+        func note(_ name: String, weight: Int = 0) -> String? {
+            let (primary, key) = credited(name)
             guard !key.isEmpty else { return nil }
             spellings[key, default: [:]][primary, default: 0] += weight
             uf.add(key)
@@ -75,7 +82,7 @@ public enum LocalArtistAliases {
         /// 碎片去连边就是乱连(实测推出 `earth → アース`)。碎片不当边的端点;共现那条路不受影响
         /// (它按 enrich 条目自己的写法归首位,两侧都是同一套切法)。
         func single(_ name: String) -> Bool {
-            ArtistCredit.mergeArtist(name).trimmingCharacters(in: .whitespaces) == name.trimmingCharacters(in: .whitespaces)
+            credited(name).primary == name.trimmingCharacters(in: .whitespaces)
         }
         func usable(_ alias: String) -> Bool {
             let squeezed = PlayCountFold.stripSpaces(alias)

@@ -1476,6 +1476,14 @@ func runLastfmTests() {
         let titles = ["愛在什麼地方都有（Love Is Everywhere）", "月食 The Weeping Woman", "Song (2014 Remaster)"]
         expectEqual(titles.map(PlayCountFold.foldTitle), titles.map(PlayCountFold.foldTitle), "记忆表: 折叠歌名第二次跟第一次一样")
         expectEqual(PlayCountFold.foldMemo.count > 0, true, "记忆表: 折叠歌名记下来了")
+        // 三万首的库约两万八千种歌名写法:上限比它小,别名推断每一轮都把表装满清空、等于没记
+        expectEqual(PlayCountFold.foldMemo.limit >= 50_000, true, "记忆表: 折叠歌名的上限装得下大库")
+        // 别名推断里的 MusicBrainz 名字只在那一轮记,不占常驻的歌手折叠表
+        let folds = PlayCountFold.artistFoldMemo.count
+        let names = (0..<40).map { "Aliasmemo \($0)" }
+        let derived = LocalArtistAliases.derive(caches: .init(primaryAliases: ["记忆表歌手": names]), entries: [])
+        expectEqual(derived.count, 40, "记忆表: 四十个别名都归到同一位歌手")
+        expectEqual(PlayCountFold.artistFoldMemo.count, folds, "记忆表: 推歌手别名不往常驻表里加名字")
     }
 
     // ---- PlayCountFold:写法索引的折叠键(数据驱动合并的地基) ----
