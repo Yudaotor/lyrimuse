@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 )
@@ -87,6 +88,12 @@ func testWriteTable(t *testing.T, path string, entries []testLDBEntry, perBlock 
 		}
 		return entries[i].seq > entries[j].seq // 同一个 user key 新版本在前
 	})
+	testWriteTableInOrder(t, path, entries, perBlock, compress)
+}
+
+// testWriteTableInOrder 同上,但条目照给的次序写,不重排:造不按字节序排的库用。
+func testWriteTableInOrder(t *testing.T, path string, entries []testLDBEntry, perBlock int, compress bool) {
+	t.Helper()
 	var file bytes.Buffer
 	writeBlock := func(content []byte) (off, size uint64) {
 		off = uint64(file.Len())
@@ -236,6 +243,125 @@ func TestLDBGetSkipsBrokenFiles(t *testing.T) {
 	}
 	if got := ldbGet(filepath.Join(dir, "no-such-dir"), [][]byte{[]byte("ok")}); len(got) != 0 {
 		t.Errorf("目录不存在该返回空")
+	}
+}
+
+// testWriteManifest 写 CURRENT 和一份只有开头那条记录的 MANIFEST,记录里第一个字段是排序规则的名字。
+func testWriteManifest(t *testing.T, dir, comparator string) {
+	t.Helper()
+	edit := append([]byte{1, byte(len(comparator))}, comparator...)
+	edit = append(edit, 2, 0, 3, 2, 4, 0) // 后面照例还有别的字段
+	rec := append([]byte{0, 0, 0, 0, byte(len(edit)), 0, 1}, edit...)
+	for name, b := range map[string][]byte{"CURRENT": []byte("MANIFEST-000007\n"), "MANIFEST-000007": rec} {
+		if err := os.WriteFile(filepath.Join(dir, name), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// testGreenbaseKeys 是 Spotify 库里的 key,次序照真库里的排法手写,不经被测的比较函数。
+func testGreenbaseKeys() []string {
+	seg := func(s string) string { return string(binary.AppendUvarint(nil, uint64(len(s)))) + s + "#" }
+	return []string{
+		"!cit#art#" + seg("tag") + seg("") + seg("x"),
+		"!cit#art#" + seg("tag") + seg("a"),
+		"!cit#art#" + seg("tag") + seg("a") + seg("x"), // 段少的在前
+		"!col#col#" + seg("z"),
+		"!col#col.trk#" + seg("a"),
+		"!pl#slc#" + seg("spotify:collection:tracks"),              // 长度字节 0x19
+		"!pl#slc#" + seg("spotify:list:"+strings.Repeat("m", 120)), // 长度 133,varint 两字节
+		"!pl#slc#" + seg("spotify:list:popular-release-segments"),
+		"!pl#slc#" + seg("spotify:playlist:37i9dQZF1DX0Aaer4Jzfgm"),
+		"!pl#slc#" + seg("spotify:user:31yltk2jdofve6pudvdxy4whhmle"), // 长度字节比下一条大
+		"!pl#slc#" + seg("spotify:user:spotify"),
+		"!pl#slc#" + seg("spotify:user:spotify2"),
+		"!xmeta#cache#" + seg("\x2a") + seg("spotify:track:0000000000000000000000"),
+		"!xmeta#cache#" + seg("\xd2") + seg("spotify:episode:0000000000000000000000"),
+		"!xmeta#cache#" + seg("\xd2") + seg("spotify:track:0000000000000000000000"),
+		"#pl#slc#items#" + seg("spotify:album:3rR7KqSI17tLhJCmwkLhrU") + seg("spotify:list:recents:main"), // 长度字节比下一条大
+		"#pl#slc#items#" + seg("spotify:track:1") + seg("spotify:playlist:2"),
+		"#pl#slc#items#" + seg("spotify:track:12") + seg("spotify:album:1"),
+		"/col#options#art#db_version",
+	}
+}
+
+// Spotify 的库不按字节序排:按它的规则二分,每个 key 都查得到,没有的照样查不到。
+func TestLDBGetFollowsSpotifyKeyOrder(t *testing.T) {
+	keys := testGreenbaseKeys()
+	for _, perBlock := range []int{1, 2, 5} {
+		dir := t.TempDir()
+		var entries []testLDBEntry
+		for i, k := range keys {
+			entries = append(entries, testLDBEntry{key: k, seq: uint64(i + 1), value: "v" + k})
+		}
+		testWriteTableInOrder(t, filepath.Join(dir, "000001.ldb"), entries, perBlock, true)
+		missing := 0
+		for _, k := range keys {
+			if ldbGet(dir, [][]byte{[]byte(k)})[k] == nil {
+				missing++
+			}
+		}
+		if missing == 0 {
+			t.Errorf("每块 %d 条:没有 MANIFEST 时按字节序查,这组 key 该有查不到的,否则测不出排序规则", perBlock)
+		}
+		testWriteManifest(t, dir, "greenbase.KeyComparator")
+		batch := [][]byte{[]byte("!pl#slc#\x03abc#")}
+		for _, k := range keys {
+			if got := ldbGet(dir, [][]byte{[]byte(k)}); string(got[k]) != "v"+k {
+				t.Errorf("每块 %d 条:单查 %q 得到 %q", perBlock, k, got[k])
+			}
+			batch = append(batch, []byte(k))
+		}
+		if got := ldbGet(dir, batch); len(got) != len(keys) {
+			t.Errorf("每块 %d 条:一起查得到 %d 条,期望 %d", perBlock, len(got), len(keys))
+		}
+	}
+}
+
+func TestLDBGreenbaseCompare(t *testing.T) {
+	keys := testGreenbaseKeys()
+	sign := func(n int) int { return min(1, max(-1, n)) }
+	for i, a := range keys {
+		for j, b := range keys {
+			if got, want := sign(ldbGreenbaseCompare([]byte(a), []byte(b))), sign(i-j); got != want {
+				t.Errorf("比较 %q 和 %q 得到 %d,期望 %d", a, b, got, want)
+			}
+		}
+	}
+	// 形状不对的段不越界,跟自己相等、跟别的不等。
+	broken := []string{"", "!", "!a#", "!a#b#", "!a#b#\x05ab#", "!a#b#\x02ab", "!a#b#\x02ab#", "!a#b#\x02abc", "!a#b#\xff", "!a#b#\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01#"}
+	for i, a := range broken {
+		for j, b := range broken {
+			if got := ldbGreenbaseCompare([]byte(a), []byte(b)); (got == 0) != (i == j) {
+				t.Errorf("比较 %q 和 %q 得到 %d", a, b, got)
+			}
+		}
+	}
+}
+
+// 排序规则的名字从 MANIFEST 开头读;别的库和读不出来的都按字节序。
+func TestLDBComparatorName(t *testing.T) {
+	for _, name := range []string{"greenbase.KeyComparator", "leveldb.BytewiseComparator"} {
+		dir := t.TempDir()
+		testWriteManifest(t, dir, name)
+		if got := ldbComparatorName(dir); got != name {
+			t.Errorf("得到 %q,期望 %q", got, name)
+		}
+		greenbase := ldbDirCompare(dir)([]byte("!a#b#\x02ab#"), []byte("!a#b#\x01b#")) < 0
+		if want := name == "greenbase.KeyComparator"; greenbase != want {
+			t.Errorf("%s:按段内容比 = %v,期望 %v", name, greenbase, want)
+		}
+	}
+	for _, manifest := range [][]byte{nil, {1, 2, 3}, {0, 0, 0, 0, 9, 0, 1, 1, 200, 1, 'x'}, {0, 0, 0, 0, 3, 0, 1, 2, 1, 'x'}} {
+		dir := t.TempDir()
+		testWriteManifest(t, dir, "x")
+		_ = os.WriteFile(filepath.Join(dir, "MANIFEST-000007"), manifest, 0o644)
+		if got := ldbComparatorName(dir); got != "" {
+			t.Errorf("坏的 MANIFEST %v 得到 %q", manifest, got)
+		}
+	}
+	if got := ldbComparatorName(t.TempDir()); got != "" {
+		t.Errorf("没有 CURRENT 得到 %q", got)
 	}
 }
 

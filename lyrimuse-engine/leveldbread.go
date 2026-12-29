@@ -39,6 +39,11 @@ import (
 // 放删除标记的那个文件先被删了,旧文件里那条旧值就会被当成现值读出来。只是一瞬间的脏读(下一次读就对了),
 // 读出来的也只是预取 / 队列这类提示性数据,认了这个窗口,不为它去解析 MANIFEST。
 //
+// ## 排序规则
+//
+// 二分索引块、在块里提前收住,都得按写这个库的程序的次序比 key。规则的名字在 MANIFEST 开头(见 ldbDirCompare):
+// 多数库按字节序,Spotify 的 primary.ldb 用它自己的 greenbase.KeyComparator(见 ldbGreenbaseCompare)。
+//
 // 格式依据:LevelDB 的 table_format.md / log_format.md;Snappy 的 format_description.txt。
 
 // ldbMaxFileBytes:单个文件的读入上限。实测 Spotify 的 .ldb 在 2MB 上下,.log 也是 2MB 级;
@@ -65,12 +70,12 @@ func ldbGet(dir string, keys [][]byte) map[string][]byte {
 			sorted = append(sorted, k)
 		}
 	}
-	sort.Slice(sorted, func(i, j int) bool { return bytes.Compare(sorted[i], sorted[j]) < 0 })
-
 	ents, err := os.ReadDir(dir)
 	if err != nil {
 		return nil
 	}
+	compare := ldbDirCompare(dir)
+	sort.Slice(sorted, func(i, j int) bool { return compare(sorted[i], sorted[j]) < 0 })
 	best := map[string]ldbValue{}
 	keep := func(k []byte, v ldbValue) {
 		if cur, ok := best[string(k)]; !ok || v.seq > cur.seq {
@@ -83,7 +88,7 @@ func ldbGet(dir string, keys [][]byte) map[string][]byte {
 		switch {
 		case ldbIsTable(name):
 			// 读失败(被合并掉 / 格式不认识)就跳过这个文件
-			_ = ldbSafely(path, func() error { return ldbTableLookup(path, sorted, keep) })
+			_ = ldbSafely(path, func() error { return ldbTableLookup(path, sorted, compare, keep) })
 		case strings.HasSuffix(name, ".log"):
 			_ = ldbSafely(path, func() error { return ldbLogScan(path, func(k []byte) bool { return want[string(k)] }, keep) })
 		}
@@ -351,7 +356,7 @@ type ldbIndexHandle struct {
 	off, size uint64
 }
 
-// ldbTableIndex 读 SSTable 的尾部与索引块,交回全部数据块的位置(按 key 升序)。
+// ldbTableIndex 读 SSTable 的尾部与索引块,交回全部数据块的位置(按这个库自己的 key 次序)。
 func ldbTableIndex(f io.ReaderAt, size int64) ([]ldbIndexHandle, error) {
 	if size < 48 {
 		return nil, errors.New("leveldb: short table")
@@ -380,7 +385,8 @@ func ldbTableIndex(f io.ReaderAt, size int64) ([]ldbIndexHandle, error) {
 		user, _, _, ok := ldbSplitInternalKey(k)
 		off, size, _, ok2 := ldbBlockHandle(v)
 		if ok && ok2 {
-			handles = append(handles, ldbIndexHandle{sep: append([]byte(nil), user...), off: off, size: size})
+			// 不用拷:ldbBlockEntries 每条 key 要么新分配、要么是上一条的前缀,给出来之后不再改写。
+			handles = append(handles, ldbIndexHandle{sep: user, off: off, size: size})
 		}
 		return true
 	}); err != nil {
@@ -389,12 +395,109 @@ func ldbTableIndex(f io.ReaderAt, size int64) ([]ldbIndexHandle, error) {
 	return handles, nil
 }
 
-// ldbTableLookup 在一个 SSTable 里查 sorted(已按字节序排好)这些 key。
+// ---- 排序规则 ----
+
+// ldbDirCompare 给这个库的 key 比较函数。只认得出 Spotify 那一种,别的名字和读不到 MANIFEST 时都按字节序。
+func ldbDirCompare(dir string) func(a, b []byte) int {
+	if ldbComparatorName(dir) == "greenbase.KeyComparator" {
+		return ldbGreenbaseCompare
+	}
+	return bytes.Compare
+}
+
+// ldbComparatorName 读 CURRENT 指着的那份 MANIFEST 的开头:第一条记录的第一个字段(tag 1)就是排序规则的名字。
+// 只读开头几百字节,MANIFEST 本身可以有几百 KB。读不出来为 ""。
+func ldbComparatorName(dir string) string {
+	currentPath := filepath.Join(dir, "CURRENT")
+	current, err := os.ReadFile(currentPath)
+	if err != nil {
+		noteFileErr("read", currentPath, err)
+		return ""
+	}
+	manifest := filepath.Join(dir, filepath.Base(strings.TrimSpace(string(current))))
+	f, err := os.Open(manifest)
+	if err != nil {
+		noteFileErr("read", manifest, err)
+		return ""
+	}
+	defer f.Close()
+	head := make([]byte, 256)
+	n, _ := io.ReadFull(f, head)
+	const recordHeader = 7
+	if n < recordHeader+2 || head[recordHeader] != 1 {
+		return ""
+	}
+	name := head[recordHeader+1 : n]
+	size, m := binary.Uvarint(name)
+	if m <= 0 || size > uint64(len(name)-m) {
+		return ""
+	}
+	return string(name[m : m+int(size)])
+}
+
+// ldbGreenbaseCompare 是 Spotify 的 greenbase.KeyComparator。key 由表名和若干段组成:`!库#表#` 或 `#库#表#索引#`,
+// 后面每段是「varint 长度 + 内容 + `#`」。表名按字节比,各段依次只比内容,长度字节不参与;一边先完的排前面。
+// 不是这种形状的 key(如 `/col#options#…`)整串按字节比。依据见 09 章决策 564。
+func ldbGreenbaseCompare(a, b []byte) int {
+	head := ldbGreenbaseHead(a)
+	if head == 0 || len(b) < head || !bytes.Equal(a[:head], b[:head]) {
+		return bytes.Compare(a, b)
+	}
+	ra, rb := a[head:], b[head:]
+	for len(ra) > 0 && len(rb) > 0 {
+		sa, na, ok1 := ldbGreenbaseSegment(ra)
+		sb, nb, ok2 := ldbGreenbaseSegment(rb)
+		if !ok1 || !ok2 {
+			return bytes.Compare(ra, rb)
+		}
+		if c := bytes.Compare(sa, sb); c != 0 {
+			return c
+		}
+		ra, rb = na, nb
+	}
+	return len(ra) - len(rb)
+}
+
+// ldbGreenbaseHead 给表名那一截的长度(含结尾的 `#`),不是这种 key 为 0。
+func ldbGreenbaseHead(k []byte) int {
+	if len(k) == 0 {
+		return 0
+	}
+	names := 0
+	switch k[0] {
+	case '!':
+		names = 2
+	case '#':
+		names = 3
+	default:
+		return 0
+	}
+	for i := 1; i < len(k); i++ {
+		if k[i] == '#' {
+			if names--; names == 0 {
+				return i + 1
+			}
+		}
+	}
+	return 0
+}
+
+// ldbGreenbaseSegment 切下一段的内容,rest 是它后面的部分。
+func ldbGreenbaseSegment(k []byte) (content, rest []byte, ok bool) {
+	size, n := binary.Uvarint(k)
+	if n <= 0 || size >= uint64(len(k)-n) || k[n+int(size)] != '#' {
+		return nil, nil, false
+	}
+	end := n + int(size)
+	return k[n:end], k[end+1:], true
+}
+
+// ldbTableLookup 在一个 SSTable 里查 sorted 这些 key。compare 必须是写这个库时用的排序规则,用错了不报错、只会漏。
 //
 // 索引块的每一条是「≥ 该数据块最后一个 key 的分隔 key → 数据块位置」,按序排列。所以一个 key
 // 只可能落在第一个分隔 key ≥ 它的那个块里 —— 同一个 user key 的多个版本恰好跨块时,会接着落进
 // 后面的块,这里继续往后看,直到块的第一个 key 已经比它大为止。
-func ldbTableLookup(path string, sorted [][]byte, keep func([]byte, ldbValue)) error {
+func ldbTableLookup(path string, sorted [][]byte, compare func(a, b []byte) int, keep func([]byte, ldbValue)) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
@@ -411,7 +514,7 @@ func ldbTableLookup(path string, sorted [][]byte, keep func([]byte, ldbValue)) e
 	}
 	decoded := map[int][]byte{}
 	for _, want := range sorted {
-		start := sort.Search(len(handles), func(i int) bool { return bytes.Compare(handles[i].sep, want) >= 0 })
+		start := sort.Search(len(handles), func(i int) bool { return compare(handles[i].sep, want) >= 0 })
 		for bi := start; bi < len(handles); bi++ {
 			blk, done := decoded[bi]
 			if !done {
@@ -427,7 +530,7 @@ func ldbTableLookup(path string, sorted [][]byte, keep func([]byte, ldbValue)) e
 				if !ok {
 					return true
 				}
-				switch c := bytes.Compare(user, want); {
+				switch c := compare(user, want); {
 				case c == 0:
 					keep(want, ldbValue{seq: seq, value: append([]byte(nil), v...), deleted: typ == 0})
 				case c > 0:
