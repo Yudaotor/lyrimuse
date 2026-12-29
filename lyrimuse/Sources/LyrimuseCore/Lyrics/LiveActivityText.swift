@@ -2,9 +2,9 @@ import CoreGraphics
 import Foundation
 import LyrimuseCoreBase
 
-/// 实时活动胶囊右侧那块字怎么分行、长句怎么拆段。
+/// 实时活动胶囊里的字、点开后卡片上的字怎么分行,长句怎么拆段。
 ///
-/// 胶囊右侧最多两行、不能滚动,所以这个面固定拆长句,不跟「长句拆开」开关走:一段就是胶囊里的两行。
+/// 胶囊不能滚动,所以这个面固定拆长句,不跟「长句拆开」开关走:一段就是胶囊里放得下的那几行。
 public enum LiveActivityText {
     /// 一行的宽(pt)。扩展里 `CompactText` 的宽写死成同一个数,两处一起改。
     public static let rowWidth: CGFloat = 118
@@ -17,6 +17,123 @@ public enum LiveActivityText {
     /// (App 侧是有上限的 `OverlayNaturalWidth`)。这里别再存一份:预算开着开关就一直在,只增不减。
     public static func budget(key: AnyHashable, measure: @escaping (String) -> CGFloat) -> LineLayoutBudget {
         LineLayoutBudget(key: key, maxWidth: rowWidth * 2) { layoutWidth($0, measure: measure) }
+    }
+
+    /// 按胶囊样式断句的预算:「歌词和副行」一段一行(第二行是副行),「加宽」一段四行(左右各两行)。
+    /// `secondaryMeasure` 量副行的字:译文一行放不下时跟着歌词的段一起拆。
+    public static func budget(key: AnyHashable, pill: LiveActivityPillStyle, secondaryMeasure: @escaping (String) -> CGFloat,
+                              measure: @escaping (String) -> CGFloat) -> LineLayoutBudget {
+        switch pill {
+        case .coverAndLyrics:
+            return budget(key: key, measure: measure)
+        case .lyricsAndSecondary:
+            return LineLayoutBudget(key: key, main: .init(maxWidth: rowWidth, measure: measure),
+                                    translation: .init(maxWidth: rowWidth - 2, measure: secondaryMeasure))
+        case .wide:
+            let limit = wideRowWidth * CGFloat(wideRows)
+            return LineLayoutBudget(key: key, maxWidth: limit) { text in
+                let whole = measure(text)
+                guard whole > rowWidth else { return whole }
+                return fitRanges(text, width: wideRowWidth, maxRows: wideRows, measure: measure) != nil ? min(whole, limit) : max(whole, limit + 1)
+            }
+        }
+    }
+
+    /// 「加宽」最多几行。两行以内用跟别的样式一样的字号,左右各一行;再多就换小一号的字,先排满左边两行再排右边。
+    public static let wideRows = 4
+    /// 小一号的字一行放得下多宽,折算成量宽那个字号(12)下的数。扩展里小字号写死成 `wideSmallSize`,两处一起改。
+    static let wideRowWidth: CGFloat = rowWidth * 12 / CGFloat(wideSmallSize) * 0.98
+    public static let wideSmallSize = 10.8
+
+    /// 「加宽」怎么分行:一行、左右各一行、三四行小字,哪种放得下用哪种。都放不下的(断不开的长词)按四行装,由扩展截断。
+    static func wideRanges(_ text: String, measure: (String) -> CGFloat) -> [Range<Int>] {
+        fitRanges(text, width: rowWidth, maxRows: 2, measure: measure)
+            ?? fitRanges(text, width: wideRowWidth, maxRows: wideRows, measure: measure)
+            ?? rowRanges(text, measure: measure)
+    }
+
+    /// 胶囊里的字怎么分行。
+    public static func pillRanges(_ text: String, pill: LiveActivityPillStyle, measure: (String) -> CGFloat) -> [Range<Int>] {
+        switch pill {
+        case .coverAndLyrics: return rowRanges(text, measure: measure)
+        case .lyricsAndSecondary:
+            let characters = Array(text)
+            let all = trimmedRange(characters, 0..<characters.count)
+            return all.isEmpty ? [] : [all]
+        case .wide: return wideRanges(text, measure: measure)
+        }
+    }
+
+    /// 卡片一行放得下多宽。量出来的宽跟系统排出来的差一点点就会冒出省略号,留几个点。
+    public static let cardWidth = CGFloat(LiveActivityCardMetrics.contentWidth) - 6
+
+    /// 卡片上的副行:一行放得下用大字,放不下换小字折两行(换行符隔开),再长的第二行由扩展截断。
+    public static func secondaryRows(_ text: String, style: LiveActivityCardStyle, measure: (String, LiveActivityCardFont) -> CGFloat) -> String {
+        let text = text.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        let sizes = LiveActivityCardMetrics.secondarySizes(style)
+        if measure(text, .init(size: sizes.single, isBold: false)) <= cardWidth { return text }
+        let small = LiveActivityCardFont(size: sizes.wrapped, isBold: false)
+        let rows = fitRows(text, width: cardWidth, maxRows: 2) { measure($0, small) }
+            ?? overflowRows(text, width: cardWidth) { measure($0, small) }
+        return rows.joined(separator: "\n")
+    }
+
+    /// 两行也放不下:第一行尽量装满,剩下的全在第二行。
+    private static func overflowRows(_ text: String, width: CGFloat, measure: (String) -> CGFloat) -> [String] {
+        let tokens = LyricsSegmenter.textTokens(text)
+        var head = ""
+        for (k, token) in tokens.enumerated() {
+            guard measure(head + token) <= width else {
+                return k == 0 ? [text] : [head.trimmingCharacters(in: .whitespaces), tokens[k...].joined()]
+            }
+            head += token
+        }
+        return [text]
+    }
+
+    /// 歌词列表、大字歌词的当前这一句按多大的字分几行:整句放得下就用整句,放不下用胶囊里的那一段。都放不下时 nil。
+    public static func cardRanges(whole: String, segment: String, style: LiveActivityCardStyle,
+                           measure: (String, LiveActivityCardFont) -> CGFloat) -> (isWhole: Bool, size: Int, ranges: [Range<Int>])? {
+        let options: [(size: Int, rows: Int)] = style == .focus ? [(25, 2), (17, 3)] : [(LiveActivityCardMetrics.listLyricSize, 3)]
+        for (isWhole, text) in [(true, whole), (false, segment)] {
+            for option in options {
+                let font = LiveActivityCardFont(size: option.size, isBold: true)
+                if let ranges = fitRanges(text, width: cardWidth, maxRows: option.rows, measure: { measure($0, font) }), !ranges.isEmpty {
+                    return (isWhole, option.size, ranges)
+                }
+            }
+        }
+        return nil
+    }
+
+    /// 用最少的行数把一段字排进 `width`,各行尽量匀称,一个词比整行还宽时按字切开;`maxRows` 行还放不下时 nil。
+    static func fitRanges(_ text: String, width: CGFloat, maxRows: Int, measure: (String) -> CGFloat) -> [Range<Int>]? {
+        guard let pieces = fitRows(text, width: width, maxRows: maxRows, measure: measure) else { return nil }
+        let characters = Array(text)
+        var offset = 0
+        return pieces.map { piece in
+            while offset < characters.count, characters[offset].isWhitespace { offset += 1 }
+            defer { offset += piece.count }
+            return offset..<min(offset + piece.count, characters.count)
+        }
+    }
+
+    /// 同上,直接给每一行的字。
+    static func fitRows(_ text: String, width: CGFloat, maxRows: Int, measure: (String) -> CGFloat) -> [String]? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        let whole = measure(trimmed)
+        if whole <= width { return [trimmed] }
+        // 连匀着摊都超宽的行数不用试。
+        guard maxRows > 1, whole <= width * CGFloat(maxRows) * 1.02 else { return nil }
+        let breaks = LyricsSegmenter.WordBreaks(text: trimmed, script: Romanizer.script(ofLine: trimmed, song: .other))
+        return withoutActuallyEscaping(measure) { measure in
+            let row = LineLayoutBudget.Row(maxWidth: width, measure: measure)
+            for parts in max(2, Int((whole / width).rounded(.down)))...maxRows {
+                if let rows = LyricsSegmenter.splitText(trimmed, parts: parts, row: row, maxWidth: width, wordBreaks: breaks) { return rows }
+            }
+            return nil
+        }
     }
 
     /// 给断句用的宽:放得下两行,当且仅当它不超过 `rowWidth` 的两倍。
@@ -121,5 +238,16 @@ public enum LiveActivityText {
             return LyricsSegmenter.Segment(firstLine: segments[k].firstLine, lastLine: segments[k].lastLine,
                                            part: part.starting(at: starts[k]))
         }
+    }
+}
+
+/// 量卡片上的字用哪种字体:粗体是歌词,另一种(中等粗细)是副行。
+public struct LiveActivityCardFont: Hashable, Sendable {
+    public let size: Int
+    public let isBold: Bool
+
+    public init(size: Int, isBold: Bool) {
+        self.size = size
+        self.isBold = isBold
     }
 }

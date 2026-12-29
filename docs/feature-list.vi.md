@@ -349,10 +349,21 @@ Một khung kiểu Dynamic Island cạnh notch ở đầu màn hình; máy Mac k
 
 ### Hoạt động trực tiếp
 
-Ảnh bìa và dòng lời hiện tại hiển thị dưới dạng Hoạt động trực tiếp của macOS: trong Dynamic Island trên các mẫu MacBook Pro có Dynamic Island, hoặc trong một khung nhỏ trên thanh menu với các máy Mac khác. Từng chữ sáng lên theo tiếng hát. Bấm vào để mở thẻ có tên bài hát, nghệ sĩ, dòng hiện tại và tiến trình phát. Khung tự biến mất sau khi tạm dừng 30 giây. Cần macOS 27.3 trở lên và máy Mac dùng Apple Silicon.
+Ảnh bìa và dòng lời hiện tại hiển thị dưới dạng Hoạt động trực tiếp của macOS: trong Dynamic Island trên các mẫu MacBook Pro có Dynamic Island, hoặc trong một khung nhỏ trên thanh menu với các máy Mac khác. Từng chữ sáng lên theo tiếng hát. Bấm vào để mở thẻ có tên bài hát, nghệ sĩ, dòng hiện tại và tiến trình phát. Thẻ và khung nhỏ đều có ba kiểu, và bạn chọn được những gì hiển thị trên thẻ. Khung tự biến mất sau khi tạm dừng 30 giây. Cần macOS 27.3 trở lên và máy Mac dùng Apple Silicon.
 
 - Tắt theo mặc định
 - Cài đặt: Hiển thị lời › Hoạt động trực tiếp › Hoạt động trực tiếp
+- Cài đặt: Hiển thị lời › Hoạt động trực tiếp › Kiểu
+- Cài đặt: Hiển thị lời › Hoạt động trực tiếp › Nội dung thẻ
+- Cài đặt: Hiển thị lời › Hoạt động trực tiếp › Nội dung thẻ › Số dòng
+- Cài đặt: Hiển thị lời › Hoạt động trực tiếp › Nội dung thẻ › Dòng phụ
+- Cài đặt: Hiển thị lời › Hoạt động trực tiếp › Nội dung thẻ › Ảnh bìa
+- Cài đặt: Hiển thị lời › Hoạt động trực tiếp › Nội dung thẻ › Tên bài và nghệ sĩ
+- Cài đặt: Hiển thị lời › Hoạt động trực tiếp › Nội dung thẻ › Lời bài hát
+- Cài đặt: Hiển thị lời › Hoạt động trực tiếp › Nội dung thẻ › Màu theo ảnh bìa
+- Cài đặt: Hiển thị lời › Hoạt động trực tiếp › Nội dung thẻ › Thanh tiến trình
+- Cài đặt: Hiển thị lời › Hoạt động trực tiếp › Nội dung thẻ › Thời gian
+- Cài đặt: Hiển thị lời › Hoạt động trực tiếp › Khung trên thanh menu › Hiện
 
 <a id="feature-menu-bar-lyrics"></a>
 
@@ -1085,7 +1096,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 407 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 418 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1369,6 +1380,23 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 407
 ### Hiển thị lời › Hoạt động trực tiếp
 
 - **Hoạt động trực tiếp**: Lời hiện trong Dynamic Island, hoặc trên thanh menu với máy Mac không có Dynamic Island
+- **Kiểu**
+- **Nội dung thẻ**
+
+### Hiển thị lời › Hoạt động trực tiếp › Nội dung thẻ
+
+- **Số dòng**
+- **Dòng phụ**
+- **Ảnh bìa**
+- **Tên bài và nghệ sĩ**
+- **Lời bài hát**
+- **Màu theo ảnh bìa**
+- **Thanh tiến trình**
+- **Thời gian**
+
+### Hiển thị lời › Hoạt động trực tiếp › Khung trên thanh menu
+
+- **Hiện**
 
 ### Hiển thị lời › Touch Bar
 

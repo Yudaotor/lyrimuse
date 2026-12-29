@@ -4,26 +4,26 @@ import SwiftUI
 
 /// 「歌词显示 › 实时活动」那一段的预览:一小片屏幕顶端,菜单栏里是实时活动平时的样子,下面是点开后的卡片。
 ///
-/// 真的那一份由系统在另一个进程里画(`LiveActivity/Widget.swift`),这里照它的尺寸和字号 1:1 仿一份,那边改了这里一起改。
+/// 用的就是扩展里那几个视图(`LiveActivityPillViews.swift`、`LiveActivityCardViews.swift`),只有底和圆角是照系统的样子补的。
 /// 静态:内容是示例,不跟播放走,也不演逐字变亮(全仓预览的原则,见 `SectionPreviewBars` 头注)。
 /// 有岛屏时画在岛里,没有时画在菜单栏右边的图标之间,跟系统的摆法一致。
 struct LiveActivityPreviewStage: View {
     private static let menuBarHeight: CGFloat = 24
     private static let islandBarHeight: CGFloat = 38
-    private static let cardWidth: CGFloat = 326
     private static let stageCornerRadius: CGFloat = 12
 
     @StateObject private var islandScreens = IslandScreenObserver()
     @ObservedObject private var menuBarAppearance = MenuBarAppearanceStore.shared
     @ObservedObject private var settings = AppSettings.shared
 
+    private var state: LiveActivityState { LiveActivityPreviewSample.state(settings.liveActivityCardStyle, settings: settings) }
     private var onIslandScreen: Bool { islandScreens.hasIslandScreen }
     private var barHeight: CGFloat { onIslandScreen ? Self.islandBarHeight : Self.menuBarHeight }
 
     var body: some View {
         VStack(spacing: 12) {
             menuBar
-            card.padding(.horizontal, 12)
+            LiveActivityPreviewCard(state: state)
         }
         .padding(.bottom, 16)
         .frame(maxWidth: .infinity)
@@ -34,7 +34,7 @@ struct LiveActivityPreviewStage: View {
             }
         }
         .overlay(alignment: .bottomLeading) {
-            PreviewOffBadge(isOn: settings.showLiveActivity).padding(12)
+            PreviewOffBadge(isOn: settings.showLiveActivity).padding(8)
         }
         .clipShape(NotchHangingShape(bottomCornerRadius: Self.stageCornerRadius))
         .environment(\.colorScheme, menuBarAppearance.colorScheme)
@@ -64,83 +64,125 @@ struct LiveActivityPreviewStage: View {
         .overlay { if onIslandScreen { island } }
     }
 
-    /// 普通菜单栏里的胶囊。
+    /// 普通菜单栏里的胶囊,系统按 0.8 倍画。
     private var pill: some View {
-        HStack(spacing: 0) {
-            LiveActivityPreviewCover(side: 20).padding(.leading, 5).padding(.trailing, 1)
-            compactText(size: 10)
+        ScaledToSize(scale: LiveActivityPreviewSample.scale) {
+            HStack(spacing: 0) {
+                LiveActivityPillLeading(state: state, isStale: false)
+                LiveActivityPillTrailing(state: state, isStale: false)
+            }
+            .padding(.horizontal, 5)
+            .frame(height: 28)
+            .modifier(LiveActivityPreviewSurface(shape: Capsule(), color: Color(white: 0.08)))
         }
-        .frame(height: 22)
-        .background(Capsule().fill(Color(white: 0.08)))
-        .environment(\.colorScheme, .dark)
-        .fixedSize()
     }
 
     /// 岛屏上摄像头孔两侧。
     private var island: some View {
         HStack(spacing: 0) {
-            LiveActivityPreviewCover(side: 24).padding(.leading, 6)
+            LiveActivityPillLeading(state: state, isStale: false)
             Color.clear.frame(width: 64)
-            compactText(size: 12)
+            LiveActivityPillTrailing(state: state, isStale: false)
         }
         .frame(height: 32)
-        .background(Capsule().fill(Color.black))
-        .environment(\.colorScheme, .dark)
+        .modifier(LiveActivityPreviewSurface(shape: Capsule(), color: .black))
         .fixedSize()
-    }
-
-    private func compactText(size: CGFloat) -> some View {
-        let rows = LiveActivityText.rows(L10n.t("这里是一句歌词示例")) { LineLayoutBudgets.liveActivityWidth($0) }
-        return VStack(alignment: .leading, spacing: -1) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { Text($1).lineLimit(1).minimumScaleFactor(0.85) }
-        }
-        .font(.system(size: size, weight: .semibold))
-        .foregroundStyle(.white)
-        .frame(width: LiveActivityText.rowWidth, alignment: .leading)
-        .padding(.leading, 3)
-        .padding(.trailing, 8)
-    }
-
-    private var card: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                LiveActivityPreviewCover(side: 44)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.t("歌名")).font(.headline)
-                    Text(L10n.t("歌手")).font(.subheadline).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .lineLimit(1)
-            Text(L10n.t("这里是一句歌词示例")).font(.title3.weight(.semibold)).lineLimit(2)
-            VStack(spacing: 4) {
-                ProgressView(value: 0.38).progressViewStyle(.linear).tint(.white)
-                HStack {
-                    Text(verbatim: "1:32")
-                    Spacer(minLength: 0)
-                    Text(verbatim: "4:03")
-                }
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-            }
-        }
-        .foregroundStyle(.white)
-        .padding(16)
-        .frame(maxWidth: Self.cardWidth)
-        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(white: 0.08)))
-        .environment(\.colorScheme, .dark)
     }
 }
 
-private struct LiveActivityPreviewCover: View {
-    let side: CGFloat
+/// 设置里画的实时活动:示例歌按此刻的设置走一遍真的那条路(`LiveActivityFrame.make`),再用扩展的那几个视图画。
+@MainActor
+enum LiveActivityPreviewSample {
+    /// 系统在菜单栏上按这个倍数画卡片和胶囊。
+    static let scale: CGFloat = 0.8
+    static let cover = LyricsWindowSample.cover.cgImage(forProposedRect: nil, context: nil, hints: nil)
+    private static let tint = cover.flatMap { LiveActivityArtwork.tint(of: $0) }
+
+    static func state(_ card: LiveActivityCardStyle, settings: AppSettings) -> LiveActivityState {
+        let sample = LyricsWindowSample()
+        let texts = sample.lines.compactMap(\.line.plainText)
+        let current = sample.lines[SampleTrack.currentIndex].line
+        var source = LiveActivityFrame.Source()
+        source.title = sample.title
+        source.artist = sample.artist
+        source.content = .lyric(current)
+        source.lyricsMs = SampleTrack.positionMs
+        source.positionMs = SampleTrack.positionMs
+        source.durationMs = SampleTrack.durationMs
+        source.card = card
+        source.cardOptions = settings.liveActivityCardOptions[card]
+        source.cardLines = settings.liveActivityCardLines
+        source.pill = settings.liveActivityPillStyle
+        source.pillSecondary = .translation
+        // 七行时示例歌的后几句不够,从头接着排。
+        let after = Array(texts.dropFirst(SampleTrack.currentIndex + 1))
+        source.cardText = .init(line: current, before: Array(texts.prefix(SampleTrack.currentIndex)), after: after + texts)
+        source.nextText = after.first
+        source.tint = tint
+        let frame = LiveActivityFrame.make(source, now: Date(), measure: LineLayoutBudgets.liveActivityWidth,
+                                           cardMeasure: { LineLayoutBudgets.liveActivityCardWidth($0, font: $1) })
+        guard var state = frame?.state else { return LiveActivityState(title: sample.title) }
+        // 只留字:变亮靠拉高的系统进度条遮出来,在再缩放一层的窗口里拉不高,字上会露出一道线。
+        state.rows = state.rows.map { .init(text: $0.text, rtl: $0.rtl) }
+        state.full = state.full?.map { .init(text: $0.text, rtl: $0.rtl) }
+        // 真播放时引擎按胶囊能放的宽度先把长句拆段,示例歌没过引擎,取头一段。
+        if state.pillStyle == .lyricsAndSecondary, let row = state.rows.first {
+            state.rows = LiveActivityText.rows(row.text, measure: LineLayoutBudgets.liveActivityWidth).prefix(1).map { .init(text: $0, rtl: row.rtl) }
+        }
+        return state
+    }
+}
+
+/// 一张示例卡片,`scale` 是相对扩展里的尺寸。
+struct LiveActivityPreviewCard: View {
+    let state: LiveActivityState
+    var scale = LiveActivityPreviewSample.scale
 
     var body: some View {
-        ZStack {
-            Color.gray.opacity(0.4)
-            Image(systemName: "music.note").font(.system(size: side * 0.5)).foregroundStyle(.white)
+        ScaledToSize(scale: scale) {
+            LiveActivityCard(state: state, isStale: false)
+                .frame(width: LiveActivityCardMetrics.contentWidth + 2 * LiveActivityCardMetrics.padding)
+                .fixedSize(horizontal: false, vertical: true)
+                .modifier(LiveActivityPreviewSurface(shape: RoundedRectangle(cornerRadius: 30, style: .continuous), color: Color(white: 0.08)))
         }
-        .frame(width: side, height: side)
-        .clipShape(RoundedRectangle(cornerRadius: side / 5))
+    }
+}
+
+/// 系统给卡片和胶囊垫的那层深底,上面一律白字。
+private struct LiveActivityPreviewSurface<S: Shape>: ViewModifier {
+    let shape: S
+    let color: Color
+
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(.white)
+            .controlSize(.small)
+            .background(color)
+            .clipShape(shape)
+            .environment(\.colorScheme, .dark)
+            .environment(\.liveActivityCoverImage, LiveActivityPreviewSample.cover)
+    }
+}
+
+/// 按原尺寸排版、再整体缩放,占的地方也跟着缩放。
+private struct ScaledToSize<Content: View>: View {
+    let scale: CGFloat
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ScaledLayout(scale: scale) { content().fixedSize().scaleEffect(scale, anchor: .topLeading) }
+    }
+}
+
+private struct ScaledLayout: Layout {
+    let scale: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews.first?.sizeThatFits(.unspecified) ?? .zero
+        return CGSize(width: size.width * scale, height: size.height * scale)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: .unspecified)
     }
 }

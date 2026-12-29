@@ -4833,18 +4833,24 @@ public final class LocalPlaybackSource: ObservableObject {
         public let isInterlude: Bool
         /// 从此刻起多久之后内容会变(播放位置时间轴);往后不会再变时 nil。
         public let nextChangeInMs: Int?
+        /// 胶囊里接下来那一段的字。
+        public let nextText: String?
+        /// 点开后的卡片要的整句和前后几句;没要时 nil。
+        public let card: LyricsSyncEngine.LiveActivityCardLines?
     }
 
-    /// `leadMs` 按这份歌词有没有逐字时间取;暂停时不提前。没有歌词、歌词被压着(广告、电台串场)时 nil。
+    /// `cardLines`:卡片要当前句前面、后面各几句,用不着整句时给 nil。`leadMs` 按这份歌词有没有逐字时间取;暂停时不提前。没有歌词、歌词被压着(广告、电台串场)时 nil。
     /// 要先给 `.liveActivity` 报过宽度预算(`setLineLayoutBudget`)。不改这里的任何状态。
-    public func liveActivityLookahead(leadMs: (_ hasWordTiming: Bool) -> Int) -> LiveActivityLookahead? {
+    public func liveActivityLookahead(cardLines: (before: Int, after: Int)? = nil,
+                                      leadMs: (_ hasWordTiming: Bool) -> Int) -> LiveActivityLookahead? {
         guard syncEngine.hasContent, !lyricLinesSuppressed else { return nil }
         guard let pos = anchor.map({ $0.extrapolatedPositionMs() + leadMs(syncEngine.showsWordTiming) }) ?? pausedPositionMs
         else { return nil }
         let lyrics = syncEngine.surfaceTick(.liveActivity, atMs: pos, trackEndMs: currentDurationMs)
         let next = syncEngine.nextChangeMs(afterRaw: pos, trackEndMs: currentDurationMs, surfaces: [.liveActivity])
         return LiveActivityLookahead(line: lyrics.compactLine, isInterlude: lyrics.compactLine == nil,
-                                     nextChangeInMs: next.map { $0 - pos })
+                                     nextChangeInMs: next.map { $0 - pos }, nextText: lyrics.compactNextText,
+                                     card: cardLines.map { syncEngine.liveActivityCardLines(lyrics, before: $0.before, after: $0.after) })
     }
 
     private func fastTick() {

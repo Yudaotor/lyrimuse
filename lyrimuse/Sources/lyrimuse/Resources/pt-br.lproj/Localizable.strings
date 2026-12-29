@@ -1011,6 +1011,7 @@
 "占用空间：%@" = "Espaço usado: %@";
 "卡拉OK" = "Karaokê";
 "卡拉OK效果" = "Efeito karaokê";
+"卡片内容" = "Conteúdo do cartão";
 "卡纳达语" = "Canará";
 "印地语" = "Hindi";
 "即将完成" = "quase pronto";
@@ -1079,6 +1080,7 @@
 "可在快捷指令、Raycast、Alfred 等工具中打开；将指针悬停在上方的快捷键上，可拷贝对应操作的链接" = "Abra-os pelo app Atalhos, Raycast, Alfred e ferramentas parecidas. Passe o cursor sobre um atalho acima para copiar o link dessa ação";
 "可拖到任意位置" = "Arraste para qualquer lugar";
 "可添加" = "Disponíveis";
+"可能会挤掉几个菜单栏图标" = "Pode ocultar alguns ícones da barra de menus";
 "可能是 QQ 音乐 iPad 版设置里开了「允许多应用同时播放」" = "Talvez “允许多应用同时播放” (tocar junto com outros apps) esteja ativado nos ajustes do QQ Music para iPad";
 "可能是 QQ 音乐设置里没勾选「启用媒体键/远程控制事件」" = "Talvez “启用媒体键/远程控制事件” (teclas de mídia e controle remoto) esteja desativado nos ajustes do QQ Music";
 "可能是网易云音乐 iPad 版设置里开了「允许与其他应用同时播放」" = "Talvez “允许与其他应用同时播放” (tocar junto com outros apps) esteja ativado nos ajustes do NetEase Cloud Music para iPad";
@@ -1307,6 +1309,7 @@
 "多行歌词" = "Letra em várias linhas";
 "夜幕卡片" = "Cartão noturno";
 "大" = "Grande";
+"大字歌词" = "Letra grande";
 "大小写/空格" = "Maiúsculas/espaços";
 "大模型" = "Modelo de IA";
 "好" = "OK";
@@ -1395,8 +1398,10 @@
 "封面" = "Capa";
 "封面与进度" = "Capa e progresso";
 "封面位置" = "Posição da capa";
+"封面和歌词" = "Capa e letra";
 "封面色卡片，左耳封面，歌词在下方" = "Cartão na cor da capa, capa à esquerda, letra embaixo";
 "封面角标" = "Selo na capa";
+"封面配色" = "Cores da capa";
 "将 %@ 次收听添加到 Last.fm？" = "Adicionar %@ audições ao Last.fm?";
 "将 %@ 次收听添加到 Last.fm？#one" = "Adicionar %@ audição ao Last.fm?";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Copia “Lyrimuse” para você colar como nome do aplicativo";
@@ -2685,6 +2690,7 @@
 "歌词列表" = "Lista de letras";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "A letra ocupa a Touch Bar inteira. Para acessar brilho, volume e outros botões do sistema, toque primeiro em ✕ à esquerda para recolher a letra";
 "歌词同步" = "Letra sincronizada";
+"歌词和副行" = "Letra e segunda linha";
 "歌词在下方" = "Letra abaixo";
 "歌词在两耳" = "Letra nas orelhas";
 "歌词在中间" = "Letra no centro";
@@ -3390,6 +3396,7 @@
 "菜单栏歌词" = "Letra na barra de menus";
 "菜单栏正中" = "Centro";
 "菜单栏正中：歌词显示在菜单栏中间，避开 App 菜单、右侧图标和刘海" = "Centro: a letra aparece no meio da barra de menus, sem cobrir os menus de apps, os ícones à direita nem o notch";
+"菜单栏胶囊" = "Cápsula da barra de menus";
 "落后 %d 分" = "%d pontos a menos";
 "薄" = "Fino";
 "行上按 %1$@ 次计，明细合计 %2$@ 次" = "A linha conta %1$@, os detalhes somam %2$@";

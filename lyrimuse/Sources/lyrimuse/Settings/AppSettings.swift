@@ -379,6 +379,10 @@ final class AppSettings: ObservableObject {
         static let showLyricsInMenuBar = "np:showLyricsInMenuBar"
         static let showLyricsInTouchBar = "np:showLyricsInTouchBar"
         static let showLiveActivity = "np:showLiveActivity"
+        static let liveActivityCardStyle = "np:liveActivityCardStyle"
+        static let liveActivityCardItems = "np:liveActivityCardItems"
+        static let liveActivityCardLines = "np:liveActivityCardLines"
+        static let liveActivityPillStyle = "np:liveActivityPillStyle"
         static let touchBarLyricsKaraoke = "np:touchBarLyricsKaraoke"
         /// 旧的「跟随封面」开关,只在 `touchBarLyricsColorMode` 没存过时读一次来落档。
         static let touchBarLyricsFollowsCover = "np:touchBarLyricsFollowsCover"
@@ -1304,6 +1308,28 @@ final class AppSettings: ObservableObject {
     // 实时活动:交给系统显示在菜单栏或系统灵动岛里的那一枚(LiveActivityController)。默认关。
     @Published var showLiveActivity: Bool {
         didSet { defaults.set(showLiveActivity, forKey: Keys.showLiveActivity) }
+    }
+    private static func liveActivityCardLines(stored: Int?) -> Int {
+        stored.flatMap { LiveActivityCardMetrics.listLineChoices.contains($0) ? $0 : nil } ?? LiveActivityCardMetrics.defaultListLines
+    }
+    // 实时活动点开后的卡片用哪套样式、每套开着哪些内容、歌词列表几行,和胶囊的样式。
+    @Published var liveActivityCardStyle: LiveActivityCardStyle {
+        didSet { defaults.set(liveActivityCardStyle.rawValue, forKey: Keys.liveActivityCardStyle) }
+    }
+    @Published var liveActivityCardOptions: LiveActivityCardOptionStore {
+        didSet {
+            if let json = liveActivityCardOptions.json {
+                defaults.set(json, forKey: Keys.liveActivityCardItems)
+            } else {
+                defaults.removeObject(forKey: Keys.liveActivityCardItems)
+            }
+        }
+    }
+    @Published var liveActivityCardLines: Int {
+        didSet { defaults.set(liveActivityCardLines, forKey: Keys.liveActivityCardLines) }
+    }
+    @Published var liveActivityPillStyle: LiveActivityPillStyle {
+        didSet { defaults.set(liveActivityPillStyle.rawValue, forKey: Keys.liveActivityPillStyle) }
     }
     // 触控栏歌词那一段的外观与布局:卡拉OK效果、歌词颜色(连同自选色)、暗部亮度、字号、显示封面 / 播放控制(连同各自的位置)、对齐方式、
     // 副行、展开时隐藏功能栏(TouchBarLyricsController 订阅,改了当场生效)。字号存原值,越界由用的地方夹回 `TouchBarLyricsStyle.fontSizeRange`。
@@ -3182,6 +3208,10 @@ final class AppSettings: ObservableObject {
         showLyricsInMenuBar = (defaults.object(forKey: Keys.showLyricsInMenuBar) as? Bool) ?? false
         showLyricsInTouchBar = (defaults.object(forKey: Keys.showLyricsInTouchBar) as? Bool) ?? false
         showLiveActivity = (defaults.object(forKey: Keys.showLiveActivity) as? Bool) ?? false
+        liveActivityCardStyle = defaults.string(forKey: Keys.liveActivityCardStyle).flatMap(LiveActivityCardStyle.init(rawValue:)) ?? .classic
+        liveActivityCardOptions = LiveActivityCardOptionStore(json: defaults.string(forKey: Keys.liveActivityCardItems))
+        liveActivityCardLines = Self.liveActivityCardLines(stored: defaults.object(forKey: Keys.liveActivityCardLines) as? Int)
+        liveActivityPillStyle = defaults.string(forKey: Keys.liveActivityPillStyle).flatMap(LiveActivityPillStyle.init(rawValue:)) ?? .coverAndLyrics
         touchBarLyricsKaraoke = (defaults.object(forKey: Keys.touchBarLyricsKaraoke) as? Bool) ?? Self.defaultTouchBarLyricsKaraoke
         touchBarLyricsColorMode = TouchBarLyricsColorMode.resolved(
             stored: defaults.string(forKey: Keys.touchBarLyricsColorMode),

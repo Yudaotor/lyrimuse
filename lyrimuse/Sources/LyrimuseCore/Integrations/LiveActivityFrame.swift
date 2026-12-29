@@ -39,11 +39,34 @@ public struct LiveActivityFrame: Equatable, Sendable {
         public var nextChangeInMs: Int?
         public var art: String?
 
+        public var card = LiveActivityCardStyle.classic
+        public var cardOptions = LiveActivityCardOptions.factory(.classic)
+        public var cardLines = LiveActivityCardMetrics.defaultListLines
+        public var pill = LiveActivityPillStyle.coverAndLyrics
+        /// 胶囊第二行放什么:这首歌有译文就是译文,没有就是下一句。
+        public var pillSecondary = LyricSecondaryLine.nextLine
+        /// 胶囊里接下来那一段的字。
+        public var nextText: String?
+        /// 卡片要的整句和前后几句。
+        public var cardText: LyricsSyncEngine.LiveActivityCardLines?
+        /// 封面配色的两个底色。
+        public var tint: [Int]?
+
         public init() {}
+
+        /// 卡片要引擎给整句前后各几句;默认那套只在副行放下一句时用得着,也由胶囊那一段的下一段给。
+        public var neededCardLines: (before: Int, after: Int)? {
+            switch card {
+            case .classic: return nil
+            case .list: return (cardLines >= 7 ? 2 : 1, max(cardLines - 1, 1))
+            case .focus: return (0, 1)
+            }
+        }
     }
 
-    /// 没有曲目时返回 nil。
-    public static func make(_ source: Source, now: Date, measure: (String) -> CGFloat) -> LiveActivityFrame? {
+    /// 没有曲目时返回 nil。`measure` 量胶囊里的字,`cardMeasure` 量卡片上的字。
+    public static func make(_ source: Source, now: Date, measure: (String) -> CGFloat,
+                            cardMeasure: (String, LiveActivityCardFont) -> CGFloat = { _, _ in 0 }) -> LiveActivityFrame? {
         let rate = source.rate > 0 ? source.rate : 1
         var state = LiveActivityState(title: source.title, artist: source.artist, art: source.art)
         switch source.content {
@@ -59,24 +82,12 @@ public struct LiveActivityFrame: Equatable, Sendable {
             state.line = LiveActivityText.interludeText
             state.rows = [.init(text: LiveActivityText.interludeText)]
         case .lyric(let line):
-            let text = line.words.map { $0.map(\.text).joined() } ?? line.plainText ?? ""
+            let text = Self.text(line)
             state.line = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            let characters = Array(text)
-            // 方向按整句判,拆成的两行一致。
-            let rightToLeft = LyricTextDirection.isRightToLeft(text)
-            state.rows = LiveActivityText.rowRanges(text, measure: measure).map { range in
-                let piece = String(characters[range])
-                var row = LiveActivityState.Row(text: piece, rtl: rightToLeft ? true : LyricTextDirection.startsRightToLeft(piece) ? false : nil)
-                guard let span = line.words.flatMap({ LiveActivityText.sungSpan(range, words: $0) }) else { return row }
-                if source.isRunning {
-                    row.start = now.addingTimeInterval(Double(span.startMs - source.lyricsMs) / 1000 / rate)
-                    row.end = now.addingTimeInterval(Double(span.endMs - source.lyricsMs) / 1000 / rate)
-                } else {
-                    row.progress = fraction(source.lyricsMs, from: span.startMs, to: span.endMs)
-                }
-                return row
-            }
+            state.rows = rows(line, text: text, ranges: LiveActivityText.pillRanges(text, pill: source.pill, measure: measure),
+                              source: source, now: now, rate: rate)
         }
+        addStyle(&state, source: source, now: now, rate: rate, cardMeasure: cardMeasure)
         var staleAt = now.addingTimeInterval(openEndedStale)
         if source.content != .adBreak, source.durationMs > 0 {
             state.duration = Double(source.durationMs) / 1000
@@ -94,12 +105,84 @@ public struct LiveActivityFrame: Equatable, Sendable {
         state.artist = clipped(state.artist)
         state.line = clipped(state.line)
         for k in state.rows.indices { state.rows[k].text = clipped(state.rows[k].text) }
-        return LiveActivityFrame(state: state, staleAt: staleAt, offsetMs: source.offsetMs)
+        return LiveActivityFrame(state: LiveActivityPayload.fitted(state), staleAt: staleAt, offsetMs: source.offsetMs)
     }
 
-    /// 编码后超过 4 KB 系统会丢掉整次更新,而画面上放得下的远没有这么长。
-    private static func clipped(_ text: String) -> String {
-        text.count > 160 ? String(text.prefix(160)) : text
+    private static func text(_ line: SyncedLyricLine) -> String {
+        line.words.map { $0.map(\.text).joined() } ?? line.plainText ?? ""
+    }
+
+    private static func rows(_ line: SyncedLyricLine, text: String, ranges: [Range<Int>],
+                             source: Source, now: Date, rate: Double) -> [LiveActivityState.Row] {
+        let characters = Array(text)
+        // 方向按整句判,拆成的几行一致。
+        let rightToLeft = LyricTextDirection.isRightToLeft(text)
+        return ranges.map { range in
+            let piece = String(characters[range])
+            var row = LiveActivityState.Row(text: piece, rtl: rightToLeft ? true : LyricTextDirection.startsRightToLeft(piece) ? false : nil)
+            guard let span = line.words.flatMap({ LiveActivityText.sungSpan(range, words: $0) }) else { return row }
+            if source.isRunning {
+                row.start = now.addingTimeInterval(Double(span.startMs - source.lyricsMs) / 1000 / rate)
+                row.end = now.addingTimeInterval(Double(span.endMs - source.lyricsMs) / 1000 / rate)
+            } else {
+                row.progress = fraction(source.lyricsMs, from: span.startMs, to: span.endMs)
+            }
+            return row
+        }
+    }
+
+    /// 样式和它要的内容。全照出厂设置时什么都不加,交出去的内容跟没有样式时一样。
+    private static func addStyle(_ state: inout LiveActivityState, source: Source, now: Date, rate: Double,
+                                 cardMeasure: (String, LiveActivityCardFont) -> CGFloat) {
+        // 关掉的内容不带,不为看不见的东西占地方、重发。
+        var items = source.cardOptions.items.nonEmpty
+        let line: SyncedLyricLine?
+        switch source.content {
+        case .lyric(let current): line = current
+        case .interlude: line = nil
+        case .idle, .adBreak, .track:
+            if source.cardOptions.secondary != .off { items.insert(.secondary) }
+            finishLook(&state, source: source, items: items)
+            return
+        }
+        let whole = source.cardText?.line ?? line
+        if items.contains(.lyric) {
+            if source.card != .classic, let line, let whole {
+                let segment = text(line), full = text(whole)
+                if let fit = LiveActivityText.cardRanges(whole: full, segment: segment, style: source.card, measure: cardMeasure) {
+                    state.full = rows(fit.isWhole ? whole : line, text: fit.isWhole ? full : segment, ranges: fit.ranges,
+                                      source: source, now: now, rate: rate)
+                    state.fullSize = fit.size
+                }
+            }
+            if source.cardOptions.secondary != .off {
+                items.insert(.secondary)
+                let next = source.card == .classic ? source.nextText : source.cardText?.after.first
+                let sub = source.cardOptions.secondary.secondaryText(currentLine: whole, nextLineText: next) ?? ""
+                state.sub = sub.isEmpty ? "" : LiveActivityText.secondaryRows(clipped(sub), style: source.card, measure: cardMeasure)
+            }
+            if source.card == .list, let near = source.cardText {
+                state.before = near.before.isEmpty ? nil : near.before.map { clipped($0, to: 80) }
+                state.after = near.after.isEmpty ? nil : near.after.map { clipped($0, to: 80) }
+            }
+        } else if source.cardOptions.secondary != .off {
+            items.insert(.secondary)
+        }
+        if source.pill == .lyricsAndSecondary {
+            state.pillSub = clipped(source.pillSecondary.secondaryText(currentLine: line, nextLineText: source.nextText) ?? "", to: 60)
+        }
+        finishLook(&state, source: source, items: items)
+    }
+
+    private static func finishLook(_ state: inout LiveActivityState, source: Source, items: LiveActivityCardItems) {
+        let look = LiveActivityState.Look(card: source.card, items: items, lines: source.cardLines, pill: source.pill)
+        state.look = look.isDefault ? nil : look
+        if items.contains(.tint), source.content != .adBreak { state.tint = source.tint }
+    }
+
+    /// 画面上放得下的远没有这么长;编码后的总大小另由 `LiveActivityPayload` 管。
+    private static func clipped(_ text: String, to count: Int = 160) -> String {
+        text.count > count ? String(text.prefix(count)) : text
     }
 
     private static func fraction(_ value: Int, from start: Int, to end: Int) -> Double {
@@ -109,11 +192,13 @@ public struct LiveActivityFrame: Equatable, Sendable {
     /// 停在 `now` 那一刻的样子:正在走的变色和进度条换成固定比例。
     public func frozen(at now: Date) -> LiveActivityFrame {
         var out = self
-        out.state.rows = state.rows.map { row in
+        func stopped(_ row: LiveActivityState.Row) -> LiveActivityState.Row {
             guard let start = row.start, let end = row.end, end > start else { return row }
             let done = now.timeIntervalSince(start) / end.timeIntervalSince(start)
             return .init(text: row.text, progress: min(max(done, 0), 1), rtl: row.rtl)
         }
+        out.state.rows = state.rows.map(stopped)
+        out.state.full = state.full?.map(stopped)
         if let songStart = state.songStart {
             out.state.position = min(max(now.timeIntervalSince(songStart) * (state.rate ?? 1), 0), state.duration)
             out.state.songStart = nil
@@ -128,12 +213,16 @@ public struct LiveActivityFrame: Equatable, Sendable {
         if offsetMs != other.offsetMs { return "offset" }
         if a.title != b.title || a.artist != b.artist { return "track" }
         if a.line != b.line || a.rows.map(\.text) != b.rows.map(\.text) { return "line" }
+        if a.look != b.look || a.fullSize != b.fullSize { return "style" }
+        if a.full?.map(\.text) != b.full?.map(\.text) || a.before != b.before || a.after != b.after { return "cardLine" }
+        if a.sub != b.sub || a.pillSub != b.pillSub { return "secondary" }
         if a.art != b.art { return "artwork" }
+        if a.tint != b.tint { return "tint" }
         if abs(a.duration - b.duration) >= 1 { return "duration" }
         if abs((a.rate ?? 1) - (b.rate ?? 1)) >= 0.01 { return "rate" }
         if !Self.near(a.songStart, b.songStart, within: 1) { return "songStart" }
         if a.songStart == nil, abs(a.position - b.position) >= 1 { return "position" }
-        for (x, y) in zip(a.rows, b.rows) {
+        for (x, y) in zip(a.rows + (a.full ?? []), b.rows + (b.full ?? [])) {
             if !Self.near(x.start, y.start, within: Self.timeTolerance) || !Self.near(x.end, y.end, within: Self.timeTolerance)
                 || (x.progress == nil) != (y.progress == nil) { return "timing" }
             if abs((x.progress ?? 0) - (y.progress ?? 0)) >= 0.02 { return "progress" }

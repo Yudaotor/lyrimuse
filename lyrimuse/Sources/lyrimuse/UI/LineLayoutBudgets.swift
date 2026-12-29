@@ -178,10 +178,12 @@ final class LineLayoutBudgets {
             mergeRule: .whenFits))
     }
 
-    /// 实时活动胶囊里的字:宽度和字体是定死的(扩展 `Widget.swift` 的 `CompactText`),开着才按它断句。
-    static func setLiveActivity(on: Bool) {
+    /// 实时活动胶囊里的字:宽度和字体是定死的(`LiveActivityPillViews.swift`),开着才按它断句。`pill` 为 nil 是没开。
+    static func setLiveActivity(pill: LiveActivityPillStyle?) {
         LocalPlaybackSource.shared.setLineLayoutBudget(
-            on ? LiveActivityText.budget(key: LineBreakSurface.liveActivity, measure: liveActivityWidth) : nil, for: .liveActivity)
+            pill.map { LiveActivityText.budget(key: [LineBreakSurface.liveActivity, $0] as [AnyHashable], pill: $0,
+                                               secondaryMeasure: liveActivitySecondaryWidth, measure: liveActivityWidth) },
+            for: .liveActivity)
     }
 
     static func liveActivityWidth(_ text: String) -> CGFloat {
@@ -189,6 +191,18 @@ final class LineLayoutBudgets {
     }
 
     private static let liveActivityFont = NSFont.systemFont(ofSize: 12, weight: .semibold)
+
+    /// 「歌词和副行」胶囊的第二行。
+    static func liveActivitySecondaryWidth(_ text: String) -> CGFloat {
+        OverlayNaturalWidth.width(text, font: liveActivitySecondaryFont)
+    }
+
+    private static let liveActivitySecondaryFont = NSFont.systemFont(ofSize: 9.5, weight: .medium)
+
+    /// 实时活动卡片上的字(`LiveActivityCardViews.swift` 用同样的字体画)。
+    static func liveActivityCardWidth(_ text: String, font: LiveActivityCardFont) -> CGFloat {
+        OverlayNaturalWidth.width(text, font: .systemFont(ofSize: CGFloat(font.size), weight: font.isBold ? .bold : .medium))
+    }
 
     private static func report(_ surface: LineBreakSurface, _ budget: LineLayoutBudget) {
         guard budget.main.maxWidth > 0 else { return }

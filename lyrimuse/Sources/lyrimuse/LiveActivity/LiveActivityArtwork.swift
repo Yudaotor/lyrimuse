@@ -19,6 +19,10 @@ final class LiveActivityArtwork {
     private static let filesKey = "liveActivity.artwork"
 
     private var ledger = LiveActivityArtworkLedger()
+    /// 正显示的和刚编好的封面取的两个底色,按文件名记。
+    private var tints: [String: [Int]] = [:]
+
+    func tint(for track: String) -> [Int]? { name(for: track).flatMap { tints[$0] } }
 
     func name(for track: String) -> String? { ledger.name(for: track) }
 
@@ -40,9 +44,11 @@ final class LiveActivityArtwork {
         let name = "s-\(stamp).jpg"
         let keep = Set([previous, name].compactMap { $0 })
         Self.queue.async {
-            let written = Self.write(cgImage, name: name)
+            let (written, tint) = Self.write(cgImage, name: name)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
+                    self.tints = self.tints.filter { keep.contains($0.key) }
+                    self.tints[name] = tint
                     if self.ledger.finish(image, name: written ? name : nil) { done() }
                 }
             }
@@ -53,6 +59,7 @@ final class LiveActivityArtwork {
     /// 清掉全部封面文件,上次运行留下的也算。删完才去掉标记:没删完就退出的,下次启动接着清。
     func clear() {
         ledger.reset()
+        tints = [:]
         Self.queue.async {
             Self.removeAll(except: [])
             DispatchQueue.main.async {
@@ -64,23 +71,38 @@ final class LiveActivityArtwork {
         }
     }
 
-    nonisolated private static func write(_ image: CGImage, name: String) -> Bool {
+    /// 卡片「封面配色」用的两个底色。
+    nonisolated static func tint(of image: CGImage) -> [Int]? { square(image).flatMap(tint) }
+
+    nonisolated private static func tint(_ context: CGContext) -> [Int]? {
+        context.data.flatMap {
+            LiveActivityTint.colors(pixels: UnsafeRawBufferPointer(start: $0, count: context.bytesPerRow * side),
+                                    width: side, height: side, bytesPerRow: context.bytesPerRow)
+        }
+    }
+
+    /// 居中裁成正方形。
+    nonisolated private static func square(_ image: CGImage) -> CGContext? {
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
-        // 居中裁成正方形。
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
         let scale = CGFloat(side) / CGFloat(max(1, min(image.width, image.height)))
         let size = CGSize(width: CGFloat(image.width) * scale, height: CGFloat(image.height) * scale)
         context.interpolationQuality = .high
         context.draw(image, in: CGRect(x: (CGFloat(side) - size.width) / 2, y: (CGFloat(side) - size.height) / 2,
                                        width: size.width, height: size.height))
+        return context
+    }
+
+    nonisolated private static func write(_ image: CGImage, name: String) -> (written: Bool, tint: [Int]?) {
+        guard let context = square(image) else { return (false, nil) }
         // 这么小的图 JPEG 不到 1 毫秒,HEIC 要 20 毫秒以上,省下的一两 KB 不值。
         let data = NSMutableData()
         guard let scaled = context.makeImage(),
-              let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return false }
+              let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return (false, nil) }
         CGImageDestinationAddImage(destination, scaled, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { return false }
-        return FileIO.createDirectory(directory) && FileIO.write(data as Data, to: directory.appendingPathComponent(name))
+        guard CGImageDestinationFinalize(destination) else { return (false, nil) }
+        return (FileIO.createDirectory(directory) && FileIO.write(data as Data, to: directory.appendingPathComponent(name)), tint(context))
     }
 
     /// 只删自己起名的文件;`.heic` 是以前的版本写的。

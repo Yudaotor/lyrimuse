@@ -1,5 +1,5 @@
 import Foundation
-import LyrimuseCore
+@testable import LyrimuseCore
 
 // 实时活动(系统灵动岛 / 菜单栏里的胶囊):长句分行与拆段(`LiveActivityText`)、交给系统的内容(`LiveActivityFrame`)、
 // 发起 / 更新 / 结束的判断(`LiveActivityPlanner`)、给不给用(`LiveActivityGate`)、换句提前量(`LiveActivityLead`)。
@@ -8,6 +8,8 @@ import LyrimuseCore
 private typealias Text = LiveActivityText
 private typealias Frame = LiveActivityFrame
 private typealias Planner = LiveActivityPlanner
+private typealias Store = LiveActivityCardOptionStore
+private typealias Payload = LiveActivityPayload
 private final class StubImage {}
 
 /// 照控制器一拍的次序走账本和规划器,记下发出去的歌和封面。
@@ -211,6 +213,192 @@ func runLiveActivityTests() {
         expectEqual(a.change(to: Frame.make(offset, now: t0, measure: measure)!), "offset", "实时活动去重: 换偏移要重发")
         var art = source(.lyric(wordLine)); art.art = "x.heic"
         expectEqual(a.change(to: Frame.make(art, now: t0, measure: measure)!), "artwork", "实时活动去重: 封面到了要重发")
+    }
+
+    // ---- 样式:出厂设置下交出去的内容一个字节不多 ----
+    do {
+        let plain = Frame.make(source(.lyric(wordLine)), now: t0, measure: measure)!.state
+        expectEqual([plain.look == nil, plain.full == nil, plain.sub == nil, plain.pillSub == nil, plain.before == nil, plain.after == nil, plain.tint == nil],
+                    Array(repeating: true, count: 7), "实时活动样式: 全照出厂设置时不带任何样式内容")
+        expectEqual([plain.cardStyle == .classic, plain.pillStyle == .coverAndLyrics,
+                     plain.drawnItems(isStale: false) == [.cover, .title, .lyric, .progress, .times]], [true, true, true], "实时活动样式: 不带样式就是默认那套")
+        let old = #"{"title":"t","artist":"a","line":"l","rows":[{"text":"l"}],"position":1,"duration":200}"#
+        expectEqual((try? JSONDecoder().decode(LiveActivityState.self, from: Data(old.utf8)))?.cardStyle, .classic, "实时活动样式: 读得懂没有样式的旧内容")
+        let later = #"{"title":"t","artist":"a","line":"l","rows":[],"position":1,"duration":200,"look":{"card":"以后的样式","pill":"以后的胶囊"}}"#
+        let unknown = try? JSONDecoder().decode(LiveActivityState.self, from: Data(later.utf8))
+        expectEqual([unknown?.cardStyle == .classic, unknown?.pillStyle == .coverAndLyrics], [true, true], "实时活动样式: 不认识的样式按默认画")
+
+        var tinted = source(.lyric(wordLine)); tinted.card = .focus; tinted.cardOptions = .factory(.focus); tinted.tint = [1, 2]
+        expectEqual(Frame.make(tinted, now: t0, measure: measure)?.state.tint, [1, 2], "实时活动样式: 大字歌词带封面配色")
+        tinted.cardOptions.items.remove(.tint)
+        expectEqual(Frame.make(tinted, now: t0, measure: measure)?.state.tint, nil, "实时活动样式: 关掉封面配色就不带颜色")
+    }
+
+    // ---- 每套样式的内容开关:换样式再换回来还在,没改过不存 ----
+    do {
+        var store = Store()
+        expectEqual(store.json, nil, "实时活动开关: 没改过不存")
+        store[.list].items.remove(.cover); store[.focus].secondary = .off
+        let read = Store(json: store.json)
+        expectEqual([Telemetry.settingFingerprint(read) == Telemetry.settingFingerprint(store), Telemetry.settingFingerprint(Store()) == "",
+                     Telemetry.settingFingerprint(store) == ""], [true, true, false], "实时活动选项: 遥测比得出改没改过,同样的内容写法相同")
+        expectEqual([read == store, read[.list].items.contains(.cover), read[.focus].secondary == .off, read[.classic] == .factory(.classic)],
+                    [true, false, true, true], "实时活动开关: 每套各记各的,存取一致(\(store.json ?? "nil"))")
+        store.reset(.list)
+        expectEqual([store[.list] == .factory(.list), store[.focus].secondary == .off], [true, true], "实时活动开关: 恢复默认只管那一套")
+        store[.focus].secondary = LiveActivityCardOptions.factory(.focus).secondary
+        expectEqual(store.json, nil, "实时活动开关: 改回出厂值就不存")
+        expectEqual([Store(json: "不是 JSON") == Store(), Store(json: #"{"以后的样式":{"cover":false},"list":{"secondary":"nextLine"}}"#)[.list] == .factory(.list)],
+                    [true, true], "实时活动开关: 读不懂的、这套没有的副行当作没改过")
+        // 所有开关组合:卡片不会空,进度条关了就没有时间,歌词关了就没有副行。
+        let wrong = (0..<128).filter { raw in
+            [(true, true, false), (false, true, false), (true, false, false), (true, true, true)].contains { lyric, duration, stale in
+                let d = LiveActivityCardItems(rawValue: raw).drawn(hasLyric: lyric, hasDuration: duration, isStale: stale)
+                return d.isDisjoint(with: [.cover, .title, .lyric, .progress]) || d.contains(.times) && !d.contains(.progress)
+                    || d.contains(.secondary) && !d.contains(.lyric) || stale && !d.isDisjoint(with: [.lyric, .progress])
+            }
+        }
+        expectEqual(wrong, [], "实时活动开关: 任何组合都不画空卡片、不画没主的时间和副行")
+        let last: LiveActivityCardItems = [.progress, .times, .secondary, .tint]
+        expectEqual([last.isLastContent(.progress), last.isLastContent(.lyric), LiveActivityCardItems.factory(.list).isLastContent(.cover)],
+                    [true, false, false], "实时活动开关: 只剩一项内容时那一项不让关")
+        expectEqual(LiveActivityCardItems([.times, .tint]).nonEmpty, [.lyric, .times, .tint], "实时活动开关: 存的值里内容全关时留着歌词")
+    }
+
+    // ---- 歌词列表:选定行数后高度不变,行数对得上 ----
+    do {
+        for lines in LiveActivityCardMetrics.listLineChoices {
+            for secondary in [false, true] {
+                let layouts = [(1, 1), (1, 0), (2, 1), (2, 2)].filter { secondary || $0.1 <= 1 }.map {
+                    LiveActivityCardMetrics.listLayout(lines: lines, lyricRows: $0.0, secondaryRows: secondary ? $0.1 : 0, showsSecondary: secondary,
+                                                       before: 2, after: 8)
+                }
+                expectEqual(Set(layouts.map(\.height)).count == 1 || lines == 3, true, "实时活动列表: \(lines) 行换句时高度不变(\(layouts))")
+                expectEqual(layouts[0].before + layouts[0].after + 1, lines, "实时活动列表: 当前句一行时正好 \(lines) 行")
+                // 只有 3 行、歌词和副行又都折成两行时,整块正好放当前这一句。
+                expectEqual(layouts.enumerated().allSatisfy { $1.after >= 1 || lines == 3 && $0 == 3 }, true,
+                            "实时活动列表: 折行时至少还看得到下一句(\(layouts))")
+            }
+        }
+        let last = LiveActivityCardMetrics.listLayout(lines: 5, lyricRows: 1, secondaryRows: 0, showsSecondary: false, before: 1, after: 0)
+        expectEqual([last.before, last.after], [1, 0], "实时活动列表: 最后一句后面没有就空着")
+    }
+
+    // ---- 大小:任何输入编码后都不超过上限 ----
+    do {
+        let wide: (String) -> CGFloat = { CGFloat($0.count) * 12 }
+        let cards: (String, LiveActivityCardFont) -> CGFloat = { CGFloat($0.count * $1.size) }
+        let texts = ["short", String(repeating: "长歌词", count: 200), String(repeating: "👨\u{200D}👩\u{200D}👧\u{200D}👦🏳\u{FE0F}\u{200D}🌈", count: 120), String(repeating: "\"\\\u{1}/", count: 300),
+                     String(repeating: "كلمات الأغنية ", count: 80), "e" + String(repeating: "\u{301}", count: 3000), String(repeating: "ไม่มีวันที่", count: 90)]
+        var over: [String] = [], biggest = 0
+        for (k, text) in texts.enumerated() {
+            let sung = SyncedLyricLine(romanization: text, translation: text, mainText: nil, words: [.init(text: text, startMs: 9_000, durationMs: 4_000)], wordGroups: nil, side: nil)
+            for card in LiveActivityCardStyle.allCases { for pill in LiveActivityPillStyle.allCases {
+                var s = source(.lyric(sung)); s.title = text; s.artist = text; s.card = card; s.pill = pill; s.cardLines = 7
+                s.cardOptions = .init(items: [.cover, .title, .lyric, .progress, .times, .tint], secondary: .translation)
+                s.pillSecondary = .translation; s.nextText = text; s.tint = [0xFFFFFF, 0xFFFFFF]; s.rate = 1.2345678
+                s.cardText = .init(line: sung, before: [text, text], after: Array(repeating: text, count: 6))
+                guard let f = Frame.make(s, now: t0, measure: wide, cardMeasure: cards) else { over.append("\(k) 没有内容"); continue }
+                for state in [f.state, f.frozen(at: at(1)).state] {
+                    let size = Payload.size(state)
+                    biggest = max(biggest, size)
+                    if size > 4_095 || state.line.isEmpty { over.append("\(k) \(card) \(pill) \(size)") }
+                }
+            } }
+        }
+        expectEqual(over, [], "实时活动大小: 长句、译文、表情、转义字符、组合字符都不超 4095 字节,也不会把当前句截没(最大 \(biggest))")
+
+        // 减的次序:后面的句子、前面的句子、副行、分好行的整句,最后才截字。
+        func state(after: Int, before: Int, sub: Int, full: Int, line: Int) -> LiveActivityState {
+            var s = LiveActivityState(title: "t", line: String(repeating: "l", count: line), rows: [.init(text: "r")])
+            s.after = (0..<5).map { "\($0)" + String(repeating: "a", count: after) }
+            s.before = (0..<2).map { "\($0)" + String(repeating: "b", count: before) }
+            s.sub = String(repeating: "s", count: sub); s.pillSub = "p"; s.full = [.init(text: String(repeating: "f", count: full))]
+            return s
+        }
+        let a = Payload.fitted(state(after: 1_000, before: 10, sub: 10, full: 10, line: 10))
+        expectEqual([a.after?.map { String($0.prefix(1)) } ?? [], a.before?.map { String($0.prefix(1)) } ?? []], [["0", "1", "2"], ["0", "1"]],
+                    "实时活动大小: 先减后面最远的几句")
+        let b = Payload.fitted(state(after: 1_000, before: 1_000, sub: 1_500, full: 1_000, line: 10))
+        expectEqual([b.after ?? [], b.before?.map { String($0.prefix(1)) } ?? [], [String(b.sub?.count ?? 0)]], [[], ["1"], ["1500"]],
+                    "实时活动大小: 再减前面最远的几句,副行还在")
+        let c = Payload.fitted(state(after: 10, before: 10, sub: 3_000, full: 1_500, line: 10))
+        expectEqual([c.sub ?? "nil", c.pillSub ?? "nil", String(c.full?.first?.text.count ?? 0)], ["", "", "1500"], "实时活动大小: 然后去掉副行,留着空位")
+        let d = Payload.fitted(state(after: 10, before: 10, sub: 10, full: 4_500, line: 300))
+        expectEqual([d.full == nil, d.line.count == 300], [true, true], "实时活动大小: 再去掉分好行的整句,当前这句完整")
+        let e = Payload.fitted(state(after: 10, before: 10, sub: 10, full: 10, line: 6_000))
+        expectEqual(e.line.count, 256, "实时活动大小: 最后才截字")
+        let small = state(after: 10, before: 10, sub: 10, full: 10, line: 10)
+        expectEqual(Payload.fitted(small), small, "实时活动大小: 放得下时原样交出去")
+    }
+
+    // ---- 歌词列表跟着当前句走,更新次数不比默认多 ----
+    do {
+        let yrc = (0..<14).map { k -> String in
+            let start = 1_000 + k * 3_000
+            return "[\(start),2800](\(start),700,0)one two (\(start + 700),700,0)three four (\(start + 1400),700,0)five six (\(start + 2100),700,0)seven\(k)"
+        }.joined(separator: "\n")
+        func updates(_ card: LiveActivityCardStyle, _ pill: LiveActivityPillStyle) -> (count: Int, reasons: Set<String>, shown: [[String]]) {
+            let engine = LyricsSyncEngine()
+            engine.load(lyrics: "", lyricsTr: "", lyricsRoma: "", lyricsYRC: yrc, lineBreaks: .off)
+            engine.setLayoutBudget(Text.budget(key: "\(pill)", pill: pill, secondaryMeasure: measure, measure: measure), for: .liveActivity)
+            var last: Frame?, count = 0, reasons = Set<String>(), shown: [[String]] = []
+            for ms in stride(from: 0, through: 44_000, by: 100) {
+                var s = source(.interlude, lyricsMs: ms, next: nil)
+                s.card = card; s.cardOptions = .factory(card); s.pill = pill
+                let tick = engine.surfaceTick(.liveActivity, atMs: ms, trackEndMs: 200_000)
+                if let line = tick.compactLine { s.content = .lyric(line) }
+                s.nextText = tick.compactNextText
+                s.cardText = s.neededCardLines.map { engine.liveActivityCardLines(tick, before: $0.before, after: $0.after) }
+                let f = Frame.make(s, now: at(Double(ms) / 1000), measure: measure, cardMeasure: { t, _ in measure(t) })!
+                if let last, let why = last.change(to: f) { count += 1; reasons.insert(why) } else if last != nil { continue }
+                last = f
+                shown.append((f.state.before ?? []) + [f.state.full?.map(\.text).joined() ?? ""] + (f.state.after ?? []))
+            }
+            return (count, reasons, shown)
+        }
+        let base = updates(.classic, .coverAndLyrics), list = updates(.list, .coverAndLyrics), focus = updates(.focus, .coverAndLyrics)
+        expectEqual([list.count, focus.count], [base.count, base.count], "实时活动更新: 换样式不多发更新(默认 \(base.count) 次)")
+        expectEqual(updates(.classic, .wide).count <= base.count, true, "实时活动更新: 加宽放得下更长的一段,更新不会更多")
+        let mid = list.shown.first { $0.contains { $0.hasSuffix("seven5") } && $0.dropFirst().first?.hasSuffix("seven4") == true }
+        expectEqual(mid?.map { String($0.suffix(6)) }, ["seven3", "seven4", "seven5", "seven6", "seven7", "seven8"].prefix(mid?.count ?? 0).map { $0 },
+                    "实时活动列表: 前一句、整句、后几句依次排,不漏不重(\(String(describing: mid)))")
+    }
+
+    // ---- 「歌词和副行」:译文一行放不下时跟着歌词的段一起拆,不被截断 ----
+    do {
+        let translation = "在天亮前安静的街上我还在寻找那句说不出口的话"
+        let engine = LyricsSyncEngine()
+        engine.load(lyrics: "[00:01.00]夜明け前の静かな街でまだ言えない言葉を\n[00:11.00]終わり", lyricsTr: "[00:01.00]\(translation)\n[00:11.00]结束",
+                    lyricsRoma: "", lyricsYRC: "", lineBreaks: .off)
+        let small: (String) -> CGFloat = { measure($0) * 0.8 }
+        engine.setLayoutBudget(Text.budget(key: "s", pill: .lyricsAndSecondary, secondaryMeasure: small, measure: measure), for: .liveActivity)
+        var shown: [String] = []
+        for ms in stride(from: 1_000, to: 11_000, by: 100) {
+            guard let part = engine.surfaceTick(.liveActivity, atMs: ms, trackEndMs: 60_000).compactLine?.translation, part != shown.last else { continue }
+            shown.append(part)
+        }
+        expectEqual([shown.count > 1, shown.joined() == translation, shown.allSatisfy { small($0) <= Text.rowWidth }], [true, true, true],
+                    "实时活动胶囊副行: 长译文按段拆开,每段都放得下(\(shown))")
+    }
+
+    // ---- 封面配色 ----
+    do {
+        func colors(_ rgb: [UInt8]) -> [Int]? {
+            let pixels = [UInt8]((0..<64).flatMap { _ in rgb + [255] })
+            return pixels.withUnsafeBytes { LiveActivityTint.colors(pixels: $0, width: 8, height: 8, bytesPerRow: 32) }
+        }
+        let bright = [[255, 255, 255], [255, 240, 0], [0, 255, 0], [250, 120, 200], [0, 0, 0], [90, 160, 255]] as [[UInt8]]
+        let low: [[UInt8]] = bright.filter { rgb in
+            (colors(rgb) ?? [0xFFFFFF]).contains { c in
+                LiveActivityTint.contrastWithWhite([c >> 16, c >> 8 & 0xFF, c & 0xFF].map { Double($0) / 255 }) < 6.8
+            }
+        }
+        expectEqual(low, [[UInt8]](), "实时活动配色: 再亮的封面压暗后白字都看得清")
+        let gray = colors([128, 128, 128])?.first ?? 0
+        expectEqual(gray >> 16 == gray & 0xFF, true, "实时活动配色: 灰封面不染上颜色")
+        expectEqual([UInt8](repeating: 0, count: 8).withUnsafeBytes { LiveActivityTint.colors(pixels: $0, width: 8, height: 8, bytesPerRow: 32) } == nil, true,
+                    "实时活动配色: 像素数对不上不读越界")
     }
 
     // ---- 发起 / 更新 / 结束 ----
@@ -515,9 +703,10 @@ func runLiveActivityTests() {
         expectEqual(sourceHas(read("lyrimuse/MenuBar/MenuBarStatusMenu.swift"), "if LiveActivityController.shared.isOffered {"), true,
                     "实时活动界面: 不给用时右键菜单没有这一项")
         expectEqual(MenuBarPanelLayout.default.contains(.liveActivity), false, "实时活动界面: 面板默认不摆这一格")
-        expectEqual(sourceHas(read("../LiveActivity/Widget.swift"), "width: \(Int(LiveActivityText.rowWidth))"), true,
+        let pillViews = read("lyrimuse/LiveActivity/LiveActivityPillViews.swift"), cardViews = read("lyrimuse/LiveActivity/LiveActivityCardViews.swift")
+        let widget = read("../LiveActivity/Widget.swift") + pillViews + cardViews
+        expectEqual(sourceHas(pillViews, "width: \(Int(LiveActivityText.rowWidth))"), true,
                     "实时活动界面: 扩展里胶囊文字的宽度跟拆行用的一致")
-        let widget = read("../LiveActivity/Widget.swift")
         expectEqual([sourceHas(widget, ".environment(\\.layoutDirection, .leftToRight)\n.scaleEffect(x: flipped ? -1 : 1, y: 8)")
                         && sourceHas(widget, "SweepBar(flipped: row.rtl == true)") && !widget.contains(".rightToLeft"),
                      sourceHas(widget, "let range = state.progressInterval {\nProgressView(timerInterval: range,"),
@@ -541,10 +730,12 @@ func runLiveActivityTests() {
         expectEqual([sourceHas(toggle, "if wasOn || LiveActivityArtwork.hasLeftovers { artwork.clear() }"), art.contains("ObjectIdentifier"),
                      sourceHas(controller, "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension")], [true, false, true],
                     "实时活动接线: 启动时没留过封面不读目录;「打开系统设置」到「菜单栏」页")
-        expectEqual([sourceHas(widget, "Text(row.displayText)"), sourceHas(widget, "Text(state.displayLine)"),
-                     widget.contains("Text(state.line)"), widget.contains("Text(row.text)")], [true, true, false, false],
+        expectEqual([sourceHas(widget, "Text(row.displayText)"), sourceHas(widget, "Text(parts.state.displayLine)"),
+                     widget.contains("state.line)"), widget.contains("Text(row.text)")], [true, true, false, false],
                     "实时活动界面: 胶囊和卡片都画定好方向的那份字")
         expectEqual(sourceHas(widget, ".minimumScaleFactor("), false,
                     "实时活动界面: 胶囊里的字不让系统自动缩,底字和遮罩会缩得不一样")
+        expectEqual(sourceHas(read("../LiveActivity/Widget.swift"), "LiveActivityCard(state: context.state, isStale: context.isStale)"), true,
+                    "实时活动界面: 扩展画的就是设置预览里那几个视图")
     }
 }

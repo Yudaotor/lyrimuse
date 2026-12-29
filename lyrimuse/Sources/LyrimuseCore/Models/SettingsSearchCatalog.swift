@@ -247,6 +247,7 @@ public enum SettingsSearchCatalog {
             RowGate(overlay, "描边粗细", "overlay.stroke", "文字描边"),
             RowGate(overlay, "玻璃浓淡", "overlay.glass", "毛玻璃背景"),
             RowGate(overlay, "悬停时不透明度", "overlay.fadeOnHover", "悬停时淡化"),
+            RowGate(["歌词显示", "实时活动"], "行数", "liveActivity.list", "样式"),
             RowGate(touchBar, "封面位置", "touchBar.artwork", "显示封面"),
             RowGate(touchBar, "播放控制位置", "touchBar.controls", "显示播放控制"),
             RowGate(touchBar, "无译文时", "touchBar.secondaryTranslation", "副行"),
@@ -362,6 +363,15 @@ public enum SettingsSearchCatalog {
                             sectionValue: touchBarSectionValue,
                             titleKey: title, subtitleKey: sub, keywords: kw,
                             pathKeys: ["歌词显示", "触控栏"] + (group.map { [$0] } ?? []))
+    }
+
+    /// 「歌词显示 › 实时活动」那一段,同样不是一个 `LyricsSurface`。
+    private static func liveActivity(_ title: String, sub: String? = nil, kw: [String] = [], group: String? = nil) -> SettingsSearchEntry {
+        SettingsSearchEntry(destination: .tab("appearance"),
+                            sectionKey: LyricsSurface.appearanceSectionStorageKey,
+                            sectionValue: liveActivitySectionValue,
+                            titleKey: title, subtitleKey: sub, keywords: kw,
+                            pathKeys: ["歌词显示", "实时活动"] + (group.map { [$0] } ?? []))
     }
 
     /// 「快捷键」页:「深度链接」卡、各个动作(格子、顺序、标题、关键词都取 `LyrimuseAction`)、「歌词时间轴」卡底下的「步长」。
@@ -653,12 +663,19 @@ public enum SettingsSearchCatalog {
 
 
         // ---- 歌词显示 › 实时活动 ----
-        SettingsSearchEntry(destination: .tab("appearance"),
-                            sectionKey: LyricsSurface.appearanceSectionStorageKey,
-                            sectionValue: liveActivitySectionValue,
-                            titleKey: "实时活动", subtitleKey: "歌词显示在系统灵动岛中，未配备灵动岛的 Mac 显示在菜单栏中",
-                            keywords: ["灵动岛", "菜单栏", "Live Activity", "Live Activities", "Dynamic Island", "系统", "开关"],
-                            pathKeys: ["歌词显示", "实时活动"]),
+        liveActivity("实时活动", sub: "歌词显示在系统灵动岛中，未配备灵动岛的 Mac 显示在菜单栏中",
+                     kw: ["灵动岛", "菜单栏", "Live Activity", "Live Activities", "Dynamic Island", "系统", "开关"]),
+        liveActivity("样式", kw: ["卡片", "默认", "歌词列表", "大字歌词", "多行歌词", "外观"]),
+        liveActivity("卡片内容", kw: ["卡片", "恢复默认", "重置", "自定义"]),
+        liveActivity("行数", kw: ["歌词列表", "多行歌词", "几行"], group: "卡片内容"),
+        liveActivity("副行", kw: ["下一句", "译文", "读音", "罗马音", "两行", "双行"], group: "卡片内容"),
+        liveActivity("封面", kw: ["专辑图"], group: "卡片内容"),
+        liveActivity("歌名和歌手", kw: ["歌名", "歌手"], group: "卡片内容"),
+        liveActivity("歌词", kw: ["歌词"], group: "卡片内容"),
+        liveActivity("封面配色", kw: ["颜色", "背景", "跟随封面", "渐变"], group: "卡片内容"),
+        liveActivity("进度条", kw: ["播放进度"], group: "卡片内容"),
+        liveActivity("时间", kw: ["播放时间", "时长"], group: "卡片内容"),
+        liveActivity("显示", kw: ["胶囊", "封面和歌词", "歌词和副行", "加宽", "宽度"], group: "菜单栏胶囊"),
 
         // ---- 歌词显示 › 触控栏 ----
         touchBar(touchBarToggleTitleKey, kw: ["Touch Bar", "触控栏", "功能栏", "Control Strip", "开关"]),

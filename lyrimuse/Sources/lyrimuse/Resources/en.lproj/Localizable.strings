@@ -1011,6 +1011,7 @@
 "占用空间：%@" = "Storage used: %@";
 "卡拉OK" = "Karaoke";
 "卡拉OK效果" = "Karaoke Effect";
+"卡片内容" = "Card Content";
 "卡纳达语" = "Kannada";
 "印地语" = "Hindi";
 "即将完成" = "almost done";
@@ -1079,6 +1080,7 @@
 "可在快捷指令、Raycast、Alfred 等工具中打开；将指针悬停在上方的快捷键上，可拷贝对应操作的链接" = "Open these from Shortcuts, Raycast, Alfred and similar tools. Hover over a shortcut above to copy the link for that action";
 "可拖到任意位置" = "Drag it anywhere";
 "可添加" = "Available";
+"可能会挤掉几个菜单栏图标" = "May push a few icons off the menu bar";
 "可能是 QQ 音乐 iPad 版设置里开了「允许多应用同时播放」" = "“允许多应用同时播放” (play alongside other apps) may be on in QQ Music for iPad settings";
 "可能是 QQ 音乐设置里没勾选「启用媒体键/远程控制事件」" = "“启用媒体键/远程控制事件” (media keys and remote control) may be off in QQ Music settings";
 "可能是网易云音乐 iPad 版设置里开了「允许与其他应用同时播放」" = "“允许与其他应用同时播放” (play alongside other apps) may be on in NetEase Cloud Music for iPad settings";
@@ -1307,6 +1309,7 @@
 "多行歌词" = "Multi-Line Lyrics";
 "夜幕卡片" = "Night Card";
 "大" = "Large";
+"大字歌词" = "Large Lyrics";
 "大小写/空格" = "Case/spacing";
 "大模型" = "AI Model";
 "好" = "OK";
@@ -1395,8 +1398,10 @@
 "封面" = "Artwork";
 "封面与进度" = "Artwork and Progress";
 "封面位置" = "Artwork Position";
+"封面和歌词" = "Artwork & Lyrics";
 "封面色卡片，左耳封面，歌词在下方" = "Artwork-colored card, artwork on the left, lyrics below";
 "封面角标" = "Artwork Badge";
+"封面配色" = "Artwork Colors";
 "将 %@ 次收听添加到 Last.fm？" = "Add %@ listens to Last.fm?";
 "将 %@ 次收听添加到 Last.fm？#one" = "Add %@ listen to Last.fm?";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Copies “Lyrimuse” so you can paste it as the application name";
@@ -2685,6 +2690,7 @@
 "歌词列表" = "Lyric List";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Lyrics fill the whole Touch Bar. To reach brightness, volume and other system buttons, tap ✕ on the left to collapse the lyrics first";
 "歌词同步" = "Synced Lyrics";
+"歌词和副行" = "Lyrics & Second Line";
 "歌词在下方" = "Lyrics Below";
 "歌词在两耳" = "Lyrics in Ears";
 "歌词在中间" = "Lyrics in Middle";
@@ -3390,6 +3396,7 @@
 "菜单栏歌词" = "Menu Bar Lyrics";
 "菜单栏正中" = "Center";
 "菜单栏正中：歌词显示在菜单栏中间，避开 App 菜单、右侧图标和刘海" = "Center: lyrics appear in the middle of the menu bar, clear of app menus, the icons on the right and the notch";
+"菜单栏胶囊" = "Menu Bar Capsule";
 "落后 %d 分" = "Behind by %d";
 "薄" = "Thin";
 "行上按 %1$@ 次计，明细合计 %2$@ 次" = "The row counts %1$@, the breakdown totals %2$@";

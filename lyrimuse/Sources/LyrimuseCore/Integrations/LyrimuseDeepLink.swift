@@ -42,7 +42,7 @@ import LyrimuseCoreLyrics
 ///                                   `off=1` 收掉):只改 Lyrimuse 自己的判断,不动系统授权
 ///     debug/account-save?state=saved   账号类页面底部那条保存状态当作正在保存 / 失败 / 刚保存完(`off` 交还):不写配置和钥匙串
 ///     debug/apply-status?do=retry   同设置窗口底部保存失败提示上的「重试」(`dismiss` = 「关闭」)
-///     debug/live-activity?offer=on   实时活动:假装给用 / 不给用、开关、当作手动关掉、重新显示、固定一条提示(见 `LiveActivityDebug`)
+///     debug/live-activity?offer=on   实时活动:假装给用 / 不给用、开关、当作手动关掉、重新显示、固定一条提示、换样式(见 `LiveActivityDebug`)
 ///     debug/dock-progress?on=1      Dock 图标上的播放进度:拨开关、拨「在 Dock 中显示」(都写真设置)、当作低电量模式、
 ///                                   把交给 Dock 的那张画成 PNG(见 `DockProgressDebug`)
 ///     debug/engine-restart          重启歌词引擎,同设置里的「重启歌词引擎」
@@ -651,7 +651,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case touchBarPlaying(override: Bool?)
         /// 实时活动(`debug/live-activity`):`offer=on|off|auto` 假装这个版本给用 / 不给用(低于 macOS 27.3 的样子)/ 交还,跨重启保留;
         /// `on=1|0` 开关;`act=dismiss|again` 当作在系统里手动关掉了 / 点「重新显示」;
-        /// `notice=system-off|dismissed|needs-window|overlap|auto` 设置页固定显示这条提示 / 交还。一次只带一项。
+        /// `notice=system-off|dismissed|needs-window|overlap|auto` 设置页固定显示这条提示 / 交还;
+        /// `card=classic|list|focus`、`lines=3|5|7`、`pill=coverAndLyrics|lyricsAndSecondary|wide` 改设置里那几项。一次只带一项。
         case liveActivity(LiveActivityDebug)
         /// Dock 图标上的播放进度(`debug/dock-progress`):`on=1|0` 开关、`dock=1|0`「在 Dock 中显示」、`low-power=on|off|auto`、
         /// `render=1` 把交给 Dock 的那张写成 `dock-tile.png`。一次只带一项。
@@ -2382,7 +2383,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.touchBarHideCollapseKey(on: on))
         case ("debug", "/live-activity"):
-            guard let act = LiveActivityDebug(offer: value("offer"), on: value("on"), act: value("act"), notice: value("notice"))
+            guard let act = LiveActivityDebug(offer: value("offer"), on: value("on"), act: value("act"), notice: value("notice"),
+                                              card: value("card"), lines: value("lines"), pill: value("pill"))
             else { return nil }
             self = .debug(.liveActivity(act))
         case ("debug", "/dock-progress"):

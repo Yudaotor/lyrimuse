@@ -931,6 +931,7 @@
 "占用空间：%@" = "Kullanılan alan: %@";
 "卡拉OK" = "Karaoke";
 "卡拉OK效果" = "Karaoke Efekti";
+"卡片内容" = "Kart İçeriği";
 "卡纳达语" = "Kannada";
 "印地语" = "Hintçe";
 "即将完成" = "neredeyse bitti";
@@ -994,6 +995,7 @@
 "可在快捷指令、Raycast、Alfred 等工具中打开；将指针悬停在上方的快捷键上，可拷贝对应操作的链接" = "Kestirmeler, Raycast, Alfred gibi araçlardan açılabilir; bir işlemin bağlantısını kopyalamak için imleci yukarıdaki kestirmenin üzerine getirin";
 "可拖到任意位置" = "İstediğiniz yere sürükleyebilirsiniz";
 "可添加" = "Eklenebilir";
+"可能会挤掉几个菜单栏图标" = "Menü çubuğundaki birkaç simgeyi gizleyebilir";
 "可能是 QQ 音乐 iPad 版设置里开了「允许多应用同时播放」" = "QQ Music iPad sürümünün ayarlarında “允许多应用同时播放” (diğer uygulamalarla birlikte çal) açık olabilir";
 "可能是 QQ 音乐设置里没勾选「启用媒体键/远程控制事件」" = "QQ Music ayarlarında “启用媒体键/远程控制事件” (medya tuşları ve uzaktan denetim) kapalı olabilir";
 "可能是网易云音乐 iPad 版设置里开了「允许与其他应用同时播放」" = "NetEase Cloud Music iPad sürümünün ayarlarında “允许与其他应用同时播放” (diğer uygulamalarla birlikte çal) açık olabilir";
@@ -1220,6 +1222,7 @@
 "多行歌词" = "Çok Satırlı Sözler";
 "夜幕卡片" = "Gece Kartı";
 "大" = "Büyük";
+"大字歌词" = "Büyük Sözler";
 "大小写/空格" = "Büyük-küçük harf/boşluk";
 "大模型" = "Yapay Zekâ Modeli";
 "好" = "Tamam";
@@ -1306,8 +1309,10 @@
 "封面" = "Kapak";
 "封面与进度" = "Kapak ve İlerleme";
 "封面位置" = "Kapak Konumu";
+"封面和歌词" = "Kapak ve Sözler";
 "封面色卡片，左耳封面，歌词在下方" = "Kapak renginde kart, solda kapak, sözler altta";
 "封面角标" = "Kapak Rozeti";
+"封面配色" = "Kapak Renkleri";
 "将 %@ 次收听添加到 Last.fm？" = "%@ dinleme Last.fm’e eklensin mi?";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Başvuru sayfasına uygulama adı olarak yapıştırabilmeniz için “Lyrimuse” adını kopyalar";
 "将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加" = "Yalnızca ListenBrainz’de olan dinlemeleri Last.fm’e ekler; iki tarafta da olan dinlemeler yeniden eklenmez";
@@ -2554,6 +2559,7 @@
 "歌词列表" = "Şarkı Sözü Listesi";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Şarkı sözleri tüm Touch Bar’ı kaplar. Parlaklık, ses ve diğer sistem düğmelerine ulaşmak için önce soldaki ✕ simgesine dokunarak sözleri daraltın";
 "歌词同步" = "Sözler Eşzamanlı";
+"歌词和副行" = "Sözler ve İkinci Satır";
 "歌词在下方" = "Altta Sözler";
 "歌词在两耳" = "Yanlarda Sözler";
 "歌词在中间" = "Ortada Sözler";
@@ -3250,6 +3256,7 @@
 "菜单栏歌词" = "Menü Çubuğu Sözleri";
 "菜单栏正中" = "Ortada";
 "菜单栏正中：歌词显示在菜单栏中间，避开 App 菜单、右侧图标和刘海" = "Ortada: şarkı sözleri uygulama menülerinden, sağdaki simgelerden ve çentikten uzak durarak menü çubuğunun ortasında görünür";
+"菜单栏胶囊" = "Menü Çubuğu Kapsülü";
 "落后 %d 分" = "%d puan geride";
 "薄" = "İnce";
 "行上按 %1$@ 次计，明细合计 %2$@ 次" = "Satırdaki sayı: %1$@, döküm toplamı: %2$@";

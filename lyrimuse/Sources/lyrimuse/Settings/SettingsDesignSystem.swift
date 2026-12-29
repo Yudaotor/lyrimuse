@@ -1340,6 +1340,8 @@ struct SettingsGroupCard<Content: View>: View {
     let title: String
     /// 组名后面标「Beta」(`SettingsBetaBadge`)。
     var beta = false
+    /// 组名那一行右边的控件:管着整组的按钮。
+    var accessory: AnyView?
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -1348,6 +1350,10 @@ struct SettingsGroupCard<Content: View>: View {
                 Text(title)
                     .font(.system(size: 13, weight: .semibold))
                 if beta { SettingsBetaBadge() }
+                if let accessory {
+                    Spacer(minLength: 8)
+                    accessory
+                }
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, SettingsRowMetrics.horizontalPadding)

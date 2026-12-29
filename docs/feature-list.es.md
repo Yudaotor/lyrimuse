@@ -349,10 +349,21 @@ Una cápsula pegada al notch, arriba en la pantalla; también funciona en Mac si
 
 ### Actividades en directo
 
-La ilustración y la línea actual aparecen como una actividad en directo de macOS: en la Dynamic Island de los MacBook Pro que la tienen o, en los demás Mac, como una cápsula en la barra de menús. Las palabras se iluminan a medida que se cantan. Haz clic para abrir una tarjeta con el título, el artista, la línea actual y el progreso. Desaparece tras 30 segundos en pausa. Requiere macOS 27.3 o posterior y un Mac con Apple Silicon.
+La ilustración y la línea actual aparecen como una actividad en directo de macOS: en la Dynamic Island de los MacBook Pro que la tienen o, en los demás Mac, como una cápsula en la barra de menús. Las palabras se iluminan a medida que se cantan. Haz clic para abrir una tarjeta con el título, el artista, la línea actual y el progreso. La tarjeta y la cápsula tienen tres estilos cada una, y puedes elegir qué muestra la tarjeta. Desaparece tras 30 segundos en pausa. Requiere macOS 27.3 o posterior y un Mac con Apple Silicon.
 
 - Desactivada por omisión
 - Ajustes: Mostrar letra › Actividades en directo › Actividades en directo
+- Ajustes: Mostrar letra › Actividades en directo › Estilo
+- Ajustes: Mostrar letra › Actividades en directo › Contenido de la tarjeta
+- Ajustes: Mostrar letra › Actividades en directo › Contenido de la tarjeta › Líneas
+- Ajustes: Mostrar letra › Actividades en directo › Contenido de la tarjeta › Segunda línea
+- Ajustes: Mostrar letra › Actividades en directo › Contenido de la tarjeta › Ilustración
+- Ajustes: Mostrar letra › Actividades en directo › Contenido de la tarjeta › Título y artista
+- Ajustes: Mostrar letra › Actividades en directo › Contenido de la tarjeta › Letra
+- Ajustes: Mostrar letra › Actividades en directo › Contenido de la tarjeta › Colores de la ilustración
+- Ajustes: Mostrar letra › Actividades en directo › Contenido de la tarjeta › Barra de progreso
+- Ajustes: Mostrar letra › Actividades en directo › Contenido de la tarjeta › Tiempo
+- Ajustes: Mostrar letra › Actividades en directo › Cápsula de la barra de menús › Mostrar
 
 <a id="feature-menu-bar-lyrics"></a>
 
@@ -1085,7 +1096,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 407 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 418 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1369,6 +1380,23 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 407 en total. Esc
 ### Mostrar letra › Actividades en directo
 
 - **Actividades en directo**: La letra aparece en la Dynamic Island o, en los Mac que no la tienen, en la barra de menús
+- **Estilo**
+- **Contenido de la tarjeta**
+
+### Mostrar letra › Actividades en directo › Contenido de la tarjeta
+
+- **Líneas**
+- **Segunda línea**
+- **Ilustración**
+- **Título y artista**
+- **Letra**
+- **Colores de la ilustración**
+- **Barra de progreso**
+- **Tiempo**
+
+### Mostrar letra › Actividades en directo › Cápsula de la barra de menús
+
+- **Mostrar**
 
 ### Mostrar letra › Touch Bar
 

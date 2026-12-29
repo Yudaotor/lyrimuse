@@ -931,6 +931,7 @@
 "占用空间：%@" = "Dung lượng đã dùng: %@";
 "卡拉OK" = "Karaoke";
 "卡拉OK效果" = "Hiệu ứng karaoke";
+"卡片内容" = "Nội dung thẻ";
 "卡纳达语" = "Tiếng Kannada";
 "印地语" = "Tiếng Hindi";
 "即将完成" = "sắp xong";
@@ -994,6 +995,7 @@
 "可在快捷指令、Raycast、Alfred 等工具中打开；将指针悬停在上方的快捷键上，可拷贝对应操作的链接" = "Mở được từ Phím tắt, Raycast, Alfred và các công cụ tương tự; di chuột lên phím tắt ở trên để sao chép liên kết của thao tác đó";
 "可拖到任意位置" = "Kéo được tới bất kỳ đâu";
 "可添加" = "Có thể thêm";
+"可能会挤掉几个菜单栏图标" = "Có thể đẩy mất vài biểu tượng trên thanh menu";
 "可能是 QQ 音乐 iPad 版设置里开了「允许多应用同时播放」" = "Có thể “允许多应用同时播放” (phát cùng lúc với ứng dụng khác) đang bật trong cài đặt QQ Music cho iPad";
 "可能是 QQ 音乐设置里没勾选「启用媒体键/远程控制事件」" = "Có thể “启用媒体键/远程控制事件” (phím phương tiện và điều khiển từ xa) đang tắt trong cài đặt QQ Music";
 "可能是网易云音乐 iPad 版设置里开了「允许与其他应用同时播放」" = "Có thể “允许与其他应用同时播放” (phát cùng lúc với ứng dụng khác) đang bật trong cài đặt NetEase Cloud Music cho iPad";
@@ -1220,6 +1222,7 @@
 "多行歌词" = "Lời nhiều dòng";
 "夜幕卡片" = "Thẻ đêm";
 "大" = "Lớn";
+"大字歌词" = "Lời chữ lớn";
 "大小写/空格" = "Chữ hoa/khoảng trắng";
 "大模型" = "Mô hình AI";
 "好" = "OK";
@@ -1306,8 +1309,10 @@
 "封面" = "Ảnh bìa";
 "封面与进度" = "Ảnh bìa và tiến trình";
 "封面位置" = "Vị trí ảnh bìa";
+"封面和歌词" = "Ảnh bìa và lời";
 "封面色卡片，左耳封面，歌词在下方" = "Thẻ màu theo ảnh bìa, ảnh bìa bên trái, lời ở dưới";
 "封面角标" = "Huy hiệu ảnh bìa";
+"封面配色" = "Màu theo ảnh bìa";
 "将 %@ 次收听添加到 Last.fm？" = "Thêm %@ lượt phát vào Last.fm?";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Sao chép “Lyrimuse” để dán làm tên ứng dụng";
 "将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加" = "Thêm vào Last.fm các lượt phát chỉ có trên ListenBrainz; lượt phát đã có ở cả hai bên sẽ không được thêm lại";
@@ -2554,6 +2559,7 @@
 "歌词列表" = "Danh sách lời";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Lời chiếm toàn bộ Touch Bar. Để chỉnh độ sáng, âm lượng và các nút hệ thống khác, hãy chạm vào ✕ ở đầu bên trái để thu gọn lời trước";
 "歌词同步" = "Đồng bộ lời";
+"歌词和副行" = "Lời và dòng phụ";
 "歌词在下方" = "Lời bên dưới";
 "歌词在两耳" = "Lời ở hai bên";
 "歌词在中间" = "Lời ở giữa";
@@ -3250,6 +3256,7 @@
 "菜单栏歌词" = "Lời trên thanh menu";
 "菜单栏正中" = "Giữa thanh menu";
 "菜单栏正中：歌词显示在菜单栏中间，避开 App 菜单、右侧图标和刘海" = "Giữa thanh menu: lời hiện ở giữa thanh menu, tránh menu ứng dụng, biểu tượng bên phải và notch";
+"菜单栏胶囊" = "Khung trên thanh menu";
 "落后 %d 分" = "Kém %d điểm";
 "薄" = "Mỏng";
 "行上按 %1$@ 次计，明细合计 %2$@ 次" = "Hàng này tính %1$@ lượt, chi tiết cộng lại %2$@ lượt";

@@ -11,6 +11,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 core="$here/../Sources/LyrimuseCore/Integrations"
+views="$here/../Sources/lyrimuse/LiveActivity"
 min_os=27.3
 widget=LyricsActivity
 bridge=LyrimuseLiveActivity
@@ -80,10 +81,10 @@ fi
 export DEVELOPER_DIR="$developer"
 unset SDKROOT
 
-shared=("$core/LiveActivityState.swift" "$here/Attributes.swift")
+shared=("$core/LiveActivityState.swift" "$core/../Lyrics/LiveActivityStyle.swift" "$here/Attributes.swift")
 bridge_sources=("${shared[@]}" "$core/LiveActivityBridging.swift" "$here/Bridge.swift")
-widget_sources=("${shared[@]}" "$here/Widget.swift")
-key="$({ cat "$0" "${bridge_sources[@]}" "$here/Widget.swift"; xcrun swiftc --version 2>&1; xcrun --sdk macosx --show-sdk-build-version; } | shasum -a 256 | cut -c1-16)"
+widget_sources=("${shared[@]}" "$views/LiveActivityPillViews.swift" "$views/LiveActivityCardViews.swift" "$here/Widget.swift")
+key="$({ cat "$0" "${bridge_sources[@]}" "${widget_sources[@]}"; xcrun swiftc --version 2>&1; xcrun --sdk macosx --show-sdk-build-version; } | shasum -a 256 | cut -c1-16)"
 cache="$HOME/Library/Caches/lyrimuse-live-activity"
 
 compile() {

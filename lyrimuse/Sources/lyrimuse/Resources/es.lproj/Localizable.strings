@@ -1011,6 +1011,7 @@
 "占用空间：%@" = "Espacio usado: %@";
 "卡拉OK" = "Karaoke";
 "卡拉OK效果" = "Efecto karaoke";
+"卡片内容" = "Contenido de la tarjeta";
 "卡纳达语" = "Canarés";
 "印地语" = "Hindi";
 "即将完成" = "casi listo";
@@ -1079,6 +1080,7 @@
 "可在快捷指令、Raycast、Alfred 等工具中打开；将指针悬停在上方的快捷键上，可拷贝对应操作的链接" = "Ábrelos desde Atajos, Raycast, Alfred y herramientas similares. Pasa el puntero sobre un atajo de arriba para copiar el enlace de esa acción";
 "可拖到任意位置" = "Arrástrala a cualquier lugar";
 "可添加" = "Disponibles";
+"可能会挤掉几个菜单栏图标" = "Puede ocultar algunos iconos de la barra de menús";
 "可能是 QQ 音乐 iPad 版设置里开了「允许多应用同时播放」" = "Puede que «允许多应用同时播放» (reproducir junto con otras apps) esté activado en los ajustes de QQ Music para iPad";
 "可能是 QQ 音乐设置里没勾选「启用媒体键/远程控制事件」" = "Puede que «启用媒体键/远程控制事件» (teclas multimedia y control remoto) esté desactivado en los ajustes de QQ Music";
 "可能是网易云音乐 iPad 版设置里开了「允许与其他应用同时播放」" = "Puede que «允许与其他应用同时播放» (reproducir junto con otras apps) esté activado en los ajustes de NetEase Cloud Music para iPad";
@@ -1307,6 +1309,7 @@
 "多行歌词" = "Letra en varias líneas";
 "夜幕卡片" = "Tarjeta nocturna";
 "大" = "Grande";
+"大字歌词" = "Letra grande";
 "大小写/空格" = "Mayúsculas/espacios";
 "大模型" = "Modelo de IA";
 "好" = "Aceptar";
@@ -1395,8 +1398,10 @@
 "封面" = "Ilustración";
 "封面与进度" = "Ilustración y progreso";
 "封面位置" = "Posición de la ilustración";
+"封面和歌词" = "Ilustración y letra";
 "封面色卡片，左耳封面，歌词在下方" = "Tarjeta del color de la ilustración, ilustración a la izquierda y letra debajo";
 "封面角标" = "Insignia en la ilustración";
+"封面配色" = "Colores de la ilustración";
 "将 %@ 次收听添加到 Last.fm？" = "¿Añadir %@ escuchas a Last.fm?";
 "将 %@ 次收听添加到 Last.fm？#one" = "¿Añadir %@ escucha a Last.fm?";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Copia «Lyrimuse» para pegarlo como nombre de la app";
@@ -2685,6 +2690,7 @@
 "歌词列表" = "Lista de letras";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "La letra ocupa toda la Touch Bar. Para acceder al brillo, el volumen y otros botones del sistema, toca primero ✕ a la izquierda para contraer la letra";
 "歌词同步" = "Letra sincronizada";
+"歌词和副行" = "Letra y segunda línea";
 "歌词在下方" = "Letra debajo";
 "歌词在两耳" = "Letra a los lados";
 "歌词在中间" = "Letra en el centro";
@@ -3390,6 +3396,7 @@
 "菜单栏歌词" = "Letra en la barra de menús";
 "菜单栏正中" = "Centro";
 "菜单栏正中：歌词显示在菜单栏中间，避开 App 菜单、右侧图标和刘海" = "Centro: la letra aparece en medio de la barra de menús, sin tapar los menús de las apps, los iconos de la derecha ni el notch";
+"菜单栏胶囊" = "Cápsula de la barra de menús";
 "落后 %d 分" = "Por detrás: %d pts";
 "薄" = "Fino";
 "行上按 %1$@ 次计，明细合计 %2$@ 次" = "La fila cuenta %1$@; el desglose suma %2$@";

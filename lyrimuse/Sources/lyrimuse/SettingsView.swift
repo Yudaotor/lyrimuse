@@ -3253,7 +3253,7 @@ private struct AppearanceSettingsTab: View {
             }
             .background { LastfmGlassGlow() }
         case .liveActivity:
-            // 样式由系统定,没有可调项:预览、总开关,加一条按状态出现的提示。
+            // 预览、总开关、按状态出现的提示,下面是样式、卡片内容和胶囊(`LiveActivityStyleCards`)。不看开关,关着也能先调好。
             LiveActivityPreviewStage()
             VStack(spacing: 14) {
                 modeToggleCard(
@@ -3262,6 +3262,7 @@ private struct AppearanceSettingsTab: View {
                     subtitle: L10n.t("歌词显示在系统灵动岛中，未配备灵动岛的 Mac 显示在菜单栏中"),
                     isOn: $settings.showLiveActivity)
                 LiveActivityNoticeCard()
+                LiveActivityStyleCards()
             }
             .background { LastfmGlassGlow() }
         case .menuBar:

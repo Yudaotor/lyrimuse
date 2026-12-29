@@ -24,9 +24,13 @@ public enum LiveActivityDebug: Equatable, Sendable {
     case showAgain
     /// 设置页固定显示这条提示;nil 交还。
     case notice(Notice?)
+    /// 换卡片样式、歌词列表行数、胶囊样式,跟设置页走同一个设置。
+    case card(LiveActivityCardStyle)
+    case lines(Int)
+    case pill(LiveActivityPillStyle)
 
-    public init?(offer: String?, on: String?, act: String?, notice: String?) {
-        guard [offer, on, act, notice].compactMap({ $0 }).count == 1 else { return nil }
+    public init?(offer: String?, on: String?, act: String?, notice: String?, card: String? = nil, lines: String? = nil, pill: String? = nil) {
+        guard [offer, on, act, notice, card, lines, pill].compactMap({ $0 }).count == 1 else { return nil }
         if let offer {
             switch offer.lowercased() {
             case "on": self = .offer(true)
@@ -43,6 +47,15 @@ public enum LiveActivityDebug: Equatable, Sendable {
             case "again": self = .showAgain
             default: return nil
             }
+        } else if let card {
+            guard let value = LiveActivityCardStyle(rawValue: card) else { return nil }
+            self = .card(value)
+        } else if let lines {
+            guard let value = Int(lines), LiveActivityCardMetrics.listLineChoices.contains(value) else { return nil }
+            self = .lines(value)
+        } else if let pill {
+            guard let value = LiveActivityPillStyle(rawValue: pill) else { return nil }
+            self = .pill(value)
         } else {
             let raw = notice?.lowercased() ?? ""
             if raw == "auto" {
@@ -61,6 +74,9 @@ public enum LiveActivityDebug: Equatable, Sendable {
         case .dismiss: return ("act", "dismiss")
         case .showAgain: return ("act", "again")
         case .notice(let value): return ("notice", value?.rawValue ?? "auto")
+        case .card(let value): return ("card", value.rawValue)
+        case .lines(let value): return ("lines", String(value))
+        case .pill(let value): return ("pill", value.rawValue)
         }
     }
 }

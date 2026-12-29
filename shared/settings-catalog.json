@@ -1570,6 +1570,103 @@
       "dest" : "tab:appearance",
       "path" : [
         "歌词显示",
+        "实时活动"
+      ],
+      "title" : "样式"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "实时活动"
+      ],
+      "title" : "卡片内容"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "实时活动",
+        "卡片内容"
+      ],
+      "title" : "行数"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "实时活动",
+        "卡片内容"
+      ],
+      "title" : "副行"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "实时活动",
+        "卡片内容"
+      ],
+      "title" : "封面"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "实时活动",
+        "卡片内容"
+      ],
+      "title" : "歌名和歌手"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "实时活动",
+        "卡片内容"
+      ],
+      "title" : "歌词"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "实时活动",
+        "卡片内容"
+      ],
+      "title" : "封面配色"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "实时活动",
+        "卡片内容"
+      ],
+      "title" : "进度条"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "实时活动",
+        "卡片内容"
+      ],
+      "title" : "时间"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "实时活动",
+        "菜单栏胶囊"
+      ],
+      "title" : "显示"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
         "触控栏"
       ],
       "title" : "触控栏歌词"

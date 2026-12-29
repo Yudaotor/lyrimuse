@@ -349,10 +349,21 @@ Uma cápsula no estilo Dynamic Island ao lado do notch, no topo da tela; Macs se
 
 ### Atividades ao Vivo
 
-A capa e a linha atual aparecem como uma Atividade ao Vivo do macOS: na Dynamic Island dos modelos de MacBook Pro que têm uma ou, nos outros Macs, em uma cápsula na barra de menus. As palavras se iluminam conforme são cantadas. Clique para abrir um cartão com o título, o artista, a linha atual e o progresso. Ela some após 30 segundos de pausa. Requer o macOS 27.3 ou posterior e um Mac com Apple Silicon.
+A capa e a linha atual aparecem como uma Atividade ao Vivo do macOS: na Dynamic Island dos modelos de MacBook Pro que têm uma ou, nos outros Macs, em uma cápsula na barra de menus. As palavras se iluminam conforme são cantadas. Clique para abrir um cartão com o título, o artista, a linha atual e o progresso. O cartão e a cápsula têm três estilos cada, e você escolhe o que o cartão mostra. Ela some após 30 segundos de pausa. Requer o macOS 27.3 ou posterior e um Mac com Apple Silicon.
 
 - Desativado por padrão
 - Ajustes: Exibição da letra › Atividades ao Vivo › Atividades ao Vivo
+- Ajustes: Exibição da letra › Atividades ao Vivo › Estilo
+- Ajustes: Exibição da letra › Atividades ao Vivo › Conteúdo do cartão
+- Ajustes: Exibição da letra › Atividades ao Vivo › Conteúdo do cartão › Linhas
+- Ajustes: Exibição da letra › Atividades ao Vivo › Conteúdo do cartão › Segunda linha
+- Ajustes: Exibição da letra › Atividades ao Vivo › Conteúdo do cartão › Capa
+- Ajustes: Exibição da letra › Atividades ao Vivo › Conteúdo do cartão › Título e artista
+- Ajustes: Exibição da letra › Atividades ao Vivo › Conteúdo do cartão › Letra
+- Ajustes: Exibição da letra › Atividades ao Vivo › Conteúdo do cartão › Cores da capa
+- Ajustes: Exibição da letra › Atividades ao Vivo › Conteúdo do cartão › Barra de progresso
+- Ajustes: Exibição da letra › Atividades ao Vivo › Conteúdo do cartão › Tempo
+- Ajustes: Exibição da letra › Atividades ao Vivo › Cápsula da barra de menus › Mostrar
 
 <a id="feature-menu-bar-lyrics"></a>
 
@@ -1085,7 +1096,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 407 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 418 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1369,6 +1380,23 @@ Todos os ajustes da janela Ajustes, por local: 407 no total. Digite um nome no c
 ### Exibição da letra › Atividades ao Vivo
 
 - **Atividades ao Vivo**: A letra aparece na Dynamic Island ou, nos Macs sem ela, na barra de menus
+- **Estilo**
+- **Conteúdo do cartão**
+
+### Exibição da letra › Atividades ao Vivo › Conteúdo do cartão
+
+- **Linhas**
+- **Segunda linha**
+- **Capa**
+- **Título e artista**
+- **Letra**
+- **Cores da capa**
+- **Barra de progresso**
+- **Tempo**
+
+### Exibição da letra › Atividades ao Vivo › Cápsula da barra de menus
+
+- **Mostrar**
 
 ### Exibição da letra › Touch Bar
 

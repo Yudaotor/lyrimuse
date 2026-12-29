@@ -66,3 +66,160 @@ struct LiveActivityNoticeCard: View {
         }
     }
 }
+
+extension LiveActivityCardStyle {
+    var displayName: String {
+        switch self {
+        case .classic: return L10n.t("默认")
+        case .list: return L10n.t("歌词列表")
+        case .focus: return L10n.t("大字歌词")
+        }
+    }
+}
+
+extension LiveActivityPillStyle {
+    var displayName: String {
+        switch self {
+        case .coverAndLyrics: return L10n.t("封面和歌词")
+        case .lyricsAndSecondary: return L10n.t("歌词和副行")
+        case .wide: return L10n.t("加宽")
+        }
+    }
+}
+
+/// 「卡片内容」那颗「恢复默认」:只管正选着的这一套,别的样式改过的不动。
+@MainActor
+enum LiveActivityCardDefaults {
+    /// 跟 `restoreDefaults` 写的逐项对上。
+    static let resetFields: [StyleResetField] = [.init(\.liveActivityCardOptions), .init(\.liveActivityCardLines)]
+
+    static func restoreDefaults() {
+        let settings = AppSettings.shared
+        settings.liveActivityCardOptions.reset(settings.liveActivityCardStyle)
+        if settings.liveActivityCardStyle == .list { settings.liveActivityCardLines = LiveActivityCardMetrics.defaultListLines }
+    }
+}
+
+/// 点开后的卡片用哪套样式、放哪些内容,和菜单栏胶囊的样式。
+struct LiveActivityStyleCards: View {
+    @ObservedObject private var settings = AppSettings.shared
+    @ObservedObject private var undo = StyleResetUndo.shared
+
+    private var style: LiveActivityCardStyle { settings.liveActivityCardStyle }
+    private var options: LiveActivityCardOptions { settings.liveActivityCardOptions[style] }
+
+    var body: some View {
+        SettingsGroupCard(title: L10n.t("样式")) {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(LiveActivityCardStyle.allCases, id: \.self) { choice in
+                    LiveActivityStyleTile(style: choice, isCurrent: choice == style,
+                                          state: LiveActivityPreviewSample.state(choice, settings: settings)) {
+                        settings.liveActivityCardStyle = choice
+                    }
+                }
+            }
+            .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+        }
+        SettingsGroupCard(title: L10n.t("卡片内容"), accessory: AnyView(resetButton)) { contentRows }
+        SettingsGroupCard(title: L10n.t("菜单栏胶囊")) {
+            SettingsRowGroup {
+                SettingsRow(icon: "menubar.rectangle", title: L10n.t("显示"),
+                            subtitle: settings.liveActivityPillStyle == .wide ? L10n.t("可能会挤掉几个菜单栏图标") : nil,
+                            trailingWrapsBelow: true) {
+                    SettingsGlassTabPicker(selection: $settings.liveActivityPillStyle, options: LiveActivityPillStyle.allCases,
+                                           label: \.displayName, compact: true)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var resetButton: some View {
+        let canUndo = undo.canUndo(.liveActivityCard)
+        Button(canUndo ? L10n.t("撤销") : L10n.t("恢复默认")) {
+            if canUndo { undo.undo(.liveActivityCard) } else { undo.restoreDefaults(.liveActivityCard) }
+        }
+        .settingsGlassButtons()
+        .buttonBorderShape(.capsule)
+        .controlSize(.small)
+    }
+
+    private var contentRows: some View {
+        VStack(spacing: 10) {
+            SettingsRowGroup {
+                VStack(spacing: 0) {
+                    if style == .list {
+                        SettingsRow(icon: "list.bullet", title: L10n.t("行数")) {
+                            SettingsGlassTabPicker(selection: $settings.liveActivityCardLines,
+                                                   options: LiveActivityCardMetrics.listLineChoices, label: { "\($0)" }, compact: true)
+                        }
+                        CardDivider()
+                    }
+                    SettingsRow(icon: "text.append", title: L10n.t("副行")) {
+                        SettingsGlassMenuPicker(selection: secondary, options: LiveActivityCardOptions.secondaryChoices(style),
+                                                label: \.displayName, compact: true)
+                            .fixedSize()
+                    }
+                    .disabled(!options.items.contains(.lyric))
+                }
+            }
+            SettingsTileGrid {
+                SettingsToggleTile(icon: "photo", title: L10n.t("封面"), isOn: item(.cover)) { EmptyView() }
+                    .disabled(options.items.isLastContent(.cover))
+                SettingsToggleTile(icon: "music.note", title: L10n.t("歌名和歌手"), isOn: item(.title)) { EmptyView() }
+                    .disabled(options.items.isLastContent(.title))
+                SettingsToggleTile(icon: "quote.bubble", title: L10n.t("歌词"), isOn: item(.lyric)) { EmptyView() }
+                    .disabled(options.items.isLastContent(.lyric))
+                SettingsToggleTile(icon: "paintpalette", title: L10n.t("封面配色"), isOn: item(.tint)) { EmptyView() }
+                SettingsToggleTile(icon: "slider.horizontal.below.rectangle", title: L10n.t("进度条"), isOn: item(.progress)) { EmptyView() }
+                    .disabled(options.items.isLastContent(.progress))
+                SettingsToggleTile(icon: "clock", title: L10n.t("时间"), isOn: item(.times)) { EmptyView() }
+                    .disabled(!options.items.contains(.progress))
+            }
+        }
+    }
+
+    private func item(_ item: LiveActivityCardItems) -> Binding<Bool> {
+        Binding(get: { options.items.contains(item) }, set: { on in
+            if on { settings.liveActivityCardOptions[style].items.insert(item) } else { settings.liveActivityCardOptions[style].items.remove(item) }
+        })
+    }
+
+    private var secondary: Binding<LyricSecondaryLine> {
+        Binding(get: { options.secondary }, set: { settings.liveActivityCardOptions[style].secondary = $0 })
+    }
+}
+
+/// 一套样式的缩略图,画的是这一套此刻开着的内容。
+private struct LiveActivityStyleTile: View {
+    let style: LiveActivityCardStyle
+    let isCurrent: Bool
+    let state: LiveActivityState
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                LiveActivityPreviewCard(state: state, scale: 0.3)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 100)
+                    .background(OverlayDesktopSurface())
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(isCurrent ? Color.accentColor : Color.primary.opacity(isHovering ? 0.35 : 0.12),
+                                      lineWidth: isCurrent ? 2 : 0.5))
+                Text(style.displayName)
+                    .font(.system(size: 11, weight: isCurrent ? .semibold : .regular))
+                    .foregroundStyle(isCurrent ? Color.accentColor : Color.secondary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .accessibilityLabel(style.displayName)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+}

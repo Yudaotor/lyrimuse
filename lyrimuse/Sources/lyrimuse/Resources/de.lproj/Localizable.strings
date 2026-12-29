@@ -1011,6 +1011,7 @@
 "占用空间：%@" = "Belegt: %@";
 "卡拉OK" = "Karaoke";
 "卡拉OK效果" = "Karaoke-Effekt";
+"卡片内容" = "Karteninhalt";
 "卡纳达语" = "Kannada";
 "印地语" = "Hindi";
 "即将完成" = "fast fertig";
@@ -1079,6 +1080,7 @@
 "可在快捷指令、Raycast、Alfred 等工具中打开；将指针悬停在上方的快捷键上，可拷贝对应操作的链接" = "Öffne sie über „Kurzbefehle“, Raycast, Alfred und ähnliche Tools. Bewege den Zeiger über einen Tastaturkurzbefehl oben, um den Link für diese Aktion zu kopieren";
 "可拖到任意位置" = "Überallhin ziehbar";
 "可添加" = "Verfügbar";
+"可能会挤掉几个菜单栏图标" = "Kann einige Menüleistensymbole verdrängen";
 "可能是 QQ 音乐 iPad 版设置里开了「允许多应用同时播放」" = "„允许多应用同时播放“ (gleichzeitig mit anderen Apps abspielen) ist in den Einstellungen von QQ Music für iPad eventuell an";
 "可能是 QQ 音乐设置里没勾选「启用媒体键/远程控制事件」" = "„启用媒体键/远程控制事件“ (Medientasten und Fernsteuerung) ist in den Einstellungen von QQ Music eventuell aus";
 "可能是网易云音乐 iPad 版设置里开了「允许与其他应用同时播放」" = "„允许与其他应用同时播放“ (gleichzeitig mit anderen Apps abspielen) ist in den Einstellungen von NetEase Cloud Music für iPad eventuell an";
@@ -1307,6 +1309,7 @@
 "多行歌词" = "Mehrzeiliger Liedtext";
 "夜幕卡片" = "Nachtkarte";
 "大" = "Groß";
+"大字歌词" = "Großer Text";
 "大小写/空格" = "Großschreibung/Abstand";
 "大模型" = "KI-Modell";
 "好" = "OK";
@@ -1395,8 +1398,10 @@
 "封面" = "Cover";
 "封面与进度" = "Cover und Fortschritt";
 "封面位置" = "Coverposition";
+"封面和歌词" = "Cover und Text";
 "封面色卡片，左耳封面，歌词在下方" = "Karte in Coverfarbe, Cover links, Liedtext darunter";
 "封面角标" = "Cover-Badge";
+"封面配色" = "Cover-Farben";
 "将 %@ 次收听添加到 Last.fm？" = "%@ Wiedergaben zu Last.fm hinzufügen?";
 "将 %@ 次收听添加到 Last.fm？#one" = "%@ Wiedergabe zu Last.fm hinzufügen?";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Kopiert „Lyrimuse“, damit du es als App-Namen einfügen kannst";
@@ -2685,6 +2690,7 @@
 "歌词列表" = "Textliste";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Der Liedtext füllt die ganze Touch Bar. Um Helligkeit, Lautstärke und andere Systemtasten zu erreichen, tippe zuerst links auf ✕, um den Text einzuklappen";
 "歌词同步" = "Liedtext synchron";
+"歌词和副行" = "Text und Zweitzeile";
 "歌词在下方" = "Liedtext unten";
 "歌词在两耳" = "Liedtext in Ohren";
 "歌词在中间" = "Liedtext mittig";
@@ -3390,6 +3396,7 @@
 "菜单栏歌词" = "Menüleisten-Text";
 "菜单栏正中" = "Mitte";
 "菜单栏正中：歌词显示在菜单栏中间，避开 App 菜单、右侧图标和刘海" = "Mitte: Der Text erscheint in der Mitte der Menüleiste, abseits von App-Menüs, den Symbolen rechts und der Notch";
+"菜单栏胶囊" = "Menüleistenkapsel";
 "落后 %d 分" = "Rückstand: %d";
 "薄" = "Dünn";
 "行上按 %1$@ 次计，明细合计 %2$@ 次" = "Die Zeile zählt %1$@, die Aufschlüsselung %2$@";

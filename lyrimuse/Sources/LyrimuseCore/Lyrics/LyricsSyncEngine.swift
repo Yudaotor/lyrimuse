@@ -4001,6 +4001,52 @@ public final class LyricsSyncEngine {
         return out
     }
 
+    /// 实时活动点开后的卡片要的:当前这一整句(胶囊那边可能拆成了几段)和它前后几句。
+    public struct LiveActivityCardLines: Equatable {
+        /// 前奏、间奏里没有。
+        public var line: SyncedLyricLine?
+        /// 都按从早到晚排,空行、只有符号的行不算。
+        public var before: [String] = []
+        public var after: [String] = []
+
+        public init(line: SyncedLyricLine? = nil, before: [String] = [], after: [String] = []) {
+            (self.line, self.before, self.after) = (line, before, after)
+        }
+    }
+
+    /// `tick` 是同一刻 `surfaceTick(.liveActivity, …)` 的结果。
+    public func liveActivityCardLines(_ tick: SurfaceLyrics, before: Int, after: Int) -> LiveActivityCardLines {
+        var out = LiveActivityCardLines()
+        guard let segs = surfaceBreaks[.liveActivity]?.segments, !segs.isEmpty else { return out }
+        // 前面到哪一行为止、后面从哪一行起。
+        var above = -1, below = 0
+        if tick.isCredit {
+            out.line = tick.compactLine
+            above = (tick.compactLineIndex).map { segs[min(max($0 - 1, 0), segs.count - 1)].lastLine } ?? -1
+            below = displayLineCount
+        } else if let k = tick.compactLineIndex, segs.indices.contains(k) {
+            out.line = segs[k].part == nil ? tick.compactLine : buildLine(segs[k].firstLine)
+            above = segs[k].firstLine - 1
+            below = segs[k].lastLine + 1
+        } else if let k = tick.lineIndex, segs.indices.contains(k) {
+            above = segs[k].lastLine
+            below = above + 1
+        }
+        func text(_ i: Int) -> String? {
+            let text = displayLineText(i).trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty || Self.isSymbolOnlyLine(text) ? nil : text
+        }
+        while above >= 0, out.before.count < before {
+            if let text = text(above) { out.before.insert(text, at: 0) }
+            above -= 1
+        }
+        while below < displayLineCount, out.after.count < after {
+            if let text = text(below) { out.after.append(text) }
+            below += 1
+        }
+        return out
+    }
+
     /// 第 i 行拆开后的一段:词取这一段的(逐字句末字按下一段起点压;行级句只取文字),逐词读音按段内的组重建;
     /// 译文 / 罗马音取这一段自己的那截,整句那一行放得下时每段都带整句的;背景人声挂在它开口时所在的那一段,
     /// 都不在就挂最后一段。

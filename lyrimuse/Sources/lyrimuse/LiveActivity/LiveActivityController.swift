@@ -37,7 +37,7 @@ final class LiveActivityController: ObservableObject {
     private var observers: [AnyCancellable] = []
     private var wakeTimer: Timer?
     private var refreshScheduled = false
-    private var hasLayoutBudget = false
+    private var layoutPill: LiveActivityPillStyle?
     /// 结束还没做完。桥结束时会清掉本 App 全部的活动,这期间发起的会被一起清掉,所以等它做完再看。
     private var isEnding = false
     private var isQuitting = false
@@ -126,9 +126,10 @@ final class LiveActivityController: ObservableObject {
 
     /// 按胶囊宽度断句。用户关掉、连着发不出来而停着时也不断。
     private func syncLayoutBudget(on: Bool) {
-        guard on != hasLayoutBudget else { return }
-        hasLayoutBudget = on
-        LineLayoutBudgets.setLiveActivity(on: on)
+        let pill = on ? AppSettings.shared.liveActivityPillStyle : nil
+        guard pill != layoutPill else { return }
+        layoutPill = pill
+        LineLayoutBudgets.setLiveActivity(pill: pill)
     }
 
     private func observe() {
@@ -140,10 +141,15 @@ final class LiveActivityController: ObservableObject {
             Cell.signal(p.$anchor), Cell.signal(p.$pausedPositionMs), Cell.signal(p.$currentLyricsOffsetMs),
             Cell.signal(p.$currentDurationMs), Cell.signal(p.$artworkImage), Cell.signal(p.$highResArtworkImage),
         ]
+        let s = AppSettings.shared
+        let style: [AnyPublisher<Void, Never>] = [
+            Cell.signal(s.$liveActivityCardStyle), Cell.signal(s.$liveActivityCardOptions),
+            Cell.signal(s.$liveActivityCardLines), Cell.signal(s.$liveActivityPillStyle),
+        ]
         let screens = NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
             .map { _ in () }.eraseToAnyPublisher()
         observers = [
-            Publishers.MergeMany(playback + [screens, Cell.signal(ScreenVisibility.shared.changes),
+            Publishers.MergeMany(playback + style + [screens, Cell.signal(ScreenVisibility.shared.changes),
                                              Cell.signal(FullScreenSpaceMonitor.shared.$fullScreenDisplays)])
                 .sink { [weak self] in self?.scheduleRefresh() },
         ]
@@ -326,11 +332,14 @@ final class LiveActivityController: ObservableObject {
     private func currentContent(_ p: PlaybackCoordinator, trackKey: String, now: Date,
                                 wantsArtwork: Bool) -> (frame: LiveActivityFrame?, nextChangeAt: Date?) {
         let external = Self.hasExternalDisplay
-        let ahead = LocalPlaybackSource.shared.liveActivityLookahead {
+        var source = LiveActivityFrame.Source()
+        source.applyStyle(AppSettings.shared, playback: p)
+        let ahead = LocalPlaybackSource.shared.liveActivityLookahead(cardLines: source.neededCardLines) {
             LiveActivityLead.leadMs(hasExternalDisplay: external, hasWordTiming: $0)
         }
+        source.nextText = ahead?.nextText
+        source.cardText = ahead?.card
         let running = p.lyricsClockRunning
-        var source = LiveActivityFrame.Source()
         source.title = TrackNameDisplay.cleaned(p.displayTitle.isEmpty ? p.title : p.displayTitle)
         source.artist = TrackNameDisplay.cleaned(p.displayArtist)
         source.content = TouchBarLyricsContent.resolve(
@@ -349,7 +358,9 @@ final class LiveActivityController: ObservableObject {
             artwork.prepare(image, trackKey: trackKey) { [weak self] in self?.scheduleRefresh() }
         }
         source.art = artwork.name(for: trackKey)
-        let frame = LiveActivityFrame.make(source, now: now, measure: LineLayoutBudgets.liveActivityWidth)
+        source.tint = artwork.tint(for: trackKey)
+        let frame = LiveActivityFrame.make(source, now: now, measure: LineLayoutBudgets.liveActivityWidth,
+                                           cardMeasure: { LineLayoutBudgets.liveActivityCardWidth($0, font: $1) })
         let rate = source.rate > 0 ? source.rate : 1
         let next = running ? ahead?.nextChangeInMs.map { now.addingTimeInterval(max(Double($0) / 1000 / rate, 0.02)) } : nil
         return (frame, next)
@@ -432,15 +443,35 @@ final class LiveActivityController: ObservableObject {
             updateNotice()
         case .showAgain: showAgain()
         case .notice(let value): noticeOverride = value
+        case .card(let value): AppSettings.shared.liveActivityCardStyle = value
+        case .lines(let value): AppSettings.shared.liveActivityCardLines = value
+        case .pill(let value): AppSettings.shared.liveActivityPillStyle = value
         }
     }
 
     /// 只读:不加载桥、不碰播放状态。
     var debugState: [String: Any] {
-        ["offered": isOffered, "enabled": isEnabled, "active": planner.isActive, "halt": planner.halt?.rawValue ?? "",
+        let state = planner.lastFrame?.state
+        return ["offered": isOffered, "enabled": isEnabled, "active": planner.isActive, "halt": planner.halt?.rawValue ?? "",
          "notice": notice?.rawValue ?? "", "bridgeLoaded": bridge != nil, "systemAllows": bridge.map { $0.isEnabled } ?? NSNull(),
          "starts": startCount, "updates": updateCount, "lastChange": planner.lastChange, "timer": wakeTimer.map { $0.fireDate.timeIntervalSinceNow } ?? NSNull(),
          "rows": planner.lastFrame?.state.rows.map(\.text) ?? [], "art": planner.lastFrame?.state.art ?? "",
-         "lastError": lastError ?? "", "rate": planner.lastFrame?.state.rate ?? 1, "hasLayoutBudget": hasLayoutBudget]
+         "lastError": lastError ?? "", "rate": planner.lastFrame?.state.rate ?? 1, "layoutPill": layoutPill?.rawValue ?? "",
+         "card": state?.cardStyle.rawValue ?? "", "cardItems": state?.drawnItems(isStale: false).rawValue ?? 0,
+         "pill": state?.pillStyle.rawValue ?? "", "bytes": state.map(LiveActivityPayload.size) ?? 0,
+         "full": state?.full?.map(\.text) ?? [], "sub": state?.sub ?? "", "pillSub": state?.pillSub ?? "",
+         "before": state?.before ?? [], "after": state?.after ?? [], "tint": state?.tint ?? []]
+    }
+}
+
+extension LiveActivityFrame.Source {
+    /// 设置里选的样式;副行按这首歌实际有没有译文 / 读音换档。
+    @MainActor mutating func applyStyle(_ settings: AppSettings, playback: PlaybackCoordinator) {
+        card = settings.liveActivityCardStyle
+        cardOptions = settings.liveActivityCardOptions[card]
+        cardOptions.secondary = playback.shownSecondaryLine(cardOptions.secondary, fallback: LiveActivityCardOptions.secondaryFallback(card))
+        cardLines = settings.liveActivityCardLines
+        pill = settings.liveActivityPillStyle
+        if pill == .lyricsAndSecondary { pillSecondary = playback.shownSecondaryLine(.translation, fallback: .nextLine) }
     }
 }

@@ -179,8 +179,8 @@ func runSettingsLayoutTests() {
 
         let window = src("lyrimuse/UI/LyricsWindowView.swift")
         expectEqual(sourceCount(window, "WindowPlayback(samplesWhenIdle: previewMode)"), 1, "示例歌(契约): 只有预览那份填示例歌,真窗口停播照旧是停播页")
-        // 示例值只许填进预览那份 WindowPlayback:别处一引用,就可能漏进播放状态、缓存、打卡或别的展示面。
-        let allowed: Set<String> = ["LyricsWindowView.swift", "LyricsWindowSample.swift", "LyricsWindowPreviewStage.swift"]
+        // 示例值只许填进预览那份 WindowPlayback 和实时活动的设置预览:别处一引用,就可能漏进播放状态、缓存、打卡或别的展示面。
+        let allowed: Set<String> = ["LyricsWindowView.swift", "LyricsWindowSample.swift", "LyricsWindowPreviewStage.swift", "LiveActivityPreviewStage.swift"]
         var strays: [String] = [], scanned = 0
         let app = sources.appendingPathComponent("lyrimuse")
         for case let url as URL in FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil) ?? .init()
@@ -192,7 +192,7 @@ func runSettingsLayoutTests() {
             }
         }
         expectEqual(scanned > 100, true, "示例歌(契约): 扫得到 App 源码(守卫没跑空)")
-        expectEqual(strays, [], "示例歌(契约): 示例歌只给歌词窗口预览用")
+        expectEqual(strays, [], "示例歌(契约): 示例歌只给设置里的预览用")
         let sample = src("lyrimuse/UI/LyricsWindowSample.swift")
         expectEqual(["PlaybackCoordinator.shared.", "UserDefaults", "FileManager", "EnrichCache"].filter { sample.contains($0) }, [],
                     "示例歌(契约): 造示例歌不碰播放状态、偏好和磁盘")

@@ -1011,6 +1011,7 @@
 "占用空间：%@" = "Spazio usato: %@";
 "卡拉OK" = "Karaoke";
 "卡拉OK效果" = "Effetto karaoke";
+"卡片内容" = "Contenuto della scheda";
 "卡纳达语" = "Kannada";
 "印地语" = "Hindi";
 "即将完成" = "quasi finito";
@@ -1079,6 +1080,7 @@
 "可在快捷指令、Raycast、Alfred 等工具中打开；将指针悬停在上方的快捷键上，可拷贝对应操作的链接" = "Aprili da Comandi Rapidi, Raycast, Alfred e strumenti simili. Passa il puntatore su una scorciatoia qui sopra per copiare il link di quell’azione";
 "可拖到任意位置" = "Trascinalo dove vuoi";
 "可添加" = "Disponibili";
+"可能会挤掉几个菜单栏图标" = "Può nascondere alcune icone nella barra dei menu";
 "可能是 QQ 音乐 iPad 版设置里开了「允许多应用同时播放」" = "Forse “允许多应用同时播放” (riproduzione insieme ad altre app) è attivato nelle impostazioni di QQ Music per iPad";
 "可能是 QQ 音乐设置里没勾选「启用媒体键/远程控制事件」" = "Forse “启用媒体键/远程控制事件” (tasti multimediali e controllo remoto) è disattivato nelle impostazioni di QQ Music";
 "可能是网易云音乐 iPad 版设置里开了「允许与其他应用同时播放」" = "Forse “允许与其他应用同时播放” (riproduzione insieme ad altre app) è attivato nelle impostazioni di NetEase Cloud Music per iPad";
@@ -1307,6 +1309,7 @@
 "多行歌词" = "Testo su più righe";
 "夜幕卡片" = "Scheda notte";
 "大" = "Grande";
+"大字歌词" = "Testo grande";
 "大小写/空格" = "Maiuscole/spazi";
 "大模型" = "Modello IA";
 "好" = "OK";
@@ -1395,8 +1398,10 @@
 "封面" = "Illustrazione";
 "封面与进度" = "Illustrazione e avanzamento";
 "封面位置" = "Posizione illustrazione";
+"封面和歌词" = "Illustrazione e testo";
 "封面色卡片，左耳封面，歌词在下方" = "Scheda col colore della copertina, copertina a sinistra, testo sotto";
 "封面角标" = "Badge illustrazione";
+"封面配色" = "Colori dell’illustrazione";
 "将 %@ 次收听添加到 Last.fm？" = "Aggiungere %@ ascolti a Last.fm?";
 "将 %@ 次收听添加到 Last.fm？#one" = "Aggiungere %@ ascolto a Last.fm?";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Copia “Lyrimuse” da incollare come nome dell’app";
@@ -2685,6 +2690,7 @@
 "歌词列表" = "Elenco testi";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Il testo occupa tutta la Touch Bar. Per raggiungere luminosità, volume e altri pulsanti di sistema, tocca prima ✕ a sinistra per chiudere il testo";
 "歌词同步" = "Testo sincronizzato";
+"歌词和副行" = "Testo e seconda riga";
 "歌词在下方" = "Testo sotto";
 "歌词在两耳" = "Testo ai lati";
 "歌词在中间" = "Testo al centro";
@@ -3390,6 +3396,7 @@
 "菜单栏歌词" = "Testo nella barra dei menu";
 "菜单栏正中" = "Al centro";
 "菜单栏正中：歌词显示在菜单栏中间，避开 App 菜单、右侧图标和刘海" = "Al centro: il testo appare al centro della barra dei menu, lontano dai menu delle app, dalle icone a destra e dal notch";
+"菜单栏胶囊" = "Capsula nella barra dei menu";
 "落后 %d 分" = "Indietro di %d";
 "薄" = "Sottile";
 "行上按 %1$@ 次计，明细合计 %2$@ 次" = "La riga conta %1$@, il dettaglio totalizza %2$@";
