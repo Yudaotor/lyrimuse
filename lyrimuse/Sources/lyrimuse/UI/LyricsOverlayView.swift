@@ -775,11 +775,14 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             } else if playback.lockPosition {
                 previewGlassGroup(unlockPill)
                     .opacity(unlockPillVisible ? 1 : 0)
+                    .accessibilityHidden(!overlayController.showHoverControls)
                     .allowsHitTesting(unlockPillVisible)
                     .animation(.easeOut(duration: 0.16), value: unlockPillVisible)
             } else {
+                // 透明度 0 的内容读屏看不到,而读屏没有悬停:写明不藏,没悬停时也按得到。关了「悬停时显示播放控制」的照样藏。
                 previewGlassGroup(playbackControls)
                     .opacity(controlsVisible ? 1 : 0)
+                    .accessibilityHidden(!overlayController.showHoverControls)
                     // 不显示时不接受点击 —— 槽位虽然常驻,但那时它必须对鼠标完全透明,否则会
                     // 在歌词上方挖出一块"看不见却挡手"的区域。
                     .allowsHitTesting(controlsVisible)

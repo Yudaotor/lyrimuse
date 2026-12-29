@@ -59,6 +59,8 @@ struct LyricsLayerList: NSViewRepresentable {
     /// 此刻的播放位置(歌词时间轴毫秒,含歌词偏移)。装动画、对表时各读一次。
     let nowMs: () -> Int
     let onTapLine: (Int) -> Void
+    /// 此刻点一句跳不跳得动(`PlaybackCoordinator.acceptsSeek`)。读屏来问某一行能不能按时才算。
+    var canTapLines: () -> Bool = { false }
     /// 自己不接鼠标:不认悬停、点按和滚轮,鼠标事件落到底下的视图。灵动岛的多行歌词这样用:那一层里有 SwiftUI 交互视图,
     /// AppKit 视图本来就收不到鼠标,悬停和点按由宿主接住,再经 `handle` 问是哪一行、点亮哪一行;滚轮归它的触控板手势。
     var interactive = true
@@ -77,6 +79,7 @@ struct LyricsLayerList: NSViewRepresentable {
     func updateNSView(_ view: LyricsLayerListView, context: Context) {
         view.nowProvider = nowMs
         view.onTapLine = onTapLine
+        view.canTapLines = canTapLines
         view.interactive = interactive
         handle?.view = view
         view.minimumEdgePadding = minimumEdgePadding
@@ -119,6 +122,8 @@ struct LyricsLayerListPlacement: Equatable {
 final class LyricsLayerListView: NSView {
     var nowProvider: (() -> Int)?
     var onTapLine: ((Int) -> Void)?
+    /// 见 `LyricsLayerList.canTapLines`。
+    var canTapLines: () -> Bool = { false }
     /// 不挂窗口、交给离屏渲染画(网页歌词的副屏,19 章);传给间奏点,让它们没有窗口也装动画。
     var rendersDetached = false
     /// 见 `LyricsLayerList.minimumEdgePadding`。
@@ -1254,11 +1259,23 @@ final class LyricsLayerListView: NSView {
     }
 
     private func accessibilityRow(_ row: LyricsLayerAccessibilityElement.Row, label: String, url: URL?) -> LyricsLayerAccessibilityElement {
-        let e = LyricsLayerAccessibilityElement(row: row, url: url, list: self)
+        let e = LyricsLayerAccessibilityElement(row: row, list: self)
         e.setAccessibilityRole(url == nil ? .staticText : .link)
         e.setAccessibilityLabel(label)
         e.setAccessibilityParent(self)
         return e
+    }
+
+    /// 读屏按下这一行做什么,跟鼠标点它同一个动作;nil = 按不动(播放器不能跳、在放广告,没有链接的署名),读屏也不报它能按。
+    fileprivate func accessibilityPress(_ row: LyricsLayerAccessibilityElement.Row) -> (() -> Void)? {
+        switch row {
+        case .line(let i):
+            guard let onTapLine, canTapLines() else { return nil }
+            return { onTapLine(i) }
+        case .footer(let i):
+            guard footers.indices.contains(i), let url = footers[i].url else { return nil }
+            return { LyricsSourceLinkOpener.open(url) }
+        }
     }
 
     /// 这一行此刻的焦点框(`accessibilityFrameInParentSpace` 的坐标)。排版还没落下来时为 nil。
@@ -1276,7 +1293,8 @@ final class LyricsLayerListView: NSView {
     }
 }
 
-/// 一行歌词或署名的读屏元素。框每次现问列表:读屏拿着同一个元素读,列表在底下照样换句、滚动。带链接的署名按下时打开链接。
+/// 一行歌词或署名的读屏元素。框和能不能按每次现问列表:读屏拿着同一个元素读,列表在底下照样换句、滚动,
+/// 播放器换了、广告开始结束也跟着变。
 private final class LyricsLayerAccessibilityElement: NSAccessibilityElement {
     enum Row {
         case line(Int)
@@ -1284,12 +1302,10 @@ private final class LyricsLayerAccessibilityElement: NSAccessibilityElement {
     }
 
     private let row: Row
-    private let url: URL?
     private weak var list: LyricsLayerListView?
 
-    init(row: Row, url: URL?, list: LyricsLayerListView) {
+    init(row: Row, list: LyricsLayerListView) {
         self.row = row
-        self.url = url
         self.list = list
         super.init()
     }
@@ -1301,10 +1317,17 @@ private final class LyricsLayerAccessibilityElement: NSAccessibilityElement {
         return super.accessibilityFrame()
     }
 
+    override func isAccessibilitySelectorAllowed(_ selector: Selector) -> Bool {
+        guard selector == #selector(accessibilityPerformPress) else { return super.isAccessibilitySelectorAllowed(selector) }
+        return MainActor.assumeIsolated { list?.accessibilityPress(row) != nil }
+    }
+
     override func accessibilityPerformPress() -> Bool {
-        guard let url else { return false }
-        MainActor.assumeIsolated { LyricsSourceLinkOpener.open(url) }
-        return true
+        MainActor.assumeIsolated {
+            guard let press = list?.accessibilityPress(row) else { return false }
+            press()
+            return true
+        }
     }
 }
 

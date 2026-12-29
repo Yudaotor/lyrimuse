@@ -115,6 +115,7 @@ struct FontFamilyPicker: View {
         }
         // 外观同玻璃下拉(`SettingsGlassMenuPicker` 的 compact 档):同一浮层里下面那行「粗细」就是它。
         .buttonStyle(SettingsGlassHoverButtonStyle(isOpen: showingList))
+        .namedValueForAccessibility(buttonLabel)
         .settingsCardBackground(cornerRadius: 14)
         .fixedSize()
         .popover(isPresented: $showingList, arrowEdge: .bottom) { picker }

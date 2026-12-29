@@ -3844,7 +3844,8 @@ struct LyricsWindowView: View {
             onTapLine: { index in
                 guard playback.allLines.indices.contains(index) else { return }
                 PlaybackCoordinator.shared.seek(toLyricsMs: playback.allLines[index].timeMs)
-            })
+            },
+            canTapLines: { PlaybackCoordinator.shared.acceptsSeek })
         .background(
             GeometryReader { g in
                 Color.clear

@@ -4807,6 +4807,14 @@ func runSourceContractSettingsTests() {
             expectEqual(files.contains { $0.rel == exception.file && String(decoding: $0.raw, as: UTF8.self).contains(exception.lineContains) },
                         true, "控件名字闸: 例外还在用(\(exception.file)),不在了就从表里删掉")
         }
+        let values = ControlNameGate.unnamedValueControls(in: files.map { String(decoding: $0.raw, as: UTF8.self) })
+        expectEqual(values.checked > 15, true, "控件名字闸: 扫到了共用的取值控件(守卫自身没跑空)")
+        expectEqual(values.offenders, [],
+                    "控件名字闸: 这些共用的取值控件没取所在那一行的标题,一排按钮的挂 namedGroupForAccessibility(),写着当前值的下拉挂 namedValueForAccessibility(_:)")
+        let control = "struct Tabs<T: Hashable>: View {\n@Binding var selection: T\nvar body: some View { HStack {} }\n}"
+        expectEqual([control, control.replacingOccurrences(of: "HStack {}", with: "HStack {}.namedGroupForAccessibility()"),
+                     control.replacingOccurrences(of: "HStack {}", with: "SettingsSwitch(isOn: $on)")].map { ControlNameGate.unnamedValueControls(in: [$0]).offenders },
+                    [["Tabs"], [], []], "控件名字闸(判法): 几选一没取行标题的抓得到,取了的、转手交给取了的不算")
         func offendersOf(_ code: String) -> Int {
             ControlNameGate.offenders(in: [GlassControlGate.SourceFile(rel: "x.swift", raw: [UInt8](code.utf8))]).offenders.count
         }

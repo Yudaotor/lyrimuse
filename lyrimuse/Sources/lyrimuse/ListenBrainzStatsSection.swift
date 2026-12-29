@@ -280,7 +280,7 @@ struct ListenBrainzStatsSection: View {
         .padding(.vertical, 6)
         .contentShape(Rectangle())
         .onTapGesture { open?() }
-        .keyboardPressable(open != nil) { open?() }
+        .keyboardPressable(open != nil, holdsControls: true) { open?() }
         .rowHoverHighlight()
         .trackAppLinksMenu(stats.trackAppLinks(artist: t.artist, title: t.title), title: t.title, artist: t.artist, album: t.album,
                            hasExtra: stats.canDelete(t)) {

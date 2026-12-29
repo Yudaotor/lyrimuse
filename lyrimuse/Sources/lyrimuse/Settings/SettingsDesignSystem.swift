@@ -2640,6 +2640,7 @@ struct SettingsGlassTabPicker<T: Hashable>: View {
         .padding(3)
         .settingsCardBackground(cornerRadius: compact ? 14 : 16)
         .fixedSize()
+        .namedGroupForAccessibility()
     }
 
     private static var space: String { "SettingsGlassTabPicker" }
@@ -3319,6 +3320,7 @@ struct SettingsPillSegmentedControl<T: Hashable>: View {
         .padding(2)
         .background(Capsule().fill(Color.primary.opacity(0.06)))
         .fixedSize(horizontal: !fillsWidth, vertical: true)
+        .namedGroupForAccessibility()
     }
 }
 

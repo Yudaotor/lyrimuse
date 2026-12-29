@@ -31,6 +31,16 @@ extension View {
         modifier(SettingsControlNameLabel(name: name))
     }
 
+    /// 按钮上写着当前值的下拉:在带标题的行里名字是那一行的标题、当前值当值念。不在行里原样,只念当前值。
+    func namedValueForAccessibility(_ value: String) -> some View {
+        modifier(SettingsControlNameValue(value: value))
+    }
+
+    /// 一排按钮拼的几选一:在带标题的行里合成一组,组名是那一行的标题,每一档照旧各念各的。不在行里原样。
+    func namedGroupForAccessibility() -> some View {
+        modifier(SettingsControlNameGroup())
+    }
+
     /// 只有图标的按钮:悬停提示和读屏的名字是同一句。只写 `.help` 的话读屏念的是符号的描述(「减号」「移除」)。
     func iconButtonName(_ name: String) -> some View {
         help(name).accessibilityLabel(name)
@@ -44,6 +54,31 @@ private struct SettingsControlNameLabel: ViewModifier {
     func body(content: Content) -> some View {
         if let label = name ?? rowName, !label.isEmpty {
             content.accessibilityLabel(label)
+        } else {
+            content
+        }
+    }
+}
+
+private struct SettingsControlNameValue: ViewModifier {
+    let value: String
+    @Environment(\.settingsControlName) private var rowName
+
+    func body(content: Content) -> some View {
+        if let rowName, !rowName.isEmpty {
+            content.accessibilityLabel(rowName).accessibilityValue(value)
+        } else {
+            content
+        }
+    }
+}
+
+private struct SettingsControlNameGroup: ViewModifier {
+    @Environment(\.settingsControlName) private var rowName
+
+    func body(content: Content) -> some View {
+        if let rowName, !rowName.isEmpty {
+            content.accessibilityElement(children: .contain).accessibilityLabel(rowName)
         } else {
             content
         }

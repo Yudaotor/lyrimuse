@@ -75,7 +75,11 @@ func runAccessibilityTests() {
 
     // MARK: 键盘(14 章决策 402、11 章决策 222)
     let controls = app("UI/AccessibleControls.swift")
-    let pressable = sourceBody("func keyboardPressable(", in: controls)
+    let pressable = sourceBody("private struct KeyboardPressable: ViewModifier {", in: controls)
+    expectEqual([sourceHas(pressable, "guard enabled, focused else { return .ignored }"), sourceHas(pressable, "@Environment(\\.isFocused) private var isFocused"),
+                 sourceHas(sourceBody("func keyboardPressable(", in: controls), "if holdsControls, !enabled { self } else {"),
+                 sourceHas(app("ListenBrainzStatsSection.swift"), ".keyboardPressable(open != nil, holdsControls: true) { open?() }")],
+                [true, true, true, true], "键盘可按(契约): 焦点在行里的开关、按钮上时空格归它们;按不动的行不挡里面的按钮")
     expectEqual([sourceHas(pressable, "focusable(enabled, interactions: .activate)"), sourceHas(pressable, ".onKeyPress(.space) {"),
                  pressable.contains(".return")], [true, true, false],
                 "键盘可按(契约): 只在系统开着键盘导航时进 Tab 顺序,只认空格(认回车的话行里按钮的回车会冒上来)")
@@ -102,6 +106,13 @@ func runAccessibilityTests() {
                  sourceHas(sourceBody("override func accessibilityChildren() -> [Any]?", in: list), "accessibilityRows = rows"),
                  sourceHas(list, "rowSource = (key, ink) accessibilityRows = nil")], [true, true, true],
                 "歌词行(契约): 给读屏的元素由列表留着(辅助功能只弱引用),换歌重建")
+    let linePress = sourceBody("fileprivate func accessibilityPress(", in: list)
+    expectEqual([sourceHas(linePress, "guard let onTapLine, canTapLines() else { return nil }\nreturn { onTapLine(i) }"),
+                 sourceHas(sourceBody("override func isAccessibilitySelectorAllowed(", in: list), "list?.accessibilityPress(row) != nil"),
+                 sourceHas(sourceBody("override func accessibilityPerformPress()", in: list), "guard let press = list?.accessibilityPress(row) else { return false }\npress()\nreturn true"),
+                 sourceHas(app("UI/LyricsWindowView.swift"), "canTapLines: { PlaybackCoordinator.shared.acceptsSeek }"),
+                 sourceHas(app("UI/NotchExpandedLyricList.swift"), "onTapLine: { seek(toLine: $0) },\ncanTapLines: { PlaybackCoordinator.shared.acceptsSeek },")],
+                [true, true, true, true, true], "歌词行(契约): 读屏按下跟鼠标点一句同一个动作,跳不动的播放器不报能按")
 
     // MARK: 一颗按钮、一行只念一遍(14 章决策 401)
     expectEqual(sourceHas(app("UI/EditorToolbarButtonLabel.swift"), ".accessibilityElement(children: .combine) .help(title"), true,
@@ -118,6 +129,13 @@ func runAccessibilityTests() {
                 "悬浮歌词控制条(契约): 每颗键报得出名字、是按钮、按得动")
     expectEqual(sourceHas(sourceBody("private var controlsSlot: some View", in: overlay), ".accessibilityHidden(previewLine != nil)"), true,
                 "悬浮歌词控制条(契约): 设置页预览里那排按不动,不给读屏")
+    let slot = sourceBody("private var controlsSlot: some View", in: overlay)
+    expectEqual([sourceHas(slot, ".opacity(unlockPillVisible ? 1 : 0)\n.accessibilityHidden(!overlayController.showHoverControls)"),
+                 sourceHas(slot, ".opacity(controlsVisible ? 1 : 0)\n.accessibilityHidden(!overlayController.showHoverControls)")], [true, true],
+                "悬浮歌词控制条(契约): 没悬停时透明,读屏照样够得着")
+    expectEqual(["SettingsGlassTabPicker<T: Hashable>: View {", "SettingsPillSegmentedControl<T: Hashable>: View {"].map {
+        sourceHas(sourceBody("struct " + $0, in: design), ".namedGroupForAccessibility()")
+    }, [true, true], "几选一(契约): 在带标题的行里合成一组,组名是行标题")
 
     // MARK: 菜单栏面板的格子和进度条(05 章决策 237)
     let menuPanel = app("MenuBar/MenuBarPanel.swift")

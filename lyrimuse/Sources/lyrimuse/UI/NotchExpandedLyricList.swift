@@ -41,7 +41,9 @@ struct NotchExpandedLyricList: View {
             LyricsLayerList(
                 spec: spec(width: proxy.size.width),
                 nowMs: { PlaybackCoordinator.shared.lyricsTimelineMs() },
-                onTapLine: { _ in },
+                // 鼠标点按由上面那层接(见 `interactive`),这条只给读屏用。
+                onTapLine: { seek(toLine: $0) },
+                canTapLines: { PlaybackCoordinator.shared.acceptsSeek },
                 interactive: false,
                 minimumEdgePadding: 0,
                 placement: placement(height: proxy.size.height),

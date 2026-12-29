@@ -6,13 +6,43 @@ extension View {
     /// 用 `onTapGesture` 做的整行 / 整块可点:Tab 走得到,按空格跟点一下一样(14 章决策 402)。
     /// 只认空格不认回车,同系统按钮:行里自己的按钮拿着焦点时,回车会往上冒到这一行。
     /// `.activate`:系统的「键盘导航」没开时不进 Tab 顺序、点了也不拿焦点,跟按钮一样。
-    func keyboardPressable(_ enabled: Bool = true, action: @escaping () -> Void) -> some View {
-        focusable(enabled, interactions: .activate)
+    /// `holdsControls`:里面还有自己的按钮、开关。此刻按不动(`enabled` 为假)就整个不挂:`focusable(false)` 会让里面的控件也进不了
+    /// Tab 顺序。`enabled` 变的那一下这一块会重建,里面没有控件的别传。
+    @ViewBuilder
+    func keyboardPressable(_ enabled: Bool = true, holdsControls: Bool = false, action: @escaping () -> Void) -> some View {
+        if holdsControls, !enabled {
+            self
+        } else {
+            modifier(KeyboardPressable(enabled: enabled, action: action))
+        }
+    }
+}
+
+private struct KeyboardPressable: ViewModifier {
+    let enabled: Bool
+    let action: () -> Void
+    @State private var focused = false
+
+    func body(content: Content) -> some View {
+        content
+            .background(FocusProbe(focused: $focused))
+            .focusable(enabled, interactions: .activate)
             .onKeyPress(.space) {
-                guard enabled else { return .ignored }
+                // 焦点在行里的开关、按钮上时空格也先到这里:放过去,让那颗控件自己接。
+                guard enabled, focused else { return .ignored }
                 action()
                 return .handled
             }
+    }
+
+    /// 焦点是不是就在这一行自己身上。别换成 `@FocusState`:焦点在行里的控件上时它也报真。
+    private struct FocusProbe: View {
+        @Environment(\.isFocused) private var isFocused
+        @Binding var focused: Bool
+
+        var body: some View {
+            Color.clear.onChange(of: isFocused, initial: true) { _, now in focused = now }
+        }
     }
 }
 

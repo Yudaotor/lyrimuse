@@ -10,6 +10,7 @@ import Foundation
 /// - 紧挨着文字、输入框或滑杆的裸 SF 符号(`Image(systemName:)` 后面就是 `Text`、`VStack`、`TextField`、`Slider` 这几样):读屏会停在上面,念符号自己的描述,而且按系统语言念、
 ///   不按界面语言。纯装饰的挂 `accessibilityHidden(true)`,有意思的给名字。按钮、菜单、`Label` 里的由外层合成一个元素,不看。
 /// 标签闭包里有文字的、标签交给别的视图画的不看。
+/// 共用的取值控件另由 `unnamedValueControls` 看。
 enum ControlNameGate {
     struct Exception {
         let file: String
@@ -164,6 +165,30 @@ enum ControlNameGate {
             o = f.parent[o]
         }
         return false
+    }
+
+    /// 带 `@Binding var selection / isOn / value` 的视图:自己要取所在那一行的标题(或自己带名字),不然读屏只念得出当前那一档、
+    /// 不知道是哪一项设置。转手交给另一个取了的控件也算。
+    static func unnamedValueControls(in sources: [String]) -> (checked: Int, offenders: [String]) {
+        var bodies: [String: String] = [:]
+        for source in sources {
+            for line in source.split(separator: "\n") where line.contains("struct ") && line.contains(": View {") {
+                let body = sourceBody(String(line), in: source)
+                guard ["selection", "isOn", "value"].contains(where: { body.contains("@Binding var \($0):") }),
+                      let name = line.components(separatedBy: "struct ").last?.prefix(while: { $0.isLetter || $0.isNumber }) else { continue }
+                bodies[String(name)] = body
+            }
+        }
+        let named = ["accessibilityLabel", "accessibilityRepresentation", "ForAccessibility(", "settingsControlName"]
+        var good: Set<String> = ["SettingsSwitch", "SteppedSlider", "SettingsGlassPopoverMenu"]
+        var left = bodies.filter { entry in !named.contains { entry.value.contains($0) } }
+        good.formUnion(bodies.keys.filter { left[$0] == nil })
+        while true {
+            let next = left.filter { entry in good.contains { entry.value.contains($0 + "(") } }.keys
+            guard !next.isEmpty else { return (bodies.count, left.keys.sorted()) }
+            good.formUnion(next)
+            next.forEach { left[$0] = nil }
+        }
     }
 
     private static func openIndex(_ f: GlassControlGate.SourceFile, at pos: Int) -> Int? {

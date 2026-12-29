@@ -1284,6 +1284,7 @@ private struct PanelGlassMenuPicker<T: Hashable>: View {
             Text(label(selection)).font(.system(size: 11))
         }
         .modifier(PanelMenuCapsule())
+        .namedValueForAccessibility(label(selection))
     }
 }
 
