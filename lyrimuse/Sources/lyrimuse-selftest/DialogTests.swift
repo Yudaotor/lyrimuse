@@ -199,6 +199,23 @@ func runDialogTests() {
         let literals = js.components(separatedBy: "L10n.t(\"").dropFirst()
         expectEqual([literals.count >= 5, literals.allSatisfy { $0.hasPrefix("JavaScript 开关：") }], [true, true],
                     "浏览器气泡: 几种状态都说明是 JavaScript 开关")
+        let accounts = text("AccountLinkingTab.swift")
+        /// 这一段里接回车的按钮的标题,按出现顺序;动作没经 lastfmWizardReturnAction 的记成「?」。
+        func returnButtons(_ body: String) -> [String] {
+            body.components(separatedBy: ".keyboardShortcut(.defaultAction)").dropLast().map { before in
+                guard let button = before.range(of: "Button(", options: .backwards),
+                      let action = before.range(of: ", action: lastfmWizardReturnAction {", range: button.upperBound..<before.endIndex) else { return "?" }
+                return String(before[button.upperBound..<action.lowerBound])
+            }
+        }
+        let authStep = sourceBody("private var lastfmAuthStepContent", in: accounts).components(separatedBy: "\n        case ").flatMap { $0.components(separatedBy: "\n        default:") }
+        expectEqual(authStep.dropFirst().map(returnButtons),
+                    [[], [#"L10n.t("我已完成授权，继续")"#], [#"L10n.t("重试")"#], [#"lastfmConnected ? L10n.t("重新授权") : L10n.t("打开授权页")"#]],
+                    "Last.fm 向导: 授权那一步每个状态最多一颗接回车,就是主按钮;请求令牌时没有")
+        expectEqual([returnButtons(sourceBody("private var lastfmKeyStepHeaderTrailing", in: accounts)), returnButtons(accounts).count == 4 ? [] : ["别处还有接回车的"]],
+                    [[#"L10n.t("完成")"#], []], "Last.fm 向导: 填密钥那一步回车是「完成」,其余地方没有接回车的")
+        expectEqual(sourceHas(sourceBody("private func lastfmWizardReturnAction(", in: accounts), "event.type == .keyDown, event.isARepeat { return }"), true,
+                    "Last.fm 向导: 按住回车不放时连发的按键不算")
         let music = text("Settings/AppleMusicConnection.swift")
         expectEqual([sourceHas(music, "didFailProvisionalNavigation"), sourceHas(music, #"L10n.t("重试")"#)], [true, true],
                     "Apple Music 登录: 页面没打开时说明原因、能重试")

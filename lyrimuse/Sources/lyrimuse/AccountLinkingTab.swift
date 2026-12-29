@@ -2832,6 +2832,15 @@ struct AccountLinkingTab: View {
         .overlay(shape.strokeBorder(state == .active ? Color.accentColor.opacity(0.3) : .clear, lineWidth: 1))
     }
 
+    /// 向导里接回车的按钮(每一步画面上只有一颗,就是那一步的主按钮)的动作都经这里:一直按着回车时系统连发的按键不算,
+    /// 不然授权页会反复打开、一步接一步自己往下走。
+    private func lastfmWizardReturnAction(_ action: @escaping () -> Void) -> () -> Void {
+        {
+            if let event = NSApp.currentEvent, event.type == .keyDown, event.isARepeat { return }
+            action()
+        }
+    }
+
     @ViewBuilder
     private var lastfmKeyStepHeaderTrailing: some View {
         if lastfmKeyStepState == .done {
@@ -2851,10 +2860,11 @@ struct AccountLinkingTab: View {
             }
             .buttonStyle(.link)
             if lastfmKeysReady {
-                Button(L10n.t("完成")) {
+                Button(L10n.t("完成"), action: lastfmWizardReturnAction {
                     _ = trimmedLastfmKeys()
                     lastfmKeysEditing = false
-                }
+                })
+                .keyboardShortcut(.defaultAction)
                 .buttonStyle(.link)
             }
         }
@@ -2923,7 +2933,8 @@ struct AccountLinkingTab: View {
                 .fixedSize(horizontal: false, vertical: true)
             // 三颗排不下一行时后面的整颗换行,不压折按钮里的字。
             SettingsFlowRow(spacing: 12, centersRowItems: true) {
-                Button(L10n.t("我已完成授权，继续")) { lastfmConnect.confirmBrowserAuth() }
+                Button(L10n.t("我已完成授权，继续"), action: lastfmWizardReturnAction { lastfmConnect.confirmBrowserAuth() })
+                    .keyboardShortcut(.defaultAction)
                     .settingsProminentGlassButton(tint: .accentColor)
                     .buttonBorderShape(.capsule)
                     .fixedSize()
@@ -2938,7 +2949,8 @@ struct AccountLinkingTab: View {
             Label(message, systemImage: "exclamationmark.triangle.fill")
                 .font(.caption).foregroundStyle(.red)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(L10n.t("重试")) { lastfmConnect.reset() }
+            Button(L10n.t("重试"), action: lastfmWizardReturnAction { lastfmConnect.reset() })
+                .keyboardShortcut(.defaultAction)
                 .buttonStyle(.link)
         default:
             Text(L10n.t("将打开 Last.fm 授权页，点按「Yes, allow access」后自动返回此处"))
@@ -2946,14 +2958,15 @@ struct AccountLinkingTab: View {
                 .fixedSize(horizontal: false, vertical: true)
             // 已连着账号(从「授权已失效 · 重新连接…」进来)也直接重走授权:换到同一个账号的新 session 不清统计,
             // 见 LastfmConnectController.confirmBrowserAuth。
-            Button(lastfmConnected ? L10n.t("重新授权") : L10n.t("打开授权页")) {
+            Button(lastfmConnected ? L10n.t("重新授权") : L10n.t("打开授权页"), action: lastfmWizardReturnAction {
                 if lastfmWizardBuiltin {
                     lastfmConnect.startBuiltin()
                 } else {
                     let keys = trimmedLastfmKeys()
                     lastfmConnect.start(apiKey: keys.key, secret: keys.secret)
                 }
-            }
+            })
+            .keyboardShortcut(.defaultAction)
             .settingsProminentGlassButton(tint: .accentColor)
             .buttonBorderShape(.capsule)
         }
