@@ -66,8 +66,7 @@ overridden.
 
 <p align="center"><img src="images/app-resolution-decision.png" width="560" alt="Resolution decision panel — every candidate scored, and why the winner won"><br><sub>The per-track resolution panel: every candidate's score, and why the winner won.</sub></p>
 
-**Install:** `brew tap yudaotor/lyrimuse && brew trust --cask yudaotor/lyrimuse/lyrimuse && brew install --cask lyrimuse`
-(Apple Silicon and Intel; the `brew trust` step is a one-time confirmation Homebrew asks for with
-non-official taps), or download from the
+**Install:** `brew install --cask yudaotor/lyrimuse/lyrimuse`
+(Apple Silicon and Intel), or download from the
 [Releases page](https://github.com/Yudaotor/lyrimuse/releases/latest) — full options in
 [Getting Started](https://github.com/Yudaotor/lyrimuse/blob/main/README.md#getting-started).
