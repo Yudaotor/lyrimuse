@@ -1,8 +1,8 @@
 package main
 
 import (
-	"hash/fnv"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -135,53 +135,75 @@ func songLyricsTokens(body string) []string {
 	return out
 }
 
-// songHashSet:词元或三元组按 64 位哈希存的集合(全库几千份正文,存字符串太占内存;撞车的概率可以不计)。
-type songHashSet map[uint64]struct{}
+// songHashSet:词元或三元组按 64 位哈希存的集合,升序、不重复(撞车的概率可以不计)。全库几万份正文同时在内存里,
+// 所以既不存字符串也不用 map。
+type songHashSet []uint64
 
+func newSongHashSet(hs []uint64) songHashSet {
+	slices.Sort(hs)
+	return slices.Clip(slices.Compact(hs))
+}
+
+// shared:两个集合共有几个。
+func (a songHashSet) shared(b songHashSet) int {
+	n := 0
+	for i, j := 0, 0; i < len(a) && j < len(b); {
+		switch {
+		case a[i] < b[j]:
+			i++
+		case a[i] > b[j]:
+			j++
+		default:
+			n++
+			i++
+			j++
+		}
+	}
+	return n
+}
+
+// songHash:FNV-1a,各段之间隔一个 0x1f。
 func songHash(parts ...string) uint64 {
-	h := fnv.New64a()
+	h := uint64(14695981039346656037)
 	for i, p := range parts {
 		if i > 0 {
-			h.Write([]byte{0x1f})
+			h = (h ^ 0x1f) * 1099511628211
 		}
-		h.Write([]byte(p))
+		for j := range len(p) {
+			h = (h ^ uint64(p[j])) * 1099511628211
+		}
 	}
-	return h.Sum64()
+	return h
 }
 
 // songShingles:词元三元组集合。不满三个词元时整串算一个。
 func songShingles(tokens []string) songHashSet {
-	out := songHashSet{}
+	if len(tokens) == 0 {
+		return songHashSet{}
+	}
 	if len(tokens) < 3 {
-		if len(tokens) > 0 {
-			out[songHash(tokens...)] = struct{}{}
-		}
-		return out
+		return songHashSet{songHash(tokens...)}
 	}
-	for i := 0; i+3 <= len(tokens); i++ {
-		out[songHash(tokens[i], tokens[i+1], tokens[i+2])] = struct{}{}
+	hs := make([]uint64, len(tokens)-2)
+	for i := range hs {
+		hs[i] = songHash(tokens[i : i+3]...)
 	}
-	return out
+	return newSongHashSet(hs)
 }
 
 // songWordSet:词元集合。
 func songWordSet(tokens []string) songHashSet {
-	out := make(songHashSet, len(tokens))
-	for _, t := range tokens {
-		out[songHash(t)] = struct{}{}
+	hs := make([]uint64, len(tokens))
+	for i, t := range tokens {
+		hs[i] = songHash(t)
 	}
-	return out
+	return newSongHashSet(hs)
 }
 
 // songLyricsMatch:两份正文的三元组集合是不是同一首歌的词:Jaccard 过 songLyricsSimilarityMin;或较短一份至少
 // songLyricsContainmentMinShingles 个不同的三元组、其中至少 songLyricsContainmentMin 出现在另一份里。
 func songLyricsMatch(a, b songHashSet) bool {
-	shared := 0
-	for g := range a {
-		if _, ok := b[g]; ok {
-			shared++
-		}
-	}
+	shared := a.shared(b)
 	union := len(a) + len(b) - shared
 	if union == 0 {
 		return false
@@ -198,13 +220,7 @@ func songWordOverlap(a, b songHashSet) float64 {
 	if len(a) == 0 || len(b) == 0 {
 		return 0
 	}
-	shared := 0
-	for w := range a {
-		if _, ok := b[w]; ok {
-			shared++
-		}
-	}
-	return float64(shared) / float64(min(len(a), len(b)))
+	return float64(a.shared(b)) / float64(min(len(a), len(b)))
 }
 
 // songDurationsClose:E2 的时长闸。

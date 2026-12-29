@@ -146,28 +146,44 @@ func (s *songEntitySource) variants(keys []string) []songVariant {
 	return vs
 }
 
-// songEntityState:一次建表之后留在内存里的东西,增量重算从它出发。index 是索引项 → 写法键,terms 是写法键 → 它的索引项;
+// songEntityState:一次建表之后留在内存里的东西,增量重算从它出发。index 是索引项 → 写法键,terms 是写法键 → 它的索引项(升序);
 // entityOf、linked 从 table 算(写法键 → 实体 id,实体 id → 被否决的边连着的实体 id)。
 type songEntityState struct {
 	table    *songEntityTableFile
 	prints   map[string]songEntityPrint
-	index    map[string][]string
-	terms    map[string][]string
+	index    map[songTerm][]string
+	terms    map[string][]songTerm
 	entityOf map[string]string
 	linked   map[string][]string
 	prepare  func(vs []songVariant)
 }
 
-// 索引项:id(含 MusicBrainz 录音)、写法族歌名、挂上的目录名字折成的写法族歌名、主歌手。
+// songTerm:一个索引项(种类加内容)的哈希,最低位标着它是不是检索配的 id。索引只用来圈「可能连边」的写法,两项撞成
+// 同一个哈希只会多圈几条进来一起算,结果不变。
+type songTerm uint64
+
+const songTermSearchedBit songTerm = 1
+
+// 索引项的种类:id(含 MusicBrainz 录音)、写法族歌名、挂上的目录名字折成的写法族歌名、主歌手。
 const (
-	songTermID     = "i\x1f"
-	songTermFamily = "f\x1f"
-	songTermBare   = "b\x1f"
-	songTermName   = "n\x1f"
-	songTermArtist = "a\x1f"
+	songTermID     = "i"
+	songTermFamily = "f"
+	songTermBare   = "b"
+	songTermName   = "n"
+	songTermArtist = "a"
 )
 
-func songIDTerm(ns, id string) string { return songTermID + ns + "\x1f" + id }
+func songTermOf(kind, value string) songTerm {
+	return songTerm(songHash(kind, value)) &^ songTermSearchedBit
+}
+
+func songIDTerm(ns, id string) songTerm {
+	t := songTerm(songHash(songTermID, ns, id)) &^ songTermSearchedBit
+	if songEvidenceKinds[ns].searched {
+		t |= songTermSearchedBit
+	}
+	return t
+}
 
 // songSortedCopy:xs 排好序的一份拷贝。
 func songSortedCopy(xs []string) []string {
@@ -176,35 +192,28 @@ func songSortedCopy(xs []string) []string {
 	return out
 }
 
-// songSearchedIDTerm:t 是检索配的 id 的索引项。
-func songSearchedIDTerm(t string) bool {
-	rest, ok := strings.CutPrefix(t, songTermID)
-	if !ok {
-		return false
-	}
-	ns, _ := splitSongIDKey(rest)
-	return songEvidenceKinds[ns].searched
-}
+// searchedID:t 是检索配的 id 的索引项。
+func (t songTerm) searchedID() bool { return t&songTermSearchedBit != 0 }
 
 // songEntityTerms:写法 v 记进索引的项。
-func songEntityTerms(v *songVariant) []string {
-	var out []string
+func songEntityTerms(v *songVariant) []songTerm {
+	out := make([]songTerm, 0, len(v.ids)+len(v.catalogNames)+3)
 	for _, g := range v.ids {
 		out = append(out, songIDTerm(g.ns, g.id))
 	}
 	if v.family != "" {
-		out = append(out, songTermFamily+v.family)
+		out = append(out, songTermOf(songTermFamily, v.family))
 	}
 	if v.bare != "" {
-		out = append(out, songTermBare+v.bare)
+		out = append(out, songTermOf(songTermBare, v.bare))
 	}
 	for _, n := range v.catalogNames {
 		if f := songFamilyTitle(n.name); f != "" {
-			out = append(out, songTermName+f)
+			out = append(out, songTermOf(songTermName, f))
 		}
 	}
 	if v.primary != "" {
-		out = append(out, songTermArtist+artistMatchKey(v.primary))
+		out = append(out, songTermOf(songTermArtist, artistMatchKey(v.primary)))
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
@@ -214,24 +223,24 @@ func songEntityTerms(v *songVariant) []string {
 // 那一头 x 时的 y);去掉说明括号后同名的(bareEdges);目录名字折成 v 的写法族的(v 当 x);v 的目录名字折成的写法族(v 当 y);
 // 同一个主歌手(lyricsEdges)。
 // 加一种证据边要在这里补上它的分桶。
-func songEntityProbes(v *songVariant) []string {
-	var out []string
+func songEntityProbes(v *songVariant) []songTerm {
+	var out []songTerm
 	for _, g := range v.ids {
 		out = append(out, songIDTerm(g.ns, g.id))
 	}
 	if v.family != "" {
-		out = append(out, songTermFamily+v.family, songTermName+v.family)
+		out = append(out, songTermOf(songTermFamily, v.family), songTermOf(songTermName, v.family))
 	}
 	if v.bare != "" {
-		out = append(out, songTermBare+v.bare)
+		out = append(out, songTermOf(songTermBare, v.bare))
 	}
 	for _, n := range v.catalogNames {
 		if f := songFamilyTitle(n.name); f != "" {
-			out = append(out, songTermFamily+f)
+			out = append(out, songTermOf(songTermFamily, f))
 		}
 	}
 	if v.primary != "" {
-		out = append(out, songTermArtist+artistMatchKey(v.primary))
+		out = append(out, songTermOf(songTermArtist, artistMatchKey(v.primary)))
 	}
 	return out
 }
@@ -239,7 +248,7 @@ func songEntityProbes(v *songVariant) []string {
 // newSongEntityState:全量建表之后的状态。vs 是这次建表的写法(已经挂过 prepare 的东西)。
 func newSongEntityState(table *songEntityTableFile, vs []songVariant, src *songEntitySource) *songEntityState {
 	st := &songEntityState{table: table, prints: make(map[string]songEntityPrint, len(src.cache)),
-		index: map[string][]string{}, terms: make(map[string][]string, len(vs)), prepare: src.prepare}
+		index: map[songTerm][]string{}, terms: make(map[string][]songTerm, len(vs)), prepare: src.prepare}
 	for k, e := range src.cache {
 		st.prints[k] = songEntityPrintOf(e, src.pins[k])
 	}
@@ -396,7 +405,7 @@ func (st *songEntityState) update(src *songEntitySource, now time.Time) (*songEn
 	all := maps.Clone(block)
 	for k := range block {
 		for _, t := range st.terms[k] {
-			if songSearchedIDTerm(t) {
+			if t.searchedID() {
 				for _, k2 := range st.index[t] {
 					all[k2] = true
 				}

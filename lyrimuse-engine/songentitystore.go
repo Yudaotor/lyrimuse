@@ -303,6 +303,9 @@ func rebuildSongEntityTableWith(now time.Time, compare bool) *songEntityBuild {
 	var report bytes.Buffer
 	r := b.report()
 	r.writeText(&report, 0)
+	for i := range b.variants {
+		b.variants[i].releaseLyricsEvidence()
+	}
 	if old, err := os.ReadFile(songEntityReportPath()); err != nil || !bytes.Equal(old, report.Bytes()) {
 		if err := writeFileAtomic(songEntityReportPath(), report.Bytes()); err != nil {
 			slog.Error("song entities: write report", "err", err)

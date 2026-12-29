@@ -108,7 +108,7 @@ type songVariant struct {
 	vocalsDone   bool
 	vocals       songVocals
 	shinglesDone bool
-	shingles     songHashSet // 正文三元组;正文够不上 songLyricsMinTokens 时为 nil
+	shingles     songHashSet // 正文三元组,用完由 releaseLyricsEvidence 放掉;正文够不上 songLyricsMinTokens 时为 nil
 	words        songHashSet // 正文词元集合
 	timelineDone bool
 	timeline     []timelineLine
@@ -431,6 +431,13 @@ func (v *songVariant) lyricsShingles() (songHashSet, songHashSet) {
 	}
 	v.shingles, v.words = songShingles(tokens), songWordSet(tokens)
 	return v.shingles, v.words
+}
+
+// releaseLyricsEvidence 放掉从正文算出来的那几样(词元、三元组、时间轴),再要用时现算。全库各留一份是几十兆,
+// 建表和报告之后没有哪一步常用它们。
+func (v *songVariant) releaseLyricsEvidence() {
+	v.shingles, v.words, v.shinglesDone = nil, nil, false
+	v.timeline, v.timelineDone = nil, false
 }
 
 // displayedLines:这条写法显示的那条时间轴(displayedTimeline),第一次用到时才算。
