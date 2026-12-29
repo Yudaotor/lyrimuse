@@ -6,7 +6,9 @@
 
 **Mac을 위해 새롭게 다시 만든 데스크탑 가사**
 
-**Language / 语言 / 語言 / 言語 / 언어 / Idioma / Langue / Sprache / Lingua / Язык / Мова / ภาษา / Dil / भाषा / Bahasa:** [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | **한국어** | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Italiano](README.it.md) | [Português (Brasil)](README.pt-BR.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [Українська](README.uk.md) | [ไทย](README.th.md) | [Türkçe](README.tr.md) | [हिन्दी](README.hi.md) | [Bahasa Indonesia](README.id.md)
+[![다운로드](https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-%EC%B5%9C%EC%8B%A0%20%EB%B2%84%EC%A0%84-c9365c?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Yudaotor/lyrimuse/releases/latest) [![Homebrew](https://img.shields.io/badge/Homebrew-%EB%AA%85%EB%A0%B9%20%ED%95%9C%20%EC%A4%84%EB%A1%9C%20%EC%84%A4%EC%B9%98-555?style=for-the-badge&logo=homebrew&logoColor=white)](#시작하기) [![웹사이트](https://img.shields.io/badge/%EC%9B%B9%EC%82%AC%EC%9D%B4%ED%8A%B8-lyrimuse-555?style=for-the-badge)](https://yudaotor.github.io/lyrimuse/ko/)
+
+**언어 / Language:** [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | **한국어** | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Italiano](README.it.md) | [Português (Brasil)](README.pt-BR.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [Українська](README.uk.md) | [ไทย](README.th.md) | [Türkçe](README.tr.md) | [हिन्दी](README.hi.md) | [Bahasa Indonesia](README.id.md)
 
 ![Platform](https://img.shields.io/badge/platform-macOS%2014%2B-blue)
 ![Architecture](https://img.shields.io/badge/arch-Apple%20Silicon%20%2B%20Intel-blue)
@@ -24,6 +26,8 @@ https://github.com/user-attachments/assets/88b951ee-4ecf-4985-b1cb-eee6afdd5510
 
 <p align="center">Lyrimuse가 마음에 드셨다면 더 많은 분이 알 수 있도록 <a href="https://github.com/Yudaotor/lyrimuse">스타</a>⭐를 눌러 주십시오</p>
 
+<p align="center"><a href="#기능">기능</a> · <a href="#시작하기">설치</a> · <a href="#faq">FAQ</a> · <a href="#문제-해결">문제 해결</a> · <a href="#제거">제거</a> · <a href="#라이선스-및-저작권">개인정보 및 저작권</a></p>
+
 Lyrimuse는 macOS용 오픈 소스 데스크탑 가사 앱입니다. 메뉴 막대에 상주하며, 노래가 재생되는 동안 가사를 단어 단위로 하이라이트합니다. 다른 윈도우 위에 항상 떠 있는 플로팅 가사, 메뉴 막대, 노치 아래의 다이내믹 아일랜드 스타일 캡슐, Touch Bar, 전체 가사 윈도우 중 원하는 곳에 표시할 수 있습니다. Apple Music, Spotify, Amazon Music, YouTube Music 앱 Kaset을 포함한 30개 플레이어와 브라우저의 웹 플레이어를 지원하고, 18개 가사 소스 중에서 가장 잘 맞는 가사를 골라 주며, 원하면 번역과 로마자 표기도 함께 표시합니다. Last.fm 청취 프로필을 보여 주고 재생 기록을 스크로블하는 기능도 갖추고 있습니다.
 
 **LyricsX를 사용하셨습니까?** LyricsX는 2022년 4월 이후 새 버전이 나오지 않았습니다. Lyrimuse는 LyricsX가 하던 일을 모두 해내면서 꾸준히 업데이트되고 있으며, 중국어권 플레이어, KKBOX, StreetVoice, Amazon Music, Kaset, Pear Desktop, ytm-rs, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC, WeRead, 웹 플레이어 지원도 더했습니다. 자세한 내용은 사실 확인을 거친 [LyricsX 및 Lyric Fever와의 비교](docs/lyrics-apps-comparison.md)를 참고하십시오.
@@ -31,22 +35,24 @@ Lyrimuse는 macOS용 오픈 소스 데스크탑 가사 앱입니다. 메뉴 막�
 Apple Silicon과 Intel 모두 Homebrew로 **설치**할 수 있습니다. 첫 실행 시 나타나는 Gatekeeper 경고도 함께 해결해 줍니다. 직접 다운로드하려면 [최신 릴리스](https://github.com/Yudaotor/lyrimuse/releases/latest)를 받은 다음 [시작하기](#시작하기)를 참고하십시오.
 
 ```bash
-brew tap yudaotor/lyrimuse
-brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to trust non-official taps
-brew install --cask lyrimuse
+brew install --cask yudaotor/lyrimuse/lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.ko.jpg" alt="Lyrimuse의 가사 표시 방식: Apple Music 스타일 가사 윈도우, 다이내믹 아일랜드 스타일 캡슐, 단어별 하이라이트가 적용된 플로팅 가사, 메뉴 막대 가사, Touch Bar 가사">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-surfaces-dark.ko.jpg">
+  <img src="docs/images/hero-surfaces.ko.jpg" alt="Lyrimuse의 가사 표시 방식: Apple Music 스타일 가사 윈도우, 다이내믹 아일랜드 스타일 캡슐, 단어별 하이라이트가 적용된 플로팅 가사, 메뉴 막대 가사, Touch Bar 가사">
+</picture>
+
 <p align="center"><sub>가사를 보여 주는 다섯 가지 방식: 가사 윈도우, 다이내믹 아일랜드 스타일 캡슐, 단어별 하이라이트가 적용된 플로팅 가사, 메뉴 막대, Touch Bar</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="Lyrimuse 가사 엔진: 가사 관리자, 모든 후보의 점수를 보여 주는 곡별 매칭 결정 패널">
-<p align="center"><sub>가사 관리자, 모든 결과에 점수가 표시되는 수동 검색, 그리고 노래마다 왜 그 가사가 선택되었는지 보여 주는 패널</sub></p>
+<p align="center"><sub>가사 관리자, 그리고 노래마다 왜 그 가사가 선택되었는지 모든 후보의 점수와 함께 보여 주는 패널</sub></p>
 
 <img src="docs/images/hero-profile.jpg" alt="Lyrimuse 청취 프로필: Last.fm 통계, 인기 차트, 재생 중이 아닐 때의 청취 개요, 연간 청취 히트맵">
 <p align="center"><sub>Last.fm 통계와 차트, 아무것도 재생하지 않을 때 보이는 개요, 그리고 GitHub 스타일의 연간 히트맵</sub></p>
 
 <img src="docs/images/hero-customize.jpg" alt="Lyrimuse 설정: 실시간 미리보기 편집기, 웹 플레이어를 포함한 다중 선택 플레이어 목록, Touch Bar 가사">
-<p align="center"><sub>모든 설정 페이지에서 실시간 미리보기를 볼 수 있고, 플레이어를 여러 개(웹 플레이어 포함) 고를 수 있으며, 나머지 기능은 메뉴 막대 드롭다운에 있습니다</sub></p>
+<p align="center"><sub>플로팅 가사와 다이내믹 아일랜드는 미리보기를 보면서 조정할 수 있고, 플레이어는 여러 개 고를 수 있으며, Touch Bar에도 가사가 표시됩니다</sub></p>
 
 ## 기능
 
@@ -125,46 +131,11 @@ ListenBrainz와 Discord는 설정 사이드바 위쪽 Last.fm 아래의 **연결
 ## 시작하기
 
 릴리스는 Apple Developer ID가 아니라 프로젝트 자체 인증서로 서명되므로, 아래 어느 방법을 쓰든 Apple Developer 계정은 필요 없습니다. 대신 앱을 처음 열 때 Gatekeeper가 ‘확인되지 않은 개발자가 배포했다’고 경고합니다. Homebrew(방법 A)는 이 경고를 대신 처리해 줍니다. 다른 방법에서는 예상된 동작이며 버그가 아닙니다. 한 번 통과하는 방법은 방법 B에서 설명합니다.
-### 방법 0: AI에게 설치 맡기기
-
-Mac의 터미널을 사용할 수 있는 AI 에이전트(Claude Code, Codex CLI, Gemini CLI 등)를 쓰고 있다면, 아래 블록을 그대로 붙여 넣으십시오. 방법 A/B의 과정을 모두 대신 처리합니다. 이 지침은 이 앱 하나만 설치하도록 제한하며, `sudo`를 쓰거나 시스템 전체의 보안 설정을 건드리지 않습니다:
-
-```text
-Please install Lyrimuse — an open-source macOS menu-bar lyrics app
-(https://github.com/Yudaotor/lyrimuse) — on this Mac, following these rules exactly:
-
-1. Preferred path (if `brew` exists):
-     brew tap yudaotor/lyrimuse
-     brew trust --cask yudaotor/lyrimuse/lyrimuse
-     brew install --cask lyrimuse
-   If this Homebrew doesn't know the `trust` subcommand, skip that line — older
-   versions don't need it.
-2. If Homebrew is not installed, do NOT install Homebrew. Instead: check the CPU
-   with `uname -m`, download the latest release asset from
-   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos.zip`
-   for arm64, `Lyrimuse-v<version>-macos-intel.zip` for x86_64 — verify it against
-   its `.sha256` file (`shasum -c`), unzip, move `Lyrimuse.app` into
-   /Applications, then clear the Gatekeeper quarantine flag on that one app only:
-     xattr -dr com.apple.quarantine /Applications/Lyrimuse.app
-3. Safety rails: no `sudo` anywhere (nothing here needs it); never run
-   `spctl --master-disable` or otherwise weaken Gatekeeper system-wide; never
-   remove the quarantine flag from anything except /Applications/Lyrimuse.app.
-4. Do not build from source unless I explicitly ask.
-5. Launch it (`open -a Lyrimuse`) and verify it is running (`pgrep -x Lyrimuse`
-   prints a PID).
-6. A first-run wizard will appear — that part is mine to click through. Tell me
-   it will ask me to pick a music player, to grant Automation access to
-   Music.app and/or Spotify (only if I pick them), and to enable the background
-   lyrics engine — then hand control back to me.
-Finally, report what you did and anything that failed.
-```
 
 ### 방법 A: Homebrew로 설치(권장)
 
 ```bash
-brew tap yudaotor/lyrimuse
-brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to trust non-official taps
-brew install --cask lyrimuse
+brew install --cask yudaotor/lyrimuse/lyrimuse
 ```
 
 설치 과정에서 1회성 Gatekeeper 격리 표시가 자동으로 해제되므로 후속 작업이 필요 없습니다. `brew install`이 끝나면 바로 `/Applications`(또는 Spotlight)에서 Lyrimuse를 여십시오. 새 릴리스도 `brew upgrade --cask lyrimuse`로 같은 방식으로 받을 수 있습니다.
@@ -191,32 +162,10 @@ brew install --cask lyrimuse
      xattr -dr com.apple.quarantine /Applications/Lyrimuse.app
      ```
      그런 다음 평소처럼 앱을 엽니다. 다운로드할 때마다 한 번만 하면 됩니다.
-   - **오른쪽 클릭 → 열기:** Finder에서 `Lyrimuse.app`을 오른쪽 클릭(또는 Control-클릭)하고 **열기**를 선택한 다음, 대화상자에서 다시 **열기**를 눌러 확인합니다. macOS 버전과 경고 종류에 따라 작동하지 않을 수 있으므로, 경고가 계속 나타나면 위의 터미널 명령을 사용하십시오.
    - **시스템 설정 → 개인정보 보호 및 보안:** 앱을 한 번 열어 본 다음(차단됨) **시스템 설정 → 개인정보 보호 및 보안**을 열고 맨 아래로 스크롤해 Lyrimuse 경고 옆의 **그래도 열기**를 클릭합니다. 다시 묻는 경우 한 번 더 확인합니다.
+   - **오른쪽 클릭 → 열기(macOS 14에서만):** Finder에서 `Lyrimuse.app`을 오른쪽 클릭하고 **열기**를 선택한 다음, 대화상자에서 한 번 더 확인합니다. macOS 15부터는 Apple이 이 방법을 없앴습니다.
 
    이 작업은 실제로 신뢰하는 빌드, 즉 이 저장소의 Releases 페이지에서 받은 빌드나 직접 빌드한 것에만 하십시오.
-
-### 방법 C: 소스에서 빌드
-
-**최초 1회 준비 사항**(이미 있는 것은 건너뛰십시오):
-
-```bash
-xcode-select --install   # Xcode Command Line Tools, for Swift — skip if `swift --version` already works
-brew install go          # any Go ≥ 1.21 — build.sh switches to 1.27.4 automatically via GOTOOLCHAIN
-```
-
-그다음 `build.sh`가 앱과 가사 엔진(`lyrimuse-engine`이라는 이름의 백그라운드 프로세스)을 한 번에 빌드합니다:
-
-```bash
-git clone https://github.com/Yudaotor/lyrimuse.git
-cd lyrimuse/lyrimuse
-./build.sh              # this machine's architecture
-./build.sh --universal  # arm64 + x86_64 (both architectures in one app)
-```
-
-`build.sh`는 마지막에 번들 안의 모든 바이너리의 아키텍처를 나열하고, 슬라이스가 빠졌거나 남는 것이 있는 등 대상과 맞지 않는 것을 표시합니다. 릴리스 파일을 직접 조립하지 마십시오. `./package.sh`가 아키텍처마다 한 번씩 빌드해 각각 zip + sha256 + dmg를, 그리고 둘 다 담은 dmg를 만들며, 아키텍처가 맞지 않으면 패키징을 거부합니다.
-
-QQ Music / NetEase Cloud Music / Kugou Music / Kuwo Music / Bodian Music / Soda Music / KKBOX / StreetVoice / Amazon Music / LX Music / Spotify / Kaset / Pear Desktop / ytm-rs / reAMP / VOX / Pine Player / foobar2000 / Cog / Swinsian / Plexamp / MyGo Music / IINA / Any Listen / VLC / WeRead / Apple Podcasts / 자동 감지를 지원하려면 [ungive/media-control](https://github.com/ungive/media-control)도 필요합니다. 없으면 `build.sh`가 Homebrew로 자동 설치하므로, 이것 역시 직접 할 필요는 없습니다.
 
 ### 어느 방법이든 설치한 다음
 
@@ -224,10 +173,75 @@ QQ Music / NetEase Cloud Music / Kugou Music / Kuwo Music / Bodian Music / Soda 
 
 가사를 보는 데 필요한 것은 이것이 전부입니다. 선택 기능은 나중에 원할 때 설정에서 켜면 됩니다.
 
+<details>
+<summary><b>AI에게 설치 맡기기</b></summary>
+
+Mac의 터미널을 사용할 수 있는 AI 에이전트(Claude Code, Codex CLI, Gemini CLI 등)를 쓰고 있다면, 아래 블록을 그대로 붙여 넣으십시오. 방법 A/B의 과정을 모두 대신 처리합니다. 이 지침은 이 앱 하나만 설치하도록 제한하며, `sudo`를 쓰거나 시스템 전체의 보안 설정을 건드리지 않습니다:
+
+```text
+Please install Lyrimuse — an open-source macOS menu-bar lyrics app
+(https://github.com/Yudaotor/lyrimuse) — on this Mac, following these rules exactly:
+
+1. Preferred path (if `brew` exists):
+     brew tap yudaotor/lyrimuse
+     brew trust --cask yudaotor/lyrimuse/lyrimuse
+     brew install --cask lyrimuse
+   If this Homebrew doesn't know the `trust` subcommand, skip that line — older
+   versions don't need it.
+2. If Homebrew is not installed, do NOT install Homebrew. Instead: check the CPU
+   with `uname -m`, download the latest release asset from
+   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos.zip`
+   for arm64, `Lyrimuse-v<version>-macos-intel.zip` for x86_64 — verify it against
+   its `.sha256` file (`shasum -c`), unzip, move `Lyrimuse.app` into
+   /Applications, then clear the Gatekeeper quarantine flag on that one app only:
+     xattr -dr com.apple.quarantine /Applications/Lyrimuse.app
+3. Safety rails: no `sudo` anywhere (nothing here needs it); never run
+   `spctl --master-disable` or otherwise weaken Gatekeeper system-wide; never
+   remove the quarantine flag from anything except /Applications/Lyrimuse.app.
+4. Do not build from source unless I explicitly ask.
+5. Launch it (`open -a Lyrimuse`) and verify it is running (`pgrep -x lyrimuse`
+   prints a PID).
+6. A first-run wizard will appear — that part is mine to click through. Tell me
+   it will ask me to pick a music player, to grant Automation access (only if I
+   pick Apple Music, Spotify, Kaset, VOX, Swinsian, Audirvana or VLC), and to
+   enable the background lyrics engine — then hand control back to me.
+Finally, report what you did and anything that failed.
+```
+
+</details>
+
+<details>
+<summary><b>소스에서 빌드</b></summary>
+
+**최초 1회 준비 사항**(이미 있는 것은 건너뛰십시오):
+
+```bash
+xcode-select --install
+brew install go
+```
+
+첫 번째 명령은 Xcode의 Command Line Tools를 설치합니다. `swift --version`이 실행되면 이미 설치된 것입니다. 두 번째 명령은 Go를 설치합니다. 1.21 이상이면 어떤 버전이든 되고, `build.sh`가 알아서 1.27.4로 전환합니다.
+
+그다음 `build.sh`가 앱과 가사 엔진(`lyrimuse-engine`이라는 이름의 백그라운드 프로세스)을 한 번에 빌드합니다:
+
+```bash
+git clone https://github.com/Yudaotor/lyrimuse.git
+cd lyrimuse/lyrimuse
+./build.sh
+```
+
+기본적으로 이 Mac의 아키텍처만 빌드합니다. `./build.sh --universal`은 arm64와 x86_64가 모두 들어 있는 앱을 빌드합니다.
+
+`build.sh`는 마지막에 번들 안의 모든 바이너리의 아키텍처를 나열하고, 슬라이스가 빠졌거나 남는 것이 있는 등 대상과 맞지 않는 것을 표시합니다. 릴리스 파일을 직접 조립하지 마십시오. `./package.sh`가 아키텍처마다 한 번씩 빌드해 각각 zip + sha256 + dmg를, 그리고 둘 다 담은 dmg를 만들며, 아키텍처가 맞지 않으면 패키징을 거부합니다.
+
+Apple Music, Audirvana, Serato DJ를 제외한 플레이어와 자동 감지에는 [ungive/media-control](https://github.com/ungive/media-control)도 필요합니다. 없으면 `build.sh`가 Homebrew로 자동 설치하므로, 이것 역시 직접 할 필요는 없습니다.
+
+</details>
+
 ## FAQ
 
 ### Mac 데스크탑에서 Apple Music 가사를 항상 위에 떠 있게 하려면 어떻게 합니까?
-설정에서 데스크탑 플로팅 가사를 켜십시오. 모든 윈도우 위, 모든 Space에 표시됩니다. 원하는 곳으로 드래그하거나 화면 위쪽 가운데 또는 Dock 바로 위에 고정할 수 있습니다. 가사에 단어별 타이밍이 있으면 부르는 대로 단어가 하나씩 채워집니다. 스크린샷, 화면 녹화, 화면 공유에서 숨기거나 음악을 일시 정지했을 때 사라지게 할 수도 있습니다. QQ Music, NetEase Cloud Music, Kugou Music, Kuwo Music, Bodian Music, Soda Music, KKBOX, StreetVoice, Amazon Music, LX Music, Spotify, Kaset, Pear Desktop, ytm-rs, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, Any Listen, VLC, WeRead, 웹 플레이어에서도 똑같이 작동합니다.
+설정에서 데스크탑 플로팅 가사를 켜십시오. 모든 윈도우 위, 모든 Space에 표시됩니다. 원하는 곳으로 드래그하거나 화면 위쪽 가운데 또는 Dock 바로 위에 고정할 수 있습니다. 가사에 단어별 타이밍이 있으면 부르는 대로 단어가 하나씩 채워집니다. 스크린샷, 화면 녹화, 화면 공유에서 숨기거나 음악을 일시 정지했을 때 사라지게 할 수도 있습니다. 지원하는 다른 플레이어와 웹 플레이어에서도 똑같이 작동합니다. 전체 목록은 [아래 질문](#spotify-qq-music-netease-cloud-music에서도-작동합니까-아니면-apple-music-전용입니까)에 있습니다.
 
 ### Spotify 가사를 Mac 메뉴 막대에 표시할 수 있습니까?
 예. 메뉴 막대 텍스트 모드를 켜면 Spotify든 다른 지원 플레이어든 현재 줄이 메뉴 막대에 나타납니다. 긴 줄은 잘리지 않고 스크롤되며, 두 번째 줄에 다음 줄, 번역 또는 로마자 표기를 표시할 수 있습니다. Spotify 계정을 연결할 필요는 없습니다. Lyrimuse는 Spotify에 대한 자동화 권한을 한 번 요청하며, 이 권한으로 정확한 재생 위치를 얻고 재생 버튼이 작동합니다. 허용하지 않아도 가사는 표시되지만, 타이밍을 macOS의 MediaRemote에서 가져오므로 1초 정도 어긋날 수 있습니다.
@@ -298,12 +312,6 @@ Apple Silicon 또는 Intel에서 macOS 14 Sonoma 이상(Sequoia, Tahoe 및 이�
 
 ### LyricsX는 아직 관리되고 있습니까? Lyrimuse는 LyricsX나 Lyric Fever와 무엇이 다릅니까?
 LyricsX의 마지막 릴리스는 2022년 4월의 v1.6.3입니다. macOS 10.11 이상에서 실행되며 Apple Music, Spotify, 그리고 몇몇 오래된 플레이어를 지원합니다. Lyric Fever는 Spotify와 Apple Music에 집중하며 macOS 15가 필요합니다. Lyrimuse는 macOS 14가 필요하며, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Bodian Music, Soda Music, KKBOX, StreetVoice, Amazon Music, Kaset, Pear Desktop, ytm-rs, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, Any Listen, VLC, WeRead, LX Music, 브라우저의 플레이어, 줄 단위 병음 / 광둥어 Jyutping / 민난어 Tâi-lô / 일본어·한국어 로마자 표기와 러시아어, 태국어 등 18개 언어의 읽는 법, 그리고 자신의 청취 통계를 갖춘 Last.fm / ListenBrainz 스크로블을 더했습니다. 나란히 비교한 표는 [비교 페이지](docs/lyrics-apps-comparison.md)에 있습니다.
-## 라이선스 및 저작권
-
-- **Lyrimuse 자체는 [GPL-3.0](LICENSE)입니다.** 앱에 포함된 오픈 소스 구성 요소와 사전 데이터(media-control, Sparkle, KeyboardShortcuts, OpenCC, rime-cantonese 및 taibun 사전)는 각자의 라이선스를 따릅니다. 전문은 [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)에 있으며, 이 파일은 앱에도 포함되어 있어 **설정 → 정보 → 타사 라이선스**에서 열 수 있습니다.
-- **가사, 아트워크, 트랙 메타데이터의 권리는 각 권리자에게 있습니다.** Lyrimuse는 이를 조회하고 캐시하고 표시할 뿐입니다. 공개 가사 API가 반환한 내용은 사용자 본인이 보기 위해 사용자의 Mac(`~/Library/Application Support/me.yudaotor.lyrimuse/`)에 저장됩니다. 캐시는 가사 관리자에서 또는 해당 폴더를 삭제해 언제든 지울 수 있습니다. 가사는 사용자가 직접 켠 기능을 통해서만 Mac 밖으로 나갑니다. ListenBrainz로 보내는 재생 기록에는 곡의 가사가 포함되고, 웹 릴레이는 현재 가사를 본인의 재생 중 페이지로 보내며, Discord 상태에는 부르고 있는 줄을 표시할 수 있고, 온라인 대체 번역은 번역할 줄을 번역 서비스로 보냅니다. 예외는 하나뿐이며 가사 검색 자체에 포함됩니다. NetEase 소스가 켜져 있고 다른 방법으로는 노래 제목을 일치시킬 수 없을 때, 이미 찾은 가사에서 최대 두 줄을 검색어로 NetEase에 보냅니다. Megalobiz의 가사는 공개 API로 가져오며, 이 API는 개인적·비상업적 용도로만 쓸 수 있습니다. Lyrimuse는 재생하거나 직접 검색한 곡만 묻고 카탈로그를 일괄로 내려받지 않으며, 가사 창의 곡 정보, 웹 가사, 가사 관리자, 가사 검색에서 출처 Megalobiz를 megalobiz.com의 해당 곡 가사 페이지로 연결합니다. Better Lyrics의 가사는 이 오픈 소스 브라우저 확장 프로그램의 공개 캐시에서 API 키 없이 읽어 오며, 캐시된 가사의 대부분은 원래 Apple Music에서 온 것입니다. [Unison](https://unison.betterlyrics.org/)의 가사는 API 키 없이 공개 API에서 가져옵니다. 표시할 때는 항상 ‘Lyrics from Unison’과 제출자를 밝히고, Unison이 가사를 내리면 Mac에 저장된 사본도 삭제합니다. 이 가사는 ListenBrainz, 웹 릴레이, Discord로 보내지 않습니다.
-- **Lyrimuse는 독립적인 오픈 소스 프로젝트입니다.** Apple, Tencent(QQ Music), NetEase(NetEase Cloud Music), Kugou, Kuwo, Douyin(Soda Music), KKBOX, Amazon(Amazon Music), China Mobile(Migu Music), Spotify, Kaset, LX Music, Google(YouTube Music, Google 번역), Microsoft, DeepL, Niutrans, Last.fm, ListenBrainz, MusicBrainz, LRCLIB, LyricFind, Deezer, Naver(VIBE), KT(Genie), SyncPower(PetitLyrics), VNG(Zing MP3), Megalobiz, Better Lyrics, Unison, AMLL, SponsorBlock과 제휴하거나 보증을 받거나 관계가 있지 않습니다. 이들의 이름과 상표는 각 소유자에게 속하며, 여기서는 어떤 플레이어, 가사 소스, 서비스가 관련되는지 밝히기 위해서만 언급합니다.
-- **Mac 밖으로 나가는 데이터는 이것이 전부입니다.** 가사를 찾을 때는 트랙의 아티스트, 제목, 앨범(그리고 길이를 받는 소스에는 길이)을 위의 18개 가사 소스로 보냅니다. ‘가사 소스’에서 끈 소스에는 더 이상 가사를 요청하지 않으며, 이미 캐시된 가사는 계속 사용합니다. 그중 세 소스는 켜져 있는 동안 가사 제공 외의 용도로도 쓰이며, 끄면 이 요청도 멈춥니다. NetEase에는 노래가 수록된 앨범의 트랙 목록을 요청합니다. 가사를 찾은 소스가 너무 적으면 아티스트, 앨범, 제목으로 NetEase에 등록된 노래 제목도 조회하고, 그래도 찾지 못했는데 가사 텍스트가 이미 있으면 그중 최대 두 줄을 검색어로 NetEase에 보냅니다. QQ Music에는 아티스트 이름의 일반적인 표기(아티스트 이름만 보냅니다)와 노래의 QQ Music 페이지 링크 및 예비 아트워크(아티스트와 제목을 보내고, 찾은 노래의 상세 정보를 QQ Music ID로 가져옵니다)를 요청합니다. 플레이어가 아티스트를 알려 주지 않으면 제목만 보냅니다. Apple Music 카탈로그에는 노래의 ISRC 또는 Apple Music 트랙 ID로 원어 제목, 크레딧에 오른 아티스트, 가창 언어를 요청합니다. 이 요청은 익명이며 계정을 연결하지 않아도 됩니다. MusicBrainz와 iTunes Search API는 가사 소스가 아니며 켜고 끄는 스위치가 없습니다. MusicBrainz에는 아티스트 이름으로 조회합니다. 이름에 한자가 없는 새 아티스트마다 한 번 중국어 이름을 조회하고, 가사를 충분히 찾지 못했을 때는 그 아티스트의 등록된 다른 표기도 조회합니다(Last.fm의 스마트 매칭도 Last.fm 카탈로그에서 노래의 정식 항목을 찾지 못하면 같은 일을 하며, 이때 아티스트와 제목을 iTunes Search API로도 보내고, 아티스트 이름이 중국어, 일본어, 한국어이면 영어 크레딧 표기를 찾기 위해 YouTube Music 검색으로도 보냅니다). Last.fm을 연결하면 차트는 국가/지역과 링크를 얻기 위해 MusicBrainz ID로 아티스트를 조회하고, 앨범의 Spotify 링크를 얻기 위해 아티스트의 MusicBrainz ID와 앨범 이름으로 앨범을 조회합니다. 앨범을 찾으면 차트에 있는 노래의 Spotify 링크를 얻기 위해 그 Spotify 앨범 ID로 Spotify의 공개 임베드 페이지(open.spotify.com)를 요청합니다. 로그인하지 않으며, 이 역시 Last.fm을 연결했을 때만 이루어집니다. 또한 Lyrimuse는 같은 노래의 다른 버전과 표기를 알아보기 위해 캐시에 있는 노래를 백그라운드에서 대조합니다. ISRC로 MusicBrainz에, Apple Music 트랙 ID로 Apple Music 카탈로그에, NetEase 노래 ID로 NetEase에 조회합니다. 보내는 것은 이 ID뿐이며, 가사 소스가 꺼져 있어도 진행됩니다. iTunes Search API에는 아티스트, 제목, 앨범(Apple Music 트랙 ID나 앨범 ID를 알고 있으면 그 ID)을 보냅니다. 새 노래마다 한 번 아트워크와 Apple Music 링크를 조회하고, 플레이어가 앨범을 알려 주지 않으면 앨범을 채우며, 가사를 충분히 찾지 못했을 때는 몇몇 지역 스토어에서 노래의 크레딧에 오른 아티스트와 원어 제목을 확인합니다. 앱의 아트워크와 재생 중이 아닐 때의 페이지도 아티스트 + 제목을 iTunes Search API로 보냅니다. Kaset과 Pear Desktop에서는 플레이어가 알려 준 아트워크를 YouTube Music의 이미지 서버(googleusercontent.com)에서 다운로드하고, 처음 재생하는 영상 ID마다 한 번씩 YouTube Music에 보내 팟캐스트 에피소드인지 확인합니다(팟캐스트는 노래로 취급하지 않습니다). ytm-rs에서는 Lyrimuse가 알아낸 영상 ID를 같은 방식으로 확인하며, ytm-rs의 Stream Deck 연결을 켜면 Lyrimuse는 이 Mac에 있는 ytm-rs 자체 포트하고만 통신합니다. LX Music의 Open API를 켜면 Lyrimuse는 이 Mac에 있는 LX Music 자체 포트하고만 통신하며, 시스템에 그 노래의 아트워크가 없을 때는 LX Music이 가리키는 아트워크를 한 번 다운로드합니다. 앨범 소개와 아티스트 소개는 Apple Music ID로 앨범과 아티스트의 공개 Apple Music 페이지를 요청하며, Apple 계정은 사용하지 않습니다. 인터페이스가 중국어이고 Apple Music에 아티스트 소개나 앨범 소개가 없으면, 노래의 NetEase Cloud Music ID로 크레딧에 오른 아티스트와 앨범을 조회한 다음 그 ID로 NetEase의 아티스트 또는 앨범 소개를 가져오며, 이때도 로그인하지 않습니다. 인터페이스가 중국어이면 노래 소개를 위해 QQ Music 노래 ID로 QQ Music에 노래의 상세 정보도 요청하며, 역시 로그인하지 않습니다. QQ Music이 재생 중일 때는 오디오북 등 말로 된 프로그램을 노래와 구분하기 위해 인터페이스 언어와 관계없이 노래마다 한 번 같은 상세 정보를 요청합니다(이런 프로그램의 자막은 계속 표시되지만 스크로블되거나 노래로 표시되지 않습니다). 아티스트의 출생일 또는 결성 시기와 장르는 아티스트 ID로 Apple Music 카탈로그에 익명으로 요청합니다. NetEase의 아티스트 및 앨범 소개, QQ Music의 노래 소개, 그리고 Apple Music 카탈로그에 보내는 이 요청은 해당 가사 소스가 꺼져 있는 동안에는 보내지 않으며, 이미 가져온 내용은 계속 표시됩니다. Apple Music에 그 앨범의 움직이는 아트워크가 없으면 QQ Music 앨범 ID를 QQ Music에 보내 움직이는 아트워크가 있는지 확인합니다. 있으면 가사 윈도우가 열려 있는 동안 QQ Music 영상 ID로 영상 주소를 요청하고, 로그인 없이 QQ Music의 영상 서버(tencentmusic.com)에서 영상을 다운로드합니다. QQ Music에도 없으면 노래의 NetEase Cloud Music ID를 NetEase에 보내 확인하며, 이때 NetEase가 계정 없는 방문자에게 부여하는 익명 게스트 신원을 사용합니다. 영상은 NetEase의 영상 서버(126.net)에서 가져옵니다. Kugou가 재생 중일 때는 노래의 웹 페이지를 찾기 위해 아티스트와 제목을 Kugou 웹 검색에 한 번 보내며, 로그인하지 않습니다. Kuwo Music이 앨범 없이 보고하는 항목을 재생 중일 때는 이야기, 오디오북 등 말로 된 콘텐츠를 알아보기 위해 아티스트와 제목을 Kuwo 검색에 보내고, 거기서 찾은 앨범 ID를 Kuwo에 한 번 보내 그 앨범의 상세 정보를 요청하며(이런 콘텐츠는 스크로블되거나 노래로 취급되지 않습니다), 로그인하지 않습니다. Bodian Music에서 재생 중일 때도 같은 목적으로 노래가 속한 앨범의 Kuwo ID를 앨범마다 한 번 Kuwo에 보내며, 역시 로그인하지 않습니다. 가사 윈도우의 Spotify Canvas 배경은 Spotify가 Mac에 저장한 캐시를 읽기만 하고 Spotify에 아무것도 요청하지 않습니다. 그곳에서 찾은 영상은 Spotify의 CDN(canvaz.scdn.co)에서 한 번 다운로드하며, 이때 영상 주소만 보냅니다. 앨범 소개와 아티스트 소개를 위해 아티스트 이름과 앨범 이름으로 YouTube Music에서 앨범을 검색하고(Kaset이나 웹의 YouTube Music에서 재생한 노래는 플레이어가 알려 준 앨범 ID와 아티스트 ID를 사용) 앨범과 아티스트 페이지의 Wikipedia 설명을 가져올 수도 있습니다. Soda Music에서 재생한 노래는 Soda Music이 알려 준 ID로 앨범과 아티스트의 공개 공유 페이지를 요청합니다. 둘 다 계정이 필요 없습니다. 인터페이스가 중국어이면, Bodian Music에서 재생한 노래와 LX Music이 Kuwo에서 재생하는 노래는 노래의 Kuwo ID를 Kuwo에 보내 앨범 ID와 아티스트 ID를 조회한 다음 그 ID로 앨범과 아티스트 소개를 요청하며, 역시 로그인하지 않습니다. Kugou Music에서 재생한 노래는 엔진이 재생 중인 파일이 어느 앨범에 속하는지 Kugou에 한 번 묻습니다. 인터페이스가 중국어이면 그 앨범 ID로 Kugou의 앨범 소개를, 앨범 아티스트의 ID로 아티스트 소개를 요청하며, 이때도 로그인하지 않습니다. 기계 번역 대체 기능(기본값은 꺼짐이며, 기기 내 Apple 번역을 사용할 수 없을 때만 사용)은 **가사 텍스트 자체**를 여러 덩어리로 나누어 먼저 Google 웹 번역 엔드포인트로 보내고, 그래도 번역되지 않은 부분은 MyMemory로 보냅니다. MyMemory 요청에는 무작위로 생성한 이메일 매개변수가 포함되며, 사용자의 이메일은 절대 사용하지 않습니다. Bergamot 번역 모델(기능은 기본적으로 꺼짐)은 Mozilla 서버에서 다운로드하며, 이때 IP 주소와 선택한 언어가 전달됩니다. 위 순서는 기본값입니다. ‘번역 소스’에서 순서를 바꾸고 하나씩 켜거나 끌 수 있으며, 온라인 소스를 모두 끄면 번역을 위해 가사를 보내지 않습니다. Microsoft Translator, DeepL, Niutrans도 같은 목록에 있고 기본적으로 꺼져 있습니다. 켜면 차례가 되었을 때 가사 텍스트가 입력한 API 키와 함께 그 서비스로도 전송됩니다. API 키는 macOS 키체인에 저장됩니다. 같은 목록의 Google 번역에는 본인의 Google Cloud Translation API 키도 입력할 수 있습니다. 입력하면 Google 차례가 되었을 때 가사 텍스트와 키가 먼저 Cloud Translation API(translation.googleapis.com)로 전송되고, 키가 거부되거나 연결되지 않을 때만 Google 웹 번역 엔드포인트로 전송됩니다. 이 키도 키체인에 저장됩니다. 「AI 모델」 행도 기본적으로 꺼져 있으며, 켜면 가사 텍스트(API 키를 입력했다면 키도)를 입력한 OpenAI 호환 주소(OpenAI, Gemini, Claude, DeepSeek, OpenRouter, Groq 등)로 보냅니다. 이 Mac에서 실행 중인 모델(Ollama, LM Studio)을 지정하면 가사는 Mac 밖으로 나가지 않습니다. 이 키도 키체인에 저장됩니다. YouTube Music에서 뮤직비디오가 재생되는 동안에는 가사를 화면과 맞추기 위해 영상 ID의 SHA-256 해시 앞 네 글자를 SponsorBlock에 보내 영상의 음악이 아닌 구간을 찾습니다. SponsorBlock은 이것만으로 어떤 영상인지 알 수 없습니다. 시스템 DNS가 가사 소스의 도메인을 확인하지 못하면 Cloudflare(1.1.1.1)와 Google(8.8.8.8)을 통한 DNS-over-HTTPS로 확인합니다. 정보 페이지는 GitHub API에 스타 수를 최대 6시간에 한 번, 베타 업데이트를 받도록 선택한 경우에는 릴리스 목록을 최대 1시간에 한 번 요청합니다. 업데이트 확인은 GitHub Releases 또는 개발자의 미러 dl.yudaotor.me에서 appcast와 업데이트를 가져오며(소프트웨어 업데이트 › 업데이트 소스, 자동이면 중국 본토에서 미러를 먼저 씁니다) 시스템 프로필은 보내지 않습니다. 내장 API Key로 Last.fm에 연결되어 있고 그 키가 Pro이면, Last.fm 페이지가 최대 6시간에 한 번 같은 미러에서 작은 파일을 읽어 Pro 만료일을 표시합니다. 이 요청에는 사용자에 관한 정보가 담기지 않습니다. ‘익명 사용 데이터 보내기’는 기본적으로 켜져 있습니다(설정 › 정보 › 진단 및 데이터, 첫 실행 시의 시작 화면에도 같은 스위치가 있습니다). 하루에 최대 한 번, 개발자 자신의 서버(Cloudflare Worker인 telemetry.yudaotor.me)로 Mac에서 생성한 무작위 설치 ID, 새로 설치했는지 이전 버전에서 업데이트했는지, Lyrimuse와 macOS 버전, 칩, Mac 모델 식별자(`Mac17,3` 등)와, 내장 디스플레이에 노치가 있으면 그 크기, 디스플레이의 터치 지원 여부, 노치 근처에서 일반 윈도우보다 위에 있는 시스템 윈도우의 레이어, 위치, 크기(이름은 Apple 자체 프로세스만 보냄), 인터페이스 언어와 시스템 언어, macOS 설정의 지역, 켜져 있는 기능(표시 방식, 선택한 플레이어, 켜져 있는 가사 소스 수, 선택한 매칭 알고리즘, 번역 및 발음 스위치, ‘Dock에 표시’·‘로그인 시 실행’·‘베타 업데이트’가 켜져 있는지, Last.fm 같은 계정의 연결 여부, 신뢰한 서드파티 플레이어와 브라우저(번들 ID만), 웹 플레이어로 연결한 플랫폼, Homebrew로 설치했는지 직접 내려받았는지, 단어별 타이밍을 어떤 형식(TTML, YRC 등)으로 저장하는지, 기본값에서 바꾼 설정의 이름(바꾼 값은 보내지 않음), 메뉴 막대 아이콘 스타일처럼 여러 항목 중 하나를 고르는 설정에서 고른 항목, 선택한 플레이어에 없는 권한), 소프트웨어 업데이트 상태(자동 확인과 자동 다운로드 및 설치가 켜져 있는지, 다운로드된 업데이트가 얼마나 기다리고 있는지, 마지막 업데이트 확인 결과, 마지막 확인과 마지막 다운로드에 어느 업데이트 소스를 썼는지와 설정된 업데이트 소스, Lyrimuse가 응용 프로그램 폴더, 디스크 이미지, macOS가 임시 위치로 옮긴 사본, 그 밖의 위치 중 어디에서 실행되는지[경로는 보내지 않음], 이번에 얼마나 오래 실행 중인지), 이전 날짜에 어떤 플레이어로 음악을 재생했는지, 앱이 몇 번 응답 없음 상태가 되었는지(하루 처음 몇 번은 개요도: 멈춘 시간, 실행이나 잠자기 해제 후 경과 시간, 마지막으로 쓴 플레이어, 열려 있던 Lyrimuse 윈도우, 설정이 열려 있었다면 표시 중이던 페이지와 멈춘 동안 그 페이지의 레이아웃이 실행된 횟수, 시스템 온도 상태와 메모리 압력, 그동안 Lyrimuse가 디스크에서 메모리 페이지를 다시 읽어 온 횟수, 그 순간 Lyrimuse가 쓰던 메모리 양(구간으로만), 그동안 메인 스레드가 사용한 CPU 시간, 디버그 링크로 일부러 일으킨 테스트용 멈춤인지, 화면이 잠겨 있거나 꺼져 있었는지, 마지막 잠금 해제 후 경과 시간, macOS가 Lyrimuse의 우선순위를 낮췄는지, 메인 스레드 호출 스택[시스템 함수 이름과 Lyrimuse 안의 코드 오프셋], 실행 중인 프로그램의 빌드 ID, 복구되지 않은 멈춤은 다른 스레드 최대 4개의 호출 스택[같은 형식, 스레드 또는 큐 이름 포함]), 그중 화면이 잠겨 있거나 우선순위가 낮아져 있던 동안의 횟수, Lyrimuse 윈도우의 레이아웃 계산이 끝없이 반복되어 macOS가 끊은 횟수(어느 윈도우인지, 클래스 이름, 레이아웃 단계), 가사 윈도우를 열거나 가사를 직접 고르거나 싱크를 조정하거나 가사 카드를 공유하거나 가사를 노래 파일에 쓴 횟수, 재생한 곡 가운데 단어 단위·줄 단위·텍스트만 있는 가사를 받은 곡과 연주곡, 가사를 찾지 못한 곡이 각각 몇 곡인지, 단어 단위·줄 단위·텍스트만 있는 가사가 어느 가사 소스에서 왔는지, 단어 단위·줄 단위 가사를 이 Mac에서 읽었는지 온라인에서 가져왔는지, 가사가 있는 곡을 가사로 판정한 언어별 곡 수를 보냅니다. Lyrimuse나 가사 엔진이 충돌하면 충돌 요약(예외 유형과 시그널, macOS가 밝힌 종료 이유(경로는 제거되며 윈도우 위치와 크기가 들어 있을 수 있음), 발생한 날짜, 스택의 함수 이름(경로는 제거됨), 충돌한 프로그램의 빌드 ID, 열려 있던 Lyrimuse 윈도우의 종류, 설정이 열려 있었다면 표시 중이던 페이지, 디버그 링크로 일부러 일으킨 테스트 충돌인지 여부)도 보냅니다. 이전 날짜의 활동과 함께, Lyrimuse와 가사 엔진이 날마다 쓴 최대 메모리와 평소 메모리 사용량, 실행 1시간당 쓴 CPU 시간, 가사 윈도우와 설정 윈도우가 날마다 화면에 보인 시간도 구간(예: 200–400 MB)으로만 보내며 정확한 값은 보내지 않습니다. 플레이어별 가사 타이밍 오프셋도 구간으로만 보냅니다: 그 플레이어에서 시간 정보가 있는 가사를 표시한 곡 수, 곡마다 최종 오프셋이 그날 직접 조정한 것인지, 이전에 맞춘 값을 그대로 쓴 것인지, 라디오 방송국용인지, 가사를 앞당기는지 늦추는지와 그 크기(0.3초 미만, 0.3–1초, 1–3초, 3초 이상), 그리고 설정에서 그 플레이어에 적용되는 타이밍 오프셋의 구간이며, 정확한 값은 보내지 않습니다. 노래 파일에 가사를 쓸 때 어떻게 됐는지도 하루 단위로 세어 보냅니다(‘노래 파일에 자동으로 쓰기’와 ‘노래 파일에 쓰기…’는 따로 셉니다): 쓰기에 성공한 횟수, 다른 앱이 쓴 가사를 바꾼 횟수, 건너뛰거나 실패한 횟수이며, 이유는 종류만(예: 파일이 클라우드 저장소에 있음, 지원하지 않는 형식) 보내고 파일 이름이나 경로는 보내지 않습니다. 새로 설치한 날(업데이트 후가 아닌)에는 그날의 요약을 한 번만 보냅니다: 설정 안내가 어디까지 진행됐고 끝까지 마쳤는지, 플레이어를 감지했는지, 곡을 재생했는지, 가사가 표시됐는지, 가사 윈도우를 열었는지, 재생한 곡 수와 그중 가사를 찾지 못한 곡 수(구간으로만), 안내에서 요청한 각 권한을 허용했는지·거부했는지·요청했지만 아직 답이 없는지·건너뛰었는지입니다. 노래 제목, 아티스트, 앨범, 로컬 경로, 계정 이름, 자격 증명은 절대 보내지 않으며, 서버는 IP 주소를 보관하지 않고 Cloudflare가 IP 주소에서 추정한 국가 또는 지역만 보관합니다. 끄면 아무것도 보내지 않습니다. 그 밖에는 사용자가 직접 연결한 서비스뿐입니다: Last.fm, ListenBrainz, 푸시 알림 플랫폼, 선택 사항인 웹 릴레이(인기 아티스트 Top 10 페이지는 Deezer에서 아티스트 이미지를 조회합니다). Discord 설정에서 ‘Discord에 표시’를 켜면 제목, 아티스트, 앨범, 플레이어 이름, 재생 진행 상황, 아트워크 URL, 노래와 아티스트 링크(켠 경우 지금 부르는 가사 줄과 버튼 링크도)가 Mac의 Discord 앱에 전달되고, Discord 앱이 이를 프로필에 표시합니다. 아트워크는 가능하면 플레이어 자체가 제공하는 것, 사용자의 웹 릴레이에 이미 있는 것, 또는 NetEase Cloud Music, QQ Music, Apple Music에 있는 같은 이미지를 사용합니다(엔진이 플레이어 자체 아트워크로 바꿀 때는 같은 이미지인지 확인하기 위해 그 이미지의 썸네일을 한 번 다운로드합니다). 그렇지 않으면 Apple Music 트랙 ID나 앨범 ID(또는 아티스트 + 제목)로 iTunes에서 조회하며, 다른 것이 없는 영상은 YouTube 썸네일 URL을 사용합니다. Apple Music에서는 아티스트 페이지를 얻기 위해 릴레이에 이미 아트워크가 있어도 트랙 ID 조회를 실행합니다. 연결하면 설정에 표시되는 Discord 아바타(그리고 아바타 장식을 쓰고 있다면 미리보기용 장식)를 Discord의 이미지 서버(cdn.discordapp.com)에서 다운로드하며, 설정의 Discord 페이지가 열려 있는 동안에는 미리보기를 그리기 위해 상태에 있는 URL에서 아트워크를 다운로드합니다. 플레이어 자체 아트워크가 작을 때 엔진은 NetEase Cloud Music, QQ Music, Apple Music의 일치하는 아트워크, 플레이어 자체가 보관하는 아트워크(KKBOX와 Amazon Music의 이미지 서버, LX Music과 Bodian Music 아트워크의 출처인 Kuwo와 Migu의 이미지 서버 포함), 가사 소스 결과에 딸린 아트워크(Kugou, Soda Music, Deezer의 이미지 서버 등)의 썸네일을 다운로드해 같은 이미지인지 확인합니다. 아트워크 URL에 크기가 나와 있지 않으면 크기를 읽기 위해 이미지의 앞부분도 가져옵니다. 보내는 것은 이미지 URL뿐입니다. ‘웹 가사’나 ‘OBS 출력’을 켜면(둘 다 기본값은 꺼짐) Lyrimuse가 이 Mac에서 페이지를 제공합니다(변경하지 않았다면 포트 3939와 3940). ‘로컬 네트워크 접근 허용’을 켜기 전까지는 이 Mac에서만 열 수 있으며, 켠 다음에는 링크(무작위 키 포함)를 가진 같은 네트워크의 기기가 현재 가사, 아트워크, 진행 상황을 볼 수 있고, ‘원격 제어 허용’을 켜면 재생도 제어할 수 있습니다. 이 기능이 스스로 외부로 무언가를 보내지는 않습니다. 사용자 지정 가사 소스(실험실, 기본으로는 하나도 없음)를 추가하고 켜면, 가사를 찾을 때 노래의 제목, 아티스트, 앨범, 길이, 알려진 경우 ISRC와 함께 인터페이스 언어, 선택한 번역 언어, 알려진 경우 노래의 언어가 추가한 각 스크립트에 전달됩니다. 스크립트는 자신이 선언한 호스트로만 요청을 보낼 수 있으며, 무엇을 보낼지는 스크립트가 결정합니다. 스크립트는 트랙 ID를 받겠다고 선언할 수도 있습니다. 추가하기 전에 표시되는 ‘트랙 ID’ 행에 스크립트가 요청하는 종류가 나오며, 확인하면 재생 중인 노래와 그 뒤에 이어질 노래의 가사를 찾을 때 플레이어가 제공하는 해당 ID도 그 스크립트에 전달됩니다. 종류는 Apple Music 카탈로그의 트랙 ID, Spotify 트랙 ID, YouTube 비디오 ID, Amazon Music ASIN, 그리고 NetEase, QQ Music, Soda Music, Kugou, Kuwo, KKBOX 각각의 노래 ID까지 열 가지입니다. 스크립트가 선언했고 그 시점에 Lyrimuse가 알고 있는 것만 전달됩니다. 이 ID는 플레이어와 플레이어가 이 Mac에 저장해 둔 데이터에서 가져오며, Lyrimuse가 이를 위해 따로 요청을 보내지는 않습니다. 스크립트는 받은 ID의 종류로 그 노래가 어느 서비스에서 재생되고 있는지도 알 수 있습니다. ISRC로도 같은 것을 알 수 있습니다. 플레이어에서 ISRC를 얻을 수 있는 경우는 Spotify와 Amazon Music뿐이기 때문입니다. 스크립트는 다른 가사 소스가 찾은 ID를 받겠다고 선언할 수도 있으며, 이는 ‘다른 소스의 ID’ 행에 표시됩니다. 확인하면 같은 조회에서 내장 NetEase 및 QQ Music 소스가 그 조회 중에 해당 노래에 대해 찾은 노래 ID도 전달됩니다. 해당 소스가 꺼져 있거나 노래를 찾지 못한 경우에는 전달되지 않으며, Lyrimuse가 이를 위해 추가로 요청을 보내지도 않습니다. 그 밖의 조회(아티스트 이름이나 제목의 다른 표기로 다시 찾기, 백그라운드 조회, 수동 검색, ‘테스트’ 버튼)에서는 지금처럼 위의 노래 정보만 전달됩니다. 트랙 ID를 제공하고 싶지 않다면 이를 선언한 스크립트를 추가하지 않거나, 해당 소스를 끄거나 삭제하면 됩니다. 스크립트는 이미 자신의 가사를 사용 중인 노래의 가사를 다시 가져오도록 요청할 수 있습니다(예: 더 많은 내용을 제공하기 시작한 경우). 그런 노래가 다음에 재생되면 Lyrimuse는 위의 노래 정보와 이전에 스크립트가 그 노래에 대해 반환한 검색 결과를 보내 가사를 다시 가져옵니다. 스크립트가 반환하는 가사에는 선언한 호스트에 있는 아트워크 주소를 함께 담을 수 있습니다. Lyrimuse가 이 주소에서 이미지를 다운로드하는 경우는 다른 곳에서 아트워크를 찾지 못해 이를 아트워크로 사용할 때, 그리고 플레이어가 제공한 아트워크가 작아서 같은 이미지의 더 선명한 사본인지 확인할 때이며, 그렇다면 이 사본을 대신 사용합니다. 가사 관리자도 스크립트의 결과 옆에 아트워크를 표시할 때(예: 가사 검색) 이를 다운로드합니다. 이러한 다운로드는 모두 선언한 호스트에만 연결하며, 소스가 꺼져 있을 때는 하지 않습니다. 이 주소 자체는 ListenBrainz와 Discord로 보내지 않으며, 웹 릴레이에는 엔진이 다운로드해 사용자의 릴레이에 올린 사본이 표시됩니다. 스크립트는 설정 항목을 선언할 수 있으며, 소스의 세부 정보 패널에서 입력합니다. 텍스트 값은 암호화되지 않은 채 이 Mac에 저장되고 스크립트가 읽을 수 있습니다. 인증 정보는 로그인 키체인에 저장되며(소스마다 항목 하나, 소스를 제거하면 함께 삭제됨), Lyrimuse는 그 값을 스크립트에 전달하지 않고 스크립트가 지정한 대로 선언된 호스트로 가는 요청의 헤더에만 넣습니다. 스크립트는 폴더를 읽겠다고 선언할 수도 있습니다. 폴더를 선택하면 스크립트는 그 폴더와 두 단계 아래까지의 하위 폴더에 있는 .lrc, .ttml, .txt 파일의 이름(하위 폴더 이름 포함), 크기, 수정 시간, 내용을 읽을 수 있고, 이를 선언한 호스트로 보낼 수도 있습니다. 폴더의 위치와 그 안의 다른 파일은 스크립트에 전달되지 않습니다. ‘URL 붙여넣기…’로 소스를 추가하면 Lyrimuse가 입력한 https URL에서 스크립트를 다운로드합니다. 업데이트를 확인할 때는 스크립트가 지정한 업데이트 URL(지정하지 않았다면 추가할 때의 URL)에서 한 번 더 다운로드합니다. 이는 ‘업데이트 확인’ 또는 ‘업데이트…’를 클릭할 때, 그리고 ‘자동으로 업데이트 확인’이 켜져 있는 동안(기본값은 켜짐) 켜져 있거나 자동으로 꺼진 소스마다 하루에 최대 한 번 이루어집니다. 이 요청들에는 Lyrimuse의 버전 번호만 담기며 쿠키, 계정, 노래 및 기기 정보, 설치된 스크립트의 버전은 포함되지 않습니다. 익명 사용 데이터에는 이러한 스크립트의 이름, 주소, 호스트가 포함되지 않으며, 스크립트에서 가져온 가사는 하나의 항목으로 합산됩니다. 모든 외부 요청은 로컬 감사 로그에 기록되며(호스트와 작업만 기록하고 매개변수나 자격 증명은 기록하지 않음), ‘진단 내보내기’에 이 로그가 포함됩니다.
 
 ## 문제 해결
 
@@ -316,9 +324,9 @@ LyricsX의 마지막 릴리스는 2022년 4월의 v1.6.3입니다. macOS 10.11 �
 
 ```sh
 /Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine healthcheck
-/Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine healthcheck -local-only  # no network
-/Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine healthcheck -json
 ```
+
+`-local-only`를 붙이면 네트워크에 연결하지 않고, `-json`을 붙이면 JSON으로 출력합니다.
 
 </details>
 
@@ -333,25 +341,95 @@ LyricsX의 마지막 릴리스는 2022년 4월의 v1.6.3입니다. macOS 10.11 �
 
 ## 제거
 
-`Lyrimuse.app`을 휴지통으로 드래그하는 것만으로는 **충분하지 않습니다**. 가사 엔진(프로세스 이름 `lyrimuse-engine`)은
-launchd에 `KeepAlive` 작업으로 등록되어 있어서 LaunchAgent가 남게 되고,
-launchd는 더 이상 존재하지 않는 바이너리를 계속 시작하려고 합니다.
+Homebrew로 설치했다면 명령 하나면 됩니다. 백그라운드의 가사 엔진도 함께 멈춥니다:
 
-```sh
-lyrimuse/scripts/uninstall.sh              # report only — shows what is installed
-lyrimuse/scripts/uninstall.sh --services   # unregister both launchd jobs, keep your data
-lyrimuse/scripts/uninstall.sh --purge      # also delete config, caches, logs and settings
+```bash
+brew uninstall --cask lyrimuse
 ```
 
-인수 없이 실행하면 아무것도 변경하지 않고, 시스템에 무엇이 있는지만
-알려 줍니다. `--purge`는 삭제할 항목을 모두 나열하고, 그중 내보낸 가사 파일이
-몇 개인지 경고한 다음, `yes`를 입력해야 진행합니다.
+설정, 가사 캐시, 로그, 키체인의 인증 정보까지 삭제하려면 대신 `brew uninstall --zap --cask lyrimuse`를 사용하십시오.
 
-`--services`는 설정을 그대로 둡니다. `--purge`는 설정도 삭제합니다
-(`defaults delete me.yudaotor.lyrimuse`). 설정을 남겨 두면 재설치가 막다른
-길에 빠지기 때문입니다. LaunchAgent가 없어져 가사 엔진은 설치되지 않은
-상태인데, 앱은 여전히 초기 설정이 끝났다고 생각합니다. 그래서 엔진을 설치해 줄 마법사가
-나타나지 않고, 데스크탑에는 ‘가사 검색 중’만 계속 표시됩니다.
+직접 설치했다면 **`Lyrimuse.app`을 휴지통으로 옮기는 것만으로는 충분하지 않습니다**. 백그라운드의 가사 엔진이 시스템에 등록된 채로 남습니다. 먼저 제거 스크립트를 다운로드해 무엇이 설치되어 있는지 확인하십시오:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/Yudaotor/lyrimuse/main/lyrimuse/scripts/uninstall.sh
+zsh uninstall.sh
+```
+
+- `zsh uninstall.sh --services`: 백그라운드 서비스를 멈추고 데이터는 남겨 둡니다
+- `zsh uninstall.sh --purge`: 설정, 캐시, 로그까지 삭제합니다. 삭제하기 전에 목록을 보여 주고 `yes`를 입력하도록 요구합니다
+
+마지막으로 `Lyrimuse.app`을 휴지통으로 옮기십시오.
+
+## 라이선스 및 저작권
+
+- **Lyrimuse 자체는 [GPL-3.0](LICENSE)입니다.** 앱에 포함된 오픈 소스 구성 요소와 사전 데이터(media-control, Sparkle, KeyboardShortcuts, OpenCC, rime-cantonese 및 taibun 사전)는 각자의 라이선스를 따릅니다. 전문은 [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)에 있으며, 이 파일은 앱에도 포함되어 있어 **설정 → 정보 → 타사 라이선스**에서 열 수 있습니다.
+- **가사, 아트워크, 트랙 메타데이터의 권리는 각 권리자에게 있습니다.** Lyrimuse는 이를 조회하고 캐시하고 표시할 뿐입니다. 공개 가사 API가 반환한 내용은 사용자 본인이 보기 위해 사용자의 Mac(`~/Library/Application Support/me.yudaotor.lyrimuse/`)에 저장됩니다. 캐시는 가사 관리자에서 또는 해당 폴더를 삭제해 언제든 지울 수 있습니다. 가사는 사용자가 직접 켠 기능을 통해서만 Mac 밖으로 나갑니다. ListenBrainz로 보내는 재생 기록에는 곡의 가사가 포함되고, 웹 릴레이는 현재 가사를 본인의 재생 중 페이지로 보내며, Discord 상태에는 부르고 있는 줄을 표시할 수 있고, 온라인 대체 번역은 번역할 줄을 번역 서비스로 보냅니다. 예외는 하나뿐이며 가사 검색 자체에 포함됩니다. NetEase 소스가 켜져 있고 다른 방법으로는 노래 제목을 일치시킬 수 없을 때, 이미 찾은 가사에서 최대 두 줄을 검색어로 NetEase에 보냅니다. Megalobiz의 가사는 공개 API로 가져오며, 이 API는 개인적·비상업적 용도로만 쓸 수 있습니다. Lyrimuse는 재생하거나 직접 검색한 곡만 묻고 카탈로그를 일괄로 내려받지 않으며, 가사 창의 곡 정보, 웹 가사, 가사 관리자, 가사 검색에서 출처 Megalobiz를 megalobiz.com의 해당 곡 가사 페이지로 연결합니다. Better Lyrics의 가사는 이 오픈 소스 브라우저 확장 프로그램의 공개 캐시에서 API 키 없이 읽어 오며, 캐시된 가사의 대부분은 원래 Apple Music에서 온 것입니다. [Unison](https://unison.betterlyrics.org/)의 가사는 API 키 없이 공개 API에서 가져옵니다. 표시할 때는 항상 ‘Lyrics from Unison’과 제출자를 밝히고, Unison이 가사를 내리면 Mac에 저장된 사본도 삭제합니다. 이 가사는 ListenBrainz, 웹 릴레이, Discord로 보내지 않습니다.
+- **Lyrimuse는 독립적인 오픈 소스 프로젝트입니다.** Apple, Tencent(QQ Music), NetEase(NetEase Cloud Music), Kugou, Kuwo, Douyin(Soda Music), KKBOX, Amazon(Amazon Music), China Mobile(Migu Music), Spotify, Kaset, LX Music, Google(YouTube Music, Google 번역), Microsoft, DeepL, Niutrans, Last.fm, ListenBrainz, MusicBrainz, LRCLIB, LyricFind, Deezer, Naver(VIBE), KT(Genie), SyncPower(PetitLyrics), VNG(Zing MP3), Megalobiz, Better Lyrics, Unison, AMLL, SponsorBlock과 제휴하거나 보증을 받거나 관계가 있지 않습니다. 이들의 이름과 상표는 각 소유자에게 속하며, 여기서는 어떤 플레이어, 가사 소스, 서비스가 관련되는지 밝히기 위해서만 언급합니다.
+- **Mac 밖으로 나가는 데이터는 이것이 전부입니다.** 모든 외부 요청은 로컬 감사 로그에 기록되며(호스트와 작업만 기록하고 매개변수나 자격 증명은 기록하지 않음), ‘진단 내보내기’에 이 로그가 포함됩니다. 항목을 열면 자세한 내용을 볼 수 있습니다:
+
+<details>
+<summary>가사 찾기</summary>
+
+가사를 찾을 때는 트랙의 아티스트, 제목, 앨범(그리고 길이를 받는 소스에는 길이)을 위의 18개 가사 소스로 보냅니다. ‘가사 소스’에서 끈 소스에는 더 이상 가사를 요청하지 않으며, 이미 캐시된 가사는 계속 사용합니다. 그중 세 소스는 켜져 있는 동안 가사 제공 외의 용도로도 쓰이며, 끄면 이 요청도 멈춥니다. NetEase에는 노래가 수록된 앨범의 트랙 목록을 요청합니다. 가사를 찾은 소스가 너무 적으면 아티스트, 앨범, 제목으로 NetEase에 등록된 노래 제목도 조회하고, 그래도 찾지 못했는데 가사 텍스트가 이미 있으면 그중 최대 두 줄을 검색어로 NetEase에 보냅니다. QQ Music에는 아티스트 이름의 일반적인 표기(아티스트 이름만 보냅니다)와 노래의 QQ Music 페이지 링크 및 예비 아트워크(아티스트와 제목을 보내고, 찾은 노래의 상세 정보를 QQ Music ID로 가져옵니다)를 요청합니다. 플레이어가 아티스트를 알려 주지 않으면 제목만 보냅니다. Apple Music 카탈로그에는 노래의 ISRC 또는 Apple Music 트랙 ID로 원어 제목, 크레딧에 오른 아티스트, 가창 언어를 요청합니다. 이 요청은 익명이며 계정을 연결하지 않아도 됩니다. MusicBrainz와 iTunes Search API는 가사 소스가 아니며 켜고 끄는 스위치가 없습니다. MusicBrainz에는 아티스트 이름으로 조회합니다. 이름에 한자가 없는 새 아티스트마다 한 번 중국어 이름을 조회하고, 가사를 충분히 찾지 못했을 때는 그 아티스트의 등록된 다른 표기도 조회합니다(Last.fm의 스마트 매칭도 Last.fm 카탈로그에서 노래의 정식 항목을 찾지 못하면 같은 일을 하며, 이때 아티스트와 제목을 iTunes Search API로도 보내고, 아티스트 이름이 중국어, 일본어, 한국어이면 영어 크레딧 표기를 찾기 위해 YouTube Music 검색으로도 보냅니다). Last.fm을 연결하면 차트는 국가/지역과 링크를 얻기 위해 MusicBrainz ID로 아티스트를 조회하고, 앨범의 Spotify 링크를 얻기 위해 아티스트의 MusicBrainz ID와 앨범 이름으로 앨범을 조회합니다. 앨범을 찾으면 차트에 있는 노래의 Spotify 링크를 얻기 위해 그 Spotify 앨범 ID로 Spotify의 공개 임베드 페이지(open.spotify.com)를 요청합니다. 로그인하지 않으며, 이 역시 Last.fm을 연결했을 때만 이루어집니다.
+
+</details>
+
+<details>
+<summary>아트워크, 아티스트 소개, 곡 정보</summary>
+
+또한 Lyrimuse는 같은 노래의 다른 버전과 표기를 알아보기 위해 캐시에 있는 노래를 백그라운드에서 대조합니다. ISRC로 MusicBrainz에, Apple Music 트랙 ID로 Apple Music 카탈로그에, NetEase 노래 ID로 NetEase에 조회합니다. 보내는 것은 이 ID뿐이며, 가사 소스가 꺼져 있어도 진행됩니다. iTunes Search API에는 아티스트, 제목, 앨범(Apple Music 트랙 ID나 앨범 ID를 알고 있으면 그 ID)을 보냅니다. 새 노래마다 한 번 아트워크와 Apple Music 링크를 조회하고, 플레이어가 앨범을 알려 주지 않으면 앨범을 채우며, 가사를 충분히 찾지 못했을 때는 몇몇 지역 스토어에서 노래의 크레딧에 오른 아티스트와 원어 제목을 확인합니다. 앱의 아트워크와 재생 중이 아닐 때의 페이지도 아티스트 + 제목을 iTunes Search API로 보냅니다. Kaset과 Pear Desktop에서는 플레이어가 알려 준 아트워크를 YouTube Music의 이미지 서버(googleusercontent.com)에서 다운로드하고, 처음 재생하는 영상 ID마다 한 번씩 YouTube Music에 보내 팟캐스트 에피소드인지 확인합니다(팟캐스트는 노래로 취급하지 않습니다). ytm-rs에서는 Lyrimuse가 알아낸 영상 ID를 같은 방식으로 확인하며, ytm-rs의 Stream Deck 연결을 켜면 Lyrimuse는 이 Mac에 있는 ytm-rs 자체 포트하고만 통신합니다. LX Music의 Open API를 켜면 Lyrimuse는 이 Mac에 있는 LX Music 자체 포트하고만 통신하며, 시스템에 그 노래의 아트워크가 없을 때는 LX Music이 가리키는 아트워크를 한 번 다운로드합니다. 앨범 소개와 아티스트 소개는 Apple Music ID로 앨범과 아티스트의 공개 Apple Music 페이지를 요청하며, Apple 계정은 사용하지 않습니다. 인터페이스가 중국어이고 Apple Music에 아티스트 소개나 앨범 소개가 없으면, 노래의 NetEase Cloud Music ID로 크레딧에 오른 아티스트와 앨범을 조회한 다음 그 ID로 NetEase의 아티스트 또는 앨범 소개를 가져오며, 이때도 로그인하지 않습니다. 인터페이스가 중국어이면 노래 소개를 위해 QQ Music 노래 ID로 QQ Music에 노래의 상세 정보도 요청하며, 역시 로그인하지 않습니다. QQ Music이 재생 중일 때는 오디오북 등 말로 된 프로그램을 노래와 구분하기 위해 인터페이스 언어와 관계없이 노래마다 한 번 같은 상세 정보를 요청합니다(이런 프로그램의 자막은 계속 표시되지만 스크로블되거나 노래로 표시되지 않습니다). 아티스트의 출생일 또는 결성 시기와 장르는 아티스트 ID로 Apple Music 카탈로그에 익명으로 요청합니다. NetEase의 아티스트 및 앨범 소개, QQ Music의 노래 소개, 그리고 Apple Music 카탈로그에 보내는 이 요청은 해당 가사 소스가 꺼져 있는 동안에는 보내지 않으며, 이미 가져온 내용은 계속 표시됩니다. Apple Music에 그 앨범의 움직이는 아트워크가 없으면 QQ Music 앨범 ID를 QQ Music에 보내 움직이는 아트워크가 있는지 확인합니다. 있으면 가사 윈도우가 열려 있는 동안 QQ Music 영상 ID로 영상 주소를 요청하고, 로그인 없이 QQ Music의 영상 서버(tencentmusic.com)에서 영상을 다운로드합니다. QQ Music에도 없으면 노래의 NetEase Cloud Music ID를 NetEase에 보내 확인하며, 이때 NetEase가 계정 없는 방문자에게 부여하는 익명 게스트 신원을 사용합니다. 영상은 NetEase의 영상 서버(126.net)에서 가져옵니다. Kugou가 재생 중일 때는 노래의 웹 페이지를 찾기 위해 아티스트와 제목을 Kugou 웹 검색에 한 번 보내며, 로그인하지 않습니다. Kuwo Music이 앨범 없이 보고하는 항목을 재생 중일 때는 이야기, 오디오북 등 말로 된 콘텐츠를 알아보기 위해 아티스트와 제목을 Kuwo 검색에 보내고, 거기서 찾은 앨범 ID를 Kuwo에 한 번 보내 그 앨범의 상세 정보를 요청하며(이런 콘텐츠는 스크로블되거나 노래로 취급되지 않습니다), 로그인하지 않습니다. Bodian Music에서 재생 중일 때도 같은 목적으로 노래가 속한 앨범의 Kuwo ID를 앨범마다 한 번 Kuwo에 보내며, 역시 로그인하지 않습니다. 가사 윈도우의 Spotify Canvas 배경은 Spotify가 Mac에 저장한 캐시를 읽기만 하고 Spotify에 아무것도 요청하지 않습니다. 그곳에서 찾은 영상은 Spotify의 CDN(canvaz.scdn.co)에서 한 번 다운로드하며, 이때 영상 주소만 보냅니다. 앨범 소개와 아티스트 소개를 위해 아티스트 이름과 앨범 이름으로 YouTube Music에서 앨범을 검색하고(Kaset이나 웹의 YouTube Music에서 재생한 노래는 플레이어가 알려 준 앨범 ID와 아티스트 ID를 사용) 앨범과 아티스트 페이지의 Wikipedia 설명을 가져올 수도 있습니다. Soda Music에서 재생한 노래는 Soda Music이 알려 준 ID로 앨범과 아티스트의 공개 공유 페이지를 요청합니다. 둘 다 계정이 필요 없습니다. 인터페이스가 중국어이면, Bodian Music에서 재생한 노래와 LX Music이 Kuwo에서 재생하는 노래는 노래의 Kuwo ID를 Kuwo에 보내 앨범 ID와 아티스트 ID를 조회한 다음 그 ID로 앨범과 아티스트 소개를 요청하며, 역시 로그인하지 않습니다. Kugou Music에서 재생한 노래는 엔진이 재생 중인 파일이 어느 앨범에 속하는지 Kugou에 한 번 묻습니다. 인터페이스가 중국어이면 그 앨범 ID로 Kugou의 앨범 소개를, 앨범 아티스트의 ID로 아티스트 소개를 요청하며, 이때도 로그인하지 않습니다.
+
+</details>
+
+<details>
+<summary>번역</summary>
+
+기계 번역 대체 기능(기본값은 꺼짐이며, 기기 내 Apple 번역을 사용할 수 없을 때만 사용)은 **가사 텍스트 자체**를 여러 덩어리로 나누어 먼저 Google 웹 번역 엔드포인트로 보내고, 그래도 번역되지 않은 부분은 MyMemory로 보냅니다. MyMemory 요청에는 무작위로 생성한 이메일 매개변수가 포함되며, 사용자의 이메일은 절대 사용하지 않습니다. Bergamot 번역 모델(기능은 기본적으로 꺼짐)은 Mozilla 서버에서 다운로드하며, 이때 IP 주소와 선택한 언어가 전달됩니다. 위 순서는 기본값입니다. ‘번역 소스’에서 순서를 바꾸고 하나씩 켜거나 끌 수 있으며, 온라인 소스를 모두 끄면 번역을 위해 가사를 보내지 않습니다. Microsoft Translator, DeepL, Niutrans도 같은 목록에 있고 기본적으로 꺼져 있습니다. 켜면 차례가 되었을 때 가사 텍스트가 입력한 API 키와 함께 그 서비스로도 전송됩니다. API 키는 macOS 키체인에 저장됩니다. 같은 목록의 Google 번역에는 본인의 Google Cloud Translation API 키도 입력할 수 있습니다. 입력하면 Google 차례가 되었을 때 가사 텍스트와 키가 먼저 Cloud Translation API(translation.googleapis.com)로 전송되고, 키가 거부되거나 연결되지 않을 때만 Google 웹 번역 엔드포인트로 전송됩니다. 이 키도 키체인에 저장됩니다. 「AI 모델」 행도 기본적으로 꺼져 있으며, 켜면 가사 텍스트(API 키를 입력했다면 키도)를 입력한 OpenAI 호환 주소(OpenAI, Gemini, Claude, DeepSeek, OpenRouter, Groq 등)로 보냅니다. 이 Mac에서 실행 중인 모델(Ollama, LM Studio)을 지정하면 가사는 Mac 밖으로 나가지 않습니다. 이 키도 키체인에 저장됩니다.
+
+</details>
+
+<details>
+<summary>뮤직비디오 구간, 도메인 조회, 업데이트 확인</summary>
+
+YouTube Music에서 뮤직비디오가 재생되는 동안에는 가사를 화면과 맞추기 위해 영상 ID의 SHA-256 해시 앞 네 글자를 SponsorBlock에 보내 영상의 음악이 아닌 구간을 찾습니다. SponsorBlock은 이것만으로 어떤 영상인지 알 수 없습니다. 시스템 DNS가 가사 소스의 도메인을 확인하지 못하면 Cloudflare(1.1.1.1)와 Google(8.8.8.8)을 통한 DNS-over-HTTPS로 확인합니다. 정보 페이지는 GitHub API에 스타 수를 최대 6시간에 한 번, 베타 업데이트를 받도록 선택한 경우에는 릴리스 목록을 최대 1시간에 한 번 요청합니다. 업데이트 확인은 GitHub Releases 또는 개발자의 미러 dl.yudaotor.me에서 appcast와 업데이트를 가져오며(소프트웨어 업데이트 › 업데이트 소스, 자동이면 중국 본토에서 미러를 먼저 씁니다) 시스템 프로필은 보내지 않습니다. 내장 API Key로 Last.fm에 연결되어 있고 그 키가 Pro이면, Last.fm 페이지가 최대 6시간에 한 번 같은 미러에서 작은 파일을 읽어 Pro 만료일을 표시합니다. 이 요청에는 사용자에 관한 정보가 담기지 않습니다.
+
+</details>
+
+<details>
+<summary>익명 사용 데이터</summary>
+
+‘익명 사용 데이터 보내기’는 기본적으로 켜져 있습니다(설정 › 정보 › 진단 및 데이터, 첫 실행 시의 시작 화면에도 같은 스위치가 있습니다). 하루에 최대 한 번, 개발자 자신의 서버(Cloudflare Worker인 telemetry.yudaotor.me)로 Mac에서 생성한 무작위 설치 ID, 새로 설치했는지 이전 버전에서 업데이트했는지, Lyrimuse와 macOS 버전, 칩, Mac 모델 식별자(`Mac17,3` 등)와, 내장 디스플레이에 노치가 있으면 그 크기, 디스플레이의 터치 지원 여부, 노치 근처에서 일반 윈도우보다 위에 있는 시스템 윈도우의 레이어, 위치, 크기(이름은 Apple 자체 프로세스만 보냄), 인터페이스 언어와 시스템 언어, macOS 설정의 지역, 켜져 있는 기능(표시 방식, 선택한 플레이어, 켜져 있는 가사 소스 수, 선택한 매칭 알고리즘, 번역 및 발음 스위치, ‘Dock에 표시’·‘로그인 시 실행’·‘베타 업데이트’가 켜져 있는지, Last.fm 같은 계정의 연결 여부, 신뢰한 서드파티 플레이어와 브라우저(번들 ID만), 웹 플레이어로 연결한 플랫폼, Homebrew로 설치했는지 직접 내려받았는지, 단어별 타이밍을 어떤 형식(TTML, YRC 등)으로 저장하는지, 기본값에서 바꾼 설정의 이름(바꾼 값은 보내지 않음), 메뉴 막대 아이콘 스타일처럼 여러 항목 중 하나를 고르는 설정에서 고른 항목, 선택한 플레이어에 없는 권한), 소프트웨어 업데이트 상태(자동 확인과 자동 다운로드 및 설치가 켜져 있는지, 다운로드된 업데이트가 얼마나 기다리고 있는지, 마지막 업데이트 확인 결과, 마지막 확인과 마지막 다운로드에 어느 업데이트 소스를 썼는지와 설정된 업데이트 소스, Lyrimuse가 응용 프로그램 폴더, 디스크 이미지, macOS가 임시 위치로 옮긴 사본, 그 밖의 위치 중 어디에서 실행되는지[경로는 보내지 않음], 이번에 얼마나 오래 실행 중인지), 이전 날짜에 어떤 플레이어로 음악을 재생했는지, 앱이 몇 번 응답 없음 상태가 되었는지(하루 처음 몇 번은 개요도: 멈춘 시간, 실행이나 잠자기 해제 후 경과 시간, 마지막으로 쓴 플레이어, 열려 있던 Lyrimuse 윈도우, 설정이 열려 있었다면 표시 중이던 페이지와 멈춘 동안 그 페이지의 레이아웃이 실행된 횟수, 시스템 온도 상태와 메모리 압력, 그동안 Lyrimuse가 디스크에서 메모리 페이지를 다시 읽어 온 횟수, 그 순간 Lyrimuse가 쓰던 메모리 양(구간으로만), 그동안 메인 스레드가 사용한 CPU 시간, 디버그 링크로 일부러 일으킨 테스트용 멈춤인지, 화면이 잠겨 있거나 꺼져 있었는지, 마지막 잠금 해제 후 경과 시간, macOS가 Lyrimuse의 우선순위를 낮췄는지, 메인 스레드 호출 스택[시스템 함수 이름과 Lyrimuse 안의 코드 오프셋], 실행 중인 프로그램의 빌드 ID, 복구되지 않은 멈춤은 다른 스레드 최대 4개의 호출 스택[같은 형식, 스레드 또는 큐 이름 포함]), 그중 화면이 잠겨 있거나 우선순위가 낮아져 있던 동안의 횟수, Lyrimuse 윈도우의 레이아웃 계산이 끝없이 반복되어 macOS가 끊은 횟수(어느 윈도우인지, 클래스 이름, 레이아웃 단계), 가사 윈도우를 열거나 가사를 직접 고르거나 싱크를 조정하거나 가사 카드를 공유하거나 가사를 노래 파일에 쓴 횟수, 재생한 곡 가운데 단어 단위·줄 단위·텍스트만 있는 가사를 받은 곡과 연주곡, 가사를 찾지 못한 곡이 각각 몇 곡인지, 단어 단위·줄 단위·텍스트만 있는 가사가 어느 가사 소스에서 왔는지, 단어 단위·줄 단위 가사를 이 Mac에서 읽었는지 온라인에서 가져왔는지, 가사가 있는 곡을 가사로 판정한 언어별 곡 수를 보냅니다. Lyrimuse나 가사 엔진이 충돌하면 충돌 요약(예외 유형과 시그널, macOS가 밝힌 종료 이유(경로는 제거되며 윈도우 위치와 크기가 들어 있을 수 있음), 발생한 날짜, 스택의 함수 이름(경로는 제거됨), 충돌한 프로그램의 빌드 ID, 열려 있던 Lyrimuse 윈도우의 종류, 설정이 열려 있었다면 표시 중이던 페이지, 디버그 링크로 일부러 일으킨 테스트 충돌인지 여부)도 보냅니다. 이전 날짜의 활동과 함께, Lyrimuse와 가사 엔진이 날마다 쓴 최대 메모리와 평소 메모리 사용량, 실행 1시간당 쓴 CPU 시간, 가사 윈도우와 설정 윈도우가 날마다 화면에 보인 시간도 구간(예: 200–400 MB)으로만 보내며 정확한 값은 보내지 않습니다. 플레이어별 가사 타이밍 오프셋도 구간으로만 보냅니다: 그 플레이어에서 시간 정보가 있는 가사를 표시한 곡 수, 곡마다 최종 오프셋이 그날 직접 조정한 것인지, 이전에 맞춘 값을 그대로 쓴 것인지, 라디오 방송국용인지, 가사를 앞당기는지 늦추는지와 그 크기(0.3초 미만, 0.3–1초, 1–3초, 3초 이상), 그리고 설정에서 그 플레이어에 적용되는 타이밍 오프셋의 구간이며, 정확한 값은 보내지 않습니다. 노래 파일에 가사를 쓸 때 어떻게 됐는지도 하루 단위로 세어 보냅니다(‘노래 파일에 자동으로 쓰기’와 ‘노래 파일에 쓰기…’는 따로 셉니다): 쓰기에 성공한 횟수, 다른 앱이 쓴 가사를 바꾼 횟수, 건너뛰거나 실패한 횟수이며, 이유는 종류만(예: 파일이 클라우드 저장소에 있음, 지원하지 않는 형식) 보내고 파일 이름이나 경로는 보내지 않습니다. 새로 설치한 날(업데이트 후가 아닌)에는 그날의 요약을 한 번만 보냅니다: 설정 안내가 어디까지 진행됐고 끝까지 마쳤는지, 플레이어를 감지했는지, 곡을 재생했는지, 가사가 표시됐는지, 가사 윈도우를 열었는지, 재생한 곡 수와 그중 가사를 찾지 못한 곡 수(구간으로만), 안내에서 요청한 각 권한을 허용했는지·거부했는지·요청했지만 아직 답이 없는지·건너뛰었는지입니다. 노래 제목, 아티스트, 앨범, 로컬 경로, 계정 이름, 자격 증명은 절대 보내지 않으며, 서버는 IP 주소를 보관하지 않고 Cloudflare가 IP 주소에서 추정한 국가 또는 지역만 보관합니다. 끄면 아무것도 보내지 않습니다.
+
+</details>
+
+<details>
+<summary>연결한 계정: Last.fm, ListenBrainz, Discord</summary>
+
+그 밖에는 사용자가 직접 연결한 서비스뿐입니다: Last.fm, ListenBrainz, 푸시 알림 플랫폼, 선택 사항인 웹 릴레이(인기 아티스트 Top 10 페이지는 Deezer에서 아티스트 이미지를 조회합니다). Discord 설정에서 ‘Discord에 표시’를 켜면 제목, 아티스트, 앨범, 플레이어 이름, 재생 진행 상황, 아트워크 URL, 노래와 아티스트 링크(켠 경우 지금 부르는 가사 줄과 버튼 링크도)가 Mac의 Discord 앱에 전달되고, Discord 앱이 이를 프로필에 표시합니다. 아트워크는 가능하면 플레이어 자체가 제공하는 것, 사용자의 웹 릴레이에 이미 있는 것, 또는 NetEase Cloud Music, QQ Music, Apple Music에 있는 같은 이미지를 사용합니다(엔진이 플레이어 자체 아트워크로 바꿀 때는 같은 이미지인지 확인하기 위해 그 이미지의 썸네일을 한 번 다운로드합니다). 그렇지 않으면 Apple Music 트랙 ID나 앨범 ID(또는 아티스트 + 제목)로 iTunes에서 조회하며, 다른 것이 없는 영상은 YouTube 썸네일 URL을 사용합니다. Apple Music에서는 아티스트 페이지를 얻기 위해 릴레이에 이미 아트워크가 있어도 트랙 ID 조회를 실행합니다. 연결하면 설정에 표시되는 Discord 아바타(그리고 아바타 장식을 쓰고 있다면 미리보기용 장식)를 Discord의 이미지 서버(cdn.discordapp.com)에서 다운로드하며, 설정의 Discord 페이지가 열려 있는 동안에는 미리보기를 그리기 위해 상태에 있는 URL에서 아트워크를 다운로드합니다.
+
+</details>
+
+<details>
+<summary>아트워크가 작을 때 더 선명한 것으로 바꾸기</summary>
+
+플레이어 자체 아트워크가 작을 때 엔진은 NetEase Cloud Music, QQ Music, Apple Music의 일치하는 아트워크, 플레이어 자체가 보관하는 아트워크(KKBOX와 Amazon Music의 이미지 서버, LX Music과 Bodian Music 아트워크의 출처인 Kuwo와 Migu의 이미지 서버 포함), 가사 소스 결과에 딸린 아트워크(Kugou, Soda Music, Deezer의 이미지 서버 등)의 썸네일을 다운로드해 같은 이미지인지 확인합니다. 아트워크 URL에 크기가 나와 있지 않으면 크기를 읽기 위해 이미지의 앞부분도 가져옵니다. 보내는 것은 이미지 URL뿐입니다.
+
+</details>
+
+<details>
+<summary>웹 가사와 OBS 출력</summary>
+
+‘웹 가사’나 ‘OBS 출력’을 켜면(둘 다 기본값은 꺼짐) Lyrimuse가 이 Mac에서 페이지를 제공합니다(변경하지 않았다면 포트 3939와 3940). ‘로컬 네트워크 접근 허용’을 켜기 전까지는 이 Mac에서만 열 수 있으며, 켠 다음에는 링크(무작위 키 포함)를 가진 같은 네트워크의 기기가 현재 가사, 아트워크, 진행 상황을 볼 수 있고, ‘원격 제어 허용’을 켜면 재생도 제어할 수 있습니다. 이 기능이 스스로 외부로 무언가를 보내지는 않습니다.
+
+</details>
+
+<details>
+<summary>사용자 지정 가사 소스</summary>
+
+사용자 지정 가사 소스(실험실, 기본으로는 하나도 없음)를 추가하고 켜면, 가사를 찾을 때 노래의 제목, 아티스트, 앨범, 길이, 알려진 경우 ISRC와 함께 인터페이스 언어, 선택한 번역 언어, 알려진 경우 노래의 언어가 추가한 각 스크립트에 전달됩니다. 스크립트는 자신이 선언한 호스트로만 요청을 보낼 수 있으며, 무엇을 보낼지는 스크립트가 결정합니다. 스크립트는 트랙 ID를 받겠다고 선언할 수도 있습니다. 추가하기 전에 표시되는 ‘트랙 ID’ 행에 스크립트가 요청하는 종류가 나오며, 확인하면 재생 중인 노래와 그 뒤에 이어질 노래의 가사를 찾을 때 플레이어가 제공하는 해당 ID도 그 스크립트에 전달됩니다. 종류는 Apple Music 카탈로그의 트랙 ID, Spotify 트랙 ID, YouTube 비디오 ID, Amazon Music ASIN, 그리고 NetEase, QQ Music, Soda Music, Kugou, Kuwo, KKBOX 각각의 노래 ID까지 열 가지입니다. 스크립트가 선언했고 그 시점에 Lyrimuse가 알고 있는 것만 전달됩니다. 이 ID는 플레이어와 플레이어가 이 Mac에 저장해 둔 데이터에서 가져오며, Lyrimuse가 이를 위해 따로 요청을 보내지는 않습니다. 스크립트는 받은 ID의 종류로 그 노래가 어느 서비스에서 재생되고 있는지도 알 수 있습니다. ISRC로도 같은 것을 알 수 있습니다. 플레이어에서 ISRC를 얻을 수 있는 경우는 Spotify와 Amazon Music뿐이기 때문입니다. 스크립트는 다른 가사 소스가 찾은 ID를 받겠다고 선언할 수도 있으며, 이는 ‘다른 소스의 ID’ 행에 표시됩니다. 확인하면 같은 조회에서 내장 NetEase 및 QQ Music 소스가 그 조회 중에 해당 노래에 대해 찾은 노래 ID도 전달됩니다. 해당 소스가 꺼져 있거나 노래를 찾지 못한 경우에는 전달되지 않으며, Lyrimuse가 이를 위해 추가로 요청을 보내지도 않습니다. 그 밖의 조회(아티스트 이름이나 제목의 다른 표기로 다시 찾기, 백그라운드 조회, 수동 검색, ‘테스트’ 버튼)에서는 지금처럼 위의 노래 정보만 전달됩니다. 트랙 ID를 제공하고 싶지 않다면 이를 선언한 스크립트를 추가하지 않거나, 해당 소스를 끄거나 삭제하면 됩니다. 스크립트는 이미 자신의 가사를 사용 중인 노래의 가사를 다시 가져오도록 요청할 수 있습니다(예: 더 많은 내용을 제공하기 시작한 경우). 그런 노래가 다음에 재생되면 Lyrimuse는 위의 노래 정보와 이전에 스크립트가 그 노래에 대해 반환한 검색 결과를 보내 가사를 다시 가져옵니다. 스크립트가 반환하는 가사에는 선언한 호스트에 있는 아트워크 주소를 함께 담을 수 있습니다. Lyrimuse가 이 주소에서 이미지를 다운로드하는 경우는 다른 곳에서 아트워크를 찾지 못해 이를 아트워크로 사용할 때, 그리고 플레이어가 제공한 아트워크가 작아서 같은 이미지의 더 선명한 사본인지 확인할 때이며, 그렇다면 이 사본을 대신 사용합니다. 가사 관리자도 스크립트의 결과 옆에 아트워크를 표시할 때(예: 가사 검색) 이를 다운로드합니다. 이러한 다운로드는 모두 선언한 호스트에만 연결하며, 소스가 꺼져 있을 때는 하지 않습니다. 이 주소 자체는 ListenBrainz와 Discord로 보내지 않으며, 웹 릴레이에는 엔진이 다운로드해 사용자의 릴레이에 올린 사본이 표시됩니다. 스크립트는 설정 항목을 선언할 수 있으며, 소스의 세부 정보 패널에서 입력합니다. 텍스트 값은 암호화되지 않은 채 이 Mac에 저장되고 스크립트가 읽을 수 있습니다. 인증 정보는 로그인 키체인에 저장되며(소스마다 항목 하나, 소스를 제거하면 함께 삭제됨), Lyrimuse는 그 값을 스크립트에 전달하지 않고 스크립트가 지정한 대로 선언된 호스트로 가는 요청의 헤더에만 넣습니다. 스크립트는 폴더를 읽겠다고 선언할 수도 있습니다. 폴더를 선택하면 스크립트는 그 폴더와 두 단계 아래까지의 하위 폴더에 있는 .lrc, .ttml, .txt 파일의 이름(하위 폴더 이름 포함), 크기, 수정 시간, 내용을 읽을 수 있고, 이를 선언한 호스트로 보낼 수도 있습니다. 폴더의 위치와 그 안의 다른 파일은 스크립트에 전달되지 않습니다. ‘URL 붙여넣기…’로 소스를 추가하면 Lyrimuse가 입력한 https URL에서 스크립트를 다운로드합니다. 업데이트를 확인할 때는 스크립트가 지정한 업데이트 URL(지정하지 않았다면 추가할 때의 URL)에서 한 번 더 다운로드합니다. 이는 ‘업데이트 확인’ 또는 ‘업데이트…’를 클릭할 때, 그리고 ‘자동으로 업데이트 확인’이 켜져 있는 동안(기본값은 켜짐) 켜져 있거나 자동으로 꺼진 소스마다 하루에 최대 한 번 이루어집니다. 이 요청들에는 Lyrimuse의 버전 번호만 담기며 쿠키, 계정, 노래 및 기기 정보, 설치된 스크립트의 버전은 포함되지 않습니다. 익명 사용 데이터에는 이러한 스크립트의 이름, 주소, 호스트가 포함되지 않으며, 스크립트에서 가져온 가사는 하나의 항목으로 합산됩니다.
+
+</details>
 
 ## 프로젝트 구성
 

@@ -60,6 +60,6 @@ Lyrimuse 面向另外两家没有完全覆盖的听歌方式：你用 **QQ 音�
 
 <p align="center"><img src="images/app-resolution-decision.png" width="560" alt="解析决策面板——每个候选的得分与胜出原因"><br><sub>每首歌的解析决策面板：各候选得分逐项列出，赢家为什么赢一目了然。</sub></p>
 
-**安装：** `brew tap yudaotor/lyrimuse && brew trust --cask yudaotor/lyrimuse/lyrimuse && brew install --cask lyrimuse`
-（Apple Silicon 与 Intel 都支持；`brew trust` 那一步是 Homebrew 对非官方 tap 要的一次性确认），或到 [Releases 页面](https://github.com/Yudaotor/lyrimuse/releases/latest)
+**安装：** `brew install --cask yudaotor/lyrimuse/lyrimuse`
+（Apple Silicon 与 Intel 都支持），或到 [Releases 页面](https://github.com/Yudaotor/lyrimuse/releases/latest)
 下载——完整安装方式见[快速开始](https://github.com/Yudaotor/lyrimuse/blob/main/README.zh-CN.md#快速开始)。

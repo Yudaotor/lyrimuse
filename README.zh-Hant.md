@@ -6,6 +6,8 @@
 
 **桌面歌詞，為 Mac 全新構想。**
 
+[![下載](https://img.shields.io/badge/%E4%B8%8B%E8%BC%89-%E6%9C%80%E6%96%B0%E7%89%88-c9365c?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Yudaotor/lyrimuse/releases/latest) [![Homebrew](https://img.shields.io/badge/Homebrew-%E4%B8%80%E8%A1%8C%E5%AE%89%E8%A3%9D-555?style=for-the-badge&logo=homebrew&logoColor=white)](#快速開始) [![官網](https://img.shields.io/badge/%E5%AE%98%E7%B6%B2-lyrimuse-555?style=for-the-badge)](https://yudaotor.github.io/lyrimuse/zh-Hant/)
+
 **語言 / Language:** [English](README.md) | [简体中文](README.zh-CN.md) | **繁體中文** | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Italiano](README.it.md) | [Português (Brasil)](README.pt-BR.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [Українська](README.uk.md) | [ไทย](README.th.md) | [Türkçe](README.tr.md) | [हिन्दी](README.hi.md) | [Bahasa Indonesia](README.id.md)
 
 ![Platform](https://img.shields.io/badge/platform-macOS%2014%2B-blue)
@@ -24,6 +26,8 @@ https://github.com/user-attachments/assets/f9416bca-8e13-49c0-9295-654130a9b0f9
 
 <p align="center">喜歡 Lyrimuse 的話，歡迎給個 <a href="https://github.com/Yudaotor/lyrimuse">star</a> ⭐，讓更多人發現它</p>
 
+<p align="center"><a href="#功能特色">功能特色</a> · <a href="#快速開始">安裝</a> · <a href="#常見問題">常見問題</a> · <a href="#疑難排解">疑難排解</a> · <a href="#解除安裝">解除安裝</a> · <a href="#授權與版權說明">隱私權與版權</a></p>
+
 Lyrimuse 是一款開源的 Mac 桌面歌詞軟體。它待在選單列裡，跟著播放逐字標亮歌詞，可以常駐最上層、浮在所有視窗之上，也可以放進選單列、瀏海下的動態島膠囊、觸控列或完整的歌詞視窗。支援 Apple Music、Spotify、KKBOX、Amazon Music、YouTube Music 播放器 Kaset 等三十款播放器和瀏覽器裡的網頁播放器，並從十八個歌詞來源中評分挑選最合適的版本，還能顯示翻譯和讀音。另外還內建 Last.fm 聆聽檔案與播放記錄。
 
 **從 LyricsX 過來？** LyricsX 自 2022 年 4 月後就沒有再發布新版本。Lyrimuse 涵蓋了它的核心功能並持續更新，還補上了華語播放器、KKBOX、街聲、Amazon Music、Kaset、Pear Desktop、ytm-rs、reAMP、Pine Player、foobar2000、Cog、Plexamp、MyGo Music、Serato DJ、IINA、Any Listen、VLC、微信讀書和網頁播放器的支援。詳細差異見這份逐項查證過的[與 LyricsX、Lyric Fever 的對比](docs/lyrics-apps-comparison.zh-CN.md)（簡體中文）。
@@ -31,22 +35,24 @@ Lyrimuse 是一款開源的 Mac 桌面歌詞軟體。它待在選單列裡，跟
 **安裝：** 推薦用 Homebrew，Apple Silicon 和 Intel 通用，還會順手處理第一次打開時的 Gatekeeper 攔截。想手動安裝，可以從[最新 Release](https://github.com/Yudaotor/lyrimuse/releases/latest) 下載，步驟見[快速開始](#快速開始)。
 
 ```bash
-brew tap yudaotor/lyrimuse
-brew trust --cask yudaotor/lyrimuse/lyrimuse   # 只需一次：Homebrew 要求先信任非官方 tap
-brew install --cask lyrimuse
+brew install --cask yudaotor/lyrimuse/lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.zh-Hant.jpg" alt="Lyrimuse 歌詞顯示形態——歌詞視窗、動態島膠囊、桌面浮動歌詞（逐字填色）、選單列歌詞、觸控列歌詞">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-surfaces-dark.zh-Hant.jpg">
+  <img src="docs/images/hero-surfaces.zh-Hant.jpg" alt="Lyrimuse 歌詞顯示形態——歌詞視窗、動態島膠囊、桌面浮動歌詞（逐字填色）、選單列歌詞、觸控列歌詞">
+</picture>
+
 <p align="center"><sub>五種顯示方式：歌詞視窗、動態島膠囊、逐字填色的桌面浮動歌詞、選單列歌詞、觸控列歌詞</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="Lyrimuse 歌詞引擎——歌詞管理、逐首歌的解析決策面板（每個候選都有評分）">
-<p align="center"><sub>歌詞管理、每個結果都有評分的手動搜尋，還有一個面板告訴你這首歌為什麼用了這份歌詞</sub></p>
+<p align="center"><sub>歌詞管理，還有一個面板告訴你這首歌為什麼用了這份歌詞，每個候選都有評分</sub></p>
 
 <img src="docs/images/hero-profile.jpg" alt="Lyrimuse 聆聽檔案——Last.fm 統計、排行榜、閒置聆聽總覽、全年熱力圖">
 <p align="center"><sub>Last.fm 數據和排行榜、沒在播歌時的聆聽總覽，還有一張 GitHub 那樣的全年熱力圖</sub></p>
 
 <img src="docs/images/hero-customize.jpg" alt="Lyrimuse 設定——即時預覽編輯台、播放器多選（含網頁播放器）、觸控列歌詞">
-<p align="center"><sub>每一頁設定都能即時預覽，播放器可以多選（網頁播放器也行），其餘常用操作都在選單列下拉裡</sub></p>
+<p align="center"><sub>浮動歌詞和動態島都能邊調邊看預覽，播放器可以多選，觸控列上也能看歌詞</sub></p>
 
 ## 功能特色
 
@@ -125,43 +131,11 @@ ListenBrainz 和 Discord 在設定側邊欄最上方 Last.fm 下面的「關聯�
 ## 快速開始
 
 Lyrimuse 的發布包用的是專案自己的簽章憑證，不是 Apple 開發者 ID，所以下面哪種裝法都用不到 Apple 開發者帳號。代價是第一次打開時，Gatekeeper 會提示「來自身分不明的開發者」。用 Homebrew 裝（方案 A）會自動處理掉；用其他方式裝的話，看到這個提示是正常的，不是 bug，方案 B 裡寫了怎麼一次解決。
-### 方案 0：把安裝交給 AI
-
-如果你的 Mac 上跑著能執行終端機指令的 AI 助理（Claude Code、Codex CLI、Gemini CLI 等），把下面這段話**原樣**貼給它，方案 A／B 的所有步驟它都會替你做完。這段話只允許它安裝這一個 App，全程不用 `sudo`，也不碰系統級安全設定：
-
-```text
-請在這台 Mac 上安裝 Lyrimuse——一個開源的 macOS 選單列歌詞 App
-（https://github.com/Yudaotor/lyrimuse），嚴格按以下規則執行：
-
-1. 首選路徑（如果有 `brew`）：
-     brew tap yudaotor/lyrimuse
-     brew trust --cask yudaotor/lyrimuse/lyrimuse
-     brew install --cask lyrimuse
-   如果這台機器的 Homebrew 沒有 trust 子指令，跳過那一行——舊版本不需要。
-2. 沒裝 Homebrew 的話，不要替我安裝 Homebrew。改走手動路徑：先用 `uname -m`
-   確認晶片架構，去 https://github.com/Yudaotor/lyrimuse/releases 下載最新版本
-   對應的檔案——arm64 下載 `Lyrimuse-v<版本>-macos.zip`，x86_64 下載
-   `Lyrimuse-v<版本>-macos-intel.zip`——用同處提供的 `.sha256` 檔案驗證
-   （`shasum -c`），解壓後把 `Lyrimuse.app` 移進 /Applications，然後只對這
-   一個 App 清除 Gatekeeper 隔離標記：
-     xattr -dr com.apple.quarantine /Applications/Lyrimuse.app
-3. 安全紅線：全程不用 `sudo`（這裡沒有任何一步需要它）；絕不執行
-   `spctl --master-disable` 或任何全域關閉 Gatekeeper 的操作；除
-   /Applications/Lyrimuse.app 外不得對任何東西清除隔離標記。
-4. 除非我明確要求，不要從原始碼建置。
-5. 啟動它（`open -a Lyrimuse`），並確認在執行（`pgrep -x Lyrimuse` 能印出 PID）。
-6. 首次啟動會彈出設定引導——那部分由我自己按：告訴我它會讓我選播放器、
-   （只在選了 Apple Music 或 Spotify 時）授權對它們的「自動化」取用、以及啟用背景
-   擷取服務，然後把控制權交還給我。
-最後用中文回報你做了什麼、有沒有失敗的步驟。
-```
 
 ### 方案 A：用 Homebrew 安裝（推薦）
 
 ```bash
-brew tap yudaotor/lyrimuse
-brew trust --cask yudaotor/lyrimuse/lyrimuse   # 只需一次：Homebrew 要求先信任非官方 tap
-brew install --cask lyrimuse
+brew install --cask yudaotor/lyrimuse/lyrimuse
 ```
 
 安裝過程中會自動清掉這次的 Gatekeeper 隔離標記，不需要額外操作。`brew install` 跑完，直接從 `/Applications`（或者 Spotlight）打開 Lyrimuse 就行。以後有新版本，`brew upgrade --cask lyrimuse` 同樣能自動處理。
@@ -188,43 +162,83 @@ brew install --cask lyrimuse
      xattr -dr com.apple.quarantine /Applications/Lyrimuse.app
      ```
      然後正常打開即可，每份下載只需要做一次。
-   - **按右鍵 → 打開：** 在 Finder 裡按右鍵（或 Control-按一下）`Lyrimuse.app`，選擇「打開」，對話框裡再確認一次「打開」。不是每個 macOS 版本、每種提示都能用這招，不行的話回頭用上面的終端機指令。
    - **系統設定 → 隱私權與安全性：** 先試著打開一次（會被攔下），再打開**系統設定 → 隱私權與安全性**，捲到最底部，按 Lyrimuse 警告旁邊的「強制打開」，對話框裡再確認一次。
+   - **按右鍵 → 打開（只適用於 macOS 14）：** 在 Finder 裡按右鍵 `Lyrimuse.app`，選擇「打開」，對話框裡再確認一次。macOS 15 起蘋果取消了這個辦法。
 
    只對你真正信任的建置版本執行這幾條指令，比如這個儲存庫自己 Releases 頁面下載的，或者你自己建置的那份。
 
-### 方案 C：自己建置
+### 不管選哪種方案
+
+從 `/Applications` 打開 Lyrimuse，首次啟動的設定引導會帶你完成：選播放器（Apple Music、QQ 音樂、網易雲音樂、酷狗音樂、酷我音樂、波點音樂、汽水音樂、KKBOX、街聲、Amazon Music、Spotify、Kaset、Pear Desktop、ytm-rs、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC、洛雪音樂、微信讀書、Apple Podcasts，或者自動偵測），選了 Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvana 或 VLC 的話再授予對它的「自動化」權限（其他幾個讀取基本曲目資訊不需要權限），以及啟用它的歌詞引擎（在背景常駐，這樣就算把視窗關掉，歌詞／封面也會持續解析）。走完引導歌詞馬上就會顯示出來（更多建置選項見 [lyrimuse/README.md](lyrimuse/README.md)）。
+
+看歌詞只需要這些。上面那些附加功能，之後想用了再到設定裡打開就行。
+
+<details>
+<summary><b>把安裝交給 AI</b></summary>
+
+如果你的 Mac 上跑著能執行終端機指令的 AI 助理（Claude Code、Codex CLI、Gemini CLI 等），把下面這段話**原樣**貼給它，方案 A／B 的所有步驟它都會替你做完。這段話只允許它安裝這一個 App，全程不用 `sudo`，也不碰系統級安全設定：
+
+```text
+請在這台 Mac 上安裝 Lyrimuse——一個開源的 macOS 選單列歌詞 App
+（https://github.com/Yudaotor/lyrimuse），嚴格按以下規則執行：
+
+1. 首選路徑（如果有 `brew`）：
+     brew tap yudaotor/lyrimuse
+     brew trust --cask yudaotor/lyrimuse/lyrimuse
+     brew install --cask lyrimuse
+   如果這台機器的 Homebrew 沒有 trust 子指令，跳過那一行——舊版本不需要。
+2. 沒裝 Homebrew 的話，不要替我安裝 Homebrew。改走手動路徑：先用 `uname -m`
+   確認晶片架構，去 https://github.com/Yudaotor/lyrimuse/releases 下載最新版本
+   對應的檔案——arm64 下載 `Lyrimuse-v<版本>-macos.zip`，x86_64 下載
+   `Lyrimuse-v<版本>-macos-intel.zip`——用同處提供的 `.sha256` 檔案驗證
+   （`shasum -c`），解壓後把 `Lyrimuse.app` 移進 /Applications，然後只對這
+   一個 App 清除 Gatekeeper 隔離標記：
+     xattr -dr com.apple.quarantine /Applications/Lyrimuse.app
+3. 安全紅線：全程不用 `sudo`（這裡沒有任何一步需要它）；絕不執行
+   `spctl --master-disable` 或任何全域關閉 Gatekeeper 的操作；除
+   /Applications/Lyrimuse.app 外不得對任何東西清除隔離標記。
+4. 除非我明確要求，不要從原始碼建置。
+5. 啟動它（`open -a Lyrimuse`），並確認在執行（`pgrep -x lyrimuse` 能印出 PID）。
+6. 首次啟動會彈出設定引導——那部分由我自己按：告訴我它會讓我選播放器、
+   （選了 Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvana 或 VLC 時）
+   授權對它們的「自動化」取用、以及啟用背景的歌詞引擎，然後把控制權交還給我。
+最後用中文回報你做了什麼、有沒有失敗的步驟。
+```
+
+</details>
+
+<details>
+<summary><b>自己建置</b></summary>
 
 **一次性前置依賴**（已經裝過的可以跳過）：
 
 ```bash
-xcode-select --install   # Xcode 的 Command Line Tools，跑 Swift 用——`swift --version` 能跑就說明已經裝過
-brew install go          # 任何 ≥1.21 的 Go 都行——build.sh 會透過 GOTOOLCHAIN 自動切到 1.27.4
+xcode-select --install
+brew install go
 ```
 
-裝好之後，`build.sh` 會一次性把 App 和它的背景擷取器都建置好：
+第一條裝 Xcode 的 Command Line Tools，`swift --version` 能跑就說明已經裝過。第二條裝 Go，任何 ≥1.21 的版本都行，`build.sh` 會自動切到 1.27.4。
+
+裝好之後，`build.sh` 會一次性把 App 和它的歌詞引擎都建置好：
 
 ```bash
 git clone https://github.com/Yudaotor/lyrimuse.git
 cd lyrimuse/lyrimuse
-./build.sh               # 建置目前這台機器的架構
-./build.sh --universal   # 建置 arm64 + x86_64 兩種都有的包
+./build.sh
 ```
+
+預設只建置目前這台機器的架構，`./build.sh --universal` 建置 arm64 + x86_64 兩種都有的包。
 
 `build.sh` 最後會把包裡每個二進位檔的架構列出來，跟目標不符（缺一半、或多帶了一份）都會回報。發佈資產不要手工打，用 `./package.sh`，它自己會把兩種架構各建置一次、各出一套 zip + sha256 + dmg，再出一個兩種都有的 dmg，架構不符直接拒絕打包。
 
-QQ 音樂／網易雲音樂／酷狗音樂／酷我音樂／波點音樂／汽水音樂／KKBOX／街聲／Amazon Music／洛雪音樂／Spotify／Kaset／Pear Desktop／ytm-rs／reAMP／VOX／Pine Player／foobar2000／Cog／Swinsian／Plexamp／MyGo Music／IINA／Any Listen／VLC／微信讀書／Apple Podcasts／自動偵測這幾個播放來源支援額外需要 [ungive/media-control](https://github.com/ungive/media-control)。本機沒裝的話 `build.sh` 會自動用 Homebrew 裝一次，這一步也不需要你自己動手。
+除了 Apple Music、Audirvana 和 Serato DJ，其他播放來源（包括自動偵測）都額外需要 [ungive/media-control](https://github.com/ungive/media-control)。本機沒裝的話 `build.sh` 會自動用 Homebrew 裝一次，這一步也不需要你自己動手。
 
-### 不管選哪種方案
-
-從 `/Applications` 打開 Lyrimuse，首次啟動的設定引導會帶你完成：選播放器（Apple Music、QQ 音樂、網易雲音樂、酷狗音樂、酷我音樂、波點音樂、汽水音樂、KKBOX、街聲、Amazon Music、Spotify、Kaset、Pear Desktop、ytm-rs、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC、洛雪音樂、微信讀書、Apple Podcasts，或者自動偵測），選了 Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvana 或 VLC 的話再授予對它的「自動化」權限（其他幾個讀取基本曲目資訊不需要權限），以及啟用它的背景常駐擷取服務（這樣就算把視窗關掉，歌詞／封面也會持續解析）。走完引導歌詞馬上就會顯示出來（更多建置選項見 [lyrimuse/README.md](lyrimuse/README.md)）。
-
-看歌詞只需要這些。上面那些附加功能，之後想用了再到設定裡打開就行。
+</details>
 
 ## 常見問題
 
 ### Mac 上怎麼讓 Apple Music 的歌詞浮動在桌面、一直置頂？
-在設定裡打開桌面浮動歌詞就行。它浮在所有視窗上面，切換桌面也會跟著。可以拖到任何位置，也可以固定在螢幕頂部置中，或者 Dock 上方置中。歌詞帶逐字時間軸的話，唱到哪個字就亮到哪個字。螢幕快照、螢幕錄製和螢幕分享時可以讓它只有你自己看得見，暫停時也能自動收起。QQ 音樂、網易雲音樂、酷狗音樂、酷我音樂、波點音樂、汽水音樂、KKBOX、街聲、Amazon Music、洛雪音樂、Spotify、Kaset、Pear Desktop、ytm-rs、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC、微信讀書和網頁播放器也都一樣。
+在設定裡打開桌面浮動歌詞就行。它浮在所有視窗上面，切換桌面也會跟著。可以拖到任何位置，也可以固定在螢幕頂部置中，或者 Dock 上方置中。歌詞帶逐字時間軸的話，唱到哪個字就亮到哪個字。螢幕快照、螢幕錄製和螢幕分享時可以讓它只有你自己看得見，暫停時也能自動收起。其他播放器和網頁播放器都一樣，支援哪些見[下面這一問](#只支援-apple-music-嗎spotifyqq-音樂網易雲音樂能用嗎)。
 
 ### Spotify 的歌詞能顯示在 Mac 選單列上嗎？
 可以。打開選單列文字模式，目前這句歌詞就顯示在選單列上，Spotify 和其他支援的播放器都可以。句子太長會捲動，不會被截斷；還能多加一行，顯示下一句、譯文或讀音。不用登入 Spotify 帳號。Lyrimuse 會請求一次控制 Spotify 的「自動化」權限，有了它進度才精確，播放按鈕也才能用；不給的話歌詞照樣顯示，只是進度改從 macOS 的 MediaRemote 讀，可能差一秒左右。
@@ -295,12 +309,6 @@ macOS 14 Sonoma 以上（Sequoia、Tahoe 以及更新的版本都可以），App
 
 ### LyricsX 還在維護嗎？Lyrimuse 和 LyricsX、Lyric Fever 有什麼差別？
 LyricsX 最後一個版本是 2022 年 4 月的 v1.6.3，支援 macOS 10.11 以上，能搭配 Apple Music、Spotify 和幾個老牌播放器使用。Lyric Fever 主要做 Spotify 和 Apple Music，需要 macOS 15 以上。Lyrimuse 需要 macOS 14 以上，另外支援 QQ 音樂、網易雲音樂、酷狗、酷我、波點音樂、汽水音樂、KKBOX、街聲、Amazon Music、Kaset、Pear Desktop、ytm-rs、reAMP、Pine Player、foobar2000、Cog、Plexamp、MyGo Music、Serato DJ、IINA、Any Listen、VLC、微信讀書、洛雪音樂和瀏覽器裡的播放器，能逐行標拼音、粵拼、台羅、日文和韓文的羅馬拼音，以及俄文、泰文等另外十八種語言的讀音，還能把播放記錄（scrobble）送到 Last.fm / ListenBrainz，並在本機統計你的聆聽數據。逐項查證過的對照表見[對比頁](docs/lyrics-apps-comparison.zh-CN.md)（簡體中文）。
-## 授權與版權說明
-
-- **Lyrimuse 本身以 [GPL-3.0](LICENSE) 授權。** 隨 App 一起發佈的開源元件與詞典資料（media-control、Sparkle、KeyboardShortcuts、OpenCC、rime-cantonese 與 taibun 詞典）各自保留原授權條款，全文見 [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)；這個檔案也打進了 App 包裡，**設定 → 關於 → 第三方授權**能直接打開。
-- **歌詞、封面與曲目資訊的版權歸各自的權利人所有。** Lyrimuse 只做檢索、快取與顯示：公開歌詞介面回傳什麼，就存在你自己 Mac 上的 `~/Library/Application Support/me.yudaotor.lyrimuse/` 裡給你自己看，快取隨時可以在「歌詞管理」裡刪，或者直接刪掉那個檔案夾。歌詞只經你自己開啟的功能離開這台 Mac：送往 ListenBrainz 的收聽紀錄帶著這首的歌詞，網頁中繼把目前歌詞推到你自己的正在播放頁，Discord 狀態可以顯示正在唱的那句，線上備援翻譯把要翻的句子送給翻譯服務。只有一種情況例外，它屬於找歌詞本身：網易雲歌詞來源開著、別的辦法都對不上這首歌的歌名時，會從已找到的歌詞裡取最多兩句，作為搜尋關鍵字發給網易雲。Megalobiz 的歌詞經它的公開介面取得，介面只限個人、非商業使用：Lyrimuse 只查你在聽或自己搜尋的歌，從不批次下載它的曲庫；歌詞視窗的歌曲資訊、網頁歌詞、「歌詞管理」和搜尋歌詞裡，來源 Megalobiz 都連到這首歌在 megalobiz.com 上的歌詞頁。Better Lyrics 的歌詞讀自這款開源瀏覽器擴充功能的公開快取，不帶 API 金鑰；它快取的歌詞大多原本來自 Apple Music。[Unison](https://unison.betterlyrics.org/) 的歌詞來自它的公開介面，不帶 API 金鑰；顯示它的歌詞時都會註明「Lyrics from Unison」和提交者，它撤下某份歌詞後，本機存的那份也會刪掉。這些歌詞不傳送到 ListenBrainz、網頁中繼和 Discord。
-- **Lyrimuse 是獨立的開源專案**，與 Apple、騰訊（QQ 音樂）、網易（網易雲音樂）、酷狗、酷我、抖音（汽水音樂）、KKBOX、Amazon（Amazon Music）、中國移動（咪咕音樂）、Spotify、Kaset、洛雪音樂、Google（YouTube Music、Google 翻譯）、Microsoft、DeepL、小牛翻譯、Last.fm、ListenBrainz、MusicBrainz、LRCLIB、LyricFind、Deezer、Naver（VIBE）、KT（Genie）、SyncPower（PetitLyrics）、VNG（Zing MP3）、Megalobiz、Better Lyrics、Unison、AMLL、SponsorBlock 均無隸屬、合作或背書關係。這些名稱和商標歸各自所有者，這裡提到它們只是為了說明支援哪些播放器、歌詞來源和用到的服務。
-- **會離開你 Mac 的只有這些。** 解析歌詞時把歌手、歌名、專輯（部分來源還帶時長）發給上面十八個歌詞來源；在「歌詞來源」裡關掉的來源不再用來找歌詞，已經快取的歌詞照常使用。其中三家在開著時還有別的用途，關掉後同樣不再發。網易雲用來查這首歌所在專輯的曲目表；找到歌詞的來源太少時，還會按歌手、專輯和歌名查這首歌在網易雲登記的歌名，這樣仍沒查到、手上又已有歌詞文字時，取其中最多兩句作為搜尋關鍵字發給網易雲。QQ 音樂用來查歌手的常用寫法（只發歌手名）、這首歌的 QQ 音樂頁面連結和備用封面（發歌手和歌名，找到後按 QQ 音樂的歌曲 ID 取詳情）；播放器沒報歌手時只發歌名。Apple Music 的曲庫用來查這首歌的原文歌名、署名和演唱語言，發的是歌曲的 ISRC 或 Apple Music 曲目 ID，用匿名身分，不需要連接帳號。MusicBrainz 和 iTunes Search 不是歌詞來源，沒有開關。MusicBrainz 按歌手名查：每遇到一位名字裡沒有漢字的新歌手查一次中文名，歌詞沒找全時再查這位歌手登記的其他寫法（Last.fm 智慧比對在 Last.fm 曲庫裡找不到這首歌的正式條目時也會這樣查，同時把歌手和歌名發給 iTunes Search；歌手名是中文、日文或韓文時，還會發給 YouTube Music 搜尋，找這位歌手的英文署名）；連上 Last.fm 後，排行榜裡的歌手還會按 MusicBrainz ID 查國家／地區和相關連結，排行榜裡的專輯按歌手的 MusicBrainz ID 加專輯名查這張專輯的 Spotify 連結。查到這張專輯後，為了替排行榜裡的歌曲配上 Spotify 連結，還會按這個 Spotify 專輯 ID 請求 Spotify 公開的專輯嵌入頁（open.spotify.com），不需要登入；這一項同樣只在連上 Last.fm 後才有。Lyrimuse 還會在背景核對快取裡的歌，用來認出同一首歌的不同版本和寫法：按 ISRC 問 MusicBrainz，按 Apple Music 曲目 ID 問 Apple Music 曲庫，按網易雲歌曲 ID 問網易雲，發出去的只有這些編號，歌詞來源關著時也照常進行。iTunes Search 收到的是歌手、歌名和專輯（已知 Apple Music 曲目或專輯 ID 時按 ID 查）：每首新歌查一次封面和 Apple Music 連結，播放器沒報專輯時補專輯名，歌詞沒找全時再到幾個地區的商店核對這首歌的署名和原文歌名；App 的封面與閒置頁也把歌手加歌名發給它。用 Kaset 或 Pear Desktop 放歌時,它們報的封面從 YouTube Music 的圖床(googleusercontent.com)下載,每條新的影片 ID 還會發給 YouTube Music 問一次是不是 Podcast 單集(Podcast 不當成歌)。用 ytm-rs 播歌時，認得出的影片 ID 同樣問一次；開了它的 Stream Deck 連線時，Lyrimuse 只連這台 Mac 上 ytm-rs 自己的連接埠。開了洛雪音樂的開放 API 時，Lyrimuse 只連這台 Mac 上洛雪自己的連接埠；系統那邊沒有這首的封面時，按洛雪給的位址下載一次。專輯介紹和歌手簡介按 Apple Music 的專輯 ID、歌手 ID 請求它們的公開頁面，不需要登入 Apple 帳號；介面是中文、Apple Music 又沒有歌手簡介或專輯介紹時，還會按這首歌在網易雲音樂的歌曲 ID 查它的署名和所在專輯，再按歌手 ID、專輯 ID 取網易雲的歌手介紹、專輯介紹，同樣不需要登入；介面是中文時，歌曲簡介還會按這首歌在 QQ 音樂的歌曲 ID 請求它的歌曲詳情，也不需要登入；用 QQ 音樂播歌時，不論介面語言，每首都會按同一個 ID 問一次歌曲詳情，用來認出有聲書、有聲節目（它們照常顯示字幕，但不記收聽、不當成歌）。歌手的出生日期或成立時間、音樂類型按歌手 ID 向 Apple Music 的曲庫查，用匿名身分。網易雲的歌手介紹和專輯介紹、QQ 音樂的歌曲簡介，還有 Apple Music 曲庫的這一項，在對應的歌詞來源關著時不再請求，已經取到的照常顯示。Apple Music 沒有這張專輯的動態封面時，會按這張專輯在 QQ 音樂的專輯 ID 詢問它有沒有動態封面；有的話，歌詞視窗開著時按影片 ID 請求影片位址，從 QQ 音樂的影片伺服器（tencentmusic.com）下載這段影片，同樣不需要登入。QQ 音樂也沒有時，會按這首在網易雲的歌曲 ID 詢問網易雲，用的是網易雲發給未登入訪客的訪客身分，不需要你的帳號；影片從網易雲的影片伺服器（126.net）下載。用酷狗播歌時，還會把歌手和歌名送到酷狗網頁版的搜尋，找出這首的網頁歌曲頁，不需要登入。用酷我音樂播歌、它沒報這首的專輯時，會把歌手和歌名送到酷我的搜尋，再按搜到的專輯 ID 問一次這張專輯的資訊，用來認出故事、有聲書這類說話內容（它們不記收聽、不當成歌），不需要登入。用波點音樂播歌時，出於同樣的目的，會按這首歌所在專輯的酷我 ID 問一次，每張專輯只問一次，同樣不需要登入。歌詞視窗的 Spotify Canvas 背景只讀 Spotify 存在你 Mac 上的快取，不向 Spotify 要；找到的短片從 Spotify 的圖床（canvaz.scdn.co）下載一次，送出去的只有短片網址。專輯介紹、歌手簡介還會按歌手名加專輯名在 YouTube Music 搜尋這張專輯（用 Kaset 或 YouTube Music 網頁版播放的歌直接用播放器給的專輯、歌手 ID），再取它專輯頁、歌手頁上的維基百科介紹；用汽水音樂播放的歌，按汽水給的專輯、歌手 ID 請求它們的公開分享頁。這兩處都不需要帳號。介面是中文時，用波點音樂播放的歌、洛雪音樂播放的來自酷我的歌，會按這首歌在酷我的 ID 查出它的專輯、歌手 ID，再按這兩個 ID 請求酷我的專輯介紹、歌手介紹，同樣不需要登入。用酷狗音樂播放的歌，引擎會按正在播放的檔案向酷狗問一次它屬於哪張專輯；介面是中文時，再按這張專輯的 ID 請求酷狗的專輯介紹、按專輯歌手的 ID 請求歌手介紹，同樣不需要登入。機器翻譯備用（預設關，且只在裝置端 Apple 翻譯不可用時）會把**歌詞內文**分塊先送給 Google 網頁翻譯，還沒翻出來的再送給 MyMemory；送給 MyMemory 的請求附一個隨機產生的電子郵件參數，不是你的。下載 Bergamot 翻譯模型（功能預設關）時從 Mozilla 的伺服器取檔案，對方看得到你的 IP 和選了哪種語言。以上是預設順序：在「翻譯來源」裡可以調整順序、逐個開關，連線的來源全部關掉後，歌詞不會為翻譯送出去。Microsoft Translator、DeepL 和小牛翻譯也在這張列表裡，預設關；打開後輪到它時，歌詞內文也會送給它，同時帶上你填的 API Key；Key 存在 macOS 鑰匙圈裡。列表裡的 Google 翻譯也可以填你自己的 Google Cloud Translation API Key：填了以後輪到 Google 時，歌詞內文和這把 Key 先送給 Cloud Translation API（translation.googleapis.com），Key 被拒或連不上時才改送 Google 網頁翻譯；這把 Key 同樣存在鑰匙圈裡。「AI 模型」那一列同樣預設關閉：歌詞內文（填了 API Key 時連同 Key）送給你填的 OpenAI 相容位址，例如 OpenAI、Gemini、Claude、DeepSeek、OpenRouter、Groq；填的是這台 Mac 上執行的模型（Ollama、LM Studio）時，歌詞不會離開你的 Mac。這把 Key 也存在鑰匙圈裡。YouTube Music 播放 MV 時，會把影片 ID 的 SHA-256 雜湊前 4 碼送給 SponsorBlock，查出 MV 裡不是音樂的片段、讓歌詞對上畫面——SponsorBlock 憑這幾碼分辨不出是哪支影片。系統 DNS 解析不了歌詞來源的網域時改走 DNS over HTTPS，解析請求發給 Cloudflare（1.1.1.1）和 Google（8.8.8.8）。「關於」頁最多每 6 小時向 GitHub API 查一次 Star 數，開啟「接收測試版更新」後最多每小時查一次 Release 列表；檢查更新只從 GitHub Releases 或作者的鏡像 dl.yudaotor.me 拉 appcast 和更新包（軟體更新 › 更新來源；自動模式在中國大陸先試鏡像），不上報系統資訊。用內建 API Key 連著 Last.fm、這把 key 開通了 Pro 時，Last.fm 頁最多每 6 小時從同一個鏡像讀一個小檔案來顯示 Pro 到期日，請求裡不帶任何你的資訊。「傳送匿名使用資料」預設開著（設定 › 關於 › 診斷與資料，首次啟動的歡迎頁上也能關）：每天最多一次，傳給作者自己的伺服器（telemetry.yudaotor.me，跑在 Cloudflare Worker 上），內容是本機隨機產生的安裝 ID、這台是新安裝的還是從舊版本升級上來的、Lyrimuse 和 macOS 的版本、晶片、Mac 機型識別碼（如 `Mac17,3`）、內建螢幕有瀏海時瀏海的尺寸、螢幕是否支援觸控、瀏海附近高於一般視窗的系統視窗的層級、位置和尺寸（只回報蘋果內建程序的名稱）、介面語言和系統語言、系統設定裡的地區、開著哪些功能（顯示方式、勾選的播放器、開了幾個歌詞來源、比對演算法選的是哪一種、譯文和讀音開關、「在 Dock 中顯示」「登入時啟動」「測試版更新」開了沒、連沒連 Last.fm 這類帳號、信任了哪些第三方播放器和瀏覽器（只傳 bundle id）、網頁版配了哪些平台、是用 Homebrew 安裝的還是直接下載的、逐字時間軸存成哪幾種格式（TTML、YRC 這類）、改過預設值的設定項名稱（不含改成了什麼）、多選一的設定（如選單列圖像樣式）選的是哪一項、勾選的播放器缺哪些權限），軟體更新的狀態（自動檢查和自動下載並安裝開了沒、已下載好的更新等了多久、上次檢查更新的結果、上次檢查和上次下載各用了哪個更新來源、更新來源設的哪一檔、Lyrimuse 是從「應用程式」檔案夾、磁碟映像檔、被系統暫時搬到別處的副本還是其他位置執行的（不含路徑）、這次執行了多久），以及前幾天在哪些播放器裡放過歌、卡頓次數（每天前幾次另附概況：卡了多久、啟動或喚醒後多久、最近用的播放器、開著哪些 Lyrimuse 視窗、設定視窗開著時停在哪一頁、卡住期間這頁排了幾次版面、系統溫度狀態和記憶體壓力、這段期間 Lyrimuse 從磁碟讀回記憶體分頁的次數、當時 Lyrimuse 占用記憶體的級距、主執行緒在卡頓期間用掉的 CPU 時間、是不是用除錯連結刻意造成的測試卡頓、當時是否鎖定螢幕、螢幕關閉或被系統調低了優先順序、離上次解鎖多久，以及主執行緒呼叫堆疊：系統函式名稱和 Lyrimuse 內的程式碼偏移，還有正在執行的程式的建置 ID；沒恢復的卡頓另帶最多四條其他執行緒的呼叫堆疊，形式相同，附執行緒或佇列名稱）及其中鎖定螢幕或被調低優先順序時的次數，Lyrimuse 視窗版面配置反覆重算被系統打斷的次數（哪個視窗、視窗類別名稱、版面配置階段），打開歌詞視窗、手動選用歌詞、調時間偏移、分享歌詞卡、寫入歌曲檔案各幾次，放過的歌裡拿到逐字、逐行、純文字歌詞，純音樂和沒找到歌詞的各幾首，逐字、逐行、純文字那幾首各來自哪個歌詞來源，逐字和逐行的是讀自本機還是連網取得的，有歌詞的依歌詞判斷的語言各幾首；Lyrimuse 或歌詞引擎當機時，還會傳一份當機摘要（例外類型和訊號、系統給出的終止原因（路徑已去掉，裡面可能有視窗的位置和尺寸）、當機發生在哪一天、呼叫堆疊上的函式名稱（路徑已去掉）、當機程式的建置 ID、當時開著哪幾種 Lyrimuse 視窗、設定視窗開著時停在哪一頁，以及是不是用除錯連結刻意造成的測試當機）。隨前幾天的活動一起，還會傳 Lyrimuse 和歌詞引擎每天用到的最高記憶體、平時常駐的記憶體、每執行一小時用掉的 CPU 時間，以及歌詞視窗和設定視窗每天在螢幕上看得見多久，都只傳級距（例如 200–400 MB），不傳確切數字。還會依播放器傳歌詞時間偏移的級距：這個播放器上顯示過帶時間軸歌詞的有幾首，每首歌最後的偏移是當天手動調的、沿用之前校準的還是電台那一檔，往提前還是延後、落在哪一級（不到 0.3 秒、0.3–1 秒、1–3 秒、3 秒以上），以及設定裡這個播放器用的時間軸偏移落在哪一級，同樣不傳確切數字。還會依天數寫入歌曲檔案的結果，「自動寫入歌曲檔案」和「寫入歌曲檔案…」分開數：寫成了幾次、幾次換掉了其他軟體寫的歌詞、幾次略過或沒寫成，原因只傳類別（例如檔案在雲端硬碟裡、格式不支援），不傳檔名和路徑。新安裝的那天（升級上來的不算），另傳一次當天的小結：引導走到了哪一步、有沒有走完，有沒有偵測到播放器、播過歌、顯示過歌詞、打開過歌詞視窗，播了幾首歌、其中幾首沒找到歌詞（只傳級距），引導裡要的每項權限是給了、拒了、問過還沒有結論，還是略過了。不傳歌名、歌手、專輯、本機路徑、帳號名稱和憑證；伺服器不存 IP，只記 Cloudflare 依 IP 判斷的國家或地區。關掉後什麼都不傳。除此之外只有你主動連線的 Last.fm、ListenBrainz、推播平台和網頁中繼（中繼的 Top10 歌手頁會向 Deezer 查歌手頭像）。開啟 Discord 設定裡的「在 Discord 上顯示」後，歌名、歌手、專輯、播放器名稱、播放進度、封面網址和這首歌、這位歌手的頁面連結（開啟的話，還有正在唱的這句歌詞和你那幾個按鈕的連結）會交給你 Mac 上的 Discord，由它顯示在你的個人檔案上；封面優先用播放器自己給的網址、你自己網頁中繼上已有的那張，或網易雲 / QQ 音樂 / Apple Music 上跟本機封面是同一張圖的網址（引擎換上本機封面時下載一次那邊的縮圖來核對）；都沒有時按 Apple Music 曲目或專輯 ID（沒有就按歌手加歌名）向 iTunes 查一張；播放的是影片、仍然沒有時用這支影片在 YouTube 上的截圖網址；用 Apple Music 播放時，中繼上已有封面也照樣按曲目 ID 問一次，要的是歌手頁；連上之後，設定裡顯示的 Discord 頭像（戴著頭像框時連同頭像框，畫在預覽裡）從 Discord 的圖片伺服器（cdn.discordapp.com）下載；打開設定裡的 Discord 頁時，預覽按狀態裡那張封面的網址下載這張圖來畫。本機封面太小時，引擎會下載網易雲 / QQ 音樂 / Apple Music 上的那張、播放器自己記著的那張（含 KKBOX、Amazon Music 的圖床，以及洛雪音樂、波點音樂的封面所在的酷我、咪咕圖床）、以及各歌詞來源結果裡帶的封面（如酷狗、汽水音樂、Deezer 的圖床）的縮圖，比對是不是同一張圖；網址裡沒寫尺寸的，還會取圖片開頭量一下尺寸——送出去的只有這張圖的網址。開啟「網頁歌詞」或「OBS 輸出」（都預設關）後，這台 Mac 上會提供一個網頁（連接埠預設是 3939 和 3940）；不開「允許區域網路存取」時只有這台 Mac 能開啟，開了之後同一網路裡拿到連結（帶隨機金鑰）的裝置能看到目前的歌詞、封面和進度，開了「允許遠端控制」還能控制播放。它不主動往外送任何東西。新增並啟用自訂歌詞來源（在實驗室裡，預設沒有任何來源）後，尋找歌詞時會把這首歌的歌名、歌手、專輯、時長和已知的 ISRC，連同介面語言、你選的譯文語言和已知的歌曲語言，交給你新增的每個指令碼；指令碼只能向它宣告的主機送出請求，送出哪些內容由指令碼決定。指令碼還可以宣告要接收曲目 ID：新增前顯示的「曲目 ID」一列會列出它要的種類，你確認後，Lyrimuse 尋找正在播放的歌曲和排在它後面的歌曲的歌詞時，會把播放器提供的對應 ID 一併交給這個指令碼。共十種：Apple Music 曲庫裡的曲目 ID、Spotify 曲目 ID、YouTube 影片 ID、Amazon Music 的 ASIN，以及網易雲音樂、QQ 音樂、汽水音樂、酷狗、酷我和 KKBOX 的歌曲 ID，只給指令碼宣告過、Lyrimuse 當時已知的那幾種；它們來自播放器和它儲存在本機的資料，Lyrimuse 不會為此連線查詢。指令碼收到哪一種 ID，也就知道這首歌是用哪個服務播放的。ISRC 也可能透露這一點：播放器這邊只有 Spotify 和 Amazon Music 會提供它。指令碼還可以宣告要接收其他歌詞來源找到的 ID，顯示在「其他來源的 ID」一列：你確認後，在同樣這些查詢裡，它還會收到內建的網易雲、QQ 音樂來源這一次為這首歌找到的歌曲 ID。對應的來源關著或沒找到這首歌時沒有，Lyrimuse 也不會為此多送請求。其他查詢（換用歌手名或歌名的其他寫法重查、背景查詢、手動搜尋和「測試」按鈕）仍只送出上面那些歌曲資訊；不想提供曲目 ID，可以不新增宣告了它的指令碼，或者關閉、刪除這個來源。指令碼可以要求為已經採用它歌詞的歌曲重新取一次歌詞（例如它開始提供更多內容時）：這樣的歌曲再次播放時，Lyrimuse 會向它再取一次，送出上面那些歌曲資訊和它當初為這首歌傳回的搜尋結果。指令碼傳回的歌詞可以附帶封面網址，網址須在它宣告的主機上。Lyrimuse 會從這個網址下載圖片：沒有從別處找到封面、用它作封面時；本機封面太小時，下載它來比對是不是同一張圖的更清晰版本，是的話改用它。歌詞管理在指令碼的結果旁顯示封面時（例如搜尋歌詞）也會下載它。這些下載都只連到它宣告的主機，來源關著時不下載。這個位址本身不會送給 ListenBrainz 和 Discord，網頁中繼顯示的是引擎下載後傳到你的中繼上的那一份。指令碼可以宣告設定項目，由你在來源的詳細資訊面板裡填寫：文字類的值以明文儲存在這台 Mac 上，指令碼可以讀取；憑證儲存在登入鑰匙圈中，每個來源一個項目，移除來源時一併刪除，Lyrimuse 不把它的值交給指令碼，只依指令碼的要求填入送往它所宣告主機的請求標頭。指令碼還可以宣告要讀取一個資料夾：你選定後，指令碼可以讀取這個資料夾及其兩層以內子資料夾中 .lrc、.ttml、.txt 檔案的名稱（含子資料夾名稱）、大小、修改時間和內容，並可能把它們傳送到它宣告的主機；資料夾的位置和其中的其他檔案不會交給它。用「貼上網址…」新增來源時，Lyrimuse 按你填寫的 https 網址下載指令碼；檢查更新時，向指令碼指定的更新網址（未指定時為新增時的網址）再下載一次：在你按下「檢查更新」或「更新…」時，以及「自動檢查更新」開著（預設開啟）時對每個已啟用或被自動停用的來源每天最多一次。這幾種請求只帶 Lyrimuse 的版本號，不含 Cookie、帳號、歌曲和裝置資訊，也不含已安裝指令碼的版本。匿名使用資料不含這些指令碼的名稱、位址和主機，它們取得的歌詞只合併記為一類。每一筆對外請求都記進本機稽核記錄檔（只記網域和操作名，不記參數和憑證），「匯出診斷資訊」裡能看到。
 
 ## 疑難排解
 
@@ -313,9 +321,9 @@ LyricsX 最後一個版本是 2022 年 4 月的 v1.6.3，支援 macOS 10.11 以�
 
 ```sh
 /Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine healthcheck
-/Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine healthcheck -local-only  # 不連線
-/Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine healthcheck -json
 ```
+
+加 `-local-only` 不連線，加 `-json` 輸出 JSON。
 
 </details>
 
@@ -330,22 +338,95 @@ LyricsX 最後一個版本是 2022 年 4 月的 v1.6.3，支援 macOS 10.11 以�
 
 ## 解除安裝
 
-把 `Lyrimuse.app` 拖移進垃圾桶**是不夠的**。歌詞引擎（行程名稱 `lyrimuse-engine`）在 launchd 裡註冊的是 `KeepAlive`
-類型的 job，它的 LaunchAgent 會留下來，於是 launchd 會一直去啟動一個已經不存在的二進位檔。
+用 Homebrew 裝的，一條指令就夠，背景的歌詞引擎會一起停掉：
 
-```sh
-lyrimuse/scripts/uninstall.sh              # 只看：回報目前裝了什麼
-lyrimuse/scripts/uninstall.sh --services   # 註銷兩個 launchd job，資料一律保留
-lyrimuse/scripts/uninstall.sh --purge      # 連設定、快取、記錄檔、偏好設定一起刪
+```bash
+brew uninstall --cask lyrimuse
 ```
 
-不帶參數執行不會改動任何東西，只是告訴你系統裡現在有什麼。`--purge` 會先把要刪的東西
-逐一列出來、提醒你其中有多少個已匯出的歌詞檔案，並且要求手動輸入 `yes` 才繼續。
+設定、歌詞快取、記錄檔和鑰匙圈裡的憑證也想刪掉，就用 `brew uninstall --zap --cask lyrimuse`。
 
-`--services` 不碰偏好設定；`--purge` 會連偏好設定一起刪（`defaults delete
-me.yudaotor.lyrimuse`）。留著它會把重裝引向一條死路：LaunchAgent 已經刪了、歌詞引擎
-沒裝，而 App 仍然認為引導走完過——於是那扇能把服務裝回去的引導頁永遠不出現，桌面就
-一直停在「搜尋歌詞中…」。
+手動裝的，**光把 `Lyrimuse.app` 拖進垃圾桶不算解除安裝乾淨**，背景的歌詞引擎還註冊在系統裡。先下載解除安裝指令碼，看一眼裝了什麼：
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/Yudaotor/lyrimuse/main/lyrimuse/scripts/uninstall.sh
+zsh uninstall.sh
+```
+
+- `zsh uninstall.sh --services`：停掉背景服務，資料留著
+- `zsh uninstall.sh --purge`：連設定、快取、記錄檔一起刪，刪之前會列清單並要求輸入 `yes`
+
+最後把 `Lyrimuse.app` 拖進垃圾桶。
+
+## 授權與版權說明
+
+- **Lyrimuse 本身以 [GPL-3.0](LICENSE) 授權。** 隨 App 一起發佈的開源元件與詞典資料（media-control、Sparkle、KeyboardShortcuts、OpenCC、rime-cantonese 與 taibun 詞典）各自保留原授權條款，全文見 [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)；這個檔案也打進了 App 包裡，**設定 → 關於 → 第三方授權**能直接打開。
+- **歌詞、封面與曲目資訊的版權歸各自的權利人所有。** Lyrimuse 只做檢索、快取與顯示：公開歌詞介面回傳什麼，就存在你自己 Mac 上的 `~/Library/Application Support/me.yudaotor.lyrimuse/` 裡給你自己看，快取隨時可以在「歌詞管理」裡刪，或者直接刪掉那個檔案夾。歌詞只經你自己開啟的功能離開這台 Mac：送往 ListenBrainz 的收聽紀錄帶著這首的歌詞，網頁中繼把目前歌詞推到你自己的正在播放頁，Discord 狀態可以顯示正在唱的那句，線上備援翻譯把要翻的句子送給翻譯服務。只有一種情況例外，它屬於找歌詞本身：網易雲歌詞來源開著、別的辦法都對不上這首歌的歌名時，會從已找到的歌詞裡取最多兩句，作為搜尋關鍵字發給網易雲。Megalobiz 的歌詞經它的公開介面取得，介面只限個人、非商業使用：Lyrimuse 只查你在聽或自己搜尋的歌，從不批次下載它的曲庫；歌詞視窗的歌曲資訊、網頁歌詞、「歌詞管理」和搜尋歌詞裡，來源 Megalobiz 都連到這首歌在 megalobiz.com 上的歌詞頁。Better Lyrics 的歌詞讀自這款開源瀏覽器擴充功能的公開快取，不帶 API 金鑰；它快取的歌詞大多原本來自 Apple Music。[Unison](https://unison.betterlyrics.org/) 的歌詞來自它的公開介面，不帶 API 金鑰；顯示它的歌詞時都會註明「Lyrics from Unison」和提交者，它撤下某份歌詞後，本機存的那份也會刪掉。這些歌詞不傳送到 ListenBrainz、網頁中繼和 Discord。
+- **Lyrimuse 是獨立的開源專案**，與 Apple、騰訊（QQ 音樂）、網易（網易雲音樂）、酷狗、酷我、抖音（汽水音樂）、KKBOX、Amazon（Amazon Music）、中國移動（咪咕音樂）、Spotify、Kaset、洛雪音樂、Google（YouTube Music、Google 翻譯）、Microsoft、DeepL、小牛翻譯、Last.fm、ListenBrainz、MusicBrainz、LRCLIB、LyricFind、Deezer、Naver（VIBE）、KT（Genie）、SyncPower（PetitLyrics）、VNG（Zing MP3）、Megalobiz、Better Lyrics、Unison、AMLL、SponsorBlock 均無隸屬、合作或背書關係。這些名稱和商標歸各自所有者，這裡提到它們只是為了說明支援哪些播放器、歌詞來源和用到的服務。
+- **會離開你 Mac 的只有這些。** 每一筆對外請求都記進本機稽核記錄檔（只記網域和操作名，不記參數和憑證），「匯出診斷資訊」裡能看到。點開看每一類：
+
+<details>
+<summary>查歌詞</summary>
+
+解析歌詞時把歌手、歌名、專輯（部分來源還帶時長）發給上面十八個歌詞來源；在「歌詞來源」裡關掉的來源不再用來找歌詞，已經快取的歌詞照常使用。其中三家在開著時還有別的用途，關掉後同樣不再發。網易雲用來查這首歌所在專輯的曲目表；找到歌詞的來源太少時，還會按歌手、專輯和歌名查這首歌在網易雲登記的歌名，這樣仍沒查到、手上又已有歌詞文字時，取其中最多兩句作為搜尋關鍵字發給網易雲。QQ 音樂用來查歌手的常用寫法（只發歌手名）、這首歌的 QQ 音樂頁面連結和備用封面（發歌手和歌名，找到後按 QQ 音樂的歌曲 ID 取詳情）；播放器沒報歌手時只發歌名。Apple Music 的曲庫用來查這首歌的原文歌名、署名和演唱語言，發的是歌曲的 ISRC 或 Apple Music 曲目 ID，用匿名身分，不需要連接帳號。MusicBrainz 和 iTunes Search 不是歌詞來源，沒有開關。MusicBrainz 按歌手名查：每遇到一位名字裡沒有漢字的新歌手查一次中文名，歌詞沒找全時再查這位歌手登記的其他寫法（Last.fm 智慧比對在 Last.fm 曲庫裡找不到這首歌的正式條目時也會這樣查，同時把歌手和歌名發給 iTunes Search；歌手名是中文、日文或韓文時，還會發給 YouTube Music 搜尋，找這位歌手的英文署名）；連上 Last.fm 後，排行榜裡的歌手還會按 MusicBrainz ID 查國家／地區和相關連結，排行榜裡的專輯按歌手的 MusicBrainz ID 加專輯名查這張專輯的 Spotify 連結。查到這張專輯後，為了替排行榜裡的歌曲配上 Spotify 連結，還會按這個 Spotify 專輯 ID 請求 Spotify 公開的專輯嵌入頁（open.spotify.com），不需要登入；這一項同樣只在連上 Last.fm 後才有。
+
+</details>
+
+<details>
+<summary>封面、歌手簡介和曲目資料</summary>
+
+Lyrimuse 還會在背景核對快取裡的歌，用來認出同一首歌的不同版本和寫法：按 ISRC 問 MusicBrainz，按 Apple Music 曲目 ID 問 Apple Music 曲庫，按網易雲歌曲 ID 問網易雲，發出去的只有這些編號，歌詞來源關著時也照常進行。iTunes Search 收到的是歌手、歌名和專輯（已知 Apple Music 曲目或專輯 ID 時按 ID 查）：每首新歌查一次封面和 Apple Music 連結，播放器沒報專輯時補專輯名，歌詞沒找全時再到幾個地區的商店核對這首歌的署名和原文歌名；App 的封面與閒置頁也把歌手加歌名發給它。用 Kaset 或 Pear Desktop 放歌時,它們報的封面從 YouTube Music 的圖床(googleusercontent.com)下載,每條新的影片 ID 還會發給 YouTube Music 問一次是不是 Podcast 單集(Podcast 不當成歌)。用 ytm-rs 播歌時，認得出的影片 ID 同樣問一次；開了它的 Stream Deck 連線時，Lyrimuse 只連這台 Mac 上 ytm-rs 自己的連接埠。開了洛雪音樂的開放 API 時，Lyrimuse 只連這台 Mac 上洛雪自己的連接埠；系統那邊沒有這首的封面時，按洛雪給的位址下載一次。專輯介紹和歌手簡介按 Apple Music 的專輯 ID、歌手 ID 請求它們的公開頁面，不需要登入 Apple 帳號；介面是中文、Apple Music 又沒有歌手簡介或專輯介紹時，還會按這首歌在網易雲音樂的歌曲 ID 查它的署名和所在專輯，再按歌手 ID、專輯 ID 取網易雲的歌手介紹、專輯介紹，同樣不需要登入；介面是中文時，歌曲簡介還會按這首歌在 QQ 音樂的歌曲 ID 請求它的歌曲詳情，也不需要登入；用 QQ 音樂播歌時，不論介面語言，每首都會按同一個 ID 問一次歌曲詳情，用來認出有聲書、有聲節目（它們照常顯示字幕，但不記收聽、不當成歌）。歌手的出生日期或成立時間、音樂類型按歌手 ID 向 Apple Music 的曲庫查，用匿名身分。網易雲的歌手介紹和專輯介紹、QQ 音樂的歌曲簡介，還有 Apple Music 曲庫的這一項，在對應的歌詞來源關著時不再請求，已經取到的照常顯示。Apple Music 沒有這張專輯的動態封面時，會按這張專輯在 QQ 音樂的專輯 ID 詢問它有沒有動態封面；有的話，歌詞視窗開著時按影片 ID 請求影片位址，從 QQ 音樂的影片伺服器（tencentmusic.com）下載這段影片，同樣不需要登入。QQ 音樂也沒有時，會按這首在網易雲的歌曲 ID 詢問網易雲，用的是網易雲發給未登入訪客的訪客身分，不需要你的帳號；影片從網易雲的影片伺服器（126.net）下載。用酷狗播歌時，還會把歌手和歌名送到酷狗網頁版的搜尋，找出這首的網頁歌曲頁，不需要登入。用酷我音樂播歌、它沒報這首的專輯時，會把歌手和歌名送到酷我的搜尋，再按搜到的專輯 ID 問一次這張專輯的資訊，用來認出故事、有聲書這類說話內容（它們不記收聽、不當成歌），不需要登入。用波點音樂播歌時，出於同樣的目的，會按這首歌所在專輯的酷我 ID 問一次，每張專輯只問一次，同樣不需要登入。歌詞視窗的 Spotify Canvas 背景只讀 Spotify 存在你 Mac 上的快取，不向 Spotify 要；找到的短片從 Spotify 的圖床（canvaz.scdn.co）下載一次，送出去的只有短片網址。專輯介紹、歌手簡介還會按歌手名加專輯名在 YouTube Music 搜尋這張專輯（用 Kaset 或 YouTube Music 網頁版播放的歌直接用播放器給的專輯、歌手 ID），再取它專輯頁、歌手頁上的維基百科介紹；用汽水音樂播放的歌，按汽水給的專輯、歌手 ID 請求它們的公開分享頁。這兩處都不需要帳號。介面是中文時，用波點音樂播放的歌、洛雪音樂播放的來自酷我的歌，會按這首歌在酷我的 ID 查出它的專輯、歌手 ID，再按這兩個 ID 請求酷我的專輯介紹、歌手介紹，同樣不需要登入。用酷狗音樂播放的歌，引擎會按正在播放的檔案向酷狗問一次它屬於哪張專輯；介面是中文時，再按這張專輯的 ID 請求酷狗的專輯介紹、按專輯歌手的 ID 請求歌手介紹，同樣不需要登入。
+
+</details>
+
+<details>
+<summary>翻譯</summary>
+
+機器翻譯備用（預設關，且只在裝置端 Apple 翻譯不可用時）會把**歌詞內文**分塊先送給 Google 網頁翻譯，還沒翻出來的再送給 MyMemory；送給 MyMemory 的請求附一個隨機產生的電子郵件參數，不是你的。下載 Bergamot 翻譯模型（功能預設關）時從 Mozilla 的伺服器取檔案，對方看得到你的 IP 和選了哪種語言。以上是預設順序：在「翻譯來源」裡可以調整順序、逐個開關，連線的來源全部關掉後，歌詞不會為翻譯送出去。Microsoft Translator、DeepL 和小牛翻譯也在這張列表裡，預設關；打開後輪到它時，歌詞內文也會送給它，同時帶上你填的 API Key；Key 存在 macOS 鑰匙圈裡。列表裡的 Google 翻譯也可以填你自己的 Google Cloud Translation API Key：填了以後輪到 Google 時，歌詞內文和這把 Key 先送給 Cloud Translation API（translation.googleapis.com），Key 被拒或連不上時才改送 Google 網頁翻譯；這把 Key 同樣存在鑰匙圈裡。「AI 模型」那一列同樣預設關閉：歌詞內文（填了 API Key 時連同 Key）送給你填的 OpenAI 相容位址，例如 OpenAI、Gemini、Claude、DeepSeek、OpenRouter、Groq；填的是這台 Mac 上執行的模型（Ollama、LM Studio）時，歌詞不會離開你的 Mac。這把 Key 也存在鑰匙圈裡。
+
+</details>
+
+<details>
+<summary>MV 片段、網域解析和檢查更新</summary>
+
+YouTube Music 播放 MV 時，會把影片 ID 的 SHA-256 雜湊前 4 碼送給 SponsorBlock，查出 MV 裡不是音樂的片段、讓歌詞對上畫面——SponsorBlock 憑這幾碼分辨不出是哪支影片。系統 DNS 解析不了歌詞來源的網域時改走 DNS over HTTPS，解析請求發給 Cloudflare（1.1.1.1）和 Google（8.8.8.8）。「關於」頁最多每 6 小時向 GitHub API 查一次 Star 數，開啟「接收測試版更新」後最多每小時查一次 Release 列表；檢查更新只從 GitHub Releases 或作者的鏡像 dl.yudaotor.me 拉 appcast 和更新包（軟體更新 › 更新來源；自動模式在中國大陸先試鏡像），不上報系統資訊。用內建 API Key 連著 Last.fm、這把 key 開通了 Pro 時，Last.fm 頁最多每 6 小時從同一個鏡像讀一個小檔案來顯示 Pro 到期日，請求裡不帶任何你的資訊。
+
+</details>
+
+<details>
+<summary>匿名使用資料</summary>
+
+「傳送匿名使用資料」預設開著（設定 › 關於 › 診斷與資料，首次啟動的歡迎頁上也能關）：每天最多一次，傳給作者自己的伺服器（telemetry.yudaotor.me，跑在 Cloudflare Worker 上），內容是本機隨機產生的安裝 ID、這台是新安裝的還是從舊版本升級上來的、Lyrimuse 和 macOS 的版本、晶片、Mac 機型識別碼（如 `Mac17,3`）、內建螢幕有瀏海時瀏海的尺寸、螢幕是否支援觸控、瀏海附近高於一般視窗的系統視窗的層級、位置和尺寸（只回報蘋果內建程序的名稱）、介面語言和系統語言、系統設定裡的地區、開著哪些功能（顯示方式、勾選的播放器、開了幾個歌詞來源、比對演算法選的是哪一種、譯文和讀音開關、「在 Dock 中顯示」「登入時啟動」「測試版更新」開了沒、連沒連 Last.fm 這類帳號、信任了哪些第三方播放器和瀏覽器（只傳 bundle id）、網頁版配了哪些平台、是用 Homebrew 安裝的還是直接下載的、逐字時間軸存成哪幾種格式（TTML、YRC 這類）、改過預設值的設定項名稱（不含改成了什麼）、多選一的設定（如選單列圖像樣式）選的是哪一項、勾選的播放器缺哪些權限），軟體更新的狀態（自動檢查和自動下載並安裝開了沒、已下載好的更新等了多久、上次檢查更新的結果、上次檢查和上次下載各用了哪個更新來源、更新來源設的哪一檔、Lyrimuse 是從「應用程式」檔案夾、磁碟映像檔、被系統暫時搬到別處的副本還是其他位置執行的（不含路徑）、這次執行了多久），以及前幾天在哪些播放器裡放過歌、卡頓次數（每天前幾次另附概況：卡了多久、啟動或喚醒後多久、最近用的播放器、開著哪些 Lyrimuse 視窗、設定視窗開著時停在哪一頁、卡住期間這頁排了幾次版面、系統溫度狀態和記憶體壓力、這段期間 Lyrimuse 從磁碟讀回記憶體分頁的次數、當時 Lyrimuse 占用記憶體的級距、主執行緒在卡頓期間用掉的 CPU 時間、是不是用除錯連結刻意造成的測試卡頓、當時是否鎖定螢幕、螢幕關閉或被系統調低了優先順序、離上次解鎖多久，以及主執行緒呼叫堆疊：系統函式名稱和 Lyrimuse 內的程式碼偏移，還有正在執行的程式的建置 ID；沒恢復的卡頓另帶最多四條其他執行緒的呼叫堆疊，形式相同，附執行緒或佇列名稱）及其中鎖定螢幕或被調低優先順序時的次數，Lyrimuse 視窗版面配置反覆重算被系統打斷的次數（哪個視窗、視窗類別名稱、版面配置階段），打開歌詞視窗、手動選用歌詞、調時間偏移、分享歌詞卡、寫入歌曲檔案各幾次，放過的歌裡拿到逐字、逐行、純文字歌詞，純音樂和沒找到歌詞的各幾首，逐字、逐行、純文字那幾首各來自哪個歌詞來源，逐字和逐行的是讀自本機還是連網取得的，有歌詞的依歌詞判斷的語言各幾首；Lyrimuse 或歌詞引擎當機時，還會傳一份當機摘要（例外類型和訊號、系統給出的終止原因（路徑已去掉，裡面可能有視窗的位置和尺寸）、當機發生在哪一天、呼叫堆疊上的函式名稱（路徑已去掉）、當機程式的建置 ID、當時開著哪幾種 Lyrimuse 視窗、設定視窗開著時停在哪一頁，以及是不是用除錯連結刻意造成的測試當機）。隨前幾天的活動一起，還會傳 Lyrimuse 和歌詞引擎每天用到的最高記憶體、平時常駐的記憶體、每執行一小時用掉的 CPU 時間，以及歌詞視窗和設定視窗每天在螢幕上看得見多久，都只傳級距（例如 200–400 MB），不傳確切數字。還會依播放器傳歌詞時間偏移的級距：這個播放器上顯示過帶時間軸歌詞的有幾首，每首歌最後的偏移是當天手動調的、沿用之前校準的還是電台那一檔，往提前還是延後、落在哪一級（不到 0.3 秒、0.3–1 秒、1–3 秒、3 秒以上），以及設定裡這個播放器用的時間軸偏移落在哪一級，同樣不傳確切數字。還會依天數寫入歌曲檔案的結果，「自動寫入歌曲檔案」和「寫入歌曲檔案…」分開數：寫成了幾次、幾次換掉了其他軟體寫的歌詞、幾次略過或沒寫成，原因只傳類別（例如檔案在雲端硬碟裡、格式不支援），不傳檔名和路徑。新安裝的那天（升級上來的不算），另傳一次當天的小結：引導走到了哪一步、有沒有走完，有沒有偵測到播放器、播過歌、顯示過歌詞、打開過歌詞視窗，播了幾首歌、其中幾首沒找到歌詞（只傳級距），引導裡要的每項權限是給了、拒了、問過還沒有結論，還是略過了。不傳歌名、歌手、專輯、本機路徑、帳號名稱和憑證；伺服器不存 IP，只記 Cloudflare 依 IP 判斷的國家或地區。關掉後什麼都不傳。
+
+</details>
+
+<details>
+<summary>你連接的帳號：Last.fm、ListenBrainz、Discord</summary>
+
+除此之外只有你主動連線的 Last.fm、ListenBrainz、推播平台和網頁中繼（中繼的 Top10 歌手頁會向 Deezer 查歌手頭像）。開啟 Discord 設定裡的「在 Discord 上顯示」後，歌名、歌手、專輯、播放器名稱、播放進度、封面網址和這首歌、這位歌手的頁面連結（開啟的話，還有正在唱的這句歌詞和你那幾個按鈕的連結）會交給你 Mac 上的 Discord，由它顯示在你的個人檔案上；封面優先用播放器自己給的網址、你自己網頁中繼上已有的那張，或網易雲 / QQ 音樂 / Apple Music 上跟本機封面是同一張圖的網址（引擎換上本機封面時下載一次那邊的縮圖來核對）；都沒有時按 Apple Music 曲目或專輯 ID（沒有就按歌手加歌名）向 iTunes 查一張；播放的是影片、仍然沒有時用這支影片在 YouTube 上的截圖網址；用 Apple Music 播放時，中繼上已有封面也照樣按曲目 ID 問一次，要的是歌手頁；連上之後，設定裡顯示的 Discord 頭像（戴著頭像框時連同頭像框，畫在預覽裡）從 Discord 的圖片伺服器（cdn.discordapp.com）下載；打開設定裡的 Discord 頁時，預覽按狀態裡那張封面的網址下載這張圖來畫。
+
+</details>
+
+<details>
+<summary>封面太小時換清晰的</summary>
+
+本機封面太小時，引擎會下載網易雲 / QQ 音樂 / Apple Music 上的那張、播放器自己記著的那張（含 KKBOX、Amazon Music 的圖床，以及洛雪音樂、波點音樂的封面所在的酷我、咪咕圖床）、以及各歌詞來源結果裡帶的封面（如酷狗、汽水音樂、Deezer 的圖床）的縮圖，比對是不是同一張圖；網址裡沒寫尺寸的，還會取圖片開頭量一下尺寸——送出去的只有這張圖的網址。
+
+</details>
+
+<details>
+<summary>網頁歌詞和 OBS 輸出</summary>
+
+開啟「網頁歌詞」或「OBS 輸出」（都預設關）後，這台 Mac 上會提供一個網頁（連接埠預設是 3939 和 3940）；不開「允許區域網路存取」時只有這台 Mac 能開啟，開了之後同一網路裡拿到連結（帶隨機金鑰）的裝置能看到目前的歌詞、封面和進度，開了「允許遠端控制」還能控制播放。它不主動往外送任何東西。
+
+</details>
+
+<details>
+<summary>自訂歌詞來源</summary>
+
+新增並啟用自訂歌詞來源（在實驗室裡，預設沒有任何來源）後，尋找歌詞時會把這首歌的歌名、歌手、專輯、時長和已知的 ISRC，連同介面語言、你選的譯文語言和已知的歌曲語言，交給你新增的每個指令碼；指令碼只能向它宣告的主機送出請求，送出哪些內容由指令碼決定。指令碼還可以宣告要接收曲目 ID：新增前顯示的「曲目 ID」一列會列出它要的種類，你確認後，Lyrimuse 尋找正在播放的歌曲和排在它後面的歌曲的歌詞時，會把播放器提供的對應 ID 一併交給這個指令碼。共十種：Apple Music 曲庫裡的曲目 ID、Spotify 曲目 ID、YouTube 影片 ID、Amazon Music 的 ASIN，以及網易雲音樂、QQ 音樂、汽水音樂、酷狗、酷我和 KKBOX 的歌曲 ID，只給指令碼宣告過、Lyrimuse 當時已知的那幾種；它們來自播放器和它儲存在本機的資料，Lyrimuse 不會為此連線查詢。指令碼收到哪一種 ID，也就知道這首歌是用哪個服務播放的。ISRC 也可能透露這一點：播放器這邊只有 Spotify 和 Amazon Music 會提供它。指令碼還可以宣告要接收其他歌詞來源找到的 ID，顯示在「其他來源的 ID」一列：你確認後，在同樣這些查詢裡，它還會收到內建的網易雲、QQ 音樂來源這一次為這首歌找到的歌曲 ID。對應的來源關著或沒找到這首歌時沒有，Lyrimuse 也不會為此多送請求。其他查詢（換用歌手名或歌名的其他寫法重查、背景查詢、手動搜尋和「測試」按鈕）仍只送出上面那些歌曲資訊；不想提供曲目 ID，可以不新增宣告了它的指令碼，或者關閉、刪除這個來源。指令碼可以要求為已經採用它歌詞的歌曲重新取一次歌詞（例如它開始提供更多內容時）：這樣的歌曲再次播放時，Lyrimuse 會向它再取一次，送出上面那些歌曲資訊和它當初為這首歌傳回的搜尋結果。指令碼傳回的歌詞可以附帶封面網址，網址須在它宣告的主機上。Lyrimuse 會從這個網址下載圖片：沒有從別處找到封面、用它作封面時；本機封面太小時，下載它來比對是不是同一張圖的更清晰版本，是的話改用它。歌詞管理在指令碼的結果旁顯示封面時（例如搜尋歌詞）也會下載它。這些下載都只連到它宣告的主機，來源關著時不下載。這個位址本身不會送給 ListenBrainz 和 Discord，網頁中繼顯示的是引擎下載後傳到你的中繼上的那一份。指令碼可以宣告設定項目，由你在來源的詳細資訊面板裡填寫：文字類的值以明文儲存在這台 Mac 上，指令碼可以讀取；憑證儲存在登入鑰匙圈中，每個來源一個項目，移除來源時一併刪除，Lyrimuse 不把它的值交給指令碼，只依指令碼的要求填入送往它所宣告主機的請求標頭。指令碼還可以宣告要讀取一個資料夾：你選定後，指令碼可以讀取這個資料夾及其兩層以內子資料夾中 .lrc、.ttml、.txt 檔案的名稱（含子資料夾名稱）、大小、修改時間和內容，並可能把它們傳送到它宣告的主機；資料夾的位置和其中的其他檔案不會交給它。用「貼上網址…」新增來源時，Lyrimuse 按你填寫的 https 網址下載指令碼；檢查更新時，向指令碼指定的更新網址（未指定時為新增時的網址）再下載一次：在你按下「檢查更新」或「更新…」時，以及「自動檢查更新」開著（預設開啟）時對每個已啟用或被自動停用的來源每天最多一次。這幾種請求只帶 Lyrimuse 的版本號，不含 Cookie、帳號、歌曲和裝置資訊，也不含已安裝指令碼的版本。匿名使用資料不含這些指令碼的名稱、位址和主機，它們取得的歌詞只合併記為一類。
+
+</details>
 
 ## 專案結構
 
@@ -365,7 +446,7 @@ me.yudaotor.lyrimuse`）。留著它會把重裝引向一條死路：LaunchAgent
 | [`Yudaotor/nowplaying-workers`](https://github.com/Yudaotor/nowplaying-workers) | 網頁背後的 Cloudflare Worker 中繼 + 即時 README 徽章，配完整的從零搭建教學 |
 
 ```
-本儲存庫 (App + 擷取器)  ──推送──▶  nowplaying-workers (中繼)  ◀──讀取──  nowplaying (網頁)
+本儲存庫 (App + 歌詞引擎)  ──推送──▶  nowplaying-workers (中繼)  ◀──讀取──  nowplaying (網頁)
 ```
 
 </details>

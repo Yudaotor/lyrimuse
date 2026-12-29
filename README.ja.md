@@ -6,7 +6,9 @@
 
 **Macのために生まれ変わったデスクトップ歌詞**
 
-**Language / 语言 / 語言 / 言語 / 언어 / Idioma / Langue / Sprache / Lingua / Язык / Мова / ภาษา / Dil / भाषा / Bahasa:** [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-Hant.md) | **日本語** | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Italiano](README.it.md) | [Português (Brasil)](README.pt-BR.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [Українська](README.uk.md) | [ไทย](README.th.md) | [Türkçe](README.tr.md) | [हिन्दी](README.hi.md) | [Bahasa Indonesia](README.id.md)
+[![ダウンロード](https://img.shields.io/badge/%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89-%E6%9C%80%E6%96%B0%E7%89%88-c9365c?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Yudaotor/lyrimuse/releases/latest) [![Homebrew](https://img.shields.io/badge/Homebrew-1%E8%A1%8C%E3%81%A7%E3%82%A4%E3%83%B3%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AB-555?style=for-the-badge&logo=homebrew&logoColor=white)](#はじめに) [![公式サイト](https://img.shields.io/badge/%E5%85%AC%E5%BC%8F%E3%82%B5%E3%82%A4%E3%83%88-lyrimuse-555?style=for-the-badge)](https://yudaotor.github.io/lyrimuse/ja/)
+
+**言語 / Language:** [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-Hant.md) | **日本語** | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Italiano](README.it.md) | [Português (Brasil)](README.pt-BR.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [Українська](README.uk.md) | [ไทย](README.th.md) | [Türkçe](README.tr.md) | [हिन्दी](README.hi.md) | [Bahasa Indonesia](README.id.md)
 
 ![Platform](https://img.shields.io/badge/platform-macOS%2014%2B-blue)
 ![Architecture](https://img.shields.io/badge/arch-Apple%20Silicon%20%2B%20Intel-blue)
@@ -24,6 +26,8 @@ https://github.com/user-attachments/assets/88b951ee-4ecf-4985-b1cb-eee6afdd5510
 
 <p align="center">Lyrimuseが気に入ったら、もっと多くの人に見つけてもらえるよう、<a href="https://github.com/Yudaotor/lyrimuse">スター</a>⭐をお願いします</p>
 
+<p align="center"><a href="#機能">機能</a> · <a href="#はじめに">インストール</a> · <a href="#よくある質問">よくある質問</a> · <a href="#トラブルシューティング">トラブルシューティング</a> · <a href="#アンインストール">アンインストール</a> · <a href="#ライセンスと著作権">プライバシーと著作権</a></p>
+
 Lyrimuseは、macOS向けのオープンソースのデスクトップ歌詞アプリです。メニューバーに常駐し、曲の再生に合わせて歌詞を単語ごとにハイライトします。表示場所は、すべてのウインドウの最前面に浮かぶフローティング表示、メニューバー、ノッチ下のDynamic Island風カプセル、Touch Bar、そして独立した歌詞ウインドウから選べます。Apple Music、Spotify、Amazon Music、YouTube MusicアプリのKasetなど30のプレーヤーと、ブラウザのWebプレーヤーに対応し、18の歌詞ソースから最も合う歌詞を選びます。必要なら翻訳やローマ字も表示できます。さらに、Last.fmのリスニングプロフィールを表示し、再生をScrobbleします。
 
 **LyricsXからの乗り換えにも**。LyricsXは2022年4月以降、新しいリリースが出ていません。Lyrimuseは、LyricsXでできたことをカバーしたうえでアップデートを続けており、中国語圏のプレーヤー、KKBOX、StreetVoice、Amazon Music、Kaset、Pear Desktop、ytm-rs、reAMP、Pine Player、foobar2000、Cog、Plexamp、MyGo Music、Serato DJ、IINA、Any Listen、VLC、WeRead、Webプレーヤーにも対応しています。詳しくは、事実確認済みの[LyricsXおよびLyric Feverとの比較](docs/lyrics-apps-comparison.md)をご覧ください。
@@ -31,22 +35,24 @@ Lyrimuseは、macOS向けのオープンソースのデスクトップ歌詞ア�
 **インストール**はHomebrewで行えます（Apple Silicon、Intelの両方に対応）。初回起動時のGatekeeperの警告も自動で解除されます。自分でダウンロードしたい場合は、[最新リリース](https://github.com/Yudaotor/lyrimuse/releases/latest)を入手し、[はじめに](#はじめに)をご覧ください。
 
 ```bash
-brew tap yudaotor/lyrimuse
-brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to trust non-official taps
-brew install --cask lyrimuse
+brew install --cask yudaotor/lyrimuse/lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.ja.jpg" alt="Lyrimuseの歌詞表示 — Apple Music風の歌詞ウインドウ、Dynamic Island風カプセル、単語ごとにハイライトするフローティング表示、メニューバーの歌詞、Touch Barの歌詞">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-surfaces-dark.ja.jpg">
+  <img src="docs/images/hero-surfaces.ja.jpg" alt="Lyrimuseの歌詞表示 — Apple Music風の歌詞ウインドウ、Dynamic Island風カプセル、単語ごとにハイライトするフローティング表示、メニューバーの歌詞、Touch Barの歌詞">
+</picture>
+
 <p align="center"><sub>歌詞の表示方法は5通り：歌詞ウインドウ、Dynamic Island風カプセル、単語ごとにハイライトするフローティング表示、メニューバー、Touch Bar</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="Lyrimuseの歌詞エンジン — 歌詞マネージャ、すべての候補をスコア付けした曲ごとの選定パネル">
-<p align="center"><sub>歌詞マネージャ、すべての結果にスコアが付く手動検索、そしてその曲がなぜその歌詞になったのかを示すパネル</sub></p>
+<p align="center"><sub>歌詞マネージャと、その曲がなぜその歌詞になったのかを全候補のスコア付きで示すパネル</sub></p>
 
 <img src="docs/images/hero-profile.jpg" alt="Lyrimuseのリスニングプロフィール — Last.fmの統計、トップチャート、再生していないときのリスニング概要、年間リスニングヒートマップ">
 <p align="center"><sub>Last.fmの数字とチャート、何も再生していないときに表示される概要、そしてGitHub風の年間ヒートマップ</sub></p>
 
 <img src="docs/images/hero-customize.jpg" alt="Lyrimuseの設定 — ライブプレビュー付きの設定画面、Webプレーヤーも選べる複数選択のプレーヤーピッカー、Touch Barの歌詞">
-<p align="center"><sub>どの設定ページにもライブプレビューがあり、プレーヤーは（Webプレーヤーも含めて）複数選べます。そのほかの操作はメニューバーのドロップダウンにまとまっています</sub></p>
+<p align="center"><sub>フローティング歌詞もDynamic Islandも、プレビューを見ながら調整できます。プレーヤーは複数選べて、Touch Barにも歌詞を表示できます</sub></p>
 
 ## 機能
 
@@ -125,46 +131,11 @@ ListenBrainzとDiscordは設定サイドバーの上部、Last.fmの下の**連�
 ## はじめに
 
 リリースはApple Developer IDではなくプロジェクト独自の証明書で署名されているため、以下のどの方法でもApple Developerアカウントは関係ありません。その代わり、初めてアプリを開くときにGatekeeperが「開発元が未確認」と表示します。Homebrew（方法A）ならこれを自動で解除します。ほかの方法では想定どおりの動作でバグではなく、一度だけ回避する方法を方法Bで説明しています。
-### 方法0：インストールをAIに任せる
-
-Mac上でターミナルを使えるAIエージェント（Claude Code、Codex CLI、Gemini CLIなど）をお使いなら、下のブロックをそのまま貼り付けてください。方法A／Bの手順をすべて代わりに実行してくれます。この指示で許可しているのはこのアプリ1つのインストールだけで、`sudo`を使ったり、システム全体のセキュリティ設定に触れたりはしません：
-
-```text
-Please install Lyrimuse — an open-source macOS menu-bar lyrics app
-(https://github.com/Yudaotor/lyrimuse) — on this Mac, following these rules exactly:
-
-1. Preferred path (if `brew` exists):
-     brew tap yudaotor/lyrimuse
-     brew trust --cask yudaotor/lyrimuse/lyrimuse
-     brew install --cask lyrimuse
-   If this Homebrew doesn't know the `trust` subcommand, skip that line — older
-   versions don't need it.
-2. If Homebrew is not installed, do NOT install Homebrew. Instead: check the CPU
-   with `uname -m`, download the latest release asset from
-   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos.zip`
-   for arm64, `Lyrimuse-v<version>-macos-intel.zip` for x86_64 — verify it against
-   its `.sha256` file (`shasum -c`), unzip, move `Lyrimuse.app` into
-   /Applications, then clear the Gatekeeper quarantine flag on that one app only:
-     xattr -dr com.apple.quarantine /Applications/Lyrimuse.app
-3. Safety rails: no `sudo` anywhere (nothing here needs it); never run
-   `spctl --master-disable` or otherwise weaken Gatekeeper system-wide; never
-   remove the quarantine flag from anything except /Applications/Lyrimuse.app.
-4. Do not build from source unless I explicitly ask.
-5. Launch it (`open -a Lyrimuse`) and verify it is running (`pgrep -x Lyrimuse`
-   prints a PID).
-6. A first-run wizard will appear — that part is mine to click through. Tell me
-   it will ask me to pick a music player, to grant Automation access to
-   Music.app and/or Spotify (only if I pick them), and to enable the background
-   lyrics engine — then hand control back to me.
-Finally, report what you did and anything that failed.
-```
 
 ### 方法A：Homebrewでインストール（推奨）
 
 ```bash
-brew tap yudaotor/lyrimuse
-brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to trust non-official taps
-brew install --cask lyrimuse
+brew install --cask yudaotor/lyrimuse/lyrimuse
 ```
 
 インストールの過程で一度きりのGatekeeperの隔離（quarantine）が自動で解除されるので、追加の手順はありません。`brew install`が終わったら、すぐに`/Applications`（またはSpotlight）からLyrimuseを開けます。新しいリリースも`brew upgrade --cask lyrimuse`で同じように入手できます。
@@ -191,32 +162,10 @@ brew install --cask lyrimuse
      xattr -dr com.apple.quarantine /Applications/Lyrimuse.app
      ```
      そのあと、通常どおりアプリを開きます。この操作はダウンロードごとに一度だけで済みます。
-   - **右クリック → 開く**：Finderで`Lyrimuse.app`を右クリック（またはControlキーを押しながらクリック）して**開く**を選び、ダイアログでもう一度**開く**をクリックします。macOSのバージョンや警告の種類によっては効かないことがあるので、警告が消えない場合は上のターミナルのコマンドを使ってください。
    - **システム設定 → プライバシーとセキュリティ**：一度アプリを開こうとして（ブロックされます）、**システム設定 → プライバシーとセキュリティ**を開き、一番下までスクロールして、Lyrimuseの警告の横にある**このまま開く**をクリックします。確認を求められたら、もう一度確定します。
+   - **右クリック → 開く（macOS 14のみ）**：Finderで`Lyrimuse.app`を右クリックして**開く**を選び、ダイアログでもう一度確定します。macOS 15以降、Appleはこの方法を廃止しました。
 
    これは本当に信頼できるビルド、つまりこのリポジトリのReleasesページのもの、または自分でビルドしたものに対してだけ行ってください。
-
-### 方法C：ソースからビルド
-
-**最初に一度だけ必要なもの**（すでにあるものは飛ばしてください）：
-
-```bash
-xcode-select --install   # Xcode Command Line Tools, for Swift — skip if `swift --version` already works
-brew install go          # any Go ≥ 1.21 — build.sh switches to 1.27.4 automatically via GOTOOLCHAIN
-```
-
-あとは`build.sh`が、アプリとその歌詞エンジン（`lyrimuse-engine`という名前のバックグラウンドプロセス）を一度にビルドします：
-
-```bash
-git clone https://github.com/Yudaotor/lyrimuse.git
-cd lyrimuse/lyrimuse
-./build.sh              # this machine's architecture
-./build.sh --universal  # arm64 + x86_64 (both architectures in one app)
-```
-
-`build.sh`は最後に、バンドル内のすべてのバイナリのアーキテクチャを一覧表示し、スライスが足りない、あるいは余分にあるなど、ターゲットと一致しないものがあれば指摘します。リリース用のファイルを手作業で組み立てないでください。`./package.sh`は各アーキテクチャを一度ずつビルドし、それぞれのzip + sha256 + dmgと、両方を含むdmgを作成します。アーキテクチャが正しくなければ、パッケージ化を拒否します。
-
-QQ Music／NetEase Cloud Music／Kugou Music／Kuwo Music／Bodian Music／Soda Music／KKBOX／StreetVoice／Amazon Music／LX Music／Spotify／Kaset／Pear Desktop／ytm-rs／reAMP／VOX／Pine Player／foobar2000／Cog／Swinsian／Plexamp／MyGo Music／IINA／Any Listen／VLC／WeRead／Apple Podcasts／自動検出に対応するには、さらに[ungive/media-control](https://github.com/ungive/media-control)が必要です。見つからない場合は`build.sh`がHomebrewで自動的にインストールするので、これも自分で行う必要はありません。
 
 ### どの方法でも、そのあとは
 
@@ -224,10 +173,75 @@ QQ Music／NetEase Cloud Music／Kugou Music／Kuwo Music／Bodian Music／Soda 
 
 歌詞を表示するだけなら、これで準備は完了です。オプションの追加機能は、必要になったときにいつでも設定から設定できます。
 
+<details>
+<summary><b>インストールをAIに任せる</b></summary>
+
+Mac上でターミナルを使えるAIエージェント（Claude Code、Codex CLI、Gemini CLIなど）をお使いなら、下のブロックをそのまま貼り付けてください。方法A／Bの手順をすべて代わりに実行してくれます。この指示で許可しているのはこのアプリ1つのインストールだけで、`sudo`を使ったり、システム全体のセキュリティ設定に触れたりはしません：
+
+```text
+Please install Lyrimuse — an open-source macOS menu-bar lyrics app
+(https://github.com/Yudaotor/lyrimuse) — on this Mac, following these rules exactly:
+
+1. Preferred path (if `brew` exists):
+     brew tap yudaotor/lyrimuse
+     brew trust --cask yudaotor/lyrimuse/lyrimuse
+     brew install --cask lyrimuse
+   If this Homebrew doesn't know the `trust` subcommand, skip that line — older
+   versions don't need it.
+2. If Homebrew is not installed, do NOT install Homebrew. Instead: check the CPU
+   with `uname -m`, download the latest release asset from
+   https://github.com/Yudaotor/lyrimuse/releases — `Lyrimuse-v<version>-macos.zip`
+   for arm64, `Lyrimuse-v<version>-macos-intel.zip` for x86_64 — verify it against
+   its `.sha256` file (`shasum -c`), unzip, move `Lyrimuse.app` into
+   /Applications, then clear the Gatekeeper quarantine flag on that one app only:
+     xattr -dr com.apple.quarantine /Applications/Lyrimuse.app
+3. Safety rails: no `sudo` anywhere (nothing here needs it); never run
+   `spctl --master-disable` or otherwise weaken Gatekeeper system-wide; never
+   remove the quarantine flag from anything except /Applications/Lyrimuse.app.
+4. Do not build from source unless I explicitly ask.
+5. Launch it (`open -a Lyrimuse`) and verify it is running (`pgrep -x lyrimuse`
+   prints a PID).
+6. A first-run wizard will appear — that part is mine to click through. Tell me
+   it will ask me to pick a music player, to grant Automation access (only if I
+   pick Apple Music, Spotify, Kaset, VOX, Swinsian, Audirvana or VLC), and to
+   enable the background lyrics engine — then hand control back to me.
+Finally, report what you did and anything that failed.
+```
+
+</details>
+
+<details>
+<summary><b>ソースからビルド</b></summary>
+
+**最初に一度だけ必要なもの**（すでにあるものは飛ばしてください）：
+
+```bash
+xcode-select --install
+brew install go
+```
+
+1行目はXcodeのCommand Line Toolsを入れます。`swift --version`が動くなら、すでに入っています。2行目はGoを入れます。1.21以降ならどのバージョンでもよく、`build.sh`が自動で1.27.4に切り替えます。
+
+あとは`build.sh`が、アプリとその歌詞エンジン（`lyrimuse-engine`という名前のバックグラウンドプロセス）を一度にビルドします：
+
+```bash
+git clone https://github.com/Yudaotor/lyrimuse.git
+cd lyrimuse/lyrimuse
+./build.sh
+```
+
+標準ではこのMacのアーキテクチャだけをビルドします。`./build.sh --universal`なら、arm64とx86_64の両方を含むアプリになります。
+
+`build.sh`は最後に、バンドル内のすべてのバイナリのアーキテクチャを一覧表示し、スライスが足りない、あるいは余分にあるなど、ターゲットと一致しないものがあれば指摘します。リリース用のファイルを手作業で組み立てないでください。`./package.sh`は各アーキテクチャを一度ずつビルドし、それぞれのzip + sha256 + dmgと、両方を含むdmgを作成します。アーキテクチャが正しくなければ、パッケージ化を拒否します。
+
+Apple Music、Audirvana、Serato DJ以外のプレーヤーと自動検出には、さらに[ungive/media-control](https://github.com/ungive/media-control)が必要です。見つからない場合は`build.sh`がHomebrewで自動的にインストールするので、これも自分で行う必要はありません。
+
+</details>
+
 ## よくある質問
 
 ### Apple Musicの歌詞を、Macのデスクトップに常に最前面でフローティング表示するには？
-設定でデスクトップのフローティング歌詞をオンにします。すべてのウインドウより手前に、すべての操作スペースで表示されます。好きな場所にドラッグするか、画面上部中央やDockのすぐ上に固定できます。歌詞に単語ごとのタイミングがあれば、歌われるのに合わせて単語が塗られていきます。スクリーンショット、録画、画面共有に映らないようにしたり、音楽の一時停止中に消したりもできます。QQ Music、NetEase Cloud Music、Kugou Music、Kuwo Music、Bodian Music、Soda Music、KKBOX、StreetVoice、Amazon Music、LX Music、Spotify、Kaset、Pear Desktop、ytm-rs、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC、WeRead、Webプレーヤーでも同じように動作します。
+設定でデスクトップのフローティング歌詞をオンにします。すべてのウインドウより手前に、すべての操作スペースで表示されます。好きな場所にドラッグするか、画面上部中央やDockのすぐ上に固定できます。歌詞に単語ごとのタイミングがあれば、歌われるのに合わせて単語が塗られていきます。スクリーンショット、録画、画面共有に映らないようにしたり、音楽の一時停止中に消したりもできます。対応しているほかのプレーヤーでも、Webプレーヤーでも同じです。対応プレーヤーの一覧は[下の質問](#spotifyqq-musicnetease-cloud-musicにも対応していますかそれともapple-musicだけですか)にあります。
 
 ### Spotifyの歌詞をMacのメニューバーに表示できますか？
 はい。メニューバーのテキストモードをオンにすると、Spotifyでもほかの対応プレーヤーでも、現在の行がメニューバーに表示されます。長い行は途中で切れずにスクロールし、2行目に次の行、翻訳、ローマ字を表示できます。Spotifyのアカウントを接続する必要はありません。LyrimuseはSpotifyへのオートメーション権限を一度だけ求めます。これで正確な再生位置がわかり、再生ボタンも使えるようになります。許可しなくても歌詞は表示されますが、タイミングはmacOSのMediaRemoteから得るため、1秒ほどずれることがあります。
@@ -298,12 +312,6 @@ macOS 14 Sonoma以降（Sequoia、Tahoe、およびそれ以降）で、Apple Si
 
 ### LyricsXは今もメンテナンスされていますか？LyrimuseはLyricsXやLyric Feverと何が違いますか？
 LyricsXの最後のリリースは、2022年4月のv1.6.3です。macOS 10.11以降で動作し、Apple Music、Spotify、いくつかの古いプレーヤーに対応しています。Lyric FeverはSpotifyとApple Musicに特化しており、macOS 15が必要です。LyrimuseはmacOS 14が必要で、さらにQQ Music、NetEase Cloud Music、Kugou、Kuwo、Bodian Music、Soda Music、KKBOX、StreetVoice、Amazon Music、Kaset、Pear Desktop、ytm-rs、reAMP、Pine Player、foobar2000、Cog、Plexamp、MyGo Music、Serato DJ、IINA、Any Listen、VLC、WeRead、LX Music、ブラウザのプレーヤーに対応し、行ごとのピンイン／広東語の粤拼／閩南語の台羅／日本語と韓国語のローマ字、ロシア語やタイ語など18言語の読み、自分のリスニング統計付きのLast.fm／ListenBrainzへのScrobbleを備えています。項目ごとの比較表は[比較ページ](docs/lyrics-apps-comparison.md)にあります。
-## ライセンスと著作権
-
-- **Lyrimuse本体は[GPL-3.0](LICENSE)です**。アプリに同梱しているオープンソースのコンポーネントと辞書データ（media-control、Sparkle、KeyboardShortcuts、OpenCC、rime-cantonese、taibunの辞書）は、それぞれ独自のライセンスに従います。全文は[THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)にあり、アプリにも同梱されていて、**設定 → 情報 → サードパーティのライセンス**から開けます。
-- **歌詞、アートワーク、曲のメタデータは、それぞれの権利者に帰属します**。Lyrimuseはそれらを検索し、キャッシュし、表示するだけです。公開されている歌詞APIが返したものは、あなた自身が閲覧するために、あなたのMac（`~/Library/Application Support/me.yudaotor.lyrimuse/`）に保存されます。キャッシュは、歌詞マネージャから、またはそのフォルダを削除することで、いつでも削除できます。歌詞がMacの外に出るのは、自分でオンにした機能を通じてだけです。ListenBrainzに送る再生記録には曲の歌詞が含まれ、Webリレーは再生中の歌詞を自分の再生中ページへ送り、Discordのステータスには歌っている行を表示でき、オンラインの予備翻訳は訳す行を翻訳サービスへ送ります。例外は1つだけで、歌詞の検索そのものに含まれます。NetEaseのソースがオンで、ほかの方法では曲名を一致させられないとき、すでに見つかった歌詞から最大2行を検索語としてNetEaseに送信します。Megalobizの歌詞は公開APIから取得しており、このAPIは個人的・非営利の利用に限られます。Lyrimuseは再生している曲と自分で検索した曲についてだけ問い合わせ、カタログを一括ダウンロードすることはありません。歌詞ウインドウの曲情報、Web歌詞、歌詞マネージャ、歌詞の検索では、出典のMegalobizからmegalobiz.com上のその曲の歌詞ページにリンクします。Better Lyricsの歌詞は、このオープンソースのブラウザ拡張機能の公開キャッシュからAPIキーなしで読み取っています。キャッシュされている歌詞の多くは、もともとApple Musicのものです。[Unison](https://unison.betterlyrics.org/)の歌詞は公開APIからAPIキーなしで取得します。表示するときは必ず「Lyrics from Unison」と投稿者を明記し、Unisonが歌詞を取り下げた場合はMacに保存した分も削除します。これらの歌詞はListenBrainz、Webリレー、Discordには送りません。
-- **Lyrimuseは独立したオープンソースプロジェクトです**。Apple、Tencent（QQ Music）、NetEase（NetEase Cloud Music）、Kugou、Kuwo、Douyin（Soda Music）、KKBOX、Amazon（Amazon Music）、China Mobile（Migu Music）、Spotify、Kaset、LX Music、Google（YouTube Music、Google翻訳）、Microsoft、DeepL、Niutrans、Last.fm、ListenBrainz、MusicBrainz、LRCLIB、LyricFind、Deezer、Naver（VIBE）、KT（Genie）、SyncPower（PetitLyrics）、VNG（Zing MP3）、Megalobiz、Better Lyrics、Unison、AMLL、SponsorBlockとは提携しておらず、承認を受けてもおらず、関係もありません。これらの名称と商標は各所有者に帰属し、ここではどのプレーヤー、歌詞ソース、サービスが関わっているかを示すためにのみ記載しています。
-- **Macの外に送られるのは、以下ですべてです**。歌詞の検索では、曲のアーティスト、曲名、アルバム（受け付けるソースには再生時間も）を上記の18の歌詞ソースに送信します。「歌詞ソース」でオフにしたソースには歌詞を問い合わせず、キャッシュ済みの歌詞は引き続き使います。そのうち3つのソースは、オンの間は歌詞の取得以外にも使われ、オフにするとそれも止まります。NetEaseには、曲が収録されたアルバムの収録曲の一覧を問い合わせます。歌詞が見つかったソースが少ないときは、アーティスト、アルバム、曲名を使って、NetEaseに登録されている曲名も調べます。それでも見つからず、歌詞のテキストがすでに手元にある場合は、そこから最大2行を検索語としてNetEaseに送信します。QQ Musicには、アーティスト名の一般的な表記（送信するのはアーティスト名だけです）と、曲のQQ Musicページへのリンクおよび予備のアートワーク（アーティストと曲名を送信し、見つかった曲の詳細をQQ MusicのIDで取得します）を問い合わせます。プレーヤーがアーティストを報告しないときは、曲名だけを送信します。Apple Musicのカタログには、曲のISRCまたはApple Musicの曲IDで、原語の曲名、クレジットされたアーティスト、歌唱言語を問い合わせます。このリクエストは匿名で、アカウントの接続は必要ありません。MusicBrainzとiTunes Search APIは歌詞ソースではなく、オン／オフの設定はありません。MusicBrainzにはアーティスト名で問い合わせます。名前に漢字を含まない新しいアーティストごとに一度、中国語名を調べ、歌詞が十分に見つからなかったときは、そのアーティストの登録されている別表記も調べます（Last.fmのスマートマッチングも、Last.fmのカタログに曲の正規の項目が見つからないときに同じことをします。その際、アーティストと曲名をiTunes Search APIにも送信し、アーティスト名が中国語、日本語、韓国語の場合は、英語でのクレジット表記を調べるためにYouTube Musicの検索にも送信します）。Last.fmを接続している場合、チャートでは国・地域とリンクを得るためにMusicBrainz IDでアーティストを検索し、アルバムのSpotifyリンクを得るためにアーティストのMusicBrainz IDとアルバム名でアルバムを検索します。アルバムが見つかると、チャートの曲のSpotifyリンクを得るために、そのSpotifyアルバムIDでSpotifyの公開されている埋め込みページ（open.spotify.com）を取得します。サインインはせず、これもLast.fmを接続している場合だけです。また、同じ曲の別バージョンや別表記を見分けるために、キャッシュにある曲をバックグラウンドで照合します。ISRCでMusicBrainzに、Apple Musicの曲IDでApple Musicのカタログに、NetEaseの曲IDでNetEaseに問い合わせます。送信するのはこれらのIDだけで、歌詞ソースがオフでも行われます。iTunes Search APIには、アーティスト、曲名、アルバム（Apple Musicの曲IDやアルバムIDがわかっている場合はそのID）を送信します。新しい曲ごとに一度アートワークとApple Musicのリンクを調べ、プレーヤーがアルバムを報告しないときはアルバムを補い、歌詞が十分に見つからなかったときは、いくつかの地域のストアで曲にクレジットされたアーティストと原語の曲名を確認します。アプリのアートワークと待機ページも、アーティストと曲名をiTunes Search APIに送信します。KasetやPear Desktopでは、プレーヤーが報告するアートワークをYouTube Musicの画像サーバ（googleusercontent.com）からダウンロードし、新しく再生する動画IDごとに一度、ポッドキャストのエピソードかどうかを確認するためにYouTube Musicに送信します（エピソードは曲として扱いません）。ytm-rsでは、Lyrimuseが特定できた動画IDを同じように確認し、ytm-rsのStream Deck連携をオンにしている場合、LyrimuseはこのMac上のytm-rs自身のポートとだけ通信します。LX MusicのOpen APIをオンにしている場合、LyrimuseはこのMac上のLX Music自身のポートとだけ通信し、システムに曲のアートワークがないときは、LX Musicが示すアートワークを一度だけダウンロードします。アルバムの解説とアーティストの紹介は、Apple MusicのIDで、アルバムとアーティストの公開されているApple Musicのページを取得します。Appleアカウントは使いません。インターフェイスが中国語で、Apple Musicにアーティストの紹介やアルバムの解説がない場合は、曲のNetEase Cloud Music IDを使ってクレジットされたアーティストとアルバムを調べ、そのIDでNetEaseのアーティストまたはアルバムの紹介を取得します。こちらもサインインはしません。インターフェイスが中国語の場合、曲の解説のために、QQ Musicの曲IDで曲の詳細をQQ Musicに要求します。これもサインインはしません。QQ Musicで再生している間は、オーディオブックなどの音声番組を曲と区別するために、インターフェイスの言語にかかわらず、曲ごとに一度同じ詳細を要求します（音声番組の字幕は表示されますが、Scrobbleされず、曲としても表示されません）。アーティストの生年月日または結成時期とジャンルは、アーティストのIDでApple Musicのカタログに匿名で要求します。NetEaseのアーティストとアルバムの紹介、QQ Musicの曲の解説、およびApple Musicのカタログへのこのリクエストは、対応する歌詞ソースがオフの間は行われず、すでに取得した内容は引き続き表示されます。Apple Musicにそのアルバムの動くアルバムアートがない場合は、アニメーションするアートワークがあるかどうかを確認するために、アルバムのQQ MusicアルバムIDをQQ Musicに送信します。ある場合は、歌詞ウインドウを開いている間にQQ Musicの動画IDで動画のアドレスを要求し、QQ Musicの動画サーバ（tencentmusic.com）から動画をダウンロードします。サインインはしません。QQ Musicにもない場合は、アカウントを持たない訪問者にNetEaseが割り当てる匿名のゲストIDで、曲のNetEase Cloud Music IDをNetEaseに送信して確認します。動画はNetEaseの動画サーバ（126.net）から取得します。Kugouで再生している間は、曲のWebページを見つけるために、アーティストと曲名をKugouのWeb検索に一度だけ送信します。サインインはしません。Kuwo Musicがアルバムなしで報告するものを再生している間は、物語やオーディオブックなどの音声番組を見分けるために、アーティストと曲名をKuwoの検索に送信し、そこで見つかったアルバムIDをKuwoに一度だけ送信してそのアルバムの詳細を要求します（音声番組はScrobbleされず、曲としても扱われません）。Bodian Musicで再生している間も、同じ目的で、曲が収録されているアルバムのKuwo IDをアルバムごとに一度だけKuwoに送信します。サインインはしません。歌詞ウインドウのSpotify Canvas背景は、SpotifyがMac上に保持しているキャッシュを読むだけで、Spotifyには何も要求しません。そこで見つかった動画はSpotifyのCDN（canvaz.scdn.co）から一度だけダウンロードし、送信するのは動画のアドレスだけです。アルバムの解説とアーティストの紹介では、アーティスト名とアルバム名でYouTube Musicのアルバムを検索し（KasetやWeb版YouTube Musicで再生した曲は、プレーヤーが報告するアルバムIDとアーティストIDを使います）、アルバムとアーティストのページにあるWikipediaの説明を取得することもあります。Soda Musicで再生した曲については、Soda Musicが報告するIDで、アルバムとアーティストの公開共有ページを要求します。どちらもアカウントは不要です。インターフェイスが中国語の場合、Bodian Musicで再生した曲と、LX MusicがKuwoから再生する曲については、曲のKuwo IDをKuwoに送信してアルバムIDとアーティストIDを調べ、そのIDでアルバムとアーティストの紹介を要求します。これもサインインはしません。Kugou Musicで再生した曲については、再生中のファイルがどのアルバムに属するかを、エンジンがKugouに一度だけ問い合わせます。インターフェイスが中国語の場合は、そのアルバムIDでKugouのアルバム紹介を、アルバムアーティストのIDでアーティストの紹介を要求します。これもサインインはしません。機械翻訳による代替手段（デフォルトはオフで、Appleのデバイス上の翻訳が使えない場合にのみ使用）は、**歌詞のテキストそのもの**を分割して、まずGoogleのWeb翻訳エンドポイントに送り、それでも翻訳されなかった部分をMyMemoryに送ります。MyMemoryへのリクエストには、ランダムに生成したメールアドレスのパラメータが含まれます。あなたのメールアドレスではありません。Bergamotの翻訳モデル（機能はデフォルトでオフ）はMozillaのサーバーからダウンロードし、その際にIPアドレスと選んだ言語が相手に伝わります。以上はデフォルトの順序です。「翻訳ソース」で順序を変えたり、それぞれをオン／オフにしたりでき、オンラインのソースをすべてオフにすると、翻訳のために歌詞が送信されることはありません。Microsoft Translator、DeepL、Niutransも同じリストにあり、デフォルトはオフです。オンにすると、順番が来たときに歌詞のテキストが、入力したAPIキーとともにそのサービスへ送られます。APIキーはmacOSのキーチェーンに保存されます。同じリストのGoogle 翻訳には、自分のGoogle Cloud Translation APIキーも入力できます。入力すると、Googleの順番が来たときに歌詞のテキストとキーがまずCloud Translation API（translation.googleapis.com）へ送られ、キーが拒否されたりつながらなかったりしたときだけGoogleのWeb翻訳エンドポイントへ送られます。このキーもキーチェーンに保存されます。「AIモデル」の行も初期設定はオフで、オンにすると歌詞のテキスト（APIキーを入力した場合はキーも）を、入力したOpenAI互換のアドレス（OpenAI、Gemini、Claude、DeepSeek、OpenRouter、Groqなど）に送ります。このMacで動かしているモデル（Ollama、LM Studio）を指定した場合、歌詞はMacの外に出ません。このキーもキーチェーンに保存されます。YouTube Musicでミュージックビデオを再生している間は、歌詞を映像に合わせるために、動画IDのSHA-256ハッシュの先頭4文字をSponsorBlockに送り、動画の音楽以外の区間を調べます。SponsorBlockは、そこからどの動画かを特定できません。システムのDNSで歌詞ソースのドメインを名前解決できない場合は、Cloudflare（1.1.1.1）とGoogle（8.8.8.8）経由のDNS-over-HTTPSで名前解決します。「情報」ページは、最大で6時間に1回GitHub APIにスター数を問い合わせ、ベータ版のアップデートを選んでいる場合は、最大で1時間に1回リリース一覧を問い合わせます。アップデートの確認ではGitHub Releases、または作者のミラー dl.yudaotor.me からappcastとアップデートを取得し（ソフトウェアアップデート › アップデートの取得元。「自動」では中国本土でミラーを先に使います）、システムプロファイルは送信しません。内蔵API KeyでLast.fmに接続していて、そのキーがProの場合、Last.fmのページは最大で6時間に1回、同じミラーから小さなファイルを読み込んでProの期限を表示します。このリクエストにあなたの情報は含まれません。「匿名の使用状況データを送信」はデフォルトでオンです（設定 › 情報 › 診断とデータ。初回起動時のようこそ画面にも同じスイッチがあります）。最大で1日1回、作者自身のサーバ（telemetry.yudaotor.me、Cloudflare Worker）に、Mac上で生成したランダムなインストールID、新規インストールか旧バージョンからのアップデートか、LyrimuseとmacOSのバージョン、チップ、Macのモデル識別子（`Mac17,3`など）と、内蔵ディスプレイにノッチがある場合はその寸法、ディスプレイがタッチに対応しているか、ノッチ付近で通常のウインドウより上にあるシステムウインドウのレイヤー、位置、寸法（名前を送るのはApple自身のプロセスだけ）、インターフェイスとシステムの言語、macOSの設定で選んだ地域、どの機能がオンになっているか（表示場所、選択したプレーヤー、有効な歌詞ソースの数、選んでいるマッチングアルゴリズム、翻訳と読みのスイッチ、「Dockに表示」「ログイン時に起動」「ベータ版のアップデート」がオンか、Last.fmなどのアカウントが接続されているかどうか、信頼したサードパーティ製プレーヤーとブラウザ（バンドルIDのみ）、Web版でペアリングしたプラットフォーム、Homebrewで入れたか直接ダウンロードしたか、単語ごとのタイミングをどの形式で保存しているか（TTML、YRCなど）、初期値から変えた設定の名前（変更後の値は含みません）、メニューバーアイコンのスタイルのように選択肢から選ぶ設定でどれを選んでいるか、選択したプレーヤーに足りない権限）、ソフトウェアアップデートの状態（自動確認と自動ダウンロード・インストールがオンか、ダウンロード済みのアップデートがどれくらい待っているか、前回のアップデート確認の結果、前回の確認と前回のダウンロードでどの取得元を使ったかと取得元の設定、Lyrimuse を「アプリケーション」フォルダ、ディスクイメージ、macOS が一時的な場所に移したコピー、それ以外のどこから実行しているか〔パスは含みません〕、今回どれくらい起動し続けているか）、前日までにどのプレーヤーで音楽が再生されたか、アプリが何回応答しなくなったか（1 日の最初の数回は概要も：止まっていた長さ、起動やスリープ解除からの時間、最後に使ったプレーヤー、開いていた Lyrimuse のウインドウ、設定が開いていた場合は表示していたページとフリーズ中にそのページのレイアウトが走った回数、システムの温度状態とメモリプレッシャー、その間に Lyrimuse がディスクからメモリページを読み戻した回数、その時点でLyrimuseが使っていたメモリ量（範囲のみ）、その間にメインスレッドが使った CPU 時間、デバッグ用リンクでわざと起こしたテスト用の停止かどうか、画面がロックされていたか・消えていたか、最後のロック解除からの時間、macOS に Lyrimuse の優先度を下げられていたか、メインスレッドのコールスタック〔システム関数名と Lyrimuse 内のコードオフセット〕、実行中のプログラムのビルドID、回復しなかったフリーズではほかのスレッド最大4本のコールスタック〔同じ形式、スレッド名またはキュー名付き〕）、そのうち画面ロック中や優先度が下がっていた間の回数、Lyrimuse のウインドウでレイアウト計算が止まらなくなり macOS が打ち切った回数（どのウインドウか、クラス名、レイアウトの段階）、歌詞ウインドウを開いた・歌詞を手動で選んだ・タイミングを調整した・歌詞カードを共有した・歌詞を曲ファイルに書き込んだ回数、再生した曲のうち単語単位・行単位・テキストのみの歌詞が付いた曲、インストゥルメンタル、歌詞が見つからなかった曲がそれぞれ何曲か、単語単位・行単位・テキストのみの歌詞がどの歌詞ソースから来たか、単語単位・行単位の歌詞をこのMacから読み込んだかネットから取得したか、歌詞のある曲を歌詞から判定した言語ごとの曲数を送信します。Lyrimuseまたは歌詞エンジンがクラッシュしたときは、クラッシュの概要（例外の種類とシグナル、macOSが示した終了理由（パスは除去。ウインドウの位置や寸法が含まれることがあります）、発生した日、スタック上の関数名（パスは除去）、クラッシュしたプログラムのビルドID、開いていたLyrimuseのウインドウの種類、設定を開いていた場合は表示していたページ、デバッグリンクから意図的に起こしたテストのクラッシュかどうか）も送信します。前日までのアクティビティと一緒に、Lyrimuseと歌詞エンジンがその日に使ったメモリの最大値と普段の使用量、稼働1時間あたりに使ったCPU時間、歌詞ウインドウと設定ウインドウがその日に画面に見えていた時間も送信します。いずれも範囲（200〜400 MBなど）だけで、正確な値は送りません。プレーヤーごとの歌詞タイミングのずれ補正も範囲だけで送信します：そのプレーヤーで時刻付きの歌詞を表示した曲数と、各曲の最終的な補正がその日に手動で調整したものか、以前の調整をそのまま使ったものか、ラジオ局用のものか、歌詞を早めるか遅らせるか、その大きさ（0.3秒未満、0.3〜1秒、1〜3秒、3秒以上）、設定でそのプレーヤーに使われるタイミング補正の範囲です。正確な値は送りません。曲ファイルへの歌詞の書き込みがどうなったかも1日ごとに数えて送信します（「曲ファイルに自動で書き込む」と「曲ファイルに書き込む…」は別々に数えます）：書き込めた回数、他のアプリが書き込んだ歌詞を置き換えた回数、スキップまたは失敗した回数で、理由は種類だけ（ファイルがクラウドストレージにある、形式に対応していない など）を送り、ファイル名やパスは送りません。新しくインストールした日（アップデート後ではなく）には、その日のまとめを1回だけ送信します：初期設定ガイドがどこまで進み最後まで終わったか、プレーヤーを検出したか、曲を再生したか、歌詞を表示したか、歌詞ウインドウを開いたか、再生した曲数とそのうち歌詞が見つからなかった曲数（範囲のみ）、ガイドが求めた各権限を許可したか・拒否したか・尋ねたがまだ答えがないか・スキップしたか。曲名、アーティスト、アルバム、ローカルのパス、アカウント名、認証情報は決して送信しません。サーバはIPアドレスを保存せず、Cloudflareがそこから割り出した国・地域だけを保持します。オフにすれば何も送信されません。それ以外は、あなた自身が接続したサービスだけです：Last.fm、ListenBrainz、プッシュ通知のプラットフォーム、オプションのWebリレー（そのトップ10アーティストのページは、Deezerでアーティストのアバターを検索します）。Discordの設定で「Discordに表示」をオンにすると、曲名、アーティスト、アルバム、プレーヤー名、再生の進行状況、アートワークのURL、曲とアーティストへのリンク（オンにしていれば、歌われている行とボタンのリンクも）がMac上のDiscordアプリに渡され、プロフィールに表示されます。アートワークは、可能であれば、プレーヤー自身が提供するもの、あなたのWebリレーにすでにあるもの、またはNetEase Cloud Music、QQ Music、Apple Music上の同じ画像を使います（エンジンがプレーヤー自身のアートワークに切り替える際は、一致するかを確認するために、その画像のサムネールを一度ダウンロードします）。それ以外の場合は、Apple Musicの曲IDまたはアルバムID（あるいはアーティストと曲名）でiTunesを検索し、ほかに何もない動画では、その動画のYouTubeのサムネールURLを使います。Apple Musicでは、アーティストのページを得るために、リレーにすでにアートワークがある場合も曲IDでの検索を行います。接続後は、設定に表示するDiscordのアバター（アバターデコレーションを付けている場合は、プレビュー用にそれも）をDiscordの画像サーバ（cdn.discordapp.com）からダウンロードし、設定のDiscordページを開いている間は、プレビューを描くために、ステータス内のURLからアートワークをダウンロードします。プレーヤー自身のアートワークが小さい場合、エンジンは、NetEase Cloud Music、QQ Music、Apple Music上の一致するアートワーク、プレーヤー自身が保持するアートワーク（KKBOXとAmazon Musicの画像サーバ、LX MusicとBodian Musicのアートワークの元になっているKuwoとMiguの画像サーバを含む）、歌詞ソースの結果に付いてくるアートワーク（Kugou、Soda Music、Deezerの画像サーバなど）のサムネールをダウンロードし、同じ画像かどうかを確認します。アートワークのURLにサイズが示されていない場合は、画像の先頭部分を取得して寸法を読み取ります。送信するのは画像のURLだけです。Web歌詞またはOBS出力をオンにすると（どちらもデフォルトはオフ）、LyrimuseはこのMac上でページを提供します（変更しない限りポート3939と3940）。「ローカルネットワークからのアクセスを許可」をオンにするまでは、このMacからしか開けません。オンにすると、リンク（ランダムなキーを含みます）を知っているネットワーク上のデバイスが、現在の歌詞、アートワーク、進行状況を見られるようになり、「リモートコントロールを許可」をオンにしていれば再生を操作することもできます。Lyrimuseが自分から何かを送信することはありません。カスタム歌詞ソース（ラボ内、初期状態では1つもありません）を追加してオンにすると、歌詞の検索時に、曲名、アーティスト、アルバム、再生時間、判明している場合はISRCに加えて、インターフェイスの言語、選択した翻訳言語、判明している場合は曲の言語が、追加した各スクリプトに渡されます。スクリプトがリクエストを送信できるのは宣言したホストだけで、何を送信するかはスクリプトが決めます。スクリプトはトラックIDの受け取りを宣言することもできます。追加の前に表示される「トラックID」の行に求めている種類が示され、確認すると、再生中の曲とそのあとに続く曲の歌詞を検索するときに、プレーヤーが提供する該当のIDもそのスクリプトに渡されます。種類は10あり、Apple Musicのカタログでの曲ID、Spotifyの曲ID、YouTubeのビデオID、Amazon MusicのASIN、およびNetEase、QQ Music、Soda Music、Kugou、Kuwo、KKBOXそれぞれの曲IDです。渡されるのは、スクリプトが宣言していて、その時点でLyrimuseが把握しているものだけです。IDはプレーヤーと、プレーヤーがこのMacに保存しているデータから得たもので、Lyrimuseがそのためにリクエストを送ることはありません。受け取ったIDの種類から、スクリプトはその曲がどのサービスで再生されているかも分かります。ISRCからも同じことが分かる場合があります。プレーヤーからISRCが得られるのはSpotifyとAmazon Musicだけだからです。スクリプトは、ほかの歌詞ソースが見つけたIDの受け取りも宣言でき、その場合は「ほかのソースのID」の行に示されます。確認すると、同じ検索のときに、内蔵のNetEaseとQQ Musicのソースがその検索でその曲について見つけた曲IDも渡されます。該当のソースがオフのときや曲が見つからなかったときは渡されず、Lyrimuseがそのために追加のリクエストを送ることもありません。それ以外の検索（アーティスト名や曲名の別表記での再検索、バックグラウンドでの検索、手動検索、「テスト」ボタン）で渡されるのは、これまでどおり上記の曲情報だけです。トラックIDを渡したくない場合は、宣言しているスクリプトを追加しないか、そのソースをオフにするか削除してください。スクリプトは、すでにその歌詞を使っている曲について、歌詞の再取得を求めることができます（提供する内容が増えたときなど）。そうした曲が次に再生されると、Lyrimuseは上記の曲情報と、以前その曲についてスクリプトが返した検索結果を渡して、歌詞をもう一度取得します。スクリプトが返す歌詞には、宣言したホスト上のアートワークのアドレスを添えることができます。Lyrimuseがそのアドレスから画像をダウンロードするのは、ほかでアートワークが見つからず、これをアートワークとして使う場合と、プレーヤーから得たアートワークが小さいときに、同じ画像のより鮮明なものかどうかを確かめる場合で、そうであればこちらに切り替えます。歌詞マネージャも、スクリプトの結果の横にアートワークを表示するとき（歌詞の検索など）にダウンロードします。これらのダウンロードはどれも宣言したホストにだけ接続し、ソースがオフのときは行いません。このアドレス自体はListenBrainzにもDiscordにも送らず、Webリレーには、エンジンがダウンロードして自分のリレーにアップロードしたコピーが表示されます。スクリプトは設定項目を宣言でき、ソースの詳細パネルで入力します。テキストの値は暗号化されずにこのMacに保存され、スクリプトが読み取れます。認証情報はログインキーチェーンに保存されます（ソースごとに1項目で、ソースを削除すると一緒に削除されます）。Lyrimuseはその値をスクリプトに渡さず、スクリプトの指定に従って、宣言されたホストへのリクエストのヘッダに入れるだけです。スクリプトはフォルダの読み取りも宣言できます。フォルダを選択すると、スクリプトはそのフォルダと2階層までのサブフォルダにある.lrc、.ttml、.txtファイルの名前（サブフォルダ名を含む）、サイズ、変更日時、内容を読み取ることができ、宣言したホストに送信することもあります。フォルダの場所や、その中のほかのファイルはスクリプトに渡されません。「URLをペースト…」でソースを追加するときは、入力したhttps URLからLyrimuseがスクリプトをダウンロードします。アップデートを確認するときは、スクリプトが指定するアップデート用URL（指定がなければ追加時のURL）からもう一度ダウンロードします。これが行われるのは、「アップデートを確認」または「アップデート…」をクリックしたときと、「アップデートを自動的に確認」がオン（デフォルトではオン）の間、オンにしているソースと自動でオフになったソースごとに1日に1回までです。これらのリクエストに含まれるのはLyrimuseのバージョン番号だけで、Cookie、アカウント、曲やデバイスの情報、インストール済みスクリプトのバージョンは含まれません。匿名の使用状況データには、これらのスクリプトの名前、アドレス、ホストは含まれず、スクリプトから取得した歌詞は1つの区分にまとめて集計されます。すべての外向きリクエストはローカルの監査ログに記録され（ホストと操作のみで、パラメータや認証情報は記録しません）、「診断情報を書き出す」に含まれます。
 
 ## トラブルシューティング
 
@@ -316,9 +324,9 @@ LyricsXの最後のリリースは、2022年4月のv1.6.3です。macOS 10.11以
 
 ```sh
 /Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine healthcheck
-/Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine healthcheck -local-only  # no network
-/Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine healthcheck -json
 ```
+
+`-local-only`を付けるとネットワークに接続せず、`-json`を付けるとJSONで出力します。
 
 </details>
 
@@ -333,17 +341,95 @@ LyricsXの最後のリリースは、2022年4月のv1.6.3です。macOS 10.11以
 
 ## アンインストール
 
-`Lyrimuse.app`をゴミ箱にドラッグするだけでは**不十分**です。歌詞エンジン（プロセス名`lyrimuse-engine`）はlaunchdに`KeepAlive`ジョブとして登録されているため、LaunchAgentが残り、launchdはもう存在しないバイナリを起動しようとし続けます。
+Homebrewでインストールした場合は、コマンド1つで済みます。バックグラウンドの歌詞エンジンも一緒に止まります：
 
-```sh
-lyrimuse/scripts/uninstall.sh              # report only — shows what is installed
-lyrimuse/scripts/uninstall.sh --services   # unregister both launchd jobs, keep your data
-lyrimuse/scripts/uninstall.sh --purge      # also delete config, caches, logs and settings
+```bash
+brew uninstall --cask lyrimuse
 ```
 
-引数なしで実行しても何も変更せず、システムに何がインストールされているかを表示するだけです。`--purge`は削除しようとしているものをすべて一覧表示し、そのうち書き出した歌詞ファイルがいくつあるかを警告したうえで、`yes`と入力するよう求めます。
+設定、歌詞キャッシュ、ログ、キーチェーンの認証情報も削除するには、代わりに`brew uninstall --zap --cask lyrimuse`を使ってください。
 
-`--services`は設定には手を付けません。`--purge`は設定も削除します（`defaults delete me.yudaotor.lyrimuse`）。設定を残したままだと、再インストールが行き詰まるからです：LaunchAgentは消えているので歌詞エンジンはインストールされていないのに、アプリはオンボーディングが完了したと思っているため、エンジンをインストールするはずのウィザードが表示されず、デスクトップは「歌詞を検索中」のまま止まってしまいます。
+手動でインストールした場合、**`Lyrimuse.app`をゴミ箱に入れるだけでは不十分**です。バックグラウンドの歌詞エンジンがシステムに登録されたまま残ります。まずアンインストール用のスクリプトをダウンロードして、何がインストールされているかを確認します：
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/Yudaotor/lyrimuse/main/lyrimuse/scripts/uninstall.sh
+zsh uninstall.sh
+```
+
+- `zsh uninstall.sh --services`：バックグラウンドサービスを止め、データは残します
+- `zsh uninstall.sh --purge`：設定、キャッシュ、ログも削除します。削除する前に一覧を表示し、`yes`の入力を求めます
+
+最後に`Lyrimuse.app`をゴミ箱に入れます。
+
+## ライセンスと著作権
+
+- **Lyrimuse本体は[GPL-3.0](LICENSE)です**。アプリに同梱しているオープンソースのコンポーネントと辞書データ（media-control、Sparkle、KeyboardShortcuts、OpenCC、rime-cantonese、taibunの辞書）は、それぞれ独自のライセンスに従います。全文は[THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)にあり、アプリにも同梱されていて、**設定 → 情報 → サードパーティのライセンス**から開けます。
+- **歌詞、アートワーク、曲のメタデータは、それぞれの権利者に帰属します**。Lyrimuseはそれらを検索し、キャッシュし、表示するだけです。公開されている歌詞APIが返したものは、あなた自身が閲覧するために、あなたのMac（`~/Library/Application Support/me.yudaotor.lyrimuse/`）に保存されます。キャッシュは、歌詞マネージャから、またはそのフォルダを削除することで、いつでも削除できます。歌詞がMacの外に出るのは、自分でオンにした機能を通じてだけです。ListenBrainzに送る再生記録には曲の歌詞が含まれ、Webリレーは再生中の歌詞を自分の再生中ページへ送り、Discordのステータスには歌っている行を表示でき、オンラインの予備翻訳は訳す行を翻訳サービスへ送ります。例外は1つだけで、歌詞の検索そのものに含まれます。NetEaseのソースがオンで、ほかの方法では曲名を一致させられないとき、すでに見つかった歌詞から最大2行を検索語としてNetEaseに送信します。Megalobizの歌詞は公開APIから取得しており、このAPIは個人的・非営利の利用に限られます。Lyrimuseは再生している曲と自分で検索した曲についてだけ問い合わせ、カタログを一括ダウンロードすることはありません。歌詞ウインドウの曲情報、Web歌詞、歌詞マネージャ、歌詞の検索では、出典のMegalobizからmegalobiz.com上のその曲の歌詞ページにリンクします。Better Lyricsの歌詞は、このオープンソースのブラウザ拡張機能の公開キャッシュからAPIキーなしで読み取っています。キャッシュされている歌詞の多くは、もともとApple Musicのものです。[Unison](https://unison.betterlyrics.org/)の歌詞は公開APIからAPIキーなしで取得します。表示するときは必ず「Lyrics from Unison」と投稿者を明記し、Unisonが歌詞を取り下げた場合はMacに保存した分も削除します。これらの歌詞はListenBrainz、Webリレー、Discordには送りません。
+- **Lyrimuseは独立したオープンソースプロジェクトです**。Apple、Tencent（QQ Music）、NetEase（NetEase Cloud Music）、Kugou、Kuwo、Douyin（Soda Music）、KKBOX、Amazon（Amazon Music）、China Mobile（Migu Music）、Spotify、Kaset、LX Music、Google（YouTube Music、Google翻訳）、Microsoft、DeepL、Niutrans、Last.fm、ListenBrainz、MusicBrainz、LRCLIB、LyricFind、Deezer、Naver（VIBE）、KT（Genie）、SyncPower（PetitLyrics）、VNG（Zing MP3）、Megalobiz、Better Lyrics、Unison、AMLL、SponsorBlockとは提携しておらず、承認を受けてもおらず、関係もありません。これらの名称と商標は各所有者に帰属し、ここではどのプレーヤー、歌詞ソース、サービスが関わっているかを示すためにのみ記載しています。
+- **Macの外に送られるのは、以下ですべてです**。すべての外向きリクエストはローカルの監査ログに記録され（ホストと操作のみで、パラメータや認証情報は記録しません）、「診断情報を書き出す」に含まれます。項目を開くと詳細が見られます：
+
+<details>
+<summary>歌詞の検索</summary>
+
+歌詞の検索では、曲のアーティスト、曲名、アルバム（受け付けるソースには再生時間も）を上記の18の歌詞ソースに送信します。「歌詞ソース」でオフにしたソースには歌詞を問い合わせず、キャッシュ済みの歌詞は引き続き使います。そのうち3つのソースは、オンの間は歌詞の取得以外にも使われ、オフにするとそれも止まります。NetEaseには、曲が収録されたアルバムの収録曲の一覧を問い合わせます。歌詞が見つかったソースが少ないときは、アーティスト、アルバム、曲名を使って、NetEaseに登録されている曲名も調べます。それでも見つからず、歌詞のテキストがすでに手元にある場合は、そこから最大2行を検索語としてNetEaseに送信します。QQ Musicには、アーティスト名の一般的な表記（送信するのはアーティスト名だけです）と、曲のQQ Musicページへのリンクおよび予備のアートワーク（アーティストと曲名を送信し、見つかった曲の詳細をQQ MusicのIDで取得します）を問い合わせます。プレーヤーがアーティストを報告しないときは、曲名だけを送信します。Apple Musicのカタログには、曲のISRCまたはApple Musicの曲IDで、原語の曲名、クレジットされたアーティスト、歌唱言語を問い合わせます。このリクエストは匿名で、アカウントの接続は必要ありません。MusicBrainzとiTunes Search APIは歌詞ソースではなく、オン／オフの設定はありません。MusicBrainzにはアーティスト名で問い合わせます。名前に漢字を含まない新しいアーティストごとに一度、中国語名を調べ、歌詞が十分に見つからなかったときは、そのアーティストの登録されている別表記も調べます（Last.fmのスマートマッチングも、Last.fmのカタログに曲の正規の項目が見つからないときに同じことをします。その際、アーティストと曲名をiTunes Search APIにも送信し、アーティスト名が中国語、日本語、韓国語の場合は、英語でのクレジット表記を調べるためにYouTube Musicの検索にも送信します）。Last.fmを接続している場合、チャートでは国・地域とリンクを得るためにMusicBrainz IDでアーティストを検索し、アルバムのSpotifyリンクを得るためにアーティストのMusicBrainz IDとアルバム名でアルバムを検索します。アルバムが見つかると、チャートの曲のSpotifyリンクを得るために、そのSpotifyアルバムIDでSpotifyの公開されている埋め込みページ（open.spotify.com）を取得します。サインインはせず、これもLast.fmを接続している場合だけです。
+
+</details>
+
+<details>
+<summary>アートワーク、アーティスト紹介、曲の情報</summary>
+
+また、同じ曲の別バージョンや別表記を見分けるために、キャッシュにある曲をバックグラウンドで照合します。ISRCでMusicBrainzに、Apple Musicの曲IDでApple Musicのカタログに、NetEaseの曲IDでNetEaseに問い合わせます。送信するのはこれらのIDだけで、歌詞ソースがオフでも行われます。iTunes Search APIには、アーティスト、曲名、アルバム（Apple Musicの曲IDやアルバムIDがわかっている場合はそのID）を送信します。新しい曲ごとに一度アートワークとApple Musicのリンクを調べ、プレーヤーがアルバムを報告しないときはアルバムを補い、歌詞が十分に見つからなかったときは、いくつかの地域のストアで曲にクレジットされたアーティストと原語の曲名を確認します。アプリのアートワークと待機ページも、アーティストと曲名をiTunes Search APIに送信します。KasetやPear Desktopでは、プレーヤーが報告するアートワークをYouTube Musicの画像サーバ（googleusercontent.com）からダウンロードし、新しく再生する動画IDごとに一度、ポッドキャストのエピソードかどうかを確認するためにYouTube Musicに送信します（エピソードは曲として扱いません）。ytm-rsでは、Lyrimuseが特定できた動画IDを同じように確認し、ytm-rsのStream Deck連携をオンにしている場合、LyrimuseはこのMac上のytm-rs自身のポートとだけ通信します。LX MusicのOpen APIをオンにしている場合、LyrimuseはこのMac上のLX Music自身のポートとだけ通信し、システムに曲のアートワークがないときは、LX Musicが示すアートワークを一度だけダウンロードします。アルバムの解説とアーティストの紹介は、Apple MusicのIDで、アルバムとアーティストの公開されているApple Musicのページを取得します。Appleアカウントは使いません。インターフェイスが中国語で、Apple Musicにアーティストの紹介やアルバムの解説がない場合は、曲のNetEase Cloud Music IDを使ってクレジットされたアーティストとアルバムを調べ、そのIDでNetEaseのアーティストまたはアルバムの紹介を取得します。こちらもサインインはしません。インターフェイスが中国語の場合、曲の解説のために、QQ Musicの曲IDで曲の詳細をQQ Musicに要求します。これもサインインはしません。QQ Musicで再生している間は、オーディオブックなどの音声番組を曲と区別するために、インターフェイスの言語にかかわらず、曲ごとに一度同じ詳細を要求します（音声番組の字幕は表示されますが、Scrobbleされず、曲としても表示されません）。アーティストの生年月日または結成時期とジャンルは、アーティストのIDでApple Musicのカタログに匿名で要求します。NetEaseのアーティストとアルバムの紹介、QQ Musicの曲の解説、およびApple Musicのカタログへのこのリクエストは、対応する歌詞ソースがオフの間は行われず、すでに取得した内容は引き続き表示されます。Apple Musicにそのアルバムの動くアルバムアートがない場合は、アニメーションするアートワークがあるかどうかを確認するために、アルバムのQQ MusicアルバムIDをQQ Musicに送信します。ある場合は、歌詞ウインドウを開いている間にQQ Musicの動画IDで動画のアドレスを要求し、QQ Musicの動画サーバ（tencentmusic.com）から動画をダウンロードします。サインインはしません。QQ Musicにもない場合は、アカウントを持たない訪問者にNetEaseが割り当てる匿名のゲストIDで、曲のNetEase Cloud Music IDをNetEaseに送信して確認します。動画はNetEaseの動画サーバ（126.net）から取得します。Kugouで再生している間は、曲のWebページを見つけるために、アーティストと曲名をKugouのWeb検索に一度だけ送信します。サインインはしません。Kuwo Musicがアルバムなしで報告するものを再生している間は、物語やオーディオブックなどの音声番組を見分けるために、アーティストと曲名をKuwoの検索に送信し、そこで見つかったアルバムIDをKuwoに一度だけ送信してそのアルバムの詳細を要求します（音声番組はScrobbleされず、曲としても扱われません）。Bodian Musicで再生している間も、同じ目的で、曲が収録されているアルバムのKuwo IDをアルバムごとに一度だけKuwoに送信します。サインインはしません。歌詞ウインドウのSpotify Canvas背景は、SpotifyがMac上に保持しているキャッシュを読むだけで、Spotifyには何も要求しません。そこで見つかった動画はSpotifyのCDN（canvaz.scdn.co）から一度だけダウンロードし、送信するのは動画のアドレスだけです。アルバムの解説とアーティストの紹介では、アーティスト名とアルバム名でYouTube Musicのアルバムを検索し（KasetやWeb版YouTube Musicで再生した曲は、プレーヤーが報告するアルバムIDとアーティストIDを使います）、アルバムとアーティストのページにあるWikipediaの説明を取得することもあります。Soda Musicで再生した曲については、Soda Musicが報告するIDで、アルバムとアーティストの公開共有ページを要求します。どちらもアカウントは不要です。インターフェイスが中国語の場合、Bodian Musicで再生した曲と、LX MusicがKuwoから再生する曲については、曲のKuwo IDをKuwoに送信してアルバムIDとアーティストIDを調べ、そのIDでアルバムとアーティストの紹介を要求します。これもサインインはしません。Kugou Musicで再生した曲については、再生中のファイルがどのアルバムに属するかを、エンジンがKugouに一度だけ問い合わせます。インターフェイスが中国語の場合は、そのアルバムIDでKugouのアルバム紹介を、アルバムアーティストのIDでアーティストの紹介を要求します。これもサインインはしません。
+
+</details>
+
+<details>
+<summary>翻訳</summary>
+
+機械翻訳による代替手段（デフォルトはオフで、Appleのデバイス上の翻訳が使えない場合にのみ使用）は、**歌詞のテキストそのもの**を分割して、まずGoogleのWeb翻訳エンドポイントに送り、それでも翻訳されなかった部分をMyMemoryに送ります。MyMemoryへのリクエストには、ランダムに生成したメールアドレスのパラメータが含まれます。あなたのメールアドレスではありません。Bergamotの翻訳モデル（機能はデフォルトでオフ）はMozillaのサーバーからダウンロードし、その際にIPアドレスと選んだ言語が相手に伝わります。以上はデフォルトの順序です。「翻訳ソース」で順序を変えたり、それぞれをオン／オフにしたりでき、オンラインのソースをすべてオフにすると、翻訳のために歌詞が送信されることはありません。Microsoft Translator、DeepL、Niutransも同じリストにあり、デフォルトはオフです。オンにすると、順番が来たときに歌詞のテキストが、入力したAPIキーとともにそのサービスへ送られます。APIキーはmacOSのキーチェーンに保存されます。同じリストのGoogle 翻訳には、自分のGoogle Cloud Translation APIキーも入力できます。入力すると、Googleの順番が来たときに歌詞のテキストとキーがまずCloud Translation API（translation.googleapis.com）へ送られ、キーが拒否されたりつながらなかったりしたときだけGoogleのWeb翻訳エンドポイントへ送られます。このキーもキーチェーンに保存されます。「AIモデル」の行も初期設定はオフで、オンにすると歌詞のテキスト（APIキーを入力した場合はキーも）を、入力したOpenAI互換のアドレス（OpenAI、Gemini、Claude、DeepSeek、OpenRouter、Groqなど）に送ります。このMacで動かしているモデル（Ollama、LM Studio）を指定した場合、歌詞はMacの外に出ません。このキーもキーチェーンに保存されます。
+
+</details>
+
+<details>
+<summary>ミュージックビデオの区間、名前解決、アップデートの確認</summary>
+
+YouTube Musicでミュージックビデオを再生している間は、歌詞を映像に合わせるために、動画IDのSHA-256ハッシュの先頭4文字をSponsorBlockに送り、動画の音楽以外の区間を調べます。SponsorBlockは、そこからどの動画かを特定できません。システムのDNSで歌詞ソースのドメインを名前解決できない場合は、Cloudflare（1.1.1.1）とGoogle（8.8.8.8）経由のDNS-over-HTTPSで名前解決します。「情報」ページは、最大で6時間に1回GitHub APIにスター数を問い合わせ、ベータ版のアップデートを選んでいる場合は、最大で1時間に1回リリース一覧を問い合わせます。アップデートの確認ではGitHub Releases、または作者のミラー dl.yudaotor.me からappcastとアップデートを取得し（ソフトウェアアップデート › アップデートの取得元。「自動」では中国本土でミラーを先に使います）、システムプロファイルは送信しません。内蔵API KeyでLast.fmに接続していて、そのキーがProの場合、Last.fmのページは最大で6時間に1回、同じミラーから小さなファイルを読み込んでProの期限を表示します。このリクエストにあなたの情報は含まれません。
+
+</details>
+
+<details>
+<summary>匿名の使用状況データ</summary>
+
+「匿名の使用状況データを送信」はデフォルトでオンです（設定 › 情報 › 診断とデータ。初回起動時のようこそ画面にも同じスイッチがあります）。最大で1日1回、作者自身のサーバ（telemetry.yudaotor.me、Cloudflare Worker）に、Mac上で生成したランダムなインストールID、新規インストールか旧バージョンからのアップデートか、LyrimuseとmacOSのバージョン、チップ、Macのモデル識別子（`Mac17,3`など）と、内蔵ディスプレイにノッチがある場合はその寸法、ディスプレイがタッチに対応しているか、ノッチ付近で通常のウインドウより上にあるシステムウインドウのレイヤー、位置、寸法（名前を送るのはApple自身のプロセスだけ）、インターフェイスとシステムの言語、macOSの設定で選んだ地域、どの機能がオンになっているか（表示場所、選択したプレーヤー、有効な歌詞ソースの数、選んでいるマッチングアルゴリズム、翻訳と読みのスイッチ、「Dockに表示」「ログイン時に起動」「ベータ版のアップデート」がオンか、Last.fmなどのアカウントが接続されているかどうか、信頼したサードパーティ製プレーヤーとブラウザ（バンドルIDのみ）、Web版でペアリングしたプラットフォーム、Homebrewで入れたか直接ダウンロードしたか、単語ごとのタイミングをどの形式で保存しているか（TTML、YRCなど）、初期値から変えた設定の名前（変更後の値は含みません）、メニューバーアイコンのスタイルのように選択肢から選ぶ設定でどれを選んでいるか、選択したプレーヤーに足りない権限）、ソフトウェアアップデートの状態（自動確認と自動ダウンロード・インストールがオンか、ダウンロード済みのアップデートがどれくらい待っているか、前回のアップデート確認の結果、前回の確認と前回のダウンロードでどの取得元を使ったかと取得元の設定、Lyrimuse を「アプリケーション」フォルダ、ディスクイメージ、macOS が一時的な場所に移したコピー、それ以外のどこから実行しているか〔パスは含みません〕、今回どれくらい起動し続けているか）、前日までにどのプレーヤーで音楽が再生されたか、アプリが何回応答しなくなったか（1 日の最初の数回は概要も：止まっていた長さ、起動やスリープ解除からの時間、最後に使ったプレーヤー、開いていた Lyrimuse のウインドウ、設定が開いていた場合は表示していたページとフリーズ中にそのページのレイアウトが走った回数、システムの温度状態とメモリプレッシャー、その間に Lyrimuse がディスクからメモリページを読み戻した回数、その時点でLyrimuseが使っていたメモリ量（範囲のみ）、その間にメインスレッドが使った CPU 時間、デバッグ用リンクでわざと起こしたテスト用の停止かどうか、画面がロックされていたか・消えていたか、最後のロック解除からの時間、macOS に Lyrimuse の優先度を下げられていたか、メインスレッドのコールスタック〔システム関数名と Lyrimuse 内のコードオフセット〕、実行中のプログラムのビルドID、回復しなかったフリーズではほかのスレッド最大4本のコールスタック〔同じ形式、スレッド名またはキュー名付き〕）、そのうち画面ロック中や優先度が下がっていた間の回数、Lyrimuse のウインドウでレイアウト計算が止まらなくなり macOS が打ち切った回数（どのウインドウか、クラス名、レイアウトの段階）、歌詞ウインドウを開いた・歌詞を手動で選んだ・タイミングを調整した・歌詞カードを共有した・歌詞を曲ファイルに書き込んだ回数、再生した曲のうち単語単位・行単位・テキストのみの歌詞が付いた曲、インストゥルメンタル、歌詞が見つからなかった曲がそれぞれ何曲か、単語単位・行単位・テキストのみの歌詞がどの歌詞ソースから来たか、単語単位・行単位の歌詞をこのMacから読み込んだかネットから取得したか、歌詞のある曲を歌詞から判定した言語ごとの曲数を送信します。Lyrimuseまたは歌詞エンジンがクラッシュしたときは、クラッシュの概要（例外の種類とシグナル、macOSが示した終了理由（パスは除去。ウインドウの位置や寸法が含まれることがあります）、発生した日、スタック上の関数名（パスは除去）、クラッシュしたプログラムのビルドID、開いていたLyrimuseのウインドウの種類、設定を開いていた場合は表示していたページ、デバッグリンクから意図的に起こしたテストのクラッシュかどうか）も送信します。前日までのアクティビティと一緒に、Lyrimuseと歌詞エンジンがその日に使ったメモリの最大値と普段の使用量、稼働1時間あたりに使ったCPU時間、歌詞ウインドウと設定ウインドウがその日に画面に見えていた時間も送信します。いずれも範囲（200〜400 MBなど）だけで、正確な値は送りません。プレーヤーごとの歌詞タイミングのずれ補正も範囲だけで送信します：そのプレーヤーで時刻付きの歌詞を表示した曲数と、各曲の最終的な補正がその日に手動で調整したものか、以前の調整をそのまま使ったものか、ラジオ局用のものか、歌詞を早めるか遅らせるか、その大きさ（0.3秒未満、0.3〜1秒、1〜3秒、3秒以上）、設定でそのプレーヤーに使われるタイミング補正の範囲です。正確な値は送りません。曲ファイルへの歌詞の書き込みがどうなったかも1日ごとに数えて送信します（「曲ファイルに自動で書き込む」と「曲ファイルに書き込む…」は別々に数えます）：書き込めた回数、他のアプリが書き込んだ歌詞を置き換えた回数、スキップまたは失敗した回数で、理由は種類だけ（ファイルがクラウドストレージにある、形式に対応していない など）を送り、ファイル名やパスは送りません。新しくインストールした日（アップデート後ではなく）には、その日のまとめを1回だけ送信します：初期設定ガイドがどこまで進み最後まで終わったか、プレーヤーを検出したか、曲を再生したか、歌詞を表示したか、歌詞ウインドウを開いたか、再生した曲数とそのうち歌詞が見つからなかった曲数（範囲のみ）、ガイドが求めた各権限を許可したか・拒否したか・尋ねたがまだ答えがないか・スキップしたか。曲名、アーティスト、アルバム、ローカルのパス、アカウント名、認証情報は決して送信しません。サーバはIPアドレスを保存せず、Cloudflareがそこから割り出した国・地域だけを保持します。オフにすれば何も送信されません。
+
+</details>
+
+<details>
+<summary>接続したアカウント：Last.fm、ListenBrainz、Discord</summary>
+
+それ以外は、あなた自身が接続したサービスだけです：Last.fm、ListenBrainz、プッシュ通知のプラットフォーム、オプションのWebリレー（そのトップ10アーティストのページは、Deezerでアーティストのアバターを検索します）。Discordの設定で「Discordに表示」をオンにすると、曲名、アーティスト、アルバム、プレーヤー名、再生の進行状況、アートワークのURL、曲とアーティストへのリンク（オンにしていれば、歌われている行とボタンのリンクも）がMac上のDiscordアプリに渡され、プロフィールに表示されます。アートワークは、可能であれば、プレーヤー自身が提供するもの、あなたのWebリレーにすでにあるもの、またはNetEase Cloud Music、QQ Music、Apple Music上の同じ画像を使います（エンジンがプレーヤー自身のアートワークに切り替える際は、一致するかを確認するために、その画像のサムネールを一度ダウンロードします）。それ以外の場合は、Apple Musicの曲IDまたはアルバムID（あるいはアーティストと曲名）でiTunesを検索し、ほかに何もない動画では、その動画のYouTubeのサムネールURLを使います。Apple Musicでは、アーティストのページを得るために、リレーにすでにアートワークがある場合も曲IDでの検索を行います。接続後は、設定に表示するDiscordのアバター（アバターデコレーションを付けている場合は、プレビュー用にそれも）をDiscordの画像サーバ（cdn.discordapp.com）からダウンロードし、設定のDiscordページを開いている間は、プレビューを描くために、ステータス内のURLからアートワークをダウンロードします。
+
+</details>
+
+<details>
+<summary>アートワークが小さいときの差し替え</summary>
+
+プレーヤー自身のアートワークが小さい場合、エンジンは、NetEase Cloud Music、QQ Music、Apple Music上の一致するアートワーク、プレーヤー自身が保持するアートワーク（KKBOXとAmazon Musicの画像サーバ、LX MusicとBodian Musicのアートワークの元になっているKuwoとMiguの画像サーバを含む）、歌詞ソースの結果に付いてくるアートワーク（Kugou、Soda Music、Deezerの画像サーバなど）のサムネールをダウンロードし、同じ画像かどうかを確認します。アートワークのURLにサイズが示されていない場合は、画像の先頭部分を取得して寸法を読み取ります。送信するのは画像のURLだけです。
+
+</details>
+
+<details>
+<summary>Web歌詞とOBS出力</summary>
+
+Web歌詞またはOBS出力をオンにすると（どちらもデフォルトはオフ）、LyrimuseはこのMac上でページを提供します（変更しない限りポート3939と3940）。「ローカルネットワークからのアクセスを許可」をオンにするまでは、このMacからしか開けません。オンにすると、リンク（ランダムなキーを含みます）を知っているネットワーク上のデバイスが、現在の歌詞、アートワーク、進行状況を見られるようになり、「リモートコントロールを許可」をオンにしていれば再生を操作することもできます。Lyrimuseが自分から何かを送信することはありません。
+
+</details>
+
+<details>
+<summary>カスタム歌詞ソース</summary>
+
+カスタム歌詞ソース（ラボ内、初期状態では1つもありません）を追加してオンにすると、歌詞の検索時に、曲名、アーティスト、アルバム、再生時間、判明している場合はISRCに加えて、インターフェイスの言語、選択した翻訳言語、判明している場合は曲の言語が、追加した各スクリプトに渡されます。スクリプトがリクエストを送信できるのは宣言したホストだけで、何を送信するかはスクリプトが決めます。スクリプトはトラックIDの受け取りを宣言することもできます。追加の前に表示される「トラックID」の行に求めている種類が示され、確認すると、再生中の曲とそのあとに続く曲の歌詞を検索するときに、プレーヤーが提供する該当のIDもそのスクリプトに渡されます。種類は10あり、Apple Musicのカタログでの曲ID、Spotifyの曲ID、YouTubeのビデオID、Amazon MusicのASIN、およびNetEase、QQ Music、Soda Music、Kugou、Kuwo、KKBOXそれぞれの曲IDです。渡されるのは、スクリプトが宣言していて、その時点でLyrimuseが把握しているものだけです。IDはプレーヤーと、プレーヤーがこのMacに保存しているデータから得たもので、Lyrimuseがそのためにリクエストを送ることはありません。受け取ったIDの種類から、スクリプトはその曲がどのサービスで再生されているかも分かります。ISRCからも同じことが分かる場合があります。プレーヤーからISRCが得られるのはSpotifyとAmazon Musicだけだからです。スクリプトは、ほかの歌詞ソースが見つけたIDの受け取りも宣言でき、その場合は「ほかのソースのID」の行に示されます。確認すると、同じ検索のときに、内蔵のNetEaseとQQ Musicのソースがその検索でその曲について見つけた曲IDも渡されます。該当のソースがオフのときや曲が見つからなかったときは渡されず、Lyrimuseがそのために追加のリクエストを送ることもありません。それ以外の検索（アーティスト名や曲名の別表記での再検索、バックグラウンドでの検索、手動検索、「テスト」ボタン）で渡されるのは、これまでどおり上記の曲情報だけです。トラックIDを渡したくない場合は、宣言しているスクリプトを追加しないか、そのソースをオフにするか削除してください。スクリプトは、すでにその歌詞を使っている曲について、歌詞の再取得を求めることができます（提供する内容が増えたときなど）。そうした曲が次に再生されると、Lyrimuseは上記の曲情報と、以前その曲についてスクリプトが返した検索結果を渡して、歌詞をもう一度取得します。スクリプトが返す歌詞には、宣言したホスト上のアートワークのアドレスを添えることができます。Lyrimuseがそのアドレスから画像をダウンロードするのは、ほかでアートワークが見つからず、これをアートワークとして使う場合と、プレーヤーから得たアートワークが小さいときに、同じ画像のより鮮明なものかどうかを確かめる場合で、そうであればこちらに切り替えます。歌詞マネージャも、スクリプトの結果の横にアートワークを表示するとき（歌詞の検索など）にダウンロードします。これらのダウンロードはどれも宣言したホストにだけ接続し、ソースがオフのときは行いません。このアドレス自体はListenBrainzにもDiscordにも送らず、Webリレーには、エンジンがダウンロードして自分のリレーにアップロードしたコピーが表示されます。スクリプトは設定項目を宣言でき、ソースの詳細パネルで入力します。テキストの値は暗号化されずにこのMacに保存され、スクリプトが読み取れます。認証情報はログインキーチェーンに保存されます（ソースごとに1項目で、ソースを削除すると一緒に削除されます）。Lyrimuseはその値をスクリプトに渡さず、スクリプトの指定に従って、宣言されたホストへのリクエストのヘッダに入れるだけです。スクリプトはフォルダの読み取りも宣言できます。フォルダを選択すると、スクリプトはそのフォルダと2階層までのサブフォルダにある.lrc、.ttml、.txtファイルの名前（サブフォルダ名を含む）、サイズ、変更日時、内容を読み取ることができ、宣言したホストに送信することもあります。フォルダの場所や、その中のほかのファイルはスクリプトに渡されません。「URLをペースト…」でソースを追加するときは、入力したhttps URLからLyrimuseがスクリプトをダウンロードします。アップデートを確認するときは、スクリプトが指定するアップデート用URL（指定がなければ追加時のURL）からもう一度ダウンロードします。これが行われるのは、「アップデートを確認」または「アップデート…」をクリックしたときと、「アップデートを自動的に確認」がオン（デフォルトではオン）の間、オンにしているソースと自動でオフになったソースごとに1日に1回までです。これらのリクエストに含まれるのはLyrimuseのバージョン番号だけで、Cookie、アカウント、曲やデバイスの情報、インストール済みスクリプトのバージョンは含まれません。匿名の使用状況データには、これらのスクリプトの名前、アドレス、ホストは含まれず、スクリプトから取得した歌詞は1つの区分にまとめて集計されます。
+
+</details>
 
 ## プロジェクト構成
 
