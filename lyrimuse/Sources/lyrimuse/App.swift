@@ -27,6 +27,14 @@ struct LyrimuseApp: App {
         // "Lyrimuse ▸ 设置… ⌘," 那个主菜单项(在 Dock 中显示时才有主菜单),Window(id:)
         // 也白拿了位置/尺寸的自动存档。打开它们需要的环境 action 由一扇隐藏的锚点窗口
         // 捕获,见 MenuBar/MenuBarSceneActions.swift。
+        //
+        // SwiftUI 启动时会自己打开场景列表里的第一扇窗,所以占位窗必须排在最前:轮到设置窗口的话,
+        // 整页设置会在启动时白建一遍(14 章决策 409)。
+        Window("Lyrimuse", id: LaunchPlaceholderWindow.sceneID) {
+            LaunchPlaceholderWindow()
+        }
+        .windowResizability(.contentSize)
+        .commandsRemoved()
         Settings {
             SettingsView()
         }

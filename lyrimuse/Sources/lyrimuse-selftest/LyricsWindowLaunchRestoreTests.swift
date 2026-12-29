@@ -200,6 +200,20 @@ func checkLyricsWindowLaunchRestore() {
                 true, "静默启动: applicationDidFinishLaunching 末尾的下一拍才算启动流程走完")
     expectEqual(sourceHas(actions, "static func presentSettings(fallback: () -> Void) {\n        LaunchPhase.settingsRequested = true\n"),
                 true, "静默启动: 菜单、快捷键、深链要设置窗口时记一笔,那扇不关")
+    // 默认开的那扇是场景列表的第一项:占位窗排在设置前面,设置页才不会在启动时白建一遍。
+    let scenes = sourceBody("var body: some Scene {", in: source("lyrimuse/App.swift"))
+    let firstPlaceholder = scenes.range(of: "Window(\"Lyrimuse\", id: LaunchPlaceholderWindow.sceneID)")?.lowerBound
+    expectEqual(firstPlaceholder.flatMap { p in scenes.range(of: "Settings {").map { p < $0.lowerBound } }, true,
+                "启动时开窗: 占位窗排在设置场景前面(14 章决策 409)")
+    expectEqual(sourceHas(scenes[(firstPlaceholder ?? scenes.startIndex)...], ".windowResizability(.contentSize)\n.commandsRemoved()\nSettings {"), true,
+                "启动时开窗: 占位窗不进「窗口」菜单")
+    let placeholder = source("lyrimuse/UI/LaunchPlaceholderWindow.swift")
+    expectEqual(sourceHas(placeholder, "window.animationBehavior = .none") && sourceHas(placeholder, "window.alphaValue = 0")
+                    && sourceHas(placeholder, "DispatchQueue.main.async { window.close() }"), true,
+                "启动时开窗: 占位窗透明、不带动画、下一拍关掉")
+    expectEqual(sourceHas(source("lyrimuse/Settings/OpenWindowsObserver.swift"),
+                          "window.identifier?.rawValue.hasPrefix(LaunchPlaceholderWindow.sceneID) != true"), true,
+                "启动时开窗: 占位窗不记成开着的窗口")
     expectEqual(sourceHas(settingsView, "if LaunchWindowPlan.dropsSettingsWindow(launching: LaunchPhase.isLaunching,\n"
                             + "                                                    requested: LaunchPhase.settingsRequested) {\n"
                             + "                let animation = window.animationBehavior\n"

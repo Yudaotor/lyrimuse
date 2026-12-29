@@ -33,7 +33,9 @@ enum OpenWindowsObserver {
 
     static func refresh() {
         OpenWindowsRecorder.shared.setOpen(NSApp.windows.compactMap { window in
-            guard window.isVisible || window.isMiniaturized else { return nil }
+            // 启动占位窗只活一拍、用户看不见,不算开着的窗口。
+            guard window.isVisible || window.isMiniaturized,
+                  window.identifier?.rawValue.hasPrefix(LaunchPlaceholderWindow.sceneID) != true else { return nil }
             return CrashOpenWindows.kind(identifier: window.identifier?.rawValue, className: NSStringFromClass(type(of: window)),
                                          isSheet: window.isSheet, isTitled: window.styleMask.contains(.titled))
         })
