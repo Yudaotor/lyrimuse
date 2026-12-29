@@ -169,6 +169,41 @@ func TestSongEntityIncrementalMatchesFull(t *testing.T) {
 	}
 }
 
+// 同一份状态上接着一次次增量重算,每次都跟按当时的数据全量建的一样:前面改过、去掉、新加的写法,后面几次查得到最新的。
+func TestSongEntityIncrementalChainMatchesFull(t *testing.T) {
+	src := songIncrementalSource(t)
+	now := time.Unix(1_800_000_000, 0)
+	_, _, st := buildSongEntityState(src, nil, now)
+	keys := src.cache.sortedKeys()
+	cur := *src
+	step := func(name string, apply func(enrichMap)) {
+		t.Helper()
+		cache := cur.cache.clone()
+		apply(cache)
+		cur.cache = cache
+		if _, err := st.update(&cur, now); err != nil {
+			t.Fatalf("%s: 退回全量建表: %v", name, err)
+		}
+		_, want, _ := buildSongEntityState(&cur, nil, now)
+		if diff := songEntityTableDiff(st.table, want); len(diff) > 0 {
+			t.Fatalf("%s: 增量跟全量不一样的写法 %v", name, diff)
+		}
+		for k := range st.index.changed {
+			if terms := st.index.termsOf(k); !cache.has(k) && len(terms) > 0 {
+				t.Fatalf("%s: 没了的写法 %s 还在索引里", name, k)
+			}
+		}
+	}
+	for i, k := range keys {
+		e := cur.cache.at(k)
+		step(k+" 去掉", func(c enrichMap) { c.del(k) })
+		step(k+" 换个写法加回来", func(c enrichMap) { c.set(k+songIncrementalCopyMark, e) })
+		step(k+" 原来的写法也回来", func(c enrichMap) { c.set(k, e) })
+		c := songIncrementalChanges[1+i%(len(songIncrementalChanges)-1)]
+		step(k+" "+c.name, func(m enrichMap) { c.apply(m, k, keys[(i+len(keys)/2)%len(keys)]) })
+	}
+}
+
 // 增量重算只动受影响的那一块:改一条单独成首的写法,不碰别的歌;实体 id 延续,别的歌的 id 不变。
 func TestSongEntityIncrementalTouchesOnlyItsBlock(t *testing.T) {
 	src := songIncrementalSource(t)

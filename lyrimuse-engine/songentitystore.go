@@ -74,12 +74,12 @@ type songEntityTableFile struct {
 
 // songEntityRecord:一首歌。Share 跟 Variants 逐条对齐,是共享组编号(跨重建延续,不一定连续,见 songShareNumbers);全在一组时省略。
 type songEntityRecord struct {
-	Created      int64                     `json:"created"`
-	Variants     []string                  `json:"variants"`
-	Share        []int                     `json:"share,omitempty"`
-	IDs          map[string][]songIDRecord `json:"ids,omitempty"`
-	DurationSecs []float64                 `json:"duration_secs,omitempty"` // 已知时长的两端
-	Evidence     []songEdgeRecord          `json:"evidence,omitempty"`
+	Created      int64            `json:"created"`
+	Variants     []string         `json:"variants"`
+	Share        []int            `json:"share,omitempty"`
+	IDs          songEntityIDSet  `json:"ids,omitempty"`
+	DurationSecs []float64        `json:"duration_secs,omitempty"` // 已知时长的两端
+	Evidence     []songEdgeRecord `json:"evidence,omitempty"`
 }
 
 type songIDRecord struct {
@@ -702,7 +702,6 @@ func (b *songEntityBuild) table(old *songEntityTableFile, songs map[string]songE
 			groups[r] = numbers[i]
 		}
 		lo, hi := 0.0, 0.0
-		rec.IDs = map[string][]songIDRecord{}
 		seen := map[string]bool{}
 		for _, m := range members {
 			rec.Share = append(rec.Share, groups[b.shareOf[m]])
@@ -718,7 +717,7 @@ func (b *songEntityBuild) table(old *songEntityTableFile, songs map[string]songE
 					continue
 				}
 				seen[g.ns+"\x1f"+g.id+"\x1f"+g.level.String()] = true
-				rec.IDs[g.ns] = append(rec.IDs[g.ns], songIDRecord{ID: g.id, Level: g.level.String()})
+				rec.IDs.add(g.ns, songIDRecord{ID: g.id, Level: g.level.String()})
 			}
 		}
 		if len(groups) <= 1 {
@@ -727,9 +726,7 @@ func (b *songEntityBuild) table(old *songEntityTableFile, songs map[string]songE
 		if hi > 0 {
 			rec.DurationSecs = []float64{lo, hi}
 		}
-		for ns := range rec.IDs {
-			sort.Slice(rec.IDs[ns], func(i, j int) bool { return rec.IDs[ns][i].ID < rec.IDs[ns][j].ID })
-		}
+		rec.IDs = rec.IDs.sorted()
 		t.Songs[ids[ci]] = rec
 	}
 	for _, v := range b.vetoed {

@@ -146,13 +146,12 @@ func (s *songEntitySource) variants(keys []string) []songVariant {
 	return vs
 }
 
-// songEntityState:一次建表之后留在内存里的东西,增量重算从它出发。index 是索引项 → 写法键,terms 是写法键 → 它的索引项(升序);
+// songEntityState:一次建表之后留在内存里的东西,增量重算从它出发。index 是索引项和写法键的对应(songentityindex.go);
 // entityOf、linked 从 table 算(写法键 → 实体 id,实体 id → 被否决的边连着的实体 id)。
 type songEntityState struct {
 	table    *songEntityTableFile
 	prints   map[string]songEntityPrint
-	index    map[songTerm][]string
-	terms    map[string][]songTerm
+	index    *songTermIndex
 	entityOf map[string]string
 	linked   map[string][]string
 	prepare  func(vs []songVariant)
@@ -245,40 +244,15 @@ func songEntityProbes(v *songVariant) []songTerm {
 	return out
 }
 
-// newSongEntityState:全量建表之后的状态。vs 是这次建表的写法(已经挂过 prepare 的东西)。
+// newSongEntityState:全量建表之后的状态。vs 是这次建表的写法(已经挂过 prepare 的东西),按键升序。
 func newSongEntityState(table *songEntityTableFile, vs []songVariant, src *songEntitySource) *songEntityState {
 	st := &songEntityState{table: table, prints: make(map[string]songEntityPrint, src.cache.size()),
-		index: map[songTerm][]string{}, terms: make(map[string][]songTerm, len(vs)), prepare: src.prepare}
+		index: newSongTermIndex(vs), prepare: src.prepare}
 	for k, e := range src.cache.all() {
 		st.prints[k] = songEntityPrintOf(e, src.pins[k])
 	}
-	for i := range vs {
-		st.indexVariant(&vs[i])
-	}
 	st.mapTable()
 	return st
-}
-
-func (st *songEntityState) indexVariant(v *songVariant) {
-	st.unindex(v.key)
-	terms := songEntityTerms(v)
-	st.terms[v.key] = terms
-	for _, t := range terms {
-		st.index[t] = append(slices.Clip(st.index[t]), v.key)
-	}
-}
-
-// unindex 去掉 key 的全部索引项。索引里的切片只换新、不原地改(clone 出来的那份共用它们)。
-func (st *songEntityState) unindex(key string) {
-	for _, t := range st.terms[key] {
-		ks := slices.DeleteFunc(slices.Clone(st.index[t]), func(k string) bool { return k == key })
-		if len(ks) == 0 {
-			delete(st.index, t)
-		} else {
-			st.index[t] = ks
-		}
-	}
-	delete(st.terms, key)
 }
 
 // mapTable:按 table 算 entityOf、linked。
@@ -303,7 +277,7 @@ func (st *songEntityState) mapTable() {
 // clone:一份可以独立增量重算的拷贝(table 只读,不拷)。
 func (st *songEntityState) clone() *songEntityState {
 	c := *st
-	c.prints, c.index, c.terms = maps.Clone(st.prints), maps.Clone(st.index), maps.Clone(st.terms)
+	c.prints, c.index = maps.Clone(st.prints), st.index.clone()
 	return &c
 }
 
@@ -340,13 +314,13 @@ func (st *songEntityState) update(src *songEntitySource, now time.Time) (*songEn
 	sort.Strings(removed)
 	seed := map[string]bool{}
 	for _, k := range removed {
-		st.unindex(k)
+		st.index.set(k, nil)
 		seed[k] = true
 	}
 	cv := src.variants(changed)
 	isChanged := make(map[string]bool, len(changed))
 	for i := range cv {
-		st.indexVariant(&cv[i])
+		st.index.set(cv[i].key, songEntityTerms(&cv[i]))
 		isChanged[cv[i].key] = true
 		seed[cv[i].key] = true
 	}
@@ -355,7 +329,7 @@ func (st *songEntityState) update(src *songEntitySource, now time.Time) (*songEn
 	near := maps.Clone(isChanged)
 	for i := range cv {
 		for _, t := range songEntityProbes(&cv[i]) {
-			for _, k := range st.index[t] {
+			for _, k := range st.index.keysOf(t) {
 				near[k] = true
 			}
 		}
@@ -371,7 +345,7 @@ func (st *songEntityState) update(src *songEntitySource, now time.Time) (*songEn
 	for i := range cv {
 		for _, g := range cv[i].ids {
 			if songEvidenceKinds[g.ns].searched {
-				for _, k := range st.index[songIDTerm(g.ns, g.id)] {
+				for _, k := range st.index.keysOf(songIDTerm(g.ns, g.id)) {
 					seed[k] = true
 				}
 			}
@@ -382,12 +356,12 @@ func (st *songEntityState) update(src *songEntitySource, now time.Time) (*songEn
 		if !ok {
 			continue
 		}
-		for ns, ids := range rec.IDs {
-			if !songEvidenceKinds[ns].searched {
+		for _, g := range rec.IDs {
+			if !songEvidenceKinds[g.ns].searched {
 				continue
 			}
-			for _, r := range ids {
-				for _, k2 := range st.index[songIDTerm(ns, r.ID)] {
+			for _, r := range g.ids {
+				for _, k2 := range st.index.keysOf(songIDTerm(g.ns, r.ID)) {
 					seed[k2] = true
 				}
 			}
@@ -404,9 +378,9 @@ func (st *songEntityState) update(src *songEntitySource, now time.Time) (*songEn
 	// 块外同组的写法:检索 id 的闸看整组。
 	all := maps.Clone(block)
 	for k := range block {
-		for _, t := range st.terms[k] {
+		for _, t := range st.index.termsOf(k) {
 			if t.searchedID() {
-				for _, k2 := range st.index[t] {
+				for _, k2 := range st.index.keysOf(t) {
 					all[k2] = true
 				}
 			}
