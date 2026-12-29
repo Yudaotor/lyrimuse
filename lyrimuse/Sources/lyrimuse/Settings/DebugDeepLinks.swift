@@ -628,6 +628,8 @@ enum DebugDeepLinks {
         case let .notchIsland(simulation):
             if simulation != NotchLyricsWindowController.simulatedIsland {
                 NotchLyricsWindowController.simulatedIsland = simulation
+                MenuBarCenterLyrics.simulatedIsland = simulation
+                MenuBarStatusItem.shared.setNeedsRefresh()
                 NotificationCenter.default.post(name: NotchLyricsWindowController.debugGeometryChanged, object: nil)
             }
             logger.notice("debug notch island \(simulation.map { "\($0.width)x\($0.height) menubar=\($0.menuBarHeight) drop=\($0.drop)" } ?? "off", privacy: .public)")
@@ -2364,6 +2366,8 @@ enum DebugDeepLinks {
         if NotchLyricsWindowController.ignoresNotchForDebug || NotchLyricsWindowController.simulatedIsland != nil {
             NotchLyricsWindowController.ignoresNotchForDebug = false
             NotchLyricsWindowController.simulatedIsland = nil
+            MenuBarCenterLyrics.simulatedIsland = nil
+            MenuBarStatusItem.shared.setNeedsRefresh()
             NotificationCenter.default.post(name: NotchLyricsWindowController.debugGeometryChanged, object: nil)
         }
         if NotchLookTryout.shown != nil { NotchLookTryout.show(NotchLookTryout.saved, lyrics: nil, width: nil) }

@@ -57,7 +57,7 @@ public enum MenuBarCenterLayout {
     }
 
     /// 菜单栏里能放歌词的那一段(全局横坐标)。`menusMaxX` 是前台 App 菜单的右缘,`statusItemsMinX` 是状态栏图标的左缘,
-    /// 各自 nil = 那一侧读不到、按屏幕边缘算。`notch` 是刘海横跨的那一段(没有刘海 nil):去掉它后左右各剩一段,
+    /// 各自 nil = 那一侧读不到、按屏幕边缘算。`notch` 是给刘海让开的那一段(没有刘海 nil;岛屏上比孔宽,见 `NotchIsland.menuBarYield`):去掉它后左右各剩一段,
     /// 取宽的那段(一样宽取右边)。放不下 `minimumSpan` 时返回 nil。
     public static func usableSpan(screenMinX: CGFloat, screenMaxX: CGFloat,
                                   menusMaxX: CGFloat?, statusItemsMinX: CGFloat?,

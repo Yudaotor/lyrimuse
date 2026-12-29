@@ -56,6 +56,15 @@ public enum NotchIsland {
         (140 * cutoutWidth / measuredCutoutWidth * 2).rounded() / 2
     }
 
+    /// 菜单栏里的内容给顶边中间这个空当让开哪一段(横坐标)。岛屏上放歌时系统灵动岛比孔宽出一大截,所以以孔的中心居中、让 `earGap` 宽;
+    /// 刘海屏就是刘海横跨的那一段。要真孔位置的(判断状态栏项在不在屏上、诊断)别用它。见 06 章决策 150。
+    public static func menuBarYield(cutout: ClosedRange<CGFloat>, cutoutHeight: CGFloat) -> ClosedRange<CGFloat> {
+        let width = cutout.upperBound - cutout.lowerBound
+        guard isIsland(width: width, height: cutoutHeight) else { return cutout }
+        let center = cutout.lowerBound + width / 2, half = max(width, earGap(cutoutWidth: width)) / 2
+        return center - half...center + half
+    }
+
     /// 摄像头孔本身在空当里的位置:空当从屏幕顶边量起(59×40),孔在它下面那一段(59×32,上沿离顶边 8,下沿对齐)。
     public static func hole(cutoutHeight: CGFloat) -> (top: CGFloat, height: CGFloat) {
         (cutoutHeight * 0.2, cutoutHeight * 0.8)
@@ -116,6 +125,11 @@ public struct NotchIslandSimulation: Equatable, Sendable {
     public var floats: Bool
     /// 把离屏幕顶边这么远的地方当作假装的那块屏的顶边,整扇窗口往下挪这么多:这台有真刘海时,卡片挪到真菜单栏下面才看得全。
     public var drop: CGFloat
+
+    /// 假装的那颗孔在 `screenFrame` 这块屏上横跨的那一段(居中)。
+    public func cutout(in screenFrame: CGRect) -> ClosedRange<CGFloat> {
+        screenFrame.midX - width / 2...screenFrame.midX + width / 2
+    }
 
     public init(width: CGFloat, height: CGFloat, menuBarHeight: CGFloat, screenID: String? = nil, floats: Bool = true,
                 drop: CGFloat = 0) {

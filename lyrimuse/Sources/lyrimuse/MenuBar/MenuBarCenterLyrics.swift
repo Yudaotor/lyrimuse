@@ -580,6 +580,8 @@ final class MenuBarCenterLyrics {
 
     /// 本机验证用(`debug/menubar-center?ignore-notch=1`):当作没有刘海、直接压在正中,刘海屏的开发机才验得到无刘海屏的摆法。
     static var ignoresNotchForDebug = false
+    /// 本机验证用(`debug/notch-island`):正中歌词按这颗假装的摄像头孔让位,跟灵动岛那份同时设。只管让位,`notchRange` 仍是真的。
+    static var simulatedIsland: NotchIslandSimulation?
 
     /// 每一扇里的标签(对表、换色、冻住动画都要挨个喂)。
     var labels: [MenuBarScrollingLabel] { slots.values.map(\.label) }
@@ -623,6 +625,14 @@ final class MenuBarCenterLyrics {
         return left.maxX...right.minX
     }
 
+    /// 正中歌词给刘海让开的那一段:刘海屏就是 `notchRange`,岛屏上放宽到系统灵动岛放歌时盖不到的地方。
+    static func yieldRange(of screen: NSScreen) -> ClosedRange<CGFloat>? {
+        if let island = simulatedIsland, island.screenID == nil || island.screenID == ScreenIdentity.id(of: screen) {
+            return NotchIsland.menuBarYield(cutout: island.cutout(in: screen.frame), cutoutHeight: island.height)
+        }
+        return notchRange(of: screen).map { NotchIsland.menuBarYield(cutout: $0, cutoutHeight: screen.safeAreaInsets.top) }
+    }
+
     /// 菜单栏歌词归不归居中的窗口画(选了「菜单栏正中」且有能用的屏,不管菜单栏歌词开没开),由菜单栏那一项每次刷新时报。
     static let inUse = CurrentValueSubject<Bool, Never>(false)
 
@@ -657,7 +667,7 @@ final class MenuBarCenterLyrics {
 
     /// 这块屏的菜单栏里能放歌词的那一段。nil = 两侧挤得放不下。
     func span(on screen: NSScreen) -> ClosedRange<CGFloat>? {
-        let occupied = Self.occupiedSpan(on: screen, notch: Self.notchRange(of: screen))
+        let occupied = Self.occupiedSpan(on: screen, notch: Self.yieldRange(of: screen))
         readings[Self.key(of: screen)] = occupied.span.map { ($0, occupied.menusMaxX, occupied.statusItemsMinX) }
         return occupied.span
     }

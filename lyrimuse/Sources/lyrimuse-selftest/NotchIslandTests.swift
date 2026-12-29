@@ -164,6 +164,7 @@ func runNotchIslandTests() {
     notchIslandSteadyWidthChecks()
     notchIslandEarChecks()
     notchIslandLineChecks()
+    menuBarYieldChecks()
 
     // 平时的宽度下限:真窗口、编辑台预览按它画,滑杆区间和读数不算它,设置不写。
     let chrome = app("UI/NotchPreviewChrome.swift")
@@ -198,4 +199,56 @@ func runNotchIslandTests() {
                 && sourceHas(sourceBody("func pointerMovedOnCard()", in: controller),
                              "if passThroughHit(at: hoverPointer)?.region == .passThrough {\ncardHovered = false\npassThrough?.begin()\n}"), true,
                 "淡化后点按接线: 手指按下时退出穿透,鼠标真的动了再回到淡化")
+}
+
+/// 「菜单栏正中」的歌词让开系统灵动岛放歌时盖住的那一段,由 `runNotchIslandTests` 接着跑。
+private func menuBarYieldChecks() {
+    // 系统灵动岛放歌时最宽 148(05 章决策 220),离中线 74。
+    let systemHalf: CGFloat = 74, lyric: CGFloat = 220
+    for screen in [1512, 1736] as [CGFloat] {
+        let mid = screen / 2, cutout = mid - 29.5...mid + 29.5
+        let notch = NotchIsland.menuBarYield(cutout: cutout, cutoutHeight: 40)
+        expectEqual(notch, mid - 70...mid + 70, "正中让位: 屏宽 \(screen),59×40 的孔让开以孔居中的 140")
+        for (menus, items, name) in [(300, screen - 200, "右段宽"), (200, screen - 400, "左段宽")] as [(CGFloat, CGFloat, String)] {
+            let span = MenuBarCenterLayout.usableSpan(screenMinX: 0, screenMaxX: screen, menusMaxX: menus, statusItemsMinX: items, notch: notch)
+            let x = span.map { MenuBarCenterLayout.originX(width: lyric, screenMidX: mid, span: $0) } ?? mid
+            let gap = x > mid ? x - mid : mid - (x + lyric)
+            expectEqual([gap >= systemHalf, gap <= systemHalf + 13], [true, true], "正中让位: 屏宽 \(screen)、\(name),歌词离中线 \(gap),盖不到也不离太远")
+        }
+    }
+    let offset = NotchIsland.menuBarYield(cutout: 2000...2059, cutoutHeight: 40)
+    expectEqual(offset, 1959.5...2099.5, "正中让位: 按孔的中心居中,不看屏幕中线")
+    expectEqual([0.75, 1.25].map { (s: CGFloat) -> CGFloat in
+        let yield = NotchIsland.menuBarYield(cutout: 0...59 * s, cutoutHeight: 40 * s)
+        return (yield.upperBound - yield.lowerBound) / s
+    }.allSatisfy { abs($0 - 140) < 1 }, true, "正中让位: 换显示缩放时跟着孔宽变")
+
+    // 刘海屏:原样返回,歌词能放的那一段逐数不变。
+    for (width, height) in [(165, 29), (179, 32), (185, 32), (185, 33), (185, 34), (208, 38), (220, 38), (252, 44)] as [(CGFloat, CGFloat)] {
+        let notch = 756 - width / 2...756 + width / 2
+        expectEqual(NotchIsland.menuBarYield(cutout: notch, cutoutHeight: height), notch, "正中让位: \(width)×\(height) 的刘海原样")
+    }
+    expectEqual([179, 185, 220].map { (width: CGFloat) in
+        MenuBarCenterLayout.usableSpan(screenMinX: 0, screenMaxX: 1512, menusMaxX: 300, statusItemsMinX: 1300,
+                                       notch: NotchIsland.menuBarYield(cutout: 756 - width / 2...756 + width / 2, cutoutHeight: 32))
+    }, [861.5...1284, 864.5...1284, 882...1284], "正中让位: 179 / 185 / 220 宽的刘海,歌词仍离刘海 16")
+
+    let simulated = NotchIslandSimulation(width: 59, height: 40, menuBarHeight: 45)
+    expectEqual(simulated.cutout(in: CGRect(x: 1512, y: 0, width: 1736, height: 1000)), 2350.5...2409.5, "正中让位: 假装的孔在屏幕正中")
+
+    // 接线:只有正中歌词的摆位用让位的那一段,判断状态栏项位置和诊断照旧读真孔。
+    let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    let app = { (path: String) in
+        (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/" + path), encoding: .utf8)) ?? ""
+    }
+    let center = app("MenuBar/MenuBarCenterLyrics.swift")
+    let trueCutout = sourceBody("static func notchRange(of screen: NSScreen)", in: center)
+    expectEqual([sourceHas(sourceBody("static func yieldRange(of screen: NSScreen)", in: center),
+                           "return notchRange(of: screen).map { NotchIsland.menuBarYield(cutout: $0, cutoutHeight: screen.safeAreaInsets.top) }"),
+                 !trueCutout.isEmpty && !trueCutout.contains("menuBarYield") && !trueCutout.contains("simulatedIsland"),
+                 app("MenuBar/MenuBarStatusItem.swift").contains("notch: MenuBarCenterLyrics.notchRange(of: $0)"),
+                 app("Settings/ScreenGeometryDiagnostics.swift").contains("notchRange: MenuBarCenterLyrics.notchRange(of: screen)")],
+                [true, true, true, true], "正中让位接线: 正中歌词读 yieldRange,真孔那份不变")
+    expectEqual(sourceCount(app("Settings/DebugDeepLinks.swift"), "MenuBarCenterLyrics.simulatedIsland = "), 2,
+                "正中让位接线: debug/notch-island 和收尾都管到正中歌词")
 }
