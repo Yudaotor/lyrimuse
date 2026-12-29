@@ -798,7 +798,7 @@ func runTouchBarTests() {
         do {
             var a = playing(on)
             _ = a.typingChanged(isTyping: true, isPlaying: true, lacksLyrics: false, visible: true, options: on)
-            a.userChangedVisibility()
+            a.userChangedVisibility(visible: true)
             expectEqual(a.typingChanged(isTyping: false, isPlaying: true, lacksLyrics: false, visible: true, options: on), .none,
                         "输入时收起: 输入期间用户自己展开了,离开时不再动")
         }
@@ -877,6 +877,184 @@ func runTouchBarTests() {
                     "输入时收起(契约): 读焦点出错(不是没有焦点元素)时隔一会儿重读、有次数上限,换 App 时作废")
     }
 
+    // ---- 在指定 App 中收起:前台换 App(TouchBarAutoPresent.frontAppChanged、FrontAppMonitor,17 章决策 71)----
+    do {
+        let none = Auto.Options(expandOnPlay: false, collapseWhenPaused: false, collapseWhenNoLyrics: false)
+        let all = Auto.Options(expandOnPlay: true, collapseWhenPaused: true, collapseWhenNoLyrics: true, collapseWhileTyping: true)
+        let iina = "com.colliderli.iina", vlc = "org.videolan.vlc"
+        func started(playing: Bool = true, visible: Bool = true, _ options: Auto.Options) -> Auto {
+            var a = Auto()
+            _ = a.start(isPlaying: playing, lacksLyrics: false, trackKey: "A", nowMs: 0, visible: visible, options: options)
+            return a
+        }
+        func front(_ a: inout Auto, _ app: String?, playing: Bool = true, lacks: Bool = false, visible: Bool, keeps: Bool = false,
+                   _ options: Auto.Options) -> Auto.Action {
+            a.frontAppChanged(chosenApp: app, isPlaying: playing, lacksLyrics: lacks, visible: visible, keepsShown: keeps, options: options)
+        }
+        do {
+            var a = started(none)
+            expectEqual(front(&a, nil, visible: true, none), .none, "指定 App 收起: 前台不在名单里,不动")
+            expectEqual(front(&a, iina, visible: true, none), .collapse, "指定 App 收起: 切到选中的 App,收起")
+            expectEqual(a.autoCollapsed, .chosenApp, "指定 App 收起: 记成因为前台 App 收的")
+            expectEqual(front(&a, iina, visible: false, none), .none, "指定 App 收起: 同一个值重复报不重复动作")
+            expectEqual(front(&a, vlc, visible: false, none), .none, "指定 App 收起: 切到另一个选中的 App,保持收着")
+            expectEqual(a.autoCollapsed, .chosenApp, "指定 App 收起: 切到另一个选中的 App,原因还在")
+            expectEqual(front(&a, nil, visible: false, none), .expand, "指定 App 收起: 切走,展开回来")
+            expectEqual(a.autoCollapsed, nil, "指定 App 收起: 展开回来后原因清掉")
+        }
+        do {
+            var a = started(none)
+            a.userChangedVisibility(visible: false)
+            expectEqual(front(&a, iina, visible: false, none), .none, "指定 App 收起: 用户先收起的,切过去不动")
+            expectEqual(front(&a, nil, visible: false, none), .none, "指定 App 收起: 用户先收起的,切走不展开")
+        }
+        do {
+            var a = started(none)
+            _ = front(&a, iina, visible: true, none)
+            a.userChangedVisibility(visible: true)
+            expectEqual(front(&a, iina, visible: true, none), .none, "指定 App 收起: 在它前面手动展开后不马上又收")
+            expectEqual(front(&a, nil, visible: true, none), .none, "指定 App 收起: 手动展开后切走不动")
+            expectEqual(front(&a, iina, visible: true, none), .collapse, "指定 App 收起: 再切回来是新的一次,照常收起")
+            a.userChangedVisibility(visible: true)
+            expectEqual(front(&a, vlc, visible: true, none), .collapse, "指定 App 收起: 手动展开只管那一个 App,换到另一个选中的照常收起")
+            a.userChangedVisibility(visible: true)
+            a.userChangedVisibility(visible: false)
+            expectEqual(front(&a, nil, visible: false, none), .none, "指定 App 收起: 在它前面最后是用户自己收起的,切走不展开")
+        }
+        do {
+            // 手动展开之后,别的开关照旧生效,解除时也照旧展开(不再被前台 App 压着)。
+            var a = started(all)
+            _ = front(&a, iina, visible: true, all)
+            a.userChangedVisibility(visible: true)
+            expectEqual(a.typingChanged(isTyping: true, isPlaying: true, lacksLyrics: false, visible: true, options: all), .collapse,
+                        "指定 App 收起: 手动展开后输入照常收起")
+            expectEqual(a.typingChanged(isTyping: false, isPlaying: true, lacksLyrics: false, visible: false, options: all), .expand,
+                        "指定 App 收起: 手动展开后离开输入框照常展开")
+        }
+        do {
+            // 暂停收着的切过去、期间继续播放:压着,切走再展开。
+            var a = started(all)
+            _ = a.update(isPlaying: false, lacksLyrics: false, trackKey: "A", nowMs: 1_000, visible: true, options: all)
+            _ = a.pauseDelayElapsed(isPlaying: false, visible: true, options: all)
+            expectEqual(front(&a, iina, playing: false, visible: false, all), .none, "指定 App 收起: 暂停收着时切过去不动")
+            expectEqual(a.autoCollapsed, .paused, "指定 App 收起: 暂停收着时切过去,原因不改")
+            expectEqual(a.update(isPlaying: true, lacksLyrics: false, trackKey: "A", nowMs: 20_000, visible: false, options: all), .none,
+                        "指定 App 收起: 期间继续播放,先不展开")
+            expectEqual(a.autoCollapsed, .chosenApp, "指定 App 收起: 压着的记成因为前台 App")
+            expectEqual(front(&a, nil, visible: false, all), .expand, "指定 App 收起: 切走再展开")
+        }
+        do {
+            // 期间暂停、没歌词,切走时改记成那个原因;原因解除再展开。
+            var a = started(all)
+            _ = front(&a, iina, visible: true, all)
+            _ = a.update(isPlaying: false, lacksLyrics: false, trackKey: "A", nowMs: 5_000, visible: false, options: all)
+            expectEqual(front(&a, nil, playing: false, visible: false, all), .none, "指定 App 收起: 切走时正暂停着,不展开")
+            expectEqual(a.autoCollapsed, .paused, "指定 App 收起: 改记成暂停收的")
+            expectEqual(a.update(isPlaying: true, lacksLyrics: false, trackKey: "A", nowMs: 9_000, visible: false, options: all), .expand,
+                        "指定 App 收起: 之后继续播放照常展开")
+            var b = started(all)
+            _ = front(&b, iina, visible: true, all)
+            _ = b.update(isPlaying: true, lacksLyrics: true, trackKey: "B", nowMs: 5_000, visible: false, options: all)
+            expectEqual(front(&b, nil, lacks: true, visible: false, all), .none, "指定 App 收起: 切走时这首没歌词,不展开")
+            expectEqual(b.autoCollapsed, .noLyrics, "指定 App 收起: 改记成没歌词收的")
+            var c = started(none)
+            _ = front(&c, iina, visible: true, none)
+            _ = c.update(isPlaying: false, lacksLyrics: true, trackKey: "A", nowMs: 5_000, visible: false, options: none)
+            expectEqual(front(&c, nil, playing: false, lacks: true, visible: false, none), .expand,
+                        "指定 App 收起: 暂停、没歌词的开关都关着,切走照常展开")
+        }
+        do {
+            // 没歌词收着的,期间有了歌词:压着,切走再展开。
+            var a = started(all)
+            _ = a.update(isPlaying: true, lacksLyrics: true, trackKey: "A", nowMs: 1_000, visible: true, options: all)
+            _ = front(&a, iina, lacks: true, visible: false, all)
+            expectEqual(a.update(isPlaying: true, lacksLyrics: false, trackKey: "A", nowMs: 3_000, visible: false, options: all), .none,
+                        "指定 App 收起: 期间有了歌词,先不展开")
+            expectEqual(front(&a, nil, visible: false, all), .expand, "指定 App 收起: 有了歌词的,切走再展开")
+        }
+        do {
+            // 跟「输入时收起」叠着:两边都解除了才展开,哪边先解除都一样。
+            var a = started(all)
+            _ = front(&a, iina, visible: true, all)
+            _ = a.typingChanged(isTyping: true, isPlaying: true, lacksLyrics: false, visible: false, options: all)
+            expectEqual(front(&a, nil, visible: false, all), .none, "指定 App 收起: 切走时正在输入,不展开")
+            expectEqual(a.autoCollapsed, .typing, "指定 App 收起: 改记成因为输入")
+            expectEqual(a.typingChanged(isTyping: false, isPlaying: true, lacksLyrics: false, visible: false, options: all), .expand,
+                        "指定 App 收起: 离开输入框再展开")
+            var b = started(all)
+            _ = b.typingChanged(isTyping: true, isPlaying: true, lacksLyrics: false, visible: true, options: all)
+            _ = front(&b, iina, visible: false, all)
+            expectEqual(b.typingChanged(isTyping: false, isPlaying: true, lacksLyrics: false, visible: false, options: all), .none,
+                        "指定 App 收起: 离开输入框时前台是选中的 App,不展开")
+            expectEqual(b.autoCollapsed, .chosenApp, "指定 App 收起: 改记成因为前台 App")
+            expectEqual(front(&b, nil, visible: false, all), .expand, "指定 App 收起: 切走再展开")
+        }
+        do {
+            // 启动时前台就是选中的 App:再确认到点不展开,切走才展开;切走时已经没在放歌的不展开。
+            var a = started(visible: false, all)
+            expectEqual(front(&a, iina, visible: false, all), .none, "指定 App 收起: 启动时前台就是它,不动")
+            expectEqual(a.settleElapsed(isPlaying: true, lacksLyrics: false, nowMs: 2_500, visible: false, options: all), .none,
+                        "指定 App 收起: 启动时前台就是它,不自动展开")
+            expectEqual(front(&a, nil, visible: false, all), .expand, "指定 App 收起: 启动后切走,展开")
+            var b = started(playing: false, visible: false, none)
+            var play = none
+            play.expandOnPlay = true
+            _ = front(&b, iina, playing: false, visible: false, play)
+            expectEqual(b.update(isPlaying: true, lacksLyrics: false, trackKey: "A", nowMs: 10_000, visible: false, options: play), .none,
+                        "指定 App 收起: 期间开始播放,先不展开")
+            _ = b.update(isPlaying: false, lacksLyrics: false, trackKey: "A", nowMs: 12_000, visible: false, options: play)
+            expectEqual(front(&b, nil, playing: false, visible: false, play), .none, "指定 App 收起: 压着的开始播放,切走时已经停了,不展开")
+        }
+        do {
+            // 「手动展开过」只管那一个 App,而且要最后是展开着的:换到另一个、或又自己收起之后,别的原因要展开的照样压着。
+            var a = started(all)
+            _ = front(&a, iina, visible: true, all)
+            a.userChangedVisibility(visible: true)
+            _ = a.update(isPlaying: false, lacksLyrics: false, trackKey: "A", nowMs: 1_000, visible: true, options: all)
+            _ = a.pauseDelayElapsed(isPlaying: false, visible: true, options: all)
+            _ = front(&a, vlc, playing: false, visible: false, all)
+            expectEqual(a.update(isPlaying: true, lacksLyrics: false, trackKey: "A", nowMs: 20_000, visible: false, options: all), .none,
+                        "指定 App 收起: 在一个 App 前面手动展开过,换到另一个后继续播放先不展开")
+            expectEqual(front(&a, nil, visible: false, all), .expand, "指定 App 收起: 换过一个 App,都切走再展开")
+            var play = none
+            play.expandOnPlay = true
+            var b = started(playing: false, visible: false, none)
+            _ = front(&b, iina, playing: false, visible: false, play)
+            b.userChangedVisibility(visible: true)
+            b.userChangedVisibility(visible: false)
+            expectEqual(b.update(isPlaying: true, lacksLyrics: false, trackKey: "A", nowMs: 10_000, visible: false, options: play), .none,
+                        "指定 App 收起: 手动展开又收起之后开始播放,先不展开")
+            expectEqual(front(&b, nil, visible: false, play), .expand, "指定 App 收起: 手动收起后压着的开始播放,切走再展开")
+        }
+        do {
+            var a = started(none)
+            expectEqual(front(&a, iina, visible: true, keeps: true, none), .none, "指定 App 收起: 在它前面刚打开触控栏歌词,不当场收回去")
+            expectEqual(front(&a, nil, visible: true, none), .none, "指定 App 收起: 在它前面刚打开的,切走不动")
+            expectEqual(front(&a, iina, visible: true, none), .collapse, "指定 App 收起: 在它前面刚打开的,再切回来照常收起")
+        }
+        // 接线(契约):名单空、触控栏歌词没开时不建监听;名单变了和开关变了都过这一处;读前台 App 的属性不在主线程上。
+        let src = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func read(_ rel: String) -> String { (try? String(contentsOf: src.appendingPathComponent(rel), encoding: .utf8)) ?? "" }
+        let controller = read("lyrimuse/TouchBar/TouchBarLyricsController.swift")
+        let monitor = read("lyrimuse/TouchBar/FrontAppMonitor.swift")
+        let update = sourceBody("private func updateFrontAppMonitor()", in: controller)
+        expectEqual(sourceHas(update, "let wanted = enabled && !collapseApps.isEmpty")
+                    && sourceHas(update, "if wanted, frontAppMonitor == nil {\nfrontAppMonitor = FrontAppMonitor {")
+                    && sourceHas(update, "if !wanted, let monitor = frontAppMonitor {\nmonitor.stop()\nfrontAppMonitor = nil")
+                    && controller.components(separatedBy: "FrontAppMonitor {").count == 2, true,
+                    "指定 App 收起(契约): 名单非空、触控栏歌词开着才盯前台 App,不满足时停掉,只有这一处建")
+        expectEqual(sourceHas(controller, "settings.$touchBarCollapseInApps\n.sink { [weak self] in\nself?.collapseApps = $0\nself?.updateFrontAppMonitor()")
+                    && sourceBody("func setEnabled(", in: controller).components(separatedBy: "updateFrontAppMonitor()").count == 3, true,
+                    "指定 App 收起(契约): 名单变了、触控栏歌词开和关时都重看要不要盯")
+        expectEqual(sourceHas(monitor, "queue.async { [weak self] in\nlet bundleID = app?.bundleIdentifier")
+                    && sourceHas(monitor, "guard bundleID != Self.loginWindow else { return }")
+                    && !monitor.contains("Timer") && !monitor.contains("Task.sleep"), true,
+                    "指定 App 收起(契约): 前台 App 的 bundle id 在后台队列读、锁屏不算切走、不轮询")
+        expectEqual(sourceHas(sourceBody("private var chosenFrontApp: String?", in: controller),
+                              "guard frontAppMonitor != nil, let front = frontAppOverride ?? frontApp, collapseApps.contains(front) else { return nil }"), true,
+                    "指定 App 收起(契约): 没在盯时一律当作不在名单里")
+    }
+
     // ---- 自动展开 / 收起(TouchBarAutoPresent,17 章决策 45)----
     do {
         func opts(play: Bool = false, pause: Bool = false, noLyrics: Bool = false) -> Auto.Options {
@@ -945,7 +1123,7 @@ func runTouchBarTests() {
                 return b
             }
             var b = pending()
-            b.userChangedVisibility()
+            b.userChangedVisibility(visible: true)
             expectEqual(b.settleElapsed(isPlaying: true, lacksLyrics: false, nowMs: 0, visible: false, options: all), .none,
                         "再确认: 期间用户自己动了,不展开")
             b = pending()
@@ -982,7 +1160,7 @@ func runTouchBarTests() {
                                  visible: true, options: opts(play: true, pause: true)), .schedulePauseCollapse(afterMs: 10_000),
                         "临时展开: 过了临时期按普通暂停")
             a = expandedOnPlay(at: 5_000)
-            a.userChangedVisibility()
+            a.userChangedVisibility(visible: true)
             expectEqual(a.update(isPlaying: false, lacksLyrics: false, trackKey: "A", nowMs: 6_000, visible: true,
                                  options: opts(play: true)), .none, "临时展开: 用户自己动过就不算临时的")
         }
@@ -1048,7 +1226,7 @@ func runTouchBarTests() {
             _ = a.start(isPlaying: true, lacksLyrics: false, trackKey: "A", nowMs: 0, visible: true, options: opts(pause: true))
             _ = a.update(isPlaying: false, lacksLyrics: false, trackKey: "A", nowMs: 1_000, visible: true, options: opts(pause: true))
             _ = a.pauseDelayElapsed(isPlaying: false, visible: true, options: opts(pause: true))
-            a.userChangedVisibility()
+            a.userChangedVisibility(visible: false)
             expectEqual(a.update(isPlaying: true, lacksLyrics: false, trackKey: "A", nowMs: 30_000, visible: false,
                                  options: opts(pause: true)), .none, "手动操作后: 暂停收起的原因作废,继续播放不展开")
             expectEqual(a.update(isPlaying: false, lacksLyrics: false, trackKey: "A", nowMs: 31_000, visible: true,
@@ -1070,7 +1248,7 @@ func runTouchBarTests() {
                         .none, "无歌词收起: 没歌词的这首暂停不动")
             expectEqual(a.update(isPlaying: true, lacksLyrics: true, trackKey: "C", nowMs: 420_000, visible: false, options: all),
                         .none, "无歌词收起: 没歌词的这首继续播放不展开(哪怕开着自动展开)")
-            a.userChangedVisibility()
+            a.userChangedVisibility(visible: true)
             expectEqual(a.update(isPlaying: true, lacksLyrics: true, trackKey: "C", nowMs: 421_000, visible: true, options: o),
                         .none, "无歌词收起: 手动展开后同一首不再收")
             expectEqual(a.update(isPlaying: true, lacksLyrics: false, trackKey: "D", nowMs: 600_000, visible: true, options: o),
@@ -1173,7 +1351,7 @@ func runTouchBarTests() {
             return String(rows[from.upperBound..<to])
         }
         let rowViews = structBody("TouchBarContentRows") + structBody("TouchBarColorRows") + structBody("TouchBarLayoutRows")
-            + structBody("TouchBarBehaviorRows")
+            + structBody("TouchBarBehaviorRows") + structBody("TouchBarCollapseAppsRows")
         let restore = rows.range(of: "static func restoreDefaults() {")
             .map { String(rows[$0.upperBound...].prefix { $0 != "}" }) } ?? ""
         expectEqual(touchBarBranch?.contains("TouchBarEditorToolbar()") == true
@@ -1184,7 +1362,7 @@ func runTouchBarTests() {
                     "touchBarShowsArtwork", "touchBarShowsControls", "touchBarSecondaryLine", "touchBarSecondaryFallback",
                     "touchBarArtworkSide", "touchBarControlsSide", "touchBarHidesControlStrip", "touchBarHidesCollapseKey",
                     "touchBarLyricsAlignment", "touchBarShowsMoreKey", "touchBarExpandOnPlay", "touchBarCollapseWhenPaused",
-                    "touchBarPauseCollapseDelaySecs", "touchBarCollapseWhenNoLyrics"] {
+                    "touchBarPauseCollapseDelaySecs", "touchBarCollapseWhenNoLyrics", "touchBarCollapseInApps"] {
             expectEqual(rowViews.contains("settings.\(key)"), true, "触控栏: \(key) 的设置行在三组行视图里")
             expectEqual(controller.contains("settings.$\(key)"), true, "触控栏: 控制器订阅了 \(key)")
             expectEqual(restore.contains("settings.\(key) = "), true, "触控栏: 「恢复默认」管到 \(key)")
@@ -1271,7 +1449,7 @@ func runTouchBarTests() {
         // 自动展开 / 收起不灵、或者手动收起后又被弹出来。
         expectEqual(sourceHas(controller, "startAuto(presentingNow: presentNow)\n            observePlayback()")
                         && sourceHas(controller, "Publishers.CombineLatest4(p.$isPlayingNow, p.$currentTrackLacksLyrics, p.$title, p.$artist)\n                .dropFirst()\n                .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)")
-                        && sourceHas(controller, "Self.expectedVisibilityTimeout {\n            } else {\n                autoPresent.userChangedVisibility()")
+                        && sourceHas(controller, "Self.expectedVisibilityTimeout {\n            } else {\n                autoPresent.userChangedVisibility(visible: visible)")
                         && sourceHas(controller, "case let .schedulePauseCollapse(afterMs):\n            cancelPauseCollapse()\n            pauseCollapseTask = Task { [weak self] in\n                try? await Task.sleep(for: .milliseconds(afterMs))")
                         && controller.contains("if isPlaying { cancelPauseCollapse() } else { cancelSettleExpand() }")
                         && controller.contains("try? await Task.sleep(for: .milliseconds(TouchBarAutoPresent.settleExpandDelayMs))")
@@ -1430,8 +1608,8 @@ func runTouchBarTests() {
                         && !controller.contains("self?.autoOptions = .init(")
                         && sourceHas(controller, "settings.$touchBarPauseCollapseDelaySecs\n.sink { [weak self] in self?.autoOptions.pauseCollapseDelaySecs = $0 }"),
                     true, "触控栏: 等多久单独订阅,开关那条逐项改、不重建 Options")
-        // 调试深链 debug/touchbar-playing:自动展开 / 收起认的「在不在放」四处都走 autoIsPlaying,播放订阅里也先看覆盖值。
-        expectEqual(controller.components(separatedBy: "isPlaying: self.autoIsPlaying").count - 1 == 3
+        // 调试深链 debug/touchbar-playing:自动展开 / 收起认的「在不在放」每处都走 autoIsPlaying,播放订阅里也先看覆盖值。
+        expectEqual(controller.components(separatedBy: "isPlaying: self.autoIsPlaying").count - 1 == 4
                         && controller.contains("isPlaying: autoIsPlaying, lacksLyrics: p.currentTrackLacksLyrics,")
                         && controller.contains("self?.autoUpdate(isPlaying: self?.playingOverride ?? playing, lacksLyrics: lacks,"),
                     true, "触控栏: 调试覆盖的播放状态接到自动展开 / 收起的每个入口")

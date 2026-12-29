@@ -41,6 +41,7 @@ Các tính năng này tắt sau khi cài. Hãy bật chúng trong cài đặt tr
 | [Lời trên thanh menu](#feature-menu-bar-lyrics) | Cài đặt › Hiển thị lời › Thanh menu › Lời trên thanh menu |
 | [Lời trên Touch Bar](#feature-touch-bar-lyrics) | Cài đặt › Hiển thị lời › Touch Bar › Lời trên Touch Bar |
 | [Touch Bar nhường chỗ khi nhập](#feature-touch-bar-collapse-while-typing) | Cài đặt › Hiển thị lời › Touch Bar › Hành vi › Thu gọn khi nhập |
+| [Touch Bar nhường chỗ trong ứng dụng đã chọn](#feature-touch-bar-collapse-in-apps) | Cài đặt › Hiển thị lời › Touch Bar › Hành vi › Thu gọn trong ứng dụng đã chọn |
 | [Tô sáng HDR cho cửa sổ lời](#feature-lyrics-window-hdr) | Cài đặt › Hiển thị lời › Cửa sổ lời › Màu › Tô sáng HDR |
 | [Cửa sổ mini ẩn khi tạm dừng hoặc toàn màn hình](#feature-mini-window-auto-hide) | Cài đặt › Hiển thị lời › Cửa sổ lời › Hành vi › Ẩn khi tạm dừng |
 | [Nền Spotify Canvas](#feature-spotify-canvas) | Cài đặt › Hiển thị lời › Cửa sổ lời › Nền › Spotify Canvas |
@@ -399,6 +400,15 @@ Khi con trỏ ở trong ô nhập, lời trên Touch Bar có thể tự thu gọ
 
 - Tắt theo mặc định
 - Cài đặt: Hiển thị lời › Touch Bar › Hành vi › Thu gọn khi nhập
+
+<a id="feature-touch-bar-collapse-in-apps"></a>
+
+### Touch Bar nhường chỗ trong ứng dụng đã chọn
+
+Chọn các ứng dụng, chẳng hạn trình phát video: lời trên Touch Bar tự thu gọn khi chuyển sang các ứng dụng đó để hiện Touch Bar của chính ứng dụng, rồi mở rộng lại khi chuyển đi.
+
+- Tắt theo mặc định
+- Cài đặt: Hiển thị lời › Touch Bar › Hành vi › Thu gọn trong ứng dụng đã chọn
 
 <a id="feature-lyrics-window"></a>
 
@@ -1097,7 +1107,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 419 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 420 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1437,6 +1447,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 419
 - **Thời gian chờ trước khi thu gọn**
 - **Thu gọn khi nhạc không lời/không có lời**: Chỉ thu gọn khi đã xác nhận không có lời, tự mở rộng lại khi tìm thấy lời. Vẫn hiện bình thường trong lúc tìm
 - **Thu gọn khi nhập**: Thu gọn khi con trỏ ở trong ô nhập để hiện gợi ý của bộ gõ và gợi ý nhập, mở rộng lại khi rời ô nhập. Cần quyền “Trợ năng”
+- **Thu gọn trong ứng dụng đã chọn**: Thu gọn khi chuyển sang các ứng dụng này để hiện Touch Bar của chính ứng dụng, mở rộng lại khi chuyển đi
 
 ### Hiển thị lời › Cửa sổ lời
 

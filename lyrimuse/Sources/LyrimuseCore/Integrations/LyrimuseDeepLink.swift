@@ -644,6 +644,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 当作键盘焦点在 / 不在输入框里,不看辅助功能读到的(`debug/touchbar-typing?state=on|off|auto`,`auto` = 交还给它)。
         /// 不动用户的焦点验「输入时收起」。nil = auto。
         case touchBarTyping(override: Bool?)
+        /// 触控栏「在指定 App 中收起」把前台当作是哪个 App,不看真的前台(`debug/touchbar-front-app?bundle=<bundle id>|auto`,
+        /// `auto` = 交还给它)。不动用户的前台验收起和展开;名单空时没有动作。nil = auto。
+        case touchBarFrontApp(override: String?)
+        /// 触控栏「在指定 App 中收起」的名单,跟设置页走同一个设置,整份换掉(`debug/touchbar-collapse-apps?bundles=<id>[,<id>…]`,
+        /// `bundles=` 带空值 = 清空)。
+        case touchBarCollapseApps(bundles: [String])
         /// 触控栏「暂停时自动收起」开关和暂停多久收起,跟设置页走同一个设置(`debug/touchbar-pause-collapse?delay=10|20|30|60&on=1|0`,
         /// 两项至少带一项;秒数只认 `TouchBarAutoPresent.pauseCollapseDelayChoices` 里的)。nil = 不动那一项。
         case touchBarPauseCollapse(on: Bool?, delaySecs: Int?)
@@ -2379,6 +2385,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.touchBarTyping(override: nil))
             default: return nil
             }
+        case ("debug", "/touchbar-front-app"):
+            guard let raw = value("bundle"), !raw.isEmpty else { return nil }
+            self = .debug(.touchBarFrontApp(override: raw.lowercased() == "auto" ? nil : raw))
+        case ("debug", "/touchbar-collapse-apps"):
+            guard let raw = value("bundles") else { return nil }
+            let bundles = raw.isEmpty ? [] : raw.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
+            guard !bundles.contains(where: \.isEmpty) else { return nil }
+            self = .debug(.touchBarCollapseApps(bundles: bundles))
         case ("debug", "/touchbar-pause-collapse"):
             let on = value("on").flatMap(Self.parseBool)
             var delaySecs: Int?
@@ -3831,6 +3845,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .touchBarTyping(override):
                 components.path = "/touchbar-typing"
                 components.queryItems = [URLQueryItem(name: "state", value: override.map { $0 ? "on" : "off" } ?? "auto")]
+            case let .touchBarFrontApp(override):
+                components.path = "/touchbar-front-app"
+                components.queryItems = [URLQueryItem(name: "bundle", value: override ?? "auto")]
+            case let .touchBarCollapseApps(bundles):
+                components.path = "/touchbar-collapse-apps"
+                components.queryItems = [URLQueryItem(name: "bundles", value: bundles.joined(separator: ","))]
             case let .touchBarPauseCollapse(on, delaySecs):
                 components.path = "/touchbar-pause-collapse"
                 var items: [URLQueryItem] = []

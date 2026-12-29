@@ -1880,6 +1880,15 @@
       "dest" : "tab:appearance",
       "path" : [
         "歌词显示",
+        "触控栏",
+        "行为"
+      ],
+      "title" : "在指定 App 中收起"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
         "触控栏"
       ],
       "subtitle" : "不含「触控栏歌词」开关",

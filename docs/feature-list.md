@@ -41,6 +41,7 @@ These features stay off after you install. Turn them on in Settings first (some 
 | [Menu bar lyrics](#feature-menu-bar-lyrics) | Settings › Lyrics Display › Menu Bar › Menu Bar Lyrics |
 | [Touch Bar lyrics](#feature-touch-bar-lyrics) | Settings › Lyrics Display › Touch Bar › Touch Bar Lyrics |
 | [Touch Bar steps aside while typing](#feature-touch-bar-collapse-while-typing) | Settings › Lyrics Display › Touch Bar › Behavior › Collapse While Typing |
+| [Touch Bar steps aside in chosen apps](#feature-touch-bar-collapse-in-apps) | Settings › Lyrics Display › Touch Bar › Behavior › Collapse in Selected Apps |
 | [Lyrics window HDR highlight](#feature-lyrics-window-hdr) | Settings › Lyrics Display › Lyrics Window › Color › HDR Highlight |
 | [Mini window hides when paused or in full screen](#feature-mini-window-auto-hide) | Settings › Lyrics Display › Lyrics Window › Behavior › Hide When Paused |
 | [Spotify Canvas background](#feature-spotify-canvas) | Settings › Lyrics Display › Lyrics Window › Background › Spotify Canvas |
@@ -399,6 +400,15 @@ While the cursor is in a text field, the Touch Bar lyrics can collapse so input 
 
 - Off by default
 - Settings: Lyrics Display › Touch Bar › Behavior › Collapse While Typing
+
+<a id="feature-touch-bar-collapse-in-apps"></a>
+
+### Touch Bar steps aside in chosen apps
+
+Pick apps, such as a video player, and the Touch Bar lyrics collapse whenever you switch to one of them so its own Touch Bar controls show, then expand again when you switch away.
+
+- Off by default
+- Settings: Lyrics Display › Touch Bar › Behavior › Collapse in Selected Apps
 
 <a id="feature-lyrics-window"></a>
 
@@ -1097,7 +1107,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 419 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 420 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1437,6 +1447,7 @@ Every setting in the Settings window, by where it lives: 419 in all. Type a name
 - **Delay Before Collapsing**
 - **Collapse for Instrumentals & No Lyrics**: Collapses only after confirming there are no lyrics, and expands again once lyrics are found. Stays shown while searching
 - **Collapse While Typing**: Collapses while the cursor is in a text field so input method candidates and typing suggestions show, and expands after you leave it. Requires Accessibility permission
+- **Collapse in Selected Apps**: Collapses when you switch to one of these apps so its own Touch Bar shows, and expands when you switch away
 
 ### Lyrics Display › Lyrics Window
 

@@ -41,6 +41,7 @@ Queste funzioni restano disattivate dopo l’installazione. Attivale prima nelle
 | [Testo nella barra dei menu](#feature-menu-bar-lyrics) | Impostazioni › Visualizzazione testo › Barra dei menu › Testo nella barra dei menu |
 | [Testo sulla Touch Bar](#feature-touch-bar-lyrics) | Impostazioni › Visualizzazione testo › Touch Bar › Testo Touch Bar |
 | [La Touch Bar si fa da parte mentre scrivi](#feature-touch-bar-collapse-while-typing) | Impostazioni › Visualizzazione testo › Touch Bar › Comportamento › Comprimi durante la digitazione |
+| [La Touch Bar si fa da parte nelle app scelte](#feature-touch-bar-collapse-in-apps) | Impostazioni › Visualizzazione testo › Touch Bar › Comportamento › Comprimi nelle app scelte |
 | [Evidenziazione HDR nella finestra testo](#feature-lyrics-window-hdr) | Impostazioni › Visualizzazione testo › Finestra testo › Colore › Evidenziazione HDR |
 | [La finestra Mini si nasconde in pausa o a tutto schermo](#feature-mini-window-auto-hide) | Impostazioni › Visualizzazione testo › Finestra testo › Comportamento › Nascondi in pausa |
 | [Sfondo Spotify Canvas](#feature-spotify-canvas) | Impostazioni › Visualizzazione testo › Finestra testo › Sfondo › Spotify Canvas |
@@ -399,6 +400,15 @@ Mentre il cursore è in un campo di testo, il testo sulla Touch Bar può comprim
 
 - Disattivata di default
 - Impostazioni: Visualizzazione testo › Touch Bar › Comportamento › Comprimi durante la digitazione
+
+<a id="feature-touch-bar-collapse-in-apps"></a>
+
+### La Touch Bar si fa da parte nelle app scelte
+
+Scegli delle app, per esempio un lettore video: il testo sulla Touch Bar si comprime quando passi a una di queste, così compare la sua Touch Bar, e si riespande quando passi ad altro.
+
+- Disattivata di default
+- Impostazioni: Visualizzazione testo › Touch Bar › Comportamento › Comprimi nelle app scelte
 
 <a id="feature-lyrics-window"></a>
 
@@ -1097,7 +1107,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 419 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 420 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1437,6 +1447,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 419 in tutto. 
 - **Ritardo prima di comprimere**
 - **Comprimi per strumentali e senza testo**: Si comprime solo dopo aver confermato che non c’è testo e si espande di nuovo quando viene trovato. Resta visibile durante la ricerca
 - **Comprimi durante la digitazione**: Si comprime mentre il cursore è in un campo di testo, così compaiono i candidati del metodo di input e i suggerimenti, e si espande all’uscita dal campo. Richiede il permesso “Accessibilità”
+- **Comprimi nelle app scelte**: Si comprime quando passi a una di queste app, così compare la sua Touch Bar, e si espande quando passi ad altro
 
 ### Visualizzazione testo › Finestra testo
 

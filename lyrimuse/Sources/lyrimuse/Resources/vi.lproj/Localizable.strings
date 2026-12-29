@@ -836,6 +836,7 @@
 "切换" = "Chuyển";
 "切换到其他歌曲前是否保存修改？" = "Lưu thay đổi trước khi chuyển sang bài khác?";
 "切换到播放器" = "Chuyển sang trình phát";
+"切换到这些 App 时收起，露出 App 自己的触控栏，切走后展开" = "Thu gọn khi chuyển sang các ứng dụng này để hiện Touch Bar của chính ứng dụng, mở rộng lại khi chuyển đi";
 "切换回 iCloud" = "Chuyển lại về iCloud";
 "切换迷你/完整尺寸" = "Đổi Mini/Đầy đủ";
 "切歌时新歌名从刘海下方滑出，数秒后收回" = "Khi đổi bài, tên bài mới trượt ra bên dưới notch rồi thu lại sau vài giây";
@@ -1159,6 +1160,7 @@
 "在左侧选择句子后，图片会显示在这里" = "Chọn dòng ở bên trái, hình ảnh sẽ hiển thị ở đây";
 "在快捷指令中通过「打开 X-Callback URL」打开，歌名、歌手、专辑和当前歌词将作为参数返回" = "Mở bằng tác vụ “Mở URL X-Callback” trong Phím tắt; tên bài hát, nghệ sĩ, album và lời hiện tại sẽ được trả về dưới dạng tham số";
 "在手机或电脑上安装 ntfy，订阅一个他人难以猜到的主题名，然后将主题地址（如 https://ntfy.sh/你的主题）填入此处。使用自建服务器时填写其地址" = "Cài ntfy trên điện thoại hoặc máy tính, đăng ký một tên chủ đề khó đoán, rồi điền URL chủ đề vào đây (ví dụ https://ntfy.sh/chu-de-cua-ban). Nếu dùng máy chủ tự dựng, điền địa chỉ của máy chủ đó";
+"在指定 App 中收起" = "Thu gọn trong ứng dụng đã chọn";
 "在播放器中播放任意歌曲，歌词将自动显示" = "Phát một bài bất kỳ trong trình phát, lời bài hát sẽ tự động hiển thị";
 "在支持 HDR 的屏幕上提亮已唱部分，开启后更耗电" = "Làm sáng phần đã hát trên màn hình hỗ trợ HDR, tốn pin hơn khi bật";
 "在歌手前添加「演唱：」，在专辑前添加「专辑：」。歌名和歌手位于同一行时不添加" = "Thêm “Trình bày:” trước nghệ sĩ và “Album:” trước album. Không thêm khi tên bài hát và nghệ sĩ ở cùng một dòng";
@@ -3617,6 +3619,7 @@
 "选择灵动岛样式" = "Chọn kiểu Notch";
 "选择用于播放此网站的浏览器" = "Chọn trình duyệt bạn dùng để phát trang web này";
 "选择要分享的句子" = "Chọn dòng để chia sẻ";
+"选择要收起触控栏歌词的 App，可多选" = "Chọn ứng dụng mà lời trên Touch Bar sẽ thu gọn, có thể chọn nhiều ứng dụng";
 "选择要监视的歌词文件夹" = "Chọn thư mục lời để theo dõi";
 "选择要识别的版本" = "Chọn các phiên bản cần nhận diện";
 "透明" = "Trong suốt";

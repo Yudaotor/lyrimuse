@@ -41,6 +41,7 @@ Estas funciones siguen desactivadas después de instalar. Actívalas primero en 
 | [Letra en la barra de menús](#feature-menu-bar-lyrics) | Ajustes › Mostrar letra › Barra de menús › Letra en la barra de menús |
 | [Letra en la Touch Bar](#feature-touch-bar-lyrics) | Ajustes › Mostrar letra › Touch Bar › Letra en la Touch Bar |
 | [La Touch Bar se aparta al escribir](#feature-touch-bar-collapse-while-typing) | Ajustes › Mostrar letra › Touch Bar › Comportamiento › Contraer al escribir |
+| [La Touch Bar se aparta en las apps elegidas](#feature-touch-bar-collapse-in-apps) | Ajustes › Mostrar letra › Touch Bar › Comportamiento › Contraer en las apps elegidas |
 | [Resaltado HDR en la ventana de letra](#feature-lyrics-window-hdr) | Ajustes › Mostrar letra › Ventana de letra › Color › Resaltado HDR |
 | [Ocultar la ventana mini en pausa o pantalla completa](#feature-mini-window-auto-hide) | Ajustes › Mostrar letra › Ventana de letra › Comportamiento › Ocultar en pausa |
 | [Fondo de Spotify Canvas](#feature-spotify-canvas) | Ajustes › Mostrar letra › Ventana de letra › Fondo › Spotify Canvas |
@@ -399,6 +400,15 @@ Mientras el cursor está en un campo de texto, la letra de la Touch Bar puede co
 
 - Desactivada por omisión
 - Ajustes: Mostrar letra › Touch Bar › Comportamiento › Contraer al escribir
+
+<a id="feature-touch-bar-collapse-in-apps"></a>
+
+### La Touch Bar se aparta en las apps elegidas
+
+Elige apps, como un reproductor de vídeo, y la letra de la Touch Bar se contrae al cambiar a una de ellas para mostrar su propia Touch Bar, y vuelve a expandirse al cambiar a otra.
+
+- Desactivada por omisión
+- Ajustes: Mostrar letra › Touch Bar › Comportamiento › Contraer en las apps elegidas
 
 <a id="feature-lyrics-window"></a>
 
@@ -1097,7 +1107,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 419 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 420 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1437,6 +1447,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 419 en total. Esc
 - **Tiempo antes de contraer**
 - **Contraer en instrumentales y sin letra**: Solo se contrae tras confirmar que no hay letra y se expande de nuevo al encontrarla. Se sigue mostrando durante la búsqueda
 - **Contraer al escribir**: Se contrae mientras el cursor está en un campo de texto para mostrar los candidatos del método de entrada y las sugerencias de escritura, y se expande al salir. Requiere el permiso de «Accesibilidad»
+- **Contraer en las apps elegidas**: Se contrae al cambiar a una de estas apps para mostrar su propia Touch Bar, y se expande al cambiar a otra
 
 ### Mostrar letra › Ventana de letra
 

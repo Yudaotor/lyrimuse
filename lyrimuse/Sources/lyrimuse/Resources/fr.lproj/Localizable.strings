@@ -913,6 +913,7 @@
 "切换" = "Changer";
 "切换到其他歌曲前是否保存修改？" = "Enregistrer vos modifications avant de passer à un autre morceau ?";
 "切换到播放器" = "Basculer vers le lecteur";
+"切换到这些 App 时收起，露出 App 自己的触控栏，切走后展开" = "Se réduit quand vous passez à l’une de ces apps pour laisser voir sa propre Touch Bar, puis se développe quand vous la quittez";
 "切换回 iCloud" = "Revenir à iCloud";
 "切换迷你/完整尺寸" = "Alterner taille Mini/complète";
 "切歌时新歌名从刘海下方滑出，数秒后收回" = "Au changement de morceau, le nouveau titre glisse sous l’encoche quelques secondes";
@@ -1245,6 +1246,7 @@
 "在左侧选择句子后，图片会显示在这里" = "Choisissez des lignes à gauche et l’image s’affichera ici";
 "在快捷指令中通过「打开 X-Callback URL」打开，歌名、歌手、专辑和当前歌词将作为参数返回" = "Ouvrez-le avec « Ouvrir l’URL X-Callback » dans Raccourcis. Le titre, l’artiste, l’album et la ligne actuelle sont renvoyés en paramètres";
 "在手机或电脑上安装 ntfy，订阅一个他人难以猜到的主题名，然后将主题地址（如 https://ntfy.sh/你的主题）填入此处。使用自建服务器时填写其地址" = "Installez ntfy sur votre téléphone ou ordinateur, abonnez-vous à un sujet difficile à deviner et saisissez ici son URL (par exemple https://ntfy.sh/votre-sujet). Pour un serveur auto-hébergé, saisissez son URL";
+"在指定 App 中收起" = "Réduire dans certaines apps";
 "在播放器中播放任意歌曲，歌词将自动显示" = "Lancez un morceau dans votre lecteur et les paroles s’afficheront ici";
 "在支持 HDR 的屏幕上提亮已唱部分，开启后更耗电" = "Éclaircit la partie chantée sur les écrans HDR. Consomme plus d’énergie";
 "在歌手前添加「演唱：」，在专辑前添加「专辑：」。歌名和歌手位于同一行时不添加" = "Ajoute « par » avant l’artiste et « sur » avant l’album. Pas ajouté quand le titre et l’artiste partagent une ligne";
@@ -3761,6 +3763,7 @@
 "选择灵动岛样式" = "Choisir un style d’encoche";
 "选择用于播放此网站的浏览器" = "Choisissez le navigateur utilisé pour ce site";
 "选择要分享的句子" = "Choisissez les lignes à partager";
+"选择要收起触控栏歌词的 App，可多选" = "Choisissez les apps où les paroles de la Touch Bar se réduisent (sélection multiple possible)";
 "选择要监视的歌词文件夹" = "Choisissez le dossier de paroles à surveiller";
 "选择要识别的版本" = "Choisissez les versions à détecter";
 "透明" = "Transparent";

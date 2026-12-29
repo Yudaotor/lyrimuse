@@ -1026,6 +1026,12 @@ enum DebugDeepLinks {
         case let .touchBarTyping(override):
             TouchBarLyricsController.shared.setTypingOverride(override)
             logger.notice("debug touch bar typing override=\(override.map { String($0) } ?? "auto", privacy: .public)")
+        case let .touchBarFrontApp(override):
+            TouchBarLyricsController.shared.setFrontAppOverride(override)
+            logger.notice("debug touch bar front app override=\(override ?? "auto", privacy: .public)")
+        case let .touchBarCollapseApps(bundles):
+            AppSettings.shared.touchBarCollapseInApps = Set(bundles)
+            logger.notice("debug touch bar collapse apps count=\(bundles.count)")
         case let .touchBarPauseCollapse(on, delaySecs):
             if let delaySecs { AppSettings.shared.touchBarPauseCollapseDelaySecs = delaySecs }
             if let on { AppSettings.shared.touchBarCollapseWhenPaused = on }

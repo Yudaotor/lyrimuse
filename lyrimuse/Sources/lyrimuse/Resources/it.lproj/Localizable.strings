@@ -913,6 +913,7 @@
 "切换" = "Cambia";
 "切换到其他歌曲前是否保存修改？" = "Vuoi salvare le modifiche prima di passare a un altro brano?";
 "切换到播放器" = "Passa al player";
+"切换到这些 App 时收起，露出 App 自己的触控栏，切走后展开" = "Si comprime quando passi a una di queste app, così compare la sua Touch Bar, e si espande quando passi ad altro";
 "切换回 iCloud" = "Torna a iCloud";
 "切换迷你/完整尺寸" = "Alterna dimensione Mini/Completa";
 "切歌时新歌名从刘海下方滑出，数秒后收回" = "Al cambio brano, il nuovo titolo scorre fuori sotto il notch per qualche secondo";
@@ -1245,6 +1246,7 @@
 "在左侧选择句子后，图片会显示在这里" = "Scegli le righe a sinistra e l’immagine apparirà qui";
 "在快捷指令中通过「打开 X-Callback URL」打开，歌名、歌手、专辑和当前歌词将作为参数返回" = "Aprilo con “Apri URL X-Callback” in Comandi Rapidi. Titolo, artista, album e riga attuale vengono restituiti come parametri";
 "在手机或电脑上安装 ntfy，订阅一个他人难以猜到的主题名，然后将主题地址（如 https://ntfy.sh/你的主题）填入此处。使用自建服务器时填写其地址" = "Installa ntfy sul telefono o sul computer, iscriviti a un argomento difficile da indovinare e inserisci qui il suo URL (ad esempio https://ntfy.sh/tuo-argomento). Per un server personale, inserisci il suo URL";
+"在指定 App 中收起" = "Comprimi nelle app scelte";
 "在播放器中播放任意歌曲，歌词将自动显示" = "Riproduci qualcosa nel player e il testo comparirà qui";
 "在支持 HDR 的屏幕上提亮已唱部分，开启后更耗电" = "Illumina la parte cantata sugli schermi HDR. Consuma più energia se attiva";
 "在歌手前添加「演唱：」，在专辑前添加「专辑：」。歌名和歌手位于同一行时不添加" = "Aggiunge “di” prima dell’artista e “da” prima dell’album. Non viene aggiunto se titolo e artista sono sulla stessa riga";
@@ -3761,6 +3763,7 @@
 "选择灵动岛样式" = "Scegli uno stile per il notch";
 "选择用于播放此网站的浏览器" = "Scegli il browser che usi per questo sito";
 "选择要分享的句子" = "Scegli le righe da condividere";
+"选择要收起触控栏歌词的 App，可多选" = "Scegli le app in cui comprimere il testo sulla Touch Bar (anche più di una)";
 "选择要监视的歌词文件夹" = "Scegli la cartella dei testi da monitorare";
 "选择要识别的版本" = "Scegli quali versioni rilevare";
 "透明" = "Trasparente";

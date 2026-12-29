@@ -41,6 +41,7 @@ Lyrimuse의 모든 기능을 무엇을 하는지, 설정의 어디에 있는지,
 | [메뉴 막대 가사](#feature-menu-bar-lyrics) | 설정 › 가사 표시 › 메뉴 막대 › 메뉴 막대 가사 |
 | [Touch Bar 가사](#feature-touch-bar-lyrics) | 설정 › 가사 표시 › Touch Bar › Touch Bar 가사 |
 | [입력 중에는 Touch Bar 양보](#feature-touch-bar-collapse-while-typing) | 설정 › 가사 표시 › Touch Bar › 동작 › 입력 중 접기 |
+| [지정한 앱에서는 Touch Bar 양보](#feature-touch-bar-collapse-in-apps) | 설정 › 가사 표시 › Touch Bar › 동작 › 지정한 앱에서 접기 |
 | [가사 윈도우 HDR 강조](#feature-lyrics-window-hdr) | 설정 › 가사 표시 › 가사 윈도우 › 색상 › HDR 하이라이트 |
 | [일시 정지 또는 전체 화면일 때 미니 윈도우 가리기](#feature-mini-window-auto-hide) | 설정 › 가사 표시 › 가사 윈도우 › 동작 › 일시 정지 시 가리기 |
 | [Spotify Canvas 배경](#feature-spotify-canvas) | 설정 › 가사 표시 › 가사 윈도우 › 배경 › Spotify Canvas |
@@ -399,6 +400,15 @@ Touch Bar가 있는 MacBook Pro에서는 현재 가사가 부르는 위치에 �
 
 - 기본으로 꺼짐
 - 설정 위치: 가사 표시 › Touch Bar › 동작 › 입력 중 접기
+
+<a id="feature-touch-bar-collapse-in-apps"></a>
+
+### 지정한 앱에서는 Touch Bar 양보
+
+동영상 플레이어 같은 앱을 골라 두면 그 앱으로 전환할 때 Touch Bar 가사를 자동으로 접어 앱 자체의 Touch Bar를 보여 주고, 다른 앱으로 전환하면 다시 펼칩니다.
+
+- 기본으로 꺼짐
+- 설정 위치: 가사 표시 › Touch Bar › 동작 › 지정한 앱에서 접기
 
 <a id="feature-lyrics-window"></a>
 
@@ -1097,7 +1107,7 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 
 ## 모든 설정 항목
 
-설정 윈도우의 모든 항목을 위치별로 나열했습니다. 모두 419개입니다. 설정 윈도우 사이드바 위쪽의 검색 필드에 이름을 입력하면 해당 항목으로 바로 이동합니다.
+설정 윈도우의 모든 항목을 위치별로 나열했습니다. 모두 420개입니다. 설정 윈도우 사이드바 위쪽의 검색 필드에 이름을 입력하면 해당 항목으로 바로 이동합니다.
 
 ### 가사 › 출처
 
@@ -1437,6 +1447,7 @@ GitHub 또는 Cloudflare 미러에서 업데이트를 받을 수 있습니다. �
 - **일시 정지 후 접기까지의 시간**
 - **연주곡/가사 없음일 때 접기**: 가사가 없음을 확인한 후에만 접고, 가사를 찾으면 자동으로 펼칩니다. 검색 중에는 그대로 표시합니다
 - **입력 중 접기**: 커서가 입력란에 있는 동안 접어서 입력기 후보와 입력 제안을 보여 주고, 입력란을 벗어나면 펼칩니다. ‘손쉬운 사용’ 권한이 필요합니다
+- **지정한 앱에서 접기**: 이 앱으로 전환하면 접어서 앱 자체의 Touch Bar를 보여 주고, 다른 앱으로 전환하면 펼칩니다
 
 ### 가사 표시 › 가사 윈도우
 

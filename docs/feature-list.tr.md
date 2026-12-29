@@ -41,6 +41,7 @@ Bu özellikler yüklendikten sonra kapalıdır. Önce ayarlardan açın (bazıla
 | [Menü çubuğu sözleri](#feature-menu-bar-lyrics) | Ayarlar › Şarkı Sözü Görünümü › Menü Çubuğu › Menü Çubuğu Sözleri |
 | [Touch Bar sözleri](#feature-touch-bar-lyrics) | Ayarlar › Şarkı Sözü Görünümü › Touch Bar › Touch Bar Sözleri |
 | [Yazarken Touch Bar kenara çekilir](#feature-touch-bar-collapse-while-typing) | Ayarlar › Şarkı Sözü Görünümü › Touch Bar › Davranış › Yazarken Daralt |
+| [Seçili uygulamalarda Touch Bar kenara çekilir](#feature-touch-bar-collapse-in-apps) | Ayarlar › Şarkı Sözü Görünümü › Touch Bar › Davranış › Seçili Uygulamalarda Daralt |
 | [Şarkı sözü penceresinde HDR vurgusu](#feature-lyrics-window-hdr) | Ayarlar › Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Renk › HDR Vurgusu |
 | [Mini pencere duraklatıldığında veya tam ekranda gizlenir](#feature-mini-window-auto-hide) | Ayarlar › Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Davranış › Duraklatınca Gizle |
 | [Spotify Canvas arka planı](#feature-spotify-canvas) | Ayarlar › Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Arka Plan › Spotify Canvas |
@@ -399,6 +400,15 @@ Touch Bar’lı bir MacBook Pro’da geçerli satır söylendikçe kayar; isters
 
 - Saptanmış olarak kapalı
 - Ayarlar: Şarkı Sözü Görünümü › Touch Bar › Davranış › Yazarken Daralt
+
+<a id="feature-touch-bar-collapse-in-apps"></a>
+
+### Seçili uygulamalarda Touch Bar kenara çekilir
+
+Video oynatıcı gibi uygulamaları seçin; bunlardan birine geçince Touch Bar sözleri daralır ve uygulamanın kendi Touch Bar’ı görünür, başka uygulamaya geçince yeniden genişler.
+
+- Saptanmış olarak kapalı
+- Ayarlar: Şarkı Sözü Görünümü › Touch Bar › Davranış › Seçili Uygulamalarda Daralt
 
 <a id="feature-lyrics-window"></a>
 
@@ -1097,7 +1107,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 419. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 420. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1437,6 +1447,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 419. Bir ayara 
 - **Daraltma Gecikmesi**
 - **Söz Yoksa Daralt**: Yalnızca şarkı sözü olmadığı doğrulandıktan sonra daralır, sözler bulununca yeniden genişler. Arama sırasında gösterilmeye devam eder
 - **Yazarken Daralt**: İmleç bir metin alanındayken daralır, böylece giriş yöntemi adayları ve yazma önerileri görünür; alandan çıkınca yeniden genişler. Erişilebilirlik izni gerekir
+- **Seçili Uygulamalarda Daralt**: Bu uygulamalardan birine geçince daralır, böylece uygulamanın kendi Touch Bar’ı görünür; başka uygulamaya geçince yeniden genişler
 
 ### Şarkı Sözü Görünümü › Şarkı Sözü Penceresi
 

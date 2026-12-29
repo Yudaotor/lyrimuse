@@ -272,7 +272,7 @@ private struct TouchBarHideCollapseKeyTile: View {
 
 /// 「行为」组:自动展开 / 收起的四个开关(默认都关)。只在情况变的那一刻动一次,手动展开、收起之后保持原样;
 /// 怎么判见 Core `TouchBarAutoPresent`(17 章决策 45、59)。「暂停时自动收起」开着时网格下面多一行选暂停多久后收起(见 17 章决策 63)。
-/// 「输入时收起」要「辅助功能」权限,开着又没授权时再下面一行提示。
+/// 「输入时收起」要「辅助功能」权限,开着又没授权时再下面一行提示。最下面是「在指定 App 中收起」的名单(17 章决策 71)。
 struct TouchBarBehaviorRows: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var accessibility = AccessibilityPermission.shared
@@ -322,8 +322,106 @@ struct TouchBarBehaviorRows: View {
                 }
                 .onAppear { accessibility.refresh() }
             }
+            TouchBarCollapseAppsRows()
         }
         .animation(.default, value: settings.touchBarCollapseWhenPaused)
+    }
+}
+
+/// 「在指定 App 中收起」:标题行尾部「添加…」弹系统的选择框(可多选),选了的 App 在下面排成小块、按名字排序,点「×」移除。
+/// 没装的 App 名字查不到,写 bundle id,照样能移除。
+struct TouchBarCollapseAppsRows: View {
+    @ObservedObject private var settings = AppSettings.shared
+    @State private var pickError: String?
+
+    var body: some View {
+        SettingsRowGroup {
+            VStack(spacing: 0) {
+                SettingsRow(icon: "macwindow", title: L10n.t("在指定 App 中收起"),
+                            help: L10n.t("切换到这些 App 时收起，露出 App 自己的触控栏，切走后展开")) {
+                    Button(L10n.t("添加…")) { chooseApps() }
+                        .controlSize(.small)
+                        .settingsGlassButtons()
+                        .buttonBorderShape(.capsule)
+                }
+                if !settings.touchBarCollapseInApps.isEmpty {
+                    SettingsRawRow(insetToText: true) {
+                        SettingsFlowRow(spacing: 6) {
+                            ForEach(apps, id: \.bundleID) { app in
+                                TouchBarCollapseAppChip(bundleID: app.bundleID, name: app.name) {
+                                    settings.touchBarCollapseInApps.remove(app.bundleID)
+                                }
+                            }
+                        }
+                    }
+                }
+                if let pickError {
+                    SettingsRawRow(insetToText: true) {
+                        Text(pickError)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+    }
+
+    private var apps: [(bundleID: String, name: String)] {
+        settings.touchBarCollapseInApps
+            .map { (bundleID: $0, name: FeatureSettingsStore.appDisplayName(forBundleID: $0) ?? $0) }
+            .sorted { ($0.name.localizedLowercase, $0.bundleID) < ($1.name.localizedLowercase, $1.bundleID) }
+    }
+
+    private func chooseApps() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.prompt = L10n.t("选择")
+        panel.message = L10n.t("选择要收起触控栏歌词的 App，可多选")
+        guard panel.runModal() == .OK else { return }
+        let bundleIDs = panel.urls.compactMap { Bundle(url: $0)?.bundleIdentifier }
+        pickError = bundleIDs.count < panel.urls.count ? L10n.t("无法读取该应用的标识，请选择其他应用") : nil
+        settings.touchBarCollapseInApps.formUnion(bundleIDs)
+    }
+}
+
+/// 名单里的一个 App:图标、名字、「×」。名字太长时中间省略,悬停看 bundle id。
+private struct TouchBarCollapseAppChip: View {
+    let bundleID: String
+    let name: String
+    let onRemove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 5) {
+            InstalledAppIcon(bundleID: bundleID) { Image(nsImage: $0).resizable() } fallback: {
+                Image(systemName: "app.dashed").foregroundStyle(.secondary)
+            }
+            .frame(width: 16, height: 16)
+            Text(name)
+                .font(.system(size: 12))
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: 200)
+                .fixedSize()
+            Button(action: onRemove) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 8.5, weight: .bold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 16, height: 16)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(L10n.t("移除")) \(name)")
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, 5)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(Color.primary.opacity(0.07)))
+        .help(bundleID)
     }
 }
 
@@ -366,7 +464,7 @@ struct TouchBarSidePicker: View {
 
 // MARK: - 恢复默认
 
-/// 「重置 ▾」和抽屉里「恢复默认」共用的动作:四组二十项回到默认值,总开关不动。默认值跟 `AppSettings.init()` 的
+/// 「重置 ▾」和抽屉里「恢复默认」共用的动作:四组二十一项回到默认值,总开关不动。默认值跟 `AppSettings.init()` 的
 /// fallback 读同一组常量(`AppSettings.defaultTouchBarXxx`,字号是 Core 的 `TouchBarLyricsStyle.defaultFontSize`)。
 @MainActor
 enum TouchBarStyleDefaults {
@@ -382,6 +480,7 @@ enum TouchBarStyleDefaults {
         .init(\.touchBarHidesControlStrip), .init(\.touchBarShowsMoreKey), .init(\.touchBarHidesCollapseKey),
         .init(\.touchBarExpandOnPlay), .init(\.touchBarCollapseWhenPaused), .init(\.touchBarPauseCollapseDelaySecs),
         .init(\.touchBarCollapseWhenNoLyrics), .init(\.touchBarCollapseWhileTyping),
+        .init(\.touchBarCollapseInApps),
     ]
 
     static func restoreDefaults() {
@@ -410,6 +509,7 @@ enum TouchBarStyleDefaults {
         settings.touchBarPauseCollapseDelaySecs = AppSettings.defaultTouchBarPauseCollapseDelaySecs
         settings.touchBarCollapseWhenNoLyrics = AppSettings.defaultTouchBarCollapseWhenNoLyrics
         settings.touchBarCollapseWhileTyping = AppSettings.defaultTouchBarCollapseWhileTyping
+        settings.touchBarCollapseInApps = AppSettings.defaultTouchBarCollapseInApps
     }
 }
 
@@ -527,6 +627,7 @@ struct TouchBarEditorToolbar: View {
                 (title: L10n.t("暂停收起"), isOn: settings.touchBarCollapseWhenPaused),
                 (title: L10n.t("无歌词收起"), isOn: settings.touchBarCollapseWhenNoLyrics),
                 (title: L10n.t("输入收起"), isOn: settings.touchBarCollapseWhileTyping),
+                (title: L10n.t("在指定 App 中收起"), isOn: !settings.touchBarCollapseInApps.isEmpty),
             ])
         }
     }

@@ -31,7 +31,7 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "touchb
 /// 点返回、8 秒没有操作、收起、换歌时回到歌词那一页(17 章决策 47)。
 ///
 /// 设置(同一段里):卡拉OK效果、跟随封面、字号、显示封面 / 播放控制 / 「⋯」键(连同各自的位置)、对齐方式、副行、
-/// 展开时隐藏功能栏、自动展开 / 收起,改了当场生效;自动展开 / 收起从下一次播放状态变化起算。
+/// 展开时隐藏功能栏、自动展开 / 收起、在指定 App 中收起,改了当场生效;自动展开 / 收起从下一次播放状态变化起算。
 @MainActor
 final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
     static let shared = TouchBarLyricsController()
@@ -113,6 +113,19 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
     private var detectedTyping = false
     private var typingDebounceTask: Task<Void, Never>?
     private var typingOverride: Bool?
+    /// 「在指定 App 中收起」:名单,盯前台 App 的那一个(名单非空、触控栏歌词也开着时才在),读到的前台 App,换 App 之后等一下
+    /// 再判的那一次计时,和调试深链指定的前台(nil = 照读到的)。
+    private var collapseApps: Set<String> = []
+    private var frontAppMonitor: FrontAppMonitor?
+    private var frontApp: String?
+    private var frontAppTask: Task<Void, Never>?
+    private var frontAppOverride: String?
+    /// 拨开开关当场展开的那一次:第一次读到前台时已经展开着的算用户自己打开的,不收。
+    private var keepsShownAtFirstFrontApp = false
+    /// 切到名单里的 App 等这么久收起。切走等得比 `typingDebounceMs` 长:切到一个焦点就在输入框里的 App 时先等「输入时收起」认出来,
+    /// 不先展开再收起。
+    private static let frontAppEnterDelayMs = 150
+    private static let frontAppLeaveDelayMs = 600
     /// 调试深链指定自动展开 / 收起当作在放 / 停了(nil = 照播放器的)。只影响自动展开 / 收起,歌词照常跟播放器走。
     private var playingOverride: Bool?
     /// 焦点进出输入框防抖这么久:在几个控件之间连着跳(按 Tab、点开下拉)时不来回收、展。
@@ -313,6 +326,12 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             // 暂停多久收起:从下一次暂停起用新的一档,已经在等的那一次照旧(17 章决策 63)。
             settings.$touchBarPauseCollapseDelaySecs
                 .sink { [weak self] in self?.autoOptions.pauseCollapseDelaySecs = $0 },
+            // 指定 App 的名单:加进、移除此刻在前台的那个当场生效。
+            settings.$touchBarCollapseInApps
+                .sink { [weak self] in
+                    self?.collapseApps = $0
+                    self?.updateFrontAppMonitor()
+                },
         ]
         setEnabled(settings.showLyricsInTouchBar && availability.isPresent, presentNow: false)
     }
@@ -383,6 +402,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
     var debugState: [String: Any] {
         ["enabled": enabled, "visible": bar.isVisible, "fullWidth": layout.fullWidth,
          "hidesCollapseKey": layout.hidesCollapseKey, "page": showingMorePage ? "more" : "lyrics",
+         "watchesFrontApp": frontAppMonitor != nil, "autoCollapsed": autoPresent.autoCollapsed.map { String(describing: $0) } ?? "",
          "items": bar.defaultItemIdentifiers.map { TouchBarMorePageLayoutProbe.shortName($0) }]
     }
 
@@ -463,6 +483,8 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             startAuto(presentingNow: presentNow)
             observePlayback()
             updateTypingMonitor()
+            keepsShownAtFirstFrontApp = presentNow && !collapseApps.isEmpty
+            updateFrontAppMonitor()
             visibilityObservation = bar.observe(\.isVisible, options: [.new]) { _, _ in
                 DispatchQueue.main.async { TouchBarLyricsController.shared.visibilityChanged() }
             }
@@ -482,6 +504,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             cancelPauseCollapse()
             cancelSettleExpand()
             updateTypingMonitor()
+            updateFrontAppMonitor()
             autoPresent = TouchBarAutoPresent()
             expectedVisibility = nil
             TouchBarPrivateAPI.dismissSystemModal(bar)
@@ -616,7 +639,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
                Date().timeIntervalSince(expected.at) < Self.expectedVisibilityTimeout {
                 // 自己发起的那一次。
             } else {
-                autoPresent.userChangedVisibility()
+                autoPresent.userChangedVisibility(visible: visible)
                 cancelPauseCollapse()
                 cancelSettleExpand()
             }
@@ -774,6 +797,58 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             self.performAuto(self.autoPresent.typingChanged(
                 isTyping: typing, isPlaying: self.autoIsPlaying, lacksLyrics: p.currentTrackLacksLyrics,
                 visible: self.bar.isVisible, options: self.autoOptions))
+        }
+    }
+
+    // MARK: - 在指定 App 中收起(17 章决策 71)
+
+    /// 名单非空、触控栏歌词也开着时盯前台 App,否则停掉;名单变了、停掉时都重判一次(停掉当作切走了,自己收的展开回来)。
+    private func updateFrontAppMonitor() {
+        let wanted = enabled && !collapseApps.isEmpty
+        if wanted, frontAppMonitor == nil {
+            frontAppMonitor = FrontAppMonitor { [weak self] bundleID in
+                self?.frontApp = bundleID
+                self?.scheduleFrontAppChange()
+            }
+            return
+        }
+        if !wanted, let monitor = frontAppMonitor {
+            monitor.stop()
+            frontAppMonitor = nil
+            frontApp = nil
+        } else if !wanted {
+            return
+        }
+        if enabled { scheduleFrontAppChange() } else { frontAppTask?.cancel() }
+    }
+
+    /// 前台是名单里的哪个 App;没在盯(名单空、没启用)时 nil。
+    private var chosenFrontApp: String? {
+        guard frontAppMonitor != nil, let front = frontAppOverride ?? frontApp, collapseApps.contains(front) else { return nil }
+        return front
+    }
+
+    /// 调试深链:前台当作是这个 App;nil = 交还给读到的。
+    func setFrontAppOverride(_ bundleID: String?) {
+        frontAppOverride = bundleID
+        if frontAppMonitor != nil { scheduleFrontAppChange() }
+    }
+
+    private func scheduleFrontAppChange() {
+        frontAppTask?.cancel()
+        let delay = chosenFrontApp == nil ? Self.frontAppLeaveDelayMs : Self.frontAppEnterDelayMs
+        frontAppTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(delay))
+            guard !Task.isCancelled, let self, self.enabled else { return }
+            self.frontAppTask = nil
+            let keepsShown = self.keepsShownAtFirstFrontApp
+            self.keepsShownAtFirstFrontApp = false
+            let action = self.autoPresent.frontAppChanged(
+                chosenApp: self.chosenFrontApp, isPlaying: self.autoIsPlaying,
+                lacksLyrics: PlaybackCoordinator.shared.currentTrackLacksLyrics, visible: self.bar.isVisible,
+                keepsShown: keepsShown, options: self.autoOptions)
+            logger.notice("[TouchBarLyricsController.frontApp] chosen=\(self.chosenFrontApp != nil) action=\(String(describing: action), privacy: .public)")
+            self.performAuto(action)
         }
     }
 

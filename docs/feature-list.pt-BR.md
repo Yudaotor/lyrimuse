@@ -41,6 +41,7 @@ Estes recursos vêm desativados depois da instalação. Ative-os antes nos ajust
 | [Letra na barra de menus](#feature-menu-bar-lyrics) | Ajustes › Exibição da letra › Barra de menus › Letra na barra de menus |
 | [Letra na Touch Bar](#feature-touch-bar-lyrics) | Ajustes › Exibição da letra › Touch Bar › Letra na Touch Bar |
 | [A Touch Bar abre espaço ao digitar](#feature-touch-bar-collapse-while-typing) | Ajustes › Exibição da letra › Touch Bar › Comportamento › Recolher ao digitar |
+| [A Touch Bar abre espaço nos apps escolhidos](#feature-touch-bar-collapse-in-apps) | Ajustes › Exibição da letra › Touch Bar › Comportamento › Recolher nos apps escolhidos |
 | [Destaque HDR na janela da letra](#feature-lyrics-window-hdr) | Ajustes › Exibição da letra › Janela da letra › Cor › Destaque HDR |
 | [Janela mini some na pausa ou em tela cheia](#feature-mini-window-auto-hide) | Ajustes › Exibição da letra › Janela da letra › Comportamento › Ocultar na pausa |
 | [Fundo Spotify Canvas](#feature-spotify-canvas) | Ajustes › Exibição da letra › Janela da letra › Fundo › Spotify Canvas |
@@ -399,6 +400,15 @@ Enquanto o cursor está em um campo de texto, a letra na Touch Bar pode se recol
 
 - Desativado por padrão
 - Ajustes: Exibição da letra › Touch Bar › Comportamento › Recolher ao digitar
+
+<a id="feature-touch-bar-collapse-in-apps"></a>
+
+### A Touch Bar abre espaço nos apps escolhidos
+
+Escolha apps, como um player de vídeo, e a letra na Touch Bar se recolhe quando você muda para um deles, para mostrar a Touch Bar dele, e expande de novo quando você sai.
+
+- Desativado por padrão
+- Ajustes: Exibição da letra › Touch Bar › Comportamento › Recolher nos apps escolhidos
 
 <a id="feature-lyrics-window"></a>
 
@@ -1097,7 +1107,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 419 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 420 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1437,6 +1447,7 @@ Todos os ajustes da janela Ajustes, por local: 419 no total. Digite um nome no c
 - **Tempo antes de recolher**
 - **Recolher em instrumentais e sem letra**: Só recolhe depois de confirmar que não há letra e expande de novo quando ela é encontrada. Continua visível durante a busca
 - **Recolher ao digitar**: Recolhe enquanto o cursor está em um campo de texto para mostrar os candidatos do método de entrada e as sugestões de digitação, e expande ao sair dele. Requer a permissão de “Acessibilidade”
+- **Recolher nos apps escolhidos**: Recolhe quando você muda para um destes apps, para mostrar a Touch Bar dele, e expande quando você sai
 
 ### Exibição da letra › Janela da letra
 

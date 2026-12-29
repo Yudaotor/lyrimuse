@@ -109,6 +109,7 @@ extension AppSettings {
             ("touchBarPauseCollapseDelaySecs", touchBarPauseCollapseDelaySecs),
             ("touchBarCollapseWhenNoLyrics", touchBarCollapseWhenNoLyrics),
             ("touchBarCollapseWhileTyping", touchBarCollapseWhileTyping),
+            ("touchBarCollapseInApps", touchBarCollapseInApps),
             ("menuBarLyricsMaxChars", menuBarLyricsMaxChars),
             ("menuBarLyricsWidth", menuBarLyricsWidth),
             ("menuBarLyricsAlignment", menuBarLyricsAlignment),

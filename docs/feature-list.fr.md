@@ -41,6 +41,7 @@ Ces fonctionnalités restent désactivées après l’installation. Activez-les 
 | [Paroles de la barre des menus](#feature-menu-bar-lyrics) | Réglages › Affichage des paroles › Barre des menus › Paroles de la barre des menus |
 | [Paroles Touch Bar](#feature-touch-bar-lyrics) | Réglages › Affichage des paroles › Touch Bar › Paroles Touch Bar |
 | [La Touch Bar s’efface pendant la saisie](#feature-touch-bar-collapse-while-typing) | Réglages › Affichage des paroles › Touch Bar › Comportement › Réduire pendant la saisie |
+| [La Touch Bar s’efface dans certaines apps](#feature-touch-bar-collapse-in-apps) | Réglages › Affichage des paroles › Touch Bar › Comportement › Réduire dans certaines apps |
 | [Surbrillance HDR de la fenêtre des paroles](#feature-lyrics-window-hdr) | Réglages › Affichage des paroles › Fenêtre des paroles › Couleur › Surbrillance HDR |
 | [Fenêtre mini masquée en pause ou en plein écran](#feature-mini-window-auto-hide) | Réglages › Affichage des paroles › Fenêtre des paroles › Comportement › Masquer en pause |
 | [Fond Spotify Canvas](#feature-spotify-canvas) | Réglages › Affichage des paroles › Fenêtre des paroles › Fond › Spotify Canvas |
@@ -399,6 +400,15 @@ Tant que le curseur est dans un champ de texte, les paroles de la Touch Bar peuv
 
 - Désactivée par défaut
 - Réglages : Affichage des paroles › Touch Bar › Comportement › Réduire pendant la saisie
+
+<a id="feature-touch-bar-collapse-in-apps"></a>
+
+### La Touch Bar s’efface dans certaines apps
+
+Choisissez des apps, un lecteur vidéo par exemple : les paroles de la Touch Bar se réduisent quand vous passez à l’une d’elles pour laisser voir sa propre Touch Bar, puis se redéveloppent quand vous la quittez.
+
+- Désactivée par défaut
+- Réglages : Affichage des paroles › Touch Bar › Comportement › Réduire dans certaines apps
 
 <a id="feature-lyrics-window"></a>
 
@@ -1097,7 +1107,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 419 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 420 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1437,6 +1447,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 419 au 
 - **Délai avant réduction**
 - **Réduire si instrumental ou sans paroles** : Se réduit seulement une fois l’absence de paroles confirmée, et se développe dès que des paroles sont trouvées. Reste affiché pendant la recherche
 - **Réduire pendant la saisie** : Se réduit tant que le curseur est dans un champ de texte pour laisser voir les candidats de la méthode de saisie et les suggestions, puis se développe quand vous en sortez. Nécessite l’autorisation « Accessibilité »
+- **Réduire dans certaines apps** : Se réduit quand vous passez à l’une de ces apps pour laisser voir sa propre Touch Bar, puis se développe quand vous la quittez
 
 ### Affichage des paroles › Fenêtre des paroles
 

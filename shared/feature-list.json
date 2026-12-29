@@ -1867,6 +1867,54 @@
           ]
         },
         {
+          "id": "touch-bar-collapse-in-apps",
+          "title": {
+            "en": "Touch Bar steps aside in chosen apps",
+            "zh-Hans": "在指定 App 中让出触控栏",
+            "zh-Hant": "在指定 App 中讓出觸控列",
+            "ja": "指定したAppではTouch Barを譲る",
+            "ko": "지정한 앱에서는 Touch Bar 양보",
+            "es": "La Touch Bar se aparta en las apps elegidas",
+            "fr": "La Touch Bar s’efface dans certaines apps",
+            "de": "Touch Bar macht in ausgewählten Apps Platz",
+            "it": "La Touch Bar si fa da parte nelle app scelte",
+            "pt-BR": "A Touch Bar abre espaço nos apps escolhidos",
+            "vi": "Touch Bar nhường chỗ trong ứng dụng đã chọn",
+            "ru": "Touch Bar уступает место в выбранных приложениях",
+            "uk": "Touch Bar поступається у вибраних програмах",
+            "th": "Touch Bar หลีกทางในแอปที่เลือก",
+            "tr": "Seçili uygulamalarda Touch Bar kenara çekilir",
+            "hi": "चुने हुए ऐप में Touch Bar हट जाता है"
+          },
+          "desc": {
+            "en": "Pick apps, such as a video player, and the Touch Bar lyrics collapse whenever you switch to one of them so its own Touch Bar controls show, then expand again when you switch away.",
+            "zh-Hans": "选好 App（例如视频播放器）后，切换到这些 App 时触控栏歌词自动收起，露出 App 自己的触控栏，切走后再展开。",
+            "zh-Hant": "選好 App（例如影片播放器）後，切換到這些 App 時觸控列歌詞自動收起，露出 App 自己的觸控列，切走後再展開。",
+            "ja": "動画プレーヤーなどのAppを選んでおくと、そのAppに切り替えたときにTouch Barの歌詞を自動で折りたたんでApp側のTouch Barを表示し、ほかのAppに切り替えるとまた展開します。",
+            "ko": "동영상 플레이어 같은 앱을 골라 두면 그 앱으로 전환할 때 Touch Bar 가사를 자동으로 접어 앱 자체의 Touch Bar를 보여 주고, 다른 앱으로 전환하면 다시 펼칩니다.",
+            "es": "Elige apps, como un reproductor de vídeo, y la letra de la Touch Bar se contrae al cambiar a una de ellas para mostrar su propia Touch Bar, y vuelve a expandirse al cambiar a otra.",
+            "fr": "Choisissez des apps, un lecteur vidéo par exemple : les paroles de la Touch Bar se réduisent quand vous passez à l’une d’elles pour laisser voir sa propre Touch Bar, puis se redéveloppent quand vous la quittez.",
+            "de": "Wähle Apps, etwa einen Videoplayer: Beim Wechsel zu einer davon klappt der Liedtext auf der Touch Bar ein, damit deren eigene Touch Bar sichtbar ist, und nach dem Verlassen wieder aus.",
+            "it": "Scegli delle app, per esempio un lettore video: il testo sulla Touch Bar si comprime quando passi a una di queste, così compare la sua Touch Bar, e si riespande quando passi ad altro.",
+            "pt-BR": "Escolha apps, como um player de vídeo, e a letra na Touch Bar se recolhe quando você muda para um deles, para mostrar a Touch Bar dele, e expande de novo quando você sai.",
+            "vi": "Chọn các ứng dụng, chẳng hạn trình phát video: lời trên Touch Bar tự thu gọn khi chuyển sang các ứng dụng đó để hiện Touch Bar của chính ứng dụng, rồi mở rộng lại khi chuyển đi.",
+            "ru": "Выберите приложения, например видеоплеер: при переходе в одно из них текст в Touch Bar сворачивается, чтобы была видна его собственная панель Touch Bar, и снова раскрывается, когда вы из него уходите.",
+            "uk": "Виберіть програми, наприклад відеопрогравач: коли ви переходите в одну з них, текст на Touch Bar згортається, щоб було видно її власну панель Touch Bar, і знову розгортається, коли ви з неї виходите.",
+            "th": "เลือกแอป เช่น เครื่องเล่นวิดีโอ แล้วเนื้อเพลงใน Touch Bar จะยุบเมื่อสลับไปยังแอปเหล่านั้นเพื่อแสดง Touch Bar ของแอปเอง และขยายอีกครั้งเมื่อสลับออก",
+            "tr": "Video oynatıcı gibi uygulamaları seçin; bunlardan birine geçince Touch Bar sözleri daralır ve uygulamanın kendi Touch Bar’ı görünür, başka uygulamaya geçince yeniden genişler.",
+            "hi": "वीडियो प्लेयर जैसे ऐप चुनें; उनमें से किसी पर जाने पर Touch Bar के बोल सिमट जाते हैं ताकि उस ऐप का अपना Touch Bar दिखे, और वहाँ से हटने पर फिर फैल जाते हैं।"
+          },
+          "default": "off",
+          "settings": [
+            [
+              "歌词显示",
+              "触控栏",
+              "行为",
+              "在指定 App 中收起"
+            ]
+          ]
+        },
+        {
           "id": "lyrics-window",
           "title": {
             "en": "Lyrics window",

@@ -406,6 +406,7 @@ final class AppSettings: ObservableObject {
         static let touchBarPauseCollapseDelaySecs = "np:touchBarPauseCollapseDelaySecs"
         static let touchBarCollapseWhenNoLyrics = "np:touchBarCollapseWhenNoLyrics"
         static let touchBarCollapseWhileTyping = "np:touchBarCollapseWhileTyping"
+        static let touchBarCollapseInApps = "np:touchBarCollapseInApps"
         static let menuBarLyricsMaxChars = "np:menuBarLyricsMaxChars"
         static let menuBarLyricsWidth = "np:menuBarLyricsMaxWidth"
         static let menuBarLyricsWidthMode = "np:menuBarLyricsWidthMode"
@@ -885,6 +886,7 @@ final class AppSettings: ObservableObject {
     static let defaultTouchBarPauseCollapseDelaySecs = TouchBarAutoPresent.defaultPauseCollapseDelaySecs
     static let defaultTouchBarCollapseWhenNoLyrics = false
     static let defaultTouchBarCollapseWhileTyping = false
+    static let defaultTouchBarCollapseInApps: Set<String> = []
 
     /// 存取偏好都经它。别把 `defaults` 改成能赋值的存储属性:`init` 里几百处存取跟着变慢,优化编译单这一个函数就要十几分钟
     /// (15 章决策 208)。
@@ -1409,6 +1411,10 @@ final class AppSettings: ObservableObject {
     /// 触控栏歌词在键盘焦点进了输入框时收起、离开时展开回来;要「辅助功能」权限(`FocusedTextInputMonitor`)。
     @Published var touchBarCollapseWhileTyping: Bool {
         didSet { defaults.set(touchBarCollapseWhileTyping, forKey: Keys.touchBarCollapseWhileTyping) }
+    }
+    /// 触控栏歌词在这些 App(bundle id)到前台时收起、切走时展开回来;空 = 不用这一项,也不盯前台 App(`FrontAppMonitor`)。
+    @Published var touchBarCollapseInApps: Set<String> {
+        didSet { defaults.set(touchBarCollapseInApps.sorted(), forKey: Keys.touchBarCollapseInApps) }
     }
     // 状态栏歌词行超过这个字数就截断+悬停 tooltip 补全,不超过就整行显示——做成可调的
     // 上限而不是写死一个数字。
@@ -3258,6 +3264,8 @@ final class AppSettings: ObservableObject {
             ?? Self.defaultTouchBarCollapseWhenNoLyrics
         touchBarCollapseWhileTyping = (defaults.object(forKey: Keys.touchBarCollapseWhileTyping) as? Bool)
             ?? Self.defaultTouchBarCollapseWhileTyping
+        touchBarCollapseInApps = (defaults.array(forKey: Keys.touchBarCollapseInApps) as? [String]).map(Set.init)
+            ?? Self.defaultTouchBarCollapseInApps
         menuBarLyricsMaxChars = (defaults.object(forKey: Keys.menuBarLyricsMaxChars) as? Int) ?? 60
         // 默认 250pt:大约中文 19 个字、英文 37 个字,菜单栏上占一小条,不至于把右边
         // 其它 App 的图标挤走。从 200 改上来 —— 用户把自己在用的这一版菜单栏

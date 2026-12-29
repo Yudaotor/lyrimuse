@@ -41,6 +41,7 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | [Liedtext in der Menüleiste](#feature-menu-bar-lyrics) | Einstellungen › Liedtext-Anzeige › Menüleiste › Menüleisten-Text |
 | [Liedtext auf der Touch Bar](#feature-touch-bar-lyrics) | Einstellungen › Liedtext-Anzeige › Touch Bar › Touch Bar-Liedtext |
 | [Touch Bar macht beim Tippen Platz](#feature-touch-bar-collapse-while-typing) | Einstellungen › Liedtext-Anzeige › Touch Bar › Verhalten › Beim Tippen einklappen |
+| [Touch Bar macht in ausgewählten Apps Platz](#feature-touch-bar-collapse-in-apps) | Einstellungen › Liedtext-Anzeige › Touch Bar › Verhalten › In ausgewählten Apps einklappen |
 | [HDR-Hervorhebung im Liedtextfenster](#feature-lyrics-window-hdr) | Einstellungen › Liedtext-Anzeige › Liedtextfenster › Farbe › HDR-Hervorhebung |
 | [Mini-Fenster blendet sich bei Pause oder Vollbild aus](#feature-mini-window-auto-hide) | Einstellungen › Liedtext-Anzeige › Liedtextfenster › Verhalten › Bei Pause ausblenden |
 | [Spotify Canvas als Hintergrund](#feature-spotify-canvas) | Einstellungen › Liedtext-Anzeige › Liedtextfenster › Hintergrund › Spotify Canvas |
@@ -399,6 +400,15 @@ Solange der Cursor in einem Textfeld steht, kann der Liedtext auf der Touch Bar 
 
 - Standardmäßig aus
 - Einstellungen: Liedtext-Anzeige › Touch Bar › Verhalten › Beim Tippen einklappen
+
+<a id="feature-touch-bar-collapse-in-apps"></a>
+
+### Touch Bar macht in ausgewählten Apps Platz
+
+Wähle Apps, etwa einen Videoplayer: Beim Wechsel zu einer davon klappt der Liedtext auf der Touch Bar ein, damit deren eigene Touch Bar sichtbar ist, und nach dem Verlassen wieder aus.
+
+- Standardmäßig aus
+- Einstellungen: Liedtext-Anzeige › Touch Bar › Verhalten › In ausgewählten Apps einklappen
 
 <a id="feature-lyrics-window"></a>
 
@@ -1097,7 +1107,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 419. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 420. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1437,6 +1447,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 419. Gib einen N
 - **Verzögerung vor dem Einklappen**
 - **Bei Instrumental & ohne Text einklappen**: Klappt erst ein, wenn sicher kein Liedtext existiert, und wieder aus, sobald einer gefunden wird. Bleibt während der Suche sichtbar
 - **Beim Tippen einklappen**: Klappt ein, solange der Cursor in einem Textfeld steht, damit Kandidaten der Eingabemethode und Eingabevorschläge sichtbar sind, und klappt nach dem Verlassen wieder aus. Erfordert die Berechtigung „Bedienungshilfen“
+- **In ausgewählten Apps einklappen**: Klappt beim Wechsel zu einer dieser Apps ein, damit deren eigene Touch Bar sichtbar ist, und klappt nach dem Verlassen wieder aus
 
 ### Liedtext-Anzeige › Liedtextfenster
 

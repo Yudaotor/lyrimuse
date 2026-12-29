@@ -1239,6 +1239,14 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/touchbar-typing?state=auto")],
                     [.debug(.touchBarTyping(override: true)), .debug(.touchBarTyping(override: false)),
                      .debug(.touchBarTyping(override: nil))], "debug: 触控栏当作在 / 不在输入框里、交还")
+        expectEqual([link("lyrimuse://debug/touchbar-front-app?bundle=com.colliderli.iina"), link("lyrimuse://debug/touchbar-front-app?bundle=AUTO"),
+                     link("lyrimuse://debug/touchbar-front-app"), link("lyrimuse://debug/touchbar-front-app?bundle=")],
+                    [.debug(.touchBarFrontApp(override: "com.colliderli.iina")), .debug(.touchBarFrontApp(override: nil)), nil, nil],
+                    "debug: 触控栏把前台当作某个 App、交还,没带不认")
+        expectEqual([link("lyrimuse://debug/touchbar-collapse-apps?bundles=a.b,c.d"), link("lyrimuse://debug/touchbar-collapse-apps?bundles="),
+                     link("lyrimuse://debug/touchbar-collapse-apps"), link("lyrimuse://debug/touchbar-collapse-apps?bundles=a.b,")],
+                    [.debug(.touchBarCollapseApps(bundles: ["a.b", "c.d"])), .debug(.touchBarCollapseApps(bundles: [])), nil, nil],
+                    "debug: 触控栏指定 App 名单整份换掉、清空,没带和带空项不认")
         expectEqual([link("lyrimuse://debug/touchbar-pause-collapse?delay=20"), link("lyrimuse://debug/touchbar-pause-collapse?delay=60&on=1"),
                      link("lyrimuse://debug/touchbar-pause-collapse?on=0")],
                     [.debug(.touchBarPauseCollapse(on: nil, delaySecs: 20)), .debug(.touchBarPauseCollapse(on: true, delaySecs: 60)),
@@ -2699,6 +2707,8 @@ func runDeepLinkTests() {
             .debug(.notchLyricsColor(color: .custom, hex: "#FF8000FF")), .debug(.notchLyricsColor(color: .rainbow, hex: nil)),
             .debug(.notchLyricsColor(color: .accent, hex: "")),
             .debug(.touchBarTyping(override: true)), .debug(.touchBarTyping(override: false)), .debug(.touchBarTyping(override: nil)),
+            .debug(.touchBarFrontApp(override: "com.colliderli.iina")), .debug(.touchBarFrontApp(override: nil)),
+            .debug(.touchBarCollapseApps(bundles: ["a.b", "c.d"])), .debug(.touchBarCollapseApps(bundles: [])),
             .debug(.touchBarPauseCollapse(on: nil, delaySecs: 30)), .debug(.touchBarPauseCollapse(on: true, delaySecs: 60)),
             .debug(.touchBarPauseCollapse(on: false, delaySecs: nil)),
             .debug(.touchBarHideCollapseKey(on: true)), .debug(.touchBarHideCollapseKey(on: false)),

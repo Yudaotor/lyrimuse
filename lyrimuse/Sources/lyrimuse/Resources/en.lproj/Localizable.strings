@@ -913,6 +913,7 @@
 "切换" = "Switch";
 "切换到其他歌曲前是否保存修改？" = "Save your changes before switching to another song?";
 "切换到播放器" = "Switch to Player";
+"切换到这些 App 时收起，露出 App 自己的触控栏，切走后展开" = "Collapses when you switch to one of these apps so its own Touch Bar shows, and expands when you switch away";
 "切换回 iCloud" = "Switch Back to iCloud";
 "切换迷你/完整尺寸" = "Toggle Mini/Full Size";
 "切歌时新歌名从刘海下方滑出，数秒后收回" = "On a song change, the new title slides out below the notch for a few seconds";
@@ -1245,6 +1246,7 @@
 "在左侧选择句子后，图片会显示在这里" = "Pick lines on the left and the image appears here";
 "在快捷指令中通过「打开 X-Callback URL」打开，歌名、歌手、专辑和当前歌词将作为参数返回" = "Open it with “Open X-Callback URL” in Shortcuts. The title, artist, album and current line come back as parameters";
 "在手机或电脑上安装 ntfy，订阅一个他人难以猜到的主题名，然后将主题地址（如 https://ntfy.sh/你的主题）填入此处。使用自建服务器时填写其地址" = "Install ntfy on your phone or computer, subscribe to a topic name others can’t easily guess, and enter the topic URL here (such as https://ntfy.sh/your-topic). For a self-hosted server, enter its URL";
+"在指定 App 中收起" = "Collapse in Selected Apps";
 "在播放器中播放任意歌曲，歌词将自动显示" = "Play something in your player and lyrics will appear here";
 "在支持 HDR 的屏幕上提亮已唱部分，开启后更耗电" = "Brightens the sung part on HDR displays. Uses more power when on";
 "在歌手前添加「演唱：」，在专辑前添加「专辑：」。歌名和歌手位于同一行时不添加" = "Adds “by” before the artist and “on” before the album. Not added when the title and artist share a line";
@@ -3761,6 +3763,7 @@
 "选择灵动岛样式" = "Choose a Notch Style";
 "选择用于播放此网站的浏览器" = "Pick the browser you use for this site";
 "选择要分享的句子" = "Pick the lines to share";
+"选择要收起触控栏歌词的 App，可多选" = "Choose apps where the Touch Bar lyrics collapse (you can select multiple)";
 "选择要监视的歌词文件夹" = "Choose the lyrics folder to watch";
 "选择要识别的版本" = "Choose which versions to detect";
 "透明" = "Transparent";

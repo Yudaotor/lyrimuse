@@ -1,6 +1,6 @@
 import Foundation
 
-/// 触控栏歌词的自动展开 / 收起(设置 › 歌词显示 › 触控栏 › 行为,四个开关默认都关,见 17 章决策 45、59)。
+/// 触控栏歌词的自动展开 / 收起(设置 › 歌词显示 › 触控栏 › 行为,四个开关默认都关、指定 App 的名单默认空,见 17 章决策 45、59、71)。
 ///
 /// 只在情况变了的那一刻判一次:开始播放、暂停满所选时长(`Options.pauseCollapseDelaySecs`)、这首确认没有歌词、之后又有了。不按此刻的状态
 /// 一直压着 —— 手动展开 / 收起之后保持原样,等下一次变化。展开会占掉前台 App 自己的触控栏按钮,所以:
@@ -15,8 +15,12 @@ import Foundation
 /// 这时正暂停着(开着「暂停时自动收起」)或这首没歌词(开着「无歌词时收起」)的改记成那个原因、不展开。焦点在输入框里期间,
 /// 别的原因要展开的(开始播放、继续播放、有了歌词)先压着,改记成因为输入收着,离开时再展开。
 ///
-/// 控制器每次播放状态变了调 `update`,暂停满时长调 `pauseDelayElapsed`,焦点进出输入框调 `typingChanged`,看到不是自己
-/// 发起的展开 / 收起时调 `userChangedVisibility`;返回的动作照做。
+/// 「在指定 App 中收起」:切到名单里的 App 就收起,露出它自己的触控栏;切走时按「输入时收起」离开输入框的同一套规则展开回来,
+/// 期间别的原因要展开的同样先压着。跟「输入时收起」同时成立时两边都解除了才展开。从名单里的一个切到另一个,收着的保持收着。
+/// 用户在名单里的 App 前面自己展开了,这个 App 在前台期间不再因为它收起或压着(`appWaived`),切到名单里的另一个重新算。
+///
+/// 控制器每次播放状态变了调 `update`,暂停满时长调 `pauseDelayElapsed`,焦点进出输入框调 `typingChanged`,前台换了 App 或名单
+/// 变了调 `frontAppChanged`,看到不是自己发起的展开 / 收起时调 `userChangedVisibility`;返回的动作照做。
 public struct TouchBarAutoPresent: Equatable, Sendable {
     public struct Options: Equatable, Sendable {
         /// 开始播放时自动展开。
@@ -58,6 +62,8 @@ public struct TouchBarAutoPresent: Equatable, Sendable {
         case noLyrics
         /// 焦点在输入框里(收起的,或者期间该展开、先压着的)。
         case typing
+        /// 前台是名单里的 App(收起的,或者期间该展开、先压着的)。
+        case chosenApp
     }
 
     /// 暂停多久收起(秒)的几档,设置里选(`np:touchBarPauseCollapseDelaySecs`)。在触控栏上按了暂停、想再按播放,
@@ -93,6 +99,12 @@ public struct TouchBarAutoPresent: Equatable, Sendable {
     private var provisionalUntilMs: Int?
     /// 键盘焦点此刻在输入框里。
     private var typing = false
+    /// 前台此刻是名单里的哪个 App;nil = 不在名单里。
+    private var chosenApp: String?
+    /// 用户在 `chosenApp` 前面自己展开了:它在前台期间不再因为它收起、压着。
+    private var appWaived = false
+    /// 压着的那次展开是「开始播放时自动展开」要的:切走时已经没在放歌就不展开(把网页视频先当成了歌这类)。
+    private var heldPlayExpand = false
 
     public init() {}
 
@@ -148,17 +160,17 @@ public struct TouchBarAutoPresent: Equatable, Sendable {
             // 自动收起的(暂停时收的;或者没歌词收的、暂停期间换到了有歌词的一首)都展开回来。
             if autoCollapsed != nil {
                 autoCollapsed = nil
-                return heldWhileTyping(.expand, options: options)
+                return held(.expand, options: options)
             }
             guard options.expandOnPlay, pausedFor >= Self.resumeDebounceMs else { return .none }
             awaitingSettle = true
-            return heldWhileTyping(.expandAfterSettle, options: options)
+            return held(.expandAfterSettle, options: options)
         }
         // 没歌词收起的,换到下一首(搜索期间照常算有)、或者这首后来有了歌词:展开回来。暂停着又开了「暂停时自动收起」的不展开。
         if !lacksLyrics, lacked || newTrack, autoCollapsed == .noLyrics, !visible {
             guard isPlaying || !options.collapseWhenPaused else { return .none }
             autoCollapsed = nil
-            return heldWhileTyping(.expand, options: options)
+            return held(.expand, options: options)
         }
         return .none
     }
@@ -170,10 +182,7 @@ public struct TouchBarAutoPresent: Equatable, Sendable {
         guard awaitingSettle else { return .none }
         awaitingSettle = false
         guard isPlaying, !visible, options.expandOnPlay, !(lacksLyrics && options.collapseWhenNoLyrics) else { return .none }
-        if typing, options.collapseWhileTyping {
-            autoCollapsed = .typing
-            return .none
-        }
+        guard held(.expandAfterSettle, options: options) != .none else { return .none }
         provisionalUntilMs = nowMs + Self.provisionalExpandMs
         return .expand
     }
@@ -189,7 +198,40 @@ public struct TouchBarAutoPresent: Equatable, Sendable {
             autoCollapsed = .typing
             return .collapse
         }
-        guard autoCollapsed == .typing, !visible else { return .none }
+        return released(.typing, isPlaying: isPlaying, lacksLyrics: lacksLyrics, visible: visible, options: options)
+    }
+
+    /// 前台换了 App,或者名单变了。`chosenApp` 是前台那个 App 的 bundle id,不在名单里时给 nil。进:展开着就收起;出:只有因为它收着的
+    /// 才展开回来,改记成别的原因的规则同 `typingChanged`。`keepsShown` = 展开着的是用户刚自己打开的(启用那一刻),当成在这个 App
+    /// 前面手动展开。
+    public mutating func frontAppChanged(chosenApp: String?, isPlaying: Bool, lacksLyrics: Bool, visible: Bool,
+                                         keepsShown: Bool = false, options: Options) -> Action {
+        guard chosenApp != self.chosenApp else { return .none }
+        self.chosenApp = chosenApp
+        appWaived = false
+        if chosenApp != nil {
+            guard visible else { return .none }
+            if keepsShown {
+                appWaived = true
+                return .none
+            }
+            autoCollapsed = .chosenApp
+            heldPlayExpand = false
+            return .collapse
+        }
+        return released(.chosenApp, isPlaying: isPlaying, lacksLyrics: lacksLyrics, visible: visible, options: options)
+    }
+
+    /// `reason` 解除了:因为它收着的展开回来,另一个原因还成立、正暂停着或没歌词的改记成那个原因、不展开。
+    private mutating func released(_ reason: Reason, isPlaying: Bool, lacksLyrics: Bool, visible: Bool,
+                                   options: Options) -> Action {
+        guard autoCollapsed == reason, !visible else { return .none }
+        if let other = holdReason(options: options) {
+            autoCollapsed = other
+            return .none
+        }
+        let onlyIfPlaying = heldPlayExpand
+        heldPlayExpand = false
         if lacksLyrics, options.collapseWhenNoLyrics {
             autoCollapsed = .noLyrics
             return .none
@@ -199,14 +241,21 @@ public struct TouchBarAutoPresent: Equatable, Sendable {
             return .none
         }
         autoCollapsed = nil
-        return .expand
+        return !isPlaying && onlyIfPlaying ? .none : .expand
     }
 
-    /// 焦点在输入框里、又开着「输入时收起」时,要展开的先压着:记成因为输入收着,离开输入框时再展开。
-    private mutating func heldWhileTyping(_ action: Action, options: Options) -> Action {
-        guard typing, options.collapseWhileTyping, action == .expand || action == .expandAfterSettle else { return action }
+    /// 此刻有没有不让展开的原因:前台是名单里的 App(用户没在它前面自己展开过),或焦点在输入框里又开着「输入时收起」。
+    private func holdReason(options: Options) -> Reason? {
+        if chosenApp != nil, !appWaived { return .chosenApp }
+        return typing && options.collapseWhileTyping ? .typing : nil
+    }
+
+    /// 要展开时先看有没有原因压着(`holdReason`):有就记成那个原因、不展开,解除时再展开。
+    private mutating func held(_ action: Action, options: Options) -> Action {
+        guard action == .expand || action == .expandAfterSettle, let reason = holdReason(options: options) else { return action }
         awaitingSettle = false
-        autoCollapsed = .typing
+        autoCollapsed = reason
+        if reason == .chosenApp, action == .expandAfterSettle { heldPlayExpand = true }
         return .none
     }
 
@@ -218,7 +267,9 @@ public struct TouchBarAutoPresent: Equatable, Sendable {
     }
 
     /// 用户自己展开或收起了(功能栏图标、✕、收起键、快捷键):之前自动收起的原因作废,手动的结果保持到下一次变化。
-    public mutating func userChangedVisibility() {
+    public mutating func userChangedVisibility(visible: Bool) {
+        appWaived = visible && chosenApp != nil
+        heldPlayExpand = false
         autoCollapsed = nil
         awaitingSettle = false
         provisionalUntilMs = nil
