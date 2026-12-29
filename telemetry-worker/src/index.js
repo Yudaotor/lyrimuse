@@ -26,7 +26,7 @@ const MACHO_UUID_RE = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const MAX_BODY = 64 * 1024;
 // 每日活动里记次数的动作,跟 App 侧 Core TelemetryAction 的 rawValue 一致。
-const ACTIONS = ["lyrics_window", "lyrics_picked", "offset_adjusted", "share_card", "lyrics_writeback"];
+const ACTIONS = ["lyrics_window", "lyrics_picked", "offset_adjusted", "share_card", "lyrics_writeback", "notch_expanded", "notch_expanded_touch"];
 // 每日活动里放过的歌各拿到哪档歌词、是什么语言,跟 Core TelemetryLyricsResult、TelemetrySongLanguage 的 rawValue 一致。
 const LYRICS_RESULTS = ["word", "line", "plain", "instrumental", "none"];
 // lyrics 里没找到的另按原因记的一笔,跟 Core TelemetryLyricsMiss 的键逐字一致:没有任何源应答 / 有源收录但没有歌词 / 源应答了但没有这首。
@@ -131,10 +131,13 @@ const SETTING_CHOICES = {
   notchSecondaryLine: ["off", "nextLine", "translation", "romanization"],
   notchSecondaryFallback: ["nextLine", "mainOnly"],
   notchFontWeight: ["light", "regular", "medium", "semibold", "bold", "heavy"],
+  notchFontSize: ["11-12", "13", "14-15", "16-17"],
   notchLeftEar: ["title", "artist", "album", "artwork", "controls", "elapsed", "remaining", "playCount", "player", "lyrics", "currentLine", "nextLine", "none"],
   notchRightEar: ["title", "artist", "album", "artwork", "controls", "elapsed", "remaining", "playCount", "player", "lyrics", "currentLine", "nextLine", "none"],
   notchEarLyricsAlignment: ["inner", "outer"],
   overlayFontWeight: ["light", "regular", "medium", "semibold", "bold", "heavy"],
+  notchContentWidth: ["200", "201-251", "252", "253-299", "300-349", "350-479", "480", "481-800"],
+  notchExpandedContentWidth: ["200-399", "400-481", "482", "483-581", "582", "583-699", "700-800"],
   overlayGlassIntensity: ["ultraThin", "thin", "regular", "thick", "ultraThick"],
   lyricsSweepGapSecs: ["1", "2", "3", "5", "10"],
   lastfmMatchMode: ["smart", "custom", "raw"],
@@ -149,7 +152,7 @@ const SETTING_CHOICES = {
   listenBrainzWriteMode: ["smart", "custom", "raw"],
   networkProxy: ["auto", "manual", "off"],
 };
-const MAX_SETTING_CHOICES = 80;
+const MAX_SETTING_CHOICES = 90;
 // 设置里菜单栏图标是各款样式加「专辑封面」在同一格里选:开着封面时样式不生效,统计时记到 menuBarIconStyle 的 artwork 下,
 // 这一组之和就是报了的台数。
 const ICON_ARTWORK = "artwork";
@@ -1797,7 +1800,7 @@ const LABELS = { app_version: "版本", os_version: "macOS 大版本", arch: "�
   permissions_missing: "缺的权限", lyrics_word_format: "逐字歌词格式(主格式)", lyrics_word_formats: "逐字歌词格式(勾选的全部)",
   lyrics_word_format_new: "逐字歌词主格式 · 新下载(默认 TTML)", lyrics_word_format_existing: "逐字歌词主格式 · 老用户(默认 YRC)" };
 const ACTION_LABELS = { lyrics_window: "打开歌词窗口", lyrics_picked: "手动采用歌词", offset_adjusted: "调时间偏移", share_card: "分享歌词卡",
-  lyrics_writeback: "写入歌曲文件" };
+  lyrics_writeback: "写入歌曲文件", notch_expanded: "展开灵动岛", notch_expanded_touch: "其中手指点开灵动岛" };
 const LYRICS_LABELS = { word: "逐字", line: "逐行", plain: "纯文本", instrumental: "纯音乐", none: "没找到" };
 const MISS_LABELS = { no_reply: "没有任何源应答", listed: "有源收录但没有歌词", not_found: "源应答了,没有这首" };
 const LANGUAGE_LABELS = { zh: "中文", yue: "粤语", ja: "日语", ko: "韩语", ru: "俄语", uk: "乌克兰语", bg: "保加利亚语",

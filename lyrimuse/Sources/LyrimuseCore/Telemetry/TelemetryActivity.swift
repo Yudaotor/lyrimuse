@@ -156,11 +156,12 @@ public final class TelemetryActivity: @unchecked Sendable {
         }
     }
 
-    public func noteAction(_ action: TelemetryAction, now: Date = Date()) {
+    /// `deferWrite`:一天里会记很多次的动作,先只加内存里的次数,攒到 `deferredWriteDelay` 后写一次盘。
+    public func noteAction(_ action: TelemetryAction, deferWrite: Bool = false, now: Date = Date()) {
         let day = Telemetry.day(now)
         lock.withLock {
             guard recording == .on else { return }
-            update(day: day) { Self.increment(&$0.actions, action.rawValue) }
+            update(day: day, deferWrite: deferWrite) { Self.increment(&$0.actions, action.rawValue) }
         }
     }
 

@@ -143,6 +143,10 @@ public enum TelemetryAction: String, CaseIterable, Codable, Sendable {
     case shareCard = "share_card"
     /// 歌词管理里手动「写入歌曲文件」写成功(实验室的自动写入不记)。
     case lyricsWriteback = "lyrics_writeback"
+    /// 灵动岛被人展开(悬停、点按、快捷键;提醒自己撑开的不记),怎么算一次见 `NotchExpansionTally`。
+    case notchExpanded = "notch_expanded"
+    /// 上面那些次里,手指点开的几次。
+    case notchExpandedTouch = "notch_expanded_touch"
 }
 
 /// 一首歌最后拿到的歌词是哪一档(活动里的 `lyrics`),阶梯同 `LyricsKind`。见 14 章决策 171。
@@ -228,7 +232,8 @@ public enum TelemetryLyricSource {
 /// 多选一设置(枚举 / 分段 / 下拉,取值是固定几种之一)此刻选的是哪一项:心跳功能快照里的 `setting_values`,AppSettings 和
 /// FeatureSettingsStore 的属性名 → 取值。
 /// 只发这份名单里的设置、名单里的取值;自由文本(字体名、颜色值、路径、模板)、连续数值、开关不在名单里,开关改没改由
-/// `settings_changed` 推得出。例外是 `menuBarIconShowsArtwork`:设置里「专辑封面」跟各款图标样式是同一格里选的。
+/// `settings_changed` 推得出。例外有两处:`menuBarIconShowsArtwork`(设置里「专辑封面」跟各款图标样式是同一格里选的),和灵动岛的
+/// 两个宽度、字号,只报落在哪一档(`TelemetryNotchBands`)。
 /// 名单先按 `AppSettings`、再按 `FeatureSettingsStore` 的 `telemetrySettingEntries()` 的顺序,取值按各枚举
 /// `allCases` 的顺序;Worker 的 `SETTING_CHOICES` 跟它逐字一致,selftest telemetry 组核对名单跟各枚举的 rawValue、跟 Worker、
 /// 跟两份设置里的全部枚举类设置。见 14 章决策 245、247。
@@ -236,7 +241,7 @@ public enum TelemetrySettingChoices {
     /// 跟随别处的那一档(可选值为 nil、存空串)记成这个。
     public static let inherit = "inherit"
     /// 最多发几个设置,跟 Worker 的 `MAX_SETTING_CHOICES` 一致。
-    public static let maxSettings = 80
+    public static let maxSettings = 90
     public static let values: [(setting: String, values: [String])] = [
         ("lyricsChineseVariant", ["off", "simplified", "traditional"]),
         ("japaneseReadingStyle", ["romaji", "kana"]),
@@ -299,10 +304,13 @@ public enum TelemetrySettingChoices {
         ("notchSecondaryLine", ["off", "nextLine", "translation", "romanization"]),
         ("notchSecondaryFallback", ["nextLine", "mainOnly"]),
         ("notchFontWeight", ["light", "regular", "medium", "semibold", "bold", "heavy"]),
+        ("notchFontSize", ["11-12", "13", "14-15", "16-17"]),
         ("notchLeftEar", ["title", "artist", "album", "artwork", "controls", "elapsed", "remaining", "playCount", "player", "lyrics", "currentLine", "nextLine", "none"]),
         ("notchRightEar", ["title", "artist", "album", "artwork", "controls", "elapsed", "remaining", "playCount", "player", "lyrics", "currentLine", "nextLine", "none"]),
         ("notchEarLyricsAlignment", ["inner", "outer"]),
         ("overlayFontWeight", ["light", "regular", "medium", "semibold", "bold", "heavy"]),
+        ("notchContentWidth", ["200", "201-251", "252", "253-299", "300-349", "350-479", "480", "481-800"]),
+        ("notchExpandedContentWidth", ["200-399", "400-481", "482", "483-581", "582", "583-699", "700-800"]),
         ("overlayGlassIntensity", ["ultraThin", "thin", "regular", "thick", "ultraThick"]),
         ("lyricsSweepGapSecs", ["1", "2", "3", "5", "10"]),
         ("lastfmMatchMode", ["smart", "custom", "raw"]),
@@ -362,7 +370,8 @@ public struct TelemetrySettingSnapshot: @unchecked Sendable {
     public func choices() -> [String: String] {
         var current: [String: String] = [:]
         for (name, value) in entries where current[name] == nil {
-            current[name] = TelemetrySettingChoices.choice(value)
+            current[name] = (value as? Double).flatMap { TelemetryNotchBands.label(setting: name, value: $0) }
+                ?? TelemetrySettingChoices.choice(value)
         }
         return TelemetrySettingChoices.reported(current)
     }

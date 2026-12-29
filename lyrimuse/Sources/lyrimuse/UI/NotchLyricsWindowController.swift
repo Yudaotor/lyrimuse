@@ -96,6 +96,10 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     private var cardInUse: Bool { cardHovered || touch.isActive }
     /// 人主动撑开的(指针悬停或点按),跟提醒、报喜这些自己撑开的分开。
     private var expandedByUser: Bool { hoverExpanded || tapExpanded }
+    /// 遥测的展开次数,各屏的副本共用一份(快捷键会让它们一起展开)。
+    private static var expansionTally = NotchExpansionTally()
+    /// 调试链接刚往卡片上送过操作:在这之前(开机后的秒数)展开的不算进展开次数。
+    private var debugInputUntil: TimeInterval = 0
     private var alertHold = false
     /// 收听里程碑报喜时撑开,跟 alertHold 一样只是 isExpanded 的一个输入。不进 updateActualVisibility:
     /// 灵动岛这会儿藏着(全屏、暂停隐藏)就看不到,不为它把窗口叫回来。
@@ -1342,6 +1346,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 进入就地编辑:长按、右键(窗口那层)和 `debug/notch-quick-edit?enter=1` 都走这里。卡片撑着展开、头部画两行格子。
     func enterQuickEdit(_ source: NotchQuickEdit.Source) {
         guard !quickEditing, quickEditAllowed else { return }
+        if source == .debug { noteDebugInput() }
         quickEditing = true
         Self.hoverLog.notice("quick edit enter source=\(source.rawValue, privacy: .public)")
         recomputeGeometry(animate: false)
@@ -1696,6 +1701,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         guard touch.pressed(at: point, pointer: hoverPointer, hovered: cardHovered || editorialHovered, direct: direct, time: now) else { return }
         if !wasActive {
             Self.hoverLog.notice("touch begin direct=\(direct, privacy: .public) hovered=\(self.cardHovered, privacy: .public)")
+            Self.expansionTally.touched(ObjectIdentifier(self), at: now)
             // 指针是手指带进来的:悬停撑开的换成点按撑开,还没兑现的悬停意图撤掉。
             if hoverExpanded {
                 hoverExpanded = false
@@ -1776,6 +1782,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         guard cardHovered, !hoverSuppressedUntilLeave else { return }
         hoverSuppressedUntilLeave = true
         Self.hoverLog.notice("hover swept past the notch, collapsing")
+        Self.expansionTally.discard(ObjectIdentifier(self))
         applyHoverIntent(immediately: true)
     }
 
@@ -1828,6 +1835,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 这一点的点按归哪扇窗,不归这扇就不送、只记日志:真点按同样到不了。
     func simulateTap(at cardPoint: CGPoint) {
         guard let window, let frame = cardScreenFrame else { return }
+        noteDebugInput()
         let screenPoint = NSPoint(x: frame.minX + cardPoint.x, y: frame.maxY - cardPoint.y)
         let target = NSWindow.windowNumber(at: screenPoint, belowWindowWithWindowNumber: 0)
         guard target == window.windowNumber else {
@@ -2048,8 +2056,12 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         let opening = next && !isExpanded
         // 回读播放模式、「喜欢」只在人主动展开(悬停、点按)时做:提醒、报喜撑开卡片时那几颗键被盖着,而且每块屏的副本会同时撑开。
         let hoverOpening = opening && expandedByUser && !alertHold && !milestoneHold
-        if opening { expandedAt = ProcessInfo.processInfo.systemUptime }
-        if next != isExpanded { isExpanded = next }
+        let now = ProcessInfo.processInfo.systemUptime
+        if opening { expandedAt = now }
+        if next != isExpanded {
+            isExpanded = next
+            tallyExpansion(at: now)
+        }
         if hoverOpening, !hasTrack { NotchIdleLastTrack.shared.rerollQuote() }
         // 展开区的随机 / 循环键(只给随机、循环此刻都能切的播放器)跟播放器对一次表:用户可能在那边自己改过模式,
         // 没有事件通知得到。只在两颗键会出现时读(播放控制那一排,或快捷操作格子里放了它们),别的播放器不为这次悬停起脚本子进程。
@@ -2076,6 +2088,25 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             NotchEditorialPanel.shared.close(ifOwner: window)
         }
     }
+
+    /// 卡片刚展开或刚收回,记进遥测的展开次数(`NotchExpansionTally`)。提醒、报喜撑开时没有一个「人撑开」的输入成立;藏着的卡片
+    /// 也会跟着快捷键翻 `isExpanded`,看不见就不算。
+    private func tallyExpansion(at now: TimeInterval) {
+        guard isExpanded else {
+            for action in Self.expansionTally.closed(ObjectIdentifier(self), at: now) {
+                TelemetryActivity.shared.noteAction(action, deferWrite: true)
+            }
+            return
+        }
+        let shown = isSurfaceVisible && !isVanished && window?.isVisible == true
+        let byUser = expandedByUser || peekHold || quickEditing || menuBarPanelHold || soundPanelOpen
+        let debug = now < debugInputUntil || simulatedHoverPointer != nil || passThrough?.simulatesPointer == true
+        Self.expansionTally.opened(ObjectIdentifier(self), by: .init(byUser: shown && byUser, finger: tapExpanded && touch.isActive, debug: debug),
+                                   at: now)
+    }
+
+    /// 送进去的点按要等手势认完才展开,给一秒。
+    private func noteDebugInput() { debugInputUntil = ProcessInfo.processInfo.systemUptime + 1 }
 
     /// 收听里程碑开始 / 结束(`ListenMilestoneCenter.current` 的 sink)。开:撑开卡片,顶行以下换成报喜面板;
     /// 关:指针不在卡片上就收回,在的话等它离开(refreshExpanded 里收)。

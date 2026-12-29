@@ -2748,6 +2748,9 @@ func runTelemetryTests() {
             "weeklyDigestSource": digestSources, "dailyDigestSource": digestSources,
             "monthlyDigestSource": digestSources, "yearlyDigestSource": digestSources,
             "notchExpandedLyricListLines": NotchExpandedMetrics.lyricListLineCounts.map(String.init),
+            "notchContentWidth": TelemetryNotchBands.labels(setting: "notchContentWidth"),
+            "notchExpandedContentWidth": TelemetryNotchBands.labels(setting: "notchExpandedContentWidth"),
+            "notchFontSize": TelemetryNotchBands.labels(setting: "notchFontSize"),
             "lyricsWindowRomanizationFontWeight": [inherit] + OverlayFontWeight.allCases.map(\.rawValue),
             "lyricsWindowTranslationFontWeight": [inherit] + OverlayFontWeight.allCases.map(\.rawValue),
         ]
@@ -2791,9 +2794,17 @@ func runTelemetryTests() {
             if let hit = enumCases(body).first(where: { $0.name == name }) { return hit.raw }
             return constant(name, in: body).flatMap { defaultValue($0, body, depth: depth + 1) }
         }
+        /// 分档的几项:出厂值落在哪一档。
+        func defaultBand(_ setting: String, _ constantName: String) -> String {
+            constant(constantName, in: settingsCode).flatMap(Double.init).flatMap { TelemetryNotchBands.label(setting: setting, value: $0) } ?? ""
+        }
         // 兜底写在 Core 函数里的,直接问 Core;翻译服务是从来源列表算出来的,全新的一份一家都没开。
         let coreDefaults = ["perWordReadingPosition": PerWordReadingPosition.stored(nil).rawValue,
                             "notchExpandedLyricListLines": String(NotchExpandedMetrics.defaultLyricListLineCount),
+                            "notchContentWidth": defaultBand("notchContentWidth", "defaultNotchContentWidth"),
+                            "notchExpandedContentWidth": defaultBand("notchExpandedContentWidth", "defaultNotchExpandedContentWidth"),
+                            "notchFontSize": sourceHas(settings, "static let defaultNotchFontSize = Double(NotchLyricRowMetrics.defaultMainFontSize)")
+                                ? TelemetryNotchBands.label(setting: "notchFontSize", value: Double(NotchLyricRowMetrics.defaultMainFontSize)) ?? "" : "",
                             "lyricsTranslationService": sourceHas(featureSnapshot, "?.id ?? \"off\"") ? "off" : ""]
         let sourceDefaults = allowedSettings.map { setting -> String in
             if let value = coreDefaults[setting] { return value }
@@ -2944,4 +2955,5 @@ func runTelemetryTests() {
     }
     telemetryFirstDayChecks()
     telemetryNotchChecks()
+    telemetryNotchUsageChecks()
 }

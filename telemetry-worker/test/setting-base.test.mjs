@@ -39,6 +39,7 @@ const without = (o, ...keys) => Object.fromEntries(Object.entries(o).filter(([k]
 const DIGESTS = {
   1: "198eea729551c9b8",
   2: "c9717474b0b1c3b5",
+  3: "81a233bf5f95087e",
 };
 
 test("底表:编号连续,登记过的一个字不改,新加的要登记摘要", () => {

@@ -85,9 +85,11 @@ const BASE_1 = {
   lyricsTranslationLanguage: "auto",
   networkProxy: "auto",
 };
+const BASE_2 = { ...BASE_1, lyricsTranslationService: "off", listenBrainzScrobblePoint: "50", listenBrainzWriteMode: "smart" };
 export const SETTING_BASES = {
   1: BASE_1,
-  2: { ...BASE_1, lyricsTranslationService: "off", listenBrainzScrobblePoint: "50", listenBrainzWriteMode: "smart" },
+  2: BASE_2,
+  3: { ...BASE_2, notchFontSize: "13", notchContentWidth: "252", notchExpandedContentWidth: "482" },
 };
 
 // 按各份底表算出要存的样子,取最短的,同长取号大的;都不比整份照存短时不带 setting_base。返回 { setting_values, setting_base? }。

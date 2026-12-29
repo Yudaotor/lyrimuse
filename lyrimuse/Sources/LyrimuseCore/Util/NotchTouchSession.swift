@@ -12,7 +12,7 @@ public struct NotchTouchSession: Equatable, Sendable {
     /// 刚展开这么久以内的点按不算「收起」。
     public static let reopenGuard: TimeInterval = 0.6
     /// 指针到了新位置多久以内按下,算手指把它带过来的。
-    static let settleWindow: TimeInterval = 0.6
+    public static let settleWindow: TimeInterval = 0.6
     /// 指针一步挪这么远算跳过去,不算走过去;按下的位置离指针这么远,按的不是鼠标。
     static let jumpDistance: CGFloat = 40
     /// 指针接连走这么多步算真的在动鼠标或触控板。

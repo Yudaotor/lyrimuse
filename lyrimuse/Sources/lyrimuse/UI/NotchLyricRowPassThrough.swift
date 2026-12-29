@@ -94,6 +94,8 @@ final class NotchLyricRowPassThrough {
     var debugPointer: NSPoint?
     /// 设了就一直拿它代替真指针(屏幕坐标,`debug/notch-pointer`),直到 `debug/notch-pass-through?off=1` 清掉。
     var stickyPointer: NSPoint?
+    /// 指针此刻是调试链接假装的。
+    var simulatesPointer: Bool { debugPointer != nil || stickyPointer != nil }
 
     private var pointer: NSPoint { debugPointer ?? stickyPointer ?? NSEvent.mouseLocation }
 
