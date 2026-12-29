@@ -186,7 +186,7 @@ func runReampSessionAnchorTests() {
     expectEqual([sourceHas(source("MediaControlStreamWatcher.swift"),
                            "ReampSessionAnchor.noteStreamLine(merged: digest.merged, wasPlaying: wasPlaying, playing: lastPlaying, arrivedAt: arrivedAt)"),
                  sourceHas(client, "let reampTimestamp = ReampSessionAnchor.shifted("),
-                 sourceHas(client, "playing: playing, elapsed: ytmRs.elapsed.map { $0 - reampStream.offset }, timestamp: reampTimestamp, rate: plexamp.rate,"),
+                 sourceHas(client, "playing: playing, elapsed: soda.elapsed.map { $0 - reampStream.offset }, timestamp: reampTimestamp, rate: plexamp.rate,"),
                  sourceHas(source("NowPlayingClientsProbe.swift"), "let data = ReampStreamSession.adaptedPayload(ReampSessionAnchor.shiftedPayload(")],
                 [true, true, true, true], "Reamp 锚点接线: 流监听、主路解码、单问")
     expectEqual(sourceHas(client, "ReampSessionAnchor.noteOwnSeek()"), true, "Reamp 锚点接线: 自己发跳转时清起播记录")

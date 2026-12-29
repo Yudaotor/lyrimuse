@@ -372,31 +372,31 @@ func runPlaybackPositionTests() {
             expectEqual(MC.isStaleAnchorRepublish(last: last, track: "方大同|忘了美麗", elapsed: 10.477, timestamp: "T43", duration: 268.92, bundleID: PlaybackPlayer.kuwo.bundleIdentifier, now: later),
                         false, "陈旧重发: 酷我同 elapsed 新时间戳信新锚点")
             // elapsed == 0:跟「上一曲」重头播放签名相同,只按**时间**分(zeroAnchorRepublishWindowSecs)。
-            // 实测两簇:开播双发挤在 2 秒内(汽水音乐 0.5~1.99s、连发累计 3.4s),真的回到 0 最近也在 175s 后。
+            // 实测两簇:开播双发挤在 2 秒内(0.5~1.99s、连发累计 3.4s),真的回到 0 最近也在 175s 后。
             let atStart = MC.PlayingAnchor(track: "x|y", elapsed: 0, timestamp: "T00", instant: ts)
-            expectEqual(MC.isStaleAnchorRepublish(last: atStart, track: "x|y", elapsed: 0, timestamp: "T44", duration: 268.92, bundleID: PlaybackPlayer.soda.bundleIdentifier, now: ts.addingTimeInterval(44)),
+            expectEqual(MC.isStaleAnchorRepublish(last: atStart, track: "x|y", elapsed: 0, timestamp: "T44", duration: 268.92, bundleID: PlaybackPlayer.netease.bundleIdentifier, now: ts.addingTimeInterval(44)),
                         false, "陈旧重发: elapsed=0 隔得太久(44s)不算重发")
-            expectEqual(MC.isStaleAnchorRepublish(last: atStart, track: "x|y", elapsed: 0, timestamp: "T02", duration: 268.92, bundleID: PlaybackPlayer.soda.bundleIdentifier, now: ts.addingTimeInterval(2)),
+            expectEqual(MC.isStaleAnchorRepublish(last: atStart, track: "x|y", elapsed: 0, timestamp: "T02", duration: 268.92, bundleID: PlaybackPlayer.netease.bundleIdentifier, now: ts.addingTimeInterval(2)),
                         true, "陈旧重发: elapsed=0 开播 2 秒内重发算重发(时间戳解不出时按墙钟)")
-            // 带真时间戳的实测样本(讨厌红楼梦:0.000@10:19:58 → 0.000@10:20:00,整首歌因此慢 1.93s)
+            // 带真时间戳的实测样本(0.000@10:19:58 → 0.000@10:20:00,整首歌因此慢 1.93s)
             let zeroTS = "2026-09-18T10:19:58Z"
             let zeroInstant = MC.parseTimestamp(zeroTS) ?? ts
-            let zeroAnchor = MC.PlayingAnchor(track: "陶喆|讨厌红楼梦", elapsed: 0, timestamp: zeroTS, instant: zeroInstant)
-            expectEqual(MC.isStaleAnchorRepublish(last: zeroAnchor, track: "陶喆|讨厌红楼梦", elapsed: 0,
+            let zeroAnchor = MC.PlayingAnchor(track: "x|z", elapsed: 0, timestamp: zeroTS, instant: zeroInstant)
+            expectEqual(MC.isStaleAnchorRepublish(last: zeroAnchor, track: "x|z", elapsed: 0,
                                                   timestamp: "2026-09-18T10:20:00Z", duration: 268.92,
-                                                  bundleID: PlaybackPlayer.soda.bundleIdentifier,
+                                                  bundleID: PlaybackPlayer.netease.bundleIdentifier,
                                                   now: zeroInstant.addingTimeInterval(2.4)),
                         true, "陈旧重发: 开播双发的 0 锚点判为重发(实测样本)")
             // 连发三次时累计 3.4s,仍在窗口内(第二次重发也是跟**原**锚点比)
-            expectEqual(MC.isStaleAnchorRepublish(last: zeroAnchor, track: "陶喆|讨厌红楼梦", elapsed: 0,
+            expectEqual(MC.isStaleAnchorRepublish(last: zeroAnchor, track: "x|z", elapsed: 0,
                                                   timestamp: "2026-09-18T10:20:02Z", duration: 268.92,
-                                                  bundleID: PlaybackPlayer.soda.bundleIdentifier,
+                                                  bundleID: PlaybackPlayer.netease.bundleIdentifier,
                                                   now: zeroInstant.addingTimeInterval(4)),
                         true, "陈旧重发: 连发三次时第二次仍在窗口内")
             // 曲末归零 / 隔很久重播:实测最近的一次在 175s 之后,必须当真锚点
-            expectEqual(MC.isStaleAnchorRepublish(last: zeroAnchor, track: "陶喆|讨厌红楼梦", elapsed: 0,
+            expectEqual(MC.isStaleAnchorRepublish(last: zeroAnchor, track: "x|z", elapsed: 0,
                                                   timestamp: "2026-09-18T10:22:53Z", duration: 268.92,
-                                                  bundleID: PlaybackPlayer.soda.bundleIdentifier,
+                                                  bundleID: PlaybackPlayer.netease.bundleIdentifier,
                                                   now: zeroInstant.addingTimeInterval(175)),
                         false, "陈旧重发: 隔 175 秒的 0 锚点是真的回到 0")
             // Lyrimuse 自己往同一处跳第二次:回的那份逐 ms 相等,但时刻在这次跳转之后(QQ 音乐真机,目标 60.07 回 60)。
@@ -595,7 +595,7 @@ func runPlaybackPositionTests() {
             expectEqual(LocalPlaybackSource.learnsLagAtPauseFrameTime(bundleID: al), true, "暂停帧自己的时刻: any-listen 按它学")
             expectEqual(LocalPlaybackSource.learnsLagAtPauseFrameTime(bundleID: pear), false, "暂停帧自己的时刻: 别的播放器照到达时刻学")
             expectEqual(LocalPlaybackSource.learnsLagAtPauseFrameTime(bundleID: PlaybackPlayer.soda.bundleIdentifier), false,
-                        "暂停帧自己的时刻: 汽水照到达时刻学(只改实测过的那家)")
+                        "暂停帧自己的时刻: 汽水不按它学(只改实测过的那家)")
             let src = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             let lpsText = (try? String(contentsOfFile: src.appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift").path,
                                        encoding: .utf8)) ?? ""
@@ -661,10 +661,8 @@ func runPlaybackPositionTests() {
                         "锚点滞后: 被夹成 0 的条目按没学过算,真样本直接采信(真机汽水 0.387,旧逻辑只学到 0.155)")
             expectEqual(r3(LocalPlaybackSource.learnedAnchorLag(
                 current: 0.155, residual: 0.25, hasPrior: true,
-                alpha: LocalPlaybackSource.anchorLagAlpha(bundleID: PlaybackPlayer.soda.bundleIdentifier))), 0.33,
-                        "锚点滞后: 汽水学过之后按 α=0.7 往新样本靠")
-            expectEqual(LocalPlaybackSource.anchorLagAlpha(bundleID: "company.thebrowser.Browser"), 0.4,
-                        "锚点滞后: 别的播放器仍按 α=0.4")
+                alpha: 0.7)), 0.33,
+                        "锚点滞后: 往新样本靠多少按传进来的 α")
             expectEqual(r3(LocalPlaybackSource.learnedAnchorLag(current: 1.4, residual: 0.9, hasPrior: false)), 1.5,
                         "锚点滞后: 夹在上限,别把别的毛病当滞后补成偏快")
         }
@@ -820,8 +818,12 @@ func runPlaybackPositionTests() {
                     "gapless 领先: Spotify 在 precise 档也要自然切歌校正")
         expectEqual(LocalPlaybackSource.carriesGaplessLead(tier: .precise, bundleID: PlaybackPlayer.appleMusic.bundleIdentifier), false,
                     "gapless 领先: Apple Music 的播放头是真值,不校正")
-        expectEqual(LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.soda.bundleIdentifier), true,
+        expectEqual(LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: "com.example.unlisted-player"), true,
                     "gapless 领先: cleanExtrapolated 档照旧校正")
+        // 汽水的开播锚点由 SodaSessionAnchor 在解码时挪到真起点,再估、再学都是补第二遍。见 02 章决策 454。
+        expectEqual([LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.soda.bundleIdentifier),
+                     LocalPlaybackSource.learnsAnchorLag(bundleID: PlaybackPlayer.soda.bundleIdentifier)], [false, false],
+                    "gapless 领先、锚点滞后: 汽水都不走")
         // 酷狗的钟在单曲循环回绕与自然切歌处都连续(实测差 0.04~0.08s),不按越界量估。
         expectEqual(LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.amazonMusic.bundleIdentifier), false,
                     "Amazon Music 自然连播的出声延迟由它自己的钟扣掉,连续性估计再扣一次就整首慢一个偏置")
@@ -851,11 +853,11 @@ func runPlaybackPositionTests() {
                     "gapless 领先: MyGo 在 cleanExtrapolated 档但开播锚点已挪准,不估")
         expectEqual(LocalPlaybackSource.carriesGaplessLead(tier: .noisyFloored, bundleID: PlaybackPlayer.qqMusic.bundleIdentifier), false,
                     "gapless 领先: 整秒地板源不校正")
-        // 锚点滞后:酷狗晚打时有时无,不学平均值;汽水照旧。
+        // 锚点滞后:酷狗晚打时有时无,不学平均值;没登记的播放器照学。
         expectEqual(LocalPlaybackSource.learnsAnchorLag(bundleID: PlaybackPlayer.kugou.bundleIdentifier), false,
                     "锚点滞后: 酷狗不学")
-        expectEqual(LocalPlaybackSource.learnsAnchorLag(bundleID: PlaybackPlayer.soda.bundleIdentifier), true,
-                    "锚点滞后: 汽水照旧")
+        expectEqual(LocalPlaybackSource.learnsAnchorLag(bundleID: "com.example.unlisted-player"), true,
+                    "锚点滞后: 没登记的播放器照学")
 
         // ---- 酷狗自然切歌:按先到的归零锚点(还挂着上一首标题)的起播时刻补 ----
         // 真机四首(时间戳取末几位,单位秒):真实起播由暂停冻结值反推。
@@ -1568,6 +1570,9 @@ func runPlaybackPositionTests() {
         }
         expectEqual(snapped, true, "servoDecision(精确源): 持续 1.2s 偏差应触发校正")
         expectEqual(rounds <= 3, true, "servoDecision(精确源): 校正应在 3 轮(6 秒)内发生,实际 \(rounds) 轮")
+        let aligned = [("com.soda.music", 0.05), ("com.soda.music", -0.05), ("com.soda.music", 0.03), ("com.kugou.mac.Music", 0.5), (nil, 0.5)]
+            .map { LocalPlaybackSource.alignsAtOnce(bundleID: $0.0, error: $0.1) }
+        expectEqual(aligned, [true, true, false, false, false], "当拍对齐读数: 只有汽水,差 0.04 秒以上才对齐")
     }
 
     do {
@@ -2744,11 +2749,11 @@ func runPlaybackPositionTests() {
                     "网页探针整秒读数: Chrome 照旧用")
         expectEqual(BrowserPositionProbe.floorReadingApplies(reportedBundleID: "company.thebrowser.Browser"), true,
                     "网页探针整秒读数: Arc 照旧用")
-        // 读到的时刻只给实测过的播放器盖(决策 41):酷狗、Safari 的媒体进程;别家照旧按处理时刻算。
+        // 读到的时刻只给实测过的播放器盖(决策 41):酷狗、Safari 的媒体进程、汽水;别家照旧按处理时刻算。
         expectEqual(MediaControlClient.stampsCaptureTime(bundleID: "com.apple.WebKit.GPU"), true, "读数时刻: Safari 媒体进程盖")
         expectEqual(MediaControlClient.stampsCaptureTime(bundleID: PlaybackPlayer.kugou.bundleIdentifier), true, "读数时刻: 酷狗盖")
         expectEqual(MediaControlClient.stampsCaptureTime(bundleID: "com.google.Chrome"), false, "读数时刻: Chrome 没量过不盖")
-        expectEqual(MediaControlClient.stampsCaptureTime(bundleID: PlaybackPlayer.soda.bundleIdentifier), false, "读数时刻: 汽水不盖")
+        expectEqual(MediaControlClient.stampsCaptureTime(bundleID: PlaybackPlayer.soda.bundleIdentifier), true, "读数时刻: 汽水盖")
         expectEqual(BrowserPositionProbe.preciseSnapToleranceSecs < LocalPlaybackSource.groundTruthSnapToleranceSecs, true,
                     "探针精确读数: 门槛比整秒读数那档紧")
         // **Safari 的媒体代理进程要被解析成宿主**,否则探针对 Safari 一次都不会出手

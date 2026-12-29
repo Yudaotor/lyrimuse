@@ -251,7 +251,7 @@ private func playbackStateTests() {
     expectEqual(MediaControlClient.pollSnapshotTimeout(fallbackPlayer: nil), 5, "状态查询超时: 还没接受过快照照旧 5s")
 }
 
-/// 在播但头一拍没有时长(网页 / 汽水换歌常这样):那一拍不记账,下一拍有了时长按换歌处理 —— 学到的锚点滞后照样预置。
+/// 在播但头一拍没有时长(网页换歌常这样):那一拍不记账,下一拍有了时长按换歌处理 —— 学到的锚点滞后照样预置。
 @MainActor
 private func replayNoDurationFirstTick() {
     let defaults = InMemoryUserDefaults.make()!
@@ -261,14 +261,14 @@ private func replayNoDurationFirstTick() {
         browserProbeReopenAfterResume: { _ in }, spotifyProbeTrackChanged: { _, _ in }, spotifyProbeConsume: { _, _, _ in nil },
         spotifyProbeRequestConfirmation: { _ in }, latestAnchorPublishedWhilePaused: { false })
     let source = LocalPlaybackSource.makeForPositionReplay(environment: env)
-    let soda = PlaybackPlayer.soda.bundleIdentifier
+    let player = "com.example.unlisted-player"
     let t0 = Date(timeIntervalSince1970: 1_790_300_000)
     func at(_ s: Double) -> Date { t0.addingTimeInterval(s) }
     func snap(_ title: String, anchor: Double, elapsed: Double, duration: Double?) -> MediaControlSnapshot {
         .forReplay(title: title, artist: "Fujii Kaze", album: "Prema", duration: duration, elapsedTime: elapsed,
-                   playing: true, playbackRate: 1, bundleIdentifier: soda, anchorElapsedTime: anchor)
+                   playing: true, playbackRate: 1, bundleIdentifier: player, anchorElapsedTime: anchor)
     }
-    // 先学到汽水的锚点滞后 0.43(同 PositionReplayTests 的 replaySodaAnchorLag)。
+    // 先学到锚点滞后 0.43(同 PositionReplayTests 里没登记的播放器那条)。
     let lag = 0.43
     for t in stride(from: 0.0, through: 98, by: 2) {
         source.replayPosition(snap("My Anata", anchor: 0, elapsed: 0.3 + t, duration: 104), now: at(t))

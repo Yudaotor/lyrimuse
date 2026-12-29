@@ -406,7 +406,7 @@ def render_core_swift(spec, players):
 
     out.append("\n    /// 开播那个 `elapsed == 0` 的锚点会不会被这个播放器原样重发一次。\n"
                "    /// 只有**实测见过**的播放器为 true:真起播点是连发里的哪一个,各家相反\n"
-               "    /// (汽水音乐/网易云是第一个,Apple Music 是最后一个),判反 = 整首歌恒定偏移。\n"
+               "    /// (网易云是第一个,Apple Music 是最后一个),判反 = 整首歌恒定偏移。\n"
                "    /// 判定本身在 `MediaControlClient.isStaleAnchorRepublish`。\n"
                "    public var republishesZeroAnchor: Bool {\n        switch self {\n")
     for p in concrete:

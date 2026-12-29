@@ -98,6 +98,6 @@ func runReampStreamSessionTests() {
     expectEqual([sourceHas(source("MediaControlStreamWatcher.swift"), "ReampStreamSession.noteStreamLine(merged: digest.merged, playing: lastPlaying)"),
                  sourceHas(client, "let reampStream = ReampStreamSession.adapted("),
                  sourceHas(client, "duration = reampStream.duration"),
-                 sourceHas(client, "elapsed: ytmRs.elapsed.map { $0 - reampStream.offset }, timestamp: reampTimestamp,")],
+                 sourceHas(client, "elapsed: soda.elapsed.map { $0 - reampStream.offset }, timestamp: reampTimestamp,")],
                 [true, true, true, true], "Reamp 电台接线: 流监听、主路解码")
 }

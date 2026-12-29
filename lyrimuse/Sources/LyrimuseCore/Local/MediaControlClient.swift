@@ -1686,6 +1686,9 @@ public enum MediaControlClient {
             if target.bundleID == PlaybackPlayer.ytmRs.bundleIdentifier {
                 snapshot = ytmRsProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
             }
+            if target.bundleID == PlaybackPlayer.soda.bundleIdentifier {
+                snapshot = sodaProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
+            }
             if SpotubePlayerInfo.needsCorrection(bundleID: target.bundleID) {
                 snapshot = spotubeProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
             }
@@ -2178,13 +2181,17 @@ public enum MediaControlClient {
             let ytmRs = YtmRsSessionAnchor.filled(
                 bundleID: bundleIdentifier, identity: [title ?? "", artist ?? "", album ?? ""].joined(separator: "|"),
                 playing: playing, elapsed: mygo.elapsed, timestamp: mygo.timestamp, rate: plexamp.rate, duration: names.duration)
+            // 汽水音乐开播那份锚点晚到,挪回真起点,重报的沿用同一份(见 SodaSessionAnchor)。
+            let soda = SodaSessionAnchor.filled(
+                bundleID: bundleIdentifier, title: title, artist: artist, album: album, playing: playing,
+                elapsed: ytmRs.elapsed, timestamp: ytmRs.timestamp, rate: plexamp.rate, duration: names.duration)
             // Reamp 补报时位置没跟上的那份往前挪(见 ReampSessionAnchor)。
             let reampTimestamp = ReampSessionAnchor.shifted(
-                bundleID: bundleIdentifier, elapsed: ytmRs.elapsed, timestamp: ytmRs.timestamp)
+                bundleID: bundleIdentifier, elapsed: soda.elapsed, timestamp: soda.timestamp)
             // Spotube 加载中、恢复时的旧锚点从开始在放那一刻起算,换歌带过来的旧进度去掉,在走的按放音内核往前挪(见 SpotubeSessionAnchor)。
             let spotube = SpotubeSessionAnchor.filled(
                 bundleID: bundleIdentifier, identity: [title ?? "", artist ?? ""].joined(separator: "|"),
-                playing: playing, elapsed: ytmRs.elapsed.map { $0 - reampStream.offset }, timestamp: reampTimestamp, rate: plexamp.rate,
+                playing: playing, elapsed: soda.elapsed.map { $0 - reampStream.offset }, timestamp: reampTimestamp, rate: plexamp.rate,
                 duration: names.duration, engine: SpotubePlayerInfo.audioEngine(pid: processIdentifier, bundleID: bundleIdentifier),
                 pausedAt: MediaControlClient.lastPauseObservedAt())
             // 酷我在放时报的进度比出声早一截,时刻往后挪,外推值同扣(见 KuwoSessionAnchor)。
@@ -2874,6 +2881,9 @@ public enum MediaControlClient {
             }
             if target.bundleID == PlaybackPlayer.ytmRs.bundleIdentifier {
                 snapshot = ytmRsProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
+            }
+            if target.bundleID == PlaybackPlayer.soda.bundleIdentifier {
+                snapshot = sodaProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
             }
             if SpotubePlayerInfo.needsCorrection(bundleID: target.bundleID) {
                 snapshot = spotubeProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
@@ -3611,6 +3621,20 @@ public enum MediaControlClient {
         snapshot.processIdentifier = probed.processIdentifier ?? anchor.processIdentifier.map { Int($0) }
         snapshot.nowPlayingItemID = probed.nowPlayingItemID
         return ytmRsRemoteReading(snapshot, now: now)
+    }
+
+    /// 按 bundle id 单问到的汽水音乐那份(焦点被别的 App 占着时):锚点过主路同一套挪法(`SodaSessionAnchor.probedPosition`),
+    /// 没在放、缺锚点的原样交回。
+    private static func sodaProbedSnapshot(_ probed: MediaControlSnapshot, anchor: NowPlayingClientsProbe.SessionAnchor,
+                                           now: Date) -> MediaControlSnapshot {
+        guard let position = SodaSessionAnchor.probedPosition(
+            title: probed.title, artist: probed.artist, album: probed.album, playing: probed.playing,
+            elapsed: probed.anchorElapsedTime, anchorAt: anchor.timestamp, rate: probed.playbackRate, duration: probed.duration, now: now)
+        else { return probed }
+        var snapshot = probed.withPlayerClock(position, capturedAt: now)
+        snapshot.processIdentifier = probed.processIdentifier ?? anchor.processIdentifier.map { Int($0) }
+        snapshot.nowPlayingItemID = probed.nowPlayingItemID
+        return snapshot
     }
 
     /// ytm-rs 开着遥控接口时按它补系统那份(`YtmRsRemote`):它说没在放、系统那份报在放的(加载中,或者暂停先到)停在它的位置、
@@ -4651,7 +4675,7 @@ public enum MediaControlClient {
     //  - elapsed == 0 的重发,只对 `republishesZeroAnchor` 的播放器判,且要原锚点还很新(`zeroAnchorRepublishWindowSecs`)。
     //    同一首歌被「上一曲」按钮重头播放也是 0 @ 新时间戳,签名上跟重发一模一样,在会重发的播放器上只能按时间分:开播双发
     //    全挤在原锚点后 2 秒内(连发三次时累计 3.4s),而真的"回到 0"(曲末归零、隔了很久重播)要隔几分钟。
-    //    名单不能外扩到没实测过的播放器:连发里哪一个是真起播点,各家相反(汽水音乐/网易云是第一个,Apple Music 是最后一个,
+    //    名单不能外扩到没实测过的播放器:连发里哪一个是真起播点,各家相反(网易云是第一个,Apple Music 是最后一个,
     //    见 02 章决策 41)。判反 = 整首歌恒定偏移,而且伺服看不见(reported 与 predicted 出自同一个坏锚点),只有暂停才纠得回来。
     //    两个方向的代价也不对称:错当重发,最多多走窗口那么长、下一个真锚点就纠回来;错当真锚点,是整首歌恒定落后重发间隔。
     //  - 按旧锚点外推已经越过曲长不判:旧锚点已死(单曲循环回绕 / 曲末),新锚点是真的。
@@ -4873,6 +4897,7 @@ public enum MediaControlClient {
     /// 记下自己发出的跳转,见 `isOwnSeekAnchor`。
     public nonisolated static func noteOwnSeek(to target: Double, at: Date) {
         YtmRsSessionAnchor.noteOwnSeek()
+        SodaSessionAnchor.noteOwnSeek()
         ReampSessionAnchor.noteOwnSeek()
         playingAnchorLock.lock()
         defer { playingAnchorLock.unlock() }
@@ -5344,10 +5369,11 @@ public enum MediaControlClient {
 
     /// 哪些播放器的 media-control 读数带上读到的时刻(见上面那句)。酷狗;Safari 的媒体进程
     /// (它的外推与页面 `currentTime` 逐拍差 0.001s,读数本身就是真值,晚处理多少就差多少);
-    /// 跟随重发锚点的播放器(KKBOX、酷我,见 `LocalPlaybackSource.followsRepublishedAnchors`:位置要对齐这份读数,读数得准)。
+    /// 跟随重发锚点的播放器(KKBOX、酷我,见 `LocalPlaybackSource.followsRepublishedAnchors`:位置要对齐这份读数,读数得准);
+    /// 汽水(播放中不再重发锚点,换歌那一拍晚处理多少就整首晚多少)。
     public static func stampsCaptureTime(bundleID: String?) -> Bool {
         correctsFromResetAnchor(bundleID: bundleID) || bundleID == safariMediaProcessBundleID
-            || LocalPlaybackSource.followsRepublishedAnchors(bundleID: bundleID)
+            || LocalPlaybackSource.followsRepublishedAnchors(bundleID: bundleID) || bundleID == PlaybackPlayer.soda.bundleIdentifier
     }
     public static let safariMediaProcessBundleID = "com.apple.WebKit.GPU"
 

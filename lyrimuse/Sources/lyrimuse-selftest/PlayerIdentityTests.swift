@@ -1828,7 +1828,7 @@ func runPlayerIdentityTests() {
             .kuwo: (.kuwo, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag, .followsRepublishedAnchors,
                             .snapsToReportedPosition, .stampsCaptureTime, .systemNeverHasArtwork, .catalogMenuRows]),
             .bodian: (.kuwo, [.extendedControls, .repeatOne, .favorite, .resume, .snapsToReportedPosition, .arrivesWhole, .catalogMenuRows]),
-            .soda: (.soda, [.favorite, .gaplessLead, .lateAnchorProbe, .learnsAnchorLag, .catalogMenuRows]),
+            .soda: (.soda, [.favorite, .lateAnchorProbe, .snapsToReportedPosition, .stampsCaptureTime, .catalogMenuRows]),
             .kkbox: (.kkbox, [.gaplessLead, .lateAnchorProbe, .learnsAnchorLag, .followsRepublishedAnchors,
                               .snapsToReportedPosition, .stampsCaptureTime, .catalogMenuRows]),
             .spotify: (.spotify, [.controlScript, .appleScriptSnapshot, .channelFallback, .extendedControls, .resume,

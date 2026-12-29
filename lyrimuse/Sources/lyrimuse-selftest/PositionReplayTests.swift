@@ -212,9 +212,10 @@ func runPositionReplayTests() {
     replaySafariPreciseReadingOverNaturalBias()
     replayMyGoGaplessLeadOff()
     replayCaptureLag()
-    replaySodaAnchorLag()
-    replaySodaAnchorLagSampleAge()
-    replaySodaStartReanchorNotLearned()
+    replayUnlistedAnchorLag()
+    replaySodaStartOnce()
+    replayUnlistedAnchorLagSampleAge()
+    replayUnlistedStartReanchorNotLearned()
     replayBrowserProbeReopensOnEveryTrackChange()
     replayQQEarlyStartAnchor()
     replayQQEarlyStartGates()
@@ -2006,24 +2007,83 @@ private func replayCaptureLag() {
     expectEqual(near(late.shown(at: at(0)), 160.0), true, "回放·读数时刻: 超过 2s 当读数不可信,不补")
 }
 
-/// 汽水音乐:开播锚点晚打、整首恒定落后;播放器曲中重发一次真值锚点时学到滞后量(第一份直接采信),
+/// 没登记的播放器(走默认档),滞后学习的几条回放拿它当代表。
+private let unlistedPlayerID = "com.example.unlisted-player"
+
+/// 走滞后学习的播放器:开播锚点晚打、整首恒定落后;播放器曲中重发一次真值锚点时学到滞后量(第一份直接采信),
 /// 下一首开播直接预置(滞后 0.43)。
 @MainActor
-private func replaySodaAnchorLag() {
-    let rig = ReplayRig("soda-lag")
-    let soda = PlaybackPlayer.soda.bundleIdentifier
+private func replayUnlistedAnchorLag() {
+    let rig = ReplayRig("unlisted-lag")
+    let player = unlistedPlayerID
     let lag = 0.43
     for t in stride(from: 0.0, through: 98, by: 2) {
-        rig.tick(mediaControl(soda, "My Anata", anchor: 0, elapsed: 0.3 + t, duration: 104), at: at(t))
+        rig.tick(mediaControl(player, "My Anata", anchor: 0, elapsed: 0.3 + t, duration: 104), at: at(t))
     }
-    rig.tick(mediaControl(soda, "My Anata", anchor: 100.3 + lag, elapsed: 100.3 + lag, duration: 104), at: at(100))
+    rig.tick(mediaControl(player, "My Anata", anchor: 100.3 + lag, elapsed: 100.3 + lag, duration: 104), at: at(100))
     let table = rig.defaults.string(forKey: "np:anchorLagByPlayer")
         .flatMap { $0.data(using: .utf8) }
         .flatMap { try? JSONDecoder().decode([String: Double].self, from: $0) } ?? [:]
-    expectEqual(near(table[soda], lag, 0.01), true,
-                "回放·汽水锚点滞后: 曲中重发的真值锚点学到 0.43(\(table[soda].map { String(format: "%.3f", $0) } ?? "nil"))")
-    rig.tick(mediaControl(soda, "情话", anchor: 0, elapsed: 0.2, duration: 200), at: at(104.2))
-    expectEqual(near(rig.shown(at: at(104.2)), 0.2 + lag, 0.01), true, "回放·汽水锚点滞后: 下一首开播预置 +0.43")
+    expectEqual(near(table[player], lag, 0.01), true,
+                "回放·没登记的播放器锚点滞后: 曲中重发的真值锚点学到 0.43(\(table[player].map { String(format: "%.3f", $0) } ?? "nil"))")
+    rig.tick(mediaControl(player, "情话", anchor: 0, elapsed: 0.2, duration: 200), at: at(104.2))
+    expectEqual(near(rig.shown(at: at(104.2)), 0.2 + lag, 0.01), true, "回放·没登记的播放器锚点滞后: 下一首开播预置 +0.43")
+}
+
+/// 汽水换歌连播:真机那三份(只换歌名的、0.534 秒后开播那份、再重报一份),锚点在解码时已挪回真起点。
+/// 以前学到 0.43 的和没学过的走出来一样,不再补第二遍,也不按旧歌剩下的时长扣;曲中准锚点来了也不学。
+@MainActor
+private func replaySodaStartOnce() {
+    let soda = PlaybackPlayer.soda.bundleIdentifier
+    SodaSessionAnchor.restart(store: .init(read: { nil }, write: { _ in }))
+    defer { SodaSessionAnchor.restart(store: .file) }
+    let base = Date().timeIntervalSince1970.rounded()
+    /// 系统会话这一份挪过之后、推到 `now`(相对 base 的秒数)的快照。
+    func read(_ title: String, _ artist: String, _ duration: Double, _ elapsed: Double, _ stamp: Double, now: Double) -> MediaControlSnapshot? {
+        let s = SodaSessionAnchor.filled(
+            bundleID: soda, title: title, artist: artist, album: artist, playing: true, elapsed: elapsed,
+            timestamp: MediaControlMicros.timestampString((base + stamp) * 1_000_000), rate: 1, duration: duration, now: Date(timeIntervalSince1970: base + now))
+        guard let anchor = s.elapsed, let at = MediaControlClient.parseTimestamp(s.timestamp) else { return nil }
+        return .forReplay(title: title, artist: artist, album: artist, duration: duration, elapsedTime: anchor + base + now - at.timeIntervalSince1970,
+                          playing: true, playbackRate: 1, bundleIdentifier: soda, anchorElapsedTime: anchor,
+                          capturedAt: Date(timeIntervalSince1970: base + now))
+    }
+    func run(_ learned: Double?) -> (shown: [Double], bias: Double, table: Double?, late: [Double]) {
+        SodaSessionAnchor.restart(store: .init(read: { nil }, write: { _ in }))
+        let rig = ReplayRig("soda-start-\(learned.map { "\($0)" } ?? "none")")
+        if let learned { rig.defaults.set("{\"\(soda)\":\(learned)}", forKey: "np:anchorLagByPlayer") }
+        func tick(_ s: MediaControlSnapshot?, _ now: Double) {
+            guard let s else { return expectEqual(false, true, "回放·汽水开播: 每一份都有位置和时刻") }
+            rig.tick(s, at: Date(timeIntervalSince1970: base + now))
+        }
+        for now in stride(from: -100.0, through: -2, by: 2) { tick(read("旧歌", "甲", 100, 0, -100, now: now), now) }
+        tick(read("新歌", "甲", 100, 0, 0, now: 0.05), 0.05)
+        tick(read("新歌", "乙", 180, 0, 0.534, now: 0.56), 0.56)
+        var shown: [Double] = [], late: [Double] = []
+        for now in stride(from: 1.4, through: 31.4, by: 2) {
+            tick(read("新歌", "乙", 180, 0, 1.2, now: now), now)
+            shown.append((rig.shown(at: Date(timeIntervalSince1970: base + now)) ?? -1) - now)
+        }
+        let bias = rig.source.replayReportedBiasSecs
+        tick(read("新歌", "乙", 180, 34, 33.5, now: 33.6), 33.6)
+        // 刚跳到曲尾就按下一首:位置 0 的第一份离跳转那份 0.6 秒(压后才发),第二份晚 0.57 秒才定得下起点。
+        tick(read("新歌", "乙", 180, 176.8, 40, now: 40.1), 40.1)
+        tick(read("第三首", "丙", 200, 0, 40.6, now: 40.65), 40.65)
+        for now in stride(from: 41.4, through: 61.4, by: 2) {
+            tick(read("第三首", "丙", 200, 0, 41.17, now: now), now)
+            late.append((rig.shown(at: Date(timeIntervalSince1970: base + now)) ?? -1) - now + 41.17)
+        }
+        return (shown, bias, learnedLagTable(rig)[soda], late)
+    }
+    let want = SodaSessionAnchor.startLagSecs - 0.534
+    for learned in [nil, 0.43] as [Double?] {
+        let out = run(learned)
+        let worst = out.shown.map { abs($0 - want) }.max() ?? 9
+        expectEqual([worst < 0.02, out.bias == 0, out.table == learned], [true, true, true],
+                    "回放·汽水开播(\(learned.map { "学过 \($0)" } ?? "没学过")): 从头到尾按挪好的起点走、偏置为 0、滞后表不动(最多差 \(String(format: "%.3f", worst)))")
+        let off = out.late.map { abs($0 - SodaSessionAnchor.heldBackPairLagSecs - 0.57) }.max() ?? 9
+        expectEqual(off < 0.02, true, "回放·汽水曲尾换歌: 第二份定下的起点当拍到屏上(最多差 \(String(format: "%.3f", off)))")
+    }
 }
 
 /// Pear Desktop:开播锚点比真声晚约 0.4 秒、不估自然切歌超前量。开播按学到的滞后补上之后,这一截要一直保持到锚点换掉,
@@ -2040,7 +2100,7 @@ private func replayPearHeldAnchorLag() {
             if [0, 6, 12, 20, 46].contains(t) { shown[t] = rig.shown(at: at(t)) }
         }
         rig.tick(mediaControl(pear, "September", anchor: 48.67, elapsed: 48.67, duration: 215), at: at(48))
-        return (shown, sodaLagTable(rig)[pear])
+        return (shown, learnedLagTable(rig)[pear])
     }
     // 补的这一截超过伺服门槛时,不保持就会被一步步拉回原始锚点(真机:补 1.5 秒,约每 6 秒拉回 0.49)。
     let held = run("pear-lag-held", learned: 0.9)
@@ -2266,42 +2326,42 @@ private func replayAnyListenLagScalesWithRate() {
     expectEqual(near(wrapped, 15 + 0.43 * rate, 0.02), true, "回放·any-listen 1.5 倍速回到开头(锚点报 0.013): 同样乘倍速补(\(fmt(wrapped)))")
     let truePos = (restart + 11 - restart + trueLag) * rate
     rig.tick(snap(truePos, anchor: truePos, playing: false), at: at(restart + 11))
-    let learned = sodaLagTable(rig)[al]
+    let learned = learnedLagTable(rig)[al]
     expectEqual(near(learned, 0.43 + LocalPlaybackSource.anchorLagLearnAlpha * (trueLag - 0.43), 0.005), true,
                 "回放·any-listen 1.5 倍速暂停: 残差按倍速除回墙钟再学(\(fmt(learned)),不除会学成 0.466)")
 }
 
-private func sodaLagTable(_ rig: ReplayRig) -> [String: Double] {
+private func learnedLagTable(_ rig: ReplayRig) -> [String: Double] {
     rig.defaults.string(forKey: "np:anchorLagByPlayer")
         .flatMap { $0.data(using: .utf8) }
         .flatMap { try? JSONDecoder().decode([String: Double].self, from: $0) } ?? [:]
 }
 
-/// 汽水曲中重发的锚点是 0.27 秒前发的、这一拍才处理:量的是播放器报的、外推到这一拍的位置,不是锚点值本身。
+/// 曲中重发的锚点是 0.27 秒前发的、这一拍才处理:量的是播放器报的、外推到这一拍的位置,不是锚点值本身。
 @MainActor
-private func replaySodaAnchorLagSampleAge() {
-    let rig = ReplayRig("soda-lag-age")
-    let soda = PlaybackPlayer.soda.bundleIdentifier
+private func replayUnlistedAnchorLagSampleAge() {
+    let rig = ReplayRig("unlisted-lag-age")
+    let player = unlistedPlayerID
     for t in stride(from: 0.0, through: 98, by: 2) {
-        rig.tick(mediaControl(soda, "千言萬語", anchor: 0, elapsed: 0.3 + t, duration: 104), at: at(t))
+        rig.tick(mediaControl(player, "千言萬語", anchor: 0, elapsed: 0.3 + t, duration: 104), at: at(t))
     }
-    rig.tick(mediaControl(soda, "千言萬語", anchor: 100.73, elapsed: 101.0, duration: 104), at: at(100.27))
-    let learned = sodaLagTable(rig)[soda]
+    rig.tick(mediaControl(player, "千言萬語", anchor: 100.73, elapsed: 101.0, duration: 104), at: at(100.27))
+    let learned = learnedLagTable(rig)[player]
     expectEqual(near(learned, 0.43, 0.01), true,
-                "回放·汽水锚点滞后: 锚点发出到处理隔 0.27 秒,仍学到 0.43(\(learned.map { String(format: "%.3f", $0) } ?? "nil"))")
+                "回放·没登记的播放器锚点滞后: 锚点发出到处理隔 0.27 秒,仍学到 0.43(\(learned.map { String(format: "%.3f", $0) } ?? "nil"))")
 }
 
-/// 汽水开播约 1 秒后补发一个近 0 锚点(0.023):不是真位置,不能把学到的滞后拽回 0。
+/// 开播约 1 秒后补发一个近 0 锚点(0.023):不是真位置,不能把学到的滞后拽回 0。
 @MainActor
-private func replaySodaStartReanchorNotLearned() {
-    let rig = ReplayRig("soda-lag-reanchor")
-    let soda = PlaybackPlayer.soda.bundleIdentifier
-    rig.defaults.set("{\"\(soda)\":0.43}", forKey: "np:anchorLagByPlayer")
-    rig.tick(mediaControl(soda, "Loving You", anchor: 0, elapsed: 0.2, duration: 195), at: at(0))
-    rig.tick(mediaControl(soda, "Loving You", anchor: 0.023, elapsed: 0.27, duration: 195), at: at(0.8))
-    let learned = sodaLagTable(rig)[soda]
+private func replayUnlistedStartReanchorNotLearned() {
+    let rig = ReplayRig("unlisted-lag-reanchor")
+    let player = unlistedPlayerID
+    rig.defaults.set("{\"\(player)\":0.43}", forKey: "np:anchorLagByPlayer")
+    rig.tick(mediaControl(player, "Loving You", anchor: 0, elapsed: 0.2, duration: 195), at: at(0))
+    rig.tick(mediaControl(player, "Loving You", anchor: 0.023, elapsed: 0.27, duration: 195), at: at(0.8))
+    let learned = learnedLagTable(rig)[player]
     expectEqual(near(learned, 0.43, 0.001), true,
-                "回放·汽水锚点滞后: 开播后补发的近 0 锚点不学(\(learned.map { String(format: "%.3f", $0) } ?? "nil"))")
+                "回放·没登记的播放器锚点滞后: 开播后补发的近 0 锚点不学(\(learned.map { String(format: "%.3f", $0) } ?? "nil"))")
 }
 
 /// 精确读数是页面自己的钟,不在流读数的钟域里:流上已有自然切歌估的偏置时,不能先扣那份旧偏置再比。
@@ -2326,7 +2386,7 @@ private func replaySafariPreciseReadingOverNaturalBias() {
 
 /// MyGo 插件流换歌时系统那份的时长晚约 2 秒才到,这段延迟里旧钟外推走过头、旧歌剩余时长被当成超前量,数值上落进
 /// 自然连播窗口。开播锚点已由 MyGoSessionAnchor 按真实出声挪准,再估这道超前量就白慢,carriesGaplessLead 对它
-/// 返回 false 挡掉;同档(cleanExtrapolated)的别家(汽水)照常估。删掉那条 return false,MyGo 会和汽水一样
+/// 返回 false 挡掉;同档(cleanExtrapolated)没登记的播放器照常估。删掉那条 return false,MyGo 会和它一样
 /// 估出偏置,这里「偏置为 0」打红。见 02 章决策 452。
 @MainActor
 private func replayMyGoGaplessLeadOff() {
@@ -2344,10 +2404,10 @@ private func replayMyGoGaplessLeadOff() {
                 "回放·MyGo 换歌时长晚到: 不估自然连播超前量,偏置为 0(实际 \(String(format: "%.3f", mgRig.source.replayReportedBiasSecs)))")
     expectEqual(near(mgRig.shown(at: at(101.465)), 1.774, 0.03), true,
                 "回放·MyGo 换歌时长晚到: 屏上没被扣掉自然连播那段超前量")
-    let sdRig = ReplayRig("mygo-gapless-off-soda")
-    changeTrack(sdRig, PlaybackPlayer.soda.bundleIdentifier)
-    expectEqual(near(sdRig.source.replayReportedBiasSecs, 0.309, 0.03), true,
-                "回放·MyGo 换歌(对照汽水): 同档别家照常估出自然连播偏置 0.309(实际 \(String(format: "%.3f", sdRig.source.replayReportedBiasSecs)))")
+    let plainRig = ReplayRig("mygo-gapless-off-unlisted")
+    changeTrack(plainRig, unlistedPlayerID)
+    expectEqual(near(plainRig.source.replayReportedBiasSecs, 0.309, 0.03), true,
+                "回放·MyGo 换歌(对照没登记的播放器): 同档别家照常估出自然连播偏置 0.309(实际 \(String(format: "%.3f", plainRig.source.replayReportedBiasSecs)))")
 }
 
 /// helper 的暂停状态是权威值:元数据速率仍为 1 时,App 消费结果后也不能继续推进位置。

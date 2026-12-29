@@ -1528,6 +1528,8 @@ public final class LocalPlaybackSource: ObservableObject {
     /// MyGo 不开:开播锚点已由 `MyGoSessionAnchor` 按真实出声挪准,换歌时旧钟走过头、旧歌剩余时长被当成超前量扣掉,准锚点再扣
     /// 就白慢;系统那份对它的插件流没有时长,要等从 MyGo 界面读到时长才按换歌处理,这段延迟里旧钟走过头,本地曲有时长、当场处理不触发。
     /// 见 02 章决策 452。
+    ///
+    /// 汽水 不开:开播锚点已由 `SodaSessionAnchor` 挪回真起点。见 02 章决策 454。
     public nonisolated static func carriesGaplessLead(tier: PositionSourceTier, bundleID: String?) -> Bool {
         if PlayerSubtitles.carriesSubtitles(bundleID: bundleID) { return false }
         if bundleID == PlaybackPlayer.plexamp.bundleIdentifier { return true }
@@ -1541,6 +1543,7 @@ public final class LocalPlaybackSource: ObservableObject {
         if bundleID == PlaybackPlayer.reamp.bundleIdentifier { return false }
         if bundleID == PlaybackPlayer.kuwo.bundleIdentifier { return false }
         if bundleID == PlaybackPlayer.mygoMusic.bundleIdentifier { return false }
+        if bundleID == PlaybackPlayer.soda.bundleIdentifier { return false }
         return tier == .cleanExtrapolated || bundleID == PlaybackPlayer.spotify.bundleIdentifier
     }
 
@@ -2065,22 +2068,19 @@ public final class LocalPlaybackSource: ObservableObject {
     //
     // 走 media-control 外推的播放器里有一类:**播放期间根本不刷新锚点**(elapsedTime 恒为开播
     // 那一刻的值、timestamp 纹丝不动),位置全靠墙钟外推 —— 那么开播锚点晚打多少,整首歌就恒定
-    // 滞后多少,而且曲内没有任何可观测量能揭示它。汽水音乐实测 ~0.43s(Electron/Chromium 的
-    // MediaSession 晚于真声更新);Spotify 同病但走 `SpotifyPositionProbe` 那条地面真值路。
+    // 滞后多少,而且曲内没有任何可观测量能揭示它。Electron / Chromium 的 MediaSession
+    // 晚于真声更新,这一类居多;Spotify 同病但走 `SpotifyPositionProbe` 那条地面真值路。
     //
     // 自然切歌那套(`naturalAdvanceCorrection`)救不了这一类:旧曲外推和"换歌被观察到"同样
     // 晚这一段,overrun 里两边抵消成 ~0,估不出偏置(估出来恒为 0)。
     //
-    // 唯一的真值来源是播放器**自己重发一次带真实位置的锚点** —— 汽水音乐每首歌快放完时必有
-    // 一次(真机:每首歌换歌前 2~3 秒),暂停时也有一次。那一刻量出的残差就是这个播放器的滞后量,
+    // 唯一的真值来源是播放器**自己重发一次带真实位置的锚点** —— 有的在每首歌快放完时发一次,
+    // 暂停时也有一次。那一刻量出的残差就是这个播放器的滞后量,
     // 学下来持久化,**下一首开播直接预置**,所以只有第一首吃这个滞后。
     /// 一次残差离谱到这个程度就不是锚点滞后(seek / 换歌错位),原样退回。
     public nonisolated static let anchorLagMaxResidualSecs: Double = 1.5
     /// 学过之后按这个系数往新样本靠(与 probeLead 同量级:单次样本不该整份顶掉历史)。
     public nonisolated static let anchorLagLearnAlpha: Double = 0.4
-    /// 汽水音乐学过之后的系数:它每首歌的滞后很稳,一首只出一份样本,
-    /// 按 0.4 从偏低的旧值追上来要好几首。见 02 章决策 218。
-    public nonisolated static let sodaAnchorLagLearnAlpha: Double = 0.7
     /// 一份样本推出来的滞后量(current + residual)低于这个值就不是滞后的测量:锚点不会比真声超前这么多,
     /// 这种样本是开播后一两秒内补发的近 0 锚点之类,学进去会把滞后整份拽回 0。见 02 章决策 218。
     public nonisolated static let anchorLagMinImpliedSecs: Double = -0.3
@@ -2236,11 +2236,6 @@ public final class LocalPlaybackSource: ObservableObject {
         return shown - late * (rate > 0 ? rate : 1)
     }
 
-    /// 这个播放器学过之后往新样本靠的系数。纯函数,selftest 直接覆盖。
-    public nonisolated static func anchorLagAlpha(bundleID: String?) -> Double {
-        bundleID == PlaybackPlayer.soda.bundleIdentifier ? sodaAnchorLagLearnAlpha : anchorLagLearnAlpha
-    }
-
     /// 这一拍快照报的位置,按读到的时刻补到处理那一刻(见 MediaControlSnapshot.capturedAt)。读到之后超过
     /// `staleCaptureSecs` 才处理的当读数本身不可信,不补(Spotify 自己的钟那份在播时整拍不用,见 isStaleCapture)。
     nonisolated static func reportedSeconds(_ snapshot: MediaControlSnapshot, rate: Double, now: Date) -> Double {
@@ -2335,6 +2330,8 @@ public final class LocalPlaybackSource: ObservableObject {
     /// Serato DJ 不走:没有锚点,位置是从上台那一刻自己计时的(`SeratoPlayerInfo`)。
     ///
     /// 听书播放器(`PlayerSubtitles`)不走:字幕按它发的锚点对时,补上锚点比出声晚的那截反而跟字幕错开。
+    ///
+    /// 汽水 不走:晚的那截解码时固定挪过了(`SodaSessionAnchor`),以前存着的滞后值不再读。
     public nonisolated static func learnsAnchorLag(bundleID: String?) -> Bool {
         bundleID != PlaybackPlayer.kugou.bundleIdentifier && bundleID != PlaybackPlayer.reamp.bundleIdentifier
             && bundleID != PlaybackPlayer.lxMusic.bundleIdentifier && bundleID != PlaybackPlayer.pinePlayer.bundleIdentifier
@@ -2342,7 +2339,7 @@ public final class LocalPlaybackSource: ObservableObject {
             && bundleID != PlaybackPlayer.audirvana.bundleIdentifier && bundleID != PlaybackPlayer.cog.bundleIdentifier
             && bundleID != PlaybackPlayer.seratoDJ.bundleIdentifier && bundleID != PlaybackPlayer.iina.bundleIdentifier
             && bundleID != PlaybackPlayer.vlc.bundleIdentifier && bundleID != BodianPlayhead.bundleID
-            && bundleID != PlaybackPlayer.spotube.bundleIdentifier
+            && bundleID != PlaybackPlayer.spotube.bundleIdentifier && bundleID != PlaybackPlayer.soda.bundleIdentifier
             && !PlayerSubtitles.carriesSubtitles(bundleID: bundleID)
     }
 
@@ -2365,6 +2362,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 早晚不定(实测早 0.1~0.3 秒或晚 0.45 秒),按网易云 Mac 版那档(只往前纠)早了的整首纠不回来。见 02 章决策 198。
     /// iPad 版 QQ 音乐也是:开播那一帧有时比紧跟的改写帧早 0.58 秒,改写帧和之后的重报才准。见 02 章决策 204。
     /// Spotube 也是:开播、恢复先按停着时发的锚点起算,零点几秒后才补在走的那份,之后整首不再重发(`SpotubeSessionAnchor`)。
+    /// 汽水也是:曲尾换歌时先按第一份起算,零点几秒后第二份才定得下起点(`SodaSessionAnchor`),之后整首不再重发。见 02 章决策 454。
     /// 只管伺服这一处;暂停锚点判旧等跟随重发锚点专属的规则仍只看 `followsRepublishedAnchors`。纯函数,selftest 直接覆盖。
     public nonisolated static func snapsToReportedPosition(bundleID: String?, client: String? = nil) -> Bool {
         followsRepublishedAnchors(bundleID: bundleID) || bundleID == PlaybackPlayer.amazonMusic.bundleIdentifier
@@ -2372,11 +2370,18 @@ public final class LocalPlaybackSource: ObservableObject {
             || bundleID == PlaybackPlayer.cog.bundleIdentifier || bundleID == PlaybackPlayer.iina.bundleIdentifier
             || bundleID == PlaybackPlayer.vlc.bundleIdentifier || bundleID == PlaybackPlayer.ytmRs.bundleIdentifier
             || bundleID == BodianPlayhead.bundleID || bundleID == PlaybackPlayer.spotube.bundleIdentifier
-            || client == NetEaseIPadNowPlaying.bundleID || client == QQIPadNowPlaying.bundleID
+            || bundleID == PlaybackPlayer.soda.bundleIdentifier || client == NetEaseIPadNowPlaying.bundleID || client == QQIPadNowPlaying.bundleID
     }
 
     /// 跟随重发锚点的播放器,偏差 EMA 过了这个值就对齐读数。
     public nonisolated static let republishedAnchorSnapSecs: Double = 0.1
+
+    /// 差一点就当拍对齐读数、不等偏差 EMA 攒够:汽水的读数是固定锚点按墙钟推的,没有噪声,差出来的只会是起点改挪了
+    /// (`SodaSessionAnchor`)。EMA 要两三拍才过门槛、每拍 2 秒,0.1 秒以内的永远过不了。纯函数,selftest 直接覆盖。
+    public nonisolated static func alignsAtOnce(bundleID: String?, error: Double) -> Bool {
+        bundleID == PlaybackPlayer.soda.bundleIdentifier && abs(error) > alignAtOnceSecs
+    }
+    public nonisolated static let alignAtOnceSecs: Double = 0.04
 
     /// 播放翻暂停那一拍的冻结值是不是陈旧的:跟随重发锚点的播放器,最近到达的锚点还是播放中发的(播放时最后那个,
     /// 比暂停早最多一秒),真正的暂停锚点要再过约 0.2s 才到 —— 照它冻结,屏上先往回跳半秒多、再跳回来。
@@ -2437,7 +2442,7 @@ public final class LocalPlaybackSource: ObservableObject {
         guard Self.learnsAnchorLag(bundleID: bundleID), let bundleID else { return }
         let prior = anchorLagByPlayer[bundleID]
         let next = Self.learnedAnchorLag(current: prior ?? 0, residual: residual, hasPrior: prior != nil,
-                                         alpha: Self.anchorLagAlpha(bundleID: bundleID))
+                                         alpha: Self.anchorLagLearnAlpha)
         logger.notice("anchor lag learned: player=\(bundleID, privacy: .public) residual=\(residual, format: .fixed(precision: 3)) lag \(prior ?? 0, format: .fixed(precision: 3)) -> \(next, format: .fixed(precision: 3))")
         guard prior != next else { return }
         // "没学过 + 这次也没学出东西"不要建条目:建了之后 hasPrior 就成立,下一次真量到
@@ -3186,8 +3191,7 @@ public final class LocalPlaybackSource: ObservableObject {
                 //
                 // 谁优先不是随手定的:滞后量是播放器**自报真实位置**直接量出来的,自然切歌
                 // 那套是拿"旧曲外推越过时长多少"间接推的,而旧曲外推本身就带着同一个滞后 ——
-                // 真机(汽水音乐,滞后实测 0.54)上它估出来的是「锚点**超前** 0.080」,方向相反、
-                // 量级也不对。让它压在滞后补偿上面,等于用间接的错数盖掉直接量到的真数。
+                // 估出来的会是「锚点**超前**」,方向相反、量级也不对。让它压在滞后补偿上面,等于用间接的错数盖掉直接量到的真数。
                 let seedLag = anchorLagSeed
                 let natural = seedLag > 0 ? nil : corrected
                 // 日志要说的是"这一首最后按哪套播种的",不是"自然切歌估出了什么" —— 估出来
@@ -3703,7 +3707,8 @@ public final class LocalPlaybackSource: ObservableObject {
         let followsAnchors = Self.snapsToReportedPosition(
             bundleID: lastSnapshot?.bundleIdentifier,
             client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier))
-        if snap || (followsAnchors && abs(newEMA) > Self.republishedAnchorSnapSecs) {
+        if snap || (followsAnchors && abs(newEMA) > Self.republishedAnchorSnapSecs)
+            || Self.alignsAtOnce(bundleID: lastSnapshot?.bundleIdentifier, error: reported - predicted) {
             trackPosSeconds = tier == .precise || followsAnchors ? reported : predicted + newEMA
             posErrEMA = 0
             return (trackPosSeconds, true)
@@ -6039,7 +6044,7 @@ public final class LocalPlaybackSource: ObservableObject {
                 env.spotifyProbeRequestConfirmation(key)
             }
         }
-        // 非 Spotify 的纯外推源(汽水音乐这类)重发锚点的那一拍:播放器自己报的位置就是真值,
+        // 非 Spotify 的纯外推源重发锚点的那一拍:播放器自己报的位置就是真值,
         // 跟我们的外推一比就是这个播放器的锚点滞后量。见 learnedAnchorLag 一带的注释。
         //
         // 只在**变化的那一拍**量:重发之后锚点会一直保持新值,每拍都量的话第二拍起残差恒为

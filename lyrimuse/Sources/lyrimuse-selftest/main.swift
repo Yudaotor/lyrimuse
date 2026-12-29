@@ -88,6 +88,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "reamp-anchor", summary: "Reamp:补报时位置没跟上的锚点往前挪(翻在放那一刻 / 停住位置 / 没翻在放的固定值)/ 准的、拖动的不动 / 解码与单问接线契约", run: runReampSessionAnchorTests),
     TestGroup(name: "reamp-stream", summary: "Reamp 2.x 放网络电台:挂着的上一首时长去掉、换标题不归零的进度按标题起算 / 没看见连接那一拍的怎么认 / 本地歌不误判 / 单问那条路到屏上 / 接线契约", run: runReampStreamSessionTests),
     TestGroup(name: "ytm-rs", summary: "ytm-rs:换歌、循环回到开头晚到的开播锚点挪回换会话那一帧 / 原样重发的 0 秒锚点沿用 / MV 换歌曲版带过来的旧钟不当位置 / 遥控接口的帧解析、开播时刻、加载中、倍速(按进格的节奏量速度、调慢时下一格逾期落到最慢一档、回到 1 倍重夹)、模式命令 / 接线契约", run: runYtmRsTests),
+    TestGroup(name: "soda-anchor", summary: "汽水音乐:换歌分几份报的开播锚点挪回真起点 / 重报沿用 / 单曲循环绕回 / 跳回 0 秒、暂停、拖动不挪 / 重启接着挪 / 解码与单问接线契约", run: runSodaAnchorTests),
     TestGroup(name: "aeri-name", summary: "Aeri(旧名 ytm-rs)写哪个名字:按装着的那份的 CFBundleName / 没装写 Aeri / 原地升级后跟着变 / 设置搜索两个名字都认 / 接线契约", run: runYtmRsEditionTests),
     TestGroup(name: "mygo", summary: "MyGo Music:开播锚点按混音缓冲和设备延迟后挪 / 封面锚点沿用开播那份 / 接线契约", run: runMyGoTests),
     TestGroup(name: "progress-bar-duration", summary: "系统会话不报时长时按播放器界面进度条补:认哪根滑块 / 换歌头一秒不读 / 界面停住或长度没更新不认 / 只对开了开关的播放器 / 接线契约", run: runProgressBarDurationTests),

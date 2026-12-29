@@ -296,7 +296,7 @@ func runSpotubeTests() {
         let openFile = sourceText("LyrimuseCore/Local/PlayerOpenFile.swift")
         expectEqual(sourceHas(openFile, "let open = SpotubePlayerInfo.localOpen(audio, queued: queued, isCache: { isPlayerCache($0) })"), true,
                     "Spotube 缓存文件夹: 认开着的文件时经过这一步")
-        expectEqual([sourceHas(client, "playing: playing, elapsed: ytmRs.elapsed.map { $0 - reampStream.offset }, timestamp: reampTimestamp, rate: plexamp.rate, duration: names.duration, engine: SpotubePlayerInfo.audioEngine(pid: processIdentifier, bundleID: bundleIdentifier), pausedAt: MediaControlClient.lastPauseObservedAt())"),
+        expectEqual([sourceHas(client, "playing: playing, elapsed: soda.elapsed.map { $0 - reampStream.offset }, timestamp: reampTimestamp, rate: plexamp.rate, duration: names.duration, engine: SpotubePlayerInfo.audioEngine(pid: processIdentifier, bundleID: bundleIdentifier), pausedAt: MediaControlClient.lastPauseObservedAt())"),
                      sourceHas(client, "&& spotube.timestamp == mygo.timestamp && spotube.elapsed == mygo.elapsed"),
                      sourceHas(client, "if bundleID == SpotubePlayerInfo.bundleID { return false }"),
                      sourceHas(sourceBody("private static func followedFile(key: String", in: openFile), "if playing != true, let known { return known.state.following == nil ? nil : known.identity }"),
