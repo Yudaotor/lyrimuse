@@ -287,7 +287,7 @@ final class LyricsSearchService {
             // 见引擎 match.go 的 scoreRejectInstrumentalTrack 头注。
             case "rejectInstrumentalTrack": return L10n.t("伴奏版，不采用人声歌词")
             // 见引擎 match.go 的 scoreRejectMachineGenerated 头注。
-            case "rejectMachineGenerated": return L10n.t("机器生成的歌词，无其他源印证")
+            case "rejectMachineGenerated", "machineUnvouched": return L10n.t("机器生成的歌词，无其他源印证")
             // 见引擎 match.go 的 scoreRejectPeersSayNoLyrics 头注。
             case "rejectPeersSayNoLyrics": return L10n.t("其他源说这首没有歌词，这份无其他源印证")
             // 见引擎 match.go 的 scoreRejectNoPeerConsensus 头注。
@@ -345,7 +345,7 @@ final class LyricsSearchService {
                 return L10n.t("按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误")
             case "rejectInstrumentalTrack":
                 return L10n.t("当前播放的是伴奏版（歌名或专辑标注为伴奏、纯音乐或 Instrumental），不采用人声版歌词，按纯音乐显示")
-            case "rejectMachineGenerated":
+            case "rejectMachineGenerated", "machineUnvouched":
                 return L10n.t("由语音识别自动生成，且没有其他歌词源收录相同内容，常见于纯音乐被配上其他歌曲的歌词")
             case "rejectPeersSayNoLyrics":
                 return L10n.t("其他歌词源明确表示这首是纯音乐或没有歌词，而没有其他歌词源收录与这份相同的内容，常见于纯音乐被配上其他歌曲的歌词")

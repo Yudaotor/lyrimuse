@@ -445,6 +445,9 @@ type lyricCandidate struct {
 	// machineWitness:替这份机器转写作证的那份人工词是谁(vouchMachineTranscripts 批级算好,或 LRCLIB 同名词核对过的那一条),
 	// 没有时为空。有它就不判 scoreRejectMachineGenerated;不加分。
 	machineWitness string
+	// machineUnvouched:没有任何印证、按 releaseUnvouchedTranscripts 的条件放行的机器转写。别的打分项一项都没扣时不判
+	// scoreRejectMachineGenerated,分数压到 lyricScoreFloor。
+	machineUnvouched bool
 	// saidNoVocals:这份是机器转写,而那一轮有源说这首没有人声(markSaidNoVocals)。不许有人工词替它作证。
 	saidNoVocals bool
 	// ownPlain:这个源另有一份本录音的纯文本(lyricSourceResult.ownPlain)。不参与打分。
@@ -716,6 +719,8 @@ const (
 	scoreTermLowConfidence = "lowConfidence" // 源标的可信度低,让到别家后面(lyriclowconfidence.go)
 	// 只给导入库里的那份(importstore.go),不改别的候选的分,不换版本号:
 	scoreTermImported = "imported" // 用户导入的歌词
+	// 只给没有任何印证也放行的机器转写(machineUnvouched),把它压到底分,不改别的候选的分,不换版本号:
+	scoreTermMachineUnvouched = "machineUnvouched"
 )
 
 // lyricScoreTermKinds 是**会出现在 score_terms 里**的全部 kind。存在的唯一理由是给
@@ -733,7 +738,7 @@ func lyricScoreTermKinds() []string {
 		scoreTermRoma, scoreTermSourceDurationOff, scoreTermWordTimingOverride,
 		scoreTermLiveAlbumConflict, scoreTermTimelineOffset, scoreTermTimelineIntrusion,
 		scoreTermSourceDurationNearMiss, scoreTermGarbledText, scoreTermImported, scoreTermNativeSourceYield,
-		scoreTermLowConfidence,
+		scoreTermLowConfidence, scoreTermMachineUnvouched,
 	}
 }
 
@@ -1048,7 +1053,8 @@ func scoreLyricCandidateDetailed(
 	if isCreditOnlyLRC(c.lyrics) {
 		return reject(scoreRejectCreditOnly)
 	}
-	if c.machineGenerated && consensusPeers < 1 && c.machineWitness == "" {
+	unvouched := c.machineGenerated && consensusPeers < 1 && c.machineWitness == ""
+	if unvouched && !c.machineUnvouched {
 		return reject(scoreRejectMachineGenerated)
 	}
 	if localIsInstrumentalVersion(localTitle, localAlbum) {
@@ -1235,6 +1241,13 @@ func scoreLyricCandidateDetailed(
 	// 由稳定排序按构造顺序决定 —— 可接受:走到这一步说明它们没有一条是像样的。
 	if score < 1 {
 		score = 1
+	}
+	if unvouched {
+		// 没人印证的转写扣到任何一项(末句离曲终太远、版本不对……)就不放行。
+		if slices.ContainsFunc(terms, func(t scoreTerm) bool { return t.Points < 0 }) {
+			return reject(scoreRejectMachineGenerated)
+		}
+		add(scoreTermMachineUnvouched, lyricScoreFloor-score)
 	}
 	return score, terms
 }

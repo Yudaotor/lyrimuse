@@ -31,7 +31,7 @@ func vouchMachineTranscripts(reg *lyricProviderRegistry, candidates []lyricCandi
 	for i := range candidates {
 		c := &candidates[i]
 		if denied || c.saidNoVocals {
-			c.machineWitness = ""
+			c.machineWitness, c.machineUnvouched = "", false
 			continue
 		}
 		if !c.machineGenerated || c.machineWitness != "" {
@@ -89,7 +89,7 @@ func lyricRejectedAsMachine(r scoredLyricCandidateResult) bool {
 const machineWitnessTimeout = 5 * time.Second
 
 // witnessMachineTranscripts:results 里能用的一条都没有、又有判了废的机器转写时,拿 LRCLIB 上同名歌的人工词核对;对得上的
-// 记下作证的是谁、整批重新打分。最多 2 个请求:按歌名搜一次,一条同名的都没有、歌名又有繁体写法时再按繁体搜一次。
+// 记下作证的是谁、整批重新打分;一份都对不上时看能不能不靠印证放行(releaseUnvouchedTranscripts)。最多 2 个请求:按歌名搜一次,一条同名的都没有、歌名又有繁体写法时再按繁体搜一次。
 // 没开 LRCLIB、这一轮限定了不问它、反证还没收齐时不查。
 func witnessMachineTranscripts(ctx context.Context, artist, title, album string, durationSecs float64, results []scoredLyricCandidateResult) []scoredLyricCandidateResult {
 	usable := lyricCandidateUsable(results)
@@ -126,7 +126,7 @@ func witnessMachineTranscripts(ctx context.Context, artist, title, album string,
 			log.Printf("lyrics: machine transcript from %s for %q - %q matches lrclib lyrics by %q (%.2f), keeping it", r.Source, artist, title, w.ArtistName, sim)
 		}
 	}
-	if !vouched {
+	if !vouched && !releaseUnvouchedTranscripts(ctx, artist, title, album, durationSecs, results) {
 		return results
 	}
 	return mergeLyricCandidateRounds(artist, title, album, durationSecs, results, nil)

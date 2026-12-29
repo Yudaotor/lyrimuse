@@ -27,7 +27,7 @@ func TestLyricScoreTermKindsHaveChineseLabels(t *testing.T) {
 	for _, kind := range lyricScoreTermKinds() {
 		needle := `case "` + kind + `":`
 		// label 那个 switch 里 case 后面直接跟 return,写法是 `case "x": return ...`
-		if !strings.Contains(src, needle) && !strings.Contains(src, `case "`+kind+`": return`) {
+		if !strings.Contains(src, needle) && !strings.Contains(src, `, "`+kind+`": return`) {
 			t.Errorf("打分项 %q 在 LyricsSearchService.ScoreTerm.label 里没有中文译名——"+
 				"不补的话「解析决策」/「搜索候选」弹窗会把这个英文串直接印给用户看", kind)
 		}

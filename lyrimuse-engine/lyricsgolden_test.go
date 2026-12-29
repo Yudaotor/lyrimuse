@@ -1175,6 +1175,7 @@ var goldenUncoverableKinds = map[string]string{
 	scoreTermNativeSourceYield:  "要同源那份带本机身份(网易云 / QQ / 汽水的客户端曲库或播放队列),金标采集按真实客户端数据采,换一台机器就采不到同一首;lyricnativewordyield_test.go 钉住",
 	scoreTermLowConfidence:      "只给自己标了可信度低的候选(unison),它的数据许可不让把真实歌词放进测试数据;lyriclowconfidence_test.go 钉住",
 	scoreTermImported:           "只给用户导入的歌词(importstore.go),金标样本回放的是各源的应答,没有导入库;importbatch_test.go 的 TestImportedLyricsCandidateInRanking 钉住",
+	scoreTermMachineUnvouched:   "放行发生在各轮检索都做完之后(witnessMachineTranscripts),金标样本只回放一轮打分;machineunvouched_test.go 钉住",
 }
 
 // TestLyricsGoldenCoversEveryScoreTerm:lyricScoreTermKinds 里的每一项、以及每一种 reject 原因,都要在

@@ -2223,7 +2223,8 @@ func needsLyricsRetry(e enrichEntry, wrongDuration, pinned, autoUpgrade bool) bo
 	// 时长和当前曲目的标题拼进同一份快照,一次性的脏观察值不能直接当真(这个函数保持
 	// 纯函数,时间态的去抖状态留在调用方那层,单测才不用碰包级状态)。
 	// 「顺序优先」下排在当前来源前面的源上一轮没回话:同样越过这道闸,它回来了就该轮到它(见 lyricsAheadSourceAbsent)。
-	if !e.LyricsYRC.IsZero() && !nativeMissedOut && !wrongDuration && !lyricsAheadSourceAbsent(e) {
+	// 没人印证的机器转写带逐字也照样重试:别的源补上人工词就该换掉它(unvouchedTranscriptShown)。
+	if !e.LyricsYRC.IsZero() && !nativeMissedOut && !wrongDuration && !lyricsAheadSourceAbsent(e) && !unvouchedTranscriptShown(e) {
 		return false
 	}
 	// 用户手改过的绝不自动重搜,理由见 ManualLyrics 字段的注释。这道闸不能省:saveEdit 只写
@@ -3322,6 +3323,7 @@ func rescoreCurrentContradicted(current, currentSource string, scored []scoredLy
 // 样子、那份没有逐字时也不算(currentLyricRevised),逐字是对方自己去掉的,冠军是不是它都一样。
 func rescoreWouldLoseWordTiming(e enrichEntry, scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult) bool {
 	return !e.Lyrics.EqualString(picked.Lyrics) && !e.LyricsYRC.IsZero() && picked.LyricsYRC == "" && !rescoreCurrentTimelineOff(e, scored) &&
+		!unvouchedTranscriptShown(e) &&
 		!slices.ContainsFunc(scored, func(c scoredLyricCandidateResult) bool { return c.LyricsYRC == "" && currentLyricRevised(e, c) }) &&
 		!lyricsTransliterate(e.Lyrics.String(), picked.Lyrics)
 }
@@ -4846,6 +4848,8 @@ type scoredLyricCandidateResult struct {
 	MachineWitness string `json:"machine_witness,omitempty"`
 	// witnessedByName:作证的是 LRCLIB 同名歌的词(witnessMachineTranscripts),合并几轮时照它带回;本轮纯文本作的证每轮重算。
 	witnessedByName string
+	// machineUnvouched:见 lyricCandidate.machineUnvouched。合并几轮时带回候选。
+	machineUnvouched bool
 	// saidNoVocals:见 lyricCandidate.saidNoVocals。合并几轮时带回候选。
 	saidNoVocals bool
 	// ownPlain:见 lyricCandidate.ownPlain。纯文本兜底时用(autoPlainTextFallback),不进 JSON。
@@ -5501,6 +5505,7 @@ func lyricCandidateFromScored(r scoredLyricCandidateResult) lyricCandidate {
 		credit:                     r.Credit,
 		lowConfidence:              r.lowConfidence,
 		machineWitness:             r.witnessedByName,
+		machineUnvouched:           r.machineUnvouched,
 		saidNoVocals:               r.saidNoVocals,
 		ownPlain:                   r.ownPlain,
 	}

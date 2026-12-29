@@ -224,7 +224,7 @@ func TestWitnessMachineTranscripts(t *testing.T) {
 			}
 		})
 	}
-	t.Run("LRCLIB 没有同名的:照旧判废", func(t *testing.T) {
+	t.Run("LRCLIB 没有同名的、末句又离曲终太远:照旧判废", func(t *testing.T) {
 		got, reqs := run(t, c, map[string]lyricSourceResult{"qq": c.raw()}, always(nil))
 		if r := scoredBySource(got, "qq"); !lyricRejectedAsMachine(*r) || len(reqs) > 2 {
 			t.Fatalf("应判废、最多 2 个请求,得到 %+v、%d 个", r, len(reqs))
