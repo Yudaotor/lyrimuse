@@ -217,6 +217,34 @@ func TestPodcastStreamOwner(t *testing.T) {
 	if !held("1003") {
 		t.Fatal("文件先建、App 后来要:归它")
 	}
+	podcastStream.askedAt = time.Now().Add(-time.Hour)
+	take("c.mp3")
+	podcastStream.born = time.Now().Add(-podcastStream.settle)
+	podcastStream.claim("1004")
+	if held("1004") {
+		t.Fatal("文件建好太久才来要的不归它")
+	}
+}
+
+// settle 到了:被删的那份归了某一集才接着拿着,没主的放开。
+func TestPodcastStreamSettled(t *testing.T) {
+	for _, owned := range []bool{true, false} {
+		dir := withPodcastStream(t, time.Minute, time.Minute)
+		f := streamFile(t, dir, "a.mp3")
+		podcastStream.look(dir)
+		if err := os.Remove(f.Name()); err != nil {
+			t.Fatal(err)
+		}
+		if owned {
+			podcastStream.claim("1001")
+		}
+		podcastStream.mu.Lock()
+		podcastStream.settled()
+		podcastStream.mu.Unlock()
+		if podcastStream.holding() != owned {
+			t.Fatalf("归了某一集=%v,却 holding=%v", owned, !owned)
+		}
+	}
 }
 
 func podcastAlignDirForTest(t *testing.T) {
@@ -249,6 +277,7 @@ func TestPodcastStreamLetsGo(t *testing.T) {
 	}
 	podcastStream.settle, podcastStream.keep = 40*time.Millisecond, 40*time.Millisecond
 	gone := streamFile(t, dir, "gone.mp3")
+	podcastStream.claim("1001")
 	podcastStream.look(dir)
 	if err := os.Remove(gone.Name()); err != nil {
 		t.Fatal(err)

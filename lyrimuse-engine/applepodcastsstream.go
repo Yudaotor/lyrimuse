@@ -19,7 +19,7 @@ import (
 // 只在目录有变化时醒。见 02 章决策 456。
 
 const (
-	// podcastStreamSettle:文件建好这么久还在目录里,就不会再被启动时的清理带走。
+	// podcastStreamSettle:文件建好这么久还在目录里,就不会再被启动时的清理带走。归哪一集也只看这段时间里 App 来要的。
 	podcastStreamSettle = 10 * time.Second
 	// podcastStreamKeep:被删的那份最多留这么久。App 为一集要材料最多要十来分钟;一直开着,它占的磁盘就一直还不回去。
 	podcastStreamKeep = 15 * time.Minute
@@ -119,15 +119,19 @@ func (c *podcastStreamCatch) look(dir string) {
 		if time.Since(c.askedAt) < c.settle {
 			c.owner = c.asked
 		}
-		c.after(c.settle, func() {
-			if st, ok := podcastStreamStat(c.file); !ok || st.Nlink > 0 {
-				c.release()
-				return
-			}
-			log.Printf("podcast audio: the file being streamed was deleted at launch, keeping it open")
-			c.after(c.keep, c.release)
-		})
+		c.after(c.settle, c.settled)
 	}
+}
+
+// settled 在打开 settle 之后跑:被删了、又归了某一集的接着拿着,别的放开。没主的也放开:claim 这时候已经不再认领,
+// 留着只会白占磁盘。
+func (c *podcastStreamCatch) settled() {
+	if st, ok := podcastStreamStat(c.file); !ok || st.Nlink > 0 || c.owner == "" {
+		c.release()
+		return
+	}
+	log.Printf("podcast audio: the file being streamed was deleted at launch, keeping it open")
+	c.after(c.keep, c.release)
 }
 
 // after 过一会儿在锁里跑 do;这期间换了一份就不跑。
@@ -158,11 +162,12 @@ func (c *podcastStreamCatch) drop() {
 	c.release()
 }
 
-// claim:App 来要这一集。手里那份还没有主就是它的:「播客」启动时加载的正是会话里这一集。App 来要和文件新建谁先谁后都有。
+// claim:App 来要这一集。手里那份刚建不久、还没有主,就是它的:「播客」启动时加载的正是会话里这一集。App 来要和文件新建谁先谁后都有,
+// 差在 settle 以内才算。从文件建好那一刻算起,截止不晚于 settled,认领了的不会被它放开。
 func (c *podcastStreamCatch) claim(episode string) {
 	c.mu.Lock()
 	c.asked, c.askedAt = episode, time.Now()
-	if c.file != nil && c.owner == "" {
+	if c.file != nil && c.owner == "" && time.Since(c.born) < c.settle {
 		c.owner = episode
 	}
 	c.mu.Unlock()
