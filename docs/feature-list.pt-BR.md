@@ -1107,7 +1107,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 420 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 421 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1409,6 +1409,7 @@ Todos os ajustes da janela Ajustes, por local: 420 no total. Digite um nome no c
 ### Exibição da letra › Atividades ao Vivo › Cápsula da barra de menus
 
 - **Mostrar**
+- **Largura**
 
 ### Exibição da letra › Touch Bar
 

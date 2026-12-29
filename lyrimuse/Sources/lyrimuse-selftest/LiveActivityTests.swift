@@ -293,8 +293,8 @@ func runLiveActivityTests() {
         var over: [String] = [], biggest = 0
         for (k, text) in texts.enumerated() {
             let sung = SyncedLyricLine(romanization: text, translation: text, mainText: nil, words: [.init(text: text, startMs: 9_000, durationMs: 4_000)], wordGroups: nil, side: nil)
-            for card in LiveActivityCardStyle.allCases { for pill in LiveActivityPillStyle.allCases {
-                var s = source(.lyric(sung)); s.title = text; s.artist = text; s.card = card; s.pill = pill; s.cardLines = 7
+            for card in LiveActivityCardStyle.allCases { for pill in LiveActivityPillStyle.allCases { for width in [0, LiveActivityPillMetrics.defaultTextWidth] {
+                var s = source(.lyric(sung)); s.title = text; s.artist = text; s.card = card; s.pill = pill; s.cardLines = 7; s.pillWidth = width
                 s.cardOptions = .init(items: [.cover, .title, .lyric, .progress, .times, .tint], secondary: .translation)
                 s.pillSecondary = .translation; s.nextText = text; s.tint = [0xFFFFFF, 0xFFFFFF]; s.rate = 1.2345678
                 s.cardText = .init(line: sung, before: [text, text], after: Array(repeating: text, count: 6))
@@ -302,9 +302,9 @@ func runLiveActivityTests() {
                 for state in [f.state, f.frozen(at: at(1)).state] {
                     let size = Payload.size(state)
                     biggest = max(biggest, size)
-                    if size > 4_095 || state.line.isEmpty { over.append("\(k) \(card) \(pill) \(size)") }
+                    if size > 4_095 || state.line.isEmpty { over.append("\(k) \(card) \(pill) \(width) \(size)") }
                 }
-            } }
+            } } }
         }
         expectEqual(over, [], "实时活动大小: 长句、译文、表情、转义字符、组合字符都不超 4095 字节,也不会把当前句截没(最大 \(biggest))")
 
@@ -407,7 +407,7 @@ func runLiveActivityTests() {
             }
             let split = zip(shown, shown.dropFirst()).filter { pair in !texts.contains(pair.0.text.trimmingCharacters(in: .whitespaces)) && pair.0.text != "" }
             return (shown.count, split.map { $1.ms - $0.ms }.min() ?? 0,
-                    split.allSatisfy { measure($0.0.text.trimmingCharacters(in: .whitespaces)) <= Text.singleRowWidth })
+                    split.allSatisfy { measure($0.0.text.trimmingCharacters(in: .whitespaces)) <= Text.singleRowWidth(Text.rowWidth) })
         }
         let base = run(Text.budget(key: "base", measure: measure))
         let single = run(Text.budget(key: "single", pill: .lyricsAndSecondary, secondaryMeasure: measure, measure: measure))
@@ -425,6 +425,85 @@ func runLiveActivityTests() {
         let long = String(repeating: "a", count: Int(Text.rowWidth / measure("a")) + 1)
         expectEqual([small("ok", .lyricsAndSecondary), small(long, .lyricsAndSecondary), small(long, .coverAndLyrics)], [[nil], [true], [nil]],
                     "实时活动内容: 「歌词和副行」的主行放不下才换小字,别的样式不带")
+    }
+
+    // ---- 胶囊宽度 ----
+    do {
+        let styles = LiveActivityPillStyle.allCases, widest = LiveActivityPillMetrics.defaultTextWidth
+        expectEqual(styles.map { [LiveActivityPillMetrics.clamped(0, style: $0), LiveActivityPillMetrics.clamped(90, style: $0), LiveActivityPillMetrics.clamped(999, style: $0)] },
+                    [[66, 90, 118], [80, 90, 118], [66, 90, 118]], "实时活动胶囊宽度: 各样式的范围,最宽就是出厂的宽")
+        expectEqual(styles.map { [LiveActivityPillMetrics.barWidth(LiveActivityPillMetrics.minTextWidth($0), style: $0), LiveActivityPillMetrics.barWidth(widest, style: $0)] },
+                    [[100, 142], [112, 142], [142, 225]], "实时活动胶囊宽度: 界面上写的是菜单栏上占的宽")
+
+        var store = LiveActivityPillWidthStore()
+        expectEqual([store.json == nil, styles.allSatisfy { store[$0] == widest }], [true, true], "实时活动胶囊宽度: 没调过的不存,按出厂宽")
+        store[.wide] = 90; store[.lyricsAndSecondary] = 10
+        expectEqual([store.json ?? "", LiveActivityPillWidthStore(json: store.json).description], Array(repeating: #"{"lyricsAndSecondary":80,"wide":90}"#, count: 2),
+                    "实时活动胶囊宽度: 每种样式各记各的,存了读回来一样,越界的夹回")
+        store.reset(.wide)
+        expectEqual([store[.wide], store[.lyricsAndSecondary]], [widest, 80], "实时活动胶囊宽度: 恢复默认只管一种样式")
+        store[.lyricsAndSecondary] = widest
+        expectEqual(store.json, nil, "实时活动胶囊宽度: 拖回最宽等于没调过")
+        expectEqual(["", "[]", "{", #"{"wide":"x"}"#, #"{"other":90}"#, #"{"wide":500}"#].map { LiveActivityPillWidthStore(json: $0).json }, Array(repeating: nil, count: 6),
+                    "实时活动胶囊宽度: 坏数据、不认识的样式、过宽的都当没调过")
+
+        func decoded(_ look: String) -> LiveActivityState? {
+            try? JSONDecoder().decode(LiveActivityState.self, from: Data(#"{"title":"t","artist":"","line":"","rows":[],"position":0,"duration":0\#(look)}"#.utf8))
+        }
+        expectEqual([decoded("")?.pillTextWidth, decoded(#","look":{"pill":"wide"}"#)?.pillTextWidth, decoded(#","look":{"pill":"wide","pillWidth":9}"#)?.pillTextWidth,
+                     decoded(#","look":{"pill":"lyricsAndSecondary","pillWidth":66}"#)?.pillTextWidth, decoded(#","look":{"pillWidth":4000}"#)?.pillTextWidth],
+                    [widest, widest, 66, 80, widest], "实时活动胶囊宽度: 旧内容没有这一项按出厂宽,越界的夹回")
+        expectEqual([LiveActivityState.Look(pillWidth: widest).isDefault, LiveActivityState.Look(pillWidth: 90).isDefault], [true, false],
+                    "实时活动胶囊宽度: 出厂宽时内容里不带这一项")
+
+        // 量宽照 12 号字的比例:汉字、谚文、假名 12,别的 6.6。
+        let measure: (String) -> CGFloat = { $0.unicodeScalars.reduce(0) { $0 + ($1.value > 0x2E80 ? 12 : 6.6) } }
+        let texts = ["任凭月光再皎洁照也照不透", "冥冥中给我轻轻感应这共振", "それとこれとは関係ない", "Reminded that God created something special", "understand", "你给了我一首 Love song",
+                     "internationalization", "كلمات الأغنية التي لم تكتمل بعد", "夜", "The harbour lights are turning slowly home", "너와 함께 하고 싶은 일들을"]
+        var clipped: [String] = [], looks = Set<Int>()
+        for style in styles { for width in stride(from: LiveActivityPillMetrics.minTextWidth(style), through: widest, by: 2) {
+            let budget = Text.budget(key: "w", pill: style, rowWidth: CGFloat(width), secondaryMeasure: measure, measure: measure)
+            for text in texts {
+                let head = Text.firstSegment(text, row: budget.main)
+                var s = source(.lyric(SyncedLyricLine(romanization: nil, translation: nil, mainText: head, words: nil, wordGroups: nil, side: nil)))
+                s.pill = style; s.pillWidth = width
+                guard let state = Frame.make(s, now: t0, measure: measure)?.state else { clipped.append("没有内容"); continue }
+                looks.insert(state.pillTextWidth - width)
+                // 画的时候用的字号,跟 `LiveActivityPillViews.swift` 一样。
+                let small = state.rows.first?.small == true
+                let size = style == .wide ? (small || state.rows.count > 2 ? Text.wideSmallSize : 12)
+                    : small || (style == .coverAndLyrics && state.rows.count > 1) ? Text.singleRowSmallSize : 12
+                if width == widest, style != .lyricsAndSecondary, small { clipped.append("出厂宽度换了小字") }
+                // 出厂宽度的「加宽」分成两行却只有小字放得下时照旧画大字,不在这里查。
+                if width == widest, style == .wide { continue }
+                for row in state.rows where measure(row.text) * CGFloat(size) / 12 > CGFloat(width) { clipped.append("\(style) \(width) \(row.text)") }
+            }
+        } }
+        expectEqual(clipped, [], "实时活动胶囊宽度: 每种样式每个宽度,拆出来的每一行按画的字号都放得下")
+        expectEqual(looks, [0], "实时活动胶囊宽度: 交给扩展的宽跟断句用的是同一个数")
+        var two = source(.lyric(SyncedLyricLine(romanization: nil, translation: nil, mainText: "understand", words: [.init(text: "understand", startMs: 9_000, durationMs: 4_000)], wordGroups: nil, side: nil)))
+        two.pillWidth = LiveActivityPillMetrics.minTextWidth(.coverAndLyrics)
+        let running = Frame.make(two, now: t0, measure: { CGFloat($0.count) * 6.8 })
+        expectEqual([running?.state.rows.map(\.small), running?.frozen(at: at(1)).state.rows.map(\.small)], [[true], [true]],
+                    "实时活动胶囊宽度: 放不下的长词换小字,暂停时也还是小字")
+        expectEqual(styles.map { [Text.segmentMs(1_200, pill: $0, rowWidth: Text.rowWidth), Text.segmentMs(1_200, pill: $0, rowWidth: CGFloat(LiveActivityPillMetrics.minTextWidth($0)))] },
+                    Array(repeating: [1_200, 900], count: 3), "实时活动胶囊宽度: 越窄每段停得越短,出厂宽度不变")
+
+        // 拖动:每 0.12 秒来一个新值,停住 0.4 秒才换。
+        var settler = LiveActivityPillWidthSettler(), used: [Int] = []
+        func tick(_ style: LiveActivityPillStyle, _ width: Int, _ t: Double) -> Date? {
+            let due = settler.update(style: style, width: width, now: at(t))
+            if used.last != settler.width { used.append(settler.width) }
+            return due
+        }
+        _ = tick(.wide, 118, 0)
+        for k in 1...10 { _ = tick(.wide, 118 - k * 2, Double(k) * 0.12) }
+        expectEqual(used, [118], "实时活动胶囊宽度: 拖着的时候不换")
+        let due = tick(.wide, 98, 1.3)
+        expectEqual([due.map { abs($0.timeIntervalSince(at(1.6))) < 0.001 } ?? false, tick(.wide, 98, 1.61) == nil, used == [118, 98]], [true, true, true],
+                    "实时活动胶囊宽度: 停住 0.4 秒换一次")
+        _ = tick(.wide, 90, 2); _ = tick(.wide, 98, 2.1)
+        expectEqual([tick(.coverAndLyrics, 80, 2.2) == nil, used == [118, 98, 80]], [true, true], "实时活动胶囊宽度: 拖回原处不发,换样式当场生效")
     }
 
     // ---- 封面配色 ----
@@ -816,8 +895,9 @@ func runLiveActivityTests() {
         expectEqual(MenuBarPanelLayout.default.contains(.liveActivity), false, "实时活动界面: 面板默认不摆这一格")
         let pillViews = read("lyrimuse/LiveActivity/LiveActivityPillViews.swift"), cardViews = read("lyrimuse/LiveActivity/LiveActivityCardViews.swift")
         let widget = read("../LiveActivity/Widget.swift") + pillViews + cardViews
-        expectEqual(sourceHas(pillViews, "width: \(Int(LiveActivityText.rowWidth))"), true,
-                    "实时活动界面: 扩展里胶囊文字的宽度跟拆行用的一致")
+        expectEqual([pillViews.components(separatedBy: ".frame(width: CGFloat(state.pillTextWidth), alignment: .leading)").count - 1,
+                     pillViews.components(separatedBy: "width: \(LiveActivityPillMetrics.defaultTextWidth)").count - 1], [3, 0],
+                    "实时活动界面: 三种胶囊的字都按内容里带的宽度排,跟断句是同一个数")
         expectEqual([sourceHas(widget, ".environment(\\.layoutDirection, .leftToRight)\n.scaleEffect(x: flipped ? -1 : 1, y: 8)")
                         && sourceHas(widget, "SweepBar(flipped: row.rtl == true)") && !widget.contains(".rightToLeft"),
                      sourceHas(widget, "let range = state.progressInterval {\nProgressView(timerInterval: range,"),
@@ -828,6 +908,9 @@ func runLiveActivityTests() {
                      sourceHas(pillViews, "row.small == true ? \(Text.singleRowSmallSize) : 12")], [true, false, true, true],
                     "实时活动界面: 加宽的胶囊右半边一直占着,换句时宽度不变;「歌词和副行」小字的字号跟拆段用的一致")
         let controller = read("lyrimuse/LiveActivity/LiveActivityController.swift"), art = read("lyrimuse/LiveActivity/LiveActivityArtwork.swift")
+        expectEqual([sourceHas(controller, "source.pillWidth = pillWidth.width"), sourceHas(controller, "setTimer([step.wakeAt, widthDue].compactMap { $0 }.min())"),
+                     sourceHas(controller, "LineLayoutBudgets.setLiveActivity(pill: pill, width: pillWidth.width)")], [true, true, true],
+                    "实时活动胶囊宽度: 断句和内容都用停住以后的宽")
         let refresh = sourceBody("private func refresh()", in: controller), toggle = sourceBody("private func setEnabled(_ on: Bool)", in: controller)
         expectEqual([sourceHas(refresh, "if planner.needsContent(input) {\nlet content = currentContent("),
                      sourceHas(refresh, "syncLayoutBudget(on: planner.halt == nil)"),

@@ -89,6 +89,7 @@ extension AppSettings {
             ("liveActivityCardOptions", liveActivityCardOptions),
             ("liveActivityCardLines", liveActivityCardLines),
             ("liveActivityPillStyle", liveActivityPillStyle),
+            ("liveActivityPillWidths", liveActivityPillWidths),
             ("touchBarLyricsKaraoke", touchBarLyricsKaraoke),
             ("touchBarLyricsColorMode", touchBarLyricsColorMode),
             ("touchBarLyricsColorHex", touchBarLyricsColorHex),

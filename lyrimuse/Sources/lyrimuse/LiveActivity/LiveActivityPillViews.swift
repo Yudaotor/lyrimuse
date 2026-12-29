@@ -35,7 +35,7 @@ struct LiveActivityPillTrailing: View {
                     .frame(height: 15)
                 Text(sub.isEmpty ? " " : sub).font(.system(size: 9.5, weight: .medium)).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
             }
-            .frame(width: 118, alignment: .leading)
+            .frame(width: CGFloat(state.pillTextWidth), alignment: .leading)
             .padding(.leading, 3)
             .padding(.trailing, 8)
         } else {
@@ -60,13 +60,13 @@ private struct WideRows: View {
             // 没有字的一侧也要有东西可排,宽度才留得住。
             if rows.isEmpty { Text(verbatim: " ") }
         }
-        .font(.system(size: isSmall ? 10.8 : 12, weight: .semibold))
-        .frame(width: 118, alignment: .leading)
+        .font(.system(size: isSmall || state.rows.first?.small == true ? 10.8 : 12, weight: .semibold))
+        .frame(width: CGFloat(state.pillTextWidth), alignment: .leading)
     }
 }
 
-/// 胶囊右侧的字,最多两行。宽度写死:系统给这一侧的上限就是这么宽,跟着字数变宽变窄会把菜单栏上别的图标推来推去。
-/// Core `LiveActivityText.rowWidth` 按同一个宽度断句,两处一起改。
+/// 胶囊右侧的字,最多两行。宽度跟着设置走、不跟着字数走:一会儿宽一会儿窄会把菜单栏上别的图标推来推去。
+/// Core `LiveActivityText` 按同一个 `pillTextWidth` 断句。
 private struct CompactText: View {
     let state: LiveActivityState
     let isStale: Bool
@@ -79,8 +79,8 @@ private struct CompactText: View {
                 ForEach(Array(state.rows.prefix(2).enumerated()), id: \.offset) { LiveActivitySweepRow(row: $1) }
             }
         }
-        .font(.system(size: isStale || state.rows.count < 2 ? 12 : 10.2, weight: .semibold))
-        .frame(width: 118, alignment: .leading)
+        .font(.system(size: isStale || (state.rows.count < 2 && state.rows.first?.small != true) ? 12 : 10.2, weight: .semibold))
+        .frame(width: CGFloat(state.pillTextWidth), alignment: .leading)
         .padding(.leading, 3)
         .padding(.trailing, 8)
     }

@@ -38,6 +38,8 @@ final class LiveActivityController: ObservableObject {
     private var wakeTimer: Timer?
     private var refreshScheduled = false
     private var layoutPill: LiveActivityPillStyle?
+    private var layoutPillWidth = LiveActivityPillMetrics.defaultTextWidth
+    private var pillWidth = LiveActivityPillWidthSettler()
     /// 结束还没做完。桥结束时会清掉本 App 全部的活动,这期间发起的会被一起清掉,所以等它做完再看。
     private var isEnding = false
     private var isQuitting = false
@@ -106,6 +108,8 @@ final class LiveActivityController: ObservableObject {
     private func setEnabled(_ on: Bool) {
         if on {
             guard !isEnabled else { return }
+            pillWidth = .init()
+            _ = settlePillWidth(now: Date())
             syncLayoutBudget(on: true)
             observe()
             adoptLeftover()
@@ -127,9 +131,16 @@ final class LiveActivityController: ObservableObject {
     /// 按胶囊宽度断句。用户关掉、连着发不出来而停着时也不断。
     private func syncLayoutBudget(on: Bool) {
         let pill = on ? AppSettings.shared.liveActivityPillStyle : nil
-        guard pill != layoutPill else { return }
+        guard pill != layoutPill || (pill != nil && pillWidth.width != layoutPillWidth) else { return }
         layoutPill = pill
-        LineLayoutBudgets.setLiveActivity(pill: pill)
+        layoutPillWidth = pillWidth.width
+        LineLayoutBudgets.setLiveActivity(pill: pill, width: pillWidth.width)
+    }
+
+    /// 此刻该用的宽度换进 `pillWidth`;还在拖的时候返回什么时候再来看。
+    private func settlePillWidth(now: Date) -> Date? {
+        let settings = AppSettings.shared, style = settings.liveActivityPillStyle
+        return pillWidth.update(style: style, width: settings.liveActivityPillWidths[style], now: now)
     }
 
     private func observe() {
@@ -145,6 +156,7 @@ final class LiveActivityController: ObservableObject {
         let style: [AnyPublisher<Void, Never>] = [
             Cell.signal(s.$liveActivityCardStyle), Cell.signal(s.$liveActivityCardOptions),
             Cell.signal(s.$liveActivityCardLines), Cell.signal(s.$liveActivityPillStyle),
+            Cell.signal(s.$liveActivityPillWidths),
         ]
         let screens = NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
             .map { _ in () }.eraseToAnyPublisher()
@@ -177,6 +189,7 @@ final class LiveActivityController: ObservableObject {
         var input = LiveActivityPlanner.Input(
             wanted: true, allowed: bridge?.isEnabled ?? true, isPlaying: p.isPlayingNow, isHidden: hidden,
             isCovered: covered, trackKey: trackKey)
+        let widthDue = settlePillWidth(now: now)
         syncLayoutBudget(on: planner.halt == nil)
         if planner.needsContent(input) {
             let content = currentContent(p, trackKey: trackKey, now: now, wantsArtwork: input.wantsArtwork)
@@ -185,7 +198,7 @@ final class LiveActivityController: ObservableObject {
             input.nextChangeAt = content.nextChangeAt
         }
         let step = planner.step(input, now: now)
-        setTimer(step.wakeAt)
+        setTimer([step.wakeAt, widthDue].compactMap { $0 }.min())
         perform(step.action, trackKey: trackKey)
         FullScreenSpaceMonitor.shared.setInterested(self, planner.watchesFullScreen(input))
         updateNotice()
@@ -334,6 +347,7 @@ final class LiveActivityController: ObservableObject {
         let external = Self.hasExternalDisplay
         var source = LiveActivityFrame.Source()
         source.applyStyle(AppSettings.shared, playback: p)
+        source.pillWidth = pillWidth.width
         let ahead = LocalPlaybackSource.shared.liveActivityLookahead(cardLines: source.neededCardLines) {
             LiveActivityLead.leadMs(hasExternalDisplay: external, hasWordTiming: $0)
         }
@@ -448,6 +462,7 @@ final class LiveActivityController: ObservableObject {
         case .card(let value): AppSettings.shared.liveActivityCardStyle = value
         case .lines(let value): AppSettings.shared.liveActivityCardLines = value
         case .pill(let value): AppSettings.shared.liveActivityPillStyle = value
+        case .pillWidth(let value): AppSettings.shared.liveActivityPillWidths[AppSettings.shared.liveActivityPillStyle] = value
         }
     }
 
@@ -462,7 +477,8 @@ final class LiveActivityController: ObservableObject {
          "rows": planner.lastFrame?.state.rows.map(\.text) ?? [], "art": planner.lastFrame?.state.art ?? "",
          "lastError": lastError ?? "", "rate": planner.lastFrame?.state.rate ?? 1, "layoutPill": layoutPill?.rawValue ?? "",
          "card": state?.cardStyle.rawValue ?? "", "cardItems": state?.drawnItems(isStale: false).rawValue ?? 0,
-         "pill": state?.pillStyle.rawValue ?? "", "bytes": state.map(LiveActivityPayload.size) ?? 0,
+         "pill": state?.pillStyle.rawValue ?? "", "pillTextWidth": state?.pillTextWidth ?? 0, "layoutPillWidth": layoutPillWidth,
+         "bytes": state.map(LiveActivityPayload.size) ?? 0,
          "full": state?.full?.map(\.text) ?? [], "sub": state?.sub ?? "", "pillSub": state?.pillSub ?? "",
          "before": state?.before ?? [], "after": state?.after ?? [], "tint": state?.tint ?? []]
     }

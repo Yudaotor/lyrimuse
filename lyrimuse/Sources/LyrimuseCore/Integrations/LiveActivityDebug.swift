@@ -28,9 +28,12 @@ public enum LiveActivityDebug: Equatable, Sendable {
     case card(LiveActivityCardStyle)
     case lines(Int)
     case pill(LiveActivityPillStyle)
+    /// 正选着的那种胶囊一侧的字排多宽。
+    case pillWidth(Int)
 
-    public init?(offer: String?, on: String?, act: String?, notice: String?, card: String? = nil, lines: String? = nil, pill: String? = nil) {
-        guard [offer, on, act, notice, card, lines, pill].compactMap({ $0 }).count == 1 else { return nil }
+    public init?(offer: String?, on: String?, act: String?, notice: String?, card: String? = nil, lines: String? = nil, pill: String? = nil,
+                 pillWidth: String? = nil) {
+        guard [offer, on, act, notice, card, lines, pill, pillWidth].compactMap({ $0 }).count == 1 else { return nil }
         if let offer {
             switch offer.lowercased() {
             case "on": self = .offer(true)
@@ -56,6 +59,9 @@ public enum LiveActivityDebug: Equatable, Sendable {
         } else if let pill {
             guard let value = LiveActivityPillStyle(rawValue: pill) else { return nil }
             self = .pill(value)
+        } else if let pillWidth {
+            guard let value = Int(pillWidth), (1...LiveActivityPillMetrics.defaultTextWidth).contains(value) else { return nil }
+            self = .pillWidth(value)
         } else {
             let raw = notice?.lowercased() ?? ""
             if raw == "auto" {
@@ -77,6 +83,7 @@ public enum LiveActivityDebug: Equatable, Sendable {
         case .card(let value): return ("card", value.rawValue)
         case .lines(let value): return ("lines", String(value))
         case .pill(let value): return ("pill", value.rawValue)
+        case .pillWidth(let value): return ("pill-width", String(value))
         }
     }
 }

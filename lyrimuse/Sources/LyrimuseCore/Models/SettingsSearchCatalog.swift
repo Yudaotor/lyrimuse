@@ -678,6 +678,7 @@ public enum SettingsSearchCatalog {
         liveActivity("进度条", kw: ["播放进度"], group: "卡片内容"),
         liveActivity("时间", kw: ["播放时间", "时长"], group: "卡片内容"),
         liveActivity("显示", kw: ["胶囊", "封面和歌词", "歌词和副行", "加宽", "宽度"], group: "菜单栏胶囊"),
+        liveActivity("宽度", kw: ["胶囊", "变窄", "变宽", "长度"], group: "菜单栏胶囊"),
 
         // ---- 歌词显示 › 触控栏 ----
         touchBar(touchBarToggleTitleKey, kw: ["Touch Bar", "触控栏", "功能栏", "Control Strip", "开关"]),

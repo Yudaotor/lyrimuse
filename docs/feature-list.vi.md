@@ -1107,7 +1107,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 420 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 421 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1409,6 +1409,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 420
 ### Hiển thị lời › Hoạt động trực tiếp › Khung trên thanh menu
 
 - **Hiện**
+- **Chiều rộng**
 
 ### Hiển thị lời › Touch Bar
 

@@ -384,6 +384,7 @@ final class AppSettings: ObservableObject {
         static let liveActivityCardItems = "np:liveActivityCardItems"
         static let liveActivityCardLines = "np:liveActivityCardLines"
         static let liveActivityPillStyle = "np:liveActivityPillStyle"
+        static let liveActivityPillWidths = "np:liveActivityPillWidths"
         static let touchBarLyricsKaraoke = "np:touchBarLyricsKaraoke"
         /// 旧的「跟随封面」开关,只在 `touchBarLyricsColorMode` 没存过时读一次来落档。
         static let touchBarLyricsFollowsCover = "np:touchBarLyricsFollowsCover"
@@ -1317,7 +1318,7 @@ final class AppSettings: ObservableObject {
     private static func liveActivityCardLines(stored: Int?) -> Int {
         stored.flatMap { LiveActivityCardMetrics.listLineChoices.contains($0) ? $0 : nil } ?? LiveActivityCardMetrics.defaultListLines
     }
-    // 实时活动点开后的卡片用哪套样式、每套开着哪些内容、歌词列表几行,和胶囊的样式。
+    // 实时活动点开后的卡片用哪套样式、每套开着哪些内容、歌词列表几行,和胶囊的样式、每种样式多宽。
     @Published var liveActivityCardStyle: LiveActivityCardStyle {
         didSet { defaults.set(liveActivityCardStyle.rawValue, forKey: Keys.liveActivityCardStyle) }
     }
@@ -1335,6 +1336,15 @@ final class AppSettings: ObservableObject {
     }
     @Published var liveActivityPillStyle: LiveActivityPillStyle {
         didSet { defaults.set(liveActivityPillStyle.rawValue, forKey: Keys.liveActivityPillStyle) }
+    }
+    @Published var liveActivityPillWidths: LiveActivityPillWidthStore {
+        didSet {
+            if let json = liveActivityPillWidths.json {
+                defaults.set(json, forKey: Keys.liveActivityPillWidths)
+            } else {
+                defaults.removeObject(forKey: Keys.liveActivityPillWidths)
+            }
+        }
     }
     // 触控栏歌词那一段的外观与布局:卡拉OK效果、歌词颜色(连同自选色)、暗部亮度、字号、显示封面 / 播放控制(连同各自的位置)、对齐方式、
     // 副行、展开时隐藏功能栏(TouchBarLyricsController 订阅,改了当场生效)。字号存原值,越界由用的地方夹回 `TouchBarLyricsStyle.fontSizeRange`。
@@ -3226,6 +3236,7 @@ final class AppSettings: ObservableObject {
         liveActivityCardOptions = LiveActivityCardOptionStore(json: defaults.string(forKey: Keys.liveActivityCardItems))
         liveActivityCardLines = Self.liveActivityCardLines(stored: defaults.object(forKey: Keys.liveActivityCardLines) as? Int)
         liveActivityPillStyle = defaults.string(forKey: Keys.liveActivityPillStyle).flatMap(LiveActivityPillStyle.init(rawValue:)) ?? .coverAndLyrics
+        liveActivityPillWidths = LiveActivityPillWidthStore(json: defaults.string(forKey: Keys.liveActivityPillWidths))
         touchBarLyricsKaraoke = (defaults.object(forKey: Keys.touchBarLyricsKaraoke) as? Bool) ?? Self.defaultTouchBarLyricsKaraoke
         touchBarLyricsColorMode = TouchBarLyricsColorMode.resolved(
             stored: defaults.string(forKey: Keys.touchBarLyricsColorMode),

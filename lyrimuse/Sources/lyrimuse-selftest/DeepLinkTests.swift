@@ -1267,10 +1267,12 @@ func runDeepLinkTests() {
                      .debug(.liveActivity(.showAgain)), .debug(.liveActivity(.notice(.systemOff))), .debug(.liveActivity(.notice(.dismissed))),
                      .debug(.liveActivity(.notice(.needsWindow))), .debug(.liveActivity(.notice(.overlap))),
                      .debug(.liveActivity(.notice(nil)))], "debug: 实时活动给不给用、开关、手动关掉、重新显示、固定提示")
-        expectEqual(["card=list", "lines=7", "pill=wide"].map { link("lyrimuse://debug/live-activity?" + $0) },
-                    [.debug(.liveActivity(.card(.list))), .debug(.liveActivity(.lines(7))), .debug(.liveActivity(.pill(.wide)))],
-                    "debug: 实时活动换样式、行数、胶囊")
-        expectEqual(["", "?offer=maybe", "?on=yes", "?act=start", "?notice=none", "?offer=on&on=1", "?card=x", "?lines=4", "?pill=x", "?card=list&lines=3"]
+        expectEqual(["card=list", "lines=7", "pill=wide", "pill-width=80"].map { link("lyrimuse://debug/live-activity?" + $0) },
+                    [.debug(.liveActivity(.card(.list))), .debug(.liveActivity(.lines(7))), .debug(.liveActivity(.pill(.wide))),
+                     .debug(.liveActivity(.pillWidth(80)))],
+                    "debug: 实时活动换样式、行数、胶囊、胶囊宽度")
+        expectEqual(["", "?offer=maybe", "?on=yes", "?act=start", "?notice=none", "?offer=on&on=1", "?card=x", "?lines=4", "?pill=x", "?pill-width=0", "?pill-width=119", "?pill-width=a",
+                     "?pill=wide&pill-width=80", "?card=list&lines=3"]
                         .map { link("lyrimuse://debug/live-activity" + $0) }.allSatisfy { $0 == nil }, true,
                     "debug: 实时活动没带、认不出、一次带两项都不认")
         expectEqual(["on=1", "on=0", "dock=1", "dock=0", "low-power=on", "low-power=OFF", "low-power=auto", "render=1"]

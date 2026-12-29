@@ -21,6 +21,24 @@ public enum LiveActivityPillStyle: String, CaseIterable, Codable, Hashable, Send
     case wide
 }
 
+/// 菜单栏胶囊一侧的字排多宽(扩展里排版用的 pt)。断句(`LiveActivityText`)和画(`LiveActivityPillViews.swift`)都从这里取。
+public enum LiveActivityPillMetrics {
+    /// 出厂的宽,也是最宽:系统给一侧的上限就是这么多,再宽会被裁。
+    public static let defaultTextWidth = 118
+
+    /// 最窄:12 号字一行还放得下五个汉字。「歌词和副行」一段只有一行,再窄就有太多句子来不及拆、被截断。
+    public static func minTextWidth(_ style: LiveActivityPillStyle) -> Int { style == .lyricsAndSecondary ? 80 : 66 }
+
+    public static func clamped(_ width: Int, style: LiveActivityPillStyle) -> Int {
+        min(max(width, minTextWidth(style)), defaultTextWidth)
+    }
+
+    /// 系统把整枚胶囊画在菜单栏上时占多宽(pt,跟真胶囊差不到 1)。系统按 0.8 倍画,两头各留一截;加宽那种两侧都是字。
+    public static func barWidth(_ textWidth: Int, style: LiveActivityPillStyle) -> Int {
+        Int((style == .wide ? Double(textWidth) * 1.6 + 36.2 : Double(textWidth) * 0.8 + 47.6).rounded())
+    }
+}
+
 /// 卡片上能逐项开关的内容。位的含义写进交给扩展的内容,只加不改。
 public struct LiveActivityCardItems: OptionSet, Codable, Hashable, Sendable {
     public let rawValue: Int

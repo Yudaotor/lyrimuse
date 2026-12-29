@@ -100,7 +100,18 @@ enum LiveActivityCardDefaults {
     }
 }
 
-/// 点开后的卡片用哪套样式、放哪些内容,和菜单栏胶囊的样式。
+/// 「菜单栏胶囊」那颗「恢复默认」:只管正选着的这一种的宽度。
+@MainActor
+enum LiveActivityPillDefaults {
+    static let resetFields: [StyleResetField] = [.init(\.liveActivityPillWidths), .init(\.liveActivityPillStyle)]
+
+    static func restoreDefaults() {
+        let settings = AppSettings.shared
+        settings.liveActivityPillWidths.reset(settings.liveActivityPillStyle)
+    }
+}
+
+/// 点开后的卡片用哪套样式、放哪些内容,和菜单栏胶囊的样式、宽度。
 struct LiveActivityStyleCards: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var undo = StyleResetUndo.shared
@@ -120,23 +131,27 @@ struct LiveActivityStyleCards: View {
             }
             .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
         }
-        SettingsGroupCard(title: L10n.t("卡片内容"), accessory: AnyView(resetButton)) { contentRows }
-        SettingsGroupCard(title: L10n.t("菜单栏胶囊")) {
+        SettingsGroupCard(title: L10n.t("卡片内容"), accessory: AnyView(resetButton(.liveActivityCard))) { contentRows }
+        SettingsGroupCard(title: L10n.t("菜单栏胶囊"), accessory: AnyView(resetButton(.liveActivityPill))) {
             SettingsRowGroup {
-                SettingsRow(icon: "menubar.rectangle", title: L10n.t("显示"),
-                            subtitle: settings.liveActivityPillStyle == .wide ? L10n.t("可能会挤掉几个菜单栏图标") : nil,
-                            trailingWrapsBelow: true) {
-                    SettingsGlassTabPicker(selection: $settings.liveActivityPillStyle, options: LiveActivityPillStyle.allCases,
-                                           label: \.displayName, compact: true)
+                VStack(spacing: 0) {
+                    SettingsRow(icon: "menubar.rectangle", title: L10n.t("显示"),
+                                subtitle: settings.liveActivityPillStyle == .wide ? L10n.t("可能会挤掉几个菜单栏图标") : nil,
+                                trailingWrapsBelow: true) {
+                        SettingsGlassTabPicker(selection: $settings.liveActivityPillStyle, options: LiveActivityPillStyle.allCases,
+                                               label: \.displayName, compact: true)
+                    }
+                    CardDivider()
+                    LiveActivityPillWidthRow()
                 }
             }
         }
     }
 
-    @ViewBuilder private var resetButton: some View {
-        let canUndo = undo.canUndo(.liveActivityCard)
-        Button(canUndo ? L10n.t("撤销") : L10n.t("恢复默认")) {
-            if canUndo { undo.undo(.liveActivityCard) } else { undo.restoreDefaults(.liveActivityCard) }
+    private func resetButton(_ form: StyleResetForm) -> some View {
+        let canUndo = undo.canUndo(form)
+        return Button(canUndo ? L10n.t("撤销") : L10n.t("恢复默认")) {
+            if canUndo { undo.undo(form) } else { undo.restoreDefaults(form) }
         }
         .settingsGlassButtons()
         .buttonBorderShape(.capsule)
@@ -187,6 +202,35 @@ struct LiveActivityStyleCards: View {
 
     private var secondary: Binding<LyricSecondaryLine> {
         Binding(get: { options.secondary }, set: { settings.liveActivityCardOptions[style].secondary = $0 })
+    }
+}
+
+/// 正选着的那种胶囊多宽。滑杆调的是一侧的字宽,数字写整枚在菜单栏上占多宽。
+struct LiveActivityPillWidthRow: View {
+    @ObservedObject private var settings = AppSettings.shared
+    @State private var throttle = SliderCommitThrottle()
+
+    private var style: LiveActivityPillStyle { settings.liveActivityPillStyle }
+    private var textWidth: Double { throttle.value(or: Double(settings.liveActivityPillWidths[style])) }
+
+    var body: some View {
+        let widest = LiveActivityPillMetrics.defaultTextWidth
+        SettingsRow(icon: "arrow.left.and.right", title: L10n.t("宽度")) {
+            HStack(spacing: 8) {
+                SteppedSlider(value: Binding(get: { textWidth }, set: { throttle.update($0, commit: commit) }),
+                              in: Double(LiveActivityPillMetrics.minTextWidth(style))...Double(widest), step: 2,
+                              onEditingChanged: { throttle.editingChanged($0, commit: commit) })
+                    .frame(width: 150)
+                StableReadout(text: String(format: L10n.t("%@pt"), "\(LiveActivityPillMetrics.barWidth(Int(textWidth), style: style))"),
+                              widest: StableReadout.points(Double(LiveActivityPillMetrics.barWidth(widest, style: .wide))), font: nil, minWidth: 46)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func commit(_ value: Double) {
+        let width = Int(value.rounded())
+        if settings.liveActivityPillWidths[style] != width { settings.liveActivityPillWidths[style] = width }
     }
 }
 

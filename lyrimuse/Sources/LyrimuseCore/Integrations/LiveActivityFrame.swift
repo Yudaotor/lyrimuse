@@ -43,6 +43,8 @@ public struct LiveActivityFrame: Equatable, Sendable {
         public var cardOptions = LiveActivityCardOptions.factory(.classic)
         public var cardLines = LiveActivityCardMetrics.defaultListLines
         public var pill = LiveActivityPillStyle.coverAndLyrics
+        /// 胶囊一侧的字排多宽,断句的预算要按同一个数给。
+        public var pillWidth = LiveActivityPillMetrics.defaultTextWidth
         /// 胶囊第二行放什么:这首歌有译文就是译文,没有就是下一句。
         public var pillSecondary = LyricSecondaryLine.nextLine
         /// 胶囊里接下来那一段的字。
@@ -82,12 +84,12 @@ public struct LiveActivityFrame: Equatable, Sendable {
             state.line = LiveActivityText.interludeText
             state.rows = [.init(text: LiveActivityText.interludeText)]
         case .lyric(let line):
-            let text = Self.text(line)
+            let text = Self.text(line), rowWidth = CGFloat(LiveActivityPillMetrics.clamped(source.pillWidth, style: source.pill))
             state.line = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            state.rows = rows(line, text: text, ranges: LiveActivityText.pillRanges(text, pill: source.pill, measure: measure),
+            state.rows = rows(line, text: text, ranges: LiveActivityText.pillRanges(text, pill: source.pill, rowWidth: rowWidth, measure: measure),
                               source: source, now: now, rate: rate)
-            if source.pill == .lyricsAndSecondary {
-                for k in state.rows.indices where measure(state.rows[k].text) > LiveActivityText.rowWidth { state.rows[k].small = true }
+            if LiveActivityText.needsSmallFont(state.rows.map(\.text), pill: source.pill, rowWidth: rowWidth, measure: measure) {
+                for k in state.rows.indices { state.rows[k].small = true }
             }
         }
         addStyle(&state, source: source, now: now, rate: rate, cardMeasure: cardMeasure)
@@ -180,7 +182,8 @@ public struct LiveActivityFrame: Equatable, Sendable {
     }
 
     private static func finishLook(_ state: inout LiveActivityState, source: Source, items: LiveActivityCardItems) {
-        let look = LiveActivityState.Look(card: source.card, items: items, lines: source.cardLines, pill: source.pill)
+        let look = LiveActivityState.Look(card: source.card, items: items, lines: source.cardLines, pill: source.pill,
+                                          pillWidth: source.pillWidth)
         state.look = look.isDefault ? nil : look
         if items.contains(.tint), source.content != .adBreak { state.tint = source.tint }
     }
@@ -200,7 +203,9 @@ public struct LiveActivityFrame: Equatable, Sendable {
         func stopped(_ row: LiveActivityState.Row) -> LiveActivityState.Row {
             guard let start = row.start, let end = row.end, end > start else { return row }
             let done = now.timeIntervalSince(start) / end.timeIntervalSince(start)
-            return .init(text: row.text, progress: min(max(done, 0), 1), rtl: row.rtl)
+            var out = LiveActivityState.Row(text: row.text, progress: min(max(done, 0), 1), rtl: row.rtl)
+            out.small = row.small
+            return out
         }
         out.state.rows = state.rows.map(stopped)
         out.state.full = state.full?.map(stopped)

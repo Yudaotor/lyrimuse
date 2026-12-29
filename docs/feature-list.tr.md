@@ -1107,7 +1107,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 420. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 421. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1409,6 +1409,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 420. Bir ayara 
 ### Şarkı Sözü Görünümü › Canlı Etkinlikler › Menü Çubuğu Kapsülü
 
 - **Göster**
+- **Genişlik**
 
 ### Şarkı Sözü Görünümü › Touch Bar
 

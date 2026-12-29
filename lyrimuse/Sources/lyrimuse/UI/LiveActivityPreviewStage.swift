@@ -105,7 +105,7 @@ enum LiveActivityPreviewSample {
         var source = LiveActivityFrame.Source()
         source.title = sample.title
         source.artist = sample.artist
-        source.content = .lyric(current)
+        source.content = .lyric(pillLine(current, settings: settings))
         source.lyricsMs = SampleTrack.positionMs
         source.positionMs = SampleTrack.positionMs
         source.durationMs = SampleTrack.durationMs
@@ -113,6 +113,7 @@ enum LiveActivityPreviewSample {
         source.cardOptions = settings.liveActivityCardOptions[card]
         source.cardLines = settings.liveActivityCardLines
         source.pill = settings.liveActivityPillStyle
+        source.pillWidth = settings.liveActivityPillWidths[source.pill]
         source.pillSecondary = .translation
         // 七行时示例歌的后几句不够,从头接着排。
         let after = Array(texts.dropFirst(SampleTrack.currentIndex + 1))
@@ -123,13 +124,19 @@ enum LiveActivityPreviewSample {
                                            cardMeasure: { LineLayoutBudgets.liveActivityCardWidth($0, font: $1) })
         guard var state = frame?.state else { return LiveActivityState(title: sample.title) }
         // 只留字:变亮靠拉高的系统进度条遮出来,在再缩放一层的窗口里拉不高,字上会露出一道线。
-        state.rows = state.rows.map { .init(text: $0.text, rtl: $0.rtl) }
+        for k in state.rows.indices { (state.rows[k].start, state.rows[k].end, state.rows[k].progress) = (nil, nil, nil) }
         state.full = state.full?.map { .init(text: $0.text, rtl: $0.rtl) }
-        // 真播放时引擎按胶囊能放的宽度先把长句拆段,示例歌没过引擎,取头一段。
-        if state.pillStyle == .lyricsAndSecondary, let row = state.rows.first {
-            state.rows = LiveActivityText.rows(row.text, measure: LineLayoutBudgets.liveActivityWidth).prefix(1).map { .init(text: $0, rtl: row.rtl) }
-        }
         return state
+    }
+
+    /// 真播放时引擎按胶囊能放的宽度先把长句拆段,示例歌没过引擎,取头一段。
+    private static func pillLine(_ line: SyncedLyricLine, settings: AppSettings) -> SyncedLyricLine {
+        let pill = settings.liveActivityPillStyle, budget = LineLayoutBudgets.liveActivity(pill: pill, width: settings.liveActivityPillWidths[pill])
+        guard let text = line.plainText else { return line }
+        let head = LiveActivityText.firstSegment(text, row: budget.main)
+        let translation = line.translation.map { whole in budget.translation.map { LiveActivityText.firstSegment(whole, row: $0) } ?? whole }
+        guard head != text || translation != line.translation else { return line }
+        return SyncedLyricLine(romanization: line.romanization, translation: translation, mainText: head, words: nil, wordGroups: nil, side: nil)
     }
 }
 

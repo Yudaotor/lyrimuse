@@ -19,7 +19,7 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
         /// true = 这一句从右往左写(阿拉伯文、希伯来文),从右边开始变亮;false = 整句从左往右、这一行却以从右往左的字母开头;
         /// 别的不带这一项。
         public var rtl: Bool?
-        /// true = 「歌词和副行」胶囊里这一行用大字放不下,换小一号的字。
+        /// true = 行数少、本来画大字的胶囊里,这一行用大字放不下,换小一号的字。
         public var small: Bool?
 
         public init(text: String, start: Date? = nil, end: Date? = nil, progress: Double? = nil, rtl: Bool? = nil) {
@@ -43,16 +43,20 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
         /// 歌词列表的行数。
         public var lines: Int?
         public var pill: String?
+        /// 胶囊一侧的字排多宽,见 `LiveActivityPillMetrics`。
+        public var pillWidth: Int?
 
         public init(card: LiveActivityCardStyle = .classic, items: LiveActivityCardItems? = nil,
-                    lines: Int = LiveActivityCardMetrics.defaultListLines, pill: LiveActivityPillStyle = .coverAndLyrics) {
+                    lines: Int = LiveActivityCardMetrics.defaultListLines, pill: LiveActivityPillStyle = .coverAndLyrics,
+                    pillWidth: Int = LiveActivityPillMetrics.defaultTextWidth) {
             self.card = card == .classic ? nil : card.rawValue
             self.items = items.flatMap { $0 == .factory(card) ? nil : $0.rawValue }
             self.lines = card != .list || lines == LiveActivityCardMetrics.defaultListLines ? nil : lines
             self.pill = pill == .coverAndLyrics ? nil : pill.rawValue
+            self.pillWidth = pillWidth == LiveActivityPillMetrics.defaultTextWidth ? nil : LiveActivityPillMetrics.clamped(pillWidth, style: pill)
         }
 
-        public var isDefault: Bool { card == nil && items == nil && lines == nil && pill == nil }
+        public var isDefault: Bool { card == nil && items == nil && lines == nil && pill == nil && pillWidth == nil }
     }
 
     public var title: String
@@ -109,6 +113,7 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
 
     public var cardStyle: LiveActivityCardStyle { look?.card.flatMap(LiveActivityCardStyle.init) ?? .classic }
     public var pillStyle: LiveActivityPillStyle { look?.pill.flatMap(LiveActivityPillStyle.init) ?? .coverAndLyrics }
+    public var pillTextWidth: Int { LiveActivityPillMetrics.clamped(look?.pillWidth ?? LiveActivityPillMetrics.defaultTextWidth, style: pillStyle) }
     public var listLines: Int { look?.lines ?? LiveActivityCardMetrics.defaultListLines }
     /// 副行折成几行。
     public var subRowCount: Int { sub.map { $0.split(separator: "\n").count } ?? 0 }

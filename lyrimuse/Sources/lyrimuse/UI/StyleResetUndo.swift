@@ -5,7 +5,7 @@ import LyrimuseCore
 /// 编辑台「重置 ▾」和「全部设置」抽屉里「恢复默认」管的那几套设置。歌词窗口完整、迷你各一套。
 @MainActor
 enum StyleResetForm: CaseIterable {
-    case overlay, notch, menuBar, touchBar, lyricsWindow, lyricsWindowMini, liveActivityCard
+    case overlay, notch, menuBar, touchBar, lyricsWindow, lyricsWindowMini, liveActivityCard, liveActivityPill
 
     fileprivate func restoreDefaults() {
         switch self {
@@ -18,6 +18,7 @@ enum StyleResetForm: CaseIterable {
         case .lyricsWindow: LyricsWindowStyleDefaults.restoreDefaults(mini: false)
         case .lyricsWindowMini: LyricsWindowStyleDefaults.restoreDefaults(mini: true)
         case .liveActivityCard: LiveActivityCardDefaults.restoreDefaults()
+        case .liveActivityPill: LiveActivityPillDefaults.restoreDefaults()
         }
     }
 
@@ -36,6 +37,7 @@ enum StyleResetForm: CaseIterable {
         case .lyricsWindow: return LyricsWindowStyleDefaults.resetFields
         case .lyricsWindowMini: return LyricsWindowStyleDefaults.miniResetFields
         case .liveActivityCard: return LiveActivityCardDefaults.resetFields
+        case .liveActivityPill: return LiveActivityPillDefaults.resetFields
         }
     }
 }

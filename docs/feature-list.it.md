@@ -1107,7 +1107,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 420 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 421 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1409,6 +1409,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 420 in tutto. 
 ### Visualizzazione testo › Attività in tempo reale › Capsula nella barra dei menu
 
 - **Mostra**
+- **Larghezza**
 
 ### Visualizzazione testo › Touch Bar
 
