@@ -162,7 +162,8 @@ public enum FileIO {
         logger.error("file-io: \(operation, privacy: .public) failed path=\(path, privacy: .public) error=\(signature, privacy: .public)")
     }
 
-    private static func succeeded(_ operation: String, _ url: URL) {
+    /// 不经 `decodeJSON` 自己解成了的,也按成功记,同一处再失败时才会重新报。
+    public static func succeeded(_ operation: String, _ url: URL) {
         lock.lock()
         defer { lock.unlock() }
         guard !reported.isEmpty else { return }

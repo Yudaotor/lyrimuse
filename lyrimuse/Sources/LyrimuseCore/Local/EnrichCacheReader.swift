@@ -31,50 +31,50 @@ public final class EnrichCacheEntry: Decodable, Sendable {
     let lyrics: String?
     /// 有没有主歌词。精简条目按 `lyrics` 这个键在不在判:引擎写它是 omitempty,在就非空(selftest 钉着)。
     public let hasLyrics: Bool
-    let lyricsTr: String?
-    let lyricsRoma: String?
-    let lyricsYRC: String?
+    var lyricsTr: String? { rare?.lyricsTr }
+    var lyricsRoma: String? { rare?.lyricsRoma }
+    var lyricsYRC: String? { rare?.lyricsYRC }
     /// 背景人声轨(引擎 enrichEntry.LyricsBG,YRC 语法,每行行头是所属主句的起止)。
-    let lyricsBG: String?
+    var lyricsBG: String? { rare?.lyricsBG }
     /// Apple 给的词曲作者名单(引擎 enrichEntry.LyricsSongwriters),不在正文小文件里。
     let lyricsSongwriters: [String]?
     /// 按播放器(bundle id)记的它自家平台那份(引擎 enrichEntry.PlayerLyrics),见 PlayerLyricsVersion。不在正文小文件里。
-    let playerLyrics: [String: PlayerLyricsVersion]?
+    var playerLyrics: [String: PlayerLyricsVersion]? { rare?.playerLyrics }
     /// 从别的源借来的假名标注(引擎 enrichEntry.LyricsKana,一行 `[kana:]` 加借到的那些正文行),正文自己不带
     /// `[kana:]` 时读音按它标,见 KanaAnnotation.parse(lrc:donor:)。不在正文小文件里。
-    let lyricsKana: String?
+    var lyricsKana: String? { rare?.lyricsKana }
     /// 用户在歌词管理里手改的假名标注(引擎 enrichEntry.LyricsKanaUser),逐行盖在 lyricsKana / 正文自带的上面。不在正文小文件里。
-    let lyricsKanaUser: String?
+    var lyricsKanaUser: String? { rare?.lyricsKanaUser }
     /// 用户手改过的那几句罗马音的指纹(引擎 enrichEntry.LyricsRomaUser),见 `UserReading.userLines`。
-    let lyricsRomaUser: String?
+    var lyricsRomaUser: String? { rare?.lyricsRomaUser }
     let lyricsSource: String?
     /// 这份歌词在源网站上的页面(引擎 `lyrics_source_url`,只有 `LyricsSourceLink.pageHosts` 里的源给),来源处的链接用。
-    let lyricsSourceURL: String?
+    var lyricsSourceURL: String? { rare?.lyricsSourceURL }
     /// 主歌词、纯文本兜底要跟着显示的出处(引擎 `lyrics_credit`、`plain_lyrics_credit`),见 `LyricsCredit`。
-    let lyricsCredit: LyricsCredit?
-    let plainLyricsCredit: LyricsCredit?
+    var lyricsCredit: LyricsCredit? { rare?.lyricsCredit }
+    var plainLyricsCredit: LyricsCredit? { rare?.plainLyricsCredit }
     /// 主歌词那份的正文从哪来(引擎 `lyrics_origin`):`local` 读自本机、`net` 联网取的,没有 = 不知道。只给遥测用。
     let lyricsOrigin: String?
     let coverSource: String?
     // 引擎解析出的封面地址(网易云/QQ/Apple)。桌面这边原来只读歌词字段,封面一直
     // 没人用 —— 直到「最近播放」列表需要一个 Last.fm 之外的兜底,见 coverURL(artist:...)。
-    let coverURL: String?
+    public let coverURL: String?
     /// 这张**专辑**的 Apple Music 动态封面(motion artwork)master m3u8,由引擎的
     /// motioncover.go 查出来、并且已经过图像校验(首帧比对或专辑身份核验,见 `decideMotionCover`)。
     /// 空 = 没有 / 核对没过。选档、下载、播放在 `MotionCoverManifest` / `MotionCoverStore` /
     /// `MotionCoverLayer`。
     let motionCoverURL: String?
     // Spotify Canvas 短片地址(引擎从 Spotify 本机缓存读的,lyrimuse-engine/spotifycanvas.go)。只喂 `spotifyCanvas(artist:title:album:)`。
-    let spotifyCanvasURL: String?
+    var spotifyCanvasURL: String? { rare?.spotifyCanvasURL }
     /// 同一份资源的静态首帧模板(尾部 `{w}x{h}bb.{f}`)。动态封面还没下好时先铺它;它本身也是
     /// 一张按专辑 ID 精确定位的高清静态图(实测 3840²),比按歌名匹配来的更权威。
     let motionPreviewURL: String?
     /// 引擎是靠**专辑身份核验**放行这段动画的(这条的封面就是 Apple 那张专辑的官方封面,
     /// 只是动画首帧长得不一样)。App 侧据此跳过中段帧终审,理由见 `PlaybackCoordinator.refreshMotionCover`。
-    let motionCoverIdentityVerified: Bool?
+    var motionCoverIdentityVerified: Bool? { rare?.motionCoverIdentityVerified }
     /// 引擎核上面这组动态封面结论时对照的那张封面(引擎 enrichEntry.MotionCoverFor)。跟这一条现在的 `coverURL` 不一样就是
     /// 封面后来换过,结论不用,见 `EnrichCacheReader.motionCoverCurrent`。
-    let motionCoverFor: String?
+    public let motionCoverFor: String?
     // 这张封面在**来源平台上属于哪张专辑**(lyrimuse-engine/enrich.go 的 e.CoverAlbum,
     // 落盘)。Swift 侧解码——「最近记录」需要区分"缓存里有图"
     // 和"缓存里这张图确实属于这行的专辑":后者才有资格纠正 Last.fm 自带图,见
@@ -101,34 +101,34 @@ public final class EnrichCacheEntry: Decodable, Sendable {
     let qqAlbumMid: String?
     let qqSingerMid: String?
     // 汽水音乐歌曲页(引擎的 enrichEntry.SodaURL,用汽水放这首时按它本机数据里的曲目 id 拼的)。只喂 PlatformLinks.sodaSong。
-    let sodaURL: String?
+    public var sodaURL: String? { rare?.sodaURL }
     // 酷狗网页歌曲页(引擎的 enrichEntry.KugouURL,用酷狗放这首时按它报的 mixId 找的)。只喂 PlatformLinks.kugouSong。
-    let kugouURL: String?
+    var kugouURL: String? { rare?.kugouURL }
     // 酷我网页歌曲页(引擎的 enrichEntry.KuwoURL,用酷我放这首时按它记下的曲目 id 拼的)。只喂 PlatformLinks.kuwoSong。
-    let kuwoURL: String?
+    var kuwoURL: String? { rare?.kuwoURL }
     // 街声网页歌曲页(引擎的 enrichEntry.StreetVoiceURL,用街声放这首时从它的歌曲缓存里认出来的)。只喂 PlatformLinks.streetVoiceSong。
-    let streetVoiceURL: String?
+    var streetVoiceURL: String? { rare?.streetVoiceURL }
     // 各播放器报的这一首的曲目 id(引擎的 enrichEntry.PlayerSongIDs,键是 bundle id)。只用洛雪那一项,喂
     // PlatformLinks.lxMusicPlatform。
-    let playerSongIDs: [String: String]?
+    var playerSongIDs: [String: String]? { rare?.playerSongIDs }
     /// 跟 `playerSongIDs` 成对:那一首所在的专辑 id,键同样是 bundle id(引擎 `enrichEntry.PlayerAlbumIDs`)。
-    let playerAlbumIDs: [String: String]?
+    var playerAlbumIDs: [String: String]? { rare?.playerAlbumIDs }
     // 各播放器自己给这首记下的专辑 id、第一位歌手的 id(引擎的 enrichEntry.SodaAlbumID 那一组,见
     // lyrimuse-engine/playercatalog.go;YouTube Music 的跟专辑一起判,见 kasetalbum.go)。只喂 PlatformLinks 的专辑页、歌手页。
-    let sodaAlbumID: String?
-    let sodaArtistID: String?
-    let kkboxAlbumID: String?
-    let kkboxArtistID: String?
-    let amazonAlbumASIN: String?
-    let amazonArtistASIN: String?
-    let spotifyAlbumID: String?
-    let spotifyArtistID: String?
-    let youtubeMusicAlbumID: String?
-    let youtubeMusicArtistID: String?
+    var sodaAlbumID: String? { rare?.sodaAlbumID }
+    var sodaArtistID: String? { rare?.sodaArtistID }
+    var kkboxAlbumID: String? { rare?.kkboxAlbumID }
+    var kkboxArtistID: String? { rare?.kkboxArtistID }
+    var amazonAlbumASIN: String? { rare?.amazonAlbumASIN }
+    var amazonArtistASIN: String? { rare?.amazonArtistASIN }
+    var spotifyAlbumID: String? { rare?.spotifyAlbumID }
+    var spotifyArtistID: String? { rare?.spotifyArtistID }
+    var youtubeMusicAlbumID: String? { rare?.youtubeMusicAlbumID }
+    var youtubeMusicArtistID: String? { rare?.youtubeMusicArtistID }
     // Spotify 真曲目 ID(lyrimuse-engine/spotifytrack.go,Spotify 原生播放换曲那一拍从 `spotify url` 留下的
     // 22 位 base62)。解码,只喂 PlatformLinks.spotifySong;缓存里另一个 spotify_url 是
     // 本地拼的搜索页兜底,刻意不读。
-    let spotifyTrackID: String?
+    var spotifyTrackID: String? { rare?.spotifyTrackID }
     // 这条录音的 ISRC(引擎的 enrichEntry.ISRCs,见 lyrimuse-engine/recordingisrc.go)。喂歌名别名推断(EnrichTitleAliases)
     // 和收听行点开 MusicBrainz 录音页(confidentISRC)。
     let isrcs: [String]?
@@ -137,46 +137,46 @@ public final class EnrichCacheEntry: Decodable, Sendable {
     // 所在歌曲实体的 id(引擎的 enrichEntry.Song,实体表全量重建时写)。喂实体别名表(SongEntityFamilies)和链接借用。
     let song: String?
     // 在实体里所在共享组的编号(引擎的 enrichEntry.SongShare,只比相等,0 号不写)。只喂链接借用(platformLinks(for:siblings:))。
-    let songShare: Int?
+    var songShare: Int? { rare?.songShare }
     // 这条写法的歌词是同一首歌哪条写法的手改同步来的(引擎的 enrichEntry.LyricsEntityOrigin)。只喂单曲偏移读穿的顺序
     // (offsetSiblings)。
-    let lyricsEntityOrigin: String?
+    var lyricsEntityOrigin: String? { rare?.lyricsEntityOrigin }
     // KKBOX 歌曲页(引擎的 enrichEntry.KKBOXURL,用 KKBOX 放这首时从它缓存的单曲详情取的)。只喂 PlatformLinks.kkboxSong。
-    let kkboxURL: String?
+    public var kkboxURL: String? { rare?.kkboxURL }
     // Amazon Music 曲目页(引擎的 enrichEntry.AmazonURL,用 Amazon Music 放这首时从它日志里的 ASIN 拼的)。
     // 只喂 PlatformLinks.amazonSong。
-    let amazonURL: String?
+    var amazonURL: String? { rare?.amazonURL }
     // YouTube Music 歌曲页(引擎的 enrichEntry.YouTubeMusicURL,用 Kaset、Pear Desktop、ytm-rs 放这首时按它报的 videoId 拼的)。
     // 只喂 PlatformLinks.youtubeMusicSong。
-    let youtubeMusicURL: String?
+    var youtubeMusicURL: String? { rare?.youtubeMusicURL }
     // 各播放器自己给这首记下的封面地址(引擎的 enrichEntry.PlayerCovers,键是播放器 bundle id)。只喂 playerCoverURLs。
-    let playerCovers: [String: String]?
+    var playerCovers: [String: String]? { rare?.playerCovers }
     // 设备封面在网上的同一张图(引擎的 enrichEntry.PublicCoverURL / PublicCoverFor):引擎换上设备封面时核对过跟远程那张是
     // 同一张图,记下远程地址和当时那张设备封面的地址。只喂 validPublicCover。
-    let publicCoverURL: String?
-    let publicCoverFor: String?
+    var publicCoverURL: String? { rare?.publicCoverURL }
+    var publicCoverFor: String? { rare?.publicCoverFor }
     // YouTube Music 给这首的音轨版本登记的专辑(引擎的 enrichEntry.YouTubeMusicAlbum,用 Kaset 放这首时存的)。
     // 只喂界面专辑位(LocalPlaybackSource.youtubeMusicAlbum)。
-    let youtubeMusicAlbum: String?
+    var youtubeMusicAlbum: String? { rare?.youtubeMusicAlbum }
     // 用 Kaset 放的这一版是 MV 版本(引擎的 enrichEntry.YouTubeMusicMV),界面专辑位写「MV」。
-    let youtubeMusicMV: Bool?
+    var youtubeMusicMV: Bool? { rare?.youtubeMusicMV }
     // 播放器把这一首记成有声内容(引擎的 enrichEntry.PlayerSpoken,酷狗听书、酷我和波点的说话类内容)。只喂 kugouSpokenVerdict、kuwoSpokenVerdict、bodianSpokenVerdict。
-    let playerSpoken: Bool?
+    var playerSpoken: Bool? { rare?.playerSpoken }
     // 这首歌的语种真值(lyrimuse-engine/enrich.go 的 enrichEntry.SongLanguage,取值
     // "yue"=粤语/"cmn"=普通话/空=没判出来),给粤拼罗马音开关用——光看歌词文字认不出
     // 粤语和普通话(汉字一样),得靠引擎那边已经判出来的这个字段。
     // 才第一次被 Swift 侧读取,此前完全没人解码它。
     let songLanguage: String?
     /// 播放器没报歌手时,引擎按「歌名 + 时长」认出来的歌手和专辑(lyrimuse-engine/inferredidentity.go)。只给界面显示用。
-    let inferredArtist: String?
-    let inferredAlbum: String?
+    var inferredArtist: String? { rare?.inferredArtist }
+    var inferredAlbum: String? { rare?.inferredAlbum }
     // plainLyrics:才被读取——"搜索候选歌词"弹窗采纳一条"仅纯文本"候选时
     // (见 lyrimuse target 的 EnrichCacheStore.savePlainTextEdit)写的独立字段,跟 lyrics
     // 不是一回事:这个没有时间戳,只给"歌词窗口"当静态兜底用。引擎侧
     // enrichEntry.PlainLyrics 头注解释了为什么必须分开存。
-    let plainLyrics: String?
+    var plainLyrics: String? { rare?.plainLyrics }
     /// `plainLyrics` 来自哪个源(引擎 enrichEntry.PlainLyricsSource),不在正文小文件里。
-    let plainLyricsSource: String?
+    var plainLyricsSource: String? { rare?.plainLyricsSource }
     // 播放器报的时长(秒,lyrimuse-engine/enrich.go 的 DurationSecs)。电台条目由引擎换成 Apple 目录查到的真实曲长
     // (radioduration.go,电台进度条的分母读它,见 trackDurationSecs)。也给「英文歌名 → 中文歌名」的本机别名推断当
     // 第二道闸(见 EnrichTitleAliases)。
@@ -199,11 +199,125 @@ public final class EnrichCacheEntry: Decodable, Sendable {
     let bodyCRC: UInt32?
     // 宽松匹配挑胜者用的三样(跟引擎 `betterEnrichEntry` 同一套排序):人工修正过没有、歌词打分、
     // 精简条目的正文位图(看有没有逐字)。
-    let manualLyrics: Bool?
+    var manualLyrics: Bool? { rare?.manualLyrics }
     let lyricsScore: Int?
     let bodyFields: Int?
     // 手动采纳时写下的正文指纹(引擎 manual_pick_sha),「当前使用」挂手动选定标记用(ManualPickLock.mark)。
-    let manualPickSHA: String?
+    var manualPickSHA: String? { rare?.manualPickSHA }
+
+    /// 只有少数条目才有的字段放在这里,一个都没有的条目不建(整库几万条常驻,每个空的可选字符串也占 16 字节)。
+    /// 往这里加字段时 `keys` 要一起加,漏了的字段在没有别的稀有字段时读出来是 nil。见 15 章决策 222。
+    private final class Rare: Sendable {
+        let lyricsTr: String?
+        let lyricsRoma: String?
+        let lyricsYRC: String?
+        let lyricsBG: String?
+        let playerLyrics: [String: PlayerLyricsVersion]?
+        let lyricsKana: String?
+        let lyricsKanaUser: String?
+        let lyricsRomaUser: String?
+        let lyricsSourceURL: String?
+        let lyricsCredit: LyricsCredit?
+        let plainLyricsCredit: LyricsCredit?
+        let spotifyCanvasURL: String?
+        let motionCoverIdentityVerified: Bool?
+        let sodaURL: String?
+        let kugouURL: String?
+        let kuwoURL: String?
+        let streetVoiceURL: String?
+        let playerSongIDs: [String: String]?
+        let playerAlbumIDs: [String: String]?
+        let sodaAlbumID: String?
+        let sodaArtistID: String?
+        let kkboxAlbumID: String?
+        let kkboxArtistID: String?
+        let amazonAlbumASIN: String?
+        let amazonArtistASIN: String?
+        let spotifyAlbumID: String?
+        let spotifyArtistID: String?
+        let youtubeMusicAlbumID: String?
+        let youtubeMusicArtistID: String?
+        let spotifyTrackID: String?
+        let songShare: Int?
+        let lyricsEntityOrigin: String?
+        let kkboxURL: String?
+        let amazonURL: String?
+        let youtubeMusicURL: String?
+        let playerCovers: [String: String]?
+        let publicCoverURL: String?
+        let publicCoverFor: String?
+        let youtubeMusicAlbum: String?
+        let youtubeMusicMV: Bool?
+        let playerSpoken: Bool?
+        let inferredArtist: String?
+        let inferredAlbum: String?
+        let plainLyrics: String?
+        let plainLyricsSource: String?
+        let manualLyrics: Bool?
+        let manualPickSHA: String?
+
+        static let keys: [CodingKeys] = [
+            .lyricsTr, .lyricsRoma, .lyricsYRC, .lyricsBG, .playerLyrics, .lyricsKana, .lyricsKanaUser, .lyricsRomaUser,
+            .lyricsSourceURL, .lyricsCredit, .plainLyricsCredit, .spotifyCanvasURL, .motionCoverIdentityVerified, .sodaURL,
+            .kugouURL, .kuwoURL, .streetVoiceURL, .playerSongIDs, .playerAlbumIDs, .sodaAlbumID, .sodaArtistID, .kkboxAlbumID,
+            .kkboxArtistID, .amazonAlbumASIN, .amazonArtistASIN, .spotifyAlbumID, .spotifyArtistID, .youtubeMusicAlbumID,
+            .youtubeMusicArtistID, .spotifyTrackID, .songShare, .lyricsEntityOrigin, .kkboxURL, .amazonURL, .youtubeMusicURL,
+            .playerCovers, .publicCoverURL, .publicCoverFor, .youtubeMusicAlbum, .youtubeMusicMV, .playerSpoken, .inferredArtist,
+            .inferredAlbum, .plainLyrics, .plainLyricsSource, .manualLyrics, .manualPickSHA
+        ]
+
+        init(_ c: KeyedDecodingContainer<CodingKeys>) throws {
+            lyricsTr = try c.decodeIfPresent(String.self, forKey: .lyricsTr)
+            lyricsRoma = try c.decodeIfPresent(String.self, forKey: .lyricsRoma)
+            lyricsYRC = try c.decodeIfPresent(String.self, forKey: .lyricsYRC)
+            lyricsBG = try c.decodeIfPresent(String.self, forKey: .lyricsBG)
+            playerLyrics = try? c.decodeIfPresent([String: PlayerLyricsVersion].self, forKey: .playerLyrics)
+            lyricsKana = try c.decodeIfPresent(String.self, forKey: .lyricsKana)
+            lyricsKanaUser = try? c.decodeIfPresent(String.self, forKey: .lyricsKanaUser)
+            lyricsRomaUser = try? c.decodeIfPresent(String.self, forKey: .lyricsRomaUser)
+            lyricsSourceURL = try? c.decodeIfPresent(String.self, forKey: .lyricsSourceURL)
+            lyricsCredit = try? c.decodeIfPresent(LyricsCredit.self, forKey: .lyricsCredit)
+            plainLyricsCredit = try? c.decodeIfPresent(LyricsCredit.self, forKey: .plainLyricsCredit)
+            spotifyCanvasURL = try? c.decodeIfPresent(String.self, forKey: .spotifyCanvasURL)
+            motionCoverIdentityVerified = try c.decodeIfPresent(Bool.self, forKey: .motionCoverIdentityVerified)
+            sodaURL = try c.decodeIfPresent(String.self, forKey: .sodaURL)
+            kugouURL = try? c.decodeIfPresent(String.self, forKey: .kugouURL)
+            kuwoURL = try? c.decodeIfPresent(String.self, forKey: .kuwoURL)
+            streetVoiceURL = try? c.decodeIfPresent(String.self, forKey: .streetVoiceURL)
+            playerSongIDs = try? c.decodeIfPresent([String: String].self, forKey: .playerSongIDs)
+            playerAlbumIDs = try? c.decodeIfPresent([String: String].self, forKey: .playerAlbumIDs)
+            sodaAlbumID = try c.decodeIfPresent(String.self, forKey: .sodaAlbumID)
+            sodaArtistID = try c.decodeIfPresent(String.self, forKey: .sodaArtistID)
+            kkboxAlbumID = try c.decodeIfPresent(String.self, forKey: .kkboxAlbumID)
+            kkboxArtistID = try c.decodeIfPresent(String.self, forKey: .kkboxArtistID)
+            amazonAlbumASIN = try c.decodeIfPresent(String.self, forKey: .amazonAlbumASIN)
+            amazonArtistASIN = try c.decodeIfPresent(String.self, forKey: .amazonArtistASIN)
+            spotifyAlbumID = try c.decodeIfPresent(String.self, forKey: .spotifyAlbumID)
+            spotifyArtistID = try c.decodeIfPresent(String.self, forKey: .spotifyArtistID)
+            youtubeMusicAlbumID = try c.decodeIfPresent(String.self, forKey: .youtubeMusicAlbumID)
+            youtubeMusicArtistID = try c.decodeIfPresent(String.self, forKey: .youtubeMusicArtistID)
+            spotifyTrackID = try c.decodeIfPresent(String.self, forKey: .spotifyTrackID)
+            songShare = try c.decodeIfPresent(Int.self, forKey: .songShare)
+            lyricsEntityOrigin = try c.decodeIfPresent(String.self, forKey: .lyricsEntityOrigin)
+            kkboxURL = try c.decodeIfPresent(String.self, forKey: .kkboxURL)
+            amazonURL = try c.decodeIfPresent(String.self, forKey: .amazonURL)
+            youtubeMusicURL = try c.decodeIfPresent(String.self, forKey: .youtubeMusicURL)
+            playerCovers = try c.decodeIfPresent([String: String].self, forKey: .playerCovers)
+            publicCoverURL = try c.decodeIfPresent(String.self, forKey: .publicCoverURL)
+            publicCoverFor = try c.decodeIfPresent(String.self, forKey: .publicCoverFor)
+            youtubeMusicAlbum = try c.decodeIfPresent(String.self, forKey: .youtubeMusicAlbum)
+            youtubeMusicMV = try c.decodeIfPresent(Bool.self, forKey: .youtubeMusicMV)
+            playerSpoken = try? c.decodeIfPresent(Bool.self, forKey: .playerSpoken)
+            inferredArtist = try c.decodeIfPresent(String.self, forKey: .inferredArtist)
+            inferredAlbum = try c.decodeIfPresent(String.self, forKey: .inferredAlbum)
+            plainLyrics = try c.decodeIfPresent(String.self, forKey: .plainLyrics)
+            plainLyricsSource = try c.decodeIfPresent(String.self, forKey: .plainLyricsSource)
+            manualLyrics = try c.decodeIfPresent(Bool.self, forKey: .manualLyrics)
+            manualPickSHA = try? c.decodeIfPresent(String.self, forKey: .manualPickSHA)
+        }
+    }
+
+    private let rare: Rare?
 
     enum CodingKeys: String, CodingKey {
         case lyrics
@@ -293,6 +407,7 @@ public final class EnrichCacheEntry: Decodable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        rare = Rare.keys.contains(where: c.contains) ? try Rare(c) : nil
         bodyCRC = try c.decodeIfPresent(UInt32.self, forKey: .bodyCRC)
         if bodyCRC == nil {
             lyrics = try c.decodeIfPresent(String.self, forKey: .lyrics)
@@ -303,28 +418,17 @@ public final class EnrichCacheEntry: Decodable, Sendable {
             let fields = try c.decodeIfPresent(Int.self, forKey: .bodyFields)
             hasLyrics = c.contains(.lyrics) || fields.map { EnrichCacheSlim.Fields(rawValue: $0).contains(.lyrics) } == true
         }
-        lyricsTr = try c.decodeIfPresent(String.self, forKey: .lyricsTr)
-        lyricsRoma = try c.decodeIfPresent(String.self, forKey: .lyricsRoma)
-        lyricsYRC = try c.decodeIfPresent(String.self, forKey: .lyricsYRC)
-        lyricsBG = try c.decodeIfPresent(String.self, forKey: .lyricsBG)
         lyricsSongwriters = try c.decodeIfPresent([String].self, forKey: .lyricsSongwriters)
-        playerLyrics = try? c.decodeIfPresent([String: PlayerLyricsVersion].self, forKey: .playerLyrics)
-        lyricsKana = try c.decodeIfPresent(String.self, forKey: .lyricsKana)
-        lyricsKanaUser = try? c.decodeIfPresent(String.self, forKey: .lyricsKanaUser)
-        lyricsRomaUser = try? c.decodeIfPresent(String.self, forKey: .lyricsRomaUser)
         lyricsSource = try c.decodeIfPresent(String.self, forKey: .lyricsSource)
-        lyricsSourceURL = try? c.decodeIfPresent(String.self, forKey: .lyricsSourceURL)
-        lyricsCredit = try? c.decodeIfPresent(LyricsCredit.self, forKey: .lyricsCredit)
-        plainLyricsCredit = try? c.decodeIfPresent(LyricsCredit.self, forKey: .plainLyricsCredit)
         lyricsOrigin = try? c.decodeIfPresent(String.self, forKey: .lyricsOrigin)
         coverSource = try c.decodeIfPresent(String.self, forKey: .coverSource)
         coverURL = try c.decodeIfPresent(String.self, forKey: .coverURL)
         PluginCoverOrigins.shared.note(coverURL, source: coverSource)
         motionCoverURL = try c.decodeIfPresent(String.self, forKey: .motionCoverURL)
-        spotifyCanvasURL = try? c.decodeIfPresent(String.self, forKey: .spotifyCanvasURL)
         motionPreviewURL = try c.decodeIfPresent(String.self, forKey: .motionPreviewURL)
-        motionCoverIdentityVerified = try c.decodeIfPresent(Bool.self, forKey: .motionCoverIdentityVerified)
-        motionCoverFor = try c.decodeIfPresent(String.self, forKey: .motionCoverFor)
+        let pinnedCover = try c.decodeIfPresent(String.self, forKey: .motionCoverFor)
+        // 多数条目这两个是同一个地址,共用一份字符串
+        motionCoverFor = pinnedCover == coverURL ? coverURL : pinnedCover
         coverAlbum = try c.decodeIfPresent(String.self, forKey: .coverAlbum)
         instrumental = try c.decodeIfPresent(Bool.self, forKey: .instrumental)
         ts = try c.decodeIfPresent(Int64.self, forKey: .ts)
@@ -333,42 +437,10 @@ public final class EnrichCacheEntry: Decodable, Sendable {
         neteaseURL = try c.decodeIfPresent(String.self, forKey: .neteaseURL)
         qqAlbumMid = try c.decodeIfPresent(String.self, forKey: .qqAlbumMid)
         qqSingerMid = try c.decodeIfPresent(String.self, forKey: .qqSingerMid)
-        sodaURL = try c.decodeIfPresent(String.self, forKey: .sodaURL)
-        kugouURL = try? c.decodeIfPresent(String.self, forKey: .kugouURL)
-        kuwoURL = try? c.decodeIfPresent(String.self, forKey: .kuwoURL)
-        streetVoiceURL = try? c.decodeIfPresent(String.self, forKey: .streetVoiceURL)
-        playerSongIDs = try? c.decodeIfPresent([String: String].self, forKey: .playerSongIDs)
-        playerAlbumIDs = try? c.decodeIfPresent([String: String].self, forKey: .playerAlbumIDs)
-        sodaAlbumID = try c.decodeIfPresent(String.self, forKey: .sodaAlbumID)
-        sodaArtistID = try c.decodeIfPresent(String.self, forKey: .sodaArtistID)
-        kkboxAlbumID = try c.decodeIfPresent(String.self, forKey: .kkboxAlbumID)
-        kkboxArtistID = try c.decodeIfPresent(String.self, forKey: .kkboxArtistID)
-        amazonAlbumASIN = try c.decodeIfPresent(String.self, forKey: .amazonAlbumASIN)
-        amazonArtistASIN = try c.decodeIfPresent(String.self, forKey: .amazonArtistASIN)
-        spotifyAlbumID = try c.decodeIfPresent(String.self, forKey: .spotifyAlbumID)
-        spotifyArtistID = try c.decodeIfPresent(String.self, forKey: .spotifyArtistID)
-        youtubeMusicAlbumID = try c.decodeIfPresent(String.self, forKey: .youtubeMusicAlbumID)
-        youtubeMusicArtistID = try c.decodeIfPresent(String.self, forKey: .youtubeMusicArtistID)
-        spotifyTrackID = try c.decodeIfPresent(String.self, forKey: .spotifyTrackID)
         isrcs = try c.decodeIfPresent([String].self, forKey: .isrcs)
         isrcLevels = try c.decodeIfPresent([String: String].self, forKey: .isrcLevels)
         song = try c.decodeIfPresent(String.self, forKey: .song)
-        songShare = try c.decodeIfPresent(Int.self, forKey: .songShare)
-        lyricsEntityOrigin = try c.decodeIfPresent(String.self, forKey: .lyricsEntityOrigin)
-        kkboxURL = try c.decodeIfPresent(String.self, forKey: .kkboxURL)
-        amazonURL = try c.decodeIfPresent(String.self, forKey: .amazonURL)
-        youtubeMusicURL = try c.decodeIfPresent(String.self, forKey: .youtubeMusicURL)
-        playerCovers = try c.decodeIfPresent([String: String].self, forKey: .playerCovers)
-        publicCoverURL = try c.decodeIfPresent(String.self, forKey: .publicCoverURL)
-        publicCoverFor = try c.decodeIfPresent(String.self, forKey: .publicCoverFor)
-        youtubeMusicAlbum = try c.decodeIfPresent(String.self, forKey: .youtubeMusicAlbum)
-        youtubeMusicMV = try c.decodeIfPresent(Bool.self, forKey: .youtubeMusicMV)
-        playerSpoken = try? c.decodeIfPresent(Bool.self, forKey: .playerSpoken)
         songLanguage = try c.decodeIfPresent(String.self, forKey: .songLanguage)
-        inferredArtist = try c.decodeIfPresent(String.self, forKey: .inferredArtist)
-        inferredAlbum = try c.decodeIfPresent(String.self, forKey: .inferredAlbum)
-        plainLyrics = try c.decodeIfPresent(String.self, forKey: .plainLyrics)
-        plainLyricsSource = try c.decodeIfPresent(String.self, forKey: .plainLyricsSource)
         durationSecs = try c.decodeIfPresent(Double.self, forKey: .durationSecs)
         resolvedDurationSecs = try c.decodeIfPresent(Double.self, forKey: .resolvedDurationSecs)
         let decision = try? c.decodeIfPresent(EnrichDecisionFields.self, forKey: .lyricsDecision)
@@ -382,10 +454,8 @@ public final class EnrichCacheEntry: Decodable, Sendable {
         }
         lyricsSourcesSkipped = try c.decodeIfPresent([String].self, forKey: .lyricsSourcesSkipped)
         lyricsFillCount = try c.decodeIfPresent(Int.self, forKey: .lyricsFillCount)
-        manualLyrics = try c.decodeIfPresent(Bool.self, forKey: .manualLyrics)
         lyricsScore = try c.decodeIfPresent(Int.self, forKey: .lyricsScore)
         bodyFields = try c.decodeIfPresent(Int.self, forKey: .bodyFields)
-        manualPickSHA = try? c.decodeIfPresent(String.self, forKey: .manualPickSHA)
         reportedTitles = ((try? c.decodeIfPresent([String: ReportedName].self, forKey: .reported)) ?? [:])
             .values.compactMap(\.title)
     }
@@ -2556,6 +2626,8 @@ public enum EnrichCacheReader {
     /// 冷启动那一次整份解码的结果:文件读不出或解不开时 `entries` 为 nil。
     fileprivate struct ColdDecoded: Sendable {
         let entries: [String: EnrichCacheEntry]?
+        /// 分批解码时顺带算好的校验值表;退回整份解码的那次没有,收下之后另算。
+        var fingerprints: EnrichIndexDiff.Fingerprints?
         let data: Data?
     }
 
@@ -2594,6 +2666,10 @@ public enum EnrichCacheReader {
         // 整份按映射读,几十 MB 的文件内容不拷进堆(见 15 章决策 22)。引擎换这份文件一律是新文件改名过来,不会原地截断。
         let work = BoundedWaitBackgroundWork<ColdDecoded>(work: {
             let data = FileIO.read(url, options: .mappedIfSafe)
+            if let data, let (entries, fingerprints) = EnrichIndexDiff.decodeInBatches(data) {
+                FileIO.succeeded("decode", url)
+                return ColdDecoded(entries: entries, fingerprints: fingerprints, data: data)
+            }
             return ColdDecoded(entries: data.flatMap { FileIO.decodeJSON([String: EnrichCacheEntry].self, from: $0, source: url) },
                                data: data)
         }, finished: { decoded in
@@ -2620,7 +2696,8 @@ public enum EnrichCacheReader {
             return
         }
         if waited { coldDecodeAdopted.waited += 1 } else { coldDecodeAdopted.later += 1 }
-        adopt(entries: all, mtime: run.mtime, fromIndex: run.fromIndex, notify: !waited)
+        adopt(entries: all, mtime: run.mtime, fromIndex: run.fromIndex, notify: !waited, fingerprints: decoded.fingerprints)
+        guard decoded.fingerprints == nil else { return }
         // 校验值表在后台按同一份映射算,算好时还是这一代才收下
         let content = contentGeneration
         Task.detached(priority: .utility) {

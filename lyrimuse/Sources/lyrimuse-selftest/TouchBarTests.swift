@@ -1133,8 +1133,8 @@ func runTouchBarTests() {
 
     do {
         let delegate = code(appDir.appendingPathComponent("AppDelegate.swift")) ?? ""
-        expectEqual(delegate.contains("TouchBarLyricsController.shared.start()"), true,
-                    "触控栏: AppDelegate 启动时起控制器")
+        expectEqual(delegate.contains("TouchBarLyricsController.startWhenTouchBarPresent()") && !delegate.contains("TouchBarLyricsController.shared"), true,
+                    "触控栏: AppDelegate 启动时只盯触控栏出没出现,不碰 .shared(一碰就把整套控件建出来)")
     }
 
     // 开关在「歌词显示 › 触控栏」那一段(`currentSection` 的 `case .touchBar:` 分支),不在菜单栏那段;

@@ -207,13 +207,23 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         configureViews()
     }
 
-    /// App 启动时调一次。开关开着、这台 Mac 也有触控栏,就把图标放进功能栏,不自动展开。
-    func start() {
+    private static var waitingForTouchBar: AnyCancellable?
+
+    /// App 启动时调一次。先只盯这台 Mac 有没有触控栏,有了才建控制器:没有触控栏时那一整套控件和订阅用不上。
+    static func startWhenTouchBarPresent() {
+        let availability = TouchBarAvailability.shared
+        // 放到下一拍:@Published 在 willSet 时发布,控制器启动时要读到新值。
+        waitingForTouchBar = availability.$isPresent.first { $0 }.receive(on: DispatchQueue.main)
+            .sink { _ in shared.start() }
+        availability.start()
+    }
+
+    /// 开关开着、这台 Mac 也有触控栏,就把图标放进功能栏,不自动展开。
+    private func start() {
         guard !started else { return }
         started = true
         let settings = AppSettings.shared
         let availability = TouchBarAvailability.shared
-        availability.start()
         // 歌词那一格的宽变了(系统重排、隐藏功能栏、封面 / 三键出没)就重报给按宽度断句。
         lyricsContainer.postsFrameChangedNotifications = true
         widthObserver = NotificationCenter.default

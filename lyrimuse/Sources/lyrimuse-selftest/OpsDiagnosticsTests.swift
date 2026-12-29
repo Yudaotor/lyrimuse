@@ -640,6 +640,15 @@ func runOpsDiagnosticsTests() {
         expectEqual(ownName.count > 15, true, "引擎探针: 用来对照的进程名要比 pbi_comm 的 15 个字符长")
         expectEqual(EngineDaemonProbe.processName(pid: getpid()), ownName, "引擎探针: 读到的是完整进程名、没截成 15 个字符")
         expectEqual(EngineDaemonProbe.daemonPID(names: [ownName]) == nil, true, "引擎探针: 父进程不是 launchd 的同名进程不算")
+        var scans = 0
+        let resolve = { (last: Int32?, alive: Int32?) in
+            EngineDaemonProbe.resolve(last: last, stillDaemon: { $0 == alive }, scan: { scans += 1; return 77 })
+        }
+        expectEqual(resolve(42, 42), 42, "引擎探针: 上次认出的还在就用它")
+        expectEqual(scans, 0, "引擎探针: 上次认出的还在时不扫全机")
+        expectEqual(resolve(42, nil), 77, "引擎探针: 上次那个不是引擎了要重扫")
+        expectEqual(resolve(nil, nil), 77, "引擎探针: 没认出过要扫")
+        expectEqual(scans, 2, "引擎探针: 重扫的次数")
         let engineNames = LyrimuseIdentity.engineProcessNames
         expectEqual(EngineDaemonProbe.isDaemon(ppid: 1, name: "lyrimuse-engine", names: engineNames), true, "引擎探针: launchd 起的引擎认得出")
         expectEqual(EngineDaemonProbe.isDaemon(ppid: 1, name: "collector", names: engineNames), true, "引擎探针: 旧名的引擎也认得出")
@@ -1721,8 +1730,8 @@ func runOpsDiagnosticsTests() {
                     "常驻内存(契约): 冷启动那次整份解析按映射读 —— 读进堆的话每解一次多一份几十 MB 的拷贝")
         expectEqual(sourceBytes(reader, contain: "FileIO.read(url, options: .mappedIfSafe)"), true,
                     "常驻内存(契约): 后台整份解析按映射读")
-        expectEqual(sourceHas(build, "<key>LSEnvironment</key>\n    <dict>\n        <key>MallocLargeCache</key>\n        <string>0</string>"), true,
-                    "常驻内存(契约): Info.plist 关掉 malloc 的大块缓存 —— 不关的话解完索引释放的大块攒着算进占用")
+        expectEqual(sourceHas(build, "<key>LSEnvironment</key>\n    <dict>\n        <key>MallocLargeCache</key>\n        <string>0</string>\n        <key>MallocSpaceEfficient</key>\n        <string>1</string>"), true,
+                    "常驻内存(契约): Info.plist 让 malloc 按省内存的方式分配,并关掉 malloc 的大块缓存 —— 不关的话解完索引释放的大块攒着算进占用")
     }
 
     // ---- 缓存索引整份重解的节奏(15 章决策 23)----
@@ -1772,6 +1781,21 @@ func runOpsDiagnosticsTests() {
         expectEqual(leanBit.hasLyrics, true, "主歌词不常驻: 主缓存不带主歌词时按位图的主歌词位(32)判")
         expectEqual(EnrichCacheReader.betterEntry(leanWith, leanWithout, "b", "a"), true,
                     "主歌词不常驻: 精简条目没解主歌词,宽松胜者照样是有词的那条(同引擎 betterEnrichEntry)")
+
+        // 稀有字段拆在按需建的小对象里(15 章决策 222):单独出现时也要读得出来,名单跟解码那几行一个不差。
+        let lone = entry(#"{"cover_url":"https://a/b.jpg","motion_cover_for":"https://a/b.jpg","soda_url":"https://s/1"}"#)
+        expectEqual([lone.sodaURL, lone.motionCoverFor, lone.kkboxURL], ["https://s/1", "https://a/b.jpg", nil],
+                    "稀有字段: 条目里只有一个稀有字段也读得出来,没有的照旧是 nil")
+        expectEqual([entry(#"{"motion_cover_for":"x"}"#).motionCoverFor, entry(#"{"cover_url":"y"}"#).motionCoverFor], ["x", nil],
+                    "稀有字段: 动态封面的归属地址跟封面不同或没有时照原样")
+        let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore")
+        if let reader = try? String(contentsOf: core.appendingPathComponent("Local/EnrichCacheReader.swift"), encoding: .utf8) {
+            let rare = sourceBody("private final class Rare: Sendable", in: reader).components(separatedBy: "init(_ c:")
+            let decoded = Set((rare.last ?? "").matches(of: #/forKey: \.(\w+)\)/#).map { String($0.output.1) })
+            let listed = Set((rare.first?.components(separatedBy: "static let keys").last ?? "").matches(of: #/\.(\w+)/#).map { String($0.output.1) })
+            expectEqual(decoded.isEmpty, false, "稀有字段(契约): 找得到解码那几行")
+            expectEqual(decoded.symmetricDifference(listed).sorted(), [], "稀有字段(契约): keys 跟解码的字段一个不差")
+        }
 
         let lrcHans = """
         [00:00.50]作词 : 方大同
@@ -1852,6 +1876,18 @@ func runOpsDiagnosticsTests() {
             #""y\u0026z|4|":{"ts":1},"x|5|a":{"ts":3}}"#
         let inc = EnrichIndexDiff.incremental(data(b), entries: base.entries, fingerprints: baseFP)
         let full = EnrichIndexDiff.full(data(b))
+        // 每条一批跟全部一批结果一样;哪条解不开、有重名的 key 就整个不给,由调用方整份解。
+        for size in [1, 90, 1 << 19] {
+            let parts = EnrichIndexDiff.decodeInBatches(data(b), batchBytes: size)
+            expectEqual(parts.map { Set($0.entries.keys) }, ["x|1|a", "x|2|a", "y&z|4|", "x|5|a"], "分批解码: 每批 \(size) 字节,条目一条不少")
+            expectEqual(parts?.fingerprints != nil && parts?.fingerprints == EnrichIndexDiff.fingerprints(of: data(b)), true,
+                        "分批解码: 每批 \(size) 字节,校验值表跟单独算的一样")
+            expectEqual(parts?.entries["x|2|a"]?.coverURL, "c2", "分批解码: 每批 \(size) 字节,内容对得上")
+        }
+        for bad in [#"{"a":{"ts":1},"b":{"ts":"x"}}"#, #"{"a":{"ts":1},"a":{"ts":2}}"#, #"{"a":{"ts":1}"#] {
+            expectEqual(EnrichIndexDiff.decodeInBatches(data(bad), batchBytes: 1) == nil, true, "分批解码: \(bad) 整个不给")
+        }
+        expectEqual(EnrichIndexDiff.decodeInBatches(data("{}"))?.entries.count, 0, "分批解码: 空库给空字典")
         expectEqual(inc?.changedKeys, ["x|1|a", "x|2|a", "x|3|a", "x|5|a"], "增量采纳: 改了 / 新增 / 删掉的 key 都认出来")
         expectEqual(inc?.fingerprints != nil && inc?.fingerprints == full?.fingerprints, true,
                     "增量采纳: 校验值表跟整份解码算出来的一样")

@@ -392,8 +392,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotchMirrorManager.start()
         // 「锁屏时显示」:锁屏时另摆一份灵动岛到锁屏之上,同样不碰 `.shared`。
         NotchLockScreenPresenter.start()
-        // 触控栏歌词(默认关,设置 › 歌词显示 › 触控栏)。开着就把图标放进功能栏。
-        TouchBarLyricsController.shared.start()
+        // 触控栏歌词(默认关,设置 › 歌词显示 › 触控栏)。没有触控栏时只盯着它出没出现,不建控制器。
+        TouchBarLyricsController.startWhenTouchBarPresent()
         // 实时活动(默认关,macOS 27.3 起)。上次没来得及结束的那条也在这里接管。
         LiveActivityController.shared.start()
         // PlaybackCoordinator.shared.start() / MenuBarStatusItem.shared.start() 在上面 BrowserAutomationPermission

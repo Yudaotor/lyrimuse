@@ -42,9 +42,54 @@ public enum EnrichIndexDiff {
 
     /// 整份解码,顺带算出校验值表。
     public static func full(_ data: Data) -> Refresh? {
+        if let (entries, fingerprints) = decodeInBatches(data) {
+            return Refresh(entries: entries, fingerprints: fingerprints, changedKeys: nil,
+                           derivedInputsChanged: true, aliasInputsChanged: true)
+        }
         guard let all = try? JSONDecoder().decode([String: EnrichCacheEntry].self, from: data) else { return nil }
         return Refresh(entries: all, fingerprints: fingerprints(of: data), changedKeys: nil,
                        derivedInputsChanged: true, aliasInputsChanged: true)
+    }
+
+    /// 整份解码,但每次只交给 JSONDecoder 约 `batchBytes` 字节:它给整段 JSON 建的中间表比原文还大,几万条的库一次解完
+    /// 会多占上百 MB(15 章决策 222)。切不开、有重名的 key、哪一段解不开时给 nil,由调用方整份交给它解。
+    public static func decodeInBatches(
+        _ data: Data, batchBytes: Int = 1 << 19
+    ) -> (entries: [String: EnrichCacheEntry], fingerprints: Fingerprints)? {
+        data.withUnsafeBytes { raw -> (entries: [String: EnrichCacheEntry], fingerprints: Fingerprints)? in
+            guard let slots = slots(raw) else { return nil }
+            var entries: [String: EnrichCacheEntry] = [:]
+            var values: [Sum: Sum] = [:]
+            var keys: [Sum: String] = [:]
+            entries.reserveCapacity(slots.count)
+            values.reserveCapacity(slots.count)
+            keys.reserveCapacity(slots.count)
+            var start = 0
+            while start < slots.count {
+                var end = start + 1
+                while end < slots.count, slots[end].value.upperBound - slots[start].key.lowerBound <= batchBytes { end += 1 }
+                let batch = slots[start..<end]
+                let decoded = autoreleasepool { () -> Bool in
+                    var text = Data(capacity: batch.last!.value.upperBound - batch.first!.key.lowerBound + 2)
+                    text.append(0x7B)
+                    text.append(contentsOf: UnsafeRawBufferPointer(rebasing: raw[batch.first!.key.lowerBound..<batch.last!.value.upperBound]))
+                    text.append(0x7D)
+                    guard let part = try? JSONDecoder().decode([String: EnrichCacheEntry].self, from: text) else { return false }
+                    for s in batch {
+                        // 校验值表里的 key 跟条目字典共用一份字符串
+                        guard let name = decodeKey(raw, s.key), let at = part.index(forKey: name) else { return false }
+                        let (key, entry) = part[at]
+                        guard entries.updateValue(entry, forKey: key) == nil,
+                              values.updateValue(s.valueSum, forKey: s.keySum) == nil else { return false }
+                        keys[s.keySum] = key
+                    }
+                    return true
+                }
+                guard decoded else { return nil }
+                start = end
+            }
+            return (entries, Fingerprints(values: values, keys: keys))
+        }
     }
 
     /// 一版文件的校验值表;切不开、或者有两条 key 解码后相同时给 nil。

@@ -165,7 +165,9 @@ public enum GeckoBrowsers {
         for dir in dirs {
             let apps = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
             for app in apps where app.pathExtension == "app" {
-                guard let id = Bundle(url: app)?.bundleIdentifier, found[id] == nil,
+                // 先看有没有 application.ini:`Bundle(url:)` 建过就一直留在进程里,不为每个装着的 App 都建一个。
+                guard fm.fileExists(atPath: applicationINI(in: app).path),
+                      let id = Bundle(url: app)?.bundleIdentifier, found[id] == nil,
                       let browser = read(appURL: app, bundleID: id) else { continue }
                 found[id] = browser
             }
@@ -173,7 +175,6 @@ public enum GeckoBrowsers {
         let scanned = Set(found.values.map(\.appPath))
         for path in runningAppPaths().subtracting(scanned).sorted() {
             let url = URL(fileURLWithPath: path)
-            // 先看有没有 application.ini:在跑的 App 有一两百个,不为每个都读一遍 Info.plist。
             guard fm.fileExists(atPath: applicationINI(in: url).path),
                   let id = Bundle(url: url)?.bundleIdentifier, found[id] == nil,
                   let browser = read(appURL: url, bundleID: id) else { continue }

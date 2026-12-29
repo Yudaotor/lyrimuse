@@ -73,7 +73,7 @@ public enum LyrimusePaths {
     public static var home: URL { FileManager.default.homeDirectoryForCurrentUser }
 
     /// 数据目录的新旧位置与缓存目录(见 `StorageLayout`)。
-    public static var storageRoots: StorageLayout.Roots { StorageLayout.roots(home: home) }
+    public static let storageRoots = StorageLayout.roots(home: home)
 
     /// 数据目录,通常是 `~/Library/Application Support/<bundle id>`。config.json、features、enrich 缓存、歌词、设备封面、
     /// 收听日志、状态文件、单实例锁都在它下面;引擎侧用同一个目录(见 `engineEnvironment`)。进程里第一次用到时定下来、之后不变:

@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import os
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
@@ -8,18 +9,33 @@ import LyrimuseCoreLyrics
 /// 常驻进程认法:进程名是引擎的名字(新名或兼容的旧名)、父进程是 launchd(pid 1)。App 自己起的一次性子命令
 /// (healthcheck、search-lyrics 这些)进程名一样,但父进程是 App,不算。
 public enum EngineDaemonProbe {
-    /// 引擎常驻进程的 pid;没有返回 nil。一次 `proc_listallpids` 加每个进程一次 `proc_pidinfo`,亚毫秒级。
+    /// 引擎常驻进程的 pid;没有返回 nil。放歌时每 2 秒问一次:先看上次认出的那个还是不是(一次 `proc_pidinfo`),不是了才扫全机。
     public static func daemonPID(names: [String] = LyrimuseIdentity.engineProcessNames) -> Int32? {
+        let pid = resolve(last: lastPID.withLock { $0 }, stillDaemon: { isDaemon(pid: $0, names: names) }, scan: { scan(names: names) })
+        lastPID.withLock { $0 = pid }
+        return pid
+    }
+
+    /// 上次认出的 pid 还是引擎就用它,否则扫一遍。纯函数,selftest 覆盖。
+    public static func resolve(last: Int32?, stillDaemon: (Int32) -> Bool, scan: () -> Int32?) -> Int32? {
+        if let last, stillDaemon(last) { return last }
+        return scan()
+    }
+
+    private static let lastPID = OSAllocatedUnfairLock<Int32?>(initialState: nil)
+
+    private static func isDaemon(pid: Int32, names: [String]) -> Bool {
+        bsdInfo(pid).map { isDaemon(ppid: $0.pbi_ppid, name: processName($0), names: names) } ?? false
+    }
+
+    /// 一次 `proc_listallpids` 加每个进程一次 `proc_pidinfo`。
+    private static func scan(names: [String]) -> Int32? {
         let count = proc_listallpids(nil, 0)
         guard count > 0 else { return nil }
         var pids = [pid_t](repeating: 0, count: Int(count) + 64)
         let filled = pids.withUnsafeMutableBytes { proc_listallpids($0.baseAddress, Int32($0.count)) }
         guard filled > 0 else { return nil }
-        for pid in pids.prefix(Int(filled)) where pid > 0 {
-            guard let info = bsdInfo(pid) else { continue }
-            if isDaemon(ppid: info.pbi_ppid, name: processName(info), names: names) { return pid }
-        }
-        return nil
+        return pids.prefix(Int(filled)).first { $0 > 0 && isDaemon(pid: $0, names: names) }
     }
 
     /// 是不是引擎的常驻进程:父进程是 launchd、进程名在 `names` 里。纯函数,selftest 覆盖。

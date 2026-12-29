@@ -41,7 +41,7 @@ final class TouchBarAvailability: ObservableObject {
 
     private init() {}
 
-    /// App 启动时由 `TouchBarLyricsController.start()` 调一次。
+    /// App 启动时由 `TouchBarLyricsController.startWhenTouchBarPresent()` 调一次。
     func start() {
         guard !started else { return }
         started = true
