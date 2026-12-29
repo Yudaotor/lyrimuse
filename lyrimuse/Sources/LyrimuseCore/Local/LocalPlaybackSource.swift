@@ -1030,16 +1030,20 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// Plexamp 新起一首(界面点播、经它的播放器接口点播):「在放、进度 0」一帧报齐、没有更早的在放信号,声音却比这个锚点早
     /// `plexampFreshStartLeadSecs` 左右。上一首放到头接过来的(自然连播)锚点反而早于声音,交给 `carriesGaplessLead` 那条估,
-    /// 这里不补;锚点不是 0 的(从某个位置点播)不补。只有 Electron 那一代(4.13 及以前)这样,4.50 起(Tauri)新起一首的锚点
-    /// 只早约 0.1 秒、不补。见 02 章决策 242。纯函数,selftest 直接覆盖。
+    /// 这里不补;锚点过了 `plexampFreshStartMaxElapsedSecs` 的(从某个位置点播)不补。只有 Electron 那一代(4.13 及以前)这样,4.50 起(Tauri)新起一首的锚点
+    /// 只早约 0.1 秒、不补。`direct` 是在放着按下一首换过来的,锚点反而早,往回扣(见 PlexampSkipStart)。见 02 章决策 242、465。纯函数,selftest 直接覆盖。
     public nonisolated static func plexampFreshStartLead(bundleID: String?, anchorElapsed: Double?, previousPlayedToEnd: Bool,
-                                                         electron: Bool) -> Double {
-        guard bundleID == PlaybackPlayer.plexamp.bundleIdentifier, electron, anchorElapsed == 0, !previousPlayedToEnd else { return 0 }
-        return plexampFreshStartLeadSecs
+                                                         electron: Bool, direct: Bool = false) -> Double {
+        guard bundleID == PlaybackPlayer.plexamp.bundleIdentifier, electron, !previousPlayedToEnd, let anchorElapsed,
+              anchorElapsed >= 0, anchorElapsed <= plexampFreshStartMaxElapsedSecs else { return 0 }
+        return direct ? -PlexampSkipStart.leadSecs : plexampFreshStartLeadSecs
     }
 
     /// 见 plexampFreshStartLead。咔哒文件对出声,界面点播晚 0.44 秒、接口点播晚 0.39 秒。
     public nonisolated static let plexampFreshStartLeadSecs: Double = 0.4
+
+    /// 新起一首的锚点有时带着 0.05 秒,一样晚(咔哒文件对出声晚 0.37 秒)。
+    public nonisolated static let plexampFreshStartMaxElapsedSecs: Double = 0.1
 
     /// Plexamp 自然连播:回绕重估之后这么久之内换了歌名,算同一次自然过渡(实测歌名晚 0.5 秒左右到)。纯函数,selftest 覆盖。
     public nonisolated static func plexampRenameFollowsWrap(wrapAt: Date, now: Date) -> Bool {
@@ -1456,12 +1460,12 @@ public final class LocalPlaybackSource: ObservableObject {
         return lateResumeAt != adopted
     }
 
-    /// 漏了开播那一行、由轮询补记起点的三个播放器(iPad 版网易云、iPad 版酷狗、酷狗概念版):换歌那一拍读到时锚点刚打下、还不能认,
+    /// 漏了开播那一行、由轮询补记起点的播放器(iPad 版网易云、iPad 版酷狗、酷狗概念版、foobar2000):换歌那一拍读到时锚点刚打下、还不能认,
     /// 下一拍才认出来往前补,同一份锚点的读数因此往前跳一截,差在伺服门槛附近、要好几拍才追平,读到就对齐一次。只认开播那份锚点
     /// (进度不超过 `polledStartMaxAnchorElapsed`,酷狗概念版连同随后那份准的)、开播头几秒、往前跳的。见 02 章决策 464。纯函数,selftest 覆盖。
     public nonisolated static func alignsPolledStart(client: String?, anchorElapsed: Double?, reported: Double, predicted: Double) -> Bool {
         guard client == NetEaseIPadNowPlaying.bundleID || client == KugouIPadNowPlaying.bundleID
-                || client == KugouLiteNowPlaying.bundleID,
+                || client == KugouLiteNowPlaying.bundleID || client.map(CoverStartAnchor.players.contains) == true,
               let anchorElapsed, reported <= polledStartAlignMaxReported else { return false }
         let maxAnchorElapsed = client == KugouLiteNowPlaying.bundleID ? polledStartMaxFollowElapsed : polledStartMaxAnchorElapsed
         return anchorElapsed <= maxAnchorElapsed && polledStartJumpSecs.contains(reported - predicted)
@@ -1473,7 +1477,7 @@ public final class LocalPlaybackSource: ObservableObject {
     nonisolated static let polledStartMaxFollowElapsed: Double = 2
     /// 读数到这里为止算开播头几秒(轮询约 2 秒一次,留到第三拍)。
     nonisolated static let polledStartAlignMaxReported: Double = 6
-    /// 补量让读数往前跳多少(三家补 0.3~0.56 秒,两头各留约 0.1)。
+    /// 补量让读数往前跳多少(五家补 0.3~0.56 秒,两头各留约 0.1)。
     nonisolated static let polledStartJumpSecs: ClosedRange<Double> = 0.2...0.7
 
     /// 冻结检测:曲目/广告结尾 Spotify 会把 MediaRemote 锚点冻住 ——
@@ -3327,7 +3331,8 @@ public final class LocalPlaybackSource: ObservableObject {
                         bundleID: lastSnapshot?.bundleIdentifier, anchorElapsed: anchorElapsedTime,
                         previousPlayedToEnd: previousPlayedToEnd || plexampFollowsWrap,
                         electron: lastSnapshot?.bundleIdentifier == PlaybackPlayer.plexamp.bundleIdentifier
-                            && PlexampPlayerAPI.isElectronBuild(pid: lastSnapshot?.processIdentifier))
+                            && PlexampPlayerAPI.isElectronBuild(pid: lastSnapshot?.processIdentifier),
+                        direct: PlexampSkipStart.isDirect(title: lastSnapshot?.title, artist: lastSnapshot?.artist, album: lastSnapshot?.album))
                 if let bundle = lastSnapshot?.bundleIdentifier,
                    bundle == PlaybackPlayer.qqMusic.bundleIdentifier || Self.lateStartAnchorPlayers.contains(bundle)
                     || bundle == PlaybackPlayer.plexamp.bundleIdentifier {

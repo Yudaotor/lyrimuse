@@ -9,7 +9,7 @@ import os
 // 场景里的数字取自 02 章记录的真机样本。
 
 @MainActor
-private final class ReplayRig {
+final class ReplayRig {
     let defaults: UserDefaults
     var biasWrites: [PositionBiasRecord] = []
     /// 开播晚到锚点补量的持久化(跟酷狗共用的那份文件):重启后把上一个 rig 的 store 搬过来模拟文件还在。

@@ -123,6 +123,19 @@ public enum RadioTrackClock {
         return min(gap, maxStartSeed)
     }
 
+    /// 两拍轮询隔得比这久就不拿中点估换歌时刻:中间可能休眠过。
+    public static let estimateMaxGap: TimeInterval = 6
+
+    /// 事件流没报过这次换歌(`observed` 为 nil)时估的换歌时刻:上一拍还在放别的歌,换歌就在两拍之间,取中点,误差不超过间隔的一半。
+    /// 报过的照用报的;第一次见到的歌、上一拍停着、隔得太久的没法估,为 nil。纯函数,selftest 覆盖。见 02 章决策 465。
+    public static func startedAt(observed: Date?, previous: State?, trackKey: String, now: Date) -> Date? {
+        if let observed { return observed }
+        guard let previous, previous.trackKey != trackKey, previous.playing else { return nil }
+        let gap = now.timeIntervalSince(previous.tickedAt)
+        guard gap > 0, gap <= estimateMaxGap else { return nil }
+        return now.addingTimeInterval(-gap / 2)
+    }
+
     // MARK: - 报单曲位置的电台
 
     /// 换歌那一拍系统锚点最多多旧还算「换歌时新打的」。整档节目口径的台换歌时常常不重打锚点(锚点是几百秒前的)。

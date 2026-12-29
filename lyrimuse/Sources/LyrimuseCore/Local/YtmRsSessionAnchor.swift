@@ -98,6 +98,8 @@ public enum YtmRsSessionAnchor {
     public static let carriedMinElapsedSecs: Double = 1
     /// 没有换会话那一帧时,无缝接上下一首、循环回到开头、出声时补上时长的 0 秒锚点比真起点晚多少(实测 0.49~0.55 秒)。
     public static let wrapLeadSecs: Double = 0.5
+    /// 漏了换会话那一帧时,后面那份 0 秒锚点比真起点晚多少(比出声实测晚 0.41~0.46 秒,换会话那一帧早 0.08~0.12 秒)。
+    public static let missedFrameLeadSecs: Double = 0.5
     /// 上一份锚点推到此刻离它的时长不到这么多,才算放到了曲尾。
     public static let wrapNearEndSecs: Double = 1.5
 
@@ -187,6 +189,13 @@ public enum YtmRsSessionAnchor {
         (last.duration ?? 0) <= 0 && (duration ?? 0) > 0
     }
 
+    /// 换到别的歌,之后却没见过换会话那一帧:媒体事件流漏了那一行、轮询也没赶上,只见到后面晚的那份锚点。点播、切歌都会先发那一帧,
+    /// 所以没见过就是漏了。没有上一份锚点的(刚启动、刚停过)分不出来,不算。纯函数,selftest 覆盖。见 02 章决策 465。
+    public static func missedSessionFrame(identity: String, at: Double, state: State) -> Bool {
+        guard let last = state.anchor, last.identity != identity, at > last.rawAt else { return false }
+        return !(state.resetAt.map { $0 > last.rawAt } ?? false)
+    }
+
     /// 这一帧要不要先问带没带封面:在走、位置 0、跟上一份同一首、上一份还没出声、中间没换过会话也没补上时长、时刻不同。纯函数,selftest 覆盖。
     public static func needsArtwork(identity: String, moving: Bool, elapsed: Double?, at: Double?, duration: Double? = nil,
                                     state: State) -> Bool {
@@ -236,6 +245,8 @@ public enum YtmRsSessionAnchor {
             } else if let last = state.anchor, let length = last.duration, length > 0, at > last.rawAt,
                       last.elapsed + (at - last.rawAt) >= length - wrapNearEndSecs {
                 shifted = at - wrapLeadSecs
+            } else if missedSessionFrame(identity: identity, at: at, state: state) {
+                shifted = at - missedFrameLeadSecs
             }
         }
         return (elapsed, shifted, State(anchor: Anchor(identity: identity, elapsed: elapsed, rawAt: at, at: shifted, duration: duration,

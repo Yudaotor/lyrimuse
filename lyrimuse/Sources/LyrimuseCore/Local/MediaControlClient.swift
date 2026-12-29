@@ -2177,10 +2177,14 @@ public enum MediaControlClient {
             let plexamp = PlexampSessionAnchor.filled(
                 bundleID: bundleIdentifier, pid: processIdentifier, identity: [title ?? "", artist ?? "", album ?? ""].joined(separator: "|"),
                 playing: playing, elapsed: names.elapsed, timestamp: reportedTimestamp, rate: kugou.rate)
+            // foobar2000 只见到挂上封面后重报的那份开播锚点时往前挪(见 CoverStartAnchor)。
+            let coverStart = CoverStartAnchor.shifted(
+                bundleID: bundleIdentifier, title: title, artist: artist, album: album, playing: playing,
+                elapsed: plexamp.elapsed, timestamp: plexamp.timestamp, rate: plexamp.rate)
             // MyGo 开始出声那一刻报的锚点按它的混音缓冲和设备延迟往后挪(见 MyGoSessionAnchor)。
             let mygo = MyGoSessionAnchor.filled(
                 bundleID: bundleIdentifier, identity: [title ?? "", artist ?? "", album ?? ""].joined(separator: "|"),
-                playing: playing, elapsed: plexamp.elapsed, timestamp: plexamp.timestamp, rate: plexamp.rate)
+                playing: playing, elapsed: plexamp.elapsed, timestamp: coverStart, rate: plexamp.rate)
             // ytm-rs 换歌、循环回到开头时晚半秒才补的开播锚点挪回真起点,带过来的旧钟不当位置(见 YtmRsSessionAnchor)。
             let ytmRs = YtmRsSessionAnchor.filled(
                 bundleID: bundleIdentifier, identity: [title ?? "", artist ?? "", album ?? ""].joined(separator: "|"),
@@ -3456,6 +3460,21 @@ public enum MediaControlClient {
         return ask()
     }
 
+    /// `bundleID` 那一家时刻是 `anchorAt` 的那一份系统会话带没带真封面(登记在案的占位图不算,见 `CoverStartAnchor`)。报的已经是别的时刻、
+    /// 别的 App,或者没问到,都是 nil。
+    static func sessionHasRealCover(bundleID: String, anchorAt: Double) -> Bool? {
+        guard let r = artworkServer.request("now micros", timeout: ytmRsArtworkTimeout), r.succeeded else { return nil }
+        return sessionHasRealCover(payload: r.stdout, bundleID: bundleID, anchorAt: anchorAt)
+    }
+
+    /// 同上的解读部分,纯函数,selftest 覆盖。
+    public static func sessionHasRealCover(payload: Data, bundleID: String, anchorAt: Double) -> Bool? {
+        guard let raw = try? JSONDecoder().decode(YtmRsArtworkPayload.self, from: payload), raw.bundleIdentifier == bundleID,
+              let micros = raw.timestampEpochMicros, MediaControlMicros.sameSeconds(micros / 1_000_000, anchorAt) else { return nil }
+        guard let image = artworkImageData(base64: raw.artworkData) else { return false }
+        return !KnownPlaceholderArtwork.isPlaceholder(image)
+    }
+
     private struct YtmRsArtworkPayload: Decodable {
         let bundleIdentifier: String?
         let timestampEpochMicros: Double?
@@ -4512,6 +4531,18 @@ public enum MediaControlClient {
         return max(0, elapsedTime)
     }
 
+    /// Pear Desktop 放着时跳到还没缓冲的位置:先报一份在放、速率 0 的新位置,缓冲好了(实测 1.9~3.8 秒)才报速率 1 的。返回该停住的位置。
+    /// 位置 0 的不算:开播固定先报一份速率 0,约 0.53 秒后再报速率 1,前一份才准。停着的不算,暂停照原来的规则走。
+    /// 纯函数,selftest 直接覆盖。见 02 章决策 465。
+    public nonisolated static func pearStallPosition(
+        bundleID: String?, playing: Bool?, playbackRate: Double?, elapsedTime: Double?
+    ) -> Double? {
+        guard bundleID == PlaybackPlayer.pearDesktop.bundleIdentifier, playing == true, playbackRate == 0,
+              let elapsedTime, elapsedTime > pearStallMinElapsedSecs else { return nil }
+        return elapsedTime
+    }
+    public nonisolated static let pearStallMinElapsedSecs: Double = 0.1
+
     private static let webStallLogLock = NSLock()
     nonisolated(unsafe) private static var lastLoggedWebStallKey: String?
     /// 同一个锚点只记一行。
@@ -4723,11 +4754,12 @@ public enum MediaControlClient {
     /// `startFrame`:进度从 0(或没报)补成固定提前量的开播那一份,同一首从头再放也逐 ms 相等:按 0 那条的窗口算,过了窗口就是真的
     /// 又开播一次。iPad 版网易云见 `NetEaseIPadNowPlaying.isStartFrame`(02 章决策 407),VOX 见 `VoxPlayerInfo.isStartFrame`(02 章决策 408)。
     /// `movedStartFrame`:iPad 版酷狗、酷狗概念版认成晚到、往前挪过的开播锚点(见 02 章决策 464)。
+    /// `coverStartMoved`:foobar2000 这一首的开播锚点往前挪过(见 `CoverStartAnchor`),比留着的那份更早的就是挪过的,采信。
     /// `pausedAt`:停在这个进度的那份暂停帧的时刻,只有 `resumesFromPausedElapsed` 的播放器给(`resumedPausedAnchorAt`)。
     public nonisolated static func isStaleAnchorRepublish(
         last: PlayingAnchor?, track: String, elapsed: Double?, timestamp: String?, duration: Double?,
         bundleID: String?, now: Date, startFrame: Bool = false, lateResumeFrame: Bool = false,
-        movedStartFrame: Bool = false, ownSeek: OwnSeek? = nil, pausedAt: Date? = nil
+        movedStartFrame: Bool = false, coverStartMoved: Bool = false, ownSeek: OwnSeek? = nil, pausedAt: Date? = nil
     ) -> Bool {
         guard let last, let elapsed, let timestamp, last.track == track, last.timestamp != timestamp else { return false }
         if isFoobarArtworkRepublish(last: last, elapsed: elapsed, timestamp: timestamp, bundleID: bundleID) { return true }
@@ -4749,6 +4781,9 @@ public enum MediaControlClient {
         if bundleID == SpotubePlayerInfo.bundleID { return false }
         // ytm-rs 重发的开播锚点在解码时已经换成同一份时刻(见 YtmRsSessionAnchor),到这里时刻不同的是真的又开播一次。
         if bundleID == PlaybackPlayer.ytmRs.bundleIdentifier, elapsed <= YtmRsSessionAnchor.startMaxElapsedSecs { return false }
+        // Plexamp 只在跳转后约 0.53 秒重发;隔得更久还逐毫秒相同的开播锚点(常是 0.05)是同一首又从头放(见 02 章决策 465)。
+        if bundleID == PlaybackPlayer.plexamp.bundleIdentifier, elapsed > 0, elapsed <= plexampRestartMaxElapsedSecs,
+           republishGapSeconds(last: last, timestamp: timestamp, now: now) > plexampRepublishWindowSecs { return false }
         // Reamp 没跟上的那份挪过之后时刻更早(见 ReampSessionAnchor);轮询可能先读到没挪的,重发的只会更晚。
         if ReampSessionAnchor.isMoved(bundleID: bundleID, from: last.timestamp, to: timestamp) { return false }
         // iPad 版酷狗恢复那一帧早、晚锚点挪过之后才是真起点:比保留的那份晚、在补来的窗口之内就采信(见 02 章决策 292)。
@@ -4758,6 +4793,9 @@ public enum MediaControlClient {
         }
         // 头一眼读到时还不能认、下一拍才往前挪的开播锚点:挪过的时刻更早,重发的只会更晚。
         if elapsed > 0, movedStartFrame, let newTS = parseTimestamp(timestamp), let oldTS = parseTimestamp(last.timestamp), newTS < oldTS {
+            return false
+        }
+        if coverStartMoved, let newTS = parseTimestamp(timestamp), let oldTS = parseTimestamp(last.timestamp), newTS < oldTS {
             return false
         }
         if elapsed > 0, startFrame, republishGapSeconds(last: last, timestamp: timestamp, now: now) > zeroAnchorRepublishWindowSecs {
@@ -4774,6 +4812,10 @@ public enum MediaControlClient {
         }
         return true
     }
+
+    /// 见 `isStaleAnchorRepublish` 里 Plexamp 那条。
+    public nonisolated static let plexampRestartMaxElapsedSecs: Double = 0.5
+    public nonisolated static let plexampRepublishWindowSecs: TimeInterval = 1.5
 
     /// 恢复播放时锚点进度跟暂停帧逐毫秒相同、只换时刻的播放器,按报会话的那个 bundle id 记。它们先翻成在放、锚点还是暂停帧,
     /// 隔几毫秒到几十毫秒才换上新时刻;中间读到一次,暂停帧就被记成在放的锚点。只登记录制里核过新时刻才对的:ytm-rs 短停后补来的
@@ -4866,18 +4908,19 @@ public enum MediaControlClient {
 
     /// foobar2000 拿到这一首的封面时把整份会话重设一遍,开播锚点跟着重报:位置是 0 或零点几秒,时刻换成那一刻,
     /// 推出来的起播点比第一份晚约半秒,第一份才对得上出声。位置为 0 的那种由 `republishesZeroAnchor` 那条认,
-    /// 这里认不为 0 的:上一份是开播锚点(0 秒),这一份位置不到 `foobarRepublishMaxElapsed`、推出来的起播点晚了
-    /// 不到 `foobarRepublishMaxShift`。只对 foobar2000,见 02 章决策 206。纯函数,selftest 覆盖。
+    /// 这里认不为 0 的:上一份是开播锚点(点播、切歌是 0 秒,自然连播实测 0.11~0.15 秒),这一份位置没往回走、不到
+    /// `foobarRepublishMaxElapsed`,推出来的起播点晚了不到 `foobarRepublishMaxShift`。只对 foobar2000,见 02 章决策 206、465。
+    /// 纯函数,selftest 覆盖。
     public nonisolated static func isFoobarArtworkRepublish(last: PlayingAnchor, elapsed: Double, timestamp: String,
                                                             bundleID: String?) -> Bool {
-        guard bundleID == PlaybackPlayer.foobar2000.bundleIdentifier, last.elapsed <= 0, elapsed > 0,
-              elapsed < foobarRepublishMaxElapsed,
+        guard bundleID == PlaybackPlayer.foobar2000.bundleIdentifier, elapsed > 0,
+              elapsed >= last.elapsed, elapsed < foobarRepublishMaxElapsed,
               let newTS = parseTimestamp(timestamp), let oldTS = parseTimestamp(last.timestamp) else { return false }
-        let shift = newTS.timeIntervalSince(oldTS) - elapsed
+        let shift = newTS.timeIntervalSince(oldTS) - (elapsed - max(0, last.elapsed))
         return shift > 0 && shift < foobarRepublishMaxShift
     }
 
-    /// 见 `isFoobarArtworkRepublish`。实测重报那份的位置 0~0.08 秒、推出的起播点晚 0.54~0.55 秒。
+    /// 见 `isFoobarArtworkRepublish`。实测重报那份的位置 0~0.16 秒、推出的起播点晚 0.53~0.55 秒。
     public static let foobarRepublishMaxElapsed: Double = 0.3
     public static let foobarRepublishMaxShift: TimeInterval = 1.5
 
@@ -4944,6 +4987,7 @@ public enum MediaControlClient {
                                   lateResumeFrame: KugouIPadNowPlaying.isLateResumeFrame(parseTimestamp(timestamp)),
                                   movedStartFrame: KugouIPadNowPlaying.isLateStartFrame(parseTimestamp(timestamp))
                                       || KugouLiteNowPlaying.isMissedStartFrame(parseTimestamp(timestamp)),
+                                  coverStartMoved: CoverStartAnchor.isMoved(bundleID: reportedBundleID),
                                   ownSeek: lastOwnSeek, pausedAt: pausedAt) {
             if lastIgnoredRepublishTimestamp != timestamp {
                 lastIgnoredRepublishTimestamp = timestamp
@@ -5104,6 +5148,8 @@ public enum MediaControlClient {
         // 网页播放器卡在缓冲:位置停在锚点上,在放、暂停都一样(见 webStallPosition)。
         let webStall = Self.webStallPosition(bundleID: raw.bundleIdentifier, playbackRate: raw.playbackRate,
                                              elapsedTime: raw.elapsedTime)
+            ?? Self.pearStallPosition(bundleID: raw.bundleIdentifier, playing: playing, playbackRate: raw.playbackRate,
+                                      elapsedTime: raw.elapsedTime)
         // 播放中的锚点先过一道"陈旧重发"判定(见 isStaleAnchorRepublish):命中就按原锚点时刻外推。
         var republishedAnchorInstant: Date?
         if playing == true, webStall == nil, let timestampDate, let elapsedRaw = raw.elapsedTime, let timestampString = raw.timestamp {
@@ -5555,7 +5601,9 @@ public enum MediaControlClient {
                 reportedDuration: reportedDuration)
             : nil
         let next = RadioTrackClock.advance(radioClockState, trackKey: trackKey, playing: playing, now: now,
-                                           startedAt: startedAt, perTrackSeed: perTrack,
+                                           startedAt: RadioTrackClock.startedAt(
+                                               observed: startedAt, previous: radioClockState, trackKey: trackKey, now: now),
+                                           perTrackSeed: perTrack,
                                            systemPosition: systemPosition)
         // 只在起表那一拍打一行:换歌是低频事件,而"播种了多少"是这套机制唯一看得见的产物 —— 没有它,
         // 链路断掉(startedAt 恒 nil、key 对不上)只会安静地退回从 0 起,表现成"整首歌恒慢一点"。

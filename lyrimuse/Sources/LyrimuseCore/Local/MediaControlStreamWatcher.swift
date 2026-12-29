@@ -268,6 +268,8 @@ public final class MediaControlStreamWatcher {
             ReampSessionAnchor.noteStreamLine(merged: digest.merged, wasPlaying: wasPlaying, playing: lastPlaying, arrivedAt: arrivedAt)
             ReampStreamSession.noteStreamLine(merged: digest.merged, playing: lastPlaying)
             SodaSessionAnchor.noteStreamLine(merged: digest.merged, arrivedAt: arrivedAt)
+            CoverStartAnchor.noteStreamLine(merged: digest.merged)
+            PlexampSkipStart.noteStreamLine(merged: digest.merged)
             if digest.pausedAtArrival {
                 stateSignal = true
                 MediaControlClient.notePauseObserved(at: arrivedAt)
@@ -334,6 +336,11 @@ public final class MediaControlStreamWatcher {
     /// 见 `logsAnchorSightingAsNotice`。
     public static let noticeAnchorSightingsPerEvent = 4
 
+    /// 合并状态里多存在放和速率的播放器(见 `digest`)。
+    private nonisolated static let keepsPlayingState: Set<String> = CoverStartAnchor.players.union([
+        VLCPlayhead.bundleID, BodianPlayhead.bundleID, PlaybackPlayer.soda.bundleIdentifier, PlaybackPlayer.plexamp.bundleIdentifier,
+    ])
+
     /// 消化 stream 的一行:更新合并状态,并判断这一行是不是一次"锚点目击"。纯函数,selftest
     /// 直接覆盖。
     ///
@@ -362,7 +369,7 @@ public final class MediaControlStreamWatcher {
             }
         }
         // 酷狗认恢复、认单曲循环回到开头要看速率(见 KugouIPadNowPlaying),合并状态只为它的两个版本多存速率和在放。
-        // VLC、波点音乐的位置表、汽水音乐的开播锚点要分在放、暂停和速率(见 VLCPlayhead、BodianPlayhead、SodaSessionAnchor),
+        // VLC、波点音乐的位置表、汽水音乐、foobar2000 的开播锚点、Plexamp 的下一首要分在放、暂停和速率(见 VLCPlayhead、BodianPlayhead、SodaSessionAnchor、CoverStartAnchor、PlexampSkipStart),
         // 同样多存这两项(下面另一段)。
         if KugouIPadNowPlaying.normalizes(bundleID: next["bundleIdentifier"] as? String) {
             for key in ["playbackRate", "playing"] where payload.keys.contains(key) {
@@ -373,7 +380,7 @@ public final class MediaControlStreamWatcher {
                 }
             }
         }
-        if [VLCPlayhead.bundleID, BodianPlayhead.bundleID, PlaybackPlayer.soda.bundleIdentifier].contains(next["bundleIdentifier"] as? String ?? "") {
+        if keepsPlayingState.contains(next["bundleIdentifier"] as? String ?? "") {
             for key in ["playbackRate", "playing"] where payload.keys.contains(key) {
                 if payload[key] is NSNull {
                     next.removeValue(forKey: key)

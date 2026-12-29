@@ -126,7 +126,7 @@ func runYtmRsTests() {
                               Frame(identity: take, moving: true, elapsed: 0, at: 598.880, duration: 225)])
         expectEqual(near(restart[1].at, 598.880), true, "ytm-rs: 曲中从头放不挪")
         let noLength = replay([Frame(identity: take, moving: true, elapsed: 225, at: 610.115),
-                               Frame(identity: ymca, moving: true, elapsed: 0, at: 610.950)])
+                               Frame(identity: take, moving: true, elapsed: 0, at: 610.950)])
         expectEqual(near(noLength[1].at, 610.950), true, "ytm-rs: 上一份没报时长时不按曲尾挪")
     }
 

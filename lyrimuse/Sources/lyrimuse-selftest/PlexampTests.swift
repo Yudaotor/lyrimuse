@@ -70,6 +70,22 @@ func runPlexampTests() {
                      L.plexampFreshStartLead(bundleID: PlaybackPlayer.foobar2000.bundleIdentifier, anchorElapsed: 0,
                                              previousPlayedToEnd: false, electron: true)],
                     [0.4, 0, 0, 0, 0, 0], "Plexamp 开播: Electron 那一代新起一首、锚点 0 补 0.4 秒;Tauri、自然连播、从中段点播、别的播放器不补")
+        expectEqual([0.05, 0.1, 0.11, -0.01].map { L.plexampFreshStartLead(bundleID: b, anchorElapsed: $0, previousPlayedToEnd: false, electron: true) },
+                    [0.4, 0.4, 0, 0], "Plexamp 开播: 锚点带着 0.05 秒的一样补,过了 0.1 秒的不补")
+        expectEqual([(0.0, false, true), (0.05, false, true), (0, true, true), (0, false, false)].map {
+                        L.plexampFreshStartLead(bundleID: b, anchorElapsed: $0.0, previousPlayedToEnd: $0.1, electron: $0.2, direct: true) },
+                    [-0.5, -0.5, 0, 0], "Plexamp 下一首: 在放着直接换过来的锚点早 0.5 秒,往回扣;自然连播、Tauri 不动")
+        // 停下后又从头放同一首:两份开播锚点都是 0.05,隔了 2.5 秒;跳转后 0.53 秒那份才是重发。
+        let kept = MediaControlClient.PlayingAnchor(track: "a|b", elapsed: 0.05, timestamp: "2026-12-30T04:06:51Z",
+                                                    instant: Date(timeIntervalSince1970: 1_798_574_811))
+        func stale(_ stamp: String, _ elapsed: Double = 0.05, bundle: String = b) -> Bool {
+            MediaControlClient.isStaleAnchorRepublish(
+                last: MediaControlClient.PlayingAnchor(track: "a|b", elapsed: elapsed, timestamp: kept.timestamp, instant: kept.instant),
+                track: "a|b", elapsed: elapsed, timestamp: stamp, duration: 190, bundleID: bundle, now: kept.instant.addingTimeInterval(3))
+        }
+        expectEqual([stale("2026-12-30T04:06:54Z"), stale("2026-12-30T04:06:52Z"), stale("2026-12-30T04:06:54Z", 40),
+                     stale("2026-12-30T04:06:54Z", bundle: PlaybackPlayer.vox.bundleIdentifier)],
+                    [false, true, true, true], "Plexamp 从头再放: 隔 1.5 秒以上、同样 0.05 的开播锚点采信,别的照旧当重发")
         expectEqual(L.carriesGaplessLead(tier: .precise, bundleID: b), true, "Plexamp 开播: 自然连播 / 单曲循环回绕按连续性估超前量")
         let w = Date(timeIntervalSince1970: 1_794_000_000)
         expectEqual([L.plexampRenameFollowsWrap(wrapAt: w, now: w.addingTimeInterval(0.5)),
