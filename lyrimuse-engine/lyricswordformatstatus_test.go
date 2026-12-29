@@ -11,7 +11,7 @@ import (
 // 换格式一趟:状态文件最后写「做完了」,总数和完成数都是有逐字的歌数(只有逐行的不算),格式名同 features.json 的写法。
 func TestSwitchLyricsWordFormatsWritesStatus(t *testing.T) {
 	lrcOnly := enrichEntry{LyricsSource: "qq", Lyrics: bt("[00:01.00]只有逐行\n[00:04.00]第二句"), DurationSecs: 180}
-	withExportFixture(t, map[string]enrichEntry{"A|Song|": lyricsWordFilesSample(), "B|Plain|": lrcOnly})
+	withExportFixture(t, enrichMapOf(map[string]enrichEntry{"A|Song|": lyricsWordFilesSample(), "B|Plain|": lrcOnly}))
 	resetFeaturesForTest(t)
 	savedReady := lyricsDirSwitchReady.Load()
 	t.Cleanup(func() { lyricsDirSwitchReady.Store(savedReady) })
@@ -50,7 +50,7 @@ func TestSwitchLyricsWordFormatsWritesStatus(t *testing.T) {
 // 计数只在全量导出里记:编好、写出各记半首;只导出几首的那种(提交一首歌词)不记。
 func TestLyricsWordProgressCountsFullExportOnly(t *testing.T) {
 	key := "A|Song|"
-	withExportFixture(t, map[string]enrichEntry{key: lyricsWordFilesSample()})
+	withExportFixture(t, enrichMapOf(map[string]enrichEntry{key: lyricsWordFilesSample()}))
 	withLyricsWordFormats(t, lyricsWordKRC)
 	p := &lyricsWordProgress{}
 	lyricsWordSwitchProgress.Store(p)

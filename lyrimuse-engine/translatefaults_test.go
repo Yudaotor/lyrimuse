@@ -56,9 +56,9 @@ func TestKanjiOnlyLinesInJapaneseSongTranslateAsJapanese(t *testing.T) {
 // lyrics/ 里手改 .tr.lrc 后来源不再是机翻;之后再改 .lrc 正文,手写的译文不被当成旧机翻删掉。
 func TestImportedTranslationEditIsNoLongerMachine(t *testing.T) {
 	const key = "歌手|歌名|专辑"
-	dir := withExportFixture(t, map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]Hello there\n[00:02.00]My friend\n[00:03.00]Bye"),
+	dir := withExportFixture(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]Hello there\n[00:02.00]My friend\n[00:03.00]Bye"),
 		LyricsSource: "netease", LyricsTr: bt("[00:01.00]机翻一\n[00:02.00]机翻二\n[00:03.00]机翻三"), LyricsTrLang: "zh-CN",
-		LyricsTrSource: lyricsTrSourceMachine}})
+		LyricsTrSource: lyricsTrSourceMachine}}))
 	exportLyricsFiles()
 	edit := func(suffix, from, to string) {
 		t.Helper()
@@ -73,19 +73,19 @@ func TestImportedTranslationEditIsNoLongerMachine(t *testing.T) {
 	}
 	edit(".tr.lrc", "[00:02.00]机翻二", "[00:02.50]机翻二")
 	importLyricsFrom(dir, false)
-	if e := enrichCache[key]; e.LyricsTrSource != lyricsTrSourceMachine || e.LyricsTrLang != "zh-CN" {
+	if e := enrichCache.at(key); e.LyricsTrSource != lyricsTrSourceMachine || e.LyricsTrLang != "zh-CN" {
 		t.Fatalf("只挪了译文时间戳不算换内容,来源和语言该留着: source=%q lang=%q", e.LyricsTrSource, e.LyricsTrLang)
 	}
 	exportLyricsFiles()
 	edit(".tr.lrc", "机翻一", "我亲手译的第一句")
 	importLyricsFrom(dir, false)
-	if e := enrichCache[key]; e.LyricsTrSource != "" || e.LyricsTrLang != "" {
+	if e := enrichCache.at(key); e.LyricsTrSource != "" || e.LyricsTrLang != "" {
 		t.Fatalf("手改过的译文来源和语言应清空: source=%q lang=%q", e.LyricsTrSource, e.LyricsTrLang)
 	}
 	exportLyricsFiles()
 	edit(".lrc", "Bye", "Goodbye")
 	importLyricsFrom(dir, false)
-	if tr := enrichCache[key].LyricsTr.String(); !strings.Contains(tr, "我亲手译的第一句") {
+	if tr := enrichCache.at(key).LyricsTr.String(); !strings.Contains(tr, "我亲手译的第一句") {
 		t.Fatalf("改了正文之后手写译文被删了: %q", tr)
 	}
 	exportLyricsFiles()
@@ -150,22 +150,22 @@ func TestTranslationRestartsWhenLyricsSwappedMidway(t *testing.T) {
 		return translateAll("译", lines), nil
 	})
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]Old body one\n[00:02.00]Old body two")}}
-	startTranslationBackfillLocked(key, enrichCache[key])
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]Old body one\n[00:02.00]Old body two")}})
+	startTranslationBackfillLocked(key, enrichCache.at(key))
 	enrichMu.Unlock()
 	<-in
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	e.Lyrics = bt("[00:01.00]New body one\n[00:02.00]New body two")
 	e.resetTranslationAttempts()
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	translateAfterLyricsSwapLocked(key)
 	enrichMu.Unlock()
 	close(gate)
 	waitTranslationDone(t, key)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if tr := enrichCache[key].LyricsTr.String(); !strings.Contains(tr, fakeTranslated("译", "New body one")) {
+	if tr := enrichCache.at(key).LyricsTr.String(); !strings.Contains(tr, fakeTranslated("译", "New body one")) {
 		t.Fatalf("新正文这一次播放没翻: %q", tr)
 	}
 }
@@ -184,13 +184,13 @@ func TestPartialTranslationNotKeptWhenGoogleDown(t *testing.T) {
 	run := func(t *testing.T) enrichEntry {
 		t.Helper()
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: {Lyrics: bt(song)}}
-		startTranslationBackfillLocked(key, enrichCache[key])
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(song)}})
+		startTranslationBackfillLocked(key, enrichCache.at(key))
 		enrichMu.Unlock()
 		waitTranslationDone(t, key)
 		enrichMu.Lock()
 		defer enrichMu.Unlock()
-		return enrichCache[key]
+		return enrichCache.at(key)
 	}
 
 	t.Run("Google 503,MyMemory 补齐", func(t *testing.T) {
@@ -233,12 +233,12 @@ func TestTranslationServiceDownDoesNotBurnRetries(t *testing.T) {
 		down := fakeMyMemory(t, func(w http.ResponseWriter, r *http.Request) { http.Error(w, "<html>busy</html>", 503) })
 		translateBaseURL, translateClient = down.URL, down.Client()
 		useFakeGoogle(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusBadGateway) })
-		enrichCache = map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}}
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}})
 		for i := 0; i < translationBackfillMaxAttempts+1; i++ {
 			enrichMu.Lock()
-			e := enrichCache[key]
+			e := enrichCache.at(key)
 			e.TranslationTS = 0
-			enrichCache[key] = e
+			enrichCache.set(key, e)
 			started := startTranslationBackfillLocked(key, e)
 			enrichMu.Unlock()
 			if !started {
@@ -249,7 +249,7 @@ func TestTranslationServiceDownDoesNotBurnRetries(t *testing.T) {
 			googleTranslateCoolUntil = time.Time{}
 			googleTranslateMu.Unlock()
 		}
-		if e := enrichCache[key]; e.TranslationRetryCount != 0 || e.TranslationTS == 0 {
+		if e := enrichCache.at(key); e.TranslationRetryCount != 0 || e.TranslationTS == 0 {
 			t.Fatalf("服务故障不记尝试: retry=%d ts=%d", e.TranslationRetryCount, e.TranslationTS)
 		}
 	})
@@ -269,11 +269,11 @@ func TestTranslationServiceDownDoesNotBurnRetries(t *testing.T) {
 			sharedHostGuard().noteEndpointFailure(guardEndpointKey(u))
 		}
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}}
-		startTranslationBackfillLocked(key, enrichCache[key])
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}})
+		startTranslationBackfillLocked(key, enrichCache.at(key))
 		enrichMu.Unlock()
 		waitTranslationDone(t, key)
-		if e := enrichCache[key]; e.TranslationRetryCount != 0 || e.TranslationTS == 0 || sent != 0 {
+		if e := enrichCache.at(key); e.TranslationRetryCount != 0 || e.TranslationTS == 0 || sent != 0 {
 			t.Fatalf("出站闸拦下不记尝试: retry=%d ts=%d sent=%d", e.TranslationRetryCount, e.TranslationTS, sent)
 		}
 	})
@@ -290,13 +290,13 @@ func TestMachineTranslationOffMidwayStopsNetwork(t *testing.T) {
 	})
 	const key = "A|B|C"
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}}
-	startTranslationBackfillLocked(key, enrichCache[key])
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}})
+	startTranslationBackfillLocked(key, enrichCache.at(key))
 	enrichMu.Unlock()
 	waitTranslationDone(t, key)
-	if *calls != 0 || googleCalls != 0 || !enrichCache[key].LyricsTr.IsZero() || enrichCache[key].TranslationRetryCount != 0 {
+	if *calls != 0 || googleCalls != 0 || !enrichCache.at(key).LyricsTr.IsZero() || enrichCache.at(key).TranslationRetryCount != 0 {
 		t.Fatalf("关掉开关之后还外发 / 挂上了: mymemory=%d google=%d tr=%q retry=%d",
-			*calls, googleCalls, enrichCache[key].LyricsTr, enrichCache[key].TranslationRetryCount)
+			*calls, googleCalls, enrichCache.at(key).LyricsTr, enrichCache.at(key).TranslationRetryCount)
 	}
 }
 
@@ -356,10 +356,10 @@ func TestJapaneseTranslationWithMostlyKanjiIsUsable(t *testing.T) {
 		return out, nil
 	})
 	const key = "A|B|C"
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]君を愛してる\n[00:02.00]Forever love\n[00:03.00]Midnight train")}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]君を愛してる\n[00:02.00]Forever love\n[00:03.00]Midnight train")}})
 	for i := 0; i < 3; i++ {
 		enrichMu.Lock()
-		startTranslationBackfillLocked(key, enrichCache[key])
+		startTranslationBackfillLocked(key, enrichCache.at(key))
 		enrichMu.Unlock()
 		waitTranslationDone(t, key)
 	}
@@ -441,22 +441,22 @@ func TestTranslationRestartsWhenLyricsSwappedDuringNothingToTranslate(t *testing
 	old := verse("I walk along the empty road tonight", "Every single word you said is gone",
 		"Waiting for the morning light to come", "Holding on to something that we had")
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt(old)}}
-	startTranslationBackfillLocked(key, enrichCache[key])
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(old)}})
+	startTranslationBackfillLocked(key, enrichCache.at(key))
 	enrichMu.Unlock()
 	<-in
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	e.Lyrics = bt("[00:01.00]君のことが好きだから\n[00:02.00]ずっとそばにいてね")
 	e.resetTranslationAttempts()
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	translateAfterLyricsSwapLocked(key)
 	enrichMu.Unlock()
 	close(gate)
 	waitTranslationDone(t, key)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if tr := enrichCache[key].LyricsTr.String(); !strings.Contains(tr, fakeTranslated("译", "君のことが好きだから")) {
+	if tr := enrichCache.at(key).LyricsTr.String(); !strings.Contains(tr, fakeTranslated("译", "君のことが好きだから")) {
 		t.Fatalf("新正文这一次播放没翻: %q", tr)
 	}
 }

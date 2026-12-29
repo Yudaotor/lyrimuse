@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -164,7 +163,7 @@ func playingEnrichKey(artist, title, album string) string {
 	key := enrichKey(artist, title, album)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if _, ok := enrichCache[key]; ok {
+	if enrichCache.has(key) {
 		return key
 	}
 	if alt, ok := canonicalEnrichKey(key); ok {
@@ -333,13 +332,9 @@ func flushEnrichSave() {
 }
 
 // writeEnrichSnapshot 把快照按 `json.Marshal(map)` 的格式流式写出:`{"k1":v1,"k2":v2}`,
-// key 按字节序排序。
-func writeEnrichSnapshot(w io.Writer, snapshot map[string]enrichEntry) error {
-	keys := make([]string, 0, len(snapshot))
-	for k := range snapshot {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
+// key 按字节序排序。lean 是这次正文小文件的校验值(见 leanEntryForDisk),nil = 每条都原样整块写。
+func writeEnrichSnapshot(w io.Writer, snapshot enrichMap, lean map[string]uint32) error {
+	keys := snapshot.sortedKeys()
 	bw := bufio.NewWriterSize(w, 256<<10)
 	if err := bw.WriteByte('{'); err != nil {
 		return err
@@ -354,7 +349,7 @@ func writeEnrichSnapshot(w io.Writer, snapshot map[string]enrichEntry) error {
 		if err != nil {
 			return err
 		}
-		vb, err := snapshot[k].MarshalJSON()
+		vb, err := leanEntryForDisk(k, snapshot.at(k), lean).MarshalJSON()
 		if err != nil {
 			return err
 		}

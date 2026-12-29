@@ -345,7 +345,7 @@ func backfillSodaPagesFromClientCache() int {
 	}
 	enrichMu.Lock()
 	var wants []want
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if e.SodaURL != "" || !slices.Contains(e.Players, sodaMusicBundleID) {
 			continue
 		}
@@ -376,12 +376,12 @@ func backfillSodaPagesFromClientCache() int {
 	var changed []string
 	enrichMu.Lock()
 	for k, ids := range found {
-		e, ok := enrichCache[k]
+		e, ok := enrichCache.get(k)
 		if !ok || e.SodaURL != "" {
 			continue
 		}
 		if applyPlayerCatalogIDsLocked(&e, sodaMusicBundleID, ids) {
-			enrichCache[k] = e
+			enrichCache.set(k, e)
 			noteEnrichPendingLocked(k)
 			changed = append(changed, k)
 		}

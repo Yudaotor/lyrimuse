@@ -12,12 +12,12 @@ func migrateShareLatestDecisions() {
 	}
 	enrichMu.Lock()
 	fixed := 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if !shareLatestDecisionStale(e) {
 			continue
 		}
 		e.LyricsDecision = e.LyricsDecisionApplied
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		fixed++
 	}
 	if fixed > 0 {

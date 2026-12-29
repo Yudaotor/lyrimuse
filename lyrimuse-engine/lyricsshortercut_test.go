@@ -85,10 +85,10 @@ func TestManualRematchSearchesAtTheLongerRecordedDuration(t *testing.T) {
 			}
 			key := enrichKey(rescoreTestArtist, "Longer Cut", "Some Album")
 			enrichMu.Lock()
-			enrichCache = map[string]enrichEntry{key: {
+			enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 				Lyrics: bt("[00:05.00]Old line"), LyricsSource: "deezer", LyricsScoringVersion: lyricsScoringVersion - 1,
 				ResolvedDurationSecs: 241, DurationSecs: c.recorded,
-			}}
+			}})
 			enrichMu.Unlock()
 			runLyricsRematchOne(context.Background(), key, nil)
 			mu.Lock()
@@ -125,11 +125,11 @@ func TestRescoreDoesNotShieldLyricsChosenForAShorterCut(t *testing.T) {
 			}
 			key := enrichKey(rescoreTestArtist, "Shorter Cut", "Some Album")
 			enrichMu.Lock()
-			enrichCache = map[string]enrichEntry{key: {
+			enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 				Lyrics: bt(old), LyricsYRC: bt(c.yrc), LyricsSource: "deezer", LyricsScore: 5000,
 				LyricsScoringVersion: lyricsScoringVersion, LyricsScoringRevision: lyricsScoringRevision,
 				ResolvedDurationSecs: 241, DurationSecs: c.recorded,
-			}}
+			}})
 			enrichMu.Unlock()
 			rescoreLyrics(context.Background(), key, rescoreTestArtist, "Shorter Cut", "Some Album", c.playing)
 			e, _ := cacheEntry(t, key)
@@ -156,11 +156,11 @@ func TestRescoreKeepsOutrunMarkWhenKeepingWordTiming(t *testing.T) {
 	}
 	key := enrichKey(rescoreTestArtist, "Outrun Cut", "Some Album")
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 		Lyrics: bt(old), LyricsYRC: bt("[5000,1000](5000,1000,0)Old"), LyricsSource: "deezer", LyricsScore: 5000,
 		LyricsScoringVersion: lyricsScoringVersion, LyricsScoringRevision: lyricsScoringRevision,
 		ResolvedDurationSecs: 337.7, DurationSecs: 308,
-	}}
+	}})
 	enrichMu.Unlock()
 	rescoreLyrics(context.Background(), key, rescoreTestArtist, "Outrun Cut", "Some Album", 308)
 	e, _ := cacheEntry(t, key)

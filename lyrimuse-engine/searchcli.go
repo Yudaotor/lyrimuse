@@ -158,8 +158,8 @@ func runSearchLyricsCLI(args []string) {
 	enrichMu.Lock()
 	searchCtx = withCachedSongLanguageLocked(searchCtx, key)
 	searchCtx = withCachedYouTubeMusicVideoIDLocked(searchCtx, key)
-	storedSearchTitle := enrichCache[key].LyricsSearchTitle
-	listedAlbum := enrichCache[key].YouTubeMusicAlbum
+	storedSearchTitle := enrichCache.at(key).LyricsSearchTitle
+	listedAlbum := enrichCache.at(key).YouTubeMusicAlbum
 	enrichMu.Unlock()
 	// 播放器没报专辑时拿 YouTube Music 登记的专辑去搜、去打分,跟自动解析同一个 lyricsSearchAlbum:不然同一首 Kaset 的歌
 	// 在这里的名次和专辑分会跟自动解析对不上。

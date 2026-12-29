@@ -121,7 +121,7 @@ func migrateQRCLeftoverTokens() {
 	pins := lyricsPinnedKeys() // 读文件,不能压在 enrichMu 里(见 lyricsPinnedKeys 头注)
 	enrichMu.Lock()
 	fixed, dropped := 0, 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		repaired, ok := repairQRCLeftoverTokens(e.LyricsYRC.String())
 		if ok {
 			e.LyricsYRC = bt(repaired)
@@ -135,7 +135,7 @@ func migrateQRCLeftoverTokens() {
 		if !ok && !drop {
 			continue
 		}
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 	}
 	if dropped > 0 {
 		log.Printf("qrc leftover-token repair: dropped unrecoverable word timing of %d entries, they will be fetched again", dropped)

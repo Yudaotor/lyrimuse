@@ -36,11 +36,11 @@ func TestSpotifyTrackIDHintReadWithStrippedTitle(t *testing.T) {
 func TestPlayingEnrichKeyUsesLegacyEntry(t *testing.T) {
 	saved := enrichCache
 	t.Cleanup(func() { enrichCache = saved })
-	enrichCache = map[string]enrichEntry{"丁世光|不散的筵席|神經志": {}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{"丁世光|不散的筵席|神經志": {}})
 	if got := playingEnrichKey("丁世光", "不散的筵席（I Miss You）", "神經志"); got != "丁世光|不散的筵席|神經志" {
 		t.Errorf("playingEnrichKey = %q", got)
 	}
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	if got := playingEnrichKey("丁世光", "不散的筵席（I Miss You）", "神經志"); got != "丁世光|不散的筵席（I Miss You）|神經志" {
 		t.Errorf("没有条目时用完整歌名的 key: %q", got)
 	}
@@ -73,8 +73,8 @@ func TestPrefixScansFindFullTitleEntries(t *testing.T) {
 	saved, savedPath := enrichCache, enrichPath
 	t.Cleanup(func() { enrichCache, enrichPath = saved, savedPath })
 	enrichPath = "x"
-	enrichCache = map[string]enrichEntry{"丁世光|不散的筵席（I Miss You）|神經志": {
-		LyricsDecisionApplied: &lyricsDecision{WinnerArtist: "丁世光 Walter"}}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{"丁世光|不散的筵席（I Miss You）|神經志": {
+		LyricsDecisionApplied: &lyricsDecision{WinnerArtist: "丁世光 Walter"}}})
 	if got := enrichAlbumsFor("丁世光", "不散的筵席", 3); !slices.Equal(got, []string{"神經志"}) {
 		t.Errorf("enrichAlbumsFor = %v", got)
 	}

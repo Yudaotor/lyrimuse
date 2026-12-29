@@ -273,10 +273,10 @@ func TestAmazonCachedASIN(t *testing.T) {
 	amazonQueueMu.Unlock()
 	enrichMu.Lock()
 	savedCache := enrichCache
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"Ella Langley & Morgan Wallen|I Can't Love You Anymore|Dandelion": {AmazonURL: "https://music.amazon.com/tracks/B0TESTAAA2"},
 		"Someone|Broken Link|": {AmazonURL: "https://music.amazon.com/albums/B0TESTAAA1"},
-	}
+	})
 	enrichMu.Unlock()
 	resetIndex := func() {
 		amazonCachedASINsMu.Lock()
@@ -502,7 +502,7 @@ func TestAmazonCachedASINPicksTheVersionByAlbum(t *testing.T) {
 	track := func(asin string) enrichEntry {
 		return enrichEntry{AmazonURL: "https://music.amazon.com/tracks/" + asin}
 	}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"Leehom Wang|Gong Zhuan Zi Zhuan|Revolution":                  track("B00FAEYA98"),
 		"Leehom Wang|Gong Zhuan Zi Zhuan|The Only One [Clean]":        track("B073MW9HHQ"),
 		"Leehom Wang|Gong Zhuan Zi Zhuan|Open Fire [Clean]":           track("B0060BJAQI"),
@@ -512,7 +512,7 @@ func TestAmazonCachedASINPicksTheVersionByAlbum(t *testing.T) {
 		"Some One|Dup|Same Album":                                     track("B0DUP00002"),
 		"Jay Chou|Mojito|Mojito":                                      track("B0MOJITO01"),
 		"Jay Chou|Mojito|Greatest Works Of Art":                       track("B0MOJITO01"),
-	})
+	}))
 	resetIndex()
 	for _, c := range []struct{ artist, title, album, want string }{
 		{"Leehom Wang", "Gong Zhuan Zi Zhuan", "Revolution", "B00FAEYA98"},

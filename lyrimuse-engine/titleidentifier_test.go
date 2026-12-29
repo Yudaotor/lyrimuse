@@ -632,7 +632,7 @@ func TestLyricSearchTitleIsWired(t *testing.T) {
 	// 歌词管理对时长变体条目开面板时歌名带着「~durN」:交给各源的去掉,查缓存的仍按原样。
 	if !strings.Contains(searchCLI, "queryTitle := titleWithoutDurationVariant(*title)") ||
 		!strings.Contains(searchCLI, "key := enrichKey(*artist, *title, *album)") ||
-		!strings.Contains(searchCLI, "storedSearchTitle := enrichCache[key].LyricsSearchTitle") {
+		!strings.Contains(searchCLI, "storedSearchTitle := enrichCache.at(key).LyricsSearchTitle") {
 		t.Error("手动搜索没把歌名里的时长变体位去掉再交给各源,或者查缓存也换成了去掉之后的歌名")
 	}
 	for _, name := range []string{"upcoming.go", "albumprefetch.go"} {

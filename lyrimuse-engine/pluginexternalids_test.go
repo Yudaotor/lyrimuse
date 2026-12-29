@@ -158,7 +158,7 @@ func TestPlayerReportedTrackIDsReadPlaybackHints(t *testing.T) {
 func TestPlayerReportedTrackIDsYouTubeOnlyWhenThePlayerReportedIt(t *testing.T) {
 	usePlaybackTrackIDHints(t)
 	key := enrichKey(extTestArtist, extTestTitle, extTestAlbum)
-	withEnrichCache(t, map[string]enrichEntry{key: {YouTubeMusicURL: youtubeMusicWatchURL(extTestVideo)}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{key: {YouTubeMusicURL: youtubeMusicWatchURL(extTestVideo)}}))
 	keys, env := []string{"youtube"}, extPlayingEnv()
 
 	live := withYouTubeMusicVideoID(context.Background(), extTestVideo)
@@ -336,7 +336,7 @@ func TestPlayerTrackIDsReachDeclaredSourcesOnlyWhileResolvingThePlayingTrack(t *
 	seed := func(title string, e enrichEntry) string {
 		key := enrichKey(artist, title, album)
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: e}
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: e})
 		enrichMu.Unlock()
 		notePlayingSpotifyTrackID(artist, title, album, extTestSpotify)
 		declared.reset()

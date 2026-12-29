@@ -28,7 +28,7 @@ func assertNoNewResolution(t *testing.T, before map[string]bool, cacheSize int) 
 		}
 	}
 	enrichMu.Lock()
-	n := len(enrichCache)
+	n := enrichCache.size()
 	enrichMu.Unlock()
 	if n != cacheSize {
 		t.Errorf("不该新建条目:缓存从 %d 条变成 %d 条", cacheSize, n)
@@ -37,10 +37,10 @@ func assertNoNewResolution(t *testing.T, before map[string]bool, cacheSize int) 
 
 // 只查缓存:精确 key 与宽松等价(大小写 / 空格 / 繁简)都能命中,没命中返回 nil 且什么都不起。
 func TestCachedTrackEnrichmentLooksUpOnly(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"PRINCE|P. Control|The Gold Experience": {CoverURL: "https://example.com/p.jpg", Lyrics: bt("[00:01.00]x")},
 		"盧廣仲|100種生活|100種生活":                     {CoverURL: "https://example.com/c.jpg"},
-	})
+	}))
 	if got := cachedTrackEnrichment("PRINCE", "P. Control", "The Gold Experience"); got["cover_url"] != "https://example.com/p.jpg" {
 		t.Errorf("精确 key 该命中: %v", got)
 	}
@@ -59,9 +59,9 @@ func TestCachedTrackEnrichmentLooksUpOnly(t *testing.T) {
 
 // 桥接来的歌组装 ListenBrainz / 中继负载时,缓存没有就不起解析、不建条目;有就照样带上封面。
 func TestBridgedSnapshotNeverStartsResolution(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"PRINCE|P. Control|The Gold Experience": {CoverURL: "https://example.com/p.jpg"},
-	})
+	}))
 	before := inflightSnapshot()
 	miss := snapshot{Title: "100种生活", Artist: "Crowd Lu", Album: "100種生活", Remote: true}
 	lbMeta(miss)
@@ -76,7 +76,7 @@ func TestBridgedSnapshotNeverStartsResolution(t *testing.T) {
 
 // 汽水试听段还在搜的那几拍:中继、ListenBrainz 组装负载只查缓存,不按试听段时长起首次解析(那样会建出 30 秒的条目)。
 func TestSodaPreviewPendingSnapshotNeverStartsResolution(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{})
+	withEnrichCache(t, newEnrichMap(0))
 	before := inflightSnapshot()
 	pending := snapshot{Title: "搬家", Artist: "张震岳", Album: "跟着感觉走", Bundle: sodaMusicBundleID,
 		Duration: 30, ReportedDuration: 30, Playing: true, SodaPreviewPending: true}
@@ -87,7 +87,7 @@ func TestSodaPreviewPendingSnapshotNeverStartsResolution(t *testing.T) {
 
 // 没配 ListenBrainz(上送目标)时,桥接结果只落 App 的 feed,转发 / 同步正在播放那两步连缓存都不查。
 func TestApplyBridgeResultWithoutUploadTargetSkipsEnrichment(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	before := inflightSnapshot()
 	p := &poller{ctx: context.Background(), cfg: &config{LastfmUser: "someone", LastfmAPIKey: "key"}}
 	now := time.Now()
@@ -103,7 +103,7 @@ func TestApplyBridgeResultWithoutUploadTargetSkipsEnrichment(t *testing.T) {
 
 // 配了 ListenBrainz:转发 iPhone 收听、同步 iPhone 正在播放都照常走,但 Mac 上没放过的歌不起解析。
 func TestApplyBridgeResultForwardsWithoutResolving(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	before := inflightSnapshot()
 	dir := t.TempDir()
 	now := time.Now()

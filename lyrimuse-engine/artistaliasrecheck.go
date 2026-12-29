@@ -44,7 +44,7 @@ func recheckArtistAliases(ctx context.Context, scope migrationScope) (changed in
 	if !scope.all {
 		wanted = map[string]bool{}
 		enrichMu.Lock()
-		for k := range scope.entries() {
+		for k := range scope.entries().keys() {
 			artist, _, _ := splitEnrichKey(k)
 			wanted[artist] = true
 		}
@@ -224,7 +224,7 @@ func replaceCanonicalArtist(raw, old, v string) int {
 	want, _, _ := splitEnrichKey(enrichKey(raw, "", ""))
 	enrichMu.Lock()
 	n := 0
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if e.CanonicalArtist != old {
 			continue
 		}
@@ -232,7 +232,7 @@ func replaceCanonicalArtist(raw, old, v string) int {
 			continue
 		}
 		e.CanonicalArtist, e.CanonicalArtistSource = v, ""
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		n++
 	}
 	if n > 0 {

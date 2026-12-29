@@ -440,13 +440,13 @@ func TestLocalSourcesInFullRoundMatchHandwrittenRound(t *testing.T) {
 			name: "导入库和 KKBOX 都有这首:两份都在场", enabled: all, artist: artist, title: title, album: album, durationSecs: secs,
 			prepare: func(t *testing.T) {
 				kkbox(t)
-				importParityRecords(nil, importedLyricsRecord{Key: enrichKey(artist, title, album), Lyrics: lrcBody(20, 10)})(t)
+				importParityRecords(enrichMap{}, importedLyricsRecord{Key: enrichKey(artist, title, album), Lyrics: lrcBody(20, 10)})(t)
 			},
 			fake: hit, wantOrder: lyricRoundOrder, wantProgress: lyricRoundProgress, wantFirst: []string{kkboxLocalLyricsSource, importLyricsSource},
 		},
 		{
 			name: "导入库有这首、别名轮:不读", ctx: localAliasRound, enabled: all, artist: artist, title: title, album: album, durationSecs: secs,
-			prepare: importParityRecords(nil, importedLyricsRecord{Key: enrichKey(artist, title, album), Lyrics: lrcBody(20, 10)}),
+			prepare: importParityRecords(enrichMap{}, importedLyricsRecord{Key: enrichKey(artist, title, album), Lyrics: lrcBody(20, 10)}),
 			fake:    hit, wantOrder: lyricRoundOrder, wantProgress: lyricRoundProgress, wantNever: []string{importLyricsSource},
 		},
 		{

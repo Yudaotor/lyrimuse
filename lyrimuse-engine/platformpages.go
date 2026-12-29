@@ -659,7 +659,7 @@ func enrichAlbumsFor(artist, title string, n int) []string {
 	prefix := cleanMediaTag(artist) + "|" + normEnrichTitle(title) + "|"
 	counts := map[string]int{}
 	enrichMu.Lock()
-	for k := range enrichCache {
+	for k := range enrichCache.keys() {
 		lk := legacyOfEnrichKey(k)
 		if !strings.HasPrefix(lk, prefix) {
 			continue

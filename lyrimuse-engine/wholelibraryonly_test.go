@@ -45,7 +45,7 @@ func TestWholeLibraryOnlyMigrationsKeepHandEditedLyricsFiles(t *testing.T) {
 	}
 	const sung = "[00:01.00]原来这一句\n[00:02.00]第二句\n[00:03.00]第三句"
 	// 每条只撞一道迁移;改文件时把「原来」换成「改过」,撞的判据不变。
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"Lyrimuse测试|机器转写|测试专辑": entry("qq", "[00:00.50]本歌词由AI语音识别生成\n"+sung, 300, dec("qq", 300, 200, 200, nil)),
 		"Lyrimuse测试|酷我独家|测试专辑": entry("kuwo", sung, 300, dec("kuwo", 300, 200, 200, nil)),
 		"Lyrimuse测试|酷我时长|测试专辑": entry("kuwo", sung, 300, dec("kuwo", 300, 255.133, 213, nil, "netease")),
@@ -56,7 +56,7 @@ func TestWholeLibraryOnlyMigrationsKeepHandEditedLyricsFiles(t *testing.T) {
 		"Lyrimuse测试|名字检索时长|测试专辑":        entry("deezer", sung, 300, dec("deezer", 300, 376.853, 304, nil, "lrclib")),
 		"Lyrimuse测试|酷狗汽水时长|测试专辑":        entry("kugou", sung, 300, dec("kugou", 300, 376.853, 305, nil, "lrclib")),
 		"Lyrimuse测试|Original Song|测试专辑": entry("netease", sung, 300, renamed),
-	}
+	})
 	withEnrichCache(t, entries)
 	for _, name := range []struct {
 		n string
@@ -78,7 +78,7 @@ func TestWholeLibraryOnlyMigrationsKeepHandEditedLyricsFiles(t *testing.T) {
 
 	edited := map[string]string{}
 	future := time.Now().Add(time.Minute)
-	for k := range entries {
+	for k := range entries.keys() {
 		path := filepath.Join(dir, sanitizeLyricsFilename(k)+".lrc")
 		orig := string(mustRead(t, path))
 		if !strings.Contains(orig, "原来") {
@@ -92,8 +92,8 @@ func TestWholeLibraryOnlyMigrationsKeepHandEditedLyricsFiles(t *testing.T) {
 	}
 
 	keys := importLyricsFromFilesForRecheck()
-	if len(keys) != len(entries) {
-		t.Fatalf("用例前提:改过的 %d 条都交给补扫,得到 %q", len(entries), keys)
+	if len(keys) != entries.size() {
+		t.Fatalf("用例前提:改过的 %d 条都交给补扫,得到 %q", entries.size(), keys)
 	}
 	recheckMigrationsFor(keys, "test")
 	runWholeLibraryOnlyMigrations := func() {
@@ -108,9 +108,9 @@ func TestWholeLibraryOnlyMigrationsKeepHandEditedLyricsFiles(t *testing.T) {
 	}
 	runWholeLibraryOnlyMigrations()
 
-	for k, before := range entries {
+	for k, before := range entries.all() {
 		enrichMu.Lock()
-		e := enrichCache[k]
+		e := enrichCache.at(k)
 		enrichMu.Unlock()
 		if e.LyricsSource != before.LyricsSource || !strings.Contains(e.Lyrics.String(), "改过") {
 			t.Errorf("%s:用户改过的那份不该被清,得到 source=%q lyrics=%q", k, e.LyricsSource, e.Lyrics.String())
@@ -134,8 +134,8 @@ func TestWholeLibraryOnlyMigrationsKeepHandEditedLyricsFiles(t *testing.T) {
 	runWholeLibraryOnlyMigrations()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	for k := range entries {
-		if e := enrichCache[k]; e.LyricsSource != "" {
+	for k := range entries.keys() {
+		if e := enrichCache.at(k); e.LyricsSource != "" {
 			t.Errorf("%s:全库那一遍应清掉,来源还是 %q", k, e.LyricsSource)
 		}
 	}

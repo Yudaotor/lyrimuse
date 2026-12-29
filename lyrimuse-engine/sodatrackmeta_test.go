@@ -130,7 +130,7 @@ func TestSodaTrackMetaWorker(t *testing.T) {
 		return sodaTrackMeta{}, errSodaTrackMetaMissing
 	}, true)
 	withSodaPreloadFile(t, testSodaBareRecord("7065822749403154433", uint32(time.Now().Unix()-60)))
-	withEnrichCache(t, map[string]enrichEntry{"泳儿|惯坏|私人珍藏": {Players: []string{sodaMusicBundleID}, DurationSecs: 247}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{"泳儿|惯坏|私人珍藏": {Players: []string{sodaMusicBundleID}, DurationSecs: 247}}))
 	path := filepath.Join(t.TempDir(), "soda-track-cache.json")
 	sodaTrackMetaMu.Lock()
 	sodaTrackMetaPath = path
@@ -161,7 +161,7 @@ func TestSodaTrackMetaWorker(t *testing.T) {
 		t.Errorf("落盘: %v %s", err, data)
 	}
 	enrichMu.Lock()
-	e := enrichCache["泳儿|惯坏|私人珍藏"]
+	e := enrichCache.at("泳儿|惯坏|私人珍藏")
 	enrichMu.Unlock()
 	if e.SodaURL != sodaTrackPageURL("7065822749403154433") || e.SodaAlbumID != "66" || e.SodaArtistID != "55" {
 		t.Errorf("问到之后给存量条目补歌曲页: %+v", e)
@@ -251,26 +251,26 @@ func TestBackfillSodaPagesFromClientCache(t *testing.T) {
 	cachePath := withDeferredEnrichSaves(t)
 	playing := "泳儿|惯坏|私人珍藏"
 	enrichPlayingKey.Store(&playing)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"泳儿|惯坏|私人珍藏":      {Players: soda, DurationSecs: 247},
 		"孙盛希|一分之二|出没地带":   {Players: soda, DurationSecs: 282.8, Reported: map[string]reportedName{sodaMusicBundleID: {Title: "一分之二", Artist: "HUSH, 孙盛希", Album: "出没地带"}}},
 		"泳儿|惯坏|私人珍藏 ~ 已有": {Players: soda, DurationSecs: 247, SodaURL: sodaTrackPageURL("1")},
 		"泳儿|惯坏|私人珍藏 ~ 别家": {Players: []string{appleMusicBundleID}, DurationSecs: 247},
 		"泳儿|惯坏|私人珍藏 ~ 长":  {Players: soda, DurationSecs: 300},
-	})
+	}))
 	if n := backfillSodaPagesFromClientCache(); n != 2 {
 		t.Errorf("补了 %d 条", n)
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["泳儿|惯坏|私人珍藏"]; e.SodaURL != sodaTrackPageURL("7065822749403154433") || e.SodaAlbumID != "66" || e.SodaArtistID != "55" {
+	if e := enrichCache.at("泳儿|惯坏|私人珍藏"); e.SodaURL != sodaTrackPageURL("7065822749403154433") || e.SodaAlbumID != "66" || e.SodaArtistID != "55" {
 		t.Errorf("补上歌曲页、专辑、歌手: %+v", e)
 	}
-	if e := enrichCache["孙盛希|一分之二|出没地带"]; e.SodaURL != sodaTrackPageURL("7168858636298258444") || e.SodaAlbumID != "" || e.SodaArtistID != "" {
+	if e := enrichCache.at("孙盛希|一分之二|出没地带"); e.SodaURL != sodaTrackPageURL("7168858636298258444") || e.SodaAlbumID != "" || e.SodaArtistID != "" {
 		t.Errorf("按报过的原样写法查;形状不对的专辑、歌手 id 不记: %+v", e)
 	}
-	if enrichCache["泳儿|惯坏|私人珍藏 ~ 已有"].SodaURL != sodaTrackPageURL("1") || enrichCache["泳儿|惯坏|私人珍藏 ~ 别家"].SodaURL != "" ||
-		enrichCache["泳儿|惯坏|私人珍藏 ~ 长"].SodaURL != "" {
+	if enrichCache.at("泳儿|惯坏|私人珍藏 ~ 已有").SodaURL != sodaTrackPageURL("1") || enrichCache.at("泳儿|惯坏|私人珍藏 ~ 别家").SodaURL != "" ||
+		enrichCache.at("泳儿|惯坏|私人珍藏 ~ 长").SodaURL != "" {
 		t.Error("已有的、没在汽水上放过的、时长对不上的不动")
 	}
 	if got := songSortedKeys(enrichPendingKeys); !slices.Equal(got, []string{"孙盛希|一分之二|出没地带", "泳儿|惯坏|私人珍藏"}) {

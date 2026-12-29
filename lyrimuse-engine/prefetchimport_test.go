@@ -149,7 +149,7 @@ func TestPrefetchImportOneResolves(t *testing.T) {
 		enrichMu.Unlock()
 	})
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	enrichMu.Unlock()
 	out := prefetchImportOne(context.Background(), it)
 	if !claimed {
@@ -159,7 +159,7 @@ func TestPrefetchImportOneResolves(t *testing.T) {
 		t.Fatalf("结果 %+v", out)
 	}
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	inflight := enrichInflight[key]
 	enrichMu.Unlock()
 	if !ok || !e.Lyrics.EqualString(rescoreTestNewBody) || inflight {

@@ -31,7 +31,7 @@ func lyricsNoAnchorGaveUp(key string, e enrichEntry) bool {
 // 只看「同一歌手同一专辑下有很多不同歌名」不行,那就是一张正常专辑;所以要求不变的那个字段带分隔符
 // —— 正常数据里歌手名几乎不带空格破折号,带破折号的歌名在同一张专辑下也只对应一个歌手。
 // 调用方必须持有 enrichMu。
-func lyricsPollutedKeys(cache map[string]enrichEntry) map[string]bool {
+func lyricsPollutedKeys(cache enrichMap) map[string]bool {
 	type group struct {
 		variants map[string]bool
 		keys     []string
@@ -49,7 +49,7 @@ func lyricsPollutedKeys(cache map[string]enrichEntry) map[string]bool {
 			g.keys = append(g.keys, key)
 		}
 	}
-	for key, e := range cache {
+	for key, e := range cache.all() {
 		artist, title, album := splitEnrichKey(key)
 		empty := e.Lyrics.IsZero() && !e.ManualLyrics && !e.Instrumental
 		if len(trustedSplitCandidates(title)) > 0 {

@@ -131,12 +131,12 @@ func TestQQMotionCoverUnasked(t *testing.T) {
 	if !qqMotionCoverUnasked(base) {
 		t.Error("核过没有、QQ 没问过")
 	}
-	for name, e := range map[string]enrichEntry{
+	for name, e := range enrichMapOf(map[string]enrichEntry{
 		"已有地址":   {CoverURL: "c", MotionCoverChecked: true, MotionCoverFor: "c", MotionCoverURL: "x", QQAlbumMid: mid},
 		"没核过":    {CoverURL: "c", QQAlbumMid: mid},
 		"对着别的封面": {CoverURL: "c", MotionCoverChecked: true, MotionCoverFor: "old", QQAlbumMid: mid},
 		"没有 mid": {CoverURL: "c", MotionCoverChecked: true, MotionCoverFor: "c"},
-	} {
+	}).all() {
 		if qqMotionCoverUnasked(e) {
 			t.Errorf("%s 不该补核", name)
 		}

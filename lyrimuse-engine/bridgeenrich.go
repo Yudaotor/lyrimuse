@@ -46,13 +46,13 @@ func cachedTrackEnrichment(artist, title, album string) map[string]string {
 	key := enrichKey(artist, title, album)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	if !ok {
 		alt, found := canonicalEnrichKey(key)
 		if !found {
 			return nil
 		}
-		e = enrichCache[alt]
+		e = enrichCache.at(alt)
 	}
 	return e.fields()
 }

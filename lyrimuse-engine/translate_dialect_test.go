@@ -482,15 +482,15 @@ func TestBackfillTranslatesAndTopsUpDialectLines(t *testing.T) {
 			setLyricsDir("")
 			enrichPath = filepath.Join(t.TempDir(), "enrich-cache.json")
 			const key = "Lyrimuse测试|方言回填|"
-			enrichCache = map[string]enrichEntry{key: dialectEntry(c.existing)}
-			if !needsTranslationBackfill(enrichCache[key], key) {
+			enrichCache = enrichMapOf(map[string]enrichEntry{key: dialectEntry(c.existing)})
+			if !needsTranslationBackfill(enrichCache.at(key), key) {
 				t.Fatal("该起这一轮")
 			}
 			translationInflight = map[string]bool{key: true}
 
 			backfillTranslation(key)
 
-			e := enrichCache[key]
+			e := enrichCache.at(key)
 			tr := e.LyricsTr.String()
 			if strings.Count(tr, "\n")+1 != c.wantLines || strings.Contains(tr, "[00:01.00]") != c.wantHan || e.LyricsTrSource != lyricsTrSourceMachine ||
 				e.TranslationRetryCount != c.wantRetry || (e.TranslationTS != 0) != c.wantThrottled {
@@ -538,10 +538,10 @@ func TestMigrateUnneededMachineLinesKeepsDialectSongs(t *testing.T) {
 	enrichMu.Lock()
 	savedCache, savedPath := enrichCache, enrichPath
 	enrichPath = ""
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"a|hokkien|": {Lyrics: bt(hokkienMixedLRC), LyricsTr: bt(tr), LyricsTrSource: lyricsTrSourceMachine, LyricsTrLang: "zh-CN", SongLanguage: songLanguageHokkien},
 		"b|plain|":   {Lyrics: bt(hokkienMixedLRC), LyricsTr: bt(tr), LyricsTrSource: lyricsTrSourceMachine, LyricsTrLang: "zh-CN"},
-	}
+	})
 	enrichMu.Unlock()
 	t.Cleanup(func() {
 		enrichMu.Lock()
@@ -549,10 +549,10 @@ func TestMigrateUnneededMachineLinesKeepsDialectSongs(t *testing.T) {
 		enrichMu.Unlock()
 	})
 	migrateUnneededMachineLines()
-	if e := enrichCache["a|hokkien|"]; !e.LyricsTr.EqualString(tr) {
+	if e := enrichCache.at("a|hokkien|"); !e.LyricsTr.EqualString(tr) {
 		t.Errorf("台语歌的译文不该动: %q", e.LyricsTr.String())
 	}
-	if e := enrichCache["b|plain|"]; !e.LyricsTr.EqualString(hokkienEnglishOnlyTr) {
+	if e := enrichCache.at("b|plain|"); !e.LyricsTr.EqualString(hokkienEnglishOnlyTr) {
 		t.Errorf("没记语种的照旧删汉字行: %q", e.LyricsTr.String())
 	}
 }
@@ -566,9 +566,9 @@ func TestPrepareSwapTranslationCarriesSongLanguage(t *testing.T) {
 	dialectBackfillFeatures(t)
 	const key = "Someone|Swap Song|Some Album"
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 		Lyrics: bt("[00:05.00]舊的一逝"), LyricsTr: bt("[00:05.00]旧的一行"), LyricsTrLang: "zh", SongLanguage: songLanguageHokkien,
-	}}
+	}})
 	enrichMu.Unlock()
 	noteEnrichPlayingKey(key)
 	picked := &scoredLyricCandidateResult{}

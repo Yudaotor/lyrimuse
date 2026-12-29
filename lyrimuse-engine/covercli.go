@@ -100,11 +100,11 @@ func planRecheckCover(key string) recheckCoverPlan {
 		return p
 	}
 	enrichMu.Lock()
-	e, exists := enrichCache[key]
+	e, exists := enrichCache.get(key)
 	if !exists {
 		// 跟 trackEnrichment 一样,退一步找"只差大小写/空格/繁简"的同一首歌。
 		if alt, found := canonicalEnrichKey(key); found {
-			p.key, e, exists = alt, enrichCache[alt], true
+			p.key, e, exists = alt, enrichCache.at(alt), true
 			artist, title, album = splitEnrichKeyForSearch(alt)
 		}
 	}
@@ -161,7 +161,7 @@ func runRecheckCover(keys []string, apply bool) int {
 			continue
 		}
 		enrichMu.Lock()
-		e, exists := enrichCache[p.key]
+		e, exists := enrichCache.get(p.key)
 		if !exists {
 			// 这期间被"歌词管理"删掉了 —— 不要把它复活回去,跟 backfillPeripheralFields 同款。
 			enrichMu.Unlock()
@@ -169,7 +169,7 @@ func runRecheckCover(keys []string, apply bool) int {
 			continue
 		}
 		e.CoverURL, e.CoverSource, e.CoverAlbum, e.AccentColor = p.newURL, p.newSource, p.newAlbum, p.newAccent
-		enrichCache[p.key] = e
+		enrichCache.set(p.key, e)
 		enrichDirty = true
 		enrichMu.Unlock()
 		changed++
@@ -240,10 +240,10 @@ func runRecheckInstrumental(keys []string, apply bool) int {
 	for _, key := range keys {
 		artist, title, album := splitEnrichKeyForSearch(key)
 		enrichMu.Lock()
-		e, exists := enrichCache[key]
+		e, exists := enrichCache.get(key)
 		if !exists {
 			if alt, found := canonicalEnrichKey(key); found {
-				key, e, exists = alt, enrichCache[alt], true
+				key, e, exists = alt, enrichCache.at(alt), true
 				artist, title, album = splitEnrichKeyForSearch(alt)
 			}
 		}
@@ -292,14 +292,14 @@ func runRecheckInstrumental(keys []string, apply bool) int {
 			continue
 		}
 		enrichMu.Lock()
-		cur, still := enrichCache[key]
+		cur, still := enrichCache.get(key)
 		if !still {
 			enrichMu.Unlock()
 			fmt.Println("   写回时这条已不在缓存里,跳过")
 			continue
 		}
 		cur.Instrumental = true
-		enrichCache[key] = cur
+		enrichCache.set(key, cur)
 		enrichDirty = true
 		enrichMu.Unlock()
 		changed++

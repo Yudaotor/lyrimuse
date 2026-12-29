@@ -29,11 +29,11 @@ func TestLocalFileLyricsFollowSwaps(t *testing.T) {
 	if localFileLyricsFollowSwaps(cur, nil) {
 		t.Error("新文件没有歌词,留着现在这份")
 	}
-	for name, e := range map[string]enrichEntry{
+	for name, e := range enrichMapOf(map[string]enrichEntry{
 		"用户手改或采纳": {Lyrics: bt(a), LyricsSource: localFileLyricsSource, ManualLyrics: true},
 		"取自在线源":   {Lyrics: bt(a), LyricsSource: "qq"},
 		"标了纯音乐":   {Lyrics: bt(a), LyricsSource: localFileLyricsSource, Instrumental: true},
-	} {
+	}).all() {
 		if localFileLyricsFollowSwaps(e, pick(localFileLyricsSource, "[00:01.00]B份")) {
 			t.Errorf("%s:不跟着文件换", name)
 		}
@@ -157,9 +157,9 @@ func TestLocalFileLyricsFollowAcrossCopies(t *testing.T) {
 	}
 
 	enrichMu.Lock()
-	e = enrichCache[key]
+	e = enrichCache.at(key)
 	e.ManualLyrics = true
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichMu.Unlock()
 	noteLocalFileCurrentTrack(iinaBundleID, yieldTestArtist, title, pathB)
 	if localFileLyricsFollowPending() {
@@ -188,7 +188,7 @@ func TestPollerAsksLocalFileLyricsFollowOnTheSameTrack(t *testing.T) {
 func TestAutoWritebackWaitsForLocalFileFollow(t *testing.T) {
 	const artist, title = "A", "copies"
 	key := enrichKey(artist, title, "")
-	setUpAutoWriteback(t, map[string]enrichEntry{key: {Lyrics: bt(writebackLRC), LyricsSource: localFileLyricsSource, TS: 1}})
+	setUpAutoWriteback(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(writebackLRC), LyricsSource: localFileLyricsSource, TS: 1}}))
 	withEmptyLocalFileFollowed(t)
 	path := writeTemp(t, "copy-b.mp3", writebackAudio(2000))
 	playLocalFile(reampBundleID, artist, title, "", path)

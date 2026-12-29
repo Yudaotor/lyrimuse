@@ -98,7 +98,7 @@ func TestApplyKasetAlbumVerdict(t *testing.T) {
 
 // 补判扫描只挑用 Kaset 放过、键里没专辑、还没按这种界面语言和当前判法判过的。
 func TestKasetAlbumSweepCandidates(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"方大同|Love Song|":           {YouTubeMusicURL: "https://music.youtube.com/watch?v=qUUBDOL-09k", YouTubeMusicAlbum: "Wonderland"},
 		"Jhené Aiko|Break|":        {YouTubeMusicURL: "https://music.youtube.com/watch?v=AJ--JpOmlog"},
 		"Jhené Aiko|Ghost~dur2|":   {YouTubeMusicURL: "https://music.youtube.com/watch?v=m4t6YeTJFfY"},
@@ -106,7 +106,7 @@ func TestKasetAlbumSweepCandidates(t *testing.T) {
 		"方大同|红豆|":                  {YouTubeMusicURL: "https://music.youtube.com/watch?v=57VMfkViG7c", YouTubeMusicAlbumLang: "zh-Hans"},
 		"方大同|才二十三|梦想家 The Dreamer": {YouTubeMusicURL: "https://music.youtube.com/watch?v=Cr1VjUDSp_0"},
 		"Someone|Song|":            {},
-	})
+	}))
 	enrichMu.Lock()
 	got := kasetAlbumSweepCandidatesLocked("zh-Hans")
 	enrichMu.Unlock()

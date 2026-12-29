@@ -378,10 +378,10 @@ func TestYtmRsSongPageIsLinkOnly(t *testing.T) {
 	if got := (enrichEntry{YouTubeMusicURL: a}).youtubeMusicLookupVideoID(); got != "djV11Xbc914" {
 		t.Errorf("lookup id of a full song page: %q", got)
 	}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a-ha|Take On Me|":                {YouTubeMusicURL: a, YouTubeMusicLinkOnly: true},
 		"菲尔·科林斯|Another Day In Paradise|": {YouTubeMusicURL: b},
-	})
+	}))
 	enrichMu.Lock()
 	sweep := kasetAlbumSweepCandidatesLocked("zh-Hans")
 	cached := youTubeMusicVideoIDFrom(withCachedYouTubeMusicVideoIDLocked(context.Background(), "a-ha|Take On Me|"))

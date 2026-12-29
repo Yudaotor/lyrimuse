@@ -345,7 +345,7 @@ func referencedDeviceArtwork() map[string]bool {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	out := map[string]bool{}
-	for _, e := range enrichCache {
+	for _, e := range enrichCache.all() {
 		if sha, _, ok := deviceArtworkRef(e.CoverURL); ok {
 			out[sha] = true
 		}

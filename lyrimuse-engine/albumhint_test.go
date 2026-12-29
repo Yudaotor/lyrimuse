@@ -265,10 +265,10 @@ func seedPrinceHintCache(t *testing.T) (key string, restore func()) {
 	appleAlbumHintMisses = map[string]int{}
 	appleAlbumHintInflight = map[string]bool{}
 	appleAlbumHintLogged = map[string]string{}
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"王子|" + title + "|": {LyricsDecisionApplied: &lyricsDecision{Winner: "kugou",
 			Candidates: []lyricsDecisionCandidate{{Source: "kugou", Artist: "Prince"}}}},
-	}
+	})
 	return key, func() {
 		enrichCache, appleAlbumHintCache, appleAlbumHintMisses, appleAlbumHintInflight, appleAlbumHintLogged =
 			savedCache, savedHint, savedMisses, savedInflight, savedLogged
@@ -289,7 +289,7 @@ func TestCoverAlbumForTrack(t *testing.T) {
 		t.Fatalf("album-less MV: got %q want Prince", got)
 	}
 	// 缓存条目还没有(首次解析前),旁证为空 → 不猜。
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	if got := coverAlbumForTrack(ctx, "王子", title, "", 230.121); got != "" {
 		t.Fatalf("no corroboration yet: got %q want empty", got)
 	}
@@ -306,13 +306,13 @@ func TestCoverAlbumForTrackIgnoresReplacedWinner(t *testing.T) {
 	ctx := context.Background()
 	const title = "Why You Wanna Treat Me So Bad?"
 	key := "王子|" + title + "|"
-	locked := enrichCache[key]
+	locked := enrichCache.at(key)
 	locked.Lyrics, locked.ManualLyrics = bt("[00:01.00]换上的词"), true
-	adopted := enrichCache[key]
+	adopted := enrichCache.at(key)
 	adopted.Lyrics = bt("[00:01.00]换上的词")
 	adopted.ManualPickSHA = manualPickFingerprint(adopted.Lyrics.String())
-	for name, e := range map[string]enrichEntry{"锁定着": locked, "原样采纳": adopted} {
-		enrichCache = map[string]enrichEntry{key: e}
+	for name, e := range enrichMapOf(map[string]enrichEntry{"锁定着": locked, "原样采纳": adopted}).all() {
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: e})
 		if got := coverAlbumForTrack(ctx, "王子", title, "", 230.121); got != "" {
 			t.Errorf("%s:旧决策记录里的署名不该当旁证, got %q", name, got)
 		}
@@ -336,7 +336,7 @@ func TestCoverAlbumCorroboration(t *testing.T) {
 		}
 	}
 	// 全空:没有缓存条目、没统一名、没胜出候选;空白名字也不算。
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	if got := coverAlbumCorroboration("王子", title, "", "", nil); len(got) != 0 {
 		t.Fatalf("empty corroboration: got %v", got)
 	}

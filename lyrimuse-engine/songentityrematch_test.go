@@ -13,7 +13,7 @@ import (
 func TestShareFollowRematch(t *testing.T) {
 	won, plain, words := songShareLRC("won"), songShareLRC("plain"), songShareLRC("words")
 	calib := songShareLRC("calibrated")
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|One":   {Song: "s_000000000001", Lyrics: bt(won), LyricsSource: "qq", LyricsScore: 1200},
 		"A|Song|Two":   {Song: "s_000000000001", Lyrics: bt(plain), LyricsSource: "kugou", LyricsScore: 900},
 		"A|Song|Three": {Song: "s_000000000001", Lyrics: bt(words), LyricsYRC: bt("[1000,500](1000,500,0)w"), LyricsSource: "netease"},
@@ -23,7 +23,7 @@ func TestShareFollowRematch(t *testing.T) {
 		"A|Song|Seven": {Song: "s_000000000001", Lyrics: bt(calib)},
 		"A|Song|Eight": {Song: "s_000000000001", Lyrics: bt(calib)},
 		"B|Other|One":  {Song: "s_000000000002", Lyrics: bt(plain)},
-	}, true, "A|Song|Four", "A|Song|Eight")
+	}), true, "A|Song|Four", "A|Song|Eight")
 	writeSongSharePins(t, map[string]string{"A|Song|Four": "", "A|Song|Eight": songOffsetFingerprint(calib, "")})
 
 	enrichMu.Lock()
@@ -55,21 +55,21 @@ func TestShareFollowRematch(t *testing.T) {
 	}
 
 	enrichMu.Lock()
-	e := enrichCache["A|Song|Six"]
+	e := enrichCache.at("A|Song|Six")
 	e.SongShare, e.ManualLyrics, e.Lyrics = 0, true, bt(songShareLRC("mine"))
-	enrichCache["A|Song|Six"] = e
-	e = enrichCache["A|Song|Two"]
+	enrichCache.set("A|Song|Six", e)
+	e = enrichCache.at("A|Song|Two")
 	e.Lyrics = bt(plain)
-	enrichCache["A|Song|Two"] = e
+	enrichCache.set("A|Song|Two", e)
 	enrichMu.Unlock()
 	if got := shareFollowWriting("A|Song|One", time.Now()); got != nil {
 		t.Errorf("实体里有手改原件不跟: %v", got)
 	}
 	setFeatures(featureFlags{SongEntityShadow: true})
 	enrichMu.Lock()
-	e = enrichCache["A|Song|Six"]
+	e = enrichCache.at("A|Song|Six")
 	e.ManualLyrics, e.SongShare = false, 1
-	enrichCache["A|Song|Six"] = e
+	enrichCache.set("A|Song|Six", e)
 	enrichMu.Unlock()
 	if got := shareFollowWriting("A|Song|One", time.Now()); got != nil {
 		t.Errorf("开关关着不跟: %v", got)
@@ -98,7 +98,7 @@ func TestBackgroundSwapFollowsShareGroupWired(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "\t\tif lyricsChanged {\n\t\t\texportLyricsFilesFor(key)\n\t\t}\n\t\t// 歌词同步开着时共享组跟上这一份(手动重新匹配那条路自己跟,见 runLyricsRematchOne)。\n\t\tif lyricsChanged && leadsGroup && !opts.manual {\n\t\t\tshareFollowAfterSwap(key)\n\t\t}\n"
-	lead := "\te, ok := enrichCache[key]\n\tleadsGroup = ok && !songShareFollower(e)\n"
+	lead := "\te, ok := enrichCache.get(key)\n\tleadsGroup = ok && !songShareFollower(e)\n"
 	for _, fn := range []string{"func retryLyricsUpgradeWith(", "func rescoreLyricsWith("} {
 		body := string(src)
 		i := strings.Index(body, fn)
@@ -118,10 +118,10 @@ func TestBackgroundSwapFollowsShareGroupWired(t *testing.T) {
 // shareFollowAfterSwap:跟上的写法落盘、导出。
 func TestShareFollowAfterSwapFlushes(t *testing.T) {
 	won, plain := songShareLRC("won"), songShareLRC("plain")
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|One": {Song: "s_000000000001", Lyrics: bt(won), LyricsSource: "qq"},
 		"A|Song|Two": {Song: "s_000000000001", Lyrics: bt(plain), LyricsSource: "kugou"},
-	}, true)
+	}), true)
 	shareFollowAfterSwap("A|Song|One")
 	if got, _ := cacheEntry(t, "A|Song|Two"); !got.Lyrics.EqualString(won) {
 		t.Fatalf("跟上: %q", got.Lyrics)

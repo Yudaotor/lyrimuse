@@ -157,7 +157,7 @@ func TestAnyListenUnparsedUpcomingUsesParsedTags(t *testing.T) {
 		}
 	}
 
-	withEnrichCache(t, map[string]enrichEntry{})
+	withEnrichCache(t, newEnrichMap(0))
 	rowsQ, _, okQ := anyListenReadQueue(t.Context())
 	if !okQ {
 		t.Fatal("读队列")

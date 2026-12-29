@@ -150,9 +150,9 @@ func (e enrichEntry) MarshalJSON() ([]byte, error) {
 }
 
 // enrichEntriesWithUnknownKeys 数出带未知键的记录数,给 loadEnrichCache 打那一行 Warn。
-func enrichEntriesWithUnknownKeys(m map[string]enrichEntry) int {
+func enrichEntriesWithUnknownKeys(m enrichMap) int {
 	n := 0
-	for _, e := range m {
+	for _, e := range m.all() {
 		if len(e.Unknown) > 0 {
 			n++
 		}
@@ -160,7 +160,7 @@ func enrichEntriesWithUnknownKeys(m map[string]enrichEntry) int {
 	return n
 }
 
-func warnEnrichUnknownKeys(m map[string]enrichEntry) {
+func warnEnrichUnknownKeys(m enrichMap) {
 	if n := enrichEntriesWithUnknownKeys(m); n > 0 {
 		slog.Warn("enrich cache: entries carry fields this build does not know, preserving them verbatim (older build than the cache file?)", "entries", n)
 	}

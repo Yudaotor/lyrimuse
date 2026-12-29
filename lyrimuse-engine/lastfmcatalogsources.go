@@ -70,7 +70,7 @@ func enrichLyricsWinnerArtists(artist, title string) (names []string, pending bo
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	found := false
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if !strings.HasPrefix(legacyOfEnrichKey(k), prefix) {
 			continue
 		}

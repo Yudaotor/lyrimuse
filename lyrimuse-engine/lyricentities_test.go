@@ -107,7 +107,7 @@ func TestMigrateLyricEntities(t *testing.T) {
 	enrichMu.Lock()
 	enrichPath = "" // saveEnrichCache 对空路径早退,测试不落盘
 	enrichDirty = false
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"kugou-matching-sha": {
 			Lyrics: bt(dirtyLyrics), LyricsYRC: bt("[32640,1000](32640,1000,0)Don&apos;t"), LyricsTr: bt("[00:32.64]译&amp;文"),
 			LyricsRoma: bt("[00:32.64]don&apos;t"), PlainLyrics: bt("Don&apos;t"),
@@ -115,14 +115,14 @@ func TestMigrateLyricEntities(t *testing.T) {
 		},
 		"kugou-stale-sha": {Lyrics: bt(dirtyLyrics), ManualPickSHA: "000000000000", LyricsConfirmedSHA: "000000000000"},
 		"clean":           {Lyrics: bt("[00:01.00]rock & roll"), LyricsYRC: bt("[1000,500](1000,500,0)rock & roll"), ManualPickSHA: "abcdefabcdef"},
-	}
+	})
 	enrichMu.Unlock()
 
 	migrateLyricEntities()
 
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	e := enrichCache["kugou-matching-sha"]
+	e := enrichCache.at("kugou-matching-sha")
 	if !e.Lyrics.EqualString(cleanLyrics) || !e.LyricsYRC.EqualString("[32640,1000](32640,1000,0)Don't") || !e.LyricsTr.EqualString("[00:32.64]译&文") || !e.LyricsRoma.EqualString("[00:32.64]don't") || !e.PlainLyrics.EqualString("Don't") {
 		t.Errorf("fields not decoded: %+v", e)
 	}
@@ -132,13 +132,13 @@ func TestMigrateLyricEntities(t *testing.T) {
 	if e.ManualPickSHA != manualPickFingerprint(cleanLyrics) {
 		t.Errorf("manual_pick_sha must be recomputed on the decoded text: got %q want %q", e.ManualPickSHA, manualPickFingerprint(cleanLyrics))
 	}
-	if e.LyricsConfirmedSHA != manualPickFingerprint(cleanLyrics) || enrichCache["kugou-stale-sha"].LyricsConfirmedSHA != "000000000000" {
-		t.Errorf("认可对得上的跟着新正文换,对不上的不动: %q / %q", e.LyricsConfirmedSHA, enrichCache["kugou-stale-sha"].LyricsConfirmedSHA)
+	if e.LyricsConfirmedSHA != manualPickFingerprint(cleanLyrics) || enrichCache.at("kugou-stale-sha").LyricsConfirmedSHA != "000000000000" {
+		t.Errorf("认可对得上的跟着新正文换,对不上的不动: %q / %q", e.LyricsConfirmedSHA, enrichCache.at("kugou-stale-sha").LyricsConfirmedSHA)
 	}
-	if s := enrichCache["kugou-stale-sha"]; !s.Lyrics.EqualString(cleanLyrics) || s.ManualPickSHA != "000000000000" {
+	if s := enrichCache.at("kugou-stale-sha"); !s.Lyrics.EqualString(cleanLyrics) || s.ManualPickSHA != "000000000000" {
 		t.Errorf("stale sha must be left alone while text is still decoded: %+v", s)
 	}
-	if c := enrichCache["clean"]; !c.Lyrics.EqualString("[00:01.00]rock & roll") || !c.LyricsYRC.EqualString("[1000,500](1000,500,0)rock & roll") || c.ManualPickSHA != "abcdefabcdef" {
+	if c := enrichCache.at("clean"); !c.Lyrics.EqualString("[00:01.00]rock & roll") || !c.LyricsYRC.EqualString("[1000,500](1000,500,0)rock & roll") || c.ManualPickSHA != "abcdefabcdef" {
 		t.Errorf("clean entry must be untouched: %+v", c)
 	}
 	if !enrichDirty {
@@ -200,10 +200,10 @@ func TestMigrateLyricEntitiesJoinsSplitYRC(t *testing.T) {
 	want := "[0,100](0,10,0)i(10,10,0)'(20,10,0)m"
 	enrichMu.Lock()
 	enrichPath = ""
-	enrichCache["a|t|b"] = enrichEntry{Lyrics: bt("[00:00.00]i'm"), LyricsYRC: bt(split), LyricsBG: bt(split)}
+	enrichCache.set("a|t|b", enrichEntry{Lyrics: bt("[00:00.00]i'm"), LyricsYRC: bt(split), LyricsBG: bt(split)})
 	enrichMu.Unlock()
 	migrateLyricEntities()
-	if e := enrichCache["a|t|b"]; !e.LyricsYRC.EqualString(want) || !e.LyricsBG.EqualString(want) || !e.Lyrics.EqualString("[00:00.00]i'm") {
+	if e := enrichCache.at("a|t|b"); !e.LyricsYRC.EqualString(want) || !e.LyricsBG.EqualString(want) || !e.Lyrics.EqualString("[00:00.00]i'm") {
 		t.Fatalf("逐字、背景人声都该并: %+v", e)
 	}
 	r := decodeLyricSourceResultEntities(lyricSourceResult{yrc: split, bg: split})

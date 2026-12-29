@@ -112,7 +112,7 @@ func recheckUnisonLyrics(ctx context.Context, key, artist, title, album string, 
 		}
 	}()
 	enrichMu.Lock()
-	rec := unisonRecheckRecord(enrichCache[key], time.Now())
+	rec := unisonRecheckRecord(enrichCache.at(key), time.Now())
 	enrichMu.Unlock()
 	if rec.IsZero() {
 		return
@@ -160,7 +160,7 @@ func recheckUnisonLyrics(ctx context.Context, key, artist, title, album string, 
 func unisonBodyReplaceable(key string, rec lyricsCreditRecord) bool {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	return rec.sameCheck(e.LyricsCredit) && !e.lyricsFromUser() && e.LyricsSource == lyricSourceUnison
 }
 
@@ -195,13 +195,14 @@ func noteUnisonChecked(key string, rec lyricsCreditRecord, verdict unisonVerdict
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if onlyKey && k != key {
 			continue
 		}
 		body, plain := update(&e.LyricsCredit), update(&e.PlainLyricsCredit)
 		if body || plain {
-			enrichCache[k], enrichDirty = e, true
+			enrichCache.set(k, e)
+			enrichDirty = true
 		}
 	}
 }
@@ -233,7 +234,7 @@ func dropUnisonLyric(e *enrichEntry, rec lyricsCreditRecord) (changed, reset boo
 func dropGoneUnisonLyrics(key string, rec lyricsCreditRecord) (refill bool) {
 	var hit, reset []string
 	enrichMu.Lock()
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		changed, gone := dropUnisonLyric(&e, rec)
 		if !changed {
 			continue
@@ -241,13 +242,14 @@ func dropGoneUnisonLyrics(key string, rec lyricsCreditRecord) (refill bool) {
 		if k != key {
 			cancelInFlightEnrichLocked(k)
 		}
-		enrichCache[k], enrichDirty = e, true
+		enrichCache.set(k, e)
+		enrichDirty = true
 		hit = append(hit, k)
 		if gone {
 			reset = append(reset, k)
 		}
 	}
-	cur := enrichCache[key]
+	cur := enrichCache.at(key)
 	refill = cur.Lyrics.IsZero() && !cur.Instrumental
 	enrichMu.Unlock()
 	saveEnrichCache()

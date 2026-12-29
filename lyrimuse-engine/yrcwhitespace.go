@@ -101,13 +101,13 @@ func migrateYRCWhitespaceTokens() {
 	}
 	enrichMu.Lock()
 	fixed := 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		merged, ok := yrcMergeWhitespaceTokens(e.LyricsYRC.String())
 		if !ok {
 			continue
 		}
 		e.LyricsYRC = bt(merged)
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		fixed++
 	}
 	if fixed > 0 {

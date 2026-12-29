@@ -5,7 +5,6 @@ package main
 import (
 	"fmt"
 	"io"
-	"maps"
 	"math/rand"
 	"slices"
 	"sort"
@@ -18,7 +17,7 @@ import (
 func runSongEntityIncrementalCheck(src *songEntitySource, n int, w io.Writer) {
 	now := time.Now()
 	_, table, base := buildSongEntityState(src, nil, now)
-	keys := songSortedKeys(src.cache)
+	keys := src.cache.sortedKeys()
 	var multi []string
 	for _, rec := range table.Songs {
 		if len(rec.Variants) > 1 {
@@ -35,36 +34,36 @@ func runSongEntityIncrementalCheck(src *songEntitySource, n int, w io.Writer) {
 	}
 	changes := []struct {
 		name  string
-		apply func(c map[string]enrichEntry, k, o string)
+		apply func(c enrichMap, k, o string)
 	}{
-		{"delete", func(c map[string]enrichEntry, k, _ string) { delete(c, k) }},
-		{"no-duration", func(c map[string]enrichEntry, k, _ string) { e := c[k]; e.DurationSecs = 0; c[k] = e }},
-		{"duration+3", func(c map[string]enrichEntry, k, _ string) { e := c[k]; e.DurationSecs += 3; c[k] = e }},
-		{"no-isrc", func(c map[string]enrichEntry, k, _ string) { e := c[k]; e.ISRCs, e.ISRCLevels = nil, nil; c[k] = e }},
-		{"no-lyrics", func(c map[string]enrichEntry, k, _ string) {
-			e := c[k]
+		{"delete", func(c enrichMap, k, _ string) { c.del(k) }},
+		{"no-duration", func(c enrichMap, k, _ string) { e := c.at(k); e.DurationSecs = 0; c.set(k, e) }},
+		{"duration+3", func(c enrichMap, k, _ string) { e := c.at(k); e.DurationSecs += 3; c.set(k, e) }},
+		{"no-isrc", func(c enrichMap, k, _ string) { e := c.at(k); e.ISRCs, e.ISRCLevels = nil, nil; c.set(k, e) }},
+		{"no-lyrics", func(c enrichMap, k, _ string) {
+			e := c.at(k)
 			e.Lyrics, e.LyricsYRC = bodyText{}, bodyText{}
-			c[k] = e
+			c.set(k, e)
 		}},
-		{"no-searched-links", func(c map[string]enrichEntry, k, _ string) {
-			e := c[k]
+		{"no-searched-links", func(c enrichMap, k, _ string) {
+			e := c.at(k)
 			e.NeteaseURL, e.AppleURL, e.QQURL = "", "", ""
-			c[k] = e
+			c.set(k, e)
 		}},
-		{"new-version", func(c map[string]enrichEntry, k, _ string) {
-			e := c[k]
+		{"new-version", func(c enrichMap, k, _ string) {
+			e := c.at(k)
 			e.Song, e.SongShare = "", 0
-			c[k+" (Deluxe)"] = e
+			c.set(k+" (Deluxe)", e)
 		}},
-		{"other-isrc", func(c map[string]enrichEntry, k, o string) {
-			e, f := c[k], c[o]
+		{"other-isrc", func(c enrichMap, k, o string) {
+			e, f := c.at(k), c.at(o)
 			e.ISRCs, e.ISRCLevels, e.DurationSecs = f.ISRCs, f.ISRCLevels, f.DurationSecs
-			c[k] = e
+			c.set(k, e)
 		}},
-		{"other-searched-links", func(c map[string]enrichEntry, k, o string) {
-			e, f := c[k], c[o]
+		{"other-searched-links", func(c enrichMap, k, o string) {
+			e, f := c.at(k), c.at(o)
 			e.NeteaseURL, e.AppleURL, e.QQURL = f.NeteaseURL, f.AppleURL, f.QQURL
-			c[k] = e
+			c.set(k, e)
 		}},
 	}
 	var took []time.Duration
@@ -73,7 +72,7 @@ func runSongEntityIncrementalCheck(src *songEntitySource, n int, w io.Writer) {
 		k, o := pick(i), pick(i+1)
 		c := changes[i%len(changes)]
 		changed := *src
-		changed.cache = maps.Clone(src.cache)
+		changed.cache = src.cache.clone()
 		c.apply(changed.cache, k, o)
 		st := base.clone()
 		start := time.Now()

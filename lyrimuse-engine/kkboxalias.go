@@ -40,7 +40,7 @@ func kkboxAliasSiblingLocked(key, bundleID string) (string, bool) {
 		return "", false
 	}
 	suffix := "|" + title + "|" + album
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if !strings.HasSuffix(k, suffix) || strings.TrimSpace(e.Lyrics.String()) == "" {
 			continue
 		}
@@ -54,7 +54,7 @@ func kkboxAliasSiblingLocked(key, bundleID string) (string, bool) {
 // kkboxAliasCopyLocked:把 sib 那条整份搬到 key 下。当前歌词的出处改记成复用(path artist-alias-reuse、
 // reused_from = sib),跟跨专辑复用同一种标法。**调用方必须持有 enrichMu**,落盘 / 导出 / 通知由调用方在解锁后做。
 func kkboxAliasCopyLocked(key, sib string) enrichEntry {
-	e := enrichCache[sib]
+	e := enrichCache.at(sib)
 	if e.LyricsDecisionApplied != nil {
 		d := *withDecisionDetails(sib, e.LyricsDecisionApplied)
 		d.Path = lyricsDecisionPathArtistAliasReuse
@@ -62,7 +62,7 @@ func kkboxAliasCopyLocked(key, sib string) enrichEntry {
 		e.LyricsDecisionApplied = &d
 		e.LyricsDecision = &d
 	}
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichDirty = true
 	log.Printf("enrich: %q reusing %q (KKBOX artist alias spelling)", key, sib)
 	return e

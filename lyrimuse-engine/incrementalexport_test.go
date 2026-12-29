@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-func withExportFixture(t *testing.T, cache map[string]enrichEntry) string {
+func withExportFixture(t *testing.T, cache enrichMap) string {
 	t.Helper()
 	dir := t.TempDir()
 	savedDir, savedCache := lyricsDir(), enrichCache
@@ -45,14 +45,14 @@ func dirContents(t *testing.T, dir string) map[string]string {
 	return out
 }
 
-func exportFixtureCache() map[string]enrichEntry {
-	return map[string]enrichEntry{
+func exportFixtureCache() enrichMap {
+	return enrichMapOf(map[string]enrichEntry{
 		"歌手|歌名|专辑":          {Lyrics: bt("[00:01.00]a"), LyricsTr: bt("[00:01.00]译"), LyricsSource: "qq"},
 		"Artist|Song|Album": {Lyrics: bt("[00:01.00]b"), LyricsYRC: bt("{}"), LyricsSource: "netease"},
 		// 大小写折叠后撞名的一对,两条都要落到带哈希后缀的文件名上。
 		"artist|song|album": {Lyrics: bt("[00:01.00]c"), LyricsSource: "kugou"},
 		"没歌词|x|y":           {},
-	}
+	})
 }
 
 func TestExportLyricsFilesForMatchesFullExport(t *testing.T) {
@@ -61,7 +61,7 @@ func TestExportLyricsFilesForMatchesFullExport(t *testing.T) {
 	full := dirContents(t, fullDir)
 
 	incDir := withExportFixture(t, exportFixtureCache())
-	for k := range exportFixtureCache() {
+	for k := range exportFixtureCache().keys() {
 		exportLyricsFilesFor(k)
 	}
 	inc := dirContents(t, incDir)
@@ -101,7 +101,7 @@ func TestExportLyricsFilesForLeavesOtherEntriesAlone(t *testing.T) {
 }
 
 func TestExportLyricsFilesForRenamesWholeCollisionGroup(t *testing.T) {
-	cache := map[string]enrichEntry{"Artist|Song|Album": {Lyrics: bt("[00:01.00]b"), LyricsSource: "netease"}}
+	cache := enrichMapOf(map[string]enrichEntry{"Artist|Song|Album": {Lyrics: bt("[00:01.00]b"), LyricsSource: "netease"}})
 	dir := withExportFixture(t, cache)
 	exportLyricsFiles()
 	plain := filepath.Join(dir, "Artist - Song - Album.lrc")
@@ -110,7 +110,7 @@ func TestExportLyricsFilesForRenamesWholeCollisionGroup(t *testing.T) {
 	}
 
 	enrichMu.Lock()
-	enrichCache["artist|song|album"] = enrichEntry{Lyrics: bt("[00:01.00]c"), LyricsSource: "kugou"}
+	enrichCache.set("artist|song|album", enrichEntry{Lyrics: bt("[00:01.00]c"), LyricsSource: "kugou"})
 	enrichMu.Unlock()
 	exportLyricsFilesFor("artist|song|album")
 
@@ -141,7 +141,7 @@ func TestSaveEnrichCacheConcurrentWithCommits(t *testing.T) {
 	})
 	enrichMu.Lock()
 	enrichPath = filepath.Join(dir, "cache.json")
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	enrichMu.Unlock()
 
 	var wg sync.WaitGroup
@@ -154,7 +154,7 @@ func TestSaveEnrichCacheConcurrentWithCommits(t *testing.T) {
 				e.LyricsDecision = &lyricsDecision{Winner: "qq"}
 				e.LyricsDecisionApplied = e.LyricsDecision
 				enrichMu.Lock()
-				enrichCache[fmt.Sprintf("a%d|t%d|b", w, i%7)] = e
+				enrichCache.set(fmt.Sprintf("a%d|t%d|b", w, i%7), e)
 				enrichDirty = true
 				enrichMu.Unlock()
 				saveEnrichCache()

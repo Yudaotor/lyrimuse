@@ -35,7 +35,7 @@ func TestBackfillLyricsKanaKeepsSearchTitle(t *testing.T) {
 		got = lyricSearchTitleFor(ctx, "Song")
 		return nil
 	}, nil)
-	enrichCache = map[string]enrichEntry{kanaBackfillKey: kanaBackfillEntry()}
+	enrichCache = enrichMapOf(map[string]enrichEntry{kanaBackfillKey: kanaBackfillEntry()})
 	enrichInflight[kanaBackfillKey] = true
 	backfillLyricsKana(withLyricSearchTitle(context.Background(), "Song (Official Audio)"), kanaBackfillKey, "A", "Song", "", 60)
 	if got != "Song (Official Audio)" {
@@ -114,7 +114,7 @@ func TestImportRefitsBorrowedKana(t *testing.T) {
 	if kana == "" {
 		t.Fatal("前提:借得到")
 	}
-	dir := withExportFixture(t, map[string]enrichEntry{key: {Lyrics: bt(lyrics), LyricsSource: "netease", LyricsKana: kana}})
+	dir := withExportFixture(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(lyrics), LyricsSource: "netease", LyricsKana: kana}}))
 	exportLyricsFiles()
 	path := filepath.Join(dir, sanitizeLyricsFilename(key)+".lrc")
 	orig, err := os.ReadFile(path)
@@ -127,7 +127,7 @@ func TestImportRefitsBorrowedKana(t *testing.T) {
 	}
 	importLyricsFrom(dir, false)
 	enrichMu.Lock()
-	got := enrichCache[key]
+	got := enrichCache.at(key)
 	enrichMu.Unlock()
 	if !got.Lyrics.EqualString(strings.Replace(strings.Replace(lyrics, "君と", "全然違う", 1), "明日へ", "別の言葉", 1)) {
 		t.Fatalf("前提:正文换成了文件里的: %q", got.Lyrics.String())

@@ -91,7 +91,7 @@ func resetMachineGeneratedLyrics() {
 	pins := lyricsPinnedKeys() // 读文件,不能压在 enrichMu 里(见 lyricsPinnedKeys 头注)
 	var list []lyricsResetPending
 	enrichMu.Lock()
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if machineLyricsResetCandidate(e, pins[k]) {
 			list = append(list, lyricsResetPending{k, e})
 		}
@@ -115,7 +115,7 @@ func resetUncorroboratedKuwoLyrics() {
 	pins := lyricsPinnedKeys()
 	var list []lyricsResetPending
 	enrichMu.Lock()
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if kuwoLyricsResetCandidate(e, pins[k]) {
 			list = append(list, lyricsResetPending{k, e})
 		}
@@ -151,13 +151,13 @@ func resetWinnersWhere(list []lyricsResetPending, pins map[string]bool, candidat
 	}
 	enrichMu.Lock()
 	for _, k := range hit {
-		e, ok := enrichCache[k]
+		e, ok := enrichCache.get(k)
 		if !ok || !candidate(e, pins[k]) {
 			continue
 		}
 		cancelInFlightEnrichLocked(k)
 		resetRemovedSourceLyrics(&e)
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		reset = append(reset, k)
 	}
 	if len(reset) > 0 {

@@ -130,7 +130,7 @@ func TestResetKugouSodaDurationMismatchLyrics(t *testing.T) {
 	manual.ManualLyrics = true
 	const foreignerKey = "Foreigner|I Want to Know What Love Is|Baladas en Inglés de los 80"
 	const clairoKey = "Clairo|Juna|Charm"
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		foreignerKey: foreigner(),
 		"Caiiro & Salif Keïta|Madan|Madan - Single":                             entry("kugou", 224.812, 175, 170.37),
 		"Prince|Prince & The Band (Vault Raw 2)|Calabama":                       entry("kugou", 431.693, 268, 226.2),
@@ -158,10 +158,10 @@ func TestResetKugouSodaDurationMismatchLyrics(t *testing.T) {
 		"Foreigner|Deezer 归决策 446|b": entry("deezer", 376.853, 304, 294.98),
 		"Foreigner|网易云不收|b":          entry("netease", 376.853, 298.3, 294.98),
 		"Foreigner|QQ 不归这道迁移管|b":     entry("qq", 376.853, 300, 294.98),
-	}
+	})
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -178,8 +178,8 @@ func TestResetKugouSodaDurationMismatchLyrics(t *testing.T) {
 		"Kabza De Small|Siyabonga (feat. Nontokozo Mkhize & Mthunzi)|Bab'Motha": true, "Trine Therkelsen|Kære Linedanser|Drømmenes Land 2": true,
 		"Lyrimuse测试|本地 1.99 倍|b": true}
 	enrichMu.Lock()
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		if wantReset[k] {
 			if !e.Lyrics.IsZero() || e.LyricsSource != "" || e.LyricsDecision != nil || e.LyricsScoringVersion != 0 {
 				t.Errorf("%s 应清成没解析过,得到 source=%q lyrics=%v", k, e.LyricsSource, !e.Lyrics.IsZero())
@@ -208,12 +208,12 @@ func TestResetKugouSodaDurationMismatchLyrics(t *testing.T) {
 	}
 
 	enrichMu.Lock()
-	enrichCache["Foreigner|新来的|b"] = foreigner()
+	enrichCache.set("Foreigner|新来的|b", foreigner())
 	enrichMu.Unlock()
 	resetKugouSodaDurationMismatchLyrics()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if enrichCache["Foreigner|新来的|b"].LyricsSource != "kugou" {
+	if enrichCache.at("Foreigner|新来的|b").LyricsSource != "kugou" {
 		t.Error("记了水位之后不该再清")
 	}
 }

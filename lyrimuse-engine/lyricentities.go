@@ -294,7 +294,7 @@ func migrateLyricEntities() {
 	}
 	enrichMu.Lock()
 	fixed := 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		lyrics := decodeLyricEntities(e.Lyrics.String())
 		tr := decodeLyricEntities(e.LyricsTr.String())
 		roma := decodeLyricEntities(e.LyricsRoma.String())
@@ -311,7 +311,7 @@ func migrateLyricEntities() {
 		}
 		e.Lyrics, e.LyricsTr, e.LyricsRoma, e.LyricsYRC, e.PlainLyrics, e.LyricsBG = bt(lyrics), bt(tr), bt(roma), bt(yrc), bt(plain), bt(bg)
 		dropDanglingPlainLyricsSource(&e)
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		fixed++
 	}
 	if fixed > 0 {

@@ -10,13 +10,13 @@ import (
 func TestPlayingKeyFollowsDurationVariant(t *testing.T) {
 	base := enrichKey("Prince", "Strange Relationship", "Sign O' The Times")
 	variant := enrichKeyDurationVariant(base, 2)
-	entries := func() map[string]enrichEntry {
-		return map[string]enrichEntry{
+	entries := func() enrichMap {
+		return enrichMapOf(map[string]enrichEntry{
 			base: {DurationSecs: 241, Lyrics: bt("[00:21.39]album cut"), LyricsSource: "soda", LyricsScore: 1271,
 				LyricsDecisionApplied: &lyricsDecision{Path: lyricsDecisionPathFirstResolve, Winner: "soda"}},
 			variant: {DurationSecs: 401.7, Lyrics: bt("[01:00.10]extended"), LyricsSource: "soda", LyricsScore: 1197,
 				LyricsDecisionApplied: &lyricsDecision{Path: lyricsDecisionPathFirstResolve, Winner: "soda"}},
-		}
+		})
 	}
 	origPlaying := enrichPlayingKey.Load()
 	t.Cleanup(func() { enrichPlayingKey.Store(origPlaying) })

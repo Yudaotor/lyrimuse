@@ -145,9 +145,9 @@ func songPlanKeep(own, to *songPlanLyrics, byManual bool) string {
 }
 
 // songPlanPicked:采纳的那一份还在的写法键(manual_pick_sha 对得上现在的正文,跟 manualPickShouldFlip 同一判据)。
-func songPlanPicked(cache map[string]enrichEntry) map[string]bool {
+func songPlanPicked(cache enrichMap) map[string]bool {
 	out := map[string]bool{}
-	for k, e := range cache {
+	for k, e := range cache.all() {
 		if songSharePickHeld(e) {
 			out[k] = true
 		}

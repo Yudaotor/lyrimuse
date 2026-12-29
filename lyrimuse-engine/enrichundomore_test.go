@@ -15,12 +15,12 @@ func TestUndoHandEditSave(t *testing.T) {
 	plain := enrichKey("Hand", "Plain Song", "Album")
 	words := enrichKey("Hand", "Word Song", "Album")
 	text := enrichKey("Hand", "Text Song", "Album")
-	root := setUpEnrichUndoTest(t, map[string]enrichEntry{
+	root := setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{
 		plain: {TS: 100, Lyrics: bt("[00:01.00]原来一\n[00:02.00]原来二"), LyricsTr: bt("[00:01.00]tr"), LyricsTrLang: "en",
 			LyricsSource: "qq", LyricsScore: 300, LyricsDecisionApplied: &lyricsDecision{Path: lyricsDecisionPathRescore, Winner: "qq"}},
 		words: {TS: 100, Lyrics: bt("[00:01.00]逐字"), LyricsYRC: bt("[1000,800](1000,400,0)逐(1400,400,0)字"), LyricsSource: "netease"},
 		text:  {TS: 100, Lyrics: bt("[00:01.00]有时间轴"), LyricsSource: "kugou"},
-	}, false)
+	}), false)
 	cases := []struct {
 		name string
 		key  string
@@ -76,11 +76,11 @@ func TestUndoSetInstrumentalBatch(t *testing.T) {
 	b := enrichKey("Inst", "No Lyrics", "Album")
 	c := enrichKey("Inst", "Already", "Album")
 	missing := enrichKey("Inst", "Not Cached", "Album")
-	root := setUpEnrichUndoTest(t, map[string]enrichEntry{
+	root := setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{
 		a: {TS: 1, Lyrics: bt("[00:01.00]有词"), LyricsSource: "qq", InstrumentalCleared: true},
 		b: {TS: 1, LyricsFillCount: 2},
 		c: {TS: 1, Instrumental: true},
-	}, false)
+	}), false)
 	before := undoTree(t, root)
 	beforeJSON := map[string]string{a: undoEntryJSON(t, a), b: undoEntryJSON(t, b), c: undoEntryJSON(t, c)}
 	res := applyEnrichEdit(enrichEditRequest{Op: "set_instrumental", Keys: []string{a, b, c, missing}, Value: true, Undoable: true})
@@ -124,11 +124,11 @@ func TestUndoSetInstrumentalBatch(t *testing.T) {
 // 歌词同步开着时标一首纯音乐,同组写法跟着标;撤销一起放回。
 func TestUndoSetInstrumentalShareGroup(t *testing.T) {
 	const a, b, other = "X|UndoI|A", "X|UndoI|B", "X|UndoI|Other"
-	root := setUpEnrichUndoTest(t, map[string]enrichEntry{
+	root := setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{
 		a:     {Song: "s1", TS: 1, Lyrics: bt(songShareLRC("a")), LyricsSource: "qq"},
 		b:     {Song: "s1", TS: 1, Lyrics: bt(songShareLRC("b")), LyricsSource: "kugou"},
 		other: {Song: "s2", TS: 1, Lyrics: bt(songShareLRC("o")), LyricsSource: "qq"},
-	}, true)
+	}), true)
 	before := undoTree(t, root)
 	beforeJSON := map[string]string{a: undoEntryJSON(t, a), b: undoEntryJSON(t, b), other: undoEntryJSON(t, other)}
 	res := applyEnrichEdit(enrichEditRequest{Op: "set_instrumental", Key: a, Value: true, Undoable: true})
@@ -150,10 +150,10 @@ func TestUndoSetInstrumentalShareGroup(t *testing.T) {
 func TestUndoSetInstrumentalBatchRefusesWhenOneChanged(t *testing.T) {
 	a := enrichKey("Batch", "One", "Album")
 	b := enrichKey("Batch", "Two", "Album")
-	setUpEnrichUndoTest(t, map[string]enrichEntry{
+	setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{
 		a: {TS: 1, Lyrics: bt("[00:01.00]一"), LyricsSource: "qq"},
 		b: {TS: 1, Lyrics: bt("[00:01.00]二"), LyricsSource: "qq"},
-	}, false)
+	}), false)
 	mark := func() string {
 		res := applyEnrichEdit(enrichEditRequest{Op: "set_instrumental", Keys: []string{a, b}, Value: true, Undoable: true})
 		if !res.OK || res.UndoID == "" {
@@ -182,9 +182,9 @@ func TestUndoSetInstrumentalBatchRefusesWhenOneChanged(t *testing.T) {
 
 	id = mark()
 	enrichMu.Lock()
-	e := enrichCache[b]
+	e := enrichCache.at(b)
 	e.Lyrics = bt("[00:01.00]后台换的")
-	enrichCache[b] = e
+	enrichCache.set(b, e)
 	enrichMu.Unlock()
 	refused("其中一首后台换了正文", id)
 
@@ -199,7 +199,7 @@ func TestUndoSetInstrumentalBatchRefusesWhenOneChanged(t *testing.T) {
 
 // setUpRematchUndoTest:重新匹配撤销的环境:只开假 deezer 的重评(setupRescoreTest)+ 落盘的编辑通道(setUpEnrichUndoTest)。
 // 次序不能反:setupRescoreTest 把缓存路径换成自己的临时目录,放在后面的话重新匹配写到别处去,整棵目录比了个空。
-func setUpRematchUndoTest(t *testing.T, entries map[string]enrichEntry, sharing bool) string {
+func setUpRematchUndoTest(t *testing.T, entries enrichMap, sharing bool) string {
 	t.Helper()
 	setupRescoreTest(t, []string{"deezer"}, func(ctx context.Context) {
 		lyricSourceRoundFrom(ctx).markReached("deezer")
@@ -216,13 +216,13 @@ func TestUndoManualRematch(t *testing.T) {
 	hand := enrichKey(rescoreTestArtist, "Undo Hand", "Some Album")
 	empty := enrichKey(rescoreTestArtist, "Undo Empty", "Some Album")
 	same := enrichKey(rescoreTestArtist, "Undo Same", "Some Album")
-	root := setUpRematchUndoTest(t, map[string]enrichEntry{
+	root := setUpRematchUndoTest(t, enrichMapOf(map[string]enrichEntry{
 		hand: {TS: 1, Lyrics: bt("[00:05.00]My own first line\n[00:15.00]My own second line"), ManualLyrics: true,
 			LyricsSourceChoice: "qq", LyricsScoringVersion: lyricsScoringVersion - 1,
 			LyricsDecision: &lyricsDecision{Path: lyricsDecisionPathRescore, Winner: "qq", Candidates: []lyricsDecisionCandidate{{Source: "qq", Score: 10}}}},
 		empty: {TS: 1},
 		same:  {TS: 1, Lyrics: bt(rescoreTestNewBody), LyricsSource: "deezer", LyricsScoringVersion: lyricsScoringVersion - 1},
-	}, false)
+	}), false)
 	for _, key := range []string{hand, empty} {
 		before, beforeJSON := undoTree(t, root), undoEntryJSON(t, key)
 		got := runLyricsRematchOne(context.Background(), key, nil)
@@ -259,13 +259,13 @@ func TestUndoManualRematch(t *testing.T) {
 func TestUndoManualRematchRefusesAndExpires(t *testing.T) {
 	key := enrichKey(rescoreTestArtist, "Undo Refuse", "Some Album")
 	const old = "[00:05.00]Old line one\n[00:15.00]Old line two"
-	setUpRematchUndoTest(t, map[string]enrichEntry{
+	setUpRematchUndoTest(t, enrichMapOf(map[string]enrichEntry{
 		key: {TS: 1, Lyrics: bt(old), LyricsSource: "deezer", LyricsScore: 1, ManualLyrics: true, LyricsScoringVersion: lyricsScoringVersion - 1},
-	}, false)
+	}), false)
 	reset := func() {
 		enrichMu.Lock()
-		enrichCache[key] = enrichEntry{TS: 1, Lyrics: bt(old), LyricsSource: "deezer", LyricsScore: 1, ManualLyrics: true,
-			LyricsScoringVersion: lyricsScoringVersion - 1}
+		enrichCache.set(key, enrichEntry{TS: 1, Lyrics: bt(old), LyricsSource: "deezer", LyricsScore: 1, ManualLyrics: true,
+			LyricsScoringVersion: lyricsScoringVersion - 1})
 		enrichMu.Unlock()
 	}
 	rematch := func() string {
@@ -287,9 +287,9 @@ func TestUndoManualRematchRefusesAndExpires(t *testing.T) {
 		{"标了纯音乐", func() { applyEnrichEdit(enrichEditRequest{Op: "set_instrumental", Key: key, Value: true}) }},
 		{"后台换了正文", func() {
 			enrichMu.Lock()
-			e := enrichCache[key]
+			e := enrichCache.at(key)
 			e.Lyrics = bt("[00:01.00]后台换的")
-			enrichCache[key] = e
+			enrichCache.set(key, e)
 			enrichMu.Unlock()
 		}},
 	} {
@@ -317,9 +317,9 @@ func TestUndoManualRematchRefusesAndExpires(t *testing.T) {
 	var rec *enrichUndoRecord
 	enrichMu.Lock()
 	rec = beginRematchUndoLocked(key)
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	e.Lyrics = bt(rescoreTestNewBody)
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	rec.finishLocked(nil)
 	rec.seq = enrichEditSeq
 	markEnrichEditedLocked(false, key)
@@ -334,13 +334,13 @@ func TestUndoManualRematchRefusesAndExpires(t *testing.T) {
 func TestUndoManualRematchShareGroupFollowers(t *testing.T) {
 	lead := enrichKey(rescoreTestArtist, "Undo Lead", "Some Album")
 	mate := enrichKey(rescoreTestArtist, "Undo Lead", "Other Album")
-	entries := func() map[string]enrichEntry {
-		return map[string]enrichEntry{
+	entries := func() enrichMap {
+		return enrichMapOf(map[string]enrichEntry{
 			lead: {Song: "s_undo", TS: 1, Lyrics: bt(songShareLRC("lead")), LyricsSource: "deezer", LyricsScore: 1,
 				LyricsScoringVersion: lyricsScoringVersion - 1},
 			mate: {Song: "s_undo", TS: 1, Lyrics: bt(songShareLRC("mate")), LyricsSource: "kugou",
 				LyricsDecisionApplied: &lyricsDecision{Path: lyricsDecisionPathRescore, Winner: "kugou", Candidates: []lyricsDecisionCandidate{{Source: "kugou"}}}},
-		}
+		})
 	}
 	root := setUpRematchUndoTest(t, entries(), true)
 	before := undoTree(t, root)
@@ -399,7 +399,7 @@ func TestManualRematchUndoWired(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n := countCode(string(enrich), "undo := opts.beginUndoLocked(key)\n\tenrichCache[key] = e\n\tenrichDirty = true\n\topts.finishUndoLocked(undo)"); n != 2 {
+	if n := countCode(string(enrich), "undo := opts.beginUndoLocked(key)\n\tenrichCache.set(key, e)\n\tenrichDirty = true\n\topts.finishUndoLocked(undo)"); n != 2 {
 		t.Errorf("rescoreLyricsWith、retryLyricsUpgradeWith 写回那一刻都要留撤销记录,找到 %d 处", n)
 	}
 }
@@ -407,10 +407,10 @@ func TestManualRematchUndoWired(t *testing.T) {
 // 同组写法这一笔没跟着改(标了纯音乐的不同步手改):记录里不留它,撤销不碰它之后才有的留底。
 func TestUndoSkipsShareMateNotChanged(t *testing.T) {
 	const a, m = "X|UndoS|A", "X|UndoS|M"
-	setUpEnrichUndoTest(t, map[string]enrichEntry{
+	setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{
 		a: {Song: "s1", TS: 1, Lyrics: bt(songShareLRC("a")), LyricsSource: "qq"},
 		m: {Song: "s1", TS: 1, Lyrics: bt(songShareLRC("m")), LyricsSource: "kugou", Instrumental: true},
-	}, true)
+	}), true)
 	res := applyEnrichEdit(enrichEditRequest{Op: "save_edit", Key: a, Lyrics: songShareLRC("mine"), Source: "manual", MarkManual: true,
 		YRC: strPtr(""), Undoable: true})
 	if got, _ := cacheEntry(t, m); !res.OK || !got.Lyrics.EqualString(songShareLRC("m")) {
@@ -435,11 +435,11 @@ func TestUndoSkipsShareMateNotChanged(t *testing.T) {
 func TestUndoManualRematchFollowerBackupFailed(t *testing.T) {
 	lead := enrichKey(rescoreTestArtist, "Undo Fail", "Some Album")
 	mate := enrichKey(rescoreTestArtist, "Undo Fail", "Other Album")
-	setUpRematchUndoTest(t, map[string]enrichEntry{
+	setUpRematchUndoTest(t, enrichMapOf(map[string]enrichEntry{
 		lead: {Song: "s_fail", TS: 1, Lyrics: bt(songShareLRC("lead")), LyricsSource: "deezer", LyricsScore: 1,
 			LyricsScoringVersion: lyricsScoringVersion - 1},
 		mate: {Song: "s_fail", TS: 1, Lyrics: bt(songShareLRC("mate")), LyricsSource: "kugou"},
-	}, true)
+	}), true)
 	if err := os.MkdirAll(songSharePreDir(), 0o700); err != nil {
 		t.Fatal(err)
 	}

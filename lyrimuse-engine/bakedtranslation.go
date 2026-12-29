@@ -558,7 +558,7 @@ func migrateKuwoSharedStampTranslation() {
 	target := features().LyricsTranslationLanguage
 	enrichMu.Lock()
 	fixed := 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if e.LyricsSource != "kuwo" || e.ManualLyrics {
 			continue
 		}
@@ -587,7 +587,7 @@ func migrateKuwoSharedStampTranslation() {
 			e.LyricsTr, e.LyricsTrLang, e.LyricsTrSource = bodyText{}, "", ""
 			e.TranslationRetryCount, e.TranslationTS, e.TranslationLang = 0, 0, ""
 		}
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		fixed++
 	}
 	if fixed > 0 {

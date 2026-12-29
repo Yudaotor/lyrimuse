@@ -213,16 +213,16 @@ func TestManualRematchRescoresHandEditedEntry(t *testing.T) {
 	key := enrichKey(artist, title, album)
 	const handBody = "[00:05.00]My own first line\n[00:15.00]My own second line"
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 		Lyrics: bt(handBody), ManualLyrics: true, LyricsSourceChoice: "qq",
 		LyricsScoringVersion: lyricsScoringVersion - 1,
-	}}
+	}})
 	enrichMu.Unlock()
 
 	// 后台重评不碰人工修正过的条目。
 	rescoreLyrics(context.Background(), key, artist, title, album, 180)
 	enrichMu.Lock()
-	untouched := enrichCache[key].Lyrics
+	untouched := enrichCache.at(key).Lyrics
 	enrichMu.Unlock()
 	if !untouched.EqualString(handBody) {
 		t.Fatalf("后台重评改了人工修正过的词: %q", untouched)
@@ -232,7 +232,7 @@ func TestManualRematchRescoresHandEditedEntry(t *testing.T) {
 	got := runLyricsRematchOne(context.Background(), key, func(done, total int) { progressCalls++ })
 
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	inflight := enrichInflight[key]
 	enrichMu.Unlock()
 	if !strings.HasPrefix(e.Lyrics.String(), "[00:05.00]Brand new first line") || e.LyricsSource != "deezer" {
@@ -261,13 +261,13 @@ func TestManualRematchFillsEmptyEntry(t *testing.T) {
 	const artist, title, album = rescoreTestArtist, "Empty Song", "Some Album"
 	key := enrichKey(artist, title, album)
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {}})
 	enrichMu.Unlock()
 
 	got := runLyricsRematchOne(context.Background(), key, nil)
 
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	if e.LyricsSource != "deezer" || e.Lyrics.IsZero() {
 		t.Fatalf("没词的条目应补上冠军: %+v", e)
@@ -289,13 +289,13 @@ func TestManualRematchNotDecidable(t *testing.T) {
 	key := enrichKey(artist, title, album)
 	const body = "[00:05.00]Old line one\n[00:15.00]Old line two"
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt(body), LyricsSource: "lrclib", LyricsScoringVersion: lyricsScoringVersion - 1}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(body), LyricsSource: "lrclib", LyricsScoringVersion: lyricsScoringVersion - 1}})
 	enrichMu.Unlock()
 
 	got := runLyricsRematchOne(context.Background(), key, nil)
 
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	if !e.Lyrics.EqualString(body) || e.LyricsSource != "lrclib" {
 		t.Fatalf("不可判时不该动: %+v", e)
@@ -322,13 +322,13 @@ func TestManualRematchEditedOrDeletedMidway(t *testing.T) {
 		enrichMu.Unlock()
 	})
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt(body), LyricsSource: "deezer", LyricsScoringVersion: lyricsScoringVersion - 1}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(body), LyricsSource: "deezer", LyricsScoringVersion: lyricsScoringVersion - 1}})
 	enrichMu.Unlock()
 	if got := runLyricsRematchOne(context.Background(), key, nil); got.Outcome != lyricsRematchEdited {
 		t.Errorf("期间被改过: %+v", got)
 	}
 	enrichMu.Lock()
-	kept := enrichCache[key].Lyrics
+	kept := enrichCache.at(key).Lyrics
 	enrichMu.Unlock()
 	if !kept.EqualString(body) {
 		t.Errorf("期间被改过就不该写: %q", kept)
@@ -339,18 +339,18 @@ func TestManualRematchEditedOrDeletedMidway(t *testing.T) {
 	deleted := enrichKey(artist, deletedTitle, album)
 	deezerResolve = func(ctx context.Context, artist, title, album string, durationSecs float64, isrc string) deezerResult {
 		enrichMu.Lock()
-		delete(enrichCache, deleted)
+		enrichCache.del(deleted)
 		enrichMu.Unlock()
 		return deezerResult{lyrics: rescoreTestNewBody, title: title, artist: artist, durationSecs: 180}
 	}
 	enrichMu.Lock()
-	enrichCache[deleted] = enrichEntry{Lyrics: bt(body), LyricsSource: "deezer", LyricsScoringVersion: lyricsScoringVersion - 1}
+	enrichCache.set(deleted, enrichEntry{Lyrics: bt(body), LyricsSource: "deezer", LyricsScoringVersion: lyricsScoringVersion - 1})
 	enrichMu.Unlock()
 	if got := runLyricsRematchOne(context.Background(), deleted, nil); got.Outcome != lyricsRematchMissing {
 		t.Errorf("期间被删了: %+v", got)
 	}
 	enrichMu.Lock()
-	_, revived := enrichCache[deleted]
+	revived := enrichCache.has(deleted)
 	enrichMu.Unlock()
 	if revived {
 		t.Error("删了的条目不该被复活")
@@ -364,13 +364,13 @@ func TestManualRematchMissingOrBusy(t *testing.T) {
 	})
 	const key = "Someone|Busy|Album"
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	enrichMu.Unlock()
 	if got := runLyricsRematchOne(context.Background(), key, nil); got.Outcome != lyricsRematchMissing {
 		t.Errorf("缓存里没有: %+v", got)
 	}
 	enrichMu.Lock()
-	enrichCache[key] = enrichEntry{Lyrics: bt("[00:01.00]x")}
+	enrichCache.set(key, enrichEntry{Lyrics: bt("[00:01.00]x")})
 	enrichInflight[key] = true
 	enrichMu.Unlock()
 	t.Cleanup(func() {
@@ -389,9 +389,9 @@ func TestManualRematchSavesBeforeReporting(t *testing.T) {
 	const artist, title, album = rescoreTestArtist, "Same Song", "Some Album"
 	key := enrichKey(artist, title, album)
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 		Lyrics: bt(rescoreTestNewBody), LyricsSource: "deezer", LyricsScoringVersion: lyricsScoringVersion - 1,
-	}}
+	}})
 	enrichMu.Unlock()
 	saves := 0
 	savedNow := enrichSaveNow

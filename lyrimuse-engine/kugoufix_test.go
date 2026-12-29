@@ -343,7 +343,7 @@ func TestKugouRejectedReportsFailure(t *testing.T) {
 // 第 11 条:存量酷狗逐字里的 `[language:]` 行摘掉;轨里有内容、条目没有译文 / 罗马音时补上,已有的不动。
 func TestMigrateKRCLanguageLines(t *testing.T) {
 	withTempMigrationState(t)
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	saved := features()
 	t.Cleanup(func() { setFeatures(saved) })
 	setFeatures(featureFlags{LyricsTranslationLanguage: "zh"})
@@ -373,17 +373,17 @@ func TestMigrateKRCLanguageLines(t *testing.T) {
 	if withEmpty == yrc || withTr == yrc {
 		t.Fatal("用例前提:插进了 language 行")
 	}
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"a|空轨|b":    {LyricsSource: lyricSourceKugou, Lyrics: bt(lrc), LyricsYRC: bt(withEmpty)},
 		"a|补译文|b":   {LyricsSource: lyricSourceKugou, Lyrics: bt(lrc), LyricsYRC: bt(withTr)},
 		"a|已有译文|b":  {LyricsSource: lyricSourceKugou, Lyrics: bt(lrc), LyricsYRC: bt(withTr), LyricsTr: bt("[00:10.00]原有"), LyricsTrLang: "zh"},
 		"a|锁定|b":    {LyricsSource: lyricSourceKugou, Lyrics: bt(lrc), LyricsYRC: bt(withTr), ManualLyrics: true},
 		"a|别的源|b":   {LyricsSource: lyricSourceLRCLIB, Lyrics: bt(lrc), LyricsYRC: bt(withTr)},
 		"a|没有这一行|b": {LyricsSource: lyricSourceKugou, Lyrics: bt(lrc), LyricsYRC: bt(yrc)},
-	}
+	})
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichMu.Unlock()
 
@@ -391,8 +391,8 @@ func TestMigrateKRCLanguageLines(t *testing.T) {
 
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		stripped := !strings.Contains(e.LyricsYRC.String(), "[language:")
 		switch k {
 		case "a|空轨|b", "a|补译文|b", "a|已有译文|b":
@@ -405,13 +405,13 @@ func TestMigrateKRCLanguageLines(t *testing.T) {
 			}
 		}
 	}
-	if tr := enrichCache["a|补译文|b"].LyricsTr.String(); !strings.Contains(tr, "第3行") || enrichCache["a|补译文|b"].LyricsTrLang != "zh" {
+	if tr := enrichCache.at("a|补译文|b").LyricsTr.String(); !strings.Contains(tr, "第3行") || enrichCache.at("a|补译文|b").LyricsTrLang != "zh" {
 		t.Errorf("没有译文的应从 language 轨补上中文译文,得到 %q", tr)
 	}
-	if enrichCache["a|空轨|b"].LyricsTr.String() != "" {
+	if enrichCache.at("a|空轨|b").LyricsTr.String() != "" {
 		t.Error("空轨不该补出译文")
 	}
-	if enrichCache["a|已有译文|b"].LyricsTr.String() != "[00:10.00]原有" {
+	if enrichCache.at("a|已有译文|b").LyricsTr.String() != "[00:10.00]原有" {
 		t.Error("已有译文不该被换掉")
 	}
 	if !migrationDone(migrationKRCLanguageLines, migrationKRCLanguageLinesVersion) {

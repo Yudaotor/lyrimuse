@@ -171,16 +171,16 @@ func exportLyricsFilesMatching(onlyFolds map[string]bool) {
 	// 只导出几个分组时,不在 onlyFolds 里的条目连拷都不拷:碰撞分组只对要导出的分组有意义,而同一分组的 key 分组键相同、
 	// 必然都在 onlyFolds 里,整组照样算全。只遍历 key,条目约 1.4 KB,按值遍历会把整个缓存拷一遍。见 15 章决策 53。
 	enrichMu.Lock()
-	capHint := len(enrichCache)
+	capHint := enrichCache.size()
 	if onlyFolds != nil {
 		capHint = len(onlyFolds)
 	}
 	jobs := make([]entryJob, 0, capHint)
-	for key := range enrichCache {
+	for key := range enrichCache.keys() {
 		if onlyFolds != nil && !onlyFolds[lyricsFileFold(key)] {
 			continue
 		}
-		e := enrichCache[key]
+		e := enrichCache.at(key)
 		if e.Lyrics.IsZero() {
 			continue
 		}

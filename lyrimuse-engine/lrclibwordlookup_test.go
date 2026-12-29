@@ -61,7 +61,7 @@ func setupWordLookup(t *testing.T, mutate func(*enrichEntry)) *wordLookupEnv {
 		mutate(&e)
 	}
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{env.key: e}
+	enrichCache = enrichMapOf(map[string]enrichEntry{env.key: e})
 	enrichInflight = map[string]bool{}
 	lrclibWordLookupTried = map[string]time.Time{}
 	enrichMu.Unlock()
@@ -253,9 +253,9 @@ func TestLRCLIBWordLookupDropsResultAfterUserEdit(t *testing.T) {
 			env.during = func() {
 				enrichMu.Lock()
 				defer enrichMu.Unlock()
-				e := enrichCache[env.key]
+				e := enrichCache.at(env.key)
 				edit(env.key, &e)
-				enrichCache[env.key] = e
+				enrichCache.set(env.key, e)
 			}
 			if e := env.play(t); env.searches() != 1 || !e.LyricsYRC.IsZero() || e.LyricsWordLookup != "" {
 				t.Errorf("搜了 %d 次,结果不该写进去: yrc=%.40q", env.searches(), e.LyricsYRC.String())
@@ -299,7 +299,7 @@ func TestLRCLIBWordLookupFollowsFirstResolve(t *testing.T) {
 		get, _ := json.Marshal(wordTwinItem(200, false, 0, wordTwinLines))
 		env.get = string(get)
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{}
+		enrichCache = newEnrichMap(0)
 		enrichInflight = map[string]bool{env.key: true}
 		enrichMu.Unlock()
 		if !playing {

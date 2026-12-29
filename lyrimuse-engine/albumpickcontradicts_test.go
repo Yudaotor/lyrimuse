@@ -171,7 +171,7 @@ func TestResetContradictedIdentityLyricsAlbumPicks(t *testing.T) {
 			LyricsScoringVersion: lyricsScoringVersion, LyricsSourcesSeen: []string{d.Winner}}
 	}
 	const first = lyricsDecisionPathFirstResolve
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"Aikyn Tolepbergen|Алматым|Асылым":       entry(picked("qq", first, "Жалаң Аяқ Қыз", "Айқын Толепберген")),
 		"Amr Diab|Gheyabo Fara'|Habeitek":        entry(picked("kugou", first, "Salam Kebeer", "Amr Diab")),
 		"Robi, Aerozen & BLANCO|PANICA|COLDMODE": entry(rewritten("qq", lyricQueryReasonTitleSearch, "Рано призори", "Robi")),
@@ -182,10 +182,10 @@ func TestResetContradictedIdentityLyricsAlbumPicks(t *testing.T) {
 		"Aikyn Tolepbergen|Алматым|按组搜来":         entry(picked("qq", lyricsDecisionPathSongEntityShare, "Жалаң Аяқ Қыз", "Айқын Толепберген")),
 		"Aikyn Tolepbergen|Жалаң Аяқ Қыз|Асылым": entry(picked("qq", first, "Жалаң Аяқ Қыз", "Айқын Толепберген")),
 		"I.O.I|Suddenly|Miss Me?":                entry(picked("kugou", first, "갑자기", "I.O.I")),
-	}
+	})
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -197,8 +197,8 @@ func TestResetContradictedIdentityLyricsAlbumPicks(t *testing.T) {
 		"Robi, Aerozen & BLANCO|PANICA|COLDMODE": true}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		if wantReset[k] {
 			if !e.Lyrics.IsZero() || e.LyricsSource != "" {
 				t.Errorf("%s 应清成没解析过,得到 source=%q", k, e.LyricsSource)

@@ -109,11 +109,11 @@ func TestInstrumentalRecheckDue(t *testing.T) {
 // 补空扫描(自动那一轮)收到期的那种纯音乐条目;用户点的「重试无歌词条目」不收纯音乐。
 func TestLyricsFillSweepTakesDueOneSourceInstrumental(t *testing.T) {
 	old := time.Now().Unix() - 8*24*3600
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a|到期|b":    {Instrumental: true, InstrumentalOneSource: true, TS: old},
 		"a|没到期|b":   {Instrumental: true, InstrumentalOneSource: true, TS: time.Now().Unix()},
 		"a|别的纯音乐|b": {Instrumental: true, TS: old},
-	})
+	}))
 	got := lyricsFillSweepCandidates(lyricsFillRequest{})
 	if len(got) != 1 || got[0] != "a|到期|b" {
 		t.Errorf("自动那一轮应只收到期的那条,实际 %v", got)
@@ -125,14 +125,14 @@ func TestLyricsFillSweepTakesDueOneSourceInstrumental(t *testing.T) {
 
 // 用户标、撤纯音乐都清掉记号和次数:那是用户的结论,不再补搜。
 func TestSetInstrumentalClearsOneSourceMark(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{"a|s|b": {Instrumental: true, InstrumentalOneSource: true, InstrumentalRecheckCount: 2}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{"a|s|b": {Instrumental: true, InstrumentalOneSource: true, InstrumentalRecheckCount: 2}}))
 	for _, v := range []bool{true, false} {
 		enrichMu.Lock()
-		e := enrichCache["a|s|b"]
+		e := enrichCache.at("a|s|b")
 		e.InstrumentalOneSource, e.InstrumentalRecheckCount = true, 2
-		enrichCache["a|s|b"] = e
+		enrichCache.set("a|s|b", e)
 		out := applyEnrichEditLocked(enrichEditRequest{Op: "set_instrumental", Key: "a|s|b", Value: v})
-		e = enrichCache["a|s|b"]
+		e = enrichCache.at("a|s|b")
 		enrichMu.Unlock()
 		if out.err != nil {
 			t.Fatal(out.err)
@@ -156,12 +156,12 @@ func TestInstrumentalRecheckRound(t *testing.T) {
 	key := enrichKey(rescoreTestArtist, title, album)
 	run := func() enrichEntry {
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: {Instrumental: true, InstrumentalOneSource: true, InstrumentalRecheckCount: 1, TS: 1}}
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: {Instrumental: true, InstrumentalOneSource: true, InstrumentalRecheckCount: 1, TS: 1}})
 		enrichMu.Unlock()
 		retryLyricsUpgrade(context.Background(), key, rescoreTestArtist, title, album, 180, true)
 		enrichMu.Lock()
 		defer enrichMu.Unlock()
-		return enrichCache[key]
+		return enrichCache.at(key)
 	}
 	e := run()
 	if e.Instrumental || e.InstrumentalOneSource || e.InstrumentalRecheckCount != 0 || !e.Lyrics.EqualString(rescoreTestNewBody) || e.LyricsSource != "deezer" {
@@ -203,7 +203,7 @@ func TestFirstResolveMarksOneSourceInstrumental(t *testing.T) {
 // 本地就是伴奏版、没有判决的不记;纯音乐标记本身一条都不动。
 func TestMigrateInstrumentalRecheck(t *testing.T) {
 	withTempMigrationState(t)
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	dir := t.TempDir()
 	savedPath := enrichPath
 	enrichPath = filepath.Join(dir, "lyrimuse-enrich-cache.json")
@@ -233,15 +233,15 @@ func TestMigrateInstrumentalRecheck(t *testing.T) {
 	cleared.InstrumentalCleared = true
 	rechecked := inst(dec(lr))
 	rechecked.InstrumentalRecheckCount = 1
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"a|只有LRCLIB|b": inst(dec(lr)), "a|旁路|b": inst(stripDecision(external)),
 		"a|QQ也说|b": inst(dec(qq)), "a|播放器|b": inst(dec(playerLR)), "a|有胜者|b": inst(won), "a|撤过|b": cleared, "a|补搜过|b": rechecked,
 		"a|Song (Instrumental)|b": inst(dec(lr)), "a|没判决|b": {Instrumental: true}, "a|不是纯音乐|b": {LyricsDecision: dec(lr)},
 		"a|只有酷狗|b": inst(dec(kg)), "a|LRCLIB 和酷狗|b": inst(dec(lr, kg)), "a|只有咪咕|b": inst(dec(mg)), "a|咪咕和 QQ|b": inst(dec(mg, qq)),
-	}
+	})
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichMu.Unlock()
 
@@ -249,8 +249,8 @@ func TestMigrateInstrumentalRecheck(t *testing.T) {
 
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		want := k == "a|只有LRCLIB|b" || k == "a|旁路|b" || k == "a|只有酷狗|b" || k == "a|只有咪咕|b"
 		if e.InstrumentalOneSource != want || e.Instrumental != before.Instrumental {
 			t.Errorf("%s:lrclibOnly=%v(期望 %v),instrumental %v → %v", k, e.InstrumentalOneSource, want, before.Instrumental, e.Instrumental)

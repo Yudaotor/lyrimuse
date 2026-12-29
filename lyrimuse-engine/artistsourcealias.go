@@ -291,8 +291,8 @@ func refreshArtistSourceAliases(now time.Time) {
 // rebuildArtistSourceAliases 不看上次换表的时刻,当场用内存里的 enrich 缓存重算别名表。自己取 enrichMu,必须在不持有该锁时调用。
 func rebuildArtistSourceAliases(now time.Time) {
 	enrichMu.Lock()
-	samples := make([]sourceCreditSample, 0, len(enrichCache))
-	for k, e := range enrichCache {
+	samples := make([]sourceCreditSample, 0, enrichCache.size())
+	for k, e := range enrichCache.all() {
 		artist, title, _ := splitEnrichKey(k)
 		samples = append(samples, sourceCreditSample{artist: artist, title: title, credit: decisionWinnerArtist(e.LyricsDecisionApplied)})
 	}

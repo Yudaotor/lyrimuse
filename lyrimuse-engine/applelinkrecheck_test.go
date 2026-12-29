@@ -21,7 +21,7 @@ func TestAppleTrackURLParts(t *testing.T) {
 
 func TestAppleLinkRecheckCandidates(t *testing.T) {
 	const anchorURL = "https://music.apple.com/cn/album/x/5?i=6&uo=4"
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"Dean Lewis|Be Alright|Be Alright - Single": {
 			AppleURL: "https://music.apple.com/us/album/be-alright/1450557780?i=1450557781&uo=4", DurationSecs: 196},
 		"Dean Lewis|Be Alright~dur2|Be Alright - Single": {
@@ -32,7 +32,7 @@ func TestAppleLinkRecheckCandidates(t *testing.T) {
 		"Dean Lewis|Anchored|A Place We Knew":             {AppleURL: anchorURL, DurationSecs: 200},
 		"Dean Lewis|Stale Anchor|A Place We Knew":         {AppleURL: "https://music.apple.com/us/album/x/7?i=8", DurationSecs: 200},
 		"防弹少年团|BTS (방탄소년단) 'Merry Go Round' Official MV|": {AppleURL: "https://music.apple.com/us/album/x/9?i=10", DurationSecs: 259},
-	}
+	})
 	anchor := func(artist, title, album string, secs float64) string {
 		if title == "Anchored" || title == "Stale Anchor" {
 			return anchorURL
@@ -185,7 +185,7 @@ func TestRecheckAppleLinksClearsOnlyWrongOnes(t *testing.T) {
 	const repriseKey, soloKey, roseKey = "Frank Ocean|Solo|Blonde", "Frank Ocean|Solo~dur2|Blonde", "The Rose|Utopia|HEAL"
 	const anchoredKey = "Frank Ocean|Solo (Reprise)|Blonde"
 	repriseURL := "https://music.apple.com/us/album/solo-reprise/1146195596?i=1146195721&uo=4"
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		wrongKey: {AppleURL: "https://music.apple.com/us/album/be-alright/1450557780?i=1450557781&uo=4", DurationSecs: 196,
 			CoverURL: "https://p/1200x1200bb.jpg", CoverSource: "apple"},
 		rightKey: {AppleURL: "https://music.apple.com/us/album/wugou/1700000000?i=1700000001", DurationSecs: 209.63},
@@ -194,7 +194,7 @@ func TestRecheckAppleLinksClearsOnlyWrongOnes(t *testing.T) {
 		soloKey:     {AppleURL: "https://music.apple.com/us/album/solo/1146195596?i=1146195604&uo=4", DurationSecs: 257.4},
 		roseKey:     {AppleURL: "https://music.apple.com/us/album/utopia/1500000001?i=1500000002&uo=4", DurationSecs: 214},
 		anchoredKey: {AppleURL: repriseURL, DurationSecs: 300},
-	}
+	})
 	anchor := func(artist, title, album string, secs float64) string {
 		if title == "Solo (Reprise)" {
 			return repriseURL
@@ -204,22 +204,22 @@ func TestRecheckAppleLinksClearsOnlyWrongOnes(t *testing.T) {
 	if n := recheckAppleLinks(context.Background(), migrationScopeOf(migrationAppleSingleLinks, migrationAppleSingleLinksVersion), anchor, 0); n != 3 {
 		t.Fatalf("应清三条,实清 %d", n)
 	}
-	if e := enrichCache[wrongKey]; e.AppleURL != "" || e.CoverURL != "" {
+	if e := enrichCache.at(wrongKey); e.AppleURL != "" || e.CoverURL != "" {
 		t.Errorf("别人的同名单曲那条应清掉链接和封面: %+v", e)
 	}
-	if e := enrichCache[rightKey]; e.AppleURL == "" {
+	if e := enrichCache.at(rightKey); e.AppleURL == "" {
 		t.Error("换了文字写法的同一份录音应保留链接")
 	}
-	if e := enrichCache[repriseKey]; e.AppleURL != "" || e.CoverURL == "" || e.PeripheralRetryCount != 0 {
+	if e := enrichCache.at(repriseKey); e.AppleURL != "" || e.CoverURL == "" || e.PeripheralRetryCount != 0 {
 		t.Errorf("指到 Reprise 的那条应清掉链接、留同一张专辑的封面: %+v", e)
 	}
-	if e := enrichCache[soloKey]; e.AppleURL == "" {
+	if e := enrichCache.at(soloKey); e.AppleURL == "" {
 		t.Error("指对了的不动")
 	}
-	if e := enrichCache[roseKey]; e.AppleURL != "" {
+	if e := enrichCache.at(roseKey); e.AppleURL != "" {
 		t.Errorf("别人的同名曲那条应清掉: %+v", e)
 	}
-	if e := enrichCache[anchoredKey]; e.AppleURL != repriseURL {
+	if e := enrichCache.at(anchoredKey); e.AppleURL != repriseURL {
 		t.Errorf("目录锚点给的链接不重核(时长再对不上也不动): %+v", e)
 	}
 }
@@ -231,10 +231,10 @@ func TestRecheckAppleLinksKeepsAllWhenLookupFails(t *testing.T) {
 	saved := enrichCache
 	t.Cleanup(func() { enrichCache = saved })
 	const key = "Dean Lewis|Be Alright|Be Alright - Single"
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		key: {AppleURL: "https://music.apple.com/us/album/be-alright/1450557780?i=1450557781&uo=4", DurationSecs: 196},
-	}
-	if n := recheckAppleLinks(context.Background(), migrationScopeOf(migrationAppleSingleLinks, migrationAppleSingleLinksVersion), nil, 0); n != 0 || enrichCache[key].AppleURL == "" {
+	})
+	if n := recheckAppleLinks(context.Background(), migrationScopeOf(migrationAppleSingleLinks, migrationAppleSingleLinksVersion), nil, 0); n != 0 || enrichCache.at(key).AppleURL == "" {
 		t.Errorf("没问成时一条都不该动,实清 %d", n)
 	}
 }

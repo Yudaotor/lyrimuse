@@ -16,10 +16,10 @@ func TestLyricTextMigrationsDropEmptiedPlainSource(t *testing.T) {
 		"Trine Therkelsen|Om Lidt|Drømmenes Land 2"
 	entityKey := "Lyrimuse测试|实体|测试专辑"
 	enrichMu.Lock()
-	enrichCache[grupo] = enrichEntry{PlainLyrics: bt("<not found>"), PlainLyricsSource: lyricSourceLyricFind}
-	enrichCache[prince] = enrichEntry{PlainLyrics: bt("[00:00.00]暂无歌词\n"), PlainLyricsSource: lyricSourceMigu}
-	enrichCache[real] = enrichEntry{PlainLyrics: bt("Om lidt bliver her stille\r\nOm lidt er det forbi"), PlainLyricsSource: lyricSourceLyricFind}
-	enrichCache[entityKey] = enrichEntry{Lyrics: bt("[00:01.00]they&apos;re"), LyricsSource: lyricSourceKugou, PlainLyricsSource: lyricSourceLyricFind}
+	enrichCache.set(grupo, enrichEntry{PlainLyrics: bt("<not found>"), PlainLyricsSource: lyricSourceLyricFind})
+	enrichCache.set(prince, enrichEntry{PlainLyrics: bt("[00:00.00]暂无歌词\n"), PlainLyricsSource: lyricSourceMigu})
+	enrichCache.set(real, enrichEntry{PlainLyrics: bt("Om lidt bliver her stille\r\nOm lidt er det forbi"), PlainLyricsSource: lyricSourceLyricFind})
+	enrichCache.set(entityKey, enrichEntry{Lyrics: bt("[00:01.00]they&apos;re"), LyricsSource: lyricSourceKugou, PlainLyricsSource: lyricSourceLyricFind})
 	enrichMu.Unlock()
 
 	migrateLyricEntities()
@@ -28,14 +28,14 @@ func TestLyricTextMigrationsDropEmptiedPlainSource(t *testing.T) {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for _, k := range []string{grupo, prince, entityKey} {
-		if e := enrichCache[k]; !e.PlainLyrics.IsZero() || e.PlainLyricsSource != "" {
+		if e := enrichCache.at(k); !e.PlainLyrics.IsZero() || e.PlainLyricsSource != "" {
 			t.Errorf("%s:纯文本清成空之后来源名应一起清掉,得到 %q from %q", k, e.PlainLyrics.String(), e.PlainLyricsSource)
 		}
 	}
-	if e := enrichCache[real]; e.PlainLyrics.String() != "Om lidt bliver her stille\nOm lidt er det forbi" || e.PlainLyricsSource != lyricSourceLyricFind {
+	if e := enrichCache.at(real); e.PlainLyrics.String() != "Om lidt bliver her stille\nOm lidt er det forbi" || e.PlainLyricsSource != lyricSourceLyricFind {
 		t.Errorf("真纯文本只统一换行、来源不动,得到 %q from %q", e.PlainLyrics.String(), e.PlainLyricsSource)
 	}
-	if e := enrichCache[entityKey]; e.Lyrics.String() != "[00:01.00]they're" || e.LyricsSource != lyricSourceKugou {
+	if e := enrichCache.at(entityKey); e.Lyrics.String() != "[00:01.00]they're" || e.LyricsSource != lyricSourceKugou {
 		t.Errorf("带时间轴的歌词照常解实体,得到 %q", e.Lyrics.String())
 	}
 }
@@ -72,25 +72,25 @@ func TestClearDanglingPlainLyricsSources(t *testing.T) {
 	imported.PlainLyricsSource = importLyricsSource
 	manual := dangling()
 	manual.ManualLyrics = true
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		grupo:    dangling(),
 		timedKey: timed,
 		real:     {PlainLyrics: bt("Om lidt bliver her stille\nOm lidt er det forbi"), PlainLyricsSource: lyricSourceLyricFind},
 		"Grupo Alma Andina|Muriendo de Amor|导入": imported,
 		"Grupo Alma Andina|Muriendo de Amor|手改": manual,
 		pinnedKey: dangling(),
-	}
+	})
 	// 先照原来的样子落一份带占位纯文本的正文小文件,再清空正文(格式清洗做的事),小文件留成孤儿。
 	withPlaceholder := dangling()
 	withPlaceholder.PlainLyrics = bt("<not found>")
 	enrichMu.Lock()
-	enrichCache[grupo] = withPlaceholder
+	enrichCache.set(grupo, withPlaceholder)
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -103,8 +103,8 @@ func TestClearDanglingPlainLyricsSources(t *testing.T) {
 
 	wantCleared := map[string]bool{grupo: true, timedKey: true}
 	enrichMu.Lock()
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		if wantCleared[k] {
 			if e.PlainLyricsSource != "" {
 				t.Errorf("%s 的来源名应清掉,得到 %q", k, e.PlainLyricsSource)
@@ -137,12 +137,12 @@ func TestClearDanglingPlainLyricsSources(t *testing.T) {
 	}
 
 	enrichMu.Lock()
-	enrichCache["Grupo Alma Andina|Muriendo de Amor|新来的"] = dangling()
+	enrichCache.set("Grupo Alma Andina|Muriendo de Amor|新来的", dangling())
 	enrichMu.Unlock()
 	clearDanglingPlainLyricsSources()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if enrichCache["Grupo Alma Andina|Muriendo de Amor|新来的"].PlainLyricsSource == "" {
+	if enrichCache.at("Grupo Alma Andina|Muriendo de Amor|新来的").PlainLyricsSource == "" {
 		t.Error("记了水位之后不该再清")
 	}
 }

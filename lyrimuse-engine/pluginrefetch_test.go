@@ -417,7 +417,7 @@ func TestRefetchLyricsFromRecord(t *testing.T) {
 		}
 		useDynamicLyricProviders(t, p.provider)
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: seed}
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: seed})
 		enrichInflight[key] = true
 		enrichMu.Unlock()
 		refetchLyricsFromRecord(key, artist, title, album, 215)
@@ -426,7 +426,7 @@ func TestRefetchLyricsFromRecord(t *testing.T) {
 		if enrichInflight[key] {
 			t.Error("做完要把这一首的在途标记清掉")
 		}
-		return result{enrichCache[key], fetched}
+		return result{enrichCache.at(key), fetched}
 	}
 	full := func(context.Context, *TwoStageQuery, TrackItem) (*LyricsPayload, error) {
 		return &LyricsPayload{Lines: refetchTestLRC, YRC: refetchTestYRC, Background: refetchTestBG, Songwriters: []string{"A. Writer", "B. Writer"}}, nil
@@ -495,11 +495,12 @@ func TestRefetchLyricsFromRecord(t *testing.T) {
 			got := run(t, 2, seed, func(context.Context, *TwoStageQuery, TrackItem) (*LyricsPayload, error) {
 				enrichMu.Lock()
 				if swap == nil {
-					delete(enrichCache, key)
+					enrichCache.del(key)
 				} else {
-					e := enrichCache[key]
+					e := enrichCache.at(key)
 					swap(&e)
-					enrichCache[key], want = e, e
+					enrichCache.set(key, e)
+					want = e
 				}
 				enrichMu.Unlock()
 				return &LyricsPayload{Lines: refetchTestLRC, Background: refetchTestBG, Songwriters: []string{"A. Writer"}}, nil

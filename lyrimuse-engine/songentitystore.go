@@ -535,7 +535,7 @@ func readSongEntityUserSplitsChecked(path string) (map[string]bool, error) {
 // writeBackSongEntityIDs 把实体表里每条写法的实体 id 写进条目的 `song`、共享组编号写进 `song_share`,返回改了的写法。
 // 缓存里已经没有的写法跳过;snap 是建表读的那份缓存,条目上的 `song` / `song_share` 在那之后被改过(建表期间用户拆开了)的
 // 也跳过,不拿旧快照建出来的 id 盖回去(拆开那边已经请了重建)。
-func writeBackSongEntityIDs(t *songEntityTableFile, snap map[string]enrichEntry) []string {
+func writeBackSongEntityIDs(t *songEntityTableFile, snap enrichMap) []string {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	var changed []string
@@ -545,15 +545,15 @@ func writeBackSongEntityIDs(t *songEntityTableFile, snap map[string]enrichEntry)
 			if i < len(rec.Share) {
 				share = rec.Share[i]
 			}
-			e, ok := enrichCache[k]
+			e, ok := enrichCache.get(k)
 			if !ok || (e.Song == id && e.SongShare == share) {
 				continue
 			}
-			if was := snap[k]; e.Song != was.Song || e.SongShare != was.SongShare {
+			if was := snap.at(k); e.Song != was.Song || e.SongShare != was.SongShare {
 				continue
 			}
 			e.Song, e.SongShare = id, share
-			enrichCache[k] = e
+			enrichCache.set(k, e)
 			noteEnrichPendingLocked(k)
 			changed = append(changed, k)
 		}

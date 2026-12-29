@@ -14,8 +14,8 @@ func withStreetVoiceDecision(t *testing.T, s snapshot, secs float64) {
 	t.Helper()
 	enrichMu.Lock()
 	saved := enrichCache
-	enrichCache = map[string]enrichEntry{enrichKey(s.Artist, s.Title, s.Album): {LyricsDecisionApplied: &lyricsDecision{
-		Winner: "lrclib", Candidates: []lyricsDecisionCandidate{{Source: "lrclib", SourceReportedDurationSecs: secs}}}}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{enrichKey(s.Artist, s.Title, s.Album): {LyricsDecisionApplied: &lyricsDecision{
+		Winner: "lrclib", Candidates: []lyricsDecisionCandidate{{Source: "lrclib", SourceReportedDurationSecs: secs}}}}})
 	enrichMu.Unlock()
 	t.Cleanup(func() {
 		enrichMu.Lock()

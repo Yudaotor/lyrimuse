@@ -83,7 +83,8 @@ func runUnisonRecheckWith(t *testing.T, edit func(*enrichEntry), mayReplace bool
 	f := withUnisonFake(t, handle)
 	run := unisonRecheckRun{key: enrichKey(unisonTestArtist, unisonTestTitle, unisonTestAlbum), mate: enrichKey(unisonTestArtist, unisonTestTitle, "Other Album")}
 	enrichMu.Lock()
-	enrichCache[run.key], enrichCache[run.mate] = unisonRecheckEntry(edit), unisonRecheckEntry(nil)
+	enrichCache.set(run.key, unisonRecheckEntry(edit))
+	enrichCache.set(run.mate, unisonRecheckEntry(nil))
 	enrichInflight[run.key] = true
 	enrichMu.Unlock()
 	enableOnlyLyricSources(t, sources...)
@@ -100,7 +101,7 @@ func runUnisonRecheckWith(t *testing.T, edit func(*enrichEntry), mayReplace bool
 func enrichEntryNow(key string) enrichEntry {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	return enrichCache[key]
+	return enrichCache.at(key)
 }
 
 func TestUnisonRecheckUnchanged(t *testing.T) {
@@ -213,7 +214,7 @@ func TestUnisonRecheckLeavesOtherQueries(t *testing.T) {
 	rec := unisonRecheckCredit()
 	other := unisonRecheckEntry(func(e *enrichEntry) { e.LyricsCredit.Query = "song=Other" })
 	enrichMu.Lock()
-	enrichCache["other"] = other
+	enrichCache.set("other", other)
 	enrichMu.Unlock()
 	noteUnisonChecked("this", rec, unisonVerdictChanged, unisonAnswer{etag: `W/"e2"`, data: unisonTestData(nil)})
 	if got := enrichEntryNow("other").LyricsCredit; got != other.LyricsCredit {
@@ -300,9 +301,9 @@ func TestDropUnisonLyric(t *testing.T) {
 // 导出的歌词文件、同步留底里的那一份一起清。
 func TestDropGoneUnisonLyricsFilesAndSharedOriginals(t *testing.T) {
 	key := enrichKey(unisonTestArtist, unisonTestTitle, unisonTestAlbum)
-	setUpEnrichUndoTest(t, map[string]enrichEntry{key: unisonRecheckEntry(nil)}, true)
+	setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{key: unisonRecheckEntry(nil)}), true)
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	files := lyricsFilesOwnedBy(key)
 	if len(files) == 0 {

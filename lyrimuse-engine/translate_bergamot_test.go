@@ -250,13 +250,13 @@ func TestOnDeviceOnlyNeverTouchesNetwork(t *testing.T) {
 	run := func(t *testing.T, song string) enrichEntry {
 		t.Helper()
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: {Lyrics: bt(song)}}
-		startTranslationBackfillLocked(key, enrichCache[key])
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(song)}})
+		startTranslationBackfillLocked(key, enrichCache.at(key))
 		enrichMu.Unlock()
 		waitTranslationDone(t, key)
 		enrichMu.Lock()
 		defer enrichMu.Unlock()
-		return enrichCache[key]
+		return enrichCache.at(key)
 	}
 	setup := func(t *testing.T, onDevice, bergamot func(context.Context, string, string, []string) ([]string, error)) {
 		t.Helper()

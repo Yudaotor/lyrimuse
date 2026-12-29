@@ -29,9 +29,9 @@ func TestQueuedTranslationStartsWhenItPlays(t *testing.T) {
 	const key = "Someone|Next Song|Some Album"
 	prefetchTranslateSlot <- struct{}{}
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}})
 	queued := translateUpcomingLocked(key)
-	started := queued && startTranslationBackfillLocked(key, enrichCache[key])
+	started := queued && startTranslationBackfillLocked(key, enrichCache.at(key))
 	enrichMu.Unlock()
 	if !started {
 		<-prefetchTranslateSlot
@@ -57,7 +57,7 @@ func TestQueuedTranslationStartsWhenItPlays(t *testing.T) {
 	waitTranslationDone(t, key)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if enrichCache[key].LyricsTr.IsZero() {
+	if enrichCache.at(key).LyricsTr.IsZero() {
 		t.Fatal("没等名额就翻,译文应已在缓存里")
 	}
 }
@@ -68,7 +68,7 @@ func TestQueuedTranslationRechecksSwitchWhenItsTurnComes(t *testing.T) {
 	const key = "Someone|Next Song|Some Album"
 	prefetchTranslateSlot <- struct{}{}
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}})
 	queued := translateUpcomingLocked(key)
 	featuresRef().LyricsMachineTranslation = false
 	enrichMu.Unlock()
@@ -79,7 +79,7 @@ func TestQueuedTranslationRechecksSwitchWhenItsTurnComes(t *testing.T) {
 	waitTranslationDone(t, key)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if *calls != 0 || !enrichCache[key].LyricsTr.IsZero() {
+	if *calls != 0 || !enrichCache.at(key).LyricsTr.IsZero() {
 		t.Fatalf("关了机翻之后轮到时不该送翻: calls=%d", *calls)
 	}
 }
@@ -92,13 +92,13 @@ func TestBackfillTranslationUnreachableDoesNotCountAttempt(t *testing.T) {
 	dead.Close()
 	const key = "Someone|Offline Song|Some Album"
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}})
 	translationInflight[key] = true
 	enrichMu.Unlock()
 	backfillTranslation(key)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	if e.TranslationRetryCount != 0 || e.TranslationTS == 0 {
 		t.Fatalf("连不上时只记时间戳: retries=%d ts=%d", e.TranslationRetryCount, e.TranslationTS)
 	}
@@ -117,14 +117,14 @@ func TestBackfillTranslationDropsResultAfterLanguageChange(t *testing.T) {
 	translateBaseURL, translateClient = srv.URL, srv.Client()
 	const key = "Someone|Some Song|Some Album"
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}})
 	translationInflight[key] = true
 	enrichMu.Unlock()
 	backfillTranslation(key)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if !enrichCache[key].LyricsTr.IsZero() || enrichCache[key].LyricsTrShelf != nil {
-		t.Fatalf("改了语言之后不该挂上旧语言的机翻,也不收进架子: %q %+v", enrichCache[key].LyricsTr.String(), enrichCache[key].LyricsTrShelf)
+	if !enrichCache.at(key).LyricsTr.IsZero() || enrichCache.at(key).LyricsTrShelf != nil {
+		t.Fatalf("改了语言之后不该挂上旧语言的机翻,也不收进架子: %q %+v", enrichCache.at(key).LyricsTr.String(), enrichCache.at(key).LyricsTrShelf)
 	}
 }
 

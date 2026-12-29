@@ -26,11 +26,11 @@ func TestRetryFallbacksOnlyForEntriesWithoutLyrics(t *testing.T) {
 
 // 同专辑借封面不排序也要确定:够格的里取 key 最小的那条。
 func TestSiblingCoverPicksSmallestKey(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"歌手|b|专辑": {CoverURL: "https://example.invalid/b.jpg", CoverSource: "qq"},
 		"歌手|a|专辑": {CoverURL: "https://example.invalid/a.jpg", CoverSource: "qq"},
 		"歌手|c|专辑": {CoverURL: "https://example.invalid/c.jpg", CoverSource: "netease"},
-	})
+	}))
 	for range 20 {
 		enrichMu.Lock()
 		url, _ := siblingCoverLocked("", "歌手", "专辑", false)
@@ -46,7 +46,7 @@ func TestStartupMigrationsMarkDirty(t *testing.T) {
 	withTempDecisionCache(t)
 	enrichMu.Lock()
 	enrichPath = "" // 不落盘:只看脏标记
-	enrichCache["a|t2|b"] = enrichEntry{Lyrics: bt("[00:01.00]x"), LyricsSource: "qq", LyricsSourceChoice: "qq"}
+	enrichCache.set("a|t2|b", enrichEntry{Lyrics: bt("[00:01.00]x"), LyricsSource: "qq", LyricsSourceChoice: "qq"})
 	enrichDirty = false
 	enrichMu.Unlock()
 	migrateManualPickMarks()
@@ -90,8 +90,8 @@ func TestReadEnrichBodyCheckedDistinguishesIOErrors(t *testing.T) {
 // 硬链接做不成时的索引兜底:正文小文件这次没写成的条目不能带新校验值。
 func TestWriteEnrichIndexOnlyLeanForWrittenBodies(t *testing.T) {
 	withTempIndexCache(t)
-	snapshot := map[string]enrichEntry{"a|t|b": {Lyrics: bt("[00:01.00]x"), LyricsTr: bt("[00:01.00]译")}}
-	crcs := map[string]uint32{"a|t|b": enrichBodyCRC(snapshot["a|t|b"])}
+	snapshot := enrichMapOf(map[string]enrichEntry{"a|t|b": {Lyrics: bt("[00:01.00]x"), LyricsTr: bt("[00:01.00]译")}})
+	crcs := map[string]uint32{"a|t|b": enrichBodyCRC(snapshot.at("a|t|b"))}
 	enrichBodyCRCs = map[string]uint32{} // 这一次一个都没写成
 	writeEnrichIndex(snapshot, crcs)
 	var idx map[string]map[string]any
@@ -105,10 +105,10 @@ func TestWriteEnrichIndexOnlyLeanForWrittenBodies(t *testing.T) {
 
 // save_edit 新建条目时记上解析时刻。
 func TestSaveEditOnMissingKeyStampsTS(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	enrichMu.Lock()
 	out := applyEnrichEditLocked(enrichEditRequest{Op: "save_edit", Key: "a|t|b", Lyrics: "[00:01.00]x"})
-	e := enrichCache["a|t|b"]
+	e := enrichCache.at("a|t|b")
 	enrichMu.Unlock()
 	if out.err != nil || e.TS <= 0 {
 		t.Fatalf("新建条目应当带 TS: %+v %v", e, out.err)
@@ -177,9 +177,9 @@ func TestFullScanReleaseAndSkippedOutcome(t *testing.T) {
 	lyricsFullScanMu.Lock()
 	lyricsFullScanStatePath = path
 	lyricsFullScanMu.Unlock()
-	withEnrichCache(t, map[string]enrichEntry{"a|t|b": {Lyrics: bt("x"), LyricsRescoreTS: 1500, LyricsRetryTS: 900, LyricsFillTS: 1000}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{"a|t|b": {Lyrics: bt("x"), LyricsRescoreTS: 1500, LyricsRetryTS: 900, LyricsFillTS: 1000}}))
 	releaseLyricsFullScanAttempt("a|t|b")
-	e := enrichCache["a|t|b"]
+	e := enrichCache.at("a|t|b")
 	if e.LyricsRescoreTS != 999 || e.LyricsFillTS != 999 || e.LyricsRetryTS != 900 {
 		t.Fatalf("尝试时刻应拨回起点之前: %+v", e)
 	}

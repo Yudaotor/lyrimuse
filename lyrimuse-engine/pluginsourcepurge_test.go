@@ -22,7 +22,7 @@ const (
 
 // setUpPluginSourcePurge:临时的缓存、歌词目录、废纸篓、数据目录(判决旁路文件、同步留底、额度文件、近况统计都落在里面),
 // 出站状态和近况统计换成干净的一份。返回数据目录。
-func setUpPluginSourcePurge(t *testing.T, entries map[string]enrichEntry) (dir, trash string) {
+func setUpPluginSourcePurge(t *testing.T, entries enrichMap) (dir, trash string) {
 	t.Helper()
 	_, trash = setUpEnrichEditTest(t, entries)
 	enrichMu.Lock()
@@ -72,9 +72,9 @@ func TestPurgeablePluginSourceAcceptsOnlyPluginSourceNames(t *testing.T) {
 // 两个 op 对不是插件来源的名字都拒绝,缓存和歌词文件一个字节都不动。
 func TestPluginSourceEditsRefuseOtherSourceNames(t *testing.T) {
 	const key = "A|Kugou Song|Album"
-	_, trash := setUpPluginSourcePurge(t, map[string]enrichEntry{
+	_, trash := setUpPluginSourcePurge(t, enrichMapOf(map[string]enrichEntry{
 		key: {Lyrics: bt(purgeLRC), LyricsSource: "kugou", LyricsSourcesSeen: []string{"kugou", "qq"}, TS: 1},
-	})
+	}))
 	enrichMu.Lock()
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -113,7 +113,7 @@ func TestPluginSourceEditsRefuseOtherSourceNames(t *testing.T) {
 func TestPurgePluginSourceClearsThatSourceAndLeavesTheOthers(t *testing.T) {
 	const gone, copied, kept, sibling, touched = "A|Plugin Song|Album", "A|Plugin Song (写法二)|Album", "B|Kept Song|Album",
 		"C|Sibling Song|Album", "D|Other Song|Album"
-	dir, trash := setUpPluginSourcePurge(t, map[string]enrichEntry{
+	dir, trash := setUpPluginSourcePurge(t, enrichMapOf(map[string]enrichEntry{
 		gone: {Lyrics: bt(purgeLRC), LyricsYRC: bt("[1000,500](1000,500,0)第一句"), LyricsSource: purgeSource, LyricsScore: 900,
 			ManualLyrics: true, ManualPickSHA: "abc", LyricsSourceChoice: purgeSource, LyricsRetryCount: 3, LyricsFillCount: 2,
 			LyricsDecision: &lyricsDecision{Winner: purgeSource}, CoverURL: "https://covers.example/a.jpg", DurationSecs: 200, TS: 1},
@@ -127,7 +127,7 @@ func TestPurgePluginSourceClearsThatSourceAndLeavesTheOthers(t *testing.T) {
 			LyricsSourcesEnabled: []string{"qq", purgeSource},
 			LyricsDecision: &lyricsDecision{Winner: "qq", SourcesResponded: []string{"qq", purgeSource},
 				Candidates: []lyricsDecisionCandidate{{Source: "qq"}, {Source: purgeSource}, {Source: purgeSibling}}}, TS: 1},
-	})
+	}))
 	enrichMu.Lock()
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -346,7 +346,7 @@ func TestPurgePluginSourceClearsThatSourceAndLeavesTheOthers(t *testing.T) {
 // 清的那一刻在飞的解析整批作废:它开跑时这个来源可能还登记着,落盘会把它的歌词写回来。清完之后开跑的照常落盘。
 func TestPurgePluginSourceDropsRoundsThatStartedBeforeIt(t *testing.T) {
 	const cleared, untouched = "A|Plugin Song|Album", "B|Fresh Song|Album"
-	setUpPluginSourcePurge(t, map[string]enrichEntry{cleared: {Lyrics: bt(purgeLRC), LyricsSource: purgeSource, TS: 1}})
+	setUpPluginSourcePurge(t, enrichMapOf(map[string]enrichEntry{cleared: {Lyrics: bt(purgeLRC), LyricsSource: purgeSource, TS: 1}}))
 	stamp := enrichStampNow()
 	if res := purgeEdit("purge_plugin_source", purgeSource); !res.OK || res.Changed != 1 {
 		t.Fatalf("清:%+v", res)
@@ -374,7 +374,7 @@ func TestPurgePluginSourceDropsRoundsThatStartedBeforeIt(t *testing.T) {
 func TestPurgePluginSourceWaitsForTheSourceToBeUnloaded(t *testing.T) {
 	const id = "com.example.lyrics"
 	const key = "A|Plugin Song|Album"
-	setUpPluginSourcePurge(t, map[string]enrichEntry{key: {Lyrics: bt(purgeLRC), LyricsSource: purgeSource, TS: 1}})
+	setUpPluginSourcePurge(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(purgeLRC), LyricsSource: purgeSource, TS: 1}}))
 	synctest.Test(t, func(t *testing.T) {
 		mp := newManagedPlugins(t, sourceScript{})
 		for _, other := range []string{id, "com.example.lyrics-two"} {
@@ -419,7 +419,7 @@ func TestPurgePluginSourceWaitsForTheSourceToBeUnloaded(t *testing.T) {
 		// 另一个:App 只删了它的目录,开着的名单里还写着它。
 		const second = "B|Second Song|Album"
 		enrichMu.Lock()
-		enrichCache[second] = enrichEntry{Lyrics: bt(purgeLRC), LyricsSource: purgeSibling, TS: 1}
+		enrichCache.set(second, enrichEntry{Lyrics: bt(purgeLRC), LyricsSource: purgeSibling, TS: 1})
 		enrichMu.Unlock()
 		if res := purgeEdit("purge_plugin_source", purgeSibling); res.OK || res.ErrorCode != enrichEditErrSourceActive {
 			t.Fatalf("目录还在、还开着时拒绝:%+v", res)
@@ -439,7 +439,7 @@ func TestPurgePluginSourceWaitsForTheSourceToBeUnloaded(t *testing.T) {
 // 一个插件都没开时这两个 op 不叫醒插件这一层:不读开关之外的东西、不找 plugin-host、不碰登记表。
 func TestPurgePluginSourceLeavesSwitchedOffPluginsAlone(t *testing.T) {
 	const key = "A|Plugin Song|Album"
-	setUpPluginSourcePurge(t, map[string]enrichEntry{key: {Lyrics: bt(purgeLRC), LyricsSource: purgeSource, TS: 1}})
+	setUpPluginSourcePurge(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(purgeLRC), LyricsSource: purgeSource, TS: 1}}))
 	synctest.Test(t, func(t *testing.T) {
 		mp := newManagedPlugins(t, sourceScript{})
 		pluginFixture{id: "com.example.lyrics"}.install(t, mp.root, "")
@@ -460,10 +460,10 @@ func TestPurgePluginSourceLeavesSwitchedOffPluginsAlone(t *testing.T) {
 // 走请求目录的那条路:结果文件里有 ok、changed、scrubbed;被拒绝的带 error_code。
 func TestPluginSourceEditsThroughTheRequestDirectory(t *testing.T) {
 	const gone, touched = "A|Plugin Song|Album", "D|Other Song|Album"
-	setUpPluginSourcePurge(t, map[string]enrichEntry{
+	setUpPluginSourcePurge(t, enrichMapOf(map[string]enrichEntry{
 		gone:    {Lyrics: bt(purgeLRC), LyricsSource: purgeSource, TS: 1},
 		touched: {Lyrics: bt(purgeLRC), LyricsSource: "qq", LyricsSourcesSeen: []string{"qq", purgeSource}, TS: 1},
-	})
+	}))
 	enrichEditDir = t.TempDir()
 	for name, body := range map[string]string{
 		"0001-count.json":   `{"id":"0001-count","op":"count_plugin_source","source":"` + purgeSource + `"}`,
@@ -529,7 +529,7 @@ func TestApplyEnrichEditCLITakesTheEngineLockBeforeTouchingTheCache(t *testing.T
 
 // 常驻进程里近况统计在内存里:清的是内存那份,记成待落盘。
 func TestForgetLyricSourceStatsInTheResidentEngine(t *testing.T) {
-	setUpPluginSourcePurge(t, map[string]enrichEntry{})
+	setUpPluginSourcePurge(t, newEnrichMap(0))
 	s := &lyricSourceStats{path: filepath.Join(t.TempDir(), "stats.json"), now: time.Now}
 	s.data.Days = map[string]*lyricSourceStatsDay{"2026-11-24": {Sources: map[string]*lyricSourceDayCounts{purgeSource: {Asked: 1}, "kugou": {Asked: 2}}}}
 	s.data.Recent = map[string][]lyricSourceRecentRound{purgeSource: {{At: 1}}}

@@ -26,7 +26,7 @@ func songShareSnapOf(keys []string) ([]enrichEntry, uint64) {
 	defer enrichMu.Unlock()
 	out := make([]enrichEntry, len(keys))
 	for i, k := range keys {
-		out[i] = enrichCache[k]
+		out[i] = enrichCache.at(k)
 	}
 	return out, enrichEditStampLocked()
 }
@@ -42,10 +42,10 @@ func TestShareGroupSkipsManualSavedAfterBuild(t *testing.T) {
 		{"采纳", func(e *enrichEntry) { e.ManualPickSHA = manualPickFingerprint(e.Lyrics.String()) }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			entries := map[string]enrichEntry{
+			entries := enrichMapOf(map[string]enrichEntry{
 				"A|Song|One": {DurationSecs: 200, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(a1), LyricsSource: "qq"},
 				"A|Song|Two": {DurationSecs: 200.2, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(a2), LyricsSource: "kugou"},
-			}
+			})
 			setUpSongShareTest(t, entries, true)
 			saved := searchShareRound
 			t.Cleanup(func() { searchShareRound = saved })
@@ -54,13 +54,13 @@ func TestShareGroupSkipsManualSavedAfterBuild(t *testing.T) {
 				calls++
 				return songShareRaceRound(key, songShareLRC("champ"))
 			}
-			vs := []songVariant{songTestVariant("A|Song|One", entries["A|Song|One"], nil), songTestVariant("A|Song|Two", entries["A|Song|Two"], nil)}
+			vs := []songVariant{songTestVariant("A|Song|One", entries.at("A|Song|One"), nil), songTestVariant("A|Song|Two", entries.at("A|Song|Two"), nil)}
 			b, _ := songTestBuild(t, vs, nil)
 			own := []*songPlanLyrics{b.songPlanLyricsOf(0, nil), b.songPlanLyricsOf(1, nil)}
 			enrichMu.Lock()
-			e := enrichCache["A|Song|Two"]
+			e := enrichCache.at("A|Song|Two")
 			c.edit(&e)
-			enrichCache["A|Song|Two"] = e
+			enrichCache.set("A|Song|Two", e)
 			want := e
 			enrichMu.Unlock()
 			if out := b.shareGroup(context.Background(), []int{0, 1}, own); out.state != nil || calls != 0 {
@@ -81,10 +81,10 @@ func TestApplyShareRoundAbandonsGroupWithManual(t *testing.T) {
 	now := time.Unix(3_000_000, 0)
 	mine := songShareLRC("mine")
 	keys := []string{"A|Song|One", "A|Song|Two"}
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		keys[0]: {Song: "s", Lyrics: bt(songShareLRC("a1")), LyricsSource: "qq"},
 		keys[1]: {Song: "s", Lyrics: bt(mine), LyricsSource: "manual", ManualLyrics: true},
-	}, true)
+	}), true)
 	snap, stamp := songShareSnapOf(keys)
 	own := []*songPlanLyrics{{}, {}}
 	if out := applyShareRound(keys, own, snap, stamp, songShareRaceRound(keys[0], songShareLRC("champ")), now); out.state != nil {
@@ -104,13 +104,13 @@ func TestApplyShareRoundKeepsExistingPreOnAbandon(t *testing.T) {
 	now := time.Unix(3_000_000, 0)
 	champ, x := songShareLRC("champ"), songShareLRC("x")
 	keys := []string{"A|Song|One", "A|Song|Two", "A|Song|Three"}
-	entries := func() map[string]enrichEntry {
-		return map[string]enrichEntry{
+	entries := func() enrichMap {
+		return enrichMapOf(map[string]enrichEntry{
 			keys[0]: {Song: "s", Lyrics: bt(songShareLRC("a1")), LyricsSource: "qq"},
 			keys[1]: {Song: "s", Lyrics: bt(x), LyricsSource: "kugou",
 				LyricsDecisionApplied: &lyricsDecision{Path: lyricsDecisionPathSongEntityShare, ReusedFrom: "B|Gone|One"}},
 			keys[2]: {Song: "s", Lyrics: bt(songShareLRC("a3")), LyricsSource: "kuwo"},
-		}
+		})
 	}
 	setPre := func(t *testing.T) {
 		t.Helper()
@@ -168,12 +168,12 @@ func TestApplyShareRoundKeepsExistingPreOnAbandon(t *testing.T) {
 func TestResolveManualConflictUndoesBackupsOnFailure(t *testing.T) {
 	now := time.Now()
 	keep, b, c, d := songShareLRC("keep"), songShareLRC("b"), songShareLRC("c"), songShareLRC("d")
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|Nine":  {Song: "s_000000000001", Lyrics: bt(keep), ManualLyrics: true, LyricsSource: "manual"},
 		"A|Song|One":   {Song: "s_000000000001", Lyrics: bt(b), ManualLyrics: true, LyricsSource: "manual"},
 		"A|Song|Three": {Song: "s_000000000001", Lyrics: bt(d), ManualLyrics: true, LyricsSource: "manual"},
 		"A|Song|Two":   {Song: "s_000000000001", Lyrics: bt(c), ManualLyrics: true, LyricsSource: "manual"},
-	}, true)
+	}), true)
 	// One 没有留底(会新建);Three 已有一份(synced 对着 d);Two 那个文件是别的写法的,写不成。
 	prev := songOffsetFingerprint(d, "")
 	if _, err := writeSongSharePre("A|Song|Three", enrichEntry{Lyrics: bt(songShareLRC("old"))}, prev, now); err != nil {
@@ -208,12 +208,12 @@ func TestResolveManualConflictUndoesBackupsOnFailure(t *testing.T) {
 // 拆开、恢复合并请了马上重建:同步一轮停在两组之间、请求留给常驻循环;重建之后那一轮接着搜没轮到的组,搜过的不重搜。
 func TestSongSharePassYieldsToRebuildRequest(t *testing.T) {
 	champ := songShareLRC("champ")
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"A|Song|One": {DurationSecs: 200, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(songShareLRC("a1")), LyricsSource: "qq"},
 		"A|Song|Two": {DurationSecs: 200.2, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(songShareLRC("a2")), LyricsSource: "kugou"},
 		"B|Tune|One": {DurationSecs: 180, ISRCs: []string{"USAAA1100002"}, Lyrics: bt(songShareLRC("b1")), LyricsSource: "qq"},
 		"B|Tune|Two": {DurationSecs: 180.1, ISRCs: []string{"USAAA1100002"}, Lyrics: bt(songShareLRC("b2")), LyricsSource: "kugou"},
-	}
+	})
 	setUpSongShareTest(t, entries, true)
 	drainSongEntityRebuild()
 	t.Cleanup(func() { drainSongEntityRebuild() })
@@ -270,10 +270,10 @@ func TestSongShareSleepWakesOnRebuildRequest(t *testing.T) {
 
 // 实体表写不成时这次建出来的状态照样留给增量重算,实体表攒着、下一次 flush 写掉。
 func TestSongEntityRebuildKeepsStateWhenTableWriteFails(t *testing.T) {
-	dir := setUpSongShareTest(t, map[string]enrichEntry{
+	dir := setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|One": {DurationSecs: 200, ISRCs: []string{"USAAA1100001"}},
 		"A|Song|Two": {DurationSecs: 200.1, ISRCs: []string{"USAAA1100001"}},
-	}, false)
+	}), false)
 	enrichPath = filepath.Join(dir, clientName+"-enrich-cache.json")
 	t.Cleanup(func() { songEntityTableUnsaved = nil })
 	if err := os.MkdirAll(songEntityTablePath(), 0o700); err != nil {

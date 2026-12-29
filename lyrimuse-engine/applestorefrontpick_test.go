@@ -127,9 +127,9 @@ func withStorefrontAlbums(t *testing.T, albums map[string]storefrontAlbumFake, l
 	itunesSearchBaseURL, itunesLookupTracksURL = srv.URL, srv.URL+"/lookup"
 	enrichMu.Lock()
 	saved := enrichCache
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	for k, d := range local {
-		enrichCache[k] = enrichEntry{DurationSecs: d}
+		enrichCache.set(k, enrichEntry{DurationSecs: d})
 	}
 	enrichMu.Unlock()
 	t.Cleanup(func() {

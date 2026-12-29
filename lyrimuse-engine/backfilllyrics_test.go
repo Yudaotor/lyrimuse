@@ -31,11 +31,11 @@ func TestAdoptBackfilledLyrics(t *testing.T) {
 		t.Fatalf("歌词以外的字段不归这里管: cover=%q plain=%q", e.CoverURL, e.PlainLyrics)
 	}
 
-	for name, existing := range map[string]enrichEntry{
+	for name, existing := range enrichMapOf(map[string]enrichEntry{
 		"已有歌词":  {Lyrics: bt("[00:01.00]old"), LyricsSource: "qq"},
 		"手改过":   {ManualLyrics: true},
 		"确证纯音乐": {Instrumental: true},
-	} {
+	}).all() {
 		e := existing
 		if adoptBackfilledLyrics(&e, fresh) {
 			t.Errorf("%s:不该收", name)

@@ -148,7 +148,7 @@ func migrateCantoneseSongLanguage() {
 	}
 	enrichMu.Lock()
 	marked := 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if e.Lyrics.IsZero() || e.SongLanguage == songLanguageCantonese ||
 			!(lyricsLookCantonese(e.Lyrics.String()) || romaLooksJyutping(e.Lyrics.String(), e.LyricsRoma.String())) {
 			continue
@@ -156,7 +156,7 @@ func migrateCantoneseSongLanguage() {
 		e.SongLanguage = songLanguageCantonese
 		e.dropUnusableCantoneseRoma()
 		e.maybeGenerateJyutpingRoma()
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		marked++
 	}
 	if marked > 0 {

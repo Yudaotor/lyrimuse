@@ -70,10 +70,10 @@ func TestTranslationRunsAlongsideOtherBackgroundWork(t *testing.T) {
 	setupTranslateStart(t)
 	const key = "Someone|Some Song|Some Album"
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}})
 	enrichInflight[key] = true // 比如重打分正在跑
-	started := startTranslationBackfillLocked(key, enrichCache[key])
-	again := startTranslationBackfillLocked(key, enrichCache[key])
+	started := startTranslationBackfillLocked(key, enrichCache.at(key))
+	again := startTranslationBackfillLocked(key, enrichCache.at(key))
 	enrichMu.Unlock()
 	if !started || again {
 		t.Fatalf("started=%v again=%v:第一次该起、在途时不该重复起", started, again)
@@ -81,14 +81,14 @@ func TestTranslationRunsAlongsideOtherBackgroundWork(t *testing.T) {
 	waitTranslationDone(t, key)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if enrichCache[key].LyricsTrSource != lyricsTrSourceMachine {
-		t.Fatalf("没翻出来: %+v", enrichCache[key])
+	if enrichCache.at(key).LyricsTrSource != lyricsTrSourceMachine {
+		t.Fatalf("没翻出来: %+v", enrichCache.at(key))
 	}
 	if !enrichInflight[key] {
 		t.Fatal("机翻收尾把别的任务在 enrichInflight 里的占位清掉了")
 	}
 	// 同时在跑的重打分随后换了正文、译文跟着清空:下一次轮询要能马上按新正文重翻,不被节流挡住。
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	e.Lyrics, e.LyricsTr, e.LyricsTrLang, e.LyricsTrSource = bt("[00:01.00]Another line\n[00:02.00]And one more"), bodyText{}, "", ""
 	if !needsTranslationBackfill(e, key) {
 		t.Fatalf("翻成之后换了正文,重翻被节流挡住了: ts=%d retries=%d", e.TranslationTS, e.TranslationRetryCount)
@@ -107,13 +107,13 @@ func TestTranslationWaitsForProvisionalCommit(t *testing.T) {
 	const key = "Someone|Some Song|Some Album"
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}})
 	enrichProvisional[key] = true
-	if startTranslationBackfillLocked(key, enrichCache[key]) || translateUpcomingLocked(key) {
+	if startTranslationBackfillLocked(key, enrichCache.at(key)) || translateUpcomingLocked(key) {
 		t.Fatal("先上屏那一份还会被整条覆盖,不该起机翻")
 	}
 	delete(enrichProvisional, key)
-	if !translationStartableLocked(key, enrichCache[key]) {
+	if !translationStartableLocked(key, enrichCache.at(key)) {
 		t.Fatal("最终提交之后应该能起")
 	}
 }
@@ -124,7 +124,7 @@ func TestTranslateUpcomingQueuesBehindSlot(t *testing.T) {
 	const key = "Someone|Next Song|Some Album"
 	prefetchTranslateSlot <- struct{}{}
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(translateStartLyrics)}})
 	queued := translateUpcomingLocked(key)
 	enrichMu.Unlock()
 	if !queued {
@@ -142,7 +142,7 @@ func TestTranslateUpcomingQueuesBehindSlot(t *testing.T) {
 	waitTranslationDone(t, key)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if enrichCache[key].LyricsTr.IsZero() {
+	if enrichCache.at(key).LyricsTr.IsZero() {
 		t.Fatal("槽空出来之后没翻")
 	}
 }
@@ -191,10 +191,10 @@ func TestTranslateAfterLyricsSwapOnlyForPlayingKey(t *testing.T) {
 	const playing, other = "Someone|Playing Song|Some Album", "Someone|Swept Song|Some Album"
 	noteEnrichPlayingKey(playing)
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		playing: {Lyrics: bt(translateStartLyrics)},
 		other:   {Lyrics: bt(translateStartLyrics)},
-	}
+	})
 	translateAfterLyricsSwapLocked(other)
 	sweptStarted := translationInflight[other]
 	translateAfterLyricsSwapLocked(playing)

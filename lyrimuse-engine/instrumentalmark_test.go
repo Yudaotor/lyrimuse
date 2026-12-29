@@ -8,7 +8,7 @@ import (
 // 存进来一份歌词(采纳候选、手改正文、采纳纯文本)就撤掉纯音乐标记:标记优先于歌词,不撤的话存进来的词也不显示。
 // 存的是空正文不撤;没落地的请求不动标记。
 func TestSavingLyricsClearsInstrumental(t *testing.T) {
-	setUpEnrichEditTest(t, map[string]enrichEntry{editKey: {TS: 1, Instrumental: true}})
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{editKey: {TS: 1, Instrumental: true}}))
 	marked := func() bool {
 		e, _ := cacheEntry(t, editKey)
 		return e.Instrumental
@@ -138,7 +138,7 @@ func TestRematchClearsInstrumentalIsWired(t *testing.T) {
 
 // 缓存里还没有这首时不建条目:标上回报失败,撤标什么都不做;有条目照常标。
 func TestSetInstrumentalNeedsCachedEntry(t *testing.T) {
-	setUpEnrichEditTest(t, map[string]enrichEntry{editKey: {TS: 1}})
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{editKey: {TS: 1}}))
 	missing := enrichKey("Nobody", "Nothing", "Nowhere")
 	if res := applyEnrichEdit(enrichEditRequest{Op: "set_instrumental", Key: missing, Value: true}); res.OK {
 		t.Fatalf("没有条目时标上该回报失败: %+v", res)
@@ -161,10 +161,10 @@ func TestSetInstrumentalNeedsCachedEntry(t *testing.T) {
 func TestSetInstrumentalRemembersUserClear(t *testing.T) {
 	marked := enrichKey("A", "Marked", "X")
 	plain := enrichKey("A", "Plain", "X")
-	setUpEnrichEditTest(t, map[string]enrichEntry{
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{
 		marked: {Lyrics: bt("[00:01.00]a"), Instrumental: true},
 		plain:  {Lyrics: bt("[00:01.00]b")},
-	})
+	}))
 	if res := applyEnrichEdit(enrichEditRequest{Op: "set_instrumental", Keys: []string{marked, plain}, Value: false}); !res.OK {
 		t.Fatalf("res=%+v", res)
 	}

@@ -260,7 +260,7 @@ func TestMatchSpotifyAlbumTrack(t *testing.T) {
 func TestEnrichAlbumsFor(t *testing.T) {
 	enrichMu.Lock()
 	old := enrichCache
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		enrichKey("Prince", "Sexy Dancer", "Prince"):                            {},
 		enrichKey("Prince", "Sexy Dancer", "The Hits/The B-Sides"):              {},
 		enrichKey("Prince", "Sexy Dancer", "Prince") + "x":                      {},
@@ -268,7 +268,7 @@ func TestEnrichAlbumsFor(t *testing.T) {
 		enrichKey("Prince", "Sexy Dancer", ""):                                  {},
 		enrichKey("Prince", "Bambi", "Prince"):                                  {},
 		enrichKeyDurationVariant(enrichKey("Prince", "Sexy Dancer", "Live"), 2): {},
-	}
+	})
 	enrichMu.Unlock()
 	t.Cleanup(func() { enrichMu.Lock(); enrichCache = old; enrichMu.Unlock() })
 	got := enrichAlbumsFor("Prince", "Sexy Dancer", 5)

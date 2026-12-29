@@ -96,12 +96,12 @@ func TestVideoFrameIsKeptApartFromTheCover(t *testing.T) {
 		t.Fatalf("视频帧要落盘: %q", url)
 	}
 	const key = "Singer|Song|"
-	withEnrichCache(t, map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]x")}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]x")}}))
 	if !noteVideoFrame(key, "com.apple.Music", "Singer", "Song") {
 		t.Fatal("条目在缓存里要记上视频帧")
 	}
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	if e.VideoFrameURL != url || e.CoverURL != "" || e.CoverSource != "" {
 		t.Fatalf("只记视频帧、封面不动: %+v", e)

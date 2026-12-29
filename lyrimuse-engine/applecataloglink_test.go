@@ -156,7 +156,7 @@ func TestAppleCatalogLinkCandidates(t *testing.T) {
 	add("1", appleCatalogTrack{TrackName: "Love Never Felt So Good", ArtistName: "Michael Jackson", AlbumName: "XSCAPE (Deluxe)", DurationSecs: 234.9})
 	add("17", appleCatalogTrack{TrackName: "Love Never Felt So Good", ArtistName: "Michael Jackson", AlbumName: "XSCAPE (Deluxe)", DurationSecs: 245.7})
 	const otherEdition = "https://music.apple.com/us/album/x/1890111301?i=1890111736&uo=4"
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"邓紫棋|唯一|T.I.M.E. - EP": {DurationSecs: 254},
 		"曾沛慈|一个人想着一个人|终极一班2 (电视原声带)": {AppleURL: "https://music.apple.com/cn/album/x/597217620?i=597217626&uo=4",
 			DurationSecs: 244},
@@ -166,7 +166,7 @@ func TestAppleCatalogLinkCandidates(t *testing.T) {
 		"王力宏|唯一|The Only One":                                            {DurationSecs: 300},
 		"周杰伦|唯一|T.I.M.E. - EP":                                           {DurationSecs: 254},
 		"邓紫棋|唯一|":                                                        {DurationSecs: 254},
-	}
+	})
 	got := appleCatalogLinkCandidates(entries, anchors)
 	want := []appleCatalogLinkCandidate{
 		{key: "&TEAM|We on Fire|We on Fire - EP", url: otherEdition, trackID: "1890111303"},
@@ -204,12 +204,12 @@ func TestMigrateAppleCatalogLinks(t *testing.T) {
 	}
 	appleCatalogMu.Unlock()
 	const untouched = "https://music.apple.com/us/album/x/3?i=4&uo=4"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"邓紫棋|唯一|T.I.M.E. - EP":             {DurationSecs: 254},
 		"Artist|Song|Album":                {AppleURL: "https://music.apple.com/us/album/x/1?i=2&uo=4", DurationSecs: 200},
 		"&TEAM|We on Fire|We on Fire - EP": {AppleURL: "https://music.apple.com/us/album/x/1890111301?i=1890111736&uo=4", DurationSecs: 190},
 		"Other|Untouched|Album":            {AppleURL: untouched},
-	})
+	}))
 	// 先让分桶索引建起来:补到页面地址后它得失效,缓存命中那条路才取得到新地址。
 	if got := appleCatalogLinkFor("Artist", "Song", "Album", 200); got != "" {
 		t.Fatalf("补之前锚点还没有页面地址: %q", got)
@@ -228,7 +228,7 @@ func TestMigrateAppleCatalogLinks(t *testing.T) {
 		"Other|Untouched|Album":            untouched,
 	}
 	for k, want := range wantURLs {
-		if got := enrichCache[k].AppleURL; got != want {
+		if got := enrichCache.at(k).AppleURL; got != want {
 			t.Errorf("%s: 链接 %q,想要 %q", k, got, want)
 		}
 	}
@@ -250,18 +250,18 @@ func TestMigrateAppleCatalogLinksKeepsEntriesWhenLookupFails(t *testing.T) {
 		"1890111303": {TrackName: "We on Fire", ArtistName: "&TEAM", AlbumName: "We on Fire - EP", DurationSecs: 190, TrackViewURL: teamAnchor},
 	}
 	appleCatalogMu.Unlock()
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"邓紫棋|唯一|T.I.M.E. - EP":             {DurationSecs: 254},
 		"&TEAM|We on Fire|We on Fire - EP": {AppleURL: "https://music.apple.com/us/album/x/1890111301?i=1890111736&uo=4", DurationSecs: 190},
-	})
+	}))
 	n, complete := migrateAppleCatalogLinks(context.Background(), migrationScopeOf(migrationAppleCatalogLinks, migrationAppleCatalogLinksVersion), 0)
 	if n != 1 || complete {
 		t.Fatalf("应只换锚点已有页面地址的那 1 条、不算完成,实得 %d complete=%v", n, complete)
 	}
-	if got := enrichCache["邓紫棋|唯一|T.I.M.E. - EP"].AppleURL; got != "" {
+	if got := enrichCache.at("邓紫棋|唯一|T.I.M.E. - EP").AppleURL; got != "" {
 		t.Errorf("没问成的那条不该动: %q", got)
 	}
-	if got := enrichCache["&TEAM|We on Fire|We on Fire - EP"].AppleURL; got != teamAnchor {
+	if got := enrichCache.at("&TEAM|We on Fire|We on Fire - EP").AppleURL; got != teamAnchor {
 		t.Errorf("锚点已有页面地址的照样换: %q", got)
 	}
 }
@@ -274,9 +274,9 @@ func TestMigrateAppleCatalogLinksSkipsEntriesChangedMeanwhile(t *testing.T) {
 		func(string) (int, string) { return 200, storefrontNoResult },
 		func(string) (int, string) {
 			enrichMu.Lock()
-			e := enrichCache[key]
+			e := enrichCache.at(key)
 			e.AppleURL = changed
-			enrichCache[key] = e
+			enrichCache.set(key, e)
 			enrichMu.Unlock()
 			return 200, `{"results":[{"wrapperType":"track","trackId":1717030438,"trackViewUrl":"` + testAnchorWeiyiURL + `"}]}`
 		})
@@ -285,12 +285,12 @@ func TestMigrateAppleCatalogLinksSkipsEntriesChangedMeanwhile(t *testing.T) {
 		"1717030438": {TrackName: "唯一", ArtistName: "邓紫棋", AlbumName: "T.I.M.E. - EP", DurationSecs: 253.735},
 	}
 	appleCatalogMu.Unlock()
-	withEnrichCache(t, map[string]enrichEntry{key: {DurationSecs: 254}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{key: {DurationSecs: 254}}))
 	n, complete := migrateAppleCatalogLinks(context.Background(), migrationScopeOf(migrationAppleCatalogLinks, migrationAppleCatalogLinksVersion), 0)
 	if n != 0 || !complete {
 		t.Fatalf("改写过的那条不换,实得 %d complete=%v", n, complete)
 	}
-	if got := enrichCache[key].AppleURL; got != changed {
+	if got := enrichCache.at(key).AppleURL; got != changed {
 		t.Errorf("别处写下的链接不该被盖掉: %q", got)
 	}
 }

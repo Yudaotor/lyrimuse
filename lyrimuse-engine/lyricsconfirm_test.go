@@ -47,7 +47,7 @@ func confirm(t *testing.T, value bool, lyrics string) enrichEditResult {
 
 // 认可只动这一个字段;撤销之后跟认可之前一模一样。
 func TestConfirmLyricsTouchesOnlyItsField(t *testing.T) {
-	setUpEnrichUndoTest(t, map[string]enrichEntry{editKey: confirmEntry()}, false)
+	setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{editKey: confirmEntry()}), false)
 	before, _ := cacheEntry(t, editKey)
 	seq := enrichEditSeq
 	if res := confirm(t, true, confirmLRC); !res.OK || res.Changed != 1 {
@@ -84,7 +84,7 @@ func TestConfirmLyricsTouchesOnlyItsField(t *testing.T) {
 // 用户看着的那份已经被换掉、没有正文、缓存里没有这首:都不记。
 func TestConfirmLyricsRefusesOtherLyrics(t *testing.T) {
 	noLyrics := enrichKey("Edit Artist", "No Lyrics", "Edit Album")
-	setUpEnrichUndoTest(t, map[string]enrichEntry{editKey: confirmEntry(), noLyrics: {TS: 1}}, false)
+	setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{editKey: confirmEntry(), noLyrics: {TS: 1}}), false)
 	if res := confirm(t, true, "[00:01.00]别的词"); res.OK || res.ErrorCode != lyricsConfirmErrChanged {
 		t.Errorf("正文对不上该拒绝 res=%+v", res)
 	}
@@ -107,15 +107,16 @@ func TestConfirmLyricsRefusesOtherLyrics(t *testing.T) {
 
 // 正文换了,盘上就不再有认可;只挪时间戳、换译文不算换。重新读盘之后仍在。
 func TestConfirmLyricsLapsesWhenLyricsChange(t *testing.T) {
-	setUpEnrichUndoTest(t, map[string]enrichEntry{editKey: confirmEntry()}, false)
+	setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{editKey: confirmEntry()}), false)
 	confirm(t, true, confirmLRC)
 	want := manualPickFingerprint(confirmLRC)
 	write := func(edit func(*enrichEntry)) {
 		t.Helper()
 		enrichMu.Lock()
-		e := enrichCache[editKey]
+		e := enrichCache.at(editKey)
 		edit(&e)
-		enrichCache[editKey], enrichDirty = e, true
+		enrichCache.set(editKey, e)
+		enrichDirty = true
 		enrichMu.Unlock()
 		if err := saveEnrichCacheChecked(); err != nil {
 			t.Fatal(err)
@@ -129,7 +130,7 @@ func TestConfirmLyricsLapsesWhenLyricsChange(t *testing.T) {
 	}
 	path := enrichPath
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	enrichMu.Unlock()
 	loadEnrichCache(path)
 	if e, _ := cacheEntry(t, editKey); e.LyricsConfirmedSHA != want || e.Unknown != nil {
@@ -172,7 +173,7 @@ func TestConfirmLyricsKeptWhenBodyUnreadable(t *testing.T) {
 
 // 认可不记改动序号:认可之后,一轮没改正文的后台解析整条写回,不能把刚点的「歌词正确」抹掉;真换了正文才失效。
 func TestConfirmLyricsSurvivesConcurrentResolveRound(t *testing.T) {
-	setUpEnrichUndoTest(t, map[string]enrichEntry{editKey: confirmEntry()}, false)
+	setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{editKey: confirmEntry()}), false)
 	confirm(t, true, confirmLRC)
 	want := manualPickFingerprint(confirmLRC)
 	// 这一轮在 confirm 之前就捕获了条目(没带认可),正文没改:认可要留着。

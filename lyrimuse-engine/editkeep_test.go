@@ -33,16 +33,16 @@ func TestSaveEditKeepsLineBoundExtrasWhenOnlyTextChanged(t *testing.T) {
 
 // 给缓存里没有的歌存纯文本:新建的条目带解析时刻,在飞的首轮解析停掉;已有条目的解析时刻不动。
 func TestSavePlainTextOnMissingKeyStampsTS(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{"a|t|old": {TS: 5}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{"a|t|old": {TS: 5}}))
 	savedCancels := enrichCancelFuncs
 	t.Cleanup(func() { enrichCancelFuncs = savedCancels })
 	cancelled := false
 	enrichCancelFuncs = map[string]context.CancelFunc{"a|t|b": func() { cancelled = true }}
 	enrichMu.Lock()
 	out := applyEnrichEditLocked(enrichEditRequest{Op: "save_plain_text", Key: "a|t|b", PlainLyrics: "纯文本"})
-	added := enrichCache["a|t|b"]
+	added := enrichCache.at("a|t|b")
 	kept := applyEnrichEditLocked(enrichEditRequest{Op: "save_plain_text", Key: "a|t|old", PlainLyrics: "另一份"})
-	old := enrichCache["a|t|old"]
+	old := enrichCache.at("a|t|old")
 	enrichMu.Unlock()
 	if out.err != nil || added.TS <= 0 || !added.PlainLyrics.EqualString("纯文本") || !cancelled {
 		t.Fatalf("新建条目应当带 TS、停掉在飞的那一轮: %+v err=%v cancelled=%v", added, out.err, cancelled)

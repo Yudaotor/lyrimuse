@@ -396,7 +396,7 @@ func runLyricsRematch(parent context.Context, req lyricsRematchRequest) {
 func runLyricsRematchOne(ctx context.Context, key string, progress func(done, total int)) lyricsRematchResult {
 	artist, title, album := splitEnrichKeyForSearch(key)
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	busy := enrichInflight[key]
 	if ok && !busy {
 		enrichInflight[key] = true

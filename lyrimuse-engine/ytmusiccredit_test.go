@@ -93,7 +93,7 @@ func TestYTMusicEnglishCreditAsksOnceInEnglish(t *testing.T) {
 }
 
 func TestRetryArtistIdentitiesUsesYouTubeMusicCredit(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	withYTMusicCredits(t, map[string]ytmusicCredit{ytmusicCreditKey("en", "Qt2mbGP6vFI"): {artist: "Phil Collins", title: "Another Day In Paradise (Live)"}})
 	withCachedAliases(t, map[string]string{"菲尔·科林斯": "", "Phil Collins": ""})
 	withCachedMBAliases(t, map[string][]string{"菲尔·科林斯": nil, "Phil Collins": nil})

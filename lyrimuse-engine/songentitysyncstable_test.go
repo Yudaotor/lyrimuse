@@ -18,13 +18,13 @@ func TestSongEntityGoldenSyncKeepsPartition(t *testing.T) {
 	sensitive, synced := 0, 0
 	for _, f := range songGoldenLoadAll(t) {
 		for _, manual := range []bool{false, true} {
-			entries := map[string]enrichEntry{}
+			entries := newEnrichMap(0)
 			for _, fv := range f.Variants {
 				var e enrichEntry
 				if err := json.Unmarshal(fv.Entry, &e); err != nil {
 					t.Fatalf("%s %s: %v", f.ID, fv.Key, err)
 				}
-				entries[fv.Key] = e
+				entries.set(fv.Key, e)
 			}
 			pres := songSimulatedPres{}
 			songSharePreOf = pres.lookup(nil)

@@ -93,7 +93,7 @@ func TestClearPlainTextWithoutLyrics(t *testing.T) {
 	chosen.LyricsSourceChoice = lyricSourceLRCLIB
 	manual := plain("手改", lyricSourceLRCLIB)
 	manual.ManualLyrics = true
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		beibeiKey: plain("贝贝", lyricSourceLRCLIB),
 		"Greta Van Fleet|Into the Beginning|Palace for the People":  plain("Into the beginning", lyricSourceDeezer),
 		"马克思・李希特 & Tenebrae Choir|Sensorium|While The Flood Rages":  plain("作曲 : Max Richter", lyricSourceMigu),
@@ -104,13 +104,13 @@ func TestClearPlainTextWithoutLyrics(t *testing.T) {
 		"李荣浩|选定来源|贝贝":                                               chosen,
 		"李荣浩|手改|贝贝":                                                 manual,
 		pinnedKey:                                                   plain("校准过", lyricSourceLRCLIB),
-	}
+	})
 	const markupKey = "A|Song|标签里是 TTML"
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
-	enrichCache[markupKey] = plain(embeddedTTML, localFileLyricsSource)
+	enrichCache.set(markupKey, plain(embeddedTTML, localFileLyricsSource))
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
@@ -123,8 +123,8 @@ func TestClearPlainTextWithoutLyrics(t *testing.T) {
 	wantCleared := map[string]bool{beibeiKey: true, "Greta Van Fleet|Into the Beginning|Palace for the People": true,
 		"马克思・李希特 & Tenebrae Choir|Sensorium|While The Flood Rages": true, "李荣浩|贝贝~dur2|耳朵": true, "李荣浩|贝贝|有带时间轴的歌词": true}
 	enrichMu.Lock()
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		if wantCleared[k] {
 			if !e.PlainLyrics.IsZero() || e.PlainLyricsSource != "" {
 				t.Errorf("%s 的纯文本应清掉,得到 %q from %q", k, e.PlainLyrics.String(), e.PlainLyricsSource)
@@ -151,7 +151,7 @@ func TestClearPlainTextWithoutLyrics(t *testing.T) {
 		t.Error("跑完应记上水位")
 	}
 	enrichMu.Lock()
-	if e := enrichCache[markupKey]; !e.PlainLyrics.IsZero() || e.PlainLyricsSource != "" || e.LyricsFillTS != 0 || e.LyricsFillCount != 0 {
+	if e := enrichCache.at(markupKey); !e.PlainLyrics.IsZero() || e.PlainLyricsSource != "" || e.LyricsFillTS != 0 || e.LyricsFillCount != 0 {
 		t.Errorf("文件标签里的 TTML 源码应清掉、退避归零,得到 %.40q from %q fill=%d/%d", e.PlainLyrics.String(), e.PlainLyricsSource, e.LyricsFillTS, e.LyricsFillCount)
 	}
 	enrichMu.Unlock()
@@ -163,12 +163,12 @@ func TestClearPlainTextWithoutLyrics(t *testing.T) {
 	}
 
 	enrichMu.Lock()
-	enrichCache["李荣浩|新来的|耳朵"] = plain("新来的", lyricSourceLRCLIB)
+	enrichCache.set("李荣浩|新来的|耳朵", plain("新来的", lyricSourceLRCLIB))
 	enrichMu.Unlock()
 	clearPlainTextWithoutLyrics()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if enrichCache["李荣浩|新来的|耳朵"].PlainLyrics.IsZero() {
+	if enrichCache.at("李荣浩|新来的|耳朵").PlainLyrics.IsZero() {
 		t.Error("记了水位之后不该再清")
 	}
 }

@@ -40,7 +40,7 @@ const crossAlbumReuseToleranceSecs = 2.0
 // 同一条「评分高的赢」规则,两处结论保持一致。同分不动:同分说明两份都站得住,这时换一份
 // 只会让用户觉得歌词莫名其妙变了。只跟**同一打分版本**的兄弟比:不同版本的分数不在一把尺子上
 // (早期版本普遍多算几百分),拿旧版本的虚高分换掉新解析的词,还会让这条顶着新版本号再也不被重排。
-func crossAlbumSiblingLyrics(cache map[string]enrichEntry, key string, self enrichEntry) string {
+func crossAlbumSiblingLyrics(cache enrichMap, key string, self enrichEntry) string {
 	if self.DurationSecs <= 0 {
 		return ""
 	}
@@ -50,7 +50,7 @@ func crossAlbumSiblingLyrics(cache map[string]enrichEntry, key string, self enri
 	}
 	best, bestScore := "", self.LyricsScore
 	// 正文可能退回在小文件里(bodytext.go):先用元数据筛,最后才取正文,别让每次都把全库正文读一遍。
-	for k, e := range cache {
+	for k, e := range cache.all() {
 		// 标了纯音乐的兄弟,词还留在条目里、分数照旧(重评判出「这份是别的版本的」时也这样标),不搬。
 		if k == key || e.Lyrics.IsZero() || e.DurationSecs <= 0 || e.Instrumental {
 			continue
@@ -115,7 +115,7 @@ func adoptCrossAlbumSiblingLyrics(key string, e *enrichEntry) bool {
 	if sib == "" {
 		return false
 	}
-	src := enrichCache[sib]
+	src := enrichCache.at(sib)
 	if src.Lyrics.Equal(e.Lyrics) {
 		return false
 	}

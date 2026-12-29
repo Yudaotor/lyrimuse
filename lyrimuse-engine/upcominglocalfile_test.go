@@ -34,7 +34,7 @@ func TestUpcomingLocalFilePrefetchRoundReadsFileLyrics(t *testing.T) {
 			}
 			t.Cleanup(func() { noteLocalFileCurrentTrack("", "", "", ""); setNativeLyricSourcesForPlayer("") })
 			enrichMu.Lock()
-			enrichCache, enrichInflight = map[string]enrichEntry{}, map[string]bool{}
+			enrichCache, enrichInflight = newEnrichMap(0), map[string]bool{}
 			enrichMu.Unlock()
 			setNativeLyricSourcesForPlayer(c.bundle)
 			noteLocalFileCurrentTrack(c.bundle, "Lyrimuse测试 sameclass", "SC Up1", other)

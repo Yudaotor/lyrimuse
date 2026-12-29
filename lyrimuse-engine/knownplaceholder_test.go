@@ -71,10 +71,10 @@ func TestMigrateKnownPlaceholderCovers(t *testing.T) {
 	stuck := enrichKey("吴若希", "越难越爱", "")
 	fine := enrichKey("Other", "Song", "")
 	placeholderURL := "file:///tmp/artwork/" + entry.sha256Hex[:16] + ".jpg"
-	setUpEnrichEditTest(t, map[string]enrichEntry{
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{
 		stuck: {CoverURL: placeholderURL, CoverSource: "device", CoverAlbum: "A", AccentColor: "#112233", Lyrics: bt("[00:01.00]词"), TS: 5},
 		fine:  {CoverURL: "file:///tmp/artwork/0123456789abcdef.jpg", CoverSource: "device", AccentColor: "#445566", TS: 6},
-	})
+	}))
 	migrateKnownPlaceholderCovers()
 	e, _ := cacheEntry(t, stuck)
 	if e.CoverURL != "" || e.CoverSource != "" || e.CoverAlbum != "" || e.AccentColor != "" {

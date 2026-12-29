@@ -15,7 +15,7 @@ import (
 
 // setUpEnrichUndoTest:编辑通道的临时环境,配置目录(导入库、同步留底)也放进去;先存一次盘、导出一次,之后比对的「采纳之前」
 // 就是盘上已经落定的样子。返回整棵数据目录的根。
-func setUpEnrichUndoTest(t *testing.T, entries map[string]enrichEntry, sharing bool) string {
+func setUpEnrichUndoTest(t *testing.T, entries enrichMap, sharing bool) string {
 	t.Helper()
 	lyrics, _ := setUpEnrichEditTest(t, entries)
 	root := filepath.Dir(lyrics)
@@ -135,13 +135,13 @@ func TestUndoAdoptRestoresEverything(t *testing.T) {
 	hand := enrichKey("Undo Artist", "Hand Song", "Album")
 	fresh := enrichKey("Undo Artist", "Fresh Song", "Album")
 	other := enrichKey("Undo Artist", "Other Song", "Album")
-	root := setUpEnrichUndoTest(t, map[string]enrichEntry{
+	root := setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{
 		auto: {TS: 100, Lyrics: bt("[00:01.00]自动"), LyricsTr: bt("[00:01.00]auto tr"), LyricsTrLang: "en", LyricsTrSource: "machine",
 			TranslationTS: 5, LyricsRoma: bt("[00:01.00]zi dong"), LyricsSource: "qq", LyricsScore: 420, LyricsKana: "[00:01.00]x",
 			LyricsKanaChecked: 2, LyricsDecisionApplied: &lyricsDecision{Path: lyricsDecisionPathRescore, Winner: "qq"}},
 		hand:  {TS: 100, Lyrics: bt("[00:01.00]我改过的"), LyricsSource: "manual", ManualLyrics: true, LyricsYRC: bt("[1000,500](1000,500,0)我")},
 		other: {TS: 100, Lyrics: bt("[00:01.00]别的歌"), LyricsSource: "kugou"},
-	}, false)
+	}), false)
 	for _, key := range []string{auto, hand, fresh} {
 		before, beforeJSON := undoTree(t, root), undoEntryJSON(t, key)
 		res := adoptUndoable(key, "[00:01.00]新", "netease")
@@ -173,9 +173,9 @@ func TestUndoAdoptRestoresEverything(t *testing.T) {
 // 导入的版本:采纳别的歌词作废导入库里按 key 存的和按身份存的两份,撤销后记录文件、index.json 逐字节放回,选词又认得出这份。
 func TestUndoAdoptRestoresImportedLyrics(t *testing.T) {
 	key := enrichKey("Imp Artist", "Imp Song", "Imp Album")
-	root := setUpEnrichUndoTest(t, map[string]enrichEntry{
+	root := setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{
 		key: {TS: 100, Lyrics: bt("[00:01.00]导入的"), LyricsSource: importLyricsSource},
-	}, false)
+	}), false)
 	keep := importedLyricsRecord{Identities: []importedIdentity{{Artist: "Someone", Title: "Imp Song"}}, Lyrics: "[00:01.00]别人的", ImportedAt: 7}
 	if err := saveImportedLyrics(
 		importedLyricsRecord{Key: key, Lyrics: "[00:01.00]导入的", Tr: "[00:01.00]tr", Files: []string{"/x/a.lrc"}, ImportedAt: 9},
@@ -213,15 +213,15 @@ func TestUndoAdoptRestoresImportedLyrics(t *testing.T) {
 // 歌曲实体同步开着:采纳同步到同组写法、新建 / 改了留底;撤销把同组写法、留底一起放回,整棵目录逐字节一致。
 func TestUndoAdoptRestoresShareGroup(t *testing.T) {
 	const a, b, c, d = "X|Undo|A", "X|Undo|B", "X|Undo|C", "X|Undo|D"
-	root := setUpEnrichUndoTest(t, map[string]enrichEntry{
+	root := setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{
 		a: {Song: "s1", TS: 1, Lyrics: bt(songShareLRC("a")), LyricsSource: "qq"},
 		b: {Song: "s1", TS: 1, Lyrics: bt(songShareLRC("b")), LyricsYRC: bt("[0,500]b"), LyricsSource: "kugou", LyricsScore: 900},
 		c: {Song: "s1", TS: 1, Lyrics: bt(songShareLRC("c")), LyricsSource: "netease"},
 		d: {Song: "s2", TS: 1, Lyrics: bt(songShareLRC("d")), LyricsSource: "qq"},
-	}, true)
+	}), true)
 	// c 之前被同步过一次:留底已经在,采纳只改它的 synced。
 	enrichMu.Lock()
-	ec := enrichCache[c]
+	ec := enrichCache.at(c)
 	enrichMu.Unlock()
 	if _, err := writeSongSharePre(c, ec, "old", time.Unix(5, 0)); err != nil {
 		t.Fatal(err)
@@ -254,7 +254,7 @@ func TestUndoAdoptRestoresShareGroup(t *testing.T) {
 // 纯文本采纳也能撤。
 func TestUndoPlainTextAdopt(t *testing.T) {
 	key := enrichKey("Plain", "Song", "Album")
-	root := setUpEnrichUndoTest(t, map[string]enrichEntry{key: {TS: 1, Lyrics: bt("[00:01.00]有"), LyricsSource: "qq", Instrumental: false}}, false)
+	root := setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{key: {TS: 1, Lyrics: bt("[00:01.00]有"), LyricsSource: "qq", Instrumental: false}}), false)
 	before, beforeJSON := undoTree(t, root), undoEntryJSON(t, key)
 	res := applyEnrichEdit(enrichEditRequest{Op: "save_plain_text", Key: key, PlainLyrics: "纯文本", PlainLyricsSource: "lrclib", Undoable: true})
 	if !res.OK || res.UndoID == "" {
@@ -273,7 +273,7 @@ func TestUndoPlainTextAdopt(t *testing.T) {
 // 只是机翻补上了译文:照常撤。不带 undoable 的保存不发 undo_id。
 func TestUndoRefusesWhenChangedAfterAdopt(t *testing.T) {
 	key := enrichKey("Ch", "Song", "Album")
-	setUpEnrichUndoTest(t, map[string]enrichEntry{key: {TS: 1, Lyrics: bt("[00:01.00]原来"), LyricsSource: "qq"}}, false)
+	setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{key: {TS: 1, Lyrics: bt("[00:01.00]原来"), LyricsSource: "qq"}}), false)
 	if res := applyEnrichEdit(enrichEditRequest{Op: "save_edit", Key: key, Lyrics: "[00:01.00]x", Source: "qq"}); !res.OK || res.UndoID != "" {
 		t.Fatalf("不带 undoable 不发 undo_id: %+v", res)
 	}
@@ -298,9 +298,9 @@ func TestUndoRefusesWhenChangedAfterAdopt(t *testing.T) {
 
 	res = adoptUndoable(key, "[00:01.00]采纳", "netease")
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	e.Lyrics = bt("[00:01.00]后台换的")
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichMu.Unlock()
 	if res := undoEdit(res.UndoID); res.OK || res.ErrorCode != enrichUndoErrChanged {
 		t.Fatalf("正文被换过要拒绝: %+v", res)
@@ -309,9 +309,9 @@ func TestUndoRefusesWhenChangedAfterAdopt(t *testing.T) {
 	beforeJSON := undoEntryJSON(t, key)
 	res = adoptUndoable(key, "[00:01.00]采纳", "netease")
 	enrichMu.Lock()
-	e = enrichCache[key]
+	e = enrichCache.at(key)
 	e.LyricsTr, e.LyricsTrSource, e.TranslationTS = bt("[00:01.00]机翻"), "machine", 99
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichMu.Unlock()
 	if res := undoEdit(res.UndoID); !res.OK {
 		t.Fatalf("只补了译文照常撤: %+v", res)
@@ -337,10 +337,10 @@ func TestUndoRefusesWhenChangedAfterAdopt(t *testing.T) {
 
 func TestUndoRefusesSharedCopyChanged(t *testing.T) {
 	const a, b = "X|UndoC|A", "X|UndoC|B"
-	setUpEnrichUndoTest(t, map[string]enrichEntry{
+	setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{
 		a: {Song: "s1", TS: 1, Lyrics: bt(songShareLRC("a")), LyricsSource: "qq"},
 		b: {Song: "s1", TS: 1, Lyrics: bt(songShareLRC("b")), LyricsSource: "kugou"},
-	}, true)
+	}), true)
 	res := applyEnrichEdit(enrichEditRequest{Op: "save_edit", Key: a, Lyrics: songShareLRC("p"), Source: "qq", FromManualPick: true, YRC: strPtr(""), Undoable: true})
 	if !res.OK {
 		t.Fatal(res)
@@ -357,7 +357,7 @@ func TestUndoRefusesSharedCopyChanged(t *testing.T) {
 // 过期、不认识的 id、撤过一次的都拒绝,错误码 undo_expired;清空 / 从快照恢复之后也撤不了。
 func TestUndoExpiredAndSingleUse(t *testing.T) {
 	key := enrichKey("Ex", "Song", "Album")
-	setUpEnrichUndoTest(t, map[string]enrichEntry{key: {TS: 1, Lyrics: bt("[00:01.00]原来"), LyricsSource: "qq"}}, false)
+	setUpEnrichUndoTest(t, enrichMapOf(map[string]enrichEntry{key: {TS: 1, Lyrics: bt("[00:01.00]原来"), LyricsSource: "qq"}}), false)
 	now := time.Unix(1_000_000, 0)
 	enrichUndoNow = func() time.Time { return now }
 
@@ -402,9 +402,9 @@ func TestUndoExpiredAndSingleUse(t *testing.T) {
 // 并发:撤销跟别的歌的保存、存盘同时跑,同一个 id 同时撤两次只成一次,结果跟采纳之前一样。
 func TestUndoConcurrentWithOtherEdits(t *testing.T) {
 	key := enrichKey("Co", "Song", "Album")
-	entries := map[string]enrichEntry{key: {TS: 1, Lyrics: bt("[00:01.00]原来"), LyricsSource: "qq"}}
+	entries := enrichMapOf(map[string]enrichEntry{key: {TS: 1, Lyrics: bt("[00:01.00]原来"), LyricsSource: "qq"}})
 	for i := 0; i < 8; i++ {
-		entries[enrichKey("Co", "Other "+string(rune('a'+i)), "Album")] = enrichEntry{TS: 1, Lyrics: bt("[00:01.00]o"), LyricsSource: "qq"}
+		entries.set(enrichKey("Co", "Other "+string(rune('a'+i)), "Album"), enrichEntry{TS: 1, Lyrics: bt("[00:01.00]o"), LyricsSource: "qq"})
 	}
 	setUpEnrichUndoTest(t, entries, false)
 	beforeJSON := undoEntryJSON(t, key)
@@ -454,7 +454,7 @@ func TestUndoConcurrentWithOtherEdits(t *testing.T) {
 func TestUndoAdoptAutoWritebackRewritesFile(t *testing.T) {
 	const artist, title, album = "周杰伦", "晴天", "叶惠美"
 	key := enrichKey(artist, title, album)
-	setUpAutoWriteback(t, map[string]enrichEntry{key: {Lyrics: bt(writebackLRC), TS: 1, LyricsSource: "qq"}})
+	setUpAutoWriteback(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(writebackLRC), TS: 1, LyricsSource: "qq"}}))
 	path := writeTemp(t, "song.mp3", writebackAudio(3000))
 	playLocalFile(reampBundleID, artist, title, album, path)
 	if got := autoWritebackLyricsOnce(); got != autoWBWritten {

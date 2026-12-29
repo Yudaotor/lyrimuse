@@ -265,10 +265,10 @@ func TestTrustedRecordingISRC(t *testing.T) {
 func TestTrustedRecordingISRCFallsBackToCachedEntry(t *testing.T) {
 	key := enrichKey("Leehom Wang", "Gong Zhuan Zi Zhuan", "Revolution")
 	searchedKey := enrichKey("Leehom Wang", "Searched Only", "Revolution")
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		key:         {ISRCs: []string{"TWA479820001"}, ISRCLevels: map[string]string{"TWA479820001": isrcLevelVerified}},
 		searchedKey: {ISRCs: []string{"TWA479899999"}, ISRCLevels: map[string]string{"TWA479899999": isrcLevelSearched}},
-	})
+	}))
 	if got := trustedRecordingISRC(context.Background(), "Leehom Wang", "Gong Zhuan Zi Zhuan", "Revolution", 256, nil); got != "TWA479820001" {
 		t.Errorf("没有候选时取缓存里核对过的号: got %q", got)
 	}

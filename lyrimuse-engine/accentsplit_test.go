@@ -264,7 +264,7 @@ func TestMigrateAccentSplits(t *testing.T) {
 	damagedYRC := yrcLine(16270, "Aus der groß en traumfabrik")
 	healthy := "[00:01.00]Für dich\n" + damaged
 	withAccentCacheWords(t)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a|damaged|":  {Lyrics: bt(damaged), LyricsYRC: bt(damagedYRC)},
 		"b|clean|":    {Lyrics: bt("[00:01.00]Die großen Träume")},
 		"c|manual|":   {Lyrics: bt(damaged), LyricsYRC: bt(damagedYRC), ManualLyrics: true},
@@ -275,7 +275,7 @@ func TestMigrateAccentSplits(t *testing.T) {
 			LyricsYRC: bt("[7260,1200](7260,200,0)Und (7460,200,0)ein (7660,200,0)mä(7860,200,0)rchen (8060,200,0)voll (8260,200,0)musik")},
 		"j|picked|":       {Lyrics: bt(damaged), ManualPickSHA: manualPickFingerprint(damaged), LyricsConfirmedSHA: manualPickFingerprint(damaged)},
 		"k|picked-stale|": {Lyrics: bt(damaged), ManualPickSHA: "stale"},
-	})
+	}))
 	enrichMu.Lock()
 	savedPath, savedDirty := enrichPath, enrichDirty
 	enrichPath = "" // 不落盘
@@ -286,31 +286,31 @@ func TestMigrateAccentSplits(t *testing.T) {
 		enrichMu.Unlock()
 	})
 	migrateAccentSplits()
-	if e := enrichCache["a|damaged|"]; !e.Lyrics.EqualString("[00:16.27]Aus der großen traumfabrik") || strings.Contains(e.LyricsYRC.String(), "groß ") {
+	if e := enrichCache.at("a|damaged|"); !e.Lyrics.EqualString("[00:16.27]Aus der großen traumfabrik") || strings.Contains(e.LyricsYRC.String(), "groß ") {
 		t.Errorf("存量没修: %+v", e)
 	}
-	if e := enrichCache["c|manual|"]; !e.Lyrics.EqualString(damaged) || !e.LyricsYRC.EqualString(damagedYRC) {
+	if e := enrichCache.at("c|manual|"); !e.Lyrics.EqualString(damaged) || !e.LyricsYRC.EqualString(damagedYRC) {
 		t.Errorf("手改过的不碰: %+v", e)
 	}
-	if e := enrichCache["d|healthy|"]; !e.Lyrics.EqualString(healthy) {
+	if e := enrichCache.at("d|healthy|"); !e.Lyrics.EqualString(healthy) {
 		t.Errorf("有词中重音字母的不用缓存证据: %+v", e)
 	}
-	if e := enrichCache["b|clean|"]; !e.Lyrics.EqualString("[00:01.00]Die großen Träume") {
+	if e := enrichCache.at("b|clean|"); !e.Lyrics.EqualString("[00:01.00]Die großen Träume") {
 		t.Errorf("干净的不动: %+v", e)
 	}
-	if e := enrichCache["e|yrc-only|"]; !e.Lyrics.EqualString("[00:12.17]Was gibt's da zu grübeln") || !strings.Contains(e.LyricsYRC.String(), "ü(13382,135,0)beln") {
+	if e := enrichCache.at("e|yrc-only|"); !e.Lyrics.EqualString("[00:12.17]Was gibt's da zu grübeln") || !strings.Contains(e.LyricsYRC.String(), "ü(13382,135,0)beln") {
 		t.Errorf("只坏了逐字的,拿自己的整行当证据修: %+v", e)
 	}
-	if e := enrichCache["h|partial|"]; !e.Lyrics.EqualString("[00:01.00]C'est la dernière danse\n[00:05.00]C'est la dernière fois") {
+	if e := enrichCache.at("h|partial|"); !e.Lyrics.EqualString("[00:01.00]C'est la dernière danse\n[00:05.00]C'est la dernière fois") {
 		t.Errorf("只坏了一部分的,拿自己别处的拼法修: %q", e.Lyrics)
 	}
-	if e := enrichCache["i|clean-yrc|"]; !e.Lyrics.EqualString("[00:07.26]Und ein märchen voll musik") {
+	if e := enrichCache.at("i|clean-yrc|"); !e.Lyrics.EqualString("[00:07.26]Und ein märchen voll musik") {
 		t.Errorf("整行坏、逐字好的,拿自己的逐字修整行: %q", e.Lyrics)
 	}
-	if e := enrichCache["j|picked|"]; !strings.Contains(e.Lyrics.String(), "großen") || e.ManualPickSHA != manualPickFingerprint(e.Lyrics.String()) || e.LyricsConfirmedSHA != e.ManualPickSHA {
+	if e := enrichCache.at("j|picked|"); !strings.Contains(e.Lyrics.String(), "großen") || e.ManualPickSHA != manualPickFingerprint(e.Lyrics.String()) || e.LyricsConfirmedSHA != e.ManualPickSHA {
 		t.Errorf("原样采纳的候选修完空格还算原样采纳,手动选定的指纹跟着换: %+v", e)
 	}
-	if e := enrichCache["k|picked-stale|"]; !strings.Contains(e.Lyrics.String(), "großen") || e.ManualPickSHA != "stale" {
+	if e := enrichCache.at("k|picked-stale|"); !strings.Contains(e.Lyrics.String(), "großen") || e.ManualPickSHA != "stale" {
 		t.Errorf("原本就对不上的手动选定指纹不动: %+v", e)
 	}
 	if !currentAccentCacheWords().has("großen") {

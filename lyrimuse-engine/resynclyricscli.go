@@ -75,10 +75,10 @@ func runResyncLyrics(keys []string, apply bool) int {
 	for _, key := range keys {
 		artist, title, album := splitEnrichKeyForSearch(key)
 		enrichMu.Lock()
-		e, exists := enrichCache[key]
+		e, exists := enrichCache.get(key)
 		if !exists {
 			if alt, found := canonicalEnrichKey(key); found {
-				key, e, exists = alt, enrichCache[alt], true
+				key, e, exists = alt, enrichCache.at(alt), true
 				artist, title, album = splitEnrichKeyForSearch(alt)
 			}
 		}
@@ -150,7 +150,7 @@ func runResyncLyrics(keys []string, apply bool) int {
 				nextLyricsKana(e.LyricsKana, picked.Lyrics, picked.LyricsYRC, scored))
 		}
 		enrichMu.Lock()
-		cur, still := enrichCache[key]
+		cur, still := enrichCache.get(key)
 		if !still {
 			enrichMu.Unlock()
 			fmt.Println("   写回时这条已不在缓存里,跳过")
@@ -183,7 +183,7 @@ func runResyncLyrics(keys []string, apply bool) int {
 		refreshKana(&cur, scored)
 		cur.settleLRCLIBWordLookup(scored)
 		cur.ResolvedDurationSecs = duration
-		enrichCache[key] = cur
+		enrichCache.set(key, cur)
 		enrichDirty = true
 		enrichMu.Unlock()
 		fmt.Println("   已写入")

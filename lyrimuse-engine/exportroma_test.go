@@ -23,7 +23,7 @@ type exportRomaFixture struct {
 	fail  error
 }
 
-func withExportRomaFixture(t *testing.T, entries map[string]enrichEntry) *exportRomaFixture {
+func withExportRomaFixture(t *testing.T, entries enrichMap) *exportRomaFixture {
 	t.Helper()
 	withTempLeanCache(t)
 	fx := &exportRomaFixture{dir: t.TempDir(), rules: 1, reply: func(exportRomaItem) exportRomaResult { return exportRomaResult{Same: true} }}
@@ -56,8 +56,8 @@ func withExportRomaFixture(t *testing.T, entries map[string]enrichEntry) *export
 		return out, fx.rules, nil
 	}
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichMu.Unlock()
 	return fx
@@ -66,7 +66,7 @@ func withExportRomaFixture(t *testing.T, entries map[string]enrichEntry) *export
 func exportRomaEntry(key string) enrichEntry {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	return enrichCache[key]
+	return enrichCache.at(key)
 }
 
 // 存着的导出读音只在输入指纹对得上、不是手改条目时用;否则照原样。
@@ -109,14 +109,14 @@ func TestExportedRomaUsesStoredOnlyWhenFresh(t *testing.T) {
 // 只问有正文、不是纯音乐、不是手改、原样有读音的条目;跟原样一致的只记指纹,不同的存下来,整首不显示读音的存空串。
 func TestRefreshExportRomaStoresOnlyDifferences(t *testing.T) {
 	const same, differs, cleared, manual, inst, noRoma = "A|same|X", "A|diff|X", "A|clear|X", "A|manual|X", "A|inst|X", "A|noroma|X"
-	fx := withExportRomaFixture(t, map[string]enrichEntry{
+	fx := withExportRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		same:    {Lyrics: bt("[00:01.00]사랑해"), LyricsRoma: bt("[00:01.00]saranghae")},
 		differs: {Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]v1：kimi no na wa"), SongLanguage: songLanguageHokkien},
 		cleared: {Lyrics: bt("[00:01.00]Fеmеіе"), LyricsRoma: bt("[00:01.00]Femeie")},
 		manual:  {Lyrics: bt("[00:01.00]我爱你"), LyricsRoma: bt("[00:01.00]wo"), ManualLyrics: true},
 		inst:    {Lyrics: bt("[00:01.00]我爱你"), LyricsRoma: bt("[00:01.00]wo"), Instrumental: true},
 		noRoma:  {Lyrics: bt("[00:01.00]hello")},
-	})
+	}))
 	var gotItem exportRomaItem
 	fx.reply = func(it exportRomaItem) exportRomaResult {
 		switch it.Lyrics {
@@ -164,10 +164,10 @@ func TestRefreshExportRomaStoresOnlyDifferences(t *testing.T) {
 // 输入和规则版本都没变就不再问;规则版本变了全部重问;正文变了只问那一条。
 func TestRefreshExportRomaRecomputesOnlyWhenStale(t *testing.T) {
 	const a, b = "A|a|X", "A|b|X"
-	fx := withExportRomaFixture(t, map[string]enrichEntry{
+	fx := withExportRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		a: {Lyrics: bt("[00:01.00]사랑해"), LyricsRoma: bt("[00:01.00]saranghae")},
 		b: {Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]kimi")},
-	})
+	}))
 	refreshExportRoma(context.Background(), nil)
 	fx.asked = nil
 	refreshExportRoma(context.Background(), nil)
@@ -183,9 +183,9 @@ func TestRefreshExportRomaRecomputesOnlyWhenStale(t *testing.T) {
 		t.Errorf("存着的指纹和规则版本对得上不该再问,实问 %v", fx.asked)
 	}
 	enrichMu.Lock()
-	e := enrichCache[b]
+	e := enrichCache.at(b)
 	e.Lyrics = bt("[00:01.00]君の名は。")
-	enrichCache[b] = e
+	enrichCache.set(b, e)
 	enrichMu.Unlock()
 	refreshExportRoma(context.Background(), nil)
 	if !slices.Equal(fx.asked, []string{"[00:01.00]君の名は。"}) {
@@ -207,12 +207,12 @@ func TestRefreshExportRomaRecomputesOnlyWhenStale(t *testing.T) {
 // helper 算的时候条目被改了(重评分换了读音):不写回。helper 出错:什么都不写。
 func TestRefreshExportRomaSkipsChangedAndFailures(t *testing.T) {
 	const key = "A|k|X"
-	fx := withExportRomaFixture(t, map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]kimi")}})
+	fx := withExportRomaFixture(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]kimi")}}))
 	fx.reply = func(exportRomaItem) exportRomaResult {
 		enrichMu.Lock()
-		e := enrichCache[key]
+		e := enrichCache.at(key)
 		e.LyricsRoma = bt("[00:01.00]kimi no na wa")
-		enrichCache[key] = e
+		enrichCache.set(key, e)
 		enrichMu.Unlock()
 		return exportRomaResult{Roma: romaPtr("[00:01.00]x")}
 	}
@@ -235,7 +235,7 @@ func TestRefreshExportRomaSkipsChangedAndFailures(t *testing.T) {
 // 导入:文件是原样或存着的导出读音(不管指纹还对不对得上)都算没改;别的是手改,读进来、钉住照原样导出,补算不再动它。
 func TestImportRomaFileRecognisesExportedFormsAndPinsEdits(t *testing.T) {
 	const key = "A|k|X"
-	fx := withExportRomaFixture(t, map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]v1：kimi")}})
+	fx := withExportRomaFixture(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]v1：kimi")}}))
 	fx.reply = func(exportRomaItem) exportRomaResult {
 		return exportRomaResult{Roma: romaPtr("[00:01.00]kimi no na wa")}
 	}
@@ -264,9 +264,9 @@ func TestImportRomaFileRecognisesExportedFormsAndPinsEdits(t *testing.T) {
 	}
 	// 规则版本刚变、还没重算:文件里仍是上次的导出读音,照样认。
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	e.LyricsRomaExportSrc++
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichMu.Unlock()
 	touch()
 	importLyricsFromFiles()
@@ -296,9 +296,9 @@ func TestImportRomaFileRecognisesExportedFormsAndPinsEdits(t *testing.T) {
 	}
 	// 只有别的输入变了(借来的假名标注):钉子作废,但用户写的那句还在,照旧不重算、照原样导出。
 	enrichMu.Lock()
-	e = enrichCache[key]
+	e = enrichCache.at(key)
 	e.LyricsKana = "[kana:1きみ]\n[00:01.00]君の名は"
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichMu.Unlock()
 	refreshExportRoma(context.Background(), nil)
 	if e := exportRomaEntry(key); len(fx.asked) != 0 || exportedRoma(key, e) != "[00:01.00]kimi-no-na-wa\n" {
@@ -306,9 +306,9 @@ func TestImportRomaFileRecognisesExportedFormsAndPinsEdits(t *testing.T) {
 	}
 	// 正文、读音都换了新的:照常重算。
 	enrichMu.Lock()
-	e = enrichCache[key]
+	e = enrichCache.at(key)
 	e.Lyrics, e.LyricsRoma = bt("[00:01.00]君の名は。"), bt("[00:01.00]v1：kimi")
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichMu.Unlock()
 	refreshExportRoma(context.Background(), nil)
 	if len(fx.asked) != 1 {
@@ -393,10 +393,10 @@ func TestExportRomaWiring(t *testing.T) {
 // 单首导出排的那一轮:这几条都不是候选(没读音)就不起 helper;全量那一轮问过规则版本之后,只看几条且没变也不再起。
 func TestExportRomaOnlyModeSkipsHelper(t *testing.T) {
 	const plain, roma = "A|English|X", "A|日本語|X"
-	fx := withExportRomaFixture(t, map[string]enrichEntry{
+	fx := withExportRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		plain: {Lyrics: bt("[00:01.00]hello")},
 		roma:  {Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]kimi no na wa")},
-	})
+	}))
 	refreshExportRoma(context.Background(), map[string]bool{plain: true, "A|missing|X": true})
 	if fx.calls != 0 {
 		t.Fatalf("没有候选不该起 helper,起了 %d 次", fx.calls)
@@ -412,9 +412,9 @@ func TestExportRomaOnlyModeSkipsHelper(t *testing.T) {
 // 核完一首的导出读音不当场整份写主缓存:攒进小文件、排一次延后整份落盘;导出文件之前小文件已经写下去。
 func TestRefreshExportRomaDefersFullSave(t *testing.T) {
 	const key = "A|diff|X"
-	fx := withExportRomaFixture(t, map[string]enrichEntry{
+	fx := withExportRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		key: {Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]v1：kimi no na wa")},
-	})
+	}))
 	path := withDeferredEnrichSaves(t)
 	file := filepath.Join(fx.dir, sanitizeLyricsFilename(key)+".roma.lrc")
 	wrotePending, exportedFirst := 0, false

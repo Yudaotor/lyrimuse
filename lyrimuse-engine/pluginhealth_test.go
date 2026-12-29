@@ -1375,7 +1375,7 @@ func TestRemovingAPluginSourceDropsItsHealthAndDayQuotaRecords(t *testing.T) {
 	for _, op := range []string{"purge_plugin_source", "forget_plugin_source"} {
 		t.Run(op, func(t *testing.T) {
 			resetSourceDayQuotaForTest(t)
-			dir, _ := setUpPluginSourcePurge(t, map[string]enrichEntry{})
+			dir, _ := setUpPluginSourcePurge(t, newEnrichMap(0))
 			clock := newHealthClock()
 			health := filepath.Join(dir, pluginHealthFileName)
 			gone, kept := strings.TrimPrefix(purgeSource, pluginSourcePrefix), strings.TrimPrefix(purgeSibling, pluginSourcePrefix)

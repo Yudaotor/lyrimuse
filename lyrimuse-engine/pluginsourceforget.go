@@ -93,7 +93,7 @@ func forgetSidecarWinnerCredit(rec *decisionSidecar, source string) bool {
 // 调用方持 enrichMu,要在去掉署名之前取。
 func pluginSourceCreditsLocked(source string) map[string][]string {
 	out := map[string][]string{}
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		for _, d := range []*lyricsDecision{e.LyricsDecisionApplied, e.LyricsDecision} {
 			if d == nil || d.Winner != source {
 				continue
@@ -183,12 +183,12 @@ func forgetPluginSourceCredit(req enrichEditRequest, source string) enrichEditRe
 	cleared := 0
 	enrichMu.Lock()
 	credits := pluginSourceCreditsLocked(source)
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if !forgetEntryWinnerCredit(&e, source) {
 			continue
 		}
 		cancelInFlightEnrichLocked(k)
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		cleared++
 	}
 	markEnrichEditedLocked(true)

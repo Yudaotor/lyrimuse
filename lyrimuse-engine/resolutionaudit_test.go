@@ -59,12 +59,12 @@ func TestCrossAlbumSiblingSkipsInstrumental(t *testing.T) {
 	sib := enrichEntry{Lyrics: lyrics, DurationSecs: 240.5, LyricsScore: 900, LyricsSource: "qq"}
 	sib.stampLyricsScoring()
 	self.stampLyricsScoring()
-	cache := map[string]enrichEntry{"Singer|Song|Single": sib}
+	cache := enrichMapOf(map[string]enrichEntry{"Singer|Song|Single": sib})
 	if got := crossAlbumSiblingLyrics(cache, "Singer|Song|Album", self); got != "Singer|Song|Single" {
 		t.Fatalf("对照:没标纯音乐的兄弟照搬: %q", got)
 	}
 	sib.Instrumental = true
-	cache["Singer|Song|Single"] = sib
+	cache.set("Singer|Song|Single", sib)
 	if got := crossAlbumSiblingLyrics(cache, "Singer|Song|Album", self); got != "" {
 		t.Errorf("标了纯音乐的兄弟不搬: %q", got)
 	}

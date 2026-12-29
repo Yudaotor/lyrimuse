@@ -131,7 +131,7 @@ func TestMigrateISRCDurationRecheck(t *testing.T) {
 	const blue = "Prince|Computer Blue|Purple Rain"
 	const rules = "Dua Lipa|New Rules|Dua Lipa (Deluxe)"
 	const other = "Prince|Strange Relationship|Sign 'O' The Times"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		strange: {DurationSecs: 401.707324, ResolvedDurationSecs: 401.707324, ISRCs: []string{"USRH12000012", "USWB12000810"},
 			ISRCLevels: map[string]string{"USRH12000012": isrcLevelVerified, "USWB12000810": isrcLevelVerified}},
 		blue: {DurationSecs: 271, ResolvedDurationSecs: 239.5178, ISRCs: []string{"USWB10001875", "USWB11700193", "USWB10001876"},
@@ -140,7 +140,7 @@ func TestMigrateISRCDurationRecheck(t *testing.T) {
 			ISRCLevels: map[string]string{"GBAHT1600310": isrcLevelVerified}},
 		other: {DurationSecs: 241, ResolvedDurationSecs: 241, ISRCs: []string{"USRH12000012"},
 			ISRCLevels: map[string]string{"USRH12000012": isrcLevelVerified}},
-	})
+	}))
 	backups := []map[string]isrcBackupEntry{{
 		strange: {ISRCs: []string{"USRH12000012"}, DurationSecs: 241},
 		"Prince|Strange Relationship(2020 Remaster)~dur2|Sign O' The Times (Super Deluxe) [Explicit]": {
@@ -156,7 +156,7 @@ func TestMigrateISRCDurationRecheck(t *testing.T) {
 		migrateISRCDurationRecheck(func() []map[string]isrcBackupEntry { return backups })
 		enrichMu.Lock()
 		for k, w := range want {
-			if got := enrichCache[k].ISRCLevels; !maps.Equal(got, w) {
+			if got := enrichCache.at(k).ISRCLevels; !maps.Equal(got, w) {
 				t.Errorf("round %d %s: levels %v, want %v", round, k, got, w)
 			}
 		}
@@ -175,7 +175,7 @@ func TestReadEnrichKeyMergeBackups(t *testing.T) {
 	t.Cleanup(func() { enrichPath = savedPath })
 	dir := t.TempDir()
 	enrichPath = filepath.Join(dir, clientName+"-enrich-cache.json")
-	good, _ := json.Marshal(map[string]enrichEntry{"a|b|c": {DurationSecs: 241, ISRCs: []string{"USRH12000012"}}})
+	good, _ := json.Marshal(enrichMapOf(map[string]enrichEntry{"a|b|c": {DurationSecs: 241, ISRCs: []string{"USRH12000012"}}}))
 	for name, data := range map[string][]byte{
 		clientName + "-enrich-cache.json.keynorm-20261018-202628.bak": good,
 		clientName + "-enrich-cache.json.keynorm-20261018-202140.bak": []byte("{"),

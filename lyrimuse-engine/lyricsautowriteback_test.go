@@ -10,7 +10,7 @@ import (
 )
 
 // setUpAutoWriteback:编辑通道的临时环境 + 写入记录放临时目录 + 开关打开 + 同步执行;当前曲目、正在播的 key 测完还原。
-func setUpAutoWriteback(t *testing.T, entries map[string]enrichEntry) {
+func setUpAutoWriteback(t *testing.T, entries enrichMap) {
 	t.Helper()
 	setUpEnrichEditTest(t, entries)
 	setFeatures(featureFlags{LyricsAutoWriteback: true})
@@ -57,7 +57,7 @@ func TestLrcToPlainText(t *testing.T) {
 
 func TestLyricsWritebackEditChannelAppleMusicWritesPlainText(t *testing.T) {
 	const key = "a|music|"
-	setUpEnrichEditTest(t, map[string]enrichEntry{key: {Lyrics: bt(writebackLRC)}})
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(writebackLRC)}}))
 	path := writeTemp(t, "m.mp3", writebackAudio(3000))
 	res := applyEnrichEdit(enrichEditRequest{Op: "write_file_lyrics", Key: key, FilePath: path, Player: appleMusicBundleID})
 	if !res.OK {
@@ -72,7 +72,7 @@ func TestLyricsWritebackEditChannelAppleMusicWritesPlainText(t *testing.T) {
 func TestAutoWritebackLyrics(t *testing.T) {
 	const artist, title = "周杰伦", "稻香"
 	key := enrichKey(artist, title, "魔杰座")
-	setUpAutoWriteback(t, map[string]enrichEntry{key: {Lyrics: bt(writebackLRC), TS: 1}})
+	setUpAutoWriteback(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(writebackLRC), TS: 1}}))
 	path := writeTemp(t, "song.mp3", writebackAudio(3000))
 	playLocalFile(reampBundleID, artist, title, "魔杰座", path)
 
@@ -98,9 +98,9 @@ func TestAutoWritebackLyrics(t *testing.T) {
 	}
 
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	e.Lyrics = bt("[00:01.00]改过的歌词")
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichMu.Unlock()
 	if got := autoWritebackLyricsOnce(); got != autoWBWritten {
 		t.Fatalf("歌词换了、文件里是自己上次写的:%s", got)
@@ -124,13 +124,13 @@ func TestAutoWritebackLyrics(t *testing.T) {
 
 func TestAutoWritebackLyricsSkips(t *testing.T) {
 	const artist = "A"
-	setUpAutoWriteback(t, map[string]enrichEntry{
+	setUpAutoWriteback(t, enrichMapOf(map[string]enrichEntry{
 		enrichKey(artist, "inst", ""):    {Lyrics: bt(writebackLRC), TS: 1, Instrumental: true},
 		enrichKey(artist, "pending", ""): {Lyrics: bt(writebackLRC)},
 		enrichKey(artist, "busy", ""):    {Lyrics: bt(writebackLRC), TS: 1},
 		enrichKey(artist, "empty", ""):   {TS: 1},
 		enrichKey(artist, "ok", ""):      {Lyrics: bt(writebackLRC), TS: 1},
-	})
+	}))
 	enrichMu.Lock()
 	savedInflight := enrichInflight
 	enrichInflight = map[string]bool{enrichKey(artist, "busy", ""): true}
@@ -161,7 +161,7 @@ func TestAutoWritebackLyricsSkips(t *testing.T) {
 
 func TestAutoWritebackAppleMusicPlainAndRecordCap(t *testing.T) {
 	const artist, title = "A", "music"
-	setUpAutoWriteback(t, map[string]enrichEntry{enrichKey(artist, title, ""): {Lyrics: bt(writebackLRC), TS: 1}})
+	setUpAutoWriteback(t, enrichMapOf(map[string]enrichEntry{enrichKey(artist, title, ""): {Lyrics: bt(writebackLRC), TS: 1}}))
 	path := writeTemp(t, "m.flac", bytes.Join([][]byte{[]byte("fLaC"), flacBlockBytes(0, true, make([]byte, 34)), writebackAudio(2000)}, nil))
 	playLocalFile(appleMusicBundleID, artist, title, "", path)
 	if got := autoWritebackLyricsOnce(); got != autoWBWritten {
@@ -212,7 +212,7 @@ func readBackupIndex(t *testing.T) lyricsWritebackBackupIndex {
 func TestAutoWritebackForeignOverwriteSwitch(t *testing.T) {
 	const artist, title = "A", "foreign"
 	key := enrichKey(artist, title, "")
-	setUpAutoWriteback(t, map[string]enrichEntry{key: {Lyrics: bt(writebackLRC), TS: 1}})
+	setUpAutoWriteback(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(writebackLRC), TS: 1}}))
 	const theirs = "[00:01.00]别人写的歌词\n[00:02.00]第二行"
 	foreign := append(id3TagPadded(4, 64, id3Frame(4, "USLT", usltBody(3, []byte(theirs)))), writebackAudio(3000)...)
 	path := writeTemp(t, "f.mp3", foreign)
@@ -253,9 +253,9 @@ func TestAutoWritebackForeignOverwriteSwitch(t *testing.T) {
 		t.Errorf("覆盖之后文件里已是这份,不重写:%s", got)
 	}
 	enrichMu.Lock()
-	c := enrichCache[key]
+	c := enrichCache.at(key)
 	c.Lyrics = bt("[00:01.00]改过的歌词")
-	enrichCache[key] = c
+	enrichCache.set(key, c)
 	enrichMu.Unlock()
 	if got := autoWritebackLyricsOnce(); got != autoWBWritten {
 		t.Errorf("文件里是自己写的:照样更新、不算覆盖别人,得到 %s", got)
@@ -278,7 +278,7 @@ func TestAutoWritebackForeignOverwriteSwitch(t *testing.T) {
 
 func TestAutoWritebackOverwriteNeedsBackup(t *testing.T) {
 	const artist, title = "A", "nobackup"
-	setUpAutoWriteback(t, map[string]enrichEntry{enrichKey(artist, title, ""): {Lyrics: bt(writebackLRC), TS: 1}})
+	setUpAutoWriteback(t, enrichMapOf(map[string]enrichEntry{enrichKey(artist, title, ""): {Lyrics: bt(writebackLRC), TS: 1}}))
 	setFeatures(featureFlags{LyricsAutoWriteback: true, LyricsAutoWritebackOverwrite: true})
 	foreign := append(id3TagPadded(4, 64, id3Frame(4, "USLT", usltBody(3, []byte("别人写的歌词")))), writebackAudio(2000)...)
 	path := writeTemp(t, "n.mp3", foreign)
@@ -293,7 +293,7 @@ func TestAutoWritebackOverwriteNeedsBackup(t *testing.T) {
 }
 
 func TestLyricsWritebackBackupCap(t *testing.T) {
-	setUpAutoWriteback(t, nil)
+	setUpAutoWriteback(t, enrichMap{})
 	dir := lyricsWritebackBackupDir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
@@ -360,7 +360,7 @@ func TestFeaturesLyricsAutoWritebackOverwrite(t *testing.T) {
 
 func TestManualWritebackBacksUpForeignLyrics(t *testing.T) {
 	const key, other = "a|manual|", "a|manual2|"
-	setUpAutoWriteback(t, map[string]enrichEntry{key: {Lyrics: bt(writebackLRC)}, other: {PlainLyrics: bt(writebackPlain)}})
+	setUpAutoWriteback(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(writebackLRC)}, other: {PlainLyrics: bt(writebackPlain)}}))
 	const theirs = "[00:01.00]别人写的歌词\n[00:02.00]第二行"
 	foreign := append(id3TagPadded(4, 64, id3Frame(4, "USLT", usltBody(3, []byte(theirs)))), writebackAudio(3000)...)
 	path := writeTemp(t, "m.mp3", foreign)
@@ -427,7 +427,7 @@ func TestManualWritebackBacksUpForeignLyrics(t *testing.T) {
 
 func TestManualWritebackRefusesWithoutBackup(t *testing.T) {
 	const key = "a|manualnobackup|"
-	setUpAutoWriteback(t, map[string]enrichEntry{key: {Lyrics: bt(writebackLRC)}})
+	setUpAutoWriteback(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(writebackLRC)}}))
 	foreign := append(id3TagPadded(4, 64, id3Frame(4, "USLT", usltBody(3, []byte("别人写的歌词")))), writebackAudio(2000)...)
 	for _, dir := range []string{"", "file"} {
 		path := writeTemp(t, "n.mp3", foreign)

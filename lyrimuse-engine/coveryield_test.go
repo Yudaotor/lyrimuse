@@ -82,7 +82,7 @@ func yieldSeed(t *testing.T, title string, e enrichEntry) string {
 	t.Helper()
 	key := enrichKey(yieldTestArtist, title, yieldTestAlbum)
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: e}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: e})
 	enrichInflight = map[string]bool{}
 	enrichMu.Unlock()
 	noteEnrichPlayingKey(key)
@@ -256,7 +256,7 @@ func TestApplyDeviceCoverUpgradeYieldsOnlyForThePlayingEntry(t *testing.T) {
 	const bundle, artist, title, album = "com.apple.Music", "Singer", "Song", "Album"
 	key := enrichKey(artist, title, album)
 	other := enrichKey(artist, "Another Song", album)
-	run := func(t *testing.T, seed map[string]enrichEntry, playing string) (yields int, atYield enrichEntry, heldAtYield bool) {
+	run := func(t *testing.T, seed enrichMap, playing string) (yields int, atYield enrichEntry, heldAtYield bool) {
 		t.Helper()
 		enrichMu.Lock()
 		enrichCache = seed
@@ -266,7 +266,7 @@ func TestApplyDeviceCoverUpgradeYieldsOnlyForThePlayingEntry(t *testing.T) {
 		applyDeviceCoverUpgrade(context.Background(), key, artist, title, album, bundle, func() {
 			yields++
 			enrichMu.Lock()
-			atYield, heldAtYield = enrichCache[key], enrichInflight[key]
+			atYield, heldAtYield = enrichCache.at(key), enrichInflight[key]
 			enrichMu.Unlock()
 		})
 		if yieldInflight(key) {
@@ -276,18 +276,18 @@ func TestApplyDeviceCoverUpgradeYieldsOnlyForThePlayingEntry(t *testing.T) {
 	}
 
 	t.Run("还在播这一首", func(t *testing.T) {
-		yields, _, held := run(t, map[string]enrichEntry{key: emptyDue()}, key)
+		yields, _, held := run(t, enrichMapOf(map[string]enrichEntry{key: emptyDue()}), key)
 		if yields != 1 || held {
 			t.Errorf("该让出一次、让出时占位已放开:yields=%d held=%v", yields, held)
 		}
 	})
 	t.Run("已经切歌", func(t *testing.T) {
-		if yields, _, _ := run(t, map[string]enrichEntry{key: emptyDue(), other: emptyDue()}, other); yields != 0 {
+		if yields, _, _ := run(t, enrichMapOf(map[string]enrichEntry{key: emptyDue(), other: emptyDue()}), other); yields != 0 {
 			t.Errorf("切到别的歌之后不该再过分派链:yields=%d", yields)
 		}
 	})
 	t.Run("条目被删了", func(t *testing.T) {
-		if yields, _, _ := run(t, map[string]enrichEntry{}, key); yields != 0 {
+		if yields, _, _ := run(t, newEnrichMap(0), key); yields != 0 {
 			t.Errorf("条目不在了不该再过分派链(会当成新歌重新解析):yields=%d", yields)
 		}
 	})
@@ -308,7 +308,7 @@ func TestApplyDeviceCoverUpgradeYieldsOnlyForThePlayingEntry(t *testing.T) {
 		rec.Artwork = &appStateArtwork{SHA256: hex.EncodeToString(sum[:]), Mime: "image/jpeg", Bytes: len(art), PlaySeq: 4}
 		writeAppStateFile(t, statePath, rec)
 
-		yields, atYield, held := run(t, map[string]enrichEntry{key: emptyDue()}, key)
+		yields, atYield, held := run(t, enrichMapOf(map[string]enrichEntry{key: emptyDue()}), key)
 		if yields != 1 || held {
 			t.Fatalf("该让出一次、让出时占位已放开:yields=%d held=%v", yields, held)
 		}
@@ -324,14 +324,14 @@ func TestDeviceCoverYieldIsWired(t *testing.T) {
 	src := string(mustRead(t, "enrich.go"))
 	for _, n := range []string{
 		"go applyDeviceCoverUpgrade(withPlayerCover(withOnDemandLyricRound(context.Background()), playerCover), key, artist, title, album, bundleID,\n\t\t\t\tdispatchAgainFor(artist, reported.Title, album, bundleID, durationSecs, radio))",
-		"deviceCoverUpgradePass(ctx, key, artist, title, album, bundleID)\n\tenrichMu.Lock()\n\tdelete(enrichInflight, key)\n\t_, exists := enrichCache[key]\n\tenrichMu.Unlock()",
+		"deviceCoverUpgradePass(ctx, key, artist, title, album, bundleID)\n\tenrichMu.Lock()\n\tdelete(enrichInflight, key)\n\texists := enrichCache.has(key)\n\tenrichMu.Unlock()",
 		"if exists && isEnrichPlayingKey(key) {\n\t\tyield()\n\t}",
 	} {
 		if !containsCode(src, n) {
 			t.Errorf("enrich.go 缺 %q", n)
 		}
 	}
-	if a, b := strings.Index(src, "delete(enrichInflight, key)\n\t_, exists := enrichCache[key]"), strings.Index(src, "if exists && isEnrichPlayingKey(key) {"); a < 0 || b < a {
+	if a, b := strings.Index(src, "delete(enrichInflight, key)\n\texists := enrichCache.has(key)"), strings.Index(src, "if exists && isEnrichPlayingKey(key) {"); a < 0 || b < a {
 		t.Error("让出要排在放开占位之后")
 	}
 }

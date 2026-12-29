@@ -71,10 +71,10 @@ func writeNeteaseNames(path string, songs map[string]neteaseCatalogName) error {
 }
 
 // neteaseNamesDue:缓存条目上网易云链接里的歌曲 id 里没问过、或问过超过 neteaseNamesRecheck 的,排好序。
-func neteaseNamesDue(entries map[string]enrichEntry, have map[string]neteaseCatalogName, now time.Time) []string {
+func neteaseNamesDue(entries enrichMap, have map[string]neteaseCatalogName, now time.Time) []string {
 	seen := map[string]bool{}
 	var out []string
-	for _, e := range entries {
+	for _, e := range entries.all() {
 		id := neteaseSongIDFromURL(e.NeteaseURL)
 		if id == "" || seen[id] {
 			continue
@@ -199,10 +199,7 @@ func startNeteaseNamesSweep(ctx context.Context) {
 // sweepNeteaseNames 补一轮,返回这一轮记下了几个 id(问成了的)、到期的问完了没有。
 func sweepNeteaseNames(ctx context.Context, path string, now time.Time) (int, bool) {
 	enrichMu.Lock()
-	entries := make(map[string]enrichEntry, len(enrichCache))
-	for k, v := range enrichCache {
-		entries[k] = v
-	}
+	entries := enrichCache.clone()
 	enrichMu.Unlock()
 	have := readNeteaseNames(path)
 	due := neteaseNamesDue(entries, have, now)

@@ -23,9 +23,9 @@ func TestAmazonPlaybackISRCOnlyForCurrentTrack(t *testing.T) {
 	}
 	reset()
 	t.Cleanup(reset)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"Khalil Fong|Stressed|Another Album": {AmazonURL: "https://music.amazon.com/tracks/B0TESTTRK1"},
-	})
+	}))
 	identity := amazonTrackIdentity("Khalil Fong", "Stressed")
 	amazonQueueMu.Lock()
 	amazonQueueASINs[identity] = "B0TESTTRK1"
@@ -55,7 +55,7 @@ func TestAmazonPlaybackISRCOnlyForCurrentTrack(t *testing.T) {
 func TestAmazonBorrowedISRCs(t *testing.T) {
 	isrcOf := map[string]string{"B0EXPL0001": "USUM72601820", "B0EXPL0002": "USUM72601823", "B0CLEAN002": "USUM72601823",
 		"B0ALBUM001": "USUG12607376"}
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"Ariana Grande|kiss me|petal [Explicit]": {AmazonURL: "https://music.amazon.com/tracks/B0EXPL0001", ISRCs: []string{"USUM72601820"}},
 		"Ariana Grande|kiss me|petal [Clean]":    {ISRCs: []string{"USUM72601820"}},
 		"Ariana Grande|kiss me|petal":            {ISRCs: []string{"USUM72601820"}},
@@ -65,7 +65,7 @@ func TestAmazonBorrowedISRCs(t *testing.T) {
 		// 单曲与专辑版多半是同一份录音,不动。
 		"Morgan Wallen|Been By Now|Been By Now":          {AmazonURL: "https://music.amazon.com/tracks/B0ALBUM001", ISRCs: []string{"USUG12607376"}},
 		"Morgan Wallen|Been By Now|Been By Now - Single": {ISRCs: []string{"USUG12607376"}},
-	}
+	})
 	got := amazonBorrowedISRCs(entries, entries, isrcOf)
 	want := map[string][]string{"Ariana Grande|kiss me|petal [Clean]": {"USUM72601820"}}
 	if len(got) != len(want) || !slices.Equal(got["Ariana Grande|kiss me|petal [Clean]"], want["Ariana Grande|kiss me|petal [Clean]"]) {
@@ -76,15 +76,15 @@ func TestAmazonBorrowedISRCs(t *testing.T) {
 func TestCleanAmazonBorrowedISRCs(t *testing.T) {
 	withTempMigrationState(t)
 	const clean = "Ariana Grande|kiss me|petal [Clean]"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"Ariana Grande|kiss me|petal [Explicit]": {AmazonURL: "https://music.amazon.com/tracks/B0EXPL0001", ISRCs: []string{"USUM72601820"}},
 		clean:                                    {ISRCs: []string{"USUM72601820"}, DurationSecs: 219.58},
-	})
+	}))
 	scope := migrationScopeOf(migrationAmazonBorrowedISRCs, migrationAmazonBorrowedISRCsVersion)
 	if n := cleanAmazonBorrowedISRCs(scope, map[string]string{"B0EXPL0001": "USUM72601820"}); n != 1 {
 		t.Fatalf("应改一条,实改 %d", n)
 	}
-	if e := enrichCache[clean]; e.ISRCs != nil || e.DurationSecs != 219.58 {
+	if e := enrichCache.at(clean); e.ISRCs != nil || e.DurationSecs != 219.58 {
 		t.Errorf("借来的号拿掉,别的不动: %+v", e)
 	}
 	if !migrationDone(migrationAmazonBorrowedISRCs, migrationAmazonBorrowedISRCsVersion) {

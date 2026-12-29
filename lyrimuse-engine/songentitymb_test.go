@@ -12,12 +12,12 @@ import (
 
 func TestMBRecordingsDue(t *testing.T) {
 	now := time.Unix(2_000_000_000, 0)
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"A|Song|One":         {ISRCs: []string{"USAAA1100003", "USAAA1100001"}},
 		"A|Song|Two":         {ISRCs: []string{"USAAA1100001"}},
 		"A|Song (Live)|Tour": {ISRCs: []string{"USAAA1100009"}},
 		"A|Other|X":          {ISRCs: []string{"USAAA1100002"}},
-	}
+	})
 	have := map[string]mbISRCRecord{"USAAA1100002": {Checked: now.Add(-time.Hour).Unix()}}
 	got := mbRecordingsDue(entries, have, now)
 	if !slices.Equal(got, []string{"USAAA1100001", "USAAA1100003"}) {
@@ -189,10 +189,10 @@ func TestLBMetaRecordingIdentity(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		enrichKey("方大同", "那沙漠里的水", "梦想家"):          {ISRCs: []string{"HKC382400008"}, ISRCLevels: map[string]string{"HKC382400008": isrcLevelPlayer}},
 		enrichKey("Post Malone", "Sunflower", "X"): {ISRCs: []string{"USUM71814888"}, ISRCLevels: map[string]string{"USUM71814888": isrcLevelVerified}},
-	})
+	}))
 	info := lbMeta(snapshot{Artist: "方大同", Title: "那沙漠里的水", Album: "梦想家", Remote: true}).AdditionalInfo
 	if info["isrc"] != "HKC382400008" || info["recording_mbid"] != "c263de6a" {
 		t.Errorf("应当带 isrc 和 recording_mbid: %v %v", info["isrc"], info["recording_mbid"])

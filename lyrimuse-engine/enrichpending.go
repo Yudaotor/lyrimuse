@@ -36,7 +36,7 @@ func enrichPendingPathFor(cachePath string) string {
 }
 
 type enrichPendingFile struct {
-	Entries map[string]enrichEntry `json:"entries"`
+	Entries enrichMap `json:"entries"`
 }
 
 // enrichPendingWriteDelay:改动攒多久写一次小文件。解析一首要连着提交好几次,一秒内的合成一次。
@@ -133,16 +133,16 @@ func writeEnrichPending() {
 		enrichMu.Unlock()
 		return
 	}
-	entries := make(map[string]enrichEntry, len(enrichPendingKeys))
+	entries := newEnrichMap(len(enrichPendingKeys))
 	for k := range enrichPendingKeys {
-		if e, ok := enrichCache[k]; ok {
-			entries[k] = e
+		if p, ok := enrichCache.m[k]; ok {
+			entries.m[k] = p
 		}
 	}
 	hasNew := enrichPendingHasNew
 	enrichPendingHasNew = false
 	enrichMu.Unlock()
-	if len(entries) == 0 {
+	if entries.size() == 0 {
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 			slog.Error("enrich pending: remove", "err", err)
 		}
@@ -152,9 +152,9 @@ func writeEnrichPending() {
 	// 启动时叠回内存的是拆过的这一份(applyEnrichPendingAtLoad),「解析决策」要的候选明细只能从旁路文件里找回来。
 	// 内存里的条目不动(还带着明细),整份落盘时照常再拆一次。
 	var sidecars []decisionSidecarJob
-	for k, e := range entries {
+	for k, e := range entries.all() {
 		if stripped, job, split := splitDecisionDetails(k, e); split {
-			entries[k] = stripped
+			entries.set(k, stripped)
 			sidecars = append(sidecars, job)
 		}
 	}
@@ -164,7 +164,7 @@ func writeEnrichPending() {
 		err = writeFileAtomic(path, b)
 	}
 	if err != nil {
-		slog.Error("enrich pending: write", "entries", len(entries), "err", err)
+		slog.Error("enrich pending: write", "entries", entries.size(), "err", err)
 		return
 	}
 	if hasNew {
@@ -189,24 +189,24 @@ func enrichPendingSavedThrough(seq uint64) {
 }
 
 // readEnrichPendingIfNewer:待落盘小文件 path 比主缓存 cachePath 新(主缓存不在也算)时读出它的条目;比主缓存旧(已经写进去了)、
-// 不在、读不了都是 nil。
-func readEnrichPendingIfNewer(path, cachePath string) map[string]enrichEntry {
+// 不在、读不了都是零值。
+func readEnrichPendingIfNewer(path, cachePath string) enrichMap {
 	pst, err := os.Stat(path)
 	if err != nil {
-		return nil
+		return enrichMap{}
 	}
 	if cst, err := os.Stat(cachePath); err == nil && !pst.ModTime().After(cst.ModTime()) {
-		return nil
+		return enrichMap{}
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		slog.Error("enrich pending: read", "err", err)
-		return nil
+		return enrichMap{}
 	}
 	var f enrichPendingFile
 	if err := json.Unmarshal(data, &f); err != nil {
 		slog.Error("enrich pending: unreadable, ignored", "err", err)
-		return nil
+		return enrichMap{}
 	}
 	return f.Entries
 }
@@ -219,16 +219,16 @@ func applyEnrichPendingAtLoad(cachePath string) {
 		return
 	}
 	entries := readEnrichPendingIfNewer(path, cachePath)
-	if len(entries) == 0 {
+	if entries.size() == 0 {
 		return
 	}
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 		enrichPendingSeq++
 		enrichPendingKeys[k] = enrichPendingSeq
 	}
 	enrichDirty = true
 	enrichMu.Unlock()
-	log.Printf("cache: restored %d entries changed after the last full save", len(entries))
+	log.Printf("cache: restored %d entries changed after the last full save", entries.size())
 }

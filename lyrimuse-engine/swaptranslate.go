@@ -46,7 +46,7 @@ func prepareSwapTranslation(ctx context.Context, key, artist, title string, pick
 		return swapTranslation{}
 	}
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	needed := ok && translationUsable(e, target) && willSwap(e)
 	enrichMu.Unlock()
 	if !needed {

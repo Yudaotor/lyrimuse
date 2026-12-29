@@ -405,7 +405,7 @@ func (b *songEntityBuild) evaluateShareGroup(w io.Writer, ms []int, own []*songP
 	groupOwn := make([]*songPlanLyrics, len(ms))
 	enrichMu.Lock()
 	for i, m := range ms {
-		keys[i], entries[i], groupOwn[i] = b.variants[m].key, enrichCache[b.variants[m].key], own[m]
+		keys[i], entries[i], groupOwn[i] = b.variants[m].key, enrichCache.at(b.variants[m].key), own[m]
 	}
 	enrichMu.Unlock()
 	scored := round.Scored

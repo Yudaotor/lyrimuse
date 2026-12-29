@@ -79,16 +79,16 @@ func TestRescoreWithSkippedSourceDoesNotCatchUpVersion(t *testing.T) {
 	const artist, title, album = rescoreTestArtist, "Skip Song", "Some Album"
 	key := enrichKey(artist, title, album)
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 		Lyrics: bt("[00:05.00]Old line one\n[00:15.00]Old line two"), LyricsSource: "deezer", LyricsScore: 10,
 		LyricsScoringVersion: lyricsScoringVersion - 1,
-	}}
+	}})
 	enrichMu.Unlock()
 
 	deferred := rescoreLyrics(context.Background(), key, artist, title, album, 180)
 
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	if !deferred {
 		t.Error("有源被跳过的一轮应当返回 deferred")
@@ -116,16 +116,16 @@ func TestRescoreKeepsWordTimingOverAPlainWinner(t *testing.T) {
 	const oldBody = "[00:05.00]Old line one\n[00:15.00]Old line two"
 	const oldYRC = "[5000,1000](5000,500,0)Old(5500,500,0)line"
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 		Lyrics: bt(oldBody), LyricsYRC: bt(oldYRC), LyricsSource: "deezer", LyricsScore: 900,
 		LyricsScoringVersion: lyricsScoringVersion - 1,
-	}}
+	}})
 	enrichMu.Unlock()
 
 	rescoreLyrics(context.Background(), key, artist, title, album, 180)
 
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	if !e.Lyrics.EqualString(oldBody) || !e.LyricsYRC.EqualString(oldYRC) || e.LyricsSource != "deezer" {
 		t.Fatalf("冠军没有逐字时不该换掉有逐字的这份: lyrics=%q yrc=%q", e.Lyrics, e.LyricsYRC)
@@ -150,17 +150,17 @@ func TestBackgroundRetriesSearchWithNormalizedQuery(t *testing.T) {
 	const artist, title, album = rescoreTestArtist, "愛情轉移", "認了吧"
 	key := enrichKey(artist, title, album)
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 		Lyrics: bt("[00:05.00]Old line one\n[00:15.00]Old line two"), LyricsSource: "deezer",
 		LyricsScoringVersion: lyricsScoringVersion - 1,
-	}}
+	}})
 	enrichMu.Unlock()
 	rescoreLyrics(context.Background(), key, artist, title, album, 180)
 
 	const emptyTitle = "說愛你"
 	empty := enrichKey(artist, emptyTitle, "另一张")
 	enrichMu.Lock()
-	enrichCache[empty] = enrichEntry{}
+	enrichCache.set(empty, enrichEntry{})
 	enrichInflight[empty] = true
 	enrichMu.Unlock()
 	retryLyricsUpgrade(context.Background(), empty, artist, emptyTitle, "另一张", 180, true)
@@ -170,7 +170,7 @@ func TestBackgroundRetriesSearchWithNormalizedQuery(t *testing.T) {
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if _, ok := enrichCache[key]; !ok {
+	if !enrichCache.has(key) {
 		t.Fatal("缓存 key 照旧是原样标签")
 	}
 }
@@ -190,17 +190,17 @@ func TestRescoreUndecidableKeepsSourceLists(t *testing.T) {
 	oldBody := "[00:05.00]Old line one\n[00:15.00]Old line two"
 	prevDecision := &lyricsDecision{Path: lyricsDecisionPathRescore, Winner: "lrclib", SourcesResponded: []string{"lrclib", "deezer"}}
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 		Lyrics: bt(oldBody), LyricsSource: "lrclib", LyricsScore: 10, LyricsScoringVersion: lyricsScoringVersion - 1,
 		LyricsSourcesSeen: []string{"lrclib", "deezer"}, LyricsSourcesResponded: []string{"lrclib", "deezer"},
 		LyricsDecision: prevDecision,
-	}}
+	}})
 	enrichMu.Unlock()
 
 	deferred := rescoreLyrics(context.Background(), key, artist, title, album, 180)
 
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	if !deferred {
 		t.Error("不可判的一轮应当返回 deferred")

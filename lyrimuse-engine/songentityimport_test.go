@@ -24,12 +24,12 @@ func TestImportedEditSyncsToSong(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			auto := songShareLRC("auto")
-			setUpSongShareTest(t, map[string]enrichEntry{
+			setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 				"A|Song|One":   {Song: "s_000000000001", Lyrics: bt(auto), LyricsSource: "qq"},
 				"A|Song|Two":   {Song: "s_000000000001", Lyrics: bt(auto), LyricsSource: "qq"},
 				"A|Song|Three": {Song: "s_000000000001", SongShare: 1, Lyrics: bt(songShareLRC("other")), LyricsSource: "kugou"},
 				"B|Other|One":  {Song: "s_000000000002", Lyrics: bt(auto), LyricsSource: "qq"},
-			}, c.sharing)
+			}), c.sharing)
 			dir := withLyricsFileStateEnv(t)
 			exportLyricsFiles()
 			resetLyricsFileStateForTest()
@@ -107,10 +107,10 @@ func TestImportWithoutFileStateDoesNotSync(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			auto := songShareLRC("auto")
-			setUpSongShareTest(t, map[string]enrichEntry{
+			setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 				"A|Song|One": {Song: "s_000000000001", Lyrics: bt(auto), LyricsSource: "qq"},
 				"A|Song|Two": {Song: "s_000000000001", Lyrics: bt(auto), LyricsSource: "qq"},
-			}, true)
+			}), true)
 			dir := withLyricsFileStateEnv(t)
 			exportLyricsFiles()
 			c.spoil(t, lyricsFileStatePath())
@@ -149,10 +149,10 @@ func TestImportSkipsFilesPredatingSongShare(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			auto, old := songShareLRC("auto"), songShareLRC("old")
-			setUpSongShareTest(t, map[string]enrichEntry{
+			setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 				"A|Song|One": {Song: "s_000000000001", Lyrics: bt(auto), LyricsSource: "qq"},
 				"A|Song|Two": {Song: "s_000000000001", Lyrics: bt(auto), LyricsSource: "qq"},
-			}, true)
+			}), true)
 			if _, err := writeSongSharePre("A|Song|Two", enrichEntry{Lyrics: bt(old), LyricsSource: "kugou"}, songOffsetFingerprint(auto, ""), time.Unix(6_000_000, 0)); err != nil {
 				t.Fatal(err)
 			}
@@ -211,10 +211,10 @@ func TestImportSkipsFilesPredatingSongShare(t *testing.T) {
 // 切到另一个没有记录的文件夹,又回到作废;切回来读到盘上的记录,照旧有效。
 func TestLyricsFileStateTrustAfterExport(t *testing.T) {
 	auto := songShareLRC("auto")
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|One": {Song: "s_000000000001", Lyrics: bt(auto), LyricsSource: "qq"},
 		"A|Song|Two": {Song: "s_000000000001", Lyrics: bt(auto), LyricsSource: "qq"},
-	}, true)
+	}), true)
 	dir := withLyricsFileStateEnv(t)
 	if lyricsFileStateEnabled(dir); lyricsFileStateTrustedFor(dir) {
 		t.Fatal("还没有记录时不算有效")

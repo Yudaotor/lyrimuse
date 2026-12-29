@@ -90,20 +90,20 @@ func TestLyricsRetriesSearchWithListedAlbum(t *testing.T) {
 	listedKey, plainKey := enrichKey(artist, "Listed Song", ""), enrichKey(artist, "Plain Song", "")
 	rescoreKey := enrichKey(artist, "Rescored Song", "")
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		listedKey: {YouTubeMusicAlbum: "Listed Album"},
 		plainKey:  {},
 		rescoreKey: {Lyrics: bt("[00:05.00]Old line one\n[00:15.00]Old line two"), LyricsSource: "deezer",
 			LyricsScoringVersion: lyricsScoringVersion - 1, YouTubeMusicAlbum: "Listed Album"},
-	}
+	})
 	enrichMu.Unlock()
 	retryLyricsUpgrade(context.Background(), listedKey, artist, "Listed Song", "", 180, true)
 	retryLyricsUpgrade(context.Background(), plainKey, artist, "Plain Song", "", 180, true)
 	rescoreLyrics(context.Background(), rescoreKey, artist, "Rescored Song", "", 180)
 
 	enrichMu.Lock()
-	listed, plain, rescored := enrichCache[listedKey], enrichCache[plainKey], enrichCache[rescoreKey]
-	_, albumKeyed := enrichCache[enrichKey(artist, "Listed Song", "Listed Album")]
+	listed, plain, rescored := enrichCache.at(listedKey), enrichCache.at(plainKey), enrichCache.at(rescoreKey)
+	albumKeyed := enrichCache.has(enrichKey(artist, "Listed Song", "Listed Album"))
 	enrichMu.Unlock()
 	if listed.LyricsDecision == nil || listed.LyricsDecision.QueryAlbum != "Listed Album" || listed.LyricsListedAlbum != "Listed Album" {
 		t.Fatalf("没报专辑:拿登记专辑去搜,决策记录和条目都要记下: decision=%+v listed=%q", listed.LyricsDecision, listed.LyricsListedAlbum)

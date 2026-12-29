@@ -103,14 +103,14 @@ func TestUpgradeSmallDeviceCoverFromDecisionCandidates(t *testing.T) {
 	const key = "甲|乙|丙"
 	run := func(cands ...lyricsDecisionCandidate) enrichEntry {
 		enrichMu.Lock()
-		enrichCache[key] = enrichEntry{CoverURL: device, CoverSource: "device", Lyrics: bt("[00:01.00]x"),
-			LyricsDecision: &lyricsDecision{Winner: "qq", Candidates: cands}}
+		enrichCache.set(key, enrichEntry{CoverURL: device, CoverSource: "device", Lyrics: bt("[00:01.00]x"),
+			LyricsDecision: &lyricsDecision{Winner: "qq", Candidates: cands}})
 		enrichInflight[key] = true
 		enrichMu.Unlock()
 		upgradeSmallDeviceCover(context.Background(), key, device, "甲", "乙", "丙", 0)
 		enrichMu.Lock()
 		defer enrichMu.Unlock()
-		return enrichCache[key]
+		return enrichCache.at(key)
 	}
 	e := run(lyricsDecisionCandidate{Source: "qq", CoverURL: other}, lyricsDecisionCandidate{Source: "soda", CoverURL: same})
 	if e.CoverURL != same || e.CoverSource != "soda" || e.CoverAlbum != "丙" {
@@ -137,14 +137,14 @@ func TestUpgradeSmallLetterboxedDeviceCover(t *testing.T) {
 	const key = "甲|乙|丙"
 	run := func(ctx context.Context, cands ...lyricsDecisionCandidate) enrichEntry {
 		enrichMu.Lock()
-		enrichCache[key] = enrichEntry{CoverURL: device, CoverSource: "device", Lyrics: bt("[00:01.00]x"),
-			LyricsDecision: &lyricsDecision{Winner: "lrclib", Candidates: cands}}
+		enrichCache.set(key, enrichEntry{CoverURL: device, CoverSource: "device", Lyrics: bt("[00:01.00]x"),
+			LyricsDecision: &lyricsDecision{Winner: "lrclib", Candidates: cands}})
 		enrichInflight[key] = true
 		enrichMu.Unlock()
 		upgradeSmallDeviceCover(ctx, key, device, "甲", "乙", "丙", 0)
 		enrichMu.Lock()
 		defer enrichMu.Unlock()
-		return enrichCache[key]
+		return enrichCache.at(key)
 	}
 	stranger := lyricsDecisionCandidate{Source: "kugou", Score: -1, Artist: "别人", Title: "另一首", CoverURL: other}
 	if e := run(context.Background(), lyricsDecisionCandidate{Source: "lrclib", Score: 300}, stranger); e.CoverURL != device {
@@ -162,26 +162,26 @@ func TestCoverSweepFillsFromLyricsWinner(t *testing.T) {
 		return &lyricsDecision{Winner: "kugou", Candidates: []lyricsDecisionCandidate{
 			{Source: "kugou", Score: 1000, Album: album, CoverURL: cover}}}
 	}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|fill|半生雪":  {Lyrics: bt(coverSweepLyrics), PeripheralRetryCount: 3, LyricsDecision: dec("半生雪", "https://k/1.jpg")},
 		"A|other|半生雪": {Lyrics: bt(coverSweepLyrics), PeripheralRetryCount: 3, LyricsDecision: dec("另一张", "https://k/2.jpg")},
 		"A|has|半生雪":   {Lyrics: bt(coverSweepLyrics), CoverURL: "https://n/1.jpg", CoverSource: "netease", LyricsDecision: dec("半生雪", "https://k/3.jpg")},
 		"A|nodec|半生雪": {Lyrics: bt(coverSweepLyrics), PeripheralRetryCount: 3},
-	})
+	}))
 	withCoverSweepFakes(t, [][2]int32{{1, 0}}, nil)
 	fakeCoverSweepUpgrade(t, nil)
 	runCoverSweep(context.Background())
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["A|fill|半生雪"]; e.CoverURL != "https://k/1.jpg" || e.CoverSource != "kugou" || e.CoverAlbum != "半生雪" {
+	if e := enrichCache.at("A|fill|半生雪"); e.CoverURL != "https://k/1.jpg" || e.CoverSource != "kugou" || e.CoverAlbum != "半生雪" {
 		t.Errorf("该补上胜者那张: %+v", e)
 	}
 	for _, k := range []string{"A|other|半生雪", "A|nodec|半生雪"} {
-		if e := enrichCache[k]; e.CoverURL != "https://k/1.jpg" || e.CoverSource != "kugou" {
+		if e := enrichCache.at(k); e.CoverURL != "https://k/1.jpg" || e.CoverSource != "kugou" {
 			t.Errorf("%s 判决补不上,借同专辑补上的那张: %+v", k, e)
 		}
 	}
-	if e := enrichCache["A|has|半生雪"]; e.CoverURL != "https://n/1.jpg" {
+	if e := enrichCache.at("A|has|半生雪"); e.CoverURL != "https://n/1.jpg" {
 		t.Errorf("已有封面的不动: %+v", e)
 	}
 }

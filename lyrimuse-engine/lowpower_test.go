@@ -200,7 +200,7 @@ func startLowPowerSweep(t *testing.T, onRun func(key string)) *lowPowerSweep {
 	s := &lowPowerSweep{onRun: onRun}
 	dir := t.TempDir()
 	due := time.Now().Add(-48 * time.Hour).Unix()
-	withEnrichCache(t, map[string]enrichEntry{"a|1|": {TS: due}, "a|2|": {TS: due}, "a|3|": {TS: due}, "a|4|": {TS: due}, "a|5|": {TS: due}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{"a|1|": {TS: due}, "a|2|": {TS: due}, "a|3|": {TS: due}, "a|4|": {TS: due}, "a|5|": {TS: due}}))
 	savedReq, savedStatus, savedFull := lyricsFillRequestPath, lyricsFillStatusPath, lyricsFullScanStatePath
 	savedRun, savedWait := lyricsFillSweepRunOne, lyricsFillSweepWait
 	lyricsFillRequestPath, lyricsFillStatusPath = filepath.Join(dir, "request.txt"), filepath.Join(dir, "status.json")
@@ -358,11 +358,11 @@ func TestLyricsFillStatusPausedBeforeFirstRound(t *testing.T) {
 func TestLyricsFillAutoPausedNeedsRemaining(t *testing.T) {
 	withLowPower(t, true)
 	now := time.Now().Unix()
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a|due|":     {TS: time.Now().Add(-48 * time.Hour).Unix()},
 		"a|backoff|": {TS: now, LyricsFillTS: now, LyricsFillCount: 3},
 		"a|has|":     {Lyrics: bt("[00:01.00]x")},
-	})
+	}))
 	set := func(parked bool, held ...string) {
 		lyricsFillSweepMu.Lock()
 		lyricsFillSweepParked, lyricsFillSweepHeld = parked, held
@@ -408,10 +408,10 @@ func TestLyricsFullScanIgnoresLowPower(t *testing.T) {
 
 // 后台补封面:补第 1 条时开了低电量,那一条做完、攒着的当场存盘,不补第 2 条;关掉后接着补,每条一次。
 func TestCoverSweepPausesInLowPower(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|1|Al": {Lyrics: bt(coverSweepLyrics), DurationSecs: 180},
 		"A|2|Bl": {Lyrics: bt(coverSweepLyrics), DurationSecs: 180},
-	})
+	}))
 	t.Cleanup(func() { lowPower.set(false) })
 	calls, _ := withCoverSweepFakes(t, [][2]int32{{1, 0}}, func(key string) {
 		if key == "A|1|Al" {
@@ -430,10 +430,10 @@ func TestCoverSweepPausesInLowPower(t *testing.T) {
 
 // 关掉后从第 2 条接着补,第 1 条不重补。
 func TestCoverSweepResumesAfterLowPower(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|1|Al": {Lyrics: bt(coverSweepLyrics), DurationSecs: 180},
 		"A|2|Bl": {Lyrics: bt(coverSweepLyrics), DurationSecs: 180},
-	})
+	}))
 	t.Cleanup(func() { lowPower.set(false) })
 	calls, _ := withCoverSweepFakes(t, [][2]int32{{1, 0}}, func(key string) {
 		if key == "A|1|Al" {
@@ -500,7 +500,8 @@ func TestBackgroundLoopsParkInLowPower(t *testing.T) {
 func TestRegenerateStoredRomaResumesWithoutLosingResults(t *testing.T) {
 	withTempLeanCache(t)
 	enrichMu.Lock()
-	enrichCache["A|1|"], enrichCache["A|2|"] = enrichEntry{Lyrics: bt("x1")}, enrichEntry{Lyrics: bt("x2")}
+	enrichCache.set("A|1|", enrichEntry{Lyrics: bt("x1")})
+	enrichCache.set("A|2|", enrichEntry{Lyrics: bt("x2")})
 	enrichMu.Unlock()
 	t.Cleanup(func() { lowPower.set(false) })
 	var asked []string
@@ -524,15 +525,15 @@ func TestRegenerateStoredRomaResumesWithoutLosingResults(t *testing.T) {
 func withRomaSrcCleared(key string) {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	e.LyricsRomaExportSrc, e.LyricsRomaExportRules = 0, 0
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 }
 
 // 导出读音:低电量时全部那一遍不核,单首导出(播放、手改之后)照核。
 func TestRefreshExportRomaLowPowerOnlySkipsFullPass(t *testing.T) {
 	const key = "A|日本語|X"
-	fx := withExportRomaFixture(t, map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]kimi no na wa")}})
+	fx := withExportRomaFixture(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]kimi no na wa")}}))
 	withLowPower(t, true)
 	if _, paused := refreshExportRomaPass(context.Background(), nil); !paused || len(fx.asked) != 0 {
 		t.Fatalf("低电量时全部那一遍不该问 helper、要报停在半路: %v %v", paused, fx.asked)
@@ -560,12 +561,12 @@ func TestRefreshExportRomaLowPowerOnlySkipsFullPass(t *testing.T) {
 
 // 歌词按实体同步:低电量时手改照样同步、不起重搜,常驻循环照样接用户的请求;关掉后自己接着搜。
 func TestSongEntityShareHoldsSearchesInLowPower(t *testing.T) {
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|One": {DurationSecs: 200, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(songShareLRC("a1")), LyricsSource: "qq"},
 		"A|Song|Two": {DurationSecs: 200.1, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(songShareLRC("a2")), LyricsSource: "kugou"},
 		"C|Air|One":  {DurationSecs: 150, ISRCs: []string{"USAAA1100003"}, Lyrics: bt(songShareLRC("m")), LyricsSource: "manual", ManualLyrics: true},
 		"C|Air|Two":  {DurationSecs: 150.1, ISRCs: []string{"USAAA1100003"}, Lyrics: bt(songShareLRC("c2")), LyricsSource: "qq"},
-	}, true)
+	}), true)
 	withLowPower(t, true)
 	songEntityHeld.Store(false)
 	savedSearch, savedWait := searchShareRound, songShareWait
@@ -590,7 +591,7 @@ func TestSongEntityShareHoldsSearchesInLowPower(t *testing.T) {
 	eventually(t, "手改同步过去", func() bool {
 		enrichMu.Lock()
 		defer enrichMu.Unlock()
-		return enrichCache["C|Air|Two"].LyricsEntityOrigin == "C|Air|One"
+		return enrichCache.at("C|Air|Two").LyricsEntityOrigin == "C|Air|One"
 	})
 	if len(searched) != 0 {
 		t.Fatal("低电量时不该重搜")
@@ -608,10 +609,10 @@ func TestSongEntityShareHoldsSearchesInLowPower(t *testing.T) {
 
 // 启动后第一次建表就被低电量压住:这期间关掉「共用歌词」,同步过的照样恢复,不用等关掉低电量模式。
 func TestSongEntityShareOffTakesEffectInLowPower(t *testing.T) {
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"C|Air|One": {DurationSecs: 150, ISRCs: []string{"USAAA1100003"}, Lyrics: bt(songShareLRC("m")), LyricsSource: "manual", ManualLyrics: true},
 		"C|Air|Two": {DurationSecs: 150.1, ISRCs: []string{"USAAA1100003"}, Lyrics: bt(songShareLRC("c2")), LyricsSource: "qq"},
-	}, true)
+	}), true)
 	withLowPower(t, true)
 	songEntityHeld.Store(false)
 	savedDelay, savedCheck := songEntityBuildDelay, songShareCheckInterval
@@ -628,7 +629,7 @@ func TestSongEntityShareOffTakesEffectInLowPower(t *testing.T) {
 	origin := func() string {
 		enrichMu.Lock()
 		defer enrichMu.Unlock()
-		return enrichCache["C|Air|Two"].LyricsEntityOrigin
+		return enrichCache.at("C|Air|Two").LyricsEntityOrigin
 	}
 	eventually(t, "定时建表压着", songEntityHeld.Load)
 	requestSongEntityRebuild()
@@ -725,7 +726,7 @@ func TestLongRunningJobsAreClassifiedForLowPower(t *testing.T) {
 
 // 全量扫库断网停下、又有低电量压着的补空:只排断网后那一次,不提前到一分钟后再撞一遍断网。
 func TestLyricsFullScanOfflineKeepsItsDelayWithHeldKeys(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{"a|1|": {}, "a|2|": {}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{"a|1|": {}, "a|2|": {}}))
 	stubLyricsFillSweep(t, func(context.Context, string) lyricsSweepOutcome { return lyricsSweepOutcome{offline: true} })
 	savedFull, savedStatus := lyricsFullScanStatePath, lyricsFillStatusPath
 	t.Cleanup(func() { setLyricsFullScanStatePath(savedFull); lyricsFillStatusPath = savedStatus })

@@ -144,7 +144,7 @@ func isStaleRomaCandidate(e enrichEntry) bool {
 func migrateStaleGeneratedRoma(ctx context.Context, scope migrationScope) int {
 	var items []storedRomaItem
 	enrichMu.Lock()
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if isStaleRomaCandidate(e) {
 			items = append(items, storedRomaItem{key: k, lyrics: e.Lyrics.String(), roma: e.LyricsRoma.String(), kana: e.LyricsKana})
 		}
@@ -263,12 +263,12 @@ asking:
 		if !ok {
 			continue
 		}
-		e, ok := enrichCache[it.key]
+		e, ok := enrichCache.get(it.key)
 		if !ok || !e.Lyrics.EqualString(it.lyrics) || !e.LyricsRoma.EqualString(it.roma) || e.LyricsKana != it.kana {
 			continue
 		}
 		e.LyricsRoma = bt(roma)
-		enrichCache[it.key] = e
+		enrichCache.set(it.key, e)
 		replaced = append(replaced, it.key)
 	}
 	if len(replaced) > 0 {

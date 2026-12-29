@@ -67,8 +67,8 @@ func TestLoadEnrichCacheReadOnlyOverlaysUnsavedChanges(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	main := map[string]enrichEntry{a: {TS: 1}, b: {TS: 1}, c: {TS: 1}}
-	pending := enrichPendingFile{Entries: map[string]enrichEntry{a: {TS: 2, ISRCs: []string{"TWA479820001"}}, c: {TS: 2}}}
+	main := enrichMapOf(map[string]enrichEntry{a: {TS: 1}, b: {TS: 1}, c: {TS: 1}})
+	pending := enrichPendingFile{Entries: enrichMapOf(map[string]enrichEntry{a: {TS: 2, ISRCs: []string{"TWA479820001"}}, c: {TS: 2}})}
 	playing := playingEntryFile{Key: c, Entry: enrichEntry{TS: 3}}
 	for _, tc := range []struct {
 		name                  string
@@ -87,7 +87,7 @@ func TestLoadEnrichCacheReadOnlyOverlaysUnsavedChanges(t *testing.T) {
 		{name: "两份都不在", noFiles: true, wantA: 1, wantB: 1, wantC: 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			withEnrichCache(t, nil)
+			withEnrichCache(t, enrichMap{})
 			dir := t.TempDir()
 			cachePath := dir + "/" + clientName + "-enrich-cache.json"
 			if !tc.noMain {
@@ -110,17 +110,17 @@ func TestLoadEnrichCacheReadOnlyOverlaysUnsavedChanges(t *testing.T) {
 				}
 			}
 			loadEnrichCacheReadOnly(cachePath)
-			if got := enrichCache[a].TS; got != tc.wantA {
+			if got := enrichCache.at(a).TS; got != tc.wantA {
 				t.Errorf("放过的那首 TS = %d, want %d", got, tc.wantA)
 			}
-			if eb, ok := enrichCache[b]; ok == tc.wantBMissing || (ok && eb.TS != tc.wantB) {
+			if eb, ok := enrichCache.get(b); ok == tc.wantBMissing || (ok && eb.TS != tc.wantB) {
 				t.Errorf("没改过的那首 = %+v ok=%v, want TS %d missing=%v", eb, ok, tc.wantB, tc.wantBMissing)
 			}
-			if got := enrichCache[c].TS; got != tc.wantC {
+			if got := enrichCache.at(c).TS; got != tc.wantC {
 				t.Errorf("正在放的那首 TS = %d, want %d", got, tc.wantC)
 			}
-			if tc.name == "两份都比主缓存新" && len(enrichCache[a].ISRCs) != 1 {
-				t.Errorf("小文件里的号要跟着条目进来: %+v", enrichCache[a])
+			if tc.name == "两份都比主缓存新" && len(enrichCache.at(a).ISRCs) != 1 {
+				t.Errorf("小文件里的号要跟着条目进来: %+v", enrichCache.at(a))
 			}
 		})
 	}

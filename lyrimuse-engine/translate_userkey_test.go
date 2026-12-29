@@ -654,13 +654,13 @@ func TestBackfillUserKeyPersistsAndFallsBackToGoogle(t *testing.T) {
 		cachePath := filepath.Join(t.TempDir(), "enrich-cache.json")
 		enrichPath = cachePath
 		const key = "Lyrimuse测试|自填密钥|"
-		enrichCache = map[string]enrichEntry{key: {Lyrics: bt(userKeyTestLRC)}}
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(userKeyTestLRC)}})
 		translationInflight = map[string]bool{key: true}
 
 		backfillTranslation(key)
 
 		raw, err := os.ReadFile(cachePath)
-		var onDisk map[string]enrichEntry
+		var onDisk enrichMap
 		if err == nil {
 			err = json.Unmarshal(raw, &onDisk)
 		}
@@ -671,7 +671,7 @@ func TestBackfillUserKeyPersistsAndFallsBackToGoogle(t *testing.T) {
 			t.Fatalf("reject=%v: 缓存没落盘: %v", reject, err)
 		}
 		hydrateEnrichBodies(onDisk, enrichBodiesDirFor(cachePath))
-		got := onDisk[key]
+		got := onDisk.at(key)
 		want, wantGoogle := "钥:", int32(0)
 		if reject {
 			want, wantGoogle = "谷", 1

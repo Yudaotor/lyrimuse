@@ -60,7 +60,7 @@ func TestIsWorldRomaCandidate(t *testing.T) {
 	}
 }
 
-func withWorldRomaFixture(t *testing.T, entries map[string]enrichEntry, gen func(lyrics, kana string) (string, error)) {
+func withWorldRomaFixture(t *testing.T, entries enrichMap, gen func(lyrics, kana string) (string, error)) {
 	t.Helper()
 	withTempLeanCache(t)
 	saved := worldRomaGenerator
@@ -71,8 +71,8 @@ func withWorldRomaFixture(t *testing.T, entries map[string]enrichEntry, gen func
 	})
 	loadMigrationState(filepath.Join(t.TempDir(), "migrations.json"))
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichMu.Unlock()
 	worldRomaGenerator = gen
@@ -86,12 +86,12 @@ func runWorldRomaBackfill() int {
 func TestBackfillWorldRomaFillsMissing(t *testing.T) {
 	const thai, kept, manual, nothing = "A|thai|X", "A|kept|X", "A|manual|X", "A|nothing|X"
 	asked := 0
-	withWorldRomaFixture(t, map[string]enrichEntry{
+	withWorldRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		thai:    {Lyrics: bt(thaiLine)},
 		kept:    {Lyrics: bt(thaiLine), LyricsRoma: bt("[00:01.00]source")},
 		manual:  {Lyrics: bt(thaiLine), ManualLyrics: true},
 		nothing: {Lyrics: bt("[00:01.00]Ты танцуешь, будто сумасшедшая")},
-	}, func(lyrics, kana string) (string, error) {
+	}), func(lyrics, kana string) (string, error) {
 		asked++
 		if lyrics == thaiLine {
 			return "[00:01.00]wan thi khao an thoe mai la saita", nil
@@ -101,13 +101,13 @@ func TestBackfillWorldRomaFillsMissing(t *testing.T) {
 	if n := runWorldRomaBackfill(); n != 1 || asked != 2 {
 		t.Fatalf("应问 2 条(已有读音、手改过的不问)、补 1 条,实问 %d、补 %d", asked, n)
 	}
-	if got := enrichCache[thai].LyricsRoma; !got.EqualString("[00:01.00]wan thi khao an thoe mai la saita") {
+	if got := enrichCache.at(thai).LyricsRoma; !got.EqualString("[00:01.00]wan thi khao an thoe mai la saita") {
 		t.Errorf("没有读音的应补上,实得 %q", got)
 	}
-	if got := enrichCache[kept].LyricsRoma; !got.EqualString("[00:01.00]source") {
+	if got := enrichCache.at(kept).LyricsRoma; !got.EqualString("[00:01.00]source") {
 		t.Errorf("已有读音的不动,实得 %q", got)
 	}
-	if !enrichCache[nothing].LyricsRoma.IsZero() {
+	if !enrichCache.at(nothing).LyricsRoma.IsZero() {
 		t.Error("helper 回空的不写")
 	}
 	if !migrationDone(migrationWorldRoma, migrationWorldRomaVersion) {
@@ -118,10 +118,10 @@ func TestBackfillWorldRomaFillsMissing(t *testing.T) {
 // 找不到 helper:第一条就停、一条不补、不记水位(下次启动再补),不能当成「这首没什么可注音的」。
 func TestBackfillWorldRomaStopsWithoutHelper(t *testing.T) {
 	asked := 0
-	withWorldRomaFixture(t, map[string]enrichEntry{
+	withWorldRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		"A|one|X": {Lyrics: bt(thaiLine)},
 		"A|two|X": {Lyrics: bt("[00:01.00]Ты танцуешь, будто сумасшедшая")},
-	}, func(string, string) (string, error) {
+	}), func(string, string) (string, error) {
 		asked++
 		return "", errRomanizeHelperMissing
 	})
@@ -136,18 +136,18 @@ func TestBackfillWorldRomaStopsWithoutHelper(t *testing.T) {
 // 问 helper 的途中条目被改了(重评分换了正文、别处补了读音):写回时不动。
 func TestBackfillWorldRomaSkipsChangedEntries(t *testing.T) {
 	const key = "A|thai|X"
-	withWorldRomaFixture(t, map[string]enrichEntry{key: {Lyrics: bt(thaiLine)}}, func(string, string) (string, error) {
+	withWorldRomaFixture(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(thaiLine)}}), func(string, string) (string, error) {
 		enrichMu.Lock()
-		e := enrichCache[key]
+		e := enrichCache.at(key)
 		e.LyricsRoma = bt("[00:01.00]filled elsewhere")
-		enrichCache[key] = e
+		enrichCache.set(key, e)
 		enrichMu.Unlock()
 		return "[00:01.00]wan thi", nil
 	})
 	if n := runWorldRomaBackfill(); n != 0 {
 		t.Fatalf("期间被别处补了读音的不该再写,实补 %d", n)
 	}
-	if got := enrichCache[key].LyricsRoma; !got.EqualString("[00:01.00]filled elsewhere") {
+	if got := enrichCache.at(key).LyricsRoma; !got.EqualString("[00:01.00]filled elsewhere") {
 		t.Errorf("别处补的读音不该被盖掉,实得 %q", got)
 	}
 }
@@ -181,10 +181,10 @@ func TestWorldRomaFromReply(t *testing.T) {
 // helper 比引擎旧:第一条就停、一条不补、不记水位(换上新 helper 后下次启动再补)。
 func TestBackfillWorldRomaStopsOnOldHelper(t *testing.T) {
 	asked := 0
-	withWorldRomaFixture(t, map[string]enrichEntry{
+	withWorldRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		"A|one|X": {Lyrics: bt(thaiLine)},
 		"A|two|X": {Lyrics: bt("[00:01.00]Ты танцуешь, будто сумасшедшая")},
-	}, func(string, string) (string, error) {
+	}), func(string, string) (string, error) {
 		asked++
 		return "", errWorldReadingsUnsupported
 	})

@@ -266,11 +266,11 @@ func TestRunSpotifyCanvasJob(t *testing.T) {
 		const key = "歌手|歌名|专辑"
 		enrichMu.Lock()
 		enrichPendingKeys = map[string]uint64{}
-		enrichCache[key] = c.e
+		enrichCache.set(key, c.e)
 		enrichMu.Unlock()
 		runSpotifyCanvasJob(key)
 		enrichMu.Lock()
-		got := enrichCache[key].SpotifyCanvasURL
+		got := enrichCache.at(key).SpotifyCanvasURL
 		_, pending := enrichPendingKeys[key]
 		enrichMu.Unlock()
 		if got != c.want || pending != (c.want != "" && c.e.SpotifyCanvasURL == "") {

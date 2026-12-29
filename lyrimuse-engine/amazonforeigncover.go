@@ -120,7 +120,7 @@ func cleanAmazonForeignPlayerCovers(scope migrationScope, coverAlbums map[string
 	var cleared []string
 	staleCovers := map[string]map[string]bool{}
 	enrichMu.Lock()
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		albums, ok := amazonForeignPlayerCover(k, e, coverAlbums)
 		checked++
 		if !ok {
@@ -141,7 +141,7 @@ func cleanAmazonForeignPlayerCovers(scope migrationScope, coverAlbums map[string
 				staleCovers[simp][playerCoverDisplayURL(cover)] = true
 			}
 		}
-		enrichCache[k] = clearAmazonForeignPlayerCover(e, albums)
+		enrichCache.set(k, clearAmazonForeignPlayerCover(e, albums))
 		noteEnrichPendingLocked(k)
 		cleared = append(cleared, k)
 	}

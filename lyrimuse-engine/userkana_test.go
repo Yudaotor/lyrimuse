@@ -176,9 +176,9 @@ func TestManualRematchDropsUserReadings(t *testing.T) {
 	run := func(title string, manual bool, body string) enrichEntry {
 		key := enrichKey(artist, title, album)
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: {Lyrics: bt(body), LyricsSource: "deezer", LyricsScore: 900,
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(body), LyricsSource: "deezer", LyricsScore: 900,
 			LyricsScoringVersion: lyricsScoringVersion - 1, LyricsRoma: bt("[00:05.00]mine"), LyricsRomaUser: romaLineDigest("mine"),
-			LyricsKanaUser: "[kana:1x]\n[00:00.00]x"}}
+			LyricsKanaUser: "[kana:1x]\n[00:00.00]x"}})
 		enrichMu.Unlock()
 		if manual {
 			rescoreLyricsWith(withManualLyricSearch(context.Background()), key, artist, title, album, 180, lyricsRescoreOpts{manual: true})
@@ -204,7 +204,7 @@ func TestManualFillDropsUserReadings(t *testing.T) {
 	const artist, title = rescoreTestArtist, "Emptied"
 	key := enrichKey(artist, title, "")
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {ManualLyrics: true, LyricsRomaUser: romaLineDigest("mine"), LyricsKanaUser: "[kana:1x]\n[00:00.00]x"}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {ManualLyrics: true, LyricsRomaUser: romaLineDigest("mine"), LyricsKanaUser: "[kana:1x]\n[00:00.00]x"}})
 	enrichMu.Unlock()
 	retryLyricsUpgradeWith(withManualLyricSearch(context.Background()), key, artist, title, "", 180, true, lyricsRescoreOpts{manual: true})
 	if e, _ := cacheEntry(t, key); e.Lyrics.IsZero() || e.LyricsRomaUser != "" || e.LyricsKanaUser != "" {
@@ -215,8 +215,8 @@ func TestManualFillDropsUserReadings(t *testing.T) {
 // 导入歌词文件夹里改过的正文:用户写过、正文没变的那句读音留着,照原样导出。
 func TestImportEditedLyricsKeepsUserRoma(t *testing.T) {
 	const key = "A|k|X"
-	fx := withExportRomaFixture(t, map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]私の\n[00:03.00]明日"),
-		LyricsRoma: bt("[00:01.00]watashi no\n[00:03.00]ashita"), LyricsRomaUser: romaLineDigest("watashi no")}})
+	fx := withExportRomaFixture(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]私の\n[00:03.00]明日"),
+		LyricsRoma: bt("[00:01.00]watashi no\n[00:03.00]ashita"), LyricsRomaUser: romaLineDigest("watashi no")}}))
 	path := filepath.Join(fx.dir, sanitizeLyricsFilename(key)+".lrc")
 	if err := os.WriteFile(path, []byte(lyricsFileHeader("A", "k", "X", "", false, lyricsCreditRecord{})+"[00:01.00]私の\n[00:03.00]今日\n"), 0o644); err != nil {
 		t.Fatal(err)

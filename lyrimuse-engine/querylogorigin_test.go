@@ -25,7 +25,7 @@ func TestRetryArtistIdentitiesOrigins(t *testing.T) {
 			{name: "王菲", origin: lyricQueryOriginMBChinese}, {name: "王靖雯", origin: lyricQueryOriginQQArtist}}},
 	}
 	for _, c := range cases {
-		withEnrichCache(t, nil)
+		withEnrichCache(t, enrichMap{})
 		withCachedAliases(t, map[string]string{c.artist: c.alias})
 		withCachedMBAliases(t, map[string][]string{c.artist: c.mb})
 		withCachedQQArtistNames(t, map[string]string{c.artist: c.qq})

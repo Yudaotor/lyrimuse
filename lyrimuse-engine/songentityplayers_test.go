@@ -75,13 +75,13 @@ func TestNotePlayersFromRecords(t *testing.T) {
 
 // 没有时长的条目从收听记录补:key 对得上、记了时长的收听才算;几次时长差太多的、已经有时长的、回执行都不动。
 func TestMigrateListenDurations(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|One":  {},
 		"B|Tune|Two":  {},
 		"C|Air|Three": {DurationSecs: 180},
 		"D|Wind|Four": {},
 		"E|Rain|Five": {},
-	})
+	}))
 	migrateListenDurations(func() []listenLogLine {
 		return []listenLogLine{
 			{T: "l", AR: "A", TI: "Song", AL: "One", DUR: 200},
@@ -95,7 +95,7 @@ func TestMigrateListenDurations(t *testing.T) {
 	})
 	enrichMu.Lock()
 	got := map[string]float64{}
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		got[k] = e.DurationSecs
 	}
 	enrichMu.Unlock()
@@ -107,14 +107,14 @@ func TestMigrateListenDurations(t *testing.T) {
 
 // 存量条目启动时补记,没有这几样 id 的不动;再跑一遍没有改动。
 func TestMigratePlayersFromRecords(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a|有 Spotify id|": {SpotifyTrackID: "4uLU6hMCjMI75M1A2tKUQC"},
 		"b|记过别的|":         {Players: []string{qqMusicBundleID}, KKBOXURL: "https://www.kkbox.com/tw/tc/song/x"},
 		"c|没有 id|":        {NeteaseURL: "https://music.163.com/song?id=1"},
-	})
+	}))
 	migratePlayersFromRecords()
 	enrichMu.Lock()
-	a, b, c := enrichCache["a|有 Spotify id|"], enrichCache["b|记过别的|"], enrichCache["c|没有 id|"]
+	a, b, c := enrichCache.at("a|有 Spotify id|"), enrichCache.at("b|记过别的|"), enrichCache.at("c|没有 id|")
 	enrichMu.Unlock()
 	if !slices.Equal(a.Players, []string{spotifyBundleID}) || !slices.Equal(b.Players, []string{qqMusicBundleID, kkboxBundleID}) || c.Players != nil {
 		t.Fatalf("a=%v b=%v c=%v", a.Players, b.Players, c.Players)
@@ -141,18 +141,18 @@ func TestMigratePlayersFromAppleAnchors(t *testing.T) {
 		"1015771708": {TrackName: "PARTY", ArtistName: "少女时代", AlbumName: "PARTY - Single", DurationSecs: 193.814, TrackViewURL: link},
 	}
 	appleCatalogMu.Unlock()
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"少女时代|PARTY|PARTY - Single":        {AppleURL: link},
 		"少女时代|PARTY~dur194|PARTY - Single": {AppleURL: link, Players: []string{spotifyBundleID}},
 		"Girls' Generation|PARTY|PARTY":    {AppleURL: link, Players: []string{spotifyBundleID}},
 		"少女时代|Lion Heart|Lion Heart":       {AppleURL: "https://music.apple.com/cn/album/x/1?i=2"},
 		"少女时代|PARTY~dur193|PARTY - Single": {AppleURL: link, Players: []string{appleMusicBundleID}},
 		"少女时代|PARTY~dur195|PARTY - Single": {AppleURL: link, PlayerSongIDs: map[string]string{appleMusicBundleID: "999"}},
-	})
+	}))
 	migratePlayersFromAppleAnchors()
 	enrichMu.Lock()
 	got := map[string][]string{}
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		got[k] = e.Players
 	}
 	enrichDirty = false
@@ -172,7 +172,7 @@ func TestMigratePlayersFromAppleAnchors(t *testing.T) {
 	}
 	enrichMu.Lock()
 	songIDs := map[string]string{}
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		songIDs[k] = e.PlayerSongIDs[appleMusicBundleID]
 	}
 	enrichMu.Unlock()

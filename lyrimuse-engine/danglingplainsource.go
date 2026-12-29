@@ -30,11 +30,11 @@ func clearDanglingPlainLyricsSources() {
 	pins := lyricsPinnedKeys() // 读文件,不能压在 enrichMu 里(见 lyricsPinnedKeys 头注)
 	var cleared []string
 	enrichMu.Lock()
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if e.PlainLyricsSource == importLyricsSource || e.ManualLyrics || pins[k] || !dropDanglingPlainLyricsSource(&e) {
 			continue
 		}
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		cleared = append(cleared, k)
 	}
 	if len(cleared) > 0 {

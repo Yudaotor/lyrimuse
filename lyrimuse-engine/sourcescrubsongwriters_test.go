@@ -55,13 +55,13 @@ func setUpSongwritersPurge(t *testing.T) songwritersFixture {
 	}
 	copied := withSongwriters(enrichEntry{Lyrics: bt(purgeLRC), LyricsSource: purgeSource, ManualLyrics: true, ManualPickSHA: "abc",
 		LyricsEntityOrigin: f.won, TS: 1}, goneWriter)
-	setUpPluginSourcePurge(t, map[string]enrichEntry{
+	setUpPluginSourcePurge(t, enrichMapOf(map[string]enrichEntry{
 		f.won:     withSongwriters(lyricsFrom(purgeSource, "Plugin Credit", 100), goneWriter),
 		f.copied:  copied,
 		f.lost:    withSongwriters(lostTo("kugou", purgeSource, 200), lostWriter),
 		f.control: withSongwriters(lyricsFrom("kugou", "Kugou Credit", 300), keptWriter),
 		f.sibling: withSongwriters(lyricsFrom(purgeSibling, "Sibling Credit", 400), keptWriter),
-	})
+	}))
 	withArtistSourceAliases(t, artistSourceAliasTable{}, time.Time{})
 	enrichMu.Lock()
 	enrichDirty = true
@@ -228,15 +228,15 @@ func TestPurgeRetiredLyricSourcesClearsSongwriters(t *testing.T) {
 
 	gone, lost, kept := enrichKey("Artist A", "Retired Song", "Album"), enrichKey("Artist B", "Lost Song", "Album"),
 		enrichKey("Artist C", "Kept Song", "Album")
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		gone: withSongwriters(lyricsFrom(retired, "Retired Credit", 100), goneWriter),
 		lost: withSongwriters(lostTo("qq", retired, 200), lostWriter),
 		kept: withSongwriters(lyricsFrom("kugou", "Kugou Credit", 300), keptWriter),
-	}
+	})
 	if err := os.MkdirAll(songSharePreDir(), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for k, e := range entries {
+	for k, e := range entries.all() {
 		entry, _ := json.Marshal(e)
 		rec, _ := json.Marshal(songSharePre{Key: k, SavedAt: 1, Entry: entry})
 		if err := os.WriteFile(songSharePrePath(k), rec, 0o600); err != nil {
@@ -304,11 +304,11 @@ func TestSourceScrubLeavesDataWithoutThatSourceByteIdentical(t *testing.T) {
 	const never = "plugin:com.example.never"
 	keys := []string{enrichKey("Artist A", "Song One", "Album"), enrichKey("Artist B", "Song Two", "Album"),
 		enrichKey("Artist C", "Song Three", "Album")}
-	setUpPluginSourcePurge(t, map[string]enrichEntry{
+	setUpPluginSourcePurge(t, enrichMapOf(map[string]enrichEntry{
 		keys[0]: withSongwriters(lyricsFrom("kugou", "Kugou Credit", 100), keptWriter),
 		keys[1]: withSongwriters(lostTo("qq", "lrclib", 200), keptWriter),
 		keys[2]: withSongwriters(lyricsFrom(purgeSibling, "Sibling Credit", 300), keptWriter),
-	})
+	}))
 	withArtistSourceAliases(t, artistSourceAliasTable{}, time.Time{})
 	enrichMu.Lock()
 	enrichDirty = true

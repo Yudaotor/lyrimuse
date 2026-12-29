@@ -178,8 +178,8 @@ func TestRecheckMotionCoverAgainstCurrentCover(t *testing.T) {
 	const id = "1421415958"
 	preview, same, other, master, appleURL := motionTestAlbum(t, id)
 	key := enrichKey("Prince", "Love", "单曲发行")
-	setUpEnrichEditTest(t, map[string]enrichEntry{key: {CoverURL: other, AppleURL: appleURL, MotionCoverURL: master,
-		MotionPreviewURL: preview, MotionCoverChecked: true, MotionCoverFor: same, Lyrics: bt("[00:01.00]词")}})
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{key: {CoverURL: other, AppleURL: appleURL, MotionCoverURL: master,
+		MotionPreviewURL: preview, MotionCoverChecked: true, MotionCoverFor: same, Lyrics: bt("[00:01.00]词")}}))
 	ctx := context.Background()
 	if !recheckMotionCoverAgainstCurrentCover(ctx, key, "Love", "单曲发行") {
 		t.Fatal("结论作废的条目该重核并写回")
@@ -216,12 +216,12 @@ func TestCoverSweepRecheckStaleMotion(t *testing.T) {
 	stale := func(cover string) enrichEntry {
 		return enrichEntry{CoverURL: cover, AppleURL: appleURL, MotionCoverURL: master, MotionCoverChecked: true, MotionCoverFor: same}
 	}
-	setUpEnrichEditTest(t, map[string]enrichEntry{
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|x": stale(other),
 		"B|b|x": {CoverURL: same, AppleURL: appleURL, MotionCoverURL: master, MotionCoverChecked: true, MotionCoverFor: same},
 		"C|c|x": {CoverURL: other, MotionCoverChecked: true, MotionCoverFor: same},
 		"D|d|x": {CoverURL: other},
-	})
+	}))
 	savedRecheck, savedWait, savedSave := coverSweepRecheckMotion, coverSweepWait, coverSweepSave
 	t.Cleanup(func() { coverSweepRecheckMotion, coverSweepWait, coverSweepSave = savedRecheck, savedWait, savedSave })
 	waits, saves := 0, 0
@@ -232,9 +232,9 @@ func TestCoverSweepRecheckStaleMotion(t *testing.T) {
 		calls = append(calls, key)
 		enrichMu.Lock()
 		defer enrichMu.Unlock()
-		e := enrichCache[key]
+		e := enrichCache.at(key)
 		e.recordMotionVerdict("", "", false)
-		enrichCache[key] = e
+		enrichCache.set(key, e)
 		return true
 	}
 	pass := coverSweepRecheckStaleMotion(context.Background())
@@ -248,9 +248,9 @@ func TestCoverSweepRecheckStaleMotion(t *testing.T) {
 		t.Fatalf("只有要取图的那条之后等一下,收尾存一次盘: waits=%d saves=%d", waits, saves)
 	}
 
-	entries := map[string]enrichEntry{}
+	entries := newEnrichMap(0)
 	for _, k := range []string{"E1|e|x", "E2|e|x", "E3|e|x", "E4|e|x", "E5|e|x", "E6|e|x"} {
-		entries[k] = stale(other)
+		entries.set(k, stale(other))
 	}
 	setUpEnrichEditTest(t, entries)
 	calls = nil
@@ -273,8 +273,8 @@ func TestCoverSweepRecheckStaleMotion(t *testing.T) {
 			}
 			return false
 		}
-		if pass := coverSweepRecheckStaleMotion(context.Background()); pass.offline || len(calls) != len(entries) {
-			t.Fatalf("%s: 不算离线,%d 条都核: %+v calls=%d", name, len(entries), pass, len(calls))
+		if pass := coverSweepRecheckStaleMotion(context.Background()); pass.offline || len(calls) != entries.size() {
+			t.Fatalf("%s: 不算离线,%d 条都核: %+v calls=%d", name, entries.size(), pass, len(calls))
 		}
 	}
 
@@ -290,7 +290,7 @@ func TestCoverSweepRecheckStaleMotion(t *testing.T) {
 		}
 		return false
 	}
-	if pass := coverSweepRecheckStaleMotion(context.Background()); pass.offline || len(calls) != len(entries) {
+	if pass := coverSweepRecheckStaleMotion(context.Background()); pass.offline || len(calls) != entries.size() {
 		t.Fatalf("中间有一条查成就重新数: %+v calls=%d", pass, len(calls))
 	}
 }

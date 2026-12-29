@@ -84,7 +84,7 @@ func adoptEnrichRestore(path string) bool {
 		// 本机那条(可能不存在)→ 字段 map。json tag 上普遍带 omitempty,所以零值字段
 		// 压根不会出现在这份 map 里,下面的覆盖天然是"并集,备份优先"。
 		base := map[string]json.RawMessage{}
-		if old, ok := enrichCache[key]; ok {
+		if old, ok := enrichCache.get(key); ok {
 			if b, err := json.Marshal(old); err == nil {
 				_ = json.Unmarshal(b, &base)
 			}
@@ -110,7 +110,7 @@ func adoptEnrichRestore(path string) bool {
 		}
 		e.CoverURL = localDeviceArtworkURL(e.CoverURL)
 		e.VideoFrameURL = localDeviceArtworkURL(e.VideoFrameURL)
-		enrichCache[key] = e
+		enrichCache.set(key, e)
 	}
 	if created+mergedInto > 0 {
 		enrichDirty = true

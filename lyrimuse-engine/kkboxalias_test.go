@@ -28,10 +28,10 @@ func TestKKBOXAliasVariant(t *testing.T) {
 // 预取按列表里的写法解析过了,KKBOX 报的是带括号别名的那种:整份搬过来、不再解析,出处记成复用。
 func TestTrackEnrichmentReusesKKBOXAliasSibling(t *testing.T) {
 	sib := enrichKey("田馥甄", "小幸運", "我的少女時代")
-	setUpEnrichEditTest(t, map[string]enrichEntry{sib: {
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{sib: {
 		Lyrics: bt("[00:01.00]line"), LyricsSource: "kugou", LyricsScore: 900, CoverURL: "https://example.invalid/c.jpg",
 		LyricsDecisionApplied: &lyricsDecision{Path: lyricsDecisionPathFirstResolve, Winner: "kugou"},
-	}})
+	}}))
 	fields := trackEnrichment("田馥甄 (Hebe)", "小幸運", "我的少女時代", kkboxBundleID, 265, true, false)
 	if fields == nil {
 		t.Fatal("有另一种写法的那条:当场返回,不等首次解析")
@@ -59,10 +59,10 @@ func TestTrackEnrichmentReusesKKBOXAliasSibling(t *testing.T) {
 func TestKKBOXAliasSiblingGates(t *testing.T) {
 	withLyrics := enrichKey("田馥甄", "小幸運", "我的少女時代")
 	noLyrics := enrichKey("Taylor Swift", "Lover", "Lover")
-	setUpEnrichEditTest(t, map[string]enrichEntry{
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{
 		withLyrics: {Lyrics: bt("[00:01.00]line")},
 		noLyrics:   {},
-	})
+	}))
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	key := enrichKey("田馥甄 (Hebe)", "小幸運", "我的少女時代")

@@ -18,11 +18,11 @@ func TestSongEntityTableSkipsUnchangedWrite(t *testing.T) {
 	savedPath, savedDirty := enrichPath, enrichDirty
 	t.Cleanup(func() { enrichPath, enrichDirty = savedPath, savedDirty })
 	enrichPath = filepath.Join(dir, clientName+"-enrich-cache.json")
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|One":    {DurationSecs: 200, ISRCs: []string{"USAAA1100001"}},
 		"A|Song|Two":    {DurationSecs: 200.1, ISRCs: []string{"USAAA1100001"}},
 		"B|Other|Three": {DurationSecs: 180},
-	})
+	}))
 	inode := func(path string) uint64 {
 		t.Helper()
 		fi, err := os.Stat(path)
@@ -52,12 +52,12 @@ func TestSongEntityTableSkipsUnchangedWrite(t *testing.T) {
 		t.Error("从盘上读的种子跟结果一样时也不该重写")
 	}
 
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|One":    {DurationSecs: 200, ISRCs: []string{"USAAA1100001"}},
 		"A|Song|Two":    {DurationSecs: 200.1, ISRCs: []string{"USAAA1100001"}},
 		"B|Other|Three": {DurationSecs: 180},
 		"C|New|Four":    {DurationSecs: 240},
-	})
+	}))
 	rebuildSongEntityTable(t0.Add(3 * time.Hour))
 	if inode(songEntityTablePath()) == table {
 		t.Error("多了一首歌,实体表要重写")

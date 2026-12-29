@@ -98,7 +98,7 @@ func TestRetryArtistIdentitiesCVCredit(t *testing.T) {
 		"来栖 翔(CV.下野 紘) & 组合名": {"下野紘", "组合名"},
 		"山城 恋(CV:花澤 香菜)":      {"花澤香菜"},
 	} {
-		withEnrichCache(t, nil)
+		withEnrichCache(t, enrichMap{})
 		withCachedAliases(t, map[string]string{artist: ""})
 		withCachedMBAliases(t, map[string][]string{artist: nil})
 		withCachedQQArtistNames(t, map[string]string{artist: ""})
@@ -198,7 +198,7 @@ func TestParseCVCreditSeparatorsEquivalent(t *testing.T) {
 // 往 Last.fm 发的首位歌手、展示用的首位署名、「该不该有统一歌手名」的判断都按原串,不会变成声优名。
 func TestCVCreditRetrievalLeavesIdentityAlone(t *testing.T) {
 	const artist = "天堂真矢(CV:富田麻帆)、星見純那(CV:佐藤日向)"
-	withEnrichCache(t, map[string]enrichEntry{})
+	withEnrichCache(t, newEnrichMap(0))
 	withCachedAliases(t, map[string]string{artist: ""})
 	withCachedMBAliases(t, map[string][]string{artist: nil})
 	withCachedQQArtistNames(t, map[string]string{artist: ""})
@@ -224,7 +224,7 @@ func TestCVCreditRetrievalLeavesIdentityAlone(t *testing.T) {
 		}
 		qd := qqArtistNameDirty
 		qqArtistNameMu.Unlock()
-		return a, m, q, ad, md, qd, len(enrichCache)
+		return a, m, q, ad, md, qd, enrichCache.size()
 	}
 	a0, m0, q0, ad0, md0, qd0, e0 := snapshot()
 	got := retryArtistIdentities(context.Background(), artist)

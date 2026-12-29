@@ -173,9 +173,9 @@ func fakeCoverSweepUpgrade(t *testing.T, upgrade map[string]bool) *[]string {
 		if !upgrade[key] {
 			return false
 		}
-		e := enrichCache[key]
+		e := enrichCache.at(key)
 		e.CoverURL, e.CoverSource = "https://i.kfs.io/album/x/fit/1000x1000.jpg", "player"
-		enrichCache[key] = e
+		enrichCache.set(key, e)
 		return true
 	}
 	return &keys
@@ -189,7 +189,7 @@ func TestCoverSweepUpgradesSmallDeviceCovers(t *testing.T) {
 	small := func(name string) string { return writeCoverFile(t, dir, name, synthCover(150, 1)) }
 	now := time.Now().Unix()
 	stale := now - int64(coverUpgradeRecheckInterval/time.Second) - 1
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|local|X":  {CoverSource: "device", CoverURL: small("1.jpg")},
 		"A|remote|X": {CoverSource: "device", CoverURL: small("2.jpg")},
 		"A|capped|X": {CoverSource: "device", CoverURL: small("3.jpg"), PeripheralRetryCount: peripheralBackfillMaxAttempts},
@@ -197,7 +197,7 @@ func TestCoverSweepUpgradesSmallDeviceCovers(t *testing.T) {
 		"A|recent|X": {CoverSource: "device", CoverURL: small("5.jpg"), CoverUpgradeCheckTS: now, CoverUpgradeCheckRules: coverUpgradeCheckRules},
 		"A|old|X":    {CoverSource: "device", CoverURL: small("6.jpg"), CoverUpgradeCheckTS: stale, CoverUpgradeCheckRules: coverUpgradeCheckRules},
 		"A|rules|X":  {CoverSource: "device", CoverURL: small("7.jpg"), CoverUpgradeCheckTS: now, CoverUpgradeCheckRules: coverUpgradeCheckRules - 1},
-	})
+	}))
 	calls, _ := withCoverSweepFakes(t, [][2]int32{{2, 0}}, nil)
 	local := fakeCoverSweepUpgrade(t, map[string]bool{"A|local|X": true})
 	pass := runCoverSweep(context.Background())
@@ -216,11 +216,11 @@ func TestCoverSweepUpgradesSmallDeviceCovers(t *testing.T) {
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["A|local|X"]; e.CoverSource != "player" {
+	if e := enrichCache.at("A|local|X"); e.CoverSource != "player" {
 		t.Errorf("本机清晰版该换上: %+v", e)
 	}
 	for _, k := range []string{"A|capped|X", "A|old|X", "A|remote|X", "A|rules|X"} {
-		if e := enrichCache[k]; e.CoverUpgradeCheckTS < now || e.CoverUpgradeCheckRules != coverUpgradeCheckRules {
+		if e := enrichCache.at(k); e.CoverUpgradeCheckTS < now || e.CoverUpgradeCheckRules != coverUpgradeCheckRules {
 			t.Errorf("%s 核过该记下时刻和找法版本: %+v", k, e)
 		}
 	}
@@ -229,9 +229,9 @@ func TestCoverSweepUpgradesSmallDeviceCovers(t *testing.T) {
 // 这一条一个请求都没成功(断网):不记核过,下一遍再核。
 func TestCoverSweepUpgradeOfflineNotRecorded(t *testing.T) {
 	resetCoverEdgeMemo(t)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|x|X": {CoverSource: "device", CoverURL: writeCoverFile(t, t.TempDir(), "1.jpg", synthCover(150, 1))},
-	})
+	}))
 	withCoverSweepFakes(t, [][2]int32{{3, 3}}, nil)
 	fakeCoverSweepUpgrade(t, nil)
 	pass := runCoverSweep(context.Background())
@@ -240,7 +240,7 @@ func TestCoverSweepUpgradeOfflineNotRecorded(t *testing.T) {
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if ts := enrichCache["A|x|X"].CoverUpgradeCheckTS; ts != 0 {
+	if ts := enrichCache.at("A|x|X").CoverUpgradeCheckTS; ts != 0 {
 		t.Errorf("断网那一条不该记成核过: %d", ts)
 	}
 }
@@ -248,9 +248,9 @@ func TestCoverSweepUpgradeOfflineNotRecorded(t *testing.T) {
 // 第一步放掉在途标记之后别处(换歌那一拍、预取)已经占上了这一条:第二步不再占、不走外围补全,这一遍不记核过。
 func TestCoverSweepUpgradeYieldsWhenTakenBetweenSteps(t *testing.T) {
 	resetCoverEdgeMemo(t)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|x|X": {CoverSource: "device", CoverURL: writeCoverFile(t, t.TempDir(), "1.jpg", synthCover(150, 1))},
-	})
+	}))
 	calls, _ := withCoverSweepFakes(t, [][2]int32{{2, 0}}, nil)
 	saved := coverSweepUpgradeLocal
 	t.Cleanup(func() { coverSweepUpgradeLocal = saved })
@@ -266,7 +266,7 @@ func TestCoverSweepUpgradeYieldsWhenTakenBetweenSteps(t *testing.T) {
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if ts := enrichCache["A|x|X"].CoverUpgradeCheckTS; ts != 0 {
+	if ts := enrichCache.at("A|x|X").CoverUpgradeCheckTS; ts != 0 {
 		t.Errorf("没核成的不该记成核过: %d", ts)
 	}
 }

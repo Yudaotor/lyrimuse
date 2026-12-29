@@ -109,17 +109,17 @@ func TestResetKuwoDurationMismatchLyrics(t *testing.T) {
 	// 判决里没记时长,按条目选词时的时长判。
 	noDecDur := entry("kuwo", dec("kuwo", 0, 192))
 	noDecDur.ResolvedDurationSecs = 225.933
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"a|有互证|b": entry("kuwo", off()), "a|独家|b": entry("kuwo", dec("kuwo", 225.933, 192)), "a|早先那一轮|b": older,
 		"a|判决没记时长|b": noDecDur, "a|酷我那条更长|b": entry("kuwo", dec("kuwo", 213, 255.133)), "a|差 11%|b": entry("kuwo", dec("kuwo", 255.133, 227)),
 		"a|酷我不知道时长|b": entry("kuwo", dec("kuwo", 255.133, 0)), "a|本地不知道时长|b": entry("kuwo", dec("kuwo", 0, 213)),
 		"a|锁定|b": manual, "a|选过这份|b": picked, "a|选定来源|b": chosen, "a|纯音乐|b": inst, "a|校准过|b": entry("kuwo", off()),
 		"a|没判决|b": entry("kuwo", nil), "a|冠军是别家|b": entry("kuwo", dec("netease", 255.133, 213)),
 		"a|QQ 的差 16%|b": entry("qq", dec("qq", 255.133, 213)),
-	}
+	})
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -133,8 +133,8 @@ func TestResetKuwoDurationMismatchLyrics(t *testing.T) {
 
 	enrichMu.Lock()
 	wantReset := map[string]bool{"a|有互证|b": true, "a|独家|b": true, "a|早先那一轮|b": true, "a|判决没记时长|b": true, "a|酷我那条更长|b": true}
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		if wantReset[k] {
 			if !e.Lyrics.IsZero() || e.LyricsSource != "" || e.LyricsDecision != nil || e.LyricsScoringVersion != 0 {
 				t.Errorf("%s 应清成没解析过,得到 source=%q lyrics=%v", k, e.LyricsSource, !e.Lyrics.IsZero())
@@ -164,12 +164,12 @@ func TestResetKuwoDurationMismatchLyrics(t *testing.T) {
 
 	// 记了水位之后不再跑。
 	enrichMu.Lock()
-	enrichCache["a|新来的|b"] = entry("kuwo", off())
+	enrichCache.set("a|新来的|b", entry("kuwo", off()))
 	enrichMu.Unlock()
 	resetKuwoDurationMismatchLyrics()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if enrichCache["a|新来的|b"].LyricsSource != "kuwo" {
+	if enrichCache.at("a|新来的|b").LyricsSource != "kuwo" {
 		t.Error("记了水位之后不该再清")
 	}
 }

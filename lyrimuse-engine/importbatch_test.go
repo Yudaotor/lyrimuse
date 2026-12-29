@@ -71,8 +71,8 @@ func TestImportIdentityGuesses(t *testing.T) {
 	}
 }
 
-func importTestCache() map[string]enrichEntry {
-	return map[string]enrichEntry{
+func importTestCache() enrichMap {
+	return enrichMapOf(map[string]enrichEntry{
 		enrichKey("周杰伦", "晴天", "叶惠美"):           {DurationSecs: 269, LyricsSource: "qq", Lyrics: bt("[00:01.00]x")},
 		enrichKey("A", "Song", "Album One"):     {DurationSecs: 60},
 		enrichKey("A", "Song", "Album Two"):     {DurationSecs: 300},
@@ -80,7 +80,7 @@ func importTestCache() map[string]enrichEntry {
 		enrichKey("B", "Twin", "X"):             {DurationSecs: 200},
 		enrichKey("B", "Twin", "Y"):             {DurationSecs: 205},
 		enrichKey("C", "Locked", "Z"):           {DurationSecs: 100, ManualLyrics: true, Lyrics: bt("[00:01.00]mine")},
-	}
+	})
 }
 
 // 预览清单:认出、时长分开同名的、分不开的等用户挑、繁简写法对得上、库里没有、认不出、同一首两组留好的那组。
@@ -415,8 +415,8 @@ func TestImportedLyricsForResolvesDurationVariant(t *testing.T) {
 	t.Setenv("LYRIMUSE_CONFIG_DIR", t.TempDir())
 	setUpEnrichEditTest(t, importTestCache())
 	enrichMu.Lock()
-	enrichCache["C|Live|Album"] = enrichEntry{DurationSecs: 200}
-	enrichCache["C|Live~dur2|Album"] = enrichEntry{DurationSecs: 300}
+	enrichCache.set("C|Live|Album", enrichEntry{DurationSecs: 200})
+	enrichCache.set("C|Live~dur2|Album", enrichEntry{DurationSecs: 300})
 	enrichMu.Unlock()
 	if err := saveImportedLyrics(importedLyricsRecord{Key: "C|Live|Album", Lyrics: lrcBodyEn(20, 9)}); err != nil {
 		t.Fatal(err)
@@ -468,8 +468,8 @@ func TestPlanLyricsImportTitleOnlyAndPlainText(t *testing.T) {
 func TestImportBatchRespectsInstrumentalAndPlainText(t *testing.T) {
 	cache := importTestCache()
 	keyI, keyP, keyQ := enrichKey("I", "Inst", "X"), enrichKey("P", "Plain", "X"), enrichKey("周杰伦", "晴天", "叶惠美")
-	cache[keyI] = enrichEntry{DurationSecs: 200, Instrumental: true}
-	cache[keyP] = enrichEntry{DurationSecs: 200, PlainLyrics: bt("纯文本歌词"), PlainLyricsSource: "lrclib"}
+	cache.set(keyI, enrichEntry{DurationSecs: 200, Instrumental: true})
+	cache.set(keyP, enrichEntry{DurationSecs: 200, PlainLyrics: bt("纯文本歌词"), PlainLyricsSource: "lrclib"})
 	files := []importLyricsFile{
 		pathFile("I - Inst.lrc", lrcBody(4, 40)), pathFile("P - Plain.lrc", lrcBody(4, 40)), pathFile("周杰伦 - 晴天.txt", "一句\n两句"),
 	}

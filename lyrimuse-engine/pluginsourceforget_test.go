@@ -57,14 +57,14 @@ type creditForgetFixture struct {
 func setUpCreditForget(t *testing.T) creditForgetFixture {
 	t.Helper()
 	f := creditForgetFixture{same: enrichKey(sameArtist, "Song Four", "Album"), catalogKeys: map[string]string{}}
-	entries := map[string]enrichEntry{f.same: lyricsFrom(purgeSource, sameArtist, 104)}
+	entries := enrichMapOf(map[string]enrichEntry{f.same: lyricsFrom(purgeSource, sameArtist, 104)})
 	for i, title := range []string{"Song One", "Song Two", "Song Three"} {
 		k := enrichKey(forgetArtist, title, "Album")
 		f.songs = append(f.songs, k)
-		entries[k] = lyricsFrom(purgeSource, forgetCredit, int64(100+i))
+		entries.set(k, lyricsFrom(purgeSource, forgetCredit, int64(100+i)))
 		c := enrichKey(controlArtist, title, "Album")
 		f.controls = append(f.controls, c)
-		entries[c] = lyricsFrom("kugou", controlCredit, int64(200+i))
+		entries.set(c, lyricsFrom("kugou", controlCredit, int64(200+i)))
 	}
 	f.dir, f.trash = setUpPluginSourcePurge(t, entries)
 	enrichMu.Lock()
@@ -201,10 +201,11 @@ func TestRemovingPluginSourceForgetsWhatItsCreditsTaught(t *testing.T) {
 			if got := taughtBy(controlArtist, "Song One"); !got.everything(controlCredit) {
 				t.Fatalf("用例前提:内置来源报的署名同样被学到:%+v", got)
 			}
-			before := map[string]enrichEntry{}
+			before := newEnrichMap(0)
 			files := map[string]int{}
 			for _, k := range append(append([]string{f.same}, f.songs...), f.controls...) {
-				before[k], _ = cacheEntry(t, k)
+				e, _ := cacheEntry(t, k)
+				before.set(k, e)
 				files[k] = len(lyricsFilesOwnedBy(k))
 				if files[k] == 0 {
 					t.Fatalf("用例前提:%q 导出了歌词文件", k)
@@ -250,7 +251,7 @@ func TestRemovingPluginSourceForgetsWhatItsCreditsTaught(t *testing.T) {
 			}
 
 			for _, k := range f.controls {
-				if e, _ := cacheEntry(t, k); withoutDecisions(t, e) != withoutDecisions(t, before[k]) || e.LyricsDecision != before[k].LyricsDecision {
+				if e, _ := cacheEntry(t, k); withoutDecisions(t, e) != withoutDecisions(t, before.at(k)) || e.LyricsDecision != before.at(k).LyricsDecision {
 					t.Errorf("内置来源的条目原样:%q", k)
 				}
 			}
@@ -277,13 +278,13 @@ func TestRemovingPluginSourceForgetsWhatItsCreditsTaught(t *testing.T) {
 					}
 					continue
 				}
-				if withoutDecisions(t, e) != withoutDecisions(t, before[k]) {
+				if withoutDecisions(t, e) != withoutDecisions(t, before.at(k)) {
 					t.Errorf("没勾清歌词:歌词、来源、语种、词曲作者、来源页地址等判决之外的字段一个都不动:%q", k)
 				}
 				if len(lyricsFilesOwnedBy(k)) != files[k] {
 					t.Errorf("没勾清歌词:歌词文件留着:%q", k)
 				}
-				d, was := e.LyricsDecision, before[k].LyricsDecision
+				d, was := e.LyricsDecision, before.at(k).LyricsDecision
 				if d == nil || e.LyricsDecisionApplied != d || d.WinnerArtist != "" || decisionWinnerArtist(d) != "" {
 					t.Fatalf("判决槽留着(两槽仍是同一个对象),署名去掉:%q %+v", k, d)
 				}
@@ -355,9 +356,9 @@ func TestLearnedArtistAliasGoesWithTheForgottenCredit(t *testing.T) {
 func TestAlbumHintCorroborationGoesWithTheForgottenCredit(t *testing.T) {
 	f := setUpCreditForget(t)
 	enrichMu.Lock()
-	e := enrichCache[f.songs[0]]
+	e := enrichCache.at(f.songs[0])
 	e.CanonicalArtist = "官方写法"
-	enrichCache[f.songs[0]] = e
+	enrichCache.set(f.songs[0], e)
 	enrichMu.Unlock()
 	if got := lyricResolvedArtists(forgetArtist, "Song One", "Album"); !slices.Equal(got, []string{"官方写法", forgetCredit}) {
 		t.Fatalf("用例前提:旁证里有它报的署名:%v", got)
@@ -494,7 +495,7 @@ func TestForgetSidecarWinnerCredit(t *testing.T) {
 // 还没存过盘的条目(判决还带着候选明细、没有 winner_artist 字段):去掉署名之后存盘,拆出候选明细那一步不会把署名补回来。
 func TestForgetPluginSourceCoversDecisionsNotSplitYet(t *testing.T) {
 	key := enrichKey(forgetArtist, "Fresh Song", "Album")
-	setUpPluginSourcePurge(t, map[string]enrichEntry{key: lyricsFrom(purgeSource, forgetCredit, 1)})
+	setUpPluginSourcePurge(t, enrichMapOf(map[string]enrichEntry{key: lyricsFrom(purgeSource, forgetCredit, 1)}))
 	withArtistSourceAliases(t, artistSourceAliasTable{}, time.Time{})
 	if res := purgeEdit("forget_plugin_source", purgeSource); !res.OK || res.Changed != 1 {
 		t.Fatalf("%+v", res)
@@ -516,7 +517,7 @@ func TestForgetPluginSourceCoversDecisionsNotSplitYet(t *testing.T) {
 // forget_plugin_source 只收插件来源名,别的一律拒绝、什么都不动。
 func TestForgetPluginSourceRefusesOtherSourceNames(t *testing.T) {
 	key := enrichKey(controlArtist, "Song One", "Album")
-	setUpPluginSourcePurge(t, map[string]enrichEntry{key: lyricsFrom("kugou", controlCredit, 1)})
+	setUpPluginSourcePurge(t, enrichMapOf(map[string]enrichEntry{key: lyricsFrom("kugou", controlCredit, 1)}))
 	enrichMu.Lock()
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -543,7 +544,7 @@ func TestForgetPluginSourceRefusesOtherSourceNames(t *testing.T) {
 // 去掉署名的那一刻在飞的解析整批作废:它开跑时这个来源可能还登记着,落盘会带着它报的署名。之后开跑的照常落盘。
 func TestForgetPluginSourceDropsRoundsThatStartedBeforeIt(t *testing.T) {
 	inFlight, later := enrichKey(forgetArtist, "In Flight", "Album"), enrichKey(forgetArtist, "Later", "Album")
-	setUpPluginSourcePurge(t, map[string]enrichEntry{})
+	setUpPluginSourcePurge(t, newEnrichMap(0))
 	withArtistSourceAliases(t, artistSourceAliasTable{}, time.Time{})
 	stamp := enrichStampNow()
 	if res := purgeEdit("forget_plugin_source", purgeSource); !res.OK || res.Changed != 0 {
@@ -673,7 +674,7 @@ func TestRemovingPluginSourceLeavesFilesWithNothingToChangeAlone(t *testing.T) {
 	for _, op := range []string{"forget_plugin_source", "purge_plugin_source"} {
 		t.Run(op, func(t *testing.T) {
 			siblingKey := enrichKey(forgetArtist, "Sibling Song", "Album")
-			setUpPluginSourcePurge(t, map[string]enrichEntry{siblingKey: {Lyrics: bt(purgeLRC), LyricsSource: purgeSibling, TS: 1}})
+			setUpPluginSourcePurge(t, enrichMapOf(map[string]enrichEntry{siblingKey: {Lyrics: bt(purgeLRC), LyricsSource: purgeSibling, TS: 1}}))
 			withArtistSourceAliases(t, artistSourceAliasTable{}, time.Time{})
 			for _, dir := range []string{decisionSidecarDir(), songSharePreDir()} {
 				if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -828,13 +829,13 @@ func TestPluginSourceCreditsLocked(t *testing.T) {
 	bracket := enrichKey(forgetArtist, "Song Two（Translated Name）", "Album")
 	blank := enrichKey(forgetArtist, "No Credit", "Album")
 	other := enrichKey(forgetArtist, "Other Source", "Album")
-	setUpPluginSourcePurge(t, map[string]enrichEntry{
+	setUpPluginSourcePurge(t, enrichMapOf(map[string]enrichEntry{
 		applied: {LyricsDecision: wonBy("lrclib", "Lrclib Credit", 2), LyricsDecisionApplied: wonBy(purgeSource, "Applied Credit", 1)},
 		latest:  {LyricsDecision: wonBy(purgeSource, "Latest Credit", 1)},
 		bracket: {LyricsDecision: wonBy(purgeSource, forgetCredit, 1)},
 		blank:   {LyricsDecision: &lyricsDecision{Winner: purgeSource}},
 		other:   {LyricsDecision: wonBy(purgeSibling, forgetCredit, 1), LyricsDecisionApplied: wonBy("kugou", forgetCredit, 1)},
-	})
+	}))
 	if legacyOfEnrichKey(bracket) == bracket || !strings.HasPrefix(legacyOfEnrichKey(bracket), lyricsIdentityKeyPrefix(forgetArtist, "Song Two")) {
 		t.Fatalf("用例前提:带译名括号的歌名按旧规则是另一个 key:%q", legacyOfEnrichKey(bracket))
 	}
@@ -1151,9 +1152,9 @@ func TestRebuildArtistSourceAliasesIgnoresTheRefreshInterval(t *testing.T) {
 	}
 	enrichMu.Lock()
 	for _, k := range f.songs {
-		e := enrichCache[k]
+		e := enrichCache.at(k)
 		forgetEntryWinnerCredit(&e, purgeSource)
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 	}
 	enrichMu.Unlock()
 	refreshArtistSourceAliases(now.Add(time.Minute))

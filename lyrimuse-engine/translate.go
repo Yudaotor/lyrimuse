@@ -1624,7 +1624,7 @@ func backfillTranslation(key string) {
 	}()
 	target := myMemoryLangCode(features().LyricsTranslationLanguage)
 	enrichMu.Lock()
-	lyrics, songLang := enrichCache[key].Lyrics, enrichCache[key].SongLanguage
+	lyrics, songLang := enrichCache.at(key).Lyrics, enrichCache.at(key).SongLanguage
 	// 已有机翻、只差方言行的(dialectTopUpNeeded)这两路都不借(它们只管没有可用译文的条目),直接重翻。
 	borrowed := !lyrics.IsZero() && (restoreShelvedTranslationLocked(key, target) || borrowSongMachineTranslationLocked(key, target))
 	enrichMu.Unlock()
@@ -1653,7 +1653,7 @@ func backfillTranslation(key string) {
 		log.Printf("translate: %s needs no translation into %s (%.1fs)", key, target, took)
 		// 识别这段时间里正文换过:换正文那一路看到这一路还在、没另起,同样要替它起(见上面 rerun)。
 		enrichMu.Lock()
-		if e, ok := enrichCache[key]; ok && !e.Lyrics.Equal(lyrics) {
+		if e, ok := enrichCache.get(key); ok && !e.Lyrics.Equal(lyrics) {
 			rerun = true
 		}
 		enrichMu.Unlock()
@@ -1693,7 +1693,7 @@ func backfillTranslation(key string) {
 			}
 		}
 	}()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	if !ok {
 		// 翻译这段时间里这条被用户在"歌词管理"里删掉了 —— 不要把它复活回去。
 		return
@@ -1756,7 +1756,7 @@ func backfillTranslation(key string) {
 		lyricsChanged = true
 		log.Printf("translate: %s got a machine translation (%d lines, engines: %s, order: %s, %.1fs)", key, strings.Count(res.lrc, "\n")+1, res.engines, res.order, took)
 	}
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichDirty = true
 	if lyricsChanged {
 		shared = shareSongMachineTranslationLocked(key, target)
@@ -1769,12 +1769,12 @@ func backfillTranslation(key string) {
 
 // songMachineTranslationMates:跟 key 同一首歌、歌词一字不差的其余写法,按键排。调用方持 enrichMu。
 func songMachineTranslationMates(key string) []string {
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	if e.Song == "" || e.Lyrics.IsZero() {
 		return nil
 	}
 	var out []string
-	for k, x := range enrichCache {
+	for k, x := range enrichCache.all() {
 		if k != key && x.Song == e.Song && x.Lyrics.Equal(e.Lyrics) {
 			out = append(out, k)
 		}
@@ -1786,17 +1786,17 @@ func songMachineTranslationMates(key string) []string {
 // borrowSongMachineTranslationLocked:key 没有可用译文、同一首歌里有歌词一样、目标语言一样的机翻时抄过来,返回抄没抄。
 // 调用方持 enrichMu。
 func borrowSongMachineTranslationLocked(key, target string) bool {
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	if !ok || target == "" || e.Instrumental || translationUsable(e, target) {
 		return false
 	}
 	for _, k := range songMachineTranslationMates(key) {
-		x := enrichCache[k]
+		x := enrichCache.at(k)
 		if x.LyricsTr.IsZero() || x.LyricsTrSource != lyricsTrSourceMachine || x.LyricsTrLang != target || !translationUsable(x, target) {
 			continue
 		}
 		songCopyMachineTranslation(&e, x, target)
-		enrichCache[key] = e
+		enrichCache.set(key, e)
 		enrichDirty = true
 		log.Printf("translate: %s borrowed the machine translation of %s (same song, same lyrics)", key, k)
 		return true
@@ -1807,15 +1807,15 @@ func borrowSongMachineTranslationLocked(key, target string) bool {
 // shareSongMachineTranslationLocked:key 刚翻成机翻,填给同一首歌里歌词一样、还没有可用译文、没标纯音乐的写法,返回填了的。
 // 调用方持 enrichMu。
 func shareSongMachineTranslationLocked(key, target string) []string {
-	src := enrichCache[key]
+	src := enrichCache.at(key)
 	var changed []string
 	for _, k := range songMachineTranslationMates(key) {
-		x := enrichCache[k]
+		x := enrichCache.at(k)
 		if x.Instrumental || translationUsable(x, target) {
 			continue
 		}
 		songCopyMachineTranslation(&x, src, target)
-		enrichCache[k] = x
+		enrichCache.set(k, x)
 		changed = append(changed, k)
 	}
 	if len(changed) > 0 {

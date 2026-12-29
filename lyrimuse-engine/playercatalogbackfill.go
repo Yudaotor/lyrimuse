@@ -33,7 +33,7 @@ func backfillPlayerAlbumIDsFromClientCache() int {
 	type want struct{ key, bundleID, id, album string }
 	enrichMu.Lock()
 	var wants []want
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		_, _, album := splitEnrichKey(k)
 		if e.SpotifyAlbumID == "" && len(e.SpotifyTrackID) == 22 {
 			wants = append(wants, want{k, spotifyBundleID, e.SpotifyTrackID, album})
@@ -98,12 +98,12 @@ func backfillPlayerAlbumIDsFromClientCache() int {
 	var changed []string
 	enrichMu.Lock()
 	for _, f := range fills {
-		e, ok := enrichCache[f.key]
+		e, ok := enrichCache.get(f.key)
 		if !ok || (f.bundleID == spotifyBundleID && e.SpotifyAlbumID != "") || (f.bundleID == amazonMusicBundleID && e.AmazonAlbumASIN != "") {
 			continue
 		}
 		if applyPlayerCatalogIDsLocked(&e, f.bundleID, f.ids) {
-			enrichCache[f.key] = e
+			enrichCache.set(f.key, e)
 			noteEnrichPendingLocked(f.key)
 			changed = append(changed, f.key)
 		}
@@ -129,7 +129,7 @@ func backfillNeteasePlayerSongsFromHistory(ctx context.Context) int {
 	}
 	enrichMu.Lock()
 	var wants []want
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if !slices.Contains(e.Players, neteaseMusicBundleID) {
 			continue
 		}
@@ -191,7 +191,7 @@ func backfillNeteasePlayerSongsFromHistory(ctx context.Context) int {
 	var changed []string
 	enrichMu.Lock()
 	for _, f := range fills {
-		e, ok := enrichCache[f.key]
+		e, ok := enrichCache.get(f.key)
 		if !ok {
 			continue
 		}
@@ -199,7 +199,7 @@ func backfillNeteasePlayerSongsFromHistory(ctx context.Context) int {
 			continue
 		}
 		if notePlayerSongLocked(&e, neteaseMusicBundleID, f.songID, f.albumID) {
-			enrichCache[f.key] = e
+			enrichCache.set(f.key, e)
 			noteEnrichPendingLocked(f.key)
 			changed = append(changed, f.key)
 		}
@@ -225,7 +225,7 @@ func backfillKugouPlayerSongsFromLibrary() int {
 	}
 	enrichMu.Lock()
 	var wants []want
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if !slices.Contains(e.Players, kugouMusicBundleID) || e.PlayerSongIDs[kugouMusicBundleID] != "" {
 			continue
 		}
@@ -279,12 +279,12 @@ func backfillKugouPlayerSongsFromLibrary() int {
 	var changed []string
 	enrichMu.Lock()
 	for _, f := range fills {
-		e, ok := enrichCache[f.key]
+		e, ok := enrichCache.get(f.key)
 		if !ok || e.PlayerSongIDs[kugouMusicBundleID] != "" {
 			continue
 		}
 		if notePlayerSongLocked(&e, kugouMusicBundleID, f.songID, f.albumID) {
-			enrichCache[f.key] = e
+			enrichCache.set(f.key, e)
 			noteEnrichPendingLocked(f.key)
 			changed = append(changed, f.key)
 		}

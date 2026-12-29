@@ -16,7 +16,7 @@ import (
 // lyricproviderlocal_test.go)。本机数据全是用例在临时目录里造的。见 09 章决策 395。
 
 // localParityEnrichCache 把歌词缓存换成 entries(测完换回),几路本机来源按缓存条目里存的编号认这一首。
-func localParityEnrichCache(t *testing.T, entries map[string]enrichEntry) {
+func localParityEnrichCache(t *testing.T, entries enrichMap) {
 	t.Helper()
 	enrichMu.Lock()
 	saved := enrichCache
@@ -88,9 +88,9 @@ func (d spotifyParityData) prepare(artist, title, album string) func(t *testing.
 				t.Fatal(err)
 			}
 		}
-		entries := map[string]enrichEntry{}
+		entries := newEnrichMap(0)
 		if d.cacheAlbum != "" {
-			entries[enrichKey(artist, title, d.cacheAlbum)] = enrichEntry{SpotifyTrackID: id}
+			entries.set(enrichKey(artist, title, d.cacheAlbum), enrichEntry{SpotifyTrackID: id})
 		}
 		localParityEnrichCache(t, entries)
 		enrichMu.Lock()
@@ -284,9 +284,9 @@ func (d amazonParityData) prepare(artist, title string) func(t *testing.T) {
 		if d.goneData {
 			amazonLocalStorageOverride, amazonHammerCacheOverride = localStorage+"-gone", hammer+"-gone"
 		}
-		entries := map[string]enrichEntry{}
+		entries := newEnrichMap(0)
 		for album, asin := range d.cached {
-			entries[enrichKey(artist, title, album)] = enrichEntry{AmazonURL: amazonTrackURL("asin://" + asin)}
+			entries.set(enrichKey(artist, title, album), enrichEntry{AmazonURL: amazonTrackURL("asin://" + asin)})
 		}
 		localParityEnrichCache(t, entries)
 		amazonCachedASINsMu.Lock()
@@ -750,11 +750,11 @@ func TestLXMusicLocalProviderMatchesHandwrittenRead(t *testing.T) {
 // ---- 导入库 ----
 
 // importParityRecords 往这一趟的导入库里存几条;cache 非 nil 时歌词缓存换成它(按时长挑变体那条 key 要读)。
-func importParityRecords(cache map[string]enrichEntry, recs ...importedLyricsRecord) func(t *testing.T) {
+func importParityRecords(cache enrichMap, recs ...importedLyricsRecord) func(t *testing.T) {
 	return func(t *testing.T) {
 		t.Helper()
-		if cache == nil {
-			cache = map[string]enrichEntry{}
+		if cache.isNil() {
+			cache = newEnrichMap(0)
 		}
 		localParityEnrichCache(t, cache)
 		if len(recs) == 0 {
@@ -775,7 +775,7 @@ func TestImportLibraryProviderMatchesHandwrittenRead(t *testing.T) {
 	}
 	plain := importedLyricsRecord{Key: enrichKey(artist, title, album), Lyrics: lyr}
 	bySong := importedLyricsRecord{Lyrics: lrcBodyEn(4, 6), Identities: []importedIdentity{{Artist: "Nobody Here", Title: "No Such Song"}}}
-	variants := map[string]enrichEntry{"C|Live|Album": {DurationSecs: 200}, "C|Live~dur2|Album": {DurationSecs: 300}}
+	variants := enrichMapOf(map[string]enrichEntry{"C|Live|Album": {DurationSecs: 200}, "C|Live~dur2|Album": {DurationSecs: 300}})
 	promoArtist, promoTitle, promoAlbum, promoCtx := localPromoQuery(t, "如果可以")
 	lyricsAre := func(want string) func(t *testing.T, r lyricSourceResult) {
 		return func(t *testing.T, r lyricSourceResult) {
@@ -788,7 +788,7 @@ func TestImportLibraryProviderMatchesHandwrittenRead(t *testing.T) {
 	runLocalParity(t, importLyricsSource, nil, []localParityCase{
 		{
 			name: "按这首的 key 命中:整行、逐字、译文、音译、背景人声、译文语言都交", artist: artist, title: title, album: album, durationSecs: 200,
-			prepare: importParityRecords(nil, full), present: true,
+			prepare: importParityRecords(enrichMap{}, full), present: true,
 			check: func(t *testing.T, r lyricSourceResult) {
 				want := lyricSourceResult{
 					source: importLyricsSource, lyr: lyr, yrc: full.YRC, tr: full.Tr, roma: full.Roma, bg: full.BG, trLang: "zh-Hans",
@@ -799,15 +799,15 @@ func TestImportLibraryProviderMatchesHandwrittenRead(t *testing.T) {
 				}
 			},
 		},
-		{name: "原 key 对上的不看时长", artist: artist, title: title, album: album, durationSecs: 400, prepare: importParityRecords(nil, plain), present: true, check: lyricsAre(lyr)},
-		{name: "时长没给", artist: artist, title: title, album: album, prepare: importParityRecords(nil, plain), present: true, check: lyricsAre(lyr)},
-		{name: "宽松 key 对上、时长吻合", artist: "a", title: "song", album: "ALBUM", durationSecs: 200, prepare: importParityRecords(nil, plain), present: true, check: lyricsAre(lyr)},
-		{name: "宽松 key 对上但末句超出时长:没有", artist: "a", title: "song", album: "ALBUM", durationSecs: 100, prepare: importParityRecords(nil, plain)},
-		{name: "专辑不同的另一条写法:没有", artist: artist, title: title, album: "Other Album", durationSecs: 200, prepare: importParityRecords(nil, plain)},
-		{name: "按身份存的那份:歌手歌名认得出", artist: "Nobody Here", title: "No Such Song", album: "Some Album", prepare: importParityRecords(nil, bySong), present: true, check: lyricsAre(lrcBodyEn(4, 6))},
-		{name: "按身份存的那份:时长对不上不认", artist: "Nobody Here", title: "No Such Song", durationSecs: 300, prepare: importParityRecords(nil, bySong)},
-		{name: "按身份存的那份:歌手不对不认", artist: "Somebody Else", title: "No Such Song", prepare: importParityRecords(nil, bySong)},
-		{name: "库里没有这首:没有", artist: artist, title: title, album: album, durationSecs: 200, prepare: importParityRecords(nil)},
+		{name: "原 key 对上的不看时长", artist: artist, title: title, album: album, durationSecs: 400, prepare: importParityRecords(enrichMap{}, plain), present: true, check: lyricsAre(lyr)},
+		{name: "时长没给", artist: artist, title: title, album: album, prepare: importParityRecords(enrichMap{}, plain), present: true, check: lyricsAre(lyr)},
+		{name: "宽松 key 对上、时长吻合", artist: "a", title: "song", album: "ALBUM", durationSecs: 200, prepare: importParityRecords(enrichMap{}, plain), present: true, check: lyricsAre(lyr)},
+		{name: "宽松 key 对上但末句超出时长:没有", artist: "a", title: "song", album: "ALBUM", durationSecs: 100, prepare: importParityRecords(enrichMap{}, plain)},
+		{name: "专辑不同的另一条写法:没有", artist: artist, title: title, album: "Other Album", durationSecs: 200, prepare: importParityRecords(enrichMap{}, plain)},
+		{name: "按身份存的那份:歌手歌名认得出", artist: "Nobody Here", title: "No Such Song", album: "Some Album", prepare: importParityRecords(enrichMap{}, bySong), present: true, check: lyricsAre(lrcBodyEn(4, 6))},
+		{name: "按身份存的那份:时长对不上不认", artist: "Nobody Here", title: "No Such Song", durationSecs: 300, prepare: importParityRecords(enrichMap{}, bySong)},
+		{name: "按身份存的那份:歌手不对不认", artist: "Somebody Else", title: "No Such Song", prepare: importParityRecords(enrichMap{}, bySong)},
+		{name: "库里没有这首:没有", artist: artist, title: title, album: album, durationSecs: 200, prepare: importParityRecords(enrichMap{})},
 		{
 			name: "同名两个录音:300 秒的拿「~dur2」那条自己的", artist: "C", title: "Live", album: "Album", durationSecs: 300, present: true,
 			prepare: importParityRecords(variants, importedLyricsRecord{Key: "C|Live|Album", Lyrics: lrcBodyEn(20, 9)}, importedLyricsRecord{Key: "C|Live~dur2|Album", Lyrics: lrcBodyEn(28, 10)}),
@@ -825,7 +825,7 @@ func TestImportLibraryProviderMatchesHandwrittenRead(t *testing.T) {
 		{
 			name: "导入库的索引损坏:没有", artist: artist, title: title, album: album, durationSecs: 200,
 			prepare: func(t *testing.T) {
-				importParityRecords(nil, plain)(t)
+				importParityRecords(enrichMap{}, plain)(t)
 				entries, err := os.ReadDir(importedLyricsDir())
 				if err != nil || len(entries) == 0 {
 					t.Fatalf("导入库目录里应有文件:%v %v", entries, err)
@@ -840,7 +840,7 @@ func TestImportLibraryProviderMatchesHandwrittenRead(t *testing.T) {
 		{
 			name: "不看播放器:用 KKBOX 放时照样读", artist: artist, title: title, album: album, durationSecs: 200, present: true,
 			prepare: func(t *testing.T) {
-				importParityRecords(nil, plain)(t)
+				importParityRecords(enrichMap{}, plain)(t)
 				setNativeLyricSourcesForPlayer(kkboxBundleID)
 				t.Cleanup(func() { setNativeLyricSourcesForPlayer("") })
 			},
@@ -848,7 +848,7 @@ func TestImportLibraryProviderMatchesHandwrittenRead(t *testing.T) {
 		},
 		{
 			name: "按播放器原样标签认,不按检索词", ctx: promoCtx, artist: promoArtist, title: promoTitle, album: promoAlbum, durationSecs: 200, present: true,
-			prepare: importParityRecords(nil, importedLyricsRecord{Key: enrichKey("韋禮安", localPromoTitle, "如果可以"), Lyrics: lyr}),
+			prepare: importParityRecords(enrichMap{}, importedLyricsRecord{Key: enrichKey("韋禮安", localPromoTitle, "如果可以"), Lyrics: lyr}),
 			check: func(t *testing.T, r lyricSourceResult) {
 				lyricsAre(lyr)(t, r)
 				if r.matchTitle != localPromoTitle || r.matchArtist != "韋禮安" || r.matchAlbum != "如果可以" {
@@ -856,9 +856,9 @@ func TestImportLibraryProviderMatchesHandwrittenRead(t *testing.T) {
 				}
 			},
 		},
-		{name: "别名轮不读", ctx: localAliasRound, artist: artist, title: title, album: album, durationSecs: 200, prepare: importParityRecords(nil, plain)},
-		{name: "带「只查这些源」名单的首轮照样读", ctx: localOnlyListRound, artist: artist, title: title, album: album, durationSecs: 200, prepare: importParityRecords(nil, plain), present: true, check: lyricsAre(lyr)},
-		{name: "别的歌那一轮照样读", ctx: localOtherTrackRound, artist: artist, title: title, album: album, durationSecs: 200, prepare: importParityRecords(nil, plain), present: true, check: lyricsAre(lyr)},
-		{name: "手动搜索照样读", ctx: localManualRound, artist: artist, title: title, album: album, durationSecs: 200, prepare: importParityRecords(nil, plain), present: true, check: lyricsAre(lyr)},
+		{name: "别名轮不读", ctx: localAliasRound, artist: artist, title: title, album: album, durationSecs: 200, prepare: importParityRecords(enrichMap{}, plain)},
+		{name: "带「只查这些源」名单的首轮照样读", ctx: localOnlyListRound, artist: artist, title: title, album: album, durationSecs: 200, prepare: importParityRecords(enrichMap{}, plain), present: true, check: lyricsAre(lyr)},
+		{name: "别的歌那一轮照样读", ctx: localOtherTrackRound, artist: artist, title: title, album: album, durationSecs: 200, prepare: importParityRecords(enrichMap{}, plain), present: true, check: lyricsAre(lyr)},
+		{name: "手动搜索照样读", ctx: localManualRound, artist: artist, title: title, album: album, durationSecs: 200, prepare: importParityRecords(enrichMap{}, plain), present: true, check: lyricsAre(lyr)},
 	})
 }

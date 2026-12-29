@@ -71,7 +71,7 @@ func refetchLyricsFromRecord(key, artist, title, album string, durationSecs floa
 		enrichMu.Unlock()
 	}()
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	needed := ok && needsLyricsRefetch(e)
 	enrichMu.Unlock()
 	if !needed {
@@ -95,7 +95,7 @@ func refetchLyricsFromRecord(key, artist, title, album string, durationSecs floa
 	}
 
 	enrichMu.Lock()
-	cur, ok := enrichCache[key]
+	cur, ok := enrichCache.get(key)
 	// 取词这段时间里正文被换了(重新选源、用户编辑),或者已经有人补过,取回来的不再对应它。
 	if !ok || !cur.Lyrics.Equal(e.Lyrics) || !cur.LyricsYRC.Equal(e.LyricsYRC) || cur.LyricsSource != e.LyricsSource || cur.LyricsRefetch != rec {
 		enrichMu.Unlock()
@@ -115,7 +115,7 @@ func refetchLyricsFromRecord(key, artist, title, album string, durationSecs floa
 	}
 	cur.LyricsBGChecked = lyricsBGParserVersion
 	cur.LyricsRefetch.Revision = max(rec.Revision, revision)
-	enrichCache[key] = cur
+	enrichCache.set(key, cur)
 	enrichDirty = true
 	// 必须先解锁:requestEnrichSaveFor 可能当场保存,保存要取 enrichMu。
 	enrichMu.Unlock()

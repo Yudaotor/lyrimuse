@@ -186,11 +186,11 @@ func TestLowConfidenceOtherRecordingResolvePaths(t *testing.T) {
 		resetDeezerCacheForTest(t)
 		key := enrichKey(rescoreTestArtist, "Cut Song", "Some Album")
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: {TS: 1}}
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: {TS: 1}})
 		enrichMu.Unlock()
 		retryLyricsUpgrade(context.Background(), key, rescoreTestArtist, "Cut Song", "Some Album", 400, true)
 		enrichMu.Lock()
-		e = enrichCache[key]
+		e = enrichCache.at(key)
 		enrichMu.Unlock()
 		check("补空", e, c.wantTimed)
 	}
@@ -244,17 +244,17 @@ func TestDemoteLowConfidenceLyrics(t *testing.T) {
 		}
 		return entry(score, d)
 	}
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"a|超长高分|b": overrunEntry(282, 20, 20), "a|只超一点|b": overrunEntry(282, 33, 33), "a|超长自报不符|b": overrunEntry(282, 20, 25),
 		"a|另一录音|b": entry(1, dec("lrclib", 1, other)), "a|早先那一轮|b": older, "a|原来有纯文本|b": withPlain,
 		"a|尾奏长|b": entry(1, dec("lrclib", 1, tail)), "a|高分|b": entry(300, dec("lrclib", 300, other)),
 		"a|条目分数高过底分|b": entry(300, dec("lrclib", 1, other)),
 		"a|锁定|b":       manual, "a|选定来源|b": chosen, "a|纯音乐|b": inst, "a|校准过|b": entry(1, dec("lrclib", 1, other)),
 		"a|没判决|b": entry(1, nil), "a|冠军是别家|b": entry(1, dec("deezer", 1, other)),
-	}
+	})
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -269,8 +269,8 @@ func TestDemoteLowConfidenceLyrics(t *testing.T) {
 	plain := untimedLyricsText(lowConfidenceBody)
 	wantPlain := map[string]string{"a|另一录音|b": plain, "a|早先那一轮|b": plain, "a|原来有纯文本|b": "old\nplain\ntext", "a|超长高分|b": plain}
 	enrichMu.Lock()
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		if want, ok := wantPlain[k]; ok {
 			if !e.Lyrics.IsZero() || e.LyricsSource != "" || e.LyricsDecision != nil || e.LyricsScore != 0 || !e.LyricsYRC.IsZero() {
 				t.Errorf("%s 带时间轴的那一族应清掉,得到 source=%q lyrics=%v", k, e.LyricsSource, !e.Lyrics.IsZero())
@@ -303,12 +303,12 @@ func TestDemoteLowConfidenceLyrics(t *testing.T) {
 		t.Error("main.go 应在 resetCreditOnlyLyrics 之后、exportLyricsFiles 之前跑 demoteLowConfidenceLyrics")
 	}
 	enrichMu.Lock()
-	enrichCache["a|新来的|b"] = entry(1, dec("lrclib", 1, other))
+	enrichCache.set("a|新来的|b", entry(1, dec("lrclib", 1, other)))
 	enrichMu.Unlock()
 	demoteLowConfidenceLyrics()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if enrichCache["a|新来的|b"].LyricsSource != "lrclib" {
+	if enrichCache.at("a|新来的|b").LyricsSource != "lrclib" {
 		t.Error("记了水位之后不该再改")
 	}
 }

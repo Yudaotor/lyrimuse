@@ -603,7 +603,7 @@ func writebackPadding(audioBytes int64) int {
 // 只写文字。标了纯音乐的不写。要注明出处的带上出处(lyricsCreditRecord.inSongFile)。交回的是 normalizeWritebackLyrics 之后的正文。调用方不持 enrichMu。
 func lyricsWritebackText(key string, plain bool) (string, error) {
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	enrichMu.Unlock()
 	if !ok || e.Instrumental {
 		return "", wbErr(wbErrNoLyrics, nil)

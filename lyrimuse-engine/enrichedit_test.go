@@ -10,7 +10,7 @@ import (
 )
 
 // setUpEnrichEditTest 准备一个临时配置目录(缓存、歌词目录、废纸篓),测试结束全部还原。
-func setUpEnrichEditTest(t *testing.T, entries map[string]enrichEntry) (lyrics, trash string) {
+func setUpEnrichEditTest(t *testing.T, entries enrichMap) (lyrics, trash string) {
 	t.Helper()
 	resetFeaturesForTest(t)
 	setFeatures(featureFlags{})
@@ -46,7 +46,7 @@ func cacheEntry(t *testing.T, key string) (enrichEntry, bool) {
 	t.Helper()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	return e, ok
 }
 
@@ -55,10 +55,10 @@ func strPtr(s string) *string { return &s }
 var editKey = enrichKey("Edit Artist", "Edit Song", "Edit Album")
 
 func TestSaveEditClearsTranslationBookkeepingWhenTranslationChanges(t *testing.T) {
-	setUpEnrichEditTest(t, map[string]enrichEntry{editKey: {
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{editKey: {
 		Lyrics: bt("[00:01.00]old"), LyricsTr: bt("[00:01.00]旧译文"), LyricsTrLang: "en", LyricsTrSource: "machine",
 		TranslationTS: 123, TranslationRetryCount: 2,
-	}})
+	}}))
 	res := applyEnrichEdit(enrichEditRequest{Op: "save_edit", Key: editKey, Lyrics: "[00:01.00]old", Tr: "[00:01.00]新译文"})
 	if !res.OK {
 		t.Fatalf("res=%+v", res)
@@ -70,7 +70,7 @@ func TestSaveEditClearsTranslationBookkeepingWhenTranslationChanges(t *testing.T
 
 	e.LyricsTrLang = "zh"
 	enrichMu.Lock()
-	enrichCache[editKey] = e
+	enrichCache.set(editKey, e)
 	enrichMu.Unlock()
 	applyEnrichEdit(enrichEditRequest{Op: "save_edit", Key: editKey, Lyrics: "[00:01.00]changed", Tr: "[00:01.00]新译文"})
 	if e, _ := cacheEntry(t, editKey); e.LyricsTrLang != "zh" {
@@ -79,7 +79,7 @@ func TestSaveEditClearsTranslationBookkeepingWhenTranslationChanges(t *testing.T
 }
 
 func TestSaveEditDropsRomanizationThatDescribesOldLyrics(t *testing.T) {
-	setUpEnrichEditTest(t, map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]旧"), LyricsRoma: bt("[00:01.00]kyu")}})
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]旧"), LyricsRoma: bt("[00:01.00]kyu")}}))
 	applyEnrichEdit(enrichEditRequest{Op: "save_edit", Key: editKey, Lyrics: "[00:01.00]新", Roma: "[00:01.00]kyu"})
 	if e, _ := cacheEntry(t, editKey); !e.LyricsRoma.IsZero() {
 		t.Errorf("正文改了、罗马音原样交回,应清掉 got %q", e.LyricsRoma)
@@ -91,10 +91,10 @@ func TestSaveEditDropsRomanizationThatDescribesOldLyrics(t *testing.T) {
 }
 
 func TestSaveEditOptionalFields(t *testing.T) {
-	setUpEnrichEditTest(t, map[string]enrichEntry{editKey: {
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{editKey: {
 		Lyrics: bt("[00:01.00]x"), LyricsYRC: bt("yrc-old"), LyricsSourceChoice: "qq", LyricsScore: 5, LyricsScoringVersion: 3,
 		LyricsSource: "qq", ManualPickSHA: "abc",
-	}})
+	}}))
 	// 可选字段都不传:source_choice / yrc / 打分都不动;source 为空 = 清掉;指纹清掉。
 	applyEnrichEdit(enrichEditRequest{Op: "save_edit", Key: editKey, Lyrics: "[00:01.00]y", MarkManual: true})
 	e, _ := cacheEntry(t, editKey)
@@ -124,7 +124,7 @@ func TestSaveEditOptionalFields(t *testing.T) {
 
 // 保存之后:存盘、导出的歌词文件带 [manual:1] 头。
 func TestSaveEditPersistsAndExports(t *testing.T) {
-	lyrics, _ := setUpEnrichEditTest(t, map[string]enrichEntry{})
+	lyrics, _ := setUpEnrichEditTest(t, newEnrichMap(0))
 	res := applyEnrichEdit(enrichEditRequest{Op: "save_edit", Key: editKey, Lyrics: "[00:01.00]hello", MarkManual: true, Source: "manual"})
 	if !res.OK || res.Changed != 1 {
 		t.Fatalf("res=%+v", res)
@@ -147,11 +147,11 @@ func TestSetManualLockFlipsOnlyOriginalPicks(t *testing.T) {
 	stillOriginal := enrichKey("A", "Original", "X")
 	replaced := enrichKey("A", "Replaced", "X")
 	never := enrichKey("A", "Never", "X")
-	lyrics, _ := setUpEnrichEditTest(t, map[string]enrichEntry{
+	lyrics, _ := setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{
 		stillOriginal: {Lyrics: bt(picked), ManualPickSHA: manualPickFingerprint(picked)},
 		replaced:      {Lyrics: bt("[00:01.00]auto upgraded"), ManualPickSHA: manualPickFingerprint(picked)},
 		never:         {Lyrics: bt(picked)},
-	})
+	}))
 	res := applyEnrichEdit(enrichEditRequest{Op: "set_manual_lock", Value: true})
 	if res.Changed != 1 {
 		t.Fatalf("只有指纹对得上的那条该翻 changed=%d", res.Changed)
@@ -177,11 +177,11 @@ func TestCountManualLockMatchesSetWithoutChanging(t *testing.T) {
 	locked := enrichKey("A", "Locked", "X")
 	unlocked := enrichKey("A", "Unlocked", "X")
 	replaced := enrichKey("A", "Replaced", "X")
-	setUpEnrichEditTest(t, map[string]enrichEntry{
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{
 		locked:   {Lyrics: bt(picked), ManualPickSHA: manualPickFingerprint(picked), ManualLyrics: true},
 		unlocked: {Lyrics: bt(picked), ManualPickSHA: manualPickFingerprint(picked)},
 		replaced: {Lyrics: bt("[00:01.00]auto upgraded"), ManualPickSHA: manualPickFingerprint(picked), ManualLyrics: true},
-	})
+	}))
 	for _, locking := range []bool{false, true} {
 		if res := applyEnrichEdit(enrichEditRequest{Op: "count_manual_lock", Value: locking}); !res.OK || res.Changed != 1 {
 			t.Errorf("locking=%v: 只有指纹对得上、状态跟目标相反的那一首 res=%+v", locking, res)
@@ -208,10 +208,10 @@ func TestCountManualLockMatchesSetWithoutChanging(t *testing.T) {
 // 多选「全部标为纯音乐」一次请求带一串 key:在缓存里的都改,不在的跳过,一首都没改成(要标上)时才报错;单个 key 的行为不变。
 func TestSetInstrumentalAcceptsKeys(t *testing.T) {
 	other := enrichKey("Other", "Song", "Album")
-	setUpEnrichEditTest(t, map[string]enrichEntry{
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{
 		editKey: {Lyrics: bt("[00:01.00]x")},
 		other:   {},
-	})
+	}))
 	res := applyEnrichEdit(enrichEditRequest{Op: "set_instrumental", Keys: []string{editKey, other, "No|Such|Key"}, Value: true})
 	if !res.OK || res.Changed != 2 {
 		t.Fatalf("在缓存里的两首都该标上、不在的跳过 res=%+v", res)
@@ -237,10 +237,10 @@ func TestSetInstrumentalAcceptsKeys(t *testing.T) {
 
 func TestDeleteTrashesFilesAndSkipsUnknownKeys(t *testing.T) {
 	other := enrichKey("Other", "Song", "Album")
-	lyrics, trash := setUpEnrichEditTest(t, map[string]enrichEntry{
+	lyrics, trash := setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{
 		editKey: {Lyrics: bt("[00:01.00]bye")},
 		other:   {Lyrics: bt("[00:01.00]stay")},
-	})
+	}))
 	exportLyricsFiles()
 	res := applyEnrichEdit(enrichEditRequest{Op: "delete", Keys: []string{editKey, "No|Such|Key"}})
 	if !res.OK || res.Changed != 1 {
@@ -263,10 +263,10 @@ func TestDeleteTrashesFilesAndSkipsUnknownKeys(t *testing.T) {
 // 正文存成空的:条目留着,导出过的歌词文件挪进废纸篓,下次启动导入不把正文导回来。见 11 章决策 158。
 func TestSaveEditEmptyLyricsTrashesExportedFiles(t *testing.T) {
 	other := enrichKey("Other", "Song", "Album")
-	lyrics, trash := setUpEnrichEditTest(t, map[string]enrichEntry{
+	lyrics, trash := setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{
 		editKey: {Lyrics: bt("[00:01.00]old"), LyricsTr: bt("[00:01.00]旧")},
 		other:   {Lyrics: bt("[00:01.00]stay")},
-	})
+	}))
 	exportLyricsFiles()
 	name := "Edit Artist - Edit Song - Edit Album.lrc"
 	if _, err := os.Stat(filepath.Join(lyrics, name)); err != nil {
@@ -302,7 +302,7 @@ func TestSaveEditEmptyLyricsTrashesExportedFiles(t *testing.T) {
 }
 
 func TestClearAllEmptiesCacheAndLyricsFilesOnly(t *testing.T) {
-	lyrics, _ := setUpEnrichEditTest(t, map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]x")}})
+	lyrics, _ := setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]x")}}))
 	exportLyricsFiles()
 	if err := os.WriteFile(filepath.Join(lyrics, "notes.txt"), []byte("mine"), 0o644); err != nil {
 		t.Fatal(err)
@@ -312,7 +312,7 @@ func TestClearAllEmptiesCacheAndLyricsFilesOnly(t *testing.T) {
 		t.Fatalf("res=%+v", res)
 	}
 	enrichMu.Lock()
-	n := len(enrichCache)
+	n := enrichCache.size()
 	enrichMu.Unlock()
 	if n != 0 {
 		t.Errorf("缓存应清空 剩 %d", n)
@@ -330,7 +330,7 @@ func TestClearAllEmptiesCacheAndLyricsFilesOnly(t *testing.T) {
 }
 
 func TestAdoptRestoreImportsLyricsFiles(t *testing.T) {
-	lyrics, _ := setUpEnrichEditTest(t, map[string]enrichEntry{})
+	lyrics, _ := setUpEnrichEditTest(t, newEnrichMap(0))
 	enrichRestorePath = ""
 	file := lyricsFileHeader("Restored", "Song", "Album", "", false, lyricsCreditRecord{}) + "[00:01.00]restored line"
 	if err := os.WriteFile(filepath.Join(lyrics, "Restored - Song - Album.lrc"), []byte(file), 0o644); err != nil {
@@ -347,7 +347,7 @@ func TestAdoptRestoreImportsLyricsFiles(t *testing.T) {
 
 // 请求目录:处理完删请求、写结果;太老的请求不执行;坏请求回一个带错误的结果。
 func TestProcessEnrichEditRequests(t *testing.T) {
-	setUpEnrichEditTest(t, map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]x")}})
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]x")}}))
 	enrichEditDir = t.TempDir()
 	write := func(name, body string, age time.Duration) {
 		path := filepath.Join(enrichEditDir, name)
@@ -416,7 +416,7 @@ func TestManualPickShouldFlip(t *testing.T) {
 // 超长 key 在加长度上限之前导出过截断前的长文件名,删除时也要一起挪走,不然下次启动被导入复活。
 func TestDeleteAlsoTrashesUntruncatedLegacyFile(t *testing.T) {
 	longKey := strings.Repeat("A", 140) + "|" + strings.Repeat("B", 60) + "|专辑"
-	lyrics, _ := setUpEnrichEditTest(t, map[string]enrichEntry{longKey: {Lyrics: bt("[00:01.00]x")}})
+	lyrics, _ := setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{longKey: {Lyrics: bt("[00:01.00]x")}}))
 	artist, title, album := splitEnrichKey(longKey)
 	legacy := filepath.Join(lyrics, sanitizeLyricsFilenameUntruncated(longKey)+".lrc")
 	if err := os.WriteFile(legacy, []byte(lyricsFileHeader(artist, title, album, "", false, lyricsCreditRecord{})+"[00:01.00]x"), 0o644); err != nil {
@@ -432,7 +432,7 @@ func TestDeleteAlsoTrashesUntruncatedLegacyFile(t *testing.T) {
 // 整条盖回去,把标记冲掉。
 func TestSetInstrumentalMarksEveryKeyEdited(t *testing.T) {
 	other := enrichKey("Other", "Song", "Album")
-	setUpEnrichEditTest(t, map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]x")}, other: {}})
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]x")}, other: {}}))
 	cancelled := map[string]bool{}
 	enrichMu.Lock()
 	stamp := enrichEditStampLocked()
@@ -464,7 +464,7 @@ func TestSetInstrumentalMarksEveryKeyEdited(t *testing.T) {
 // 请求目录:先改名认领再执行。认领之后进程退了留下的那条不再当待办执行(App 早已报了失败),过期之后清掉;
 // 正常处理完不留认领文件。
 func TestProcessEnrichEditRequestsClaimsBeforeRunning(t *testing.T) {
-	setUpEnrichEditTest(t, map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]x")}})
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]x")}}))
 	enrichEditDir = t.TempDir()
 	write := func(name, body string, age time.Duration) {
 		path := filepath.Join(enrichEditDir, name)

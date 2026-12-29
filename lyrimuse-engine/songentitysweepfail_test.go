@@ -45,7 +45,7 @@ func TestRunISRCSweepJobsRetriesThenGivesUpPerStorefront(t *testing.T) {
 
 // 正在放的那首当场补号只问一次 Apple,没问成隔 isrcPlaybackRetry 再试,不在后台连着重问。
 func TestPlaybackISRCJobAsksAppleOnce(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{"A|Song|B": {AppleURL: "https://music.apple.com/cn/album/x/1?i=2", DurationSecs: 200}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{"A|Song|B": {AppleURL: "https://music.apple.com/cn/album/x/1?i=2", DurationSecs: 200}}))
 	saved := isrcSweepLiveDeps
 	t.Cleanup(func() { isrcSweepLiveDeps = saved })
 	calls := 0

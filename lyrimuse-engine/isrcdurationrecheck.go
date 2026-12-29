@@ -111,11 +111,11 @@ func migrateISRCDurationRecheck(readBackups func() []map[string]isrcBackupEntry)
 	known := isrcMergeBackupDurations(readBackups())
 	enrichMu.Lock()
 	n := 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if !recheckISRCDurations(k, &e, known) {
 			continue
 		}
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		n++
 		log.Printf("isrc: %q codes recorded at another duration demoted to searched (%.1fs, lyrics chosen at %.1fs)",
 			k, e.DurationSecs, e.ResolvedDurationSecs)

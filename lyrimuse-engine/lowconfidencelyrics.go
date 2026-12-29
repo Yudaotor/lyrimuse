@@ -144,7 +144,7 @@ func demoteLowConfidenceLyrics() {
 	pins := lyricsPinnedKeys() // 读文件,不能压在 enrichMu 里(见 lyricsPinnedKeys 头注)
 	var list []lyricsResetPending
 	enrichMu.Lock()
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if lowConfidenceDemoteCandidate(e, pins[k]) {
 			list = append(list, lyricsResetPending{k, e})
 		}
@@ -160,7 +160,7 @@ func demoteLowConfidenceLyrics() {
 	plain := 0
 	enrichMu.Lock()
 	for _, k := range hit {
-		e, ok := enrichCache[k]
+		e, ok := enrichCache.get(k)
 		if !ok || !lowConfidenceDemoteCandidate(e, pins[k]) {
 			continue
 		}
@@ -173,7 +173,7 @@ func demoteLowConfidenceLyrics() {
 		if !e.PlainLyrics.IsZero() {
 			plain++
 		}
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		demoted = append(demoted, k)
 	}
 	if len(demoted) > 0 {

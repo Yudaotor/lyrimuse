@@ -96,7 +96,7 @@ func TestSaveEnrichPendingBatchDefersUnlessPendingFull(t *testing.T) {
 	path := withDeferredEnrichSaves(t)
 	playing, other := "甲|歌1|专辑1", "乙|歌2|专辑2"
 	enrichPlayingKey.Store(&playing)
-	withEnrichCache(t, map[string]enrichEntry{playing: {SpotifyAlbumID: "x"}, other: {SpotifyAlbumID: "y"}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{playing: {SpotifyAlbumID: "x"}, other: {SpotifyAlbumID: "y"}}))
 	enrichMu.Lock()
 	enrichPendingKeys[playing], enrichPendingKeys[other] = 1, 2
 	enrichDirty = true
@@ -187,7 +187,7 @@ func TestBackfillPlayerAlbumIDsFromClientCache(t *testing.T) {
 	album1, _ := testSpotifyID(100)
 	track2, _ := testSpotifyID(2)
 	asinURL := amazonTrackURL("asin://B0TESTAAA2")
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"甲|歌1|专辑1":      {Players: []string{spotifyBundleID}, SpotifyTrackID: track1},
 		"甲|歌1|专辑1 ~ 已有": {Players: []string{spotifyBundleID}, SpotifyTrackID: track1, SpotifyAlbumID: "keepkeepkeepkeepkeep12"},
 		"甲|歌2|专辑1":      {Players: []string{spotifyBundleID}, SpotifyTrackID: track2},
@@ -196,34 +196,34 @@ func TestBackfillPlayerAlbumIDsFromClientCache(t *testing.T) {
 		"别人|没缓存|专辑": {AmazonURL: amazonTrackURL("asin://B0NOTHERE1")},
 		"Ella Langley & Morgan Wallen|I Can't Love You Anymore (Bad)|I Can't Love You Anymore": {AmazonURL: amazonTrackURL("asin://B0TESTBAD1")},
 		"ella langley|i cant love you anymore|x":                                               {AmazonURL: asinURL, Reported: map[string]reportedName{amazonMusicBundleID: {Title: "I Can't Love You Anymore [Explicit]", Artist: "Ella Langley & Morgan Wallen", Album: "I Can't Love You Anymore"}}},
-	})
+	}))
 	if n := backfillPlayerAlbumIDsFromClientCache(); n != 3 {
 		t.Errorf("补了 %d 条", n)
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["甲|歌1|专辑1"]; e.SpotifyAlbumID != album1 {
+	if e := enrichCache.at("甲|歌1|专辑1"); e.SpotifyAlbumID != album1 {
 		t.Errorf("Spotify 按曲目 id 补专辑: %+v", e)
 	}
-	if e := enrichCache["甲|歌1|专辑1 ~ 已有"]; e.SpotifyAlbumID != "keepkeepkeepkeepkeep12" {
+	if e := enrichCache.at("甲|歌1|专辑1 ~ 已有"); e.SpotifyAlbumID != "keepkeepkeepkeepkeep12" {
 		t.Errorf("已有的不动: %+v", e)
 	}
-	if e := enrichCache["甲|歌2|专辑1"]; e.SpotifyAlbumID != "" {
+	if e := enrichCache.at("甲|歌2|专辑1"); e.SpotifyAlbumID != "" {
 		t.Errorf("缓存里没有专辑字段的不补: %+v", e)
 	}
-	if e := enrichCache["Ella Langley & Morgan Wallen|I Can't Love You Anymore [Explicit]|I Can't Love You Anymore"]; e.AmazonAlbumASIN != "B0TESTALB1" || e.AmazonArtistASIN != "B0TESTART1" {
+	if e := enrichCache.at("Ella Langley & Morgan Wallen|I Can't Love You Anymore [Explicit]|I Can't Love You Anymore"); e.AmazonAlbumASIN != "B0TESTALB1" || e.AmazonArtistASIN != "B0TESTART1" {
 		t.Errorf("Amazon 按 ASIN 补专辑、歌手: %+v", e)
 	}
-	if e := enrichCache["ella langley|i cant love you anymore|x"]; e.AmazonAlbumASIN != "B0TESTALB1" {
+	if e := enrichCache.at("ella langley|i cant love you anymore|x"); e.AmazonAlbumASIN != "B0TESTALB1" {
 		t.Errorf("报过原样写法的按原样的专辑名比: %+v", e)
 	}
-	if e := enrichCache["Ella Langley & Morgan Wallen|I Can't Love You Anymore [Explicit]|Different Album"]; e.AmazonAlbumASIN != "" {
+	if e := enrichCache.at("Ella Langley & Morgan Wallen|I Can't Love You Anymore [Explicit]|Different Album"); e.AmazonAlbumASIN != "" {
 		t.Errorf("专辑名对不上的不补: %+v", e)
 	}
-	if e := enrichCache["别人|没缓存|专辑"]; e.AmazonAlbumASIN != "" {
+	if e := enrichCache.at("别人|没缓存|专辑"); e.AmazonAlbumASIN != "" {
 		t.Errorf("目录缓存里没有的不补: %+v", e)
 	}
-	if e := enrichCache["Ella Langley & Morgan Wallen|I Can't Love You Anymore (Bad)|I Can't Love You Anymore"]; e.AmazonAlbumASIN != "" {
+	if e := enrichCache.at("Ella Langley & Morgan Wallen|I Can't Love You Anymore (Bad)|I Can't Love You Anymore"); e.AmazonAlbumASIN != "" {
 		t.Errorf("专辑 ASIN 形状不对的不补: %+v", e)
 	}
 	if got := songSortedKeys(enrichPendingKeys); !slices.Equal(got, []string{
@@ -259,7 +259,7 @@ func TestBackfillNeteasePlayerSongsFromHistory(t *testing.T) {
 	playing := "甲|第一首|专辑A"
 	enrichPlayingKey.Store(&playing)
 	ne := []string{neteaseMusicBundleID}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"甲|第一首|专辑A":               {Players: ne, DurationSecs: 200},
 		"Jia & Wu|First Song|专辑A": {Players: ne, DurationSecs: 200, Reported: map[string]reportedName{neteaseMusicBundleID: {Artist: "甲", Title: "第一首"}}},
 		"乙|同名|专辑B":                {Players: ne, DurationSecs: 180},
@@ -270,28 +270,28 @@ func TestBackfillNeteasePlayerSongsFromHistory(t *testing.T) {
 		"甲|第一首|专辑A ~ 别家":          {Players: []string{appleMusicBundleID}, DurationSecs: 200},
 		"甲|第一首|专辑A ~ 长":           {Players: ne, DurationSecs: 300},
 		"庚|现场|录音室专辑":              {Players: ne, DurationSecs: 211},
-	})
+	}))
 	if n := backfillNeteasePlayerSongsFromHistory(context.Background()); n != 4 {
 		t.Errorf("补了 %d 条", n)
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for _, k := range []string{"甲|第一首|专辑A", "Jia & Wu|First Song|专辑A"} {
-		if e := enrichCache[k]; e.PlayerSongIDs[neteaseMusicBundleID] != "101" || e.PlayerAlbumIDs[neteaseMusicBundleID] != "900101" {
+		if e := enrichCache.at(k); e.PlayerSongIDs[neteaseMusicBundleID] != "101" || e.PlayerAlbumIDs[neteaseMusicBundleID] != "900101" {
 			t.Errorf("%s: %v %v", k, e.PlayerSongIDs, e.PlayerAlbumIDs)
 		}
 	}
-	if e := enrichCache["丙|别的写法|专辑D"]; e.PlayerAlbumIDs[neteaseMusicBundleID] != "900104" {
+	if e := enrichCache.at("丙|别的写法|专辑D"); e.PlayerAlbumIDs[neteaseMusicBundleID] != "900104" {
 		t.Errorf("有歌曲 id 的按 id 补专辑(写法跟历史里的歌名对不上也认): %v", e.PlayerAlbumIDs)
 	}
-	if e := enrichCache["己|无专辑|"]; e.PlayerSongIDs[neteaseMusicBundleID] != "105" || e.PlayerAlbumIDs != nil {
+	if e := enrichCache.at("己|无专辑|"); e.PlayerSongIDs[neteaseMusicBundleID] != "105" || e.PlayerAlbumIDs != nil {
 		t.Errorf("历史里专辑 id 为 0 的只记歌曲: %v %v", e.PlayerSongIDs, e.PlayerAlbumIDs)
 	}
-	if e := enrichCache["丙|有 id|专辑D ~ 已有"]; e.PlayerAlbumIDs[neteaseMusicBundleID] != "77" {
+	if e := enrichCache.at("丙|有 id|专辑D ~ 已有"); e.PlayerAlbumIDs[neteaseMusicBundleID] != "77" {
 		t.Errorf("已有的不动: %v", e.PlayerAlbumIDs)
 	}
 	for _, k := range []string{"乙|同名|专辑B", "丁|只在曲库|专辑E", "甲|第一首|专辑A ~ 别家", "甲|第一首|专辑A ~ 长", "庚|现场|录音室专辑"} {
-		if e := enrichCache[k]; e.PlayerSongIDs != nil || e.PlayerAlbumIDs != nil {
+		if e := enrichCache.at(k); e.PlayerSongIDs != nil || e.PlayerAlbumIDs != nil {
 			t.Errorf("%s 不该补: %v %v", k, e.PlayerSongIDs, e.PlayerAlbumIDs)
 		}
 	}
@@ -402,7 +402,7 @@ func TestBackfillKugouPlayerSongsFromLibrary(t *testing.T) {
 	playing := "甲|第一首|专辑"
 	enrichPlayingKey.Store(&playing)
 	kg := []string{kugouMusicBundleID}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"甲|第一首|专辑":      {Players: kg, DurationSecs: 200},
 		"Jia|First|专辑":  {Players: kg, DurationSecs: 200, Reported: map[string]reportedName{kugouMusicBundleID: {Artist: "甲", Title: "第一首"}}},
 		"乙|同名|专辑":       {Players: kg, DurationSecs: 180},
@@ -411,26 +411,26 @@ func TestBackfillKugouPlayerSongsFromLibrary(t *testing.T) {
 		"甲|第一首|专辑 ~ 别家": {Players: []string{appleMusicBundleID}, DurationSecs: 200},
 		"甲|第一首|专辑 ~ 长":  {Players: kg, DurationSecs: 300},
 		"甲|第一首|专辑 ~ 已有": {Players: kg, DurationSecs: 200, PlayerSongIDs: map[string]string{kugouMusicBundleID: "9"}},
-	})
+	}))
 	if n := backfillKugouPlayerSongsFromLibrary(); n != 3 {
 		t.Errorf("补了 %d 条", n)
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for _, k := range []string{"甲|第一首|专辑", "Jia|First|专辑"} {
-		if e := enrichCache[k]; e.PlayerSongIDs[kugouMusicBundleID] != "586000001" || e.PlayerAlbumIDs[kugouMusicBundleID] != "70001" {
+		if e := enrichCache.at(k); e.PlayerSongIDs[kugouMusicBundleID] != "586000001" || e.PlayerAlbumIDs[kugouMusicBundleID] != "70001" {
 			t.Errorf("%s: %v %v", k, e.PlayerSongIDs, e.PlayerAlbumIDs)
 		}
 	}
-	if e := enrichCache["戊|合唱|专辑"]; e.PlayerSongIDs[kugouMusicBundleID] != "586000005" || e.PlayerAlbumIDs != nil {
+	if e := enrichCache.at("戊|合唱|专辑"); e.PlayerSongIDs[kugouMusicBundleID] != "586000005" || e.PlayerAlbumIDs != nil {
 		t.Errorf("全署名里有这位歌手也认;专辑 id 为 0 的只记歌曲: %v %v", e.PlayerSongIDs, e.PlayerAlbumIDs)
 	}
 	for _, k := range []string{"乙|同名|专辑", "丙|没放过|专辑", "甲|第一首|专辑 ~ 别家", "甲|第一首|专辑 ~ 长"} {
-		if e := enrichCache[k]; e.PlayerSongIDs != nil {
+		if e := enrichCache.at(k); e.PlayerSongIDs != nil {
 			t.Errorf("%s 不该补: %v", k, e.PlayerSongIDs)
 		}
 	}
-	if e := enrichCache["甲|第一首|专辑 ~ 已有"]; e.PlayerSongIDs[kugouMusicBundleID] != "9" {
+	if e := enrichCache.at("甲|第一首|专辑 ~ 已有"); e.PlayerSongIDs[kugouMusicBundleID] != "9" {
 		t.Errorf("已有的不动: %v", e.PlayerSongIDs)
 	}
 	if got := songSortedKeys(enrichPendingKeys); !slices.Equal(got, []string{"Jia|First|专辑", "戊|合唱|专辑", "甲|第一首|专辑"}) {

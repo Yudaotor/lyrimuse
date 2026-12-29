@@ -20,7 +20,7 @@ func withTempDecisionCache(t *testing.T) string {
 	})
 	enrichMu.Lock()
 	enrichPath = filepath.Join(dir, clientName+"-enrich-cache.json")
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	enrichMu.Unlock()
 	return dir
 }
@@ -53,7 +53,7 @@ func TestSaveSplitsDecisionDetails(t *testing.T) {
 	dir := withTempDecisionCache(t)
 	d := fullDecision("first-resolve", 100, "kugou")
 	enrichMu.Lock()
-	enrichCache["王子|Purple Rain|"] = enrichEntry{Lyrics: bt("[00:01.00]x"), LyricsDecision: d, LyricsDecisionApplied: d}
+	enrichCache.set("王子|Purple Rain|", enrichEntry{Lyrics: bt("[00:01.00]x"), LyricsDecision: d, LyricsDecisionApplied: d})
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
@@ -66,16 +66,16 @@ func TestSaveSplitsDecisionDetails(t *testing.T) {
 		strings.Contains(string(raw), "sources_empty") || strings.Contains(string(raw), "sources_unanswered") {
 		t.Fatalf("main cache must not carry candidate details: %s", raw)
 	}
-	var onDisk map[string]enrichEntry
+	var onDisk enrichMap
 	if err := json.Unmarshal(raw, &onDisk); err != nil {
 		t.Fatal(err)
 	}
-	got := onDisk["王子|Purple Rain|"]
+	got := onDisk.at("王子|Purple Rain|")
 	if got.LyricsDecision == nil || got.LyricsDecision.WinnerArtist != "Prince" || got.LyricsDecision.Winner != "kugou" {
 		t.Fatalf("stripped decision keeps top-level fields + winner_artist, got %+v", got.LyricsDecision)
 	}
 	enrichMu.Lock()
-	mem := enrichCache["王子|Purple Rain|"]
+	mem := enrichCache.at("王子|Purple Rain|")
 	enrichMu.Unlock()
 	if hasDecisionDetails(mem.LyricsDecision) || mem.LyricsDecision != mem.LyricsDecisionApplied {
 		t.Fatal("in-memory entry must be the stripped one, both slots still sharing one object")
@@ -105,17 +105,17 @@ func TestSidecarKeepsAppliedDetailsWhenOnlyLatestChanges(t *testing.T) {
 	key := "a|t|b"
 	first := fullDecision("first-resolve", 100, "kugou")
 	enrichMu.Lock()
-	enrichCache[key] = enrichEntry{LyricsDecision: first, LyricsDecisionApplied: first}
+	enrichCache.set(key, enrichEntry{LyricsDecision: first, LyricsDecisionApplied: first})
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
 
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	up := fullDecision("upgrade", 200, "qq")
 	up.Applied = false
 	e.LyricsDecision = up // applied 仍是拆过的那一份(first-resolve)
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
@@ -134,12 +134,12 @@ func TestWithDecisionDetailsRehydratesByFingerprint(t *testing.T) {
 	withTempDecisionCache(t)
 	d := fullDecision("first-resolve", 100, "kugou")
 	enrichMu.Lock()
-	enrichCache["s|t|x"] = enrichEntry{LyricsDecision: d, LyricsDecisionApplied: d}
+	enrichCache.set("s|t|x", enrichEntry{LyricsDecision: d, LyricsDecisionApplied: d})
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
 	enrichMu.Lock()
-	stripped := enrichCache["s|t|x"].LyricsDecisionApplied
+	stripped := enrichCache.at("s|t|x").LyricsDecisionApplied
 	enrichMu.Unlock()
 
 	full := withDecisionDetails("s|t|x", stripped)
@@ -160,7 +160,7 @@ func TestDecisionSidecarFollowsKeys(t *testing.T) {
 	for _, k := range []string{"old|t|b", "gone|t|b"} {
 		d := fullDecision("first-resolve", 100, "qq")
 		enrichMu.Lock()
-		enrichCache[k] = enrichEntry{LyricsDecision: d, LyricsDecisionApplied: d}
+		enrichCache.set(k, enrichEntry{LyricsDecision: d, LyricsDecisionApplied: d})
 		enrichDirty = true
 		enrichMu.Unlock()
 	}
@@ -175,7 +175,7 @@ func TestDecisionSidecarFollowsKeys(t *testing.T) {
 	}
 
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{"new|t|b": {}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{"new|t|b": {}})
 	enrichMu.Unlock()
 	sweepDecisionSidecars()
 	if _, err := os.Stat(filepath.Join(sdir, decisionSidecarName("gone|t|b"))); !os.IsNotExist(err) {

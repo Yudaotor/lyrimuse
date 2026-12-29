@@ -368,11 +368,11 @@ func spotifyLocalLyricsTrackID(artist, title, album string) (id, idAlbum string)
 	prefix := legacyEnrichKey(artist, title, "")
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e, ok := enrichCache[exact]; ok && e.SpotifyTrackID != "" {
+	if e, ok := enrichCache.get(exact); ok && e.SpotifyTrackID != "" {
 		return e.SpotifyTrackID, album
 	}
 	bestKey := ""
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if e.SpotifyTrackID != "" && strings.HasPrefix(legacyOfEnrichKey(k), prefix) && (bestKey == "" || k < bestKey) {
 			bestKey, id = k, e.SpotifyTrackID
 		}

@@ -286,25 +286,25 @@ func TestJyutpingLRCStripsSpeakerLabels(t *testing.T) {
 
 func TestMigrateJyutpingSpeakerLabels(t *testing.T) {
 	old := jyutpingLRCWith(mixedLyrics, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a|旧生成|":  {Lyrics: bt(mixedLyrics), LyricsRoma: bt(old), SongLanguage: songLanguageCantonese},
 		"b|源给的|":  {Lyrics: bt(mixedLyrics), LyricsRoma: bt(mixedJyutping), SongLanguage: songLanguageCantonese},
 		"c|手改|":   {Lyrics: bt(mixedLyrics), LyricsRoma: bt(old), SongLanguage: songLanguageCantonese, ManualLyrics: true},
 		"d|不是粤语|": {Lyrics: bt(mixedLyrics), LyricsRoma: bt(old)},
-	})
+	}))
 	migrateJyutpingSpeakerLabels()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["a|旧生成|"]; !e.LyricsRoma.EqualString(jyutpingLRC(mixedLyrics)) {
+	if e := enrichCache.at("a|旧生成|"); !e.LyricsRoma.EqualString(jyutpingLRC(mixedLyrics)) {
 		t.Errorf("旧生成的换成剥掉署名的: %+v", e)
 	}
-	if e := enrichCache["b|源给的|"]; !e.LyricsRoma.EqualString(mixedJyutping) {
+	if e := enrichCache.at("b|源给的|"); !e.LyricsRoma.EqualString(mixedJyutping) {
 		t.Errorf("源给的不动: %+v", e)
 	}
-	if e := enrichCache["c|手改|"]; !e.LyricsRoma.EqualString(old) {
+	if e := enrichCache.at("c|手改|"); !e.LyricsRoma.EqualString(old) {
 		t.Errorf("手改过的不动: %+v", e)
 	}
-	if e := enrichCache["d|不是粤语|"]; !e.LyricsRoma.EqualString(old) {
+	if e := enrichCache.at("d|不是粤语|"); !e.LyricsRoma.EqualString(old) {
 		t.Errorf("不是粤语的不动: %+v", e)
 	}
 }

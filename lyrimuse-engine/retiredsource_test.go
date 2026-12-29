@@ -140,11 +140,11 @@ func TestPurgeRetiredLyricSources(t *testing.T) {
 	const gone, kept, touched = "A|Retired Song|Album", "B|Kept Song|Album", "C|Other Song|Album"
 	mxCover := "https://s." + retiredLyricSourceCoverHosts[0] + "/a_500_500.jpg"
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		gone:    {Lyrics: bt(retiredTestLRC), LyricsSource: retired, ManualLyrics: true, LyricsDecision: &lyricsDecision{Winner: retired}},
 		kept:    {Lyrics: bt(retiredTestLRC), LyricsSource: "kugou", LyricsSourcesSeen: []string{"kugou"}},
 		touched: {Lyrics: bt(retiredTestLRC), LyricsSource: "qq", CoverURL: mxCover, LyricsSourcesSeen: []string{"qq", retired}},
-	}
+	})
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
@@ -200,7 +200,7 @@ func TestPurgeRetiredLyricSources(t *testing.T) {
 	purgeRetiredLyricSources()
 
 	enrichMu.Lock()
-	g, k, o := enrichCache[gone], enrichCache[kept], enrichCache[touched]
+	g, k, o := enrichCache.at(gone), enrichCache.at(kept), enrichCache.at(touched)
 	enrichMu.Unlock()
 	if !g.Lyrics.IsZero() || g.LyricsSource != "" || g.ManualLyrics || g.LyricsDecision != nil {
 		t.Errorf("下架源的条目(手改锁定的也算)清空: %+v", g)
@@ -252,11 +252,11 @@ func TestPurgeRetiredLyricSources(t *testing.T) {
 
 	// 记了水位:再启动整道跳过,之后新写进来的东西不再碰。
 	enrichMu.Lock()
-	enrichCache[gone] = enrichEntry{Lyrics: bt(retiredTestLRC), LyricsSource: retired}
+	enrichCache.set(gone, enrichEntry{Lyrics: bt(retiredTestLRC), LyricsSource: retired})
 	enrichMu.Unlock()
 	purgeRetiredLyricSources()
 	enrichMu.Lock()
-	again := enrichCache[gone]
+	again := enrichCache.at(gone)
 	enrichMu.Unlock()
 	if again.LyricsSource != retired {
 		t.Error("水位到了就不再跑")
@@ -337,7 +337,7 @@ func TestPurgeRetiredEnrichKeys(t *testing.T) {
 	}
 	original := withBoth.Unknown
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{both: withBoth, only: withOnly, clean: decode(`{"lyrics_source":"qq"}`)}
+	enrichCache = enrichMapOf(map[string]enrichEntry{both: withBoth, only: withOnly, clean: decode(`{"lyrics_source":"qq"}`)})
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
@@ -354,7 +354,7 @@ func TestPurgeRetiredEnrichKeys(t *testing.T) {
 	purgeRetiredLyricSources()
 
 	enrichMu.Lock()
-	gotBoth, gotOnly := enrichCache[both], enrichCache[only]
+	gotBoth, gotOnly := enrichCache.at(both), enrichCache.at(only)
 	enrichMu.Unlock()
 	if _, ok := gotBoth.Unknown["future_field"]; !ok || len(gotBoth.Unknown) != 1 || gotBoth.LyricsSource != "qq" {
 		t.Errorf("只去掉随它删掉的键,别的未知键留着: %v", gotBoth.Unknown)

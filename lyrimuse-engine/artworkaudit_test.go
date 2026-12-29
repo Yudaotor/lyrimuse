@@ -83,7 +83,7 @@ func TestLateDeviceCoverMatchesQueryForm(t *testing.T) {
 
 // 设备封面沉降那几档:首次解析还没提交时等它落定,不白用一档;到期还没有就放弃。
 func TestWaitForCommittedEntry(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{})
+	withEnrichCache(t, newEnrichMap(0))
 	savedWait, savedPoll := deviceCoverCommitWait, deviceCoverCommitPoll
 	savedProv := enrichProvisional
 	t.Cleanup(func() {
@@ -96,7 +96,7 @@ func TestWaitForCommittedEntry(t *testing.T) {
 	const key = "A|song|x"
 	enrichMu.Lock()
 	enrichProvisional = map[string]bool{key: true}
-	enrichCache[key] = enrichEntry{}
+	enrichCache.set(key, enrichEntry{})
 	enrichMu.Unlock()
 	done := make(chan bool, 1)
 	go func() { done <- waitForCommittedEntry(context.Background(), key) }()

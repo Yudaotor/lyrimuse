@@ -12,7 +12,7 @@ import (
 func TestNeteaseNamesDue(t *testing.T) {
 	now := time.Unix(2_000_000_000, 0)
 	link := func(id string) enrichEntry { return enrichEntry{NeteaseURL: "https://music.163.com/song?id=" + id} }
-	entries := map[string]enrichEntry{"a": link("30"), "b": link("10"), "c": link("10"), "d": link("20"), "e": {}}
+	entries := enrichMapOf(map[string]enrichEntry{"a": link("30"), "b": link("10"), "c": link("10"), "d": link("20"), "e": {}})
 	have := map[string]neteaseCatalogName{
 		"20": {Checked: now.Add(-time.Hour).Unix()},
 		"30": {Checked: now.Add(-neteaseNamesRecheck - time.Hour).Unix()},

@@ -43,12 +43,12 @@ func TestEnrichEntryJSONPreservesUnknownKeys(t *testing.T) {
 	}
 	// 一份典型的整库形态:map[string]enrichEntry 也要走同一套编解码(json 对 map 值类型
 	// 一样会找 Marshaler/Unmarshaler)。
-	var m map[string]enrichEntry
+	var m enrichMap
 	if err := json.Unmarshal([]byte(`{"k":`+in+`}`), &m); err != nil {
 		t.Fatalf("map unmarshal: %v", err)
 	}
-	if len(m["k"].Unknown) != 3 {
-		t.Fatalf("map value lost Unknown: %+v", m["k"].Unknown)
+	if len(m.at("k").Unknown) != 3 {
+		t.Fatalf("map value lost Unknown: %+v", m.at("k").Unknown)
 	}
 	mo, _ := json.Marshal(m)
 	if !strings.Contains(string(mo), `"some_future_field":"kept"`) {
@@ -98,11 +98,11 @@ func TestEnrichEntryJSONKnownKeyWins(t *testing.T) {
 }
 
 func TestEnrichEntriesWithUnknownKeys(t *testing.T) {
-	m := map[string]enrichEntry{
+	m := enrichMapOf(map[string]enrichEntry{
 		"a": {TS: 1},
 		"b": {TS: 2, Unknown: map[string]json.RawMessage{"x": json.RawMessage(`1`)}},
 		"c": {TS: 3, Unknown: map[string]json.RawMessage{}},
-	}
+	})
 	if n := enrichEntriesWithUnknownKeys(m); n != 1 {
 		t.Fatalf("got %d, want 1", n)
 	}

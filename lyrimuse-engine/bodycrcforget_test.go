@@ -14,7 +14,7 @@ func TestRemoveEmptiedBodyKeepsFileWhenEntryHasBody(t *testing.T) {
 	resetBodyHealStateForTest(t)
 	const key = "Lyrimuse测试|O Mighty Sea|测试专辑"
 	entry := enrichEntry{Lyrics: bt("[00:01.00]o mighty sea"), LyricsSource: lyricSourceKuwo}
-	putEntriesForTest(map[string]enrichEntry{key: entry})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: entry}))
 	saveEnrichCache()
 	removeEmptiedLyricsBody(key)
 	if _, err := os.Stat(bodySidePath(enrichBodiesDir(), key)); err != nil {
@@ -35,17 +35,17 @@ func TestRemoveEmptiedBodyPinsEvictedBodies(t *testing.T) {
 	resetBodyHealStateForTest(t)
 	const key = "Lyrimuse测试|Outlaw|测试专辑"
 	entry := enrichEntry{Lyrics: bt("[00:01.00]outlaw line"), LyricsSource: lyricSourceKuwo}
-	putEntriesForTest(map[string]enrichEntry{key: entry})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: entry}))
 	saveEnrichCache()
 	enrichMu.Lock()
-	snap := enrichCache[key]
+	snap := enrichCache.at(key)
 	enrichMu.Unlock()
 	if snap.Lyrics.resident() {
 		t.Fatal("前提:存盘之后应该退回")
 	}
 	emptied := snap
 	resetRemovedSourceLyrics(&emptied)
-	putEntriesForTest(map[string]enrichEntry{key: emptied})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: emptied}))
 	saveEnrichCache()
 	removeEmptiedLyricsBody(key)
 	clearBodyFileCacheForTest()
@@ -63,17 +63,17 @@ func TestSweptOrphanBodyRewrittenWhenKeyComesBack(t *testing.T) {
 	resetBodyHealStateForTest(t)
 	const key = "Lyrimuse测试|Olavi|测试专辑"
 	entry := enrichEntry{Lyrics: bt("[00:01.00]olavi"), LyricsSource: lyricSourceKuwo}
-	putEntriesForTest(map[string]enrichEntry{key: entry})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: entry}))
 	saveEnrichCache()
 	enrichMu.Lock()
-	delete(enrichCache, key)
+	enrichCache.del(key)
 	enrichMu.Unlock()
 	sweepKeyedDir(enrichBodiesDir(), "lyrics bodies")
 	side := bodySidePath(enrichBodiesDir(), key)
 	if _, err := os.Stat(side); !os.IsNotExist(err) {
 		t.Fatal("前提:孤儿文件清掉了")
 	}
-	putEntriesForTest(map[string]enrichEntry{key: entry})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: entry}))
 	saveEnrichCache()
 	if parseEnrichBody(mustRead(t, side)) == nil {
 		t.Fatal("key 回来时正文小文件要重新写出来")
@@ -93,10 +93,10 @@ func TestStartupImportDoesNotRecheckRestoredBodies(t *testing.T) {
 		enrichSaveMu.Unlock()
 	})
 	const restoredKey, editedKey = "Lyrimuse测试|补回|测试专辑", "Lyrimuse测试|手改|测试专辑"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		restoredKey: {Lyrics: bt("[00:01.00]补回这一句"), LyricsSource: lyricSourceKuwo},
 		editedKey:   {Lyrics: bt("[00:01.00]原来这一句"), LyricsSource: lyricSourceKuwo},
-	})
+	}))
 	exportLyricsFiles()
 	resetLyricsFileStateForTest()
 
@@ -110,16 +110,16 @@ func TestStartupImportDoesNotRecheckRestoredBodies(t *testing.T) {
 
 	enrichMu.Lock()
 	for _, k := range []string{restoredKey, editedKey} {
-		e := enrichCache[k]
+		e := enrichCache.at(k)
 		e.Lyrics = bodyText{}
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 	}
 	lyricsImportRestoreKeys = map[string]bool{restoredKey: true, editedKey: true}
 	enrichMu.Unlock()
 
 	keys := importLyricsFromFilesForRecheck()
 	enrichMu.Lock()
-	restored, edited := enrichCache[restoredKey].Lyrics, enrichCache[editedKey].Lyrics
+	restored, edited := enrichCache.at(restoredKey).Lyrics, enrichCache.at(editedKey).Lyrics
 	enrichMu.Unlock()
 	if !restored.EqualString("[00:01.00]补回这一句") || !edited.EqualString("[00:01.00]改过这一句") {
 		t.Fatalf("两条都要从文件补回: %q / %q", restored, edited)
@@ -145,11 +145,11 @@ func TestStartupImportSkipsRestoresMatchingCacheCRCWithoutFileState(t *testing.T
 		enrichSaveMu.Unlock()
 	})
 	const restoredKey, editedKey = "Lyrimuse测试|运行中导出|测试专辑", "Lyrimuse测试|运行中导出又手改|测试专辑"
-	orig := map[string]enrichEntry{
+	orig := enrichMapOf(map[string]enrichEntry{
 		restoredKey: {Lyrics: bt("[00:01.00]运行中导出的这一句"), LyricsTr: bt("[00:01.00]译文这一句"), LyricsSource: lyricSourceKuwo},
 		editedKey:   {Lyrics: bt("[00:01.00]原来这一句"), LyricsSource: lyricSourceKuwo},
-	}
-	withEnrichCache(t, map[string]enrichEntry{restoredKey: orig[restoredKey], editedKey: orig[editedKey]})
+	})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{restoredKey: orig.at(restoredKey), editedKey: orig.at(editedKey)}))
 	exportLyricsFiles()
 	resetLyricsFileStateForTest()
 	if err := os.Remove(lyricsFileStatePath()); err != nil {
@@ -164,19 +164,19 @@ func TestStartupImportSkipsRestoresMatchingCacheCRCWithoutFileState(t *testing.T
 
 	enrichMu.Lock()
 	for _, k := range []string{restoredKey, editedKey} {
-		e := enrichCache[k]
+		e := enrichCache.at(k)
 		e.Lyrics, e.LyricsTr = bodyText{}, bodyText{}
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 	}
 	lyricsImportRestoreKeys = map[string]bool{restoredKey: true, editedKey: true}
-	lyricsImportRestoreCRCs = map[string]uint32{restoredKey: enrichBodyCRC(orig[restoredKey]), editedKey: enrichBodyCRC(orig[editedKey])}
+	lyricsImportRestoreCRCs = map[string]uint32{restoredKey: enrichBodyCRC(orig.at(restoredKey)), editedKey: enrichBodyCRC(orig.at(editedKey))}
 	enrichMu.Unlock()
 
 	keys := importLyricsFromFilesForRecheck()
 	enrichMu.Lock()
-	restored, edited := enrichCache[restoredKey], enrichCache[editedKey].Lyrics
+	restored, edited := enrichCache.at(restoredKey), enrichCache.at(editedKey).Lyrics
 	enrichMu.Unlock()
-	if !restored.Lyrics.Equal(orig[restoredKey].Lyrics) || !restored.LyricsTr.Equal(orig[restoredKey].LyricsTr) ||
+	if !restored.Lyrics.Equal(orig.at(restoredKey).Lyrics) || !restored.LyricsTr.Equal(orig.at(restoredKey).LyricsTr) ||
 		!edited.EqualString("[00:01.00]改过这一句") {
 		t.Fatalf("两条都要从文件补回: %q / %q / %q", restored.Lyrics, restored.LyricsTr, edited)
 	}
@@ -197,13 +197,13 @@ func TestLoadRecordsCacheCRCOfMissingBodies(t *testing.T) {
 	t.Cleanup(func() { lyricsImportRestoreCRCs = savedRestoreCRCs })
 	const key = "Lyrimuse测试|缺正文|测试专辑"
 	entry := enrichEntry{Lyrics: bt("[00:01.00]缺了正文小文件"), LyricsSource: lyricSourceKuwo}
-	putEntriesForTest(map[string]enrichEntry{key: entry})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: entry}))
 	saveEnrichCache()
 	if err := os.Remove(bodySidePath(enrichBodiesDir(), key)); err != nil {
 		t.Fatal(err)
 	}
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	enrichMu.Unlock()
 	loadEnrichCache(enrichPath)
 	enrichMu.Lock()

@@ -488,7 +488,7 @@ func TestSeedLastListenKeepsPlayerAndStaysCacheOnly(t *testing.T) {
 	if !seed.track.Remote || seed.track.MediaPlayer != "QQ Music (macOS)" {
 		t.Fatalf("补种的快照要只查缓存、带上 LB 的播放器标签: %+v", seed.track)
 	}
-	withEnrichCache(t, map[string]enrichEntry{})
+	withEnrichCache(t, newEnrichMap(0))
 	before := inflightSnapshot()
 	st := relayState(seed.track, false, seed.device, seed.listenedAt, false)
 	if st["mediaPlayer"] != "QQ Music (macOS)" {

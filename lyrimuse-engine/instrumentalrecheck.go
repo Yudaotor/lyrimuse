@@ -85,7 +85,7 @@ func migrateInstrumentalRecheck() {
 	}
 	var list []pending
 	enrichMu.Lock()
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if instrumentalRecheckCandidate(k, e) {
 			list = append(list, pending{k, e.LyricsDecision})
 		}
@@ -100,12 +100,12 @@ func migrateInstrumentalRecheck() {
 	marked := 0
 	enrichMu.Lock()
 	for _, k := range hit {
-		e, ok := enrichCache[k]
+		e, ok := enrichCache.get(k)
 		if !ok || !instrumentalRecheckCandidate(k, e) {
 			continue
 		}
 		e.InstrumentalOneSource = true
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		marked++
 	}
 	if marked > 0 {

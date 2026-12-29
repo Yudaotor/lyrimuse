@@ -123,7 +123,7 @@ func localAlbumTrackDurations(artist, album string) []float64 {
 	defer enrichMu.Unlock()
 	seen := map[string]bool{}
 	var out []float64
-	for key, e := range enrichCache {
+	for key, e := range enrichCache.all() {
 		a, t, al := splitEnrichKey(key)
 		if normLoose(a) != na || normLoose(al) != nal || seen[normLoose(t)] {
 			continue

@@ -93,13 +93,13 @@ func rescoreInstrumentalEntry(t *testing.T, title string, e enrichEntry, manual 
 	t.Helper()
 	key := enrichKey(rescoreTestArtist, title, "")
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: e}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: e})
 	enrichMu.Unlock()
 	var r lyricsRematchResult
 	rescoreLyricsWith(context.Background(), key, rescoreTestArtist, title, "", 180, lyricsRescoreOpts{manual: manual, result: &r})
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	return enrichCache[key], r
+	return enrichCache.at(key), r
 }
 
 func TestRescoreReplacesCreditOnlyLyricsDespiteWordTiming(t *testing.T) {

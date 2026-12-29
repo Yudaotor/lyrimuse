@@ -27,7 +27,7 @@ func TestHanOnlyPortion(t *testing.T) {
 
 // retryArtistIdentities 接上 hanOnlyPortion 之后的端到端行为。
 func TestRetryArtistIdentitiesHanOnlyPortion(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	withCachedAliases(t, map[string]string{"Gary 曹格": ""})
 	withCachedMBAliases(t, map[string][]string{"Gary 曹格": nil})
 	withCachedQQArtistNames(t, map[string]string{"Gary 曹格": ""})

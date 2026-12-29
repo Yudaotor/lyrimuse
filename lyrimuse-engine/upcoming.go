@@ -360,7 +360,7 @@ func upcomingNeedsResolve(t upcomingTrack) bool {
 	key := enrichKey(t.artist, t.title, t.album)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if _, ok := enrichCache[key]; ok {
+	if enrichCache.has(key) {
 		return false
 	}
 	if _, ok := canonicalEnrichKey(key); ok {
@@ -383,7 +383,7 @@ func queueUpcomingEnrich(tracks []upcomingTrack, gen uint64) {
 		eligible := func(claim bool) bool {
 			enrichMu.Lock()
 			cachedKey := key
-			_, exists := enrichCache[key]
+			exists := enrichCache.has(key)
 			if !exists {
 				// 宽松再找一次:队列里的曲目名来自**播放器自己的曲库**,跟解析时写进缓存的
 				// 拼法在繁简、中英文空格、多歌手分隔符上系统性不一致(同 albumprefetch.go

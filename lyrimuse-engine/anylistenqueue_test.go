@@ -324,7 +324,7 @@ func TestAnyListenPrefetchRoundReadsUpcomingLocalFile(t *testing.T) {
 	}
 	t.Cleanup(func() { noteLocalFileCurrentTrack("", "", "", ""); setNativeLyricSourcesForPlayer("") })
 	enrichMu.Lock()
-	enrichCache, enrichInflight = map[string]enrichEntry{}, map[string]bool{}
+	enrichCache, enrichInflight = newEnrichMap(0), map[string]bool{}
 	enrichMu.Unlock()
 	setNativeLyricSourcesForPlayer(anyListenBundleID)
 	noteLocalFileCurrentTrack(anyListenBundleID, "", "正在放", other)
@@ -549,7 +549,7 @@ func TestAnyListenShuffleBoundsTagReads(t *testing.T) {
 	dir := t.TempDir()
 	mp3 := anyListenArtistFixtureMP3(0, []byte("Shuffler"), false)
 	rows := make([]anyListenQueueRow, 200)
-	cache := map[string]enrichEntry{}
+	cache := newEnrichMap(0)
 	for i := range rows {
 		p := filepath.Join(dir, fmt.Sprintf("%03d.mp3", i))
 		if err := os.WriteFile(p, mp3, 0o644); err != nil {
@@ -557,7 +557,7 @@ func TestAnyListenShuffleBoundsTagReads(t *testing.T) {
 		}
 		meta, _ := json.Marshal(map[string]any{"filePath": p})
 		rows[i] = anyListenQueueRow{ItemID: fmt.Sprint(i), ID: p, Name: fmt.Sprintf("T%03d", i), Interval: "03:00", IsLocal: 1, Meta: string(meta)}
-		cache[enrichKey("Shuffler", rows[i].Name, "")] = enrichEntry{}
+		cache.set(enrichKey("Shuffler", rows[i].Name, ""), enrichEntry{})
 	}
 	withEnrichCache(t, cache)
 	reads := func() int {
@@ -587,7 +587,7 @@ func TestAnyListenShuffleBoundsTagReads(t *testing.T) {
 		}
 	}
 	enrichMu.Lock()
-	delete(enrichCache, enrichKey("Shuffler", "T150", ""))
+	enrichCache.del(enrichKey("Shuffler", "T150", ""))
 	enrichMu.Unlock()
 	before := reads()
 	got := anyListenUpcomingFrom(rows, 0, "", "random", dislike, 5)

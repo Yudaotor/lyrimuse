@@ -62,10 +62,10 @@ func pruneDeviceArtworkIfDue(now time.Time) (cleared, removed int) {
 
 	// 锁里只修和拷一份,整条序列化在锁外做:几万条一起序列化要占住缓存锁好一阵。
 	enrichMu.Lock()
-	snapshot := make([]enrichEntry, 0, len(enrichCache))
-	for key, e := range enrichCache {
+	snapshot := make([]enrichEntry, 0, enrichCache.size())
+	for key, e := range enrichCache.all() {
 		if clearMissingDeviceArtwork(&e) {
-			enrichCache[key] = e
+			enrichCache.set(key, e)
 			cleared++
 		}
 		snapshot = append(snapshot, e)

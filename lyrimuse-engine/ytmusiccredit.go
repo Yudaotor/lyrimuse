@@ -41,7 +41,7 @@ func withCachedYouTubeMusicVideoIDLocked(ctx context.Context, key string) contex
 	if youTubeMusicVideoIDFrom(ctx) != "" {
 		return ctx
 	}
-	id := enrichCache[key].youtubeMusicLookupVideoID()
+	id := enrichCache.at(key).youtubeMusicLookupVideoID()
 	if id == "" {
 		return ctx
 	}

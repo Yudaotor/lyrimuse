@@ -584,11 +584,11 @@ func TestLyricsWritebackSelfCheckRejectsCorruptClone(t *testing.T) {
 
 func TestLyricsWritebackEditChannel(t *testing.T) {
 	const key = "周杰伦|稻香|魔杰座"
-	setUpEnrichEditTest(t, map[string]enrichEntry{
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{
 		key:        {Lyrics: bt(writebackLRC)},
 		"a|plain|": {PlainLyrics: bt(writebackPlain)},
 		"a|none|":  {Instrumental: true},
-	})
+	}))
 	path := writeTemp(t, "song.mp3", writebackAudio(4000))
 
 	res := applyEnrichEdit(enrichEditRequest{Op: "probe_file_lyrics", FilePath: path})

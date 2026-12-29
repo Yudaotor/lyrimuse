@@ -39,7 +39,7 @@ func sortedKeys(m map[string]bool) []string {
 
 // 两种污染形态(歌词在 artist 里 / 在 title 里)都认得出;只标空歌词条目。
 func TestLyricsPollutedKeysFindsBothShapes(t *testing.T) {
-	cache := map[string]enrichEntry{
+	cache := enrichMapOf(map[string]enrichEntry{
 		// 歌词在 artist 里,「歌名 - 歌手」在 title 里。
 		"作曲: 中岛美雪|漫步人生路 - 邓丽君|漫步人生路":   {},
 		"在你身边路虽远未疲倦|漫步人生路 - 邓丽君|漫步人生路": {},
@@ -49,7 +49,7 @@ func TestLyricsPollutedKeysFindsBothShapes(t *testing.T) {
 		"陈慧琳 - 记事本|作曲: 周传雄|记事本":    {},
 		"陈慧琳 - 记事本|翻开随身携带的记事本|记事本": {},
 		"陈慧琳 - 记事本|再写下最后一行|记事本":    {},
-	}
+	})
 	got := sortedKeys(lyricsPollutedKeys(cache))
 	want := []string{
 		"作曲: 中岛美雪|漫步人生路 - 邓丽君|漫步人生路",
@@ -72,13 +72,13 @@ func TestLyricsPollutedKeysFindsBothShapes(t *testing.T) {
 
 // 正常数据一条都不标:一张专辑多首歌、歌名自带破折号但只有一个歌手、只有两个不同值。
 func TestLyricsPollutedKeysLeavesNormalDataAlone(t *testing.T) {
-	cache := map[string]enrichEntry{
+	cache := enrichMapOf(map[string]enrichEntry{
 		"周杰伦|晴天|叶惠美": {}, "周杰伦|以父之名|叶惠美": {}, "周杰伦|东风破|叶惠美": {},
 		"盧廣仲|魚仔 - 電視劇<花甲男孩轉大人>主題曲|魚仔":                                         {},
 		"方大同|Love Song - 15 Khalil Live in HK 2011|15 Khalil Live in HK 2011": {},
 		"歌手甲|Intro - Live|现场":                                                 {},
 		"歌手乙|Intro - Live|现场":                                                 {},
-	}
+	})
 	if got := lyricsPollutedKeys(cache); len(got) != 0 {
 		t.Errorf("正常数据不该被标: %v", sortedKeys(got))
 	}
@@ -87,13 +87,13 @@ func TestLyricsPollutedKeysLeavesNormalDataAlone(t *testing.T) {
 // 自动补空跳过这两类,手动「重试无歌词条目」照搜。
 func TestLyricsFillSweepCandidatesSkipsHopelessOnlyWhenAutomatic(t *testing.T) {
 	old := time.Now().Add(-60 * 24 * time.Hour).Unix()
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"|Episode 743|": {TS: old, LyricsFillTS: old, LyricsFillCount: lyricsNoAnchorGiveUpCount},
 		"作曲: 中岛美雪|漫步人生路 - 邓丽君|漫步人生路":   {TS: old},
 		"在你身边路虽远未疲倦|漫步人生路 - 邓丽君|漫步人生路": {TS: old},
 		"伴你漫步一段又一段|漫步人生路 - 邓丽君|漫步人生路":  {TS: old},
 		"周杰伦|晴天|叶惠美": {TS: old},
-	})
+	}))
 	if got := lyricsFillSweepCandidates(lyricsFillRequest{}); len(got) != 1 || got[0] != "周杰伦|晴天|叶惠美" {
 		t.Errorf("自动这一轮只该剩正常的空条目: %v", got)
 	}
@@ -117,7 +117,7 @@ func TestLyricsFullScanCandidatesSkipsDoneAndHopeless(t *testing.T) {
 	setLyricsFullScanActive(true)
 	start := readLyricsFullScanState().StartedAt
 	before, after := start-3600, start+10
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a|empty done|":    {LyricsFillTS: after},
 		"b|empty todo|":    {LyricsFillTS: before},
 		"c|line done|":     {Lyrics: bt("[00:01.00]x"), LyricsScoringVersion: cur, LyricsRescoreTS: after},
@@ -126,7 +126,7 @@ func TestLyricsFullScanCandidatesSkipsDoneAndHopeless(t *testing.T) {
 		"f|stale todo|":    {Lyrics: bt("x"), LyricsYRC: bt("y"), LyricsScoringVersion: cur - 1},
 		"|Episode 743|":    {LyricsFillCount: lyricsNoAnchorGiveUpCount},
 		"作曲: 中岛美雪|X - Y|X": {}, "第二句|X - Y|X": {}, "第三句|X - Y|X": {},
-	})
+	}))
 	got := lyricsFullScanCandidates()
 	want := []string{"b|empty todo|", "d|line todo|", "f|stale todo|"}
 	if len(got) != len(want) {

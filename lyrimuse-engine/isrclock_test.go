@@ -17,11 +17,11 @@ func TestLyricsRoundsLookUpPlaybackISRCOutsideTheLock(t *testing.T) {
 	})
 	const artist = rescoreTestArtist
 	emptyKey, lyricKey := enrichKey(artist, "Lock Empty Song", ""), enrichKey(artist, "Lock Rescored Song", "Some Album")
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		emptyKey: {},
 		lyricKey: {Lyrics: bt("[00:05.00]Old line one\n[00:15.00]Old line two"), LyricsSource: "deezer",
 			LyricsScoringVersion: lyricsScoringVersion - 1},
-	})
+	}))
 	run := func(name string, round func()) {
 		done := make(chan struct{})
 		go func() {

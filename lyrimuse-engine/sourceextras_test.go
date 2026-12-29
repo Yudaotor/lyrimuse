@@ -181,21 +181,21 @@ func TestApplemusicLyricsQuery(t *testing.T) {
 }
 
 func TestMigrateNeteaseCoverURLs(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a|网易云|": {CoverURL: "https://p1.music.126.net/abc==/1099.jpg?param=800y800", CoverSource: "netease", AccentColor: "#112233"},
 		"b|QQ|":  {CoverURL: "https://y.qq.com/music/photo_new/T002R800x800M000abc.jpg"},
 		"c|已换过|": {CoverURL: "https://p2.music.126.net/x==/1.jpg" + neteaseCoverQuery},
-	})
+	}))
 	migrateNeteaseCoverURLs()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["a|网易云|"]; e.CoverURL != "https://p1.music.126.net/abc==/1099.jpg"+neteaseCoverQuery || e.CoverSource != "netease" || e.AccentColor != "#112233" {
+	if e := enrichCache.at("a|网易云|"); e.CoverURL != "https://p1.music.126.net/abc==/1099.jpg"+neteaseCoverQuery || e.CoverSource != "netease" || e.AccentColor != "#112233" {
 		t.Errorf("网易云条目只换地址: %+v", e)
 	}
-	if e := enrichCache["b|QQ|"]; e.CoverURL != "https://y.qq.com/music/photo_new/T002R800x800M000abc.jpg" {
+	if e := enrichCache.at("b|QQ|"); e.CoverURL != "https://y.qq.com/music/photo_new/T002R800x800M000abc.jpg" {
 		t.Errorf("别的图床不动: %q", e.CoverURL)
 	}
-	if e := enrichCache["c|已换过|"]; e.CoverURL != "https://p2.music.126.net/x==/1.jpg"+neteaseCoverQuery {
+	if e := enrichCache.at("c|已换过|"); e.CoverURL != "https://p2.music.126.net/x==/1.jpg"+neteaseCoverQuery {
 		t.Errorf("已经是新写法的不动: %q", e.CoverURL)
 	}
 }

@@ -14,7 +14,7 @@ func migrateInstrumentalPlaceholders() {
 	}
 	enrichMu.Lock()
 	marked := 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if e.Lyrics.IsZero() || e.ManualLyrics || e.ManualPickSHA != "" || e.LyricsSourceChoice != "" || !e.autoMarksInstrumental() {
 			continue
 		}
@@ -22,7 +22,7 @@ func migrateInstrumentalPlaceholders() {
 			continue
 		}
 		e.Instrumental = true
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		marked++
 	}
 	if marked > 0 {

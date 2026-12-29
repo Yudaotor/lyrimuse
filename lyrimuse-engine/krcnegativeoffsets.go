@@ -58,13 +58,13 @@ func migrateKRCNegativeOffsets() {
 	}
 	enrichMu.Lock()
 	fixed := 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		repaired, ok := repairKRCNegativeOffsets(e.LyricsYRC.String())
 		if !ok {
 			continue
 		}
 		e.LyricsYRC = bt(repaired)
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		fixed++
 	}
 	if fixed > 0 {

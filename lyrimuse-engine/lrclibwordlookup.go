@@ -69,7 +69,7 @@ func startLRCLIBWordLookupIfPlaying(key, artist, title, album string, durationSe
 	pins, pinContent := lyricsPinSnapshot() // 读文件,拿 enrichMu 之前取
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	if cur := enrichPlayingKey.Load(); !ok || cur == nil || *cur != key || enrichInflight[key] ||
 		!needsLRCLIBWordLookup(e, durationSecs, lyricsCalibratedLocked(key, pins, pinContent), features().LyricsAutoUpgrade) ||
 		!lrclibWordLookupStart(key, time.Now()) {
@@ -133,7 +133,7 @@ func lookUpLRCLIBWordTiming(base context.Context, key, artist, title, album stri
 		enrichMu.Unlock()
 	}()
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	stamp := enrichEditStampLocked()
 	enrichMu.Unlock()
 	if !ok || !lrclibLineLyrics(e) {
@@ -158,7 +158,7 @@ func lookUpLRCLIBWordTiming(base context.Context, key, artist, title, album stri
 	pins, pinContent := lyricsPinSnapshot() // 读文件,拿 enrichMu 之前取
 
 	enrichMu.Lock()
-	cur, ok := enrichCache[key]
+	cur, ok := enrichCache.get(key)
 	// 搜的这段时间里正文被换了,或者用户改过、校准过这首:结论不再对应它。
 	if !ok || !lrclibLineLyrics(cur) || !cur.Lyrics.Equal(e.Lyrics) || lyricsUserTouched(cur) || enrichEditedSinceLocked(key, stamp) ||
 		lyricsCalibratedLocked(key, pins, pinContent) {
@@ -167,7 +167,7 @@ func lookUpLRCLIBWordTiming(base context.Context, key, artist, title, album stri
 	}
 	if c == nil {
 		cur.LyricsWordLookup = lrclibWordLookupFingerprint(cur.Lyrics.String())
-		enrichCache[key] = cur
+		enrichCache.set(key, cur)
 		enrichDirty = true
 		enrichMu.Unlock()
 		log.Printf("lrclib word lookup: %s  no word-timed copy of these lyrics", key)
@@ -176,7 +176,7 @@ func lookUpLRCLIBWordTiming(base context.Context, key, artist, title, album stri
 	}
 	leadsGroup := !songShareFollower(cur)
 	cur.swapInLRCLIBWordTiming(*c, roma)
-	enrichCache[key] = cur
+	enrichCache.set(key, cur)
 	enrichDirty = true
 	translateAfterLyricsSwapLocked(key)
 	// 必须先解锁:落盘、导出都要取 enrichMu。

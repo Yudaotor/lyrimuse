@@ -55,9 +55,9 @@ type appleLinkRecheckItem struct {
 // appleLinkRecheckCandidates 挑出要重核的条目:有 Apple 曲目页链接,链接不是这一条的目录锚点给的那一页(anchor 回锚点
 // 链接,常驻进程里是 appleCatalogLinkFor;锚点是播放器报的目录 ID 按 ID 查回来的,不用按歌名的规则重核)。MV 标题
 // 照封面那步(resolveTrackEnrichment)拆成「演唱者 / 歌名」来核,时长按那边的口径当未知(MV 比录音室版长)。纯函数。
-func appleLinkRecheckCandidates(entries map[string]enrichEntry, anchor func(artist, title, album string, durationSecs float64) string) []appleLinkRecheckItem {
+func appleLinkRecheckCandidates(entries enrichMap, anchor func(artist, title, album string, durationSecs float64) string) []appleLinkRecheckItem {
 	var out []appleLinkRecheckItem
-	for k, e := range entries {
+	for k, e := range entries.all() {
 		if e.AppleURL == "" {
 			continue
 		}
@@ -235,10 +235,10 @@ func startAppleLinkRecheck(ctx context.Context) {
 func recheckAppleLinks(ctx context.Context, scope migrationScope, anchor func(artist, title, album string, durationSecs float64) string,
 	pause time.Duration) int {
 	enrichMu.Lock()
-	withLinks := map[string]enrichEntry{}
-	for k, e := range scope.entries() {
+	withLinks := newEnrichMap(0)
+	for k, e := range scope.entries().all() {
 		if e.AppleURL != "" {
-			withLinks[k] = e
+			withLinks.set(k, e)
 		}
 	}
 	enrichMu.Unlock()
@@ -287,11 +287,11 @@ func recheckAppleLinks(ctx context.Context, scope migrationScope, anchor func(ar
 	cleared := 0
 	enrichMu.Lock()
 	for _, it := range stale {
-		e, ok := enrichCache[it.key]
+		e, ok := enrichCache.get(it.key)
 		if !ok || e.AppleURL != it.url {
 			continue
 		}
-		enrichCache[it.key] = clearMismatchedAppleLink(e, it.reason, it.album)
+		enrichCache.set(it.key, clearMismatchedAppleLink(e, it.reason, it.album))
 		cleared++
 	}
 	if cleared > 0 {

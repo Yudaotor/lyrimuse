@@ -82,7 +82,7 @@ func runRecheckMotionCover(apply bool, onlyKey string) int {
 	}
 	enrichMu.Lock()
 	var keys []string
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if e.MotionCoverURL != "" {
 			continue
 		}
@@ -144,7 +144,7 @@ func runRecheckMotionCover(apply bool, onlyKey string) int {
 // runRecheckMotionCoverOne:-key 的入口,只处理点名的这一条,不跑上面那条批量扫描。
 func runRecheckMotionCoverOne(apply bool, key string) int {
 	enrichMu.Lock()
-	_, ok := enrichCache[key]
+	ok := enrichCache.has(key)
 	enrichMu.Unlock()
 	if !ok {
 		fmt.Printf("缓存里没有这一条:%q\n", key)
@@ -175,7 +175,7 @@ func runRecheckMotionCoverOne(apply bool, key string) int {
 // 逻辑,不是另写一套比对代码——理由见文件头注。
 func recheckOneMotionCoverKey(ctx context.Context, apply bool, key string) string {
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	enrichMu.Unlock()
 	if !ok {
 		fmt.Printf("── %s\n   跳过:缓存里没有这一条\n", key)
@@ -215,7 +215,7 @@ func recheckOneMotionCoverKey(ctx context.Context, apply bool, key string) strin
 		return result
 	}
 	enrichMu.Lock()
-	cur, still := enrichCache[key]
+	cur, still := enrichCache.get(key)
 	if !still {
 		// 这期间被"歌词管理"删掉了——不要把它复活回去,跟 backfillPeripheralFields 同款。
 		enrichMu.Unlock()
@@ -228,7 +228,7 @@ func recheckOneMotionCoverKey(ctx context.Context, apply bool, key string) strin
 	cur.MotionCoverIdentityVerified = e.MotionCoverIdentityVerified
 	cur.MotionCoverFor = e.MotionCoverFor
 	cur.MotionCoverSources = e.MotionCoverSources
-	enrichCache[key] = cur
+	enrichCache.set(key, cur)
 	enrichDirty = true
 	enrichMu.Unlock()
 	fmt.Println("   已写入")

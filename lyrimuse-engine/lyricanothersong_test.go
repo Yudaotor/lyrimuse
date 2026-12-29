@@ -176,8 +176,8 @@ func TestRescoreReplacesAnotherSongLyrics(t *testing.T) {
 			sharedHostGuard().rateFor = func(string) hostRate { return hostRate{perSec: 1000, burst: 1000} }
 			key := enrichKey(rescoreTestArtist, title, "")
 			enrichMu.Lock()
-			enrichCache = map[string]enrichEntry{key: {Lyrics: bt(tiLRC(wrong)), LyricsYRC: bt(outroYRC(wrong)), LyricsSource: "deezer", LyricsScore: 900,
-				LyricsScoringVersion: lyricsScoringVersion - 1, DurationSecs: 180}}
+			enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(tiLRC(wrong)), LyricsYRC: bt(outroYRC(wrong)), LyricsSource: "deezer", LyricsScore: 900,
+				LyricsScoringVersion: lyricsScoringVersion - 1, DurationSecs: 180}})
 			enrichMu.Unlock()
 			exportLyricsFilesFor(key)
 			if len(lyricsFilesOwnedBy(key)) == 0 {
@@ -187,7 +187,7 @@ func TestRescoreReplacesAnotherSongLyrics(t *testing.T) {
 			rescoreLyrics(context.Background(), key, rescoreTestArtist, title, "", 180)
 
 			enrichMu.Lock()
-			e := enrichCache[key]
+			e := enrichCache.at(key)
 			enrichMu.Unlock()
 			if e.LyricsDecision == nil {
 				t.Fatal("这一轮的判决应留着")

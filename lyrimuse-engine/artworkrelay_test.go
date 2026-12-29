@@ -80,14 +80,14 @@ func referenceDeviceArtworkForTest(t *testing.T, paths ...string) {
 	keys := make([]string, 0, len(paths))
 	for i, p := range paths {
 		k := "封面引用测试|" + strconv.Itoa(i) + "|"
-		enrichCache[k] = enrichEntry{CoverURL: deviceArtworkURLPrefix + p, CoverSource: "device"}
+		enrichCache.set(k, enrichEntry{CoverURL: deviceArtworkURLPrefix + p, CoverSource: "device"})
 		keys = append(keys, k)
 	}
 	enrichMu.Unlock()
 	t.Cleanup(func() {
 		enrichMu.Lock()
 		for _, k := range keys {
-			delete(enrichCache, k)
+			enrichCache.del(k)
 		}
 		enrichMu.Unlock()
 	})

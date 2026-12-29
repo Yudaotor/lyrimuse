@@ -480,7 +480,7 @@ func TestNeedsPeripheralBackfillIgnoresQQItemsWhenDisabled(t *testing.T) {
 	noLink, fallbackLink, noMids := base, base, base
 	fallbackLink.QQURL = qqSearchFallbackPrefix + "w=x"
 	noMids.QQURL = qqSongURL("000abc")
-	for name, e := range map[string]enrichEntry{"没有链接": noLink, "只有搜索兜底链接": fallbackLink, "缺专辑和歌手 mid": noMids} {
+	for name, e := range enrichMapOf(map[string]enrichEntry{"没有链接": noLink, "只有搜索兜底链接": fallbackLink, "缺专辑和歌手 mid": noMids}).all() {
 		enableOnlyLyricSources(t, lyricSourceNetease, lyricSourceQQ)
 		if !needsPeripheralBackfill(e, "蔡徐坤", "KUN") {
 			t.Errorf("%s:QQ 开着,该补", name)
@@ -604,7 +604,7 @@ func TestFirstResolveWithSourcesOffBorrowsNothingAndRecordsIt(t *testing.T) {
 	}})
 	enrichMu.Lock()
 	savedCache := enrichCache
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	enrichMu.Unlock()
 	t.Cleanup(func() {
 		enrichMu.Lock()

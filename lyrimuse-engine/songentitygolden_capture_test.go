@@ -76,17 +76,17 @@ func TestSongEntityGoldenCapture(t *testing.T) {
 	artistIdentityMu.Unlock()
 	loadEnrichForMaintenance(cfgDir, false)
 	enrichMu.Lock()
-	snapshot := make(map[string]enrichEntry, len(enrichCache))
-	for k, v := range enrichCache {
-		snapshot[k] = v
+	snapshot := newEnrichMap(enrichCache.size())
+	for k, v := range enrichCache.all() {
+		snapshot.set(k, v)
 	}
 	enrichMu.Unlock()
-	if len(snapshot) == 0 {
+	if snapshot.size() == 0 {
 		t.Fatal("enrich 缓存是空的或读不了")
 	}
 	decisionsDir := filepath.Join(cfgDir, clientName+"-decisions")
 	splits := readSongEntityUserSplits(filepath.Join(cfgDir, clientName+"-song-entity-user.json"))
-	full := buildSongEntities((&songEntitySource{cache: snapshot, pins: lyricsPinnedKeys()}).variants(songSortedKeys(snapshot)), splits, decisionsDir)
+	full := buildSongEntities((&songEntitySource{cache: snapshot, pins: lyricsPinnedKeys()}).variants(snapshot.sortedKeys()), splits, decisionsDir)
 	idx := map[string]int{}
 	for i := range full.variants {
 		idx[full.variants[i].key] = i
@@ -132,7 +132,7 @@ func TestSongEntityGoldenCapture(t *testing.T) {
 			for _, k := range memberKeys {
 				v := full.variants[idx[k]]
 				v.loadDecisionTitles(decisionsDir)
-				entry, err := songGoldenEntryJSON(songOwnLyricsEntry(k, snapshot[k]))
+				entry, err := songGoldenEntryJSON(songOwnLyricsEntry(k, snapshot.at(k)))
 				if err != nil {
 					t.Fatal(err)
 				}

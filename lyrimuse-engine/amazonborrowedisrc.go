@@ -27,10 +27,10 @@ const (
 
 // amazonBorrowedISRCs:targets 里每条写法要拿掉的 ISRC(去重、排好序)。owners 是找「同名另一条写法」的范围(整份缓存),
 // isrcOf 是本机目录缓存里曲目 ASIN → ISRC(buildAmazonISRCIndex)。纯函数。
-func amazonBorrowedISRCs(targets, owners map[string]enrichEntry, isrcOf map[string]string) map[string][]string {
+func amazonBorrowedISRCs(targets, owners enrichMap, isrcOf map[string]string) map[string][]string {
 	type owner struct{ key, asin string }
 	byIdentity := map[string][]owner{}
-	for k, e := range owners {
+	for k, e := range owners.all() {
 		if asin := amazonASINFromTrackURL(e.AmazonURL); asin != "" {
 			artist, title, _ := splitEnrichKey(k)
 			id := amazonTrackIdentity(artist, title)
@@ -38,7 +38,7 @@ func amazonBorrowedISRCs(targets, owners map[string]enrichEntry, isrcOf map[stri
 		}
 	}
 	out := map[string][]string{}
-	for k, e := range targets {
+	for k, e := range targets.all() {
 		if len(e.ISRCs) == 0 {
 			continue
 		}
@@ -94,10 +94,10 @@ func startAmazonBorrowedISRCCleanup(ctx context.Context) {
 // cleanAmazonBorrowedISRCs 按 isrcOf 拿掉 scope 里借来的号、记水位,返回改了几条。
 func cleanAmazonBorrowedISRCs(scope migrationScope, isrcOf map[string]string) int {
 	enrichMu.Lock()
-	targets := map[string]enrichEntry{}
-	for k, e := range scope.entries() {
+	targets := newEnrichMap(0)
+	for k, e := range scope.entries().all() {
 		if len(e.ISRCs) > 0 {
-			targets[k] = e
+			targets.set(k, e)
 		}
 	}
 	drops := amazonBorrowedISRCs(targets, enrichCache, isrcOf)
@@ -107,9 +107,9 @@ func cleanAmazonBorrowedISRCs(scope migrationScope, isrcOf map[string]string) in
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		e := enrichCache[k]
+		e := enrichCache.at(k)
 		removeISRCs(&e, func(c string) bool { return slices.Contains(drops[k], c) })
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		log.Printf("amazon isrc cleanup: %q carried %v from another entry's Amazon track, dropping it", k, drops[k])
 	}
 	if len(keys) > 0 {
@@ -119,7 +119,7 @@ func cleanAmazonBorrowedISRCs(scope migrationScope, isrcOf map[string]string) in
 	if len(keys) > 0 {
 		saveEnrichCache()
 	}
-	log.Printf("amazon isrc cleanup: %d entries with isrcs checked, %d cleaned", len(targets), len(keys))
+	log.Printf("amazon isrc cleanup: %d entries with isrcs checked, %d cleaned", targets.size(), len(keys))
 	scope.markDone(migrationAmazonBorrowedISRCs, migrationAmazonBorrowedISRCsVersion)
 	return len(keys)
 }

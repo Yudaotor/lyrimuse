@@ -46,7 +46,7 @@ func writePlayingEntry(key string) {
 	playingEntryWriteMu.Lock()
 	defer playingEntryWriteMu.Unlock()
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	enrichMu.Unlock()
 	if !ok {
 		return

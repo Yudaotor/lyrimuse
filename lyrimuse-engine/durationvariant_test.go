@@ -161,7 +161,7 @@ func TestDurationVariantBaseKey(t *testing.T) {
 // 别的照旧单独留着。
 func TestPlanEnrichKeyMigrationFoldsSameRecordingVariant(t *testing.T) {
 	am := func(id string) map[string]string { return map[string]string{appleMusicBundleID: id} }
-	cache := map[string]enrichEntry{
+	cache := enrichMapOf(map[string]enrichEntry{
 		"王力宏|唯一|The Only One":                    {LyricsSource: "qq", LyricsScore: 1100, DurationSecs: 262.013, PlayerSongIDs: am("312654337")},
 		"王力宏|唯一~dur2|The Only One":               {LyricsSource: "applemusic", LyricsScore: 1444, DurationSecs: 262.013, PlayerSongIDs: am("312654337")},
 		"Dolly Parton|Light|Light - Single":      {LyricsSource: "netease", LyricsScore: 1, DurationSecs: 140.413, Players: []string{appleMusicBundleID}, PlayerSongIDs: am("1867899463")},
@@ -174,7 +174,7 @@ func TestPlanEnrichKeyMigrationFoldsSameRecordingVariant(t *testing.T) {
 		"某人|没放过~dur2|专辑":                         {LyricsSource: "kugou", DurationSecs: 300},
 		"某人|歌|专辑":                                {LyricsSource: "kugou", DurationSecs: 200, PlayerSongIDs: am("1")},
 		"某人|歌~dur2|专辑":                           {LyricsSource: "kugou", DurationSecs: 202, PlayerSongIDs: am("2")},
-	}
+	})
 	got := planEnrichKeyMigration(cache)
 	if g := got["王力宏|唯一|The Only One"]; !reflect.DeepEqual(g, []string{"王力宏|唯一|The Only One", "王力宏|唯一~dur2|The Only One"}) {
 		t.Errorf("同一段录音的变体要并进基条目那一组,得到 %#v", g)

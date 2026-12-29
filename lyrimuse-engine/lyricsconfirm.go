@@ -43,7 +43,7 @@ func applyConfirmLyrics(req enrichEditRequest) enrichEditResult {
 		return res
 	}
 	enrichMu.Lock()
-	e, ok := enrichCache[req.Key]
+	e, ok := enrichCache.get(req.Key)
 	if !ok {
 		enrichMu.Unlock()
 		return fail("", fmt.Errorf("confirm_lyrics: %q is not in the cache", req.Key))
@@ -60,7 +60,7 @@ func applyConfirmLyrics(req enrichEditRequest) enrichEditResult {
 	changed := before != want
 	if changed {
 		e.LyricsConfirmedSHA = want
-		enrichCache[req.Key] = e
+		enrichCache.set(req.Key, e)
 		enrichDirty = true
 	}
 	enrichMu.Unlock()

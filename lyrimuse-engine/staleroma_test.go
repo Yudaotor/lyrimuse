@@ -38,7 +38,7 @@ func TestIsStaleRomaCandidate(t *testing.T) {
 	}
 }
 
-func withStaleRomaFixture(t *testing.T, entries map[string]enrichEntry, regen func(lyrics, stored, kana string) (string, error)) {
+func withStaleRomaFixture(t *testing.T, entries enrichMap, regen func(lyrics, stored, kana string) (string, error)) {
 	t.Helper()
 	withTempLeanCache(t)
 	savedRegen, savedBatch := staleRomaRegenerator, staleRomaBatcher
@@ -49,8 +49,8 @@ func withStaleRomaFixture(t *testing.T, entries map[string]enrichEntry, regen fu
 	})
 	loadMigrationState(filepath.Join(t.TempDir(), "migrations.json"))
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichMu.Unlock()
 	staleRomaRegenerator, staleRomaBatcher = regen, nil
@@ -64,11 +64,11 @@ func runStaleRomaMigration() int {
 func TestMigrateStaleGeneratedRomaReplacesOnlyOurs(t *testing.T) {
 	const ours, source, manual = "A|ours|X", "A|source|X", "A|manual|X"
 	asked := 0
-	withStaleRomaFixture(t, map[string]enrichEntry{
+	withStaleRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		ours:   {Lyrics: bt("[00:01.00]3つ数えて"), LyricsRoma: bt("[00:01.00]3 tsu kazoe te"), LyricsKana: "[kana:1かぞ]\n[00:00.00]3つ数えて"},
 		source: {Lyrics: bt("[00:01.00]3つ数えて"), LyricsRoma: bt("[00:01.00]mittsu kazoete")},
 		manual: {Lyrics: bt("[00:01.00]3つ数えて"), LyricsRoma: bt("[00:01.00]3 tsu"), ManualLyrics: true},
-	}, func(lyrics, stored, kana string) (string, error) {
+	}), func(lyrics, stored, kana string) (string, error) {
 		asked++
 		if stored == "[00:01.00]3 tsu kazoe te" {
 			if kana != "[kana:1かぞ]\n[00:00.00]3つ数えて" {
@@ -81,10 +81,10 @@ func TestMigrateStaleGeneratedRomaReplacesOnlyOurs(t *testing.T) {
 	if n := runStaleRomaMigration(); n != 1 || asked != 2 {
 		t.Fatalf("应问 2 条(手改过的不问)、换 1 条,实问 %d、换 %d", asked, n)
 	}
-	if got := enrichCache[ours].LyricsRoma; !got.EqualString("[00:01.00]mittsu kazoe te") {
+	if got := enrichCache.at(ours).LyricsRoma; !got.EqualString("[00:01.00]mittsu kazoe te") {
 		t.Errorf("过时的预生成应换成现算的,实得 %q", got)
 	}
-	if got := enrichCache[source].LyricsRoma; !got.EqualString("[00:01.00]mittsu kazoete") {
+	if got := enrichCache.at(source).LyricsRoma; !got.EqualString("[00:01.00]mittsu kazoete") {
 		t.Errorf("歌词源给的不动,实得 %q", got)
 	}
 	if !migrationDone(migrationStaleGeneratedRoma, migrationStaleGeneratedRomaVersion) {
@@ -96,13 +96,13 @@ func TestMigrateStaleGeneratedRomaReplacesOnlyOurs(t *testing.T) {
 func TestMigrateStaleGeneratedRomaClearsWhenNoReadingNow(t *testing.T) {
 	const key = "A|lookalike|X"
 	lyrics := "[00:01.00]" + strings.Repeat("Bеrhadapan dеngan partai yang sok suci ", 12)
-	withStaleRomaFixture(t, map[string]enrichEntry{
+	withStaleRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		key: {Lyrics: bt(lyrics), LyricsRoma: bt("[00:01.00]Berhadapan dengan partai yang sok suci")},
-	}, func(string, string, string) (string, error) { return "", errStaleRomaCleared })
+	}), func(string, string, string) (string, error) { return "", errStaleRomaCleared })
 	if n := runStaleRomaMigration(); n != 1 {
 		t.Fatalf("应清掉 1 条,实换 %d", n)
 	}
-	if got := enrichCache[key].LyricsRoma; !got.IsZero() {
+	if got := enrichCache.at(key).LyricsRoma; !got.IsZero() {
 		t.Errorf("读音应清空,实得 %q", got)
 	}
 	if !migrationDone(migrationStaleGeneratedRoma, migrationStaleGeneratedRomaVersion) {
@@ -113,10 +113,10 @@ func TestMigrateStaleGeneratedRomaClearsWhenNoReadingNow(t *testing.T) {
 // helper 比引擎旧(不认 stale_roma,照常回一份):一条不换、不记水位,第一条就停。
 func TestMigrateStaleGeneratedRomaStopsOnOldHelper(t *testing.T) {
 	asked := 0
-	withStaleRomaFixture(t, map[string]enrichEntry{
+	withStaleRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		"A|one|X": {Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]kimi no na ha")},
 		"A|two|X": {Lyrics: bt("[00:01.00]我爱你"), LyricsRoma: bt("[00:01.00]wo ai ni")},
-	}, func(string, string, string) (string, error) {
+	}), func(string, string, string) (string, error) {
 		asked++
 		return "", errStaleCheckUnsupported
 	})
@@ -133,9 +133,9 @@ func TestRegenerateStoredRomaRestsBetweenItems(t *testing.T) {
 	saved := regenerateRest
 	t.Cleanup(func() { regenerateRest = saved })
 	const work = 3 * time.Millisecond
-	entries := map[string]enrichEntry{}
+	entries := newEnrichMap(0)
 	for _, k := range []string{"A|one|X", "A|two|X", "A|three|X"} {
-		entries[k] = enrichEntry{Lyrics: bt("[00:01.00]我爱你"), LyricsRoma: bt("[00:01.00]wo ai ni")}
+		entries.set(k, enrichEntry{Lyrics: bt("[00:01.00]我爱你"), LyricsRoma: bt("[00:01.00]wo ai ni")})
 	}
 	asked := 0
 	withStaleRomaFixture(t, entries, func(string, string, string) (string, error) {
@@ -159,12 +159,12 @@ func TestRegenerateStoredRomaRestsBetweenItems(t *testing.T) {
 
 // 整批判:每 batchSize 条起一次,换、清空、不动各归各;整批没判成就这一批逐条问。
 func TestMigrateStaleGeneratedRomaAsksInBatches(t *testing.T) {
-	entries := map[string]enrichEntry{}
+	entries := newEnrichMap(0)
 	for i := range staleRomaBatchSize + 3 {
-		entries[fmt.Sprintf("A|s%02d|X", i)] = enrichEntry{Lyrics: bt("[00:01.00]觉得"), LyricsRoma: bt("[00:01.00]jué dé")}
+		entries.set(fmt.Sprintf("A|s%02d|X", i), enrichEntry{Lyrics: bt("[00:01.00]觉得"), LyricsRoma: bt("[00:01.00]jué dé")})
 	}
-	entries["A|source|X"] = enrichEntry{Lyrics: bt("[00:01.00]觉得"), LyricsRoma: bt("[00:01.00]jue de")}
-	entries["A|gone|X"] = enrichEntry{Lyrics: bt("[00:01.00]觉得"), LyricsRoma: bt("[00:01.00]gone")}
+	entries.set("A|source|X", enrichEntry{Lyrics: bt("[00:01.00]觉得"), LyricsRoma: bt("[00:01.00]jue de")})
+	entries.set("A|gone|X", enrichEntry{Lyrics: bt("[00:01.00]觉得"), LyricsRoma: bt("[00:01.00]gone")})
 	single := 0
 	answer := func(roma string) (string, error) {
 		switch roma {
@@ -197,10 +197,10 @@ func TestMigrateStaleGeneratedRomaAsksInBatches(t *testing.T) {
 	if !slices.Equal(sizes, []int{staleRomaBatchSize, 5}) || single != 5 {
 		t.Errorf("应分两批、第二批没判成时逐条问 5 次,实得 %v、%d", sizes, single)
 	}
-	if got := enrichCache["A|source|X"].LyricsRoma; !got.EqualString("[00:01.00]jue de") {
+	if got := enrichCache.at("A|source|X").LyricsRoma; !got.EqualString("[00:01.00]jue de") {
 		t.Errorf("歌词源给的不动,实得 %q", got)
 	}
-	if !enrichCache["A|gone|X"].LyricsRoma.IsZero() || !migrationDone(migrationStaleGeneratedRoma, migrationStaleGeneratedRomaVersion) {
+	if !enrichCache.at("A|gone|X").LyricsRoma.IsZero() || !migrationDone(migrationStaleGeneratedRoma, migrationStaleGeneratedRomaVersion) {
 		t.Error("该清的清掉、全部问成记水位")
 	}
 }

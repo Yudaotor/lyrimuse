@@ -66,26 +66,26 @@ func TestEntrySongLanguageCantoneseLyrics(t *testing.T) {
 func TestMigrateCantoneseSongLanguage(t *testing.T) {
 	yue := lrcOf(cantoneseSpoken...)
 	pinyin := "[00:01.00]zuò miē yǒu xīn shì gě nǐ\n[00:01.00]dàn xì wú zhī tā zhōng wú zhōng yì wǒ"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a|拼音|":  {Lyrics: bt(yue), LyricsRoma: bt(pinyin), SongLanguage: songLanguageMandarin},
 		"b|没读音|": {Lyrics: bt(yue)},
 		"c|手改|":  {Lyrics: bt(yue), LyricsRoma: bt(pinyin), SongLanguage: songLanguageMandarin, ManualLyrics: true},
 		"d|书面语|": {Lyrics: bt(lrcOf(mandarinWritten...)), LyricsRoma: bt(pinyin), SongLanguage: songLanguageMandarin},
-	})
+	}))
 	migrateCantoneseSongLanguage()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	jyut := jyutpingLRC(yue)
-	if e := enrichCache["a|拼音|"]; e.SongLanguage != songLanguageCantonese || !e.LyricsRoma.EqualString(jyut) {
+	if e := enrichCache.at("a|拼音|"); e.SongLanguage != songLanguageCantonese || !e.LyricsRoma.EqualString(jyut) {
 		t.Errorf("普通话拼音换成粤拼: %+v", e)
 	}
-	if e := enrichCache["b|没读音|"]; e.SongLanguage != songLanguageCantonese || !e.LyricsRoma.EqualString(jyut) {
+	if e := enrichCache.at("b|没读音|"); e.SongLanguage != songLanguageCantonese || !e.LyricsRoma.EqualString(jyut) {
 		t.Errorf("没读音的补上粤拼: %+v", e)
 	}
-	if e := enrichCache["c|手改|"]; e.SongLanguage != songLanguageCantonese || !e.LyricsRoma.EqualString(pinyin) {
+	if e := enrichCache.at("c|手改|"); e.SongLanguage != songLanguageCantonese || !e.LyricsRoma.EqualString(pinyin) {
 		t.Errorf("手改过的只补语种、不换读音: %+v", e)
 	}
-	if e := enrichCache["d|书面语|"]; e.SongLanguage != songLanguageMandarin || !e.LyricsRoma.EqualString(pinyin) {
+	if e := enrichCache.at("d|书面语|"); e.SongLanguage != songLanguageMandarin || !e.LyricsRoma.EqualString(pinyin) {
 		t.Errorf("书面语的不动: %+v", e)
 	}
 }
@@ -171,21 +171,21 @@ func TestEntrySongLanguageJyutpingRoma(t *testing.T) {
 }
 
 func TestMigrateCantoneseSongLanguageJyutpingRoma(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a|粤拼|": {Lyrics: bt(mixedLyrics), LyricsRoma: bt(mixedJyutping)},
 		"b|拼音|": {Lyrics: bt(mixedLyrics), LyricsRoma: bt(mixedPinyin)},
 		"c|手改|": {Lyrics: bt(mixedLyrics), LyricsRoma: bt(mixedJyutping), ManualLyrics: true},
-	})
+	}))
 	migrateCantoneseSongLanguage()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["a|粤拼|"]; e.SongLanguage != songLanguageCantonese || !e.LyricsRoma.EqualString(jyutpingLRC(mixedLyrics)) {
+	if e := enrichCache.at("a|粤拼|"); e.SongLanguage != songLanguageCantonese || !e.LyricsRoma.EqualString(jyutpingLRC(mixedLyrics)) {
 		t.Errorf("没声调的粤拼换成带声调的: %+v", e)
 	}
-	if e := enrichCache["b|拼音|"]; e.SongLanguage != "" || !e.LyricsRoma.EqualString(mixedPinyin) {
+	if e := enrichCache.at("b|拼音|"); e.SongLanguage != "" || !e.LyricsRoma.EqualString(mixedPinyin) {
 		t.Errorf("拼音的不动: %+v", e)
 	}
-	if e := enrichCache["c|手改|"]; e.SongLanguage != songLanguageCantonese || !e.LyricsRoma.EqualString(mixedJyutping) {
+	if e := enrichCache.at("c|手改|"); e.SongLanguage != songLanguageCantonese || !e.LyricsRoma.EqualString(mixedJyutping) {
 		t.Errorf("手改过的只补语种、不换读音: %+v", e)
 	}
 }

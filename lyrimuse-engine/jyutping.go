@@ -435,7 +435,7 @@ func migrateTonelessCantoneseRoma() {
 	}
 	enrichMu.Lock()
 	replaced := 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if e.SongLanguage != songLanguageCantonese || e.LyricsRoma.IsZero() || !lacksJyutpingTones(e.LyricsRoma.String()) {
 			continue
 		}
@@ -446,7 +446,7 @@ func migrateTonelessCantoneseRoma() {
 		if e.LyricsRoma.IsZero() || e.LyricsRoma.Equal(before) {
 			continue
 		}
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		replaced++
 	}
 	if replaced > 0 {
@@ -470,7 +470,7 @@ func migrateJyutpingSpeakerLabels() {
 	}
 	enrichMu.Lock()
 	replaced := 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if e.SongLanguage != songLanguageCantonese || e.LyricsRoma.IsZero() || e.lyricsHandEdited() {
 			continue
 		}
@@ -484,7 +484,7 @@ func migrateJyutpingSpeakerLabels() {
 			continue
 		}
 		e.LyricsRoma = bt(fresh)
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		replaced++
 	}
 	if replaced > 0 {

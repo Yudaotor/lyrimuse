@@ -21,13 +21,13 @@ func TestNeedsLyricsFirstFillAfterSourceEnabled(t *testing.T) {
 	if !needsLyricsFirstFill(empty) {
 		t.Error("新开了 deezer,该马上补搜")
 	}
-	for name, e := range map[string]enrichEntry{
+	for name, e := range enrichMapOf(map[string]enrichEntry{
 		"老条目没记名单":  {TS: now},
 		"标了纯音乐":    {TS: now, LyricsSourcesEnabled: []string{"netease"}, Instrumental: true},
 		"手改过":      {TS: now, LyricsSourcesEnabled: []string{"netease"}, ManualLyrics: true},
 		"有歌词":      {TS: now, LyricsSourcesEnabled: []string{"netease"}, Lyrics: bt("[00:01.00]x")},
 		"刚补过、没连上源": {TS: now, LyricsSourcesEnabled: []string{"netease", "qq"}, LyricsFillTS: now - 5},
-	} {
+	}).all() {
 		if needsLyricsFirstFill(e) {
 			t.Errorf("%s:不该补搜", name)
 		}

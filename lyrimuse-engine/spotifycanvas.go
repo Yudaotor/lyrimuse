@@ -228,7 +228,7 @@ func runSpotifyCanvasJob(key string) {
 		return
 	}
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	url := ""
 	if ok && e.SpotifyCanvasURL == "" {
 		url = idx.canvasFor(e)
@@ -238,7 +238,7 @@ func runSpotifyCanvasJob(key string) {
 		return
 	}
 	e.SpotifyCanvasURL = url
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichDirty = true
 	enrichMu.Unlock()
 	requestEnrichSaveFor(key)

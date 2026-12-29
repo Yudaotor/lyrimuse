@@ -76,10 +76,10 @@ func moveUnreadableBodiesAside(paths []string) {
 }
 
 // hydrateEnrichBodies 把 m 里的精简条目补回正文(原地改 m),dir 是正文小文件目录。
-func hydrateEnrichBodies(m map[string]enrichEntry, dir string) bodyHydrateStats {
+func hydrateEnrichBodies(m enrichMap, dir string) bodyHydrateStats {
 	var keys []string
 	full := 0
-	for k, e := range m {
+	for k, e := range m.all() {
 		switch {
 		case e.BodyCRC != 0:
 			keys = append(keys, k)
@@ -112,7 +112,7 @@ func hydrateEnrichBodies(m map[string]enrichEntry, dir string) bodyHydrateStats 
 	wg.Wait()
 
 	for i, k := range keys {
-		e := m[k]
+		e := m.at(k)
 		want := e.BodyCRC
 		e.BodyCRC, e.BodyFields = 0, 0
 		switch b := bodies[i]; {
@@ -143,7 +143,7 @@ func hydrateEnrichBodies(m map[string]enrichEntry, dir string) bodyHydrateStats 
 				st.newer++
 			}
 		}
-		m[k] = e
+		m.set(k, e)
 	}
 	noteEnrichBodiesToRewrite(st.missingSet)
 	return st

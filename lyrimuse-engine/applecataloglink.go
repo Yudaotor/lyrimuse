@@ -66,9 +66,9 @@ func appleCatalogAnchorsByKeyLocked() map[string][]appleCatalogAnchorEntry {
 // appleCatalogLinkCandidates 挑出要换链接的条目:同一个归一键下署名对得上的锚点里按时长挑出一条(pickAppleCatalogAnchor),
 // 链接是空的、或指向的曲目 ID 不在这几条锚点里。链接已经指向其中任何一条的不动(同名同专辑的几版,哪版都是放过的)。
 // 没报专辑名的不挑(锚点索引本来就不收)。结果按 key 排序。纯函数。
-func appleCatalogLinkCandidates(entries map[string]enrichEntry, anchors map[string][]appleCatalogAnchorEntry) []appleCatalogLinkCandidate {
+func appleCatalogLinkCandidates(entries enrichMap, anchors map[string][]appleCatalogAnchorEntry) []appleCatalogLinkCandidate {
 	var out []appleCatalogLinkCandidate
-	for k, e := range entries {
+	for k, e := range entries.all() {
 		artist, title, album := splitEnrichKey(k)
 		title = enrichKeyDurationVariantRe.ReplaceAllString(title, "")
 		if strings.TrimSpace(album) == "" {
@@ -120,10 +120,7 @@ func startAppleCatalogLinkMigration(ctx context.Context) {
 // 写回时链接还是当初读的那一个才改。
 func migrateAppleCatalogLinks(ctx context.Context, scope migrationScope, pause time.Duration) (int, bool) {
 	enrichMu.Lock()
-	entries := make(map[string]enrichEntry, len(scope.entries()))
-	for k, e := range scope.entries() {
-		entries[k] = e
-	}
+	entries := scope.entries().clone()
 	enrichMu.Unlock()
 	appleCatalogMu.Lock()
 	anchors := appleCatalogAnchorsByKeyLocked()
@@ -146,7 +143,7 @@ func migrateAppleCatalogLinks(ctx context.Context, scope migrationScope, pause t
 	filled, replaced := 0, 0
 	enrichMu.Lock()
 	for _, c := range candidates {
-		e, ok := enrichCache[c.key]
+		e, ok := enrichCache.get(c.key)
 		if !ok || e.AppleURL != c.url {
 			continue
 		}
@@ -160,7 +157,7 @@ func migrateAppleCatalogLinks(ctx context.Context, scope migrationScope, pause t
 			replaced++
 		}
 		e.AppleURL = u
-		enrichCache[c.key] = e
+		enrichCache.set(c.key, e)
 	}
 	if filled+replaced > 0 {
 		enrichDirty = true

@@ -141,12 +141,12 @@ func TestSaveEvictsBodiesAndSnapshotsSurviveRewrite(t *testing.T) {
 	withTempLeanCache(t)
 	withBodyEviction(t)
 	const key = "周杰伦|晴天|叶惠美"
-	putEntriesForTest(map[string]enrichEntry{key: {
-		Lyrics: bt("[00:01.00]故事的小黄花"), LyricsYRC: bt("[1000,800](1000,800,0)故事"), LyricsSource: "netease"}})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: {
+		Lyrics: bt("[00:01.00]故事的小黄花"), LyricsYRC: bt("[1000,800](1000,800,0)故事"), LyricsSource: "netease"}}))
 	saveEnrichCache()
 
 	enrichMu.Lock()
-	snap := enrichCache[key]
+	snap := enrichCache.at(key)
 	enrichMu.Unlock()
 	if snap.Lyrics.resident() || snap.LyricsYRC.resident() {
 		t.Fatal("写进小文件之后应该退回")
@@ -154,7 +154,7 @@ func TestSaveEvictsBodiesAndSnapshotsSurviveRewrite(t *testing.T) {
 
 	changed := snap
 	changed.Lyrics = bt("[00:01.00]刮风这天")
-	putEntriesForTest(map[string]enrichEntry{key: changed})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: changed}))
 	saveEnrichCache()
 	clearBodyFileCacheForTest()
 
@@ -162,7 +162,7 @@ func TestSaveEvictsBodiesAndSnapshotsSurviveRewrite(t *testing.T) {
 		t.Fatalf("改之前拷的快照要读得回旧主歌词: %q", snap.Lyrics.String())
 	}
 	enrichMu.Lock()
-	cur := enrichCache[key]
+	cur := enrichCache.at(key)
 	enrichMu.Unlock()
 	if cur.Lyrics.String() != "[00:01.00]刮风这天" || cur.Lyrics.resident() {
 		t.Fatal("新主歌词写进去之后也退回")
@@ -177,7 +177,7 @@ func TestSaveAfterEvictionUsesMemoizedCRC(t *testing.T) {
 	withTempLeanCache(t)
 	withBodyEviction(t)
 	const key = "Coldplay|Yellow|Parachutes"
-	putEntriesForTest(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]Look at the stars"), LyricsSource: "qq"}})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]Look at the stars"), LyricsSource: "qq"}}))
 	saveEnrichCache()
 	path := bodySidePath(enrichBodiesDir(), key)
 	dropBodyFileCache(path)
@@ -192,7 +192,7 @@ func TestSaveAfterEvictionUsesMemoizedCRC(t *testing.T) {
 		t.Fatal(err)
 	}
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	if e.Lyrics.String() != "[00:01.00]Look at the stars" {
 		t.Fatal("文件放回来之后读得回")
@@ -204,11 +204,11 @@ func TestSweepPinsBodiesOfRemovedEntries(t *testing.T) {
 	withTempLeanCache(t)
 	withBodyEviction(t)
 	const key = "王菲|红豆|唱游"
-	putEntriesForTest(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]还没好好地感受"), LyricsSource: "qq"}})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]还没好好地感受"), LyricsSource: "qq"}}))
 	saveEnrichCache()
 	enrichMu.Lock()
-	snap := enrichCache[key]
-	delete(enrichCache, key)
+	snap := enrichCache.at(key)
+	enrichCache.del(key)
 	enrichMu.Unlock()
 	if snap.Lyrics.resident() {
 		t.Fatal("存盘之后应该退回")
@@ -226,10 +226,10 @@ func TestSweepPinsBodiesOfRemovedEntries(t *testing.T) {
 func TestFullScansDoNotReadEvictedBodies(t *testing.T) {
 	withTempLeanCache(t)
 	withBodyEviction(t)
-	entries := map[string]enrichEntry{}
+	entries := newEnrichMap(0)
 	for i, title := range []string{"甲", "乙", "丙", "丁"} {
-		entries["某人|"+title+"|专辑"] = enrichEntry{Lyrics: bt("[00:01.00]第" + title + "首"), DurationSecs: float64(200 + i),
-			LyricsScore: 900, LyricsSource: "qq"}
+		entries.set("某人|"+title+"|专辑", enrichEntry{Lyrics: bt("[00:01.00]第" + title + "首"), DurationSecs: float64(200 + i),
+			LyricsScore: 900, LyricsSource: "qq"})
 	}
 	putEntriesForTest(entries)
 	saveEnrichCache()
@@ -259,15 +259,15 @@ func TestSaveLocatesResidentDuplicateOfSideFile(t *testing.T) {
 	withBodyEviction(t)
 	const key = "孙燕姿|遇见|The Moment"
 	const lyr = "[00:01.00]听见冬天的离开"
-	putEntriesForTest(map[string]enrichEntry{key: {Lyrics: bt(lyr), LyricsSource: "qq"}})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(lyr), LyricsSource: "qq"}}))
 	saveEnrichCache()
 	fresh := &bodyBlob{sum: bodySum(lyr), n: len(lyr)}
 	s := lyr
 	fresh.text.Store(&s)
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	e.Lyrics = bodyText{b: fresh}
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
@@ -283,19 +283,19 @@ func TestSaveLocatesResidentDuplicateOfSideFile(t *testing.T) {
 func TestLoadedBodiesEvictWhenEnabled(t *testing.T) {
 	withTempLeanCache(t)
 	const key = "莫文蔚|阴天|你可以"
-	putEntriesForTest(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]阴天 在不开灯的房间"),
-		LyricsYRC: bt("[1000,500](1000,500,0)阴"), LyricsSource: "qq"}})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]阴天 在不开灯的房间"),
+		LyricsYRC: bt("[1000,500](1000,500,0)阴"), LyricsSource: "qq"}}))
 	saveEnrichCache()
 	// 存盘时那几个 bodyBlob 回收掉,加载时才是新建的(不然去重拿回的是已经定位过的那个)
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	enrichMu.Unlock()
 	enrichBodyCRCMemo = nil
 	runtime.GC()
 	runtime.GC()
 	loadEnrichCache(enrichPath)
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	if !e.Lyrics.resident() {
 		t.Fatal("退回打开之前补回的正文常驻")
@@ -314,11 +314,11 @@ func TestPinFailureKeepsFileAndSnapshot(t *testing.T) {
 	withTempLeanCache(t)
 	withBodyEviction(t)
 	const key = "张学友|吻别|吻别"
-	putEntriesForTest(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]前尘往事成云烟"),
-		LyricsTr: bt("[00:01.00]the past turns into smoke"), LyricsSource: "qq"}})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]前尘往事成云烟"),
+		LyricsTr: bt("[00:01.00]the past turns into smoke"), LyricsSource: "qq"}}))
 	saveEnrichCache()
 	enrichMu.Lock()
-	snap := enrichCache[key]
+	snap := enrichCache.at(key)
 	enrichMu.Unlock()
 	path := bodySidePath(enrichBodiesDir(), key)
 	before := mustRead(t, path)
@@ -341,7 +341,7 @@ func TestPinFailureKeepsFileAndSnapshot(t *testing.T) {
 
 	changed := snap
 	changed.Lyrics = bt("[00:01.00]别的歌词")
-	putEntriesForTest(map[string]enrichEntry{key: changed})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: changed}))
 	saveEnrichCache()
 	if err := os.Chmod(path, 0o644); err != nil {
 		t.Fatal(err)
@@ -386,8 +386,8 @@ func TestExportSkipsRoundOnUnreadableBody(t *testing.T) {
 	setLyricsDir(lyricsDir)
 	t.Cleanup(func() { lyricsDirValue.Store(saved) })
 	const key = "林忆莲|至少还有你|林忆莲's"
-	putEntriesForTest(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]我怕来不及"), LyricsTr: bt("[00:01.00]afraid"),
-		LyricsSource: "qq"}})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]我怕来不及"), LyricsTr: bt("[00:01.00]afraid"),
+		LyricsSource: "qq"}}))
 	saveEnrichCache()
 	exportLyricsFilesMatching(nil)
 	names := func() []string {
@@ -433,10 +433,10 @@ func TestSaveSkipsWriteWhenPinFails(t *testing.T) {
 	withTempLeanCache(t)
 	withBodyEviction(t)
 	const key = "李宗盛|山丘|山丘"
-	putEntriesForTest(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]想说却还没说的"), LyricsSource: "qq"}})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]想说却还没说的"), LyricsSource: "qq"}}))
 	saveEnrichCache()
 	enrichMu.Lock()
-	snap := enrichCache[key]
+	snap := enrichCache.at(key)
 	enrichMu.Unlock()
 	path := bodySidePath(enrichBodiesDir(), key)
 	before := mustRead(t, path)
@@ -447,7 +447,7 @@ func TestSaveSkipsWriteWhenPinFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(path, 0o644) })
-	putEntriesForTest(map[string]enrichEntry{key: changed})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: changed}))
 	saveEnrichCache()
 	if err := os.Chmod(path, 0o644); err != nil {
 		t.Fatal(err)
@@ -466,11 +466,11 @@ func TestSweepKeepsFileWhenPinFails(t *testing.T) {
 	withTempLeanCache(t)
 	withBodyEviction(t)
 	const key = "陈奕迅|十年|黑白灰"
-	putEntriesForTest(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]如果那两个字没有颤抖"), LyricsSource: "qq"}})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]如果那两个字没有颤抖"), LyricsSource: "qq"}}))
 	saveEnrichCache()
 	enrichMu.Lock()
-	snap := enrichCache[key]
-	delete(enrichCache, key)
+	snap := enrichCache.at(key)
+	enrichCache.del(key)
 	enrichMu.Unlock()
 	path := bodySidePath(enrichBodiesDir(), key)
 	clearBodyFileCacheForTest()

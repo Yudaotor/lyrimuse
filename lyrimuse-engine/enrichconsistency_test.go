@@ -147,18 +147,18 @@ func TestStripDecisionKeepsSongDuration(t *testing.T) {
 
 // 同专辑借封面:专辑名繁简不同也认。
 func TestSiblingCoverMatchesAcrossScript(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"周杰倫|稻香|魔杰座": {CoverURL: "https://example.invalid/c.jpg", CoverSource: "qq"},
-	})
+	}))
 	enrichMu.Lock()
 	url, _ := siblingCoverLocked("", "周杰倫", "魔杰座", false)
 	enrichMu.Unlock()
 	if url == "" {
 		t.Fatal("前提:同写法能借到")
 	}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"周杰倫|稻香|回到過去": {CoverURL: "https://example.invalid/c.jpg", CoverSource: "qq"},
-	})
+	}))
 	enrichMu.Lock()
 	url, _ = siblingCoverLocked("", "周杰倫", "回到过去", false)
 	enrichMu.Unlock()
@@ -171,10 +171,10 @@ func TestSiblingCoverMatchesAcrossScript(t *testing.T) {
 func TestImportDropsStaleMachineTranslationAndRoma(t *testing.T) {
 	key := "歌手|歌名|专辑"
 	for _, trSource := range []string{lyricsTrSourceMachine, ""} {
-		dir := withExportFixture(t, map[string]enrichEntry{key: {
+		dir := withExportFixture(t, enrichMapOf(map[string]enrichEntry{key: {
 			Lyrics: bt("[00:01.00]原文"), LyricsTr: bt("[00:01.00]译文"), LyricsTrSource: trSource,
 			LyricsRoma: bt("[00:01.00]yuan wen"), LyricsSource: "netease",
-		}})
+		}}))
 		exportLyricsFiles()
 		p := filepath.Join(dir, sanitizeLyricsFilename(key)+".lrc")
 		orig := string(mustRead(t, p))
@@ -182,7 +182,7 @@ func TestImportDropsStaleMachineTranslationAndRoma(t *testing.T) {
 			t.Fatal(err)
 		}
 		importLyricsFrom(dir, false)
-		e := enrichCache[key]
+		e := enrichCache.at(key)
 		if !e.Lyrics.EqualString("[00:01.00]改过的原文") || !e.LyricsRoma.IsZero() {
 			t.Fatalf("trSource=%q: 正文应采纳、旧罗马音应清掉: %+v", trSource, e)
 		}
@@ -195,7 +195,7 @@ func TestImportDropsStaleMachineTranslationAndRoma(t *testing.T) {
 // 碰撞组缩回一个 key 后留下的 `~hash` 旧文件:导出顺手清掉;清掉之前导入按修改时间让新的那组赢。
 func TestStaleDisambiguatedFilesLoseAndGetRemoved(t *testing.T) {
 	key := "歌手|歌名|专辑"
-	dir := withExportFixture(t, map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]新的"), LyricsSource: "netease"}})
+	dir := withExportFixture(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]新的"), LyricsSource: "netease"}}))
 	exportLyricsFiles()
 	header := lyricsFileHeader("歌手", "歌名", "专辑", "netease", false, lyricsCreditRecord{})
 	hashed := filepath.Join(dir, lyricsDisambiguatedBase(key)+".lrc")
@@ -208,7 +208,7 @@ func TestStaleDisambiguatedFilesLoseAndGetRemoved(t *testing.T) {
 	}
 	for range 10 {
 		importLyricsFrom(dir, false)
-		if got := enrichCache[key].Lyrics; !got.EqualString("[00:01.00]新的") {
+		if got := enrichCache.at(key).Lyrics; !got.EqualString("[00:01.00]新的") {
 			t.Fatalf("旧的 ~hash 文件不该赢: %q", got)
 		}
 	}
@@ -222,8 +222,8 @@ func TestStaleDisambiguatedFilesLoseAndGetRemoved(t *testing.T) {
 func TestKeyMigrationBacksUpEachMerge(t *testing.T) {
 	dir := withTempDecisionCache(t)
 	enrichMu.Lock()
-	enrichCache["a|t|b"] = enrichEntry{Lyrics: bt("one")}
-	enrichCache["a|t |b"] = enrichEntry{Lyrics: bt("two")}
+	enrichCache.set("a|t|b", enrichEntry{Lyrics: bt("one")})
+	enrichCache.set("a|t |b", enrichEntry{Lyrics: bt("two")})
 	err := backupEnrichKeyMergeGroups(map[string][]string{"a|t|b": {"a|t|b", "a|t |b"}, "c|d|e": {"c|d|e"}})
 	enrichMu.Unlock()
 	if err != nil {
@@ -233,8 +233,8 @@ func TestKeyMigrationBacksUpEachMerge(t *testing.T) {
 	if len(matches) != 1 {
 		t.Fatalf("应当写一份合并备份: %v", matches)
 	}
-	var got map[string]enrichEntry
-	if err := json.Unmarshal(mustRead(t, matches[0]), &got); err != nil || len(got) != 2 {
+	var got enrichMap
+	if err := json.Unmarshal(mustRead(t, matches[0]), &got); err != nil || got.size() != 2 {
 		t.Fatalf("备份里应当正好是要合并的两条: %v %v", got, err)
 	}
 }

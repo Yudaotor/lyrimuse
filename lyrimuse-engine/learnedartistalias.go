@@ -88,7 +88,7 @@ func learnedSourceArtistAlias(artist, selfKey string) string {
 	enrichMu.Lock()
 	var names []string
 	distinct := map[string]bool{}
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if !strings.HasPrefix(k, prefix) || e.lyricsFromUser() {
 			continue
 		}
@@ -184,11 +184,11 @@ func loadEnrichCacheMetaReadOnly(path string) {
 }
 
 func loadEnrichCacheReadOnlyWith(path string, bodies bool) {
-	m := map[string]enrichEntry{}
+	m := newEnrichMap(0)
 	data, err := os.ReadFile(path)
 	switch {
 	case err == nil:
-		if err := json.Unmarshal(data, &m); err != nil || m == nil {
+		if err := json.Unmarshal(data, &m); err != nil || m.isNil() {
 			return
 		}
 		if bodies {
@@ -198,11 +198,11 @@ func loadEnrichCacheReadOnlyWith(path string, bodies bool) {
 		noteFileErr("read", path, err)
 		return
 	}
-	for k, e := range readEnrichPendingIfNewer(enrichPendingPathFor(path), path) {
-		m[k] = e
+	for k, e := range readEnrichPendingIfNewer(enrichPendingPathFor(path), path).all() {
+		m.set(k, e)
 	}
 	if k, e, ok := readPlayingEntryIfNewer(playingEntryPathFor(path), path); ok {
-		m[k] = e
+		m.set(k, e)
 	}
 	enrichMu.Lock()
 	enrichCache = m

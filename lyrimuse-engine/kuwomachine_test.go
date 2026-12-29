@@ -215,15 +215,15 @@ func TestResetUncorroboratedKuwoLyrics(t *testing.T) {
 	// 现在这份歌词是早先那一轮给的(LyricsDecisionApplied),最近一轮冠军是别家:按产生现在这份的那一槽判。
 	older := entry("kuwo", dec("kuwo"))
 	older.LyricsDecision = dec("qq")
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"a|独家|b": entry("kuwo", dec("kuwo")), "a|早先那一轮|b": older,
 		"a|有互证|b": entry("kuwo", dec("kuwo", "qq")), "a|锁定|b": manual, "a|选过这份|b": picked, "a|选定来源|b": chosen,
 		"a|纯音乐|b": inst, "a|校准过|b": entry("kuwo", dec("kuwo")), "a|没判决|b": entry("kuwo", nil),
 		"a|冠军是别家|b": entry("kuwo", dec("netease")), "a|QQ 独家|b": entry("qq", dec("qq")),
-	}
+	})
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -237,8 +237,8 @@ func TestResetUncorroboratedKuwoLyrics(t *testing.T) {
 
 	enrichMu.Lock()
 	wantReset := map[string]bool{"a|独家|b": true, "a|早先那一轮|b": true}
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		if wantReset[k] {
 			if !e.Lyrics.IsZero() || e.LyricsSource != "" || e.LyricsDecision != nil || e.LyricsScoringVersion != 0 {
 				t.Errorf("%s 应清成没解析过,得到 source=%q lyrics=%v", k, e.LyricsSource, !e.Lyrics.IsZero())
@@ -268,12 +268,12 @@ func TestResetUncorroboratedKuwoLyrics(t *testing.T) {
 
 	// 记了水位之后不再跑。
 	enrichMu.Lock()
-	enrichCache["a|新来的|b"] = entry("kuwo", dec("kuwo"))
+	enrichCache.set("a|新来的|b", entry("kuwo", dec("kuwo")))
 	enrichMu.Unlock()
 	resetUncorroboratedKuwoLyrics()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if enrichCache["a|新来的|b"].LyricsSource != "kuwo" {
+	if enrichCache.at("a|新来的|b").LyricsSource != "kuwo" {
 		t.Error("记了水位之后不该再清")
 	}
 }

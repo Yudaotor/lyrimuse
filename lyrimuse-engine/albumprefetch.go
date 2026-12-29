@@ -159,7 +159,7 @@ func prefetchAlbumTracks(label string, tracks []albumTrack, currentArtist, curre
 func prefetchKeyFree(key string, claim bool) bool {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	_, exists := enrichCache[key]
+	exists := enrichCache.has(key)
 	if !exists {
 		// 预取是重复条目最大的产生源:曲目名来自歌词平台或榜单,跟播放器报的拼法在「中英文之间加不加空格」「繁体还是
 		// 简体」上系统性不一致,enrichKey 只挡得住译名括号那一档。精确没命中时再宽松找一次,已经有等价条目就不预取。

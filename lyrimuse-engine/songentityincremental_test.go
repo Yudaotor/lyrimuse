@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,9 +14,9 @@ import (
 
 // songIncrementalSynthetic:回归案例集之外专门凑的几组:检索 id 的「一个 id 一种歌名」闸(多一条少一条整组的边都变)、被否决的
 // 合并连着的两首、只靠歌词连着的两条、跨文字靠名字连着的两条。
-func songIncrementalSynthetic() map[string]enrichEntry {
+func songIncrementalSynthetic() enrichMap {
 	ne := func(id string) string { return "https://music.163.com/song?id=" + id }
-	return map[string]enrichEntry{
+	return enrichMapOf(map[string]enrichEntry{
 		"Gate|Hello|One":             {DurationSecs: 201, NeteaseURL: ne("901")},
 		"Gate|Hello|Two":             {DurationSecs: 201.4, NeteaseURL: ne("901")},
 		"Gate|Hallo|Three":           {DurationSecs: 201.2, NeteaseURL: ne("901")},
@@ -33,7 +32,7 @@ func songIncrementalSynthetic() map[string]enrichEntry {
 		"Gate|Hello (Live)|Hk":       {DurationSecs: 230, NeteaseURL: ne("902")},
 		"Bare|不散的筵席（I Miss You）|One": {DurationSecs: 240},
 		"Bare|不散的筵席|Two":             {DurationSecs: 240.2},
-	}
+	})
 }
 
 // songIncrementalSource:回归案例集全部写法加上面那几组,按案例里给的登记歌名、当前歌词候选歌名摘写法。
@@ -50,7 +49,7 @@ func songIncrementalSource(t *testing.T) *songEntitySource {
 			if err := json.Unmarshal(fv.Entry, &e); err != nil {
 				t.Fatal(err)
 			}
-			cache[fv.Key] = e
+			cache.set(fv.Key, e)
 			over[fv.Key] = fv
 			pins[fv.Key] = fv.Pinned
 		}
@@ -84,43 +83,43 @@ const songIncrementalCopyMark = " (Deluxe)"
 
 type songIncrementalChange struct {
 	name  string
-	apply func(cache map[string]enrichEntry, k, other string)
+	apply func(cache enrichMap, k, other string)
 }
 
 var songIncrementalChanges = []songIncrementalChange{
-	{"删掉", func(c map[string]enrichEntry, k, _ string) { delete(c, k) }},
-	{"时长没了", func(c map[string]enrichEntry, k, _ string) { e := c[k]; e.DurationSecs = 0; c[k] = e }},
-	{"时长多 3 秒", func(c map[string]enrichEntry, k, _ string) { e := c[k]; e.DurationSecs += 3; c[k] = e }},
-	{"ISRC 没了", func(c map[string]enrichEntry, k, _ string) { e := c[k]; e.ISRCs, e.ISRCLevels = nil, nil; c[k] = e }},
-	{"歌词没了", func(c map[string]enrichEntry, k, _ string) {
-		e := c[k]
+	{"删掉", func(c enrichMap, k, _ string) { c.del(k) }},
+	{"时长没了", func(c enrichMap, k, _ string) { e := c.at(k); e.DurationSecs = 0; c.set(k, e) }},
+	{"时长多 3 秒", func(c enrichMap, k, _ string) { e := c.at(k); e.DurationSecs += 3; c.set(k, e) }},
+	{"ISRC 没了", func(c enrichMap, k, _ string) { e := c.at(k); e.ISRCs, e.ISRCLevels = nil, nil; c.set(k, e) }},
+	{"歌词没了", func(c enrichMap, k, _ string) {
+		e := c.at(k)
 		e.Lyrics, e.LyricsYRC = bodyText{}, bodyText{}
-		c[k] = e
+		c.set(k, e)
 	}},
-	{"检索链接没了", func(c map[string]enrichEntry, k, _ string) {
-		e := c[k]
+	{"检索链接没了", func(c enrichMap, k, _ string) {
+		e := c.at(k)
 		e.NeteaseURL, e.AppleURL, e.QQURL = "", "", ""
-		c[k] = e
+		c.set(k, e)
 	}},
-	{"多出一种写法", func(c map[string]enrichEntry, k, _ string) {
-		e := c[k]
+	{"多出一种写法", func(c enrichMap, k, _ string) {
+		e := c.at(k)
 		e.Song, e.SongShare = "", 0
-		c[k+songIncrementalCopyMark] = e
+		c.set(k+songIncrementalCopyMark, e)
 	}},
-	{"拿了另一条的 ISRC 和时长", func(c map[string]enrichEntry, k, o string) {
-		e, f := c[k], c[o]
+	{"拿了另一条的 ISRC 和时长", func(c enrichMap, k, o string) {
+		e, f := c.at(k), c.at(o)
 		e.ISRCs, e.ISRCLevels, e.DurationSecs = f.ISRCs, f.ISRCLevels, f.DurationSecs
-		c[k] = e
+		c.set(k, e)
 	}},
-	{"拿了另一条的检索链接", func(c map[string]enrichEntry, k, o string) {
-		e, f := c[k], c[o]
+	{"拿了另一条的检索链接", func(c enrichMap, k, o string) {
+		e, f := c.at(k), c.at(o)
 		e.NeteaseURL, e.AppleURL, e.QQURL = f.NeteaseURL, f.AppleURL, f.QQURL
-		c[k] = e
+		c.set(k, e)
 	}},
-	{"拿了另一条的 Spotify id", func(c map[string]enrichEntry, k, o string) {
-		e := c[k]
-		e.SpotifyTrackID = c[o].SpotifyTrackID
-		c[k] = e
+	{"拿了另一条的 Spotify id", func(c enrichMap, k, o string) {
+		e := c.at(k)
+		e.SpotifyTrackID = c.at(o).SpotifyTrackID
+		c.set(k, e)
 	}},
 }
 
@@ -129,13 +128,13 @@ func TestSongEntityIncrementalMatchesFull(t *testing.T) {
 	src := songIncrementalSource(t)
 	now := time.Unix(1_800_000_000, 0)
 	_, _, base := buildSongEntityState(src, nil, now)
-	keys := songSortedKeys(src.cache)
+	keys := src.cache.sortedKeys()
 	runs := 0
 	for i, k := range keys {
 		other := keys[(i+len(keys)/2)%len(keys)]
 		next := keys[(i+1)%len(keys)]
 		for ci, c := range songIncrementalChanges {
-			cache := maps.Clone(src.cache)
+			cache := src.cache.clone()
 			c.apply(cache, k, other)
 			if ci%3 == 0 {
 				songIncrementalChanges[(ci+4)%len(songIncrementalChanges)].apply(cache, next, k)
@@ -154,7 +153,7 @@ func TestSongEntityIncrementalMatchesFull(t *testing.T) {
 			if up != nil {
 				runs++
 				for _, v := range up.build.variants {
-					if _, ok := cache[v.key]; !ok {
+					if !cache.has(v.key) {
 						t.Fatalf("%s %s: 重算的那一块里有已经没了的写法 %s", k, c.name, v.key)
 					}
 				}
@@ -175,10 +174,10 @@ func TestSongEntityIncrementalTouchesOnlyItsBlock(t *testing.T) {
 	src := songIncrementalSource(t)
 	now := time.Unix(1_800_000_000, 0)
 	_, table, st := buildSongEntityState(src, nil, now)
-	cache := maps.Clone(src.cache)
-	e := cache["Solo|Alone|One"]
+	cache := src.cache.clone()
+	e := cache.at("Solo|Alone|One")
 	e.DurationSecs = 100
-	cache["Solo|Alone|One"] = e
+	cache.set("Solo|Alone|One", e)
 	changed := *src
 	changed.cache = cache
 	up, err := st.update(&changed, now)
@@ -266,9 +265,9 @@ func TestSongEntityPrintCoversVariantFields(t *testing.T) {
 
 // 常驻循环:第一次全量建表之后,缓存落盘几秒就增量重算,新写法认进同一首、写回 song,不等每天那一次。
 func TestSongEntityUpdatesAfterCacheSave(t *testing.T) {
-	dir := setUpSongShareTest(t, map[string]enrichEntry{
+	dir := setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|One": {DurationSecs: 200, ISRCs: []string{"USAAA1100001"}},
-	}, false)
+	}), false)
 	enrichPath = filepath.Join(dir, clientName+"-enrich-cache.json")
 	saved, savedWrite := songEntityUpdateDelay, songEntityTableWriteDelay
 	t.Cleanup(func() { songEntityUpdateDelay, songEntityTableWriteDelay = saved, savedWrite })
@@ -303,10 +302,10 @@ func TestSongEntityUpdatesAfterCacheSave(t *testing.T) {
 
 // 增量重算的那一块跑同步时,不在这一块里的组的同步状态留着。
 func TestSongEntitySharePassPartialKeepsOtherGroups(t *testing.T) {
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"A|Song|One": {DurationSecs: 200, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(songShareLRC("a1")), LyricsSource: "qq"},
 		"A|Song|Two": {DurationSecs: 200.2, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(songShareLRC("a1")), LyricsSource: "qq"},
-	}
+	})
 	setUpSongShareTest(t, entries, true)
 	savedSearch, savedWait := searchShareRound, songShareWait
 	t.Cleanup(func() { searchShareRound, songShareWait = savedSearch, savedWait })
@@ -344,59 +343,59 @@ func TestSongEntityIncrementalScenarios(t *testing.T) {
 	lyrics := songTestLRC(0, songTestWords("sunny", 14))
 	type scenario struct {
 		name    string
-		entries map[string]enrichEntry
+		entries enrichMap
 		splits  [][2]string
 		names   map[string][]songCatalogName
-		change  func(c map[string]enrichEntry)
+		change  func(c enrichMap)
 		// same:这一改不改变结果,要验的是增量那一块收得对。
 		same bool
 	}
 	for _, sc := range []scenario{{
 		// 新拿到的检索 id 让整组过不了「一个 id 一种歌名」:组里原来那两条之间的检索 id 边没了,它们跟改动之间没有边。
 		name: "加入检索 id 组让整组的边失效",
-		entries: map[string]enrichEntry{
+		entries: enrichMapOf(map[string]enrichEntry{
 			"Flip|Hello|One":   {DurationSecs: 201, NeteaseURL: ne("903")},
 			"Flip|Hello|Two":   {DurationSecs: 201.3, NeteaseURL: ne("903")},
 			"Flip|Hallo|Three": {DurationSecs: 201.1, NeteaseURL: ne("904")},
-		},
-		change: func(c map[string]enrichEntry) {
-			e := c["Flip|Hallo|Three"]
+		}),
+		change: func(c enrichMap) {
+			e := c.at("Flip|Hallo|Three")
 			e.NeteaseURL = ne("903")
-			c["Flip|Hallo|Three"] = e
+			c.set("Flip|Hallo|Three", e)
 		},
 	}, {
 		// 块里两条同一个检索 id,同组还有一条在块外、歌名不同:单拿块里的建表会多出一条检索 id 边。
 		name: "块外同组的写法",
-		entries: map[string]enrichEntry{
+		entries: enrichMapOf(map[string]enrichEntry{
 			"Ctx|Song|A": {DurationSecs: 200, ISRCs: []string{"USCCC1100001"}, NeteaseURL: ne("905")},
 			"Ctx|Song|B": {DurationSecs: 200.2, ISRCs: []string{"USCCC1100001"}, NeteaseURL: ne("905")},
 			"Ctx|Sang|C": {DurationSecs: 200.1, NeteaseURL: ne("905")},
 			"Ctx|Song|D": {DurationSecs: 200.3},
-		},
+		}),
 		splits: [][2]string{{"Ctx|Song|A", "Ctx|Song|D"}},
-		change: func(c map[string]enrichEntry) { e := c["Ctx|Song|D"]; e.DurationSecs = 200.4; c["Ctx|Song|D"] = e },
+		change: func(c enrichMap) { e := c.at("Ctx|Song|D"); e.DurationSecs = 200.4; c.set("Ctx|Song|D", e) },
 		same:   true,
 	}, {
 		// 名字边:改动是 x(写法族跟 y 的目录名字一样),y 的主歌手跟 x 不同,只能按目录名字找到。
 		name: "目录名字连上",
-		entries: map[string]enrichEntry{
+		entries: enrichMapOf(map[string]enrichEntry{
 			"Name|晴天|Y":            {},
 			"Name Eng|Sunny Day|X": {DurationSecs: 269.4},
-		},
+		}),
 		names: map[string][]songCatalogName{"Name Eng|Sunny Day|X": {{name: "晴天", artist: "Name", kind: songEvidenceAppleName, id: "1"}}},
-		change: func(c map[string]enrichEntry) {
-			e := c["Name|晴天|Y"]
+		change: func(c enrichMap) {
+			e := c.at("Name|晴天|Y")
 			e.DurationSecs = 269.2
-			c["Name|晴天|Y"] = e
+			c.set("Name|晴天|Y", e)
 		},
 	}, {
 		// 时长 + 歌词边:两条写法族不同、没有 id,只能按主歌手找到。
 		name: "歌词连上",
-		entries: map[string]enrichEntry{
+		entries: enrichMapOf(map[string]enrichEntry{
 			"Lyr|晴天|A":        {Lyrics: bt(lyrics), LyricsSource: "qq"},
 			"Lyr|Sunny Day|B": {DurationSecs: 269.3, Lyrics: bt(lyrics), LyricsSource: "netease"},
-		},
-		change: func(c map[string]enrichEntry) { e := c["Lyr|晴天|A"]; e.DurationSecs = 269.3; c["Lyr|晴天|A"] = e },
+		}),
+		change: func(c enrichMap) { e := c.at("Lyr|晴天|A"); e.DurationSecs = 269.3; c.set("Lyr|晴天|A", e) },
 	}} {
 		t.Run(sc.name, func(t *testing.T) {
 			splits := map[string]bool{}
@@ -414,7 +413,7 @@ func TestSongEntityIncrementalScenarios(t *testing.T) {
 			now := time.Unix(1_800_000_000, 0)
 			_, before, st := buildSongEntityState(src, nil, now)
 			changed := *src
-			changed.cache = maps.Clone(src.cache)
+			changed.cache = src.cache.clone()
 			sc.change(changed.cache)
 			_, want, _ := buildSongEntityState(&changed, nil, now)
 			if changedResult := len(songEntityTableDiff(before, want)) > 0; changedResult == sc.same {

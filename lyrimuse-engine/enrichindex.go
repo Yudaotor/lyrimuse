@@ -38,7 +38,7 @@ import (
 //
 // ## 主缓存也是精简形态
 //
-// 主缓存跟索引写的是**同一种**精简条目(正文小文件确认写好了的那些,见 `leanEnrichSnapshot`),四块正文
+// 主缓存跟索引写的是**同一种**精简条目(正文小文件确认写好了的那些,见 `leanEntryForDisk`),四块正文
 // 只在正文小文件里,加载时补回(enrichbodyload.go)。于是索引跟主缓存内容一样,不再单独编码、单独写一遍,
 // 而是主缓存落盘之后做一个指向它的硬链接(`linkEnrichIndex`)。App 读哪一份都一样。
 //
@@ -59,7 +59,7 @@ import (
 var enrichBodyCRCs map[string]uint32
 
 // enrichBodyCRCsDir:enrichBodyCRCs 记的是哪个目录里的文件。主缓存只在「小文件确认写好了」时才写精简条目
-// (leanEnrichSnapshot),而这份记录就是那个「确认」:目录换了(测试 / 换了配置目录)还拿旧目录的记录,
+// (leanEntryForDisk),而这份记录就是那个「确认」:目录换了(测试 / 换了配置目录)还拿旧目录的记录,
 // 新目录里一个文件都没写,主缓存却会写成精简条目,正文就丢了。所以目录一变就重新种。
 var enrichBodyCRCsDir string
 
@@ -331,14 +331,14 @@ func seedEnrichBodyCRCs() {
 }
 
 // writeEnrichBodies 写正文有变化的那几首的小文件,返回全部 key 的校验值(给索引用)。调用方持 enrichSaveMu。
-func writeEnrichBodies(snapshot map[string]enrichEntry) map[string]uint32 {
-	crcs := make(map[string]uint32, len(snapshot))
+func writeEnrichBodies(snapshot enrichMap) map[string]uint32 {
+	crcs := make(map[string]uint32, snapshot.size())
 	for k := range enrichBodyCRCMemo {
-		if _, ok := snapshot[k]; !ok {
+		if !snapshot.has(k) {
 			delete(enrichBodyCRCMemo, k)
 		}
 	}
-	for k, e := range snapshot {
+	for k, e := range snapshot.all() {
 		crc := enrichBodyCRCMemoized(k, &e)
 		if s, ok := enrichBodySanitizedCRCs[k]; ok && s.raw == crc {
 			crc = s.file
@@ -365,7 +365,7 @@ func writeEnrichBodies(snapshot map[string]enrichEntry) map[string]uint32 {
 		if crc == 0 {
 			continue
 		}
-		e := snapshot[k]
+		e := snapshot.at(k)
 		if enrichBodyCRCs[k] == crc {
 			// 被清洗过的那几块原文跟文件永远对不上:同一份校验值试过一次就不再每次存盘重读这份小文件。
 			if hasUnlocatedResidentBody(&e) && enrichBodyLocateTried[k] != crc {
@@ -435,18 +435,15 @@ func writeEnrichBodies(snapshot map[string]enrichEntry) map[string]uint32 {
 	return crcs
 }
 
-// leanEnrichSnapshot 主缓存落盘的那一份:正文小文件确认写好了的条目(`enrichBodyCRCs` 记的正是这一次的
-// 校验值)换成精简条目,其余(没有正文 / 小文件这次没写成)原样整块写 —— 正文绝不能只落在一个没写成的地方。
+// leanEntryForDisk 主缓存、索引落盘的那一条:正文小文件确认写好了的(`enrichBodyCRCs` 记的正是这一次的校验值)换成
+// 精简条目,其余(没有正文 / 小文件这次没写成)原样整块写 —— 正文绝不能只落在一个没写成的地方。没写成的也别记上新
+// 校验值:下一个进程从索引种回「已经写过」,写出指向旧正文文件的精简条目,加载时静默回退成旧内容。
 // 调用方持 enrichSaveMu,在 writeEnrichBodies 之后调。
-func leanEnrichSnapshot(snapshot map[string]enrichEntry, crcs map[string]uint32) map[string]enrichEntry {
-	out := make(map[string]enrichEntry, len(snapshot))
-	for k, e := range snapshot {
-		if crc := crcs[k]; crc != 0 && enrichBodyCRCs != nil && enrichBodyCRCs[k] == crc {
-			e = leanForIndex(e, crc)
-		}
-		out[k] = e
+func leanEntryForDisk(k string, e enrichEntry, crcs map[string]uint32) enrichEntry {
+	if crc := crcs[k]; crc != 0 && enrichBodyCRCs != nil && enrichBodyCRCs[k] == crc {
+		return leanForIndex(e, crc)
 	}
-	return out
+	return e
 }
 
 // enrichDiskFullFormat:这次加载时盘上的主缓存还有条目把正文整块写在里面(老格式)。enrichSaveMu 保护
@@ -506,7 +503,7 @@ func copyFileAtomic(src, dst string) error {
 // linkEnrichIndex 让索引成为主缓存的硬链接:主缓存已经是精简形态,两份内容一样,不必再编码、再写一遍。
 // 同一个 inode,mtime 天然一致,App 照旧按「索引不比主缓存旧」读它。文件系统不支持硬链接(或出了错)就
 // 照旧单独写一份(`writeEnrichIndex`)。调用方持 enrichSaveMu,在主缓存改名落盘之后调。
-func linkEnrichIndex(snapshot map[string]enrichEntry, crcs map[string]uint32) {
+func linkEnrichIndex(snapshot enrichMap, crcs map[string]uint32) {
 	path := enrichIndexPath()
 	if path == "" {
 		return
@@ -523,26 +520,17 @@ func linkEnrichIndex(snapshot map[string]enrichEntry, crcs map[string]uint32) {
 
 // writeEnrichIndex 写精简索引(流式,同 writeEnrichSnapshot 的格式)。调用方持 enrichSaveMu。
 // 只在做不了硬链接时用(见 linkEnrichIndex)。
-func writeEnrichIndex(snapshot map[string]enrichEntry, crcs map[string]uint32) {
+func writeEnrichIndex(snapshot enrichMap, crcs map[string]uint32) {
 	path := enrichIndexPath()
 	if path == "" {
 		return
-	}
-	// 只有正文小文件这次确实写成了的条目才换成精简形态、带上校验值(同 leanEnrichSnapshot):没写成的也记上新
-	// 校验值的话,下一个进程从这份索引种回「已经写过」,写出指向旧正文文件的精简条目,加载时静默回退成旧内容。
-	lean := make(map[string]enrichEntry, len(snapshot))
-	for k, e := range snapshot {
-		if crc := crcs[k]; crc != 0 && enrichBodyCRCs != nil && enrichBodyCRCs[k] == crc {
-			e = leanForIndex(e, crc)
-		}
-		lean[k] = e
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".tmp.*")
 	if err != nil {
 		slog.Error("enrich index: create temp", "err", err)
 		return
 	}
-	if err := writeEnrichSnapshot(tmp, lean); err != nil {
+	if err := writeEnrichSnapshot(tmp, snapshot, crcs); err != nil {
 		tmp.Close()
 		os.Remove(tmp.Name())
 		slog.Error("enrich index: write", "err", err)
@@ -666,14 +654,14 @@ func sweepKeyedDir(dir, label string) {
 	enrichSaveMu.Lock()
 	defer enrichSaveMu.Unlock()
 	enrichMu.Lock()
-	live := make(map[string]bool, len(enrichCache))
-	for k := range enrichCache {
+	live := make(map[string]bool, enrichCache.size())
+	for k := range enrichCache.keys() {
 		live[decisionSidecarName(k)] = true
 	}
 	var gone map[string]bool
 	if dir == enrichBodiesDir() {
 		for k := range enrichBodyCRCs {
-			if _, ok := enrichCache[k]; !ok {
+			if !enrichCache.has(k) {
 				if gone == nil {
 					gone = map[string]bool{}
 				}

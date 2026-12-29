@@ -48,7 +48,7 @@ func heldRoundFixture(t *testing.T, tracks ...snapshot) *poller {
 	t.Helper()
 	resetEnrichRetracted(t)
 	withLyricsDir(t)
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	t.Cleanup(func() {
 		enrichMu.Lock()
 		settleEnrichHoldLocked(enrichHeld, true)
@@ -60,7 +60,7 @@ func heldRoundFixture(t *testing.T, tracks ...snapshot) *poller {
 func cachedForTest(key string) bool {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	_, ok := enrichCache[key]
+	ok := enrichCache.has(key)
 	return ok
 }
 
@@ -148,7 +148,7 @@ func TestUndecidedEpisodeLeavesNoCacheEntry(t *testing.T) {
 		handleTick(p, at(s), webEpisodeTick("Up First from NPR", "Morning News", float64(s), at(s)))
 	}
 	enrichMu.Lock()
-	inflight, entries := enrichInflight[newKey], len(enrichCache)
+	inflight, entries := enrichInflight[newKey], enrichCache.size()
 	enrichMu.Unlock()
 	if inflight || entries != 0 {
 		t.Fatalf("单集不搜词、不留条目: inflight=%v entries=%d", inflight, entries)
@@ -175,7 +175,7 @@ func TestUndecidedReleasesAtLimitAndLateEpisodeRetracts(t *testing.T) {
 	}
 	older := enrichKey("别人", "别的歌", "")
 	enrichMu.Lock()
-	enrichCache[older] = enrichEntry{TS: at(0).Add(-time.Hour).Unix()}
+	enrichCache.set(older, enrichEntry{TS: at(0).Add(-time.Hour).Unix()})
 	enrichMu.Unlock()
 	handleTick(p, at(limit+2), webEpisodeTick("Up First from NPR", "Morning News", 6, at(limit+2)))
 	if cachedForTest(key) || !cachedForTest(older) {
@@ -298,7 +298,7 @@ func TestDropUndecidedEpisodeRetractsOnlySameItem(t *testing.T) {
 			key := enrichKey(c.was.Artist, c.was.Title, c.was.Album)
 			p.sess = &playSession{key: c.was.key(), meta: c.was, startedAt: at(0)}
 			enrichMu.Lock()
-			enrichCache[key] = enrichEntry{TS: at(0).Add(time.Second).Unix(), Lyrics: bt("[00:01.00]歌词")}
+			enrichCache.set(key, enrichEntry{TS: at(0).Add(time.Second).Unix(), Lyrics: bt("[00:01.00]歌词")})
 			enrichMu.Unlock()
 			p.cur = c.cur
 			p.dropUndecidedEpisode()
@@ -315,7 +315,7 @@ func TestUndecidedCachedSongAnnouncesOnlyOnVerdict(t *testing.T) {
 	a := webSpotifyTick("周杰伦", "晴天", "叶惠美", 0, at(0), true)
 	p := heldRoundFixture(t, a)
 	enrichMu.Lock()
-	enrichCache[enrichKey(a.Artist, a.Title, a.Album)] = enrichEntry{TS: at(0).Unix(), Lyrics: bt("[00:01.00]歌词")}
+	enrichCache.set(enrichKey(a.Artist, a.Title, a.Album), enrichEntry{TS: at(0).Unix(), Lyrics: bt("[00:01.00]歌词")})
 	enrichMu.Unlock()
 	handleTick(p, at(0), a)
 	if len(enrichPlaying(p.cur, false)) == 0 {

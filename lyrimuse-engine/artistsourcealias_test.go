@@ -171,11 +171,11 @@ func TestRefreshArtistSourceAliases(t *testing.T) {
 	decided := func(credit string) enrichEntry {
 		return enrichEntry{LyricsDecisionApplied: &lyricsDecision{Winner: "qq", WinnerArtist: credit}}
 	}
-	prince := map[string]enrichEntry{
+	prince := enrichMapOf(map[string]enrichEntry{
 		"王子|1999 (Edit)|":                    decided("Prince"),
 		"王子|The Guilty Ones|Timeless":        decided("Prince"),
 		"王子|Why You Wanna Treat Me So Bad?|": decided("Prince"),
-	}
+	})
 	has := func() bool { return reflect.DeepEqual(artistAlternateNames("王子"), []string{"Prince"}) }
 
 	enrichCache = prince
@@ -184,7 +184,7 @@ func TestRefreshArtistSourceAliases(t *testing.T) {
 	if !has() {
 		t.Fatalf("第一次就该算出来, got %v", artistAlternateNames("王子"))
 	}
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	refreshArtistSourceAliases(now.Add(30 * time.Minute))
 	if !has() {
 		t.Error("不到 artistSourceAliasMaxAge 不该重算")

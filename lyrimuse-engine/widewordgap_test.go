@@ -124,12 +124,12 @@ func TestWideWordGapsCollapsedInBothPipelines(t *testing.T) {
 }
 
 func TestMigrateWideWordGaps(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a|wide|":   {Lyrics: bt(wideGapLRC), LyricsYRC: bt(wideGapYRC)},
 		"b|manual|": {Lyrics: bt(wideGapLRC), LyricsYRC: bt(wideGapYRC), ManualLyrics: true},
 		"c|picked|": {Lyrics: bt(wideGapLRC), ManualPickSHA: manualPickFingerprint(wideGapLRC), LyricsConfirmedSHA: manualPickFingerprint(wideGapLRC)},
 		"d|clean|":  {Lyrics: bt(wideGapLRCWant)},
-	})
+	}))
 	enrichMu.Lock()
 	savedPath, savedDirty := enrichPath, enrichDirty
 	enrichPath = "" // 不落盘
@@ -140,16 +140,16 @@ func TestMigrateWideWordGaps(t *testing.T) {
 		enrichMu.Unlock()
 	})
 	migrateWideWordGaps()
-	if e := enrichCache["a|wide|"]; !e.Lyrics.EqualString(wideGapLRCWant) || !e.LyricsYRC.EqualString(wideGapYRCWant) {
+	if e := enrichCache.at("a|wide|"); !e.Lyrics.EqualString(wideGapLRCWant) || !e.LyricsYRC.EqualString(wideGapYRCWant) {
 		t.Errorf("存量没压: %q / %q", e.Lyrics, e.LyricsYRC)
 	}
-	if e := enrichCache["b|manual|"]; !e.Lyrics.EqualString(wideGapLRC) || !e.LyricsYRC.EqualString(wideGapYRC) {
+	if e := enrichCache.at("b|manual|"); !e.Lyrics.EqualString(wideGapLRC) || !e.LyricsYRC.EqualString(wideGapYRC) {
 		t.Errorf("手改过的不碰: %+v", e)
 	}
-	if e := enrichCache["c|picked|"]; !e.Lyrics.EqualString(wideGapLRCWant) || e.ManualPickSHA != manualPickFingerprint(wideGapLRCWant) || e.LyricsConfirmedSHA != e.ManualPickSHA {
+	if e := enrichCache.at("c|picked|"); !e.Lyrics.EqualString(wideGapLRCWant) || e.ManualPickSHA != manualPickFingerprint(wideGapLRCWant) || e.LyricsConfirmedSHA != e.ManualPickSHA {
 		t.Errorf("手动选定、认可的指纹没跟着换: %+v", e)
 	}
-	if e := enrichCache["d|clean|"]; !e.Lyrics.EqualString(wideGapLRCWant) {
+	if e := enrichCache.at("d|clean|"); !e.Lyrics.EqualString(wideGapLRCWant) {
 		t.Errorf("干净的不动: %+v", e)
 	}
 }

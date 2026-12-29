@@ -1905,10 +1905,10 @@ func migrateNeteaseCoverURLs() {
 	}
 	enrichMu.Lock()
 	n := 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if u := neteaseCoverUpgrade(e.CoverURL); u != e.CoverURL {
 			e.CoverURL = u
-			enrichCache[k] = e
+			enrichCache.set(k, e)
 			n++
 		}
 	}

@@ -78,18 +78,18 @@ func TestMigrateManualPickMarks(t *testing.T) {
 		wantSHA: "keepme",
 	}}
 
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	for _, c := range cases {
-		enrichCache[c.name] = c.entry
+		enrichCache.set(c.name, c.entry)
 	}
 	// 没有旧字段的条目一律不该被碰。
-	enrichCache["无关条目"] = enrichEntry{Lyrics: bt(lyrics), LyricsSource: "qq"}
+	enrichCache.set("无关条目", enrichEntry{Lyrics: bt(lyrics), LyricsSource: "qq"})
 	enrichPath = t.TempDir() + "/cache.json"
 
 	migrateManualPickMarks()
 
 	for _, c := range cases {
-		got := enrichCache[c.name]
+		got := enrichCache.at(c.name)
 		if got.ManualPickSHA != c.wantSHA {
 			t.Errorf("%s: ManualPickSHA = %q, want %q", c.name, got.ManualPickSHA, c.wantSHA)
 		}
@@ -98,7 +98,7 @@ func TestMigrateManualPickMarks(t *testing.T) {
 				c.name, got.LyricsSourceChoice)
 		}
 	}
-	if e := enrichCache["无关条目"]; e.ManualPickSHA != "" {
+	if e := enrichCache.at("无关条目"); e.ManualPickSHA != "" {
 		t.Errorf("没有旧字段的条目被误改了: %q", e.ManualPickSHA)
 	}
 

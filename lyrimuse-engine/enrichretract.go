@@ -45,8 +45,8 @@ func retractEnrichKeys(keys []string, since time.Time) {
 		if cancel, ok := enrichCancelFuncs[k]; ok {
 			cancel()
 		}
-		if e, ok := enrichCache[k]; ok && e.TS >= since.Unix() {
-			delete(enrichCache, k)
+		if e, ok := enrichCache.get(k); ok && e.TS >= since.Unix() {
+			enrichCache.del(k)
 			enrichDirty = true
 			removed = append(removed, k)
 		}

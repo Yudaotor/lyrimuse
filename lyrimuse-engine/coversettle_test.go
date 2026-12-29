@@ -105,13 +105,13 @@ func TestSettleAlbumCoversFollowsApple(t *testing.T) {
 			settleLegs: settlePicture(0, false), settleTux1: settlePicture(1, false), settleTux2: settlePicture(1, false),
 			settleApple: settlePicture(1, false),
 		}, nil)
-		withEnrichCache(t, map[string]enrichEntry{
+		withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 			"Michael Jackson|Off the Wall|" + album:          {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: album},
 			"Michael Jackson|Girlfriend|" + album:            {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: album},
 			"Michael Jackson|Rock With You|" + album:         {CoverURL: settleTux2, CoverSource: "netease", CoverAlbum: album, AccentColor: "#222222"},
 			"Michael Jackson|Burn This Disco Out|" + album:   {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Off The Wall", AccentColor: "#756252"},
 			"Michael Jackson|Working Day And Night|" + album: {CoverURL: settleApple, CoverSource: "apple", CoverAlbum: album},
-		})
+		}))
 		enrichMu.Lock()
 		enrichDirty = false
 		enrichMu.Unlock()
@@ -124,13 +124,13 @@ func TestSettleAlbumCoversFollowsApple(t *testing.T) {
 		}
 		enrichMu.Lock()
 		for _, title := range []string{"Off the Wall", "Girlfriend"} {
-			e := enrichCache["Michael Jackson|"+title+"|"+album]
+			e := enrichCache.at("Michael Jackson|" + title + "|" + album)
 			if e.CoverURL != settleTux1 || e.CoverSource != "netease" || e.CoverAlbum != "Off The Wall" || e.AccentColor != "#756252" || !coverSettled(e) {
 				t.Errorf("%s 该换成网易云 key 小的那一份并定下: %+v", title, e)
 			}
 		}
 		for _, title := range []string{"Rock With You", "Burn This Disco Out", "Working Day And Night"} {
-			if e := enrichCache["Michael Jackson|"+title+"|"+album]; e.CoverURL != settleTux1 || e.CoverSource != "netease" || !coverSettled(e) {
+			if e := enrichCache.at("Michael Jackson|" + title + "|" + album); e.CoverURL != settleTux1 || e.CoverSource != "netease" || !coverSettled(e) {
 				t.Errorf("%s 跟定下的是同一张图,也统一成那一份: %+v", title, e)
 			}
 		}
@@ -149,11 +149,11 @@ func TestSettleAlbumCoversAsksAppleAndKeepsTheDeviceCover(t *testing.T) {
 		asked := withSettleFakes(t, map[string]image.Image{
 			settleLegs: settlePicture(0, false), settleTux1: settlePicture(1, false), settleApple: settlePicture(0, false),
 		}, func(string) (string, string, bool) { return settleApple, album, true })
-		withEnrichCache(t, map[string]enrichEntry{
+		withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 			"孙燕姿|完美的一天|" + album: {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: album},
 			"孙燕姿|一天|" + album:    {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: album},
 			"孙燕姿|遇见|" + album:    {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: album},
-		})
+		}))
 		switched, settled := coverSweepSettleAlbumCovers(context.Background())
 		if switched != 2 || settled != 3 {
 			t.Fatalf("记下 %d 条、换了 %d 条, 要 3、2", settled, switched)
@@ -163,7 +163,7 @@ func TestSettleAlbumCoversAsksAppleAndKeepsTheDeviceCover(t *testing.T) {
 		}
 		enrichMu.Lock()
 		for _, title := range []string{"一天", "遇见", "完美的一天"} {
-			if e := enrichCache["孙燕姿|"+title+"|"+album]; e.CoverURL != settleLegs || e.CoverSource != "device" || e.CoverAlbum != album || !coverSettled(e) {
+			if e := enrichCache.at("孙燕姿|" + title + "|" + album); e.CoverURL != settleLegs || e.CoverSource != "device" || e.CoverAlbum != album || !coverSettled(e) {
 				t.Errorf("%s 该定成设备那张: %+v", title, e)
 			}
 		}
@@ -176,11 +176,11 @@ func TestSettleAlbumCoversAsksAppleAndKeepsTheDeviceCover(t *testing.T) {
 func TestSettleAlbumCoversSamePictureOneAddress(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	asked := withSettleFakes(t, map[string]image.Image{settleLegs: settlePicture(0, false), settleTux1: settlePicture(0, false)}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|b|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
 		"A|c|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
-	})
+	}))
 	if switched, settled := coverSweepSettleAlbumCovers(context.Background()); switched != 1 || settled != 3 {
 		t.Fatalf("记下 %d 条、换了 %d 条, 要 3、1", settled, switched)
 	}
@@ -190,7 +190,7 @@ func TestSettleAlbumCoversSamePictureOneAddress(t *testing.T) {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for _, key := range []string{"A|a|Album", "A|b|Album", "A|c|Album"} {
-		if e := enrichCache[key]; e.CoverURL != settleTux1 || !coverSettled(e) {
+		if e := enrichCache.at(key); e.CoverURL != settleTux1 || !coverSettled(e) {
 			t.Errorf("%s 该统一成网易云那一份并定下: %+v", key, e)
 		}
 	}
@@ -212,15 +212,15 @@ func TestSettleAlbumCoversFallsBackToTheDeviceCover(t *testing.T) {
 			asked := withSettleFakes(t, map[string]image.Image{
 				settleLegs: settlePicture(0, false), settleTux1: settlePicture(1, false), settleApple: settlePicture(2, false),
 			}, c.apple)
-			withEnrichCache(t, map[string]enrichEntry{
+			withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 				"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 				"A|b|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
-			})
+			}))
 			if switched, settled := coverSweepSettleAlbumCovers(context.Background()); switched != 1 || settled != 2 {
 				t.Fatalf("记下 %d 条、换了 %d 条, 要 2、1", settled, switched)
 			}
 			enrichMu.Lock()
-			e := enrichCache["A|a|Album"]
+			e := enrichCache.at("A|a|Album")
 			enrichMu.Unlock()
 			if e.CoverURL != settleLegs || e.CoverSource != "device" || !coverSettled(e) {
 				t.Errorf("该定成设备封面那张: %+v", e)
@@ -239,15 +239,15 @@ func TestSettleAlbumCoversFallsBackToTheDeviceCover(t *testing.T) {
 func TestSettleAlbumCoversDoesNotMatchAMissingApplePicture(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	withSettleFakes(t, map[string]image.Image{settleLegs: settlePicture(0, false), settleTux1: settlePicture(3, false)}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|b|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
-	})
+	}))
 	coverSweepSettleAlbumCovers(context.Background())
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for _, key := range []string{"A|a|Album", "A|b|Album"} {
-		if e := enrichCache[key]; e.CoverURL != settleLegs || !coverSettled(e) {
+		if e := enrichCache.at(key); e.CoverURL != settleLegs || !coverSettled(e) {
 			t.Errorf("%s 该定成设备那张: %+v", key, e)
 		}
 	}
@@ -258,18 +258,18 @@ func TestSettleAlbumCoversIgnoresAnAppleCoverOfAnotherAlbum(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	asked := withSettleFakes(t, map[string]image.Image{settleLegs: settlePicture(0, false), settleTux1: settlePicture(1, false),
 		settleApple: settlePicture(1, false)}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|b|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
 		"A|c|Album": {CoverURL: settleApple, CoverSource: "apple", CoverAlbum: "Thriller"},
-	})
+	}))
 	coverSweepSettleAlbumCovers(context.Background())
 	if len(*asked) == 0 {
 		t.Error("组里 Apple 那张专辑对不上,该再问 Apple")
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["A|a|Album"]; e.CoverURL != settleLegs {
+	if e := enrichCache.at("A|a|Album"); e.CoverURL != settleLegs {
 		t.Errorf("Apple 没给出这张专辑,该定设备那张: %+v", e)
 	}
 }
@@ -279,16 +279,16 @@ func TestSettleAlbumCoversWaitsWhenAppleIsUnreached(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	withSettleFakes(t, map[string]image.Image{settleLegs: settlePicture(0, false), settleTux1: settlePicture(1, false)},
 		func(string) (string, string, bool) { return "", "", false })
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|b|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
-	})
+	}))
 	if switched, settled := coverSweepSettleAlbumCovers(context.Background()); switched != 0 || settled != 0 {
 		t.Fatalf("记下 %d 条、换了 %d 条, 要都是 0", settled, switched)
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["A|a|Album"]; e.CoverURL != settleTux1 || e.CoverSettled != "" {
+	if e := enrichCache.at("A|a|Album"); e.CoverURL != settleTux1 || e.CoverSettled != "" {
 		t.Errorf("没问到 Apple 不该动: %+v", e)
 	}
 }
@@ -298,10 +298,10 @@ func TestSettleAlbumCoversWaitsWhenApplesPictureIsUnreached(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	withSettleFakes(t, map[string]image.Image{settleLegs: settlePicture(0, false), settleTux1: settlePicture(1, false)},
 		func(string) (string, string, bool) { return settleApple, "Album", true })
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|b|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
-	})
+	}))
 	if switched, settled := coverSweepSettleAlbumCovers(context.Background()); switched != 0 || settled != 0 {
 		t.Fatalf("记下 %d 条、换了 %d 条, 要都是 0", settled, switched)
 	}
@@ -316,11 +316,11 @@ func TestSettleAlbumCoversLeavesALetterboxedDeviceCoverUndecided(t *testing.T) {
 	const other = "file:///art/other.jpg"
 	withSettleFakes(t, map[string]image.Image{settleLegs: settlePicture(0, true), settleTux1: settlePicture(1, false),
 		other: settlePicture(2, false)}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|b|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
 		"A|c|Album": {CoverURL: other, CoverSource: "device", CoverAlbum: "Album"},
-	})
+	}))
 	if switched, settled := coverSweepSettleAlbumCovers(context.Background()); switched != 0 || settled != 0 {
 		t.Fatalf("记下 %d 条、换了 %d 条, 要都是 0", settled, switched)
 	}
@@ -330,10 +330,10 @@ func TestSettleAlbumCoversLeavesALetterboxedDeviceCoverUndecided(t *testing.T) {
 func TestSettleAlbumCoversFollowsAnEarlierSettlement(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	asked := withSettleFakes(t, map[string]image.Image{settleLegs: settlePicture(0, false), settleTux1: settlePicture(1, false)}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album", CoverSettled: settleTux1},
 		"A|b|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
-	})
+	}))
 	if switched, settled := coverSweepSettleAlbumCovers(context.Background()); switched != 1 || settled != 1 {
 		t.Fatalf("记下 %d 条、换了 %d 条, 要 1、1", settled, switched)
 	}
@@ -342,7 +342,7 @@ func TestSettleAlbumCoversFollowsAnEarlierSettlement(t *testing.T) {
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["A|b|Album"]; e.CoverURL != settleTux1 || e.CoverSource != "netease" || !coverSettled(e) {
+	if e := enrichCache.at("A|b|Album"); e.CoverURL != settleTux1 || e.CoverSource != "netease" || !coverSettled(e) {
 		t.Errorf("新来的该照定下的那张: %+v", e)
 	}
 }
@@ -352,10 +352,10 @@ func TestSettleAlbumCoversSettlesStragglers(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	const qq = "https://y.qq.com/music/photo_new/T002R800x800M000x.jpg"
 	withSettleFakes(t, map[string]image.Image{settleTux1: settlePicture(1, false), qq: settlePicture(2, false)}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album", CoverSettled: settleTux1},
 		"A|b|Album": {CoverURL: qq, CoverSource: "qq", CoverAlbum: "Album"},
-	})
+	}))
 	if switched, _ := coverSweepSettleAlbumCovers(context.Background()); switched != 1 {
 		t.Fatalf("换了 %d 条, 要 1", switched)
 	}
@@ -369,10 +369,10 @@ func TestSettleAlbumCoversSkipsSettledAlbums(t *testing.T) {
 		calls++
 		return settlePicture(1, false)
 	}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|b|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
-	})
+	}))
 	if _, settled := coverSweepSettleAlbumCovers(context.Background()); settled != 2 {
 		t.Fatalf("第一遍记下 %d 条, 要 2", settled)
 	}
@@ -392,17 +392,17 @@ func TestSettleAlbumCoversSkipsGroupsWithUnloadablePictures(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	coverSweepNetworkRound = withNetworkRound
 	withSettleFakes(t, map[string]image.Image{settleLegs: settlePicture(0, false), settleTux1: settlePicture(0, false)}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Gone": {CoverURL: "https://p1.music.126.net/gone.jpg", CoverSource: "netease", CoverAlbum: "Gone"},
 		"A|b|Gone": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Gone"},
 		"A|a|Here": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Here"},
 		"A|b|Here": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Here"},
-	})
+	}))
 	if switched, settled := coverSweepSettleAlbumCovers(context.Background()); switched != 1 || settled != 2 {
 		t.Fatalf("记下 %d 条、换了 %d 条, 要 2、1", settled, switched)
 	}
 	enrichMu.Lock()
-	if e := enrichCache["A|a|Gone"]; e.CoverSettled != "" {
+	if e := enrichCache.at("A|a|Gone"); e.CoverSettled != "" {
 		t.Errorf("图取不到的那组不该定: %+v", e)
 	}
 	enrichMu.Unlock()
@@ -410,14 +410,14 @@ func TestSettleAlbumCoversSkipsGroupsWithUnloadablePictures(t *testing.T) {
 	// albums 里 g、i 开头的那组取不到图(按 gone 报这一次请求怎样,nil 是没发请求),别的取得到;按 key 排着一组组来。
 	gone := func(ctx context.Context) { noteNetworkRoundOutcome(ctx, fmt.Errorf("dial tcp: no route to host")) }
 	run := func(albums []string) (tried, settled int) {
-		cache := map[string]enrichEntry{}
+		cache := newEnrichMap(0)
 		for i, album := range albums {
 			url := settleTux1
 			if strings.HasPrefix(album, "g") || strings.HasPrefix(album, "i") {
 				url = fmt.Sprintf("https://p1.music.126.net/gone%d.jpg", i)
 			}
-			cache["A|a|"+album] = enrichEntry{CoverURL: url, CoverSource: "netease", CoverAlbum: album}
-			cache["A|b|"+album] = enrichEntry{CoverURL: settleLegs, CoverSource: "device", CoverAlbum: album}
+			cache.set("A|a|"+album, enrichEntry{CoverURL: url, CoverSource: "netease", CoverAlbum: album})
+			cache.set("A|b|"+album, enrichEntry{CoverURL: settleLegs, CoverSource: "device", CoverAlbum: album})
 		}
 		withEnrichCache(t, cache)
 		coverSweepCoverImage = func(ctx context.Context, url string) image.Image {
@@ -476,32 +476,32 @@ func TestSettleAlbumCoversSkipsEntriesChangedMeanwhile(t *testing.T) {
 		settleLegs: settlePicture(0, false), settleTux1: settlePicture(1, false), settleApple: settlePicture(0, false),
 	}, func(string) (string, string, bool) {
 		enrichMu.Lock()
-		e := enrichCache["A|a|Album"]
+		e := enrichCache.at("A|a|Album")
 		e.CoverURL = settleTux2
-		enrichCache["A|a|Album"] = e
+		enrichCache.set("A|a|Album", e)
 		enrichInflight["A|b|Album"] = true
 		enrichProvisional["A|e|Album"] = true
 		enrichMu.Unlock()
 		return settleApple, "Album", true
 	})
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|b|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|c|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|d|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
 		"A|e|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
-	})
+	}))
 	if switched, settled := coverSweepSettleAlbumCovers(context.Background()); switched != 1 || settled != 2 {
 		t.Fatalf("记下 %d 条、换了 %d 条, 要 2、1", settled, switched)
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for key, url := range map[string]string{"A|a|Album": settleTux2, "A|b|Album": settleTux1, "A|e|Album": settleTux1} {
-		if e := enrichCache[key]; e.CoverURL != url || e.CoverSettled != "" {
+		if e := enrichCache.at(key); e.CoverURL != url || e.CoverSettled != "" {
 			t.Errorf("%s 期间被改过,不该写: %+v", key, e)
 		}
 	}
-	if e := enrichCache["A|c|Album"]; e.CoverURL != settleLegs || !coverSettled(e) {
+	if e := enrichCache.at("A|c|Album"); e.CoverURL != settleLegs || !coverSettled(e) {
 		t.Errorf("没被改过的照写: %+v", e)
 	}
 }
@@ -512,12 +512,12 @@ func TestSettleAlbumCoversLeavesOutResolvingEntries(t *testing.T) {
 	withProvisional(t, map[string]bool{"A|c|Album": true})
 	asked := withSettleFakes(t, map[string]image.Image{settleLegs: settlePicture(0, false), settleTux1: settlePicture(0, false),
 		settleTux2: settlePicture(2, false)}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|b|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
 		"A|c|Album": {CoverURL: settleTux2, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|d|Album": {CoverURL: settleTux2, CoverSource: "netease", CoverAlbum: "Album"},
-	})
+	}))
 	enrichMu.Lock()
 	enrichInflight["A|d|Album"] = true
 	enrichMu.Unlock()
@@ -532,10 +532,10 @@ func TestSettleAlbumCoversLeavesOutResolvingEntries(t *testing.T) {
 // 有别的歌在解析时先等它解析完,再给专辑定封面。
 func TestSettleAlbumCoversYieldsToResolvingEntries(t *testing.T) {
 	_, waits := withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|b|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
-	})
+	}))
 	enrichMu.Lock()
 	enrichInflight["B|playing|X"] = true
 	enrichMu.Unlock()
@@ -563,10 +563,10 @@ func TestSettleAlbumCoversYieldsToResolvingEntries(t *testing.T) {
 func TestSettleAlbumCoversStopsWhenCancelled(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	withSettleFakes(t, map[string]image.Image{settleLegs: settlePicture(0, false), settleTux1: settlePicture(0, false)}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|b|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
-	})
+	}))
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if _, settled := coverSweepSettleAlbumCovers(ctx); settled != 0 {
@@ -602,7 +602,7 @@ func TestSettleAlbumCoversGroups(t *testing.T) {
 			}
 			return "", "", true
 		})
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"陈奕迅|a|国语精选":     {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "国语精选"},
 		"陈奕迅|b|國語精選":     {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "國語精選"},
 		"别人|a|国语精选":      {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "国语精选"},
@@ -613,7 +613,7 @@ func TestSettleAlbumCoversGroups(t *testing.T) {
 		"E|b|Picked":     {CoverURL: other2, CoverSource: "qq", CoverAlbum: "Picked"},
 		"F|a|Loose":      {CoverURL: other2, CoverSource: "qq", CoverAlbum: "Loose"},
 		"F|b|Loose":      {CoverURL: odd, CoverSource: "qq", CoverAlbum: "Loose"},
-	})
+	}))
 	switched, settled := coverSweepSettleAlbumCovers(context.Background())
 	if switched != 3 || settled != 6 {
 		t.Fatalf("记下 %d 条、换了 %d 条, 要 6、3", settled, switched)
@@ -621,15 +621,15 @@ func TestSettleAlbumCoversGroups(t *testing.T) {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for _, key := range []string{"陈奕迅|a|国语精选", "陈奕迅|b|國語精選", "别人|a|国语精选", "别人|b|国语精选", "E|apple|Picked", "E|b|Picked"} {
-		if !coverSettled(enrichCache[key]) {
+		if !coverSettled(enrichCache.at(key)) {
 			t.Errorf("%s 该定下", key)
 		}
 	}
-	if e := enrichCache["E|b|Picked"]; e.CoverURL != other1 {
+	if e := enrichCache.at("E|b|Picked"); e.CoverURL != other1 {
 		t.Errorf("没有核实过的设备封面:跟 Apple 那张是同一张图的定下,别的换成它: %+v", e)
 	}
 	for _, key := range []string{"C|a|Solo", "C|b|Solo", "F|a|Loose", "F|b|Loose"} {
-		if enrichCache[key].CoverSettled != "" {
+		if enrichCache.at(key).CoverSettled != "" {
 			t.Errorf("%s 不该定", key)
 		}
 	}
@@ -672,17 +672,17 @@ func TestRunCoverSweepSettlesAlbumCovers(t *testing.T) {
 			coverSweepSave = func() { saves++ }
 			withSettleFakes(t, map[string]image.Image{settleLegs: settlePicture(0, false), settleTux1: c.netease,
 				settleApple: settlePicture(1, false)}, nil)
-			cache := map[string]enrichEntry{
+			cache := enrichMapOf(map[string]enrichEntry{
 				"A|a|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album", Lyrics: bt(coverSweepLyrics)},
 				"A|b|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album", Lyrics: bt(coverSweepLyrics)},
-			}
+			})
 			if c.withApple {
-				cache["A|c|Album"] = enrichEntry{CoverURL: settleApple, CoverSource: "apple", CoverAlbum: "Album", Lyrics: bt(coverSweepLyrics)}
+				cache.set("A|c|Album", enrichEntry{CoverURL: settleApple, CoverSource: "apple", CoverAlbum: "Album", Lyrics: bt(coverSweepLyrics)})
 			}
 			withEnrichCache(t, cache)
 			runCoverSweep(context.Background())
 			enrichMu.Lock()
-			e := enrichCache["A|a|Album"]
+			e := enrichCache.at("A|a|Album")
 			enrichMu.Unlock()
 			if e.CoverURL != c.want || !coverSettled(e) {
 				t.Errorf("该定成 %s: %+v", c.want, e)
@@ -759,13 +759,13 @@ func TestApplyDeviceOrPlayerCoverKeepsSettledCover(t *testing.T) {
 // settledAlbumCover:同歌手、专辑名繁简折叠后相同的条目里,取 key 最小那条定下的;封面换过的、别的歌手的不算;没专辑不取。
 func TestSettledAlbumCover(t *testing.T) {
 	for range 20 {
-		withEnrichCache(t, map[string]enrichEntry{
+		withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 			"陈奕迅|a|陈奕迅 国语精选": {CoverURL: settleLegs, CoverSource: "device", CoverSettled: "file:///old.jpg"},
 			"陈奕迅|b|陈奕迅 国语精选": {CoverURL: settleTux2, CoverSource: "netease", CoverAlbum: "陈奕迅 国语精选", CoverSettled: settleTux2},
 			"陈奕迅|c|陳奕迅 國語精選": {CoverURL: settleTux1, CoverSource: "netease", CoverSettled: settleTux1},
 			"别人|0|陈奕迅 国语精选":  {CoverURL: settleApple, CoverSource: "apple", CoverSettled: settleApple},
 			"陈奕迅|x|":         {CoverURL: settleApple, CoverSource: "apple", CoverSettled: settleApple},
-		})
+		}))
 		for _, album := range []string{"陈奕迅 国语精选", "陳奕迅 國語精選"} {
 			if e, ok := settledAlbumCover("陈奕迅", album); !ok || e.CoverURL != settleTux2 || e.CoverAlbum != "陈奕迅 国语精选" {
 				t.Fatalf("%s: 该取 key 最小那条定下的: %+v %v", album, e, ok)
@@ -841,13 +841,13 @@ func TestCoverSweepPictureIsRemembered(t *testing.T) {
 		background = background && isBackgroundOutbound(ctx)
 		return settlePicture(1, false)
 	}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|b|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|c|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
 		"B|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"B|c|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album"},
-	})
+	}))
 	coverSweepSettleAlbumCovers(context.Background())
 	if calls != 2 || !background {
 		t.Errorf("取了 %d 次(要 2 次,两个地址各一次),走后台出站 %v", calls, background)
@@ -858,17 +858,17 @@ func TestCoverSweepPictureIsRemembered(t *testing.T) {
 func TestSettleAlbumCoversReunifiesSettledGroups(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	withSettleFakes(t, map[string]image.Image{settleLegs: settlePicture(0, false), settleTux1: settlePicture(0, false)}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Album", CoverSettled: settleLegs},
 		"A|b|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album", CoverSettled: settleTux1},
-	})
+	}))
 	if switched, settled := coverSweepSettleAlbumCovers(context.Background()); switched != 1 || settled != 1 {
 		t.Fatalf("记下 %d 条、换了 %d 条, 要 1、1", settled, switched)
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for _, key := range []string{"A|a|Album", "A|b|Album"} {
-		if e := enrichCache[key]; e.CoverURL != settleTux1 || !coverSettled(e) {
+		if e := enrichCache.at(key); e.CoverURL != settleTux1 || !coverSettled(e) {
 			t.Errorf("%s 该统一成网易云那一份并定下: %+v", key, e)
 		}
 	}
@@ -897,27 +897,27 @@ func TestSettleAlbumCoversSkipsSameNamedDifferentAlbums(t *testing.T) {
 	withSettleFakes(t, map[string]image.Image{
 		settleTux1: settlePicture(1, false), settleTux2: settlePicture(1, false),
 	}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Greatest Hits": {CoverURL: settleTux1, CoverSource: "netease", SpotifyAlbumID: "sp1", CoverSettled: settleTux1},
 		"A|b|Greatest Hits": {CoverURL: settleTux2, CoverSource: "netease", SpotifyAlbumID: "sp2"},
 		"A|c|Greatest Hits": {CoverURL: settleTux2, CoverSource: "netease", SodaAlbumID: "s1", CoverSettled: settleTux2},
-	})
+	}))
 	if switched, settled := coverSweepSettleAlbumCovers(context.Background()); switched != 0 || settled != 0 {
 		t.Fatalf("同名不同专辑不该定: settled=%d switched=%d", settled, switched)
 	}
 	enrichMu.Lock()
 	for key, want := range map[string]string{"A|a|Greatest Hits": settleTux1, "A|b|Greatest Hits": settleTux2, "A|c|Greatest Hits": settleTux2} {
-		if e := enrichCache[key]; e.CoverURL != want || e.CoverSettled != "" {
+		if e := enrichCache.at(key); e.CoverURL != want || e.CoverSettled != "" {
 			t.Errorf("%s 封面不动、定下的放开: %+v", key, e)
 		}
 	}
 	enrichMu.Unlock()
 
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Greatest Hits": {CoverURL: settleTux1, CoverSource: "netease", SpotifyAlbumID: "sp1", KKBOXAlbumID: "k1"},
 		"A|b|Greatest Hits": {CoverURL: settleTux2, CoverSource: "netease", SpotifyAlbumID: "sp1"},
 		"A|c|Greatest Hits": {CoverURL: settleTux2, CoverSource: "netease", QQAlbumMid: "other"},
-	})
+	}))
 	if _, settled := coverSweepSettleAlbumCovers(context.Background()); settled != 3 {
 		t.Fatalf("id 对得上、只有一边有 id、QQ mid 不同的照常定: settled=%d", settled)
 	}
@@ -949,12 +949,12 @@ func TestSettleAlbumCoversSkipsAppleGapForLocalAnswers(t *testing.T) {
 		settleLegs: settlePicture(0, false), settleTux1: settlePicture(1, false),
 	}, nil)
 	coverSweepAppleAnswered = func(_, title, _ string) bool { return title == "a" || title == "b" }
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|One": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "One"},
 		"A|b|One": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "One"},
 		"A|c|Two": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Two"},
 		"A|d|Two": {CoverURL: settleLegs, CoverSource: "device", CoverAlbum: "Two"},
-	})
+	}))
 	coverSweepSettleAlbumCovers(context.Background())
 	if len(*asked) != 4 {
 		t.Fatalf("两组各问两首: %v", *asked)

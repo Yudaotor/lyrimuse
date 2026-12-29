@@ -79,7 +79,7 @@ func TestNeedsLyricsFirstFillAfterPluginMajorChange(t *testing.T) {
 	registerPluginVersions(t, map[string]string{"org.example.reask": "2.0.0"})
 	majors := map[string]int{source: 1}
 	enabled := round.enabledSources()
-	for name, e := range map[string]enrichEntry{
+	for name, e := range enrichMapOf(map[string]enrichEntry{
 		"老条目没记主版本":    {TS: now, LyricsSourcesEnabled: enabled},
 		"记的是别的来源":     {TS: now, LyricsSourcesEnabled: enabled, LyricsPluginMajors: map[string]int{"plugin:org.example.other": 1}},
 		"记的就是现在这一版":   {TS: now, LyricsSourcesEnabled: enabled, LyricsPluginMajors: map[string]int{source: 2}},
@@ -87,7 +87,7 @@ func TestNeedsLyricsFirstFillAfterPluginMajorChange(t *testing.T) {
 		"手改过":         {TS: now, LyricsSourcesEnabled: enabled, LyricsPluginMajors: majors, ManualLyrics: true},
 		"有歌词":         {TS: now, LyricsSourcesEnabled: enabled, LyricsPluginMajors: majors, Lyrics: bt("[00:01.00]x")},
 		"刚补过、那一轮没连上源": {TS: now, LyricsSourcesEnabled: enabled, LyricsPluginMajors: majors, LyricsFillTS: now - 5},
-	} {
+	}).all() {
 		if needsLyricsFirstFill(e) {
 			t.Errorf("%s:不该补搜", name)
 		}

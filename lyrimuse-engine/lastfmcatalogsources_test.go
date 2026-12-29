@@ -310,10 +310,10 @@ func TestEnrichLyricsWinnerArtists(t *testing.T) {
 	})
 	enrichMu.Lock()
 	enrichPath = filepath.Join(t.TempDir(), "enrich.json")
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		enrichKey("防弹少年团", "Dynamite", ""):    {LyricsDecision: &lyricsDecision{WinnerArtist: "BTS(防弹少年团)", DecidedAt: time.Now().Unix()}},
 		enrichKey("防弹少年团", "SWIM", "ARIRANG"): {},
-	}
+	})
 	enrichMu.Unlock()
 	if names, pending := enrichLyricsWinnerArtists("防弹少年团", "Dynamite"); pending || len(names) != 1 || names[0] != "BTS(防弹少年团)" {
 		t.Errorf("已解析的歌应给出胜出署名,got %v pending=%v", names, pending)

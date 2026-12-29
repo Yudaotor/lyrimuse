@@ -46,7 +46,7 @@ func TestDecisionSongDurationSecs(t *testing.T) {
 func TestAlbumHintDurationSecs(t *testing.T) {
 	saved := enrichCache
 	defer func() { enrichCache = saved }()
-	enrichCache = map[string]enrichEntry{"BTS|SWIM|": {LyricsDecisionApplied: swimMVDecision()}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{"BTS|SWIM|": {LyricsDecisionApplied: swimMVDecision()}})
 	mv := snapshot{Artist: "BTS", Title: "SWIM", Duration: 244.221, NotAudio: true}
 	if got := albumHintDurationSecs(mv); got != 159 {
 		t.Fatalf("MV 用歌曲版时长,得到 %v", got)
@@ -56,7 +56,7 @@ func TestAlbumHintDurationSecs(t *testing.T) {
 	if got := albumHintDurationSecs(song); got != 244.221 {
 		t.Fatalf("不是 MV 照用播放器报的时长,得到 %v", got)
 	}
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	if got := albumHintDurationSecs(mv); got != 0 {
 		t.Fatalf("判决还没出来不退回 MV 时长,得到 %v", got)
 	}
@@ -83,7 +83,7 @@ func TestAlbumHintForMusicVideoUsesSongDuration(t *testing.T) {
 	appleAlbumHintInflight = map[string]bool{appleAlbumHintKey("BTS", "SWIM", 244.221): true}
 	appleAlbumHintMisses = map[string]int{}
 	appleAlbumHintLogged = map[string]string{}
-	enrichCache = map[string]enrichEntry{"BTS|SWIM|": {LyricsDecisionApplied: swimMVDecision()}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{"BTS|SWIM|": {LyricsDecisionApplied: swimMVDecision()}})
 	p := &poller{ctx: context.Background()}
 	mv := snapshot{Artist: "BTS", Title: "SWIM", Duration: 244.221, NotAudio: true, Bundle: "com.apple.Music"}
 	if got := p.albumHintFor(mv); got != "ARIRANG" {

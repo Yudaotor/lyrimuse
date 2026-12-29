@@ -25,7 +25,7 @@ func resetEnrichForRestoreTest(t *testing.T, dir string) {
 	t.Helper()
 	saved, savedPath, savedDirty := enrichCache, enrichPath, enrichDirty
 	t.Cleanup(func() { enrichCache, enrichPath, enrichDirty = saved, savedPath, savedDirty })
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	enrichPath = filepath.Join(dir, "lyrimuse-enrich-cache.json")
 	enrichDirty = false
 }
@@ -53,7 +53,7 @@ func TestAdoptEnrichRestoreCreatesMissingEntries(t *testing.T) {
 
 	adoptEnrichRestore(path)
 
-	e, ok := enrichCache["周杰伦|枫|十一月的萧邦"]
+	e, ok := enrichCache.get("周杰伦|枫|十一月的萧邦")
 	if !ok {
 		t.Fatal("备份里的条目应该被新建出来")
 	}
@@ -89,13 +89,13 @@ func TestAdoptEnrichRestoreKeepsFieldsAbsentFromBackup(t *testing.T) {
 	resetEnrichForRestoreTest(t, dir)
 	const key = "方大同|特别的人|危险世界"
 	// 本机这条已经有歌词(importLyricsFromFiles 灌进来的那种),还有一个备份里没有的字段。
-	enrichCache[key] = enrichEntry{
+	enrichCache.set(key, enrichEntry{
 		Lyrics:       bt("[00:01.00]本机正文"),
 		LyricsYRC:    bt("本机逐字"),
 		LyricsSource: "kugou",
 		ManualLyrics: true,
 		SpotifyURL:   "https://example.invalid/only-local",
-	}
+	})
 	path := writeRestoreFile(t, dir, map[string]map[string]any{
 		key: {
 			"lyrics_decision":  map[string]any{"winner": "kugou", "path": "first-resolve"},
@@ -105,7 +105,7 @@ func TestAdoptEnrichRestoreKeepsFieldsAbsentFromBackup(t *testing.T) {
 
 	adoptEnrichRestore(path)
 
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	// 备份里有的赢。
 	if e.LyricsDecision == nil || e.LyricsDecision.Winner != "kugou" {
 		t.Errorf("LyricsDecision 没被搬过来: %+v", e.LyricsDecision)
@@ -150,9 +150,9 @@ func TestAdoptEnrichRestoreRenamesAfterSuccess(t *testing.T) {
 	}
 	// 再跑一次:文件已经不在了,应该完全无操作、不 panic。
 	// (enrichEntry 含切片字段、不能直接 != 比较,挑一个标量字段看就够。)
-	before := enrichCache["a|b|c"].CanonicalArtist
+	before := enrichCache.at("a|b|c").CanonicalArtist
 	adoptEnrichRestore(path)
-	if got := enrichCache["a|b|c"].CanonicalArtist; got != before {
+	if got := enrichCache.at("a|b|c").CanonicalArtist; got != before {
 		t.Errorf("文件不存在时不该改动缓存, CanonicalArtist = %q, want %q", got, before)
 	}
 }
@@ -161,7 +161,7 @@ func TestAdoptEnrichRestoreRenamesAfterSuccess(t *testing.T) {
 func TestAdoptEnrichRestoreKeepsUnparseableFile(t *testing.T) {
 	dir := t.TempDir()
 	resetEnrichForRestoreTest(t, dir)
-	enrichCache["keep|me|intact"] = enrichEntry{CanonicalArtist: "原值"}
+	enrichCache.set("keep|me|intact", enrichEntry{CanonicalArtist: "原值"})
 	path := filepath.Join(dir, "lyrimuse-enrich-restore.json")
 	if err := os.WriteFile(path, []byte("{ 这不是 JSON"), 0o600); err != nil {
 		t.Fatalf("write: %v", err)
@@ -172,11 +172,11 @@ func TestAdoptEnrichRestoreKeepsUnparseableFile(t *testing.T) {
 	if !fileExistsForTest(path) {
 		t.Error("解析失败时不该删掉/改名这份文件")
 	}
-	if e := enrichCache["keep|me|intact"]; e.CanonicalArtist != "原值" {
+	if e := enrichCache.at("keep|me|intact"); e.CanonicalArtist != "原值" {
 		t.Errorf("解析失败时缓存不该被改动,CanonicalArtist = %q", e.CanonicalArtist)
 	}
-	if len(enrichCache) != 1 {
-		t.Errorf("解析失败时不该新建条目,len(enrichCache) = %d", len(enrichCache))
+	if enrichCache.size() != 1 {
+		t.Errorf("解析失败时不该新建条目,len(enrichCache) = %d", enrichCache.size())
 	}
 }
 
@@ -192,13 +192,13 @@ func TestAdoptEnrichRestoreSkipsEmpty(t *testing.T) {
 
 	adoptEnrichRestore(path)
 
-	if _, ok := enrichCache[""]; ok {
+	if enrichCache.has("") {
 		t.Error("空 key 不该进缓存")
 	}
-	if _, ok := enrichCache["a|b|c"]; ok {
+	if enrichCache.has("a|b|c") {
 		t.Error("字段表为空的条目不该进缓存")
 	}
-	if e := enrichCache["good"]; e.CanonicalArtist != "留下" {
+	if e := enrichCache.at("good"); e.CanonicalArtist != "留下" {
 		t.Errorf("正常条目应该照常采纳,got %q", e.CanonicalArtist)
 	}
 }

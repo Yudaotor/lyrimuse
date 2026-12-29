@@ -172,7 +172,7 @@ func TestUpgradeDeviceCoverToPlayerCover(t *testing.T) {
 	run := func(player string, locals ...string) (enrichEntry, bool) {
 		local = locals
 		enrichMu.Lock()
-		enrichCache[key] = enrichEntry{CoverURL: device, CoverSource: "device", CoverAlbum: "丙", Lyrics: bt("[00:01.00]x")}
+		enrichCache.set(key, enrichEntry{CoverURL: device, CoverSource: "device", CoverAlbum: "丙", Lyrics: bt("[00:01.00]x")})
 		enrichInflight[key] = true
 		enrichMu.Unlock()
 		changed := upgradeSmallDeviceCover(withPlayerCover(context.Background(), player), key, device, "甲", "乙", "丙", 0)
@@ -181,7 +181,7 @@ func TestUpgradeDeviceCoverToPlayerCover(t *testing.T) {
 		if enrichInflight[key] {
 			t.Error("收工要放掉 enrichInflight")
 		}
-		return enrichCache[key], changed
+		return enrichCache.at(key), changed
 	}
 	if e, ok := run(same); !ok || e.CoverURL != same || e.CoverSource != "player" || e.CoverAlbum != "丙" {
 		t.Errorf("同一张图更清晰:换成播放器的,得到 %+v", e)
@@ -202,14 +202,14 @@ func TestUpgradeDeviceCoverToPlayerCover(t *testing.T) {
 	runEntry := func(players []string, covers map[string]string) (enrichEntry, bool) {
 		local = nil
 		enrichMu.Lock()
-		enrichCache[key] = enrichEntry{CoverURL: device, CoverSource: "device", CoverAlbum: "丙", Lyrics: bt("[00:01.00]x"),
-			Players: players, PlayerCovers: covers}
+		enrichCache.set(key, enrichEntry{CoverURL: device, CoverSource: "device", CoverAlbum: "丙", Lyrics: bt("[00:01.00]x"),
+			Players: players, PlayerCovers: covers})
 		enrichInflight[key] = true
 		enrichMu.Unlock()
 		changed := upgradeSmallDeviceCover(context.Background(), key, device, "甲", "乙", "丙", 0)
 		enrichMu.Lock()
 		defer enrichMu.Unlock()
-		return enrichCache[key], changed
+		return enrichCache.at(key), changed
 	}
 	if e, ok := runEntry([]string{"b.player"}, map[string]string{"a.player": same, "b.player": other}); !ok ||
 		e.CoverURL != other || e.CoverSource != "player" {
@@ -222,8 +222,8 @@ func TestUpgradeDeviceCoverToPlayerCover(t *testing.T) {
 		t.Errorf("条目上也没记:留设备封面,得到 %+v", e)
 	}
 	enrichMu.Lock()
-	enrichCache[key] = enrichEntry{CoverURL: device, CoverSource: "device", CoverAlbum: "丙", Lyrics: bt("[00:01.00]x"),
-		PlayerCovers: map[string]string{"b.player": other}, CoverSettled: device}
+	enrichCache.set(key, enrichEntry{CoverURL: device, CoverSource: "device", CoverAlbum: "丙", Lyrics: bt("[00:01.00]x"),
+		PlayerCovers: map[string]string{"b.player": other}, CoverSettled: device})
 	enrichInflight[key] = true
 	enrichMu.Unlock()
 	if upgradeSmallDeviceCover(context.Background(), key, device, "甲", "乙", "丙", 0) {
@@ -232,13 +232,13 @@ func TestUpgradeDeviceCoverToPlayerCover(t *testing.T) {
 	// 比对期间封面已经换过了:不覆盖。
 	local = nil
 	enrichMu.Lock()
-	enrichCache[key] = enrichEntry{CoverURL: "https://p1.music.126.net/x.jpg?param=800y800", CoverSource: "netease"}
+	enrichCache.set(key, enrichEntry{CoverURL: "https://p1.music.126.net/x.jpg?param=800y800", CoverSource: "netease"})
 	enrichMu.Unlock()
 	if upgradeSmallDeviceCover(withPlayerCover(context.Background(), same), key, device, "甲", "乙", "丙", 0) {
 		t.Error("条目已经不是那张设备封面了,不该算换上")
 	}
 	enrichMu.Lock()
-	got := enrichCache[key]
+	got := enrichCache.at(key)
 	enrichMu.Unlock()
 	if got.CoverSource != "netease" {
 		t.Errorf("条目已经不是那张设备封面了,不该再写: %+v", got)
@@ -251,9 +251,9 @@ func TestPlayerCoverSkipsSiblingUpgrade(t *testing.T) {
 	const album = "Michael"
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	enrichCache["Michael Jackson|Hollywood Tonight|"+album] = enrichEntry{
+	enrichCache.set("Michael Jackson|Hollywood Tonight|"+album, enrichEntry{
 		CoverURL: "file:///Users/x/.config/lyrimuse/artwork/abc.jpg", CoverSource: "device", CoverAlbum: album,
-	}
+	})
 	if !coverCanUpgradeToVerifiedSiblingLocked(enrichEntry{CoverURL: "https://qq/x.jpg", CoverSource: "qq"}, "Michael Jackson", album) {
 		t.Fatal("对照:qq 档 + 同专辑有已核实邻居该补查")
 	}

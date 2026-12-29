@@ -107,13 +107,13 @@ func TestMigrateInstrumentalPlaceholders(t *testing.T) {
 	withTempDecisionCache(t)
 	real := "[00:01.00]第一句\n[00:05.00]第二句\n[00:09.00]第三句\n"
 	enrichMu.Lock()
-	enrichCache["a|placeholder|"] = enrichEntry{Lyrics: bt(placeholderSpacedCredits), LyricsSource: "netease"}
-	enrichCache["a|publisher|"] = enrichEntry{Lyrics: bt(placeholderPublisherTags), LyricsSource: "netease"}
-	enrichCache["a|real|"] = enrichEntry{Lyrics: bt(real), LyricsSource: "netease"}
-	enrichCache["a|manual|"] = enrichEntry{Lyrics: bt(placeholderSpacedCredits), ManualLyrics: true}
-	enrichCache["a|picked|"] = enrichEntry{Lyrics: bt(placeholderSpacedCredits), ManualPickSHA: "x"}
-	enrichCache["a|locked|"] = enrichEntry{Lyrics: bt(placeholderSpacedCredits), LyricsSourceChoice: "netease"}
-	enrichCache["a|cleared|"] = enrichEntry{Lyrics: bt(placeholderSpacedCredits), InstrumentalCleared: true}
+	enrichCache.set("a|placeholder|", enrichEntry{Lyrics: bt(placeholderSpacedCredits), LyricsSource: "netease"})
+	enrichCache.set("a|publisher|", enrichEntry{Lyrics: bt(placeholderPublisherTags), LyricsSource: "netease"})
+	enrichCache.set("a|real|", enrichEntry{Lyrics: bt(real), LyricsSource: "netease"})
+	enrichCache.set("a|manual|", enrichEntry{Lyrics: bt(placeholderSpacedCredits), ManualLyrics: true})
+	enrichCache.set("a|picked|", enrichEntry{Lyrics: bt(placeholderSpacedCredits), ManualPickSHA: "x"})
+	enrichCache.set("a|locked|", enrichEntry{Lyrics: bt(placeholderSpacedCredits), LyricsSourceChoice: "netease"})
+	enrichCache.set("a|cleared|", enrichEntry{Lyrics: bt(placeholderSpacedCredits), InstrumentalCleared: true})
 	enrichMu.Unlock()
 
 	migrateInstrumentalPlaceholders()
@@ -121,12 +121,12 @@ func TestMigrateInstrumentalPlaceholders(t *testing.T) {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	want := map[string]bool{"a|placeholder|": true, "a|publisher|": true}
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if e.Instrumental != want[k] {
 			t.Errorf("%s: Instrumental = %v, want %v", k, e.Instrumental, want[k])
 		}
 	}
-	if e := enrichCache["a|placeholder|"]; !e.Lyrics.EqualString(placeholderSpacedCredits) {
+	if e := enrichCache.at("a|placeholder|"); !e.Lyrics.EqualString(placeholderSpacedCredits) {
 		t.Errorf("只打标、不改正文: %q", e.Lyrics)
 	}
 	if !migrationDone(migrationInstrumentalPlaceholder, migrationInstrumentalPlaceholderVersion) {

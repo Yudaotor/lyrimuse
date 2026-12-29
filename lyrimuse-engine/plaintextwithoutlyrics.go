@@ -35,7 +35,7 @@ func clearPlainTextWithoutLyrics() {
 	pins := lyricsPinnedKeys() // 读文件,不能压在 enrichMu 里(见 lyricsPinnedKeys 头注)
 	var cleared []string
 	enrichMu.Lock()
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if !plainTextClearCandidate(k, e, pins[k]) {
 			continue
 		}
@@ -45,7 +45,7 @@ func clearPlainTextWithoutLyrics() {
 			e.LyricsFillTS, e.LyricsFillCount = 0, 0
 		}
 		e.setPlainLyrics(bodyText{}, "", lyricsCreditRecord{})
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		cleared = append(cleared, k)
 	}
 	if len(cleared) > 0 {

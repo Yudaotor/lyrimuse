@@ -78,7 +78,7 @@ func migrateLRCLIBForeignWordTiming() {
 	enrichMu.Lock()
 	checked := 0
 	var dropped []string
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if e.LyricsSource != lyricSourceLRCLIB || e.LyricsYRC.IsZero() {
 			continue
 		}
@@ -87,7 +87,7 @@ func migrateLRCLIBForeignWordTiming() {
 			continue
 		}
 		e.dropForeignWordTiming()
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		dropped = append(dropped, k)
 	}
 	if len(dropped) > 0 {

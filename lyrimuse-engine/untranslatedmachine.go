@@ -88,7 +88,7 @@ func migrateMachineTranslationLines(name string, version int, drop func(key, lyr
 	}
 	enrichMu.Lock()
 	fixed, emptied := 0, 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if e.LyricsTrSource != lyricsTrSourceMachine || e.LyricsTr.IsZero() || e.LyricsTrLang == "" {
 			continue
 		}
@@ -101,7 +101,7 @@ func migrateMachineTranslationLines(name string, version int, drop func(key, lyr
 			e.LyricsTrLang, e.LyricsTrSource = "", ""
 			emptied++
 		}
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		fixed++
 	}
 	if fixed > 0 {

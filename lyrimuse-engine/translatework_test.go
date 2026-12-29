@@ -77,10 +77,10 @@ func TestOnDeviceUntranslatedFallsBackToNetwork(t *testing.T) {
 func TestTranslationLanguageHotReloadClearsStaleMachineTranslations(t *testing.T) {
 	machine := enrichKey("Utada", "First Love", "")
 	community := enrichKey("Other", "Song", "")
-	lyricsDir, _ := setUpEnrichEditTest(t, map[string]enrichEntry{
+	lyricsDir, _ := setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{
 		machine:   {Lyrics: bt("[00:01.00]hello"), LyricsTr: bt("[00:01.00]hello en"), LyricsTrSource: lyricsTrSourceMachine, LyricsTrLang: "en", TS: 1},
 		community: {Lyrics: bt("[00:01.00]hi"), LyricsTr: bt("[00:01.00]嗨"), LyricsTrLang: "zh", TS: 1},
-	})
+	}))
 	exportLyricsFilesFor(machine, community)
 	trFiles := func() []string {
 		m, _ := filepath.Glob(filepath.Join(lyricsDir, "*.tr.lrc"))

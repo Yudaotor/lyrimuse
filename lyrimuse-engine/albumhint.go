@@ -675,11 +675,11 @@ func resolvedEnrichEntryKey(artist, title, album string) (string, enrichEntry, b
 	key := enrichKey(artist, title, album)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	if !ok {
 		if alt, found := canonicalEnrichKey(key); found {
 			key = alt
-			e, ok = enrichCache[alt]
+			e, ok = enrichCache.get(alt)
 		}
 	}
 	return key, e, ok

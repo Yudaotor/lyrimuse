@@ -21,5 +21,5 @@ func knownSongLanguageFrom(ctx context.Context) string {
 // 重查(重评、已有歌词的再查一轮、手动重新匹配、手动搜索、共享组重搜)才挂得上;首次解析没有条目、补空的条目没有歌词。
 // 调用方持有 enrichMu。见 09 章决策 475。
 func withCachedSongLanguageLocked(ctx context.Context, key string) context.Context {
-	return withKnownSongLanguage(ctx, enrichCache[key].SongLanguage)
+	return withKnownSongLanguage(ctx, enrichCache.at(key).SongLanguage)
 }

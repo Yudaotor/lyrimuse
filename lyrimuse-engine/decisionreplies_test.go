@@ -15,14 +15,14 @@ func TestDecisionSplitsEmptyFromUnanswered(t *testing.T) {
 	key := enrichKey(rescoreTestArtist, title, album)
 	put := func(e enrichEntry) {
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: e}
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: e})
 		enrichMu.Unlock()
 	}
 	// 写回之后明细已经拆进旁路文件,补回来再看。
 	stored := func() *lyricsDecision {
 		flushEnrichSave()
 		enrichMu.Lock()
-		d := enrichCache[key].LyricsDecision
+		d := enrichCache.at(key).LyricsDecision
 		enrichMu.Unlock()
 		return withDecisionDetails(key, d)
 	}

@@ -171,7 +171,7 @@ func TestResetNameSearchDurationMismatchLyrics(t *testing.T) {
 	inst.Instrumental = true
 	noDecDur := entry("deezer", dec("deezer", 0, 304), 288)
 	noDecDur.ResolvedDurationSecs = 376.853
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		// 源那条短:Foreigner(Deezer 304 / 本地 376.853,有互证)、Marracash(Apple 60.2 / 77.875)。
 		"Foreigner|I Want to Know What Love Is|Baladas en Inglés de los 80": foreigner(),
 		"Marracash|INTRO (Live)|NOI, LORO, GLI ALTRI (Deluxe)":              entry("applemusic", dec("applemusic", 77.875, 60.2), 44.8),
@@ -198,10 +198,10 @@ func TestResetNameSearchDurationMismatchLyrics(t *testing.T) {
 		"Foreigner|冠军是别家|b":              entry("deezer", dec("lrclib", 376.853, 304), 288),
 		"Foreigner|酷我不归这道迁移管|b":          entry("kuwo", dec("kuwo", 376.853, 304), 288),
 		"Foreigner|正文没有时间戳|b":            {Lyrics: bt("a\nb\nc"), LyricsSource: "deezer", LyricsDecision: dec("deezer", 376.853, 304), LyricsDecisionApplied: dec("deezer", 376.853, 304)},
-	}
+	})
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -218,8 +218,8 @@ func TestResetNameSearchDurationMismatchLyrics(t *testing.T) {
 	wantReset := map[string]bool{foreignerKey: true, "Marracash|INTRO (Live)|NOI, LORO, GLI ALTRI (Deluxe)": true,
 		"Foreigner|判决没记时长|Agent Provocateur": true, "Yiruma|在你身上流动的河|初恋": true}
 	enrichMu.Lock()
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		if wantReset[k] {
 			if !e.Lyrics.IsZero() || e.LyricsSource != "" || e.LyricsDecision != nil || e.LyricsScoringVersion != 0 {
 				t.Errorf("%s 应清成没解析过,得到 source=%q lyrics=%v", k, e.LyricsSource, !e.Lyrics.IsZero())
@@ -250,12 +250,12 @@ func TestResetNameSearchDurationMismatchLyrics(t *testing.T) {
 
 	// 记了水位之后不再跑。
 	enrichMu.Lock()
-	enrichCache["Foreigner|新来的|b"] = foreigner()
+	enrichCache.set("Foreigner|新来的|b", foreigner())
 	enrichMu.Unlock()
 	resetNameSearchDurationMismatchLyrics()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if enrichCache["Foreigner|新来的|b"].LyricsSource != "deezer" {
+	if enrichCache.at("Foreigner|新来的|b").LyricsSource != "deezer" {
 		t.Error("记了水位之后不该再清")
 	}
 }

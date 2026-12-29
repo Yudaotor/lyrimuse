@@ -114,7 +114,7 @@ func decisionSidecarPath(key string) string {
 
 // captureLocked 记下 k 现在的条目;pre / side 为真时连同步留底、判决旁路文件的原文一起记。调用方持 enrichMu,在改 k 之前调。
 func (rec *enrichUndoRecord) captureLocked(k string, pre, side bool) {
-	e, ok := enrichCache[k]
+	e, ok := enrichCache.get(k)
 	rec.slots[k] = &enrichUndoSlot{existed: ok, before: e}
 	if pre {
 		rec.pre[k] = readEnrichUndoFile(songSharePrePath(k))
@@ -138,8 +138,8 @@ func (rec *enrichUndoRecord) dropLocked(k string) {
 func beginEnrichUndoLocked(key string, sharing bool) *enrichUndoRecord {
 	rec := newEnrichUndoRecord(key)
 	keys := []string{key}
-	if e, ok := enrichCache[key]; ok && sharing && e.Song != "" {
-		for k, x := range enrichCache {
+	if e, ok := enrichCache.get(key); ok && sharing && e.Song != "" {
+		for k, x := range enrichCache.all() {
 			if k != key && x.Song == e.Song && x.SongShare == e.SongShare {
 				keys = append(keys, k)
 			}
@@ -183,7 +183,7 @@ func (rec *enrichUndoRecord) followedLocked(changed []string) {
 	}
 	for _, k := range changed {
 		if s, ok := rec.slots[k]; ok {
-			s.after, s.seq = enrichCache[k], enrichEditSeq
+			s.after, s.seq = enrichCache.at(k), enrichEditSeq
 		}
 	}
 }
@@ -210,7 +210,7 @@ func (rec *enrichUndoRecord) finishLocked(changed []string) {
 			rec.dropLocked(k)
 			continue
 		}
-		s.after = enrichCache[k]
+		s.after = enrichCache.at(k)
 	}
 }
 
@@ -237,7 +237,7 @@ func (rec *enrichUndoRecord) changedSinceLocked() string {
 	for _, k := range rec.sortedKeys() {
 		s := rec.slots[k]
 		seq := max(rec.seq, s.seq)
-		cur, ok := enrichCache[k]
+		cur, ok := enrichCache.get(k)
 		if !ok || enrichEditedSinceLocked(k, seq) || !enrichUndoSameChoice(cur, s.after) {
 			return k
 		}
@@ -303,10 +303,10 @@ func undoEnrichEditLocked(id string) enrichEditOutcome {
 		s := rec.slots[k]
 		cancelInFlightEnrichLocked(k)
 		if s.existed {
-			enrichCache[k] = s.before
+			enrichCache.set(k, s.before)
 			exports = append(exports, k)
 		} else {
-			delete(enrichCache, k)
+			enrichCache.del(k)
 			trash = append(trash, k)
 		}
 	}

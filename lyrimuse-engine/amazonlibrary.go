@@ -345,7 +345,7 @@ func amazonCachedASIN(artist, title, album string) string {
 	if amazonCachedASINs == nil || now.Sub(amazonCachedASINsBuilt) >= amazonCachedASINsTTL {
 		index := map[string][]amazonCachedTrack{}
 		enrichMu.Lock()
-		for key, e := range enrichCache {
+		for key, e := range enrichCache.all() {
 			if asin := amazonASINFromTrackURL(e.AmazonURL); asin != "" {
 				a, t, al := splitEnrichKey(key)
 				id := amazonTrackIdentity(a, t)

@@ -200,7 +200,7 @@ func prefetchImportOne(ctx context.Context, it prefetchImportItem) prefetchImpor
 	roundCtx, round := withLyricSourceRound(withoutLyricSourceStats(context.WithoutCancel(ctx)))
 	resolveEnrichAsync(withBackgroundOutbound(withLyricSearchTitle(roundCtx, lyricSearchTitle(it.Title))), key, it.Artist, normEnrichTitle(it.Title), it.Album, "", it.Duration, false)
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	filled := !e.Lyrics.IsZero()
 	return prefetchImportOutcome{started: true, filled: filled, offline: !filled && !round.reachedAny()}

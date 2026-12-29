@@ -682,7 +682,7 @@ const enrichPeripheralRetryInterval = 10 * time.Minute
 
 var (
 	enrichMu       sync.Mutex
-	enrichCache    = map[string]enrichEntry{}
+	enrichCache    = newEnrichMap(0)
 	enrichPath     string // 落盘路径；空则只用内存不持久化
 	enrichDirty    bool
 	enrichInflight = map[string]bool{} // 正在后台解析的 key,去重防止重复解析
@@ -723,18 +723,18 @@ func canonicalEnrichKey(key string) (string, bool) {
 	bracketed := legacy != key
 	_, title, _ := splitEnrichKey(key)
 	if bracketed {
-		if e, ok := enrichCache[legacy]; ok && !enrichLegacyClaimedByOther(e, title) {
+		if e, ok := enrichCache.get(legacy); ok && !enrichLegacyClaimedByOther(e, title) {
 			return legacy, true
 		}
 	}
 	loose := loosenEnrichKey(key)
 	looseLegacy := loosenEnrichKey(legacy)
-	cacheID, size, now := reflect.ValueOf(enrichCache).Pointer(), len(enrichCache), time.Now()
+	cacheID, size, now := reflect.ValueOf(enrichCache.m).Pointer(), enrichCache.size(), time.Now()
 	if alt, ok := canonicalMemoLookup(key, cacheID, size, now); ok {
 		if alt == "" {
 			return "", false
 		}
-		if _, still := enrichCache[alt]; still && canonicalEnrichKeyMatches(alt, loose, looseLegacy, bracketed, title) {
+		if still := enrichCache.has(alt); still && canonicalEnrichKeyMatches(alt, loose, looseLegacy, bracketed, title) {
 			return alt, true
 		}
 	}
@@ -744,11 +744,11 @@ func canonicalEnrichKey(key string) (string, bool) {
 	// 用 betterEnrichEntry 挑最好的那条 —— 跟迁移合并时的胜者规则同一套,两处结论一致。
 	// 只遍历 key:条目约 1.4 KB,按值遍历会把每条都拷一遍,而绝大多数按 key 就筛掉了。
 	best := ""
-	for existing := range enrichCache {
+	for existing := range enrichCache.keys() {
 		if existing == key || !canonicalEnrichKeyMatches(existing, loose, looseLegacy, bracketed, title) {
 			continue
 		}
-		if best == "" || betterEnrichEntry(enrichCache[existing], enrichCache[best], existing, best) {
+		if best == "" || betterEnrichEntry(enrichCache.at(existing), enrichCache.at(best), existing, best) {
 			best = existing
 		}
 	}
@@ -772,7 +772,7 @@ func canonicalEnrichKeyMatches(existing, loose, looseLegacy string, bracketed bo
 	if !bracketed {
 		return true
 	}
-	return el == existing && !enrichLegacyClaimedByOther(enrichCache[existing], title)
+	return el == existing && !enrichLegacyClaimedByOther(enrichCache.at(existing), title)
 }
 
 // canonicalEnrichKey 整表扫描的结果按 key 记住:精确 key 查不到的那首歌,poller 每拍构建中继 / ListenBrainz 负载
@@ -988,7 +988,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 	playingSongID := playingSongIDFor(bundleID, anchorLink, catalogIDs)
 	pins, pinContent := lyricsPinSnapshot() // 读文件,拿 enrichMu 之前取
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	if !ok {
 		// 精确没命中时,再看看已有条目里有没有"只差大小写/空格/繁简"的同一首歌 —— 有就
 		// 复用那个 key,别另存一份。理由见 canonicalEnrichKey。
@@ -999,7 +999,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 				enrichLooseMatchLogged[key] = true
 				log.Printf("enrich: reusing existing entry %q for %q (loose match)", alt, key)
 			}
-			key, e, ok = alt, enrichCache[alt], true
+			key, e, ok = alt, enrichCache.at(alt), true
 		}
 	}
 	// 正在播的这首记在哪条上(poller 换歌时按 playingEnrichKey 记的就是它):兜底找到的那条;下面换到时长变体时跟着挪过去。
@@ -1147,7 +1147,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 			spotifyHintDirty = true
 		}
 		if spotifyHintDirty {
-			enrichCache[key] = e
+			enrichCache.set(key, e)
 			enrichDirty = true
 		}
 		// 播放器给的 ISRC 当场补:本机缓存那两支、Apple Music 播放时报的目录锚点(见 playbackISRCJobLocked)。
@@ -1601,7 +1601,7 @@ func siblingCoverLocked(self, artist, album string, verifiedOnly bool) (url, sou
 	// 取够格的里 key 最小的那条,结果跟按 key 排序后取第一条一样,不用每次把几千个 key 分配出来再排一遍
 	// (缓存命中路径上每次 trackEnrichment 都可能问到这里,而且持着 enrichMu)。
 	bestKey := ""
-	for key, e := range enrichCache {
+	for key, e := range enrichCache.all() {
 		if key == self || (bestKey != "" && key >= bestKey) {
 			continue
 		}
@@ -1710,7 +1710,7 @@ func settledAlbumCover(artist, album string) (enrichEntry, bool) {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	bestKey, best := "", enrichEntry{}
-	for key, e := range enrichCache {
+	for key, e := range enrichCache.all() {
 		if !coverSettled(e) || (bestKey != "" && key >= bestKey) {
 			continue
 		}
@@ -2336,13 +2336,13 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 		enrichMu.Unlock()
 	}()
 	enrichMu.Lock()
-	sourceChoice := opts.sourceChoice(enrichCache[key].LyricsSourceChoice)
-	startLyrics := enrichCache[key].Lyrics
-	startSource := enrichCache[key].LyricsSource
-	startKana := enrichCache[key].LyricsKana
-	dropUserRoma := opts.manual && enrichCache[key].hasUserRoma()
-	listed := enrichCache[key].YouTubeMusicAlbum
-	storedSearchTitle := enrichCache[key].LyricsSearchTitle
+	sourceChoice := opts.sourceChoice(enrichCache.at(key).LyricsSourceChoice)
+	startLyrics := enrichCache.at(key).Lyrics
+	startSource := enrichCache.at(key).LyricsSource
+	startKana := enrichCache.at(key).LyricsKana
+	dropUserRoma := opts.manual && enrichCache.at(key).hasUserRoma()
+	listed := enrichCache.at(key).YouTubeMusicAlbum
+	storedSearchTitle := enrichCache.at(key).LyricsSearchTitle
 	stamp := enrichEditStampLocked()
 	ctx = withCachedSongLanguageLocked(ctx, key)
 	ctx = withCachedYouTubeMusicVideoIDLocked(ctx, key)
@@ -2431,7 +2431,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 			}
 		}
 	}()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	leadsGroup = ok && !songShareFollower(e)
 	if !ok {
 		// 重搜这段时间里这条被用户在"歌词管理"里删掉了 —— 不要把它复活回去。
@@ -2635,7 +2635,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	}
 	opts.finish(lyricsRematchFacts{before: before, after: e, picked: picked, reached: reached, decidable: true})
 	undo := opts.beginUndoLocked(key)
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichDirty = true
 	opts.finishUndoLocked(undo)
 }
@@ -2782,13 +2782,13 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 		enrichMu.Unlock()
 	}()
 	enrichMu.Lock()
-	currentSource := enrichCache[key].LyricsSource
-	sourceChoice := opts.sourceChoice(enrichCache[key].LyricsSourceChoice)
-	startLyrics := enrichCache[key].Lyrics
-	startKana := enrichCache[key].LyricsKana
-	dropUserRoma := opts.manual && enrichCache[key].hasUserRoma()
-	listed := enrichCache[key].YouTubeMusicAlbum
-	storedSearchTitle := enrichCache[key].LyricsSearchTitle
+	currentSource := enrichCache.at(key).LyricsSource
+	sourceChoice := opts.sourceChoice(enrichCache.at(key).LyricsSourceChoice)
+	startLyrics := enrichCache.at(key).Lyrics
+	startKana := enrichCache.at(key).LyricsKana
+	dropUserRoma := opts.manual && enrichCache.at(key).hasUserRoma()
+	listed := enrichCache.at(key).YouTubeMusicAlbum
+	storedSearchTitle := enrichCache.at(key).LyricsSearchTitle
 	stamp := enrichEditStampLocked()
 	ctx = withCachedSongLanguageLocked(ctx, key)
 	ctx = withCachedYouTubeMusicVideoIDLocked(ctx, key)
@@ -2893,7 +2893,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 			}
 		}
 	}()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	leadsGroup = ok && !songShareFollower(e)
 	if !ok {
 		// 重搜这段时间里这条被用户在"歌词管理"里删掉了 —— 不要把它复活回去。
@@ -3130,7 +3130,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 		noReply:        rescoreMissedReply(scored, currentSource, unanswered, skipped, empty),
 		keptWordTiming: keep && rescoreWouldLoseWordTiming(before, scored, picked)})
 	undo := opts.beginUndoLocked(key)
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichDirty = true
 	opts.finishUndoLocked(undo)
 	return deferred
@@ -3154,7 +3154,7 @@ type peripheralQQMids struct {
 // 条目不在、两个 mid 都已经有、链接里没有 songmid 时不查。
 func lookupPeripheralQQMids(ctx context.Context, key string, fresh enrichEntry) peripheralQQMids {
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	enrichMu.Unlock()
 	if !ok || (e.QQAlbumMid != "" && e.QQSingerMid != "") {
 		return peripheralQQMids{}
@@ -3559,12 +3559,12 @@ func commitEnrichEntrySince(key string, e enrichEntry, stamp uint64) {
 	adoptCrossAlbumSiblingLyrics(key, &e)
 	// 「歌词正确」不记改动序号(见 applyConfirmLyrics),这一轮在跑的时候用户点了、撤了都只在缓存现值里:照现值带过来,
 	// 正文换掉了的清掉。
-	e.LyricsConfirmedSHA = enrichCache[key].LyricsConfirmedSHA
+	e.LyricsConfirmedSHA = enrichCache.at(key).LyricsConfirmedSHA
 	e.dropStaleLyricsConfirmation()
-	if _, existed := enrichCache[key]; !existed {
+	if existed := enrichCache.has(key); !existed {
 		enrichPendingHasNew = true
 	}
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichDirty = true
 	enrichMu.Unlock()
 	timer.mark("cross_album")
@@ -3612,7 +3612,7 @@ func applyDeviceCoverUpgrade(ctx context.Context, key, artist, title, album, bun
 	deviceCoverUpgradePass(ctx, key, artist, title, album, bundleID)
 	enrichMu.Lock()
 	delete(enrichInflight, key)
-	_, exists := enrichCache[key]
+	exists := enrichCache.has(key)
 	enrichMu.Unlock()
 	// 头一趟拿到的可能是播放器自己的占位图,真封面晚几秒才推——见 deviceCoverSettleDelays。
 	// 另起 goroutine 而不是在这儿等:登记表 enrichInflight 是给「一次只跑一路后台任务」用的,
@@ -3675,7 +3675,7 @@ func settleDeviceCover(ctx context.Context, key, artist, title, album, bundleID 
 		}
 	}
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	enrichMu.Unlock()
 	if ok && e.CoverSource != "device" && e.CoverSource != "player" {
 		log.Printf("device artwork: no usable artwork from %s for %q within %s, keeping the %q cover",
@@ -3695,7 +3695,7 @@ func waitForCommittedEntry(ctx context.Context, key string) bool {
 	deadline := time.Now().Add(deviceCoverCommitWait)
 	for {
 		enrichMu.Lock()
-		_, ok := enrichCache[key]
+		ok := enrichCache.has(key)
 		committed := ok && !enrichProvisional[key]
 		enrichMu.Unlock()
 		if committed {
@@ -3725,7 +3725,7 @@ func deviceCoverUpgradePass(ctx context.Context, key, artist, title, album, bund
 	// 先在锁外把"现有封面"读出来 —— 下面的清晰度判据要发 HTTP 取一次远程候选来比指纹,
 	// 那是几百毫秒的事,绝不能捏着 enrichMu 做(整份缓存的读写都在这把锁上)。
 	enrichMu.Lock()
-	existing, exists := enrichCache[key]
+	existing, exists := enrichCache.get(key)
 	// 提前提交的歌词条目会被首次解析的最终提交整条覆盖,在它上面换封面会被冲掉、而这一档
 	// 又已经算成功收工——当作条目还没落盘,留给下一档。
 	provisional := enrichProvisional[key]
@@ -3760,7 +3760,7 @@ func deviceCoverUpgradePass(ctx context.Context, key, artist, title, album, bund
 		accent = dominantColor(ctx, cover)
 	}
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	if !ok || enrichProvisional[key] || e.CoverURL == cover || e.CoverURL != existing.CoverURL || coverSettled(e) {
 		// 这段等待期间条目被"歌词管理"删掉了,(竞态)另一路已经写过同一张封面或换了别的封面(上面是拿旧封面比的),
 		// 或者后台补封面刚给专辑定下了封面——都不该再写,换了的留给下一档按新封面再比。
@@ -3771,7 +3771,7 @@ func deviceCoverUpgradePass(ctx context.Context, key, artist, title, album, bund
 	if public != "" {
 		e.PublicCoverURL, e.PublicCoverFor = public, deviceCoverURL
 	}
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichDirty = true
 	enrichMu.Unlock()
 	requestEnrichSaveFor(key)
@@ -3794,7 +3794,7 @@ func deviceCoverUpgradePass(ctx context.Context, key, artist, title, album, bund
 func recheckMotionCoverAgainstCurrentCover(ctx context.Context, key, title, album string) bool {
 	artist, _, _ := splitEnrichKey(key)
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	enrichMu.Unlock()
 	if !ok || (motionVerdictCurrent(e) && !motionCoverFallbackUnasked(e)) {
 		return false
@@ -3804,7 +3804,7 @@ func recheckMotionCoverAgainstCurrentCover(ctx context.Context, key, title, albu
 		return false
 	}
 	enrichMu.Lock()
-	cur, still := enrichCache[key]
+	cur, still := enrichCache.get(key)
 	if !still || cur.CoverURL != e.CoverURL {
 		enrichMu.Unlock()
 		return false
@@ -3815,7 +3815,7 @@ func recheckMotionCoverAgainstCurrentCover(ctx context.Context, key, title, albu
 	cur.MotionCoverIdentityVerified = e.MotionCoverIdentityVerified
 	cur.MotionCoverFor = e.MotionCoverFor
 	cur.MotionCoverSources = e.MotionCoverSources
-	enrichCache[key] = cur
+	enrichCache.set(key, cur)
 	enrichDirty = true
 	enrichMu.Unlock()
 	requestEnrichSaveFor(key)
@@ -3838,7 +3838,7 @@ func backfillPeripheralFields(ctx context.Context, key, artist, title, album str
 	// 开跑时的改动序号:这一轮顺带收下歌词之前要核对这期间没人改过这条(见 adoptBackfilledLyrics)。
 	enrichMu.Lock()
 	stamp := enrichEditStampLocked()
-	skipLyrics := peripheralBackfillSkipsLyrics(enrichCache[key])
+	skipLyrics := peripheralBackfillSkipsLyrics(enrichCache.at(key))
 	enrichMu.Unlock()
 	defer func() {
 		enrichMu.Lock()
@@ -3871,7 +3871,7 @@ func backfillPeripheralFields(ctx context.Context, key, artist, title, album str
 	// 设备封面能不能让位给这一轮的候选,要读本地图、取远程候选比对(color.go,最长 4 秒):在拿 enrichMu 之前算好。
 	// 锁里只在封面还是算的时候那一张时才用这个结果,变了就不换(下一轮外围补全再判)。
 	enrichMu.Lock()
-	pre := enrichCache[key]
+	pre := enrichCache.at(key)
 	enrichMu.Unlock()
 	// 这一轮还是没封面:拿存着的歌词判决里胜出的那个源自带的封面兜底(见 winnerCandidateCover)。要读旁路文件,在拿
 	// enrichMu 之前做。
@@ -3890,7 +3890,7 @@ func backfillPeripheralFields(ctx context.Context, key, artist, title, album str
 		prePublic = devicePublicCover(ctx, preDeviceURL, fresh.CoverURL)
 	}
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	if !ok {
 		// 补的这段时间里,这条被用户在"歌词管理"里删掉了——不要把它复活回去。
 		enrichMu.Unlock()
@@ -3995,7 +3995,7 @@ func backfillPeripheralFields(ctx context.Context, key, artist, title, album str
 	if attempts, failures := networkRound(); lyricsRoundConfirmsNoResult(attempts, failures) {
 		e.PeripheralRetryCount++
 	}
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichDirty = true
 	enrichMu.Unlock()
 	if lyricsAdopted {
@@ -6292,8 +6292,8 @@ collect:
 // path future saves write to. Call once at startup.
 func loadEnrichCache(path string) {
 	enrichPath = path
-	data, err := os.ReadFile(path)
-	if err != nil {
+	m, err := readEnrichCacheFile(path)
+	if err != nil && !errors.Is(err, errEnrichCacheCorrupt) {
 		// 文件不存在是首次启动的正常情况;别的读错误(权限、I/O、打开文件数上限……)不等于没有:静默当成空库,接下来
 		// 第一次保存就会把整个缓存(连同手工修过的歌词)盖成几条新数据。所以这个进程不写它,见 refuseEnrichSavesThisRun。
 		if !os.IsNotExist(err) {
@@ -6305,8 +6305,7 @@ func loadEnrichCache(path string) {
 		applyEnrichPendingAtLoad(path)
 		return
 	}
-	var m map[string]enrichEntry
-	if err := json.Unmarshal(data, &m); err != nil || m == nil {
+	if err != nil {
 		// 解析不动就把原文件挪到一边保住,绝不留在原位等着被后续保存覆盖。名字带时间:再坏一次时
 		// 不盖掉上一份(跟 App 放弃坏配置文件同一个命名)。
 		suffix := ".corrupt-" + time.Now().Format("20060102-150405")
@@ -6336,7 +6335,7 @@ func loadEnrichCache(path string) {
 	canonicalMemoReset()
 	enrichMu.Unlock()
 	applyEnrichPendingAtLoad(path)
-	log.Printf("cache: loaded %d track enrichments from %s (%d identical decision pairs shared)", len(m), path, shared)
+	log.Printf("cache: loaded %d track enrichments from %s (%d identical decision pairs shared)", m.size(), path, shared)
 	bodies.log()
 	warnEnrichUnknownKeys(m) // 见 enrichjson.go:非零 = 这个构建比缓存文件老
 }
@@ -6407,19 +6406,20 @@ func saveEnrichCacheChecked() error {
 		}
 		return nil
 	}
-	snapshot := make(map[string]enrichEntry, len(enrichCache))
 	pendingSeq := enrichPendingSeqLocked()
 	// 判决记录的候选明细不进主缓存:还带着明细的条目在这里拆开,明细先写旁路文件、内存里换成去掉
 	// 明细的那一份(见 decisionstore.go)。整条替换,不原地改 —— 下面锁外 marshal 的前提不变。
 	var sidecars []decisionSidecarJob
-	for k, v := range enrichCache {
-		if stripped, job, ok := splitDecisionDetails(k, v); ok {
-			enrichCache[k] = stripped
-			v = stripped
+	for k, p := range enrichCache.m {
+		if !hasDecisionDetails(p.LyricsDecision) && !hasDecisionDetails(p.LyricsDecisionApplied) {
+			continue
+		}
+		if stripped, job, ok := splitDecisionDetails(k, p.unpack()); ok {
+			enrichCache.set(k, stripped)
 			sidecars = append(sidecars, job)
 		}
-		snapshot[k] = v
 	}
+	snapshot := enrichCache.clone()
 	enrichDirty = false
 	enrichMu.Unlock()
 	// 先写旁路文件、再写主缓存:主缓存里那一槽一旦落盘,读的一方就会去找它的明细。
@@ -6427,9 +6427,9 @@ func saveEnrichCacheChecked() error {
 	// 正文小文件也在主缓存之前(只写变了的那几首):主缓存里正文已经写好的条目只存精简那一条,正文只在
 	// 小文件里(见 enrichbodyload.go)。索引在主缓存之后、最后落盘,是指向主缓存的硬链接(见 enrichindex.go)。
 	bodyCRCs := writeEnrichBodies(snapshot)
-	disk := snapshot
-	if backupFullEnrichCacheOnce() {
-		disk = leanEnrichSnapshot(snapshot, bodyCRCs)
+	lean := bodyCRCs
+	if !backupFullEnrichCacheOnce() {
+		lean = nil
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(enrichPath), filepath.Base(enrichPath)+".tmp.*")
 	if err != nil {
@@ -6437,7 +6437,7 @@ func saveEnrichCacheChecked() error {
 		return enrichSaveFailed(err)
 	}
 	// 流式写,不再先 Marshal 出整份再一次写入(一次保存临时分配约 680 MB,见 enrichsave.go 头注)。
-	if err := writeEnrichSnapshot(tmp, disk); err != nil {
+	if err := writeEnrichSnapshot(tmp, snapshot, lean); err != nil {
 		tmp.Close()
 		os.Remove(tmp.Name())
 		slog.Error("save enrich cache", "err", err)
@@ -6456,7 +6456,7 @@ func saveEnrichCacheChecked() error {
 	linkEnrichIndex(snapshot, bodyCRCs)
 	enrichPendingSavedThrough(pendingSeq)
 	noteSongEntityCacheSaved()
-	logEnrichSave(len(disk), start)
+	logEnrichSave(snapshot.size(), start)
 	return nil
 }
 
@@ -6611,9 +6611,9 @@ func notePlayersFromRecords(e *enrichEntry) bool {
 func migratePlayersFromRecords() {
 	enrichMu.Lock()
 	n := 0
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if notePlayersFromRecords(&e) {
-			enrichCache[k] = e
+			enrichCache.set(k, e)
 			n++
 		}
 	}
@@ -6640,7 +6640,7 @@ func migratePlayersFromAppleAnchors() {
 	appleCatalogMu.Unlock()
 	enrichMu.Lock()
 	n := 0
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		id := appleCatalogIDFromURL(e.AppleURL)
 		want, ok := anchorKeys[id]
 		if !ok || (slices.Contains(e.Players, appleMusicBundleID) && e.PlayerSongIDs[appleMusicBundleID] != "") {
@@ -6655,7 +6655,7 @@ func migratePlayersFromAppleAnchors() {
 			changed = true
 		}
 		if changed {
-			enrichCache[k] = e
+			enrichCache.set(k, e)
 			n++
 		}
 	}
@@ -6690,13 +6690,13 @@ func migrateListenDurations(readListens func() []listenLogLine) {
 	}
 	enrichMu.Lock()
 	n := 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		ds := durs[k]
 		if e.DurationSecs > 0 || len(ds) == 0 || slices.ContainsFunc(ds, func(d float64) bool { return durationMismatch(ds[0], d) }) {
 			continue
 		}
 		e.DurationSecs = ds[len(ds)-1]
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		n++
 	}
 	if n > 0 {

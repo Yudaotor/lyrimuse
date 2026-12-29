@@ -88,10 +88,10 @@ func TestLyricsRecheckDoesNotRepeatAnIdenticalRound(t *testing.T) {
 	const artist, title = rescoreTestArtist, "Recheck Song"
 	key := enrichKey(artist, title, "")
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 		Lyrics: bt(rescoreTestNewBody), LyricsSource: "deezer", LyricsScore: 5000, ResolvedDurationSecs: 180,
 		LyricsScoringVersion: lyricsScoringVersion, LyricsScoringRevision: lyricsScoringRevision,
-	}}
+	}})
 	enrichMu.Unlock()
 	var buf bytes.Buffer
 	prev := log.Writer()
@@ -102,7 +102,7 @@ func TestLyricsRecheckDoesNotRepeatAnIdenticalRound(t *testing.T) {
 	rounds := 0
 	for tick := 0; tick < 4; tick++ {
 		enrichMu.Lock()
-		r := lyricsRecheckForLocked(key, enrichCache[key], scene)
+		r := lyricsRecheckForLocked(key, enrichCache.at(key), scene)
 		if r.due() {
 			r.consumeLocked(key)
 		}
@@ -114,7 +114,7 @@ func TestLyricsRecheckDoesNotRepeatAnIdenticalRound(t *testing.T) {
 		retryLyricsUpgradeWith(context.Background(), key, artist, title, "", 180, false, lyricsRescoreOpts{reasons: r.String()})
 	}
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	if rounds != 1 || fetches != 1 {
 		t.Errorf("一轮评过、输入没变,不该连着再起: rounds=%d fetches=%d", rounds, fetches)

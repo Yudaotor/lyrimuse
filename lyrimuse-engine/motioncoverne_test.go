@@ -283,12 +283,12 @@ func TestNeteaseMotionCoverUnasked(t *testing.T) {
 	if !neteaseMotionCoverUnasked(base) || !motionCoverFallbackUnasked(base) {
 		t.Error("核过没有、网易云没问过")
 	}
-	for name, e := range map[string]enrichEntry{
+	for name, e := range enrichMapOf(map[string]enrichEntry{
 		"已有地址":   {CoverURL: "c", MotionCoverChecked: true, MotionCoverFor: "c", MotionCoverURL: "x", NeteaseURL: page},
 		"没核过":    {CoverURL: "c", NeteaseURL: page},
 		"对着别的封面": {CoverURL: "c", MotionCoverChecked: true, MotionCoverFor: "old", NeteaseURL: page},
 		"没有 id":  {CoverURL: "c", MotionCoverChecked: true, MotionCoverFor: "c"},
-	} {
+	}).all() {
 		if neteaseMotionCoverUnasked(e) {
 			t.Errorf("%s 不该补核", name)
 		}
@@ -369,13 +369,13 @@ func TestMotionVerdictFromKugou(t *testing.T) {
 	}
 	recorded := enrichEntry{CoverURL: "c", MotionCoverChecked: true, MotionCoverFor: "c", MotionCoverURL: "kgmv:969063",
 		PlayerAlbumIDs: ids("969063")}
-	for name, e := range map[string]enrichEntry{
+	for name, e := range enrichMapOf(map[string]enrichEntry{
 		"拷过来的还在": recorded,
 		"别家的地址":  {CoverURL: "c", MotionCoverChecked: true, MotionCoverFor: "c", MotionCoverURL: "x", PlayerAlbumIDs: ids("969063")},
 		"没核过":    {CoverURL: "c", PlayerAlbumIDs: ids("969063")},
 		"对着别的封面": {CoverURL: "c", MotionCoverChecked: true, MotionCoverFor: "old", PlayerAlbumIDs: ids("969063")},
 		"本机没有":   {CoverURL: "c", MotionCoverChecked: true, MotionCoverFor: "c", PlayerAlbumIDs: ids("2654569")},
-	} {
+	}).all() {
 		if kugouMotionCoverUnasked(e) {
 			t.Errorf("%s 不该补核", name)
 		}

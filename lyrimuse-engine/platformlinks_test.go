@@ -54,7 +54,7 @@ func TestPlatformLinkFieldsReachEveryLayer(t *testing.T) {
 		feed = feed[:end]
 	}
 
-	withEnrichCache(t, map[string]enrichEntry{enrichKey("歌手", "歌名", "专辑"): full})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{enrichKey("歌手", "歌名", "专辑"): full}))
 	s := snapshot{Artist: "歌手", Title: "歌名", Album: "专辑", Remote: true}
 	sent := lbMeta(s).AdditionalInfo
 	relayLinks, _ := relayState(s, true, "", 0, true)["links"].(map[string]any)

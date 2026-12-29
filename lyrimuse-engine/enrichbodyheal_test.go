@@ -25,7 +25,7 @@ func TestLeanSaveWritesSelfConsistentBodyForInvalidUTF8(t *testing.T) {
 	resetBodyHealStateForTest(t)
 	key := "Justin Bieber|Trust|Purpose (Deluxe)"
 	entry := enrichEntry{Lyrics: bt("[00:01.00]Trust"), LyricsTr: bt("[00:01.00]\xb8\xe8\xc7\xfa")}
-	putEntriesForTest(map[string]enrichEntry{key: entry})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: entry}))
 	saveEnrichCache()
 
 	body := parseEnrichBody(mustRead(t, filepath.Join(enrichBodiesDir(), decisionSidecarName(key))))
@@ -43,11 +43,11 @@ func TestLeanSaveWritesSelfConsistentBodyForInvalidUTF8(t *testing.T) {
 	}
 
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	enrichMu.Unlock()
 	loadEnrichCache(enrichPath)
 	enrichMu.Lock()
-	got := enrichCache[key]
+	got := enrichCache.at(key)
 	enrichMu.Unlock()
 	if !got.LyricsTr.EqualString(jsonSafeString(entry.LyricsTr.String())) {
 		t.Errorf("重新加载后译文 = %q", got.LyricsTr)
@@ -63,13 +63,13 @@ func TestLeanSaveDoesNotRewriteSanitizedBodyEverySave(t *testing.T) {
 	resetBodyHealStateForTest(t)
 	key := "Justin Bieber|Trust|Purpose (Deluxe)"
 	entry := enrichEntry{Lyrics: bt("[00:01.00]Trust"), LyricsTr: bt("[00:01.00]\xb8\xe8\xc7\xfa")}
-	putEntriesForTest(map[string]enrichEntry{key: entry})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: entry}))
 	saveEnrichCache()
 	side := filepath.Join(enrichBodiesDir(), decisionSidecarName(key))
 	if err := os.Remove(side); err != nil {
 		t.Fatal(err)
 	}
-	putEntriesForTest(map[string]enrichEntry{key: entry})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: entry}))
 	saveEnrichCache()
 	if _, err := os.Stat(side); err == nil {
 		t.Error("内存里那份没变,不该每次保存都重写")
@@ -84,13 +84,13 @@ func TestSanitizedBodyRecordKeepsRawCRCWhenForcedRewrite(t *testing.T) {
 	key := "Justin Bieber|Trust|Purpose (Deluxe)"
 	entry := enrichEntry{Lyrics: bt("[00:01.00]Trust"), LyricsTr: bt("[00:01.00]\xb8\xe8\xc7\xfa")}
 	raw := enrichBodyCRC(entry)
-	putEntriesForTest(map[string]enrichEntry{key: entry})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: entry}))
 	saveEnrichCache()
 	if got := enrichBodySanitizedCRCs[key].raw; got != raw {
 		t.Fatalf("第一次写之后 raw = %d, want %d", got, raw)
 	}
 	noteEnrichBodiesToRewrite(map[string]bool{key: true})
-	putEntriesForTest(map[string]enrichEntry{key: entry})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: entry}))
 	saveEnrichCache()
 	if got := enrichBodySanitizedCRCs[key].raw; got != raw {
 		t.Errorf("强制重写之后 raw = %d, want %d", got, raw)
@@ -108,16 +108,16 @@ func TestDamagedSideFileIsRewrittenEvenIfBodyUnchanged(t *testing.T) {
 
 	key := "Coldplay|Yellow|Parachutes"
 	side := filepath.Join(enrichBodiesDir(), decisionSidecarName(key))
-	writeTestBody(t, enrichBodiesDir(), key, enrichBody{CRC: enrichBodyCRC(full[key]), Lyrics: "被截断的"})
+	writeTestBody(t, enrichBodiesDir(), key, enrichBody{CRC: enrichBodyCRC(full.at(key)), Lyrics: "被截断的"})
 
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	enrichMu.Unlock()
 	enrichSaveMu.Lock()
 	enrichBodyCRCs = nil
 	enrichSaveMu.Unlock()
 	loadEnrichCache(enrichPath)
-	putEntriesForTest(map[string]enrichEntry{key: full[key]})
+	putEntriesForTest(enrichMapOf(map[string]enrichEntry{key: full.at(key)}))
 	saveEnrichCache()
 
 	if parseEnrichBody(mustRead(t, side)) == nil {

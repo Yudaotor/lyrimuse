@@ -167,7 +167,7 @@ func TestNeteaseRejectionSticks(t *testing.T) {
 func TestRecheckNeteaseLinks(t *testing.T) {
 	cachePath := withDeferredEnrichSaves(t)
 	link := func(id string) string { return "https://music.163.com/song?id=" + id }
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"DAOKO×米津玄師|Uchiagehanabi|Uchiagehanabi - Single": {NeteaseURL: link("512359198"), DurationSecs: 289.3,
 			ISRCs: []string{"JPU901700712"}, CoverURL: "c1", CoverSource: "device", CoverAlbum: "Uchiagehanabi - Single"},
 		"米津玄師|春雷|BOOTLEG": {NeteaseURL: link("512359198"), DurationSecs: 288.9, ISRCs: []string{"JPU901703001"}},
@@ -182,7 +182,7 @@ func TestRecheckNeteaseLinks(t *testing.T) {
 		"判错过|专辑对得上|Red": {NeteaseRejected: "7", CoverURL: "c5", CoverSource: "netease", CoverAlbum: "Red"},
 		"判错过|别的来源|Y":    {NeteaseRejected: "8", CoverURL: "c6", CoverSource: "qq", CoverAlbum: "X"},
 		"没判错过|歌|Y":      {CoverURL: "c7", CoverSource: "netease", CoverAlbum: "X"},
-	})
+	}))
 	registry := map[string]neteaseCatalogName{
 		"512359198": {Name: "春雷", Artists: []string{"米津玄師"}, DurationSecs: 288.9},
 		"2":         {Name: "桜 (Instrumental)", Artists: []string{"Kaoru Sakuma"}, DurationSecs: 327.8},
@@ -193,27 +193,27 @@ func TestRecheckNeteaseLinks(t *testing.T) {
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["DAOKO×米津玄師|Uchiagehanabi|Uchiagehanabi - Single"]; e.NeteaseURL != "" || e.NeteaseRejected != "512359198" || e.CoverURL != "c1" {
+	if e := enrichCache.at("DAOKO×米津玄師|Uchiagehanabi|Uchiagehanabi - Single"); e.NeteaseURL != "" || e.NeteaseRejected != "512359198" || e.CoverURL != "c1" {
 		t.Errorf("同 id 另一条录音:清链接、记下 id,设备封面不动: %+v", e)
 	}
-	if e := enrichCache["米津玄師|春雷|BOOTLEG"]; e.NeteaseURL != link("512359198") {
+	if e := enrichCache.at("米津玄師|春雷|BOOTLEG"); e.NeteaseURL != link("512359198") {
 		t.Errorf("对得上的那条不动: %+v", e)
 	}
-	if e := enrichCache["KOBUKURO|桜 - Sakura|"]; e.NeteaseURL != "" || e.CoverURL != "" || e.PeripheralRetryCount != 0 {
+	if e := enrichCache.at("KOBUKURO|桜 - Sakura|"); e.NeteaseURL != "" || e.CoverURL != "" || e.PeripheralRetryCount != 0 {
 		t.Errorf("另一个版本:链接和网易云封面一起清,补全计数归零: %+v", e)
 	}
-	if e := enrichCache["方大同|爱在|"]; e.NeteaseURL != link("3") {
+	if e := enrichCache.at("方大同|爱在|"); e.NeteaseURL != link("3") {
 		t.Errorf("对得上的不动: %+v", e)
 	}
-	if e := enrichCache["没登记|歌|"]; e.NeteaseURL != link("4") {
+	if e := enrichCache.at("没登记|歌|"); e.NeteaseURL != link("4") {
 		t.Errorf("登记信息里没有的不动: %+v", e)
 	}
-	if e := enrichCache["Fito Olivares y La Pura Sabrosura|La Negra Catalina|30 Exitos Inolvidables"]; e.CoverURL != "" || e.AccentColor != "" ||
+	if e := enrichCache.at("Fito Olivares y La Pura Sabrosura|La Negra Catalina|30 Exitos Inolvidables"); e.CoverURL != "" || e.AccentColor != "" ||
 		e.NeteaseRejected != "5" || e.PeripheralRetryCount != 5 {
 		t.Errorf("判错过的条目留下的网易云封面对不上本地专辑:清封面,判错的 id、补全计数不动: %+v", e)
 	}
 	for _, k := range []string{"判错过|本地没报专辑|", "判错过|专辑对得上|Red", "判错过|别的来源|Y", "没判错过|歌|Y"} {
-		if enrichCache[k].CoverURL == "" {
+		if enrichCache.at(k).CoverURL == "" {
 			t.Errorf("%s: 封面不该清", k)
 		}
 	}
@@ -229,7 +229,7 @@ func TestRecheckNeteaseLinks(t *testing.T) {
 // 这一轮只清了判错留下的封面:同样置脏(整份落盘只在脏时才写)、走小文件延后落盘。
 func TestRecheckNeteaseLinksLeftoverCoverSaves(t *testing.T) {
 	cachePath := withDeferredEnrichSaves(t)
-	withEnrichCache(t, map[string]enrichEntry{"歌手|歌|Y": {NeteaseRejected: "1", CoverURL: "c", CoverSource: "netease", CoverAlbum: "X"}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{"歌手|歌|Y": {NeteaseRejected: "1", CoverURL: "c", CoverSource: "netease", CoverAlbum: "X"}}))
 	enrichMu.Lock()
 	enrichDirty = false
 	enrichMu.Unlock()
@@ -237,7 +237,7 @@ func TestRecheckNeteaseLinksLeftoverCoverSaves(t *testing.T) {
 		t.Fatalf("清掉 %d 条链接,want 0", n)
 	}
 	enrichMu.Lock()
-	dirty, cover := enrichDirty, enrichCache["歌手|歌|Y"].CoverURL
+	dirty, cover := enrichDirty, enrichCache.at("歌手|歌|Y").CoverURL
 	enrichMu.Unlock()
 	if !dirty || cover != "" {
 		t.Errorf("清了留下的封面:置脏 = %v、封面 = %q", dirty, cover)
@@ -251,7 +251,7 @@ func TestRecheckNeteaseLinksLeftoverCoverSaves(t *testing.T) {
 func TestRecheckNeteaseLinksKeepsAlbumCovers(t *testing.T) {
 	cachePath := withDeferredEnrichSaves(t)
 	link := func(id string) string { return "https://music.163.com/song?id=" + id }
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"KOBUKURO|桜 - Sakura|定下": {NeteaseURL: link("2"), DurationSecs: 389, CoverURL: "settled", CoverSource: "netease",
 			CoverAlbum: "Jazz", CoverSettled: "settled"},
 		"KOBUKURO|桜 - Sakura|借来":    {NeteaseURL: link("2"), DurationSecs: 389, CoverURL: "lent", CoverSource: "netease", CoverAlbum: "Jazz"},
@@ -262,7 +262,7 @@ func TestRecheckNeteaseLinksKeepsAlbumCovers(t *testing.T) {
 		"KOBUKURO|桜 - Sakura|在解析": {NeteaseURL: link("2"), DurationSecs: 389, CoverURL: "i", CoverSource: "netease", CoverAlbum: "Jazz"},
 		"判错过|歌|借来":                {NeteaseRejected: "9", CoverURL: "lent", CoverSource: "netease", CoverAlbum: "X"},
 		"判错过|歌|定下":                {NeteaseRejected: "9", CoverURL: "s2", CoverSource: "netease", CoverAlbum: "X", CoverSettled: "s2"},
-	})
+	}))
 	enrichMu.Lock()
 	savedInflight := enrichInflight
 	enrichInflight = map[string]bool{"KOBUKURO|桜 - Sakura|在解析": true}
@@ -282,11 +282,11 @@ func TestRecheckNeteaseLinksKeepsAlbumCovers(t *testing.T) {
 		"KOBUKURO|桜 - Sakura|定下": "settled", "KOBUKURO|桜 - Sakura|借来": "lent", "KOBUKURO|桜 - Sakura|Kaset": "",
 		"KOBUKURO|桜 - Sakura|": "y", "判错过|歌|借来": "lent", "判错过|歌|定下": "s2",
 	} {
-		if e := enrichCache[k]; e.CoverURL != want {
+		if e := enrichCache.at(k); e.CoverURL != want {
 			t.Errorf("%s: 封面 %q, want %q", k, e.CoverURL, want)
 		}
 	}
-	if e := enrichCache["KOBUKURO|桜 - Sakura|在解析"]; e.NeteaseURL == "" || e.CoverURL != "i" {
+	if e := enrichCache.at("KOBUKURO|桜 - Sakura|在解析"); e.NeteaseURL == "" || e.CoverURL != "i" {
 		t.Errorf("解析中的这一轮不动: %+v", e)
 	}
 	if err := enrichSavesDeferred(cachePath); err != nil {

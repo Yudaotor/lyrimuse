@@ -93,11 +93,11 @@ func TestMaybeGenerateTailoRoma(t *testing.T) {
 	if !e.hokkienRomaReplaceable() {
 		t.Error("标上的台罗要认得出是生成的")
 	}
-	for name, e := range map[string]enrichEntry{
+	for name, e := range enrichMapOf(map[string]enrichEntry{
 		"普通话歌":  {Lyrics: bt(lrcOf(mandarinFill)), SongLanguage: songLanguageMandarin},
 		"已有读音":  {Lyrics: bt(hokTestLyrics), SongLanguage: songLanguageHokkien, LyricsRoma: bt(hokTestQQRoma)},
 		"用户手改过": {Lyrics: bt(hokTestLyrics), SongLanguage: songLanguageHokkien, ManualLyrics: true},
-	} {
+	}).all() {
 		before := e.LyricsRoma
 		e.maybeGenerateTailoRoma()
 		if !e.LyricsRoma.Equal(before) {

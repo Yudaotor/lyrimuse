@@ -94,7 +94,7 @@ func isolateEnrichCache(t *testing.T) {
 	t.Helper()
 	enrichMu.Lock()
 	oldCache, oldInflight := enrichCache, enrichInflight
-	enrichCache, enrichInflight = map[string]enrichEntry{}, map[string]bool{}
+	enrichCache, enrichInflight = newEnrichMap(0), map[string]bool{}
 	enrichMu.Unlock()
 	t.Cleanup(func() { enrichMu.Lock(); enrichCache, enrichInflight = oldCache, oldInflight; enrichMu.Unlock() })
 }
@@ -212,7 +212,7 @@ func TestKugouLargeQueueDetectsShuffleFromJumps(t *testing.T) {
 		t.Fatalf("连续走了一步,仍按列表取,得到 ok=%v %+v", ok, got)
 	}
 	enrichMu.Lock()
-	enrichCache[enrichKey("甲", "第21首", "专辑")] = enrichEntry{} // 跳到的位置之后第一首已经解析过
+	enrichCache.set(enrichKey("甲", "第21首", "专辑"), enrichEntry{}) // 跳到的位置之后第一首已经解析过
 	enrichMu.Unlock()
 	got, ok = kugouUpcoming("甲", "第20首", 5)
 	if !ok || len(got) != queueShuffleBatch || got[0].title != "第22首" {
@@ -321,10 +321,10 @@ func TestKugouPlayingSongFromQueue(t *testing.T) {
 // 酷狗记的歌名带「(Clean)」这种归一化会剥掉的括号:这首的专辑 id、专辑图仍按它原样报的歌名在队列里认出来,记进条目。
 func TestTrackEnrichmentReadsKugouIDsByReportedTitle(t *testing.T) {
 	key := enrichKey("Katy Perry、Nicki Minaj", "Swish Swish (Clean)", "Swish Swish")
-	setUpEnrichEditTest(t, map[string]enrichEntry{key: {
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{key: {
 		Lyrics: bt("[00:01.00]line"), LyricsSource: "kugou", LyricsScore: 900, CoverURL: "https://example.invalid/c.jpg",
 		PlayerSongIDs: map[string]string{kugouMusicBundleID: "65176349"},
-	}})
+	}}))
 	writeTestKugouQueue(t, []testKugouSong{
 		{musicName: "Katy Perry、Nicki Minaj - Swish Swish (Clean)", album: "Swish Swish", singers: []string{"Katy Perry", "Nicki Minaj"},
 			seconds: 242.233, extra: map[string]any{"mixId": 65176349, "payAlbumID": 2654569,

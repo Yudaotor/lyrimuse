@@ -135,7 +135,7 @@ func checkPlayerLyrics(ctx context.Context, key, artist, title, album string, du
 		enrichMu.Unlock()
 	}()
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	enrichMu.Unlock()
 	if !ok || !needsPlayerLyricsCheck(e, bundleID, durationSecs) {
 		return
@@ -163,7 +163,7 @@ func checkPlayerLyrics(ctx context.Context, key, artist, title, album string, du
 		return
 	}
 	enrichMu.Lock()
-	cur, ok := enrichCache[key]
+	cur, ok := enrichCache.get(key)
 	// 问的这段时间里主歌词换了(重新选源、用户采纳或编辑):这次比的不再是它。
 	if !ok || mainLyricsFingerprint(cur) != alt.MainFP {
 		enrichMu.Unlock()
@@ -174,7 +174,7 @@ func checkPlayerLyrics(ctx context.Context, key, artist, title, album string, du
 		cur.PlayerLyrics = map[string]playerLyricsAlt{}
 	}
 	cur.PlayerLyrics[bundleID] = alt
-	enrichCache[key] = cur
+	enrichCache.set(key, cur)
 	enrichDirty = true
 	// 必须先解锁:requestEnrichSaveFor 可能当场保存,保存要取 enrichMu。
 	enrichMu.Unlock()

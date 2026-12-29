@@ -50,7 +50,7 @@ func backfillBackgroundVocals(key, artist, title, album string, durationSecs flo
 		enrichMu.Unlock()
 	}()
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	enrichMu.Unlock()
 	if !ok || !needsBackgroundVocalsBackfill(e) {
 		return
@@ -89,7 +89,7 @@ func backfillBackgroundVocals(key, artist, title, album string, durationSecs flo
 	}
 
 	enrichMu.Lock()
-	cur, ok := enrichCache[key]
+	cur, ok := enrichCache.get(key)
 	// 取词这段时间里正文被换了(重新选源、用户编辑),取回来的背景人声不再对应它。
 	if !ok || !cur.Lyrics.Equal(e.Lyrics) || !cur.LyricsYRC.Equal(e.LyricsYRC) || cur.LyricsSource != e.LyricsSource ||
 		cur.LyricsBGChecked >= lyricsBGParserVersion {
@@ -110,7 +110,7 @@ func backfillBackgroundVocals(key, artist, title, album string, durationSecs flo
 		log.Printf("bg backfill: %s  %s %d songwriters", key, cur.LyricsSource, len(songwriters))
 	}
 	cur.LyricsBGChecked = lyricsBGParserVersion
-	enrichCache[key] = cur
+	enrichCache.set(key, cur)
 	enrichDirty = true
 	// 必须先解锁:requestEnrichSaveFor 可能当场保存,保存要取 enrichMu。
 	enrichMu.Unlock()

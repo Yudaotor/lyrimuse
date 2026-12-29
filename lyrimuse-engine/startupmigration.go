@@ -260,14 +260,14 @@ func (s migrationScope) skip() bool { return !s.all && len(s.keys) == 0 }
 
 // entries:要扫的条目。全库时就是 enrichCache 本身;补扫时是那几条的拷贝(已经不在缓存里的不算),改动照旧
 // 写回 enrichCache[k]。调用方持 enrichMu。
-func (s migrationScope) entries() map[string]enrichEntry {
+func (s migrationScope) entries() enrichMap {
 	if s.all {
 		return enrichCache
 	}
-	sub := make(map[string]enrichEntry, len(s.keys))
+	sub := newEnrichMap(len(s.keys))
 	for _, k := range s.keys {
-		if e, ok := enrichCache[k]; ok {
-			sub[k] = e
+		if p, ok := enrichCache.m[k]; ok {
+			sub.m[k] = p
 		}
 	}
 	return sub

@@ -316,7 +316,7 @@ func TestPlayerCatalogFieldsAndMerge(t *testing.T) {
 			t.Errorf("专辑、歌手 id 不进 fields(): %s", k)
 		}
 	}
-	withEnrichCache(t, map[string]enrichEntry{enrichKey("歌手", "歌名", "专辑"): full})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{enrichKey("歌手", "歌名", "专辑"): full}))
 	s := snapshot{Artist: "歌手", Title: "歌名", Album: "专辑", Remote: true}
 	if got := lbMeta(s).AdditionalInfo["soda_url"]; got != testSodaSongPage {
 		t.Errorf("ListenBrainz additional_info 带上汽水歌曲页: %v", got)

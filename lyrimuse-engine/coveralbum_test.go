@@ -254,7 +254,7 @@ func TestSiblingAlbumCover(t *testing.T) {
 	defer func() { enrichCache = savedCache }()
 
 	const album = "JTW 西游记 (Gold) [Explicit]"
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"方大同|很不低调|" + album: {CoverURL: "https://qq/right.jpg", CoverSource: "qq"},
 		// 网易云那档即使 CoverAlbum 打了分也不该被借用——它自己都信不过。
 		"方大同|放不过自己|" + album: {CoverURL: "https://netease/loose.jpg", CoverSource: "netease", CoverAlbum: "JTW 西游记 (Gold)"},
@@ -262,7 +262,7 @@ func TestSiblingAlbumCover(t *testing.T) {
 		"某歌手|同名曲|" + album: {CoverURL: "https://qq/wrong-artist.jpg", CoverSource: "qq"},
 		// 不同专辑不该被借用。
 		"方大同|烦|JTW西游记": {CoverURL: "https://qq/wrong-album.jpg", CoverSource: "qq"},
-	}
+	})
 
 	url, source, verified := siblingAlbumCover("方大同", "Once", album)
 	if url != "https://qq/right.jpg" || source != "qq" {
@@ -275,9 +275,9 @@ func TestSiblingAlbumCover(t *testing.T) {
 	}
 
 	// 专辑里一个 qq 定案的邻居都没有:原样返回空,不该瞎凑。
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"方大同|放不过自己|" + album: {CoverURL: "https://netease/loose.jpg", CoverSource: "netease", CoverAlbum: "JTW 西游记 (Gold)"},
-	}
+	})
 	if url, _, _ := siblingAlbumCover("方大同", "Once", album); url != "" {
 		t.Errorf("没有 qq 定案的邻居时不该借到东西,got %q", url)
 	}
@@ -291,12 +291,12 @@ func TestSiblingAlbumCoverPrefersDeviceSibling(t *testing.T) {
 
 	const album = "Michael"
 	deviceCover := "file:///Users/x/.config/lyrimuse/artwork/abc.jpg"
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		// 本机播过、cover_album 已经逐字对上这张专辑 → 归属可外借。
 		"Michael Jackson|Hollywood Tonight|" + album: {CoverURL: deviceCover, CoverSource: "device", CoverAlbum: album},
 		// QQ 那张精选集图也在,但排在第二档。
 		"Michael Jackson|Much Too Soon|" + album: {CoverURL: "https://qq/ultimate.jpg", CoverSource: "qq"},
-	}
+	})
 	url, source, verified := siblingAlbumCover("Michael Jackson", "Hold My Hand", album)
 	if url != deviceCover || source != "device" || !verified {
 		t.Errorf("siblingAlbumCover = (%q, %q, %v), want (%q, device, true) —— device 邻居该赢过 qq 邻居",
@@ -305,10 +305,10 @@ func TestSiblingAlbumCoverPrefersDeviceSibling(t *testing.T) {
 
 	// device 邻居自己的 cover_album 对不上(或为空)时**不够格**:这个函数不替它推断归属,
 	// 退回第二档的 qq 图。
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"Michael Jackson|Hollywood Tonight|" + album: {CoverURL: deviceCover, CoverSource: "device"},
 		"Michael Jackson|Much Too Soon|" + album:     {CoverURL: "https://qq/ultimate.jpg", CoverSource: "qq"},
-	}
+	})
 	url, source, verified = siblingAlbumCover("Michael Jackson", "Hold My Hand", album)
 	if url != "https://qq/ultimate.jpg" || source != "qq" || verified {
 		t.Errorf("siblingAlbumCover = (%q, %q, %v), want (https://qq/ultimate.jpg, qq, false)", url, source, verified)
@@ -316,10 +316,10 @@ func TestSiblingAlbumCoverPrefersDeviceSibling(t *testing.T) {
 
 	// netease/apple 的戳是**源自己报的专辑名**(同名不同版照样逐字对上),这两档仍然不借 ——
 	// 跟原有那条"不借网易云/Apple"是同一条理由。
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"Michael Jackson|Hollywood Tonight|" + album: {CoverURL: "https://netease/exact.jpg", CoverSource: "netease", CoverAlbum: album},
 		"Michael Jackson|Best of Joy|" + album:       {CoverURL: "https://apple/exact.jpg", CoverSource: "apple", CoverAlbum: album},
-	}
+	})
 	if url, _, _ := siblingAlbumCover("Michael Jackson", "Hold My Hand", album); url != "" {
 		t.Errorf("netease/apple 的已核实邻居不该被借用,got %q", url)
 	}
@@ -332,11 +332,11 @@ func TestSiblingAlbumCoverIsDeterministic(t *testing.T) {
 	defer func() { enrichCache = savedCache }()
 
 	const album = "同一张专辑"
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"某歌手|甲|" + album: {CoverURL: "https://qq/a.jpg", CoverSource: "qq"},
 		"某歌手|乙|" + album: {CoverURL: "https://qq/b.jpg", CoverSource: "qq"},
 		"某歌手|丙|" + album: {CoverURL: "https://qq/c.jpg", CoverSource: "qq"},
-	}
+	})
 	first, _, _ := siblingAlbumCover("某歌手", "丁", album)
 	if first == "" {
 		t.Fatal("该借到一张 qq 邻居的图")
@@ -355,11 +355,11 @@ func TestCoverCanUpgradeToVerifiedSibling(t *testing.T) {
 	defer func() { enrichCache = savedCache }()
 
 	const album = "Michael"
-	deviceSibling := map[string]enrichEntry{
+	deviceSibling := enrichMapOf(map[string]enrichEntry{
 		"Michael Jackson|Hollywood Tonight|" + album: {
 			CoverURL: "file:///Users/x/.config/lyrimuse/artwork/abc.jpg", CoverSource: "device", CoverAlbum: album,
 		},
-	}
+	})
 	qqStamped := enrichEntry{CoverURL: "https://qq/ultimate.jpg", CoverSource: "qq"}
 
 	enrichCache = deviceSibling
@@ -380,9 +380,9 @@ func TestCoverCanUpgradeToVerifiedSibling(t *testing.T) {
 		t.Error("本地没有专辑标签时判不出来,不该补查")
 	}
 	// 没有可借邻居:不制造白重试。
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"Michael Jackson|Much Too Soon|" + album: {CoverURL: "https://qq/ultimate.jpg", CoverSource: "qq"},
-	}
+	})
 	if coverCanUpgradeToVerifiedSiblingLocked(qqStamped, "Michael Jackson", album) {
 		t.Error("同专辑没有归属可外借的邻居时不该补查 —— 重解析拿不到更好的答案,只会白重试满 5 次")
 	}
@@ -442,22 +442,22 @@ func TestSiblingAlbumCoverSkipsQQCoverOfAnotherAlbum(t *testing.T) {
 	savedCache := enrichCache
 	defer func() { enrichCache = savedCache }()
 	const album = "世纪典藏【绝赞版】"
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"Michael Jackson|Billie Jean|" + album: {CoverURL: "https://qq/bad.jpg", CoverSource: "qq", CoverAlbum: "Bad"},
-	}
+	})
 	if url, _, _ := siblingAlbumCover("Michael Jackson", "Off the Wall", album); url != "" {
 		t.Errorf("另一张专辑的 QQ 图不该借, got %q", url)
 	}
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"Michael Jackson|Billie Jean|" + album: {CoverURL: "https://qq/bad.jpg", CoverSource: "qq", CoverAlbum: "Bad"},
 		"Michael Jackson|Thriller|" + album:    {CoverURL: "https://qq/fits.jpg", CoverSource: "qq", CoverAlbum: album},
-	}
+	})
 	if url, source, verified := siblingAlbumCover("Michael Jackson", "Off the Wall", album); url != "https://qq/fits.jpg" || source != "qq" || verified {
 		t.Errorf("对得上的 QQ 图照借、不认领归属: (%q, %q, %v)", url, source, verified)
 	}
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"Michael Jackson|Thriller|" + album: {CoverURL: "https://qq/legacy.jpg", CoverSource: "qq"},
-	}
+	})
 	if url, _, _ := siblingAlbumCover("Michael Jackson", "Off the Wall", album); url != "https://qq/legacy.jpg" {
 		t.Errorf("没记专辑的 QQ 图照借, got %q", url)
 	}

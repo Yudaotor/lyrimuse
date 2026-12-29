@@ -55,7 +55,7 @@ func pluginSourceScrub(source string) lyricSourceScrub {
 // pluginSourceSongsLocked:歌词来源是 source 的歌有几首,同步出去的手改副本不算。调用方持 enrichMu。
 func pluginSourceSongsLocked(source string) int {
 	n := 0
-	for _, e := range enrichCache {
+	for _, e := range enrichCache.all() {
 		if e.LyricsSource == source && e.LyricsEntityOrigin == "" {
 			n++
 		}
@@ -99,7 +99,7 @@ func applyPluginSourceEdit(req enrichEditRequest) enrichEditResult {
 	songs, scrubbed, unmarked := 0, 0, 0
 	enrichMu.Lock()
 	credits := pluginSourceCreditsLocked(source)
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		before := e
 		dropped := dropRemovedSourceInstrumental(&e, instrumental[k])
 		changed, reset := scrub.entry(&e)
@@ -110,7 +110,7 @@ func applyPluginSourceEdit(req enrichEditRequest) enrichEditResult {
 			unmarked++
 		}
 		cancelInFlightEnrichLocked(k)
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		switch {
 		case reset:
 			resetKeys = append(resetKeys, k)

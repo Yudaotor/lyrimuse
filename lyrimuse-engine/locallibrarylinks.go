@@ -191,7 +191,7 @@ func staleLocalPlayerCoverInUse(e enrichEntry, cover string) bool {
 // 显示地址。返回清了哪几条。调用方持有 enrichMu。
 func clearBorrowedStaleLocalPlayerCoversLocked(stale map[string]map[string]bool) []string {
 	var cleared []string
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		album := entryListedAlbum(k, e)
 		if album == "" || e.CoverSource != "player" || coverSettled(e) || enrichInflight[k] || enrichProvisional[k] ||
 			!stale[toSimplified(album)][e.CoverURL] {
@@ -209,7 +209,7 @@ func clearBorrowedStaleLocalPlayerCoversLocked(stale map[string]map[string]bool)
 		}
 		e = withoutCover(e)
 		e.PeripheralRetryCount = 0
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		cleared = append(cleared, k)
 	}
 	return cleared
@@ -280,7 +280,7 @@ func recheckLocalLibraryLinks(ctx context.Context, scope migrationScope) int {
 	var neteaseSongs, neteaseCovers, qqSongs, sodaSongs int
 	staleCovers := map[string]map[string]bool{}
 	enrichMu.Lock()
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		checked++
 		v := staleLocalLibraryLinks(k, e, idx)
 		if !v.any() {
@@ -296,7 +296,7 @@ func recheckLocalLibraryLinks(ctx context.Context, scope migrationScope) int {
 				staleCovers[simp][playerCoverDisplayURL(old)] = true
 			}
 		}
-		enrichCache[k] = clearStaleLocalLibraryLinks(e, v)
+		enrichCache.set(k, clearStaleLocalLibraryLinks(e, v))
 		noteEnrichPendingLocked(k)
 		cleared = append(cleared, k)
 		if v.neteaseSong {

@@ -67,13 +67,13 @@ func TestDanceMusicPlaceholderMigratesStoredEntries(t *testing.T) {
 	withTempDecisionCache(t)
 	markMigrationDone(migrationInstrumentalPlaceholder, 2)
 	enrichMu.Lock()
-	enrichCache["a|dj|"] = enrichEntry{Lyrics: bt(qqDanceMusicPlaceholder), LyricsSource: "qq"}
-	enrichCache["a|spoken|"] = enrichEntry{Lyrics: bt("[00:00:00]此歌曲为没有填词的口白，请您欣赏"), LyricsSource: "qq"}
+	enrichCache.set("a|dj|", enrichEntry{Lyrics: bt(qqDanceMusicPlaceholder), LyricsSource: "qq"})
+	enrichCache.set("a|spoken|", enrichEntry{Lyrics: bt("[00:00:00]此歌曲为没有填词的口白，请您欣赏"), LyricsSource: "qq"})
 	enrichMu.Unlock()
 	migrateInstrumentalPlaceholders()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if !enrichCache["a|dj|"].Instrumental || enrichCache["a|spoken|"].Instrumental {
-		t.Errorf("dj = %v, spoken = %v", enrichCache["a|dj|"].Instrumental, enrichCache["a|spoken|"].Instrumental)
+	if !enrichCache.at("a|dj|").Instrumental || enrichCache.at("a|spoken|").Instrumental {
+		t.Errorf("dj = %v, spoken = %v", enrichCache.at("a|dj|").Instrumental, enrichCache.at("a|spoken|").Instrumental)
 	}
 }

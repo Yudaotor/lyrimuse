@@ -104,7 +104,7 @@ func TestApplyCLIsMarkEnrichDirty(t *testing.T) {
 		}
 		src := string(raw)
 		// 判据:这份文件里有"往 enrichCache 里写"的形状,并且它自己调了 saveEnrichCache。
-		if !strings.Contains(src, "enrichCache[") || !strings.Contains(src, "saveEnrichCache()") {
+		if !strings.Contains(src, "enrichCache.set(") || !strings.Contains(src, "saveEnrichCache()") {
 			continue
 		}
 		checked++

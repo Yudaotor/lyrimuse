@@ -15,7 +15,7 @@ import (
 // iPhone 完成收听转发到 LB 在后台跑:LB 再慢,applyBridgeResult 也立刻返回;在飞期间不另起一轮;
 // 结果回来才记进 forwarded。
 func TestBridgeForwardDoesNotBlockMainLoop(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	release := make(chan struct{})
 	var hits atomic.Int32
 	lbSrv := httptest.NewServer(bridgeLBHandler(nil, func(w http.ResponseWriter, r *http.Request) {

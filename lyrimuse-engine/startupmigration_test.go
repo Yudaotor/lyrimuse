@@ -164,16 +164,16 @@ func TestMigrateLyricEntitiesRechecksOnlyRewrittenEntries(t *testing.T) {
 	withTempDecisionCache(t)
 	enrichMu.Lock()
 	enrichPath = ""
-	enrichCache["a|imported|b"] = enrichEntry{Lyrics: bt("[00:01.00]they&apos;re")}
-	enrichCache["a|other|b"] = enrichEntry{Lyrics: bt("[00:01.00]we&amp;apos;re")}
+	enrichCache.set("a|imported|b", enrichEntry{Lyrics: bt("[00:01.00]they&apos;re")})
+	enrichCache.set("a|other|b", enrichEntry{Lyrics: bt("[00:01.00]we&amp;apos;re")})
 	enrichMu.Unlock()
 	markMigrationDone(migrationLyricEntities, migrationLyricEntitiesVersion)
 
 	recheckMigrationsFor([]string{"a|imported|b", "a|gone|b"}, "test")
 	migrateLyricEntities()
 	enrichMu.Lock()
-	imported, other := enrichCache["a|imported|b"].Lyrics, enrichCache["a|other|b"].Lyrics
-	_, gone := enrichCache["a|gone|b"]
+	imported, other := enrichCache.at("a|imported|b").Lyrics, enrichCache.at("a|other|b").Lyrics
+	gone := enrichCache.has("a|gone|b")
 	enrichMu.Unlock()
 	if !imported.EqualString("[00:01.00]they're") {
 		t.Errorf("改写过的那条要补扫: %q", imported)
@@ -220,9 +220,9 @@ func TestWatermarkedMigrationsHonorRecheckScope(t *testing.T) {
 			}
 		}
 		scopes := strings.Count(src, "migrationScopeOf(")
-		ranges := strings.Count(src, "range scope.entries()")
+		ranges := strings.Count(src, "range scope.entries()") + strings.Count(src, "scope.entries().clone()")
 		if marks != scopes || scopes != ranges {
-			t.Errorf("%s: markMigrationDone %d 处、migrationScopeOf %d 处、range scope.entries() %d 处,要一一对应", f, marks, scopes, ranges)
+			t.Errorf("%s: markMigrationDone %d 处、migrationScopeOf %d 处、遍历或拷 scope.entries() %d 处,要一一对应", f, marks, scopes, ranges)
 		}
 		gated += marks
 	}
@@ -352,10 +352,10 @@ func TestMigrationsRescanAfterVersionBumps(t *testing.T) {
 	creditTr := "[00:01.00]混音工程师:理查德\n[00:05.00]我将成为你的历史\n[00:09.00]我愿承担所有责难"
 	enrichMu.Lock()
 	enrichPath = ""
-	enrichCache[wsKey] = enrichEntry{Lyrics: bt("[00:13.26]U R MY"), LyricsYRC: bt("[11780,6580](13260,60,0)U (13320,3620,0) (16940,180,0)R"), LyricsSource: "netease"}
-	enrichCache[trKey] = enrichEntry{Lyrics: bt(creditLyrics), LyricsTr: bt(creditTr), LyricsTrSource: lyricsTrSourceMachine, LyricsTrLang: "zh-CN"}
-	enrichCache[instKey] = enrichEntry{Lyrics: bt("[00:00.00] 作曲Composer : 甲\n[00:02.00] ⺟带⼯程师 Mastering Engineer : 乙\n[00:05.00]纯音乐，请欣赏"), LyricsSource: "netease"}
-	enrichCache[tlKey] = enrichEntry{Lyrics: bt(rumourLRC), LyricsYRC: bt(rumourYRC), DurationSecs: 223.266}
+	enrichCache.set(wsKey, enrichEntry{Lyrics: bt("[00:13.26]U R MY"), LyricsYRC: bt("[11780,6580](13260,60,0)U (13320,3620,0) (16940,180,0)R"), LyricsSource: "netease"})
+	enrichCache.set(trKey, enrichEntry{Lyrics: bt(creditLyrics), LyricsTr: bt(creditTr), LyricsTrSource: lyricsTrSourceMachine, LyricsTrLang: "zh-CN"})
+	enrichCache.set(instKey, enrichEntry{Lyrics: bt("[00:00.00] 作曲Composer : 甲\n[00:02.00] ⺟带⼯程师 Mastering Engineer : 乙\n[00:05.00]纯音乐，请欣赏"), LyricsSource: "netease"})
+	enrichCache.set(tlKey, enrichEntry{Lyrics: bt(rumourLRC), LyricsYRC: bt(rumourYRC), DurationSecs: 223.266})
 	enrichMu.Unlock()
 
 	migrateUnneededMachineLines()
@@ -365,16 +365,16 @@ func TestMigrationsRescanAfterVersionBumps(t *testing.T) {
 
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache[wsKey]; !e.LyricsYRC.EqualString("[11780,6580](13260,3680,0)U  (16940,180,0)R") {
+	if e := enrichCache.at(wsKey); !e.LyricsYRC.EqualString("[11780,6580](13260,3680,0)U  (16940,180,0)R") {
 		t.Errorf("yrc_whitespace 升了版本,网易云逐字里的空白词条要并掉: %q", e.LyricsYRC)
 	}
-	if e := enrichCache[trKey]; !e.LyricsTr.EqualString("[00:05.00]我将成为你的历史\n[00:09.00]我愿承担所有责难") {
+	if e := enrichCache.at(trKey); !e.LyricsTr.EqualString("[00:05.00]我将成为你的历史\n[00:09.00]我愿承担所有责难") {
 		t.Errorf("unneeded_machine_lines 升了版本,中英连写职务那一行的机翻要删掉: %q", e.LyricsTr)
 	}
-	if e := enrichCache[instKey]; !e.Instrumental {
+	if e := enrichCache.at(instKey); !e.Instrumental {
 		t.Error("instrumental_placeholder 升了版本,只有中英连写职员表加占位的要标成纯音乐")
 	}
-	if e := enrichCache[tlKey]; e.Lyrics.EqualString(rumourLRC) {
+	if e := enrichCache.at(tlKey); e.Lyrics.EqualString(rumourLRC) {
 		t.Error("lyric_timelines 升了版本,没重挂的行级时间轴要重扫")
 	}
 }

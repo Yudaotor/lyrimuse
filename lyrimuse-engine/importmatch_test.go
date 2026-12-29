@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func planOne(t *testing.T, cache map[string]enrichEntry, name, data string) importPlanItem {
+func planOne(t *testing.T, cache enrichMap, name, data string) importPlanItem {
 	t.Helper()
 	plan := planLyricsImport([]importLyricsFile{pathFile(name, data)}, "zh", cache)
 	if len(plan.Items) != 1 {
@@ -18,10 +18,10 @@ func planOne(t *testing.T, cache map[string]enrichEntry, name, data string) impo
 
 // 文件里只有 [ti:](没写歌手)时,文件名里的歌手照样用上;只有歌名对上的留到最后。
 func TestPlanUsesFileNameArtistWhenTagHasOnlyTitle(t *testing.T) {
-	cache := map[string]enrichEntry{
+	cache := enrichMapOf(map[string]enrichEntry{
 		enrichKey("陈奕迅", "十年", "黑白灰"):  {DurationSecs: 205},
 		enrichKey("林宥嘉", "十年", "Live"): {DurationSecs: 210},
-	}
+	})
 	it := planOne(t, cache, "陈奕迅 - 十年.lrc", "[ti:十年]\n[ar:]\n"+lrcBody(4, 40))
 	if it.Status != importStatusMatched || it.Key != enrichKey("陈奕迅", "十年", "黑白灰") {
 		t.Errorf("应认成陈奕迅那首: %+v", it)
@@ -30,10 +30,10 @@ func TestPlanUsesFileNameArtistWhenTagHasOnlyTitle(t *testing.T) {
 
 // 歌名、歌手里的合作署名只有一边写了也对得上。
 func TestPlanMatchesAcrossFeatCredits(t *testing.T) {
-	cache := map[string]enrichEntry{
+	cache := enrichMapOf(map[string]enrichEntry{
 		enrichKey("Calvin Harris", "This Is What You Came For (feat. Rihanna)", "Single"): {DurationSecs: 222},
 		enrichKey("Ed Sheeran & Beyoncé", "Perfect Duet", "Single"):                       {DurationSecs: 260},
-	}
+	})
 	for name, want := range map[string]string{
 		"Calvin Harris - This Is What You Came For.lrc":               enrichKey("Calvin Harris", "This Is What You Came For (feat. Rihanna)", "Single"),
 		"Calvin Harris - This Is What You Came For ft. Rihanna.lrc":   enrichKey("Calvin Harris", "This Is What You Came For (feat. Rihanna)", "Single"),
@@ -48,10 +48,10 @@ func TestPlanMatchesAcrossFeatCredits(t *testing.T) {
 
 // 无空格连字符、全角空格分隔、歌名里带「 - 」的文件名。
 func TestPlanFileNameSeparators(t *testing.T) {
-	cache := map[string]enrichEntry{
+	cache := enrichMapOf(map[string]enrichEntry{
 		enrichKey("周杰伦", "晴天", "叶惠美"):                                        {DurationSecs: 269},
 		enrichKey("The Beatles", "Let It Be - Remastered 2009", "Let It Be"): {DurationSecs: 243},
-	}
+	})
 	for name, want := range map[string]string{
 		"周杰伦-晴天.lrc":                                    enrichKey("周杰伦", "晴天", "叶惠美"),
 		"周杰伦\u3000-\u3000晴天.lrc":                        enrichKey("周杰伦", "晴天", "叶惠美"),
@@ -91,10 +91,10 @@ func TestImportFillKeepsExistingPlainText(t *testing.T) {
 	files := []importLyricsFile{pathFile("P - Plain.txt", "导入的第一行\n导入的第二行"), pathFile("Q - Timed.lrc", lrcBody(4, 30))}
 	staging := setUpImportBatch(t, files)
 	keyP, keyQ := enrichKey("P", "Plain", "X"), enrichKey("Q", "Timed", "X")
-	setUpEnrichEditTest(t, map[string]enrichEntry{
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{
 		keyP: {DurationSecs: 100, PlainLyrics: bt("原来的纯文本"), PlainLyricsSource: "user"},
 		keyQ: {DurationSecs: 100, PlainLyrics: bt("原来的纯文本"), PlainLyricsSource: "user"},
-	})
+	}))
 	ids := map[string]int{}
 	for _, g := range groupImportFiles(files) {
 		ids[g.Stem] = g.ID
@@ -178,10 +178,10 @@ func TestImportedLyricsIndexRebuildsWhenCorrupt(t *testing.T) {
 // 「锁定」时同一首歌的其他写法跟着改,改了几首只数请求里的那一首。
 func TestImportManualCountsOnlyRequestedKeys(t *testing.T) {
 	const a, b = "X|Song|A", "X|Song|B"
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		a: {Song: "s1", Lyrics: bt(songShareLRC("a")), LyricsSource: "qq"},
 		b: {Song: "s1", Lyrics: bt(songShareLRC("b")), LyricsSource: "qq"},
-	}, true)
+	}), true)
 	if err := os.MkdirAll(importStagingDir(), 0o755); err != nil {
 		t.Fatal(err)
 	}

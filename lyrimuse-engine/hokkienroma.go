@@ -292,7 +292,7 @@ func backfillHokkienRoma(base context.Context, key, artist, title, album string,
 		enrichMu.Unlock()
 	}()
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	enrichMu.Unlock()
 	if !ok || !needsHokkienRomaBackfill(e) {
 		return
@@ -307,14 +307,14 @@ func backfillHokkienRoma(base context.Context, key, artist, title, album string,
 		return
 	}
 	enrichMu.Lock()
-	cur, ok := enrichCache[key]
+	cur, ok := enrichCache.get(key)
 	// 补问这段时间里正文或读音被别的路径改过,这一份不再对应它。
 	if !ok || !cur.Lyrics.Equal(e.Lyrics) || !cur.LyricsRoma.Equal(e.LyricsRoma) || cur.SongLanguage != songLanguageHokkien || cur.lyricsHandEdited() {
 		enrichMu.Unlock()
 		return
 	}
 	cur.LyricsRoma = bt(roma)
-	enrichCache[key] = cur
+	enrichCache.set(key, cur)
 	enrichDirty = true
 	// 必须先解锁:requestEnrichSaveFor 可能当场保存,保存要取 enrichMu。
 	enrichMu.Unlock()

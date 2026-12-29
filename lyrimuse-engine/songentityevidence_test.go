@@ -1,6 +1,12 @@
 package main
 
-import "testing"
+import (
+	"fmt"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+)
 
 // 两份同源歌词独立不独立:网易云按写法上那个 id 比(就是歌词出处);QQ、Apple 的链接是另外单独查的,按正文比;
 // 有一边不知道来源时也按正文比。
@@ -185,5 +191,39 @@ func TestSongArtistMatchSpacedBilingual(t *testing.T) {
 	}, nil)
 	if !songTestSame(of, "田馥甄 Hebe Tien|烏鴉|", "田馥甄|乌鸦|要去什麼地方") {
 		t.Error("双语署名的 CJK 那一半就是另一边的歌手,同一写法族、时长对得上的应当并成一首")
+	}
+}
+
+// 证据集合不重复:副歌重复几遍不改变重合度;两份都重复时也只算一遍。
+func TestSongHashSetIgnoresRepeats(t *testing.T) {
+	once := []string{"la", "di", "da"}
+	twice := []string{"la", "di", "da", "la", "di", "da", "la"}
+	if a, b := songWordSet(once), songWordSet(twice); len(b) != 3 || a.shared(b) != 3 || b.shared(b) != 3 {
+		t.Errorf("词元集合: %d 个,共有 %d,自比 %d,都该是 3", len(b), a.shared(b), b.shared(b))
+	}
+	if s := songShingles(twice); len(s) != 3 || s.shared(s) != 3 {
+		t.Errorf("三元组集合: %d 个,自比 %d,都该是 3", len(s), s.shared(s))
+	}
+}
+
+// 用完放掉的证据再要用时现算,跟放掉之前一样;放掉之后不许当成「这份正文不够比」。
+func TestSongVariantRecomputesReleasedEvidence(t *testing.T) {
+	var lrc strings.Builder
+	for i := range 12 {
+		fmt.Fprintf(&lrc, "[00:%02d.00]word%d and another%d here\n", i*4, i, i)
+	}
+	v := songTestVariant("Singer|Track|Album", enrichEntry{DurationSecs: 60, Lyrics: bt(lrc.String()), LyricsSource: "qq"}, nil)
+	shingles, words := v.lyricsShingles()
+	lines := v.displayedLines()
+	if len(shingles) == 0 || len(words) == 0 || len(lines) == 0 {
+		t.Fatalf("用例本身没有证据: %d %d %d", len(shingles), len(words), len(lines))
+	}
+	v.releaseLyricsEvidence()
+	if v.shingles != nil || v.words != nil || v.timeline != nil {
+		t.Error("该放掉的没放")
+	}
+	s2, w2 := v.lyricsShingles()
+	if !slices.Equal(s2, shingles) || !slices.Equal(w2, words) || !reflect.DeepEqual(v.displayedLines(), lines) {
+		t.Error("放掉之后重算的跟原来不一样")
 	}
 }

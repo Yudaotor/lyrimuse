@@ -483,7 +483,7 @@ func migrateLyricTimelines() {
 	enrichMu.Lock()
 	fixed := 0
 	dropped := 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if e.ManualLyrics {
 			continue
 		}
@@ -496,12 +496,12 @@ func migrateLyricTimelines() {
 			// (见 wordTimingContradictsLRC 头注,《2001太空漫游 (Live)》案)。
 			if !e.LyricsYRC.IsZero() && wordTimingContradictsLRC(e.Lyrics.String(), e.LyricsYRC.String()) {
 				e.LyricsYRC = bodyText{}
-				enrichCache[k] = e
+				enrichCache.set(k, e)
 				dropped++
 			}
 			continue
 		}
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		fixed++
 	}
 	if fixed > 0 || dropped > 0 {

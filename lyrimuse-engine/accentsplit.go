@@ -378,7 +378,7 @@ var (
 func refreshAccentCacheWords() {
 	set := accentWordSet{}
 	enrichMu.Lock()
-	for _, e := range enrichCache {
+	for _, e := range enrichCache.all() {
 		set.addText(e.Lyrics.String())
 	}
 	enrichMu.Unlock()
@@ -452,7 +452,7 @@ func migrateAccentSplits() {
 	}
 	enrichMu.Lock()
 	fixed := 0
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if e.ManualLyrics {
 			continue
 		}
@@ -476,7 +476,7 @@ func migrateAccentSplits() {
 			e.ManualPickSHA = manualPickFingerprint(lrc)
 		}
 		e.Lyrics, e.LyricsYRC = bt(lrc), bt(yrc)
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		fixed++
 	}
 	if fixed > 0 {

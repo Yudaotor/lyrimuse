@@ -71,7 +71,7 @@ func TestLyricsDecisionKnowsPlayingTrack(t *testing.T) {
 		})
 		first := stats.today().Rounds
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{c.key: {TS: 1}}
+		enrichCache = enrichMapOf(map[string]enrichEntry{c.key: {TS: 1}})
 		enrichMu.Unlock()
 		run(lyricsDecisionPathRefill, func() {
 			retryLyricsUpgrade(context.Background(), c.key, c.artist, c.title, c.album, 180, true)
@@ -79,8 +79,8 @@ func TestLyricsDecisionKnowsPlayingTrack(t *testing.T) {
 		counted := stats.today().Rounds - first
 		if c.want { // 没在播的重评落 Debug,日志里没有这一行。
 			enrichMu.Lock()
-			enrichCache = map[string]enrichEntry{c.key: {Lyrics: bt("[00:05.00]Line one\n[00:15.00]Line two\n[00:25.00]Line three"), LyricsSource: "deezer",
-				LyricsScoringVersion: lyricsScoringVersion - 1}}
+			enrichCache = enrichMapOf(map[string]enrichEntry{c.key: {Lyrics: bt("[00:05.00]Line one\n[00:15.00]Line two\n[00:25.00]Line three"), LyricsSource: "deezer",
+				LyricsScoringVersion: lyricsScoringVersion - 1}})
 			enrichMu.Unlock()
 			run(lyricsDecisionPathRescore, func() {
 				rescoreLyrics(context.Background(), c.key, c.artist, c.title, c.album, 180)

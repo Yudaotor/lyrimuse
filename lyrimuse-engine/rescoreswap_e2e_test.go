@@ -44,10 +44,10 @@ func TestRescoreSwapRetranslatesPlayingTrackEndToEnd(t *testing.T) {
 	key := enrichKey(artist, title, album)
 	oldBody := "[00:05.00]Old line one\n[00:15.00]Old line two"
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 		Lyrics: bt(oldBody), LyricsSource: "qq", LyricsScore: 10, LyricsScoringVersion: lyricsScoringVersion - 1,
 		LyricsTr: bt("[00:05.00]旧译一\n[00:15.00]旧译二"), LyricsTrSource: lyricsTrSourceMachine, LyricsTrLang: "zh-CN",
-	}}
+	}})
 	enrichMu.Unlock()
 	noteEnrichPlayingKey(key)
 
@@ -56,7 +56,7 @@ func TestRescoreSwapRetranslatesPlayingTrackEndToEnd(t *testing.T) {
 	waitTranslationDone(t, key)
 
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	if !e.Lyrics.EqualString(newBody) || e.LyricsSource != "deezer" {
 		t.Fatalf("重打分没换上新正文: source=%q lyrics=%q", e.LyricsSource, e.Lyrics)

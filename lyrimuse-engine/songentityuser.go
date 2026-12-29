@@ -139,9 +139,9 @@ func splitSongEdit(keys []string, now time.Time) enrichEditOutcome {
 	}
 	id := newSongEntityID()
 	for _, k := range moved {
-		e := enrichCache[k]
+		e := enrichCache.at(k)
 		e.Song, e.SongShare = id, 0
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 	}
 	restored := songSplitRestoreLocked(keys)
 	for _, k := range keys {
@@ -161,7 +161,7 @@ func songSplitSidesLocked(keys []string) (string, []string, error) {
 	song := ""
 	in := map[string]bool{}
 	for _, k := range keys {
-		e, ok := enrichCache[k]
+		e, ok := enrichCache.get(k)
 		switch {
 		case !ok:
 			return "", nil, fmt.Errorf("split_song: %q is not in the cache", k)
@@ -174,7 +174,7 @@ func songSplitSidesLocked(keys []string) (string, []string, error) {
 		in[k] = true
 	}
 	var rest []string
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if e.Song == song && !in[k] {
 			rest = append(rest, k)
 		}
@@ -198,13 +198,13 @@ func songSplitRestoreLocked(keys []string) []string {
 		if done[k] {
 			continue
 		}
-		e := enrichCache[k]
+		e := enrichCache.at(k)
 		pre, ok := songShareRestorable(k, e)
 		if !ok {
 			continue
 		}
 		songShareRestore(&e, pre)
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		noteFileErr("remove", songSharePrePath(k), removeIfExists(songSharePrePath(k)))
 		restored = append(restored, k)
 	}
@@ -252,13 +252,13 @@ func resolveManualConflictEdit(key string, now time.Time) enrichEditOutcome {
 	pins := lyricsPinnedKeys() // 读文件,拿 enrichMu 之前取
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	src, ok := enrichCache[key]
+	src, ok := enrichCache.get(key)
 	if !ok || src.Song == "" || !songShareManualOriginal(src) {
 		return enrichEditOutcome{err: fmt.Errorf("resolve_manual_conflict: %q is not a manual original of a song", key)}
 	}
 	fp := songOffsetFingerprint(src.Lyrics.String(), src.LyricsYRC.String())
 	var keys, others []string
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if e.Song != src.Song || e.SongShare != src.SongShare {
 			continue
 		}
@@ -279,9 +279,9 @@ func resolveManualConflictEdit(key string, now time.Time) enrichEditOutcome {
 	}
 	changed := slices.Clone(others)
 	for _, k := range others {
-		e := enrichCache[k]
+		e := enrichCache.at(k)
 		songShareCopyManual(&e, src, key, now)
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 	}
 	more, _, _ := shareManualLocked(keys, key, pins, now)
 	changed = append(changed, more...)
@@ -311,7 +311,7 @@ func writeSongSharePresLocked(keys []string, synced string, now time.Time) error
 		if p, err := readSongSharePre(songSharePrePath(k)); err == nil {
 			prev = p.Synced
 		}
-		created, err := writeSongSharePre(k, enrichCache[k], synced, now)
+		created, err := writeSongSharePre(k, enrichCache.at(k), synced, now)
 		if err == nil {
 			done = append(done, written{key: k, prev: prev, created: created})
 			continue
@@ -322,7 +322,7 @@ func writeSongSharePresLocked(keys []string, synced string, now time.Time) error
 				noteFileErr("remove", path, os.Remove(path))
 				continue
 			}
-			if _, uerr := writeSongSharePre(w.key, enrichCache[w.key], w.prev, now); uerr != nil {
+			if _, uerr := writeSongSharePre(w.key, enrichCache.at(w.key), w.prev, now); uerr != nil {
 				slog.Error("song entities: undo a sync backup", "key", w.key, "err", uerr)
 			}
 		}
@@ -340,11 +340,11 @@ func backupManualOriginalsLocked(dir string, keys []string) error {
 	if dir == "" {
 		return fmt.Errorf("no config directory")
 	}
-	out := make(map[string]enrichEntry, len(keys))
+	out := newEnrichMap(len(keys))
 	for _, k := range keys {
-		e := enrichCache[k]
+		e := enrichCache.at(k)
 		e.LyricsDecisionApplied = withDecisionDetails(k, e.LyricsDecisionApplied)
-		out[k] = e
+		out.set(k, e)
 	}
 	data, err := json.Marshal(out)
 	if err != nil {
@@ -368,7 +368,7 @@ func withShareGroupMatesLocked(keys []string) []string {
 	groups := map[group]bool{}
 	for _, k := range keys {
 		seen[k] = true
-		if e, ok := enrichCache[k]; ok && e.Song != "" {
+		if e, ok := enrichCache.get(k); ok && e.Song != "" {
 			groups[group{e.Song, e.SongShare}] = true
 		}
 	}
@@ -376,7 +376,7 @@ func withShareGroupMatesLocked(keys []string) []string {
 		return keys
 	}
 	var extra []string
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if !seen[k] && e.Song != "" && groups[group{e.Song, e.SongShare}] && !songShareOwnLyrics(e) {
 			extra = append(extra, k)
 		}

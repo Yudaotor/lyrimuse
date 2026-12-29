@@ -92,7 +92,7 @@ func backfillLyricsKana(base context.Context, key, artist, title, album string, 
 		enrichMu.Unlock()
 	}()
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	enrichMu.Unlock()
 	if !ok || !needsLyricsKanaBackfill(e) {
 		return
@@ -121,7 +121,7 @@ func backfillLyricsKana(base context.Context, key, artist, title, album string, 
 	}
 
 	enrichMu.Lock()
-	cur, ok := enrichCache[key]
+	cur, ok := enrichCache.get(key)
 	// 补问这段时间里正文、读音或标注被别的路径改过,这一份不再对应它。
 	if !ok || !cur.Lyrics.Equal(e.Lyrics) || !cur.LyricsYRC.Equal(e.LyricsYRC) || !cur.LyricsRoma.Equal(e.LyricsRoma) ||
 		cur.LyricsKana != e.LyricsKana || cur.LyricsKanaChecked != e.LyricsKanaChecked {
@@ -147,7 +147,7 @@ func backfillLyricsKana(base context.Context, key, artist, title, album string, 
 		cur.LyricsRoma = bt(roma)
 		log.Printf("kana backfill: %s  romanization regenerated with borrowed kana", key)
 	}
-	enrichCache[key] = cur
+	enrichCache.set(key, cur)
 	enrichDirty = true
 	// 必须先解锁:requestEnrichSaveFor 可能当场保存,保存要取 enrichMu。
 	enrichMu.Unlock()

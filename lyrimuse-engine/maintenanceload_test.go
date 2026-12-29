@@ -27,7 +27,7 @@ func setUpMaintenanceTest(t *testing.T) (cfgDir, key, jsonPath, tempFile string)
 	cfgDir = t.TempDir()
 	key = enrichKey("Artist", "Song", "Album")
 	jsonPath = filepath.Join(cfgDir, clientName+"-enrich-cache.json")
-	data, err := json.Marshal(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]old")}})
+	data, err := json.Marshal(enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]old")}}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func setUpMaintenanceTest(t *testing.T) (cfgDir, key, jsonPath, tempFile string)
 	lyrics := filepath.Join(cfgDir, "lyrics")
 	enrichMu.Lock()
 	setLyricsDir(lyrics)
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]edited")}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]edited")}})
 	enrichPath = ""
 	enrichMu.Unlock()
 	exportLyricsFiles()
@@ -46,7 +46,7 @@ func setUpMaintenanceTest(t *testing.T) (cfgDir, key, jsonPath, tempFile string)
 		t.Fatal(err)
 	}
 	enrichMu.Lock()
-	enrichCache, enrichDirty = nil, false
+	enrichCache, enrichDirty = enrichMap{}, false
 	setLyricsDir("")
 	enrichMu.Unlock()
 	return cfgDir, key, jsonPath, tempFile

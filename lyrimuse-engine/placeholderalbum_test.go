@@ -70,10 +70,10 @@ func TestCoverAlbumForTrackPlaceholder(t *testing.T) {
 	_, restore := seedPrinceHintCache(t)
 	defer restore()
 	const title = "Why You Wanna Treat Me So Bad?"
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"王子|" + title + "|单曲发行": {LyricsDecisionApplied: &lyricsDecision{Winner: "kugou",
 			Candidates: []lyricsDecisionCandidate{{Source: "kugou", Artist: "Prince"}}}},
-	}
+	})
 	ctx := context.Background()
 	if got := coverAlbumForTrack(ctx, "王子", title, "单曲发行", 230.121); got != "Prince" {
 		t.Fatalf("占位专辑名:回填 Apple 目录的专辑,got %q", got)
@@ -127,13 +127,13 @@ func TestMigratePlaceholderAlbumCovers(t *testing.T) {
 	dev := enrichKey("Prince", "Satisfied", "单曲发行")
 	real := enrichKey("Prince", "Love", "3121")
 	lx := map[string]string{lxMusicBundleID: photo}
-	setUpEnrichEditTest(t, map[string]enrichEntry{
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{
 		love: {CoverURL: photo, CoverSource: "player", CoverAlbum: "单曲发行", AccentColor: "#112233", PlayerCovers: lx,
 			LyricsDecision: decision, Lyrics: bt("[00:01.00]词")},
 		bare: {CoverURL: photo, CoverSource: "player", CoverAlbum: "单曲发行", PlayerCovers: lx},
 		dev:  {CoverURL: device, CoverSource: "device", CoverAlbum: "单曲发行", PlayerCovers: lx},
 		real: {CoverURL: photo, CoverSource: "player", CoverAlbum: "3121", PlayerCovers: lx},
-	})
+	}))
 	migratePlaceholderAlbumCovers()
 	if e, _ := cacheEntry(t, love); e.CoverURL != album || e.CoverSource != "netease" || e.CoverAlbum != "3121" ||
 		e.AccentColor != "" || e.PlayerCovers != nil || !e.Lyrics.EqualString("[00:01.00]词") {
@@ -159,11 +159,11 @@ func TestMigratePlaceholderAlbumCoversWithoutPlayerCovers(t *testing.T) {
 	photo := "https://d.musicapp.migu.cn/data/oss/resource/00/45/cq/a.webp"
 	album := "https://p1.music.126.net/3121.jpg"
 	key := enrichKey("Prince", "Get On The Boat", "单曲发行")
-	setUpEnrichEditTest(t, map[string]enrichEntry{key: {CoverURL: photo, CoverSource: "player", LyricsDecision: &lyricsDecision{
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{key: {CoverURL: photo, CoverSource: "player", LyricsDecision: &lyricsDecision{
 		Winner: "migu", Candidates: []lyricsDecisionCandidate{
 			{Source: "migu", Score: 1091, CoverURL: photo},
 			{Source: "qq", Score: 1056, Album: "3121", CoverURL: album},
-		}}}})
+		}}}}))
 	migratePlaceholderAlbumCovers()
 	if e, _ := cacheEntry(t, key); e.CoverURL != album || e.CoverSource != "qq" {
 		t.Fatalf("跳过跟现在封面同一个地址的候选: %+v", e)

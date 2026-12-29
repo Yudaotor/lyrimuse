@@ -62,29 +62,29 @@ func TestDropUnusableCantoneseRomaRegeneratesTones(t *testing.T) {
 
 func TestMigrateTonelessCantoneseRoma(t *testing.T) {
 	toned := jyutpingLRC(tonelessCantoneseLyrics)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a|没标声调|": {Lyrics: bt(tonelessCantoneseLyrics), LyricsRoma: bt(tonelessCantoneseRoma), SongLanguage: songLanguageCantonese},
 		"b|手改|":   {Lyrics: bt(tonelessCantoneseLyrics), LyricsRoma: bt(tonelessCantoneseRoma), SongLanguage: songLanguageCantonese, ManualLyrics: true},
 		"c|带声调|":  {Lyrics: bt(tonelessCantoneseLyrics), LyricsRoma: bt("[00:01.00]mine5 mine5 mine5 mine5 mine5 mine5 mine5 mine5"), SongLanguage: songLanguageCantonese},
 		"d|普通话|":  {Lyrics: bt(tonelessCantoneseLyrics), LyricsRoma: bt(tonelessCantoneseRoma), SongLanguage: songLanguageMandarin},
 		"e|转不出|":  {Lyrics: bt("[00:01.00]Hello hello hello\n[00:02.00]Goodbye goodbye"), LyricsRoma: bt(tonelessCantoneseRoma), SongLanguage: songLanguageCantonese},
-	})
+	}))
 	migrateTonelessCantoneseRoma()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if got := enrichCache["a|没标声调|"].LyricsRoma; !got.EqualString(toned) {
+	if got := enrichCache.at("a|没标声调|").LyricsRoma; !got.EqualString(toned) {
 		t.Errorf("没标声调的换成引擎生成的粤拼: %q", got)
 	}
-	if got := enrichCache["b|手改|"].LyricsRoma; !got.EqualString(tonelessCantoneseRoma) {
+	if got := enrichCache.at("b|手改|").LyricsRoma; !got.EqualString(tonelessCantoneseRoma) {
 		t.Errorf("手改过的不动: %q", got)
 	}
-	if got := enrichCache["c|带声调|"].LyricsRoma; !strings.HasPrefix(got.String(), "[00:01.00]mine5") {
+	if got := enrichCache.at("c|带声调|").LyricsRoma; !strings.HasPrefix(got.String(), "[00:01.00]mine5") {
 		t.Errorf("带声调的不动: %q", got)
 	}
-	if got := enrichCache["d|普通话|"].LyricsRoma; !got.EqualString(tonelessCantoneseRoma) {
+	if got := enrichCache.at("d|普通话|").LyricsRoma; !got.EqualString(tonelessCantoneseRoma) {
 		t.Errorf("不是粤语歌不动: %q", got)
 	}
-	if got := enrichCache["e|转不出|"].LyricsRoma; !got.EqualString(tonelessCantoneseRoma) {
+	if got := enrichCache.at("e|转不出|").LyricsRoma; !got.EqualString(tonelessCantoneseRoma) {
 		t.Errorf("粤拼生成不出来时留着源那份,不换成空的: %q", got)
 	}
 }

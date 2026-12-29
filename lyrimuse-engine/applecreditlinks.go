@@ -64,9 +64,9 @@ var appleCreditLinkLiveDeps = appleCreditLinkDeps{
 }
 
 // appleCreditLinkCandidates:有 Apple 曲目页链接、本地署名点了合作者的条目,按键排。纯函数。
-func appleCreditLinkCandidates(entries map[string]enrichEntry) []appleCreditLinkItem {
+func appleCreditLinkCandidates(entries enrichMap) []appleCreditLinkItem {
 	var out []appleCreditLinkItem
-	for k, e := range entries {
+	for k, e := range entries.all() {
 		country, id := appleTrackURLParts(e.AppleURL)
 		if id == "" {
 			continue
@@ -153,10 +153,10 @@ func startAppleCreditLinkRecheck(ctx context.Context) {
 // 才改(期间被外围补全、目录锚点换过的不动)。换过的几条走待落盘小文件(saveEnrichPendingBatch),不整份重写。
 func recheckAppleCreditLinks(ctx context.Context, scope migrationScope, deps appleCreditLinkDeps, pause time.Duration) int {
 	enrichMu.Lock()
-	withLinks := map[string]enrichEntry{}
-	for k, e := range scope.entries() {
+	withLinks := newEnrichMap(0)
+	for k, e := range scope.entries().all() {
 		if e.AppleURL != "" {
-			withLinks[k] = e
+			withLinks.set(k, e)
 		}
 	}
 	enrichMu.Unlock()
@@ -174,7 +174,7 @@ func recheckAppleCreditLinks(ctx context.Context, scope migrationScope, deps app
 	var changed []string
 	enrichMu.Lock()
 	for _, c := range changes {
-		e, ok := enrichCache[c.item.key]
+		e, ok := enrichCache.get(c.item.key)
 		if !ok || e.AppleURL != c.item.url {
 			continue
 		}
@@ -190,7 +190,7 @@ func recheckAppleCreditLinks(ctx context.Context, scope migrationScope, deps app
 		if lookedUp && c.newAsked {
 			e.ISRCLookup = isrcLookupWith(e, isrcApplePart(e))
 		}
-		enrichCache[c.item.key] = e
+		enrichCache.set(c.item.key, e)
 		noteEnrichPendingLocked(c.item.key)
 		changed = append(changed, c.item.key)
 		log.Printf("apple credit links: %q linked a track credited to %q, replacing it with %s (isrc dropped %q, added %q)",

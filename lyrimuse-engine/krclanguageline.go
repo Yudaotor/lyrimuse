@@ -53,7 +53,7 @@ func migrateKRCLanguageLines() {
 	enrichMu.Lock()
 	var fixed []string
 	tr, roma := 0, 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		hadTr, hadRoma := !e.LyricsTr.IsZero(), !e.LyricsRoma.IsZero()
 		if !repairKRCLanguageLine(&e, target) {
 			continue
@@ -64,7 +64,7 @@ func migrateKRCLanguageLines() {
 		if !hadRoma && !e.LyricsRoma.IsZero() {
 			roma++
 		}
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		fixed = append(fixed, k)
 	}
 	if len(fixed) > 0 {

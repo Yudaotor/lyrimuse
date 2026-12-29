@@ -261,7 +261,7 @@ func TestMigrateParenBackground(t *testing.T) {
 	lrc := "[00:01.00]Kills me slowly (slowly)\n[00:05.00]No parens here"
 	yrc := yrcLine(1000, "Kills me slowly (slowly)") + "\n" + yrcLine(5000, "No parens here")
 	tr := "[00:01.00]慢慢杀死我（慢慢）\n[00:05.00]这里没有括号"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a|split|":  {LyricsSource: "netease", Lyrics: bt(lrc), LyricsYRC: bt(yrc), LyricsTr: bt(tr)},
 		"b|manual|": {LyricsSource: "netease", Lyrics: bt(lrc), LyricsYRC: bt(yrc), ManualLyrics: true},
 		"c|apple|":  {LyricsSource: "applemusic", Lyrics: bt(lrc), LyricsYRC: bt(yrc)},
@@ -273,7 +273,7 @@ func TestMigrateParenBackground(t *testing.T) {
 		"j|old-split|": {LyricsSource: "deezer", Lyrics: bt("[00:01.00]Kills me slowly\n[00:05.00]No parens here"),
 			LyricsYRC: bt(yrcLine(1000, "Kills me slowly") + "\n" + yrcLine(5000, "No parens here")),
 			LyricsBG:  bt("[1000,600](1600,200,0)slowly\n"), LyricsTr: bt("[00:01.02]慢慢杀死我（慢慢）\n[00:05.00]这里（没有）")},
-	})
+	}))
 	enrichMu.Lock()
 	savedPath, savedDirty := enrichPath, enrichDirty
 	enrichPath = "" // 不落盘
@@ -284,24 +284,24 @@ func TestMigrateParenBackground(t *testing.T) {
 		enrichMu.Unlock()
 	})
 	migrateParenBackground()
-	a := enrichCache["a|split|"]
+	a := enrichCache.at("a|split|")
 	if !a.Lyrics.EqualString("[00:01.00]Kills me slowly\n[00:05.00]No parens here") || a.LyricsBG.IsZero() ||
 		!a.LyricsTr.EqualString("[00:01.00]慢慢杀死我\n[00:05.00]这里没有括号") || strings.Contains(parenBGYRCPlain(a.LyricsYRC.String()), "(") {
 		t.Errorf("存量没拆: %+v", a)
 	}
 	for _, k := range []string{"b|manual|", "c|apple|", "e|no-yrc|", "h|instr|", "i|local|"} {
-		if e := enrichCache[k]; !e.Lyrics.EqualString(lrc) {
+		if e := enrichCache.at(k); !e.Lyrics.EqualString(lrc) {
 			t.Errorf("%s 不该动: %q", k, e.Lyrics)
 		}
 	}
-	if e := enrichCache["d|has-bg|"]; !e.Lyrics.EqualString("[00:01.00]Kills me slowly\n[00:05.00]No parens here") ||
+	if e := enrichCache.at("d|has-bg|"); !e.Lyrics.EqualString("[00:01.00]Kills me slowly\n[00:05.00]No parens here") ||
 		!e.LyricsBG.EqualString("[1000,800](1600,200,0)slowly\n[5000,600](5400,200,0)here\n") {
 		t.Errorf("已有背景人声的,剩下的括号行拆出来按行头并进去: %q / %q", e.Lyrics, e.LyricsBG)
 	}
-	if e := enrichCache["j|old-split|"]; !e.LyricsTr.EqualString("[00:01.02]慢慢杀死我\n[00:05.00]这里（没有）") {
+	if e := enrichCache.at("j|old-split|"); !e.LyricsTr.EqualString("[00:01.02]慢慢杀死我\n[00:05.00]这里（没有）") {
 		t.Errorf("以前拆过的条目:挂着背景人声的那行译文去掉括号段,别的行不动: %q", e.LyricsTr)
 	}
-	if e := enrichCache["g|picked|"]; e.ManualPickSHA != manualPickFingerprint(e.Lyrics.String()) || e.LyricsConfirmedSHA != e.ManualPickSHA || e.Lyrics.EqualString(lrc) {
+	if e := enrichCache.at("g|picked|"); e.ManualPickSHA != manualPickFingerprint(e.Lyrics.String()) || e.LyricsConfirmedSHA != e.ManualPickSHA || e.Lyrics.EqualString(lrc) {
 		t.Errorf("原样采纳、认可的指纹要跟着换: %+v", e)
 	}
 }

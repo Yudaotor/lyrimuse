@@ -45,7 +45,7 @@ func trustPlayers(t *testing.T, bundles ...string) {
 }
 
 // withTrustedEnrichCache 同 withEnrichCache,还原之前先等后台 goroutine(撤回会读写 enrichCache)跑完。
-func withTrustedEnrichCache(t *testing.T, m map[string]enrichEntry) {
+func withTrustedEnrichCache(t *testing.T, m enrichMap) {
 	t.Helper()
 	withEnrichCache(t, m)
 	t.Cleanup(trustedBackground.Wait)
@@ -343,7 +343,7 @@ func TestTrustedFixedTrackArtistRotationEndToEnd(t *testing.T) {
 	t.Cleanup(func() { setPlayerArtistFixPath("") })
 
 	refKey := enrichKey("作曲: 中岛美雪", title, album)
-	withTrustedEnrichCache(t, map[string]enrichEntry{refKey: {TS: time.Now().Unix()}})
+	withTrustedEnrichCache(t, enrichMapOf(map[string]enrichEntry{refKey: {TS: time.Now().Unix()}}))
 
 	if _, _, ok := trustedFixedTrack(trustedLyricTestBundle, title, "作曲: 中岛美雪", album, 212); ok {
 		t.Fatal("第一拍什么都还不知道,不该改")
@@ -363,7 +363,7 @@ func TestTrustedFixedTrackArtistRotationEndToEnd(t *testing.T) {
 	}
 	waitUntil(t, "第一拍的身份被撤回", func() bool { return keyRetracted(refKey) })
 	enrichMu.Lock()
-	_, still := enrichCache[refKey]
+	still := enrichCache.has(refKey)
 	enrichMu.Unlock()
 	if still {
 		t.Error("第一拍那个身份这首歌里写下的条目该被删掉")
@@ -391,7 +391,7 @@ func TestTrustedFixedTrackTitleRotationEndToEnd(t *testing.T) {
 	stubCatalog(t, true, map[string][]trustedSplitCandidate{
 		artist: {{song: "漫步人生路", artist: "邓丽君", order: titleOrderArtistFirst}},
 	})
-	withTrustedEnrichCache(t, nil)
+	withTrustedEnrichCache(t, enrichMap{})
 	path := filepath.Join(t.TempDir(), "fix.json")
 	setPlayerArtistFixPath(path)
 	t.Cleanup(func() { setPlayerArtistFixPath("") })
@@ -415,7 +415,7 @@ func TestTrustedFixedTrackTitleRotationEndToEnd(t *testing.T) {
 func TestTrustedFixedTrackOrderLookupRetryPolicy(t *testing.T) {
 	resetTrustedLyricArtist(t)
 	trustPlayers(t, trustedLyricTestBundle)
-	withTrustedEnrichCache(t, nil)
+	withTrustedEnrichCache(t, enrichMap{})
 	calls := stubCatalog(t, false, nil)
 
 	title := "没收录的歌 - 没收录的人"
@@ -456,7 +456,7 @@ func TestSetPlayerArtistFixPathRestoresTrustedVerdict(t *testing.T) {
 	resetKugouLyricArtist(t)
 	trustPlayers(t, trustedLyricTestBundle)
 	calls := stubCatalog(t, true, nil)
-	withTrustedEnrichCache(t, nil)
+	withTrustedEnrichCache(t, enrichMap{})
 	path := filepath.Join(t.TempDir(), "fix.json")
 	body := `{"bundle":"` + trustedLyricTestBundle + `","title":"旧曲","artist":"旧","unreliable":true,"stableField":"artist","order":"artistFirst"}`
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
@@ -492,7 +492,7 @@ func TestTrustedFixedTrackLearnsOrderFromFirstBeat(t *testing.T) {
 	resetTrustedLyricArtist(t)
 	trustPlayers(t, trustedLyricTestBundle)
 	calls := stubCatalog(t, true, nil)
-	withTrustedEnrichCache(t, nil)
+	withTrustedEnrichCache(t, enrichMap{})
 
 	title, album := "漫步人生路 - 邓丽君", "漫步人生路"
 	var a, tt string
@@ -518,7 +518,7 @@ func TestTrustedFixedTrackResolvesAmbiguousSplitViaCatalog(t *testing.T) {
 	calls := stubCatalog(t, true, map[string][]trustedSplitCandidate{
 		title: {{song: "Song", artist: "A - B", order: titleOrderSongFirst}},
 	})
-	withTrustedEnrichCache(t, nil)
+	withTrustedEnrichCache(t, enrichMap{})
 	restoreTrustedLyricArtistConfirmed(trustedLyricTestBundle, "", "songFirst")
 
 	a, tt, ok := trustedFixedTrack(trustedLyricTestBundle, title, "first line", album, 200)
@@ -542,7 +542,7 @@ func TestTrustedFixedTrackResolvesAmbiguousSplitViaFirstBeat(t *testing.T) {
 	resetTrustedLyricArtist(t)
 	trustPlayers(t, trustedLyricTestBundle)
 	calls := stubCatalog(t, true, nil)
-	withTrustedEnrichCache(t, nil)
+	withTrustedEnrichCache(t, enrichMap{})
 	restoreTrustedLyricArtistConfirmed(trustedLyricTestBundle, "", "songFirst")
 
 	a, tt, ok := trustedFixedTrack(trustedLyricTestBundle, "Song - A - B", "A - B", "Album", 200)
@@ -560,7 +560,7 @@ func TestTrustedFixedTrackSkipsCatalogForUniqueSplit(t *testing.T) {
 	resetTrustedLyricArtist(t)
 	trustPlayers(t, trustedLyricTestBundle)
 	calls := stubCatalog(t, true, nil)
-	withTrustedEnrichCache(t, nil)
+	withTrustedEnrichCache(t, enrichMap{})
 	restoreTrustedLyricArtistConfirmed(trustedLyricTestBundle, "", "songFirst")
 	if a, tt, ok := trustedFixedTrack(trustedLyricTestBundle, "记事本 - 陈慧琳", "第一句", "记事本", 263); !ok || a != "陈慧琳" || tt != "记事本" {
 		t.Fatalf("= (%q, %q, %v)", a, tt, ok)
@@ -576,7 +576,7 @@ func TestTrustedFixedTrackSkipsCatalogForUniqueSplit(t *testing.T) {
 func TestAppPlaybackTickAdsAndSpokenStayOutOfTrustedFix(t *testing.T) {
 	run := func(flagged bool) trustedRotField {
 		resetTrustedLyricArtist(t)
-		withTrustedEnrichCache(t, map[string]enrichEntry{})
+		withTrustedEnrichCache(t, newEnrichMap(0))
 		trustPlayers(t, trustedLyricTestBundle)
 		stubCatalog(t, true, nil)
 		j := plainAppJudge()

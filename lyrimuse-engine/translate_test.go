@@ -595,9 +595,9 @@ func TestBackfillTranslationPersistsToDisk(t *testing.T) {
 	enrichPath = filepath.Join(t.TempDir(), "enrich-cache.json")
 
 	const key = "Someone|Some Song|Some Album"
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		key: {Lyrics: bt("[00:01.00]The painful youth\n[00:02.00]I have had")},
-	}
+	})
 	translationInflight = map[string]bool{key: true}
 
 	backfillTranslation(key)
@@ -606,12 +606,12 @@ func TestBackfillTranslationPersistsToDisk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("缓存根本没写到磁盘: %v", err)
 	}
-	var onDisk map[string]enrichEntry
+	var onDisk enrichMap
 	if err := json.Unmarshal(raw, &onDisk); err != nil {
 		t.Fatal(err)
 	}
 	hydrateEnrichBodies(onDisk, enrichBodiesDirFor(enrichPath)) // 译文在正文小文件里,见 enrichbodyload.go
-	got := onDisk[key]
+	got := onDisk.at(key)
 	if got.LyricsTr.IsZero() {
 		t.Fatal("译文没有落盘 —— App 读的是这个文件,界面上就会一直没有翻译")
 	}

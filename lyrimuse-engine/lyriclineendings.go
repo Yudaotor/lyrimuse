@@ -99,7 +99,7 @@ func migrateLyricLineEndings() {
 	}
 	enrichMu.Lock()
 	fixed := 0
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		lyrics := normalizeLyricText(e.Lyrics.String())
 		tr := normalizeLyricText(e.LyricsTr.String())
 		roma := normalizeLyricText(e.LyricsRoma.String())
@@ -116,7 +116,7 @@ func migrateLyricLineEndings() {
 		}
 		e.Lyrics, e.LyricsTr, e.LyricsRoma, e.LyricsYRC, e.PlainLyrics, e.LyricsBG = bt(lyrics), bt(tr), bt(roma), bt(yrc), bt(plain), bt(bg)
 		dropDanglingPlainLyricsSource(&e)
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		fixed++
 	}
 	if fixed > 0 {

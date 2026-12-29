@@ -52,10 +52,10 @@ func tamperKeepingStamp(t *testing.T, path, content string) {
 func TestLyricsFileStateSkipsUnchangedFiles(t *testing.T) {
 	dir := withLyricsFileStateEnv(t)
 	const keyA, keyB = "歌手甲|歌一|专辑", "歌手乙|歌二|专辑"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		keyA: {Lyrics: bt("[00:01.00]aaaa"), LyricsTr: bt("[00:01.00]tr-a"), LyricsSource: "kugou"},
 		keyB: {Lyrics: bt("[00:01.00]bbbb"), LyricsSource: "qq"},
-	})
+	}))
 	exportLyricsFiles()
 	pathA := filepath.Join(dir, sanitizeLyricsFilename(keyA)+".lrc")
 	pathB := filepath.Join(dir, sanitizeLyricsFilename(keyB)+".lrc")
@@ -81,7 +81,7 @@ func TestLyricsFileStateSkipsUnchangedFiles(t *testing.T) {
 		t.Fatalf("只有改过的 B 该被采纳,采纳了 %q", keys)
 	}
 	enrichMu.Lock()
-	gotA, gotB := enrichCache[keyA].Lyrics, enrichCache[keyB].Lyrics
+	gotA, gotB := enrichCache.at(keyA).Lyrics, enrichCache.at(keyB).Lyrics
 	enrichMu.Unlock()
 	if !gotA.EqualString("[00:01.00]aaaa") {
 		t.Fatalf("A 记录一致、不该读: %q", gotA)
@@ -97,10 +97,10 @@ func TestLyricsFileStateSkipsUnchangedFiles(t *testing.T) {
 	}
 	// A 的译文删掉:对应的 .tr.lrc 要删,记录也要清。
 	enrichMu.Lock()
-	e := enrichCache[keyA]
+	e := enrichCache.at(keyA)
 	e.LyricsTr = bodyText{}
 	e.Lyrics = bt("[00:01.00]aaab") // 内容变了:要重写
-	enrichCache[keyA] = e
+	enrichCache.set(keyA, e)
 	enrichMu.Unlock()
 	exportLyricsFiles()
 	trPath := filepath.Join(dir, sanitizeLyricsFilename(keyA)+".tr.lrc")
@@ -122,7 +122,7 @@ func TestLyricsFileStateSkipsUnchangedFiles(t *testing.T) {
 func TestLyricsExportSkipsUnchangedDecomposedFilenames(t *testing.T) {
 	dir := withLyricsFileStateEnv(t)
 	const key = "Gareth.T|碧麗宮|THE PROT\u00c9G\u00c9"
-	withEnrichCache(t, map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]bik1 lai6"), LyricsSource: "kugou"}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]bik1 lai6"), LyricsSource: "kugou"}}))
 	exportLyricsFiles()
 	composed := filepath.Join(dir, sanitizeLyricsFilename(key)+".lrc")
 	decomposed := filepath.Join(dir, sanitizeLyricsFilename("Gareth.T|碧麗宮|THE PROTE\u0301GE\u0301")+".lrc")
@@ -154,7 +154,7 @@ func TestLyricsExportSkipsUnchangedDecomposedFilenames(t *testing.T) {
 func TestLyricsFileStateIgnoredForOtherDir(t *testing.T) {
 	dir := withLyricsFileStateEnv(t)
 	const key = "歌手甲|歌一|专辑"
-	withEnrichCache(t, map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]aaaa")}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]aaaa")}}))
 	exportLyricsFiles()
 	path := filepath.Join(dir, sanitizeLyricsFilename(key)+".lrc")
 
@@ -194,11 +194,11 @@ func TestLyricsImportDropsStaleAppliedDecision(t *testing.T) {
 	applied := func(src string) *lyricsDecision {
 		return &lyricsDecision{Path: lyricsDecisionPathRescore, Winner: src, Applied: true}
 	}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		kept:   {Lyrics: bt("[00:01.00]aaaa"), LyricsSource: "kugou", LyricsDecisionApplied: applied("kugou")},
 		body:   {Lyrics: bt("[00:01.00]bbbb"), LyricsSource: "qq", LyricsDecisionApplied: applied("qq")},
 		source: {Lyrics: bt("[00:01.00]cccc"), LyricsSource: "qq", LyricsDecisionApplied: applied("qq")},
-	})
+	}))
 	exportLyricsFiles()
 	resetLyricsFileStateForTest()
 	edit := func(key string, change func(string) string) {
@@ -219,13 +219,13 @@ func TestLyricsImportDropsStaleAppliedDecision(t *testing.T) {
 	importLyricsFromFiles()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if d := enrichCache[kept].LyricsDecisionApplied; d == nil || d.Winner != "kugou" {
+	if d := enrichCache.at(kept).LyricsDecisionApplied; d == nil || d.Winner != "kugou" {
 		t.Fatalf("没动过的那条出处不该动,得到 %+v", d)
 	}
-	if e := enrichCache[body]; !e.Lyrics.EqualString("[00:01.00]BBBB") || e.LyricsDecisionApplied != nil {
+	if e := enrichCache.at(body); !e.Lyrics.EqualString("[00:01.00]BBBB") || e.LyricsDecisionApplied != nil {
 		t.Fatalf("正文被文件换了:采纳新正文、清掉出处,得到 %q %+v", e.Lyrics.String(), e.LyricsDecisionApplied)
 	}
-	if e := enrichCache[source]; e.LyricsSource != "netease" || e.LyricsDecisionApplied != nil {
+	if e := enrichCache.at(source); e.LyricsSource != "netease" || e.LyricsDecisionApplied != nil {
 		t.Fatalf("来源被文件换了:采纳新来源、清掉出处,得到 %q %+v", e.LyricsSource, e.LyricsDecisionApplied)
 	}
 }
@@ -236,18 +236,18 @@ func TestMigrateStaleAppliedDecisions(t *testing.T) {
 		return &lyricsDecision{Path: lyricsDecisionPathRescore, Winner: src, Applied: true}
 	}
 	lrc := bt("[00:01.00]aaaa")
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"stale":        {Lyrics: lrc, LyricsSource: "kugou", LyricsDecisionApplied: applied("deezer")},
 		"consistent":   {Lyrics: lrc, LyricsSource: "kugou", LyricsDecisionApplied: applied("kugou")},
 		"manual":       {Lyrics: lrc, LyricsSource: "kugou", ManualLyrics: true, LyricsDecisionApplied: applied("qq")},
 		"choice":       {Lyrics: lrc, LyricsSource: "kugou", LyricsSourceChoice: "kugou", LyricsDecisionApplied: applied("qq")},
 		"origin":       {Lyrics: lrc, LyricsSource: "kugou", LyricsEntityOrigin: "a|b|c", LyricsDecisionApplied: applied("qq")},
 		"instrumental": {Lyrics: lrc, LyricsSource: "kugou", Instrumental: true, LyricsDecisionApplied: applied("qq")},
-	})
+	}))
 	migrateStaleAppliedDecisions()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if cleared, want := e.LyricsDecisionApplied == nil, k == "stale"; cleared != want {
 			t.Errorf("%s: 出处清掉=%v,应为 %v", k, cleared, want)
 		}

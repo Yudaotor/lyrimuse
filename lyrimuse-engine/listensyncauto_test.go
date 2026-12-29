@@ -36,7 +36,7 @@ func bridgeLBHandler(existing []int64, post http.HandlerFunc) http.HandlerFunc {
 // bridgeSyncPoller:配了 LB 的桥接,假 LB 上已有 existing 那几个时刻,数提交次数;forwarded 等集合落在临时目录。
 func bridgeSyncPoller(t *testing.T, existing ...int64) (*poller, *atomic.Int32) {
 	t.Helper()
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	useMirrorFiles(t)
 	var posts atomic.Int32
 	srv := httptest.NewServer(bridgeLBHandler(existing, func(w http.ResponseWriter, r *http.Request) {
@@ -258,7 +258,7 @@ func TestBridgeSkipsListenAnotherMacAlreadySent(t *testing.T) {
 
 // 查不了 ListenBrainz(读接口出错)这一轮一条都不交、不记,下一轮再来。
 func TestBridgeForwardsNothingWhenTheCheckFails(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	var posts atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {

@@ -423,7 +423,7 @@ func isrcSweepJobFor(key string, e enrichEntry) (isrcSweepJob, bool) {
 // isrcSweepJobsLocked:有没补过的几支、或者要核对锚点的条目,按 key 排序。调用方持有 enrichMu。
 func isrcSweepJobsLocked() []isrcSweepJob {
 	var jobs []isrcSweepJob
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if job, ok := isrcSweepJobFor(k, e); ok {
 			jobs = append(jobs, job)
 		}
@@ -486,13 +486,13 @@ func appleSweepISRCLevel(key string, song appleCatalogSong, durationSecs float64
 // applyISRCSweepResultLocked:把一条的结果写回。条目还在、几支的 id 没变、这一轮做成了(o.settled)、又真有东西要记才写;
 // 号合进已有的,isrc_lookup 记上这一轮做完的几支。返回写没写。调用方持有 enrichMu。
 func applyISRCSweepResultLocked(job isrcSweepJob, o isrcSweepOutcome) bool {
-	cur, ok := enrichCache[job.key]
+	cur, ok := enrichCache.get(job.key)
 	if !ok || !o.settled || (len(o.isrcs) == 0 && len(o.done) == 0) || !slices.Equal(isrcLookupParts(cur), job.parts) {
 		return false
 	}
 	recordISRCs(&cur, o.isrcs)
 	cur.ISRCLookup = isrcLookupWith(cur, o.done...)
-	enrichCache[job.key] = cur
+	enrichCache.set(job.key, cur)
 	return true
 }
 

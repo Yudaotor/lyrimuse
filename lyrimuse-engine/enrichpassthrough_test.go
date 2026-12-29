@@ -36,7 +36,7 @@ func TestEnrichEntryPreservesAppOwnedFields(t *testing.T) {
 	}
 
 	// 走引擎真实的往返:解进强类型 map,再原样 marshal 回去。
-	var m map[string]enrichEntry
+	var m enrichMap
 	if err := json.Unmarshal(raw, &m); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}

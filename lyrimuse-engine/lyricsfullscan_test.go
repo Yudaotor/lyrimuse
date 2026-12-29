@@ -50,7 +50,7 @@ func TestLyricsFullScanCandidatesOrder(t *testing.T) {
 	})
 	lyricsPinsPath = ""
 	lyricsPins, lyricsPinsRead = nil, false
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"z|stale yrc|":   {Lyrics: bt("x"), LyricsYRC: bt("y"), LyricsScoringVersion: cur - 3},
 		"a|stale yrc|":   {Lyrics: bt("x"), LyricsYRC: bt("y"), LyricsScoringVersion: cur - 1},
 		"m|line only|":   {Lyrics: bt("[00:01.00]x"), LyricsScoringVersion: cur, LyricsScoringRevision: lyricsScoringRevision},
@@ -60,7 +60,7 @@ func TestLyricsFullScanCandidatesOrder(t *testing.T) {
 		"k|caught up|":   {Lyrics: bt("x"), LyricsYRC: bt("y"), LyricsScoringVersion: cur, LyricsScoringRevision: lyricsScoringRevision},
 		"p|manual|":      {Lyrics: bt("x"), ManualLyrics: true},
 		"i|instrumental": {Instrumental: true},
-	}
+	})
 	enrichInflight = map[string]bool{}
 
 	got := lyricsFullScanCandidates()
@@ -93,10 +93,10 @@ func TestLyricsFullScanCandidatesSkipsPinned(t *testing.T) {
 		t.Fatal(err)
 	}
 	lyricsPins, lyricsPinsRead = nil, false
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"a|pinned|": {Lyrics: bt("x"), LyricsYRC: bt("y"), LyricsScoringVersion: cur - 1},
 		"b|plain|":  {Lyrics: bt("x"), LyricsYRC: bt("y"), LyricsScoringVersion: cur - 1},
-	}
+	})
 	enrichInflight = map[string]bool{}
 
 	if got, want := lyricsFullScanCandidates(), []string{"b|plain|"}; !reflect.DeepEqual(got, want) {
@@ -160,13 +160,13 @@ func TestLyricsFullScanPendingPublished(t *testing.T) {
 	if readLyricsFullScanState().Pending != nil {
 		t.Fatal("还没数过时不写 pending(App 据此不显示数字)")
 	}
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"a|empty|":     {},
 		"b|line only|": {Lyrics: bt("[00:01.00]x"), LyricsScoringVersion: cur, LyricsScoringRevision: lyricsScoringRevision},
 		"c|stale|":     {Lyrics: bt("x"), LyricsYRC: bt("y"), LyricsScoringVersion: cur - 1},
 		"d|caught up|": {Lyrics: bt("x"), LyricsYRC: bt("y"), LyricsScoringVersion: cur, LyricsScoringRevision: lyricsScoringRevision},
 		"e|manual|":    {ManualLyrics: true},
-	}
+	})
 	enrichInflight = map[string]bool{}
 	write(enrichPath, "v1")
 	publishLyricsFullScanPending()
@@ -175,7 +175,7 @@ func TestLyricsFullScanPendingPublished(t *testing.T) {
 	}
 
 	// 输入都没变就不重数:内存里多了一条也不算,界面列表读的是缓存文件。
-	enrichCache["f|empty|"] = enrichEntry{}
+	enrichCache.set("f|empty|", enrichEntry{})
 	publishLyricsFullScanPending()
 	if got := pending(); got != 3 {
 		t.Fatalf("输入没变不该重数: %d", got)
@@ -190,7 +190,7 @@ func TestLyricsFullScanPendingPublished(t *testing.T) {
 	if got := pending(); got != 3 {
 		t.Fatalf("校准名单变了要重数(校准过的不算): %d, want 3", got)
 	}
-	enrichCache["a|empty|"] = enrichEntry{LyricsFillTS: time.Now().Unix() + 3600}
+	enrichCache.set("a|empty|", enrichEntry{LyricsFillTS: time.Now().Unix() + 3600})
 	setLyricsFullScanActive(true)
 	publishLyricsFullScanPending()
 	if got := pending(); got != 2 {
@@ -223,7 +223,7 @@ func TestParseLyricsFillRequestFull(t *testing.T) {
 	// 降级语义:把 full 当普通 key 时,它只会去匹配一个不存在的缓存条目。
 	savedCache, savedInflight := enrichCache, enrichInflight
 	t.Cleanup(func() { enrichCache, enrichInflight = savedCache, savedInflight })
-	enrichCache = map[string]enrichEntry{"a|x|": {}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{"a|x|": {}})
 	enrichInflight = map[string]bool{}
 	legacy := lyricsFillRequest{manual: true, keys: map[string]bool{"full": true}}
 	if got := lyricsFillSweepCandidates(legacy); len(got) != 0 {

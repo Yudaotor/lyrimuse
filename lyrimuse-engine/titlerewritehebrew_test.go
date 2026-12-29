@@ -119,7 +119,7 @@ func TestResetContradictedIdentityLyricsHebrew(t *testing.T) {
 	chosen.LyricsSourceChoice = lyricSourceLyricFind
 	imported := plain(refill("השם (Live)", "הוויה (Live)", lyricQueryReasonTitleAlbum, "הוויה (Live)"))
 	imported.PlainLyricsSource = importLyricsSource
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"אודיה|השקיעה האחרונה|השם יעזור": {Lyrics: bt(sung), LyricsSource: lyricSourceKugou, LyricsScore: 725, LyricsDecision: odeya,
 			LyricsDecisionApplied: odeya, LyricsScoringVersion: lyricsScoringVersion, LyricsSourcesSeen: []string{lyricSourceKugou}},
 		benZur: plain(refill("השם (Live)", "הוויה (Live)", lyricQueryReasonTitleAlbum, "הוויה (Live)")),
@@ -133,10 +133,10 @@ func TestResetContradictedIdentityLyricsHebrew(t *testing.T) {
 		"Ben Zur|השם (Live)|选定来源":                        chosen,
 		"Ben Zur|השם (Live)|导入":                          imported,
 		pinnedKey:                                        plain(refill("השם (Live)", "הוויה (Live)", lyricQueryReasonTitleAlbum, "הוויה (Live)")),
-	}
+	})
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -149,8 +149,8 @@ func TestResetContradictedIdentityLyricsHebrew(t *testing.T) {
 
 	wantPlainCleared := map[string]bool{benZur: true, "Ben Zur|נשמות צמאות (Live)|" + live: true}
 	enrichMu.Lock()
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		switch {
 		case k == "אודיה|השקיעה האחרונה|השם יעזור":
 			if !e.Lyrics.IsZero() || e.LyricsSource != "" {

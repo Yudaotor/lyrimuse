@@ -400,7 +400,7 @@ func TestRehangOnReportedDurationIsWired(t *testing.T) {
 			t.Errorf("trackEnrichment 缺 %q", n)
 		}
 	}
-	if a, b := strings.Index(body, "timelineRehung := rehangOnReportedDurationLocked("), strings.Index(body, "if spotifyHintDirty {\n\t\t\tenrichCache[key] = e"); a < 0 || b < 0 || a > b {
+	if a, b := strings.Index(body, "timelineRehung := rehangOnReportedDurationLocked("), strings.Index(body, "if spotifyHintDirty {\n\t\t\tenrichCache.set(key, e)"); a < 0 || b < 0 || a > b {
 		t.Error("补做要排在把条目写回缓存之前")
 	}
 }

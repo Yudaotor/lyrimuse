@@ -80,16 +80,16 @@ func TestRescoreReplacesAnotherSongWhenCurrentSourceSilent(t *testing.T) {
 			key := enrichKey(artist, title, album)
 			const oldYRC = "[5000,1000](5000,500,0)Completely(5500,500,0)unrelated"
 			enrichMu.Lock()
-			enrichCache = map[string]enrichEntry{key: {
+			enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 				Lyrics: bt(c.current), LyricsYRC: bt(oldYRC), LyricsSource: "netease", LyricsScore: 1300,
 				LyricsScoringVersion: lyricsScoringVersion - 1,
-			}}
+			}})
 			enrichMu.Unlock()
 
 			deferred := rescoreLyrics(context.Background(), key, artist, title, album, 180)
 
 			enrichMu.Lock()
-			e := enrichCache[key]
+			e := enrichCache.at(key)
 			enrichMu.Unlock()
 			if !c.replaced {
 				if !deferred || !e.Lyrics.EqualString(c.current) || e.LyricsSource != "netease" {

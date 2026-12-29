@@ -63,9 +63,9 @@ func useAmazonSingleAndAlbumVersion(t *testing.T) {
 func TestAmazonPlayingCoverSameTitleOtherAlbum(t *testing.T) {
 	useAmazonSingleAndAlbumVersion(t)
 	const artist, title = "Ella Langley & Morgan Wallen", "I Can't Love You Anymore [Explicit]"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"Ella Langley & Morgan Wallen|I Can't Love You Anymore|Greatest Hits": {AmazonURL: "https://music.amazon.com/tracks/B0TESTAAA3"},
-	})
+	}))
 	if got := playerCoverURLFor(amazonMusicBundleID, artist, title, "I Can't Love You Anymore", 229, kkboxPlayingInfo{}); got != "" {
 		t.Errorf("按歌手 + 歌名认到的是专辑版,专辑对不上,不给: %q", got)
 	}
@@ -120,7 +120,7 @@ func TestCleanAmazonForeignPlayerCovers(t *testing.T) {
 	withTempMigrationState(t)
 	const single, sibling, album = "Jay Chou|I Truly Believe|I Truly Believe", "Jay Chou|I Truly Believe (Live)|I Truly Believe",
 		"Jay Chou|I Truly Believe|Greatest Works Of Art"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		single: {CoverURL: amazonTestAlbumCover, CoverSource: "player", CoverAlbum: "I Truly Believe", PeripheralRetryCount: 3,
 			PlayerCovers:    map[string]string{amazonMusicBundleID: amazonTestAlbumCover, neteaseMusicBundleID: "https://p1.music.126.net/x/1.jpg"},
 			AmazonURL:       "https://music.amazon.com/tracks/B0CR5H2FRS",
@@ -128,13 +128,13 @@ func TestCleanAmazonForeignPlayerCovers(t *testing.T) {
 		sibling: {CoverURL: amazonTestAlbumCover, CoverSource: "player", CoverAlbum: "I Truly Believe"},
 		album: {CoverURL: "file:///tmp/device.jpg", CoverSource: "device", PlayerCovers: map[string]string{amazonMusicBundleID: amazonTestAlbumCover},
 			AmazonAlbumASIN: "B0CR5RZ35F"},
-	})
+	}))
 	scope := migrationScopeOf(migrationAmazonForeignPlayerCovers, migrationAmazonForeignPlayerCoversVersion)
 	n := cleanAmazonForeignPlayerCovers(scope, map[string][]amazonCoverAlbum{amazonTestAlbumCover: {{name: "Greatest Works Of Art", asin: "B0CR5RZ35F"}}})
 	if n != 2 {
 		t.Fatalf("单曲那一条和借图的那一条,应改 2 条,实改 %d", n)
 	}
-	e := enrichCache[single]
+	e := enrichCache.at(single)
 	if e.CoverURL != "" || e.CoverSource != "" || e.PeripheralRetryCount != 0 || e.AmazonAlbumASIN != "" {
 		t.Errorf("封面一族、专辑 ASIN 清掉,外围补全计数归零: %+v", e)
 	}
@@ -144,10 +144,10 @@ func TestCleanAmazonForeignPlayerCovers(t *testing.T) {
 	if e.AmazonArtistASIN != "B0012N2PF2" || e.AmazonURL == "" {
 		t.Errorf("歌手 ASIN、曲目页不动: %+v", e)
 	}
-	if e := enrichCache[sibling]; e.CoverURL != "" {
+	if e := enrichCache.at(sibling); e.CoverURL != "" {
 		t.Errorf("同专辑借了这张图的一起清: %+v", e)
 	}
-	if e := enrichCache[album]; e.PlayerCovers[amazonMusicBundleID] != amazonTestAlbumCover || e.AmazonAlbumASIN != "B0CR5RZ35F" {
+	if e := enrichCache.at(album); e.PlayerCovers[amazonMusicBundleID] != amazonTestAlbumCover || e.AmazonAlbumASIN != "B0CR5RZ35F" {
 		t.Errorf("专辑版那一条不动: %+v", e)
 	}
 	if !migrationDone(migrationAmazonForeignPlayerCovers, migrationAmazonForeignPlayerCoversVersion) {

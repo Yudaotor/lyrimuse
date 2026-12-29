@@ -232,7 +232,7 @@ func TestRelayPluginCoverReusesTheAppCopyAndSkipsOtherFormats(t *testing.T) {
 func TestRelayStateArtworkGoesThroughPluginHosting(t *testing.T) {
 	_, _, fetcher, _ := pluginRelayFixture(t, tinyPNG(t, 8))
 	const cover = "https://lyrics.example/cover/7.png"
-	withEnrichCache(t, map[string]enrichEntry{enrichKey("歌手", "歌名", "专辑"): {CoverURL: cover, CoverSource: fetcher.source}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{enrichKey("歌手", "歌名", "专辑"): {CoverURL: cover, CoverSource: fetcher.source}}))
 	st := relayState(snapshot{Artist: "歌手", Title: "歌名", Album: "专辑", Remote: true}, true, "", 0, true)
 	waitArtworkIdle(t)
 	if got := st["artwork"]; got != nil {

@@ -28,7 +28,7 @@ func lyricsWordFilesSample() enrichEntry {
 func lyricsWordCacheEntry(key string) enrichEntry {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	return enrichCache[key]
+	return enrichCache.at(key)
 }
 
 // 主格式 + 副本都写;读回来不算改过(没有状态记录、按内容比也一样);主格式那份被改了才采纳,改副本不认;
@@ -36,7 +36,7 @@ func lyricsWordCacheEntry(key string) enrichEntry {
 func TestLyricsWordFormatsExportAndImport(t *testing.T) {
 	key := "A|Song|"
 	sample := lyricsWordFilesSample()
-	dir := withExportFixture(t, map[string]enrichEntry{key: sample})
+	dir := withExportFixture(t, enrichMapOf(map[string]enrichEntry{key: sample}))
 	withLyricsWordFormats(t, lyricsWordTTML, lyricsWordQRC)
 	exportLyricsFiles()
 	base := filepath.Join(dir, sanitizeLyricsFilename(key))
@@ -82,7 +82,7 @@ func TestLyricsWordFormatsExportAndImport(t *testing.T) {
 func TestLyricsWordFormatSwitchAndForeignFile(t *testing.T) {
 	key := "A|Song|"
 	sample := lyricsWordFilesSample()
-	dir := withExportFixture(t, map[string]enrichEntry{key: sample})
+	dir := withExportFixture(t, enrichMapOf(map[string]enrichEntry{key: sample}))
 	withLyricsWordFormats(t, lyricsWordYRC)
 	exportLyricsFiles()
 	name := sanitizeLyricsFilename(key)
@@ -117,7 +117,7 @@ func TestLyricsWordFilesSkipUnchanged(t *testing.T) {
 	sample := lyricsWordFilesSample()
 	dir := withLyricsFileStateEnv(t)
 	key := "A|Song|"
-	withEnrichCache(t, map[string]enrichEntry{key: sample})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{key: sample}))
 	withLyricsWordFormats(t, lyricsWordQRC, lyricsWordTTML)
 	encodes := func(f func()) int64 {
 		before := lyricsWordFileEncodes.Load()
@@ -135,9 +135,9 @@ func TestLyricsWordFilesSkipUnchanged(t *testing.T) {
 		t.Errorf("重启后从记录里认得: %d", n)
 	}
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	e.LyricsYRC = bt(strings.Replace(e.LyricsYRC.String(), "早", "晚", 1))
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichMu.Unlock()
 	if n := encodes(exportLyricsFiles); n != 2 {
 		t.Errorf("缓存变了重写: %d", n)
@@ -148,9 +148,9 @@ func TestLyricsWordFilesSkipUnchanged(t *testing.T) {
 	}
 	// 只改译文:TTML 带着译文要重写,QRC 不带译文、不动。
 	enrichMu.Lock()
-	e = enrichCache[key]
+	e = enrichCache.at(key)
 	e.LyricsTr = bt("[00:01.00]How are you")
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichMu.Unlock()
 	if n := encodes(exportLyricsFiles); n != 1 {
 		t.Errorf("只改译文时只重写 TTML: %d", n)
@@ -162,7 +162,7 @@ func TestLyricsWordFormatSwitchKeepsModTime(t *testing.T) {
 	sample := lyricsWordFilesSample()
 	dir := withLyricsFileStateEnv(t)
 	key := "A|Song|"
-	withEnrichCache(t, map[string]enrichEntry{key: sample})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{key: sample}))
 	withLyricsWordFormats(t, lyricsWordYRC)
 	exportLyricsFiles()
 	base := filepath.Join(dir, sanitizeLyricsFilename(key))
@@ -188,9 +188,9 @@ func TestLyricsWordFormatSwitchKeepsModTime(t *testing.T) {
 	}
 
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	e.LyricsYRC = bt(strings.Replace(e.LyricsYRC.String(), "早", "晚", 1))
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichMu.Unlock()
 	withLyricsWordFormats(t, lyricsWordKRC)
 	exportLyricsFiles()
@@ -211,7 +211,7 @@ func keysOf(m map[string]string) []string {
 func TestLyricsWordPrimaryFormatWinsOverEarlierCopy(t *testing.T) {
 	key := "A|Song|"
 	sample := lyricsWordFilesSample()
-	dir := withExportFixture(t, map[string]enrichEntry{key: sample})
+	dir := withExportFixture(t, enrichMapOf(map[string]enrichEntry{key: sample}))
 	withLyricsWordFormats(t, lyricsWordKRC, lyricsWordTTML)
 	exportLyricsFiles()
 	base := filepath.Join(dir, sanitizeLyricsFilename(key))
@@ -231,7 +231,7 @@ func TestLyricsWordLossyFormatKeepsCache(t *testing.T) {
 	sample := lyricsWordFilesSample()
 	sample.LyricsYRC = bt("[1003,2497](1003,507,0)你(1510,493,0)好(2003,997,0)吗")
 	sample.LyricsBG = bodyText{}
-	dir := withExportFixture(t, map[string]enrichEntry{key: sample})
+	dir := withExportFixture(t, enrichMapOf(map[string]enrichEntry{key: sample}))
 	withLyricsWordFormats(t, lyricsWordELRC)
 	exportLyricsFiles()
 	importLyricsFrom(dir, false)
@@ -244,7 +244,7 @@ func TestLyricsWordLossyFormatKeepsCache(t *testing.T) {
 func TestSwitchLyricsWordFormatsAdoptsOldPrimaryFirst(t *testing.T) {
 	key := "A|Song|"
 	sample := lyricsWordFilesSample()
-	dir := withExportFixture(t, map[string]enrichEntry{key: sample})
+	dir := withExportFixture(t, enrichMapOf(map[string]enrichEntry{key: sample}))
 	resetFeaturesForTest(t)
 	savedReady := lyricsDirSwitchReady.Load()
 	t.Cleanup(func() { lyricsDirSwitchReady.Store(savedReady) })

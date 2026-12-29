@@ -332,7 +332,7 @@ func TestBackgroundBackfillUsesSourceURL(t *testing.T) {
 	const key = "周杰伦|一路向北|11月的萧邦"
 	entry := enrichEntry{Lyrics: bt(parsed.lrc), LyricsYRC: bt(parsed.yrc), LyricsSource: "amll", LyricsSourceURL: page}
 	run := func(e enrichEntry) enrichEntry {
-		withEnrichCache(t, map[string]enrichEntry{key: e})
+		withEnrichCache(t, enrichMapOf(map[string]enrichEntry{key: e}))
 		enrichMu.Lock()
 		delete(bgBackfillTried, key)
 		enrichInflight[key] = true
@@ -340,7 +340,7 @@ func TestBackgroundBackfillUsesSourceURL(t *testing.T) {
 		backfillBackgroundVocals(key, "周杰伦", "一路向北", "11月的萧邦", 261)
 		enrichMu.Lock()
 		defer enrichMu.Unlock()
-		return enrichCache[key]
+		return enrichCache.at(key)
 	}
 
 	amllTestStore(t, append(amllFillerEntries(), listed), time.Now(), time.Now)

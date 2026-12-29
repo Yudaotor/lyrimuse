@@ -430,7 +430,7 @@ func lyricsFullScanEach(visit func(key string, tier int)) {
 	defer enrichMu.Unlock()
 	polluted := lyricsPollutedKeys(enrichCache)
 	calibrated := songShareCalibrationsLocked(pins, content)
-	for key, e := range enrichCache {
+	for key, e := range enrichCache.all() {
 		// 挑候选这一刻在途的照样挑:一场要跑一两天,这里排除的话不重启就再也轮不到它。轮到时 lyricsFullScanOne
 		// 会再核一遍(那时还在途就算跳过)。
 		tier := lyricsFullScanTier(e, pins[key] || calibrated.holds(e), false, passStart)
@@ -500,7 +500,7 @@ func lyricsFullScanOne(ctx context.Context, key string) lyricsSweepOutcome {
 	artist, title, album := splitEnrichKeyForSearch(key)
 	pins, content := lyricsPinSnapshot() // 读文件,拿 enrichMu 之前取(见 lyricsPinnedKeys 头注)
 	enrichMu.Lock()
-	before, ok := enrichCache[key]
+	before, ok := enrichCache.get(key)
 	if !ok || before.ManualLyrics || before.Instrumental || enrichInflight[key] {
 		enrichMu.Unlock()
 		return lyricsSweepOutcome{skipped: true}
@@ -532,7 +532,7 @@ func lyricsFullScanOne(ctx context.Context, key string) lyricsSweepOutcome {
 	// 同步跑:rescoreLyrics 自己 defer 清 enrichInflight,并负责落盘/导出/通知重推。
 	deferred := rescoreLyrics(withBackgroundOutbound(withOtherTrackRoundUnlessPlaying(roundCtx, key)), key, artist, title, album, duration)
 	enrichMu.Lock()
-	after := enrichCache[key]
+	after := enrichCache.at(key)
 	enrichMu.Unlock()
 	// 只认"歌词族内容真的换过"。rescoreLyrics 就算什么都没换也会推进重选计数和版本号,
 	// 把那些算成"更新了"会让收据上的数字虚高一个数量级。
@@ -554,7 +554,7 @@ func releaseLyricsFullScanAttempt(key string) {
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	if !ok {
 		return
 	}
@@ -566,7 +566,7 @@ func releaseLyricsFullScanAttempt(key string) {
 		}
 	}
 	if changed {
-		enrichCache[key] = e
+		enrichCache.set(key, e)
 		enrichDirty = true
 	}
 }

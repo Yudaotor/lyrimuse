@@ -131,18 +131,18 @@ func TestZingPlaceholderArtistUsesArtistsArray(t *testing.T) {
 // 学到的别名不学占位署名:同一本地歌手名下采纳的候选都署「Nhiều nghệ sĩ」时学不到别名;占位署名也不进「唯一」判断,
 // 别的条目的真别名照学。
 func TestLearnedSourceArtistAliasSkipsPlaceholderCredit(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"Anh Trai A, B & C|XINH|CÔNG DIỄN 5":         learnedEntry("zing", "Nhiều nghệ sĩ"),
 		"Anh Trai A, B & C|NHƯ NGÀY ĐẦU|CÔNG DIỄN 5": learnedEntry("zing", "Nhiều nghệ sĩ"),
-	})
+	}))
 	if got := learnedSourceArtistAlias("Anh Trai A, B & C", ""); got != "" {
 		t.Errorf("占位署名不该学成别名,却学到了 %q", got)
 	}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"王子|The Guilty Ones|": learnedEntry("kugou", "Prince"),
 		"王子|Why|":             learnedEntry("zing", "Various Artists"),
 		"王子|Other|":           learnedEntry("qq", "群星"),
-	})
+	}))
 	if got := learnedSourceArtistAlias("王子", ""); got != "Prince" {
 		t.Errorf("占位署名不进唯一判断,真别名照学,实际 %q", got)
 	}

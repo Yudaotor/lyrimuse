@@ -73,7 +73,7 @@ func setUpInstrumentalPurge(t *testing.T, source, siblingSource string) instrume
 	player.LyricsDecision.Candidates[1].PlayerInstrumental = true
 	locked := instrumentalBy(source, true, 108, "kugou", source)
 	locked.ManualLyrics = true
-	setUpPluginSourcePurge(t, map[string]enrichEntry{
+	setUpPluginSourcePurge(t, enrichMapOf(map[string]enrichEntry{
 		f.split:       instrumentalBy(source, true, 101, "kugou", source),
 		f.sidecarOnly: instrumentalBy(source, true, 110, "kugou", source),
 		f.builtinToo:  instrumentalBy("lrclib", true, 102, "lrclib", source),
@@ -83,7 +83,7 @@ func setUpInstrumentalPurge(t *testing.T, source, siblingSource string) instrume
 		f.player:      player,
 		f.sibling:     instrumentalBy(siblingSource, true, 107, "kugou", siblingSource),
 		f.locked:      locked,
-	})
+	}))
 	withArtistSourceAliases(t, artistSourceAliasTable{}, time.Time{})
 	// 用户在自动标上之后又手标了一次:手标把「只有一家」的记号和复核的账清掉。
 	if res := applyEnrichEdit(enrichEditRequest{ID: "t", Op: "set_instrumental", Key: f.manual, Value: true}); !res.OK {
@@ -100,12 +100,12 @@ func setUpInstrumentalPurge(t *testing.T, source, siblingSource string) instrume
 		t.Fatalf("用例前提:存盘时候选明细拆进旁路文件:%+v", e.LyricsDecision)
 	}
 	enrichMu.Lock()
-	enrichCache[f.whole] = instrumentalBy(source, true, 109, "kugou", source)
-	bare := enrichCache[f.sidecarOnly]
+	enrichCache.set(f.whole, instrumentalBy(source, true, 109, "kugou", source))
+	bare := enrichCache.at(f.sidecarOnly)
 	d := *bare.LyricsDecision
 	d.SourcesResponded = []string{"kugou"}
 	bare.LyricsDecision, bare.LyricsSourcesSeen, bare.LyricsSourcesResponded = &d, []string{"kugou"}, []string{"kugou"}
-	enrichCache[f.sidecarOnly] = bare
+	enrichCache.set(f.sidecarOnly, bare)
 	enrichMu.Unlock()
 	if changed, _ := pluginSourceScrub(source).entry(&bare); changed {
 		t.Fatal("用例前提:那一条在主缓存里没有它留下的东西")
@@ -122,12 +122,13 @@ func instrumentalSidecar(t *testing.T, key string) *decisionSidecar {
 // 马上轮得到补空;判决里别的候选留着。别家也说的、认不出依据的、用户标的、播放器说的、另一个来源说的都不动。
 func TestPurgePluginSourceDropsInstrumentalVerdictItAloneGave(t *testing.T) {
 	f := setUpInstrumentalPurge(t, purgeSource, purgeSibling)
-	before := map[string]enrichEntry{}
+	before := newEnrichMap(0)
 	for _, k := range f.keys() {
-		before[k], _ = cacheEntry(t, k)
+		e, _ := cacheEntry(t, k)
+		before.set(k, e)
 	}
 	for _, k := range f.itsOwn() {
-		if needsLyricsFirstFill(before[k]) {
+		if needsLyricsFirstFill(before.at(k)) {
 			t.Fatalf("用例前提:%q 复核做满了,不清就不再重搜", k)
 		}
 	}
@@ -161,7 +162,7 @@ func TestPurgePluginSourceDropsInstrumentalVerdictItAloneGave(t *testing.T) {
 		if !needsLyricsFirstFill(e) {
 			t.Errorf("回到没找到歌词的样子,补空轮得到它:%q %+v", k, e)
 		}
-		if e.TS != before[k].TS || e.DurationSecs != 200 {
+		if e.TS != before.at(k).TS || e.DurationSecs != 200 {
 			t.Errorf("解析时刻、时长留着:%q %+v", k, e)
 		}
 		d := e.LyricsDecision
@@ -179,7 +180,7 @@ func TestPurgePluginSourceDropsInstrumentalVerdictItAloneGave(t *testing.T) {
 
 	for _, k := range []string{f.builtinToo, f.manual, f.earlier, f.player, f.locked} {
 		e, _ := cacheEntry(t, k)
-		if !stillInstrumental(e, before[k]) {
+		if !stillInstrumental(e, before.at(k)) {
 			t.Errorf("不是它一家说的、认不出的、用户标的:标记和账原样:%q %+v", k, e)
 		}
 	}
@@ -187,7 +188,7 @@ func TestPurgePluginSourceDropsInstrumentalVerdictItAloneGave(t *testing.T) {
 		t.Errorf("用例前提:这一条确实照别的条目的规则去掉了它:%+v", e.LyricsSourcesResponded)
 	}
 	for _, k := range []string{f.builtinOnly, f.sibling} {
-		if e, _ := cacheEntry(t, k); string(mustJSON(e)) != string(mustJSON(before[k])) {
+		if e, _ := cacheEntry(t, k); string(mustJSON(e)) != string(mustJSON(before.at(k))) {
 			t.Errorf("跟它无关的纯音乐条目一个字节不动:%q", k)
 		}
 		if slices.Contains(cancelled, k) {
@@ -257,28 +258,29 @@ func TestPurgeRetiredLyricSourcesDropsInstrumentalVerdictItAloneGave(t *testing.
 		enrichKey("Artist C", "Builtin Says", "Album")
 	sidecarOnly := enrichKey("Artist A", "Only It Says Two", "Album")
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		only:        instrumentalBy(retired, true, 101, "kugou", retired),
 		sidecarOnly: instrumentalBy(retired, true, 104, "kugou", retired),
 		unmarked:    instrumentalBy(retired, false, 102, "kugou", retired),
 		other:       instrumentalBy("lrclib", true, 103, "lrclib", "kugou"),
-	}
+	})
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
 	// 主缓存里没有它的名字、只有旁路文件的明细里有的那一条。
 	enrichMu.Lock()
-	bare := enrichCache[sidecarOnly]
+	bare := enrichCache.at(sidecarOnly)
 	d := *bare.LyricsDecision
 	d.SourcesResponded = []string{"kugou"}
 	bare.LyricsDecision, bare.LyricsSourcesSeen, bare.LyricsSourcesResponded = &d, []string{"kugou"}, []string{"kugou"}
-	enrichCache[sidecarOnly] = bare
+	enrichCache.set(sidecarOnly, bare)
 	enrichMu.Unlock()
-	was := map[string]enrichEntry{}
+	was := newEnrichMap(0)
 	for _, k := range []string{only, unmarked, other} {
-		was[k], _ = cacheEntry(t, k)
+		e, _ := cacheEntry(t, k)
+		was.set(k, e)
 	}
-	if len(was[only].LyricsDecision.Candidates) != 0 || instrumentalSidecar(t, only) == nil {
+	if len(was.at(only).LyricsDecision.Candidates) != 0 || instrumentalSidecar(t, only) == nil {
 		t.Fatal("用例前提:候选明细在旁路文件里")
 	}
 
@@ -294,10 +296,10 @@ func TestPurgeRetiredLyricSourcesDropsInstrumentalVerdictItAloneGave(t *testing.
 	if e, _ := cacheEntry(t, sidecarOnly); e.Instrumental || e.InstrumentalOneSource {
 		t.Errorf("主缓存里没有它的名字、旁路文件的明细里是它一家说的,同样撤掉:%+v", e)
 	}
-	if e, _ := cacheEntry(t, unmarked); !stillInstrumental(e, was[unmarked]) {
+	if e, _ := cacheEntry(t, unmarked); !stillInstrumental(e, was.at(unmarked)) {
 		t.Errorf("没有「只有一家」记号的不动:%+v", e)
 	}
-	if e, _ := cacheEntry(t, other); string(mustJSON(e)) != string(mustJSON(was[other])) {
+	if e, _ := cacheEntry(t, other); string(mustJSON(e)) != string(mustJSON(was.at(other))) {
 		t.Errorf("别的来源说的一个字节不动:%+v", e)
 	}
 	saved, _ := os.ReadFile(enrichPath)
@@ -399,19 +401,19 @@ func TestOneSourceInstrumentalVerdicts(t *testing.T) {
 		f(&e)
 		return e
 	}
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"hit":       hit,
 		"不是纯音乐":     edit(func(e *enrichEntry) { e.Instrumental = false }),
 		"没有只有一家的记号": edit(func(e *enrichEntry) { e.InstrumentalOneSource = false }),
 		"有歌词":       edit(func(e *enrichEntry) { e.Lyrics = bt(purgeLRC) }),
 		"手改锁定":      edit(func(e *enrichEntry) { e.ManualLyrics = true }),
 		"没有判决":      edit(func(e *enrichEntry) { e.LyricsDecision = nil }),
-	}
+	})
 	got := oneSourceInstrumentalVerdicts(entries)
 	if len(got) != 1 || got["hit"] != hit.LyricsDecision {
 		t.Errorf("只挑中那一条,带着它的判决:%v", got)
 	}
-	delete(entries, "hit")
+	entries.del("hit")
 	if got := oneSourceInstrumentalVerdicts(entries); got != nil {
 		t.Errorf("没有要认的条目时不建表:%v", got)
 	}
@@ -426,12 +428,12 @@ func TestSourceScrubLeavesInstrumentalEntriesOfOtherSourcesByteIdentical(t *test
 	const never = "plugin:com.example.never"
 	keys := []string{enrichKey("Artist A", "Song One", "Album"), enrichKey("Artist B", "Song Two", "Album"),
 		enrichKey("Artist C", "Song Three", "Album"), enrichKey("Artist D", "Song Four", "Album")}
-	setUpPluginSourcePurge(t, map[string]enrichEntry{
+	setUpPluginSourcePurge(t, enrichMapOf(map[string]enrichEntry{
 		keys[0]: instrumentalBy("lrclib", true, 100, "lrclib", "kugou"),
 		keys[1]: instrumentalBy("netease", false, 200, "netease"),
 		keys[2]: instrumentalBy(purgeSibling, true, 300, "kugou", purgeSibling),
 		keys[3]: instrumentalBy("", true, 400, "kugou"),
-	})
+	}))
 	withArtistSourceAliases(t, artistSourceAliasTable{}, time.Time{})
 	enrichMu.Lock()
 	enrichDirty = true

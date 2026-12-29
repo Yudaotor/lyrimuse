@@ -232,7 +232,7 @@ func TestRecheckArtistAliasesRequeuesHeldBack(t *testing.T) {
 		return answer(url)
 	})
 	withArtistAliasCache(t, map[string]string{"Jay Chou": "周杰伦"})
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	if changed, complete := recheckArtistAliases(context.Background(), migrationScope{all: true}); changed != 0 || !complete {
 		t.Errorf("changed=%d complete=%v, want 0 true", changed, complete)
 	}

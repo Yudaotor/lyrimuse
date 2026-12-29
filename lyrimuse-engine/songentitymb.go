@@ -98,10 +98,10 @@ func writeMBRecordings(path string, isrcs map[string]mbISRCRecord) error {
 }
 
 // mbRecordingsDue:缓存里能当证据的号(写法上级别 verified 以上的)里没问过、或问过超过 mbRecordingsRecheck 的,排好序。
-func mbRecordingsDue(entries map[string]enrichEntry, have map[string]mbISRCRecord, now time.Time) []string {
+func mbRecordingsDue(entries enrichMap, have map[string]mbISRCRecord, now time.Time) []string {
 	seen := map[string]bool{}
 	var out []string
-	for k, e := range entries {
+	for k, e := range entries.all() {
 		if len(e.ISRCs) == 0 {
 			continue
 		}
@@ -269,10 +269,7 @@ func startMBRecordingsSweep(ctx context.Context) {
 // sweepMBRecordings 补一轮,返回这一轮问成了几个号、到期的是不是都问完了。
 func sweepMBRecordings(ctx context.Context, path string, now time.Time) (int, bool) {
 	enrichMu.Lock()
-	entries := make(map[string]enrichEntry, len(enrichCache))
-	for k, v := range enrichCache {
-		entries[k] = v
-	}
+	entries := enrichCache.clone()
 	enrichMu.Unlock()
 	have := readMBRecordings(path)
 	due := mbRecordingsDue(entries, have, now)

@@ -203,9 +203,9 @@ func TestQQUpcomingShuffleRollsThroughLargeList(t *testing.T) {
 	writeTestQQArchive(t, 0, testQQSongs(queueShuffleWholeListMax+10))
 	enrichMu.Lock()
 	oldCache, oldInflight := enrichCache, enrichInflight
-	enrichCache, enrichInflight = map[string]enrichEntry{}, map[string]bool{}
+	enrichCache, enrichInflight = newEnrichMap(0), map[string]bool{}
 	for _, n := range []int{3, 4} { // 当前位置之后的头两首已经解析过
-		enrichCache[enrichKey("甲", fmt.Sprintf("第%d首", n), "专辑")] = enrichEntry{}
+		enrichCache.set(enrichKey("甲", fmt.Sprintf("第%d首", n), "专辑"), enrichEntry{})
 	}
 	enrichMu.Unlock()
 	t.Cleanup(func() { enrichMu.Lock(); enrichCache, enrichInflight = oldCache, oldInflight; enrichMu.Unlock() })
@@ -221,7 +221,7 @@ func TestQQUpcomingShuffleRollsThroughLargeList(t *testing.T) {
 
 	enrichMu.Lock()
 	for i := 0; i < queueShuffleWholeListMax+10; i++ {
-		enrichCache[enrichKey("甲", fmt.Sprintf("第%d首", i), "专辑")] = enrichEntry{}
+		enrichCache.set(enrichKey("甲", fmt.Sprintf("第%d首", i), "专辑"), enrichEntry{})
 	}
 	enrichMu.Unlock()
 	got, ok = qqUpcoming("甲", "第11首", 5)

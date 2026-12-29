@@ -105,7 +105,7 @@ func resetDurationMismatchWinners(name string, version int, sources []string, la
 	pins := lyricsPinnedKeys() // 读文件,不能压在 enrichMu 里(见 lyricsPinnedKeys 头注)
 	var list []lyricsResetPending
 	enrichMu.Lock()
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if candidate(e, pins[k]) && !durationMismatchLocalUnsure(k) {
 			list = append(list, lyricsResetPending{k, e})
 		}

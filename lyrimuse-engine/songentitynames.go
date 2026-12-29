@@ -104,10 +104,10 @@ func writeAppleNames(path string, songs map[string]appleCatalogNames) error {
 
 // appleNamesDue:缓存条目上的 Apple 歌曲 id(链接里的、Apple Music 播放器报的)里没问过、问的时候还没带删减标记、或问过超过
 // appleNamesRecheck 的,排好序。
-func appleNamesDue(entries map[string]enrichEntry, have map[string]appleCatalogNames, now time.Time) []string {
+func appleNamesDue(entries enrichMap, have map[string]appleCatalogNames, now time.Time) []string {
 	seen := map[string]bool{}
 	var out []string
-	for _, e := range entries {
+	for _, e := range entries.all() {
 		for _, id := range []string{appleCatalogIDFromURL(e.AppleURL), e.PlayerSongIDs[appleMusicBundleID]} {
 			if id == "" || seen[id] {
 				continue
@@ -234,10 +234,7 @@ func startAppleNamesSweep(ctx context.Context) {
 // sweepAppleNames 补一轮,返回这一轮记下了几个 id(问成了的)、到期的问完了没有。
 func sweepAppleNames(ctx context.Context, path string, now time.Time) (int, bool) {
 	enrichMu.Lock()
-	entries := make(map[string]enrichEntry, len(enrichCache))
-	for k, v := range enrichCache {
-		entries[k] = v
-	}
+	entries := enrichCache.clone()
 	enrichMu.Unlock()
 	have := readAppleNames(path)
 	due := appleNamesDue(entries, have, now)

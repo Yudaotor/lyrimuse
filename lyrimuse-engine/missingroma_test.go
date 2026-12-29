@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func withMissingRomaFixture(t *testing.T, entries map[string]enrichEntry, gen func(lyrics, songLanguage, kana string) (string, error)) {
+func withMissingRomaFixture(t *testing.T, entries enrichMap, gen func(lyrics, songLanguage, kana string) (string, error)) {
 	t.Helper()
 	withTempLeanCache(t)
 	savedGen := missingRomaGenerator
@@ -22,8 +22,8 @@ func withMissingRomaFixture(t *testing.T, entries map[string]enrichEntry, gen fu
 		missingRomaBarrenMu.Unlock()
 	})
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichMu.Unlock()
 	missingRomaGenerator = gen
@@ -33,7 +33,7 @@ func withMissingRomaFixture(t *testing.T, entries map[string]enrichEntry, gen fu
 func TestBackfillMissingRomaFillsOnlyEligible(t *testing.T) {
 	const korean, cantonese, hokkien, english, hasRoma, manual, instrumental = "A|ko|X", "A|yue|X", "A|nan|X", "A|en|X", "A|roma|X", "A|manual|X", "A|inst|X"
 	asked := map[string]string{}
-	withMissingRomaFixture(t, map[string]enrichEntry{
+	withMissingRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		korean:       {Lyrics: bt("[00:01.00]사랑해요"), LyricsKana: "[kana:1あ]"},
 		cantonese:    {Lyrics: bt("[00:01.00]我愛你"), SongLanguage: songLanguageCantonese},
 		hokkien:      {Lyrics: bt("[00:01.00]阮愛你"), SongLanguage: songLanguageHokkien},
@@ -41,7 +41,7 @@ func TestBackfillMissingRomaFillsOnlyEligible(t *testing.T) {
 		hasRoma:      {Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]kimi no na wa")},
 		manual:       {Lyrics: bt("[00:01.00]我爱你"), ManualLyrics: true},
 		instrumental: {Lyrics: bt("[00:01.00]我爱你"), Instrumental: true},
-	}, func(lyrics, lang, kana string) (string, error) {
+	}), func(lyrics, lang, kana string) (string, error) {
 		asked[lyrics] = lang + "|" + kana
 		return "[00:01.00]roma", nil
 	})
@@ -52,15 +52,15 @@ func TestBackfillMissingRomaFillsOnlyEligible(t *testing.T) {
 		t.Errorf("只该问韩文、粤语、台语三条,带上语种和借来的假名,实问 %v", asked)
 	}
 	for _, k := range []string{korean, cantonese, hokkien} {
-		if got := enrichCache[k].LyricsRoma; !got.EqualString("[00:01.00]roma") {
+		if got := enrichCache.at(k).LyricsRoma; !got.EqualString("[00:01.00]roma") {
 			t.Errorf("%s 应补上读音,实得 %q", k, got)
 		}
 	}
-	if got := enrichCache[hasRoma].LyricsRoma; !got.EqualString("[00:01.00]kimi no na wa") {
+	if got := enrichCache.at(hasRoma).LyricsRoma; !got.EqualString("[00:01.00]kimi no na wa") {
 		t.Errorf("已有读音不动,实得 %q", got)
 	}
 	for _, k := range []string{english, manual, instrumental} {
-		if !enrichCache[k].LyricsRoma.IsZero() {
+		if !enrichCache.at(k).LyricsRoma.IsZero() {
 			t.Errorf("%s 不该补读音", k)
 		}
 	}
@@ -70,10 +70,10 @@ func TestBackfillMissingRomaFillsOnlyEligible(t *testing.T) {
 func TestBackfillMissingRomaRemembersBarrenNotErrors(t *testing.T) {
 	const barren, failing = "A|barren|X", "A|failing|X"
 	asked := map[string]int{}
-	withMissingRomaFixture(t, map[string]enrichEntry{
+	withMissingRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		barren:  {Lyrics: bt("[00:01.00]我爱你")},
 		failing: {Lyrics: bt("[00:01.00]君の名は")},
-	}, func(lyrics, _, _ string) (string, error) {
+	}), func(lyrics, _, _ string) (string, error) {
 		asked[lyrics]++
 		if lyrics == "[00:01.00]君の名は" {
 			return "", errors.New("helper timed out")
@@ -89,9 +89,9 @@ func TestBackfillMissingRomaRemembersBarrenNotErrors(t *testing.T) {
 		t.Errorf("helper 出错的下一遍要再问,实问 %d 次", asked["[00:01.00]君の名は"])
 	}
 	enrichMu.Lock()
-	e := enrichCache[barren]
+	e := enrichCache.at(barren)
 	e.Lyrics = bt("[00:01.00]我爱你们")
-	enrichCache[barren] = e
+	enrichCache.set(barren, e)
 	enrichMu.Unlock()
 	backfillMissingRoma(context.Background())
 	if asked["[00:01.00]我爱你们"] != 1 {
@@ -102,16 +102,16 @@ func TestBackfillMissingRomaRemembersBarrenNotErrors(t *testing.T) {
 // 起 helper 期间正文被换掉的,算出来的读音不写回。
 func TestBackfillMissingRomaSkipsChangedLyrics(t *testing.T) {
 	const key = "A|changed|X"
-	withMissingRomaFixture(t, map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]我爱你")}}, func(string, string, string) (string, error) {
+	withMissingRomaFixture(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]我爱你")}}), func(string, string, string) (string, error) {
 		enrichMu.Lock()
-		e := enrichCache[key]
+		e := enrichCache.at(key)
 		e.Lyrics = bt("[00:01.00]你好")
-		enrichCache[key] = e
+		enrichCache.set(key, e)
 		enrichMu.Unlock()
 		return "[00:01.00]wǒ ài nǐ", nil
 	})
-	if n := backfillMissingRoma(context.Background()); n != 0 || !enrichCache[key].LyricsRoma.IsZero() {
-		t.Errorf("正文中途换了不该写回,实补 %d、读音 %q", n, enrichCache[key].LyricsRoma)
+	if n := backfillMissingRoma(context.Background()); n != 0 || !enrichCache.at(key).LyricsRoma.IsZero() {
+		t.Errorf("正文中途换了不该写回,实补 %d、读音 %q", n, enrichCache.at(key).LyricsRoma)
 	}
 }
 

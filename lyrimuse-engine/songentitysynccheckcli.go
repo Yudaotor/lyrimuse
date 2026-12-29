@@ -5,7 +5,6 @@ package main
 import (
 	"fmt"
 	"io"
-	"maps"
 	"sort"
 	"strings"
 	"time"
@@ -54,7 +53,7 @@ func (p songSimulatedPres) lookup(fallback func(string, enrichEntry) (enrichEntr
 // 写法成它的副本(songShareCopyManual);为 false 时其余写法换成代表那份(songShareCopyPinned:跟着校准、跟上重新匹配那种
 // 写法,出处记 song-entity-share)。别的手改原件、纯音乐不动,跟线上一样。改之前这条写法自己得来的那份(songOwnLyricsEntry)
 // 交给 keep。
-func songSimulateShareSync(b *songEntityBuild, entries map[string]enrichEntry, manual bool, now time.Time,
+func songSimulateShareSync(b *songEntityBuild, entries enrichMap, manual bool, now time.Time,
 	keep func(key string, own enrichEntry, synced string)) (groups, changed int) {
 	byRoot := map[int][]int{}
 	for i := range b.variants {
@@ -72,7 +71,7 @@ func songSimulateShareSync(b *songEntityBuild, entries map[string]enrichEntry, m
 		}
 		rep := ""
 		for _, m := range ms {
-			if e := entries[b.variants[m].key]; strings.TrimSpace(e.Lyrics.String()) != "" && !e.Instrumental {
+			if e := entries.at(b.variants[m].key); strings.TrimSpace(e.Lyrics.String()) != "" && !e.Instrumental {
 				rep = b.variants[m].key
 				break
 			}
@@ -80,16 +79,16 @@ func songSimulateShareSync(b *songEntityBuild, entries map[string]enrichEntry, m
 		if rep == "" {
 			continue
 		}
-		src := entries[rep]
+		src := entries.at(rep)
 		if manual && !src.ManualLyrics {
 			src.ManualLyrics = true
-			entries[rep] = src
+			entries.set(rep, src)
 		}
 		fp := songOffsetFingerprint(src.Lyrics.String(), src.LyricsYRC.String())
 		n := 0
 		for _, m := range ms {
 			k := b.variants[m].key
-			e := entries[k]
+			e := entries.at(k)
 			if k == rep || e.Instrumental || songShareManualOriginal(e) {
 				continue
 			}
@@ -102,7 +101,7 @@ func songSimulateShareSync(b *songEntityBuild, entries map[string]enrichEntry, m
 			} else {
 				songShareCopyPinned(&e, src, rep, now)
 			}
-			entries[k] = e
+			entries.set(k, e)
 			n++
 		}
 		if n > 0 {
@@ -117,10 +116,10 @@ func runSongEntitySyncCheck(src *songEntitySource, w io.Writer) {
 	now := time.Now()
 	saved := songSharePreOf
 	defer func() { songSharePreOf = saved }()
-	build := func(cache map[string]enrichEntry) (*songEntityBuild, *songEntityTableFile) {
+	build := func(cache enrichMap) (*songEntityBuild, *songEntityTableFile) {
 		s := *src
 		s.cache = cache
-		b := buildSongEntities(s.variants(songSortedKeys(cache)), s.splits, s.dir)
+		b := buildSongEntities(s.variants(cache.sortedKeys()), s.splits, s.dir)
 		return b, b.table(nil, nil, now)
 	}
 	b0, t0 := build(src.cache)
@@ -130,7 +129,7 @@ func runSongEntitySyncCheck(src *songEntitySource, w io.Writer) {
 		if manual {
 			name = "手改同步"
 		}
-		cache := maps.Clone(src.cache)
+		cache := src.cache.clone()
 		pres := songSimulatedPres{}
 		songSharePreOf = pres.lookup(saved)
 		groups, changed := songSimulateShareSync(b0, cache, manual, now, pres.keep)

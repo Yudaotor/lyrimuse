@@ -12,8 +12,8 @@ func TestAppleNamesDue(t *testing.T) {
 	link := func(id string) enrichEntry {
 		return enrichEntry{AppleURL: "https://music.apple.com/cn/album/x/1?i=" + id}
 	}
-	entries := map[string]enrichEntry{"a": link("30"), "b": link("10"), "c": link("10"), "d": link("20"), "e": {}, "f": link("50"),
-		"g": {PlayerSongIDs: map[string]string{appleMusicBundleID: "40"}}}
+	entries := enrichMapOf(map[string]enrichEntry{"a": link("30"), "b": link("10"), "c": link("10"), "d": link("20"), "e": {}, "f": link("50"),
+		"g": {PlayerSongIDs: map[string]string{appleMusicBundleID: "40"}}})
 	have := map[string]appleCatalogNames{
 		"20": {Checked: now.Add(-time.Hour).Unix(), Rated: true},
 		"30": {Checked: now.Add(-appleNamesRecheck - time.Hour).Unix(), Rated: true},

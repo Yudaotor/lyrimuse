@@ -43,7 +43,7 @@ func stripTranslationNotices(tr string) (string, bool) {
 func migrateTranslationNotices() {
 	enrichMu.Lock()
 	fixed := 0
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		tr, ok := stripTranslationNotices(e.LyricsTr.String())
 		if !ok {
 			continue
@@ -53,7 +53,7 @@ func migrateTranslationNotices() {
 			e.LyricsTrLang = ""
 			e.LyricsTrSource = ""
 		}
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		fixed++
 	}
 	if fixed > 0 {

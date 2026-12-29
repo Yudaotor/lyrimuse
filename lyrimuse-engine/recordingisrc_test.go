@@ -199,7 +199,7 @@ func TestISRCLookupParts(t *testing.T) {
 
 func TestISRCSweepJobs(t *testing.T) {
 	cn := "https://music.apple.com/cn/album/%E5%90%AC/1587171414?i=1587171823&uo=4"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"Khalil Fong|How It Feels|Wonderland": {AppleURL: "https://music.apple.com/us/album/how-it-feels/272875165?i=272875201&uo=4", DurationSecs: 223},
 		"方大同|听|JTW西游记":                        {AppleURL: cn, DurationSecs: 281.093, ISRCLookup: "apple:cn:1587171823"},
 		"Artist|Song|Album": {SpotifyTrackID: "7HuBDWi18s4aJM8UFnNheH", DurationSecs: 200,
@@ -211,7 +211,7 @@ func TestISRCSweepJobs(t *testing.T) {
 			Players: []string{appleMusicBundleID}},
 		"Artist|NoID|Album":   {AppleURL: "https://music.apple.com/us/album/x/123", DurationSecs: 200},
 		"Artist|Search|Album": {QQURL: "https://y.qq.com/n/ryqq/search?w=x"},
-	})
+	}))
 	enrichMu.Lock()
 	jobs := isrcSweepJobsLocked()
 	enrichMu.Unlock()
@@ -331,11 +331,11 @@ func TestRunISRCSweepJobs(t *testing.T) {
 
 func TestApplyISRCSweepResult(t *testing.T) {
 	apple := "https://music.apple.com/cn/album/%E5%90%AC/1587171414?i=1587171823&uo=4"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a": {AppleURL: apple, DurationSecs: 281.093, ISRCs: []string{"HKC382400008"}, SpotifyTrackID: "7HuBDWi18s4aJM8UFnNheH",
 			ISRCLookup: "spotify:7HuBDWi18s4aJM8UFnNheH"},
 		"b": {AppleURL: "https://music.apple.com/cn/album/x/1?i=2", DurationSecs: 200},
-	})
+	}))
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	partsA := []string{"apple:cn:1587171823", "spotify-local:7HuBDWi18s4aJM8UFnNheH"}
@@ -344,7 +344,7 @@ func TestApplyISRCSweepResult(t *testing.T) {
 	if !applyISRCSweepResultLocked(isrcSweepJob{key: "a", parts: partsA}, o) {
 		t.Fatal("id 没变时写回")
 	}
-	e := enrichCache["a"]
+	e := enrichCache.at("a")
 	if !reflect.DeepEqual(e.ISRCs, []string{"HKC382400008", "HKA351501001"}) ||
 		!reflect.DeepEqual(e.ISRCLevels, map[string]string{"HKC382400008": isrcLevelPlayer, "HKA351501001": isrcLevelVerified}) ||
 		e.ISRCLookup != "apple:cn:1587171823 spotify-local:7HuBDWi18s4aJM8UFnNheH" {
@@ -363,14 +363,14 @@ func TestApplyISRCSweepResult(t *testing.T) {
 		t.Error("什么都没做成(本机缓存没读到)不写")
 	}
 	if !applyISRCSweepResultLocked(isrcSweepJob{key: "b", parts: []string{"apple:cn:2"}}, isrcSweepOutcome{done: []string{"apple:cn:2"}, settled: true}) ||
-		enrichCache["b"].ISRCLookup != "apple:cn:2" || enrichCache["b"].ISRCs != nil {
-		t.Errorf("没取到 ISRC 也记成问过: %+v", enrichCache["b"])
+		enrichCache.at("b").ISRCLookup != "apple:cn:2" || enrichCache.at("b").ISRCs != nil {
+		t.Errorf("没取到 ISRC 也记成问过: %+v", enrichCache.at("b"))
 	}
 }
 
 func TestPlaybackISRCJob(t *testing.T) {
 	anchor := "https://music.apple.com/cn/album/x/1587171414?i=1587171823&uo=4"
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	savedInflight, savedTried := isrcPlaybackInflight, isrcPlaybackTried
 	isrcPlaybackInflight, isrcPlaybackTried = map[string]bool{}, map[string]time.Time{}
 	t.Cleanup(func() { isrcPlaybackInflight, isrcPlaybackTried = savedInflight, savedTried })
@@ -434,12 +434,12 @@ func TestPlaybackISRCJobSavesThisEntry(t *testing.T) {
 	} {
 		enrichMu.Lock()
 		enrichPendingKeys, isrcPlaybackInflight = map[string]uint64{}, map[string]bool{c.key: true}
-		enrichCache[c.key] = enrichEntry{DurationSecs: 256}
+		enrichCache.set(c.key, enrichEntry{DurationSecs: 256})
 		enrichMu.Unlock()
 		runPlaybackISRCJobWith(isrcSweepJob{key: c.key, amazonASIN: c.asin, readAmazon: true}, deps)
 		enrichMu.Lock()
 		_, pending := enrichPendingKeys[c.key]
-		isrcs := enrichCache[c.key].ISRCs
+		isrcs := enrichCache.at(c.key).ISRCs
 		enrichMu.Unlock()
 		if pending != c.want || (c.want && len(isrcs) != 1) {
 			t.Errorf("%s: 进待落盘 = %v(want %v), isrcs = %v", c.key, pending, c.want, isrcs)
@@ -493,8 +493,8 @@ func TestISRCFromAppleSong(t *testing.T) {
 }
 
 func TestEnrichEntryISRCFieldsRoundTrip(t *testing.T) {
-	in := map[string]enrichEntry{"a|b|c": {ISRCs: []string{"HKA351501001"}, ISRCLevels: map[string]string{"HKA351501001": isrcLevelPlayer},
-		ISRCLookup: "apple:cn:1587171823"}}
+	in := enrichMapOf(map[string]enrichEntry{"a|b|c": {ISRCs: []string{"HKA351501001"}, ISRCLevels: map[string]string{"HKA351501001": isrcLevelPlayer},
+		ISRCLookup: "apple:cn:1587171823"}})
 	raw, err := json.Marshal(in)
 	if err != nil {
 		t.Fatal(err)
@@ -503,7 +503,7 @@ func TestEnrichEntryISRCFieldsRoundTrip(t *testing.T) {
 		!strings.Contains(string(raw), `"isrc_levels":{"HKA351501001":"player"}`) {
 		t.Errorf("键名: %s", raw)
 	}
-	var back map[string]enrichEntry
+	var back enrichMap
 	if err := json.Unmarshal(raw, &back); err != nil || !reflect.DeepEqual(back, in) {
 		t.Errorf("往返: %+v err=%v", back, err)
 	}

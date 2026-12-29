@@ -37,9 +37,9 @@ func readBodyForTest(t *testing.T, key string) (enrichBody, os.FileInfo) {
 func TestSaveWritesLeanIndexAndBodies(t *testing.T) {
 	withTempIndexCache(t)
 	enrichMu.Lock()
-	enrichCache["a|t|b"] = enrichEntry{Lyrics: bt("[00:01.00]hi"), LyricsYRC: bt("[0,100](0,100,0)hi"), LyricsTr: bt("[00:01.00]你好"),
-		LyricsRoma: bt("[00:01.00]ni hao"), PlainLyrics: bt("hi"), CoverURL: "https://x/c.jpg", TS: 5}
-	enrichCache["empty|t|b"] = enrichEntry{TS: 6}
+	enrichCache.set("a|t|b", enrichEntry{Lyrics: bt("[00:01.00]hi"), LyricsYRC: bt("[0,100](0,100,0)hi"), LyricsTr: bt("[00:01.00]你好"),
+		LyricsRoma: bt("[00:01.00]ni hao"), PlainLyrics: bt("hi"), CoverURL: "https://x/c.jpg", TS: 5})
+	enrichCache.set("empty|t|b", enrichEntry{TS: 6})
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
@@ -53,18 +53,18 @@ func TestSaveWritesLeanIndexAndBodies(t *testing.T) {
 			t.Fatalf("index must not carry %s: %s", big, raw)
 		}
 	}
-	var idx map[string]enrichEntry
+	var idx enrichMap
 	if err := json.Unmarshal(raw, &idx); err != nil {
 		t.Fatal(err)
 	}
-	got := idx["a|t|b"]
+	got := idx.at("a|t|b")
 	if !got.Lyrics.IsZero() || got.CoverURL != "https://x/c.jpg" || got.BodyCRC == 0 {
 		t.Fatalf("index entry keeps metadata + body_crc, main lyrics only in the body file, got %+v", got)
 	}
 	if got.BodyFields != 128|1|2|4|8|32 {
 		t.Fatalf("body_fields = %d", got.BodyFields)
 	}
-	if idx["empty|t|b"].BodyCRC != 0 || idx["empty|t|b"].BodyFields != 0 {
+	if idx.at("empty|t|b").BodyCRC != 0 || idx.at("empty|t|b").BodyFields != 0 {
 		t.Fatal("entry without lyrics has no body_crc / body_fields")
 	}
 	body, _ := readBodyForTest(t, "a|t|b")
@@ -115,7 +115,7 @@ func TestEnrichBodyCRCMatchesApp(t *testing.T) {
 func TestRefreshRewritesOutdatedIndex(t *testing.T) {
 	withTempIndexCache(t)
 	enrichMu.Lock()
-	enrichCache["a|t|b"] = enrichEntry{Lyrics: bt("[00:01.00]one"), LyricsTr: bt("[00:01.00]壹"), TS: 1}
+	enrichCache.set("a|t|b", enrichEntry{Lyrics: bt("[00:01.00]one"), LyricsTr: bt("[00:01.00]壹"), TS: 1})
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
@@ -135,8 +135,8 @@ func TestRefreshRewritesOutdatedIndex(t *testing.T) {
 func TestBodiesRewrittenOnlyWhenChanged(t *testing.T) {
 	withTempIndexCache(t)
 	enrichMu.Lock()
-	enrichCache["a|t|b"] = enrichEntry{Lyrics: bt("[00:01.00]one"), TS: 1}
-	enrichCache["c|t|d"] = enrichEntry{Lyrics: bt("[00:01.00]two"), TS: 1}
+	enrichCache.set("a|t|b", enrichEntry{Lyrics: bt("[00:01.00]one"), TS: 1})
+	enrichCache.set("c|t|d", enrichEntry{Lyrics: bt("[00:01.00]two"), TS: 1})
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
@@ -150,9 +150,9 @@ func TestBodiesRewrittenOnlyWhenChanged(t *testing.T) {
 	// 只改 c 的正文、并模拟进程重启(校验值表清空,要从磁盘索引种回)。
 	enrichBodyCRCs = nil
 	enrichMu.Lock()
-	e := enrichCache["c|t|d"]
+	e := enrichCache.at("c|t|d")
 	e.LyricsTr = bt("[00:01.00]贰")
-	enrichCache["c|t|d"] = e
+	enrichCache.set("c|t|d", e)
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
@@ -171,14 +171,14 @@ func TestBodiesRewrittenOnlyWhenChanged(t *testing.T) {
 func TestRefreshEnrichIndexAtStartup(t *testing.T) {
 	withTempIndexCache(t)
 	enrichMu.Lock()
-	enrichCache["a|t|b"] = enrichEntry{Lyrics: bt("[00:01.00]one"), TS: 1}
-	enrichCache["gone|t|b"] = enrichEntry{Lyrics: bt("[00:01.00]bye"), TS: 1}
+	enrichCache.set("a|t|b", enrichEntry{Lyrics: bt("[00:01.00]one"), TS: 1})
+	enrichCache.set("gone|t|b", enrichEntry{Lyrics: bt("[00:01.00]bye"), TS: 1})
 	enrichDirty = true
 	enrichMu.Unlock()
 	saveEnrichCache()
 	os.Remove(enrichIndexPath())
 	enrichMu.Lock()
-	delete(enrichCache, "gone|t|b")
+	enrichCache.del("gone|t|b")
 	enrichMu.Unlock()
 
 	refreshEnrichIndexAtStartup()

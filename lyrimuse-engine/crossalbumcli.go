@@ -95,12 +95,9 @@ func runCrossAlbumReuseCLI(args []string) {
 	lyricsPinsPath = filepath.Join(cfgDir, clientName+"-lyrics-pins.json")
 	loadEnrichForMaintenance(cfgDir, *apply)
 	enrichMu.Lock()
-	snapshot := make(map[string]enrichEntry, len(enrichCache))
-	for k, v := range enrichCache {
-		snapshot[k] = v
-	}
+	snapshot := enrichCache.clone()
 	enrichMu.Unlock()
-	if len(snapshot) == 0 {
+	if snapshot.size() == 0 {
 		log.Fatalf("cross-album-reuse: enrich cache is empty or unreadable")
 	}
 
@@ -113,7 +110,7 @@ func runCrossAlbumReuseCLI(args []string) {
 	}
 
 	fmt.Printf("缓存 %d 条 · 同 artist|title 落在多专辑且时长差 ≤%.1fs 的组 %d 个 · 其中歌词有分歧 %d 个\n\n",
-		len(snapshot), *tolerance, len(groups), diverged)
+		snapshot.size(), *tolerance, len(groups), diverged)
 	for _, g := range groups {
 		if !g.diverged() && !*all {
 			continue
@@ -197,7 +194,7 @@ func applyCrossAlbumReuse(groups []crossAlbumGroup) (applied, skipped int) {
 			continue
 		}
 		best := g.bestMember()
-		src, ok := enrichCache[g.members[best].key]
+		src, ok := enrichCache.get(g.members[best].key)
 		if !ok || strings.TrimSpace(src.Lyrics.String()) == "" {
 			continue
 		}
@@ -205,7 +202,7 @@ func applyCrossAlbumReuse(groups []crossAlbumGroup) (applied, skipped int) {
 			if i == best {
 				continue
 			}
-			dst, ok := enrichCache[m.key]
+			dst, ok := enrichCache.get(m.key)
 			if !ok || dst.Lyrics.Equal(src.Lyrics) {
 				continue
 			}
@@ -245,7 +242,7 @@ func applyCrossAlbumReuse(groups []crossAlbumGroup) (applied, skipped int) {
 				// 换成一份只标明复用来源的最小记录。
 				dst.LyricsDecisionApplied = &lyricsDecision{Path: lyricsDecisionPathCrossAlbumReuse, ReusedFrom: g.members[best].key}
 			}
-			enrichCache[m.key] = dst
+			enrichCache.set(m.key, dst)
 			// saveEnrichCache() 在 enrichDirty 为 false 时直接 return —— 漏掉这一行的表现是
 			// 命令照常报"已复用 N 条"、磁盘上却什么都没变。守卫测试 TestApplyCLIsMarkEnrichDirty
 			// 扫的就是这个形状。
@@ -261,9 +258,9 @@ func applyCrossAlbumReuse(groups []crossAlbumGroup) (applied, skipped int) {
 // 组内切分:按时长升序,子组里**每个**成员跟子组第一个(最短的)那条差都在容差内。只跟上一个成员比是链式合并:
 // 200.0 / 201.9 / 203.8 秒三条会被连成一组,把 200 秒那份词写到差了 3.8 秒的那条上,比增量那一侧的 2 秒
 // 阈值宽得多,两边结论对不上。真的差到容差以上就各自成组,单成员的组没有复用对象,直接丢掉。
-func groupCrossAlbumCandidates(cache map[string]enrichEntry, tolerance float64) []crossAlbumGroup {
+func groupCrossAlbumCandidates(cache enrichMap, tolerance float64) []crossAlbumGroup {
 	byTitle := map[string][]crossAlbumMember{}
-	for key, e := range cache {
+	for key, e := range cache.all() {
 		if strings.TrimSpace(e.Lyrics.String()) == "" || e.DurationSecs <= 0 {
 			continue
 		}

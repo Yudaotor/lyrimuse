@@ -61,7 +61,7 @@ func TestRetryAndRescoreDoNotRomanizeUnderLock(t *testing.T) {
 		if strings.Contains(body, "e.maybeGenerateRoma()") {
 			t.Errorf("%s 在持锁时调了 maybeGenerateRoma(会起 helper 子进程)", fn)
 		}
-		pre, lock := strings.Index(body, "generatedRomaFor("), strings.Index(body, "e, ok := enrichCache[key]")
+		pre, lock := strings.Index(body, "generatedRomaFor("), strings.Index(body, "e, ok := enrichCache.get(key)")
 		if pre < 0 || lock < 0 || pre > lock || !strings.Contains(body, "e.applyPregeneratedRoma(preparedRoma)") {
 			t.Errorf("%s 要在上锁改条目之前算好罗马音、锁里只填", fn)
 		}

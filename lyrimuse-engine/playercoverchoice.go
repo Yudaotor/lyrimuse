@@ -276,7 +276,7 @@ func upgradeSmallDeviceCover(ctx context.Context, key, deviceCoverURL, artist, t
 		add(coverCandidate{url: playerCoverDisplayURL(c), source: "player", vouched: true})
 	}
 	enrichMu.Lock()
-	decision := enrichCache[key].LyricsDecision
+	decision := enrichCache.at(key).LyricsDecision
 	enrichMu.Unlock()
 	for _, c := range decisionCandidateCovers(key, decision) {
 		add(c)
@@ -293,7 +293,7 @@ func upgradeSmallDeviceCover(ctx context.Context, key, deviceCoverURL, artist, t
 	samePicture := chosen.url != ""
 	if !samePicture {
 		enrichMu.Lock()
-		cur := enrichCache[key]
+		cur := enrichCache.at(key)
 		enrichMu.Unlock()
 		own := playerCoverFor(ctx)
 		if own == "" {
@@ -313,14 +313,14 @@ func upgradeSmallDeviceCover(ctx context.Context, key, deviceCoverURL, artist, t
 		accent = dominantColor(ctx, cover)
 	}
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	// 这段时间里条目被删了、还在首次解析,或者封面已经换过了:不写。
 	if !ok || enrichProvisional[key] || e.CoverSource != "device" || e.CoverURL != deviceCoverURL {
 		enrichMu.Unlock()
 		return false
 	}
 	e.CoverURL, e.CoverSource, e.CoverAlbum, e.AccentColor = cover, chosen.source, album, accent
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichDirty = true
 	enrichMu.Unlock()
 	if cur := enrichPlayingKey.Load(); !coverSweepSaveDeferred(ctx) || (cur != nil && *cur == key) {

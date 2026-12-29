@@ -52,9 +52,9 @@ func TestRescoreKeepsSameShownLyrics(t *testing.T) {
 	run := func(title, current string, manual bool) enrichEntry {
 		key := enrichKey(artist, title, album)
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: {
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 			Lyrics: bt(current), LyricsSource: "deezer", LyricsScore: 900, LyricsScoringVersion: lyricsScoringVersion - 1,
-		}}
+		}})
 		enrichMu.Unlock()
 		if manual {
 			rescoreLyricsWith(withManualLyricSearch(context.Background()), key, artist, title, album, 180, lyricsRescoreOpts{manual: true})
@@ -63,7 +63,7 @@ func TestRescoreKeepsSameShownLyrics(t *testing.T) {
 		}
 		enrichMu.Lock()
 		defer enrichMu.Unlock()
-		return enrichCache[key]
+		return enrichCache.at(key)
 	}
 
 	e := run("Shown Same", shownSameBody, false)
@@ -92,15 +92,15 @@ func TestUpgradeRetryKeepsSameShownLyrics(t *testing.T) {
 	run := func(title, current string) enrichEntry {
 		key := enrichKey(artist, title, album)
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: {
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 			Lyrics: bt(current), LyricsSource: "kugou", LyricsScore: 10, LyricsScoringVersion: lyricsScoringVersion, LyricsScoringRevision: lyricsScoringRevision,
 			ResolvedDurationSecs: 150,
-		}}
+		}})
 		enrichMu.Unlock()
 		retryLyricsUpgrade(context.Background(), key, artist, title, album, 180, false)
 		enrichMu.Lock()
 		defer enrichMu.Unlock()
-		return enrichCache[key]
+		return enrichCache.at(key)
 	}
 
 	e := run("Upgrade Same", shownSameBody)

@@ -177,11 +177,11 @@ func TestNeteaseLinkFromPlayer(t *testing.T) {
 func TestMigrateNeteaseLinksFromPlayer(t *testing.T) {
 	withTempMigrationState(t)
 	const k = "林忆莲|至少还有你|属于我的林忆莲"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		k: {NeteaseURL: "https://music.163.com/song?id=256621", PlayerSongIDs: map[string]string{neteaseMusicBundleID: "256468"}, CoverSource: "qq"},
-	})
+	}))
 	migrateNeteaseLinksFromPlayer()
-	if e := enrichCache[k]; e.NeteaseURL != "https://music.163.com/song?id=256468" || e.CoverSource != "qq" {
+	if e := enrichCache.at(k); e.NeteaseURL != "https://music.163.com/song?id=256468" || e.CoverSource != "qq" {
 		t.Errorf("链接换成播放器报的那首,别的不动: %+v", e)
 	}
 	if !migrationDone(migrationNeteaseLinksFromPlayer, migrationNeteaseLinksFromPlayerVersion) {

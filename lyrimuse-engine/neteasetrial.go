@@ -102,13 +102,13 @@ func cachedFullDuration(artist, title, album string) float64 {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	key := enrichKey(artist, title, album)
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	if !ok {
 		alt, found := canonicalEnrichKey(key)
 		if !found {
 			return 0
 		}
-		e = enrichCache[alt]
+		e = enrichCache.at(alt)
 	}
 	return math.Max(e.DurationSecs, e.ResolvedDurationSecs)
 }

@@ -14,7 +14,7 @@ import (
 )
 
 // setUpSongShareTest:临时配置目录、缓存、歌词目录,开关按 on,pinned 这几条写法进校准名单。返回配置目录。
-func setUpSongShareTest(t *testing.T, entries map[string]enrichEntry, on bool, pinned ...string) string {
+func setUpSongShareTest(t *testing.T, entries enrichMap, on bool, pinned ...string) string {
 	t.Helper()
 	setUpEnrichEditTest(t, entries)
 	dir := filepath.Join(t.TempDir(), "cfg", clientName)
@@ -132,7 +132,7 @@ func TestSongShareFieldsCoverLyricsChoice(t *testing.T) {
 // 手改标记、记原件,覆盖前留底。直接改副本,它就成了原件。采纳候选(没锁定)同步出去的副本也不锁定。
 func TestSongShareManualEdit(t *testing.T) {
 	const a, b, c, d, e, f = "X|Song|A", "X|Song|B", "X|Song|C", "X|Song|D", "X|Song|E", "X|Other|F"
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		a: {Song: "s1", Lyrics: bt(songShareLRC("a")), LyricsSource: "qq"},
 		b: {Song: "s1", Lyrics: bt(songShareLRC("b")), LyricsYRC: bt("[0,500]b"), LyricsSource: "kugou", LyricsScore: 900,
 			LyricsDecisionApplied: &lyricsDecision{Path: lyricsDecisionPathRescore, Winner: "kugou"}},
@@ -140,13 +140,13 @@ func TestSongShareManualEdit(t *testing.T) {
 		d: {Song: "s1", Lyrics: bt(songShareLRC("d")), LyricsSource: "manual", ManualLyrics: true},
 		e: {Song: "s1", Instrumental: true},
 		f: {Song: "s2", Lyrics: bt(songShareLRC("f")), LyricsSource: "qq"},
-	}
+	})
 	setUpSongShareTest(t, entries, false, c)
 	applied := &lyricsDecision{Path: lyricsDecisionPathRescore, DecidedAt: 77, Winner: "kugou", DetailsExternal: true}
 	enrichMu.Lock()
-	eb := enrichCache[b]
+	eb := enrichCache.at(b)
 	eb.LyricsDecisionApplied = applied
-	enrichCache[b] = eb
+	enrichCache.set(b, eb)
 	enrichMu.Unlock()
 	if err := os.MkdirAll(decisionSidecarDir(), 0o755); err != nil {
 		t.Fatal(err)
@@ -183,7 +183,7 @@ func TestSongShareManualEdit(t *testing.T) {
 		t.Errorf("留底(当前歌词的出处连候选明细一起): %+v / %+v", pre, old)
 	}
 	for _, k := range []string{c, d, e, f} {
-		if got, _ := cacheEntry(t, k); !got.Lyrics.Equal(entries[k].Lyrics) || got.LyricsEntityOrigin != "" || hasPre(k) {
+		if got, _ := cacheEntry(t, k); !got.Lyrics.Equal(entries.at(k).Lyrics) || got.LyricsEntityOrigin != "" || hasPre(k) {
 			t.Errorf("%s 不该动: %+v", k, got)
 		}
 	}
@@ -209,7 +209,7 @@ func TestSongShareManualEdit(t *testing.T) {
 	}
 	const g = "X|Other|G"
 	enrichMu.Lock()
-	enrichCache[g] = enrichEntry{Song: "s2", Lyrics: bt(songShareLRC("g")), LyricsSource: "kuwo"}
+	enrichCache.set(g, enrichEntry{Song: "s2", Lyrics: bt(songShareLRC("g")), LyricsSource: "kuwo"})
 	enrichMu.Unlock()
 	res = applyEnrichEdit(enrichEditRequest{ID: "p2", Op: "save_edit", Key: f, Lyrics: picked, Source: "qq", FromManualPick: true, YRC: strPtr("")})
 	if got, _ := cacheEntry(t, g); !res.OK || !got.Lyrics.EqualString(picked) || got.ManualLyrics || !songSharePickHeld(got) || got.LyricsEntityOrigin != f {
@@ -222,10 +222,10 @@ func TestSongShareManualEdit(t *testing.T) {
 func TestShareManualLocked(t *testing.T) {
 	now := time.Unix(2_000_000, 0)
 	m, old := songShareLRC("m"), songShareLRC("old")
-	run := func(t *testing.T, entries map[string]enrichEntry) ([]string, bool) {
+	run := func(t *testing.T, entries enrichMap) ([]string, bool) {
 		t.Helper()
-		keys := make([]string, 0, len(entries))
-		for k := range entries {
+		keys := make([]string, 0, entries.size())
+		for k := range entries.keys() {
 			keys = append(keys, k)
 		}
 		sort.Strings(keys)
@@ -236,12 +236,12 @@ func TestShareManualLocked(t *testing.T) {
 	}
 
 	t.Run("one", func(t *testing.T) {
-		setUpSongShareTest(t, map[string]enrichEntry{
+		setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 			"k1": {Lyrics: bt(m), ManualLyrics: true, LyricsSource: "manual"},
 			"k2": {Lyrics: bt(songShareLRC("auto")), LyricsSource: "qq"},
 			"k3": {Lyrics: bt(old), ManualLyrics: true, LyricsEntityOrigin: "k1"},
-		}, true)
-		changed, conflict := run(t, map[string]enrichEntry{"k1": {}, "k2": {}, "k3": {}})
+		}), true)
+		changed, conflict := run(t, enrichMapOf(map[string]enrichEntry{"k1": {}, "k2": {}, "k3": {}}))
 		if conflict || !slices.Equal(changed, []string{"k2", "k3"}) {
 			t.Fatalf("changed=%v conflict=%v", changed, conflict)
 		}
@@ -250,16 +250,16 @@ func TestShareManualLocked(t *testing.T) {
 				t.Errorf("%s: %+v", k, got)
 			}
 		}
-		if again, _ := run(t, map[string]enrichEntry{"k1": {}, "k2": {}, "k3": {}}); len(again) != 0 {
+		if again, _ := run(t, enrichMapOf(map[string]enrichEntry{"k1": {}, "k2": {}, "k3": {}})); len(again) != 0 {
 			t.Errorf("已经是副本的不再动: %v", again)
 		}
 		m2 := songShareLRC("m2")
 		enrichMu.Lock()
-		e := enrichCache["k1"]
+		e := enrichCache.at("k1")
 		e.Lyrics = bt(m2)
-		enrichCache["k1"] = e
+		enrichCache.set("k1", e)
 		enrichMu.Unlock()
-		if again, _ := run(t, map[string]enrichEntry{"k1": {}, "k2": {}, "k3": {}}); !slices.Equal(again, []string{"k2", "k3"}) {
+		if again, _ := run(t, enrichMapOf(map[string]enrichEntry{"k1": {}, "k2": {}, "k3": {}})); !slices.Equal(again, []string{"k2", "k3"}) {
 			t.Fatalf("原件改了,副本跟着: %v", again)
 		}
 		if p, first := readPreEntry(t, "k2"); !first.Lyrics.EqualString(songShareLRC("auto")) || p.Synced != songOffsetFingerprint(m2, "") {
@@ -268,36 +268,36 @@ func TestShareManualLocked(t *testing.T) {
 	})
 
 	t.Run("stale pick", func(t *testing.T) {
-		setUpSongShareTest(t, map[string]enrichEntry{
+		setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 			"k1": {Lyrics: bt(songShareLRC("auto")), ManualPickSHA: manualPickFingerprint(old), LyricsSource: "qq"},
 			"k2": {Lyrics: bt(songShareLRC("other")), LyricsSource: "kugou"},
-		}, true)
-		if changed, conflict := run(t, map[string]enrichEntry{"k1": {}, "k2": {}}); conflict || len(changed) != 0 {
+		}), true)
+		if changed, conflict := run(t, enrichMapOf(map[string]enrichEntry{"k1": {}, "k2": {}})); conflict || len(changed) != 0 {
 			t.Fatalf("采纳的那份已经不在了,不算原件: changed=%v conflict=%v", changed, conflict)
 		}
 	})
 
 	t.Run("conflict", func(t *testing.T) {
-		setUpSongShareTest(t, map[string]enrichEntry{
+		setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 			"k1": {Lyrics: bt(m), ManualLyrics: true},
 			"k2": {Lyrics: bt(old), ManualLyrics: true},
 			"k3": {Lyrics: bt(songShareLRC("auto"))},
-		}, true)
-		if changed, conflict := run(t, map[string]enrichEntry{"k1": {}, "k2": {}, "k3": {}}); !conflict || len(changed) != 0 {
+		}), true)
+		if changed, conflict := run(t, enrichMapOf(map[string]enrichEntry{"k1": {}, "k2": {}, "k3": {}})); !conflict || len(changed) != 0 {
 			t.Fatalf("changed=%v conflict=%v", changed, conflict)
 		}
 	})
 
 	t.Run("promote", func(t *testing.T) {
-		setUpSongShareTest(t, map[string]enrichEntry{
+		setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 			"k2": {Lyrics: bt(m), ManualLyrics: true, LyricsEntityOrigin: "k1"},
 			"k3": {Lyrics: bt(m), ManualLyrics: true, LyricsEntityOrigin: "k1"},
 			"k4": {Lyrics: bt(songShareLRC("auto"))},
-		}, true)
+		}), true)
 		if _, err := writeSongSharePre("k2", enrichEntry{Lyrics: bt(old)}, songOffsetFingerprint(m, ""), now); err != nil {
 			t.Fatal(err)
 		}
-		changed, _ := run(t, map[string]enrichEntry{"k2": {}, "k3": {}, "k4": {}})
+		changed, _ := run(t, enrichMapOf(map[string]enrichEntry{"k2": {}, "k3": {}, "k4": {}}))
 		if !slices.Equal(changed, []string{"k2", "k3", "k4"}) {
 			t.Fatalf("changed=%v", changed)
 		}
@@ -312,18 +312,18 @@ func TestShareManualLocked(t *testing.T) {
 	})
 
 	t.Run("release", func(t *testing.T) {
-		setUpSongShareTest(t, map[string]enrichEntry{
+		setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 			"k1": {Lyrics: bt(songShareLRC("rematched")), LyricsSource: "qq"},
 			"k2": {Lyrics: bt(m), ManualLyrics: true, LyricsEntityOrigin: "k1"},
 			"k3": {Lyrics: bt(m), ManualLyrics: true, ManualPickSHA: manualPickFingerprint(m), LyricsEntityOrigin: "k1"},
 			"k4": {Lyrics: bt(songShareLRC("since")), ManualLyrics: true, LyricsEntityOrigin: "k1"},
-		}, true)
+		}), true)
 		for _, k := range []string{"k2", "k4"} {
 			if _, err := writeSongSharePre(k, enrichEntry{Lyrics: bt(old), LyricsSource: "kugou"}, songOffsetFingerprint(m, ""), now); err != nil {
 				t.Fatal(err)
 			}
 		}
-		changed, _ := run(t, map[string]enrichEntry{"k1": {}, "k2": {}, "k3": {}, "k4": {}})
+		changed, _ := run(t, enrichMapOf(map[string]enrichEntry{"k1": {}, "k2": {}, "k3": {}, "k4": {}}))
 		if !slices.Equal(changed, []string{"k2", "k3", "k4"}) {
 			t.Fatalf("changed=%v", changed)
 		}
@@ -348,14 +348,14 @@ func TestApplyShareRound(t *testing.T) {
 	now := time.Unix(3_000_000, 0)
 	champ := songShareLRC("champ")
 	keys := []string{"G|Song|1", "G|Song|2", "G|Song|3", "G|Song|4"}
-	entries := func() map[string]enrichEntry {
-		return map[string]enrichEntry{
+	entries := func() enrichMap {
+		return enrichMapOf(map[string]enrichEntry{
 			keys[0]: {Song: "s", Lyrics: bt(songShareLRC("a")), LyricsSource: "qq",
 				LyricsDecision: &lyricsDecision{Path: lyricsDecisionPathFirstResolve, DecidedAt: 100, Winner: "qq"}},
 			keys[1]: {Song: "s", Lyrics: bt(songShareLRC("n")), LyricsSource: "netease"},
 			keys[2]: {Song: "s", LyricsDecision: &lyricsDecision{Path: lyricsDecisionPathFirstResolve, DecidedAt: 100}},
 			keys[3]: {Song: "s", Lyrics: bt(songShareLRC("k")), LyricsSource: "kuwo"},
-		}
+		})
 	}
 	own := []*songPlanLyrics{{}, {native: true}, nil, {}}
 	round := songShareRound{
@@ -370,7 +370,7 @@ func TestApplyShareRound(t *testing.T) {
 		defer enrichMu.Unlock()
 		out := make([]enrichEntry, len(keys))
 		for i, k := range keys {
-			out[i] = enrichCache[k]
+			out[i] = enrichCache.at(k)
 		}
 		return out
 	}
@@ -408,7 +408,7 @@ func TestApplyShareRound(t *testing.T) {
 		}
 	}
 	for _, k := range []string{keys[1], keys[3]} {
-		if got, _ := cacheEntry(t, k); !got.Lyrics.Equal(entries()[k].Lyrics) || hasPre(k) {
+		if got, _ := cacheEntry(t, k); !got.Lyrics.Equal(entries().at(k).Lyrics) || hasPre(k) {
 			t.Errorf("%s 留着: %+v", k, got)
 		}
 	}
@@ -499,12 +499,12 @@ func TestSongShareStateDue(t *testing.T) {
 func TestRevertSongEntityShare(t *testing.T) {
 	now := time.Unix(5_000_000, 0)
 	synced, later := songShareLRC("synced"), songShareLRC("later")
-	dir := setUpSongShareTest(t, map[string]enrichEntry{
+	dir := setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"r1": {Lyrics: bt(synced), ManualLyrics: true, LyricsEntityOrigin: "r0", LyricsSource: "manual"},
 		"r2": {Lyrics: bt(later), LyricsSource: "qq"},
 		"r3": {Lyrics: bt(synced), ManualLyrics: true, LyricsEntityOrigin: "r0"},
 		"r4": {Lyrics: bt(songShareLRC("plain")), LyricsSource: "qq"},
-	}, false)
+	}), false)
 	for _, k := range []string{"r1", "r2"} {
 		if _, err := writeSongSharePre(k, enrichEntry{Lyrics: bt(songShareLRC("orig-" + k)), LyricsSource: "kugou", LyricsScore: 800},
 			songOffsetFingerprint(synced, ""), now); err != nil {
@@ -553,7 +553,7 @@ func TestRevertSongEntityShare(t *testing.T) {
 // 也不搜;开关中途关掉停在两组之间;关掉之后那一步把同步过的恢复回去。
 func TestSongEntitySharePass(t *testing.T) {
 	champ := songShareLRC("champ")
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"A|Song|One":   {DurationSecs: 200, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(songShareLRC("a1")), LyricsSource: "qq"},
 		"A|Song|Two":   {DurationSecs: 200.2, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(songShareLRC("a2")), LyricsSource: "kugou"},
 		"A|Song|Three": {DurationSecs: 200.1, ISRCs: []string{"USAAA1100001"}},
@@ -561,7 +561,7 @@ func TestSongEntitySharePass(t *testing.T) {
 		"B|Tune|Two":   {DurationSecs: 180.1, ISRCs: []string{"USAAA1100002"}, Lyrics: bt(songShareLRC("b2")), LyricsSource: "kuwo"},
 		"C|Air|One":    {DurationSecs: 150, ISRCs: []string{"USAAA1100003"}, Lyrics: bt(songShareLRC("m")), LyricsSource: "manual", ManualLyrics: true},
 		"C|Air|Two":    {DurationSecs: 150.1, ISRCs: []string{"USAAA1100003"}, Lyrics: bt(songShareLRC("c2")), LyricsSource: "qq"},
-	}
+	})
 	dir := setUpSongShareTest(t, entries, true)
 	savedSearch, savedWait := searchShareRound, songShareWait
 	t.Cleanup(func() { searchShareRound, songShareWait = savedSearch, savedWait })
@@ -621,12 +621,12 @@ func TestSongEntitySharePass(t *testing.T) {
 	}
 
 	enrichMu.Lock()
-	e := enrichCache["B|Tune|Two"]
+	e := enrichCache.at("B|Tune|Two")
 	e.Lyrics = bt(songShareLRC("b3"))
-	enrichCache["B|Tune|Two"] = e
-	e = enrichCache["A|Song|Two"]
+	enrichCache.set("B|Tune|Two", e)
+	e = enrichCache.at("A|Song|Two")
 	e.Lyrics = bt(songShareLRC("a9"))
-	enrichCache["A|Song|Two"] = e
+	enrichCache.set("A|Song|Two", e)
 	enrichMu.Unlock()
 	searched = nil
 	searchShareRound = func(_ context.Context, key, artist, title, album string, dur float64) songShareRound {
@@ -675,10 +675,10 @@ func TestImportClearsEntityOrigin(t *testing.T) {
 	})
 	enrichMu.Lock()
 	setLyricsDir(dir)
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		edited: {Lyrics: bt("[00:01.00]synced"), LyricsEntityOrigin: "A|B|X"},
 		kept:   {Lyrics: bt("[00:01.00]same"), LyricsTr: bt("[00:01.00]旧译文"), LyricsEntityOrigin: "A|B|X"},
-	}
+	})
 	enrichMu.Unlock()
 	importLyricsFromOpts(dir, false, false)
 	if got, _ := cacheEntry(t, edited); !got.Lyrics.EqualString("[00:01.00]edited") || got.LyricsEntityOrigin != "" {
@@ -691,7 +691,7 @@ func TestImportClearsEntityOrigin(t *testing.T) {
 
 // 常驻进程启动时清掉缓存里已经没有的写法的留底,还在的留着。
 func TestStartupSweepsOrphanSongSharePre(t *testing.T) {
-	setUpSongShareTest(t, map[string]enrichEntry{"live": {Lyrics: bt(songShareLRC("l"))}}, true)
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{"live": {Lyrics: bt(songShareLRC("l"))}}), true)
 	enrichMu.Lock()
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -712,11 +712,11 @@ func TestStartupSweepsOrphanSongSharePre(t *testing.T) {
 
 // 手改只同步到同一个共享组:同一首歌别的共享组(只靠检索 id、只算计数连着的)不跟。
 func TestManualSyncStaysInShareGroup(t *testing.T) {
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|One":   {Song: "s_000000000001", Lyrics: bt(songShareLRC("a")), LyricsSource: "qq"},
 		"A|Song|Two":   {Song: "s_000000000001", Lyrics: bt(songShareLRC("a")), LyricsSource: "qq"},
 		"A|Song|Three": {Song: "s_000000000001", SongShare: 1, Lyrics: bt(songShareLRC("c")), LyricsSource: "kugou"},
-	}, true)
+	}), true)
 	fixed := songShareLRC("fixed")
 	res := applyEnrichEdit(enrichEditRequest{ID: "r", Op: "save_edit", Key: "A|Song|One", Lyrics: fixed, Source: "manual", MarkManual: true, YRC: strPtr("")})
 	if !res.OK || res.Changed != 2 {
@@ -737,12 +737,12 @@ func TestShareManualPassPerShareGroup(t *testing.T) {
 	copyOf := func() enrichEntry {
 		return enrichEntry{Song: "s_000000000001", Lyrics: bt(fixed), LyricsSource: "manual", ManualLyrics: true, LyricsEntityOrigin: "A|Song|One"}
 	}
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|One":   {Song: "s_000000000001", Lyrics: bt(fixed), LyricsSource: "manual", ManualLyrics: true},
 		"A|Song|Two":   {Song: "s_000000000001", Lyrics: bt(songShareLRC("b")), LyricsSource: "qq"},
 		"A|Song|Three": copyOf(),
 		"A|Song|Four":  copyOf(),
-	}, true)
+	}), true)
 	now := time.Unix(6_000_000, 0)
 	for k, old := range map[string]string{"A|Song|Three": "c", "A|Song|Four": "d"} {
 		if _, err := writeSongSharePre(k, enrichEntry{Song: "s_000000000001", Lyrics: bt(songShareLRC(old)), LyricsSource: "kugou"}, songOffsetFingerprint(fixed, ""), now); err != nil {
@@ -784,9 +784,9 @@ func TestShareGroupsSkipOnlyManualGroup(t *testing.T) {
 // 跟着校准那一轮也只跳过有手改的组:同一首歌另一组里钉着的那份照样带着组里其余写法。
 func TestSharePinnedPassSkipsOnlyManualGroup(t *testing.T) {
 	keys := []string{"A|Song|One", "A|Song|Two", "A|Song|Three", "A|Song|Four"}
-	entries := map[string]enrichEntry{}
+	entries := newEnrichMap(0)
 	for i, k := range keys {
-		entries[k] = enrichEntry{Song: "s_000000000001", Lyrics: bt(songShareLRC(k)), LyricsSource: "qq", ManualLyrics: i == 0}
+		entries.set(k, enrichEntry{Song: "s_000000000001", Lyrics: bt(songShareLRC(k)), LyricsSource: "qq", ManualLyrics: i == 0})
 	}
 	setUpSongShareTest(t, entries, true, "A|Song|Three")
 	b := &songEntityBuild{clusters: [][]int{{0, 1, 2, 3}}, shareOf: []int{0, 0, 2, 2}}
@@ -808,11 +808,11 @@ func TestSharePinnedPassSkipsOnlyManualGroup(t *testing.T) {
 
 // 删掉、清空条目时同步留底跟着删:不然这条写法再放回来又被同步时沿用删之前那份,恢复成删掉的旧词。
 func TestDeleteAndClearDropSongSharePre(t *testing.T) {
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"a|x|1": {Lyrics: bt(songShareLRC("a"))},
 		"b|x|1": {Lyrics: bt(songShareLRC("b"))},
 		"c|x|1": {Lyrics: bt(songShareLRC("c"))},
-	}, true)
+	}), true)
 	now := time.Unix(6_000_000, 0)
 	for _, k := range []string{"a|x|1", "b|x|1", "c|x|1"} {
 		if _, err := writeSongSharePre(k, enrichEntry{Lyrics: bt("old")}, "fp", now); err != nil {
@@ -835,10 +835,10 @@ func TestDeleteAndClearDropSongSharePre(t *testing.T) {
 
 // 组里有写法正在被别的任务处理:这一轮不搜、不改,下一轮再来。
 func TestShareGroupSkipsInflight(t *testing.T) {
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"A|Song|One": {DurationSecs: 200, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(songShareLRC("a1")), LyricsSource: "qq"},
 		"A|Song|Two": {DurationSecs: 200.2, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(songShareLRC("a2")), LyricsSource: "kugou"},
-	}
+	})
 	setUpSongShareTest(t, entries, true)
 	saved := searchShareRound
 	t.Cleanup(func() { searchShareRound = saved })
@@ -847,7 +847,7 @@ func TestShareGroupSkipsInflight(t *testing.T) {
 		calls++
 		return songShareRound{reached: true}
 	}
-	vs := []songVariant{songTestVariant("A|Song|One", entries["A|Song|One"], nil), songTestVariant("A|Song|Two", entries["A|Song|Two"], nil)}
+	vs := []songVariant{songTestVariant("A|Song|One", entries.at("A|Song|One"), nil), songTestVariant("A|Song|Two", entries.at("A|Song|Two"), nil)}
 	b, _ := songTestBuild(t, vs, nil)
 	own := []*songPlanLyrics{b.songPlanLyricsOf(0, nil), b.songPlanLyricsOf(1, nil)}
 	enrichMu.Lock()
@@ -870,10 +870,10 @@ func TestShareGroupSkipsInflight(t *testing.T) {
 
 // 第一次同步之前的整份备份做不成,这一轮什么都不同步。
 func TestSongEntitySharePassNeedsFullBackup(t *testing.T) {
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"C|Air|One": {DurationSecs: 150, ISRCs: []string{"USAAA1100003"}, Lyrics: bt(songShareLRC("m")), LyricsSource: "manual", ManualLyrics: true},
 		"C|Air|Two": {DurationSecs: 150.1, ISRCs: []string{"USAAA1100003"}, Lyrics: bt(songShareLRC("c2")), LyricsSource: "qq"},
-	}
+	})
 	dir := setUpSongShareTest(t, entries, true)
 	if err := os.WriteFile(filepath.Join(dir, "backups"), nil, 0o600); err != nil {
 		t.Fatal(err)
@@ -911,7 +911,7 @@ func writeSongSharePins(t *testing.T, content map[string]string) {
 // 都不跟。跟着换过来的写法后台不再自动换词,开关关掉就不护着、按留底恢复。组里有校准的都不搜。
 func TestSharePinnedPass(t *testing.T) {
 	p1, p5 := songShareLRC("p1"), songShareLRC("p5")
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"P|Song|One":   {DurationSecs: 200, ISRCs: []string{"USAAA1100010"}, Lyrics: bt(p1), LyricsSource: "qq"},
 		"P|Song|Two":   {DurationSecs: 200.1, ISRCs: []string{"USAAA1100010"}, Lyrics: bt(songShareLRC("p2")), LyricsSource: "kugou"},
 		"P|Song|Three": {DurationSecs: 200.2, ISRCs: []string{"USAAA1100010"}},
@@ -932,7 +932,7 @@ func TestSharePinnedPass(t *testing.T) {
 		"N|Two|Four":   {DurationSecs: 110.3, ISRCs: []string{"USAAA1100014"}, Lyrics: bt(songShareLRC("n4")), LyricsSource: "kuwo"},
 		"E|Mt|One":     {DurationSecs: 100, ISRCs: []string{"USAAA1100015"}, Lyrics: bt(songShareLRC("e1")), LyricsSource: "qq"},
 		"E|Mt|Two":     {DurationSecs: 100.1, ISRCs: []string{"USAAA1100015"}},
-	}
+	})
 	setUpSongShareTest(t, entries, true)
 	fp1 := songOffsetFingerprint(p1, "")
 	writeSongSharePins(t, map[string]string{
@@ -975,7 +975,7 @@ func TestSharePinnedPass(t *testing.T) {
 		"R|Air|Three": "两份不同的校准", "M|Hit|Two": "钉着", "P|Song|Six": "自己钉着、校准对着别的歌词",
 		"N|Two|Four": "两份手改不替用户选,校准那组也不跟", "E|Mt|Two": "钉着的没记校准对着哪份歌词",
 	} {
-		if got, _ := cacheEntry(t, k); !got.Lyrics.Equal(entries[k].Lyrics) || hasPre(k) {
+		if got, _ := cacheEntry(t, k); !got.Lyrics.Equal(entries.at(k).Lyrics) || hasPre(k) {
 			t.Errorf("%s(%s)不动: %+v", k, why, got)
 		}
 	}
@@ -985,7 +985,7 @@ func TestSharePinnedPass(t *testing.T) {
 
 	enrichMu.Lock()
 	calibrated := map[string]bool{}
-	for k := range entries {
+	for k := range entries.keys() {
 		calibrated[k] = calibratedNow(k)
 	}
 	enrichMu.Unlock()
@@ -1025,7 +1025,7 @@ func TestSharePinnedPass(t *testing.T) {
 // 跟着校准换词写回前持锁核对:建表之后校准那条的歌词变了,整组不动;某条写法的歌词变了,只跳过它。
 func TestSharePinnedGroupLiveChecks(t *testing.T) {
 	p1 := songShareLRC("p1")
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"P|Song|One":   {Song: "s", Lyrics: bt(p1), LyricsSource: "qq"},
 		"P|Song|Two":   {Song: "s", Lyrics: bt(songShareLRC("p2")), LyricsSource: "kugou"},
 		"P|Song|Three": {Song: "s", Lyrics: bt(songShareLRC("p3")), LyricsSource: "kuwo"},
@@ -1033,10 +1033,10 @@ func TestSharePinnedGroupLiveChecks(t *testing.T) {
 		"P|Song|Five":  {Song: "s", Lyrics: bt(songShareLRC("p5")), LyricsSource: "qq"},
 		"P|Song|Six":   {Song: "s", Lyrics: bt(songShareLRC("p6")), LyricsSource: "qq"},
 		"P|Song|Seven": {Song: "s", Lyrics: bt(songShareLRC("p7")), LyricsSource: "qq"},
-	}
+	})
 	setUpSongShareTest(t, entries, true)
 	var vs []songVariant
-	for k, e := range entries {
+	for k, e := range entries.all() {
 		vs = append(vs, songTestVariant(k, e, nil))
 	}
 	b, _ := songTestBuild(t, vs, nil)
@@ -1049,9 +1049,9 @@ func TestSharePinnedGroupLiveChecks(t *testing.T) {
 	content := map[string]string{"P|Song|One": songOffsetFingerprint(p1, "")}
 	edit := func(k string, f func(*enrichEntry)) {
 		enrichMu.Lock()
-		e := enrichCache[k]
+		e := enrichCache.at(k)
 		f(&e)
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		enrichMu.Unlock()
 	}
 	setLyrics := func(k, lyrics string) { edit(k, func(e *enrichEntry) { e.Lyrics = bt(lyrics) }) }
@@ -1101,7 +1101,7 @@ func TestLyricsCalibratedGatesWired(t *testing.T) {
 // 没有实体 id 的写法不读穿,也就不护着跟它歌词相同的写法。
 func TestSongShareCalibrationsNeedEntity(t *testing.T) {
 	x := songShareLRC("x")
-	setUpSongShareTest(t, map[string]enrichEntry{"X|A|1": {Lyrics: bt(x)}, "X|A|2": {Lyrics: bt(x)}}, true)
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{"X|A|1": {Lyrics: bt(x)}, "X|A|2": {Lyrics: bt(x)}}), true)
 	writeSongSharePins(t, map[string]string{"X|A|1": songOffsetFingerprint(x, "")})
 	enrichMu.Lock()
 	own, other := calibratedNow("X|A|1"), calibratedNow("X|A|2")
@@ -1117,15 +1117,15 @@ func TestSharePassKeepsInheritedCalibration(t *testing.T) {
 	lrc, other, champ := songTestLRC(1000, words), songShareLRC("other"), songShareLRC("champ")
 	ne := "https://music.163.com/song?id=42"
 	reg := map[string]string{"netease_song:42": "Tune"}
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"Singer|Tune|One":   {Song: "s", NeteaseURL: ne, Lyrics: bt(lrc), LyricsSource: "qq"},
 		"Singer|Tune|Two":   {Song: "s", DurationSecs: 300, NeteaseURL: ne, ISRCs: []string{"HKA351501001"}, Lyrics: bt(lrc), LyricsSource: "qq"},
 		"Singer|Tune|Three": {Song: "s", DurationSecs: 300.1, ISRCs: []string{"HKA351501001"}, Lyrics: bt(other), LyricsSource: "kugou"},
-	}
+	})
 	setUpSongShareTest(t, entries, true)
 	writeSongSharePins(t, map[string]string{"Singer|Tune|One": songOffsetFingerprint(lrc, "")})
 	var vs []songVariant
-	for k, e := range entries {
+	for k, e := range entries.all() {
 		vs = append(vs, songTestVariant(k, e, reg))
 	}
 	b, _ := songTestBuild(t, vs, nil)
@@ -1171,14 +1171,14 @@ func TestSongEntityEvidenceUsesOwnLyricsOfSyncedCopies(t *testing.T) {
 	own := enrichEntry{DurationSecs: 281.093, Lyrics: bt(lb), LyricsSource: "kugou", ResolvedDurationSecs: 281.093}
 	synced := enrichEntry{DurationSecs: 281.093, Lyrics: bt(la), LyricsSource: "kuwo", ResolvedDurationSecs: 281,
 		LyricsDecisionApplied: &lyricsDecision{Path: lyricsDecisionPathSongEntityShare, ReusedFrom: ka}}
-	cache := map[string]enrichEntry{
+	cache := enrichMapOf(map[string]enrichEntry{
 		ka: {DurationSecs: 281, Lyrics: bt(la), LyricsSource: "kuwo", ResolvedDurationSecs: 281},
 		kb: synced,
-	}
+	})
 	setUpSongShareTest(t, cache, true)
 	build := func() *songEntityBuild {
 		src := &songEntitySource{cache: cache}
-		return buildSongEntities(src.variants(songSortedKeys(cache)), nil, "")
+		return buildSongEntities(src.variants(cache.sortedKeys()), nil, "")
 	}
 	together := func(b *songEntityBuild) bool {
 		return b.entityOf[0] == b.entityOf[1] && b.shareOf[0] == b.shareOf[1]
@@ -1194,7 +1194,7 @@ func TestSongEntityEvidenceUsesOwnLyricsOfSyncedCopies(t *testing.T) {
 	}
 	changed := synced
 	changed.Lyrics = bt(la + "[05:10.00]own later edit line\n")
-	cache[kb] = changed
+	cache.set(kb, changed)
 	if b := build(); !changed.Lyrics.EqualString(b.variants[1].evLyrics.String()) {
 		t.Errorf("之后自己又换过词,按现在这份算: %q", b.variants[1].evLyrics)
 	}
@@ -1214,10 +1214,10 @@ func TestManualSyncStableAcrossRebuilds(t *testing.T) {
 	searchShareRound = func(_ context.Context, key, artist, title, album string, dur float64) songShareRound {
 		return songShareRound{shareEvalRound: shareEvalRound{Key: key, Artist: artist, Title: title, Album: album, Duration: dur}, reached: true}
 	}
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		ka: {DurationSecs: 281, Lyrics: bt(la), LyricsSource: "kuwo", ResolvedDurationSecs: 281},
 		kb: {DurationSecs: 281.093, Lyrics: bt(la + "[05:00.00]extra closing line here\n"), LyricsSource: "kugou", ResolvedDurationSecs: 281.093},
-	}, true)
+	}), true)
 	ctx := context.Background()
 	runSongEntitySharePass(ctx, rebuildSongEntityTable(time.Now()))
 	if got, _ := cacheEntry(t, kb); got.Song == "" {
@@ -1236,7 +1236,7 @@ func TestManualSyncStableAcrossRebuilds(t *testing.T) {
 
 // 翻转保险:同步这一层在一个小时里自动改同一条写法到了上限,这个进程里不再自动改它;别的写法不受影响,过了窗口的旧记录不算。
 func TestSongShareFlapGuard(t *testing.T) {
-	setUpSongShareTest(t, nil, true)
+	setUpSongShareTest(t, enrichMap{}, true)
 	t0 := time.Unix(6_000_000, 0)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
@@ -1262,10 +1262,10 @@ func TestSongShareFlapGuard(t *testing.T) {
 // 翻转保险接在建表之后那一轮上:一条副本被自动改写到上限之后,那一轮不再改它;用户自己的保存照常同步。
 func TestShareManualPassStopsFlappingVersion(t *testing.T) {
 	fixed := songShareLRC("fixed")
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|One": {Song: "s_000000000001", Lyrics: bt(fixed), LyricsSource: "manual", ManualLyrics: true},
 		"A|Song|Two": {Song: "s_000000000001", Lyrics: bt(songShareLRC("b")), LyricsSource: "qq"},
-	}, true)
+	}), true)
 	now := time.Unix(6_000_000, 0)
 	enrichMu.Lock()
 	songShareFlapStopped["A|Song|Two"] = true
@@ -1283,18 +1283,18 @@ func TestShareManualPassStopsFlappingVersion(t *testing.T) {
 // 关着「算法更新后重新选择」时,跟着校准、跟上重新匹配都只补没词的,已经有词的不换。
 func TestShareFollowRespectsAutoUpgradeOff(t *testing.T) {
 	keys := []string{"A|Song|One", "A|Song|Two", "A|Song|Three"}
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		keys[0]: {Song: "s_000000000001", Lyrics: bt(songShareLRC("a")), LyricsSource: "qq"},
 		keys[1]: {Song: "s_000000000001", Lyrics: bt(songShareLRC("b")), LyricsSource: "kugou"},
 		keys[2]: {Song: "s_000000000001"},
-	}
+	})
 	setUpSongShareTest(t, entries, true, keys[0])
 	setFeatures(featureFlags{SongEntityShadow: true, SongEntityShareLyrics: true})
 	b := &songEntityBuild{clusters: [][]int{{0, 1, 2}}, shareOf: []int{0, 0, 0}}
 	own := make([]*songPlanLyrics, len(keys))
 	for i, k := range keys {
 		b.variants = append(b.variants, songVariant{key: k})
-		e := entries[k]
+		e := entries.at(k)
 		own[i] = songPlanLyricsFor(k, e.Lyrics.String(), e.LyricsYRC.String(), e.LyricsSource, false, i == 0, nil, "")
 	}
 	content := map[string]string{keys[0]: songOffsetFingerprint(songShareLRC("a"), "")}
@@ -1307,9 +1307,9 @@ func TestShareFollowRespectsAutoUpgradeOff(t *testing.T) {
 		t.Errorf("跟着校准:没词的照补: %q", got.Lyrics)
 	}
 	enrichMu.Lock()
-	e := enrichCache[keys[2]]
+	e := enrichCache.at(keys[2])
 	e.Lyrics, e.LyricsEntityOrigin, e.LyricsDecisionApplied = bodyText{}, "", nil
-	enrichCache[keys[2]] = e
+	enrichCache.set(keys[2], e)
 	enrichMu.Unlock()
 	writeSongSharePins(t, map[string]string{})
 	if changed := shareFollowWriting(keys[0], time.Unix(6_000_100, 0)); !slices.Equal(changed, []string{keys[2]}) {
@@ -1320,11 +1320,11 @@ func TestShareFollowRespectsAutoUpgradeOff(t *testing.T) {
 // 跟上重新匹配只看本组有没有手改原件:同一首歌别的组有手改,不挡这一组跟上。
 func TestShareFollowIgnoresManualInOtherGroup(t *testing.T) {
 	keys := []string{"A|Song|One", "A|Song|Two", "A|Song|Three"}
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		keys[0]: {Song: "s_000000000001", Lyrics: bt(songShareLRC("a")), LyricsSource: "qq"},
 		keys[1]: {Song: "s_000000000001", Lyrics: bt(songShareLRC("b")), LyricsSource: "kugou"},
 		keys[2]: {Song: "s_000000000001", SongShare: 1, Lyrics: bt(songShareLRC("m")), LyricsSource: "manual", ManualLyrics: true},
-	}, true)
+	}), true)
 	if changed := shareFollowWriting(keys[0], time.Unix(6_000_000, 0)); !slices.Equal(changed, []string{keys[1]}) {
 		t.Errorf("本组跟上,别的组的手改不挡: %v", changed)
 	}
@@ -1335,10 +1335,10 @@ func TestShareFollowIgnoresManualInOtherGroup(t *testing.T) {
 
 // 按组重搜时正在播的那首不占:播放那一侧这时还能给它起后台任务;同组其余写法照旧占着,搜完放开。
 func TestShareGroupLeavesPlayingKeyFree(t *testing.T) {
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"A|Song|One": {DurationSecs: 200, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(songShareLRC("a1")), LyricsSource: "qq"},
 		"A|Song|Two": {DurationSecs: 200.2, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(songShareLRC("a2")), LyricsSource: "kugou"},
-	}
+	})
 	setUpSongShareTest(t, entries, true)
 	savedSearch, savedPlaying := searchShareRound, enrichPlayingKey.Load()
 	t.Cleanup(func() { searchShareRound = savedSearch; enrichPlayingKey.Store(savedPlaying) })
@@ -1351,7 +1351,7 @@ func TestShareGroupLeavesPlayingKeyFree(t *testing.T) {
 		enrichMu.Unlock()
 		return songShareRound{reached: true}
 	}
-	vs := []songVariant{songTestVariant("A|Song|One", entries["A|Song|One"], nil), songTestVariant("A|Song|Two", entries["A|Song|Two"], nil)}
+	vs := []songVariant{songTestVariant("A|Song|One", entries.at("A|Song|One"), nil), songTestVariant("A|Song|Two", entries.at("A|Song|Two"), nil)}
 	b, _ := songTestBuild(t, vs, nil)
 	own := []*songPlanLyrics{b.songPlanLyricsOf(0, nil), b.songPlanLyricsOf(1, nil)}
 	b.shareGroup(context.Background(), []int{0, 1}, own)
@@ -1375,13 +1375,13 @@ func TestShareManualPassReleasesStrayAutoCopies(t *testing.T) {
 	}
 	stray, kept, orphan, alone := copyFrom("A|Song|One"), copyFrom("A|Song|One"), copyFrom("A|Song|Gone"), copyFrom("A|Song|One")
 	stray.SongShare, alone.SongShare = 1, 2
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|One":   {Song: "s_000000000001", Lyrics: bt(src), LyricsSource: "netease"},
 		"A|Song|Two":   stray,
 		"A|Song|Three": kept,
 		"A|Song|Four":  orphan,
 		"A|Song|Five":  alone,
-	}, true)
+	}), true)
 	now := time.Unix(6_000_000, 0)
 	for _, k := range []string{"A|Song|Two", "A|Song|Three", "A|Song|Four", "A|Song|Five"} {
 		if _, err := writeSongSharePre(k, enrichEntry{Song: "s_000000000001", Lyrics: bt(songShareLRC(k)), LyricsSource: "kugou"}, songOffsetFingerprint(src, ""), now); err != nil {
@@ -1426,31 +1426,31 @@ func TestMigrateShareLatestDecisions(t *testing.T) {
 	searched := share(500, "")
 	withTempDecisionCache(t)
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"a|searched|x": {Lyrics: bt("qq 的词"), LyricsSource: "qq", LyricsDecision: old, LyricsDecisionApplied: searched},
 		"a|follower|x": {Lyrics: bt("qq 的词"), LyricsSource: "qq", LyricsDecision: old, LyricsDecisionApplied: share(500, "a|searched|x")},
 		"a|newer|x":    {Lyrics: bt("qq 的词"), LyricsSource: "qq", LyricsDecision: newer, LyricsDecisionApplied: share(500, "")},
 		"a|own|x":      {Lyrics: bt("migu 的词"), LyricsSource: "migu", LyricsDecision: old, LyricsDecisionApplied: old},
 		"a|nolatest|x": {Lyrics: bt("qq 的词"), LyricsSource: "qq", LyricsDecisionApplied: share(500, "")},
-	}
+	})
 	enrichMu.Unlock()
 	migrateShareLatestDecisions()
-	if got := enrichCache["a|searched|x"]; got.LyricsDecision != searched || got.LyricsDecisionApplied != searched || !got.Lyrics.EqualString("qq 的词") {
+	if got := enrichCache.at("a|searched|x"); got.LyricsDecision != searched || got.LyricsDecisionApplied != searched || !got.Lyrics.EqualString("qq 的词") {
 		t.Errorf("搜的那条要两槽同一份、歌词不动: %+v", got)
 	}
 	for k, want := range map[string]*lyricsDecision{"a|follower|x": old, "a|newer|x": newer, "a|own|x": old, "a|nolatest|x": nil} {
-		if got := enrichCache[k].LyricsDecision; got != want {
+		if got := enrichCache.at(k).LyricsDecision; got != want {
 			t.Errorf("%s 不该动: %+v", k, got)
 		}
 	}
 	// 改完当场整份落盘:读回来,搜的那条两槽是同一轮。
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	loadEnrichCacheReadOnly(enrichPath)
-	if got := enrichCache["a|searched|x"]; got.LyricsDecision == nil || got.LyricsDecision.Path != lyricsDecisionPathSongEntityShare ||
+	if got := enrichCache.at("a|searched|x"); got.LyricsDecision == nil || got.LyricsDecision.Path != lyricsDecisionPathSongEntityShare ||
 		got.LyricsDecision.DecidedAt != 500 || got.LyricsDecisionApplied == nil || got.LyricsDecisionApplied.DecidedAt != 500 {
 		t.Errorf("落盘读回: %+v / %+v", got.LyricsDecision, got.LyricsDecisionApplied)
 	}
-	if got := enrichCache["a|follower|x"].LyricsDecision; got == nil || got.DecidedAt != 100 {
+	if got := enrichCache.at("a|follower|x").LyricsDecision; got == nil || got.DecidedAt != 100 {
 		t.Errorf("落盘读回,跟着用的那条不动: %+v", got)
 	}
 }

@@ -77,7 +77,7 @@ func isLegacyKoreanRomaCandidate(e enrichEntry) bool {
 func migrateLegacyKoreanRoma(ctx context.Context, scope migrationScope) int {
 	var items []storedRomaItem
 	enrichMu.Lock()
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if isLegacyKoreanRomaCandidate(e) {
 			items = append(items, storedRomaItem{key: k, lyrics: e.Lyrics.String(), roma: e.LyricsRoma.String()})
 		}

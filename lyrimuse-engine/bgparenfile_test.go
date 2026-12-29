@@ -90,9 +90,9 @@ func TestLyricsFilesKeepParenBackground(t *testing.T) {
 	sp := parenBGFileSample(t)
 	key := "a|kills|"
 	tr := "[00:01.00]慢慢杀死我\n[00:05.00]转身\n[00:09.00]这里没有括号"
-	dir := withExportFixture(t, map[string]enrichEntry{
+	dir := withExportFixture(t, enrichMapOf(map[string]enrichEntry{
 		key: {LyricsSource: "netease", Lyrics: bt(sp.lrc), LyricsYRC: bt(sp.yrc), LyricsBG: bt(sp.bg), LyricsTr: bt(tr), LyricsTrSource: lyricsTrSourceMachine},
-	})
+	}))
 	base := filepath.Join(dir, sanitizeLyricsFilename(key))
 	oldLRC := lyricsFileHeader("a", "kills", "", "netease", false, lyricsCreditRecord{}) + sp.lrc
 	if err := os.WriteFile(base+".lrc", []byte(oldLRC), 0o644); err != nil {
@@ -114,7 +114,7 @@ func TestLyricsFilesKeepParenBackground(t *testing.T) {
 
 	importLyricsFrom(dir, false)
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	if !e.Lyrics.EqualString(sp.lrc) || !e.LyricsYRC.EqualString(sp.yrc) || !e.LyricsBG.EqualString(sp.bg) ||
 		!e.LyricsTr.EqualString(tr) || e.ManualLyrics {
@@ -127,7 +127,7 @@ func TestLyricsFilesKeepParenBackground(t *testing.T) {
 	}
 	importLyricsFrom(dir, false)
 	enrichMu.Lock()
-	e = enrichCache[key]
+	e = enrichCache.at(key)
 	enrichMu.Unlock()
 	if !strings.Contains(e.Lyrics.String(), "Changed by hand") || !strings.Contains(e.Lyrics.String(), "(slowly)") || !e.LyricsBG.IsZero() {
 		t.Errorf("文件真被改了照常采纳,背景人声跟着正文回到括号里: %q / %q", e.Lyrics, e.LyricsBG)
@@ -141,10 +141,10 @@ func TestLyricsFilesKeepParenBackground(t *testing.T) {
 func TestImportSkipsPredatingFileWithParenBackground(t *testing.T) {
 	auto := songShareLRC("auto")
 	sp := parenBGFileSample(t)
-	setUpSongShareTest(t, map[string]enrichEntry{
+	setUpSongShareTest(t, enrichMapOf(map[string]enrichEntry{
 		"A|Song|One": {Song: "s_000000000001", Lyrics: bt(auto), LyricsSource: "qq"},
 		"A|Song|Two": {Song: "s_000000000001", Lyrics: bt(auto), LyricsSource: "qq"},
-	}, true)
+	}), true)
 	pre := enrichEntry{Lyrics: bt(sp.lrc), LyricsYRC: bt(sp.yrc), LyricsBG: bt(sp.bg), LyricsSource: "kugou"}
 	if _, err := writeSongSharePre("A|Song|Two", pre, songOffsetFingerprint(auto, ""), time.Unix(6_000_000, 0)); err != nil {
 		t.Fatal(err)
@@ -182,7 +182,7 @@ func TestLyricsExportSkipsUnchangedParenBackground(t *testing.T) {
 	dir := withLyricsFileStateEnv(t)
 	key := "a|kills|"
 	// 带一份翻译:翻译 / 罗马音文件不用接回去,写它们时也不该算接回去的写法。
-	withEnrichCache(t, map[string]enrichEntry{key: {LyricsSource: "netease", Lyrics: bt(sp.lrc), LyricsTr: bt("[00:01.00]译文"), LyricsYRC: bt(sp.yrc), LyricsBG: bt(sp.bg)}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{key: {LyricsSource: "netease", Lyrics: bt(sp.lrc), LyricsTr: bt("[00:01.00]译文"), LyricsYRC: bt(sp.yrc), LyricsBG: bt(sp.bg)}}))
 	forms := func(f func()) int64 {
 		before := parenBGFileForms.Load()
 		f()
@@ -199,9 +199,9 @@ func TestLyricsExportSkipsUnchangedParenBackground(t *testing.T) {
 		t.Errorf("重启后从记录里认得: %d", n)
 	}
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	e.ManualLyrics = true
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichMu.Unlock()
 	if n := forms(exportLyricsFiles); n != 1 {
 		t.Errorf("文件头变了重新算: %d", n)

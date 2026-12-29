@@ -129,7 +129,7 @@ func TestRecheckLocalLibraryLinksClearsOnlyOtherVersions(t *testing.T) {
 		preview     = "宋冬野|董小姐|摩登天空7"
 		sodaOther   = "歌手丁, 歌手戊|汽水曲|录音室版"
 	)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		otherAlbum: {NeteaseURL: neteaseTestSongURL("27731362"), DurationSecs: 234.919,
 			PlayerCovers:         map[string]string{neteaseMusicBundleID: "https://p4.music.126.net/a/1.jpg"},
 			PeripheralRetryCount: peripheralBackfillMaxAttempts},
@@ -143,22 +143,22 @@ func TestRecheckLocalLibraryLinksClearsOnlyOtherVersions(t *testing.T) {
 		qqSame:    {QQURL: "https://y.qq.com/n/ryqq/songDetail/000AAAA0000002", DurationSecs: 200.3},
 		preview:   {NeteaseURL: neteaseTestSongURL("25702068"), DurationSecs: 30},
 		sodaOther: {SodaURL: sodaTrackPageURL("7000000001"), SodaAlbumID: "66", SodaArtistID: "55", DurationSecs: 200},
-	})
+	}))
 
 	scope := migrationScopeOf(migrationLocalLibraryLinks, migrationLocalLibraryLinksVersion)
 	if n := recheckLocalLibraryLinks(context.Background(), scope); n != 4 {
 		t.Errorf("应清 4 条,实清 %d", n)
 	}
-	if e := enrichCache[otherAlbum]; e.NeteaseURL != "" || e.PlayerCovers != nil || e.PeripheralRetryCount != 0 {
+	if e := enrichCache.at(otherAlbum); e.NeteaseURL != "" || e.PlayerCovers != nil || e.PeripheralRetryCount != 0 {
 		t.Errorf("另一张专辑那版的链接和播放器封面应清掉、补全计数归零: %+v", e)
 	}
-	if e := enrichCache[variant]; e.NeteaseURL != "" {
+	if e := enrichCache.at(variant); e.NeteaseURL != "" {
 		t.Errorf("标题带时长变体后缀的照样按曲名查: %+v", e)
 	}
-	if e := enrichCache[qqOther]; e.QQURL != "" || e.QQAlbumMid != "" || e.QQSingerMid != "" {
+	if e := enrichCache.at(qqOther); e.QQURL != "" || e.QQAlbumMid != "" || e.QQSingerMid != "" {
 		t.Errorf("QQ 另一张专辑那版连同 mid 应清掉: %+v", e)
 	}
-	if e := enrichCache[sodaOther]; e.SodaURL != "" || e.SodaAlbumID != "" {
+	if e := enrichCache.at(sodaOther); e.SodaURL != "" || e.SodaAlbumID != "" {
 		t.Errorf("汽水两人署名的按单个歌手查到、应清掉: %+v", e)
 	}
 	for key, why := range map[string]string{
@@ -169,7 +169,7 @@ func TestRecheckLocalLibraryLinksClearsOnlyOtherVersions(t *testing.T) {
 		qqSame:      "QQ 专辑对得上的不清",
 		preview:     "专辑对得上、条目时长只是试听段的不清",
 	} {
-		e := enrichCache[key]
+		e := enrichCache.at(key)
 		if e.NeteaseURL == "" && e.QQURL == "" && len(e.PlayerCovers) == 0 {
 			t.Errorf("%s: %q 被清了", why, key)
 		}
@@ -188,10 +188,10 @@ func TestRecheckLocalLibraryLinksWaitsForUnreadableLibrary(t *testing.T) {
 	}
 	resetQQLocalIndex(t, broken)
 	const key = "林俊杰|背对背拥抱|100天"
-	withEnrichCache(t, map[string]enrichEntry{key: {NeteaseURL: neteaseTestSongURL("27731362"), DurationSecs: 234.919}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{key: {NeteaseURL: neteaseTestSongURL("27731362"), DurationSecs: 234.919}}))
 
 	recheckLocalLibraryLinks(context.Background(), migrationScopeOf(migrationLocalLibraryLinks, migrationLocalLibraryLinksVersion))
-	if enrichCache[key].NeteaseURL != "" {
+	if enrichCache.at(key).NeteaseURL != "" {
 		t.Error("读成了的那家照样判")
 	}
 	if migrationDone(migrationLocalLibraryLinks, migrationLocalLibraryLinksVersion) {
@@ -202,7 +202,7 @@ func TestRecheckLocalLibraryLinksWaitsForUnreadableLibrary(t *testing.T) {
 func TestRecheckLocalLibraryLinksCountsMissingLibrariesAsRead(t *testing.T) {
 	withTempMigrationState(t)
 	const key = "林俊杰|背对背拥抱|100天"
-	withEnrichCache(t, map[string]enrichEntry{key: {NeteaseURL: neteaseTestSongURL("27731362"), DurationSecs: 234.919}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{key: {NeteaseURL: neteaseTestSongURL("27731362"), DurationSecs: 234.919}}))
 
 	if n := recheckLocalLibraryLinks(context.Background(), migrationScopeOf(migrationLocalLibraryLinks, migrationLocalLibraryLinksVersion)); n != 0 {
 		t.Errorf("三家都没装,一条都不该清,实清 %d", n)
@@ -229,26 +229,26 @@ func TestRecheckLocalLibraryLinksClearsStalePlayerCoverInUse(t *testing.T) {
 		return enrichEntry{DurationSecs: 234.919, CoverURL: pic, CoverSource: source, CoverSettled: settledURL,
 			PlayerCovers: map[string]string{neteaseMusicBundleID: pic}, PeripheralRetryCount: peripheralBackfillMaxAttempts}
 	}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		root:     stalePlayer("player", ""),
 		borrower: {CoverURL: pic, CoverSource: "player", PeripheralRetryCount: peripheralBackfillMaxAttempts},
 		ownCopy:  {CoverURL: pic, CoverSource: "player", PlayerCovers: map[string]string{"com.apple.Music": pic}},
 		settled:  stalePlayer("player", pic),
 		other:    stalePlayer("netease", ""),
-	})
+	}))
 	recheckLocalLibraryLinks(context.Background(), migrationScopeOf(migrationLocalLibraryLinks, migrationLocalLibraryLinksVersion))
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for _, k := range []string{root, borrower} {
-		if e := enrichCache[k]; e.CoverURL != "" || e.CoverSource != "" || e.PeripheralRetryCount != 0 {
+		if e := enrichCache.at(k); e.CoverURL != "" || e.CoverSource != "" || e.PeripheralRetryCount != 0 {
 			t.Errorf("%s: 在用的错版播放器封面一起清、补全计数归零: %+v", k, e)
 		}
 	}
-	if e := enrichCache[root]; e.PlayerCovers != nil {
+	if e := enrichCache.at(root); e.PlayerCovers != nil {
 		t.Errorf("播放器封面照清: %+v", e)
 	}
 	for _, k := range []string{ownCopy, settled, other} {
-		if e := enrichCache[k]; e.CoverURL != pic {
+		if e := enrichCache.at(k); e.CoverURL != pic {
 			t.Errorf("%s: 封面不动: %+v", k, e)
 		}
 	}

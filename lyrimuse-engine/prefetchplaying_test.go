@@ -27,7 +27,7 @@ func prefetchPlayingFiles(t *testing.T) (withLRC, other string) {
 	}
 	t.Cleanup(func() { noteLocalFileCurrentTrack("", "", "", ""); setNativeLyricSourcesForPlayer("") })
 	enrichMu.Lock()
-	enrichCache, enrichInflight = map[string]enrichEntry{}, map[string]bool{}
+	enrichCache, enrichInflight = newEnrichMap(0), map[string]bool{}
 	enrichMu.Unlock()
 	return withLRC, other
 }

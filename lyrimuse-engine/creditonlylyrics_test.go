@@ -114,13 +114,13 @@ func TestResetCreditOnlyLyrics(t *testing.T) {
 	chosen.LyricsSourceChoice = "netease"
 	inst := entry(credits)
 	inst.Instrumental = true
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"a|职员表|b": entry(credits), "a|歌词|b": entry(song), "a|锁定|b": manual, "a|选定来源|b": chosen,
 		"a|纯音乐|b": inst, "a|校准过|b": entry(credits),
-	}
+	})
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -133,8 +133,8 @@ func TestResetCreditOnlyLyrics(t *testing.T) {
 	resetCreditOnlyLyrics()
 
 	enrichMu.Lock()
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		if k == "a|职员表|b" {
 			if !e.Lyrics.IsZero() || e.LyricsSource != "" || e.LyricsDecision != nil || e.LyricsScoringVersion != 0 {
 				t.Errorf("%s 应清成没解析过,得到 source=%q lyrics=%v", k, e.LyricsSource, !e.Lyrics.IsZero())
@@ -166,12 +166,12 @@ func TestResetCreditOnlyLyrics(t *testing.T) {
 	}
 	// 记了水位之后不再跑。
 	enrichMu.Lock()
-	enrichCache["a|新来的|b"] = entry(credits)
+	enrichCache.set("a|新来的|b", entry(credits))
 	enrichMu.Unlock()
 	resetCreditOnlyLyrics()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if enrichCache["a|新来的|b"].LyricsSource != "netease" {
+	if enrichCache.at("a|新来的|b").LyricsSource != "netease" {
 		t.Error("记了水位之后不该再清")
 	}
 }
@@ -183,7 +183,7 @@ func TestRemoveEmptiedLyricsBodyRewritesSameBody(t *testing.T) {
 	const key, lrc = "a|同一份|b", "[00:01.00]one\n[00:02.00]two\n[00:03.00]three"
 	set := func(e enrichEntry) {
 		enrichMu.Lock()
-		enrichCache[key] = e
+		enrichCache.set(key, e)
 		enrichDirty = true
 		enrichMu.Unlock()
 		saveEnrichCache()
@@ -220,12 +220,12 @@ func TestResetCreditOnlyLyricsRerunsAfterV1(t *testing.T) {
 	credits := "[00:00.00]贝贝 - 李荣浩\n[00:00.01]词：甲\n[00:00.01]曲：甲\n[00:00.02]制作人Producer：甲\n" +
 		"[00:00.50]母带后期处理工程师Mastering Engineer：乙\n[00:00.55]母带后期处理录音室Mastering Studio：丙\n[00:00.69]贝贝"
 	enrichMu.Lock()
-	enrichCache["a|九个字|b"] = enrichEntry{Lyrics: bt(credits), LyricsSource: "kugou", LyricsScore: 174}
+	enrichCache.set("a|九个字|b", enrichEntry{Lyrics: bt(credits), LyricsSource: "kugou", LyricsScore: 174})
 	enrichMu.Unlock()
 	resetCreditOnlyLyrics()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if !enrichCache["a|九个字|b"].Lyrics.IsZero() {
+	if !enrichCache.at("a|九个字|b").Lyrics.IsZero() {
 		t.Error("只跑过 v1 时这一轮应再扫一遍,清掉多认出来的职员表")
 	}
 }

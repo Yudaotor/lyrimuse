@@ -127,14 +127,14 @@ func clearPlainTextFromContradictedRewrites(list []lyricsResetPending, pins map[
 	enrichMu.Lock()
 	for _, p := range hit {
 		k := p.key
-		e, ok := enrichCache[k]
+		e, ok := enrichCache.get(k)
 		if !ok || e.LyricsDecision != p.e.LyricsDecision || e.PlainLyricsSource != p.e.PlainLyricsSource || !e.PlainLyrics.EqualString(p.e.PlainLyrics.String()) ||
 			!e.Lyrics.IsZero() || e.lyricsFromUser() || e.LyricsSourceChoice != "" {
 			continue
 		}
 		cancelInFlightEnrichLocked(k)
 		e.setPlainLyrics(bodyText{}, "", lyricsCreditRecord{})
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		cleared = append(cleared, k)
 	}
 	if len(cleared) > 0 {
@@ -162,7 +162,7 @@ func resetContradictedIdentityLyrics() {
 	pins := lyricsPinnedKeys() // 读文件,不能压在 enrichMu 里(见 lyricsPinnedKeys 头注)
 	var list, plainOnly []lyricsResetPending
 	enrichMu.Lock()
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if lyricsResetEligible(e, pins[k]) {
 			list = append(list, lyricsResetPending{k, e})
 		}

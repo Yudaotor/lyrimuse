@@ -25,7 +25,7 @@ func TestResolveEnrichAsyncCancelWritesNoLyricsEntry(t *testing.T) {
 		enrichCache, enrichPath, enrichDirty = savedCache, savedPath, savedDirty
 		enrichInflight, enrichCancelFuncs = savedInflight, savedCancelFuncs
 	})
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	enrichPath = "" // 纯内存断言,不触碰磁盘——saveEnrichCache 在空路径时是安全的空操作
 	enrichInflight = map[string]bool{}
 	enrichCancelFuncs = map[string]context.CancelFunc{}
@@ -48,7 +48,7 @@ func TestResolveEnrichAsyncCancelWritesNoLyricsEntry(t *testing.T) {
 	}
 
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	enrichMu.Unlock()
 	if !ok {
 		t.Fatalf("取消之后应该保留一条记录(标记为暂无歌词),但 enrichCache 里完全没有 key=%q", key)

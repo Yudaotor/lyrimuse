@@ -101,23 +101,23 @@ func TestMigrateMultiCreditCanonicalArtists(t *testing.T) {
 	enrichPath = t.TempDir() + "/cache.json"
 
 	enrichMu.Lock()
-	enrichCache["Khalil Fong feat. Leehom Wang|Flow|JOURNEY TO THE WEST"] = enrichEntry{CanonicalArtist: "王力宏"}
-	enrichCache["KnowKnow & Higher Brothers|R&B All Night|Mr. Enjoy Da Money"] = enrichEntry{CanonicalArtist: "更高兄弟"}
-	enrichCache["Khalil Fong|Love Song|This Love"] = enrichEntry{CanonicalArtist: "方大同"}
-	enrichCache["K/DA|POP/STARS|POP/STARS"] = enrichEntry{}
+	enrichCache.set("Khalil Fong feat. Leehom Wang|Flow|JOURNEY TO THE WEST", enrichEntry{CanonicalArtist: "王力宏"})
+	enrichCache.set("KnowKnow & Higher Brothers|R&B All Night|Mr. Enjoy Da Money", enrichEntry{CanonicalArtist: "更高兄弟"})
+	enrichCache.set("Khalil Fong|Love Song|This Love", enrichEntry{CanonicalArtist: "方大同"})
+	enrichCache.set("K/DA|POP/STARS|POP/STARS", enrichEntry{})
 	enrichMu.Unlock()
 
 	migrateMultiCreditCanonicalArtists()
 
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if v := enrichCache["Khalil Fong feat. Leehom Wang|Flow|JOURNEY TO THE WEST"].CanonicalArtist; v != "" {
+	if v := enrichCache.at("Khalil Fong feat. Leehom Wang|Flow|JOURNEY TO THE WEST").CanonicalArtist; v != "" {
 		t.Errorf("feat. 串的 canonical 要清掉, got %q", v)
 	}
-	if v := enrichCache["KnowKnow & Higher Brothers|R&B All Night|Mr. Enjoy Da Money"].CanonicalArtist; v != "" {
+	if v := enrichCache.at("KnowKnow & Higher Brothers|R&B All Night|Mr. Enjoy Da Money").CanonicalArtist; v != "" {
 		t.Errorf("合唱串的 canonical 要清掉, got %q", v)
 	}
-	if v := enrichCache["Khalil Fong|Love Song|This Love"].CanonicalArtist; v != "方大同" {
+	if v := enrichCache.at("Khalil Fong|Love Song|This Love").CanonicalArtist; v != "方大同" {
 		t.Errorf("单一歌手的 canonical 不能动, got %q", v)
 	}
 }

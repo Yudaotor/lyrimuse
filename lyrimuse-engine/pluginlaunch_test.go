@@ -279,10 +279,10 @@ func TestEngineRunsPluginsInTheRealPluginHost(t *testing.T) {
 	t.Run("已知的语种交到脚本手上", func(t *testing.T) {
 		r := newRealSupervised(t, binary, "com.example.songlanguage", upstream, defaultPluginHostPolicy())
 		const known, unknown = "Snapshot Artist|language|Known", "Snapshot Artist|language|Unknown"
-		withEnrichCache(t, map[string]enrichEntry{
+		withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 			known:   {Lyrics: bt(snapshotStubLRC), SongLanguage: songLanguageCantonese},
 			unknown: {Lyrics: bt(snapshotStubLRC)},
-		})
+		}))
 		for _, key := range []string{known, unknown} {
 			enrichMu.Lock()
 			ctx := withCachedSongLanguageLocked(context.Background(), key)

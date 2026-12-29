@@ -81,7 +81,7 @@ func TestBackgroundResearchSearchesVariantKeyWithoutMarker(t *testing.T) {
 		base := enrichKey(rescoreTestArtist, c.title, "Some Album")
 		key := enrichKeyDurationVariant(base, 2)
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: c.entry}
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: c.entry})
 		enrichMu.Unlock()
 		mu.Lock()
 		searched = nil
@@ -99,8 +99,8 @@ func TestBackgroundResearchSearchesVariantKeyWithoutMarker(t *testing.T) {
 			}
 		}
 		enrichMu.Lock()
-		after := enrichCache[key]
-		_, hasBase := enrichCache[base]
+		after := enrichCache.at(key)
+		hasBase := enrichCache.has(base)
 		enrichMu.Unlock()
 		if !after.Lyrics.EqualString(rescoreTestNewBody) {
 			t.Errorf("%s:变体条目没换上新词:%q", c.name, after.Lyrics)

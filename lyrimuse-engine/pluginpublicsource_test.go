@@ -96,10 +96,10 @@ func TestRelayPushCarriesGenericPluginSource(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer relay.Close()
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		enrichKey("歌手", "插件歌", "专辑"): {Lyrics: bt("[00:01.00]词"), LyricsSource: pluginSourcePrefix + id, CoverSource: pluginSourcePrefix + id},
 		enrichKey("歌手", "内置歌", "专辑"): {Lyrics: bt("[00:01.00]词"), LyricsSource: "qq", CoverSource: "netease"},
-	})
+	}))
 	cfg := &config{StateRelayURL: relay.URL, StateRelayToken: "tok"}
 	for _, title := range []string{"插件歌", "内置歌"} {
 		st := relayState(snapshot{Artist: "歌手", Title: title, Album: "专辑", Remote: true}, true, "mac", 0, true)

@@ -29,10 +29,10 @@ func setUpLyricsDirSwitchTest(t *testing.T) (oldDir, newDir string) {
 	})
 	enrichMu.Lock()
 	setLyricsDir(oldDir)
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		enrichKey("Alpha", "Song One", "Album"): {Lyrics: bt("[00:01.00]cache one")},
 		enrichKey("Alpha", "Song Two", "Album"): {Lyrics: bt("[00:01.00]cache two")},
-	}
+	})
 	enrichPath = filepath.Join(t.TempDir(), "enrich-cache.json")
 	enrichMu.Unlock()
 	defaultLyricsDir = oldDir
@@ -55,7 +55,7 @@ func TestSwitchLyricsDirAdoptsThenExports(t *testing.T) {
 		t.Fatalf("lyricsDir() 没指到新目录 got %q", got)
 	}
 	enrichMu.Lock()
-	one := enrichCache[enrichKey("Alpha", "Song One", "Album")].Lyrics
+	one := enrichCache.at(enrichKey("Alpha", "Song One", "Album")).Lyrics
 	enrichMu.Unlock()
 	if !strings.Contains(one.String(), "user edited") {
 		t.Errorf("新目录里已有的文件应赢过缓存,got %q", one)

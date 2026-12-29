@@ -25,14 +25,14 @@ func fixWritebackStatsClock(day string) {
 // 自动写入的每种结论各记一笔:写成、覆盖、只写文字、各类跳过、各类失败;同一个文件同一份正文同一个结论一天只记一次。
 func TestAutoWritebackStats(t *testing.T) {
 	const artist = "A"
-	setUpAutoWriteback(t, map[string]enrichEntry{
+	setUpAutoWriteback(t, enrichMapOf(map[string]enrichEntry{
 		enrichKey(artist, "ok", ""):      {Lyrics: bt(writebackLRC), TS: 1},
 		enrichKey(artist, "music", ""):   {Lyrics: bt(writebackLRC), TS: 1},
 		enrichKey(artist, "inst", ""):    {Lyrics: bt(writebackLRC), TS: 1, Instrumental: true},
 		enrichKey(artist, "foreign", ""): {Lyrics: bt(writebackLRC), TS: 1},
 		enrichKey(artist, "broken", ""):  {Lyrics: bt(writebackLRC), TS: 1},
 		enrichKey(artist, "pending", ""): {Lyrics: bt(writebackLRC)},
-	})
+	}))
 	fixWritebackStatsClock("2026-12-08")
 	try := func(bundle, title, path string) autoWritebackOutcome {
 		t.Helper()
@@ -113,7 +113,7 @@ func TestAutoWritebackStats(t *testing.T) {
 // 关着开关、同一份已经试过(seen)都不记;换天另起一格,只留最近 7 天。
 func TestAutoWritebackStatsDaysAndOff(t *testing.T) {
 	const artist, title = "A", "ok"
-	setUpAutoWriteback(t, map[string]enrichEntry{enrichKey(artist, title, ""): {Lyrics: bt(writebackLRC), TS: 1}})
+	setUpAutoWriteback(t, enrichMapOf(map[string]enrichEntry{enrichKey(artist, title, ""): {Lyrics: bt(writebackLRC), TS: 1}}))
 	path := writeTemp(t, "ok.mp3", writebackAudio(3000))
 	playLocalFile(reampBundleID, artist, title, "", path)
 
@@ -146,7 +146,7 @@ func TestAutoWritebackStatsDaysAndOff(t *testing.T) {
 // 「格式不支持」「标签写不了」另按后缀记一笔:名单外的记 other、没有后缀的记 none;去重跟结论一致,各后缀之和等于结论的次数;
 // 别的原因不分后缀。
 func TestAutoWritebackStatsByFormat(t *testing.T) {
-	setUpAutoWriteback(t, nil)
+	setUpAutoWriteback(t, enrichMap{})
 	fixWritebackStatsClock("2026-12-08")
 	dir := t.TempDir()
 	alias := filepath.Join(dir, "alias.mp3")
@@ -183,7 +183,7 @@ func TestAutoWritebackStatsByFormat(t *testing.T) {
 // 标签写不了的文件走一遍真的判定,后缀跟着记上。
 func TestAutoWritebackStatsUnsupportedTagFormat(t *testing.T) {
 	const artist, title = "A", "bad"
-	setUpAutoWriteback(t, map[string]enrichEntry{enrichKey(artist, title, ""): {Lyrics: bt(writebackLRC), TS: 1}})
+	setUpAutoWriteback(t, enrichMapOf(map[string]enrichEntry{enrichKey(artist, title, ""): {Lyrics: bt(writebackLRC), TS: 1}}))
 	fixWritebackStatsClock("2026-12-08")
 	playLocalFile(reampBundleID, artist, title, "", writeTemp(t, "bad.flac", []byte("not a flac file")))
 	if got := autoWritebackLyricsOnce(); got != autoWBSkipped {
@@ -197,7 +197,7 @@ func TestAutoWritebackStatsUnsupportedTagFormat(t *testing.T) {
 
 // 状态文件的形状跟 shared/testdata 的样例一致(App 侧 Core TelemetryLyricsWriteback 读同一份样例)。
 func TestAutoWritebackStatsFileShape(t *testing.T) {
-	setUpAutoWriteback(t, nil)
+	setUpAutoWriteback(t, enrichMap{})
 	fixWritebackStatsClock("2026-12-07")
 	noteAutoWritebackStat("/a.mp3", "s1", writebackStatKey(wbStatWritten, ""), wbStatPlainText)
 	noteAutoWritebackStat("/b.flac", "s2", writebackStatKey(wbStatSkipped, wbReasonForeign))
@@ -221,7 +221,7 @@ func TestAutoWritebackStatsFileShape(t *testing.T) {
 // 手动写入换掉别的软件写的歌词时结果带 replaced_foreign;文件里没有歌词、是自己上次写的不带。
 func TestManualWritebackReportsReplacedForeign(t *testing.T) {
 	const key = "a|manual|"
-	setUpAutoWriteback(t, map[string]enrichEntry{key: {Lyrics: bt(writebackLRC)}})
+	setUpAutoWriteback(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(writebackLRC)}}))
 	foreign := writeTemp(t, "f.mp3", append(id3TagPadded(4, 64, id3Frame(4, "USLT", usltBody(3, []byte("别人写的歌词")))), writebackAudio(3000)...))
 	res := applyEnrichEdit(enrichEditRequest{Op: "write_file_lyrics", Key: key, FilePath: foreign, Value: true})
 	if !res.OK || !res.ReplacedForeign {
@@ -233,9 +233,9 @@ func TestManualWritebackReportsReplacedForeign(t *testing.T) {
 		t.Fatalf("文件里没有歌词:%+v", res)
 	}
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	e.Lyrics = bt("[00:01.00]改过的歌词")
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichMu.Unlock()
 	res = applyEnrichEdit(enrichEditRequest{Op: "write_file_lyrics", Key: key, FilePath: blank, Value: true})
 	if !res.OK || res.ReplacedForeign {

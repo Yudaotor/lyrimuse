@@ -41,11 +41,11 @@ func TestDecisionRecordsWhetherAnySourceAnswered(t *testing.T) {
 
 		resetSourceCachesForTest(t)
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: {TS: 1}}
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: {TS: 1}})
 		enrichMu.Unlock()
 		retryLyricsUpgrade(context.Background(), key, rescoreTestArtist, title, album, 180, true)
 		enrichMu.Lock()
-		d := enrichCache[key].LyricsDecision
+		d := enrichCache.at(key).LyricsDecision
 		enrichMu.Unlock()
 		check("补空", d)
 	}

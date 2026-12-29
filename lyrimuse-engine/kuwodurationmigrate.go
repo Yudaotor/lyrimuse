@@ -41,7 +41,7 @@ func resetKuwoDurationMismatchLyrics() {
 	pins := lyricsPinnedKeys()
 	var list []lyricsResetPending
 	enrichMu.Lock()
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if kuwoLyricsResetCandidate(e, pins[k]) {
 			list = append(list, lyricsResetPending{k, e})
 		}

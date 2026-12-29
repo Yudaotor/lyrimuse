@@ -34,15 +34,15 @@ func TestRetractEnrichKeysOnlyRemovesEntriesSince(t *testing.T) {
 	since := time.Now()
 	fresh := enrichKey("作曲: 中岛美雪", "漫步人生路 - 邓丽君", "漫步人生路")
 	old := enrichKey("第一句歌词", "别的歌 - 别人", "")
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		fresh: {TS: since.Unix()},
 		old:   {TS: since.Add(-time.Hour).Unix()},
-	})
+	}))
 	retractEnrichKeys([]string{fresh, old}, since)
-	if _, ok := enrichCache[fresh]; ok {
+	if enrichCache.has(fresh) {
 		t.Error("这首歌开始之后写下的条目该删掉")
 	}
-	if _, ok := enrichCache[old]; !ok {
+	if !enrichCache.has(old) {
 		t.Error("这首歌开始之前就在的条目不该动")
 	}
 }
@@ -51,18 +51,18 @@ func TestRetractEnrichKeysOnlyRemovesEntriesSince(t *testing.T) {
 func TestCommitEnrichEntrySkipsRetractedKey(t *testing.T) {
 	resetEnrichRetracted(t)
 	withLyricsDir(t)
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	key := enrichKey("作曲: 中岛美雪", "漫步人生路 - 邓丽君", "漫步人生路")
 	retractEnrichKeys([]string{key}, time.Now())
 	commitEnrichEntry(key, enrichEntry{TS: time.Now().Unix(), Lyrics: bt("[00:01.00]歌词")})
-	if _, ok := enrichCache[key]; ok {
+	if enrichCache.has(key) {
 		t.Error("撤回期内不该再写进缓存")
 	}
 	enrichMu.Lock()
 	enrichRetracted[key] = time.Now().Add(-enrichRetractTTL - time.Second)
 	enrichMu.Unlock()
 	commitEnrichEntry(key, enrichEntry{TS: time.Now().Unix(), Lyrics: bt("[00:01.00]歌词")})
-	if _, ok := enrichCache[key]; !ok {
+	if !enrichCache.has(key) {
 		t.Error("过了撤回期该照常写")
 	}
 }

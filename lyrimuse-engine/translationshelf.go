@@ -120,7 +120,7 @@ func (e *enrichEntry) restoreShelvedTranslation(target string) bool {
 // restoreShelvedTranslationLocked:机翻回填那一路先看架子,有这门语言、翻的就是这份正文的就直接放回,不送翻。
 // 返回放没放回。调用方持 enrichMu。
 func restoreShelvedTranslationLocked(key, target string) bool {
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	if !ok || target == "" || len(e.LyricsTrShelf) == 0 || translationUsable(e, target) {
 		return false
 	}
@@ -128,7 +128,7 @@ func restoreShelvedTranslationLocked(key, target string) bool {
 		return false
 	}
 	restored := e.restoreShelvedTranslation(target)
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichDirty = true
 	if restored {
 		log.Printf("translate: %s restored its kept %s translation", key, target)
@@ -160,7 +160,7 @@ func shelveStaleTranslations() []string {
 	enrichMu.Lock()
 	var changedKeys []string
 	shelved, restored, pruned := 0, 0, 0
-	for key, e := range enrichCache {
+	for key, e := range enrichCache.all() {
 		if e.LyricsTr.IsZero() && len(e.LyricsTrShelf) == 0 {
 			continue
 		}
@@ -175,7 +175,7 @@ func shelveStaleTranslations() []string {
 			trChanged = true
 		}
 		if trChanged || n > 0 {
-			enrichCache[key] = e
+			enrichCache.set(key, e)
 		}
 		if trChanged {
 			changedKeys = append(changedKeys, key)

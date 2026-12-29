@@ -61,7 +61,7 @@ func TestLyricsRomanizeHelperKeysMatchSwift(t *testing.T) {
 }
 
 // withLegacyKoreanRomaFixture 换成临时缓存(保存真写到临时目录)、换掉 helper 和水位文件,测完还原。
-func withLegacyKoreanRomaFixture(t *testing.T, entries map[string]enrichEntry,
+func withLegacyKoreanRomaFixture(t *testing.T, entries enrichMap,
 	regen func(lyrics, stored string) (string, error)) {
 	t.Helper()
 	withTempLeanCache(t)
@@ -73,8 +73,8 @@ func withLegacyKoreanRomaFixture(t *testing.T, entries map[string]enrichEntry,
 	})
 	loadMigrationState(filepath.Join(t.TempDir(), "migrations.json"))
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichMu.Unlock()
 	legacyKoreanRomaRegenerator = regen
@@ -91,12 +91,12 @@ func legacyKoreanRomaMarked() bool {
 func TestMigrateLegacyKoreanRomaReplacesOnlyOurs(t *testing.T) {
 	const ours, source, edited, manual = "A|ours|X", "A|source|X", "A|edited|X", "A|manual|X"
 	asked := 0
-	withLegacyKoreanRomaFixture(t, map[string]enrichEntry{
+	withLegacyKoreanRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		ours:   {Lyrics: bt("[00:01.00]사랑해"), LyricsRoma: bt("[00:01.00]salanghae")},
 		source: {Lyrics: bt("[00:01.00]사랑해"), LyricsRoma: bt("[00:01.00]sa rang hae")},
 		edited: {Lyrics: bt("[00:01.00]같이"), LyricsRoma: bt("[00:01.00]gat-i")},
 		manual: {Lyrics: bt("[00:01.00]사랑해\n[00:02.00]같이"), LyricsRoma: bt("[00:01.00]salanghae\n[00:02.00]ga chi"), ManualLyrics: true},
-	}, func(lyrics, stored string) (string, error) {
+	}), func(lyrics, stored string) (string, error) {
 		asked++
 		switch stored {
 		case "[00:01.00]salanghae":
@@ -104,9 +104,9 @@ func TestMigrateLegacyKoreanRomaReplacesOnlyOurs(t *testing.T) {
 		case "[00:01.00]gat-i":
 			// helper 跑着的时候这一条被手改了:写回时要放弃,不能拿算好的盖掉。
 			enrichMu.Lock()
-			e := enrichCache[edited]
+			e := enrichCache.at(edited)
 			e.LyricsRoma = bt("[00:01.00]ga chi")
-			enrichCache[edited] = e
+			enrichCache.set(edited, e)
 			enrichMu.Unlock()
 			return "[00:01.00]gachi", nil
 		}
@@ -116,16 +116,16 @@ func TestMigrateLegacyKoreanRomaReplacesOnlyOurs(t *testing.T) {
 	if n := runLegacyKoreanRomaMigration(context.Background()); n != 1 || asked != 3 {
 		t.Fatalf("应问 3 条(手改过的那条不问)、换 1 条,实问 %d、换 %d", asked, n)
 	}
-	if got := enrichCache[ours].LyricsRoma; !got.EqualString("[00:01.00]saranghae") {
+	if got := enrichCache.at(ours).LyricsRoma; !got.EqualString("[00:01.00]saranghae") {
 		t.Errorf("我们旧版生成的那份应换成按读音的,实得 %q", got)
 	}
-	if got := enrichCache[source].LyricsRoma; !got.EqualString("[00:01.00]sa rang hae") {
+	if got := enrichCache.at(source).LyricsRoma; !got.EqualString("[00:01.00]sa rang hae") {
 		t.Errorf("歌词源给的不动,实得 %q", got)
 	}
-	if got := enrichCache[edited].LyricsRoma; !got.EqualString("[00:01.00]ga chi") {
+	if got := enrichCache.at(edited).LyricsRoma; !got.EqualString("[00:01.00]ga chi") {
 		t.Errorf("期间被改过的不动,实得 %q", got)
 	}
-	if got := enrichCache[manual].LyricsRoma; !got.EqualString("[00:01.00]salanghae\n[00:02.00]ga chi") {
+	if got := enrichCache.at(manual).LyricsRoma; !got.EqualString("[00:01.00]salanghae\n[00:02.00]ga chi") {
 		t.Errorf("用户手改过的整条不动,实得 %q", got)
 	}
 	if !legacyKoreanRomaMarked() {
@@ -137,17 +137,17 @@ func TestMigrateLegacyKoreanRomaReplacesOnlyOurs(t *testing.T) {
 func TestMigrateLegacyKoreanRomaStopsOnUnusableHelper(t *testing.T) {
 	for _, helperErr := range []error{errRomanizeHelperMissing, errLegacyCheckUnsupported} {
 		asked := 0
-		withLegacyKoreanRomaFixture(t, map[string]enrichEntry{
+		withLegacyKoreanRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 			"A|one|X": {Lyrics: bt("[00:01.00]사랑해"), LyricsRoma: bt("[00:01.00]sa rang hae")},
 			"A|two|X": {Lyrics: bt("[00:01.00]같이"), LyricsRoma: bt("[00:01.00]ga chi")},
-		}, func(string, string) (string, error) {
+		}), func(string, string) (string, error) {
 			asked++
 			return "", helperErr
 		})
 		if n := runLegacyKoreanRomaMigration(context.Background()); n != 0 || asked != 1 {
 			t.Errorf("%v: 应问 1 条就停、一条不换,实问 %d、换 %d", helperErr, asked, n)
 		}
-		if !enrichCache["A|one|X"].LyricsRoma.EqualString("[00:01.00]sa rang hae") || !enrichCache["A|two|X"].LyricsRoma.EqualString("[00:01.00]ga chi") {
+		if !enrichCache.at("A|one|X").LyricsRoma.EqualString("[00:01.00]sa rang hae") || !enrichCache.at("A|two|X").LyricsRoma.EqualString("[00:01.00]ga chi") {
 			t.Errorf("%v: 原样保留", helperErr)
 		}
 		if legacyKoreanRomaMarked() {
@@ -159,9 +159,9 @@ func TestMigrateLegacyKoreanRomaStopsOnUnusableHelper(t *testing.T) {
 // 换完没存成:换好的留在内存里等下一次保存,水位不记(进程在存成之前没了,下次启动再核一遍)。
 func TestMigrateLegacyKoreanRomaKeepsWatermarkWhenSaveFails(t *testing.T) {
 	const key = "A|ours|X"
-	withLegacyKoreanRomaFixture(t, map[string]enrichEntry{
+	withLegacyKoreanRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		key: {Lyrics: bt("[00:01.00]사랑해"), LyricsRoma: bt("[00:01.00]salanghae")},
-	}, func(string, string) (string, error) { return "[00:01.00]saranghae", nil })
+	}), func(string, string) (string, error) { return "[00:01.00]saranghae", nil })
 	ro := t.TempDir()
 	if err := os.Chmod(ro, 0o500); err != nil { // 只读目录:临时文件建不出来
 		t.Fatal(err)
@@ -175,7 +175,7 @@ func TestMigrateLegacyKoreanRomaKeepsWatermarkWhenSaveFails(t *testing.T) {
 		t.Fatalf("内存里照常换,实换 %d", n)
 	}
 	enrichMu.Lock()
-	roma, dirty := enrichCache[key].LyricsRoma, enrichDirty
+	roma, dirty := enrichCache.at(key).LyricsRoma, enrichDirty
 	enrichMu.Unlock()
 	if !roma.EqualString("[00:01.00]saranghae") || !dirty {
 		t.Errorf("换好的留在内存里、脏标记在,等下一次保存:roma=%q dirty=%v", roma, dirty)
@@ -187,9 +187,9 @@ func TestMigrateLegacyKoreanRomaKeepsWatermarkWhenSaveFails(t *testing.T) {
 
 func TestMigrateLegacyKoreanRomaStopsOnCancel(t *testing.T) {
 	asked := 0
-	withLegacyKoreanRomaFixture(t, map[string]enrichEntry{
+	withLegacyKoreanRomaFixture(t, enrichMapOf(map[string]enrichEntry{
 		"A|ours|X": {Lyrics: bt("[00:01.00]사랑해"), LyricsRoma: bt("[00:01.00]salanghae")},
-	}, func(string, string) (string, error) {
+	}), func(string, string) (string, error) {
 		asked++
 		return "", errors.New("unreachable")
 	})

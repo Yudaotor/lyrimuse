@@ -741,12 +741,12 @@ func TestLyricsImportKeepsSourceURLAfterMetaRestore(t *testing.T) {
 	} {
 		enrichMu.Lock()
 		setLyricsDir(dir)
-		enrichCache = map[string]enrichEntry{key: {LyricsSource: c.prevSource, LyricsSourceURL: "https://megalobiz.com/lrc/1/b"}}
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: {LyricsSource: c.prevSource, LyricsSourceURL: "https://megalobiz.com/lrc/1/b"}})
 		lyricsImportRestoreAll = true
 		enrichMu.Unlock()
 		importLyricsFromFiles()
 		enrichMu.Lock()
-		e := enrichCache[key]
+		e := enrichCache.at(key)
 		enrichMu.Unlock()
 		if e.LyricsSource != "megalobiz" || e.LyricsSourceURL != c.want {
 			t.Errorf("%s: source=%q url=%q,期望 url=%q", c.name, e.LyricsSource, e.LyricsSourceURL, c.want)
@@ -802,12 +802,12 @@ func TestMegalobizNotReaskedAloneForEmptyEntry(t *testing.T) {
 	}
 	key := enrichKey(rescoreTestArtist, "Fill Song", "")
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: due}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: due})
 	enrichMu.Unlock()
 	retryLyricsUpgradeWith(withOnDemandLyricRound(context.Background()), key, rescoreTestArtist, "Fill Song", "", 180, true,
 		lyricsRescoreOpts{onlySources: lyricsFirstFillOnly(due)})
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	if megalobizCalls.Load() == 0 || deezerCalls == 0 {
 		t.Errorf("全源那一轮照常问 Megalobiz 和别的源: megalobiz=%d deezer=%d", megalobizCalls.Load(), deezerCalls)

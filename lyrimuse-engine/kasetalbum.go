@@ -254,7 +254,7 @@ func startKasetAlbumSweep(ctx context.Context) {
 			break
 		}
 		enrichMu.Lock()
-		e, ok := enrichCache[key]
+		e, ok := enrichCache.get(key)
 		enrichMu.Unlock()
 		parts := strings.SplitN(key, "|", 3)
 		if ok && len(parts) == 3 {
@@ -262,8 +262,8 @@ func startKasetAlbumSweep(ctx context.Context) {
 			v, settled := kasetAlbumVerdictWith(lookups, e.youtubeMusicLookupVideoID(), e.DurationSecs, parts[0], title)
 			if settled {
 				enrichMu.Lock()
-				if cur, ok := enrichCache[key]; ok && applyKasetAlbumVerdict(&cur, v, hl) {
-					enrichCache[key] = cur
+				if cur, ok := enrichCache.get(key); ok && applyKasetAlbumVerdict(&cur, v, hl) {
+					enrichCache.set(key, cur)
 					enrichDirty = true
 					updated++
 				}
@@ -285,7 +285,7 @@ func startKasetAlbumSweep(ctx context.Context) {
 // 条目,按 key 排序。调用方持有 enrichMu。
 func kasetAlbumSweepCandidatesLocked(hl string) []string {
 	var keys []string
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if e.youtubeMusicLookupVideoID() == "" || (e.YouTubeMusicAlbumLang == hl && e.YouTubeMusicAlbumRev >= kasetAlbumVerdictRev) {
 			continue
 		}

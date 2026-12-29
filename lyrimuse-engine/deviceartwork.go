@@ -127,13 +127,13 @@ func videoFrameURLIfFresh(bundleID, artist, title string) string {
 // storeVideoFrame:把视频帧记进条目的 VideoFrameURL。条目还不在、还是提前提交的那份、已经是这张时不写。返回写没写。
 func storeVideoFrame(key, url string) bool {
 	enrichMu.Lock()
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	if !ok || enrichProvisional[key] || e.VideoFrameURL == url {
 		enrichMu.Unlock()
 		return false
 	}
 	e.VideoFrameURL = url
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichDirty = true
 	enrichMu.Unlock()
 	requestEnrichSaveFor(key)

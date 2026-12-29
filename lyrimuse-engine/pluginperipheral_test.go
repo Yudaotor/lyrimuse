@@ -367,11 +367,11 @@ func TestPluginCoverOriginsAreNoted(t *testing.T) {
 	}
 
 	useFreshPluginCovers(t)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a|b|c": {CoverURL: "https://lyrics.example/entry.jpg", CoverSource: "plugin:org.example.cover"},
 		"d|e|f": {CoverURL: "https://p.music.example/n.jpg", CoverSource: "netease", LyricsDecision: &lyricsDecision{Candidates: []lyricsDecisionCandidate{
 			{Source: "plugin:org.example.cover", CoverURL: "https://lyrics.example/cand.jpg"}, {Source: "qq", CoverURL: "https://y.qq.example/c.jpg"}}}},
-	})
+	}))
 	seedPluginCoverOrigins()
 	want := map[string]string{"https://lyrics.example/entry.jpg": "plugin:org.example.cover", "https://lyrics.example/cand.jpg": "plugin:org.example.cover"}
 	if !reflect.DeepEqual(pluginCovers.origins, want) {
@@ -416,7 +416,7 @@ func TestLyricPluginsPublishCoverOutlets(t *testing.T) {
 // 连歌词一起清一个来源时,它交过的封面地址的来路记录也去掉,别的来源的留着。
 func TestPurgePluginSourceForgetsItsCoverOrigins(t *testing.T) {
 	useFreshPluginCovers(t)
-	setUpPluginSourcePurge(t, map[string]enrichEntry{})
+	setUpPluginSourcePurge(t, newEnrichMap(0))
 	pluginCovers.note(purgeSource, "https://lyrics.example/gone.jpg")
 	pluginCovers.note(purgeSibling, "https://lyrics.example/kept.jpg")
 	if res := purgeEdit("purge_plugin_source", purgeSource); !res.OK {

@@ -61,7 +61,7 @@ func runWatchingForGap(t *testing.T, key string, fn func()) (gap bool) {
 		seen := false
 		for {
 			enrichMu.Lock()
-			e := enrichCache[key]
+			e := enrichCache.at(key)
 			enrichMu.Unlock()
 			if e.Lyrics.EqualString(swapNewBody) && !strings.Contains(e.LyricsTr.String(), fakeTranslated("谷:", "Brand new first line")) {
 				seen = true
@@ -90,7 +90,7 @@ func assertSwappedWithTranslation(t *testing.T, key string, gap bool, googleCall
 		t.Fatalf("新正文只该翻一次,Google 被调了 %d 次", got)
 	}
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	if !e.Lyrics.EqualString(swapNewBody) || e.LyricsSource != "deezer" {
 		t.Fatalf("没换上新正文: source=%q lyrics=%q", e.LyricsSource, e.Lyrics)
@@ -112,11 +112,11 @@ func TestRescoreSwapCarriesTranslationWithoutGap(t *testing.T) {
 	googleCalls := setupSwapE2E(t, 300*time.Millisecond)
 	key := enrichKey(swapArtist, swapTitle, swapAlbum)
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 		Lyrics: bt("[00:05.00]Old line one\n[00:15.00]Old line two"), LyricsSource: "qq", LyricsScore: 10,
 		LyricsScoringVersion: lyricsScoringVersion - 1,
 		LyricsTr:             bt("[00:05.00]旧译一\n[00:15.00]旧译二"), LyricsTrLang: "zh",
-	}}
+	}})
 	enrichMu.Unlock()
 	noteEnrichPlayingKey(key)
 
@@ -130,11 +130,11 @@ func TestUpgradeSwapCarriesTranslationWithoutGap(t *testing.T) {
 	googleCalls := setupSwapE2E(t, 300*time.Millisecond)
 	key := enrichKey(swapArtist, swapTitle, swapAlbum)
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 		Lyrics: bt("[00:05.00]Old line one\n[00:15.00]Old line two"), LyricsSource: "qq", LyricsScore: 10,
 		LyricsScoringVersion: lyricsScoringVersion, LyricsScoringRevision: lyricsScoringRevision,
 		LyricsTr: bt("[00:05.00]旧译一\n[00:15.00]旧译二"), LyricsTrLang: "zh",
-	}}
+	}})
 	enrichMu.Unlock()
 	noteEnrichPlayingKey(key)
 
@@ -149,17 +149,17 @@ func TestSwapWithoutUsableTranslationStillTranslatesAfterwards(t *testing.T) {
 	setupSwapE2E(t, 0)
 	key := enrichKey(swapArtist, swapTitle, swapAlbum)
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{key: {
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {
 		Lyrics: bt("[00:05.00]Old line one\n[00:15.00]Old line two"), LyricsSource: "qq", LyricsScore: 10,
 		LyricsScoringVersion: lyricsScoringVersion - 1,
-	}}
+	}})
 	enrichMu.Unlock()
 	noteEnrichPlayingKey(key)
 
 	rescoreLyrics(context.Background(), key, swapArtist, swapTitle, swapAlbum, 180)
 	waitTranslationDone(t, key)
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	enrichMu.Unlock()
 	if !e.Lyrics.EqualString(swapNewBody) || !strings.Contains(e.LyricsTr.String(), fakeTranslated("谷:", "Brand new first line")) {
 		t.Fatalf("换完之后没补上译文: lyrics=%q tr=%q", e.Lyrics, e.LyricsTr)
@@ -195,7 +195,7 @@ func TestPrepareSwapTranslationSkips(t *testing.T) {
 	}
 	for _, c := range cases {
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: c.entry}
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: c.entry})
 		enrichMu.Unlock()
 		if c.playing {
 			noteEnrichPlayingKey(key)

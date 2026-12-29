@@ -72,16 +72,16 @@ func withCoverSweepFakes(t *testing.T, rounds [][2]int32, onBackfill func(key st
 
 func coverSweepSetCover(key string) {
 	enrichMu.Lock()
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	e.CoverURL = "https://example.invalid/" + key
-	enrichCache[key] = e
+	enrichCache.set(key, e)
 	enrichMu.Unlock()
 }
 
 const coverSweepLyrics = "[00:01.00]line"
 
 func TestCoverSweepCandidates(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"B|t1|Album": {Lyrics: bt(coverSweepLyrics)},
 		"A|t2|Z":     {Lyrics: bt(coverSweepLyrics)},
 		"A|t1|Y":     {Instrumental: true},
@@ -94,7 +94,7 @@ func TestCoverSweepCandidates(t *testing.T) {
 		"|t|Y":       {Lyrics: bt(coverSweepLyrics)},
 		"A|fresh|Y":  {Lyrics: bt(coverSweepLyrics), TS: time.Now().Unix()},
 		"A|busy|Y":   {Lyrics: bt(coverSweepLyrics)},
-	})
+	}))
 	withCoverSweepFakes(t, [][2]int32{{1, 0}}, nil)
 	enrichMu.Lock()
 	enrichInflight["A|busy|Y"] = true
@@ -121,11 +121,11 @@ func TestCoverSweepTitle(t *testing.T) {
 // 补上的、没补上的、轮到时已经不用补的各记一次;查的时候走后台档、标题去掉时长后缀、带上存着的时长;
 // 两首之间等 coverSweepGap,轮到时不用补的那条之后不等。
 func TestCoverSweepRunsEachCandidateOnce(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|Gone|Al":      {Lyrics: bt(coverSweepLyrics), DurationSecs: 180},
 		"A|Other|Al":     {Lyrics: bt(coverSweepLyrics)},
 		"A|Song~dur2|Al": {Lyrics: bt(coverSweepLyrics), ResolvedDurationSecs: 200, DurationSecs: 190},
-	})
+	}))
 	calls, waits := withCoverSweepFakes(t, [][2]int32{{4, 1}}, func(key string) {
 		switch key {
 		case "A|Gone|Al":
@@ -153,11 +153,11 @@ func TestCoverSweepRunsEachCandidateOnce(t *testing.T) {
 // 补一条不当场存盘(交给 backfillPeripheralFields 的 ctx 带着标记),每补完 coverSweepSaveEvery 条存一次,收尾再存剩下的;
 // 轮到时不用补的不算。
 func TestCoverSweepBatchesSaves(t *testing.T) {
-	entries := map[string]enrichEntry{}
+	entries := newEnrichMap(0)
 	for i := 0; i < 2*coverSweepSaveEvery+3; i++ {
-		entries[fmt.Sprintf("A|%02d|X", i)] = enrichEntry{Lyrics: bt(coverSweepLyrics)}
+		entries.set(fmt.Sprintf("A|%02d|X", i), enrichEntry{Lyrics: bt(coverSweepLyrics)})
 	}
-	entries["A|01a|X"] = enrichEntry{Lyrics: bt(coverSweepLyrics)}
+	entries.set("A|01a|X", enrichEntry{Lyrics: bt(coverSweepLyrics)})
 	withEnrichCache(t, entries)
 	var savesAt []int
 	calls, _ := withCoverSweepFakes(t, [][2]int32{{3, 0}}, func(key string) {
@@ -182,9 +182,9 @@ func TestCoverSweepBatchesSaves(t *testing.T) {
 
 // 一个请求都没成功(全失败,或者一个都没发出去)的连着 coverSweepOfflineLimit 条,这一遍停下;中间成了一条就重新数。
 func TestCoverSweepStopsAfterOfflineStreak(t *testing.T) {
-	entries := map[string]enrichEntry{}
+	entries := newEnrichMap(0)
 	for _, k := range []string{"A|1|X", "A|2|X", "A|3|X", "A|4|X", "A|5|X", "A|6|X", "A|7|X"} {
-		entries[k] = enrichEntry{Lyrics: bt(coverSweepLyrics)}
+		entries.set(k, enrichEntry{Lyrics: bt(coverSweepLyrics)})
 	}
 	withEnrichCache(t, entries)
 	calls, waits := withCoverSweepFakes(t, [][2]int32{{3, 3}, {0, 0}, {5, 5}, {2, 2}, {4, 4}}, nil)
@@ -200,7 +200,7 @@ func TestCoverSweepStopsAfterOfflineStreak(t *testing.T) {
 
 	withEnrichCache(t, entries)
 	calls, _ = withCoverSweepFakes(t, [][2]int32{{3, 3}, {3, 3}, {3, 3}, {3, 3}, {3, 1}, {3, 3}, {3, 3}}, nil)
-	if pass := runCoverSweep(context.Background()); pass.offline || len(*calls) != len(entries) || pass.missed != 1 {
+	if pass := runCoverSweep(context.Background()); pass.offline || len(*calls) != entries.size() || pass.missed != 1 {
 		t.Errorf("中间成了一条就该重新数: 补了 %d 条, %+v", len(*calls), pass)
 	}
 }
@@ -229,7 +229,7 @@ func TestCoverSweepCountsOnlyItsOwnRequests(t *testing.T) {
 		{"自己的全失败", deadURL, coverSweepOffline},
 		{"自己的有成功", ok.URL, coverSweepMissed},
 	} {
-		withEnrichCache(t, map[string]enrichEntry{"A|1|X": {Lyrics: bt(coverSweepLyrics)}})
+		withEnrichCache(t, enrichMapOf(map[string]enrichEntry{"A|1|X": {Lyrics: bt(coverSweepLyrics)}}))
 		withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 		coverSweepNetworkRound = productionRound
 		coverSweepBackfill = func(ctx context.Context, key, _, _, _ string, _ float64) {
@@ -247,11 +247,11 @@ func TestCoverSweepCountsOnlyItsOwnRequests(t *testing.T) {
 
 // 补过一次(补上了、没补上)记下这一版补法;一个请求都没成功的不记,下一遍还挑它。
 func TestCoverSweepRecordsRetryRules(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|Hit|X":  {Lyrics: bt(coverSweepLyrics)},
 		"A|Miss|X": {Lyrics: bt(coverSweepLyrics)},
 		"A|Off|X":  {Lyrics: bt(coverSweepLyrics)},
-	})
+	}))
 	withCoverSweepFakes(t, [][2]int32{{2, 0}, {2, 0}, {2, 2}}, func(key string) {
 		if key == "A|Hit|X" {
 			coverSweepSetCover(key)
@@ -261,7 +261,7 @@ func TestCoverSweepRecordsRetryRules(t *testing.T) {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for key, want := range map[string]int{"A|Hit|X": coverMissingRetryRules, "A|Miss|X": coverMissingRetryRules, "A|Off|X": 0} {
-		if got := enrichCache[key].CoverMissingRetryRules; got != want {
+		if got := enrichCache.at(key).CoverMissingRetryRules; got != want {
 			t.Errorf("%s:记的补法版本 %d,要 %d", key, got, want)
 		}
 	}
@@ -269,7 +269,7 @@ func TestCoverSweepRecordsRetryRules(t *testing.T) {
 
 // 有别的歌在解析时先等它;一直不完也只等 coverSweepYieldMax。
 func TestCoverSweepYieldsToResolvingEntries(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{"A|1|X": {Lyrics: bt(coverSweepLyrics)}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{"A|1|X": {Lyrics: bt(coverSweepLyrics)}}))
 	calls, waits := withCoverSweepFakes(t, [][2]int32{{1, 0}}, nil)
 	enrichMu.Lock()
 	enrichInflight["Z|playing|Y"] = true
@@ -288,7 +288,7 @@ func TestCoverSweepYieldsToResolvingEntries(t *testing.T) {
 		t.Fatalf("要等三次再补: 调用 %d, 等待 %v", len(*calls), *waits)
 	}
 
-	withEnrichCache(t, map[string]enrichEntry{"A|1|X": {Lyrics: bt(coverSweepLyrics)}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{"A|1|X": {Lyrics: bt(coverSweepLyrics)}}))
 	calls, waits = withCoverSweepFakes(t, [][2]int32{{1, 0}}, nil)
 	enrichMu.Lock()
 	enrichInflight["Z|stuck|Y"] = true
@@ -344,26 +344,26 @@ func TestCoverSweepFillFromDecisionsReplacesAnotherAlbumCover(t *testing.T) {
 			{Source: "soda", Score: 1310, Album: album, CoverURL: "https://s/1.jpg"}}}
 	}
 	other := enrichEntry{CoverURL: "https://n/1.jpg", CoverSource: "netease", CoverAlbum: "最新热歌慢摇69", AccentColor: "#ad976f"}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|empty|Alb":  {LyricsDecision: decision("Alb")},
 		"A|other|Alb":  func() enrichEntry { e := other; e.LyricsDecision = decision("Alb"); return e }(),
 		"A|fits|Alb":   {CoverURL: "https://n/2.jpg", CoverSource: "netease", CoverAlbum: "Alb", LyricsDecision: decision("Alb")},
 		"A|qq|Alb":     {CoverURL: "https://q/1.jpg", CoverSource: "qq", LyricsDecision: decision("Alb")},
 		"A|nocand|Alb": func() enrichEntry { e := other; e.LyricsDecision = decision("Else"); return e }(),
-	})
+	}))
 	if n := coverSweepFillFromDecisions(); n != 2 {
 		t.Fatalf("补上 / 换上 %d 条, 要 2", n)
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["A|empty|Alb"]; e.CoverURL != "https://s/1.jpg" || e.CoverSource != "soda" || e.CoverAlbum != "Alb" {
+	if e := enrichCache.at("A|empty|Alb"); e.CoverURL != "https://s/1.jpg" || e.CoverSource != "soda" || e.CoverAlbum != "Alb" {
 		t.Errorf("没封面的要补上: %+v", e)
 	}
-	if e := enrichCache["A|other|Alb"]; e.CoverURL != "https://s/1.jpg" || e.CoverSource != "soda" || e.CoverAlbum != "Alb" || e.AccentColor != "" {
+	if e := enrichCache.at("A|other|Alb"); e.CoverURL != "https://s/1.jpg" || e.CoverSource != "soda" || e.CoverAlbum != "Alb" || e.AccentColor != "" {
 		t.Errorf("另一张专辑的封面要换掉、主色清空: %+v", e)
 	}
 	for key, want := range map[string]string{"A|fits|Alb": "https://n/2.jpg", "A|qq|Alb": "https://q/1.jpg", "A|nocand|Alb": "https://n/1.jpg"} {
-		if got := enrichCache[key].CoverURL; got != want {
+		if got := enrichCache.at(key).CoverURL; got != want {
 			t.Errorf("%s 不该动: 得到 %q", key, got)
 		}
 	}
@@ -375,7 +375,7 @@ func TestCoverSweepFillFromDecisionsReplacesAnotherAlbumCover(t *testing.T) {
 func TestCoverSweepBorrowVerifiedSiblings(t *testing.T) {
 	const album = "世纪典藏【绝赞版】"
 	device := "file:///Users/x/.config/lyrimuse/artwork/essential.jpg"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"Michael Jackson|Smooth Criminal|" + album: {CoverURL: device, CoverSource: "device", CoverAlbum: album},
 		"Michael Jackson|Off the Wall|" + album:    {CoverURL: "https://qq/bad.jpg", CoverSource: "qq", AccentColor: "#aa0000"},
 		"Michael Jackson|Beat It|" + album:         {CoverURL: "https://n/1.jpg", CoverSource: "netease", CoverAlbum: "Thriller"},
@@ -388,7 +388,7 @@ func TestCoverSweepBorrowVerifiedSiblings(t *testing.T) {
 		"Michael Jackson|Thriller|Thriller":        {CoverURL: "https://qq/t.jpg", CoverSource: "qq"},
 		"别的歌手|甲|别的专辑":                              {CoverURL: "file:///x.jpg", CoverSource: "device"},
 		"别的歌手|乙|别的专辑":                              {CoverURL: "https://qq/y.jpg", CoverSource: "qq"},
-	})
+	}))
 	enrichMu.Lock()
 	savedInflight := enrichInflight
 	enrichInflight = map[string]bool{"Michael Jackson|P.Y.T.|" + album: true}
@@ -405,7 +405,7 @@ func TestCoverSweepBorrowVerifiedSiblings(t *testing.T) {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for _, title := range []string{"Off the Wall", "Beat It"} {
-		e := enrichCache["Michael Jackson|"+title+"|"+album]
+		e := enrichCache.at("Michael Jackson|" + title + "|" + album)
 		if e.CoverURL != device || e.CoverSource != "device" || e.CoverAlbum != album || e.AccentColor != "" {
 			t.Errorf("%s 该换成同专辑核实过的设备封面: %+v", title, e)
 		}
@@ -420,11 +420,11 @@ func TestCoverSweepBorrowVerifiedSiblings(t *testing.T) {
 		"Michael Jackson|Thriller|Thriller":       "https://qq/t.jpg",
 		"别的歌手|乙|别的专辑":                             "https://qq/y.jpg",
 	} {
-		if got := enrichCache[key].CoverURL; got != want {
+		if got := enrichCache.at(key).CoverURL; got != want {
 			t.Errorf("%s 不该动: 得到 %q", key, got)
 		}
 	}
-	if e := enrichCache["Michael Jackson|Leave Me Alone|"+album]; e.CoverSource != "qq" || e.AccentColor != "#111111" {
+	if e := enrichCache.at("Michael Jackson|Leave Me Alone|" + album); e.CoverSource != "qq" || e.AccentColor != "#111111" {
 		t.Errorf("已经是同一张图的不该改来源、清主色: %+v", e)
 	}
 	if !enrichDirty {
@@ -437,14 +437,14 @@ func TestCoverSweepBorrowVerifiedSiblings(t *testing.T) {
 func TestCoverSweepNameQQCoverAlbums(t *testing.T) {
 	_, waits := withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	bad, other := qqAlbumCoverURL("0034Gnut4OoYpJ"), qqAlbumCoverURL("003Other")
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"Michael Jackson|Off the Wall|世纪典藏":  {CoverURL: bad, CoverSource: "qq"},
 		"Michael Jackson|Rock With You|世纪典藏": {CoverURL: bad, CoverSource: "qq"},
 		"Michael Jackson|Thriller|世纪典藏":      {CoverURL: other, CoverSource: "qq"},
 		"Michael Jackson|Bad|Bad":            {CoverURL: bad, CoverSource: "qq", CoverAlbum: "Bad 25"},
 		"Michael Jackson|Beat It|世纪典藏":       {CoverURL: bad, CoverSource: "netease"},
 		"Michael Jackson|Human Nature|世纪典藏":  {CoverURL: "https://example.invalid/q.jpg", CoverSource: "qq"},
-	})
+	}))
 	var asked []string
 	coverSweepQQAlbumName = func(_ context.Context, mid string) (string, error) {
 		asked = append(asked, mid)
@@ -472,7 +472,7 @@ func TestCoverSweepNameQQCoverAlbums(t *testing.T) {
 		"Michael Jackson|Beat It|世纪典藏":       "",
 		"Michael Jackson|Human Nature|世纪典藏":  "",
 	} {
-		if got := enrichCache[key].CoverAlbum; got != want {
+		if got := enrichCache.at(key).CoverAlbum; got != want {
 			t.Errorf("%s 的 cover_album = %q, 要 %q", key, got, want)
 		}
 	}
@@ -481,9 +481,9 @@ func TestCoverSweepNameQQCoverAlbums(t *testing.T) {
 // 连着 coverSweepOfflineLimit 个 mid 都没问成就停,一条都不记。
 func TestCoverSweepNameQQCoverAlbumsStopsWhenUnreached(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
-	cache := map[string]enrichEntry{}
+	cache := newEnrichMap(0)
 	for i := range coverSweepOfflineLimit + 3 {
-		cache[fmt.Sprintf("A|t%d|Alb", i)] = enrichEntry{CoverURL: qqAlbumCoverURL(fmt.Sprintf("00%dMid", i)), CoverSource: "qq"}
+		cache.set(fmt.Sprintf("A|t%d|Alb", i), enrichEntry{CoverURL: qqAlbumCoverURL(fmt.Sprintf("00%dMid", i)), CoverSource: "qq"})
 	}
 	withEnrichCache(t, cache)
 	asked := 0
@@ -500,26 +500,26 @@ func TestCoverSweepNameQQCoverAlbumsStopsWhenUnreached(t *testing.T) {
 func TestRunCoverSweepReplacesQQCoverOfAnotherAlbum(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	const key = "Michael Jackson|Off the Wall|世纪典藏"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		key: {CoverURL: qqAlbumCoverURL("0034Gnut4OoYpJ"), CoverSource: "qq", Lyrics: bt(coverSweepLyrics),
 			LyricsDecision: &lyricsDecision{Winner: "soda", Candidates: []lyricsDecisionCandidate{
 				{Source: "soda", Score: 1310, Album: "世纪典藏", CoverURL: "https://s/essential.jpg"}}}},
-	})
+	}))
 	coverSweepQQAlbumName = func(context.Context, string) (string, error) { return "Bad", nil }
 	runCoverSweep(context.Background())
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache[key]; e.CoverURL != "https://s/essential.jpg" || e.CoverSource != "soda" || e.CoverAlbum != "世纪典藏" {
+	if e := enrichCache.at(key); e.CoverURL != "https://s/essential.jpg" || e.CoverSource != "soda" || e.CoverAlbum != "世纪典藏" {
 		t.Errorf("记上专辑之后该换成专辑对得上的候选封面: %+v", e)
 	}
 }
 
 // 正在提前提交的条目(enrichProvisional)不动。
 func TestCoverSweepBorrowVerifiedSiblingsSkipsProvisional(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|lender|Alb": {CoverURL: "file:///d.jpg", CoverSource: "device", CoverAlbum: "Alb"},
 		"A|early|Alb":  {CoverURL: "https://qq/e.jpg", CoverSource: "qq"},
-	})
+	}))
 	enrichMu.Lock()
 	savedProvisional := enrichProvisional
 	enrichProvisional = map[string]bool{"A|early|Alb": true}
@@ -537,13 +537,13 @@ func TestCoverSweepBorrowVerifiedSiblingsSkipsProvisional(t *testing.T) {
 // 同一张专辑有几条能借的设备封面时,取 key 最小的那条:map 的遍历顺序每次不同,不排序的话借到哪张不定。
 func TestCoverSweepBorrowVerifiedSiblingsPicksSmallestKey(t *testing.T) {
 	for range 20 {
-		withEnrichCache(t, map[string]enrichEntry{
+		withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 			"A|a|Alb": {CoverURL: "file:///a.jpg", CoverSource: "device", CoverAlbum: "Alb"},
 			"A|b|Alb": {CoverURL: "file:///b.jpg", CoverSource: "device", CoverAlbum: "Alb"},
 			"A|c|Alb": {CoverURL: "https://qq/c.jpg", CoverSource: "qq"},
-		})
+		}))
 		coverSweepBorrowVerifiedSiblings()
-		if got := enrichCache["A|c|Alb"].CoverURL; got != "file:///a.jpg" {
+		if got := enrichCache.at("A|c|Alb").CoverURL; got != "file:///a.jpg" {
 			t.Fatalf("借到 %q, 要 key 最小那条的 file:///a.jpg", got)
 		}
 	}
@@ -552,14 +552,14 @@ func TestCoverSweepBorrowVerifiedSiblingsPicksSmallestKey(t *testing.T) {
 // 一遍跑下来,同专辑核实过的设备封面在第一步就借出去了。
 func TestRunCoverSweepBorrowsVerifiedSibling(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|lender|Alb": {CoverURL: "file:///d.jpg", CoverSource: "device", CoverAlbum: "Alb", Lyrics: bt(coverSweepLyrics)},
 		"A|other|Alb":  {CoverURL: "https://qq/o.jpg", CoverSource: "qq", Lyrics: bt(coverSweepLyrics)},
-	})
+	}))
 	runCoverSweep(context.Background())
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["A|other|Alb"]; e.CoverURL != "file:///d.jpg" || e.CoverSource != "device" || e.CoverAlbum != "Alb" {
+	if e := enrichCache.at("A|other|Alb"); e.CoverURL != "file:///d.jpg" || e.CoverSource != "device" || e.CoverAlbum != "Alb" {
 		t.Errorf("该借到同专辑核实过的设备封面: %+v", e)
 	}
 }
@@ -567,11 +567,11 @@ func TestRunCoverSweepBorrowsVerifiedSibling(t *testing.T) {
 // 只给没记专辑的 QQ 封面查:已经记了专辑的、别的来源挂着 QQ 图床地址的,它们独占的 mid 不查。
 func TestCoverSweepNameQQCoverAlbumsAsksOnlyUnnamedQQCovers(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|named|Alb":   {CoverURL: qqAlbumCoverURL("001Named"), CoverSource: "qq", CoverAlbum: "Named"},
 		"A|netease|Alb": {CoverURL: qqAlbumCoverURL("002Netease"), CoverSource: "netease"},
 		"A|unnamed|Alb": {CoverURL: qqAlbumCoverURL("003Unnamed"), CoverSource: "qq"},
-	})
+	}))
 	var asked []string
 	coverSweepQQAlbumName = func(_ context.Context, mid string) (string, error) {
 		asked = append(asked, mid)
@@ -587,16 +587,16 @@ func TestCoverSweepNameQQCoverAlbumsAsksOnlyUnnamedQQCovers(t *testing.T) {
 func TestCoverSweepNameQQCoverAlbumsSkipsEntriesChangedMeanwhile(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	mid := "0034Gnut4OoYpJ"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|kept|Alb":    {CoverURL: qqAlbumCoverURL(mid), CoverSource: "qq"},
 		"A|moved|Alb":   {CoverURL: qqAlbumCoverURL(mid), CoverSource: "qq"},
 		"A|claimed|Alb": {CoverURL: qqAlbumCoverURL(mid), CoverSource: "qq"},
-	})
+	}))
 	coverSweepQQAlbumName = func(context.Context, string) (string, error) {
 		enrichMu.Lock()
-		e := enrichCache["A|moved|Alb"]
+		e := enrichCache.at("A|moved|Alb")
 		e.CoverURL = qqAlbumCoverURL("009Other")
-		enrichCache["A|moved|Alb"] = e
+		enrichCache.set("A|moved|Alb", e)
 		enrichInflight["A|claimed|Alb"] = true
 		enrichMu.Unlock()
 		return "Bad", nil
@@ -607,7 +607,7 @@ func TestCoverSweepNameQQCoverAlbumsSkipsEntriesChangedMeanwhile(t *testing.T) {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for key, want := range map[string]string{"A|kept|Alb": "Bad", "A|moved|Alb": "", "A|claimed|Alb": ""} {
-		if got := enrichCache[key].CoverAlbum; got != want {
+		if got := enrichCache.at(key).CoverAlbum; got != want {
 			t.Errorf("%s 的 cover_album = %q, 要 %q", key, got, want)
 		}
 	}
@@ -617,9 +617,9 @@ func TestCoverSweepNameQQCoverAlbumsSkipsEntriesChangedMeanwhile(t *testing.T) {
 func TestCoverSweepNameQQCoverAlbumsResetsTheStreak(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	total := 2*(coverSweepOfflineLimit-1) + 1
-	cache := map[string]enrichEntry{}
+	cache := newEnrichMap(0)
 	for i := range total {
-		cache[fmt.Sprintf("A|t%02d|Alb", i)] = enrichEntry{CoverURL: qqAlbumCoverURL(fmt.Sprintf("0%02dMid", i)), CoverSource: "qq"}
+		cache.set(fmt.Sprintf("A|t%02d|Alb", i), enrichEntry{CoverURL: qqAlbumCoverURL(fmt.Sprintf("0%02dMid", i)), CoverSource: "qq"})
 	}
 	withEnrichCache(t, cache)
 	asked := 0
@@ -639,9 +639,9 @@ func TestCoverSweepNameQQCoverAlbumsResetsTheStreak(t *testing.T) {
 // 有别的歌在解析时先等它解析完再查。
 func TestCoverSweepNameQQCoverAlbumsYieldsToResolvingEntries(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|q|Alb": {CoverURL: qqAlbumCoverURL("001Mid"), CoverSource: "qq"},
-	})
+	}))
 	enrichMu.Lock()
 	enrichInflight["B|playing|X"] = true
 	enrichMu.Unlock()
@@ -668,12 +668,12 @@ func TestCoverSweepNameQQCoverAlbumsYieldsToResolvingEntries(t *testing.T) {
 
 // 设备条目没有图(cover_url 空)时不当借出方,不能把别的曲目的封面换成空。
 func TestCoverSweepBorrowVerifiedSiblingsNeedsALenderWithACover(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|blank|Alb": {CoverSource: "device", CoverAlbum: "Alb"},
 		"A|q|Alb":     {CoverURL: "https://qq/q.jpg", CoverSource: "qq"},
-	})
-	if n := coverSweepBorrowVerifiedSiblings(); n != 0 || enrichCache["A|q|Alb"].CoverURL != "https://qq/q.jpg" {
-		t.Errorf("换了 %d 条, 封面 %q", n, enrichCache["A|q|Alb"].CoverURL)
+	}))
+	if n := coverSweepBorrowVerifiedSiblings(); n != 0 || enrichCache.at("A|q|Alb").CoverURL != "https://qq/q.jpg" {
+		t.Errorf("换了 %d 条, 封面 %q", n, enrichCache.at("A|q|Alb").CoverURL)
 	}
 }
 
@@ -681,19 +681,19 @@ func TestCoverSweepBorrowVerifiedSiblingsNeedsALenderWithACover(t *testing.T) {
 func TestCoverSweepNameQQCoverAlbumsSkipsEntriesTakenMeanwhile(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	url := qqAlbumCoverURL("0034Gnut4OoYpJ")
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|kept|Alb":      {CoverURL: url, CoverSource: "qq"},
 		"A|resourced|Alb": {CoverURL: url, CoverSource: "qq"},
 		"A|filled|Alb":    {CoverURL: url, CoverSource: "qq"},
-	})
+	}))
 	coverSweepQQAlbumName = func(context.Context, string) (string, error) {
 		enrichMu.Lock()
-		e := enrichCache["A|resourced|Alb"]
+		e := enrichCache.at("A|resourced|Alb")
 		e.CoverSource = "device"
-		enrichCache["A|resourced|Alb"] = e
-		e = enrichCache["A|filled|Alb"]
+		enrichCache.set("A|resourced|Alb", e)
+		e = enrichCache.at("A|filled|Alb")
 		e.CoverAlbum = "Other"
-		enrichCache["A|filled|Alb"] = e
+		enrichCache.set("A|filled|Alb", e)
 		enrichMu.Unlock()
 		return "Bad", nil
 	}
@@ -703,7 +703,7 @@ func TestCoverSweepNameQQCoverAlbumsSkipsEntriesTakenMeanwhile(t *testing.T) {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for key, want := range map[string]string{"A|kept|Alb": "Bad", "A|resourced|Alb": "", "A|filled|Alb": "Other"} {
-		if got := enrichCache[key].CoverAlbum; got != want {
+		if got := enrichCache.at(key).CoverAlbum; got != want {
 			t.Errorf("%s 的 cover_album = %q, 要 %q", key, got, want)
 		}
 	}
@@ -716,7 +716,7 @@ func TestCoverSweepFillFromPlayerCovers(t *testing.T) {
 	amazon := map[string]string{"com.amazon.music": own}
 	other := enrichEntry{CoverURL: "https://d/1.jpg", CoverSource: "deezer", CoverAlbum: "The Only One", AccentColor: "#112233",
 		PlayerCovers: amazon, Players: []string{"com.amazon.music"}}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|other|Open Fire [Clean]": other,
 		"A|empty|Open Fire [Clean]": {PlayerCovers: amazon},
 		"A|fits|Open Fire [Clean]": {CoverURL: "https://a/1.jpg", CoverSource: "apple", CoverAlbum: "Open Fire",
@@ -729,21 +729,21 @@ func TestCoverSweepFillFromPlayerCovers(t *testing.T) {
 		"A|noown|Open Fire [Clean]": {CoverURL: "https://d/1.jpg", CoverSource: "deezer", CoverAlbum: "The Only One"},
 		"A|already|Open Fire [Clean]": {CoverURL: own, CoverSource: "player", CoverAlbum: "Open Fire [Clean]",
 			PlayerCovers: amazon},
-	})
+	}))
 	if n := coverSweepFillFromPlayerCovers(); n != 2 {
 		t.Fatalf("换上 %d 条, 要 2", n)
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["A|other|Open Fire [Clean]"]; e.CoverURL != own || e.CoverSource != "player" ||
+	if e := enrichCache.at("A|other|Open Fire [Clean]"); e.CoverURL != own || e.CoverSource != "player" ||
 		e.CoverAlbum != "Open Fire [Clean]" || e.AccentColor != "" {
 		t.Errorf("另一张专辑的封面换成自带的、主色清空: %+v", e)
 	}
-	if e := enrichCache["A|empty|Open Fire [Clean]"]; e.CoverURL != own || e.CoverSource != "player" {
+	if e := enrichCache.at("A|empty|Open Fire [Clean]"); e.CoverURL != own || e.CoverSource != "player" {
 		t.Errorf("没封面的补上自带的: %+v", e)
 	}
 	for _, k := range []string{"A|fits|Open Fire [Clean]", "A|settled|Open Fire [Clean]", "A|noown|Open Fire [Clean]"} {
-		if e := enrichCache[k]; e.CoverSource == "player" {
+		if e := enrichCache.at(k); e.CoverSource == "player" {
 			t.Errorf("%s 不该换: %+v", k, e)
 		}
 	}
@@ -760,7 +760,7 @@ func TestCoverSweepRunsPlayerCoverStepBeforeDecisions(t *testing.T) {
 // 没封面、或封面是另一张专辑的条目,借同一张专辑、同一位歌手里封面属于这张专辑的那条;出借的按专辑定下的、设备、播放器自带、
 // 其它排;歌手按官方名也认;cover_album 空着的、另一张专辑的不借出;专辑定下的、专辑对得上的不动。见 03 章决策 51。
 func TestCoverSweepBorrowAlbumSiblings(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"Khalil Fong|Zz Lady Sue|This Love": {CoverURL: "file:///a/device.jpg", CoverSource: "device", CoverAlbum: "This Love", CanonicalArtist: "方大同"},
 		"Khalil Fong|Tou Xiao|This Love":    {CoverURL: "https://a/1.jpg", CoverSource: "apple", CoverAlbum: "This Love", CanonicalArtist: "方大同"},
 		"方大同|Love Love Love|This Love":      {CoverURL: "https://a/2.jpg", CoverSource: "apple", CoverAlbum: "Love Unlimited", AccentColor: "#123456"},
@@ -773,19 +773,19 @@ func TestCoverSweepBorrowAlbumSiblings(t *testing.T) {
 		"X|Lonely|Solo Album":               {CoverURL: "https://q/4.jpg", CoverSource: "qq", CoverAlbum: "Other"},
 		"Y|Settled|Grp":                     {CoverURL: "https://q/1.jpg", CoverSource: "qq", CoverAlbum: "Other", CoverSettled: "https://q/1.jpg"},
 		"Y|Lender|Grp":                      {CoverURL: "https://n/4.jpg", CoverSource: "netease", CoverAlbum: "Grp"},
-	})
+	}))
 	if n := coverSweepBorrowAlbumSiblings(); n != 3 {
 		t.Fatalf("借了 %d 条, 要 3", n)
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for _, k := range []string{"方大同|Love Love Love|This Love", "方大同|Empty|This Love"} {
-		if e := enrichCache[k]; e.CoverURL != "file:///a/device.jpg" || e.CoverSource != "device" || e.CoverAlbum != "This Love" ||
+		if e := enrichCache.at(k); e.CoverURL != "file:///a/device.jpg" || e.CoverSource != "device" || e.CoverAlbum != "This Love" ||
 			e.AccentColor != "" {
 			t.Errorf("%s 借设备封面那条(官方名「方大同」对上),主色清空: %+v", k, e)
 		}
 	}
-	if e := enrichCache["丁世光|Intro|神經志 (The Journal)"]; e.CoverURL != "https://n/2.jpg" || e.CoverAlbum != "神经志" {
+	if e := enrichCache.at("丁世光|Intro|神經志 (The Journal)"); e.CoverURL != "https://n/2.jpg" || e.CoverAlbum != "神经志" {
 		t.Errorf("专辑繁简不同也算同一张,借 cover_album 对得上的那条: %+v", e)
 	}
 	for k, want := range map[string]string{
@@ -794,7 +794,7 @@ func TestCoverSweepBorrowAlbumSiblings(t *testing.T) {
 		"别人|Song|This Love":   "https://q/2.jpg",
 		"X|Lonely|Solo Album": "https://q/4.jpg",
 	} {
-		if e := enrichCache[k]; e.CoverURL != want {
+		if e := enrichCache.at(k); e.CoverURL != want {
 			t.Errorf("%s 不该换: %+v", k, e)
 		}
 	}

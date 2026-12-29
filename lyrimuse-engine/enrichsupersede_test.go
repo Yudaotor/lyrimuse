@@ -16,7 +16,7 @@ func enrichStampNow() uint64 {
 
 // 首次解析跑着的时候条目被删:那一轮(包括被这次删除取消后的收尾)不能把它写回;删完之后新开的一轮照常落盘。
 func TestResolveRoundDroppedAfterDelete(t *testing.T) {
-	setUpEnrichEditTest(t, map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]早提交的歌词"), TS: 1}})
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]早提交的歌词"), TS: 1}}))
 	stamp := enrichStampNow()
 	if res := applyEnrichEdit(enrichEditRequest{Op: "delete", Keys: []string{editKey}}); !res.OK || res.Changed != 1 {
 		t.Fatalf("delete: %+v", res)
@@ -34,7 +34,7 @@ func TestResolveRoundDroppedAfterDelete(t *testing.T) {
 // 采纳候选(开关关着,不置 ManualLyrics)之后,之前开跑的那一轮落盘作废,别的歌不受影响。
 func TestResolveRoundDroppedAfterSaveEdit(t *testing.T) {
 	other := enrichKey("Other Artist", "Other Song", "")
-	setUpEnrichEditTest(t, map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]自动"), TS: 1}})
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]自动"), TS: 1}}))
 	stamp := enrichStampNow()
 	res := applyEnrichEdit(enrichEditRequest{Op: "save_edit", Key: editKey, Lyrics: "[00:01.00]采纳的", FromManualPick: true})
 	if !res.OK {
@@ -53,7 +53,7 @@ func TestResolveRoundDroppedAfterSaveEdit(t *testing.T) {
 // 清空之前开跑的每一轮都作废,不论 key 当时在不在缓存里。
 func TestResolveRoundDroppedAfterClearAll(t *testing.T) {
 	fresh := enrichKey("Fresh Artist", "Fresh Song", "")
-	setUpEnrichEditTest(t, map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]x"), TS: 1}})
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{editKey: {Lyrics: bt("[00:01.00]x"), TS: 1}}))
 	stamp := enrichStampNow()
 	if res := applyEnrichEdit(enrichEditRequest{Op: "clear_all"}); !res.OK {
 		t.Fatalf("clear_all: %+v", res)
@@ -61,7 +61,7 @@ func TestResolveRoundDroppedAfterClearAll(t *testing.T) {
 	commitEnrichEntrySince(editKey, enrichEntry{Lyrics: bt("[00:01.00]x"), TS: 2}, stamp)
 	commitEnrichEntrySince(fresh, enrichEntry{Lyrics: bt("[00:01.00]y"), TS: 2}, stamp)
 	enrichMu.Lock()
-	n := len(enrichCache)
+	n := enrichCache.size()
 	enrichMu.Unlock()
 	if n != 0 {
 		t.Fatalf("清空之前开跑的轮次不该写回, 缓存里还有 %d 条", n)
@@ -70,7 +70,7 @@ func TestResolveRoundDroppedAfterClearAll(t *testing.T) {
 
 // 失败的改动不算改动:那一轮照常落盘。
 func TestFailedEditDoesNotSupersede(t *testing.T) {
-	setUpEnrichEditTest(t, map[string]enrichEntry{})
+	setUpEnrichEditTest(t, newEnrichMap(0))
 	stamp := enrichStampNow()
 	if res := applyEnrichEdit(enrichEditRequest{Op: "save_edit"}); res.OK {
 		t.Fatal("空 key 的 save_edit 应该失败")
@@ -83,7 +83,7 @@ func TestFailedEditDoesNotSupersede(t *testing.T) {
 
 // App 没等到就走了的结果文件,过期后清掉;新的留着给 App 读。
 func TestProcessEnrichEditRequestsRemovesStaleResults(t *testing.T) {
-	setUpEnrichEditTest(t, map[string]enrichEntry{})
+	setUpEnrichEditTest(t, newEnrichMap(0))
 	enrichEditDir = t.TempDir()
 	stale := filepath.Join(enrichEditDir, "0001-a.result.json")
 	fresh := filepath.Join(enrichEditDir, "0002-b.result.json")
@@ -130,7 +130,7 @@ func TestRetryAndRescoreCheckEditStamp(t *testing.T) {
 
 // 不导出文件的单条改动(标纯音乐、存纯文本、记判决)同样作废之前开跑的那一轮:不然纯音乐标记会被整条覆盖掉。
 func TestResolveRoundDroppedAfterSetInstrumental(t *testing.T) {
-	setUpEnrichEditTest(t, map[string]enrichEntry{editKey: {TS: 1}})
+	setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{editKey: {TS: 1}}))
 	stamp := enrichStampNow()
 	if res := applyEnrichEdit(enrichEditRequest{Op: "set_instrumental", Key: editKey, Value: true}); !res.OK {
 		t.Fatalf("set_instrumental: %+v", res)

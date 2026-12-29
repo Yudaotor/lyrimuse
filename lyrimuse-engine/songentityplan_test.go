@@ -245,16 +245,16 @@ func TestShareEvalReplay(t *testing.T) {
 	t.Cleanup(func() { setFeatures(saved) })
 	setFeatures(featureFlags{LyricsAutoUpgrade: true})
 	lrc := func(seed string) string { return songTestLRC(0, songTestWords(seed, 4)) }
-	cache := map[string]enrichEntry{
+	cache := enrichMapOf(map[string]enrichEntry{
 		"A|Song|Album1": {DurationSecs: 200, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(lrc("a1")), LyricsSource: "qq"},
 		"A|Song|Album2": {DurationSecs: 200.4, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(lrc("a2")), LyricsYRC: bt("[0,500]y"), LyricsSource: "kugou"},
 		"A|Song|Album3": {DurationSecs: 201, ISRCs: []string{"USAAA1100001"}},
 		"A|Song|Album4": {DurationSecs: 200.2, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(lrc("z")), LyricsSource: "kuwo"},
 		"A|Song|Album5": {DurationSecs: 200.6, ISRCs: []string{"USAAA1100001"}, Lyrics: bt(lrc("a1") + "[00:40.00]bonus words here\n"), LyricsSource: "migu"},
-	}
+	})
 	withEnrichCache(t, cache)
 	var vs []songVariant
-	for k, e := range cache {
+	for k, e := range cache.all() {
 		vs = append(vs, songTestVariant(k, e, nil))
 	}
 	b, _ := songTestBuild(t, vs, nil)

@@ -63,12 +63,12 @@ func withCachedMBAliases(t *testing.T, entries map[string][]string) {
 // 什么候选;而真机上跑测试更是会读到用户的真实缓存。`SkipsOriginalName` 那条尤其明显
 // ——它断言 "Prince" 返回空,而缓存里只要有一条 `Prince|…` 的成功条目就不成立了。
 // 用完恢复原样,别污染同包的其它测试。
-func withEnrichCache(t *testing.T, m map[string]enrichEntry) {
+func withEnrichCache(t *testing.T, m enrichMap) {
 	t.Helper()
 	saved := enrichCache
 	t.Cleanup(func() { enrichCache = saved })
-	if m == nil {
-		m = map[string]enrichEntry{}
+	if m.isNil() {
+		m = newEnrichMap(0)
 	}
 	enrichCache = m
 }
@@ -76,7 +76,7 @@ func withEnrichCache(t *testing.T, m map[string]enrichEntry) {
 // 核心缺陷：MusicBrainz 查到的中文名以前只写进 CanonicalArtist 这个展示字段，
 // 从不拿回去当检索词用。零候选重试唯一的备选身份是那张 5 条的手工表。
 func TestRetryArtistIdentitiesUsesMusicBrainzName(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	withCachedAliases(t, map[string]string{"Faye Wong": "王菲"})
 	withCachedMBAliases(t, map[string][]string{"Faye Wong": nil})
 	withCachedQQArtistNames(t, map[string]string{"Faye Wong": ""})
@@ -89,7 +89,7 @@ func TestRetryArtistIdentitiesUsesMusicBrainzName(t *testing.T) {
 
 // 三个来源给出同一个名字时只搜一遍。
 func TestRetryArtistIdentitiesDedupes(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	withCachedAliases(t, map[string]string{"david tao": "陶喆"})
 	withCachedMBAliases(t, map[string][]string{"david tao": {"陶喆"}})
 	withCachedQQArtistNames(t, map[string]string{"david tao": "陶喆"})
@@ -106,7 +106,7 @@ func TestRetryArtistIdentitiesDedupes(t *testing.T) {
 // 更难查。"david tao" 是手工表里确实登记过的真实条目(对应"陶喆"),这里故意验证它
 // **不再**出现——三个来源都显式缓存成查空,隔离掉真实网络请求。
 func TestRetryArtistIdentitiesDoesNotFallBackToHandTable(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	withCachedAliases(t, map[string]string{"david tao": ""}) // canonicalArtistViaMusicBrainz 查空
 	withCachedMBAliases(t, map[string][]string{"david tao": nil})
 	withCachedQQArtistNames(t, map[string]string{"david tao": ""})
@@ -118,7 +118,7 @@ func TestRetryArtistIdentitiesDoesNotFallBackToHandTable(t *testing.T) {
 
 // 别名跟原名实际是同一个（只差大小写/空格）时不该重试——那是拿同样的词再查一遍。
 func TestRetryArtistIdentitiesSkipsOriginalName(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	withCachedAliases(t, map[string]string{"Prince": "  prince  "})
 	withCachedMBAliases(t, map[string][]string{"Prince": nil})
 	withCachedQQArtistNames(t, map[string]string{"Prince": ""})
@@ -132,7 +132,7 @@ func TestRetryArtistIdentitiesSkipsOriginalName(t *testing.T) {
 // 手工表也没有对应项。musicBrainzArtistAliases 缓存命中("某个没登记过的歌手"确实
 // 不存在，模拟一次真实查询查空后的缓存状态),所以列表是空的。
 func TestRetryArtistIdentitiesEmptyForUnknownChineseArtist(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	withCachedMBAliases(t, map[string][]string{"某个没登记过的歌手": nil})
 	if got := retryArtistIdentities(context.Background(), "某个没登记过的歌手"); len(got) != 0 {
 		t.Fatalf("没有任何备选身份时应为空, got %v", got)
@@ -143,7 +143,7 @@ func TestRetryArtistIdentitiesEmptyForUnknownChineseArtist(t *testing.T) {
 // 查空时,QQ 歌手搜索建议应该能顶上,成为重试列表里唯一的候选(例如"Na Ying":MusicBrainz
 // 排第一的是查不到中文别名的结果,QQ 反而查得到"那英")。
 func TestRetryArtistIdentitiesFallsBackToQQ(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	withCachedAliases(t, map[string]string{"Na Ying": ""})
 	withCachedMBAliases(t, map[string][]string{"Na Ying": nil})
 	withCachedQQArtistNames(t, map[string]string{"Na Ying": "那英"})
@@ -164,7 +164,7 @@ func TestRetryArtistIdentitiesFallsBackToQQ(t *testing.T) {
 // (跟同文件里 TestRetryArtistIdentitiesUsesMusicBrainzName 等测试同一个前提)。
 func TestRetryArtistIdentitiesGenericMusicBrainzReverseDirectionRealNetwork(t *testing.T) {
 	skipLiveInShort(t)
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	const artist = "方大同"
 	// 先把这条真实查询单独跑一遍、拿它**自己**的 error —— 这是"MB 没答"和"MB 答了但
 	// 没登记这个写法"唯一分得开的地方(改成这样)。
@@ -246,9 +246,9 @@ func TestHasUsableLyricCandidate(t *testing.T) {
 // 却明明白白写着源那边署 "Prince" —— 这一条必须能救回来,否则《1999 (Edit)》那类
 // "播放器把歌手名本地化了"的歌永远搜不到词。
 func TestRetryArtistIdentitiesLearnsFromLocalCache(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"王子|The Guilty Ones|": learnedEntry("kugou", "Prince"),
-	})
+	}))
 	withCachedAliases(t, map[string]string{"王子": ""})
 	withCachedMBAliases(t, map[string][]string{"王子": nil})
 	withCachedQQArtistNames(t, map[string]string{"王子": ""})
@@ -262,7 +262,7 @@ func TestRetryArtistIdentitiesLearnsFromLocalCache(t *testing.T) {
 // 别名轮认 ctx 上记下的正在重搜的那一条(withLearnedAliasSelf):只有它自己作证的署名不拿来给它自己换名。
 func TestRetryArtistIdentitiesSkipsAliasOnlyVouchedBySelf(t *testing.T) {
 	const self = "王子|The Guilty Ones|"
-	withEnrichCache(t, map[string]enrichEntry{self: learnedEntry("kugou", "Prince")})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{self: learnedEntry("kugou", "Prince")}))
 	withCachedAliases(t, map[string]string{"王子": ""})
 	withCachedMBAliases(t, map[string][]string{"王子": nil})
 	withCachedQQArtistNames(t, map[string]string{"王子": ""})
@@ -277,7 +277,7 @@ func TestRetryArtistIdentitiesSkipsAliasOnlyVouchedBySelf(t *testing.T) {
 
 // 缓存里已经存着带一次性化名的旧列表时,别名轮也不拿化名去查。
 func TestRetryArtistIdentitiesSkipsCachedUnrelatedPseudonym(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	withCachedAliases(t, map[string]string{"Michael Jackson": ""})
 	withCachedMBAliases(t, map[string][]string{"Michael Jackson": {"Majkl Džekson", "W.A. Mozart", "Мајкл Џексон", "迈克尔·杰克逊"}})
 	withCachedQQArtistNames(t, map[string]string{"Michael Jackson": ""})

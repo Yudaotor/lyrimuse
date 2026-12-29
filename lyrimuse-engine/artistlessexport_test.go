@@ -11,10 +11,10 @@ import (
 func TestArtistlessKeyRoundTripsThroughLyricsFiles(t *testing.T) {
 	key := "|Love Song|"
 	broken := "歌手||专辑"
-	dir := withExportFixture(t, map[string]enrichEntry{
+	dir := withExportFixture(t, enrichMapOf(map[string]enrichEntry{
 		key:    {Lyrics: bt("[00:01.00]原文"), LyricsSource: "netease", ManualLyrics: true},
 		broken: {Lyrics: bt("[00:01.00]残缺")},
-	})
+	}))
 	exportLyricsFiles()
 	path := filepath.Join(dir, sanitizeLyricsFilename(key)+".lrc")
 	data, err := os.ReadFile(path)
@@ -33,8 +33,8 @@ func TestArtistlessKeyRoundTripsThroughLyricsFiles(t *testing.T) {
 	}
 	importLyricsFrom(dir, false)
 	enrichMu.Lock()
-	got := enrichCache[key]
-	_, stray := enrichCache["||"]
+	got := enrichCache.at(key)
+	stray := enrichCache.has("||")
 	enrichMu.Unlock()
 	if !got.Lyrics.EqualString("[00:01.00]改过") {
 		t.Fatalf("文件里改的要导回同一条: %q", got.Lyrics)

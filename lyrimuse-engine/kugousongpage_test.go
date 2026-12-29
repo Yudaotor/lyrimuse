@@ -95,11 +95,11 @@ func TestRunKugouSongPageJob(t *testing.T) {
 		keywords = nil
 		enrichMu.Lock()
 		enrichPendingKeys = map[string]uint64{}
-		enrichCache[key] = enrichEntry{PlayerSongIDs: map[string]string{kugouMusicBundleID: c.noted}}
+		enrichCache.set(key, enrichEntry{PlayerSongIDs: map[string]string{kugouMusicBundleID: c.noted}})
 		enrichMu.Unlock()
 		runKugouSongPageJob(kugouSongPageJob{key: key, mixID: "32042828", artist: "周杰伦", title: "稻香"})
 		enrichMu.Lock()
-		got := enrichCache[key].KugouURL
+		got := enrichCache.at(key).KugouURL
 		_, pending := enrichPendingKeys[key]
 		enrichMu.Unlock()
 		if got != c.want || pending != (c.want != "") {

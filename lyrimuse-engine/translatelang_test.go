@@ -386,14 +386,14 @@ func TestBackfillSameLanguageSongBurnsNoRetry(t *testing.T) {
 	enrichPath = filepath.Join(t.TempDir(), "enrich-cache.json")
 
 	key := enrichKey("Someone", "Love Song", "Album")
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt(englishSong)}}
-	if !needsTranslationBackfill(enrichCache[key], key) {
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(englishSong)}})
+	if !needsTranslationBackfill(enrichCache.at(key), key) {
 		t.Fatal("还没识别时先当要翻,才会起这一轮")
 	}
 	translationInflight = map[string]bool{key: true}
 	backfillTranslation(key)
 
-	e := enrichCache[key]
+	e := enrichCache.at(key)
 	if e.TranslationRetryCount != 0 || e.TranslationTS != 0 || !e.LyricsTr.IsZero() {
 		t.Fatalf("没东西可翻不该记尝试: retry=%d ts=%d tr=%q", e.TranslationRetryCount, e.TranslationTS, e.LyricsTr.String())
 	}

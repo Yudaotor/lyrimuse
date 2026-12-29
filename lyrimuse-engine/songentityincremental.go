@@ -125,7 +125,7 @@ func songEntityPrintOf(e enrichEntry, pinned bool) songEntityPrint {
 
 // songEntitySource:建表的输入。prepare 在摘完字段之后挂目录名字这类缓存之外的东西,nil 时不挂。
 type songEntitySource struct {
-	cache   map[string]enrichEntry
+	cache   enrichMap
 	pins    map[string]bool
 	splits  map[string]bool
 	dir     string
@@ -136,7 +136,7 @@ type songEntitySource struct {
 func (s *songEntitySource) variants(keys []string) []songVariant {
 	vs := make([]songVariant, len(keys))
 	for i, k := range keys {
-		e := s.cache[k]
+		e := s.cache.at(k)
 		vs[i] = songVariantOf(k, e, s.pins[k])
 		songUseOwnLyrics(&vs[i], e)
 	}
@@ -247,9 +247,9 @@ func songEntityProbes(v *songVariant) []songTerm {
 
 // newSongEntityState:全量建表之后的状态。vs 是这次建表的写法(已经挂过 prepare 的东西)。
 func newSongEntityState(table *songEntityTableFile, vs []songVariant, src *songEntitySource) *songEntityState {
-	st := &songEntityState{table: table, prints: make(map[string]songEntityPrint, len(src.cache)),
+	st := &songEntityState{table: table, prints: make(map[string]songEntityPrint, src.cache.size()),
 		index: map[songTerm][]string{}, terms: make(map[string][]songTerm, len(vs)), prepare: src.prepare}
-	for k, e := range src.cache {
+	for k, e := range src.cache.all() {
 		st.prints[k] = songEntityPrintOf(e, src.pins[k])
 	}
 	for i := range vs {
@@ -316,9 +316,9 @@ type songEntityUpdate struct {
 
 // update 按 src 增量重算;没有改动时返回 nil。返回 errSongEntityUpdate 时要全量建表,st 这时可能只改了一半,不能再用。
 func (st *songEntityState) update(src *songEntitySource, now time.Time) (*songEntityUpdate, error) {
-	prints := make(map[string]songEntityPrint, len(src.cache))
+	prints := make(map[string]songEntityPrint, src.cache.size())
 	var changed, removed []string
-	for k, e := range src.cache {
+	for k, e := range src.cache.all() {
 		p := songEntityPrintOf(e, src.pins[k])
 		prints[k] = p
 		if old, ok := st.prints[k]; !ok || !old.equal(p) {
@@ -326,7 +326,7 @@ func (st *songEntityState) update(src *songEntitySource, now time.Time) (*songEn
 		}
 	}
 	for k := range st.prints {
-		if _, ok := src.cache[k]; !ok {
+		if !src.cache.has(k) {
 			removed = append(removed, k)
 		}
 	}
@@ -397,7 +397,7 @@ func (st *songEntityState) update(src *songEntitySource, now time.Time) (*songEn
 	// 3. 上一份实体表里的连通块。
 	block, oldIDs := st.blockOf(seed)
 	for k := range block {
-		if _, ok := src.cache[k]; !ok {
+		if !src.cache.has(k) {
 			delete(block, k)
 		}
 	}
@@ -429,7 +429,7 @@ func (st *songEntityState) update(src *songEntitySource, now time.Time) (*songEn
 	}
 	songs := map[string]songEntitySeed{}
 	for k := range block {
-		e := src.cache[k]
+		e := src.cache.at(k)
 		if _, live := st.table.Songs[e.Song]; e.Song != "" && (oldIDs[e.Song] || !live) {
 			songs[k] = songEntitySeed{song: e.Song, share: e.SongShare}
 		}
@@ -689,7 +689,7 @@ func songEntityLiveSource(prepare func(vs []songVariant)) (*songEntitySource, er
 		enrichMu.Unlock()
 		return nil, errEnrichCacheNotLoaded
 	}
-	snapshot := maps.Clone(enrichCache)
+	snapshot := enrichCache.clone()
 	enrichMu.Unlock()
 	path := songEntityUserPath()
 	splits, err := readSongEntityUserSplitsChecked(path)
@@ -701,9 +701,9 @@ func songEntityLiveSource(prepare func(vs []songVariant)) (*songEntitySource, er
 }
 
 // songEntitySongs:写法键 → 条目上的 `song`、`song_share`(没有实体 id 的不在里面),给 id、组号延续当种子。
-func songEntitySongs(cache map[string]enrichEntry) map[string]songEntitySeed {
+func songEntitySongs(cache enrichMap) map[string]songEntitySeed {
 	out := map[string]songEntitySeed{}
-	for k, e := range cache {
+	for k, e := range cache.all() {
 		if e.Song != "" {
 			out[k] = songEntitySeed{song: e.Song, share: e.SongShare}
 		}
@@ -713,7 +713,7 @@ func songEntitySongs(cache map[string]enrichEntry) map[string]songEntitySeed {
 
 // buildSongEntityState:全量建一次,返回建表结果、实体表和留给增量重算的状态。old 是上一份实体表(id 延续用),可以是 nil。
 func buildSongEntityState(src *songEntitySource, old *songEntityTableFile, now time.Time) (*songEntityBuild, *songEntityTableFile, *songEntityState) {
-	b := buildSongEntities(src.variants(songSortedKeys(src.cache)), src.splits, src.dir)
+	b := buildSongEntities(src.variants(src.cache.sortedKeys()), src.splits, src.dir)
 	table := b.table(old, songEntitySongs(src.cache), now)
 	return b, table, newSongEntityState(table, b.variants, src)
 }

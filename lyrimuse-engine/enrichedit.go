@@ -251,7 +251,7 @@ func applyEnrichEdit(req enrichEditRequest) enrichEditResult {
 				out.undoID = storeEnrichUndoLocked(out.undo, enrichEditSeq)
 			}
 			for _, k := range out.exports {
-				if e, ok := enrichCache[k]; ok && e.Lyrics.IsZero() {
+				if e, ok := enrichCache.get(k); ok && e.Lyrics.IsZero() {
 					out.emptied = append(out.emptied, k)
 				}
 			}
@@ -319,7 +319,7 @@ func applyEnrichEditLocked(req enrichEditRequest) enrichEditOutcome {
 		if req.Undoable {
 			undo = beginEnrichUndoLocked(req.Key, sharing)
 		}
-		e, existed := enrichCache[req.Key]
+		e, existed := enrichCache.get(req.Key)
 		if err := applySaveEdit(&e, req); err != nil {
 			return enrichEditOutcome{err: err}
 		}
@@ -328,7 +328,7 @@ func applyEnrichEditLocked(req enrichEditRequest) enrichEditOutcome {
 		if !existed {
 			e.TS = time.Now().Unix()
 		}
-		enrichCache[req.Key] = e
+		enrichCache.set(req.Key, e)
 		cancelInFlightEnrichLocked(req.Key)
 		// 用户在这首上采用了别的歌词:导入库里那份作废,不然下一轮选词又把它挑回来(importstore.go)。
 		if req.Source != importLyricsSource {
@@ -355,7 +355,7 @@ func applyEnrichEditLocked(req enrichEditRequest) enrichEditOutcome {
 		if req.Undoable {
 			undo = beginEnrichUndoLocked(req.Key, false)
 		}
-		e, existed := enrichCache[req.Key]
+		e, existed := enrichCache.get(req.Key)
 		credit := req.Credit.verified()
 		if req.PlainLyricsSource == "" && credit.IsZero() {
 			credit = creditAfterHandEdit(e.LyricsCredit, e.Lyrics.String(), req.PlainLyrics)
@@ -373,7 +373,7 @@ func applyEnrichEditLocked(req enrichEditRequest) enrichEditOutcome {
 		if !existed {
 			e.TS = time.Now().Unix()
 		}
-		enrichCache[req.Key] = e
+		enrichCache.set(req.Key, e)
 		cancelInFlightEnrichLocked(req.Key)
 		if req.PlainLyricsSource != importLyricsSource {
 			dropImportedLyricsForSongCapturing(req.Key, undo.importedCapture())
@@ -403,7 +403,7 @@ func applyEnrichEditLocked(req enrichEditRequest) enrichEditOutcome {
 		missing := ""
 		var edited []string
 		for _, k := range keys {
-			e, existed := enrichCache[k]
+			e, existed := enrichCache.get(k)
 			if !existed {
 				// 缓存里还没有这首(刚开播、首轮解析没写回,或者本来就不进缓存的播客):不凭空建条目。建出来的没有解析时刻,
 				// 还会让在飞的首轮解析作废,撤标之后一直停在「搜索中」。撤标本来就没什么可撤;标上的跳过这首,一首都没标上才回报失败。
@@ -421,7 +421,7 @@ func applyEnrichEditLocked(req enrichEditRequest) enrichEditOutcome {
 			}
 			e.Instrumental = req.Value
 			e.InstrumentalOneSource, e.InstrumentalRecheckCount = false, 0
-			enrichCache[k] = e
+			enrichCache.set(k, e)
 			cancelInFlightEnrichLocked(k)
 			edited = append(edited, k)
 			changed++
@@ -434,9 +434,9 @@ func applyEnrichEditLocked(req enrichEditRequest) enrichEditOutcome {
 	case "set_manual_lock":
 		flipped := manualLockFlipsLocked(req.Value)
 		for _, k := range flipped {
-			e := enrichCache[k]
+			e := enrichCache.at(k)
 			e.ManualLyrics = req.Value
-			enrichCache[k] = e
+			enrichCache.set(k, e)
 		}
 		// 导出的 .lrc 文件头里那行 [manual:1] 是这个标记的第二份存档,importLyricsFromFiles 会拿它把缓存
 		// 改回去,所以这几首的文件要一起重写。
@@ -444,21 +444,21 @@ func applyEnrichEditLocked(req enrichEditRequest) enrichEditOutcome {
 	case "delete":
 		var removed []string
 		for _, k := range req.Keys {
-			if _, ok := enrichCache[k]; !ok {
+			if !enrichCache.has(k) {
 				continue
 			}
-			delete(enrichCache, k)
+			enrichCache.del(k)
 			cancelInFlightEnrichLocked(k)
 			removed = append(removed, k)
 		}
 		return enrichEditOutcome{changed: len(removed), trash: removed}
 	case "clear_all":
-		keys := make([]string, 0, len(enrichCache))
-		for k := range enrichCache {
+		keys := make([]string, 0, enrichCache.size())
+		for k := range enrichCache.keys() {
 			cancelInFlightEnrichLocked(k)
 			keys = append(keys, k)
 		}
-		enrichCache = map[string]enrichEntry{}
+		enrichCache = newEnrichMap(0)
 		canonicalMemoReset()
 		// changed 至少记 1:缓存本来就空时也要清歌词目录(那里可能还有上次没清干净的文件),清空的语义是两边都空。
 		return enrichEditOutcome{changed: max(len(keys), 1), dropped: keys, trashAll: true}
@@ -619,7 +619,7 @@ func manualPickShouldFlip(sha, lyrics string, isLocked, locking bool) bool {
 // 调用方持 enrichMu。
 func manualLockFlipsLocked(locking bool) []string {
 	var keys []string
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		// 先看元数据:正文可能退回在小文件里,只给选过源、锁定状态要翻的那几条取正文。
 		if e.ManualPickSHA == "" || e.ManualLyrics == locking {
 			continue
@@ -637,7 +637,7 @@ func manualLockFlipsLocked(locking bool) []string {
 func manualLockOriginalsLocked(keys []string) int {
 	n := 0
 	for _, k := range keys {
-		if enrichCache[k].LyricsEntityOrigin == "" {
+		if enrichCache.at(k).LyricsEntityOrigin == "" {
 			n++
 		}
 	}

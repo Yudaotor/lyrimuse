@@ -13,19 +13,19 @@ import (
 
 // 流式写必须跟原来的 json.Marshal(map) 逐字节一致:key 排序、HTML 转义、Unknown 原样写回都要对上。
 func TestWriteEnrichSnapshotMatchesMarshal(t *testing.T) {
-	snap := map[string]enrichEntry{
+	snap := enrichMapOf(map[string]enrichEntry{
 		"周杰伦|晴天|叶惠美":           {Lyrics: bt("[00:01.00]故事的小黄花\n"), CoverURL: "https://example.com/a.jpg?x=1&y=2"},
 		"AC/DC|Back In Black|": {LyricsYRC: bt(`[0,1000](0,500,0)Back (500,500,0)<in>`)},
 		`Tom "T" & Jerry|<b>|`: {Lyrics: bt("a\u2028b")},
 		"":                     {},
 		"ゆず|夏色|":               {Unknown: map[string]json.RawMessage{"future_field": json.RawMessage(`{"n":1}`)}},
-	}
+	})
 	want, err := json.Marshal(snap)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var got bytes.Buffer
-	if err := writeEnrichSnapshot(&got, snap); err != nil {
+	if err := writeEnrichSnapshot(&got, snap, nil); err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(got.Bytes(), want) {
@@ -33,7 +33,7 @@ func TestWriteEnrichSnapshotMatchesMarshal(t *testing.T) {
 	}
 
 	var empty bytes.Buffer
-	if err := writeEnrichSnapshot(&empty, map[string]enrichEntry{}); err != nil {
+	if err := writeEnrichSnapshot(&empty, newEnrichMap(0), nil); err != nil {
 		t.Fatal(err)
 	}
 	if empty.String() != "{}" {
@@ -121,7 +121,7 @@ func TestRequestEnrichSaveThrottle(t *testing.T) {
 	enrichBackgroundSaveDelay = 40 * time.Millisecond
 	enrichPath = filepath.Join(t.TempDir(), "lyrimuse-enrich-cache.json")
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{"a|now|b": {Lyrics: bt("[00:01.00]hi")}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{"a|now|b": {Lyrics: bt("[00:01.00]hi")}})
 	enrichMu.Unlock()
 	noteEnrichPlayingKey("a|now|b")
 	requestEnrichSave() // 刚写过:接下来都在间隔内
@@ -412,7 +412,7 @@ func TestSaveKeepsPlayingEntryFresh(t *testing.T) {
 	const key = "p|now|x"
 	enrichMu.Lock()
 	enrichPath = filepath.Join(t.TempDir(), "lyrimuse-enrich-cache.json")
-	enrichCache = map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]v1")}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt("[00:01.00]v1")}})
 	enrichMu.Unlock()
 	noteEnrichPlayingKey(key)
 	writeCache := func() {
@@ -423,7 +423,7 @@ func TestSaveKeepsPlayingEntryFresh(t *testing.T) {
 	// 假的整份写盘:取完快照、改名之前,正在播的那首又提交了一次(单条快照照常当场写)
 	saveKeepingPlayingEntryFresh(func() {
 		enrichMu.Lock()
-		enrichCache[key] = enrichEntry{Lyrics: bt("[00:01.00]v2")}
+		enrichCache.set(key, enrichEntry{Lyrics: bt("[00:01.00]v2")})
 		enrichMu.Unlock()
 		notePlayingEntryChanged(key)
 		writeCache()
@@ -457,7 +457,7 @@ func TestNotePlayingKeyWritesSnapshotWithoutPromotingSave(t *testing.T) {
 	t.Cleanup(func() { enrichPath, enrichCache = savedPath, savedCache })
 	enrichPath = filepath.Join(t.TempDir(), "lyrimuse-enrich-cache.json")
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{"n|next|y": {Lyrics: bt("[00:01.00]next")}}
+	enrichCache = enrichMapOf(map[string]enrichEntry{"n|next|y": {Lyrics: bt("[00:01.00]next")}})
 	enrichMu.Unlock()
 	enrichSaveNow = func() { saves.Add(1) }
 	enrichSaveMinInterval = 5 * time.Millisecond
@@ -486,7 +486,7 @@ func TestNotePlayingKeyWritesSnapshotWithoutPromotingSave(t *testing.T) {
 		t.Fatalf("单条快照内容不对: %+v err=%v", got, err)
 	}
 	pending := readEnrichPendingFile(t, 2*time.Second)
-	if !pending.Entries["n|next|y"].Lyrics.EqualString("[00:01.00]next") {
+	if !pending.Entries.at("n|next|y").Lyrics.EqualString("[00:01.00]next") {
 		t.Fatalf("预取那首的改动该在小文件里: %+v", pending.Entries)
 	}
 	if n := saves.Load(); n != 0 {
@@ -520,7 +520,7 @@ func TestLogEnrichSaveNamesCaller(t *testing.T) {
 	} {
 		buf.Reset()
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{"a|b|c": {TS: 1}}
+		enrichCache = enrichMapOf(map[string]enrichEntry{"a|b|c": {TS: 1}})
 		enrichDirty = true
 		enrichMu.Unlock()
 		c.save()

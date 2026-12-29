@@ -10,11 +10,11 @@ import (
 // 不在 Kaset 播放现场的重搜从缓存里存过的歌曲页取 videoId;播放现场带来的优先,形状不对的不认。
 func TestCachedYouTubeMusicVideoID(t *testing.T) {
 	const key = "菲尔·科林斯|Another Day In Paradise (Live)|"
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		key:           {YouTubeMusicURL: "https://music.youtube.com/watch?v=Qt2mbGP6vFI"},
 		"bad|shape|":  {YouTubeMusicURL: "https://music.youtube.com/watch?v=short"},
 		"other|host|": {YouTubeMusicURL: "https://www.youtube.com/watch?v=Qt2mbGP6vFI"},
-	})
+	}))
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	cases := []struct {

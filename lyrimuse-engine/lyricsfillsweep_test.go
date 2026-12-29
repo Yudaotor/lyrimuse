@@ -15,7 +15,7 @@ func TestLyricsFillSweepCandidates(t *testing.T) {
 	day := int64(24 * 3600)
 	savedCache, savedInflight := enrichCache, enrichInflight
 	t.Cleanup(func() { enrichCache, enrichInflight = savedCache, savedInflight })
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"a|old empty|":        {TS: now - 2*day},                            // 退避到期 → 自动也要
 		"b|fresh empty|":      {TS: now - 60},                               // 刚解析过 → 自动不要,手动要
 		"c|has lyrics|":       {TS: now - 2*day, Lyrics: bt("[00:01.00]x")}, // 有词 → 都不要
@@ -24,7 +24,7 @@ func TestLyricsFillSweepCandidates(t *testing.T) {
 		"f|plain only|":       {TS: now - 2*day, PlainLyrics: bt("text")},   // 只有纯文本兜底 → 仍算没词,要
 		"g|inflight|":         {TS: now - 2*day},                            // 正在飞 → 这一轮跳过
 		"h|old empty second|": {TS: now - 3*day},
-	}
+	})
 	enrichInflight = map[string]bool{"g|inflight|": true}
 
 	got := lyricsFillSweepCandidates(lyricsFillRequest{})
@@ -50,10 +50,10 @@ func TestLyricsFillSweepDailyCap(t *testing.T) {
 	now := time.Now().Unix()
 	savedCache, savedInflight := enrichCache, enrichInflight
 	t.Cleanup(func() { enrichCache, enrichInflight = savedCache, savedInflight })
-	enrichCache = map[string]enrichEntry{}
+	enrichCache = newEnrichMap(0)
 	enrichInflight = map[string]bool{}
 	for i := 0; i < lyricsFillSweepDailyCap+7; i++ {
-		enrichCache[string(rune('a'+i%26))+string(rune('a'+i/26))+"|t|"] = enrichEntry{TS: now - 3*24*3600}
+		enrichCache.set(string(rune('a'+i%26))+string(rune('a'+i/26))+"|t|", enrichEntry{TS: now - 3*24*3600})
 	}
 	if got := len(lyricsFillSweepCandidates(lyricsFillRequest{})); got != lyricsFillSweepDailyCap {
 		t.Errorf("auto sweep should cap at %d, got %d", lyricsFillSweepDailyCap, got)
@@ -70,20 +70,20 @@ func TestLyricsFillSweepOrdersByAttemptsThenAge(t *testing.T) {
 	savedCache, savedInflight := enrichCache, enrichInflight
 	t.Cleanup(func() { enrichCache, enrichInflight = savedCache, savedInflight })
 	enrichInflight = map[string]bool{}
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		"a|tried thrice|":   {TS: now - 90*day, LyricsFillCount: 3, LyricsFillTS: now - 60*day},
 		"b|tried recently|": {TS: now - 90*day, LyricsFillCount: 1, LyricsFillTS: now - 20*day},
 		"c|re-resolved|":    {TS: now - 10*day, LyricsFillCount: 1, LyricsFillTS: now - 80*day},
 		"x|never|":          {TS: now - 5*day},
 		"y|never older|":    {TS: now - 6*day},
 		"z|never|":          {TS: now - 5*day},
-	}
+	})
 	want := []string{"y|never older|", "x|never|", "z|never|", "b|tried recently|", "c|re-resolved|", "a|tried thrice|"}
 	if got := lyricsFillSweepCandidates(lyricsFillRequest{}); !reflect.DeepEqual(got, want) {
 		t.Errorf("auto: got %v, want %v", got, want)
 	}
 	for i := range lyricsFillSweepDailyCap {
-		enrichCache[fmt.Sprintf("0%02d|often|", i)] = enrichEntry{TS: now - 90*day, LyricsFillCount: 2, LyricsFillTS: now - 60*day}
+		enrichCache.set(fmt.Sprintf("0%02d|often|", i), enrichEntry{TS: now - 90*day, LyricsFillCount: 2, LyricsFillTS: now - 60*day})
 	}
 	if got := lyricsFillSweepCandidates(lyricsFillRequest{}); len(got) != lyricsFillSweepDailyCap || !reflect.DeepEqual(got[:5], want[:5]) {
 		t.Errorf("先排再截: %v", got)

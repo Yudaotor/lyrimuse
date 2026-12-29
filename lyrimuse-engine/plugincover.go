@@ -131,7 +131,7 @@ func pluginCoverBytes(ctx context.Context, coverURL string, maxBytes int) (data 
 func seedPluginCoverOrigins() {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	for _, e := range enrichCache {
+	for _, e := range enrichCache.all() {
 		if strings.HasPrefix(e.CoverSource, pluginSourcePrefix) {
 			pluginCovers.note(e.CoverSource, e.CoverURL)
 		}

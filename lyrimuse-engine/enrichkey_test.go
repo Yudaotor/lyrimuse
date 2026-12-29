@@ -100,13 +100,13 @@ func TestEnrichKeyIsIdempotent(t *testing.T) {
 func TestPlanEnrichKeyMigrationGroups(t *testing.T) {
 	// key 用完整歌名:带译名括号的写法跟不带的各是一条,启动迁移不再把它们并到一起(查找时由 canonicalEnrichKey 兜底);
 	// 只差不可见空白的仍是同一个 key,照旧并。
-	cache := map[string]enrichEntry{
+	cache := enrichMapOf(map[string]enrichEntry{
 		"丁世光|不散的筵席|神經志 The Journal":                       {LyricsSource: "netease"},
 		"丁世光|不散的筵席（I Miss You）|神經志 The Journal":           {LyricsSource: "kugou"},
 		"丁世光|The Girl In Red (Interlude)|神經志 The Journal": {LyricsSource: "qq"},
 		"丁世光|晚安\u00a0|神經志 The Journal":                    {LyricsSource: "qq"},
 		"丁世光|晚安|神經志 The Journal":                          {LyricsSource: "kugou"},
-	}
+	})
 	got := planEnrichKeyMigration(cache)
 	want := map[string][]string{
 		"丁世光|不散的筵席|神經志 The Journal":             {"丁世光|不散的筵席|神經志 The Journal"},
@@ -125,10 +125,10 @@ func TestPlanEnrichKeyMigrationDurationGuard(t *testing.T) {
 	// 两条只差不可见空白(都不等于归一化后的 nk 本身)、时长差太多,不该被合并:时长说明这其实是两个不同的录音。
 	// 时长兼容的那条仍按原逻辑重命名到 nk,只有真正冲突的那条被排除、保留在自己原来的 key 下。
 	t.Run("时长差太多不合并", func(t *testing.T) {
-		cache := map[string]enrichEntry{
+		cache := enrichMapOf(map[string]enrichEntry{
 			"某人|神探\u00a0|专辑": {LyricsSource: "kugou", LyricsScore: 1203, DurationSecs: 68},
 			"某人|神探\u3000|专辑": {LyricsSource: "netease", LyricsScore: 1107, DurationSecs: 261},
-		}
+		})
 		got := planEnrichKeyMigration(cache)
 		want := map[string][]string{
 			"某人|神探|专辑":       {"某人|神探\u00a0|专辑"},
@@ -141,10 +141,10 @@ func TestPlanEnrichKeyMigrationDurationGuard(t *testing.T) {
 
 	// 时长接近(差在 12% 阈值以内)的正常按原逻辑合并 —— 守卫不能误伤真正的重复条目。
 	t.Run("时长接近正常合并", func(t *testing.T) {
-		cache := map[string]enrichEntry{
+		cache := enrichMapOf(map[string]enrichEntry{
 			"丁世光|不散的筵席|神經志 The Journal":       {LyricsSource: "netease", LyricsScore: 1107, DurationSecs: 258},
 			"丁世光|不散的筵席\u00a0|神經志 The Journal": {LyricsSource: "kugou", LyricsScore: 1203, DurationSecs: 261},
-		}
+		})
 		got := planEnrichKeyMigration(cache)
 		want := map[string][]string{
 			"丁世光|不散的筵席|神經志 The Journal": {
@@ -160,10 +160,10 @@ func TestPlanEnrichKeyMigrationDurationGuard(t *testing.T) {
 	// 旧条目没有时长数据(DurationSecs=0,历史条目/从没解析成功过)——未知时长不能拦合并,
 	// 否则一次升级就把全库没时长字段的旧条目全部冻结在原地。
 	t.Run("时长未知不拦合并", func(t *testing.T) {
-		cache := map[string]enrichEntry{
+		cache := enrichMapOf(map[string]enrichEntry{
 			"丁世光|不散的筵席|神經志 The Journal":       {LyricsSource: "netease", LyricsScore: 1107, DurationSecs: 0},
 			"丁世光|不散的筵席\u00a0|神經志 The Journal": {LyricsSource: "kugou", LyricsScore: 1203, DurationSecs: 261},
-		}
+		})
 		got := planEnrichKeyMigration(cache)
 		if len(got) != 1 {
 			t.Errorf("want 1 merged group when one side has unknown duration, got %#v", got)
@@ -173,10 +173,10 @@ func TestPlanEnrichKeyMigrationDurationGuard(t *testing.T) {
 	// nk 这个名字被两头都想要(其中一条 entry 恰好就存在归一化后的名字下,但时长又跟
 	// 该组里分数更高的另一条冲突)——三方打架,宁可整组都不合并。
 	t.Run("nk名字冲突时整组放弃合并", func(t *testing.T) {
-		cache := map[string]enrichEntry{
+		cache := enrichMapOf(map[string]enrichEntry{
 			"丁世光|不散的筵席|神經志 The Journal":       {LyricsSource: "netease", LyricsScore: 1107, DurationSecs: 68},
 			"丁世光|不散的筵席\u00a0|神經志 The Journal": {LyricsSource: "kugou", LyricsScore: 1203, DurationSecs: 261},
-		}
+		})
 		got := planEnrichKeyMigration(cache)
 		want := map[string][]string{
 			"丁世光|不散的筵席|神經志 The Journal":       {"丁世光|不散的筵席|神經志 The Journal"},
@@ -240,19 +240,19 @@ func TestCanonicalEnrichKeyLegacyFallback(t *testing.T) {
 	t.Cleanup(func() { enrichCache = saved })
 	for _, c := range []struct {
 		name  string
-		cache map[string]enrichEntry
+		cache enrichMap
 		query string
 		want  string
 	}{
-		{"带译名的写法用旧条目", map[string]enrichEntry{"A|不散的筵席|B": {}}, "A|不散的筵席（I Miss You）|B", "A|不散的筵席|B"},
-		{"旧条目是另一种写法的", map[string]enrichEntry{"A|Song|B": {Reported: map[string]reportedName{"x": {Title: "Song (#6)"}}}}, "A|Song (#11)|B", ""},
-		{"不带括号的写法用带译名的那条", map[string]enrichEntry{"A|不散的筵席（I Miss You）|B": {}}, "A|不散的筵席|B", "A|不散的筵席（I Miss You）|B"},
-		{"括号里不一样的两条不互借", map[string]enrichEntry{"A|Song (#6)|B": {}}, "A|Song (#11)|B", ""},
-		{"大小写照旧宽松", map[string]enrichEntry{"A|song|B": {}}, "A|Song|B", "A|song|B"},
-		{"别的专辑不借", map[string]enrichEntry{"A|不散的筵席|C": {}}, "A|不散的筵席（I Miss You）|B", ""},
-		{"旧规则那条精确在就用它,不挑只差大小写的", map[string]enrichEntry{
+		{"带译名的写法用旧条目", enrichMapOf(map[string]enrichEntry{"A|不散的筵席|B": {}}), "A|不散的筵席（I Miss You）|B", "A|不散的筵席|B"},
+		{"旧条目是另一种写法的", enrichMapOf(map[string]enrichEntry{"A|Song|B": {Reported: map[string]reportedName{"x": {Title: "Song (#6)"}}}}), "A|Song (#11)|B", ""},
+		{"不带括号的写法用带译名的那条", enrichMapOf(map[string]enrichEntry{"A|不散的筵席（I Miss You）|B": {}}), "A|不散的筵席|B", "A|不散的筵席（I Miss You）|B"},
+		{"括号里不一样的两条不互借", enrichMapOf(map[string]enrichEntry{"A|Song (#6)|B": {}}), "A|Song (#11)|B", ""},
+		{"大小写照旧宽松", enrichMapOf(map[string]enrichEntry{"A|song|B": {}}), "A|Song|B", "A|song|B"},
+		{"别的专辑不借", enrichMapOf(map[string]enrichEntry{"A|不散的筵席|C": {}}), "A|不散的筵席（I Miss You）|B", ""},
+		{"旧规则那条精确在就用它,不挑只差大小写的", enrichMapOf(map[string]enrichEntry{
 			"A|Song|B": {}, "A|song|B": {Lyrics: bt("[00:01.00]x"), LyricsScore: 900},
-		}, "A|Song (I Miss You)|B", "A|Song|B"},
+		}), "A|Song (I Miss You)|B", "A|Song|B"},
 	} {
 		enrichCache = c.cache
 		got, ok := canonicalEnrichKey(c.query)
@@ -283,7 +283,7 @@ func TestResolveEnrichKeyForDuration(t *testing.T) {
 	key := "周杰倫|Secret|不能說的秘密 電影原聲帶"
 
 	t.Run("key不存在直接放行", func(t *testing.T) {
-		cache := map[string]enrichEntry{}
+		cache := newEnrichMap(0)
 		rk, _, ok := resolveEnrichKeyForDuration(cache, key, 231)
 		if rk != key || ok {
 			t.Errorf("got (%q, ok=%v), want (%q, ok=false)", rk, ok, key)
@@ -291,7 +291,7 @@ func TestResolveEnrichKeyForDuration(t *testing.T) {
 	})
 
 	t.Run("时长兼容直接复用原key", func(t *testing.T) {
-		cache := map[string]enrichEntry{key: {LyricsScore: 1200, DurationSecs: 231}}
+		cache := enrichMapOf(map[string]enrichEntry{key: {LyricsScore: 1200, DurationSecs: 231}})
 		rk, e, ok := resolveEnrichKeyForDuration(cache, key, 233)
 		if rk != key || !ok || e.LyricsScore != 1200 {
 			t.Errorf("got (%q, %+v, ok=%v), want reuse of %q", rk, e, ok, key)
@@ -299,7 +299,7 @@ func TestResolveEnrichKeyForDuration(t *testing.T) {
 	})
 
 	t.Run("任一方时长未知也当兼容", func(t *testing.T) {
-		cache := map[string]enrichEntry{key: {LyricsScore: 1200, DurationSecs: 0}}
+		cache := enrichMapOf(map[string]enrichEntry{key: {LyricsScore: 1200, DurationSecs: 0}})
 		rk, _, ok := resolveEnrichKeyForDuration(cache, key, 68)
 		if rk != key || !ok {
 			t.Errorf("got (%q, ok=%v), want reuse of %q (unknown duration must not block)", rk, ok, key)
@@ -307,7 +307,7 @@ func TestResolveEnrichKeyForDuration(t *testing.T) {
 	})
 
 	t.Run("时长冲突且无变体位_落到第一个空位新建", func(t *testing.T) {
-		cache := map[string]enrichEntry{key: {LyricsScore: 1200, DurationSecs: 231}}
+		cache := enrichMapOf(map[string]enrichEntry{key: {LyricsScore: 1200, DurationSecs: 231}})
 		rk, _, ok := resolveEnrichKeyForDuration(cache, key, 68)
 		want := enrichKeyDurationVariant(key, 2)
 		if rk != want || ok {
@@ -317,10 +317,10 @@ func TestResolveEnrichKeyForDuration(t *testing.T) {
 
 	t.Run("变体位已存在且时长兼容_复用它", func(t *testing.T) {
 		v2 := enrichKeyDurationVariant(key, 2)
-		cache := map[string]enrichEntry{
+		cache := enrichMapOf(map[string]enrichEntry{
 			key: {LyricsScore: 1200, DurationSecs: 231},
 			v2:  {LyricsScore: 900, DurationSecs: 68},
-		}
+		})
 		rk, e, ok := resolveEnrichKeyForDuration(cache, key, 68)
 		if rk != v2 || !ok || e.LyricsScore != 900 {
 			t.Errorf("got (%q, %+v, ok=%v), want reuse of %q", rk, e, ok, v2)
@@ -329,10 +329,10 @@ func TestResolveEnrichKeyForDuration(t *testing.T) {
 
 	t.Run("变体位存在但也冲突_跳到下一个空位", func(t *testing.T) {
 		v2 := enrichKeyDurationVariant(key, 2)
-		cache := map[string]enrichEntry{
+		cache := enrichMapOf(map[string]enrichEntry{
 			key: {LyricsScore: 1200, DurationSecs: 231},
 			v2:  {LyricsScore: 900, DurationSecs: 400}, // 第三个互不相容的时长
-		}
+		})
 		rk, _, ok := resolveEnrichKeyForDuration(cache, key, 68)
 		want := enrichKeyDurationVariant(key, 3)
 		if rk != want || ok {
@@ -341,9 +341,9 @@ func TestResolveEnrichKeyForDuration(t *testing.T) {
 	})
 
 	t.Run("变体位全部冲突_放弃消歧退回原key", func(t *testing.T) {
-		cache := map[string]enrichEntry{key: {LyricsScore: 1200, DurationSecs: 231}}
+		cache := enrichMapOf(map[string]enrichEntry{key: {LyricsScore: 1200, DurationSecs: 231}})
 		for n := 2; n <= maxEnrichKeyDurationVariants; n++ {
-			cache[enrichKeyDurationVariant(key, n)] = enrichEntry{DurationSecs: float64(n) * 500} // 故意都跟 68 冲突
+			cache.set(enrichKeyDurationVariant(key, n), enrichEntry{DurationSecs: float64(n) * 500}) // 故意都跟 68 冲突
 		}
 		rk, _, ok := resolveEnrichKeyForDuration(cache, key, 68)
 		if rk != key || !ok {

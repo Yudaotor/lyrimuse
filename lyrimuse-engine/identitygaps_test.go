@@ -366,11 +366,11 @@ func TestMotionCoverAnchorChecksTheEntryArtist(t *testing.T) {
 		isolateEnrichCache(t)
 		key := enrichKey(artist, title, album)
 		enrichMu.Lock()
-		enrichCache[key] = enrichEntry{}
+		enrichCache.set(key, enrichEntry{})
 		enrichMu.Unlock()
 		recheckMotionCoverAgainstCurrentCover(context.Background(), key, title, album)
 		enrichMu.Lock()
-		got := enrichCache[key].MotionCoverChecked
+		got := enrichCache.at(key).MotionCoverChecked
 		enrichMu.Unlock()
 		if got != want {
 			t.Errorf("recheck(%s):署名要从键里取出来核锚点, checked = %v, want %v", artist, got, want)

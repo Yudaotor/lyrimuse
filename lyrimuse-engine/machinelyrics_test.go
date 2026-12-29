@@ -242,15 +242,15 @@ func TestResetMachineGeneratedLyrics(t *testing.T) {
 		Candidates: []lyricsDecisionCandidate{{Source: "lrclib", Score: -1, Instrumental: true}}})
 	qq := entry(machine, dec("qq"))
 	qq.LyricsSource = "qq"
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		"a|独家|b": entry(machine, dec("kugou")), "a|旁路|b": sidecarEntry, "a|QQ 独家|b": qq,
 		"a|有互证|b": entry(machine, dec("kugou", "qq")), "a|人工的|b": entry(human, dec("kugou")),
 		"a|锁定|b": manual, "a|选定来源|b": chosen, "a|纯音乐|b": inst, "a|校准过|b": entry(machine, dec("kugou")),
 		"a|没判决|b": entry(machine, nil), "a|冠军是别家|b": entry(machine, dec("netease")), "a|判决里没有冠军那条|b": noWinnerCand,
-	}
+	})
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -265,8 +265,8 @@ func TestResetMachineGeneratedLyrics(t *testing.T) {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	wantReset := map[string]bool{"a|独家|b": true, "a|旁路|b": true, "a|QQ 独家|b": true}
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		if wantReset[k] {
 			if !e.Lyrics.IsZero() || e.LyricsSource != "" || e.LyricsDecision != nil || e.LyricsScoringVersion != 0 || e.LyricsSourcesSeen != nil {
 				t.Errorf("%s 应清成没解析过,得到 source=%q lyrics=%v", k, e.LyricsSource, !e.Lyrics.IsZero())

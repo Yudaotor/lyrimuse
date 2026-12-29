@@ -351,7 +351,7 @@ func removeDecisionSidecar(key string) {
 func externalizeDecisionsAtStartup() {
 	enrichMu.Lock()
 	pending := 0
-	for _, e := range enrichCache {
+	for _, e := range enrichCache.all() {
 		if hasDecisionDetails(e.LyricsDecision) || hasDecisionDetails(e.LyricsDecisionApplied) {
 			pending++
 		}
@@ -379,8 +379,8 @@ func sweepDecisionSidecars() {
 		return
 	}
 	enrichMu.Lock()
-	live := make(map[string]bool, len(enrichCache))
-	for k := range enrichCache {
+	live := make(map[string]bool, enrichCache.size())
+	for k := range enrichCache.keys() {
 		live[decisionSidecarName(k)] = true
 	}
 	enrichMu.Unlock()

@@ -130,7 +130,7 @@ var testLyricsCredit = lyricsCreditRecord{By: "unison", Page: "https://unison.be
 
 // 采纳候选把候选的出处写进条目;来源没变的手改留着;采纳时没给、换了来源、核不过的清掉。纯文本那一栏自己跟着自己的来源走。
 func TestSaveEditCarriesCredit(t *testing.T) {
-	setUpEnrichEditTest(t, map[string]enrichEntry{})
+	setUpEnrichEditTest(t, newEnrichMap(0))
 	save := func(req enrichEditRequest) enrichEntry {
 		req.Key = editKey
 		if res := applyEnrichEdit(req); !res.OK {
@@ -183,7 +183,7 @@ func TestLyricsFileCarriesCredit(t *testing.T) {
 	inFile := testLyricsCredit
 	inFile.ID, inFile.Query, inFile.ETag, inFile.CheckedAt = 0, "", "", 0
 	key := enrichKey("A", "T", "X")
-	dir := withExportFixture(t, map[string]enrichEntry{key: {Lyrics: bt(unisonTestLRC), LyricsSource: "unison", LyricsCredit: testLyricsCredit}})
+	dir := withExportFixture(t, enrichMapOf(map[string]enrichEntry{key: {Lyrics: bt(unisonTestLRC), LyricsSource: "unison", LyricsCredit: testLyricsCredit}}))
 	exportLyricsFiles()
 	path := filepath.Join(dir, sanitizeLyricsFilename(key)+".lrc")
 	raw, err := os.ReadFile(path)
@@ -207,9 +207,9 @@ func TestLyricsFileCarriesCredit(t *testing.T) {
 	setEntry := func(e *enrichEntry) {
 		enrichMu.Lock()
 		defer enrichMu.Unlock()
-		delete(enrichCache, key)
+		enrichCache.del(key)
 		if e != nil {
-			enrichCache[key] = *e
+			enrichCache.set(key, *e)
 		}
 	}
 	setEntry(nil)
@@ -299,7 +299,7 @@ func TestSongFileCarriesCredit(t *testing.T) {
 	inFile := testLyricsCredit
 	inFile.ID, inFile.Query, inFile.ETag, inFile.CheckedAt = 0, "", "", 0
 	write := func(player string, e enrichEntry) string {
-		setUpEnrichEditTest(t, map[string]enrichEntry{key: e})
+		setUpEnrichEditTest(t, enrichMapOf(map[string]enrichEntry{key: e}))
 		path := writeTemp(t, "m.mp3", writebackAudio(3000))
 		if res := applyEnrichEdit(enrichEditRequest{Op: "write_file_lyrics", Key: key, FilePath: path, Player: player}); !res.OK {
 			t.Fatalf("%+v", res)

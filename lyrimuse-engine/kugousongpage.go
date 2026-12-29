@@ -153,13 +153,13 @@ func runKugouSongPageJob(job kugouSongPageJob) {
 		return
 	}
 	enrichMu.Lock()
-	e, ok := enrichCache[job.key]
+	e, ok := enrichCache.get(job.key)
 	if !ok || e.KugouURL != "" || e.PlayerSongIDs[kugouMusicBundleID] != job.mixID {
 		enrichMu.Unlock()
 		return
 	}
 	e.KugouURL = page
-	enrichCache[job.key] = e
+	enrichCache.set(job.key, e)
 	enrichDirty = true
 	enrichMu.Unlock()
 	requestEnrichSaveFor(job.key)

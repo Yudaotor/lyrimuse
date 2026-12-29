@@ -63,12 +63,9 @@ func runSongEntitiesCLI(args []string) {
 	loadMBPrimaryNameCache(cacheFilePath(clientName + "-artist-primary-cache.json"))
 	loadEnrichForMaintenance(cfgDir, false)
 	enrichMu.Lock()
-	snapshot := make(map[string]enrichEntry, len(enrichCache))
-	for k, v := range enrichCache {
-		snapshot[k] = v
-	}
+	snapshot := enrichCache.clone()
 	enrichMu.Unlock()
-	if len(snapshot) == 0 {
+	if snapshot.size() == 0 {
 		log.Fatalf("song-entities: enrich cache is empty or unreadable")
 	}
 	if *checkIncremental > 0 || *checkSyncStable {
@@ -101,7 +98,7 @@ func runSongEntitiesCLI(args []string) {
 		sweepAppleNames(context.Background(), namesPath, time.Now())
 	}
 	start := time.Now()
-	variants := (&songEntitySource{cache: snapshot, pins: lyricsPinnedKeys()}).variants(songSortedKeys(snapshot))
+	variants := (&songEntitySource{cache: snapshot, pins: lyricsPinnedKeys()}).variants(snapshot.sortedKeys())
 	if features().SongEntityPhase2 {
 		attachAppleNames(variants, readAppleNames(namesPath))
 		nePath := *neteaseNames

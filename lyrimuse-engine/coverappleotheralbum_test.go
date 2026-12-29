@@ -92,7 +92,7 @@ func TestCoverSweepAppleForOtherAlbumCovers(t *testing.T) {
 	_, waits := withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
 	recent := time.Now().Add(-time.Hour).Unix()
 	other := enrichEntry{CoverURL: "https://a/make.jpg", CoverSource: "apple", CoverAlbum: "Make It Big", AccentColor: "#112233"}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"Wham!|Last Christmas|": func() enrichEntry {
 			e := other
 			e.YouTubeMusicAlbum, e.DurationSecs = "Twenty Five", 262
@@ -105,7 +105,7 @@ func TestCoverSweepAppleForOtherAlbumCovers(t *testing.T) {
 		"A|Inflight|Twenty Five":                  {CoverURL: "https://n/4.jpg", CoverSource: "netease", CoverAlbum: "Other"},
 		"A|Provisional|Twenty Five":               {CoverURL: "https://n/5.jpg", CoverSource: "netease", CoverAlbum: "Other"},
 		"A|NoAlbum|":                              {CoverURL: "https://n/6.jpg", CoverSource: "netease", CoverAlbum: "Other"},
-	})
+	}))
 	enrichMu.Lock()
 	enrichInflight["A|Inflight|Twenty Five"] = true
 	savedProvisional := enrichProvisional
@@ -147,14 +147,14 @@ func TestCoverSweepAppleForOtherAlbumCovers(t *testing.T) {
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["Wham!|Last Christmas|"]; e.CoverURL != "https://a/25.jpg" || e.CoverSource != "apple" ||
+	if e := enrichCache.at("Wham!|Last Christmas|"); e.CoverURL != "https://a/25.jpg" || e.CoverSource != "apple" ||
 		e.CoverAlbum != "Twenty Five" || e.AccentColor != "" || e.CoverAppleAlbumCheckTS == 0 {
 		t.Errorf("换成显示的专辑那张、主色清空、记下时刻: %+v", e)
 	}
-	if e := enrichCache["Starship|Sara|Greatest Hits Of The '80s"]; e.CoverURL != "https://n/np.jpg" || e.CoverAppleAlbumCheckTS == 0 {
+	if e := enrichCache.at("Starship|Sara|Greatest Hits Of The '80s"); e.CoverURL != "https://n/np.jpg" || e.CoverAppleAlbumCheckTS == 0 {
 		t.Errorf("Apple 给的只是包含得上的另一张合辑:不换,记下时刻: %+v", e)
 	}
-	if e := enrichCache["A|Recent|Twenty Five"]; e.CoverAppleAlbumCheckTS != recent {
+	if e := enrichCache.at("A|Recent|Twenty Five"); e.CoverAppleAlbumCheckTS != recent {
 		t.Errorf("30 天内问过的不再问: %+v", e)
 	}
 }
@@ -162,9 +162,9 @@ func TestCoverSweepAppleForOtherAlbumCovers(t *testing.T) {
 // 没问到的不记时刻;连着 coverSweepOfflineLimit 条没问到就停,问到一次清零。
 func TestCoverSweepAppleForOtherAlbumCoversStopsWhenUnreached(t *testing.T) {
 	withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
-	m := map[string]enrichEntry{}
+	m := newEnrichMap(0)
 	for i := 0; i < coverSweepOfflineLimit+3; i++ {
-		m["A|"+string(rune('a'+i))+"|Album"] = enrichEntry{CoverURL: "https://n/x.jpg", CoverSource: "netease", CoverAlbum: "Other"}
+		m.set("A|"+string(rune('a'+i))+"|Album", enrichEntry{CoverURL: "https://n/x.jpg", CoverSource: "netease", CoverAlbum: "Other"})
 	}
 	withEnrichCache(t, m)
 	calls := 0
@@ -178,7 +178,7 @@ func TestCoverSweepAppleForOtherAlbumCoversStopsWhenUnreached(t *testing.T) {
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if (k == "A|b|Album") != (e.CoverAppleAlbumCheckTS != 0) {
 			t.Errorf("只有问到的那条记时刻: %s %+v", k, e)
 		}
@@ -188,17 +188,17 @@ func TestCoverSweepAppleForOtherAlbumCoversStopsWhenUnreached(t *testing.T) {
 // 问 Apple 期间条目被换了封面、或被占去解析:不动它,也不记时刻。只读本地答得出的不等。
 func TestCoverSweepAppleForOtherAlbumCoversSkipsEntriesChangedMeanwhile(t *testing.T) {
 	_, waits := withCoverSweepFakes(t, [][2]int32{{0, 0}}, nil)
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|Changed|Album": {CoverURL: "https://n/1.jpg", CoverSource: "netease", CoverAlbum: "Other"},
 		"A|Taken|Album":   {CoverURL: "https://n/2.jpg", CoverSource: "netease", CoverAlbum: "Other"},
-	})
+	}))
 	coverSweepAppleAnswered = func(string, string, string) bool { return true }
 	coverSweepAppleCover = func(_ context.Context, _, title, _ string, _ float64) (string, string, bool) {
 		enrichMu.Lock()
 		if title == "Changed" {
-			e := enrichCache["A|Changed|Album"]
+			e := enrichCache.at("A|Changed|Album")
 			e.CoverURL = "https://n/new.jpg"
-			enrichCache["A|Changed|Album"] = e
+			enrichCache.set("A|Changed|Album", e)
 		} else {
 			enrichInflight["A|Taken|Album"] = true
 		}
@@ -213,10 +213,10 @@ func TestCoverSweepAppleForOtherAlbumCoversSkipsEntriesChangedMeanwhile(t *testi
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["A|Changed|Album"]; e.CoverURL != "https://n/new.jpg" || e.CoverAppleAlbumCheckTS != 0 {
+	if e := enrichCache.at("A|Changed|Album"); e.CoverURL != "https://n/new.jpg" || e.CoverAppleAlbumCheckTS != 0 {
 		t.Errorf("期间换了封面的不动: %+v", e)
 	}
-	if e := enrichCache["A|Taken|Album"]; e.CoverURL != "https://n/2.jpg" || e.CoverAppleAlbumCheckTS != 0 {
+	if e := enrichCache.at("A|Taken|Album"); e.CoverURL != "https://n/2.jpg" || e.CoverAppleAlbumCheckTS != 0 {
 		t.Errorf("期间被占去解析的不动: %+v", e)
 	}
 }

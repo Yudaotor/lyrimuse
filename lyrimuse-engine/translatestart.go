@@ -66,13 +66,13 @@ func translateAfterLyricsSwapLocked(key string) {
 	if cur := enrichPlayingKey.Load(); cur == nil || *cur != key {
 		return
 	}
-	startTranslationBackfillLocked(key, enrichCache[key])
+	startTranslationBackfillLocked(key, enrichCache.at(key))
 }
 
 // translateUpcomingLocked 给待播队列里一首已经解析好的歌补机翻,排进 prefetchTranslateSlot。
 // 调用方持有 enrichMu。
 func translateUpcomingLocked(key string) bool {
-	e, ok := enrichCache[key]
+	e, ok := enrichCache.get(key)
 	if !ok || !translationStartableLocked(key, e) {
 		return false
 	}
@@ -89,7 +89,7 @@ func translateUpcomingLocked(key string) bool {
 		if mine {
 			delete(translationQueued, key)
 		}
-		run := mine && needsTranslationBackfill(enrichCache[key], key)
+		run := mine && needsTranslationBackfill(enrichCache.at(key), key)
 		if mine && !run {
 			delete(translationInflight, key)
 		}

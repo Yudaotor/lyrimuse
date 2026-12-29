@@ -12,15 +12,15 @@ import "reflect"
 // 共用对象成立的前提跟 saveEnrichCache 锁外 marshal 那条一样:判决记录存进缓存之后不再原地改。
 // 现有的原地写(`e.LyricsDecision.SourcesSkipped = ...` 那三处)都发生在 buildLyricsDecision 刚造出
 // 新对象、还没挂到 Applied 之前,不受影响。
-func shareIdenticalDecisions(m map[string]enrichEntry) int {
+func shareIdenticalDecisions(m enrichMap) int {
 	n := 0
-	for k, e := range m {
+	for k, e := range m.all() {
 		d, a := e.LyricsDecision, e.LyricsDecisionApplied
 		if d == nil || a == nil || d == a || !reflect.DeepEqual(d, a) {
 			continue
 		}
 		e.LyricsDecisionApplied = d
-		m[k] = e
+		m.set(k, e)
 		n++
 	}
 	return n

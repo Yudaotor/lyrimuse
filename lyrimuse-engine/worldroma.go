@@ -89,7 +89,7 @@ func isWorldRomaCandidate(e enrichEntry) bool {
 func backfillWorldRoma(ctx context.Context, scope migrationScope) int {
 	var items []storedRomaItem
 	enrichMu.Lock()
-	for k, e := range scope.entries() {
+	for k, e := range scope.entries().all() {
 		if isWorldRomaCandidate(e) {
 			items = append(items, storedRomaItem{key: k, lyrics: e.Lyrics.String(), kana: e.LyricsKana})
 		}

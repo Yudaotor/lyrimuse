@@ -86,11 +86,11 @@ func TestRecheckArtistAliasesDropsWrongPerson(t *testing.T) {
 		"Jay Chou":    {"周杰伦", "Jay Chou"},
 	}, map[string]bool{"Crowd Lu": true}))
 	path := withArtistAliasCache(t, map[string]string{"Wrong Match": "某某", "Jay Chou": "周杰伦", "Crowd Lu": "卢广仲"})
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		enrichKey("Wrong Match", "Song", "Album"): {CanonicalArtist: "某某"},
 		enrichKey("Someone", "Other", "Album"):    {CanonicalArtist: "某某"},
 		enrichKey("Jay Chou", "晴天", "叶惠美"):        {CanonicalArtist: "周杰伦"},
-	})
+	}))
 
 	changed, complete := recheckArtistAliases(context.Background(), migrationScope{all: true})
 	if changed != 1 || complete {
@@ -110,13 +110,13 @@ func TestRecheckArtistAliasesDropsWrongPerson(t *testing.T) {
 	if _, ok := disk["Wrong Match"]; ok || disk["Jay Chou"] != "周杰伦" || disk["Crowd Lu"] != "卢广仲" {
 		t.Errorf("盘上那份: %v", disk)
 	}
-	if e := enrichCache[enrichKey("Wrong Match", "Song", "Album")]; e.CanonicalArtist != "" {
+	if e := enrichCache.at(enrichKey("Wrong Match", "Song", "Album")); e.CanonicalArtist != "" {
 		t.Errorf("同一位歌手的条目 canonical_artist 要清掉: %q", e.CanonicalArtist)
 	}
-	if e := enrichCache[enrichKey("Someone", "Other", "Album")]; e.CanonicalArtist != "某某" {
+	if e := enrichCache.at(enrichKey("Someone", "Other", "Album")); e.CanonicalArtist != "某某" {
 		t.Errorf("别的歌手的条目不碰: %q", e.CanonicalArtist)
 	}
-	if e := enrichCache[enrichKey("Jay Chou", "晴天", "叶惠美")]; e.CanonicalArtist != "周杰伦" {
+	if e := enrichCache.at(enrichKey("Jay Chou", "晴天", "叶惠美")); e.CanonicalArtist != "周杰伦" {
 		t.Errorf("对的不动: %q", e.CanonicalArtist)
 	}
 }
@@ -126,7 +126,7 @@ func TestRecheckArtistAliasesKeepsAllOnMassDrop(t *testing.T) {
 	withFakeMBFetch(t, fakeMBArtists(nil, nil)) // 谁都搜不到
 	old := map[string]string{"A1": "甲", "A2": "乙", "A3": "丙", "A4": "丁", "A5": "戊", "A6": "己"}
 	withArtistAliasCache(t, old)
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	changed, complete := recheckArtistAliases(context.Background(), migrationScope{all: true})
 	if changed != 0 || complete {
 		t.Errorf("整批不改、不算完成,got changed=%d complete=%v", changed, complete)
@@ -187,7 +187,7 @@ func recheckRestarts(t *testing.T, perRun int, answer map[string]string) (asked 
 // 中途重启:问过的不再问,最后一次把前几次的结论一起落下去,进度文件收掉。
 func TestRecheckArtistAliasesResumesAcrossRestarts(t *testing.T) {
 	path := withArtistAliasCache(t, map[string]string{"A1": "甲", "A2": "乙", "A3": "丙", "A4": "丁", "A5": "戊", "Jay Chou": "周董"})
-	withEnrichCache(t, map[string]enrichEntry{enrichKey("Jay Chou", "晴天", "叶惠美"): {CanonicalArtist: "周董"}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{enrichKey("Jay Chou", "晴天", "叶惠美"): {CanonicalArtist: "周董"}}))
 	asked, changed, complete, runs := recheckRestarts(t, 2, map[string]string{"A1": "甲", "A2": "", "A3": "丙", "A4": "丁", "A5": "戊", "Jay Chou": "周杰伦"})
 	if changed != 2 || !complete || runs < 3 {
 		t.Fatalf("changed=%d complete=%v runs=%d", changed, complete, runs)
@@ -205,7 +205,7 @@ func TestRecheckArtistAliasesResumesAcrossRestarts(t *testing.T) {
 	if _, ok := disk["A2"]; ok || disk["Jay Chou"] != "周杰伦" || disk["A1"] != "甲" {
 		t.Errorf("盘上那份: %v", disk)
 	}
-	if e := enrichCache[enrichKey("Jay Chou", "晴天", "叶惠美")]; e.CanonicalArtist != "周杰伦" {
+	if e := enrichCache.at(enrichKey("Jay Chou", "晴天", "叶惠美")); e.CanonicalArtist != "周杰伦" {
 		t.Errorf("条目跟着改: %q", e.CanonicalArtist)
 	}
 	if _, err := os.Stat(artistAliasRecheckPath); !os.IsNotExist(err) {
@@ -217,7 +217,7 @@ func TestRecheckArtistAliasesResumesAcrossRestarts(t *testing.T) {
 func TestRecheckArtistAliasesMassDropAcrossRestarts(t *testing.T) {
 	old := map[string]string{"A1": "甲", "A2": "乙", "A3": "丙", "A4": "丁", "A5": "戊", "Jay Chou": "周董"}
 	withArtistAliasCache(t, old)
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	_, changed, complete, _ := recheckRestarts(t, 2, map[string]string{"Jay Chou": "周杰伦"})
 	if changed != 0 || complete {
 		t.Errorf("整批不改、不算完成: changed=%d complete=%v", changed, complete)
@@ -241,7 +241,7 @@ func TestRecheckArtistAliasesAsksOnlyWhatIsLeft(t *testing.T) {
 	t.Cleanup(func() { artistAliasRecheckPath = saved })
 	people := map[string][2]string{"A1": {"甲", "A1"}, "A2": {"乙新", "A2"}, "A3": {"丙", "A3"}}
 	withArtistAliasCache(t, map[string]string{"A1": "甲", "A2": "乙", "A3": "丙"})
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	run := func(down map[string]bool) (asked []string, changed int, complete bool) {
 		respond := fakeMBArtists(people, down)
 		withFakeMBFetch(t, func(u string) ([]byte, error) {
@@ -291,7 +291,7 @@ func TestRecheckArtistAliasesHonorsRecheckScope(t *testing.T) {
 	calls := withFakeMBFetch(t, fakeMBArtists(map[string][2]string{"Wrong Match": {"某某", ""}}, nil))
 	withArtistAliasCache(t, map[string]string{"Wrong Match": "某某", "Jay Chou": "周杰伦"})
 	key := enrichKey("Wrong Match", "Song", "Album")
-	withEnrichCache(t, map[string]enrichEntry{key: {CanonicalArtist: "某某"}, enrichKey("Jay Chou", "晴天", "叶惠美"): {}})
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{key: {CanonicalArtist: "某某"}, enrichKey("Jay Chou", "晴天", "叶惠美"): {}}))
 	changed, complete := recheckArtistAliases(context.Background(), migrationScope{keys: []string{key}})
 	if changed != 1 || !complete {
 		t.Errorf("补扫的那位改掉,got changed=%d complete=%v", changed, complete)

@@ -164,7 +164,7 @@ func TestResetContradictedIdentityLyricsTitleRewrites(t *testing.T) {
 	)
 	manual := rewritten(lyricSourceLRCLIB, 951, lyricQueryReasonTitleLyrics, "Meu Jeito, Seu Jeito", "Rebeldes")
 	manual.ManualLyrics = true
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		kwiatkowski:                  rewritten("applemusic", 943, lyricQueryReasonTitleSearch, "Później Ci opowiem", "Dawid Kwiatkowski & Margaret"),
 		lainey:                       rewritten(lyricSourceQQ, 991, lyricQueryReasonTitleSearch, "Whirlwind", "Lainey Wilson"),
 		rebeldes:                     rewritten(lyricSourceLRCLIB, 951, lyricQueryReasonTitleLyrics, "Meu Jeito, Seu Jeito", "Rebeldes"),
@@ -178,10 +178,10 @@ func TestResetContradictedIdentityLyricsTitleRewrites(t *testing.T) {
 		"F4|Liuxingyu|Meteor Rain":                rewritten(lyricSourceNetease, 1100, lyricQueryReasonTitleLyrics, "你好吗", "F4"),
 		"ARTIK & ASTI|Голову кружу|Миллениум Х":   rewritten(lyricSourceNetease, 900, lyricQueryReasonTitleLyrics, "Golovu kruzhu", "ARTIK & ASTI"),
 		"Lainey Wilson|4×4×U|同一个歌名":               rewritten(lyricSourceQQ, 991, lyricQueryReasonTitleSearch, "4x4xU", "Lainey Wilson"),
-	}
+	})
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -191,8 +191,8 @@ func TestResetContradictedIdentityLyricsTitleRewrites(t *testing.T) {
 
 	wantReset := map[string]bool{kwiatkowski: true, lainey: true, rebeldes: true, pinyinOff: true}
 	enrichMu.Lock()
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		switch {
 		case wantReset[k]:
 			if !e.Lyrics.IsZero() || e.LyricsSource != "" {

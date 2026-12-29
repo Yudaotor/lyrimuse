@@ -283,7 +283,7 @@ func TestExtCandidatesBoundedConcurrencyAndLocalGuardIsPartial(t *testing.T) {
 
 // 本机经回填 / 重发补进 Last.fm 的收听(收听日志里有 "s" 回执、lfmMirrored 里没有)不当 iPhone 收听转发。
 func TestBridgeSkipsListensWithLocalReceipt(t *testing.T) {
-	withEnrichCache(t, nil)
+	withEnrichCache(t, enrichMap{})
 	useMirrorFiles(t)
 	var hits atomic.Int32
 	lbSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -200,7 +200,7 @@ func hasExportRomaCandidate(keys map[string]bool) bool {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for k := range keys {
-		if e, ok := enrichCache[k]; ok && isExportRomaCandidate(e) {
+		if e, ok := enrichCache.get(k); ok && isExportRomaCandidate(e) {
 			return true
 		}
 	}
@@ -322,12 +322,12 @@ func refreshExportRomaPass(ctx context.Context, only map[string]bool) (changedCo
 	}
 	if only != nil {
 		for k := range only {
-			if e, ok := enrichCache[k]; ok {
+			if e, ok := enrichCache.get(k); ok {
 				consider(k, e)
 			}
 		}
 	} else {
-		for k, e := range enrichCache {
+		for k, e := range enrichCache.all() {
 			consider(k, e)
 		}
 	}
@@ -340,8 +340,8 @@ func refreshExportRomaPass(ctx context.Context, only map[string]bool) (changedCo
 		}
 	}
 	if len(wanted) > 0 {
-		for k := range enrichCache {
-			if s := enrichCache[k].Song; wanted[s] {
+		for k := range enrichCache.keys() {
+			if s := enrichCache.at(k).Song; wanted[s] {
 				songKeys[s] = append(songKeys[s], k)
 			}
 		}
@@ -420,7 +420,7 @@ func refreshExportRomaPass(ctx context.Context, only map[string]bool) (changedCo
 	var changed, stored []string
 	enrichMu.Lock()
 	for _, a := range answers {
-		e, ok := enrichCache[a.key]
+		e, ok := enrichCache.get(a.key)
 		if !ok || e.ManualLyrics || !e.Lyrics.Equal(a.seen.lyrics) || !e.LyricsRoma.Equal(a.seen.roma) ||
 			!e.LyricsYRC.Equal(a.seen.yrc) || !e.LyricsBG.Equal(a.seen.bg) ||
 			e.LyricsKana != a.seen.kana || e.SongLanguage != a.seen.songLanguage {
@@ -429,7 +429,7 @@ func refreshExportRomaPass(ctx context.Context, only map[string]bool) (changedCo
 		before := exportedRomaOf(a.key, a.lyrics, a.roma, a.yrc, a.bg, e.LyricsKana, e.SongLanguage, false,
 			e.LyricsRomaExport, e.LyricsRomaExportSrc)
 		e.LyricsRomaExport, e.LyricsRomaExportSrc, e.LyricsRomaExportRules = a.export, a.src, rules
-		enrichCache[a.key] = e
+		enrichCache.set(a.key, e)
 		stored = append(stored, a.key)
 		noteEnrichPendingLocked(a.key)
 		seen := a.seen

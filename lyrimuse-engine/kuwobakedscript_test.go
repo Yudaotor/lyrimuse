@@ -121,15 +121,15 @@ func TestMigrateKuwoSharedStampTranslationNonLatin(t *testing.T) {
 	thai := kwThaiBaked(t)
 	enrichMu.Lock()
 	enrichPath = ""
-	enrichCache["GUNNER|แอ๊ดคาราบาว (feat. YOUNGGU)|x"] = enrichEntry{LyricsSource: "kuwo", Lyrics: bt(thai), LyricsRoma: bt("[00:16.46]khao khue")}
-	enrichCache["a|locked|b"] = enrichEntry{LyricsSource: "kuwo", Lyrics: bt(thai), ManualLyrics: true}
+	enrichCache.set("GUNNER|แอ๊ดคาราบาว (feat. YOUNGGU)|x", enrichEntry{LyricsSource: "kuwo", Lyrics: bt(thai), LyricsRoma: bt("[00:16.46]khao khue")})
+	enrichCache.set("a|locked|b", enrichEntry{LyricsSource: "kuwo", Lyrics: bt(thai), ManualLyrics: true})
 	enrichMu.Unlock()
 	if migrationKuwoSharedStampTranslationVersion < 2 {
 		t.Fatal("判据改了,水位要升到 v2,已经跑过 v1 的存量才会重扫")
 	}
 	migrateKuwoSharedStampTranslation()
 	enrichMu.Lock()
-	e, locked := enrichCache["GUNNER|แอ๊ดคาราบาว (feat. YOUNGGU)|x"], enrichCache["a|locked|b"]
+	e, locked := enrichCache.at("GUNNER|แอ๊ดคาราบาว (feat. YOUNGGU)|x"), enrichCache.at("a|locked|b")
 	enrichMu.Unlock()
 	wantClean, wantTr, _ := adoptKuwoBakedTranslation(thai, true)
 	if !e.Lyrics.EqualString(wantClean) || !e.LyricsTr.EqualString(wantTr) || e.LyricsTrLang != "zh" || e.LyricsTrSource != "" {

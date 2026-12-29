@@ -39,16 +39,16 @@ func TestSettleAlbumCoversRemembersUndecidedGroups(t *testing.T) {
 		fetched = append(fetched, url)
 		return pics[url]
 	}
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"A|a|Album": {CoverURL: settleTux1, CoverSource: "netease", CoverAlbum: "Album"},
 		"A|b|Album": {CoverURL: settleTux2, CoverSource: "qq", CoverAlbum: "Album"},
-	})
+	}))
 	if switched, settled := coverSweepSettleAlbumCovers(context.Background()); switched != 0 || settled != 0 {
 		t.Fatalf("两张不同的图、Apple 没有这张专辑、没有设备封面:定不了 switched=%d settled=%d", switched, settled)
 	}
 	enrichMu.Lock()
 	for _, k := range []string{"A|a|Album", "A|b|Album"} {
-		if e := enrichCache[k]; e.CoverSettleCheckTS == 0 || e.CoverSettleCheckFor != e.CoverURL || coverSettled(e) {
+		if e := enrichCache.at(k); e.CoverSettleCheckTS == 0 || e.CoverSettleCheckFor != e.CoverURL || coverSettled(e) {
 			t.Errorf("%s 该记下定不了的记号、不算定过: %+v", k, e)
 		}
 	}
@@ -67,9 +67,9 @@ func TestSettleAlbumCoversRemembersUndecidedGroups(t *testing.T) {
 	}
 
 	enrichMu.Lock()
-	e := enrichCache["A|b|Album"]
+	e := enrichCache.at("A|b|Album")
 	e.CoverURL = settleApple
-	enrichCache["A|b|Album"] = e
+	enrichCache.set("A|b|Album", e)
 	enrichMu.Unlock()
 	coverSweepSettleAlbumCovers(context.Background())
 	if len(fetched) == 0 {

@@ -175,7 +175,7 @@ func TestResetContradictedIdentityLyrics(t *testing.T) {
 	otherWinner := kavabanga()
 	otherWinner.LyricsSource = "qq"
 	const kavabangaKey = "kavabanga Depo kolibri|Створені|Створені - Single"
-	entries := map[string]enrichEntry{
+	entries := enrichMapOf(map[string]enrichEntry{
 		kavabangaKey: kavabanga(),
 		"Aikyn Tolepbergen|Асылым (feat. AL Nasr) [Remix]|Асылым": entry(rewritten("qq", lyricQueryReasonTitleSearch, "Сені Сағындым | Seni Sagindim", "Aikyn Tolepbergen")),
 		"Татьяна Буланова|Карусель|Женское сердце":                entry(rewritten("kugou", lyricQueryReasonTitleAlbum, "Не со мной", "Татьяна Буланова")),
@@ -195,10 +195,10 @@ func TestResetContradictedIdentityLyrics(t *testing.T) {
 		"kavabanga Depo kolibri|Створені|选定来源":                    chosen,
 		"kavabanga Depo kolibri|Створені|冠军是别家":                   otherWinner,
 		pinnedKey: kavabanga(),
-	}
+	})
 	enrichMu.Lock()
-	for k, e := range entries {
-		enrichCache[k] = e
+	for k, e := range entries.all() {
+		enrichCache.set(k, e)
 	}
 	enrichDirty = true
 	enrichMu.Unlock()
@@ -214,8 +214,8 @@ func TestResetContradictedIdentityLyrics(t *testing.T) {
 		"Татьяна Буланова|Карусель|Женское сердце": true, "Stray Kids|Bang Chan \"Eternity\"|": true,
 		"Prince|Missing You|Back Home": true, "Feloni19 & DJ Mac|Starbucks|Starbucks - Single": true}
 	enrichMu.Lock()
-	for k, before := range entries {
-		e := enrichCache[k]
+	for k, before := range entries.all() {
+		e := enrichCache.at(k)
 		if wantReset[k] {
 			if !e.Lyrics.IsZero() || e.LyricsSource != "" || e.LyricsDecision != nil {
 				t.Errorf("%s 应清成没解析过,得到 source=%q", k, e.LyricsSource)
@@ -244,12 +244,12 @@ func TestResetContradictedIdentityLyrics(t *testing.T) {
 	}
 
 	enrichMu.Lock()
-	enrichCache["kavabanga Depo kolibri|Створені|新来的"] = kavabanga()
+	enrichCache.set("kavabanga Depo kolibri|Створені|新来的", kavabanga())
 	enrichMu.Unlock()
 	resetContradictedIdentityLyrics()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if enrichCache["kavabanga Depo kolibri|Створені|新来的"].LyricsSource == "" {
+	if enrichCache.at("kavabanga Depo kolibri|Створені|新来的").LyricsSource == "" {
 		t.Error("记了水位之后不该再清")
 	}
 }

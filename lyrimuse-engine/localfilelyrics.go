@@ -471,7 +471,7 @@ func localFileLyricsFollowPending() bool {
 	}
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	e, ok := enrichCache[*cur]
+	e, ok := enrichCache.get(*cur)
 	return ok && localFileLyricsFollowWanted(e) && localFileLyricsFollowed[*cur] != path && !enrichInflight[*cur]
 }
 

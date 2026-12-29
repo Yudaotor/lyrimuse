@@ -8,7 +8,7 @@ import "log"
 func migrateMultiCreditCanonicalArtists() {
 	enrichMu.Lock()
 	cleared := 0
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if e.CanonicalArtist == "" {
 			continue
 		}
@@ -17,7 +17,7 @@ func migrateMultiCreditCanonicalArtists() {
 			continue
 		}
 		e.CanonicalArtist, e.CanonicalArtistSource = "", ""
-		enrichCache[k] = e
+		enrichCache.set(k, e)
 		cleared++
 	}
 	if cleared > 0 {

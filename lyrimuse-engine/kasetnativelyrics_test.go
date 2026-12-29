@@ -139,11 +139,11 @@ func TestLyricsEvaluationRecordsNativeVideoID(t *testing.T) {
 	})
 	mvKey, songKey := enrichKey(artist, "Mv Song", ""), enrichKey(artist, "Rescored Song", "")
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		mvKey: {YouTubeMusicURL: "https://music.youtube.com/watch?v=Mv000000001", YouTubeMusicMV: true},
 		songKey: {Lyrics: bt("[00:05.00]Old line one\n[00:15.00]Old line two"), LyricsSource: "deezer",
 			LyricsScoringVersion: lyricsScoringVersion - 1, YouTubeMusicURL: "https://music.youtube.com/watch?v=Song0000001"},
-	}
+	})
 	enrichMu.Unlock()
 	retryLyricsUpgrade(context.Background(), mvKey, artist, "Mv Song", "", 180, true)
 	// 第二轮别的源照常联网应答(清掉 deezer 的进程内缓存,假 deezer 再答一次),自家源那一版读缓存。
@@ -152,7 +152,7 @@ func TestLyricsEvaluationRecordsNativeVideoID(t *testing.T) {
 	rescoreLyrics(context.Background(), songKey, artist, "Rescored Song", "", 180)
 
 	enrichMu.Lock()
-	mv, song := enrichCache[mvKey], enrichCache[songKey]
+	mv, song := enrichCache.at(mvKey), enrichCache.at(songKey)
 	enrichMu.Unlock()
 	if mv.LyricsNativeVideoID != "Audio000001" {
 		t.Errorf("MV 按配对的音轨版本问自家源,要记下它: %q", mv.LyricsNativeVideoID)

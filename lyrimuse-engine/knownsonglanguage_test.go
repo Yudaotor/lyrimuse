@@ -10,12 +10,12 @@ import (
 
 // 条目里记着语种就挂到 ctx 上;没记、没有这条时 ctx 上没有。
 func TestCachedSongLanguageGoesOnTheContext(t *testing.T) {
-	withEnrichCache(t, map[string]enrichEntry{
+	withEnrichCache(t, enrichMapOf(map[string]enrichEntry{
 		"a|yue|":  {Lyrics: bt("[00:01.00]行"), SongLanguage: songLanguageCantonese},
 		"a|cmn|":  {Lyrics: bt("[00:01.00]行"), SongLanguage: songLanguageMandarin},
 		"a|nan|":  {Lyrics: bt("[00:01.00]行"), SongLanguage: songLanguageHokkien},
 		"a|none|": {Lyrics: bt("[00:01.00]line")},
-	})
+	}))
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	for key, want := range map[string]string{
@@ -147,7 +147,7 @@ func TestKnownSongLanguageReachesTwoStageSourcesAtEachMoment(t *testing.T) {
 	seed := func(title string, e enrichEntry) string {
 		key := enrichKey(artist, title, album)
 		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: e}
+		enrichCache = enrichMapOf(map[string]enrichEntry{key: e})
 		enrichMu.Unlock()
 		b.mu.Lock()
 		b.queries = nil

@@ -61,17 +61,17 @@ func TestSkippedSourcesForRetryAtEveryWrite(t *testing.T) {
 	const artist = rescoreTestArtist
 	fillKey, rescoreKey := enrichKey(artist, "Fill Song", ""), enrichKey(artist, "Rescored Song", "")
 	enrichMu.Lock()
-	enrichCache = map[string]enrichEntry{
+	enrichCache = enrichMapOf(map[string]enrichEntry{
 		fillKey: {},
 		rescoreKey: {Lyrics: bt("[00:05.00]Old line one\n[00:15.00]Old line two"), LyricsSource: "deezer",
 			LyricsScoringVersion: lyricsScoringVersion - 1},
-	}
+	})
 	enrichMu.Unlock()
 	retryLyricsUpgrade(context.Background(), fillKey, artist, "Fill Song", "", 180, true)
 	deferred := rescoreLyrics(context.Background(), rescoreKey, artist, "Rescored Song", "", 180)
 
 	enrichMu.Lock()
-	filled, rescored := enrichCache[fillKey], enrichCache[rescoreKey]
+	filled, rescored := enrichCache.at(fillKey), enrichCache.at(rescoreKey)
 	enrichMu.Unlock()
 	check("补空", filled)
 	check("重新打分", rescored)

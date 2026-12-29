@@ -383,7 +383,7 @@ func lyricsFillSweepCandidates(req lyricsFillRequest) []string {
 		polluted = lyricsPollutedKeys(enrichCache)
 	}
 	var keys []string
-	for key, e := range enrichCache {
+	for key, e := range enrichCache.all() {
 		if req.keys != nil && !req.keys[key] {
 			continue
 		}
@@ -402,7 +402,7 @@ func lyricsFillSweepCandidates(req lyricsFillRequest) []string {
 	}
 	sort.Strings(keys)
 	if !req.manual {
-		slices.SortStableFunc(keys, func(a, b string) int { return lyricsFillAutoOrder(enrichCache[a], enrichCache[b]) })
+		slices.SortStableFunc(keys, func(a, b string) int { return lyricsFillAutoOrder(enrichCache.at(a), enrichCache.at(b)) })
 	}
 	if !req.manual && len(keys) > lyricsFillSweepDailyCap {
 		keys = keys[:lyricsFillSweepDailyCap]
@@ -711,7 +711,7 @@ func refreshLyricsFillPaused() {
 func lyricsFillSweepOne(ctx context.Context, key string) lyricsSweepOutcome {
 	artist, title, album := splitEnrichKeyForSearch(key)
 	enrichMu.Lock()
-	before, ok := enrichCache[key]
+	before, ok := enrichCache.get(key)
 	if !ok || !before.Lyrics.IsZero() || before.ManualLyrics || (before.Instrumental && !instrumentalRecheckDue(before, time.Now())) ||
 		enrichInflight[key] {
 		enrichMu.Unlock()
@@ -728,7 +728,7 @@ func lyricsFillSweepOne(ctx context.Context, key string) lyricsSweepOutcome {
 	// 同步跑:retryLyricsUpgrade 自己负责清 enrichInflight、落盘、导出、通知重推。
 	retryLyricsUpgrade(withBackgroundOutbound(withOtherTrackRoundUnlessPlaying(roundCtx, key)), key, artist, title, album, dur, true)
 	enrichMu.Lock()
-	after := enrichCache[key]
+	after := enrichCache.at(key)
 	enrichMu.Unlock()
 	return lyricsSweepOutcome{
 		filled:  !after.Lyrics.IsZero() || (after.Instrumental && !before.Instrumental) || (!after.PlainLyrics.IsZero() && before.PlainLyrics.IsZero()),

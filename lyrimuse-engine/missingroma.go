@@ -79,7 +79,7 @@ func backfillMissingRoma(ctx context.Context) int {
 	var picked []pending
 	enrichMu.Lock()
 	missingRomaBarrenMu.Lock()
-	for k, e := range enrichCache {
+	for k, e := range enrichCache.all() {
 		if !isMissingRomaCandidate(e) {
 			continue
 		}
