@@ -1311,6 +1311,26 @@ func runMenuBarTests() {
                     "死区: 相对当前槽宽累到 15pt 就照常收缩,不会永远缩不回去")
     }
 
+    // 换句、开唱每次都会重走一遍呈现;按钮的样子没变就不重赋,免得 AppKit 给每块屏各重拍一次状态项快照。见 06 章决策 151。
+    do {
+        func redraws(content: Bool = false, sameImage: Bool = true, imageOnly: Bool = true, title: Bool = false) -> Bool {
+            MenuBarSlotPolicy.redrawsButton(contentChanged: content, sameImage: sameImage, imageOnly: imageOnly, hasTitle: title)
+        }
+        expectEqual(redraws(), false, "菜单栏按钮: 样子没变不重赋")
+        expectEqual(redraws(content: true), true, "菜单栏按钮: 图层内容变了要重赋(别的屏的快照靠它重拍)")
+        expectEqual(redraws(sameImage: false), true, "菜单栏按钮: 换了图要重赋")
+        expectEqual(redraws(imageOnly: false), true, "菜单栏按钮: 从文字换回图片要重赋")
+        expectEqual(redraws(title: true), true, "菜单栏按钮: 标题还留着字要重赋")
+        let item = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/MenuBar/MenuBarStatusItem.swift"), encoding: .utf8)) ?? ""
+        expectEqual(["private func showIcon(", "private func showFixedWidth("].allSatisfy {
+            let body = sourceBody($0, in: item)
+            return !body.isEmpty && !sourceHas(body, "button.image =") && sourceHas(body, "showImageOnly(button, image:")
+        }, true, "菜单栏按钮: 图标和图层两条路都经 showImageOnly 赋图")
+        expectEqual(sourceHas(item, "imagePosition == .imageOnly"), false,
+                    "菜单栏按钮: 不拿读回来的摆法跟 .imageOnly 比(状态栏按钮读出来是 .imageOverlaps,去重会失效)")
+    }
+
     // ---- 占位槽按「即将到来的那一句」定宽(现象是"同一行歌词会变化两次")----
     //
     // 占位文字的宽度跟即将到来的歌词无关,所以那一次槽宽必然要改;这条把它挪到歌词出现

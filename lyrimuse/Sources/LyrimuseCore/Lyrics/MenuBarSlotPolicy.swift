@@ -24,6 +24,12 @@ import LyrimuseCoreBase
 /// 由 `slotWidth`(占位槽按下一句定宽)和调用方的落定窗管。实测与统计见 06 章决策 22、
 /// 06 章「宽度模式与占位」。
 public enum MenuBarSlotPolicy {
+    /// 状态项按钮要不要重新赋值。`contentChanged`:叠在按钮上的图层内容(或按钮自己要画的字)变了;后三个是按钮此刻的样子
+    /// 跟要画的是不是一回事(图是同一张、图文摆法对、不该有的标题还在不在)。全都没变才跳过。
+    public static func redrawsButton(contentChanged: Bool, sameImage: Bool, imageOnly: Bool, hasTitle: Bool) -> Bool {
+        contentChanged || !sameImage || !imageOnly || hasTitle
+    }
+
     /// 值得为它重建一次的最小收缩量。两句长度都接近上限的长句之间,亚像素级的差是常态(实测 0.31pt
     /// 的差也触发过一次整项重建),照样花掉一次配额、把下一句的几何推进静默窗。
     ///

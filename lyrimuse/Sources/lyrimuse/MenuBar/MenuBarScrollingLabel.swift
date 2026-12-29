@@ -399,6 +399,8 @@ final class MenuBarScrollingLabel: NSView {
     /// - Parameter secondaryText / secondaryKind: 副行(双排),见 Plan 里两个字段的注释。
     ///   默认 nil / .off = 单行。
     /// - Parameter clockPaced / lineIndex / inlineTranslationStart: 见 Plan 同名字段。
+    /// - Returns: 参数跟正显示着的一样、什么都没动时为 false。
+    @discardableResult
     func present(text: String, windowWidth: CGFloat, pacing: MenuBarMarquee.ScrollPacing?,
                  fillPath: [MenuBarMarquee.KaraokeFillPoint]? = nil,
                  followPath: [MenuBarMarquee.KaraokeFillPoint]? = nil,
@@ -409,7 +411,7 @@ final class MenuBarScrollingLabel: NSView {
                  secondaryKind: LyricSecondaryLine = .off,
                  inlineTranslationStart: Int? = nil,
                  gapWindow: GapWindow? = nil,
-                 holdsStill: Bool = false) {
+                 holdsStill: Bool = false) -> Bool {
         let next = Plan(text: text, windowWidth: windowWidth,
                         alignment: alignmentOverride
                             ?? Self.restingAlignment(setting: AppSettings.shared.menuBarLyricsAlignment),
@@ -424,8 +426,9 @@ final class MenuBarScrollingLabel: NSView {
                         inlineTranslationStart: inlineTranslationStart,
                         gapWindow: gapWindow, holdsStill: holdsStill)
         guard next != plan else {
+            let wasHidden = isHidden
             isHidden = false
-            return
+            return wasHidden
         }
         // 起点按存底时钟记;还没对过表就等 updateKaraokeClock 第一次喂进来时补记。
         if clockPaced, pacedStart?.belongs(toText: text, line: lineIndex) != true {
@@ -488,6 +491,7 @@ final class MenuBarScrollingLabel: NSView {
         // 彩虹一圈的上限是槽宽:只换槽宽、不重排位图时也要重摆(全局相位,重装不跳色)。
         if bitmapsUnchanged { applyRainbow() }
         needsLayout = true
+        return true
     }
 
     /// 逐字染色对表:MenuBarStatusItem 在锚点/暂停位置/时间轴偏移变化时喂进来。
@@ -584,9 +588,10 @@ final class MenuBarScrollingLabel: NSView {
 
     /// 退出滚动模式(这一句装得下、菜单栏歌词关掉、或者没在播放)。
     /// 必须真的把动画摘掉:留一条 repeatCount = .infinity 的动画在隐藏图层上,
-    /// 渲染层会一直为它做无用功。
-    func clear() {
-        guard plan != nil || !isHidden else { return }
+    /// 渲染层会一直为它做无用功。返回值:原本就没在显示时为 false。
+    @discardableResult
+    func clear() -> Bool {
+        guard plan != nil || !isHidden else { return false }
         plan = nil
         prepared = nil
         pacedStart = nil
@@ -619,6 +624,7 @@ final class MenuBarScrollingLabel: NSView {
         iconHostLayer.isHidden = true
         CATransaction.commit()
         isHidden = true
+        return true
     }
 
     /// 只把**歌词**收掉、那枚进度图标留在原地(悬停三键接管时用)。

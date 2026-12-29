@@ -132,9 +132,12 @@ final class MenuBarLiveIconView: NSView {
 
     /// 让这一款动起来。同款重复调用是空操作(refresh 会因换句/进度反复走到这里,
     /// 不能每次都把动画打回相位起点)。调用方保证只在"开关开着 × 正在播放"时才调。
-    func present(style: MenuBarIconStyle, size: MenuBarIconSize) {
+    /// 返回值:已经在演这一款、什么都没动时为 false。
+    @discardableResult
+    func present(style: MenuBarIconStyle, size: MenuBarIconSize) -> Bool {
+        let wasHidden = isHidden
         isHidden = false
-        guard style != currentStyle || size != currentSize else { return }
+        guard style != currentStyle || size != currentSize else { return wasHidden }
         teardown()
         // 经典款的蒙版平时只灌一次,换大小要按新像素重灌。
         if size != currentSize { classicLinesMask.contents = nil }
@@ -156,14 +159,17 @@ final class MenuBarLiveIconView: NSView {
         default: buildSway(style)
         }
         needsLayout = true
+        return true
     }
 
-    /// 退场(暂停/关开关/要显示歌词文字/换回静态渲染)。摘光动画再隐藏,理由见头注。
-    func clear() {
-        guard currentStyle != nil || !isHidden else { return }
+    /// 退场(暂停/关开关/要显示歌词文字/换回静态渲染)。摘光动画再隐藏,理由见头注。返回值:原本就没在演时为 false。
+    @discardableResult
+    func clear() -> Bool {
+        guard currentStyle != nil || !isHidden else { return false }
         teardown()
         currentStyle = nil
         isHidden = true
+        return true
     }
 
     /// 声波款改用图层逐帧换图(`waveformFrames`),不用系统符号动效:符号动效不吃上层图层的蒙版,歌词旁那枚
