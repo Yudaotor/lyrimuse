@@ -3,8 +3,9 @@ package main
 import "strings"
 
 // 每次启动都要把全库正文看一遍的几步(migrateTranslationNotices、migrateWideWordGaps、migrateAccentSplits、
-// migrateParenBackground)先问正文「有没有可能要改」。答案跟着正文(bodyBlob)记着,补正文时顺手算好:常驻引擎补完就把
-// 正文放掉了,没有这几个标记,每一步都得把全库小文件再读一遍。见 15 章决策 223。
+// migrateParenBackground)和后台要看全库的两步(backfillMissingRoma、实体表的 setEvidenceLyrics)先问正文「有没有可能要改」。
+// 答案跟着正文(bodyBlob)记着,补正文时顺手算好:常驻引擎补完就把正文放掉了,没有这几个标记,每一步都得把全库小文件再读
+// 一遍。见 15 章决策 223、224。
 //
 // 标记只能多报、不能漏报:报了「有」才去读正文、照原来的判据再判一遍。
 
@@ -24,6 +25,8 @@ const (
 	bodyFactWordSplit
 	bodyFactWordAccent
 	bodyFactWordParen // 有一行逐字的括号段拆得出背景人声(parenBGYRCLine)
+	bodyFactText      // 有空白以外的字
+	bodyFactReading   // 可能有要注音的文字(readingScriptSuspect)
 )
 
 const bodyFactsOfWords = bodyFactWordWide | bodyFactWordSplit | bodyFactWordAccent | bodyFactWordParen
@@ -46,7 +49,30 @@ func lineFactsOf(s string) bodyFact {
 	if wideWordGapText(s) {
 		f |= bodyFactLineWide
 	}
+	if strings.TrimSpace(s) != "" {
+		f |= bodyFactText
+	}
+	if readingScriptSuspect(s) {
+		f |= bodyFactReading
+	}
 	return f
+}
+
+// readingScriptSuspect:有拉丁字母、通用标点以外的文字。shouldGenerateHelperRoma 要注音的文字(汉字、假名、谚文、
+// worldReadingScripts)全在 U+0340 以上、U+2000–2BFF(标点、符号)以外
+// (只有 U+2126 欧姆符号算希腊字母,那一段 E2 84 照样报),只看字节就分得出来。
+func readingScriptSuspect(s string) bool {
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c < 0xCD {
+			continue
+		}
+		if c != 0xE2 || i+1 >= len(s) || s[i+1] > 0xAF || s[i+1] == 0x84 {
+			return true
+		}
+		i += 2
+	}
+	return false
 }
 
 func parenFactsOf(s string) bodyFact {
@@ -111,6 +137,21 @@ func (t bodyText) noteFacts(s string, field bodyField) {
 	} else if bodyFact(t.b.fact.Load())&bodyFactsLineKnown == 0 {
 		t.b.fact.Or(uint32(lineFactsOf(s)))
 	}
+}
+
+// hasText 有没有空白以外的字,跟 strings.TrimSpace(t.String()) != "" 一样(读不回来当没有),算过标记的不读文件。
+func (t bodyText) hasText() bool {
+	if t.b == nil {
+		return false
+	}
+	if bodyFact(t.b.fact.Load())&bodyFactsLineKnown == 0 {
+		s, err := t.load()
+		if err != nil {
+			return false
+		}
+		t.noteFacts(s, bodyFieldLyrics)
+	}
+	return bodyFact(t.b.fact.Load())&bodyFactText != 0
 }
 
 // may 这段正文可能有 f(一项或几项里任意一项)。没算过的当场算;读不回来的当有,交给后面真读的那一步去报。

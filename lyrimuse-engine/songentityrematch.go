@@ -3,7 +3,6 @@ package main
 import (
 	"log/slog"
 	"sort"
-	"strings"
 	"time"
 )
 
@@ -159,7 +158,7 @@ func shareImportedEditsLocked(keys []string, now time.Time) []string {
 	var edited []string
 	for _, k := range keys {
 		e, ok := enrichCache.get(k)
-		if !ok || e.Song == "" || strings.TrimSpace(e.Lyrics.String()) == "" {
+		if !ok || e.Song == "" || !e.Lyrics.hasText() {
 			continue
 		}
 		if !e.ManualLyrics || e.LyricsEntityOrigin != "" {

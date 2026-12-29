@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"sort"
-	"strings"
 	"time"
 )
 
@@ -71,7 +70,7 @@ func songSimulateShareSync(b *songEntityBuild, entries enrichMap, manual bool, n
 		}
 		rep := ""
 		for _, m := range ms {
-			if e := entries.at(b.variants[m].key); strings.TrimSpace(e.Lyrics.String()) != "" && !e.Instrumental {
+			if e := entries.at(b.variants[m].key); e.Lyrics.hasText() && !e.Instrumental {
 				rep = b.variants[m].key
 				break
 			}

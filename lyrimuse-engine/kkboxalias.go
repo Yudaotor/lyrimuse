@@ -41,7 +41,7 @@ func kkboxAliasSiblingLocked(key, bundleID string) (string, bool) {
 	}
 	suffix := "|" + title + "|" + album
 	for k, e := range enrichCache.all() {
-		if !strings.HasSuffix(k, suffix) || strings.TrimSpace(e.Lyrics.String()) == "" {
+		if !strings.HasSuffix(k, suffix) || !e.Lyrics.hasText() {
 			continue
 		}
 		if kkboxAliasVariant(strings.TrimSuffix(k, suffix), artist) {

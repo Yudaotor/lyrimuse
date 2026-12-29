@@ -60,26 +60,26 @@ func pruneDeviceArtworkIfDue(now time.Time) (cleared, removed int) {
 		return 0, 0
 	}
 
-	// 锁里只修和拷一份,整条序列化在锁外做:几万条一起序列化要占住缓存锁好一阵。
+	// 锁里只修和拷一份指针表,整条序列化在锁外做:几万条一起序列化要占住缓存锁好一阵。
 	enrichMu.Lock()
-	snapshot := make([]enrichEntry, 0, enrichCache.size())
 	for key, e := range enrichCache.all() {
 		if clearMissingDeviceArtwork(&e) {
 			enrichCache.set(key, e)
 			cleared++
 		}
-		snapshot = append(snapshot, e)
 	}
 	if cleared > 0 {
 		enrichDirty = true
 	}
+	snapshot := enrichCache.clone()
 	enrichMu.Unlock()
 	if cleared > 0 {
 		saveEnrichCache()
 	}
 	refs := map[string]bool{}
-	for _, e := range snapshot {
-		b, err := json.Marshal(e)
+	for _, e := range snapshot.all() {
+		// 正文里不会有封面文件名,摘掉再序列化:带着的话每条都要把正文小文件读回来。
+		b, err := json.Marshal(leanForIndex(e, 1))
 		if err != nil {
 			return cleared, 0
 		}

@@ -22,6 +22,12 @@ func romaWorthGenerating(lyrics, songLanguage string) bool {
 	return songLanguage == songLanguageCantonese || songLanguage == songLanguageHokkien || e.shouldGenerateHelperRoma()
 }
 
+// romaWorthLoading:值不值得为判 romaWorthGenerating 读正文。粤语、闽南语不看文字、一律要算;别的语种正文里没有要注音的
+// 文字时一定判不值得,不读。
+func romaWorthLoading(m barrenRoma) bool {
+	return m.songLanguage == songLanguageCantonese || m.songLanguage == songLanguageHokkien || m.lyrics.may(bodyFactReading)
+}
+
 // missingRomaGenerator 是补算实际调用的;测试换成假实现。只交给它 romaWorthGenerating 判过的。没出读音回空串;
 // helper 出错、找不到要报出来,那一条下一遍再试。
 var missingRomaGenerator = func(lyrics, songLanguage, kana string) (string, error) {
@@ -97,6 +103,10 @@ func backfillMissingRoma(ctx context.Context) int {
 	for _, p := range picked {
 		if ctx.Err() != nil {
 			return 0
+		}
+		if !romaWorthLoading(p.mark) {
+			noteBarrenRoma(p.key, p.mark)
+			continue
 		}
 		lyrics, err := p.mark.lyrics.load()
 		if err != nil {

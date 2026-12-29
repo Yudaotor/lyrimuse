@@ -254,7 +254,7 @@ func songShareOwnLyrics(e enrichEntry) bool {
 
 // songShareManualOriginal:手改原件:手改过或者采纳的那一份还在,有正文,不是同步出去的副本。
 func songShareManualOriginal(e enrichEntry) bool {
-	return e.LyricsEntityOrigin == "" && strings.TrimSpace(e.Lyrics.String()) != "" && (e.ManualLyrics || songSharePickHeld(e))
+	return e.LyricsEntityOrigin == "" && e.Lyrics.hasText() && (e.ManualLyrics || songSharePickHeld(e))
 }
 
 // songShareCopyCurrent:e 已经是原件 origin(条目 src)现在这一份的副本。

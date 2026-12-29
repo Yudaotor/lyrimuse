@@ -195,7 +195,7 @@ func applyCrossAlbumReuse(groups []crossAlbumGroup) (applied, skipped int) {
 		}
 		best := g.bestMember()
 		src, ok := enrichCache.get(g.members[best].key)
-		if !ok || strings.TrimSpace(src.Lyrics.String()) == "" {
+		if !ok || !src.Lyrics.hasText() {
 			continue
 		}
 		for i, m := range g.members {
@@ -261,7 +261,7 @@ func applyCrossAlbumReuse(groups []crossAlbumGroup) (applied, skipped int) {
 func groupCrossAlbumCandidates(cache enrichMap, tolerance float64) []crossAlbumGroup {
 	byTitle := map[string][]crossAlbumMember{}
 	for key, e := range cache.all() {
-		if strings.TrimSpace(e.Lyrics.String()) == "" || e.DurationSecs <= 0 {
+		if !e.Lyrics.hasText() || e.DurationSecs <= 0 {
 			continue
 		}
 		artist, title, album := splitEnrichKey(key)

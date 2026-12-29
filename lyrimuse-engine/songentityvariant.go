@@ -236,7 +236,7 @@ func (v *songVariant) setEvidenceLyrics(e enrichEntry) {
 	v.evLyrics, v.evYRC, v.evSource = e.Lyrics, e.LyricsYRC, e.LyricsSource
 	v.evLatest, v.evApplied = e.LyricsDecision, e.LyricsDecisionApplied
 	resolved := math.Max(e.ResolvedDurationSecs, 0)
-	v.evTrusted = strings.TrimSpace(e.Lyrics.String()) != "" &&
+	v.evTrusted = e.Lyrics.hasText() &&
 		(v.durationSecs <= 0 || resolved <= 0 || math.Abs(v.durationSecs-resolved) <= songLyricsTrustToleranceSecs)
 }
 

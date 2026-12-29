@@ -3,7 +3,6 @@ package main
 import (
 	"log"
 	"math"
-	"strings"
 )
 
 // 同一段录音收在多张专辑下时,让它们用同一份歌词。
@@ -65,7 +64,7 @@ func crossAlbumSiblingLyrics(cache enrichMap, key string, self enrichEntry) stri
 		if !sameEnrichWriting(a, t, artist, title) || loosenEnrichKey(al) == loosenEnrichKey(album) {
 			continue
 		}
-		if strings.TrimSpace(e.Lyrics.String()) == "" {
+		if !e.Lyrics.hasText() {
 			continue
 		}
 		best, bestScore = k, e.LyricsScore
@@ -105,7 +104,7 @@ func crossAlbumSameRecording(a, b enrichEntry) bool {
 // 「这次解析结果比兄弟更好」时两条仍然不一致 —— 那一类由存量命令
 // `cross-album-reuse -apply` 定期对齐,分工写在 09 章。
 func adoptCrossAlbumSiblingLyrics(key string, e *enrichEntry) bool {
-	if e == nil || strings.TrimSpace(e.Lyrics.String()) == "" {
+	if e == nil || !e.Lyrics.hasText() {
 		return false
 	}
 	if e.ManualLyrics || e.ManualPickSHA != "" {

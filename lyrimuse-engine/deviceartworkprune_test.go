@@ -105,6 +105,29 @@ func TestPruneDeviceArtworkKeepsEveryReference(t *testing.T) {
 	}
 }
 
+// 找引用时不读正文:正文读不回来照样清理,别的字段引用的照样留着。
+func TestPruneDeviceArtworkReadsNoBodies(t *testing.T) {
+	_, art := withTempArtworkPrune(t)
+	withBodyEviction(t)
+	old := 30 * 24 * time.Hour
+	writeArtwork(t, art, artA, old)
+	writeArtwork(t, art, artF, old)
+	const lyr = "[00:01.00]清理封面用不着读的一段"
+	path := filepath.Join(t.TempDir(), "b.json")
+	writeBodyFileForTest(t, path, enrichBody{Lyrics: lyr})
+	body := bt(lyr)
+	locateBody(body, path, bodyFieldLyrics)
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	enrichMu.Lock()
+	enrichCache.set("A|a|x", enrichEntry{CoverURL: "file://" + filepath.Join(art, artA), Lyrics: body, LyricsSource: "qq"})
+	enrichMu.Unlock()
+	if _, removed := pruneDeviceArtworkIfDue(time.Now()); removed != 1 || artworkExists(art, artF) || !artworkExists(art, artA) {
+		t.Fatalf("removed=%d,只该删没人引用的那张", removed)
+	}
+}
+
 // 一天最多跑一次。
 func TestPruneDeviceArtworkRunsOncePerDay(t *testing.T) {
 	_, art := withTempArtworkPrune(t)
