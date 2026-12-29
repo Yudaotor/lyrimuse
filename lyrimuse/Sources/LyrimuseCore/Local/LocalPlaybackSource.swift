@@ -1,7 +1,7 @@
 import Foundation
 import Combine
-import CoreImage
 import CoreGraphics
+import ImageIO
 import os
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
@@ -7932,7 +7932,7 @@ public final class LocalPlaybackSource: ObservableObject {
     }
 
     // 从封面原始图片数据算出一个单一的平均色,供"跟随封面"外观模式当动态高亮色用——
-    // 算法跟同类开源实现一致:CIAreaAverage 把
+    // 算法跟同类开源实现一致:把
     // 整张图平均成一个像素,而不是 K-means/直方图那类更贵的聚类算法,对"给悬浮歌词提供
     // 一个跟封面基调呼应的强调色"这个用途完全够用。
     //
@@ -7943,21 +7943,21 @@ public final class LocalPlaybackSource: ObservableObject {
     // fetchArtworkForCurrentTrack() 里的后台 Task.detached 闭包(非 MainActor)直接调用,
     // 不需要为了调用它专门跳回主线程再跳出去。
     nonisolated private static func computeAverageHex(from data: Data) -> String? {
-        guard let ciImage = CIImage(data: data) else { return nil }
-        return computeAverageHex(ciImage: ciImage)
+        // 直接按缩略图解码:只要均值,大封面不必整张解开。
+        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 512] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
+        return computeAverageHex(cgImage: image)
     }
 
     /// CGImage 入口——给已经解码好的图用(PlaybackCoordinator 的高清封面是下载回来的
     /// NSImage,拿不到原始字节,没必要为了走 Data 入口再编码一遍)。
     public nonisolated static func computeAverageHex(cgImage: CGImage) -> String? {
-        computeAverageHex(ciImage: CIImage(cgImage: cgImage))
+        CoverPixelAverage.premultipliedRGBA(of: cgImage, in: [CGRect(x: 0, y: 0, width: cgImage.width, height: cgImage.height)])?
+            .first.flatMap(averageHex(premultipliedRGBA:))
     }
 
-    nonisolated private static func computeAverageHex(ciImage: CIImage) -> String? {
-        CoverPixelAverage.premultipliedRGBA(of: ciImage, in: ciImage.extent).flatMap(averageHex(premultipliedRGBA:))
-    }
-
-    /// 把 CIAreaAverage 渲染出的那一个像素(预乘 alpha 的 RGBA8)写成不透明的 `#RRGGBBFF`。带透明区的封面(网页、同目录 PNG)
+    /// 把 `CoverPixelAverage` 给的那一个像素(预乘 alpha 的 RGBA8)写成不透明的 `#RRGGBBFF`。带透明区的封面(网页、同目录 PNG)
     /// 透明的部分在预乘值里按黑算,除回 alpha 才是看得见那部分的颜色;整张都透明返回 nil。
     public nonisolated static func averageHex(premultipliedRGBA px: [UInt8]) -> String? {
         guard px.count >= 4, px[3] > 0 else { return nil }

@@ -1,5 +1,4 @@
 import AppKit
-import CoreImage
 import Foundation
 import Combine
 import LyrimuseCore
@@ -1646,8 +1645,6 @@ final class PlaybackCoordinator: ObservableObject {
     }
 
     private var blurBakeTask: Task<Void, Never>?
-    // CIContext 创建不便宜且线程安全,进程级复用一个(只在下面的后台烘焙里用)。
-    nonisolated(unsafe) private static let blurBakeContext = CIContext()
 
     private func rebakeBlurredArtwork(from source: NSImage?) {
         blurBakeTask?.cancel()
@@ -1672,12 +1669,13 @@ final class PlaybackCoordinator: ObservableObject {
         let s = LocalPlaybackSource.shared
         let seed = Self.stableSeed("\(s.artist)|\(s.title)")
         blurBakeTask = Task { [weak self] in
-            // CoreImage 渲染放后台,跟 refreshHighResCover 里算均值色同一套写法。
+            // 烘焙放后台,跟 refreshHighResCover 里算均值色同一套写法。
             // 两份一起烘(灵动岛 + 歌词窗口,参数见各自 @Published 的注释),共享一次
             // 源图解码;单次烘焙毫秒级,合在一个任务里不值得再拆。
             let baked = await Task.detached(priority: .utility) {
-                let notch = Self.bakeBackgroundBlur(cgImage: cg, targetWidth: 720, sigma: 40, saturation: nil)
-                let tone = notch?.cgImage(forProposedRect: nil, context: nil, hints: nil).flatMap(NotchBackdropTone.bright(cgImage:))
+                let blurred = CoverBackdropBlur.bake(cg)
+                let tone = blurred.flatMap(NotchBackdropTone.bright(cgImage:))
+                let notch = blurred.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
                 return (notch: notch, tone: tone, window: Self.bakeWindowBackgroundLayers(cgImage: cg, seed: seed))
             }.value
             guard let self, !Task.isCancelled else { return }
@@ -1706,29 +1704,6 @@ final class PlaybackCoordinator: ObservableObject {
         NSColor(srgbRed: m.r, green: m.g, blue: m.b, alpha: 1).getHue(&h, saturation: &sat, brightness: &v, alpha: nil)
         return WindowBackgroundLayers(baked: baked, startTime: AMBackdrop.startTime(seed: seed),
                                       tintHue: Double(h), tintSaturation: Double(sat), tintBrightness: Double(v))
-    }
-
-    /// 背景模糊的离线烘焙(性能审计:替代视图层的合成期活滤镜)——灵动岛用,
-    /// 歌词窗口那份走上面的 bakeWindowBackground(多副本合成)。先把源图缩到 targetWidth
-    /// (模糊本来就抹掉细节,更高分辨率纯属浪费);可选先拉饱和度;clampedToExtent 让边缘
-    /// 像素外延再裁回原框 —— 视图层的 .blur 会把边缘羽化成半透明,烘焙版边缘实心。
-    nonisolated private static func bakeBackgroundBlur(
-        cgImage: CGImage, targetWidth: CGFloat, sigma: Double, saturation: Double?
-    ) -> NSImage? {
-        var image = CIImage(cgImage: cgImage)
-        let scale = targetWidth / max(1, image.extent.width)
-        image = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        if let saturation {
-            image = image.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: saturation])
-        }
-        let blurred = image.clampedToExtent()
-            .applyingGaussianBlur(sigma: sigma)
-            .cropped(to: image.extent)
-        guard let out = blurBakeContext.createCGImage(blurred, from: blurred.extent) else { return nil }
-        // size 用 pt(像素 /2):这张图是 2x 烘的,视图端 resizable 只关心宽高比,
-        // 给个符合语义的点尺寸即可。
-        return NSImage(cgImage: out, size: NSSize(width: blurred.extent.width / 2,
-                                                  height: blurred.extent.height / 2))
     }
 
     /// 系统那份封面的边长**不超过**这个像素数,才去缓存里找高清替代。300 的依据:歌词窗口

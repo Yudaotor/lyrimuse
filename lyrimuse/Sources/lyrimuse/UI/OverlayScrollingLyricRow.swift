@@ -1,5 +1,4 @@
 import AppKit
-import CoreImage
 import LyrimuseCore
 import SwiftUI
 
@@ -651,16 +650,6 @@ enum OverlayRowRaster {
     /// 位图一律按 sRGB 画、按 sRGB 标记 —— 跟 SwiftUI 那条路同一套色彩管理,两种模式同一个
     /// 颜色值在屏幕上才是同一个颜色(用 DeviceRGB 的话宽色域屏上会偏色)。
     static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
-    /// 描边模糊用的 CoreImage 上下文。头一次建要问 GPU 设备,可能等好几秒:开着描边时由 `prewarmStrokeContext()` 先在后台建好,
-    /// 别让第一句带描边的歌词(换行模式第一次出现、单行模式换句都在主线程上画)去建它。见 04 章决策 112。
-    static let ciContext = CIContext(options: [.cacheIntermediates: false])
-    private static let prewarmQueue = DispatchQueue(label: "me.yudaotor.lyrimuse.stroke-context", qos: .utility)
-
-    /// 开着描边时调(启动时、打开描边时)。上下文只建一次,建好之后再调什么都不做。
-    static func prewarmStrokeContext() {
-        prewarmQueue.async { _ = ciContext }
-    }
-
     static func render(_ g: OverlayRowGeometry, spec: OverlayScrollingLyricRow.Spec) -> OverlayRowImages {
         OverlayRowImages(
             base: drawText(g, spec: spec, main: spec.baseColor, roma: spec.romaBaseColor),
@@ -804,37 +793,25 @@ enum OverlayRowRaster {
         let width = stroke.width.points
         guard let silhouette = drawText(g, spec: spec, main: .black, roma: .black, withShadow: false),
               let rgb = stroke.color.usingColorSpace(.sRGB) else { return nil }
-        let source = CIImage(cgImage: silhouette)
-        // 拉伸在 CoreImage 的浮点中间结果上做:外沿那段透明度只有百分之几,先落成 8 位就只剩几级。
-        let ramp = LyricsTextStrokeMetrics.alphaRamp(width: width, scale: scale)
-        let k = CGFloat(1 / (ramp.hi - ramp.lo))
-        let zero = CIVector(x: 0, y: 0, z: 0, w: 0)
-        let mask = source.clampedToExtent()
-            .applyingGaussianBlur(sigma: width * scale)
-            .cropped(to: source.extent)
-            .applyingFilter("CIColorMatrix", parameters: [
-                "inputRVector": zero, "inputGVector": zero, "inputBVector": zero,
-                "inputAVector": CIVector(x: 0, y: 0, z: 0, w: k),
-                "inputBiasVector": CIVector(x: 0, y: 0, z: 0, w: -CGFloat(ramp.lo) * k),
-            ])
-            .applyingFilter("CIColorClamp")
-        guard let soft = ciContext.createCGImage(mask, from: source.extent, format: .RGBA8,
-                                                 colorSpace: colorSpace),
-              let ctx = CGContext(data: nil, width: soft.width, height: soft.height, bitsPerComponent: 8,
-                                  bytesPerRow: soft.width * 4, space: colorSpace,
+        let (w, h) = (silhouette.width, silhouette.height)
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: colorSpace,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
-              let data = ctx.data
-        else { return nil }
-        ctx.draw(soft, in: CGRect(x: 0, y: 0, width: soft.width, height: soft.height))
+              let data = ctx.data else { return nil }
+        ctx.draw(silhouette, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let count = w * h
+        let px = data.bindMemory(to: UInt8.self, capacity: count * 4)
+        let blurred = PlaneFilter.blur((0..<count).map { Float(px[$0 * 4 + 3]) / 255 }, width: w, height: h,
+                                       sigma: Double(width * scale), edge: .clamp)
+        // 拉伸在浮点的模糊结果上做:外沿那段透明度只有百分之几,先落成 8 位就只剩几级。
+        let ramp = LyricsTextStrokeMetrics.alphaRamp(width: width, scale: scale)
+        let lo = Float(ramp.lo), k = Float(1 / (ramp.hi - ramp.lo))
         // 预乘 alpha:每个分量 = 描边色(已预乘)× mask。
         let alpha = rgb.alphaComponent
         let fill = [rgb.redComponent * alpha, rgb.greenComponent * alpha, rgb.blueComponent * alpha, alpha]
-            .map { Float(min(max($0, 0), 1)) }
-        let count = soft.width * soft.height * 4
-        let px = data.bindMemory(to: UInt8.self, capacity: count)
-        for i in stride(from: 0, to: count, by: 4) {
-            let m = Float(px[i + 3])
-            for c in 0..<4 { px[i + c] = UInt8((fill[c] * m).rounded()) }
+            .map { Float(min(max($0, 0), 1)) * 255 }
+        for i in 0..<count {
+            let m = min(1, max(0, (blurred[i] - lo) * k))
+            for c in 0..<4 { px[i * 4 + c] = UInt8((fill[c] * m).rounded()) }
         }
         return ctx.makeImage()
     }

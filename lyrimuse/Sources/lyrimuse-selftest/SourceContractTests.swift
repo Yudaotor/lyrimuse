@@ -3060,7 +3060,7 @@ func runSourceContractSurfaceTests() {
             // 暂停时外推要冻住,否则停着也会每 250ms 判一次漂移重装。
             expectEqual(row.contains("if spec?.paused == true { return installed }"), true,
                         "图层滚动行: 暂停时 predictedMs 冻在装动画那一刻")
-            expectEqual(row.contains("let width = stroke.width.points") && row.contains("applyingGaussianBlur(sigma: width * scale)"), true,
+            expectEqual(row.contains("let width = stroke.width.points") && row.contains("sigma: Double(width * scale)"), true,
                         "描边: 图层那条的模糊半径取同一档(跟换行模式同一个 σ)")
             expectEqual(row.contains("LyricsTextStrokeMetrics.alphaRamp(width: width, scale: scale)"), true,
                         "描边: 图层那条的外沿过渡读共享参数、按这一档和位图比例取")

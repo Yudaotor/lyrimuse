@@ -1,52 +1,55 @@
 import CoreGraphics
-import CoreImage
 import Foundation
 
-/// 把一张图的一块矩形平均成一个像素(`CIAreaAverage`)。封面均色和封面指纹都用它。
+/// 把一张图的若干块矩形各平均成一个像素。封面均色和封面指纹都用它。
 ///
-/// Intel 上用 CoreImage 的 CPU 渲染:只出一个像素,不值得去碰显卡驱动(03 章决策 76)。经 Rosetta 转译跑的 Intel 版不行,
-/// 那里 CPU 渲染出来恒是全 0,照旧用默认的。Apple Silicon 一律用默认的。
+/// 在 CPU 上数像素,不用 CoreImage(理由见 `PlaneFilter`)。按图片自己的编码值平均,不做色彩管理。
 public enum CoverPixelAverage {
-    public enum Renderer: Sendable {
-        case system
-        case software
+    /// 先把图缩到长边不超过这么多像素再平均:均值几乎不变,大封面不必整张解码。
+    static let maxSide = 512
+
+    /// 每块矩形(图片像素坐标,原点在左下角)的预乘 alpha RGBA8 四个字节,跨在边上的像素按盖住的面积算。
+    public static func premultipliedRGBA(of image: CGImage, in rects: [CGRect]) -> [[UInt8]]? {
+        guard image.width > 0, image.height > 0 else { return nil }
+        let scale = min(1, Double(maxSide) / Double(max(image.width, image.height)))
+        let width = max(1, Int((Double(image.width) * scale).rounded()))
+        let height = max(1, Int((Double(image.height) * scale).rounded()))
+        let own = image.colorSpace.flatMap { $0.model == .rgb && $0.supportsOutput ? $0 : nil }
+        guard let space = own ?? CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                      space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.interpolationQuality = scale < 1 ? .high : .none
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let data = context.data else { return nil }
+        let pixels = data.bindMemory(to: UInt8.self, capacity: width * height * 4)
+        let sx = Double(width) / Double(image.width), sy = Double(height) / Double(image.height)
+        return rects.map { rect in
+            average(pixels, width: width, height: height,
+                    x0: Double(rect.minX) * sx, x1: Double(rect.maxX) * sx,
+                    y0: Double(height) - Double(rect.maxY) * sy, y1: Double(height) - Double(rect.minY) * sy)
+        }
     }
 
-    public static func renderer(nativeArm64: Bool, translated: Bool) -> Renderer {
-        nativeArm64 || translated ? .system : .software
-    }
-
-    private static let preferred: Renderer = {
-        #if arch(arm64)
-        return renderer(nativeArm64: true, translated: false)
-        #else
-        return renderer(nativeArm64: false, translated: FeedbackLinks.runsUnderRosetta)
-        #endif
-    }()
-
-    // CIContext 创建不便宜(约 15 毫秒)且线程安全,进程级各复用一个,用到才建。不指定 workingColorSpace:只是把一块图塌缩成
-    // 均值,不需要色彩管理带来的准确性,换来的是渲染更快。
-    nonisolated(unsafe) private static let systemContext = CIContext(options: [.workingColorSpace: NSNull()])
-    nonisolated(unsafe) private static let softwareContext =
-        CIContext(options: [.workingColorSpace: NSNull(), .useSoftwareRenderer: true])
-
-    /// 预乘 alpha 的 RGBA8 四个字节。CPU 渲染给出全 0(整块透明,或者渲染器在这台机器上不工作)时用默认的再算一次。
-    public static func premultipliedRGBA(of image: CIImage, in rect: CGRect) -> [UInt8]? {
-        let pixel = premultipliedRGBA(of: image, in: rect, renderer: preferred)
-        guard preferred == .software, pixel == [0, 0, 0, 0] else { return pixel }
-        return premultipliedRGBA(of: image, in: rect, renderer: .system)
-    }
-
-    public static func premultipliedRGBA(of image: CIImage, in rect: CGRect, renderer: Renderer) -> [UInt8]? {
-        guard let filter = CIFilter(name: "CIAreaAverage") else { return nil }
-        filter.setValue(image, forKey: kCIInputImageKey)
-        filter.setValue(CIVector(cgRect: rect), forKey: kCIInputExtentKey)
-        guard let output = filter.outputImage else { return nil }
-        var bitmap = [UInt8](repeating: 0, count: 4)
-        (renderer == .software ? softwareContext : systemContext).render(
-            output, toBitmap: &bitmap, rowBytes: 4,
-            bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
-            format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB())
-        return bitmap
+    private static func average(_ pixels: UnsafePointer<UInt8>, width: Int, height: Int,
+                                x0: Double, x1: Double, y0: Double, y1: Double) -> [UInt8] {
+        let columns = max(0, Int(x0.rounded(.down)))..<max(1, min(width, Int(x1.rounded(.up))))
+        let rows = max(0, Int(y0.rounded(.down)))..<max(1, min(height, Int(y1.rounded(.up))))
+        let weights = columns.map { max(0, min(x1, Double($0 + 1)) - max(x0, Double($0))) }
+        var sum = (0.0, 0.0, 0.0, 0.0), area = 0.0
+        let across = weights.reduce(0, +)
+        for y in rows {
+            let down = max(0, min(y1, Double(y + 1)) - max(y0, Double(y)))
+            guard down > 0 else { continue }
+            var line = (0.0, 0.0, 0.0, 0.0)
+            var p = pixels + (y * width + columns.lowerBound) * 4
+            for w in weights {
+                line.0 += w * Double(p[0]); line.1 += w * Double(p[1]); line.2 += w * Double(p[2]); line.3 += w * Double(p[3])
+                p += 4
+            }
+            sum.0 += down * line.0; sum.1 += down * line.1; sum.2 += down * line.2; sum.3 += down * line.3
+            area += down * across
+        }
+        guard area > 0 else { return [0, 0, 0, 0] }
+        return [sum.0, sum.1, sum.2, sum.3].map { UInt8(min(255, max(0, ($0 / area).rounded()))) }
     }
 }

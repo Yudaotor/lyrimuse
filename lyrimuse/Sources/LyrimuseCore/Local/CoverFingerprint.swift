@@ -1,5 +1,4 @@
 import CoreGraphics
-import CoreImage
 import Foundation
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
@@ -26,35 +25,28 @@ public enum CoverFingerprint {
 
     private static let side = 8
 
-    /// 算一张图的指纹。
-    public static func hash(of image: CGImage) -> UInt64 {
-        hash(of: CIImage(cgImage: image))
-    }
-
     /// 缩到 8×8 灰度,每格跟全图均值比,大于均值置 1。
     ///
     /// 每一格单独平均一次(`CoverPixelAverage`,跟 `LocalPlaybackSource.computeAverageHex` 把
-    /// 整张图塌缩成一个像素同一个函数,这里对 64 个子矩形各做一次)——必须让每个格子吃到
+    /// 整张图塌缩成一个像素同一个函数,这里一次给 64 个子矩形)——必须让每个格子吃到
     /// 源图里对应区域的**全部**像素(箱式取平均),不能只采样一点,否则同一张图不同分辨率
     /// 的两个版本会算出差很远的指纹(跟 coverquality.go 头注同一段论证)。
-    private static func hash(of ciImage: CIImage) -> UInt64 {
-        let extent = ciImage.extent
+    public static func hash(of image: CGImage) -> UInt64 {
+        let extent = CGRect(x: 0, y: 0, width: image.width, height: image.height)
         guard extent.width > 0, extent.height > 0 else { return 0 }
-        var cells = [Double](repeating: 0, count: side * side)
+        var rects: [CGRect] = []
         for cy in 0..<side {
             for cx in 0..<side {
                 let x0 = extent.minX + extent.width * CGFloat(cx) / CGFloat(side)
                 let x1 = extent.minX + extent.width * CGFloat(cx + 1) / CGFloat(side)
                 let y0 = extent.minY + extent.height * CGFloat(cy) / CGFloat(side)
                 let y1 = extent.minY + extent.height * CGFloat(cy + 1) / CGFloat(side)
-                let rect = CGRect(x: x0, y: y0, width: max(x1 - x0, 1), height: max(y1 - y0, 1))
-                guard let bitmap = CoverPixelAverage.premultipliedRGBA(of: ciImage, in: rect) else { continue }
-                // Rec.601 亮度,跟引擎 coverFingerprint 同一套系数,理由同源(不是要
-                // 对齐位模式,只是没必要另挑一套灰度公式)。
-                cells[cy * side + cx] =
-                    0.299 * Double(bitmap[0]) + 0.587 * Double(bitmap[1]) + 0.114 * Double(bitmap[2])
+                rects.append(CGRect(x: x0, y: y0, width: max(x1 - x0, 1), height: max(y1 - y0, 1)))
             }
         }
+        guard let pixels = CoverPixelAverage.premultipliedRGBA(of: image, in: rects) else { return 0 }
+        // Rec.601 亮度,跟引擎 coverFingerprint 同一套系数,理由同源(不是要对齐位模式,只是没必要另挑一套灰度公式)。
+        let cells = pixels.map { 0.299 * Double($0[0]) + 0.587 * Double($0[1]) + 0.114 * Double($0[2]) }
         let mean = cells.reduce(0, +) / Double(cells.count)
         var result: UInt64 = 0
         for (i, v) in cells.enumerated() where v > mean {

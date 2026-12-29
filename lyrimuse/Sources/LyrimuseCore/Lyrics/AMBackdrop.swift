@@ -1,5 +1,4 @@
 import CoreGraphics
-import CoreImage
 import Foundation
 import LyrimuseCoreBase
 
@@ -113,7 +112,7 @@ public enum AMBackdrop {
         [1.03010, -0.34521, 0.94932],
     ]
 
-    /// `lutCorrect` 采样成的色立方(CIColorCube 的 RGBA Float32 排布,r 变化最快)。
+    /// `lutCorrect` 采样成的色立方(每格 RGBA 四个 Float,r 变化最快)。
     public static func colorCube(dimension n: Int) -> Data {
         var values = [Float](repeating: 1, count: n * n * n * 4)
         for b in 0..<n {
@@ -178,17 +177,37 @@ public enum AMBackdrop {
         public let meanColor: (r: Double, g: Double, b: Double)
     }
 
-    /// 颜色运算在 sRGB 编码值上做(跟 AM 一样),不经色彩管理;模糊前不截断,超出 0...1 的值留到色表才夹。
-    public static let bakeContext = CIContext(options: [
-        .workingColorSpace: NSNull(),
-        .outputColorSpace: NSNull(),
-        .workingFormat: CIFormat.RGBAh,
-        .cacheIntermediates: false,
-    ])
+    private static let cubeSide = 17
+    private static let cube = colorCube(dimension: cubeSide).withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
 
-    private static let cube17 = colorCube(dimension: 17)
+    /// 过一遍色表(三线性插值),输入先夹到 0...1。
+    static func graded(_ r: Float, _ g: Float, _ b: Float) -> (r: Float, g: Float, b: Float) {
+        let n = cubeSide
+        func split(_ v: Float) -> (Int, Float) {
+            let x = min(1, max(0, v)) * Float(n - 1)
+            let i = min(n - 2, Int(x))
+            return (i, x - Float(i))
+        }
+        let (ri, rf) = split(r), (gi, gf) = split(g), (bi, bf) = split(b)
+        return cube.withUnsafeBufferPointer { c in
+            var out: (Float, Float, Float) = (0, 0, 0)
+            for corner in 0..<8 {
+                let (dr, dg, db) = (corner & 1, corner >> 1 & 1, corner >> 2)
+                let w = (dr == 1 ? rf : 1 - rf) * (dg == 1 ? gf : 1 - gf) * (db == 1 ? bf : 1 - bf)
+                let o = (((bi + db) * n + gi + dg) * n + ri + dr) * 4
+                out.0 += w * c[o]; out.1 += w * c[o + 1]; out.2 += w * c[o + 2]
+            }
+            return out
+        }
+    }
 
-    /// 烘两张位图,边长 `storeSide` 像素。
+    /// 四个浮点平面(RGB 预乘 alpha),正方形,逐行从上到下。
+    private struct Planes {
+        var side: Int
+        var channels: [[Float]]
+    }
+
+    /// 烘两张位图,边长 `storeSide` 像素。颜色运算在 sRGB 编码值上做(跟 AM 一样);模糊前不截断,超出 0...1 的值留到色表才夹。
     public static func bake(_ source: CGImage, storeSide: Int = 240) -> Baked? {
         let n = 128
         guard let srgb = CGColorSpace(name: CGColorSpace.sRGB),
@@ -198,58 +217,95 @@ public enum AMBackdrop {
         ctx.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: n, height: n))
         ctx.draw(source, in: CGRect(x: 0, y: 0, width: n, height: n))
-        guard let art = ctx.makeImage() else { return nil }
-        let artImage = CIImage(cgImage: art, options: [.colorSpace: NSNull()])
+        guard let data = ctx.data else { return nil }
+        let art = data.bindMemory(to: UInt8.self, capacity: n * n * 4)
         let sigmaUnits = blurSigmaPoints / (referenceWidth / 2)
 
-        // 带偏置的颜色矩阵输出范围是无限大,要外延就得在它之前对原图外延。
-        func colored(_ darken: Double, extended: Bool) -> CIImage {
+        // 封面四周各垫 `pad` 像素:`extended` 时垫边缘像素,否则垫透明。
+        func colored(_ darken: Double, pad: Int, extended: Bool) -> Planes {
             let m = colorMatrix(darken: darken)
-            func v(_ r: Int) -> CIVector { CIVector(x: m.rows[r][0], y: m.rows[r][1], z: m.rows[r][2], w: 0) }
-            return (extended ? artImage.clampedToExtent() : artImage).applyingFilter("CIColorMatrix", parameters: [
-                "inputRVector": v(0), "inputGVector": v(1), "inputBVector": v(2),
-                "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
-                "inputBiasVector": CIVector(x: m.bias, y: m.bias, z: m.bias, w: 0),
-            ])
+            let rows = m.rows.map { $0.map { Float($0 / 255) } }, bias = Float(m.bias)
+            let side = n + 2 * pad
+            var out = Planes(side: side, channels: Array(repeating: [Float](repeating: 0, count: side * side), count: 4))
+            for y in 0..<side {
+                for x in 0..<side {
+                    let sx = min(n - 1, max(0, x - pad)), sy = min(n - 1, max(0, y - pad))
+                    guard extended || (sx == x - pad && sy == y - pad) else { continue }
+                    let p = art + (sy * n + sx) * 4, o = y * side + x
+                    let (r, g, b) = (Float(p[0]), Float(p[1]), Float(p[2]))
+                    for c in 0..<3 { out.channels[c][o] = rows[c][0] * r + rows[c][1] * g + rows[c][2] * b + bias }
+                    out.channels[3][o] = 1
+                }
+            }
+            return out
         }
-        func graded(_ img: CIImage) -> CIImage {
-            img.applyingFilter("CIColorCube", parameters: ["inputCubeDimension": 17, "inputCubeData": cube17])
+        // 模糊完按反预乘的颜色过色表,再乘回 alpha。
+        func blurredAndGraded(_ planes: Planes, sigma: Double, edge: PlaneFilter.Edge) -> Planes {
+            var out = planes
+            out.channels = planes.channels.map {
+                PlaneFilter.blur($0, width: planes.side, height: planes.side, sigma: sigma, edge: edge)
+            }
+            for i in 0..<out.side * out.side {
+                let a = out.channels[3][i]
+                guard a > 0 else { continue }
+                let c = graded(out.channels[0][i] / a, out.channels[1][i] / a, out.channels[2][i] / a)
+                out.channels[0][i] = c.r * a; out.channels[1][i] = c.g * a; out.channels[2][i] = c.b * a
+            }
+            return out
         }
-        func render(_ img: CIImage, halfExtentPixels h: Double) -> CGImage? {
-            let c = Double(n) / 2
-            let crop = CGRect(x: c - h, y: c - h, width: 2 * h, height: 2 * h)
-            let s = Double(storeSide) / (2 * h)
-            let out = img.cropped(to: crop)
-                .transformed(by: CGAffineTransform(translationX: -crop.minX, y: -crop.minY))
-                .transformed(by: CGAffineTransform(scaleX: s, y: s))
-                .clampedToExtent()  // 裁剪框不在整像素上,不外延的话最外一圈半透明
-            return bakeContext.createCGImage(out, from: CGRect(x: 0, y: 0, width: storeSide, height: storeSide),
-                                             format: .RGBA8, colorSpace: srgb)
+        // 取中心见方 2h 像素那块,双线性放到 storeSide。
+        func render(_ planes: Planes, halfExtentPixels h: Double) -> CGImage? {
+            guard let ctx = CGContext(data: nil, width: storeSide, height: storeSide, bitsPerComponent: 8, bytesPerRow: storeSide * 4,
+                                      space: srgb, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+                  let data = ctx.data else { return nil }
+            let px = data.bindMemory(to: UInt8.self, capacity: storeSide * storeSide * 4)
+            let side = planes.side, step = 2 * h / Double(storeSide), start = Double(side) / 2 - h
+            let taps = (0..<storeSide).map { i -> (Int, Int, Float) in
+                let at = min(Double(side - 1), max(0, start + (Double(i) + 0.5) * step - 0.5))
+                let lo = Int(at)
+                return (lo, min(side - 1, lo + 1), Float(at - Double(lo)))
+            }
+            for (c, plane) in planes.channels.enumerated() {
+                plane.withUnsafeBufferPointer { v in
+                    for y in 0..<storeSide {
+                        let (y0, y1, fy) = taps[y]
+                        for x in 0..<storeSide {
+                            let (x0, x1, fx) = taps[x]
+                            let top = v[y0 * side + x0] * (1 - fx) + v[y0 * side + x1] * fx
+                            let bottom = v[y1 * side + x0] * (1 - fx) + v[y1 * side + x1] * fx
+                            px[(y * storeSide + x) * 4 + c] = UInt8(min(255, max(0, ((top * (1 - fy) + bottom * fy) * 255).rounded())))
+                        }
+                    }
+                }
+            }
+            return ctx.makeImage()
         }
 
         // 底层:像素 / 单位 = 128 / (2 × 1.4)。外延后模糊,不透明。
         let l0 = layers[0]
         let px0 = Double(n) / (2 * l0.halfSide)
-        let base0 = graded(colored(l0.darken, extended: true).applyingGaussianBlur(sigma: sigmaUnits * px0))
+        let base0 = blurredAndGraded(colored(l0.darken, pad: Int((baseHalfExtent * px0).rounded(.up)) - n / 2 + 1, extended: true),
+                                     sigma: sigmaUnits * px0, edge: .clamp)
         guard let base = render(base0, halfExtentPixels: baseHalfExtent * px0) else { return nil }
 
-        // 上层:放在透明底上模糊出软边。色表滤镜自己按反预乘的颜色算,别再手动反预乘 / 预乘(会叠两次,软边发黑)。
+        // 上层:放在透明底上模糊出软边。
         let l1 = layers[1]
         let px1 = Double(n) / (2 * l1.halfSide)
         let overlayHalfExtent = l1.halfSide + 3 * sigmaUnits
-        let blurred = colored(l1.darken, extended: false).cropped(to: artImage.extent).applyingGaussianBlur(sigma: sigmaUnits * px1)
-        let over1 = graded(blurred)
+        let over1 = blurredAndGraded(colored(l1.darken, pad: Int((overlayHalfExtent * px1).rounded(.up)) - n / 2 + 1, extended: false),
+                                     sigma: sigmaUnits * px1, edge: .zero)
         guard let overlay = render(over1, halfExtentPixels: overlayHalfExtent * px1) else { return nil }
 
         // 均色取底层中间那块(宽窗口能看到的范围大致是半宽 1、半高 0.6)。
-        let vis = CIVector(cgRect: CGRect(x: Double(n) / 2 - px0, y: Double(n) / 2 - 0.6 * px0, width: 2 * px0, height: 1.2 * px0))
-        let avg = base0.applyingFilter("CIAreaAverage", parameters: [kCIInputExtentKey: vis])
-        var px = [UInt8](repeating: 0, count: 4)
-        bakeContext.render(avg, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
-                           format: .RGBA8, colorSpace: nil)
-        let mean = (r: Double(px[0]) / 255, g: Double(px[1]) / 255, b: Double(px[2]) / 255)
+        let mid = base0.side / 2
+        let columns = mid - Int(px0.rounded())..<mid + Int(px0.rounded()), rows = mid - Int((0.6 * px0).rounded())..<mid + Int((0.6 * px0).rounded())
+        let mean = base0.channels.prefix(3).map { plane -> Double in
+            var sum = 0.0
+            for y in rows { for x in columns { sum += Double(plane[y * base0.side + x]) } }
+            return (sum / Double(rows.count * columns.count) * 255).rounded() / 255
+        }
         return Baked(base: base, baseHalfExtent: baseHalfExtent, overlay: overlay,
-                     overlayHalfExtent: overlayHalfExtent, meanColor: mean)
+                     overlayHalfExtent: overlayHalfExtent, meanColor: (mean[0], mean[1], mean[2]))
     }
 
     /// 时刻 t 的一帧画进 `ctx`(y 向上,`size` 为点尺寸;歌词窗口的图层树按同样的几何摆)。

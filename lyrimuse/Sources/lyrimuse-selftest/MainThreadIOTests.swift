@@ -460,10 +460,18 @@ func runMainThreadIOTests() {
                     && !sourceHas(sourceBody("struct OverlayDesktopSurface: View {", in: surface), "thumbnail(url:")
                     && !sourceHas(sourceBody("var desktopSurface: some View", in: app("UI/SectionPreviewBars.swift")), "render(url:"), true,
                     "壁纸样图(契约): 设置页预览垫的两张壁纸图连同取壁纸地址都在后台,body 只拿读好的")
-        let raster = app("UI/OverlayScrollingLyricRow.swift")
-        expectEqual(sourceHas(sourceBody("static func prewarmStrokeContext()", in: raster), "prewarmQueue.async { _ = ciContext }")
-                    && sourceHas(delegate, "settings.$textStrokeEnabled\n.first { $0 }\n.sink { _ in OverlayRowRaster.prewarmStrokeContext() }"), true,
-                    "描边上下文(契约): 开着描边时先在后台建 CoreImage 上下文,第一句带描边的歌词不在主线程上建")
+        // 建 CoreImage 上下文会在主线程上等 GPU,还把几十 MB 图形内存带进进程(03 章决策 77)。只有用户主动点开的分享图和二维码能用。
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        var coreImageUsers: Set<String> = []
+        for dir in ["lyrimuse", "LyrimuseCore"] {
+            let files = FileManager.default.enumerator(at: root.appendingPathComponent(dir), includingPropertiesForKeys: nil)
+            while let file = files?.nextObject() as? URL {
+                guard file.pathExtension == "swift", let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
+                if sourceBytes(text, contain: "CIContext(") { coreImageUsers.insert(file.lastPathComponent) }
+            }
+        }
+        expectEqual(coreImageUsers.sorted(), ["LyricShareWindow.swift", "WebLyricsSettingsCard.swift"],
+                    "CoreImage(契约): 平时跑着的路径(封面背景、均色、指纹、描边)都不建 CIContext")
 
         let didFinish = sourceBody("func applicationDidFinishLaunching(_ notification: Notification)", in: delegate)
         let watchdog = didFinish.range(of: "MainThreadWatchdog.shared.start()")?.lowerBound

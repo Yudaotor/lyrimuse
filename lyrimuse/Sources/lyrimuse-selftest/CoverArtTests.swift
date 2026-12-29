@@ -1,5 +1,4 @@
 import LyrimuseCore
-import CoreImage
 import Foundation
 import CoreGraphics
 import ImageIO
@@ -1089,31 +1088,45 @@ func runCoverArtTests() {
     // ---- 封面感知指纹(aHash):动态封面下载后终审用它判"视频这一帧是不是这张封面" ----
     //
     do {
-        expectEqual([CoverPixelAverage.renderer(nativeArm64: true, translated: false) == .system, CoverPixelAverage.renderer(nativeArm64: false, translated: false) == .software,
-                     CoverPixelAverage.renderer(nativeArm64: false, translated: true) == .system], [true, true, true],
-                    "封面取均值: 只有真的 Intel 机器用 CPU 渲染,Apple Silicon 和 Rosetta 都用默认的")
-        // 两种渲染要逐字节一样,换了均色、指纹才不变。
-        var seed: UInt64 = 7
-        let noise = CGContext(data: nil, width: 300, height: 300, bitsPerComponent: 8, bytesPerRow: 1200, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue).flatMap { ctx -> CGImage? in
-            guard let px = ctx.data?.bindMemory(to: UInt8.self, capacity: 360_000) else { return nil }
-            for i in 0..<360_000 {
-                seed = seed &* 6364136223846793005 &+ 1442695040888963407
-                px[i] = i % 4 == 3 ? 255 : UInt8(truncatingIfNeeded: seed >> 33)
-            }
-            return ctx.makeImage()
+        func solid(_ w: Int, _ h: Int, _ paint: (CGContext) -> Void) -> CGImage? {
+            CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue).flatMap { paint($0); return $0.makeImage() }
         }
-        let image = noise.map { CIImage(cgImage: $0) }
-        let rects = [CGRect(x: 0, y: 0, width: 300, height: 300), CGRect(x: 37.5, y: 112.5, width: 37.5, height: 37.5)]
-        let pairs = rects.map { rect in
-            image.map { (CoverPixelAverage.premultipliedRGBA(of: $0, in: rect, renderer: .system), CoverPixelAverage.premultipliedRGBA(of: $0, in: rect, renderer: .software)) }
+        // 左下四分之一是红的,其余蓝:矩形原点在左下角,跨边的像素按面积算。
+        let quarter = solid(8, 8) { ctx in
+            ctx.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+            ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
         }
-        expectEqual(pairs.map { $0.map { $0.0 != nil && $0.0?[3] == 255 && $0.0 == $0.1 } ?? false }, [true, true],
-                    "封面取均值: CPU 渲染跟默认渲染逐字节相同")
-        let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore")
-        let users = ["Local/LocalPlaybackSource.swift", "Local/CoverFingerprint.swift"].map { (try? String(contentsOf: core.appendingPathComponent($0), encoding: .utf8)) ?? "" }
-        expectEqual(users.map { sourceBytes($0, contain: "CoverPixelAverage.premultipliedRGBA(of: ciImage") && !sourceBytes($0, contain: "CIContext(") }, [true, true],
-                    "封面取均值(契约): 均色和指纹都走同一个函数,不另建渲染上下文")
+        let averages = quarter.flatMap {
+            CoverPixelAverage.premultipliedRGBA(of: $0, in: [CGRect(x: 0, y: 0, width: 8, height: 8), CGRect(x: 0, y: 0, width: 4, height: 4),
+                                                             CGRect(x: 4, y: 4, width: 4, height: 4), CGRect(x: 3.5, y: 0, width: 1, height: 1)])
+        }
+        expectEqual(averages, [[64, 0, 191, 255], [255, 0, 0, 255], [0, 0, 255, 255], [128, 0, 128, 255]],
+                    "封面取均值: 按左下原点取块,跨边按面积")
+        // 大图先缩到 512 再平均,跟整张平均差不到 1 级。
+        let wide = solid(3000, 2000) { ctx in
+            ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 1500, height: 2000))
+        }
+        let half = wide.flatMap { CoverPixelAverage.premultipliedRGBA(of: $0, in: [CGRect(x: 0, y: 0, width: 3000, height: 2000)])?.first }
+        expectEqual(half.map { $0.allSatisfy { abs(Int($0) - 128) <= 1 } }, true, "封面取均值: 大图缩小后均值不变")
+
+        // 高斯模糊:总量守恒、左右对称、直边按误差函数过渡(描边粗细靠这条定)。
+        var spike = [Float](repeating: 0, count: 41 * 41); spike[20 * 41 + 20] = 1
+        let spread = PlaneFilter.blur(spike, width: 41, height: 41, sigma: 3, edge: .zero)
+        expectEqual(abs(spread.reduce(0, +) - 1) < 1e-3 && abs(spread[20 * 41 + 14] - spread[20 * 41 + 26]) < 1e-6, true, "平面模糊: 总量守恒、对称")
+        let step = (0..<64 * 9).map { Float($0 % 64 < 32 ? 1 : 0) }
+        let blurredStep = PlaneFilter.blur(step, width: 64, height: 9, sigma: 4, edge: .clamp)
+        let tail = 0.5 * erfc(6.5 / 4 / 2.0.squareRoot())
+        expectEqual(abs(Double(blurredStep[4 * 64 + 38]) - tail) < 2e-3 && blurredStep[4 * 64] > 0.999, true, "平面模糊: 直边按误差函数过渡,边缘外延")
+
+        // 灵动岛背景:360 宽、按比例、不透明;纯色封面烘出来还是那个颜色。
+        let plain = solid(400, 200) { ctx in
+            ctx.setFillColor(CGColor(srgbRed: 200 / 255, green: 40 / 255, blue: 90 / 255, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 400, height: 200))
+        }
+        let baked = plain.flatMap(CoverBackdropBlur.bake)
+        let center = baked.flatMap { CoverPixelAverage.premultipliedRGBA(of: $0, in: [CGRect(x: 0, y: 0, width: 360, height: 180)])?.first }
+        expectEqual(baked.map { [$0.width, $0.height] }, [360, 180], "灵动岛背景: 出图尺寸")
+        expectEqual(center.map { zip($0, [200, 40, 90, 255]).allSatisfy { abs(Int($0) - $1) <= 1 } }, true, "灵动岛背景: 纯色封面颜色不变、到边都实心")
     }
     // 跟上面「小封面预先重采样」共用同一套合成图手法,不复用那边局部定义的 synthesize(不同
     // do 块之间不共享局部函数)。
