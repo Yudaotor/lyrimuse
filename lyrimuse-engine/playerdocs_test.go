@@ -39,6 +39,19 @@ func TestDocsListEveryPlayer(t *testing.T) {
 
 	// 各语言的名字:literal 原样;l10n 的键就是简体,英文、繁体取 xcstrings 里的译文。
 	var en, zhHans, zhHant []string
+	// 功能清单里别的语言也按 App 在那种语言下显示的名字核(「Apple 播客」日文写 Apple Podcast,韩文写 Apple 팟캐스트)。
+	featureNames := func(lang string) (names []string) {
+		for _, p := range spec.Players {
+			name := p.DisplayName["literal"]
+			if key := p.DisplayName["l10n"]; key != "" {
+				name = catalog.Strings[key].Localizations[lang].StringUnit.Value
+			}
+			if p.ID != playerAuto {
+				names = append(names, name)
+			}
+		}
+		return names
+	}
 	automation := 0
 	for _, p := range spec.Players {
 		if p.ID == playerAuto {
@@ -213,7 +226,7 @@ func TestDocsListEveryPlayer(t *testing.T) {
 		return strings.Contains(text, name) || strings.Contains(text, short)
 	}
 
-	// 功能清单「播放器」那一条:16 种语言的标题各写对数量,说明各列全每个播放器(中文两种用各自的名字,别的语言用英文名)。
+	// 功能清单「播放器」那一条:16 种语言的标题各写对数量,说明各列全每个播放器(名字用 App 在那种语言下显示的)。
 	// 上面按正则扫数量只认得出中英文写法,别的语言标题写旧数、说明少列一个都不报。
 	itWords := []string{"zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci",
 		"undici", "dodici", "tredici", "quattordici", "quindici", "sedici", "diciassette", "diciotto", "diciannove", "venti",
@@ -267,15 +280,12 @@ func TestDocsListEveryPlayer(t *testing.T) {
 				}
 			}
 			for lang, desc := range f.Desc {
-				names := en
-				switch lang {
-				case "zh-Hans":
+				names := featureNames(lang)
+				if lang == "zh-Hans" {
 					names = zhHans
-				case "zh-Hant":
-					names = zhHant
 				}
 				for _, name := range names {
-					if !mentions(desc, name) {
+					if name == "" || !mentions(desc, name) {
 						t.Errorf("shared/feature-list.json「播放器」那一条的 %s 说明没列 %s", lang, name)
 					}
 				}

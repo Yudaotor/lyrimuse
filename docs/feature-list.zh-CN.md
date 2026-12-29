@@ -709,7 +709,7 @@ Apple Music、QQ 音乐或网易云音乐上带动态封面的专辑，在完整
 
 ### 三十一款播放器，可多选或自动识别
 
-Apple Music、Spotify、QQ 音乐、网易云音乐、酷狗音乐、酷我音乐、波点音乐、汽水音乐、洛雪音乐、Any Listen、KKBOX、街声、Amazon Music、仿 Winamp 的 Reamp、主打无损和高解析音质的本地播放器 VOX、免费且格式支持很全的本地播放器 Pine Player、从 Windows 移植来的老牌本地播放器 foobar2000、连游戏音乐和 tracker 模块格式都能放的开源本地播放器 Cog、为大曲库设计的本地播放器 Swinsian、播放自建 Plex 服务器曲库的 Plexamp、放本地文件并靠插件接入其它音源的开源播放器 MyGo Music、面向发烧友的高解析音频播放器 Audirvana、专业 DJ 常用的打碟软件 Serato DJ、基于 mpv 的开源影音播放器 IINA、VideoLAN 出品的开源全能播放器 VLC、YouTube Music 客户端 Kaset，开源的 YouTube Music 桌面客户端 Pear Desktop，用 Rust 写的原生 YouTube Music 客户端 Aeri（原名 ytm-rs），曲库由插件提供的开源音乐客户端 Spotube，听书用的微信读书，以及 macOS 自带的 Apple Podcasts（播客单集不当歌，但「播客」缓存了文字稿的单集会逐词显示文字稿）。可同时选择多个，也可保持自动识别，跟随 macOS「正在播放」中的播放器。支持 Apple Music 电台，主持人讲话时显示电台名称和台标。Spotify 的播客单集显示单集名、节目名和封面，Spotify 有同步文字稿的单集还会逐词显示文字稿。
+Apple Music、Spotify、QQ 音乐、网易云音乐、酷狗音乐、酷我音乐、波点音乐、汽水音乐、洛雪音乐、Any Listen、KKBOX、街声、Amazon Music、仿 Winamp 的 Reamp、主打无损和高解析音质的本地播放器 VOX、免费且格式支持很全的本地播放器 Pine Player、从 Windows 移植来的老牌本地播放器 foobar2000、连游戏音乐和 tracker 模块格式都能放的开源本地播放器 Cog、为大曲库设计的本地播放器 Swinsian、播放自建 Plex 服务器曲库的 Plexamp、放本地文件并靠插件接入其它音源的开源播放器 MyGo Music、面向发烧友的高解析音频播放器 Audirvana、专业 DJ 常用的打碟软件 Serato DJ、基于 mpv 的开源影音播放器 IINA、VideoLAN 出品的开源全能播放器 VLC、YouTube Music 客户端 Kaset，开源的 YouTube Music 桌面客户端 Pear Desktop，用 Rust 写的原生 YouTube Music 客户端 Aeri（原名 ytm-rs），曲库由插件提供的开源音乐客户端 Spotube，听书用的微信读书，以及 macOS 自带的 Apple 播客（播客单集不当歌，但「播客」缓存了文字稿的单集会逐词显示文字稿）。可同时选择多个，也可保持自动识别，跟随 macOS「正在播放」中的播放器。支持 Apple Music 电台，主持人讲话时显示电台名称和台标。Spotify 的播客单集显示单集名、节目名和封面，Spotify 有同步文字稿的单集还会逐词显示文字稿。
 
 - 设置位置：播放器 › 音乐 App
 - 设置位置：播放器 › 音乐 App › 选择要识别的版本
@@ -747,7 +747,7 @@ Apple Music、Spotify、QQ 音乐、网易云音乐、酷狗音乐、酷我音�
 
 ### 按需申请权限
 
-Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化」权限才能读取播放状态；QQ 音乐、酷我音乐、网易云音乐、酷狗音乐需要「完全磁盘访问权限」才能使用本机歌词和播放队列，汽水音乐、VOX 和 Cog 需要该权限读取播放队列，酷我音乐的喜欢状态和本机封面也要用到它；Apple Podcasts 需要该权限逐词显示单集文字稿；街声用它读取歌曲时长、歌词和歌曲页；Amazon Music、Pine Player、Cog 和 IINA 的进度校准，Pine Player 的播放列表，QQ 音乐、酷我音乐、波点音乐、网易云音乐、酷狗音乐、汽水音乐、Amazon Music、Reamp、Pine Player、foobar2000、Cog、Any Listen 和 IINA 的随机、循环、喜欢按钮，foobar2000 和 Cog 的音量，以及其他 App 占用「正在播放」时 QQ 音乐、酷我音乐、波点音乐、网易云音乐、汽水音乐、Pine Player、foobar2000、Cog、MyGo Music、Any Listen 和 IINA 的播放按钮，需要「辅助功能」权限；浏览器中的网页播放器需要为浏览器开启「自动化」权限，并在浏览器中开启「允许 Apple 事件中的 JavaScript」。Firefox 内核的浏览器不需要这两项，安装 Lyrimuse 扩展即可。Serato DJ 首次使用时需要允许「本地网络」访问。在 Pear Desktop 中打开 API 服务器并点「允许」后，Lyrimuse 可识别 MV 和播客，并提前准备接下来几首的歌词。在 Aeri 设置的「连接」中打开 Stream Deck 后，Lyrimuse 可读写它的随机、循环、喜欢和音量，播放进度也更准确。其他播放器无需权限。设置中会标明每项的当前授权状态。VLC 的「自动化」权限只用来调音量，以及在其他 App 占用「正在播放」时控制播放。VLC 的随机、循环按钮和读它的播放列表预取接下来的歌词，只在 Lyrimuse 已有「辅助功能」权限时才有。
+Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化」权限才能读取播放状态；QQ 音乐、酷我音乐、网易云音乐、酷狗音乐需要「完全磁盘访问权限」才能使用本机歌词和播放队列，汽水音乐、VOX 和 Cog 需要该权限读取播放队列，酷我音乐的喜欢状态和本机封面也要用到它；Apple 播客 需要该权限逐词显示单集文字稿；街声用它读取歌曲时长、歌词和歌曲页；Amazon Music、Pine Player、Cog 和 IINA 的进度校准，Pine Player 的播放列表，QQ 音乐、酷我音乐、波点音乐、网易云音乐、酷狗音乐、汽水音乐、Amazon Music、Reamp、Pine Player、foobar2000、Cog、Any Listen 和 IINA 的随机、循环、喜欢按钮，foobar2000 和 Cog 的音量，以及其他 App 占用「正在播放」时 QQ 音乐、酷我音乐、波点音乐、网易云音乐、汽水音乐、Pine Player、foobar2000、Cog、MyGo Music、Any Listen 和 IINA 的播放按钮，需要「辅助功能」权限；浏览器中的网页播放器需要为浏览器开启「自动化」权限，并在浏览器中开启「允许 Apple 事件中的 JavaScript」。Firefox 内核的浏览器不需要这两项，安装 Lyrimuse 扩展即可。Serato DJ 首次使用时需要允许「本地网络」访问。在 Pear Desktop 中打开 API 服务器并点「允许」后，Lyrimuse 可识别 MV 和播客，并提前准备接下来几首的歌词。在 Aeri 设置的「连接」中打开 Stream Deck 后，Lyrimuse 可读写它的随机、循环、喜欢和音量，播放进度也更准确。其他播放器无需权限。设置中会标明每项的当前授权状态。VLC 的「自动化」权限只用来调音量，以及在其他 App 占用「正在播放」时控制播放。VLC 的随机、循环按钮和读它的播放列表预取接下来的歌词，只在 Lyrimuse 已有「辅助功能」权限时才有。
 
 - 设置位置：播放器 › 权限与服务 › 自动化权限
 - 设置位置：播放器 › 权限与服务 › 完全磁盘访问权限

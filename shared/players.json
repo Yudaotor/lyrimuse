@@ -848,7 +848,7 @@
       "goBundleConst": "applePodcastsBundleID",
       "processName": "Podcasts",
       "displayName": {
-        "literal": "Apple Podcasts"
+        "l10n": "Apple 播客"
       },
       "scrobbleLabel": "Apple Podcasts (macOS)",
       "nativeLyricSource": null,

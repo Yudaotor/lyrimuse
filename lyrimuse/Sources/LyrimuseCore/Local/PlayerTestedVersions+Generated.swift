@@ -27,7 +27,7 @@ public enum PlayerTestedVersions {
         .init(bundleID: "cn.wenyu.bodian.bodianPc", player: "bodian_music", name: "波点音乐", testedHighest: "1.1.7", majorParts: 1, promptable: true),
         .init(bundleID: "com.amazon.music", player: "amazon_music", name: "Amazon Music", testedHighest: "9.5.2", majorParts: 1, promptable: true),
         .init(bundleID: "com.apple.Music", player: "apple_music", name: "Apple Music", testedHighest: "27.3.1", majorParts: 1, promptable: false),
-        .init(bundleID: "com.apple.podcasts", player: "apple_podcasts", name: "Apple Podcasts", testedHighest: "27.3.1", majorParts: 1, promptable: false),
+        .init(bundleID: "com.apple.podcasts", player: "apple_podcasts", name: "Apple 播客", testedHighest: "27.3.1", majorParts: 1, promptable: false),
         .init(bundleID: "com.audirvana.Audirvana", player: "audirvana", name: "Audirvana 3.5", testedHighest: "", majorParts: 1, promptable: false),
         .init(bundleID: "com.audirvana.Audirvana-Origin", player: "audirvana", name: "Audirvana Origin", testedHighest: "3.1.1", majorParts: 1, promptable: true),
         .init(bundleID: "com.audirvana.Audirvana-Studio", player: "audirvana", name: "Audirvana Studio", testedHighest: "3.4.1", majorParts: 1, promptable: true),

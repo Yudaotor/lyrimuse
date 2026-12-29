@@ -1,3 +1,4 @@
+import AppKit
 import Darwin
 import Foundation
 import LyrimuseCore
@@ -593,7 +594,7 @@ private func checkDiscordSmallImage() {
     let appleMusicID = DiscordPresence.applicationID(forBundleID: PlaybackPlayer.appleMusic.bundleIdentifier, webPlatformID: nil)
     let playerBadged = DiscordPresence.activity(sampleTrack(), statusLine: .title, now: now, smallImage: .player(.appleMusic))
     expectEqual(playerBadged.assets?.smallImage,
-                "https://cdn.discordapp.com/app-icons/" + appleMusicID + "/25a8439ce78331e5e5880499892a70c6.png?size=256",
+                "https://cdn.discordapp.com/app-icons/" + appleMusicID + "/b93bfda2994dde8c780fb58a6307e1b2.png?size=256",
                 "Discord 小图: 播放器角标是它那个应用的 APP 图标")
     expectEqual(playerBadged.assets?.smallURL, DiscordPresence.websiteURL, "Discord 小图: 点播放器角标也打开官网")
     for application in DiscordPresence.Application.allCases {
@@ -1687,8 +1688,16 @@ private func checkDiscordWiring() {
                     && sourceBytes(resolver, contain: "return prerendered(size: NSSize(width: side, height: side)) {"), true,
                 "Discord(接线): 播放器的随包图标和铺满的图标预先画成位图")
     expectEqual(sourceBytes(webIcons, contain: "return AppIconResolver.prerendered(image)")
-                    && sourceBytes(webIcons, contain: "return AppIconResolver.prerendered(size: size) {"), true,
+                    && sourceBytes(webIcons, contain: "youtubeMusicIcon = bundled(\"YouTubeMusicIcon\")")
+                    && sourceBytes(webIcons, contain: "spotifyIcon = bundled(\"SpotifyIcon\")"), true,
                 "Discord(接线): YouTube Music、Spotify 网页版的图标预先画成位图")
+    let webIcon = NSBitmapImageRep(data: (try? Data(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .deletingLastPathComponent().appendingPathComponent("lyrimuse/Resources/YouTubeMusicIcon.png"))) ?? Data())
+    let middle = Double((webIcon?.pixelsWide ?? 0) - 1) / 2
+    let seeThrough = (0..<(webIcon?.pixelsHigh ?? 0)).flatMap { y in (0..<(webIcon?.pixelsWide ?? 0)).map { (x: $0, y: y) } }.filter {
+        hypot(Double($0.x) - middle, Double($0.y) - middle) < middle * 0.95 && (webIcon?.colorAt(x: $0.x, y: $0.y)?.alphaComponent ?? 0) < 0.99
+    }
+    expectEqual([webIcon?.pixelsWide, seeThrough.count], [256, 0], "YouTube Music 图标: 圆里没有镂空,白环和三角不跟着深浅外观变色")
     expectEqual(accounts.components(separatedBy: "return AppIconResolver.prerendered(image)").count - 1, 5,
                 "Discord(接线): Discord、Telegram、QQ、Last.fm、ListenBrainz 的品牌图预先画成位图")
     for (path, source) in [("AppIconResolver", resolver), ("WebPlatformIcon", webIcons)] {

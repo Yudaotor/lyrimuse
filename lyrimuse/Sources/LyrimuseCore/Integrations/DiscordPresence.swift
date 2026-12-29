@@ -276,8 +276,8 @@ public enum DiscordPresence {
     /// 不然地址指向的还是旧图。
     static let applicationIconHashes: [Application: String] = [
         .lyrimuse: "a54b13bf114c8806f8139d5d4c1fdc1e",
-        .appleMusic: "25a8439ce78331e5e5880499892a70c6",
-        .youtubeMusic: "d6d24494502c4aee114eaa12b0cff2ab",
+        .appleMusic: "b93bfda2994dde8c780fb58a6307e1b2",
+        .youtubeMusic: "994c76cf4fc2732c03544503cf194b0b",
         .spotify: "2d30da2fe01c67744be3c1208cf7620b",
         .qqMusic: "4451b331880b93c093409b68c591d2bf",
         .netease: "9f22338d2f45ddddf1bcbdd382188856",
@@ -296,7 +296,7 @@ public enum DiscordPresence {
         .mygoMusic: "97e739d53ecd5ac21e7892ebc045fa51",
         .audirvana: "cad42f238baf7340fa4994eae04ce31e",
         .kuwo: "a007b24443113483878bc754c7574198",
-        .cog: "e563054b5a82d56118fd3ecaf0eff95d",
+        .cog: "3fbebd57384d6d5a18017045742b1744",
         .seratoDJ: "da111d8c41096d1f732eba252f3a7c4b",
         .iina: "3d7c52c29891eb752548d69dbbc1ea53",
         .anyListen: "5430e8fd7d0850586a321e0917a06078",

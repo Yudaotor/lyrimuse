@@ -23,7 +23,7 @@
       "bundleID": "com.apple.podcasts",
       "player": "apple_podcasts",
       "variant": "macOS",
-      "name": "Apple Podcasts",
+      "name": "Apple 播客",
       "tested": [
         {"version": "27.3.1", "date": "2026-12-24", "how": "played", "evidence": "docs/features/decisions/02-playback-source.md 决策 404（播客真机；同日本机为 27.3.1、播客构建 4027.300.28，文中只写到 27.3）"}
       ],
