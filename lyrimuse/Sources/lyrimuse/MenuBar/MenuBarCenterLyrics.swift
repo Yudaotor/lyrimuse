@@ -304,7 +304,7 @@ final class MenuBarOccupancy {
     }
 
     /// 主线程只取 App 列表,激活策略、进程号在后台队列上读:读它们要同步等系统服务(06 章决策 128)。取列表别挪进后台:
-    /// 后台线程上查 App 表偶尔返回空,一次全量少了 App 会清掉它的图标位置(02 章决策 262)。
+    /// 上面观察着这张表,别的线程同时读会崩(02 章决策 463);后台线程上查 App 表还偶尔返回空,一次全量少了 App 会清掉它的图标位置(02 章决策 262)。
     private func scanAll() {
         let apps = NSWorkspace.shared.runningApplications
         scan(full: true) { apps.filter { $0.activationPolicy != .prohibited }.map(\.processIdentifier) }

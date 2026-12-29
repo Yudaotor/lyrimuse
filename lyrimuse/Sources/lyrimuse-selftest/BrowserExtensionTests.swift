@@ -80,6 +80,16 @@ func runBrowserExtensionTests() {
     expectEqual(G.appBundlePath(forProcessPath: "/Applications/Setapp/Floorp.app/Contents/MacOS/plugin-container.app/Contents/MacOS/plugin-container"),
                 "/Applications/Setapp/Floorp.app", "火狐系: 子进程、装在子目录里的都认到最外层那个包")
     expectEqual(G.appBundlePath(forProcessPath: "/usr/local/bin/fake-firefox"), nil, "火狐系: 不在 App 包里的进程认不出")
+    expectEqual(G.running(among: [fx, dev, twin], appPaths: ["/Applications/LibreWolf.app", dev.appPath, "/System/Library/CoreServices/Finder.app"]),
+                [twin.bundleID, dev.bundleID], "火狐系: 按在跑的 App 包路径认哪几个浏览器开着")
+    let linkDir = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-gecko-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: linkDir) }
+    let realApp = linkDir.appendingPathComponent("real/Zen.app"), linkApp = linkDir.appendingPathComponent("Zen.app")
+    try? FileManager.default.createDirectory(at: realApp, withIntermediateDirectories: true)
+    try? FileManager.default.createSymbolicLink(at: linkApp, withDestinationURL: realApp)
+    let linked = G.Browser(bundleID: G.zenBundleID, name: "Zen", version: "1", appPath: linkApp.path)
+    expectEqual(G.running(among: [linked], appPaths: [realApp.path]), [G.zenBundleID], "火狐系: 装在软链接后面的也认得出在跑")
+    expectEqual(G.runningAppPaths().contains("/System/Library/CoreServices/loginwindow.app"), true, "火狐系: 在跑的 App 按内核进程表取得到")
     expectEqual(G.excludedBundleIDs.isSuperset(of: ["org.torproject.torbrowser", "net.mullvad.mullvadbrowser"]), true,
                 "火狐系: Tor Browser、Mullvad Browser 不列")
     expectEqual(fx.matches(version: ""), false, "火狐系: 空版本谁都不对")
@@ -471,6 +481,25 @@ func runBrowserExtensionTests() {
                 "获取扩展: 引导、设置都在目标浏览器里打开商店页(默认浏览器是 Safari 的人装不进 Firefox)")
     expectEqual(sourceHas(file("lyrimuse/Sources/lyrimuse/AppDelegate.swift"), "BrowserExtensionNotifier.shared.start()"), true,
                 "装扩展提醒: 启动时开始盯")
+    // `NSWorkspace.runningApplications` 只许在主线程上读(02 章决策 463):Core 里一处都不许有,App 里只许这几个主线程上读的文件。
+    let sources = "lyrimuse/Sources/"
+    let mainThreadReaders: Set<String> = [
+        "lyrimuse/AppDelegate.swift", "lyrimuse/StorageMigrationRunner.swift", "lyrimuse/MenuBar/MenuBarCenterLyrics.swift",
+        "lyrimuse/Settings/PlayerQuitWatcher.swift", "lyrimuse/TouchBar/TouchBarAvailability.swift",
+    ]
+    var tableReaders: Set<String> = []
+    for target in ["LyrimuseCore", "LyrimuseOrnament", "lyrimuse", "lyrics-romanize", "lyrics-translate"] {
+        for name in FileManager.default.enumerator(atPath: repo.appendingPathComponent(sources + target).path)?.allObjects as? [String] ?? []
+        where name.hasSuffix(".swift") {
+            let text = file(sources + target + "/" + name)
+            guard sourceBytes(text, contain: ".runningApplications") else { continue }
+            let reads = text.split(separator: "\n").contains { line in
+                !line.drop { $0 == " " }.hasPrefix("//") && line.range(of: #"\.runningApplications\b(?!\()"#, options: .regularExpression) != nil
+            }
+            if reads { tableReaders.insert(target + "/" + name) }
+        }
+    }
+    expectEqual(tableReaders, mainThreadReaders, "在跑的 App 表: 只在主线程上读,后台一律按内核进程表取(KVO 观察着它时后台读会崩)")
     let watchLaunches = sourceBody("func watchBrowserLaunches() {", in: serverSource)
     expectEqual(sourceHas(file("lyrimuse/Sources/lyrimuse/AppDelegate.swift"), "BrowserExtensionServer.shared.watchBrowserLaunches()")
                     && sourceHas(watchLaunches, "NSWorkspace.didLaunchApplicationNotification")

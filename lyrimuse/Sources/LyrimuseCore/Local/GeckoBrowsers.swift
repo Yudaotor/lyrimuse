@@ -170,8 +170,12 @@ public enum GeckoBrowsers {
                 found[id] = browser
             }
         }
-        for app in NSWorkspace.shared.runningApplications {
-            guard let id = app.bundleIdentifier, found[id] == nil, let url = app.bundleURL,
+        let scanned = Set(found.values.map(\.appPath))
+        for path in runningAppPaths().subtracting(scanned).sorted() {
+            let url = URL(fileURLWithPath: path)
+            // 先看有没有 application.ini:在跑的 App 有一两百个,不为每个都读一遍 Info.plist。
+            guard fm.fileExists(atPath: applicationINI(in: url).path),
+                  let id = Bundle(url: url)?.bundleIdentifier, found[id] == nil,
                   let browser = read(appURL: url, bundleID: id) else { continue }
             found[id] = browser
         }
@@ -184,6 +188,13 @@ public enum GeckoBrowsers {
         for browser in list { byBundleID[browser.bundleID] = (browser, now) }
         lock.unlock()
         return list
+    }
+
+    /// 在跑的 App 的包路径(最外层那个),按内核进程表取,哪个线程都能调。
+    /// 别换成 `NSWorkspace.shared.runningApplications`:它只能在主线程上读。本进程用 KVO 观察着它时,AppKit 在主线程上
+    /// 增删那张表不加锁,别的线程这时读会读到写坏的数组,放掉时崩溃(02 章决策 463)。
+    public static func runningAppPaths() -> Set<String> {
+        Set(PlayerProcess.allProcesses().compactMap { appBundlePath(forProcessPath: $0.path) })
     }
 
     public enum PeerOwner: Equatable, Sendable {
@@ -256,14 +267,25 @@ public enum GeckoBrowsers {
 
     /// 扩展连上来自报的浏览器认成哪个装着的 bundle id(`resolve`,按进程认不出时用)。
     public static func bundleID(helloName: String, zen: Bool, version: String) -> String? {
-        let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-        return resolve(helloName: helloName, zen: zen, version: version, among: installed(), running: running)
+        let browsers = installed()
+        return resolve(helloName: helloName, zen: zen, version: version, among: browsers,
+                       running: running(among: browsers, appPaths: runningAppPaths()))
+    }
+
+    /// 这些浏览器里哪几个在跑。进程路径是解开软链接之后的,装着的路径可能是软链接,两边都解开再比。纯函数。
+    public static func running(among browsers: [Browser], appPaths: Set<String>) -> Set<String> {
+        func real(_ path: String) -> String { URL(fileURLWithPath: path).resolvingSymlinksInPath().path }
+        let paths = Set(appPaths.map(real))
+        return Set(browsers.filter { !$0.appPath.isEmpty && paths.contains(real($0.appPath)) }.map(\.bundleID))
+    }
+
+    private static func applicationINI(in appURL: URL) -> URL {
+        appURL.appendingPathComponent("Contents/Resources/application.ini")
     }
 
     private static func read(appURL: URL, bundleID: String) -> Browser? {
         guard !excludedBundleIDs.contains(bundleID) else { return nil }
-        let ini = appURL.appendingPathComponent("Contents/Resources/application.ini")
-        guard let text = FileIO.readString(ini),
+        guard let text = FileIO.readString(applicationINI(in: appURL)),
               let parsed = parseApplicationINI(text) else { return nil }
         return Browser(bundleID: bundleID, name: parsed.name, version: parsed.version, appPath: appURL.path)
     }
