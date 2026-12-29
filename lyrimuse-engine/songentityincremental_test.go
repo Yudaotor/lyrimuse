@@ -188,8 +188,8 @@ func TestSongEntityIncrementalChainMatchesFull(t *testing.T) {
 		if diff := songEntityTableDiff(st.table, want); len(diff) > 0 {
 			t.Fatalf("%s: 增量跟全量不一样的写法 %v", name, diff)
 		}
-		for k := range st.index.changed {
-			if terms := st.index.termsOf(k); !cache.has(k) && len(terms) > 0 {
+		for _, k := range keys {
+			if !cache.has(k) && len(st.index.termsOf(k)) > 0 {
 				t.Fatalf("%s: 没了的写法 %s 还在索引里", name, k)
 			}
 		}
