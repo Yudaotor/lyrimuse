@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"html"
-	"regexp"
 	"strings"
 	"unicode/utf8"
 )
@@ -11,7 +10,7 @@ import (
 // httpErrorBodyMax:错误信息里最多带多少字节的响应体。
 const httpErrorBodyMax = 200
 
-var htmlTitleRe = regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`)
+var htmlTitleRe = lazyRE(`(?is)<title[^>]*>(.*?)</title>`)
 
 // httpErrorBody:非 200 响应体里放进错误信息(也就进了日志)的那一段。网关、CDN 的 HTML 错误页只取 <title>,
 // 取不到就写 "an HTML page";别的压成一行、截到 httpErrorBodyMax 字节。别把整页 HTML 原样拼进错误:一条就是

@@ -1,12 +1,11 @@
 package main
 
 import (
-	"regexp"
 	"strings"
 	"unicode"
 )
 
-var versionLabelSepRe = regexp.MustCompile(`[|;/,()\[\]（）【】]`)
+var versionLabelSepRe = lazyRE(`[|;/,()\[\]（）【】]`)
 
 // explicitLabelWords / cleanLabelWords:标明不删减版 / 删减版的词。
 var (

@@ -7,7 +7,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -177,7 +176,7 @@ func ytmusicCachedVisitorID() string {
 }
 
 // ytmusicVisitorDataFieldRe:应答里的 `"visitorData": "…"`(冒号两边可能有空白)。
-var ytmusicVisitorDataFieldRe = regexp.MustCompile(`"visitorData"\s*:\s*"([^"]{1,512})"`)
+var ytmusicVisitorDataFieldRe = lazyRE(`"visitorData"\s*:\s*"([^"]{1,512})"`)
 
 // ytmusicNoteVisitorData:还没有 visitor id 时,从这份应答的 responseContext.visitorData 里取一个存下。只找第一处,
 // 不整份解析(应答在 responseContext 开头就带着它)。
@@ -241,7 +240,7 @@ func ytmusicCheckRegion(ctx context.Context) {
 // ytmusicVisitorDataRe 抠 YouTube Music 首页内联的 `ytcfg.set({...})`,里面的
 // VISITOR_DATA 字段就是后续所有请求都要带的 X-Goog-Visitor-Id。跟 ytmusicapi
 // get_visitor_id 同一个正则,实测核实过真的能从首页 HTML 里抠出来。
-var ytmusicVisitorDataRe = regexp.MustCompile(`ytcfg\.set\s*\(\s*(\{.+?\})\s*\)\s*;`)
+var ytmusicVisitorDataRe = lazyRE(`ytcfg\.set\s*\(\s*(\{.+?\})\s*\)\s*;`)
 
 func ytmusicFetchVisitorID(ctx context.Context) string {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, ytmusicDomain+"/", nil)

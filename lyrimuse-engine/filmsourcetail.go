@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"strings"
 	"unicode"
 )
@@ -17,18 +16,18 @@ import (
 
 var (
 	// 作品名外面只许有这些词,别的词(「/ Japanese Version」「Telugu」)可能是另一份录音。
-	filmSourceRe = regexp.MustCompile(`^from\s+(?:(?:` + filmSourceWords + `)\s+)*` +
+	filmSourceRe = lazyRE(`^from\s+(?:(?:` + filmSourceWords + `)\s+)*` +
 		`(?:["“”„«»「」『』《》]+[^"“”„«»「」『』《》]+|['‘’]+(?:[^'‘’]|[\p{L}\p{M}]['‘’]\p{L})+)` +
 		`["“”„«»「」『』《》'‘’]+(?:\s+(?:` + filmSourceWords + `))*$`)
 	filmSourceVersionRe = releaseTailVersionRe
 
 	// 比对前先去掉全部空白。
-	cjkFilmSourceRe = regexp.MustCompile(`^(?:` + cjkFilmKindWords + `|` + cjkFilmQualifierWords + `)*` +
+	cjkFilmSourceRe = lazyRE(`^(?:` + cjkFilmKindWords + `|` + cjkFilmQualifierWords + `)*` +
 		`[` + cjkFilmQuotes + `]+[^` + cjkFilmQuotes + `]+[` + cjkFilmQuotes + `]+` +
 		`(?:` + cjkFilmKindWords + `|` + cjkFilmQualifierWords + `)*(?:` + cjkFilmRoleWords + `)` +
 		`(?:[/／&＆、,，·|｜和及暨]?(?:` + cjkFilmRoleWords + `))*$`)
-	cjkFilmVersionRe = regexp.MustCompile(cjkFilmVersionWords)
-	cjkGenericCueRe  = regexp.MustCompile(`^` + cjkGenericCuePattern + `$`)
+	cjkFilmVersionRe = lazyRE(cjkFilmVersionWords)
+	cjkGenericCueRe  = lazyRE(`^` + cjkGenericCuePattern + `$`)
 )
 
 const filmSourceWords = `the|original|official|motion|picture|movie|film|tv|television|series|show|anime|animated|cartoon|video|game|musical|soundtrack|ost|score|netflix|hbo|disney|season|\d+`

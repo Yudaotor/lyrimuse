@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"regexp"
 	"strings"
 )
 
@@ -28,10 +27,10 @@ const (
 )
 
 var (
-	releaseTailRemasterRe = regexp.MustCompile(`(?i)\bre-?master(ed)?\b`)
-	releaseTailVersionRe  = regexp.MustCompile(`(?i)\b(live|remix|mix|demo|acoustic|instrumental|edit|mono|stereo|karaoke|unplugged|session|take|single|radio|extended)\b`)
+	releaseTailRemasterRe = lazyRE(`(?i)\bre-?master(ed)?\b`)
+	releaseTailVersionRe  = lazyRE(`(?i)\b(live|remix|mix|demo|acoustic|instrumental|edit|mono|stereo|karaoke|unplugged|session|take|single|radio|extended)\b`)
 	// 最后一个破折号之后的那一段。
-	releaseTailDashRe = regexp.MustCompile(`\s+[-–—]\s+([^-–—]+)$`)
+	releaseTailDashRe = lazyRE(`\s+[-–—]\s+([^-–—]+)$`)
 )
 
 // 尾巴最多几个词。再长就不像发行标记了(「2015 Paisley Park Remaster」是 4 个)。

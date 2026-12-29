@@ -2,7 +2,6 @@ package main
 
 import (
 	"maps"
-	"regexp"
 	"slices"
 	"strings"
 )
@@ -13,7 +12,7 @@ import (
 
 // djCreditRe:署名里的一个人是不是 DJ。「DJ」全大写时后面可以直接接名字(「DJKrix痕」「DJ阿君」);大小写混写的要隔一个
 // 分隔符或接汉字,「Django」「Djavan」不算。
-var djCreditRe = regexp.MustCompile(`^(?:DJ|[Dd][Jj](?:[\s._\-·]|\p{Han}))`)
+var djCreditRe = lazyRE(`^(?:DJ|[Dd][Jj](?:[\s._\-·]|\p{Han}))`)
 
 // djCreditNames:署名里各位 DJ 去掉「DJ」之后的名字(normLoose)。只写着「DJ」、没有名字的不算。
 func djCreditNames(artist string) []string {

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -73,7 +72,7 @@ func (w digestWords) f(key string, kv ...string) string {
 	})
 }
 
-var digestWordSlotRe = regexp.MustCompile(`\{[a-z_]+\}`)
+var digestWordSlotRe = lazyRE(`\{[a-z_]+\}`)
 
 // count:带数量 {n} 的那一句;数量属于 one / few / many(pluralForm)且表里有 key_one / key_few / key_many 时用那一句,
 // 否则用 key 本身(other)。

@@ -120,8 +120,9 @@ func runSongEntitiesCLI(args []string) {
 			sweepMBRecordings(context.Background(), mbPath, time.Now())
 		}
 		attachMBRecordings(variants, readMBRecordings(mbPath))
-		attachSpotifyLanguages(variants, spotifyLanguagesForVariants(variants))
-		attachSpotifyExplicit(variants, spotifyExplicitForVariants(variants))
+		languagesOf, explicit := spotifyFactsForVariants(variants)
+		attachSpotifyLanguages(variants, languagesOf)
+		attachSpotifyExplicit(variants, explicit)
 	}
 	read := time.Since(start)
 	var before runtime.MemStats

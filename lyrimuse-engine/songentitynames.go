@@ -318,16 +318,28 @@ func attachSpotifyLanguages(vs []songVariant, languagesOf func(trackID string) [
 	}
 }
 
-// spotifyLanguagesForVariants:attachSpotifyLanguages 的查询,一次批量读完这批写法的 Spotify 曲目。
-func spotifyLanguagesForVariants(vs []songVariant) func(trackID string) []string {
+// spotifyFactsForVariants:attachSpotifyLanguages、attachSpotifyExplicit 的查询,一次批量读完这批写法的 Spotify 曲目。
+// 登录过多个账号时两样各取第一个答得上来的账号。
+func spotifyFactsForVariants(vs []songVariant) (languagesOf func(trackID string) []string, explicit func(trackID string) bool) {
 	var ids []string
 	for i := range vs {
 		if id := vs[i].id(songIDSpotifyTrack); id != "" {
 			ids = append(ids, id)
 		}
 	}
-	metas := spotifyLocalTrackMetas(ids, func(v []byte) bool { return len(spotifyTrackLanguages(v)) > 0 })
-	return func(trackID string) []string { return spotifyTrackLanguages(metas[trackID]) }
+	langs, marked := map[string][]string{}, map[string]bool{}
+	spotifyLocalTrackMetasEach(ids, func(id string, v []byte) (done bool) {
+		if len(langs[id]) == 0 {
+			if l := spotifyTrackLanguages(v); len(l) > 0 {
+				langs[id] = l
+			}
+		}
+		if spotifyTrackExplicit(v) {
+			marked[id] = true
+		}
+		return len(langs[id]) > 0 && marked[id]
+	})
+	return func(trackID string) []string { return langs[trackID] }, func(trackID string) bool { return marked[trackID] }
 }
 
 // attachSpotifyExplicit:带 Spotify 曲目 id 的写法,本机元数据缓存里标了 explicit 的记成不删减版(18 章决策 68)。没标的说明不了
@@ -338,17 +350,6 @@ func attachSpotifyExplicit(vs []songVariant, explicit func(trackID string) bool)
 			vs[i].playerExplicitness = "explicit"
 		}
 	}
-}
-
-func spotifyExplicitForVariants(vs []songVariant) func(trackID string) bool {
-	var ids []string
-	for i := range vs {
-		if id := vs[i].id(songIDSpotifyTrack); id != "" {
-			ids = append(ids, id)
-		}
-	}
-	metas := spotifyLocalTrackMetas(ids, spotifyTrackExplicit)
-	return func(trackID string) bool { return metas[trackID] != nil }
 }
 
 // songRegisteredViaCatalogNames:平台登记的歌名跟写法歌名一中一外时,写法挂着的(核对过的)目录名字里有一个跟登记歌名

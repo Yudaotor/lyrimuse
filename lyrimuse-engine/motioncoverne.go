@@ -15,7 +15,6 @@ import (
 	neturl "net/url"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -34,7 +33,7 @@ const neteaseMotionCoverScheme = "ncmv:"
 
 const neteaseDynamicCoverEndpoint = "https://music.163.com/api/songplay/dynamic-cover"
 
-var neteaseSongIDShape = regexp.MustCompile(`^[0-9]{1,20}$`)
+var neteaseSongIDShape = lazyRE(`^[0-9]{1,20}$`)
 
 // neteaseMotionCoverKey:网易云歌曲在动态封面缓存表里的键。
 func neteaseMotionCoverKey(id string) string { return "ne:" + id }

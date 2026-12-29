@@ -7,7 +7,6 @@ import (
 	"math"
 	"net/netip"
 	"net/url"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -145,11 +144,11 @@ var pluginManifestFields = []string{
 }
 
 var (
-	pluginIDRe      = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$`)
-	pluginSemverRe  = regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$`)
-	pluginHostLabel = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
+	pluginIDRe      = lazyRE(`^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$`)
+	pluginSemverRe  = lazyRE(`^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$`)
+	pluginHostLabel = lazyRE(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
 	// pluginSettingNameRe:设置项的名字。占位符 `{{secret:<名字>}}` 里写的就是它。
-	pluginSettingNameRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,31}$`)
+	pluginSettingNameRe = lazyRE(`^[A-Za-z][A-Za-z0-9_-]{0,31}$`)
 )
 
 // pluginLimits:清单能调的几项限额,没写的是默认值。

@@ -17,7 +17,6 @@ import (
 	neturl "net/url"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -466,8 +465,8 @@ func applemusicJWTExpiry(jwt string) time.Time {
 }
 
 var (
-	applemusicJSAssetRe = regexp.MustCompile(`/assets/[A-Za-z0-9._~-]+\.js`)
-	applemusicJWTRe     = regexp.MustCompile(`eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{50,}\.[A-Za-z0-9_-]{20,}`)
+	applemusicJSAssetRe = lazyRE(`/assets/[A-Za-z0-9._~-]+\.js`)
+	applemusicJWTRe     = lazyRE(`eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{50,}\.[A-Za-z0-9_-]{20,}`)
 )
 
 // applemusicExtractJWTs 从一段 JS 里挑出所有候选 JWT,按 exp 从晚到早排序、去重、
@@ -1188,19 +1187,19 @@ func applemusicParseTTML(ttml string) (amllResult, bool) {
 
 var (
 	// <translation type="subtitle" xml:lang="zh-Hans">…</translation>
-	amSubtitleBlockRe = regexp.MustCompile(`(?s)<translation\b([^>]*\btype="subtitle"[^>]*)>(.*?)</translation>`)
-	amAttrLangRe      = regexp.MustCompile(`\bxml:lang="([^"]*)"`)
+	amSubtitleBlockRe = lazyRE(`(?s)<translation\b([^>]*\btype="subtitle"[^>]*)>(.*?)</translation>`)
+	amAttrLangRe      = lazyRE(`\bxml:lang="([^"]*)"`)
 	// <transliteration xml:lang="ja-Latn">…</transliteration>
-	amTransliterationBlockRe = regexp.MustCompile(`(?s)<transliteration\b[^>]*>(.*?)</transliteration>`)
+	amTransliterationBlockRe = lazyRE(`(?s)<transliteration\b[^>]*>(.*?)</transliteration>`)
 	// <text for="L12">…</text>
-	amTextForRe = regexp.MustCompile(`(?s)<text\b[^>]*\bfor="([^"]+)"[^>]*>(.*?)</text>`)
+	amTextForRe = lazyRE(`(?s)<text\b[^>]*\bfor="([^"]+)"[^>]*>(.*?)</text>`)
 	// 主体的 <p begin="13.429" … itunes:key="L1" …>
-	amPTagRe      = regexp.MustCompile(`<p\b([^>]*)>`)
-	amAttrBeginRe = regexp.MustCompile(`\bbegin="([^"]+)"`)
-	amAttrKeyRe   = regexp.MustCompile(`\bitunes:key="([^"]+)"`)
-	amAnyTagRe    = regexp.MustCompile(`<[^>]*>`)
-	amSpanTagRe   = regexp.MustCompile(`</?span\b[^>]*>`)
-	amRoleAttrRe  = regexp.MustCompile(`\b(?:ttm:)?role="`)
+	amPTagRe      = lazyRE(`<p\b([^>]*)>`)
+	amAttrBeginRe = lazyRE(`\bbegin="([^"]+)"`)
+	amAttrKeyRe   = lazyRE(`\bitunes:key="([^"]+)"`)
+	amAnyTagRe    = lazyRE(`<[^>]*>`)
+	amSpanTagRe   = lazyRE(`</?span\b[^>]*>`)
+	amRoleAttrRe  = lazyRE(`\b(?:ttm:)?role="`)
 )
 
 // applemusicSubtitleTranslation 从 Apple 的 TTML 里取译文,拼成一份跟正文同轴的 LRC。

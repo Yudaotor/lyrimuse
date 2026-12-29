@@ -13,7 +13,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"syscall"
 )
@@ -638,9 +637,9 @@ func writebackWantsPlainText(bundleID string) bool {
 }
 
 var (
-	lrcLeadingTimestamps = regexp.MustCompile(`^(?:\s*\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\])+`)
-	lrcWordTimestamps    = regexp.MustCompile(`<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>`)
-	lrcMetadataLine      = regexp.MustCompile(`^\s*\[[A-Za-z][A-Za-z0-9_-]*:[^\]]*\]\s*$`)
+	lrcLeadingTimestamps = lazyRE(`^(?:\s*\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\])+`)
+	lrcWordTimestamps    = lazyRE(`<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>`)
+	lrcMetadataLine      = lazyRE(`^\s*\[[A-Za-z][A-Za-z0-9_-]*:[^\]]*\]\s*$`)
 )
 
 // lrcToPlainText 去掉 LRC 的时间标签:行首的时间、行内逐字的 <时间>、整行的元信息标签([ar:] [offset:] 之类)都删,

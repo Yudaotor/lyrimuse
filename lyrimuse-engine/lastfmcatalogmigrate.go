@@ -127,7 +127,7 @@ func hasHanScriptVariant(name string) bool {
 		return true
 	}
 	for _, r := range name {
-		if trad, ok := s2tCharMap[string(r)]; ok && trad != string(r) {
+		if trad, ok := s2tCharMap.get(r); ok && trad != r {
 			return true
 		}
 	}

@@ -10,7 +10,6 @@ import (
 	"math"
 	"net/http"
 	neturl "net/url"
-	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -229,8 +228,8 @@ func vibeHostRefused(err error) bool {
 
 // vibeFeatSegmentRe / vibeFeatTailRe:歌名里的合作者段(括号里带 feat / ft / with / prod 的,以及末尾不带括号的 feat. …)。
 var (
-	vibeFeatSegmentRe = regexp.MustCompile(`(?i)\s*[(\[（【][^()\[\]（）【】]*\b(?:feat|ft|featuring|with|prod)\b[^()\[\]（）【】]*[)\]）】]`)
-	vibeFeatTailRe    = regexp.MustCompile(`(?i)\s+(?:feat|ft|featuring)\b.*$`)
+	vibeFeatSegmentRe = lazyRE(`(?i)\s*[(\[（【][^()\[\]（）【】]*\b(?:feat|ft|featuring|with|prod)\b[^()\[\]（）【】]*[)\]）】]`)
+	vibeFeatTailRe    = lazyRE(`(?i)\s+(?:feat|ft|featuring)\b.*$`)
 )
 
 // vibeQueryText 把歌名 / 歌手整理成 VIBE 搜得动的检索词。VIBE 的搜索碰到这几样就一条都不回:「feat」这个词(带不带括号都一样)、
@@ -366,7 +365,7 @@ func vibeCoverURL(raw string) string {
 }
 
 // vibeReadingSuffixRe:歌名末尾的一段括号。
-var vibeReadingSuffixRe = regexp.MustCompile(`^(.*\S)\s*[(（]([^()（）]*)[)）]$`)
+var vibeReadingSuffixRe = lazyRE(`^(.*\S)\s*[(（]([^()（）]*)[)）]$`)
 
 // vibeVersionWords:括号里有这些词就是版本说明,不是读音 / 译名,得留着给版本闸看。
 var vibeVersionWords = []string{"live", "remix", "ver", "inst", "mr", "acoustic", "cover", "edit", "mix",

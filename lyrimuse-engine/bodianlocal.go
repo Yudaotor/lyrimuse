@@ -8,7 +8,6 @@ import (
 	neturl "net/url"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -202,7 +201,7 @@ func playerListedAlbum(videoID, artist, title string, durationSecs float64) stri
 }
 
 // bodianAlbumPicPath 认专辑图地址里「尺寸/路径」那一段:…/star/albumcover/800/s4s82/91/1352131729.webp。
-var bodianAlbumPicPath = regexp.MustCompile(`^/star/albumcover/[0-9]+/([0-9A-Za-z/_-]+)\.[A-Za-z]+$`)
+var bodianAlbumPicPath = lazyRE(`^/star/albumcover/[0-9]+/([0-9A-Za-z/_-]+)\.[A-Za-z]+$`)
 
 // coverURL:这一首的专辑图原图(酷我图床同一路径的 jpg,kuwoCoverURL);没有专辑图、不是酷我图床的为 ""。
 func (s bodianSong) coverURL() string {

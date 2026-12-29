@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"testing"
 )
 
@@ -32,7 +31,7 @@ func TestLRCTimestampThreeDigitMinutes(t *testing.T) {
 	if m == nil || lrcStampMs(m) != 7384500 {
 		t.Errorf("lrcStampMs([123:04.5]) = %v, want 7384500", m)
 	}
-	for name, re := range map[string]*regexp.Regexp{"lrcTimestampRe": lrcTimestampRe, "kanaLRCTimeTag": kanaLRCTimeTag,
+	for name, re := range map[string]*lazyRegexp{"lrcTimestampRe": lrcTimestampRe, "kanaLRCTimeTag": kanaLRCTimeTag,
 		"metaLineTimestampRe": metaLineTimestampRe} {
 		if got := re.ReplaceAllString(line, ""); got != "过了一百分钟" {
 			t.Errorf("%s 没认出三位分钟: %q", name, got)

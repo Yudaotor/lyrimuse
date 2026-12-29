@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -182,7 +181,7 @@ func foldIterationMark(s string) string {
 }
 
 // parenAliasPart:一段署名「X (Y)」或「X（Y）」,括号里没有再套括号。
-var parenAliasPart = regexp.MustCompile(`^(.+?)\s*[(（]([^()（）]+)[)）]\s*$`)
+var parenAliasPart = lazyRE(`^(.+?)\s*[(（]([^()（）]+)[)）]\s*$`)
 
 // parenAliasNames:署名里每一段「X (Y)」换成括号里的 Y,其余段原样,用 / 连起来;一段都没换时返回空串。
 // 中文曲库常把日文名写成「译名 (原名)」(「水濑祈 (水瀬いのり)」),角色歌也有不带 CV 标记的「角色 (声优)」,
@@ -258,7 +257,7 @@ func bilingualHanPart(s string) string {
 var bilingualCollaboratorWords = map[string]bool{"feat": true, "feat.": true, "ft": true, "ft.": true, "with": true, "x": true, "vs": true, "vs.": true, "and": true}
 
 // latinNameWord:拉丁字母或数字写的一个词,首字是字母或数字,结尾不是 - 或 '(「周杰伦-」这类尾巴是仿冒号的写法)。
-var latinNameWord = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9.'\-]*[a-z0-9.])?$`)
+var latinNameWord = lazyRE(`^[a-z0-9](?:[a-z0-9.'\-]*[a-z0-9.])?$`)
 
 func isHanWord(s string) bool {
 	if s == "" {

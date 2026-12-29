@@ -10,7 +10,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -59,7 +58,7 @@ const (
 	spotifyLyricsParserName = "spotify-lyrics-cache"
 )
 
-var spotifyLyricsKeyRe = regexp.MustCompile(`https://spclient\.wg\.spotify\.com/color-lyrics/v2/track/([0-9A-Za-z]{22})/`)
+var spotifyLyricsKeyRe = lazyRE(`https://spclient\.wg\.spotify\.com/color-lyrics/v2/track/([0-9A-Za-z]{22})/`)
 
 // spotifyLyricsCacheDirOverride 让单测指定缓存目录;空 = 本机 Spotify 的。
 var spotifyLyricsCacheDirOverride string

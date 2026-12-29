@@ -1,9 +1,7 @@
 package main
 
 import (
-	"bufio"
-	"bytes"
-	"embed"
+	_ "embed"
 	"log"
 	"strings"
 	"sync"
@@ -22,7 +20,7 @@ import (
 // jyutpingDictSet.words 的词级匹配去做,单字表只兜底"词典完全没收这个词"的情况。
 //
 //go:embed dictionary/JyutpingChars.txt
-var jyutpingDictFS embed.FS
+var jyutpingCharsText string
 
 // JyutpingChars.txt 主体是繁体字收字(粤语歌词的真实书写惯例本来就多是繁体),简体常用字
 // 覆盖率很低(抽样 28 个简化字只命中 6 个,"爱/国/学/说/来/为/会/这"等高频字全部缺失)——
@@ -58,7 +56,7 @@ var jyutpingDictFS embed.FS
 // 共 38 条。
 //
 //go:embed dictionary/JyutpingCollisionOverrides.txt
-var jyutpingCollisionOverrideDictFS embed.FS
+var jyutpingCollisionOverridesText string
 
 // dictionary/JyutpingWords.txt 是同一个 rime-cantonese 项目
 // jyut6ping3.words.dict.yaml(CC-BY-4.0,同上)的词级读音数据,同样离线预处理成
@@ -75,7 +73,7 @@ var jyutpingCollisionOverrideDictFS embed.FS
 // 变体读音的优先级另外建一套规则。
 //
 //go:embed dictionary/JyutpingWords.txt
-var jyutpingWordDictFS embed.FS
+var jyutpingWordsText string
 
 // jyutpingDictSet:解析好的三份词典。
 type jyutpingDictSet struct {
@@ -137,9 +135,9 @@ func releaseIdleJyutpingDicts() {
 
 func loadJyutpingDicts() *jyutpingDictSet {
 	d := &jyutpingDictSet{
-		chars:     loadJyutpingDict(jyutpingDictFS, "dictionary/JyutpingChars.txt"),
-		overrides: loadJyutpingDict(jyutpingCollisionOverrideDictFS, "dictionary/JyutpingCollisionOverrides.txt"),
-		words:     loadJyutpingWordDict("dictionary/JyutpingWords.txt"),
+		chars:     loadJyutpingDict(jyutpingCharsText),
+		overrides: loadJyutpingDict(jyutpingCollisionOverridesText),
+		words:     loadJyutpingWordDict(jyutpingWordsText),
 	}
 	for w := range d.words {
 		if n := len([]rune(w)); n > d.maxWordRunes {
@@ -149,20 +147,13 @@ func loadJyutpingDicts() *jyutpingDictSet {
 	return d
 }
 
-// loadJyutpingDict 解析 "字\t读音" 格式的词典文件,fs 由调用方传入——这个格式被两份
-// 不同的内嵌数据复用(JyutpingChars.txt 本身、JyutpingCollisionOverrides.txt 那份
-// 派生表),各自嵌在自己的 embed.FS 里,不能共用同一个全局变量。词典文件本身是编译期
-// 内嵌的常量数据,格式损坏(理论上不会发生,除非这个文件被手动改坏)时静默跳过那一行,
+// loadJyutpingDict 解析 "字\t读音" 格式的词典(JyutpingChars.txt 和 JyutpingCollisionOverrides.txt)。键和读音都是
+// 内嵌文本的子串,不另分配。词典文件本身是编译期内嵌的常量数据,格式损坏(理论上不会发生,除非这个文件被手动改坏)时静默跳过那一行,
 // 不 panic——跟 t2s.go 的 loadT2SDict 同一个防御姿势。
-func loadJyutpingDict(fs embed.FS, path string) map[rune]string {
+func loadJyutpingDict(text string) map[rune]string {
 	m := map[rune]string{}
-	data, err := fs.ReadFile(path)
-	if err != nil {
-		return m
-	}
-	scanner := bufio.NewScanner(bytes.NewReader(data))
-	for scanner.Scan() {
-		line := scanner.Text()
+	for line := range strings.Lines(text) {
+		line = strings.TrimRight(line, "\r\n")
 		if line == "" {
 			continue
 		}
@@ -189,15 +180,10 @@ func loadJyutpingDict(fs embed.FS, path string) map[rune]string {
 // `toJyutpingLine("笑左，笑埋右")` 曾经吐出 "siu3 zo2 siu3 maai4 jau6",逗号没了)。
 // 词典文件本身已经在预处理阶段过滤掉了这类条目,这里的检查是独立防一手,不依赖那份
 // 预处理的正确性——万一以后重新拉取上游数据时忘了过滤,这里能兜住,不会又把标点吃掉。
-func loadJyutpingWordDict(path string) map[string]string {
+func loadJyutpingWordDict(text string) map[string]string {
 	m := map[string]string{}
-	data, err := jyutpingWordDictFS.ReadFile(path)
-	if err != nil {
-		return m
-	}
-	scanner := bufio.NewScanner(bytes.NewReader(data))
-	for scanner.Scan() {
-		line := scanner.Text()
+	for line := range strings.Lines(text) {
+		line = strings.TrimRight(line, "\r\n")
 		if line == "" {
 			continue
 		}
@@ -239,12 +225,9 @@ func (d *jyutpingDictSet) reading(r rune) (string, bool) {
 	if jp, ok := d.chars[r]; ok {
 		return jp, true
 	}
-	if trad, ok := s2tCharMap[string(r)]; ok {
-		tr := []rune(trad)
-		if len(tr) == 1 {
-			if jp, ok := d.chars[tr[0]]; ok {
-				return jp, true
-			}
+	if trad, ok := s2tCharMap.get(r); ok {
+		if jp, ok := d.chars[trad]; ok {
+			return jp, true
 		}
 	}
 	return "", false
@@ -261,15 +244,10 @@ func (d *jyutpingDictSet) wordReading(word string) (string, bool) {
 	converted := make([]rune, len(runes))
 	changed := false
 	for i, r := range runes {
-		if trad, ok := s2tCharMap[string(r)]; ok {
-			tr := []rune(trad)
-			if len(tr) == 1 {
-				converted[i] = tr[0]
-				if tr[0] != r {
-					changed = true
-				}
-				continue
-			}
+		if trad, ok := s2tCharMap.get(r); ok {
+			converted[i] = trad
+			changed = changed || trad != r
+			continue
 		}
 		converted[i] = r
 	}

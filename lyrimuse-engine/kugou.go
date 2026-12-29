@@ -15,7 +15,6 @@ import (
 	"log"
 	"math"
 	neturl "net/url"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -196,10 +195,10 @@ func decryptKRCBytes(raw []byte) string {
 const krcDecompressedMaxBytes = 8 << 20
 
 var (
-	krcLineRegex = regexp.MustCompile(`^(\[(\d+),\d+\])(.*)$`)
+	krcLineRegex = lazyRE(`^(\[(\d+),\d+\])(.*)$`)
 	// 词始偏移可能是负数(这个字比行首早一点开始,`<-11,116,0>`);只认非负数字的话,这种标记会原样留在逐字数据和
 	// 压出来的整行里。
-	krcWordRegex = regexp.MustCompile(`<(-?\d+),(\d+),(\d+)>`)
+	krcWordRegex = lazyRE(`<(-?\d+),(\d+),(\d+)>`)
 )
 
 // krcToYRC 把解密后的酷狗 KRC 正文转换成 App 侧 YRCParser 认识的语法。
@@ -261,7 +260,7 @@ func krcToYRC(krc string) string {
 // 韩文歌的 type 0 轨**不是罗马音,是中文谐音**,照单全收会把这种谐音当罗马音显示。这里用汉字占比
 // 把它挡掉(krcLanguageRomaMaxHanRatio);下游 usableValueAdd 的"原文假名占比 > 5%"是第二道闸。
 
-var krcLanguageLineRegex = regexp.MustCompile(`^\[language:(.*)\]$`)
+var krcLanguageLineRegex = lazyRE(`^\[language:(.*)\]$`)
 
 // krcLanguageRomaMaxHanRatio:type 0 轨正文里汉字占比超过这个值就当没有罗马音。真罗马音
 // 是拉丁字母(抽样为 0),谐音轨实测 ≈0.9,取 0.3 两边都不擦边。

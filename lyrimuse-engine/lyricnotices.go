@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"regexp/syntax"
 	"slices"
 	"strings"
@@ -25,7 +24,7 @@ type lyricNoticeRule struct {
 
 type compiledLyricNotice struct {
 	lyricNoticeRule
-	re *regexp.Regexp
+	re *lazyRegexp
 	// need:能命中这条规则的行必含其中至少一个字面量,一个都不含就不跑正则。nil = 没提取到、每行都跑正则。见 15 章决策 157。
 	need []noticeLiteral
 }
@@ -47,11 +46,10 @@ func compileLyricNotices(rules []lyricNoticeRule) []compiledLyricNotice {
 		if r.ignoreCase {
 			expr = "(?i)" + expr
 		}
-		re, err := regexp.Compile(expr)
-		if err != nil {
+		if _, err := syntax.Parse(expr, syntax.Perl); err != nil {
 			continue
 		}
-		out = append(out, compiledLyricNotice{lyricNoticeRule: r, re: re, need: noticeRequiredLiterals(expr)})
+		out = append(out, compiledLyricNotice{lyricNoticeRule: r, re: lazyRE(expr), need: noticeRequiredLiterals(expr)})
 	}
 	return out
 }

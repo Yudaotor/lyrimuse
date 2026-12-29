@@ -665,8 +665,9 @@ func songEntityPrepare() func(vs []songVariant) {
 		attachAppleNames(vs, apple)
 		attachNeteaseNames(vs, netease)
 		attachMBRecordings(vs, mb)
-		attachSpotifyLanguages(vs, spotifyLanguagesForVariants(vs))
-		attachSpotifyExplicit(vs, spotifyExplicitForVariants(vs))
+		languagesOf, explicit := spotifyFactsForVariants(vs)
+		attachSpotifyLanguages(vs, languagesOf)
+		attachSpotifyExplicit(vs, explicit)
 	}
 }
 

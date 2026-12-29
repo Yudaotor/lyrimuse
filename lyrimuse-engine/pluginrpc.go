@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -443,7 +442,7 @@ func (c *pluginRPCClient) readLoop() {
 	}
 }
 
-var pluginIntegerIDRe = regexp.MustCompile(`^-?(0|[1-9][0-9]*)$`)
+var pluginIntegerIDRe = lazyRE(`^-?(0|[1-9][0-9]*)$`)
 
 // pluginRequestID:请求的 id 合不合规(字符串或整数)。合规时返回它的规范写法,既当查重的键也原样写进应答。
 func pluginRequestID(raw json.RawMessage) (json.RawMessage, bool) {

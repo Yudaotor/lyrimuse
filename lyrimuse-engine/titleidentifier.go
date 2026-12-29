@@ -22,17 +22,17 @@ type titleIdentifier struct {
 }
 
 var (
-	titleIDHashRe   = regexp.MustCompile(`#\s*(\d{1,4})\b`)
-	titleIDNumberRe = regexp.MustCompile(`\b(part|partie|pt|volume|vol|episode|ep|chapter|ch|act|no)\.?\s*(\d{1,4}|[ivx]{1,5})\b`)
-	titleIDCJKRe    = regexp.MustCompile(`第\s*([0-9]{1,4}|[一二三四五六七八九十百零〇两]{1,4})\s*([集话話回期季章部篇卷幕弹彈])`)
-	titleIDBareRe   = regexp.MustCompile(`^\s*([0-9]{1,4}|[ivx]{1,5}|[一二三四五六七八九十]{1,3})\s*$`)
-	titleIDHalfRe   = regexp.MustCompile(`^\s*(上|中|下|前篇|後篇|后篇|前編|後編|后编|前编)\s*$`)
-	titleIDYearRe   = regexp.MustCompile(`\b((?:19|20)\d{2})\b`)
+	titleIDHashRe   = lazyRE(`#\s*(\d{1,4})\b`)
+	titleIDNumberRe = lazyRE(`\b(part|partie|pt|volume|vol|episode|ep|chapter|ch|act|no)\.?\s*(\d{1,4}|[ivx]{1,5})\b`)
+	titleIDCJKRe    = lazyRE(`第\s*([0-9]{1,4}|[一二三四五六七八九十百零〇两]{1,4})\s*([集话話回期季章部篇卷幕弹彈])`)
+	titleIDBareRe   = lazyRE(`^\s*([0-9]{1,4}|[ivx]{1,5}|[一二三四五六七八九十]{1,3})\s*$`)
+	titleIDHalfRe   = lazyRE(`^\s*(上|中|下|前篇|後篇|后篇|前編|後編|后编|前编)\s*$`)
+	titleIDYearRe   = lazyRE(`\b((?:19|20)\d{2})\b`)
 	// 跟年份同在一个括号里、说明这是哪一年重录的那一版的词。括号里还有 remaster、live 这类词时整段不算(剥不干净,见
 	// bracketIdentifiers):重制是同一段录音,现场版另有 versionTagsMismatch / liveAlbumIdentityConflict 管。
-	titleIDRerecordRe = regexp.MustCompile(`\bver\b|\bver\.|version|re-?record`)
+	titleIDRerecordRe = lazyRE(`\bver\b|\bver\.|version|re-?record`)
 	// 编号之外括号里还准许剩下的词:说明这是哪一年重录的那几个。
-	titleIDFillerRe = regexp.MustCompile(`\bver\b|\bversion\b|\bre-?record(?:ing|ed)?\b|\brecording\b`)
+	titleIDFillerRe = lazyRE(`\bver\b|\bversion\b|\bre-?record(?:ing|ed)?\b|\brecording\b`)
 )
 
 // titleIDNumberKinds:titleIDNumberRe 第一组的写法归到哪一类。
@@ -61,7 +61,7 @@ func bracketIdentifiers(inner string) []titleIdentifier {
 		kinds[id.kind] = true
 	}
 	rest := s
-	for _, re := range []*regexp.Regexp{titleIDHashRe, titleIDNumberRe, titleIDCJKRe, titleIDBareRe, titleIDHalfRe, titleIDYearRe, titleIDFillerRe} {
+	for _, re := range []*lazyRegexp{titleIDHashRe, titleIDNumberRe, titleIDCJKRe, titleIDBareRe, titleIDHalfRe, titleIDYearRe, titleIDFillerRe} {
 		rest = re.ReplaceAllString(rest, " ")
 	}
 	for _, r := range rest {
@@ -194,13 +194,13 @@ func titleIdentifiersConflict(a, b string) bool {
 // 剩下的就是哪一版。同一首歌各角色的独唱版、合唱版、长短版、各语言版,歌词正文常常一样,分行、时间轴、谁唱哪句不一样,
 // 时长又接近,只能靠这一段分开。见 09 章决策 257、261。
 var (
-	versionLabelWordRe      = regexp.MustCompile(`\bver\b\.?|\bversion\b|バージョン|ヴァージョン|ソロ|\bsolo\b`)
-	versionLabelSeparatorRe = regexp.MustCompile(`[×&＆・、,/+＋]`)
+	versionLabelWordRe      = lazyRE(`\bver\b\.?|\bversion\b|バージョン|ヴァージョン|ソロ|\bsolo\b`)
+	versionLabelSeparatorRe = lazyRE(`[×&＆・、,/+＋]`)
 	// 波浪号、前后连字符包着的一段(「Song 〜いちごソロ Ver.〜」「Song -花柳香子 ver.-」):不在括号里的标注。
-	versionLabelWaveRe   = regexp.MustCompile(`[〜～~]([^〜～~]+)[〜～~]`)
-	versionLabelHyphenRe = regexp.MustCompile(`(?:^|\s)-([^-]+)-\s*$`)
+	versionLabelWaveRe   = lazyRE(`[〜～~]([^〜～~]+)[〜～~]`)
+	versionLabelHyphenRe = lazyRE(`(?:^|\s)-([^-]+)-\s*$`)
 	// 「版」那一种标注里要先去掉的拉丁版本词(distinctRecordingVersionTags 里的拉丁词,按整词)。
-	versionLabelKnownTagRe = regexp.MustCompile(`\b(?:` + strings.Join(asciiVersionTagPatterns(), "|") + `)\b`)
+	versionLabelKnownTagRe = lazyRE(`\b(?:` + strings.Join(asciiVersionTagPatterns(), "|") + `)\b`)
 )
 
 // asciiVersionTagPatterns:distinctRecordingVersionTags 里的拉丁词,转成正则(词之间的空格认任意空白)。

@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 )
 
@@ -65,13 +64,13 @@ var importLyricsKindNames = map[importLyricsKind]string{
 }
 
 var (
-	importYRCLineRe = regexp.MustCompile(`(?m)^\[\d+,\d+\]`)
-	importLRCLineRe = regexp.MustCompile(`(?m)^\s*\[\d+:\d+(?:[.:]\d{1,3})?\]`)
+	importYRCLineRe = lazyRE(`(?m)^\[\d+,\d+\]`)
+	importLRCLineRe = lazyRE(`(?m)^\s*\[\d+:\d+(?:[.:]\d{1,3})?\]`)
 	// 正文开头别人家的身份标签(不分大小写,值里可以带方括号:「[ti:Song [Live]]」):读出来当候选的歌名歌手专辑。
-	importTagRe = regexp.MustCompile(`(?mi)^\s*\[(ar|ti|al):\s*(.*?)\s*\]\s*$`)
+	importTagRe = lazyRE(`(?mi)^\s*\[(ar|ti|al):\s*(.*?)\s*\]\s*$`)
 	// importTagLineRe:一整行只是「[字母键:值]」的标签行(身份、署名、酷狗 / QQ 的 id / hash / sign / total…),读完身份就从正文里
 	// 去掉(不显示,也别算进行数)。[offset:] 留着,显示层要用;时间戳以数字开头,不会命中。
-	importTagLineRe = regexp.MustCompile(`(?mi)^[ \t]*\[([a-z][a-z0-9_]*):.*\][ \t]*$`)
+	importTagLineRe = lazyRE(`(?mi)^[ \t]*\[([a-z][a-z0-9_]*):.*\][ \t]*$`)
 )
 
 // importLyricsKindOf 按后缀认,认不出(或后缀是 .txt / 没有)再看内容。

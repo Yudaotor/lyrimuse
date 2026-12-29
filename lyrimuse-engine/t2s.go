@@ -1,9 +1,8 @@
 package main
 
 import (
-	"bufio"
-	"bytes"
-	"embed"
+	_ "embed"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -23,14 +22,20 @@ import (
 // 简→繁单字词典(方向相反),给 jyutping.go 的粤拼查表当兜底用(JyutpingChars.txt 主体
 // 是繁体收字,简体歌词逐字查不到读音时先转一次繁体再查一次)。见 s2tCharMap 的注释。
 //
-//go:embed dictionary/TSCharacters.txt dictionary/TSPhrases.txt dictionary/STCharacters.txt
-var t2sDictFS embed.FS
+//go:embed dictionary/TSCharacters.txt
+var t2sCharText string
+
+//go:embed dictionary/TSPhrases.txt
+var t2sPhraseText string
+
+//go:embed dictionary/STCharacters.txt
+var s2tCharText string
 
 var (
 	// t2sCharMap/t2sPhraseMap 只保留每个 key 的第一个候选(某些繁体字/词组可能对应
 	// 多个简体候选,用空格分隔,如"乾\t干 乾"),跟 gocc 的 `token = v[0]` 取值规则
 	// 完全一致——不是随便挑一个,是复刻原实现"总取第一候选"这个具体行为。
-	t2sCharMap      map[string]string
+	t2sCharMap      runeTable
 	t2sPhraseMap    map[string]string
 	t2sMaxPhraseLen int // TSPhrases.txt 里最长词条的 rune 长度
 	// t2sPhraseMaxLenByFirst:以某个字开头的词组最长几个字。不在表里 = 没有词组以它开头,
@@ -41,13 +46,13 @@ var (
 	// 挑的未必是具体这个字在这句里真正想要的那个繁体字——跟 App 侧 HanScript.swift 的
 	// PlayCountVariants 处理同一类问题时的取舍一致,唯一消费方 jyutping.go 只拿它当"查不到
 	// 读音时的兜底猜测",挑错的代价可接受,好过完全不转写。
-	s2tCharMap map[string]string
+	s2tCharMap runeTable
 )
 
 func init() {
-	t2sCharMap = loadT2SDict("dictionary/TSCharacters.txt")
-	t2sPhraseMap = loadT2SDict("dictionary/TSPhrases.txt")
-	s2tCharMap = loadT2SDict("dictionary/STCharacters.txt")
+	t2sCharMap = loadRuneTable(t2sCharText)
+	t2sPhraseMap = loadT2SDict(t2sPhraseText)
+	s2tCharMap = loadRuneTable(s2tCharText)
 	t2sPhraseMaxLenByFirst = map[rune]int{}
 	for k := range t2sPhraseMap {
 		rs := []rune(k)
@@ -64,19 +69,47 @@ func init() {
 	}
 }
 
+// runeTable 是逐字替换的词典:键值对按键排好序,查的时候二分。启动就常驻的两张四千字的表这样各占 32KB。
+type runeTable []runePair
+
+type runePair struct{ from, to rune }
+
+func (t runeTable) get(r rune) (rune, bool) {
+	i, ok := slices.BinarySearchFunc(t, r, func(p runePair, r rune) int { return int(p.from) - int(r) })
+	if !ok {
+		return 0, false
+	}
+	return t[i].to, true
+}
+
+// loadRuneTable 键和第一候选都是单字的词典。不是单字的行跳过(两份词典都没有,见 TestRuneTablesCoverDictionaries)。
+func loadRuneTable(text string) runeTable {
+	t := make(runeTable, 0, strings.Count(text, "\n")+1)
+	eachT2SRow(text, func(k, v string) {
+		from, n := utf8.DecodeRuneInString(k)
+		to, m := utf8.DecodeRuneInString(v)
+		if n == len(k) && m == len(v) {
+			t = append(t, runePair{from, to})
+		}
+	})
+	slices.SortStableFunc(t, func(a, b runePair) int { return int(a.from) - int(b.from) })
+	return t
+}
+
 // loadT2SDict 解析 "繁体\t简体候选1 简体候选2..." 格式的词典文件,跟 liuzl/da 的
 // Build() 逐行解析规则一致(Tab 分隔取前两列,第二列按空白符切开取第一个)。词典文件本身
 // 是编译期内嵌的常量数据,格式损坏(理论上不会发生,除非这两个文件被手动改坏)时静默跳过
 // 那一行,不 panic——不影响整个进程启动。
-func loadT2SDict(path string) map[string]string {
+func loadT2SDict(text string) map[string]string {
 	m := map[string]string{}
-	data, err := t2sDictFS.ReadFile(path)
-	if err != nil {
-		return m
-	}
-	scanner := bufio.NewScanner(bytes.NewReader(data))
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
+	eachT2SRow(text, func(k, v string) { m[k] = v })
+	return m
+}
+
+// eachT2SRow 逐行给出键和第一候选,都是内嵌文本的子串、不另分配。
+func eachT2SRow(text string, f func(k, v string)) {
+	for line := range strings.Lines(text) {
+		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
 		}
@@ -88,9 +121,8 @@ func loadT2SDict(path string) map[string]string {
 		if len(fields) == 0 {
 			continue
 		}
-		m[items[0]] = fields[0]
+		f(items[0], fields[0])
 	}
-	return m
 }
 
 // toSimplifiedT2S 繁体转简体——每个位置优先按 TSPhrases 尝试最长可能的词组匹配(从
@@ -149,8 +181,8 @@ func toSimplifiedT2S(s string) string {
 				continue
 			}
 		}
-		if repl, ok := t2sCharMap[string(r)]; ok {
-			b.WriteString(repl)
+		if repl, ok := t2sCharMap.get(r); ok {
+			b.WriteRune(repl)
 		} else if std, ok := hanVariantMap[r]; ok {
 			// 加的第三层:OpenCC 词组表和单字表都没管的字,再问一次**异体字表**
 			// (「妳」→「你」这类)。挂在这个兜底分支上是刻意的 —— 它永远不会覆盖 OpenCC 的

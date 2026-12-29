@@ -2,7 +2,6 @@ package main
 
 import (
 	"log"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -22,18 +21,18 @@ import (
 const parenBGPairToleranceMs = 3000
 
 var (
-	parenBGSegRe      = regexp.MustCompile(`[(（]([^()（）]*)[)）]`)
-	parenBGDuetRe     = regexp.MustCompile(`^(?:v[1-8]|合|男|女)[:：]\s*`)
-	parenBGCountRe    = regexp.MustCompile(`(?i)^(?:[x×*]\s*\d+|\d+\s*[x×*]|repeat|rep|bis)$`)
-	parenBGNoteRe     = regexp.MustCompile(`(?i)^(?:live|explicit|clean|remix|pt\.?\s*\d+|part\s*\d+|.*\bversion|ver\.?|.*\bedit|.*\bmix|instrumental|acoustic|demo|remaster(?:ed)?|intro|outro|chorus|verse.*|bridge|hook|pre-chorus|refrain|interlude|skit|spoken(?: word)?|laughs?|laughing|whispers?|whispering|(?:feat|ft|prod)\..*)$`)
-	parenBGNoteZhRe   = regexp.MustCompile(`伴奏|现场|現場|电影|電影|电视剧|電視劇|插曲|主题曲|主題曲|片尾|片头|片頭|翻唱|原唱|版$`)
-	yrcLineHeadFullRe = regexp.MustCompile(`^\[(\d+),(\d+)\]`)
+	parenBGSegRe      = lazyRE(`[(（]([^()（）]*)[)）]`)
+	parenBGDuetRe     = lazyRE(`^(?:v[1-8]|合|男|女)[:：]\s*`)
+	parenBGCountRe    = lazyRE(`(?i)^(?:[x×*]\s*\d+|\d+\s*[x×*]|repeat|rep|bis)$`)
+	parenBGNoteRe     = lazyRE(`(?i)^(?:live|explicit|clean|remix|pt\.?\s*\d+|part\s*\d+|.*\bversion|ver\.?|.*\bedit|.*\bmix|instrumental|acoustic|demo|remaster(?:ed)?|intro|outro|chorus|verse.*|bridge|hook|pre-chorus|refrain|interlude|skit|spoken(?: word)?|laughs?|laughing|whispers?|whispering|(?:feat|ft|prod)\..*)$`)
+	parenBGNoteZhRe   = lazyRE(`伴奏|现场|現場|电影|電影|电视剧|電視劇|插曲|主题曲|主題曲|片尾|片头|片頭|翻唱|原唱|版$`)
+	yrcLineHeadFullRe = lazyRE(`^\[(\d+),(\d+)\]`)
 	// parenBGCreditZhRe:中文署名行里的职务词。
-	parenBGCreditZhRe = regexp.MustCompile(`制作|製作|作词|作詞|作曲|编曲|編曲|监制|監製|混音|录音|錄音|出品|发行|發行`)
+	parenBGCreditZhRe = lazyRE(`制作|製作|作词|作詞|作曲|编曲|編曲|监制|監製|混音|录音|錄音|出品|发行|發行`)
 	// parenBGCreditEnRe:英文署名行与版权行。
-	parenBGCreditEnRe = regexp.MustCompile(`(?i)\b(?:recorded|mixed|mastered|produced|engineered|programm(?:ed|ing)|arranged|written|composed|strings|vocals)\s+by\b|©|℗|all rights reserved|\bpublishing\b`)
+	parenBGCreditEnRe = lazyRE(`(?i)\b(?:recorded|mixed|mastered|produced|engineered|programm(?:ed|ing)|arranged|written|composed|strings|vocals)\s+by\b|©|℗|all rights reserved|\bpublishing\b`)
 	// parenBGCJKHyphenRe:紧挨着中日韩字的「-」,标题行「歌手-歌名」的写法。
-	parenBGCJKHyphenRe = regexp.MustCompile(`[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]-|-[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]`)
+	parenBGCJKHyphenRe = lazyRE(`[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]-|-[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]`)
 )
 
 // parenBGRoleLabels:括号里写的是谁在唱(「(男)他们告诉我」「（合）不忍心」),不是和声。比对前转小写。

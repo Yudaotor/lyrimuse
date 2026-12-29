@@ -11,7 +11,6 @@ import (
 	neturl "net/url"
 	"os"
 	"reflect"
-	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -1674,7 +1673,7 @@ func dedupeArtistIdentities(groups ...[]artistIdentity) []artistIdentity {
 }
 
 // appleTrackParamRe:Apple Music 单曲链接里的曲目参数(…/album/<名>/<专辑 id>?i=<曲目 id>)。
-var appleTrackParamRe = regexp.MustCompile(`[?&]i=(\d+)`)
+var appleTrackParamRe = lazyRE(`[?&]i=(\d+)`)
 
 // appleCatalogIDFromURL 从 Apple Music 单曲链接里取曲目目录 ID,不是这个形状返回空串。纯函数,便于单测。
 func appleCatalogIDFromURL(u string) string {

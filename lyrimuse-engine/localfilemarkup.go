@@ -5,7 +5,6 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
-	"regexp"
 	"strings"
 )
 
@@ -14,7 +13,7 @@ import (
 // 标签读出来的原文(localFileTags.lyrics)不改:写回歌词要按它判文件里有没有、写进去的对不对。见 09 章决策 533。
 
 // lyricMarkupHead:一眼就是 XML 的开头(截断、写坏的也算):XML 声明、文档类型、<tt> 根。
-var lyricMarkupHead = regexp.MustCompile(`(?i)^(?:<\?xml\b|<!doctype\b|<(?:tt:)?tt[\s:>])`)
+var lyricMarkupHead = lazyRE(`(?i)^(?:<\?xml\b|<!doctype\b|<(?:tt:)?tt[\s:>])`)
 
 // lyricTextIsMarkup:这段文字是 XML / JSON,不是歌词。开头像 XML(lyricMarkupHead),或者整段是合法的 XML / JSON
 // (「<3 you」「[Verse 1]」「{intro}」这类歌词不是)。JSON 只认整段合法的:网易云的 LRC 开头几行署名就是一行一个 JSON 对象。

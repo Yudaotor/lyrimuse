@@ -81,7 +81,7 @@ func TestSnappyDecodeStopsAtDeclaredLength(t *testing.T) {
 	src := binary.AppendUvarint(nil, 2)
 	src = append(src, byte(9<<2)) // literal,长度 10
 	src = append(src, "0123456789"...)
-	if _, err := snappyDecode(src); err == nil {
+	if _, err := snappyDecode(nil, src); err == nil {
 		t.Fatal("literal 超过声明长度应当报错")
 	}
 	// 声明 5 字节:一个字节的 literal 之后,copy 元素要复制 64 字节。
@@ -89,14 +89,14 @@ func TestSnappyDecodeStopsAtDeclaredLength(t *testing.T) {
 	src = append(src, 0, 'a')        // literal,长度 1
 	src = append(src, byte(63<<2|2)) // copy2,长度 64
 	src = binary.LittleEndian.AppendUint16(src, 1)
-	if _, err := snappyDecode(src); err == nil {
+	if _, err := snappyDecode(nil, src); err == nil {
 		t.Fatal("copy 超过声明长度应当报错")
 	}
 	// 正常的一段照样解得开。
 	src = binary.AppendUvarint(nil, 4)
 	src = append(src, byte(3<<2))
 	src = append(src, "abcd"...)
-	got, err := snappyDecode(src)
+	got, err := snappyDecode(nil, src)
 	if err != nil || string(got) != "abcd" {
 		t.Fatalf("正常数据: %q %v", got, err)
 	}

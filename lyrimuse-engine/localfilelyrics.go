@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -99,7 +98,7 @@ func localFileLyricsName(audioName string, entries []string) string {
 }
 
 // localFileLRCTimestamp:LRC 的时间标签 [mm:ss] / [mm:ss.xx]。
-var localFileLRCTimestamp = regexp.MustCompile(`\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]`)
+var localFileLRCTimestamp = lazyRE(`\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]`)
 
 // decodeLocalLyricsFile:.lrc 的字节转成文本。UTF-16 按 BOM 认;UTF-8 去掉 BOM;别的交给 decodeLyricBytes(不是 UTF-8 的行按
 // GB18030 转,中文 .lrc 常是 GBK)。没有时间标签的不要:纯文本歌词对不上时间。

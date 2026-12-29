@@ -12,7 +12,7 @@ import (
 // 别的源常给着原词。补词只换文字:按行对齐,星号那几个字换成别的候选同一行里的原词,逐字时间不动,分数不变。见 09 章决策 317。
 
 // lyricMaskRunRe:一段星号。单个「*」不算(歌词里有当装饰、当乘号用的)。
-var lyricMaskRunRe = regexp.MustCompile(`\*{2,}`)
+var lyricMaskRunRe = lazyRE(`\*{2,}`)
 
 // lyricMaskFill:一段星号能换成的原词。不含空白和星号,最多 24 个字。
 const lyricMaskFill = `([^\s*]{1,24}?)`
@@ -36,7 +36,7 @@ func yrcHasLyricMask(yrc string) bool {
 }
 
 // lyricMaskPunctRe:对行时不算的标点,换成空格再比(别家同一行常多带逗号、问号、引号括号)。
-var lyricMaskPunctRe = regexp.MustCompile(`[,.!?;:"“”„«»()\[\]{}（）【】「」『』、，。！？；：…]+`)
+var lyricMaskPunctRe = lazyRE(`[,.!?;:"“”„«»()\[\]{}（）【】「」『』、，。！？；：…]+`)
 
 func normMaskLine(s string) string {
 	return collapseLyricSpace(lyricMaskPunctRe.ReplaceAllString(s, " "))

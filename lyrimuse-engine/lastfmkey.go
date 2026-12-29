@@ -9,7 +9,6 @@ import (
 	"net/http"
 	neturl "net/url"
 	"os"
-	"regexp"
 	"slices"
 	"sync/atomic"
 	"time"
@@ -46,7 +45,7 @@ var lastfmKeyRejectedCodes = []int{10, 26, 33}
 // lastfmProMessagePattern:message 里提到 Pro 或订阅就算 key 被拒,不管带的是哪个码。
 const lastfmProMessagePattern = `(?i)\bpro\b|subscri`
 
-var lastfmProMessageRe = regexp.MustCompile(lastfmProMessagePattern)
+var lastfmProMessageRe = lazyRE(lastfmProMessagePattern)
 
 // classifyLastfmError 按 HTTP 状态、error 码、message 归类。顺序:message 提到 Pro → lastfmKeyRejectedCodes → 4 / 9 → 认不出的 403。
 func classifyLastfmError(status, code int, message string) lastfmErrClass {

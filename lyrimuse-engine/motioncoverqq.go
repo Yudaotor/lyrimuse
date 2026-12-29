@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"log"
-	"regexp"
 	"strings"
 )
 
@@ -20,7 +19,7 @@ import (
 // qqMotionCoverScheme:动态封面地址里 QQ 那一种的前缀,后面是 vid。App 侧按它认(MotionCoverStore)。
 const qqMotionCoverScheme = "qqmv:"
 
-var qqAlbumMidShape = regexp.MustCompile(`^[0-9A-Za-z]{10,20}$`)
+var qqAlbumMidShape = lazyRE(`^[0-9A-Za-z]{10,20}$`)
 
 // qqMotionCoverKey:QQ 专辑在动态封面缓存表里的键。
 func qqMotionCoverKey(mid string) string { return "qq:" + mid }

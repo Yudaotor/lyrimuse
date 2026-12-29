@@ -2,7 +2,6 @@ package main
 
 import (
 	"log"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -43,7 +42,7 @@ import (
 // 没见过实例,不猜。
 
 // yrcWordTimingRe 匹配 YRC 行里每个词前面的 (起始,时长[,0]) 计时段。
-var yrcWordTimingRe = regexp.MustCompile(`\(\d+,\d+(?:,\d+)?\)`)
+var yrcWordTimingRe = lazyRE(`\(\d+,\d+(?:,\d+)?\)`)
 
 const (
 	bakedTranslationMinLines   = 8
@@ -239,7 +238,7 @@ func splitBakedTranslation(lyrics, yrc string, foreignSong bool) (cleanLRC, trLR
 }
 
 // bakedLatinWordRe:译文里夹着的拉丁字母词(歌名、人名这类照搬原文的专名)。
-var bakedLatinWordRe = regexp.MustCompile(`[A-Za-z][A-Za-z0-9'’]*`)
+var bakedLatinWordRe = lazyRE(`[A-Za-z][A-Za-z0-9'’]*`)
 
 // bakedMixedTranslationOf:一行中英混杂的文字是不是 foreign 这句原文的译文 —— 夹着的拉丁字母词全都
 // 出现在这句原文里(不区分大小写),去掉它们之后剩下的是纯汉字行。只在整首已经判定为烘入译文之后用,

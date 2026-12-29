@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -44,8 +43,8 @@ const (
 )
 
 var (
-	spotifyEpisodeIDPattern = regexp.MustCompile(`^[0-9A-Za-z]{22}$`)
-	spotifyTranscriptKeyRe  = regexp.MustCompile(`https://spclient\.wg\.spotify\.com/transcript-read-along/v2/episode/([0-9A-Za-z]{22})(?:[?/]|$)`)
+	spotifyEpisodeIDPattern = lazyRE(`^[0-9A-Za-z]{22}$`)
+	spotifyTranscriptKeyRe  = lazyRE(`https://spclient\.wg\.spotify\.com/transcript-read-along/v2/episode/([0-9A-Za-z]{22})(?:[?/]|$)`)
 )
 
 // spotifyPageTranscriptPath:App 写的那份网页版文字稿,只有最近一集;setPodcastTranscriptPaths 设好,空 = 不看。

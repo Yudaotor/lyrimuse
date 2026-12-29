@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"strings"
 )
 
@@ -11,7 +10,7 @@ import (
 // (见 03 章决策 43)。
 
 // creditTitleWithRe:歌名里「(with X)」「[with X]」这一种合作署名。
-var creditTitleWithRe = regexp.MustCompile(`(?i)[(\[（【]\s*with\s+([^)\]）】]+)`)
+var creditTitleWithRe = lazyRE(`(?i)[(\[（【]\s*with\s+([^)\]）】]+)`)
 
 // creditTailNames:feat. / with 后面那一截里的人名,到第一个右括号为止;「A and B」按「A & B」拆。
 func creditTailNames(s string) []string {

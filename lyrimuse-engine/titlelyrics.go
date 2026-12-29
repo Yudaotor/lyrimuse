@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"regexp"
 	"sort"
 	"strings"
 	"unicode"
@@ -36,8 +35,8 @@ const lyricSearchQueryMinLetters = 6
 const lyricSearchQueryMax = 2
 
 var (
-	lyricSearchLineTags   = regexp.MustCompile(`\[[^\]]*\]`)
-	lyricSearchInlineTags = regexp.MustCompile(`<\d+:\d+(?:[.:]\d+)?>`)
+	lyricSearchLineTags   = lazyRE(`\[[^\]]*\]`)
+	lyricSearchInlineTags = lazyRE(`<\d+:\d+(?:[.:]\d+)?>`)
 )
 
 // lyricSearchQueries:从首轮歌词样本(lyricSamplesForStorefront)里挑去搜的句子:去掉时间标签和括号里的部分

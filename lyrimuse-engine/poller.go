@@ -8,7 +8,6 @@ import (
 	"log"
 	"log/slog"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -1963,7 +1962,7 @@ func (p *poller) lfmNowPlayingEcho(artist, title string, now time.Time) bool {
 }
 
 // lfmEchoAndRe:两边带空白的单词 and(不分大小写)。
-var lfmEchoAndRe = regexp.MustCompile(`(?i)\s+and\s+`)
+var lfmEchoAndRe = lazyRE(`(?i)\s+and\s+`)
 
 // lfmEchoFold 把单词 and 换成 &,其余原样(之后的比较走 looseContains,& 和空白都会被折掉)。
 func lfmEchoFold(s string) string {

@@ -10,7 +10,6 @@ import (
 	"math"
 	"net/http"
 	neturl "net/url"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -360,7 +359,7 @@ func genieHeaderNamesOtherSong(lines []genieLine, name, artist, localTitle strin
 }
 
 // genieBacktickRe:夹在两个字母之间的反引号。Genie 的英文歌词常拿它当撇号(「We`re」)。
-var genieBacktickRe = regexp.MustCompile("(\\pL)`(\\pL)")
+var genieBacktickRe = lazyRE("(\\pL)`(\\pL)")
 
 // genieFixApostrophes 把字母之间的反引号换回撇号。纯函数,便于单测。
 func genieFixApostrophes(s string) string {

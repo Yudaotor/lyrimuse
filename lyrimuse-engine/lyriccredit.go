@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/xml"
 	neturl "net/url"
-	"regexp"
 	"strings"
 	"unicode"
 )
@@ -52,8 +51,8 @@ const (
 )
 
 var (
-	unisonVideoIDRe   = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
-	unisonSubmitterRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
+	unisonVideoIDRe   = lazyRE(`^[A-Za-z0-9_-]{1,32}$`)
+	unisonSubmitterRe = lazyRE(`^[A-Za-z0-9_-]{1,128}$`)
 )
 
 // unisonSongPage:一个视频编号在 Unison 上的歌词页。编号不像编号时为空。

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -61,7 +60,7 @@ func looksLikeLyricHeaderLine(text, title, artist string) bool {
 }
 
 // lyricHeaderTagRe 歌词文件头部的 [ti:] / [ar:]。同 Swift 侧 LRCParser.headerTagRegex。
-var lyricHeaderTagRe = regexp.MustCompile(`(?im)^\s*\[(ti|ar)\s*:([^\]\r\n]*)\]`)
+var lyricHeaderTagRe = lazyRE(`(?im)^\s*\[(ti|ar)\s*:([^\]\r\n]*)\]`)
 
 // lyricHeaderTags 歌词自己写的歌名、歌手([ti:] / [ar:],各取第一个非空的)。抬头行用的是这一套写法,跟播放器报的
 // 常不是同一种语种或写法。同 Swift 侧 LRCParser.headerTags。

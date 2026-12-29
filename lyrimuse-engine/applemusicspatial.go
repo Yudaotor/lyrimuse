@@ -2,7 +2,6 @@ package main
 
 import (
 	"math"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -17,10 +16,10 @@ import (
 // 标签行没有时间戳,两侧的 LRC / YRC 解析都把它当元信息跳过。
 
 var (
-	amAudioTagRe      = regexp.MustCompile(`<audio\b[^>]*>`)
-	amAudioRoleRe     = regexp.MustCompile(`\brole="([^"]*)"`)
-	amAudioLyricOffRe = regexp.MustCompile(`\blyricOffset="([^"]*)"`)
-	spatialAudioTagRe = regexp.MustCompile(`(?m)^\[am-spatial:[^\]]*\]\s*\n?`)
+	amAudioTagRe      = lazyRE(`<audio\b[^>]*>`)
+	amAudioRoleRe     = lazyRE(`\brole="([^"]*)"`)
+	amAudioLyricOffRe = lazyRE(`\blyricOffset="([^"]*)"`)
+	spatialAudioTagRe = lazyRE(`(?m)^\[am-spatial:[^\]]*\]\s*\n?`)
 )
 
 // applemusicSpatialMaxOffsetSecs:超过这个量的偏移不认(读错 / 畸形数据)。口径同 App 侧 LRCParser.maxOffsetMs。

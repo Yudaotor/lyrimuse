@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"os"
-	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -86,7 +85,7 @@ func crossScriptNames(a, b string) bool {
 }
 
 // 结尾一对括号(半角或全角),括号里不再套括号。
-var bilingualNameRe = regexp.MustCompile(`^(.+?)\s*[(（]\s*([^()（）]+?)\s*[)）]$`)
+var bilingualNameRe = lazyRE(`^(.+?)\s*[(（]\s*([^()（）]+?)\s*[)）]$`)
 
 // bilingualNameHalves 认「A (B)」这种双语写法,返回两半:一半只有 CJK、另一半只有拉丁字母,两半都是单个歌手。
 // 「Young K (DAY6)」(成员加团名,同一种文字)、「曾溢(小五)」、「Coldplay、BTS (防弹少年团)」、

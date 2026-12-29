@@ -4,7 +4,6 @@ import (
 	"math"
 	"net/url"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -127,7 +126,7 @@ type songVariant struct {
 	vocalsByLocale bool
 }
 
-var songDurVariantRe = regexp.MustCompile(`~dur\d+$`)
+var songDurVariantRe = lazyRE(`~dur\d+$`)
 
 // songVariantOf 从一条缓存条目摘出建表要用的字段。
 func songVariantOf(key string, e enrichEntry, pinned bool) songVariant {
@@ -336,7 +335,7 @@ func songBareTitle(title string) string {
 	}))
 }
 
-var songDashSuffixRe = regexp.MustCompile(`\s+[-\x{2013}\x{2014}]\s+`)
+var songDashSuffixRe = lazyRE(`\s+[-\x{2013}\x{2014}]\s+`)
 
 // songStripTitleNoise:循环剥掉结尾的目录噪音副题。括号与方括号那一形态同 stripCatalogNoiseSubtitle;破折号尾巴
 // (`Bad - 2012 Remaster`)两侧必须有空白、取最后一个分隔符,同 App 侧 PlayCountVariants.dashSuffixSplit。

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -48,7 +47,7 @@ func (t digestTemplate) custom() bool {
 	return strings.TrimSpace(t.Title) != "" || strings.TrimSpace(t.Body) != ""
 }
 
-var digestPlaceholderRe = regexp.MustCompile(`\{([a-z_]+)\}`)
+var digestPlaceholderRe = lazyRE(`\{([a-z_]+)\}`)
 
 // digestPlaceholderNames:认得的占位符,顺序同 App 编辑器里那一排(Core `DigestTemplate.placeholders`),两边要一致。
 var digestPlaceholderNames = []string{

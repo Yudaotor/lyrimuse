@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -38,7 +37,7 @@ const (
 )
 
 // pluginSecretPlaceholderRe:请求头的值里一个写对了的占位符。
-var pluginSecretPlaceholderRe = regexp.MustCompile(`\{\{secret:([A-Za-z][A-Za-z0-9_-]{0,31})\}\}`)
+var pluginSecretPlaceholderRe = lazyRE(`\{\{secret:([A-Za-z][A-Za-z0-9_-]{0,31})\}\}`)
 
 // host/fetch 因为凭据占位符被拒时的 data.reason(-32803)。
 const (

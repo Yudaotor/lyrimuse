@@ -11,7 +11,6 @@ import (
 	"math/rand/v2"
 	"net/http"
 	neturl "net/url"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -32,7 +31,7 @@ const (
 // kugouSearchURL:签名搜索的地址。单测换成假服务器。
 var kugouSearchURL = "https://complexsearch.kugou.com/v2/search/song"
 
-var kugouEMixShape = regexp.MustCompile(`^[0-9a-z]{4,16}$`)
+var kugouEMixShape = lazyRE(`^[0-9a-z]{4,16}$`)
 
 // kugouSearchParams:签名搜索的参数(含签名)。签名是盐 + 按键名排好的「键=值」直接连起来 + 盐的 md5。纯函数,单测覆盖。
 func kugouSearchParams(keyword, mid string, now time.Time) neturl.Values {

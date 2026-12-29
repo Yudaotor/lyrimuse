@@ -8,7 +8,6 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -76,7 +75,7 @@ var enrichKeyVersionWordTokens = []string{"ver", "solo", "size"}
 
 // 只匹配**结尾**的一组括号。中间出现的括号不动:那种位置的括号更可能是歌名本身的一部分,
 // 而结尾括号在各家曲库里几乎专门用来挂译名/版本标注。半角全角、圆括号方括号方头括号都收。
-var enrichKeyTrailingBracket = regexp.MustCompile(`\s*[（(\[【]([^）)\]】]*)[）)\]】]\s*$`)
+var enrichKeyTrailingBracket = lazyRE(`\s*[（(\[【]([^）)\]】]*)[）)\]】]\s*$`)
 
 // enrichKey 是歌词缓存 key 的唯一构造点。所有会往 enrichCache 里写/查的地方都必须走它
 // (trackEnrichment / 专辑预取 / 从 lyrics 文件导入),漏掉一处就会重新长出重复条目。查不到时的兜底见 canonicalEnrichKey。

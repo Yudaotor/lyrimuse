@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"hash/crc32"
 	"io"
-	"regexp"
 	"runtime"
 	"slices"
 	"strconv"
@@ -117,8 +116,8 @@ type lyricsWordFileParsed struct {
 // ---- YRC 行的通用拆法 ----
 
 var (
-	lyricsWordYRCHeadRe  = regexp.MustCompile(`^\[(\d+),(\d+)\]`)
-	lyricsWordYRCTokenRe = regexp.MustCompile(`\((\d+),(\d+),(\d+)\)`)
+	lyricsWordYRCHeadRe  = lazyRE(`^\[(\d+),(\d+)\]`)
+	lyricsWordYRCTokenRe = lazyRE(`\((\d+),(\d+),(\d+)\)`)
 )
 
 type yrcDocWord struct {
@@ -540,8 +539,8 @@ func decodeLyricsWordText(f lyricsWordFormat, plain string) lyricsWordFileParsed
 }
 
 var (
-	enhancedLRCLineRe   = regexp.MustCompile(`^\[(\d+):(\d+)(?:[.:](\d{1,3}))?\]`)
-	enhancedLRCMarkerRe = regexp.MustCompile(`<(\d+):(\d+)(?:[.:](\d{1,3}))?>`)
+	enhancedLRCLineRe   = lazyRE(`^\[(\d+):(\d+)(?:[.:](\d{1,3}))?\]`)
+	enhancedLRCMarkerRe = lazyRE(`<(\d+):(\d+)(?:[.:](\d{1,3}))?>`)
 )
 
 func enhancedLRCMs(m []string) int {

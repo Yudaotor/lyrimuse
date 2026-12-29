@@ -7,7 +7,6 @@ import (
 	"math"
 	"net/http"
 	neturl "net/url"
-	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -419,10 +418,10 @@ func kuwoCandidateScore(item kuwoSearchItem, artist, title, album string, durati
 
 // kuwoPromoSuffixRe:酷我歌名后面拼的宣传后缀「-《作品名》用途」(「抓狂-《最后一战3》XBOX360游戏主题曲」
 // 「能不能勇敢说爱-《公主小妹》电视剧插曲」),别的源把这类信息放在括号里或干脆不写。
-var kuwoPromoSuffixRe = regexp.MustCompile(`^(.*\S)\s*-\s*《[^》]+》.*$`)
+var kuwoPromoSuffixRe = lazyRE(`^(.*\S)\s*-\s*《[^》]+》.*$`)
 
 // kuwoOriginalSingerRe:翻唱曲的说明尾段「原唱：某某」。
-var kuwoOriginalSingerRe = regexp.MustCompile(`^原唱\s*[:：]`)
+var kuwoOriginalSingerRe = lazyRE(`^原唱\s*[:：]`)
 
 // kuwoSongTitle 去掉酷我拼在歌名后面的说明尾段,打分与返回的歌名都用它:kuwoPromoSuffixRe 那种;最后一个「-」后面的尾段带
 // 书名号、宣传语标志词(promoTitleTailRe,「花田错-Sony Ericsson W900i 广告主题曲」)或以「原唱：」开头的。尾段里有版本词

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -182,7 +181,7 @@ func outroExtraLines(full string, short []timelineLine, offsetMs int) outroTail 
 
 // bilingualCreditByRe:没有冒号的职员表行「中文职务 英文职务 by 人名」(「混音工程师 Mixed by 某某」「鼓 Drums by 某某」)。
 // 「陪着你 stand by me」长得一样,所以只拿来数末句之后的行,别进「哪几行算正文」的公用判据。
-var bilingualCreditByRe = regexp.MustCompile(`(?i)^\p{Han}{1,12}[\s\x{3000}]*[a-z][a-z&/\s]*[\s\x{3000}]by[\s\x{3000}]+\S`)
+var bilingualCreditByRe = lazyRE(`(?i)^\p{Han}{1,12}[\s\x{3000}]*[a-z][a-z&/\s]*[\s\x{3000}]by[\s\x{3000}]+\S`)
 
 // outroVocable:整行只有哼唱、语气词(「La la la」「Oh, yeah」「啦啦啦」「ラララ」)。逐个词认,有一个词不是就不算。
 func outroVocable(text string) bool {
@@ -194,7 +193,7 @@ func outroVocable(text string) bool {
 
 // outroVocableRe:一个哼唱词。拉丁字母的按音节列,别写成「任意几个元音」:「you」「away」「I」都是词。假名、谚文单字也可能是词,
 // 「ラ」「ナ」「나」「на」要叠两次以上。
-var outroVocableRe = regexp.MustCompile(`^(?:` + strings.Join([]string{
+var outroVocableRe = lazyRE(`^(?:` + strings.Join([]string{
 	`(?:la+h?|na+h?|da+h?|ba+h?|ha+h?|pa+|ra+h?|sha+|du+h?|doo+|dum|bum|dam|di)+`,
 	`(?:o+h+)+|o{2,}|a+h+|a{2,}|u+h+|e+h+|m{2,}|h+m+|(?:mm+h+m*)+|uh+huh|huh`,
 	`y+e+a+h*|ye+h+|ya+h+|yo+|yup|yep|yay|ay+e?|ey+|he+y+|hi+ya|hoo+|ho+|hu+|wo+a+h*|who+a+h*|wo+w*|woo+h*|ow+|oi|aw+|ugh+`,

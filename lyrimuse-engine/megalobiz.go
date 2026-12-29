@@ -11,7 +11,6 @@ import (
 	"math"
 	"net/http"
 	neturl "net/url"
-	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -304,13 +303,13 @@ func megalobizFetchLRC(ctx context.Context, id int64) (megalobizLRCBody, error) 
 }
 
 // megalobizIDTagRe:LRC 开头的标签行([ar:]、[ti:]、[length:]、[re:Megalobiz]、[by:]、[offset:]…)。
-var megalobizIDTagRe = regexp.MustCompile(`^\[[A-Za-z]+:[^\]]*\]$`)
+var megalobizIDTagRe = lazyRE(`^\[[A-Za-z]+:[^\]]*\]$`)
 
 // megalobizStampFragRe:句子开头粘着的时间戳碎片,里面可以夹空格(「[00: 18.73]」「[ 01:28.33]」「[00:34.63 ]」)。
-var megalobizStampFragRe = regexp.MustCompile(`^\[\s*(\d{1,2})\s*:\s*(\d{1,2})\s*(?:[.:]\s*(\d{1,3}))?\s*\]\s*`)
+var megalobizStampFragRe = lazyRE(`^\[\s*(\d{1,2})\s*:\s*(\d{1,2})\s*(?:[.:]\s*(\d{1,3}))?\s*\]\s*`)
 
 // megalobizURLLineRe:整句只是一个网址或域名(「https://lyricstranslate.com/…」「www.megalobiz.com」)。
-var megalobizURLLineRe = regexp.MustCompile(`(?i)^(?:https?://\S+|www\.\S+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|co|me|info|ru|tv|fm|to)(?:/\S*)?)$`)
+var megalobizURLLineRe = lazyRE(`(?i)^(?:https?://\S+|www\.\S+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|co|me|info|ru|tv|fm|to)(?:/\S*)?)$`)
 
 // megalobizMaxDroppedLines:拼 LRC 时因时间倒退丢的句子超过这么多,整份不用、换下一份。见 09 章决策 487。
 const megalobizMaxDroppedLines = 1
@@ -418,7 +417,7 @@ func megalobizBuildLRCText(raw string) string {
 }
 
 // megalobizMarkupRe:有人把别的编辑器的分段标记(「{00:02.65,A]」)原样粘进了正文。
-var megalobizMarkupRe = regexp.MustCompile(`\{\d+:\d+(?:\.\d+)?,`)
+var megalobizMarkupRe = lazyRE(`\{\d+:\d+(?:\.\d+)?,`)
 
 // megalobizMarkupHeavy:带这种标记的句子超过五分之一,整份当坏的不用,换下一份。纯函数,便于单测。
 func megalobizMarkupHeavy(lrc string) bool {
@@ -449,13 +448,13 @@ func megalobizPageURL(raw string) string {
 }
 
 // megalobizSiteTagRe:歌名开头挂的下载站标记(「[SPOTDOWNLOADER.COM] 」),方括号里带点号的才算。
-var megalobizSiteTagRe = regexp.MustCompile(`^\s*\[[^\]]*\.[^\]]*\]\s*`)
+var megalobizSiteTagRe = lazyRE(`^\s*\[[^\]]*\.[^\]]*\]\s*`)
 
 // megalobizSitePrefixRe:歌名开头不带方括号的下载站前缀(「y2mate.com - 」)。
-var megalobizSitePrefixRe = regexp.MustCompile(`(?i)^\s*(?:www\.)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|me|to|cc|co|ru|info|biz|xyz|app|site|online)\s+-\s+`)
+var megalobizSitePrefixRe = lazyRE(`(?i)^\s*(?:www\.)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|me|to|cc|co|ru|info|biz|xyz|app|site|online)\s+-\s+`)
 
 // megalobizTrackNoRe:歌名开头的曲序(「01 - 」「01. 」)。
-var megalobizTrackNoRe = regexp.MustCompile(`^\s*\d{1,3}\s*[-.]\s+`)
+var megalobizTrackNoRe = lazyRE(`^\s*\d{1,3}\s*[-.]\s+`)
 
 // megalobizSongTitle 整理一条搜索结果的歌名和歌手。去掉开头的下载站标记(带不带方括号都算);原样对不上本地歌名时依次试:去掉开头的
 // 曲序;按第一个「 - 」拆成两半。歌手栏空时,「歌手 - 歌名」拆出来的歌名对得上本地歌名就拆,「歌名 - 歌手」还要拆出来的歌手对得上
@@ -516,7 +515,7 @@ var megalobizVideoWords = []string{"official video", "official music video", "mu
 	"video clip", "clip officiel", "lyric video", "lyrics video", "mv", "m v", "mp3"}
 
 // megalobizBitrateRe:文件名里的码率(「MP3_160K」的 160k、「320kbps」)。
-var megalobizBitrateRe = regexp.MustCompile(`^\d{2,3}k(?:bps)?$`)
+var megalobizBitrateRe = lazyRE(`^\d{2,3}k(?:bps)?$`)
 
 // megalobizTagSegments:fields 里要看版本词的那几段:括号段和最后一个「 - 」之后。
 func megalobizTagSegments(fields ...string) []string {

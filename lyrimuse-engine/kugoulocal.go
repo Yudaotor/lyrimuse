@@ -135,7 +135,7 @@ type kugouLocalFile struct {
 }
 
 // kugouLocalNamedFile 认客户端按「歌手 - 歌名_文件hash.krc」落盘的那种文件名。
-var kugouLocalNamedFile = regexp.MustCompile(`^(.+?) - (.+)_[0-9A-Fa-f]{32}\.krc$`)
+var kugouLocalNamedFile = lazyRE(`^(.+?) - (.+)_[0-9A-Fa-f]{32}\.krc$`)
 
 // kugouLocalNamedIdentity 从文件名拆出歌手与歌名。这个文件名是客户端按它自己的曲目信息起的,写法跟它报给
 // 系统的歌手、歌名一致;KRC 里的 [ar:] [ti:] 常跟它不同(多出或少了副标题、歌手分隔符不同、占位文字、错字),
@@ -490,7 +490,7 @@ func krcTag(krc, name string) string {
 // `[sign:]` / `[qq:]` / `[total:]`)不是 LRC 的东西,留着只会变成下游眼里的垃圾行。
 var krcLRCKeptTags = map[string]bool{"ti": true, "ar": true, "al": true, "by": true, "offset": true}
 
-var krcMetaTagRegex = regexp.MustCompile(`^\[([a-zA-Z]+):(.*)\]$`)
+var krcMetaTagRegex = lazyRE(`^\[([a-zA-Z]+):(.*)\]$`)
 
 // krcToLRC 把解密后的 KRC 正文压成逐行 LRC —— 丢掉行内的 `<相对ms,时长ms,flag>` 标记、
 // 行始时间戳换成 `[mm:ss.xx]`。

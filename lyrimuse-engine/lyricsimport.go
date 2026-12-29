@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -14,11 +13,11 @@ import (
 )
 
 var (
-	lyricsHeaderArtistRe = regexp.MustCompile(`^\[ar:(.*)\]$`)
-	lyricsHeaderTitleRe  = regexp.MustCompile(`^\[ti:(.*)\]$`)
-	lyricsHeaderAlbumRe  = regexp.MustCompile(`^\[al:(.*)\]$`)
-	lyricsHeaderSourceRe = regexp.MustCompile(`^\[source:(.*)\]$`)
-	lyricsHeaderManualRe = regexp.MustCompile(`^\[manual:1\]$`)
+	lyricsHeaderArtistRe = lazyRE(`^\[ar:(.*)\]$`)
+	lyricsHeaderTitleRe  = lazyRE(`^\[ti:(.*)\]$`)
+	lyricsHeaderAlbumRe  = lazyRE(`^\[al:(.*)\]$`)
+	lyricsHeaderSourceRe = lazyRE(`^\[source:(.*)\]$`)
+	lyricsHeaderManualRe = lazyRE(`^\[manual:1\]$`)
 )
 
 // parsedLyricsFile 是解析一个 .lrc/.yrc 文件后拆出的头部+正文。

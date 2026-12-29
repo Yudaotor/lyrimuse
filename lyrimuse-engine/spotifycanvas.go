@@ -1,11 +1,10 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"log"
 	"os"
-	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -22,8 +21,8 @@ import (
 
 var (
 	spotifyCanvasKind      = []byte{0x01, 0x30}
-	spotifyCanvasURLShape  = regexp.MustCompile(`^https://canvaz\.scdn\.co/upload/[A-Za-z0-9/_-]+\.cnvs\.mp4$`)
-	spotifyCanvasKeyPrefix = append([]byte("!xmeta#cache#"), spotifyCanvasKind...)
+	spotifyCanvasURLShape  = lazyRE(`^https://canvaz\.scdn\.co/upload/[A-Za-z0-9/_-]+\.cnvs\.mp4$`)
+	spotifyCanvasKeyPrefix = slices.Concat([]byte("!xmeta#cache#"), spotifyCanvasKind, []byte("#"))
 )
 
 // spotifyCanvasRefresh:缓存索引隔多久才看一次库变没变;同一条目隔多久再查一次。Spotify 开播一首新歌后才去拉它的 Canvas,
@@ -72,7 +71,7 @@ func spotifyXmetaKeyTrackURI(k []byte) string {
 	return string(k[head+1 : head+1+n])
 }
 
-// spotifyCanvasLedger 建索引时跨次留着的东西:各库文件扫过的结果,和已经查到的 ISRC(曲目 id → ISRC,一首的 ISRC 不会变)。
+// spotifyCanvasLedger 建索引时跨次留着的东西:各库文件扫过的结果(每条只留短片地址),和已经查到的 ISRC(曲目 id → ISRC,一首的 ISRC 不会变)。
 // Spotify 开着就隔几秒往库里追加一次,每次重建都算「库变了」;整库重扫一遍要读一两百 MB。见 07 章决策 267。
 type spotifyCanvasLedger struct {
 	scan  *ldbScanner
@@ -80,10 +79,11 @@ type spotifyCanvasLedger struct {
 }
 
 func newSpotifyCanvasLedger() *spotifyCanvasLedger {
-	return &spotifyCanvasLedger{
-		scan:  newLDBScanner(func(k []byte) bool { return bytes.HasPrefix(k, spotifyCanvasKeyPrefix) }),
-		isrcs: map[string]string{},
+	scan := newLDBPrefixScanner(spotifyCanvasKeyPrefix)
+	scan.reduce = func(key string, value []byte) []byte {
+		return []byte(spotifyCanvasURL(value, spotifyXmetaKeyTrackURI([]byte(key))))
 	}
+	return &spotifyCanvasLedger{scan: scan, isrcs: map[string]string{}}
 }
 
 type spotifyCanvasIndex struct {
@@ -131,13 +131,9 @@ func buildSpotifyCanvasIndex(dirs []string, ledger *spotifyCanvasLedger) *spotif
 	idx := &spotifyCanvasIndex{byTrack: map[string]string{}, byISRC: map[string]string{}}
 	for _, dir := range dirs {
 		for k, v := range ledger.scan.scan(dir) {
-			uri := spotifyXmetaKeyTrackURI([]byte(k))
-			id := spotifyTrackIDFromURI(uri)
-			if id == "" || idx.byTrack[id] != "" {
-				continue
-			}
-			if u := spotifyCanvasURL(v.value, uri); u != "" {
-				idx.byTrack[id] = u
+			id := spotifyTrackIDFromURI(spotifyXmetaKeyTrackURI([]byte(k)))
+			if id != "" && len(v.value) > 0 && idx.byTrack[id] == "" {
+				idx.byTrack[id] = string(v.value)
 			}
 		}
 	}

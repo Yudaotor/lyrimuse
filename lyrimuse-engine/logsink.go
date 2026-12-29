@@ -45,7 +45,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -121,8 +120,8 @@ func isDaemonInvocation(args []string) bool {
 const repeatSquelchWindow = 60 * time.Second
 
 var (
-	logTimeAttrRe = regexp.MustCompile(`^time=\S+ `)
-	logDigitsRe   = regexp.MustCompile(`\d+`)
+	logTimeAttrRe = lazyRE(`^time=\S+ `)
+	logDigitsRe   = lazyRE(`\d+`)
 )
 
 // lineTemplate:判"同一条"的口径——去掉行首 time= 属性,再把所有数字段抹成 #。跟诊断导出的

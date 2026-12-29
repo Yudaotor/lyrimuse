@@ -2,7 +2,6 @@ package main
 
 import (
 	"math"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -48,7 +47,7 @@ const (
 	timelineCopyMinShare    = 0.9
 )
 
-var lrcOffsetTagRe = regexp.MustCompile(`\[offset:\s*([+-]?\d+)\s*\]`)
+var lrcOffsetTagRe = lazyRE(`\[offset:\s*([+-]?\d+)\s*\]`)
 
 // lrcOffsetTagMs 与 App 侧 LRCParser.parseOffsetMs 同一口径:取第一个 [offset:] 标签,正数表示
 // 歌词整体提前显示;解析不出或绝对值超过 10 秒返回 0。两边必须同步改。

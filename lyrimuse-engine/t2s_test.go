@@ -65,8 +65,8 @@ func toSimplifiedT2SFullWindow(s string) string {
 			continue
 		}
 		r := runes[i]
-		if repl, ok := t2sCharMap[string(r)]; ok {
-			b.WriteString(repl)
+		if repl, ok := t2sCharMap.get(r); ok {
+			b.WriteRune(repl)
 		} else if std, ok := hanVariantMap[r]; ok {
 			b.WriteRune(std)
 		} else {
@@ -80,9 +80,9 @@ func toSimplifiedT2SFullWindow(s string) string {
 // 按首字限定窗口 + ASCII 直通,结果必须跟一律试全表最长逐字相同。用词典自己的全部词条
 // (单独、首尾夹 ASCII、两两相接)对拍,覆盖「词组套词组」「词组被 ASCII 打断」这些边界。
 func TestToSimplifiedT2SMatchesFullWindow(t *testing.T) {
-	for k := range t2sCharMap {
-		if r, _ := utf8.DecodeRuneInString(k); r < utf8.RuneSelf {
-			t.Fatalf("单字表里有 ASCII 条目 %q,ASCII 直通不再安全", k)
+	for _, p := range t2sCharMap {
+		if p.from < utf8.RuneSelf {
+			t.Fatalf("单字表里有 ASCII 条目 %q,ASCII 直通不再安全", p.from)
 		}
 	}
 	for r := range hanVariantMap {
@@ -96,8 +96,8 @@ func TestToSimplifiedT2SMatchesFullWindow(t *testing.T) {
 	}
 	sort.Strings(phrases)
 	chars := make([]string, 0, len(t2sCharMap))
-	for k := range t2sCharMap {
-		chars = append(chars, k)
+	for _, p := range t2sCharMap {
+		chars = append(chars, string(p.from))
 	}
 	sort.Strings(chars)
 	var inputs []string
@@ -109,6 +109,28 @@ func TestToSimplifiedT2SMatchesFullWindow(t *testing.T) {
 	for _, in := range inputs {
 		if got, want := toSimplifiedT2S(in), toSimplifiedT2SFullWindow(in); got != want {
 			t.Fatalf("toSimplifiedT2S(%q) = %q, 全窗口写法 %q", in, got, want)
+		}
+	}
+}
+
+// 两张单字表收齐词典文件里的每一行:没有因为不是单字而跳过的,也没有重复的键。
+func TestRuneTablesCoverDictionaries(t *testing.T) {
+	for name, c := range map[string]struct {
+		text  string
+		table runeTable
+	}{"TSCharacters": {t2sCharText, t2sCharMap}, "STCharacters": {s2tCharText, s2tCharMap}} {
+		want := loadT2SDict(c.text)
+		if len(want) < 4000 || len(c.table) != len(want) {
+			t.Errorf("%s:词典 %d 条,表里 %d 条", name, len(want), len(c.table))
+		}
+		for k, v := range want {
+			r, _ := utf8.DecodeRuneInString(k)
+			if got, ok := c.table.get(r); !ok || string(got) != v {
+				t.Errorf("%s:%s 查到 %q,词典是 %q", name, k, got, v)
+			}
+		}
+		if _, ok := c.table.get('a'); ok {
+			t.Errorf("%s:字母 a 不该查得到", name)
 		}
 	}
 }

@@ -11,7 +11,6 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -533,7 +532,7 @@ func motionCoverAlbumArtworkFor(ctx context.Context, collectionID int64) (string
 }
 
 // itunesArtworkSizeRE:Apple artwork URL 尾部那一段尺寸,如 `/100x100bb.jpg`。
-var itunesArtworkSizeRE = regexp.MustCompile(`/\d+x\d+bb\.[a-z]+$`)
+var itunesArtworkSizeRE = lazyRE(`/\d+x\d+bb\.[a-z]+$`)
 
 // itunesCollectionLookupURL:官方封面那次 lookup 的地址。单测换成假服务器。
 var itunesCollectionLookupURL = "https://itunes.apple.com/lookup"
@@ -624,7 +623,7 @@ func motionCoverAlbumIDFromAppleURL(appleURL string) int64 {
 	return id
 }
 
-var appleAlbumIDInURLRE = regexp.MustCompile(`/album/[^/]*/(\d+)`)
+var appleAlbumIDInURLRE = lazyRE(`/album/[^/]*/(\d+)`)
 
 // motionCoverNeedsRecheckAgainstOwnCover:backfillPeripheralFields 跑完这一轮之后,这条记录还没有对着它现在这张封面核过的
 // 动态封面结论 —— 一位都没落下,或者落下的是对着别的封面核的(motionVerdictCurrent)。
@@ -814,7 +813,7 @@ func fetchAlbumPageIn(collectionID int64, storefront string) ([]byte, error) {
 // serializedServerData:那段内嵌 JSON 的定位。刻意用最窄的一条正则只把 script 的内容抠出来,
 // 之后一律交给 encoding/json —— 页面里的 JSON 字符串带 `/` 这类转义,自己拿正则去抠字段
 // 值会踩转义(实测原文里 URL 的斜杠全是 `/`)。
-var serializedServerDataRE = regexp.MustCompile(
+var serializedServerDataRE = lazyRE(
 	`(?s)<script type="application/json" id="serialized-server-data">(.*?)</script>`)
 
 // motionParse:专辑页解析的三种结论。

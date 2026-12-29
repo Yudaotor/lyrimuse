@@ -18,7 +18,6 @@ import (
 	"net/http"
 	neturl "net/url"
 	"os"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -854,7 +853,7 @@ const qqCoverMaxEdge = "800"
 
 // qqCoverSizeRe 匹配 QQ 图床路径里的那一段尺寸档。T001 是歌手头像、T002 是专辑封面,
 // 两种前缀同一套规则(都实测过 800 给图),所以只认 `T<数字>R` 这个形状、不写死前缀。
-var qqCoverSizeRe = regexp.MustCompile(`(T[0-9]+R)[0-9]+x[0-9]+(M)`)
+var qqCoverSizeRe = lazyRE(`(T[0-9]+R)[0-9]+x[0-9]+(M)`)
 
 // qqCoverAtEdge 把一条 QQ 图床 URL 的尺寸档换成 edge。不是 QQ 图床、或路径里没有那一段
 // 时原样返回 —— 判 host 而不是光看形状:别的图源万一路径里也有类似片段,改了就是 404。
@@ -882,7 +881,7 @@ func qqAlbumCoverURL(albumMid string) string {
 }
 
 // qqCoverAlbumMidRe 匹配 QQ 专辑封面地址(qqAlbumCoverURL 拼的那种)里的专辑 mid。T002 是专辑封面,T001 的歌手头像不认。
-var qqCoverAlbumMidRe = regexp.MustCompile(`/music/photo_new/T002R[0-9]+x[0-9]+M000([0-9A-Za-z]+)\.jpg`)
+var qqCoverAlbumMidRe = lazyRE(`/music/photo_new/T002R[0-9]+x[0-9]+M000([0-9A-Za-z]+)\.jpg`)
 
 // qqCoverAlbumMid 从 QQ 专辑封面的地址取出专辑 mid;不是 QQ 图床、或者认不出来时返回空。
 func qqCoverAlbumMid(url string) string {
@@ -2270,7 +2269,7 @@ func decryptQRC(hexStr string) string {
 // 贪婪匹配到最后一个 `"/>` 是安全的:解密后的 XML 结构是
 // `...<Lyric_1 LyricType="1" LyricContent="…正文…"/>\n</LyricInfo>\n</QrcInfos>`,LyricContent 是最后一个属性、
 // 后面紧跟自闭合,正文里出现 `"/>` 需要引号紧挨着 `/>`,歌词里不会有。
-var qrcContentRegex = regexp.MustCompile(`(?s)LyricContent="(.*)"\s*/>`)
+var qrcContentRegex = lazyRE(`(?s)LyricContent="(.*)"\s*/>`)
 
 // extractQRCLyricContent 从解密后的 XML 里取出第一轨的 LyricContent 属性值——用正则而非完整
 // XML 解析:外层 Lyric_N 标签名是动态的,而且 QQ 不转义正文里的字面双引号(见 qrcContentRegex),标准
@@ -2568,9 +2567,9 @@ func attachKanaLine(lrc, kana string) string {
 // 过半带戳),不够就当没有——跟别的源的译文口径一致。
 
 var (
-	qrcLineHeadRegex = regexp.MustCompile(`^\[(\d+),(\d+)\]`)
+	qrcLineHeadRegex = lazyRE(`^\[(\d+),(\d+)\]`)
 	// 带捕获组:qrcToLineLRC 只拿它做删除(不读组),qrcToYRC 要用组里的词始/词长。
-	qrcWordTimingRegex = regexp.MustCompile(`\((\d+),(\d+)\)`)
+	qrcWordTimingRegex = lazyRE(`\((\d+),(\d+)\)`)
 )
 
 // qqAuxiliaryLRC 把 GetPlayLyricInfo 的 trans/roma 字段(hex 密文)变成可直接进

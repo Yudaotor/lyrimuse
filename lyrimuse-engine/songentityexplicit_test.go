@@ -85,6 +85,47 @@ func TestExplicitVetoUsesPlayerFlags(t *testing.T) {
 	}
 }
 
+// 登录过两个账号:演唱语言和删减标记各取第一个答得上来的账号,前一个账号只答得上一样时接着看后一个。
+func TestSpotifyFactsAcrossAccounts(t *testing.T) {
+	root := t.TempDir()
+	rec := func(fields ...[]byte) string {
+		return string(pbMsg(pbVarint(1, 10), pbBytes(2, pbMsg(pbStr(1, "type.googleapis.com/spotify.metadata.Track"), pbBytes(2, pbMsg(fields...))))))
+	}
+	explicitField, ja, en := pbVarint(9, 1), pbStr(spotifyTrackLanguageField, "ja"), pbStr(spotifyTrackLanguageField, "en")
+	ids := make([]string, 4)
+	for i := range ids {
+		ids[i], _ = testSpotifyID(i + 1)
+	}
+	for acct, vals := range map[string]map[int]string{
+		"a-user": {0: rec(ja), 1: rec(explicitField), 2: rec(pbStr(2, "歌"))},
+		"b-user": {0: rec(en, explicitField), 1: rec(en), 2: rec(en)},
+	} {
+		dir := filepath.Join(root, acct, "primary.ldb")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		var entries []testLDBEntry
+		for i, v := range vals {
+			entries = append(entries, testLDBEntry{key: string(spotifyXmetaKey(spotifyTrackKind, ids[i])), seq: uint64(i + 1), value: v})
+		}
+		testWriteTable(t, filepath.Join(dir, "000001.ldb"), entries, 2, true)
+	}
+	resetSpotifyISRCCache(t, root)
+	var vs []songVariant
+	for _, id := range ids {
+		vs = append(vs, songTestVariant("A|"+id+"|X", enrichEntry{SpotifyTrackID: id}, nil))
+	}
+	languagesOf, explicit := spotifyFactsForVariants(vs)
+	for i, want := range []struct {
+		lang     string
+		explicit bool
+	}{{"ja", true}, {"en", true}, {"en", false}, {"", false}} {
+		if got := strings.Join(languagesOf(ids[i]), ","); got != want.lang || explicit(ids[i]) != want.explicit {
+			t.Errorf("#%d 语言 %q 删减标记 %v,应为 %+v", i, got, explicit(ids[i]), want)
+		}
+	}
+}
+
 // 建表时按写法的 Spotify 曲目 id 读本机元数据:标了 explicit 的才算。
 func TestSpotifyExplicitForVariants(t *testing.T) {
 	newTestSpotifyEnv(t, testSpotifyState([][]int{{1}}, 1), testSpotifyMetas(1, 2))
@@ -98,7 +139,7 @@ func TestSpotifyExplicitForVariants(t *testing.T) {
 		songTestVariant("A|1|X", enrichEntry{SpotifyTrackID: id1}, nil),
 		songTestVariant("A|2|X", enrichEntry{SpotifyTrackID: id2}, nil),
 	}
-	explicit := spotifyExplicitForVariants(vs)
+	_, explicit := spotifyFactsForVariants(vs)
 	if explicit(id1) || !explicit(id2) {
 		t.Errorf("id1=%v id2=%v", explicit(id1), explicit(id2))
 	}
@@ -126,8 +167,8 @@ func TestSpotifyExplicitWiring(t *testing.T) {
 		}
 		return string(b)
 	}
-	if !strings.Contains(read("songentityincremental.go"), "attachSpotifyExplicit(vs, spotifyExplicitForVariants(vs))") ||
-		!strings.Contains(read("songentitycli.go"), "attachSpotifyExplicit(variants, spotifyExplicitForVariants(variants))") {
+	if !strings.Contains(read("songentityincremental.go"), "attachSpotifyExplicit(vs, explicit)") ||
+		!strings.Contains(read("songentitycli.go"), "attachSpotifyExplicit(variants, explicit)") {
 		t.Error("两处都挂")
 	}
 }

@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
@@ -489,7 +488,7 @@ func kanaBodyLines(lrc string) []string {
 	return out
 }
 
-var kanaLRCTimeTag = regexp.MustCompile(`\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]`)
+var kanaLRCTimeTag = lazyRE(`\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]`)
 
 // toHiragana 把片假名转成平假名(长音符「ー」等其余字符不动)。
 func toHiragana(s string) string {

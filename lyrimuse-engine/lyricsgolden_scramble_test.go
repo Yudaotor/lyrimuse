@@ -64,10 +64,9 @@ func goldenHanPool() []rune {
 
 func buildGoldenHanPool() []rune {
 	forbidden := map[rune]bool{}
-	for k, v := range t2sCharMap {
-		for _, r := range k + v {
-			forbidden[r] = true
-		}
+	for _, p := range t2sCharMap {
+		forbidden[p.from] = true
+		forbidden[p.to] = true
 	}
 	for k, v := range t2sPhraseMap {
 		for _, r := range k + v {

@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"log"
-	"regexp"
 	"strings"
 	"unicode"
 )
@@ -75,7 +74,7 @@ func translationTitleHead(artist, title string) string {
 }
 
 // translationTailNotes:「 - 」后面出现就说明那一段不是译名,而是版本、出处或这一轨在作品里的位置。
-var translationTailNotes = regexp.MustCompile(`(?i)\b(?:feat|ft|featuring|with|from|theme|ost|soundtrack|cover|official|video|audio|lyrics?|mv|intro|outro|interlude|prelude|overture|reprise|coda|medley|remaster(?:ed)?|bonus|single|explicit|clean|version|ver|instrumental|inst|karaoke|tv|size|edit|mix|remix|live|demo|acoustic)\b`)
+var translationTailNotes = lazyRE(`(?i)\b(?:feat|ft|featuring|with|from|theme|ost|soundtrack|cover|official|video|audio|lyrics?|mv|intro|outro|interlude|prelude|overture|reprise|coda|medley|remaster(?:ed)?|bonus|single|explicit|clean|version|ver|instrumental|inst|karaoke|tv|size|edit|mix|remix|live|demo|acoustic)\b`)
 
 // artistTitleTailHead:「地上の星 / 中島みゆき」这种在歌名后面接「 / 歌手」的,返回前一段;最后一个「 / 」后面那段要跟
 // 播放器报的歌手 normLoose 全等,否则返回空串(「A / B」这类串烧曲名不动)。

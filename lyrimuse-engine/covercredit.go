@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"log"
-	"regexp"
 	"strings"
 )
 
@@ -17,9 +16,9 @@ var coverBracketPairs = [][2]string{{"(", ")"}, {"[", "]"}, {"（", "）"}, {"�
 
 var (
 	// 括号内的翻唱者署名:「Cover by X」「Covered by: X」。
-	coverPerformerInner = regexp.MustCompile(`(?i)^cover(?:ed)?\s+by(?:\s*[:：]\s*|\s+)(\S.*)$`)
+	coverPerformerInner = lazyRE(`(?i)^cover(?:ed)?\s+by(?:\s*[:：]\s*|\s+)(\S.*)$`)
 	// 不带括号、跟在曲名后面的翻唱者署名:「Song Covered by X」。前面必须有曲名。
-	coverPerformerBare = regexp.MustCompile(`(?i)^(.*\S)\s+cover(?:ed)?\s+by(?:\s*[:：]\s*|\s+)(\S.*)$`)
+	coverPerformerBare = lazyRE(`(?i)^(.*\S)\s+cover(?:ed)?\s+by(?:\s*[:：]\s*|\s+)(\S.*)$`)
 )
 
 type coverSegment struct {

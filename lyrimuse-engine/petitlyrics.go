@@ -12,7 +12,6 @@ import (
 	"math"
 	"net/http"
 	neturl "net/url"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -568,7 +567,7 @@ func petitZipLines(ms []int, text string) string {
 
 // petitAltScriptTitleRe:用户把罗马字 / 平假名 / 译文当正文上传时在歌名后面标的括号(「ヴァンパイア(romaji)」)。这种歌名
 // 过得了歌名闸,正文却不是原文。
-var petitAltScriptTitleRe = regexp.MustCompile(`(?i)[(（\[［【]\s*(romaji|roma|ローマ字|ひらがな|かな|english|translation|和訳|英訳|中文|日本語訳)[^)）\]］】]*[)）\]］】]`)
+var petitAltScriptTitleRe = lazyRE(`(?i)[(（\[［【]\s*(romaji|roma|ローマ字|ひらがな|かな|english|translation|和訳|英訳|中文|日本語訳)[^)）\]］】]*[)）\]］】]`)
 
 // petitCandidateScore 给一条搜索结果打分,越高越像本地这首;负数 = 淘汰。身份判定用跟别的源一致的函数,歌手对不上时退到
 // 三角验证。时长对得上的官方同步优先,其次是逐字。纯函数,便于单测。

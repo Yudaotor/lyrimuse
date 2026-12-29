@@ -13,7 +13,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -483,8 +482,8 @@ func lxMusicStripMetaLines(text string) string {
 }
 
 var (
-	lxMusicWordLineRe = regexp.MustCompile(`^\[(\d+):(\d+)(?:\.(\d{1,3}))?\](.*)$`)
-	lxMusicWordRe     = regexp.MustCompile(`<(\d+),(\d+)>`)
+	lxMusicWordLineRe = lazyRE(`^\[(\d+):(\d+)(?:\.(\d{1,3}))?\](.*)$`)
+	lxMusicWordRe     = lazyRE(`<(\d+),(\d+)>`)
 )
 
 // lxMusicWordsToYRC 把洛雪的逐字格式(`[mm:ss.xxx]<相对行首的毫秒,时长>字…`)转成 YRC:`[行始,行长](词始,词长,0)词…`,
@@ -934,7 +933,7 @@ func lxMusicCoverURL(artist, title string, durationSecs float64) string {
 }
 
 // lxMusicKuwoImageHost 是酷我那几个同时认 https 的图床(img1~img4.kuwo.cn)。
-var lxMusicKuwoImageHost = regexp.MustCompile(`^img\d\.kuwo\.cn$`)
+var lxMusicKuwoImageHost = lazyRE(`^img\d\.kuwo\.cn$`)
 
 // lxMusicHTTPSCover 把洛雪记的封面地址换成 https:各家图床逐个核过 https 下同一路径给的是同一张图;img1.kwcdn.kuwo.cn
 // 不认 https,同一路径在 img1.kuwo.cn 上是同一张(字节一致)。咪咕记的多是不带主机的「/data/oss/…」,补成 d.musicapp.migu.cn。

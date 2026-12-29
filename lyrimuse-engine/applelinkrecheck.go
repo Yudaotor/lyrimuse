@@ -8,7 +8,6 @@ import (
 	"log"
 	"math"
 	"net/http"
-	"regexp"
 	"strings"
 	"time"
 )
@@ -35,7 +34,7 @@ const (
 )
 
 // apple_music_url 形如 https://music.apple.com/us/album/<名>/<专辑 ID>?i=<曲目 ID>&uo=4
-var appleTrackURLRe = regexp.MustCompile(`music\.apple\.com/([a-z]{2})/[^?#]*\?(?:[^#]*&)?i=(\d+)`)
+var appleTrackURLRe = lazyRE(`music\.apple\.com/([a-z]{2})/[^?#]*\?(?:[^#]*&)?i=(\d+)`)
 
 // appleTrackURLParts 从 apple_music_url 取商店区和曲目 ID。不是曲目页返回空串。纯函数。
 func appleTrackURLParts(u string) (country, trackID string) {
@@ -46,7 +45,7 @@ func appleTrackURLParts(u string) (country, trackID string) {
 	return m[1], m[2]
 }
 
-var enrichKeyDurationVariantRe = regexp.MustCompile(`~dur\d+$`)
+var enrichKeyDurationVariantRe = lazyRE(`~dur\d+$`)
 
 type appleLinkRecheckItem struct {
 	key, url, artist, title, album, country, trackID string

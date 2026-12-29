@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -137,8 +136,8 @@ func anyListenSplitLyric(raw string) (plain, trans, roma, word string) {
 }
 
 var (
-	anyListenWordLineRe = regexp.MustCompile(`^\[(\d+):(\d+)(?:\.(\d{1,3}))?\](.*)$`)
-	anyListenWordMarkRe = regexp.MustCompile(`<(\d+),(\d+)>`)
+	anyListenWordLineRe = lazyRE(`^\[(\d+):(\d+)(?:\.(\d{1,3}))?\](.*)$`)
+	anyListenWordMarkRe = lazyRE(`<(\d+),(\d+)>`)
 )
 
 // anyListenWordsToYRC 把 any-listen 逐字版(`[mm:ss.xxx]<相对行首的毫秒,时长>字…`)转成 YRC:

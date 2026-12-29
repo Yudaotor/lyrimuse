@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"strings"
 	"unicode"
 )
@@ -46,17 +45,17 @@ func lastfmCatalogNameKey(name string) string {
 }
 
 // 尾部括号(半角/全角/方括号/方头括号)。只看结尾:中段的括号更可能是名字本身的一部分。
-var catalogSubtitleTrailingRe = regexp.MustCompile(`\s*[（(\[【]([^）)\]】]*)[）)\]】]\s*$`)
+var catalogSubtitleTrailingRe = lazyRE(`\s*[（(\[【]([^）)\]】]*)[）)\]】]\s*$`)
 
 var (
 	// 再版/发行标签:同一份录音在不同版本专辑、不同分级下的收录标记。
 	// 地区/渠道限定词是白名单而不是 `\w+` —— `(Live Bonus Track)` 那种带版本信息的必须挡住。
-	catalogNoiseRemasterRe = regexp.MustCompile(`^(\d{4}\s+)?remaster(ed)?(\s+\d{4})?(\s+version)?$`)
-	catalogNoiseBonusRe    = regexp.MustCompile(`^((japan(ese)?|jp|us|uk|eu|international|digital|itunes|deluxe(\s+edition)?|cd|hidden)\s+)?bonus(\s+track)?(\s+version)?$`)
-	catalogNoiseExplicitRe = regexp.MustCompile(`^explicit(\s+version)?$`)
+	catalogNoiseRemasterRe = lazyRE(`^(\d{4}\s+)?remaster(ed)?(\s+\d{4})?(\s+version)?$`)
+	catalogNoiseBonusRe    = lazyRE(`^((japan(ese)?|jp|us|uk|eu|international|digital|itunes|deluxe(\s+edition)?|cd|hidden)\s+)?bonus(\s+track)?(\s+version)?$`)
+	catalogNoiseExplicitRe = lazyRE(`^explicit(\s+version)?$`)
 )
 
-var catalogAmbientSoundsRe = regexp.MustCompile(`\bsounds\b`)
+var catalogAmbientSoundsRe = lazyRE(`\bsounds\b`)
 
 // 客串署名前缀。 前缀后必须跟点或空格、且署名非空 —— 这道守卫挡的是
 // `(Feathers)` / `(Without You)` / `(Within Temptation)` 这类只是巧合同头的词组。

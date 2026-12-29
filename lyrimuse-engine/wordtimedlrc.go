@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,11 +13,11 @@ import (
 // 见 09 章决策 331。
 
 var (
-	wordTimedLeadingTagRe = regexp.MustCompile(`^(?:\s*\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\])+`)
-	wordTimedTagRe        = regexp.MustCompile(`<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>|\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]`)
+	wordTimedLeadingTagRe = lazyRE(`^(?:\s*\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\])+`)
+	wordTimedTagRe        = lazyRE(`<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>|\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]`)
 	// wordTimedHintRe:正文中间出现时间标记(尖括号的,或者前面是字而不是另一个时间戳的方括号)。逐行 LRC 一处都没有。
 	// 方括号那一支只在同一行里找([ \t]*,不跨换行):跨行的话上一行以字结尾、下一行以时间戳开头的普通 LRC 全会命中。
-	wordTimedHintRe = regexp.MustCompile(`<\d{1,3}:\d|[^\]\s][ \t]*\[\d{1,3}:\d`)
+	wordTimedHintRe = lazyRE(`<\d{1,3}:\d|[^\]\s][ \t]*\[\d{1,3}:\d`)
 )
 
 // wordTimedTailCapMs:最后一个词没有结束时间、整行没有逐字时,延到下一行起点,最多这么长。

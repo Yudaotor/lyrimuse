@@ -3,9 +3,11 @@ package main
 import (
 	"bytes"
 	"encoding/binary"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -318,6 +320,66 @@ func TestLDBGetFollowsSpotifyKeyOrder(t *testing.T) {
 	}
 }
 
+// 一个 key 只在范围含着它的那个表文件里找:首尾两个 key 都算在内;文件换过(大小或时间变了)范围重读;认不出排序规则的库不筛。
+func TestLDBTableRangeFilter(t *testing.T) {
+	keys := testGreenbaseKeys()
+	dir := t.TempDir()
+	testWriteManifest(t, dir, "greenbase.KeyComparator")
+	write := func(name string, ks []string, seq int) {
+		var entries []testLDBEntry
+		for i, k := range ks {
+			entries = append(entries, testLDBEntry{key: k, seq: uint64(seq + i), value: name + k})
+		}
+		testWriteTableInOrder(t, filepath.Join(dir, name), entries, 2, true)
+	}
+	mid := len(keys) / 2
+	write("000001.ldb", keys[:mid], 1)
+	write("000002.ldb", keys[mid:], 100)
+	var all [][]byte
+	for _, k := range keys {
+		all = append(all, []byte(k))
+	}
+	inTable := func(name string) []string {
+		ents, err := os.ReadDir(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range ents {
+			if e.Name() == name {
+				var out []string
+				for _, k := range ldbKeysInTable(filepath.Join(dir, name), e, all, ldbGreenbaseCompare) {
+					out = append(out, string(k))
+				}
+				return out
+			}
+		}
+		t.Fatalf("没有 %s", name)
+		return nil
+	}
+	if got := inTable("000001.ldb"); !slices.Equal(got, keys[:mid]) {
+		t.Errorf("第一个表筛出 %q", got)
+	}
+	if got := inTable("000002.ldb"); !slices.Equal(got, keys[mid:]) {
+		t.Errorf("第二个表筛出 %q", got)
+	}
+	for i, k := range keys {
+		want := "000001.ldb" + k
+		if i >= mid {
+			want = "000002.ldb" + k
+		}
+		if got := ldbGet(dir, [][]byte{[]byte(k)}); string(got[k]) != want {
+			t.Errorf("%q 得到 %q", k, got[k])
+		}
+	}
+	write("000001.ldb", keys, 200)
+	if got := inTable("000001.ldb"); !slices.Equal(got, keys) {
+		t.Errorf("文件换过之后筛出 %q", got)
+	}
+	if got := ldbGet(dir, all); len(got) != len(keys) || string(got[keys[mid]]) != "000001.ldb"+keys[mid] {
+		t.Errorf("换过的文件要按新内容查: %d 条", len(got))
+	}
+}
+
 func TestLDBGreenbaseCompare(t *testing.T) {
 	keys := testGreenbaseKeys()
 	sign := func(n int) int { return min(1, max(-1, n)) }
@@ -347,7 +409,11 @@ func TestLDBComparatorName(t *testing.T) {
 		if got := ldbComparatorName(dir); got != name {
 			t.Errorf("得到 %q,期望 %q", got, name)
 		}
-		greenbase := ldbDirCompare(dir)([]byte("!a#b#\x02ab#"), []byte("!a#b#\x01b#")) < 0
+		compare, known := ldbKnownCompare(ldbComparatorName(dir))
+		if !known {
+			t.Errorf("%s 该认得", name)
+		}
+		greenbase := compare([]byte("!a#b#\x02ab#"), []byte("!a#b#\x01b#")) < 0
 		if want := name == "greenbase.KeyComparator"; greenbase != want {
 			t.Errorf("%s:按段内容比 = %v,期望 %v", name, greenbase, want)
 		}
@@ -368,18 +434,18 @@ func TestLDBComparatorName(t *testing.T) {
 func TestSnappyDecodeCopies(t *testing.T) {
 	// "abcd" literal,然后 copy1(offset 4, len 8)→ "abcdabcd",合起来 "abcdabcdabcd"(重叠拷贝)。
 	src := []byte{12, (4 - 1) << 2, 'a', 'b', 'c', 'd', 0x01 | (8-4)<<2, 4}
-	got, err := snappyDecode(src)
+	got, err := snappyDecode(nil, src)
 	if err != nil || string(got) != "abcdabcdabcd" {
 		t.Fatalf("得到 %q, %v", got, err)
 	}
 	// copy2(offset 2, len 3)
 	src = []byte{5, (2 - 1) << 2, 'x', 'y', 0x02 | (3-1)<<2, 2, 0}
-	if got, err := snappyDecode(src); err != nil || string(got) != "xyxyx" {
+	if got, err := snappyDecode(nil, src); err != nil || string(got) != "xyxyx" {
 		t.Fatalf("copy2 得到 %q, %v", got, err)
 	}
 	// 长度对不上 / offset 越界:报错而不是 panic
 	for _, bad := range [][]byte{{9, 0, 'a'}, {4, 0x01 | 0<<2, 9}} {
-		if _, err := snappyDecode(bad); err == nil {
+		if _, err := snappyDecode(nil, bad); err == nil {
 			t.Errorf("%v 该报错", bad)
 		}
 	}
@@ -453,5 +519,62 @@ func TestLDBScannerMatchesFullScan(t *testing.T) {
 	step(".log 没了", 0, map[string]string{"a1": "古", "a2": "二", "a3": "三"})
 	if len(s.files) != 2 {
 		t.Errorf("不在的文件要忘掉: 还记着 %d 个", len(s.files))
+	}
+}
+
+// 按前缀扫只读相关的数据块,结果跟每块都解的一样:两种排序规则、各种块大小、前缀落在库头库尾、排序规则认不出。
+func TestLDBPrefixScanMatchesFullScan(t *testing.T) {
+	spotify := testGreenbaseKeys()
+	bytewise := slices.Clone(spotify)
+	slices.Sort(bytewise)
+	seg := func(s string) string { return string(binary.AppendUvarint(nil, uint64(len(s)))) + s + "#" }
+	prefixes := []string{"!cit#art#" + seg("tag"), "!pl#slc#" + seg("spotify:user:spotify"), "!pl#slc#" + seg("nope"),
+		"!xmeta#cache#" + seg("\xd2"), "!xmeta#cache#" + seg("\x2a"), "#pl#slc#items#" + seg("spotify:track:12"), "#zz#zz#zz#" + seg("a")}
+	for _, c := range []struct {
+		comparator string
+		keys       []string
+	}{{"greenbase.KeyComparator", spotify}, {"leveldb.BytewiseComparator", bytewise}, {"someone.elses.Order", spotify}} {
+		for perBlock := 1; perBlock <= len(c.keys)+1; perBlock++ {
+			dir := t.TempDir()
+			testWriteManifest(t, dir, c.comparator)
+			var entries []testLDBEntry
+			for i, k := range c.keys {
+				entries = append(entries, testLDBEntry{key: k, seq: uint64(2*i + 2), value: "新" + k}, testLDBEntry{key: k, seq: uint64(2*i + 1), value: "旧" + k})
+			}
+			testWriteTableInOrder(t, filepath.Join(dir, "000001.ldb"), entries, perBlock, perBlock%2 == 0)
+			for _, p := range prefixes {
+				got := newLDBPrefixScanner([]byte(p)).scan(dir)
+				want := ldbScan(dir, func(k []byte) bool { return bytes.HasPrefix(k, []byte(p)) })
+				if !reflect.DeepEqual(got, want) {
+					t.Fatalf("%s,每块 %d 条,前缀 %q:得到 %d 条,整扫 %d 条", c.comparator, perBlock, p, len(got), len(want))
+				}
+			}
+		}
+	}
+}
+
+// 按前缀扫真的只解相关的块:别的数据块坏了也不碰。
+func TestLDBPrefixScanSkipsOtherBlocks(t *testing.T) {
+	dir := t.TempDir()
+	testWriteManifest(t, dir, "leveldb.BytewiseComparator")
+	var entries []testLDBEntry
+	for i := range 40 {
+		entries = append(entries, testLDBEntry{key: fmt.Sprintf("k%02d#", i), seq: uint64(i + 1), value: strings.Repeat("v", 50)})
+	}
+	path := filepath.Join(dir, "000001.ldb")
+	testWriteTable(t, path, entries, 1, false)
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	st, _ := f.Stat()
+	handles, err := ldbTableIndex(f, st.Size())
+	if err != nil || len(handles) != 40 {
+		t.Fatalf("索引 %d 条,%v", len(handles), err)
+	}
+	picked := newLDBPrefixScanner([]byte("k07#")).blockPicker(dir)(handles)
+	if len(picked) != 2 || string(picked[0].sep) != "k07#" {
+		t.Errorf("挑了 %d 块,期望只有 k07 和紧跟着的那块", len(picked))
 	}
 }

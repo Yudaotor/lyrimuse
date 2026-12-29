@@ -4,7 +4,6 @@ import (
 	"context"
 	"log"
 	"net/url"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -119,7 +118,7 @@ func backfillBackgroundVocals(key, artist, title, album string, durationSecs flo
 }
 
 // yrcLineHeadRe:YRC 一行开头的 `[行始,行长]`。
-var yrcLineHeadRe = regexp.MustCompile(`^\[(\d+),\d+\]`)
+var yrcLineHeadRe = lazyRE(`^\[(\d+),\d+\]`)
 
 // backgroundAlignsWithLyrics:背景人声的每一行都能按行头挂到一行主句上(差值不超过
 // bgBackfillAlignToleranceMs)。主句行头优先取逐字轨,没有逐字时取逐行 LRC 的时间戳。

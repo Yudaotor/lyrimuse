@@ -15,7 +15,6 @@ import (
 	"net/http"
 	neturl "net/url"
 	"os"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -489,7 +488,7 @@ type mbURLRelations struct {
 	} `json:"relations"`
 }
 
-var spotifyIDPattern = regexp.MustCompile(`^[A-Za-z0-9]{22}$`)
+var spotifyIDPattern = lazyRE(`^[A-Za-z0-9]{22}$`)
 
 // spotifyIDFromURL 从 open.spotify.com/<kind>/<ID> 取 ID;不是这一类链接、或 ID 不是 22 位 base62 返回空。
 func spotifyIDFromURL(raw, kind string) string {
@@ -539,7 +538,7 @@ func mbArtistPlatformPages(ctx context.Context, mbid string) (platformArtistPage
 }
 
 // editionTail 匹配专辑名末尾一段括号(「(Deluxe)」「[2015 Remaster]」「（豪华版）」)。
-var editionTail = regexp.MustCompile(`\s*[(\[（【][^()\[\]（）【】]*[)\]）】]\s*$`)
+var editionTail = lazyRE(`\s*[(\[（【][^()\[\]（）【】]*[)\]）】]\s*$`)
 
 // platformAlbumSearchTitles 是按专辑名搜 MusicBrainz 时依次要试的写法:原样,再去掉「 - Single」「 - EP」与末尾那段
 // 再版 / 加料版括号(「Xscape (Deluxe)」在 MusicBrainz 上叫「Xscape」)。去重,不产出空串。纯函数。
@@ -692,7 +691,7 @@ type spotifyAlbumTrack struct {
 	ID    string
 }
 
-var spotifyEmbedDataRe = regexp.MustCompile(`(?s)<script id="__NEXT_DATA__" type="application/json">(.*?)</script>`)
+var spotifyEmbedDataRe = lazyRE(`(?s)<script id="__NEXT_DATA__" type="application/json">(.*?)</script>`)
 
 // parseSpotifyEmbedAlbum 从专辑嵌入页的 __NEXT_DATA__ 里取曲目表(props.pageProps.state.data.entity.trackList)。
 // 页面不是预期形状、或某一首的 uri 不是 spotify:track:<22 位 ID> 就跳过那一首。纯函数。

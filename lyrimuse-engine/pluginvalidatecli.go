@@ -210,7 +210,7 @@ var pluginProvidesFields = map[string][]string{
 }
 
 // pluginResultFieldRe:脚本自己在拼歌词结果的迹象(出现了三种正文的字段名之一)。
-var pluginResultFieldRe = regexp.MustCompile(`\b(?:words|lines|plain)\b`)
+var pluginResultFieldRe = lazyRE(`\b(?:words|lines|plain)\b`)
 
 // pluginProvidesUnbacked:清单 provides 里声明了、脚本正文(清单注释之后)里却找不到对应字段名的那几项。只是静态地找
 // 字样,所以保守:脚本里一个正文的字段名都没出现时(多半是把上游的 JSON 原样交回来)判不了,一项都不报。

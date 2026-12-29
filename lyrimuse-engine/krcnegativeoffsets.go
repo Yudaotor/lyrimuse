@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"log"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -16,7 +15,7 @@ import (
 //
 // 计时行的行始就在行首,原地换算成绝对时间(行始 + 偏移,不到 0 按 0),写成三数字词条。源头 krcToYRC 已经认负号,
 // 新解析的不会再有,所以是一次性的(水位见 startupmigration.go)。见 09 章决策 148。
-var krcNegativeOffsetTokenRe = regexp.MustCompile(`<(-\d+),(\d+),(\d+)>`)
+var krcNegativeOffsetTokenRe = lazyRE(`<(-\d+),(\d+),(\d+)>`)
 
 // repairKRCNegativeOffsets 返回修好的 YRC 与"是否真的改过"。只认 [行始,行长] 开头的计时行。
 func repairKRCNegativeOffsets(yrc string) (string, bool) {

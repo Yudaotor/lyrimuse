@@ -160,11 +160,11 @@ func (d *tailoDictSet) charReading(conv, orig rune) (string, bool) {
 			return v, true
 		}
 	}
-	if t := []rune(s2tCharMap[string(orig)]); len(t) == 1 {
+	if t, ok := s2tCharMap.get(orig); ok {
 		if v, ok := d.words[string(t)]; ok {
 			return v, true
 		}
-		if v, ok := d.chars[t[0]]; ok {
+		if v, ok := d.chars[t]; ok {
 			return v, true
 		}
 	}

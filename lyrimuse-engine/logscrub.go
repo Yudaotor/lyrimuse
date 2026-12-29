@@ -4,7 +4,6 @@ import (
 	"io"
 	"net/url"
 	"os"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -64,7 +63,7 @@ var (
 // 值那一段刻意不吃引号/空白/&/反斜杠:错误信息里的 URL 通常被包在双引号里,吃掉引号会把
 // 后面的 `: context canceled` 一起吞掉,反而看不出失败原因;slog 把 msg 里的引号转义成 `\"`,
 // 吃掉那个反斜杠会剩下一个裸引号,整行按 logfmt 就解析错了。
-var sensitiveQueryRe = regexp.MustCompile(
+var sensitiveQueryRe = lazyRE(
 	`(?i)([?&](?:sk|(?:[a-z0-9]+[_.\-])*[a-z0-9]*(?:key|token|secret|sig|sign|signature|password|passwd|pwd|auth|authorization)(?:[_.\-][a-z0-9]+)*)=)[^&\s"'\\` + "`" + `]+`)
 
 // registerSecrets 登记一批凭据明文。可以重复调用,内部累积去重。

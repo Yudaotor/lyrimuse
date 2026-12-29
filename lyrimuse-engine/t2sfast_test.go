@@ -34,8 +34,8 @@ func toSimplifiedT2SReference(s string) string {
 			continue
 		}
 		r := runes[i]
-		if repl, ok := t2sCharMap[string(r)]; ok {
-			b.WriteString(repl)
+		if repl, ok := t2sCharMap.get(r); ok {
+			b.WriteRune(repl)
 		} else if std, ok := hanVariantMap[r]; ok {
 			b.WriteRune(std)
 		} else {

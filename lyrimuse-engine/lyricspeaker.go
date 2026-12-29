@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -136,7 +135,7 @@ var lyricExactCreditLabels = func() map[string]bool {
 
 // lyricKeywordCreditRe 跟 Swift 侧 LyricsSyncEngine.creditLinePattern 逐字同一条:可选的语种前缀 + 角色词
 // (可以用和/与/及/、/&连起来好几个)+ 可选 by + 冒号。改一边必须改另一边。
-var lyricKeywordCreditRe = regexp.MustCompile(`(?i)^(所有|全部|中文|英文|韩文|日文|粤语|中|英|韩|日)?\s*` +
+var lyricKeywordCreditRe = lazyRE(`(?i)^(所有|全部|中文|英文|韩文|日文|粤语|中|英|韩|日)?\s*` +
 	`(唱片公司|发行公司|出品公司|专辑|翻译|作词|作曲|编曲|制作人|制作|监制|混音|录音|和声|吉他|贝斯|鼓|键盘|弦乐|乐器|编程|词|曲|编|唱|录|混|监|OP|SP|P\s*-\s*Line|C\s*-\s*Line|℗|©|lyrics|music|composed|produced|arranged|mixed|mastered|written)` +
 	`(\s*(和|与|及|、|/|&|＆)?\s*(唱片公司|发行公司|出品公司|专辑|翻译|作词|作曲|编曲|制作人|制作|监制|混音|录音|和声|吉他|贝斯|鼓|键盘|弦乐|乐器|编程|词|曲|编|唱|录|混|监|OP|SP|lyrics|music|composed|produced|arranged|mixed|mastered|written))*` +
 	`\s*(by\s*)?[:：]`)
@@ -166,7 +165,7 @@ var lyricCreditRoleWords = []string{
 const lyricCreditLabelSeparators = "/／、&＆·・和与及,，"
 
 // lyricEnglishRoleNounRe 同 Swift 侧 englishRoleNounPattern:双语标签拉丁尾里的角色名。
-var lyricEnglishRoleNounRe = regexp.MustCompile(`(?i)\b(producers?|composers?|lyricists?|lyrics|arrang(?:er|ement|ed)|` +
+var lyricEnglishRoleNounRe = lazyRE(`(?i)\b(producers?|composers?|lyricists?|lyrics|arrang(?:er|ement|ed)|` +
 	`engineers?|engineering|studios?|drums?|bass|guitars?|keyboards?|strings|` +
 	`vocals?|chorus|programming|mixing|mixed|mastering|mastered|recording|recorded|` +
 	`assistant|producti?on|publisher|label|orchestra|conductor|percussion|piano|` +

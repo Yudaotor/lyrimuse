@@ -10,7 +10,6 @@ import (
 	"log"
 	"net/http"
 	neturl "net/url"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -511,10 +510,10 @@ func qqSongDetailWebAt(ctx context.Context, host, mid string) (qqSongDetailRow, 
 
 // lyric_download.fcg 的应答是包在注释里的类 XML(有 `<miniversion="1" />` 这种写法,不是合法 XML),只按标签名抠 CDATA。
 var (
-	qqLyricDownloadResultRe  = regexp.MustCompile(`<result>(-?\d+)</result>`)
-	qqLyricDownloadContentRe = regexp.MustCompile(`(?s)<content(?:\s[^>]*)?><!\[CDATA\[(.*?)\]\]></content>`)
-	qqLyricDownloadTransRe   = regexp.MustCompile(`(?s)<contentts(?:\s[^>]*)?><!\[CDATA\[(.*?)\]\]></contentts>`)
-	qqLyricDownloadRomaRe    = regexp.MustCompile(`(?s)<contentroma(?:\s[^>]*)?><!\[CDATA\[(.*?)\]\]></contentroma>`)
+	qqLyricDownloadResultRe  = lazyRE(`<result>(-?\d+)</result>`)
+	qqLyricDownloadContentRe = lazyRE(`(?s)<content(?:\s[^>]*)?><!\[CDATA\[(.*?)\]\]></content>`)
+	qqLyricDownloadTransRe   = lazyRE(`(?s)<contentts(?:\s[^>]*)?><!\[CDATA\[(.*?)\]\]></contentts>`)
+	qqLyricDownloadRomaRe    = lazyRE(`(?s)<contentroma(?:\s[^>]*)?><!\[CDATA\[(.*?)\]\]></contentroma>`)
 )
 
 // qqLyricDownload 是逐字 / 译文 / 罗马音的第二条路:网页接口 lyric_download.fcg(qqWebHosts 上同路径),按数字
@@ -564,7 +563,7 @@ func qqLyricDownloadAt(ctx context.Context, host string, songID int64) (qqQRCRes
 		return qqQRCResult{}, errQQNotReached
 	}
 	qqReportAccepted(req.URL)
-	field := func(re *regexp.Regexp) string {
+	field := func(re *lazyRegexp) string {
 		if f := re.FindStringSubmatch(body); f != nil {
 			return strings.TrimSpace(f[1])
 		}

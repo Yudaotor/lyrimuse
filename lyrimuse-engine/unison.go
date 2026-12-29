@@ -10,7 +10,6 @@ import (
 	"math"
 	"net/http"
 	neturl "net/url"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -250,7 +249,7 @@ func unisonIdentityFits(l unisonLookup, d unisonData) bool {
 	return titleFits && artistFits
 }
 
-var unisonTTMLBodyDurRe = regexp.MustCompile(`<body\b[^>]*\bdur="([^"]+)"`)
+var unisonTTMLBodyDurRe = lazyRE(`<body\b[^>]*\bdur="([^"]+)"`)
 
 // unisonTTMLBodySecs:TTML 的 body 自报的时长(秒),没有为 0。
 func unisonTTMLBodySecs(ttml string) float64 {
@@ -289,7 +288,7 @@ func unisonParse(format, body string) unisonResult {
 }
 
 // unisonForeignTimingRe:正文里是字幕文件(SRT / WebVTT)的时间行,或零散的 LRC 时间标记。当纯文本收会把时间显示成歌词。
-var unisonForeignTimingRe = regexp.MustCompile(`(?m)-->|^\s*\[\d+:\d+`)
+var unisonForeignTimingRe = lazyRE(`(?m)-->|^\s*\[\d+:\d+`)
 
 // unisonBackgroundIsReading:日文歌的背景人声一栏里放的是谚文读音,不是和声。
 func unisonBackgroundIsReading(lyrics, bg string) bool {

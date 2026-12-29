@@ -6,7 +6,6 @@ import (
 	_ "image/png"  // 网易云取色缩略图有时是 PNG(content-type 却谎报 jpg)
 	"maps"
 	"math"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,8 +17,8 @@ import (
 
 // 小数部分可选:`[mm:ss]` 也是合法的 LRC 时间戳,App 的 LRCParser 同样认。要求小数的话只用这种写法的歌词
 // 整份被判成「没有时间戳」,重挂、平移、曲长端点也都看不到这些行。分钟到三位:播客、听书、长混音过了 99:59 照样是时间戳。
-var lrcTimestampRe = regexp.MustCompile(`\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]`)
-var lrcTimestampCaptureRe = regexp.MustCompile(`\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]`)
+var lrcTimestampRe = lazyRE(`\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]`)
+var lrcTimestampCaptureRe = lazyRE(`\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]`)
 
 // isTimedLRC reports whether s is genuinely逐行加了时间戳的 LRC 歌词，而不是网易云/
 // QQ 音乐偶尔返回的"纯文本歌词"——后者可能带 [Verse 1]/[Chorus] 这类段落标签,或者只有
@@ -137,7 +136,7 @@ func isProbablyWrongLanguageLyrics(localArtist, localTitle, candidateArtist, lyr
 // creditLineRe 匹配"作词/作曲/编曲/制作人/演唱/混音/录音: xxx"或英文对应写法开头的行——
 // 要求出现在行首(去掉时间戳、trim 空白之后),不匹配"作词"这类词恰好出现在正文歌词句子
 // 中间的情况(那种情况极罕见,但宁可放过也不误杀真歌词)。
-var creditLineRe = regexp.MustCompile(`(?i)^(作词|作曲|编曲|制作人|演唱|混音|录音|lyrics by|composed by|written by|produced by|arranged by)\s*[:：]`)
+var creditLineRe = lazyRE(`(?i)^(作词|作曲|编曲|制作人|演唱|混音|录音|lyrics by|composed by|written by|produced by|arranged by)\s*[:：]`)
 
 // genericHanCreditLineRe 是 creditLineRe 的结构化补充:网易云对
 // 纯音乐/配乐类曲目偶尔会把完整制作人员名单当"歌词"返回,每行都带真实时间戳(能通过
@@ -146,7 +145,7 @@ var creditLineRe = regexp.MustCompile(`(?i)^(作词|作曲|编曲|制作人|演�
 // 结构本身——不管标签具体是什么词,只要是 1~8 个汉字紧跟冒号,大概率就是"角色: 姓名"这种
 // 职员表格式,不是真正在唱的歌词正文(真歌词句子极少长这个形状)。故意只匹配汉字标签(不
 // 含数字/字母),避免误伤"1、2、3："这类真歌词里可能出现的编号或场景标签。
-var genericHanCreditLineRe = regexp.MustCompile(`^\p{Han}{1,8}[:：]`)
+var genericHanCreditLineRe = lazyRE(`^\p{Han}{1,8}[:：]`)
 
 // isCreditLine 判断去掉时间戳/trim 过的一行文本是不是"角色: 人名"这种职员表格式——
 // creditLineRe(手工枚举的中英文关键词)和 genericHanCreditLineRe(结构化兜底)两条规则
@@ -163,34 +162,34 @@ func isCreditLine(text string) bool {
 // genericHanCreditLineRe 要求汉字**紧跟**冒号,`人声 : 甲`、`母带 : 乙`、`鼓 : 丙` 全部漏过;
 // creditLineRe 的词表是中英文角色名,认不得拉丁字母的版权方标签。两种都会以"整行拉丁字母
 // 比汉字多"的形态被 dominantScript 判成外语行,也都会被 lastLRCTimestampSecs 当成曲末。
-var spacedHanCreditLineRe = regexp.MustCompile(`^\p{Han}{1,8}[\s\x{3000}]+[:：]`)
+var spacedHanCreditLineRe = lazyRE(`^\p{Han}{1,8}[\s\x{3000}]+[:：]`)
 
 // 版权方标签只枚举这四个缩写,别放开成"任意短拉丁串 + 冒号":真歌词里 `Oh :` `I :` 这种
 // 形状出得来,枚举法在这里比结构判定安全。
-var copyrightLabelRe = regexp.MustCompile(`(?i)^(OP|SP|OA|SA)[\s\x{3000}]*[:：]`)
+var copyrightLabelRe = lazyRE(`(?i)^(OP|SP|OA|SA)[\s\x{3000}]*[:：]`)
 
 // 中文职务后面紧跟英文职务再冒号:`作曲Composer : 甲`、`母带工程师 Mastering Engineer : 乙`、
 // `编曲 & 制作Arrangers & Producers：丙`(网易云纯音乐占位前面的职员表常这么写)。上面两条都要求汉字之后直接是冒号或空白加冒号,
 // 认不出。英文那段只认字母、空白和 & / . ' ( ) -,冒号前最多 60 个字符,至少两个字母(`A&R` 算):只有一个字母的是
 // 句中插进来的演唱者标签(`一句歌词 G：下一句`),别放宽成一个。只进宽松版,见 09 章决策 235。
-var bilingualCreditLabelRe = regexp.MustCompile(`^\p{Han}{1,8}(?:[\s\x{3000}]*[&/、][\s\x{3000}]*\p{Han}{1,8})*[\s\x{3000}]*[A-Za-z][\s&/.'()\-]*[A-Za-z][A-Za-z\s&/.'()\-]{0,60}[:：]`)
+var bilingualCreditLabelRe = lazyRE(`^\p{Han}{1,8}(?:[\s\x{3000}]*[&/、][\s\x{3000}]*\p{Han}{1,8})*[\s\x{3000}]*[A-Za-z][\s&/.'()\-]*[A-Za-z][A-Za-z\s&/.'()\-]{0,60}[:：]`)
 
 // 下面几种排版只在判「整份只有署名」时认(isCreditTableLine),不进 isRelaxedCreditLine:打分里「哪几行算正文」的口径不动。
 //
 // 几个中文职务用 / & 、 连写再冒号:`作曲/编曲 : 甲`、`立体声/杜比全景声混音工程师：乙`。单个职务最长 10 个字。
-var joinedHanCreditLabelRe = regexp.MustCompile(`^\p{Han}{1,10}(?:[\s\x{3000}]*[&/、][\s\x{3000}]*\p{Han}{1,10})+[\s\x{3000}]*[:：]`)
+var joinedHanCreditLabelRe = lazyRE(`^\p{Han}{1,10}(?:[\s\x{3000}]*[&/、][\s\x{3000}]*\p{Han}{1,10})+[\s\x{3000}]*[:：]`)
 
 // 中文职务加英文职务、用竖线隔开人名:`作曲 Music｜甲`、`錄音工程師 Recording Engineer｜乙`。英文那段必须有,
 // 只有中文加竖线的不认。
-var barCreditLabelRe = regexp.MustCompile(`^\p{Han}{1,10}[\s\x{3000}]*[A-Za-z][A-Za-z\s&/.'()\-]{0,60}[A-Za-z][\s\x{3000}]*[｜|]`)
+var barCreditLabelRe = lazyRE(`^\p{Han}{1,10}[\s\x{3000}]*[A-Za-z][A-Za-z\s&/.'()\-]{0,60}[A-Za-z][\s\x{3000}]*[｜|]`)
 
 // 中文职务最长到 10 个字,可带英文职务,冒号前可有空格:`母带后期处理工程师Mastering Engineer：甲`、`母带后期处理录音室：乙`。
 // 宽松版那几条只认到 8 个字。
-var longHanCreditLabelRe = regexp.MustCompile(`^\p{Han}{1,10}(?:[\s\x{3000}]*[A-Za-z][A-Za-z\s&/.'()\-]{0,60}[A-Za-z])?[\s\x{3000}]*[:：]`)
+var longHanCreditLabelRe = lazyRE(`^\p{Han}{1,10}(?:[\s\x{3000}]*[A-Za-z][A-Za-z\s&/.'()\-]{0,60}[A-Za-z])?[\s\x{3000}]*[:：]`)
 
 // 英文职务加冒号:`Keyboard：甲`、`Recording Engineers：乙`、`Sitar : 丙`。真歌词里也长得出这个形状(`Oh : …`),
 // 所以只在同一份里已有至少 creditTableAnchorLines 行别的署名时才算(isCreditOnlyLRC)。
-var latinCreditLabelRe = regexp.MustCompile(`^[A-Za-z][A-Za-z\s&/.'()\-]{0,40}[\s\x{3000}]*[:：][\s\x{3000}]*\S`)
+var latinCreditLabelRe = lazyRE(`^[A-Za-z][A-Za-z\s&/.'()\-]{0,40}[\s\x{3000}]*[:：][\s\x{3000}]*\S`)
 
 // creditTableAnchorLines:英文职务行要算署名,同一份里先得有这么多行别的署名。
 const creditTableAnchorLines = 3
@@ -2048,7 +2047,7 @@ func lyricRecordingTriangleMatchesGuarded(candTitle, candAlbum, candArtist strin
 // 收进来会把单一乐队名错砍成半截。 这套词级切分**只用于生成检索变体**
 // (lyricPrimaryQueryArtist),不并入 isArtistCreditSep——那份 rune 级分隔符集被
 // artistMatches/防仿冒判定共用,动它会改变身份判定语义。
-var featCreditSepRe = regexp.MustCompile(`(?i)\s*[(（]?\s*\b(?:feat\.|feat\b|ft\.|ft\b|featuring\b)`)
+var featCreditSepRe = lazyRE(`(?i)\s*[(（]?\s*\b(?:feat\.|feat\b|ft\.|ft\b|featuring\b)`)
 
 // isCJKScriptRune 判断一个字符属不属于 CJK 书写系统(汉字 / 平假名 / 片假名 / 谚文)。
 // applecatalog.go 的 containsCJKScript 复用它,两处判据必须是同一份。
@@ -2685,11 +2684,11 @@ func titleFeatGuestCovered(candidateTitle, localTitle, localArtist string) bool 
 }
 
 // titleFeatWordRe:合作署名开头那个词(titleFeatCreditRe 认到的起点),去掉它剩下的是名字。
-var titleFeatWordRe = regexp.MustCompile(`(?i)^\s*(?:featuring|feat\.|feat\b|ft\.|ft\b)\s*`)
+var titleFeatWordRe = lazyRE(`(?i)^\s*(?:featuring|feat\.|feat\b|ft\.|ft\b)\s*`)
 
 // titleFeatCreditRe 认歌名里合作署名的起点:featuring / feat. / feat / ft. / ft(大小写不敏感),前面是词边界,
 // 后面跟着名字(字母、数字或汉字打头;feat. 、ft. 后面可以不空格)。feat / ft 不带点时后面不能紧跟字母,「Feather」「Lift」不算。
-var titleFeatCreditRe = regexp.MustCompile(`(?i)\b(?:featuring|feat\.|feat\b|ft\.|ft\b)\s*[\p{L}\p{N}]`)
+var titleFeatCreditRe = lazyRE(`(?i)\b(?:featuring|feat\.|feat\b|ft\.|ft\b)\s*[\p{L}\p{N}]`)
 
 // stripTitleFeatCredit 去掉歌名里合作署名起点之后的整段,返回前面那一截;找不到署名、或署名前面什么都没有
 // (歌名本身以这几个词开头)时 ok 为 false、原样返回。调用方先 stripParens:括号里的署名由它处理。
@@ -2914,7 +2913,7 @@ func canonicalVersionTag(tag string) string {
 // DJ 名字不能只认中文:用 [\p{Han}0-9.]* 会漏掉"稻香 (完整版|DJ Ray版)"
 // ——"Ray"是拉丁字母,不在那个字符类里,导致这条候选完全没被认出带 DJ 标记,原样通过。
 // 改用 \p{L}(任意 Unicode 字母,中文/拉丁/其它文字都算)才能不管 DJ 艺名用什么文字都认得出。
-var djRemixTagPattern = regexp.MustCompile(`(?i)dj[\p{L}0-9.]*版`)
+var djRemixTagPattern = lazyRE(`(?i)dj[\p{L}0-9.]*版`)
 
 // djRemixVersionTag 是 titleVersionTags/segmentVersionTags 命中 djRemixTagPattern 时
 // 写进版本限定词集合的规范化 key——双方各自认出同一个 key,versionTagsMismatch 的集合
@@ -3967,7 +3966,7 @@ func lyricTitleAccepted(candidateTitle, localTitle string) bool {
 
 // lrcMetaTagPrefixRe 认 `[ti:`/`[ar:`/`[al:`/`[by:`/`[offset:`/`[kana:` 这类字母键的 LRC 标签
 // 行开头;时间戳 `[00:01.00]` 是数字开头,不会命中。
-var lrcMetaTagPrefixRe = regexp.MustCompile(`^\[[A-Za-z_]+:`)
+var lrcMetaTagPrefixRe = lazyRE(`^\[[A-Za-z_]+:`)
 
 // isLRCMetaTagLine 判一行是不是整行都是 LRC 元数据标签(`[键:值]`,无时间戳)。只在整行以
 // `]` 收尾时才算,避免把"[kana:…]"之外任何带正文的行误判掉。
@@ -4835,6 +4834,6 @@ func lastYRCTimestampMs(yrc string) int {
 
 var (
 	// lrcLeadingTimeTagsRegex:行首连着的那一串时间戳(中间可以有空白)。
-	lrcLeadingTimeTagsRegex = regexp.MustCompile(`^(?:\s*\[\d+:\d+(?:[.:]\d+)?\])+`)
-	yrcLineTimeRegex        = regexp.MustCompile(`^\[(\d+),(\d+)\]`)
+	lrcLeadingTimeTagsRegex = lazyRE(`^(?:\s*\[\d+:\d+(?:[.:]\d+)?\])+`)
+	yrcLineTimeRegex        = lazyRE(`^\[(\d+),(\d+)\]`)
 )

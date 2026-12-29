@@ -7,7 +7,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -593,7 +592,7 @@ func applySaveEdit(e *enrichEntry, req enrichEditRequest) error {
 }
 
 // lyricLineHeadRe:一行开头的时间戳,YRC 的 [行始,行长] 或 LRC 连着的 [mm:ss.xx]。
-var lyricLineHeadRe = regexp.MustCompile(`^(?:\[\d+,\d+\]|(?:\[\d+:\d+(?:[.:]\d+)?\])+)`)
+var lyricLineHeadRe = lazyRE(`^(?:\[\d+,\d+\]|(?:\[\d+:\d+(?:[.:]\d+)?\])+)`)
 
 // sameLineHeads:两份正文逐行比,行数一样、每行开头的时间戳一样(没有时间戳的行整行一样)—— 只改了字。
 func sameLineHeads(a, b string) bool {

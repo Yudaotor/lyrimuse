@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	neturl "net/url"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -39,9 +38,9 @@ const kuwoLrcxKey = "yeelion"
 
 var (
 	kuwoLrcxBases       = []string{"https://mlyric.kuwo.cn", "http://mlyric.kuwo.cn"}
-	kuwoLrcxHeaderRe    = regexp.MustCompile(`^\[kuwo:(\d+)`)
-	kuwoLrcxLineRe      = regexp.MustCompile(`^\[(\d{1,3}):(\d{2})\.(\d{1,3})\](.*)$`)
-	kuwoLrcxWordTimeRe  = regexp.MustCompile(`<(-?\d+),(-?\d+)(?:,-?\d+)?>`)
+	kuwoLrcxHeaderRe    = lazyRE(`^\[kuwo:(\d+)`)
+	kuwoLrcxLineRe      = lazyRE(`^\[(\d{1,3}):(\d{2})\.(\d{1,3})\](.*)$`)
+	kuwoLrcxWordTimeRe  = lazyRE(`<(-?\d+),(-?\d+)(?:,-?\d+)?>`)
 	kuwoLrcxBodyMaxSize = int64(512 << 10)
 )
 

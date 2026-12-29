@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"strings"
 	"unicode"
 )
@@ -49,14 +48,14 @@ func looksLikeTranslationHeaderLine(text, title, artist, tagTitle, tagArtist str
 
 // translationHanCreditRe:「角色 : 姓名」里角色是汉字、可以用 / 、 & 串几个角色、最长 16 个字
 // (「鼓共同监制/录音师：」「母带后期处理工程师：」)。genericHanCreditLineRe 只认 1~8 个汉字、中间不带分隔。
-var translationHanCreditRe = regexp.MustCompile(`^[\p{Han}/、&＆]{1,16}[\s\x{3000}]*[:：]`)
+var translationHanCreditRe = lazyRE(`^[\p{Han}/、&＆]{1,16}[\s\x{3000}]*[:：]`)
 
 // translationLatinCreditRe:英文职员表(「Mastering Engineer: Dale Becker，」「Vocal Producer:」)。
 // 角色词枚举,不放开成"任意拉丁词 + 冒号":`Oh :` `Baby:` 这种形状在真歌词里出得来。
-var translationLatinCreditRe = regexp.MustCompile(`(?i)^(?:[a-z&.]+\s+){0,3}(?:engineers?|producers?|mastering|mastered|mixing|mixed|mix|recording|recorded|arrangers?|arrangement|composers?|lyricists?|programming|programmed|vocals?|guitars?|bass|drums|keyboards?|piano|strings|a&r|publishers?)(?:\s+by)?\s*[:：]`)
+var translationLatinCreditRe = lazyRE(`(?i)^(?:[a-z&.]+\s+){0,3}(?:engineers?|producers?|mastering|mastered|mixing|mixed|mix|recording|recorded|arrangers?|arrangement|composers?|lyricists?|programming|programmed|vocals?|guitars?|bass|drums|keyboards?|piano|strings|a&r|publishers?)(?:\s+by)?\s*[:：]`)
 
 // translationVocableRe 一个拟声词(Oh / Ooh / Woo / Wu / Yeah / La / Na / Doo / Hey / Whoa / Mm ……)。
-var translationVocableRe = regexp.MustCompile(`^(?:o+h*|w+o+h*|w+u+|w+h+o+a+h*|y+e+a*h*|y+a+y*|l+a+|n+a+|d+a+|d+o{2,}|h+e+y+|h+a+|a+h+|u+h+|m{2,}|h+m+|w+o+w+|h+o+|e+h+)$`)
+var translationVocableRe = lazyRE(`^(?:o+h*|w+o+h*|w+u+|w+h+o+a+h*|y+e+a*h*|y+a+y*|l+a+|n+a+|d+a+|d+o{2,}|h+e+y+|h+a+|a+h+|u+h+|m{2,}|h+m+|w+o+w+|h+o+|e+h+)$`)
 
 // lowerLetterWords 按非字母切词、转小写。
 func lowerLetterWords(text string) []string {

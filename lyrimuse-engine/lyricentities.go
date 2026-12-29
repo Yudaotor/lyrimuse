@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"html"
 	"log"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -39,7 +38,7 @@ import (
 // 文件导回来的正文分不出解没解过(有的导出时已经解过,更老的没解过),只解一层的话每重跑一次就多解一层。
 // 代价:正文里本来就写着实体文字的(歌词里写 `&lt;3`)也会被解成字符,歌词里几乎碰不到。源头多重转义的
 // (`&amp;apos;`)解到底正是想要的 `'`。
-var lyricEntityRe = regexp.MustCompile(`&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});`)
+var lyricEntityRe = lazyRE(`&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});`)
 
 // decodeLyricEntities 把一段歌词文本里的字符实体还原成字符。没有 `&` 的文本零分配直接返回
 // (全库 99.7% 的歌词走这条早退)。

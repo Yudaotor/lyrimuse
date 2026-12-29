@@ -13,7 +13,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -58,7 +57,7 @@ var (
 )
 
 // podcastEpisodeIDPattern 是「播客」的单集商店 id;Spotify 的单集 ID 是 22 位(spotifyEpisodeIDPattern),两种长度不重叠。
-var podcastEpisodeIDPattern = regexp.MustCompile(`^[0-9]{1,20}$`)
+var podcastEpisodeIDPattern = lazyRE(`^[0-9]{1,20}$`)
 
 // applePodcastsTranscriptDir 是「播客」放文字稿资源的目录;没授权时为 ""。
 func applePodcastsTranscriptDir() string {

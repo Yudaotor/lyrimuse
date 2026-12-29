@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"strings"
 )
 
@@ -44,7 +43,7 @@ func dashTailHead(name string) string {
 }
 
 // promoTitleTailRe:宣传尾段的标志词 ——「主題曲」「插曲」「片尾曲」「宣傳曲」这一族。
-var promoTitleTailRe = regexp.MustCompile(`(?:主題|主题|插|片尾|片頭|片头|宣傳|宣传|推廣|推广|印象|概念|廣告|广告|代言|應援|应援|形象|單元|单元)曲`)
+var promoTitleTailRe = lazyRE(`(?:主題|主题|插|片尾|片頭|片头|宣傳|宣传|推廣|推广|印象|概念|廣告|广告|代言|應援|应援|形象|單元|单元)曲`)
 
 // withoutPromoTitleTail 去掉最后一个「 - 」后面的宣传尾段(「X - 電影《Y》主題曲」→「X」),只认带
 // promoTitleTailRe 标志词、不止标志词本身、也没有版本词(titleVersionTags)的尾段,别的原样返回。见 09 章决策 189。

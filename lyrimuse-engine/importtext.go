@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf16"
@@ -46,12 +45,12 @@ func decodeUTF16(b []byte, bigEndian bool) []byte {
 
 var (
 	// importLeadingTagsRe:行首连着的方括号标签(时间戳、[offset:] 这类),数有没有歌词字的时候去掉。
-	importLeadingTagsRe = regexp.MustCompile(`^(?:\s*\[[^\]]*\])+`)
+	importLeadingTagsRe = lazyRE(`^(?:\s*\[[^\]]*\])+`)
 	// importLyricsXExtraRe:LyricsX 的附加行,`[时间][tr:语言]译文` 或 `[时间][tt]<偏移,字位>…<行长>`。
-	importLyricsXExtraRe = regexp.MustCompile(`^\s*\[(\d+):(\d+)(?:[.:](\d{1,3}))?\]\[(tr:[^\]]*|tt)\](.*)$`)
-	importLyricsXMainRe  = regexp.MustCompile(`^\s*\[(\d+):(\d+)(?:[.:](\d{1,3}))?\](.*)$`)
-	importLyricsXWordRe  = regexp.MustCompile(`<(\d+),(\d+)>`)
-	importLyricsXEndRe   = regexp.MustCompile(`<(\d+)>\s*$`)
+	importLyricsXExtraRe = lazyRE(`^\s*\[(\d+):(\d+)(?:[.:](\d{1,3}))?\]\[(tr:[^\]]*|tt)\](.*)$`)
+	importLyricsXMainRe  = lazyRE(`^\s*\[(\d+):(\d+)(?:[.:](\d{1,3}))?\](.*)$`)
+	importLyricsXWordRe  = lazyRE(`<(\d+),(\d+)>`)
+	importLyricsXEndRe   = lazyRE(`<(\d+)>\s*$`)
 )
 
 // importHasLyricText:有没有一行真的歌词字(去掉行首的时间戳和标签之后不是空的)。只有标签、只有时间戳的文件不算。

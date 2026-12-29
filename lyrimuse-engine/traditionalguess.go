@@ -72,14 +72,11 @@ func (w traditionalWording) guessRune(r rune) string {
 	if v, ok := w.chars[r]; ok {
 		return string(v)
 	}
-	t := string(r)
-	if v, ok := s2tCharMap[t]; ok {
-		t = v
+	if v, ok := s2tCharMap.get(r); ok {
+		r = v
 	}
-	return strings.Map(func(c rune) rune {
-		if v, ok := traditionalCommonGlyphs[c]; ok {
-			return v
-		}
-		return c
-	}, t)
+	if v, ok := traditionalCommonGlyphs[r]; ok {
+		r = v
+	}
+	return string(r)
 }

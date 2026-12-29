@@ -9,8 +9,10 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -41,7 +43,7 @@ import (
 //
 // ## 排序规则
 //
-// 二分索引块、在块里提前收住,都得按写这个库的程序的次序比 key。规则的名字在 MANIFEST 开头(见 ldbDirCompare):
+// 二分索引块、在块里提前收住,都得按写这个库的程序的次序比 key。规则的名字在 MANIFEST 开头(见 ldbKnownCompare):
 // 多数库按字节序,Spotify 的 primary.ldb 用它自己的 greenbase.KeyComparator(见 ldbGreenbaseCompare)。
 //
 // 格式依据:LevelDB 的 table_format.md / log_format.md;Snappy 的 format_description.txt。
@@ -74,7 +76,7 @@ func ldbGet(dir string, keys [][]byte) map[string][]byte {
 	if err != nil {
 		return nil
 	}
-	compare := ldbDirCompare(dir)
+	compare, known := ldbKnownCompare(ldbComparatorName(dir))
 	sort.Slice(sorted, func(i, j int) bool { return compare(sorted[i], sorted[j]) < 0 })
 	best := map[string]ldbValue{}
 	keep := func(k []byte, v ldbValue) {
@@ -87,8 +89,15 @@ func ldbGet(dir string, keys [][]byte) map[string][]byte {
 		path := filepath.Join(dir, name)
 		switch {
 		case ldbIsTable(name):
+			in := sorted
+			if known {
+				in = ldbKeysInTable(path, e, sorted, compare)
+			}
+			if len(in) == 0 {
+				continue
+			}
 			// 读失败(被合并掉 / 格式不认识)就跳过这个文件
-			_ = ldbSafely(path, func() error { return ldbTableLookup(path, sorted, compare, keep) })
+			_ = ldbSafely(path, func() error { return ldbTableLookup(path, in, compare, keep) })
 		case strings.HasSuffix(name, ".log"):
 			_ = ldbSafely(path, func() error { return ldbLogScan(path, func(k []byte) bool { return want[string(k)] }, keep) })
 		}
@@ -113,8 +122,11 @@ func ldbScan(dir string, match func([]byte) bool) map[string]ldbValue {
 // 不并发安全,调用方自己持锁。
 type ldbScanner struct {
 	match func([]byte) bool
-	files map[string]ldbScannedFile // 完整路径 → 上次扫出来的
-	reads int                       // 累计真读了几个文件,单测用
+	seek  []byte // 见 newLDBPrefixScanner;空 = 每个数据块都看
+	// reduce 非空时每条只留它给出的那部分值:扫描器常驻,整条值动辄几百字节。
+	reduce func(key string, value []byte) []byte
+	files  map[string]ldbScannedFile // 完整路径 → 上次扫出来的
+	reads  int                       // 累计真读了几个文件,单测用
 }
 
 type ldbScannedFile struct {
@@ -127,17 +139,26 @@ func newLDBScanner(match func([]byte) bool) *ldbScanner {
 	return &ldbScanner{match: match, files: map[string]ldbScannedFile{}}
 }
 
+// newLDBPrefixScanner 只要 prefix 开头的 key 时用:.ldb 只解可能含有它们的那几个数据块,别的块不读。prefix 必须是连表名带
+// 整段的写法(含段尾的 `#`),这样在 ldbKnownCompare 的两种次序里同前缀的 key 都是连着排的。
+func newLDBPrefixScanner(prefix []byte) *ldbScanner {
+	s := newLDBScanner(func(k []byte) bool { return bytes.HasPrefix(k, prefix) })
+	s.seek = bytes.Clone(prefix)
+	return s
+}
+
 func (s *ldbScanner) scan(dir string) map[string]ldbValue {
 	ents, err := os.ReadDir(dir)
 	if err != nil {
 		return nil
 	}
+	pick := s.blockPicker(dir)
 	best := map[string]ldbValue{}
 	present := make(map[string]bool, len(ents))
 	for _, e := range ents {
 		path := filepath.Join(dir, e.Name())
 		present[path] = true
-		for k, v := range s.file(path, e) {
+		for k, v := range s.file(path, e, pick) {
 			ldbKeepNewest(best, k, v)
 		}
 	}
@@ -154,8 +175,29 @@ func (s *ldbScanner) scan(dir string) map[string]ldbValue {
 	return best
 }
 
+// blockPicker 给从索引块的分隔 key 里挑数据块的函数;每块都要看时为 nil。库用的排序规则认不出时也每块都看:次序不对会漏。
+func (s *ldbScanner) blockPicker(dir string) func([]ldbIndexHandle) []ldbIndexHandle {
+	if len(s.seek) == 0 {
+		return nil
+	}
+	compare, known := ldbKnownCompare(ldbComparatorName(dir))
+	if !known {
+		return nil
+	}
+	return func(handles []ldbIndexHandle) []ldbIndexHandle {
+		// 每块的 key 都不大于自己的分隔 key、大于前一块的:从第一个分隔 key ≥ seek 的块开始,到第一个分隔 key 已经不满足
+		// match 的块(含)为止。
+		start := sort.Search(len(handles), func(i int) bool { return compare(handles[i].sep, s.seek) >= 0 })
+		end := start
+		for end < len(handles) && s.match(handles[end].sep) {
+			end++
+		}
+		return handles[start:min(end+1, len(handles))]
+	}
+}
+
 // file 给一个文件里满足 match 的条目。读失败的(被合并掉、还没写完)不记,下次再读。
-func (s *ldbScanner) file(path string, e os.DirEntry) map[string]ldbValue {
+func (s *ldbScanner) file(path string, e os.DirEntry, pick func([]ldbIndexHandle) []ldbIndexHandle) map[string]ldbValue {
 	table := ldbIsTable(e.Name())
 	if !table && !strings.HasSuffix(e.Name(), ".log") {
 		return nil
@@ -169,10 +211,16 @@ func (s *ldbScanner) file(path string, e os.DirEntry) map[string]ldbValue {
 	}
 	s.reads++
 	entries := map[string]ldbValue{}
-	keep := func(k []byte, v ldbValue) { ldbKeepNewest(entries, string(k), v) }
+	keep := func(k []byte, v ldbValue) {
+		key := string(k)
+		if s.reduce != nil && !v.deleted {
+			v.value = s.reduce(key, v.value)
+		}
+		ldbKeepNewest(entries, key, v)
+	}
 	err := ldbSafely(path, func() error {
 		if table {
-			return ldbTableScan(path, s.match, keep)
+			return ldbTableScan(path, s.match, pick, keep)
 		}
 		return ldbLogScan(path, s.match, keep)
 	})
@@ -239,25 +287,34 @@ func ldbBlockHandle(b []byte) (off, size uint64, rest []byte, ok bool) {
 //
 // 用 ReadAt 只读这一块,不把整个文件读进来:一次换歌要查二十来个 2MB 的 .ldb,整份读就是每次
 // 几十 MB 的 I/O,而实际用到的只有每个文件的尾部、索引块和命中的那一个数据块。
-func ldbReadBlock(f io.ReaderAt, fileSize int64, off, size uint64) ([]byte, error) {
+//
+// 返回的内容在 buf 里,同一个 buf 下一次再读就被盖掉。
+func ldbReadBlock(f io.ReaderAt, fileSize int64, off, size uint64, buf *ldbBlockBuf) ([]byte, error) {
 	if off+size+5 > uint64(fileSize) || size > ldbMaxFileBytes { // 块后面跟 1 字节压缩类型 + 4 字节 CRC
 		return nil, errors.New("leveldb: block out of range")
 	}
-	buf := make([]byte, size+1)
-	if _, err := f.ReadAt(buf, int64(off)); err != nil {
+	buf.raw = slices.Grow(buf.raw[:0], int(size)+1)[:size+1]
+	if _, err := f.ReadAt(buf.raw, int64(off)); err != nil {
 		return nil, err
 	}
-	raw, typ := buf[:size], buf[size]
+	raw, typ := buf.raw[:size], buf.raw[size]
 	switch typ {
 	case 0:
 		return raw, nil
 	case 1:
-		return snappyDecode(raw)
+		out, err := snappyDecode(buf.plain, raw)
+		if err == nil {
+			buf.plain = out
+		}
+		return out, err
 	}
 	return nil, errors.New("leveldb: unknown block compression")
 }
 
-// ldbBlockEntries 遍历一个块里的全部条目(key 前缀压缩,块尾是 restart 数组)。
+// ldbBlockBuf 读块用的两块缓冲(盘上原样、解压后)。一个文件几百上千块轮流用同一份。
+type ldbBlockBuf struct{ raw, plain []byte }
+
+// ldbBlockEntries 遍历一个块里的全部条目(key 前缀压缩,块尾是 restart 数组)。交给 fn 的 key 只在那一次调用里有效,要留就拷。
 func ldbBlockEntries(b []byte, fn func(key, value []byte) bool) error {
 	if len(b) < 4 {
 		return errors.New("leveldb: short block")
@@ -290,7 +347,7 @@ func ldbBlockEntries(b []byte, fn func(key, value []byte) bool) error {
 		if i > end || shared > uint64(len(key)) || nonShared > uint64(end-i) || vlen > uint64(end-i)-nonShared {
 			return errors.New("leveldb: entry out of range")
 		}
-		key = append(key[:shared:shared], b[i:i+int(nonShared)]...)
+		key = append(key[:shared], b[i:i+int(nonShared)]...)
 		i += int(nonShared)
 		value := b[i : i+int(vlen)]
 		i += int(vlen)
@@ -310,8 +367,8 @@ func ldbSplitInternalKey(ik []byte) (user []byte, seq uint64, typ byte, ok bool)
 	return ik[:len(ik)-8], tag >> 8, byte(tag & 0xff), true
 }
 
-// ldbTableScan 把一个 SSTable 的数据块逐块解开,user key 满足 match 的都交给 keep(见 ldbScan)。
-func ldbTableScan(path string, match func([]byte) bool, keep func([]byte, ldbValue)) error {
+// ldbTableScan 把一个 SSTable 的数据块逐块解开,user key 满足 match 的都交给 keep(见 ldbScan)。pick 非空时只解它挑出来的块。
+func ldbTableScan(path string, match func([]byte) bool, pick func([]ldbIndexHandle) []ldbIndexHandle, keep func([]byte, ldbValue)) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
@@ -321,9 +378,9 @@ func ldbTableScan(path string, match func([]byte) bool, keep func([]byte, ldbVal
 	if err != nil {
 		return err
 	}
-	// 每个数据块都要读:整份一次读进来,别按块(4KB)逐个发系统调用。
+	// 每个数据块都要读时整份一次读进来,别按块(4KB)逐个发系统调用。
 	var src io.ReaderAt = f
-	if st.Size() <= ldbMaxFileBytes {
+	if pick == nil && st.Size() <= ldbMaxFileBytes {
 		data := make([]byte, st.Size())
 		if _, err := io.ReadFull(f, data); err != nil {
 			return err
@@ -334,8 +391,12 @@ func ldbTableScan(path string, match func([]byte) bool, keep func([]byte, ldbVal
 	if err != nil {
 		return err
 	}
+	if pick != nil {
+		handles = pick(handles)
+	}
+	var buf ldbBlockBuf
 	for _, h := range handles {
-		blk, err := ldbReadBlock(src, st.Size(), h.off, h.size)
+		blk, err := ldbReadBlock(src, st.Size(), h.off, h.size, &buf)
 		if err != nil {
 			continue
 		}
@@ -376,17 +437,23 @@ func ldbTableIndex(f io.ReaderAt, size int64) ([]ldbIndexHandle, error) {
 	if !ok {
 		return nil, errors.New("leveldb: bad footer")
 	}
-	index, err := ldbReadBlock(f, size, ioff, isize)
+	index, err := ldbReadBlock(f, size, ioff, isize, &ldbBlockBuf{})
 	if err != nil {
 		return nil, err
 	}
-	var handles []ldbIndexHandle
+	handles := make([]ldbIndexHandle, 0, len(index)/64)
+	// 分隔 key 挨着放进 seps,不逐个分配;装不下时换一段新的,前面交出去的仍指着旧的那段。
+	seps := make([]byte, 0, len(index))
 	if err := ldbBlockEntries(index, func(k, v []byte) bool {
 		user, _, _, ok := ldbSplitInternalKey(k)
 		off, size, _, ok2 := ldbBlockHandle(v)
 		if ok && ok2 {
-			// 不用拷:ldbBlockEntries 每条 key 要么新分配、要么是上一条的前缀,给出来之后不再改写。
-			handles = append(handles, ldbIndexHandle{sep: user, off: off, size: size})
+			if len(seps)+len(user) > cap(seps) {
+				seps = make([]byte, 0, max(len(index), len(user)))
+			}
+			at := len(seps)
+			seps = append(seps, user...)
+			handles = append(handles, ldbIndexHandle{sep: seps[at:len(seps):len(seps)], off: off, size: size})
 		}
 		return true
 	}); err != nil {
@@ -397,12 +464,15 @@ func ldbTableIndex(f io.ReaderAt, size int64) ([]ldbIndexHandle, error) {
 
 // ---- 排序规则 ----
 
-// ldbDirCompare 给这个库的 key 比较函数。只认得出 Spotify 那一种,别的名字和读不到 MANIFEST 时都按字节序。
-func ldbDirCompare(dir string) func(a, b []byte) int {
-	if ldbComparatorName(dir) == "greenbase.KeyComparator" {
-		return ldbGreenbaseCompare
+// ldbKnownCompare 按排序规则的名字给比较函数;known 为 false 是认不出(按字节序比,不保证跟库里的次序一致)。
+func ldbKnownCompare(name string) (compare func(a, b []byte) int, known bool) {
+	switch name {
+	case "greenbase.KeyComparator":
+		return ldbGreenbaseCompare, true
+	case "leveldb.BytewiseComparator":
+		return bytes.Compare, true
 	}
-	return bytes.Compare
+	return bytes.Compare, false
 }
 
 // ldbComparatorName 读 CURRENT 指着的那份 MANIFEST 的开头:第一条记录的第一个字段(tag 1)就是排序规则的名字。
@@ -492,6 +562,85 @@ func ldbGreenbaseSegment(k []byte) (content, rest []byte, ok bool) {
 	return k[n:end], k[end+1:], true
 }
 
+// ldbTableRange 是一个 SSTable 的 key 范围:第一个 key 与最后一块的分隔 key(不小于表里任何 key)。size / mod 是读它时的文件属性。
+type ldbTableRange struct {
+	size        int64
+	mod         time.Time
+	first, last []byte
+}
+
+var (
+	ldbRangeMu sync.Mutex
+	ldbRanges  = map[string]ldbTableRange{} // 键是文件路径
+)
+
+// ldbRangeCap:最多记几个文件的范围,满了整份丢掉重记(合并掉的文件不逐个清)。
+const ldbRangeCap = 2048
+
+// ldbKeysInTable 从 sorted 里挑出可能在这个 SSTable 里的那一段(按 compare 的次序连着)。SSTable 写完就不再变,范围按大小和
+// 修改时间记住,范围外的文件不用打开。只在认得这个库的排序规则时能用。范围读不出来就原样交回,由查找那一步去报错跳过。
+func ldbKeysInTable(path string, e os.DirEntry, sorted [][]byte, compare func(a, b []byte) int) [][]byte {
+	info, err := e.Info()
+	if err != nil {
+		return sorted
+	}
+	ldbRangeMu.Lock()
+	r, ok := ldbRanges[path]
+	ldbRangeMu.Unlock()
+	if !ok || r.size != info.Size() || !r.mod.Equal(info.ModTime()) {
+		r = ldbTableRange{size: info.Size(), mod: info.ModTime()}
+		if err := ldbSafely(path, func() (err error) { r.first, r.last, err = ldbTableBounds(path); return err }); err != nil {
+			return sorted
+		}
+		ldbRangeMu.Lock()
+		if len(ldbRanges) >= ldbRangeCap {
+			ldbRanges = map[string]ldbTableRange{}
+		}
+		ldbRanges[path] = r
+		ldbRangeMu.Unlock()
+	}
+	lo := sort.Search(len(sorted), func(i int) bool { return compare(sorted[i], r.first) >= 0 })
+	hi := sort.Search(len(sorted), func(i int) bool { return compare(sorted[i], r.last) > 0 })
+	return sorted[lo:max(lo, hi)]
+}
+
+// ldbTableBounds 读一个 SSTable 的第一个 key 与最后一块的分隔 key。
+func ldbTableBounds(path string) (first, last []byte, err error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return nil, nil, err
+	}
+	handles, err := ldbTableIndex(f, st.Size())
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(handles) == 0 {
+		return nil, nil, errors.New("leveldb: empty table")
+	}
+	blk, err := ldbReadBlock(f, st.Size(), handles[0].off, handles[0].size, &ldbBlockBuf{})
+	if err != nil {
+		return nil, nil, err
+	}
+	found := false
+	if err := ldbBlockEntries(blk, func(k, _ []byte) bool {
+		if user, _, _, ok := ldbSplitInternalKey(k); ok {
+			first, found = bytes.Clone(user), true
+		}
+		return false
+	}); err != nil {
+		return nil, nil, err
+	}
+	if !found {
+		return nil, nil, errors.New("leveldb: no first key")
+	}
+	return first, bytes.Clone(handles[len(handles)-1].sep), nil
+}
+
 // ldbTableLookup 在一个 SSTable 里查 sorted 这些 key。compare 必须是写这个库时用的排序规则,用错了不报错、只会漏。
 //
 // 索引块的每一条是「≥ 该数据块最后一个 key 的分隔 key → 数据块位置」,按序排列。所以一个 key
@@ -512,17 +661,19 @@ func ldbTableLookup(path string, sorted [][]byte, compare func(a, b []byte) int,
 	if err != nil {
 		return err
 	}
-	decoded := map[int][]byte{}
+	// sorted 跟分隔 key 同一个次序,要看的块号只增不减:留着最近解开的那一块就够。
+	var buf ldbBlockBuf
+	var blk []byte
+	decoded := -1
 	for _, want := range sorted {
 		start := sort.Search(len(handles), func(i int) bool { return compare(handles[i].sep, want) >= 0 })
 		for bi := start; bi < len(handles); bi++ {
-			blk, done := decoded[bi]
-			if !done {
-				blk, err = ldbReadBlock(f, size, handles[bi].off, handles[bi].size)
-				if err != nil {
+			if bi != decoded {
+				decoded = -1
+				if blk, err = ldbReadBlock(f, size, handles[bi].off, handles[bi].size, &buf); err != nil {
 					break
 				}
-				decoded[bi] = blk
+				decoded = bi
 			}
 			passed := false
 			_ = ldbBlockEntries(blk, func(k, v []byte) bool {
@@ -625,8 +776,8 @@ func ldbApplyBatch(b []byte, match func([]byte) bool, keep func([]byte, ldbValue
 
 // ---- Snappy(块格式,不是 framing 格式)----
 
-// snappyDecode 解一段 Snappy 块:开头是解压后长度(varint),之后是 literal / copy 两类元素。
-func snappyDecode(src []byte) ([]byte, error) {
+// snappyDecode 解一段 Snappy 块:开头是解压后长度(varint),之后是 literal / copy 两类元素。结果写进 dst 的空间,不够才另分配。
+func snappyDecode(dst, src []byte) ([]byte, error) {
 	n, hdr := binary.Uvarint(src)
 	if hdr <= 0 || n > ldbMaxFileBytes {
 		return nil, errors.New("snappy: bad header")
@@ -637,7 +788,7 @@ func snappyDecode(src []byte) ([]byte, error) {
 	if capHint > n {
 		capHint = n
 	}
-	dst := make([]byte, 0, capHint)
+	dst = slices.Grow(dst[:0], int(capHint))
 	for i := hdr; i < len(src); {
 		tag := src[i]
 		i++
@@ -695,9 +846,11 @@ func snappyDecode(src []byte) ([]byte, error) {
 		if uint64(len(dst)+length) > n {
 			return nil, errors.New("snappy: output exceeds declared length")
 		}
-		// 源和目标可能重叠(offset < length 表示重复一段),只能逐字节拷。
-		for k := 0; k < length; k++ {
-			dst = append(dst, dst[len(dst)-offset])
+		// 源和目标可能重叠(offset < length 表示重复一段):一次只拷已经写好的那一截。
+		for from := len(dst) - offset; length > 0; {
+			step := min(length, len(dst)-from)
+			dst = append(dst, dst[from:from+step]...)
+			length -= step
 		}
 	}
 	if uint64(len(dst)) != n {

@@ -16,7 +16,6 @@ import (
 	"math"
 	"net/http"
 	neturl "net/url"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -455,7 +454,7 @@ type zingSyncLine struct {
 }
 
 // zingCreditLineRe:老格式 LRC 文件开头的署名行(「Bài hát: …」歌名、「Ca sĩ: …」歌手,打着 0 秒、2 秒这类时间戳)。
-var zingCreditLineRe = regexp.MustCompile(`(?i)^(bài hát|ca sĩ|sáng tác|nhạc sĩ|trình bày|lời bài hát)\s*:`)
+var zingCreditLineRe = lazyRE(`(?i)^(bài hát|ca sĩ|sáng tác|nhạc sĩ|trình bày|lời bài hát)\s*:`)
 
 // zingParseLRC 解析 LRC 文件:只认行首带时间戳、正文不空的行,按起点排序;开头连着的署名行(zingCreditLineRe)去掉,
 // 正文里的不动。纯函数,便于单测。
@@ -684,7 +683,7 @@ var zingVersionWords = map[string][]string{
 }
 
 // zingVersionSegmentRe:歌名、专辑名里的一段括号。
-var zingVersionSegmentRe = regexp.MustCompile(`[(\[（【]([^)\]）】]*)[)\]）】]`)
+var zingVersionSegmentRe = lazyRE(`[(\[（【]([^)\]）】]*)[)\]）】]`)
 
 // zingVersionTags 收这几个字段里的 Zing 版本词(zingVersionWords 的键)。只看括号段和最后一个「 - 」之后,同 titleVersionTags。
 func zingVersionTags(fields ...string) map[string]bool {

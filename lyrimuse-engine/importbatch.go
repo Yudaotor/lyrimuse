@@ -7,7 +7,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -101,11 +100,11 @@ type importIdentity struct {
 }
 
 var (
-	importStemHashRe   = regexp.MustCompile(`~[0-9a-f]{6,8}$`)
-	importTrackNumRe   = regexp.MustCompile(`^\d{1,3}$`)
-	importTrackPrefRe  = regexp.MustCompile(`^\d{1,3}\s*[.)_]\s*`)
-	importStemSplitter = regexp.MustCompile(`\s+[-–—－]\s+`)
-	importStemTightRe  = regexp.MustCompile(`[-–—－]`)
+	importStemHashRe   = lazyRE(`~[0-9a-f]{6,8}$`)
+	importTrackNumRe   = lazyRE(`^\d{1,3}$`)
+	importTrackPrefRe  = lazyRE(`^\d{1,3}\s*[.)_]\s*`)
+	importStemSplitter = lazyRE(`\s+[-–—－]\s+`)
+	importStemTightRe  = lazyRE(`[-–—－]`)
 )
 
 // importIdentityGuesses:这一组可能是哪首歌,按可信程度排:文件里写的(标签、TTML / QRC 的头部、Lyrimuse 自己的文件头),

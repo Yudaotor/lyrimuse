@@ -14,7 +14,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -73,10 +72,10 @@ const (
 
 // 行首可以有好几个时间标签(`[00:12.00][00:45.00]同一句` 这种重复段的写法):全部算进 tag,正文里不留时间标签 ——
 // 不然后面几个标签会被当成正文送去翻译(翻译器可能把它改坏),说话人标签也认不出来。
-var lrcLinePattern = regexp.MustCompile(`^\s*((?:\[\d+:\d+(?:[.:]\d+)?\]\s*)+)(.*)$`)
+var lrcLinePattern = lazyRE(`^\s*((?:\[\d+:\d+(?:[.:]\d+)?\]\s*)+)(.*)$`)
 
 // lrcTimeTagPattern 一个时间标签,把 lrcLinePattern 抓到的那一串标签去掉中间的空白、原样拼回。
-var lrcTimeTagPattern = regexp.MustCompile(`\[\d+:\d+(?:[.:]\d+)?\]`)
+var lrcTimeTagPattern = lazyRE(`\[\d+:\d+(?:[.:]\d+)?\]`)
 
 type lrcLine struct {
 	tag  string // 含方括号的时间标签,如 "[00:20.94]"
@@ -1481,7 +1480,7 @@ const (
 var (
 	myMemoryQuotaMu    sync.Mutex
 	myMemoryQuotaUntil = map[string]time.Time{}
-	myMemoryNextHours  = regexp.MustCompile(`(?i)NEXT AVAILABLE IN\s+(\d+)\s+HOURS?`)
+	myMemoryNextHours  = lazyRE(`(?i)NEXT AVAILABLE IN\s+(\d+)\s+HOURS?`)
 )
 
 // myMemoryEndpoint:空串指正式端点。停手状态按它记,检查和记录两处必须用同一个写法。

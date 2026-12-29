@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"sort"
 	"strings"
@@ -445,14 +444,14 @@ func removeOldMigrationBackups() {
 //   - `lyrimuse-listens.jsonl.tmp`(rewriteListenLogAt);
 //   - `lyrimuse-….sb-<8 位十六进制>-<6 位随机>`(App 的 `Data.write(options: .atomic)`);
 //   - `.config.json.<UUID>.tmp`、`.lyrimuse-….<UUID>.tmp`(App 的 `writeSecurely`,里面可能有凭据)。
-var staleSaveTempName = regexp.MustCompile(`^(?:` + clientName + `-.+\.(?:tmp\.?[0-9]+|tmp\.link-[0-9]+-[0-9]+|sb-[0-9a-f]{8}-[0-9A-Za-z]{6})` +
+var staleSaveTempName = lazyRE(`^(?:` + clientName + `-.+\.(?:tmp\.?[0-9]+|tmp\.link-[0-9]+-[0-9]+|sb-[0-9a-f]{8}-[0-9A-Za-z]{6})` +
 	`|` + clientName + `-listens\.jsonl\.tmp` +
 	`|\.(?:config\.json|` + clientName + `-.+)\.[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}\.tmp)$`)
 
 // enrichSaveTempName:主缓存和它的索引的临时文件。写这两份的进程都先拿到 collector.lock(常驻进程、`-apply` 的维护命令、
 // apply-enrich-edit),保存又都在 enrichSaveMu 里,所以持着这两把锁时目录里还有的一定是已经退出的进程留下的,不用看放了多久。
 // 新加会写主缓存的入口必须先拿 collector.lock。
-var enrichSaveTempName = regexp.MustCompile(`^` + clientName + `-enrich-(?:cache|index)\.json\.tmp\.(?:link-[0-9]+-)?[0-9]+$`)
+var enrichSaveTempName = lazyRE(`^` + clientName + `-enrich-(?:cache|index)\.json\.tmp\.(?:link-[0-9]+-)?[0-9]+$`)
 
 // holdsEnrichLock:本进程持着主缓存所在目录的 collector.lock。锁文件打不开时常驻进程不带锁照跑
 // (acquireSingleInstanceLock),锁文件被删掉重建后手里那把也不作数,这两种都是 false。

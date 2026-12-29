@@ -2,7 +2,6 @@ package main
 
 import (
 	"log"
-	"regexp"
 	"strings"
 	"unicode"
 )
@@ -40,7 +39,7 @@ const (
 )
 
 var (
-	lrcTagRe        = regexp.MustCompile(`\[[^\]]*\]`)
+	lrcTagRe        = lazyRE(`\[[^\]]*\]`)
 	cantoneseMarker = []rune("嘅咗唔冇啲喺嚟佢睇嘢咁")
 )
 

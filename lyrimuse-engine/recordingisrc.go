@@ -7,7 +7,6 @@ import (
 	"maps"
 	"math"
 	"net/http"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -47,7 +46,7 @@ type recordedISRC struct {
 // 0.01 秒;Deezer 报整秒,差不到 1 秒。
 const isrcDurationToleranceSecs = 1.5
 
-var isrcFormatRe = regexp.MustCompile(`^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$`)
+var isrcFormatRe = lazyRE(`^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$`)
 
 // normalizeISRC:去掉连字符和空白、转大写。格式不对(国家码两位 + 登记者三位 + 年份两位 + 序号五位),或是占位符样式
 // (后七位是同一个数字,如 ZZZZZ9999999)时返回空串。
@@ -300,7 +299,7 @@ const (
 	isrcSweepBatch = 100
 )
 
-var appleStorefrontInURLRe = regexp.MustCompile(`music\.apple\.com/([a-z]{2})/`)
+var appleStorefrontInURLRe = lazyRE(`music\.apple\.com/([a-z]{2})/`)
 
 // appleStorefrontFromURL:Apple Music 链接里的商店(两位小写字母),没有返回空串。
 func appleStorefrontFromURL(u string) string {

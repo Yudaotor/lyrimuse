@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"strings"
 	"unicode"
 )
@@ -166,7 +165,7 @@ var latinSkeletonLetters = func() map[writingSystem]map[byte]string {
 var arabiziDigits = strings.NewReplacer("5", "kh", "7", "h", "9", "q", "8", "gh")
 
 // lyricTimingMarkRe:LRC 时间戳、逐字时间标记。
-var lyricTimingMarkRe = regexp.MustCompile(`\[[^\]]*\]|\(\d+,\d+(?:,\d+)?\)`)
+var lyricTimingMarkRe = lazyRE(`\[[^\]]*\]|\(\d+,\d+(?:,\d+)?\)`)
 
 func skeletonWords(text string, split func(rune) bool) []string {
 	return strings.FieldsFunc(stripLyricDiacritics(strings.ToLower(text)), split)
@@ -391,13 +390,13 @@ var declaredLanguageScripts = map[string][]writingSystem{
 
 // declaredLanguageRe:语种标记只认三种写法 —— 括号里只有语种名(可带 Version / Ver. / Dubbed)、「<语种> Version」、
 // 结尾的「- <语种>」。专辑名里随口提到语种的(「Best of Tamil Hits」)不算。
-var declaredLanguageRe = func() *regexp.Regexp {
+var declaredLanguageRe = func() *lazyRegexp {
 	names := make([]string, 0, len(declaredLanguageScripts))
 	for k := range declaredLanguageScripts {
 		names = append(names, k)
 	}
 	l := `(` + strings.Join(names, "|") + `)`
-	return regexp.MustCompile(`(?i)(?:[(\[（【]\s*` + l + `(?:\s+(?:version|ver\.?|dubbed|dub))?\s*[)\]）】])|(?:\b` + l +
+	return lazyRE(`(?i)(?:[(\[（【]\s*` + l + `(?:\s+(?:version|ver\.?|dubbed|dub))?\s*[)\]）】])|(?:\b` + l +
 		`\s+(?:version|ver\.?)(?:[^a-z]|$))|(?:[-–—]\s*` + l + `\s*$)`)
 }()
 

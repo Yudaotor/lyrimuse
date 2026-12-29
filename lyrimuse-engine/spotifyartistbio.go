@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"html"
 	"os"
-	"regexp"
 	"strings"
 )
 
@@ -79,9 +78,9 @@ func spotifyAnyField(v []byte, typeSuffix string, path ...int) string {
 }
 
 var (
-	spotifyBioBreak    = regexp.MustCompile(`(?i)<br\s*/?>`)
-	spotifyBioTag      = regexp.MustCompile(`<[^>]*>`)
-	spotifyBioBlankRun = regexp.MustCompile(`\n{3,}`)
+	spotifyBioBreak    = lazyRE(`(?i)<br\s*/?>`)
+	spotifyBioTag      = lazyRE(`<[^>]*>`)
+	spotifyBioBlankRun = lazyRE(`\n{3,}`)
 )
 
 // spotifyBioText:`<br/>` 换行,别的标签去掉(链接留文字),HTML 实体还原,行尾空白去掉、连着的空行并成一个。纯函数,单测覆盖。

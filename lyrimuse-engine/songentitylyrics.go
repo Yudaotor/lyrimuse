@@ -3,7 +3,6 @@ package main
 import (
 	"hash/fnv"
 	"math"
-	"regexp"
 	"sort"
 	"strings"
 	"unicode"
@@ -47,8 +46,8 @@ const (
 )
 
 var (
-	songLyricsTagRe     = regexp.MustCompile(`\[[^\]]*\]`)
-	songLyricsWordTagRe = regexp.MustCompile(`<[^>]*>`)
+	songLyricsTagRe     = lazyRE(`\[[^\]]*\]`)
+	songLyricsWordTagRe = lazyRE(`<[^>]*>`)
 )
 
 // songWidthFold:全角 ASCII(U+FF01–U+FF5E)转半角,全角空格转空格。

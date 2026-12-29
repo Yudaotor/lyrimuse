@@ -5,7 +5,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"sync"
 	"time"
@@ -61,7 +60,7 @@ func spotifyISRCUsersDir() string {
 	return filepath.Join(home, "Library/Application Support/Spotify/PersistentCache/Users")
 }
 
-var spotifyISRCShape = regexp.MustCompile(`^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$`)
+var spotifyISRCShape = lazyRE(`^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$`)
 
 // spotifyISRCMissTTL:「查过、没有」记多久。客户端可能过一会儿才把这首的元数据写进缓存,不能永久记成
 // 没有;但一首歌解析时会问好几次,不记的话每次都要重读一遍索引块。
@@ -246,16 +245,20 @@ func spotifyLocalISRC(trackID string) (string, bool) {
 // 不碰 spotifyLocalISRC 的命中 / 未命中缓存,也不逐条记日志 —— 补录收尾那行汇总里有条数。
 func spotifyLocalISRCs(trackIDs []string) map[string]string {
 	out := map[string]string{}
-	for id, v := range spotifyLocalTrackMetas(trackIDs, func(v []byte) bool { return spotifyParseISRC(v) != "" }) {
-		out[id] = spotifyParseISRC(v)
-	}
+	spotifyLocalTrackMetasEach(trackIDs, func(id string, v []byte) bool {
+		code := spotifyParseISRC(v)
+		if code != "" {
+			out[id] = code
+		}
+		return code != ""
+	})
 	return out
 }
 
-// spotifyLocalTrackMetas:一批曲目各自在元数据缓存里的原始值,只要 useful 认的(查不到的不在结果里)。多账号时按账号顺序,
-// 前一个账号里那条 useful 不认就接着查下一个;每个账号的库只扫一遍、一次带上全部 key(见 spotifyLocalISRCs)。
-func spotifyLocalTrackMetas(trackIDs []string, useful func(v []byte) bool) map[string][]byte {
-	out := map[string][]byte{}
+// spotifyLocalTrackMetasEach:把一批曲目各自在元数据缓存里的原始值交给 use(查不到的不交)。多账号时按账号顺序,use 对这一首
+// 返回 true(够了)之前接着查下一个账号;每个账号的库只扫一遍、一次带上全部 key(见 spotifyLocalISRCs)。
+func spotifyLocalTrackMetasEach(trackIDs []string, use func(id string, v []byte) (done bool)) {
+	done := map[string]bool{}
 	idByKey := map[string]string{}
 	for _, id := range trackIDs {
 		if len(id) == 22 {
@@ -264,12 +267,12 @@ func spotifyLocalTrackMetas(trackIDs []string, useful func(v []byte) bool) map[s
 	}
 	root := spotifyISRCUsersDir()
 	if len(idByKey) == 0 || root == "" {
-		return out
+		return
 	}
 	for _, dir := range spotifyISRCLedgerDirs(root) {
 		var keys [][]byte
 		for k, id := range idByKey {
-			if _, done := out[id]; !done {
+			if !done[id] {
 				keys = append(keys, []byte(k))
 			}
 		}
@@ -277,12 +280,11 @@ func spotifyLocalTrackMetas(trackIDs []string, useful func(v []byte) bool) map[s
 			break
 		}
 		for k, v := range ldbGet(dir, keys) {
-			if v != nil && useful(v) {
-				out[idByKey[k]] = v
+			if v != nil && use(idByKey[k], v) {
+				done[idByKey[k]] = true
 			}
 		}
 	}
-	return out
 }
 
 // playbackISRCForRound:同 playbackISRC,别的歌那一轮不给(理由见 playbackTrackIDsForRound)。

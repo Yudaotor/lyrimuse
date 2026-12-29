@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"strings"
 	"unicode"
 )
@@ -40,29 +39,29 @@ type videoTitleIdentity struct {
 
 var (
 	// videoTitleMarker:MV 类的标记。单独的「MV」「M/V」按整词认,「MVP」这种不算。
-	videoTitleMarker = regexp.MustCompile(`(?i)\bofficial\s+(?:music\s+)?(?:video|mv|m/v|audio|lyric\s+video|visuali[sz]er)\b|\b(?:music|lyrics?|track)\s+video\b|\bm/v\b|\bmv\b|\bvisuali[sz]er\b|^\s*audio\s*$`)
+	videoTitleMarker = lazyRE(`(?i)\bofficial\s+(?:music\s+)?(?:video|mv|m/v|audio|lyric\s+video|visuali[sz]er)\b|\b(?:music|lyrics?|track)\s+video\b|\bm/v\b|\bmv\b|\bvisuali[sz]er\b|^\s*audio\s*$`)
 	// videoTitleAudioMarker:videoTitleMarker 里「录音室音频配画面」的那几种,长度跟正式版一致。
-	videoTitleAudioMarker = regexp.MustCompile(`(?i)^(?:official\s+(?:audio|lyric\s+video|visuali[sz]er)|lyrics?\s+video|visuali[sz]er|\s*audio\s*)$`)
+	videoTitleAudioMarker = lazyRE(`(?i)^(?:official\s+(?:audio|lyric\s+video|visuali[sz]er)|lyrics?\s+video|visuali[sz]er|\s*audio\s*)$`)
 	// videoTitleSpecial:节目特辑 / 现场片段。开头的方括号标签 [Special] / [SPECIAL VIDEO] 最常见。
-	videoTitleSpecialTag = regexp.MustCompile(`(?i)^\s*[\[【(（]\s*special(?:\s+video|\s+clip|\s+stage)?\s*[\]】)）]|\blive\s+clip\b|\bkilling\s+voice\b`)
+	videoTitleSpecialTag = lazyRE(`(?i)^\s*[\[【(（]\s*special(?:\s+video|\s+clip|\s+stage)?\s*[\]】)）]|\blive\s+clip\b|\bkilling\s+voice\b`)
 	// 结尾全大写的 LIVE(节目现场);「xxx - Live」这种正式发行的现场专辑曲目是首字母大写,不算。
-	videoTitleTrailingLIVE = regexp.MustCompile(`\sLIVE\s*$`)
+	videoTitleTrailingLIVE = lazyRE(`\sLIVE\s*$`)
 	// videoTitleCoverTag:没写翻唱者、只打了标签的翻唱(「[COVER] …」「(Cover)」)。
-	videoTitleCoverTag = regexp.MustCompile(`(?i)[\[【(（]\s*cover\s*[\]】)）]`)
+	videoTitleCoverTag = lazyRE(`(?i)[\[【(（]\s*cover\s*[\]】)）]`)
 	// 引号包着的歌名。ASCII 单引号要求两侧是空白或首尾,免得把 I'm / don't 里的撇号当成引号。
-	videoTitleQuoted = []*regexp.Regexp{
-		regexp.MustCompile(`‘([^’]+)’`),
-		regexp.MustCompile(`“([^”]+)”`),
-		regexp.MustCompile(`「([^」]+)」`),
-		regexp.MustCompile(`『([^』]+)』`),
-		regexp.MustCompile(`"([^"]+)"`),
-		regexp.MustCompile(`(?:^|\s)'([^']+)'(?:\s|$)`),
+	videoTitleQuoted = []*lazyRegexp{
+		lazyRE(`‘([^’]+)’`),
+		lazyRE(`“([^”]+)”`),
+		lazyRE(`「([^」]+)」`),
+		lazyRE(`『([^』]+)』`),
+		lazyRE(`"([^"]+)"`),
+		lazyRE(`(?:^|\s)'([^']+)'(?:\s|$)`),
 	}
 	// 演唱者段结尾的括号别名:「BTS (방탄소년단)」「The Rose (더로즈)」。
-	videoTitlePerformerAlias = regexp.MustCompile(`\s*[(（][^()（）]*[)）]\s*$`)
+	videoTitlePerformerAlias = lazyRE(`\s*[(（][^()（）]*[)）]\s*$`)
 	// videoTitlePerformerDualName:不带括号、空格隔开的双语署名(「TEN 텐」「Jung Kook 정국」「태연 TAEYEON」),保留前一个。
 	// 两段必须分属拉丁字母与中日韩文字;「NCT 127」「IVE GAEUL&LIZ」这种同一文字系统的不拆。
-	videoTitlePerformerDualName = regexp.MustCompile(`^([^\p{Hangul}\p{Han}\p{Hiragana}\p{Katakana}]*\p{Latin}[^\p{Hangul}\p{Han}\p{Hiragana}\p{Katakana}]*?)\s+[\p{Hangul}\p{Han}\p{Hiragana}\p{Katakana}][\p{Hangul}\p{Han}\p{Hiragana}\p{Katakana}\s]*$|^([\p{Hangul}\p{Han}\p{Hiragana}\p{Katakana}][\p{Hangul}\p{Han}\p{Hiragana}\p{Katakana}\s]*?)\s+\p{Latin}[^\p{Hangul}\p{Han}\p{Hiragana}\p{Katakana}]*$`)
+	videoTitlePerformerDualName = lazyRE(`^([^\p{Hangul}\p{Han}\p{Hiragana}\p{Katakana}]*\p{Latin}[^\p{Hangul}\p{Han}\p{Hiragana}\p{Katakana}]*?)\s+[\p{Hangul}\p{Han}\p{Hiragana}\p{Katakana}][\p{Hangul}\p{Han}\p{Hiragana}\p{Katakana}\s]*$|^([\p{Hangul}\p{Han}\p{Hiragana}\p{Katakana}][\p{Hangul}\p{Han}\p{Hiragana}\p{Katakana}\s]*?)\s+\p{Latin}[^\p{Hangul}\p{Han}\p{Hiragana}\p{Katakana}]*$`)
 )
 
 // parseVideoTitle 解析播放器报的「歌手 / 曲名」。认不出是视频标题时 Kind == videoTitleNone。
@@ -254,7 +253,7 @@ func titleSplitIdentity(artist, title string) (splitArtist, song string, duratio
 }
 
 // splitSongCornerQuoteTail:歌名结尾的一段直角引号(『…』「…」),前面要有字。
-var splitSongCornerQuoteTail = regexp.MustCompile(`^(.*\S)\s*(?:『[^『』]*』|「[^「」]*」)\s*$`)
+var splitSongCornerQuoteTail = lazyRE(`^(.*\S)\s*(?:『[^『』]*』|「[^「」]*」)\s*$`)
 
 // withoutTrailingCornerQuote:按破折号拆出来的歌名去掉结尾那段直角引号。这个位置上是歌词摘录或作品名
 // (「暮色回響『神啊可不可以讓我感受一下…』」「残響散歌『鬼滅の刃』」),留着整串搜不到。整个歌名都在引号里的不动。

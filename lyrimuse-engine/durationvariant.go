@@ -2,7 +2,6 @@ package main
 
 import (
 	"math"
-	"regexp"
 	"strings"
 	"time"
 )
@@ -112,7 +111,7 @@ func variantFoldsIntoBase(variant, base enrichEntry) bool {
 	return len(base.Players) == 0 && len(base.PlayerSongIDs) == 0 && len(variant.Players) > 0
 }
 
-var durationVariantSuffix = regexp.MustCompile(`~dur[0-9]+$`)
+var durationVariantSuffix = lazyRE(`~dur[0-9]+$`)
 
 // splitEnrichKeyForSearch:从缓存 key 拆出拿去搜歌词的三段,歌名去掉「~durN」。实际放这首时歌名是播放器给的、不带这个标记,
 // 按 key 重搜的后台路径(补空扫描、全量扫库、手动重新匹配)要跟它一样;写回照旧按原 key。带着标记去搜一条都搜不到,

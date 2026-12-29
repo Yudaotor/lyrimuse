@@ -7,7 +7,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -57,7 +56,7 @@ const kuwoLocalMaxFileBytes = 1 << 20
 const kuwoLocalRescanMin = 2 * time.Second
 
 // kuwoLocalNamedFile 认「歌手 - 歌名 - 曲目 id.lrcx / .lrc」。
-var kuwoLocalNamedFile = regexp.MustCompile(`^(.+?) - (.+) - ([0-9]{1,20})\.(lrcx|lrc)$`)
+var kuwoLocalNamedFile = lazyRE(`^(.+?) - (.+) - ([0-9]{1,20})\.(lrcx|lrc)$`)
 
 type kuwoLocalEntry struct {
 	path, artist, title, rid string
@@ -222,7 +221,7 @@ func kuwoPlayingSongIDs(artist, title string) (songID, albumID string) {
 }
 
 // kuwoLrcxAlbumIDRe 是 lrcx 头里的专辑 id 行:酷我在 `[al:]` 里写的是专辑的数字 id,不是专辑名。
-var kuwoLrcxAlbumIDRe = regexp.MustCompile(`(?m)^\[al:([0-9]{1,20})\]\s*$`)
+var kuwoLrcxAlbumIDRe = lazyRE(`(?m)^\[al:([0-9]{1,20})\]\s*$`)
 
 func kuwoLrcxAlbumID(text string) string {
 	m := kuwoLrcxAlbumIDRe.FindStringSubmatch(strings.ReplaceAll(text, "\r\n", "\n"))

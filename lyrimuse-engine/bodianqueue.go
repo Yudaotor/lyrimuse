@@ -4,7 +4,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -38,11 +37,11 @@ func bodianLogDir() string {
 const bodianLogTailBytes = 2 << 20
 
 var (
-	bodianPlayLineRe      = regexp.MustCompile(`\] play: name: (.*), index: (\d+), total: (\d+), name: (.*), id: (\d+), fsig:`)
-	bodianRecommendLineRe = regexp.MustCompile(`\] Add recommend list: (\d+): (\d+)-(.+)-[A-Za-z0-9+/=]*$`)
-	bodianFetchLineRe     = regexp.MustCompile(`\] play/getPlayInfo \[[^\]]*\] (\d+):(.*) quality=`)
-	bodianAuditionLineRe  = regexp.MustCompile(`"audition":\{[^{}]*"id":(\d+)`)
-	bodianModeLineRe      = regexp.MustCompile(`\] 更新播放模式=(\d+)`)
+	bodianPlayLineRe      = lazyRE(`\] play: name: (.*), index: (\d+), total: (\d+), name: (.*), id: (\d+), fsig:`)
+	bodianRecommendLineRe = lazyRE(`\] Add recommend list: (\d+): (\d+)-(.+)-[A-Za-z0-9+/=]*$`)
+	bodianFetchLineRe     = lazyRE(`\] play/getPlayInfo \[[^\]]*\] (\d+):(.*) quality=`)
+	bodianAuditionLineRe  = lazyRE(`"audition":\{[^{}]*"id":(\d+)`)
+	bodianModeLineRe      = lazyRE(`\] 更新播放模式=(\d+)`)
 )
 
 type bodianQueueSong struct {

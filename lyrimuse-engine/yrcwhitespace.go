@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"log"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -20,7 +19,7 @@ import (
 //     任何词的时间(网易云词间的真实空隙保持原样 —— 那些空隙没有词条,不受影响);
 //   - 行首就是空白词条的,文本并给下一个词当前缀,时间不动;
 //   - 没有空白词条的行逐字节原样保留(空格本来就并在词文本里的,整份不变)。
-var yrcWordTokenRe = regexp.MustCompile(`\((\d+),(\d+),(\d+)\)`)
+var yrcWordTokenRe = lazyRE(`\((\d+),(\d+),(\d+)\)`)
 
 // yrcMergeWhitespaceTokens 返回清洗后的 YRC 与"是否真的改过"。
 func yrcMergeWhitespaceTokens(yrc string) (string, bool) {

@@ -7,7 +7,6 @@ import (
 	"math"
 	"net/http"
 	neturl "net/url"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -210,8 +209,8 @@ func kuwoAlbumInfoAt(ctx context.Context, endpoint, albumID string) ([]byte, err
 
 // 专辑信息应答是单引号的伪 JSON(`{'albumid':'10344691',…,'skipStart':'3000',…}`),只按键名取这两项,也认双引号。
 var (
-	kuwoAlbumInfoIDRe   = regexp.MustCompile(`['"]albumid['"]\s*:\s*['"]?([0-9]+)`)
-	kuwoAlbumInfoSkipRe = regexp.MustCompile(`['"]skipStart['"]\s*:\s*['"]?([0-9]+)`)
+	kuwoAlbumInfoIDRe   = lazyRE(`['"]albumid['"]\s*:\s*['"]?([0-9]+)`)
+	kuwoAlbumInfoSkipRe = lazyRE(`['"]skipStart['"]\s*:\s*['"]?([0-9]+)`)
 )
 
 // kuwoAlbumSkipStart:专辑信息应答里这张专辑的 skipStart;应答不是这张专辑、没有这一项时 ok 为 false。纯函数,单测覆盖。
