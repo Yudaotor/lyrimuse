@@ -41,6 +41,14 @@ func runSettingsSurfaceTests() {
         expectEqual(assigned.count > 15 && Set(assigned).count == assigned.count, true, "撤销重置: 扫得到\(name)恢复默认写的各项(\(assigned.count) 项)")
         expectEqual(listed, assigned, "撤销重置: \(name)撤销时放回的各项跟恢复默认写的逐项对上(漏一项 = 点了撤销那一项回不来)")
     }
+    let cardRows = surfaceSource("lyrimuse/Settings/LiveActivitySettingsRows.swift")
+    let cardReset = sourceBody("enum LiveActivityCardDefaults", in: cardRows)
+    expectEqual(sourceHas(cardReset, "settings.liveActivityCardOptions.reset(settings.liveActivityCardStyle)")
+                && sourceHas(cardReset, "settings.liveActivityCardLines = LiveActivityCardMetrics.defaultListLines")
+                && sourceHas(cardReset, "[.init(\\.liveActivityCardOptions), .init(\\.liveActivityCardLines), .init(\\.liveActivityCardStyle)]"), true,
+                "撤销重置: 实时活动只恢复正选着的那一套,换了样式「撤销」就作废")
+    expectEqual(sourceHas(sourceBody("private var resetButton: some View", in: cardRows), ".onDisappear { undo.forgetAll() }"), true,
+                "撤销重置: 离开实时活动这一段就作废")
     let undo = surfaceSource("lyrimuse/UI/StyleResetUndo.swift")
     let restoreBody = sourceBody("func restoreDefaults(_ form: StyleResetForm)", in: undo)
     let undoBody = sourceBody("func undo(_ form: StyleResetForm)", in: undo)

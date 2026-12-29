@@ -90,8 +90,8 @@ extension LiveActivityPillStyle {
 /// 「卡片内容」那颗「恢复默认」:只管正选着的这一套,别的样式改过的不动。
 @MainActor
 enum LiveActivityCardDefaults {
-    /// 跟 `restoreDefaults` 写的逐项对上。
-    static let resetFields: [StyleResetField] = [.init(\.liveActivityCardOptions), .init(\.liveActivityCardLines)]
+    /// 恢复默认写的两项,加上正选着的样式:换了样式,「撤销」就作废,按钮管的是新选的那一套。
+    static let resetFields: [StyleResetField] = [.init(\.liveActivityCardOptions), .init(\.liveActivityCardLines), .init(\.liveActivityCardStyle)]
 
     static func restoreDefaults() {
         let settings = AppSettings.shared
@@ -141,6 +141,7 @@ struct LiveActivityStyleCards: View {
         .settingsGlassButtons()
         .buttonBorderShape(.capsule)
         .controlSize(.small)
+        .onDisappear { undo.forgetAll() }
     }
 
     private var contentRows: some View {
