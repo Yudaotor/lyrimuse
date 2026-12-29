@@ -625,8 +625,7 @@ public final class EnrichCacheStore: ObservableObject {
             }
         }.value
         if let snapshot = box.raw, let bundle = box.bundle {
-            raw = snapshot
-            reloadBase = box.base
+            replaceSnapshot(raw: snapshot, base: box.base)
             lastLoadedFingerprint = box.fingerprint
             loadedOverlayFingerprints = (box.pendingFingerprint, box.playingFingerprint)
             isReleased = false
@@ -641,8 +640,7 @@ public final class EnrichCacheStore: ObservableObject {
                 readMS: box.readMS, parseMS: box.parseMS, buildMS: box.buildMS,
                 totalMS: LyricsManagerBaseline.ms(since: reloadStart))
         } else {
-            raw = EnrichRawSnapshot()
-            reloadBase = nil
+            replaceSnapshot(raw: EnrichRawSnapshot(), base: nil)
             lastLoadedFingerprint = nil
             // 内存里没有可用快照(见 isReleased 的注释):删除按传入的 key 交给引擎,不按空的 raw 算成「没有可删的」。
             isReleased = true
@@ -695,8 +693,7 @@ public final class EnrichCacheStore: ObservableObject {
                                                 cacheURL: cacheURL, lyricsDir: lyricsDir)
         }.value
         guard let result = box.result else { return false }
-        raw = result.raw
-        reloadBase = result.base
+        replaceSnapshot(raw: result.raw, base: result.base)
         lastLoadedFingerprint = result.fingerprint
         loadedOverlayFingerprints = (result.pendingFingerprint, result.playingFingerprint)
         isReleased = false
@@ -976,6 +973,7 @@ public final class EnrichCacheStore: ObservableObject {
     /// 把一份构建结果发布出去。跟 buildSummaries 拆开:构建是纯函数,在 reload 的后台任务里跑;
     /// 发布必须在 MainActor。
     private func applySummaries(_ bundle: SummariesBundle) {
+        let old = BackgroundRelease(summaries, albumDisplayMap, distinctArtists, distinctAlbums, looseKeyIndex, summaryIndex, songVersionCounts)
         summaries = bundle.summaries
         summariesGeneration &+= 1
         albumDisplayMap = bundle.albumDisplayMap
@@ -986,6 +984,15 @@ public final class EnrichCacheStore: ObservableObject {
         summaryIndex = bundle.summaryIndex
         songVersionCounts = bundle.songVersionCounts
         if extraSources != bundle.extraSources { extraSources = bundle.extraSources }
+        old.inBackground()
+    }
+
+    /// 换上另一份原样内容;旧的几万段字节交后台析构(15 章决策 218)。
+    private func replaceSnapshot(raw next: EnrichRawSnapshot, base: ReloadBase?) {
+        let old = BackgroundRelease(raw, reloadBase)
+        raw = next
+        reloadBase = base
+        old.inBackground()
     }
 
     /// 界面开始看这份快照(见 `snapshotHolders`)。取消正在倒数的清理。
@@ -1027,13 +1034,12 @@ public final class EnrichCacheStore: ObservableObject {
         guard !Task.isCancelled, snapshotHolders.isEmpty,
               editsInFlight == 0, !isReleased else { return }
         let count = raw.count
-        raw = EnrichRawSnapshot()
-        reloadBase = nil
+        replaceSnapshot(raw: EnrichRawSnapshot(), base: nil)
         lastLoadedFingerprint = nil
         isReleased = true
         applySummaries(SummariesBundle(summaries: [], albumDisplayMap: [:], distinctArtists: [], distinctAlbums: []))
-        // 刚放掉的是几十万个小块;不催一下,分配器会把空出来的页攥在手里,footprint 不降。
-        _ = malloc_zone_pressure_relief(nil, 0)
+        // 刚放掉的是几十万个小块;不催一下,分配器会把空出来的页攥在手里,footprint 不降。要等后台真放完再催。
+        BackgroundRelease.afterPending { _ = malloc_zone_pressure_relief(nil, 0) }
         logger.notice("snapshot released (\(count, privacy: .public) entries)")
     }
 

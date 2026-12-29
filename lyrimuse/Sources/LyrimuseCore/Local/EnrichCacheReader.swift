@@ -1927,7 +1927,9 @@ public enum EnrichCacheReader {
 
     /// 放掉榜单链接索引(三万条缓存约 20 MB)。只有 Last.fm 统计区用它,统计区不在屏上时调;下次要查时按当时的缓存版本重建。
     public static func releaseChartLinkIndex() {
+        let old = BackgroundRelease(cachedChartLinkIndex)
         cachedChartLinkIndex = nil
+        old.inBackground()
     }
 
     public nonisolated static func albumCoverKey(artist: String, album: String) -> String {
@@ -2428,7 +2430,7 @@ public enum EnrichCacheReader {
         } else {
             return nil
         }
-        cachedAliasTables = nil; aliasTablesGeneration += 1
+        dropAliasTables()
         return change
     }
 
@@ -2497,16 +2499,7 @@ public enum EnrichCacheReader {
         if mtime == cachedMTime { return }
         guard mtime != nil else {
             // 文件被删了(几乎只发生在手动清理):同步清空,行为与旧实现一致。
-            cachedMTime = nil
-            cachedEntries = nil
-            cachedFingerprints = nil; contentGeneration += 1
-            cachedCoverIndex = nil
-            cachedAlbumCoverIndex = nil
-            cachedLooseIndex = nil
-            cachedLegacyLooseIndex = nil
-            indexInputsGeneration += 1
-            cachedSongIndex = nil
-            cachedAliasTables = nil; aliasTablesGeneration += 1
+            dropDecoded()
             return
         }
         if cachedEntries == nil && !releasedUnderMemoryPressure {
@@ -2841,22 +2834,22 @@ public enum EnrichCacheReader {
 
     /// 换下来的旧索引、旧记忆表各有几万条,交给后台释放。
     private static func installLookupIndexes(_ built: LookupIndexes) {
-        let old = (cachedLooseIndex, cachedLegacyLooseIndex, looseKeyMemo, legacyLooseKeyMemo)
+        let old = BackgroundRelease(cachedLooseIndex, cachedLegacyLooseIndex, looseKeyMemo, legacyLooseKeyMemo)
         cachedLooseIndex = built.loose
         cachedLegacyLooseIndex = built.legacyLoose
         looseKeyMemo = built.looseKeyMemo
         legacyLooseKeyMemo = built.legacyLooseKeyMemo
-        DispatchQueue.global(qos: .utility).async { withExtendedLifetime(old) {} }
+        old.inBackground()
     }
 
     private static func installCoverIndexes(_ built: CoverIndexes) {
-        let old = (cachedCoverIndex, cachedAlbumCoverIndex, titleCoverKeyMemo, albumCoverKeyMemo, nameLooseKeyMemo)
+        let old = BackgroundRelease(cachedCoverIndex, cachedAlbumCoverIndex, titleCoverKeyMemo, albumCoverKeyMemo, nameLooseKeyMemo)
         cachedCoverIndex = built.covers
         cachedAlbumCoverIndex = built.albumCovers
         titleCoverKeyMemo = built.titleCoverKeyMemo
         albumCoverKeyMemo = built.albumCoverKeyMemo
         nameLooseKeyMemo = built.nameLooseKeyMemo
-        DispatchQueue.global(qos: .utility).async { withExtendedLifetime(old) {} }
+        old.inBackground()
     }
 
     /// 上一次清空是不是内存压力让出的。
@@ -2891,7 +2884,7 @@ public enum EnrichCacheReader {
         // (profile 里长这样:adopt 到 _DictionaryStorage.deinit 到 destroy for
         // EnrichCacheEntry),而四个展示面共用这条主线程,一次就是所有歌词一起顿一下。
         // 先把旧引用接住,交给后台队列去释放 —— 主线程这边只剩换指针。
-        let previous = cachedEntries
+        let previous = BackgroundRelease(cachedEntries, cachedFingerprints)
         cachedMTime = mtime
         cachedEntries = entries
         cachedFingerprints = fingerprints
@@ -2906,27 +2899,25 @@ public enum EnrichCacheReader {
             installCoverIndexes(d.covers)
         case .invalidate:
             indexInputsGeneration += 1
-            let old = (cachedCoverIndex, cachedAlbumCoverIndex, cachedLooseIndex, cachedLegacyLooseIndex)
+            let old = BackgroundRelease(cachedCoverIndex, cachedAlbumCoverIndex, cachedLooseIndex, cachedLegacyLooseIndex)
             cachedCoverIndex = nil
             cachedAlbumCoverIndex = nil
             cachedLooseIndex = nil
             cachedLegacyLooseIndex = nil
-            DispatchQueue.global(qos: .utility).async { withExtendedLifetime(old) {} }
+            old.inBackground()
         case .keep:
             break
         }
         // 别名表还读引擎那三份 MusicBrainz 缓存:歌手身份核对、Top 歌手统计这类后台任务只写它们、不碰条目,
         // 只按条目判的话,它们的更新要等下一首新歌入库、整份重解或重启才接得住。
         if aliasInputsChanged || (cachedAliasTables != nil && ArtistIdentityCaches.stamp() != aliasCachesStamp) {
-            cachedAliasTables = nil; aliasTablesGeneration += 1
+            dropAliasTables()
         }
         // 上送写法那一层还读引擎的编目结论:引擎每判一首新歌就写它,同样不碰条目。
         if cachedAliasTables != nil && ScrobbleRewriteFamilies.stamp() != rewriteCatalogStamp {
-            cachedAliasTables = nil; aliasTablesGeneration += 1
+            dropAliasTables()
         }
-        if previous != nil {
-            DispatchQueue.global(qos: .utility).async { withExtendedLifetime(previous) {} }
-        }
+        previous.inBackground()
         if notify { onContentAdopted?() }
         // 这一版自带索引:之前撞上没建好的那几次现在能答了
         settleDeferredLookups()
@@ -2949,21 +2940,38 @@ public enum EnrichCacheReader {
                 decodeGeneration += 1
                 inFlightGeneration = nil
                 releasedUnderMemoryPressure = true
-                cachedMTime = nil
-                cachedEntries = nil
-                cachedCoverIndex = nil
-                cachedAlbumCoverIndex = nil
-                cachedChartLinkIndex = nil
-                cachedLooseIndex = nil
-                cachedLegacyLooseIndex = nil
-                indexInputsGeneration += 1
-                cachedSongIndex = nil
-                cachedAliasTables = nil; aliasTablesGeneration += 1
-                cachedFingerprints = nil; contentGeneration += 1
+                dropDecoded()
             }
         }
         source.resume()
         memoryPressureSource = source
+    }
+
+    /// 清空解出来的那一份和跟着它走的全部派生表。旧的一律交后台析构:几万条 `EnrichCacheEntry` 在主线程上直接置空会逐条释放,
+    /// 内存「严重」紧张时能停三十秒以上(15 章决策 218)。新加跟条目同寿命的表时,这里两处都要写上。
+    private static func dropDecoded() {
+        let old = BackgroundRelease(cachedEntries, cachedFingerprints, cachedCoverIndex, cachedAlbumCoverIndex, cachedChartLinkIndex,
+                                    cachedLooseIndex, cachedLegacyLooseIndex, cachedSongIndex)
+        cachedMTime = nil
+        cachedEntries = nil
+        cachedFingerprints = nil; contentGeneration += 1
+        cachedCoverIndex = nil
+        cachedAlbumCoverIndex = nil
+        cachedChartLinkIndex = nil
+        cachedLooseIndex = nil
+        cachedLegacyLooseIndex = nil
+        indexInputsGeneration += 1
+        cachedSongIndex = nil
+        dropAliasTables()
+        old.inBackground()
+    }
+
+    /// 作废本机别名表,旧的交后台析构。
+    private static func dropAliasTables() {
+        let old = BackgroundRelease(cachedAliasTables)
+        cachedAliasTables = nil
+        aliasTablesGeneration += 1
+        old.inBackground()
     }
 
     private static func loadEntries() -> [String: EnrichCacheEntry]? {

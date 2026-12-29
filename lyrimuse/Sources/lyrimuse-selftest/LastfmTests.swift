@@ -2978,11 +2978,11 @@ func runLastfmTests() {
         let onScreen = sourceBody("func setChartAppLinksOnScreen(", in: service)
         let reader = (try? String(contentsOf: base.appendingPathComponent("LyrimuseCore/Local/EnrichCacheReader.swift"),
                                   encoding: .utf8)) ?? ""
-        let pressure = sourceBody("public static func installMemoryPressureRelief()", in: reader)
+        let dropped = sourceBody("private static func dropDecoded()", in: reader)
         expectEqual(sourceHas(onScreen, "} else {") && sourceHas(onScreen, "EnrichCacheReader.releaseChartLinkIndex()")
                     && sourceHas(sourceBody("public static func releaseChartLinkIndex()", in: reader), "cachedChartLinkIndex = nil"),
                     true, "右键链接: 统计区不在屏上时放掉链接索引")
-        expectEqual(sourceHas(pressure, "cachedChartLinkIndex = nil"), true, "右键链接: 内存紧张让出缓存时链接索引一起清")
+        expectEqual(sourceHas(dropped, "cachedChartLinkIndex = nil"), true, "右键链接: 内存紧张让出缓存时链接索引一起清")
         expectEqual(section.contains("if let mid = links?.qqSongMID, Self.isInstalled(.qqMusic) {")
                         && section.contains("|| (links.qqSongMID != nil && Self.isInstalled(.qqMusic))"), true,
                     "右键链接: QQ 音乐那项只在装了 QQ 音乐时出,有它的行才挂菜单")

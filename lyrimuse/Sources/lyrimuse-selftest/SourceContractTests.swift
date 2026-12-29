@@ -57,6 +57,20 @@ private func stringsLine(_ line: UnsafeBufferPointer<UInt8>) -> (Range<Int>, Ran
     return (key, value)
 }
 
+/// 记下探针各在哪条线程上析构(「后台析构」那几条用)。
+private final class ReleaseThreadLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var onMain: [Bool] = []
+    func note() { lock.lock(); onMain.append(Thread.isMainThread); lock.unlock() }
+    var seen: [Bool] { lock.lock(); defer { lock.unlock() }; return onMain }
+}
+
+private final class ReleaseProbe {
+    private let log: ReleaseThreadLog
+    init(_ log: ReleaseThreadLog) { self.log = log }
+    deinit { log.note() }
+}
+
 @MainActor
 func runSourceContractTests() {
     checkNoPreferenceSuites()
@@ -1311,6 +1325,35 @@ func runSourceContractTests() {
             } else {
                 expectEqual(true, false, "设备封面: 读不到 PlaybackStatePublisher.noteArtwork(改名了?)")
             }
+            // ---- 换下来的大表在后台析构(BackgroundRelease) ----
+            do {
+                let freed = ReleaseThreadLog()
+                var table: [String: ReleaseProbe]? = ["a": ReleaseProbe(freed), "b": ReleaseProbe(freed)]
+                let old = BackgroundRelease(table)
+                table = nil
+                expectEqual(freed.seen.count, 0, "后台析构: 原来的变量置空时旧表还握着,不在这条线程上放")
+                old.inBackground()
+                let done = DispatchSemaphore(value: 0)
+                BackgroundRelease.afterPending { done.signal() }
+                expectEqual(done.wait(timeout: .now() + 10) == .success, true, "后台析构: 排在后面的活会跑")
+                expectEqual(freed.seen, [false, false], "后台析构: 两条都在后台线程上放掉,afterPending 排在放完之后")
+                expectEqual(table == nil, true, "后台析构: 原来的变量已经空了")
+            }
+            // 歌词管理那份快照同样是几万条:换上新的、清空都经 replaceSnapshot / applySummaries,旧的交后台放。
+            if let store = text("lyrimuse/Sources/lyrimuse/LyricsManager/EnrichCacheStore.swift") {
+                expectEqual(sourceHas(sourceBody("private func replaceSnapshot(", in: store), "let old = BackgroundRelease(raw, reloadBase)"), true,
+                            "后台析构: 歌词管理换快照时旧的交后台")
+                expectEqual(sourceHas(sourceBody("private func applySummaries(", in: store), "let old = BackgroundRelease(summaries,"), true,
+                            "后台析构: 歌词管理换列表时旧的交后台")
+                expectEqual(["raw = snapshot", "raw = EnrichRawSnapshot()", "raw = result.raw"].filter {
+                    store.contains("\n            \($0)\n") || store.contains("\n        \($0)\n")
+                }, [], "后台析构: 歌词管理的快照不绕过 replaceSnapshot 直接换")
+                expectEqual(sourceHas(sourceBody("private func dropSnapshotIfIdle()", in: store),
+                                      "BackgroundRelease.afterPending { _ = malloc_zone_pressure_relief(nil, 0) }"), true,
+                            "后台析构: 催分配器还页排在放完之后,不占主线程")
+            } else {
+                expectEqual(true, false, "后台析构: 读不到 EnrichCacheStore.swift(路径挪了?)")
+            }
             // ---- 歌词缓存直读(EnrichCacheReader)的线程与卡顿 ----
             //
             // 它是 @MainActor,静态缓存(整份条目、宽松索引、正文小文件……)没有锁。Swift 5 模式下从
@@ -1355,6 +1398,22 @@ func runSourceContractTests() {
                             "缓存直读: 压力让出后正在重建时 loadEntries 不解,冷启动走后台解码")
                 expectEqual(reader.contains("makeMemoryPressureSource(eventMask: [.critical], queue: .main)"), true,
                             "缓存直读: 只在内存「严重」时让出缓存,警告级别不让(见 15 章决策 28)")
+                // 清空时旧的几万条不能在主线程上析构:清空只走 dropDecoded,里面置空的每一张表都先交给 BackgroundRelease。
+                expectEqual(sourceHas(sourceBody("public static func installMemoryPressureRelief()", in: reader), "dropDecoded()"), true,
+                            "缓存直读: 内存压力让出走 dropDecoded")
+                let dropped = sourceBody("private static func dropDecoded()", in: reader)
+                let cleared = dropped.components(separatedBy: " = nil").dropLast()
+                    .compactMap { $0.split(whereSeparator: { !$0.isLetter }).last.map(String.init) }
+                let heldArgs = dropped.components(separatedBy: "BackgroundRelease(").dropFirst().first?
+                    .components(separatedBy: ")").first ?? ""
+                let held = Set(heldArgs.split(whereSeparator: { !$0.isLetter }).map(String.init))
+                expectEqual(cleared.count >= 8, true, "缓存直读: dropDecoded 里认得出置空的那几张表")
+                expectEqual(cleared.filter { $0 != "cachedMTime" && !held.contains($0) }, [],
+                            "缓存直读: dropDecoded 置空的表都先交后台析构(见 15 章决策 218)")
+                for table in ["cachedEntries", "cachedAliasTables"] {
+                    expectEqual(reader.components(separatedBy: "\(table) = nil").count - 1, 1,
+                                "缓存直读: \(table) 只在交后台析构的那一处置空")
+                }
                 if let r = lps.range(of: "public func forceReloadLyricsForCurrentTrack() {") {
                     let body = lps[r.upperBound...].prefix(700)
                     expectEqual(body.contains("EnrichCacheReader.reloadSoon()"), true,

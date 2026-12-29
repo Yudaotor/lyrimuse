@@ -331,7 +331,7 @@ func runCacheKeyTests() {
                     && sourceBytes(storeSource, contain: "        if rowsChanged > 0 {")
                     && sourceBytes(storeSource, contain: "        if let bundle = result.bundle {\n            applySummaries(bundle)"), true,
                     "补读(契约): 重建出来跟原来一样的行沿用原对象,整表没变就不发布(主线程不重比三万行)")
-        expectEqual(storeSource.components(separatedBy: "reloadBase = nil").count - 1, 2,
+        expectEqual(storeSource.components(separatedBy: "replaceSnapshot(raw: EnrichRawSnapshot(), base: nil)").count - 1, 2,
                     "补读(契约): 快照放掉、读盘失败时底子一起清,下次整份读")
 
         // 引擎不再往主缓存里写主歌词:精简条目只有位图的主歌词位(32),主歌词在正文小文件里(见 15 章决策 29)。
