@@ -33,8 +33,10 @@ struct MenuBarEditorStage: View {
             .editorToolbarGlassGroup()
             // 宽度调整条注入给预览条、浮在预览框底部那条通道里,不在这里 overlay 在外面:壁纸底要包住它,
             // 背景 / 高度 / 圆角只能由预览条一处算(见 MenuBarPreviewBar.lane)。
-            MenuBarPreviewBar(reservesWidthLane: true, opensSettingsPopovers: true) {
-                stageWidthBar.padding(.bottom, 8)
+            IsolatedPreview(height: MenuBarPreviewBar<EmptyView>.totalHeight(reservesWidthLane: true)) {
+                MenuBarPreviewBar(reservesWidthLane: true, opensSettingsPopovers: true) {
+                    stageWidthBar.padding(.bottom, 8)
+                }
             }
         }
         // 本机验证:`debug/menubar-popover?open=<浮层>` 从工具栏打开那个浮层,`off=1` 收起。

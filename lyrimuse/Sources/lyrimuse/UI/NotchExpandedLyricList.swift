@@ -23,10 +23,11 @@ struct NotchExpandedLyricList: View {
     @StateObject private var feed: NotchLyricListFeed
 
     /// `settings` 同 `NotchPlayback`:不给读 `AppSettings.shared`,给了跟着它发的那份(编辑台预览)。
-    init(tint: Color, bannerTint: Color, settings: AnyPublisher<AppSettings, Never>? = nil) {
+    /// `gate` 同 `NotchPlayback`:灵动岛收起时换句不再重算这张列表。
+    init(tint: Color, bannerTint: Color, gate: SurfaceFeedGate? = nil, settings: AnyPublisher<AppSettings, Never>? = nil) {
         self.tint = tint
         self.bannerTint = bannerTint
-        _feed = StateObject(wrappedValue: NotchLyricListFeed(settings: settings))
+        _feed = StateObject(wrappedValue: NotchLyricListFeed(gate: gate, settings: settings))
     }
     @State private var listHandle = LyricsLayerListHandle()
     @Environment(\.notchCardLayerActive) private var layerActive
@@ -176,28 +177,30 @@ private final class NotchLyricListFeed: ObservableObject {
     /// 读设置的那几条,换一份设置整组重建(同 `NotchPlayback.settingsSubs`)。
     private var settingsSubs: [AnyCancellable] = []
     private var settingsSource: AnyCancellable?
+    private var gateSub: AnyCancellable?
+    /// 窗口摆没摆出来,同 `NotchPlayback.live`。行和当前行的序号要一起停、一起补,只停一边会拿旧序号去对新歌的行。
+    private let live = CurrentValueSubject<Bool, Never>(true)
 
-    init(settings: AnyPublisher<AppSettings, Never>?) {
+    init(gate: SurfaceFeedGate?, settings: AnyPublisher<AppSettings, Never>?) {
+        if let gate { gateSub = gate.$isLive.sink { [live] in live.send($0) } }
         let p = PlaybackCoordinator.shared
         subs = [
-            p.$lyricsGapMarkers.removeDuplicates().sink { [weak self] markers in
-                // index 按理不重复,重复了留第一个(同歌词窗口)。
-                self?.gapMarkers = Dictionary(markers.map { ($0.index, $0) }, uniquingKeysWith: { a, _ in a })
-            },
-            p.$currentLineIndex.removeDuplicates().sink { [weak self] in self?.currentLineIndex = $0 },
-            p.$scrollLineIndex.removeDuplicates().sink { [weak self] in self?.scrollLineIndex = $0 },
-            p.$overlappingLineIndices.removeDuplicates().map(Set.init).sink { [weak self] in self?.overlapping = $0 },
+            // index 按理不重复,重复了留第一个(同歌词窗口)。
+            p.$lyricsGapMarkers.removeDuplicates()
+                .map { markers in Dictionary(markers.map { ($0.index, $0) }, uniquingKeysWith: { a, _ in a }) }
+                .gated(by: live, assign: \.gapMarkers, on: self),
+            p.$currentLineIndex.gated(by: live, assign: \.currentLineIndex, on: self),
+            p.$scrollLineIndex.gated(by: live, assign: \.scrollLineIndex, on: self),
+            p.$overlappingLineIndices.map(Set.init).gated(by: live, assign: \.overlapping, on: self),
             p.$currentLyricsCredit.removeDuplicates().sink { [weak self] in self?.credit = $0 },
-            p.$currentGapIndex.removeDuplicates().sink { [weak self] in self?.currentGapIndex = $0 },
-            p.$currentLineFillSettled.removeDuplicates().sink { [weak self] in self?.fillSettled = $0 },
+            p.$currentGapIndex.gated(by: live, assign: \.currentGapIndex, on: self),
+            p.$currentLineFillSettled.gated(by: live, assign: \.fillSettled, on: self),
             Publishers.CombineLatest(p.$isPlayingNow, p.$anchor)
                 .map { playing, anchor in playing && !(anchor?.isFrozen ?? false) }
-                .removeDuplicates()
-                .sink { [weak self] in self?.clockRunning = $0 },
+                .gated(by: live, assign: \.clockRunning, on: self),
             Publishers.CombineLatest3(p.$anchor, p.$pausedPositionMs, p.$currentLyricsOffsetMs)
                 .map { LyricsTimingEpoch.of(anchor: $0, pausedPositionMs: $1, offsetMs: $2) }
-                .removeDuplicates()
-                .sink { [weak self] in self?.timingEpoch = $0 },
+                .gated(by: live, assign: \.timingEpoch, on: self),
             p.$anchor.map { $0?.rate ?? 1 }.removeDuplicates().sink { [weak self] in self?.rate = $0 },
             p.$blockedCommands.removeDuplicates().sink { [weak self] in self?.blockedCommands = $0 },
             NotchTransientCenter.shared.$banner.map { $0 != nil }.removeDuplicates().sink { [weak self] in self?.bannerShowing = $0 },
@@ -214,7 +217,7 @@ private final class NotchLyricListFeed: ObservableObject {
         settingsSubs = [
             Publishers.CombineLatest(p.$allLines.removeDuplicates(), s.$notchLyricsKaraoke.removeDuplicates())
                 .map { MiniLyricsSelection.lines($0, karaoke: $1) }
-                .sink { [weak self] in self?.lines = $0 },
+                .gated(by: live, assign: \.lines, on: self),
             s.$notchFontFamilyName.removeDuplicates().sink { [weak self] in self?.fontFamily = $0 },
             s.$notchFontWeight.removeDuplicates().sink { [weak self] in self?.fontWeight = $0 },
             s.$notchSecondaryLine.removeDuplicates().sink { [weak self] in self?.secondaryLine = $0 },

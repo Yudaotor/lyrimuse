@@ -3476,6 +3476,15 @@ func runNotchTests() {
                      sourceHas(controller, "self.window?.orderOut(nil) // isVanished 保持 true:下次露面从刘海里长出来\n self.syncFeedGate()")],
                     [true, true, true, true, true, true, false, true, true, true, true, true],
                     "换句停发: 灵动岛换句才变的几项走闸,窗口上屏之前开闸、收走之后关闸")
+        // 展开的多行列表有自己的数据源,漏了这道闸时关掉的灵动岛每换一句照样重算整张列表。行和序号必须一起停:只停一边,补发之前
+        // 拿的是旧序号对新歌的行。
+        let listFeed = sourceBody("private final class NotchLyricListFeed: ObservableObject", in: read("NotchExpandedLyricList.swift"))
+        expectEqual(["gapMarkers", "currentLineIndex", "scrollLineIndex", "overlapping", "currentGapIndex", "fillSettled", "clockRunning",
+                     "timingEpoch", "lines"].filter { !listFeed.contains("gated(by: live, assign: \\.\($0), on: self)") }, [],
+                    "换句停发: 展开的多行列表,行、序号、时钟都走闸")
+        expectEqual([sourceHas(listFeed, "if let gate { gateSub = gate.$isLive.sink { [live] in live.send($0) } }"),
+                     sourceHas(viewStruct, "bannerTint: accentOrWhite, gate: controller.feedGate, settings: controller.lookSettingsChanges)")],
+                    [true, true], "换句停发: 展开的多行列表接的是灵动岛窗口那道闸")
         expectEqual(viewStruct.contains("private var cardLayerActive"), false,
                     "停表契约: NotchLyricsView 不许在自己的属性上按层读 notchCardLayerActive(那样藏着的那份永不停表)")
         expectEqual(view.components(separatedBy: "NotchLayerActiveReader {").count - 1 >= 2, true,
@@ -3494,8 +3503,11 @@ func runNotchTests() {
         // 迷你进度条:时钟走 FrameTimeline,只包住已播段和两个时间数字,偏移按钮那组不在时钟里(05 章决策 62)。
         expectEqual(view.contains("TimelineView(.animation("), false,
                     "进度条契约: 灵动岛不用 TimelineView(.animation) —— 进程里有 SwiftUI ScrollView 时每拍要渲染两次")
-        expectEqual(view.components(separatedBy: "FrameTimeline(minimumInterval: WordKaraokeGradient.refreshInterval, paused: !ticking)").count - 1, 3,
+        expectEqual(view.components(separatedBy: "FrameTimeline(minimumInterval: Self.tickInterval, paused: !ticking)").count - 1, 3,
                     "进度条契约: 已播段和两个时间数字各一个时钟")
+        expectEqual([sourceHas(read("NotchScrubber.swift"), "static let tickInterval: Double = 0.1"),
+                     FrameCadence.linkRate(intervals: [0.1], displayRate: 60) == 10, FrameCadence.linkRate(intervals: [0.1], displayRate: 120) == 10],
+                    [true, true, true], "进度条契约: 一秒重画 10 次,display link 跟着降到 10Hz")
         expectEqual(sourceHas(view, "if showsLyricsOffsetControls {\n                    lyricsOffsetControls"), true,
                     "进度条契约: 偏移按钮直接排在时间行里,不在时钟闭包里")
         expectEqual(root.contains(".environment(\\.frameClock, frameClock)"), true, "进度条契约: 时钟挂在这扇灵动岛窗口上")
@@ -4425,7 +4437,7 @@ func runNotchTests() {
                     && v.components(separatedBy: "tint: progressLineTint,").count == 3
                     && sourceHas(v, "private var progressLineTint: Color {\n playback.vividDeepAccent ?? accentOrWhite\n }"), true,
                     "进度线: 底边和耳朵两档都用封面大片那种色相的深色版,没有时退回前景色")
-        expectEqual(sourceHas(v, "NotchExpandedLyricList(tint: lyricListTint, bannerTint: accentOrWhite, settings: controller.lookSettingsChanges)")
+        expectEqual(sourceHas(v, "NotchExpandedLyricList(tint: lyricListTint, bannerTint: accentOrWhite, gate: controller.feedGate,\nsettings: controller.lookSettingsChanges)")
                     && sourceHas(v, ".modifier(NotchCardLayerActive(active: expanded, staggered: staggered, waitsForResize: true))")
                     && sourceHas(v, "if waitsForResize { return curve.delay(Self.resizeSettleDelay) }")
                     && sourceHas(v, ".transformEnvironment(\\.notchCardLayerActive) { $0 = $0 && active }\n // 曲线只套在透明度上")
@@ -4612,7 +4624,7 @@ func runNotchTests() {
                     && sourceHas(list, "secondary.showsLyricListSecondary(in: MiniLyricsSelection.lines(all, karaoke: karaoke).lazy.map(\\.line))")
                     && !list.contains("feed.secondaryLine.showsLyricListSecondary"), true,
                     "多行歌词: 摆法按这首歌实际有没有小字算行距,不按设置里的副行")
-        expectEqual(sourceHas(v, "if showsList {\n NotchExpandedLyricList(tint: lyricListTint, bannerTint: accentOrWhite, settings: controller.lookSettingsChanges)\n .frame("), true,
+        expectEqual(sourceHas(v, "if showsList {\n NotchExpandedLyricList(tint: lyricListTint, bannerTint: accentOrWhite, gate: controller.feedGate,\nsettings: controller.lookSettingsChanges)\n .frame("), true,
                     "多行歌词: 列表自己接横幅,展开且显示列表时横幅照样看得见")
         let layerActiveBody = sourceBody("struct NotchCardLayerActive: ViewModifier", in: src("NotchCardModifiers.swift"))
         expectEqual(sourceHas(layerActiveBody, ".allowsHitTesting(active)")
@@ -4762,7 +4774,7 @@ func runNotchTests() {
         expectEqual(sourceHas(view, "case .custom: return playback.lyricsCustomColor")
                         && sourceHas(view, "case .rainbow: return .white")
                         && sourceHas(view, "case .accent: return accentOrWhite")
-                        && sourceHas(view, "NotchExpandedLyricList(tint: lyricListTint, bannerTint: accentOrWhite, settings: controller.lookSettingsChanges)")
+                        && sourceHas(view, "NotchExpandedLyricList(tint: lyricListTint, bannerTint: accentOrWhite, gate: controller.feedGate,\nsettings: controller.lookSettingsChanges)")
                         && sourceHas(view, "playback.lyricsColor.tintsExpandedLyricList ? lyricInk : accentOrWhite"), true,
                     "歌词颜色: 歌词字按三档取色,多行列表只在自定义时跟歌词字")
         let row = sourceBody("private struct NotchLyricsColorRow: View", in: app("SettingsView.swift"))

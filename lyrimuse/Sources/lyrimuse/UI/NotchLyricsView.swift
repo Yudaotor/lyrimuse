@@ -418,7 +418,8 @@ struct NotchLyricsView: View {
             // 列表自己接横幅(占最下面一行):展开那份歌词行这时藏着。`showsTransientBanner` 认定展开态显示得了
             // 横幅,展开态里每一种形态都得接得住(广告状态进了头部时由 `adHeaderStatus` 接)。
             if showsList {
-                NotchExpandedLyricList(tint: lyricListTint, bannerTint: accentOrWhite, settings: controller.lookSettingsChanges)
+                NotchExpandedLyricList(tint: lyricListTint, bannerTint: accentOrWhite, gate: controller.feedGate,
+                                       settings: controller.lookSettingsChanges)
                     .frame(width: controller.expandedCardWidth, height: controller.expandedLyricListHeight)
                     .padding(.top, top + headerHeight)
                     .modifier(NotchCardLayerActive(active: expanded, staggered: staggered, waitsForResize: true))

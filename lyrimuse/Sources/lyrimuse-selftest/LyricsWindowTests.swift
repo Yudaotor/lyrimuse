@@ -1991,7 +1991,7 @@ func runLyricsWindowTests() {
                     true, "歌词窗口预览: 投影和边线按窗口内容的不透明度调淡")
         // 悬浮歌词编辑台:背景开着时挂无边框面板那一套,外形是背景那块圆角卡片(真视图报的 .card,不含透明的按钮槽位);
         // 深浅跟真窗口一样按系统走(挂在 followsSystemAppearance 里面)。
-        let canvas = sourceBody("private func canvas(visibleWidth: CGFloat) -> some View {", in: overlayStage)
+        let canvas = sourceBody("private func canvas(_ live: LyricsOverlayView<OverlayPreviewChrome>, visibleWidth: CGFloat) -> some View {", in: overlayStage)
         let clipped = canvas.range(of: ".clipped()")
         let chromed = canvas.range(of: ".systemWindowChrome(.borderless,")
         let follows = canvas.range(of: ".followsSystemAppearance()")

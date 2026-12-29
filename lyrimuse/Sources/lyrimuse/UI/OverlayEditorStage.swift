@@ -123,6 +123,29 @@ final class OverlayPreviewChrome: ObservableObject, OverlayChromeSource {
     }
 }
 
+/// 编辑台里真视图量回来的内容高度和各行矩形。值没变不发。
+@MainActor
+final class OverlayStageMeasurements: ObservableObject {
+    @Published private(set) var contentHeight: CGFloat = 0
+    @Published private(set) var rowRects: [OverlayContentRow: CGRect] = [:]
+
+    func setContentHeight(_ height: CGFloat) {
+        if height != contentHeight { contentHeight = height }
+    }
+
+    func setRowRects(_ rects: [OverlayContentRow: CGRect]) {
+        if rects != rowRects { rowRects = rects }
+    }
+}
+
+/// 舞台上按量回来的尺寸摆的那几层,只有它订阅 `OverlayStageMeasurements`。
+private struct OverlayMeasuredLayers<Content: View>: View {
+    @ObservedObject var measurements: OverlayStageMeasurements
+    @ViewBuilder let content: () -> Content
+
+    var body: some View { content() }
+}
+
 @MainActor
 struct OverlayEditorStage: View {
     /// 显式写 init 而不是靠合成的逐成员构造器:下面 `settings` 是 `private` 存储属性,
@@ -148,7 +171,7 @@ struct OverlayEditorStage: View {
     /// 这是卡高**唯一**的来源,别再退回按字号估的公式:译文/罗马音/下一句三行、
     /// WrapLayout 换行出来的第二行、常驻的播放控制排槽位,任何一样都会让估算值偏低,
     /// 而偏低的直接后果是卡片底部被裁掉一截。
-    @State private var overlayContentHeight: CGFloat = 0
+    private var overlayContentHeight: CGFloat { measurements.contentHeight }
 
     /// 当前开着哪个浮层(nil = 都没开)。可空枚举让"同时只开一个"成为类型上的事实:两个 NSPopover
     /// 同时摆出来会互相遮挡,各自的 transient 关闭时机还会打架。
@@ -162,7 +185,10 @@ struct OverlayEditorStage: View {
 
     /// 真视图报上来的主行 / 读音 / 译文 / 下一句矩形(画布本地坐标,`canvasSpace`)。预览上的可点区域按它划,
     /// 见 cardHotspots。
-    @State private var contentRowRects: [OverlayContentRow: CGRect] = [:]
+    private var contentRowRects: [OverlayContentRow: CGRect] { measurements.rowRects }
+    /// 上面两样存在这里。真视图每换一句都要报一遍,这里不订阅它(所以是 `@State` 不是 `@StateObject`),只有舞台上按它们摆的
+    /// 那几层重算(`OverlayMeasuredLayers`),工具栏和真视图不跟着再求一遍。见 14 章决策 405。
+    @State private var measurements = OverlayStageMeasurements()
     /// 指针此刻悬在哪块可点区域上(nil = 都没悬),只用来画高亮框。
     @State private var hoveredHotspot: CardHotspot.Kind?
     /// 当前这个浮层锚在哪:工具栏(从舞台上沿往上弹),还是预览上某块可点区域(从那块右侧弹)。跟 `popover`
@@ -698,16 +724,20 @@ struct OverlayEditorStage: View {
     private func stage(stageWidth: CGFloat) -> some View {
         let cardWidth = windowWidth
         let visibleWidth = Self.visibleCardWidth(cardWidth: cardWidth, stageWidth: stageWidth)
+        // 在闭包外面建好:量回来的值变了时下面几层重算,拿到的还是同一份值,真视图不用再求一遍 body。
+        let live = liveView
         return ZStack {
             stageBackground
             desktopSurround(stageWidth: stageWidth)
-            inCardSlot { canvas(visibleWidth: visibleWidth) }
-            inCardSlot { windowEdgeOutline(cardWidth: cardWidth) }
-            // 渐隐带压在卡片**和轮廓**上:它要糊掉的是"被裁掉的那条边",轮廓那两条横线在
-            // 超宽时也一路顶到舞台边,不一起溶掉的话它们会在渐隐带里显得格外硬,反倒像
-            // "窗口到这儿就完了"。
-            if Self.isOverflowing(cardWidth: cardWidth, stageWidth: stageWidth) {
-                inCardSlot { overflowFade }
+            OverlayMeasuredLayers(measurements: measurements) {
+                inCardSlot { canvas(live, visibleWidth: visibleWidth) }
+                inCardSlot { windowEdgeOutline(cardWidth: cardWidth) }
+                // 渐隐带压在卡片**和轮廓**上:它要糊掉的是"被裁掉的那条边",轮廓那两条横线在
+                // 超宽时也一路顶到舞台边,不一起溶掉的话它们会在渐隐带里显得格外硬,反倒像
+                // "窗口到这儿就完了"。
+                if Self.isOverflowing(cardWidth: cardWidth, stageWidth: stageWidth) {
+                    inCardSlot { overflowFade }
+                }
             }
             // 调整条摆在最上面:它是**控件**不是内容,任何时候都不该被渐隐带糊掉(渐隐带只盖
             // 卡片那么高、落在 cardArea 里,跟窗下这条通道不重叠,这里是把层序写成显式约束)。
@@ -836,14 +866,9 @@ struct OverlayEditorStage: View {
     /// **窗口不画壁纸**:真视图本来就只画属于窗口自己的东西(背景色圆角块/文字/描边),
     /// 背景透明时透出来的就是舞台那张按舞台宽度铺的壁纸 —— 第七步「窗口在壁纸上开洞」这条
     /// 现在是天然成立的,不再需要给共用画布传 showsDesktopUnderlay: false 去关。
-    private func canvas(visibleWidth: CGFloat) -> some View {
+    private func canvas(_ live: LyricsOverlayView<OverlayPreviewChrome>, visibleWidth: CGFloat) -> some View {
         let cardWidth = windowWidth
-        return LyricsOverlayView(
-            overlayController: chrome,
-            onContentHeightChange: { overlayContentHeight = $0 },
-            contentRowRectsSpace: Self.canvasSpace,
-            onContentRowRectsChange: { contentRowRects = $0 },
-            previewLine: Self.previewLine)
+        return live
             .frame(width: cardWidth, height: cardHeight, alignment: .top)
             .coordinateSpace(name: Self.canvasSpace)
             // 裁到窗口自己的边界上。常态下这一层什么也不做(卡高就是量出来的内容高度),它兜的
@@ -880,6 +905,15 @@ struct OverlayEditorStage: View {
             // 就近给一条只认 lockPosition 的动画。挂 value: 而不是裸 .animation():
             // 裸的那种会把画布里所有变化都动画化,包括逐字填色每一帧。
             .animation(.easeOut(duration: 0.15), value: settings.lockPosition)
+    }
+
+    private var liveView: LyricsOverlayView<OverlayPreviewChrome> {
+        LyricsOverlayView(
+            overlayController: chrome,
+            onContentHeightChange: { [measurements] in measurements.setContentHeight($0) },
+            contentRowRectsSpace: Self.canvasSpace,
+            onContentRowRectsChange: { [measurements] in measurements.setRowRects($0) },
+            previewLine: Self.previewLine)
     }
 
     // MARK: - 预览上的可点区域

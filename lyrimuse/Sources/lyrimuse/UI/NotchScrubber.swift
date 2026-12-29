@@ -7,7 +7,7 @@ import os
 /// 展开卡里的进度条 + 时间行,独立子视图,两件事:
 /// ① 拖动的三个交互状态(@GestureState/测宽/悬停)在这里自持:挂在 NotchLyricsView 根上的话,拖动时每个指针事件(60~120Hz)都
 ///    整卡重估,实际要变的只有这十来个视图;
-/// ② 逐帧时钟是 `FrameTimeline`(30Hz 上限,同其余逐字填色口径),只包住进度条和两个时间数字;中间那组歌词偏移按钮不在时钟里,
+/// ② 时钟是 `FrameTimeline`(`tickInterval`,一秒 10 次),只包住进度条和两个时间数字;中间那组歌词偏移按钮不在时钟里,
 ///    只随父视图更新(05 章决策 62)。
 ///
 /// 两种数据来源,跟「歌词窗口」的 progressSection 同一套三态口径:
@@ -44,6 +44,10 @@ struct NotchScrubber: View {
     @GestureState private var scrubbingFraction: Double?
     // 进度条那一块的实际宽度,拖拽换算比例用。
     @State private var scrubWidth: CGFloat = 0
+    /// 多久重画一次。整条几百点走完一首歌,一秒只挪一两个点,这一档每次挪不到半个像素;每一拍都要让所在窗口更新一遍,
+    /// 别跟逐字填色共用 `WordKaraokeGradient.refreshInterval`(14 章决策 405)。拖动时位置跟手指走,不等这个钟。
+    static let tickInterval: Double = 0.1
+
     /// 光标是否停在进度条那一小条上(只影响它自己的粗细,跟卡片展开无关)。
     @State private var hoveringScrubber = false
 
@@ -74,7 +78,7 @@ struct NotchScrubber: View {
     private func scrubberAndTimes(durationMs: Int, ticking: Bool,
                                   positionMs: @escaping (Date) -> Int) -> some View {
         VStack(spacing: 3) {
-            FrameTimeline(minimumInterval: WordKaraokeGradient.refreshInterval, paused: !ticking) { now in
+            FrameTimeline(minimumInterval: Self.tickInterval, paused: !ticking) { now in
                 let fraction = CGFloat(Double(positionMs(now)) / Double(durationMs))
                 // 底轨和已播段画在同一个 Canvas 里:随进度变的只有绘制位置。别改回按进度设 frame 宽度(每帧重新布局),
                 // 也别改回满宽胶囊 offset 再套 clipShape(后台换曲后已播段整条不画,见 05 章决策 144)
@@ -138,7 +142,7 @@ struct NotchScrubber: View {
                     .allowsHitTesting(false)
             }
             HStack {
-                FrameTimeline(minimumInterval: WordKaraokeGradient.refreshInterval, paused: !ticking) { now in
+                FrameTimeline(minimumInterval: Self.tickInterval, paused: !ticking) { now in
                     Text(Self.timeString(ms: positionMs(now)))
                 }
                 Spacer()
@@ -148,7 +152,7 @@ struct NotchScrubber: View {
                     lyricsOffsetControls
                     Spacer()
                 }
-                FrameTimeline(minimumInterval: WordKaraokeGradient.refreshInterval, paused: !ticking) { now in
+                FrameTimeline(minimumInterval: Self.tickInterval, paused: !ticking) { now in
                     Text("-" + Self.timeString(ms: max(0, durationMs - positionMs(now))))
                 }
             }

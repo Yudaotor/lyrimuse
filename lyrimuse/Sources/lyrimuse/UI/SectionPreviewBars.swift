@@ -361,9 +361,15 @@ struct MenuBarPreviewBar<Lane: View>: View {
     ///  **高度是个常量、不随内容变**(caption 一行/两行、歌词滚不滚都不许改它),不是"必须
     ///  等于 97"这个具体数字 —— 那个数只是当年三条钉条共用总高留下的遗产,而另外两条钉条
     ///  就删完了。改这个常量只会让页面重排**一次**,不会抖。)
-    private var stageHeight: CGFloat {
-        Self.cardHeight + SectionPreviewMetrics.bottomPadding
-            + (reservesWidthLane ? Self.widthLaneHeight : 0)
+    private var stageHeight: CGFloat { Self.stageHeight(reservesWidthLane: reservesWidthLane) }
+
+    private static func stageHeight(reservesWidthLane: Bool) -> CGFloat {
+        cardHeight + SectionPreviewMetrics.bottomPadding + (reservesWidthLane ? widthLaneHeight : 0)
+    }
+
+    /// 舞台加底下那行说明的高度,编辑台按它给 `IsolatedPreview` 定高。
+    static func totalHeight(reservesWidthLane: Bool) -> CGFloat {
+        stageHeight(reservesWidthLane: reservesWidthLane) + SectionPreviewMetrics.captionSpacing + SectionPreviewMetrics.captionHeight
     }
 
     var body: some View {

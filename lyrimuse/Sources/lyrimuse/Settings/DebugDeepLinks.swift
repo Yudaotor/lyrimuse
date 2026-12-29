@@ -1655,6 +1655,8 @@ enum DebugDeepLinks {
             "wallpaperLuma": DesktopWallpaperLuma.shared.debugState,
             "discord": DiscordPresenceController.shared.debugState,
             "windowTime": WindowTimeObserver.debugState,
+            // 设置页的卡片列从启动起排了几次。预览装在自己的托管视图里(`IsolatedPreview`),放着歌停在一页上时不该涨。
+            "settingsLayouts": Int(SettingsLayoutCounter.shared.count),
             // 悬浮歌词关着时不碰 `.shared`:读一下就会建出窗口。
             "overlay": AppSettings.shared.classicOverlayEnabled ? LyricsOverlayWindowController.shared.debugState as Any : NSNull(),
             "menuBarPanel": ["open": MenuBarStatusItem.shared.isPanelOpen,
