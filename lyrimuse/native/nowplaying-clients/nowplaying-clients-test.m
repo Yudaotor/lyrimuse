@@ -215,12 +215,32 @@ static void commandTests(void) {
     CHECK([commandSession(expectedClient, stalledCommands, fakeInfo, fakeCommandID, fakeCommandEnabled) isEqual:@{@"title": @"Page"}]);
 }
 
+static int adapterCalls;
+static __weak id adapterTemporary;
+/// 替身适配器:留一个只靠自动释放池收走的对象。
+__attribute__((visibility("default"))) void adapter_get_env(void) {
+    adapterCalls++;
+    __autoreleasing id temporary = [NSMutableData dataWithLength:4096];
+    adapterTemporary = temporary;
+}
+
+static void pooledGetTests(void) {
+    @autoreleasepool {
+        for (int i = 1; i <= 3; i++) {
+            adapter_get_pooled(NULL, NULL);
+            CHECK(adapterCalls == i);
+            CHECK(adapterTemporary == nil);
+        }
+    }
+}
+
 int main(void) {
     @autoreleasepool {
         normalizationTests();
         queryTests();
         audioFormatTests();
         commandTests();
+        pooledGetTests();
         printf("nowplaying-clients: %d checks ALL PASS\n", checks);
     }
     return 0;

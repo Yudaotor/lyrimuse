@@ -515,6 +515,15 @@ static NSDictionary *commandSession(id client, GetCommandsForClientFn getCommand
     return out;
 }
 
+/// 在自动释放池里调一次适配框架的 `adapter_get_env`(框架由常驻取数的 perl 先装进本进程)。perl 主线程上没有池,直接调的话每答一次
+/// 的临时对象都留着,带封面时一次涨 1MB 多。
+void adapter_get_pooled(void *my_perl, void *cv) {
+    @autoreleasepool {
+        void (*get)(void) = (void (*)(void))dlsym(RTLD_DEFAULT, "adapter_get_env");
+        if (get) get();
+    }
+}
+
 void nowplaying_clients(void *my_perl, void *cv) {
     @autoreleasepool {
         const char *want = getenv("LYRIMUSE_NOWPLAYING_BUNDLE");

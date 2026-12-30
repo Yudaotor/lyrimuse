@@ -82,6 +82,7 @@ REQUIRED_EXECUTABLES=(
   "Resources/lyrics-translate"
   "Resources/lyrics-romanize"
   "Resources/lyrics-translate-bergamot"
+  "Resources/player-reader"
   "Resources/media-control/bin/media-control"
 )
 REQUIRED_CONTENTS=(

@@ -1222,6 +1222,19 @@ private func scriptServerTests() {
     expectEqual(MediaControlClient.appleScriptServerNames.allSatisfy { sourceHas(MediaControlClient.appleScriptServerScript, "\($0): () =>") }
                     && Set(MediaControlClient.appleScriptServers.values.map { ObjectIdentifier($0) }).count == MediaControlClient.appleScriptServerNames.count,
                 true, "读数常驻: 请求名都在脚本的 handlers 里,各家是各自的进程")
+    let readerSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().appendingPathComponent("native/player-reader/player-reader.c"), encoding: .utf8)) ?? ""
+    let osascript = MediaControlClient.appleScriptServerLaunch("music", readerPath: nil)
+    let reader = MediaControlClient.appleScriptServerLaunch("music", readerPath: "/x/player-reader")
+    let audirvana = MediaControlClient.appleScriptServerLaunch("audirvana", readerPath: "/x/player-reader")
+    expectEqual([osascript.executable, reader.executable, audirvana.executable],
+                ["/usr/bin/osascript", "/x/player-reader", "/usr/bin/osascript"],
+                "读数小程序: 包里有就用它,没有退回 osascript;Audirvana 一直走 osascript")
+    expectEqual(MediaControlClient.playerReaderNames.isSubset(of: MediaControlClient.appleScriptServerNames)
+                    && MediaControlClient.playerReaderNames.allSatisfy { sourceBytes(readerSource, contain: "{\"\($0)\", read") }
+                    && sourceBytes(readerSource, contain: "\\n__LYRIMUSE_SCRIPT_END__ 0\\n")
+                    && sourceBytes(readerSource, contain: "kAEWaitReply | kDontReconnect"), true,
+                "读数小程序(契约): 名单里每一家它都认;结束行跟常驻进程约的一样;事件带不重连")
     let runScript = sourceBody("private static func runPlayerScript(", in: (try? String(contentsOf: URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift"), encoding: .utf8)) ?? "")
@@ -1385,6 +1398,11 @@ private func scriptServerTests() {
                                    timeout: 10, captureStderr: true)
     expectEqual(syntax?.succeeded == true && syntax?.stderrText.contains("syntax OK") == true, true,
                 "常驻取数: perl 脚本编得过")
+    let helper = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().appendingPathComponent("native/nowplaying-clients/nowplaying-clients.m"), encoding: .utf8)) ?? ""
+    expectEqual(sourceHas(helper, "void adapter_get_pooled(void *my_perl, void *cv)")
+                    && MediaControlClient.getServerScript.contains("dl_find_symbol($library, 'adapter_get_pooled')"), true,
+                "常驻取数: 适配器经带释放池的那一层调,两边的函数名对得上")
 
     // 接线:轮询快照、电台探测走 runGet;三家播放器的快照脚本走 runPlayerScript。
     let client = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

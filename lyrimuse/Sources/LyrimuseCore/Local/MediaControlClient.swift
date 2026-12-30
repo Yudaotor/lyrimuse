@@ -142,7 +142,7 @@ public enum MediaControlClient {
 
     private static func rawSnapshot(players: Set<PlaybackPlayer>) -> MediaControlSnapshot? {
         let readStartedAt = Date()
-        // 每拍都查一次闲着的常驻 osascript:退出了的播放器不会再被问,只靠别家脚本请求时顺带关,没有别家走脚本时它一直留着。
+        // 每拍都查一次闲着的常驻读数进程:退出了的播放器不会再被问,只靠别家脚本请求时顺带关,没有别家走脚本时它一直留着。
         stopIdleAppleScriptServers(now: Date(), using: nil)
         // 这份设置不认 Kaset(没开自动识别也没勾它)时,上一次顶替系统那边的记录作废,播放控制别再发给它。
         if !players.contains(.auto), !players.contains(.kaset) { forgetKasetPreference() }
@@ -2247,7 +2247,7 @@ public enum MediaControlClient {
 
     /// 两个常驻脚本进程回答的结束行标记(见 `PersistentScriptServer`)。
     static let scriptServerEndMarker = "__LYRIMUSE_SCRIPT_END__"
-    /// 常驻取数进程每答这么多次换一个:适配器每答一次,进程涨约 8KB。
+    /// 常驻取数进程每答这么多次换一个:适配器每答一次,进程涨约 2KB(包不上释放池时约 8KB)。
     static let getServerRecycleAfterRequests = 300
     /// 取封面的常驻进程:带封面的回答每次让它涨约五倍于回答的内存,回答累计到这么多字节就换(一张专辑封面约 160KB,
     /// 九张左右换一次);系统一直不给封面、回答很小的歌,答满这么多次也换。见 02 章决策 146。
@@ -2258,7 +2258,9 @@ public enum MediaControlClient {
     public static let artworkServerIdleStop: TimeInterval = 30
     /// 常驻 osascript 每答这么多次换一个:每答一次,进程涨 24~72KB。
     static let appleScriptServerRecycleAfterRequests = 100
-    /// 某一家的常驻 osascript 这么久没被问过就关掉(那家退出了、或者一直有别的来源顶着),下次问再起。
+    /// 随包读数小程序每答这么多次换一个:它答多少次都不涨,换只是防万一。
+    static let playerReaderRecycleAfterRequests = 5000
+    /// 某一家的常驻读数进程 这么久没被问过就关掉(那家退出了、或者一直有别的来源顶着),下次问再起。
     static let appleScriptServerIdleStop: TimeInterval = 300
 
     /// 常驻取数进程跑的 perl:加载适配框架一次,之后每读到一行请求(适配器的选项名,空格分隔)就按它设好选项环境变量、
@@ -2271,6 +2273,11 @@ public enum MediaControlClient {
     my ($name) = $framework =~ m{([^/]+)\.framework/?$} or exit 2;
     my $handle = DynaLoader::dl_load_file("$framework/$name", 0) or exit 3;
     my $symbol = DynaLoader::dl_find_symbol($handle, 'adapter_get_env') or exit 4;
+    if (my $helper = shift @ARGV) {
+        my $library = DynaLoader::dl_load_file($helper, 0);
+        my $pooled = $library && DynaLoader::dl_find_symbol($library, 'adapter_get_pooled');
+        $symbol = $pooled if $pooled;
+    }
     DynaLoader::dl_install_xsub('main::adapter_get', $symbol);
     while (my $line = <STDIN>) {
         my %want = map { $_ => 1 } split ' ', $line;
@@ -2293,13 +2300,15 @@ public enum MediaControlClient {
         recycleAfterRequests: artworkServerRecycleAfterRequests, recycleAfterBytes: artworkServerRecycleAfterBytes,
         idleStop: artworkServerIdleStop, launch: { getServerLaunch() })
 
-    /// 常驻取数进程的起法:`/usr/bin/perl -e getServerScript <适配框架>`。没走 build.sh 打包、找不到适配框架时为 nil。
+    /// 常驻取数进程的起法:`/usr/bin/perl -e getServerScript <适配框架> [nowplaying-clients 的 dylib]`。有那个 dylib 就经它的
+    /// `adapter_get_pooled` 调适配器,每次的临时对象当场释放(02 章决策 466);没有就直接调。没走 build.sh 打包、找不到适配框架时为 nil。
     private static func getServerLaunch() -> PersistentScriptServer.Launch? {
         guard let binary = binaryPath() else { return nil }
         let framework = URL(fileURLWithPath: binary).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Frameworks/MediaRemoteAdapter.framework").path
         guard FileManager.default.fileExists(atPath: framework + "/MediaRemoteAdapter") else { return nil }
-        return .init(executable: "/usr/bin/perl", arguments: ["-e", getServerScript, framework])
+        return .init(executable: "/usr/bin/perl",
+                     arguments: ["-e", getServerScript, framework] + [NowPlayingClientsProbe.helperPaths()?.library].compactMap { $0 })
     }
 
     /// `media-control get` 的参数换成常驻取数进程的请求行(适配器的选项名,`--no-artwork` → `no_artwork`)。只认这三个,
@@ -2369,24 +2378,41 @@ public enum MediaControlClient {
     /// 常驻 osascript 认的请求名,跟 `appleScriptServerScript` 里的 handlers 一一对应。
     public static let appleScriptServerNames = ["music", "spotify", "kaset", "vox", "audirvana", "swinsian"]
 
-    /// 每家播放器一个常驻 osascript(用到才起):一家卡住超时,杀掉重开的只是它自己那个,别家的读数不跟着断、不用冷启动。
+    /// 随包读数小程序(`native/player-reader`)认的请求名:回答跟 `appleScriptServerScript` 里同名那份一样,请求行多带一个播放器进程号,
+    /// 占用约是 osascript 的十分之一。Audirvana 不在里面,它按脚本字典里的名字读。见 02 章决策 466。
+    public static let playerReaderNames: Set<String> = ["music", "spotify", "kaset", "vox", "swinsian"]
+
+    /// 随包读数小程序的路径;没走 build.sh 打包时为 nil,那几家改用 osascript。
+    static let playerReaderPath: String? = Bundle.main.resourcePath.map { $0 + "/player-reader" }
+        .flatMap { FileManager.default.isExecutableFile(atPath: $0) ? $0 : nil }
+
+    /// 某一家常驻读数进程的起法。
+    public static func appleScriptServerLaunch(_ name: String, readerPath: String?) -> PersistentScriptServer.Launch {
+        if let readerPath, playerReaderNames.contains(name) { return .init(executable: readerPath, arguments: []) }
+        return .init(executable: "/usr/bin/osascript", arguments: ["-l", "JavaScript", "-e", appleScriptServerScript])
+    }
+
+    /// 每家播放器一个常驻读数进程(用到才起):一家卡住超时,杀掉重开的只是它自己那个,别家的读数不跟着断、不用冷启动。
     /// 共用一个时,一家卡满超时会把同一个进程上排在后面的别家一起拖住,杀掉后所有家都要重新起进程。见 02 章决策 258。
     public static let appleScriptServers: [String: PersistentScriptServer] = Dictionary(uniqueKeysWithValues: appleScriptServerNames.map { name in
         (name, PersistentScriptServer(
             label: "osascript snapshot server (\(name))", endMarker: scriptServerEndMarker,
-            recycleAfterRequests: appleScriptServerRecycleAfterRequests,
-            launch: { .init(executable: "/usr/bin/osascript", arguments: ["-l", "JavaScript", "-e", appleScriptServerScript]) }))
+            recycleAfterRequests: playerReaderPath != nil && playerReaderNames.contains(name)
+                ? playerReaderRecycleAfterRequests : appleScriptServerRecycleAfterRequests,
+            launch: { appleScriptServerLaunch(name, readerPath: playerReaderPath) }))
     })
 
-    /// 各家常驻 osascript 最近一次被问的时刻。
+    /// 各家常驻读数进程 最近一次被问的时刻。
     private static let appleScriptServerLastUse = OSAllocatedUnfairLock<[String: Date]>(initialState: [:])
 
-    /// 跑一份播放器快照脚本:`name` 是常驻 osascript 里的请求名,`argument` 是带给它的参数,`source` 是同一份脚本。先问这一家的常驻 osascript,
+    /// 跑一份播放器快照脚本:`name` 是常驻读数进程 里的请求名,`argument` 是带给它的参数,`source` 是同一份脚本。先问这一家的常驻读数进程,
     /// 这次用不上再起一个 osascript;这一家上一次还没答完(被占着)就不再起,交 nil。
     /// `PlayerScriptStall.players` 里的几家卡满超时后退避一段,退避中直接交 nil。
     private static func runPlayerScript(_ name: String, argument: String? = nil, source: String) -> ProcessRunner.Result? {
         let timeout = MusicPlaybackController.appleScriptTimeout
         if PlayerScriptStall.backingOff(name) { return nil }
+        // 小程序自己不找播放器,进程号由这里带上;osascript 那份不看它。
+        let argument = argument ?? appleScriptServerPlayers[name].map { String(runningPID($0.bundleIdentifier) ?? 0) }
         let started = Date()
         stopIdleAppleScriptServers(now: started, using: name)
         // 开问前先记一笔:别的线程这时做闲置检查,不会把正在答的这一家当成闲着关掉。
@@ -2405,7 +2431,7 @@ public enum MediaControlClient {
         return result
     }
 
-    /// 关掉闲了 `appleScriptServerIdleStop` 的常驻 osascript(`name` 是这次要用的那家,不关)。
+    /// 关掉闲了 `appleScriptServerIdleStop` 的常驻读数进程(`name` 是这次要用的那家,不关)。
     private static func stopIdleAppleScriptServers(now: Date, using name: String?) {
         let idle = appleScriptServerLastUse.withLock { uses -> [String] in
             let names = uses.filter { $0.key != name && now.timeIntervalSince($0.value) >= appleScriptServerIdleStop }.map(\.key)
@@ -2415,17 +2441,17 @@ public enum MediaControlClient {
         for idleName in idle { appleScriptServers[idleName]?.stop() }
     }
 
-    /// 常驻 osascript 的请求名各是哪个内置播放器的;`appleScriptServerNames` 里每一个都要有。
+    /// 常驻读数进程 的请求名各是哪个内置播放器的;`appleScriptServerNames` 里每一个都要有。
     public static let appleScriptServerPlayers: [String: PlaybackPlayer] = [
         "music": .appleMusic, "spotify": .spotify, "kaset": .kaset, "vox": .vox, "audirvana": .audirvana, "swinsian": .swinsian,
     ]
 
-    /// 这个播放器(本体 bundle id,`PlayerBundleAliases.canonical` 换过)的常驻 osascript 请求名,没有为 nil。纯函数,selftest 覆盖。
+    /// 这个播放器(本体 bundle id,`PlayerBundleAliases.canonical` 换过)的常驻读数进程 请求名,没有为 nil。纯函数,selftest 覆盖。
     public static func appleScriptServerName(forPlayerBundleID bundleID: String) -> String? {
         appleScriptServerPlayers.first { $0.value.bundleIdentifier == bundleID }?.key
     }
 
-    /// 播放器进程退出了:它那家的常驻 osascript 当场关掉,不等 `appleScriptServerIdleStop`;同一播放器(含别的版本)还有进程在跑就不关。
+    /// 播放器进程退出了:它那家的常驻读数进程 当场关掉,不等 `appleScriptServerIdleStop`;同一播放器(含别的版本)还有进程在跑就不关。
     /// `stop()` 要等正在答的那一次答完,不能在主线程上调。`bundleID` 是本体的。见 02 章决策 367。
     public static func playerExited(bundleID: String, pid: pid_t) {
         guard let name = appleScriptServerName(forPlayerBundleID: bundleID), let server = appleScriptServers[name] else { return }

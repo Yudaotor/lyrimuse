@@ -846,6 +846,19 @@ if [ -f "$FAT_DIR/$BERGAMOT_NAME" ]; then
   codesign --force --sign "$SIGN_ID" "$APP_DIR/Contents/Resources/$BERGAMOT_NAME"
 fi
 
+# 播放器读数小程序:App 常驻它读 Apple Music / Spotify 等的播放状态,缺了会退回 osascript(每个多占约 25MB)。
+# 最低系统版本和先合并再签的理由同下面 nowplaying-clients 那段。
+READER_SLICES=()
+for arch in $ARCHES; do
+  reader_out="$FAT_DIR/player-reader-$arch"
+  clang -Os -arch "$arch" -mmacosx-version-min=14.0 -Wno-multichar -Wno-four-char-constants -framework CoreServices \
+    -o "$reader_out" native/player-reader/player-reader.c
+  READER_SLICES+=("$reader_out")
+done
+rm -f "$APP_DIR/Contents/Resources/player-reader"
+merge_slices "$APP_DIR/Contents/Resources/player-reader" "${READER_SLICES[@]}"
+codesign --force --sign "$SIGN_ID" "$APP_DIR/Contents/Resources/player-reader"
+
 # 「按 bundle id 直接问某个播放器在放什么」的小 helper(焦点被别的 App 占走时用)。
 #
 # 形态跟别处都不一样,是被逼的:这些 MediaRemote 私有接口只对 **Apple 平台二进制**回话——
