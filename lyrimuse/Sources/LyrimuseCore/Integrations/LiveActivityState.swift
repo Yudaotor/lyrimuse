@@ -150,6 +150,12 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
     public var pillStyle: LiveActivityPillStyle { look?.pill.flatMap(LiveActivityPillStyle.init) ?? .coverAndLyrics }
     /// 自选的组合;三种样式、读不懂的内容都是 nil。
     public var pillSides: LiveActivityPillSides? { look?.pill.flatMap(LiveActivityPillSides.init(name:)).flatMap { $0.style == nil ? $0 : nil } }
+    /// 画出来的两侧。倍速时时间写成倍数,两侧都写就重复,只留右边那个;不知道曲长时剩余不写倍数,照画两侧。
+    public func drawnPillSides(isStale: Bool) -> LiveActivityPillSides? {
+        guard let sides = pillSides else { return nil }
+        guard !isStale, rate != nil, songStart != nil, duration > 0, sides.contents.allSatisfy(\.isTime) else { return sides }
+        return LiveActivityPillSides(.none, sides.trailing) ?? sides
+    }
     public var pillTextWidth: Int {
         if let sides = pillSides {
             return LiveActivityPillMetrics.clamped(look?.pillWidth ?? LiveActivityPillMetrics.defaultTextWidth(sides), sides: sides)

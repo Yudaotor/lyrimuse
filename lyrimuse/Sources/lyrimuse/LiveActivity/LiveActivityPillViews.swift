@@ -11,7 +11,7 @@ struct LiveActivityPillLeading: View {
     let isStale: Bool
 
     var body: some View {
-        if let sides = state.pillSides {
+        if let sides = state.drawnPillSides(isStale: isStale) {
             LiveActivityPillSlot(state: state, isStale: isStale, sides: sides, side: .leading)
         } else if state.pillStyle == .wide, !isStale {
             WideRows(state: state, isLeading: true).padding(.leading, 10).padding(.trailing, 3)
@@ -26,7 +26,7 @@ struct LiveActivityPillTrailing: View {
     let isStale: Bool
 
     var body: some View {
-        if let sides = state.pillSides {
+        if let sides = state.drawnPillSides(isStale: isStale) {
             LiveActivityPillSlot(state: state, isStale: isStale, sides: sides, side: .trailing)
         } else if isStale {
             CompactText(state: state, isStale: true)

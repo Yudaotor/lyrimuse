@@ -685,6 +685,18 @@ func runLiveActivityTests() {
         expectEqual([near(unknown.state.songStart, at(-9.7)), made(clock) { $0.durationMs = 0 }.state.songStart == nil], [true, true], "实时活动胶囊组合: 不知道曲长时已放时间照走,剩余时间没有")
         expectEqual(near(made(clock) { $0.rate = 2 }.state.songStart, at(-4.85)), true, "实时活动胶囊组合: 倍速时的起点")
 
+        // 时间在倍速时写成倍数(`LiveActivityPillSlot.time`),两侧都是时间时只写一次。
+        func drawn(_ sides: Sides, stale: Bool = false, running: Bool = true, rate: Double = 1, durationMs: Int? = nil) -> String? {
+            made(sides, running: running) { $0.rate = rate; if let durationMs { $0.durationMs = durationMs } }.state.drawnPillSides(isStale: stale)?.name
+        }
+        let both = Sides(.elapsed, .remaining)!, swapped = Sides(.remaining, .elapsed)!
+        expectEqual([1.25, 2, 0.5].flatMap { rate in [both, swapped].map { drawn($0, rate: rate) } },
+                    Array(repeating: ["none-remaining", "none-elapsed"], count: 3).flatMap { $0 }, "实时活动胶囊倍速: 两侧都是时间时倍数只写在右边")
+        expectEqual([drawn(both), drawn(swapped), drawn(both, running: false, rate: 1.25), drawn(both, stale: true, rate: 1.25), drawn(both, rate: 1.25, durationMs: 0)],
+                    [both.name, swapped.name, both.name, both.name, both.name], "实时活动胶囊倍速: 一倍速、暂停、过期、不知道曲长时两侧照画")
+        let others = LiveActivityPillContent.allCases.flatMap { a in LiveActivityPillContent.allCases.compactMap { Sides(a, $0) } }.filter { $0 != both && $0 != swapped }
+        expectEqual(others.filter { drawn($0, rate: 1.25) != ($0.style == nil ? $0.name : nil) }.map(\.name), [], "实时活动胶囊倍速: 别的组合、三种样式不变,单侧时间照旧写倍数")
+
         var over: [String] = []
         let huge = String(repeating: "长歌词", count: 200)
         let sung = SyncedLyricLine(romanization: huge, translation: huge, mainText: nil, words: [.init(text: huge, startMs: 9_000, durationMs: 4_000)], wordGroups: nil, side: nil)
@@ -1165,6 +1177,10 @@ func runLiveActivityTests() {
         expectEqual(sourceHas(widget, ".minimumScaleFactor("), false,
                     "实时活动界面: 胶囊里的字不让系统自动缩,底字和遮罩会缩得不一样")
         let slots = read("lyrimuse/LiveActivity/LiveActivityPillSlots.swift"), stage = read("lyrimuse/UI/LiveActivityPreviewStage.swift")
+        let views = read("lyrimuse/LiveActivity/LiveActivityPillViews.swift")
+        expectEqual([views.components(separatedBy: "state.drawnPillSides(isStale: isStale)").count - 1, views.components(separatedBy: "state.pillSides").count - 1,
+                     slots.components(separatedBy: "state.pillSides").count - 1, slots.components(separatedBy: "+ \"×\")").count - 1], [2, 0, 0, 1],
+                    "实时活动胶囊倍速: 左右都按收过的两侧画")
         expectEqual([slots.contains("clockHandRotationEffect"), strippingCommentLines(slots).contains("fixedSize("), strippingCommentLines(slots).contains("Timer")], [false, false, false],
                     "实时活动音浪: 不用私有接口,尺寸写死")
         let previewWave = read("lyrimuse/UI/LiveActivityPreviewWave.swift")
