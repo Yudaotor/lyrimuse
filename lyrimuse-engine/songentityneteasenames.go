@@ -74,7 +74,7 @@ func writeNeteaseNames(path string, songs map[string]neteaseCatalogName) error {
 func neteaseNamesDue(entries enrichMap, have map[string]neteaseCatalogName, now time.Time) []string {
 	seen := map[string]bool{}
 	var out []string
-	for _, e := range entries.all() {
+	for _, e := range entries.brief() {
 		id := neteaseSongIDFromURL(e.NeteaseURL)
 		if id == "" || seen[id] {
 			continue

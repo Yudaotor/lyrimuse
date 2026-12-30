@@ -66,6 +66,7 @@ func (b *songEntityBuild) report() songEntityReport {
 		}
 		b.reportEntity(&r, ci, members)
 		for _, m := range members {
+			b.variants[m].releaseLyricsEvidence()
 			shareMembers[b.shareOf[m]] = append(shareMembers[b.shareOf[m]], m)
 		}
 	}

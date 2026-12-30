@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"hash/maphash"
@@ -59,6 +60,21 @@ func (p songEntityPrint) equal(q songEntityPrint) bool {
 }
 
 var songEntityPrintSeed = maphash.MakeSeed()
+
+// songEntitySeen:上一次重算时的一条写法。条目建好就不改(packedEntry),指针没变就是没变,只有换过的才解开比指纹:
+// 存盘之后每次都要过一遍整库,不能逐条解。
+type songEntitySeen struct {
+	packed *packedEntry
+	pinned bool
+}
+
+func (s songEntitySeen) print() songEntityPrint {
+	return songEntityPrintOf(s.packed.unpack(), s.pinned)
+}
+
+func (s songEntitySeen) same(old songEntitySeen) bool {
+	return s == old || s.print().equal(old.print())
+}
 
 // songEntityPrintOf:songVariantOf、songVariantIDs 读的条目字段全在这里,加了读的字段要一起加(有契约测试)。
 func songEntityPrintOf(e enrichEntry, pinned bool) songEntityPrint {
@@ -139,6 +155,7 @@ func (s *songEntitySource) variants(keys []string) []songVariant {
 		e := s.cache.at(k)
 		vs[i] = songVariantOf(k, e, s.pins[k])
 		songUseOwnLyrics(&vs[i], e)
+		vs[i].releaseDecisions(s.cache.m[k], vs[i].evLatest == e.LyricsDecision && vs[i].evApplied == e.LyricsDecisionApplied)
 	}
 	if s.prepare != nil {
 		s.prepare(vs)
@@ -150,7 +167,7 @@ func (s *songEntitySource) variants(keys []string) []songVariant {
 // entityOf、linked 从 table 算(写法键 → 实体 id,实体 id → 被否决的边连着的实体 id)。
 type songEntityState struct {
 	table    *songEntityTableFile
-	prints   map[string]songEntityPrint
+	seen     map[string]songEntitySeen
 	index    *songTermIndex
 	entityOf map[string]string
 	linked   map[string][]string
@@ -246,10 +263,10 @@ func songEntityProbes(v *songVariant) []songTerm {
 
 // newSongEntityState:全量建表之后的状态。vs 是这次建表的写法(已经挂过 prepare 的东西),按键升序。
 func newSongEntityState(table *songEntityTableFile, vs []songVariant, src *songEntitySource) *songEntityState {
-	st := &songEntityState{table: table, prints: make(map[string]songEntityPrint, src.cache.size()),
+	st := &songEntityState{table: table, seen: make(map[string]songEntitySeen, src.cache.size()),
 		index: newSongTermIndex(vs), prepare: src.prepare}
-	for k, e := range src.cache.all() {
-		st.prints[k] = songEntityPrintOf(e, src.pins[k])
+	for k, p := range src.cache.m {
+		st.seen[k] = songEntitySeen{packed: p, pinned: src.pins[k]}
 	}
 	st.mapTable()
 	return st
@@ -277,7 +294,7 @@ func (st *songEntityState) mapTable() {
 // clone:一份可以独立增量重算的拷贝(table 只读,不拷)。
 func (st *songEntityState) clone() *songEntityState {
 	c := *st
-	c.prints, c.index = maps.Clone(st.prints), st.index.clone()
+	c.seen, c.index = maps.Clone(st.seen), st.index.clone()
 	return &c
 }
 
@@ -290,18 +307,21 @@ type songEntityUpdate struct {
 
 // update 按 src 增量重算;没有改动时返回 nil。返回 errSongEntityUpdate 时要全量建表,st 这时可能只改了一半,不能再用。
 func (st *songEntityState) update(src *songEntitySource, now time.Time) (*songEntityUpdate, error) {
-	prints := make(map[string]songEntityPrint, src.cache.size())
 	var changed, removed []string
-	for k, e := range src.cache.all() {
-		p := songEntityPrintOf(e, src.pins[k])
-		prints[k] = p
-		if old, ok := st.prints[k]; !ok || !old.equal(p) {
+	for k, p := range src.cache.m {
+		cur := songEntitySeen{packed: p, pinned: src.pins[k]}
+		old, ok := st.seen[k]
+		if !ok || !cur.same(old) {
 			changed = append(changed, k)
 		}
+		if cur != old {
+			st.seen[k] = cur
+		}
 	}
-	for k := range st.prints {
+	for k := range st.seen {
 		if !src.cache.has(k) {
 			removed = append(removed, k)
+			delete(st.seen, k)
 		}
 	}
 	if len(changed)+len(removed) == 0 {
@@ -356,7 +376,7 @@ func (st *songEntityState) update(src *songEntitySource, now time.Time) (*songEn
 		if !ok {
 			continue
 		}
-		for _, g := range rec.IDs {
+		for _, g := range rec.details().IDs {
 			if !songEvidenceKinds[g.ns].searched {
 				continue
 			}
@@ -433,7 +453,7 @@ func (st *songEntityState) update(src *songEntitySource, now time.Time) (*songEn
 	t.Vetoed = append(t.Vetoed, part.Vetoed...)
 	t.Redirects = songMergeRedirects(t.Songs, st.table.Redirects, part.Redirects)
 
-	st.table, st.prints = t, prints
+	st.table = t
 	st.mapTable()
 	return &songEntityUpdate{build: b, table: t, changed: len(changed), removed: len(removed)}, nil
 }
@@ -596,9 +616,9 @@ func songEntityTableDiff(a, b *songEntityTableFile) []string {
 	return out
 }
 
-// songEntityTableShape:写法键 → 它在 t 里的样子(songEntityTableDiff 比的那几样拼成一串)。
-func songEntityTableShape(t *songEntityTableFile) map[string]string {
-	out := map[string]string{}
+// songEntityTableShape:写法键 → 它在 t 里的样子(songEntityTableDiff 比的那几样拼成一串)的摘要。
+func songEntityTableShape(t *songEntityTableFile) map[string][sha256.Size]byte {
+	out := map[string][sha256.Size]byte{}
 	vetoes := map[string][]string{}
 	for _, v := range t.Vetoed {
 		s := strings.Join([]string{v.Reason, v.Kind, v.A, v.B, v.X, v.Y}, "\x1f")
@@ -608,7 +628,7 @@ func songEntityTableShape(t *songEntityTableFile) map[string]string {
 	for _, rec := range t.Songs {
 		members := songSortedCopy(rec.Variants)
 		var edges []string
-		for _, e := range rec.Evidence {
+		for _, e := range rec.details().Evidence {
 			a, b := e.A, e.B
 			if b < a {
 				a, b = b, a
@@ -631,7 +651,7 @@ func songEntityTableShape(t *songEntityTableFile) map[string]string {
 				g = rec.Share[i]
 			}
 			vs := songSortedCopy(vetoes[k])
-			out[k] = entity + "\x1d" + strings.Join(songSortedCopy(groups[g]), "\x1e") + "\x1d" + strings.Join(vs, "\x1e")
+			out[k] = sha256.Sum256([]byte(entity + "\x1d" + strings.Join(songSortedCopy(groups[g]), "\x1e") + "\x1d" + strings.Join(vs, "\x1e")))
 		}
 	}
 	return out
@@ -677,7 +697,7 @@ func songEntityLiveSource(prepare func(vs []songVariant)) (*songEntitySource, er
 // songEntitySongs:写法键 → 条目上的 `song`、`song_share`(没有实体 id 的不在里面),给 id、组号延续当种子。
 func songEntitySongs(cache enrichMap) map[string]songEntitySeed {
 	out := map[string]songEntitySeed{}
-	for k, e := range cache.all() {
+	for k, e := range cache.brief() {
 		if e.Song != "" {
 			out[k] = songEntitySeed{song: e.Song, share: e.SongShare}
 		}
@@ -685,9 +705,14 @@ func songEntitySongs(cache enrichMap) map[string]songEntitySeed {
 	return out
 }
 
+// build:摘全部写法、连边、分组。
+func (s *songEntitySource) build() *songEntityBuild {
+	return buildSongEntities(s.variants(s.cache.sortedKeys()), s.splits, s.dir)
+}
+
 // buildSongEntityState:全量建一次,返回建表结果、实体表和留给增量重算的状态。old 是上一份实体表(id 延续用),可以是 nil。
 func buildSongEntityState(src *songEntitySource, old *songEntityTableFile, now time.Time) (*songEntityBuild, *songEntityTableFile, *songEntityState) {
-	b := buildSongEntities(src.variants(src.cache.sortedKeys()), src.splits, src.dir)
+	b := src.build()
 	table := b.table(old, songEntitySongs(src.cache), now)
 	return b, table, newSongEntityState(table, b.variants, src)
 }

@@ -153,10 +153,10 @@ func startAppleCreditLinkRecheck(ctx context.Context) {
 // 才改(期间被外围补全、目录锚点换过的不动)。换过的几条走待落盘小文件(saveEnrichPendingBatch),不整份重写。
 func recheckAppleCreditLinks(ctx context.Context, scope migrationScope, deps appleCreditLinkDeps, pause time.Duration) int {
 	enrichMu.Lock()
-	withLinks := newEnrichMap(0)
-	for k, e := range scope.entries().all() {
+	withLinks, entries := newEnrichMap(0), scope.entries()
+	for k, e := range entries.brief() {
 		if e.AppleURL != "" {
-			withLinks.set(k, e)
+			withLinks.share(k, entries)
 		}
 	}
 	enrichMu.Unlock()

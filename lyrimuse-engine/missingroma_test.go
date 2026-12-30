@@ -13,7 +13,7 @@ func withMissingRomaFixture(t *testing.T, entries enrichMap, gen func(lyrics, so
 	savedGen := missingRomaGenerator
 	missingRomaBarrenMu.Lock()
 	savedBarren := missingRomaBarren
-	missingRomaBarren = map[string]barrenRoma{}
+	missingRomaBarren = map[string]uint64{}
 	missingRomaBarrenMu.Unlock()
 	t.Cleanup(func() {
 		missingRomaGenerator = savedGen
@@ -122,5 +122,26 @@ func TestMissingRomaBackfillWiring(t *testing.T) {
 	}
 	if !containsCode(string(src), "startMissingRomaBackfill(ctx)") {
 		t.Error("main.go 没接 startMissingRomaBackfill")
+	}
+}
+
+// 判过「没什么可注音的」只记摘要:正文、语种、借来的假名有一样不同就要认得出,字段之间不能串。
+func TestBarrenRomaPrintTellsEveryPartApart(t *testing.T) {
+	base := barrenRoma{lyrics: bt("[00:01.00]a"), songLanguage: "ja", kana: "かな"}
+	if base.print() != (barrenRoma{lyrics: bt("[00:01.00]a"), songLanguage: "ja", kana: "かな"}).print() {
+		t.Fatal("内容一样的摘要要一样")
+	}
+	seen := map[uint64]string{base.print(): "原样"}
+	for name, m := range map[string]barrenRoma{
+		"正文不同":  {lyrics: bt("[00:01.00]b"), songLanguage: "ja", kana: "かな"},
+		"没有正文":  {songLanguage: "ja", kana: "かな"},
+		"语种不同":  {lyrics: base.lyrics, songLanguage: "ko", kana: "かな"},
+		"假名不同":  {lyrics: base.lyrics, songLanguage: "ja", kana: "カナ"},
+		"字段串了位": {lyrics: base.lyrics, songLanguage: "jaか", kana: "な"},
+	} {
+		if was, dup := seen[m.print()]; dup {
+			t.Errorf("%s 跟 %s 的摘要一样", name, was)
+		}
+		seen[m.print()] = name
 	}
 }

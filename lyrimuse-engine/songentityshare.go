@@ -831,8 +831,37 @@ type songShareTally struct {
 	stopped                                          bool
 }
 
+// keepGroups 把 b 缩成只剩 groups 里那些写法,返回换成新下标的 groups、own。逐组重搜要联网,一轮能跑几分钟到几小时,
+// 其余写法和证据边不留在内存里等它。留下的写法也只剩之后还要看的几样:挑哪条拿去搜(shareEvalRep)、搜索词。
+func (b *songEntityBuild) keepGroups(groups [][]int, own []*songPlanLyrics) ([][]int, []*songPlanLyrics) {
+	n := 0
+	for _, ms := range groups {
+		n += len(ms)
+	}
+	variants, kept := make([]songVariant, 0, n), make([]*songPlanLyrics, n)
+	plans := make([]songPlanLyrics, n)
+	out := make([][]int, len(groups))
+	for i, ms := range groups {
+		out[i] = make([]int, len(ms))
+		for j, m := range ms {
+			out[i][j] = len(variants)
+			if own[m] != nil {
+				k := len(variants)
+				plans[k] = *own[m]
+				kept[k] = &plans[k]
+			}
+			v := &b.variants[m]
+			variants = append(variants, songVariant{key: v.key, artist: v.artist, title: v.title, album: v.album,
+				durationSecs: v.durationSecs, lyrics: v.lyrics})
+		}
+	}
+	*b = songEntityBuild{variants: variants, decisionsDir: b.decisionsDir, partial: b.partial}
+	return out, kept
+}
+
 // runSongEntitySharePass:建完表、开关开着时跑一轮(见文件头)。先同步手改(不联网),再逐组重搜;ctx 取消、开关中途关掉、
 // 低电量模式开着(songEntityHeld)、拆开或恢复合并请了马上重建(songShareRebuildPending)、连着几组一个歌词源都连不上时停在两组之间,没轮到的下一轮再搜。
+// b 归它用:规划做完就缩成要重搜的那几组(keepGroups),返回后别再读。
 func runSongEntitySharePass(ctx context.Context, b *songEntityBuild) {
 	// 建表期间用户拆开或恢复合并了(请了重建):这次的分组已经旧了,按它同步会把手改又同步进刚拆出去的写法。等重建完那一轮。
 	if songShareRebuildPending() {
@@ -880,6 +909,10 @@ func runSongEntitySharePass(ctx context.Context, b *songEntityBuild) {
 	b.sharePinnedPass(own, pins, content, start, &t)
 	groups := b.shareEvalGroups(own)
 	t.groups = len(groups)
+	groups, own = b.keepGroups(groups, own)
+	if !b.partial {
+		releaseSpareMemory()
+	}
 	live := map[string]bool{}
 	pace := lyricsFillSweepPace(true)
 	offline, held := 0, false

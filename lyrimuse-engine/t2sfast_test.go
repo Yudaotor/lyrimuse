@@ -2,6 +2,7 @@ package main
 
 import (
 	"hash/maphash"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -76,23 +77,14 @@ func TestNormLooseMemo(t *testing.T) {
 			t.Errorf("normLoose(%q) = %q / %q, want %q", in, first, again, want)
 		}
 	}
-	normLooseMemoMu.Lock()
 	saved := normLooseMemo
-	normLooseMemo = make(map[string]string, normLooseMemoMax)
-	for i := 0; len(normLooseMemo) < normLooseMemoMax; i++ {
-		normLooseMemo[strings.Repeat("k", 1)+string(rune(0x4e00+i))] = ""
+	normLooseMemo = newTextMemo(normLooseMemoMax)
+	for i := 0; normLooseMemo.size() < normLooseMemoMax; i++ {
+		normLooseMemo.put("k"+strconv.Itoa(i), "")
 	}
-	normLooseMemoMu.Unlock()
-	t.Cleanup(func() {
-		normLooseMemoMu.Lock()
-		normLooseMemo = saved
-		normLooseMemoMu.Unlock()
-	})
+	t.Cleanup(func() { normLooseMemo = saved })
 	normLoose("溢出之后")
-	normLooseMemoMu.RLock()
-	n := len(normLooseMemo)
-	normLooseMemoMu.RUnlock()
-	if n != 1 {
+	if n := normLooseMemo.size(); n != 1 {
 		t.Errorf("满了应整张清掉再记,现在 %d 条", n)
 	}
 }

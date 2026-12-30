@@ -1,8 +1,10 @@
 package main
 
 import (
+	"cmp"
 	"maps"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -62,31 +64,38 @@ func songDurationsWithinGate(x, y *songVariant) (ok, known bool) {
 
 // idEdges:同一个 id 的写法两两连边。ISRC、播放器给的 id 是强证据,只过时长闸(缺时长不限);检索配的 id 过 searchedIDEdges。
 func (b *songEdgeBuilder) idEdges() {
-	groups := map[string][]int{} // 「命名空间 \x1f id」→ 写法
-	level := map[string]map[int]songIDLevel{}
-	var keys []string
+	// 几万条写法、十来万个 id 排成一列再按 id 切段,不建「id → 写法」的表:那张表要几十 MB。
+	type holder struct {
+		ns, id string
+		m      int32
+		level  songIDLevel
+	}
+	n := 0
+	for i := range b.vs {
+		n += len(b.vs[i].ids)
+	}
+	all := make([]holder, 0, n)
 	for i := range b.vs {
 		for _, g := range b.vs[i].ids {
-			k := g.ns + "\x1f" + g.id
-			if groups[k] == nil {
-				keys = append(keys, k)
-				level[k] = map[int]songIDLevel{}
-			}
-			if _, dup := level[k][i]; !dup {
-				groups[k] = append(groups[k], i)
-			}
-			if g.level > level[k][i] {
-				level[k][i] = g.level
-			}
+			all = append(all, holder{g.ns, g.id, int32(i), g.level})
 		}
 	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		members := groups[k]
+	slices.SortFunc(all, func(x, y holder) int {
+		return cmp.Or(cmp.Compare(x.ns, y.ns), cmp.Compare(x.id, y.id), cmp.Compare(x.m, y.m), cmp.Compare(y.level, x.level))
+	})
+	var members []int
+	var level []songIDLevel // 跟 members 对齐;一条写法同一个 id 有几份时取级别最高的
+	for from, to := 0, 0; from < len(all); from = to {
+		ns, id := all[from].ns, all[from].id
+		members, level = members[:0], level[:0]
+		for to = from; to < len(all) && all[to].ns == ns && all[to].id == id; to++ {
+			if m := int(all[to].m); len(members) == 0 || members[len(members)-1] != m {
+				members, level = append(members, m), append(level, all[to].level)
+			}
+		}
 		if len(members) < 2 {
 			continue
 		}
-		ns, id := splitSongIDKey(k)
 		kind := songEvidenceKinds[ns]
 		if kind.searched {
 			b.searchedIDEdges(ns, id, members)
@@ -95,7 +104,7 @@ func (b *songEdgeBuilder) idEdges() {
 		for i := 0; i < len(members); i++ {
 			for j := i + 1; j < len(members); j++ {
 				x, y := members[i], members[j]
-				if ns == songIDISRC && (level[k][x] < songIDVerified || level[k][y] < songIDVerified) {
+				if ns == songIDISRC && (level[i] < songIDVerified || level[j] < songIDVerified) {
 					b.drop(ns, "unverified", 1)
 					continue
 				}
@@ -107,15 +116,6 @@ func (b *songEdgeBuilder) idEdges() {
 			}
 		}
 	}
-}
-
-func splitSongIDKey(k string) (ns, id string) {
-	for i := 0; i < len(k); i++ {
-		if k[i] == '\x1f' {
-			return k[:i], k[i+1:]
-		}
-	}
-	return k, ""
 }
 
 // searchedIDEdges:检索配的 id(Apple 歌曲 id、网易云 id、QQ songmid)先过五道闸才算边。检索会把一首歌配到同一位歌手的

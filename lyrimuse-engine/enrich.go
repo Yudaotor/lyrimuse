@@ -630,6 +630,8 @@ type enrichEntry struct {
 	// 有了它,任何版本的二进制重新落盘都不丢别人写的字段。
 	// 只读不写:引擎自己永远不往这里放东西,也不读它做决策。
 	Unknown map[string]json.RawMessage `json:"-"`
+	// partial:从 enrichMap.brief / lean 取出来的,没有还原全,不许写回主缓存。
+	partial bool `json:"-"`
 }
 
 func (e enrichEntry) fields() map[string]string {
@@ -1601,7 +1603,7 @@ func siblingCoverLocked(self, artist, album string, verifiedOnly bool) (url, sou
 	// 取够格的里 key 最小的那条,结果跟按 key 排序后取第一条一样,不用每次把几千个 key 分配出来再排一遍
 	// (缓存命中路径上每次 trackEnrichment 都可能问到这里,而且持着 enrichMu)。
 	bestKey := ""
-	for key, e := range enrichCache.all() {
+	for key, e := range enrichCache.brief() {
 		if key == self || (bestKey != "" && key >= bestKey) {
 			continue
 		}
@@ -1636,7 +1638,11 @@ func coverSourceLendsAlbumIdentity(source string) bool {
 // (coverSourceLendsAlbumIdentity)、自己的 cover_album 逐字对上这张专辑。siblingCoverLocked 和后台补封面那一步
 // (coverSweepBorrowVerifiedSiblings)共用。
 func siblingLendsAlbumIdentity(e enrichEntry, album string) bool {
-	return e.CoverURL != "" && coverSourceLendsAlbumIdentity(e.CoverSource) && albumScore(e.CoverAlbum, album) == 200
+	return coverLendsAlbumIdentity(e.CoverURL, e.CoverSource, e.CoverAlbum, album)
+}
+
+func coverLendsAlbumIdentity(url, source, coverAlbum, album string) bool {
+	return url != "" && coverSourceLendsAlbumIdentity(source) && albumScore(coverAlbum, album) == 200
 }
 
 // hasAlbumVerifiedSiblingCoverLocked:这张专辑里有没有一条"归属可外借"的邻居封面。
@@ -1710,7 +1716,7 @@ func settledAlbumCover(artist, album string) (enrichEntry, bool) {
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	bestKey, best := "", enrichEntry{}
-	for key, e := range enrichCache.all() {
+	for key, e := range enrichCache.brief() {
 		if !coverSettled(e) || (bestKey != "" && key >= bestKey) {
 			continue
 		}
@@ -6419,7 +6425,7 @@ func saveEnrichCacheChecked() error {
 	// 明细的那一份(见 decisionstore.go)。整条替换,不原地改 —— 下面锁外 marshal 的前提不变。
 	var sidecars []decisionSidecarJob
 	for k, p := range enrichCache.m {
-		if !hasDecisionDetails(p.LyricsDecision) && !hasDecisionDetails(p.LyricsDecisionApplied) {
+		if !p.details {
 			continue
 		}
 		if stripped, job, ok := splitDecisionDetails(k, p.unpack()); ok {
@@ -6619,8 +6625,10 @@ func notePlayersFromRecords(e *enrichEntry) bool {
 func migratePlayersFromRecords() {
 	enrichMu.Lock()
 	n := 0
-	for k, e := range enrichCache.all() {
+	for k, e := range enrichCache.lean() {
 		if notePlayersFromRecords(&e) {
+			e = enrichCache.at(k)
+			notePlayersFromRecords(&e)
 			enrichCache.set(k, e)
 			n++
 		}
@@ -6648,7 +6656,7 @@ func migratePlayersFromAppleAnchors() {
 	appleCatalogMu.Unlock()
 	enrichMu.Lock()
 	n := 0
-	for k, e := range enrichCache.all() {
+	for k, e := range enrichCache.lean() {
 		id := appleCatalogIDFromURL(e.AppleURL)
 		want, ok := anchorKeys[id]
 		if !ok || (slices.Contains(e.Players, appleMusicBundleID) && e.PlayerSongIDs[appleMusicBundleID] != "") {
@@ -6658,6 +6666,7 @@ func migratePlayersFromAppleAnchors() {
 		if legacyEnrichKey(artist, enrichKeyDurationVariantRe.ReplaceAllString(title, ""), album) != want {
 			continue
 		}
+		e = enrichCache.at(k)
 		changed := notePlayerLocked(&e, appleMusicBundleID)
 		if e.PlayerSongIDs[appleMusicBundleID] == "" && notePlayerSongIDLocked(&e, appleMusicBundleID, id) {
 			changed = true

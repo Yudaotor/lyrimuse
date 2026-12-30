@@ -79,7 +79,7 @@ func moveUnreadableBodiesAside(paths []string) {
 func hydrateEnrichBodies(m enrichMap, dir string) bodyHydrateStats {
 	var keys []string
 	full := 0
-	for k, e := range m.all() {
+	for k, e := range m.brief() {
 		switch {
 		case e.BodyCRC != 0:
 			keys = append(keys, k)
@@ -113,8 +113,9 @@ func hydrateEnrichBodies(m enrichMap, dir string) bodyHydrateStats {
 					continue
 				}
 				b.crc = buf.crc
+				file := bodyPathOf(path)
 				for f, s := range buf.fields {
-					b.fields[f] = btFromSide(s, path, bodyField(f))
+					b.fields[f] = btFromSide(s, file, bodyField(f))
 				}
 			}
 		}()

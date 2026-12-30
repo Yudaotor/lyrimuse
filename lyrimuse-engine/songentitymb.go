@@ -101,7 +101,7 @@ func writeMBRecordings(path string, isrcs map[string]mbISRCRecord) error {
 func mbRecordingsDue(entries enrichMap, have map[string]mbISRCRecord, now time.Time) []string {
 	seen := map[string]bool{}
 	var out []string
-	for k, e := range entries.all() {
+	for k, e := range entries.lean() {
 		if len(e.ISRCs) == 0 {
 			continue
 		}

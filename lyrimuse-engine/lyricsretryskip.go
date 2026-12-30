@@ -49,7 +49,7 @@ func lyricsPollutedKeys(cache enrichMap) map[string]bool {
 			g.keys = append(g.keys, key)
 		}
 	}
-	for key, e := range cache.all() {
+	for key, e := range cache.brief() {
 		artist, title, album := splitEnrichKey(key)
 		empty := e.Lyrics.IsZero() && !e.ManualLyrics && !e.Instrumental
 		if len(trustedSplitCandidates(title)) > 0 {

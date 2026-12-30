@@ -152,7 +152,7 @@ func (e enrichEntry) MarshalJSON() ([]byte, error) {
 // enrichEntriesWithUnknownKeys 数出带未知键的记录数,给 loadEnrichCache 打那一行 Warn。
 func enrichEntriesWithUnknownKeys(m enrichMap) int {
 	n := 0
-	for _, e := range m.all() {
+	for _, e := range m.lean() {
 		if len(e.Unknown) > 0 {
 			n++
 		}

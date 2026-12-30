@@ -1,7 +1,5 @@
 package main
 
-import "sync"
-
 // loosenEnrichKey 的记忆化:同一个输入永远得到同一个宽松 key(繁简词典、异体字表、合 credit
 // 分隔符都是启动时定下的常量),所以按输入字符串缓存结果是安全的,不需要跟着 enrichCache 的
 // 写入点同步失效 —— 这正是 canonicalEnrichKey 头注里不愿维护索引的那个理由,这里绕开了它。
@@ -15,24 +13,13 @@ import "sync"
 // 被拿来比对过的曲目名,远到不了。
 const looseKeyMemoMax = 64 << 10
 
-var (
-	looseKeyMemoMu sync.RWMutex
-	looseKeyMemo   = map[string]string{}
-)
+var looseKeyMemo = newTextMemo(looseKeyMemoMax)
 
 func loosenEnrichKey(key string) string {
-	looseKeyMemoMu.RLock()
-	v, ok := looseKeyMemo[key]
-	looseKeyMemoMu.RUnlock()
-	if ok {
-		return v
+	v, ok := looseKeyMemo.get(key)
+	if !ok {
+		v = loosenEnrichKeyUncached(key)
+		looseKeyMemo.put(key, v)
 	}
-	v = loosenEnrichKeyUncached(key)
-	looseKeyMemoMu.Lock()
-	if len(looseKeyMemo) >= looseKeyMemoMax {
-		looseKeyMemo = map[string]string{}
-	}
-	looseKeyMemo[key] = v
-	looseKeyMemoMu.Unlock()
 	return v
 }

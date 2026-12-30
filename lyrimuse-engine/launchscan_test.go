@@ -431,7 +431,7 @@ func TestBodyFileDecodeMatchesEncodingJSON(t *testing.T) {
 // 标记没算过、正文又读不回来:当有,交给真去读的那一步报错。
 func TestBodyFactUnreadableCountsAsPresent(t *testing.T) {
 	b := &bodyBlob{n: 3}
-	b.loc.Store(&bodyLoc{path: filepath.Join(t.TempDir(), "none.json")})
+	b.loc.Store(&bodyLoc{file: bodyPathOf(filepath.Join(t.TempDir(), "none.json"))})
 	if u := (bodyText{b: b}); !u.may(bodyFactNotice) || !u.may(bodyFactWordWide) {
 		t.Fatal("读不回来的正文不能当成没有")
 	}
@@ -498,7 +498,7 @@ func TestBackgroundScansReadOnlyNeededBodies(t *testing.T) {
 	for k, s := range texts {
 		path := filepath.Join(dir, strings.Split(k, "|")[1]+".json")
 		writeBodyFileForTest(t, path, enrichBody{Lyrics: s})
-		enrichCache.set(k, enrichEntry{Lyrics: btFromSide([]byte(s), path, bodyFieldLyrics), SongLanguage: languages[k]})
+		enrichCache.set(k, enrichEntry{Lyrics: btFromSide([]byte(s), bodyPathOf(path), bodyFieldLyrics), SongLanguage: languages[k]})
 	}
 	entries := enrichCache.clone()
 	enrichMu.Unlock()

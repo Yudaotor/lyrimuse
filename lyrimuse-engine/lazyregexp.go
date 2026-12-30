@@ -35,6 +35,7 @@ func (r *lazyRegexp) FindStringSubmatchIndex(s string) []int {
 	return r.compile().FindStringSubmatchIndex(s)
 }
 func (r *lazyRegexp) FindSubmatch(b []byte) [][]byte         { return r.compile().FindSubmatch(b) }
+func (r *lazyRegexp) FindSubmatchIndex(b []byte) []int       { return r.compile().FindSubmatchIndex(b) }
 func (r *lazyRegexp) FindAllString(s string, n int) []string { return r.compile().FindAllString(s, n) }
 func (r *lazyRegexp) FindAllStringIndex(s string, n int) [][]int {
 	return r.compile().FindAllStringIndex(s, n)

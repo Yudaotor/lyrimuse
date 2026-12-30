@@ -94,10 +94,10 @@ func startAmazonBorrowedISRCCleanup(ctx context.Context) {
 // cleanAmazonBorrowedISRCs 按 isrcOf 拿掉 scope 里借来的号、记水位,返回改了几条。
 func cleanAmazonBorrowedISRCs(scope migrationScope, isrcOf map[string]string) int {
 	enrichMu.Lock()
-	targets := newEnrichMap(0)
-	for k, e := range scope.entries().all() {
+	targets, entries := newEnrichMap(0), scope.entries()
+	for k, e := range entries.lean() {
 		if len(e.ISRCs) > 0 {
-			targets.set(k, e)
+			targets.share(k, entries)
 		}
 	}
 	drops := amazonBorrowedISRCs(targets, enrichCache, isrcOf)

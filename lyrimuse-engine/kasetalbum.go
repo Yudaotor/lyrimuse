@@ -285,7 +285,7 @@ func startKasetAlbumSweep(ctx context.Context) {
 // 条目,按 key 排序。调用方持有 enrichMu。
 func kasetAlbumSweepCandidatesLocked(hl string) []string {
 	var keys []string
-	for k, e := range enrichCache.all() {
+	for k, e := range enrichCache.brief() {
 		if e.youtubeMusicLookupVideoID() == "" || (e.YouTubeMusicAlbumLang == hl && e.YouTubeMusicAlbumRev >= kasetAlbumVerdictRev) {
 			continue
 		}

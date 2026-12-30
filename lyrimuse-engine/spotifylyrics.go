@@ -372,8 +372,8 @@ func spotifyLocalLyricsTrackID(artist, title, album string) (id, idAlbum string)
 		return e.SpotifyTrackID, album
 	}
 	bestKey := ""
-	for k, e := range enrichCache.all() {
-		if e.SpotifyTrackID != "" && strings.HasPrefix(legacyOfEnrichKey(k), prefix) && (bestKey == "" || k < bestKey) {
+	for k, e := range enrichCache.matching(func(k string) bool { return strings.HasPrefix(legacyOfEnrichKey(k), prefix) }) {
+		if e.SpotifyTrackID != "" && (bestKey == "" || k < bestKey) {
 			bestKey, id = k, e.SpotifyTrackID
 		}
 	}

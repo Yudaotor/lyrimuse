@@ -11,7 +11,6 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -92,9 +91,7 @@ func legacyEnrichKey(artist, title, album string) string {
 
 // legacyOfEnrichKey:一条缓存 key 按旧规则算出来的样子(歌名里的时长变体位「~durN」照留);切不出三段时原样返回。按 key 记忆化。
 func legacyOfEnrichKey(key string) string {
-	legacyKeyMemoMu.RLock()
-	v, ok := legacyKeyMemo[key]
-	legacyKeyMemoMu.RUnlock()
+	v, ok := legacyKeyMemo.get(key)
 	if ok {
 		return v
 	}
@@ -108,19 +105,11 @@ func legacyOfEnrichKey(key string) string {
 		a, t, al := splitEnrichKey(v)
 		v = a + "|" + t + suffix + "|" + al
 	}
-	legacyKeyMemoMu.Lock()
-	if len(legacyKeyMemo) >= looseKeyMemoMax {
-		legacyKeyMemo = map[string]string{}
-	}
-	legacyKeyMemo[key] = v
-	legacyKeyMemoMu.Unlock()
+	legacyKeyMemo.put(key, v)
 	return v
 }
 
-var (
-	legacyKeyMemoMu sync.RWMutex
-	legacyKeyMemo   = map[string]string{}
-)
+var legacyKeyMemo = newTextMemo(looseKeyMemoMax)
 
 // enrichLegacyClaimedByOther:旧规则那条条目已经是另一种带括号写法的(播放器原样报的歌名记在 Reported 里,跟 title 去括号后
 // 相同、本身不同,而且 title 不在其中):「Song (#11)」不借「Song (#6)」放出来的那条。没记过原样写法的不算。纯函数。

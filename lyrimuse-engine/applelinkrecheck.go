@@ -57,7 +57,7 @@ type appleLinkRecheckItem struct {
 // 照封面那步(resolveTrackEnrichment)拆成「演唱者 / 歌名」来核,时长按那边的口径当未知(MV 比录音室版长)。纯函数。
 func appleLinkRecheckCandidates(entries enrichMap, anchor func(artist, title, album string, durationSecs float64) string) []appleLinkRecheckItem {
 	var out []appleLinkRecheckItem
-	for k, e := range entries.all() {
+	for k, e := range entries.brief() {
 		if e.AppleURL == "" {
 			continue
 		}
@@ -235,10 +235,10 @@ func startAppleLinkRecheck(ctx context.Context) {
 func recheckAppleLinks(ctx context.Context, scope migrationScope, anchor func(artist, title, album string, durationSecs float64) string,
 	pause time.Duration) int {
 	enrichMu.Lock()
-	withLinks := newEnrichMap(0)
-	for k, e := range scope.entries().all() {
+	withLinks, entries := newEnrichMap(0), scope.entries()
+	for k, e := range entries.brief() {
 		if e.AppleURL != "" {
-			withLinks.set(k, e)
+			withLinks.share(k, entries)
 		}
 	}
 	enrichMu.Unlock()

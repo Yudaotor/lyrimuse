@@ -4,6 +4,7 @@ import (
 	"math"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -89,8 +90,11 @@ type songVariant struct {
 	lyricsSource         string
 	manual               bool
 	pinned               bool
-	// latest / applied:解析决策的两槽(只有顶层字段,候选明细在旁路文件里)。
-	latest, applied *lyricsDecision
+	// applied:采用的那份解析决策(只有顶层字段,候选明细在旁路文件里)。整库建表时不留它,要用时从 packed 现取(appliedDecision)。
+	applied *lyricsDecision
+	// packed:这条写法在快照里的那一条。整库建表(songEntitySource.variants)才有。evPacked:evLatest / evApplied 也从它现取。
+	packed   *packedEntry
+	evPacked bool
 	// ev*:证据与否决看的那份歌词:这条写法自己得来的。歌词还是同步写进来的副本时换成同步之前那份(songUseOwnLyrics),
 	// 不然同一组同步之后两份一字不差,「两份歌词各自独立」那几样证据就没了,组和实体跟着拆开、来回翻(18 章决策 59)。
 	// lyrics / yrc / lyricsSource / applied 是现在这一份,同步规划、报告看它们。
@@ -147,33 +151,37 @@ func songVariantOf(key string, e enrichEntry, pinned bool) songVariant {
 		versionTags:         recordingVersionTags(title, album),
 		instrumentalVersion: localIsInstrumentalVersion(title, album),
 		instrumental:        e.Instrumental,
-		albums:              map[string]string{},
 		lyrics:              e.Lyrics,
 		yrc:                 e.LyricsYRC,
 		lyricsSource:        e.LyricsSource,
 		manual:              e.ManualLyrics,
 		pinned:              pinned,
-		latest:              e.LyricsDecision,
 		applied:             e.LyricsDecisionApplied,
+	}
+	addAlbum := func(ns, id string) {
+		if v.albums == nil {
+			v.albums = map[string]string{}
+		}
+		v.albums[ns] = id
 	}
 	v.tailed = songFamilyTitle(core) != v.family
 	v.setEvidenceLyrics(e)
 	v.ids = songVariantIDs(e, len(v.versionTags) == 0)
 	if s := strconv.FormatInt(motionCoverAlbumIDFromAppleURL(e.AppleURL), 10); s != "0" {
-		v.albums[songIDAppleSong] = s
+		addAlbum(songIDAppleSong, s)
 	}
 	for ns, album := range map[string]string{
 		songIDSpotifyTrack: e.SpotifyAlbumID, songIDQQSong: e.QQAlbumMid, songIDAmazonASIN: e.AmazonAlbumASIN,
 		songIDKKBOXSong: e.KKBOXAlbumID, songIDSodaTrack: e.SodaAlbumID,
 	} {
 		if album != "" {
-			v.albums[ns] = album
+			addAlbum(ns, album)
 		}
 	}
 	// 播放器报的那一首所在的专辑挂在播放器那一种命名空间上,跟歌曲 id 成对的才算(18 章决策 67)。
 	for _, ns := range songPlayerSongIDNamespaces {
 		if album := e.PlayerAlbumIDs[ns.bundleID]; album != "" && e.PlayerSongIDs[ns.bundleID] != "" {
-			v.albums[ns.player] = album
+			addAlbum(ns.player, album)
 		}
 	}
 	return v
@@ -185,7 +193,8 @@ func songVariantOf(key string, e enrichEntry, pinned bool) songVariant {
 // 多半就是它这一版的,算 verified;有版本词的(Live、Remix、伴奏……)常被配上原版的号,算 searched,不当证据。
 // plainVersion:写法的歌名、专辑没有版本词。
 func songVariantIDs(e enrichEntry, plainVersion bool) []songGradedID {
-	var out []songGradedID
+	var room [16]songGradedID
+	out := room[:0]
 	add := func(ns, id string, level songIDLevel) {
 		if id != "" {
 			out = append(out, songGradedID{ns: ns, id: id, level: level})
@@ -227,7 +236,10 @@ func songVariantIDs(e enrichEntry, plainVersion bool) []songGradedID {
 			add(ns.player, id, songIDPlayer)
 		}
 	}
-	return out
+	if len(out) == 0 {
+		return nil
+	}
+	return slices.Clone(out)
 }
 
 // setEvidenceLyrics:证据看的那份歌词取自 e(e 是这条写法自己的,或者同步之前的留底)。只有署名的歌词剥完不够
@@ -238,6 +250,32 @@ func (v *songVariant) setEvidenceLyrics(e enrichEntry) {
 	resolved := math.Max(e.ResolvedDurationSecs, 0)
 	v.evTrusted = e.Lyrics.hasText() &&
 		(v.durationSecs <= 0 || resolved <= 0 || math.Abs(v.durationSecs-resolved) <= songLyricsTrustToleranceSecs)
+}
+
+// releaseDecisions:解析决策不留在写法里,之后要用时从快照里的那一条 p 现取。几万条写法各带两份拆开的决策要占十几 MB,
+// 用得着的只有凑成一组的那些。own:证据看的就是 p 自己那份歌词。
+func (v *songVariant) releaseDecisions(p *packedEntry, own bool) {
+	v.packed, v.applied = p, nil
+	if own {
+		v.evPacked, v.evLatest, v.evApplied = true, nil, nil
+	}
+}
+
+// appliedDecision:采用的那份解析决策。
+func (v *songVariant) appliedDecision() *lyricsDecision {
+	if v.packed == nil {
+		return v.applied
+	}
+	return v.packed.unpack().LyricsDecisionApplied
+}
+
+// evidenceDecisions:证据看的那份歌词的两槽解析决策。
+func (v *songVariant) evidenceDecisions() (latest, applied *lyricsDecision) {
+	if !v.evPacked {
+		return v.evLatest, v.evApplied
+	}
+	e := v.packed.unpack()
+	return e.LyricsDecision, e.LyricsDecisionApplied
 }
 
 // songUseOwnLyrics:证据看 key 这条写法自己得来的那份歌词(songOwnLyricsEntry)。
@@ -481,12 +519,16 @@ func (v *songVariant) loadDecisionTitles(dir string) {
 		return
 	}
 	v.titlesDone = true
-	if dir == "" || (v.evLatest == nil && v.evApplied == nil) {
+	if dir == "" {
+		return
+	}
+	latest, applied := v.evidenceDecisions()
+	if latest == nil && applied == nil {
 		return
 	}
 	pool := readDecisionSidecar(filepath.Join(dir, decisionSidecarName(v.key))).slots()
 	netease := map[string]bool{}
-	for _, d := range []*lyricsDecision{v.evLatest, v.evApplied} {
+	for _, d := range []*lyricsDecision{latest, applied} {
 		if det := resolveSlot(d, pool); det != nil {
 			for _, c := range det.Candidates {
 				if t := strings.TrimSpace(c.Title); c.Source == "netease" && t != "" {
@@ -500,7 +542,7 @@ func (v *songVariant) loadDecisionTitles(dir string) {
 			v.registered = map[string]string{songIDNeteaseSong + ":" + id: t}
 		}
 	}
-	if d := v.evApplied; d != nil && d.Winner != "" {
+	if d := applied; d != nil && d.Winner != "" {
 		if det := resolveSlot(d, pool); det != nil {
 			for _, c := range det.Candidates {
 				if c.Source == d.Winner {

@@ -1,16 +1,17 @@
 package main
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"hash/maphash"
 	"log/slog"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"unique"
 	"unsafe"
 	"weak"
 )
@@ -55,10 +56,36 @@ type bodyBlob struct {
 	fact atomic.Uint32 // 内容标记,见 bodyfacts.go
 }
 
-// bodyLoc 一块退回的正文在哪:path 那份小文件的 field 块。
+// bodyLoc 一块退回的正文在哪:file 那份小文件的 field 块。
 type bodyLoc struct {
-	path  string
+	file  bodyPath
 	field bodyField
+}
+
+// bodyPath 一份小文件的路径,紧凑写法:文件夹全库共用一份,文件名(decisionSidecarName 的 32 位十六进制)存成 16 字节。
+// 几万份文件各留一整条路径字符串要多占几 MB。名字不是这个样子的整条路径放在 dir 里,name 全零。
+type bodyPath struct {
+	dir  unique.Handle[string]
+	name [16]byte
+}
+
+func bodyPathOf(path string) bodyPath {
+	var p bodyPath
+	dir, base := filepath.Split(path)
+	if name, ok := strings.CutSuffix(base, ".json"); ok && len(name) == 2*len(p.name) && strings.ToLower(name) == name {
+		if _, err := hex.Decode(p.name[:], []byte(name)); err == nil && p.name != [16]byte{} {
+			p.dir = unique.Make(dir)
+			return p
+		}
+	}
+	return bodyPath{dir: unique.Make(path)}
+}
+
+func (p bodyPath) String() string {
+	if p.name == [16]byte{} {
+		return p.dir.Value()
+	}
+	return p.dir.Value() + hex.EncodeToString(p.name[:]) + ".json"
 }
 
 var bodySeeds = [2]maphash.Seed{maphash.MakeSeed(), maphash.MakeSeed()}
@@ -67,16 +94,24 @@ func bodySum(s string) [2]uint64 {
 	return [2]uint64{maphash.String(bodySeeds[0], s), maphash.String(bodySeeds[1], s)}
 }
 
-// bodyBlobKey 去重表的键。
-type bodyBlobKey struct {
-	sum [2]uint64
-	n   int
-}
-
 var (
 	bodyInternMu sync.Mutex
-	bodyIntern   = map[bodyBlobKey]weak.Pointer[bodyBlob]{}
+	bodyIntern   = map[uint64]weak.Pointer[bodyBlob]{} // 键是 sum[0];认不认得看整个 sum 和长度
+	bodySweepAt  = bodySweepMin                        // bodyIntern 长到这么多就清一遍没人用的
 )
+
+const bodySweepMin = 4096
+
+// sweepBodyInternLocked 去掉已经没人用的登记。攒到比上次剩下的多四分之一才清一遍,不给每块正文各挂一个回收钩子:
+// 十万块正文的钩子要占好几 MB。调用方持 bodyInternMu。
+func sweepBodyInternLocked() {
+	for k, w := range bodyIntern {
+		if w.Value() == nil {
+			delete(bodyIntern, k)
+		}
+	}
+	bodySweepAt = max(bodySweepMin, len(bodyIntern)+len(bodyIntern)/4)
+}
 
 // bt 一块正文。空串是零值;内容相同的共用一个 bodyBlob,已经退回的那份读得回来就不再常驻一份。
 func bt(s string) bodyText {
@@ -87,9 +122,9 @@ func bt(s string) bodyText {
 	return t
 }
 
-// btFromSide 刚从 path 那份小文件的 field 块读出来的正文,记成就在那里。退回打开时不常驻:s 只在这次调用里用,
+// btFromSide 刚从 file 那份小文件的 field 块读出来的正文,记成就在那里。退回打开时不常驻:s 只在这次调用里用,
 // 调用方可以复用它指的缓冲区;要常驻时拷一份。
-func btFromSide(s []byte, path string, field bodyField) bodyText {
+func btFromSide(s []byte, file bodyPath, field bodyField) bodyText {
 	if len(s) == 0 {
 		return bodyText{}
 	}
@@ -97,7 +132,7 @@ func btFromSide(s []byte, path string, field bodyField) bodyText {
 	evict := bodyEvictionOn.Load()
 	t, fresh := internBody(text, func(b *bodyBlob) {
 		if evict {
-			b.loc.Store(&bodyLoc{path: path, field: field}) // 进表之前就有位置:别的协程按内容取到它时读得回来
+			b.loc.Store(&bodyLoc{file: file, field: field}) // 进表之前就有位置:别的协程按内容取到它时读得回来
 		} else {
 			kept := strings.Clone(text)
 			b.text.Store(&kept)
@@ -110,33 +145,29 @@ func btFromSide(s []byte, path string, field bodyField) bodyText {
 		}
 	}
 	if fresh && evict {
-		registerBodyLocation(t.b, path)
+		registerBodyLocation(t.b, file)
 	} else {
-		locateBody(t, path, field)
+		locateBodyAt(t, file, field)
 	}
 	return t
 }
 
 // internBody 内容是 s 的那个 bodyBlob;没有就新建一个(fresh=true),fill 填上内容或位置之后才放进去重表。
 func internBody(s string, fill func(*bodyBlob)) (t bodyText, fresh bool) {
-	k := bodyBlobKey{sum: bodySum(s), n: len(s)}
+	sum := bodySum(s)
 	bodyInternMu.Lock()
 	defer bodyInternMu.Unlock()
-	if w, ok := bodyIntern[k]; ok {
-		if b := w.Value(); b != nil {
+	if w, ok := bodyIntern[sum[0]]; ok {
+		if b := w.Value(); b != nil && b.sum == sum && b.n == len(s) {
 			return bodyText{b: b}, false
 		}
 	}
-	b := &bodyBlob{sum: k.sum, n: k.n, crc: crcPieceOf(s).crc}
+	b := &bodyBlob{sum: sum, n: len(s), crc: crcPieceOf(s).crc}
 	fill(b)
-	bodyIntern[k] = weak.Make(b)
-	runtime.AddCleanup(b, func(k bodyBlobKey) {
-		bodyInternMu.Lock()
-		if w, ok := bodyIntern[k]; ok && w.Value() == nil {
-			delete(bodyIntern, k)
-		}
-		bodyInternMu.Unlock()
-	}, k)
+	bodyIntern[sum[0]] = weak.Make(b)
+	if len(bodyIntern) >= bodySweepAt {
+		sweepBodyInternLocked()
+	}
 	return bodyText{b: b}, true
 }
 
@@ -203,7 +234,7 @@ func (t bodyText) load() (string, error) {
 		return *p, nil
 	}
 	if l := b.loc.Load(); l != nil {
-		slog.Error("lyrics bodies: evicted body could not be read back", "path", l.path, "field", l.field)
+		slog.Error("lyrics bodies: evicted body could not be read back", "path", l.file.String(), "field", l.field)
 	} else {
 		slog.Error("lyrics bodies: evicted body has neither text nor a side file")
 	}
@@ -236,7 +267,7 @@ func (t bodyText) resident() bool { return t.b != nil && t.b.text.Load() != nil 
 var (
 	bodyRegMu sync.Mutex
 	// bodyLocated 按小文件路径登记定位到它的正文;弱引用,条目和快照都不再拿着时自然消失。
-	bodyLocated = map[string][]weak.Pointer[bodyBlob]{}
+	bodyLocated = map[bodyPath][]weak.Pointer[bodyBlob]{}
 	// bodyEvictionOn 只有常驻引擎打开:定位的同时就退回。
 	bodyEvictionOn atomic.Bool
 	// bodyKeepReadBack 启动期间打开:读回来的那份小文件里的正文先留在内存,免得每道迁移都把全库小文件读一遍。
@@ -249,22 +280,22 @@ func evictBodiesWhileLoading() {
 	bodyKeepReadBack.Store(true)
 }
 
-func registerBodyLocation(b *bodyBlob, path string) {
+func registerBodyLocation(b *bodyBlob, file bodyPath) {
 	bodyRegMu.Lock()
-	bodyLocated[path] = append(bodyLocated[path], weak.Make(b))
+	bodyLocated[file] = append(bodyLocated[file], weak.Make(b))
 	bodyRegMu.Unlock()
 }
 
 // keepReadBack 把 path 那份小文件里登记着的正文都留在内存,到 enableBodyEviction 为止。
-func keepReadBack(path string, body *enrichBody) {
+func keepReadBack(file bodyPath, body *enrichBody) {
 	bodyRegMu.Lock()
 	defer bodyRegMu.Unlock()
-	for _, w := range bodyLocated[path] {
+	for _, w := range bodyLocated[file] {
 		b := w.Value()
 		if b == nil || b.text.Load() != nil {
 			continue
 		}
-		if l := b.loc.Load(); l != nil && l.path == path {
+		if l := b.loc.Load(); l != nil && l.file == file {
 			if s := body.field(l.field); len(s) == b.n && bodySum(s) == b.sum {
 				b.text.Store(&s)
 			}
@@ -274,13 +305,17 @@ func keepReadBack(path string, body *enrichBody) {
 
 // locateBody 记下 t 的内容就在 path 的 field 块(调用方已确认逐字节相同)。退回打开时同时丢掉常驻的内容。
 func locateBody(t bodyText, path string, field bodyField) {
+	locateBodyAt(t, bodyPathOf(path), field)
+}
+
+func locateBodyAt(t bodyText, file bodyPath, field bodyField) {
 	b := t.b
 	if b == nil {
 		return
 	}
-	if l := b.loc.Load(); l == nil || l.path != path || l.field != field {
-		b.loc.Store(&bodyLoc{path: path, field: field})
-		registerBodyLocation(b, path)
+	if l := b.loc.Load(); l == nil || l.file != file || l.field != field {
+		b.loc.Store(&bodyLoc{file: file, field: field})
+		registerBodyLocation(b, file)
 	}
 	if bodyEvictionOn.Load() {
 		b.text.Store(nil)
@@ -294,22 +329,22 @@ func enableBodyEviction() {
 	bodyEvictionOn.Store(true)
 	bodyRegMu.Lock()
 	defer bodyRegMu.Unlock()
-	for path, ws := range bodyLocated {
+	for file, ws := range bodyLocated {
 		live := ws[:0]
 		for _, w := range ws {
 			b := w.Value()
 			if b == nil {
 				continue
 			}
-			if l := b.loc.Load(); l != nil && l.path == path {
+			if l := b.loc.Load(); l != nil && l.file == file {
 				b.text.Store(nil)
 				live = append(live, w)
 			}
 		}
 		if len(live) == 0 {
-			delete(bodyLocated, path)
+			delete(bodyLocated, file)
 		} else {
-			bodyLocated[path] = live
+			bodyLocated[file] = live
 		}
 	}
 }
@@ -318,9 +353,10 @@ func enableBodyEviction() {
 // 不是同样内容的,从现在的文件读回内存。同样内容的照旧定位在这里。返回 false = 要钉的读不回来(登记原样放回),
 // 调用方这一次别改写、挪走、删除这份文件。
 func pinBodiesAt(path string, next *enrichBody) bool {
+	file := bodyPathOf(path)
 	bodyRegMu.Lock()
-	ws := bodyLocated[path]
-	delete(bodyLocated, path)
+	ws := bodyLocated[file]
+	delete(bodyLocated, file)
 	bodyRegMu.Unlock()
 	dropBodyFileCache(path)
 	if len(ws) == 0 {
@@ -334,7 +370,7 @@ func pinBodiesAt(path string, next *enrichBody) bool {
 			continue
 		}
 		l := b.loc.Load()
-		if l == nil || l.path != path {
+		if l == nil || l.file != file {
 			continue
 		}
 		if next != nil && (bodyText{b: b}).EqualString(next.field(l.field)) {
@@ -353,7 +389,7 @@ func pinBodiesAt(path string, next *enrichBody) bool {
 			}
 			if cur == nil {
 				slog.Error("lyrics bodies: could not pin bodies before rewriting their side file", "path", path, "err", err)
-				restoreBodyLocations(path, ws)
+				restoreBodyLocations(file, ws)
 				return false
 			}
 		}
@@ -367,18 +403,18 @@ func pinBodiesAt(path string, next *enrichBody) bool {
 	}
 	if len(keep) > 0 {
 		bodyRegMu.Lock()
-		bodyLocated[path] = append(bodyLocated[path], keep...)
+		bodyLocated[file] = append(bodyLocated[file], keep...)
 		bodyRegMu.Unlock()
 	}
 	return true
 }
 
 // restoreBodyLocations 钉不成时把还定位在 path 的登记放回去,下次改写之前还钉得到。
-func restoreBodyLocations(path string, ws []weak.Pointer[bodyBlob]) {
+func restoreBodyLocations(file bodyPath, ws []weak.Pointer[bodyBlob]) {
 	var back []weak.Pointer[bodyBlob]
 	for _, w := range ws {
 		if b := w.Value(); b != nil {
-			if l := b.loc.Load(); l != nil && l.path == path {
+			if l := b.loc.Load(); l != nil && l.file == file {
 				back = append(back, w)
 			}
 		}
@@ -387,7 +423,7 @@ func restoreBodyLocations(path string, ws []weak.Pointer[bodyBlob]) {
 		return
 	}
 	bodyRegMu.Lock()
-	bodyLocated[path] = append(bodyLocated[path], back...)
+	bodyLocated[file] = append(bodyLocated[file], back...)
 	bodyRegMu.Unlock()
 }
 
@@ -397,6 +433,7 @@ func readLocatedBody(b *bodyBlob) (string, bool) {
 	if l == nil {
 		return "", false
 	}
+	path := l.file.String()
 	match := func(body *enrichBody) (string, bool) {
 		if body == nil {
 			return "", false
@@ -404,21 +441,21 @@ func readLocatedBody(b *bodyBlob) (string, bool) {
 		s := body.field(l.field)
 		return s, len(s) == b.n && bodySum(s) == b.sum
 	}
-	if s, ok := match(cachedBodyFile(l.path)); ok {
+	if s, ok := match(cachedBodyFile(path)); ok {
 		return s, true
 	}
 	bodyFileReads.Add(1)
-	body, err := readEnrichBodyChecked(l.path)
+	body, err := readEnrichBodyChecked(path)
 	if err == nil && body == nil {
-		_, err = os.Stat(l.path)
+		_, err = os.Stat(path)
 	}
 	if err != nil {
-		noteFileErr("read", l.path, err)
+		noteFileErr("read", path, err)
 		return "", false
 	}
-	rememberBodyFile(l.path, body)
+	rememberBodyFile(path, body)
 	if body != nil && bodyKeepReadBack.Load() {
-		keepReadBack(l.path, body)
+		keepReadBack(l.file, body)
 	}
 	return match(body)
 }

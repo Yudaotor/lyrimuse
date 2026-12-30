@@ -1346,28 +1346,17 @@ func applyWordTimingTitleOverride(results []scoredLyricCandidateResult) {
 // 反复算,一次查找上万次。条目数超过 normLooseMemoMax 整张清掉重来。见 15 章决策 53。只给歌名、歌手、专辑这类短字段用,
 // 逐行处理歌词正文走 normLooseUncached。
 func normLoose(s string) string {
-	normLooseMemoMu.RLock()
-	v, ok := normLooseMemo[s]
-	normLooseMemoMu.RUnlock()
-	if ok {
-		return v
+	v, ok := normLooseMemo.get(s)
+	if !ok {
+		v = normLooseUncached(s)
+		normLooseMemo.put(s, v)
 	}
-	v = normLooseUncached(s)
-	normLooseMemoMu.Lock()
-	if len(normLooseMemo) >= normLooseMemoMax {
-		normLooseMemo = map[string]string{}
-	}
-	normLooseMemo[s] = v
-	normLooseMemoMu.Unlock()
 	return v
 }
 
 const normLooseMemoMax = 64 << 10
 
-var (
-	normLooseMemoMu sync.RWMutex
-	normLooseMemo   = map[string]string{}
-)
+var normLooseMemo = newTextMemo(normLooseMemoMax)
 
 func normLooseUncached(s string) string {
 	var b strings.Builder

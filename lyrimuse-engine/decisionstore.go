@@ -87,6 +87,11 @@ func hasDecisionDetails(d *lyricsDecision) bool {
 	return d != nil && (len(d.Candidates) > 0 || len(d.QueriesTried) > 0 || len(d.SourcesEmpty) > 0 || len(d.SourcesUnanswered) > 0)
 }
 
+// sameDecision 两槽判决是不是同一次评估的同一份内容。条目每次从主缓存取出来判决都是新的一份,「变没变」不能比指针。
+func sameDecision(a, b *lyricsDecision) bool {
+	return a == b || a != nil && b != nil && reflect.DeepEqual(a, b)
+}
+
 func sameDecisionFingerprint(a *decisionDetails, d *lyricsDecision) bool {
 	return a != nil && d != nil && a.Path == d.Path && a.DecidedAt == d.DecidedAt &&
 		a.ScoringVersion == d.ScoringVersion && a.ScoringRevision == d.ScoringRevision && a.Winner == d.Winner && a.ReusedFrom == d.ReusedFrom
@@ -351,8 +356,8 @@ func removeDecisionSidecar(key string) {
 func externalizeDecisionsAtStartup() {
 	enrichMu.Lock()
 	pending := 0
-	for _, e := range enrichCache.all() {
-		if hasDecisionDetails(e.LyricsDecision) || hasDecisionDetails(e.LyricsDecisionApplied) {
+	for _, p := range enrichCache.m {
+		if p.details {
 			pending++
 		}
 	}

@@ -43,7 +43,7 @@ func songOffsetFingerprint(lyrics, yrc string) string {
 // songPlanLyricsOf:这条写法现在那份歌词;没有歌词时为 nil。分数、打分版本取采用那一轮胜者的(胜者源跟现在的来源对得上才算)。
 func (b *songEntityBuild) songPlanLyricsOf(i int, picked map[string]bool) *songPlanLyrics {
 	v := &b.variants[i]
-	return songPlanLyricsFor(v.key, v.lyrics.String(), v.yrc.String(), v.lyricsSource, v.manual || picked[v.key], v.pinned, v.applied, b.decisionsDir)
+	return songPlanLyricsFor(v.key, v.lyrics.String(), v.yrc.String(), v.lyricsSource, v.manual || picked[v.key], v.pinned, v.appliedDecision(), b.decisionsDir)
 }
 
 // songPlanLyricsFor:同 songPlanLyricsOf,按条目的几样字段算;decisionsDir 是解析决策旁路文件的目录。
@@ -147,7 +147,7 @@ func songPlanKeep(own, to *songPlanLyrics, byManual bool) string {
 // songPlanPicked:采纳的那一份还在的写法键(manual_pick_sha 对得上现在的正文,跟 manualPickShouldFlip 同一判据)。
 func songPlanPicked(cache enrichMap) map[string]bool {
 	out := map[string]bool{}
-	for k, e := range cache.all() {
+	for k, e := range cache.brief() {
 		if songSharePickHeld(e) {
 			out[k] = true
 		}

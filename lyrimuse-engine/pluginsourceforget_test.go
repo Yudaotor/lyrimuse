@@ -251,7 +251,7 @@ func TestRemovingPluginSourceForgetsWhatItsCreditsTaught(t *testing.T) {
 			}
 
 			for _, k := range f.controls {
-				if e, _ := cacheEntry(t, k); withoutDecisions(t, e) != withoutDecisions(t, before.at(k)) || e.LyricsDecision != before.at(k).LyricsDecision {
+				if e, _ := cacheEntry(t, k); withoutDecisions(t, e) != withoutDecisions(t, before.at(k)) || !sameDecision(e.LyricsDecision, before.at(k).LyricsDecision) {
 					t.Errorf("内置来源的条目原样:%q", k)
 				}
 			}

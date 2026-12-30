@@ -345,7 +345,7 @@ func (s lyricSourceScrub) decisionInstrumentalOnlyFrom(d *lyricsDecision) bool {
 // 没认出来的传 nil)时,撤掉标记和复核账、补空的退避从头算,条目回到没找到歌词的样子,交给下次播放和补空扫描重新找。
 // 认过之后条目换了判决、标记变了的不动。必须在 entry 之前调:entry 会把判决换成去掉它的候选的拷贝。见 09 章决策 474。
 func dropRemovedSourceInstrumental(e *enrichEntry, was *lyricsDecision) bool {
-	if was == nil || e.LyricsDecision != was || !autoInstrumentalOnOneSource(*e) {
+	if was == nil || !sameDecision(e.LyricsDecision, was) || !autoInstrumentalOnOneSource(*e) {
 		return false
 	}
 	e.Instrumental, e.InstrumentalOneSource, e.InstrumentalRecheckCount = false, false, 0

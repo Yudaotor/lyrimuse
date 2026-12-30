@@ -526,6 +526,7 @@ func main() {
 	startupStep("refreshEnrichIndex", refreshEnrichIndexAtStartup)
 	// 启动迁移、导入、导出都跑完了:它们读回来、改过的正文,跟小文件逐字节相同的都退回,之后用到再读(bodytext.go)。
 	startupStep("enableBodyEviction", enableBodyEviction)
+	startupStep("settleEnrichCache", settleEnrichCache)
 	startupStep("releaseSpareMemory", releaseSpareMemory)
 	// 启动迁移跑完了,从这里起 lyrics_dir 可以热切换;启动期间要是改过它,这一步当场补上。
 	enableLyricsDirSwitch()

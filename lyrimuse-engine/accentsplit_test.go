@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -418,5 +419,17 @@ func TestAccentWordsFileRoundTrip(t *testing.T) {
 	}
 	if loadAccentCacheWordsFile(path) {
 		t.Fatal("解不开该返回 false")
+	}
+}
+
+func TestAccentWordSetCompactKeepsWords(t *testing.T) {
+	set := accentWordSet{}
+	set.addText("café déjà vu\nniño corazón café")
+	got := set.compact()
+	if len(set) == 0 || !maps.Equal(got, set) {
+		t.Errorf("compact() = %v,该是 %v", got, set)
+	}
+	if n := len(accentWordSet(nil).compact()); n != 0 {
+		t.Errorf("空的变成了 %d 个词", n)
 	}
 }

@@ -369,10 +369,8 @@ func TestNeteaseLyricSearchKeepsLyricsOutOfNormLooseMemo(t *testing.T) {
 	if songs, ok := neteaseSongSearch(qqRoundCtx(), neteaseSearchTypeLyric, 10, neQueryYoru); !ok || len(songs) != 3 {
 		t.Fatalf("该拿到首选那份: %+v %v", songs, ok)
 	}
-	normLooseMemoMu.RLock()
-	_, lyric := normLooseMemo[txt]
-	_, query := normLooseMemo[neQueryYoru]
-	normLooseMemoMu.RUnlock()
+	_, lyric := normLooseMemo.get(txt)
+	_, query := normLooseMemo.get(neQueryYoru)
 	if lyric || query {
 		t.Fatalf("歌词 %v、查询词 %v 进了备忘表", lyric, query)
 	}

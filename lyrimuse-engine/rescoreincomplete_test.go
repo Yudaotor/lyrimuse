@@ -214,7 +214,7 @@ func TestRescoreUndecidableKeepsSourceLists(t *testing.T) {
 	if len(e.LyricsSourcesSkipped) != 0 {
 		t.Errorf("跳过名单也不该盖,got %v", e.LyricsSourcesSkipped)
 	}
-	if e.LyricsDecision != prevDecision {
+	if !sameDecision(e.LyricsDecision, prevDecision) {
 		t.Error("不可判时不该写决策记录")
 	}
 }

@@ -362,6 +362,7 @@ func TestDropRemovedSourceInstrumental(t *testing.T) {
 		{"认过之后换了判决", func(e *enrichEntry) *lyricsDecision {
 			was := e.LyricsDecision
 			cp := *was
+			cp.DecidedAt++
 			e.LyricsDecision = &cp
 			return was
 		}, false},
@@ -410,7 +411,7 @@ func TestOneSourceInstrumentalVerdicts(t *testing.T) {
 		"没有判决":      edit(func(e *enrichEntry) { e.LyricsDecision = nil }),
 	})
 	got := oneSourceInstrumentalVerdicts(entries)
-	if len(got) != 1 || got["hit"] != hit.LyricsDecision {
+	if len(got) != 1 || !sameDecision(got["hit"], hit.LyricsDecision) {
 		t.Errorf("只挑中那一条,带着它的判决:%v", got)
 	}
 	entries.del("hit")

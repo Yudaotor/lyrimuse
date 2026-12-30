@@ -345,7 +345,7 @@ func backfillSodaPagesFromClientCache() int {
 	}
 	enrichMu.Lock()
 	var wants []want
-	for k, e := range enrichCache.all() {
+	for k, e := range enrichCache.lean() {
 		if e.SodaURL != "" || !slices.Contains(e.Players, sodaMusicBundleID) {
 			continue
 		}

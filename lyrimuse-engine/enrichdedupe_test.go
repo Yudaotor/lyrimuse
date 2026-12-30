@@ -21,10 +21,10 @@ func TestShareIdenticalDecisions(t *testing.T) {
 	if n := shareIdenticalDecisions(m); n != 1 {
 		t.Fatalf("shared = %d, want 1", n)
 	}
-	if m.at("same").LyricsDecision != m.at("same").LyricsDecisionApplied {
+	if e := m.at("same"); e.LyricsDecision != e.LyricsDecisionApplied {
 		t.Fatal("identical pair must share one object")
 	}
-	if m.at("differ").LyricsDecision == m.at("differ").LyricsDecisionApplied {
+	if e := m.at("differ"); e.LyricsDecision == e.LyricsDecisionApplied {
 		t.Fatal("different pair must stay separate")
 	}
 	if m.at("onlyLast").LyricsDecisionApplied != nil {

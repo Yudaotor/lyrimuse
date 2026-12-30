@@ -173,7 +173,7 @@ func collapseCandidateWideWordGaps(candidates []lyricCandidate) {
 func migrateWideWordGaps() {
 	enrichMu.Lock()
 	fixed := 0
-	for k, e := range enrichCache.all() {
+	for k, e := range enrichCache.brief() {
 		if e.ManualLyrics || (!e.Lyrics.may(bodyFactLineWide) && !e.LyricsYRC.may(bodyFactWordWide)) {
 			continue
 		}
@@ -182,6 +182,7 @@ func migrateWideWordGaps() {
 		if !lrcChanged && !yrcChanged {
 			continue
 		}
+		e = enrichCache.at(k)
 		e.rebindLyricsConfirmation(lrc)
 		if lrcChanged && e.ManualPickSHA != "" && e.ManualPickSHA == manualPickFingerprint(e.Lyrics.String()) {
 			e.ManualPickSHA = manualPickFingerprint(lrc)

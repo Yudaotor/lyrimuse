@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"reflect"
+	"strconv"
+	"strings"
 	"testing"
 	"unsafe"
 )
@@ -60,6 +62,9 @@ func TestPackedEntryKeepsEveryField(t *testing.T) {
 	var full enrichEntry
 	for i := range rt.NumField() {
 		name := rt.Field(i).Name
+		if name == "partial" {
+			continue // 取法的记号,不是内容
+		}
 		var e enrichEntry
 		fillEntryField(t, name, reflect.ValueOf(&e).Elem().Field(i))
 		fillEntryField(t, name, reflect.ValueOf(&full).Elem().Field(i))
@@ -114,4 +119,60 @@ func TestEnrichMapBehavesLikeMap(t *testing.T) {
 	if err := json.Unmarshal(got, &back); err != nil || back.size() != 2 || back.at("a<b").Song != "s" {
 		t.Errorf("读回来不对:%v %d", err, back.size())
 	}
+}
+
+// 存盘时照 details 挑出要拆候选明细的条目:两槽里哪一槽还带着明细都算。
+func TestPackedEntryMarksDecisionDetails(t *testing.T) {
+	full, bare := &lyricsDecision{Path: "p", Candidates: []lyricsDecisionCandidate{{Source: "qq"}}}, &lyricsDecision{Path: "p"}
+	for _, c := range []struct {
+		latest, applied *lyricsDecision
+		want            bool
+	}{{full, bare, true}, {bare, full, true}, {nil, full, true}, {bare, bare, false}, {nil, nil, false}} {
+		if got := packEntry(&enrichEntry{LyricsDecision: c.latest, LyricsDecisionApplied: c.applied}).details; got != c.want {
+			t.Errorf("最近一次 %+v、采用 %+v:得到 %v", c.latest, c.applied, got)
+		}
+	}
+}
+
+// share 交出去的是同一份,不重编。
+func TestEnrichMapShareKeepsTheSameEntry(t *testing.T) {
+	from, to := newEnrichMap(0), newEnrichMap(0)
+	from.set("k", enrichEntry{CoverURL: "u"})
+	to.share("k", from)
+	if to.m["k"] == nil || to.m["k"] != from.m["k"] {
+		t.Error("两张表该指着同一份")
+	}
+}
+
+// settle 只搬地方:每条的内容不变、指针都换了,搬之前拍的快照照旧能用。
+func TestEnrichMapSettleKeepsEntries(t *testing.T) {
+	c := newEnrichMap(0)
+	want := map[string]enrichEntry{}
+	for i := range 3000 {
+		e := enrichEntry{CoverURL: "图" + strconv.Itoa(i), DurationSecs: float64(i), Lyrics: bt("第" + strconv.Itoa(i) + "句")}
+		if i%500 == 0 {
+			e.CoverURL = strings.Repeat("很长", packedDataChunk/6) + strconv.Itoa(i)
+			e.LyricsTr = bt("译" + strconv.Itoa(i))
+		}
+		k := "k" + strconv.Itoa(i)
+		c.set(k, e)
+		want[k] = c.at(k)
+	}
+	snap := c.clone()
+	c.settle()
+	if c.size() != len(want) {
+		t.Fatalf("搬完有 %d 条,该是 %d", c.size(), len(want))
+	}
+	for k, e := range want {
+		if c.m[k] == snap.m[k] {
+			t.Fatalf("%s 没搬", k)
+		}
+		if got := c.at(k); !reflect.DeepEqual(got, e) {
+			t.Fatalf("%s 搬完变了", k)
+		}
+		if got := snap.at(k); !reflect.DeepEqual(got, e) {
+			t.Fatalf("%s 的旧快照变了", k)
+		}
+	}
+	enrichMap{}.settle()
 }

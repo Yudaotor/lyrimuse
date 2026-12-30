@@ -430,7 +430,7 @@ func lyricsFullScanEach(visit func(key string, tier int)) {
 	defer enrichMu.Unlock()
 	polluted := lyricsPollutedKeys(enrichCache)
 	calibrated := songShareCalibrationsLocked(pins, content)
-	for key, e := range enrichCache.all() {
+	for key, e := range enrichCache.brief() {
 		// 挑候选这一刻在途的照样挑:一场要跑一两天,这里排除的话不重启就再也轮不到它。轮到时 lyricsFullScanOne
 		// 会再核一遍(那时还在途就算跳过)。
 		tier := lyricsFullScanTier(e, pins[key] || calibrated.holds(e), false, passStart)

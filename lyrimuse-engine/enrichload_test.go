@@ -56,17 +56,14 @@ func TestDecodeEnrichCacheMatchesUnmarshal(t *testing.T) {
 	}
 }
 
-// 重复的字符串、清单读进来只留一份,但条目之间互不牵连:往一条的清单后面接,不能写到另一条上。
-func TestDecodeEnrichCacheSharesWithoutAliasing(t *testing.T) {
+// 条目之间互不牵连:往一条的清单后面接、改一条查过的源,都不能动到另一条。
+func TestDecodeEnrichCacheEntriesDoNotAlias(t *testing.T) {
 	in := `{"a":{"lyrics_sources_seen":["qq","kugou"],"lyrics_sources_enabled":["qq"]},"b":{"lyrics_sources_seen":["qq","kugou"],"lyrics_sources_enabled":["qq"]}}`
 	m, err := decodeEnrichCache(strings.NewReader(in))
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, b := m.at("a"), m.at("b")
-	if &a.LyricsSourcesSeen[0] != &b.LyricsSourcesSeen[0] || m.m["a"].asked != m.m["b"].asked {
-		t.Error("一样的清单该共用一份")
-	}
+	a := m.at("a")
 	_ = append(a.LyricsSourcesSeen, "netease")
 	if cap(a.LyricsSourcesSeen) != len(a.LyricsSourcesSeen) || !reflect.DeepEqual(m.at("b").LyricsSourcesSeen, []string{"qq", "kugou"}) {
 		t.Error("往一条的清单后面接,动到了另一条")

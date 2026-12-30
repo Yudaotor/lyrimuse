@@ -381,7 +381,7 @@ func refreshAccentCacheWords() { refreshAccentCacheWordsFrom(nil) }
 func refreshAccentCacheWordsFrom(notes *accentNotes) {
 	set := accentWordSet{}
 	enrichMu.Lock()
-	for _, e := range enrichCache.all() {
+	for _, e := range enrichCache.brief() {
 		if !e.Lyrics.may(bodyFactAccent) {
 			continue
 		}
@@ -394,9 +394,27 @@ func refreshAccentCacheWordsFrom(notes *accentNotes) {
 		}
 	}
 	enrichMu.Unlock()
+	set = set.compact()
 	accentCacheWordsMu.Lock()
 	accentCacheWords = set
 	accentCacheWordsMu.Unlock()
+}
+
+// compact:同一套词,全部放进一整块内存。常驻的词表有几万个词,一个词一个小字符串会散在临时对象中间。
+func (s accentWordSet) compact() accentWordSet {
+	n := 0
+	for w := range s {
+		n += len(w)
+	}
+	var all strings.Builder
+	all.Grow(n)
+	out := make(accentWordSet, len(s))
+	for w := range s {
+		from := all.Len()
+		all.WriteString(w)
+		out[all.String()[from:]] = struct{}{}
+	}
+	return out
 }
 
 // accentWordsFileName:常驻引擎建好的第二级证据词表落盘的那份(缓存目录下,排好序的 JSON 数组,两万来字节)。只给 search-lyrics 读:
@@ -465,7 +483,7 @@ func migrateAccentSplits() {
 	}
 	enrichMu.Lock()
 	fixed := 0
-	for k, e := range enrichCache.all() {
+	for k, e := range enrichCache.brief() {
 		if e.ManualLyrics || (!e.Lyrics.may(bodyFactLineSplit) && !e.LyricsYRC.may(bodyFactWordSplit)) ||
 			!notes.mayRepair(&e, cached) {
 			continue
@@ -485,6 +503,7 @@ func migrateAccentSplits() {
 		if !lrcChanged && !yrcChanged {
 			continue
 		}
+		e = enrichCache.at(k)
 		e.rebindLyricsConfirmation(lrc)
 		if e.ManualPickSHA != "" && e.ManualPickSHA == manualPickFingerprint(e.Lyrics.String()) {
 			e.ManualPickSHA = manualPickFingerprint(lrc)

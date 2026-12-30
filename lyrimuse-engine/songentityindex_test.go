@@ -116,3 +116,19 @@ func TestSongEntityIDSetWritesLikeMap(t *testing.T) {
 		t.Fatalf("没有 id 时不该写: %s", empty)
 	}
 }
+
+// 同一写法带着两份同一个 id 时按级别高的算、也只算一条;不同命名空间里碰巧同号的 id 不连。
+func TestSongEntityIDEdges(t *testing.T) {
+	b := &songEdgeBuilder{seen: map[songEdgeKey]bool{}, drops: map[string]int{}, vs: []songVariant{
+		{key: "a", ids: []songGradedID{{songIDISRC, "X", songIDSearched}, {songIDISRC, "X", songIDVerified}, {songIDSpotifyTrack, "7", songIDPlayer}}},
+		{key: "b", ids: []songGradedID{{songIDISRC, "X", songIDVerified}, {songIDISRC, "X", songIDSearched}}},
+		{key: "c", ids: []songGradedID{{songIDKKBOXSong, "7", songIDPlayer}}},
+	}}
+	b.idEdges()
+	if want := []songEdge{{kind: songIDISRC, a: 0, b: 1, value: "X"}}; !slices.Equal(b.edges, want) {
+		t.Errorf("边 %+v,应为 %+v", b.edges, want)
+	}
+	if len(b.drops) != 0 {
+		t.Errorf("没有该挡下的: %v", b.drops)
+	}
+}

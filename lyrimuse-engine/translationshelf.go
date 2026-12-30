@@ -159,10 +159,11 @@ func shelveStaleTranslations() []string {
 	enrichMu.Lock()
 	var changedKeys []string
 	shelved, restored, pruned := 0, 0, 0
-	for key, e := range enrichCache.all() {
+	for key, e := range enrichCache.lean() {
 		if e.LyricsTr.IsZero() && len(e.LyricsTrShelf) == 0 {
 			continue
 		}
+		e = enrichCache.at(key)
 		trChanged := e.shelveForeignMachineTranslation(target)
 		if trChanged {
 			shelved++

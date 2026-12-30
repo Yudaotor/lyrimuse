@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"strconv"
 	"testing"
 	"weak"
 )
@@ -16,7 +17,7 @@ import (
 // 已经删掉的临时目录里的正文会被一起退回,再有测试用到同一段文字就拿到一份读不回来的。
 func resetBodyTablesForTest() {
 	bodyRegMu.Lock()
-	bodyLocated = map[string][]weak.Pointer[bodyBlob]{}
+	bodyLocated = map[bodyPath][]weak.Pointer[bodyBlob]{}
 	bodyRegMu.Unlock()
 	bodyInternMu.Lock()
 	clear(bodyIntern)
@@ -346,7 +347,7 @@ func TestPinFailureKeepsFileAndSnapshot(t *testing.T) {
 		t.Fatal("旧文件读不了时钉住要报失败")
 	}
 	bodyRegMu.Lock()
-	n := len(bodyLocated[path])
+	n := len(bodyLocated[bodyPathOf(path)])
 	bodyRegMu.Unlock()
 	if n == 0 {
 		t.Fatal("钉不成时登记要放回去")
@@ -540,5 +541,72 @@ func TestSweepKeepsFileWhenPinFails(t *testing.T) {
 	clearBodyFileCacheForTest()
 	if snap.Lyrics.String() != "[00:01.00]如果那两个字没有颤抖" {
 		t.Fatal("留着的文件里读得回")
+	}
+}
+
+// 路径的紧凑写法还原得回原样;名字不是 32 位小写十六进制的整条留着,不能折成别的样子。
+func TestBodyPathRoundTrips(t *testing.T) {
+	seen := map[bodyPath]string{}
+	for _, p := range []string{
+		bodySidePath("/tmp/a b/库", "歌手|歌|专辑"), bodySidePath("/tmp/other", "歌手|歌|专辑"),
+		"/tmp/x/none.json", "none.json", "/tmp/x/0123456789abcdef0123456789abcdef.txt",
+		"/tmp/x/0123456789ABCDEF0123456789abcdef.json", "/tmp/x/0123456789abcdef0123456789abcdef.json",
+		"/tmp/x/0123456789abcdef0123456789abcdeg.json", "/tmp/x/00000000000000000000000000000000.json", "",
+	} {
+		got := bodyPathOf(p)
+		if got.String() != p {
+			t.Errorf("%q 还原成了 %q", p, got.String())
+		}
+		if q, ok := seen[got]; ok {
+			t.Errorf("%q 和 %q 折成了同一个", p, q)
+		}
+		seen[got] = p
+	}
+	if bodyPathOf(bodySidePath("/tmp/x", "k")).name == [16]byte{} {
+		t.Error("正文小文件的名字要折成 16 字节")
+	}
+}
+
+// 没人用的登记攒多了要清掉,还有人用的留着。
+func TestBodyInternSweepsDeadEntries(t *testing.T) {
+	resetBodyTablesForTest()
+	t.Cleanup(resetBodyTablesForTest)
+	held := bt("还在用的正文")
+	for i := range 2 * bodySweepMin {
+		bt("没人用的正文" + strconv.Itoa(i))
+		if i == bodySweepMin/2 {
+			runtime.GC()
+		}
+	}
+	runtime.GC()
+	bodyInternMu.Lock()
+	sweepBodyInternLocked()
+	n := len(bodyIntern)
+	bodyInternMu.Unlock()
+	if n > 8 || n == 0 {
+		t.Fatalf("清完还剩 %d 条登记", n)
+	}
+	if u := bt("还在用的正文"); u.b != held.b {
+		t.Fatal("还有人用的正文不能换成新的一份")
+	}
+}
+
+// 去重表的键只有 64 位:键撞上的是另一段正文时,不能拿它当同一份。
+func TestBodyInternTellsCollisionsApart(t *testing.T) {
+	const text = "撞上键的正文"
+	sum := bodySum(text)
+	for name, other := range map[string]*bodyBlob{
+		"后半摘要不同": {sum: [2]uint64{sum[0], sum[1] + 1}, n: len(text)},
+		"长度不同":   {sum: sum, n: len(text) + 1},
+	} {
+		wrong := "别的正文"
+		other.text.Store(&wrong)
+		bodyInternMu.Lock()
+		bodyIntern[sum[0]] = weak.Make(other)
+		bodyInternMu.Unlock()
+		if got := bt(text); got.b == other || got.String() != text {
+			t.Errorf("%s: 取成了 %q", name, got.String())
+		}
+		runtime.KeepAlive(other)
 	}
 }

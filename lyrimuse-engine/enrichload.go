@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strings"
 )
 
 // 主缓存从盘上读进来:逐条解码、逐条装成紧凑条目(enrichpacked.go),整份文件和整份解开的条目都不同时留在内存里。
@@ -57,7 +56,6 @@ func decodeEnrichCache(r io.Reader) (enrichMap, error) {
 		return enrichMap{}, fmt.Errorf("expected an object, got %v", t)
 	}
 	m := newEnrichMap(0)
-	in := newLoadIntern()
 	var raw json.RawMessage
 	for dec.More() {
 		t, err := dec.Token()
@@ -76,10 +74,7 @@ func decodeEnrichCache(r io.Reader) (enrichMap, error) {
 		if err := e.UnmarshalJSON(raw); err != nil {
 			return enrichMap{}, err
 		}
-		in.entry(&e)
-		p := packEntry(&e)
-		p.asked = in.askedOf(p.asked)
-		m.m[key] = p
+		m.set(key, e)
 	}
 	if _, err := dec.Token(); err != nil {
 		return enrichMap{}, err
@@ -88,86 +83,4 @@ func decodeEnrichCache(r io.Reader) (enrichMap, error) {
 		return enrichMap{}, errors.New("unexpected data after the cache object")
 	}
 	return m, nil
-}
-
-// loadIntern 读主缓存期间把重复的字符串、清单合成一份:封面地址、专辑名、歌手名、查过的源在条目之间大量重复。
-// 只在这一趟里用,读完就丢。合并之后几条条目共用同一个切片,成立的前提跟快照一样:条目里的切片存进缓存之后不原地改;
-// 切片的容量等于长度,往后面接会另起一份。
-type loadIntern struct {
-	strs  map[string]string
-	lists map[string][]string
-	asked map[string]*packedAsked
-	key   []byte
-}
-
-func newLoadIntern() *loadIntern {
-	return &loadIntern{strs: map[string]string{}, lists: map[string][]string{}, asked: map[string]*packedAsked{}}
-}
-
-func (in *loadIntern) str(ps ...*string) {
-	for _, p := range ps {
-		if *p == "" {
-			continue
-		}
-		if s, ok := in.strs[*p]; ok {
-			*p = s
-		} else {
-			in.strs[*p] = *p
-		}
-	}
-}
-
-func (in *loadIntern) list(ps ...*[]string) {
-	for _, p := range ps {
-		if len(*p) == 0 {
-			continue
-		}
-		in.key = in.key[:0]
-		for _, s := range *p {
-			in.key = append(append(in.key, s...), 0)
-		}
-		if l, ok := in.lists[string(in.key)]; ok {
-			*p = l
-			continue
-		}
-		l := make([]string, len(*p))
-		for i, s := range *p {
-			in.str(&s)
-			l[i] = s
-		}
-		in.lists[string(in.key)] = l
-		*p = l
-	}
-}
-
-func (in *loadIntern) entry(e *enrichEntry) {
-	in.str(&e.CoverURL, &e.CoverAlbum, &e.CoverSource, &e.AccentColor, &e.MotionCoverURL, &e.MotionPreviewURL, &e.MotionCoverSources,
-		&e.QQAlbumMid, &e.QQSingerMid, &e.LyricsSource, &e.PlainLyricsSource, &e.LyricsOrigin, &e.LyricsTrLang, &e.LyricsTrSource,
-		&e.TranslationLang, &e.SongLanguage, &e.CanonicalArtist)
-	in.list(&e.LyricsSourcesSeen, &e.LyricsSourcesResponded, &e.LyricsSourcesSkipped, &e.LyricsSourcesEnabled, &e.LyricsSongwriters,
-		&e.ISRCs, &e.Players)
-	in.decision(e.LyricsDecision)
-	if e.LyricsDecisionApplied != e.LyricsDecision {
-		in.decision(e.LyricsDecisionApplied)
-	}
-}
-
-func (in *loadIntern) decision(d *lyricsDecision) {
-	if d == nil {
-		return
-	}
-	in.str(&d.Path, &d.QueryArtist, &d.QueryTitle, &d.QueryAlbum, &d.Winner, &d.WinnerArtist, &d.RetryMethod, &d.ReusedFrom)
-	in.list(&d.SourcesResponded, &d.SourcesSkipped, &d.BorrowsOff)
-}
-
-func (in *loadIntern) askedOf(a *packedAsked) *packedAsked {
-	if a == nil {
-		return nil
-	}
-	k := strings.Join(a.LyricsSourcesEnabled, "\x00") + "\x01" + strings.Join(a.LyricsSourcesSkipped, "\x00")
-	if s, ok := in.asked[k]; ok {
-		return s
-	}
-	in.asked[k] = a
-	return a
 }

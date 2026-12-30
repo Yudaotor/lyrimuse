@@ -202,12 +202,12 @@ func recheckNeteaseLinks(registry map[string]neteaseCatalogName, apple map[strin
 	enrichMu.Lock()
 	linked := newEnrichMap(0)
 	stale := map[string]bool{}
-	for k, e := range enrichCache.all() {
+	for k, e := range enrichCache.brief() {
 		if enrichInflight[k] || enrichProvisional[k] {
 			continue
 		}
 		if e.NeteaseURL != "" {
-			linked.set(k, e)
+			linked.share(k, enrichCache)
 			continue
 		}
 		if staleRejectedNeteaseCover(e, entryListedAlbum(k, e)) {
@@ -233,7 +233,7 @@ func recheckNeteaseLinks(registry map[string]neteaseCatalogName, apple map[strin
 		log.Printf("netease link recheck: %q still had the cover from its rejected link, cleared it", k)
 	}
 	owners := map[string][]neteaseLinkOwner{}
-	for k, e := range linked.all() {
+	for k, e := range linked.lean() {
 		_, title, _ := splitEnrichKey(k)
 		id := neteaseSongIDFromURL(e.NeteaseURL)
 		owners[id] = append(owners[id], neteaseLinkOwner{key: k, title: enrichKeyDurationVariantRe.ReplaceAllString(title, ""), isrcs: e.ISRCs})
@@ -241,7 +241,7 @@ func recheckNeteaseLinks(registry map[string]neteaseCatalogName, apple map[strin
 	type wrongLink struct{ key, url string }
 	var wrong []wrongLink
 	checked := 0
-	for k, e := range linked.all() {
+	for k, e := range linked.lean() {
 		id := neteaseSongIDFromURL(e.NeteaseURL)
 		rec, ok := registry[id]
 		if id == "" || !ok || rec.Name == "" {
@@ -302,7 +302,7 @@ func recheckNeteaseLinks(registry map[string]neteaseCatalogName, apple map[strin
 // neteaseAlbumCoverUsersLocked:除了 excluded 里的,还有条目在用的「专辑 + 封面地址」(neteaseAlbumCoverKey)。调用方持有 enrichMu。
 func neteaseAlbumCoverUsersLocked(excluded map[string]bool) map[string]bool {
 	used := map[string]bool{}
-	for k, e := range enrichCache.all() {
+	for k, e := range enrichCache.brief() {
 		if excluded[k] {
 			continue
 		}

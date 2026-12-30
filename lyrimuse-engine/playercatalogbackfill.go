@@ -33,7 +33,7 @@ func backfillPlayerAlbumIDsFromClientCache() int {
 	type want struct{ key, bundleID, id, album string }
 	enrichMu.Lock()
 	var wants []want
-	for k, e := range enrichCache.all() {
+	for k, e := range enrichCache.lean() {
 		_, _, album := splitEnrichKey(k)
 		if e.SpotifyAlbumID == "" && len(e.SpotifyTrackID) == 22 {
 			wants = append(wants, want{k, spotifyBundleID, e.SpotifyTrackID, album})
@@ -129,7 +129,7 @@ func backfillNeteasePlayerSongsFromHistory(ctx context.Context) int {
 	}
 	enrichMu.Lock()
 	var wants []want
-	for k, e := range enrichCache.all() {
+	for k, e := range enrichCache.lean() {
 		if !slices.Contains(e.Players, neteaseMusicBundleID) {
 			continue
 		}
@@ -225,7 +225,7 @@ func backfillKugouPlayerSongsFromLibrary() int {
 	}
 	enrichMu.Lock()
 	var wants []want
-	for k, e := range enrichCache.all() {
+	for k, e := range enrichCache.lean() {
 		if !slices.Contains(e.Players, kugouMusicBundleID) || e.PlayerSongIDs[kugouMusicBundleID] != "" {
 			continue
 		}

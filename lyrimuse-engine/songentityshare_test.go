@@ -1435,11 +1435,11 @@ func TestMigrateShareLatestDecisions(t *testing.T) {
 	})
 	enrichMu.Unlock()
 	migrateShareLatestDecisions()
-	if got := enrichCache.at("a|searched|x"); got.LyricsDecision != searched || got.LyricsDecisionApplied != searched || !got.Lyrics.EqualString("qq 的词") {
+	if got := enrichCache.at("a|searched|x"); !sameDecision(got.LyricsDecision, searched) || got.LyricsDecisionApplied != got.LyricsDecision || !got.Lyrics.EqualString("qq 的词") {
 		t.Errorf("搜的那条要两槽同一份、歌词不动: %+v", got)
 	}
 	for k, want := range map[string]*lyricsDecision{"a|follower|x": old, "a|newer|x": newer, "a|own|x": old, "a|nolatest|x": nil} {
-		if got := enrichCache.at(k).LyricsDecision; got != want {
+		if got := enrichCache.at(k).LyricsDecision; !sameDecision(got, want) {
 			t.Errorf("%s 不该动: %+v", k, got)
 		}
 	}

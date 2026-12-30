@@ -48,7 +48,7 @@ func translationNoticeSuspect(tr string) bool {
 func migrateTranslationNotices() {
 	enrichMu.Lock()
 	fixed := 0
-	for k, e := range enrichCache.all() {
+	for k, e := range enrichCache.brief() {
 		if !e.LyricsTr.may(bodyFactNotice) {
 			continue
 		}
@@ -56,6 +56,7 @@ func migrateTranslationNotices() {
 		if !ok {
 			continue
 		}
+		e = enrichCache.at(k)
 		e.LyricsTr = bt(tr)
 		if tr == "" {
 			e.LyricsTrLang = ""

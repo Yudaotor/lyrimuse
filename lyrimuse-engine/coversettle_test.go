@@ -986,3 +986,34 @@ func TestCoverSweepPictureMemoizesBlankPictures(t *testing.T) {
 		t.Errorf("纯色图只取一次、没取到的每次都取: %v", fetched)
 	}
 }
+
+// 一次交出好几组时各组装的是自己的条目,不是后来那组的。
+func TestCoverSettleGroupsKeepTheirMembers(t *testing.T) {
+	m := map[string]enrichEntry{}
+	for _, album := range []string{"One", "Two", "Three"} {
+		for i, url := range []string{settleTux1, settleApple} {
+			k := enrichKey("Band", fmt.Sprint(album, i), album)
+			m[k] = enrichEntry{CoverURL: url}
+			k = enrichKey("Other", fmt.Sprint(album, i), "Mixed "+album)
+			m[k] = enrichEntry{CoverURL: url, SodaAlbumID: fmt.Sprint(i)}
+		}
+	}
+	withEnrichCache(t, enrichMapOf(m))
+	enrichMu.Lock()
+	groups, mixed := coverSettleGroupsLocked()
+	enrichMu.Unlock()
+	for name, gs := range map[string][][]coverSettleMember{"groups": groups, "mixed": mixed} {
+		seen := map[string]bool{}
+		for _, g := range gs {
+			for _, x := range g {
+				if x.album != g[0].album || x.e.CoverURL != m[x.key].CoverURL {
+					t.Errorf("%s: %q 混进了 %q 那组", name, x.key, g[0].album)
+				}
+				seen[x.key] = true
+			}
+		}
+		if len(gs) != 3 || len(seen) != 6 {
+			t.Errorf("%s: %d 组 %d 条,应为 3 组 6 条", name, len(gs), len(seen))
+		}
+	}
+}

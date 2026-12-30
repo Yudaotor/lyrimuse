@@ -220,7 +220,7 @@ func TestWatermarkedMigrationsHonorRecheckScope(t *testing.T) {
 			}
 		}
 		scopes := strings.Count(src, "migrationScopeOf(")
-		ranges := strings.Count(src, "range scope.entries()") + strings.Count(src, "scope.entries().clone()")
+		ranges := strings.Count(src, "range scope.entries()") + strings.Count(src, "scope.entries().clone()") + strings.Count(src, "entries := newEnrichMap(0), scope.entries()\n\tfor k, e := range entries.")
 		if marks != scopes || scopes != ranges {
 			t.Errorf("%s: markMigrationDone %d 处、migrationScopeOf %d 处、遍历或拷 scope.entries() %d 处,要一一对应", f, marks, scopes, ranges)
 		}

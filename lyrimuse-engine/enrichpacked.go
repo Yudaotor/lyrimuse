@@ -6,6 +6,7 @@ import (
 	"iter"
 	"maps"
 	"slices"
+	"unsafe"
 )
 
 // 主缓存在内存里的存法。enrichEntry 有一百多个字段、每条约 2KB,多数条目只用到其中三分之一;三万首的库光这些空位就
@@ -49,6 +50,18 @@ func (c enrichMap) has(key string) bool {
 
 func (c enrichMap) set(key string, e enrichEntry) { c.m[key] = packEntry(&e) }
 
+// share 把 from 里的 key 那一条放进来,两张表指着同一份。只是挑一批条目拿出锁外看的,用它,不要取出来再 set:那样每条重编一份。
+func (c enrichMap) share(key string, from enrichMap) { c.m[key] = from.m[key] }
+
+// briefAt 取一条,取到的跟 brief 一样只有标量字段和正文。
+func (c enrichMap) briefAt(key string) (enrichEntry, bool) {
+	p, ok := c.m[key]
+	if !ok {
+		return enrichEntry{}, false
+	}
+	return p.unpackPart(entryScalars), true
+}
+
 func (c enrichMap) del(key string) { delete(c.m, key) }
 
 func (c enrichMap) size() int { return len(c.m) }
@@ -65,6 +78,43 @@ func (c enrichMap) all() iter.Seq2[string, enrichEntry] {
 	return func(yield func(string, enrichEntry) bool) {
 		for k, p := range c.m {
 			if !yield(k, p.unpack()) {
+				return
+			}
+		}
+	}
+}
+
+// brief 跟 all 一样逐条过,取出来的条目只有标量字段和正文:清单、表、判决一律是 nil,快得多、不产生垃圾。
+// 只给反复整库扫、又不看那几样的地方用。取出来的不完整,写不回去(packEntry 会 panic),要改就先 at 取完整的一条。
+func (c enrichMap) brief() iter.Seq2[string, enrichEntry] {
+	return c.parts(entryScalars)
+}
+
+// lean 跟 all 一样逐条过,只是两槽判决一律是 nil。判决占一条的一大半,不看它的整库遍历用这个。取出来的同样写不回去。
+func (c enrichMap) lean() iter.Seq2[string, enrichEntry] {
+	return c.parts(entryNoVerdict)
+}
+
+// parts 整趟共用一个解码器。
+func (c enrichMap) parts(part entryPart) iter.Seq2[string, enrichEntry] {
+	return func(yield func(string, enrichEntry) bool) {
+		d := new(entryCoder)
+		for k, p := range c.m {
+			e := enrichEntry{partial: true}
+			d.decode(p.data, &e, part)
+			p.bodiesInto(&e)
+			if !yield(k, e) {
+				return
+			}
+		}
+	}
+}
+
+// matching 只取 keep 认的那些键。先看键再还原条目,按键挑少数几条时比 all 省得多。
+func (c enrichMap) matching(keep func(key string) bool) iter.Seq2[string, enrichEntry] {
+	return func(yield func(string, enrichEntry) bool) {
+		for k, p := range c.m {
+			if keep(k) && !yield(k, p.unpack()) {
 				return
 			}
 		}
@@ -114,666 +164,84 @@ func (c *enrichMap) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// packedEntry 内存里的一条。字段跟 enrichEntry 同名同义;多数条目用不到的分成几组,整组为空就不占地方。
+// packedEntry 内存里的一条:正文(摘要和位置)单放,其余的编成一段(entryCoder)。
 // 建好之后不再改:换内容就换一份新的,所以拷一份指针表就是一份快照。
 type packedEntry struct {
-	CoverURL               string
-	AccentColor            string
-	NeteaseURL             string
-	AppleURL               string
-	QQURL                  string
-	QQAlbumMid             string
-	QQSingerMid            string
-	SpotifyURL             string
-	Lyrics                 bodyText
-	LyricsYRC              bodyText
-	LyricsBGChecked        int
-	LyricsSongwriters      []string
-	SongLanguage           string
-	CoverSource            string
-	LyricsSource           string
-	LyricsOrigin           string
-	CoverAlbum             string
-	LyricsScore            int
-	LyricsSourcesSeen      []string
-	LyricsSourcesResponded []string
-	LyricsDecision         *lyricsDecision
-	LyricsDecisionApplied  *lyricsDecision
-	ResolvedDurationSecs   float64
-	LyricsScoringVersion   int
-	LyricsScoringRevision  int
-	DurationSecs           float64
-	TS                     int64
-	ISRCs                  []string
-	ISRCLevels             map[string]string
-	ISRCLookup             string
-	Song                   string
-	BodyCRC                uint32
-	MotionCoverChecked     bool
-	BodyFields             uint8
-	Instrumental           bool
-	// 下面两个:这一格记的就是 CoverURL(「按哪张封面算的」,平时都是)。不一样时原样放在 rare 里。
-	motionForCover, settledCover bool
-
-	motion      *packedMotion
-	rescore     *packedRescore
-	reading     *packedReading
-	retry       *packedRetry
-	translation *packedTranslation
-	players     *packedPlayers
-	tracks      *packedTracks
-	youtube     *packedYouTube
-	cover       *packedCover
-	asked       *packedAsked
-	rare        *packedRare
+	data   string
+	lyrics bodyText
+	yrc    bodyText
+	bodies *packedBodies // 少数条目才有的那几块,都没有就是 nil
+	// details:判决里还带着候选明细(hasDecisionDetails),存盘时要拆到旁路文件。
+	details bool
 }
 
-// packedMotion 动态封面。
-type packedMotion struct {
-	MotionCoverURL              string
-	MotionPreviewURL            string
-	MotionCoverSources          string
-	MotionCoverIdentityVerified bool
-}
+type packedBodies struct{ tr, roma, plain, bg bodyText }
 
-// packedRescore 重新评分的账。
-type packedRescore struct {
-	LyricsRescoreCount    int
-	LyricsRescoreTS       int64
-	LyricsRescoreVersion  int
-	LyricsRescoreRevision int
-}
+const (
+	// 超过 32 KB 的分配独占内存块,不跟别的对象混放。
+	packedDataChunk    = 64 << 10
+	packedEntriesChunk = 853 // 每块约 40 KB
+)
 
-// packedReading 假名与读音。
-type packedReading struct {
-	LyricsRoma            bodyText
-	LyricsKanaChecked     int
-	LyricsRomaExportRules int
-	LyricsKana            string
-	LyricsKanaRomaFor     string
-	LyricsWordLookup      string
-	LyricsKanaUser        string
-	LyricsRomaUser        string
-	LyricsRomaExport      *string
-	LyricsRomaExportSrc   uint32
-}
-
-// packedRetry 补搜、重试的次数和时刻。
-type packedRetry struct {
-	LyricsRetryTS            int64
-	LyricsRetryCount         int
-	LyricsFillTS             int64
-	LyricsFillCount          int
-	PeripheralRetryCount     int
-	PeripheralTS             int64
-	InstrumentalRecheckCount int
-	PeripheralPending        bool
-}
-
-// packedTranslation 译文。
-type packedTranslation struct {
-	LyricsTr              bodyText
-	LyricsTrLang          string
-	LyricsTrSource        string
-	TranslationRetryCount int
-	TranslationTS         int64
-	TranslationLang       string
-}
-
-// packedPlayers 哪些播放器放过、各家自己的编号。
-type packedPlayers struct {
-	Players        []string
-	PlayerSongIDs  map[string]string
-	PlayerAlbumIDs map[string]string
-	Reported       map[string]reportedName
-	PlayerCovers   map[string]string
-	PlayerLyrics   map[string]playerLyricsAlt
-	PlayerSpoken   bool
-}
-
-// packedTracks 平台上的曲目、专辑、艺人编号。
-type packedTracks struct {
-	SpotifyTrackID   string
-	SpotifyCanvasURL string
-	SpotifyAlbumID   string
-	SpotifyArtistID  string
-	KKBOXURL         string
-	KKBOXAlbumID     string
-	KKBOXArtistID    string
-	AmazonURL        string
-	AmazonAlbumASIN  string
-	AmazonArtistASIN string
-	SodaURL          string
-	SodaAlbumID      string
-	SodaArtistID     string
-	KugouURL         string
-	KuwoURL          string
-	StreetVoiceURL   string
-	VideoFrameURL    string
-}
-
-// packedYouTube YouTube Music。
-type packedYouTube struct {
-	YouTubeMusicURL       string
-	YouTubeMusicAlbum     string
-	YouTubeMusicAlbumLang string
-	YouTubeMusicAlbumRev  int
-	YouTubeMusicAlbumID   string
-	YouTubeMusicArtistID  string
-	LyricsNativeVideoID   string
-	YouTubeMusicLinkOnly  bool
-	YouTubeMusicMV        bool
-}
-
-// packedCover 封面升级与公开地址。
-type packedCover struct {
-	PublicCoverURL         string
-	PublicCoverFor         string
-	CoverUpgradeCheckTS    int64
-	CoverUpgradeCheckRules int
-	CoverMissingRetryRules int
-	CoverAppleAlbumCheckTS int64
-	CoverSettleCheckTS     int64
-	CoverSettleCheckFor    string
-}
-
-// packedAsked 查了哪些源、哪些没查。
-type packedAsked struct {
-	LyricsSourcesEnabled []string
-	LyricsSourcesSkipped []string
-}
-
-// packedRare 几乎没有条目用到的。
-type packedRare struct {
-	PlainLyrics               bodyText
-	PlainLyricsSource         string
-	PlainLyricsCredit         lyricsCreditRecord
-	LyricsCredit              lyricsCreditRecord
-	LyricsRefetch             lyricsRefetchRecord
-	LyricsPluginMajors        map[string]int
-	LyricsListedAlbum         string
-	LyricsSearchTitle         string
-	LyricsTrShelf             map[string]shelvedTranslation
-	NeteaseRejected           string
-	CanonicalArtistSource     string
-	InferredArtist            string
-	InferredAlbum             string
-	LyricsSourceURL           string
-	LyricsSourceChoice        string
-	ManualPickSHA             string
-	LyricsConfirmedSHA        string
-	SongShare                 int
-	LyricsEntityOrigin        string
-	CanonicalArtist           string
-	LyricsBG                  bodyText
-	MotionCoverFor            string
-	CoverSettled              string
-	Unknown                   map[string]json.RawMessage
-	ManualLyrics              bool
-	InstrumentalCleared       bool
-	InstrumentalOneSource     bool
-	LyricsDecisionAppliedSame bool
-}
-
-func packEntry(in *enrichEntry) *packedEntry {
-	e := *in
-	forCover := e.CoverURL != "" && e.MotionCoverFor == e.CoverURL
-	if forCover {
-		e.MotionCoverFor = ""
-	}
-	settled := e.CoverURL != "" && e.CoverSettled == e.CoverURL
-	if settled {
-		e.CoverSettled = ""
-	}
-	p := &packedEntry{
-		motionForCover:         forCover,
-		settledCover:           settled,
-		CoverURL:               e.CoverURL,
-		AccentColor:            e.AccentColor,
-		NeteaseURL:             e.NeteaseURL,
-		AppleURL:               e.AppleURL,
-		QQURL:                  e.QQURL,
-		QQAlbumMid:             e.QQAlbumMid,
-		QQSingerMid:            e.QQSingerMid,
-		SpotifyURL:             e.SpotifyURL,
-		Lyrics:                 e.Lyrics,
-		LyricsYRC:              e.LyricsYRC,
-		LyricsBGChecked:        e.LyricsBGChecked,
-		LyricsSongwriters:      e.LyricsSongwriters,
-		SongLanguage:           e.SongLanguage,
-		CoverSource:            e.CoverSource,
-		LyricsSource:           e.LyricsSource,
-		LyricsOrigin:           e.LyricsOrigin,
-		CoverAlbum:             e.CoverAlbum,
-		LyricsScore:            e.LyricsScore,
-		LyricsSourcesSeen:      e.LyricsSourcesSeen,
-		LyricsSourcesResponded: e.LyricsSourcesResponded,
-		LyricsDecision:         e.LyricsDecision,
-		LyricsDecisionApplied:  e.LyricsDecisionApplied,
-		ResolvedDurationSecs:   e.ResolvedDurationSecs,
-		LyricsScoringVersion:   e.LyricsScoringVersion,
-		LyricsScoringRevision:  e.LyricsScoringRevision,
-		DurationSecs:           e.DurationSecs,
-		TS:                     e.TS,
-		ISRCs:                  e.ISRCs,
-		ISRCLevels:             e.ISRCLevels,
-		ISRCLookup:             e.ISRCLookup,
-		Song:                   e.Song,
-		BodyCRC:                e.BodyCRC,
-		MotionCoverChecked:     e.MotionCoverChecked,
-		BodyFields:             e.BodyFields,
-		Instrumental:           e.Instrumental,
-	}
-	if e.MotionCoverURL != "" ||
-		e.MotionPreviewURL != "" ||
-		e.MotionCoverSources != "" ||
-		e.MotionCoverIdentityVerified {
-		p.motion = &packedMotion{
-			MotionCoverURL:              e.MotionCoverURL,
-			MotionPreviewURL:            e.MotionPreviewURL,
-			MotionCoverSources:          e.MotionCoverSources,
-			MotionCoverIdentityVerified: e.MotionCoverIdentityVerified,
+// settle 把现有条目搬进几十 KB 一块的整块内存。启动时条目是夹在读盘、解析的临时对象中间一条条建的,临时对象收走之后,
+// 它们各自钉着一块半空的内存,三万首的库光这些空位就有二十来 MB。条目的内容不变、指针全换,所以要赶在别处记下指针
+// (songEntitySeen)之前做。一块里还剩一条在用就整块留着,之后换过的条目在旧块里的位置要到重启才收回。
+func (c enrichMap) settle() {
+	var data []byte
+	var entries []packedEntry
+	for k, p := range c.m {
+		if len(entries) == cap(entries) {
+			entries = make([]packedEntry, 0, packedEntriesChunk)
 		}
-	}
-	if e.LyricsRescoreCount != 0 ||
-		e.LyricsRescoreTS != 0 ||
-		e.LyricsRescoreVersion != 0 ||
-		e.LyricsRescoreRevision != 0 {
-		p.rescore = &packedRescore{
-			LyricsRescoreCount:    e.LyricsRescoreCount,
-			LyricsRescoreTS:       e.LyricsRescoreTS,
-			LyricsRescoreVersion:  e.LyricsRescoreVersion,
-			LyricsRescoreRevision: e.LyricsRescoreRevision,
+		q := *p
+		if n := len(q.data); n > 0 && n <= packedDataChunk/2 {
+			if cap(data)-len(data) < n {
+				data = make([]byte, 0, packedDataChunk)
+			}
+			from := len(data)
+			data = append(data, q.data...)
+			q.data = unsafe.String(&data[from], n)
 		}
+		entries = append(entries, q)
+		c.m[k] = &entries[len(entries)-1]
 	}
-	if !e.LyricsRoma.IsZero() ||
-		e.LyricsKanaChecked != 0 ||
-		e.LyricsRomaExportSrc != 0 ||
-		e.LyricsRomaExportRules != 0 ||
-		e.LyricsKana != "" ||
-		e.LyricsKanaRomaFor != "" ||
-		e.LyricsWordLookup != "" ||
-		e.LyricsKanaUser != "" ||
-		e.LyricsRomaUser != "" ||
-		e.LyricsRomaExport != nil {
-		p.reading = &packedReading{
-			LyricsRoma:            e.LyricsRoma,
-			LyricsKanaChecked:     e.LyricsKanaChecked,
-			LyricsRomaExportSrc:   e.LyricsRomaExportSrc,
-			LyricsRomaExportRules: e.LyricsRomaExportRules,
-			LyricsKana:            e.LyricsKana,
-			LyricsKanaRomaFor:     e.LyricsKanaRomaFor,
-			LyricsWordLookup:      e.LyricsWordLookup,
-			LyricsKanaUser:        e.LyricsKanaUser,
-			LyricsRomaUser:        e.LyricsRomaUser,
-			LyricsRomaExport:      e.LyricsRomaExport,
-		}
+}
+
+// settleEnrichCache 见 enrichMap.settle。只在常驻引擎的启动收尾调一次。
+func settleEnrichCache() {
+	enrichMu.Lock()
+	defer enrichMu.Unlock()
+	enrichCache.settle()
+}
+
+func packEntry(e *enrichEntry) *packedEntry {
+	if e.partial {
+		panic("enrichMap: storing an entry read through brief() or lean()")
 	}
-	if e.LyricsRetryTS != 0 ||
-		e.LyricsRetryCount != 0 ||
-		e.LyricsFillTS != 0 ||
-		e.LyricsFillCount != 0 ||
-		e.PeripheralRetryCount != 0 ||
-		e.PeripheralTS != 0 ||
-		e.PeripheralPending ||
-		e.InstrumentalRecheckCount != 0 {
-		p.retry = &packedRetry{
-			LyricsRetryTS:            e.LyricsRetryTS,
-			LyricsRetryCount:         e.LyricsRetryCount,
-			LyricsFillTS:             e.LyricsFillTS,
-			LyricsFillCount:          e.LyricsFillCount,
-			PeripheralRetryCount:     e.PeripheralRetryCount,
-			PeripheralTS:             e.PeripheralTS,
-			PeripheralPending:        e.PeripheralPending,
-			InstrumentalRecheckCount: e.InstrumentalRecheckCount,
-		}
-	}
-	if !e.LyricsTr.IsZero() ||
-		e.LyricsTrLang != "" ||
-		e.LyricsTrSource != "" ||
-		e.TranslationRetryCount != 0 ||
-		e.TranslationTS != 0 ||
-		e.TranslationLang != "" {
-		p.translation = &packedTranslation{
-			LyricsTr:              e.LyricsTr,
-			LyricsTrLang:          e.LyricsTrLang,
-			LyricsTrSource:        e.LyricsTrSource,
-			TranslationRetryCount: e.TranslationRetryCount,
-			TranslationTS:         e.TranslationTS,
-			TranslationLang:       e.TranslationLang,
-		}
-	}
-	if e.Players != nil ||
-		e.PlayerSongIDs != nil ||
-		e.PlayerAlbumIDs != nil ||
-		e.PlayerSpoken ||
-		e.Reported != nil ||
-		e.PlayerCovers != nil ||
-		e.PlayerLyrics != nil {
-		p.players = &packedPlayers{
-			Players:        e.Players,
-			PlayerSongIDs:  e.PlayerSongIDs,
-			PlayerAlbumIDs: e.PlayerAlbumIDs,
-			PlayerSpoken:   e.PlayerSpoken,
-			Reported:       e.Reported,
-			PlayerCovers:   e.PlayerCovers,
-			PlayerLyrics:   e.PlayerLyrics,
-		}
-	}
-	if e.SpotifyTrackID != "" ||
-		e.SpotifyCanvasURL != "" ||
-		e.SpotifyAlbumID != "" ||
-		e.SpotifyArtistID != "" ||
-		e.KKBOXURL != "" ||
-		e.KKBOXAlbumID != "" ||
-		e.KKBOXArtistID != "" ||
-		e.AmazonURL != "" ||
-		e.AmazonAlbumASIN != "" ||
-		e.AmazonArtistASIN != "" ||
-		e.SodaURL != "" ||
-		e.SodaAlbumID != "" ||
-		e.SodaArtistID != "" ||
-		e.KugouURL != "" ||
-		e.KuwoURL != "" ||
-		e.StreetVoiceURL != "" ||
-		e.VideoFrameURL != "" {
-		p.tracks = &packedTracks{
-			SpotifyTrackID:   e.SpotifyTrackID,
-			SpotifyCanvasURL: e.SpotifyCanvasURL,
-			SpotifyAlbumID:   e.SpotifyAlbumID,
-			SpotifyArtistID:  e.SpotifyArtistID,
-			KKBOXURL:         e.KKBOXURL,
-			KKBOXAlbumID:     e.KKBOXAlbumID,
-			KKBOXArtistID:    e.KKBOXArtistID,
-			AmazonURL:        e.AmazonURL,
-			AmazonAlbumASIN:  e.AmazonAlbumASIN,
-			AmazonArtistASIN: e.AmazonArtistASIN,
-			SodaURL:          e.SodaURL,
-			SodaAlbumID:      e.SodaAlbumID,
-			SodaArtistID:     e.SodaArtistID,
-			KugouURL:         e.KugouURL,
-			KuwoURL:          e.KuwoURL,
-			StreetVoiceURL:   e.StreetVoiceURL,
-			VideoFrameURL:    e.VideoFrameURL,
-		}
-	}
-	if e.YouTubeMusicURL != "" ||
-		e.YouTubeMusicLinkOnly ||
-		e.YouTubeMusicAlbum != "" ||
-		e.YouTubeMusicMV ||
-		e.YouTubeMusicAlbumLang != "" ||
-		e.YouTubeMusicAlbumRev != 0 ||
-		e.YouTubeMusicAlbumID != "" ||
-		e.YouTubeMusicArtistID != "" ||
-		e.LyricsNativeVideoID != "" {
-		p.youtube = &packedYouTube{
-			YouTubeMusicURL:       e.YouTubeMusicURL,
-			YouTubeMusicLinkOnly:  e.YouTubeMusicLinkOnly,
-			YouTubeMusicAlbum:     e.YouTubeMusicAlbum,
-			YouTubeMusicMV:        e.YouTubeMusicMV,
-			YouTubeMusicAlbumLang: e.YouTubeMusicAlbumLang,
-			YouTubeMusicAlbumRev:  e.YouTubeMusicAlbumRev,
-			YouTubeMusicAlbumID:   e.YouTubeMusicAlbumID,
-			YouTubeMusicArtistID:  e.YouTubeMusicArtistID,
-			LyricsNativeVideoID:   e.LyricsNativeVideoID,
-		}
-	}
-	if e.PublicCoverURL != "" ||
-		e.PublicCoverFor != "" ||
-		e.CoverUpgradeCheckTS != 0 ||
-		e.CoverUpgradeCheckRules != 0 ||
-		e.CoverMissingRetryRules != 0 ||
-		e.CoverAppleAlbumCheckTS != 0 ||
-		e.CoverSettleCheckTS != 0 ||
-		e.CoverSettleCheckFor != "" {
-		p.cover = &packedCover{
-			PublicCoverURL:         e.PublicCoverURL,
-			PublicCoverFor:         e.PublicCoverFor,
-			CoverUpgradeCheckTS:    e.CoverUpgradeCheckTS,
-			CoverUpgradeCheckRules: e.CoverUpgradeCheckRules,
-			CoverMissingRetryRules: e.CoverMissingRetryRules,
-			CoverAppleAlbumCheckTS: e.CoverAppleAlbumCheckTS,
-			CoverSettleCheckTS:     e.CoverSettleCheckTS,
-			CoverSettleCheckFor:    e.CoverSettleCheckFor,
-		}
-	}
-	if e.LyricsSourcesEnabled != nil ||
-		e.LyricsSourcesSkipped != nil {
-		p.asked = &packedAsked{
-			LyricsSourcesEnabled: e.LyricsSourcesEnabled,
-			LyricsSourcesSkipped: e.LyricsSourcesSkipped,
-		}
-	}
-	if !e.PlainLyrics.IsZero() ||
-		e.PlainLyricsSource != "" ||
-		e.PlainLyricsCredit != (lyricsCreditRecord{}) ||
-		e.LyricsCredit != (lyricsCreditRecord{}) ||
-		e.LyricsRefetch != (lyricsRefetchRecord{}) ||
-		e.LyricsPluginMajors != nil ||
-		e.LyricsListedAlbum != "" ||
-		e.LyricsSearchTitle != "" ||
-		e.LyricsTrShelf != nil ||
-		e.NeteaseRejected != "" ||
-		e.CanonicalArtistSource != "" ||
-		e.InferredArtist != "" ||
-		e.InferredAlbum != "" ||
-		e.LyricsSourceURL != "" ||
-		e.LyricsSourceChoice != "" ||
-		e.ManualPickSHA != "" ||
-		e.LyricsConfirmedSHA != "" ||
-		e.SongShare != 0 ||
-		e.LyricsEntityOrigin != "" ||
-		e.CanonicalArtist != "" ||
-		e.ManualLyrics ||
-		e.InstrumentalCleared ||
-		e.InstrumentalOneSource ||
-		!e.LyricsBG.IsZero() ||
-		e.MotionCoverFor != "" ||
-		e.CoverSettled != "" ||
-		e.LyricsDecisionAppliedSame ||
-		e.Unknown != nil {
-		p.rare = &packedRare{
-			PlainLyrics:               e.PlainLyrics,
-			PlainLyricsSource:         e.PlainLyricsSource,
-			PlainLyricsCredit:         e.PlainLyricsCredit,
-			LyricsCredit:              e.LyricsCredit,
-			LyricsRefetch:             e.LyricsRefetch,
-			LyricsPluginMajors:        e.LyricsPluginMajors,
-			LyricsListedAlbum:         e.LyricsListedAlbum,
-			LyricsSearchTitle:         e.LyricsSearchTitle,
-			LyricsTrShelf:             e.LyricsTrShelf,
-			NeteaseRejected:           e.NeteaseRejected,
-			CanonicalArtistSource:     e.CanonicalArtistSource,
-			InferredArtist:            e.InferredArtist,
-			InferredAlbum:             e.InferredAlbum,
-			LyricsSourceURL:           e.LyricsSourceURL,
-			LyricsSourceChoice:        e.LyricsSourceChoice,
-			ManualPickSHA:             e.ManualPickSHA,
-			LyricsConfirmedSHA:        e.LyricsConfirmedSHA,
-			SongShare:                 e.SongShare,
-			LyricsEntityOrigin:        e.LyricsEntityOrigin,
-			CanonicalArtist:           e.CanonicalArtist,
-			ManualLyrics:              e.ManualLyrics,
-			InstrumentalCleared:       e.InstrumentalCleared,
-			InstrumentalOneSource:     e.InstrumentalOneSource,
-			LyricsBG:                  e.LyricsBG,
-			MotionCoverFor:            e.MotionCoverFor,
-			CoverSettled:              e.CoverSettled,
-			LyricsDecisionAppliedSame: e.LyricsDecisionAppliedSame,
-			Unknown:                   e.Unknown,
-		}
+	p := &packedEntry{data: encodeEntry(e), lyrics: e.Lyrics, yrc: e.LyricsYRC,
+		details: hasDecisionDetails(e.LyricsDecision) || hasDecisionDetails(e.LyricsDecisionApplied)}
+	if !e.LyricsTr.IsZero() || !e.LyricsRoma.IsZero() || !e.PlainLyrics.IsZero() || !e.LyricsBG.IsZero() {
+		p.bodies = &packedBodies{tr: e.LyricsTr, roma: e.LyricsRoma, plain: e.PlainLyrics, bg: e.LyricsBG}
 	}
 	return p
 }
 
-func (p *packedEntry) unpack() enrichEntry {
-	e := enrichEntry{
-		CoverURL:               p.CoverURL,
-		AccentColor:            p.AccentColor,
-		NeteaseURL:             p.NeteaseURL,
-		AppleURL:               p.AppleURL,
-		QQURL:                  p.QQURL,
-		QQAlbumMid:             p.QQAlbumMid,
-		QQSingerMid:            p.QQSingerMid,
-		SpotifyURL:             p.SpotifyURL,
-		Lyrics:                 p.Lyrics,
-		LyricsYRC:              p.LyricsYRC,
-		LyricsBGChecked:        p.LyricsBGChecked,
-		LyricsSongwriters:      p.LyricsSongwriters,
-		SongLanguage:           p.SongLanguage,
-		CoverSource:            p.CoverSource,
-		LyricsSource:           p.LyricsSource,
-		LyricsOrigin:           p.LyricsOrigin,
-		CoverAlbum:             p.CoverAlbum,
-		LyricsScore:            p.LyricsScore,
-		LyricsSourcesSeen:      p.LyricsSourcesSeen,
-		LyricsSourcesResponded: p.LyricsSourcesResponded,
-		LyricsDecision:         p.LyricsDecision,
-		LyricsDecisionApplied:  p.LyricsDecisionApplied,
-		ResolvedDurationSecs:   p.ResolvedDurationSecs,
-		LyricsScoringVersion:   p.LyricsScoringVersion,
-		LyricsScoringRevision:  p.LyricsScoringRevision,
-		DurationSecs:           p.DurationSecs,
-		TS:                     p.TS,
-		ISRCs:                  p.ISRCs,
-		ISRCLevels:             p.ISRCLevels,
-		ISRCLookup:             p.ISRCLookup,
-		Song:                   p.Song,
-		BodyCRC:                p.BodyCRC,
-		MotionCoverChecked:     p.MotionCoverChecked,
-		BodyFields:             p.BodyFields,
-		Instrumental:           p.Instrumental,
-	}
-	if g := p.motion; g != nil {
-		e.MotionCoverURL = g.MotionCoverURL
-		e.MotionPreviewURL = g.MotionPreviewURL
-		e.MotionCoverSources = g.MotionCoverSources
-		e.MotionCoverIdentityVerified = g.MotionCoverIdentityVerified
-	}
-	if g := p.rescore; g != nil {
-		e.LyricsRescoreCount = g.LyricsRescoreCount
-		e.LyricsRescoreTS = g.LyricsRescoreTS
-		e.LyricsRescoreVersion = g.LyricsRescoreVersion
-		e.LyricsRescoreRevision = g.LyricsRescoreRevision
-	}
-	if g := p.reading; g != nil {
-		e.LyricsRoma = g.LyricsRoma
-		e.LyricsKanaChecked = g.LyricsKanaChecked
-		e.LyricsRomaExportSrc = g.LyricsRomaExportSrc
-		e.LyricsRomaExportRules = g.LyricsRomaExportRules
-		e.LyricsKana = g.LyricsKana
-		e.LyricsKanaRomaFor = g.LyricsKanaRomaFor
-		e.LyricsWordLookup = g.LyricsWordLookup
-		e.LyricsKanaUser = g.LyricsKanaUser
-		e.LyricsRomaUser = g.LyricsRomaUser
-		e.LyricsRomaExport = g.LyricsRomaExport
-	}
-	if g := p.retry; g != nil {
-		e.LyricsRetryTS = g.LyricsRetryTS
-		e.LyricsRetryCount = g.LyricsRetryCount
-		e.LyricsFillTS = g.LyricsFillTS
-		e.LyricsFillCount = g.LyricsFillCount
-		e.PeripheralRetryCount = g.PeripheralRetryCount
-		e.PeripheralTS = g.PeripheralTS
-		e.PeripheralPending = g.PeripheralPending
-		e.InstrumentalRecheckCount = g.InstrumentalRecheckCount
-	}
-	if g := p.translation; g != nil {
-		e.LyricsTr = g.LyricsTr
-		e.LyricsTrLang = g.LyricsTrLang
-		e.LyricsTrSource = g.LyricsTrSource
-		e.TranslationRetryCount = g.TranslationRetryCount
-		e.TranslationTS = g.TranslationTS
-		e.TranslationLang = g.TranslationLang
-	}
-	if g := p.players; g != nil {
-		e.Players = g.Players
-		e.PlayerSongIDs = g.PlayerSongIDs
-		e.PlayerAlbumIDs = g.PlayerAlbumIDs
-		e.PlayerSpoken = g.PlayerSpoken
-		e.Reported = g.Reported
-		e.PlayerCovers = g.PlayerCovers
-		e.PlayerLyrics = g.PlayerLyrics
-	}
-	if g := p.tracks; g != nil {
-		e.SpotifyTrackID = g.SpotifyTrackID
-		e.SpotifyCanvasURL = g.SpotifyCanvasURL
-		e.SpotifyAlbumID = g.SpotifyAlbumID
-		e.SpotifyArtistID = g.SpotifyArtistID
-		e.KKBOXURL = g.KKBOXURL
-		e.KKBOXAlbumID = g.KKBOXAlbumID
-		e.KKBOXArtistID = g.KKBOXArtistID
-		e.AmazonURL = g.AmazonURL
-		e.AmazonAlbumASIN = g.AmazonAlbumASIN
-		e.AmazonArtistASIN = g.AmazonArtistASIN
-		e.SodaURL = g.SodaURL
-		e.SodaAlbumID = g.SodaAlbumID
-		e.SodaArtistID = g.SodaArtistID
-		e.KugouURL = g.KugouURL
-		e.KuwoURL = g.KuwoURL
-		e.StreetVoiceURL = g.StreetVoiceURL
-		e.VideoFrameURL = g.VideoFrameURL
-	}
-	if g := p.youtube; g != nil {
-		e.YouTubeMusicURL = g.YouTubeMusicURL
-		e.YouTubeMusicLinkOnly = g.YouTubeMusicLinkOnly
-		e.YouTubeMusicAlbum = g.YouTubeMusicAlbum
-		e.YouTubeMusicMV = g.YouTubeMusicMV
-		e.YouTubeMusicAlbumLang = g.YouTubeMusicAlbumLang
-		e.YouTubeMusicAlbumRev = g.YouTubeMusicAlbumRev
-		e.YouTubeMusicAlbumID = g.YouTubeMusicAlbumID
-		e.YouTubeMusicArtistID = g.YouTubeMusicArtistID
-		e.LyricsNativeVideoID = g.LyricsNativeVideoID
-	}
-	if g := p.cover; g != nil {
-		e.PublicCoverURL = g.PublicCoverURL
-		e.PublicCoverFor = g.PublicCoverFor
-		e.CoverUpgradeCheckTS = g.CoverUpgradeCheckTS
-		e.CoverUpgradeCheckRules = g.CoverUpgradeCheckRules
-		e.CoverMissingRetryRules = g.CoverMissingRetryRules
-		e.CoverAppleAlbumCheckTS = g.CoverAppleAlbumCheckTS
-		e.CoverSettleCheckTS = g.CoverSettleCheckTS
-		e.CoverSettleCheckFor = g.CoverSettleCheckFor
-	}
-	if g := p.asked; g != nil {
-		e.LyricsSourcesEnabled = g.LyricsSourcesEnabled
-		e.LyricsSourcesSkipped = g.LyricsSourcesSkipped
-	}
-	if g := p.rare; g != nil {
-		e.PlainLyrics = g.PlainLyrics
-		e.PlainLyricsSource = g.PlainLyricsSource
-		e.PlainLyricsCredit = g.PlainLyricsCredit
-		e.LyricsCredit = g.LyricsCredit
-		e.LyricsRefetch = g.LyricsRefetch
-		e.LyricsPluginMajors = g.LyricsPluginMajors
-		e.LyricsListedAlbum = g.LyricsListedAlbum
-		e.LyricsSearchTitle = g.LyricsSearchTitle
-		e.LyricsTrShelf = g.LyricsTrShelf
-		e.NeteaseRejected = g.NeteaseRejected
-		e.CanonicalArtistSource = g.CanonicalArtistSource
-		e.InferredArtist = g.InferredArtist
-		e.InferredAlbum = g.InferredAlbum
-		e.LyricsSourceURL = g.LyricsSourceURL
-		e.LyricsSourceChoice = g.LyricsSourceChoice
-		e.ManualPickSHA = g.ManualPickSHA
-		e.LyricsConfirmedSHA = g.LyricsConfirmedSHA
-		e.SongShare = g.SongShare
-		e.LyricsEntityOrigin = g.LyricsEntityOrigin
-		e.CanonicalArtist = g.CanonicalArtist
-		e.ManualLyrics = g.ManualLyrics
-		e.InstrumentalCleared = g.InstrumentalCleared
-		e.InstrumentalOneSource = g.InstrumentalOneSource
-		e.LyricsBG = g.LyricsBG
-		e.MotionCoverFor = g.MotionCoverFor
-		e.CoverSettled = g.CoverSettled
-		e.LyricsDecisionAppliedSame = g.LyricsDecisionAppliedSame
-		e.Unknown = g.Unknown
-	}
-	if p.motionForCover {
-		e.MotionCoverFor = p.CoverURL
-	}
-	if p.settledCover {
-		e.CoverSettled = p.CoverURL
-	}
+func (p *packedEntry) unpack() (e enrichEntry) {
+	decodeEntry(p.data, &e, entryWhole)
+	p.bodiesInto(&e)
 	return e
+}
+
+func (p *packedEntry) unpackPart(part entryPart) (e enrichEntry) {
+	decodeEntry(p.data, &e, part)
+	p.bodiesInto(&e)
+	e.partial = true
+	return e
+}
+
+func (p *packedEntry) bodiesInto(e *enrichEntry) {
+	e.Lyrics, e.LyricsYRC = p.lyrics, p.yrc
+	if b := p.bodies; b != nil {
+		e.LyricsTr, e.LyricsRoma, e.PlainLyrics, e.LyricsBG = b.tr, b.roma, b.plain, b.bg
+	}
 }

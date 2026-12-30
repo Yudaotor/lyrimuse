@@ -229,6 +229,39 @@ func TestSongEntityIncrementalTouchesOnlyItsBlock(t *testing.T) {
 	}
 }
 
+// 重新存过、内容没变的条目不算改动;之后真改了、或者只有钉住变了的照样认得出来。
+func TestSongEntityIncrementalIgnoresRestoredEntries(t *testing.T) {
+	src := songIncrementalSource(t)
+	now := time.Unix(1_800_000_000, 0)
+	_, _, st := buildSongEntityState(src, nil, now)
+	next := *src
+	next.cache = src.cache.clone()
+	for _, k := range next.cache.sortedKeys() {
+		next.cache.set(k, next.cache.at(k))
+	}
+	if up, err := st.update(&next, now); up != nil || err != nil {
+		t.Fatalf("内容没变不该重算: %+v, %v", up, err)
+	}
+	const key = "Solo|Alone|One"
+	if st.seen[key].packed != next.cache.m[key] {
+		t.Error("没变的也要记下新的那一份,旧的才放得掉")
+	}
+	pinned := next
+	pinned.pins = map[string]bool{key: true}
+	if up, err := st.update(&pinned, now); err != nil || up == nil || up.changed != 1 {
+		t.Errorf("只有钉住变了也是改动: %+v, %v", up, err)
+	}
+	gone := pinned
+	gone.cache = pinned.cache.clone()
+	gone.cache.del(key)
+	if up, err := st.update(&gone, now); err != nil || up == nil || up.removed != 1 || up.changed != 0 {
+		t.Errorf("去掉的那条要算没了: %+v, %v", up, err)
+	}
+	if up, err := st.update(&gone, now); up != nil || err != nil {
+		t.Errorf("没了的只算一次: %+v, %v", up, err)
+	}
+}
+
 // 留下的写法跟扔掉的写法之间有证据边时,restrict 不给结果。
 func TestSongEntityRestrictRefusesEdgesLeavingTheBlock(t *testing.T) {
 	vs := []songVariant{

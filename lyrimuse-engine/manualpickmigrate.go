@@ -109,10 +109,11 @@ func manualPickCanonicalLyrics(lyrics string) string {
 func migrateManualPickMarks() {
 	enrichMu.Lock()
 	marked, cleared := 0, 0
-	for k, e := range enrichCache.all() {
+	for k, e := range enrichCache.brief() {
 		if e.LyricsSourceChoice == "" {
 			continue
 		}
+		e = enrichCache.at(k)
 		choice := e.LyricsSourceChoice
 		e.LyricsSourceChoice = ""
 		cleared++

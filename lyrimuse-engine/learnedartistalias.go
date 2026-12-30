@@ -88,8 +88,8 @@ func learnedSourceArtistAlias(artist, selfKey string) string {
 	enrichMu.Lock()
 	var names []string
 	distinct := map[string]bool{}
-	for k, e := range enrichCache.all() {
-		if !strings.HasPrefix(k, prefix) || e.lyricsFromUser() {
+	for k, e := range enrichCache.matching(func(k string) bool { return strings.HasPrefix(k, prefix) }) {
+		if e.lyricsFromUser() {
 			continue
 		}
 		name := winningCandidateArtist(e)

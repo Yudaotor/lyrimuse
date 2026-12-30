@@ -130,7 +130,7 @@ func clearPlainTextFromContradictedRewrites(list []lyricsResetPending, pins map[
 	for _, p := range hit {
 		k := p.key
 		e, ok := enrichCache.get(k)
-		if !ok || e.LyricsDecision != p.e.LyricsDecision || e.PlainLyricsSource != p.e.PlainLyricsSource || !e.PlainLyrics.EqualString(p.e.PlainLyrics.String()) ||
+		if !ok || !sameDecision(e.LyricsDecision, p.e.LyricsDecision) || e.PlainLyricsSource != p.e.PlainLyricsSource || !e.PlainLyrics.EqualString(p.e.PlainLyrics.String()) ||
 			!e.Lyrics.IsZero() || e.lyricsFromUser() || e.LyricsSourceChoice != "" {
 			continue
 		}

@@ -35,10 +35,10 @@ func migratePlaceholderAlbumCovers() {
 	}
 	var list []pending
 	enrichMu.Lock()
-	for k, e := range enrichCache.all() {
-		if _, _, album := splitEnrichKey(k); !albumIsPlaceholder(album) {
-			continue
-		}
+	for k, e := range enrichCache.matching(func(k string) bool {
+		_, _, album := splitEnrichKey(k)
+		return albumIsPlaceholder(album)
+	}) {
 		if len(e.PlayerCovers) == 0 && e.CoverSource != "player" {
 			continue
 		}

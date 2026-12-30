@@ -1,15 +1,18 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -73,13 +76,82 @@ type songEntityTableFile struct {
 }
 
 // songEntityRecord:一首歌。Share 跟 Variants 逐条对齐,是共享组编号(跨重建延续,不一定连续,见 songShareNumbers);全在一组时省略。
+// 写出来的 JSON 是 songEntityRecordFile 的样子。
 type songEntityRecord struct {
-	Created      int64            `json:"created"`
-	Variants     []string         `json:"variants"`
-	Share        []int            `json:"share,omitempty"`
+	Created  int64
+	Variants []string
+	Share    []int
+	// more:id、时长、证据边,songEntityMore 编好的 JSON 去掉两头的花括号再缩写(songEntityMoreWords)。它们只在写盘和
+	// 少数几条重算时用,拆开放着三万首的库要多占十几 MB。
+	more string
+}
+
+// songEntityMoreWords:more 里反复出现的片段,各换成一个控制字符(第 i 个换成 i+1)。JSON 里的控制字符一律写成转义,
+// 不会撞上。只在内存里这么存,写盘照旧是完整的 JSON;排在前面的先匹配。
+var songEntityMoreWords = []string{
+	`","level":"verified"}],"`, `","level":"searched"}],"`, `","level":"player"}],"`,
+	`","level":"verified"}]}`, `","level":"searched"}]}`, `","level":"player"}]}`,
+	`","level":"verified"},{"id":"`, `","level":"searched"},{"id":"`, `","level":"player"},{"id":"`,
+	`"ids":{"`, `apple_song":[{"id":"`, `isrc":[{"id":"`, `netease_song":[{"id":"`, `qq_song":[{"id":"`, `apple_song_player":[{"id":"`,
+	`,"duration_secs":[`, `],"evidence":[{"kind":"`, `"},{"kind":"`, `","a":"`, `","b":"`, `","value":"`, `","count_only":true`,
+}
+
+var songEntityMoreShort, songEntityMoreFull = func() (*strings.Replacer, *strings.Replacer) {
+	var short, full []string
+	for i, w := range songEntityMoreWords {
+		c := string(rune(i + 1))
+		short, full = append(short, w, c), append(full, c, w)
+	}
+	return strings.NewReplacer(short...), strings.NewReplacer(full...)
+}()
+
+type songEntityMore struct {
 	IDs          songEntityIDSet  `json:"ids,omitempty"`
 	DurationSecs []float64        `json:"duration_secs,omitempty"` // 已知时长的两端
 	Evidence     []songEdgeRecord `json:"evidence,omitempty"`
+}
+
+type songEntityRecordFile struct {
+	Created  int64    `json:"created"`
+	Variants []string `json:"variants"`
+	Share    []int    `json:"share,omitempty"`
+	songEntityMore
+}
+
+func (m songEntityMore) encode() (string, error) {
+	b, err := json.Marshal(m)
+	if err != nil {
+		return "", err
+	}
+	return songEntityMoreShort.Replace(string(b[1 : len(b)-1])), nil
+}
+
+func (r songEntityRecord) details() (m songEntityMore) {
+	if r.more != "" {
+		_ = json.Unmarshal([]byte("{"+songEntityMoreFull.Replace(r.more)+"}"), &m) // encode 写的,解得开
+	}
+	return m
+}
+
+func (r songEntityRecord) MarshalJSON() ([]byte, error) {
+	b, err := json.Marshal(songEntityRecordFile{Created: r.Created, Variants: r.Variants, Share: r.Share})
+	if err != nil || r.more == "" {
+		return b, err
+	}
+	return append(append(append(b[:len(b)-1], ','), songEntityMoreFull.Replace(r.more)...), '}'), nil
+}
+
+func (r *songEntityRecord) UnmarshalJSON(data []byte) error {
+	var f songEntityRecordFile
+	if err := json.Unmarshal(data, &f); err != nil {
+		return err
+	}
+	more, err := f.songEntityMore.encode()
+	if err != nil {
+		return err
+	}
+	*r = songEntityRecord{Created: f.Created, Variants: f.Variants, Share: f.Share, more: more}
+	return nil
 }
 
 type songIDRecord struct {
@@ -156,6 +228,7 @@ func startSongEntityShadow(ctx context.Context) {
 			if b := rebuildSongEntityTableForEvidence(time.Now()); b != nil && songEntitySharing() {
 				sharing = songEntityShareStep(ctx, b)
 			}
+			releaseSpareMemory()
 			continue
 		case <-songEntityCacheSaved:
 			if update == nil {
@@ -180,6 +253,10 @@ func startSongEntityShadow(ctx context.Context) {
 			}
 			if b != nil && songEntitySharing() {
 				sharing = songEntityShareStep(ctx, b)
+			}
+			if full {
+				b = nil
+				releaseSpareMemory()
 			}
 			continue
 		case <-timer.C:
@@ -220,6 +297,10 @@ func startSongEntityShadow(ctx context.Context) {
 			}
 		}
 		sharing = songEntityShareStep(ctx, b)
+		if rebuild {
+			b = nil
+			releaseSpareMemory()
+		}
 	}
 }
 
@@ -273,18 +354,25 @@ func rebuildSongEntityTableWith(now time.Time, compare bool) *songEntityBuild {
 		slog.Error("song entities: not rebuilding", "err", err)
 		return nil
 	}
+	// 上一份状态、上一份实体表、这次建的都有几十 MB:不再用的先放掉,上一份实体表等写法和证据边算完再读。
+	var prev *songEntityTableFile
+	if songEntityLive != nil && compare && songEntityLivePath == songEntityTablePath() {
+		prev = songEntityLive.table
+	}
+	songEntityLive = nil
+	b := src.build()
+	for i := range b.variants {
+		b.variants[i].releaseLyricsEvidence()
+	}
+	releaseSpareMemory()
 	seed := songEntityTableUnsaved
 	songEntityTableUnsaved = nil
 	if seed == nil {
-		seed = readSongEntityTable(songEntityTablePath())
-		noteSongEntityTableOnDisk(seed)
+		seed = readSongEntityTableSeed(songEntityTablePath())
 	}
-	b, table, st := buildSongEntityState(src, seed, now)
-	prev := songEntityLive
-	if songEntityLivePath != songEntityTablePath() {
-		prev = nil
-	}
-	songEntityLive = nil
+	table := b.table(seed, songEntitySongs(src.cache), now)
+	seed = nil
+	st := newSongEntityState(table, b.variants, src)
 	if keys := writeBackSongEntityIDs(table, src.cache); len(keys) > 0 {
 		saveSongEntityIDs(keys)
 		slog.Info("song entities: wrote song ids", "variants", len(keys))
@@ -303,9 +391,6 @@ func rebuildSongEntityTableWith(now time.Time, compare bool) *songEntityBuild {
 	var report bytes.Buffer
 	r := b.report()
 	r.writeText(&report, 0)
-	for i := range b.variants {
-		b.variants[i].releaseLyricsEvidence()
-	}
 	if old, err := os.ReadFile(songEntityReportPath()); err != nil || !bytes.Equal(old, report.Bytes()) {
 		if err := writeFileAtomic(songEntityReportPath(), report.Bytes()); err != nil {
 			slog.Error("song entities: write report", "err", err)
@@ -313,8 +398,8 @@ func rebuildSongEntityTableWith(now time.Time, compare bool) *songEntityBuild {
 	}
 	slog.Info("song entities: rebuilt", "variants", r.variants, "songs", r.entities, "multi", r.multi,
 		"merges", len(b.merged), "vetoed", len(b.vetoed), "took", time.Since(start).Round(time.Millisecond))
-	if compare && prev != nil {
-		songEntityCompareLive(prev.table, table)
+	if prev != nil {
+		songEntityCompareLive(prev, table)
 	}
 	songEntityLive, songEntityLivePath = st, songEntityTablePath()
 	return b
@@ -406,24 +491,22 @@ var songEntityWritten struct {
 	digest [sha256.Size]byte
 }
 
-func songEntityTableDigest(t *songEntityTableFile) ([sha256.Size]byte, error) {
-	c := *t
-	c.BuiltAt = 0
-	data, err := json.Marshal(&c)
-	if err != nil {
-		return [sha256.Size]byte{}, err
-	}
-	return sha256.Sum256(data), nil
+// writeSongEntityTableTo 写出 t,字节跟 json.Marshal(t) 一样。
+func writeSongEntityTableTo(w io.Writer, t *songEntityTableFile) error {
+	head := *t
+	head.Songs = map[string]songEntityRecord{}
+	return writeJSONWithMap(w, &head, "songs", t.Songs)
 }
 
-// noteSongEntityTableOnDisk:t 是刚从盘上读出来的那份。
-func noteSongEntityTableOnDisk(t *songEntityTableFile) {
-	if t == nil {
-		return
+// songEntityTableDigest:去掉 built_at(按 0 算)之后的摘要。
+func songEntityTableDigest(t *songEntityTableFile) (digest [sha256.Size]byte, err error) {
+	c := *t
+	c.BuiltAt = 0
+	h := sha256.New()
+	if err := writeSongEntityTableTo(h, &c); err != nil {
+		return digest, err
 	}
-	if d, err := songEntityTableDigest(t); err == nil {
-		songEntityWritten.path, songEntityWritten.digest = songEntityTablePath(), d
-	}
+	return [sha256.Size]byte(h.Sum(nil)), nil
 }
 
 // writeSongEntityTableIfChanged 写实体表;去掉 built_at 之后跟盘上那份一样、文件也还在就不写。
@@ -438,11 +521,7 @@ func writeSongEntityTableIfChanged(t *songEntityTableFile) error {
 			return nil
 		}
 	}
-	data, err := json.Marshal(t)
-	if err != nil {
-		return err
-	}
-	if err := writeFileAtomic(path, data); err != nil {
+	if err := writeFileAtomicFrom(path, func(w io.Writer) error { return writeSongEntityTableTo(w, t) }); err != nil {
 		return err
 	}
 	songEntityWritten.path, songEntityWritten.digest = path, digest
@@ -500,6 +579,80 @@ func readSongEntityTable(path string) *songEntityTableFile {
 	return &t
 }
 
+// songEntitySeedRecord:一首歌里,延续实体 id、建立时刻、共享组编号要看的那几样。songEntityBuild.table 从 old 里多用一样,
+// 这里和 readSongEntityTableSeed 都要跟着加,漏了那一样重建一次就没了。
+type songEntitySeedRecord struct {
+	Created  int64    `json:"created"`
+	Variants []string `json:"variants"`
+	Share    []int    `json:"share"`
+}
+
+var songEntityTableHead = lazyRE(`^\{"version":\d+,"built_at":(\d+),`)
+
+// readSongEntityTableSeed 读上一份实体表当种子,一条一条解,只留 songEntitySeedRecord 那几样和重定向;同时按读到的字节记下盘上这份的摘要
+// (songEntityWritten)。缺失、坏掉、版本对不上都返回 nil。
+func readSongEntityTableSeed(path string) *songEntityTableFile {
+	f, err := os.Open(path)
+	if err != nil {
+		noteFileErr("read", path, err)
+		return nil
+	}
+	defer f.Close()
+	r := bufio.NewReaderSize(f, 64<<10)
+	h := sha256.New()
+	// 摘要按 built_at 是 0 算:开头那段先写进去,读的人照样从头读。
+	head, _ := r.Peek(64)
+	m := songEntityTableHead.FindSubmatchIndex(head)
+	if m != nil {
+		h.Write(head[:m[2]])
+		h.Write([]byte{'0'})
+	} else {
+		m = []int{0, 0, 0, 0}
+	}
+	lead := bytes.Clone(head[:m[3]])
+	r.Discard(len(lead))
+	body := io.TeeReader(r, h)
+	t := &songEntityTableFile{Songs: map[string]songEntityRecord{}}
+	dec := json.NewDecoder(io.MultiReader(bytes.NewReader(lead), body))
+	err = decodeJSONObject(dec, func(key string) error {
+		switch key {
+		case "version":
+			return dec.Decode(&t.Version)
+		case "built_at":
+			return dec.Decode(&t.BuiltAt)
+		case "songs":
+			return decodeJSONObject(dec, func(id string) error {
+				var s songEntitySeedRecord
+				if err := dec.Decode(&s); err != nil {
+					return err
+				}
+				t.Songs[id] = songEntityRecord{Created: s.Created, Variants: s.Variants, Share: s.Share}
+				return nil
+			})
+		case "redirects":
+			return dec.Decode(&t.Redirects)
+		}
+		var skipped json.RawMessage
+		return dec.Decode(&skipped)
+	})
+	if err == nil {
+		if _, more := dec.Token(); more != io.EOF {
+			err = errors.New("data after the table")
+		}
+	}
+	if err != nil {
+		noteFileErr("decode", path, err)
+		return nil
+	}
+	if t.Version != songEntityTableVersion {
+		return nil
+	}
+	if len(lead) > 0 {
+		songEntityWritten.path, songEntityWritten.digest = path, [sha256.Size]byte(h.Sum(nil))
+	}
+	return t
+}
+
 // readSongEntityUserSplits 读用户拆开过的写法对(songPairKey);文件不存在或解不开时没有。只读命令用。
 func readSongEntityUserSplits(path string) map[string]bool {
 	splits, err := readSongEntityUserSplitsChecked(path)
@@ -545,13 +698,14 @@ func writeBackSongEntityIDs(t *songEntityTableFile, snap enrichMap) []string {
 			if i < len(rec.Share) {
 				share = rec.Share[i]
 			}
-			e, ok := enrichCache.get(k)
+			e, ok := enrichCache.briefAt(k)
 			if !ok || (e.Song == id && e.SongShare == share) {
 				continue
 			}
-			if was := snap.at(k); e.Song != was.Song || e.SongShare != was.SongShare {
+			if was, _ := snap.briefAt(k); e.Song != was.Song || e.SongShare != was.SongShare {
 				continue
 			}
+			e = enrichCache.at(k)
 			e.Song, e.SongShare = id, share
 			enrichCache.set(k, e)
 			noteEnrichPendingLocked(k)
@@ -657,10 +811,13 @@ func (b *songEntityBuild) table(old *songEntityTableFile, songs map[string]songE
 		return 0, false
 	}
 	keys := make([][]string, len(b.clusters))
+	flat := make([]string, 0, len(b.variants)) // 各首歌的写法键放在同一块里,不各占一小块
 	for ci, members := range b.clusters {
+		from := len(flat)
 		for _, m := range members {
-			keys[ci] = append(keys[ci], b.variants[m].key)
+			flat = append(flat, b.variants[m].key)
 		}
+		keys[ci] = flat[from:len(flat):len(flat)]
 	}
 	ids, redirects := songEntityIDs(keys, seeds, created, newSongEntityID)
 	t := &songEntityTableFile{Version: songEntityTableVersion, BuiltAt: now.Unix(), Songs: map[string]songEntityRecord{}, Redirects: map[string]string{}}
@@ -672,8 +829,11 @@ func (b *songEntityBuild) table(old *songEntityTableFile, songs map[string]songE
 		}
 		edgesOf[ca] = append(edgesOf[ca], songEdgeRecord{Kind: e.kind, A: b.variants[e.a].key, B: b.variants[e.b].key, Value: e.value, CountOnly: e.countOnly})
 	}
+	var more []byte // 各首歌的 more 接成一整块,建完再切开
+	moreEnd := make([]int, len(b.clusters))
 	for ci, members := range b.clusters {
-		rec := songEntityRecord{Created: now.Unix(), Variants: keys[ci], Evidence: edgesOf[ci]}
+		rec := songEntityRecord{Created: now.Unix(), Variants: keys[ci]}
+		detail := songEntityMore{Evidence: edgesOf[ci]}
 		if c, ok := created[ids[ci]]; ok {
 			rec.Created = c
 		}
@@ -717,16 +877,28 @@ func (b *songEntityBuild) table(old *songEntityTableFile, songs map[string]songE
 					continue
 				}
 				seen[g.ns+"\x1f"+g.id+"\x1f"+g.level.String()] = true
-				rec.IDs.add(g.ns, songIDRecord{ID: g.id, Level: g.level.String()})
+				detail.IDs.add(g.ns, songIDRecord{ID: g.id, Level: g.level.String()})
 			}
 		}
 		if len(groups) <= 1 {
 			rec.Share = nil
 		}
 		if hi > 0 {
-			rec.DurationSecs = []float64{lo, hi}
+			detail.DurationSecs = []float64{lo, hi}
 		}
-		rec.IDs = rec.IDs.sorted()
+		detail.IDs = detail.IDs.sorted()
+		if one, err := detail.encode(); err != nil {
+			slog.Error("song entities: encode record", "song", ids[ci], "err", err)
+		} else {
+			more = append(more, one...)
+		}
+		moreEnd[ci] = len(more)
+		t.Songs[ids[ci]] = rec
+	}
+	from, all := 0, string(more)
+	for ci, end := range moreEnd {
+		rec := t.Songs[ids[ci]]
+		rec.more, from = all[from:end], end
 		t.Songs[ids[ci]] = rec
 	}
 	for _, v := range b.vetoed {

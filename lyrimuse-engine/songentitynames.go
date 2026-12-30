@@ -107,7 +107,7 @@ func writeAppleNames(path string, songs map[string]appleCatalogNames) error {
 func appleNamesDue(entries enrichMap, have map[string]appleCatalogNames, now time.Time) []string {
 	seen := map[string]bool{}
 	var out []string
-	for _, e := range entries.all() {
+	for _, e := range entries.lean() {
 		for _, id := range []string{appleCatalogIDFromURL(e.AppleURL), e.PlayerSongIDs[appleMusicBundleID]} {
 			if id == "" || seen[id] {
 				continue

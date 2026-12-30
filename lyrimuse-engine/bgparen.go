@@ -719,7 +719,7 @@ func splitCandidateParenBackground(reg *lyricProviderRegistry, candidates []lyri
 func migrateParenBackground() {
 	enrichMu.Lock()
 	fixed := 0
-	for k, e := range enrichCache.all() {
+	for k, e := range enrichCache.brief() {
 		if e.ManualLyrics || e.Instrumental || !lyricSourceSplitsParenBackground(e.LyricsSource) || e.LyricsYRC.IsZero() {
 			continue
 		}
@@ -728,6 +728,7 @@ func migrateParenBackground() {
 			(e.LyricsBG.IsZero() || !e.LyricsTr.may(bodyFactAuxParen) && !e.LyricsRoma.may(bodyFactAuxParen)) {
 			continue
 		}
+		e = enrichCache.at(k)
 		lrc, yrc := e.Lyrics.String(), e.LyricsYRC.String()
 		changed := false
 		stamps := map[int]bool{}
